@@ -334,6 +334,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "mcp__wrongstack-mailbox__mailbox_manage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/mailbox-alici-kapisi.cjs\"",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "SessionStart": [

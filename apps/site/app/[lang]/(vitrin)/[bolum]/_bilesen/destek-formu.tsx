@@ -29,6 +29,8 @@ export interface DestekFormMetni {
   istege: string
   kvkkLink: string
   kvkkSon: string
+  /** DS-57: KVKK bağlantısı yeni sekmede açılır; ekran okuyucuya bilgi (görünmez ek metin). */
+  kvkkYeniSekme: string
   kvkkHref: string | null
   /** Gönder düğmesi (`tx.e_destekIsteN`). */
   gonder: string
@@ -148,7 +150,7 @@ function DestekFormuGovdesi({ dil, metin, konular, belgeTurleri, baslangicKonu, 
             {metin.kvkkHref === null ? (
               metin.kvkkLink
             ) : (
-              <a href={metin.kvkkHref} target="_blank" rel="noopener noreferrer" style={{ color: 'hsl(var(--primary-navy))', fontWeight: 600 }}>
+              <a href={metin.kvkkHref} target="_blank" rel="noopener noreferrer" title={metin.kvkkYeniSekme} aria-label={`${metin.kvkkLink} (${metin.kvkkYeniSekme})`} style={{ color: 'hsl(var(--primary-navy))', fontWeight: 600 }}>
                 {metin.kvkkLink}
               </a>
             )}{' '}

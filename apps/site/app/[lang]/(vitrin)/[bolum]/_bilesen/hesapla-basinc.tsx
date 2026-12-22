@@ -74,7 +74,7 @@ export function HesaplaBasincKarti({ A, dil, Q, fanHref, teklifHref }: HesaplaBa
   return (
     <Card>
       <section data-hesap="basinc" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', minWidth: 0 }}>
-        <PageTitle kart baslik={A('ds.bk-baslik')} alt={A('ds.bk-alt')} />
+        <PageTitle kart seviye={2} baslik={A('ds.bk-baslik')} alt={A('ds.bk-alt')} />
         <div data-bk-izgara="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-20)', alignItems: 'flex-start' }}>
           <div data-bk-tablo="" ref={tabloRef} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', minWidth: 0, flex: '1 1 680px' }}>
             <div role="table" aria-label={A('ds.bk-baslik')} style={{ overflowX: 'auto', overflowY: 'hidden', margin: '0 calc(-1 * var(--bosluk-6))', padding: '0 var(--bosluk-6)' }}>
@@ -88,13 +88,13 @@ export function HesaplaBasincKarti({ A, dil, Q, fanHref, teklifHref }: HesaplaBa
                   <span role="columnheader" style={BASLIK_HUCRESI}>{A('ds.bk-k-te')}</span>
                   <span role="columnheader" style={BASLIK_HUCRESI}>{A('ds.bk-k-damper')}</span>
                   <span role="columnheader" style={BASLIK_HUCRESI}>{A('ds.bk-k-gc')}</span>
-                  <span></span>
+                  <span role="columnheader" aria-label={A('ds.bk-sil-l')}></span>
                 </div>
                 {hat.map((r, i) => {
                   const kanal = kanalMi(r)
                   return (
                     <div key={r.id} role="row" data-hat-satir="" data-satir-id={r.id} style={{ display: 'grid', gridTemplateColumns: SUTUNLAR, gap: 'var(--bosluk-8)', alignItems: 'center', minHeight: 48, padding: '0 var(--bosluk-8)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{String(i + 1).padStart(2, '0')}</span>
+                      <span role="cell" style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{String(i + 1).padStart(2, '0')}</span>
                       <span role="cell" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', minWidth: 0 }}>
                         <SelectField hucre etiket={A('ds.bk-k-parca')} secenekler={tipSecenekleri} secili={r.tip} onSec={(v) => setHat((h) => h.map((y) => (y.id === r.id ? turDegistir(y, v as HatTip) : y)))} />
                         {S.hizUyarisi[i] === true ? <span style={{ fontSize: 'var(--size-overline)', fontWeight: 600, color: 'hsl(var(--action-terracotta-deep))' }}>{A('ds.bk-hiz-kisa')}</span> : null}
@@ -111,16 +111,18 @@ export function HesaplaBasincKarti({ A, dil, Q, fanHref, teklifHref }: HesaplaBa
                       ) : null}
                       {kanal ? (
                         <>
-                          {tc(r, 'boy', A('ds.bk-boy'), { sayiAdim: { min: 0, max: 500, adim: 0.5 } })}
-                          {tc(r, 'dirsek', A('ds.bk-dirsek'), { sayiAdim: { min: 0, max: 50 } })}
-                          {tc(r, 'te', A('ds.bk-te'), { sayiAdim: { min: 0, max: 50 } })}
-                          {tc(r, 'damper', A('ds.bk-damper'), { sayiAdim: { min: 0, max: 50 } })}
-                          {tc(r, 'gc', A('ds.bk-gc'), { sayiAdim: { min: 0, max: 2 } })}
+                          <span role="cell">{tc(r, 'boy', A('ds.bk-boy'), { sayiAdim: { min: 0, max: 500, adim: 0.5 } })}</span>
+                          <span role="cell">{tc(r, 'dirsek', A('ds.bk-dirsek'), { sayiAdim: { min: 0, max: 50 } })}</span>
+                          <span role="cell">{tc(r, 'te', A('ds.bk-te'), { sayiAdim: { min: 0, max: 50 } })}</span>
+                          <span role="cell">{tc(r, 'damper', A('ds.bk-damper'), { sayiAdim: { min: 0, max: 50 } })}</span>
+                          <span role="cell">{tc(r, 'gc', A('ds.bk-gc'), { sayiAdim: { min: 0, max: 2 } })}</span>
                         </>
                       ) : (
-                        <span style={{ gridColumn: '3 / 9' }}></span>
+                        <span role="cell" style={{ gridColumn: '3 / 9' }}></span>
                       )}
-                      <Button tur="baglanti" onClick={() => setHat((h) => h.filter((y) => y.id !== r.id))} aria-label={A('ds.bk-sil-l')}>×</Button>
+                      <span role="cell">
+                        <Button tur="baglanti" onClick={() => setHat((h) => h.filter((y) => y.id !== r.id))} aria-label={A('ds.bk-sil-l')}>×</Button>
+                      </span>
                     </div>
                   )
                 })}
