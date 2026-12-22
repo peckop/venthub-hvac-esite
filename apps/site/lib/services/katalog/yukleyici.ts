@@ -43,6 +43,8 @@ import {
   yasalMetinGetir,
   yasalMetinleri,
   yayindakiSeriler,
+  yaziGetir,
+  yaziOzetleri,
   type KatalogYasalMetin,
   type KatalogYasalOzet,
 } from './index'
@@ -567,6 +569,36 @@ export const rehberListesiYukle = cache(async () =>
     girdiler: [],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'rehber')],
     oku: () => rehberler(vitrinOkumaIstemcisi()),
+  }),
+)
+
+/**
+ * Bilgi Merkezi yazı özetleri (URN-204): liste sayfası, `vh:yazi` çözücü, site haritası ve slug çözümü için TEK toplu okuma (kart alanları + `okuma_dk` +
+ * `guncelleme_tarihi`, gövde yok). Argümansız: bilinmeyen slug yazı başına önbellek girdisi AÇMAZ (slug önce bu listeden çözülür). `icerik_yazi` olayı `liste(rehber)` çeker.
+ */
+export const yaziOzetleriYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'yazi-ozetleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'rehber')],
+    oku: () => yaziOzetleri(vitrinOkumaIstemcisi()),
+  }),
+)
+
+/**
+ * Tek yazının gövdesi (URN-204), yazı KODUYLA: çağıran kodu yalnız `yaziOzetleriYukle` listesinden alır, yani önbellek girdisi yalnız gerçek yazılar kadardır.
+ * Yazı dil bağımsız okunur (gövde TR); `icerik_yazi` olayı hem `liste(rehber)` hem `sayfa` etiketini çeker (`esleme.ts`): liste etiketi yeter (bayat kalmaz).
+ */
+export const yaziYukle = cache(async (kod: string) =>
+  katalogOnbellegi({
+    ad: 'yazi',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [kod],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'rehber')],
+    oku: () => yaziGetir(vitrinOkumaIstemcisi(), kod),
   }),
 )
 
