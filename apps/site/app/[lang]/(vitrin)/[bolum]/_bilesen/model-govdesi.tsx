@@ -285,6 +285,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
               dil={dil}
               baslik={s['ds.serideki-modeller']}
               altBaslik={[doldur(s['ds.n-model'], { n: String(veri.komsular.length) }), veri.seriAdi].filter((p): p is string => p !== undefined).join(' · ')}
+              cekmeceAlt={doldur(s['ds.n-model'], { n: String(veri.komsular.length) })}
               tumu={{ metin: `${s['tx.e_tumu']} →`, aria: doldur(s['ds.serinin-tum-modelleri'], { n: String(veri.komsular.length) }) }}
               {...(veri.seriAdi === undefined ? {} : { seriAdi: veri.seriAdi })}
               modeller={veri.komsular}
