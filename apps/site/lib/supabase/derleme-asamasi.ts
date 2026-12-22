@@ -18,3 +18,10 @@ export const derlemedeSahteAdresMi = (): boolean => {
     return false
   }
 }
+
+/**
+ * Test sunucusu bayrağı (URN-254): CI'ın tarayıcı işi derlenmiş uygulamayı sahte 127.0.0.1 adresiyle BAŞLATIR ve çalışma anında menü okuması
+ * ağa gidip düşer (axe sayfaları 500 alır). Çalışma anında karar adrese göre VERİLMEZ (kendi sunucumuzda yerel adres gerçek olabilir):
+ * yalnız sunucuyu başlatan yer `E2E_SAHTE_SUPABASE=1` verirse menü okumayı atlar. Bayrak yoksa çalışma anında hata fırlamaya devam eder.
+ */
+export const sahteOrtamBayragiVarMi = (): boolean => process.env.E2E_SAHTE_SUPABASE === '1'

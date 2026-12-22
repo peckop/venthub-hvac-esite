@@ -97,6 +97,22 @@ describe('menuGruplariYukle: gerçek yükleyiciler, ağ sahte', () => {
     for (const cagri of uyari.mock.calls) expect(String(cagri[0])).toContain('ortamı kurulu değil')
   })
 
+  it('çalışma anında (derleme değil) E2E_SAHTE_SUPABASE=1 bayrağı varsa menü okumayı atlar: boş liste ve uyarı; bayrak yoksa aynı loopback adreste FIRLATIR (URN-254, tarayıcı işi)', async () => {
+    vi.useFakeTimers()
+    const ag = vi.fn(() => Promise.reject(new TypeError('fetch failed')))
+    vi.stubGlobal('fetch', ag)
+
+    vi.stubEnv('E2E_SAHTE_SUPABASE', '1')
+    await expect(menuGruplariYukle('tr')).resolves.toEqual([])
+    expect(ag).not.toHaveBeenCalled()
+    expect(String(uyari.mock.calls[0]?.[0])).toContain('ortamı kurulu değil')
+
+    vi.stubEnv('E2E_SAHTE_SUPABASE', '')
+    const [sonuc] = await Promise.all([menuGruplariYukle('en').then(() => null, (e: unknown) => e), vi.advanceTimersByTimeAsync(15_000)])
+    expect(sonuc).toBeInstanceOf(Error)
+    expect(ag).toHaveBeenCalled()
+  })
+
   it('kontrol: ağ yanıt verince aynı bağlama menüyü kurar (iki tablo okunur, tür fotoğrafı serinin kapağına düşer, hata uyarısı yok)', async () => {
     const yanit = (govde: unknown): Response => new Response(JSON.stringify(govde), { status: 200, headers: { 'content-type': 'application/json' } })
     const ag = vi.fn((girdi: string | URL | Request) => {
