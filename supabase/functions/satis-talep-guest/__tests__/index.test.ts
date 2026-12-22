@@ -1,0 +1,627 @@
+// @vitest-environment node
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+/**
+ * `satis-talep-guest` UÇ DAVRANIŞ testi (STS-46 PR-B, INV-SATIS-TALEP-2'nin davranış ayağı).
+ *
+ * Statik kapı (`src/__tests__/conformance/sts46-satis-talep-uc.test.ts`) kapıların kaynakta VAR olduğunu ölçer; bu dosya GERÇEK
+ * `index.ts`'yi çalıştırıp kararlarını ölçer. `Deno.serve`, `fetch` (hız limiti RPC'si + Resend) ve Supabase istemcisi taklittir.
+ * Hız sayacı gerçek `bump_rate_limit` anlamını taşır (pencere içinde sayar, limit aşılınca `allowed=false`); `rate_limits` satırı
+ * silinince sayaç da sıfırlanır — idempotency damgası geri alma yolu uçtan uca sınanır.
+ *
+ * ÖLÇÜLMEYEN: gerçek Postgres CHECK'leri (bu testte DB yok; tablo kısıtı ayrı CI koşusunda, scripts/db/checks/satis_talep.sql),
+ * gerçek Resend ve gerçek Edge çalışma zamanı.
+ */
+
+type Satir = Record<string, unknown>
+type Sonuc = { data: unknown; error: { code: string } | null }
+interface Sorgu {
+  tablo: string
+  islem: 'select' | 'insert' | 'update' | 'delete'
+  yuk?: Satir
+  filtreler: Array<[string, unknown]>
+}
+
+type Isleyici = (req: Request) => Promise<Response>
+
+const KOK = path.resolve(__dirname, '../../../..')
+const FN = path.join(KOK, 'supabase/functions')
+const UC_DIZINI = path.join(FN, 'satis-talep-guest')
+
+let tmp = ''
+
+/**
+ * Edge kaynağını Node'da yüklenebilir kopyaya çevirir (depodaki kalıp: sozlesme-kupon.test.ts, webhook-imza-kapsami-ek.test.ts).
+ * NİÇİN KOPYA: bu depoda vitest uzak `https:` adreslerini çözemiyor (dinamik içe aktarma dönüşümden geçmiyor ve Node varsayılan
+ * yükleyicisi `https:` şemasını reddediyor). Yalnız İKİ belirteç değişir: esm.sh supabase-js → sahte istemci, `tenant_config.ts`
+ * (esm.sh'ten supabase-js çeker) → gönderici saplaması. `../_shared/*` ve `./*` belirteçleri dosya adresine çevrilir; GÖVDE
+ * bayt bayt aynıdır. Yeni bir uzak/göreli içe aktarma eklenirse kopya kasten hata verir.
+ */
+function nodeKopyasi(metin: string): string {
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'satis-talep-guest-'))
+  const istemciYolu = path.join(tmp, 'sahte-supabase.mjs')
+  fs.writeFileSync(istemciYolu, 'export const createClient = () => globalThis.__sahteIstemci()\n')
+  const markaYolu = path.join(tmp, 'marka-stub.mjs')
+  fs.writeFileSync(markaYolu, "export const getTenantBranding = async () => ({ emailFrom: 'VentHub <info@venthub.test>' })\n")
+  const paylasilan = pathToFileURL(path.join(FN, '_shared')).href
+  const kardes = pathToFileURL(UC_DIZINI).href
+  const cevrilmis = metin
+    .replace(/["']https:\/\/esm\.sh\/@supabase\/supabase-js@[\d.]+["']/, `'${pathToFileURL(istemciYolu).href}'`)
+    .replace(/["']\.\.\/_shared\/tenant_config\.ts["']/, `'${pathToFileURL(markaYolu).href}'`)
+    .replace(/(['"])\.\.\/_shared\//g, `$1${paylasilan}/`)
+    .replace(/(['"])\.\/(?=[\w-]+\.ts\1)/g, `$1${kardes}/`)
+  if (/https:\/\/esm\.sh|["']npm:|['"]\.\.?\//.test(cevrilmis)) {
+    throw new Error('satis-talep-guest yeni bir uzak/göreli içe aktarma eklemiş: nodeKopyasi güncellenmeli')
+  }
+  const yol = path.join(tmp, 'satis-talep-guest.mts')
+  fs.writeFileSync(yol, cevrilmis)
+  return yol
+}
+
+const ORTAM: Record<string, string | undefined> = {}
+let isleyici: Isleyici = () => {
+  throw new Error('isleyici yuklenmedi')
+}
+
+const TENANT = '11111111-1111-4111-8111-111111111111'
+const TALEP_ID = '0f8fad5b-d9cb-469f-a165-70867728950e'
+
+// ── taklit durumu ────────────────────────────────────────────────────────────────────────────────
+let sorgular: Sorgu[]
+let sayac: Map<string, number>
+let rpcAnahtarlari: string[]
+let resendCagrilari: Array<{ govde: Record<string, unknown>; basliklar: Record<string, string> }>
+let rpcBozuk: boolean
+let resendDurumu: number
+let resendAg: boolean
+let ayarSonucu: Sonuc
+let katalogSonucu: Sonuc
+let insertSonucu: Sonuc
+let logSatirlari: string[]
+
+const AYAR_TAMAM: Sonuc = { data: { deger: { talep_saklama_ay: 24, bildirim_eposta: 'satis@venthub.test' } }, error: null }
+const KATALOG_TAMAM: Sonuc = {
+  data: [
+    { sku: 'ABC-100', ad_tr: 'Kanal Tipi Fan', durum: 'yayinda' },
+    { sku: 'TASLAK-1', ad_tr: 'Taslak Ürün', durum: 'taslak' },
+  ],
+  error: null,
+}
+
+function cozum(s: Sorgu): Sonuc {
+  if (s.tablo === 'rate_limits' && s.islem === 'delete') {
+    const anahtar = s.filtreler.find(([k]) => k === 'key')?.[1]
+    if (typeof anahtar === 'string') sayac.delete(anahtar)
+    return { data: null, error: null }
+  }
+  if (s.tablo === 'firma_ayar') return ayarSonucu
+  if (s.tablo === 'katalog_model') return katalogSonucu
+  if (s.tablo === 'satis_talep' && s.islem === 'insert') return insertSonucu
+  return { data: null, error: null }
+}
+
+class SahteSorgu implements PromiseLike<Sonuc> {
+  constructor(private readonly s: Sorgu) {
+    sorgular.push(s)
+  }
+  select(): this {
+    return this
+  }
+  eq(k: string, v: unknown): this {
+    this.s.filtreler.push([k, v])
+    return this
+  }
+  in(k: string, v: unknown): this {
+    this.s.filtreler.push([k, v])
+    return this
+  }
+  maybeSingle(): Promise<Sonuc> {
+    return Promise.resolve(cozum(this.s))
+  }
+  single(): Promise<Sonuc> {
+    return Promise.resolve(cozum(this.s))
+  }
+  then<T1 = Sonuc, T2 = never>(
+    ok?: ((d: Sonuc) => T1 | PromiseLike<T1>) | null,
+    red?: ((r: unknown) => T2 | PromiseLike<T2>) | null,
+  ): PromiseLike<T1 | T2> {
+    return Promise.resolve(cozum(this.s)).then(ok, red)
+  }
+}
+
+const sahteIstemci = {
+  from(tablo: string) {
+    return {
+      select: () => new SahteSorgu({ tablo, islem: 'select', filtreler: [] }),
+      insert: (yuk: Satir) => new SahteSorgu({ tablo, islem: 'insert', yuk, filtreler: [] }),
+      update: (yuk: Satir) => new SahteSorgu({ tablo, islem: 'update', yuk, filtreler: [] }),
+      delete: () => new SahteSorgu({ tablo, islem: 'delete', filtreler: [] }),
+    }
+  },
+}
+
+const fetchSahte = vi.fn(async (url: string, init?: RequestInit): Promise<Response> => {
+  if (url.includes('/rest/v1/rpc/bump_rate_limit')) {
+    if (rpcBozuk) return new Response('x', { status: 500 })
+    const g = JSON.parse(String(init?.body)) as { p_key: string; p_limit: number }
+    rpcAnahtarlari.push(g.p_key)
+    const n = (sayac.get(g.p_key) ?? 0) + 1
+    sayac.set(g.p_key, n)
+    return new Response(JSON.stringify([{ allowed: n <= g.p_limit, remaining: Math.max(0, g.p_limit - n), reset_at: '2026-12-22T12:00:00Z' }]), {
+      status: 200,
+    })
+  }
+  if (url === 'https://api.resend.com/emails') {
+    if (resendAg) throw new TypeError('fetch failed')
+    resendCagrilari.push({
+      govde: JSON.parse(String(init?.body)) as Record<string, unknown>,
+      basliklar: init?.headers as Record<string, string>,
+    })
+    return new Response(JSON.stringify({ id: 're_1' }), { status: resendDurumu })
+  }
+  throw new Error(`beklenmeyen fetch: ${url}`)
+})
+
+beforeAll(async () => {
+  vi.stubGlobal('fetch', fetchSahte)
+  Object.assign(globalThis, { __sahteIstemci: () => sahteIstemci })
+  let yakalanan: Isleyici | null = null
+  vi.stubGlobal('Deno', {
+    env: { get: (k: string) => ORTAM[k] },
+    serve: (h: Isleyici) => {
+      yakalanan = h
+    },
+  })
+  const dosya = nodeKopyasi(fs.readFileSync(path.join(UC_DIZINI, 'index.ts'), 'utf8'))
+  await import(/* @vite-ignore */ pathToFileURL(dosya).href)
+  if (!yakalanan) throw new Error('Deno.serve cagrilmadi')
+  isleyici = yakalanan
+})
+
+afterAll(() => {
+  vi.unstubAllGlobals()
+  if (tmp) fs.rmSync(tmp, { recursive: true, force: true })
+})
+
+beforeEach(() => {
+  for (const k of Object.keys(ORTAM)) delete ORTAM[k]
+  Object.assign(ORTAM, {
+    SUPABASE_URL: 'https://p.supabase.test',
+    SUPABASE_SERVICE_ROLE_KEY: 'test-servis',
+    DEFAULT_TENANT_ID: TENANT,
+    SATIS_TALEP_HMAC_SIRRI: 'test-hmac-sirri',
+    RESEND_API_KEY: 're_test',
+  })
+  sorgular = []
+  sayac = new Map()
+  rpcAnahtarlari = []
+  resendCagrilari = []
+  rpcBozuk = false
+  resendDurumu = 200
+  resendAg = false
+  ayarSonucu = AYAR_TAMAM
+  katalogSonucu = KATALOG_TAMAM
+  insertSonucu = { data: { id: TALEP_ID }, error: null }
+  logSatirlari = []
+  fetchSahte.mockClear()
+  const yakala = (...a: unknown[]) => {
+    logSatirlari.push(a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' '))
+  }
+  vi.spyOn(console, 'error').mockImplementation(yakala)
+  vi.spyOn(console, 'warn').mockImplementation(yakala)
+  vi.spyOn(console, 'log').mockImplementation(yakala)
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+// ── yardımcılar ──────────────────────────────────────────────────────────────────────────────────
+const EPOSTA = 'ayse.yilmaz@musteri-ornek.test'
+const TELEFON = '0532 123 45 67'
+const AD = 'Ayşe Yılmaz Gizlisoyad'
+
+function gonder(govde: unknown, basliklar: Record<string, string> = {}, ham?: string): Request {
+  return new Request('https://p.supabase.test/functions/v1/satis-talep-guest', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.7', ...basliklar },
+    body: ham ?? JSON.stringify(govde),
+  })
+}
+
+function teklifA(ek: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    tur: 'teklif',
+    yol: 'a',
+    iletisim: { ad: AD, eposta: EPOSTA, telefon: TELEFON, firma: 'ACME' },
+    urunler: [{ sku: 'abc-100', adet: 2, not: 'Not satırı' }],
+    kvkkOnay: true,
+    kvkkAydinlatmaSurumu: '2026-12-22',
+    ...ek,
+  }
+}
+
+const govde = async (r: Response) => JSON.parse(await r.text()) as Record<string, unknown>
+const yazimlar = () => sorgular.filter((s) => s.tablo === 'satis_talep' && s.islem === 'insert')
+const guncellemeler = () => sorgular.filter((s) => s.islem === 'update')
+
+describe('satis-talep-guest · başarı yolları', () => {
+  it('A yolu kalemli talep: tek INSERT, kiracı ENV, ad katalogdan, KVKK zamanı uçta, saklama +24 ay, referans = kimliğin son 8 hanesi', async () => {
+    const r = await isleyici(gonder(teklifA({ urunler: [{ sku: 'abc-100', adet: 2, not: 'Not', ad: '<a>ISTEMCI ADI</a>' }, { sku: 'yok-9', adet: 1 }, { sku: 'taslak-1', adet: 4 }] })))
+    expect(r.status).toBe(200)
+    expect(await govde(r)).toEqual({ ok: true, referans: '7728950E' })
+
+    expect(yazimlar()).toHaveLength(1)
+    const y = yazimlar()[0].yuk as Satir
+    expect(y.tenant_id).toBe(TENANT)
+    expect(y.tur).toBe('teklif')
+    expect(y.kaynak).toBe('site')
+    expect(y.yol).toBe('a')
+    expect(y.kvkk_aydinlatma_surumu).toBe('2026-12-22')
+    const onay = Date.parse(String(y.kvkk_onay_zamani))
+    expect(Math.abs(Date.now() - onay)).toBeLessThan(5000)
+    const bitis = new Date(String(y.saklama_bitis))
+    const beklenen = new Date(onay)
+    beklenen.setUTCFullYear(beklenen.getUTCFullYear() + 2)
+    expect(Math.abs(bitis.getTime() - beklenen.getTime())).toBeLessThan(2 * 86400000)
+
+    expect(y.urunler).toEqual([
+      { sku: 'ABC-100', adet: 2, not: 'Not', ad: 'Kanal Tipi Fan', cozuldu: true },
+      // çözülemeyen ve yayında olmayan satırlar DÜŞMEZ
+      { sku: 'YOK-9', adet: 1, not: null, ad: null, cozuldu: false },
+      { sku: 'TASLAK-1', adet: 4, not: null, ad: null, cozuldu: false },
+    ])
+    // katalog sorgusu kiracıya bağlı
+    const k = sorgular.find((s) => s.tablo === 'katalog_model')
+    expect(k?.filtreler).toContainEqual(['tenant_id', TENANT])
+  })
+
+  it('B yolu ihtiyaç metniyle yazılır, ürün listesi boş', async () => {
+    const r = await isleyici(
+      gonder({ tur: 'teklif', yol: 'b', iletisim: { ad: AD, eposta: EPOSTA }, ihtiyac: 'Mutfak için havalandırma', il: 'Ankara', sektorler: ['restoran'], kvkkOnay: true, kvkkAydinlatmaSurumu: 'v1' }),
+    )
+    expect(r.status).toBe(200)
+    const y = yazimlar()[0].yuk as Satir
+    expect(y.yol).toBe('b')
+    expect(y.ihtiyac).toBe('Mutfak için havalandırma')
+    expect(y.urunler).toEqual([])
+    expect(y.telefon).toBeNull()
+    expect(sorgular.some((s) => s.tablo === 'katalog_model')).toBe(false)
+  })
+
+  it('geri arama: ad + telefon + KVKK yeter, ayrı hız limiti anahtarları', async () => {
+    const r = await isleyici(gonder({ tur: 'geri-arama', iletisim: { ad: AD, telefon: TELEFON }, kvkkOnay: true, kvkkAydinlatmaSurumu: 'v1' }))
+    expect(r.status).toBe(200)
+    const y = yazimlar()[0].yuk as Satir
+    expect(y.tur).toBe('geri-arama')
+    expect(y.yol).toBeNull()
+    expect(rpcAnahtarlari.some((k) => k.startsWith('satis-talep-geri-ip:'))).toBe(true)
+    expect(rpcAnahtarlari.some((k) => k.startsWith('satis-talep-geri-tel:'))).toBe(true)
+    expect(rpcAnahtarlari.some((k) => k.startsWith('satis-talep-ip:'))).toBe(false)
+  })
+})
+
+describe('satis-talep-guest · reddedilenler (hiçbir şey yazılmaz)', () => {
+  it('B yolu ihtiyaçsız 400', async () => {
+    const r = await isleyici(gonder({ tur: 'teklif', yol: 'b', iletisim: { ad: AD, eposta: EPOSTA }, kvkkOnay: true, kvkkAydinlatmaSurumu: 'v1' }))
+    expect(r.status).toBe(400)
+    expect(await govde(r)).toEqual({ error: 'ihtiyac_gerekli' })
+    expect(yazimlar()).toHaveLength(0)
+  })
+
+  it('telefon/WhatsApp seçilip telefon yoksa 400; geri arama telefonsuz 400', async () => {
+    const r1 = await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: EPOSTA }, donusKanallari: ['whatsapp'] })))
+    expect(r1.status).toBe(400)
+    expect(await govde(r1)).toEqual({ error: 'telefon_gerekli' })
+    const r2 = await isleyici(gonder({ tur: 'geri-arama', iletisim: { ad: AD, eposta: EPOSTA }, kvkkOnay: true, kvkkAydinlatmaSurumu: 'v1' }))
+    expect(r2.status).toBe(400)
+    expect(await govde(r2)).toEqual({ error: 'telefon_gerekli' })
+    expect(yazimlar()).toHaveLength(0)
+  })
+
+  it('KVKK onayı yok / true değil: 400, sayaç bile artmaz', async () => {
+    for (const ek of [{ kvkkOnay: undefined }, { kvkkOnay: false }, { kvkkOnay: 'true' }, { kvkkOnay: 1 }]) {
+      const r = await isleyici(gonder(teklifA(ek)))
+      expect(r.status).toBe(400)
+      expect(await govde(r)).toEqual({ error: 'kvkk_onay_gerekli' })
+    }
+    expect(yazimlar()).toHaveLength(0)
+    expect(rpcAnahtarlari).toHaveLength(0)
+  })
+
+  it('geçersiz il, sektör ve ürün alanı 400 (istemciye güvenilmez)', async () => {
+    for (const ek of [{ il: 'Atlantis' }, { sektorler: ['uzay'] }, { urunler: [{ sku: 'a b', adet: 1 }] }, { urunler: [{ sku: 'A', adet: 0 }] }]) {
+      expect((await isleyici(gonder(teklifA(ek)))).status).toBe(400)
+    }
+    expect(yazimlar()).toHaveLength(0)
+  })
+
+  it('bozuk JSON 400, devasa gövde 413, GET 405, OPTIONS 200', async () => {
+    expect((await isleyici(gonder(null, {}, '{bozuk'))).status).toBe(400)
+    expect((await isleyici(gonder(null, {}, '[]'))).status).toBe(400)
+    expect((await isleyici(gonder(null, {}, JSON.stringify({ x: 'y'.repeat(200 * 1024) })))).status).toBe(413)
+    expect((await isleyici(new Request('https://x.test', { method: 'GET' }))).status).toBe(405)
+    expect((await isleyici(new Request('https://x.test', { method: 'OPTIONS' }))).status).toBe(200)
+    expect(yazimlar()).toHaveLength(0)
+  })
+
+  it('honeypot dolu: sahte başarı, hiçbir şey yazılmaz, sayaç artmaz, e-posta gitmez', async () => {
+    const r = await isleyici(gonder(teklifA({ website: 'http://bot.example' })))
+    expect(r.status).toBe(200)
+    const g = await govde(r)
+    expect(g.ok).toBe(true)
+    expect(String(g.referans)).toMatch(/^[0-9A-F]{8}$/)
+    expect(g.referans).not.toBe('7728950E')
+    expect(yazimlar()).toHaveLength(0)
+    expect(sorgular).toHaveLength(0)
+    expect(rpcAnahtarlari).toHaveLength(0)
+    expect(resendCagrilari).toHaveLength(0)
+  })
+})
+
+describe('satis-talep-guest · fail-closed (ortam, ayar, tablo)', () => {
+  it('DEFAULT_TENANT_ID yok ya da UUID değil: 500, hiçbir işlem yok', async () => {
+    delete ORTAM.DEFAULT_TENANT_ID
+    expect((await isleyici(gonder(teklifA()))).status).toBe(500)
+    ORTAM.DEFAULT_TENANT_ID = 'varsayilan'
+    const r = await isleyici(gonder(teklifA()))
+    expect(r.status).toBe(500)
+    expect(await govde(r)).toEqual({ error: 'CONFIG_MISSING' })
+    expect(sorgular).toHaveLength(0)
+    expect(rpcAnahtarlari).toHaveLength(0)
+  })
+
+  it('SATIS_TALEP_HMAC_SIRRI yok: 503, sayaç düz özetle/ham veriyle KULLANILMAZ, yazım yok', async () => {
+    delete ORTAM.SATIS_TALEP_HMAC_SIRRI
+    const r = await isleyici(gonder(teklifA()))
+    expect(r.status).toBe(503)
+    expect(await govde(r)).toEqual({ error: 'hmac_sirri_eksik' })
+    expect(rpcAnahtarlari).toHaveLength(0)
+    expect(yazimlar()).toHaveLength(0)
+  })
+
+  it('saklama ayarı yok ya da geçersiz: 503, yazım yok (süre koda gömülmez)', async () => {
+    for (const sonuc of [
+      { data: null, error: null },
+      { data: { deger: {} }, error: null },
+      { data: { deger: { talep_saklama_ay: 0 } }, error: null },
+      { data: { deger: { talep_saklama_ay: 121 } }, error: null },
+      { data: { deger: { talep_saklama_ay: 'yirmi' } }, error: null },
+    ] as Sonuc[]) {
+      ayarSonucu = sonuc
+      const r = await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: `x${Math.random()}@o.test` } })))
+      expect(r.status, JSON.stringify(sonuc)).toBe(503)
+      expect(await govde(r)).toEqual({ error: 'saklama_ayari_eksik' })
+    }
+    expect(yazimlar()).toHaveLength(0)
+  })
+
+  it('ayar okunamadı: 503', async () => {
+    ayarSonucu = { data: null, error: { code: '57014' } }
+    expect((await isleyici(gonder(teklifA()))).status).toBe(503)
+    expect(yazimlar()).toHaveLength(0)
+  })
+
+  it('hız limiti RPC çökerse 503 (korumasız yazılmaz)', async () => {
+    rpcBozuk = true
+    const r = await isleyici(gonder(teklifA()))
+    expect(r.status).toBe(503)
+    expect(await govde(r)).toEqual({ error: 'rate_limit_unavailable' })
+    expect(yazimlar()).toHaveLength(0)
+  })
+
+  it('tablo yok (42P01 ve PGRST205): 503 ve damga geri alınır, yeniden deneme 409 almaz', async () => {
+    for (const kod of ['42P01', 'PGRST205']) {
+      insertSonucu = { data: null, error: { code: kod } }
+      const r = await isleyici(gonder(teklifA()))
+      expect(r.status, kod).toBe(503)
+      expect(await govde(r)).toEqual({ error: 'tablo_yok' })
+    }
+    expect(resendCagrilari).toHaveLength(0)
+  })
+
+  it('katalog okunamadı: 503, yazım yok, damga geri alınır', async () => {
+    katalogSonucu = { data: null, error: { code: '57014' } }
+    const r1 = await isleyici(gonder(teklifA()))
+    expect(r1.status).toBe(503)
+    expect(await govde(r1)).toEqual({ error: 'katalog_okunamadi' })
+    katalogSonucu = KATALOG_TAMAM
+    expect((await isleyici(gonder(teklifA()))).status).toBe(200)
+  })
+})
+
+describe('satis-talep-guest · hız limiti ve idempotency', () => {
+  it('aynı gövde 10 dakika içinde 409; yazım düşerse damga geri alınır ve yeniden gönderilebilir', async () => {
+    expect((await isleyici(gonder(teklifA()))).status).toBe(200)
+    const ikinci = await isleyici(gonder(teklifA()))
+    expect(ikinci.status).toBe(409)
+    expect(await govde(ikinci)).toEqual({ error: 'ayni_talep_yeni_gonderildi' })
+    expect(yazimlar()).toHaveLength(1)
+
+    const diger = teklifA({ iletisim: { ad: AD, eposta: 'baska@musteri-ornek.test', telefon: TELEFON } })
+    insertSonucu = { data: null, error: { code: '23514' } }
+    expect((await isleyici(gonder(diger))).status).toBe(500)
+    insertSonucu = { data: { id: TALEP_ID }, error: null }
+    expect((await isleyici(gonder(diger))).status, 'damga geri alınmadı: kullanıcı 409 ile kilitlendi').toBe(200)
+  })
+
+  it('IP başına saatte 10: on birinci istek 429', async () => {
+    for (let i = 0; i < 10; i++) {
+      const r = await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: `k${i}@musteri-ornek.test`, telefon: `0532 000 00 ${String(i).padStart(2, '0')}` } })))
+      expect(r.status, `istek ${i}`).toBe(200)
+    }
+    const r = await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: 'k99@musteri-ornek.test', telefon: '0532 999 99 99' } })))
+    expect(r.status).toBe(429)
+    expect(r.headers.get('RateLimit-Limit')).toBe('10')
+  })
+
+  it('e-posta başına saatte 5: başka IP, başka telefon olsa da altıncı istek 429', async () => {
+    for (let i = 0; i < 5; i++) {
+      const r = await isleyici(
+        gonder(teklifA({ iletisim: { ad: AD, eposta: EPOSTA, telefon: `0532 111 11 ${String(i).padStart(2, '0')}` } }), { 'cf-connecting-ip': `198.51.100.${i + 1}` }),
+      )
+      expect(r.status, `istek ${i}`).toBe(200)
+    }
+    const r = await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: EPOSTA, telefon: '0532 111 11 99' } }), { 'cf-connecting-ip': '198.51.100.99' }))
+    expect(r.status).toBe(429)
+  })
+
+  it('geri arama telefon başına saatte 3', async () => {
+    const g = (i: number) => ({ tur: 'geri-arama', iletisim: { ad: `Kişi ${i}`, telefon: TELEFON }, kvkkOnay: true, kvkkAydinlatmaSurumu: 'v1' })
+    for (let i = 0; i < 3; i++) expect((await isleyici(gonder(g(i)))).status, `istek ${i}`).toBe(200)
+    expect((await isleyici(gonder(g(3)))).status).toBe(429)
+  })
+
+  it('x-real-ip yok sayılır: başlık değiştirmek IP kovasını değiştirmez; x-forwarded-for SON öğe kovayı belirler', async () => {
+    await isleyici(gonder(teklifA(), { 'cf-connecting-ip': '', 'x-real-ip': '1.1.1.1', 'x-forwarded-for': '9.9.9.9, 8.8.8.8' }))
+    await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: 'b@o.test' } }), { 'cf-connecting-ip': '', 'x-real-ip': '2.2.2.2', 'x-forwarded-for': '7.7.7.7, 8.8.8.8' }))
+    const ipAnahtarlari = rpcAnahtarlari.filter((k) => k.startsWith('satis-talep-ip:'))
+    expect(ipAnahtarlari).toHaveLength(2)
+    expect(ipAnahtarlari[0]).toBe(ipAnahtarlari[1])
+  })
+
+  it('sayaç anahtarları HAM e-posta, telefon, IP, ad içermez', async () => {
+    await isleyici(gonder(teklifA()))
+    expect(rpcAnahtarlari.length).toBeGreaterThanOrEqual(4)
+    for (const k of rpcAnahtarlari) {
+      for (const sizinti of ['ayse', 'musteri-ornek', '5321234567', '0532', '203.0.113', 'Gizlisoyad']) {
+        expect(k, `${k} → ${sizinti}`).not.toContain(sizinti)
+      }
+    }
+    expect(rpcAnahtarlari.some((k) => k.startsWith('satis-talep-idem:'))).toBe(true)
+  })
+})
+
+describe('satis-talep-guest · bildirim (yalnız satıcıya, talebi düşürmez)', () => {
+  it('commit sonrası satıcıya gider: alıcı yalnız ayardaki adres, Idempotency-Key talep kimliği, müşteri adresi to içinde YOK', async () => {
+    expect((await isleyici(gonder(teklifA()))).status).toBe(200)
+    expect(resendCagrilari).toHaveLength(1)
+    const { govde: g, basliklar } = resendCagrilari[0]
+    expect(g.to).toEqual(['satis@venthub.test'])
+    expect(JSON.stringify(g.to)).not.toContain('musteri-ornek')
+    expect(basliklar['Idempotency-Key']).toBe(`satis-talep-ic/${TALEP_ID}`)
+    expect(g.from).toBe('VentHub <info@venthub.test>')
+    const durum = guncellemeler()
+    expect(durum).toHaveLength(1)
+    expect(durum[0].tablo).toBe('satis_talep')
+    expect(durum[0].yuk).toEqual({ bildirim_durumu: 'gitti' })
+    // INSERT sırası: yazım bildirimden ÖNCE
+    const ins = sorgular.findIndex((s) => s.islem === 'insert')
+    const upd = sorgular.findIndex((s) => s.islem === 'update')
+    expect(ins).toBeGreaterThanOrEqual(0)
+    expect(upd).toBeGreaterThan(ins)
+  })
+
+  it('serbest metin HTML kaçışlı: ad, ihtiyaç ve ürün notu etiket taşımaz', async () => {
+    await isleyici(
+      gonder({
+        tur: 'teklif',
+        yol: 'b',
+        iletisim: { ad: '<script>alert(1)</script>', eposta: EPOSTA },
+        ihtiyac: '<img src=x onerror=alert(1)>',
+        kvkkOnay: true,
+        kvkkAydinlatmaSurumu: 'v1',
+      }),
+    )
+    const html = String(resendCagrilari[0].govde.html)
+    expect(html).not.toContain('<script>')
+    expect(html).not.toContain('<img')
+    expect(html).toContain('&lt;script&gt;')
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+  })
+
+  it('Resend 500: talep YİNE de kayıtlı ve 200 döner, bildirim_durumu hata', async () => {
+    resendDurumu = 500
+    const r = await isleyici(gonder(teklifA()))
+    expect(r.status).toBe(200)
+    expect(yazimlar()).toHaveLength(1)
+    expect(guncellemeler()[0].yuk).toEqual({ bildirim_durumu: 'hata' })
+  })
+
+  it('Resend ağ hatası (fetch fırlatır): talep YİNE de kayıtlı, 200, bildirim_durumu hata', async () => {
+    resendAg = true
+    const r = await isleyici(gonder(teklifA()))
+    expect(r.status).toBe(200)
+    expect(yazimlar()).toHaveLength(1)
+    expect(guncellemeler()[0].yuk).toEqual({ bildirim_durumu: 'hata' })
+  })
+
+  it('alıcı ayarı yok / geçersiz (virgüllü liste dahil): e-posta gitmez, durum hata, talep kayıtlı', async () => {
+    for (const alici of [undefined, '', 'yok', 'a@b.co, kotu@x.co', 'a@b.co;kotu@x.co']) {
+      resendCagrilari = []
+      sorgular = []
+      sayac.clear()
+      ayarSonucu = { data: { deger: { talep_saklama_ay: 24, ...(alici === undefined ? {} : { bildirim_eposta: alici }) } }, error: null }
+      const r = await isleyici(gonder(teklifA()))
+      expect(r.status, String(alici)).toBe(200)
+      expect(resendCagrilari, String(alici)).toHaveLength(0)
+      expect(guncellemeler()[0].yuk, String(alici)).toEqual({ bildirim_durumu: 'hata' })
+    }
+  })
+
+  it('RESEND_API_KEY yok: durum hata, talep kayıtlı', async () => {
+    delete ORTAM.RESEND_API_KEY
+    expect((await isleyici(gonder(teklifA()))).status).toBe(200)
+    expect(resendCagrilari).toHaveLength(0)
+    expect(guncellemeler()[0].yuk).toEqual({ bildirim_durumu: 'hata' })
+  })
+
+  it('kiracı başına saatte 30 tavan: otuz birinci bildirim atlanır (ayrı anahtar), talep kayıtlı', async () => {
+    sayac.set(`satis-talep-bildirim-kiraci:${TENANT}`, 30)
+    const r = await isleyici(gonder(teklifA()))
+    expect(r.status).toBe(200)
+    expect(resendCagrilari).toHaveLength(0)
+    expect(guncellemeler()[0].yuk).toEqual({ bildirim_durumu: 'hata' })
+    expect(rpcAnahtarlari).toContain(`satis-talep-bildirim-kiraci:${TENANT}`)
+  })
+
+  it('uç yalnız bildirim_durumu günceller: başka UPDATE yok', async () => {
+    await isleyici(gonder(teklifA()))
+    for (const u of guncellemeler()) expect(Object.keys(u.yuk ?? {})).toEqual(['bildirim_durumu'])
+  })
+})
+
+describe('satis-talep-guest · kişisel veri loglanmaz', () => {
+  it('hata yollarında bile ad, e-posta, telefon, serbest metin log satırına girmez', async () => {
+    const gizli = ['Gizlisoyad', 'ayse.yilmaz', 'musteri-ornek', '0532 123 45 67', '5321234567', 'Mutfak sirri']
+    const senaryolar: Array<() => Promise<Response>> = [
+      async () => {
+        insertSonucu = { data: null, error: { code: '23514' } }
+        return isleyici(gonder(teklifA({ ihtiyac: 'Mutfak sirri' })))
+      },
+      async () => {
+        insertSonucu = { data: null, error: { code: '42P01' } }
+        return isleyici(gonder(teklifA({ ihtiyac: 'Mutfak sirri' })))
+      },
+      async () => {
+        rpcBozuk = true
+        return isleyici(gonder(teklifA({ ihtiyac: 'Mutfak sirri' })))
+      },
+      async () => {
+        resendDurumu = 500
+        return isleyici(gonder(teklifA({ ihtiyac: 'Mutfak sirri' })))
+      },
+      async () => {
+        katalogSonucu = { data: null, error: { code: '57014' } }
+        return isleyici(gonder(teklifA({ ihtiyac: 'Mutfak sirri' })))
+      },
+    ]
+    for (const s of senaryolar) {
+      sayac.clear()
+      insertSonucu = { data: { id: TALEP_ID }, error: null }
+      katalogSonucu = KATALOG_TAMAM
+      rpcBozuk = false
+      resendDurumu = 200
+      await s()
+    }
+    expect(logSatirlari.length).toBeGreaterThan(0)
+    for (const satir of logSatirlari) {
+      for (const g of gizli) expect(satir, `log satırı kişisel veri taşıyor: ${g}`).not.toContain(g)
+    }
+  })
+})

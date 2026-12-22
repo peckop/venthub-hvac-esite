@@ -239,6 +239,10 @@ const R5_EXEMPT: Record<string, string> = {
   // T058-VH: emekli uç, her isteğe 410 ENDPOINT_RETIRED döner, hiçbir veriye dokunmaz.
   // Muafiyet R5_EMEKLI bekçisine bağlıdır: uç yeniden iş yaparsa bekçi kırmızı verir.
   'shipping-status':'emekli uç: yalnız 410 döner, veri okumaz (T058-VH)',
+  // STS-46 PR-B: sınıf (c) KİMLİKSİZ ziyaretçi (siteden talep formu). JWT/imza yoktur ve olamaz; kimliğin yerini kapılar alır
+  // (honeypot, KVKK onayı, uçta doğrulama, HMAC anahtarlı hız limiti, mükerrer damgası) ve INV-SATIS-TALEP-2 bunları çiviler.
+  // quote-request-guest bu muafiyete ihtiyaç duymaz çünkü e-posta özeti için `crypto.subtle` kullanır (sinyal tesadüfidir).
+  'satis-talep-guest': 'kimliksiz ziyaretçi sınıfı (c): kimlik kapısı yoktur; kapılar INV-SATIS-TALEP-2 ile çivili (STS-46 PR-B)',
 }
 
 /**
