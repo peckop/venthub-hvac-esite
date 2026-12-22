@@ -12,10 +12,12 @@ import type {
   KatalogModelGorsel,
   KatalogModelKademe,
   KatalogModelOzet,
+  KatalogUstAile,
   KatalogVitrinAyari,
 } from '@/lib/services/katalog/tipler'
 import { dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
+import { bulucuDegerleri } from './tur-bulucu'
 
 /**
  * Model (ürün) sayfasının içeriği (TSR-150, şartname MD-1..57'nin URUN payı; prototip `templates/urun/Urun.dc.html`). SAF + DI: okumalar
@@ -41,6 +43,8 @@ export interface ModelYukleyicileri {
   aileModelleri(aileId: string): Promise<readonly KatalogModelOzet[]>
   sss(kategoriId: string): Promise<readonly KatalogKategoriSss[]>
   vitrinAyari(): Promise<KatalogVitrinAyari | null>
+  /** Üst aile satırı (kimlikle; kırıntıdaki "Lineo serisi" katı, MD-4). Verilmezse ya da okunamazsa kat çizilmez. */
+  ustAile?(id: string): Promise<KatalogUstAile | null>
 }
 
 /** Sözlükten gelen ve veriye girmesi gereken kısa sözcükler (saf modül sözlük içe almaz). */
@@ -49,6 +53,8 @@ export interface ModelEtiketleri {
   hayir: string
   /** "{n}. hız". */
   hiz: (n: number) => string
+  /** Üst aile kat adı ("Lineo serisi"; sözlükte `ds.seri-kutu-ad`). Verilmezse üst aile katı çizilmez. */
+  ustAileAdi?: (ad: string) => string
 }
 
 export interface KonumOgesi {
@@ -77,6 +83,8 @@ export interface ModelKomsusu {
   ad: string
   href?: string
   cap?: number
+  /** Motor tipi ("AC" · "EC"): çap + motor seçicisinin ikinci ekseni (MD-16, MD-25); kayıtta yoksa yok. */
+  motor?: string
   /** Kapak seçicisinin yanındaki değer ("260 m³/h" için sayı ve biçim bileşende). */
   debi?: string
   /** Komşu model tablosu (MD-46): Debi, Statik basınç, Güç, Ses (Lp). */
@@ -428,6 +436,8 @@ function komsuOlustur(model: KatalogModelOzet, dil: Dil, sutunlar: readonly Sutu
   }
   if (b.href !== undefined) satir.href = b.href
   if (cap !== null) satir.cap = cap
+  const motor = bulucuDegerleri(model.teknik).motor
+  if (motor !== undefined) satir.motor = motor
   if (debi !== null) satir.debi = sayiYaz(debi, dil)
   if (gorsel !== undefined) satir.gorsel = gorsel
   return satir
@@ -474,6 +484,14 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     if (kAd === null) continue
     const href = urunlerAdresi(dil, dil === 'tr' ? d.slug_tr : d.slug_en, ['kategori'])
     konum.push(href === undefined ? { ad: kAd } : { ad: kAd, href })
+  }
+  // Üst aile katı (MD-4; prototip: kategori › Lineo serisi › Lineo Quiet › model): seri bir üst aileye bağlıysa ve satırı okunduysa.
+  const ustId = seri?.ust_aile_id ?? null
+  const ustSatiri = ustId === null || y.ustAile === undefined || etiketler.ustAileAdi === undefined ? null : await y.ustAile(ustId)
+  if (ustSatiri !== null && etiketler.ustAileAdi !== undefined && ustSatiri.ad.trim() !== '') {
+    const ustHref = urunlerAdresi(dil, dil === 'tr' ? ustSatiri.slug_tr : ustSatiri.slug_en, ['aileSayfa'])
+    const ustAd = etiketler.ustAileAdi(ustSatiri.ad.trim())
+    konum.push(ustHref === undefined ? { ad: ustAd } : { ad: ustAd, href: ustHref })
   }
   if (seriAdiHam !== null && komsular.length > 1) konum.push(seriHref === undefined ? { ad: seriAdiHam } : { ad: seriAdiHam, href: seriHref })
   konum.push({ ad })
