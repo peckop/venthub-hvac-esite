@@ -123,6 +123,14 @@ describe('BrandStory', () => {
     expect(ld.foundingDate).toBe('1954')
     expect((await axe(container)).violations).toEqual([])
   })
+  it('kaynaklar varsayılan kapalı, kaynakAcik ile açık başlar (MRK-31)', () => {
+    const p = [{ m: 'Kuruluş öyküsü', k: ['https://www.ornek.com/a'] }]
+    const kapali = render(<BrandStory baslik="Marka" kaynakBaslik="Kaynaklar" paragraf={p} />)
+    expect(kapali.getByRole('button', { name: /Kaynaklar/ }).getAttribute('aria-expanded')).toBe('false')
+    kapali.unmount()
+    const acik = render(<BrandStory baslik="Marka" kaynakBaslik="Kaynaklar" paragraf={p} kaynakAcik />)
+    expect(acik.getByRole('button', { name: /Kaynaklar/ }).getAttribute('aria-expanded')).toBe('true')
+  })
   it('hiç kaynaklı öğe yoksa bölüm çizilmez', () => {
     const { container } = render(<BrandStory baslik="Marka" kaynakBaslik="Kaynaklar" paragraf={[{ m: 'x', k: [] }]} />)
     expect(container.firstChild).toBeNull()
