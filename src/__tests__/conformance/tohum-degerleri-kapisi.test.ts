@@ -119,7 +119,7 @@ describe('INV-TOHUM-YER-TUTUCU-1 — ön koşul: tarama evreni dolu ve dizgiler 
       'scripts/db/tohum/adres-tohum.mjs',
       'scripts/db/tohum/yayin.test.mjs',
       'docs/plans/x.md',
-      'src/__tests__/conformance/tohum-yer-tutucu-kapisi.test.ts',
+      'src/__tests__/conformance/tohum-degerleri-kapisi.test.ts',
       'apps/site/lib/rota/x.test.ts',
     ]) {
       expect(izinliMi(iyi), iyi).toBe(true)
