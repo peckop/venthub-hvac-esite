@@ -35,6 +35,15 @@ const hazir: BilgiMerkeziGovdesiProps = {
 const kartlar = (c: HTMLElement) => [...c.querySelectorAll<HTMLAnchorElement>('[data-vh-bilgi] a[href^="/tr/bilgi-merkezi/"]')]
 const cipler = (c: HTMLElement) => [...c.querySelectorAll<HTMLButtonElement>('[role="group"] button')]
 
+describe('konusu tanımsız yazı (URN-204)', () => {
+  it('konu adı boş yazı için boş çip çizilmez; yazı "Tümü" altında yine listelenir', () => {
+    const { container } = render(<BilgiMerkeziGovdesi {...hazir} yazilar={[Y('a', 'verimlilik', 'Verimlilik'), Y('b', '', '')]} />)
+    expect(cipler(container).map((c) => c.textContent)).toEqual(expect.not.arrayContaining(['']))
+    expect(cipler(container)).toHaveLength(2)
+    expect(kartlar(container)).toHaveLength(2)
+  })
+})
+
 describe('Bilgi Merkezi sözlük anahtarları', () => {
   it('çizilen anahtarların hepsi iki dilde sözlükte var (ds.bm-liste-alt, ds.bm-ara, ds.bm-bos URN-204\'te site-ek\'e eklendi)', () => {
     for (const dil of ['tr', 'en'] as const) {

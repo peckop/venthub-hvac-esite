@@ -12,6 +12,7 @@ import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/l
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
 import { sayfasizBolumler } from '@/lib/rota/sayfasiz'
 import { belgelerGovdesi } from './_bilesen/belgeler'
+import { bilgiMerkeziGovdesi, bilgiMerkeziKokuMu, bilgiMerkeziUstVerisi } from './_bilesen/bilgi-merkezi'
 import { hakkimizdaGovdesi } from './_bilesen/hakkimizda'
 import { hesaplaGovdesi } from './_bilesen/hesapla'
 import { destekGovdesi } from './_bilesen/destek'
@@ -25,7 +26,8 @@ import { urunlerKokuGovdesi } from './_bilesen/urunler-koku'
 /**
  * Ürünler kökü: `/tr/urunler`, `/en/products` (URN-189, OPS-754). Kök kategorileri ve alt kategorilerini kart olarak verir;
  * menünün "Ürünler" bağlantısı buraya gelir. Tek parçalı adresler: ürünler kökü, marka listesi (`/tr/markalar`, `/en/brands`, URN-202),
- * Hakkımızda, site haritası ve uygulama alanları listesi (`/tr/uygulama-alanlari`, `/en/applications`, URN-233); `bilgi-merkezi` kökü kendi işidir (D4) ve burada 404'tür. Cetvel: rendering-cache-standard.md §1 (statik +
+ * Hakkımızda, site haritası, uygulama alanları listesi (`/tr/uygulama-alanlari`, `/en/applications`, URN-233) ve Bilgi Merkezi listesi (`/tr/bilgi-merkezi`, `/en/knowledge-hub`, URN-204;
+ * yazı sayfaları `[slug]` rotasındadır). Cetvel: rendering-cache-standard.md §1 (statik +
  * ISR); tazeleme kategori ağacı yükleyicisinin `liste(kategori)` etiketi, `revalidate` 24 saatlik yedek ([slug] sayfasıyla aynı).
  * Statik: çerez, başlık ve `searchParams` okunmaz.
  */
@@ -112,7 +114,14 @@ export async function generateStaticParams({ params }: { params: { lang: string 
   const sabit = [HARITA_BOLUMU, ILET_BOLUMU, DESTEK_BOLUMU, BELGE_BOLUMU, KARS_BOLUMU, HESAPLA_BOLUMU, ...SAYFASIZ_BOLUMLER].flatMap((bolum) => (bolum === undefined ? [] : [{ bolum }]))
   if (!(await katalogHazirMi(KATALOG_HAZIRLIGI))) return sabit
   const hak = HAK_BOLUMU === undefined ? [] : [{ bolum: HAK_BOLUMU }]
-  return [{ bolum: BOLUMLER.urunler[params.lang] }, { bolum: BOLUMLER.markalar[params.lang] }, { bolum: BOLUMLER[UYGULAMA_ALANLARI_BOLUMU][params.lang] }, ...sabit, ...hak]
+  return [
+    { bolum: BOLUMLER.urunler[params.lang] },
+    { bolum: BOLUMLER.markalar[params.lang] },
+    { bolum: BOLUMLER[UYGULAMA_ALANLARI_BOLUMU][params.lang] },
+    { bolum: BOLUMLER['bilgi-merkezi'][params.lang] },
+    ...sabit,
+    ...hak,
+  ]
 }
 
 export async function generateMetadata({ params }: KokParametreleri): Promise<Metadata> {
@@ -121,6 +130,7 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
   if (dilMi(lang) && bolum === HAK_BOLUMU) return sabitUstVerisi('hakkimizda', lang, sozluk(lang)['tx.hakB'])
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarUstVerisi(lang)
   if (dilMi(lang) && uygulamaAlanlariKokuMu(lang, bolum)) return uygulamaAlanlariUstVerisi(lang)
+  if (dilMi(lang) && bilgiMerkeziKokuMu(lang, bolum)) return bilgiMerkeziUstVerisi(lang)
   if (dilMi(lang) && bolum === BELGE_BOLUMU) return sabitUstVerisi('belgeler', lang, sozluk(lang)['ds.belgeler'])
   if (dilMi(lang) && bolum === ILET_BOLUMU) return sabitUstVerisi('iletisim', lang, sozluk(lang)['tx.e_iletisim'])
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return sabitUstVerisi('destek', lang, sozluk(lang)['ds.destek-baslik'])
@@ -143,6 +153,7 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (dilMi(lang) && bolum === HAK_BOLUMU) return hakkimizdaGovdesi(lang)
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarGovdesi(lang)
   if (dilMi(lang) && uygulamaAlanlariKokuMu(lang, bolum)) return uygulamaAlanlariGovdesi(lang)
+  if (dilMi(lang) && bilgiMerkeziKokuMu(lang, bolum)) return bilgiMerkeziGovdesi(lang)
   if (dilMi(lang) && bolum === BELGE_BOLUMU) return belgelerGovdesi(lang)
   if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return hesaplaGovdesi(lang)
   if (SAYFASIZ_BOLUMLER.includes(bolum)) notFound()

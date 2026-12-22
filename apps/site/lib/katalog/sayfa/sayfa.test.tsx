@@ -39,6 +39,12 @@ const sahte = vi.hoisted(() => ({
   seriSesKademeleriYukle: vi.fn(),
   ozellikSozlugunuYukle: vi.fn(),
   vitrinAyariYukle: vi.fn(),
+  // URN-204: yazı sayfası bağlamaları (Bilgi Merkezi) aynı sayfa modülünden içe alınır.
+  yayindakiSerilerYukle: vi.fn(),
+  rehberListesiYukle: vi.fn(),
+  rehberAileBaglariYukle: vi.fn(),
+  yaziOzetleriYukle: vi.fn(),
+  yaziYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
 vi.mock('next/navigation', () => ({
@@ -330,7 +336,8 @@ describe('sayfa: bulunamayan ve yönlenen adresler', () => {
     ['en', '/tr/urunler yerine /en/urunler: bölüm adı dile uymuyor', '/en/urunler/konut-havalandirma-urunleri'],
     ['tr', 'bölüm adı dile uymuyor', '/tr/products/residential-ventilation-products'],
     ['tr', 'tabloda olmayan slug', '/tr/urunler/olmayan-bir-slug'],
-    ['tr', 'başka rotanın bölümü', '/tr/bilgi-merkezi/vortice'],
+    ['en', 'Bilgi Merkezi yazı bölümü EN\'de yok (yazı rotası yalnız TR)', '/en/knowledge-hub/vortice'],
+    ['en', 'TR bölüm adı EN öneki altında (yazı rotası değil)', '/en/bilgi-merkezi/vortice'],
     ['en', 'marka bölüm adı dile uymuyor', '/en/markalar/vortice'],
     ['tr', 'tabloda olmayan marka', '/tr/markalar/olmayan-marka'],
     ['tr', 'üst aile slug\'ı yanlış bölümde (uygulama-alanlari)', '/tr/uygulama-alanlari/vortice-lineo-serisi'],
@@ -422,10 +429,13 @@ describe('generateStaticParams: katalog hazırsa her dilin adresleri, değilse b
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'sb_publishable_sayfa_testi')
   }
 
-  it.each(['tr', 'en'] as const)('%s: ortam ve katalog hazırsa 178 adres (model sayfaları ilk istekte üretilir; 7 marka sayfası dahil, URN-202)', async (lang) => {
+  it.each([
+    ['tr', 196],
+    ['en', 178],
+  ] as const)('%s: ortam ve katalog hazırsa %i adres (model sayfaları ilk istekte üretilir; 7 marka sayfası dahil, URN-202; TR\'de 18 Bilgi Merkezi yazısı dahil, URN-204; EN yazı rotası yok)', async (lang, adet) => {
     ortamKur()
     const parametreler = await generateStaticParams({ params: { lang } })
-    expect(parametreler).toHaveLength(178)
+    expect(parametreler).toHaveLength(adet)
     expect(sahte.kategoriAgaciYukle).toHaveBeenCalledTimes(1)
     expect(uyari).not.toHaveBeenCalled()
     const ilk = parametreler[0]
