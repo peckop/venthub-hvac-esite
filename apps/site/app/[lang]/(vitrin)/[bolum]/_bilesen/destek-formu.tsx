@@ -160,6 +160,8 @@ function DestekFormuGovdesi({ dil, metin, konular, belgeTurleri, baslangicKonu, 
                 href={metin.kvkkHref ?? '#'}
                 aria-haspopup="dialog"
                 onClick={(olay) => {
+                  // Ctrl/Cmd/Shift/orta tık tarayıcıya kalır: yasal sayfa yeni sekmede/pencerede açılır.
+                  if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.button === 1) return
                   olay.preventDefault()
                   setKvkkAcik(true)
                 }}

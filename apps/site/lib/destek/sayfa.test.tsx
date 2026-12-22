@@ -61,6 +61,14 @@ describe('destek sayfası', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('DS-30: Ctrl/Cmd ile tık tarayıcıya kalır, katman açılmaz (yasal sayfa yeni sekmede)', async () => {
+    render(await Sayfa(ozellik('tr')))
+    const baglanti = screen.getByRole('link', { name: 'KVKK aydınlatma metnini' })
+    fireEvent.click(baglanti, { ctrlKey: true })
+    fireEvent.click(baglanti, { metaKey: true })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('konu değişince ek alanlar ve soru yer tutucusu değişir', async () => {
     render(await Sayfa(ozellik('tr')))
     expect(screen.getByLabelText(/Gereken debi/)).toBeTruthy()
