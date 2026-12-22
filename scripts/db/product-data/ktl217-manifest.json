@@ -40,6 +40,8 @@
   "VRT-17143": {
    "ad": "LINEO 100 Q",
    "kaynak": "lineo",
+   "egri": "tasi",
+   "egri_kanit": "Lineo 193047 s.30 LINEO 100 Q MAX SPEED eğrisi: q=0 basıncı 73,2 Pa (tablo en yüksek hız 73,6), eğri sonu 190,6 m3/h (tablo 200; grafikten okuma, sayfa görüntüsüyle teyit)",
    "kademe": [
     {
      "kademe_no": 1,
@@ -68,6 +70,8 @@
   "VRT-17144": {
    "ad": "LINEO 100",
    "kaynak": "lineo",
+   "egri": "tasi",
+   "egri_kanit": "eğri q=0 basıncı 161,9 Pa = tablo en yüksek hız; eğri sonu 252,4 m3/h (tablo 255); Lineo s.30 MAX SPEED",
    "kademe": [
     {
      "kademe_no": 1,
@@ -96,6 +100,8 @@
   "VRT-17145": {
    "ad": "LINEO 125",
    "kaynak": "lineo",
+   "egri": "tasi",
+   "egri_kanit": "eğri q=0 basıncı 167,0 Pa (tablo 166,8); eğri sonu 361 m3/h (tablo 365); Lineo s.30 MAX SPEED",
    "kademe": [
     {
      "kademe_no": 1,
@@ -124,6 +130,8 @@
   "VRT-17146": {
    "ad": "LINEO 150",
    "kaynak": "lineo",
+   "egri": "tasi",
+   "egri_kanit": "eğri q=0 basıncı 264,7 Pa (tablo 264,9); eğri sonu 544 m3/h (tablo 550); Lineo s.31 MAX SPEED",
    "kademe": [
     {
      "kademe_no": 1,
@@ -152,6 +160,8 @@
   "VRT-17180": {
    "ad": "LINEO 200",
    "kaynak": "lineo",
+   "egri": "tasi",
+   "egri_kanit": "eğri q=0 basıncı 298,1 Pa (tablo en yüksek hız 294,2); eğri sonu 1124,1 m3/h (tablo 1135); Lineo s.32 MAX eğrisi",
    "kademe": [
     {
      "kademe_no": 1,
@@ -220,6 +230,8 @@
   "VRT-17181": {
    "ad": "LINEO 250",
    "kaynak": "lineo",
+   "egri": "tasi",
+   "egri_kanit": "eğri q=0 basıncı 368,4 Pa (tablo 368,7); eğri sonu 1454,4 m3/h (tablo 1470); Lineo s.32 MAX eğrisi",
    "kademe": [
     {
      "kademe_no": 1,
@@ -287,6 +299,8 @@
   "VRT-17182": {
    "ad": "LINEO 315",
    "kaynak": "lineo",
+   "egri": "tasi",
+   "egri_kanit": "Lineo s.32 LINEO 315 MAX eğrisi q=0 yaklaşık 590 Pa, eğri sonu yaklaşık 2.700 m3/h (sayfa görüntüsünden); canlı eğri 586,3 Pa ve 2713,8 m3/h (tablo en yüksek hız 559 Pa, 2740 m3/h; fark grafik okuması)",
    "kademe": [
     {
      "kademe_no": 1,
@@ -356,6 +370,8 @@
   "VRT-16107": {
    "ad": "CA 100 MD",
    "kaynak": "inline",
+   "egri": "tasi",
+   "egri_kanit": "eğri q=0 basıncı 382,2 Pa ve eğri sonu 339,8 m3/h; tablo en yüksek hız 383 Pa ve 340 m3/h (%0,5 içinde)",
    "kademe": [
     {
      "kademe_no": 1,
@@ -384,6 +400,8 @@
   "VRT-16108": {
    "ad": "CA 125 MD",
    "kaynak": "inline",
+   "egri": "tasi",
+   "egri_kanit": "eğri 363,8 Pa ve 449,8 m3/h; tablo en yüksek hız 363 Pa ve 450 m3/h",
    "kademe": [
     {
      "kademe_no": 1,
@@ -412,6 +430,8 @@
   "VRT-16109": {
    "ad": "CA 150 Q MD",
    "kaynak": "inline",
+   "egri": "tasi",
+   "egri_kanit": "eğri 341,6 Pa ve 500 m3/h; tablo en yüksek hız 343 Pa ve 500 m3/h",
    "kademe": [
     {
      "kademe_no": 1,
@@ -440,6 +460,8 @@
   "VRT-16153": {
    "ad": "CA 150 MD",
    "kaynak": "inline",
+   "egri": "dokunma",
+   "egri_kanit": "eğri sonu 681,6 m3/h; tabloda en düşük hız 570, en yüksek 770 m3/h: hiçbirine uymuyor (en yüksek hıza %11,5 uzak). In-Line 191875 eğri sayfaları yalnız AB sürümlerini (16150, 16163…) gösteriyor; bu 2 hızlı model için görüntü yok. Hangi hıza ait olduğu kanıtlanamadı: eğri satırı (kademe_no 1) dokunulmadan kalır",
    "kademe": [
     {
      "kademe_no": 1,
@@ -468,6 +490,8 @@
   "VRT-16155": {
    "ad": "CA 200 MD",
    "kaynak": "inline",
+   "egri": "dokunma",
+   "egri_kanit": "eğri sonu 1099,4 m3/h ve q=0 basıncı 496,9 Pa; tablo en yüksek hız 1050 m3/h ve 471 Pa (%4,7 ve %5,5 fazla). Bu 2 hızlı model için eğri görüntüsü yok: kanıtlanamadı, eğri satırı (kademe_no 1) dokunulmadan kalır",
    "kademe": [
     {
      "kademe_no": 1,
@@ -495,6 +519,8 @@
   "VRT-16156": {
    "ad": "CA 250 MD",
    "kaynak": "inline",
+   "egri": "tasi",
+   "egri_kanit": "eğri 546,7 Pa ve 1298,9 m3/h; tablo en yüksek hız 549 Pa ve 1300 m3/h",
    "kademe": [
     {
      "kademe_no": 1,
@@ -523,6 +549,8 @@
   "VRT-16157": {
    "ad": "CA 315 MD",
    "kaynak": "inline",
+   "egri": "tasi",
+   "egri_kanit": "eğri 708 Pa ve 1799 m3/h; tablo en yüksek hız 706 Pa ve 1800 m3/h",
    "kademe": [
     {
      "kademe_no": 1,

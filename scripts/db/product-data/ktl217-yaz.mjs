@@ -5,6 +5,10 @@
  * Recep "yaz" dedikten sonra, `--beklenen-ozet <sha256>` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz).
  * Veri: `ktl217-manifest.json` (prototip değerleri, üretici kataloğuyla hücre hücre doğrulandı; 4 hücre kaynak hatası nedeniyle boş); kurallar: `ktl217-kurallar.mjs`.
  * Geri alma: `--rollback --yedek <yedek.json>`: var olan satırlar eski değerine döner, yeni açılan satırlar `durum = arsiv` olur (satır silme engelli).
+ * Eğri: hangi hıza ait olduğu kanıtlanan 12 modelde eğri son kademe satırına taşınır; kanıtlanamayan 2 modelde (VRT-16153, VRT-16155) kademe_no 1 eğri satırı
+ * olduğu gibi kalır, hızlar kademe_no 2 ve 3 olarak eklenir (manifest `egri` ve `egri_kanit`).
+ * OPS-ONAY-NO: 819
+ * OPS-ONAY-MANIFEST-SHA256: 362f817999331e96dac87453ab47988e449112ab618000071ddd8f27b1ab961f
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl217-yaz.mjs --cikti <dizin> [--apply | --rollback --yedek <yedek.json>] [--beklenen-ozet <sha256>]

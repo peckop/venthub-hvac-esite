@@ -49,6 +49,17 @@ describe('satır kurulumu', () => {
     const uc = satirlar.find((s: any) => s.model_id === 'id-4' && s.kademe_no === 3)
     expect(uc.egri_pq).toEqual([[0, 1]])
   })
+  it('eğrisi kanıtsız model (VRT-16153, VRT-16155): kademe_no 1 eğri satırına dokunulmaz, hızlar 2 ve 3 olarak eklenir', () => {
+    expect(manifest.modeller['VRT-16153'].egri).toBe('dokunma')
+    expect(manifest.modeller['VRT-16155'].egri).toBe('dokunma')
+    expect(Object.values(manifest.modeller).filter((m: any) => m.egri === 'tasi')).toHaveLength(12)
+    const id = kimlik['VRT-16153']
+    const s = satirlar.filter((x: any) => x.model_id === id)
+    expect(s.map((x: any) => x.kademe_no)).toEqual([2, 3])
+    expect(s.every((x: any) => !('egri_pq' in x) && !('basinc_turu' in x))).toBe(true)
+    expect(s[0].etiket_tr).toBe('en düşük hız')
+    expect(s[1].debi_m3h).toBe(770)
+  })
   it('yeniden koşuda eğri son satırdaysa yerinde kalır (idempotent)', () => {
     const sonra = satirlar.map((s: any) => ({ ...s }))
     const tekrar = satirlariKur(manifest, kimlik, sonra)
@@ -63,6 +74,14 @@ describe('satır kurulumu', () => {
     expect(s.ses_lp).toBeUndefined()
     expect(s.ses_lp_dba).toBe(29.4)
     expect(() => satirlariKur(manifest, { 'VRT-17143': 'x' }, [])).toThrow(/canlıda olmayan/)
+  })
+})
+
+describe('onay başlığı', () => {
+  it('betik başlığındaki OPS-ONAY-MANIFEST-SHA256 diskteki manifestin özetiyle aynı, onay numarası 819', () => {
+    const kaynak = readFileSync(join(dizin, 'ktl217-yaz.mjs'), 'utf8')
+    expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(kaynak)?.[1]).toBe(manifestOzeti())
+    expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('819')
   })
 })
 
