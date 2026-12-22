@@ -57,8 +57,17 @@ export function sayiOku(v) {
   return typeof v === 'number' && Number.isFinite(v) ? v : null
 }
 
-/** Alan boş mu: yok, null, boş metin ya da miktarı boş ölçü nesnesi. 0 DOLU sayılır. */
-export const bosMu = (v) => sayiOku(v) === null
+/**
+ * KATI boşluk (ARC-432 kalıbı): yok, null, boş/boşluk metin ya da miktarı (amount) YOK/null/boş olan ölçü nesnesi.
+ * Sayıya çevrilemeyen DOLU değer ("160/200", "n/a", dizi) ve amount anahtarı olmayan nesne ({}, {min,max}) boş SAYILMAZ: paket onu ezmez.
+ * 0 DOLU sayılır. `sayiOku(v) === null` tek başına boşluk kanıtı değildir.
+ */
+export function bosMu(v) {
+  if (v === undefined || v === null) return true
+  if (typeof v === 'string') return !v.trim()
+  if (typeof v === 'object' && !Array.isArray(v)) return Object.prototype.hasOwnProperty.call(v, 'amount') && bosMu(v.amount)
+  return false
+}
 
 /**
  * Canlı hedef: `teknik` nesnesi ve bir paket satırı → karar.
@@ -131,6 +140,9 @@ export function rpcDenetle(rapor, adet) {
 
 /** Geri alma kararı: yazılan değer hâlâ yerinde mi? Evetse anahtar eski hâline döner; hayırsa dokunulmaz. */
 export function geriAlKarari(simdiki, yazilan, onceki) {
-  if (sayiOku(simdiki) !== sayiOku(yazilan)) return { eylem: 'atla', neden: 'değer sonradan değişmiş' }
-  return onceki === null || onceki === undefined || onceki === '' ? { eylem: 'sil' } : { eylem: 'eski', deger: onceki }
+  // KATI kapı: yazılan değer sayı olmalı (okunamayan yazılan = bozuk yedek) ve yerinde duran değer ona tam eşit olmalı; iki taraf da okunamıyorsa (null === null) EŞİT SAYILMAZ
+  const y = sayiOku(yazilan)
+  if (y === null) return { eylem: 'atla', neden: 'yedekteki yazılan değer okunamıyor' }
+  if (sayiOku(simdiki) !== y) return { eylem: 'atla', neden: 'değer sonradan değişmiş' }
+  return bosMu(onceki) ? { eylem: 'sil' } : { eylem: 'eski', deger: onceki }
 }
