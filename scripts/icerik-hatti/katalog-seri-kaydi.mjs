@@ -94,9 +94,10 @@ export const BOLUMLER = ['ozet', 'hangisi', 'bloklar', 'sss', 'kullanim']
  *  - `kesit` (KTL-190): yapı kesiti görseli ve üzerindeki işaretler: `{baslik?: {tr,en}, gorsel, alt: {tr,en}, isaretler: [{x, y, ad: {tr,en}, aciklama: {tr,en}}]}`.
  *    `gorsel` prototip yolu ("gorsel/…png") ya da medya adresidir; çözülmeyen görselin kendisi `--yaz`da kayıttan çıkarılır (bölüm olarak atlanır).
  *    `x`, `y` görsel üzerinde yüzdedir (0-100). `isaretler` boş olamaz.
+ *  - `ozetMetin` (KTL-192): prototipteki seri özet paragrafı ve sınır cümlesi: `{metin: {tr,en}, sinir?: {tr,en}}`; `ozet` (ölçü tablosu) dizisinden ayrıdır.
  * Biçim bozuksa paket reddedilir (kuru koşudan önce).
  */
-export const ISTEGE_BAGLI_BOLUMLER = ['aksesuar', 'iddia', 'kesit']
+export const ISTEGE_BAGLI_BOLUMLER = ['aksesuar', 'iddia', 'kesit', 'ozetMetin']
 const ikiDil = (v) => v && typeof v === 'object' && ['tr', 'en'].every((d) => typeof v[d] === 'string' && v[d].trim())
 export function istegeBagliDenetle(k) {
   const h = []
@@ -107,6 +108,14 @@ export function istegeBagliDenetle(k) {
     else {
       if (a.kaynak !== undefined && !ikiDil(a.kaynak)) h.push('aksesuar.kaynak: {tr, en} olmalı')
       a.ogeler.forEach((o, i) => { if (!ikiDil(o?.b) || !ikiDil(o?.t)) h.push(`aksesuar.ogeler[${i}]: b ve t {tr, en} olmalı`) })
+    }
+  }
+  if (k.ozetMetin !== undefined) {
+    const o = k.ozetMetin
+    if (!o || typeof o !== 'object' || Array.isArray(o)) h.push('ozetMetin: nesne olmalı')
+    else {
+      if (!ikiDil(o.metin)) h.push('ozetMetin.metin: {tr, en} dolu iki metin olmalı')
+      if (o.sinir !== undefined && !ikiDil(o.sinir)) h.push('ozetMetin.sinir: {tr, en} olmalı')
     }
   }
   if (k.kesit !== undefined) {

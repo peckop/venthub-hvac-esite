@@ -1,0 +1,468 @@
+{
+ "surum": 1,
+ "kart": "KTL-191",
+ "karar": "OPS-803 (Recep onayı OPS penceresinde, 22 Aralık 2026)",
+ "kural": "Yalnız BOŞ alana yazılır. Dolu alan (aynı ya da farklı) yazılmaz, satır raporlanır. min_delivery_m3h ve VRT-15165 sesi bu paketin DIŞINDA.",
+ "alanlar": {
+  "max_delivery_m3h": 24,
+  "max_pressure_pa": 35,
+  "voltage_v": 6
+ },
+ "satirlar": [
+  {
+   "sku": "VRT-15161",
+   "alan": "max_delivery_m3h",
+   "deger": 1100,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15163",
+   "alan": "max_delivery_m3h",
+   "deger": 1400,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15165",
+   "alan": "max_delivery_m3h",
+   "deger": 2200,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15167",
+   "alan": "max_delivery_m3h",
+   "deger": 3100,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15169",
+   "alan": "max_delivery_m3h",
+   "deger": 4500,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15171",
+   "alan": "max_delivery_m3h",
+   "deger": 6000,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15172",
+   "alan": "max_delivery_m3h",
+   "deger": 6000,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15173",
+   "alan": "max_delivery_m3h",
+   "deger": 9100,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15174",
+   "alan": "max_delivery_m3h",
+   "deger": 8600,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15175",
+   "alan": "max_delivery_m3h",
+   "deger": 9200,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15176",
+   "alan": "max_delivery_m3h",
+   "deger": 12800,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15177",
+   "alan": "max_delivery_m3h",
+   "deger": 13500,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15040",
+   "alan": "max_delivery_m3h",
+   "deger": 1100,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15042",
+   "alan": "max_delivery_m3h",
+   "deger": 1400,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15045",
+   "alan": "max_delivery_m3h",
+   "deger": 2200,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15047",
+   "alan": "max_delivery_m3h",
+   "deger": 3100,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15049",
+   "alan": "max_delivery_m3h",
+   "deger": 4500,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15081",
+   "alan": "max_delivery_m3h",
+   "deger": 6000,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15082",
+   "alan": "max_delivery_m3h",
+   "deger": 6000,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15083",
+   "alan": "max_delivery_m3h",
+   "deger": 9100,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15084",
+   "alan": "max_delivery_m3h",
+   "deger": 8600,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15085",
+   "alan": "max_delivery_m3h",
+   "deger": 9200,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15086",
+   "alan": "max_delivery_m3h",
+   "deger": 12800,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-15087",
+   "alan": "max_delivery_m3h",
+   "deger": 13500,
+   "grup": "debi",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max airflow m³/h\" büyük değer"
+  },
+  {
+   "sku": "VRT-17147",
+   "alan": "max_pressure_pa",
+   "deger": 264.9,
+   "grup": "basinc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Şubat 2026) s.28, \"Max Pressure Pa\" max sütunu (T modeli çift satırın değerini paylaşır)"
+  },
+  {
+   "sku": "VRT-17148",
+   "alan": "max_pressure_pa",
+   "deger": 284.5,
+   "grup": "basinc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Şubat 2026) s.28, \"Max Pressure Pa\" max sütunu (T modeli çift satırın değerini paylaşır)"
+  },
+  {
+   "sku": "VRT-17149",
+   "alan": "max_pressure_pa",
+   "deger": 519.9,
+   "grup": "basinc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Şubat 2026) s.28, \"Max Pressure Pa\" max sütunu (T modeli çift satırın değerini paylaşır)"
+  },
+  {
+   "sku": "VRT-17177",
+   "alan": "max_pressure_pa",
+   "deger": 294.2,
+   "grup": "basinc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Şubat 2026) s.28, \"Max Pressure Pa\" max sütunu (T modeli çift satırın değerini paylaşır)"
+  },
+  {
+   "sku": "VRT-17184",
+   "alan": "max_pressure_pa",
+   "deger": 73.6,
+   "grup": "basinc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Şubat 2026) s.28, \"Max Pressure Pa\" max sütunu (T modeli çift satırın değerini paylaşır)"
+  },
+  {
+   "sku": "VRT-17185",
+   "alan": "max_pressure_pa",
+   "deger": 161.9,
+   "grup": "basinc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Şubat 2026) s.28, \"Max Pressure Pa\" max sütunu (T modeli çift satırın değerini paylaşır)"
+  },
+  {
+   "sku": "VRT-17186",
+   "alan": "max_pressure_pa",
+   "deger": 166.8,
+   "grup": "basinc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Şubat 2026) s.28, \"Max Pressure Pa\" max sütunu (T modeli çift satırın değerini paylaşır)"
+  },
+  {
+   "sku": "VRT-17187",
+   "alan": "max_pressure_pa",
+   "deger": 264.9,
+   "grup": "basinc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Şubat 2026) s.28, \"Max Pressure Pa\" max sütunu (T modeli çift satırın değerini paylaşır)"
+  },
+  {
+   "sku": "VRT-17188",
+   "alan": "max_pressure_pa",
+   "deger": 264.9,
+   "grup": "basinc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Şubat 2026) s.28, \"Max Pressure Pa\" max sütunu (T modeli çift satırın değerini paylaşır)"
+  },
+  {
+   "sku": "VRT-17189",
+   "alan": "max_pressure_pa",
+   "deger": 284.5,
+   "grup": "basinc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Şubat 2026) s.28, \"Max Pressure Pa\" max sütunu (T modeli çift satırın değerini paylaşır)"
+  },
+  {
+   "sku": "VRT-17197",
+   "alan": "max_pressure_pa",
+   "deger": 519.9,
+   "grup": "basinc",
+   "kaynak": "Vortice Lineo Range (Doc_Pubblicita_Lineo_Range_193047.pdf, Şubat 2026) s.28, \"Max Pressure Pa\" max sütunu (T modeli çift satırın değerini paylaşır)"
+  },
+  {
+   "sku": "VRT-15161",
+   "alan": "max_pressure_pa",
+   "deger": 206,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15163",
+   "alan": "max_pressure_pa",
+   "deger": 289,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15165",
+   "alan": "max_pressure_pa",
+   "deger": 334,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15167",
+   "alan": "max_pressure_pa",
+   "deger": 422,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15169",
+   "alan": "max_pressure_pa",
+   "deger": 510,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15171",
+   "alan": "max_pressure_pa",
+   "deger": 657,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15172",
+   "alan": "max_pressure_pa",
+   "deger": 373,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15173",
+   "alan": "max_pressure_pa",
+   "deger": 824,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15174",
+   "alan": "max_pressure_pa",
+   "deger": 461,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15175",
+   "alan": "max_pressure_pa",
+   "deger": 334,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15176",
+   "alan": "max_pressure_pa",
+   "deger": 579,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15177",
+   "alan": "max_pressure_pa",
+   "deger": 412,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.148, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15040",
+   "alan": "max_pressure_pa",
+   "deger": 206,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15042",
+   "alan": "max_pressure_pa",
+   "deger": 235,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15045",
+   "alan": "max_pressure_pa",
+   "deger": 334,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15047",
+   "alan": "max_pressure_pa",
+   "deger": 422,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15049",
+   "alan": "max_pressure_pa",
+   "deger": 510,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15081",
+   "alan": "max_pressure_pa",
+   "deger": 657,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15082",
+   "alan": "max_pressure_pa",
+   "deger": 373,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15083",
+   "alan": "max_pressure_pa",
+   "deger": 824,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15084",
+   "alan": "max_pressure_pa",
+   "deger": 461,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15085",
+   "alan": "max_pressure_pa",
+   "deger": 334,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15086",
+   "alan": "max_pressure_pa",
+   "deger": 579,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "VRT-15087",
+   "alan": "max_pressure_pa",
+   "deger": 412,
+   "grup": "basinc",
+   "kaynak": "Vortice Industrial Ventilation (industrial_Ventilation.pdf, Mayıs 2020) s.138, \"Max pressure Pa\" büyük değer"
+  },
+  {
+   "sku": "AVE-NS311471",
+   "alan": "voltage_v",
+   "deger": 400,
+   "grup": "gerilim",
+   "kaynak": "Casals AF Catalogo técnico 2024, Nimus-Nimax bölümü (400 V sütunu, s.14); canlıdaki akım değeri 400 V sütunudur, 15 kardeş Nimus modelinde voltage_v 400"
+  },
+  {
+   "sku": "AVE-NS501680",
+   "alan": "voltage_v",
+   "deger": 400,
+   "grup": "gerilim",
+   "kaynak": "Casals AF Catalogo técnico 2024, Nimus-Nimax bölümü (400 V sütunu, s.14); canlıdaki akım değeri 400 V sütunudur, 15 kardeş Nimus modelinde voltage_v 400"
+  },
+  {
+   "sku": "AVE-NS561690",
+   "alan": "voltage_v",
+   "deger": 400,
+   "grup": "gerilim",
+   "kaynak": "Casals AF Catalogo técnico 2024, Nimus-Nimax bölümü (400 V sütunu, s.14); canlıdaki akım değeri 400 V sütunudur, 15 kardeş Nimus modelinde voltage_v 400"
+  },
+  {
+   "sku": "AVE-NS6316100",
+   "alan": "voltage_v",
+   "deger": 400,
+   "grup": "gerilim",
+   "kaynak": "Casals AF Catalogo técnico 2024, Nimus-Nimax bölümü (400 V sütunu, s.14); canlıdaki akım değeri 400 V sütunudur, 15 kardeş Nimus modelinde voltage_v 400"
+  },
+  {
+   "sku": "AVE-NS7116112",
+   "alan": "voltage_v",
+   "deger": 400,
+   "grup": "gerilim",
+   "kaynak": "Casals AF Catalogo técnico 2024, Nimus-Nimax bölümü (400 V sütunu, s.14); canlıdaki akım değeri 400 V sütunudur, 15 kardeş Nimus modelinde voltage_v 400"
+  },
+  {
+   "sku": "AVE-NS8016132",
+   "alan": "voltage_v",
+   "deger": 400,
+   "grup": "gerilim",
+   "kaynak": "Casals AF Catalogo técnico 2024, Nimus-Nimax bölümü (400 V sütunu, s.14); canlıdaki akım değeri 400 V sütunudur, 15 kardeş Nimus modelinde voltage_v 400"
+  }
+ ]
+}
