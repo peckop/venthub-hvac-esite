@@ -76,7 +76,7 @@ function yazimOnayi(a, manifest, planSha) {
         if (!satir) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} manifestte yok)`)
         // paket yalnız BOŞ alana yazar: yedekteki önceki değer boş olmalı; canlı yedekte yazılan değer manifestteki değerdir (UnoPIM yedeğinde ölçü nesnesi, yalnız üyelik denetlenir)
         if (u.onceki?.[alan] != null) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} önceki değeri boş değil: bu paket yalnız boş alana yazar)`)
-        if (dizi && yazilan !== satir.deger) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} değeri manifestteki değerle eşleşmiyor)`)
+        if (sayiOku(yazilan) !== satir.deger) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} değeri manifestteki değerle eşleşmiyor)`)
       }
     }
   }

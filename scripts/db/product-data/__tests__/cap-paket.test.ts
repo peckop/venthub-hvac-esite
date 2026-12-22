@@ -180,6 +180,16 @@ describe('yazılı onay ONAYLI PAKETE bağlıdır (PR 3281): manifest özeti ba�
     await expect(dene({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger + 1 }, onceki: {} }] })).rejects.toThrow('eşleşmiyor')
     expect(rpcYazimSayisi).toBe(0)
   })
+  it('yazılı onayla rollback (UnoPIM yedeği, ölçü nesnesi): yazılan değer manifestteki değerle eşleşmezse atılır', async () => {
+    onay.yazili = true
+    const cikti = geciciDizin()
+    const yedek = join(cikti, 'yedek-unopim.json')
+    const disk = JSON.parse(readFileSync(join(__dirname, '..', 'cap-paket-manifest.json'), 'utf8')) as { satirlar: Array<{ sku: string; alan: string; deger: number }> }
+    const s0 = disk.satirlar[0]
+    const dene = (yazilan: unknown) => { writeFileSync(yedek, JSON.stringify({ hedef: 'unopim', manifestSha256: BASLIK_SHA, urunler: { [s0.sku]: { yazilan: { [s0.alan]: yazilan }, onceki: {} } } })); return unopim({ cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA }) }
+    await expect(dene(mm(s0.deger + 1))).rejects.toThrow('eşleşmiyor')
+    expect(putSayisi).toBe(0)
+  })
   it('yazılı onayla: çağıranın verdiği manifest diskteki dosyadan farklıysa (özet doğru söylense bile) atılır', async () => {
     onay.yazili = true
     await expect(canli({ cikti: geciciDizin(), apply: true }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('onaylı pakette değil')
