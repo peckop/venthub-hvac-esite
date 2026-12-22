@@ -5,7 +5,7 @@ import { axe } from 'vitest-axe'
 import { ModelBulunamadi, ModelGovdesi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/model-govdesi'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam, type ListeDeger, type KiyasDeger } from '@/components/ds/shell/KiyasBaglam'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
-import type { ModelSayfaVerisi } from './model-sayfasi'
+import type { ModelKomsusu, ModelSayfaVerisi } from './model-sayfasi'
 
 const itme = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: itme }) }))
@@ -198,6 +198,13 @@ describe('ModelGovdesi', () => {
     fireEvent.click(screen.getByRole('button', { name: /Çap \(mm\)/ }))
     fireEvent.click(screen.getByRole('option', { name: /Ø125/ }))
     expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-17161')
+  })
+
+  it('URN-264: fotoğraflı komşu satırlarında ham anahtar (⟦) yok; satırda "Seri görseli" etiketi çizilmez', () => {
+    const foto = (k: ModelKomsusu): ModelKomsusu => ({ ...k, gorsel: 'https://medya.example/k.webp' })
+    ciz({ ...VERI, komsular: VERI.komsular.map(foto) })
+    expect(document.body.textContent).not.toContain('⟦')
+    expect(document.body.textContent).not.toContain('ds.seri-gorseli')
   })
 
   it('tek modelli seride çap seçici ve "Bu üründeki modeller" yok', () => {
