@@ -142,7 +142,10 @@ export function HesapSayfasi({
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-block)' }}>
           {gorunen === 'iade-servis' ? (
             // h1 ve iki başlatma düğmesi aynı satırdadır (HT-18): başlığı ekranın kendisi çizer, durum (açık panel) orada yaşar.
-            <IadeServis metin={metin} adresler={adresler.tur === 'tamam' ? adresler.adresler : []} />
+            <IadeServis
+              metin={metin}
+              adresler={adresler.tur === 'tamam' ? adresler.adresler.map(({ id, label, district, city }) => ({ id, label, district, city })) : []}
+            />
           ) : (
             <PageTitle baslik={baslik} alt={altAnahtari === undefined ? undefined : m(altAnahtari as HesapAnahtari)} />
           )}

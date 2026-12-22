@@ -9,6 +9,9 @@ import type { HesapAdresi } from '@/lib/hesap/adres'
 import { EN_COK_FOTO, IADE_NEDENLERI, SERVIS_ZAMANLARI } from './iade-servis-ortak'
 import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
 
+/** Servis adresi seçiminin gördüğü alanlar: tarayıcıya yalnız bunlar gider (ad, telefon, adres satırı, posta kodu gitmez). */
+export type ServisAdresi = Pick<HesapAdresi, 'id' | 'label' | 'district' | 'city'>
+
 /**
  * Hesabım "İade ve servis" ekranı (TSR-199, HT-18..21, HT-25, HT-26; onaylı karar 6). Sipariş verisi, iade ve servis kaydı servisi yokken
  * ekran UÇSUZ çizilir: boş durum görünür kalır (gizlenmez), iki form prototipteki alanlarla çizilir ve "Gönder" yalnız "Gönderim henüz
@@ -20,7 +23,7 @@ import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
 export interface IadeServisProps {
   metin: HesapMetni
   /** Servis adresi seçimi için kayıtlı adresler (okunamadıysa boş). */
-  adresler: readonly HesapAdresi[]
+  adresler: readonly ServisAdresi[]
 }
 
 type AcikPanel = 'iade' | 'servis' | null
@@ -92,7 +95,7 @@ function IadeFormu({ m }: { m: (a: HesapAnahtari) => string }) {
   )
 }
 
-function ServisFormu({ m, adresler }: { m: (a: HesapAnahtari) => string; adresler: readonly HesapAdresi[] }) {
+function ServisFormu({ m, adresler }: { m: (a: HesapAnahtari) => string; adresler: readonly ServisAdresi[] }) {
   const [cihaz, setCihaz] = useState<string | null>(null)
   const [cihazAdi, setCihazAdi] = useState('')
   const [seri, setSeri] = useState('')
