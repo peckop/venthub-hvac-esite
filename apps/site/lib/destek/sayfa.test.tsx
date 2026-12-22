@@ -14,6 +14,8 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
   useRouter: () => ({ push: vi.fn() }),
+  // TSR-162: form adres ön seçimini `useSearchParams` ile okur; parametresiz adres.
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 const ozellik = (lang: string, bolum = 'destek') => ({ params: Promise.resolve({ lang, bolum }) })
