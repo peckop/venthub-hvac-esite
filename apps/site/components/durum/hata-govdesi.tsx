@@ -1,10 +1,12 @@
 'use client'
 
 import { useContext } from 'react'
+
 import { Button } from '@/components/ds/button/Button'
-import { SectionRail } from '@/components/ds/shell/SectionRail'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { SectionRail } from '@/components/ds/shell/SectionRail'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
+
 import { useDurumMetni } from './durum-metni'
 import { HATA_KODU_YER_TUTUCU } from './yedek-metin'
 

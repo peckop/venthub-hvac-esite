@@ -1,16 +1,18 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import DilHatasi from '@/app/[lang]/error'
+
+import PanelYukleniyor from '@/app/[lang]/(panel)/panel/loading'
 import VitrinHatasi from '@/app/[lang]/(vitrin)/error'
 import HesapYukleniyor from '@/app/[lang]/(vitrin)/hesap/loading'
-import PanelYukleniyor from '@/app/[lang]/(panel)/panel/loading'
+import DilHatasi from '@/app/[lang]/error'
 import KokHatasi from '@/app/global-error'
-import { durumMetniDilden } from './durum-metni-dilden'
+
 import { DurumMetniSaglayici } from './durum-metni'
+import { durumMetniDilden } from './durum-metni-dilden'
 import { HataGovdesi } from './hata-govdesi'
-import { YukleniyorGovdesi } from './yukleniyor-govdesi'
 import { HATA_KODU_YER_TUTUCU, YEDEK_METIN } from './yedek-metin'
+import { YukleniyorGovdesi } from './yukleniyor-govdesi'
 
 const rota = vi.hoisted(() => ({ lang: 'tr' as string | undefined }))
 vi.mock('next/navigation', () => ({
