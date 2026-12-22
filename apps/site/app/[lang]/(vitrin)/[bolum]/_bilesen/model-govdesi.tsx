@@ -103,7 +103,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const adaylar: Array<{ id: string; ad: string } | null> = [
     { id: bolumKimligi.hakkinda, ad: s['t.urun-hakkinda'] },
     veri.teknik.length > 0 || kademeSatirlari.length > 0 ? { id: bolumKimligi.teknik, ad: s['t.teknik-ozellikler'] } : null,
-    veri.olculer.length > 0 ? { id: bolumKimligi.olculer, ad: s['ds.olculer'] } : null,
+    { id: bolumKimligi.olculer, ad: s['ds.olculer'] },
     veri.egri.length > 0 ? { id: bolumKimligi.egri, ad: s['t.performans'] } : null,
     veri.ses === null ? null : { id: bolumKimligi.ses, ad: s['t.ses'] },
     modelleriGoster ? { id: bolumKimligi.modeller, ad: s['ds.serideki-modeller'] } : null,
@@ -200,12 +200,14 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             ))}
           </section>
         ) : null}
-        {veri.olculer.length === 0 ? null : (
-          <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
-            <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+        <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
+          <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+          {veri.olculer.length === 0 ? (
+            <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p>
+          ) : (
             <ModelOzellikIzgarasi kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
-          </section>
-        )}
+          )}
+        </section>
         {veri.egri.length === 0 ? null : (
           <section id={bolumKimligi.egri} data-bolum="" style={BOLUM_STILI}>
             <SectionHeading baslik={s['t.fan-egrisi']} />
