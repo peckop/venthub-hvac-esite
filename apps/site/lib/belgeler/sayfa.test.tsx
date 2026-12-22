@@ -7,7 +7,7 @@ import { BELGE_AC_OLAYI, BelgePenceresi } from '@/components/kabuk/belge-pencere
 import { belgeSimgesi } from '@/components/ds/varlik/belge/belge-simge'
 import { sozluk } from '@/i18n'
 import { BELGE_TURLERI, belgeleriSuz, doldur, istegeBelgeEkle, normalle } from './suzgec'
-import { belgeIstekAdresi, belgeKartlari, kokuTemizle, ornekBelgeDizini, type BelgeAyari } from './veri'
+import { belgeIstekAdresi, belgeKartlari, kokuTemizle, belgeDizini, type BelgeAyari } from './veri'
 
 /**
  * TSR-156: İndirme Merkezi gövdesi doğrudan çağrılır (iletişim deseni). Beklenen sayılar ve adresler prototip verisinden ve
@@ -64,7 +64,7 @@ describe('indirme merkezi: PDF kökü yokken (OPS kuralı 1)', () => {
   })
 
   it('sıra: marka + ada göre Türkçe sıralı (Danfoss, Nicotra Gebhardt, SEAT, Vortice)', () => {
-    const kartVeri = belgeKartlari(ornekBelgeDizini(), 'tr', KOKSUZ)
+    const kartVeri = belgeKartlari(belgeDizini(), 'tr', KOKSUZ)
     expect(kartVeri[0]?.marka).toBe('Danfoss')
     expect(kartVeri.at(-1)?.marka).toBe('Vortice')
     expect(kartVeri.map((k) => k.marka).filter((m, i, a) => a.indexOf(m) === i)).toEqual(['Danfoss', 'Nicotra Gebhardt', 'SEAT', 'Vortice'])
@@ -104,12 +104,12 @@ describe('indirme merkezi: PDF kökü varken', () => {
     expect(kokuTemizle('http://acik.example')).toBeNull()
     expect(kokuTemizle('   ')).toBeNull()
     expect(kokuTemizle(undefined)).toBeNull()
-    const tehlikeli = belgeKartlari(ornekBelgeDizini(), 'tr', { pdfKok: kokuTemizle('javascript:alert(1)'), kapakKok: null })
+    const tehlikeli = belgeKartlari(belgeDizini(), 'tr', { pdfKok: kokuTemizle('javascript:alert(1)'), kapakKok: null })
     expect(tehlikeli.every((k) => k.pdf === null)).toBe(true)
   })
 
   it('anahtar yolu kodlanır ve `..` ile üst dizine çıkılamaz', () => {
-    const ham = [['x', 'Deneme', 'Marka', 1, ['en'], [], 'katalog/a b.jpg', true, 'katalog/../üst dizin/Do c.pdf', 1.5]]
+    const ham = [{ aile: 'x', ad: 'Deneme', marka: 'Marka', kapak: 'katalog/a b.jpg', pdf: 'katalog/../üst dizin/Do c.pdf', mb: 1.5 }]
     const [k] = belgeKartlari(ham, 'tr', { pdfKok: 'https://depo.example', kapakKok: '/kapak' })
     expect(k?.pdf).toBe('https://depo.example/katalog/%C3%BCst%20dizin/Do%20c.pdf')
     expect(k?.kapak).toBe('/kapak/katalog/a%20b.jpg')
@@ -262,7 +262,7 @@ describe('boş durum (BL-30..BL-33, BL-42)', () => {
   })
 
   it('tek markalı veride marka grubu çizilmez (BL-12)', () => {
-    const ham = [['a', 'A', 'Tek', 1, ['en'], [], null, true, null, null]]
+    const ham = [{ aile: 'a', ad: 'A', marka: 'Tek', kapak: null, pdf: null, mb: null }]
     render(belgelerGovdesi('tr', { ham, ayar: KOKSUZ }))
     expect(screen.queryByRole('group', { name: 'Markalar' })).toBeNull()
     expect(sayi()).toBe('1 belge')
@@ -324,7 +324,7 @@ describe('telefon düzeni (BL-20, BL-45..BL-47)', () => {
 })
 
 describe('saf kurallar', () => {
-  const kartVeri = () => belgeKartlari(ornekBelgeDizini(), 'tr', KOKSUZ)
+  const kartVeri = () => belgeKartlari(belgeDizini(), 'tr', KOKSUZ)
 
   it('normalle: Türkçe büyük/küçük harf, aksan, noktasız ı', () => {
     expect(normalle('NİCOTRA Gebhardt')).toBe('nicotra gebhardt')

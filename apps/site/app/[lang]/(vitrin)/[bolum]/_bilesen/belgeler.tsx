@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { belgeSimgesi } from '@/components/ds/varlik/belge/belge-simge'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import { BELGE_TURLERI } from '@/lib/belgeler/suzgec'
-import { belgeAyari, belgeIstekAdresi, belgeKartlari, ornekBelgeDizini, type BelgeAyari } from '@/lib/belgeler/veri'
+import { belgeAyari, belgeIstekAdresi, belgeKartlari, belgeDizini, type BelgeAyari } from '@/lib/belgeler/veri'
 import type { Dil } from '@/lib/dil'
 import { BelgelerAlani } from './belgeler-alani'
 import { BelgelerSorgu } from './belgeler-sorgu'
@@ -35,7 +35,7 @@ const ANAHTARLAR = [
 /**
  * İndirme Merkezi (TSR-156): `/tr/belgeler`, `/en/documents`. Prototip `templates/belgeler/Belgeler.dc.html`, şartname BL-1..BL-49.
  * Başlık, konum ve alt metin sunucuda; süzgeç sütunu, kapak ızgarası ve boş durum istemci ucunda (`BelgelerAlani`). Veri: yükleyici
- * (KATALOG verisi, ÜRÜN yükleyicisi) bağlanana kadar prototipin 42 satırlık örnek dizini (`lib/belgeler/ornek-katalog-dizini.json`).
+ * (KATALOG verisi, ÜRÜN yükleyicisi) bağlanana kadar prototipin 42 satırlık örnek dizini (`lib/belgeler/katalog-dizini.json`).
  * PDF kökü tanımlı değilken (`NEXT_PUBLIC_BELGE_PDF_KOKU`) 42 kartın HEPSİ çizilir ve "Belge iste" der; adres uydurulmaz (OPS 22 Aralık).
  * Statik sayfa: `?q=` yalnız `BelgelerSorgu` ucunda, kendi `Suspense`'inde okunur; yedek çıktı süzgeçsiz tüm kartlardır (arama motoru
  * ve JS'siz okur için de 42 kart HTML'dedir). Sayfa dalı ve `generateStaticParams` ÜRÜN'ündür (`[bolum]/page.tsx`).
@@ -46,7 +46,7 @@ export function belgelerGovdesi(dil: Dil, secenek: { ham?: unknown; ayar?: Belge
   const simgeler = Object.fromEntries(BELGE_TURLERI.map((t) => [t.simge, belgeSimgesi(t.simge)]))
   const alan = {
     simgeler,
-    kartlar: belgeKartlari(secenek.ham === undefined ? ornekBelgeDizini() : secenek.ham, dil, secenek.ayar ?? belgeAyari()),
+    kartlar: belgeKartlari(secenek.ham === undefined ? belgeDizini() : secenek.ham, dil, secenek.ayar ?? belgeAyari()),
     dil,
     metin,
     istek: belgeIstekAdresi(dil),

@@ -1,12 +1,12 @@
 import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
-import ORNEK_DIZIN from './ornek-katalog-dizini.json'
+import KATALOG_DIZINI from './katalog-dizini.json'
 import { istegeBelgeEkle, type BelgeKarti } from './suzgec'
 
 /**
  * İndirme Merkezi verisi (TSR-156, şartname BL-22, BL-26, BL-43). Prototip `templates/_kart/katalog.js` `kataloglar()`. Gerçek veri
- * KATALOG'dan gelecek ve yükleyici ÜRÜN'ündür; bu modül yalnız biçimi, okuma kurallarını ve adres kurallarını taşır. Örnek veri
- * (`ornek-katalog-dizini.json`, prototipin 42 satırı) yükleyici bağlanana kadar gövdeyi besler. Adres UYDURULMAZ: PDF ve kapak kökü
+ * KATALOG'dan gelir (KTL-170, `scripts/icerik-hatti/veri/belge-katalog-dizini.json`; burada `katalog-dizini.json` kopyası, 42 nesne:
+ * aile, ad, marka, kapak, pdf, mb, durum…); bu modül biçimi, okuma kurallarını ve adres kurallarını taşır. Adres UYDURULMAZ: PDF ve kapak kökü
  * yapılandırma değeridir; yoksa kart "Belge iste" olur. SUNUCU modülüdür (rota tablosunu içe alır; istemci `suzgec.ts`'i kullanır).
  */
 
@@ -38,18 +38,18 @@ function metinMi(d: unknown): d is string {
   return typeof d === 'string' && d.trim() !== ''
 }
 
-/** Prototip satırı: [aile, ad, marka, sayfa, diller, seriler, kapak, yayında, pdfAnahtarı, MB, pdfSayfa, pdfDil, baskı, durum, dosya]. */
+/** Dizin nesnesi (KTL-170): `aile` kimlik, `kapak` ve `pdf` R2 anahtarı (PDF'i olmayan belgede `null`), `mb` boy. Geçersiz nesne `null`. */
 function satirOku(r: unknown): { kimlik: string; ad: string; marka: string; kapak: string | null; pdf: string | null; boy: number | null } | null {
-  if (!Array.isArray(r)) return null
-  const [kimlik, ad, marka, , , , kapak, yayinda, pdf, boy] = r as unknown[]
-  if (!metinMi(kimlik) || !metinMi(ad) || !metinMi(marka) || yayinda !== true) return null
+  if (r === null || typeof r !== 'object' || Array.isArray(r)) return null
+  const { aile, ad, marka, kapak, pdf, mb } = r as Record<string, unknown>
+  if (!metinMi(aile) || !metinMi(ad) || !metinMi(marka)) return null
   return {
-    kimlik,
+    kimlik: aile,
     ad,
     marka,
     kapak: metinMi(kapak) ? kapak : null,
     pdf: metinMi(pdf) ? pdf : null,
-    boy: typeof boy === 'number' && Number.isFinite(boy) && boy > 0 ? boy : null,
+    boy: typeof mb === 'number' && Number.isFinite(mb) && mb > 0 ? mb : null,
   }
 }
 
@@ -69,7 +69,7 @@ export function belgeIstekAdresi(dil: Dil, belgeTurleri: readonly string[] = [])
 }
 
 /**
- * Ham diziden kartlar. Yalnız yayında olan ve biçimi geçerli satırlar alınır (hatalı satır sessizce atlanır, tüm sayfa düşmez);
+ * Ham diziden kartlar. Biçimi geçerli nesneler alınır (hatalı satır sessizce atlanır, tüm sayfa düşmez);
  * ham veri dizi değilse boş liste döner. Sıra: marka + ad, Türkçe yerel sıralı (BL-22).
  */
 export function belgeKartlari(ham: unknown, dil: Dil, ayar: BelgeAyari = belgeAyari()): BelgeKarti[] {
@@ -93,7 +93,7 @@ export function belgeKartlari(ham: unknown, dil: Dil, ayar: BelgeAyari = belgeAy
   return kartlar.sort((a, b) => `${a.marka}${a.ad}`.localeCompare(`${b.marka}${b.ad}`, 'tr'))
 }
 
-/** Örnek dizin (yükleyici bağlanana kadar). */
-export function ornekBelgeDizini(): unknown {
-  return ORNEK_DIZIN
+/** Katalog belge dizini (ham, doğrulanmamış; `belgeKartlari` süzer). */
+export function belgeDizini(): unknown {
+  return KATALOG_DIZINI
 }
