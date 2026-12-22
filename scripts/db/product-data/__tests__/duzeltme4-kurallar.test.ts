@@ -10,9 +10,9 @@ const MANIFEST = JSON.parse(readFileSync(join(__dirname, '..', 'duzeltme4-manife
 const sat = { sku: 'VRT-11177', alan: 'max_pressure_pa', deger: 86.3, beklenen: 76, kaynak: 'Vortice MEV 188510 s.4 ve s.6' }
 
 describe('gerçek manifest', () => {
-  it('temiz: 1 debi + 3 basınç + 8 kanal çapı, her satırda kaynak ve kilitli eski değer', () => {
+  it('temiz: 2 debi + 3 basınç + 8 kanal çapı + NIMUS güç ve akım, her satırda kaynak ve kilitli eski değer (boş olması gereken: null)', () => {
     expect(manifestIhlalleri(MANIFEST)).toEqual([])
-    expect(BEKLENEN_SAYIM).toEqual({ max_delivery_m3h: 1, max_pressure_pa: 3, diameter_mm: 8 })
+    expect(BEKLENEN_SAYIM).toEqual({ max_delivery_m3h: 2, max_pressure_pa: 3, diameter_mm: 8, rated_power_w: 1, absorbed_current_a: 1 })
     expect(MANIFEST.satirlar.map((s) => [s.sku, s.beklenen, s.deger])).toEqual([
       ['AVE-248636106', 14280, 14820],
       ['VRT-11177', 76, 86.3],
@@ -26,7 +26,39 @@ describe('gerçek manifest', () => {
       ['VRT-16279', 147, 150],
       ['VRT-16280', 157, 160],
       ['VRT-16281', 197, 200],
+      ['AVE-NS4012100', 3000, 4000],
+      ['AVE-NS4012100', 5.92, 7.63],
+      ['AVE-NS4012100', null, 9660],
     ])
+  })
+})
+
+describe('beklenen: null = yalnız BOŞ alana yazım (KTL-200 NIMUS 401 T2 debisi)', () => {
+  const bos = { sku: 'AVE-NS4012100', alan: 'max_delivery_m3h', deger: 9660, beklenen: null, kaynak: 'Casals CV032025 s.192' }
+  it('manifest denetimi null beklenen kabul eder, sayı olmayan başka değeri reddeder', () => {
+    expect(manifestIhlalleri({ satirlar: [bos] }).filter((x) => x.includes('NS4012100'))).toEqual([])
+    expect(manifestIhlalleri({ satirlar: [{ ...bos, beklenen: 'boş' }] }).join()).toContain('null')
+  })
+  it('canlı: boş alan değişir, dolu alan (başka değer) paketi durdurur, zaten yeni değişmez', () => {
+    expect(canliHedef({}, bos).durum).toBe('degisecek')
+    expect(canliHedef({ max_delivery_m3h: null }, bos).durum).toBe('degisecek')
+    expect(canliHedef({ max_delivery_m3h: 9650 }, bos).durum).toBe('beklenen-degil')
+    expect(canliHedef({ max_delivery_m3h: 9660 }, bos).durum).toBe('zaten-yeni')
+    expect(canliHedef({ max_delivery_m3h: 9650 }, bos).yeniTeknik).toBeNull()
+  })
+  it('UnoPIM: aynı üç durum; yeni ölçü nesnesi m³/h', () => {
+    expect(unopimHedef({}, bos).durum).toBe('degisecek')
+    expect(unopimHedef({}, bos).yeni?.unit).toBe('CUBIC_METER_PER_HOUR')
+    expect(unopimHedef({ max_delivery_m3h: { amount: '9650.0000' } }, bos).durum).toBe('beklenen-degil')
+    expect(unopimHedef({ max_delivery_m3h: { amount: '9660.0000' } }, bos).durum).toBe('zaten-yeni')
+  })
+  it('güç ve akım: dolu eski değer kilitli, yeni ölçü nesnesi W ve A', () => {
+    const guc = { sku: 'AVE-NS4012100', alan: 'rated_power_w', deger: 4000, beklenen: 3000, kaynak: 'Casals CV032025 s.192' }
+    expect(canliHedef({ rated_power_w: 3000 }, guc).yeniTeknik).toEqual({ rated_power_w: 4000 })
+    expect(canliHedef({ rated_power_w: 3500 }, guc).durum).toBe('beklenen-degil')
+    expect(unopimHedef({ rated_power_w: { amount: '3000.0000' } }, guc).yeni).toMatchObject({ unit: 'WATT', amount: '4000.0000', symbol: 'W' })
+    const akim = { sku: 'AVE-NS4012100', alan: 'absorbed_current_a', deger: 7.63, beklenen: 5.92, kaynak: 'Casals CV032025 s.192' }
+    expect(unopimHedef({ absorbed_current_a: { amount: '5.9200' } }, akim).yeni).toMatchObject({ unit: 'AMPERE', family: 'Intensity', amount: '7.6300', symbol: 'A' })
   })
 })
 

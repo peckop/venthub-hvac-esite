@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * OPS-ONAY-NO: 805
- * OPS-ONAY-MANIFEST-SHA256: 8b7e2c37130cdc9bfc352c4995b7023e8a86bf80d8923565f907ca678555a273
+ * OPS-ONAY-MANIFEST-SHA256: cfb487f13ef0763ae6e07c6caf7dc0d6e6503d0a56d671936b2dfdfa09af8f0f
  * DÖRT DEĞER DÜZELTME (OPS hükmü 22 Aralık, KTL-192 madde 2; yalnız hazırla, kuru koş, YAZMA): DOLU alanı DEĞİŞTİREN paket; iki hedef
  * (UnoPIM, canlı katalog_model.teknik). AVE-248636106 max_delivery_m3h 14280→14820; VRT-11177, VRT-11903 max_pressure_pa 76→86,3;
  * VRT-16257 max_pressure_pa 225→922. duzeltme4-yaz.mjs'in kopyasıdır (o dosya boş alana yazar, bu dolu alanı değiştirir). Kaynak: `duzeltme4-manifest.json`.
@@ -31,7 +31,7 @@ import { canliHedef, geriAlKarari, manifestIhlalleri, rpcDenetle, sayiOku, unopi
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 /** UnoPIM ölçü nesnesinin şekli bu ürünlerden OKUNUP kopyalanır (sembol ve taban birim UnoPIM'in kendi yazımı). */
-const DONOR = { max_delivery_m3h: 'VRT-17160', max_pressure_pa: 'VRT-17160', diameter_mm: 'VRT-17162' }
+const DONOR = { max_delivery_m3h: 'VRT-17160', max_pressure_pa: 'VRT-17160', diameter_mm: 'VRT-17162', rated_power_w: 'AVE-NS4012100', absorbed_current_a: 'AVE-NS4012100' }
 
 const sha = (x) => createHash('sha256').update(typeof x === 'string' ? x : JSON.stringify(x)).digest('hex')
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms))

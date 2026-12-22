@@ -15,9 +15,14 @@ export const OLCU = {
   min_delivery_m3h: { birim: 'CUBIC_METER_PER_HOUR', aile: 'VolumeFlow', tabanBirim: 'CUBIC_METER_PER_SECOND', bolen: 3600, sembol: 'm³/h' },
   max_absorbed_power_w: { birim: 'WATT', aile: 'Power', tabanBirim: 'WATT', bolen: 1, sembol: 'W' },
   noise_lpa_3m_db: { birim: 'DECIBEL', aile: 'Decibel', tabanBirim: 'DECIBEL', bolen: 1, sembol: 'dB' },
+  rated_power_w: { birim: 'WATT', aile: 'Power', tabanBirim: 'WATT', bolen: 1, sembol: 'W' },
+  absorbed_current_a: { birim: 'AMPERE', aile: 'Intensity', tabanBirim: 'AMPERE', bolen: 1, sembol: 'A' },
 }
-/** On iki değer: 1 debi (AVE) + 3 basınç (2 Notus, 1 Radon) + 8 kanal çapı (Radon, dış ØD yerine nominal; KTL-195). */
-export const BEKLENEN_SAYIM = { max_delivery_m3h: 1, max_pressure_pa: 3, diameter_mm: 8 }
+/**
+ * On beş değer: 2 debi (AVE-248636106 değişir; NIMUS 401 T2 9.660 BOŞ alana yazılır) + 3 basınç (2 Notus, 1 Radon) + 8 kanal çapı
+ * (Radon, dış ØD yerine nominal; KTL-195) + NIMUS 401 T2 güç (3000→4000 W) ve akım (5,92→7,63 A) (KTL-200, Casals CV032025 ve Fanware).
+ */
+export const BEKLENEN_SAYIM = { max_delivery_m3h: 2, max_pressure_pa: 3, diameter_mm: 8, rated_power_w: 1, absorbed_current_a: 1 }
 /** Bu paket yalnız üç alanı değiştirir; diğer paketlerin alanları burada YOK. */
 export const YASAK_ALANLAR = ['voltage_v', 'min_delivery_m3h', 'max_absorbed_power_w', 'noise_lpa_3m_db', 'noise_level_db_a']
 
@@ -36,7 +41,8 @@ export function manifestIhlalleri(m) {
     if (!OLCU[s?.alan]) h.push(`${ad}: alan pakette yok`)
     if (YASAK_ALANLAR.includes(s?.alan)) h.push(`${ad}: bu alan paket dışı (OPS hükmü)`)
     if (typeof s?.deger !== 'number' || !Number.isFinite(s.deger) || s.deger <= 0) h.push(`${ad}: değer sonlu pozitif sayı değil`)
-    if (typeof s?.beklenen !== 'number' || !Number.isFinite(s.beklenen) || s.beklenen <= 0) h.push(`${ad}: beklenen (kilitli eski değer) sonlu pozitif sayı değil`)
+    // `beklenen: null` = hedefte alan BOŞ olmalı (yalnız boş alana yazım; dolu alan paketi durdurur)
+    if (s?.beklenen !== null && (typeof s?.beklenen !== 'number' || !Number.isFinite(s.beklenen) || s.beklenen <= 0)) h.push(`${ad}: beklenen (kilitli eski değer) sonlu pozitif sayı ya da null (boş olmalı) değil`)
     else if (s.beklenen === s.deger) h.push(`${ad}: beklenen ile yeni değer aynı (değişiklik yok)`)
     if (typeof s?.kaynak !== 'string' || s.kaynak.length < 10) h.push(`${ad}: kaynak (belge + sayfa) yazılı değil`)
     if (gorulen.has(ad)) h.push(`${ad}: tekrar`)
@@ -66,14 +72,16 @@ export const bosMu = (v) => sayiOku(v) === null
 /**
  * Canlı hedef: `teknik` nesnesi ve bir paket satırı → karar.
  * durum: 'degisecek' (alan DOLU ve değeri `beklenen`e eşit; yeni teknik = eski + yeni değer) · 'zaten-yeni' (değer zaten paketteki; yazılmaz) ·
- * 'beklenen-degil' (boş ya da başka bir değer: paket DURUR). Boş alan beklenen değil sayılır (bu paket yazmaz, yalnız değiştirir).
+ * 'beklenen-degil' (başka bir değer: paket DURUR). `beklenen` sayıysa boş alan beklenen değil sayılır; `beklenen: null` ise tersi: yalnız BOŞ alan değişir.
+ * @param {Record<string, unknown> | null | undefined} teknik
+ * @param {{ alan: string, deger: number, beklenen: number | null }} satir
  */
 export function canliHedef(teknik, satir) {
   const t = teknik && typeof teknik === 'object' && !Array.isArray(teknik) ? teknik : {}
   const onceki = t[satir.alan]
   const n = sayiOku(onceki)
   if (n === satir.deger) return { durum: 'zaten-yeni', onceki, yeniTeknik: null }
-  if (n === null || n !== satir.beklenen) return { durum: 'beklenen-degil', onceki: onceki ?? null, yeniTeknik: null }
+  if (n !== satir.beklenen) return { durum: 'beklenen-degil', onceki: onceki ?? null, yeniTeknik: null }
   return { durum: 'degisecek', onceki, yeniTeknik: { ...t, [satir.alan]: satir.deger } }
 }
 
@@ -103,7 +111,7 @@ export function unopimOlcu(alan, deger, donor = null) {
 /**
  * UnoPIM hedef: `values.common` nesnesi + satır → karar (canliHedef ile aynı üç durum; eski ölçü nesnesi geri alma için olduğu gibi saklanır).
  * @param {object | null | undefined} common
- * @param {{ alan: string, deger: number, beklenen: number }} satir
+ * @param {{ alan: string, deger: number, beklenen: number | null }} satir
  * @param {object | null} [donor]
  */
 export function unopimHedef(common, satir, donor = null) {
@@ -111,7 +119,7 @@ export function unopimHedef(common, satir, donor = null) {
   const onceki = c[satir.alan]
   const n = sayiOku(onceki)
   if (n === satir.deger) return { durum: 'zaten-yeni', onceki, yeni: null }
-  if (n === null || n !== satir.beklenen) return { durum: 'beklenen-degil', onceki: onceki ?? null, yeni: null }
+  if (n !== satir.beklenen) return { durum: 'beklenen-degil', onceki: onceki ?? null, yeni: null }
   return { durum: 'degisecek', onceki, yeni: unopimOlcu(satir.alan, satir.deger, donor) }
 }
 
