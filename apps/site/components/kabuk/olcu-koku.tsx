@@ -18,6 +18,9 @@ import { useMobil } from './mobil-mi'
 /** TSR-181: ölçümden önceki `--kabuk-tam-ilk` (ilk boyama, #çapa ile açılış); gerçek ölçüm gelince satır içi değişkenler bunun yerine geçer. */
 export const BASLANGIC_BOYU = '[data-kabuk="vitrin"]{--kabuk-tam-ilk:150px}@media (max-width:767.98px){[data-kabuk="vitrin"]{--kabuk-tam-ilk:88px}}'
 
+/** `--capa-pay` formülü (tokens/olcu.css:19 ile aynı); kabuk kökünde satır içi yeniden tanımlanır (TSR-184). */
+export const CAPA_PAYI = 'calc(var(--kabuk-tam, var(--kabuk-ust, 0px)) + var(--rail-boy) + var(--bosluk-16))'
+
 export function OlcuKoku({ children }: { children: ReactNode }) {
   const mobil = useMobil()
   const kok = useRef<HTMLDivElement>(null)
@@ -25,7 +28,10 @@ export function OlcuKoku({ children }: { children: ReactNode }) {
   const boy = useBaslikBoyu(kok)
   // TSR-181: boy ölçülene kadar (ilk boyama, #çapa ile açılış) CSS'teki başlangıç değeri (`--kabuk-tam-ilk`, taban.css) kullanılır; 0 yazılırsa `--capa-pay` başlığı saymaz ve çapa bandın altında kalır.
   const tam = boy > 0 ? `${boy}px` : 'var(--kabuk-tam-ilk, 0px)'
-  const degiskenler = { '--kabuk-ust': gizleme.gizli ? '0px' : tam, '--kabuk-tam': tam } as CSSProperties
+  // TSR-184: `--capa-pay` tokens/olcu.css'te :root üstünde tanımlı; özel özellikte `var()` tanımlandığı öğede çözülür ve sonuç miras kalır: kökte `--kabuk-tam` yok,
+  // pay "calc(0px + 48px + 16px)" olarak kalıyor ve #çapa başlık bandının altına düşüyordu (1366: hedef 64 px, bant 156 px). Aynı formül `--kabuk-tam`'ın yazıldığı
+  // bu öğede yeniden tanımlanır; `--rail-boy` da burada çözülür (telefonda `[data-olcu="mobil"]` 44 px verir, kökteki 48 px değil). Token dosyası değişmez.
+  const degiskenler = { '--kabuk-ust': gizleme.gizli ? '0px' : tam, '--kabuk-tam': tam, '--capa-pay': CAPA_PAYI } as CSSProperties
   // Adres #çapa ile açıldıysa tarayıcı çapaya HİDRASYONDAN ÖNCE, başlangıç değeriyle kaydırır; gerçek boy ölçülünce çapaya bir kez daha gidilir.
   const duzeltildi = useRef(false)
   // Tarayıcının çapa konumu: bağlanma anındaki kaydırma (çapaya hidrasyondan önce gidilmiştir). Ziyaretçi bundan belirgin uzaklaştıysa düzeltme atlanır.

@@ -138,6 +138,16 @@ describe('kaydırınca başlık', () => {
     expect(kokDeger('--kabuk-ust')).toBe('var(--kabuk-tam-ilk, 0px)')
   })
 
+  it('--capa-pay kabuk kökünde yeniden tanımlıdır ve --kabuk-tam ile --rail-boy\'u orada çözer: kökteki tanım başlığı görmez (TSR-184)', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(156)
+    ciz()
+    const pay = kokDeger('--capa-pay')
+    expect(pay).toContain('var(--kabuk-tam')
+    expect(pay).toContain('var(--rail-boy)')
+    expect(pay).not.toContain('NaN')
+    expect(kokDeger('--kabuk-tam')).toBe('156px')
+  })
+
   it('başlangıç değeri kökte masaüstü ve telefon için tanımlı ve gerçek başlıktan küçük kalmaz', () => {
     ciz()
     const css = document.querySelector('[data-kabuk="vitrin"] > style')?.textContent ?? ''
