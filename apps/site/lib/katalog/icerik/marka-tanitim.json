@@ -1,6 +1,6 @@
 {
   "surum": 1,
-  "guncelleme": "2026-12-22",
+  "guncelleme": "2026-12-23",
   "kural": "URN-202 / KTL-204 bolum 7.1: yalnizca DOGRU ya da DOGRU, resmi hukmu olan cumleler. Her paragraf ve kilometre satiri en az bir kaynak adresi tasir (alan yoksa satir cizilmez). Kunye satirlari katalog_marka'dan degil buradan gelir; dogrulanmamis alan yazilmaz.",
   "marka": {
     "vortice": {
@@ -13,8 +13,8 @@
       "tr": {
         "baslik": "Vortice hakkında",
         "paragraf": [
-          { "m": "Vortice, 1954'te Milano'da Attilio Pagani tarafından kuruldu. İlk ürünü bir aspiratördü.", "k": ["https://www.vortice.com/en/the_history"] },
-          { "m": "Merkezi Tribiano'da (Milano) bulunan Vortice; konut, ticari ve endüstriyel havalandırma alanında çalışıyor. Birleşik Krallık, Çin ve Kosta Rika'da birimleri var.", "k": ["https://www.vortice.com/en/company", "https://www.vortice.com/en/the_history"] }
+          { "m": "Vortice, 1954'te Milano'da Attilio Pagani tarafından kuruldu. Şirkete adını veren ilk ürün, mutfak davlumbazları için geliştirilen bir aspiratördü.", "k": ["https://www.vortice.com/en/the_history"] },
+          { "m": "Bugün merkezi Tribiano'da bulunan çok uluslu bir grup; konut, ticari ve endüstriyel havalandırma ile hava işleme alanlarında faaliyet gösteriyor. Birleşik Krallık, Çin ve Kosta Rika'da birimleri var.", "k": ["https://www.vortice.com/en/company", "https://www.vortice.com/en/the_history"] }
         ],
         "kilometre": [
           { "y": "1954", "m": "Milano'da ilk aspiratör", "k": ["https://www.vortice.com/en/the_history"] },
@@ -27,8 +27,8 @@
       "en": {
         "baslik": "About Vortice",
         "paragraf": [
-          { "m": "Vortice was founded in Milan in 1954 by Attilio Pagani. Its first product was an extractor fan.", "k": ["https://www.vortice.com/en/the_history"] },
-          { "m": "Headquartered in Tribiano (Milan), Vortice works in residential, commercial and industrial ventilation. It has units in the United Kingdom, China and Costa Rica.", "k": ["https://www.vortice.com/en/company", "https://www.vortice.com/en/the_history"] }
+          { "m": "Vortice was founded in Milan in 1954 by Attilio Pagani. Its first product, which gave the company its name, was an extractor fan developed for kitchen hoods.", "k": ["https://www.vortice.com/en/the_history"] },
+          { "m": "Today it is a multinational group headquartered in Tribiano, working in residential, commercial and industrial ventilation and air handling. It has units in the United Kingdom, China and Costa Rica.", "k": ["https://www.vortice.com/en/company", "https://www.vortice.com/en/the_history"] }
         ],
         "kilometre": [
           { "y": "1954", "m": "First extractor fan in Milan", "k": ["https://www.vortice.com/en/the_history"] },
