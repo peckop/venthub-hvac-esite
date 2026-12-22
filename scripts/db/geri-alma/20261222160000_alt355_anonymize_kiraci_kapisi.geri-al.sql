@@ -155,6 +155,23 @@ $$;
 
 alter table public.data_subject_requests alter column tenant_id drop default;
 
+-- p_dsr_insert: ALT-146 (20261103180000) ifadesine döner (tenant_id pini kalkar).
+alter policy p_dsr_insert on public.data_subject_requests
+  with check (
+    (select public.is_admin_user())
+    or (
+      user_id = (select auth.uid())
+      and applicant_email = ((select auth.jwt()) ->> 'email')
+      and status = 'received'::text
+      and due_at = (received_at + '30 days'::interval)
+      and outcome is null
+      and completed_at is null
+      and identity_verified_at is null
+      and handled_by is null
+      and retained_data_note is null
+    )
+  );
+
 do $$
 begin
   if md5(replace((select prosrc from pg_proc where oid = 'public.anonymize_user_personal_data(uuid, uuid, boolean)'::regprocedure), chr(13), '')) <> 'c87867bde03e7f963318fbeea0e89ca0' then

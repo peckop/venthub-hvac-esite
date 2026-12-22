@@ -27,6 +27,27 @@ begin;
 alter table public.data_subject_requests alter column tenant_id set default public.jwt_tenant_id();
 update public.data_subject_requests set tenant_id = 'd3b07384-d113-495f-a558-8c38634e0000'::uuid where tenant_id is null;
 
+-- Güvenlik incelemesi (22 Aralık, iki bağımsız tarama): tabloda GRANT ALL authenticated'a açık (tablo düzeyi grant kolon grant'ini geçersiz kılar), yani veri sahibi kendi
+-- talebine İSTEDİĞİ tenant_id'yi yazabilirdi ve kapı bu kolonu okuyor. Veri sahibi kolu tenant_id'yi çağıranın kiracısına PİNLER (yönetici kolu aynı kalır:
+-- yöneticiler güvenilir, kiracı kapsamlı yönetici politikaları Faz 2). Çıkan sonuç: kendi silmesini kendi engelleyemez; başka kiracıya talep yazamaz.
+-- Anlam geri kalan her koşulda ALT-146 (20261103180000) ifadesiyle AYNIDIR; yalnız son satır eklenir.
+alter policy p_dsr_insert on public.data_subject_requests
+  with check (
+    (select public.is_admin_user())
+    or (
+      user_id = (select auth.uid())
+      and applicant_email = ((select auth.jwt()) ->> 'email')
+      and status = 'received'::text
+      and due_at = (received_at + '30 days'::interval)
+      and outcome is null
+      and completed_at is null
+      and identity_verified_at is null
+      and handled_by is null
+      and retained_data_note is null
+      and tenant_id = (select public.jwt_tenant_id())
+    )
+  );
+
 create or replace function public.anonymize_user_personal_data(
   p_user_id uuid,
   p_request_id uuid default null,
@@ -217,6 +238,10 @@ begin
   if (select column_default from information_schema.columns
        where table_schema = 'public' and table_name = 'data_subject_requests' and column_name = 'tenant_id') is null then
     raise exception 'data_subject_requests.tenant_id varsayılanı yok';
+  end if;
+  if position('jwt_tenant_id' in coalesce((select with_check from pg_policies
+       where schemaname = 'public' and tablename = 'data_subject_requests' and policyname = 'p_dsr_insert'), '')) = 0 then
+    raise exception 'p_dsr_insert veri sahibi kolunda tenant_id pini yok';
   end if;
 end $$;
 
