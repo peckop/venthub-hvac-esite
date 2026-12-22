@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { AgacliSayfa } from './AgacliSayfa'
-import type { MobileTreeDugum } from './MobileTree'
+import { MobileTree, type MobileTreeDugum } from './MobileTree'
 
 afterEach(cleanup)
 
@@ -65,6 +65,15 @@ describe('AgacliSayfa', () => {
     const aside = container.querySelector('[data-vh-agac] aside') as HTMLElement
     expect(aside.style.position).toBe('sticky')
     expect(aside.style.top).toContain('--kabuk-ust')
+    expect(aside.style.maxHeight).not.toContain('NaN')
+    expect(aside.style.maxHeight).toContain('--kabuk-ust')
+  })
+
+  it('ustBosluk verilince üst ve en çok yükseklik eski sabit değerle kalır', () => {
+    const { container } = render(<MobileTree yan dugumler={AGAC} bulunulan="g:fan" metin={METIN} ustBosluk={130} />)
+    const aside = container.querySelector('aside') as HTMLElement
+    expect(aside.style.top).toBe('130px')
+    expect(aside.style.maxHeight).toBe('calc(100vh - 150px)')
   })
 
   it('ağaç verisi boşsa yan sütun çizilmez, içerik kalır (veri boş yolu)', () => {
