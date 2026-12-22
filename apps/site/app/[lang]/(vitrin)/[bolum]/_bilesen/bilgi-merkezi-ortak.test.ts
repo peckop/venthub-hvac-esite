@@ -12,7 +12,7 @@ import { BM_ARAMA_ANAHTARLARI, BM_LISTE_ANAHTARLARI } from './bilgi-merkezi-orta
  */
 describe('Bilgi Merkezi arama anahtarları SearchBox ile tam', () => {
   const kaynak = readFileSync(fileURLToPath(new URL('../../../../../components/ds/navigation/SearchBox.tsx', import.meta.url)), 'utf8')
-  const kullanilan = [...new Set([...kaynak.matchAll(/\bM\('([^']+)'/g)].map((e) => e[1]))]
+  const kullanilan = [...new Set([...kaynak.matchAll(/\bM\('([^']+)'/g)].flatMap((e) => (e[1] === undefined ? [] : [e[1]])))]
 
   it('SearchBox anahtar bulundu (tarama boş kalmaz)', () => {
     expect(kullanilan.length).toBeGreaterThan(15)
