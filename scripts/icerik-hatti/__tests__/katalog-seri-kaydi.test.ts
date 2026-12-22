@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+import { AILELER, argumanlar, BOLUMLER, GORSEL_ADRESI, gorselleriCoz, gorselYollari, istegeBagliDenetle, MEDYA, raporDenetle, satirlariKur, veriOku } from '../katalog-seri-kaydi.mjs'
+import { planKur, SERI_GORSELLERI } from '../seri-gorsel-r2-yukle.mjs'
+
+const kimlik = Object.fromEntries(AILELER.map((k, i) => [k, `id-${i}`]))
+
+describe('katalog-seri-kaydi (KTL-176)', () => {
+  it('iki serinin prototip kaydı okunur; zorunlu bölümler dolu', () => {
+    for (const kod of AILELER) {
+      const k = veriOku(kod)
+      for (const b of BOLUMLER) expect(Array.isArray(k[b]) && k[b].length > 0, `${kod}.${b}`).toBe(true)
+    }
+  })
+
+  it('satırlar yalnız iş anahtarı (kod) ve seri_kaydi taşır', () => {
+    const { satirlar } = satirlariKur(kimlik)
+    expect(satirlar.map((s: { kod: string }) => s.kod)).toEqual(AILELER)
+    for (const s of satirlar) expect(Object.keys(s).sort()).toEqual(['kod', 'seri_kaydi'])
+  })
+
+  it('kayıttaki 4 görsel yolunun hepsi yükleme tablosunda var; hiçbir göreli yol açıkta kalmaz', () => {
+    const yollar = AILELER.flatMap((k) => gorselYollari(veriOku(k)))
+    expect(yollar.sort()).toEqual(SERI_GORSELLERI.map((g: { goreli: string }) => g.goreli).sort())
+    expect(satirlariKur(kimlik).cozulemeyen).toEqual([])
+  })
+
+  it('medyada olmayan görsel listelenir; atla açıkken görselli öğe diziden çıkar, paket reddedilmez, başka alan değişmez', () => {
+    const yuklu = new Set([GORSEL_ADRESI['gorsel/olcu/lineo-quiet-a.png']])
+    const { satirlar, cozulemeyen } = satirlariKur(kimlik, veriOku, GORSEL_ADRESI, { yuklu, atla: true })
+    expect(cozulemeyen).toHaveLength(3)
+    const lq = satirlar.find((s: { kod: string }) => s.kod === 'vortice-lineo-quiet')!.seri_kaydi
+    expect(lq.olcuCizimi.map((c: { dosya: string }) => c.dosya)).toEqual([GORSEL_ADRESI['gorsel/olcu/lineo-quiet-a.png']])
+    expect(JSON.stringify(lq)).not.toContain('gorsel/')
+    expect(JSON.stringify(lq)).toContain('Katalog s.19 kendi içinde çelişkili')
+    const cc = satirlar.find((s: { kod: string }) => s.kod === 'vortice-vort-commercial-in-line-circular')!.seri_kaydi
+    expect(cc.olcuCizimi).toEqual([])
+    expect(cc.ozet.length).toBeGreaterThan(0)
+  })
+
+  it('görsel çevirmesi yalnız yolu değiştirir; atla kapalıyken çevrilemeyen yol olduğu gibi kalır', () => {
+    const k = { a: [{ src: 'gorsel/x.png', baska: 'dokunma' }], dosya: 'gorsel/y.png', url: `${MEDYA}/z.png` }
+    const { kayit, cozulemeyen } = gorselleriCoz(k, { 'gorsel/x.png': `${MEDYA}/x.png` })
+    expect(kayit.a[0]).toEqual({ src: `${MEDYA}/x.png`, baska: 'dokunma' })
+    expect(kayit.dosya).toBe('gorsel/y.png')
+    expect(cozulemeyen).toEqual(['gorsel/y.png'])
+    expect(gorselYollari(k)).toEqual(['gorsel/x.png', 'gorsel/y.png'])
+  })
+
+  it('yükleme planı: dosyası olmayan görsel eksik sayılır (hata değil), anahtar biçimsizse ve çakışırsa durur', () => {
+    const var_mi = (y: unknown) => !String(y).endsWith('lineo-quiet-yapi-kesit.png')
+    const plan = planKur(SERI_GORSELLERI, 'D:/k', var_mi, () => Buffer.from('x'))
+    expect(plan.filter((p: { eksik: boolean }) => p.eksik).map((p: { goreli: string }) => p.goreli)).toEqual(['gorsel/lineo-quiet-yapi-kesit.png'])
+    // Ölçü çizimleri 24 Kasım yüklemesiyle R2'de zaten var: dosya okunmaz, yüklenmez
+    expect(plan.filter((p: { mevcut?: boolean }) => p.mevcut).map((p: { anahtar: string }) => p.anahtar)).toEqual(['olcu/lineo-quiet-a.png', 'olcu/lineo-quiet-b.png', 'olcu/in-line-yuvarlak-s45.png'])
+    expect(planKur(SERI_GORSELLERI, 'D:/k', () => true, () => Buffer.from('x'))[0]).toMatchObject({ eksik: false, tur: 'image/png', boyut: 1, anahtar: 'seri/vortice-lineo-quiet/yapi-kesit.png' })
+    expect(() => planKur([{ goreli: 'g', anahtar: 'Seri/X.png', dosya: 'a' }], 'D:/k', var_mi)).toThrow(/biçimsiz/)
+    expect(() => planKur([SERI_GORSELLERI[0], SERI_GORSELLERI[0]], 'D:/k', var_mi, () => Buffer.from('x'))).toThrow(/çakışan/)
+  })
+
+  it('canlıda olmayan aile pakete girmez; boş bölüm durdurur', () => {
+    expect(() => satirlariKur({ [AILELER[0]]: 'x' })).toThrow(/canlıda olmayan aile/)
+    expect(() => satirlariKur(kimlik, () => ({ ozet: [], hangisi: [1], bloklar: [1], sss: [1], kullanim: [1] }))).toThrow(/ozet/)
+  })
+
+  it('isteğe bağlı aksesuar ve iddia bölümleri: yoksa geçer, biçimi bozuksa paket durur', () => {
+    const iki = (s: string) => ({ tr: s, en: s })
+    const temel = { ozet: [1], hangisi: [1], bloklar: [1], sss: [1], kullanim: [1] }
+    expect(istegeBagliDenetle(temel)).toEqual([])
+    expect(istegeBagliDenetle({ ...temel, iddia: iki('x'), aksesuar: { kaynak: iki('k'), ogeler: [{ b: iki('a'), t: iki('b') }] } })).toEqual([])
+    expect(istegeBagliDenetle({ ...temel, iddia: { tr: 'x' } })[0]).toMatch(/iddia/)
+    expect(istegeBagliDenetle({ ...temel, aksesuar: { ogeler: [] } })[0]).toMatch(/aksesuar/)
+    expect(istegeBagliDenetle({ ...temel, aksesuar: { ogeler: [{ b: iki('a') }] } })[0]).toMatch(/ogeler\[0\]/)
+    expect(() => satirlariKur(kimlik, () => ({ ...temel, iddia: 'düz metin' }))).toThrow(/iddia/)
+  })
+
+  it('kuru koşu raporu: 2 satır, 0 hata, silme ve ekleme yok, hedef dışı kolon reddedilir', () => {
+    const iyi = { ok: true, ozet: { toplam: 2, ekle: 0, guncelle: 2, degismez: 0, hata: 0, sil: 0 }, satirlar: [] }
+    expect(raporDenetle(iyi, 2)).toEqual([])
+    expect(raporDenetle({ ...iyi, ozet: { ...iyi.ozet, ekle: 1 } }, 2)[0]).toMatch(/ekleniyor/)
+    expect(raporDenetle({ ...iyi, ozet: { ...iyi.ozet, sil: 1 } }, 2)[0]).toMatch(/siliniyor/)
+    expect(raporDenetle({ ...iyi, satirlar: [{ sira: 1, fark: { ad_tr: {} } }] }, 2)[0]).toMatch(/hedef dışı/)
+    expect(raporDenetle({ ok: false, ozet: { hata: 1, toplam: 2 }, satirlar: [{ sira: 2, hatalar: ['x'] }] }, 2)[0]).toMatch(/satır 2/)
+  })
+
+  it('bilinmeyen ve değersiz bayrak durdurur', () => {
+    expect(() => argumanlar(['--yaa'])).toThrow(/bilinmeyen/)
+    expect(() => argumanlar(['--kiraci'])).toThrow(/değer ister/)
+    expect(argumanlar(['--kiraci', 'k', '--yaz'])).toEqual({ yaz: true, kiraci: 'k' })
+  })
+})
