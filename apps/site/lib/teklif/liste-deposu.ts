@@ -38,6 +38,13 @@ export interface ListeKalemi {
 const siteIciYol = (deger: unknown): string | undefined =>
   typeof deger === 'string' && /^\/(?![\\/])/.test(deger) && !/[\u0000-\u001f]/.test(deger) ? deger : undefined
 
+/**
+ * Fotoğraf adresi de güvenilmez girdidir (`<img src>`'ye gider): site içi yol ya da https; `javascript:`, `data:`, `http:`,
+ * protokol-göreli (`//`) ve denetim karakteri taşıyan değer atılır (katalog görselleri `son-gezilen.ts` ile aynı kuralı izler).
+ */
+const fotoAlani = (deger: unknown): { foto?: string } =>
+  typeof deger === 'string' && (siteIciYol(deger) !== undefined || deger.startsWith('https://')) && !/[\u0000-\u001f]/.test(deger) ? { foto: deger } : {}
+
 /** O dilin adresi; yoksa ürün yine açılabilsin diye diğer dilinki. */
 export function kalemAdresi(kalem: Pick<ListeKalemi, 'adres_tr' | 'adres_en'>, dil: Dil): string | undefined {
   return dil === 'en' ? (kalem.adres_en ?? kalem.adres_tr) : (kalem.adres_tr ?? kalem.adres_en)
@@ -80,7 +87,7 @@ function coz(ham: string | null): ListeKalemi[] {
       ad_tr: metinYaDaNull(ad_tr),
       ad_en: metinYaDaNull(ad_en),
       ...adresAlanlari(adres_tr, adres_en),
-      ...(typeof foto === 'string' && foto ? { foto } : {}),
+      ...fotoAlani(foto),
     })
   }
   return [...kalemler.values()]
