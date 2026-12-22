@@ -57,26 +57,34 @@ afterEach(() => {
 })
 
 describe('hakkımızda sayfası', () => {
-  it('Türkçe: başlık, açıklama, konum, üç adım, katalog sayıları, markalar, sırada ne var', async () => {
+  it('Türkçe: başlık, giriş, üç kısa bölüm, site sayıları, markalar, iletişim cümlesi, sırada ne var', async () => {
     render(await Sayfa(ozellik('tr')))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Hakkımızda')
-    expect(document.body.textContent).toContain('teklif talep sitesidir. Fiyat vitrinde yazmaz')
+    // Bilinçli fark (Recep kararı 22 Aralık, TSR-194): prototipin giriş cümlesi, "Nasıl çalışır" adımları ve katalog kaydı notu yok.
+    expect(document.body.textContent).toContain('VentHub, havalandırma ve iklimlendirme ürünlerini tek yerde toplayan yeni bir sitedir.')
+    expect(document.body.textContent).not.toContain('Fiyat vitrinde yazmaz')
+    expect(document.body.textContent).not.toContain('Nasıl çalışır')
+    expect(document.querySelector('[data-hak="adim"]')).toBeNull()
     expect(screen.getByRole('navigation', { name: 'Konum' }).textContent).toContain('Anasayfa')
-    expect([...document.querySelectorAll('[data-hak="adim"] > li')].map((li) => li.firstElementChild?.textContent)).toEqual(['01', '02', '03'])
+    expect([...document.querySelectorAll('[data-hak="bolum"] h2')].map((h) => h.textContent)).toEqual(['Ne bulursunuz?', 'Kimler için?', 'Bilgiler nereden geliyor?'])
+    expect(document.body.textContent).toContain('Kaynağında bulamadığımız değeri yazmayız.')
+    expect(screen.getByRole('heading', { name: 'Sitede neler var' })).toBeTruthy()
     expect([...document.querySelectorAll('[data-hak="veri"] > li')].map((li) => li.textContent)).toEqual([
       '1\u2009306model',
       '2ürün',
       '2ürün grubu',
       '3ürün türü',
     ])
-    expect(document.body.textContent).toContain('Sayılar katalog kaydından okunur')
+    expect(document.body.textContent).not.toContain('Sayılar katalog kaydından okunur')
     const markalar = document.querySelectorAll('[data-hak="marka"] img')
     expect([...markalar].map((i) => i.getAttribute('alt'))).toEqual(['Vortice'])
     expect(document.querySelector('[data-hak="marka"] a')?.getAttribute('href')).toBe('/tr/markalar/vortice')
     const sonraki = screen.getByRole('region', { name: 'Sırada ne var?' })
-    // Bilinçli fark: temsilcilik beyanının kaynağı yok, prototip cümlesi taşınmaz (lib/hakkimizda/metin.ts).
-    expect(sonraki.textContent).toContain('Katalogdaki markalar.')
+    // Bilinçli fark (Recep kararı 22 Aralık): Markalar yolunun alt yazısı yok; "Temsil ettiğimiz" ve "Katalogdaki markalar" yazılmaz.
+    expect(sonraki.textContent).not.toContain('Katalogdaki markalar')
     expect(document.body.textContent).not.toContain('Temsil ettiğimiz')
+    expect(document.querySelector('[data-hak="iletisim"] a')?.getAttribute('href')).toBe('/tr/iletisim')
+    expect(document.querySelector('[data-hak="iletisim"]')?.textContent).toBe('Hangi ürünün uygun olduğundan emin değilseniz bize yazın.')
     fireEvent.click(within(sonraki).getByRole('button', { name: /İletişim/ }))
     expect(sahte.push).toHaveBeenCalledWith('/tr/iletisim')
     fireEvent.click(within(sonraki).getByRole('button', { name: /Ürünler/ }))
@@ -98,7 +106,16 @@ describe('hakkımızda sayfası', () => {
     render(await Sayfa(ozellik('tr')))
     expect(document.querySelector('[data-hak="veri"]')).toBeNull()
     expect(document.querySelector('[data-hak="marka"]')).toBeNull()
-    expect(document.querySelector('[data-hak="adim"]')).toBeTruthy()
+    expect(document.querySelector('[data-hak="bolum"]')).toBeTruthy()
+  })
+
+  it('İngilizce: aynı anlam, "Nasıl çalışır" ve temsilcilik cümlesi yok', async () => {
+    render(await Sayfa(ozellik('en')))
+    expect(document.body.textContent).toContain('VentHub is a new site that brings ventilation and air-conditioning products together in one place.')
+    expect([...document.querySelectorAll('[data-hak="bolum"] h2')].map((h) => h.textContent)).toEqual(['What will you find?', 'Who is it for?', 'Where does the information come from?'])
+    expect(document.querySelector('[data-hak="iletisim"] a')?.getAttribute('href')).toBe('/en/contact')
+    expect(document.body.textContent).not.toContain('How it works')
+    expect(document.body.textContent).not.toContain('Brands in our catalog')
   })
 
   it('telefon kipinde konum satırı çizilmez', async () => {

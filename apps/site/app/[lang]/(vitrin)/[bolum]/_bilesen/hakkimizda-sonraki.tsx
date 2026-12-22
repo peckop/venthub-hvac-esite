@@ -13,7 +13,7 @@ export function HakkimizdaSonraki({
 }: {
   baslik: string
   basaDon: string
-  yollar: readonly { ad: string; alt: string; href: string }[]
+  yollar: readonly { ad: string; alt?: string; href: string }[]
 }) {
   const router = useRouter()
   const mobil = React.useContext(OlcuBaglam)
@@ -22,7 +22,7 @@ export function HakkimizdaSonraki({
       mobil={mobil}
       baslik={baslik}
       basaDon={basaDon}
-      eylemler={yollar.map((yol) => ({ ad: yol.ad, alt: yol.alt, onClick: () => router.push(yol.href) }))}
+      eylemler={yollar.map((yol) => ({ ad: yol.ad, ...(yol.alt === undefined ? {} : { alt: yol.alt }), onClick: () => router.push(yol.href) }))}
     />
   )
 }
