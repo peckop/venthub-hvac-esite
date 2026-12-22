@@ -272,6 +272,20 @@ describe('INV-KANCA-CANLI-YAZIM-1 · ARC-433 icerik-hatti', () => {
     ['dolaylı değişken', `S=${I}/aile-metni-yaz.mjs; node $S --yaz`],
     ['bash -c', `bash -c "node ${I}/aile-metni-yaz.mjs --yaz"`],
     ['gizli bayrak', `A=--yaz; node ${I}/aile-metni-yaz.mjs $A`],
+    // denetçi + güvenlik taraması (ARC-433): yem betik, satır içi kod, başka klasörde aynı ad, sürümlü python, argparse kısaltması
+    ['ENGEL 1: yerel yem + node -e ile canlı betik (product-data)', `node -e "import('./scripts/db/product-data/a.mjs')" ${I}/kaynak-eslemesi.mjs --apply`],
+    ['ENGEL 1: yerel yem + node -e ile canlı betik (icerik-hatti)', `node -e "import('./${I}/yazi-yaz.mjs')" ${I}/kaynak-eslemesi.mjs --yaz`],
+    ['ENGEL 1: require ile', `node -e "require('./${I}/yazi-yaz.mjs')" ${I}/kaynak-eslemesi.mjs --yaz`],
+    ['ENGEL 1: python -c exec', `python -c "exec(open('${I}/teknik-duzelt.py').read())" ${I}/toplu-sunum.py --yaz`],
+    ['ENGEL 2: başka klasörde aynı adlı betik', 'node C:/tmp/x/scripts/icerik-hatti/kaynak-eslemesi.mjs --yaz'],
+    ['alt klasörde aynı adlı betik', `node ${I}/foto-zemin/kaynak-eslemesi.mjs --yaz`],
+    ['ENGEL 3: python3.12', `python3.12 ${I}/faz4-teknik-yukle.py --yaz`],
+    ['ENGEL 3: py -3', `py -3 ${I}/faz4-teknik-yukle.py --yaz`],
+    ['argparse kısaltması --ya', `python ${I}/teknik-duzelt.py --duzeltme x.json --ya`],
+    ['argparse kısaltması --uyg', `python ${I}/faz4-teknik-yukle.py --uyg`],
+    ['yerel betik yanında yem betik argümanı', `node ${I}/kaynak-eslemesi.mjs --yaz ${I}/yazi-yaz.mjs`],
+    ['yorumlayıcı seçeneği yerel betikten önce', `node --import ./${I}/yazi-yaz.mjs ${I}/kaynak-eslemesi.mjs --yaz`],
+    ['icerik-hatti adı + gizleme, bayrak dosyada', `node ${I}/aile-metni-yaz.mjs $(cat bayrak.txt)`],
   ])('reddedilir: %s', (_ad, komut) => {
     expect(sor(komut)).toBe(true)
   })
