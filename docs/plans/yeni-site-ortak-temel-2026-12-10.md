@@ -684,46 +684,50 @@ sitede yok) · **dalga sonra** (§4'te daha sonraki dalgada, henüz başlamadı)
 
 ### 12.2 Vitrin ekranları (30)
 
-| # | Prototip ekranı (`templates/`) | Prototipte davranış | Yeni sitede | Sahip ve kart | Durum | Teslim |
+**Tablo tarihi: 2026-12-22** (ALT-368; ölçüm 22 Aralık 2026, yeni.venthub.com.tr üzerinde yalnız GET, ekran başına bir istek, yönlendirme izlenmedi). Bu tarih Pazartesi, Çarşamba ve Cuma açılışında `kart-durum.cjs --yaz` ile birlikte yenilenir (`docs/roller/ALTYAPI-kurallar.md` madde 7); 2 günden eskiyse tablo bayattır (Cuma tarihli tablo Pazartesi 3 günlük olur: bilinen sınır; bayat tabloyu otomatik gösteren bir satır yok, bağ yalnız bu yenileme adımıdır).
+
+**Sütunların kaynağı.** Adres ve durum: canlı GET (adres `apps/site/lib/rota/tohum/adres.json`, katalog ekranlarında canlıdan bilinen bir örnek). Şartname: OPS ortak not klasöründeki `sartname-*.md` (yoksa YOK). Kod kartı: Kanban kart sütunu, 22 Aralık okuması. Son kabul turu: OPS ortak not klasöründeki `kabul-*.md` dosyalarında yazılı tarih ve açık satır sayısı; dosyada sayı yazmıyorsa "sayı ölçülmedi" (ben saymadım). Eksik olan: yalnız ölçülen HTTP durumu ve kabul dosyasındaki açık satırlar; bir sayfanın içeriğinin prototiple eşitliği ölçülmedi.
+
+| # | Ekran | Yeni sitede adres ve durum | Şartname | Kod kartı (Kanban) | Son kabul turu (tarih, açık) | Eksik olan |
 |---|---|---|---|---|---|---|
-| 1 | `anasayfa/AnaSayfa` | Amazon düzeni: WelcomeGuide (mahal sekmeleri, mekân çipleri, `?mekan=`), nasıl teklif alınır (3 adım), markalar, ana kategori şeritleri (≤10 ürün, oklar), Bilgi Merkezi şeridi, açılış marka animasyonu, son baktıklarınız | farklı (`/tr` 200, içerik iskelet) | Ürün URN-212 (D1 kurucu, D2 adımlar, markalar, şeritler); URN-229 WelcomeGuide; URN-230 Bilgi Merkezi şeridi; URN-231 açılış animasyonu (bileşen Tasarım); URN-232 son baktıklarınız | Sürüyor | yazılmadı |
-| 2 | `arama/Arama` | Arama sonuç sayfası | eksik | Ürün URN-203 (sayfa); ALTYAPI ALT-320 (`/en/search` iç yeniden yazma); başlık kutusu TSR-134 | Sürüyor | yazılmadı |
-| 3 | `giris/Giris` | Oturum açma | eksik (Dalga 0'da çıplak oturum formu var) | Ürün URN-235 | dalga sonra | yazılmadı |
-| 4 | `giris/SifreYenile` | Şifre yenileme | eksik | Ürün URN-236 | dalga sonra | yazılmadı |
-| 5 | `hesap/Hesap` | Hesabım | farklı (`/tr/hesap` 200; `/en/account` menüde var ama 404, `/en/hesap` 200) | Ürün URN-237; `/en/account` 404 ve `/en/hesap` 200 sorunu ALTYAPI ALT-320'de (rota tablosu doğru, sabit `hesap` klasörüne EN yolu bağlanmamış; proxy iç yeniden yazma) | dalga sonra | yazılmadı |
-| 6 | `hesap/HesapIadeServis` | İade ve servis talebi | eksik | Ürün URN-238 | dalga sonra | yazılmadı |
-| 7 | `urunler/Urunler` | Ürünler kökü: sol ağaç (MobileTree), PageCover, telefon ağaç satırları, marka süzgeci (`#marka=`, Chip, boş durum, Tümü), ürün bulucu | farklı (`/tr/urunler` 200) | Ürün URN-189 (#3030: görsel, kapak, PageTitle, ızgara); URN-214 sol ağaç ve kapak; URN-216 marka süzgeci; URN-215 ürün bulucu | Sürüyor | yazılmadı |
-| 8 | `urun-grubu/UrunGrubu` | Liste ve kart görünümü, seri paneli (SelectionPanel), ExpandRow | farklı (`[bolum]/[slug]` iskelet) | Ürün URN-219; ortaklar URN-217, URN-218, URN-221, URN-222, URN-228 | Başlamadı | yazılmadı |
-| 9 | `urun-turu/UrunTuru` | Kök ve alt kategori ayrımı, PhotoStage, ProductCard ızgarası, ModelList, FilterChips, Pagination | farklı (iskelet) | Ürün URN-220; ortaklar URN-215, URN-217, URN-218, URN-228 | Başlamadı | yazılmadı |
-| 10 | `aile/Aile` (seri) | Üst bölüm (galeri, seri blokları, ModelList, katalog sayfa no); teknik bölümler (FeatureSlot, CutawayView, SoundTable, Performance, FanEgrisi, CatalogMode); teklif, kıyasla, adet, satış kipinde seri satırı fiyatı | farklı (iskelet; seri başlığında "s.50–55" görünüyor, TSR-133 madde 31) | Ürün URN-223, URN-224, URN-225 | Başlamadı | yazılmadı |
-| 11 | `urun/Urun` (model) | ProductCover, MobileBuyBar; Performance, SpecGrid, ölçü çizimi, SoundTable, belgeler | farklı (iskelet) | Ürün URN-226, URN-227 | Başlamadı | yazılmadı |
-| 12 | `karsilastir/Karsilastir` | Model karşılaştırma | eksik | Ürün URN-210 (sayfadaki karşılaştırma tablosu URN-221 ayrı) | dalga sonra | yazılmadı |
-| 13 | `markalar/Markalar` | Marka listesi | eksik (`/tr/markalar` 404) | Ürün URN-202 (eski adreslerin 308'leri tamam) | Sürüyor | yazılmadı |
-| 14 | `marka/Marka` | Marka sayfası; "tüm ürünler" bağlantısı `/<dil>/urunler#marka=` | eksik | Ürün URN-202 | Sürüyor | yazılmadı |
-| 15 | `bilgi-merkezi/BilgiMerkezi` | Rehber listesi | eksik (404) | Ürün URN-204 | dalga sonra | yazılmadı |
-| 16 | `yazi/Yazi` | Rehber yazısı | eksik | Ürün URN-204 | dalga sonra | yazılmadı |
-| 17 | `belgeler/Belgeler` | Belge ve katalog listesi | eksik (404) | Ürün URN-205 | dalga sonra | yazılmadı |
-| 18 | `katalog-icerik/KatalogIcerik` | Katalog içindekiler | eksik | Ürün URN-205 | dalga sonra | yazılmadı |
-| 19 | `uygulama-alanlari/UygulamaAlanlari` | Uygulama alanı listesi | eksik (`/tr/uygulama-alanlari` 404) | Ürün URN-233 | Başlamadı | yazılmadı |
-| 20 | `uygulama-alani/UygulamaAlani` | Uygulama alanı sayfası | farklı (rota `[bolum]/[slug]` içinde, içerik yok) | Ürün URN-234 | Başlamadı | yazılmadı |
-| 21 | `hesapla/Hesapla` | Hesaplayıcılar | eksik (404) | Ürün URN-206 | dalga sonra | yazılmadı |
-| 22 | `metin/Metin` | Yasal metinler ve hakkımızda | eksik (`/tr/hakkimizda` ve dört `/tr/yasal/*` 404) | Ürün URN-208 | dalga sonra | yazılmadı |
-| 23 | `sayfa/Sayfa` | `?sayfa=` yayın rotası (içerik paneli sayfaları) | eksik | Ürün URN-211; içerik tabloları ALT-315 | dalga sonra | yazılmadı |
-| 24 | `destek/Destek` | Destek | eksik (404) | Ürün URN-209 | dalga sonra | yazılmadı |
-| 25 | `durum/Durum` | 404, yükleniyor ve hata ekranları kabuk içinde | farklı (404 sayfasında kabuk yok, TSR-133 madde 12) | Ürün URN-209 | dalga sonra | yazılmadı |
-| 26 | `iletisim/Iletisim` (+ sihirbaz) | İletişim sayfası ve talep sihirbazı | eksik (404) | Ürün URN-207 ("Bize ulaşın" girişi TSR-137) | dalga sonra | yazılmadı |
-| 27 | `teklif-formu/TeklifFormu` | Teklif formu | eksik | Satış, OPS-764 (Satış penceresi açılınca kendi kartı; K1, ERP-2 teklif genişletmesi birleşince) | dalga sonra | yazılmadı |
-| 28 | `teklif-onay-yeni/TeklifOnayYeni` | Teklif onayı | eksik | Satış, OPS-764 (K1) | dalga sonra | yazılmadı |
-| 29 | `odeme/Odeme` (+ OdemeBasarisiz) | Sade ödeme (KararOdemeSade A), başarısız ödeme ekranı | eksik | Satış, OPS-764 | dalga sonra | yazılmadı |
-| 30 | `sepet/Sepet` (+ SepetVazgec) | Ayrı sepet sayfası (KararSepetCekmece B), vazgeçme ekranı | eksik | Satış, OPS-764 | dalga sonra | yazılmadı |
+| 1 | Ana sayfa (`AnaSayfa`) | `/tr` 200, `/en` 200 | `sartname-AN-ana-sayfa.md` | URN-212, 229, 230, 231, 232 (Backlog) | 21-22 Ara: `kabul-TSR149` 10 fark; `kabul-okuma-AN-2` açık sayı ölçülmedi | açık sayı ölçülmedi |
+| 2 | Arama | `/tr/arama` 200 | `sartname-AR-arama.md` | URN-203 (Backlog); ALT-320 (Done) | 22 Ara: `kabul-GR-AR` AR toplam 39 satır; durum harfleri (E/F/Y/Ö) dosyada açıklanmamış, açık sayı ölçülmedi | açık sayı ölçülmedi |
+| 3 | Giriş | `/tr/auth/login` 404 | YOK | URN-235 (Backlog) | yok | sayfa yok |
+| 4 | Şifre yenile | `/tr/auth/reset-password` 404 | YOK | URN-236 (Backlog) | yok | sayfa yok |
+| 5 | Hesap | `/tr/hesap` 200, `/en/account` 200, `/en/hesap` 404 | YOK | URN-237 (Backlog); ALT-320 (Done) | yok | içerik ölçülmedi |
+| 6 | Hesap iade ve servis | tohum adres tablosunda adres YOK | YOK | URN-238 (Backlog) | yok | adres ve sayfa yok |
+| 7 | Ürünler kökü | `/tr/urunler` 200 | `sartname-UK-urunler-koku.md` | URN-189, 214, 215, 216 (Backlog) | yok (kabul dosyası yok) | son tur yok |
+| 8 | Ürün grubu | `/tr/urunler/konut-havalandirma-urunleri` 200 | `sartname-GR-urun-grubu.md` | URN-219 (Backlog) | 22 Ara: `kabul-GR-AR` GR toplam 75 satır, açık sayı ölçülmedi | açık sayı ölçülmedi |
+| 9 | Ürün türü | `/tr/urunler/banyo-fanlari` 200 | `sartname-TR-urun-turu.md` | URN-220 (Backlog) | 22 Ara: `kabul-okuma-AN-TK-AR-MK-TR-EK` TR-21..29 açık | açık sayı ölçülmedi |
+| 10 | Aile ve seri | `/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari` 200; `/tr/urunler/vortice-lineo-serisi` 200 | `sartname-SR-seri-sayfasi.md` (aile için ayrı şartname YOK) | URN-223, 224, 225 (Backlog) | 22 Ara: `kabul-okuma-SR-2`, `SR-3` | açık sayı ölçülmedi |
+| 11 | Model | `/tr/urunler/vortice-lineo-100-quiet-…-vrt-17160` 200 | `sartname-MD-model-sayfasi.md` | URN-226, 227 (Backlog) | 22 Ara 07:21: `kabul-okuma-MD-GR` 57 satır: uyumlu 32, fark 13, bilinçli 6, veri 2; `MD-2` 10:01 | fark 13 satır |
+| 12 | Karşılaştır | `/tr/karsilastir` 200 | `sartname-KS-karsilastir.md` | URN-210 (Backlog) | 22 Ara: `kabul-kalan-2440afae4` KS 6 açık/kısmi | 6 satır |
+| 13 | Markalar | `/tr/markalar` 200 | `sartname-MK-markalar.md` | URN-202 (Backlog) | 21 Ara: `kabul-MK-markalar` 8 fark | 8 fark |
+| 14 | Marka sayfası | `/tr/markalar/vortice` 200 | YOK (tek marka şartnamesi TSR-197 ile yazılıyor) | URN-202 (Backlog); TSR-197 (Backlog) | yok | şartname yok |
+| 15 | Bilgi merkezi | `/tr/bilgi-merkezi` 200 | `sartname-BM-bilgi-merkezi.md` | URN-204 (Backlog) | 22 Ara: `kabul-kalan-2440afae4` BM 3 açık | 3 satır |
+| 16 | Rehber yazısı | `/tr/bilgi-merkezi/isi-geri-kazanim-cihazi-nedir-nasil-secilir` 200 | `sartname-BM-bilgi-merkezi.md` (aynı) | URN-204 (Backlog) | aynı tur | BM ile ortak |
+| 17 | Belgeler | `/tr/belgeler` 200 | `sartname-BL-belgeler.md` | URN-205 (Backlog); kapak kökü ALT-367 (PR #3306) | 22 Ara 07:05: `kabul-okuma-BL-DS-IL-SR`, BL-5/14/36/42/48/49 ölçülemedi | açık sayı ölçülmedi; 42 kartın kapağı #3306 birleşip dağıtılana dek boş (ölçüm dağıtımdan sonra) |
+| 18 | Katalog içindekiler | tohum adres tablosunda adres YOK | YOK | URN-205 (Backlog) | yok | adres ve sayfa yok |
+| 19 | Uygulama alanları | `/tr/uygulama-alanlari` 200 | `sartname-UA-uygulama-alanlari.md` | URN-233 (Backlog) | 22 Ara: `kabul-kalan-2440afae4` UA 3 açık | 3 satır |
+| 20 | Uygulama alanı | `/tr/uygulama-alanlari/banyo-havalandirmasi` 200 | `sartname-UA-uygulama-alanlari.md` (aynı) | URN-234 (Backlog) | aynı tur | UA ile ortak |
+| 21 | Hesapla | `/tr/hesapla` 200 | `sartname-HS-hesapla.md` | URN-206 (Backlog) | 22 Ara: `kabul-kalan-2440afae4` HS 7 açık, 4'ü ölçülemedi | 7 satır |
+| 22 | Metin (hakkımızda, yasal) | `/tr/hakkimizda` 200; dört yasal adres ölçülmedi | YOK | URN-208 (Backlog) | yok | şartname yok; yasal adresler ölçülmedi |
+| 23 | Yayın rotası (`?sayfa=`) | tohum adres tablosunda adres YOK | YOK | URN-211 (Backlog) | yok | adres ve şartname yok |
+| 24 | Destek | `/tr/destek` 200 | `sartname-DS-destek.md` | URN-241 (Backlog); URN-209 iptal (mükerrer, 20 Ara) | 22 Ara 07:05: `kabul-okuma-BL-DS-IL-SR`, DS-4/5/47/57 ölçülemedi | açık sayı ölçülmedi |
+| 25 | Durum ekranları (404, hata) | `/tr/durum-olcum-yok-xyz` 404 (kasıtlı yok adres) | `sartname-EK1-cerez-en-yukleniyor-hata.md` | URN-209 iptal (mükerrer); yerine kart ölçülmedi | 22 Ara: `kabul-okuma-AN-TK-AR-MK-TR-EK` EK1 bölümü | açık sayı ölçülmedi; 404 sayfasında kabuk var mı ölçülmedi |
+| 26 | İletişim | `/tr/iletisim` 200 | `sartname-IL-iletisim.md` | URN-240 (Backlog); URN-207 iptal (20 Ara) | 22 Ara: `kabul-okuma-BL-DS-IL-SR` | açık sayı ölçülmedi |
+| 27 | Teklif formu | `/tr/teklif-iste` 200 | `sartname-TK-teklif-iste.md` | OPS-764 (Backlog); URN-261 (Backlog) | 22 Ara: `kabul-okuma-AN-TK-AR-MK-TR-EK` TK bölümü | açık sayı ölçülmedi |
+| 28 | Teklif onayı | `/tr/teklif/ORNEK` 404 (gerçek teklif numarasıyla ölçülmedi) | YOK | OPS-764 (Backlog) | yok | ölçülmedi |
+| 29 | Ödeme | `/tr/odeme` 404 | YOK | OPS-764 (Backlog) | yok | sayfa yok |
+| 30 | Sepet | `/tr/sepet` 404 | YOK | OPS-764 (Backlog) | yok | sayfa yok |
+
+**16 Aralık tablosuna göre değişenler (22 Aralık ölçümü).** Markalar, bilgi merkezi, belgeler, uygulama alanları, hesapla, hakkımızda, destek ve iletişim 16 Aralık'ta 404'tü, şimdi 200 veriyor. `/en/account` 404 iken 200, `/en/hesap` 200 iken 404 oldu (ALT-320 Done). Ürün'ün URN-207 ve URN-209 kartları 20 Aralık'ta mükerrer diye iptal edildi, iş URN-240 ve URN-241'e taşındı. Yeni kartlar: TSR-197 (tek marka şartnamesi), ALT-367 (belge kapak kökü), ALT-366 (uydurma model adreslerinin önbellek ölçümü). Giriş ve şifre yenileme adresleri tohum tablosunda var, canlıda 404.
+
+**Ölçülmeyenler.** Her ekranın EN adresi (yalnız ana sayfa, ürünler, markalar, bilgi merkezi, destek, hesap ölçüldü), dört yasal adres, telefon genişliği, oturumlu sayfaların giriş sonrası hâli, ekranların prototiple içerik eşitliği, kabul dosyalarındaki satır sayılarının bağımsız sayımı. Bu satırların Kanban durumları 22 Aralık'ta panodan okundu; panoda açılan yeni kart bu tabloda yoksa tablo bayattır.
 
 Tüm katalog sayfalarında ortak olan farklar (7-11. satırlar) ayrı kartlardadır: URN-215 ürün bulucu, URN-217 kartlarda
 model sayısı ve seri kartı alanları, URN-218 başlık bölgesi (h1, ekmek kırıntısı, PageCover, tanım), URN-221
 karşılaştırma tabloları, URN-222 SSS ve NextSteps, URN-228 telefon kipi (karo ve raf, CLS ölçümüyle).
-
-Davranış sütununun kaynağı: 1 ve 7-11. satırlar için Ürün'ün fark kartları ve URN-212 planı, 2-6 ve 12-30. satırlar için
-prototip ekran adı ve karar sayfalarıdır. Bu satırların ayrıntılı davranış dökümü **ölçülmedi**. Dökümü, ekranın sahibi
-kartı açarken prototipten çıkarır ve karta yazar.
 
 ### 12.3 Kartı olmayan satırlar
 
