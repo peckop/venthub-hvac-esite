@@ -9,7 +9,7 @@ import { TEKLIF_FORMU_ANAHTARLARI } from '@/lib/teklif/form/anahtarlar'
 import { SEKTORLER } from '@/lib/teklif/form/veri'
 import projeDosyasi from '../_gorsel/venthub-ui-proje-22.svg'
 import teklifDosyasi from '../_gorsel/venthub-ui-teklif-listesi-22.svg'
-import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from '../[bolum]/_bilesen/liste-bolumleri'
+import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from '../[bolum]/_bilesen/liste-bolumleri'
 import { TeklifFormu } from './_bilesen/teklif-formu'
 import './teklif-iste.css'
 
@@ -63,7 +63,7 @@ export default async function TeklifIsteRotasi({ params }: Ozellikler) {
   const { lang } = await params
   if (!dilMi(lang)) notFound()
   return (
-    <main id="icerik" data-tur="teklif-iste" className={SAYFA_KABI_SINIFI}>
+    <main id="icerik" data-tur="teklif-iste" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-26)', color: 'hsl(var(--text-strong))' }}>
         <TeklifFormu
           dil={lang === 'en' ? 'EN' : 'TR'}

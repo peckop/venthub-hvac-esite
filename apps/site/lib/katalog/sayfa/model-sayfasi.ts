@@ -19,6 +19,8 @@ import { dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
 import { SES_ANAHTARLARI } from './ses-alani'
 import { sayfaAtfiniAyikla } from './sayfa-atfi'
+import { kullanimYeriMetni, ozetMetniniCapaGore, seriKaydiOku } from './seri-kaydi'
+import { teknikGruplariProtokol, teknikTuru } from './teknik-gruplari'
 import { bulucuDegerleri } from './tur-bulucu'
 import { turOzeti, type TurOzeti } from './tur-ozeti'
 
@@ -355,26 +357,54 @@ export function sonektenBirim(anahtar: string): string {
  * `sesDegeri`: kapakta görünen ses değeri ("22,8–35,3" ya da kademesiz modelde tek değer). Verilirse Teknik'in ses satırı kapakla AYNI değeri
  * yazar (kademeli modelde aralık, kademesiz modelde zaten aynı sayı); verilmezse satır kayıttaki ham değerle kalır.
  */
+type CozulenOzellik = ReturnType<typeof ozellikleriCoz>[number]['ozellikler'][number]
+
+/** Tek özelliğin tablo satırı (ad + biçimli değer + birim); değeri yoksa `null`. Teknik gruplarının ve prototip gruplamasının ORTAK biçimlemesi. */
+function teknikSatiri(o: CozulenOzellik, yerel: string, etiketler: ModelEtiketleri, sesDegeri: string | null): TeknikSatir | null {
+  if (!tabloyaGirer(o.anahtar, o.deger)) return null
+  let v: string | null = null
+  if (o.degerEtiketi !== null) v = o.degerEtiketi
+  else if (typeof o.deger === 'number') v = new Intl.NumberFormat(yerel, { maximumFractionDigits: 2 }).format(o.deger)
+  else if (typeof o.deger === 'boolean') v = o.deger ? etiketler.evet : etiketler.hayir
+  else if (typeof o.deger === 'string') v = o.deger.trim()
+  if (sesDegeri !== null && typeof o.deger === 'number' && SES_ANAHTARLARI.some((k) => k === o.anahtar)) v = sesDegeri
+  if (v === null || v === '') return null
+  const birim = (o.birim?.trim() ?? '') !== '' ? (o.birim ?? '').trim() : typeof o.deger === 'number' ? sonektenBirim(o.anahtar) : ''
+  return { ad: o.etiket, v: birim === '' || typeof o.deger === 'boolean' || o.degerEtiketi !== null ? v : `${v} ${birim}` }
+}
+
 export function teknikGruplari(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri, sesDegeri: string | null = null): TeknikGrup[] {
   const yerel = yerelOf(dil)
   const gruplar: TeknikGrup[] = []
   for (const g of ozellikleriCoz(model.teknik, sozluk, dil)) {
     const satirlar: TeknikSatir[] = []
     for (const o of g.ozellikler) {
-      if (!tabloyaGirer(o.anahtar, o.deger)) continue
-      let v: string | null = null
-      if (o.degerEtiketi !== null) v = o.degerEtiketi
-      else if (typeof o.deger === 'number') v = new Intl.NumberFormat(yerel, { maximumFractionDigits: 2 }).format(o.deger)
-      else if (typeof o.deger === 'boolean') v = o.deger ? etiketler.evet : etiketler.hayir
-      else if (typeof o.deger === 'string') v = o.deger.trim()
-      if (sesDegeri !== null && typeof o.deger === 'number' && SES_ANAHTARLARI.some((k) => k === o.anahtar)) v = sesDegeri
-      if (v === null || v === '') continue
-      const birim = (o.birim?.trim() ?? '') !== '' ? (o.birim ?? '').trim() : typeof o.deger === 'number' ? sonektenBirim(o.anahtar) : ''
-      satirlar.push({ ad: o.etiket, v: birim === '' || typeof o.deger === 'boolean' || o.degerEtiketi !== null ? v : `${v} ${birim}` })
+      const satir = teknikSatiri(o, yerel, etiketler, sesDegeri)
+      if (satir !== null) satirlar.push(satir)
     }
     if (satirlar.length > 0) gruplar.push({ kod: g.kod, ad: g.etiket, satirlar })
   }
   return gruplar
+}
+
+/** Modelin teknik alanları anahtar → biçimli değer; prototip gruplaması (`teknik-gruplari.ts`) bu değerleri kendi gruplarına dizer. */
+export function teknikDegerleri(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri, sesDegeri: string | null = null): Map<string, string> {
+  const yerel = yerelOf(dil)
+  const harita = new Map<string, string>()
+  for (const g of ozellikleriCoz(model.teknik, sozluk, dil)) {
+    for (const o of g.ozellikler) {
+      const satir = teknikSatiri(o, yerel, etiketler, sesDegeri)
+      if (satir !== null) harita.set(o.anahtar, satir.v)
+    }
+  }
+  return harita
+}
+
+/** Teknik tablo: kategori türü prototip sözlüğünde varsa prototip gruplaması (Performans, Elektrik, Boyut ve ağırlık, Çalışma koşulu), yoksa veritabanı sözlüğü gruplaması. */
+function teknikTablosu(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri, sesDegeri: string | null, kategoriKodlari: readonly string[]): TeknikGrup[] {
+  const tur = teknikTuru(kategoriKodlari)
+  if (tur === null) return teknikGruplari(model, sozluk, dil, etiketler, sesDegeri)
+  return teknikGruplariProtokol(teknikDegerleri(model, sozluk, dil, etiketler, sesDegeri), tur, dil)
 }
 
 /** Ölçü anahtarı (`size_a_mm`, `size_d_mm`) ölçü harfidir; ölçü çizimi ve harf konumu verisi katalogda yoktur (çizim bu veriyle çıkmaz). */
@@ -468,7 +498,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   ])
   const seri = seriler.find((s) => s.id === model.aile_id) ?? null
   const marka = seri === null ? undefined : markalar.find((m) => m.id === seri.marka_id)
-  const seriAdiHam = seri === null ? null : (dilAdi(seri.kisa_ad_tr, seri.kisa_ad_en, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil))
+  const seriAdiHam = seri === null ? null : (dilAdi(seri.kisa_ad_tr, seri.kisa_ad_en, dil) ?? seriKaydiOku(seri.seri_kaydi, dil)?.kisaAd ?? dilAdi(seri.ad_tr, seri.ad_en, dil))
   const seriHref = seri === null ? undefined : urunlerAdresi(dil, dil === 'tr' ? seri.slug_tr : seri.slug_en, ['aile'])
 
   // Konum: Anasayfa › Ürünler › kategori zinciri › [seri: yalnız birden çok modelli seride] › model (son öğe bağlantısız).
@@ -542,11 +572,17 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   // Eğri: kademe satırlarının P-Q eğrisi; kademede yoksa modelin tek eğrisi (`teknik.pq_curve`, katalog grafiği).
   const egri = egriKademeleri(siraliKademe, model.teknik, dil, etiketler.hiz)
 
+  // Ürün hakkında ve SSS (prototip `Urun.dc.html`): seri kaydı (`katalog_aile.seri_kaydi`) önce; yoksa modelin kısa açıklaması ve kategori SSS'i.
+  const seriKaydi = seri === null ? null : seriKaydiOku(seri.seri_kaydi, dil)
   const hamAciklama = dilAdi(model.kisa_aciklama_tr, model.kisa_aciklama_en, dil)
-  const aciklama = hamAciklama === null ? null : sayfaAtfiniAyikla(hamAciklama)
+  const modelCapi = teknikSayi(model.teknik, ['diameter_mm'])
+  const ozet = seriKaydi?.ozetMetin ?? null
+  const aciklama =
+    (ozet === null ? null : ozetMetniniCapaGore(sayfaAtfiniAyikla(ozet.metin), modelCapi)) ?? kullanimYeriMetni(seriKaydi) ?? (hamAciklama === null ? null : sayfaAtfiniAyikla(hamAciklama))
   const kategoriId = seri?.kategori_id ?? null
-  const sorular = kategoriId === null ? [] : await y.sss(kategoriId)
-  const sss = sorular.flatMap((q): ModelSorusu[] => {
+  const kayitSss = (seriKaydi?.sss ?? []).map((q): ModelSorusu => ({ soru: q.soru, cevap: sayfaAtfiniAyikla(q.cevap) }))
+  const sorular = kayitSss.length > 0 || kategoriId === null ? [] : await y.sss(kategoriId)
+  const sss = kayitSss.length > 0 ? kayitSss : sorular.flatMap((q): ModelSorusu[] => {
     const soru = dilAdi(q.soru_tr, q.soru_en, dil)
     const cevap = dilAdi(q.cevap_tr, q.cevap_en, dil)
     return soru === null || cevap === null ? [] : [{ soru, cevap }]
@@ -568,9 +604,9 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
     adresler,
     aciklama,
-    sinir: ekstraMetni(model.ekstra, 'sinir', dil),
+    sinir: (ozet?.sinir === undefined ? null : ozetMetniniCapaGore(sayfaAtfiniAyikla(ozet.sinir), modelCapi)) ?? ekstraMetni(model.ekstra, 'sinir', dil),
     aksesuarlar: [],
-    teknik: teknikGruplari(model, sozluk, dil, etiketler, sesDegeri),
+    teknik: teknikTablosu(model, sozluk, dil, etiketler, sesDegeri, zincir.map((d) => d.kod)),
     olculer: olculer(model.teknik, dil),
     kademeTablosu,
     egri,

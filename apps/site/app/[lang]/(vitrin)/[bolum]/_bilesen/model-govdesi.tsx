@@ -125,16 +125,16 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const modelleriGoster = veri.komsular.length > 1
 
   const adaylar: Array<{ id: string; ad: string } | null> = [
-    veri.aciklama === null && veri.sinir === null ? null : { id: bolumKimligi.hakkinda, ad: s['t.urun-hakkinda'] },
+    { id: bolumKimligi.hakkinda, ad: s['t.urun-hakkinda'] },
     veri.teknik.length > 0 || kademeSatirlari.length > 0 ? { id: bolumKimligi.teknik, ad: s['t.teknik-ozellikler'] } : null,
-    veri.olculer.length > 0 ? { id: bolumKimligi.olculer, ad: s['ds.olculer'] } : null,
+    { id: bolumKimligi.olculer, ad: s['ds.olculer'] },
     veri.egri.length > 0 ? { id: bolumKimligi.egri, ad: s['t.performans'] } : null,
     veri.ses === null ? null : { id: bolumKimligi.ses, ad: s['t.ses'] },
     modelleriGoster ? { id: bolumKimligi.modeller, ad: s['ds.serideki-modeller'] } : null,
     // Aksesuarlar ve Belgeler her modelde çizilir (MD-5, MD-50, MD-51): kayıt yoksa boş durum metniyle.
     { id: bolumKimligi.aksesuar, ad: s['ds.aksesuarlar'] },
     { id: bolumKimligi.belge, ad: s['t.belgeler'] },
-    veri.sss.length > 0 ? { id: bolumKimligi.sss, ad: s['t.sss'] } : null,
+    { id: bolumKimligi.sss, ad: s['t.sss'] },
   ]
   const bolumler = adaylar.filter((b): b is { id: string; ad: string } => b !== null)
 
@@ -187,22 +187,21 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           motorEtiketi={s['t.motor-3']}
         />
         <ModelSecimSeridi metin={turBulucuMetni(dil)} donAdresi={urunler} />
-        {veri.aciklama === null && veri.sinir === null ? null : (
-          <section id={bolumKimligi.hakkinda} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
-            <SectionHeading baslik={s['t.urun-hakkinda']} />
-            {veri.aciklama === null ? null : (
-              <p style={{ margin: 0, maxWidth: 760, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{veri.aciklama}</p>
-            )}
-            {veri.sinir === null ? null : (
-              <Card dolgu="var(--bosluk-16) var(--bosluk-20)">
-                <div data-sinir="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' }}>
-                  <span lang={dil} style={{ fontSize: 'var(--size-caption)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'hsl(var(--text-muted))' }}>{s['ds.ne-zaman-uygun-degil']}</span>
-                  <p style={{ margin: 0, maxWidth: 760, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{veri.sinir}</p>
-                </div>
-              </Card>
-            )}
-          </section>
-        )}
+        <section id={bolumKimligi.hakkinda} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+          <SectionHeading baslik={s['t.urun-hakkinda']} />
+          {veri.aciklama === null && veri.sinir === null ? <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p> : null}
+          {veri.aciklama === null ? null : (
+            <p style={{ margin: 0, maxWidth: 760, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{veri.aciklama}</p>
+          )}
+          {veri.sinir === null ? null : (
+            <Card dolgu="var(--bosluk-16) var(--bosluk-20)">
+              <div data-sinir="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' }}>
+                <span lang={dil} style={{ fontSize: 'var(--size-caption)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'hsl(var(--text-muted))' }}>{s['ds.ne-zaman-uygun-degil']}</span>
+                <p style={{ margin: 0, maxWidth: 760, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{veri.sinir}</p>
+              </div>
+            </Card>
+          )}
+        </section>
         {bolumler.some((b) => b.id === bolumKimligi.teknik) ? (
           <section id={bolumKimligi.teknik} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
             <SectionHeading baslik={s['t.teknik-ozellikler']} />
@@ -226,12 +225,14 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             ))}
           </section>
         ) : null}
-        {veri.olculer.length === 0 ? null : (
-          <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
-            <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+        <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
+          <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+          {veri.olculer.length === 0 ? (
+            <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p>
+          ) : (
             <ModelOzellikIzgarasi kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
-          </section>
-        )}
+          )}
+        </section>
         {veri.egri.length === 0 ? null : (
           <section id={bolumKimligi.egri} data-bolum="" style={BOLUM_STILI}>
             <SectionHeading baslik={s['t.fan-egrisi']} />
@@ -309,7 +310,12 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             </div>
           </Card>
         </section>
-        {veri.sss.length === 0 ? null : (
+        {veri.sss.length === 0 ? (
+          <section id={bolumKimligi.sss} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+            <SectionHeading baslik={s['ds.sss-b']} />
+            <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p>
+          </section>
+        ) : (
           <section id={bolumKimligi.sss} data-bolum="" style={BOLUM_STILI}>
             <FAQ baslik={s['ds.sss-b']} sorular={veri.sss.map((q) => ({ soru: q.soru, cevap: q.cevap }))} tekAcik dil={yerelDil} />
           </section>
