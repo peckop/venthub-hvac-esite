@@ -52,6 +52,8 @@ export interface ModelSeriListesiProps {
   baslik: string
   /** Bölüm başlığının altındaki satır ("5 model · Seri adı"). */
   altBaslik?: string
+  /** Çekmece başlığının altındaki satır ("12 model", prototip `Urun.dc` `tumPanel.alt`): seri adı çekmece başlığıdır, bölüm altı satırdaki "· Seri adı" eki burada yoktur. */
+  cekmeceAlt?: string
   /** "Tümü →" bağlantısı ve erişilebilir adı ("Ürünün bütün modelleri (12)"); komşu penceresine sığmayan model varsa kullanılır. */
   tumu: { metin: string; aria: string }
   seriAdi?: string
@@ -62,7 +64,7 @@ export interface ModelSeriListesiProps {
   metin: Record<string, string>
 }
 
-export function ModelSeriListesi({ dil, baslik, altBaslik, tumu, seriAdi, modeller, tablo, sutunlar, metin }: ModelSeriListesiProps) {
+export function ModelSeriListesi({ dil, baslik, altBaslik, cekmeceAlt, tumu, seriAdi, modeller, tablo, sutunlar, metin }: ModelSeriListesiProps) {
   const mobil = React.useContext(OlcuBaglam)
   const ekle = React.useContext(ListeBaglam)?.ekle
   const router = useRouter()
@@ -110,7 +112,7 @@ export function ModelSeriListesi({ dil, baslik, altBaslik, tumu, seriAdi, modell
           ozellikEtiketi={baslik}
         />
       )}
-      <Panel acik={cekmece} onKapat={() => setCekmece(false)} baslik={baslik} {...(altBaslik === undefined ? {} : { alt: altBaslik })} mobil={mobil} sorma metin={metin}>
+      <Panel acik={cekmece} onKapat={() => setCekmece(false)} baslik={seriAdi ?? baslik} {...(cekmeceAlt === undefined ? {} : { alt: cekmeceAlt })} mobil={mobil} sorma metin={metin}>
         <ModelList
           modeller={urunler}
           sutunlar={[...sutunlar]}

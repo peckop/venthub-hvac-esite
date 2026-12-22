@@ -40,7 +40,9 @@ const IZGARA: CSSProperties = {
   gap: 'var(--bosluk-16)',
   alignItems: 'stretch',
 }
-const BOLUM: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', scrollMarginTop: 'var(--capa-pay)' }
+/** Satır içi display, Tailwind görünürlük sınıfını (md:hidden) ezer: gizlenen dalda display sınıftan gelir (flex md:hidden) ve BOLUM_ICI kullanılır (TSR-196). */
+const BOLUM_ICI: CSSProperties = { flexDirection: 'column', gap: 'var(--bosluk-14)', scrollMarginTop: 'var(--capa-pay)' }
+const BOLUM: CSSProperties = { display: 'flex', ...BOLUM_ICI }
 
 const doldur = (sablon: string, degerler: Record<string, string>): string =>
   Object.entries(degerler).reduce((metin, [ad, deger]) => metin.split(`{${ad}}`).join(deger), sablon)
@@ -194,7 +196,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           </div>
         </>
         {veri.seriler.length === 0 ? null : (
-          <section id="tur-seriler-bolum" data-vh-dal="telefon" className="md:hidden" aria-labelledby="tur-seriler-telefon" style={BOLUM}>
+          <section id="tur-seriler-bolum" data-vh-dal="telefon" className="flex md:hidden" aria-labelledby="tur-seriler-telefon" style={BOLUM_ICI}>
             <SectionHeading id="tur-seriler-telefon" baslik={m.urunler} mobil />
             <ul style={{ ...IZGARA, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>{kartlar(true)}</ul>
           </section>

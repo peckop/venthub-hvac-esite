@@ -1,6 +1,8 @@
+import { CutawayView } from '@/components/ds/family/CutawayView'
 import { FAQ } from '@/components/ds/content/FAQ'
+import { Card } from '@/components/ds/surface/Card'
 import { ExpandRow } from '@/components/ds/button/ExpandRow'
-import type { SeriKaydiAksesuari, SeriKaydiBlogu, SeriKaydiSorusu } from '@/lib/katalog/sayfa/seri-kaydi'
+import type { SeriKaydiAksesuari, SeriKaydiBlogu, SeriKaydiSecimi, SeriKaydiSorusu, SeriKesidi } from '@/lib/katalog/sayfa/seri-kaydi'
 
 /**
  * Seri sayfasının `seri_kaydi` bölümleri (URN-286; prototip `Aile.dc.html:34,36,37`). Ayrıntılar: her blok bir açılır satır (öğeler "başlık · metin",
@@ -41,4 +43,33 @@ export function SeriAksesuarlari({ aksesuar }: { aksesuar: SeriKaydiAksesuari })
 
 export function SeriSss({ baslik, sorular, dil }: { baslik: string; sorular: readonly SeriKaydiSorusu[]; dil: 'tr' | 'en' }) {
   return <FAQ baslik={baslik} sorular={sorular.map((q) => ({ soru: q.soru, cevap: q.cevap }))} tekAcik dil={dil === 'tr' ? 'TR' : 'EN'} />
+}
+
+/** "Hangisi bana göre" (prototip `Aile.dc.html:25`): kart ızgarası; her kartta başlık ve kısa açıklama. */
+export function SeriHangisi({ secimler }: { secimler: readonly SeriKaydiSecimi[] }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--kolon-dar)), 1fr))', gap: 'var(--bosluk-12)' }}>
+      {secimler.map((h) => (
+        <Card key={h.ad} dolgu="18px">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' }}>
+            <b style={{ fontSize: 'var(--size-body)', color: 'hsl(var(--primary-navy))' }}>{h.ad}</b>
+            <span style={{ fontSize: 'var(--size-caption)', lineHeight: 1.55, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{h.ne}</span>
+          </div>
+        </Card>
+      ))}
+    </div>
+  )
+}
+
+/** "Yapısı ve parçaları" (prototip DS `CutawayView`): kesit görseli, numaralı işaretler ve kısa açıklama listesi. */
+export function SeriKesit({ kesit, metin }: { kesit: SeriKesidi; metin: Record<string, string> }) {
+  return (
+    <CutawayView
+      gorsel={kesit.gorsel}
+      alt={kesit.alt}
+      isaretler={kesit.isaretler.map((i) => ({ x: i.x, y: i.y, ad: i.ad, ...(i.aciklama === undefined ? {} : { aciklama: i.aciklama }) }))}
+      {...(kesit.baslik === undefined ? {} : { baslik: kesit.baslik })}
+      metin={metin}
+    />
+  )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { komsuTablosuKur, type KomsuTablosuEtiketleri } from './model-komsu-tablosu'
+import { komsuTablosuKur, seriModelleri, type KomsuTablosuEtiketleri } from './model-komsu-tablosu'
 import type { ModelKomsusu } from './model-sayfasi'
 
 /** Komşu model tablosu (MD-46). Beklenen değerler şartnamedeki prototip ölçümünden (Ø100, 100 T, Ø125, 125 T, Ø150) düz yazılmıştır. */
@@ -38,14 +38,14 @@ describe('komsuTablosuKur', () => {
     expect(t.not).toBe('Değerler en yüksek kademede, katalog tablosundan.')
   })
 
-  it('sütun başlığı çaptan; aynı çaptaki modeller kodla ayrışır; bu modelin başlığı kendi sayfasına gitmez, tam ad title olur', () => {
-    const t = komsuTablosuKur({ sku: 'A', komsular }, ETIKET)
-    expect(t.kolonlar.map((k) => k.kisa)).toEqual(['Ø100', 'Ø125 · B', 'Ø125 · C'])
+  it('sütun başlığı çaptan; aynı çaptaki modeller ad farkıyla ayrışır (Ø125 T); bu modelin başlığı kendi sayfasına gitmez, tam ad title olur', () => {
+    const t = komsuTablosuKur({ sku: 'A', komsular, seriAdi: 'Lineo' }, ETIKET)
+    expect(t.kolonlar.map((k) => k.kisa)).toEqual(['Ø100', 'Ø125', 'Ø125 T'])
     expect(t.kolonlar.map((k) => k.href)).toEqual([undefined, '/b', '/c'])
     expect(t.kolonlar.map((k) => k.tam)).toEqual(['Lineo 100', 'Lineo 125', 'Lineo 125 T'])
   })
 
-  it('çapsız modelde kod yazılır; hiçbir sütunda değeri olmayan satır tabloya girmez; seçili model listede yoksa -1', () => {
+  it('çapsız modelde seri sözcükleri atılmış kısa ad yazılır ("LINEO 160 QUIET" → "160"), kalan yoksa tam ad; hiçbir sütunda değeri olmayan satır tabloya girmez; seçili model listede yoksa -1', () => {
     const t = komsuTablosuKur(
       { sku: 'Z', komsular: [komsu('X', 'X', undefined, T('10', null, null, null)), komsu('Y', 'Y', undefined, T('20', null, null, null))] },
       ETIKET,
@@ -53,6 +53,22 @@ describe('komsuTablosuKur', () => {
     expect(t.kolonlar.map((k) => k.kisa)).toEqual(['X', 'Y'])
     expect(t.satirlar.map((s) => s.ad)).toEqual(['Debi'])
     expect(t.secili).toBe(-1)
+  })
+
+  it('seri sözcükleri büyük/küçük harf farkı olmadan atılır: "LINEO 160 T QUIET" → "160 T"; çapsız modelin başlığı kısa ad olur', () => {
+    const t = komsuTablosuKur({ sku: 'A', seriAdi: 'Lineo Quiet', komsular: [komsu('A', 'Lineo 100 Quiet', 100, T('1', null, null, null)), komsu('B', 'LINEO 160 QUIET', undefined, T('2', null, null, null)), komsu('C', 'LINEO 160 T QUIET', undefined, T('3', null, null, null))] }, ETIKET)
+    expect(t.kolonlar.map((k) => k.kisa)).toEqual(['Ø100', '160', '160 T'])
+  })
+
+  it('seriModelleri (prototip "ayni"): bu modelle AYNI motor tipindekiler, debiye göre artan; debisiz sona, eşitlikte girdi sırası; motoru bilinmeyen model hepsini görür; girdi değişmez', () => {
+    const m = (sku: string, motor: string | undefined, debiSayi: number | undefined): ModelKomsusu => ({ ...komsu(sku, sku, undefined, T(null, null, null, null)), ...(motor === undefined ? {} : { motor }), ...(debiSayi === undefined ? {} : { debiSayi }) })
+    const hepsi = [m('B', 'AC', 320), m('EC1', 'EC', 100), m('A', 'AC', 260), m('AT', 'AC', 260), m('X', 'AC', undefined)]
+    const kopya = JSON.stringify(hepsi)
+    expect(seriModelleri('A', hepsi).map((k) => k.sku)).toEqual(['A', 'AT', 'B', 'X'])
+    expect(seriModelleri('EC1', hepsi).map((k) => k.sku)).toEqual(['EC1'])
+    const motorsuz = [m('P', undefined, 50), m('Q', 'AC', 10)]
+    expect(seriModelleri('P', motorsuz).map((k) => k.sku)).toEqual(['Q', 'P'])
+    expect(JSON.stringify(hepsi)).toBe(kopya)
   })
 
   it('komşu yoksa tablo boş (bölüm zaten tek modelli seride çizilmez); girdi değişmez', () => {

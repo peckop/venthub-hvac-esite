@@ -148,6 +148,20 @@ export function seriUstMetni(dil: Dil): Record<string, string> {
   return parca(dil, UST_ANAHTARLARI)
 }
 
+/** Kesit bölümünün (`CutawayView`, `ImageViewer`) arayüz sözcükleri. */
+const KESIT_ANAHTARLARI = [
+  'ds.icinde-ne-var',
+  'ds.n-parca',
+  'ds.tam-ekran-ac',
+  't.kapat',
+  't.onceki-fotograf',
+  't.sonraki-fotograf',
+] as const satisfies readonly SozlukAnahtari[]
+
+export function seriKesitMetni(dil: Dil): Record<string, string> {
+  return parca(dil, KESIT_ANAHTARLARI)
+}
+
 /** Ses bölümü için (`SoundTable`). */
 export function seriSesMetni(dil: Dil): Record<string, string> {
   return parca(dil, SES_ANAHTARLARI)

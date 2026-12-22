@@ -13,6 +13,10 @@ const ANAHTARLAR = [
   'ds.diger-n',
   'tx.e_anaDon',
   'ds.urunlere-don',
+  'ds.model-yok-h1',
+  'ds.model-yok',
+  'ds.sayfa-yok-b',
+  't.urunler',
 ] as const
 
 function sec(dil: 'tr' | 'en'): Record<string, string> {

@@ -187,10 +187,10 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
     await expect(KatalogSayfasi(ozellik(KATEGORI.tr))).rejects.toThrow('ağaç okuması koptu')
   })
 
-  it('seri sayfası yan ağaç çizmez (ağaçlı yerleşim yalnız kategori türünde)', async () => {
+  it('seri sayfası Kategoriler yan ağacını çizer (TSR-193: prototipte seri sayfasında da ağaçlı yerleşim var)', async () => {
     sahte.aileYukle.mockResolvedValue({ id: 'a-1', ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet EN' })
     render(await KatalogSayfasi(ozellik(SERI.tr)))
-    expect(document.querySelector('[data-vh-agacli]')).toBeNull()
+    expect(document.querySelector('[data-vh-agacli]')).not.toBeNull()
   })
 
   it('kategori sayfasında seri kartı "n model" yazar (URN-220 fark 21); sayımda olmayan seriye sayı uydurulmaz', async () => {
