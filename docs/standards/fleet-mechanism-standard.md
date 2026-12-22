@@ -2936,7 +2936,7 @@ bu Recep gözüyle ölçülecek. Kural bu yüzden "OPS emri + kayıtta `entrypoi
 | İPTAL, yerine geçildi | `failure` + "Canceled…" ve master ucu bu commit DEĞİL | notice · 0 |
 | İPTAL, yerine geçen yok | `failure` + "Canceled…" ve master ucu BU commit | error · **1** (elle dağıtım gerekir) |
 | HATA | `failure` ya da `error` + diğer her şey | error · **1** |
-| ZAMAN_AŞIMI | ~12 dk içinde terminal durum yok (Vercel bağlamı hiç gelmedi ya da hâlâ `pending`) | warning · 0 |
+| ZAMAN_AŞIMI | ~12 dk içinde terminal durum yok (Vercel bağlamı bir kez görüldü ama hâlâ `pending`) ya da Vercel bağlamı **3 dk** içinde HİÇ görülmedi (ALT-352: barındırma 15 Kasım'dan beri DO+Coolify; 22 Aralık ölçümü: son 24 saatte 17 koşunun hepsi bağlamsız 12 dk yoklayıp koşucu tuttu) | warning · 0 |
 | ÖLÇÜLEMEDİ | API 401/403/404/422, ağ ya da 5xx sürekli, girdi eksik, beklenmeyen `state`, tanınmayan `success` açıklaması | warning · 0 — "ölçülemedi" açık yazılır, sessiz yeşil YOK |
 
 `pending` yalnız `state`e bakılarak beklenir (açıklama metnine bağımlı değildir). Kalıcı görünen HTTP kodlarında (401/403/404/422) yoklama sürdürülmez.

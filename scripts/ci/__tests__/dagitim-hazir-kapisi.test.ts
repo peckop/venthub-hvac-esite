@@ -260,13 +260,21 @@ const SENARYOLAR: Senaryo[] = [
     },
   },
   {
-    ad: 'olc: bağlam hiç gelmezse 12 dk sonra ZAMAN_AŞIMI (37 deneme, 36 uyku, 720 sn), warning ve çıkış 0, görülen bağlamlar yazılır',
+    ad: 'olc: Vercel bağlamı hiç gelmezse 3 dk sonra ZAMAN_AŞIMI (10 deneme, 9 uyku, 180 sn; ALT-352), warning ve çıkış 0, görülen bağlamlar yazılır',
     kos: async (M) => {
       const ag = sahteAg([{ status: 200, govde: govde({ context: 'ci', state: 'success', description: 'ok' }) }])
       const { sonuc, gecen, uykuSayisi } = await kos(M, ag)
       esit([sonuc.sinif, sonuc.seviye, sonuc.cikis], ['ZAMAN_ASIMI', 'warning', 0], 'zaman aşımı bloklamaz')
-      esit([sonuc.deneme, uykuSayisi, gecen], [37, 36, 720000], 'yoklama sınırı')
-      dogru(sonuc.mesaj.includes('12 dk') && sonuc.mesaj.includes('ci'), 'mesaj süreyi ve görülen bağlamı yazar')
+      esit([sonuc.deneme, uykuSayisi, gecen], [10, 9, 180000], 'bağlam-yok sınırı')
+      dogru(sonuc.mesaj.includes('3 dk') && sonuc.mesaj.includes('ci'), 'mesaj süreyi ve görülen bağlamı yazar')
+    },
+  },
+  {
+    ad: 'olc: Vercel bağlamı bir kez görülürse 3 dk kuralı bırakılır, 12 dk sınırı geçerli (37 deneme, 720 sn)',
+    kos: async (M) => {
+      const ag = sahteAg([{ status: 200, govde: govde(vercel('pending', 'Building')) }])
+      const { sonuc, gecen, uykuSayisi } = await kos(M, ag)
+      esit([sonuc.sinif, sonuc.deneme, uykuSayisi, gecen], ['ZAMAN_ASIMI', 37, 36, 720000], 'görülen bağlamda tam süre')
     },
   },
   {

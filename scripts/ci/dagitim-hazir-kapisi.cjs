@@ -36,6 +36,8 @@ const API_KOKU = 'https://api.github.com';
 const VERCEL_BAGLAMI = 'Vercel';
 const YOKLAMA_ARALIGI_MS = 20 * 1000;
 const YOKLAMA_AZAMI_MS = 12 * 60 * 1000;
+/** ALT-352: `Vercel` bağlamı bu süre içinde HİÇ görülmezse yoklama bırakılır (barındırma 15 Kasım'dan beri DO+Coolify; son 24 saatte 17 koşunun hepsi 12 dk boş yokladı). Bağlam bir kez görülürse 12 dk geçerlidir. */
+const BAGLAM_YOK_AZAMI_MS = 3 * 60 * 1000;
 const ISTEK_ZAMAN_ASIMI_MS = 15 * 1000;
 const PARCA_AZAMI = 160;
 const SATIR_AZAMI = 700;
@@ -203,6 +205,7 @@ async function olc(girdi) {
   const fetchFn = girdi.fetch;
   const aralikMs = girdi.aralikMs === undefined ? YOKLAMA_ARALIGI_MS : girdi.aralikMs;
   const azamiMs = girdi.azamiMs === undefined ? YOKLAMA_AZAMI_MS : girdi.azamiMs;
+  const baglamYokMs = girdi.baglamYokMs === undefined ? BAGLAM_YOK_AZAMI_MS : girdi.baglamYokMs;
   const gunluk = typeof girdi.gunluk === 'function' ? girdi.gunluk : () => {};
 
   if (typeof repo !== 'string' || !REPO_DESENI.test(repo)) return { ...olculemedi(sha, 'GITHUB_REPOSITORY yok ya da geçersiz'), deneme: 0 };
@@ -216,6 +219,8 @@ async function olc(girdi) {
   let deneme = 0;
   let sonHata = null;
   let sonOlcum = null;
+  let vercelGoruldu = false;
+  let bekleMs = azamiMs;
 
   for (;;) {
     deneme += 1;
@@ -227,6 +232,7 @@ async function olc(girdi) {
     } else {
       sonHata = null;
       sonOlcum = vercelDurumu(okuma.govde);
+      if (sonOlcum.sinif !== 'YOK') vercelGoruldu = true;
       gunluk(`deneme ${deneme}: ${sonOlcum.sinif}${sonOlcum.state ? ` (state=${sonOlcum.state})` : ''}`);
       if (sonOlcum.sinif === 'IPTAL') {
         const m = await jsonOku(fetchFn, masterUrl, token);
@@ -236,11 +242,15 @@ async function olc(girdi) {
       }
       if (sonOlcum.sinif !== 'YOK' && sonOlcum.sinif !== 'BEKLIYOR') return { ...hukumVer(sonOlcum, { sha }), deneme };
     }
+    if (!vercelGoruldu && sonHata === null && sonOlcum !== null && saat() - baslangic + aralikMs > baglamYokMs) {
+      bekleMs = baglamYokMs;
+      break;
+    }
     if (saat() - baslangic + aralikMs > azamiMs) break;
     await uyku(aralikMs);
   }
 
-  const dk = Math.round(azamiMs / 60000);
+  const dk = Math.round(bekleMs / 60000);
   if (sonHata !== null) {
     return { ...olculemedi(sha, `son ${dk} dk içinde durum hiç okunamadı (son hata: ${sonHata})`), deneme };
   }
@@ -306,6 +316,7 @@ module.exports = {
   VERCEL_BAGLAMI,
   YOKLAMA_ARALIGI_MS,
   YOKLAMA_AZAMI_MS,
+  BAGLAM_YOK_AZAMI_MS,
   hukumVer,
   komutSatiri,
   main,
