@@ -171,9 +171,10 @@ describe('ModelGovdesi', () => {
     expect(screen.getAllByText('SSS').length).toBeGreaterThanOrEqual(1)
     cleanup()
     ciz({ ...VERI, aciklama: null, olculer: [], egri: [], ses: null, sss: [], komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')], teknik: [], kademeTablosu: [] })
-    // Veri bölümü kalmaz; yalnız her modelde çizilen Aksesuarlar ve Belgeler (MD-50/51) durur.
-    expect([...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)).toEqual(['k-aksesuar', 'k-belge'])
-    expect(screen.queryByRole('heading', { level: 2, name: 'Ürün hakkında' })).toBeNull()
+    // Veri bölümü kalmaz; her modelde çizilen Ürün hakkında, Aksesuarlar, Belgeler ve SSS durur (veri yoksa "—", OPS 22 Aralık: prototipte bölüm her zaman var).
+    expect([...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)).toEqual(['k-hakkinda', 'k-aksesuar', 'k-belge', 'k-sss'])
+    expect(document.querySelector('#k-hakkinda [data-bos]')?.textContent).toBe('—')
+    expect(document.querySelector('#k-sss [data-bos]')?.textContent).toBe('—')
     expect(screen.queryByRole('heading', { level: 2, name: 'Fan eğrisi' })).toBeNull()
   })
 
