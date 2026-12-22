@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
+import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { seriSayfasi, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
@@ -53,15 +54,20 @@ export async function seriGovdesiVarsa({ dil, slug, adres, tur }: SeriGovdesiGir
 export function SeriBulunamadi({ dil }: { dil: Dil }) {
   const m = seriSayfaMetni(dil)
   const cikis = rotaAdresi('kok', 'urunler', dil)
+  // SR-103 (prototip `Aile.dc.html` `yokVar`, satır 16): PageTitle (h1) + VerdictBox hal="bilgi" (etiket `ds.sayfa-yok-b`, gövde `ds.seri-yok`) + "Ürünler" çerçeveli düğme, 14 px aralıkla sola yaslı.
   return (
     <SayfaKabi tur="aile">
-      <PageTitle baslik={m.bulunamadiBaslik} alt={m.bulunamadi}>
+      <div data-sayfa-yok="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', alignItems: 'flex-start' }}>
+        <PageTitle baslik={m.bulunamadiBaslik} style={{ width: '100%' }} />
+        <VerdictBox hal="bilgi" etiket={sozluk(dil)['ds.sayfa-yok-b'] ?? ''} dil={dil === 'tr' ? 'TR' : 'EN'}>
+          <span>{m.bulunamadi}</span>
+        </VerdictBox>
         {cikis === null ? null : (
           <Button tur="cerceveli" href={cikis}>
             {m.urunler}
           </Button>
         )}
-      </PageTitle>
+      </div>
     </SayfaKabi>
   )
 }
