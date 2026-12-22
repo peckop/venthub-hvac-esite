@@ -331,3 +331,16 @@ describe('marka sayfası: /tr/markalar/<marka>', () => {
     expect(await slugParametreleri({ params: { lang: 'tr' } })).toEqual([])
   })
 })
+
+describe('marka sayfaları: ham anahtar kapısı (URN-288)', () => {
+  it.each(['tr', 'en'] as const)('%s: marka listesi ve marka sayfası innerHTML\'inde ⟦ yok', async (dil) => {
+    const bolum = dil === 'tr' ? 'markalar' : 'brands'
+    for (const sayfa of [await MarkaKoku(kokOzellik(dil, bolum)), await KatalogSayfasi(sayfaOzellik(dil, bolum, 'vortice'))]) {
+      render(sayfa)
+      const html = document.body.innerHTML
+      const i = html.indexOf('⟦')
+      expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60)).toBe('')
+      cleanup()
+    }
+  })
+})
