@@ -2,7 +2,7 @@
 /**
  * OPS-ONAY-NO: 805
  * OPS-ONAY-MANIFEST-SHA256: 7c1d32cb863f9fa28299afa9833a419266ec479d8858da612896a3c1bf754b08
- * DÖRT DEĞER DÜZELTME (OPS hükmü 22 Aralık, KTL-192 madde 2; yalnız hazırla, kuru koş, YAZMA): DOLU alanı DEĞİŞTİREN paket; iki hedef
+ * DEĞER DÜZELTME (19 satır; OPS hükmü 22 Aralık, KTL-192 madde 2, KTL-195, KTL-200; yalnız hazırla, kuru koş, YAZMA): DOLU alanı DEĞİŞTİREN paket; iki hedef
  * (UnoPIM, canlı katalog_model.teknik). AVE-248636106 max_delivery_m3h 14280→14820; VRT-11177, VRT-11903 max_pressure_pa 76→86,3;
  * VRT-16257 max_pressure_pa 225→922. duzeltme4-yaz.mjs'in kopyasıdır (o dosya boş alana yazar, bu dolu alanı değiştirir). Kaynak: `duzeltme4-manifest.json`.
  * Kurallar (saf, testli): `duzeltme4-kurallar.mjs`. ESKİ DEĞER KİLİTLİDİR: hedefteki değer manifestteki `beklenen`e eşit değilse (boş dahil)

@@ -1,8 +1,8 @@
 /**
- * DÖRT DEĞER DÜZELTME paketi (OPS hükmü 22 Aralık, KTL-192 madde 2; yalnız hazırla ve kuru koş): DOLU alanı DEĞİŞTİREN paketin saf kuralları
+ * DEĞER DÜZELTME paketi (19 satır; OPS hükmü 22 Aralık, KTL-192 madde 2, KTL-195, KTL-200; yalnız hazırla ve kuru koş): DOLU alanı DEĞİŞTİREN paketin saf kuralları
  * (ağ yok, dosya yok; testli). Önceki paketlerin (boş alana yazım) tersi: burada alan DOLU olmalı ve eski değer manifestte
  * `beklenen` olarak KİLİTLİDİR; canlıdaki/UnoPIM'deki değer `beklenen`e eşit değilse paket DURUR (hiçbir şey yazılmaz).
- * Dört değer: AVE-248636106 max_delivery_m3h 14280→14820; VRT-11177 ve VRT-11903 max_pressure_pa 76→86,3; VRT-16257 max_pressure_pa 225→922.
+ * İlk dört değer: AVE-248636106 max_delivery_m3h 14280→14820; VRT-11177 ve VRT-11903 max_pressure_pa 76→86,3; VRT-16257 max_pressure_pa 225→922.
  * KTL-195: sekiz Radon modelinde diameter_mm dış bağlantı çapı (ØD) yerine nominal kanal çapı (147→150, 157→160, 197→200, 97→100, 122→125).
  * Canlı yazım Recep'in ayrı onayıyla, OPS koşar.
  */
@@ -19,8 +19,8 @@ export const OLCU = {
   absorbed_current_a: { birim: 'AMPERE', aile: 'Intensity', tabanBirim: 'AMPERE', bolen: 1, sembol: 'A' },
 }
 /**
- * On beş değer: 2 debi (AVE-248636106 değişir; NIMUS 401 T2 9.660 BOŞ alana yazılır) + 3 basınç (2 Notus, 1 Radon) + 8 kanal çapı
- * (Radon, dış ØD yerine nominal; KTL-195) + NIMUS 401 T2 güç (3000→4000 W) ve akım (5,92→7,63 A) (KTL-200, Casals CV032025 ve Fanware).
+ * On dokuz satır: 2 debi (AVE-248636106 değişir; NIMUS 401 T2 9.660 BOŞ alana yazılır) + 3 basınç (2 Notus, 1 Radon) + 8 kanal çapı
+ * (Radon, dış ØD yerine nominal; KTL-195) + NIMUS 401 T2 güç (3000→4000 W) ve akım (5,92→7,63 A) (KTL-200, Casals CV032025 ve Fanware) + 4 metin satırı (ad_tr, ad_en, image_alt_tr, image_alt_en).
  */
 export const BEKLENEN_SAYIM = { max_delivery_m3h: 2, max_pressure_pa: 3, diameter_mm: 8, rated_power_w: 1, absorbed_current_a: 1, ad_tr: 1, ad_en: 1, image_alt_tr: 1, image_alt_en: 1 }
 
@@ -36,7 +36,7 @@ export const METIN_ALANLARI = {
   image_alt_en: { canli: null, unopim: ['common', 'image_alt_en'] },
 }
 export const metinMi = (alan) => Object.prototype.hasOwnProperty.call(METIN_ALANLARI, alan)
-/** Bu paket yalnız üç alanı değiştirir; diğer paketlerin alanları burada YOK. */
+/** Bu paketin değiştirdiği alanların DIŞINDAKİ yasaklı alanlar; diğer paketlerin alanları burada YOK. */
 export const YASAK_ALANLAR = ['voltage_v', 'min_delivery_m3h', 'max_absorbed_power_w', 'noise_lpa_3m_db', 'noise_level_db_a']
 
 const SKU = /^(VRT|AVE|SEA)-[A-Z0-9]+$/
@@ -99,7 +99,8 @@ export const bosMu = (v) => sayiOku(v) === null
 export function kesinBos(v) {
   if (v === undefined || v === null) return true
   if (typeof v === 'string') return !v.trim()
-  if (typeof v === 'object' && !Array.isArray(v)) return kesinBos(v.amount)
+  // amount anahtarı olmayan nesne ({} ya da {min,max}) DOLU sayılır: ölçü nesnesinin boşluğu yalnız amount'un boşluğudur
+  if (typeof v === 'object' && !Array.isArray(v)) return Object.prototype.hasOwnProperty.call(v, 'amount') && kesinBos(v.amount)
   return false
 }
 
@@ -112,6 +113,7 @@ export function beklenenDurumda(onceki, beklenen) {
 
 /** Değer eşitliği: iki taraf da metinse birebir (metin alanları), değilse sayiOku ile (ölçü alanları). */
 export function degerEsit(a, b) {
+  if (typeof a === 'string' && typeof b === 'string') return a === b // sayı biçimli metin ("150" ↔ "150.0") sayısal eşit sayılmaz
   const na = sayiOku(a)
   const nb = sayiOku(b)
   if (na !== null || nb !== null) return na === nb

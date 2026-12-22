@@ -2,7 +2,7 @@
  * duzeltme4 metin alanı türü (KTL-200, OPS kararı): ad ve görsel alt metni; eski metin BİREBİR kilitli, başka alana dokunulmaz.
  */
 import { describe, expect, it } from 'vitest'
-import { degerEsit, geriAlKarari, manifestIhlalleri, metinHedef, metinMi } from '../duzeltme4-kurallar.mjs'
+import { beklenenDurumda, degerEsit, geriAlKarari, kesinBos, manifestIhlalleri, metinHedef, metinMi } from '../duzeltme4-kurallar.mjs'
 import { alanDegeri, alanYaz } from '../duzeltme4-yaz.mjs'
 
 const ad = { sku: 'AVE-NS4012100', alan: 'ad_tr', deger: 'NIMUS 401 T2 4kW', beklenen: 'NIMUS 401 T2 3kW', kaynak: 'Casals CV032025 s.192-193 ve Fanware' }
@@ -60,5 +60,20 @@ describe('UnoPIM yolları: yalnız hedef alan değişir', () => {
     const sil = alanYaz(values, 'image_alt_tr', undefined)
     expect('image_alt_tr' in sil.common).toBe(false)
     expect(sil.common.url_key).toBe('nimus-401-t2-4kw-ns4012100')
+  })
+})
+
+describe('denetçi bulguları (KTL-200)', () => {
+  it('amount anahtarı olmayan dolu nesne boş sayılmaz: beklenen null paketi durur', () => {
+    expect(kesinBos({})).toBe(false)
+    expect(kesinBos({ min: 9000, max: 9650 })).toBe(false)
+    expect(beklenenDurumda({ min: 9000, max: 9650 }, null)).toBe(false)
+    expect(kesinBos({ unit: null, amount: null })).toBe(true)
+    expect(kesinBos({ amount: '' })).toBe(true)
+  })
+  it('sayı biçimli iki metin birebir değilse eşit sayılmaz', () => {
+    expect(degerEsit('150', '150.0')).toBe(false)
+    expect(degerEsit('150', '150')).toBe(true)
+    expect(degerEsit(150, '150.0')).toBe(true)
   })
 })
