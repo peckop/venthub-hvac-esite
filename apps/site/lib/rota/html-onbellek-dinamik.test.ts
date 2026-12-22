@@ -26,14 +26,17 @@ function rotaYolu(dosya: string): string {
   return `/${parcalar.join('/')}`
 }
 
+/** Her istekte çizilen ya da oturum/çerez okuyan sayfa izi: `force-dynamic` ya da `next/headers` içe aktarımı (`cookies()`, `headers()`). */
+const OTURUMLU_IZI = /export\s+const\s+dynamic\s*=\s*['"]force-dynamic['"]|from\s+['"]next\/headers['"]/
+
 const eslesenKurallar = (yol: string) => HTML_OZEL_KAYNAKLARI.some((kaynak) => match(kaynak)(yol) !== false)
 
 describe('Oturumlu sayfalar Cache-Control özel kuralının kapsamında (URN-277)', () => {
   const dinamikler = dosyalar(KOK)
     .filter((d) => /(page|layout|route)\.tsx?$/.test(d) && !d.endsWith('.test.tsx') && !d.endsWith('.test.ts'))
-    .filter((d) => /export\s+const\s+dynamic\s*=\s*['"]force-dynamic['"]/.test(readFileSync(d, 'utf8')))
+    .filter((d) => OTURUMLU_IZI.test(readFileSync(d, 'utf8')))
 
-  it('force-dynamic işaretli en az hesap ve panel sayfası bulunur (tarama gerçekten çalışıyor)', () => {
+  it('force-dynamic ya da next/headers okuyan en az hesap ve panel sayfası bulunur (tarama gerçekten çalışıyor)', () => {
     const yollar = dinamikler.map(rotaYolu)
     expect(yollar.some((y) => y === '/hesap')).toBe(true)
     expect(yollar.some((y) => y.startsWith('/panel'))).toBe(true)
