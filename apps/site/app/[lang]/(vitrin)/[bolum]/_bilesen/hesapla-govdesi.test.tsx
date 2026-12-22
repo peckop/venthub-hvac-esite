@@ -70,6 +70,15 @@ describe('Hesapla gövdesi: varsayılan sonuç (HS-6, HS-12, HS-21, HS-52, HS-79
     for (const a of ['basinc', 'hp', 'jf'] as const) expect(kart(a)).toBeTruthy()
     expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(3)
   })
+  it('HS-133 ve canlı ölçüm: sayfada tek h1 (kart başlıkları h2); basınç tablosu satırlarının çocukları hücre/başlık rolünde', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThanOrEqual(4)
+    const izinli = new Set(['cell', 'columnheader', 'gridcell', 'rowheader'])
+    for (const satir of document.querySelectorAll('[role="table"] [role="row"]')) {
+      for (const cocuk of satir.children) expect(izinli.has(cocuk.getAttribute('role') ?? '')).toBe(true)
+    }
+  })
   it('debi 325 m³/h ve hacim 54 m³; basınç 130 Pa ve çalışma noktası; perde ve jet altın değerleri', () => {
     render(<HesaplaGovdesi {...taban} />)
     expect(document.body.textContent).toContain('54 m³')
