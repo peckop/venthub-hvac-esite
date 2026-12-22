@@ -199,7 +199,8 @@ describe('SeriGovdesi', () => {
   it('"Sırada ne var?": Teklif listesine git kartı (sayı yazılmaz: liste boş) ve Kataloğu açın kartı prototipteki yerinde durur (SR-90)', () => {
     ciz()
     expect(screen.getByRole('button', { name: /^Teklif listesine git/ }).textContent).not.toMatch(/\(\s*0\s/)
-    expect(screen.getByRole('button', { name: /Kataloğu açın/ }).textContent).toContain('veri yok')
+    expect(screen.getByRole('button', { name: /Kataloğu açın/ }).textContent).toContain('Üreticinin kataloğu, sayfa sayfa')
+    expect(screen.getByRole('button', { name: /Kataloğu açın/ }).textContent).not.toContain('veri yok')
   })
 
   it('"Kataloğu açın" kartı basınca belgeler sayfasına gider (katalog görüntüleyici gelene kadar; rota tablosundan, SR-90)', () => {

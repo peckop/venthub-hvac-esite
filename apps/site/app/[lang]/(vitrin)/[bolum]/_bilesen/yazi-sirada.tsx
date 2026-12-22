@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { NextSteps } from '@/components/ds/navigation/NextSteps'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { KabukListeBaglam, ListePaneliBaglam } from '@/components/kabuk/liste-saglayici'
+import { listeUrunSayisi } from './liste-sayisi'
 
 /**
  * Yazı sayfasının "Sırada ne var?" bandı (TSR-169 parça 3, BM-158…BM-160). Kalıp `seri-sirada.tsx` ile aynı: kartlar düğmedir (DS `NextSteps`),
@@ -39,7 +40,7 @@ export function YaziSirada({ baslik, basaDon, satirBaslik, satirlar, rehberler, 
   const mobil = React.useContext(OlcuBaglam)
   const kabukListesi = React.useContext(KabukListeBaglam)
   const panel = React.useContext(ListePaneliBaglam)
-  const n = kabukListesi?.urunler.length ?? 0
+  const n = listeUrunSayisi(kabukListesi)
   const gorunen = satirlar.slice(0, YAZI_SIRADA_SATIR_SINIRI)
   const kartlar: Array<{ ad: string; alt?: string; onClick: () => void }> = []
   if (liste !== undefined && n > 0) kartlar.push({ ad: liste.ad.split('{n}').join(String(n)), ...(liste.alt === undefined ? {} : { alt: liste.alt }), onClick: () => panel.ayarla(true) })

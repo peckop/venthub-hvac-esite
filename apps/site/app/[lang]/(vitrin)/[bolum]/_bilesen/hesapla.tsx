@@ -69,6 +69,8 @@ export async function hesaplaGovdesi(dil: Dil) {
         basaDon: s['ss.basa-don'] ?? '',
         satirBaslik: '',
         satirlar: [],
+        // HS-101/146: liste doluyken "Teklif listesine git (n ürün)"; boşken kart yok (sayı tarayıcıdaki liste deposundan gelir).
+        liste: { ad: s['ss.listeye-git'] ?? '', alt: s['ss.alt-teklif'] ?? '', bosGizle: true },
         eylemler: [{ ad: okSuz(s['ss.urunler'] ?? ''), alt: s['ss.alt-urunler'] ?? '', href: urunlerKoku }],
       }}
     />
