@@ -4,7 +4,7 @@ import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { OzellikSozlugu } from '@/lib/services/katalog/ozellik'
 import type { KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
+import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri } from './kart-ozellikleri'
 import { KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
 import { egriNoktalari, teknikGruplari, type ModelEtiketleri } from './model-sayfasi'
@@ -163,7 +163,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     const m = secilen[0] as KatalogModel
     const seri = seriOf(m)
     if (seri !== null) {
-      const seriAd = dilAdi(seri.kisa_ad_tr, seri.kisa_ad_en, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)
+      const seriAd = aileKisaAdi(seri, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)
       const seriHref = urunlerAdresi(dil, dil === 'tr' ? seri.slug_tr : seri.slug_en, ['aile'])
       if (seriAd !== null && seriHref !== undefined) veri.seri = { ad: seriAd, href: seriHref }
       const kardesler = (await y.aileModelleri(seri.id)).filter((k) => k.sku !== m.sku).slice(0, 6)

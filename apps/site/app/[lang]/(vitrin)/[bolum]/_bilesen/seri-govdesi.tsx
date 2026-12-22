@@ -80,6 +80,11 @@ export function SeriBulunamadi({ dil }: { dil: Dil }) {
 }
 
 /** Marka adı adın başındaysa çıkarılır (kapak marka logosunu ayrıca çizer; "Vortice Vortice Lineo ..." olmasın). */
+/** Telefondaki Geri (SR-12): prototipte "Geri · Lineo serisi" üst aile sayfasına gider; üst aile yoksa en yakın kategoriye. */
+export function seriGeriOgesi<T extends { href?: string }>(ustAile: readonly T[], kategoriler: readonly T[]): T | undefined {
+  return ustAile.find((o) => o.href !== undefined) ?? [...kategoriler].reverse().find((o) => o.href !== undefined)
+}
+
 export function markasizAd(ad: string, marka: string | undefined): string {
   if (marka === undefined) return ad
   const onek = `${marka} `
@@ -108,7 +113,7 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
     ...ustAileKonum,
     { ad: gorunenAd },
   ]
-  const ustOge = [...ustAileKonum, ...kategoriKonum].reverse().find((o) => o.href !== undefined)
+  const ustOge = seriGeriOgesi(ustAileKonum, kategoriKonum)
   const geri = ustOge === undefined ? { ad: m.urunler, ...urunlerBag } : ustOge
 
   const hucre = (e: string, v: string | null, birim: string): { e: string; v: string | null } => ({ e, v: v === null ? null : `${v}${birim}` })

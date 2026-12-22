@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { SeriBulunamadi, SeriGovdesi, markasizAd, seriGovdesiVarsa } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/seri-govdesi'
+import { SeriBulunamadi, SeriGovdesi, markasizAd, seriGeriOgesi, seriGovdesiVarsa } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/seri-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 import { olcuCizimiOku } from './olcu-cizimi'
@@ -174,6 +174,14 @@ describe('SeriGovdesi', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Gizli seviyeler' }))
     const bag = screen.getByRole('link', { name: 'Lineo serisi' })
     expect(bag.getAttribute('href')).toBe('/tr/urunler/vortice-lineo-serisi')
+  })
+
+  it('telefondaki Geri üst aile sayfasına gider, üst aile yoksa en yakın kategoriye (SR-12)', () => {
+    const ust = [{ ad: 'Lineo serisi', href: '/tr/urunler/vortice-lineo-serisi' }]
+    const kat = [{ ad: 'Ürünler', href: '/tr/urunler' }, { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar' }]
+    expect(seriGeriOgesi(ust, kat)?.href).toBe('/tr/urunler/vortice-lineo-serisi')
+    expect(seriGeriOgesi([], kat)?.href).toBe('/tr/urunler/kanal-tipi-fanlar')
+    expect(seriGeriOgesi([], [])).toBeUndefined()
   })
 
   it('URN-260: prototipteki her bölüm yerinde ve başlığıyla çizilir; verisi olmayan bölümün gövdesi "—" + "veri yok" yer tutucusudur (SR-54..83)', () => {
