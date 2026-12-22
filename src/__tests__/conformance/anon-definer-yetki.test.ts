@@ -498,7 +498,7 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
   describe('STS-48 · satis_talep imha ve iletişimle silme', () => {
     const SADECE_SERVICE_ROLE: Array<[string, string[], 'definer' | 'invoker']> = [
       ['satis_talep_imha', ['int', 'int'], 'definer'],
-      ['satis_talep_sil_iletisim', ['uuid', 'text', 'text', 'bool'], 'definer'],
+      ['satis_talep_sil_iletisim', ['uuid', 'text', 'text', 'bool', 'int'], 'definer'],
     ]
 
     it('BOŞLUK MUHAFIZI — iki fonksiyonun tanımı ve yetki olayları zincirde okunuyor', () => {

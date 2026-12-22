@@ -1,56 +1,73 @@
 -- squawk-ignore-file require-concurrent-index-creation
--- STS-48 — SİTEDEN GELEN TALEP: SAKLAMA İMHASI (günlük pg_cron), İLETİŞİM BİLGİSİYLE SİLME (yönetici), İMHA GÜNLÜĞÜ
+-- STS-48 — SİTEDEN GELEN TALEP: SAKLAMA İMHASI (günlük pg_cron), İLETİŞİM BİLGİSİYLE SİLME (yönetici), İMHA VE SİLME GÜNLÜKLERİ
 --
 -- ═════════════════════════════════════════════════════════════════════════════
--- NİÇİN (plan docs/plans/sts48-satis-talep-kvkk-kapanis-2026-12-22.md; OPS düzeltmeleri 22 Aralık 2026 bağlayıcı)
+-- NİÇİN (plan docs/plans/sts48-satis-talep-kvkk-kapanis-2026-12-22.md; OPS düzeltmeleri 22 Aralık 2026)
 -- ═════════════════════════════════════════════════════════════════════════════
 -- public.satis_talep kişisel veri tutar (ad, e-posta, telefon, firma, serbest metin; STS-46 PR-A, #3240). Tablo `saklama_bitis` yazar
--- ama onu uygulayan iş YOKTU: gönderim açılırsa veri süresiz kalırdı. Bu migration imhayı, misafir silme yolunu ve imhanın izini kurar.
--- Karar (OPS, 22 Aralık): imha SİL'dir (anonimleştirme değil: veri azaltma ilkesi; kayıt tekliften türetilmiyor, bağ kolonu yok).
+-- ama onu uygulayan iş YOKTU: gönderim açılırsa veri süresiz kalırdı. Bu migration imhayı, misafir silme yolunu ve izlerini kurar.
+-- İmha SİL'dir (anonimleştirme değil: veri azaltma ilkesi; kayıt tekliften türetilmiyor, bağ kolonu yok). Bu bir SİL ÖNERİSİDİR:
+-- Recep onayı bekliyor. BİRLEŞTİRME CRON'U AÇAR: iş birleşmeyle kurulur, ilk koşum birleşmeden sonraki ilk 03:23 UTC'dir ve süresi geçmiş
+-- satırlar GERİ ALINAMAZ silinir (yedek kopyalar hariç, aşağıya bkz.).
 -- Saklama süresi (24 ay) bu işin konusu DEĞİLDİR: Edge `firma_ayar(teklif).talep_saklama_ay`dan `saklama_bitis`i hesaplar; imha yalnız
 -- `saklama_bitis`e bakar.
 --
 -- ═════════════════════════════════════════════════════════════════════════════
--- NE YAPAR (yalnız bunlar; mevcut hiçbir tablo, fonksiyon ya da cron DEĞİŞMEZ)
+-- NE YAPAR
 -- ═════════════════════════════════════════════════════════════════════════════
+-- Mevcut hiçbir tablo, fonksiyon ya da cron DEĞİŞMEZ; TEK dokunuş: public.satis_talep üzerine `satis_talep_saklama_bitis_idx` dizini
+-- (imha süresi geçeni saklama_bitis'e göre arar). Tablo canlıda 0 satır (OPS ölçümü 22 Aralık): dizin kilidi ihmal edilebilir; satır
+-- çoksa bu dosya dizin için uygun değildir (squawk-ignore bu varsayıma dayanır).
 --  1) public.satis_talep_imha_gunlugu: imha koşumlarının KİRACI BAŞINA özeti (silinen, kalan, parti sayısı). KİŞİSEL VERİ YOK.
---     Kiracılıdır: her kiracı yalnız kendi koşum özetini görür (erp_kiracim + erp_yetki_alan_k('teklif','gor')). Yazım yalnız imha
---     işlevi (DEFINER) ve service_role; anon/authenticated INSERT/UPDATE/DELETE RESTRICTIVE false.
---  2) public.satis_talep_imha(p_parti, p_azami_parti): süresi geçen satırları parti parti siler. Süresi geçen satır kalmayana ya da
---     p_azami_parti dolana kadar döner (varsayılan 500 satır × en çok 20 parti = koşum başına 10.000 satır; yazım tavanı saatte 300 olduğundan
---     günde en çok 7.200 yeni satır gelir: bir koşum günü karşılar; fazlası ertesi koşuma kalır ve günlükte "kalan>0" görünür).
---     `for update skip locked`: eşzamanlı iki koşum aynı satırı iki kez silmeye çalışmaz. Her koşum her kiracıya bir özet satırı yazar
---     (silinecek şey olmasa da): "hiç koşmadı" tespiti (son kayıt 36 saatten eski) bu sinyale dayanır.
---     Kişisel veri OKUNMAZ, YAZILMAZ, LOGLANMAZ: işlev yalnız id, tenant_id ve saklama_bitis'e bakar.
---  3) public.satis_talep_sil_iletisim(p_tenant_id, p_eposta, p_telefon, p_silme): ziyaretçi KVKK başvurusu (data_subject_requests yolu)
---     ile iletişim kurduğunda YÖNETİCİNİN (service_role) kaydı silmesi. Kimliksiz ziyaretçiye otomatik silme BU işte yok (ayrı karar).
---     Güvenceler: kiracı ZORUNLU ve her sorgu `tenant_id = p_tenant_id` ile sınırlı (kural 12); e-posta ve telefon ikisi de boşsa HATA;
---     ikisi de verilirse İKİSİ de eşleşir (AND), yalnız biri verilirse o eşleşir; varsayılan KURU KİP (yalnız eşleşen sayıyı döner,
---     SİLMEZ), silmek için p_silme := true açıkça verilir. Eşleşme: e-posta lower(btrim()), telefon yalnız rakamlar.
---     ⚠Ortak şirket telefonu birden çok kişinin kaydını eşleştirebilir: yönetici önce kuru kipteki sayıyı okur.
---     ⚠Telefon karşılaştırması rakam dizisinin TAM eşitliğidir: "+90 555 …" ile "0555 …" aynı sayılmaz (sınır; kuru kip sayısı 0 ise
---     yönetici öteki biçimle dener).
---  4) pg_cron: 'satis-talep-imha' her gün 03:23 (UTC) `select public.satis_talep_imha()`. GUARD'LI: pg_cron yoksa (CI gölge veritabanı,
---     yerel) migration düşmez, uyarı verir. `create extension` YAZILMAZ (canlıda pg_cron 1.6.4 kurulu, OPS ölçtü 22 Aralık).
+--     Kiracılıdır: her kiracı yalnız kendi özetini görür (erp_kiracim + erp_yetki_alan_k('teklif','gor')).
+--     Yazım yalnız imha işlevi (DEFINER): service_role yalnız SELECT alır, anon/authenticated INSERT/UPDATE/DELETE RESTRICTIVE false.
+--     ⚠BÜYÜME: her koşum her kiracıya bir satır yazar → kiracı başına yılda 365 satır. SAKLAMA/TEMİZLİK YOK (satır sayıdan ibaret,
+--     kişisel veri değil; büyüklük ihmal edilebilir). Kiracı sayısı artarsa yeniden değerlendirilir.
+--  2) public.satis_talep_silme_gunlugu: yönetici silmelerinin izi (kiracı, zaman, silinen sayı, eşleşme türü eposta|telefon|ikisi).
+--     Serbest metin ve kişisel veri YOK (kim silindi bilinmez; yalnız "ne kadar, hangi tür"). Aynı koruma kalıbı.
+--  3) public.satis_talep_imha(p_parti, p_azami_parti): süresi geçen satırları parti parti siler. Süresi geçen satır kalmayana ya da
+--     p_azami_parti dolana kadar döner (varsayılan 500 satır × en çok 40 parti = koşum başına 20.000 satır). KAPASİTE GEREKÇESİ:
+--     yazım tavanı kiracı başına tür başına saatte 200, iki tür → kiracı başına 400/saat = günde en çok 9.600 yeni satır; 20.000'lik koşum
+--     bunu karşılar, fazlası ertesi koşuma kalır ve günlükte "kalan>0" görünür.
+--     Parti sınırı KESİN: `id = any(array(select ... limit p_parti for update skip locked))` (planlayıcı alt sorguyu yarı-birleşime
+--     çevirip LIMIT'i aşamaz). `skip locked`: eşzamanlı iki koşum aynı satırı iki kez silmeye çalışmaz.
+--     ⚠TEK İŞLEM: bütün koşum tek işlemdir, partiler arası COMMIT YOK; statement_timeout dolarsa koşumun HEPSİ geri alınır (hiçbir şey
+--     silinmez, günlük de yazılmaz) ve ertesi koşum yeniden dener. Her koşum her kiracıya bir özet satırı yazar (silinecek şey olmasa
+--     da): "hiç koşmadı" tespiti (son kayıt 36 saatten eski) bu sinyale dayanır. Kişisel veri OKUNMAZ, YAZILMAZ, LOGLANMAZ.
+--  4) public.satis_talep_sil_iletisim(p_tenant_id, p_eposta, p_telefon, p_silme, p_beklenen) returns jsonb: ziyaretçi KVKK başvurusu
+--     (data_subject_requests yolu) ile iletişim kurduğunda YÖNETİCİNİN (service_role) kaydı silmesi. Kimliksiz ziyaretçiye otomatik silme
+--     BU işte yok (ayrı karar). Güvenceler:
+--       · kiracı ZORUNLU ve her sorgu `tenant_id = p_tenant_id` ile sınırlı (kural 12);
+--       · e-posta ya da telefon verilmeli; VERİLEN ama boş/rakamsız olan 22023 (sessizce yok sayılıp eşleşmeyi genişletmez);
+--         ikisi de verilirse İKİSİ de eşleşir (AND), yalnız biri verilirse o;
+--       · e-posta lower(btrim); telefon `telefonOzu` kuralı (supabase/functions/satis-talep-guest/dogrulama.ts): yalnız rakamlar, ≥10
+--         rakamsa SON 10 hane → "0532 …" ile "+90 532 …" AYNI sayılır; kayıttaki boş öz hiçbir şeyle eşleşmez;
+--       · varsayılan KURU KİP: SİLMEZ; {kip:'kuru', eslesen, yalniz_eposta, yalniz_telefon, silinen:0} döner (yalnız_* AND dışında kalan
+--         satırlar: yönetici ortak telefon/e-posta yüzünden yanlış kişiyi silmeden önce görür);
+--       · silmek için p_silme := true VE p_beklenen := kuru kipin eşleşen sayısı (zorunlu; farklıysa 22023, HİÇBİR ŞEY silinmez):
+--         kuru kipin sayısı onaydır; silme sırasında sayı değişirse (eşzamanlı yazım) yine geri alınır;
+--       · silme kipi aynı işlemde satis_talep_silme_gunlugu'na bir satır yazar.
+--  5) pg_cron: 'satis-talep-imha' her gün 03:23 (UTC) `select public.satis_talep_imha()`. `create extension` YAZILMAZ (canlıda pg_cron
+--     1.6.4 kurulu, OPS ölçtü). GUARD: cron.schedule varsa iş kurulur ve cron.job'da OLUŞTUĞU doğrulanır (oluşmadıysa migration DÜŞER:
+--     sessizce çalışmayan imha olmaz); işlev yok ama pg_cron uzantısı kuruluysa DÜŞER; uzantı da yoksa (CI gölge veritabanı, yerel) uyarı verir.
 --
--- NE YAPMAZ: imha işlevini migration içinde KOŞMAZ (canlı veriyi silmek Recep kapısıdır; ilk koşum cron'dadır). Yedek kopyalardaki
--- silinmiş satırlar için hüküm vermez (yedek saklama süresi ÖLÇÜLMEDİ; aydınlatma metnine süre ALTYAPI ölçümünden sonra girer).
+-- NE YAPMAZ: imha işlevini migration içinde KOŞMAZ (ilk koşum cron'dadır). Yedek kopyalardaki silinmiş satırlar için hüküm vermez
+-- (yedek saklama süresi ÖLÇÜLMEDİ; aydınlatma metnine süre ALTYAPI ölçümünden sonra girer).
 --
--- GERİ ALMA: scripts/db/geri-alma/20261222140000_sts48_satis_talep_imha.geri-al.sql (cron işi ve iki işlev kaldırılır; günlük tablosu
+-- GERİ ALMA: scripts/db/geri-alma/20261222140000_sts48_satis_talep_imha.geri-al.sql (cron işi ve iki işlev kaldırılır; günlük tabloları
 -- doluysa onaysız reddeder; SİLİNEN TALEP SATIRLARI GERİ GELMEZ).
 --
 -- DOĞRULAMA (merge sonrası, salt okuma):
---   has_function_privilege('anon',          'public.satis_talep_imha(int,int)', 'EXECUTE')                          → false
---   has_function_privilege('authenticated', 'public.satis_talep_imha(int,int)', 'EXECUTE')                          → false
---   has_function_privilege('service_role',  'public.satis_talep_imha(int,int)', 'EXECUTE')                          → true
---   has_function_privilege('anon',          'public.satis_talep_sil_iletisim(uuid,text,text,boolean)', 'EXECUTE')   → false
---   select schedule, command from cron.job where jobname = 'satis-talep-imha';                                      → '23 3 * * *', 'select public.satis_talep_imha()'
+--   has_function_privilege('anon' ve 'authenticated', 'public.satis_talep_imha(int,int)', 'EXECUTE')                            → false
+--   has_function_privilege('service_role', 'public.satis_talep_imha(int,int)', 'EXECUTE')                                      → true
+--   has_function_privilege('anon' ve 'authenticated', 'public.satis_talep_sil_iletisim(uuid,text,text,boolean,int)', 'EXECUTE') → false
+--   select jobname, schedule, command from cron.job where jobname = 'satis-talep-imha';        → '23 3 * * *', 'select public.satis_talep_imha()'
 --   (ilk koşumdan sonra) select * from public.satis_talep_imha_gunlugu order by kosum_zamani desc limit 5;
 
-set lock_timeout = '5s';
-set statement_timeout = '60s';
-
 begin;
+
+set local lock_timeout = '5s';
+set local statement_timeout = '60s';
 
 -- ───────── 1) imha günlüğü (kişisel veri YOK) ─────────
 create table if not exists public.satis_talep_imha_gunlugu (
@@ -67,7 +84,7 @@ create table if not exists public.satis_talep_imha_gunlugu (
 );
 
 comment on table public.satis_talep_imha_gunlugu is
-  'satis_talep imha koşumlarının kiracı başına özeti (STS-48). KİŞİSEL VERİ İÇERMEZ: yalnız sayılar. Yazım yalnız satis_talep_imha (DEFINER) ve service_role; okuma yalnız kendi kiracısının talep yöneticisi (erp_yetki_alan_k teklif/gor). kalan>0: koşum süresi geçen satırı bitiremedi (ertesi koşuma kalır). Her koşum her kiracıya satır yazar: son kayıt 36 saatten eskiyse imha çalışmıyor demektir.';
+  'satis_talep imha koşumlarının kiracı başına özeti (STS-48). KİŞİSEL VERİ İÇERMEZ: yalnız sayılar. Yazım yalnız satis_talep_imha (DEFINER); service_role yalnız okur; okuma kendi kiracısının talep yöneticisi (erp_yetki_alan_k teklif/gor). kalan>0: koşum süresi geçen satırı bitiremedi (ertesi koşuma kalır). Her koşum her kiracıya satır yazar: son kayıt 36 saatten eskiyse imha çalışmıyor demektir. Saklama/temizlik yok (kiracı başına yılda 365 satır).';
 comment on column public.satis_talep_imha_gunlugu.kosum_id is 'Bir imha koşumunun kimliği; koşumun tüm partileri aynı satırı toplar.';
 comment on column public.satis_talep_imha_gunlugu.silinen is 'Bu koşumda bu kiracıdan silinen satır sayısı.';
 comment on column public.satis_talep_imha_gunlugu.kalan is 'Koşum bittiğinde bu kiracıda süresi geçmiş ama silinmemiş satır sayısı (azami parti dolduysa ya da satır kilitliyse > 0).';
@@ -80,9 +97,9 @@ create index if not exists satis_talep_saklama_bitis_idx on public.satis_talep (
 
 alter table public.satis_talep_imha_gunlugu enable row level security;
 
-revoke all on table public.satis_talep_imha_gunlugu from public, anon, authenticated;
+revoke all on table public.satis_talep_imha_gunlugu from public, anon, authenticated, service_role;
 grant select on table public.satis_talep_imha_gunlugu to authenticated;
-grant all on table public.satis_talep_imha_gunlugu to service_role;
+grant select on table public.satis_talep_imha_gunlugu to service_role;
 
 drop policy if exists satis_talep_imha_gunlugu_yonetici_okur on public.satis_talep_imha_gunlugu;
 create policy satis_talep_imha_gunlugu_yonetici_okur on public.satis_talep_imha_gunlugu
@@ -107,8 +124,54 @@ create policy satis_talep_imha_gunlugu_yazma_yasak_sil on public.satis_talep_imh
   as restrictive for delete to anon, authenticated
   using (false);
 
--- ───────── 2) saklama imhası ─────────
-create or replace function public.satis_talep_imha(p_parti integer default 500, p_azami_parti integer default 20)
+-- ───────── 2) silme günlüğü (kişisel veri YOK, serbest metin YOK) ─────────
+create table if not exists public.satis_talep_silme_gunlugu (
+  id             uuid primary key default gen_random_uuid(),
+  tenant_id      uuid not null references public.tenants (id) on delete cascade,
+  zaman          timestamptz not null default now(),
+  silinen        integer not null default 0,
+  eslesme_turu   text not null,
+
+  constraint satis_talep_silme_gunlugu_sayi_ck check (silinen >= 0),
+  constraint satis_talep_silme_gunlugu_tur_ck check (eslesme_turu in ('eposta', 'telefon', 'ikisi'))
+);
+
+comment on table public.satis_talep_silme_gunlugu is
+  'satis_talep yönetici silmelerinin izi (STS-48): kiracı, zaman, silinen sayı, eşleşme türü. KİŞİSEL VERİ ve serbest metin İÇERMEZ (kim silindi tutulmaz). Yazım yalnız satis_talep_sil_iletisim (DEFINER, silme kipi); service_role yalnız okur; okuma kendi kiracısının talep yöneticisi.';
+
+create index if not exists satis_talep_silme_gunlugu_kiraci_zaman_idx on public.satis_talep_silme_gunlugu (tenant_id, zaman desc);
+
+alter table public.satis_talep_silme_gunlugu enable row level security;
+
+revoke all on table public.satis_talep_silme_gunlugu from public, anon, authenticated, service_role;
+grant select on table public.satis_talep_silme_gunlugu to authenticated;
+grant select on table public.satis_talep_silme_gunlugu to service_role;
+
+drop policy if exists satis_talep_silme_gunlugu_yonetici_okur on public.satis_talep_silme_gunlugu;
+create policy satis_talep_silme_gunlugu_yonetici_okur on public.satis_talep_silme_gunlugu
+  for select to authenticated
+  using (
+    tenant_id = (select public.erp_kiracim())
+    and (select public.erp_yetki_alan_k('teklif', 'gor'))
+  );
+
+drop policy if exists satis_talep_silme_gunlugu_yazma_yasak_ekle on public.satis_talep_silme_gunlugu;
+create policy satis_talep_silme_gunlugu_yazma_yasak_ekle on public.satis_talep_silme_gunlugu
+  as restrictive for insert to anon, authenticated
+  with check (false);
+
+drop policy if exists satis_talep_silme_gunlugu_yazma_yasak_guncelle on public.satis_talep_silme_gunlugu;
+create policy satis_talep_silme_gunlugu_yazma_yasak_guncelle on public.satis_talep_silme_gunlugu
+  as restrictive for update to anon, authenticated
+  using (false) with check (false);
+
+drop policy if exists satis_talep_silme_gunlugu_yazma_yasak_sil on public.satis_talep_silme_gunlugu;
+create policy satis_talep_silme_gunlugu_yazma_yasak_sil on public.satis_talep_silme_gunlugu
+  as restrictive for delete to anon, authenticated
+  using (false);
+
+-- ───────── 3) saklama imhası ─────────
+create or replace function public.satis_talep_imha(p_parti integer default 500, p_azami_parti integer default 40)
 returns jsonb
 language plpgsql
 security definer
@@ -132,14 +195,14 @@ begin
   while v_parti_say < p_azami_parti loop
     with silinenler as (
       delete from public.satis_talep t
-       where t.id in (
+       where t.id = any(array(
          select s.id
            from public.satis_talep s
           where s.saklama_bitis < v_simdi
           order by s.saklama_bitis, s.id
           limit p_parti
           for update skip locked
-       )
+       ))
       returning t.tenant_id
     ), ozet as (
       select x.tenant_id, count(*)::integer as n from silinenler x group by x.tenant_id
@@ -181,64 +244,112 @@ begin
 end
 $f$;
 comment on function public.satis_talep_imha(integer, integer) is
-  'Süresi geçen (saklama_bitis < now()) satis_talep satırlarını parti parti siler; koşum başına p_parti × p_azami_parti satıra kadar. Kiracı başına özeti satis_talep_imha_gunlugu''na yazar. Kişisel veri okunmaz/yazılmaz. Yalnız service_role (ve pg_cron). Döner: {silinen, kalan, parti_sayisi}. STS-48.';
+  'Süresi geçen (saklama_bitis < now()) satis_talep satırlarını parti parti siler; koşum başına p_parti × p_azami_parti (500 × 40) satıra kadar, TEK işlemde. Kiracı başına özeti satis_talep_imha_gunlugu''na yazar. Kişisel veri okunmaz/yazılmaz. Yalnız service_role (ve pg_cron). Döner: {silinen, kalan, parti_sayisi}. STS-48.';
 revoke all on function public.satis_talep_imha(integer, integer) from public, anon, authenticated;
 grant execute on function public.satis_talep_imha(integer, integer) to service_role;
 
--- ───────── 3) iletişim bilgisiyle silme (yönetici; kuru kip varsayılan) ─────────
+-- ───────── 4) iletişim bilgisiyle silme (yönetici; kuru kip varsayılan, silme sayı onayı ister) ─────────
 create or replace function public.satis_talep_sil_iletisim(
   p_tenant_id uuid,
   p_eposta text default null,
   p_telefon text default null,
-  p_silme boolean default false
+  p_silme boolean default false,
+  p_beklenen integer default null
 )
-returns integer
+returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $f$
 declare
-  v_eposta  text := nullif(lower(btrim(coalesce(p_eposta, ''))), '');
-  v_tel     text := nullif(regexp_replace(coalesce(p_telefon, ''), '[^0-9]', '', 'g'), '');
-  v_n       integer;
+  v_eposta    text := nullif(lower(btrim(coalesce(p_eposta, ''))), '');
+  v_tel_ham   text := regexp_replace(coalesce(p_telefon, ''), '[^0-9]', '', 'g');
+  v_tel       text := case when length(v_tel_ham) >= 10 then right(v_tel_ham, 10) else nullif(v_tel_ham, '') end;
+  v_silme     boolean := coalesce(p_silme, false);
+  v_ids       uuid[];
+  v_eslesen   integer;
+  v_yalniz_e  integer;
+  v_yalniz_t  integer;
+  v_silinen   integer := 0;
+  v_tur       text;
 begin
   if p_tenant_id is null then
     raise exception 'satis_talep_sil_iletisim: p_tenant_id zorunlu' using errcode = '22023';
   end if;
-  if v_eposta is null and btrim(coalesce(p_telefon, '')) = '' then
+  -- yazım hatalı kiracı sessizce 0 eşleşme dönmez (yönetici "kayıt yok" sanıp silmeyi atlardı) ve silme izi yabancı anahtarı çiğnemez
+  if not exists (select 1 from public.tenants k where k.id = p_tenant_id) then
+    raise exception 'satis_talep_sil_iletisim: bilinmeyen kiraci' using errcode = '22023';
+  end if;
+  if p_eposta is null and p_telefon is null then
     raise exception 'satis_talep_sil_iletisim: e-posta ya da telefon verilmeli' using errcode = '22023';
   end if;
-  -- verilen telefonda rakam yoksa sessizce yok sayılmaz: yalnız e-postaya düşüp eşleşmeyi GENİŞLETİRDİ (AND kuralı bozulurdu)
-  if v_tel is null and btrim(coalesce(p_telefon, '')) <> '' then
+  -- VERİLEN ama boş/rakamsız değer sessizce yok sayılmaz: eşleşmeyi GENİŞLETİR ve AND kuralını bozardı
+  if p_eposta is not null and v_eposta is null then
+    raise exception 'satis_talep_sil_iletisim: e-posta bos' using errcode = '22023';
+  end if;
+  if p_telefon is not null and v_tel is null then
     raise exception 'satis_talep_sil_iletisim: telefon rakam icermiyor' using errcode = '22023';
   end if;
 
-  if coalesce(p_silme, false) then
+  v_tur := case when v_eposta is not null and v_tel is not null then 'ikisi' when v_eposta is not null then 'eposta' else 'telefon' end;
+
+  -- eşleşme TEK sorguda: telefon özü (telefonOzu: yalnız rakamlar, ≥10 rakamsa son 10 hane) iki tarafta aynı ifadeyle
+  select coalesce(array_agg(x.id) filter (where x.m), '{}'::uuid[]),
+         (count(*) filter (where x.m))::integer,
+         (count(*) filter (where v_eposta is not null and v_tel is not null and x.e_ok and not x.t_ok))::integer,
+         (count(*) filter (where v_eposta is not null and v_tel is not null and x.t_ok and not x.e_ok))::integer
+    into v_ids, v_eslesen, v_yalniz_e, v_yalniz_t
+    from (
+      select s.id, s.e_ok, s.t_ok, ((v_eposta is null or s.e_ok) and (v_tel is null or s.t_ok)) as m
+        from (
+          select t.id,
+                 coalesce(lower(btrim(t.eposta)) = v_eposta, false) as e_ok,
+                 coalesce(case when length(r.d) >= 10 then right(r.d, 10) else r.d end = v_tel, false) as t_ok
+            from public.satis_talep t
+           cross join lateral (select regexp_replace(coalesce(t.telefon, ''), '[^0-9]', '', 'g') as d) r
+           where t.tenant_id = p_tenant_id
+        ) s
+    ) x;
+
+  if v_silme then
+    if p_beklenen is null then
+      raise exception 'satis_talep_sil_iletisim: silme icin p_beklenen (kuru kipin eslesen sayisi) zorunlu' using errcode = '22023';
+    end if;
+    if p_beklenen <> v_eslesen then
+      raise exception 'satis_talep_sil_iletisim: beklenen % ama eslesen % (hicbir sey silinmedi)', p_beklenen, v_eslesen using errcode = '22023';
+    end if;
+
     with silinenler as (
       delete from public.satis_talep t
        where t.tenant_id = p_tenant_id
-         and (v_eposta is null or lower(btrim(t.eposta)) = v_eposta)
-         and (v_tel is null or regexp_replace(coalesce(t.telefon, ''), '[^0-9]', '', 'g') = v_tel)
+         and t.id = any(v_ids)
       returning 1
     )
-    select count(*)::integer into v_n from silinenler;
-  else
-    select count(*)::integer into v_n
-      from public.satis_talep t
-     where t.tenant_id = p_tenant_id
-       and (v_eposta is null or lower(btrim(t.eposta)) = v_eposta)
-       and (v_tel is null or regexp_replace(coalesce(t.telefon, ''), '[^0-9]', '', 'g') = v_tel);
+    select count(*)::integer into v_silinen from silinenler;
+
+    -- eşzamanlı değişiklik: onaylanan sayıdan farklı silindiyse HİÇBİR ŞEY kalmaz (işlem geri alınır)
+    if v_silinen <> v_eslesen then
+      raise exception 'satis_talep_sil_iletisim: silinen % eslesenden % farkli (eszamanli degisiklik; islem geri alindi)', v_silinen, v_eslesen using errcode = '40001';
+    end if;
+
+    insert into public.satis_talep_silme_gunlugu (tenant_id, silinen, eslesme_turu) values (p_tenant_id, v_silinen, v_tur);
   end if;
 
-  return v_n;
+  return jsonb_build_object(
+    'kip', case when v_silme then 'silindi' else 'kuru' end,
+    'eslesen', v_eslesen,
+    'yalniz_eposta', v_yalniz_e,
+    'yalniz_telefon', v_yalniz_t,
+    'silinen', v_silinen
+  );
 end
 $f$;
-comment on function public.satis_talep_sil_iletisim(uuid, text, text, boolean) is
-  'Yönetici silmesi: verilen KİRACIDA e-posta ve/veya telefonla eşleşen satis_talep satırlarını siler. Varsayılan KURU KİP (yalnız sayar, silmez); p_silme := true siler. İkisi verilirse ikisi de eşleşir (AND); ikisi de boşsa hata. Eşleşme: e-posta lower(btrim), telefon yalnız rakamlar. Yalnız service_role. Kişisel veri loglanmaz. STS-48.';
-revoke all on function public.satis_talep_sil_iletisim(uuid, text, text, boolean) from public, anon, authenticated;
-grant execute on function public.satis_talep_sil_iletisim(uuid, text, text, boolean) to service_role;
+comment on function public.satis_talep_sil_iletisim(uuid, text, text, boolean, integer) is
+  'Yönetici silmesi: verilen KİRACIDA e-posta ve/veya telefonla eşleşen satis_talep satırları. Varsayılan KURU KİP: {kip:kuru, eslesen, yalniz_eposta, yalniz_telefon, silinen:0}, silmez. Silmek için p_silme := true VE p_beklenen := kuru kipin eslesen sayısı (zorunlu; farklıysa 22023, hiçbir şey silinmez); silme satis_talep_silme_gunlugu''na iz yazar. İkisi verilirse ikisi de eşleşir (AND). E-posta lower(btrim); telefon telefonOzu (rakamlar, ≥10 ise son 10 hane). Yalnız service_role. Kişisel veri loglanmaz. STS-48.';
+revoke all on function public.satis_talep_sil_iletisim(uuid, text, text, boolean, integer) from public, anon, authenticated;
+grant execute on function public.satis_talep_sil_iletisim(uuid, text, text, boolean, integer) to service_role;
 
--- ───────── 4) pg_cron: günlük imha (GUARD'LI) ─────────
+-- ───────── 5) pg_cron: günlük imha (GUARD'LI; kurulu uzantıda iş oluşmazsa DÜŞER) ─────────
 do $cron$
 begin
   if to_regprocedure('cron.schedule(text,text,text)') is not null then
@@ -247,24 +358,35 @@ begin
         where exists (select 1 from cron.job where jobname = 'satis-talep-imha');
     end if;
     perform cron.schedule('satis-talep-imha', '23 3 * * *', 'select public.satis_talep_imha()');
+    if not exists (select 1 from cron.job where jobname = 'satis-talep-imha') then
+      raise exception 'DURDU: [STS-48] cron.job kaydi olusmadi (satis-talep-imha); imha calismayacak';
+    end if;
+  elsif exists (select 1 from pg_extension where extname = 'pg_cron') then
+    raise exception 'DURDU: [STS-48] pg_cron kurulu ama cron.schedule bulunamadi; imha calismayacak';
   else
     raise warning '[STS-48] pg_cron YOK — satis_talep imhası otomatik çalışmayacak. Elle: select public.satis_talep_imha();';
   end if;
 end;
 $cron$;
 
--- ───────── 5) kendini sınama: yetkiler (mutasyon YOK) ─────────
+-- ───────── 6) kendini sınama: yetkiler (mutasyon YOK) ─────────
 do $guard$
 begin
   if has_function_privilege('anon', 'public.satis_talep_imha(integer,integer)', 'execute')
      or has_function_privilege('authenticated', 'public.satis_talep_imha(integer,integer)', 'execute')
-     or has_function_privilege('anon', 'public.satis_talep_sil_iletisim(uuid,text,text,boolean)', 'execute')
-     or has_function_privilege('authenticated', 'public.satis_talep_sil_iletisim(uuid,text,text,boolean)', 'execute') then
+     or has_function_privilege('anon', 'public.satis_talep_sil_iletisim(uuid,text,text,boolean,integer)', 'execute')
+     or has_function_privilege('authenticated', 'public.satis_talep_sil_iletisim(uuid,text,text,boolean,integer)', 'execute') then
     raise exception 'DURDU: STS-48 işlevleri anon/authenticated tarafından çalıştırılabiliyor';
   end if;
   if not has_function_privilege('service_role', 'public.satis_talep_imha(integer,integer)', 'execute')
-     or not has_function_privilege('service_role', 'public.satis_talep_sil_iletisim(uuid,text,text,boolean)', 'execute') then
+     or not has_function_privilege('service_role', 'public.satis_talep_sil_iletisim(uuid,text,text,boolean,integer)', 'execute') then
     raise exception 'DURDU: service_role STS-48 işlevlerini çalıştıramıyor';
+  end if;
+  if has_table_privilege('service_role', 'public.satis_talep_imha_gunlugu', 'insert')
+     or has_table_privilege('service_role', 'public.satis_talep_silme_gunlugu', 'insert')
+     or has_table_privilege('authenticated', 'public.satis_talep_imha_gunlugu', 'insert')
+     or has_table_privilege('anon', 'public.satis_talep_silme_gunlugu', 'select') then
+    raise exception 'DURDU: STS-48 günlük tablolarına istemci ya da service_role yazabiliyor';
   end if;
 end
 $guard$;

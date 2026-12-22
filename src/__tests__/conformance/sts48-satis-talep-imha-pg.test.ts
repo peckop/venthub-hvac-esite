@@ -124,6 +124,7 @@ function topluGecmis(tenant: string, n: number, ad = 'Ayse'): string {
 
 type Ozet = { silinen: number; kalan: number; parti_sayisi: number }
 type GunlukSatir = { t: string; silinen: number; kalan: number; parti_sayisi: number }
+type SilSonuc = { kip: 'kuru' | 'silindi'; eslesen: number; yalniz_eposta: number; yalniz_telefon: number; silinen: number }
 
 describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle silme gerçek Postgres'te", () => {
   let yonetim: Client
@@ -180,12 +181,16 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
     return r.rows
   }
 
-  async function sil(tenant: string | null, eposta: string | null, telefon: string | null, silme?: boolean): Promise<number> {
-    const r =
-      silme === undefined
-        ? await c.query<{ n: number }>('select public.satis_talep_sil_iletisim($1, $2, $3) as n', [tenant, eposta, telefon])
-        : await c.query<{ n: number }>('select public.satis_talep_sil_iletisim($1, $2, $3, $4) as n', [tenant, eposta, telefon, silme])
-    return r.rows[0].n
+  async function silTam(tenant: string | null, eposta: string | null, telefon: string | null, silme = false, beklenen: number | null = null): Promise<SilSonuc> {
+    const r = await c.query<{ r: SilSonuc }>('select public.satis_talep_sil_iletisim($1, $2, $3, $4, $5) as r', [tenant, eposta, telefon, silme, beklenen])
+    return r.rows[0].r
+  }
+  /** Kuru kipin eşleşen sayısı. */
+  const eslesen = async (tenant: string | null, eposta: string | null, telefon: string | null): Promise<number> => (await silTam(tenant, eposta, telefon)).eslesen
+  /** Kuru kip → sayıyı onay olarak verip sil; silinen sayıyı döner. */
+  async function sil(tenant: string, eposta: string | null, telefon: string | null): Promise<number> {
+    const kuru = await silTam(tenant, eposta, telefon)
+    return (await silTam(tenant, eposta, telefon, true, kuru.eslesen)).silinen
   }
 
   beforeAll(async () => {
@@ -204,8 +209,9 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
     await c.query('reset statement_timeout; reset lock_timeout')
     await c.query(lf(YOL.sts46))
     await c.query('reset statement_timeout; reset lock_timeout')
+    // STS-48 `set local` kullanır: oturuma zaman aşımı SIZMAZ (aşağıda ölçülür); reset gerekmez
     await c.query(lf(YOL.mig))
-    await c.query('reset statement_timeout; reset lock_timeout')
+    expect((await c.query<{ a: string; b: string }>("select current_setting('lock_timeout') as a, current_setting('statement_timeout') as b")).rows[0]).toEqual({ a: '0', b: '0' })
     await c.query(TOHUM_SQL)
   }, 120_000)
 
@@ -342,61 +348,129 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
 
   // ───────────────────────── iletişimle silme ─────────────────────────
 
-  it('kuru kip varsayılan: sayar, silmez; p_silme=true siler; e-posta harf/boşluktan, telefon biçimden bağımsız', async () => {
+  it('iki kipin dönüşü AYRIDIR: kuru kip {kip:kuru, silinen:0} ve silmez; silme {kip:silindi} ve siler; varsayılan kuru; e-posta harf/boşluktan bağımsız', async () => {
     await servis(async () => {
       await c.query(talepSql(T1, { eposta: 'Ali@B.invalid', telefon: '+90 555 111 22 33', gecmis: false }))
-      expect(await sil(T1, '  ALI@b.invalid ', null)).toBe(1)
-      expect(await sil(T1, 'ali@b.invalid', null, false)).toBe(1)
-      expect(await sil(T1, null, '90-555-111-22-33')).toBe(1) // yalnız rakamlar
-      expect(await sayi()).toBe(1) // hiçbiri silmedi
-      expect(await sil(T1, 'ali@b.invalid', null, true)).toBe(1)
+      const kuru = await silTam(T1, '  ALI@b.invalid ', null)
+      expect(kuru).toEqual({ kip: 'kuru', eslesen: 1, yalniz_eposta: 0, yalniz_telefon: 0, silinen: 0 })
+      expect(await sayi()).toBe(1) // silmedi
+      // p_silme verilmeden (3 argüman) çağrı da kuru kiptir
+      expect((await c.query<{ r: SilSonuc }>('select public.satis_talep_sil_iletisim($1, $2, null) as r', [T1, 'ali@b.invalid'])).rows[0].r.kip).toBe('kuru')
+      expect(await sayi()).toBe(1)
+      expect(await silTam(T1, 'ali@b.invalid', null, true, 1)).toEqual({ kip: 'silindi', eslesen: 1, yalniz_eposta: 0, yalniz_telefon: 0, silinen: 1 })
       expect(await sayi()).toBe(0)
     })
   })
 
-  it('kiracı sınırı: yanlış kiracı 0 döner ve silmez; aynı e-posta başka kiracıda dokunulmaz kalır', async () => {
+  it('p_beklenen: silmede zorunlu; eşleşen sayıdan farklıysa 22023 ve HİÇBİR satır silinmez; p_silme null kuru kiptir', async () => {
+    const dene = (silme: boolean | null, beklenen: number | null) =>
+      kod(() =>
+        servis(async () => {
+          await c.query(talepSql(T1, { eposta: 'b1@b.invalid', gecmis: false }))
+          await c.query(talepSql(T1, { eposta: 'b1@b.invalid', telefon: '5559990000', gecmis: false }))
+          await c.query('select public.satis_talep_sil_iletisim($1, $2, null, $3, $4)', [T1, 'b1@b.invalid', silme, beklenen])
+        }),
+      )
+    expect(await dene(true, null)).toBe('22023') // beklenen yok
+    expect(await dene(true, 1)).toBe('22023') // 2 eşleşiyor
+    expect(await dene(true, 3)).toBe('22023')
+    expect(await dene(true, 2)).toBeNull()
+    // reddedilince hiçbir şey silinmemiş olmalı: işlem içinde dene, hatayı yakala, savepoint ile say
     await servis(async () => {
-      await c.query(talepSql(T1, { eposta: 'ortak@b.invalid', gecmis: false }))
-      await c.query(talepSql(T2, { eposta: 'ortak@b.invalid', gecmis: false }))
-      expect(await sil(T2, 'ortak@b.invalid', null, true)).toBe(1) // yalnız T2'ninki
-      expect((await c.query<{ t: string }>('select tenant_id::text as t from public.satis_talep')).rows.map((x) => x.t)).toEqual([T1])
-      expect(await sil('00000000-0000-4000-8000-0000000000ff', 'ortak@b.invalid', null, true)).toBe(0) // var olmayan kiracı
-      expect(await sayi()).toBe(1)
+      await c.query(talepSql(T1, { eposta: 'b1@b.invalid', gecmis: false }))
+      await c.query(talepSql(T1, { eposta: 'b1@b.invalid', telefon: '5559990000', gecmis: false }))
+      await c.query('savepoint sp')
+      expect(await kod(() => silTam(T1, 'b1@b.invalid', null, true, 1))).toBe('22023')
+      await c.query('rollback to savepoint sp')
+      expect(await sayi()).toBe(2)
+      expect(await sayi('select count(*) as n from public.satis_talep_silme_gunlugu')).toBe(0) // red iz de yazmaz
+      // p_silme null → kuru kip
+      const r = (await c.query<{ r: SilSonuc }>('select public.satis_talep_sil_iletisim($1, $2, null, null, null) as r', [T1, 'b1@b.invalid'])).rows[0].r
+      expect(r).toMatchObject({ kip: 'kuru', eslesen: 2, silinen: 0 })
+      expect(await sayi()).toBe(2)
     })
   })
 
-  it('e-posta + telefon İKİSİ verilirse AND; yalnız biri verilirse o eşleşir; e-postası olmayan satır e-posta ile eşleşmez', async () => {
+  it('telefon özü: "0532…" ile "+90 532…" AYNI satırı eşleştirir; 10 haneden kısa özde tam eşitlik; kayıttaki boş öz eşleşmez', async () => {
+    await servis(async () => {
+      await c.query(talepSql(T1, { eposta: null, telefon: '+90 532 111 22 33', gecmis: false })) // öz 5321112233
+      expect(await eslesen(T1, null, '0532 111 22 33')).toBe(1)
+      expect(await eslesen(T1, null, '532-111-22-33')).toBe(1)
+      expect(await eslesen(T1, null, '+90 (532) 111 22 33')).toBe(1)
+      expect(await eslesen(T1, null, '0532 111 22 34')).toBe(0)
+      await c.query(talepSql(T1, { eposta: 'k@b.invalid', telefon: '1234567', gecmis: false })) // 7 rakam: tam eşitlik
+      expect(await eslesen(T1, null, '123-4567')).toBe(1)
+      expect(await eslesen(T1, null, '4567')).toBe(0)
+      // kayıt telefonu yok (öz boş): hiçbir telefon girdisiyle eşleşmez
+      await c.query(talepSql(T1, { eposta: 'tel-yok@b.invalid', telefon: null, gecmis: false }))
+      expect(await eslesen(T1, 'tel-yok@b.invalid', null)).toBe(1)
+      expect(await kod(() => silTam(T1, null, '+-/'))).toBe('22023')
+    })
+  })
+
+  it('kiracı sınırı: yanlış kiracı 0 eşleşir ve silmez; aynı e-posta başka kiracıda dokunulmaz kalır', async () => {
+    await servis(async () => {
+      await c.query(talepSql(T1, { eposta: 'ortak@b.invalid', gecmis: false }))
+      await c.query(talepSql(T2, { eposta: 'ortak@b.invalid', gecmis: false }))
+      expect(await sil(T2, 'ortak@b.invalid', null)).toBe(1) // yalnız T2'ninki
+      expect((await c.query<{ t: string }>('select tenant_id::text as t from public.satis_talep')).rows.map((x) => x.t)).toEqual([T1])
+      expect(await sayi()).toBe(1)
+    })
+    // var olmayan kiracı (yazım hatası): sessizce 0 dönmez, 22023 (kuru ve silme kipinde de); hiçbir şey silinmez
+    const yanlis = '00000000-0000-4000-8000-0000000000ff'
+    expect(await kod(() => servis(() => silTam(yanlis, 'ortak@b.invalid', null)))).toBe('22023')
+    expect(await kod(() => servis(() => silTam(yanlis, 'ortak@b.invalid', null, true, 0)))).toBe('22023')
+  })
+
+  it('silme izi: silme kipinde aynı işlemde bir satır (kiracı, silinen, tür) yazılır; kuru kip yazmaz; iz KİŞİSEL VERİ taşımaz', async () => {
+    await servis(async () => {
+      await c.query(talepSql(T1, { eposta: 'iz@b.invalid', telefon: '0532 000 11 22', ad: 'Izli Kisi', gecmis: false }))
+      await silTam(T1, 'iz@b.invalid', null)
+      expect(await sayi('select count(*) as n from public.satis_talep_silme_gunlugu')).toBe(0)
+      expect((await silTam(T1, 'iz@b.invalid', '+90 532 000 11 22', true, 1)).silinen).toBe(1)
+      const iz = (await c.query<{ t: string; silinen: number; tur: string }>('select tenant_id::text as t, silinen, eslesme_turu as tur from public.satis_talep_silme_gunlugu')).rows
+      expect(iz).toEqual([{ t: T1, silinen: 1, tur: 'ikisi' }])
+      await c.query(talepSql(T1, { eposta: 'iz2@b.invalid', gecmis: false }))
+      await sil(T1, 'iz2@b.invalid', null)
+      await c.query(talepSql(T1, { eposta: null, telefon: '0555 000 11 22', gecmis: false }))
+      await sil(T1, null, '0555 000 11 22')
+      expect((await c.query<{ tur: string }>('select eslesme_turu as tur from public.satis_talep_silme_gunlugu order by zaman, eslesme_turu')).rows.map((x) => x.tur).sort()).toEqual(['eposta', 'ikisi', 'telefon'])
+      const kolonlar = (await c.query<{ c: string }>("select column_name as c from information_schema.columns where table_schema = 'public' and table_name = 'satis_talep_silme_gunlugu' order by ordinal_position")).rows.map((x) => x.c)
+      expect(kolonlar).toEqual(['id', 'tenant_id', 'zaman', 'silinen', 'eslesme_turu'])
+      expect(await sayi("select count(*) as n from public.satis_talep_silme_gunlugu g where g::text ~* 'izli|invalid'")).toBe(0)
+    })
+  })
+
+  it('e-posta + telefon İKİSİ verilirse AND; yalnız biri verilirse o eşleşir; kuru kip AND dışı sayıları (yalniz_eposta/yalniz_telefon) gösterir', async () => {
     await servis(async () => {
       await c.query(talepSql(T1, { eposta: 'x@b.invalid', telefon: '5551110000', gecmis: false })) // A
       await c.query(talepSql(T1, { eposta: 'x@b.invalid', telefon: '5552220000', gecmis: false })) // B
       await c.query(talepSql(T1, { eposta: 'y@b.invalid', telefon: '5551110000', gecmis: false })) // C
       await c.query(talepSql(T1, { eposta: null, telefon: '5553330000', gecmis: false })) // D (e-postasız)
-      expect(await sil(T1, 'x@b.invalid', null)).toBe(2) // A, B
-      expect(await sil(T1, null, '5551110000')).toBe(2) // A, C
-      expect(await sil(T1, 'x@b.invalid', '5551110000')).toBe(1) // yalnız A (AND)
-      expect(await sil(T1, 'x@b.invalid', '5553330000')).toBe(0) // hiçbiri ikisini birden taşımaz
-      expect(await sil(T1, 'y@b.invalid', null)).toBe(1)
-      expect(await sil(T1, null, '5553330000', true)).toBe(1)
-      expect(await sil(T1, 'x@b.invalid', '5551110000', true)).toBe(1) // A silindi
-      expect(await sayi()).toBe(2) // A ve D silindi; B ve C kaldı
+      expect(await silTam(T1, 'x@b.invalid', null)).toMatchObject({ eslesen: 2, yalniz_eposta: 0, yalniz_telefon: 0 }) // A, B (tek ölçüt: yalniz_* yok)
+      expect(await eslesen(T1, null, '5551110000')).toBe(2) // A, C
+      // AND: yalnız A; B yalnız e-postayla, C yalnız telefonla eşleşir (yönetici bunu görür)
+      expect(await silTam(T1, 'x@b.invalid', '5551110000')).toEqual({ kip: 'kuru', eslesen: 1, yalniz_eposta: 1, yalniz_telefon: 1, silinen: 0 })
+      expect(await silTam(T1, 'x@b.invalid', '5553330000')).toEqual({ kip: 'kuru', eslesen: 0, yalniz_eposta: 2, yalniz_telefon: 1, silinen: 0 }) // D e-postasız
+      expect(await sil(T1, 'x@b.invalid', '5551110000')).toBe(1) // A silindi
+      expect(await sil(T1, null, '5553330000')).toBe(1) // D silindi
+      expect(await sayi()).toBe(2) // B ve C kaldı
     })
   })
 
   it('geçersiz çağrılar 22023: kiracı yok, ikisi de boş, boşluk, rakamsız telefon (AND kuralı sessizce genişlemez)', async () => {
-    const dene = (t: string | null, e: string | null, tel: string | null) => kod(() => servis(() => sil(t, e, tel)))
+    const dene = (t: string | null, e: string | null, tel: string | null) => kod(() => servis(() => silTam(t, e, tel)))
     expect(await dene(null, 'x@b.invalid', null)).toBe('22023')
     expect(await dene(T1, null, null)).toBe('22023')
     expect(await dene(T1, '', '')).toBe('22023')
     expect(await dene(T1, '   ', '  ')).toBe('22023')
     expect(await dene(T1, 'x@b.invalid', 'abc')).toBe('22023') // telefon verildi ama rakam yok
     expect(await dene(T1, null, 'abc')).toBe('22023')
+    expect(await dene(T1, null, '')).toBe('22023')
+    // e-posta VERİLDİ ama btrim sonrası boş: telefon geçerli olsa bile sessiz yok sayma yok (eşleşmeyi genişletirdi)
+    expect(await dene(T1, '   ', '0532 111 22 33')).toBe('22023')
+    expect(await dene(T1, '', '0532 111 22 33')).toBe('22023')
     expect(await dene(T1, 'x@b.invalid', null)).toBeNull()
-    // p_silme null → kuru kip (silmez)
-    await servis(async () => {
-      await c.query(talepSql(T1, { eposta: 'nul@b.invalid', gecmis: false }))
-      expect((await c.query<{ n: number }>('select public.satis_talep_sil_iletisim($1, $2, null, null) as n', [T1, 'nul@b.invalid'])).rows[0].n).toBe(1)
-      expect(await sayi()).toBe(1)
-    })
   })
 
   // ───────────────────────── yetki ─────────────────────────
@@ -408,6 +482,8 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
              has_function_privilege('authenticated', p.oid, 'EXECUTE') as b,
              has_function_privilege('service_role', p.oid, 'EXECUTE') as s
         from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('satis_talep_imha', 'satis_talep_sil_iletisim') order by 1`)
+    // sil_iletisim imzası beş argümanlı ve jsonb döner
+    expect((await c.query<{ r: string }>("select pg_get_function_result('public.satis_talep_sil_iletisim(uuid,text,text,boolean,integer)'::regprocedure) as r")).rows[0].r).toBe('jsonb')
     expect(meta.rows).toHaveLength(2)
     for (const r of meta.rows) {
       expect(r.definer, r.ad).toBe(true)
@@ -421,23 +497,42 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
       expect(await kod(() => olarak(rol, U.admin, () => c.query('select public.satis_talep_sil_iletisim($1, $2, null)', [T1, 'x@b.invalid']))), `sil ${rol}`).toBe('42501')
     }
     expect(await kod(() => servis(() => imha()))).toBeNull()
+    // varsayılanlar: azami parti 40 (kapasite gerekçesi: 500 × 40 = 20.000 ≥ günde 9.600)
+    expect((await c.query<{ a: string }>("select pg_get_function_arguments('public.satis_talep_imha(integer,integer)'::regprocedure) as a")).rows[0].a).toBe('p_parti integer DEFAULT 500, p_azami_parti integer DEFAULT 40')
   })
 
-  it('günlük: kendi kiracısının yöneticisi yalnız kendi satırlarını görür; yetkisiz, başka kiracı ve anon görmez; istemci yazamaz', async () => {
-    const goren = (sub: string) => olarak('authenticated', sub, async () => (await c.query<{ t: string }>('select tenant_id::text as t from public.satis_talep_imha_gunlugu order by 1')).rows.map((x) => x.t))
-    expect(await goren(U.admin)).toEqual([T1])
-    expect(await goren(U.digerKiraci)).toEqual([T2])
-    expect(await goren(U.viewer)).toEqual([]) // teklif alanında gör yetkisi yok
-    expect(await kod(() => olarak('anon', null, () => c.query('select 1 from public.satis_talep_imha_gunlugu')))).toBe('42501')
-    for (const sql of [
-      `insert into public.satis_talep_imha_gunlugu (kosum_id, tenant_id) values (gen_random_uuid(), '${T1}')`,
-      'update public.satis_talep_imha_gunlugu set silinen = 0',
-      'delete from public.satis_talep_imha_gunlugu',
-    ]) {
-      expect(await kod(() => olarak('authenticated', U.admin, () => c.query(sql))), sql).toBe('42501')
-      expect(await kod(() => olarak('anon', null, () => c.query(sql))), sql).toBe('42501')
+  it('günlükler (imha + silme): kendi kiracısının yöneticisi yalnız kendi satırlarını görür; yetkisiz, başka kiracı ve anon görmez; istemci VE service_role doğrudan yazamaz', async () => {
+    const goren = (tablo: string, sub: string) => olarak('authenticated', sub, async () => (await c.query<{ t: string }>(`select tenant_id::text as t from public.${tablo} order by 1`)).rows.map((x) => x.t))
+    expect(await goren('satis_talep_imha_gunlugu', U.admin)).toEqual([T1])
+    expect(await goren('satis_talep_imha_gunlugu', U.digerKiraci)).toEqual([T2])
+    expect(await goren('satis_talep_imha_gunlugu', U.viewer)).toEqual([]) // teklif alanında gör yetkisi yok
+    for (const tablo of ['satis_talep_imha_gunlugu', 'satis_talep_silme_gunlugu']) {
+      expect(await kod(() => olarak('anon', null, () => c.query(`select 1 from public.${tablo}`))), `anon ${tablo}`).toBe('42501')
+      const yazimlar =
+        tablo === 'satis_talep_imha_gunlugu'
+          ? [`insert into public.${tablo} (kosum_id, tenant_id) values (gen_random_uuid(), '${T1}')`]
+          : [`insert into public.${tablo} (tenant_id, eslesme_turu) values ('${T1}', 'eposta')`]
+      for (const sql of [...yazimlar, `update public.${tablo} set silinen = 0`, `delete from public.${tablo}`]) {
+        expect(await kod(() => olarak('authenticated', U.admin, () => c.query(sql))), sql).toBe('42501')
+        expect(await kod(() => olarak('anon', null, () => c.query(sql))), sql).toBe('42501')
+        // service_role YALNIZ SELECT alır: yazım yalnız DEFINER işlevlerden gelir
+        expect(await kod(() => servis(() => c.query(sql))), `service_role ${sql}`).toBe('42501')
+      }
+      expect(await kod(() => servis(() => c.query(`select count(*) from public.${tablo}`))), `service_role select ${tablo}`).toBeNull()
     }
-    expect(await kod(() => servis(() => c.query(`insert into public.satis_talep_imha_gunlugu (kosum_id, tenant_id) values (gen_random_uuid(), '${T1}')`)))).toBeNull()
+  })
+
+  it('silme günlüğü okuma: kendi kiracısının yöneticisi görür, başka kiracı ve yetkisiz görmez', async () => {
+    await c.query(`insert into public.satis_talep_silme_gunlugu (tenant_id, silinen, eslesme_turu) values ('${T1}', 2, 'eposta')`)
+    try {
+      const goren = (sub: string) => olarak('authenticated', sub, async () => Number((await c.query<{ n: string }>('select count(*) as n from public.satis_talep_silme_gunlugu')).rows[0].n))
+      expect(await goren(U.admin)).toBe(1)
+      expect(await goren(U.digerKiraci)).toBe(0)
+      expect(await goren(U.viewer)).toBe(0)
+      expect(await kod(() => c.query("insert into public.satis_talep_silme_gunlugu (tenant_id, eslesme_turu) values ('" + T1 + "', 'baska')"))).toBe('23514') // tür kümesi
+    } finally {
+      await c.query('delete from public.satis_talep_silme_gunlugu')
+    }
   })
 
   // ───────────────────────── pg_cron, idempotens, geri alma ─────────────────────────
@@ -449,10 +544,10 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
       (await c.query<{ h: string }>("select md5(string_agg(prosrc, '|' order by proname)) as h from pg_proc where pronamespace = 'public'::regnamespace and proname in ('satis_talep_imha', 'satis_talep_sil_iletisim')")).rows[0].h
     const once = await govde()
     await c.query(lf(YOL.mig))
-    await c.query('reset statement_timeout; reset lock_timeout')
     expect((await j()).length).toBe(1)
     expect(await govde()).toBe(once)
     expect(await sayi("select count(*) as n from pg_policies where tablename = 'satis_talep_imha_gunlugu'")).toBe(4)
+    expect(await sayi("select count(*) as n from pg_policies where tablename = 'satis_talep_silme_gunlugu'")).toBe(4)
     expect(await sayi("select count(*) as n from pg_indexes where tablename = 'satis_talep' and indexname = 'satis_talep_saklama_bitis_idx'")).toBe(1)
   })
 
@@ -467,20 +562,43 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
     await c.query('commit')
     expect((await c.query<{ t: string | null }>("select to_regclass('public.satis_talep_imha_gunlugu')::text as t")).rows[0].t).toBeNull()
     expect((await c.query<{ t: string | null }>("select to_regprocedure('public.satis_talep_imha(integer,integer)')::text as t")).rows[0].t).toBeNull()
-    expect((await c.query<{ t: string | null }>("select to_regprocedure('public.satis_talep_sil_iletisim(uuid,text,text,boolean)')::text as t")).rows[0].t).toBeNull()
+    expect((await c.query<{ t: string | null }>("select to_regprocedure('public.satis_talep_sil_iletisim(uuid,text,text,boolean,integer)')::text as t")).rows[0].t).toBeNull()
+    expect((await c.query<{ t: string | null }>("select to_regclass('public.satis_talep_silme_gunlugu')::text as t")).rows[0].t).toBeNull()
     expect(await sayi("select count(*) as n from cron.job where jobname = 'satis-talep-imha'")).toBe(0)
     expect((await c.query<{ t: string | null }>("select to_regclass('public.satis_talep')::text as t")).rows[0].t).toBe('satis_talep')
+    // geri alma `set local` kullanır: oturuma zaman aşımı sızmaz
+    expect((await c.query<{ a: string }>("select current_setting('lock_timeout') as a")).rows[0].a).toBe('0')
     await c.query(lf(YOL.mig))
-    await c.query('reset statement_timeout; reset lock_timeout')
     expect((await c.query<{ t: string | null }>("select to_regclass('public.satis_talep_imha_gunlugu')::text as t")).rows[0].t).toBe('satis_talep_imha_gunlugu')
     expect(await sayi("select count(*) as n from cron.job where jobname = 'satis-talep-imha'")).toBe(1)
+  })
+
+  it('pg_cron guard: iş cron.job\'da OLUŞMAZSA migration düşer (sessiz imha yok); işlev yoksa uyarı verir; geri alma işi kalmışsa düşer', async () => {
+    // cron.schedule var ama iş yazmıyor (bozuk uzantı taklidi): migration DURMALI ve hiçbir şey kalıcı olmamalı
+    await c.query(`create or replace function cron.schedule(job_name text, schedule text, command text) returns bigint language sql as $f$ select 0::bigint $f$;`)
+    await c.query('delete from cron.job where jobname = \'satis-talep-imha\'')
+    const hata = await c.query(lf(YOL.mig)).then(() => null, (e: { code?: string; message?: string }) => e)
+    await c.query('rollback').catch(() => undefined)
+    expect(hata?.code).toBe('P0001')
+    expect(hata?.message).toContain('cron.job kaydi olusmadi')
+    // aynı bozuk durumda geri alma, işin kalmadığını doğrular (iş yok: geçer)
+    await c.query(`create or replace function cron.schedule(job_name text, schedule text, command text) returns bigint language sql as $f$
+       insert into cron.job (jobname, schedule, command) values (job_name, schedule, command)
+       on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid $f$;`)
+    await c.query(lf(YOL.mig))
+    // unschedule başarısızsa (işi silmeyen taklit) geri alma son denetimde DÜŞER
+    await c.query(`create or replace function cron.unschedule(job_name text) returns boolean language sql as $f$ select false $f$;`)
+    await c.query(`begin; select set_config('sts48.geri_alma_gunluk_silme_onayi', 'evet', true);`)
+    const geriHata = await c.query(lf(YOL.geri).replace(/^begin;/m, '').replace(/^commit;\s*$/m, '')).then(() => null, (e: { message?: string }) => e)
+    await c.query('rollback').catch(() => undefined)
+    expect(geriHata?.message).toContain('cron isi satis-talep-imha kaldi')
+    await c.query(`create or replace function cron.unschedule(job_name text) returns boolean language sql as $f$ with d as (delete from cron.job where jobname = job_name returning 1) select count(*) > 0 from d $f$;`)
   })
 
   it('pg_cron YOKKEN migration düşmez (uyarı verir) ve işlevler çalışır (CI gölge veritabanı koşulu)', async () => {
     await c.query('drop schema cron cascade')
     bildirimler.length = 0
     expect(await kod(() => c.query(lf(YOL.mig)))).toBeNull()
-    await c.query('reset statement_timeout; reset lock_timeout')
     expect(bildirimler.some((m) => m.includes('[STS-48] pg_cron YOK')), `uyari yok: ${JSON.stringify(bildirimler.slice(-4))}`).toBe(true)
     await servis(async () => {
       await c.query(talepSql(T1, { eposta: 'cronsuz@b.invalid' }))
