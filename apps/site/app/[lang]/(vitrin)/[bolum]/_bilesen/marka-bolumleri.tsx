@@ -237,7 +237,7 @@ function MarkaSerileri({ dil, sayfa }: { dil: Dil; sayfa: MarkaSayfasi }) {
       <SectionHeading baslik={s['ds.marka-seriler']} {...(sayfa.gruplar.length === 0 ? {} : { alt: seriAlti(s['ds.marka-seri-alt'], sayfa.gruplar.length, sayfa.seriler.length) })} />
       {sayfa.gruplar.map((grup) => (
         <div key={grup.id} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', paddingTop: 'var(--bosluk-14)' }}>
-          <SectionHeading seviye={3} baslik={grup.ad} id={grup.id} style={BASLIK_PAYI} />
+          <SectionHeading seviye={3} baslik={grup.ad} id={grup.id} style={BASLIK_PAYI} baslikBoy="18px" /* prototip: marka grup başlığı iki kipte de 18; --size-h3 mobilde 16, --size-h2-mobil kökte 20 olduğundan jeton iki kipte 18 vermez */ />
           <SeriKartlari kartlar={grup.seriler} dil={dil} />
         </div>
       ))}
