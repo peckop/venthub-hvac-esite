@@ -82,7 +82,8 @@ export function manifestIhlalleri(m, adi) {
         const gecerli = k === 'çizimde yok' || (Array.isArray(k) && k.length === 2 && k.every((q) => typeof q === 'number' && q >= 0 && q <= 1))
         if (!gecerli) h.push(`olcu_cizimi.cizim (s.${c.kaynakSayfa}) konum[${harf}] geçersiz: ${JSON.stringify(k)}`)
       }
-    }    for (const s of skular) {
+    }
+    for (const s of skular) {
       const satir = oc.olcu?.[s]
       if (!satir) { h.push(`olcu_cizimi.olcu[${s}] yok`); continue }
       for (const harf of Object.keys(satir)) {
