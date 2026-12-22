@@ -178,6 +178,7 @@ export function kaynakAyir(metin) {
  * @param {Map<string, string>} canliModeller
  * @param {Set<string>} aileKodlari
  * @param {Set<string> | null} [yuklu]
+ * @param {Record<string, Record<string, any>> | null} [konumlar] KTL-186: seri → görsel dosya adı → harf konumu (konumOku)
  */
 export function paketKur(dizin, canliModeller, aileKodlari, yuklu = null, konumlar = null) {
   const satirlar = []
