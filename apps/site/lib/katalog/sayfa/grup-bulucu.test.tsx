@@ -143,7 +143,7 @@ describe('alan süzgeçli işler: Ev ve Ofis (GR-41)', () => {
     if (p === null) throw new Error('paket kurulamadı')
     expect(p.modeller.filter((m) => m.u !== undefined).map((m) => m.u)).toEqual([['konut'], ['konut', 'ofis-ticari']])
     expect(bulucuHesapla(p, { t: 'is', id: 'ofis-havalandirma' }, METIN).props.sonuc).toEqual({ n: 1, turN: 1 })
-    const bagsiz: GrupIcerigi = { ...ICERIK, modeller: MODELLER.map(({ alanKodlari: _a, ...m }) => m) }
+    const bagsiz: GrupIcerigi = { ...ICERIK, modeller: MODELLER.map((m) => { const k = { ...m }; delete k.alanKodlari; return k }) }
     const ids = bulucuPaketi(bagsiz, TASLAK_BULUCU_VERISI, 'tr')?.isler.map((i) => i.id) ?? []
     expect(ids).not.toContain('ev-havalandirma')
     expect(ids).not.toContain('ofis-havalandirma')
