@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next'
 import { HTML_ONBELLEK_BASLIGI, HTML_ONBELLEK_KAYNAGI, HTML_OZEL_BASLIGI, HTML_OZEL_KAYNAKLARI } from './lib/rota/html-onbellek'
 import { icYazimKurallari } from './lib/rota/ic-yazim'
+import { TEKLIF_ONAY_BASLIKLARI, TEKLIF_ONAY_KAYNAKLARI } from './lib/rota/teklif-basliklari'
 
 /**
  * Yeni site Next yapılandırması (ALT-261, Dalga 0). Plan: docs/plans/yeni-site-ortak-temel-2026-12-10.md §2.2, §2.12.
@@ -30,8 +31,10 @@ const yapilandirma: NextConfig = {
     const onbellek = { source: HTML_ONBELLEK_KAYNAGI, headers: [{ key: 'Cache-Control', value: HTML_ONBELLEK_BASLIGI }] }
     // Oturumlu sayfalar genel kuraldan SONRA gelir: private/no-store geri yazılır (aynı anahtarda son kural kazanır).
     const ozel = HTML_OZEL_KAYNAKLARI.map((source) => ({ source, headers: [{ key: 'Cache-Control', value: HTML_OZEL_BASLIGI }] }))
-    if (canli) return [onbellek, ...ozel]
-    return [{ source: '/:yol*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }, onbellek, ...ozel]
+    // ALT-369: teklif onay adresi belirteci adreste taşır; başlıklar canlıda da geçerlidir (noindex genel kuralda yalnız önizlemede).
+    const teklif = TEKLIF_ONAY_KAYNAKLARI.map((source) => ({ source, headers: [...TEKLIF_ONAY_BASLIKLARI] }))
+    if (canli) return [onbellek, ...ozel, ...teklif]
+    return [{ source: '/:yol*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }, onbellek, ...ozel, ...teklif]
   },
 }
 

@@ -57,6 +57,8 @@ describe('HTML önbellek başlığı (URN-277)', () => {
     const onizleme = await basliklar(false)
     expect(onizleme.some((k) => k.headers.some((h) => h.key === 'X-Robots-Tag' && h.value === 'noindex, nofollow'))).toBe(true)
     const canli = await basliklar(true)
-    expect(canli.some((k) => k.headers.some((h) => h.key === 'X-Robots-Tag'))).toBe(false)
+    // ALT-369: canlıda noindex yalnız teklif onay adreslerinde (belirteçli adres) vardır; genel kural canlıda yok.
+    const robotsKurallari = canli.filter((k) => k.headers.some((h) => h.key === 'X-Robots-Tag'))
+    expect(robotsKurallari.map((k) => k.source)).toEqual(['/tr/teklif/:yol*', '/en/quote/:yol*'])
   })
 })
