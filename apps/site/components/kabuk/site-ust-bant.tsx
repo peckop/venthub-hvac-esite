@@ -27,6 +27,7 @@ import { cerezBandiniAc } from './cerez-olayi'
 import { useGeriOku } from './geri-oku'
 import { KabukListeBaglam, ListePaneliBaglam } from './liste-saglayici'
 import { useMobil } from './mobil-mi'
+import { useSatinAlKaydi } from './satin-al-kaydi'
 import { urunAgaci, yoldakiDugum } from './urun-agaci'
 
 /** İkinci kat simgeleri (prototip `venthub-ui-*` dosyaları). Adres `ikonKok`tan ya da `bant.simgeler`den gelir. */
@@ -82,6 +83,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const [menuAcik, setMenuAcik] = useState(false)
   const [agacAcik, setAgacAcik] = useState(false)
   const sayfaYolu = usePathname()
+  // Sayfa satın alma çubuğunu kabuğa kaydettiyse (ürün sayfası) alt sekme çubuğu çizilmez, sayaç başlıkta durur (DS SiteShell `satinAl`).
+  const satinAlVar = useSatinAlKaydi().var
   // "Bize ulaşın" ve "Teklif listeniz" panelleri (prototip). FullMenu kartı `vh-ulas-ac` olayını yayar.
   const [ulas, setUlas] = useState(false)
   const { acik: listeAcik, ayarla: setListeAcik } = useContext(ListePaneliBaglam)
@@ -199,7 +202,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
       {duyuru ? <div className="md:hidden">{duyuruSeridi(true)}</div> : null}
       {duyuru ? <div className="hidden md:block">{duyuruSeridi(false)}</div> : null}
       {/* Telefon: 48px tek kat. */}
-      <ShellBand {...ortak} mobil geri={geri} genisOrta={genisArama} className="md:hidden">
+      <ShellBand {...ortak} mobil geri={geri} genisOrta={genisArama} sayacMobil={satinAlVar} className="md:hidden">
         {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} gruplar={gruplar} mobil genisKutu={genisArama} /> : null}
       </ShellBand>
       {/* Masaüstü: iki kat. */}
@@ -283,7 +286,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
         />
       ) : null}
       {/* Shift+Tab gizli çubuğa girerse çubuk geri gelir (odak ekran dışında kalmaz). */}
-      <div className="md:hidden" onFocus={goster}>
+      <div className={satinAlVar ? 'hidden' : 'md:hidden'} onFocus={goster}>
         <BottomTabBar
           metin={bant.metin}
           isaretSrc={bant.logoIsaret}

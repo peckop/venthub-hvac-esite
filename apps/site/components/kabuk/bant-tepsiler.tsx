@@ -9,6 +9,7 @@ import { bantAdresi, bantMetni, type BantAyari } from './bant-menu'
 import { KabukKiyasBaglam } from './kiyas-saglayici'
 import { KabukListeBaglam, ListePaneliBaglam } from './liste-saglayici'
 import { useMobil } from './mobil-mi'
+import { useSatinAlKaydi } from './satin-al-kaydi'
 
 /**
  * Vitrinin alt tepsileri (prototip, DS `SiteShell` ile aynı parçalar): kıyas tepsisi (her sayfa, kıyas deposu doluyken) ve
@@ -22,6 +23,7 @@ export function BantTepsileri({ bant }: { bant: BantAyari }) {
   const liste = useContext(KabukListeBaglam)
   const { acik: listeAcik, ayarla: setListeAcik } = useContext(ListePaneliBaglam)
   const sayfaYolu = usePathname()
+  const satinAl = useSatinAlKaydi()
   // ✕ tepsiyi bu kabuk açık kaldıkça kapatır (prototip: sayfa yenilenince geri gelir).
   const [listeKapali, setListeKapali] = useState(false)
 
@@ -46,8 +48,8 @@ export function BantTepsileri({ bant }: { bant: BantAyari }) {
           ogeler={ogeler}
           mobil={mobil}
           metin={bant.metin}
-          // Telefonda alt sekme çubuğunun üstünde; çubuk gizlenince onunla iner.
-          alt={mobil ? `calc(${gizli ? 16 : 86}px + env(safe-area-inset-bottom, 0px))` : '24px'}
+          // Telefonda alt sekme çubuğunun üstünde; çubuk gizlenince onunla iner. Satın alma çubuğu varsa onun ölçülen yüksekliğinin üstünde (DS SiteShell).
+          alt={mobil ? (satinAl.var ? `${satinAl.yukseklik + 12}px` : `calc(${gizli ? 16 : 86}px + env(safe-area-inset-bottom, 0px))`) : '24px'}
           onKaldir={(sku) => kiyas.cevir(sku)}
           onTemizle={kiyas.temizle}
           ana={ogeler.length >= 2 && hedefVar ? { ad: m('ds.kaydir-kiyasla'), onClick: kiyasla } : undefined}
