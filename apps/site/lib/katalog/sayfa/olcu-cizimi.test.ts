@@ -5,7 +5,7 @@ const HAM = {
   harf: ['A', 'B', 'C'],
   olcu: {
     'VRT-12010': { A: 252, B: 23, C: '106.5' },
-    'VRT-9': { A: 156, B: 'x' },
+    'VRT-9': { A: 156, B: '-' },
     'VRT-0': { A: null },
   },
   birim: 'mm',
@@ -32,7 +32,8 @@ describe('olcuCizimiOku', () => {
     expect(o?.modeller.some((m) => m.kod === 'VRT-0')).toBe(false)
     expect(o?.cizimler.map((c) => c.src)).toEqual(['https://medya.example/olcu/a.png', 'https://medya.example/olcu/b.png'])
     expect(o?.cizimler[0]?.kaynakSayfa).toBe(59)
-    expect(o?.kaynak).toBe('Vortice 2024, s.59, 63')
+    expect(o?.kaynak).toBe('Vortice 2024 · s.59, 63')
+    expect(olcuCizimiOku(HAM, 'en')?.kaynak).toBe('Vortice 2024 · p.59, 63')
   })
 
   it('tablo yoksa ama çizim varsa yalnız çizim döner; ikisi de yoksa ve biçim bozuksa null', () => {
@@ -48,6 +49,25 @@ describe('olcuCizimiOku', () => {
 
   it('birim yoksa mm', () => {
     expect(olcuCizimiOku({ harf: ['A'], olcu: { K: { A: 1 } } })?.birim).toBe('mm')
+  })
+})
+
+describe('olcuCizimiOku değerler', () => {
+  it('sayıya çevrilemeyen dolu metin olduğu gibi gelir; yalnız boş, null ve "-" null olur', () => {
+    const o = olcuCizimiOku({
+      harf: ['Y', 'Z', 'F', 'D', 'E', 'G', 'H', 'I', 'J'],
+      olcu: { K: { Y: 'M12', Z: '8x45º', F: '400–450', D: '540-540', E: '106.5', G: '', H: '-', I: null, J: '260÷265' } },
+    })
+    expect(o?.modeller[0]?.degerler).toEqual({ Y: 'M12', Z: '8x45º', F: '400–450', D: '540-540', E: 106.5, G: null, H: null, I: null, J: '260÷265' })
+  })
+
+  it('yalnız metin değeri olan model de tabloya girer', () => {
+    const o = olcuCizimiOku({ harf: ['Y'], olcu: { K: { Y: 'M12' } } })
+    expect(o?.modeller.map((m) => m.kod)).toEqual(['K'])
+  })
+
+  it('yalnız boş ve "-" olan model düşer', () => {
+    expect(olcuCizimiOku({ harf: ['Y'], olcu: { K: { Y: '-' } } })).toBeNull()
   })
 })
 

@@ -373,7 +373,7 @@ describe('SeriGovdesi', () => {
     ciz(false, { ...VERI, olcu })
     expect(document.querySelector('#k-olculer')?.hasAttribute('data-yer-tutucu')).toBe(false)
     expect(document.querySelector('#k-olculer [data-olcu-cizim]')).not.toBeNull()
-    expect(screen.getByText('Katalog, s.5')).toBeTruthy()
+    expect(screen.getByText('Katalog · s.5')).toBeTruthy()
   })
 
   it('seri_kaydi bölümleri: Ayrıntılar bloklardan, Aksesuarlar yalnız aksesuar bölümünden, SSS sorulardan; yokken yer tutucu', () => {

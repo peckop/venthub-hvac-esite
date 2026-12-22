@@ -1,3 +1,5 @@
+import type { Dil } from '@/lib/dil'
+
 /**
  * Seri ölçü çizimi (URN-286, SR-17/SR-102 ölçü maddeleri): `katalog_aile.olcu_cizimi` jsonb alanının SAF ayrıştırıcısı. Alan canlıda 87 seride
  * dolu; biçim (Katalog yazımı, 2026-12-22):
@@ -7,11 +9,14 @@
  * bölüm hiç çizilmez, sayfa düşmez. `cizim[].modeller` boşsa çizim serinin tamamına aittir.
  */
 
+/** Ölçü değeri: sayı, ya da sayıya çevrilemeyen dolu metin olduğu gibi ("M12", "8x45º", "400–450"); boş, "-" ve eksik değer `null`. */
+export type OlcuDegeri = number | string | null
+
 export interface OlcuModeli {
   /** Model kodu (SKU), `olcu` anahtarı. */
   kod: string
   /** Harf → mm; değeri olmayan harf `null`. */
-  degerler: Readonly<Record<string, number | null>>
+  degerler: Readonly<Record<string, OlcuDegeri>>
 }
 
 /** Harfin çizimdeki yeri: [x, y] resme oranla (0–1); ya da 'cizimde-yok' (harf bu çizimde gösterilmiyor) / 'veri-yok' (konum ölçülmemiş). */
@@ -55,6 +60,21 @@ function sayi(v: unknown): number | null {
   return Number.isFinite(n) ? n : null
 }
 
+const BOS_METIN = new Set(['', '-', '\u2013', '\u2014'])
+
+/** Ölçü hücresi: sayıysa sayı; metin tümüyle sayıysa sayı ("106.5"); başka dolu metin olduğu gibi; boş ve "-" null. */
+function olcuDegeri(v: unknown): OlcuDegeri {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null
+  if (typeof v !== 'string') return null
+  const t = v.trim()
+  if (BOS_METIN.has(t)) return null
+  if (/^-?\d+([.,]\d+)?$/.test(t)) {
+    const n = sayi(t)
+    if (n !== null) return n
+  }
+  return t
+}
+
 /** Model koduna göre doğal sıra: önce çap/ölçü kolonları değil, sayısal parçalara göre (VRT-9 < VRT-10). */
 const dogalSira = (a: string, b: string): number => a.localeCompare(b, 'en', { numeric: true })
 
@@ -62,7 +82,7 @@ const dogalSira = (a: string, b: string): number => a.localeCompare(b, 'en', { n
  * Ham jsonb değerini ayrıştırır. `harf` boş, hiç model yok ya da hiç çizim yoksa ve tablo da boşsa `null` (gösterecek bir şey yok).
  * Modeller kod sırasıyla gelir (sunucu sırası değişse de sayfa kararlı kalır); harf sırası kayıttaki sıradır.
  */
-export function olcuCizimiOku(ham: unknown): OlcuCizimi | null {
+export function olcuCizimiOku(ham: unknown, dil: Dil = 'tr'): OlcuCizimi | null {
   if (!kayit(ham)) return null
   const harf = Array.isArray(ham.harf) ? ham.harf.filter((h): h is string => typeof h === 'string' && h.trim() !== '').map((h) => h.trim()) : []
   const olcu = kayit(ham.olcu) ? ham.olcu : {}
@@ -70,12 +90,12 @@ export function olcuCizimiOku(ham: unknown): OlcuCizimi | null {
   for (const kod of Object.keys(olcu).sort(dogalSira)) {
     const satir = olcu[kod]
     if (!kayit(satir)) continue
-    const degerler: Record<string, number | null> = {}
+    const degerler: Record<string, OlcuDegeri> = {}
     let dolu = false
     for (const h of harf) {
-      const n = sayi(satir[h])
-      degerler[h] = n
-      if (n !== null) dolu = true
+      const d = olcuDegeri(satir[h])
+      degerler[h] = d
+      if (d !== null) dolu = true
     }
     if (dolu) modeller.push({ kod, degerler })
   }
@@ -117,7 +137,8 @@ export function olcuCizimiOku(ham: unknown): OlcuCizimi | null {
   const k = kayit(ham.kaynak) ? ham.kaynak : null
   const belge = k !== null && typeof k.belge === 'string' ? k.belge.trim() : ''
   const sayfa = k !== null && (typeof k.sayfa === 'string' || typeof k.sayfa === 'number') ? String(k.sayfa).trim() : ''
-  const kaynak = belge === '' ? undefined : sayfa === '' ? belge : `${belge}, s.${sayfa}`
+  // Prototip: "<belge> · s.59, 63" (TR) / "<belge> · p.59, 63" (EN).
+  const kaynak = belge === '' ? undefined : sayfa === '' ? belge : `${belge} · ${dil === 'tr' ? 's.' : 'p.'}${sayfa}`
   return {
     harf: tabloVar ? harf : [],
     birim: typeof ham.birim === 'string' && ham.birim.trim() !== '' ? ham.birim.trim() : 'mm',
