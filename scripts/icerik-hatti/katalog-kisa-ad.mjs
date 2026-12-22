@@ -81,7 +81,11 @@ export function raporDenetle(rapor, adet) {
   return h
 }
 
-/** Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez. */
+/**
+ * Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez.
+ * @param {{ yaz?: boolean, 'geri-al'?: string }} a
+ * @param {Record<string, string | undefined>} [env]
+ */
 export function yazimOnayi(a, env = process.env) {
   if (!a.yaz && !a['geri-al']) return
   const d = onayDurumu([a['geri-al'] ? '--rollback' : '--apply'], env)
