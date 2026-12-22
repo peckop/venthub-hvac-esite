@@ -187,7 +187,8 @@ describe('Hesapla "Sırada ne var?" bandı: Teklif listesine git (HS-101, HS-146
   )
 
   it('liste boşken (ya da sağlayıcı yokken) kart hiç çizilmez; "0 ürün" yazılmaz', () => {
-    for (const u of [null, []] as const) {
+    const bosDurumlar: Array<KabukListesi['urunler'] | null> = [null, []]
+    for (const u of bosDurumlar) {
       goster(u)
       expect(screen.queryByRole('button', { name: /Teklif listesine git/ })).toBeNull()
       expect(document.body.textContent).not.toMatch(/0 ürün/)
