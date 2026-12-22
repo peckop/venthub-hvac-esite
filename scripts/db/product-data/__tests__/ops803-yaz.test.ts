@@ -153,6 +153,29 @@ describe('yazılı onay ONAYLI PAKETE bağlıdır (PR 3281): manifest özeti ba�
     await expect(dene({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger + 1 }, onceki: {} }] })).rejects.toThrow('eşleşmiyor')
     expect(rpcYazimSayisi).toBe(0)
   })
+  it('ARC-432: boş ama null olmayan önceki değer ("" ya da {amount:null}) meşru yedektir, "boş değil" diye reddedilmez', async () => {
+    onay.yazili = true
+    const cikti = geciciDizin()
+    const yedek = join(cikti, 'yedek.json')
+    const disk = JSON.parse(readFileSync(join(__dirname, '..', 'ops803-manifest.json'), 'utf8')) as { satirlar: Array<{ sku: string; alan: string; deger: number }> }
+    const s0 = disk.satirlar[0]
+    for (const onceki of ['', { amount: null }, null]) {
+      writeFileSync(yedek, JSON.stringify({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger }, onceki: { [s0.alan]: onceki } }] }))
+      await canli({ cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA }).catch((e: Error) => expect(String(e.message), JSON.stringify(onceki)).not.toContain('boş değil'))
+    }
+    // dolu önceki değer yine reddedilir (sayısal 0 da doludur)
+    writeFileSync(yedek, JSON.stringify({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger }, onceki: { [s0.alan]: 0 } }] }))
+    await expect(canli({ cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA })).rejects.toThrow('boş değil')
+  })
+  it('ARC-432: UnoPIM yedeğinde yazılan ölçü nesnesinin sayısı manifestteki değerle eşleşmeli', async () => {
+    onay.yazili = true
+    const cikti = geciciDizin()
+    const yedek = join(cikti, 'yedek.json')
+    const disk = JSON.parse(readFileSync(join(__dirname, '..', 'ops803-manifest.json'), 'utf8')) as { satirlar: Array<{ sku: string; alan: string; deger: number }> }
+    const s0 = disk.satirlar[0]
+    writeFileSync(yedek, JSON.stringify({ hedef: 'unopim', manifestSha256: BASLIK_SHA, urunler: { [s0.sku]: { yazilan: { [s0.alan]: { amount: s0.deger + 1, unit: 'x' } }, onceki: {} } } }))
+    await expect(unopim({ cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA })).rejects.toThrow('eşleşmiyor')
+  })
   it('yazılı onayla: çağıranın verdiği manifest diskteki dosyadan farklıysa (özet doğru söylense bile) atılır', async () => {
     onay.yazili = true
     await expect(canli({ cikti: geciciDizin(), apply: true }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('onaylı pakette değil')
