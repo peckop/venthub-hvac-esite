@@ -67,7 +67,9 @@ function bayrakVar(m) {
   const s = sokum(m)
   if (s !== m && (BAYRAK.test(s) || GEVSEK.test(s))) return true
   // argparse kisaltmasi: python betigi '--ya' ile '--yaz'i calistirir (allow_abbrev); icerik-hatti .py komutunda onek de bayrak sayilir
-  return /\.py\b/i.test(m) && GEVSEK.test(m)
+  // python yorumlayici kelimesi de yeter: betik adi glob (.p?) ya da -m modulu ile gizlenebilir
+  const python = /\.py\b/i.test(m) || /(^|[\s/\\])(python[0-9.]*|py[0-9.]*)(\.exe)?(\s|$)/i.test(m)
+  return python && GEVSEK.test(m)
 }
 const CALISTIRICI = /^(node|nodejs|pnpm|npx|npm|yarn|tsx|ts-node|bun|deno|bash|sh|zsh|env|xargs|eval|exec|time|nohup|start|cmd|powershell|pwsh|python[0-9.]*|py[0-9.]*)(\.exe|\.cmd)?$/i
 const BETIK_UZANTI = /\.(mjs|cjs|js|ts|mts|cts|py)$/i

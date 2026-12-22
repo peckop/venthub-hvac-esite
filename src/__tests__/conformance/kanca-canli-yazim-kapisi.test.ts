@@ -285,6 +285,8 @@ describe('INV-KANCA-CANLI-YAZIM-1 · ARC-433 icerik-hatti', () => {
     ['argparse kısaltması --uyg', `python ${I}/faz4-teknik-yukle.py --uyg`],
     ['yerel betik yanında yem betik argümanı', `node ${I}/kaynak-eslemesi.mjs --yaz ${I}/yazi-yaz.mjs`],
     ['yorumlayıcı seçeneği yerel betikten önce', `node --import ./${I}/yazi-yaz.mjs ${I}/kaynak-eslemesi.mjs --yaz`],
+    ['glob ile .py gizlenmiş + kısaltma', `python ${I}/teknik-duzelt.p? --ya`],
+    ['python -m ile modül + kısaltma', `python -m ${I.replace(/\//g, '.')}.teknik-duzelt --ya`],
     ['tırnakla bitişik betik adı (bash birleştirir)', `node ${I}/kaynak-esl"e"mesi.mjs --yaz`],
     ['tek tırnaklı yerel betik + yem', `node '${I}/kaynak-eslemesi.mjs' --yaz`],
     ['glob ile betik adı', `node ${I}/kaynak-es*.mjs --yaz`],
