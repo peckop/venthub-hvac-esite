@@ -49,7 +49,7 @@ export function karsilastirGovdesi(dil: Dil) {
       <KarsilastirUcu
         dil={dil}
         metin={metin}
-        adres={karsilastirAdresi(dil)}
+        adres={karsilastirAdresi(dil) ?? `/${dil}`}
         anasayfaHref={`/${dil}`}
         urunlereGit={{ etiket: `${s['t.urun-gruplarina-goz-atin']} →`, href: urunlerHref }}
       />
