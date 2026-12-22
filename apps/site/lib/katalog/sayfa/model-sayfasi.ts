@@ -163,7 +163,32 @@ export interface ModelSorusu {
   cevap: string
 }
 
-/** Seri kaydındaki aksesuar satırı (MD-50). Katalogda okunabilir kaynak yok: yükleyici şimdilik boş döner. */
+/** Seri kaydındaki aksesuar satırı (MD-50): `seri_kaydi.aksesuar.ogeler` (b = ad, t = açıklama). */
+/**
+ * Aksesuarı modele göre süzer (prototip Urun.dc.html:83): satırın açıklamasında modelin kodu (SKU'nun harf öneksiz hâli, örn. 17160) geçer ya da
+ * "tüm modeller / all models" der. Kod aralığı ("17170–17176") uçlarıyla birlikte içindeki modeli de eşler (prototip yalnız uçları yakalıyordu).
+ * Açıklamadan sayfa atfı ayıklanır; açıklaması boş satır modele ait sayılmaz.
+ */
+export function modelAksesuarlari(ogeler: readonly { b: string; t: string }[], sku: string): ModelAksesuari[] {
+  const kod = sku.replace(/^[A-Za-z]+-/, '')
+  const sayi = /^\d+$/.test(kod) ? Number(kod) : null
+  const eslesir = (t: string): boolean => {
+    if (kod !== '' && t.includes(kod)) return true
+    if (/tüm modeller|all models/i.test(t)) return true
+    if (sayi === null) return false
+    for (const m of t.matchAll(/(\d{4,6})\s*[–—-]\s*(\d{4,6})/g)) {
+      const a = Number(m[1])
+      const b = Number(m[2])
+      if (a <= sayi && sayi <= b) return true
+    }
+    return false
+  }
+  return ogeler.filter((o) => eslesir(o.t)).map((o): ModelAksesuari => {
+    const aciklama = sayfaAtfiniAyikla(o.t)
+    return aciklama === '' ? { ad: o.b } : { ad: o.b, aciklama }
+  })
+}
+
 export interface ModelAksesuari {
   ad: string
   aciklama?: string
@@ -197,8 +222,12 @@ export interface ModelSayfaVerisi {
   aciklama: string | null
   /** "Ne zaman uygun değil" metni (MD-28); kayıtta yoksa `null` ve kart çizilmez. */
   sinir: string | null
-  /** Seri aksesuarları (MD-50); kaynak yoksa boş (bölüm yine çizilir, "kayıt yok" metniyle). */
+  /** Seri aksesuarları (MD-50; seri kaydının aksesuar bölümü); kayıt yoksa boş (bölüm yine çizilir, "kayıt yok" metniyle). */
   aksesuarlar: ModelAksesuari[]
+  /** Seri kaydında aksesuar listesi var ama bu modele ait satır yok ("bu model için ürün yok" metni); seride hiç liste yoksa `false`. */
+  aksesuarSeriDolu?: boolean
+  /** Aksesuar listesinin kaynak satırı ("Vortice LINEO kataloğu, Mayıs 2026 · s.15, 21"); kayıtta yoksa alan yoktur. */
+  aksesuarKaynak?: string
   teknik: TeknikGrup[]
   olculer: TeknikSatir[]
   kademeTablosu: KademeSatiri[]
@@ -633,7 +662,9 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     adresler,
     aciklama,
     sinir: (ozet?.sinir === undefined ? null : ozetMetniniCapaGore(sayfaAtfiniAyikla(ozet.sinir), modelCapi)) ?? ekstraMetni(model.ekstra, 'sinir', dil),
-    aksesuarlar: [],
+    aksesuarlar: modelAksesuarlari(seriKaydi?.aksesuar?.ogeler ?? [], model.sku),
+    ...((seriKaydi?.aksesuar?.ogeler.length ?? 0) > 0 ? { aksesuarSeriDolu: true } : {}),
+    ...(seriKaydi?.aksesuar?.kaynak === undefined ? {} : { aksesuarKaynak: seriKaydi.aksesuar.kaynak }),
     teknik: teknikTablosu(model, sozluk, dil, etiketler, sesDegeri, zincir.map((d) => d.kod)),
     olculer: olculer(model.teknik, dil),
     kademeTablosu,

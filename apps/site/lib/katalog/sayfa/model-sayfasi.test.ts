@@ -10,7 +10,8 @@ import type {
   KatalogModelOzet,
   KatalogVitrinAyari,
 } from '@/lib/services/katalog/tipler'
-import { GARANTI_KAYNAGI_DOGRULANDI, egriNoktalari, modelSayfaVerisi, sonektenBirim, tabloyaGirer, type ModelEtiketleri, type ModelYukleyicileri } from './model-sayfasi'
+import { seriKaydiOku } from './seri-kaydi'
+import { GARANTI_KAYNAGI_DOGRULANDI, egriNoktalari, modelSayfaVerisi, sonektenBirim, tabloyaGirer, type ModelEtiketleri, type ModelYukleyicileri, modelAksesuarlari } from './model-sayfasi'
 
 /**
  * Model sayfası verisi (TSR-150 MD): sahte olan yalnız okumalar; kural, rota tablosu ve sözlük sütunları GERÇEKTİR. Beklenen değerler
@@ -540,6 +541,67 @@ describe('modelSayfaVerisi: Ürün hakkında, SSS ve teknik gruplama (OPS 22 Ara
     expect(v?.sss).toEqual([{ soru: 'Sessiz mi?', cevap: 'Evet.' }])
     const en = await modelSayfaVerisi(PARCA, 'en', yukleyiciler({ seriler: async () => [{ ...SERI, seri_kaydi: KAYIT }] }), ETIKET)
     expect(en?.aciklama).toBe('Quiet in-duct ventilation.')
+  })
+
+  it('MD-50: aksesuarlar seri kaydından gelir ve modele göre süzülür (kod geçen, "tüm modeller", kod aralığı); sayfa atfı ayıklanır, kaynak satırı taşınır', async () => {
+    const o = (b: string, tr: string, en: string) => ({ b: { tr: b, en: b }, t: { tr, en } })
+    const kayit = {
+      aksesuar: {
+        kaynak: { tr: 'Katalog s.15', en: 'Catalogue p.15' },
+        ogeler: [
+          o('C5 0.5', 'Hız anahtarı; 17160 ve 17161 için (s.15)', 'Speed switch; for 17160 and 17161 (p.15)'),
+          o('C 1.5', 'Tüm modeller', 'All models'),
+          o('POT-IT', '17170–17176 ES modelleri için', 'For ES models 17170–17176'),
+          o('POT', 'Yalnız 17180 için', 'For 17180 only'),
+          o('TRIO', 'Aralık 17150-17165 (s.21)', 'Range 17150-17165 (p.21)'),
+        ],
+      },
+    }
+    const yuk = yukleyiciler({ seriler: async () => [{ ...SERI, seri_kaydi: kayit }] })
+    const v = await modelSayfaVerisi(PARCA, 'tr', yuk, ETIKET)
+    expect(v?.aksesuarlar).toEqual([
+      { ad: 'C5 0.5', aciklama: 'Hız anahtarı; 17160 ve 17161 için' },
+      { ad: 'C 1.5', aciklama: 'Tüm modeller' },
+      { ad: 'TRIO', aciklama: 'Aralık 17150-17165' },
+    ])
+    expect(v?.aksesuarKaynak).toBe('Katalog s.15')
+    expect(v?.aksesuarSeriDolu).toBe(true)
+    const en = await modelSayfaVerisi(PARCA, 'en', yuk, ETIKET)
+    expect(en?.aksesuarlar.map((x) => x.ad)).toEqual(['C5 0.5', 'C 1.5', 'TRIO'])
+    expect(en?.aksesuarlar[1]?.aciklama).toBe('All models')
+  })
+
+  it('MD-50: ES modelinin kodu kod aralığının içindeyse POT-IT çıkar; ES olmayan modelde çıkmaz', () => {
+    const ogeler = [{ b: 'POT-IT', t: '17170–17176 ES modelleri için' }]
+    expect(modelAksesuarlari(ogeler, 'VRT-17170').map((x) => x.ad)).toEqual(['POT-IT'])
+    expect(modelAksesuarlari(ogeler, 'VRT-17173').map((x) => x.ad)).toEqual(['POT-IT'])
+    expect(modelAksesuarlari(ogeler, 'VRT-17176').map((x) => x.ad)).toEqual(['POT-IT'])
+    expect(modelAksesuarlari(ogeler, 'VRT-17160')).toEqual([])
+    expect(modelAksesuarlari(ogeler, 'VRT-17177')).toEqual([])
+  })
+
+  it('MD-50: aksesuar listesi bloklar içindeki "Aksesuarlar" bloğundaysa (CA MD kaydı) yedek yoldan okunur ve modele göre süzülür, TR ve EN', async () => {
+    const blok = { baslik: { tr: 'Aksesuarlar', en: 'Accessories' }, kaynak: { tr: 'Katalog s.9', en: 'Catalogue p.9' }, ogeler: [
+      { b: { tr: 'CA-MU', en: 'CA-MU' }, t: { tr: 'Montaj ayağı, 16153 ve 16154 için (s.9)', en: 'Mounting foot, for 16153 and 16154 (p.9)' } },
+      { b: { tr: 'CA-G', en: 'CA-G' }, t: { tr: 'Tüm modeller (s.9)', en: 'All models (p.9)' } },
+      { b: { tr: 'CA-X', en: 'CA-X' }, t: { tr: 'Yalnız 16200 için', en: 'For 16200 only' } },
+    ] }
+    for (const dil of ['tr', 'en'] as const) {
+      const k = seriKaydiOku({ bloklar: [blok] }, dil)
+      expect(modelAksesuarlari(k?.aksesuar?.ogeler ?? [], 'VRT-16153').map((x) => x.ad)).toEqual(['CA-MU', 'CA-G'])
+      expect(modelAksesuarlari(k?.aksesuar?.ogeler ?? [], 'VRT-16200').map((x) => x.ad)).toEqual(['CA-G', 'CA-X'])
+    }
+  })
+
+  it('MD-50: kayıt yoksa liste boş ve seri dolu değil; liste var ama modele ait satır yoksa liste boş, seri dolu', async () => {
+    const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, seri_kaydi: null }] }), ETIKET)
+    expect(yok?.aksesuarlar).toEqual([])
+    expect(yok?.aksesuarSeriDolu).toBeUndefined()
+    expect(yok?.aksesuarKaynak).toBeUndefined()
+    const baskaModel = { aksesuar: { ogeler: [{ b: { tr: 'POT', en: 'POT' }, t: { tr: 'Yalnız 17180 için', en: 'For 17180 only' } }] } }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, seri_kaydi: baskaModel }] }), ETIKET)
+    expect(v?.aksesuarlar).toEqual([])
+    expect(v?.aksesuarSeriDolu).toBe(true)
   })
 
   it('seri özet metni (ozetMetin) Ürün hakkında ve Ne zaman uygun değil olur; başka çapın cümlesi düşer (modelin çapı 100)', async () => {
