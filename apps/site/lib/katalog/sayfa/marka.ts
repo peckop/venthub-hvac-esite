@@ -328,7 +328,11 @@ export function markaSayfasi(marka: KatalogMarka, seriler: readonly KatalogMarka
     seriler: kartlar,
     gruplar,
     grupsuz,
-    dallar: kapakDallari(gruplar, kartlar),
+    // MRK-12/13: kapak dalları model sayısına göre azalan (eşitte okuma sırası), grup içi sıralamayla aynı kural.
+    dallar: kapakDallari(
+      gruplar,
+      seriKartlari(aileler.map((a, sira) => ({ a, sira })).sort((x, y) => y.a.model_sayisi - x.a.model_sayisi || x.sira - y.sira).map((x) => x.a), dil, sayilar),
+    ),
     urunVar: kartlar.length > 0,
   }
   const logo = logoAdresi(marka.logo_yol)
