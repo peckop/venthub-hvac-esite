@@ -143,7 +143,7 @@ describe('KabukListesiSaglayici', () => {
     sizmaYok()
   })
 
-  it('onTamamla (STS-42): panelde gönderme yokken "Talebi tamamla" görünür ve onTamamla\'yı çağırır; verilmezse çizilmez', () => {
+  it('onTamamla (STS-42, yedek yol): onGonder yokken "Talebi tamamla" görünür ve onTamamla\'yı çağırır; verilmezse çizilmez', () => {
     const onTamamla = vi.fn()
     const s = sozluk('tr')
     const { unmount } = render(<Depolu dil="tr" izler={{ onTamamla }} />)
