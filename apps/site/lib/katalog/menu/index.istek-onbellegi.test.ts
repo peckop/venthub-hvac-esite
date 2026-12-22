@@ -117,10 +117,10 @@ describe('menuGruplariYukle: aynı istekte tek okuma (React.cache)', () => {
     expect(sahte.kategoriModelSayilariYukle).toHaveBeenCalledTimes(2)
   })
 
-  it('okuma hatası da aynı istekte tek denemedir (hata o isteğin girdisidir, URN-254: fırlar), sonraki istek yeniden dener', async () => {
+  it('okuma hatası da aynı istekte tek denemedir (boş liste o isteğin girdisidir), sonraki istek yeniden dener', async () => {
     sahte.kategoriModelSayilariYukle.mockRejectedValueOnce(new Error('katalog okuma hatası (katalog_aile): 57014'))
-    await expect(menuGruplariYukle('tr')).rejects.toThrow('57014')
-    await expect(menuGruplariYukle('tr')).rejects.toThrow('57014')
+    expect(await menuGruplariYukle('tr')).toEqual([])
+    expect(await menuGruplariYukle('tr')).toEqual([])
     expect(sahte.kategoriModelSayilariYukle).toHaveBeenCalledTimes(1)
     expect(uyari).toHaveBeenCalledTimes(1)
 

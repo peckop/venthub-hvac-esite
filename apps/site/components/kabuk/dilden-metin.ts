@@ -155,7 +155,7 @@ export async function kabukMetniParametreden(params: Promise<{ lang: string }>):
 
 /**
  * Vitrin düzeninin tüm kabuk verisi (kabuk metni, bant, çerez bandı); dil bir kez doğrulanır. Ürün grupları
- * `menuGruplariYukle`den gelir (TSR-144): okuma hatasında FIRLATIR (URN-254: sayfa menüsüz önbelleğe girmesin); ortam kurulu değilken `[]` verir ve menü "Ürünler" düz bağlantısı olur.
+ * `menuGruplariYukle`den gelir (TSR-144): okuma hatasında fırlatmaz, `[]` verir ve menü "Ürünler" düz bağlantısı olur.
  */
 export async function vitrinAyariParametreden(params: Promise<{ lang: string }>) {
   const dil = await dilParametreden(params)
