@@ -24,6 +24,9 @@ export interface ButtonProps extends ButtonEk {
   koyuZemin?: boolean;
   onClick?: (e: React.MouseEvent) => void;
   href?: string;
+  /** Yalnız `href` ile bağlantı çizilirken anlamlı (dış kanal: `_blank` + `noopener noreferrer`). `...rest` ile bağlantıya geçer. */
+  target?: React.HTMLAttributeAnchorTarget;
+  rel?: string;
   /** Tam genişlik. */
   tam?: boolean;
   disabled?: boolean;

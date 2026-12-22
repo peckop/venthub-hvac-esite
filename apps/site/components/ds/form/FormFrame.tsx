@@ -113,7 +113,7 @@ export function FormFrame({ adimlar = [], adimlarEtiket, not, ozet, geri, ileri,
       {not ? <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{String(not).split('*').map((p, i, L) => <React.Fragment key={i}>{p}{i < L.length - 1 ? <span aria-hidden="true" style={{ color: 'hsl(var(--field-required))', fontWeight: 700 }}>*</span> : null}</React.Fragment>)}</span> : null}
       <FormOzetCtx.Provider value={!!hata}>{children}</FormOzetCtx.Provider>
       {hata ? <VerdictBox hal="yetmez" etiket={hata.baslik} dil={dil}>{hata.metin}</VerdictBox> : null}
-      {cubukMob}
+      {geri || ileri ? cubukMob : null /* TSR-162 DS-14: eylemi olmayan form (gönderim ucu yokken Destek) boş yapışkan çubuk ve alt boşluk çizmez */}
     </div>
   ); /* mobil: kart yok, sayfa akışı (uygulama gibi) */
   return (
@@ -125,7 +125,7 @@ export function FormFrame({ adimlar = [], adimlarEtiket, not, ozet, geri, ileri,
           {not ? <span style={{ marginBottom: 'calc(var(--form-aralik) * -0.5)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{String(not).split('*').map((p, i, L) => <React.Fragment key={i}>{p}{i < L.length - 1 ? <span aria-hidden="true" style={{ color: 'hsl(var(--field-required))', fontWeight: 700 }}>*</span> : null}</React.Fragment>)}</span> : null /* nottaki * alan etiketindekiyle aynı (--field-required, 700) — Recep 10-27 */}
           <FormOzetCtx.Provider value={!!hata}>{children}</FormOzetCtx.Provider>
           {hata ? <VerdictBox hal="yetmez" etiket={hata.baslik} dil={dil}>{hata.metin}</VerdictBox> : null}
-          {cubuk}
+          {geri || ileri || silEl ? cubuk : null /* TSR-162 DS-14: eylemsiz formda kartın altında boş çizgi çıkmaz */}
         </div>
       </Card>
       {tek ? null : oz}

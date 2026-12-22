@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useSearchParams } from 'next/navigation'
 import { CheckboxField } from '@/components/ds/form/CheckboxField'
 import { ChoiceRow } from '@/components/ds/form/ChoiceRow'
 import { FieldLabel } from '@/components/ds/form/FieldLabel'
@@ -8,6 +9,7 @@ import { FileField } from '@/components/ds/form/FileField'
 import { FormFrame } from '@/components/ds/form/FormFrame'
 import { TextField } from '@/components/ds/form/TextField'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { BELGE_EK_KIMLIGI, destekIstegiOku } from './destek-istek'
 
 export interface DestekFormMetni {
   konuB: string
@@ -33,15 +35,47 @@ export interface DestekFormKonusu {
   ek: { id: string; etiket: string; yerTutucu?: string; birim?: string }[]
 }
 
+export interface DestekFormProps {
+  dil: 'TR' | 'EN'
+  metin: DestekFormMetni
+  konular: readonly DestekFormKonusu[]
+  /** Belge türü kimliği ve görünen adı (adresteki `belge=` kimlikleri bu adlarla, ", " ile ön dolar). */
+  belgeTurleri: readonly { id: string; ad: string }[]
+}
+
 /**
  * Destek formu arayüzü (URN-241). Alanlar prototipteki sırada ve konuya göre değişir. Gönderim ucu yok: bu parça veriyi
  * göndermez ve gönderme düğmesi çizmez (uç bağlanınca `ileri` verilir). Taslak saklama ve model arama bu sürümde yok.
+ *
+ * Adres ön seçimi (TSR-162): `?konu=` ve `?belge=` YALNIZ `DestekIstegiOku` ucunda okunur; uç kendi `<Suspense>` sınırındadır
+ * (sınır yalnız formu sarar, sayfayı değil; kural 5). Sunucu çıktısı (yedek) varsayılan konuyla tam formdur, sayfa statik kalır.
  */
-export function DestekFormu({ dil, metin, konular }: { dil: 'TR' | 'EN'; metin: DestekFormMetni; konular: readonly DestekFormKonusu[] }) {
+export function DestekFormu(props: DestekFormProps) {
+  return (
+    <React.Suspense fallback={<DestekFormuGovdesi {...props} baslangicKonu={null} baslangicBelge={[]} />}>
+      <DestekIstegiOku {...props} />
+    </React.Suspense>
+  )
+}
+
+function DestekIstegiOku(props: DestekFormProps) {
+  const istek = destekIstegiOku(
+    useSearchParams(),
+    props.konular.map((k) => k.id),
+    props.belgeTurleri.map((t) => t.id),
+  )
+  // `key`: adres istemcide değişirse form yeni ön seçimle yeniden kurulur.
+  return <DestekFormuGovdesi key={`${istek.konu ?? ''}|${istek.belge.join(',')}`} {...props} baslangicKonu={istek.konu} baslangicBelge={istek.belge} />
+}
+
+function DestekFormuGovdesi({ dil, metin, konular, belgeTurleri, baslangicKonu, baslangicBelge }: DestekFormProps & { baslangicKonu: string | null; baslangicBelge: readonly string[] }) {
   const mobil = React.useContext(OlcuBaglam)
-  const [konu, setKonu] = React.useState(konular[0]?.id ?? '')
+  const [konu, setKonu] = React.useState(baslangicKonu ?? konular[0]?.id ?? '')
   const [soru, setSoru] = React.useState('')
-  const [ek, setEk] = React.useState<Record<string, string>>({})
+  const [ek, setEk] = React.useState<Record<string, string>>(() => {
+    const adlar = baslangicBelge.flatMap((id) => belgeTurleri.find((t) => t.id === id)?.ad ?? [])
+    return adlar.length > 0 ? { [BELGE_EK_KIMLIGI]: adlar.join(', ') } : {}
+  })
   const [ad, setAd] = React.useState('')
   const [eposta, setEposta] = React.useState('')
   const [tel, setTel] = React.useState('')
