@@ -22,6 +22,7 @@ import {
   kategoriModelSayilari,
   kategoriSerileri,
   kategoriSss,
+  tumSss,
   mahalListesi,
   mahalParcalari,
   markaGetir,
@@ -479,6 +480,18 @@ export const kategoriSssYukle = cache(async (kategoriId: string) =>
     girdiler: [kategoriId],
     etiketler: (kiraciId, dil) => [etiket.sss(kiraciId, dil, kategoriId), etiket.sss(kiraciId, dil)],
     oku: () => kategoriSss(vitrinOkumaIstemcisi(), kategoriId),
+  }),
+)
+
+/** Bütün yayındaki SSS, tek önbellekli okuma (arama önerisi, URN-203): kategori başına okuma yerine; kategori liste etiketi her SSS yazımında düşer (esleme.ts: katalog_kategori_sss listeler). */
+export const tumSssYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'tum-sss',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'kategori')],
+    oku: () => tumSss(vitrinOkumaIstemcisi()),
   }),
 )
 

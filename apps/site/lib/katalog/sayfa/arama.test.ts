@@ -541,7 +541,7 @@ describe('aramaOneriEslesmeleri (AR-P2: markalar 3, ürün grupları 2, ürün t
       soru('3', 'Kablo kesiti nedir?', 'Banyo içinde 3 x 1 mm2.', 'Cable size?'),
       soru('4', 'Montaj nerede olmalı?', 'Banyo tavanında.', 'Where to mount?'),
     ]
-    const sss = vi.fn(async (id: string) => (id === 'k-banyo' ? sorular : []))
+    const sss = vi.fn(async () => sorular)
     const m = await aramaOneriEslesmeleri({ q: 'banyo sessiz', dil: 'tr' }, yukleyiciler({ sss }))
     expect(m.sss).toEqual([{ ad: 'Banyo fanı sessiz mi?', alt: 'Banyo Fanları' }])
     const t = await aramaOneriEslesmeleri({ q: 'banyo', dil: 'tr' }, yukleyiciler({ sss }))
@@ -550,5 +550,16 @@ describe('aramaOneriEslesmeleri (AR-P2: markalar 3, ürün grupları 2, ürün t
     expect(en.sss.map((x) => x.ad)).toEqual(['Is the bath fan quiet?', 'How is maintenance done?', 'Cable size?'])
     const yok = await aramaOneriEslesmeleri({ q: 'banyo', dil: 'tr' }, yukleyiciler())
     expect(yok.sss).toEqual([])
+    // Tek okuma: öneri başına tür sayısı kadar değil, bir kez çağrılır.
+    sss.mockClear()
+    await aramaOneriEslesmeleri({ q: 'banyo', dil: 'tr' }, yukleyiciler({ sss }))
+    expect(sss).toHaveBeenCalledTimes(1)
+  })
+
+  it('SSS okuması düşerse yalnız SSS grubu boş kalır; ürün grupları ve türler gelir', async () => {
+    const sss = vi.fn(async (): Promise<readonly KatalogKategoriSss[]> => { throw new Error('veritabanı yok') })
+    const m = await aramaOneriEslesmeleri({ q: 'banyo', dil: 'tr' }, yukleyiciler({ sss }))
+    expect(m.sss).toEqual([])
+    expect([...m.gruplar, ...m.turler].map((x) => x.ad)).toContain('Banyo Fanları')
   })
 })

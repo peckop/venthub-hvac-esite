@@ -24,6 +24,7 @@ describe('katalog servis girişi', () => {
         'kategoriAgaci',
         'kategoriGetir',
         'kategoriSss',
+        'tumSss',
         'markaGetir',
         'markaListesi',
         'markaSerileri',
