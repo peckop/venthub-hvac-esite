@@ -20,6 +20,8 @@ export interface BulucuModeli {
   k: string
   a?: true
   r?: true
+  /** Seri adres parçası; yalnız bir işin `seri:` süzgecinde geçen serilerin modelinde taşınır (istemci paketi şişmesin). */
+  z?: string
   m?: TeknikSinif
   c?: number
   i?: KoruSinif
@@ -77,7 +79,8 @@ const onGecer = (on: OnSuzgec, m: BulucuModeli): boolean => {
   if (on === 'atex') return m.a === true
   if (on === 'atex0') return m.a !== true
   if (on === 'radon') return m.r === true
-  return m.r !== true
+  if (on === 'radon0') return m.r !== true
+  return m.z === on.slice('seri:'.length)
 }
 
 const isModelleri = (is: BulucuIsKaydi, modeller: readonly BulucuModeli[]): BulucuModeli[] =>
@@ -102,12 +105,14 @@ export function bulucuPaketi(
     if (k !== undefined) kosullar[t.kod] = k
   }
   const kodByTur = new Map(g.turler.map((t) => [t.id, t.kod]))
+  const istenenSeriler = new Set(veri.isler.flatMap((i) => i.hedef.flatMap(([, on]) => (on !== null && on.startsWith('seri:') ? [on.slice('seri:'.length)] : []))))
   const modeller: BulucuModeli[] = g.modeller.flatMap((m: GrupModeli): BulucuModeli[] => {
     const k = kodByTur.get(m.tur)
     if (k === undefined) return []
     const kayit: BulucuModeli = { t: m.tur, k }
     if (m.atex === true) kayit.a = true
     if (m.radon === true) kayit.r = true
+    if (m.seriKimlik !== undefined && istenenSeriler.has(m.seriKimlik)) kayit.z = m.seriKimlik
     const motor = motorSinifi(m.motor)
     if (motor !== undefined) kayit.m = motor
     if (m.cap !== undefined) kayit.c = Math.round(m.cap)
