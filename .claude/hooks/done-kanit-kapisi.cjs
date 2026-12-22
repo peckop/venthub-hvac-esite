@@ -36,8 +36,11 @@ const path = require('node:path')
 
 const ARAC = 'mcp__wrongstack-kanban__kanban_manage'
 // ARC-422 (22 Aralık ölçümü): update_task status=completed / columnId=done kartı kapıdan GEÇMEDEN Done yaptı (DENEME panosunda ölçüldü).
-// copy_task: targetColumnId=done kopyayı Done kolonuna koyar; kaynak kartın raporu aynı karardan geçer (kaynak kanıtsızsa kopya da kanıtsız Done olur).
-const EYLEMLER = new Set(['move_task', 'transition_task', 'update_task', 'copy_task'])
+// copy_task / transfer_task: hedef kolon Done ise kart (kopya) Done'a girer; kopya YENİ karttır, kaynağın raporu taşınmaz (cloneTaskForBoard),
+// bu yüzden copy_task kendi kararını alır (karar(kart, true): 'zaten-done' ve 'verify-passed' muafiyeti yok).
+const EYLEMLER = new Set(['move_task', 'transition_task', 'update_task', 'copy_task', 'transfer_task'])
+// Yeni kart üreten eylemler (verify raporu olamaz): kolon Done ya da durum completed ise reddedilir.
+const YENI_KART_EYLEMLERI = new Set(['add_task', 'split_task', 'merge_tasks'])
 // Done kartı ÜRETEN toplu yazımlar (düğüm status=completed, includeCompletedTasks varsayılanı AÇIK): kartın verify raporu olamaz.
 // Kapsam dışı (kodu okunarak): import_session_tasks (görevleri oturum dosyasından okur, girdide düğüm yok; yalnız `session:` etiketli
 // oturum panosuna yazar, proje panolarına dokunmaz), update_check (kanıt maddesi durumu yazar, kartı Done'a taşımaz; Done yine
@@ -47,23 +50,37 @@ const MUAF_ETIKETLER = new Set(['kanit-muaf', 'karar-verildi'])
 const MUAF_PANO = /^Linear Bekleyenler/i
 const VANA = 'VENTHUB_DONE_KAPISI_KAPALI'
 
-/** Bu çağrı bir kartı Done'a taşıyor mu? SAF. */
+/**
+ * Kolon başvurusu Done'a çözülür mü? Araç kolonu TAM kimlik ya da BENZERSİZ ÖNEK ile çözer (kanban existingColumnId: 'd', 'do', 'don'
+ * de 'done' demektir), kapı da aynı kuralı uygular: 'done'un boş olmayan her öneki Done sayılır (tek yönlü, üst küme; yanlış pozitif
+ * yalnız o önekle zaten hata verecek panoda olur). SAF.
+ */
+function doneRef(v) {
+  if (typeof v !== 'string') return false
+  const t = v.trim().toLowerCase()
+  return t !== '' && 'done'.startsWith(t)
+}
+
+const tamamlandi = (v) => typeof v === 'string' && v.trim().toLowerCase() === 'completed'
+// update_task status=archived kolon verilmeden kartı Done kolonuna düşürür (columnIdForKanbanStatus tercih listesi done, archive, backlog; DENEME panosunda ölçüldü).
+const tamamlandiVeyaArsiv = (v) => typeof v === 'string' && ['completed', 'archived'].includes(v.trim().toLowerCase())
+
+/** Bu çağrı bir kartı Done'a taşıyor (ya da kopyalıyor) mu? SAF. */
 function doneIstegiMi(girdi) {
   if (!girdi || girdi.tool_name !== ARAC) return false
   const t = girdi.tool_input || {}
   if (!EYLEMLER.has(t.action)) return false
   if (typeof t.taskId !== 'string' || t.taskId === '') return false
-  if (t.action === 'update_task' && typeof t.status === 'string' && t.status.trim().toLowerCase() === 'completed') return true
-  return [t.columnId, t.targetColumnId, t.lifecycleStage].some((v) => typeof v === 'string' && v.trim().toLowerCase() === 'done')
+  if (t.action === 'update_task' && tamamlandiVeyaArsiv(t.status)) return true
+  return [t.columnId, t.targetColumnId, t.lifecycleStage].some(doneRef)
 }
 
-/** add_task Done kolonunda ya da completed durumda yeni kart açıyor mu? (Yeni kartın verify raporu olamaz; DENEME panosunda ölçüldü.) SAF. */
+/** add_task / split_task / merge_tasks Done kolonunda ya da completed durumda YENİ kart üretiyor mu? (Verify raporu olamaz; DENEME panosunda ölçüldü.) SAF. */
 function yeniDoneMu(girdi) {
   if (!girdi || girdi.tool_name !== ARAC) return false
   const t = girdi.tool_input || {}
-  if (t.action !== 'add_task') return false
-  const dene = (v) => typeof v === 'string' && v.trim().toLowerCase() === 'done'
-  return (typeof t.status === 'string' && t.status.trim().toLowerCase() === 'completed') || [t.columnId, t.targetColumnId, t.lifecycleStage].some(dene)
+  if (!YENI_KART_EYLEMLERI.has(t.action)) return false
+  return tamamlandi(t.status) || [t.columnId, t.targetColumnId, t.lifecycleStage].some(doneRef)
 }
 
 /** sync_task_graph / create_from_graph tamamlanmış düğümle Done kartı üretecek mi? SAF; bozuk girdide false (fail-open). */
@@ -80,15 +97,17 @@ function grafDoneMu(girdi) {
 /**
  * Kart bilgisi → karar. SAF.
  * @param {null | {pano?: string, kolon?: string, verdict?: string|null, etiketler?: string[]}} kart
+ * @param {boolean} [kopya] copy_task: kopya yeni karttır; kaynağın 'zaten-done' ve 'verify-passed' durumu kopyaya geçmez, yalnız muaf etiket/pano geçer.
  * @returns {{izin: true, sebep: string} | {izin: false, sebep: string}}
  */
-function karar(kart) {
+function karar(kart, kopya = false) {
   if (!kart) return { izin: true, sebep: 'kart-okunamadi' }
-  if (String(kart.kolon || '').toLowerCase() === 'done') return { izin: true, sebep: 'zaten-done' }
+  if (!kopya && String(kart.kolon || '').toLowerCase() === 'done') return { izin: true, sebep: 'zaten-done' }
   if (MUAF_PANO.test(String(kart.pano || ''))) return { izin: true, sebep: 'muaf-pano' }
   const etiketler = Array.isArray(kart.etiketler) ? kart.etiketler.map((e) => String(e).toLowerCase()) : []
   if (etiketler.some((e) => MUAF_ETIKETLER.has(e))) return { izin: true, sebep: 'muaf-etiket' }
-  if (kart.verdict === 'passed') return { izin: true, sebep: 'verify-passed' }
+  if (!kopya && kart.verdict === 'passed') return { izin: true, sebep: 'verify-passed' }
+  if (kopya) return { izin: false, sebep: 'kopya-done' }
   return { izin: false, sebep: kart.verdict ? 'verify-' + kart.verdict : 'verify-yok' }
 }
 
@@ -217,8 +236,17 @@ function main() {
     )
     return
   }
-  if (!doneIstegiMi(girdi)) return
-  const k = karar(kartiOku(veritabaniYolu(), girdi.tool_input.taskId))
+  const t = girdi.tool_input || {}
+  const kopya = t.action === 'copy_task'
+  let kart = null
+  let istek = doneIstegiMi(girdi)
+  // copy_task hedef kolon vermezse kopya KAYNAĞIN kolonuna düşer (cloneTaskForBoard): kaynak Done ise kopya da Done olur.
+  if (!istek && kopya && typeof t.taskId === 'string' && t.taskId !== '' && !t.targetColumnId) {
+    kart = kartiOku(veritabaniYolu(), t.taskId)
+    istek = Boolean(kart) && String(kart.kolon || '').toLowerCase() === 'done'
+  }
+  if (!istek) return
+  const k = karar(kart || kartiOku(veritabaniYolu(), t.taskId), kopya)
   gunluguYaz(girdi.tool_input.taskId, k)
   if (k.izin) return
   console.log(

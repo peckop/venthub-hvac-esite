@@ -61,6 +61,8 @@ describe('INV-KANCA-DONE-KANIT-1 · Done isteği tanıma', () => {
     expect(k.grafDoneMu(graf({ a: { status: 'Completed' } }))).toBe(true) // nesne biçimi
     expect(k.grafDoneMu(graf([{ id: 'a', status: 'completed' }], { action: 'create_from_graph' }))).toBe(true)
     expect(k.grafDoneMu(graf([{ id: 'a', status: 'pending' }, { id: 'b', status: 'in_progress' }]))).toBe(false)
+    // karışık dizi (en yaygın gerçek girdi): tek tamamlanmış düğüm yeter, hepsi gerekmez (.some → .every mutantını yakalar)
+    expect(k.grafDoneMu(graf([{ id: 'a', status: 'pending' }, { id: 'b', status: ' completed ' }, { id: 'c', status: 'in_progress' }]))).toBe(true)
     expect(k.grafDoneMu(graf([{ id: 'a', status: 'completed' }], { includeCompletedTasks: false }))).toBe(false)
     expect(k.grafDoneMu(graf(null))).toBe(false)
     expect(k.grafDoneMu({ tool_name: ARAC, tool_input: { action: 'sync_task_graph' } })).toBe(false)
@@ -76,6 +78,13 @@ describe('INV-KANCA-DONE-KANIT-1 · Done isteği tanıma', () => {
     expect(k.yeniDoneMu(ekle({ lifecycleStage: 'Done' }))).toBe(true)
     expect(k.yeniDoneMu(ekle({}))).toBe(false)
     expect(k.yeniDoneMu(ekle({ columnId: 'backlog' }))).toBe(false)
+    for (const onek of ['d', 'do', 'don', ' Done ']) expect(k.yeniDoneMu(ekle({ columnId: onek }))).toBe(true) // araç benzersiz kolon önekini çözer
+    expect(k.yeniDoneMu(ekle({ columnId: 'dx' }))).toBe(false)
+    expect(k.yeniDoneMu(ekle({ columnId: '' }))).toBe(false)
+    for (const eylem of ['split_task', 'merge_tasks']) expect(k.yeniDoneMu(ekle({ action: eylem, targetColumnId: 'done' }))).toBe(true)
+    expect(k.doneIstegiMi(istek({ action: 'transfer_task', targetColumnId: 'done', targetBoardId: 'p2' }))).toBe(true)
+    expect(k.doneIstegiMi(istek({ action: 'update_task', status: 'archived' }))).toBe(true)
+    expect(k.doneIstegiMi(istek({ action: 'move_task', columnId: 'do' }))).toBe(true)
     expect(k.yeniDoneMu({ tool_name: ARAC, tool_input: { action: 'update_task', columnId: 'done' } })).toBe(false)
     expect(k.yeniDoneMu(null as unknown as Record<string, unknown>)).toBe(false)
     expect(k.doneIstegiMi(istek({ action: 'copy_task', targetColumnId: 'done', targetBoardId: 'p2' }))).toBe(true)
@@ -139,6 +148,7 @@ describe('INV-KANCA-DONE-KANIT-1 · gerçek veritabanıyla uçtan uca', () => {
       { id: 'kirmizi', columnId: 'review', labels: [], verificationReport: { verdict: 'failed' } },
       { id: 'yesil', columnId: 'review', labels: [], verificationReport: { verdict: 'passed' } },
       { id: 'muaf', columnId: 'review', labels: ['kanit-muaf'] },
+      { id: 'bitmis-kopya', columnId: 'done', labels: [], verificationReport: { verdict: 'passed' } },
       { id: 'f96610b5-501b-4634-b709-cd15a501f6b0', columnId: 'review', labels: [], verificationReport: { verdict: 'needs_human' } },
       { id: 'abc123aa-0000-4000-8000-000000000001', columnId: 'review', labels: [], verificationReport: { verdict: 'failed' } },
       { id: 'abc123aa-0000-4000-8000-000000000002', columnId: 'review', labels: [], verificationReport: { verdict: 'passed' } },
@@ -197,7 +207,24 @@ describe('INV-KANCA-DONE-KANIT-1 · gerçek veritabanıyla uçtan uca', () => {
     expect(calistir(ekle({ columnId: 'backlog' })).stdout.trim()).toBe('')
     const kop = (taskId: string) => istek({ action: 'copy_task', taskId, targetBoardId: 'p2', targetColumnId: 'done' })
     expect(JSON.parse(calistir(kop('kanitsiz')).stdout).hookSpecificOutput.permissionDecision).toBe('deny')
-    expect(calistir(kop('yesil')).stdout.trim()).toBe('')
+    // kopya yeni karttır: kaynağın passed raporu kopyaya geçmez (cloneTaskForBoard rapor taşımaz) → passed kaynak da reddedilir; yalnız muaf etiket geçer
+    expect(JSON.parse(calistir(kop('yesil')).stdout).hookSpecificOutput.permissionDecisionReason).toMatch(/kopya|Done/)
+    expect(calistir(kop('muaf')).stdout.trim()).toBe('')
+    // hedef kolon verilmeden kopya KAYNAĞIN kolonuna düşer: Done kaynak (karar için kopya kuralı) reddedilir, Done olmayan kaynak geçer
+    const kaynaksiz = (taskId: string) => istek({ action: 'copy_task', taskId, targetBoardId: 'p2' })
+    expect(JSON.parse(calistir(kaynaksiz('bitmis-kopya')).stdout).hookSpecificOutput.permissionDecision).toBe('deny')
+    expect(calistir(kaynaksiz('kanitsiz')).stdout.trim()).toBe('')
+  })
+
+  it('ARC-422 uçtan uca: transfer_task targetColumnId=done, önekli kolon (do) ve update_task status=archived kanıtsız kartı reddeder; split/merge Done doğuramaz', () => {
+    const r = (o: Record<string, unknown>) => JSON.parse(calistir(istek({ taskId: 'kanitsiz', ...o })).stdout || '{"hookSpecificOutput":{}}').hookSpecificOutput.permissionDecision
+    expect(r({ action: 'transfer_task', targetBoardId: 'p1', targetColumnId: 'done' })).toBe('deny')
+    expect(r({ action: 'move_task', targetColumnId: 'do' })).toBe('deny') // araç benzersiz kolon önekini çözer
+    expect(r({ action: 'update_task', status: 'archived' })).toBe('deny') // kolon verilmeden Done kolonuna düşer (DENEME'de ölçüldü)
+    const yeni = (o: Record<string, unknown>) => JSON.parse(calistir({ tool_name: ARAC, tool_input: { boardId: 'p1', ...o } }).stdout || '{"hookSpecificOutput":{}}').hookSpecificOutput.permissionDecision
+    expect(yeni({ action: 'split_task', taskId: 'kanitsiz', columnId: 'done', childTitles: ['a'] })).toBe('deny')
+    expect(yeni({ action: 'merge_tasks', targetColumnId: 'don', taskIds: ['a', 'b'] })).toBe('deny')
+    expect(yeni({ action: 'merge_tasks', taskIds: ['a', 'b'] })).toBeUndefined()
   })
 
   it('kırmızı raporlu kart de reddedilir', () => {
