@@ -77,6 +77,8 @@ export const trEk = {
   'teklifIste.hata-iletisim': 'Ad, e-posta ve telefon bilgilerini kontrol edin.',
   'teklifIste.hata-kapali': 'Gönderim henüz açık değil. Taslağınız bu tarayıcıda saklandı; lütfen bize telefonla ya da e-postayla ulaşın.',
   'teklifIste.dosya-yok': 'Dosya yükleme henüz açık değil; dosyanızı e-postayla iletebilirsiniz.',
+  // Geri arama paneli (TSR-155, IL-25): gönderim sunucuda yok (STS-45); düğme bunu söyler.
+  'geriarama.kapali': 'Gönderim henüz açık değil',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -127,4 +129,5 @@ export const enEk = {
   'teklifIste.hata-iletisim': 'Please check your name, email and phone details.',
   'teklifIste.hata-kapali': 'Sending is not open yet. Your draft is saved in this browser; please contact us by phone or email.',
   'teklifIste.dosya-yok': 'File upload is not available yet; you can send your file by email.',
+  'geriarama.kapali': 'Sending is not open yet',
 } as const satisfies Readonly<Record<string, string>>

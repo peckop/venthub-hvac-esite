@@ -132,4 +132,17 @@ describe('AcilisEkrani', () => {
     expect(ad('perde')).toBe('Hava Perdesi')
     expect(katman()?.querySelector('b')).toBeNull()
   })
+
+  it('geniş ekranda tam çizim (0 0 720 400); 600 px altında prototipteki kırpma (70 0 580 400, oran 580/400) — AN-16', () => {
+    vi.stubGlobal('innerWidth', 1366)
+    render(<AcilisEkrani gec="Geç" />)
+    expect(katman()?.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 720 400')
+    expect(katman()?.querySelector('.vh-acilis-kutu')?.hasAttribute('data-dar')).toBe(false)
+    cleanup()
+    sessionStorage.clear()
+    vi.stubGlobal('innerWidth', 375)
+    render(<AcilisEkrani gec="Geç" />)
+    expect(katman()?.querySelector('svg')?.getAttribute('viewBox')).toBe('70 0 580 400')
+    expect(katman()?.querySelector('.vh-acilis-kutu')?.hasAttribute('data-dar')).toBe(true)
+  })
 })

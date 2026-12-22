@@ -8,6 +8,8 @@ export interface UlasPaneliProps {
   /** Sözlük okuyucu (çağıranın `M`'i). */
   M: (anahtar: string) => string;
   iletisim?: { tel?: string; whatsapp?: string; eposta?: string } | null;
+  /** İletişim sayfasının adresi: WhatsApp numarası yokken satır bu adrese gider (numara uydurulmaz). */
+  iletisimAdresi?: string;
   /** WhatsApp ve e-posta için hazır konu metni. */
   konu?: string;
   onKapat: () => void;
@@ -20,9 +22,12 @@ export interface UlasPaneliProps {
  * "Bize ulaşın" paneli (Recep 10-27). `SiteShell` içinden aynen çıkarıldı; yeni sitenin kabuğu da bunu çizer. Kaynağı
  * olmayan kanal (numara, e-posta) çizilmez.
  */
-export function UlasPaneli({ mobil = false, metin, M, iletisim, konu = '', onKapat, onBeniArayin, onTeklif, onDestek }: UlasPaneliProps) {
+export function UlasPaneli({ mobil = false, metin, M, iletisim, iletisimAdresi, konu = '', onKapat, onBeniArayin, onTeklif, onDestek }: UlasPaneliProps) {
   const ogeler: Array<{ ad: string; alt: string; ik: string; href?: string; dis?: boolean; f?: () => void } | null> = [
-    iletisim && iletisim.whatsapp ? { ad: 'WhatsApp', alt: M('ds.ulas-whatsapp'), ik: '💬', href: 'https://wa.me/' + iletisim.whatsapp + (konu ? '?text=' + encodeURIComponent(konu) : ''), dis: true } : null,
+    /* 21 Aralık Recep kararı (OPS aktarımı): önizlemede prototipteki her öğe görünür; numara yoksa WhatsApp satırı İletişim sayfasına gider. */
+    iletisim && iletisim.whatsapp
+      ? { ad: 'WhatsApp', alt: M('ds.ulas-whatsapp'), ik: '💬', href: 'https://wa.me/' + iletisim.whatsapp + (konu ? '?text=' + encodeURIComponent(konu) : ''), dis: true }
+      : { ad: 'WhatsApp', alt: M('ds.ulas-whatsapp'), ik: '💬', href: iletisimAdresi },
     iletisim && iletisim.tel && onBeniArayin ? { ad: M('ds.beni-arayin'), alt: M('ds.beni-arayin-alt'), ik: '☎', f: onBeniArayin } : null,
     iletisim && iletisim.eposta ? { ad: M('ds.ulas-eposta'), alt: iletisim.eposta, ik: '✉', href: 'mailto:' + iletisim.eposta + (konu ? '?subject=' + encodeURIComponent(konu) : '') } : null,
     { ad: M('ds.ulas-teklif'), alt: M('ds.ulas-teklif-alt'), ik: '≡', f: onTeklif },

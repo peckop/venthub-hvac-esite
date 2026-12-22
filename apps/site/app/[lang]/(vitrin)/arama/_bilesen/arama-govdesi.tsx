@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { guvenliAdres } from '@/components/ds/listing/guvenliAdres'
 import { SeriesCard } from '@/components/ds/listing/SeriesCard'
 import { MedyaImg } from '@/components/ds/photo/MedyaImg'
+import { Chip } from '@/components/ds/surface/Chip'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import type { AramaCipi, AramaSonucu } from '@/lib/katalog/sayfa/arama'
@@ -41,7 +42,7 @@ function doldur(sablon: string, degerler: Record<string, string | number>): stri
 function BolumBasligi({ id, children, sayi }: { id: string; children: ReactNode; sayi: string }) {
   return (
     <div style={BASLIK_SATIRI}>
-      <h2 id={id} style={{ margin: 0, fontSize: 'var(--size-h3)' }}>
+      <h2 id={id} style={{ margin: 0, fontSize: 'var(--size-h2)', fontWeight: 'var(--weight-h1)' }}>
         {children}
       </h2>
       <span style={{ ...KUCUK, color: 'hsl(var(--text-body))' }}>{sayi}</span>
@@ -49,12 +50,16 @@ function BolumBasligi({ id, children, sayi }: { id: string; children: ReactNode;
   )
 }
 
+/**
+ * Bağlantı düğmesi (Sayfalar grubu AR-27 ve sonuçsuz ekranın teklif CTA'sı AR-28): boy `--dugme-boy` (masaüstü 48, mobil 44).
+ * Öneri çipleri (AR-28) bu sabiti kullanmaz: DS `Chip` (36 görünen boy, 14 yazı) çizilir.
+ */
 const DUGME: CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
   minWidth: 'var(--hedef-min)',
-  minHeight: 'var(--hedef-min)',
+  minHeight: 'var(--dugme-boy)',
   maxWidth: '100%',
   padding: 'var(--bosluk-6) var(--bosluk-14)',
   borderRadius: 'var(--radius-dugme)',
@@ -153,7 +158,7 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
         )}
       </div>
 
-      {yok ? null : <FiltrePaneli turler={turCipleri} markalar={markaCipleri} temizleAdresi={temizleAdresi} metin={filtreMetniDilden(dil)} />}
+      {yok ? null : <FiltrePaneli turler={turCipleri} markalar={markaCipleri} temizleAdresi={temizleAdresi} sonucSayisi={sonuc.toplam} metin={filtreMetniDilden(dil)} />}
 
       {sonuc.dogrudan === null ? null : <DogrudanGit dogrudan={sonuc.dogrudan} etiket={s['ds.arama-dogrudan-git']} alt={doldur(s['ds.n-model-n-seri'], { s: nf(sonuc.dogrudan.seriSayisi), n: nf(sonuc.dogrudan.modelSayisi) })} />}
 
@@ -227,9 +232,7 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
               <ul style={{ ...LISTE, display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
                 {gorunenGruplar.map((g) => (
                   <li key={g.slug}>
-                    <a href={g.href} className="no-underline" style={DUGME}>
-                      {g.ad}
-                    </a>
+                    <Chip href={g.href}>{g.ad}</Chip>
                   </li>
                 ))}
               </ul>
@@ -259,9 +262,9 @@ function DogrudanGit({ dogrudan, etiket, alt }: { dogrudan: NonNullable<AramaSon
         {foto === undefined ? null : <MedyaImg src={foto} alt="" width={64} height={64} loading="lazy" style={{ display: 'block', maxWidth: '86%', maxHeight: '86%', objectFit: 'contain' }} />}
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', minWidth: 0 }}>
-        <span style={{ fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'hsl(var(--primary-navy))' }}>{etiket}</span>
-        <b style={{ fontFamily: 'var(--font-baslik)', fontSize: 'var(--size-h2-mobil)' }}>{dogrudan.ad}</b>
-        <span style={{ ...KUCUK, color: 'hsl(var(--text-body))' }}>{alt}</span>
+        <span style={{ fontSize: 'var(--size-overline)', fontWeight: 600, lineHeight: 1.3, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'hsl(var(--primary-navy))' }}>{etiket}</span>
+        <b style={{ fontFamily: 'var(--font-baslik)', fontSize: 'var(--size-h2-mobil)', lineHeight: 1.2 }}>{dogrudan.ad}</b>
+        <span style={{ ...KUCUK, lineHeight: 1.4, color: 'hsl(var(--text-body))' }}>{alt}</span>
       </span>
       <span aria-hidden="true" style={{ fontSize: 'var(--size-h2-mobil)', color: 'hsl(var(--primary-navy))' }}>
         →
@@ -270,7 +273,8 @@ function DogrudanGit({ dogrudan, etiket, alt }: { dogrudan: NonNullable<AramaSon
   )
   const kutu: CSSProperties = {
     display: 'grid',
-    // AR-14: foto kutusu 88 (masaüstü) ile 64 (telefon) arasında, 375'te 64 ve 615'ten sonra 88.
+    // AR-14: foto kutusu 88 (masaüstü) ile 64 (telefon) arasında, 375'te 64 ve 615'ten sonra 88. Kart boyu (98 = 72 kutu + 24 dolgu + 2 kenar)
+    // foto kutusundan gelir; metin sütunu satır yükseklikleri (1,3 · 1,2 · 1,4 → en çok 65) 72'yi aşmasın diye açık verilir (+2,4 px farkı devralınan 1,5 satırdı).
     gridTemplateColumns: 'clamp(64px, calc(64px + (100vw - 375px) * 0.1), 88px) minmax(0, 1fr) auto',
     gap: 'var(--bosluk-16)',
     alignItems: 'center',

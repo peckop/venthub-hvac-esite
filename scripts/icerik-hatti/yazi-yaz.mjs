@@ -72,11 +72,12 @@ export function yaziSatirlari(yazilar, kunye) {
     if (!k) throw new Error(`${y.kimlik}: prototip künyesinde yok`)
     const baslik = /^# (.+)$/m.exec(tr.govde)?.[1].trim()
     if (!baslik) throw new Error(`${y.kimlik}: gövdede başlık (# ) yok`)
+    if (!tr.kartOzetiYeniSite?.trim()) throw new Error(`${y.kimlik}: kartOzetiYeniSite (yeni site kart özeti) boş`)
     const okuma = Number.parseInt(k.okuma?.tr ?? '', 10)
     if (!(okuma > 0)) throw new Error(`${y.kimlik}: okuma süresi okunamadı`)
     satirlar.push({
       kod: y.kimlik, tur: 'rehber', raf: y.konu, slug_tr: tr.slug, baslik_tr: baslik, ozet_tr: tr.ozet,
-      kart_ozeti_tr: tr.kartOzeti, govde: [{ t: 'md', x: tr.govde }], yayin_tarihi: y.yayinTarihi,
+      kart_ozeti_tr: tr.kartOzetiYeniSite, govde: [{ t: 'md', x: tr.govde }], yayin_tarihi: y.yayinTarihi,
       guncelleme_tarihi: y.guncellemeTarihi, tarih_gizli: y.tarihGizli === true, okuma_dk: okuma, kaynak: 'depo-yazilar',
     })
     for (const [i, aile] of seriKodlari(k, harita).entries()) baglar.push({ yazi: y.kimlik, aile, sira: (i + 1) * 10 })
