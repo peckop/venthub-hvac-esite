@@ -2,7 +2,6 @@
 
 import React from 'react'
 import { useRouter } from 'next/navigation'
-import { CompareButton } from '@/components/ds/button/CompareButton'
 import { ProductCover } from '@/components/ds/cover/ProductCover'
 import type { VariantPickerEksen } from '@/components/ds/product/VariantPicker'
 import { useSatinAl } from '@/components/kabuk/satin-al-kaydi'
@@ -120,8 +119,18 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
-      <KabukSerit mobil={mobil} metin={metin} konum={konum} geri={geri} sayfaAdi={ad} bolumler={bolumler} />
+    <>
+      {/* MD-5 (prototip Urun.dc.html:23-24, SectionRail.tsx:42 "başka bir kutuya sarmaz"): yapışkan şerit kapağın değil sayfa sütununun kardeşi;
+          kapsayıcısı sayfa kadar uzun olduğundan kapak geçilince de yerinde kalır (SR-15 / TSR-182 kalıbı). Şerit ile kapak arası eskisi gibi 14. */}
+      <KabukSerit
+        mobil={mobil}
+        metin={metin}
+        konum={konum}
+        geri={geri}
+        sayfaAdi={ad}
+        bolumler={bolumler}
+        style={{ marginBottom: 'calc(var(--bosluk-14) - var(--sayfa-ara))' }}
+      />
       <ProductCover
         dil={dil === 'tr' ? 'TR' : 'EN'}
         yerel={dil === 'tr' ? 'tr-TR' : 'en-GB'}
@@ -148,16 +157,8 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         {...(guven.length === 0 ? {} : { guven })}
         {...(wa === undefined || wa === '' ? {} : { iletisim: { metin: urunKonusu } })}
       />
-      {mobil ? (
-        <>
-          {/* Telefonda kapak adet, ekle, çap ve kıyas yüzeylerini çizmez (ProductCover `!mobil`): çap, adet ve ekle alt çubukta, kıyas burada (MD-16/17/18/20/25). */}
-          {kiyas === null ? null : (
-            <div style={{ display: 'flex' }}>
-              <CompareButton boyut="etiket" yazili secili={kiyas.skular.includes(sku)} onClick={() => kiyas.cevir(sku, bilgi)} metin={metin} urunAd={ad} />
-            </div>
-          )}
-        </>
-      ) : null}
-    </div>
+      {/* Telefonda kapak adet, ekle, çap ve kıyas yüzeylerini çizmez (ProductCover `!mobil`): çap, adet ve ekle alt çubukta. Telefonda kapak altına
+          ayrıca "Karşılaştır" düğmesi çizilmez: prototipte yok (MD-20; bu düğmenin karar kaydı bulunamadı, TSR-190). Kıyas model listesi satırından yapılır. */}
+    </>
   )
 }
