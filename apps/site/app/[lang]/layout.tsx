@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { Archivo, Onest, Roboto_Condensed, Schibsted_Grotesk } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { DurumMetniSaglayici } from '@/components/durum/durum-metni'
+import { durumMetniDilden } from '@/components/durum/durum-metni-dilden'
 import { sozluk } from '@/i18n'
 import { DILLER, dilMi } from '@/lib/dil'
 import '../globals.css'
@@ -54,7 +56,10 @@ export default async function KokDuzen({ children, params }: { children: ReactNo
   if (!dilMi(lang)) notFound()
   return (
     <html lang={lang} className={YAZI_SINIFLARI}>
-      <body>{children}</body>
+      <body>
+        {/* Hata ve yükleniyor sayfalarının kısa metni (ALT-370): `error.tsx` ve `loading.tsx` sözlüğe ulaşamaz, bağlamdan okur. */}
+        <DurumMetniSaglayici metin={durumMetniDilden(lang)}>{children}</DurumMetniSaglayici>
+      </body>
     </html>
   )
 }
