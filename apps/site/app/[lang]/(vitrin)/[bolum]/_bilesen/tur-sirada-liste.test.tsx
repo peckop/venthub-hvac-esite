@@ -1,15 +1,10 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, render, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { sozluk } from '@/i18n'
 import type { KokGrubu } from '@/lib/katalog/sayfa/icerik'
 import type { TurModeli, TurSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi'
 import { TurGovdesi } from './tur-govdesi'
-import { farkSuz, seriKartlariSuz, type TurFarkVerisi } from './tur-suz'
 
-/**
- * Tür sayfasında seçimin Seriler kartlarını ve fark tablosunu süzmesi (TR-47) ile "Teklif listesine git" kartı (TR-101).
- * Gerçek bileşenler çizilir; yalnız `next/navigation` sahte (tur-sayfasi-govde.test.tsx ile aynı kalıp).
- */
+/** Tür sayfası "Sırada ne var?" bandındaki Teklif listesine git kartı (TR-101). Gerçek bileşenler çizilir; yalnız `next/navigation` sahte. */
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
@@ -66,51 +61,6 @@ const GRUPLAR: KokGrubu[] = [
     ],
   },
 ]
-
-describe('tur-suz: saf süzgeç yardımcıları', () => {
-  const fark: TurFarkVerisi = {
-    kolonlar: [{ slug: 's1', kisa: 'P', tam: 'Punto' }, { slug: 's2', kisa: 'V', tam: 'Vario' }, { slug: 's3', kisa: 'X', tam: 'Xeno' }],
-    satirlar: [
-      { tur: 'model', ad: 'Model', degerler: ['2', '1', '1'] },
-      { tur: 'debi', ad: 'Debi', birim: 'm³/h', degerler: ['100–300', '100', '50'] },
-    ],
-  }
-  const m = (seriSlug: string, debi: number | null) => ({ seriSlug, olcu: { debi, basinc: null, ses: null, cap: null } })
-
-  it('seçim yokken veri aynen döner (kartlar ve tablo sunucunun yazdığı gibi)', () => {
-    expect(farkSuz(fark, [m('s1', 100)], {}, 'TR')).toBe(fark)
-    const kartlar = [{ slug: 's1' }, { slug: 's2' }]
-    expect(seriKartlariSuz(kartlar, [m('s1', 1)], {})).toEqual(kartlar)
-  })
-
-  it('seçim varken modeli kalmayan seri düşer; Model satırı kalan sayıyı, ölçü satırı kalan aralığı yazar', () => {
-    const uyan = [m('s1', 300), m('s3', 50), m('s3', 70)]
-    const sonuc = farkSuz(fark, uyan, { motor: ['EC'] }, 'TR')
-    expect(sonuc?.kolonlar.map((k) => k.slug)).toEqual(['s1', 's3'])
-    expect(sonuc?.satirlar[0]?.degerler).toEqual(['1', '2'])
-    expect(sonuc?.satirlar[1]?.degerler).toEqual(['300', '50–70'])
-    expect(seriKartlariSuz([{ slug: 's1' }, { slug: 's2' }, { slug: 's3' }], uyan, { motor: ['EC'] }).map((k) => k.slug)).toEqual(['s1', 's3'])
-  })
-
-  it('iki sütundan azı kalırsa tablo çizilmez', () => {
-    expect(farkSuz(fark, [m('s1', 300)], { motor: ['EC'] }, 'TR')).toBeNull()
-  })
-})
-
-describe('TurGovdesi: Seriler ve fark seçimi izler (TR-47)', () => {
-  it('Motor seçimi Seriler kartlarını da süzer: yalnız EC modeli olan seri kalır, tek sütunlu fark tablosu çizilmez', () => {
-    render(<TurGovdesi dil="tr" veri={veri()} gruplar={GRUPLAR} agac={null} />)
-    const seriler = () => document.querySelector('#k-seriler') as HTMLElement
-    expect(within(seriler()).getAllByRole('listitem')).toHaveLength(2)
-    expect(document.querySelector('#k-fark')).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /Modeller/ }))
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${sozluk('tr')['t.motor-3']}`) }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /EC/ }))
-    expect(within(seriler()).getAllByRole('listitem')).toHaveLength(1)
-    expect(within(seriler()).getByText('1 ürün · 1 model')).toBeTruthy()
-    expect(document.querySelector('#k-fark')).toBeNull()
-  })
-})
 
 describe('TurGovdesi: "Sırada ne var?" Teklif listesine git kartı (TR-101)', () => {
   it('kart grup kartından önce gelir; liste boşken sayı yazılmaz', () => {

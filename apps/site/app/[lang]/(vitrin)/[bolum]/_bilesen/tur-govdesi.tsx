@@ -18,7 +18,7 @@ import { sozluk } from '@/i18n'
 import { rotaAdresi } from '@/lib/rota'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { SayfaKabi } from './liste-bolumleri'
-import { TurEtkilesim, TurSirada, type TurUst } from './tur-istemci'
+import { TurEtkilesim, TurFark, TurSirada } from './tur-istemci'
 
 /**
  * Ürün türü sayfası gövdesi (alt kategori; TR şartnamesi TR-1…TR-109, URN-220). Prototip `templates/urun-turu/UrunTuru.dc.html`.
@@ -110,42 +110,49 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
     belirtilmemis: m.belirtilmedi,
   })
 
-  const kart = (s: (typeof veri.seriler)[number], mobil: boolean) => (
-    <li key={s.slug}>
-      <CategoryCard
-        kategori={{ slug: s.slug, ad: s.ad, foto: s.foto ?? null, modelSayisi: s.modelSayisi }}
-        {...(s.href === undefined ? {} : { href: s.href })}
-        {...(mobil ? { mobil: true } : {})}
-        metin={kartMetni}
-        yerel={yerel}
-        data-etkin="cerceve"
-      />
-    </li>
-  )
-  const kartlar = (mobil: boolean) => veri.seriler.map((s) => kart(s, mobil))
+  const kartlar = (mobil: boolean) =>
+    veri.seriler.map((s) => (
+      <li key={s.slug}>
+        <CategoryCard
+          kategori={{ slug: s.slug, ad: s.ad, foto: s.foto ?? null, modelSayisi: s.modelSayisi }}
+          {...(s.href === undefined ? {} : { href: s.href })}
+          {...(mobil ? { mobil: true } : {})}
+          metin={kartMetni}
+          yerel={yerel}
+          data-etkin="cerceve"
+        />
+      </li>
+    ))
 
-  // Masaüstü Seriler kartları ve fark tablosu: kartlar burada çizilir, hangilerinin görüneceğini ve fark tablosunu istemci seçime göre süzer (TR-47).
   const satirAdi = { model: m.modeller, debi: m.debi, basinc: m.basinc, ses: m.ses, cap: m.cap } as const
   const satirBirimi = { debi: 'm³/h', basinc: 'Pa', ses: 'dB(A)', cap: 'mm' } as const
-  const ust: TurUst = {
-    seriBaslik: m.seriler,
-    nUrun: m.nUrun,
-    nUrunTek: m.nUrunTek,
-    kartlar: veri.seriler.map((s) => ({ slug: s.slug, kart: kart(s, false) })),
-    farkBaslik: m.fark,
-    fark:
-      veri.fark === null
-        ? null
-        : {
-            kolonlar: veri.fark.kolonlar.map((k, i) => ({ slug: veri.seriler[i]?.slug ?? '', ...k })),
-            satirlar: veri.fark.satirlar.map((s) => ({
-              tur: s.tur,
-              ad: satirAdi[s.tur],
-              ...(s.tur === 'model' ? {} : { birim: satirBirimi[s.tur] }),
-              degerler: s.degerler,
-            })),
-          },
-  }
+  const fark =
+    veri.fark === null ? null : (
+      <section id="k-fark" data-bolum="" style={BOLUM}>
+        <SectionHeading baslik={m.fark} />
+        <TurFark
+          dil={dsDil(dil)}
+          kolonlar={veri.fark.kolonlar}
+          satirlar={veri.fark.satirlar.map((s) => ({
+            ad: satirAdi[s.tur],
+            ...(s.tur === 'model' ? {} : { birim: satirBirimi[s.tur] }),
+            degerler: s.degerler,
+          }))}
+        />
+      </section>
+    )
+
+  const ustBolumler = (
+    <div data-vh-dal="masaustu" className="hidden md:flex md:flex-col md:gap-block">
+      {veri.seriler.length === 0 ? null : (
+        <section id="k-seriler" data-bolum="" style={BOLUM}>
+          <SectionHeading baslik={m.seriler} alt={seriAlt} />
+          <ul style={{ ...IZGARA, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))' }}>{kartlar(false)}</ul>
+        </section>
+      )}
+      {fark}
+    </div>
+  )
 
   const ozet = [
     { ad: m.cap, v: veri.ozet.cap },
@@ -183,7 +190,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           dil={dsDil(dil)}
           yerel={yerel}
           toplam={veri.modelSayisi}
-          ust={ust}
+          ustBolumler={ustBolumler}
         />
         {veri.sss.length === 0 ? null : (
           <section id="k-sss" data-bolum="" style={{ scrollMarginTop: 'var(--capa-pay)' }}>
