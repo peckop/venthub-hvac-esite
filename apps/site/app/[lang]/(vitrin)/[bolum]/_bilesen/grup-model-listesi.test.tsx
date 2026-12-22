@@ -62,6 +62,9 @@ describe('GrupModelListesi · ihtD/ihtP (HS-143)', () => {
     expect(screen.queryAllByText(/YETEN-A/).length).toBeGreaterThan(0)
     expect(screen.queryAllByText(/KUCUK-B/)).toHaveLength(0)
     expect(screen.queryAllByText(/EGRISIZ-C/)).toHaveLength(0)
+    // URN-275: hüküm rozeti sözlükten gelir; eksik anahtar ⟦anahtar⟧ yazardı.
+    expect(document.body.textContent).not.toContain('⟦')
+    expect(document.body.textContent).toContain('En yüksek')
   })
 
   it('yalnız ihtD (basınç yok) ya da geçersiz sorgu: süzme çalışmaz, liste olduğu gibi kalır', () => {

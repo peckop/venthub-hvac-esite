@@ -14,6 +14,7 @@ import type {
 import { kategoriAdlari } from './anasayfa'
 import { UYGULAMA_ALANLARI_BOLUMU } from './anasayfa-adres'
 import { BINA_SIRASI, kategoriBilgileri } from './anasayfa-mahal'
+import { markasizAd } from './grup-istemci'
 import { dilAdi, urunlerAdresi } from './icerik'
 import { bolumSeriKumeleri, parcalarMahalaGore, type MahalDunyasi } from './mahal'
 
@@ -282,8 +283,9 @@ export async function uygulamaSayfaVerisi(dil: Dil, kod: string, y: UygulamaAlan
         const tur = d.kategoriAdi.get(a.kategori_id)
         if (tur !== undefined && !turler.includes(tur)) turler.push(tur)
         const slug = (dil === 'tr' ? a.slug_tr : a.slug_en)?.trim() ?? ''
-        const kart: UygulamaSeriKarti = { slug: slug === '' ? a.kod : slug, ad: dilAdi(a.ad_tr, a.ad_en, dil) ?? a.kod, modelSayisi: a.model_sayisi }
         const marka = a.marka_id === null ? undefined : d.markaAdi.get(a.marka_id)
+        // DS kart başlığı markayı kendisi başa koyar; veritabanı adı markayla başlıyorsa önce atılır (URN-276: "Vortice Vortice Vort…").
+        const kart: UygulamaSeriKarti = { slug: slug === '' ? a.kod : slug, ad: markasizAd(dilAdi(a.ad_tr, a.ad_en, dil) ?? a.kod, marka), modelSayisi: a.model_sayisi }
         if (marka !== undefined && marka !== '') kart.marka = marka
         const foto = boslukTemiz(a.kapak_gorsel_yol)
         if (foto !== null) kart.foto = foto

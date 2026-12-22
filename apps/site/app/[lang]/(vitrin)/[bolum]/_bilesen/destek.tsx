@@ -34,7 +34,7 @@ export function destekGovdesi(dil: Dil) {
     <main id="icerik" data-tur="destek" className={SAYFA_KABI_SINIFI}>
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
         {/* #sss: prototipte hedef Destek sayfasının kendisidir; SSS içeriği yazılana kadar "Sık sorulan sorular" bağlantısı başlık bölümüne iner. */}
-        <div id="sss" style={{ scrollMarginTop: 'var(--bosluk-24)' }}>
+        <div id="sss" style={{ scrollMarginTop: 'var(--capa-pay)' }}>
           <MetinUst
             baslik={s['ds.destek-baslik']}
             konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.destek'] }]}

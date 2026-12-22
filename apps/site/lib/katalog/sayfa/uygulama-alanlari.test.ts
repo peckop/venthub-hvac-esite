@@ -192,6 +192,18 @@ describe('mekân sayfası verisi (UA-98…UA-108)', () => {
     expect(banyoEn?.bolumler[0]?.seriler[0]).toMatchObject({ ad: 'Series kanal-etiketli', href: '/en/products/vortice-lineo-quiet-inline-duct-fans' })
   })
 
+  it('URN-276: veritabanı seri adı markayla başlıyorsa kart adından marka atılır (DS kart markayı kendisi başa koyar: "Vortice Vortice Vort…" olmaz)', async () => {
+    const y = yukleyiciler({
+      seriler: vi.fn(async () => [
+        seri('jet-az', 'k-jet', 3, { ad_tr: 'Vortice Vort JET-A F400', ad_en: 'Vortice Vort JET-A F400' }),
+        seri('jet-cok', 'k-jet', 7, { ad_tr: 'Vorticello Jet', ad_en: 'Vorticello Jet' }),
+      ]),
+    })
+    const kartlar = (await uygulamaSayfaVerisi('tr', 'otopark', y))?.bolumler[0]?.seriler ?? []
+    expect(kartlar.map((k) => [k.ad, k.marka])).toEqual(expect.arrayContaining([['Vort JET-A F400', 'Vortice'], ['Vorticello Jet', 'Vortice']]))
+    for (const k of kartlar) expect([k.marka, k.ad].join(' ')).not.toMatch(/Vortice Vortice\b/)
+  })
+
   it('serisi olmayan bölüm yoktur (boş kutu çizilmez); bölüm adı o dilde yoksa bölüm çizilmez', async () => {
     const bos = await uygulamaSayfaVerisi('tr', 'konut', yukleyiciler())
     expect(bos?.bolumler).toEqual([])
