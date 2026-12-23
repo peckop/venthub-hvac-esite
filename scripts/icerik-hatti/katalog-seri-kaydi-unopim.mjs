@@ -22,6 +22,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { betikIsNo, onayDurumu } from '../db/product-data/_ops-onay.mjs'
+import { geriAlmaKarari, yedekBasligiDenetle, yedekSatirlariDenetle } from '../db/product-data/yedek-denetim-kurallari.mjs'
 import { bosMu, paketOzeti, seriKaydiPlani } from './katalog-seri-kaydi-unopim-kurallar.mjs'
 
 const BETIK = fileURLToPath(import.meta.url)
@@ -57,9 +58,23 @@ export function yazimOnayi(a, ozet, dokumSha, env = process.env, betikYolu = BET
   const d = onayDurumu([geri ? '--rollback' : '--apply'], env, undefined, { isNo: betikIsNo(betikYolu) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
   if (d.yol === 'anahtar') return
-  if (geri) return
+  if (geri) return // geri almada özet üçlüsü ve yedek içeriği main'de ortak kurallarla denetlenir (yedekGeriAlmayaUygun)
   if (baslikDegeri('OPS-ONAY-MANIFEST-SHA256', betikYolu) !== ozet) throw new Error('YAZIM ONAYI YOK (başlıktaki OPS-ONAY-MANIFEST-SHA256 paket özetiyle eşleşmiyor)')
   if (baslikDegeri('UNOPIM-DOKUM-SHA256', betikYolu) !== dokumSha) throw new Error('YAZIM ONAYI YOK (başlıktaki UNOPIM-DOKUM-SHA256 dökümle eşleşmiyor)')
+}
+
+/**
+ * Geri alma yedeği: yedek özeti = --beklenen-ozet = betik başlığındaki OPS-ONAY-MANIFEST-SHA256; yedekteki kodlar yazılan (onaylı) paketten, eski seri_kaydi boş;
+ * yazılan paketin özeti yedekteki özetle yeniden hesaplanınca aynı (yedek elle değiştirilmemiş). Ortak kurallar: `../db/product-data/yedek-denetim-kurallari.mjs`.
+ * @returns {string[]} ihlaller
+ */
+export function yedekGeriAlmayaUygun(y, kiraci, beklenenOzet, betikYolu = BETIK) {
+  const h = [...yedekBasligiDenetle({ ozet: y?.ozet, kiraci: y?.kiraci, is: y?.is }, { beklenenOzet, baslikOzeti: baslikDegeri('OPS-ONAY-MANIFEST-SHA256', betikYolu), kiraci, is: 'seri-kaydi' })]
+  const yazilan = Array.isArray(y?.yazilan) ? y.yazilan : []
+  if (!yazilan.length) h.push('yedekte yazılan (onaylı) paket yok')
+  else if (y?.ozet && paketOzeti(yazilan, y.dokumSha) !== y.ozet) h.push('yedekteki yazılan paket özetiyle uyuşmuyor (yedek değiştirilmiş)')
+  h.push(...yedekSatirlariDenetle((y?.satirlar ?? []).map((s) => ({ anahtar: s.kod, eski: s.seri_kaydi })), yazilan.map((s) => s.kod)))
+  return h
 }
 
 /** Kuru koşu raporu yalnız hedef kolonu, yalnız mevcut satırda değiştiriyor olmalı. */
@@ -135,7 +150,13 @@ async function main() {
     const bozuk = y.satirlar.filter((s) => !s.kod || !mevcut.has(s.kod) || !('seri_kaydi' in s))
     if (bozuk.length) throw new Error(`yedek satırı geçersiz ya da canlıda yok: ${bozuk.map((s) => s.kod).join(', ')}`)
     yazimOnayi(a, '', '')
-    const geri = y.satirlar.map((s) => ({ kod: s.kod, seri_kaydi: s.seri_kaydi }))
+    const ihlal = yedekGeriAlmayaUygun(y, kiraci, a['beklenen-ozet'])
+    if (ihlal.length) throw new Error(`YEDEK REDDEDİLDİ\n  ${ihlal.join('\n  ')}`)
+    const yazilanMap = new Map(y.yazilan.map((s) => [s.kod, s.seri_kaydi]))
+    const dur = y.satirlar.filter((s) => geriAlmaKarari(mevcut.get(s.kod).seri_kaydi, s.seri_kaydi, yazilanMap.get(s.kod), jsonEsit).eylem === 'dur').map((s) => s.kod)
+    if (dur.length) throw new Error(`GERİ ALMA DURDURULDU (canlı değer ne yazılan ne yedekteki: sonradan değişmiş; HİÇBİR ŞEY yazılmadı): ${dur.join(', ')}`)
+    const geri = y.satirlar.filter((s) => geriAlmaKarari(mevcut.get(s.kod).seri_kaydi, s.seri_kaydi, yazilanMap.get(s.kod), jsonEsit).eylem === 'geri').map((s) => ({ kod: s.kod, seri_kaydi: s.seri_kaydi }))
+    if (!geri.length) return console.log('GERİ ALMA: canlı değerler zaten yedekteki (eski) hâlde; yazılacak bir şey yok.')
     const kuru = await yukle(geri, true)
     const sorun = raporDenetle(kuru, geri.length)
     if (sorun.length) throw new Error(`GERİ ALMA KURU KOŞUSU REDDEDİLDİ\n  ${sorun.join('\n  ')}`)
@@ -181,7 +202,7 @@ async function main() {
 
   const damga = new Date().toISOString().replace(/[:.]/g, '-')
   const yedekDosyasi = join(cikti, `yedek-katalog_aile-seri-kaydi-${damga}.json`)
-  writeFileSync(yedekDosyasi, JSON.stringify({ is: 'seri-kaydi', tablo: 'katalog_aile', kiraci, satirlar: hedef.map((s) => ({ kod: s.kod, seri_kaydi: mevcut.get(s.kod).seri_kaydi ?? null })) }, null, 1))
+  writeFileSync(yedekDosyasi, JSON.stringify({ is: 'seri-kaydi', tablo: 'katalog_aile', kiraci, ozet, dokumSha, yazilan: hedef.map((s) => ({ kod: s.kod, seri_kaydi: s.seri_kaydi })), satirlar: hedef.map((s) => ({ kod: s.kod, seri_kaydi: mevcut.get(s.kod).seri_kaydi ?? null })) }, null, 1))
   console.log(`Yedek: ${yedekDosyasi}`)
   let r
   let son
