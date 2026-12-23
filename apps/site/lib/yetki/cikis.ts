@@ -61,7 +61,9 @@ export const CIKIS_ZAMAN_ASIMI_MS = 2_000
 function oturumZatenYok(hata: unknown): boolean {
   if (typeof hata !== 'object' || hata === null) return false
   const kod: unknown = Object.getOwnPropertyDescriptor(hata, 'code')?.value
-  return kod === 'session_not_found'
+  // auth-js `session_not_found` yanıtını KODSUZ `AuthSessionMissingError`a çevirir (oturum-yenile.ts ile aynı, ölçüldü): ad ikinci işarettir.
+  const ad: unknown = Object.getOwnPropertyDescriptor(hata, 'name')?.value
+  return kod === 'session_not_found' || ad === 'AuthSessionMissingError'
 }
 
 export async function cikisYap(girdi: CikisGirdisi): Promise<CikisSonucu> {

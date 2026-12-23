@@ -83,4 +83,17 @@ describe('POST /auth/signout', () => {
     expect(yanit.status).toBe(303)
     expect(yanit.headers.getSetCookie()).toHaveLength(2)
   })
+
+  it('uç sınırı aşılınca YALNIZ sunucu iptali atlanır; yerel çerez silme sürer (local); global iptal edilemedi döner', async () => {
+    const ip = { origin: KOK, 'sec-fetch-site': 'same-origin', 'x-real-ip': '203.0.113.77' }
+    for (let i = 0; i < 20; i++) await POST(istek(undefined, ip))
+    signOut.mockClear()
+    const yerel = await POST(istek(undefined, ip))
+    expect(signOut).not.toHaveBeenCalled()
+    expect(yerel.status).toBe(303)
+    expect(yerel.headers.getSetCookie()).toHaveLength(2)
+    const kuresel = await POST(istek(`${KOK}/auth/signout?kapsam=global`, ip))
+    expect(kuresel.headers.get('location')).toBe('/tr?cikis=hata')
+    expect(kuresel.headers.getSetCookie()).toEqual([])
+  })
 })

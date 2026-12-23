@@ -5,6 +5,8 @@ import { CEREZ_SECENEKLERI } from '@/lib/supabase/cerez-secenekleri'
 import { supabaseCikisIstemcisi } from '@/lib/supabase/cikis-istemcisi'
 import { gunluk } from '@/lib/tazeleme/gunluk'
 import { cikisYap } from '@/lib/yetki/cikis'
+import { ayniKaynakMi } from '@/lib/yetki/istek-kapisi'
+import { oranSiniri } from '@/lib/yetki/oran-siniri'
 import { cerezdekiOturum, oturumCerezAdlari, oturumCerezAnahtari } from '@/lib/yetki/oturum-cerezi'
 
 /**
@@ -15,6 +17,9 @@ import { cerezdekiOturum, oturumCerezAdlari, oturumCerezAnahtari } from '@/lib/y
  * Sunucu iptali ÇEREZSİZ istemciyle yapılır (`supabaseCikisIstemcisi`): SDK'nın oturum yükleme/silme zinciri sonucu etkilemez,
  * çerez silmenin tek sahibi bu route'tur.
  */
+/** Uç sınırı (IP başına 10 dk'da 20): aşılırsa YALNIZ sunucu iptali (ağ çağrısı) atlanır; yerel çerez silme sürer. */
+export const CIKIS_SINIRI = { uc: 'cikis', pencereMs: 600_000, azami: 20 } as const
+
 export const dynamic = 'force-dynamic'
 
 const BASLIKLAR = { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' } as const
@@ -35,13 +40,15 @@ export async function POST(istek: Request): Promise<Response> {
   const anahtar = oturumCerezAnahtari(process.env.NEXT_PUBLIC_SUPABASE_URL)
   const adlar = anahtar === null ? [] : oturumCerezAdlari(cerezler.getAll(), anahtar)
 
+  // Origin kapısından geçemeyen istek sınırı tüketmesin diye sınır yalnız aynı kaynaktan gelen istekte sayılır.
+  const sinirIci = !ayniKaynakMi({ basliklar: istek.headers, istekAdresi: istek.url }) || oranSiniri(CIKIS_SINIRI, istek.headers).izin
   const sonuc = await cikisYap({
     basliklar: istek.headers,
     istekAdresi: istek.url,
     kapsam: adres.searchParams.get('kapsam'),
     dil: adres.searchParams.get('dil'),
     oturumCerezAdlari: adlar,
-    erisimBelirteci: anahtar === null ? null : (cerezdekiOturum(cerezler.getAll(), anahtar)?.erisimBelirteci ?? null),
+    erisimBelirteci: anahtar === null || !sinirIci ? null : (cerezdekiOturum(cerezler.getAll(), anahtar)?.erisimBelirteci ?? null),
     istemci: supabaseCikisIstemcisi(),
   })
 
