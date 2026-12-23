@@ -180,6 +180,14 @@ describe('destek bağlamı: saf işlevler', () => {
     for (const kotu of ['<b>', 'a b', 'a"b', "a'b", '-baslar', '']) expect(oku(`model=${encodeURIComponent(kotu)}`).model).toBeNull()
   })
 
+  it('sipariş numarası yalnız harf, rakam ve tire taşır (model kodundaki . _ / # sipariş için geçersiz)', () => {
+    const oku = (q: string) => destekBaglaminiOku(new URLSearchParams(q))
+    expect(oku('siparis=VH-S-2041').siparis).toBe('VH-S-2041')
+    for (const kotu of ['SP.1', 'SP_1', 'SP/1', 'SP#1', 'SP 1', '-SP1', 'SP1<', 'SP1;']) expect(oku(`siparis=${encodeURIComponent(kotu)}`).siparis).toBeNull()
+    // model kodu eski kuralıyla kalır
+    expect(oku('model=AB.12/3').model).toBe('AB.12/3')
+  })
+
   it('sözlük anahtarları iki dilde dolu (kutu etiketleri)', () => {
     for (const dil of ['tr', 'en'] as const) {
       const s = sozluk(dil)
