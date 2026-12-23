@@ -3,8 +3,8 @@
 -- DEĞİŞEN (yalnız tablo düzeyi REVOKE; satırlara, politikalara, tetiklere dokunulmaz):
 --   1) public.tenants: anon ve authenticated için INSERT, UPDATE, DELETE, TRUNCATE, TRIGGER, REFERENCES, MAINTAIN kaldırılır.
 --   2) public.venthub_quotes: authenticated için DELETE, TRUNCATE, TRIGGER, REFERENCES, MAINTAIN kaldırılır.
--- DEĞİŞMEYEN: SELECT tablo yetkisi (her iki tabloda), venthub_quotes üzerindeki KOLON düzeyi INSERT/UPDATE grant'leri (REVOKE tablo
---   düzeyi yetkiyi kaldırır, kolon grant'ini kaldırmaz; aşağıdaki doğrulama bloğu bunu işlem içinde gösterir), service_role, politikalar.
+-- DEĞİŞMEYEN: SELECT tablo yetkisi (her iki tabloda), venthub_quotes üzerindeki KOLON düzeyi INSERT/UPDATE grant'leri (INSERT ve UPDATE
+--   bu REVOKE'larda yok; kolon grant'leri bu yüzden kalır, aşağıdaki doğrulama bloğu bunu işlem içinde gösterir), service_role, politikalar.
 -- ÖLÇÜM (canlı, 23 Aralık, yalnız SELECT): venthub_quotes üzerinde authenticated için tablo düzeyinde INSERT/UPDATE yok; 4 kolonda UPDATE
 --   (accept_channel, accepted_at, accepted_revision_no, status) ve 8 kolonda INSERT (contact_email, contact_name, contact_phone, source,
 --   source_project_id, status, tenant_id, user_id) kolon grant'i var.
