@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { connection } from 'next/server'
 import { sozluk } from '@/i18n'
 import { DILLER, dilMi, type Dil, dilParams } from '@/lib/dil'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
@@ -180,12 +179,8 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (dilMi(lang) && bolum === ILET_BOLUMU) return iletisimGovdesi(lang)
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return destekGovdesi(lang)
   if (dilMi(lang) && bolum === KARS_BOLUMU) return karsilastirGovdesi(lang)
-  if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) {
-    // Tanınmayan bölüm adı (ALT-375): `dynamicParams = false` kalktığı için bu istek artık ilk istekte çizilir; 404 yanıtı ISR önbelleğine
-    // (bellek LRU'su) girmesin diye çizim dinamik yapılır (rastgele adresle önbellek şişirilemez).
-    await connection()
-    notFound()
-  }
+  // Tanınmayan bölüm adı: ISR'de `connection()` DYNAMIC_SERVER_USAGE ile 500 verdi (ALT-375 ölçümü); 404 kaydını proxy önler (açık iş, rapora bakın).
+  if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) notFound()
   // Seri kademesi (yan ağaç): marka sayfalarının önbellekli yükleyicileri (modeli olan seriler + marka adları); yeni okuma yok, hata yutulmaz.
   const gruplar = await kokGruplariYukle(lang)
   // Ürün bulucu (URN-314): okuma hatası yükselir; veri yoksa (null) bulucu çizilmez, grup kartları aynen kalır.
