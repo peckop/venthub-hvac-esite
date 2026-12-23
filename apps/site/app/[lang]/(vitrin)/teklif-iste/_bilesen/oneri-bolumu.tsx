@@ -6,6 +6,7 @@ import { ModelRow } from '@/components/ds/listing/ModelRow'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import type { ListeyeEklenecek } from '@/components/kabuk/liste-saglayici'
 import { modelOnerileri, oneriSayisi, type OneriAdayi } from '@/lib/katalog/sayfa/oneri'
+import type { BolumOrtak } from './ortak'
 
 /**
  * B yolu model önerisi (TK-14, TK-15; prototip `TeklifFormu.dc.html:29-30`, `katalog.js` `oneri`): "Teknik ihtiyacım var" yolunda girilen
@@ -67,7 +68,7 @@ export interface OneriBolumuProps {
   basinc: string
   listedekiler: ReadonlySet<string>
   ekle: (urun: ListeyeEklenecek) => void
-  m: (anahtar: string) => string
+  m: BolumOrtak['m']
   metin: Record<string, string>
   mobil: boolean
 }
