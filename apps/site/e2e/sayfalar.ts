@@ -26,6 +26,8 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   '[lang]/teklif-iste': ['/tr/teklif-iste', '/en/request-quote'],
   // URN-353 talep alındı sayfası (B11; eşlik testi satırı rotayla aynı PR'da ister). EN adresi dışarıda `request-quote/thank-you`.
   '[lang]/teklif-iste/[alt]': ['/tr/teklif-iste/tesekkurler', '/en/request-quote/thank-you'],
+  // URN-353 sepet sayfası (Ürün isteği, eşlik testi satırı rotayla aynı PR'da ister). EN adresi dışarıda `cart`.
+  '[lang]/sepet': ['/tr/sepet', '/en/cart'],
   // STS-52 (TSR-200) müşteri teklif onayı: belirteçli ve kişiye özel; veri sağlayıcısı bağlı olmadığından bugün her istekte `notFound()`
   // verir (VERI_ISTEYEN_SABLONLAR: eşlik tablosunda kalır, taranmaz). Sağlayıcı bağlanınca şablon oradan çıkar ve sahte tohumlu belirteçli adres taranır.
   // Görünümün axe ölçümü `components/teklif-onay` testlerindedir. EN adresi dışarıda `quote`; proxy içeride `teklif` klasörüne yazar.
