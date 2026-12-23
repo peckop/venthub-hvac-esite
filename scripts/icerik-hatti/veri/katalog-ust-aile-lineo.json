@@ -6,18 +6,18 @@
    "en": "Quiet-running mixed-flow inline duct fan"
   },
   "kaynak": {
-   "tr": "Kaynak: Vortice LINEO kataloğu (193047)",
-   "en": "Source: Vortice LINEO catalogue (193047)"
+   "tr": "Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)",
+   "en": "Source: Vortice LINEO catalogue, May 2026 (193047)"
   },
   "ozet": {
    "vortice-lineo": {
     "metin": {
-     "tr": "Ses emici kabuk taşımayan, hafif gövdeli seri. Ø100–150 iki, Ø200–315 üç hızlı; hız DUO ya da TRIO-LINEO 503 seçiciyle veya elektronik ayarlayıcıyla seçilir (s.28, 37).",
-     "en": "A series with a light body and no sound-absorbing shell. Ø100–150 have two speeds, Ø200–315 three; the speed is chosen with the DUO or TRIO-LINEO 503 selector or an electronic regulator (p. 28, 37)."
+     "tr": "Ses emici kabuk taşımayan, hafif gövdeli seri. Ø100–160 modeller ile Ø200 Q ve Ø250 Q iki hızlı (min/maks), Ø200, 250 ve 315 üç hızlıdır (min/orta/maks); hız DUO ya da TRIO-LINEO 503 seçiciyle veya elektronik ayarlayıcıyla seçilir (s.28, 37).",
+     "en": "A series with a light body and no sound-absorbing shell. The Ø100–160 models and the Ø200 Q and Ø250 Q have two speeds (min/max); the Ø200, 250 and 315 have three (min/med/max); the speed is chosen with the DUO or TRIO-LINEO 503 selector or an electronic regulator (p. 28, 37)."
     },
     "sinir": {
-     "tr": "Sesin önemli olduğu hatta Quiet daha uygun: Ø200, en yüksek hızda gövde ses basıncı Lineo’da 46,9, Quiet’te 35,5 dB(A) (3 m). Kanallı kurulumda koruma Ø100–150 IP44, Ø200–315 IPX5 (s.28).",
-     "en": "Where sound matters, Quiet is the better fit: at Ø200 and top speed the casing sound pressure is 46.9 dB(A) for Lineo and 35.5 dB(A) for Quiet (3 m). In ducted installation the protection rating is IP44 for Ø100–150 and IPX5 for Ø200–315 (p. 28)."
+     "tr": "Sesin önemli olduğu hatta Quiet daha uygun: Ø200, en yüksek hızda gövde ses basıncı Lineo’da 46,9, Quiet’te 35,5 dB(A) (3 m). Kanallı kurulumda koruma sınıfı iki hızlı modellerde IP44, üç hızlı Ø200–315 modellerde IPX5’tir (s.28).",
+     "en": "Where sound matters, Quiet is the better fit: at Ø200 and top speed the casing sound pressure is 46.9 dB(A) for Lineo and 35.5 dB(A) for Quiet (3 m). In ducted installation the protection rating is IP44 for the two-speed models and IPX5 for the three-speed Ø200–315 models (p. 28)."
     }
    },
    "vortice-lineo-quiet": {
@@ -36,8 +36,8 @@
      "en": "The table gives 4, 6, 8 and 10 V steps; speed is set at installation or driven by a 0–10 V signal (p. 10, 12). It draws less power than the AC version of the same size: Ø150 at 10 V takes 31 W, the AC model 50 W at top speed."
     },
     "sinir": {
-     "tr": "Zamanlayıcılı T sürümü yalnız AC motorda (Ø100–Ø200) var. Hızın seçici ya da sensörle ayarlandığı basit kurulumda AC sürüm yeterli.",
-     "en": "The T version with timer exists only with the AC motor (Ø100–Ø200). For a simple installation where speed is set by a selector or a sensor, the AC version is enough."
+     "tr": "Zamanlayıcılı T sürümü ES modellerinde yok, yalnız AC motorlu modellerde var (s.18, 28). Hızın seçici ya da sensörle ayarlandığı basit kurulumda AC sürüm yeterli.",
+     "en": "The timer (T) version is not offered among the ES models, only with AC motors (p. 18, 28). For a simple installation where speed is set by a selector or a sensor, the AC version is enough."
     }
    }
   },
@@ -58,8 +58,8 @@
      "en": "How many speeds are there and how are they selected?"
     },
     "c": {
-     "tr": "Lineo 100–150 iki, 200–315 üç hızlı. Seçim DUO, TRIO-LINEO 503 ya da elektronik ayarlayıcıyla; ES modellerinde 0–10 V sinyali ya da POT potansiyometre.",
-     "en": "Lineo 100–150 have two speeds, 200–315 three. Selection is by DUO, TRIO-LINEO 503 or an electronic regulator; ES models use a 0–10 V signal or the POT potentiometer."
+     "tr": "Lineo’da Ø100–160 ile Ø200 Q ve Ø250 Q iki hızlı, Ø200, 250 ve 315 üç hızlıdır. Seçim DUO, TRIO-LINEO 503 ya da elektronik ayarlayıcıyla; ES modellerinde 0–10 V sinyali ya da POT potansiyometre.",
+     "en": "In Lineo the Ø100–160 models and the Ø200 Q and Ø250 Q have two speeds; the Ø200, 250 and 315 have three. Selection is by DUO, TRIO-LINEO 503 or an electronic regulator; ES models use a 0–10 V signal or the POT potentiometer."
     }
    },
    {
@@ -88,8 +88,8 @@
      "en": "What does the timer (T) model do?"
     },
     "c": {
-     "tr": "Zamanlayıcı fanı en yüksek hızda çalıştırır; süre kurulumda 3–20 dk. T yalnız AC motorda, Ø100–Ø200 (s.5, 18).",
-     "en": "The timer runs the fan at top speed; the time is set at installation between 3 and 20 min. T exists only with the AC motor, Ø100–Ø200 (p. 5, 18)."
+     "tr": "Zamanlayıcı fanı en yüksek hızda çalıştırır; süre kurulumda 3–20 dk. T sürümü ES modellerinde yok, yalnız AC motorlu modellerde var (s.5, 18, 28).",
+     "en": "The timer runs the fan at top speed; the time is set at installation between 3 and 20 min. The T version is not offered among the ES models, only with AC motors (p. 5, 18, 28)."
     }
    },
    {
@@ -116,7 +116,7 @@
    "sayfa": {
     "vortice-lineo": [
      28,
-     30
+     32
     ],
     "vortice-lineo-quiet": [
      18,
@@ -135,11 +135,11 @@
     },
     "metin": {
      "tr": [
-      "LINEO yuvarlak kanala seri bağlanır. Karma akışlı pervane aksiyel fanın yüksek debisini santrifüj fanın yüksek basıncıyla birleştirir (s.5).",
+      "LINEO kanala seri bağlanır. Karma akışlı pervane aksiyel fanın yüksek debisini santrifüj fanın yüksek basıncıyla birleştirir (s.5).",
       "Katalog dört seri sunar: sade gövdeli Lineo, EC motorlu Lineo ES, ses emici kaplamalı Lineo Quiet ve EC motorlu Lineo Quiet ES (s.3)."
      ],
      "en": [
-      "LINEO connects in series to circular ducts. The mixed-flow impeller combines the high airflow of an axial fan with the high pressure of a centrifugal fan (p. 5).",
+      "LINEO connects in series to the duct. The mixed-flow impeller combines the high airflow of an axial fan with the high pressure of a centrifugal fan (p. 5).",
       "The catalogue offers four series: plain-bodied Lineo, EC-motor Lineo ES, Lineo Quiet with sound-absorbing lining, and EC-motor Lineo Quiet ES (p. 3)."
      ]
     },
@@ -189,14 +189,14 @@
    "sayfa": "s.28 (Lineo 200 breakout max 46.9), s.18 (Lineo 200 Quiet breakout max 35.5), 3 m: s.28 dipnot"
   },
   {
-   "ifade": "Koruma Ø100–150 IP44, Ø200–315 IPX5 (kanallı)",
+   "ifade": "Koruma: iki hızlı modeller (Ø100–160, 200 Q, 250 Q) IP44; üç hızlı Ø200–315 IPX5 (kanallı)",
    "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
-   "sayfa": "s.28 (Lineo IP44: 100-160; IPX5: 200-315, \"Protection refered to ducted units\")"
+   "sayfa": "s.28 (üst tablo min/max: IP44, LINEO 100–160 ve 200 Q/250 Q; alt tablo min/med/max: LINEO 200/250/315 IPX5; \"Protection refered to ducted units\")"
   },
   {
-   "ifade": "Ø100–150 iki, Ø200–315 üç hız; DUO, TRIO-LINEO 503, elektronik ayarlayıcı",
+   "ifade": "Ø100–160 ile 200 Q ve 250 Q iki hız (min/maks); Ø200, 250, 315 üç hız (min/orta/maks); DUO, TRIO-LINEO 503, elektronik ayarlayıcı",
    "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
-   "sayfa": "s.28 (min/max ve min/med/max sütunları), s.37 (DUO, TRIO-LINEO 503, C 1.5, C 2.5)"
+   "sayfa": "s.28 (üst tablo min/max: 17144–17149; alt tablo min/med/max: 17180–17182), s.37 (DUO, TRIO-LINEO 503, C 1.5, C 2.5)"
   },
   {
    "ifade": "Ses emici kaplama dış gövdeye entegre, çevreye yayılan sesi azaltmak",
@@ -204,9 +204,9 @@
    "sayfa": "s.6"
   },
   {
-   "ifade": "T sürümünde zamanlayıcı en yüksek hızda, 3–20 dk; T yalnız AC, Ø100–200",
+   "ifade": "T sürümünde zamanlayıcı en yüksek hızda, 3–20 dk; T ES modellerinde yok, yalnız AC motorlu modellerde",
    "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
-   "sayfa": "s.5 (3’ ile 20’), s.18 ve s.28 (T modelleri 100-200; ES sayfalarında T modeli yok)"
+   "sayfa": "s.5 (3’ ile 20’), s.18 (Quiet T: 100–200) ve s.28 (Lineo T: 100–160, 200 Q, 250 Q ve 200 T); ES sayfalarında (s.12, s.34) T modeli yok"
   },
   {
    "ifade": "4, 6, 8, 10 V kademeleri; 0–10 V; POT",
@@ -239,9 +239,9 @@
    "sayfa": "s.3 (dizin: Quiet ES s.6, Quiet s.18, Lineo s.24, Lineo ES s.34)"
   },
   {
-   "ifade": "Katalog modu sayfa aralıkları lineo [28,30], lineo-quiet [18,21], lineo-quiet-es [12,15]; toplam 40",
+   "ifade": "Katalog modu sayfa aralıkları vortice-lineo [28,32], vortice-lineo-quiet [18,21], vortice-lineo-quiet-es [12,15]; toplam 40",
    "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
-   "sayfa": "teknik tablo s.28/s.18/s.12; kaynak dizininde 40 sayfa"
+   "sayfa": "Lineo: s.28 teknik tablo, s.29 ölçüler, s.30–32 eğriler (Ø100–315); Quiet s.18–21; Quiet ES s.12–15; kaynak dizininde 40 sayfa. Lineo ES (s.34–37) bu pakette bir seriye bağlı değil: vortice-lineo-es için özet ve sayfa aralığı yok"
   },
   {
    "ifade": "ÇIKARILDI: AC kırmızı / EC yeşil pervane halkası",
@@ -254,9 +254,9 @@
    "sayfa": "s.13, s.35 tablolarında C harfinin anlamı metinde tanımlı değil; yalnız ağırlık kalır"
   },
   {
-   "ifade": "DEĞİŞTİ: kaynak satırından \"Mayıs 2026\"",
+   "ifade": "Kaynak satırı: \"Mayıs 2026\" korunur (193047)",
    "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
-   "sayfa": "baskı tarihi sayfa metinlerinde bulunamadı (yalnız 2026 Polonya şubesi cümlesi s.2); kod 193047 kalır"
+   "sayfa": "s.40 son satır: \"Cod.5.170.084.504 - February 2026  Cod. 5.170.084.547 - May 2026\"; iki kod var, 193047 belgesine ait olan .547 (May 2026) kabul edildi (OPS ölçümü: dosya üretimi 5 Mayıs 2026)"
   }
  ]
 }

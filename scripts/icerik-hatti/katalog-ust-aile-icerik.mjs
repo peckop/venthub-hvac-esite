@@ -3,11 +3,11 @@
  * OPS-825 / KTL-224 (OPS emri 23 Aralık): Lineo ailesinin seri ailesi sayfası içeriği `katalog_ust_aile.icerik` (jsonb). Kolon migration'ı PR 3445 (KTL-224);
  * kolon canlıda yokken bu betik kuru koşuda bile durur ("MIGRATION YOK"). Tek satır yazılır: kod `lineo` (Lineo ailesi), yalnız `icerik` kolonu.
  * Veri: `veri/katalog-ust-aile-lineo.json` (prototip `lineo.{tr,en}.json`; Vortice LINEO 193047 kataloğu sayfalarıyla doğrulandı; her sayı/iddia için belge ve sayfa
- * JSON'daki `dayanak` listesinde; kataloğa dayanmayan iki ifade çıkarıldı, bir tarih çıkarıldı, "üç seri" "dört seri" yapıldı).
+ * JSON'daki `dayanak` listesinde; kataloğa dayanmayan iki ifade ve "yuvarlak" sözcüğü çıkarıldı, "üç seri" "dört seri" yapıldı; "Mayıs 2026" kaynak satırında kalır: katalog s.40).
  * Biçim: iddia, kaynak, ozet{<seri kodu>:{metin,sinir}} (vortice-lineo, vortice-lineo-quiet, vortice-lineo-quiet-es), sss[6]{s,c}, sesNot, katalogModu{…}; her metin {tr,en}.
  *
  * OPS-ONAY-NO: 825
- * OPS-ONAY-MANIFEST-SHA256: e57319ffacf0aa48676fb663f3ec02ee3c9c87b6df801005ac93b0ffe0c0d75e
+ * OPS-ONAY-MANIFEST-SHA256: 487175180b81cd5edee3094f300ed0b4128ed694ac3c3f6c5589c385283fa857
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (p_tablo katalog_ust_aile, anahtar kod, P kolonu icerik; migration 20261223040000). Varsayılan KURU KOŞU.
  * Yazım: `--yaz --beklenen-ozet <sha256>` + `_ops-onay.mjs` onayı (yalnız OPS penceresinde, Recep "yaz" dedikten sonra). Özet, veri dosyasının (LF'ye normalize) sha256'sıdır.
@@ -41,7 +41,7 @@ export const veriOku = (yol = VERI_YOLU) => JSON.parse(readFileSync(yol, 'utf8')
 const TR_HARF = /[ğüşıöçĞÜŞİÖÇ]/
 const cift = (x) => x && typeof x === 'object' && typeof x.tr === 'string' && typeof x.en === 'string' && x.tr.trim() !== '' && x.en.trim() !== ''
 
-/** Biçim ve dil denetimi: her metin {tr,en} dolu; EN Türkçe harf taşımaz; sss tam 6; seri kodları sabit; boyut sınırı; "kırmızı/yeşil halka" ve "Mayıs 2026" geri girmez. */
+/** Biçim ve dil denetimi: her metin {tr,en} dolu; EN Türkçe harf taşımaz; sss tam 6; seri kodları sabit; boyut sınırı; "kırmızı/yeşil halka", "üç seri" ve "yuvarlak kanal" geri girmez; kaynak satırı "Mayıs 2026" taşır. */
 export function icerikIhlalleri(icerik) {
   const h = []
   if (!icerik || typeof icerik !== 'object' || Array.isArray(icerik)) return ['icerik nesne değil']
@@ -58,7 +58,7 @@ export function icerikIhlalleri(icerik) {
     if (!cift(km.giris?.baslik) || !cift(km.giris?.kaynakSayfa) || km.giris?.no !== 4) h.push('katalogModu.giris eksik')
     if (km.giris?.metin?.tr?.length !== 2 || km.giris?.metin?.en?.length !== 2) h.push('katalogModu.giris.metin her dilde 2 paragraf olmalı')
     if (km.sutunlar?.tr?.length !== 5 || km.sutunlar?.en?.length !== 5) h.push('katalogModu.sutunlar her dilde 5 olmalı')
-    if (JSON.stringify(km.sayfa) !== JSON.stringify({ 'vortice-lineo': [28, 30], 'vortice-lineo-quiet': [18, 21], 'vortice-lineo-quiet-es': [12, 15] })) h.push('katalogModu.sayfa aralıkları değişmiş')
+    if (JSON.stringify(km.sayfa) !== JSON.stringify({ 'vortice-lineo': [28, 32], 'vortice-lineo-quiet': [18, 21], 'vortice-lineo-quiet-es': [12, 15] })) h.push('katalogModu.sayfa aralıkları değişmiş')
   }
   const metin = JSON.stringify(icerik)
   if (Buffer.byteLength(metin) > 65536) h.push(`icerik ${Buffer.byteLength(metin)} bayt (sınır 65536)`)
@@ -66,7 +66,8 @@ export function icerikIhlalleri(icerik) {
   const gez = (x) => { if (x && typeof x === 'object') { if (typeof x.en === 'string') enlar.push(x.en); if (Array.isArray(x.en)) enlar.push(...x.en); Object.values(x).forEach(gez) } }
   gez(icerik)
   for (const e of enlar) if (TR_HARF.test(e)) h.push(`EN metin Türkçe harf taşıyor: ${e.slice(0, 60)}`)
-  if (/pervane halkası|impeller ring|Mayıs 2026|May 2026|üç seri|three series/i.test(metin)) h.push('katalogda bulunmayan/çıkarılan ifade geri girmiş (pervane halkası, Mayıs 2026, üç seri)')
+  if (/pervane halkası|impeller ring|üç seri|three series|yuvarlak kanal|circular duct/i.test(metin)) h.push('katalogda bulunmayan/çıkarılan ifade geri girmiş (pervane halkası, üç seri, yuvarlak kanal)')
+  if (!/Mayıs 2026/.test(icerik.kaynak?.tr ?? '') || !/May 2026/.test(icerik.kaynak?.en ?? '')) h.push('kaynak satırı baskı tarihini taşımalı (Mayıs 2026 / May 2026; katalog s.40, OPS kararı)')
   return h
 }
 

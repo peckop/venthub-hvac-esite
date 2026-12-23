@@ -19,7 +19,7 @@ describe('katalog-ust-aile-icerik (OPS-825)', () => {
     expect(icerikIhlalleri(veri.icerik)).toEqual([])
     expect(dayanakIhlalleri(veri)).toEqual([])
     const kaynak = readFileSync(join(__dirname, '..', 'katalog-ust-aile-icerik.mjs'), 'utf8')
-    expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(kaynak)?.[1]).toBe(ozet())
+    expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*\r?$/m.exec(kaynak)?.[1]).toBe(ozet())
     expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('825')
   })
 
@@ -33,8 +33,11 @@ describe('katalog-ust-aile-icerik (OPS-825)', () => {
     ;(b.iddia as { tr: string }).tr = 'Kırmızı pervane halkası ile gelir'
     expect(icerikIhlalleri(b).join()).toMatch(/geri girmiş/)
     const c = kopya()
-    ;(c.kaynak as { en: string }).en = 'Vortice catalog, May 2026'
-    expect(icerikIhlalleri(c).join()).toMatch(/geri girmiş/)
+    ;(c.kaynak as { en: string }).en = 'Source: Vortice LINEO catalogue (193047)'
+    expect(icerikIhlalleri(c).join()).toMatch(/baskı tarihini taşımalı/)
+    const e = kopya()
+    ;(e.iddia as { en: string }).en = 'LINEO connects to circular ducts'
+    expect(icerikIhlalleri(e).join()).toMatch(/geri girmiş/)
     const d = kopya()
     ;(d.ozet['vortice-lineo'].metin as { en: string }).en = 'Sessiz çalışır'
     expect(icerikIhlalleri(d).join()).toMatch(/Türkçe harf/)
@@ -42,11 +45,43 @@ describe('katalog-ust-aile-icerik (OPS-825)', () => {
 
   it('sayfa aralıkları ve seri anahtarları sabit', () => {
     const a = kopya()
-    ;(a.katalogModu as { sayfa: unknown }).sayfa = { lineo: [28, 30] }
+    ;(a.katalogModu as { sayfa: unknown }).sayfa = { 'vortice-lineo': [28, 30], 'vortice-lineo-quiet': [18, 21], 'vortice-lineo-quiet-es': [12, 15] }
     expect(icerikIhlalleri(a).join()).toMatch(/aralıkları değişmiş/)
     const b = kopya()
     b.ozet.lineo = b.ozet['vortice-lineo']
     expect(icerikIhlalleri(b).join()).toMatch(/ozet serileri/)
+  })
+
+  it('Lineo katalog modu s.28–32 (teknik tablo, ölçüler, eğriler) ve Quiet/Quiet ES aralıkları sabit', () => {
+    expect(veri.icerik.katalogModu.sayfa).toEqual({ 'vortice-lineo': [28, 32], 'vortice-lineo-quiet': [18, 21], 'vortice-lineo-quiet-es': [12, 15] })
+  })
+
+  it('TR ve EN aynı sayıları taşır (ondalık virgül/nokta ve aralık tireleri normalize)', () => {
+    const cifter: { tr: string, en: string }[] = []
+    const gez = (x: unknown) => {
+      if (!x || typeof x !== 'object') return
+      const o = x as Record<string, unknown>
+      if (typeof o.tr === 'string' && typeof o.en === 'string') cifter.push({ tr: o.tr, en: o.en })
+      else if (Array.isArray(o.tr) && Array.isArray(o.en)) o.tr.forEach((t, i) => cifter.push({ tr: String(t), en: String((o.en as unknown[])[i]) }))
+      else Object.values(o).forEach(gez)
+    }
+    gez(veri.icerik)
+    const sayilar = (s: string) => (s.replace(/(\d),(\d)/g, '$1.$2').replace(/\{[^}]*\}/g, '').match(/\d+(?:\.\d+)?/g) ?? []).sort().join(' ')
+    expect(cifter.length).toBeGreaterThan(25)
+    for (const c of cifter) expect(sayilar(c.en), c.tr).toBe(sayilar(c.tr))
+  })
+
+  it('kaynaktan doğrulanan anahtar sayılar iki dilde yerinde (46,9 / 35,5 dB(A), 31 W, 50 W, 3,8 / 2,3 kg, ErP 327/2011)', () => {
+    const tr = JSON.stringify(veri.icerik)
+    for (const s of ['46,9', '35,5', '31 W', '50 W', '3,8 kg', '2,3 kg', '327/2011', '3–20 dk']) expect(tr, s).toContain(s)
+    for (const s of ['46.9', '35.5', '31 W', '50 W', '3.8 kg', '2.3 kg', '327/2011', '3 to 20 min']) expect(tr, s).toContain(s)
+  })
+
+  it('iki hızlı/üç hızlı ve T sürümü ifadeleri Q varyantlarına ve ES modellerine göre sınırlı yazılır', () => {
+    const t = JSON.stringify(veri.icerik)
+    expect(t).not.toMatch(/Ø100–150 iki|Ø200–315 IPX5|yalnız AC motorda, Ø100–Ø200|Ø100–Ø200\)/)
+    expect(t).toContain('Ø200 Q ve Ø250 Q iki hızlı')
+    expect(t).toContain('ES modellerinde yok')
   })
 
   it('dayanak satırı eksikse uyarır', () => {
