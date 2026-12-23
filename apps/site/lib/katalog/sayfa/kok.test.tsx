@@ -54,6 +54,8 @@ beforeEach(() => {
   ])
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.markaListesiYukle.mockResolvedValue([])
+  // Ürün bulucu (URN-314) her grubun içeriğini okur; bu testin konusu değil: kategori bulunamaz (null), bulucu verisi çıkmaz, grup kartları kalır.
+  sahte.kategoriYukle.mockResolvedValue(null)
 })
 afterEach(() => {
   cleanup()
@@ -238,19 +240,13 @@ describe('ürünler kökü: prototip yapısı (URN-214)', () => {
     await expect(UrunlerKoku(ozellik('tr', 'urunler'))).rejects.toThrow('seri okuması koptu')
   })
 
-  it('"Uygun ürünü bulun →" iki dalda da görünür; adres rota tablosundaki hesapla kaydından (TR /tr/hesapla, EN /en/calculate)', async () => {
+  it('UK-8: prototipte olmayan "Uygun ürünü bulun →" bağlantısı yok; bulucu sayfanın kendisindedir (URN-314)', async () => {
     render(await UrunlerKoku(ozellik('tr', 'urunler')))
-    for (const dal of ['masaustu', 'telefon'] as const) {
-      const bag = dallar(dal)[0]?.querySelector('a[data-vh-bulucu]')
-      expect(bag?.getAttribute('href'), dal).toBe('/tr/hesapla')
-      expect(bag?.textContent, dal).toBe('Uygun ürünü bulun →')
-    }
+    expect(document.querySelector('a[data-vh-bulucu]')).toBeNull()
+    expect(document.body.textContent).not.toContain('Uygun ürünü bulun →')
     cleanup()
     render(await UrunlerKoku(ozellik('en', 'products')))
-    for (const dal of ['masaustu', 'telefon'] as const) {
-      expect(dallar(dal)[0]?.querySelector('a[data-vh-bulucu]')?.getAttribute('href'), dal).toBe('/en/calculate')
-    }
-    expect(masa().textContent).toContain('Find the right product →')
+    expect(document.querySelector('a[data-vh-bulucu]')).toBeNull()
   })
 
   it('TR masaüstü: yan ağaç (kök çizilmez), h1 + "n ürün grubu · n model", "Ne arıyorsunuz?" ve tür listeli grup kartları', async () => {
