@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { AUTH_SAYFA_BASLIKLARI, AUTH_SAYFA_KAYNAKLARI } from './lib/rota/auth-basliklari'
 import { HTML_ONBELLEK_BASLIGI, HTML_ONBELLEK_KAYNAGI, HTML_OZEL_BASLIGI, HTML_OZEL_KAYNAKLARI } from './lib/rota/html-onbellek'
 import { telefonVaryantKurallari } from './lib/mobil-istek'
 import { icYazimKurallari } from './lib/rota/ic-yazim'
@@ -37,8 +38,10 @@ const yapilandirma: NextConfig = {
     const ozel = HTML_OZEL_KAYNAKLARI.map((source) => ({ source, headers: [{ key: 'Cache-Control', value: HTML_OZEL_BASLIGI }] }))
     // ALT-369: teklif onay adresi belirteci adreste taşır; başlıklar canlıda da geçerlidir (noindex genel kuralda yalnız önizlemede).
     const teklif = TEKLIF_ONAY_KAYNAKLARI.map((source) => ({ source, headers: [...TEKLIF_ONAY_BASLIKLARI] }))
-    if (canli) return [onbellek, ...ozel, ...teklif]
-    return [{ source: '/:yol*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }, onbellek, ...ozel, ...teklif]
+    // ALT-371 aşama 2: giriş sayfaları (`/auth/*`): çerçeveye alınamaz, Referer yalnız aynı kaynakta, canlıda da noindex.
+    const auth = AUTH_SAYFA_KAYNAKLARI.map((source) => ({ source, headers: [...AUTH_SAYFA_BASLIKLARI] }))
+    if (canli) return [onbellek, ...ozel, ...teklif, ...auth]
+    return [{ source: '/:yol*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }, onbellek, ...ozel, ...teklif, ...auth]
   },
 }
 

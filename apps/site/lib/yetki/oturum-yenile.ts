@@ -5,7 +5,7 @@ import { ortamiOku } from '@/lib/supabase/ortam'
 import { gunluk } from '@/lib/tazeleme/gunluk'
 
 import { oranSiniri, type OranSiniriSonucu } from './oran-siniri'
-import { type CerezOgesi, oturumCerezAnahtari, yenilemeKarari } from './oturum-cerezi'
+import { type CerezOgesi, oturumCerezAdlari, oturumCerezAnahtari, yenilemeKarari } from './oturum-cerezi'
 
 /**
  * Proxy'de oturum yenileme (ALT-371 aşama 1; plan §3.2). Veritabanı sorgusu YOK (kural 12); yalnız sınırlı, oran-sınırlı,
@@ -140,11 +140,6 @@ const sonSonuclar = new Map<string, { readonly sonuc: YenilemeSonucu; readonly b
 
 /** Uçuştaki yenilemeler: yenileme belirteci → ortak söz (madde 3). Süreç içidir; çok örnekte her örnek kendininkini tutar. */
 const ucustakiler = new Map<string, Promise<YenilemeSonucu>>()
-
-/** Oturum çerezi adları: tam anahtar ve `anahtar.N` parçaları. */
-function oturumCerezAdlari(cerezler: readonly CerezOgesi[], anahtar: string): string[] {
-  return cerezler.filter((c) => c.name === anahtar || (c.name.startsWith(`${anahtar}.`) && /^\d+$/.test(c.name.slice(anahtar.length + 1)))).map((c) => c.name)
-}
 
 function silmeler(adlar: readonly string[]): YazilacakCerez[] {
   return adlar.map((name) => ({ name, value: '', options: { ...CEREZ_SECENEKLERI, path: '/', sameSite: 'lax', maxAge: 0 } }))
