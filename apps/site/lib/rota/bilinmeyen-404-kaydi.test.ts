@@ -111,3 +111,14 @@ describe('next.config: bilinmeyen dosya adı', () => {
     for (const yol of ['/tr/iletisim', '/tr/urunler/x.png', '/tr', '/x.png']) expect(dilli.test(yol), yol).toBe(false)
   })
 })
+
+describe('sıra: eski adres 308/410 kararı tabloda-yok 404 kararından ÖNCE gelir (geçiş günü)', () => {
+  it('yönlendirme tablosundaki dil önekli tek parçalı her eski adres 308 alır, 404 almaz; kalkmış adres 410', async () => {
+    const { ESKI_ADRES_HARITASI, GONE_ADRESLERI } = await import('@/lib/yonlendirme')
+    const tekParca = (yol: string): boolean => /^\/(tr|en)\/[^/]+$/.test(yol)
+    const eskiler = [...ESKI_ADRES_HARITASI.keys()].filter(tekParca)
+    expect(eskiler.length).toBeGreaterThan(0)
+    for (const yol of eskiler) expect(dilOnekiKarari({ yol }).tur, yol).toBe('eski-adres')
+    for (const yol of [...GONE_ADRESLERI].filter(tekParca)) expect(dilOnekiKarari({ yol }).tur, yol).toBe('gone')
+  })
+})
