@@ -34,13 +34,16 @@ describe('KTL-240 (OPS-851 ağırlık) ve KTL-242 (OPS-852 boşaltma) paketi', (
     expect(m851.satirlar.every((s: { alan: string }) => s.alan === 'weight_kg')).toBe(true)
   })
 
-  it('852: yalnız 50 serisi üç model, 24 hücre, hepsi boşaltılır, değerler gürültü noktası', () => {
-    expect(m852.satirlar).toHaveLength(24)
-    expect(new Set(m852.satirlar.map((s: { sku: string }) => s.sku))).toEqual(new Set(['SEA-51501000', 'SEA-51502000', 'SEA-51502003']))
+  it('852: 50 serisi üç model 24 hücre + 51302000 akım, 25 satır, hepsi boşaltılır, değerler gürültü noktası', () => {
+    expect(m852.satirlar).toHaveLength(25)
+    expect(new Set(m852.satirlar.map((s: { sku: string }) => s.sku))).toEqual(new Set(['SEA-51501000', 'SEA-51502000', 'SEA-51502003', 'SEA-51302000']))
     expect(m852.satirlar.every((s: { yeni: unknown }) => s.yeni === null)).toBe(true)
     const t = m852.satirlar.filter((s: { hedef: string; sku: string }) => s.hedef === 'canli' && s.sku === 'SEA-51502000')
     expect(Object.fromEntries(t.map((s: { alan: string; eski: number }) => [s.alan, s.eski]))).toEqual({ max_delivery_m3h: 7950, min_delivery_m3h: 4935, max_static_pressure_pa: 1757, min_static_pressure_pa: 1300 })
-    expect(m852.satirlar.every((s: { alinti: string }) => /s\.20 NOISE LEVELS/.test(s.alinti))).toBe(true)
+    expect(m852.satirlar.filter((s: { sku: string }) => s.sku !== 'SEA-51302000').every((s: { alinti: string }) => /s\.20 NOISE LEVELS/.test(s.alinti))).toBe(true)
+    const akim = m852.satirlar.filter((s: { sku: string }) => s.sku === 'SEA-51302000')
+    expect(akim).toHaveLength(1)
+    expect([akim[0].hedef, akim[0].alan, akim[0].eski, akim[0].yeni]).toEqual(['canli', 'absorbed_current_a', 1.57, null])
   })
 
   it('eski değer kilitli: farklı değer varsa yazılmaz, yeniyse atlanır', () => {

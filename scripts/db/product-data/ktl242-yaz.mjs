@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * KTL-242 · OPS-852: SEAT 50 serisi üç modelde (51501000, 51502000, 51502003) gürültü ölçüm noktasından gelen azami/asgari debi ve basıncın BOŞALTILMASI
- * (canlı katalog_model.teknik 12 hücre + UnoPIM 12 hücre). Değerler seat-brochure-2024-11.pdf s.20 NOISE LEVELS tablosunun çalışma noktalarıdır; model başına
+ * (canlı katalog_model.teknik 12 hücre + UnoPIM 12 hücre) ve 51302000 canlı azami akımı 1,57 A (51301000 modelinin değeri; broşür 2,48 A, fiş 4,3 A, iki kaynak tutmuyor). Değerler seat-brochure-2024-11.pdf s.20 NOISE LEVELS tablosunun çalışma noktalarıdır; model başına
  * gerçek azami değer sayısal okunamıyor (s.9: yalnız seri tavanı 5000-15000 m3/h, 1700 Pa), bu yüzden doğrusu yazılmaz. Her satır eski değer KİLİTLİdir.
  * Tek canlı yazım yolu `katalog_yukle` (karar 413). Varsayılan KURU KOŞU; `--apply`/`--rollback` yalnız OPS penceresinde, Recep "yaz" dedikten sonra.
  * Veri `ktl242-manifest.json`, kurallar `ktl240-kurallar.mjs`, motor `ktl240-motor.mjs`.
  * OPS-ONAY-NO: 852
- * OPS-ONAY-MANIFEST-SHA256: 6336b659daec6a4318efc95ff17681cf6bf121d24188851470dc395fe796ee53
+ * OPS-ONAY-MANIFEST-SHA256: c5ff73e891b3208988c287417bb94d76b8349336aec4464505f26c62c5127c01
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl242-yaz.mjs --hedef canli|unopim --cikti <dizin> [--apply | --rollback <yedek.json>] [--beklenen-ozet <sha256>]
@@ -23,11 +23,11 @@ export const BAG = {
   manifestYolu: join(BURASI, 'ktl242-manifest.json'),
   kural: {
     alanlar: {
-      canli: ['max_delivery_m3h', 'min_delivery_m3h', 'max_static_pressure_pa', 'min_static_pressure_pa'],
+      canli: ['max_delivery_m3h', 'min_delivery_m3h', 'max_static_pressure_pa', 'min_static_pressure_pa', 'absorbed_current_a'],
       unopim: ['max_delivery_m3h', 'min_delivery_m3h', 'max_total_pressure_pa', 'min_static_pressure_pa'],
     },
     beklenenSayim: {
-      'canli/max_delivery_m3h': 3, 'canli/min_delivery_m3h': 3, 'canli/max_static_pressure_pa': 3, 'canli/min_static_pressure_pa': 3,
+      'canli/max_delivery_m3h': 3, 'canli/min_delivery_m3h': 3, 'canli/max_static_pressure_pa': 3, 'canli/min_static_pressure_pa': 3, 'canli/absorbed_current_a': 1,
       'unopim/max_delivery_m3h': 3, 'unopim/min_delivery_m3h': 3, 'unopim/max_total_pressure_pa': 3, 'unopim/min_static_pressure_pa': 3,
     },
   },
