@@ -1,9 +1,11 @@
 import { cleanup, configure, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+
 import type { HesapAdresi } from '@/lib/hesap/adres'
 import type { HesapFaturaProfili } from '@/lib/hesap/fatura-profili'
 import { hata, type HesapHataKodu } from '@/lib/hesap/ortak'
+
 import { hesapMetniDilden } from './dilden-metin'
 import { HesapSayfasi, type HesapSayfasiProps } from './hesap-sayfasi'
 import { HESAP_SEKMELERI, type HesapSekmesi } from './sekmeler'
@@ -54,7 +56,7 @@ const PROFIL: HesapFaturaProfili = {
 
 const eylem = vi.fn(async () => ({ tur: 'tamam' as const }))
 const EYLEMLER = {
-  adresEylemleri: { kaydet: eylem, sil: eylem, varsayilanYap: eylem },
+  adresEylemleri: { kaydet: eylem, sil: eylem },
   faturaEylemleri: { kaydet: eylem, sil: eylem, varsayilanYap: eylem },
 }
 

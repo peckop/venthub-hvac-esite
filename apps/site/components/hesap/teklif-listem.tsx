@@ -1,13 +1,15 @@
 'use client'
 
 import { useId } from 'react'
+
 import { Button } from '@/components/ds/button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { PhotoStage } from '@/components/ds/photo/PhotoStage'
 import type { Dil } from '@/lib/dil'
 import { kalemAdi, kalemAdresi, type ListeKalemi } from '@/lib/teklif/liste-deposu'
+
 import { BosDurum } from './bos-durum'
-import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
+import { type HesapAnahtari, type HesapMetni,hesapMetni } from './metin'
 import { sekmeHref } from './sekmeler'
 import { useTeklifKalemleri } from './teklif-kalemleri'
 

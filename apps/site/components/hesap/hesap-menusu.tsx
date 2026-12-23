@@ -1,6 +1,6 @@
-import { HESAP_SEKMELERI, SEKME_ANAHTARLARI, rozetHarfleri, sadeEtiket, sekmeHref, type HesapSekmesi } from './sekmeler'
-import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
 import { Cikis } from './cikis'
+import { type HesapAnahtari, type HesapMetni,hesapMetni } from './metin'
+import { HESAP_SEKMELERI, type HesapSekmesi,rozetHarfleri, sadeEtiket, SEKME_ANAHTARLARI, sekmeHref } from './sekmeler'
 import { TeklifSayisi } from './teklif-kalemleri'
 
 /**

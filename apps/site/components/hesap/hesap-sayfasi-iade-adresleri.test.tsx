@@ -59,7 +59,7 @@ const props: HesapSayfasiProps = {
   urunlerHref: null,
   teklifIsteHref: null,
   destekHref: null,
-  adresEylemleri: { kaydet: eylem, sil: eylem, varsayilanYap: eylem },
+  adresEylemleri: { kaydet: eylem, sil: eylem },
   faturaEylemleri: { kaydet: eylem, sil: eylem, varsayilanYap: eylem },
 }
 
