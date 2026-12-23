@@ -1,4 +1,4 @@
-import { type Dil, MOBIL_VARYANT_EKI } from '@/lib/dil'
+import { type Dil, MOBIL_VARYANT_EKI } from '../dil'
 import { ROTA_TABLOSU } from './tablo'
 import type { RotaKaydi } from './tipler'
 

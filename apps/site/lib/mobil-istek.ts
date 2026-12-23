@@ -7,7 +7,7 @@
  * tablet) telefon sayılmaz: bugünkü davranış (hidrasyondan sonra `matchMedia`) kalır.
  */
 
-const BOT = /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link preview|pinterest|headless|lighthouse|pagespeed|chrome-lighthouse|gtmetrix|yandex|duckduck|baidu|ahrefs|semrush|mj12|screaming frog/i
+const BOT = /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link preview|pinterest|yandex|duckduck|baidu|ahrefs|semrush|mj12|screaming frog/i
 const TELEFON_UA = /iPhone|iPod|Windows Phone|(?=.*Android)(?=.*\bMobile\b)|Opera Mini|IEMobile/i
 
 export function mobilIstekMi(basliklar: Headers): boolean {

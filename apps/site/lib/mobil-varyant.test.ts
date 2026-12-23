@@ -45,6 +45,10 @@ describe('mobilIstekMi', () => {
     expect(mobilIstekMi(bas({ 'user-agent': IPHONE, 'sec-ch-ua-mobile': '?0' }))).toBe(false)
     expect(mobilIstekMi(bas({}))).toBe(false)
   })
+  it('hız ölçüm araçları (Lighthouse, PageSpeed) bot sayılmaz: telefon UA\'sıyla telefon varyantını ölçer', () => {
+    const lh = 'Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36 Chrome-Lighthouse'
+    expect(mobilIstekMi(bas({ 'user-agent': lh }))).toBe(true)
+  })
   it('bot (Googlebot mobil dahil) HER ZAMAN masaüstü', () => {
     expect(mobilIstekMi(bas({ 'user-agent': GOOGLEBOT_MOBIL }))).toBe(false)
     expect(mobilIstekMi(bas({ 'user-agent': GOOGLEBOT_MOBIL, 'sec-ch-ua-mobile': '?1' }))).toBe(false)

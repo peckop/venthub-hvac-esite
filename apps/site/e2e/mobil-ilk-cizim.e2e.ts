@@ -56,6 +56,27 @@ test.describe('telefon (390 px) ilk çizim', () => {
   })
 })
 
+test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm → tr → trm)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, userAgent: IPHONE, isMobile: true, hasTouch: true })
+
+  test('gezinme çalışır, adresler gerçek dilde kalır, kabuk durumu ölçülür', async ({ page }) => {
+    await page.goto('/tr', { waitUntil: 'networkidle' })
+    // Kabuğun üst bandına işaret koy; kök düzen yeniden kurulursa işaret kaybolur (kabuk durumu: teklif listesi, kıyas tepsisi, açık panel).
+    await page.evaluate(() => document.querySelector('header')?.setAttribute('data-e2e-isaret', '1'))
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.locator('a[href^="/tr/urunler"]').first().click()
+    await page.waitForURL(/\/tr\/urunler/)
+    expect(new URL(page.url()).pathname).toMatch(/^\/tr\/urunler/)
+    expect(new URL(page.url()).pathname).not.toMatch(/\/(trm|enm)/)
+    const isaretSonra = await page.evaluate(() => document.querySelector('header')?.getAttribute('data-e2e-isaret') ?? null)
+    test.info().annotations.push({ type: 'kabuk-kalici', description: String(isaretSonra === '1') })
+    await page.goBack()
+    await page.waitForURL(/\/tr\/?$/)
+    expect(new URL(page.url()).pathname).not.toMatch(/\/(trm|enm)/)
+    await expect(page.locator('header').first()).toBeVisible()
+  })
+})
+
 test.describe('masaüstü (1366 px) değişmez', () => {
   test.use({ viewport: { width: 1366, height: 800 }, userAgent: MASAUSTU })
 
