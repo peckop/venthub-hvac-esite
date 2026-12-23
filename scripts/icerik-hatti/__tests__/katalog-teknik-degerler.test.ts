@@ -1,0 +1,132 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { ANAHTARLAR, argumanlar, geriAlmaKilidi, hedefSatirlar, hedefTeknik, kilit, ozet, paket, paketDenetle, sonDenetim, veriOku, yazilacaklar, yazimOnayi, yedekDenetle } from '../katalog-teknik-degerler.mjs'
+
+const KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
+type Satir = Record<string, unknown>
+const p = paket()
+const govde = { max_delivery_m3h: 120, insulation_class_x: 'korunur' }
+/** Canlıyı kurar: her paket modelinde yazılacak anahtarlar boş, gövde dolu. */
+const canliKur = (degis: (sku: string, s: Satir) => Satir = (_k, s) => s): Satir[] => [
+  ...[...p.keys()].map((sku, i) => degis(sku, { id: `id${i}`, sku, durum: 'yayinda', ad_tr: `ad ${sku}`, teknik: { ...govde } })),
+  { id: 'baska', sku: 'VRT-00000', durum: 'yayinda', ad_tr: 'B', teknik: { phase: '1' } },
+]
+const yedekKur = (kiraci = KIRACI) => ({ is: 'ops832', kiraci, satirlar: [...p.keys()].map((sku) => ({ sku, teknik: { ...govde } })) })
+const ilk = [...p.keys()][0]
+const ilkYama = p.get(ilk)!
+
+describe('katalog-teknik-degerler (OPS-832, KTL-231 dalga 1)', () => {
+  it('paket iç tutarlı; özet ve onay numarası başlıktaki ile aynı; yalnız izinli anahtarlar', () => {
+    const veri = veriOku()
+    expect(p.size).toBe(veri.model)
+    expect(p.size).toBeGreaterThan(700)
+    expect(paketDenetle(veri)).toEqual([])
+    const anahtarlar = new Set([...p.values()].flatMap((a) => Object.keys(a)))
+    for (const k of anahtarlar) expect(ANAHTARLAR, k).toContain(k)
+    const kaynak = readFileSync(join(__dirname, '..', 'katalog-teknik-degerler.mjs'), 'utf8')
+    expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*\r?$/m.exec(kaynak)?.[1]).toBe(ozet())
+    expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('832')
+  })
+
+  it('besleme kuralı: aralık min/max, tek sayı voltage_v, Δ/Y çifti 400+230; 50/60 Hz yazılmaz; VRT-41228..41231 pakette yok', () => {
+    expect(p.get('VRT-42207')).toMatchObject({ min_voltage_v: 220, max_voltage_v: 240, phase: '1', frequency_hz: 50 })
+    expect(p.get('VRT-42100')).toMatchObject({ voltage_v: 230, phase: '1', frequency_hz: 50 })
+    expect(p.get('VRT-42106')).toMatchObject({ voltage_v: 400, voltage_alt_v: 230, phase: '3', frequency_hz: 50 })
+    expect(p.get('VRT-41220')).toMatchObject({ min_voltage_v: 220, max_voltage_v: 240, phase: '1' })
+    expect(p.get('VRT-41220')).not.toHaveProperty('frequency_hz')
+    for (const s of ['VRT-41228', 'VRT-41229', 'VRT-41230', 'VRT-41231']) expect(p.has(s), s).toBe(false)
+    // canlıda dolu olan dar değerli 16 modelden biri (A-E 42259): besleme anahtarı pakette yok
+    expect(p.get('VRT-42259') ?? {}).not.toHaveProperty('voltage_v')
+  })
+
+  it('paket denetimi: biçim, aralık ve tutarsızlık hatalarını yakalar', () => {
+    const veri = veriOku()
+    const sat = (a: Satir) => ({ ...veri, satirlar: { ...veri.satirlar, [ilk]: a } })
+    expect(paketDenetle(sat({ yok_anahtar: 1 })).join()).toMatch(/izinli olmayan anahtar/)
+    expect(paketDenetle(sat({ phase: '2' })).join()).toMatch(/phase 2/)
+    expect(paketDenetle(sat({ weight_kg: 'x' })).join()).toMatch(/değeri geçersiz/)
+    expect(paketDenetle(sat({ min_voltage_v: 220 })).join()).toMatch(/birlikte olmalı/)
+    expect(paketDenetle(sat({ min_voltage_v: 240, max_voltage_v: 220 })).join()).toMatch(/küçük olmalı/)
+    expect(paketDenetle(sat({ voltage_v: 230, min_voltage_v: 220, max_voltage_v: 240 })).join()).toMatch(/birlikte yazılmaz/)
+    expect(paketDenetle(sat({ voltage_alt_v: 230 })).join()).toMatch(/tek başına/)
+    expect(paketDenetle(sat({ frequency_hz: 60 })).join()).toMatch(/yalnız 50/)
+    expect(paketDenetle(sat({})).join()).toMatch(/boş yama/)
+    expect(paketDenetle({ ...veri, model: veri.model + 1 }).join()).toMatch(/model sayısı/)
+  })
+
+  it('hedef teknik yalnız pakettekileri ekler; gövde birebir korunur', () => {
+    expect(hedefTeknik({ ...govde }, ilkYama)).toEqual({ ...govde, ...ilkYama })
+  })
+
+  describe('önceki değer kilidi', () => {
+    it('yazılacak anahtarlar boşsa temiz; kısmen yazılmış (hedefte) de kabul', () => {
+      expect(kilit(canliKur())).toEqual([])
+      expect(kilit(canliKur((k, s) => (k === ilk ? { ...s, teknik: { ...govde, ...ilkYama } } : s)))).toEqual([])
+      expect(kilit(canliKur((k, s) => (k === ilk ? { ...s, teknik: { ...govde, [Object.keys(ilkYama)[0]]: ilkYama[Object.keys(ilkYama)[0]] } } : s)))).toEqual([])
+    })
+    it('model yok, taslak, teknik nesne değil ya da dolu-farklı anahtar varsa durur', () => {
+      expect(kilit(canliKur().filter((s) => s.sku !== ilk)).join()).toMatch(/canlıda 0 satır/)
+      expect(kilit(canliKur((k, s) => (k === ilk ? { ...s, durum: 'taslak' } : s))).join()).toMatch(/yayında olmalı/)
+      expect(kilit(canliKur((k, s) => (k === ilk ? { ...s, teknik: null } : s))).join()).toMatch(/teknik nesne değil/)
+      const k0 = Object.keys(ilkYama)[0]
+      expect(kilit(canliKur((k, s) => (k === ilk ? { ...s, teknik: { ...govde, [k0]: 'BASKA' } } : s))).join()).toMatch(/değişmiş, yazılmaz/)
+    })
+  })
+
+  it('hedef satırlar yalnız sku ve teknik taşır; yalnız farklı olanlar yazılır; geri almada yedekteki nesne gelir', () => {
+    const canli = canliKur()
+    const h = hedefSatirlar(canli)
+    expect(h).toHaveLength(p.size)
+    expect(h.every((x) => Object.keys(x).sort().join() === 'sku,teknik')).toBe(true)
+    expect(h.every((x) => (x.teknik as Satir).max_delivery_m3h === 120)).toBe(true)
+    expect(yazilacaklar(h, canli)).toHaveLength(p.size)
+    expect(yazilacaklar(h, canliKur((k, s) => (k === h[0].sku ? { ...s, teknik: h[0].teknik } : s)))).toHaveLength(p.size - 1)
+    expect(hedefSatirlar(canli, yedekKur() as never)[0].teknik).toEqual({ ...govde })
+  })
+
+  describe('geri alma', () => {
+    it('canlı yedek ya da yedek+paket hedefiyse temiz; başka değerse hiçbiri yazılmaz', () => {
+      expect(geriAlmaKilidi(canliKur(), yedekKur())).toEqual([])
+      expect(geriAlmaKilidi(canliKur((_k, s) => ({ ...s, teknik: hedefTeknik(s.teknik as Satir, p.get(s.sku as string)!) })), yedekKur())).toEqual([])
+      expect(geriAlmaKilidi(canliKur((k, s) => (k === ilk ? { ...s, teknik: { ...govde, phase: 'x' } } : s)), yedekKur()).join()).toMatch(/geri alma yazılmaz/)
+    })
+    it('yedek bu işin yedeği olmalı; yazılacak anahtarlar yedekte boş', () => {
+      expect(yedekDenetle(yedekKur(), KIRACI)).toEqual([])
+      expect(yedekDenetle(yedekKur('baska'), KIRACI).join()).toMatch(/bu iş ya da kiracı için değil/)
+      expect(yedekDenetle({ ...yedekKur(), satirlar: yedekKur().satirlar.slice(1) }, KIRACI).join()).toMatch(/aynı değil/)
+      expect(yedekDenetle({ ...yedekKur(), satirlar: yedekKur().satirlar.map((s, i) => (i === 0 ? { ...s, ad_tr: 'x' } : s)) }, KIRACI).join()).toMatch(/dışında kolon/)
+      const k0 = Object.keys(ilkYama)[0]
+      expect(yedekDenetle({ ...yedekKur(), satirlar: yedekKur().satirlar.map((s, i) => (i === 0 ? { sku: s.sku, teknik: { [k0]: 'BASKA' } } : s)) }, KIRACI).join()).toMatch(/önceki durumda değil/)
+    })
+  })
+
+  describe('yazım onayı ve argümanlar', () => {
+    it('kuru koşu onay istemez; yazım özetsiz ya da yanlış özetle durur', () => {
+      expect(() => yazimOnayi({ yaz: false })).not.toThrow()
+      expect(() => yazimOnayi({ yaz: true })).toThrow(/YAZIM ONAYI YOK/)
+      expect(() => yazimOnayi({ yaz: true, 'beklenen-ozet': 'yanlis' })).toThrow(/eşleşmiyor/)
+    })
+    it('bilinmeyen ve değersiz bayrakta durur', () => {
+      expect(argumanlar(['--kiraci', 'k', '--yaz'])).toEqual({ yaz: true, kiraci: 'k' })
+      expect(() => argumanlar(['--geri-al=x'])).toThrow(/bilinmeyen argüman/)
+      expect(() => argumanlar(['--cikti'])).toThrow(/değer ister/)
+    })
+  })
+
+  describe('son denetim', () => {
+    const once = canliKur()
+    const hedef = new Map(hedefSatirlar(once).map((x) => [x.sku as string, x.teknik]))
+    const uygula = (s: Satir): Satir => (hedef.has(s.sku as string) ? { ...s, teknik: hedef.get(s.sku as string), updated_at: 't' } : s)
+    it('yalnız paket satırlarının teknik değeri değiştiyse temiz', () => {
+      expect(sonDenetim(once, once.map(uygula), hedef)).toEqual([])
+    })
+    it('paket dışı satır, başka kolon, kayıp satır ya da beklenmeyen teknik uyarır', () => {
+      const dogru = once.map(uygula)
+      expect(sonDenetim(once, dogru.map((s) => (s.id === 'baska' ? { ...s, teknik: { phase: '3' } } : s)), hedef).join()).toMatch(/beklenmeyen değişiklik \(teknik\)/)
+      expect(sonDenetim(once, dogru.map((s, i) => (i === 0 ? { ...s, ad_tr: 'z' } : s)), hedef).join()).toMatch(/beklenmeyen değişiklik \(ad_tr\)/)
+      expect(sonDenetim(once, dogru.slice(1), hedef).join()).toMatch(/satır sayısı/)
+      expect(sonDenetim(once, once, hedef).join()).toMatch(/teknik beklenen nesnede değil/)
+    })
+  })
+})
