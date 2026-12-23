@@ -9,6 +9,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4"
 import { TenantMismatchError, tenantFromVerifiedUser } from '../_shared/tenant.ts'
 import { kargoIptaliKarari, kargolamaKarari, monotonIhlaliMi, type KargoSatiri } from '../_shared/siparis_gecis.ts'
+import { takipBaglantisiNormal } from '../_shared/kargo_webhook_gecis.ts'
 
 /**
  * PostgREST dizisinden ilk profil satırını RUNTIME kontrolüyle daraltır.
@@ -215,6 +216,15 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: 'missing_fields', missing: [!order_id && 'order_id', !carrier && 'carrier', !tracking_number && 'tracking_number'].filter(Boolean) }), { status: 400, headers: { ...cors, 'Content-Type': 'application/json' } })
     }
 
+    // ── TAKİP BAĞLANTISI DOĞRULAMASI (ALT-396) ────────────────────────────────
+    // Bağlantı müşteriye Hesabım'da ve e-postada tıklanır gösterilir. Webhook yolu (shipping-webhook, ALT-138) aynı kuralı uygular:
+    // yalnız https + izinli taşıyıcı alan adı, kimlik bilgisi ve port yok. Geçersiz bağlantı SESSİZCE düşürülmez ve yazılmaz:
+    // yöneticiye 400 ile açık hata döner. Yazılan ve bildirime giden değer ham metin değil, normalleşmiş `URL.href`'tir.
+    const takipUrl: string | null = tracking_url ? takipBaglantisiNormal(tracking_url) : null
+    if (tracking_url && takipUrl === null) {
+      return jsonHata(400, 'invalid_tracking_url', 'Takip baglantisi gecersiz: https ve tasiyicinin kendi alan adi gerekir; kargo yazilmadi')
+    }
+
     // ── AYNI TAKİP NUMARASI BAŞKA BİR SİPARİŞTE Mİ? (T058-VH) ────────────────
     //
     // Denetim (2026-08-15 §4) toplu kargolamanın AYNI takip numarasını N siparişe
@@ -291,7 +301,7 @@ serve(async (req) => {
     const patchBody: Record<string, unknown> = {
       carrier,
       tracking_number,
-      tracking_url: tracking_url ?? null,
+      tracking_url: takipUrl,
     }
     if (isFirstShip) {
       patchBody['shipped_at'] = new Date().toISOString()
@@ -362,7 +372,7 @@ serve(async (req) => {
         const resp = await fetch(`${supabaseUrl}/functions/v1/shipping-notification`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${serviceKey}`, apikey: serviceKey },
-          body: JSON.stringify({ order_id, carrier, tracking_number, tracking_url, customer_email, customer_name, tenant_id: tenantId })
+          body: JSON.stringify({ order_id, carrier, tracking_number, tracking_url: takipUrl, customer_email, customer_name, tenant_id: tenantId })
         })
         interface ShippingNotifyResponse { disabled?: boolean; subject?: string; result?: { id?: string } }
         let j: ShippingNotifyResponse | null = null
