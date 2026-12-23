@@ -5,7 +5,7 @@
  * Her satır eski değer KİLİTLİdir. Tek canlı yazım yolu `katalog_yukle` (karar 413). Varsayılan KURU KOŞU; yazım ve geri alma bayrakları yalnız OPS penceresinde, Recep "yaz" dedikten sonra.
  * Veri `ops867-manifest.json`, kurallar `ops867-kurallar.mjs`, motor `ops867-motor.mjs`.
  * OPS-ONAY-NO: 867
- * OPS-ONAY-MANIFEST-SHA256: 9b63f5e9752912458e97e024f630e012fe0b0dc0ee2bfb930c1f590f95e38720
+ * OPS-ONAY-MANIFEST-SHA256: 039038bdeeb164651e7a4e5a9e99a53696e27e77b0e6ff878a76632e3056daad
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ops867-yaz.mjs --hedef canli|unopim --cikti <dizin> [yazım bayrağı | geri alma bayrağı <yedek.json>] [--beklenen-ozet <sha256>]
@@ -21,8 +21,8 @@ export const BAG = {
   betik: fileURLToPath(import.meta.url),
   manifestYolu: join(BURASI, 'ops867-manifest.json'),
   kural: {
-    alanlar: {"canli":["absorbed_current_a","max_absorbed_power_w","max_operating_temperature_c","min_operating_temperature_c","motor_life_h","size_a_mm","size_b_mm","size_c_mm","weight_kg"],"unopim":["absorbed_current_a","max_absorbed_power_w","max_operating_temperature_c","min_operating_temperature_c","size_a_mm","size_b_mm","size_c_mm","weight_kg"]},
-    beklenenSayim: {"canli/motor_life_h":59,"canli/max_operating_temperature_c":27,"unopim/max_operating_temperature_c":27,"canli/min_operating_temperature_c":27,"unopim/min_operating_temperature_c":27,"canli/absorbed_current_a":39,"unopim/absorbed_current_a":39,"canli/weight_kg":11,"unopim/weight_kg":11,"canli/max_absorbed_power_w":20,"unopim/max_absorbed_power_w":20,"canli/size_a_mm":8,"unopim/size_a_mm":8,"canli/size_b_mm":8,"unopim/size_b_mm":8,"canli/size_c_mm":8,"unopim/size_c_mm":8},
+    alanlar: {"canli":["max_operating_temperature_c","min_operating_temperature_c","motor_life_h","size_a_mm","size_b_mm","size_c_mm"],"unopim":["max_operating_temperature_c","min_operating_temperature_c","size_a_mm","size_b_mm","size_c_mm"]},
+    beklenenSayim: {"canli/motor_life_h":59,"canli/max_operating_temperature_c":27,"unopim/max_operating_temperature_c":27,"canli/min_operating_temperature_c":27,"unopim/min_operating_temperature_c":27,"canli/size_a_mm":8,"unopim/size_a_mm":8,"canli/size_b_mm":8,"unopim/size_b_mm":8,"canli/size_c_mm":12,"unopim/size_c_mm":12},
   },
 }
 export const ozet = () => manifestOzeti(BAG.manifestYolu)

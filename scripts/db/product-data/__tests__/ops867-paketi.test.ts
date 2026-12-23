@@ -1,7 +1,7 @@
 /**
- * OPS-867 paketi (teknik alanlar): (1) In-Line Fans 191875'te basılı çalışma sıcaklığı ve motor ömrü boş hücreleri; (2) SEAT ailesi (broşür Kasım 2024) boş/yanlış güç, akım, ağırlık.
- * İki hedef (canlı, UnoPIM). Burada manifest sayımı, özet, seri kuralları (CA ES 40.000 saat, sıcaklık yalnız sayısı basılı üç seri), akım için 400 V kuralı, STORM/JET'te
- * yalnız boş hücre, canlı/UnoPIM satır kümesi eşitliği, eski değer kilidi ve UnoPIM ölçü şekli (negatif sıcaklık dahil) ölçülür.
+ * OPS-867 paketi (teknik alanlar, OPS kapsam kilidi): (1) In-Line Fans 191875'te basılı çalışma sıcaklığı ve motor ömrü boş hücreleri; (2) Vorticel MP 8 modelin boş size_a/b/c_mm hücreleri;
+ * (3) KTL-178 kesin yanlış size_c_mm düzeltmeleri. İki hedef (canlı, UnoPIM). Burada manifest sayımı, özet, seri kuralları (CA ES 40.000 saat, sıcaklık yalnız sayısı basılı üç seri),
+ * canlı/UnoPIM satır kümesi eşitliği, eski değer kilidi ve UnoPIM ölçü şekli (negatif sıcaklık dahil) ölçülür.
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -24,11 +24,11 @@ describe('OPS-867 paketi', () => {
     expect(/OPS-ONAY-MANIFEST-SHA256: ([0-9a-f]{64})/.exec(b)?.[1]).toBe(manifestOzeti(BAG.manifestYolu))
   })
 
-  it('her satırda kaynak ve sayfa alıntısı var; sku biçimi VRT-nnnnn ya da SEA-nnnnnnnn', () => {
+  it('her satırda kaynak ve sayfa alıntısı var; yalnız VRT sku (SEAT bu pakette değil)', () => {
     for (const s of satirlar) {
       expect(s.kaynak.length).toBeGreaterThan(20)
       expect(s.alinti).toMatch(/^s\.\d+:/)
-      expect(s.sku).toMatch(/^(VRT-\d{5}|SEA-\d{8})$/)
+      expect(s.sku).toMatch(/^VRT-\d{5}$/)
     }
   })
 
@@ -43,6 +43,7 @@ describe('OPS-867 paketi', () => {
     }
     expect(canli.filter((s) => s.alan === 'motor_life_h')).toHaveLength(59)
     expect(uno.filter((s) => s.alan === 'motor_life_h')).toHaveLength(0)
+    expect(satirlar.filter((s) => s.alan === 'max_ambient_temp_c')).toHaveLength(0)
   })
 
   it('motor ömrü "en az" saat: CA ES (s.50) 40.000, diğer seriler 30.000; alıntı değeri doğrular', () => {
@@ -59,39 +60,31 @@ describe('OPS-867 paketi', () => {
     for (const s of satirlar.filter((q) => /temperature/.test(q.alan))) expect(s.kaynak).toMatch(/CA (V0|MD|ES) serisi/)
   })
 
-  it('SEAT akımı 400 V değeridir (230/400 satırında ikinci, 400/690 satırında birinci sayı)', () => {
-    const akim = satirlar.filter((s) => s.alan === 'absorbed_current_a')
-    expect(akim.length).toBeGreaterThan(0)
-    for (const s of akim) {
-      // 51302000 satırında baskı "130/400" yazıyor (230/400 baskı hatası gibi görünür); 400 V değeri ikinci sayı olduğundan kural aynı kalır
-      const m = /\| ([12]30\/400|400\/690|230|360\/460|220\/277) \| ([\d,./]+) \|/.exec(s.alinti)
-      expect(m, s.sku).not.toBeNull()
-      const sayilar = m![2].split('/').map((x) => Number(x.replace(',', '.')))
-      const beklenen = sayilar.length === 1 ? sayilar[0] : m![1] === '400/690' ? sayilar[0] : sayilar[1]
-      expect(s.yeni, s.sku).toBe(beklenen)
-    }
-  })
-
-  it('STORM ve JET\'te yalnız boş hücre (eski null); dolu hücreyi değiştirme yalnız SEAT genel (51/52) modellerinde', () => {
-    for (const s of satirlar.filter((q) => q.sku.startsWith('SEA-') && q.eski !== null)) expect(s.sku).toMatch(/^SEA-5[12]/)
-    for (const s of satirlar.filter((q) => /^SEA-[67]/.test(q.sku))) expect(s.eski).toBeNull()
-    expect(satirlar.filter((s) => s.eski !== null && s.alan === 'max_absorbed_power_w')).toHaveLength(0)
-  })
-
-  it('Vorticel MP: 8 modelin boş size_a/b/c_mm hücreleri (24 hücre), iki hedefte; değerler s.26 tablosu ve canlı çizimle aynı', () => {
+  it('Vorticel MP: 8 modelin boş size_a/b/c_mm hücreleri (24 hücre), iki hedefte; değerler s.26 tablosuyla aynı', () => {
     for (const hedef of ['canli', 'unopim']) {
-      const m = satirlar.filter((s) => s.hedef === hedef && /^size_[abc]_mm$/.test(s.alan))
+      const m = satirlar.filter((s) => s.hedef === hedef && /^size_[abc]_mm$/.test(s.alan) && s.eski === null)
       expect(m).toHaveLength(24)
-      for (const s of m) expect(s.eski).toBeNull()
     }
     const a = satirlar.find((s) => s.hedef === 'canli' && s.sku === 'VRT-42364' && s.alan === 'size_a_mm')!
     expect(a.yeni).toBe(760)
     expect(a.alinti).toBe('s.26: MP 606 | A 760 | B 630 | C 430 (mm)')
-    expect(unopimOlcu('size_a_mm', 380)).toEqual({ unit: 'MILLIMETER', amount: '380.0000', family: 'Length', base_data: '0.380000', base_unit: 'METER', symbol: 'mm' })
   })
 
-  it('canlı ve UnoPIM satır kümeleri sıcaklık ve SEAT alanlarında aynı model/alan kümesi', () => {
-    const anahtar = (k: S[]) => k.filter((s) => s.alan !== 'motor_life_h').map((s) => `${s.sku}/${s.alan}/${s.yeni}`).sort()
+  it('KTL-178 düzeltmeleri: 4 modelde size_c_mm eski değer kilitli, iki hedefte; 16156/16157 ve 16107-09 pakette yok', () => {
+    const duz = (h: string) => satirlar.filter((s) => s.hedef === h && s.eski !== null)
+    for (const h of ['canli', 'unopim']) {
+      expect(duz(h).map((s) => `${s.sku}/${s.alan}/${s.eski}/${s.yeni}`).sort()).toEqual([
+        'VRT-16153/size_c_mm/392/424',
+        'VRT-16155/size_c_mm/392/424',
+        'VRT-41219/size_c_mm/285/269',
+        'VRT-41459/size_c_mm/302/283',
+      ])
+    }
+    for (const sku of ['VRT-16156', 'VRT-16157', 'VRT-16107', 'VRT-16108', 'VRT-16109']) expect(satirlar.some((s) => s.sku === sku && s.alan === 'size_c_mm')).toBe(false)
+  })
+
+  it('canlı ve UnoPIM satır kümeleri (motor ömrü hariç) aynı model/alan/değer kümesi', () => {
+    const anahtar = (k: S[]) => k.filter((s) => s.alan !== 'motor_life_h').map((s) => `${s.sku}/${s.alan}/${s.eski}/${s.yeni}`).sort()
     expect(anahtar(uno)).toEqual(anahtar(canli))
   })
 
@@ -122,13 +115,12 @@ describe('OPS-867 paketi', () => {
     expect(canliUygula({ ip_rating: 'IP44' }, mn)).toEqual({ ip_rating: 'IP44', min_operating_temperature_c: -25 })
     expect(unopimUygula({}, mn).min_operating_temperature_c).toEqual({ unit: 'CELSIUS', amount: '-25.0000', family: 'Temperature', base_data: '248.150000', base_unit: 'KELVIN', symbol: '°C' })
     expect(unopimOlcu('max_operating_temperature_c', 50)).toMatchObject({ amount: '50.0000', base_data: '323.150000' })
-    expect(unopimOlcu('max_absorbed_power_w', 1100)).toEqual({ unit: 'WATT', amount: '1100.0000', family: 'Power', base_data: '1100.000000', base_unit: 'WATT', symbol: 'W' })
-    expect(unopimOlcu('absorbed_current_a', 4.35)).toMatchObject({ unit: 'AMPERE', family: 'Intensity', amount: '4.3500' })
+    expect(unopimOlcu('size_a_mm', 380)).toEqual({ unit: 'MILLIMETER', amount: '380.0000', family: 'Length', base_data: '0.380000', base_unit: 'METER', symbol: 'mm' })
     expect(() => unopimOlcu('motor_life_h', 30000)).toThrow(/bilinmeyen alan/)
-    const yanlisAkim = satirlar.find((q) => q.hedef === 'canli' && q.sku === 'SEA-51253000' && q.alan === 'absorbed_current_a')!
-    expect(yanlisAkim).toMatchObject({ eski: 0.7, yeni: 4.35 })
-    expect(hedefKarari(0.7, yanlisAkim).durum).toBe('yazilacak')
-    expect(hedefKarari(4.35, yanlisAkim).durum).toBe('zaten-yeni')
-    expect(hedefKarari(0.8, yanlisAkim).durum).toBe('beklenmeyen')
+    const c = satirlar.find((q) => q.hedef === 'canli' && q.sku === 'VRT-41219' && q.alan === 'size_c_mm')!
+    expect(c).toMatchObject({ eski: 285, yeni: 269 })
+    expect(hedefKarari(285, c).durum).toBe('yazilacak')
+    expect(hedefKarari(269, c).durum).toBe('zaten-yeni')
+    expect(hedefKarari(300, c).durum).toBe('beklenmeyen')
   })
 })
