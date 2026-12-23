@@ -3,9 +3,10 @@ import { NextResponse } from 'next/server'
 
 import { CEREZ_SECENEKLERI } from '@/lib/supabase/cerez-secenekleri'
 import { supabaseAuthIstemcisi } from '@/lib/supabase/auth-istemcisi'
-import { callbackIsle } from '@/lib/yetki/callback'
+import { callbackIsle, kodDegisimiDenenebilir } from '@/lib/yetki/callback'
 import { KURTARMA_CEREZ_ADI } from '@/lib/yetki/kurtarma-isareti'
 import { oranSiniri } from '@/lib/yetki/oran-siniri'
+import { oturumCerezAnahtari } from '@/lib/yetki/oturum-cerezi'
 
 /**
  * `GET /auth/callback` (dilsiz kök route handler; ALT-371 aşama 2b, plan §4). `proxy.ts` matcher'ı bu adresi dışlar
@@ -13,10 +14,13 @@ import { oranSiniri } from '@/lib/yetki/oran-siniri'
  * Yanıt hiçbir zaman önbelleğe alınmaz ve `Referer` taşımaz (adreste tek kullanımlık `code` var). Oturum çerezlerini SDK yazar:
  * yazımlar tamponlanır ve yanıta bu route ekler (başarısız değişimde hiçbir oturum çerezi yazılmaz).
  *
- * Uç sınırı: IP başına 10 dk'da 60 değişim denemesi; aşılırsa GoTrue'ya GİDİLMEZ ve giriş sayfasına `?hata=bag` ile dönülür
- * (geçersiz bağlantıyla aynı sonuç).
+ * Uç sınırı: kod değişimi denenebilir olan istekler için IP başına 10 dk'da 20 deneme VE site geneli 10 dk'da 60 deneme (Auth `/token`
+ * saatlik kotasını kod değişimlerinin tek başına bitirmesini önler; oturum yenilemenin kovasından AYRIDIR). Aşılırsa GoTrue'ya
+ * GİDİLMEZ ve giriş sayfasına `?hata=bag` ile dönülür (geçersiz bağlantıyla aynı sonuç).
  */
-export const CALLBACK_SINIRI = { uc: 'auth-callback', pencereMs: 600_000, azami: 60 } as const
+export const CALLBACK_SINIRI = { uc: 'auth-callback', pencereMs: 600_000, azami: 20 } as const
+export const CALLBACK_GENEL_SINIRI = { uc: 'auth-callback-genel', pencereMs: 600_000, azami: 60 } as const
+const GENEL_ANAHTAR_BASLIKLARI = new Headers({ 'x-real-ip': '192.0.2.2' })
 
 export const dynamic = 'force-dynamic'
 
@@ -35,7 +39,13 @@ export async function GET(istek: Request): Promise<Response> {
   const yazimlar: { name: string; value: string; options: Record<string, unknown> }[] = []
 
   let istemci: ReturnType<typeof supabaseAuthIstemcisi> | null = null
-  if (oranSiniri(CALLBACK_SINIRI, istek.headers).izin) {
+  // Kota YALNIZ gerçek bir kod değişimi denenecekse tüketilir (kod + PKCE doğrulayıcı çerezi var); boş/bozuk istek kotayı yakamaz.
+  // Site geneli tavan YALNIZ kod değişimlerinindir (yenileme kovasından ayrı): callback trafiği oturum yenilemeyi kilitleyemez.
+  if (
+    kodDegisimiDenenebilir(adres.searchParams, cerezler.getAll().map((c) => c.name), oturumCerezAnahtari(process.env.NEXT_PUBLIC_SUPABASE_URL)) &&
+    oranSiniri(CALLBACK_SINIRI, istek.headers).izin &&
+    oranSiniri(CALLBACK_GENEL_SINIRI, GENEL_ANAHTAR_BASLIKLARI).izin
+  ) {
     try {
       istemci = supabaseAuthIstemcisi({
         getAll: () => cerezler.getAll().map((c) => ({ name: c.name, value: c.value })),

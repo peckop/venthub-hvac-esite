@@ -1,4 +1,5 @@
 import { rotaAdresi } from '@/lib/rota'
+import { gunluk } from '@/lib/tazeleme/gunluk'
 
 import { CALLBACK_HATA_BAGLANTI, CALLBACK_HATA_PARAMETRESI } from './auth-sozlesmesi'
 import { guvenliHedef } from './istek-kapisi'
@@ -47,6 +48,19 @@ export interface CallbackSonucu {
 /** `code` üst uzunluğu: bundan uzunu GoTrue'ya hiç gitmez. */
 const KOD_UST_SINIRI = 2048
 
+/**
+ * Gerçek bir kod değişimi (Auth `/token` çağrısı) denenebilir mi: `code` var ve sınır içinde, `error`/`error_code` yok VE istekte PKCE
+ * doğrulayıcı çerezi var. Route paylaşımlı Auth kotasını YALNIZ bu doğruysa tüketir; boş/bozuk istek kotayı yakamaz.
+ */
+export function kodDegisimiDenenebilir(sorgu: URLSearchParams, cerezAdlari: readonly string[], oturumAnahtari: string | null): boolean {
+  const kod = sorgu.get('code')
+  if (sorgu.has('error') || sorgu.has('error_code') || kod === null || kod === '' || kod.length > KOD_UST_SINIRI) return false
+  if (oturumAnahtari === null) return false
+  // Tam ad: projenin oturum çerez anahtarı + (`-flow-<kimlik>`) + `-code-verifier`. Çerez SAHTELENEBİLİR (kalan sınır: yalnız IP başına
+  // 20 ve callback'e özel site tavanı 60 kod değişimi; oturum yenileme kovası etkilenmez).
+  return cerezAdlari.some((ad) => ad.startsWith(oturumAnahtari) && ad.endsWith('-code-verifier'))
+}
+
 export function callbackDili(sorgu: URLSearchParams): 'tr' | 'en' {
   return sorgu.get('dil') === 'en' ? 'en' : 'tr'
 }
@@ -74,7 +88,12 @@ export async function callbackIsle(girdi: CallbackGirdisi): Promise<CallbackSonu
   if (sonuc.data.redirectType === 'recovery') {
     const hedef = rotaAdresi('sabit', 'sifre-yenile', dil) ?? `/${dil}/auth/reset-password`
     const deger = kurtarmaIsaretiUret({ kullaniciKimligi: kullanici.id, anahtar: isaretAnahtari(girdi.isaretAnahtariHam), simdiMs: girdi.simdiMs })
-    return deger === null ? { tur: 'kurtarma', hedef } : { tur: 'kurtarma', hedef, isaret: { deger, omurSn: KURTARMA_OMRU_SN } }
+    if (deger === null) {
+      // Anahtar yok ya da kısa (fail-closed): oturum kurulur ama şifre yenileme hep "süresi dolmuş" der; sebebi günlükte görünür olsun (sır yok).
+      gunluk('uyari', 'auth-callback-isaret-uretilemedi')
+      return { tur: 'kurtarma', hedef }
+    }
+    return { tur: 'kurtarma', hedef, isaret: { deger, omurSn: KURTARMA_OMRU_SN } }
   }
   return { tur: 'giris', hedef: guvenliHedef(girdi.sorgu.get('next'), dil) }
 }
