@@ -8,7 +8,7 @@ import { modelListeAdlari } from './marka-on-eki'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri } from './kart-ozellikleri'
 import { KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
-import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, olcuOzeti, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
+import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, modelOlcuOzeti, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
 
 /**
  * Karşılaştır sayfasının verisi (URN-270, şartname KS-5, KS-6, KS-7; TSR-165). SAF + DI: okumalar `KarsilastirYukleyicileri` ile gelir
@@ -172,7 +172,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
       satirYaz('genel', adlar.genel, adlar.urun, i, seri === null ? null : (aileKisaAdi(seri, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)))
       const turDugumu = kategoriZinciri(agac, seri?.kategori_id ?? null).at(-1)
       satirYaz('genel', adlar.genel, adlar.tur, i, turDugumu === undefined ? null : dilAdi(turDugumu.ad_tr, turDugumu.ad_en, dil))
-      satirYaz('boyut', gruplar.find((x) => x.kod === 'boyut')?.ad ?? adlar.olculer, adlar.olculer, i, olcuOzeti(m.teknik, dil))
+      satirYaz('boyut', gruplar.find((x) => x.kod === 'boyut')?.ad ?? adlar.olculer, adlar.olculer, i, modelOlcuOzeti(m.teknik, seri?.olcu_cizimi, m.sku, dil))
       for (const s of digerOzellikSatirlari(m, sozluk, dil, etiketler, kodlar)) satirYaz('diger', adlar.diger, s.ad, i, s.v)
     }
     const pq = teknikEgri(m, kademeler[i] ?? [])

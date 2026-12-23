@@ -493,6 +493,24 @@ export function olcuOzeti(teknik: Json, dil: Dil): string | null {
 }
 
 /**
+ * Karşılaştır "Ölçüler" satırı (URN-330): önce modelin teknik `size_<harf>_mm` alanları (`olcuOzeti`); yoksa serinin ölçü çizimi tablosundaki
+ * (`katalog_aile.olcu_cizimi`, model sayfasındaki ölçü bölümüyle AYNI kaynak) bu modelin kaydı, aynı "A 159 · B 160 mm" biçiminde.
+ * Her ikisi de boşsa `null` (satır düşer; uydurma yok).
+ */
+export function modelOlcuOzeti(teknik: Json, olcuCizimi: unknown, sku: string, dil: Dil): string | null {
+  const teknikten = olcuOzeti(teknik, dil)
+  if (teknikten !== null) return teknikten
+  const o = olcuCizimiOku(olcuCizimi, dil)
+  const kayit = o?.modeller.find((m) => m.kod === sku)
+  if (o === null || kayit === undefined) return null
+  const parcalar = o.harf.flatMap((h) => {
+    const d = kayit.degerler[h]
+    return d === null || d === undefined ? [] : [`${h} ${typeof d === 'number' ? sayiYaz(d, dil) : d}`]
+  })
+  return parcalar.length === 0 ? null : `${parcalar.join(' · ')} ${o.birim}`
+}
+
+/**
  * "Diğer özellikler" (karşılaştır, KS-14; prototip `diger` grubu): türün teknik sözlüğünde yeri olmayan ama özellik sözlüğünde adı olan alanlar
  * (elektriksel koruma sınıfı, ErP uyumu, Ölçü A/B/C...). Sensör alanları (`*_sensor`) ve gerilim aralığı anahtarları (`max/min_voltage_v`) prototipte
  * ayrı ele alınır, burada yoktur. Tür sözlükte yoksa (veritabanı gruplaması) tüm alanlar zaten tabloda olduğundan boş döner.
