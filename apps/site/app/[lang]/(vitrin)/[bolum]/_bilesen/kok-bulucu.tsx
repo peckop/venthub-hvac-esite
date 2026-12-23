@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { Button } from '@/components/ds/button/Button'
+import { Chip } from '@/components/ds/surface/Chip'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { CategoryCard } from '@/components/ds/listing/CategoryCard'
 import { ProductCard } from '@/components/ds/listing/ProductCard'
@@ -52,6 +53,15 @@ export function secimiCoz(kod: string | null): ProductFinderSecim {
   return Object.keys(cevaplar).length > 0 ? { ...sonuc, c: cevaplar } : sonuc
 }
 
+/** Marka süzgeci (UK-26/27): adres parçası `#marka=vortice,seat`; küçük harf, boşluk tire. Marka kodu ya da adı eşleşir. */
+const markaAnahtari = (m: string): string => m.trim().toLocaleLowerCase('en-US').replace(/\s+/g, '-')
+export function markalariOku(parca: string): string[] {
+  const kaynak = parca.startsWith('#') ? parca.slice(1) : parca
+  const deger = new URLSearchParams(kaynak).get('marka')
+  return deger === null ? [] : deger.split(',').map(markaAnahtari).filter((m) => m !== '')
+}
+const markalarOku = (): string[] => (typeof window === 'undefined' ? [] : markalariOku(window.location.hash))
+
 const adresOku = (): string | null => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('b'))
 
 /** Adresin `b` değerini yazar; diğer sorgu ve parça korunur. */
@@ -71,19 +81,28 @@ export interface KokBulucuProps {
   /** Kart sözlük parçası (CategoryCard, ProductCard). */
   kartMetin: Record<string, string>
   yerel: string
+  /** Marka süzgeci çipi metni (`ds.marka-suz`, `ds.marka-suz-kaldir`). */
+  markaMetin: Record<string, string>
   /** Seçim yokken görünen bölüm ("Ne arıyorsunuz?" grup kartları, sunucudan). */
   varsayilan: React.ReactNode
 }
 
-export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, varsayilan }: KokBulucuProps) {
+export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, varsayilan }: KokBulucuProps) {
   const mobil = React.useContext(OlcuBaglam)
   const [secim, setSecim] = React.useState<ProductFinderSecim>({})
+  const [markalar, setMarkalar] = React.useState<string[]>([])
   // Adresten okuma yalnız istemcide (sunucu HTML'i seçimsizdir); geri/ileri düğmesi de aynı yoldan.
   React.useEffect(() => {
     setSecim(secimiCoz(adresOku()))
     const don = () => setSecim(secimiCoz(adresOku()))
+    const markaDon = () => setMarkalar(markalarOku())
+    markaDon()
     window.addEventListener('popstate', don)
-    return () => window.removeEventListener('popstate', don)
+    window.addEventListener('hashchange', markaDon)
+    return () => {
+      window.removeEventListener('popstate', don)
+      window.removeEventListener('hashchange', markaDon)
+    }
   }, [])
   const { paket, isGrup, gruplar } = veri.bulucu
   const sec = React.useCallback(
@@ -112,19 +131,42 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, varsayilan }: K
     }
   }, [hesap.props, isGrup, gruplar])
   const kod = secimiKodla(secim)
-  const secimVar = hesap.uyanlar !== null
-  const uyanlar = hesap.uyanlar ?? []
-  const sayilar = hesap.turSayilari ?? {}
+  const urunBy = React.useMemo(() => new Map(veri.urunler.map((u) => [u.sku, u])), [veri.urunler])
+  const markaVar = markalar.length > 0
+  const markaUyar = (u: KokUrunu | undefined): boolean => u !== undefined && (!markaVar || (u.marka !== undefined && markalar.includes(markaAnahtari(u.marka))))
+  // Marka süzgeci tek başına da sonuç üretir (seçim yoksa tüm ürünler markaya göre); seçim varsa seçimin sonucu markaya göre süzülür.
+  const ham = hesap.uyanlar ?? (markaVar ? veri.urunler.map((u) => u.sku) : null)
+  const uyanlar = ham === null ? [] : markaVar ? ham.filter((sku) => markaUyar(urunBy.get(sku))) : ham
+  const secimVar = ham !== null
+  const sayilar: Record<string, number> = markaVar
+    ? uyanlar.reduce<Record<string, number>>((s, sku) => {
+        const tur = urunBy.get(sku)?.tur
+        return tur === undefined ? s : { ...s, [tur]: (s[tur] ?? 0) + 1 }
+      }, {})
+    : (hesap.turSayilari ?? {})
   const turSirasi = Object.keys(sayilar).sort((a, b) => (sayilar[b] ?? 0) - (sayilar[a] ?? 0))
   const urunGoster = secimVar && uyanlar.length > 0 && (uyanlar.length <= URUN_SINIRI || turSirasi.length === 1)
   const bos = secimVar && secim.c?.['debi'] != null && uyanlar.length === 0
   const turBy = React.useMemo(() => new Map(veri.turler.map((t) => [t.id, t])), [veri.turler])
-  const urunBy = React.useMemo(() => new Map(veri.urunler.map((u) => [u.sku, u])), [veri.urunler])
   const doldur = (sablon: string | undefined, d: Record<string, string>): string => Object.entries(d).reduce((m, [a, v]) => m.split(`{${a}}`).join(v), sablon ?? '')
   const debiKaldir = () => sec({ ...secim, c: { ...(secim.c ?? {}), debi: null } })
 
+  const markaKaldir = () => {
+    const url = new URL(window.location.href)
+    window.history.replaceState(null, '', `${url.pathname}${url.search}`)
+    setMarkalar([])
+  }
+  const markaAdi = (anahtar: string): string => veri.urunler.find((u) => u.marka !== undefined && markaAnahtari(u.marka) === anahtar)?.marka ?? anahtar
+
   return (
     <>
+      {markaVar ? (
+        <div data-marka-suz="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
+          <Chip secili aria-label={markaMetin['ds.marka-suz-kaldir'] ?? ''} onClick={markaKaldir} style={{ minWidth: 160 }}>
+            {(markaMetin['ds.marka-suz'] ?? '').split('{m}').join(markalar.map(markaAdi).join(', '))} ✕
+          </Chip>
+        </div>
+      ) : null}
       <ProductFinder kip="is" mobil={mobil} metin={bulucuMetin} onSecim={sec} style={BULUCU_STILI} {...props} />
       {!secimVar ? varsayilan : null}
       {urunGoster ? (

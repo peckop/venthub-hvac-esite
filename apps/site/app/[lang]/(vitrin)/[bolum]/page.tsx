@@ -22,6 +22,7 @@ import { karsilastirGovdesi } from './_bilesen/karsilastir'
 import { markalarGovdesi } from './_bilesen/markalar-govdesi'
 import { siteHaritasiGovdesi } from './_bilesen/site-haritasi'
 import { uygulamaAlanlariGovdesi } from './_bilesen/uygulama-alanlari'
+import { kokBulucuVerisi } from './_bilesen/kok-bulucu-veri'
 import { urunlerKokuGovdesi } from './_bilesen/urunler-koku'
 
 /**
@@ -170,5 +171,7 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
     MARKA_YUKLEYICILERI.seriler(),
     MARKA_YUKLEYICILERI.markalar(),
   ])
-  return urunlerKokuGovdesi(lang, kokGruplari(agac, lang, modelSayisiHaritasi(sayimlar), seriler, markalar))
+  const gruplar = kokGruplari(agac, lang, modelSayisiHaritasi(sayimlar), seriler, markalar)
+  // Ürün bulucu (URN-314): okuma hatası yükselir; veri yoksa (null) bulucu çizilmez, grup kartları aynen kalır.
+  return urunlerKokuGovdesi(lang, gruplar, await kokBulucuVerisi(lang, gruplar))
 }
