@@ -7,6 +7,7 @@ import {
   MODEL_GORSEL_KOLONLARI,
   MODEL_KOLONLARI,
   MODEL_OZET_KOLONLARI,
+  MODEL_SKU_KOLONLARI,
   type KatalogModel,
   type KatalogModelGorsel,
   type KatalogModelOzet,
@@ -30,7 +31,7 @@ export async function aileModelleri(supabase: SupabaseClient<Database>, aileId: 
  */
 export async function yayindakiSkular(supabase: SupabaseClient<Database>, skular: readonly string[]): Promise<string[]> {
   if (skular.length === 0) return []
-  const satirlar = await listeOku<{ sku: string }>('katalog_model', supabase.from('katalog_model').select('sku').in('sku', [...skular]).eq('durum', YAYINDA))
+  const satirlar = await listeOku('katalog_model', supabase.from('katalog_model').select(secim(MODEL_SKU_KOLONLARI)).in('sku', [...skular]).eq('durum', YAYINDA))
   return satirlar.map((s) => s.sku)
 }
 
