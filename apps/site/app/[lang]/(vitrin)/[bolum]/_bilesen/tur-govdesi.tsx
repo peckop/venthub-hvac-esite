@@ -7,7 +7,7 @@ import { CategoryCard } from '@/components/ds/listing/CategoryCard'
 import type { Dil } from '@/lib/dil'
 import { kokGruplari, modelSayisiHaritasi, type KokGrubu } from '@/lib/katalog/sayfa/icerik'
 import { ustMetni } from '@/lib/katalog/sayfa/grup-metin'
-import { kategoriSeviyesi } from '@/lib/katalog/sayfa/kategori-seviye'
+import { kategoriSeviyesi, yaprakKokMu } from '@/lib/katalog/sayfa/kategori-seviye'
 import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { suzgecGruplari, type TurSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi'
 import { turBulucuMetni, turMetniDilden, turSayfaMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
@@ -180,6 +180,9 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
   const urunlerBag = urunlerAdresi === null ? {} : { href: urunlerAdresi }
   const grup = gruplar.find((g) => g.turler.some((t) => t.href === veri.adres)) ?? null
   const oteki = (grup?.turler ?? []).filter((t) => t.href !== veri.adres && t.modelSayisi > 0 && t.href !== undefined).slice(0, 6)
+  // URN-339: yaprak kökte grup ile tür AYNI sayfadır; kırıntıda ad iki kez yazılmaz, "geri" Ürünler köküne gider, "grup" kartı kendine dönmez.
+  const yaprak = grup !== null && yaprakKokMu(grup)
+  const grupHalkasi = grup === null || yaprak ? [] : [{ ad: grup.ad, ...(grup.href === undefined ? {} : { href: grup.href }) }]
 
   return (
     <SayfaKabi tur="kategori" telefonBitisik>
@@ -187,8 +190,8 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           Yapışkan şeridin üst kutusu sayfa sütunudur (TSR-182). */}
       <TurSerit
         ad={veri.ad}
-        konum={[{ ad: sz['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, { ad: grup?.ad ?? '', ...(grup?.href === undefined ? {} : { href: grup.href }) }, { ad: veri.ad }].filter((k) => k.ad !== '')}
-        geri={grup === null ? { ad: urunlerAdi, ...urunlerBag } : { ad: grup.ad, ...(grup.href === undefined ? {} : { href: grup.href }) }}
+        konum={[{ ad: sz['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, ...grupHalkasi, { ad: veri.ad }].filter((k) => k.ad !== '')}
+        geri={grup === null || yaprak ? { ad: urunlerAdi, ...urunlerBag } : { ad: grup.ad, ...(grup.href === undefined ? {} : { href: grup.href }) }}
         urunlerAdi={m.urunler}
         modellerAdi={m.modeller}
         metin={ustMetni(dil)}
@@ -238,7 +241,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           satirBaslik={doldur(m.siradaOteki, { grup: grup.ad })}
           liste={{ ad: sozluk(dil)['ss.listeye-git'] ?? '', alt: sozluk(dil)['ss.alt-teklif'] ?? '', bosGizle: true }}
           satirlar={oteki.flatMap((t) => (t.href === undefined ? [] : [{ ad: t.ad, alt: nModel(t.modelSayisi), href: t.href }]))}
-          eylemler={grup.href === undefined ? [] : [{ ad: doldur(m.siradaGrup, { grup: grup.ad }).replace(/\s*[→↑]\s*$/, ''), alt: m.siradaGrupAlt, href: grup.href }]}
+          eylemler={grup.href === undefined || yaprak ? [] : [{ ad: doldur(m.siradaGrup, { grup: grup.ad }).replace(/\s*[→↑]\s*$/, ''), alt: m.siradaGrupAlt, href: grup.href }]}
         />
       ) : null}
     </SayfaKabi>

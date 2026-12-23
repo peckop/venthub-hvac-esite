@@ -213,6 +213,45 @@ describe('TurGovdesi: düzeltme turu (doğrulayıcı şartlı onay)', () => {
   })
 })
 
+describe('TurGovdesi: yaprak kök (URN-339, grup ile tür aynı sayfa)', () => {
+  const YAPRAK = (ad: string): KokGrubu[] => [
+    { slug: 'nem', ad, href: '/tr/urunler/nem-alma-cihazlari', modelSayisi: 3, turler: [{ slug: 'nem', ad, href: '/tr/urunler/nem-alma-cihazlari', modelSayisi: 3, seriler: [] }] },
+  ]
+  const yaprakVeri = (): TurSayfasi => {
+    const modeller = [modeli('N1', 'nem', 'Vortice Deumido Nem Alma Cihazları'), modeli('N2', 'nem', 'Vortice Deumido Nem Alma Cihazları'), modeli('N3', 'nem', 'Vortice Deumido Nem Alma Cihazları')]
+    return {
+      ad: 'Nem Alma Cihazları', adres: '/tr/urunler/nem-alma-cihazlari', modelSayisi: 3,
+      seriler: [{ slug: 'nem', ad: 'Vortice Deumido Nem Alma Cihazları', kisaAd: 'Deumido', modelSayisi: 3 }],
+      seriGruplari: [{ anahtar: 'nem', ad: 'Vortice Deumido Nem Alma Cihazları', kisaAd: 'Deumido', modelSayisi: 3, seriSayisi: 1, seriSluglari: ['nem'] }],
+      modeller, sutunlar: ['debi', 'basinc', 'ses'], fark: null,
+      ozet: { cap: null, debi: '100', basinc: null, motor: 'AC' }, kapakFoto: null, sss: [],
+    }
+  }
+
+  it('kırıntıda tür adı TEK kez (grup halkası yok); kırıntı bağlantıları yalnız Anasayfa ve Ürünler', () => {
+    render(<TurGovdesi dil="tr" veri={yaprakVeri()} gruplar={YAPRAK('Nem Alma Cihazları')} agac={null} />)
+    const urunler = screen.getAllByRole('link', { name: sozluk('tr')['tx.e_urunler'] ?? '' })[0] as HTMLElement
+    const konum = urunler.closest('nav') as HTMLElement
+    expect(konum).not.toBeNull()
+    expect(konum.textContent?.split('Nem Alma Cihazları').length).toBe(2)
+    expect(within(konum).queryByRole('link', { name: 'Nem Alma Cihazları' })).toBeNull()
+  })
+
+  it('seri kartı adı DB ad_tr ile birebir ("Vortice Deumido Nem Alma Cihazları": marka öneki atılmaz, kısa ad Deumido kart başlığı olmaz)', () => {
+    render(<TurGovdesi dil="tr" veri={yaprakVeri()} gruplar={YAPRAK('Nem Alma Cihazları')} agac={null} />)
+    const kartlar = Array.from(document.querySelectorAll('#k-seriler li'))
+    expect(kartlar).toHaveLength(1)
+    expect(kartlar[0]?.textContent).toContain('Vortice Deumido Nem Alma Cihazları')
+  })
+
+  it('"Sırada ne var?": kendi sayfasına dönen grup kartı ve "öteki türler" satırı yok', () => {
+    render(<TurGovdesi dil="tr" veri={yaprakVeri()} gruplar={YAPRAK('Nem Alma Cihazları')} agac={null} />)
+    // Öteki tür ve grup kartı yok, liste kartı da boş listede gizli: bant hiç çizilmez; çizilirse bu iki metin yine olmamalı.
+    expect(document.body.textContent).not.toMatch(/grubundaki öteki türler/)
+    expect(document.querySelector('[data-vh-sonraki]')?.textContent ?? '').not.toContain('Nem Alma Cihazları grubu')
+  })
+})
+
 describe('TurGovdesi (EN): tekil sayaçlar', () => {
   it('tek seri ve tek model: "1 product" / "1 model" (çoğul "1 products" çıkmaz)', () => {
     const v = veri('Bathroom Fans', ['Punto', 'Vario'])
