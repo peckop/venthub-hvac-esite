@@ -74,7 +74,7 @@ export async function generateMetadata({ params }: SayfaParametreleri): Promise<
     if (adres !== null) languages[dil] = adres
   }
   // Model sekme başlığı (URN-252): marka öneki (ad markayla başlamıyorsa başa eklenir); yalnız başlık.
-  const baslik = cozum.tur === 'urun' ? await modelSekmeBasligi({ dil: lang, slug, ad: cozum.ad }) : cozum.ad
+  const baslik = await modelSekmeBasligi({ dil: lang, slug, ad: cozum.ad, tur: cozum.tur })
   const ustVeri: Metadata = { title: baslik, alternates: { canonical: cozum.adres, languages } }
   // Uygulama alanı (UA-136): sayfada çizilen hikâyeden description; hikâyesi yoksa yalnız title.
   const aciklama = await uygulamaAciklamasi({ dil: lang, adres: cozum.adres, tur: cozum.tur })

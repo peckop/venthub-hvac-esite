@@ -464,7 +464,8 @@ export async function modelGovdesiVarsa({ dil, slug, tur }: { dil: Dil; slug: st
  * Model sekme başlığı (URN-252): ad marka adıyla başlıyorsa olduğu gibi, başlamıyorsa marka başa eklenir ("Vortice Vort Quadro Evo QE 60 LL").
  * Yalnız başlık; model adı ve veri değişmez. Marka yoksa ad aynen. Model verisi gövdeyle AYNI önbellekli okumalardan gelir.
  */
-export async function modelSekmeBasligi({ dil, slug, ad }: { dil: Dil; slug: string; ad: string }): Promise<string> {
+export async function modelSekmeBasligi({ dil, slug, ad, tur }: { dil: Dil; slug: string; ad: string; tur: string }): Promise<string> {
+  if (tur !== 'urun') return ad
   return sekmeBasligiMarkali(ad, (await modelVerisiOku(dil, slug))?.marka?.ad)
 }
 
