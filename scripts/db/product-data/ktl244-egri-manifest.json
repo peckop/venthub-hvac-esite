@@ -1,5 +1,6 @@
 {
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "onay_karti": "OPS-855",
  "beklenen_satir": 61,
  "not": "KTL-244 eğri paketi: canlıda egri_pq boş kademeler; yalnız egri_pq yazılır (egri_pw yazılmaz). Eğri: Design İçerik prototipi (vortice-*.json egri), üretici baskısı grafiğinden vektör okuma. Her eğrinin ucu aynı kademenin üretici tablosuyla sınandı (debi ve basınç ≤%2; ya da ≤%5 ve basınç farkı ≤5 Pa). Paket birimi model: bir kademesi kalan model pakete girmez.",
  "kaynaklar": {

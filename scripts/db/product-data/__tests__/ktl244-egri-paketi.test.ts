@@ -109,7 +109,8 @@ describe('yazım onayı kapısı', () => {
   it('betik başlığındaki OPS-ONAY-MANIFEST-SHA256 diskteki manifestin özetiyle aynı', () => {
     const kaynak = readFileSync(join(dizin, 'ktl244-egri-yaz.mjs'), 'utf8')
     expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(kaynak)?.[1]).toBe(manifestOzeti())
-    expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('850')
+    expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('855')
+    expect(manifest.onay_karti).toBe('OPS-855')
   })
   it('--apply özetsiz durur; argümanlar doğrulanır', () => {
     expect(() => (yazimOnayi as (...a: unknown[]) => void)({ apply: true, rollback: false }, {}, undefined)).toThrow()

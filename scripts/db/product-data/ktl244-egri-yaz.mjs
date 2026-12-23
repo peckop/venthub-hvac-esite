@@ -5,8 +5,8 @@
  * Recep "yaz" dedikten sonra, `--beklenen-ozet <sha256>` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz).
  * Yalnız egri_pq yazılır (egri_pw yazılmaz). Eğri, aynı kademenin üretici tablosuyla sınanmıştır (kurallar dosyasındaki OPS eşiği); canlı tablo değeri sınamadan farklıysa yazım durur.
  * Geri alma: `--rollback --yedek <yedek.json>`: manifestteki satırlar yazım öncesi değerine döner (egri_pq boşa).
- * OPS-ONAY-NO: 850
- * OPS-ONAY-MANIFEST-SHA256: ff7ff41ee5842317d80ebd861b435f0ee76f5d1db1ca17ca3e44474447d21e7d
+ * OPS-ONAY-NO: 855
+ * OPS-ONAY-MANIFEST-SHA256: 5472a29d23b154c324904c4bc589562cf7df6309798d89fec9727c16efea5586
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl244-egri-yaz.mjs --cikti <dizin> [--apply | --rollback --yedek <yedek.json>] [--beklenen-ozet <sha256>]
