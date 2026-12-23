@@ -103,7 +103,7 @@ describe('INV-QUOTE-KABUL-ISTEMCI-1 · son tanım', () => {
     let son: { ad: string; govde: string } | undefined
     for (const ad of adlar) {
       const kod = kodMetni(lf(path.join(MIG_DIZINI, ad)))
-      const m = /(?:create\s+policy|alter\s+policy)\s+quotes_update\s+on\s+public\.venthub_quotes[^;]*?with\s+check/is.exec(kod)
+      const m = /(?:create\s+policy|alter\s+policy)\s+quotes_update\s+on\s+public\.venthub_quotes[^;]*?with\s+check/i.exec(kod)
       if (m) son = { ad, govde: withCheckGovdesi(kod.slice(m.index)) }
     }
     expect(son, 'quotes_update WITH CHECK tanimi bulunamadi (bos evren)').toBeDefined()
