@@ -459,8 +459,10 @@
 
 .vh-auth [data-tek='1'] .auth-baslik {
   flex: 1;
-  font-size: 26px;
-  line-height: 1;
+  /* STS-66 (2. tur, ölçüm 23 Aralık): prototip harfi 1366'da 24 px / 800, kutu 26 yüksek kalır; telefonda 18 px, kutu 20. */
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 26px;
 }
 
 /* "Hesap aç" düğmesi 398×48 (prototip kabul ölçümü; giriş düğmesi 44 kalır). */
@@ -528,5 +530,10 @@
 
   .vh-auth [data-tek='1'] .auth-dugme-ana {
     min-height: var(--hedef-min, 44px);
+  }
+
+  .vh-auth [data-tek='1'] .auth-baslik {
+    font-size: 18px;
+    line-height: 20px;
   }
 }
