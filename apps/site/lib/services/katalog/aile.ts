@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import { YAYINDA, listeOku, secim, slugKolonu, tekilOku } from './sorgu'
-import { AILE_KOLONLARI, AILE_SAYIM_KOLONLARI, AILE_TUR_KOLONLARI, type KatalogAile, type KatalogKategoriSayimi } from './tipler'
+import { AILE_KOLONLARI, AILE_SAYIM_KOLONLARI, AILE_TUR_KOLONLARI, type KatalogAile, type KatalogKategoriSayimi, type KatalogSayimSerisi } from './tipler'
 
 /**
  * Sayım okumasının sayfa boyutu. PostgREST tek istekte en çok 1000 satır döndürür ve fazlasını SESSİZCE keser (hata vermez); 500, o
@@ -79,11 +79,16 @@ function turAnahtari(tur: number | null | undefined): number {
  * olmalıdır (modeli kalmayan seri sayıma girmez, kapağıyla da temsil etmez). Boş ya da yalnız boşluktan oluşan kapak boştur. Model görseline
  * inilmez (ek okuma ister).
  *
+ * SERİLER (URN-244, menünün "Kategoriler" seri kademesi): AYNI sorgudan her kategorinin kendi yayındaki ve modeli olan serileri de gelir (kimlik, kod, iki dilin ad ve
+ * kısa adı, iki dilin slug'ı, ham kapak, model sayısı), tür sayfasındaki sırayla (`turSirasiylaDiz`). Yeni sorgu ve yeni kolon izni yok: hepsi `AILE_KOLONLARI`
+ * içindeki kolonlardır; ağır `seri_kaydi` (kısa ad yedeği) ve marka adı (ayrı tablo) menü okumasına ALINMAZ. Dil seçimi ve adres kurucudadır (`lib/katalog/menu`).
+ *
  * TAZELEME: kapak seçimi serinin `sira`, `tur_sira` (KTL-225, URN-337: tür sayfasındaki sıra; 0 = sıra verilmemiş, sonda) ve `kod` değerine bağlıdır;
  * `esleme.ts` `MENU_AILE_ALANLARI` bu alanları da içerir (ALT-327, #3061), yani yalnız sırası değişen seri de `liste(menu)`yu tazeler.
  */
 export async function kategoriModelSayilari(supabase: SupabaseClient<Database>): Promise<KatalogKategoriSayimi[]> {
   const sayilar = new Map<string, number>()
+  const seriler = new Map<string, Array<{ tur_sira: number; seri: KatalogSayimSerisi }>>()
   const kapaklar = new Map<string, { yol: string; tur: number }>()
   const gorulen = new Set<string>()
   for (let bas = 0; ; bas += SAYIM_SAYFA_BOYUTU) {
@@ -105,6 +110,24 @@ export async function kategoriModelSayilari(supabase: SupabaseClient<Database>):
       const model = aile.katalog_model.length
       if (model === 0) continue
       sayilar.set(aile.kategori_id, (sayilar.get(aile.kategori_id) ?? 0) + model)
+      seriler.set(aile.kategori_id, [
+        ...(seriler.get(aile.kategori_id) ?? []),
+        {
+          tur_sira: aile.tur_sira,
+          seri: {
+            id: aile.id,
+            kod: aile.kod,
+            ad_tr: aile.ad_tr,
+            ad_en: aile.ad_en,
+            kisa_ad_tr: aile.kisa_ad_tr,
+            kisa_ad_en: aile.kisa_ad_en,
+            slug_tr: aile.slug_tr,
+            slug_en: aile.slug_en,
+            kapak_gorsel_yol: aile.kapak_gorsel_yol,
+            model_sayisi: model,
+          },
+        },
+      ])
       // Sayfalar tek bir tam sıradadır (sira, kod, id); kategoride dolu kapak, tür sayfasındaki seri sırasıyla (`turSirasiylaDiz`: tur_sira > 0 önce, 0 sonda,
       // eşitlikte bu okuma sırası) ilk olandır: yalnız KESİN daha önde olan aday öncekinin yerini alır.
       if (aile.kapak_gorsel_yol !== null && aile.kapak_gorsel_yol.trim() !== '') {
@@ -116,6 +139,12 @@ export async function kategoriModelSayilari(supabase: SupabaseClient<Database>):
     if (sayfa.length < SAYIM_SAYFA_BOYUTU) break
   }
   return [...sayilar]
-    .map(([kategori_id, model_sayisi]) => ({ kategori_id, model_sayisi, kapak_gorsel_yol: kapaklar.get(kategori_id)?.yol ?? null }))
+    .map(([kategori_id, model_sayisi]) => ({
+      kategori_id,
+      model_sayisi,
+      kapak_gorsel_yol: kapaklar.get(kategori_id)?.yol ?? null,
+      // Tür sayfasındaki seri sırası (`turSirasiylaDiz`): okuma sırası `sira, kod, id`dir, dizme kararlıdır. Sıralama anahtarı çıktıya sızmaz.
+      seriler: turSirasiylaDiz(seriler.get(kategori_id) ?? []).map((x) => x.seri),
+    }))
     .sort((a, b) => (a.kategori_id < b.kategori_id ? -1 : a.kategori_id > b.kategori_id ? 1 : 0))
 }

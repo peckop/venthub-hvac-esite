@@ -296,7 +296,8 @@ export const kategoriSerileriYukle = cache(async (kategoriId: string) =>
 )
 
 /**
- * Kategori başına yayındaki model sayısı ve seri kapağı (URN-213, mega menü): tek sorguda seri (`katalog_aile`: kategori, kapak) ve gömülü model kimlikleri
+ * Kategori başına yayındaki model sayısı, seri kapağı ve (URN-244, menünün seri kademesi) kategorinin serileri (kimlik, ad, kısa ad, slug, kapak, model sayısı;
+ * AYNI sorgudan, yeni okuma yok; seri adı, kısa adı ve slug'ı `esleme.ts` `MENU_AILE_ALANLARI`nda henüz yoktur, değişimleri 24 saat emniyetine kadar bekler) (URN-213, mega menü): tek sorguda seri (`katalog_aile`: kategori, kapak) ve gömülü model kimlikleri
  * (`katalog_model(id)`, sayıyı dizi uzunluğu verir). Okunan tablolar: `katalog_aile` ve `katalog_model` (yayın durumu sayıma girer: seri ve model olayı
  * sayıyı değiştirir). Etiket YALNIZ `liste(menu)` (iki dil; neden ve tablo eşlemesi dosya başında): `liste(urun)` ve `liste(aile)` taşımaz. Dil bağımsızdır
  * (sayılar dile göre değişmez). Kategori ağacı (ad, adres, sıra, görsel) ayrı okumadır (`menuKategoriAgaciYukle`); menüyü ikisinden kuran `lib/katalog/menu`dur.
