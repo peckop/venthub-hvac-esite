@@ -97,10 +97,17 @@ export const trEk = {
   // Model sayfası Ses bölümü (URN-260): prototipin notu ("3 m uzaklıkta") her modele aynı uzaklığı yazıyordu; kataloglarda uzaklık 1, 1,5, 2 ya da 3 m
   // olarak değişiyor ve modelde saklanmıyor. Ölçülmemiş uzaklık yazılmaz: not uzaklığı söylemez.
   'ses.deger-notu-katalog': 'Değerler üretici kataloğundan alınmıştır; ses basıncının ölçüm uzaklığı katalogdaki koşula bağlıdır.',
+  // URN-341: ölçüm mesafesi kademe verisinden gelir (prototipten bilinçli sapma).
+  'ses.etiket-lp': '{ad} · Lp',
+  'ses.etiket-lp-mesafe': '{ad} · Lp {m} m',
+  'ses.hucre-mesafe': '{v} ({m} m)',
+  'ses.baslik-mesafe': '{m} m · dB(A)',
+  'ses.oda-satiri': 'Katalog değeri',
+  'ses.deger-notu-mesafe': 'Değerler üretici kataloğundan alınmıştır; ses basıncı {m} m uzaklıkta verilmiştir.',
+  'ses.fark-alt-mesafe': '{cap} · {m} m',
   // Model sayfası kabul farkları (URN-281, MD-14/22/51): kapak çap çipi, garanti kaynağı doğrulanana kadar boş değer, belge isteği bağlantısı.
   'md.cap-cip': 'Ø {n} mm',
   'md.belge-iste-ok': 'Belge iste →',
-  'md.ses-3m': '3 m',
   // Bilgi Merkezi liste sayfası (URN-204, BM-196, OPS hükmü 3): `tx.e_destekKisa` ve `tx.e_destekAraPhN` destek ve belgeler sayfalarıyla ORTAK anahtardır ve EN değerleri
   // başka sayfanın cümlesiydi; bu sayfa kendi anahtarını kullanır. TR değerleri prototipin Bilgi Merkezi metniyle AYNIDIR (kasıtlı yineleme: `site-ek.test.ts` BM_TR_YINELEMESI).
   'ds.bm-liste-alt': 'Havalandırma ürünlerini seçerken sorulan soruların cevapları: nasıl çalışır, nasıl seçilir, nelere dikkat edilir.',
@@ -209,9 +216,15 @@ export const enEk = {
   'karsilastir.hata': 'The comparison data could not be loaded right now. Check your connection and try again.',
   'karsilastir.diger-ozellikler': 'Other features',
   'ses.deger-notu-katalog': "Values are taken from the manufacturer's catalogue; the measurement distance of the sound pressure follows the catalogue's conditions.",
+  'ses.etiket-lp': '{ad} · Lp',
+  'ses.etiket-lp-mesafe': '{ad} · Lp {m} m',
+  'ses.hucre-mesafe': '{v} ({m} m)',
+  'ses.baslik-mesafe': '{m} m · dB(A)',
+  'ses.oda-satiri': 'Catalogue value',
+  'ses.deger-notu-mesafe': "Values are taken from the manufacturer's catalogue; the sound pressure is given at {m} m.",
+  'ses.fark-alt-mesafe': '{cap} · {m} m',
   'md.cap-cip': 'Ø {n} mm',
   'md.belge-iste-ok': 'Request a document →',
-  'md.ses-3m': '3 m',
   'ds.bm-liste-alt': 'Answers to the questions asked when choosing ventilation products: how they work, how to choose, and what to look out for.',
   'ds.bm-ara': 'Search articles',
   'ds.bm-bos': 'There are no articles at the moment.',
