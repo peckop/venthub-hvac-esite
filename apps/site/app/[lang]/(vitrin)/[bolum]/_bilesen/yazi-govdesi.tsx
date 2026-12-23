@@ -188,8 +188,8 @@ export function YaziGovdesi({
   return (
     <OlcuBaglam.Provider value={mobil}>
       <main id="icerik" data-tur="yazi" className={BM_SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
-        {/* BM (TSR-204, 1366): prototipte konum şeridi ile yazı arası 20 px (içerik kabı üst boşluğu); yeni `--bolum-ara` 56 kullanıyordu, h1 +36 px aşağıdaydı. Telefon ölçülmedi, değişmedi. */}
-        <div className="mx-auto flex w-full max-w-icerik flex-col" style={{ gap: mobil ? 'var(--bolum-ara, var(--bosluk-40))' : 'var(--bosluk-20)' }}>
+        {/* BM (TSR-204, 1366): prototipte konum şeridi ile yazı arası 20 px (içerik kabı üst boşluğu); yeni `--bolum-ara` 56 kullanıyordu, h1 +36 px aşağıdaydı. Telefonda prototip 10 px (h1 y168; yeni 56 ile y214 idi). */}
+        <div className="mx-auto flex w-full max-w-icerik flex-col" style={{ gap: mobil ? 'var(--bosluk-10)' : 'var(--bosluk-20)' }}>
           <div style={{ width: '100%', minWidth: 0, margin: '0 auto', marginTop: 'calc(-1 * var(--kapak-ust))' }}>
             <SectionRail
               mobil={mobil}
