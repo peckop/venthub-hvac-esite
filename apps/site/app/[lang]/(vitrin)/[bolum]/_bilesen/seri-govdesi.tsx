@@ -22,6 +22,8 @@ import { SeriSes } from './seri-ses'
 import { SeriSirada } from './seri-sirada'
 import { SeriSerit, SeriUst } from './seri-ust'
 import { BolumSutunu } from './bolum-sutunu'
+import { belgeDizini, seriKatalogu } from '@/lib/belgeler/veri'
+import { katalogAdimi } from '@/lib/katalog/sayfa/katalog-adimi'
 import type { KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
 import { katalogKipiHazirla, katalogKipiHazirMi, KatalogKipiSar, katalogSeriHavuzu } from './katalog-kipi-yuva'
 import { YapisalVeri } from './yapisal-veri'
@@ -102,8 +104,6 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
   const urunler = rotaAdresi('kok', 'urunler', dil)
   const urunlerBag = urunler === null ? {} : { href: urunler }
-  // "Kataloğu açın" (SR-90): katalog görüntüleyici gelene kadar belgeler sayfasına gider (rota tablosundan).
-  const belgelerAdresi = rotaAdresi('sabit', 'belgeler', dil)
   const marka = veri.marka?.ad
   // Başlık, kırıntı ve "… modelleri" kısa adla (SR-14/20/32/83: "Lineo Quiet"); kısa ad yoksa tam ad. Tam ad kapak görselinin alt metninde kalır.
   const gorunenAd = markasizAd(veri.kisaAd ?? veri.ad, marka)
@@ -189,6 +189,8 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
     modeller: katalogHavuzu ?? [],
     ...(veri.katalogSayfalari === undefined ? {} : { seriSayfalari: veri.katalogSayfalari }),
   })
+  // Sayfa sonu katalog adımı (URN-352): mod varsa modu açar; yoksa serinin katalog PDF'ini indirir; ikisi de yoksa adım çizilmez.
+  const katalogAdimiKarti = katalogAdimi(katalogYuvasi !== null, seriKatalogu(belgeDizini(), veri.kod), { ac: m.siradaKatalogAc, indir: m.siradaKatalogIndir })
 
   return (
     <SayfaKabi tur="aile" telefonBitisik>
@@ -325,7 +327,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
           ...(o.href === undefined ? {} : { href: o.href }),
         })).filter((o): o is typeof o & { href: string } => o.href !== undefined)}
         liste={{ ad: m.siradaListeyeGit, alt: m.siradaAltTeklif }}
-        katalog={{ ad: m.siradaKatalogAc, alt: m.siradaAltKatalog, ...(belgelerAdresi === null ? {} : { href: belgelerAdresi }) }}
+        {...(katalogAdimiKarti === null ? {} : { katalog: katalogAdimiKarti })}
         eylemler={[
           { ad: m.siradaModelSec.replace(/\s*[→↑]\s*$/, ''), alt: m.siradaAltModeller, hedef: 'k-modeller' },
           ...(veri.tur === null || veri.tur.href === undefined || turTum === null || veri.tur.seriSayisi - 1 <= otekiSeriler.length ? [] : [{ ad: turTum, alt: m.siradaAltTur, href: veri.tur.href }]),

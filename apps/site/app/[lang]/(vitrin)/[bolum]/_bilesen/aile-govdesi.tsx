@@ -19,6 +19,8 @@ import { AileUst, type AileUstSeri } from './aile-ust'
 import { BolumSutunu } from './bolum-sutunu'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { SayfaKabi } from './liste-bolumleri'
+import { belgeDizini, seriKatalogu } from '@/lib/belgeler/veri'
+import { katalogAdimi } from '@/lib/katalog/sayfa/katalog-adimi'
 import { katalogKipiModelleri } from '@/lib/katalog/sayfa/katalog-kipi'
 import { katalogKipiHazirla, katalogKipiHazirMi, KatalogKipiSar } from './katalog-kipi-yuva'
 import { YapisalVeri } from './yapisal-veri'
@@ -77,7 +79,6 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
   const terimler = terimListesi(dil, s['ds.rehberde-oku'])
   const urunler = rotaAdresi('kok', 'urunler', dil)
   const urunlerBag = urunler === null ? {} : { href: urunler }
-  const belgelerAdresi = rotaAdresi('sabit', 'belgeler', dil)
   const icerik = veri.icerik
   const markaAdi = veri.marka?.ad
   const doldur = seriMetniDoldur
@@ -113,6 +114,9 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
   const katalogVar = icerik?.katalogModu != null
   // Katalog modu (URN-324): düğme yalnız içerikte katalog modu varken ve zemin hazırken çizilir; havuz tüm alt serilerin modelleridir.
   const katalogYuvasi = katalogKipiHazirla({ dil, hazir: katalogHazir && katalogVar, baslik: aileMetni(icerik?.katalogModu?.baslik, dil) ?? undefined, modeller: katalogKipiModelleri(modeller, sutunlar) })
+  // Sayfa sonu katalog adımı (URN-352): mod varsa modu açar; yoksa alt serilerden ilkinin katalog PDF'ini indirir; ikisi de yoksa adım çizilmez.
+  const aileKatalogu = veri.seriler.map((x) => seriKatalogu(belgeDizini(), x.kod)).find((k) => k !== null) ?? null
+  const katalogAdimiKarti = katalogAdimi(katalogYuvasi !== null, aileKatalogu, { ac: m.siradaKatalogAc, indir: m.siradaKatalogIndir })
 
   // ---- kapak ----
   const kapakEtiketi = doldur(s['ds.aile-etiket'], { ad: veri.ad, n: String(veri.seriler.length) })
@@ -288,7 +292,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
             }))
             .filter((o): o is typeof o & { href: string } => o.href !== undefined)}
           liste={{ ad: m.siradaListeyeGit, alt: m.siradaAltTeklif }}
-          katalog={{ ad: m.siradaKatalogAc, alt: m.siradaAltKatalog, ...(belgelerAdresi === null ? {} : { href: belgelerAdresi }) }}
+          {...(katalogAdimiKarti === null ? {} : { katalog: katalogAdimiKarti })}
           eylemler={[
             { ad: m.siradaModelSec.replace(/\s*[→↑]\s*$/, ''), alt: m.siradaAltModeller, hedef: 'k-modeller' },
             ...(tur === null || tur.href === undefined || turTum === null || tur.seriSayisi - veri.seriler.length <= otekiSeriler.length ? [] : [{ ad: turTum, alt: m.siradaAltTur, href: tur.href }]),

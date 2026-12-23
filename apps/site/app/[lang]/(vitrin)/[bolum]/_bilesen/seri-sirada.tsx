@@ -6,13 +6,14 @@ import { NextSteps } from '@/components/ds/navigation/NextSteps'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/SectionRail'
 import { KabukListeBaglam, ListePaneliBaglam } from '@/components/kabuk/liste-saglayici'
+import type { KatalogAdimi } from '@/lib/katalog/sayfa/katalog-adimi'
+import { useKatalogKipiAc } from './katalog-kipi'
 import { listeUrunSayisi } from './liste-sayisi'
 
 /**
  * Seri sayfasının "Sırada ne var?" bandı (TSR-150, SR-89..92). Kartlar düğmedir (DS `NextSteps`): bağlantılı olanlar sayfa geçişiyle açılır
  * (`router.push`), `hedef` verilenler aynı sayfadaki bölüme kaydırır. Yalnız düz veri alır; sözlük metni sunucudan gelir. URN-260: "Teklif
- * listesine git (n ürün)" kabuktaki liste panelini açar, "Kataloğu açın" prototipteki yerinde durur (katalog sayfa görselleri yoksa alt satırı
- * boş-durum metni).
+ * listesine git (n ürün)" kabuktaki liste panelini açar. URN-352: katalog adımı mod varsa modu açar, yoksa PDF'i indirir, ikisi de yoksa çizilmez.
  */
 
 export interface SeriSiradaEylem {
@@ -49,10 +50,10 @@ export interface SeriSiradaProps {
     ilk?: boolean
   }
   /**
-   * "Kataloğu açın" kartı (SR-90): katalog görüntüleyici katalog sayfa görsellerini ister (seri içerik dosyası); o gelene kadar kart belgeler
-   * sayfasına gider (`href`, rota tablosundan); alt satırı boş-durum metnidir. `href` yoksa basınca bir şey açılmaz.
+   * Katalog adımı (URN-352; karar `katalogAdimi`): `ac` katalog modunu ilk sayfadan açar (kap yoksa basınca bir şey olmaz), `indir` serinin katalog
+   * PDF'ini yeni sekmede açar. Adım yoksa (mod da PDF de yok) `katalog` verilmez ve kart çizilmez.
    */
-  katalog?: { ad: string; alt: string; href?: string }
+  katalog?: KatalogAdimi
 }
 
 export function SeriSirada({ baslik, durum, basaDon, satirBaslik, satirlar, eylemler, liste, katalog }: SeriSiradaProps) {
@@ -62,7 +63,21 @@ export function SeriSirada({ baslik, durum, basaDon, satirBaslik, satirlar, eyle
   const panel = React.useContext(ListePaneliBaglam)
   const n = listeUrunSayisi(kabukListesi)
   const listeKarti: KartEylemi[] = liste === undefined || (liste.bosGizle === true && n === 0) ? [] : [{ ad: n > 0 ? liste.ad.split('{n}').join(String(n)) : liste.ad.replace(/\s*\([^)]*\)\s*$/, ''), alt: liste.alt, listeAc: true }]
-  const katalogKarti: KartEylemi[] = katalog === undefined ? [] : [{ ad: katalog.ad, alt: katalog.alt, ...(katalog.href === undefined ? {} : { href: katalog.href }) }]
+  const kipAc = useKatalogKipiAc()
+  const katalogKarti: KartEylemi[] =
+    katalog === undefined
+      ? []
+      : [
+          {
+            ad: katalog.ad,
+            onClick:
+              katalog.tur === 'ac'
+                ? () => kipAc?.()
+                : () => {
+                    window.open(katalog.href, '_blank', 'noopener,noreferrer')
+                  },
+          },
+        ]
   const tum: KartEylemi[] = liste?.ilk === true ? [...listeKarti, ...katalogKarti, ...eylemler] : [...eylemler.slice(0, 1), ...listeKarti, ...katalogKarti, ...eylemler.slice(1)]
   return (
     <NextSteps

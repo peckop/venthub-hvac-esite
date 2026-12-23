@@ -156,6 +156,11 @@ export function KatalogKipiKabi({ dil, hata, baslik, modeller, seriSayfalari, me
   )
 }
 
+/** Görüntüleyiciyi ilk sayfadan açan işlev (sayfa sonu "Kataloğu açın" adımı); kap yoksa `null`. */
+export function useKatalogKipiAc(): (() => void) | null {
+  return React.useContext(KipBaglam)?.ac ?? null
+}
+
 /** Kapaktaki giriş düğmesi; kap yoksa (zemin eksik ya da veri yok) hiçbir şey çizmez. */
 export function KatalogKipiDugmesi({ dugme }: { dugme: string }) {
   const k = React.useContext(KipBaglam)

@@ -217,6 +217,8 @@ export interface SeriSayfasi {
   katalogSayfalari?: { tablo: number; egri: number }
   /** Katalog modu başlığı (`katalogModu.baslik`'ın bu dildeki metni); yoksa alan yok. */
   katalogBasligi?: string
+  /** Serinin kodu (`katalog_aile.kod`); belge dizinindeki `seriler` ile eşleşen anahtar (sayfa sonu katalog adımı, URN-352). Kayıtta yoksa alan yok. */
+  kod?: string
 }
 
 // ---- teknik alanlar ----------------------------------------------------------------------------------------------------------------
@@ -588,6 +590,7 @@ export async function seriSayfasi(
   if (katalogAraligi !== undefined) sonuc.katalogSayfalari = { tablo: katalogAraligi[0], egri: katalogAraligi[1] }
   const katalogBasligi = aileMetni(ustIcerik?.katalogModu?.baslik, dil)?.trim() ?? ''
   if (katalogBasligi !== '') sonuc.katalogBasligi = katalogBasligi
+  if (aile.kod != null && aile.kod.trim() !== '') sonuc.kod = aile.kod.trim()
   const iddia = aileMetni(ustIcerik?.iddia, dil)?.trim() ?? ''
   if (iddia !== '') sonuc.iddia = iddia
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }

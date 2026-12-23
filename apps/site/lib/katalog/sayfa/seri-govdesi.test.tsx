@@ -12,6 +12,18 @@ import type { SeriSayfasi } from './seri-sayfasi'
 const itme = vi.hoisted(() => ({ push: vi.fn() }))
 const adres = vi.hoisted(() => ({ sorgu: '' }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: itme.push }), useSearchParams: () => new URLSearchParams(adres.sorgu) }))
+// Katalog modu verisi: istek sayılır, veri yok döner (kip açılmaz, kapaktaki düğmenin yanında hata metni çıkar; görüntüleyicinin kendisi katalog-kipi.test.tsx'te sınanır).
+const kipVerisi = vi.hoisted(() => ({ istek: vi.fn() }))
+vi.mock('@/lib/katalog/icerik/katalog-modu', async (asil) => {
+  const ozgun = await asil<typeof import('@/lib/katalog/icerik/katalog-modu')>()
+  return {
+    ...ozgun,
+    katalogModuSayfalari: (...girdi: Parameters<typeof ozgun.katalogModuSayfalari>) => {
+      kipVerisi.istek(...girdi)
+      return Promise.resolve(null)
+    },
+  }
+})
 
 /**
  * Seri gövdesi (TSR-150 SR, URN-221): sahte olan yalnız veri; sözlük, rota tablosu ve DS çizimi GERÇEKTİR. Beklenen metinler bilerek düz
@@ -61,6 +73,7 @@ function ciz(mobil = false, veri: SeriSayfasi = VERI, dil: 'tr' | 'en' = 'tr', h
 beforeEach(() => {
   window.localStorage.clear()
   itme.push.mockReset()
+  kipVerisi.istek.mockReset()
 })
 afterEach(() => {
   cleanup()
@@ -594,17 +607,62 @@ describe('SeriGovdesi', () => {
     })
   })
 
-  it('"Sırada ne var?": Teklif listesine git kartı liste boşken de durur, sayı atılır (SR-90); Kataloğu açın kartı prototipteki yerinde durur', () => {
+  it('"Sırada ne var?": Teklif listesine git kartı liste boşken de durur, sayı atılır (SR-90)', () => {
     ciz()
     expect(screen.getByRole('button', { name: /^Teklif listesine git/ }).textContent).not.toMatch(/\(/)
-    expect(screen.getByRole('button', { name: /Kataloğu açın/ }).textContent).toContain('Üreticinin kataloğu, sayfa sayfa')
-    expect(screen.getByRole('button', { name: /Kataloğu açın/ }).textContent).not.toContain('veri yok')
   })
 
-  it('"Kataloğu açın" kartı basınca belgeler sayfasına gider (katalog görüntüleyici gelene kadar; rota tablosundan, SR-90)', () => {
-    ciz()
-    fireEvent.click(screen.getByRole('button', { name: /Kataloğu açın/ }))
-    expect(itme.push).toHaveBeenCalledWith('/tr/belgeler')
+  describe('URN-352: sayfa sonu katalog adımı (prototip katalog.js "11-24 Recep", ss.katalog-ac / ss.katalog-indir)', () => {
+    const KOK = 'https://katalog.venthub.com.tr'
+    const MODLU: SeriSayfasi = { ...VERI, katalogSayfasiVar: true, katalogBasligi: 'Lineo kataloğu', kod: 'vortice-lineo-quiet' }
+    const adimDugmesi = (ad: RegExp) => screen.queryByRole('button', { name: ad })
+
+    afterEach(() => {
+      vi.unstubAllEnvs()
+      vi.restoreAllMocks()
+    })
+
+    it('(a) katalog modu varsa adım "Kataloğu açın" olur ve modu açar (PDF olsa bile mod önceliklidir); belgeler sayfasına gitmez', async () => {
+      vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', KOK)
+      const acilan = vi.spyOn(window, 'open').mockReturnValue(null)
+      ciz(false, MODLU)
+      expect(adimDugmesi(/Kataloğu indirin/)).toBeNull()
+      fireEvent.click(adimDugmesi(/Kataloğu açın/) as HTMLElement)
+      // Görüntüleyici veri dosyasını ister (zemin görselleri yoksa kip açılmaz ve kapaktaki düğmenin yanında hata metni çıkar): adım kapak düğmesiyle aynı işlevi çağırır.
+      expect(await screen.findByRole('status')).toBeTruthy()
+      expect(kipVerisi.istek).toHaveBeenCalledTimes(1)
+      expect(kipVerisi.istek).toHaveBeenCalledWith('lineo', 'tr')
+      expect(itme.push).not.toHaveBeenCalled()
+      expect(acilan).not.toHaveBeenCalled()
+    })
+
+    it('(b) mod yok, serinin PDF\'i var: "Kataloğu indirin (PDF · 40 sayfa)" PDF\'i yeni sekmede açar; EN sayfada İngilizce metin', () => {
+      vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', KOK)
+      const acilan = vi.spyOn(window, 'open').mockReturnValue(null)
+      ciz(false, { ...VERI, kod: 'vortice-lineo-quiet' })
+      expect(adimDugmesi(/Kataloğu açın/)).toBeNull()
+      const dugme = adimDugmesi(/Kataloğu indirin/)
+      expect(dugme?.textContent).toContain('Kataloğu indirin (PDF · 40 sayfa)')
+      fireEvent.click(dugme as HTMLElement)
+      expect(acilan).toHaveBeenCalledWith('https://katalog.venthub.com.tr/vortice/Doc_Pubblicita_Lineo_Range_193047.pdf', '_blank', 'noopener,noreferrer')
+      expect(itme.push).not.toHaveBeenCalled()
+      cleanup()
+      ciz(false, { ...VERI, kod: 'vortice-lineo-quiet' }, 'en')
+      expect(adimDugmesi(/Download the catalogue/)?.textContent).toContain('Download the catalogue (PDF · 40 pages)')
+    })
+
+    it('(c) mod da PDF de yoksa adım hiç çizilmez: seri kodu dizinde yok, kod hiç yok ve PDF kökü yapılandırılmamış', () => {
+      vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', KOK)
+      for (const veri of [{ ...VERI, kod: 'seri-yok-x' }, VERI]) {
+        ciz(false, veri)
+        expect(adimDugmesi(/Kataloğu (açın|indirin)/)).toBeNull()
+        expect(adimDugmesi(/^Teklif listesine git/)).not.toBeNull()
+        cleanup()
+      }
+      vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', '')
+      ciz(false, { ...VERI, kod: 'vortice-lineo-quiet' })
+      expect(adimDugmesi(/Kataloğu (açın|indirin)/)).toBeNull()
+    })
   })
 
   it('üst aile adı okunmadıysa o bölüm ve kırıntı öğesi çizilmez (uydurma ad yok)', () => {
