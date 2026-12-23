@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { canliUygula, geriAlKarari, hedefKarari, manifestIhlalleri } from '../ops873-kurallar.mjs'
 import { BAG } from '../ops873-yaz.mjs'
-import { manifestOzeti } from '../ops873-motor.mjs'
+import { argumanlar, main, manifestOzeti } from '../ops873-motor.mjs'
 
 const manifest = JSON.parse(readFileSync(BAG.manifestYolu, 'utf8'))
 type S = { hedef: string; sku: string; alan: string; eski: null; yeni: number | string; kaynak: string; alinti: string; dizin: string }
@@ -100,5 +100,13 @@ describe('OPS-873 paketi', () => {
     expect(manifestIhlalleri(iki, BAG.kural).join('|')).toMatch(/iki kez/)
     const sayim = kopya(); sayim.satirlar.pop()
     expect(manifestIhlalleri(sayim, BAG.kural).join('|')).toMatch(/satır, beklenen/)
+  })
+
+  it('motor girişi: yalnız --hedef canli kabul edilir (unopim, eksik ya da bilinmeyen hedef kod 2 ile reddedilir), --sadece artık yok', async () => {
+    for (const argv of [['--hedef', 'unopim', '--cikti', 'x'], ['--cikti', 'x'], ['--hedef', 'baska', '--cikti', 'x'], ['--hedef', 'canli']]) {
+      await expect(main(argv, BAG)).rejects.toMatchObject({ kod: 2 })
+    }
+    expect(() => argumanlar(['--hedef', 'canli', '--sadece', 'VRT-1'])).toThrow(/bilinmeyen argüman/)
+    expect(argumanlar(['--hedef', 'canli', '--cikti', 'x'])).toMatchObject({ hedef: 'canli', cikti: 'x', apply: false })
   })
 })

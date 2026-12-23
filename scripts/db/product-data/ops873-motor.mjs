@@ -26,7 +26,7 @@ export const manifestOzeti = (yol) => sha(readFileSync(yol, 'utf8').replace(/\r\
 
 export function argumanlar(argv) {
   const a = { apply: false }
-  const degerli = ['hedef', 'cikti', 'rollback', 'beklenen-ozet', 'sadece']
+  const degerli = ['hedef', 'cikti', 'rollback', 'beklenen-ozet']
   for (let i = 0; i < argv.length; i++) {
     const ad = argv[i].startsWith('--') ? argv[i].slice(2) : null
     if (ad === 'apply') { a.apply = true; continue }
@@ -148,7 +148,7 @@ export async function canli(a, manifest, bag, env = process.env) {
 /** Ortak giriş: argümanları okur, manifesti doğrular, hedefe yönlendirir. */
 export async function main(argv, bag) {
   const a = argumanlar(argv)
-  if (!a.hedef === 'canli' || !a.cikti) throw Object.assign(new Error(`Kullanım: ${bag.betikAd} --hedef canli --cikti <dizin> [--apply | --rollback <yedek.json>] [--beklenen-ozet <sha256>] [--sadece <sku>]`), { kod: 2 })
+  if (a.hedef !== 'canli' || !a.cikti) throw Object.assign(new Error(`Kullanım: ${bag.betikAd} --hedef canli --cikti <dizin> [--apply | --rollback <yedek.json>] [--beklenen-ozet <sha256>]`), { kod: 2 })
   const manifest = JSON.parse(readFileSync(bag.manifestYolu, 'utf8'))
   const ihlal = manifestIhlalleri(manifest, bag.kural)
   if (ihlal.length) { console.error(`⛔ MANIFEST İHLALİ (${ihlal.length}) — HİÇ YAZILMADI:\n  ${ihlal.join('\n  ')}`); return 3 }
