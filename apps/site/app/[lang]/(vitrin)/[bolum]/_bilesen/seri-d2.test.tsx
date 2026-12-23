@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { olcuCizimiOku } from '@/lib/katalog/sayfa/olcu-cizimi'
+import { bosBolumleriSuz } from './bos-bolum-gizle'
 import { BolumSutunu } from './bolum-sutunu'
 import { BolumYerTutucu } from './bolum-yer-tutucu'
 import { SeriKesit } from './seri-kayit-bolumleri'
@@ -51,6 +52,57 @@ describe('BolumYerTutucu baslikGovdede (SR-83)', () => {
       </BolumYerTutucu>,
     )
     expect(container.querySelector('h2')?.textContent).toBe('Ölçüler')
+  })
+})
+
+describe('BolumYerTutucu bosGizle (URN-313)', () => {
+  it('gizleme açık ve veri yok: hiçbir şey çizilmez (kimlik, başlık, "veri yok" metni yok)', () => {
+    for (const bos of [undefined, null, false] as const) {
+      const { container } = render(
+        <BolumYerTutucu id="k-hangisi" baslik="Hangisi" veriYok="veri yok" bosGizle>
+          {bos}
+        </BolumYerTutucu>,
+      )
+      expect(container.innerHTML, String(bos)).toBe('')
+      cleanup()
+    }
+  })
+
+  it('gizleme açık ve veri var: bölüm bugünkü gibi çizilir', () => {
+    const { container } = render(
+      <BolumYerTutucu id="k-olculer" baslik="Ölçüler" veriYok="veri yok" bosGizle>
+        <p>gövde</p>
+      </BolumYerTutucu>,
+    )
+    expect(container.querySelector('#k-olculer h2')?.textContent).toBe('Ölçüler')
+    expect(container.textContent).toContain('gövde')
+    expect(container.querySelector('[data-yer-tutucu]')).toBeNull()
+  })
+
+  it('gizleme kapalı (önizleme): veri yokken yer tutucu çizilir', () => {
+    const { container } = render(<BolumYerTutucu id="k-hangisi" baslik="Hangisi" veriYok="veri yok" bosGizle={false} />)
+    expect(container.querySelector('section#k-hangisi[data-yer-tutucu]')).not.toBeNull()
+    expect(container.textContent).toContain('veri yok')
+  })
+
+  it('bayrak verilmezse tek şalterden okunur: VENTHUB_YAYIN=canli gizler, boşu bırakmak yer tutucu bırakır', () => {
+    vi.stubEnv('VENTHUB_YAYIN', 'canli')
+    expect(render(<BolumYerTutucu id="k-sss" baslik="SSS" veriYok="veri yok" />).container.innerHTML).toBe('')
+    cleanup()
+    vi.stubEnv('VENTHUB_YAYIN', '')
+    expect(render(<BolumYerTutucu id="k-sss" baslik="SSS" veriYok="veri yok" />).container.querySelector('[data-yer-tutucu]')).not.toBeNull()
+    vi.unstubAllEnvs()
+  })
+})
+
+describe('bosBolumleriSuz (URN-313)', () => {
+  const CIPLER = [{ id: 'k-modeller' }, { id: 'k-hangisi' }, { id: 'k-sss' }]
+  it('gizleme açıkken verisiz bölümün çipi düşer, sıra korunur; kapalıyken liste aynen kalır ve girdi değişmez', () => {
+    const girdi = JSON.stringify(CIPLER)
+    expect(bosBolumleriSuz(CIPLER, new Set(['k-hangisi']), true).map((c) => c.id)).toEqual(['k-modeller', 'k-sss'])
+    expect(bosBolumleriSuz(CIPLER, new Set(['k-hangisi']), false).map((c) => c.id)).toEqual(['k-modeller', 'k-hangisi', 'k-sss'])
+    expect(bosBolumleriSuz(CIPLER, new Set(), true)).toEqual(CIPLER)
+    expect(JSON.stringify(CIPLER)).toBe(girdi)
   })
 })
 
