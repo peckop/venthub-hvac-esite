@@ -19,8 +19,8 @@ export interface AgacliSayfaProps {
   /** Ağaç kayıtsız ziyaretçide daralmış başlasın mı (varsayılan evet, prototip). */
   ilkDar?: boolean
   /**
-   * İçerik sütununun bölümler arası aralığı. `blok` (varsayılan) `--space-block` (30 px); `dar` masaüstünde `--bosluk-20` (20 px; telefonda blok aralığı kalır): prototip
-   * `urun-turu` ana sütunu 20 px ister (kabul turu D · R1, 1366); grup ve kök sayfaları blok aralığında kalır.
+   * İçerik sütununun bölümler arası aralığı. `blok` (varsayılan) `--space-block` (30 px; telefonda 18 px); `dar` masaüstünde `--bosluk-20` (20 px), telefonda `--bosluk-24` (24 px):
+   * prototip `urun-turu` ana sütunu 1366'da 20, 375'te 24 px ister (kabul turu D · R1 ve TSR-205 ikinci tur 375 ölçümü: 18 ↔ 24); grup ve kök sayfaları blok aralığında kalır.
    */
   bolumAraligi?: 'blok' | 'dar'
   children: ReactNode
@@ -28,7 +28,7 @@ export interface AgacliSayfaProps {
 
 const ARALIK: Record<NonNullable<AgacliSayfaProps['bolumAraligi']>, string> = {
   blok: 'gap-block',
-  dar: 'gap-block md:gap-bosluk-20',
+  dar: 'gap-bosluk-24 md:gap-bosluk-20',
 }
 
 export function AgacliSayfa({ dugumler, bulunulan, metin, ilkDar = true, bolumAraligi = 'blok', children }: AgacliSayfaProps) {
