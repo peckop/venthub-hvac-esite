@@ -17,9 +17,14 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
+  redirect: (adres: string) => {
+    throw new Error(`NEXT_REDIRECT:${adres}`)
+  },
   useRouter: () => ({ refresh: vi.fn() }),
 }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: vi.fn() }))
+// Ölçüm ortamı kapısı (ALT-392) istek bağlamı (`headers()`) ister; bu testte kapalıdır, kendi sınaması `lib/hesap-olcum/ortam.test.ts`'tedir.
+vi.mock('@/lib/hesap-olcum/ortam', () => ({ olcumIstemcisi: async () => null }))
 
 // Yük altında axe'li testler 5 sn'yi aşabilir: sahte flaky olmasın.
 vi.setConfig({ testTimeout: 30_000 })
@@ -224,27 +229,33 @@ describe('hesap rotası · başarı', () => {
   })
 })
 
-describe('hesap rotası · oturum yok', () => {
-  it('404 değil: mesaj ve rota tablosundan giriş bağlantısı; kişisel veri bölümü yok', async () => {
+describe('hesap rotası · oturum yok (ALT-392: giriş ekranına yönlenir, girişten sonra Hesabım)', () => {
+  it('TR: giriş ekranına yönlenir, dönüş adresi site içi Hesabım yolu; kişisel veri okunmaz', async () => {
     const db = sahteVeritabani({ kullanici: null })
     istemciFabrikasi.mockResolvedValue(db.istemci)
-    await ciz('tr')
+    await expect(HesapRotasi({ params: Promise.resolve({ lang: 'tr' }) })).rejects.toThrow('NEXT_REDIRECT:/tr/auth/login?next=%2Ftr%2Fhesap')
+    expect(db.cagrilar).toEqual([])
+  })
+
+  it('EN: giriş ekranı ve dönüş adresi EN adresleriyle', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ kullanici: null }).istemci)
+    await expect(HesapRotasi({ params: Promise.resolve({ lang: 'en' }) })).rejects.toThrow('NEXT_REDIRECT:/en/auth/login?next=%2Fen%2Faccount')
+  })
+
+  it('çıkıştan dönen ziyaretçi (?cikis=giris) yönlenmez: "Oturumunuz kapatıldı" iletisi, 404 değil, giriş bağlantısı; kişisel veri bölümü yok', async () => {
+    const db = sahteVeritabani({ kullanici: null })
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    await ciz('tr', undefined, 'giris')
     expect(screen.getByText(T('hesap.hata.oturum_yok'))).toBeTruthy()
+    expect(screen.getByText(T('hesap.cikis.giris'))).toBeTruthy()
     expect(screen.getByRole('link', { name: T('hs.giris') }).getAttribute('href')).toBe('/tr/auth/login')
     expect(screen.queryAllByRole('region')).toHaveLength(0)
     expect(db.cagrilar).toEqual([])
   })
 
-  it('EN: giriş bağlantısı EN adresiyle', async () => {
-    const db = sahteVeritabani({ kullanici: null })
-    istemciFabrikasi.mockResolvedValue(db.istemci)
-    await ciz('en')
-    expect(screen.getByRole('link', { name: T('hs.giris', 'en') }).getAttribute('href')).toBe('/en/auth/login')
-  })
-
-  it('axe: oturum yok durumunda ihlal yok', async () => {
+  it('axe: çıkış iletisi durumunda ihlal yok', async () => {
     istemciFabrikasi.mockResolvedValue(sahteVeritabani({ kullanici: null }).istemci)
-    const { container } = await ciz('tr')
+    const { container } = await ciz('tr', undefined, 'giris')
     expect((await axe(container)).violations).toEqual([])
   })
 })

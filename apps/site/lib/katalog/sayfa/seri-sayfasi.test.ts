@@ -165,14 +165,19 @@ describe('seriSayfasi', () => {
     expect(await al('tr', yukleyiciler())).toBeUndefined()
   })
 
-  it('URN-331 (SR-30): katalogSayfasiVar yalnız üst ailenin katalogModu.sayfa aralığında serinin kodu varken true; kaynak yok, içerik null ya da kod yok: false', async () => {
+  it('URN-324 (KV, Aile.dc.html 113): katalogSayfasiVar üst ailenin kataloğu varken true (seri eşlemesi olmasa da: Lineo ES); katalogSayfalari yalnız eşleme varken; kaynak yok ya da içerik null: false', async () => {
     const icerik = (sayfa: Record<string, [number, number]> | null): AileIcerik => ({
       iddia: null, kaynak: null, ozet: {}, sss: [], sesNot: null,
       katalogModu: sayfa === null ? null : { baslik: { tr: 'Katalog', en: 'Catalogue' }, toplam: 17, sayfa, giris: null, tabloBaslik: null, tabloMetin: null, sutunlar: null, egriBaslik: null, egriMetin: null },
     })
     const oku = async (y: SeriYukleyicileri) => (await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', y, ETIKET))?.katalogSayfasiVar
     expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, 6] })) }))).toBe(true)
-    expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-es': [7, 9] })) }))).toBe(false)
+    // Eşlemesi olmayan seri (Lineo ES): düğme yine var, sayfa aralığı yok (ilk sayfa açılır, çip yok).
+    const eslemesiz = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-es': [7, 9] })) }), ETIKET)
+    expect(eslemesiz?.katalogSayfasiVar).toBe(true)
+    expect(eslemesiz?.katalogSayfalari).toBeUndefined()
+    const eslemeli = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, 6] })) }), ETIKET)
+    expect(eslemeli?.katalogSayfalari).toEqual({ tablo: 3, egri: 6 })
     expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik(null)) }))).toBe(false)
     expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(null) }))).toBe(false)
     expect(await oku(yukleyiciler())).toBe(false)
@@ -181,6 +186,7 @@ describe('seriSayfasi', () => {
     const y = yukleyiciler({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null }), ustAileIcerik: (id) => (cagri.push(id), Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, 6] }))) })
     expect(await oku(y)).toBe(false)
     expect(cagri).toEqual([])
+    // Eski beklenti (kod yok → false) kalktı: kod olmayan seride de aile kataloğu varsa düğme çizilir.
   })
 
   it('URN-346: ölçü tablosu yalnız yayındaki modellerin sütununu çizer (taslak SKU düşer, kalanın değeri kaymaz); hiç sütun kalmazsa ve çizim yoksa bölüm null', async () => {

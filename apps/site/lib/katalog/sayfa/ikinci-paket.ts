@@ -10,11 +10,16 @@ import type { Dil } from '@/lib/dil'
 
 export const FREKANS_ANAHTARI = 'frequency_hz'
 export const FREKANS_ALT_ANAHTARI = 'frequency_alt_hz'
+/** Haritada yalnız birleşik çalışma sıcaklığı satırı için kullanılan yapay anahtar (veritabanı kolonu değil). */
+export const SICAKLIK_ARALIGI_ANAHTARI = 'operating_temperature_range'
+const SIC_MIN_ANAHTARI = 'min_operating_temperature_c'
+const SIC_MAX_ANAHTARI = 'max_operating_temperature_c'
 
 type SayisalYedek = { readonly anahtar: string; readonly birim: Readonly<Record<Dil, string>> }
 
 /** Birim metinleri tek yerde (TR/EN). Sıcaklık, SEC ve motor ömrü sayıdır; montaj yüksekliği metindir (birim değerin içinde yazılı değil). */
 const SAYISAL_YEDEKLER: readonly SayisalYedek[] = [
+  { anahtar: 'min_operating_temperature_c', birim: { tr: '°C', en: '°C' } },
   { anahtar: 'max_operating_temperature_c', birim: { tr: '°C', en: '°C' } },
   { anahtar: 'max_ambient_temp_c', birim: { tr: '°C', en: '°C' } },
   { anahtar: 'sec_kwh_m2_yil', birim: { tr: 'kWh/m²·yıl', en: 'kWh/m²·yr' } },
@@ -50,6 +55,12 @@ const yerelOf = (dil: Dil): string => (dil === 'en' ? 'en-GB' : 'tr-TR')
 /** `sayiYaz` (model-sayfasi.ts) ile aynı biçim; döngüsel içe aktarmayı önlemek için burada. */
 function sayiYaz(n: number, dil: Dil): string {
   return new Intl.NumberFormat(yerelOf(dil), { maximumFractionDigits: 2 }).format(n)
+}
+
+/** Sıcaklık aralığı ucu: eksi "−" (U+2212), artı "+", sıfır işaretsiz. */
+function isaretliSayi(n: number, dil: Dil): string {
+  if (n === 0) return sayiYaz(0, dil)
+  return `${n < 0 ? '−' : '+'}${sayiYaz(Math.abs(n), dil)}`
 }
 
 function alan(teknik: Json, anahtar: string): Json | undefined {
@@ -118,6 +129,11 @@ export function ikinciPaketDegerleri(teknik: Json, dil: Dil, mevcut: ReadonlyMap
   if (hizMin !== null && hizMax !== null && hizMin !== hizMax) {
     eklenecek.set(HIZ_MAX_ANAHTARI, `${sayiYaz(Math.min(hizMin, hizMax), dil)}–${sayiYaz(Math.max(hizMin, hizMax), dil)} ${HIZ_BIRIMI}`)
   }
+
+  // Çalışma sıcaklığı aralığı (URN-350): en düşük ve en yüksek çalışma sıcaklığı ikisi de doluysa tek satır "−25 / +50 °C"; yalnız biri doluysa bugünkü satır kalır.
+  const sicMin = sayi(teknik, SIC_MIN_ANAHTARI)
+  const sicMax = sayi(teknik, SIC_MAX_ANAHTARI)
+  if (sicMin !== null && sicMax !== null) eklenecek.set(SICAKLIK_ARALIGI_ANAHTARI, `${isaretliSayi(sicMin, dil)} / ${isaretliSayi(sicMax, dil)} °C`)
 
   const hz = sayi(teknik, FREKANS_ANAHTARI)
   const alt = sayi(teknik, FREKANS_ALT_ANAHTARI)
