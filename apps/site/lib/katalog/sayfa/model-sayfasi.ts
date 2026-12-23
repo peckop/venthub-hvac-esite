@@ -19,6 +19,7 @@ import { modelListeAdlari } from './marka-on-eki'
 import { modelCizimleri, olcuCizimiOku, type OlcuCizimi } from './olcu-cizimi'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
+import { ikinciPaketDegerleri } from './ikinci-paket'
 import { SES_ANAHTARLARI } from './ses-alani'
 import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { kullanimYeriMetni, ozetMetniniCapaGore, seriKaydiOku } from './seri-kaydi'
@@ -454,6 +455,8 @@ export function teknikDegerleri(model: KatalogModel, sozluk: OzellikSozlugu, dil
       if (satir !== null) harita.set(o.anahtar, satir.v)
     }
   }
+  // İkinci paket (URN-338): sözlükte anahtarı olmayan modelde de satır çıksın; frekans "50/60 Hz" birleşimi sözlüğün "50 Hz"ini ezer.
+  for (const [anahtar, deger] of ikinciPaketDegerleri(model.teknik, dil, harita)) harita.set(anahtar, deger)
   return harita
 }
 

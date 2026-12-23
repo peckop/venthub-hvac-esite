@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import type { Json } from '@db/database.types'
+import type { KatalogModel } from '@/lib/services/katalog/tipler'
+import { ikinciPaketDegerleri } from './ikinci-paket'
+import { teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
+import { eslesmeyenAnahtarlar } from './teknik-gruplari'
+
+/** OPS-832 ikinci paket (URN-338): frekans, sıcaklık (iki ayrı satır), SEC, motor ömrü, montaj yüksekliği. Yalnız okumalar sahte; biçim ve tablo kuralı GERÇEKTİR. */
+
+const ETIKET: ModelEtiketleri = { evet: 'Evet', hayir: 'Hayır', hiz: (n) => `${n}. hız` }
+/** Yalnız gerilim sözlükte (gerilim ikinci paket değil, katalog_ozellik'ten gelir); ikinci paket anahtarları sözlükte YOK. */
+const SOZLUK_BOS = {
+  gruplar: [{ id: 'g-1', kod: 'elektrik', etiket_tr: 'Elektrik', etiket_en: 'Electrical', sira: 1 }],
+  ozellikler: [{ id: 'o-1', anahtar: 'voltage_v', etiket_tr: 'Gerilim', etiket_en: 'Voltage', grup: 'elektrik', birim: 'V', bicim: null, sira: 1 }],
+  degerler: [],
+}
+
+const model = (teknik: NonNullable<Json>): KatalogModel => ({
+  id: 'm-1', aile_id: 'a-1', sku: 'VRT-1', model_kodu: null, ad_tr: 'A', ad_en: 'A EN', kisa_aciklama_tr: null, kisa_aciklama_en: null,
+  slug_tr: 'a', slug_en: 'a-en', teknik, teklif_modu: true, ekstra: null, kontrol: null, hiz_profili: null, isi_egrisi: null,
+})
+
+const satirlar = (teknik: NonNullable<Json>, tur: string, dil: 'tr' | 'en' = 'tr') =>
+  Object.fromEntries(teknikTablosu(model(teknik), SOZLUK_BOS, dil, ETIKET, null, [tur]).flatMap((g) => g.satirlar.map((s) => [s.ad, s.v])))
+
+describe('ikinciPaketDegerleri (sözlükte anahtar yokken ham teknikten tamamlar)', () => {
+  it('sayısal alanlar birimiyle, TR ve EN yerel; negatif ve sıfır SEC geçerli', () => {
+    const t: Json = { max_operating_temperature_c: 120, max_ambient_temp_c: 40, sec_kwh_m2_yil: -5.5, motor_life_h: 30000 }
+    expect([...ikinciPaketDegerleri(t, 'tr')]).toEqual([
+      ['max_operating_temperature_c', '120 °C'],
+      ['max_ambient_temp_c', '40 °C'],
+      ['sec_kwh_m2_yil', '-5,5 kWh/m²·yıl'],
+      ['motor_life_h', '30.000 saat'],
+    ])
+    expect(ikinciPaketDegerleri(t, 'en').get('motor_life_h')).toBe('30,000 hours')
+    expect(ikinciPaketDegerleri({ sec_kwh_m2_yil: 0 }, 'tr').get('sec_kwh_m2_yil')).toBe('0 kWh/m²·yıl')
+  })
+
+  it('montaj yüksekliği metin: "2,3 / 4 m"', () => {
+    expect(ikinciPaketDegerleri({ mounting_height_text: '2,3 / 4' }, 'tr').get('mounting_height_text')).toBe('2,3 / 4 m')
+  })
+
+  it('frekans: ikisi de varsa "50/60 Hz" (sözlükteki "50 Hz"i ezer), yalnız 50 varsa "50 Hz" (sözlük varsa dokunulmaz), yalnız alt varsa satır yok', () => {
+    expect(ikinciPaketDegerleri({ frequency_hz: 50, frequency_alt_hz: 60 }, 'tr', new Map([['frequency_hz', '50 Hz']])).get('frequency_hz')).toBe('50/60 Hz')
+    expect(ikinciPaketDegerleri({ frequency_hz: 50 }, 'en').get('frequency_hz')).toBe('50 Hz')
+    expect(ikinciPaketDegerleri({ frequency_hz: 50 }, 'tr', new Map([['frequency_hz', '50 Hz']])).size).toBe(0)
+    expect(ikinciPaketDegerleri({ frequency_alt_hz: 60 }, 'tr').size).toBe(0)
+  })
+
+  it('sözlükte olan anahtarın biçimi kazanır', () => {
+    const mevcut = new Map([['motor_life_h', '30.000 sa']])
+    expect(ikinciPaketDegerleri({ motor_life_h: 30000 }, 'tr', mevcut).size).toBe(0)
+  })
+
+  it('eksik, boş, NaN, metin, nesne: hiçbir şey eklenmez; girdi değişmez', () => {
+    const t: Json = { max_operating_temperature_c: null, max_ambient_temp_c: '40', sec_kwh_m2_yil: '', motor_life_h: [1], mounting_height_text: '  ', frequency_hz: 'elli' }
+    const once = JSON.stringify(t)
+    expect(ikinciPaketDegerleri(t, 'tr').size).toBe(0)
+    expect(ikinciPaketDegerleri(null, 'tr').size).toBe(0)
+    expect(ikinciPaketDegerleri([1], 'tr').size).toBe(0)
+    expect(JSON.stringify(t)).toBe(once)
+  })
+})
+
+describe('teknik tablosu: ikinci paket satırları', () => {
+  it('değeri olan modelde satırlar var (TR), olmayanda yok', () => {
+    const s = satirlar({ voltage_v: 230, frequency_hz: 50, frequency_alt_hz: 60, max_operating_temperature_c: 120, max_ambient_temp_c: 40, sec_kwh_m2_yil: -5.5, motor_life_h: 40000 }, 'duct-fans')
+    expect(s['Besleme']).toBe('230 V · 50/60 Hz')
+    expect(s['En yüksek çalışma sıcaklığı']).toBe('120 °C')
+    expect(s['Çalışma sıcaklığı']).toBe('40 °C')
+    expect(s['SEC (ortalama iklim)']).toBe('-5,5 kWh/m²·yıl')
+    expect(s['Motor ömrü']).toBe('40.000 saat')
+    const bos = satirlar({ voltage_v: 230 }, 'duct-fans')
+    expect(Object.keys(bos)).toEqual(['Besleme'])
+  })
+
+  it('EN adları ve yalnız 50 Hz', () => {
+    const s = satirlar({ voltage_v: 230, frequency_hz: 50, max_operating_temperature_c: 80, motor_life_h: 30000 }, 'duct-fans', 'en')
+    expect(s['Supply']).toBe('230 V · 50 Hz')
+    expect(s['Maximum operating temperature']).toBe('80 °C')
+    expect(s['Motor life']).toBe('30,000 hours')
+    expect(s['Operating temperature']).toBeUndefined()
+  })
+
+  it('sıcaklık iki ayrı satır: yalnız biri doluysa yalnız o', () => {
+    expect(Object.keys(satirlar({ max_ambient_temp_c: 40 }, 'duct-fans'))).toEqual(['Çalışma sıcaklığı'])
+    expect(Object.keys(satirlar({ max_operating_temperature_c: 120 }, 'duct-fans'))).toEqual(['En yüksek çalışma sıcaklığı'])
+  })
+
+  it('montaj yüksekliği (hava perdesi): "2,3 / 4 m"; SEC sıfır çizilir', () => {
+    expect(satirlar({ mounting_height_text: '2,3 / 4' }, 'unheated-air-curtains')['Montaj yüksekliği']).toBe('2,3 / 4 m')
+    expect(satirlar({ sec_kwh_m2_yil: 0 }, 'single-room-hrv')['SEC (ortalama iklim)']).toBe('0 kWh/m²·yıl')
+  })
+
+  it('eşleşmeyen anahtar listesine bu anahtarlar sızmaz', () => {
+    const anahtarlar = ['frequency_hz', 'frequency_alt_hz', 'max_operating_temperature_c', 'max_ambient_temp_c', 'sec_kwh_m2_yil', 'motor_life_h']
+    expect(eslesmeyenAnahtarlar(anahtarlar, 'duct-fans')).toEqual([])
+    expect(eslesmeyenAnahtarlar(['mounting_height_text'], 'industrial-ceiling-fans')).toEqual([])
+    expect(eslesmeyenAnahtarlar(['mounting_height_text'], 'unheated-air-curtains')).toEqual([])
+  })
+})

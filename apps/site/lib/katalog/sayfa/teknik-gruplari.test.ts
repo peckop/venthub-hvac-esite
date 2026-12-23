@@ -66,4 +66,12 @@ describe('teknik tablo prototip gruplaması', () => {
     const tek = teknikGruplariProtokol(new Map([['voltage_v', '230 V']]), 'duct-fans', 'tr')
     expect(tek[0]?.satirlar).toEqual([{ ad: 'Besleme', v: '230 V' }])
   })
+
+  it('URN-338: sıcaklık iki ayrı satır ("En yüksek çalışma sıcaklığı" hava, "Çalışma sıcaklığı" ortam); SEC, motor ömrü ve frekans alt değeri eşleşmeyen sayılmaz', () => {
+    const g = teknikGruplariProtokol(new Map([['max_operating_temperature_c', '120 °C'], ['max_ambient_temp_c', '40 °C'], ['sec_kwh_m2_yil', '-5,5 kWh/m²·yıl'], ['motor_life_h', '30.000 saat']]), 'duct-fans', 'tr')
+    const ad = g.flatMap((x) => x.satirlar.map((s) => s.ad))
+    expect(ad).toEqual(expect.arrayContaining(['SEC (ortalama iklim)', 'En yüksek çalışma sıcaklığı', 'Çalışma sıcaklığı', 'Motor ömrü']))
+    expect(g.find((x) => x.kod === 'calisma')?.satirlar.map((s) => s.ad)).toEqual(['Çalışma sıcaklığı', 'En yüksek çalışma sıcaklığı', 'Motor ömrü'])
+    expect(eslesmeyenAnahtarlar(['frequency_alt_hz', 'sec_kwh_m2_yil', 'motor_life_h', 'max_operating_temperature_c', 'max_ambient_temp_c'], 'duct-fans')).toEqual([])
+  })
 })
