@@ -1,0 +1,16 @@
+{
+  "paket": "ktl245",
+  "kart": "KTL-245",
+  "onay_karti": "OPS-854",
+  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+  "kaynak": "Vortice Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.37 (TECHNICAL DATA, yıldızlı satırlar: 'AVAILABLE ONLY FOR EXTRA EU MARKET', 'not in compliance with Reg. ErP 2018'); Türkiye'de ErP 2018 şartları SGM 2021/18 tebliğiyle 1 Ekim 2021'den beri geçerli (mevzuat sonucu, güven orta; OPS-854).",
+  "not": "Dört model yeni sitede taslağa çekilir (yayından kalkar); UnoPIM'e dokunulmaz. Seri vortice-ca-v0 yayında kalır (12 modelden 8'i). AVE-11569 slug'ı adındaki 2L ile uyumlu hâle getirilir (şimdi AVE-11568'in 2R slug'ını taşıyor).",
+  "satirlar": [
+    { "adim": "taslak", "sku": "VRT-16034", "alan": "durum", "eski": "yayinda", "yeni": "taslak", "kaynak": "191875 s.37 satır 267: CA 100 V0 D* (Extra EU, ErP 2018 uyumsuz)" },
+    { "adim": "taslak", "sku": "VRT-16044", "alan": "durum", "eski": "yayinda", "yeni": "taslak", "kaynak": "191875 s.37 satır 288: CA 125 V0 D* (Extra EU, ErP 2018 uyumsuz)" },
+    { "adim": "taslak", "sku": "VRT-16054", "alan": "durum", "eski": "yayinda", "yeni": "taslak", "kaynak": "191875 s.37 satır 309: CA 150 V0 D* (Extra EU, ErP 2018 uyumsuz)" },
+    { "adim": "taslak", "sku": "VRT-16064", "alan": "durum", "eski": "yayinda", "yeni": "taslak", "kaynak": "191875 s.37 satır 330: CA 200 V0 Q* (Extra EU, ErP 2018 uyumsuz)" },
+    { "adim": "slug", "sku": "AVE-11569", "alan": "slug_tr", "eski": "avens-qe-b-i-k90-s-2r-banyo-aspiratoru", "yeni": "avens-qe-b-i-k90-s-2l-banyo-aspiratoru", "kaynak": "canlı katalog_model: ad_tr 'QE-B I K90 S 2L'; slug AVE-11568 (2R) ile çakışıyor (KTL-243 ölçümü)" },
+    { "adim": "slug", "sku": "AVE-11569", "alan": "slug_en", "eski": "avens-qe-b-i-k90-s-2r-bathroom-fan", "yeni": "avens-qe-b-i-k90-s-2l-bathroom-fan", "kaynak": "canlı katalog_model: ad_en 'AVenS QE-B I K90 S 2L'; slug AVE-11568 (2R) ile çakışıyor (KTL-243 ölçümü)" }
+  ]
+}
