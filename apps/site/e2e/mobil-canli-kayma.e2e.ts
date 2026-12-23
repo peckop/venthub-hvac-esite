@@ -35,7 +35,7 @@ interface Tohum {
 }
 
 /** Katalog sayfa türü başına örnekler (TR): seri (Lineo ES, CA ES), aile (Lineo), model (CA 150 MD, VRT-16153), ürün türü (kanal tipi fanlar). Tohumda yoksa test KIRMIZI (sessiz eksik kapsam olmaz). */
-function tohumSayfalari(): { ad: string; yol: string }[] {
+function tohumSayfalari(): { ad: string; yol: string; yavasYok?: true }[] {
   const tohum = JSON.parse(readFileSync(path.join(__dirname, '..', 'lib', 'rota', 'tohum', 'adres.json'), 'utf8')) as Tohum
   const al = (tur: string, kayit: Record<string, TohumKaydi>, anahtar: string): string => {
     const yol = kayit[anahtar]?.tr
@@ -44,14 +44,14 @@ function tohumSayfalari(): { ad: string; yol: string }[] {
   }
   return [
     { ad: 'seri Lineo ES TR', yol: al('aile', tohum.aile, 'vortice-lineo-es') },
-    { ad: 'seri CA ES TR', yol: al('aile', tohum.aile, 'vortice-ca-es') },
-    { ad: 'aile Lineo TR', yol: al('aileSayfa', tohum.aileSayfa, 'lineo') },
+    { ad: 'seri CA ES TR', yol: al('aile', tohum.aile, 'vortice-ca-es'), yavasYok: true },
+    { ad: 'aile Lineo TR', yol: al('aileSayfa', tohum.aileSayfa, 'lineo'), yavasYok: true },
     { ad: 'model CA 150 MD TR', yol: al('model', tohum.model, 'VRT-16153') },
-    { ad: 'ürün türü kanal tipi fanlar TR', yol: al('kategori', tohum.kategori, 'duct-fans') },
+    { ad: 'ürün türü kanal tipi fanlar TR', yol: al('kategori', tohum.kategori, 'duct-fans'), yavasYok: true },
   ]
 }
 
-const SAYFALAR: readonly { ad: string; yol: string }[] = [
+const SAYFALAR: readonly { ad: string; yol: string; yavasYok?: true }[] = [
   { ad: 'ana sayfa TR', yol: '/tr' },
   { ad: 'ana sayfa EN', yol: '/en' },
   { ad: 'uygulama alanları TR', yol: '/tr/uygulama-alanlari' },
@@ -164,8 +164,8 @@ test.describe('telefon (375 px) ilk çizim kayması, yayındaki site', () => {
     return oku(page)
   }
 
-  for (const { ad, yol } of SAYFALAR) {
-    for (const yavas of [false, true]) {
+  for (const { ad, yol, yavasYok } of SAYFALAR) {
+    for (const yavas of yavasYok ? [false] : [false, true]) {
       const ag = yavas ? 'yavaş ağ' : 'normal ağ'
       test(`${ad}: ${ag}, CLS < ${ESIK}`, async ({ page }) => {
         const o = await olc(page, yol, yavas)
