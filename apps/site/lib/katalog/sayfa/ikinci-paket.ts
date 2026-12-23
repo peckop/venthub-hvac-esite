@@ -26,6 +26,11 @@ const HZ = 'Hz'
 
 const YALITIM_ANAHTARI = 'insulation_class'
 
+/** Sözlükten gelen TR birim son ekini İngilizceye çevirir ("30.000 saat" → "30,000 hours" biçimi sayıya dokunmaz; yalnız birim). */
+export function ingilizceBirim(deger: string): string {
+  return deger.replace(/ saat$/, ' hours').replace(/\(m²·yıl\)$/, '(m²·yr)').replace(/m²·yıl$/, 'm²·yr')
+}
+
 /** "Class F" / "Sınıf F" / " f " → "F"; sınıf öneki atılır, tek harf büyütülür. */
 export function yalitimSinifi(deger: string): string {
   const s = deger.trim().replace(/^(class|sınıf|sinif)\s+/i, '').trim()
@@ -65,6 +70,17 @@ export function ikinciPaketDegerleri(teknik: Json, dil: Dil, mevcut: ReadonlyMap
 
   const montaj = alan(teknik, MONTAJ_ANAHTARI)
   if (!mevcut.has(MONTAJ_ANAHTARI) && typeof montaj === 'string' && montaj.trim() !== '') eklenecek.set(MONTAJ_ANAHTARI, `${montaj.trim()} ${MONTAJ_BIRIMI}`)
+
+  // Sözlük birimi tek sütun (katalog_ozellik.birim, TR): İngilizce sayfada birim dil eşlemesiyle çevrilir.
+  if (dil === 'en') {
+    for (const anahtar of ['motor_life_h', 'sec_kwh_m2_yil']) {
+      const m = mevcut.get(anahtar)
+      if (m !== undefined) {
+        const en = ingilizceBirim(m)
+        if (en !== m) eklenecek.set(anahtar, en)
+      }
+    }
+  }
 
   // Yalıtım sınıfı canlıda "Class F" ve "F" iki biçimde birlikte; gösterimde tek biçim: harf ("F").
   const ham = mevcut.get(YALITIM_ANAHTARI) ?? alan(teknik, YALITIM_ANAHTARI)

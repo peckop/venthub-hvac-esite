@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Json } from '@db/database.types'
 import type { KatalogModel } from '@/lib/services/katalog/tipler'
-import { ikinciPaketDegerleri, yalitimSinifi } from './ikinci-paket'
+import { ikinciPaketDegerleri, ingilizceBirim, yalitimSinifi } from './ikinci-paket'
 import { teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
 import { eslesmeyenAnahtarlar } from './teknik-gruplari'
 
@@ -101,6 +101,15 @@ describe('teknik tablosu: ikinci paket satırları', () => {
     expect(ikinciPaketDegerleri({ insulation_class: 'F' }, 'tr').has('insulation_class')).toBe(false)
     expect(ikinciPaketDegerleri({ insulation_class: 'Class B' }, 'tr', new Map([['insulation_class', 'Class B']])).get('insulation_class')).toBe('B')
     expect(ikinciPaketDegerleri({ insulation_class: 7 }, 'tr').has('insulation_class')).toBe(false)
+  })
+
+  it('İngilizce sayfada sözlükten gelen TR birim çevrilir (saat → hours, yıl → yr); TR sayfa değişmez', () => {
+    const mevcut = new Map([['motor_life_h', '30,000 saat'], ['sec_kwh_m2_yil', '-5.5 kWh/(m²·yıl)']])
+    const en = ikinciPaketDegerleri({}, 'en', mevcut)
+    expect(en.get('motor_life_h')).toBe('30,000 hours')
+    expect(en.get('sec_kwh_m2_yil')).toBe('-5.5 kWh/(m²·yr)')
+    expect(ikinciPaketDegerleri({}, 'tr', new Map([['motor_life_h', '30.000 saat']])).size).toBe(0)
+    expect(ingilizceBirim('2,3 / 4 m')).toBe('2,3 / 4 m')
   })
 
   it('eşleşmeyen anahtar listesine bu anahtarlar sızmaz', () => {
