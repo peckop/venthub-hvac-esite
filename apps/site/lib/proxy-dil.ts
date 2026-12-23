@@ -16,7 +16,7 @@ const ONBELLEK_BASLIGI = 'max-age=0, must-revalidate'
  * `gec`: kararın "dokunma" olduğu durumda dönen yanıtı üretir; oturum çerezi yenilendiyse proxy, yenilenen isteği
  * ilerleten `NextResponse.next({ request })` verir (varsayılan düz `NextResponse.next()`).
  */
-export function dilYaniti(request: NextRequest, gec: () => NextResponse = () => NextResponse.next()): NextResponse {
+export function dilYaniti(request: NextRequest, gec: (bilinmeyen?: boolean) => NextResponse = () => NextResponse.next()): NextResponse {
   const karar = dilOnekiKarari({
     yol: request.nextUrl.pathname,
     cerez: request.cookies.get('NEXT_LOCALE')?.value,
@@ -25,7 +25,9 @@ export function dilYaniti(request: NextRequest, gec: () => NextResponse = () => 
     gone: GONE_ADRESLERI,
   })
   if (karar.tur === 'gec') return gec()
-  if (karar.tur === 'ic-kapali' || karar.tur === 'tabloda-yok') {
+  // Tabloda olmayan katalog adresi (ALT-375): proxy düz metin dönmez; istek işaretlenip geçirilir, `next.config` kuralı tasarımlı 404 sayfasına (önbelleğe girmeyen yakalayıcı) yazar.
+  if (karar.tur === 'tabloda-yok') return gec(true)
+  if (karar.tur === 'ic-kapali') {
     return new NextResponse('404', { status: karar.durum, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } })
   }
   if (karar.tur === 'gone') {

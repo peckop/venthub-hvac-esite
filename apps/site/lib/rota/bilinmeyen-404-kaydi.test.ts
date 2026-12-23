@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { dilOnekiKarari } from '@/lib/dil-oneki'
 import { sayfaCoz, type SayfaYukleyicileri } from '@/lib/katalog/sayfa/cozum'
 import { tabloKaydi } from '@/lib/katalog/sayfa/tablo-kaydi'
+import { BILINMEYEN_ISARET_BASLIGI } from '@/lib/bilinmeyen-adres'
 import yapilandirma from '../../next.config'
 import type { YenilemeSonucu } from '@/lib/yetki/oturum-yenile'
 
@@ -17,7 +18,7 @@ const yenile = vi.hoisted(() => ({ sonuc: { tur: 'gerekmedi', yazilacaklar: [] }
 vi.mock('@/lib/yetki/oturum-yenile', () => ({ oturumuYenile: vi.fn(async () => yenile.sonuc) }))
 import { proxy } from '../../proxy'
 
-const istek = (yol: string) => proxy(new NextRequest(`https://ornek.test${yol}`))
+
 
 describe('tabloKaydi', () => {
   it('tablodaki gerçek adres kayıt verir; slug, bölüm ya da dil yanlışsa null', () => {
@@ -47,17 +48,39 @@ describe('dilOnekiKarari: bilinmeyen katalog adresi', () => {
     }
   })
 
-  it('proxy 404 yanıtı verir, yazım ya da yönlendirme yapmaz', async () => {
-    const y = await istek('/tr/urunler/rastgele-yok')
-    expect(y.status).toBe(404)
-    expect(y.headers.get('x-middleware-rewrite')).toBeNull()
-    expect(y.headers.get('x-robots-tag')).toBe('noindex')
+  it('proxy düz metin DÖNMEZ: isteği işaretleyip geçirir (tasarımlı 404 sayfasına yazım next.config kuralındadır), noindex; telefon varyantı atlanır', async () => {
+    for (const ua of ['Mozilla/5.0 (Windows NT 10.0)', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148 Safari/604.1']) {
+      const y = await proxy(new NextRequest('https://ornek.test/tr/urunler/rastgele-yok', { headers: { 'user-agent': ua } }))
+      expect(y.status).toBe(200)
+      expect(y.headers.get(`x-middleware-request-${BILINMEYEN_ISARET_BASLIGI}`)).toBe('1')
+      expect(y.headers.get('x-middleware-request-x-vh-mobil')).toBeNull()
+      expect(y.headers.get('x-middleware-rewrite')).toBeNull()
+      expect(y.headers.get('x-robots-tag')).toBe('noindex')
+    }
+  })
+
+  it('istemci işareti taklit edemez: gerçek adreste gönderilen işaret silinir', async () => {
+    const y = await proxy(new NextRequest('https://ornek.test/tr/iletisim', { headers: { [BILINMEYEN_ISARET_BASLIGI]: '1' } }))
+    expect(y.headers.get(`x-middleware-request-${BILINMEYEN_ISARET_BASLIGI}`)).toBeNull()
+    expect(y.headers.get('x-robots-tag')).toBeNull()
   })
 
   it('kapsam dışı: bölüm kökü, rehber/yazı, sabit sayfa ve çok parçalı yol karara girmez', () => {
     for (const yol of ['/tr/urunler', '/tr/bilgi-merkezi/herhangi', '/tr/yasal/kvkk', '/en/legal/cookies', '/tr/urunler/a/b', '/tr/iletisim']) {
       expect(dilOnekiKarari({ yol }).tur, yol).not.toBe('tabloda-yok')
     }
+  })
+})
+
+describe('next.config: bilinmeyen katalog adresi', () => {
+  it('işaret başlığı varsa /<dil>/<bölüm>/<ad> aynı dilde yakalayıcıya yazılır; kural beforeFiles başında', async () => {
+    const yazimlar = await yapilandirma.rewrites?.()
+    const once = Array.isArray(yazimlar) ? [] : (yazimlar?.beforeFiles ?? [])
+    const has = [{ type: 'header', key: BILINMEYEN_ISARET_BASLIGI, value: '1' }]
+    expect(once.slice(0, 2)).toEqual([
+      { source: '/tr/:bolum/:slug', has, destination: '/tr/yok/yok/yok' },
+      { source: '/en/:bolum/:slug', has, destination: '/en/yok/yok/yok' },
+    ])
   })
 })
 

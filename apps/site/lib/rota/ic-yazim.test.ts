@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { NextRequest } from 'next/server'
 import { describe, expect, it } from 'vitest'
+import { bilinmeyenAdresKurallari } from '@/lib/bilinmeyen-adres'
 import { telefonVaryantKurallari } from '@/lib/mobil-istek'
 import { dilYaniti as proxy } from '@/lib/proxy-dil'
 import yapilandirma from '../../next.config'
@@ -63,12 +64,12 @@ describe('INV-YENI-SITE-ICYAZIM-1 · proxy ve next.config', () => {
     const yazimlar = await yapilandirma.rewrites?.()
     const kurallar = Array.isArray(yazimlar) ? yazimlar : (yazimlar?.beforeFiles ?? [])
     // ALT-375: önce telefon varyantı kuralları (işaret başlığı varsa `/tr` → `/trm`), sonra dış adres → iç klasör kuralları.
-    expect(kurallar).toEqual([...telefonVaryantKurallari(), ...icYazimKurallari()])
+    expect(kurallar).toEqual([...bilinmeyenAdresKurallari(), ...telefonVaryantKurallari(), ...icYazimKurallari()])
     expect(kurallar).toContainEqual({ source: '/en/account/:alt*', destination: '/en/hesap/:alt*' })
     expect(kurallar).toContainEqual({ source: '/en/quote/:p0/:alt*', destination: '/en/teklif/:p0/:alt*' })
     // ALT-375: her dış adres için bir de telefon varyantı kuralı (`/enm/account` → `/enm/hesap`)
     expect(kurallar).toContainEqual({ source: '/enm/account/:alt*', destination: '/enm/hesap/:alt*' })
-    expect(kurallar).toHaveLength(farkli.length * 2 + telefonVaryantKurallari().length)
+    expect(kurallar).toHaveLength(farkli.length * 2 + telefonVaryantKurallari().length + bilinmeyenAdresKurallari().length)
     const kaynaklar = new Set(kurallar.map((k) => k.source))
     expect(kurallar.filter((k) => kaynaklar.has(k.destination))).toEqual([])
   })
