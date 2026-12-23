@@ -20,6 +20,7 @@ const MODEL_LISTESI_ANAHTARLARI = [
   'ds.filtrele',
   'ds.filtrele-n',
   'ds.fiyat-icin-teklif',
+  'ds.bul-kaldir',
   'ds.ihtiyac-hepsi',
   'ds.ihtiyac-yalniz-uyan',
   'ds.ihtiyaca-uyan',
