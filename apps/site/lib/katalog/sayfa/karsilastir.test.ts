@@ -137,6 +137,22 @@ describe('karsilastirVerisi', () => {
     expect(eski.satirlar.some((s) => s.grup === 'Genel' || s.ad === 'Ölçüler')).toBe(false)
   })
 
+  it('URN-330: teknikte ölçü yoksa Ölçüler satırı serinin ölçü çizimi tablosundan (model sayfasıyla aynı kaynak); tabloda kaydı olmayan modelde null, çizimi olmayan seride satır YOK', async () => {
+    const olcuCizimi = { harf: ['A', 'B', 'C', 'D', 'E'], olcu: { 'VRT-1': { A: 159, B: '160', C: 100, D: 47, E: 99 } }, birim: 'mm' }
+    const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' } }
+    const serilerle = (cizim: unknown) => async () => [seri('a-lq', 'k-kanal', { olcu_cizimi: cizim as KatalogMarkaSerisi['olcu_cizimi'] }), seri('a-baska', 'k-perde')]
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler({ seriler: serilerle(olcuCizimi) }), etiket)
+    expect(v.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 159 · B 160 · C 100 · D 47 · E 99 mm', null])
+    const en = await karsilastirVerisi(['VRT-1'], 'en', yukleyiciler({ seriler: serilerle(olcuCizimi) }), etiket)
+    expect(en.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 159 · B 160 · C 100 · D 47 · E 99 mm'])
+    const yok = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(), etiket)
+    expect(yok.satirlar.some((s) => s.ad === 'Ölçüler')).toBe(false)
+    // Teknikte size_<harf>_mm varsa o kazanır (mevcut davranış bozulmaz).
+    const teknikli = model({ teknik: { size_a_mm: 210 } })
+    const t = await karsilastirVerisi(['VRT-1'], 'tr', yukleyiciler({ seriler: serilerle(olcuCizimi), model: async () => teknikli }), etiket)
+    expect(t.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 210 mm'])
+  })
+
   it('2 model: tablo ürün sayfası biçiminde, ortak satırlar birimli, eğriler kayıtlı pq_curve; ad TR/EN', async () => {
     const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(), ETIKET)
     expect(v.modeller.map((m) => [m.sku, m.ad, m.marka])).toEqual([['VRT-1', 'Lineo A · Quiet', 'Vortice'], ['VRT-2', 'Lineo B', 'Vortice']])

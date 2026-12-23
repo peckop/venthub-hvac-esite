@@ -74,6 +74,20 @@ describe('ozellikleriCoz', () => {
     expect(grup?.ozellikler[0]?.etiket).toBe('Debi')
   })
 
+  it('KS-21: devir birimi "d/dk" İngilizce sayfada "rpm", Türkçede aynen; başka birim ve boş birim dile göre değişmez', () => {
+    const devir: OzellikSozlugu = {
+      ...SOZLUK,
+      ozellikler: [
+        ...SOZLUK.ozellikler,
+        { id: 'o-devir', anahtar: 'rotational_speed_rpm', etiket_tr: 'Devir', etiket_en: 'Speed', grup: 'performans', birim: 'd/dk', bicim: null, sira: 3 },
+      ],
+    }
+    const teknik = { rotational_speed_rpm: 2300, debi_m3h: 260, atis_yonu: 'yatay' }
+    const birimler = (dil: 'tr' | 'en') => Object.fromEntries((ozellikleriCoz(teknik, devir, dil).flatMap((g) => g.ozellikler)).map((o) => [o.anahtar, o.birim]))
+    expect(birimler('en')).toEqual({ rotational_speed_rpm: 'rpm', debi_m3h: 'm³/h', atis_yonu: null })
+    expect(birimler('tr')).toEqual({ rotational_speed_rpm: 'd/dk', debi_m3h: 'm³/h', atis_yonu: null })
+  })
+
   it('sözlükte olmayan anahtar ve grubu sözlükte olmayan özellik gösterilmez', () => {
     const gruplar = ozellikleriCoz({ debi_m3h: 260, bilinmeyen_anahtar: 5, yetim: 7 }, SOZLUK, 'tr')
     const anahtarlar = gruplar.flatMap((g) => g.ozellikler.map((o) => o.anahtar))
