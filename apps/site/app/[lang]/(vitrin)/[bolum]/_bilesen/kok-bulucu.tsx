@@ -60,9 +60,24 @@ export function markalariOku(parca: string): string[] {
   const deger = new URLSearchParams(kaynak).get('marka')
   return deger === null ? [] : deger.split(',').map(markaAnahtari).filter((m) => m !== '')
 }
-const markalarOku = (): string[] => (typeof window === 'undefined' ? [] : markalariOku(window.location.hash))
+const hashParcasi = (anlik: string): string => (anlik.includes('#') ? anlik.slice(anlik.indexOf('#')) : '')
 
-const adresOku = (): string | null => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('b'))
+const adresDinleyicileri = new Set<() => void>()
+const adresDegisti = (): void => adresDinleyicileri.forEach((d) => d())
+function adresAbone(d: () => void): () => void {
+  adresDinleyicileri.add(d)
+  window.addEventListener('popstate', d)
+  window.addEventListener('hashchange', d)
+  return () => {
+    adresDinleyicileri.delete(d)
+    window.removeEventListener('popstate', d)
+    window.removeEventListener('hashchange', d)
+  }
+}
+const adresAnlik = (): string => `${window.location.search}${window.location.hash}`
+const adresSunucu = (): string => ''
+
+const bOku = (anlik: string): string | null => new URLSearchParams(anlik.split('#')[0]).get('b')
 
 /** Adresin `b` değerini yazar; diğer sorgu ve parça korunur. */
 function adreseYaz(kod: string | null): void {
@@ -70,6 +85,7 @@ function adreseYaz(kod: string | null): void {
   if (kod === null) url.searchParams.delete('b')
   else url.searchParams.set('b', kod)
   window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`)
+  adresDegisti()
 }
 
 const turAdresi = (href: string | undefined, kod: string | null): string | undefined => (href === undefined ? undefined : kod === null ? href : `${href}${href.includes('?') ? '&' : '?'}b=${encodeURIComponent(kod)}`)
@@ -89,21 +105,10 @@ export interface KokBulucuProps {
 
 export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, varsayilan }: KokBulucuProps) {
   const mobil = React.useContext(OlcuBaglam)
-  const [secim, setSecim] = React.useState<ProductFinderSecim>({})
-  const [markalar, setMarkalar] = React.useState<string[]>([])
-  // Adresten okuma yalnız istemcide (sunucu HTML'i seçimsizdir); geri/ileri düğmesi de aynı yoldan.
-  React.useEffect(() => {
-    setSecim(secimiCoz(adresOku()))
-    const don = () => setSecim(secimiCoz(adresOku()))
-    const markaDon = () => setMarkalar(markalarOku())
-    markaDon()
-    window.addEventListener('popstate', don)
-    window.addEventListener('hashchange', markaDon)
-    return () => {
-      window.removeEventListener('popstate', don)
-      window.removeEventListener('hashchange', markaDon)
-    }
-  }, [])
+  // Seçim ve marka süzgeci adresten okunur (sunucu HTML'i seçimsizdir, hidrasyonda sunucu anlığı ''); geri/ileri düğmesi ve parça değişimi de aynı yoldan.
+  const adres = React.useSyncExternalStore(adresAbone, adresAnlik, adresSunucu)
+  const secim = React.useMemo(() => secimiCoz(bOku(adres)), [adres])
+  const markalar = React.useMemo(() => markalariOku(hashParcasi(adres)), [adres])
   const { paket, isGrup, gruplar } = veri.bulucu
   const sec = React.useCallback(
     (yeni: ProductFinderSecim) => {
@@ -113,7 +118,6 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, var
         if (yon.adres !== undefined) window.location.assign(yon.adres)
         return
       }
-      setSecim(yeni)
       adreseYaz(secimiKodla(yeni))
     },
     [paket],
@@ -154,7 +158,7 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, var
   const markaKaldir = () => {
     const url = new URL(window.location.href)
     window.history.replaceState(null, '', `${url.pathname}${url.search}`)
-    setMarkalar([])
+    adresDegisti()
   }
   const markaAdi = (anahtar: string): string => veri.urunler.find((u) => u.marka !== undefined && markaAnahtari(u.marka) === anahtar)?.marka ?? anahtar
 
