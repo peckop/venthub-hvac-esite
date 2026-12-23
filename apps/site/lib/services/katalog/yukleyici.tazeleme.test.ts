@@ -37,7 +37,7 @@ const KATEGORI: SatirVerisi = {
 const MARKA: SatirVerisi = { ...TEMEL, id: uuid(2), kod: 'vortice', slug: 'vortice', ad: 'Vortice', sira: 1 }
 const UST_AILE: SatirVerisi = { ...TEMEL, id: uuid(3), marka_id: uuid(2), kod: 'lineo-hat', ad: 'Lineo', slug_tr: 'lineo-serisi', slug_en: 'lineo-range', sira: 1 }
 const AILE: SatirVerisi = {
-  ...TEMEL, id: uuid(4), marka_id: uuid(2), kategori_id: uuid(1), ust_aile_id: uuid(3), kod: 'lineo', ad_tr: 'Lineo', ad_en: 'Lineo', slug_tr: 'lineo-tr', slug_en: 'lineo-en', sira: 1,
+  ...TEMEL, id: uuid(4), marka_id: uuid(2), kategori_id: uuid(1), ust_aile_id: uuid(3), kod: 'lineo', ad_tr: 'Lineo', ad_en: 'Lineo', slug_tr: 'lineo-tr', slug_en: 'lineo-en', sira: 1, tur_sira: 0,
 }
 const MODEL: SatirVerisi = {
   ...TEMEL, id: uuid(5), aile_id: uuid(4), sku: 'VRT-1', ad_tr: 'M1', ad_en: 'M1', slug_tr: 'm1-tr', slug_en: 'm1-en', teknik: {}, teklif_modu: true,
@@ -249,7 +249,8 @@ const YUKLEYICILER: Yukleyici[] = [
     ad: 'kategoriSerileriYukle',
     cagir: () => yukleyici.kategoriSerileriYukle(uuid(1)),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile')]),
-    olaylar: [{ tablo: 'katalog_aile', kayit: AILE }],
+    // KTL-225 (URN-337): UPDATE'te YALNIZ `tur_sira` değişir (slug, sira, durum aynı): tür sayfasının seri listesi yine tazelenir.
+    olaylar: [{ tablo: 'katalog_aile', kayit: AILE, eskiFark: { tur_sira: 7 } }],
     diller: DILLER,
   },
   {
