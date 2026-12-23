@@ -2,7 +2,7 @@
   "_not": "ÜRETİLMİŞ DOSYA (scripts/yonlendirme-uret.mjs); elle düzenlenmez. Kaynak sha256 değerleri LF satır sonuyla hesaplanır.",
   "kaynaklar": {
     "prototip": {
-      "yonlenSabit": 4,
+      "yonlenSabit": 6,
       "yonlenSabitParcaAtilan": 2,
       "yeniKimlikKaydi": 3,
       "ceviriSku": 1060,
@@ -11,7 +11,7 @@
       "vrp37EskiAdAlani": 0,
       "eskiAlanKimligi": 8,
       "dosya": "vitrin/assets/veri/adres.json",
-      "sha256": "5f63759a178bea805a3831393074d8f57bee8484356eb44274385453c0aadb7f"
+      "sha256": "9b7a145d9f4ae6dce1df2398c91eb75b1d77dc8d9349ee2c6e0ec9f2c67d0733"
     },
     "urn157": {
       "satir": 1298,
@@ -37,16 +37,16 @@
     }
   },
   "sayimlar": {
-    "harita": 442,
+    "harita": 444,
     "haritaKaynaga": {
       "karar": 43,
-      "adres": 4,
+      "adres": 6,
       "alt263": 72,
       "urn157": 323
     },
     "haritaDile": {
-      "tr": 245,
-      "en": 197
+      "tr": 246,
+      "en": 198
     },
     "urn157HedefiGuncellenen": 2,
     "geciciHedefli": 14,
@@ -295,7 +295,7 @@
     "eksik": 0
   },
   "cikti": {
-    "harita.ts": "237ea70e8fbfe8680ed9aa1ac7cd0d26b6075a14bafe7c2492735069a7ef94f9",
+    "harita.ts": "b1f54733e8a3375bbd535b4adf233c73b13ef4e1adda0a433537d4b0da5ebefc",
     "gone.ts": "db0f1a464f91225395fbfa8093c80638b84bbd900e788adea29be824cc6aa252",
     "bekleyenler.ts": "fbaec9f0f275a299fac668b3207424ec5070387c6835e439ffc1b01a6375d28b"
   }
