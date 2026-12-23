@@ -70,6 +70,13 @@ describe('turSayfasi', () => {
     expect(v?.fark?.satirlar.find((s) => s.tur === 'model')?.degerler).toEqual(['2', '1'])
   })
 
+  it('URN-317: bu türü hedefleyen iş için uyan SKU kümesi yazılır; hedefi başka tür olan iş yazılmaz (sayfa yalnız teknik tercihleri süzer)', async () => {
+    const v = await turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', yukleyiciler())
+    expect([...(v?.isSkular?.['banyo'] ?? [])].sort()).toEqual(['X1', 'X2', 'Y1'])
+    expect(v?.isSkular?.['duman']).toBeUndefined()
+    expect(v?.isSkular?.['laboratuvar']).toBeUndefined()
+  })
+
   it('EN: adı o dilde boş model listeden düşer ve sayılar yine tutarlıdır (ödünç ad yok)', async () => {
     const v = await turSayfasi('bathroom-fans', '/en/products/bathroom-fans', 'Bathroom Fans', 'en', yukleyiciler())
     expect(v?.modelSayisi).toBe(2)

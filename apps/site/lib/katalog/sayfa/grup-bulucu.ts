@@ -80,7 +80,8 @@ const korumaSinifi = (k: string | undefined): KoruSinif | undefined => {
   return Number(e[1]) >= 5 && Number(e[2]) >= 5 ? 'dis' : 'ic'
 }
 
-const onGecer = (on: OnSuzgec, m: BulucuModeli): boolean => {
+/** İşin ön süzgeci bir modele uyar mı (prototip `isUyan`); tür sayfası da aynı kuralı kullanır (URN-317). */
+export const onGecer = (on: OnSuzgec, m: Pick<BulucuModeli, 'a' | 'r' | 'z' | 'u'>): boolean => {
   if (on === null) return true
   if (on === 'atex') return m.a === true
   if (on === 'atex0') return m.a !== true
