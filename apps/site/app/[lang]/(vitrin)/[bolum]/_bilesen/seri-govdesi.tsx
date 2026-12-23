@@ -8,7 +8,7 @@ import { seriSayfasi, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
 import { seriEgriMetni, seriKartMetni, seriListeMetni, seriKesitMetni, seriMetniDoldur, seriSayfaMetni, seriSuzgecEtiketleri, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
-import { bosBolumleriSuz } from './bos-bolum-gizle'
+import { bosBolumGizleAcik, bosBolumleriSuz } from './bos-bolum-gizle'
 import { BOS_DEGER, BolumYerTutucu } from './bolum-yer-tutucu'
 import { SayfaKabi } from './liste-bolumleri'
 import { SeriEgri, SeriEgriEtiketi, SeriIhtiyacSaglayici } from './seri-ihtiyac'
@@ -196,6 +196,7 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
           modellerHedefi="k-modeller"
           katalogDugmesi={s['ds.katalog-modu']}
           bosDeger={BOS_DEGER}
+          bosGizle={bosBolumGizleAcik()}
           metin={seriUstMetni(dil)}
         />
         {/* SR-32 / G-1: kapaktan sonraki bölümler 960 px'lik bölüm sütununda (1280 px ve üstü); prototip `data-bolum-sutun`. */}

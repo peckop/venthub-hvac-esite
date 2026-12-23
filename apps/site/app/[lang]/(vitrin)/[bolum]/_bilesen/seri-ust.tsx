@@ -42,6 +42,11 @@ export interface SeriUstProps {
   katalogDugmesi: string
   /** Boş değer işareti (yer tutucu). */
   bosDeger: string
+  /**
+   * Geçiş günü şalteri (URN-328, `bosBolumGizleAcik`; sunucu bileşeni okur ve geçirir, bu istemci ucu şalteri içe almaz): açıksa verisi olmayan alt başlık
+   * ve metin yer tutucusu ("—") hiç çizilmez (DOM yok). Varsayılan kapalı: önizlemede bugünkü yer tutucu.
+   */
+  bosGizle?: boolean
   metin: Record<string, string>
 }
 
@@ -65,7 +70,7 @@ const IDDIA_STILI: React.CSSProperties = {
   color: 'hsl(var(--text-strong))',
 }
 
-export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapakAlt, degerler, perfDugmesi, perfHedefi, modellerDugmesi, modellerHedefi, katalogDugmesi, bosDeger, metin }: SeriUstProps) {
+export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapakAlt, degerler, perfDugmesi, perfHedefi, modellerDugmesi, modellerHedefi, katalogDugmesi, bosDeger, bosGizle = false, metin }: SeriUstProps) {
   const mobil = React.useContext(OlcuBaglam)
   const dilKodu = dil === 'tr' ? 'TR' : 'EN'
   const dolu = degerler.filter((d) => d.v != null && String(d.v).trim() !== '')
@@ -90,7 +95,7 @@ export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapa
         )}
       </span>
       <span style={{ display: 'block', color: 'hsl(var(--primary-navy))', overflowWrap: 'anywhere' }}>{ad}</span>
-      <span style={IDDIA_STILI}>{iddia ?? bosDeger}</span>
+      {iddia === null && bosGizle ? null : <span style={IDDIA_STILI}>{iddia ?? bosDeger}</span>}
     </>
   )
   return (
@@ -105,9 +110,11 @@ export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapa
       metin={metin}
       dil={dilKodu}
     >
-      <p style={{ margin: 0, fontSize: 'var(--size-editorial)', lineHeight: 'var(--lh-editorial)', color: 'hsl(var(--text-strong))', maxWidth: '52ch', textWrap: 'pretty' }}>
-        {tanim === null ? bosDeger : <TermText metin={tanim} dil={dilKodu} as="span" />}
-      </p>
+      {tanim === null && bosGizle ? null : (
+        <p style={{ margin: 0, fontSize: 'var(--size-editorial)', lineHeight: 'var(--lh-editorial)', color: 'hsl(var(--text-strong))', maxWidth: '52ch', textWrap: 'pretty' }}>
+          {tanim === null ? bosDeger : <TermText metin={tanim} dil={dilKodu} as="span" />}
+        </p>
+      )}
       {dolu.length === 0 ? null : (
         <div data-seri-sayilar="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-14)' }}>
           {dolu.map((d) => (

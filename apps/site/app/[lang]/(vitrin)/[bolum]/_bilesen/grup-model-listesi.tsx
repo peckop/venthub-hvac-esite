@@ -111,7 +111,7 @@ function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBas
     { id: 'tur', baslik: turBasligi, secenekler: secenekler(modeller.map((m) => m.tur), (d) => turAdlari[d] ?? d) },
     { id: 'marka', baslik: markaBasligi, secenekler: secenekler(modeller.map((m) => m.marka_suz), (d) => d) },
     // Teknik süzgeçler (GR-61): faz, motor, kanal çapı, koruma sınıfı; tek seçenekli grup çizilmez.
-    ...ekSuzgecGruplari(modeller, { faz: metin['t.faz'] ?? '', tekFaz: metin['t.tek-faz'] ?? '', ucFaz: metin['t.uc-faz'] ?? '', motor: metin['t.motor-3'] ?? '', cap: metin['ds.kanal-capi'] ?? '', koruma: metin['js.Koruma sınıfı'] ?? '', belirtilmedi: metin['tur.belirtilmemis'] ?? '' }),
+    ...ekSuzgecGruplari(modeller, { faz: metin['t.faz'] ?? '', tekFaz: metin['t.tek-faz'] ?? '', ucFaz: metin['t.uc-faz'] ?? '', motor: metin['t.motor-3'] ?? '', cap: `${metin['tur.kanal-capi-agiz'] ?? ''} (mm)`, koruma: metin['js.Koruma sınıfı'] ?? '', belirtilmedi: metin['tur.belirtilmemis'] ?? '' }),
   ].filter((g) => g.secenekler.length > 1)
 
   return (

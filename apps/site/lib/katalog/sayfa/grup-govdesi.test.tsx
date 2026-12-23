@@ -5,6 +5,7 @@ import { axe } from 'vitest-axe'
 import { GrupGovdesi, type GrupSayfaVerisi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/grup-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { GrupIcerigi } from './grup'
+import { modelListesiMetni } from './grup-metin'
 
 /**
  * Ürün grubu gövdesi (TSR-150 GR): sahte olan yalnız veri; sözlük, rota tablosu ve DS çizimi GERÇEKTİR. Beklenen metinler bilerek düz
@@ -257,7 +258,14 @@ describe('GrupGovdesi', () => {
     cleanup()
     ciz(false, TEKNIKLI)
     fireEvent.click(screen.getByRole('button', { name: /Tüm modeller/ }))
-    for (const ad of ['Faz', 'Motor', 'Kanal çapı', 'Koruma sınıfı']) expect(screen.getAllByText(ad).length).toBeGreaterThan(0)
+    // URN-328 (GR-61): çap süzgecinin etiketi prototipin alan adıdır, birimiyle.
+    for (const ad of ['Faz', 'Motor', 'Kanal çapı / ağız (mm)', 'Koruma sınıfı']) expect(screen.getAllByText(ad).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Kanal çapı')).toBeNull()
+  })
+
+  it('GR-61 EN: çap süzgeci etiketinin İngilizce karşılığı sözlükten gelir', () => {
+    expect(modelListesiMetni('en')['tur.kanal-capi-agiz']).toBe('Duct diameter / spigot')
+    expect(modelListesiMetni('tr')['tur.kanal-capi-agiz']).toBe('Kanal çapı / ağız')
   })
 
   it('GR-52/53: ilgili ürün türleri türlerden sonra, kartlar gerçek bağlantı; bağlantı yoksa bölüm çizilmez', () => {

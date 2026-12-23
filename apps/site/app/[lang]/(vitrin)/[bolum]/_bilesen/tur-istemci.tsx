@@ -359,7 +359,7 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
 
   return (
     <>
-      <TurBulucuPaneli modeller={isSuzulmus} kosul={b.kosul} onKosul={kosulDegistir} onTemizle={bTemizle} onDon={don} isVar={b.on !== ''} metin={p.bulucuMetin} yerel={p.yerel} mobil={mobil} />
+      <TurBulucuPaneli modeller={isSuzulmus} kosul={b.kosul} onKosul={kosulDegistir} onTemizle={bTemizle} onDon={don} isVar={b.on !== ''} on={b.on} uygun={bulucuModeller.length} metin={p.bulucuMetin} yerel={p.yerel} mobil={mobil} />
       {varsayilan ? p.ustBolumler : null}
       {cipler}
       {serit}

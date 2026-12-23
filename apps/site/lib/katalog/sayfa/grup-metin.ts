@@ -44,6 +44,7 @@ const MODEL_LISTESI_ANAHTARLARI = [
   'ds.teklif-listede',
   'ds.teklif-listesinde',
   'ds.kanal-capi',
+  'tur.kanal-capi-agiz',
   'tur.belirtilmemis',
   'js.Koruma sınıfı',
   't.motor-3',

@@ -1,5 +1,6 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
+import { AMAC_SIRASI, BULUCU_ISLERI, BULUCU_SORUNLARI } from './grup-bulucu-veri'
 import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
 
 /**
@@ -159,9 +160,23 @@ export const TUR_BULUCU_ANAHTARLARI = [
   'ds.bul-sicak-yok',
   'ds.bul-ip-dis',
   'ds.bul-ip-ic',
+  'ds.bul-uygun',
 ] as const satisfies readonly SozlukAnahtari[]
+
+/**
+ * Panel başlığının yanındaki seçim özeti için seçilen işin/sorunun/ihtiyacın adı (URN-328, TR-32; prototip `isOzet`): anahtar `ozet.<ön parça>`
+ * (`ozet.is.banyo`, `ozet.sorun.nem`, `ozet.ihtiyac.egzoz`). İş ve sorun adları bulucu verisindedir (grup-bulucu-veri, dile göre), ihtiyaç adı sözlükte.
+ */
+export function turBulucuOzetAdlari(dil: Dil): Record<string, string> {
+  const kaynak = sozluk(dil)
+  return {
+    ...Object.fromEntries(BULUCU_ISLERI.map((i) => [`ozet.is.${i.id}`, dil === 'en' ? i.en : i.tr])),
+    ...Object.fromEntries(BULUCU_SORUNLARI.map((s) => [`ozet.sorun.${s.id}`, dil === 'en' ? s.en : s.tr])),
+    ...Object.fromEntries(AMAC_SIRASI.map((a) => [`ozet.ihtiyac.${a}`, kaynak[`ds.bul-ihtiyac-${a}`]])),
+  }
+}
 
 export function turBulucuMetni(dil: Dil): Record<string, string> {
   const kaynak = sozluk(dil)
-  return Object.fromEntries(TUR_BULUCU_ANAHTARLARI.map((anahtar) => [anahtar, kaynak[anahtar]]))
+  return { ...Object.fromEntries(TUR_BULUCU_ANAHTARLARI.map((anahtar) => [anahtar, kaynak[anahtar]])), ...turBulucuOzetAdlari(dil) }
 }
