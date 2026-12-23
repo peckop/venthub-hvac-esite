@@ -1,0 +1,235 @@
+{
+ "paket": "ktl241",
+ "kart": "KTL-241",
+ "onay_karti": "OPS-844",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Casals teknik katalog CV092024 (PDF kesit: NIMUS s.14, NIMAX s.22) ve CV032025 (flipbook sayfa 192 ve 200); iki baskıda 15 modelin ürün kodu AYNI ve satırdaki 8 alan (devir, akım 230/400, güç, debi, ses, ağırlık, şema) birebir aynı (KTL-234/KTL-236 ölçümü).",
+ "not": "katalog_yukle katalog_model.sku ile eşler; kod değişimi yeni satır ekleme ve eskiyi taslağa çekme olarak yapılır (OPS-844 A yolu). Eski satırın teknik verisine dokunulmaz. UnoPIM değişimi ayrı betik (ktl241-unopim).",
+ "modeller": [
+  {
+   "eski_sku": "AVE-NS5624100",
+   "yeni_sku": "AVE-NS5614100",
+   "ad": "NIMUS 561 T4 2,2kW",
+   "pdf": {
+    "sayfa": "14",
+    "satir": 190
+   },
+   "flipbook": {
+    "sayfa": "192",
+    "satir": 11
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX313290",
+   "yeni_sku": "AVE-NX314290",
+   "ad": "NIMAX 314 T2 1,5kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 76
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 1
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX353290",
+   "yeni_sku": "AVE-NX3542100",
+   "ad": "NIMAX 354 T2 3kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 86
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 2
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX4032112",
+   "yeni_sku": "AVE-NX4042132",
+   "ad": "NIMAX 404 T2 5,5kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 96
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 3
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX403480",
+   "yeni_sku": "AVE-NX404480",
+   "ad": "NIMAX 404 T4 0,55kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 163
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 8
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX5032160",
+   "yeni_sku": "AVE-NX5042160",
+   "ad": "NIMAX 504 T2 15kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 116
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 5
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX503490",
+   "yeni_sku": "AVE-NX5044100",
+   "ad": "NIMAX 504 T4 2,2kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 183
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 10
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX10034250",
+   "yeni_sku": "AVE-NX10044250",
+   "ad": "NIMAX 1004 T4 55kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 243
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 16
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX353471",
+   "yeni_sku": "AVE-NX354471",
+   "ad": "NIMAX 354 T4 0,37kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 153
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 7
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX4532132",
+   "yeni_sku": "AVE-NX4542160",
+   "ad": "NIMAX 454 T2 11kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 106
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 4
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX453490",
+   "yeni_sku": "AVE-NX454490",
+   "ad": "NIMAX 454 T4 1,1kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 173
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 9
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX5634100",
+   "yeni_sku": "AVE-NX5644100",
+   "ad": "NIMAX 564 T4 3kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 193
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 11
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX6334132",
+   "yeni_sku": "AVE-NX6344132",
+   "ad": "NIMAX 634 T4 5,5kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 203
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 12
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX8034180",
+   "yeni_sku": "AVE-NX8044180",
+   "ad": "NIMAX 804 T4 18,5kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 223
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 14
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  },
+  {
+   "eski_sku": "AVE-NX9034200",
+   "yeni_sku": "AVE-NX9044225",
+   "ad": "NIMAX 904 T4 37kW",
+   "pdf": {
+    "sayfa": "22",
+    "satir": 233
+   },
+   "flipbook": {
+    "sayfa": "200",
+    "satir": 15
+   },
+   "iki_baski_ayni_kod": true,
+   "iki_baski_ayrisan_alan": []
+  }
+ ]
+}
