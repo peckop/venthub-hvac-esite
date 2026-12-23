@@ -1,0 +1,253 @@
+#!/usr/bin/env node
+/**
+ * OPS-824 (OPS emri 23 Aralık, Recep onayladı): 43 yayındaki modelin İngilizce adı (`katalog_model.ad_en`) Türkçe sözcük taşıyor:
+ *   - "temel" (23 model: PUNTO GHOST/FILO/FOUR/M/EVO, VORT PRESS, ARIETT; SKU VRT-11100 … VRT-12010) → "basic"
+ *   - "(kısa gövde)" (20 model: MPC ED F400 kısa gövde, Dahlander'lı dahil; SKU VRT-EDF-*-SC, -SC-D) → "(short casing)"
+ * `ad_tr` ve başka hiçbir kolon DEĞİŞMEZ; UnoPIM'e yazım YOK (yalnız canlı veritabanı).
+ * Kaynak ve seçim: prototipin MPC ED F400 EN sayfası kısa gövdeyi "short casing SC" diye yazıyor (assets/icerik/olcu-cizimi-dizin.json, mpc-ed-f400);
+ * "temel" için prototipte ve kaynak dizininde İngilizce karşılık YOK (prototip EN adlarında da "temel" duruyor); kardeş modeller (T, LL, A, PIR…) üretici kodudur,
+ * bu yüzden "temel" = seçeneksiz yalın sürüm → "basic". Sözcük OPS kartında onaylıdır; farklı sözcük istenirse özet değişir, yeni onay gerekir.
+ *
+ * OPS-ONAY-NO: 824
+ * OPS-ONAY-MANIFEST-SHA256: 1eb9075994070c092b672faf13dc67f753fb34fe5944cf6277cd6d9e7d443649
+ *
+ * Tek yazım yolu `katalog_yukle` RPC'sidir (p_tablo katalog_model, anahtar sku, P kolonu ad_en). Varsayılan KURU KOŞU.
+ * Yazım: `--yaz --beklenen-ozet <sha256>` + `_ops-onay.mjs` onayı (yalnız OPS penceresinde, Recep "yaz" dedikten sonra).
+ * Geri alma: `--geri-al <yedek.json> --yaz --beklenen-ozet <sha256>`. Geri alma kilidi: canlı ad_en ya yedeğin aynısı ya da paket hedefi olmalı.
+ * Önceki değer kilidi: model canlıda yok / yayında değil / ad_en beklenen önceki metin ya da hedef değilse HİÇBİRİ yazılmaz.
+ *
+ * Kullanım:
+ *   node --env-file=<.env> scripts/icerik-hatti/katalog-model-ad-en.mjs --kiraci <uuid> --cikti <dizin> [--yaz --beklenen-ozet <sha256>] [--geri-al <yedek.json>]
+ */
+import { createHash } from 'node:crypto'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { betikIsNo, onayDurumu } from '../db/product-data/_ops-onay.mjs'
+import { jsonbEsit } from './jsonb-esit.mjs'
+import { raporDenetle } from './katalog-vitrin-alanlari.mjs'
+
+export const TABLO = 'katalog_model'
+export const KOLON = 'ad_en'
+
+const TEMEL = [
+  ['VRT-11100', 'PUNTO GHOST MG 100/4” LL'], ['VRT-11102', 'PUNTO GHOST MG 120/5” LL'], ['VRT-11104', 'PUNTO GHOST MG 150/6” LL'],
+  ['VRT-11110', 'PUNTO GHOST MG 90/3.5”'], ['VRT-11116', 'PUNTO GHOST MG 120/5”'], ['VRT-11117', 'PUNTO GHOST MG 150/6”'],
+  ['VRT-11122', 'PUNTO FILO MF 90/3.5”'], ['VRT-11123', 'PUNTO FILO MF 100/4”'], ['VRT-11124', 'PUNTO FILO MF 120/5”'], ['VRT-11125', 'PUNTO FILO MF 150/6”'],
+  ['VRT-11143', 'PUNTO FOUR MFO 90/3.5”'], ['VRT-11145', 'PUNTO FOUR MFO 100/4”'], ['VRT-11147', 'PUNTO FOUR MFO 120/5”'],
+  ['VRT-11201', 'PUNTO M 100/4”'], ['VRT-11301', 'PUNTO M 120/5”'], ['VRT-11401', 'PUNTO M 150/6”'],
+  ['VRT-11260', 'PUNTO EVO ME 100/4” LL'], ['VRT-11270', 'PUNTO EVO ME 120/5” LL'],
+  ['VRT-11967', 'VORT PRESS 110 LL'], ['VRT-11971', 'VORT PRESS 140 LL I'], ['VRT-11977', 'VORT PRESS 220 LL'], ['VRT-11995', 'VORT PRESS 110 LL I'],
+  ['VRT-12010', 'ARIETT LL I'],
+]
+const BOYLAR = [450, 500, 560, 630, 710, 800, 900, 1000, 1120, 1250]
+const GOVDE = BOYLAR.flatMap((b) => [[`VRT-EDF-${b}-SC`, `MPC ED F400 ${b}`], [`VRT-EDF-${b}-SC-D`, `MPC ED F400 ${b} (Dahlander)`]])
+
+/** Onaylanan paket: her satır { sku, once (canlıdaki ad_en), yeni (hedef ad_en) }. Başlıktaki özet bunun sha256'sıdır. */
+export const PAKET = [
+  ...TEMEL.map(([sku, ad]) => ({ sku, once: `Vortice ${ad} temel`, yeni: `Vortice ${ad} basic` })),
+  ...GOVDE.map(([sku, ad]) => ({ sku, once: `Vortice ${ad} (kısa gövde)`, yeni: `Vortice ${ad} (short casing)` })),
+]
+export const sha = (s) => createHash('sha256').update(s).digest('hex')
+export const ozet = () => sha(JSON.stringify(PAKET))
+
+const TR_SOZCUK = /[ğüşıöçĞÜŞİÖÇ]|\b(temel|kısa|gövde)\b/i
+export const trliMi = (s) => TR_SOZCUK.test(s)
+
+/** Paket iç tutarlılığı: 43 benzersiz SKU, 23+20, hedef Türkçe sözcük taşımaz, hedef = önceki metinde yalnız o sözcüğün değişmiş hâli. */
+export function paketDenetle() {
+  const h = []
+  if (PAKET.length !== 43) h.push(`paket ${PAKET.length} satır (43 beklenir)`)
+  if (new Set(PAKET.map((p) => p.sku)).size !== PAKET.length) h.push('tekrarlı SKU var')
+  if (PAKET.filter((p) => p.once.endsWith(' temel')).length !== 23) h.push('"temel" satırı 23 değil')
+  if (PAKET.filter((p) => p.once.endsWith('(kısa gövde)')).length !== 20) h.push('"(kısa gövde)" satırı 20 değil')
+  for (const p of PAKET) {
+    if (trliMi(p.yeni)) h.push(`${p.sku}: hedef ad Türkçe sözcük taşıyor (${p.yeni})`)
+    const beklenen = p.once.replace(/ temel$/, ' basic').replace(/\(kısa gövde\)$/, '(short casing)')
+    if (beklenen !== p.yeni) h.push(`${p.sku}: hedef "${p.yeni}" önceki metinden yalnız sözcük değişimiyle türemiyor`)
+  }
+  return h
+}
+
+/** Önceki değer kilidi (kısmen yazılmış hâl kabul: ad_en hedefte olabilir). */
+export function kilit(modeller) {
+  const h = []
+  for (const { sku, once, yeni } of PAKET) {
+    const m = modeller.filter((x) => x.sku === sku)
+    if (m.length !== 1) { h.push(`${sku}: canlıda ${m.length} satır (tam 1 beklenir)`); continue }
+    if (m[0].durum !== 'yayinda') h.push(`${sku}: durum ${m[0].durum}, yayında olmalı`)
+    if (m[0][KOLON] !== once && m[0][KOLON] !== yeni) h.push(`${sku}: ad_en "${m[0][KOLON]}", beklenen "${once}" (değer değişmiş, yazılmaz)`)
+  }
+  return h
+}
+
+/** RPC'ye giden satırlar: yalnız anahtar (sku) ve ad_en. Geri almada ad_en yedekteki önceki değerdir. */
+export function hedefSatirlar(yedek = undefined) {
+  return PAKET.map(({ sku, yeni }) => ({ sku, [KOLON]: yedek ? yedek.satirlar.find((s) => s.sku === sku)[KOLON] : yeni }))
+}
+
+export function yazilacaklar(hedefler, modeller) {
+  return hedefler.filter((x) => modeller.find((s) => s.sku === x.sku)[KOLON] !== x[KOLON])
+}
+
+/** Geri alma kilidi: canlı ad_en ya yedeğin aynısı (zaten geri alınmış) ya da paket hedefi olmalı; başka değerse (biri değiştirmiş) HİÇBİRİ yazılmaz. */
+export function geriAlmaKilidi(modeller, yedek) {
+  const h = []
+  for (const { sku, yeni } of PAKET) {
+    const y = yedek.satirlar.find((s) => s.sku === sku)
+    const canli = modeller.find((s) => s.sku === sku)?.[KOLON]
+    if (!y || canli === undefined) { h.push(`${sku}: yedekte ya da canlıda yok`); continue }
+    if (canli !== y[KOLON] && canli !== yeni) h.push(`${sku}: canlı ad_en ne yedek ne paket hedefi (paketten sonra değişmiş; geri alma yazılmaz)`)
+  }
+  return h
+}
+
+export function yedekDenetle(yedek, kiraci) {
+  const h = []
+  if (yedek.is !== 'ops824' || yedek.kiraci !== kiraci) h.push('yedek dosyası bu iş ya da kiracı için değil')
+  const s = yedek.satirlar ?? []
+  if (s.map((x) => x.sku).sort().join() !== PAKET.map((p) => p.sku).sort().join()) h.push(`yedek modelleri paketin ${PAKET.length} modeliyle aynı değil`)
+  for (const x of s) {
+    const p = PAKET.find((q) => q.sku === x.sku)
+    if (!p) continue
+    if (Object.keys(x).sort().join() !== 'ad_en,sku') h.push(`${x.sku}: yedek satırında sku ve ad_en dışında kolon var`)
+    if (x[KOLON] !== p.once) h.push(`${x.sku}: yedekteki ad_en beklenen önceki metin değil`)
+  }
+  return h
+}
+
+const BETIK = fileURLToPath(import.meta.url)
+
+export function yazimOnayi(a, env = process.env, betikYolu = BETIK) {
+  if (!a.yaz) return
+  const o = ozet()
+  if (!a['beklenen-ozet']) throw new Error('YAZIM ONAYI YOK (--beklenen-ozet <sha256> zorunlu: OPS kartta onaylanan paket özetini verir)')
+  if (a['beklenen-ozet'] !== o) throw new Error('YAZIM ONAYI YOK (verilen --beklenen-ozet bu paketin özetiyle eşleşmiyor: onaylanan paket değil)')
+  const d = onayDurumu([a['geri-al'] ? '--rollback' : '--apply'], env, undefined, { isNo: betikIsNo(betikYolu) })
+  if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
+  if (d.yol === 'anahtar') return
+  const baslik = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*\r?$/m.exec(readFileSync(betikYolu, 'utf8'))?.[1]
+  if (!baslik || baslik !== o) throw new Error('YAZIM ONAYI YOK (paket onaylı değil: paket özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile eşleşmiyor; yeni içerik yeni onay ister)')
+}
+
+const DEGERLI = ['kiraci', 'cikti', 'geri-al', 'beklenen-ozet']
+
+export function argumanlar(argv) {
+  const a = { yaz: false }
+  for (let i = 0; i < argv.length; i++) {
+    const ad = argv[i].startsWith('--') ? argv[i].slice(2) : null
+    if (ad === 'yaz') { a.yaz = true; continue }
+    if (!ad || !DEGERLI.includes(ad)) throw new Error(`bilinmeyen argüman: ${argv[i]} (bayrak=değer biçimi yok; değer boşlukla yazılır)`)
+    const deger = argv[++i]
+    if (!deger || deger.startsWith('--')) throw new Error(`--${ad} değer ister`)
+    a[ad] = deger
+  }
+  return a
+}
+
+/** Yazım sonrası: satır sayısı aynı; paket dışı her satır birebir aynı; paket satırlarında yalnız ad_en (ve updated_at) değişti ve beklenen değerde. */
+export function sonDenetim(once, sonra, beklenen) {
+  const h = []
+  const yeni = new Map(sonra.map((s) => [s.id, s]))
+  if (once.length !== sonra.length) h.push(`tablo satır sayısı ${once.length} → ${sonra.length}`)
+  for (const e of once) {
+    const y = yeni.get(e.id)
+    if (!y) { h.push(`${e.sku}: satır yok`); continue }
+    const hedef = beklenen.get(e.sku)
+    for (const k of Object.keys(e)) {
+      if (k === 'updated_at') continue
+      if (hedef !== undefined && k === KOLON) {
+        if (y[k] !== hedef) h.push(`${e.sku}: ad_en beklenen değerde değil`)
+        continue
+      }
+      if (!jsonbEsit(e[k], y[k])) h.push(`${e.sku}: beklenmeyen değişiklik (${k})`)
+    }
+  }
+  return h
+}
+
+async function main() {
+  const a = argumanlar(process.argv.slice(2))
+  const { kiraci, cikti, yaz } = a
+  const geriAl = a['geri-al']
+  if (!kiraci || !cikti) throw new Error('Kullanım: --kiraci <uuid> --cikti <dizin> [--yaz --beklenen-ozet <sha256>] [--geri-al <yedek.json>]')
+  const ph = paketDenetle()
+  if (ph.length) throw new Error(`PAKET TUTARSIZ\n  ${ph.join('\n  ')}`)
+  yazimOnayi(a)
+  const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
+  const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')
+  const baslik = { apikey: anahtar, Authorization: `Bearer ${anahtar}`, 'Content-Type': 'application/json' }
+  const istek = async (yol, secenek = {}, ek = {}) => {
+    const r = await fetch(`${url}/rest/v1/${yol}`, { ...secenek, headers: { ...baslik, ...ek } })
+    const g = await r.json().catch(() => null)
+    if (!r.ok) throw new Error(`${yol.split('?')[0]}: HTTP ${r.status} ${g?.message ?? ''} ${g?.details ?? ''}`)
+    return g
+  }
+  /** PostgREST 1000 satır sınırı: sayfalı okuma. */
+  const oku = async () => {
+    const hepsi = []
+    for (let b = 0; ; b += 1000) {
+      const s = await istek(`${TABLO}?select=*&tenant_id=eq.${encodeURIComponent(kiraci)}&order=sku`, {}, { Range: `${b}-${b + 999}` })
+      hepsi.push(...s)
+      if (s.length < 1000) return hepsi
+    }
+  }
+  const yukle = (satirlar, kuru) => istek('rpc/katalog_yukle', {
+    method: 'POST',
+    body: JSON.stringify({ p_tenant_id: kiraci, p_tablo: TABLO, p_satirlar: satirlar, p_kaynak: 'katalog_betigi', p_kuru_kosu: kuru }),
+  })
+
+  const yedekGirdi = geriAl ? JSON.parse(readFileSync(geriAl, 'utf8')) : undefined
+  if (yedekGirdi) {
+    const yh = yedekDenetle(yedekGirdi, kiraci)
+    if (yh.length) throw new Error(`YEDEK BU PAKETİN YEDEĞİ DEĞİL (geri alma yapılmaz)\n  ${yh.join('\n  ')}`)
+  }
+  const once = await oku()
+  const k = yedekGirdi ? geriAlmaKilidi(once, yedekGirdi) : kilit(once)
+  if (k.length) throw new Error(`${yedekGirdi ? 'GERİ ALMA KİLİDİ' : 'ÖNCEKİ DEĞER KİLİDİ'} (hiçbiri yazılmaz)\n  ${k.join('\n  ')}`)
+  console.log(`Paket özeti (OPS-ONAY-MANIFEST-SHA256): ${ozet()}`)
+
+  const hedefler = hedefSatirlar(yedekGirdi)
+  const yazilacak = yazilacaklar(hedefler, once)
+  console.log(`${geriAl ? 'GERİ ALMA' : 'HEDEF'}: ${hedefler.length} model (canlıda farklı: ${yazilacak.length}) · ${yaz ? 'YAZIM' : 'KURU KOŞU'}`)
+  const kuru = await yukle(hedefler, true)
+  console.log(`RPC kuru koşu: ${JSON.stringify(kuru.ozet)}`)
+  const sorun = raporDenetle(kuru, KOLON, hedefler.length)
+  if (sorun.length) throw new Error(`KURU KOŞU REDDEDİLDİ\n  ${sorun.join('\n  ')}`)
+  if (!yaz) return console.log('KURU KOŞU temiz; hiçbir şey yazılmadı.')
+  if (!yazilacak.length) return console.log('Hedef değerler zaten canlıda; yedek alınmadı, hiçbir şey yazılmadı.')
+
+  mkdirSync(cikti, { recursive: true })
+  const damga = new Date().toISOString().replace(/[:.]/g, '-')
+  let yedekDosyasi
+  if (geriAl) {
+    yedekDosyasi = geriAl
+    console.log(`GERİ ALMA: yedek ${geriAl}; yeni yedek alınmaz.`)
+  } else if (yazilacak.length < hedefler.length) {
+    const ilk = readdirSync(cikti).filter((f) => /^yedek-ops824-.*\.json$/.test(f)).sort()[0]
+    if (!ilk) throw new Error(`KISMİ YAZIM: ${hedefler.length - yazilacak.length} model zaten hedef değerde ama ${cikti} dizininde ilk yedek (yedek-ops824-*.json) yok; yeni koşunun durumu yedek sayılmaz, yazılmadı.`)
+    yedekDosyasi = join(cikti, ilk)
+    console.log(`KISMİ YAZIM TAMAMLANIYOR: yazılacak ${yazilacak.length}/${hedefler.length}; geri alma için İLK yedek kullanılır: ${yedekDosyasi}`)
+  } else {
+    yedekDosyasi = join(cikti, `yedek-ops824-${damga}.json`)
+    writeFileSync(yedekDosyasi, JSON.stringify({ is: 'ops824', kiraci, satirlar: PAKET.map(({ sku }) => ({ sku, [KOLON]: once.find((s) => s.sku === sku)[KOLON] })) }, null, 1))
+    console.log(`Yedek: ${yedekDosyasi}`)
+  }
+
+  let sonuc
+  try {
+    sonuc = await yukle(yazilacak, false)
+    const sonra = await oku()
+    const son = sonDenetim(once, sonra, new Map(hedefler.map((x) => [x.sku, x[KOLON]])))
+    if (son.length) throw new Error(`YAZILDI ama son denetim uyarıyor\n  ${son.join('\n  ')}`)
+  } catch (e) {
+    throw new Error(`${e.message}\nDİKKAT: satırlar YAZILMIŞ OLABİLİR. Önce --yaz olmadan yeniden koşup mevcut değerleri okuyun. Geri alma yedeği: ${yedekDosyasi}`)
+  }
+  writeFileSync(join(cikti, `${geriAl ? 'geri-alma' : 'yazim'}-ops824-${damga}.json`), JSON.stringify(sonuc, null, 1))
+  console.log(`YAZILDI ve doğrulandı: ${JSON.stringify(sonuc.ozet)} · yalnız ad_en (ve updated_at) değişti.`)
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main().catch((e) => { console.error(e.message); process.exit(1) })
+}
