@@ -6,7 +6,7 @@
  * Recep "yaz" dedikten sonra, `--beklenen-ozet <sha256>` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz).
  * Veri: `ktl238-manifest.json`; kurallar (saf, testli): `ktl238-kurallar.mjs`. Yöntem ktl210-yaz.mjs'in model_teknik bölümüdür.
  * OPS-ONAY-NO: 848
- * OPS-ONAY-MANIFEST-SHA256: 0366c202f1ade44103e75a3b07b4a86b7524b7e5240f0bdf2df7a887ea18de27
+ * OPS-ONAY-MANIFEST-SHA256: 0eac45e1446e53945d29aecc716be6c5d608e890b71ae6e8253f4ac89341d0d3
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl238-yaz.mjs --cikti <dizin> [--apply | --rollback <yedek.json>] [--beklenen-ozet <sha256>]
