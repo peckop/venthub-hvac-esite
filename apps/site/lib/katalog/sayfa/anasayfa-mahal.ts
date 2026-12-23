@@ -1,7 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMahal } from '@/lib/services/katalog/tipler'
-import { kategoriAdlari, urunKarti, type UrunKartiVerisi } from './anasayfa'
+import { urunKarti, type UrunKartiVerisi } from './anasayfa'
 import { adresYedekli, kokAdresi, UYGULAMA_ALANLARI_BOLUMU } from './anasayfa-adres'
 import { modelinFotografi, type SeriGorseli } from './anasayfa-bant'
 import type { AnaSayfaYukleyicileri } from './anasayfa-yukle'
@@ -144,7 +144,6 @@ export async function mahalVerisi(
   const galeriler = new Map(modelKimlikleri.map((id, i) => [id, galeriListeleri[i] ?? []] as const))
 
   const sutunlar = kategoriSutunlari(agac)
-  const kategoriler = kategoriAdlari(agac, dil)
   const kartlar: Record<string, UrunKartiVerisi> = {}
   const icerikler: Record<string, MahalIcerigi> = {}
   // Sekme ve çipin bağlantısı mahal sayfasıdır (prototip `href: m.adres[dkM]`, SEO: ctrl-tık oraya gider); tıklama tarayıcıda `?mekan=` süzgecine çevrilir (URN-262 AN-26).
@@ -165,9 +164,7 @@ export async function mahalVerisi(
         if (kartlar[sku] === undefined) {
           const markaAdi = secilen.aile.marka_id === null ? undefined : markaAdlari.get(secilen.aile.marka_id)
           const gorseller = galeriler.get(secilen.model.id) ?? []
-          const kategoriAdi = kategoriler.get(secilen.aile.kategori_id)
-          const temel = { dil, gorseller, sutunlar: sutunlar.get(secilen.aile.kategori_id) ?? [] }
-          const baglam = kategoriAdi === undefined ? temel : { ...temel, kategoriAdi }
+          const baglam = { dil, gorseller, sutunlar: sutunlar.get(secilen.aile.kategori_id) ?? [] }
           kartlar[sku] = urunKarti(secilen, markaAdi === undefined || markaAdi === '' ? baglam : { ...baglam, markaAdi })
         }
         skular.push(sku)

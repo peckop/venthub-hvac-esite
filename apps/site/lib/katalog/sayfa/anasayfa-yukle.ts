@@ -20,7 +20,6 @@ import {
   seriAdaylari,
   seritUrunleri,
   torunlar,
-  kategoriAdlari,
   urunKarti,
   type MarkaKarosu,
   type UrunKartiVerisi,
@@ -127,7 +126,7 @@ export async function anaSayfaVerisi(dil: Dil, y: AnaSayfaYukleyicileri): Promis
   const bant: ReadonlySet<string> = bantModelleri({ agac, aileler, modeller, fotografli, blokAileleri: mahalOkumasi.blokAileleri })
 
   const [adaySeritler, mahal, rehberler] = await Promise.all([
-    Promise.all(anaKategoriAdaylari(agac, dil).map((kok) => seritOku(kok, dil, y, markaAdlari, fotografli, sutunlar, bant, kategoriAdlari(agac, dil)))),
+    Promise.all(anaKategoriAdaylari(agac, dil).map((kok) => seritOku(kok, dil, y, markaAdlari, fotografli, sutunlar, bant))),
     mahalVerisi(dil, y, agac, markaAdlari, fotografli, mahalOkumasi, { bant, seriGorselleri }),
     rehberVerisi(dil, y, modelFotolu),
   ])
@@ -153,7 +152,6 @@ async function seritOku(
   fotografli: ReadonlySet<string>,
   sutunlar: ReadonlyMap<string, readonly SutunKodu[]>,
   bant: ReadonlySet<string>,
-  kategoriler: ReadonlyMap<string, string>,
 ): Promise<UrunSeridiVerisi | null> {
   const ad = dilAdi(kok.ad_tr, kok.ad_en, dil)
   if (ad === null) return null
@@ -169,9 +167,7 @@ async function seritOku(
   const galeriler = await Promise.all(secilen.map((s) => y.modelGorselleri(s.model.id)))
   const kartlar = secilen.map((s, i) => {
     const markaAdi = s.aile.marka_id === null ? undefined : markaAdlari.get(s.aile.marka_id)
-    const kategoriAdi = kategoriler.get(s.aile.kategori_id)
-    const temel = { dil, gorseller: galeriler[i] ?? [], sutunlar: sutunlar.get(s.aile.kategori_id) ?? [] }
-    const baglam = kategoriAdi === undefined ? temel : { ...temel, kategoriAdi }
+    const baglam = { dil, gorseller: galeriler[i] ?? [], sutunlar: sutunlar.get(s.aile.kategori_id) ?? [] }
     return urunKarti(s, markaAdi === undefined || markaAdi === '' ? baglam : { ...baglam, markaAdi })
   })
 

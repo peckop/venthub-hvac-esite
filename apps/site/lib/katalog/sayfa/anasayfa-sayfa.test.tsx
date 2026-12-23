@@ -256,8 +256,8 @@ describe('ana sayfa: gövde (Türkçe)', () => {
   it('fiyat görünmez; seri satırı gerçek adrestir ve sayfada hiçbir "#" yer tutucu bağlantı yoktur', async () => {
     render(await AnaSayfa(ozellik('tr')))
     expect(document.body.textContent).not.toMatch(/₺|KDV/)
-    // Seri sayfası adresi olan tek seri bu fikstürde AVenS'tir: kartlarında "AVenS Hız Anahtarları" seri satırı bulunur.
-    const seriSatirlari = [...document.querySelectorAll('[data-serit] > [data-kart] a')].filter((a) => a.textContent === 'AVenS Hız Anahtarları')
+    // Seri sayfası adresi olan tek seri bu fikstürde AVenS'tir: kartlarında "Hız Anahtarları" seri satırı bulunur.
+    const seriSatirlari = [...document.querySelectorAll('[data-serit] > [data-kart] a')].filter((a) => a.textContent === 'Hız Anahtarları')
     expect(seriSatirlari.length).toBeGreaterThan(0)
     expect(seriSatirlari.every((a) => a.getAttribute('href') === '/tr/urunler/avens-hiz-anahtarlari')).toBe(true)
     expect(document.querySelectorAll('a[href="#"]')).toHaveLength(0)
@@ -280,14 +280,14 @@ describe('ana sayfa: gövde (Türkçe)', () => {
   it('seri adı gerçek adresle seri sayfasına gider (tarayıcı gezdirir); adresi çözülmeyen kartta model bağlantısı yoktur', async () => {
     render(await AnaSayfa(ozellik('tr')))
     const gercek = kartBul('AVenS 5 A Hız Anahtarı')
-    const seri = [...(gercek?.querySelectorAll('a') ?? [])].find((a) => a.textContent === 'AVenS Hız Anahtarları')
+    const seri = [...(gercek?.querySelectorAll('a') ?? [])].find((a) => a.textContent === 'Hız Anahtarları')
     expect(seri?.getAttribute('href')).toBe('/tr/urunler/avens-hiz-anahtarlari')
     expect(tikla(seri as Element)).toBe(false)
     expect(sahte.push).not.toHaveBeenCalled()
     const sentetik = kartBul('avens model 2')
     expect(sentetik).toBeDefined()
     // Adı bağlantı değil düz metin; kart odaklanmaz, role="link" yok; seri satırı dışında hiçbir bağlantı yok (adres kuralından bağımsız).
-    expect([...(sentetik?.querySelectorAll('a') ?? [])].filter((a) => a.textContent !== 'AVenS Hız Anahtarları')).toHaveLength(0)
+    expect([...(sentetik?.querySelectorAll('a') ?? [])].filter((a) => a.textContent !== 'Hız Anahtarları')).toHaveLength(0)
     expect(sentetik?.querySelector('[role="link"], [tabindex="0"]')).toBeNull()
     expect(sentetik?.querySelector('[data-kart-ortu]')).toBeNull()
     fireEvent.click(sentetik?.firstElementChild as Element)

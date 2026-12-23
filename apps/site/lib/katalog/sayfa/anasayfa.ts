@@ -1,6 +1,5 @@
 import type { Dil } from '@/lib/dil'
 import { adBicim } from '@/lib/katalog/ad-bicim'
-import { turYaziyor } from '@/lib/katalog/tur-sozcukleri'
 import { modelAdresParcasi } from '@/lib/katalog/model-adresi'
 import { GENEL_SERI_SIRASI, MODEL_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
 import { rotaAdresi } from '@/lib/rota'
@@ -202,8 +201,6 @@ export interface UrunKartiBaglami {
   dil: Dil
   /** Serinin markasının adı (marka listesinden); bilinmiyorsa kartta marka yok. */
   markaAdi?: string
-  /** Serinin kategorisinin bu dildeki adı (`kategoriAdlari`); seri adı türü söylemiyorsa satıra eklenir. */
-  kategoriAdi?: string
   /** Modelin galerisi (`katalog_model_gorsel`, okuma sırasıyla). */
   gorseller: readonly KatalogModelGorsel[]
   /** Serinin kategorisinin kart sütunları (`kategoriSutunlari`); yoksa özellik satırı yok. */
@@ -235,11 +232,10 @@ function modelYolu(model: SecilenUrun['model'], dil: Dil): string | null {
 }
 
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
-export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, kategoriAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
-  // Seri satırı serinin uzun adıdır, katalogda nasılsa öyle (marka dâhil); adı türü söylemiyorsa kategori adı eklenir.
-  // Prototipten bilinçli fark: Recep kararı 20 Ara.
-  const uzunAd = dilAdi(aile.ad_tr, aile.ad_en, dil)
-  const seriAdi = uzunAd !== null && kategoriAdi !== undefined && !turYaziyor(uzunAd, dil) ? `${uzunAd} · ${kategoriAdi.replace(/\s*\([^)]*\)/g, '')}` : uzunAd
+export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
+  // Seri satırı prototipteki gibi: kısa ad, yoksa serinin adı (prototip `_kart/katalog.js` `KT.kart`: `seri: S.kisa || S.ad`). Kategori adı eklenmez
+  // (URN-352 A1: 20 Ara "uzun ad + kategori" kararı OPS emriyle prototipe döndü; kart marka satırı tek satır, 18 px).
+  const seriAdi = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? dilAdi(aile.ad_tr, aile.ad_en, dil)
   const { gorseller: fotolar, seriGorseli } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,
