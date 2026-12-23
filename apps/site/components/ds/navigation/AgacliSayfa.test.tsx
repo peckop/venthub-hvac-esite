@@ -92,9 +92,10 @@ describe('AgacliSayfa', () => {
         <p>İçerik</p>
       </AgacliSayfa>,
     )
-    // Telefonda blok aralığı (18 px) kalır; 20 px yalnız masaüstünde (md).
+    // Prototip ürün türü: 375'te 24 px, 1366'da 20 px (md); blok aralığı (telefonda 18 px) bu sayfada kullanılmaz.
     expect(icerik().className).toContain('md:gap-bosluk-20')
-    expect(icerik().className.split(' ')).toContain('gap-block')
+    expect(icerik().className.split(' ')).toContain('gap-bosluk-24')
+    expect(icerik().className.split(' ')).not.toContain('gap-block')
     expect(icerik().className.split(' ')).not.toContain('gap-bosluk-20')
   })
 
