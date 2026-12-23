@@ -722,10 +722,10 @@ describe('modelSayfaVerisi: ses ölçüm mesafesi (URN-341)', () => {
   const tekSes = (v: Awaited<ReturnType<typeof yukle>>) => v?.teknik.flatMap((g) => g.satirlar).find((s) => s.ad === 'Ses basıncı')?.v
   const kapakSes = (v: Awaited<ReturnType<typeof yukle>>) => v?.kapakDegerleri.find((d) => d.kod === 'ses')
 
-  it('2 m: kapak mesafeyi taşır; Teknik\'te 3 m alanı kademe aralığının yerine geçmez ve mesafesini söyler; Lp tablosu tek mesafe', async () => {
+  it('2 m: kapak mesafeyi taşır; Teknik\'in ses satırı kademe sesidir (en yüksek kademe, 2 m), ham 3 m alanı yerine geçer (VRT-11523 prototip 32,2); Lp tablosu tek mesafe', async () => {
     const v = await yukle(kademeler(2, 2))
     expect(kapakSes(v)).toEqual({ kod: 'ses', v: '22,2–32,2', birim: 'dB(A)', lp: true, mesafe: 2 })
-    expect(tekSes(v)).toBe('25,2 dB(A) (3 m)')
+    expect(tekSes(v)).toBe('32,2 dB(A) (2 m)')
     expect(v?.ses?.lp.mesafe).toEqual({ tur: 'tek', m: 2 })
     expect(v?.ses?.lp.satirlar).toEqual([{ kod: 'oda', degerler: ['22,2', '32,2'], mesafeler: [2, 2] }])
     expect(v?.ses?.lw).toBeNull()
