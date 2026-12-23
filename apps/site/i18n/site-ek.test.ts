@@ -172,6 +172,11 @@ const HESAP_EKTE = [
   'hesap.fatura.varsayilan',
   'hesap.fatura.silindi',
   'hesap.fatura.varsayilan_oldu',
+  'hesap.sayi.okunamadi',
+  'hesap.liste.okunamadi',
+  'hesap.cikis.kullanilamaz',
+  'hesap.cikis.hata',
+  'hesap.cikis.giris',
 ] as const
 const HESAP_BILESEN_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/hesap')
 const SITESHELL_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/ds/shell/SiteShell.tsx')

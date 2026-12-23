@@ -67,6 +67,9 @@ export const UST_AILE_KOLONLARI = [
   'sira',
 ] as const satisfies Kolonlar<'katalog_ust_aile'>
 
+/** Üst ailenin sayfa içeriği (KTL-224, URN-333): TEK jsonb kolon, UST_AILE_KOLONLARI'na KATILMAZ (≤ 64 KB). Anon için kolon düzeyi select (icerik) GRANT'i migration'dadır (20261223040000). */
+export const UST_AILE_ICERIK_KOLONLARI = ['icerik'] as const satisfies Kolonlar<'katalog_ust_aile'>
+
 export const AILE_KOLONLARI = [
   'id',
   'marka_id',
@@ -98,7 +101,13 @@ export const AILE_KOLONLARI = [
  * model); sayım dizi uzunluğuyla yapılır. Bekçi: `guvenlik.test.ts`.
  * Diğer listelerden farkı: `satisfies Kolonlar` yok (gömülü parça bir kolon adı değildir), sonuç tipi `secim()` dizgisinden türer.
  */
-export const AILE_SAYIM_KOLONLARI = ['id', 'kategori_id', 'kapak_gorsel_yol', 'katalog_model(id)'] as const
+export const AILE_SAYIM_KOLONLARI = ['id', 'kategori_id', 'kapak_gorsel_yol', 'tur_sira', 'katalog_model(id)'] as const
+
+/**
+ * Kategori (tür) sayfasındaki seri okumasının kolonları (KTL-225, URN-337): seri kolonları + `tur_sira` (tür sayfasındaki sıra; 0 = sıra verilmemiş).
+ * `AILE_KOLONLARI`na KATILMAZ: `sira` üst aile ızgarasının ve aile içi sıranın anlamıdır ve her seri okuması `tur_sira` taşımasın.
+ */
+export const AILE_TUR_KOLONLARI = [...AILE_KOLONLARI, 'tur_sira'] as const satisfies Kolonlar<'katalog_aile'>
 
 /**
  * Marka sayfalarının seri okuması (URN-202): seri kolonlarının tamamı ve GÖMÜLÜ yayındaki model kimlikleri (sayıyı dizi uzunluğu verir;

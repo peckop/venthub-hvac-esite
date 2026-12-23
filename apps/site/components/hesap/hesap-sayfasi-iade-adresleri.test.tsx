@@ -50,6 +50,7 @@ const props: HesapSayfasiProps = {
   kullanici: { ad: null, eposta: 'ayse@example.com' },
   adresler: { tur: 'tamam', adresler: [ADRES] },
   profiller: { tur: 'tamam', profiller: [] },
+  iadeler: { tur: 'tamam', iadeler: [] },
   girisHref: null,
   hesapHref: null,
   cikisHref: null,
@@ -67,6 +68,15 @@ describe('HesapSayfasi · IadeServis tarayıcıya yalnız gerekli adres alanlar�
     render(<HesapSayfasi {...props} />)
     expect(yakalanan).toHaveLength(1)
     expect(yakalanan[0]?.adresler).toEqual([{ id: 'a-1', label: 'Ev', district: 'Kadıköy', city: 'İstanbul' }])
+  })
+
+  it('HT-19: IadeServis özeti iade kayıtlarından gelir; iade okunamadıysa özet null ("0" değil)', () => {
+    const iade = (status: string) => ({ id: status, order_id: 'o-1', reason: 'hasarli', description: null, status, created_at: '2026-12-01T00:00:00Z' })
+    render(<HesapSayfasi {...props} iadeler={{ tur: 'tamam', iadeler: [iade('requested'), iade('refunded')] }} />)
+    expect(yakalanan[0]?.ozet).toEqual({ acikServis: 0, bekleyenIade: 1, iade: 2, toplam: 2 })
+    yakalanan.length = 0
+    render(<HesapSayfasi {...props} iadeler={hata('ag_hatasi')} />)
+    expect(yakalanan[0]?.ozet).toBeNull()
   })
 
   it('adresler okunamadıysa boş liste', () => {

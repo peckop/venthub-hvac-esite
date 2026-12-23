@@ -89,8 +89,11 @@ export interface AdresAlanlari {
 
 export type AdresAlani = keyof AdresAlanlari
 
-/** Servisin ağa çıkmadan reddettiği zorunlu alanlar (`adresOlustur` ve `adresGuncelle`). */
-export const ADRES_ZORUNLU_ALANLAR = ['address_line', 'city', 'district'] as const satisfies readonly AdresAlani[]
+/**
+ * Adres formunun zorunlu alanları (HB-30..34, OPS kararı: prototip esas; prototip `ZOR = ad, tel, il, ilce, adres`). Servis (`adres.ts`)
+ * yalnız adres, il, ilçeyi şart koşar (eski kayıtlar ad ve telefonsuz olabilir); ad soyad ve telefon formun (eylemin) kuralıdır.
+ */
+export const ADRES_ZORUNLU_ALANLAR = ['full_name', 'phone', 'address_line', 'city', 'district'] as const satisfies readonly AdresAlani[]
 
 /** Alan adı → sözlük anahtarı (yalnız hatalı alanlar bulunur). */
 export type AdresHatalari = Partial<Record<AdresAlani, string>>
@@ -191,6 +194,8 @@ export function faturaProfiliDogrula(alanlar: FaturaProfiliAlanlari): FaturaProf
   for (const alan of sinirliFaturaAlanlari(alanlar.profile_type)) {
     if (hatalar[alan] === undefined && uzunMu(alan, alanlar[alan])) hatalar[alan] = FORM_HATA_ANAHTARLARI.uzun
   }
+  // Vergi dairesi kurumsalda ZORUNLUDUR (HB-45, prototip `!t(f.vd)`: unvan, vergi no ve vergi dairesi üçü zorunlu); bireyselde alan yoktur.
+  if (alanlar.profile_type === 'corporate' && bosMu(alanlar.tax_office)) hatalar.tax_office = FORM_HATA_ANAHTARLARI.zorunlu
   // Vergi no yalnız rakam (güvenlik incelemesi #2970 c): bireysel T.C. kimlik no 11 hane (boş olabilir); kurumsal 10 hane, şahıs firması 11 hane (boş olamaz).
   const bireysel = alanlar.profile_type === 'individual'
   const vergiNoBos = bosMu(alanlar.tax_number)

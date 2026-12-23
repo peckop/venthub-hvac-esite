@@ -66,6 +66,12 @@ export const trEk = {
   'hesap.fatura.varsayilan': 'Varsayılan fatura bilgisi olarak kaydet',
   'hesap.fatura.silindi': 'Fatura bilgisi silindi.',
   'hesap.fatura.varsayilan_oldu': 'Varsayılan fatura bilgisi güncellendi.',
+  // Hesabım durum iletileri (STS-58, TSR-199 HT-3/6/19, HT-4): "kayıt yok" ile "şu an okunamadı" ayrı iletilerdir; sayı okunamazsa "0" yazılmaz.
+  'hesap.sayi.okunamadi': 'Şu an okunamadı, yeniden deneyin.',
+  'hesap.liste.okunamadi': 'Kayıtlarınız şu an okunamadı, yeniden deneyin.',
+  'hesap.cikis.kullanilamaz': 'Çıkış şu an kullanılamıyor.',
+  'hesap.cikis.hata': 'Çıkış yapılamadı, tekrar deneyin.',
+  'hesap.cikis.giris': 'Oturumunuz kapatıldı. Yeniden giriş yapmak için giriş bağlantısını kullanın.',
   // Ürün türü sayfası (URN-220): "n ürün" sayacının tekili; prototipte yalnız çoğul anahtar (`ds.n-seri`) var, EN'de "1 products" çıkıyordu.
   'tur.n-urun-1': '1 ürün',
   // Teklif iste formu gönderim durumları (STS-45; lib/teklif/form/gonderim-metinleri.ts): prototipte karşılığı olmayan metinler.
@@ -182,6 +188,11 @@ export const enEk = {
   'hesap.fatura.varsayilan': 'Save as my default billing details',
   'hesap.fatura.silindi': 'Billing details deleted.',
   'hesap.fatura.varsayilan_oldu': 'Default billing details updated.',
+  'hesap.sayi.okunamadi': 'Could not be read right now; try again.',
+  'hesap.liste.okunamadi': 'Your records could not be read right now; try again.',
+  'hesap.cikis.kullanilamaz': 'Sign-out is not available right now.',
+  'hesap.cikis.hata': 'Could not sign out; try again.',
+  'hesap.cikis.giris': 'You have been signed out. Use the sign-in link to sign in again.',
   'tur.n-urun-1': '1 product',
   'teklifIste.gonderiliyor': 'Sending…',
   'teklifIste.hata-genel': 'We could not send your request. Please try again in a few minutes.',

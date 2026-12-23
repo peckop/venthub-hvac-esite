@@ -167,6 +167,8 @@ export function SectionRail({ konum, geri, seriler, bolumler = [], etkin: etkinP
     );
   }
   const n = typeof sigan === 'number' ? Math.max(1, Math.min(sigan, bolumler.length)) : olcuN != null ? Math.min(olcuN, bolumler.length) : bolumler.length;
+  /* URN-336 (seri sayfası açılış sıçraması 0,131; ölçüm 1366, betiksiz sunucu çıktısı): ölçüm hidrasyondan sonra (useLayoutEffect) bittiği için sunucu çıktısı TÜM sekmeleri çizer; sığmayınca `flexWrap` ikinci satıra indirir (şerit 72 px), ölçüm sonrası tek satıra döner (48 px). Ölçüm bitene kadar şerit tek satırda kalır: sarma yok, taşan kırpılır, sekme düğmeleri görünmez (konum ve seri çipleri yerinde durur; sekmeler ölçümden sonra yerine gelir). `sigan` sayısı verilmişse n baştan bellidir: dokunulmaz. */
+  const olcumsuz = olcuN == null && typeof sigan !== 'number';
   let gorunen = bolumler.slice(0, n), diger = bolumler.slice(n);
   if (diger.some((b) => b.id === etkin)) { const E = bolumler[ei]!; gorunen = gorunen.slice(0, -1).concat(E); diger = bolumler.filter((b) => !gorunen.includes(b)); }
   const sekme = (b: SectionRailBolum) => {
@@ -174,7 +176,7 @@ export function SectionRail({ konum, geri, seriler, bolumler = [], etkin: etkinP
     return <button key={b.id} type="button" aria-current={on ? 'location' : undefined} onClick={() => git(b.id)} style={{ flex: 'none', height: 'var(--hedef-min)', padding: '0 var(--bosluk-12)', boxSizing: 'border-box', border: 0, borderBottom: 'var(--cizgi-kalin) solid ' + (on ? 'hsl(var(--primary-navy))' : 'transparent'), borderRadius: 0, background: 'transparent', color: 'hsl(var(--primary-navy))', fontFamily: 'var(--font-sans)', fontSize: 'var(--size-body-small)', fontWeight: on ? 700 : 600, whiteSpace: 'nowrap', cursor: 'pointer', transition: 'border-color var(--hareket-hizli) var(--hareket-egri)' }}>{b.ad}</button>;
   };
   return (
-    <div key="seritD" ref={kokR} style={{ position: yapiskan ? 'sticky' : 'relative', top: 'var(--kabuk-ust, 0px)', transition: 'top var(--hareket-normal) var(--hareket-egri)', zIndex: 15, minHeight: 'var(--rail-boy)', boxSizing: 'border-box', padding: 'var(--bosluk-2) 0', margin: 0, /* aralık kabukta (SiteShell serit + --kapak-ust) */ background: 'hsl(var(--surface-page))', borderBottom: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-4) var(--bosluk-16)', fontFamily: 'var(--font-sans)', ...style }}>
+    <div key="seritD" ref={kokR} style={{ position: yapiskan ? 'sticky' : 'relative', top: 'var(--kabuk-ust, 0px)', transition: 'top var(--hareket-normal) var(--hareket-egri)', zIndex: 15, minHeight: 'var(--rail-boy)', boxSizing: 'border-box', padding: 'var(--bosluk-2) 0', margin: 0, /* aralık kabukta (SiteShell serit + --kapak-ust) */ background: 'hsl(var(--surface-page))', borderBottom: 0, display: 'flex', flexWrap: olcumsuz ? 'nowrap' : 'wrap', overflow: olcumsuz ? 'hidden' : undefined, alignItems: 'center', gap: 'var(--bosluk-4) var(--bosluk-16)', fontFamily: 'var(--font-sans)', ...style }} data-vh-olcumsuz={olcumsuz ? '' : undefined}>
       {konum && !yapili ? <span ref={konumR} data-vh-konum="" style={{ flex: 'none', whiteSpace: 'nowrap', fontSize: 'var(--size-body-small)', lineHeight: 'normal' /* TSR-196 A: kırıntı satırı 18 (prototip); devralınan satır aralığı 20 veriyordu (GR-17, AR-5, MK-3) */, color: 'hsl(var(--primary-navy))' }}><style>{'[data-vh-konum] a{cursor:pointer;color:inherit}'}</style>{konum as React.ReactNode}</span> : null}
       {yapili ? (() => {
         const L = KL.length, gizli = katla === 1 ? KL.slice(1, L - 2) : katla === 2 ? KL.slice(1, L - 1) : [], gor = katla === 1 ? [0, -1, L - 2, L - 1] : katla === 2 ? [0, -1, L - 1] : [...Array(L).keys()];
@@ -188,7 +190,7 @@ export function SectionRail({ konum, geri, seriler, bolumler = [], etkin: etkinP
       {yapili ? <div ref={kOlcR} aria-hidden="true" style={{ position: 'absolute', visibility: 'hidden', pointerEvents: 'none', left: 0, top: 0, display: 'flex', whiteSpace: 'nowrap', fontSize: 'var(--size-body-small)' }}>{KL.map((x, i) => <span key={i}>{x.kisa || x.ad}</span>)}<span style={{ padding: '0 var(--bosluk-6)' }}>›</span><span style={{ minWidth: 'var(--bosluk-28)', padding: '0 var(--bosluk-6)', boxSizing: 'border-box' }}>…</span></div> : null}
       <div ref={olcR} aria-hidden="true" style={{ position: 'absolute', visibility: 'hidden', pointerEvents: 'none', left: 0, top: 0, display: 'flex', whiteSpace: 'nowrap' }}>{bolumler.map((b) => <span key={b.id} style={{ flex: 'none', padding: '0 var(--bosluk-12)', fontFamily: 'var(--font-sans)', fontSize: 'var(--size-body-small)', fontWeight: 700 }}>{b.ad}</span>)}<span style={{ flex: 'none', padding: '0 var(--bosluk-16)', fontFamily: 'var(--font-sans)', fontSize: 'var(--size-body-small)', fontWeight: 600 }}>{M('ds.diger-n', { n: bolumler.length })}</span></div>
       </div>
-      <nav ref={navR} aria-label={M('ds.bolumler')} style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 'var(--bosluk-4)', minWidth: 0, flex: 'none' }}>
+      <nav ref={navR} aria-label={M('ds.bolumler')} style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 'var(--bosluk-4)', minWidth: 0, flex: 'none', visibility: olcumsuz ? 'hidden' : undefined }}>
         {gorunen.map(sekme)}
         {diger.length ? (
           <span ref={dAcR} style={{ position: 'relative', flex: 'none' }}>

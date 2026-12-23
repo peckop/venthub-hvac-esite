@@ -5026,7 +5026,7 @@ CREATE OR REPLACE FUNCTION "public"."katalog_tablo_kurali"("p_tablo" "text") RET
       ('katalog_marka', 'kod', 'kod,ad,slug,logo_yol,foto_yollari,mensei_tr,mensei_en,kurulus_yili,merkez,grup,web_url,kaynak,durum,sira', 'yetkili_distributor,sira,durum', ''),
       ('katalog_ust_aile', 'kod', 'marka_id,kod,ad,slug_tr,slug_en,icerik,kaynak,durum', 'sira,durum', ''),
       ('katalog_aile', 'kod',
-        'marka_id,kategori_id,ust_aile_id,kod,seri_kodu,ad_tr,ad_en,kisa_ad_tr,kisa_ad_en,slug_tr,slug_en,aciklama_tr,aciklama_en,kapak_gorsel_yol,seri_kaydi,olcu_cizimi,kaynak,durum',
+        'marka_id,kategori_id,ust_aile_id,kod,seri_kodu,ad_tr,ad_en,kisa_ad_tr,kisa_ad_en,slug_tr,slug_en,aciklama_tr,aciklama_en,kapak_gorsel_yol,seri_kaydi,olcu_cizimi,kaynak,durum,sira,tur_sira',
         'sira,durum', ''),
       ('katalog_model', 'sku',
         'aile_id,sku,model_kodu,ad_tr,ad_en,kisa_aciklama_tr,kisa_aciklama_en,slug_tr,slug_en,teknik,ekstra,kontrol,hiz_profili,hiz_profili_kaynak,isi_egrisi,isi_egrisi_kaynak,kaynak,durum',
@@ -8393,6 +8393,7 @@ CREATE TABLE IF NOT EXISTS "public"."katalog_aile" (
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "seri_kaydi" "jsonb",
     "olcu_cizimi" "jsonb",
+    "tur_sira" integer DEFAULT 0 NOT NULL,
     CONSTRAINT "katalog_aile_durum_ck" CHECK (("durum" = ANY (ARRAY['taslak'::"text", 'yayinda'::"text", 'arsiv'::"text"]))),
     CONSTRAINT "katalog_aile_kapak_gorsel_yol_medya_ck" CHECK ((("kapak_gorsel_yol" IS NULL) OR ("kapak_gorsel_yol" ~ '^https://medya\.venthub\.com\.tr/[^\s"''()<>\\]+$'::"text"))),
     CONSTRAINT "katalog_aile_kod_ck" CHECK (("kod" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::"text")),
@@ -8400,6 +8401,7 @@ CREATE TABLE IF NOT EXISTS "public"."katalog_aile" (
     CONSTRAINT "katalog_aile_seri_kaydi_ck" CHECK ((("seri_kaydi" IS NULL) OR (("jsonb_typeof"("seri_kaydi") = 'object'::"text") AND ("octet_length"(("seri_kaydi")::"text") <= 65536)))),
     CONSTRAINT "katalog_aile_slug_en_ck" CHECK ((("slug_en" IS NULL) OR ("slug_en" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::"text"))),
     CONSTRAINT "katalog_aile_slug_tr_ck" CHECK (("slug_tr" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::"text")),
+    CONSTRAINT "katalog_aile_tur_sira_ck" CHECK (("tur_sira" >= 0)),
     CONSTRAINT "katalog_aile_yayinda_en_ck" CHECK ((("durum" <> 'yayinda'::"text") OR ((COALESCE("btrim"("ad_en"), ''::"text") <> ''::"text") AND ("slug_en" IS NOT NULL))))
 );
 
@@ -8416,6 +8418,10 @@ COMMENT ON COLUMN "public"."katalog_aile"."seri_kaydi" IS 'Seri sayfası içeri�
 
 
 COMMENT ON COLUMN "public"."katalog_aile"."olcu_cizimi" IS 'Seri ölçü çizimi ve harf → mm tablosu (KTL-178): {birim, harf[], cizim[{gorsel,kaynakSayfa,modeller}], olcu{sku:{harf:değer}}, kaynak}. Nesne, ≤ 65536 bayt. Yazım yalnız paket kaynağı (katalog_yukle). ALT-356.';
+
+
+
+COMMENT ON COLUMN "public"."katalog_aile"."tur_sira" IS 'Tür (kategori) sayfasındaki seri sırası; küçük önce, eşitlikte sira ve kod. 0 = sıra verilmemiş (bugünkü hâl). `sira` aile içi / üst aile ızgarası sırası olarak kalır. Yazım yalnız paket kaynağı (katalog_yukle). KTL-225.';
 
 
 
@@ -18492,6 +18498,11 @@ GRANT SELECT("seri_kaydi") ON TABLE "public"."katalog_aile" TO "authenticated";
 
 GRANT SELECT("olcu_cizimi") ON TABLE "public"."katalog_aile" TO "anon";
 GRANT SELECT("olcu_cizimi") ON TABLE "public"."katalog_aile" TO "authenticated";
+
+
+
+GRANT SELECT("tur_sira") ON TABLE "public"."katalog_aile" TO "anon";
+GRANT SELECT("tur_sira") ON TABLE "public"."katalog_aile" TO "authenticated";
 
 
 

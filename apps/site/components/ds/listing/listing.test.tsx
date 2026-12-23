@@ -111,6 +111,15 @@ describe('ProductCard', () => {
     expect(ic.style.getPropertyValue('-webkit-line-clamp')).toBe('3')
   })
 
+  it('URN-336: etiket satırında sabit yer (min-height) yok; seri bağlantısının basma alanı dolgu ve negatif marjla aynı kalır (4 + 18 + 22)', () => {
+    const { container } = render(<ProductCard urun={{ ...URUN, seri: 'Lineo Quiet', onSeri: vi.fn() }} metin={METIN} />)
+    const satir = container.querySelector('[data-etiket-satiri]') as HTMLElement
+    expect(satir.style.minHeight).toBe('')
+    const baglanti = screen.getByText('Lineo Quiet').closest('a') as HTMLElement
+    expect(baglanti.style.padding).toBe('var(--bosluk-4) 0 var(--bosluk-22)')
+    expect(baglanti.style.margin).toBe('calc(-1 * var(--bosluk-4)) 0 calc(-1 * var(--bosluk-22))')
+  })
+
   it('satış kipinde fiyat ve KDV etiketi, fiyatsız üründe fiyat yok; sepete ekle sepet eylemi verir', () => {
     const ekle = vi.fn()
     const { container, rerender } = render(<ProductCard urun={URUN} kip="satis" onEkle={ekle} metin={METIN} />)
