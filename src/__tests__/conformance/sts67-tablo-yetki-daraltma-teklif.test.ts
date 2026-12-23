@@ -18,8 +18,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
  *      anon ve authenticated rolleriyle (set local role) SELECT'in sürdüğünü, yazma/silme/truncate'in 42501 verdiğini,
  *      kolon grant'li INSERT/UPDATE'in sürdüğünü ölçer; geri alma betiğiyle yetkilerin döndüğünü ölçer; bozuk migration kopyalarının
  *      kendi doğrulama bloğunda reddedildiğini ölçer.
- *      MAINTAIN yetkisi PostgreSQL 17'de vardır: sunucu 17'den eskiyse (CI'ın postgres:16 işi) bu kollar ATLANIR ve atlandığı
- *      görünür; ATLANMIŞ KOL YEŞİL DEĞİLDİR. VENTHUB_TEST_PG_ZORUNLU=1 iken adres yokluğu ya da 17'den eski sunucu KIRMIZIDIR.
+ *      Bu dosya CI'da yalnız statik katmanla koşar (veritabanı adresi yok); rol kolları yerel PostgreSQL 17'de
+ *      VENTHUB_TEST_PG_ZORUNLU=1 ile koşulur. MAINTAIN yetkisi PostgreSQL 17'de vardır: sunucu 17'den eskiyse bu kollar ATLANIR ve
+ *      atlandığı görünür; ATLANMIŞ KOL YEŞİL DEĞİLDİR. ZORUNLU=1 iken adres yokluğu ya da 17'den eski sunucu KIRMIZIDIR.
  *
  * SINIR (yazılı): statik kısım veritabanını okumaz; uygulandıktan sonraki etki has_table_privilege ile ayrıca ölçülür.
  */
@@ -82,7 +83,8 @@ function migrasyonIhlalleri(sql: string): string[] {
     if (i.roller.includes('service_role') || i.roller.includes('postgres')) h.push(`${i.tablo}: service_role/postgres kaldirilmis`)
   }
   if (/\brevoke\b[^;]*\([^)]*\)[^;]*\bon\b/i.test(kod)) h.push('kolon duzeyi revoke')
-  if (/\bgrant\s+[\w,\s]+\s+on\b/i.test(kod)) h.push('grant yazilmis')
+  // kesme işaretli metinler (doğrulama bloğundaki hata iletileri) elenir; kolon düzeyi `grant update (c) on` da yakalanır
+  if (/\bgrant\s+[^;']*?\bon\b/i.test(kod)) h.push('grant yazilmis')
   if (/\b(create|alter|drop)\s+(or\s+replace\s+)?(policy|trigger|function|table)\b/i.test(kod)) h.push('politika/tetik/tablo degisikligi')
   return h
 }
@@ -151,6 +153,11 @@ describe('INV-TABLO-YETKI-DARALTMA-2 · migration (statik)', () => {
     expect(kod).toContain("has_table_privilege('service_role', 'public.venthub_quote_items', p)")
     // her doğrulama bir hata ile biter
     expect((kod.match(/raise exception/g) ?? []).length).toBe(7)
+    // iki yedi-yetki dizisi tam (biri events döngüsünde, biri items denetiminde) ve koşullar eksilmemiş
+    const YEDI = "array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'TRIGGER', 'REFERENCES', 'MAINTAIN']"
+    expect(kod.split(YEDI).length - 1).toBe(2)
+    expect((kod.match(/if not has_table_privilege/g) ?? []).length).toBe(3)
+    expect((kod.match(/if has_table_privilege/g) ?? []).length).toBe(2)
   })
 
   it('geri alma: aynı kümeyi aynı rollere GRANT eder, REVOKE yazmaz, "yalnız acil geri dönüş" notu var', () => {
@@ -164,25 +171,39 @@ describe('INV-TABLO-YETKI-DARALTMA-2 · migration (statik)', () => {
   })
 
   it('kendi kendini doğrular: sabotajlı kopyalar kırmızı verir (her sabotajın UYGULANDIĞI da doğrulanır)', () => {
-    const sabotajlar: Record<string, string> = {
-      'items REVOKE satiri silindi': boz(MIG, ITEMS_REVOKE, ''),
-      'events REVOKE satiri silindi': boz(MIG, EVENTS_REVOKE, ''),
-      'events yetki listesinden maintain dustu': boz(MIG, 'references, maintain on public.quote_email_events', 'references on public.quote_email_events'),
-      'events rolu eksildi (yalniz anon)': boz(MIG, 'on public.quote_email_events from anon, authenticated', 'on public.quote_email_events from anon'),
-      'items yetki listesinden truncate dustu': boz(MIG, 'delete, truncate, trigger, references, maintain on public.venthub_quote_items', 'delete, trigger, references, maintain on public.venthub_quote_items'),
-      'fazladan on table biçiminde select revoke': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke select on table public.quote_email_events from anon;\n`),
-      'fazladan service_role revoke (on table)': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke delete on table public.venthub_quote_items from service_role;\n`),
-      'fazladan tirnakli sema ve tablo revoke': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke update on "public"."quote_email_events" from service_role;\n`),
-      'fazladan semasiz tablo revoke': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke update on quote_email_events from authenticated;\n`),
-      'fazladan on all tables in schema revoke': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke select on all tables in schema public from anon;\n`),
-      'fazladan kolon duzeyi revoke (unit_price)': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke update (unit_price) on public.venthub_quote_items from authenticated;\n`),
-      'fazladan kolon duzeyi insert revoke': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke insert (qty) on public.venthub_quote_items from authenticated;\n`),
-      'fazladan tablo duzeyi insert revoke (kolon grant bozulur)': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke insert, update on public.venthub_quote_items from authenticated;\n`),
-      'fazladan grant': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}grant select on public.quote_email_events to anon;\n`),
+    // her sabotaj: [bozuk metin, beklenen ihlal iletisinden parça]. Son beş kol REVOKE sayısını 2'de TUTAR (yalnız küme sınanır).
+    const sabotajlar: Record<string, [string, string]> = {
+      'items REVOKE satiri silindi': [boz(MIG, ITEMS_REVOKE, ''), 'revoke sayisi 2 degil'],
+      'events REVOKE satiri silindi': [boz(MIG, EVENTS_REVOKE, ''), 'revoke sayisi 2 degil'],
+      'events yetki listesinden maintain dustu': [boz(MIG, 'references, maintain on public.quote_email_events', 'references on public.quote_email_events'), 'revoke ifadeleri beklenen kume degil'],
+      'events rolu eksildi (yalniz anon)': [boz(MIG, 'on public.quote_email_events from anon, authenticated', 'on public.quote_email_events from anon'), 'revoke ifadeleri beklenen kume degil'],
+      'items yetki listesinden truncate dustu': [boz(MIG, 'delete, truncate, trigger, references, maintain on public.venthub_quote_items', 'delete, trigger, references, maintain on public.venthub_quote_items'), 'revoke ifadeleri beklenen kume degil'],
+      'fazladan on table biçiminde select revoke': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke select on table public.quote_email_events from anon;\n`), 'SELECT kaldirilmis'],
+      'fazladan service_role revoke (on table)': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke delete on table public.venthub_quote_items from service_role;\n`), 'service_role/postgres kaldirilmis'],
+      'fazladan tirnakli sema ve tablo revoke': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke update on "public"."quote_email_events" from service_role;\n`), 'service_role/postgres kaldirilmis'],
+      'fazladan semasiz tablo revoke': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke update on quote_email_events from authenticated;\n`), 'revoke sayisi 2 degil'],
+      'fazladan on all tables in schema revoke': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke select on all tables in schema public from anon;\n`), 'revoke sayisi 2 degil'],
+      'fazladan kolon duzeyi revoke (unit_price)': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke update (unit_price) on public.venthub_quote_items from authenticated;\n`), 'kolon duzeyi revoke'],
+      'fazladan kolon duzeyi insert revoke': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke insert (qty) on public.venthub_quote_items from authenticated;\n`), 'kolon duzeyi revoke'],
+      'fazladan tablo duzeyi insert revoke (kolon grant bozulur)': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke insert, update on public.venthub_quote_items from authenticated;\n`), 'revoke sayisi 2 degil'],
+      'fazladan grant': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}grant select on public.quote_email_events to anon;\n`), 'grant yazilmis'],
+      'fazladan kolon duzeyi grant': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}grant update (qty) on public.venthub_quote_items to authenticated;\n`), 'grant yazilmis'],
+      'fazladan politika silme': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}drop policy ornek on public.venthub_quote_items;\n`), 'politika/tetik/tablo degisikligi'],
+      'fazladan RLS kapatma': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}alter table public.venthub_quote_items disable row level security;\n`), 'politika/tetik/tablo degisikligi'],
+      // REVOKE sayısı 2'de kalır: yalnız küme sınanır
+      'sayi 2 kalir: items delete yerine select': [boz(MIG, 'revoke delete, truncate, trigger, references, maintain on public.venthub_quote_items', 'revoke select, truncate, trigger, references, maintain on public.venthub_quote_items'), 'SELECT kaldirilmis'],
+      'sayi 2 kalir: items authenticated yerine service_role': [boz(MIG, 'on public.venthub_quote_items from authenticated;', 'on public.venthub_quote_items from service_role;'), 'service_role/postgres kaldirilmis'],
+      'sayi 2 kalir: items tablo adi degisti': [boz(MIG, 'maintain on public.venthub_quote_items from authenticated;', 'maintain on public.venthub_quotes from authenticated;'), 'revoke ifadeleri beklenen kume degil'],
     }
-    for (const [ad, sql] of Object.entries(sabotajlar)) {
+    for (const [ad, [sql, beklenen]] of Object.entries(sabotajlar)) {
       expect(sql, ad).not.toBe(MIG)
-      expect(migrasyonIhlalleri(sql).length, `sabotaj yakalanmadi: ${ad}`).toBeGreaterThan(0)
+      const ihlaller = migrasyonIhlalleri(sql)
+      expect(ihlaller.length, `sabotaj yakalanmadi: ${ad}`).toBeGreaterThan(0)
+      expect(ihlaller.join(' | '), `sabotaj yanlis gerekceyle yakalandi: ${ad}`).toContain(beklenen)
+    }
+    // sayıyı 2'de tutan kollar gerçekten 2 REVOKE içerir
+    for (const ad of ['sayi 2 kalir: items delete yerine select', 'sayi 2 kalir: items authenticated yerine service_role', 'sayi 2 kalir: items tablo adi degisti']) {
+      expect(fiilSayisi(sabotajlar[ad]?.[0] ?? '', 'revoke'), ad).toBe(2)
     }
     // denkdeğer yazım (on table) ihlal DEĞİLDİR: ayrıştırıcı biçimi tanır
     const denk = boz(MIG, 'maintain on public.quote_email_events from', 'maintain on table public.quote_email_events from')
@@ -250,7 +271,7 @@ describe.skipIf(!URL_)("INV-TABLO-YETKI-DARALTMA-2 · gerçek Postgres'te rol ba
     }
   }
 
-  /** Bozuk migration kopyasını uygular; beklenen: doğrulama bloğu hata verir ve işlem geri alınır. Hata mesajını döner. */
+  /** Bozuk migration kopyasını uygular; beklenen: doğrulama bloğu hata verir ve işlem geri alınır. Hata mesajını döner ('' = kabul edildi). */
   const reddedilir = async (sql: string): Promise<string> => {
     try {
       await c.query(sql)
@@ -325,18 +346,20 @@ describe.skipIf(!URL_)("INV-TABLO-YETKI-DARALTMA-2 · gerçek Postgres'te rol ba
 
   it('bozuk migration kopyaları KENDİ doğrulama bloğunda reddedilir ve işlem geri alınır (durum değişmez)', async (ctx) => {
     if (!surum17) ctx.skip()
-    const bozuklar: Record<string, string> = {
-      'items REVOKE satiri yok': boz(MIG, ITEMS_REVOKE, ''),
-      'events REVOKE satiri yok': boz(MIG, EVENTS_REVOKE, ''),
-      'events rolu eksik (yalniz anon)': boz(MIG, 'on public.quote_email_events from anon, authenticated', 'on public.quote_email_events from anon'),
-      'fazladan kolon revoke (unit_price UPDATE)': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke update (unit_price) on public.venthub_quote_items from authenticated;\n`),
-      'fazladan kolon revoke (qty INSERT)': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke insert (qty) on public.venthub_quote_items from authenticated;\n`),
-      'fazladan select revoke (events anon)': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke select on public.quote_email_events from anon;\n`),
-      'fazladan service_role revoke': boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke delete on public.venthub_quote_items from service_role;\n`),
+    // her kol: [bozuk metin, doğrulama bloğunun vermesi beklenen hata iletisinden parça]
+    const bozuklar: Record<string, [string, string]> = {
+      'items REVOKE satiri yok': [boz(MIG, ITEMS_REVOKE, ''), 'venthub_quote_items DELETE hala authenticated'],
+      'events REVOKE satiri yok': [boz(MIG, EVENTS_REVOKE, ''), 'quote_email_events INSERT hala anon'],
+      'events rolu eksik (yalniz anon)': [boz(MIG, 'on public.quote_email_events from anon, authenticated', 'on public.quote_email_events from anon'), 'quote_email_events INSERT hala authenticated'],
+      'fazladan kolon revoke (unit_price UPDATE)': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke update (unit_price) on public.venthub_quote_items from authenticated;\n`), 'venthub_quote_items.unit_price UPDATE kolon grant kayboldu'],
+      'fazladan kolon revoke (qty INSERT)': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke insert (qty) on public.venthub_quote_items from authenticated;\n`), 'venthub_quote_items.qty INSERT kolon grant kayboldu'],
+      'fazladan select revoke (events anon)': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke select on public.quote_email_events from anon;\n`), 'quote_email_events SELECT anon icin kayboldu'],
+      'fazladan service_role revoke': [boz(MIG, ITEMS_REVOKE, `${ITEMS_REVOKE}revoke delete on public.venthub_quote_items from service_role;\n`), 'service_role DELETE yetkisi degisti'],
     }
-    for (const [ad, sql] of Object.entries(bozuklar)) {
+    for (const [ad, [sql, beklenen]] of Object.entries(bozuklar)) {
       const hata = await reddedilir(sql)
       expect(hata, `bozuk migration KABUL EDILDI: ${ad}`).not.toBe('')
+      expect(hata, `yanlis gerekceyle reddedildi: ${ad}`).toContain(beklenen)
     }
     // hiçbiri uygulanmadı: ön durum aynen
     for (const p of OLAY_YETKILERI) expect(await yetki('anon', 'public.quote_email_events', p), p).toBe(true)

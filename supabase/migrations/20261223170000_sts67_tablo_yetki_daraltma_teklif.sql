@@ -5,11 +5,8 @@
 --   2) public.venthub_quote_items: authenticated için DELETE, TRUNCATE, TRIGGER, REFERENCES, MAINTAIN kaldırılır.
 -- DEĞİŞMEYEN: SELECT tablo yetkisi (her iki tabloda), venthub_quote_items üzerindeki KOLON düzeyi INSERT/UPDATE grant'leri (INSERT ve UPDATE
 --   bu REVOKE'larda yok; kolon grant'leri bu yüzden kalır, aşağıdaki doğrulama bloğu bunu işlem içinde gösterir), service_role, politikalar.
--- ÖLÇÜM (canlı, 23 Aralık, yalnız SELECT): quote_email_events üzerinde anon ve authenticated için sekiz tablo yetkisinin hepsi var;
---   venthub_quote_items üzerinde authenticated için tablo düzeyinde SELECT, DELETE, TRUNCATE, TRIGGER, REFERENCES, MAINTAIN var (INSERT ve UPDATE
---   tablo düzeyinde yok), anon için hiçbir yetki yok; kolon düzeyinde 8 kolonda UPDATE (currency, discount_rate, group_label, line_no,
---   line_total, tax_rate, unit_price, valid_until) ve 8 kolonda INSERT (group_label, line_no, note, product_id, product_name, qty,
---   quote_id, tenant_id) grant'i var.
+-- ÖLÇÜM (canlı, 23 Aralık, yalnız SELECT): ölçülmüş yetki kümesi STS-67 kartındadır; doğrulama bloğundaki kolon listeleri o ölçümdür.
+-- SINIR: kolon doğrulaması yalnız kaybı ölçer (listedeki kolonların grant'i duruyor mu); listede olmayan kolona fazladan grant bakılmaz.
 -- SÜRÜM: MAINTAIN yetkisi PostgreSQL 17'de vardır (canlı 17.6); 16 ve altında bu dosya uygulanmaz.
 -- GERİ ALMA (yalnız acil geri dönüş): scripts/db/geri-alma/20261223170000_sts67_tablo_yetki_daraltma_teklif.geri-al.sql (aynı yetkileri aynı rollere GRANT eder).
 -- ⛔ Kural 13: migration'lı PR yalnız Recep onayıyla birleşir (master'a girince prod'a otomatik uygulanır).
