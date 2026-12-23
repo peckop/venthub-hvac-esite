@@ -13,6 +13,12 @@ name: yeni-site-canli
 # iş akışının `name:` değeriyle BİREBİR aynı olmalıdır (kayarsa bu iş akışı hiç koşmaz, kimse görmez; INV-YENI-SITE-CANLI-1 ölçer).
 # `schedule` YOK (zamanlayıcı kararı 53, Recep onayı ister). `pull_request` YOK: birleşmeyi bloklamaz, zorunlu çekirdeğe girmez.
 #
+# YERİNE GEÇİLDİ (ALT-380 sonrası): master push'ta iki imaj derlemesi sıralı koşar; art arda birleşmede bir commit'in imajı çıkmadan yenisi yayına gelebilir.
+# Bekleme sırasında canlıdaki sürüm bu commit'ten DAHA YENİ ise (GitHub compare "ahead") koşu kırmızı düşmez: "yerine geçildi" bilgisi yazılır, ölçüm yapılmaz
+# (eski ağacın testleri yeni sürüme karşı koşmaz), yeni sürümün kendi koşusu ölçer. Daha ESKİ ya da kıyaslanamayan sürümde eski kural geçerli: 15 dk sonra kırmızı.
+# ELLE KOŞUM: bir koşu yeni birleşme yüzünden "cancelled" görünürse (eşzamanlılık: yalnız en son bekleyen tutulur) bunu hata sanma; Actions'ta aynı iş akışının
+# daha yeni koşusuna bak. Elle tetiklenen koşu da yeni bir birleşmeyle iptal edilebilir: sonuç "cancelled" ise ölçüm yapılmamıştır, yeşil de kırmızı da değildir.
+#
 # DAĞITIM BEKLEME: imaj iş akışı Coolify'a dağıtımı TETİKLER ve biter; yeni sürümün trafiğe çıkması birkaç dakika sonradır. Bu yüzden
 # ilk adım /api/health yanıtındaki `surum` alanını (imaja derleme argümanı GIT_SHA ile girer, ALT-317) birleşen commit'le eşleşene
 # kadar yoklar (20 sn arayla, en çok 15 dk). Süre dolarsa kırmızı ve "dağıtım yayına çıkmadı" der: eski sürümü ölçüp yeşil ya da
@@ -78,6 +84,8 @@ jobs:
         timeout-minutes: 17
         env:
           HEDEF_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+          GH_KOMUT: gh
         run: |
           set -uo pipefail
           # Yanıt route.ts'te sabit biçimdedir (Response.json: bitişik JSON); jq ya da node varsayımı yok, sed yeter.
@@ -112,6 +120,15 @@ jobs:
               echo "OLCUM_SURUM=${HEDEF_SHA}" >> "${GITHUB_ENV:-/dev/null}"
               exit 0
             fi
+            # Canlı sürüm bu commit'ten DAHA YENİ mi (compare "ahead")? Evetse bu koşunun ölçeceği sürüm artık yayında değildir: yerine geçildi.
+            if [ -n "${gorulen}" ]; then
+              kiyas=$("${GH_KOMUT:-gh}" api "repos/${GITHUB_REPOSITORY:-}/compare/${HEDEF_SHA}...${gorulen}" --jq .status 2>/dev/null || true)
+              if [ "${kiyas}" = "ahead" ]; then
+                echo "::notice::yerine geçildi: canlıdaki sürüm (${gorulen}) bu commit'ten (${HEDEF_SHA}) daha yeni; bu koşu ölçmez, yeni sürümün kendi koşusu ölçer"
+                echo "YERINE_GECILDI=1" >> "${GITHUB_ENV:-/dev/null}"
+                exit 0
+              fi
+            fi
             if [ "${SECONDS}" -ge "${bitis}" ]; then
               break
             fi
@@ -122,14 +139,17 @@ jobs:
           exit 1
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ env.YERINE_GECILDI != '1' }}
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Setup pnpm
+        if: ${{ env.YERINE_GECILDI != '1' }}
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node
+        if: ${{ env.YERINE_GECILDI != '1' }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -138,21 +158,25 @@ jobs:
 
       # Tam çalışma alanı kurulumu: Playwright ve @axe-core/playwright kökün devDependencies'indedir (apps/site'a eklenmez).
       - name: Install dependencies
+        if: ${{ env.YERINE_GECILDI != '1' }}
         run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
 
       # apt asılması bu depoda üç kez ölçüldü (ci-runner-install-standard.md §2); `--with-deps` apt çağırır, bu yüzden
       # ayarlama ve sarmalayıcı şart (INV-CI-INSTALL-1): adım başına sınır, 300 sn × 2 deneme (en kötü 610 sn < 11 dk).
       - name: apt sertlestirmesi
+        if: ${{ env.YERINE_GECILDI != '1' }}
         timeout-minutes: 3
         run: bash scripts/ci/apt-hardening.sh
 
       - name: Playwright Chromium (sistem bagimliliklariyla)
+        if: ${{ env.YERINE_GECILDI != '1' }}
         timeout-minutes: 11
         run: bash scripts/ci/retry-bounded.sh 300 2 -- pnpm exec playwright install --with-deps chromium
 
       # Yapılandırma ve testler apps/site/e2e'dedir (a11y, çerez bandı, menü bağlantıları). `E2E_CANLI=1` yalnız canlıda anlamlı
       # olan testleri açar (menü hedefleri; yerel CI'da koşmazlar). İstekler yalnız GET'tir.
       - name: Yayındaki sitede tarayıcı testleri (apps/site/e2e, 1440 ve 390)
+        if: ${{ env.YERINE_GECILDI != '1' }}
         timeout-minutes: 10
         env:
           E2E_BASE_URL: ${{ env.CANLI_TABAN }}
@@ -162,7 +186,7 @@ jobs:
       # Ölçüm sırasında yayın değişti mi: testler kırmızı da olsa koşar (kırmızının sebebi karışık sürüm olabilir). OLCUM_SURUM ilk adımdan gelir
       # (boşsa ilk adım sürümü not edemedi: denetim atlanır). Yalnız GET.
       - name: Ölçüm sırasında yayın değişti mi (/api/health surum, ölçüm sonrası)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && env.YERINE_GECILDI != '1' }}
         timeout-minutes: 2
         run: |
           set -uo pipefail
