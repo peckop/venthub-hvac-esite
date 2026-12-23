@@ -108,6 +108,8 @@ describe('TermText', () => {
     const kutu = container.querySelector('[role="tooltip"]') as HTMLElement
     expect(kutu.getAttribute('style')).toContain('330px')
     expect(kutu.getAttribute('style')).not.toContain('300px')
+    // jsdom iç içe min()/calc()'ı bozar; 375'te 80vw = 300 olduğundan genişlik vw'ye dolgu payı eklenerek (calc(80vw + 30px)) tam 330 kalır: kaynak dizgesi.
+    expect(readFileSync(path.join(__dirname, 'TermText.tsx'), 'utf8')).toContain("width: 'min(330px, calc(80vw + 30px))'")
   })
   it('boş metinde çizilmez', () => {
     const { container } = render(<TermText metin="" />)
