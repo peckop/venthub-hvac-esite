@@ -23,7 +23,9 @@ describe('katalog modu verisi (KTL-213, lineo)', () => {
   })
 
   it('zemin görseli yokken kip hazır değildir (düğme kapalı kalır); tüm sayfalarda https zemin varsa hazırdır', async () => {
-    expect(katalogModuHazirMi(await katalogModuSayfalari('lineo', 'tr'))).toBe(false)
+    // KTL-245: 17 sayfanın hepsinde https zemin adresi var (z12 yayında, z13-z37 R2'ye yüklenince açılır); bu PR yükleme tamamlanmadan birleşmez.
+    expect(katalogModuHazirMi(await katalogModuSayfalari('lineo', 'tr'))).toBe(true)
+    expect(katalogModuHazirMi(await katalogModuSayfalari('lineo', 'en'))).toBe(true)
     expect(katalogModuHazirMi(null)).toBe(false)
     const tam = katalogModuCoz({ dil: 'tr', sayfalar: [{ no: 1, zemin: 'https://medya.venthub.com.tr/k/1.webp', katman: [] }, { no: 2, zemin: 'https://medya.venthub.com.tr/k/2.webp', katman: [] }] }, 'tr')
     expect(katalogModuHazirMi(tam)).toBe(true)
