@@ -1,20 +1,21 @@
 #!/usr/bin/env node
 /**
- * OPS-824 (OPS emri 23 Aralık, Recep onayladı): 43 yayındaki modelin İngilizce adı (`katalog_model.ad_en`) Türkçe sözcük taşıyor:
- *   - "temel" (23 model: PUNTO GHOST/FILO/FOUR/M/EVO, VORT PRESS, ARIETT; SKU VRT-11100 … VRT-12010) → "basic"
- *   - "(kısa gövde)" (20 model: MPC ED F400 kısa gövde, Dahlander'lı dahil; SKU VRT-EDF-*-SC, -SC-D) → "(short casing)"
- * `ad_tr` ve başka hiçbir kolon DEĞİŞMEZ; UnoPIM'e yazım YOK (yalnız canlı veritabanı).
- * Kaynak ve seçim: prototipin MPC ED F400 EN sayfa etiketi kısa gövdeyi "short casing SC" diye yazıyor (scripts/icerik-hatti/veri/olcu-cizimi-dizin.json satır 5321, mpc-ed-f400; sayfa etiketi, model adı değil);
- * "temel" için prototipte ve kaynak dizininde İngilizce karşılık YOK (prototip EN adlarında da "temel" duruyor); kardeş modeller (T, LL, A, PIR…) üretici kodudur,
- * bu yüzden "temel" = seçeneksiz yalın sürüm → "basic". Sözcük OPS kartında onaylıdır; farklı sözcük istenirse özet değişir, yeni onay gerekir.
+ * OPS-824 (OPS emri 23 Aralık, Recep onayladı; kapsam 23 Aralık 12:30'da güncellendi): 43 yayındaki modelin adından Türkçe sözcük çıkar:
+ *   - "temel" (23 model: PUNTO GHOST/FILO/FOUR/M/EVO, VORT PRESS, ARIETT; SKU VRT-11100 … VRT-12010): sözcük `ad_tr` ve `ad_en` sonundan SİLİNİR, yerine sözcük konmaz
+ *     ("Vortice PUNTO M 100/4”"). BASIC, üreticinin tablosunda grup başlığıdır (Vortice Residential Ventilation 2024, Doc_Pubblicita_Residential_Ventilation2024_186926.pdf,
+ *     s.7 ve s.13: sütun başlığı "BASIC | TIMER"; model adı yalın "M 100/4”"), adın parçası değildir.
+ *   - "(kısa gövde)" (20 model: MPC ED F400 kısa gövde, Dahlander'lı dahil; SKU VRT-EDF-*-SC, -SC-D): yalnız `ad_en` "(short casing)" olur; `ad_tr` DEĞİŞMEZ.
+ * Kaynak ("short casing"): prototipin MPC ED F400 EN sayfa etiketi kısa gövdeyi "short casing SC" diye yazıyor (scripts/icerik-hatti/veri/olcu-cizimi-dizin.json satır 5321, mpc-ed-f400).
+ * `slug_tr`/`slug_en` ve başka hiçbir kolon DEĞİŞMEZ (adres sabit; benzersiz adres dizini slug + SKU üstündedir); UnoPIM'e yazım YOK (yalnız canlı veritabanı).
+ * Bekçi: hedef adlar tüm katalog_model içinde benzersizdir (başka bir modelin adıyla çakışırsa HİÇBİRİ yazılmaz).
  *
  * OPS-ONAY-NO: 824
- * OPS-ONAY-MANIFEST-SHA256: 1eb9075994070c092b672faf13dc67f753fb34fe5944cf6277cd6d9e7d443649
+ * OPS-ONAY-MANIFEST-SHA256: 2ada6a6b8cf40948c591ed8d48ba5a1fc59fd62b57ca87a670cdff506bcc2f22
  *
- * Tek yazım yolu `katalog_yukle` RPC'sidir (p_tablo katalog_model, anahtar sku, P kolonu ad_en). Varsayılan KURU KOŞU.
+ * Tek yazım yolu `katalog_yukle` RPC'sidir (p_tablo katalog_model, anahtar sku, P kolonları ad_tr/ad_en). Varsayılan KURU KOŞU.
  * Yazım: `--yaz --beklenen-ozet <sha256>` + `_ops-onay.mjs` onayı (yalnız OPS penceresinde, Recep "yaz" dedikten sonra).
- * Geri alma: `--geri-al <yedek.json> --yaz --beklenen-ozet <sha256>`. Geri alma kilidi: canlı ad_en ya yedeğin aynısı ya da paket hedefi olmalı.
- * Önceki değer kilidi: model canlıda yok / yayında değil / ad_en beklenen önceki metin ya da hedef değilse HİÇBİRİ yazılmaz.
+ * Geri alma: `--geri-al <yedek.json> --yaz --beklenen-ozet <sha256>`. Geri alma kilidi: canlı ad değerleri ya yedeğin aynısı ya da paket hedefi olmalı.
+ * Önceki değer kilidi: model canlıda yok / yayında değil / ad beklenen önceki metin ya da hedef değilse HİÇBİRİ yazılmaz.
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/icerik-hatti/katalog-model-ad-en.mjs --kiraci <uuid> --cikti <dizin> [--yaz --beklenen-ozet <sha256>] [--geri-al <yedek.json>]
@@ -29,6 +30,7 @@ import { raporDenetle } from './katalog-vitrin-alanlari.mjs'
 
 export const TABLO = 'katalog_model'
 export const KOLON = 'ad_en'
+export const KOLON_TR = 'ad_tr'
 
 const TEMEL = [
   ['VRT-11100', 'PUNTO GHOST MG 100/4” LL'], ['VRT-11102', 'PUNTO GHOST MG 120/5” LL'], ['VRT-11104', 'PUNTO GHOST MG 150/6” LL'],
@@ -43,9 +45,13 @@ const TEMEL = [
 const BOYLAR = [450, 500, 560, 630, 710, 800, 900, 1000, 1120, 1250]
 const GOVDE = BOYLAR.flatMap((b) => [[`VRT-EDF-${b}-SC`, `MPC ED F400 ${b}`], [`VRT-EDF-${b}-SC-D`, `MPC ED F400 ${b} (Dahlander)`]])
 
-/** Onaylanan paket: her satır { sku, once (canlıdaki ad_en), yeni (hedef ad_en) }. Başlıktaki özet bunun sha256'sıdır. */
+/**
+ * Onaylanan paket: her satır { sku, once (canlıdaki ad_en), yeni (hedef ad_en) } ve yalnız "temel" satırlarında ayrıca { onceTr, yeniTr } (ad_tr).
+ * Başlıktaki özet bunun sha256'sıdır.
+ */
+/** @type {{ sku: string, once: string, yeni: string, onceTr?: string, yeniTr?: string }[]} */
 export const PAKET = [
-  ...TEMEL.map(([sku, ad]) => ({ sku, once: `Vortice ${ad} temel`, yeni: `Vortice ${ad} basic` })),
+  ...TEMEL.map(([sku, ad]) => ({ sku, once: `Vortice ${ad} temel`, yeni: `Vortice ${ad}`, onceTr: `${ad} temel`, yeniTr: ad })),
   ...GOVDE.map(([sku, ad]) => ({ sku, once: `Vortice ${ad} (kısa gövde)`, yeni: `Vortice ${ad} (short casing)` })),
 ]
 export const sha = (s) => createHash('sha256').update(s).digest('hex')
@@ -53,8 +59,9 @@ export const ozet = () => sha(JSON.stringify(PAKET))
 
 const TR_SOZCUK = /[ğüşıöçĞÜŞİÖÇ]|\b(temel|kısa|gövde)\b/i
 export const trliMi = (s) => TR_SOZCUK.test(s)
+const temelli = (p) => p.onceTr !== undefined
 
-/** Paket iç tutarlılığı: 43 benzersiz SKU, 23+20, hedef Türkçe sözcük taşımaz, hedef = önceki metinde yalnız o sözcüğün değişmiş hâli. */
+/** Paket iç tutarlılığı: 43 benzersiz SKU, 23+20, hedef EN ad Türkçe sözcük taşımaz, hedef adlar yalnız sözcük silme/değiştirmeyle türer, hedef adlar paket içinde benzersiz. */
 export function paketDenetle() {
   const h = []
   if (PAKET.length !== 43) h.push(`paket ${PAKET.length} satır (43 beklenir)`)
@@ -62,42 +69,76 @@ export function paketDenetle() {
   if (PAKET.filter((p) => p.once.endsWith(' temel')).length !== 23) h.push('"temel" satırı 23 değil')
   if (PAKET.filter((p) => p.once.endsWith('(kısa gövde)')).length !== 20) h.push('"(kısa gövde)" satırı 20 değil')
   for (const p of PAKET) {
-    if (trliMi(p.yeni)) h.push(`${p.sku}: hedef ad Türkçe sözcük taşıyor (${p.yeni})`)
-    const beklenen = p.once.replace(/ temel$/, ' basic').replace(/\(kısa gövde\)$/, '(short casing)')
+    if (trliMi(p.yeni)) h.push(`${p.sku}: hedef EN ad Türkçe sözcük taşıyor (${p.yeni})`)
+    const beklenen = p.once.replace(/ temel$/, '').replace(/\(kısa gövde\)$/, '(short casing)')
     if (beklenen !== p.yeni) h.push(`${p.sku}: hedef "${p.yeni}" önceki metinden yalnız sözcük değişimiyle türemiyor`)
+    if (temelli(p)) {
+      if (!p.once.endsWith(' temel')) h.push(`${p.sku}: ad_tr değişen satır "temel" satırı olmalı`)
+      if (p.onceTr.replace(/ temel$/, '') !== p.yeniTr || /\btemel\b/i.test(p.yeniTr)) h.push(`${p.sku}: hedef ad_tr "${p.yeniTr}" önceki metinden yalnız "temel" silinerek türemiyor`)
+      if (`Vortice ${p.yeniTr}` !== p.yeni) h.push(`${p.sku}: hedef ad_tr ile ad_en tutarsız`)
+    }
   }
+  const adlar = PAKET.flatMap((p) => [p.yeni.toLowerCase(), ...(temelli(p) ? [p.yeniTr.toLowerCase()] : [])])
+  if (new Set(adlar).size !== adlar.length) h.push('paket içinde tekrarlı hedef ad var')
   return h
 }
 
-/** Önceki değer kilidi (kısmen yazılmış hâl kabul: ad_en hedefte olabilir). */
+/** Önceki değer kilidi (kısmen yazılmış hâl kabul: ad hedefte olabilir). */
 export function kilit(modeller) {
   const h = []
-  for (const { sku, once, yeni } of PAKET) {
-    const m = modeller.filter((x) => x.sku === sku)
-    if (m.length !== 1) { h.push(`${sku}: canlıda ${m.length} satır (tam 1 beklenir)`); continue }
-    if (m[0].durum !== 'yayinda') h.push(`${sku}: durum ${m[0].durum}, yayında olmalı`)
-    if (m[0][KOLON] !== once && m[0][KOLON] !== yeni) h.push(`${sku}: ad_en "${m[0][KOLON]}", beklenen "${once}" (değer değişmiş, yazılmaz)`)
+  for (const p of PAKET) {
+    const m = modeller.filter((x) => x.sku === p.sku)
+    if (m.length !== 1) { h.push(`${p.sku}: canlıda ${m.length} satır (tam 1 beklenir)`); continue }
+    if (m[0].durum !== 'yayinda') h.push(`${p.sku}: durum ${m[0].durum}, yayında olmalı`)
+    if (m[0][KOLON] !== p.once && m[0][KOLON] !== p.yeni) h.push(`${p.sku}: ad_en "${m[0][KOLON]}", beklenen "${p.once}" (değer değişmiş, yazılmaz)`)
+    if (temelli(p) && m[0][KOLON_TR] !== p.onceTr && m[0][KOLON_TR] !== p.yeniTr) h.push(`${p.sku}: ad_tr "${m[0][KOLON_TR]}", beklenen "${p.onceTr}" (değer değişmiş, yazılmaz)`)
   }
   return h
 }
 
-/** RPC'ye giden satırlar: yalnız anahtar (sku) ve ad_en. Geri almada ad_en yedekteki önceki değerdir. */
+/** Bekçi: hedef adlar tüm katalog_model içinde benzersiz (ad_tr ve ad_en, büyük/küçük harf duyarsız); başka bir modelin adıyla çakışan hedef varsa hiçbiri yazılmaz. */
+export function adCakismasi(hedefler, modeller) {
+  const h = []
+  const paketSku = new Set(hedefler.map((x) => x.sku))
+  const baskalari = modeller.filter((m) => !paketSku.has(m.sku))
+  const var_ = new Map()
+  for (const m of baskalari) for (const k of [KOLON, KOLON_TR]) if (typeof m[k] === 'string') var_.set(`${k}|${m[k].toLowerCase()}`, m.sku)
+  for (const x of hedefler) for (const k of [KOLON, KOLON_TR]) {
+    if (typeof x[k] !== 'string') continue
+    const c = var_.get(`${k}|${x[k].toLowerCase()}`)
+    if (c) h.push(`${x.sku}: hedef ${k} "${x[k]}" başka modelle (${c}) aynı`)
+  }
+  const kendi = hedefler.flatMap((x) => [KOLON, KOLON_TR].filter((k) => typeof x[k] === 'string').map((k) => `${k}|${x[k].toLowerCase()}`))
+  if (new Set(kendi).size !== kendi.length) h.push('hedef adlar kendi aralarında tekrarlı')
+  return h
+}
+
+/** RPC'ye giden satırlar: anahtar (sku) ve ad_en; "temel" satırlarında ayrıca ad_tr. Geri almada değerler yedekteki önceki değerlerdir. */
 export function hedefSatirlar(yedek = undefined) {
-  return PAKET.map(({ sku, yeni }) => ({ sku, [KOLON]: yedek ? yedek.satirlar.find((s) => s.sku === sku)[KOLON] : yeni }))
+  return PAKET.map((p) => {
+    const y = yedek ? yedek.satirlar.find((s) => s.sku === p.sku) : undefined
+    const satir = { sku: p.sku, [KOLON]: yedek ? y[KOLON] : p.yeni }
+    if (temelli(p)) satir[KOLON_TR] = yedek ? y[KOLON_TR] : p.yeniTr
+    return satir
+  })
 }
 
 export function yazilacaklar(hedefler, modeller) {
-  return hedefler.filter((x) => modeller.find((s) => s.sku === x.sku)[KOLON] !== x[KOLON])
+  return hedefler.filter((x) => {
+    const m = modeller.find((s) => s.sku === x.sku)
+    return m[KOLON] !== x[KOLON] || (KOLON_TR in x && m[KOLON_TR] !== x[KOLON_TR])
+  })
 }
 
-/** Geri alma kilidi: canlı ad_en ya yedeğin aynısı (zaten geri alınmış) ya da paket hedefi olmalı; başka değerse (biri değiştirmiş) HİÇBİRİ yazılmaz. */
+/** Geri alma kilidi: canlı adlar ya yedeğin aynısı (zaten geri alınmış) ya da paket hedefi olmalı; başka değerse (biri değiştirmiş) HİÇBİRİ yazılmaz. */
 export function geriAlmaKilidi(modeller, yedek) {
   const h = []
-  for (const { sku, yeni } of PAKET) {
-    const y = yedek.satirlar.find((s) => s.sku === sku)
-    const canli = modeller.find((s) => s.sku === sku)?.[KOLON]
-    if (!y || canli === undefined) { h.push(`${sku}: yedekte ya da canlıda yok`); continue }
-    if (canli !== y[KOLON] && canli !== yeni) h.push(`${sku}: canlı ad_en ne yedek ne paket hedefi (paketten sonra değişmiş; geri alma yazılmaz)`)
+  for (const p of PAKET) {
+    const y = yedek.satirlar.find((s) => s.sku === p.sku)
+    const m = modeller.find((s) => s.sku === p.sku)
+    if (!y || !m) { h.push(`${p.sku}: yedekte ya da canlıda yok`); continue }
+    if (m[KOLON] !== y[KOLON] && m[KOLON] !== p.yeni) h.push(`${p.sku}: canlı ad_en ne yedek ne paket hedefi (paketten sonra değişmiş; geri alma yazılmaz)`)
+    if (temelli(p) && m[KOLON_TR] !== y[KOLON_TR] && m[KOLON_TR] !== p.yeniTr) h.push(`${p.sku}: canlı ad_tr ne yedek ne paket hedefi (paketten sonra değişmiş; geri alma yazılmaz)`)
   }
   return h
 }
@@ -110,8 +151,10 @@ export function yedekDenetle(yedek, kiraci) {
   for (const x of s) {
     const p = PAKET.find((q) => q.sku === x.sku)
     if (!p) continue
-    if (Object.keys(x).sort().join() !== 'ad_en,sku') h.push(`${x.sku}: yedek satırında sku ve ad_en dışında kolon var`)
+    const beklenenKolon = temelli(p) ? 'ad_en,ad_tr,sku' : 'ad_en,sku'
+    if (Object.keys(x).sort().join() !== beklenenKolon) h.push(`${x.sku}: yedek satırında beklenen kolonlar (${beklenenKolon}) dışında kolon var ya da eksik`)
     if (x[KOLON] !== p.once) h.push(`${x.sku}: yedekteki ad_en beklenen önceki metin değil`)
+    if (temelli(p) && x[KOLON_TR] !== p.onceTr) h.push(`${x.sku}: yedekteki ad_tr beklenen önceki metin değil`)
   }
   return h
 }
@@ -145,7 +188,10 @@ export function argumanlar(argv) {
   return a
 }
 
-/** Yazım sonrası: satır sayısı aynı; paket dışı her satır birebir aynı; paket satırlarında yalnız ad_en (ve updated_at) değişti ve beklenen değerde. */
+/**
+ * Yazım sonrası: satır sayısı aynı; paket dışı her satır birebir aynı; paket satırlarında yalnız ad kolonları (ve updated_at) değişti ve beklenen değerde;
+ * `beklenen`: sku → hedef satır ({ad_en} ya da {ad_en, ad_tr}). slug dahil diğer her kolonun değişmesi uyarıdır.
+ */
 export function sonDenetim(once, sonra, beklenen) {
   const h = []
   const yeni = new Map(sonra.map((s) => [s.id, s]))
@@ -156,8 +202,8 @@ export function sonDenetim(once, sonra, beklenen) {
     const hedef = beklenen.get(e.sku)
     for (const k of Object.keys(e)) {
       if (k === 'updated_at') continue
-      if (hedef !== undefined && k === KOLON) {
-        if (y[k] !== hedef) h.push(`${e.sku}: ad_en beklenen değerde değil`)
+      if (hedef !== undefined && (k === KOLON || k === KOLON_TR) && k in hedef) {
+        if (y[k] !== hedef[k]) h.push(`${e.sku}: ${k} beklenen değerde değil`)
         continue
       }
       if (!jsonbEsit(e[k], y[k])) h.push(`${e.sku}: beklenmeyen değişiklik (${k})`)
@@ -209,12 +255,16 @@ async function main() {
   console.log(`Paket özeti (OPS-ONAY-MANIFEST-SHA256): ${ozet()}`)
 
   const hedefler = hedefSatirlar(yedekGirdi)
+  const cakisma = yedekGirdi ? [] : adCakismasi(hedefler, once)
+  if (cakisma.length) throw new Error(`AD ÇAKIŞMASI (hiçbiri yazılmaz)\n  ${cakisma.join('\n  ')}`)
   const yazilacak = yazilacaklar(hedefler, once)
-  console.log(`${geriAl ? 'GERİ ALMA' : 'HEDEF'}: ${hedefler.length} model (canlıda farklı: ${yazilacak.length}) · ${yaz ? 'YAZIM' : 'KURU KOŞU'}`)
+  console.log(`${geriAl ? 'GERİ ALMA' : 'HEDEF'}: ${hedefler.length} model (canlıda farklı: ${yazilacak.length}; ad_tr da değişen: ${hedefler.filter((x) => KOLON_TR in x).length}) · ${yaz ? 'YAZIM' : 'KURU KOŞU'}`)
   const kuru = await yukle(hedefler, true)
   console.log(`RPC kuru koşu: ${JSON.stringify(kuru.ozet)}`)
-  const sorun = raporDenetle(kuru, KOLON, hedefler.length)
+  const sorun = raporDenetle(kuru, [KOLON, KOLON_TR], hedefler.length)
   if (sorun.length) throw new Error(`KURU KOŞU REDDEDİLDİ\n  ${sorun.join('\n  ')}`)
+  const degisenKolonlar = [...new Set((kuru.satirlar ?? []).flatMap((s) => Object.keys(s.fark ?? {})))].sort()
+  console.log(`Kuru koşuda değişen kolonlar: ${degisenKolonlar.join(', ') || '(yok)'} (slug_tr/slug_en değişmez)`)
   if (!yaz) return console.log('KURU KOŞU temiz; hiçbir şey yazılmadı.')
   if (!yazilacak.length) return console.log('Hedef değerler zaten canlıda; yedek alınmadı, hiçbir şey yazılmadı.')
 
@@ -231,7 +281,11 @@ async function main() {
     console.log(`KISMİ YAZIM TAMAMLANIYOR: yazılacak ${yazilacak.length}/${hedefler.length}; geri alma için İLK yedek kullanılır: ${yedekDosyasi}`)
   } else {
     yedekDosyasi = join(cikti, `yedek-ops824-${damga}.json`)
-    writeFileSync(yedekDosyasi, JSON.stringify({ is: 'ops824', kiraci, satirlar: PAKET.map(({ sku }) => ({ sku, [KOLON]: once.find((s) => s.sku === sku)[KOLON] })) }, null, 1))
+    const yedekSatir = (p) => {
+      const m = once.find((s) => s.sku === p.sku)
+      return temelli(p) ? { sku: p.sku, [KOLON]: m[KOLON], [KOLON_TR]: m[KOLON_TR] } : { sku: p.sku, [KOLON]: m[KOLON] }
+    }
+    writeFileSync(yedekDosyasi, JSON.stringify({ is: 'ops824', kiraci, satirlar: PAKET.map(yedekSatir) }, null, 1))
     console.log(`Yedek: ${yedekDosyasi}`)
   }
 
@@ -239,13 +293,13 @@ async function main() {
   try {
     sonuc = await yukle(yazilacak, false)
     const sonra = await oku()
-    const son = sonDenetim(once, sonra, new Map(hedefler.map((x) => [x.sku, x[KOLON]])))
+    const son = sonDenetim(once, sonra, new Map(hedefler.map((x) => [x.sku, x])))
     if (son.length) throw new Error(`YAZILDI ama son denetim uyarıyor\n  ${son.join('\n  ')}`)
   } catch (e) {
     throw new Error(`${e.message}\nDİKKAT: satırlar YAZILMIŞ OLABİLİR. Önce --yaz olmadan yeniden koşup mevcut değerleri okuyun. Geri alma yedeği: ${yedekDosyasi}`)
   }
   writeFileSync(join(cikti, `${geriAl ? 'geri-alma' : 'yazim'}-ops824-${damga}.json`), JSON.stringify(sonuc, null, 1))
-  console.log(`YAZILDI ve doğrulandı: ${JSON.stringify(sonuc.ozet)} · yalnız ad_en (ve updated_at) değişti.`)
+  console.log(`YAZILDI ve doğrulandı: ${JSON.stringify(sonuc.ozet)} · yalnız ad_tr/ad_en (ve updated_at) değişti; slug değişmedi.`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
