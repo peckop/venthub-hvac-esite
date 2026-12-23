@@ -2795,6 +2795,7 @@ export type Database = {
           ad: string
           created_at: string
           durum: string
+          icerik: Json | null
           id: string
           kaynak: string | null
           kod: string
@@ -2810,6 +2811,7 @@ export type Database = {
           ad: string
           created_at?: string
           durum?: string
+          icerik?: Json | null
           id?: string
           kaynak?: string | null
           kod: string
@@ -2824,6 +2826,7 @@ export type Database = {
           ad?: string
           created_at?: string
           durum?: string
+          icerik?: Json | null
           id?: string
           kaynak?: string | null
           kod?: string
