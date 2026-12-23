@@ -86,6 +86,8 @@ export const trEk = {
   'geriarama.kapali': 'Gönderim henüz açık değil',
   // Karşılaştır sayfasının hata durumu (URN-270; `[bolum]/_bilesen/karsilastir.tsx`): veri ucu yanıt vermedi ya da ağ yok.
   'karsilastir.hata': 'Karşılaştırma verisi şu anda alınamadı. Bağlantınızı kontrol edip tekrar deneyin.',
+  // KS-14: prototipte "Diğer özellikler" grubu eski özellik sözlüğünden gelir; yeni sitede sözlük dosyasında karşılığı yok.
+  'karsilastir.diger-ozellikler': 'Diğer özellikler',
   // Model sayfası Ses bölümü (URN-260): prototipin notu ("3 m uzaklıkta") her modele aynı uzaklığı yazıyordu; kataloglarda uzaklık 1, 1,5, 2 ya da 3 m
   // olarak değişiyor ve modelde saklanmıyor. Ölçülmemiş uzaklık yazılmaz: not uzaklığı söylemez.
   'ses.deger-notu-katalog': 'Değerler üretici kataloğundan alınmıştır; ses basıncının ölçüm uzaklığı katalogdaki koşula bağlıdır.',
@@ -173,6 +175,7 @@ export const enEk = {
   'ua.n-model-n-seri-1': '1 series · 1 model',
   'geriarama.kapali': 'Sending is not open yet',
   'karsilastir.hata': 'The comparison data could not be loaded right now. Check your connection and try again.',
+  'karsilastir.diger-ozellikler': 'Other features',
   'ses.deger-notu-katalog': "Values are taken from the manufacturer's catalogue; the measurement distance of the sound pressure follows the catalogue's conditions.",
   'md.cap-cip': 'Ø {n} mm',
   'md.belge-iste-ok': 'Request a document →',

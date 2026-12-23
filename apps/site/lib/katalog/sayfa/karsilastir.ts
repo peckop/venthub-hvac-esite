@@ -8,7 +8,7 @@ import { modelListeAdlari } from './marka-on-eki'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri } from './kart-ozellikleri'
 import { KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
-import { egriNoktalari, kategoriZinciri, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
+import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, olcuOzeti, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
 
 /**
  * Karşılaştır sayfasının verisi (URN-270, şartname KS-5, KS-6, KS-7; TSR-165). SAF + DI: okumalar `KarsilastirYukleyicileri` ile gelir
@@ -118,6 +118,20 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
   const modeller: KarsilastirModeli[] = []
   const egriler: KarsilastirVerisi['egriler'] = []
   const gruplar: Array<{ kod: string; ad: string; satirlar: Map<string, Array<string | null>> }> = []
+  const satirYaz = (kod: string, grupAd: string, ad: string, i: number, v: string | null | undefined) => {
+    if (v === null || v === undefined || v.trim() === '') return
+    let grup = gruplar.find((x) => x.kod === kod)
+    if (grup === undefined) {
+      grup = { kod, ad: grupAd, satirlar: new Map() }
+      gruplar.push(grup)
+    }
+    let degerler = grup.satirlar.get(ad)
+    if (degerler === undefined) {
+      degerler = secilen.map(() => null)
+      grup.satirlar.set(ad, degerler)
+    }
+    degerler[i] = v.trim()
+  }
   secilen.forEach((m, i) => {
     const seri = seriOf(m)
     const marka = seri === null ? undefined : markalar.find((k) => k.id === seri.marka_id)
@@ -150,10 +164,25 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
         degerler[i] = s.v
       }
     }
+    // KS-14 (prototip Karsilastir.dc.html:73-79): "Genel" grubu (Marka, Ürün = seri, Ürün türü), boyut grubunda birleşik "Ölçüler" satırı, "Diğer özellikler"
+    // (türün teknik sözlüğünde yeri olmayan, özellik sözlüğünde adı olan alanlar: elektriksel koruma sınıfı, ErP uyumu, Ölçü A/B/C). Değer yoksa satır YOK (uydurma yok).
+    const adlar = etiketler.karsilastirAdlari
+    if (adlar !== undefined) {
+      satirYaz('genel', adlar.genel, adlar.marka, i, marka?.ad)
+      satirYaz('genel', adlar.genel, adlar.urun, i, seri === null ? null : (aileKisaAdi(seri, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)))
+      const turDugumu = kategoriZinciri(agac, seri?.kategori_id ?? null).at(-1)
+      satirYaz('genel', adlar.genel, adlar.tur, i, turDugumu === undefined ? null : dilAdi(turDugumu.ad_tr, turDugumu.ad_en, dil))
+      satirYaz('boyut', gruplar.find((x) => x.kod === 'boyut')?.ad ?? adlar.olculer, adlar.olculer, i, olcuOzeti(m.teknik, dil))
+      for (const s of digerOzellikSatirlari(m, sozluk, dil, etiketler, kodlar)) satirYaz('diger', adlar.diger, s.ad, i, s.v)
+    }
     const pq = teknikEgri(m, kademeler[i] ?? [])
     if (pq !== null) egriler.push({ ad, noktalar: pq })
   })
 
+  // Grup sırası prototipteki gibi (`GS`): Genel, sözlük grupları (Performans, Elektrik, Boyut ve ağırlık, Çalışma koşulu), Diğer özellikler.
+  const GRUP_SIRASI = ['genel', 'performans', 'elektrik', 'boyut', 'calisma']
+  const sirala = (kod: string): number => (kod === 'diger' ? GRUP_SIRASI.length + 1 : GRUP_SIRASI.includes(kod) ? GRUP_SIRASI.indexOf(kod) : GRUP_SIRASI.length)
+  gruplar.sort((a, b) => sirala(a.kod) - sirala(b.kod))
   const satirlar: KarsilastirSatiri[] = gruplar.flatMap((g) => [...g.satirlar].map(([ad, degerler]) => ({ grup: g.ad, ad, degerler })))
   const farkYok = modeller.length >= 2 && satirlar.every((s) => s.degerler.every((d) => d === s.degerler[0]))
   const veri: KarsilastirVerisi = { modeller, satirlar, farkYok, egriler, oneri: [] }

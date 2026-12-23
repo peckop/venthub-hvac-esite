@@ -87,8 +87,10 @@ const UA_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '.
 /** Geri arama panelinin gönderim kapalı metni (TSR-155, IL-25; `components/kabuk/geri-arama.tsx`). */
 const GERI_ARAMA_EKTE = ['geriarama.kapali'] as const
 /** Karşılaştır sayfasının hata metni (URN-270; `app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx`). */
-const KARS_EKTE = ['karsilastir.hata'] as const
+const KARS_EKTE = ['karsilastir.hata', 'karsilastir.diger-ozellikler'] as const
 const KARS_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx')
+/** `karsilastir.diger-ozellikler` (KS-14 "Diğer özellikler" grubu adı) etiket kurucusunda kullanılır, tabloda değil. */
+const KARS_ETIKET_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/karsilastir-etiket.ts')
 /** Model sayfası Ses bölümünün uzaklık söylemeyen katalog notu (URN-260; `lib/katalog/sayfa/model-metin.ts` ve `model-govdesi.tsx` kullanır). */
 const SES_EKTE = ['ses.deger-notu-katalog'] as const
 /** Model sayfası kabul farkları (URN-281): Ø çipi (MD-14), garanti süresi boş değeri (MD-22), belge isteği bağlantısı (MD-51); `model-govdesi.tsx` kullanır. */
@@ -221,7 +223,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
   })
 
   it('karşılaştır hata anahtarı karsilastir.tsx içinde kullanılır ve iki dilde dolu', () => {
-    const kaynak = readFileSync(KARS_YOLU, 'utf8')
+    const kaynak = readFileSync(KARS_YOLU, 'utf8') + readFileSync(KARS_ETIKET_YOLU, 'utf8')
     for (const anahtar of KARS_EKTE) {
       expect(kaynak.includes(`'${anahtar}'`), `karsilastir ${anahtar}`).toBe(true)
       expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()

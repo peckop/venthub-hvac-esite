@@ -21,7 +21,7 @@ import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
 import { SES_ANAHTARLARI } from './ses-alani'
 import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { kullanimYeriMetni, ozetMetniniCapaGore, seriKaydiOku } from './seri-kaydi'
-import { teknikGruplariProtokol, teknikTuru } from './teknik-gruplari'
+import { eslesmeyenAnahtarlar, teknikGruplariProtokol, teknikTuru } from './teknik-gruplari'
 import { bulucuDegerleri } from './tur-bulucu'
 import { turOzeti, type TurOzeti } from './tur-ozeti'
 
@@ -66,6 +66,8 @@ export interface ModelEtiketleri {
   /** Karşılaştır tablosu değer biçimi (KS-14, prototip `fv`): faz 1 → `mono`, 3 → `tri` ("Monofaze"/"Trifaze"); çap `Ø100 mm`. Verilmezse ham değer yazılır. */
   fazAdlari?: { mono: string; tri: string }
   capOnEki?: string
+  /** Karşılaştır tablosunun prototip satır ve grup adları (KS-14, `t.genel`, `js.Marka`, `t.seri`, `ds.urun-turu`, `ds.olculer`, `karsilastir.diger-ozellikler`); verilmezse Genel ve Diğer satırları çizilmez. */
+  karsilastirAdlari?: { genel: string; marka: string; urun: string; tur: string; olculer: string; diger: string }
 }
 
 export interface KonumOgesi {
@@ -466,6 +468,30 @@ function olculer(teknik: Json, dil: Dil): TeknikSatir[] {
     satirlar.push({ ad: (e[1] ?? '').toUpperCase(), v: sayiYaz(d, dil) })
   }
   return satirlar.sort((a, b) => a.ad.localeCompare(b.ad, 'en'))
+}
+
+/** Ölçülerin tek satırı ("A 210 · B 150 · C 90 mm"; karşılaştır tablosu, prototip "Ölçüler" birleşik satırı); ölçü yoksa `null`. */
+export function olcuOzeti(teknik: Json, dil: Dil): string | null {
+  const satirlar = olculer(teknik, dil)
+  return satirlar.length === 0 ? null : `${satirlar.map((s) => `${s.ad} ${s.v}`).join(' · ')} mm`
+}
+
+/**
+ * "Diğer özellikler" (karşılaştır, KS-14; prototip `diger` grubu): türün teknik sözlüğünde yeri olmayan ama özellik sözlüğünde adı olan alanlar
+ * (elektriksel koruma sınıfı, ErP uyumu, Ölçü A/B/C...). Sensör alanları (`*_sensor`) ve gerilim aralığı anahtarları (`max/min_voltage_v`) prototipte
+ * ayrı ele alınır, burada yoktur. Tür sözlükte yoksa (veritabanı gruplaması) tüm alanlar zaten tabloda olduğundan boş döner.
+ */
+export function digerOzellikSatirlari(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri, kategoriKodlari: readonly string[]): TeknikSatir[] {
+  const tur = teknikTuru(kategoriKodlari)
+  if (tur === null) return []
+  const yerel = yerelOf(dil)
+  const tum = ozellikleriCoz(model.teknik, sozluk, dil).flatMap((g) => g.ozellikler)
+  const artik = new Set(eslesmeyenAnahtarlar(tum.map((o) => o.anahtar), tur))
+  return tum.flatMap((o) => {
+    if (!artik.has(o.anahtar) || /_sensor$/.test(o.anahtar) || o.anahtar === 'max_voltage_v' || o.anahtar === 'min_voltage_v') return []
+    const satir = teknikSatiri(o, yerel, etiketler, null)
+    return satir === null ? [] : [satir]
+  })
 }
 
 export function kategoriZinciri(agac: readonly KategoriDugumu[], kategoriId: string | null): KategoriDugumu[] {
