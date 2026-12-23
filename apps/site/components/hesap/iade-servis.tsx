@@ -6,7 +6,7 @@ import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { FileField, SelectField, TextField } from '@/components/ds/form'
 import { Panel } from '@/components/ds/surface/Panel'
 import type { HesapAdresi } from '@/lib/hesap/adres'
-import { EN_COK_FOTO, IADE_NEDENLERI, SERVIS_ZAMANLARI } from './iade-servis-ortak'
+import { EN_COK_FOTO, IADE_NEDENLERI, SERVIS_ZAMANLARI, type IadeOzeti } from './iade-servis-ortak'
 import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
 
 /** Servis adresi seçiminin gördüğü alanlar: tarayıcıya yalnız bunlar gider (ad, telefon, adres satırı, posta kodu gitmez). */
@@ -24,6 +24,10 @@ export interface IadeServisProps {
   metin: HesapMetni
   /** Servis adresi seçimi için kayıtlı adresler (okunamadıysa boş). */
   adresler: readonly ServisAdresi[]
+  /** Özet sayıları (HT-19); iade kayıtları okunamadıysa null: kutular "0" değil "–" gösterir ve liste "okunamadı" der ("kayıt yok" değil). */
+  ozet: IadeOzeti | null
+  /** "Tekrar dene" bağlantısının adresi (bu sekmenin kendisi); yoksa bağlantı çizilmez. */
+  yenileHref?: string
 }
 
 type AcikPanel = 'iade' | 'servis' | null
@@ -136,7 +140,14 @@ function ServisFormu({ m, adresler }: { m: (a: HesapAnahtari) => string; adresle
   )
 }
 
-export function IadeServis({ metin, adresler }: IadeServisProps) {
+/** Süzgece göre görünen kayıt sayısı: Hepsi = toplam, Servis = servis kaydı (kaynak yok, 0), İade = iade kayıtları. */
+function suzulenSayi(ozet: IadeOzeti, suzgec: Suzgec): number {
+  if (suzgec === 'servis') return ozet.acikServis
+  if (suzgec === 'iade') return ozet.iade
+  return ozet.toplam
+}
+
+export function IadeServis({ metin, adresler, ozet, yenileHref }: IadeServisProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
   const telefon = useTelefon()
   const [panel, setPanel] = useState<AcikPanel>(null)
@@ -162,10 +173,16 @@ export function IadeServis({ metin, adresler }: IadeServisProps) {
         </div>
       </PageTitle>
       <div role="group" aria-label={m('isv.ozet-aria')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))', gap: 'var(--space-grid)' }}>
-        {(['isv.o-acik-servis', 'isv.o-bekleyen-iade', 'isv.o-toplam'] as const).map((anahtar) => (
+        {(
+          [
+            ['isv.o-acik-servis', ozet?.acikServis],
+            ['isv.o-bekleyen-iade', ozet?.bekleyenIade],
+            ['isv.o-toplam', ozet?.toplam],
+          ] as const
+        ).map(([anahtar, sayi]) => (
           <div key={anahtar} style={{ ...KART, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-12) var(--bosluk-16)' }}>
             <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{m(anahtar)}</span>
-            <strong style={{ fontSize: 'var(--size-h3)', fontVariantNumeric: 'tabular-nums' }}>0</strong>
+            <strong style={{ fontSize: 'var(--size-h3)', fontVariantNumeric: 'tabular-nums' }}>{sayi ?? '–'}</strong>
           </div>
         ))}
       </div>
@@ -176,7 +193,23 @@ export function IadeServis({ metin, adresler }: IadeServisProps) {
           </Button>
         ))}
       </div>
-      <p style={{ ...KART, margin: 0, padding: 'var(--bosluk-24)', fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>{m('isv.bos')}</p>
+      {ozet === null ? (
+        // Okuma başarısız: "kayıt yok" DEĞİL, "şu an okunamadı"; yeniden deneme bağlantısıyla.
+        <div style={{ ...KART, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-24)' }}>
+          <p role="alert" style={{ margin: 0, fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>
+            {m('hesap.liste.okunamadi')}
+          </p>
+          {yenileHref === undefined ? null : (
+            <Button tur="baglanti" href={yenileHref}>
+              {m('ck.r-tekrar')}
+            </Button>
+          )}
+        </div>
+      ) : (
+        <p style={{ ...KART, margin: 0, padding: 'var(--bosluk-24)', fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>
+          {suzulenSayi(ozet, suzgec) === 0 ? m('isv.bos') : m('isv.kayit-n').replace('{n}', String(suzulenSayi(ozet, suzgec)))}
+        </p>
+      )}
       <Panel
         acik={panel !== null}
         onKapat={kapat}

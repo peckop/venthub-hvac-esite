@@ -1,0 +1,43 @@
+{
+ "tur": {
+  "bathroom-toilet-fans": ["vortice-ariett", "vortice-k-range", "vortice-punto-evo-es", "vortice-punto-evo-gold", "vortice-punto-evo", "vortice-punto-filo", "vortice-punto-four", "vortice-punto-ghost", "vortice-punto", "vortice-vario-i", "vortice-vario", "vortice-vort-press", "vortice-vort-quadro-i", "vortice-vort-quadro", "vortice-vortice-bravo-s", "vortice-punto-evo-flexo", "vortice-vort-quadro-evo", "avens-qe-b-kasa", "vortice-notus"],
+  "chimney-fans": ["vortice-vort-industrial-ventilation-roof"],
+  "duct-fans": ["vortice-ca-es", "vortice-ca-in-line-quiet-es", "vortice-ca-in-line-quiet", "vortice-ca-in-line", "vortice-ca-md-e-rf", "vortice-ca-md-e-w", "vortice-ca-v0", "vortice-lineo-es", "vortice-lineo-quiet-es", "vortice-lineo-quiet", "vortice-lineo", "vortice-radon-range-circular", "vortice-vort-commercial-in-line-circular", "avens-dikdortgen-kanal-radyal", "vortice-vort-commercial-in-line-rectangular", "vortice-ca-we-d"],
+  "axial-industrial-fans": ["vortice-vorticel-a-e-es", "vortice-vorticel-a-e", "vortice-vorticel-e", "vortice-vorticel-ehp-es", "vortice-vorticel-ehp", "vortice-vorticel-elp", "vortice-vorticel-mhp", "vortice-vorticel-mp", "vortice-vorticel-mpc-e", "vortice-mpc-hp"],
+  "centrifugal-fans": ["avens-nimax", "avens-nimus", "nicotra-gebhardt-adh", "nicotra-gebhardt-at", "nicotra-gebhardt-dd", "nicotra-gebhardt-rdh", "vortice-vort-qbk-sal-kc-evo", "vortice-vorticent-c-e", "vortice-vorticent-cms", "vortice-vorticent-crc-a", "vortice-vorticent-crc-r"],
+  "plug-fans": ["avens-enkelfan-ec-plug", "avens-plug-fanlar"],
+  "roof-fans": ["vortice-slimroof-es", "vortice-torrette-tr-e", "vortice-radon-range-roof", "vortice-torrette-rf-eu", "vortice-torrette-tr-e-v"],
+  "cabinet-fans": ["vortice-qbk-he-comfort", "vortice-qbk-he-sal", "avens-hucreli-aspiratorler", "avens-hucreli-hf-s"],
+  "industrial-ceiling-fans": ["vortice-vort-nordik-hvls"],
+  "ducted-central-hrv": ["avens-isi-geri-kazanim", "vortice-hri-dh", "vortice-hri-flat", "vortice-isi-geri-kazanim", "vortice-phantom"],
+  "single-room-hrv": ["vortice-vort-mono"],
+  "merkezi-egzoz": ["vortice-penta", "vortice-platt"],
+  "water-coil-duct-heaters": ["avens-sulu-batarya"],
+  "electric-duct-heaters": ["avens-elektrikli-isiticilar"],
+  "unheated-air-curtains": ["vortice-hava-perdesi"],
+  "electric-heated-air-curtains": ["vortice-h-ad-elektrikli"],
+  "shelter-ventilation": ["avens-siginak-havalandirma-uniteleri"],
+  "frequency-converters": ["danfoss-fc101", "danfoss-fc102", "danfoss-fc51"],
+  "speed-controllers": ["avens-hiz-anahtarlari"],
+  "mekanik-aksesuar": ["avens-bvu-ls", "vortice-sanikit"]
+ },
+ "izgara": {
+  "lineo": ["vortice-lineo", "vortice-lineo-es", "vortice-lineo-quiet", "vortice-lineo-quiet-es"],
+  "punto": ["vortice-punto", "vortice-punto-filo", "vortice-punto-four", "vortice-punto-ghost", "vortice-punto-evo-flexo", "vortice-punto-evo", "vortice-punto-evo-es", "vortice-punto-evo-gold"],
+  "vario": ["vortice-vario", "vortice-vario-i"],
+  "vort-quadro": ["vortice-vort-quadro", "vortice-vort-quadro-i"],
+  "ca-in-line": ["vortice-ca-in-line", "vortice-ca-in-line-quiet", "vortice-ca-in-line-quiet-es"],
+  "ca-md": ["vortice-vort-commercial-in-line-circular", "vortice-ca-md-e-w", "vortice-ca-md-e-rf"],
+  "vort-hri": ["vortice-hri-dh", "vortice-hri-flat"],
+  "vort-qbk-he": ["vortice-qbk-he-sal", "vortice-qbk-he-comfort"],
+  "air-door": ["vortice-hava-perdesi", "vortice-h-ad-elektrikli"],
+  "vorticel": ["vortice-vorticel-a-e", "vortice-vorticel-e", "vortice-vorticel-mp", "vortice-vorticel-mpc-e"],
+  "vorticel-novita": ["vortice-vorticel-elp", "vortice-vorticel-ehp", "vortice-vorticel-ehp-es", "vortice-vorticel-mhp"],
+  "vort-jet": ["vortice-jet-a", "vortice-jet-a-f400", "vortice-jet-r", "vortice-jet-r-f400"],
+  "vort-mpc": ["vortice-mpc-ed", "vortice-mpc-ed-f400", "vortice-mpc-hp"],
+  "vorticent-c": ["vortice-vorticent-c-e", "vortice-c-atex"],
+  "vorticent-crc": ["vortice-vorticent-crc-a", "vortice-vorticent-crc-r"],
+  "torrette": ["vortice-torrette-rf-eu", "vortice-torrette-tr-e", "vortice-torrette-tr-e-v", "vortice-torrette-tr-ed", "vortice-torrette-tr-ed-v"],
+  "radon": ["vortice-radon-range-circular", "vortice-radon-range-roof"]
+ }
+}

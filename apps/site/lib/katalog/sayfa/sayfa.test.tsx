@@ -29,6 +29,8 @@ const sahte = vi.hoisted(() => ({
   aileModelleriYukle: vi.fn(),
   ustAileSerileriYukle: vi.fn(),
   ustAileKimlikleYukle: vi.fn(),
+  // URN-333: aile ve seri yükleyicileri `katalog_ust_aile.icerik` için bunu çağırır; kolon boş (null) = bugünkü çıktı.
+  ustAileIcerikYukle: vi.fn(async () => null),
   markaYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   markaSerileriYukle: vi.fn(),

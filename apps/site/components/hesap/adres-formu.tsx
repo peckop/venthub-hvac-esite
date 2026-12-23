@@ -13,7 +13,9 @@ import { DurumKutusu, eylemiCalistir, hataDurumu, hataMetni, type Durum, type Ha
  * Adres ekleme ve düzenleme formu (STS-27). Alan doğrulaması gönderimden ÖNCE istemcide koşar (`adresDogrula`, sunucu aynı işlevi
  * yeniden koşar); geçmezse eylem çağrılmaz. Hatalı alana sözlükten çözülen hata yazısı DS `TextField.hata` olarak verilir: DS
  * yazıyı girişin altına çizer, alanı `aria-invalid` yapar ve yazıyı `aria-describedby` ile bağlar (formda elle bağ yok). İlk
- * hatalı alana odak DS `ilkHata` ile gider. Tarayıcının kendi doğrulaması kapalıdır (`noValidate`): hata metni tarayıcıdan
+ * hatalı alana odak DS `ilkHata` ile gider. Zorunlu alanlar prototipteki gibi (HB-30/31/32/33/34): ad soyad, telefon, adres, il, ilçe;
+ * adres TEK satırlı alandır (prototip). Kaydet ana, Vazgeç çerçeveli düğmedir (HB-35); "Adres kaydedildi." iletisi kayıt yazıldıktan sonra
+ * (`onKaydedildi`) gösterilir. Tarayıcının kendi doğrulaması kapalıdır (`noValidate`): hata metni tarayıcıdan
  * değil sözlükten gelir. Eylem reddedilirse (ağ yok) form ve değerler korunur.
  */
 
@@ -97,12 +99,10 @@ export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onK
         otomatik="off"
         hata={hataYazisi('label')}
       />
-      <TextField etiket={m('ck.ad')} deger={alanlar.full_name} onDeger={(d) => yaz('full_name', d)} otomatik="name" hata={hataYazisi('full_name')} />
-      <TextField etiket={m('ck.tel')} tip="tel" deger={alanlar.phone} onDeger={(d) => yaz('phone', d)} otomatik="tel" hata={hataYazisi('phone')} />
+      <TextField etiket={m('ck.ad')} zorunlu deger={alanlar.full_name} onDeger={(d) => yaz('full_name', d)} otomatik="name" hata={hataYazisi('full_name')} />
+      <TextField etiket={m('ck.tel')} zorunlu tip="tel" deger={alanlar.phone} onDeger={(d) => yaz('phone', d)} otomatik="tel" hata={hataYazisi('phone')} />
       <TextField
         etiket={m('ck.adres-satir')}
-        cokSatir
-        satir={3}
         zorunlu
         deger={alanlar.address_line}
         onDeger={(d) => yaz('address_line', d)}
@@ -133,10 +133,11 @@ export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onK
       </CheckboxField>
       <DurumKutusu durum={durum} metin={metin} girisHref={girisHref} />
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12) var(--bosluk-20)' }}>
-        <Button type="submit" tur="cerceveli" disabled={bekliyor} aria-busy={bekliyor}>
+        {/* HB-35, prototip: Kaydet ana düğme, Vazgeç çerçeveli. */}
+        <Button type="submit" tur="ana" disabled={bekliyor} aria-busy={bekliyor}>
           {m('hf.kaydet')}
         </Button>
-        <Button tur="baglanti" onClick={onVazgec}>
+        <Button tur="cerceveli" onClick={onVazgec}>
           {m('t.vazgec')}
         </Button>
       </div>

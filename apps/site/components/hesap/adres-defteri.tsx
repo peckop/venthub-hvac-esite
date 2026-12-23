@@ -12,6 +12,7 @@ import type { FormSonucu } from '@/lib/hesap/form-islemleri'
 import { AdresFormu } from './adres-formu'
 import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
 import { DurumKutusu, eylemiCalistir, hataDurumu, type Durum } from './ortak'
+import { sadeEtiket } from './sekmeler'
 
 /**
  * Hesabım adres defteri ekranı (STS-27). Sayfa (sunucu) listeyi okur ve verir; bu bileşen yalnız etkileşimi taşır: ekleme ve
@@ -112,9 +113,11 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
   }
 
   if (hataAnahtari !== undefined) {
+    // Okunamayan listenin sayısı bilinmez: başlıkta "(0)" yazılmaz (HB-8, sahte sıfır olmaz).
+    const sadeBaslik = sadeEtiket(m('hs.adreslerim'))
     return (
-      <section aria-label={baslik} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
-        <SectionHeading baslik={baslik} />
+      <section aria-label={sadeBaslik} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
+        <SectionHeading baslik={sadeBaslik} />
         <VerdictBox hal="yetmez" etiket={null}>
           {hesapMetni(metin, hataAnahtari)}
         </VerdictBox>
@@ -157,9 +160,13 @@ export function AdresDefteri({ metin, adresler, hataAnahtari, eylemler, girisHre
         </Card>
       ) : null}
       {adresler.length === 0 ? (
-        <p style={SATIR_STILI}>{m('hs.adr-bos')}</p>
+        // Boş durum kart (HB-38): "kayıt yok" iletisi; okunamadı durumu yukarıdaki hata dalıdır (ayrı ileti).
+        <Card>
+          <p style={{ ...SATIR_STILI, fontSize: 'var(--size-body)' }}>{m('hs.adr-bos')}</p>
+        </Card>
       ) : (
-        <ul role="list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
+        // Kart ızgarası (HB-36): prototip `repeat(auto-fit, minmax(min(100%, 300px), 1fr))`; 300 px = 18,75 rem.
+        <ul role="list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18.75rem), 1fr))', gap: 'var(--space-grid)' }}>
           {adresler.map((adres) => {
             const adi = baslikOlustur(adres)
             const kisi = [adres.full_name, adres.phone].filter((p): p is string => p !== null && p.trim() !== '').join(' · ')
