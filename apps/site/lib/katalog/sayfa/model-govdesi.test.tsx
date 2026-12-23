@@ -219,6 +219,27 @@ describe('ModelGovdesi', () => {
     expect(document.querySelector('#k-olculer')?.textContent).toContain('294,5')
   })
 
+  it('olcuYeri cizim: çizim ve "değerler çizimin üstünde" notu çizilir, harf çipi/ölçü tablosu ve teknik ölçü satırları yok; olcuYeri tablo ya da alan yoksa bugünkü not', () => {
+    const cizimli = { harf: [], birim: 'mm', modeller: [], cizimler: [{ src: 'https://medya.example/olcu/n.png', modeller: [] }], olcuYeri: 'cizim' as const }
+    ciz({ ...VERI, olcu: cizimli })
+    const bolum = document.querySelector('#k-olculer')
+    expect(bolum?.querySelector('a[href="https://medya.example/olcu/n.png"]')).not.toBeNull()
+    expect(bolum?.querySelector('[role="group"]')).toBeNull()
+    expect(bolum?.textContent).not.toContain('294,5')
+    expect(document.body.textContent).toContain('Ölçüler mm; değerler çizimin üstünde')
+    cleanup()
+    ciz({ ...VERI, olcu: cizimli }, 'en')
+    expect(document.body.textContent).toContain('Dimensions in mm, shown on the drawing')
+    cleanup()
+    const tablolu = { harf: ['A'], birim: 'mm', modeller: [{ kod: 'VRT-17160', degerler: { A: 252 } }], cizimler: [{ src: 'https://medya.example/olcu/a.png', modeller: ['VRT-17160'] }] }
+    ciz({ ...VERI, olcu: { ...tablolu, olcuYeri: 'tablo' as const } })
+    expect(document.body.textContent).toContain('Ölçüler mm; harfler yandaki çizimde')
+    expect(document.body.textContent).not.toContain('değerler çizimin üstünde')
+    cleanup()
+    ciz({ ...VERI, olcu: tablolu })
+    expect(document.body.textContent).toContain('Ölçüler mm; harfler yandaki çizimde')
+  })
+
   it('kademe verisi yoksa tablo ve "Hızlara göre" başlığı çizilmez (MD-30 koşullu)', () => {
     ciz({ ...VERI, kademeTablosu: [] })
     expect(screen.queryByRole('heading', { level: 3, name: /Hızlara göre/ })).toBeNull()

@@ -598,6 +598,26 @@ describe('modelSayfaVerisi: Ürün hakkında, SSS ve teknik gruplama (OPS 22 Ara
     expect((await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET))?.olcu).toBeUndefined()
   })
 
+  it('olcuYeri cizim: tablo yok (harf/model boş), modelin çizimi var; modele çizim yoksa alan yok (bugünkü satırlar); alan yoksa mevcut davranış', async () => {
+    const cizimSeri = { harf: [], olcu: {}, birim: 'mm', olcuYeri: 'cizim', cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: ['VRT-17160'] }, { gorsel: 'https://medya.example/olcu/b.png', modeller: ['VRT-99'] }] }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, olcu_cizimi: cizimSeri }] }), ETIKET)
+    expect(v?.olcu?.olcuYeri).toBe('cizim')
+    expect(v?.olcu?.harf).toEqual([])
+    expect(v?.olcu?.modeller).toEqual([])
+    expect(v?.olcu?.cizimler.map((c) => c.src)).toEqual(['https://medya.example/olcu/a.png'])
+    // Tablo verisi de gelse olcuYeri cizim iken tablo çizilmez.
+    const tabloluAma = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, olcu_cizimi: { ...cizimSeri, harf: ['A'], olcu: { 'VRT-17160': { A: 252 } } } }] }), ETIKET)
+    expect(tabloluAma?.olcu?.harf).toEqual([])
+    expect(tabloluAma?.olcu?.modeller).toEqual([])
+    // Bu modeli anan çizim yok ve genel çizim de yok: alan yok.
+    const baska = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, olcu_cizimi: { ...cizimSeri, cizim: [{ gorsel: 'https://medya.example/olcu/b.png', modeller: ['VRT-99'] }] } }] }), ETIKET)
+    expect(baska?.olcu).toBeUndefined()
+    // olcuYeri tablo: mevcut davranış (harf tablosu).
+    const tablo = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, olcu_cizimi: { harf: ['A'], olcu: { 'VRT-17160': { A: 252 } }, olcuYeri: 'tablo', cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }] } }] }), ETIKET)
+    expect(tablo?.olcu?.harf).toEqual(['A'])
+    expect(tablo?.olcu?.modeller.map((m) => m.kod)).toEqual(['VRT-17160'])
+  })
+
   it('MD-50: aksesuarlar seri kaydından gelir ve modele göre süzülür (kod geçen, "tüm modeller", kod aralığı); sayfa atfı ayıklanır, kaynak satırı taşınır', async () => {
     const o = (b: string, tr: string, en: string) => ({ b: { tr: b, en: b }, t: { tr, en } })
     const kayit = {
