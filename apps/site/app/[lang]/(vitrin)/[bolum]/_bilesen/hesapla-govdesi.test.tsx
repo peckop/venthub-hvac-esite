@@ -70,6 +70,23 @@ describe('Hesapla gövdesi: varsayılan sonuç (HS-6, HS-12, HS-21, HS-52, HS-79
     for (const a of ['basinc', 'hp', 'jf'] as const) expect(kart(a)).toBeTruthy()
     expect(document.querySelectorAll('[data-hat-satir]')).toHaveLength(3)
   })
+  it('URN-331: kap 1200 ile sınırlanmaz, sitenin içerik sınırına (--icerik-max) kadar genişler; şerit ve içerik kabı aynı sınırda', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const icerik = document.querySelector<HTMLElement>('[data-vh-hesapla]')
+    const serit = document.querySelector<HTMLElement>('[data-hesapla-serit]')
+    expect(icerik?.style.maxWidth).toBe('var(--icerik-max)')
+    expect(serit?.style.maxWidth).toBe('var(--icerik-max)')
+    for (const k of [icerik, serit]) expect(k?.style.maxWidth).not.toBe('1200px')
+    expect(icerik?.style.width).toBe('100%')
+  })
+  it('URN-331: şerit ile başlık arası --kapak-ust kadardır (prototip kabuğu: masaüstü 20, telefon 10); alt bant aralığı 20 kalır', () => {
+    render(<HesaplaGovdesi {...taban} />)
+    const serit = document.querySelector<HTMLElement>('[data-hesapla-serit]')
+    expect(serit?.style.marginTop).toBe('calc(-1 * var(--kapak-ust))')
+    // Sütun aralığı 20 (--bosluk-20) + bu alt boşluk = --kapak-ust: masaüstünde 0, telefonda -10.
+    expect(serit?.style.marginBottom).toBe('calc(var(--kapak-ust) - var(--bosluk-20))')
+    expect((serit?.parentElement as HTMLElement).style.gap).toBe('var(--bosluk-20)')
+  })
   it('HS-133 ve canlı ölçüm: sayfada tek h1 (kart başlıkları h2); basınç tablosu satırlarının çocukları hücre/başlık rolünde', () => {
     render(<HesaplaGovdesi {...taban} />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)

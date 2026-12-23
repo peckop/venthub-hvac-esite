@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
+import type { AileIcerik } from './aile-icerik'
 import { seriModelFotosu, seriModelSirala, seriOzeti, seriSayfasi, seriSuzgecleri, kategoriYolu, SERI_BELIRTILMEMIS, type SeriYukleyicileri } from './seri-sayfasi'
 
 /**
@@ -149,6 +150,24 @@ describe('seriSayfasi', () => {
     expect(cagri).toEqual([`ustAile:${AILE.ust_aile_id}`, `ustAileSerileri:${AILE.ust_aile_id}`])
     cagri.length = 0
     await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', izli({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null }) }), ETIKET)
+    expect(cagri).toEqual([])
+  })
+
+  it('URN-331 (SR-30): katalogSayfasiVar yalnız üst ailenin katalogModu.sayfa aralığında serinin kodu varken true; kaynak yok, içerik null ya da kod yok: false', async () => {
+    const icerik = (sayfa: Record<string, [number, number]> | null): AileIcerik => ({
+      iddia: null, kaynak: null, ozet: {}, sss: [], sesNot: null,
+      katalogModu: sayfa === null ? null : { baslik: { tr: 'Katalog', en: 'Catalogue' }, toplam: 17, sayfa, giris: null, tabloBaslik: null, tabloMetin: null, sutunlar: null, egriBaslik: null, egriMetin: null },
+    })
+    const oku = async (y: SeriYukleyicileri) => (await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', y, ETIKET))?.katalogSayfasiVar
+    expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, 6] })) }))).toBe(true)
+    expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-es': [7, 9] })) }))).toBe(false)
+    expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik(null)) }))).toBe(false)
+    expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(null) }))).toBe(false)
+    expect(await oku(yukleyiciler())).toBe(false)
+    // Üst ailesi olmayan seride içerik okuması atılmaz.
+    const cagri: string[] = []
+    const y = yukleyiciler({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null }), ustAileIcerik: (id) => (cagri.push(id), Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, 6] }))) })
+    expect(await oku(y)).toBe(false)
     expect(cagri).toEqual([])
   })
 
