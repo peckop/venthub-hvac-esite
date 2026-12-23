@@ -24,6 +24,16 @@ export async function aileModelleri(supabase: SupabaseClient<Database>, aileId: 
   )
 }
 
+/**
+ * Verilen SKU'lardan yayında olanlar, TEK toplu okuma (URN-346: ölçü tablosu başka seride duran kardeş modelleri de içerir). Dönmeyen SKU yayında
+ * değildir (taslak ya da yok). Boş girdi sorgu atmaz.
+ */
+export async function yayindakiSkular(supabase: SupabaseClient<Database>, skular: readonly string[]): Promise<string[]> {
+  if (skular.length === 0) return []
+  const satirlar = await listeOku<{ sku: string }>('katalog_model', supabase.from('katalog_model').select('sku').in('sku', [...skular]).eq('durum', YAYINDA))
+  return satirlar.map((s) => s.sku)
+}
+
 /** SKU (kanonik, büyük harf) ile model; ürün sayfası alanlarının tamamı. Boş SKU sorgu atmaz. */
 export async function modelGetir(supabase: SupabaseClient<Database>, sku: string): Promise<KatalogModel | null> {
   if (sku === '') return null

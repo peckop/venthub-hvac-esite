@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
 import type { AileIcerik } from './aile-icerik'
@@ -182,6 +182,19 @@ describe('seriSayfasi', () => {
     expect(cizimli?.olcu?.modeller).toEqual([])
     expect(cizimli?.olcu?.harf).toEqual([])
     expect(cizimli?.olcu?.cizimler).toHaveLength(1)
+  })
+
+  it('URN-346: serinin dışındaki ama başka seride YAYINDA olan kardeş model sütunu kalır; taslak düşer; sorgu yalnız seri dışı SKU\'larla, tek istek', async () => {
+    const ham = { harf: ['A'], olcu: { 'VRT-16034': { A: 1 }, 'VRT-17160': { A: 156 }, 'VRT-65155': { A: 300 } }, cizim: [] }
+    const yayindakiSkular = vi.fn(async (skular: readonly string[]) => skular.filter((s) => s === 'VRT-65155'))
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }), yayindakiSkular }), ETIKET)
+    expect(v?.olcu?.modeller.map((m) => m.kod)).toEqual(['VRT-17160', 'VRT-65155'])
+    expect(yayindakiSkular).toHaveBeenCalledTimes(1)
+    expect(yayindakiSkular).toHaveBeenCalledWith(['VRT-16034', 'VRT-65155'])
+    const sadece = { harf: ['A'], olcu: { 'VRT-17160': { A: 156 } }, cizim: [] }
+    const yok = vi.fn(async () => [] as string[])
+    await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: sadece }), yayindakiSkular: yok }), ETIKET)
+    expect(yok).not.toHaveBeenCalled()
   })
 
   it('olcu_cizimi alanı ayrıştırılır; boş ya da bozuk alan olcu: null verir', async () => {
