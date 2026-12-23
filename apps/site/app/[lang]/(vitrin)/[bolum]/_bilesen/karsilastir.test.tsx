@@ -116,6 +116,20 @@ describe('karşılaştır sayfası: model seçimi (KS-5, KS-6)', () => {
     expect(screen.queryByRole('table')).toBeNull()
   })
 
+  it('URN-336: veri gelene dek yer tutucu en az ekran boyundadır (altbilgi yukarı çıkıp inmez); veri gelince sınıf kalkar', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    let ver: () => void = () => {}
+    const bekle = new Promise<void>((coz) => { ver = coz })
+    agKur(async (url) => { await bekle; return Response.json({ durum: 'ok', veri: yanit(url) }) })
+    render(await Sayfa(ozellik('tr')))
+    const yukleniyor = document.querySelector<HTMLElement>('main[data-tur="karsilastir"]')
+    expect(yukleniyor?.hasAttribute('data-yukleniyor')).toBe(true)
+    expect(yukleniyor?.className).toContain('min-h-screen')
+    ver()
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(document.querySelector('main[data-tur="karsilastir"]')?.className ?? '').not.toContain('min-h-screen')
+  })
+
   it('adreste ?skuler= varsa o kullanılır (depo yok sayılır); 4 modelden fazlası ağa gitmez', async () => {
     depoyaYaz(['VRT-4'])
     sahte.sorgu.deger = 'skuler=vrt-1,VRT-2,VRT-3,VRT-4,VRT-5,VRT-6'
