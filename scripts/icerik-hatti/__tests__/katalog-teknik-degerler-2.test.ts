@@ -20,13 +20,36 @@ describe('katalog-teknik-degerler-2 (OPS-832, KTL-233 ikinci paket)', () => {
   it('paket iç tutarlı; özet ve onay numarası başlıktaki ile aynı; yalnız izinli anahtarlar', () => {
     const veri = veriOku()
     expect(p.size).toBe(veri.model)
-    expect(p.size).toBeGreaterThan(300)
+    expect(p.size).toBeGreaterThan(150)
     expect(paketDenetle(veri)).toEqual([])
     const anahtarlar = new Set([...p.values()].flatMap((a) => Object.keys(a)))
     for (const k of anahtarlar) expect(ANAHTARLAR, k).toContain(k)
     const kaynak = readFileSync(join(__dirname, '..', 'katalog-teknik-degerler-2.mjs'), 'utf8')
     expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*\r?$/m.exec(kaynak)?.[1]).toBe(ozet())
     expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('832')
+  })
+
+  it('kaynak ifadesi: her değerin dosya+sayfa+alıntısı var ve değer alıntıda geçiyor (elle okuma kapısı)', () => {
+    const kay = (JSON.parse(readFileSync(join(__dirname, '..', 'veri', 'katalog-teknik-degerler-2-kaynak.json'), 'utf8')) as { kaynak: Record<string, Record<string, { kaynak: string; alinti: string }>> }).kaynak
+    const sayi = (v: unknown) => String(v).replace(/\./g, '[.,]')
+    const var_ = (q: string, v: unknown) => new RegExp(`(^|[^\\d.,])${sayi(v)}0?(?![\\d])`).test(q)
+    const hatalar: string[] = []
+    for (const [sku, a] of p) {
+      expect(Object.keys(kay[sku] ?? {}).sort(), sku).toEqual(Object.keys(a).sort())
+      for (const [k, v] of Object.entries(a)) {
+        const { kaynak, alinti } = kay[sku][k]
+        const q = alinti.replace(/\s+/g, ' ')
+        if (!/\.pdf s\.\d+$/.test(kaynak) || q.length < 8) { hatalar.push(`${sku} ${k}: kaynak/alıntı biçimi`); continue }
+        let ok: boolean
+        switch (k) {
+          case 'electrical_protection_class': ok = new RegExp(`(class|classe|sınıf|klasse|isolation)[^.]{0,40}?\\b${String(v).split(' ')[1]}\\b`, 'i').test(q); break
+          case 'max_delivery_m3h': ok = var_(q, v) || var_(q, (Number(v) / 1000).toFixed(3)) || var_(q, Number(v) / 1000); break
+          default: ok = var_(q, v)
+        }
+        if (!ok) hatalar.push(`${sku} ${k}=${v}: değer alıntıda yok (${q.slice(0, 80)})`)
+      }
+    }
+    expect(hatalar.slice(0, 20)).toEqual([])
   })
 
   it('Heatmaster F400 (VRT-15260..15332, 42 model) pakette yok; OPS-826 kesişimi yok', () => {

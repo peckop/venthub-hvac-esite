@@ -2,13 +2,14 @@
 /**
  * OPS-832 (OPS emri 23 Aralık, KTL-233) İKİNCİ PAKET: canlıda BOŞ olan `katalog_model.teknik` anahtarlarına: max_operating_temperature_c (katalog "azami sürekli çalışma sıcaklığı" diyen sayfalar),
  * max_ambient_temp_c (katalog "ortam sıcaklığı" diyen sayfalar; CA-RM ES), frequency_hz 50 (yalnız tek frekanslı ilanlar; "50/60 Hz" 68 model frequency_alt_hz canlı katalog_ozellik sözlüğünde olmadığı için pakette DEĞİL, bekliyor), max_delivery_m3h (binlik ayracı düzeltilmiş debi),
- * phase, ip_rating, electrical_protection_class, weight_kg (kaynağı makineyle ve okuma turuyla doğrulanmış değerler). Dolu anahtara dokunulmaz; paket-1 (katalog-teknik-degerler.mjs) ile
+ * electrical_protection_class, weight_kg. Pakete yalnız KAYNAK İFADESİ (kaynak dizininden alıntı) bulunan değer girer; testte değer alıntıda aranır. Yalnız görsel okumayla bilinen değerler
+ * (phase 72, frequency_hz 30, ip_rating 5, weight_kg 9, debi 6, class 3: sayfa metninde ifade yok) pakette DEĞİL, listede (OPS'a verildi). Dolu anahtara dokunulmaz; paket-1 (katalog-teknik-degerler.mjs) ile
  * anahtar kümesi ayrıktır (aynı anahtar ikisinde de varsa önceki değer kilidi ikinci yazımı atlar). Heatmaster F400 42 modeli (VRT-15260..15332) pakette YOKTUR (taşıma ayrı paket).
  * OPS-826 82 modeliyle kesişim 0 (CA-RM ES 8 modelin max_ambient_temp_c değeri 50 °C bu yüzden pakette değil; 826 yazılınca ayrıca eklenir). Sıcaklık anlamı sayfa dipnotuna göredir; belirsiz sayfalar (CA MD dipnotsuz, Air Door, Residential2024 vb.) pakete girmez.
  * Yazılan tek kolon `teknik` (jsonb); UnoPIM'e yazım YOK. Veri: `veri/katalog-teknik-degerler-2.json`, kaynak sayfaları `veri/katalog-teknik-degerler-2-kaynak.json` (özete girmez).
  *
  * OPS-ONAY-NO: 832
- * OPS-ONAY-MANIFEST-SHA256: 515375d11dfde88d786f7aa8c027894c3f238a9996c19bdc7d23a0afbbfce8a9
+ * OPS-ONAY-MANIFEST-SHA256: 4d02a62d10600957b05aa604dd5a8ee31415a1f05b985fca5809cb0e58eef0d3
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (p_tablo katalog_model, anahtar sku, P kolonu teknik). Varsayılan KURU KOŞU.
  * Yazım: `--yaz --beklenen-ozet <sha256>` + `_ops-onay.mjs` onayı (yalnız OPS penceresinde, Recep "yaz" dedikten sonra). Özet, veri dosyasının (LF'ye normalize) sha256'sıdır.
