@@ -1,0 +1,437 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/tazeleme/gunluk', () => ({ gunluk: vi.fn() }))
+
+import { gunluk } from '@/lib/tazeleme/gunluk'
+
+import {
+  dilBelirle,
+  epostaDuzelt,
+  girisYap,
+  GIRIS_SINIRI,
+  googleIleDevam,
+  kayitKapali,
+  SURE_TABANI_MS,
+  sifremiUnuttum,
+  sifreYenile,
+  type EylemBagimliliklari,
+  type FormDegerleri,
+} from './auth-eylemleri'
+import { isaretAnahtari, isaretTuketiminiSifirla, kurtarmaIsaretiUret } from './kurtarma-isareti'
+import { oranDeposuKur } from './oran-siniri'
+import {
+  cerezKavanozu,
+  gotrueHatasi,
+  istemciKur,
+  KOK,
+  KULLANICI,
+  OTURUM_ANAHTARI,
+  sahteAgKur,
+  TEST_ISARET_ANAHTARI,
+  type Cerez,
+} from './test-destegi/auth-uclari'
+import { oturumCerezleri, SUPABASE_URL } from './test-destegi/oturum'
+
+/**
+ * Gerçek SDK (`supabaseAuthIstemcisi`) + sahte `fetch` + bellek içi çerez kavanozu + sahte saat. Şifre ve e-posta günlüğe girmez
+ * (`gunluk` taklidi ölçülür). Anahtar değeri çıktıya basılmaz.
+ */
+const EPOSTA = 'ci-kullanici@example.test'
+const SIFRE = 'Gizli-Sifre-1!'
+const IYI_FORM: FormDegerleri = { eposta: EPOSTA, sifre: SIFRE, tekrar: SIFRE, next: null }
+const form = (e: Partial<FormDegerleri> = {}): FormDegerleri => ({ ...IYI_FORM, ...e })
+
+interface Test {
+  bag: EylemBagimliliklari
+  kavanoz: ReturnType<typeof cerezKavanozu>
+  bekleme: number[]
+  silinenler: string[][]
+  kurtarmaSilindi: () => number
+}
+
+function kur(ek: Partial<EylemBagimliliklari> = {}, baslangicCerezleri: Cerez[] = [], ip = '203.0.113.20'): Test {
+  const kavanoz = cerezKavanozu(baslangicCerezleri)
+  const saat = { t: Date.now() }
+  const depo = oranDeposuKur(100, () => saat.t)
+  const bekleme: number[] = []
+  const silinenler: string[][] = []
+  let kurtarmaSilme = 0
+  const bag: EylemBagimliliklari = {
+    istemci: () => istemciKur(kavanoz),
+    basliklar: new Headers({ 'x-real-ip': ip, origin: KOK }),
+    siteKoku: KOK,
+    supabaseUrl: SUPABASE_URL,
+    isaretAnahtariHam: TEST_ISARET_ANAHTARI,
+    kurtarmaCerezi: undefined,
+    googleAcik: true,
+    oturumCerezAdlari: kavanoz.liste.map((c) => c.name),
+    cerezleriSil: (adlar) => silinenler.push([...adlar]),
+    kurtarmaCereziniSil: () => {
+      kurtarmaSilme++
+    },
+    sinirla: (ayar, b) => depo.sinirla(ayar, b),
+    simdiMs: () => saat.t,
+    bekle: async (ms) => {
+      bekleme.push(ms)
+      saat.t += ms
+    },
+    rastgele: () => 0,
+    dil: 'tr',
+    ...ek,
+  }
+  return { bag, kavanoz, bekleme, silinenler, kurtarmaSilindi: () => kurtarmaSilme }
+}
+
+const isaretUret = (ek: { anahtarHam?: string; simdiMs?: number; kimlik?: string; omurSn?: number } = {}): string => {
+  const s = kurtarmaIsaretiUret({
+    kullaniciKimligi: ek.kimlik ?? KULLANICI,
+    anahtar: isaretAnahtari(ek.anahtarHam ?? TEST_ISARET_ANAHTARI),
+    simdiMs: ek.simdiMs ?? Date.now(),
+    ...(ek.omurSn ? { omurSn: ek.omurSn } : null),
+  })
+  if (s === null) throw new Error('işaret üretilemedi')
+  return s
+}
+
+const oturumCerezi = (): Cerez[] => oturumCerezleri({ exp: Math.floor(Date.now() / 1000) + 3600 }).map((c) => ({ ...c }))
+const oturumSonrasiYaniti = () => Response.json({ id: KULLANICI, aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' })
+
+beforeEach(() => {
+  isaretTuketiminiSifirla()
+  vi.mocked(gunluk).mockClear()
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
+
+describe('giriş', () => {
+  const basari = () => Response.json({ access_token: 'a.b.c', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r', user: { id: KULLANICI, aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' } })
+
+  it('başarı: hesap sayfasına yönlendirir, oturum çerezi yazılır, süre tabanı uygulanır', async () => {
+    const t = kur()
+    sahteAgKur(() => basari())
+    expect(await girisYap(form(), t.bag)).toEqual({ tur: 'yonlendir', hedef: '/tr/hesap' })
+    expect(t.kavanoz.liste.some((c) => c.name.startsWith(OTURUM_ANAHTARI))).toBe(true)
+    expect(t.bekleme).toEqual([SURE_TABANI_MS])
+    expect(t.kurtarmaSilindi()).toBe(1)
+  })
+
+  it('`next` yalnız guvenliHedef ile: izinli sayfa geçer; dış adres, //, ters eğik çizgi, auth döngüsü varsayılana düşer', async () => {
+    for (const [next, beklenen] of [
+      ['/tr/hesap', '/tr/hesap'],
+      ['https://kotu.example', '/tr/hesap'],
+      ['//kotu.example', '/tr/hesap'],
+      ['/\\kotu.example', '/tr/hesap'],
+      ['/tr/auth/login', '/tr/hesap'],
+      ['/en/hesap', '/tr/hesap'],
+    ] as const) {
+      const t = kur()
+      sahteAgKur(() => basari())
+      expect(await girisYap(form({ next }), t.bag)).toEqual({ tur: 'yonlendir', hedef: beklenen })
+    }
+  })
+
+  it('İngilizce girişte varsayılan hedef İngilizce hesap adresidir', async () => {
+    const t = kur({ dil: 'en' })
+    sahteAgKur(() => basari())
+    expect(await girisYap(form(), t.bag)).toEqual({ tur: 'yonlendir', hedef: '/en/account' })
+  })
+
+  it('hata ortak kodu: yok, yanlış şifre, onaysız e-posta, kapalı hesap ve GoTrue 429 AYNI sonuç ve AYNI bekleme', async () => {
+    const sonuclar: unknown[] = []
+    const beklemeler: number[][] = []
+    for (const yanit of [gotrueHatasi(400, 'invalid_credentials'), gotrueHatasi(400, 'email_not_confirmed'), gotrueHatasi(403, 'user_banned'), gotrueHatasi(429, 'over_request_rate_limit'), gotrueHatasi(400, 'user_not_found')]) {
+      const t = kur()
+      sahteAgKur(() => yanit)
+      sonuclar.push(await girisYap(form(), t.bag))
+      beklemeler.push(t.bekleme)
+      expect(t.kavanoz.liste.some((c) => c.name.startsWith(OTURUM_ANAHTARI))).toBe(false)
+    }
+    expect(new Set(sonuclar.map((s) => JSON.stringify(s)))).toEqual(new Set([JSON.stringify({ tur: 'durum', durum: { durum: 'hata', kod: 'giris' } })]))
+    expect(new Set(beklemeler.map((b) => JSON.stringify(b)))).toEqual(new Set([JSON.stringify([SURE_TABANI_MS])]))
+  })
+
+  it('başarı ve hata yolları aynı alt süreyi bekler (sahte saat: GoTrue 300 ms sürerse kalan kadar beklenir)', async () => {
+    const t = kur()
+    sahteAgKur(async () => {
+      await Promise.resolve()
+      return basari()
+    })
+    const { bag } = t
+    let saat = 0
+    const sahte: EylemBagimliliklari = { ...bag, simdiMs: () => saat, bekle: async (ms) => { t.bekleme.push(ms); saat += ms }, istemci: () => { saat += 300; return bag.istemci() } }
+    await girisYap(form(), sahte)
+    expect(t.bekleme).toEqual([SURE_TABANI_MS - 300])
+  })
+
+  it('ağ hatası, zaman aşımı ve 5xx `sunucu` (adresten bağımsız arıza); ortam eksikse de `sunucu`', async () => {
+    for (const yanit of [new Error('ag'), gotrueHatasi(503, 'unexpected_failure')]) {
+      const t = kur()
+      sahteAgKur(() => yanit)
+      expect(await girisYap(form(), t.bag)).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'sunucu' } })
+    }
+    const ortamsiz = kur({ istemci: () => { throw new Error('ortam') } })
+    expect(await girisYap(form(), ortamsiz.bag)).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'sunucu' } })
+  })
+
+  it('boş alan `bos`, bozuk e-posta `eposta`: GoTrue çağrılmaz', async () => {
+    const ag = sahteAgKur(() => basari())
+    const t = kur()
+    expect(await girisYap(form({ sifre: '' }), t.bag)).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'bos' } })
+    expect(await girisYap(form({ eposta: '  ' }), t.bag)).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'bos' } })
+    expect(await girisYap(form({ eposta: 'bozuk' }), t.bag)).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'eposta' } })
+    expect(ag.cagrilar).toEqual([])
+  })
+
+  it('oran sınırı: `cok-deneme` YALNIZ kendi sınırımızdan ve GoTrue çağrılmadan ÖNCE; GoTrue 429 bu koda eşlenmez', async () => {
+    const ag = sahteAgKur(() => gotrueHatasi(400, 'invalid_credentials'))
+    const t = kur()
+    for (let i = 0; i < GIRIS_SINIRI.azami; i++) expect(await girisYap(form(), t.bag)).toMatchObject({ durum: { kod: 'giris' } })
+    const oncekiCagri = ag.cagrilar.length
+    expect(await girisYap(form(), t.bag)).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'cok-deneme' } })
+    expect(ag.cagrilar.length).toBe(oncekiCagri)
+    expect(t.bekleme.length).toBe(GIRIS_SINIRI.azami)
+    // Başka IP etkilenmez.
+    expect(await girisYap(form(), kur({}, [], '203.0.113.99').bag)).toMatchObject({ durum: { kod: 'giris' } })
+  })
+
+  it('oturum sabitleme: var olan oturum çerezleri GoTrue çağrısından ÖNCE silinir', async () => {
+    const t = kur({}, oturumCerezi())
+    let silmeSirasi = -1
+    let istekSirasi = -1
+    let sira = 0
+    sahteAgKur(() => {
+      istekSirasi = sira++
+      return basari()
+    })
+    const bag: EylemBagimliliklari = { ...t.bag, cerezleriSil: (adlar) => { silmeSirasi = sira++; t.silinenler.push([...adlar]) } }
+    await girisYap(form(), bag)
+    expect(t.silinenler).toEqual([[OTURUM_ANAHTARI]])
+    expect(silmeSirasi).toBeLessThan(istekSirasi)
+  })
+
+  it('şifre günlüğe, hata sonucuna ve ağ yoluna e-posta dışında yazılmaz; günlük çağrılarında e-posta/şifre yok', async () => {
+    const t = kur()
+    sahteAgKur(() => gotrueHatasi(400, 'invalid_credentials'))
+    const sonuc = await girisYap(form(), t.bag)
+    expect(JSON.stringify(sonuc)).not.toContain(SIFRE)
+    expect(JSON.stringify(vi.mocked(gunluk).mock.calls)).not.toMatch(/Gizli-Sifre|ci-kullanici/)
+  })
+})
+
+describe('şifremi unuttum', () => {
+  const recover = (a: string) => a.includes('/recover')
+
+  it('hesap var, hesap yok, GoTrue 400/429/500 ve ağ hatası: HEPSİ `gonderildi` ve aynı bekleme', async () => {
+    const sonuclar: string[] = []
+    const beklemeler: string[] = []
+    for (const yanit of [Response.json({}), Response.json({}), gotrueHatasi(400, 'validation_failed'), gotrueHatasi(429, 'over_email_send_rate_limit'), gotrueHatasi(500, 'unexpected_failure'), new Error('ag')]) {
+      const t = kur()
+      sahteAgKur(() => yanit)
+      sonuclar.push(JSON.stringify(await sifremiUnuttum(form(), t.bag)))
+      beklemeler.push(JSON.stringify(t.bekleme))
+    }
+    expect(new Set(sonuclar)).toEqual(new Set([JSON.stringify({ tur: 'durum', durum: { durum: 'gonderildi' } })]))
+    expect(new Set(beklemeler)).toEqual(new Set([JSON.stringify([SURE_TABANI_MS])]))
+  })
+
+  it('geri dönüş adresi ortamdan (siteKoku) ve dilden kurulur; istekten gelen başlık adrese girmez', async () => {
+    const ag = sahteAgKur(() => Response.json({}))
+    const t = kur({ dil: 'en', basliklar: new Headers({ 'x-real-ip': '203.0.113.21', host: 'kotu.example', 'x-forwarded-host': 'kotu.example' }) })
+    await sifremiUnuttum(form(), t.bag)
+    const cagri = ag.cagrilar.find((c) => recover(c.adres))
+    const redirectTo = new URL(cagri?.adres ?? '').searchParams.get('redirect_to')
+    expect(redirectTo).toBe(`${KOK}/auth/callback?dil=en`)
+  })
+
+  it('PKCE doğrulayıcı çerezi yazılır (aynı tarayıcıda açılmalı sınırı)', async () => {
+    const t = kur()
+    sahteAgKur(() => Response.json({}))
+    await sifremiUnuttum(form(), t.bag)
+    expect(t.kavanoz.liste.some((c) => c.name === `${OTURUM_ANAHTARI}-code-verifier`)).toBe(true)
+  })
+
+  it('`cok-deneme` yalnız kendi sınırımızdan ve GoTrue ÖNCESİ; bozuk e-posta `eposta`', async () => {
+    const ag = sahteAgKur(() => gotrueHatasi(429, 'over_email_send_rate_limit'))
+    const t = kur()
+    expect(await sifremiUnuttum(form({ eposta: 'bozuk' }), t.bag)).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'eposta' } })
+    for (let i = 0; i < 5; i++) expect(await sifremiUnuttum(form(), t.bag)).toMatchObject({ durum: { durum: 'gonderildi' } })
+    const once = ag.cagrilar.length
+    expect(await sifremiUnuttum(form(), t.bag)).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'cok-deneme' } })
+    expect(ag.cagrilar.length).toBe(once)
+  })
+
+  it('yanıtta e-posta yankılanmaz; günlüğe yalnız hata KODU gider (e-posta yok)', async () => {
+    const t = kur()
+    sahteAgKur(() => gotrueHatasi(429, 'over_email_send_rate_limit'))
+    const sonuc = await sifremiUnuttum(form(), t.bag)
+    expect(JSON.stringify(sonuc)).not.toContain('example.test')
+    const gunlukler = JSON.stringify(vi.mocked(gunluk).mock.calls)
+    expect(gunlukler).toContain('over_email_send_rate_limit')
+    expect(gunlukler).not.toContain('example.test')
+  })
+})
+
+describe('şifre yenile', () => {
+  const put = (c: { yontem: string; adres: string }) => c.yontem === 'PUT' && c.adres.endsWith('/user')
+
+  function ag(updateYaniti: () => Response = () => oturumSonrasiYaniti()) {
+    return sahteAgKur((adres, _g, yontem) => {
+      if (adres.endsWith('/user') && yontem === 'GET') return oturumSonrasiYaniti()
+      if (adres.endsWith('/user') && yontem === 'PUT') return updateYaniti()
+      if (adres.includes('/logout')) return new Response(null, { status: 204 })
+      return gotrueHatasi(404, 'beklenmedik')
+    })
+  }
+  const hazir = (ek: Partial<EylemBagimliliklari> = {}) => kur({ kurtarmaCerezi: isaretUret(), ...ek }, oturumCerezi())
+  const HATA = (kod: string, ek: object = {}) => ({ tur: 'durum', durum: { durum: 'hata', kod, ...ek } })
+
+  it('başarı: şifre güncellenir, diğer oturumlar ve yerel oturum kapanır, işaret çerezi silinir', async () => {
+    const a = ag()
+    const t = hazir()
+    expect(await sifreYenile(form(), t.bag)).toEqual({ tur: 'durum', durum: { durum: 'basari' } })
+    const guncelleme = a.cagrilar.find(put)
+    expect(JSON.parse(guncelleme?.govde ?? '{}')).toMatchObject({ password: SIFRE })
+    const kapanislar = a.cagrilar.filter((c) => c.adres.includes('/logout')).map((c) => new URL(c.adres).searchParams.get('scope'))
+    expect(kapanislar).toEqual(['others', 'local'])
+    expect(t.kurtarmaSilindi()).toBe(1)
+  })
+
+  it('tek kullanımlık: başarıdan sonra aynı işaretle ikinci deneme `suresi`', async () => {
+    ag()
+    const isaret = isaretUret()
+    expect(await sifreYenile(form(), kur({ kurtarmaCerezi: isaret }, oturumCerezi()).bag)).toMatchObject({ durum: { durum: 'basari' } })
+    const a = ag()
+    expect(await sifreYenile(form(), kur({ kurtarmaCerezi: isaret }, oturumCerezi()).bag)).toEqual(HATA('suresi'))
+    expect(a.cagrilar.some(put)).toBe(false)
+  })
+
+  it('anahtar YOK ya da 32 bayttan kısa: geçerli görünen işaret bile reddedilir (`suresi`), GoTrue çağrılmaz', async () => {
+    const a = ag()
+    for (const ham of [undefined, '', 'kisa-anahtar']) {
+      const t = hazir({ isaretAnahtariHam: ham })
+      expect(await sifreYenile(form(), t.bag)).toEqual(HATA('suresi'))
+    }
+    expect(a.cagrilar).toEqual([])
+  })
+
+  it('işaret çerezi yok, kurcalanmış, başka anahtarla imzalı ya da süresi dolmuş: `suresi`, şifre DEĞİŞMEZ', async () => {
+    const a = ag()
+    const iyi = isaretUret()
+    const parcalar = iyi.split('.')
+    const kurcali = [parcalar[0], Buffer.from('22222222-2222-4222-8222-222222222222').toString('base64url'), ...parcalar.slice(2)].join('.')
+    const eski = isaretUret({ simdiMs: Date.now() - 3_600_000 })
+    const baskaAnahtar = isaretUret({ anahtarHam: 'baska-bir-test-anahtari-yalniz-ci-icin-9876543210' })
+    for (const isaret of [undefined, '', kurcali, eski, baskaAnahtar]) {
+      expect(await sifreYenile(form(), hazir({ kurtarmaCerezi: isaret }).bag)).toEqual(HATA('suresi'))
+    }
+    expect(a.cagrilar.some(put)).toBe(false)
+  })
+
+  it('işaret başka bir kullanıcıya bağlıysa (taşınmış işaret) `suresi`; işaret çerezi silinir, şifre değişmez', async () => {
+    const a = ag()
+    const t = hazir({ kurtarmaCerezi: isaretUret({ kimlik: '33333333-3333-4333-8333-333333333333' }) })
+    expect(await sifreYenile(form(), t.bag)).toEqual(HATA('suresi'))
+    expect(a.cagrilar.some(put)).toBe(false)
+    expect(t.kurtarmaSilindi()).toBe(1)
+  })
+
+  it('kurtarma oturumu yoksa (çerez yok) şifre değişmez', async () => {
+    const a = sahteAgKur(() => gotrueHatasi(401, 'bad_jwt'))
+    const t = kur({ kurtarmaCerezi: isaretUret() }, [])
+    expect(await sifreYenile(form(), t.bag)).toEqual(HATA('suresi'))
+    expect(a.cagrilar.some(put)).toBe(false)
+  })
+
+  it('doğrulamalar GoTrue ÖNCESİ: farklı şifreler `ayni`, kısa `kisa`, eksik sınıflar `kural` + liste', async () => {
+    const a = ag()
+    const t = hazir()
+    expect(await sifreYenile(form({ tekrar: 'Baska-Sifre-1!' }), t.bag)).toEqual(HATA('ayni'))
+    expect(await sifreYenile(form({ sifre: 'Ab1!', tekrar: 'Ab1!' }), t.bag)).toEqual(HATA('kisa'))
+    expect(await sifreYenile(form({ sifre: 'parola123', tekrar: 'parola123' }), t.bag)).toEqual(HATA('kural', { kurallar: ['buyuk', 'sembol'] }))
+    expect(a.cagrilar).toEqual([])
+  })
+
+  it('GoTrue weak_password `kural`; oturum hatası `suresi`; GoTrue 429 `cok-deneme` DEĞİL `sunucu`', async () => {
+    for (const [yanit, beklenen] of [
+      [gotrueHatasi(422, 'weak_password'), HATA('kural')],
+      [gotrueHatasi(403, 'session_not_found'), HATA('suresi')],
+      [gotrueHatasi(429, 'over_request_rate_limit'), HATA('sunucu')],
+      [gotrueHatasi(500, 'unexpected_failure'), HATA('sunucu')],
+    ] as const) {
+      ag(() => yanit)
+      expect(await sifreYenile(form(), hazir().bag)).toEqual(beklenen)
+    }
+  })
+
+  it('`cok-deneme` kendi sınırımızdan, GoTrue ÖNCESİ', async () => {
+    const a = ag(() => gotrueHatasi(422, 'weak_password'))
+    const t = hazir()
+    for (let i = 0; i < 10; i++) await sifreYenile(form(), hazir({ basliklar: t.bag.basliklar, sinirla: t.bag.sinirla }).bag)
+    const once = a.cagrilar.length
+    expect(await sifreYenile(form(), hazir({ basliklar: t.bag.basliklar, sinirla: t.bag.sinirla }).bag)).toEqual(HATA('cok-deneme'))
+    expect(a.cagrilar.length).toBe(once)
+  })
+
+  it('şifre günlüğe girmez', async () => {
+    ag(() => gotrueHatasi(500, 'unexpected_failure'))
+    await sifreYenile(form(), hazir().bag)
+    expect(JSON.stringify(vi.mocked(gunluk).mock.calls)).not.toContain('Gizli-Sifre')
+  })
+})
+
+describe('Google', () => {
+  it('varsayılan KAPALI: `sunucu`, hiçbir ağ çağrısı yok', async () => {
+    const a = sahteAgKur(() => Response.json({}))
+    expect(await googleIleDevam(form(), kur({ googleAcik: false }).bag)).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'sunucu' } })
+    expect(a.cagrilar).toEqual([])
+  })
+
+  it('açıkken yalnız kendi Auth sunucumuzun adresine yönlendirir; geri dönüş adresi ve doğrulanmış `next` taşınır', async () => {
+    const t = kur()
+    const sonuc = await googleIleDevam(form({ next: '/tr/hesap' }), t.bag)
+    if (sonuc.tur !== 'yonlendir') throw new Error('yönlendirme bekleniyordu')
+    const hedef = new URL(sonuc.hedef)
+    expect(hedef.origin).toBe(SUPABASE_URL)
+    expect(hedef.searchParams.get('provider')).toBe('google')
+    expect(hedef.searchParams.get('redirect_to')).toBe(`${KOK}/auth/callback?dil=tr&next=%2Ftr%2Fhesap`)
+    expect(t.kavanoz.liste.some((c) => c.name === `${OTURUM_ANAHTARI}-code-verifier`)).toBe(true)
+  })
+
+  it('dış adresli `next` geri dönüş adresine HAM girmez (varsayılana düşer)', async () => {
+    const sonuc = await googleIleDevam(form({ next: 'https://kotu.example' }), kur().bag)
+    if (sonuc.tur !== 'yonlendir') throw new Error('yönlendirme bekleniyordu')
+    expect(new URL(sonuc.hedef).searchParams.get('redirect_to')).not.toContain('kotu.example')
+  })
+
+  it('SDK başka kaynağa yönlendirme üretirse reddedilir (`sunucu`); sınır aşılınca `cok-deneme`', async () => {
+    const baska = kur({ supabaseUrl: 'https://baska.supabase.co' })
+    expect(await googleIleDevam(form(), baska.bag)).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'sunucu' } })
+    const t = kur()
+    for (let i = 0; i < 20; i++) await googleIleDevam(form(), t.bag)
+    expect(await googleIleDevam(form(), t.bag)).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'cok-deneme' } })
+  })
+})
+
+describe('yardımcılar', () => {
+  it('kayıt aşama 3 gelene dek sahte başarı üretmez', () => {
+    expect(kayitKapali()).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'sunucu' } })
+  })
+
+  it('dil yalnız aynı kaynaktan gelen Referer yolundan türetilir', () => {
+    const b = (referer: string | null, origin: string | null = KOK) => new Headers({ ...(referer ? { referer } : null), ...(origin ? { origin } : null) })
+    expect(dilBelirle(b(`${KOK}/en/auth/login`), KOK)).toBe('en')
+    expect(dilBelirle(b(`${KOK}/tr/auth/login`), KOK)).toBe('tr')
+    expect(dilBelirle(b('https://kotu.example/en/auth/login'), KOK)).toBe('tr')
+    expect(dilBelirle(b(null), KOK)).toBe('tr')
+    expect(dilBelirle(b('bozuk'), KOK)).toBe('tr')
+  })
+
+  it('e-posta kırpılır ve küçültülür; bozuk ya da uzun olan null', () => {
+    expect(epostaDuzelt('  Kisi@Example.TEST ')).toBe('kisi@example.test')
+    expect(epostaDuzelt('bozuk')).toBeNull()
+    expect(epostaDuzelt(`${'a'.repeat(250)}@example.test`)).toBeNull()
+  })
+})
