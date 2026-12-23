@@ -1,7 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
+
 import { createClient } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
+
 import { decideQuote } from '../../lib/services/quoteService'
 import type { Database } from '../../types/database.types'
 
