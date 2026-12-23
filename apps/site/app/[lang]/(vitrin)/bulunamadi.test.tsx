@@ -147,6 +147,8 @@ describe('vitrin 404 sayfası', () => {
     durum.yol = '/tr/urunler/lineo-quiet-p-vrt-99999'
     const { container } = await ciz()
     expect(screen.getByRole('heading', { level: 1, name: 'Model bulunamadı' })).toBeTruthy()
+    // Sekme başlığı modele özel (prototip Urun.dc.html, Tasarım ölçümü 23 Aralık): "Model bulunamadı | VentHub".
+    expect(document.title).toBe('Model bulunamadı | VentHub')
     expect(container.textContent).toContain('Bulunamadı')
     expect(container.textContent).toContain('Bu adresteki model bulunamadı')
     expect(screen.getByRole('link', { name: 'Ürünler' }).getAttribute('href')).toBe('/tr/urunler')
@@ -161,6 +163,7 @@ describe('vitrin 404 sayfası', () => {
     durum.yol = '/en/products/lineo-quiet-p-vrt-99999'
     const { container } = await ciz()
     expect(screen.getByRole('heading', { level: 1, name: 'Model not found' })).toBeTruthy()
+    expect(document.title).toBe('Model not found | VentHub')
     expect(screen.getByRole('link', { name: 'Products' }).getAttribute('href')).toBe('/en/products')
     expect(container.textContent).not.toMatch(/[çğıöşüÇĞİÖŞÜ]/)
   })

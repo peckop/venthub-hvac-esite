@@ -46,16 +46,17 @@ export function BulunamadiGovdesi({ metin, yonler }: { metin: BulunamadiMetin; y
   const yonlendirici = useRouter()
   // Sekme başlığı (prototip: "Bu adreste bir sayfa yok. | VentHub"). `not-found` dosyası parametre almaz, dil adresten okunur; bu yüzden başlık burada atanır
   // (sunucudaki varsayılan "VentHub" yalnız ilk HTML'de kalır; sayfa noindex, arama motoru başlığı kullanmaz).
-  const baslikBasi = m['tx.e_nf1'] ?? ''
+  // URN-303 (prototip Urun.dc.html `sayfaYokM`): adres model biçimindeyse (`<slug>-p-<sku>`) ama model yoksa modele özel gövde. HTTP durumu 404 kalır:
+  // gövdeyi değiştiren yalnız bu dosyadır, durumu `notFound()` verir (sayfa katmanı). Adres modelden ayrışmıyorsa genel 404.
+  const sonParca = (yol ?? '').split('/').filter((p) => p !== '').pop() ?? ''
+  const modelAdresi = modelAdresiniAyir(sonParca) !== null
+  // Model adresinde başlık prototipteki gibi "Model bulunamadı | VentHub" (URN-303, Tasarım ölçümü 23 Aralık); öteki adreste genel başlık.
+  const baslikBasi = (modelAdresi ? m['ds.model-yok-h1'] : m['tx.e_nf1']) ?? ''
   const marka = m['ds.genel-kapak-ust'] ?? 'VentHub'
   useEffect(() => {
     if (baslikBasi !== '') document.title = `${baslikBasi} | ${marka}`
   }, [baslikBasi, marka])
   const mobil = useContext(OlcuBaglam)
-  // URN-303 (prototip Urun.dc.html `sayfaYokM`): adres model biçimindeyse (`<slug>-p-<sku>`) ama model yoksa modele özel gövde. HTTP durumu 404 kalır:
-  // gövdeyi değiştiren yalnız bu dosyadır, durumu `notFound()` verir (sayfa katmanı). Adres modelden ayrışmıyorsa genel 404.
-  const sonParca = (yol ?? '').split('/').filter((p) => p !== '').pop() ?? ''
-  const modelAdresi = modelAdresiniAyir(sonParca) !== null
   const konum = [{ ad: m['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: m['ds.konum-404'] ?? '' }]
   const cikislar = [
     { no: '01', ad: m['js.Aramayı kullanın'], ne: m['ds.404-arama-ne'], ac: () => window.dispatchEvent(new Event('vh-arama-ac')) /* arama tek davranış: üst çubuk araması (SiteShell dinler) */ },
