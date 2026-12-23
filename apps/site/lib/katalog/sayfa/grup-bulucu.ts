@@ -18,6 +18,8 @@ export interface BulucuModeli {
   t: string
   /** Tür kodu (koşul tablosu anahtarı). */
   k: string
+  /** Model kodu (SKU): kök bulucunun sonuç bölümü seçime uyan modelleri (ürün kartları) bununla bulur. */
+  sk?: string
   a?: true
   r?: true
   /** Seri adres parçası; yalnız bir işin `seri:` süzgecinde geçen serilerin modelinde taşınır (istemci paketi şişmesin). */
@@ -113,7 +115,7 @@ export function bulucuPaketi(
   const modeller: BulucuModeli[] = g.modeller.flatMap((m: GrupModeli): BulucuModeli[] => {
     const k = kodByTur.get(m.tur)
     if (k === undefined) return []
-    const kayit: BulucuModeli = { t: m.tur, k }
+    const kayit: BulucuModeli = { t: m.tur, k, sk: m.sku }
     if (m.atex === true) kayit.a = true
     if (m.radon === true) kayit.r = true
     if (m.seriKimlik !== undefined && istenenSeriler.has(m.seriKimlik)) kayit.z = m.seriKimlik
@@ -219,6 +221,8 @@ export interface BulucuHesabi {
   props: Pick<ProductFinderProps, 'gruplar' | 'isler' | 'hizli' | 'ihtiyaclar' | 'sorunlar' | 'sorular' | 'sonuc' | 'adet' | 'secim' | 'ust'>
   /** Seçim varken tür kimliği → eşleşen model sayısı; seçim yoksa `null` (bütün türler olduğu gibi). */
   turSayilari: Record<string, number> | null
+  /** Seçim varken seçime uyan modellerin kodları (bulucu sırasıyla); seçim yoksa `null`. */
+  uyanlar: string[] | null
 }
 
 /** Bulucu durumunu `ProductFinder` girdisine çevirir (prototip `bulucuIs`). */
@@ -301,5 +305,6 @@ export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, me
       ust: M(p.ustAnahtari) ?? '',
     },
     turSayilari: secimVar ? turSayilari : null,
+    uyanlar: secimVar ? R.flatMap((m) => (m.sk === undefined ? [] : [m.sk])) : null,
   }
 }
