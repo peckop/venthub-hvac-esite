@@ -184,11 +184,12 @@ describe('ModelGovdesi', () => {
     for (const baslik of ['Ürün hakkında', 'Teknik özellikler', 'Fan eğrisi', 'Bu üründeki modeller', 'Sık sorulan sorular']) {
       expect(screen.getByRole('heading', { level: 2, name: new RegExp(baslik) }), baslik).toBeTruthy()
     }
-    // Prototip: Ölçüler Teknik özellikler bölümünün ilk alt grubudur (h3, kademe tablosundan ve öteki gruplardan önce); kaydırma kimliği k-olculer.
+    // Prototip (MD-30/31/32): Teknik özellikler içinde önce "Hızlara göre" kademe tablosu, sonra Ölçüler (h3); kaydırma kimliği k-olculer.
     const olcu = screen.getByRole('heading', { level: 3, name: /Ölçüler/ })
     expect(olcu.closest('#k-olculer')?.closest('#k-teknik')).not.toBeNull()
     const teknikAlt = [...document.querySelectorAll('#k-teknik h3')].map((h) => h.textContent ?? '')
-    expect(teknikAlt[0]).toMatch(/Ölçüler/)
+    expect(teknikAlt[0]).toMatch(/Hızlara göre/)
+    expect(teknikAlt[1]).toMatch(/Ölçüler/)
     expect(screen.getByText('Sessiz çalışan karışık akışlı kanal fanı.')).toBeTruthy()
     for (const hucre of ['88,3', '1.880', '294,5']) expect(screen.getAllByText(hucre).length, hucre).toBeGreaterThan(0)
     expect(screen.getByText('Sessiz mi çalışır?')).toBeTruthy()

@@ -10,7 +10,8 @@ import { seriKaydiOku } from './seri-kaydi'
 import type { SeriModeli, SeriSayfasi } from './seri-sayfasi'
 
 const itme = vi.hoisted(() => ({ push: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: itme.push }) }))
+const adres = vi.hoisted(() => ({ sorgu: '' }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: itme.push }), useSearchParams: () => new URLSearchParams(adres.sorgu) }))
 
 /**
  * Seri ailesi gövdesi (URN-312, TSR-203): sahte olan yalnız veri; sözlük, rota tablosu ve DS çizimi GERÇEKTİR. Beklenen metinler düz yazıdır
@@ -81,7 +82,10 @@ beforeEach(() => {
   window.localStorage.clear()
   itme.push.mockReset()
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  adres.sorgu = ''
+})
 
 const metin = () => document.body.textContent ?? ''
 

@@ -9,7 +9,8 @@ import { seriKaydiOku } from './seri-kaydi'
 import type { SeriSayfasi } from './seri-sayfasi'
 
 const itme = vi.hoisted(() => ({ push: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: itme.push }) }))
+const adres = vi.hoisted(() => ({ sorgu: '' }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: itme.push }), useSearchParams: () => new URLSearchParams(adres.sorgu) }))
 
 /**
  * Seri gövdesi (TSR-150 SR, URN-221): sahte olan yalnız veri; sözlük, rota tablosu ve DS çizimi GERÇEKTİR. Beklenen metinler bilerek düz
@@ -59,7 +60,10 @@ beforeEach(() => {
   window.localStorage.clear()
   itme.push.mockReset()
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  adres.sorgu = ''
+})
 
 describe('SeriGovdesi', () => {
   it('URN-266: ham anahtar (⟦) yok: görünür metin, aria-label, title ve alt dahil; teklif/kıyas düğmelerine basıldıktan sonra da (iki dil, iki ölçü)', () => {
@@ -282,6 +286,20 @@ describe('SeriGovdesi', () => {
       fireEvent.click(liste().getByRole('button', { name: /Hepsini göster \(2\)/ }))
       expect(liste().queryByText('Lineo 315 Quiet')).not.toBeNull()
       expect(document.body.innerHTML.includes('⟦')).toBe(false)
+    })
+
+    it('AL-31 (adres): ?ihtD=100&ihtP=50 ile açılınca liste aynı çalışma noktasıyla süzülür, bant sayıyı yazar; geçersiz sorgu yok sayılır; "Seçimi kaldır" temizler', () => {
+      adres.sorgu = 'ihtD=abc&ihtP=50'
+      const ilk = ciz(false, egriliVeri())
+      expect(within(document.getElementById('k-modeller') as HTMLElement).queryByText('Lineo 315 Quiet')).not.toBeNull()
+      ilk.unmount()
+      adres.sorgu = 'ihtD=100&ihtP=50'
+      ciz(false, egriliVeri())
+      const liste = () => within(document.getElementById('k-modeller') as HTMLElement)
+      expect(liste().queryByText('Lineo 315 Quiet')).toBeNull()
+      expect(document.getElementById('k-modeller')?.textContent).toContain('100 m³/h · 50 Pa için 1 model uyuyor')
+      fireEvent.click(liste().getByRole('button', { name: 'Seçimi kaldır' }))
+      expect(liste().queryByText('Lineo 315 Quiet')).not.toBeNull()
     })
 
     it('AL-31: ihtiyaç bandında "Seçimi kaldır" debi ve basıncı temizler, liste tam haline döner; ihtiyaç yokken düğme çizilmez', () => {
