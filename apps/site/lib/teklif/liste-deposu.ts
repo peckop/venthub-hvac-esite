@@ -157,9 +157,11 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
     const id = aktifHucresi.oku() ?? ''
     return id !== '' && projeler().some((p) => p.id === id) ? id : ''
   }
-  const hucre = { oku: () => hucreAl(aktifProje() === '' ? LISTE_ANAHTARI : `${LISTE_ANAHTARI}:${aktifProje()}`).oku(), yaz: (d: string | null) => hucreAl(aktifProje() === '' ? LISTE_ANAHTARI : `${LISTE_ANAHTARI}:${aktifProje()}`).yaz(d) }
-  /* Paneldeki "Geri al" yalnız sku ve adet verir; silinen satırın adı ve fotoğrafı burada bekler. */
-  const silinenler = new Map<string, ListeKalemi>()
+  const projeAnahtari = (proje: string) => (proje === '' ? LISTE_ANAHTARI : `${LISTE_ANAHTARI}:${proje}`)
+  const hucre = { oku: () => hucreAl(projeAnahtari(aktifProje())).oku(), yaz: (d: string | null) => hucreAl(projeAnahtari(aktifProje())).yaz(d) }
+  /* Paneldeki "Geri al" yalnız sku ve adet verir; silinen satırın adı, fotoğrafı ve HANGİ PROJEDEN silindiği burada bekler:
+     "Geri al"a basmadan başka projeye geçilirse satır açık projeye değil, silindiği listeye döner (kayma yok). */
+  const silinenler = new Map<string, { kalem: ListeKalemi; proje: string }>()
   const al = (): ListeKalemi[] => coz(hucre.oku())
   const yaz = (kalemler: ListeKalemi[]) => hucre.yaz(JSON.stringify(kalemler))
   const saklananlar = (): ListeKalemi[] => coz(saklamaHucresi.oku())
@@ -248,17 +250,20 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
       const kalemler = al()
       const giden = kalemler.find((kalem) => kalem.sku === sku)
       if (!giden) return
-      silinenler.set(sku, giden)
+      silinenler.set(sku, { kalem: giden, proje: aktifProje() })
       yaz(kalemler.filter((kalem) => kalem.sku !== sku))
     },
     geriKoy(sku: string, adet: number) {
-      const kalemler = al()
       const eski = silinenler.get(sku)
-      if (!eski || kalemler.some((kalem) => kalem.sku === sku)) return
-      yaz([...kalemler, { ...eski, adet: adetKirp(adet) }])
+      if (!eski) return
+      const hedef = hucreAl(projeAnahtari(eski.proje))
+      const kalemler = coz(hedef.oku())
+      if (kalemler.some((kalem) => kalem.sku === sku)) return
+      hedef.yaz(JSON.stringify([...kalemler, { ...eski.kalem, adet: adetKirp(adet) }]))
     },
     temizle() {
-      al().forEach((kalem) => silinenler.set(kalem.sku, kalem))
+      const proje = aktifProje()
+      al().forEach((kalem) => silinenler.set(kalem.sku, { kalem, proje }))
       yaz([])
     },
   }
