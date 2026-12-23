@@ -16,6 +16,7 @@ import type {
   KatalogVitrinAyari,
 } from '@/lib/services/katalog/tipler'
 import { modelListeAdlari } from './marka-on-eki'
+import { modelCizimleri, olcuCizimiOku, type OlcuCizimi } from './olcu-cizimi'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
 import { SES_ANAHTARLARI } from './ses-alani'
@@ -230,6 +231,11 @@ export interface ModelSayfaVerisi {
   aksesuarKaynak?: string
   teknik: TeknikGrup[]
   olculer: TeknikSatir[]
+  /**
+   * Serinin ölçü çizimi, bu modele daraltılmış (MD-31, MD-32): çizimler modelin çizimleri, tek model sütunu, tüm harfler. Seride çizim ya da bu modelin harf ölçüsü yoksa
+   * alan YOKTUR (bugünkü A, B, C satırları kalır; uydurma çizim yok).
+   */
+  olcu?: OlcuCizimi
   kademeTablosu: KademeSatiri[]
   egri: EgriKademesi[]
   /** Ses bölümü (MD-40..44); kademe Lp kaydı yoksa `null`. */
@@ -456,6 +462,16 @@ export function teknikTablosu(model: KatalogModel, sozluk: OzellikSozlugu, dil: 
   return teknikGruplariProtokol(teknikDegerleri(model, sozluk, dil, etiketler, sesDegeri), tur, dil)
 }
 
+/** Serinin ölçü çizimini bu modele daraltır; çizim, harf ya da modelin kaydı yoksa `null`. */
+function modelOlcusu(ham: unknown, sku: string, dil: Dil): OlcuCizimi | null {
+  const o = olcuCizimiOku(ham, dil)
+  if (o === null || o.harf.length === 0) return null
+  const kayit = o.modeller.find((m) => m.kod === sku)
+  const cizimler = modelCizimleri(o, sku)
+  if (kayit === undefined || cizimler.length === 0 || !o.harf.some((h) => kayit.degerler[h] != null)) return null
+  return { ...o, modeller: [kayit], cizimler }
+}
+
 /** Ölçü anahtarı (`size_a_mm`, `size_d_mm`) ölçü harfidir; ölçü çizimi ve harf konumu verisi katalogda yoktur (çizim bu veriyle çıkmaz). */
 function olculer(teknik: Json, dil: Dil): TeknikSatir[] {
   if (typeof teknik !== 'object' || teknik === null || Array.isArray(teknik)) return []
@@ -667,6 +683,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     ...(seriKaydi?.aksesuar?.kaynak === undefined ? {} : { aksesuarKaynak: seriKaydi.aksesuar.kaynak }),
     teknik: teknikTablosu(model, sozluk, dil, etiketler, sesDegeri, zincir.map((d) => d.kod)),
     olculer: olculer(model.teknik, dil),
+    ...(modelOlcusu(seri?.olcu_cizimi, model.sku, dil) === null ? {} : { olcu: modelOlcusu(seri?.olcu_cizimi, model.sku, dil) as OlcuCizimi }),
     kademeTablosu,
     egri,
     ses,

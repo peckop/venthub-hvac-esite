@@ -194,6 +194,27 @@ describe('ModelGovdesi', () => {
     expect(screen.getByText('Sessiz mi çalışır?')).toBeTruthy()
   })
 
+  it('MD-31/32: serinin ölçü çizimi varsa çizim, harf çipleri ve bu modelin değerleri çizilir (çizimli iki dil); çizimsizde bugünkü satırlar', () => {
+    const olcu = {
+      harf: ['A', 'B', 'C'],
+      birim: 'mm',
+      modeller: [{ kod: 'VRT-17160', degerler: { A: 252, B: 23, C: 106.5 } }],
+      cizimler: [{ src: 'https://medya.example/olcu/a.png', modeller: ['VRT-17160'] }],
+    }
+    ciz({ ...VERI, olcu })
+    const bolum = document.querySelector('#k-olculer')
+    expect(bolum?.querySelector('a[href="https://medya.example/olcu/a.png"]')).not.toBeNull()
+    expect(bolum?.textContent).toContain('252')
+    expect(bolum?.querySelector('[data-bos]')).toBeNull()
+    cleanup()
+    ciz({ ...VERI, olcu }, 'en')
+    expect(document.querySelector('#k-olculer a[href="https://medya.example/olcu/a.png"]')).not.toBeNull()
+    cleanup()
+    ciz(VERI)
+    expect(document.querySelector('#k-olculer a[href^="https://medya"]')).toBeNull()
+    expect(document.querySelector('#k-olculer')?.textContent).toContain('294,5')
+  })
+
   it('kademe verisi yoksa tablo ve "Hızlara göre" başlığı çizilmez (MD-30 koşullu)', () => {
     ciz({ ...VERI, kademeTablosu: [] })
     expect(screen.queryByRole('heading', { level: 3, name: /Hızlara göre/ })).toBeNull()

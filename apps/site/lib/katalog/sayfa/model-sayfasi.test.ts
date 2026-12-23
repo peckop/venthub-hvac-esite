@@ -543,6 +543,29 @@ describe('modelSayfaVerisi: Ürün hakkında, SSS ve teknik gruplama (OPS 22 Ara
     expect(en?.aciklama).toBe('Quiet in-duct ventilation.')
   })
 
+  it('MD-31/32: serinin ölçü çizimi bu modele daralır (tek model sütunu, modelin çizimleri, tüm harfler); çizim ya da modelin harf değeri yoksa alan yok', async () => {
+    const ham = {
+      harf: ['A', 'B', 'C'],
+      olcu: { 'VRT-17160': { A: 252, B: 23, C: 106.5 }, 'VRT-17161': { A: 260, B: 25 } },
+      birim: 'mm',
+      cizim: [
+        { gorsel: 'https://medya.example/olcu/a.png', modeller: ['VRT-17160'] },
+        { gorsel: 'https://medya.example/olcu/genel.png', modeller: [] },
+      ],
+    }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, olcu_cizimi: ham }] }), ETIKET)
+    expect(v?.olcu?.harf).toEqual(['A', 'B', 'C'])
+    expect(v?.olcu?.modeller.map((m) => m.kod)).toEqual(['VRT-17160'])
+    expect(v?.olcu?.cizimler.map((c) => c.src)).toEqual(['https://medya.example/olcu/a.png'])
+    // Seride çizim yok: bugünkü satırlar (olculer) kalır, uydurma çizim yok.
+    const cizimsiz = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, olcu_cizimi: { ...ham, cizim: [] } }] }), ETIKET)
+    expect(cizimsiz?.olcu).toBeUndefined()
+    // Modelin kendi harf değeri yok.
+    const baska = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, olcu_cizimi: { ...ham, olcu: { 'VRT-17161': { A: 260 } } } }] }), ETIKET)
+    expect(baska?.olcu).toBeUndefined()
+    expect((await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET))?.olcu).toBeUndefined()
+  })
+
   it('MD-50: aksesuarlar seri kaydından gelir ve modele göre süzülür (kod geçen, "tüm modeller", kod aralığı); sayfa atfı ayıklanır, kaynak satırı taşınır', async () => {
     const o = (b: string, tr: string, en: string) => ({ b: { tr: b, en: b }, t: { tr, en } })
     const kayit = {
