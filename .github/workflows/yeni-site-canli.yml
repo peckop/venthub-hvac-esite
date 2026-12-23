@@ -7,8 +7,9 @@ name: yeni-site-canli
 # NİÇİN: yeni-site.yml `tarayici` işi derlenmiş uygulamayı kendi runner'ında, veritabansız ve sahte Supabase değerleriyle ölçer.
 # Orada yeşil olan şey yayında kırık olabilir: 15 Aralık 2026 gecesi menü bağlantılarının hedefleri yayındaki sitede 404 verirken
 # tüm kapılar yeşildi. Bu iş akışı yayındaki siteyi (https://yeni.venthub.com.tr) ölçer; "yayında doğru çalışıyor" iddiası ancak
-# bu koşunun yeşilidir. Koşunun `success` olması da YETMEZ: Done kancası (.claude/hooks/vitrin-teslim-kapisi.cjs) ayrıca
-# "Yayındaki sitede tarayıcı testleri" adımının success olmasını arar (ALT-384); testleri koşmayan koşu kanıt olamaz.
+# bu koşunun yeşilidir. Done kancası (.claude/hooks/vitrin-teslim-kapisi.cjs) koşunun `success` olmasına bakar ve bu yeterlidir:
+# yerine geçilen ya da ölçülemeyen koşu KIRMIZI biter, test adımı `continue-on-error` ya da adım koşulu taşıyamaz (INV-YENI-SITE-CANLI-1
+# bekçisi), yani yeşil koşu "testler koştu" demektir (ALT-384).
 #
 # TETİK: `Yeni site imajı (GHCR)` iş akışı master'da BAŞARIYLA bitince (`workflow_run`) ve elle (`workflow_dispatch`). Tetik adı o
 # iş akışının `name:` değeriyle BİREBİR aynı olmalıdır (kayarsa bu iş akışı hiç koşmaz, kimse görmez; INV-YENI-SITE-CANLI-1 ölçer).

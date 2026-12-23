@@ -25,12 +25,7 @@ const CANLI_TEST = 'yeni-site-canli.yml'
 const ETIKET = 'vitrin-sayfa'
 const AD = 'yeni-site-canli'
 // gh tek komutta hem sonucu hem iş akışı adını denetler; verify_completion komutu kabuksuz koşturur (yorum/`||` işlemez).
-// ALT-384: koşunun `success` olması YETMEZ: "yerine geçildi" ya da boş koşu hiç test koşmadan da bitebilir. Kanıt ayrıca "Yayındaki sitede tarayıcı testleri" adımının success olmasını arar
-// (gh run view --json jobs). Komut kalıbı tek yerde: ORNEK ve düzenli ifade aynı şablondan çıkar.
-const TEST_ADIMI = 'Yayındaki sitede tarayıcı testleri'
-const komutSablonu = (no) =>
-  `gh run view ${no} --json workflowName,conclusion,jobs -q 'if .conclusion=="success" and .workflowName=="${AD}" and ([.jobs[].steps[] | select(.name|startswith("${TEST_ADIMI}")) | select(.conclusion=="success")] | length)==1 then . else error("kanit degil") end'`
-const KANIT_KALIBI = new RegExp('^' + komutSablonu('@@NO@@').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('@@NO@@', '\\d+') + '$')
+const KANIT_KALIBI = /^gh run view \d+ --json workflowName,conclusion -q 'if \.conclusion=="success" and \.workflowName=="yeni-site-canli" then \. else error\("kanit degil"\) end'$/
 
 // ARC-422: arşivli kart (status=archived) Done KOLONUNDA durur ama teslim edilmiş değildir; muafiyet yalnız gerçekten tamamlanmış karta.
 function zatenDone(kart) {
@@ -38,7 +33,7 @@ function zatenDone(kart) {
 }
 const YOL = /apps\/site\/app\/\S*\(vitrin\)/
 
-const ORNEK = komutSablonu('<koşu-no>')
+const ORNEK = `gh run view <koşu-no> --json workflowName,conclusion -q 'if .conclusion=="success" and .workflowName=="${AD}" then . else error("kanit degil") end'`
 
 const NEDEN =
   "VİTRİN TESLİM KAPISI (ARC-418): vitrin sayfa kartı, yeni.venthub'a karşı koşan tarayıcı testi yeşil kanıtı olmadan Done'a geçemez. " +
@@ -206,5 +201,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = {
-  komutSablonu, kabulReddi, listeReddi, listedekiUrnler, degerlendir, vitrinKartiMi, canliKanitiVarMi, NEDEN, CANLI_TEST }
+module.exports = { kabulReddi, listeReddi, listedekiUrnler, degerlendir, vitrinKartiMi, canliKanitiVarMi, NEDEN, CANLI_TEST }

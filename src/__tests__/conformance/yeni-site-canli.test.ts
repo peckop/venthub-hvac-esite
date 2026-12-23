@@ -108,6 +108,11 @@ function incele(metin: string, imajIsAkisiAdi: string): string[] {
   // Adım düzeyinde `if:` YALNIZ ölçüm sonrası adımda olabilir; testi atlayan bir koşul koşuyu testsiz yeşil bitirirdi (kanıt boşluğu).
   if ((yaml.match(/^ {8}if:/gm) ?? []).length !== 1) ihlal.push('koşul: ölçüm sonrası adım dışında bir adımda if: var (testler atlanıp koşu yeşil bitebilir)')
 
+  // OPS denetçi bulgusu (ALT-384): yeşil koşunun "testler koştu" demesi bu iki kapıya dayanır. `continue-on-error` testi kırmızıyken de adımı
+  // yeşil sayar; `- if:` biçimi (adım koşulu liste işaretiyle başlar) yukarıdaki `^ {8}if:` sayımına takılmaz. Yorum satırları sayılmaz.
+  if (/^\s*(?:-\s+)?continue-on-error:/m.test(yaml)) ihlal.push('koşul: continue-on-error var (kırmızı test adımı yeşil sayılır)')
+  if (/^\s*-\s+if:/m.test(yaml)) ihlal.push('koşul: adım `- if:` biçiminde koşullu (testler atlanıp koşu yeşil bitebilir)')
+
   const kosul = /^ {4}if: >-\n((?: {6}.*\n)+)/m.exec(yaml)?.[1] ?? ''
   for (const [ad, parca] of [
     ['olay workflow_run değilse geç', "github.event_name != 'workflow_run'"],
@@ -252,6 +257,8 @@ describe('INV-YENI-SITE-CANLI-1 · SABOTAJ: dosyaya konan her tek hata en az bir
     ['eşzamanlılık grubu değişti', 'group: yeni-site-canli\n', 'group: baska\n'],
     ['iş akışı düzeyinde eşzamanlılık geri geldi', '\nenv:\n  CANLI_TABAN', '\nconcurrency:\n  group: yeni-site-canli\n  cancel-in-progress: false\n\nenv:\n  CANLI_TABAN'],
     ['teste adım koşulu eklendi', '        timeout-minutes: 10\n        env:\n          E2E_BASE_URL', "        timeout-minutes: 10\n        if: ${{ env.X == '1' }}\n        env:\n          E2E_BASE_URL"],
+    ['teste continue-on-error eklendi', '        timeout-minutes: 10\n        env:\n          E2E_BASE_URL', '        timeout-minutes: 10\n        continue-on-error: true\n        env:\n          E2E_BASE_URL'],
+    ['teste `- if:` biçiminde koşul eklendi', '      - name: Yayındaki sitede tarayıcı testleri (apps/site/e2e, 1440 ve 390)\n', "      - if: ${{ env.X == '1' }}\n        name: Yayındaki sitede tarayıcı testleri (apps/site/e2e, 1440 ve 390)\n"],
     ['başarı süzgeci silindi', ESKI_KOSUL_BASARI, ''],
     ['master süzgeci silindi', "github.event.workflow_run.head_branch == 'master' &&\n      ", ''],
     ['çekme isteği süzgeci silindi', "github.event.workflow_run.event != 'pull_request' &&\n      ", ''],
@@ -306,6 +313,8 @@ describe('INV-YENI-SITE-CANLI-1 · SABOTAJ: dosyaya konan her tek hata en az bir
     // ALT-384 (denetçi bulguları 2 ve 4): her biri YALNIZ kendi kuralıyla yakalanmalı
     ['iş akışı düzeyinde eşzamanlılık geri geldi (kendi kuralıyla)', '\nenv:\n  CANLI_TABAN', '\nconcurrency:\n  group: yeni-site-canli\n  cancel-in-progress: false\n\nenv:\n  CANLI_TABAN', 'eşzamanlılık: iş akışı düzeyinde'],
     ['teste adım koşulu eklendi (kendi kuralıyla)', '        timeout-minutes: 10\n        env:\n          E2E_BASE_URL', "        timeout-minutes: 10\n        if: ${{ env.X == '1' }}\n        env:\n          E2E_BASE_URL", 'koşul: ölçüm sonrası adım dışında'],
+    ['teste continue-on-error eklendi (kendi kuralıyla)', '        timeout-minutes: 10\n        env:\n          E2E_BASE_URL', '        timeout-minutes: 10\n        continue-on-error: true\n        env:\n          E2E_BASE_URL', 'koşul: continue-on-error'],
+    ['teste `- if:` biçiminde koşul eklendi (kendi kuralıyla)', '      - name: Yayındaki sitede tarayıcı testleri (apps/site/e2e, 1440 ve 390)\n', "      - if: ${{ env.X == '1' }}\n        name: Yayındaki sitede tarayıcı testleri (apps/site/e2e, 1440 ve 390)\n", 'koşul: adım `- if:`'],
     // ALT-326 Y1: ölçüm sonrası denetimin her kuralı YALNIZ kendi iletisiyle yakalanmalı
     ['ölçüm sonrası adım koşulu silindi', '        if: ${{ !cancelled() }}\n', '', 'ölçüm sonrası: adım `if:'],
     ['ölçüm sonrası hata iletisi silindi', '::error::ölçüm sırasında yayın değişti, yeniden koş', '::error::tamam', 'ölçüm sonrası: değişimde'],

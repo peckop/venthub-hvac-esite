@@ -10,9 +10,9 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const KANCA = path.resolve(__dirname, '../../../.claude/hooks/vitrin-teslim-kapisi.cjs')
-const k = createRequire(import.meta.url)(KANCA) as { degerlendir: (kart: unknown, kurulu: boolean) => string; kabulReddi: (kart: unknown) => string; NEDEN: string; komutSablonu: (no: string) => string }
+const k = createRequire(import.meta.url)(KANCA) as { degerlendir: (kart: unknown, kurulu: boolean) => string; kabulReddi: (kart: unknown) => string; NEDEN: string }
 
-const KOMUT = k.komutSablonu('123')
+const KOMUT = `gh run view 123 --json workflowName,conclusion -q 'if .conclusion=="success" and .workflowName=="yeni-site-canli" then . else error("kanit degil") end'`
 const KANIT = { id: 'c1', type: 'command', status: 'passed', notes: KOMUT }
 const RAPOR = { checks: [{ checkId: 'c1', status: 'passed' }] }
 const kart = (ek: Record<string, unknown> = {}) => ({ etiketler: ['vitrin-sayfa'], aciklama: '', kriterler: [], ...ek })
@@ -39,10 +39,6 @@ describe('INV-KANCA-VITRIN-1', () => {
       { ...KANIT, notes: KOMUT + ' # not' },
       { ...KANIT, notes: KOMUT.replace('yeni-site-canli', 'yeni-site') },
       { ...KANIT, status: 'pending' },
-      // ALT-384: yalnız koşu sonucuna bakan eski komut (test adımı şartsız) artık kanıt DEĞİL; "yerine geçildi" ya da boş koşu Done açmasın
-      { ...KANIT, notes: "gh run view 123 --json workflowName,conclusion -q 'if .conclusion==\"success\" and .workflowName==\"yeni-site-canli\" then . else error(\"kanit degil\") end'" },
-      { ...KANIT, notes: KOMUT.replace('Yayındaki sitede tarayıcı testleri', 'Başka adım') },
-      { ...KANIT, notes: KOMUT.replace('==1', '>=0') },
     ]) {
       expect(k.degerlendir(kart({ kriterler: [kriter], rapor: RAPOR }), true), kriter.notes).toBe(k.NEDEN)
     }
@@ -50,7 +46,6 @@ describe('INV-KANCA-VITRIN-1', () => {
     expect(k.degerlendir(kart({ kriterler: [KANIT] }), true)).toBe(k.NEDEN)
     expect(k.degerlendir(kart({ kriterler: [KANIT], rapor: { checks: [{ checkId: 'baska', status: 'passed' }] } }), true)).toBe(k.NEDEN)
     expect(k.NEDEN).toContain('.workflowName=="yeni-site-canli"')
-    expect(k.NEDEN).toContain('startswith("Yayındaki sitede tarayıcı testleri")')
   })
 
   it('gerçek süreç: test kurulu + kanıtsız vitrin kartı → deny; test yoksa, vana ve bozuk girdide sessiz', () => {
