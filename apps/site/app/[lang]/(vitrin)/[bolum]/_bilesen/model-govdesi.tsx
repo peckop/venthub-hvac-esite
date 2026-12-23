@@ -15,7 +15,8 @@ import { seriMetniDoldur, seriSayfaMetni } from '@/lib/katalog/sayfa/seri-sayfas
 import { turBulucuMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
 import { modelSayfaVerisi, type KademeSatiri, type ModelSayfaVerisi, type SesKodu, type SesTablosu } from '@/lib/katalog/sayfa/model-sayfasi'
 import { MODEL_YUKLEYICILERI } from '@/lib/katalog/sayfa/model-sayfasi-yukleyiciler'
-import { egriMetni, kapakMetni, listeMetni, sesMetni } from '@/lib/katalog/sayfa/model-metin'
+import { egriMetni, kapakMetni, listeMetni, sesDegerNotu, sesMetni } from '@/lib/katalog/sayfa/model-metin'
+import { mesafeYaz } from '@/lib/katalog/sayfa/ses-mesafe'
 import type { SayfaTuru } from '@/lib/katalog/sayfa/tur'
 import { rotaAdresi } from '@/lib/rota'
 import { ModelEgri } from './model-egri'
@@ -69,8 +70,11 @@ const KADEME_SATIRLARI: ReadonlyArray<{ alan: keyof Omit<KademeSatiri, 'ad'>; ad
   { alan: 'devir', ad: 't.devir', birim: 'ds.birim-devir' },
 ]
 
-/** `oda` satırı kataloğun tek Lp değeridir; ölçüm koşulu "3 m" (Katalog KTL-217), "oda" yazılmaz. */
-const SES_SATIR_ADLARI = { emis: 't.emis', ufleme: 't.ufleme', govde: 't.govde', oda: 'md.ses-3m' } as const satisfies Record<SesKodu, 't.emis' | 't.ufleme' | 't.govde' | 'md.ses-3m'>
+/**
+ * `oda` satırı kataloğun tek Lp değeridir (Katalog KTL-217); "oda" yazılmaz. Ölçüm mesafesi satır adında değil kademe satırından gelir (URN-341: sabit "3 m"
+ * yazılmaz): hepsi aynı bilinen mesafedeyse tablo başlığının yanında, karışıksa her hücrede, bilinmiyorsa hiçbir yerde yazılır.
+ */
+const SES_SATIR_ADLARI = { emis: 't.emis', ufleme: 't.ufleme', govde: 't.govde', oda: 'ses.oda-satiri' } as const satisfies Record<SesKodu, 't.emis' | 't.ufleme' | 't.govde' | 'ses.oda-satiri'>
 
 const doldur = (sablon: string, degerler: Record<string, string>): string => Object.entries(degerler).reduce((m, [a, d]) => m.split(`{${a}}`).join(d), sablon)
 
@@ -123,6 +127,12 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const urunlerBag = urunler === null ? {} : { href: urunler }
   const wa = kiraciIletisimi().whatsapp
   const etiketOf = { debi: s['t.debi'], basinc: s['t.statik-basinc'], guc: s['t.guc'], ses: s['t.ses'] } as const
+  // Kapak ses kartı (URN-341): katalog Lp ise "Ses · Lp" ve ortak mesafe kademe satırından biliniyorsa " 2 m"; mesafe bilinmiyorsa ya da karışıksa (değer kendi
+  // mesafesini yazar) mesafe iddiası yok. Tek `noise_level_db_a` değeri Lp değildir: yalnız "Ses".
+  const kapakAdi = (d: ModelSayfaVerisi['kapakDegerleri'][number]): string => {
+    if (d.kod !== 'ses' || d.lp !== true) return etiketOf[d.kod]
+    return d.mesafe === undefined ? doldur(s['ses.etiket-lp'], { ad: etiketOf.ses }) : doldur(s['ses.etiket-lp-mesafe'], { ad: etiketOf.ses, m: mesafeYaz(d.mesafe, dil) })
+  }
 
   const kademeler = veri.kademeTablosu
   const kademeSatirlari = KADEME_SATIRLARI.filter((r) => kademeler.some((k) => k[r.alan] !== null))
@@ -163,12 +173,22 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
     const kucuk = (x: string): string => x.toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en-GB')
     return a === 'min' ? kucuk(s['hs.na-dusuk']) : a === 'orta' || a === 'med' || a === 'medium' ? kucuk(s['ds.secici-orta']) : a === 'maks' || a === 'max' ? kucuk(s['ds.en-yuksek']) : k
   }
+  // Ses ölçüm mesafesi (URN-341) kademe satırından okunur; biçim sözlük şablonlarındadır.
+  const mesafeli = (v: string, m: number): string => doldur(s['ses.hucre-mesafe'], { v, m: mesafeYaz(m, dil) })
   const sesTablosu = (t: SesTablosu) => (
     <ModelKarsilastirmaTablosu
       dil={yerelDil}
       kartIci
       kolonlar={t.kolonlar.map((k) => ({ kisa: kademeAdi(k) }))}
-      satirlar={t.satirlar.map((r) => ({ ad: s[SES_SATIR_ADLARI[r.kod]], degerler: r.degerler.map((d) => d ?? '—') }))}
+      satirlar={t.satirlar.map((r) => ({
+        ad: s[SES_SATIR_ADLARI[r.kod]],
+        // Karışık mesafede (2 m ve 3 m) başlıkta tek mesafe iddiası olmaz: her hücre kendi mesafesini yazar.
+        degerler: r.degerler.map((d, i) => {
+          if (d === null) return '—'
+          const m = r.mesafeler[i] ?? null
+          return t.mesafe.tur === 'karisik' && m !== null ? mesafeli(d, m) : d
+        }),
+      }))}
       ozellikEtiketi={s['t.ses']}
     />
   )
@@ -208,7 +228,21 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
     ) : (
       <ModelOzellikIzgarasi kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
     )
-  const komsuTablosu = komsuTablosuKur({ sku: veri.sku, komsular: seriListesi, ...(veri.seriAdi === undefined ? {} : { seriAdi: veri.seriAdi }) }, { debi: s['t.debi'], basinc: s['t.statik-basinc'], guc: s['t.guc'], ses: `${s['t.ses']} · Lp 3 m`, buModel: s['ds.bu-model'], not: s['ds.en-yuksek-kademe'] })
+  // Komşu tablosunun ses satırı (URN-341): sabit "Lp 3 m" yok; hepsi aynı bilinen mesafedeyse "Ses · Lp 2 m", mesafe bilinmiyorsa "Ses · Lp", karışıksa (bu modelin
+  // kademe Lp'si 2 m, komşular `noise_lpa_3m_db` 3 m) satır adı mesafe iddia etmez ve her hücre kendi mesafesini yazar.
+  const komsuTablosu = komsuTablosuKur(
+    { sku: veri.sku, komsular: seriListesi, ...(veri.seriAdi === undefined ? {} : { seriAdi: veri.seriAdi }) },
+    {
+      debi: s['t.debi'],
+      basinc: s['t.statik-basinc'],
+      guc: s['t.guc'],
+      ses: doldur(s['ses.etiket-lp'], { ad: s['t.ses'] }),
+      sesMesafeli: (m) => doldur(s['ses.etiket-lp-mesafe'], { ad: s['t.ses'], m: mesafeYaz(m, dil) }),
+      hucreMesafeli: mesafeli,
+      buModel: s['ds.bu-model'],
+      not: s['ds.en-yuksek-kademe'],
+    },
+  )
 
   return (
     <SayfaKabi tur="urun">
@@ -222,7 +256,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           {...(veri.marka === undefined ? {} : { marka: veri.marka })}
           gorseller={veri.gorseller}
           seriGorseli={veri.seriGorseli}
-          degerler={veri.kapakDegerleri.map((d) => ({ ad: d.kod === 'ses' && d.lp === true ? `${etiketOf.ses} · Lp 3 m` : etiketOf[d.kod], v: d.v, birim: d.birim }))}
+          degerler={veri.kapakDegerleri.map((d) => ({ ad: kapakAdi(d), v: d.v, birim: d.birim }))}
           adlar={veri.adlar}
           adresler={veri.adresler}
           komsular={veri.komsular}
@@ -311,14 +345,18 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
                 adresler={veri.adresler}
                 {...(veri.gorseller[0] === undefined ? {} : { foto: veri.gorseller[0] })}
                 hizlar={veri.ses.emisHizlari}
-                metin={sesMetni(dil)}
+                metin={sesMetni(dil, veri.ses.emisMesafe)}
               />
             )}
             {veri.ses.emisHizlari.length !== 1 ? null : (
-              <p style={{ margin: 0, fontSize: 'var(--size-overline)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{s['ses.deger-notu-katalog']}</p>
+              <p style={{ margin: 0, fontSize: 'var(--size-overline)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{sesDegerNotu(dil, veri.ses.emisMesafe)}</p>
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
-              <SectionHeading seviye={3} baslik={s['ds.ses-basinci-lp']} ek={s['ds.birim-ses']} />
+              <SectionHeading
+                seviye={3}
+                baslik={s['ds.ses-basinci-lp']}
+                ek={veri.ses.lp.mesafe.tur === 'tek' ? doldur(s['ses.baslik-mesafe'], { m: mesafeYaz(veri.ses.lp.mesafe.m, dil) }) : s['ds.birim-ses']}
+              />
               {sesTablosu(veri.ses.lp)}
             </div>
             {veri.ses.lw === null ? null : (
@@ -417,7 +455,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
 export async function modelGovdesiVarsa({ dil, slug, tur }: { dil: Dil; slug: string; tur: SayfaTuru }): Promise<ReactElement | null> {
   if (tur !== 'urun') return null
   const s = sozluk(dil)
-  const veri = await modelSayfaVerisi(slug, dil, MODEL_YUKLEYICILERI, { evet: s['t.evet'], hayir: s['t.hayir'], hiz: (n) => doldur(s['ds.n-hiz'], { n: String(n) }), ustAileAdi: (ad) => doldur(s['ds.seri-kutu-ad'], { ad }) })
+  const veri = await modelSayfaVerisi(slug, dil, MODEL_YUKLEYICILERI, { evet: s['t.evet'], hayir: s['t.hayir'], hiz: (n) => doldur(s['ds.n-hiz'], { n: String(n) }), ustAileAdi: (ad) => doldur(s['ds.seri-kutu-ad'], { ad }), sesMesafeli: (v, m) => doldur(s['ses.hucre-mesafe'], { v, m: mesafeYaz(m, dil) }) })
   if (veri === null) return <ModelBulunamadi dil={dil} />
   return <ModelGovdesi dil={dil} veri={veri} />
 }

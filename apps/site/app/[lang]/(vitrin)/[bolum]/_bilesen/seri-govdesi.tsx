@@ -4,7 +4,7 @@ import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
-import { seriSayfasi, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
+import { seriSayfasi, seriSesGruplari, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
 import { seriEgriMetni, seriKartMetni, seriListeMetni, seriKesitMetni, seriMetniDoldur, seriSayfaMetni, seriSuzgecEtiketleri, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
 import { terimListesi } from '@/lib/katalog/sayfa/terimler'
@@ -220,7 +220,7 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
           {!kesitVar || veri.kayit?.kesit == null ? null : <SeriKesit kesit={veri.kayit.kesit} metin={seriKesitMetni(dil)} baslikYedek={m.yapi} />}
         </BolumYerTutucu>
         <BolumYerTutucu id="k-ses" etiket={m.ses} baslik={m.sesBaslik} {...yerTutucu}>
-          {sesVar ? <SeriSes dil={dil} ses={veri.ses} modeller={veri.modeller} metin={seriSesMetni(dil)} /> : null}
+          {sesVar ? <SeriSes dil={dil} gruplar={seriSesGruplari(veri.ses).map((g) => ({ ...g, metin: seriSesMetni(dil, g.mesafe) }))} modeller={veri.modeller} /> : null}
         </BolumYerTutucu>
         {/* Fan performansı (SR-65..70): seri kipinde model seçici yok; varsayılan model sıralı listedeki eğrisi olan ilk modeldir ve adı başlığın altında durur. Eğri yoksa yer tutucu. */}
         <BolumYerTutucu id="k-performans" baslik={m.performans} {...(veri.egri === null ? {} : { alt: <SeriEgriEtiketi varsayilanAd={veri.egri.ad} /> })} {...yerTutucu}>

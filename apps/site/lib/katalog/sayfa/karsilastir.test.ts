@@ -218,11 +218,21 @@ describe('karsilastirVerisi', () => {
   })
 
   it('kayıtlı eğri yoksa en yüksek kademenin P-Q eğrisi kullanılır; kayıtlı eğri varken kademe okunmaz', async () => {
-    const kademe = (n: number, pq: string): KatalogModelKademe => ({ id: `kd${n}`, model_id: 'm-3', kademe_no: n, etiket_tr: null, etiket_en: null, guc_w: null, akim_a: null, devir_dk: null, debi_m3h: null, basinc_pa: null, ses_lp_dba: null, egri_pq: JSON.parse(pq), egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: null })
+    const kademe = (n: number, pq: string): KatalogModelKademe => ({ id: `kd${n}`, model_id: 'm-3', kademe_no: n, etiket_tr: null, etiket_en: null, guc_w: null, akim_a: null, devir_dk: null, debi_m3h: null, basinc_pa: null, ses_lp_dba: null, ses_lp_mesafe_m: null, egri_pq: JSON.parse(pq), egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: null })
     const kademeler = vi.fn(async () => [kademe(1, '[[0,10],[5,1]]'), kademe(2, '[[0,20],[9,2]]')])
     const v = await karsilastirVerisi(['VRT-1', 'VRT-3'], 'tr', yukleyiciler({ kademeler }), ETIKET)
     expect(v.egriler.map((e) => e.noktalar)).toEqual([[[0, 150], [130, 75], [260, 1]], [[0, 20], [9, 2]]])
     expect(kademeler).toHaveBeenCalledTimes(1)
+  })
+
+  it('ses (URN-341): öneri özeti yalnız teknik noise_lpa_3m_db (3 m) değerini okur; 2 m ölçülü kademe Lp\'si bu yüzeye girmez, yarıştırılmaz', async () => {
+    const iki = (n: number, dba: number): KatalogModelKademe => ({ id: `kd${n}`, model_id: 'm-5', kademe_no: n, etiket_tr: null, etiket_en: null, guc_w: null, akim_a: null, devir_dk: null, debi_m3h: null, basinc_pa: null, ses_lp_dba: dba, ses_lp_mesafe_m: 2, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: null })
+    const kardes = model({ id: 'm-5', sku: 'VRT-5', ad_tr: 'Lineo K', ad_en: 'Lineo K EN', slug_tr: 'lineo-k', slug_en: 'lineo-k-en', teknik: { max_delivery_m3h: 300, noise_lpa_3m_db: 31.5 } })
+    const kademeler = vi.fn(async () => [iki(1, 22.7)])
+    const v = await karsilastirVerisi(['VRT-1'], 'tr', yukleyiciler({ kademeler, aileModelleri: async () => [A, kardes] }), ETIKET)
+    const ozet = v.oneri.find((o) => o.sku === 'VRT-5')?.ozet ?? ''
+    expect(ozet).toContain('31,5')
+    expect(JSON.stringify(v)).not.toMatch(/22[.,]7/)
   })
 
   it('foto: model fotoğrafı, seri türü sayılmaz; hiç yoksa seri kapağı', async () => {

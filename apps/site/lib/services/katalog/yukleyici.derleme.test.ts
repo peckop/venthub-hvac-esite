@@ -43,7 +43,7 @@ const gorsel = (n: number, modelNo: number, sira: number): SatirVerisi => ({
 })
 const kademe = (modelNo: number, no: number): SatirVerisi => ({
   id: `kd-${modelNo}-${no}`, model_id: `mo-${modelNo}`, kademe_no: no, etiket_tr: null, etiket_en: null, guc_w: 10 * no, akim_a: null, devir_dk: null, debi_m3h: 100 * no,
-  basinc_pa: null, ses_lp_dba: null, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: 'statik', kalite: 'B', ...ICLER,
+  basinc_pa: null, ses_lp_dba: null, ses_lp_mesafe_m: null, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: 'statik', kalite: 'B', ...ICLER,
 })
 
 const kalici = sahteNextOnbellegi()

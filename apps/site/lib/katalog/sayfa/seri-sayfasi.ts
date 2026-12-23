@@ -23,6 +23,7 @@ import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { enBuyukEgrili } from './seri-egri-oneri'
 import { otekiSeriler, turOzeti, type TurOzeti } from './tur-ozeti'
 import { SES_ANAHTARLARI } from './ses-alani'
+import { mesafeOku, mesafeyeGoreAyir } from './ses-mesafe'
 
 /** Katalog sayfa atıfı "(s.10)" görünmez (prototip `sayfaSil`); veri değişmez, yalnız gösterimde ayıklanır. */
 function tanimAyikla(tanim: string | null): string | null {
@@ -77,7 +78,7 @@ export interface SeriYukleyicileri {
 export type ModelEgriKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'egri_pq'> & { model_id: string }
 
 /** Ses tablosunun okuduğu kademe alanları. */
-export type SesKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'ses_lp_dba'>
+export type SesKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'ses_lp_dba' | 'ses_lp_mesafe_m'>
 
 /** Toplu okumanın satırı: kademe alanları + hangi modele ait olduğu. */
 export type ModelSesKademesi = SesKademesi & { model_id: string }
@@ -134,13 +135,23 @@ export interface SeriOzeti {
   basinc: string | null
 }
 
-/** Ses tablosu satırı (DS `SoundTable` sözleşmesi): hız kademesi başına katalog ses basıncı (Lp, 3 m). */
+/**
+ * Ses tablosu satırı (DS `SoundTable` sözleşmesi): hız kademesi başına katalog ses basıncı (Lp). `mesafe`: o kademenin ölçüm mesafesi (m, kademe satırındaki
+ * `ses_lp_mesafe_m`; `null` = bilinmiyor). Sabit "3 m" varsayımı yoktur (URN-341); farklı mesafeler aynı tabloya girmez (`seriSesGruplari`).
+ */
 export interface SeriSesModeli {
   sku: string
   ad: string
   foto?: string
   href?: string
-  hizlar: Array<{ ad: string; db: number }>
+  hizlar: Array<{ ad: string; db: number; mesafe: number | null }>
+}
+
+/** Aynı ölçüm mesafesindeki ses satırları: her grup ayrı `SoundTable`dır (kendi ölçeği, "en sessizi" cümlesi, sırası ve mesafe notu). */
+export interface SeriSesGrubu {
+  /** Grubun ortak mesafesi (m); `null` = mesafesi bilinmeyen kademeler (not mesafe iddia etmez). */
+  mesafe: number | null
+  modeller: SeriSesModeli[]
 }
 
 export interface SeriKonumOgesi {
@@ -369,7 +380,7 @@ export function seriSesModelleri(
   for (const { model, kademeler } of girdi) {
     const hizlar = [...kademeler]
       .sort((a, b) => a.kademe_no - b.kademe_no)
-      .flatMap((k) => (typeof k.ses_lp_dba === 'number' && Number.isFinite(k.ses_lp_dba) ? [{ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), db: k.ses_lp_dba }] : []))
+      .flatMap((k) => (typeof k.ses_lp_dba === 'number' && Number.isFinite(k.ses_lp_dba) ? [{ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), db: k.ses_lp_dba, mesafe: mesafeOku(k.ses_lp_mesafe_m) }] : []))
     if (hizlar.length === 0) continue
     const satir: SeriSesModeli = { sku: model.sku, ad: model.ad, hizlar }
     const foto = model.gorseller[0]
@@ -378,6 +389,22 @@ export function seriSesModelleri(
     sonuc.push(satir)
   }
   return sonuc
+}
+
+/**
+ * Ses satırlarını ölçüm mesafesine göre gruplar (URN-341): her mesafe kendi tablosudur. 2 m'de ölçülen Lp 3 m'dekinden yüksek çıkar; ikisi aynı ölçekte
+ * ve aynı sırada durursa "en sessizi" cümlesi ve sıralama yanlış iddia olur. Mesafesi bilinmeyen kademeler ayrı (en sondaki) gruptur ve not mesafe yazmaz;
+ * bir model birden çok mesafede kademe taşıyorsa her grupta yalnız o mesafenin kademeleriyle görünür. Tablo çizilmeyecek grup (hiçbir modelde ≥2 hız yok) düşer.
+ */
+export function seriSesGruplari(ses: readonly SeriSesModeli[]): SeriSesGrubu[] {
+  const mesafeler = mesafeyeGoreAyir(ses.flatMap((m) => m.hizlar), (h) => h.mesafe).map((g) => g.m)
+  return mesafeler.flatMap((mesafe): SeriSesGrubu[] => {
+    const modeller = ses.flatMap((m): SeriSesModeli[] => {
+      const hizlar = m.hizlar.filter((h) => h.mesafe === mesafe)
+      return hizlar.length === 0 ? [] : [{ ...m, hizlar }]
+    })
+    return modeller.some((m) => m.hizlar.length >= 2) ? [{ mesafe, modeller }] : []
+  })
 }
 
 /**
@@ -520,7 +547,7 @@ export async function seriSayfasi(
     ozet: seriOzeti(cifter.map((c) => ({ olcu: c.olcu })), dil),
     ozetSayi: seriOzetiSayi(cifter.map((c) => ({ olcu: c.olcu }))),
     ses,
-    sesTablosuVar: ses.some((m) => m.hizlar.length >= 2),
+    sesTablosuVar: seriSesGruplari(ses).length > 0,
     egri:
       egriModeli === undefined
         ? null

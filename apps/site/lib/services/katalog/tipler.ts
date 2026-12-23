@@ -325,6 +325,7 @@ export const KADEME_KOLONLARI = [
   'debi_m3h',
   'basinc_pa',
   'ses_lp_dba',
+  'ses_lp_mesafe_m',
   'egri_pq',
   'egri_pw',
   'ses_lw',
@@ -332,8 +333,11 @@ export const KADEME_KOLONLARI = [
   'basinc_turu',
 ] as const satisfies Kolonlar<'katalog_model_kademe'>
 
-/** Seri sayfasının ses tablosu için toplu kademe okuması (URN-260): yalnız model, sıra, iki dilin etiketi ve Lp (eğri ve güç yok). */
-export const SES_KADEME_KOLONLARI = ['model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'ses_lp_dba'] as const satisfies Kolonlar<'katalog_model_kademe'>
+/**
+ * Seri sayfasının ses tablosu için toplu kademe okuması (URN-260): yalnız model, sıra, iki dilin etiketi, Lp ve Lp'nin ölçüm mesafesi (eğri ve güç yok).
+ * `ses_lp_mesafe_m` (URN-341): vitrin mesafeyi sabit "3 m" yazmaz, kademe satırından okur (`null` = bilinmiyor, mesafe yazılmaz).
+ */
+export const SES_KADEME_KOLONLARI = ['model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'ses_lp_dba', 'ses_lp_mesafe_m'] as const satisfies Kolonlar<'katalog_model_kademe'>
 
 /** Seri sayfasının "Fan performansı" bölümü için toplu kademe okuması (URN-278): yalnız model, sıra, iki dilin etiketi ve P-Q eğrisi (ses ve güç yok). */
 export const EGRI_KADEME_KOLONLARI = ['model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'egri_pq'] as const satisfies Kolonlar<'katalog_model_kademe'>

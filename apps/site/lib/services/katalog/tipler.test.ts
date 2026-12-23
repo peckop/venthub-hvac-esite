@@ -145,7 +145,7 @@ describe('kademe, SSS ve vitrin ayarı seçimleri (URN-195)', () => {
   it('kademe: ölçü ve eğri kolonları var; iç kaynak yok, kolonlar kademe_no ile kimliği içerir', () => {
     const kolonlar = VITRIN_SECIMLERI.kademe.kolonlar as readonly string[]
     expect(VITRIN_SECIMLERI.kademe.tablo).toBe('katalog_model_kademe')
-    for (const beklenen of ['id', 'model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'guc_w', 'akim_a', 'devir_dk', 'debi_m3h', 'basinc_pa', 'ses_lp_dba', 'egri_pq', 'egri_pw', 'ses_lw', 'ses_lp', 'basinc_turu']) {
+    for (const beklenen of ['id', 'model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'guc_w', 'akim_a', 'devir_dk', 'debi_m3h', 'basinc_pa', 'ses_lp_dba', 'ses_lp_mesafe_m', 'egri_pq', 'egri_pw', 'ses_lw', 'ses_lp', 'basinc_turu']) {
       expect(kolonlar, beklenen).toContain(beklenen)
     }
     for (const yasak of ['kaynak', 'durum', 'tenant_id', 'created_at', 'updated_at']) expect(kolonlar, yasak).not.toContain(yasak)

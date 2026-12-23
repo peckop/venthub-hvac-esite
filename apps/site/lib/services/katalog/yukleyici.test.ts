@@ -81,7 +81,7 @@ const BOLUM: SatirVerisi = { id: 'bo-1', alan_id: 'u-1', kod: 'banyo', sira: 0, 
 const KALEM: SatirVerisi = { id: 'kl-1', bolum_id: 'bo-1', aile_id: 'a-l', sira: 0, haric: false, ...ICLER }
 const KADEME: SatirVerisi = {
   id: 'kd-1', model_id: 'mo-1', kademe_no: 1, etiket_tr: 'En düşük', etiket_en: 'Lowest', guc_w: 12, akim_a: null, devir_dk: null, debi_m3h: 180, basinc_pa: null,
-  ses_lp_dba: 28, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: 'statik', kalite: 'B', ...ICLER,
+  ses_lp_dba: 28, ses_lp_mesafe_m: 2, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: 'statik', kalite: 'B', ...ICLER,
 }
 /** `React.cache` argümanları kimlikle karşılaştırır: aynı render'da aynı dizi örneği tek okuma sayılır (liste testi bunu ölçer). */
 const SERI_MODEL_KIMLIKLERI: readonly string[] = ['mo-1']
@@ -280,15 +280,16 @@ describe('yükleyici sarmalı', () => {
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
   })
 
-  it('seriSesKademeleriYukle (URN-260): TEK sorgu, yalnız model_id/kademe_no/etiketler/ses_lp_dba; Lp boş satır ve başka model gelmez; boş liste sorgu atmaz', async () => {
+  it('seriSesKademeleriYukle (URN-260, URN-341): TEK sorgu, yalnız model_id/kademe_no/etiketler/ses_lp_dba/ses_lp_mesafe_m; Lp boş satır ve başka model gelmez; boş liste sorgu atmaz', async () => {
     const bos = { ...KADEME, id: 'kd-2', kademe_no: 2, ses_lp_dba: null }
-    const baska = { ...KADEME, id: 'kd-3', model_id: 'mo-2', kademe_no: 1, ses_lp_dba: 31 }
+    const baska = { ...KADEME, id: 'kd-3', model_id: 'mo-2', kademe_no: 1, ses_lp_dba: 31, ses_lp_mesafe_m: null }
     const dis = { ...KADEME, id: 'kd-4', model_id: 'mo-9', kademe_no: 1, ses_lp_dba: 40 }
     sahte = sahteVeritabani({ tablolar: { ...TABLOLAR, katalog_model_kademe: [KADEME, bos, baska, dis] } })
     okumaIstemcisi.mockImplementation(() => sahte.istemci)
     const satirlar = await yukleyici.seriSesKademeleriYukle(['mo-2', 'mo-1'], 'tr')
-    expect(satirlar.map((s) => [s.model_id, s.kademe_no, s.ses_lp_dba])).toEqual([['mo-1', 1, 28], ['mo-2', 1, 31]])
-    expect(Object.keys(satirlar[0] ?? {}).sort()).toEqual(['etiket_en', 'etiket_tr', 'kademe_no', 'model_id', 'ses_lp_dba'])
+    // Ölçüm mesafesi kademe satırından okunur (URN-341): 2 m ve bilinmeyen (null) ayrı gelir, sabit 3 m yok.
+    expect(satirlar.map((s) => [s.model_id, s.kademe_no, s.ses_lp_dba, s.ses_lp_mesafe_m])).toEqual([['mo-1', 1, 28, 2], ['mo-2', 1, 31, null]])
+    expect(Object.keys(satirlar[0] ?? {}).sort()).toEqual(['etiket_en', 'etiket_tr', 'kademe_no', 'model_id', 'ses_lp_dba', 'ses_lp_mesafe_m'])
     // İki model, TEK sorgu (model başına değil).
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_model_kademe'])
     sahte.cagrilar.length = 0

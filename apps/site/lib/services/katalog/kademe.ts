@@ -32,8 +32,8 @@ export async function seriEgriKademeleri(supabase: SupabaseClient<Database>, mod
 
 /**
  * Bir serinin modellerinin Lp değeri DOLU kademeleri TEK sorguda (URN-260, seri sayfası ses tablosu): model başına ayrı okuma (61 modelli
- * seride 61 eşzamanlı sorgu) yerine `model_id in (…)`. Yalnız model, kademe_no, iki dilin etiketi ve `ses_lp_dba`; `ses_lp_dba` boş satır
- * gelmez (tabloya girmez). Sıra `(model_id, kademe_no)`. Boş kimlik listesi sorgu atmadan boş liste verir.
+ * seride 61 eşzamanlı sorgu) yerine `model_id in (…)`. Yalnız model, kademe_no, iki dilin etiketi, `ses_lp_dba` ve Lp'nin ölçüm mesafesi (`ses_lp_mesafe_m`, URN-341;
+ * boş = bilinmiyor); `ses_lp_dba` boş satır gelmez (tabloya girmez). Sıra `(model_id, kademe_no)`. Boş kimlik listesi sorgu atmadan boş liste verir.
  */
 export async function seriSesKademeleri(supabase: SupabaseClient<Database>, modelIdleri: readonly string[]): Promise<KatalogSesKademesi[]> {
   if (modelIdleri.length === 0) return []

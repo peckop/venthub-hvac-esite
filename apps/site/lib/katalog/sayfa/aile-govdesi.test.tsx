@@ -34,7 +34,7 @@ function detay(ad: string, adres: string, modeller: SeriModeli[], ses: number, e
     ustAile: { ad: 'Lineo' }, modelSayisi: modeller.length, modeller, sutunlar: ['debi'], suzgecler: [{ id: 'cap', baslik: 'Kanal çapı (mm)', secenekler: [{ deger: 100, ad: '100', n: 1 }, { deger: 200, ad: '200', n: 1 }] }],
     ozet: { ses: String(ses).replace('.', ','), cap: 'Ø100–200', debi: '2.590', basinc: '559' },
     ozetSayi: { ses, capAlt: 100, capUst: 200, debi: 2590, basinc: 559 },
-    ses: [{ sku: modeller[0]?.sku ?? '', ad: modeller[0]?.ad ?? '', hizlar: [{ ad: '1', db: ses }, { ad: '3', db: ses + 8 }] }],
+    ses: [{ sku: modeller[0]?.sku ?? '', ad: modeller[0]?.ad ?? '', hizlar: [{ ad: '1', db: ses, mesafe: null }, { ad: '3', db: ses + 8, mesafe: null }] }],
     sesTablosuVar: true, egri: null, ailedekiler: [], tur: { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', seriSayisi: 6, otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/ca-es' }] },
     olcu: null, kayit: null, kasalar: [], ...ek,
   }
@@ -116,6 +116,28 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     expect(makaleler[2]?.querySelector('[data-al-ozet]')).toBeNull()
     expect(metin()).toContain('Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)')
     expect(screen.getAllByText('Lineo ürünleri').length).toBeGreaterThan(0)
+  })
+
+  it('ses çubukları kartı: başlıktaki ölçüm mesafesi kademe satırından gelir (URN-341): 2 m, 3 m, boş (yalnız "Ø100", sabit "3 m, serbest alan" yok), karışık (kart yok)', () => {
+    const mesafeli = (m0: number | null, m1: number | null): AileSayfasi => {
+      const hiz = (d: SeriSayfasi, m: number | null): Partial<SeriSayfasi> => ({ ses: [{ sku: d.modeller[0]?.sku ?? '', ad: d.modeller[0]?.ad ?? '', hizlar: [{ ad: '1', db: 20, mesafe: m }, { ad: '3', db: 28, mesafe: m }] }] })
+      const d0 = { ...D0, ...hiz(D0, m0) }
+      const d1 = { ...D1, ...hiz(D1, m1) }
+      return aile(ICERIK, { detay: [d0, d1, D2] })
+    }
+    const baslikSes = (): string => document.getElementById('k-ses')?.textContent ?? ''
+    ciz(mesafeli(2, 2))
+    expect(baslikSes()).toContain('Ø100 · 2 m')
+    cleanup()
+    ciz(mesafeli(3, 3))
+    expect(baslikSes()).toContain('Ø100 · 3 m')
+    cleanup()
+    ciz(mesafeli(null, null))
+    expect(baslikSes()).toContain('Ø100')
+    expect(baslikSes()).not.toMatch(/Ø100 · \d|serbest alan|free field/)
+    cleanup()
+    ciz(mesafeli(2, 3))
+    expect(document.getElementById('k-ses')).toBeNull()
   })
 
   it('fark tablosu, ses çubukları (en sessiz koyu), fan performansı, SSS ve "öteki seriler" en sonda', () => {

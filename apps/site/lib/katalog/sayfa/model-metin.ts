@@ -2,6 +2,7 @@ import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { KART_SUTUN_KODLARI } from './kart-ozellikleri'
 import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
+import { mesafeYaz } from './ses-mesafe'
 
 /**
  * Model sayfasının istemci uçlarına giden sözlük parçaları (TSR-150 MD). SUNUCU tarafıdır; `'use client'` dosyası bunu içe almaz
@@ -161,7 +162,14 @@ const parca = (dil: Dil, anahtarlar: readonly SozlukAnahtari[]): Record<string, 
 
 export const kapakMetni = (dil: Dil): Record<string, string> => parca(dil, [...KAPAK_ANAHTARLARI, ...KONUM_ANAHTARLARI])
 export const egriMetni = (dil: Dil): Record<string, string> => parca(dil, EGRI_ANAHTARLARI)
-/** `SoundTable` notunu (`ds.ses-deger-notu`, "3 m" yazar) uzaklık söylemeyen katalog notuyla değiştirir: ölçülmemiş uzaklık yazılmaz. */
-export const sesMetni = (dil: Dil): Record<string, string> => ({ ...parca(dil, SES_ANAHTARLARI), 'ds.ses-deger-notu': sozluk(dil)['ses.deger-notu-katalog'] })
+/**
+ * `SoundTable` notu: `ds.ses-deger-notu` her modele "3 m" yazar (prototip), burada kullanılmaz. Mesafe kademe satırından bilinir ve ORTAKSA (`mesafe`)
+ * not onu yazar ("… {m} m uzaklıkta verilmiştir", URN-341); bilinmiyorsa ya da karışıksa (`null`) uzaklık söylemeyen katalog notu: ölçülmemiş uzaklık yazılmaz.
+ */
+export function sesDegerNotu(dil: Dil, mesafe: number | null): string {
+  const s = sozluk(dil)
+  return mesafe === null ? s['ses.deger-notu-katalog'] : s['ses.deger-notu-mesafe'].split('{m}').join(mesafeYaz(mesafe, dil))
+}
+export const sesMetni = (dil: Dil, mesafe: number | null = null): Record<string, string> => ({ ...parca(dil, SES_ANAHTARLARI), 'ds.ses-deger-notu': sesDegerNotu(dil, mesafe) })
 export const listeMetni = (dil: Dil): Record<string, string> => parca(dil, [...LISTE_ANAHTARLARI, ...MODEL_SATIRI_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
 export const konumMetni = (dil: Dil): Record<string, string> => parca(dil, KONUM_ANAHTARLARI)
