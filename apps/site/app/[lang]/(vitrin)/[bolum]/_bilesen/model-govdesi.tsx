@@ -299,7 +299,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         </section>
         )}
         {teknikVar ? (
-          <section id={bolumKimligi.teknik} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+          <section id={bolumKimligi.teknik} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', paddingBottom: veri.teknik.length > 0 ? 'var(--bosluk-16)' : undefined /* TSR-235: prototipte son gruptan sonra 16 px boş paragraf */ }}>
             <SectionHeading baslik={s['t.teknik-ozellikler']} />
             {/* Prototip Urun.dc.html (MD-30/31/32): önce "Hızlara göre" tablosu, sonra Ölçüler; hız tablosu yoksa Ölçüler başlığın hemen altındadır. Sekme çubuğundaki Ölçüler çipi bu alt gruba kaydırır. */}
             {kademeSatirlari.length === 0 ? null : (
@@ -321,7 +321,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
               </div>
             )}
             {veri.teknik.map((g) => (
-              <div key={g.kod} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+              <div key={g.kod} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' /* TSR-235: grup başlığı ile ızgara arası prototipte 16 (blok başına +8) */ }}>
                 <SectionHeading seviye={3} baslik={g.ad} />
                 <ModelOzellikIzgarasi satirlar={g.satirlar.map((r) => ({ ad: r.ad, v: r.v }))} />
               </div>

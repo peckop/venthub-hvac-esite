@@ -73,7 +73,7 @@ function aile(icerik: AileSayfasi['icerik'], ek: Partial<AileSayfasi> = {}): Ail
 function ciz(veri: AileSayfasi, dil: 'tr' | 'en' = 'tr', mobil = false) {
   return render(
     <OlcuBaglam.Provider value={mobil}>
-      <AileGovdesi dil={dil} veri={veri} />
+      <AileGovdesi dil={dil} veri={veri} katalogHazir />
     </OlcuBaglam.Provider>,
   )
 }

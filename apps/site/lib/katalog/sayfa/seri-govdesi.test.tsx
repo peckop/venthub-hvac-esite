@@ -4,6 +4,7 @@ import { axe } from 'vitest-axe'
 import { SeriBulunamadi, SeriGovdesi, markasizAd, seriGeriOgesi, seriGovdesiVarsa } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/seri-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
+import type { KatalogKipiModeli } from './katalog-kipi'
 import { olcuCizimiOku } from './olcu-cizimi'
 import { seriKaydiOku } from './seri-kaydi'
 import type { SeriSayfasi } from './seri-sayfasi'
@@ -48,10 +49,11 @@ const VERI: SeriSayfasi = {
   kayit: null,
 }
 
-function ciz(mobil = false, veri: SeriSayfasi = VERI, dil: 'tr' | 'en' = 'tr') {
+/** `havuz`: katalog modu eşleme havuzu (ailenin bütün serileri); `null` = aile okunamadı (düğme çizilmez). */
+function ciz(mobil = false, veri: SeriSayfasi = VERI, dil: 'tr' | 'en' = 'tr', havuz: readonly KatalogKipiModeli[] | null = []) {
   return render(
     <OlcuBaglam.Provider value={mobil}>
-      <SeriGovdesi dil={dil} veri={veri} />
+      <SeriGovdesi dil={dil} veri={veri} katalogHazir {...(havuz === null ? {} : { katalogHavuzu: havuz })} />
     </OlcuBaglam.Provider>,
   )
 }
@@ -567,11 +569,22 @@ describe('SeriGovdesi', () => {
     })
 
     it('katalog sayfası var: "Katalog modu" düğmesi çizilir (iki dilde sözlükten)', () => {
-      ciz(false, { ...VERI, katalogSayfasiVar: true })
+      const katalogluVeri: SeriSayfasi = { ...VERI, katalogSayfasiVar: true, katalogBasligi: 'Lineo kataloğu', katalogSayfalari: { tablo: 5, egri: 6 } }
+      ciz(false, katalogluVeri)
       expect(katalogDugmesiVar()).toBe(true)
       cleanup()
-      ciz(false, { ...VERI, katalogSayfasiVar: true }, 'en')
+      ciz(false, katalogluVeri, 'en')
       expect(screen.queryByRole('button', { name: 'Catalogue mode' })).not.toBeNull()
+    })
+
+    it('Lineo ES (aile kataloğu var, serinin sayfa eşlemesi yok): düğme çizilir; aile okunamadıysa (havuz yok) düğme çizilmez', () => {
+      const eslemesiz: SeriSayfasi = { ...VERI, katalogSayfasiVar: true, katalogBasligi: 'Lineo kataloğu' }
+      ciz(false, eslemesiz)
+      expect(katalogDugmesiVar()).toBe(true)
+      cleanup()
+      ciz(false, eslemesiz, 'tr', null)
+      expect(katalogDugmesiVar()).toBe(false)
+      expect(document.body.textContent).not.toContain('Katalog modu')
     })
 
     it('Lineo ES / Torrette gibi seri (eğri yok, katalog yok): kapakta yalnız "Modeller ↓" kalır', () => {

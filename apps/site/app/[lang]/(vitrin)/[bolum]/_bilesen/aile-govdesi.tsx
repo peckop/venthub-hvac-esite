@@ -19,6 +19,8 @@ import { AileUst, type AileUstSeri } from './aile-ust'
 import { BolumSutunu } from './bolum-sutunu'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { SayfaKabi } from './liste-bolumleri'
+import { katalogKipiModelleri } from '@/lib/katalog/sayfa/katalog-kipi'
+import { katalogKipiHazirla, katalogKipiHazirMi, KatalogKipiSar } from './katalog-kipi-yuva'
 import { YapisalVeri } from './yapisal-veri'
 import { koleksiyonVerisi, konumYoluVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
 import { markasizAd } from './seri-govdesi'
@@ -53,7 +55,9 @@ export async function aileGovdesiVarsa({ dil, slug, adres, tur }: AileGovdesiGir
   const [veri, agac] = await Promise.all([aileSayfasi(slug, adres, dil, AILE_YUKLEYICILERI), agacVerisi(dil, adres)])
   // Aile kipi en az iki seri ister (tek serili aile seri kipine düşer, SR-31); okunamayan aile genel gövdede kalır.
   if (veri === null || veri.seriler.length < 2) return null
-  return <AileGovdesi dil={dil} veri={veri} agac={agac} />
+  // Katalog modu (URN-324, KM-1): zemin görselleri hazır değilse düğme çizilmez.
+  const katalogHazir = veri.icerik?.katalogModu != null && (await katalogKipiHazirMi(dil))
+  return <AileGovdesi dil={dil} veri={veri} agac={agac} katalogHazir={katalogHazir} />
 }
 
 /** Bölüm kabı: verisi olan bölümün başlığı ve gövdesi; veri yoksa çağıran bu kabı hiç çağırmaz. */
@@ -66,7 +70,7 @@ function Bolum({ id, baslik, etiket, alt, children, baslikGovdede = false }: { i
   )
 }
 
-export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSayfasi; agac?: KategoriAgacVerisi | null }) {
+export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { dil: Dil; veri: AileSayfasi; agac?: KategoriAgacVerisi | null; katalogHazir?: boolean }) {
   const m = seriSayfaMetni(dil)
   const s = sozluk(dil)
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
@@ -107,6 +111,8 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
   const aksesuarVar = detay.some((d) => d.kayit?.aksesuar != null)
   const sssVar = icerik !== null && icerik.sss.length > 0
   const katalogVar = icerik?.katalogModu != null
+  // Katalog modu (URN-324): düğme yalnız içerikte katalog modu varken ve zemin hazırken çizilir; havuz tüm alt serilerin modelleridir.
+  const katalogYuvasi = katalogKipiHazirla({ dil, hazir: katalogHazir && katalogVar, baslik: aileMetni(icerik?.katalogModu?.baslik, dil) ?? undefined, modeller: katalogKipiModelleri(modeller, sutunlar) })
 
   // ---- kapak ----
   const kapakEtiketi = doldur(s['ds.aile-etiket'], { ad: veri.ad, n: String(veri.seriler.length) })
@@ -122,7 +128,7 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
   // B-8: kapak seri kartı makale varsa `#seri-<kod>` çapasına, yoksa doğrudan seri sayfasına gider (ölü çapa yok).
   const kapakSeriler: AileUstSeri[] = veri.seriler.map((x, i) => {
     const d = detay[i]
-    return { ad: seriAdlari[i] ?? x.ad, kisa: d === undefined ? null : seriKartiKisaMetni(d, dil), href: ozetVar ? `#seri-${x.kod}` : x.adres }
+    return { ad: seriAdlari[i] ?? x.ad, kisa: d === undefined ? null : seriKartiKisaMetni(d, dil), href: ozetVar ? `#seri-${x.kod}` : x.adres, ...(x.foto === undefined ? {} : { foto: { src: x.foto } }) }
   })
 
   const bolumler = [
@@ -184,6 +190,7 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
           konumYoluVerisi(konum, veri.adres),
         ]}
       />
+      <KatalogKipiSar yuva={katalogYuvasi}>
       <AileSecimSaglayici varsayilan={varsayilanSeri}>
       <AileSerit ad={veri.ad} konum={konum} geri={geri} bolumler={bolumler} metin={seriUstMetni(dil)} yoksa={{ 'k-olculer': olcuYoksa, 'k-aksesuar': aksesuarYoksa }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
@@ -203,6 +210,7 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
                 modellerDugmesi={`${m.modeller} ↓`}
                 performansDugmesi={egri === null ? null : `${s['ds.fan-performansi']} ↓`}
                 katalogDugmesi={katalogVar ? s['ds.katalog-modu'] : null}
+                katalogKipi={katalogYuvasi?.dugme ?? null}
                 terimler={terimler}
                 metin={seriUstMetni(dil)}
               />
@@ -288,6 +296,7 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
         />
       </div>
       </AileSecimSaglayici>
+      </KatalogKipiSar>
     </SayfaKabi>
   )
 }
