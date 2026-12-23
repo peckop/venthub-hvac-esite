@@ -7,9 +7,10 @@ import type { Dil } from '@/lib/dil'
 import { seriSayfasi, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
 import { seriEgriMetni, seriKartMetni, seriListeMetni, seriKesitMetni, seriMetniDoldur, seriSayfaMetni, seriSuzgecEtiketleri, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
+import { terimListesi } from '@/lib/katalog/sayfa/terimler'
 import { rotaAdresi } from '@/lib/rota'
-import { bosBolumGizleAcik, bosBolumleriSuz } from './bos-bolum-gizle'
-import { BOS_DEGER, BolumYerTutucu } from './bolum-yer-tutucu'
+import { bosBolumleriSuz } from './bos-bolum-gizle'
+import { BolumYerTutucu } from './bolum-yer-tutucu'
 import { SayfaKabi } from './liste-bolumleri'
 import { SeriEgri, SeriEgriEtiketi, SeriIhtiyacSaglayici } from './seri-ihtiyac'
 import { SeriAksesuarlari, SeriAyrintilari, SeriHangisi, SeriKesit, SeriSss } from './seri-kayit-bolumleri'
@@ -197,8 +198,7 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
           modellerDugmesi={`${m.modeller} ↓`}
           modellerHedefi="k-modeller"
           katalogDugmesi={veri.katalogSayfasiVar === true ? s['ds.katalog-modu'] : null}
-          bosDeger={BOS_DEGER}
-          bosGizle={bosBolumGizleAcik()}
+          terimler={terimListesi(dil, s['ds.rehberde-oku'])}
           metin={seriUstMetni(dil)}
         />
         {/* SR-32 / G-1: kapaktan sonraki bölümler 960 px'lik bölüm sütununda (1280 px ve üstü); prototip `data-bolum-sutun`. */}

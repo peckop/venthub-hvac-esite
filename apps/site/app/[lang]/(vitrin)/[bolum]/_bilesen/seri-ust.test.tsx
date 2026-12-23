@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { terimListesi } from '@/lib/katalog/sayfa/terimler'
 import { SeriSerit, SeriUst, type SeriUstProps } from './seri-ust'
 
 afterEach(cleanup)
@@ -26,17 +27,16 @@ const TEMEL: SeriUstProps = {
   modellerDugmesi: 'Modeller ↓',
   modellerHedefi: 'k-modeller',
   katalogDugmesi: 'Katalog modu',
-  bosDeger: '—',
   metin: METIN,
 }
 
 describe('SeriUst: prototipteki PageCover kapağı (TSR-183, SR-19, 21, 23, 28, 30)', () => {
-  it('h1 içinde üst etiket (marka · aile bağlantısı ›), seri adı ve alt başlık yer tutucusu', () => {
+  it('h1 içinde üst etiket (marka · aile bağlantısı ›) ve seri adı; alt başlık verisi yoksa "—" yer tutucusu çizilmez', () => {
     render(<SeriUst {...TEMEL} />)
     const h1 = screen.getByRole('heading', { level: 1 })
     expect(h1.textContent).toContain('Vortice · Lineo serisi · 4 ürün ›')
     expect(h1.textContent).toContain('Lineo Quiet')
-    expect(h1.textContent).toContain('—')
+    expect(h1.textContent).not.toContain('—')
     expect(within(h1).getByRole('link', { name: 'Lineo serisi · 4 ürün' }).getAttribute('href')).toBe('/tr/urunler/vortice-lineo-serisi')
   })
 
@@ -105,10 +105,59 @@ describe('SeriUst: prototipteki PageCover kapağı (TSR-183, SR-19, 21, 23, 28, 
     expect(container.textContent).not.toContain('Kanal çapı')
   })
 
-  it('metin yoksa "—" yer tutucusu; sayılar hiç yoksa sayı ızgarası çizilmez', () => {
+  it('URN-339 madde 9: metin yoksa paragraf ve "—" çizilmez; dört hücrenin hiçbiri yoksa sayı ızgarası da çizilmez', () => {
     const { container } = render(<SeriUst {...TEMEL} tanim={null} degerler={[]} />)
     expect(container.querySelector('[data-seri-sayilar]')).toBeNull()
-    expect(container.querySelector('p')?.textContent).toBe('—')
+    expect(container.querySelector('p')).toBeNull()
+    expect(container.textContent).not.toContain('—')
+  })
+
+  it('URN-339 madde 9: boş ya da yalnız boşluk değer hücresi çizilmez, dolu hücreler kalır (auto-fit ızgara)', () => {
+    const { container } = render(
+      <SeriUst
+        {...TEMEL}
+        degerler={[
+          { e: 'En düşük ses', v: '28 dB(A)' },
+          { e: 'Kanal çapı', v: '  ' },
+          { e: 'En yüksek debi', v: '' },
+          { e: 'En yüksek basınç', v: '120 Pa' },
+        ]}
+      />,
+    )
+    const hucre = container.querySelectorAll('[data-seri-sayilar] > div')
+    expect(hucre.length).toBe(2)
+    expect(container.textContent).toContain('120 Pa')
+    expect(container.textContent).not.toContain('En yüksek debi')
+    expect((container.querySelector('[data-seri-sayilar]') as HTMLElement).style.gridTemplateColumns).toContain('auto-fit')
+  })
+
+  it('URN-339 madde 9: dört hücre de doluysa dördü çizilir', () => {
+    const { container } = render(
+      <SeriUst
+        {...TEMEL}
+        degerler={[
+          { e: 'a', v: '1' },
+          { e: 'b', v: '2' },
+          { e: 'c', v: '3' },
+          { e: 'd', v: '4' },
+        ]}
+      />,
+    )
+    expect(container.querySelectorAll('[data-seri-sayilar] > div').length).toBe(4)
+  })
+
+  it('URN-339 madde 10 (TSR-217): metinde terim kutusu çıkar; "EC", "karışık akışlı" eş yazımı; rehber bağlantısı rehber adresiyle', () => {
+    const terimler = terimListesi('tr', 'Rehberde oku →')
+    const { container } = render(<SeriUst {...TEMEL} tanim="EC motorlu, karışık akışlı kanal fanı." terimler={terimler} />)
+    expect(screen.getByRole('button', { name: 'EC' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'karışık akışlı' })).toBeTruthy()
+    const bag = Array.from(container.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'Rehberde oku →')
+    expect(bag?.getAttribute('href')).toBe('/tr/bilgi-merkezi/radyal-fan-mi-aksiyel-fan-mi')
+  })
+
+  it('URN-339 madde 10: terimler verilmezse metin düz kalır (kutu yok)', () => {
+    render(<SeriUst {...TEMEL} tanim="EC motorlu kanal fanı." />)
+    expect(screen.queryByRole('button', { name: 'EC' })).toBeNull()
   })
 
   it('SR-14/15: kapak şerit çizmez (şerit SeriSerit ile ağaçlı yerleşimin dışında çizilir); kapağın kökü kapaktır', () => {

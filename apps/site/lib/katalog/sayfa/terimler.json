@@ -1,0 +1,15 @@
+{
+ "_damga": "Terim sözlüğü (Recep 11-01; 11-24 Recep: terim \"karma akışlı\", karışık akışlı eş yazım). GEÇİCİ tanımlar: katalog ifadelerinden (Vortice LINEO, Mayıs 2026) DS tarafından; kesin metni DESIGN-İÇERİK yazar. Bileşen: TermText.",
+ "tr": [
+  { "terim": "karma akışlı", "esler": ["karışık akışlı", "mixed flow"], "tanim": "Hava pervaneden hem eksen boyunca hem dışa doğru çıkar; aksiyel fanın yüksek debisini santrifüj fanın yüksek basıncıyla birleştirir.", "rehber": "radyal-aksiyel-fan-secimi" },
+  { "terim": "EC", "tanim": "Elektronik komütasyonlu motor. Hız 0–10 V sinyaliyle kademesiz ayarlanır; aynı işte AC motordan daha az güç çeker." },
+  { "terim": "0–10 V", "esler": ["0-10 V"], "tanim": "Fan hızını uzaktan ayarlamak için kullanılan standart kumanda sinyali: düşük gerilim düşük hız, 10 V en yüksek hız." },
+  { "terim": "dB(A)", "tanim": "İnsan kulağının duyarlılığına göre ağırlıklandırılmış ses seviyesi. Her 10 dB(A) artış, sesi yaklaşık iki kat yüksek duyurur.", "rehber": "sessiz-fan-secimi" }
+ ],
+ "en": [
+  { "terim": "mixed flow", "esler": ["mixed-flow"], "tanim": "Air leaves the impeller both along the axis and outward, combining the high airflow of an axial fan with the high pressure of a centrifugal fan.", "rehber": "radyal-aksiyel-fan-secimi" },
+  { "terim": "EC", "tanim": "Electronically commutated motor. Speed is set steplessly by a 0–10 V signal; it draws less power than an AC motor for the same duty." },
+  { "terim": "0–10 V", "esler": ["0-10 V"], "tanim": "Standard control signal for setting fan speed remotely: low voltage means low speed, 10 V is top speed." },
+  { "terim": "dB(A)", "tanim": "Sound level weighted to the sensitivity of the human ear. Each 10 dB(A) increase sounds roughly twice as loud.", "rehber": "sessiz-fan-secimi" }
+ ]
+}
