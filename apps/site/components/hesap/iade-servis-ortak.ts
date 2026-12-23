@@ -23,3 +23,31 @@ export const SERVIS_ZAMANLARI = [
 
 /** Fotoğraf sayısı üst sınırı (HT-25, HT-26: en çok 6). Dosyalar bugün yüklenmez, yalnız seçilir. */
 export const EN_COK_FOTO = 6
+
+/**
+ * İade ve servis özet sayıları (HT-19). `acikServis` servis kaydı kaynağı olmadığı için (servis kaydı yok, form gönderimi kapalı,
+ * onaylı karar 6) bugün hep 0'dır; iade sayıları kullanıcının iade kayıtlarından gelir. Kaynak okunamadıysa özet `null` olur
+ * ve ekran "0" yazmaz: tire ve "yeniden deneyin" ipucu çizer (okunamadı ile kayıt yok ayrı iletilerdir).
+ */
+export interface IadeOzeti {
+  /** Açık servis talebi: servis kaydı kaynağı yok, 0. */
+  acikServis: number
+  /** Bekleyen iade: durumu henüz kapanmamış iade talepleri. */
+  bekleyenIade: number
+  /** İade kayıtlarının tümü (servis kaydı kaynağı yok, yalnız iade). */
+  iade: number
+  /** Toplam talep (iade + servis). */
+  toplam: number
+}
+
+/**
+ * Henüz kapanmamış (bekleyen) iade durumları. Kapanan: `refunded` (çözüldü), `rejected` ve `cancelled` (kapandı); prototipteki
+ * açık, çözüldü, kapandı gruplarıyla aynı ayrım (HesapIadeServis.dc.html `grupOf`). Durum kodları DB `venthub_returns_status_check`'tir.
+ */
+const BEKLEYEN_IADE_DURUMLARI: readonly string[] = ['requested', 'approved', 'in_transit', 'received']
+
+/** İade satırlarından özet. Bilinmeyen bir durum kodu "bekleyen" sayılmaz (kapanış varsayılmaz, açık da varsayılmaz: yalnız toplamda görünür). */
+export function iadeOzeti(iadeler: readonly { status: string }[]): IadeOzeti {
+  const bekleyenIade = iadeler.filter((i) => BEKLEYEN_IADE_DURUMLARI.includes(i.status)).length
+  return { acikServis: 0, bekleyenIade, iade: iadeler.length, toplam: iadeler.length }
+}

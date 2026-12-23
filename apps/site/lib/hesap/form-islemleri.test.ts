@@ -47,7 +47,7 @@ const adresAlanlari = (ek: Partial<AdresAlanlari> = {}): AdresAlanlari => ({
   ...bosAdresAlanlari(),
   label: ' Ev ',
   full_name: 'Ayşe Kaya',
-  phone: '',
+  phone: ' 05320000000 ',
   address_line: '  Gül Sk. 1  ',
   city: 'İstanbul',
   district: 'Kadıköy',
@@ -59,6 +59,8 @@ const faturaAlanlari = (ek: Partial<FaturaProfiliAlanlari> = {}): FaturaProfiliA
   first_name: ' Ayşe ',
   last_name: 'Kaya',
   tax_number: '11111111111',
+  // Vergi dairesi kurumsalda zorunludur (HB-45); bireyselde alan gizlidir ve sunucuya gitmeden boşaltılır.
+  tax_office: 'Bornova',
   city: 'İstanbul',
   district: 'Kadıköy',
   address_line: 'Gül Sk. 1',
@@ -72,9 +74,16 @@ describe('adresFormuKaydet · doğrulama geçmezse ağa ÇIKILMAZ', () => {
   it('boş zorunlu alanlar: alan hataları döner, tablo çağrısı ve oturum sorusu YOK', async () => {
     const db = sahteVeritabani()
     const sonuc = await adresFormuKaydet(db.istemci, { alanlar: bosAdresAlanlari() })
-    expect(sonuc).toEqual({ tur: 'alan_hatasi', alanlar: { address_line: ZORUNLU, city: ZORUNLU, district: ZORUNLU } })
+    expect(sonuc).toEqual({ tur: 'alan_hatasi', alanlar: { full_name: ZORUNLU, phone: ZORUNLU, address_line: ZORUNLU, city: ZORUNLU, district: ZORUNLU } })
     expect(db.cagrilar).toEqual([])
     expect(db.oturum.cagri).toBe(0)
+  })
+
+  it.each(['full_name', 'phone'] as const)('HB-30/31: %s boşsa sunucu da reddeder (istemciye güvenilmez), ağa çıkılmaz', async (alan) => {
+    const db = sahteVeritabani()
+    const sonuc = await adresFormuKaydet(db.istemci, { alanlar: adresAlanlari({ [alan]: '  ' }) })
+    expect(sonuc).toEqual({ tur: 'alan_hatasi', alanlar: { [alan]: ZORUNLU } })
+    expect(db.cagrilar).toEqual([])
   })
 
   it('güncellemede de aynı: id verilse bile boş zorunlu alan ağa çıkarmaz', async () => {
@@ -113,7 +122,7 @@ describe('adresFormuKaydet · servise giden değerler', () => {
     expect(yukDegeri(ekleme, 'user_id')).toBe('u-1')
     expect(yukDegeri(ekleme, 'label')).toBe('Ev')
     expect(yukDegeri(ekleme, 'full_name')).toBe('Ayşe Kaya')
-    expect(yukDegeri(ekleme, 'phone')).toBeNull()
+    expect(yukDegeri(ekleme, 'phone')).toBe('05320000000')
     expect(yukDegeri(ekleme, 'address_line')).toBe('Gül Sk. 1')
     expect(yukDegeri(ekleme, 'city')).toBe('İstanbul')
     expect(yukDegeri(ekleme, 'district')).toBe('Kadıköy')
@@ -229,6 +238,7 @@ describe('faturaProfiliFormuKaydet · doğrulama geçmezse ağa ÇIKILMAZ (ülke
     ['ülke uzun ad', { country: 'Turkey' }, { country: ULKE }],
     ['bireysel: soyad boş', { last_name: '  ' }, { last_name: ZORUNLU }],
     ['kurumsal: unvan boş (ad soyad dolu olsa da)', { profile_type: 'corporate', company_name: '' }, { company_name: ZORUNLU }],
+    ['HB-45 kurumsal: vergi dairesi boş (sunucu da reddeder)', { profile_type: 'corporate', company_name: 'A.Ş.', tax_number: '1111111111', tax_office: ' ' }, { tax_office: ZORUNLU }],
   ] as const)('%s', async (_ad, ek, beklenen) => {
     const db = sahteVeritabani()
     const sonuc = await faturaProfiliFormuKaydet(db.istemci, { alanlar: faturaAlanlari(ek) })
@@ -256,7 +266,7 @@ describe('faturaProfiliFormuKaydet · doğrulama geçmezse ağa ÇIKILMAZ (ülke
 describe('faturaProfiliFormuKaydet · servise giden değerler', () => {
   it('yeni bireysel profil: kırpılır, firma unvanı null, vergi dairesi boşsa null, ülke kırpılmış TR', async () => {
     const db = sahteVeritabani({ yanit: sirali(basari(PROFIL_SATIRI)) })
-    const sonuc = await faturaProfiliFormuKaydet(db.istemci, { alanlar: faturaAlanlari({ country: ' TR ', company_name: 'Eski Unvan' }) })
+    const sonuc = await faturaProfiliFormuKaydet(db.istemci, { alanlar: faturaAlanlari({ country: ' TR ', company_name: 'Eski Unvan', tax_office: '' }) })
     expect(sonuc).toEqual({ tur: 'tamam' })
     const ekleme = bul(db.cagrilar, 'user_invoice_profiles', 'insert')
     expect(yukDegeri(ekleme, 'user_id')).toBe('u-1')

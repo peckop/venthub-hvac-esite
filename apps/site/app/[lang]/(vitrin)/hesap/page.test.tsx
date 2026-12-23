@@ -55,12 +55,24 @@ const PROFIL_SATIRI = {
   is_default: true,
 }
 
-/** Tabloya göre yanıt: iki servis aynı anda çalıştığından çağrı sırasına değil tabloya bakılır. */
-const tabloYaniti = (adresler: unknown, profiller: unknown) => (kayit: { tablo: string }) =>
-  basari(kayit.tablo === 'user_addresses' ? adresler : profiller)
+/**
+ * Tabloya göre yanıt: servisler aynı anda çalıştığından çağrı sırasına değil tabloya bakılır. Profil adı (`user_profiles`, tek satır) ve iade
+ * kayıtları (`venthub_returns`) verilmezse "ad yok" ve "iade yok" (hata değil).
+ */
+const tabloYaniti =
+  (adresler: unknown, profiller: unknown, ek: { profilAdi?: string | null; iadeler?: unknown } = {}) =>
+  (kayit: { tablo: string }) => {
+    if (kayit.tablo === 'user_addresses') return basari(adresler)
+    if (kayit.tablo === 'user_profiles') return basari({ full_name: ek.profilAdi ?? null })
+    if (kayit.tablo === 'venthub_returns') return basari(ek.iadeler ?? [])
+    return basari(profiller)
+  }
 
-async function ciz(lang: string, sekme?: string | string[]) {
-  const sayfa = await HesapRotasi({ params: Promise.resolve({ lang }), searchParams: Promise.resolve(sekme === undefined ? {} : { sekme }) })
+async function ciz(lang: string, sekme?: string | string[], cikis?: string) {
+  const sorgu: { sekme?: string | string[]; cikis?: string } = {}
+  if (sekme !== undefined) sorgu.sekme = sekme
+  if (cikis !== undefined) sorgu.cikis = cikis
+  const sayfa = await HesapRotasi({ params: Promise.resolve({ lang }), searchParams: Promise.resolve(sorgu) })
   return render(sayfa)
 }
 
@@ -120,12 +132,82 @@ describe('hesap rotası · başarı', () => {
     expect(T('hs.adr-bos', 'en')).not.toBe(T('hs.adr-bos', 'tr'))
   })
 
-  it('servisler açık kolon listesiyle okur: select(*) yok (sahte istemci yıldızda fırlatır)', async () => {
+  it('servisler açık kolon listesiyle okur: select(*) yok (sahte istemci yıldızda fırlatır); her satır oturum kullanıcısıyla süzülür', async () => {
     const db = sahteVeritabani({ yanit: tabloYaniti([], []) })
     istemciFabrikasi.mockResolvedValue(db.istemci)
     await ciz('tr')
-    expect(db.cagrilar.map((k) => k.tablo).sort()).toEqual(['user_addresses', 'user_invoice_profiles'])
-    for (const kayit of db.cagrilar) expect(kayit.suzgecler).toContainEqual({ tur: 'eq', kolon: 'user_id', deger: 'u-1' })
+    expect(db.cagrilar.map((k) => k.tablo).sort()).toEqual(['user_addresses', 'user_invoice_profiles', 'user_profiles', 'venthub_returns'])
+    for (const kayit of db.cagrilar) expect(kayit.suzgecler).toContainEqual({ tur: 'eq', kolon: kayit.tablo === 'user_profiles' ? 'id' : 'user_id', deger: 'u-1' })
+  })
+
+  it('HT-2/HB-40: görünen ad profilden gelir (h1, kimlik kartı, Bilgilerim); e-posta ayrı satırdır', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], [], { profilAdi: 'Ayşe Kaya' }) }).istemci)
+    const { unmount } = await ciz('tr')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Merhaba, Ayşe Kaya')
+    const kimlik = document.querySelector('[data-hesap-kimlik]') as HTMLElement
+    expect(within(kimlik).getByText('AK')).toBeTruthy()
+    expect(within(kimlik).getByText('ayse@example.com')).toBeTruthy()
+    unmount()
+    await ciz('tr', 'bilgiler')
+    const kart = screen.getByRole('region', { name: T('hs.bilgilerim') })
+    expect(within(kart).getByText(T('hs.ad'))).toBeTruthy()
+    expect(within(kart).getByText('Ayşe Kaya')).toBeTruthy()
+  })
+
+  it('HT-2: profil adı okunamazsa ekran bozulmaz, ad e-postaya düşer (uyarı çıkmaz)', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: (k) => (k.tablo === 'user_profiles' ? dbHatasi('42501', 403) : tabloYaniti([], [])(k)) }).istemci)
+    await ciz('tr')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Merhaba, ayse')
+    expect(screen.queryAllByRole('alert')).toHaveLength(0)
+  })
+
+  it('HT-19/HT-3: iade kayıtları okunur; rozet ve İade ve servis özeti sayıdır, bekleyen yalnız kapanmamışlar', async () => {
+    const iadeler = [
+      { id: 'i-1', order_id: 'o-1', reason: 'hasarli', description: null, status: 'requested', created_at: '2026-12-01T00:00:00Z' },
+      { id: 'i-2', order_id: 'o-2', reason: 'hasarli', description: null, status: 'refunded', created_at: '2026-11-01T00:00:00Z' },
+    ]
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], [], { iadeler }) }).istemci)
+    const { unmount } = await ciz('tr')
+    expect(within(screen.getByRole('navigation', { name: T('hs.menu') })).getByRole('link', { name: /İade ve servis/ }).textContent).toBe('İade ve servis2')
+    unmount()
+    await ciz('tr', 'iade-servis')
+    const ozet = screen.getByRole('group', { name: T('isv.ozet-aria') })
+    expect((within(ozet).getByText(T('isv.o-bekleyen-iade')).parentElement as HTMLElement).textContent).toContain('1')
+    expect((within(ozet).getByText(T('isv.o-toplam')).parentElement as HTMLElement).textContent).toContain('2')
+  })
+
+  it('HT-3/HT-19: iade okunamazsa (ağ yok) rozet ve özet "–", liste "okunamadı" der; "kayıt yok" demez; adresler etkilenmez', async () => {
+    istemciFabrikasi.mockResolvedValue(
+      sahteVeritabani({ yanit: (k) => (k.tablo === 'venthub_returns' ? agYaniti() : tabloYaniti([ADRES_SATIRI], [PROFIL_SATIRI])(k)) }).istemci,
+    )
+    const { unmount } = await ciz('tr')
+    const menu = within(screen.getByRole('navigation', { name: T('hs.menu') }))
+    expect(menu.getByRole('link', { name: /İade ve servis/ }).textContent).toBe('İade ve servis–')
+    expect(menu.getByRole('link', { name: /Adreslerim/ }).textContent).toBe('Adreslerim1')
+    unmount()
+    await ciz('tr', 'iade-servis')
+    expect(screen.getByText(T('hesap.liste.okunamadi'))).toBeTruthy()
+    expect(screen.queryByText(T('isv.bos'))).toBeNull()
+  })
+
+  it('HT-4: ?cikis=hata ve ?cikis=giris iletileri gösterilir; geçersiz değer yok sayılır', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], []) }).istemci)
+    const a = await ciz('tr', undefined, 'hata')
+    expect(screen.getByText(T('hesap.cikis.hata'))).toBeTruthy()
+    a.unmount()
+    const b = await ciz('tr', undefined, 'giris')
+    expect(screen.getByText(T('hesap.cikis.giris'))).toBeTruthy()
+    b.unmount()
+    await ciz('tr', undefined, 'x<script>')
+    expect(screen.queryByText(T('hesap.cikis.hata'))).toBeNull()
+    expect(screen.queryByText(T('hesap.cikis.giris'))).toBeNull()
+  })
+
+  it('HT-4: çıkış rotası tabloda yokken düğme çizilir (bağlantı değil) ve dürüst ileti verir', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], []) }).istemci)
+    await ciz('tr')
+    expect(screen.getByRole('button', { name: T('hs.cikis') })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: T('hs.cikis') })).toBeNull()
   })
 
   it('axe: ihlal yok', async () => {
@@ -184,10 +266,10 @@ describe('hesap rotası · hata yolları (ağ yok, yetki yok, veri yok)', () => 
   })
 
   it('RLS reddi: yetki metni; yalnız adres tablosu reddedilirse fatura bölümü yine çalışır', async () => {
-    const db = sahteVeritabani({ yanit: (k) => (k.tablo === 'user_addresses' ? dbHatasi('42501', 403) : basari([PROFIL_SATIRI])) })
+    const db = sahteVeritabani({ yanit: (k) => (k.tablo === 'user_addresses' ? dbHatasi('42501', 403) : tabloYaniti([], [PROFIL_SATIRI])(k)) })
     istemciFabrikasi.mockResolvedValue(db.istemci)
     const { unmount } = await ciz('tr', 'adresler')
-    const adres = screen.getByRole('region', { name: 'Adreslerim (0)' })
+    const adres = screen.getByRole('region', { name: 'Adreslerim' })
     expect(within(adres).getByRole('alert').textContent).toBe(T('hesap.hata.yetki_yok'))
     unmount()
     await ciz('tr', 'bilgiler')

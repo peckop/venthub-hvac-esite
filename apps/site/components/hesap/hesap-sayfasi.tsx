@@ -4,6 +4,7 @@ import { Button } from '@/components/ds/button'
 import { VerdictBox } from '@/components/ds/surface'
 import type { HesapAdresi } from '@/lib/hesap/adres'
 import type { HesapFaturaProfili } from '@/lib/hesap/fatura-profili'
+import type { HesapIade } from '@/lib/hesap/iade'
 import type { HesapSonucu } from '@/lib/hesap/ortak'
 import { AdresDefteri, type AdresEylemleri } from './adres-defteri'
 import { Belgelerim, HesapDurumu, HizliSiparis, Kisiler } from './bayi-ekranlari'
@@ -13,9 +14,11 @@ import { BosDurum } from './bos-durum'
 import { GenelBakis } from './genel-bakis'
 import { HesapMenusu } from './hesap-menusu'
 import { IadeServis } from './iade-servis'
+import { iadeOzeti } from './iade-servis-ortak'
+import { SonBaktiklariniz } from './son-baktiklariniz'
 import { TeklifListem } from './teklif-listem'
 import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
-import { kimlikAdi, menuSirasi, sadeEtiket, SEKME_ALT_ANAHTARLARI, SEKME_BASLIK_ANAHTARLARI, type HesapSekmesi } from './sekmeler'
+import { kimlikAdi, menuSirasi, sadeEtiket, SEKME_ALT_ANAHTARLARI, SEKME_BASLIK_ANAHTARLARI, sekmeHref, type CikisDurumu, type HesapSekmesi } from './sekmeler'
 
 /**
  * Hesabım sayfa gövdesi (STS-27, TSR-199 HT-1..8): sunucu bileşeni, durumsuz. Sayfa (`app/[lang]/(vitrin)/hesap/page.tsx`) servisleri
@@ -40,6 +43,12 @@ export interface HesapSayfasiProps {
   kullanici: { ad: string | null; eposta: string | null }
   adresler: HesapSonucu<{ adresler: HesapAdresi[] }>
   profiller: HesapSonucu<{ profiller: HesapFaturaProfili[] }>
+  /** İade kayıtları (İade ve servis özeti ve rozeti): okunamadıysa özet ve rozet "0" değil "–" olur (HT-3, HT-19). */
+  iadeler: HesapSonucu<{ iadeler: HesapIade[] }>
+  /** `?cikis=` geri dönüş iletisi (HT-4): çıkış ucu hata verdi ya da oturumu kapattı; yoksa null. */
+  cikisDurumu?: CikisDurumu | null
+  /** `ProductCard` sözcükleri (Son baktıklarınız, HB-13); sunucuda `kartMetniDilden`. */
+  kartMetni?: Record<string, string>
   /** Giriş sayfasının adresi (rota tablosu); yoksa null (bağlantı çizilmez). */
   girisHref: string | null
   /** Bu sayfanın adresi ("tekrar dene"); yoksa null. */
@@ -82,6 +91,9 @@ export function HesapSayfasi({
   kullanici,
   adresler,
   profiller,
+  iadeler,
+  cikisDurumu = null,
+  kartMetni = {},
   girisHref,
   hesapHref,
   cikisHref,
@@ -95,10 +107,18 @@ export function HesapSayfasi({
 }: HesapSayfasiProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
 
-  if (oturumYokMu(adresler) || oturumYokMu(profiller)) {
+  const cikisKutusu =
+    cikisDurumu === null ? null : (
+      <VerdictBox hal={cikisDurumu === 'hata' ? 'yetmez' : 'bilgi'} etiket={null}>
+        {cikisDurumu === 'hata' ? m('hesap.cikis.hata') : m('hesap.cikis.giris')}
+      </VerdictBox>
+    )
+
+  if (oturumYokMu(adresler) || oturumYokMu(profiller) || oturumYokMu(iadeler)) {
     return (
       <main id="icerik" style={KAP_STILI}>
         <PageTitle baslik={m('hs.baslik-giris')} />
+        {cikisKutusu}
         <VerdictBox hal="bilgi" etiket={null}>
           {m('hesap.hata.oturum_yok')}
         </VerdictBox>
@@ -119,6 +139,8 @@ export function HesapSayfasi({
   const altAnahtari = SEKME_ALT_ANAHTARLARI[gorunen]
   const ad = kimlikAdi(kullanici.ad, kullanici.eposta)
   const adresSayisi = adresler.tur === 'tamam' ? adresler.adresler.length : null
+  // İade okunamadıysa özet ve rozet null ("–" ve okunamadı ipucu); kayıt yoksa 0 (ayrı durum).
+  const iadeOzet = iadeler.tur === 'tamam' ? iadeOzeti(iadeler.iadeler) : null
   const baslik =
     gorunen === 'genel' && ad !== '' ? m('hs.merhaba').replace('{ad}', () => ad) : gorunen === 'genel' ? m('hs.baslik-giris') : sadeEtiket(m(SEKME_BASLIK_ANAHTARLARI[gorunen] as HesapAnahtari))
 
@@ -136,15 +158,18 @@ export function HesapSayfasi({
           sekmeler={sirali}
           ad={kullanici.ad?.trim() ?? ''}
           eposta={kullanici.eposta}
-          sayilar={{ talepler: 0, iadeServis: 0, siparisler: 0, adresler: adresSayisi }}
+          sayilar={{ talepler: 0, iadeServis: iadeOzet === null ? null : iadeOzet.toplam, siparisler: 0, adresler: adresSayisi }}
           cikisHref={cikisHref}
         />
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-block)' }}>
+          {cikisKutusu}
           {gorunen === 'iade-servis' ? (
             // h1 ve iki başlatma düğmesi aynı satırdadır (HT-18): başlığı ekranın kendisi çizer, durum (açık panel) orada yaşar.
             <IadeServis
               metin={metin}
               adresler={adresler.tur === 'tamam' ? adresler.adresler.map(({ id, label, district, city }) => ({ id, label, district, city })) : []}
+              ozet={iadeOzet}
+              yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('iade-servis')}`}
             />
           ) : (
             <PageTitle baslik={baslik} alt={altAnahtari === undefined ? undefined : m(altAnahtari as HesapAnahtari)} />
@@ -157,6 +182,7 @@ export function HesapSayfasi({
             <>
               <GenelBakis metin={metin} siparisSayisi={0} adresSayisi={adresSayisi} />
               <TeklifListem metin={metin} dil={dil} urunlerHref={urunlerHref} teklifIsteHref={teklifIsteHref} onizleme />
+              <SonBaktiklariniz metin={metin} kartMetni={kartMetni} dil={dil} />
             </>
           ) : null}
           {gorunen === 'teklif' ? <TeklifListem metin={metin} dil={dil} urunlerHref={urunlerHref} teklifIsteHref={teklifIsteHref} onizleme={false} /> : null}

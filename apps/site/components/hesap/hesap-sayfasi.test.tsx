@@ -1,4 +1,4 @@
-import { cleanup, configure, render, screen, within } from '@testing-library/react'
+import { cleanup, configure, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import type { HesapAdresi } from '@/lib/hesap/adres'
@@ -65,6 +65,7 @@ function props(ek: Partial<HesapSayfasiProps> = {}): HesapSayfasiProps {
     kullanici: { ad: null, eposta: 'ayse@example.com' },
     adresler: { tur: 'tamam', adresler: [ADRES] },
     profiller: { tur: 'tamam', profiller: [PROFIL] },
+    iadeler: { tur: 'tamam', iadeler: [] },
     girisHref: '/tr/auth/login',
     hesapHref: '/tr/hesap',
     cikisHref: null,
@@ -122,19 +123,83 @@ describe('HesapSayfasi · kabuk', () => {
     expect(within(aside).getByText('ayse@example.com')).toBeTruthy()
   })
 
-  it('ad yoksa kimlik kartında yalnız e-posta; rozet çizilmez', () => {
+  it('HT-2: ad yoksa kimlik kartında e-posta yazılır ve harf rozeti e-postanın ilk harfidir (ad satırı çizilmez)', () => {
     render(<HesapSayfasi {...props()} />)
     const aside = document.querySelector('[data-hesap-kimlik]') as HTMLElement
     expect(within(aside).getByText('ayse@example.com')).toBeTruthy()
+    expect(within(aside).getByText('A').getAttribute('aria-hidden')).toBe('true')
+    expect(aside.querySelector('strong')).toBeNull()
+  })
+
+  it('HT-2: ad da e-posta da yoksa rozet ve satır çizilmez', () => {
+    render(<HesapSayfasi {...props({ kullanici: { ad: null, eposta: null } })} />)
+    const aside = document.querySelector('[data-hesap-kimlik]') as HTMLElement
     expect(aside.querySelector('[aria-hidden="true"]')).toBeNull()
   })
 
-  it('çıkış bağlantısı yalnız adresi verilince çizilir (ölü bağlantı konmaz)', () => {
-    const { unmount } = render(<HesapSayfasi {...props()} />)
+  it('HT-4: çıkış adresi yokken düğme ÇİZİLİR ve tıklanınca dürüst ileti verir; sayfa değişmez, bağlantı yok', () => {
+    render(<HesapSayfasi {...props()} />)
+    const dugme = screen.getByRole('button', { name: T('hs.cikis') })
+    expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.click(dugme)
+    expect(screen.getByRole('status').textContent).toBe(T('hesap.cikis.kullanilamaz'))
     expect(screen.queryByRole('link', { name: T('hs.cikis') })).toBeNull()
+  })
+
+  it('HT-4: çıkış adresi verilince oturum kapatma POST formudur (GET bağlantısı değil)', () => {
+    render(<HesapSayfasi {...props({ cikisHref: '/auth/signout' })} />)
+    const dugme = screen.getByRole('button', { name: T('hs.cikis') })
+    const form = dugme.closest('form') as HTMLFormElement
+    expect(form.getAttribute('method')?.toLowerCase()).toBe('post')
+    expect(form.getAttribute('action')).toBe('/auth/signout')
+    expect(dugme.getAttribute('type')).toBe('submit')
+  })
+
+  it('HT-4: ?cikis=hata uyarı, ?cikis=giris bilgi iletisi gösterir; yoksa ileti yok', () => {
+    const { unmount } = render(<HesapSayfasi {...props({ cikisDurumu: 'hata' })} />)
+    expect(screen.getByText(T('hesap.cikis.hata'))).toBeTruthy()
     unmount()
-    render(<HesapSayfasi {...props({ cikisHref: '/tr/cikis' })} />)
-    expect(screen.getByRole('link', { name: T('hs.cikis') }).getAttribute('href')).toBe('/tr/cikis')
+    const ikinci = render(<HesapSayfasi {...props({ cikisDurumu: 'giris' })} />)
+    expect(screen.getByText(T('hesap.cikis.giris'))).toBeTruthy()
+    ikinci.unmount()
+    render(<HesapSayfasi {...props()} />)
+    expect(screen.queryByText(T('hesap.cikis.hata'))).toBeNull()
+    expect(screen.queryByText(T('hesap.cikis.giris'))).toBeNull()
+  })
+
+  it('HT-4: oturum yokken de ?cikis= iletisi görünür (giriş bağlantısıyla birlikte)', () => {
+    render(<HesapSayfasi {...props({ adresler: hataSonucu('oturum_yok'), cikisDurumu: 'giris' })} />)
+    expect(screen.getByText(T('hesap.cikis.giris'))).toBeTruthy()
+    expect(screen.getByRole('link', { name: T('hs.giris') })).toBeTruthy()
+  })
+
+  it('HT-3: iade okunamazsa İade ve servis rozeti "0" değil "–" ve okunamadı ipucu taşır; adres rozeti çalışmaya devam eder', () => {
+    render(<HesapSayfasi {...props({ iadeler: hataSonucu('ag_hatasi') })} />)
+    const menu = screen.getByRole('navigation', { name: T('hs.menu') })
+    const iade = within(menu).getByRole('link', { name: /İade ve servis/ })
+    expect(iade.textContent).toContain('–')
+    expect(iade.textContent).not.toContain('0')
+    expect(within(iade).getByRole('img', { name: T('hesap.sayi.okunamadi') })).toBeTruthy()
+    expect(within(menu).getByRole('link', { name: /Adreslerim/ }).textContent).toBe('Adreslerim1')
+  })
+
+  it('HT-3/HT-6: adresler okunamazsa menü rozeti ve Genel bakış kartı "–" ve okunamadı ipucu verir (0 yazılmaz)', () => {
+    render(<HesapSayfasi {...props({ adresler: hataSonucu('veri_hatasi') })} />)
+    const menu = screen.getByRole('navigation', { name: T('hs.menu') })
+    const adresRozeti = within(menu).getByRole('link', { name: /Adreslerim/ })
+    expect(adresRozeti.textContent).toContain('–')
+    expect(within(adresRozeti).getByRole('img', { name: T('hesap.sayi.okunamadi') })).toBeTruthy()
+    const kart = document.querySelector('[data-hesap-ozet] a[href="?sekme=adresler"]') as HTMLElement
+    expect(kart.textContent).toContain('–')
+    expect(kart.textContent).toContain(T('hesap.sayi.okunamadi'))
+    expect(kart.textContent).not.toMatch(/0/)
+  })
+
+  it('HT-6: adres sayısı okunduysa kartta sayı vardır ve okunamadı ipucu yoktur', () => {
+    render(<HesapSayfasi {...props()} />)
+    const kart = document.querySelector('[data-hesap-ozet] a[href="?sekme=adresler"]') as HTMLElement
+    expect(kart.textContent).toContain('1')
+    expect(kart.textContent).not.toContain(T('hesap.sayi.okunamadi'))
   })
 })
 
@@ -295,6 +360,7 @@ describe('HesapSayfasi · oturum yok', () => {
   it.each([
     ['adres okuması oturum_yok', { adresler: hataSonucu('oturum_yok') }],
     ['fatura okuması oturum_yok', { profiller: hataSonucu('oturum_yok') }],
+    ['iade okuması oturum_yok', { iadeler: hataSonucu('oturum_yok') }],
     ['ikisi de oturum_yok', { adresler: hataSonucu('oturum_yok'), profiller: hataSonucu('oturum_yok') }],
   ])('%s: tek mesaj ve giriş bağlantısı; menü, bölüm, form ve liste YOK', (_ad, ek) => {
     render(<HesapSayfasi {...props(ek)} />)
@@ -321,13 +387,14 @@ describe('HesapSayfasi · oturum yok', () => {
 })
 
 describe('HesapSayfasi · bölüm hataları bağımsızdır', () => {
-  it('yalnız adres okunamadı: adres sekmesinde uyarı ve tekrar dene; menüde adres sayısı yok', () => {
+  it('yalnız adres okunamadı: adres sekmesinde uyarı ve tekrar dene; başlıkta ve menüde sahte "0" yok, rozet "–" (HB-8)', () => {
     render(<HesapSayfasi {...props({ sekme: 'adresler', adresler: hataSonucu('ag_hatasi') })} />)
-    const adres = screen.getByRole('region', { name: 'Adreslerim (0)' })
+    expect(screen.queryByRole('region', { name: 'Adreslerim (0)' })).toBeNull()
+    const adres = screen.getByRole('region', { name: 'Adreslerim' })
     expect(within(adres).getByRole('alert').textContent).toBe(T('hesap.hata.ag'))
     expect(within(adres).getByRole('link', { name: T('ck.r-tekrar') }).getAttribute('href')).toBe('/tr/hesap')
     const menu = screen.getByRole('navigation', { name: T('hs.menu') })
-    expect(within(menu).getByRole('link', { name: /Adreslerim/ }).textContent).toBe('Adreslerim')
+    expect(within(menu).getByRole('link', { name: /Adreslerim/ }).textContent).toBe('Adreslerim–')
   })
 
   it('yalnız fatura okunamadı (yetki yok): bilgiler sekmesinde uyarı; adres menü sayısı doğru', () => {

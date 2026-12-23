@@ -2,11 +2,14 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { hesapMetniDilden } from '@/components/hesap/dilden-metin'
 import { HesapSayfasi } from '@/components/hesap/hesap-sayfasi'
-import { sekmeCoz } from '@/components/hesap/sekmeler'
+import { cikisDurumuCoz, sekmeCoz } from '@/components/hesap/sekmeler'
 import { sozluk } from '@/i18n'
 import { dilMi } from '@/lib/dil'
 import { adresleriListele } from '@/lib/hesap/adres'
 import { faturaProfilleriniListele } from '@/lib/hesap/fatura-profili'
+import { iadeleriListele } from '@/lib/hesap/iade'
+import { profilAdiniOku } from '@/lib/hesap/profil'
+import { kartMetniDilden } from '@/lib/katalog/sayfa/metin'
 import { oturumKullanicisi } from '@/lib/hesap/ortak'
 import { rotaAdresi } from '@/lib/rota'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
@@ -45,28 +48,35 @@ export default async function HesapRotasi({
   searchParams,
 }: {
   params: Promise<{ lang: string }>
-  searchParams?: Promise<{ sekme?: string | string[] }>
+  searchParams?: Promise<{ sekme?: string | string[]; cikis?: string | string[] }>
 }) {
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  const { sekme } = (await searchParams) ?? {}
+  const { sekme, cikis } = (await searchParams) ?? {}
   const supabase = await supabaseSunucuIstemcisi()
-  const [adresler, profiller, oturum] = await Promise.all([
+  const [adresler, profiller, oturum, profil, iadeler] = await Promise.all([
     adresleriListele(supabase),
     faturaProfilleriniListele(supabase),
     oturumKullanicisi(supabase),
+    profilAdiniOku(supabase),
+    iadeleriListele(supabase),
   ])
   return (
     <HesapSayfasi
       metin={hesapMetniDilden(lang)}
       sekme={sekmeCoz(sekme)}
-      // Ad kaynağı yok: oturumda yalnız e-posta okunur, profil adı ayrı bir okuma ister; başlıkta e-postanın @ öncesi kullanılır (HT-5).
-      kullanici={{ ad: null, eposta: oturum.tur === 'tamam' ? oturum.eposta : null }}
+      // Ad kaynağı (HT-2, HB-40): profil adı; profil okunamadıysa ya da adı yoksa null ve ekran e-postaya düşer (ad bir sayı ya da liste değil,
+      // karşılama satırıdır: okuma hatası ekranı bozmaz).
+      kullanici={{ ad: profil.tur === 'tamam' ? profil.ad : null, eposta: oturum.tur === 'tamam' ? oturum.eposta : null }}
       adresler={adresler}
       profiller={profiller}
+      iadeler={iadeler}
+      cikisDurumu={cikisDurumuCoz(cikis)}
+      kartMetni={kartMetniDilden(lang)}
       girisHref={rotaAdresi('sabit', 'giris', lang)}
       hesapHref={rotaAdresi('sabit', 'hesap', lang)}
-      // Oturum kapatma rotası rota tablosunda yok (ölçüldü): kayıt eklenince bağlantı kendiliğinden çizilir.
+      // Oturum kapatma rotası rota tablosunda yok (ölçüldü): düğme yine çizilir ve "Çıkış şu an kullanılamıyor" der (HT-4); kayıt (POST
+      // `/auth/signout`, Altyapı) eklenince `Cikis` kendiliğinden POST formu olur.
       cikisHref={rotaAdresi('sabit', 'cikis', lang)}
       anasayfaHref={`/${lang}`}
       dil={lang}
