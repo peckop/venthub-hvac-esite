@@ -95,7 +95,7 @@ describe('INV-YENI-SITE-DIL-1 · A9 karar tablosu', () => {
     ['sondaki / 308\'i dil tespitine bağlı DEĞİL', '/en/x/', { acceptLanguage: 'tr' }, { tur: 'egik-cizgi', durum: 308, hedefYol: '/en/x' }],
     ['/api/health/ muaf: kırpılmaz', '/api/health/', dilsiz, 'gec'],
     ['/_next/static/x/ muaf: kırpılmaz', '/_next/static/x/', dilsiz, 'gec'],
-    ['önekli yol, başlık başka dil: dil DEĞİŞTİRİLMEZ', '/tr/x', { acceptLanguage: 'en' }, 'gec'],
+    ['önekli yol, başlık başka dil: dil DEĞİŞTİRİLMEZ', '/tr/iletisim', { acceptLanguage: 'en' }, 'gec'],
     // dil öneksiz: A10 + 307
     ['kök, başlık yok → /tr', '/', dilsiz, { tur: 'dil-oneki', durum: 307, hedefYol: '/tr' }],
     ['kök, başlık en → /en', '/', { acceptLanguage: 'en-US,en;q=0.9' }, { tur: 'dil-oneki', durum: 307, hedefYol: '/en' }],
@@ -214,7 +214,8 @@ describe('INV-YENI-SITE-DIL-1 · 410 kararı (kalkmış adres)', () => {
   })
 
   it('GONE yalnız tam yol eşleşmesi: önek, alt yol ve büyük harf 410 almaz', () => {
-    for (const yol of ['/tr/category', '/tr/category/kalkmis-bir-sey/alt', '/tr/category/kalkmis-bir', '/tr/category/Kalkmis-Bir-Sey']) {
+    expect(dilOnekiKarari({ yol: '/tr/category', harita, gone }).tur).not.toBe('gone') // 410 değil; ilk parça tabloda yok → proxy 404 (ALT-375)
+    for (const yol of ['/tr/category/kalkmis-bir-sey/alt', '/tr/category/kalkmis-bir', '/tr/category/Kalkmis-Bir-Sey']) {
       expect(dilOnekiKarari({ yol, harita, gone }).tur, yol).toBe('gec')
     }
   })

@@ -77,10 +77,23 @@ describe('next.config: bilinmeyen katalog adresi', () => {
     const yazimlar = await yapilandirma.rewrites?.()
     const once = Array.isArray(yazimlar) ? [] : (yazimlar?.beforeFiles ?? [])
     const has = [{ type: 'header', key: BILINMEYEN_ISARET_BASLIGI, value: '1' }]
-    expect(once.slice(0, 2)).toEqual([
+    expect(once.slice(0, 4)).toEqual([
       { source: '/tr/:bolum/:slug', has, destination: '/tr/yok/yok/yok' },
+      { source: '/tr/:ad', has, destination: '/tr/yok/yok/yok' },
       { source: '/en/:bolum/:slug', has, destination: '/en/yok/yok/yok' },
+      { source: '/en/:ad', has, destination: '/en/yok/yok/yok' },
     ])
+  })
+})
+
+describe('dilOnekiKarari: tek parçalı bilinmeyen kök adı', () => {
+  it('/<dil>/<rastgele> proxy 404 (kayıt oluşmaz); tablodaki tüm tek parçalı adresler, panel ve alt yollu kökler geçer', () => {
+    for (const yol of ['/tr/rastgele', '/en/zzz', '/tr/rastgele-urunler', '/en/urunler', '/tr/__proto__']) {
+      expect(dilOnekiKarari({ yol }), yol).toEqual({ tur: 'tabloda-yok', durum: 404 })
+    }
+    for (const yol of ['/tr', '/tr/urunler', '/en/products', '/tr/arama', '/en/search', '/tr/hesap', '/en/account', '/tr/iletisim', '/tr/panel', '/en/panel', '/tr/yasal', '/tr/auth', '/tr/teklif-iste', '/tr/bilgi-merkezi', '/en/legal']) {
+      expect(dilOnekiKarari({ yol }).tur, yol).not.toBe('tabloda-yok')
+    }
   })
 })
 
@@ -88,9 +101,24 @@ describe('next.config: bilinmeyen dosya adı', () => {
   it('uzantılı tek parçalı yol afterFiles kuralıyla yakalayıcı rotaya yazılır; kural dosya sisteminden sonra gelir', async () => {
     const yazimlar = await yapilandirma.rewrites?.()
     const kurallar = Array.isArray(yazimlar) ? [] : (yazimlar?.afterFiles ?? [])
-    expect(kurallar).toEqual([{ source: '/:dosya([^/]+\\.[A-Za-z0-9]+)', destination: '/tr/yok/yok/yok' }])
+    expect(kurallar[0]).toEqual({ source: '/:dosya([^/]+\\.[A-Za-z0-9]+)', destination: '/tr/yok/yok/yok' })
+    expect(kurallar[1]).toEqual({ source: '/:dil(tr|en|trm|enm)/:dosya([^/]+\\.[A-Za-z0-9]+)', destination: '/tr/yok/yok/yok' })
     const desen = new RegExp(`^${String(kurallar[0]?.source).replace('/:dosya(', '/(').replace(/\)$/, ')')}$`)
     for (const yol of ['/rastgele1.png', '/x.css', '/a.b.js']) expect(desen.test(yol), yol).toBe(true)
     for (const yol of ['/tr', '/tr/x.png', '/x']) expect(desen.test(yol), yol).toBe(false)
+    const dilli = /^\/(tr|en|trm|enm)\/[^/]+\.[A-Za-z0-9]+$/
+    for (const yol of ['/tr/x.png', '/trm/a.css', '/en/b.js']) expect(dilli.test(yol), yol).toBe(true)
+    for (const yol of ['/tr/iletisim', '/tr/urunler/x.png', '/tr', '/x.png']) expect(dilli.test(yol), yol).toBe(false)
+  })
+})
+
+describe('sıra: eski adres 308/410 kararı tabloda-yok 404 kararından ÖNCE gelir (geçiş günü)', () => {
+  it('yönlendirme tablosundaki dil önekli tek parçalı her eski adres 308 alır, 404 almaz; kalkmış adres 410', async () => {
+    const { ESKI_ADRES_HARITASI, GONE_ADRESLERI } = await import('@/lib/yonlendirme')
+    const tekParca = (yol: string): boolean => /^\/(tr|en)\/[^/]+$/.test(yol)
+    const eskiler = [...ESKI_ADRES_HARITASI.keys()].filter(tekParca)
+    expect(eskiler.length).toBeGreaterThan(0)
+    for (const yol of eskiler) expect(dilOnekiKarari({ yol }).tur, yol).toBe('eski-adres')
+    for (const yol of [...GONE_ADRESLERI].filter(tekParca)) expect(dilOnekiKarari({ yol }).tur, yol).toBe('gone')
   })
 })

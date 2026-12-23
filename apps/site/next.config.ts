@@ -21,6 +21,8 @@ const canli = process.env.VENTHUB_YAYIN === 'canli'
  * önbelleğe girmeyen yakalayıcı rotaya (`[...yakala]`) yazılır; durum kodu aynı (404), adres değişmez.
  */
 const BILINMEYEN_DOSYA_KURALI = { source: '/:dosya([^/]+\\.[A-Za-z0-9]+)', destination: '/tr/yok/yok/yok' }
+/** Dil önekli uzantılı tek parça (`/tr/x.png`, `/trm/x.css`): proxy matcher'ı uzantılı yolları dışladığı için `[bolum]` ISR rotasına düşer ve kalıcı 404 kaydı bırakırdı. */
+const BILINMEYEN_DILLI_DOSYA_KURALI = { source: '/:dil(tr|en|trm|enm)/:dosya([^/]+\\.[A-Za-z0-9]+)', destination: '/tr/yok/yok/yok' }
 
 const yapilandirma: NextConfig = {
   output: 'standalone',
@@ -38,7 +40,7 @@ const yapilandirma: NextConfig = {
   skipTrailingSlashRedirect: true,
   // ALT-320: dile göre adı farklı sabit sayfa (`/en/account`) içeride TR adlı klasöre yazılır; kaynak rota tablosu.
   async rewrites() {
-    return { beforeFiles: [...bilinmeyenAdresKurallari(), ...telefonVaryantKurallari(), ...icYazimKurallari()], afterFiles: [BILINMEYEN_DOSYA_KURALI], fallback: [] }
+    return { beforeFiles: [...bilinmeyenAdresKurallari(), ...telefonVaryantKurallari(), ...icYazimKurallari()], afterFiles: [BILINMEYEN_DOSYA_KURALI, BILINMEYEN_DILLI_DOSYA_KURALI], fallback: [] }
   },
   async headers() {
     // URN-277: tarayıcı yayından sonra eski HTML kopyasını göstermesin (kök sebep ve çözüm lib/rota/html-onbellek.ts).

@@ -1,4 +1,4 @@
-import type { Dil } from '@/lib/dil'
+import { DILLER, type Dil } from '@/lib/dil'
 import { ROTA_TABLOSU, adresCoz, kayitAdresi, type RotaKaydi } from '@/lib/rota'
 import { sayfaBolumu } from './bolum'
 import { sayfaYolu } from './cozum'
@@ -26,4 +26,29 @@ export function tabloKaydi(dil: Dil, bolum: string, slug: string): TabloKaydi | 
   const kayit = KAYIT_DIZINI.get(`${hedef.tur}\u0000${hedef.kimlik}`)
   if (kayit === undefined || kayitAdresi(kayit, dil) !== yol) return null
   return { tur: hedef.tur, kimlik: hedef.kimlik, kayit }
+}
+
+/**
+ * Dil önekinden sonraki İLK parça (`/tr/<ad>`) bu dilde bilinen bir adresin parçası mı? Bilinen: rota tablosundaki herhangi bir kaydın (şablonlu ve alt yollu
+ * dahil) ilk parçası ve klasörü tabloda olmayan `panel` (ERP kabuğu). Bilinmeyen ilk parça (`/tr/rastgele`) sayfa çizilmeden 404'tür; aksi halde her
+ * rastgele ad ISR önbelleğine kalıcı 404 kaydı bırakırdı (ALT-375). Tek kaynak tablodur; yeni kök klasör eklenirse `kok-parcasi.test.ts` kırmızı verir.
+ */
+const KLASORU_TABLODA_OLMAYAN_KOKLER: ReadonlySet<string> = new Set(['panel'])
+
+const BILINEN_KOKLER: ReadonlyMap<Dil, ReadonlySet<string>> = new Map(
+  DILLER.map((dil) => [
+    dil,
+    new Set([
+      ...KLASORU_TABLODA_OLMAYAN_KOKLER,
+      ...ROTA_TABLOSU.flatMap((k) => {
+        const adres = k.adres[dil]
+        const parca = adres === '' ? undefined : adres.split('/')[2]
+        return parca === undefined || parca === '' ? [] : [parca]
+      }),
+    ]),
+  ]),
+)
+
+export function kokParcasiBilinirMi(dil: Dil, ad: string): boolean {
+  return BILINEN_KOKLER.get(dil)?.has(ad) === true
 }

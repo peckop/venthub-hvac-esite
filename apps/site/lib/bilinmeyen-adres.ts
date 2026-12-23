@@ -14,9 +14,12 @@ export const BILINMEYEN_ISARET_BASLIGI = 'x-vh-bilinmeyen'
 export const bilinmeyenHedefi = (dil: string): string => `/${dil}/yok/yok/yok`
 
 export function bilinmeyenAdresKurallari(): { source: string; has: { type: 'header'; key: string; value: string }[]; destination: string }[] {
-  return DILLER.map((dil) => ({
-    source: `/${dil}/:bolum/:slug`,
-    has: [{ type: 'header' as const, key: BILINMEYEN_ISARET_BASLIGI, value: '1' }],
-    destination: bilinmeyenHedefi(dil),
-  }))
+  // İki biçim: /<dil>/<bölüm>/<ad> ve tek parçalı /<dil>/<ad> (rota tablosunda olmayan kök adı, ör. /tr/rastgele).
+  return DILLER.flatMap((dil) =>
+    [`/${dil}/:bolum/:slug`, `/${dil}/:ad`].map((source) => ({
+      source,
+      has: [{ type: 'header' as const, key: BILINMEYEN_ISARET_BASLIGI, value: '1' }],
+      destination: bilinmeyenHedefi(dil),
+    })),
+  )
 }
