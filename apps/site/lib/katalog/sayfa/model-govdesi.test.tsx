@@ -924,6 +924,56 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     expect(document.body.textContent).not.toContain('⟦')
   })
 
+  describe('URN-352: Belgeler bölümü serinin kataloğunu PDF indirme satırı yapar (prototip Urun.dc.html:73-77)', () => {
+    const KOK = 'https://katalog.venthub.com.tr'
+    const LINEO_PDF = `${KOK}/vortice/Doc_Pubblicita_Lineo_Range_193047.pdf`
+
+    it('(1) kataloğu olan seri: ad, sayfa, boy ve PDF adresi; altında yalnız eksik türler (TR sayfada İngilizce etiketi, 3)', () => {
+      vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', KOK)
+      ciz({ ...VERI, seriSlug: 'vortice-lineo-quiet' })
+      const bolum = document.getElementById('k-belge')
+      if (bolum === null) throw new Error('k-belge bölümü yok')
+      const satir = bolum.querySelector('[data-belge-katalog]')
+      expect(satir?.textContent).toContain('Kataloglar · Lineo · 40 sayfa · İngilizce')
+      const bag = within(bolum).getByRole('link', { name: 'İndir · PDF · 4,8 MB' })
+      expect(bag.getAttribute('href')).toBe(LINEO_PDF)
+      // Eksik türlerde Kataloglar yok; föy, CAD, uygunluk ve kılavuz hâlâ "Belge iste".
+      expect(within(bolum).getByText('Henüz yok: Teknik föyler, CAD çizimleri, Uygunluk beyanları, Kurulum kılavuzları')).toBeTruthy()
+      expect(within(bolum).getByRole('link', { name: 'Belge iste →' }).getAttribute('href')).toBe('/tr/destek?konu=belge&model=VRT-17160')
+    })
+
+    it('(3) EN sayfada İngilizce PDF için dil etiketi yoktur; sayfa ve boy İngilizce yazımla', () => {
+      vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', KOK)
+      ciz({ ...VERI, seriSlug: 'vortice-lineo-quiet' }, 'en')
+      const bolum = document.getElementById('k-belge')
+      if (bolum === null) throw new Error('k-belge bölümü yok')
+      expect(bolum.querySelector('[data-belge-katalog]')?.textContent).toContain('Catalogs · Lineo · 40 pages')
+      expect(bolum.querySelector('[data-belge-katalog]')?.textContent).not.toContain('English')
+      expect(within(bolum).getByRole('link', { name: 'Download · PDF · 4.8 MB' }).getAttribute('href')).toBe(LINEO_PDF)
+    })
+
+    it('(2) kataloğu olmayan seri (dizinde yok) ve PDF\'i olmayan seri: indirme satırı yok, Kataloglar eksik türlerde kalır', () => {
+      vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', KOK)
+      for (const seriSlug of ['seri-yok-x', 'jet-serisi']) {
+        ciz({ ...VERI, seriSlug })
+        const bolum = document.getElementById('k-belge')
+        if (bolum === null) throw new Error('k-belge bölümü yok')
+        expect(bolum.querySelector('[data-belge-katalog]'), seriSlug).toBeNull()
+        expect(within(bolum).getByText('Henüz yok: Kataloglar, Teknik föyler, CAD çizimleri, Uygunluk beyanları, Kurulum kılavuzları'), seriSlug).toBeTruthy()
+        cleanup()
+      }
+    })
+
+    it('(4) PDF kökü yapılandırılmamışsa seri eşleşse de satır çizilmez, adres uydurulmaz (eski davranış)', () => {
+      vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', '')
+      ciz({ ...VERI, seriSlug: 'vortice-lineo-quiet' })
+      const bolum = document.getElementById('k-belge')
+      if (bolum === null) throw new Error('k-belge bölümü yok')
+      expect(bolum.querySelector('[data-belge-katalog]')).toBeNull()
+      expect(within(bolum).getByText('Henüz yok: Kataloglar, Teknik föyler, CAD çizimleri, Uygunluk beyanları, Kurulum kılavuzları')).toBeTruthy()
+    })
+  })
+
   it('MD-26: adreste bulucu seçimi varsa "Seçiminiz" şeridi ve çipleri; seçim kalkınca şerit kapanır; seçim yoksa şerit çizilmez', () => {
     ciz()
     expect(screen.queryByText('Seçiminiz')).toBeNull()

@@ -108,6 +108,54 @@ export function belgeKartlari(ham: unknown, dil: Dil, ayar: BelgeAyari = belgeAy
   return kartlar.sort((a, b) => `${a.marka}${a.ad}`.localeCompare(`${b.marka}${b.ad}`, 'tr'))
 }
 
+/** Model sayfasının "Belgeler" bölümündeki katalog satırı (URN-352; prototip `katalog.js` `belgeler()` katalog dalı, `Urun.dc.html:73-77`). */
+export interface SeriKatalogu {
+  /** Dizin kimliği (aile). */
+  kimlik: string
+  ad: string
+  /** İndirilecek PDF adresi (`pdfAdresi` kurucusu; ikinci kurucu yoktur). */
+  pdf: string
+  /** PDF boyu, MB. */
+  boy: number | null
+  /** PDF'in sayfa sayısı (dizin `sayfaSayisi`; prototipte `pdfSayfa`, katmanlı sayfa sayısı değil). */
+  sayfa: number | null
+  /** PDF'in dili. */
+  pdfDil: 'tr' | 'en'
+}
+
+/**
+ * PDF dili dizin satırında `pdfDil` olarak gelir; yoksa İngilizce sayılır. Dayanak: prototip dizini (`assets/veri/katalog-dizini.json`)
+ * 40 PDF'in 40'ında `pdfDil = 'en'` der (Lineo'nun katmanı tr+en olsa da PDF'i İngilizce). KATALOG dizine alanı yazınca bu varsayılan düşer.
+ */
+const PDF_DILI_VARSAYILAN = 'en' as const
+
+/**
+ * Serinin kataloğu (prototip `katalogAile(seri)` + `kataloglar().find(aile)`): `seriKodu` satırın `aile` kimliği ya da `seriler` listesinden biri
+ * olan ilk satır. PDF'i olmayan satır, PDF kökü yapılandırılmamış ortam ve eşleşme yok: `null` (çağıran "Kataloglar" türünü eksik sayar, adres uydurulmaz).
+ */
+export function seriKatalogu(ham: unknown, seriKodu: string | undefined, ayar: BelgeAyari = belgeAyari()): SeriKatalogu | null {
+  const kod = seriKodu?.trim() ?? ''
+  if (kod === '' || !Array.isArray(ham) || ayar.pdfKok === null) return null
+  for (const r of ham) {
+    const s = satirOku(r)
+    if (s === null) continue
+    const { aile, seriler, sayfaSayisi, pdfDil } = r as Record<string, unknown>
+    const eslesir = aile === kod || (Array.isArray(seriler) && seriler.includes(kod))
+    if (!eslesir) continue
+    const pdf = s.pdf === null ? null : pdfAdresi(ayar.pdfKok, s.pdf)
+    if (pdf === null) return null
+    return {
+      kimlik: s.kimlik,
+      ad: s.ad,
+      pdf,
+      boy: s.boy,
+      sayfa: typeof sayfaSayisi === 'number' && Number.isInteger(sayfaSayisi) && sayfaSayisi > 0 ? sayfaSayisi : null,
+      pdfDil: pdfDil === 'tr' || pdfDil === 'en' ? pdfDil : PDF_DILI_VARSAYILAN,
+    }
+  }
+  return null
+}
+
 /** Katalog belge dizini (ham, doğrulanmamış; `belgeKartlari` süzer). */
 export function belgeDizini(): unknown {
   return KATALOG_DIZINI
