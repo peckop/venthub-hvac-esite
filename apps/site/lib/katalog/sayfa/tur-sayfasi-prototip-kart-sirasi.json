@@ -1,0 +1,31 @@
+{
+  "kaynak": "Prototip onizleme.venthub.com.tr/vitrin/templates/urun-turu/UrunTuru.dc?tur=<kod>, 23 Aralık 2026, 1366 genişlik: h1 sonrası çizilen seri kartları, 'kart adı:model sayısı' (URN-339). Kural UrunTuru.dc.html:139-142: kartın değeri üyelerinin model sayısı toplamı, çoktan aza.",
+  "turlar": {
+    "duct-fans": ["Vortice Lineo:45", "Vortice CA MD:25", "Vortice CA-In-Line:19", "Vortice CA V0:12", "Vortice CA ES:8", "AVenS Dikdörtgen Kanal Tipi Radyal Fanlar:7", "Vortice CA WE D:6", "Vortice Radon Serisi Kanal Fanları:5", "Vortice VORT Commercial In-Line Dikdörtgen Kanal Fanları:5"],
+    "jet-fans": ["Vortice Vort Jet:37"],
+    "bathroom-toilet-fans": ["Vortice Punto:111", "Vortice VORT Quadro Evo:23", "Vortice Vort Quadro:20", "Vortice Vario:16", "Vortice Vort Press:10", "Vortice Ariett:5", "Vortice Bravo S:4", "Vortice K:2", "Vortice Notus:2"],
+    "chimney-fans": ["Vortice TIRACAMINO Şömine ve Baca Fanları:1"],
+    "axial-industrial-fans": ["Vortice Vorticel:63", "Vortice Vorticel EHP · ELP · MHP:51", "Vortice MPC-HP:24", "Vortice Vorticel A-E ES:12"],
+    "centrifugal-fans": ["Nicotra Gebhardt DD Direkt Akuple Radyal Fanlar:61", "Vortice Vorticent CMS:39", "Vortice Vorticent CRC:34", "Casals NIMUS Santrifüj Fanlar:29", "Casals NIMAX Santrifüj Fanlar:23", "Nicotra Gebhardt AT Çift Emişli Radyal Fanlar:21", "Vortice VORT QBK SAL KC Evo:21", "Vortice Vorticent C E:21", "Nicotra Gebhardt ADH Sık Kanatlı Radyal Fanlar:8", "Nicotra Gebhardt RDH Seyrek Kanatlı Radyal Fanlar:6"],
+    "plug-fans": ["Casals KENTALFAN Plug Fanlar:14", "Casals ENKELFAN EC Motorlu Plug Fanlar:9"],
+    "roof-fans": ["Vortice Torrette:55", "Vortice Slimroof ES:10", "Vortice Radon Serisi Çatı Fanları:3"],
+    "cabinet-fans": ["Vortice Vort QBK HE:30", "AVenS Hücreli Aspiratörler HF/S:7", "AVenS Hücreli Aspiratörler HF/FW:6"],
+    "industrial-ceiling-fans": ["Vortice Nordik HVLS Hyperblade:7"],
+    "acid-resistant-fans": ["SEAT:52", "SEAT JET:28", "SEAT STORM:19"],
+    "smoke-exhaust-fans": ["Vortice MPC:62", "Vortice Heatmaster F400:42", "Vortice Torrette:40"],
+    "atex-fans": ["Vortice E-ATEX:14", "Vortice VORTICENT CMS ATEX Santrifüj Fanlar:11", "Vortice C-ATEX:9"],
+    "ducted-central-hrv": ["Vortice Vort HRI:8", "Vortice Phantom:6", "Vortice VORT HR Isı Geri Kazanım:5", "AVenS Isı Geri Kazanım Cihazları:3"],
+    "single-room-hrv": ["Vortice VORT Mono:8"],
+    "water-coil-duct-heaters": ["AVenS Sulu Batarya Kanal Tipi:8"],
+    "electric-duct-heaters": ["AVenS Elektrikli Kanal Isıtıcıları:6"],
+    "dehumidifiers": ["Vortice Deumido Nem Alma Cihazları:3"],
+    "unheated-air-curtains": ["Vortice AD Isıtıcısız Hava Perdeleri:4"],
+    "electric-heated-air-curtains": ["Vortice H AD Elektrik Isıtıcılı Hava Perdeleri:4"],
+    "shelter-ventilation": ["AVenS BVU Sığınak Havalandırma Üniteleri:3"],
+    "frequency-converters": ["Danfoss VLT HVAC Drive FC 102:17", "Danfoss VLT HVAC Basic Drive FC 101:16", "Danfoss VLT Micro Drive FC 51:2"],
+    "speed-controllers": ["AVenS Hız Anahtarları:2"],
+    "spare-parts-sensors": ["SEAT ATEX PTC Sensörü:1"],
+    "mekanik-aksesuar": ["AVenS BVU-LS Kurşun Seperatör:2", "Vortice Sanikit:2"],
+    "merkezi-egzoz": ["Vortice Penta:1", "Vortice Platt:1"]
+  }
+}

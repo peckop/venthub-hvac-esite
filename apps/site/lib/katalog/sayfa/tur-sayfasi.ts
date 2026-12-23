@@ -325,7 +325,7 @@ export function suzgecGruplari(
 /**
  * Üst aile toplulaştırması (TR-52/53). `ustAileOf`: seri adres parçası → üst aile kimliği; `ustAileler`: kimlik → okunan üst aile. Bu türde ikiden çok
  * serisi olan ve adı dolu üst aile tek gruptur (marka adı başa gelir, üst ailenin adı markayla başlıyorsa tekrarlanmaz); öteki seriler kendi
- * grubudur. Sıra: grupların ilk serisinin `seriler` içindeki sırası (prototip `SG`). Üst aile okunamadıysa (`ustAileler`te yok) seri tek başınadır.
+ * grubudur. Sıra: grubun model sayısı toplamı çoktan aza (prototip `SG.sort`), eşitlikte grubun `tur_sira`sı, sonra `seriler` içindeki sıra. Üst aile okunamadıysa (`ustAileler`te yok) seri tek başınadır.
  */
 export function turSeriGruplari(
   seriler: readonly TurSerisi[],
@@ -340,6 +340,8 @@ export function turSeriGruplari(
     ustUye.set(ustId, [...(ustUye.get(ustId) ?? []), s])
   }
   const gruplar: TurSeriGrubu[] = []
+  /** Grubun `tur_sira` değeri (üyelerin en küçüğü, sırasız üye sayılmaz): grup toplamı eşitken ikincil anahtar. */
+  const grupSirasi = new Map<string, number>()
   const goruldu = new Set<string>()
   for (const s of seriler) {
     const ustId = ustAileOf.get(s.slug)
@@ -348,7 +350,8 @@ export function turSeriGruplari(
     if (ustId !== undefined && uyeler !== undefined && uyeler.length > 1 && ust !== undefined) {
       if (goruldu.has(ustId)) continue
       goruldu.add(ustId)
-      // Kartın yeri ilk üyenin yeridir (= en küçük tur_sira); kart içindeki üye sırası serinin kendi `sira` değeridir (kararlı: eşitlikte tür sırası).
+      // Kart içindeki üye sırası serinin kendi `sira` değeridir; kartın tür sayfasındaki yeri en altta toplam model sayısına göre belirlenir.
+      grupSirasi.set(ustId, Math.min(...uyeler.map((u) => turSiraAnahtari(u.turSira))))
       const uyeSirali = [...uyeler].sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0))
       const ustAd = ust.ad.trim()
       const marka = ust.marka?.trim() ?? ''
@@ -370,9 +373,12 @@ export function turSeriGruplari(
     const grup: TurSeriGrubu = { anahtar: s.slug, ad: s.ad, kisaAd: s.kisaAd ?? s.ad, modelSayisi: s.modelSayisi, seriSayisi: 1, seriSluglari: [s.slug] }
     if (s.href !== undefined) grup.href = s.href
     if (s.foto !== undefined) grup.foto = s.foto
+    grupSirasi.set(s.slug, turSiraAnahtari(s.turSira))
     gruplar.push(grup)
   }
-  return gruplar
+  // Prototip `SG.sort((a,b)=>b.n-a.n)` (UrunTuru.dc.html:139-142): kartın değeri üyelerinin model sayısı TOPLAMIdır, çoktan aza; eşitlikte
+  // `tur_sira` (küçük önce, sırasızlar sonda), sonra giriş sırası (`Array.prototype.sort` kararlıdır).
+  return gruplar.sort((a, b) => b.modelSayisi - a.modelSayisi || turSiraKarsilastir(grupSirasi.get(a.anahtar), grupSirasi.get(b.anahtar)))
 }
 
 /** Grup başına fark tablosu (TR-60…TR-68): ürün (seri) sayısı, model, debi, basınç, ses, çap aralıkları. Tek grup varsa tablo yok. */
@@ -425,10 +431,17 @@ export function turSss(satirlar: readonly KatalogKategoriSss[], dil: Dil): Array
 /** `tur_sira` anahtarı: 0, boş ya da geçersiz (sıra verilmemiş) sonda. */
 const turSiraAnahtari = (n: number | undefined): number => (n !== undefined && n > 0 ? n : Number.POSITIVE_INFINITY)
 
+/** İki `tur_sira` değerinin karşılaştırması (küçük önce, 0/boş sonda; ikisi de sırasızsa eşit). */
+function turSiraKarsilastir(a: number | undefined, b: number | undefined): number {
+  const x = turSiraAnahtari(a)
+  const y = turSiraAnahtari(b)
+  return x === y ? 0 : x < y ? -1 : 1
+}
+
 /**
- * Seri kartları: modeli bu dilde listelenen seriler. Birincil sıra `tur_sira` (KTL-225: > 0 önce, 0 sonda; üst aile kartının sırası
- * üyelerinin en küçük `tur_sira`'sıdır, `turSeriGruplari` ilk üyenin yerinde toplar); eşitlikte model sayısı çoktan aza (prototip `SG.sort`),
- * sonra prototip sırası (`prototip-sira.json` mekanSeriSirasi), listede olmayan seri sonda ada göre.
+ * Seri kartları: modeli bu dilde listelenen seriler. Birincil sıra model sayısı çoktan aza (prototip `UrunTuru.dc.html:139-142`
+ * `SG.sort((a,b)=>b.n-a.n)`; üst aile kartı için toplam `turSeriGruplari`da yeniden sıralanır); eşitlikte `tur_sira` (KTL-225: > 0 önce, 0 sonda),
+ * sonra prototip sırası (`prototip-sira.json` mekanSeriSirasi), listede olmayan seri sonda ada göre, son olarak giriş sırası.
  */
 export function turSerileri(aileler: readonly KatalogAile[], sayilar: ReadonlyMap<string, number>, dil: Dil): TurSerisi[] {
   const sirali: { s: TurSerisi; kod: string }[] = []
@@ -444,8 +457,8 @@ export function turSerileri(aileler: readonly KatalogAile[], sayilar: ReadonlyMa
     .map((x, i) => ({ ...x, i, yer: siraNo(MEKAN_SERI_SIRASI, x.kod) }))
     .sort(
       (p, q) =>
-        (turSiraAnahtari(p.s.turSira) === turSiraAnahtari(q.s.turSira) ? 0 : turSiraAnahtari(p.s.turSira) < turSiraAnahtari(q.s.turSira) ? -1 : 1) ||
         q.s.modelSayisi - p.s.modelSayisi ||
+        turSiraKarsilastir(p.s.turSira, q.s.turSira) ||
         p.yer - q.yer ||
         (p.yer === SIRA_YOK ? p.s.ad.localeCompare(q.s.ad, dil) : 0) ||
         p.i - q.i,
