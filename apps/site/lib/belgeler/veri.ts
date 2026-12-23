@@ -73,9 +73,14 @@ export function pdfAdresi(kok: string, anahtar: string): string | null {
  * "Belge iste" adresi (BL-28, BL-33): destek sayfası, `?konu=belge` ve (istenen belgesiz türler varsa) `&belge=foy,cad`. Parametrelerin
  * destek sayfasında okunması Destek şartnamesinin işidir; burada yalnız adres üretilir. Rota tablosunda destek yoksa `null`.
  */
-export function belgeIstekAdresi(dil: Dil, belgeTurleri: readonly string[] = []): string | null {
+export function belgeIstekAdresi(dil: Dil, belgeTurleri: readonly string[] = [], model?: string): string | null {
   const sayfa = rotaAdresi('sabit', 'destek', dil)
-  return sayfa === null ? null : istegeBelgeEkle(`${sayfa}?konu=belge`, belgeTurleri)
+  if (sayfa === null) return null
+  const adres = istegeBelgeEkle(`${sayfa}?konu=belge`, belgeTurleri)
+  // Model sayfasından gelen istek modeli taşır (prototip Urun.dc.html: `git('destek', null, { konu: 'Belge talebi', model: sku })`); destek sayfası
+  // `?model=` ile "Soruya eklenecek" kutusunu doldurur (URN-352 A14).
+  const kod = model?.trim() ?? ''
+  return kod === '' ? adres : `${adres}&model=${encodeURIComponent(kod)}`
 }
 
 /**

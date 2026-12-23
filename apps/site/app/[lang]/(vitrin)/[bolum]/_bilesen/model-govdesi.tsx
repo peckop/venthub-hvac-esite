@@ -202,7 +202,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const garantiMetni = veri.garantiYil === null ? null : doldur(s['ds.guven-garanti'], { n: String(veri.garantiYil) })
   const capCipi = veri.cap === undefined ? undefined : doldur(s['md.cap-cip'], { n: String(veri.cap) })
   const egriVar = veri.egri.length > 0
-  const belgeIstegi = belgeIstekAdresi(dil)
+  const belgeIstegi = belgeIstekAdresi(dil, [], veri.sku)
   const belgeTurleri = BELGE_TURU_ADLARI.map((a) => s[a]).join(', ')
   const siradaOteki = turSiradaSatiri(dil, veri)
   const teknikVar = bolumler.some((b) => b.id === bolumKimligi.teknik)
