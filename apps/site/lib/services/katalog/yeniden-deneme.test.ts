@@ -22,8 +22,11 @@ const PGRST002 = { message: 'Could not query the database for the schema cache. 
 
 beforeEach(() => {
   vi.useFakeTimers()
+  // Rastgele bekleme payı (ALT-381) bu dosyada sıfırlanır: beklemeler tam 250 ve 750 ms olarak ölçülür; pay sorgu.test.ts'te sınanır.
+  vi.spyOn(Math, 'random').mockReturnValue(0)
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
