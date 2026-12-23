@@ -192,6 +192,9 @@ export const MODEL_KOLONLARI = [
   'isi_egrisi',
 ] as const satisfies Kolonlar<'katalog_model'>
 
+/** Site haritası: yalnız adresi kuran kolonlar (SKU ve iki dilin slug'ı; kart 1f9c27d4). Ağır eğri ve teknik yok; `updated_at` anon için okunamaz. */
+export const MODEL_ADRES_KOLONLARI = ['id', 'sku', 'slug_tr', 'slug_en'] as const satisfies Kolonlar<'katalog_model'>
+
 export const MODEL_GORSEL_KOLONLARI = [
   'id',
   'model_id',
@@ -429,6 +432,7 @@ export const VITRIN_SECIMLERI = {
   ustAile: { tablo: 'katalog_ust_aile', kolonlar: UST_AILE_KOLONLARI },
   aile: { tablo: 'katalog_aile', kolonlar: AILE_KOLONLARI },
   modelOzet: { tablo: 'katalog_model', kolonlar: MODEL_OZET_KOLONLARI },
+  modelAdres: { tablo: 'katalog_model', kolonlar: MODEL_ADRES_KOLONLARI },
   model: { tablo: 'katalog_model', kolonlar: MODEL_KOLONLARI },
   modelGorsel: { tablo: 'katalog_model_gorsel', kolonlar: MODEL_GORSEL_KOLONLARI },
   ozellikGrup: { tablo: 'katalog_ozellik_grup', kolonlar: OZELLIK_GRUP_KOLONLARI },
@@ -459,6 +463,7 @@ export type KatalogMarka = Pick<Satir<'katalog_marka'>, (typeof MARKA_KOLONLARI)
 export type KatalogUstAile = Pick<Satir<'katalog_ust_aile'>, (typeof UST_AILE_KOLONLARI)[number]>
 export type KatalogAile = Pick<Satir<'katalog_aile'>, (typeof AILE_KOLONLARI)[number]>
 export type KatalogModelOzet = Pick<Satir<'katalog_model'>, (typeof MODEL_OZET_KOLONLARI)[number]>
+export type KatalogModelAdresi = Pick<Satir<'katalog_model'>, (typeof MODEL_ADRES_KOLONLARI)[number]>
 export type KatalogModel = Pick<Satir<'katalog_model'>, (typeof MODEL_KOLONLARI)[number]>
 export type KatalogModelGorsel = Pick<Satir<'katalog_model_gorsel'>, (typeof MODEL_GORSEL_KOLONLARI)[number]>
 export type KatalogOzellikGrup = Pick<Satir<'katalog_ozellik_grup'>, (typeof OZELLIK_GRUP_KOLONLARI)[number]>

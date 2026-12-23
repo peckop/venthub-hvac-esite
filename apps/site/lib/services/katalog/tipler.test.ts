@@ -80,8 +80,8 @@ const FIYAT_STOK_KOLONLARI = [
 const girisler: Array<[string, { tablo: string; kolonlar: readonly string[] }]> = Object.entries(VITRIN_SECIMLERI)
 
 describe('VITRIN_SECIMLERI', () => {
-  it('yirmi üç seçim tanımlar ve yalnız yirmi bir okunabilir tabloya bakar (model ve yasal metin ikişer seçim: liste ve detay)', () => {
-    expect(girisler).toHaveLength(23)
+  it('yirmi dört seçim tanımlar ve yalnız yirmi bir okunabilir tabloya bakar (model üç seçim: liste, detay, site haritası adresi; yasal metin ikişer)', () => {
+    expect(girisler).toHaveLength(24)
     const tablolar = [...new Set(girisler.map(([, secim]) => secim.tablo))].sort()
     expect(tablolar).toEqual(OKUNABILIR_TABLOLAR)
   })

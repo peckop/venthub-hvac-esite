@@ -18,6 +18,28 @@ export async function ustAileGetir(supabase: SupabaseClient<Database>, slug: str
 }
 
 /**
+ * Yayındaki TÜM üst aileler (site haritası, kart 1f9c27d4). Hat sayısı onlarla ölçülür; yine de `model.ts`teki kesilme korumasıyla aynı kalıp:
+ * boş sayfaya kadar, gelen satır sayısı kadar ilerleyerek okunur (sunucu satır sınırı küçülse de satır atlanmaz). Hata `KatalogOkumaHatasi`.
+ */
+export async function ustAileListesi(supabase: SupabaseClient<Database>): Promise<KatalogUstAile[]> {
+  const hepsi: KatalogUstAile[] = []
+  const gorulen = new Set<string>()
+  for (let bas = 0; ; ) {
+    const sayfa = await listeOku(
+      'katalog_ust_aile',
+      supabase.from('katalog_ust_aile').select(secim(UST_AILE_KOLONLARI)).eq('durum', YAYINDA).order('kod').order('id').range(bas, bas + 499),
+    )
+    if (sayfa.length === 0) return hepsi
+    for (const satir of sayfa) {
+      if (gorulen.has(satir.id)) continue
+      gorulen.add(satir.id)
+      hepsi.push(satir)
+    }
+    bas += sayfa.length
+  }
+}
+
+/**
  * Üst aileyi KİMLİKLE (`katalog_aile.ust_aile_id`) okur (URN-260: seri sayfasının kırıntısı ve "Bu ürün X serisinden" bölümü adı ve
  * adresi buradan alır; slug ile okuyan `ustAileGetir` seri sayfasında kimliği bilir, slug'ı bilmez). Tek satır, `ustAileGetir` ile
  * aynı kolonlar; yayında olmayan üst aile `null` döner (kimliği sayfaya sızmaz). Boş kimlik sorgu atmaz.
