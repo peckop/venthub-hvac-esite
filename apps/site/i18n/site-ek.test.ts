@@ -108,7 +108,27 @@ const HAK_EKTE = ['hak.giris', 'hak.bulursunuz-b', 'hak.bulursunuz-m', 'hak.kiml
 const TEKLIF_ONAY_EKTE = ['teklifOnay.satis-sorumlusu', 'teklifOnay.kalem-1', 'teklifOnay.gonderim-kapali'] as const
 /** DS `SecimKaydi`'nin (TSR-119) siteye özgü üç anahtarı; kullanım yeri DS bileşeninin `SECIM_KAYDI_ANAHTARLARI` listesidir. */
 const SECIM_EKTE = ['secim.yontem-debi', 'secim.hukum-buyuk', 'secim.hukum-yok'] as const
-const TEKLIF_ONAY_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/teklif-onay')
+/** Giriş, kayıt ve şifre yenileme ekranları (STS-57; `app/[lang]/(vitrin)/auth`): ekran kaynağında geçer (öksüz yok, aşağıdaki test). */
+const AUTH_EKTE = [
+  'gr.h-giris',
+  'gr.h-sunucu',
+  'gr.h-cok-deneme',
+  'gr.h-baglanti',
+  'auth.h-ad',
+  'auth.h-sifre-kural',
+  'auth.sifre-kural-baslik',
+  'auth.kural-uzunluk',
+  'auth.kural-kucuk',
+  'auth.kural-buyuk',
+  'auth.kural-rakam',
+  'auth.kural-sembol',
+  'auth.kural-eksik',
+  'auth.kayit-gonderildi',
+  'auth.unuttum-ac',
+  'auth.unuttum-gonderildi',
+] as const
+const AUTH_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/auth')
+const TEKLIF_ONAY_DIZINI =path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/teklif-onay')
 const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
 const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'] }
 const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
@@ -223,8 +243,8 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE].sort())
   })
 
   it('karşılaştır hata anahtarı karsilastir.tsx içinde kullanılır ve iki dilde dolu', () => {
@@ -330,6 +350,21 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     expect(sozluk('en')['teklifOnay.gonderim-kapali']).toBe('Sending is not open yet')
     expect(sozluk('tr')['teklifOnay.kalem-1']).toBe('1 kalem')
     expect(sozluk('en')['teklifOnay.kalem-1']).toBe('1 item')
+  })
+
+  it('giriş ekranlarının ek anahtarları auth/ kaynağında gerçekten geçer (öksüz yok) ve iki dilde dolu (STS-57)', () => {
+    const kaynaklar = readdirSync(AUTH_DIZINI, { recursive: true, encoding: 'utf8' })
+      .filter((ad) => /\.tsx?$/.test(ad) && !/\.test\.tsx?$/.test(ad))
+      .map((ad) => readFileSync(path.join(AUTH_DIZINI, ad), 'utf8'))
+    expect(kaynaklar.length).toBeGreaterThan(0)
+    for (const anahtar of AUTH_EKTE) {
+      expect(kaynaklar.some((kaynak) => kaynak.includes(`'${anahtar}'`)), `kullanılmıyor: ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
+    // Giriş hatasında TEK ortak ileti (hesap varlığı sızmaz): metin "hesap yok" ya da "kapalı" demez.
+    expect(sozluk('tr')['gr.h-giris']).toBe('E-posta ya da şifre hatalı.')
+    expect(sozluk('en')['gr.h-giris']).toBe('Email or password is incorrect.')
   })
 
   it('geri arama panelinin ek anahtarı geri-arama.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {

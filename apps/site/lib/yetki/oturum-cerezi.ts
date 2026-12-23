@@ -54,6 +54,11 @@ export function oturumCerezAnahtari(supabaseUrl: string | undefined): string | n
   }
 }
 
+/** Oturum çerezi adları: tam anahtar ve `anahtar.N` parçaları (silme ve istekten düşürme için). */
+export function oturumCerezAdlari(cerezler: readonly CerezOgesi[], anahtar: string): string[] {
+  return cerezler.filter((c) => c.name === anahtar || (c.name.startsWith(`${anahtar}.`) && /^\d+$/.test(c.name.slice(anahtar.length + 1)))).map((c) => c.name)
+}
+
 /** `.0`, `.1`... parçalarını sırayla birleştirir; tek parça (parçasız) çerez de okunur. Eksik parça ⇒ `null` (yarım oturum okunmaz). */
 function cerezDegeriniTopla(cerezler: readonly CerezOgesi[], anahtar: string): string | null {
   const bul = (ad: string) => cerezler.find((c) => c.name === ad)?.value

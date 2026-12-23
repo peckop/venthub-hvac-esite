@@ -1,0 +1,16 @@
+{
+ "aciklama": "OPS-826: katalog_model.teknik.insulation_class değeri Roma rakamı (Class I / Class II) olan 82 yayındaki model; değer electrical_protection_class'a taşınır, insulation_class bu modellerden kalkar. Ölçüm: canlı katalog_model 23 Aralık 2026 (66 Class II, 16 Class I; hedef alan hiçbirinde dolu değil). Kural: product-schema-standard.md (Roma rakamı = IEC 61140 koruma sınıfı, harf = ısıl sınıf), alan-etiket-sozlugu.json.",
+ "II": [
+  "VRT-10911", "VRT-10930", "VRT-11313", "VRT-11314", "VRT-11333", "VRT-11334", "VRT-11521", "VRT-11522", "VRT-11523", "VRT-11524",
+  "VRT-11525", "VRT-11526", "VRT-11527", "VRT-11528", "VRT-11531", "VRT-11532", "VRT-11533", "VRT-11534", "VRT-11535", "VRT-11536",
+  "VRT-11537", "VRT-11538", "VRT-11541", "VRT-11542", "VRT-11543", "VRT-11544", "VRT-11545", "VRT-11546", "VRT-11547", "VRT-12101",
+  "VRT-12106", "VRT-12219", "VRT-12431", "VRT-12432", "VRT-12434", "VRT-12435", "VRT-12436", "VRT-12437", "VRT-12443", "VRT-12444",
+  "VRT-16107", "VRT-16108", "VRT-16109", "VRT-16153", "VRT-16155", "VRT-16156", "VRT-16157", "VRT-17143", "VRT-17144", "VRT-17145",
+  "VRT-17146", "VRT-17160", "VRT-17161", "VRT-17162", "VRT-17164", "VRT-17165", "VRT-17166", "VRT-17170", "VRT-17171", "VRT-17172",
+  "VRT-17174", "VRT-17175", "VRT-17176", "VRT-17180", "VRT-17181", "VRT-17182"
+ ],
+ "I": [
+  "VRT-16257", "VRT-16258", "VRT-16259", "VRT-16277", "VRT-16278", "VRT-16279", "VRT-16280", "VRT-16281",
+  "VRT-65155", "VRT-65156", "VRT-65157", "VRT-65158", "VRT-65195", "VRT-65196", "VRT-65197", "VRT-65198"
+ ]
+}
