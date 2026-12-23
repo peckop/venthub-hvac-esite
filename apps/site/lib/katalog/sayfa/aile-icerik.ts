@@ -1,4 +1,5 @@
 import type { Dil } from '@/lib/dil'
+import { KATALOG_ADI } from '@/lib/katalog/icerik/katalog-modu'
 
 /**
  * Seri ailesi (üst aile) editoryal içeriği (URN-312 / KTL-224, OPS-825): `katalog_ust_aile.icerik jsonb` (nesne, en çok 64 KB, çoğu ailede `null`).
@@ -33,6 +34,8 @@ export interface AileKatalogGirisi {
 }
 
 export interface AileKatalogModu {
+  /** Katalog adı = veri dosyası `katalog-modu/<katalog>.<dil>.json`; alan yoksa `lineo` (ilk yazılan Lineo içeriği alanı taşımaz). */
+  katalog: string
   baslik: AileMetni
   toplam: number
   /** Seri koduna göre katalog sayfa aralığı [ilk, son]. */
@@ -101,7 +104,11 @@ function katalogModuCoz(v: unknown): AileKatalogModu | null {
     const no = g['no']
     if (gBaslik !== null && gKaynak !== null && gMetin !== null && typeof no === 'number') giris = { no, baslik: gBaslik, metin: gMetin, kaynakSayfa: gKaynak }
   }
+  const ad = v['katalog']
+  const katalog = ad === undefined ? 'lineo' : typeof ad === 'string' && KATALOG_ADI.test(ad.trim()) ? ad.trim() : null
+  if (katalog === null) return null
   return {
+    katalog,
     baslik,
     toplam,
     sayfa,

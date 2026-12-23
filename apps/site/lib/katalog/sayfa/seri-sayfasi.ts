@@ -215,6 +215,8 @@ export interface SeriSayfasi {
   katalogSayfasiVar?: boolean
   /** Katalog modunun açılış ve atlama sayfaları (URN-324, KM-4): serinin `[tablo, eğri]` katalog sayfa numaraları; `katalogSayfasiVar` ile aynı kaynak. */
   katalogSayfalari?: { tablo: number; egri: number }
+  /** Katalog modunun veri dosyası adı (`katalogModu.katalog`); `katalogSayfasiVar` ile birlikte. */
+  katalogDosyasi?: string
   /** Katalog modu başlığı (`katalogModu.baslik`'ın bu dildeki metni); yoksa alan yok. */
   katalogBasligi?: string
   /** Serinin kodu (`katalog_aile.kod`); belge dizinindeki `seriler` ile eşleşen anahtar (sayfa sonu katalog adımı, URN-352). Kayıtta yoksa alan yok. */
@@ -593,6 +595,7 @@ export async function seriSayfasi(
   if (katalogAraligi !== undefined) sonuc.katalogSayfalari = { tablo: katalogAraligi[0], egri: katalogAraligi[1] }
   const katalogBasligi = aileMetni(katalogModu?.baslik, dil)?.trim() ?? ''
   if (katalogBasligi !== '') sonuc.katalogBasligi = katalogBasligi
+  if (katalogModu != null) sonuc.katalogDosyasi = katalogModu.katalog
   if (aile.kod != null && aile.kod.trim() !== '') sonuc.kod = aile.kod.trim()
   const iddia = aileMetni(ustIcerik?.iddia, dil)?.trim() ?? ''
   if (iddia !== '') sonuc.iddia = iddia

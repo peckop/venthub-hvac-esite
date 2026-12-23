@@ -57,7 +57,7 @@ const ICERIK = aileIcerigiCoz({
   },
   sss: [{ s: { tr: 'Lineo ile Lineo Quiet farkı nedir?', en: 'What is the difference?' }, c: { tr: 'Quiet kaplamalıdır.', en: 'Quiet is lined.' } }],
   sesNot: { tr: 'Katalog değeri: ses basıncı, emiş, 3 m.', en: 'Catalogue value.' },
-  katalogModu: { baslik: { tr: 'Katalog modu', en: 'Catalogue mode' }, toplam: 40, sayfa: {} },
+  katalogModu: { katalog: 'lineo', baslik: { tr: 'Katalog modu', en: 'Catalogue mode' }, toplam: 40, sayfa: {} },
 })
 
 function aile(icerik: AileSayfasi['icerik'], ek: Partial<AileSayfasi> = {}): AileSayfasi {

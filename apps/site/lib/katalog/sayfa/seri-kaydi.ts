@@ -96,8 +96,8 @@ function ogeler(v: unknown, dil: Dil): SeriKaydiOgesi[] {
 
 /**
  * Yedek okuma (SR-80/81, KTL-211): bazı seri kayıtlarında aksesuar listesi üst anahtar `aksesuar` yerine `bloklar` içinde başlığı "Aksesuarlar"
- * (EN "Accessories") olan bloktur. Üst anahtar yoksa o blok aksesuar bölümüne alınır ve blok listesinden çıkarılır (iki kez çizilmez);
- * ikisi de varsa üst anahtar kazanır, blok olduğu gibi blok kalır.
+ * (EN "Accessories") olan bloktur. Üst anahtar yoksa o blok aksesuar bölümüne de alınır; prototip gibi Ayrıntılar'da da kalır
+ * (blok listesinden çıkarılmaz). Üst anahtar varsa o kazanır.
  */
 // Prototip kuralı (Aile.dc.html:173): başlıkta "aksesuar" ya da "accessor" geçen ilk blok (örn. "Kumanda ve aksesuarlar"); tam başlık eşlemesi değil.
 const AKSESUAR_BASLIGI = /aksesuar|accessor/i
@@ -115,10 +115,8 @@ export function seriKaydiOku(ham: unknown, dil: Dil): SeriKaydi | null {
       const liste = ogeler(b.ogeler, dil)
       if (baslik === null || liste.length === 0) continue
       const kaynak = metin(b.kaynak, dil)
-      if (!ustAksesuarVar && yedekAksesuar === null && aksesuarBasligiMi(b)) {
-        yedekAksesuar = { ogeler: liste, ...(kaynak === null ? {} : { kaynak }) }
-        continue
-      }
+      // Prototip (Aile.dc.html:173 + :147 `bloklar` süzmesi yalnız kesit): şeride alınan blok Ayrıntılar'da da KALIR (OPS 24 Aralık; blok listesinden çıkarılmaz).
+      if (!ustAksesuarVar && yedekAksesuar === null && aksesuarBasligiMi(b)) yedekAksesuar = { ogeler: liste, ...(kaynak === null ? {} : { kaynak }) }
       bloklar.push({ baslik, ogeler: liste, ...(kaynak === null ? {} : { kaynak }) })
     }
   }

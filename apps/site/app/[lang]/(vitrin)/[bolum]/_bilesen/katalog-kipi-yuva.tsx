@@ -3,7 +3,7 @@ import type { Dil } from '@/lib/dil'
 import { katalogModuHazirMi, katalogModuSayfalari } from '@/lib/katalog/icerik/katalog-modu'
 import { aileSayfasi } from '@/lib/katalog/sayfa/aile-sayfasi'
 import { AILE_YUKLEYICILERI } from '@/lib/katalog/sayfa/aile-sayfasi-yukleyiciler'
-import { KATALOG_DOSYASI, katalogKipiModelleri, type KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
+import { katalogKipiModelleri, type KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
 import { katalogKipiEtiketleri, katalogKipiMetni } from '@/lib/katalog/sayfa/katalog-kipi-metin'
 import type { SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
 import { KatalogKipiDugmesi, KatalogKipiKabi, type KatalogKipiKabiProps } from './katalog-kipi'
@@ -13,8 +13,8 @@ import { KatalogKipiDugmesi, KatalogKipiKabi, type KatalogKipiKabiProps } from '
  * gövdesinin yerini alan görüntüleyici çizilir; zemin eksikse (ya da veri dosyası bozuksa) hiçbir şey çizilmez. Katalog veri dosyası burada yalnız
  * sunucuda okunur (~220 KB, sayfa önbelleğe girer); istemciye tıklanınca ayrı parça olarak iner.
  */
-export async function katalogKipiHazirMi(dil: Dil): Promise<boolean> {
-  return katalogModuHazirMi(await katalogModuSayfalari(KATALOG_DOSYASI, dil))
+export async function katalogKipiHazirMi(katalog: string, dil: Dil): Promise<boolean> {
+  return katalogModuHazirMi(await katalogModuSayfalari(katalog, dil))
 }
 
 /**
@@ -41,6 +41,8 @@ export interface KatalogKipiYuvaGirdisi {
   dil: Dil
   /** `katalogKipiHazirMi(dil)` sonucu; yanlışsa yuva boş kalır. */
   hazir: boolean
+  /** Katalog adı (`katalogModu.katalog`): görüntüleyici bu ada ait veri dosyasını yükler. */
+  katalog: string
   /** Görüntüleyici başlığı (`katalogModu.baslik`); yoksa yuva boş kalır (başlıksız kip açılmaz). */
   baslik: string | undefined
   /** Eşleme havuzu (model + görünür özet). */
@@ -56,12 +58,13 @@ export interface KatalogKipiYuvasi {
   dugme: ReactElement
 }
 
-export function katalogKipiHazirla({ dil, hazir, baslik, modeller, seriSayfalari }: KatalogKipiYuvaGirdisi): KatalogKipiYuvasi | null {
+export function katalogKipiHazirla({ dil, hazir, katalog, baslik, modeller, seriSayfalari }: KatalogKipiYuvaGirdisi): KatalogKipiYuvasi | null {
   if (!hazir || baslik === undefined || baslik === '') return null
   const e = katalogKipiEtiketleri(dil)
   return {
     kabi: {
       dil,
+      katalog,
       hata: e.hata,
       baslik,
       modeller,

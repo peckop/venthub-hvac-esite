@@ -168,7 +168,7 @@ describe('seriSayfasi', () => {
   it('URN-324 (KV, Aile.dc.html 113): katalogSayfasiVar üst ailenin kataloğu varken true (seri eşlemesi olmasa da: Lineo ES); katalogSayfalari yalnız eşleme varken; kaynak yok ya da içerik null: false', async () => {
     const icerik = (sayfa: Record<string, [number, number]> | null): AileIcerik => ({
       iddia: null, kaynak: null, ozet: {}, sss: [], sesNot: null,
-      katalogModu: sayfa === null ? null : { baslik: { tr: 'Katalog', en: 'Catalogue' }, toplam: 17, sayfa, giris: null, tabloBaslik: null, tabloMetin: null, sutunlar: null, egriBaslik: null, egriMetin: null },
+      katalogModu: sayfa === null ? null : { katalog: 'lineo', baslik: { tr: 'Katalog', en: 'Catalogue' }, toplam: 17, sayfa, giris: null, tabloBaslik: null, tabloMetin: null, sutunlar: null, egriBaslik: null, egriMetin: null },
     })
     const oku = async (y: SeriYukleyicileri) => (await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', y, ETIKET))?.katalogSayfasiVar
     expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, 6] })) }))).toBe(true)

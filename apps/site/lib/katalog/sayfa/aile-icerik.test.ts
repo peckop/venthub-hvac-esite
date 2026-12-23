@@ -50,6 +50,16 @@ describe('aileIcerigiCoz (KTL-224 biçimi)', () => {
     for (const ham of [null, undefined, 'x', 3, [], {}, { ozet: {} }, { sss: [] }]) expect(aileIcerigiCoz(ham)).toBeNull()
   })
 
+  it('katalog modu: katalog adı yoksa lineo (ilk yazılan içerik), geçerli ad okunur, geçersiz ad (büyük harf, yol kaçırma) tüm kipi düşürür', () => {
+    const mod = (katalog?: unknown) => ({ ...(katalog === undefined ? {} : { katalog }), baslik: { tr: 'K', en: 'C' }, toplam: 9 })
+    const oku = (katalog?: unknown) => aileIcerigiCoz({ katalogModu: mod(katalog) })?.katalogModu?.katalog
+    expect(oku()).toBe('lineo')
+    expect(oku('ca-in-line')).toBe('ca-in-line')
+    expect(oku('Ariett')).toBeUndefined()
+    expect(oku('../x')).toBeUndefined()
+    expect(oku(7)).toBeUndefined()
+  })
+
   it('yarım çeviri (iki dilden biri boş) yüzeye çıkmaz; bozuk soru ve bozuk katalog modu atlanır', () => {
     const c = aileIcerigiCoz({
       iddia: { tr: 'Var', en: '' },

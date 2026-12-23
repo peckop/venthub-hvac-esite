@@ -29,7 +29,7 @@ describe('seriKaydiOku', () => {
     expect(k?.sss.map((q) => q.soru)).toEqual(['Quiet?'])
   })
 
-  it('üst anahtar yoksa "Aksesuarlar" bloğu aksesuar bölümü olur ve blok listesinden çıkar (SR-80/81, her iki dilde)', () => {
+  it('üst anahtar yoksa "Aksesuarlar" bloğu aksesuar bölümü olur ve Ayrıntılar da kalır (prototip, her iki dilde)', () => {
     const ham = {
       bloklar: [
         { baslik: { tr: 'Aksesuarlar', en: 'Accessories' }, kaynak: { tr: 'Katalog s.9', en: 'Catalogue p.9' }, ogeler: [{ b: { tr: 'a', en: 'a1' }, t: { tr: 'b', en: 'b1' } }] },
@@ -38,16 +38,16 @@ describe('seriKaydiOku', () => {
     }
     const tr = seriKaydiOku(ham, 'tr')
     expect(tr?.aksesuar).toEqual({ ogeler: [{ b: 'a', t: 'b' }], kaynak: 'Katalog s.9' })
-    expect(tr?.bloklar.map((x) => x.baslik)).toEqual(['Ses'])
+    expect(tr?.bloklar.map((x) => x.baslik)).toEqual(['Aksesuarlar', 'Ses'])
     const en = seriKaydiOku(ham, 'en')
     expect(en?.aksesuar?.ogeler).toEqual([{ b: 'a1', t: 'b1' }])
-    expect(en?.bloklar.map((x) => x.baslik)).toEqual(['Noise'])
+    expect(en?.bloklar.map((x) => x.baslik)).toEqual(['Accessories', 'Noise'])
   })
 
   it('başlıkta "aksesuar" geçen blok da aksesuar bölümü olur (prototip /aksesuar|accessor/i; Nordik HVLS "Kumanda ve aksesuarlar")', () => {
     const k = seriKaydiOku({ bloklar: [{ baslik: { tr: 'Kumanda ve aksesuarlar', en: 'Controls and accessories' }, ogeler: [{ b: { tr: 'VORT T', en: 'VORT T' }, t: { tr: 'b', en: 'b1' } }] }] }, 'tr')
     expect(k?.aksesuar?.ogeler).toHaveLength(1)
-    expect(k?.bloklar).toHaveLength(0)
+    expect(k?.bloklar).toHaveLength(1)
   })
 
   it('üst anahtar doluysa o kazanır, Aksesuarlar bloğu blok olarak kalır; hiçbiri yoksa ve blok boşsa aksesuar null', () => {

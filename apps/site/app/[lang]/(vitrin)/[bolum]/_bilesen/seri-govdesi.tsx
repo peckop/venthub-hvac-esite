@@ -59,7 +59,7 @@ export async function seriGovdesiVarsa({ dil, slug, adres, tur }: SeriGovdesiGir
   ])
   if (veri === null) return <SeriBulunamadi dil={dil} />
   // Katalog modu (URN-324, KM-1): düğme yalnız serinin katalog sayfası varken VE her katalog sayfasında zemin görseli hazırken çizilir.
-  const katalogHazir = veri.katalogSayfasiVar === true && (await katalogKipiHazirMi(dil))
+  const katalogHazir = veri.katalogSayfasiVar === true && veri.katalogDosyasi !== undefined && (await katalogKipiHazirMi(veri.katalogDosyasi, dil))
   const katalogHavuzu = katalogHazir ? await katalogSeriHavuzu(dil, veri) : undefined
   return <SeriGovdesi dil={dil} veri={veri} agac={agac} katalogHazir={katalogHazir} {...(katalogHavuzu === undefined ? {} : { katalogHavuzu })} />
 }
@@ -183,6 +183,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
   // Katalog modu (URN-324): düğme yalnız serinin katalog sayfası varken ve zemin hazırken çizilir; eşleme havuzu ailenin bütün serileridir.
   const katalogYuvasi = katalogKipiHazirla({
     dil,
+    katalog: veri.katalogDosyasi ?? '',
     // Havuz (ailenin bütün serileri) okunamadıysa düğme ÇİZİLMEZ: serinin kendi modellerine düşmek yanlış kartı (m100 → Lineo 100 ES) geri getirir ve sayfa önbelleğe girer.
     hazir: katalogHazir && veri.katalogSayfasiVar === true && katalogHavuzu !== undefined,
     baslik: veri.katalogBasligi,

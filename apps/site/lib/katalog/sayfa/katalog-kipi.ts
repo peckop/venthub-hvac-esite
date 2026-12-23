@@ -88,9 +88,6 @@ export function katalogOzeti(sutunlar: readonly string[], degerler: ReadonlyArra
   return hepsi.length === 0 ? undefined : hepsi.join(' · ')
 }
 
-/** Üst ailenin katalog verisi dosyası: bugün yalnız Lineo (başka katalog eklenince buraya satır). */
-export const KATALOG_DOSYASI = 'lineo' as const
-
 /** Sayfa modeli (seri listesi satırı) → görüntüleyicinin modeli. `sutunlar` listenin sütun kodlarıdır (`degerler` sırasıyla). */
 export function katalogKipiModelleri(
   modeller: ReadonlyArray<{ sku: string; ad: string; kod?: string; adlar: KatalogKipiModeli['adlar']; adresler: KatalogKipiModeli['adresler']; gorseller: readonly string[]; degerler: ReadonlyArray<{ v: string | null; birim?: string }> }>,

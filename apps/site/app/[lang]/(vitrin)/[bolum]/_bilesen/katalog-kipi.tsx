@@ -7,7 +7,7 @@ import { CatalogMode } from '@/components/ds/family/CatalogMode'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { Dil } from '@/lib/dil'
 import { katalogModuHazirMi, katalogModuSayfalari, type KatalogModuVerisi } from '@/lib/katalog/icerik/katalog-modu'
-import { KATALOG_DOSYASI, katalogModeliBul, katalogYazisiniEsle, type KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
+import { katalogModeliBul, katalogYazisiniEsle, type KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
 
 /**
  * Katalog modu: kapaktaki giriş düğmesi + sayfa gövdesinin yerini alan görüntüleyici (URN-324; şartname KM-1…KM-11, prototip `Aile.dc.html` 14-15:
@@ -22,6 +22,8 @@ import { KATALOG_DOSYASI, katalogModeliBul, katalogYazisiniEsle, type KatalogKip
 
 export interface KatalogKipiKabiProps {
   dil: Dil
+  /** Katalog adı (`katalogModu.katalog`): yüklenecek veri dosyası. */
+  katalog: string
   /** Veri yüklenemediğinde düğmenin yanında yazılan kısa metin. */
   hata: string
   /** Görüntüleyici başlığı (`katalogModu.baslik`). */
@@ -47,7 +49,7 @@ const KipBaglam = React.createContext<KipBaglami | null>(null)
 
 const ODAKLANABILIR = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
-export function KatalogKipiKabi({ dil, hata, baslik, modeller, seriSayfalari, metin, children }: KatalogKipiKabiProps) {
+export function KatalogKipiKabi({ dil, katalog, hata, baslik, modeller, seriSayfalari, metin, children }: KatalogKipiKabiProps) {
   const router = useRouter()
   const mobil = React.useContext(OlcuBaglam)
   const liste = React.useContext(ListeBaglam)
@@ -68,7 +70,7 @@ export function KatalogKipiKabi({ dil, hata, baslik, modeller, seriSayfalari, me
       return
     }
     setDurum('yukleniyor')
-    void katalogModuSayfalari(KATALOG_DOSYASI, dil).then((yuklenen) => {
+    void katalogModuSayfalari(katalog, dil).then((yuklenen) => {
       if (!katalogModuHazirMi(yuklenen)) {
         setDurum('hata')
         return
@@ -77,7 +79,7 @@ export function KatalogKipiKabi({ dil, hata, baslik, modeller, seriSayfalari, me
       setSayfa(seriSayfalari?.tablo ?? yuklenen.sayfalar[0]?.no)
       setDurum('acik')
     })
-  }, [durum, veri, dil, seriSayfalari?.tablo])
+  }, [durum, veri, dil, katalog, seriSayfalari?.tablo])
 
   const kapat = React.useCallback((): void => {
     setDurum('kapali')
