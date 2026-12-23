@@ -56,7 +56,8 @@ describe('işaret doğrulama', () => {
   it('kurcalama: kimlik, bitiş, nonce ya da imzanın tek karakteri değişirse imza reddeder', () => {
     const [v, k, b, n, i] = uret().split('.') as [string, string, string, string, string]
     const baskaKimlik = Buffer.from('22222222-2222-4222-8222-222222222222').toString('base64url')
-    const imzaDegisik = `${i.slice(0, -2)}${i.endsWith('A') ? 'B' : 'A'}${i.slice(-1)}`
+    const imzaDegisik = `${i.slice(0, -2)}${i.at(-2) === 'A' ? 'B' : 'A'}${i.slice(-1)}`
+    expect(imzaDegisik).not.toBe(i)
     for (const kurcali of [
       [v, baskaKimlik, b, n, i],
       [v, k, String(Number(b) + 3600), n, i],
@@ -78,6 +79,8 @@ describe('işaret doğrulama', () => {
     const son = ALFABE.indexOf(imza.slice(-1))
     expect(son % 4, 'kanonik son karakterin alt 2 biti sıfırdır').toBe(0)
     expect(kurtarmaIsaretiDogrula(isaret, anahtar, SIMDI + 1_000).gecerli).toBe(true)
+    // Dolgu eki de aynı baytlara çözülür; kanonik yazım tek geçerli biçimdir.
+    expect(kurtarmaIsaretiDogrula(`${onEk}${imza}=`, anahtar, SIMDI + 1_000)).toEqual({ gecerli: false, neden: 'imza' })
     for (const ek of [1, 2, 3]) {
       const degisik = `${imza.slice(0, -1)}${ALFABE[son + ek]}`
       // Düzenek kendini ölçer: değişik yazım Node'da AYNI baytlara çözülür (açık yoksa bu test bir şey ölçmez).
