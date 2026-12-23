@@ -101,9 +101,13 @@ describe('next.config: bilinmeyen dosya adı', () => {
   it('uzantılı tek parçalı yol afterFiles kuralıyla yakalayıcı rotaya yazılır; kural dosya sisteminden sonra gelir', async () => {
     const yazimlar = await yapilandirma.rewrites?.()
     const kurallar = Array.isArray(yazimlar) ? [] : (yazimlar?.afterFiles ?? [])
-    expect(kurallar).toEqual([{ source: '/:dosya([^/]+\\.[A-Za-z0-9]+)', destination: '/tr/yok/yok/yok' }])
+    expect(kurallar[0]).toEqual({ source: '/:dosya([^/]+\\.[A-Za-z0-9]+)', destination: '/tr/yok/yok/yok' })
+    expect(kurallar[1]).toEqual({ source: '/:dil(tr|en|trm|enm)/:dosya([^/]+\\.[A-Za-z0-9]+)', destination: '/tr/yok/yok/yok' })
     const desen = new RegExp(`^${String(kurallar[0]?.source).replace('/:dosya(', '/(').replace(/\)$/, ')')}$`)
     for (const yol of ['/rastgele1.png', '/x.css', '/a.b.js']) expect(desen.test(yol), yol).toBe(true)
     for (const yol of ['/tr', '/tr/x.png', '/x']) expect(desen.test(yol), yol).toBe(false)
+    const dilli = /^\/(tr|en|trm|enm)\/[^/]+\.[A-Za-z0-9]+$/
+    for (const yol of ['/tr/x.png', '/trm/a.css', '/en/b.js']) expect(dilli.test(yol), yol).toBe(true)
+    for (const yol of ['/tr/iletisim', '/tr/urunler/x.png', '/tr', '/x.png']) expect(dilli.test(yol), yol).toBe(false)
   })
 })
