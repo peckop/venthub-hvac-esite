@@ -111,7 +111,7 @@ export function SifreYenileAkisi({
           <SifreKurallari id="sy-kural" m={m} eksik={hata?.kod === 'kural' ? hata.kurallar : undefined} />
           {hata === null ? null : (
             <HataKutusu id="auth-hata">
-              {m[HATA[hata.kod]].replace('{n}', () => String(SIFRE_EN_AZ))}
+              {m[HATA[hata.kod === 'suresi' ? 'sunucu' : hata.kod]].replace('{n}', () => String(SIFRE_EN_AZ))}
             </HataKutusu>
           )}
           <button type="submit" className="auth-dugme auth-dugme-ana" disabled={bekliyor}>
