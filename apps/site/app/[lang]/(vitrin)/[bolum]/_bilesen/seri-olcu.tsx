@@ -5,6 +5,7 @@ import { CompareTable } from '@/components/ds/data/CompareTable'
 import { MedyaImg } from '@/components/ds/photo/MedyaImg'
 import { Chip } from '@/components/ds/surface/Chip'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { ModelOzellikIzgarasi } from './model-tablolar'
 import type { OlcuCizimi, OlcuCizimiGorseli } from '@/lib/katalog/sayfa/olcu-cizimi'
 
 /**
@@ -142,6 +143,16 @@ export function SeriOlcu({ olcu, metin, dil, adlar }: { olcu: OlcuCizimi; metin:
                 </Chip>
               ))}
             </div>
+            {/* Tek modelde (model sayfası, MD-31) karşılaştırma tablosu çizilmez (DS en az iki sütun ister): harf → değer listesi. */}
+            {olcu.modeller.length === 1 ? (
+              <ModelOzellikIzgarasi
+                kod
+                satirlar={gorunenHarf.map((h) => {
+                  const v = olcu.modeller[0]?.degerler[h]
+                  return { ad: h, v: v === null || v === undefined ? metin.veriYok : typeof v === 'number' ? sayiBicim(v, yerel) : v }
+                })}
+              />
+            ) : (
             <CompareTable
               kartIci
               mobil={mobil}
@@ -159,6 +170,7 @@ export function SeriOlcu({ olcu, metin, dil, adlar }: { olcu: OlcuCizimi; metin:
               {...(seciliSira < 0 ? {} : { secili: seciliSira, seciliEtiket: metin.secili })}
               not={metin.not}
             />
+            )}
           </div>
         )}
       </div>

@@ -19,6 +19,7 @@ import { egriMetni, kapakMetni, listeMetni, sesMetni } from '@/lib/katalog/sayfa
 import type { SayfaTuru } from '@/lib/katalog/sayfa/tur'
 import { rotaAdresi } from '@/lib/rota'
 import { ModelEgri } from './model-egri'
+import { SeriOlcu } from './seri-olcu'
 import { ModelKapagi } from './model-kapak'
 import { BolumSutunu } from './bolum-sutunu'
 import { ModelSecimSeridi } from './model-secim-seridi'
@@ -161,8 +162,25 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const belgeTurleri = BELGE_TURU_ADLARI.map((a) => s[a]).join(', ')
   const siradaOteki = turSiradaSatiri(dil, veri)
   const teknikVar = bolumler.some((b) => b.id === bolumKimligi.teknik)
+  // MD-31/32: serinin çizimi bu modele daraltılmışsa çizim + harf çipleri + ölçü tablosu (seri sayfasıyla aynı bileşen); yoksa bugünkü satırlar.
   const olcuGovdesi =
-    veri.olculer.length === 0 ? (
+    veri.olcu !== undefined ? (
+      <SeriOlcu
+        olcu={veri.olcu}
+        dil={dil}
+        metin={{
+          ipucu: s['ds.olcu-ipucu'] ?? '',
+          harfSec: s['ds.olcu-harf-sec'] ?? '',
+          harfler: s['ds.harfler'] ?? '',
+          not: seriMetniDoldur(s['ds.olcu-birim'] ?? '', { b: veri.olcu.birim }),
+          veriYok: s['ds.veri-yok'] ?? '',
+          secili: s['ds.secili'] ?? '',
+          cizimAlt: s['ds.olculer'] ?? '',
+          konumYok: s['ds.olcu-konum-yok-2'] ?? '',
+          cizimdeYok: s['ds.olcu-cizimde-yok'] ?? '',
+        }}
+      />
+    ) : veri.olculer.length === 0 ? (
       <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p>
     ) : (
       <ModelOzellikIzgarasi kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
