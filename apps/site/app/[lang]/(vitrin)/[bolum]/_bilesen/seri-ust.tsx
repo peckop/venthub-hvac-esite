@@ -109,11 +109,10 @@ export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapa
       metin={metin}
       dil={dilKodu}
     >
-      {tanim === null ? null : (
-        <p style={{ margin: 0, fontSize: 'var(--size-editorial)', lineHeight: 'var(--lh-editorial)', color: 'hsl(var(--text-strong))', maxWidth: '52ch', textWrap: 'pretty' }}>
-          <TermText metin={tanim} dil={dilKodu} as="span" {...(terimler === undefined ? {} : { terimler })} />
-        </p>
-      )}
+      {/* TSR-235 (prototip Aile.dc.html:21): özet cümlesi yoksa da boş paragraf çizilir; kapağın satır aralığı (14) sayı kutularından önce bir kez daha yer tutar (CA ES: başlık→sayı kutuları 13 ↔ 27). */}
+      <p style={{ margin: 0, fontSize: 'var(--size-editorial)', lineHeight: 'var(--lh-editorial)', color: 'hsl(var(--text-strong))', maxWidth: '52ch', textWrap: 'pretty' }}>
+        {tanim === null ? null : <TermText metin={tanim} dil={dilKodu} as="span" {...(terimler === undefined ? {} : { terimler })} />}
+      </p>
       {dolu.length === 0 ? null : (
         <div data-seri-sayilar="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-14)' }}>
           {dolu.map((d) => (
