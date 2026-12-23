@@ -41,7 +41,6 @@ interface KipBaglami {
   durum: Durum
   hata: string
   ac: () => void
-  dugmeKutusu: React.RefObject<HTMLSpanElement | null>
 }
 
 const KipBaglam = React.createContext<KipBaglami | null>(null)
@@ -56,13 +55,13 @@ export function KatalogKipiKabi({ dil, hata, baslik, modeller, seriSayfalari, me
   const [durum, setDurum] = React.useState<Durum>('kapali')
   const [veri, setVeri] = React.useState<KatalogModuVerisi | null>(null)
   const [sayfa, setSayfa] = React.useState<number | undefined>(undefined)
-  const dugmeKutusu = React.useRef<HTMLSpanElement>(null)
+  // Kaydırma konumu ve düğme bulma ref taşımaz: bağlama giren işlevler ref okursa tüketici `react-hooks/refs` hatası verir.
+  const [kayma, setKayma] = React.useState(0)
   const kip = React.useRef<HTMLDivElement>(null)
-  const kayma = React.useRef(0)
 
   const ac = React.useCallback((): void => {
     if (durum === 'yukleniyor') return
-    kayma.current = window.scrollY
+    setKayma(window.scrollY)
     if (veri !== null) {
       setSayfa(seriSayfalari?.tablo ?? veri.sayfalar[0]?.no)
       setDurum('acik')
@@ -83,10 +82,10 @@ export function KatalogKipiKabi({ dil, hata, baslik, modeller, seriSayfalari, me
   const kapat = React.useCallback((): void => {
     setDurum('kapali')
     requestAnimationFrame(() => {
-      window.scrollTo(0, kayma.current)
-      dugmeKutusu.current?.querySelector<HTMLElement>('button, a')?.focus()
+      window.scrollTo(0, kayma)
+      document.querySelector<HTMLElement>('[data-katalog-dugme] button, [data-katalog-dugme] a')?.focus()
     })
-  }, [])
+  }, [kayma])
 
   // Açılışta sayfa başına çıkılır ve odak görüntüleyicideki ilk düğmeye ("Siteye dön") taşınır.
   const acik = durum === 'acik'
@@ -106,7 +105,7 @@ export function KatalogKipiKabi({ dil, hata, baslik, modeller, seriSayfalari, me
   const cevir = kiyas?.cevir
   const atlamalar = seriSayfalari === undefined ? [] : [{ ad: seriSayfalari.tabloAd, no: seriSayfalari.tablo }, { ad: seriSayfalari.egriAd, no: seriSayfalari.egri }]
 
-  const baglam = React.useMemo<KipBaglami>(() => ({ durum, hata, ac, dugmeKutusu }), [durum, hata, ac])
+  const baglam = React.useMemo<KipBaglami>(() => ({ durum, hata, ac }), [durum, hata, ac])
 
   return (
     <KipBaglam.Provider value={baglam}>
@@ -162,7 +161,7 @@ export function KatalogKipiDugmesi({ dugme }: { dugme: string }) {
   const k = React.useContext(KipBaglam)
   if (k === null) return null
   return (
-    <span ref={k.dugmeKutusu} style={{ display: 'contents' }}>
+    <span data-katalog-dugme="" style={{ display: 'contents' }}>
       <Button tur="cerceveli" onClick={k.ac} aria-busy={k.durum === 'yukleniyor'} aria-haspopup="true">
         {dugme}
       </Button>
