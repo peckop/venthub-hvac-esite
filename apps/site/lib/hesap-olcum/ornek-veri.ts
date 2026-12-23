@@ -5,7 +5,10 @@
 
 export type OlcumHesabi = 'dolu' | 'bos'
 
-export type OlcumSatiri = Record<string, string | number | boolean | null>
+/** Hücre değeri: düz değer ya da iç içe nesne (JSON kolonları: örn. `shipping_address`). */
+export type OlcumDegeri = string | number | boolean | null | { readonly [anahtar: string]: OlcumDegeri }
+
+export type OlcumSatiri = Record<string, OlcumDegeri>
 
 export interface OlcumHesapVerisi {
   readonly kullanici: { readonly id: string; readonly eposta: string }
@@ -88,6 +91,59 @@ export const OLCUM_HESAPLARI: Readonly<Record<OlcumHesabi, OlcumHesapVerisi>> = 
           updated_at: '2026-12-02T10:00:00Z',
         },
       ],
+      // Siparişler (ALT-392 PR3): iyzico DENEME kaydı biçiminde uydurma siparişler; kişisel veri yok. İade örnekleriyle (`order_id`) aynı kimlikler.
+      venthub_orders: [
+        {
+          id: 'ORNEK-1001',
+          user_id: DOLU_ID,
+          order_number: 'W-1001',
+          status: 'confirmed',
+          payment_status: 'paid',
+          total_amount: 1500,
+          currency: 'TRY',
+          tracking_number: '123456',
+          tracking_url: 'https://kargo.example.test/izle/123456',
+          carrier: 'Örnek Kargo',
+          shipping_carrier: null,
+          shipping_address: { fullAddress: 'Örnek Mah. Deneme Sk. No: 1 D: 2', district: 'Kadıköy', city: 'İstanbul', postalCode: '34700', address_type: 'shipping' },
+          created_at: '2026-12-20T10:00:00Z',
+        },
+        {
+          id: 'ORNEK-1002',
+          user_id: DOLU_ID,
+          order_number: 'W-1002',
+          status: 'pending',
+          payment_status: 'pending',
+          total_amount: 480,
+          currency: 'TRY',
+          tracking_number: null,
+          tracking_url: null,
+          shipping_carrier: null,
+          shipping_address: { fullAddress: 'Sanayi Cd. Örnek Plaza Kat: 3', district: 'Çankaya', city: 'Ankara', postalCode: '', address_type: 'shipping' },
+          created_at: '2026-12-12T09:30:00Z',
+        },
+        {
+          id: 'ORNEK-1003',
+          user_id: DOLU_ID,
+          order_number: 'W-1003',
+          status: 'delivered',
+          payment_status: 'paid',
+          total_amount: 275.5,
+          currency: 'TRY',
+          tracking_number: '987654',
+          tracking_url: null,
+          carrier: 'Örnek Kargo',
+          shipping_carrier: null,
+          shipping_address: {},
+          created_at: '2026-11-15T10:00:00Z',
+        },
+      ],
+      venthub_order_items: [
+        { id: 'kalem-1', order_id: 'ORNEK-1001', product_name: 'Örnek ürün', product_sku: 'ORNEK-SKU-1', quantity: 2, unit_price: 600, created_at: '2026-12-20T10:00:00Z' },
+        { id: 'kalem-2', order_id: 'ORNEK-1001', product_name: 'Örnek bağlantı seti', product_sku: 'ORNEK-SKU-2', quantity: 1, unit_price: 300, created_at: '2026-12-20T10:00:01Z' },
+        { id: 'kalem-3', order_id: 'ORNEK-1002', product_name: 'Örnek filtre', product_sku: 'ORNEK-SKU-3', quantity: 4, unit_price: 120, created_at: '2026-12-12T09:30:00Z' },
+        { id: 'kalem-4', order_id: 'ORNEK-1003', product_name: 'Örnek menteşe', product_sku: null, quantity: 1, unit_price: 275.5, created_at: '2026-11-15T10:00:00Z' },
+      ],
       venthub_returns: [
         {
           id: 'iade-1',
@@ -125,6 +181,8 @@ export const OLCUM_HESAPLARI: Readonly<Record<OlcumHesabi, OlcumHesapVerisi>> = 
       user_profiles: [],
       user_addresses: [],
       user_invoice_profiles: [],
+      venthub_orders: [],
+      venthub_order_items: [],
       venthub_returns: [],
     },
   },

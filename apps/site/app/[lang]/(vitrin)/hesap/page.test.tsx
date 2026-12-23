@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { hesapMetniDilden } from '@/components/hesap/dilden-metin'
@@ -65,11 +65,13 @@ const PROFIL_SATIRI = {
  * kayıtları (`venthub_returns`) verilmezse "ad yok" ve "iade yok" (hata değil).
  */
 const tabloYaniti =
-  (adresler: unknown, profiller: unknown, ek: { profilAdi?: string | null; iadeler?: unknown } = {}) =>
+  (adresler: unknown, profiller: unknown, ek: { profilAdi?: string | null; iadeler?: unknown; siparisler?: unknown; kalemler?: unknown } = {}) =>
   (kayit: { tablo: string }) => {
     if (kayit.tablo === 'user_addresses') return basari(adresler)
     if (kayit.tablo === 'user_profiles') return basari({ full_name: ek.profilAdi ?? null })
     if (kayit.tablo === 'venthub_returns') return basari(ek.iadeler ?? [])
+    if (kayit.tablo === 'venthub_orders') return { ...basari(ek.siparisler ?? []), count: Array.isArray(ek.siparisler) ? ek.siparisler.length : 0 }
+    if (kayit.tablo === 'venthub_order_items') return basari(ek.kalemler ?? [])
     return basari(profiller)
   }
 
@@ -141,7 +143,7 @@ describe('hesap rotası · başarı', () => {
     const db = sahteVeritabani({ yanit: tabloYaniti([], []) })
     istemciFabrikasi.mockResolvedValue(db.istemci)
     await ciz('tr')
-    expect(db.cagrilar.map((k) => k.tablo).sort()).toEqual(['user_addresses', 'user_invoice_profiles', 'user_profiles', 'venthub_returns'])
+    expect(db.cagrilar.map((k) => k.tablo).sort()).toEqual(['user_addresses', 'user_invoice_profiles', 'user_profiles', 'venthub_orders', 'venthub_returns'])
     for (const kayit of db.cagrilar) expect(kayit.suzgecler).toContainEqual({ tur: 'eq', kolon: kayit.tablo === 'user_profiles' ? 'id' : 'user_id', deger: 'u-1' })
   })
 
@@ -193,6 +195,114 @@ describe('hesap rotası · başarı', () => {
     await ciz('tr', 'iade-servis')
     expect(screen.getByText(T('hesap.liste.okunamadi'))).toBeTruthy()
     expect(screen.queryByText(T('isv.bos'))).toBeNull()
+  })
+
+  describe('siparişler (ALT-392 PR3, K1)', () => {
+    const SIPARIS = {
+      id: 'o-1',
+      order_number: 'W-1001',
+      status: 'confirmed',
+      payment_status: 'paid',
+      total_amount: 1500,
+      currency: 'TRY',
+      tracking_number: '123456',
+      tracking_url: 'https://kargo.example.test/izle/123456',
+      carrier: 'Örnek Kargo',
+      shipping_carrier: null,
+      shipping_address: { fullAddress: 'Örnek Mah. 1. Sok. No 1', district: 'Kadıköy', city: 'İstanbul' },
+      created_at: '2026-12-20T10:00:00Z',
+    }
+    const KALEM = { id: 'k-1', order_id: 'o-1', product_name: 'Örnek ürün', product_sku: 'SKU-1', quantity: 2, unit_price: 600, created_at: '2026-12-20T10:00:00Z' }
+
+    it('sipariş okunur: menü rozeti ve Genel bakış sayısı gerçek sayı, "Son siparişiniz" prototipteki biçimde; sorgular user_id ve order_id IN ile süzülür', async () => {
+      const db = sahteVeritabani({ yanit: tabloYaniti([], [], { siparisler: [SIPARIS], kalemler: [KALEM] }) })
+      istemciFabrikasi.mockResolvedValue(db.istemci)
+      await ciz('tr')
+      expect(within(screen.getByRole('navigation', { name: T('hs.menu') })).getByRole('link', { name: /Siparişlerim/ }).textContent).toBe('Siparişlerim1')
+      expect(document.querySelector('[data-hesap-ozet] a[href="?sekme=siparisler"]')?.textContent).toContain('1')
+      const bolum = screen.getByRole('heading', { level: 2, name: T('hf.son') }).closest('section') as HTMLElement
+      const satir = within(bolum).getByRole('link')
+      expect(satir.getAttribute('href')).toBe('?sekme=siparisler')
+      expect(satir.textContent).toContain(`${T('hs.sipno')} W-1001`)
+      expect(satir.textContent).toContain('20.12.2026 · Hazırlanıyor · Kargo: Örnek Kargo · takip no 123456')
+      expect(satir.textContent).toContain('₺1.500,00')
+      const siparis = db.cagrilar.find((k) => k.tablo === 'venthub_orders')
+      expect(siparis?.suzgecler).toContainEqual({ tur: 'eq', kolon: 'user_id', deger: 'u-1' })
+      expect(db.cagrilar.find((k) => k.tablo === 'venthub_order_items')?.suzgecler).toContainEqual({ tur: 'in', kolon: 'order_id', deger: ['o-1'] })
+    })
+
+    it('Siparişlerim sekmesi dolu: satır başlığı "no tarih · durum · toplam"; kalem, adres, kargo ve "Kargoyu izle"; fatura, tekrar ve destek düğmesi YOK', async () => {
+      istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], [], { siparisler: [SIPARIS], kalemler: [KALEM] }) }).istemci)
+      await ciz('tr', 'siparisler')
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Siparişlerim')
+      const satir = screen.getByRole('button', { name: /W-1001/ })
+      expect(satir.textContent).toContain('20.12.2026 · Hazırlanıyor · ₺1.500,00')
+      const kart = screen.getByRole('region', { name: 'Siparişlerim' })
+      expect(kart.textContent).toContain('Örnek ürün · 2 × ₺600,00')
+      expect(kart.textContent).toContain('Örnek Mah. 1. Sok. No 1 · Kadıköy · İstanbul')
+      expect(kart.textContent).toContain('Kargo: Örnek Kargo · takip no 123456')
+      // Satır kapalı başlar (prototip): gövde DOM'da ama erişilebilirlik ağacında gizli; tıklayınca açılır ve bağlantı erişilebilir olur.
+      expect(satir.getAttribute('aria-expanded')).toBe('false')
+      expect(within(kart).queryByRole('link', { name: T('hf.kargo-izle') })).toBeNull()
+      fireEvent.click(satir)
+      expect(satir.getAttribute('aria-expanded')).toBe('true')
+      const izle = within(kart).getByRole('link', { name: T('hf.kargo-izle') })
+      expect(izle.getAttribute('href')).toBe('https://kargo.example.test/izle/123456')
+      expect(izle.getAttribute('rel')).toBe('noopener noreferrer')
+      for (const yok of ['hf.fatura-indir', 'hf.tekrar', 'hs.sip-destek']) expect(kart.textContent).not.toContain(T(yok))
+    })
+
+    it('sipariş yok: sayı 0, "Son siparişiniz" çizilmez, sekme boş durum der', async () => {
+      istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], []) }).istemci)
+      const { unmount } = await ciz('tr')
+      expect(document.querySelector('[data-hesap-ozet] a[href="?sekme=siparisler"]')?.textContent).toContain('0')
+      expect(screen.queryByRole('heading', { name: T('hf.son') })).toBeNull()
+      unmount()
+      await ciz('tr', 'siparisler')
+      expect(screen.getByRole('heading', { level: 2, name: T('hs.sip-bos') })).toBeTruthy()
+    })
+
+    it('sipariş okunamazsa (ağ yok): menü ve Genel bakış "–" ve okunamadı ipucu, "Son siparişiniz" yok, sekme "okunamadı" der ve yeniden dene bağlantısı verir; "kayıt yok" DEMEZ; adresler etkilenmez', async () => {
+      istemciFabrikasi.mockResolvedValue(
+        sahteVeritabani({ yanit: (k) => (k.tablo === 'venthub_orders' ? agYaniti() : tabloYaniti([ADRES_SATIRI], [PROFIL_SATIRI])(k)) }).istemci,
+      )
+      const { unmount } = await ciz('tr')
+      const menu = within(screen.getByRole('navigation', { name: T('hs.menu') }))
+      expect(menu.getByRole('link', { name: /Siparişlerim/ }).textContent).toBe('Siparişlerim–')
+      expect(menu.getByRole('link', { name: /Adreslerim/ }).textContent).toBe('Adreslerim1')
+      expect(document.querySelector('[data-hesap-ozet] a[href="?sekme=siparisler"]')?.textContent).toContain(T('hesap.sayi.okunamadi'))
+      expect(screen.queryByRole('heading', { name: T('hf.son') })).toBeNull()
+      unmount()
+      await ciz('tr', 'siparisler')
+      expect(screen.getByText(T('hesap.hata.ag'))).toBeTruthy()
+      expect(screen.getByRole('link', { name: T('ck.r-tekrar') }).getAttribute('href')).toBe('/tr/hesap?sekme=siparisler')
+      expect(screen.queryByText(T('hs.sip-bos'))).toBeNull()
+    })
+
+    it('⚠ başka kullanıcının siparişi sayfada görünmez (süzgeç uygulayan sahte veritabanı)', async () => {
+      const BASKASI = { ...SIPARIS, id: 'o-9', order_number: 'W-9999', user_id: 'u-2' }
+      const benim = { ...SIPARIS, user_id: 'u-1' }
+      const db = sahteVeritabani({
+        yanit: (k) => {
+          if (k.tablo !== 'venthub_orders') return tabloYaniti([], [], { kalemler: [KALEM] })(k)
+          const suz = k.suzgecler.find((s) => s.tur === 'eq' && s.kolon === 'user_id')
+          return basari([benim, BASKASI].filter((s) => s.user_id === suz?.deger))
+        },
+      })
+      istemciFabrikasi.mockResolvedValue(db.istemci)
+      await ciz('tr', 'siparisler')
+      expect(screen.queryByText(/W-9999/)).toBeNull()
+      expect(screen.getByRole('button', { name: /W-1001/ })).toBeTruthy()
+    })
+
+    it('axe: Siparişlerim dolu ve Genel bakış (Son siparişiniz) ihlalsiz', async () => {
+      istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], [], { siparisler: [SIPARIS], kalemler: [KALEM] }) }).istemci)
+      const a = await ciz('tr', 'siparisler')
+      expect((await axe(a.container)).violations).toEqual([])
+      a.unmount()
+      const b = await ciz('tr')
+      expect((await axe(b.container)).violations).toEqual([])
+    })
   })
 
   it('HT-4: ?cikis=hata ve ?cikis=giris iletileri gösterilir; geçersiz değer yok sayılır', async () => {

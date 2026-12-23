@@ -7,6 +7,7 @@ import { faturaProfilleriniListele } from '@/lib/hesap/fatura-profili'
 import { iadeleriListele } from '@/lib/hesap/iade'
 import { oturumKullanicisi } from '@/lib/hesap/ortak'
 import { profilAdiniOku } from '@/lib/hesap/profil'
+import { siparisleriListele } from '@/lib/hesap/siparis'
 import { olcumHesabiniCoz, yerelHostMu } from './ortam'
 import { OLCUM_HESAPLARI } from './ornek-veri'
 import { sahteOlcumIstemcisi } from './sahte-istemci'
@@ -120,6 +121,23 @@ describe('sahte istemci: salt okunur, Hesabım servisleriyle çalışır', () =>
       expect(sonuc?.error?.code, islem).toBe('OLCUM_SALT_OKUNUR')
     }
     expect(JSON.stringify(OLCUM_HESAPLARI.bos)).toBe(once)
+  })
+
+  it('siparişler (ALT-392 PR3): DOLU hesapta üç örnek sipariş kalemleriyle, BOŞ hesapta yok (hata değil); yalnız kendi kullanıcısının satırı', async () => {
+    const dolu = await siparisleriListele(sahteOlcumIstemcisi(OLCUM_HESAPLARI.dolu))
+    expect(dolu.tur === 'tamam' && dolu.siparisler.map((s) => [s.order_number, s.kalemler.length])).toEqual([
+      ['W-1001', 2],
+      ['W-1002', 1],
+      ['W-1003', 1],
+    ])
+    expect(dolu.tur === 'tamam' && dolu.toplam).toBe(3)
+    // Kargo firması yazan kodun biçimiyle (carrier dolu, shipping_carrier null) gelir.
+    expect(dolu.tur === 'tamam' && dolu.siparisler[0]?.kargo_firmasi).toBe('Örnek Kargo')
+    const bos = await siparisleriListele(sahteOlcumIstemcisi(OLCUM_HESAPLARI.bos))
+    expect(bos).toEqual({ tur: 'tamam', siparisler: [], toplam: 0 })
+    // Başka kullanıcının kimliğiyle açılan istemci DOLU hesabın siparişini görmez (süzgeç user_id'dir).
+    const baska = sahteOlcumIstemcisi({ ...OLCUM_HESAPLARI.dolu, kullanici: { id: OLCUM_HESAPLARI.bos.kullanici.id, eposta: 'x@venthub.test' } })
+    expect(await siparisleriListele(baska)).toEqual({ tur: 'tamam', siparisler: [], toplam: 0 })
   })
 
   it('örnek veride gerçek kişi ya da gerçek alan adı yok (.test alan adı, uydurma ad)', () => {

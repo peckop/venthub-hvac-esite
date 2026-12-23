@@ -22,6 +22,8 @@ export interface SahteHata {
 
 export interface SahteYanit {
   data: unknown
+  /** `select(..., { count: 'exact' })` yanıtının toplam satır sayısı. */
+  count?: number | null
   error: SahteHata | null
   /** 0 = istek hiç yanıt almadı (postgrest-js ağ hatasını böyle bildirir). */
   status?: number
@@ -34,10 +36,12 @@ export interface CagriKaydi {
   secim: string | undefined
   /** insert/update yükü. */
   yuk: unknown
-  suzgecler: Array<{ tur: 'eq' | 'neq'; kolon: string; deger: unknown }>
+  suzgecler: Array<{ tur: 'eq' | 'neq' | 'in'; kolon: string; deger: unknown }>
   siralar: Array<{ kolon: string; artan: boolean }>
   tekil: 'single' | 'maybeSingle' | undefined
   limit?: number
+  /** `select(..., { count })` ile istenen sayım türü. */
+  sayim?: string
 }
 
 export interface SahteSecenek {
@@ -72,11 +76,12 @@ class SahteSorgu implements PromiseLike<SahteYanit> {
     private readonly yanitUret: (kayit: CagriKaydi) => SahteYanit,
   ) {}
 
-  select(secim?: string): this {
+  select(secim?: string, secenek?: { count?: string }): this {
     if (secim === undefined || secim.trim() === '' || secim.trim() === '*') {
       throw new Error('select(*) yasak: hesabım servisleri açık kolon listesiyle seçer')
     }
     this.kayit.secim = secim
+    if (secenek?.count !== undefined) this.kayit.sayim = secenek.count
     return this
   }
 
@@ -104,6 +109,12 @@ class SahteSorgu implements PromiseLike<SahteYanit> {
 
   neq(kolon: string, deger: unknown): this {
     this.kayit.suzgecler.push({ tur: 'neq', kolon, deger })
+    return this
+  }
+
+  /** `in(kolon, [..])`: değer, verilen dizinin KOPYASIDIR (çağıran diziyi sonradan değiştirse kayıt bozulmaz). */
+  in(kolon: string, degerler: readonly unknown[]): this {
+    this.kayit.suzgecler.push({ tur: 'in', kolon, deger: [...degerler] })
     return this
   }
 
