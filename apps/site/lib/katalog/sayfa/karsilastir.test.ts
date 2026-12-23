@@ -206,6 +206,15 @@ describe('karsilastirVerisi', () => {
     expect(model).toHaveBeenCalledTimes(4)
   })
 
+  it('KS-7 (URN-279): EN adı boş model listeden düşmez; ad önce TR adına, o da yoksa SKU\'ya düşer', async () => {
+    const enBos = model({ id: 'm-7', sku: 'VRT-7', ad_tr: 'Lineo Y', ad_en: '  ', slug_tr: 'lineo-y', slug_en: 'lineo-y-en' })
+    const adsiz = model({ id: 'm-8', sku: 'VRT-8', ad_tr: '', ad_en: null, slug_tr: 'lineo-z', slug_en: 'lineo-z-en' })
+    const y = yukleyiciler({ model: async (s) => (s === 'VRT-7' ? enBos : s === 'VRT-8' ? adsiz : A) })
+    const en = await karsilastirVerisi(['VRT-1', 'VRT-7', 'VRT-8'], 'en', y, ETIKET)
+    expect(en.modeller.map((m) => m.sku)).toEqual(['VRT-1', 'VRT-7', 'VRT-8'])
+    expect(en.modeller.map((m) => m.ad)).toEqual(['Lineo A EN · Quiet', 'Lineo Y', 'VRT-8'])
+  })
+
   it('değerleri aynı modellerde farkYok; eksik değer null kalır; eğrisi olmayan model eğri listesine girmez', async () => {
     const ayni = await karsilastirVerisi(['VRT-1', 'VRT-1'], 'tr', yukleyiciler(), ETIKET)
     expect(ayni.modeller).toHaveLength(1)

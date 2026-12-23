@@ -93,7 +93,7 @@ function teknikEgri(model: KatalogModel, kademeler: readonly KatalogModelKademe[
 
 export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: KarsilastirYukleyicileri, etiketler: ModelEtiketleri): Promise<KarsilastirVerisi> {
   const istenen = skulerAyikla(skuler.join(','))
-  const bulunan = (await Promise.all(istenen.map((sku) => y.model(sku)))).filter((m): m is KatalogModel => m !== null && dilAdi(m.ad_tr, m.ad_en, dil) !== null)
+  const bulunan = (await Promise.all(istenen.map((sku) => y.model(sku)))).filter((m): m is KatalogModel => m !== null)
   const bosVeri: KarsilastirVerisi = { modeller: [], satirlar: [], farkYok: false, egriler: [], oneri: [] }
   if (bulunan.length === 0) return bosVeri
 
@@ -136,7 +136,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
   secilen.forEach((m, i) => {
     const seri = seriOf(m)
     const marka = seri === null ? undefined : markalar.find((k) => k.id === seri.marka_id)
-    const ad = adBicim(dilAdi(m.ad_tr, m.ad_en, dil) ?? m.sku, dil)
+    const ad = adBicim(dilAdi(m.ad_tr, m.ad_en, dil) ?? dilAdi(m.ad_tr, m.ad_en, 'tr') ?? m.sku, dil) // KS-7: ad dildeki, yoksa TR, o da yoksa SKU; model listeden düşmez
     const modelFotosu = (gorseller[i] ?? []).find((g) => g.foto_turu !== 'seri' && bos(g.yol) !== '')
     const foto = modelFotosu !== undefined ? bos(modelFotosu.yol) : seri === null ? '' : bos(seri.kapak_gorsel_yol)
     const href = modelBaglantilari([m], dil)[0]?.href
