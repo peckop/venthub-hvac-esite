@@ -28,7 +28,11 @@ import { YaziSirada, type YaziSiradaProps } from './yazi-sirada'
  * BİLİNÇLİ FARKLAR:
  * - Girişin 3. ve sonraki cümleleri düşmez: kısa cevap kutusunda ilk iki cümle, kalanı kutudan sonra ayrı paragraf (OPS hükmü 11; prototipte kayıptı, BM-95).
  * - Bölümün tam metni panel kapalıyken de sunucu HTML'indedir: kartın `hidden` kabında (OPS hükmü 12); panel açılınca aynı bloklar panelde ikinci kez çizilir.
- * - Çizilmeyenler (veri yok / OPS hükmü): cevap kutuları, seçim paneli ve adım şeridi, fan yasası kaydırıcısı, yazıda geçen seriler, şema yer tutucusu, bölüm sonu eylemi, kapak (hükmü 17), ilgili yazılar (hükmü 14).
+ * - Çizilmeyenler: cevap kutuları (`kutular`), seçim paneli (`kz.pSecim`), fan yasası kaydırıcısı (`kz.pYasa`) ve prototipte `kz.pSeriler` ile çizilen "yazıda geçen seriler" bloğu
+ *   VERİ YOKTUR gerekçesiyle çizilmez: prototipte bu bloklar yazı kaydının `kesif` ve `kutular` alanlarına bağlı koşullu çizilir (Yazi.dc.html:18, :19, :26, :32), site yazı kayıtlarında
+ *   (`KatalogYazi`, `icerik_yazi.govde`) bu alanlar bulunmaz; alan kayıtlara gelince bloklar çizilir. Bu satır bir tasarım ya da OPS hükmü değildir.
+ *   Yazının ilgili serileri ayrıdır ve ÇİZİLİR: `aileler` karşılığı `rehberAileBaglari` ile `yaziSerileri` üzerinden panelde "İlgili ürünler" çipleri ve "Sırada ne var?" satırları olur.
+ *   Diğer çizilmeyenler (veri yok ya da OPS hükmü; her biri ayrı gerekçeyle): adım şeridi,şema yer tutucusu, bölüm sonu eylemi, kapak (hükmü 17), ilgili yazılar (hükmü 14).
  * - Telefonda yan liste, sayaç ve dolu "Teklif iste" yoktur (hükmü 21); yol bilgisi konum şeridindedir. Kaydırma takibinde bölüm kartları yalnız ilk çizimde bulunur (prototipin 800 ms yeniden arama döngüsü yok: kartlar sunucuda gelir).
  * - Yazı metni yalnız TR: `lang="tr"` sabit; EN sayfada üstte dil notu.
  */
