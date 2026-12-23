@@ -126,9 +126,10 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
             </div>
             <div data-alt="masaustu" className="hidden md:block">
               <div className="mx-auto flex w-full max-w-icerik flex-col gap-bosluk-24 px-page py-bosluk-34">
-                {/* Marka sütunu dört bağlantı sütunundan 1,4 kat geniştir (prototip 307 / 219). */}
-                <div className="grid gap-bosluk-40" style={{ gridTemplateColumns: '1.4fr repeat(4, minmax(0, 1fr))' }}>
-                  <div className="flex flex-col items-start gap-bosluk-12 pr-bosluk-12">
+                {/* Prototip (bundle.js 51774, 52238-52248): tablette (768–1179) marka bloğu tam genişlikte üstte, dört bağlantı sütunu tek satır
+                    (aralık 24/24); masaüstünde (≥ 1180) marka sütunu dört bağlantı sütunundan 1,4 kat geniştir (prototip 307 / 219), aralık 24/40. */}
+                <div className="grid grid-cols-4 gap-x-bosluk-24 gap-y-bosluk-24 masaustu:grid-cols-alt-bant masaustu:gap-x-bosluk-40">
+                  <div className="col-span-4 flex flex-col items-start gap-bosluk-12 pr-bosluk-12 masaustu:col-auto">
                     {anasayfa ? (
                       <a href={anasayfa} className="relative flex items-center text-text-on-dark no-underline">
                         {vurus}
