@@ -15,6 +15,7 @@ import { BASLIK_ANAHTARLARI, kartMetniDilden, yerelAd } from '@/lib/katalog/sayf
 import { rotaAdresi } from '@/lib/rota'
 import { SayfaKabi } from './liste-bolumleri'
 import { KokBulucu } from './kok-bulucu'
+import { KokAltSatir, KokSayimSaglayici } from './kok-sayim'
 import type { KokBulucuSayfaVerisi } from './kok-bulucu-veri'
 import { UrunlerKokuSerit } from './urunler-koku-serit'
 
@@ -131,7 +132,9 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[], bu
   const yerel = yerelAd(dil)
   const baslik = s[BASLIK_ANAHTARLARI.urunler]
   const toplam = gruplar.reduce((t, g) => t + g.modelSayisi, 0)
-  const altSatir = doldur(s['ds.n-grup-model'], { g: gruplar.length.toLocaleString(yerel), n: toplam.toLocaleString(yerel) })
+  const altSatirMetni = doldur(s['ds.n-grup-model'], { g: gruplar.length.toLocaleString(yerel), n: toplam.toLocaleString(yerel) })
+  // URN-317: `#marka=` süzgecinde başlık altı sayım istemcide yeniden hesaplanır (varsayılan sunucu metni; süzgeç yokken aynı).
+  const altSatir = <KokAltSatir varsayilan={altSatirMetni} sablon={s['ds.n-grup-model'] ?? ''} yerel={yerel} />
   const agac = agacDugumleri(gruplar, { ad: baslik, href: rotaAdresi('kok', 'urunler', dil) })
   const kartMetni = kartMetniDilden(dil)
   const grupBolumu =
@@ -173,6 +176,7 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[], bu
           </div>
         )}
         {/* UK-3 (TSR-154): prototip içerik sütunu boşluğu `--sayfa-ara` (56; telefon 36), `--space-block` (30/18) değil */}
+        <KokSayimSaglayici>
         <div className="flex min-w-0 flex-col md:flex-1" style={{ gap: 'var(--sayfa-ara)' }}>
           <div data-vh-dal="telefon" className="md:hidden">
             <PageCover sade seviye="urunler" baslik={baslik} altSatir={altSatir} mobil dil={dil === 'tr' ? 'TR' : 'EN'} />
@@ -186,6 +190,7 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[], bu
             <KokBulucu veri={bulucuVeri} bulucuMetin={bulucuMetni(dil)} kartMetin={{ ...kartMetni, ...turMetniDilden(dil) }} yerel={yerel} markaMetin={{ 'ds.marka-suz': s['ds.marka-suz'], 'ds.marka-suz-kaldir': s['ds.marka-suz-kaldir'] }} durumMetin={{ yukleniyor: s['js.Yükleniyor'], hata: s['hp.oner-veri'], yeniden: s['ck.r-yeniden'] }} varsayilan={grupBolumu} />
           )}
         </div>
+        </KokSayimSaglayici>
       </div>
     </SayfaKabi>
   )
