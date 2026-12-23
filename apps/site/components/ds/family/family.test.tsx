@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { ImageViewer } from '../photo/ImageViewer'
-import { GoruntuBaglam, type GoruntuAc } from '../shell/KiyasBaglam'
+import { GoruntuBaglam, OlcuBaglam, type GoruntuAc } from '../shell/KiyasBaglam'
 import { CatalogMode, type CatalogSayfa } from './CatalogMode'
 import { CutawayView } from './CutawayView'
 import { SeriesPicker } from './SeriesPicker'
@@ -145,6 +145,18 @@ describe('CutawayView', () => {
     expect(screen.getByRole('dialog', { name: 'İçinde ne var' })).toBeTruthy()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('ölçü bağlamı mobilse görsel ve liste tek sütun (SR-56…59: prop verilmese de)', () => {
+    const { container, rerender } = render(<CutawayView gorsel="/k.png" isaretler={ISARETLER} acik metin={METIN} />)
+    const izgara = () => container.querySelector('ol')!.parentElement as HTMLElement
+    expect(izgara().style.gridTemplateColumns).toContain('1.4fr')
+    rerender(
+      <OlcuBaglam.Provider value>
+        <CutawayView gorsel="/k.png" isaretler={ISARETLER} acik metin={METIN} />
+      </OlcuBaglam.Provider>,
+    )
+    expect(izgara().style.gridTemplateColumns).toBe('minmax(0,1fr)')
   })
 
   it('sunucu ve istemci ilk karesi aynı', async () => {
