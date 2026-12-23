@@ -100,7 +100,8 @@ export function FiltrePaneli({
         {grup(metin['t.marka'] ?? '', markalar)}
       </section>
 
-      <div className="md:hidden" data-arama-filtre-mobil="">
+      {/* `contents`: kap kutu üretmez; içindeki yüzen düğme ve panel konumludur, yüksekliği 0 olan kap sayfa sütununun 24 px aralığını boşuna eklemesin (AR, Tasarım 23 Aralık: kart y176). */}
+      <div className="contents md:hidden" data-arama-filtre-mobil="">
         <FloatingNav onFiltrele={() => setAcik(true)} filtreSayisi={secimSayisi} metin={{ 'ds.filtrele': metin['ds.filtrele'] ?? null }} style={{ bottom: ALT_YIGIN_USTU }} />
         <Panel
           acik={acik}

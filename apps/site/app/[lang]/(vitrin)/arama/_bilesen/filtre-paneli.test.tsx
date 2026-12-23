@@ -64,6 +64,8 @@ describe('FiltrePaneli', () => {
     const { container } = render(<FiltrePaneli turler={TURLER} markalar={MARKALAR} temizleAdresi="/tr/arama?q=fan" sonucSayisi={35} metin={METIN} />)
     const mobil = container.querySelector('[data-arama-filtre-mobil]') as HTMLElement
     expect(mobil.className).toContain('md:hidden')
+    // Tasarım 23 Aralık: yüksekliği 0 olan kap sütunun 24 px aralığını eklemesin (kutu üretmez).
+    expect(mobil.className).toContain('contents')
     const dugme = within(mobil).getByRole('button', { name: /Filtrele/u })
     expect(dugme.textContent).toContain('1')
   })
