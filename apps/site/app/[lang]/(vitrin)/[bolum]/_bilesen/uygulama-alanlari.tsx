@@ -7,6 +7,7 @@ import { UYGULAMA_ALANLARI_BOLUMU } from '@/lib/katalog/sayfa/anasayfa-adres'
 import { uygulamaListeVerisi, uygulamaSayfaVerisi } from '@/lib/katalog/sayfa/uygulama-alanlari'
 import { UYGULAMA_ALANLARI_YUKLEYICILERI } from '@/lib/katalog/sayfa/uygulama-alanlari-yukleyiciler'
 import { adresCoz, rotaAdresi } from '@/lib/rota'
+import { MekanIziYazici } from './mekan-izi-yazici'
 import { UygulamaAlaniGovdesi } from './uygulama-alani-govdesi'
 import { UygulamaAlanlariGovdesi } from './uygulama-alanlari-govdesi'
 import { UA_ALAN_ANAHTARLARI, UA_LISTE_ANAHTARLARI, UA_SERIT_ANAHTARLARI } from './uygulama-alanlari-ortak'
@@ -69,19 +70,22 @@ export async function uygulamaGovdesiVarsa({ dil, adres, tur }: UygulamaGovdeGir
   if (veri === null) notFound()
   const teklifHref = rotaAdresi('sabit', 'teklif-iste', dil)
   return (
-    <UygulamaAlaniGovdesi
-      dil={dil === 'en' ? 'EN' : 'TR'}
-      tur={veri.tur}
-      ad={veri.ad}
-      anasayfaHref={`/${dil}`}
-      kokHref={kokAdresi(dil)}
-      metin={suz(dil, UA_ALAN_ANAHTARLARI)}
-      serit={suz(dil, UA_SERIT_ANAHTARLARI)}
-      hikaye={veri.hikaye}
-      mekanKartlari={veri.mekanKartlari}
-      {...(teklifHref === null ? {} : { teklifHref })}
-      bolumler={veri.bolumler}
-    />
+    <>
+      <MekanIziYazici kod={kod} ad={veri.ad} dil={dil} />
+      <UygulamaAlaniGovdesi
+        dil={dil === 'en' ? 'EN' : 'TR'}
+        tur={veri.tur}
+        ad={veri.ad}
+        anasayfaHref={`/${dil}`}
+        kokHref={kokAdresi(dil)}
+        metin={suz(dil, UA_ALAN_ANAHTARLARI)}
+        serit={suz(dil, UA_SERIT_ANAHTARLARI)}
+        hikaye={veri.hikaye}
+        mekanKartlari={veri.mekanKartlari}
+        {...(teklifHref === null ? {} : { teklifHref })}
+        bolumler={veri.bolumler}
+      />
+    </>
   )
 }
 
