@@ -211,6 +211,10 @@ export interface SeriSayfasi {
    * `katalogModu` kaynağıyla aynı veri). Kaynak (`ustAileIcerik`) bağlı değilse ya da seri anahtarı yoksa `false`/yok: düğme çizilmez.
    */
   katalogSayfasiVar?: boolean
+  /** Katalog modunun açılış ve atlama sayfaları (URN-324, KM-4): serinin `[tablo, eğri]` katalog sayfa numaraları; `katalogSayfasiVar` ile aynı kaynak. */
+  katalogSayfalari?: { tablo: number; egri: number }
+  /** Katalog modu başlığı (`katalogModu.baslik`'ın bu dildeki metni); yoksa alan yok. */
+  katalogBasligi?: string
 }
 
 // ---- teknik alanlar ----------------------------------------------------------------------------------------------------------------
@@ -578,6 +582,10 @@ export async function seriSayfasi(
     kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
     katalogSayfasiVar: aile.kod != null && ustIcerik?.katalogModu?.sayfa[aile.kod] !== undefined,
   }
+  const katalogAraligi = aile.kod == null ? undefined : ustIcerik?.katalogModu?.sayfa[aile.kod]
+  if (katalogAraligi !== undefined) sonuc.katalogSayfalari = { tablo: katalogAraligi[0], egri: katalogAraligi[1] }
+  const katalogBasligi = aileMetni(ustIcerik?.katalogModu?.baslik, dil)?.trim() ?? ''
+  if (katalogBasligi !== '') sonuc.katalogBasligi = katalogBasligi
   const iddia = aileMetni(ustIcerik?.iddia, dil)?.trim() ?? ''
   if (iddia !== '') sonuc.iddia = iddia
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }

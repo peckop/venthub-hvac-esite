@@ -21,6 +21,7 @@ import { SeriSes } from './seri-ses'
 import { SeriSirada } from './seri-sirada'
 import { SeriSerit, SeriUst } from './seri-ust'
 import { BolumSutunu } from './bolum-sutunu'
+import { katalogKipiHazirMi, katalogKipiYuvasi } from './katalog-kipi-yuva'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 
 /**
@@ -52,7 +53,9 @@ export async function seriGovdesiVarsa({ dil, slug, adres, tur }: SeriGovdesiGir
     agacVerisi(dil, adres),
   ])
   if (veri === null) return <SeriBulunamadi dil={dil} />
-  return <SeriGovdesi dil={dil} veri={veri} agac={agac} />
+  // Katalog modu (URN-324, KM-1): düğme yalnız serinin katalog sayfası varken VE her katalog sayfasında zemin görseli hazırken çizilir.
+  const katalogHazir = veri.katalogSayfasiVar === true && (await katalogKipiHazirMi(dil))
+  return <SeriGovdesi dil={dil} veri={veri} agac={agac} katalogHazir={katalogHazir} />
 }
 
 /** Seri okunamadığında: başlık (h1) + açıklama + "Ürünler" çıkış düğmesi. */
@@ -89,7 +92,7 @@ export function markasizAd(ad: string, marka: string | undefined): string {
   return ad.toLocaleLowerCase('en-US').startsWith(onek.toLocaleLowerCase('en-US')) ? ad.slice(onek.length).trimStart() : ad
 }
 
-export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSayfasi; agac?: KategoriAgacVerisi | null }) {
+export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false }: { dil: Dil; veri: SeriSayfasi; agac?: KategoriAgacVerisi | null; katalogHazir?: boolean }) {
   const m = seriSayfaMetni(dil)
   const s = sozluk(dil)
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
@@ -198,6 +201,7 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
           modellerDugmesi={`${m.modeller} ↓`}
           modellerHedefi="k-modeller"
           katalogDugmesi={veri.katalogSayfasiVar === true ? s['ds.katalog-modu'] : null}
+          katalogKipi={katalogKipiYuvasi({ dil, hazir: katalogHazir && veri.katalogSayfasiVar === true, baslik: veri.katalogBasligi, modeller: veri.modeller, sutunlar: veri.sutunlar, ...(veri.katalogSayfalari === undefined ? {} : { seriSayfalari: veri.katalogSayfalari }) })}
           terimler={terimListesi(dil, s['ds.rehberde-oku'])}
           metin={seriUstMetni(dil)}
         />

@@ -51,7 +51,7 @@ const VERI: SeriSayfasi = {
 function ciz(mobil = false, veri: SeriSayfasi = VERI, dil: 'tr' | 'en' = 'tr') {
   return render(
     <OlcuBaglam.Provider value={mobil}>
-      <SeriGovdesi dil={dil} veri={veri} />
+      <SeriGovdesi dil={dil} veri={veri} katalogHazir />
     </OlcuBaglam.Provider>,
   )
 }
@@ -567,10 +567,11 @@ describe('SeriGovdesi', () => {
     })
 
     it('katalog sayfası var: "Katalog modu" düğmesi çizilir (iki dilde sözlükten)', () => {
-      ciz(false, { ...VERI, katalogSayfasiVar: true })
+      const katalogluVeri: SeriSayfasi = { ...VERI, katalogSayfasiVar: true, katalogBasligi: 'Lineo kataloğu', katalogSayfalari: { tablo: 5, egri: 6 } }
+      ciz(false, katalogluVeri)
       expect(katalogDugmesiVar()).toBe(true)
       cleanup()
-      ciz(false, { ...VERI, katalogSayfasiVar: true }, 'en')
+      ciz(false, katalogluVeri, 'en')
       expect(screen.queryByRole('button', { name: 'Catalogue mode' })).not.toBeNull()
     })
 

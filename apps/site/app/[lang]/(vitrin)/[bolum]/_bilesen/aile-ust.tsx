@@ -39,12 +39,14 @@ export interface AileUstProps {
   modellerDugmesi: string
   performansDugmesi: string | null
   katalogDugmesi: string | null
+  /** Katalog modu girişi ve görüntüleyicisi (URN-324): gövde hazırlar; `null` = çizilmez, verilmezse `katalogDugmesi`'nin eski devre dışı düğmesi. */
+  katalogKipi?: React.ReactNode
   /** Terim kutuları (TSR-217, prototip `Aile.dc.html:193`): sunucu bileşeni `terimListesi(dil, sözlük['ds.rehberde-oku'])` ile üretip geçirir. */
   terimler?: TermTextTerim[]
   metin: Record<string, string>
 }
 
-export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, sayaclar, seriler, modellerDugmesi, performansDugmesi, katalogDugmesi, terimler, metin }: AileUstProps) {
+export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, sayaclar, seriler, modellerDugmesi, performansDugmesi, katalogDugmesi, katalogKipi, terimler, metin }: AileUstProps) {
   const mobil = React.useContext(OlcuBaglam)
   const dilKodu = dil === 'tr' ? 'TR' : 'EN'
   const doluSayaclar = sayaclar.flatMap((d) => (d.v === null || d.v.trim() === '' ? [] : [{ e: d.e, v: d.v }]))
@@ -106,7 +108,10 @@ export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, saya
           {modellerDugmesi}
         </Button>
         {/* Katalog modu (AL-23): tam sayfa görüntüleyici katalog sayfa görsellerine bağlıdır (KTL-213); o gelene kadar düğme devre dışıdır, yalnız ailenin içeriğinde katalog modu varsa çizilir. */}
-        {katalogDugmesi === null ? null : (
+        {/* URN-324: `katalogKipi` verilmişse (gövde, zemin görselleri hazırken) etkin giriş + görüntüleyici; `null` = çizilmez. Verilmemişse eski devre dışı düğme. */}
+        {katalogKipi !== undefined ? (
+          katalogKipi
+        ) : katalogDugmesi === null ? null : (
           <Button tur="cerceveli" disabled>
             {katalogDugmesi}
           </Button>

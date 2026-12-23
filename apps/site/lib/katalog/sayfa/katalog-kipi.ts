@@ -6,7 +6,6 @@
  * ("Lineo 100 Quiet ES") bu sözcükleri taşır: eşleme, adında çap sayısı ve TÜM sözcükler geçen modeller arasında fazla sözcüğü en az olanı seçer
  * (prototipte aynı kural). Eşleşme yoksa `null`: çağıran hiçbir işlem yapmaz.
  */
-import type { Dil } from '@/lib/dil'
 
 /** Görüntüleyicinin bildiği model: kart özeti, adresler ve teklif/kıyas bilgisi. */
 export interface KatalogKipiModeli {
@@ -92,7 +91,22 @@ export function katalogOzeti(sutunlar: readonly string[], degerler: ReadonlyArra
 /** Üst ailenin katalog verisi dosyası: bugün yalnız Lineo (başka katalog eklenince buraya satır). */
 export const KATALOG_DOSYASI = 'lineo' as const
 
-/** Kip başlığı: içerikteki iki dilli başlık. */
-export function katalogBasligi(baslik: { tr: string; en: string }, dil: Dil): string {
-  return dil === 'en' ? baslik.en : baslik.tr
+/** Sayfa modeli (seri listesi satırı) → görüntüleyicinin modeli. `sutunlar` listenin sütun kodlarıdır (`degerler` sırasıyla). */
+export function katalogKipiModelleri(
+  modeller: ReadonlyArray<{ sku: string; ad: string; kod?: string; adlar: KatalogKipiModeli['adlar']; adresler: KatalogKipiModeli['adresler']; gorseller: readonly string[]; degerler: ReadonlyArray<{ v: string | null; birim?: string }> }>,
+  sutunlar: readonly string[],
+): KatalogKipiModeli[] {
+  return modeller.map((m) => {
+    const ozet = katalogOzeti(sutunlar, m.degerler)
+    const foto = m.gorseller[0]
+    return {
+      sku: m.sku,
+      ad: m.ad,
+      ...(m.kod === undefined ? {} : { kod: m.kod }),
+      ...(ozet === undefined ? {} : { ozet }),
+      adlar: m.adlar,
+      adresler: m.adresler,
+      ...(foto === undefined ? {} : { foto }),
+    }
+  })
 }

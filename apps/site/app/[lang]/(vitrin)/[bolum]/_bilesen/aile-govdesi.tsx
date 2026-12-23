@@ -19,6 +19,7 @@ import { AileUst, type AileUstSeri } from './aile-ust'
 import { BolumSutunu } from './bolum-sutunu'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { SayfaKabi } from './liste-bolumleri'
+import { katalogKipiHazirMi, katalogKipiYuvasi } from './katalog-kipi-yuva'
 import { markasizAd } from './seri-govdesi'
 import { SeriEgri, SeriEgriEtiketi, SeriIhtiyacSaglayici } from './seri-ihtiyac'
 import { SeriAksesuarlari, SeriSss } from './seri-kayit-bolumleri'
@@ -51,7 +52,9 @@ export async function aileGovdesiVarsa({ dil, slug, adres, tur }: AileGovdesiGir
   const [veri, agac] = await Promise.all([aileSayfasi(slug, adres, dil, AILE_YUKLEYICILERI), agacVerisi(dil, adres)])
   // Aile kipi en az iki seri ister (tek serili aile seri kipine düşer, SR-31); okunamayan aile genel gövdede kalır.
   if (veri === null || veri.seriler.length < 2) return null
-  return <AileGovdesi dil={dil} veri={veri} agac={agac} />
+  // Katalog modu (URN-324, KM-1): zemin görselleri hazır değilse düğme çizilmez.
+  const katalogHazir = veri.icerik?.katalogModu != null && (await katalogKipiHazirMi(dil))
+  return <AileGovdesi dil={dil} veri={veri} agac={agac} katalogHazir={katalogHazir} />
 }
 
 /** Bölüm kabı: verisi olan bölümün başlığı ve gövdesi; veri yoksa çağıran bu kabı hiç çağırmaz. */
@@ -64,7 +67,7 @@ function Bolum({ id, baslik, etiket, alt, children, baslikGovdede = false }: { i
   )
 }
 
-export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSayfasi; agac?: KategoriAgacVerisi | null }) {
+export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { dil: Dil; veri: AileSayfasi; agac?: KategoriAgacVerisi | null; katalogHazir?: boolean }) {
   const m = seriSayfaMetni(dil)
   const s = sozluk(dil)
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
@@ -188,6 +191,7 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
                 modellerDugmesi={`${m.modeller} ↓`}
                 performansDugmesi={egri === null ? null : `${s['ds.fan-performansi']} ↓`}
                 katalogDugmesi={katalogVar ? s['ds.katalog-modu'] : null}
+                katalogKipi={katalogKipiYuvasi({ dil, hazir: katalogHazir && katalogVar, baslik: aileMetni(icerik?.katalogModu?.baslik, dil) ?? undefined, modeller, sutunlar })}
                 terimler={terimler}
                 metin={seriUstMetni(dil)}
               />
