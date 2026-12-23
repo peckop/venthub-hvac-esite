@@ -1,0 +1,262 @@
+{
+ "kod": "lineo",
+ "icerik": {
+  "iddia": {
+   "tr": "Sessiz çalışan, karma akışlı kanal fanı",
+   "en": "Quiet-running mixed-flow inline duct fan"
+  },
+  "kaynak": {
+   "tr": "Kaynak: Vortice LINEO kataloğu (193047)",
+   "en": "Source: Vortice LINEO catalogue (193047)"
+  },
+  "ozet": {
+   "vortice-lineo": {
+    "metin": {
+     "tr": "Ses emici kabuk taşımayan, hafif gövdeli seri. Ø100–150 iki, Ø200–315 üç hızlı; hız DUO ya da TRIO-LINEO 503 seçiciyle veya elektronik ayarlayıcıyla seçilir (s.28, 37).",
+     "en": "A series with a light body and no sound-absorbing shell. Ø100–150 have two speeds, Ø200–315 three; the speed is chosen with the DUO or TRIO-LINEO 503 selector or an electronic regulator (p. 28, 37)."
+    },
+    "sinir": {
+     "tr": "Sesin önemli olduğu hatta Quiet daha uygun: Ø200, en yüksek hızda gövde ses basıncı Lineo’da 46,9, Quiet’te 35,5 dB(A) (3 m). Kanallı kurulumda koruma Ø100–150 IP44, Ø200–315 IPX5 (s.28).",
+     "en": "Where sound matters, Quiet is the better fit: at Ø200 and top speed the casing sound pressure is 46.9 dB(A) for Lineo and 35.5 dB(A) for Quiet (3 m). In ducted installation the protection rating is IP44 for Ø100–150 and IPX5 for Ø200–315 (p. 28)."
+    }
+   },
+   "vortice-lineo-quiet": {
+    "metin": {
+     "tr": "Dış gövdede bütünleşik ses emici kaplama vardır; Vortice’e göre amaç çevreye yayılan sesi azaltmak (s.6). T sürümünde zamanlayıcı fanı en yüksek hızda çalıştırır, süre 3–20 dk ayarlanır (s.5, 18).",
+     "en": "The outer body carries an integrated sound-absorbing lining; according to Vortice its purpose is to reduce the sound radiated to the surroundings (p. 6). In the T version a timer runs the fan at top speed, adjustable from 3 to 20 min (p. 5, 18)."
+    },
+    "sinir": {
+     "tr": "Kaplama gövdeyi ağırlaştırır: Ø100’de Quiet ES 3,8 kg, Lineo ES 2,3 kg (s.12, 34). Ses ikincilse Lineo yeterli.",
+     "en": "The lining makes the body heavier: at Ø100, Quiet ES weighs 3.8 kg and Lineo ES 2.3 kg (p. 12, 34). If sound is secondary, Lineo is enough."
+    }
+   },
+   "vortice-lineo-quiet-es": {
+    "metin": {
+     "tr": "Tabloda 4, 6, 8 ve 10 V kademeleri verilir; hız kurulumda ayarlanır ya da 0–10 V sinyaliyle sürülür (s.10, 12). Aynı çapta AC’den az güç çeker: Ø150, 10 V’ta 31 W, AC en yüksek hızda 50 W.",
+     "en": "The table gives 4, 6, 8 and 10 V steps; speed is set at installation or driven by a 0–10 V signal (p. 10, 12). It draws less power than the AC version of the same size: Ø150 at 10 V takes 31 W, the AC model 50 W at top speed."
+    },
+    "sinir": {
+     "tr": "Zamanlayıcılı T sürümü yalnız AC motorda (Ø100–Ø200) var. Hızın seçici ya da sensörle ayarlandığı basit kurulumda AC sürüm yeterli.",
+     "en": "The T version with timer exists only with the AC motor (Ø100–Ø200). For a simple installation where speed is set by a selector or a sensor, the AC version is enough."
+    }
+   }
+  },
+  "sss": [
+   {
+    "s": {
+     "tr": "Lineo ile Lineo Quiet farkı nedir?",
+     "en": "What is the difference between Lineo and Lineo Quiet?"
+    },
+    "c": {
+     "tr": "Lineo’da ses emici kabuk yok; gövde daha hafif. Ø200, en yüksek hızda gövde ses basıncı Lineo’da 46,9, Quiet’te 35,5 dB(A) (3 m).",
+     "en": "Lineo has no sound-absorbing shell; its body is lighter. At Ø200 and top speed the casing sound pressure is 46.9 dB(A) for Lineo and 35.5 dB(A) for Quiet (3 m)."
+    }
+   },
+   {
+    "s": {
+     "tr": "Kaç hız var, nasıl seçilir?",
+     "en": "How many speeds are there and how are they selected?"
+    },
+    "c": {
+     "tr": "Lineo 100–150 iki, 200–315 üç hızlı. Seçim DUO, TRIO-LINEO 503 ya da elektronik ayarlayıcıyla; ES modellerinde 0–10 V sinyali ya da POT potansiyometre.",
+     "en": "Lineo 100–150 have two speeds, 200–315 three. Selection is by DUO, TRIO-LINEO 503 or an electronic regulator; ES models use a 0–10 V signal or the POT potentiometer."
+    }
+   },
+   {
+    "s": {
+     "tr": "Quiet’te EC (ES) mi AC mi?",
+     "en": "EC (ES) or AC for Quiet?"
+    },
+    "c": {
+     "tr": "ES 4·6·8·10 V kademeleri ve 0–10 V ayarıyla gelir, aynı çapta daha az güç çeker (Ø150: 31 W; AC en yüksek hızda 50 W). Seçici ya da sensörlü basit kurulumda AC yeterli.",
+     "en": "ES comes with 4·6·8·10 V steps and 0–10 V control and draws less power at the same size (Ø150: 31 W; AC 50 W at top speed). For a simple installation with a selector or sensor, AC is enough."
+    }
+   },
+   {
+    "s": {
+     "tr": "Nasıl kurulur, bakım nasıl yapılır?",
+     "en": "How is it installed and maintained?"
+    },
+    "c": {
+     "tr": "Kanalda yatay ya da dikey kurulur. Gövde ekseninde döner; fan boruya dokunmadan sökülür, motor ve pervaneye erişilir (s.4–5).",
+     "en": "It is installed in the duct horizontally or vertically. The body turns on its axis; the fan is removed without touching the duct, giving access to motor and impeller (p. 4–5)."
+    }
+   },
+   {
+    "s": {
+     "tr": "Zamanlayıcılı (T) model ne yapar?",
+     "en": "What does the timer (T) model do?"
+    },
+    "c": {
+     "tr": "Zamanlayıcı fanı en yüksek hızda çalıştırır; süre kurulumda 3–20 dk. T yalnız AC motorda, Ø100–Ø200 (s.5, 18).",
+     "en": "The timer runs the fan at top speed; the time is set at installation between 3 and 20 min. T exists only with the AC motor, Ø100–Ø200 (p. 5, 18)."
+    }
+   },
+   {
+    "s": {
+     "tr": "Belgeleri nelerdir?",
+     "en": "What certifications does it have?"
+    },
+    "c": {
+     "tr": "Vortice kataloğuna göre CE işaretli; güvenlik ve EMC uyumu IMQ belgeli. Katalog ErP 327/2011/EU’ya atıf yapar (s.3–4).",
+     "en": "According to the Vortice catalogue it is CE marked; safety and EMC compliance are IMQ certified. The catalogue refers to ErP 327/2011/EU (p. 3–4)."
+    }
+   }
+  ],
+  "sesNot": {
+   "tr": "Katalog değeri: ses basıncı, emiş, 3 m.",
+   "en": "Catalogue value: sound pressure, intake side, 3 m."
+  },
+  "katalogModu": {
+   "baslik": {
+    "tr": "Lineo · katalog",
+    "en": "Lineo · catalogue"
+   },
+   "toplam": 40,
+   "sayfa": {
+    "vortice-lineo": [
+     28,
+     30
+    ],
+    "vortice-lineo-quiet": [
+     18,
+     21
+    ],
+    "vortice-lineo-quiet-es": [
+     12,
+     15
+    ]
+   },
+   "giris": {
+    "no": 4,
+    "baslik": {
+     "tr": "Hat içi karma akışlı kanal fanları",
+     "en": "In-line mixed-flow duct fans"
+    },
+    "metin": {
+     "tr": [
+      "LINEO yuvarlak kanala seri bağlanır. Karma akışlı pervane aksiyel fanın yüksek debisini santrifüj fanın yüksek basıncıyla birleştirir (s.5).",
+      "Katalog dört seri sunar: sade gövdeli Lineo, EC motorlu Lineo ES, ses emici kaplamalı Lineo Quiet ve EC motorlu Lineo Quiet ES (s.3)."
+     ],
+     "en": [
+      "LINEO connects in series to circular ducts. The mixed-flow impeller combines the high airflow of an axial fan with the high pressure of a centrifugal fan (p. 5).",
+      "The catalogue offers four series: plain-bodied Lineo, EC-motor Lineo ES, Lineo Quiet with sound-absorbing lining, and EC-motor Lineo Quiet ES (p. 3)."
+     ]
+    },
+    "kaynakSayfa": {
+     "tr": "s.3–5",
+     "en": "p. 3–5"
+    }
+   },
+   "tabloBaslik": {
+    "tr": "{seri} · teknik tablo",
+    "en": "{seri} · technical table"
+   },
+   "tabloMetin": {
+    "tr": "Serideki {n} modelin katalog değerleri. Ses basıncı emiş tarafında, 3 m mesafede.",
+    "en": "Catalogue values for the {n} models in the series. Sound pressure on the intake side, at 3 m."
+   },
+   "sutunlar": {
+    "tr": [
+     "Model",
+     "Kod",
+     "Debi m³/h",
+     "Basınç Pa",
+     "Ses dB(A)"
+    ],
+    "en": [
+     "Model",
+     "Code",
+     "Airflow m³/h",
+     "Pressure Pa",
+     "Sound dB(A)"
+    ]
+   },
+   "egriBaslik": {
+    "tr": "{seri} · performans eğrileri",
+    "en": "{seri} · performance curves"
+   },
+   "egriMetin": {
+    "tr": "Eğriler katalogdaki ölçümlerden; sitedeki ürün seçimi aynı noktaları kullanır.",
+    "en": "Curves from the catalogue measurements; product selection on the site uses the same points."
+   }
+  }
+ },
+ "dayanak": [
+  {
+   "ifade": "Ø200 gövde ses basıncı Lineo 46,9, Quiet 35,5 dB(A), 3 m",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "s.28 (Lineo 200 breakout max 46.9), s.18 (Lineo 200 Quiet breakout max 35.5), 3 m: s.28 dipnot"
+  },
+  {
+   "ifade": "Koruma Ø100–150 IP44, Ø200–315 IPX5 (kanallı)",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "s.28 (Lineo IP44: 100-160; IPX5: 200-315, \"Protection refered to ducted units\")"
+  },
+  {
+   "ifade": "Ø100–150 iki, Ø200–315 üç hız; DUO, TRIO-LINEO 503, elektronik ayarlayıcı",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "s.28 (min/max ve min/med/max sütunları), s.37 (DUO, TRIO-LINEO 503, C 1.5, C 2.5)"
+  },
+  {
+   "ifade": "Ses emici kaplama dış gövdeye entegre, çevreye yayılan sesi azaltmak",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "s.6"
+  },
+  {
+   "ifade": "T sürümünde zamanlayıcı en yüksek hızda, 3–20 dk; T yalnız AC, Ø100–200",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "s.5 (3’ ile 20’), s.18 ve s.28 (T modelleri 100-200; ES sayfalarında T modeli yok)"
+  },
+  {
+   "ifade": "4, 6, 8, 10 V kademeleri; 0–10 V; POT",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "s.10, s.12, s.15"
+  },
+  {
+   "ifade": "Ø150: ES 10 V 31 W, AC (Quiet) en yüksek hız 50 W",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "s.12 (LINEO 150 QUIET ES: 7,7 10,6 20 31 W), s.18 (LINEO 150 QUIET: 24 37 50 W)"
+  },
+  {
+   "ifade": "Ø100 Quiet ES 3,8 kg, Lineo ES 2,3 kg",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "s.12 (3,8), s.34 (2.3)"
+  },
+  {
+   "ifade": "CE işaretli; güvenlik ve EMC uyumu IMQ belgeli; ErP 327/2011/EU",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "s.3, s.4"
+  },
+  {
+   "ifade": "Kanalda yatay ya da dikey; gövde ekseninde döner; boruya dokunmadan söküm",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "s.4, s.5"
+  },
+  {
+   "ifade": "Dört seri: Lineo, Lineo ES, Lineo Quiet, Lineo Quiet ES (düzeltme: prototip \"üç\")",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "s.3 (dizin: Quiet ES s.6, Quiet s.18, Lineo s.24, Lineo ES s.34)"
+  },
+  {
+   "ifade": "Katalog modu sayfa aralıkları lineo [28,30], lineo-quiet [18,21], lineo-quiet-es [12,15]; toplam 40",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "teknik tablo s.28/s.18/s.12; kaynak dizininde 40 sayfa"
+  },
+  {
+   "ifade": "ÇIKARILDI: AC kırmızı / EC yeşil pervane halkası",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "katalog metninde yok (red|green|colour aramaları 0 sayfa)"
+  },
+  {
+   "ifade": "ÇIKARILDI: \"gövde daha kısa\", Ø100 639 mm / 303 mm uzunluk karşılaştırması",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "s.13, s.35 tablolarında C harfinin anlamı metinde tanımlı değil; yalnız ağırlık kalır"
+  },
+  {
+   "ifade": "DEĞİŞTİ: kaynak satırından \"Mayıs 2026\"",
+   "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+   "sayfa": "baskı tarihi sayfa metinlerinde bulunamadı (yalnız 2026 Polonya şubesi cümlesi s.2); kod 193047 kalır"
+  }
+ ]
+}
