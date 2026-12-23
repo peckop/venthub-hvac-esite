@@ -30,10 +30,14 @@ function zamanAsimliFetch(temel: typeof globalThis.fetch): typeof globalThis.fet
  * yok sayılır. Şifremi unuttum eyleminde yanıtın `Set-Cookie` kümesi Auth sonucundan (hesap var/yok, 429) bağımsız olsun diye kullanılır.
  */
 export function silmesiz(depo: CerezDeposu): CerezDeposu {
+  const yazilan = new Set<string>()
   return {
     getAll: () => depo.getAll(),
     setAll: (liste) => {
-      const yazimlar = liste.filter((c) => c.value !== '' && c.options.maxAge !== 0)
+      // Her çerez adının yalnız İLK yazımı geçer: SDK hata hâlinde bekleyen akış dizinini KALANLA yeniden yazar; önceden akış içeren
+      // kavanozla (ikinci istek) bu ikinci yazım 429'u (yalnız var olan hesapta) yanıta sızdırırdı.
+      const yazimlar = liste.filter((c) => c.value !== '' && c.options.maxAge !== 0 && !yazilan.has(c.name))
+      for (const c of yazimlar) yazilan.add(c.name)
       if (yazimlar.length > 0) depo.setAll(yazimlar)
     },
   }

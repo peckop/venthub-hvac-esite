@@ -58,7 +58,8 @@ export function kodDegisimiDenenebilir(sorgu: URLSearchParams, cerezAdlari: read
   if (oturumAnahtari === null) return false
   // Tam ad: projenin oturum çerez anahtarı + (`-flow-<kimlik>`) + `-code-verifier`. Çerez SAHTELENEBİLİR (kalan sınır: yalnız IP başına
   // 20 ve callback'e özel site tavanı 60 kod değişimi; oturum yenileme kovası etkilenmez).
-  return cerezAdlari.some((ad) => ad.startsWith(oturumAnahtari) && ad.endsWith('-code-verifier'))
+  // Sunucuda SDK akış kimliği almaz, yalnız bu sabit adı okur: tam eşitlik (yalnız `-flow-*` ya da dizin çerezi taşıyan istek kota yakmaz).
+  return cerezAdlari.includes(`${oturumAnahtari}-code-verifier`)
 }
 
 export function callbackDili(sorgu: URLSearchParams): 'tr' | 'en' {
