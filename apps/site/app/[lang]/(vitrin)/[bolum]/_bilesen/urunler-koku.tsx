@@ -174,9 +174,8 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[], bu
         )}
         {/* UK-3 (TSR-154): prototip içerik sütunu boşluğu `--sayfa-ara` (56; telefon 36), `--space-block` (30/18) değil */}
         <div className="flex min-w-0 flex-col md:flex-1" style={{ gap: 'var(--sayfa-ara)' }}>
-          {/* Sunucu HTML'inde tek h1 (prototip): telefon dalı h2, masaüstü dalı h1; görünen metin aynı, ikisinden yalnız biri görünür. */}
           <div data-vh-dal="telefon" className="md:hidden">
-            <PageCover sade baslikSeviye={2} seviye="urunler" baslik={baslik} altSatir={altSatir} mobil dil={dil === 'tr' ? 'TR' : 'EN'} />
+            <PageCover sade seviye="urunler" baslik={baslik} altSatir={altSatir} mobil dil={dil === 'tr' ? 'TR' : 'EN'} />
           </div>
           <div data-vh-dal="masaustu" className="hidden md:flex md:flex-col md:gap-bosluk-8">
             <PageTitle baslik={baslik} alt={altSatir} />
