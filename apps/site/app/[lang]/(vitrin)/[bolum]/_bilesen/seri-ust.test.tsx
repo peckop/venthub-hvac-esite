@@ -62,6 +62,26 @@ describe('SeriUst: prototipteki PageCover kapağı (TSR-183, SR-19, 21, 23, 28, 
     expect(screen.getByRole('link', { name: 'Fan performansı ↓' }).getAttribute('href')).toBe('#k-performans')
   })
 
+  it('URN-331 (SR-28): perfDugmesi null ise "Fan performansı ↓" çizilmez, "Modeller ↓" ve "Katalog modu" yerinde kalır', () => {
+    const { container } = render(<SeriUst {...TEMEL} perfDugmesi={null} />)
+    const sira = Array.from(container.querySelectorAll('a[href^="#"], button')).map((e) => e.textContent?.trim())
+    expect(sira).toEqual(['Modeller ↓', 'Katalog modu'])
+    expect(container.querySelector('a[href="#k-performans"]')).toBeNull()
+  })
+
+  it('URN-331 (SR-30): katalogDugmesi null ise "Katalog modu" çizilmez (devre dışı düğme de yok)', () => {
+    const { container } = render(<SeriUst {...TEMEL} katalogDugmesi={null} />)
+    const sira = Array.from(container.querySelectorAll('a[href^="#"], button')).map((e) => e.textContent?.trim())
+    expect(sira).toEqual(['Fan performansı ↓', 'Modeller ↓'])
+    expect(container.textContent).not.toContain('Katalog modu')
+  })
+
+  it('URN-331: ikisi de null ise kapakta yalnız "Modeller ↓" kalır (CA ES, Torrette)', () => {
+    const { container } = render(<SeriUst {...TEMEL} perfDugmesi={null} katalogDugmesi={null} />)
+    const sira = Array.from(container.querySelectorAll('a[href^="#"], button')).map((e) => e.textContent?.trim())
+    expect(sira).toEqual(['Modeller ↓'])
+  })
+
   it('Fan performansı ↓ bağlantısı varsayılan çapa davranışını engeller, Modeller ↓ hata vermez', () => {
     const kaydir = vi.fn()
     for (const id of ['k-performans', 'k-modeller']) {

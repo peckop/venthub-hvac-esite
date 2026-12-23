@@ -131,6 +131,26 @@ Buradan **iki ayrı eksen** çıkar ve karıştırılmaları v1'in en pahalı ha
 > bir kapıdır: belge doğru durumdan başlasa bile, **muhatabı hesapsızken** kabul/dönüşüm
 > yönüne yürüyemez.
 
+### 2.5.1 Karar OPS-817 (22 Aralık 2026) — hesapsız kabul: bağlantı + 6 haneli kod
+
+Yukarıdaki iki ilkeden **ikincisi güncellendi**: müşteri, teklifi **üye olmadan** onaylayabilir. Kanal: e-postayla
+iletilen bağlantı (belirteç) **ve** aynı e-postaya/ekrana verilen **6 haneli tek kullanımlık kod**. Kimlik ekseni
+(isim + e-posta + telefon zorunlu) **aynen kalır**; hesap ekseni **kabul için** düşer, takip için kalır.
+Yukarıdaki "bağlantı yalnız GÖRÜNTÜLEMEdir" ve "`user_id IS NULL` iken onay yönüne geçemez" cümleleri bu karardan
+sonra **yalnız bağlantı + kod yolu dışında** geçerlidir. Değişmezler (plan: teklif okuma sağlayıcısı, B1–B12):
+
+- **Kanıt değişmezdir:** kabul bir kez yazılır (beyan sürümü, istek IP'si, sunucu damgası, kabul edilen `revision_no`, kod özeti);
+  sonradan güncellenemez, silinemez. Koşullu tek UPDATE yarışı kapatır (aynı anda iki kabul/ret: biri kazanır).
+- **Kod zorunludur;** belirteç tek başına yalnız **görüntüleme** sağlar. Ret ve değişiklik isteği de kod ister.
+- **Süresi geçen ya da yenisi çıkan (`superseded_by`) teklif kabul edilemez;** toplam, kabul anında `revision_no` + durumla
+  karşılaştırılır (müşterinin gördüğü tutar ile kabul edilen tutar aynı revizyondur).
+- **Okuyamayan reddeder:** sağlayıcı kaydı okuyamazsa (hata, boş sonuç, uyuşmayan kiracı) kabul açılmaz; "belki" yoktur.
+- **Kapı veritabanındadır, ekranda değil:** yazma yalnız sunucu yolundan (service_role, `anon` yüzeyi yok); kümülatif deneme
+  kilidi ve sunucu tarafı IP kaynağı ile korunur. İstemci hiçbir kanaldan `accepted` yazamaz (D1, STS-55: `quotes_update`
+  WITH CHECK'ten kabul dalı kalktı; müşteri yalnız `rejected` yazabilir).
+- `enforce_quote_status_transition` muhatap kilidi bu yolun **yeni kanalı dışında** değişmez; kanal ayrımı D2 migration'ında
+  yazılır (ayrı onay ve Recep kapısı).
+
 **Eşleşme kuralı — e-posta tekilliği.** Hesap açılışında teklifle eşleşme `contact_email`
 üzerinden yapılır ve **tenant kapsamında** çalışır. Eşleşme **otomatik doldurma değil,
 sahiplenmedir**: `user_id` bir kez dolar, geri alınmaz (satıcı iptali ayrı eksendir).
@@ -471,6 +491,7 @@ Kabul **tek bir kavramdır**; değişen yalnız kanaldır ve her kanal kendi kan
 | Kanal | Kim işler | Zorunlu kanıt |
 |---|---|---|
 | **site** (birincil dijital) | Müşteri, oturumla | beyan metni + `accept_ip` + `accept_declaration_version` + kabul edilen `revision_no` + damga |
+| **bağlantı + kod** (OPS-817, §2.5.1) | Müşteri, hesapsız; sunucu yazar | site kanalının kanıtları + 6 haneli kod özeti; belirteç yalnız erişimdir, kabul kod ister |
 | **e-posta beyanı** | Admin işler | `accept_evidence_ref` (ekli dosya/mesaj referansı) + `accept_recorded_by` |
 | **telefon** | Admin işler | `accept_evidence_ref` (not/kayıt referansı) + `accept_recorded_by` |
 
@@ -496,6 +517,11 @@ Canlı `quotes_update_customer_decision` politikası (`quoted` → `accepted|rej
 - `accept_channel = 'site'` ve `accept_ip`, `accept_declaration_version` **NOT NULL**
 - `accept_recorded_by is null` — müşteri, admin-işlenmiş bir kabulü kendi adına yazamaz
 - `accepted_revision_no = revision_no` — hangi revizyonun kabul edildiği belgeye pinlenir
+
+> **GÜNCELLEME (22 Aralık 2026, STS-55):** bu dilim istemciden yazılamaz hâle geldi. `accept_ip` ve
+> `accept_declaration_version` istemciden gelen **iddia** olduğundan, müşteri kolunun `with check` bloğundan `accepted` dalı
+> **kaldırıldı**; müşteri doğrudan yalnız `rejected` yazar. Kabul, kanıtları sunucuda damgalayan uçtan (§2.5.1) yazılır.
+> Yukarıdaki şart listesi, o sunucu ucunun yazdığı kanıt setinin tanımıdır.
 
 Bu, `legal-compliance-standard.md` §3.6'daki **iki-kapı** deseninin birebir uygulamasıdır:
 satır kapısı sahipliği, değer kapısı süreç alanlarını bağlar. O bölümün ölçülmüş dersi burada
@@ -853,7 +879,7 @@ kesim **ölçülebilir bir bitiş kriteriyle** yazılır:
 |---|---|---|
 | Bundle / kit (ana + opsiyon) | Kalem modeli önce düz çalışsın | dealer-network §5'in bundle kavramı ayrı iş emrine bağlandığında |
 | 8 basamaklı fiyat merdiveni (List→Net) | Bayi hattı **PARK** (Recep 08-20) | Bayi hattı parktan çıktığında |
-| Misafir (hesapsız) teklif | Kabul kanıtı oturuma dayanıyor (§7) | Ayrı bir kimlik doğrulama akışı tasarlandığında |
+| ~~Misafir (hesapsız) teklif~~ **KABUL İÇİN DÜŞTÜ** (OPS-817, 22 Aralık 2026) | Bağlantı + 6 haneli kod akışı tasarlandı (§2.5.1) | Uygulama: D2 şema migration'ı + D3/D4 kod, ayrı onay; o güne dek kabul kapalı |
 | Çok-seviyeli onay zinciri | v2'de tek seviye yeter (§7.3) | Eşik iki kademeye çıktığında |
 | ~~Ekran yerleşimi~~ **DÜŞTÜ** | T133 v0 yazıldı (`44def9e8`) | §8.5 eklendi; T133 dosyası inince kaynak dosya adına çevrilir |
 | E-imza (çizim) | Clickwrap hukuken eşdeğer (§7.1) | Karşı taraf sözleşmesi çizim imza şart koşarsa |
