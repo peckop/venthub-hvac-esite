@@ -102,6 +102,13 @@ describe('TermText', () => {
     expect(document.activeElement).toBe(d)
     expect((await axe(container)).violations).toEqual([])
   })
+  it('açık tanım kutusu 330 px (prototip: içerik 300 + dolgu 30; Tasarım 23 Aralık ölçümü)', () => {
+    const { container } = render(<TermText as="p" metin="EC motor" terimler={terimler} />)
+    fireEvent.click(screen.getByRole('button', { name: 'EC' }))
+    const kutu = container.querySelector('[role="tooltip"]') as HTMLElement
+    expect(kutu.getAttribute('style')).toContain('330px')
+    expect(kutu.getAttribute('style')).not.toContain('300px')
+  })
   it('boş metinde çizilmez', () => {
     const { container } = render(<TermText metin="" />)
     expect(container.firstChild).toBeNull()
