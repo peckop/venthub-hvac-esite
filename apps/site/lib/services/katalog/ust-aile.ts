@@ -39,7 +39,7 @@ export async function ustAileKimlikleGetir(supabase: SupabaseClient<Database>, u
  */
 export async function ustAileIcerikGetir(supabase: SupabaseClient<Database>, ustAileId: string): Promise<Json | null> {
   if (ustAileId === '') return null
-  const satir = await tekilOku<{ icerik: Json | null }>(
+  const satir: { icerik: Json | null } | null = await tekilOku(
     'katalog_ust_aile',
     supabase.from('katalog_ust_aile').select(secim(UST_AILE_ICERIK_KOLONLARI)).eq('id', ustAileId).eq('durum', YAYINDA).maybeSingle(),
   )
