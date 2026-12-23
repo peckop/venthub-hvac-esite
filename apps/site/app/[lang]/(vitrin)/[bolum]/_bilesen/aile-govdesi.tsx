@@ -19,7 +19,8 @@ import { AileUst, type AileUstSeri } from './aile-ust'
 import { BolumSutunu } from './bolum-sutunu'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { SayfaKabi } from './liste-bolumleri'
-import { katalogKipiHazirMi, katalogKipiYuvasi } from './katalog-kipi-yuva'
+import { katalogKipiModelleri } from '@/lib/katalog/sayfa/katalog-kipi'
+import { katalogKipiHazirla, katalogKipiHazirMi, KatalogKipiSar } from './katalog-kipi-yuva'
 import { markasizAd } from './seri-govdesi'
 import { SeriEgri, SeriEgriEtiketi, SeriIhtiyacSaglayici } from './seri-ihtiyac'
 import { SeriAksesuarlari, SeriSss } from './seri-kayit-bolumleri'
@@ -108,6 +109,8 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
   const aksesuarVar = detay.some((d) => d.kayit?.aksesuar != null)
   const sssVar = icerik !== null && icerik.sss.length > 0
   const katalogVar = icerik?.katalogModu != null
+  // Katalog modu (URN-324): düğme yalnız içerikte katalog modu varken ve zemin hazırken çizilir; havuz tüm alt serilerin modelleridir.
+  const katalogYuvasi = katalogKipiHazirla({ dil, hazir: katalogHazir && katalogVar, baslik: aileMetni(icerik?.katalogModu?.baslik, dil) ?? undefined, modeller: katalogKipiModelleri(modeller, sutunlar) })
 
   // ---- kapak ----
   const kapakEtiketi = doldur(s['ds.aile-etiket'], { ad: veri.ad, n: String(veri.seriler.length) })
@@ -172,6 +175,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
 
   return (
     <SayfaKabi tur="aileSayfa" telefonBitisik>
+      <KatalogKipiSar yuva={katalogYuvasi}>
       <AileSecimSaglayici varsayilan={varsayilanSeri}>
       <AileSerit ad={veri.ad} konum={konum} geri={geri} bolumler={bolumler} metin={seriUstMetni(dil)} yoksa={{ 'k-olculer': olcuYoksa, 'k-aksesuar': aksesuarYoksa }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
@@ -191,7 +195,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                 modellerDugmesi={`${m.modeller} ↓`}
                 performansDugmesi={egri === null ? null : `${s['ds.fan-performansi']} ↓`}
                 katalogDugmesi={katalogVar ? s['ds.katalog-modu'] : null}
-                katalogKipi={katalogKipiYuvasi({ dil, hazir: katalogHazir && katalogVar, baslik: aileMetni(icerik?.katalogModu?.baslik, dil) ?? undefined, modeller, sutunlar })}
+                katalogKipi={katalogYuvasi?.dugme ?? null}
                 terimler={terimler}
                 metin={seriUstMetni(dil)}
               />
@@ -277,6 +281,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
         />
       </div>
       </AileSecimSaglayici>
+      </KatalogKipiSar>
     </SayfaKabi>
   )
 }

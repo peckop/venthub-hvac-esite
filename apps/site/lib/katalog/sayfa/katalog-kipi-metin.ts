@@ -43,6 +43,7 @@ export function katalogKipiMetni(dil: Dil): Record<string, string> {
 /** Düğme, hata yazısı ve atlama çipi adları. */
 export function katalogKipiEtiketleri(dil: Dil): { dugme: string; hata: string; tablo: string; egri: string } {
   const s = sozluk(dil)
-  // Hata yazısı için ayrı anahtar yok (yeni anahtar sözlük hattından gelir): sayfa dosyası açılamadıysa "Bu katalogda bulunamadı" doğru ve yeterli.
-  return { dugme: s['ds.katalog-modu'], hata: s['ds.kat-sonuc-yok'], tablo: s['ds.tablo'], egri: s['t.egri'] }
+  // Hata yazısı: katalog sayfa dosyası okunamadı. `hp.oner-veri` ("Model verisi okunamadı; öneri yok.") model önerisi içindir, buraya uymaz;
+  // `ds.kat-sonuc-yok` ("Bu katalogda bulunamadı") arama sonucu içindir. Genel "Dosya okunamadı." (`gk.h-okuma`) doğru ve yeterlidir; ayrı anahtar sözlük hattından istenir.
+  return { dugme: s['ds.katalog-modu'], hata: s['gk.h-okuma'], tablo: s['ds.tablo'], egri: s['t.egri'] }
 }

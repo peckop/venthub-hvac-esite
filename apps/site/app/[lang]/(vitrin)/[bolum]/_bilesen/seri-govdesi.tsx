@@ -21,7 +21,8 @@ import { SeriSes } from './seri-ses'
 import { SeriSirada } from './seri-sirada'
 import { SeriSerit, SeriUst } from './seri-ust'
 import { BolumSutunu } from './bolum-sutunu'
-import { katalogKipiHazirMi, katalogKipiYuvasi } from './katalog-kipi-yuva'
+import { katalogKipiModelleri, type KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
+import { katalogKipiHazirla, katalogKipiHazirMi, KatalogKipiSar, katalogSeriHavuzu } from './katalog-kipi-yuva'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 
 /**
@@ -55,7 +56,8 @@ export async function seriGovdesiVarsa({ dil, slug, adres, tur }: SeriGovdesiGir
   if (veri === null) return <SeriBulunamadi dil={dil} />
   // Katalog modu (URN-324, KM-1): düğme yalnız serinin katalog sayfası varken VE her katalog sayfasında zemin görseli hazırken çizilir.
   const katalogHazir = veri.katalogSayfasiVar === true && (await katalogKipiHazirMi(dil))
-  return <SeriGovdesi dil={dil} veri={veri} agac={agac} katalogHazir={katalogHazir} />
+  const katalogHavuzu = katalogHazir ? await katalogSeriHavuzu(dil, veri) : undefined
+  return <SeriGovdesi dil={dil} veri={veri} agac={agac} katalogHazir={katalogHazir} {...(katalogHavuzu === undefined ? {} : { katalogHavuzu })} />
 }
 
 /** Seri okunamadığında: başlık (h1) + açıklama + "Ürünler" çıkış düğmesi. */
@@ -92,7 +94,7 @@ export function markasizAd(ad: string, marka: string | undefined): string {
   return ad.toLocaleLowerCase('en-US').startsWith(onek.toLocaleLowerCase('en-US')) ? ad.slice(onek.length).trimStart() : ad
 }
 
-export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false }: { dil: Dil; veri: SeriSayfasi; agac?: KategoriAgacVerisi | null; katalogHazir?: boolean }) {
+export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, katalogHavuzu }: { dil: Dil; veri: SeriSayfasi; agac?: KategoriAgacVerisi | null; katalogHazir?: boolean; katalogHavuzu?: readonly KatalogKipiModeli[] }) {
   const m = seriSayfaMetni(dil)
   const s = sozluk(dil)
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
@@ -176,8 +178,18 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
   const otekiSeriler = (veri.tur?.otekiler ?? []).slice(0, 4)
   const turTum = veri.tur === null ? null : seriMetniDoldur(m.siradaTurTum, { tur: veri.tur.ad, n: veri.tur.seriSayisi.toLocaleString(yerel) }).replace(/\s*[→↑]\s*$/, '')
 
+  // Katalog modu (URN-324): düğme yalnız serinin katalog sayfası varken ve zemin hazırken çizilir; eşleme havuzu ailenin bütün serileridir.
+  const katalogYuvasi = katalogKipiHazirla({
+    dil,
+    hazir: katalogHazir && veri.katalogSayfasiVar === true,
+    baslik: veri.katalogBasligi,
+    modeller: katalogHavuzu ?? katalogKipiModelleri(veri.modeller, veri.sutunlar),
+    ...(veri.katalogSayfalari === undefined ? {} : { seriSayfalari: veri.katalogSayfalari }),
+  })
+
   return (
     <SayfaKabi tur="aile" telefonBitisik>
+      <KatalogKipiSar yuva={katalogYuvasi}>
       {/* SR-14, SR-15, SR-17: şerit (kırıntı + bölüm çipleri) ağaçlı yerleşimin dışında, sayfa genişliğindedir (prototip `SiteShell serit`); kırıntı x=40'ta başlar. */}
       <SeriSerit ad={gorunenAd} konum={konum} geri={geri} bolumler={bolumler} metin={seriUstMetni(dil)} />
       {/* Ağaç yalnız kapak ve bölüm sütununu sarar; kasa, öteki ürünler ve "Sırada ne var?" sayfa genişliğindedir (SR-87, 88, 89, 92; prototip Aile.dc.html:18-43). */}
@@ -201,7 +213,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
           modellerDugmesi={`${m.modeller} ↓`}
           modellerHedefi="k-modeller"
           katalogDugmesi={veri.katalogSayfasiVar === true ? s['ds.katalog-modu'] : null}
-          katalogKipi={katalogKipiYuvasi({ dil, hazir: katalogHazir && veri.katalogSayfasiVar === true, baslik: veri.katalogBasligi, modeller: veri.modeller, sutunlar: veri.sutunlar, ...(veri.katalogSayfalari === undefined ? {} : { seriSayfalari: veri.katalogSayfalari }) })}
+          katalogKipi={katalogYuvasi?.dugme ?? null}
           terimler={terimListesi(dil, s['ds.rehberde-oku'])}
           metin={seriUstMetni(dil)}
         />
@@ -304,6 +316,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
         ]}
       />
       </div>
+      </KatalogKipiSar>
     </SayfaKabi>
   )
 }

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { KatalogModuVerisi } from '@/lib/katalog/icerik/katalog-modu'
 import { katalogKipiMetni } from '@/lib/katalog/sayfa/katalog-kipi-metin'
-import { KatalogKipi } from './katalog-kipi'
+import { KatalogKipiDugmesi, KatalogKipiKabi } from './katalog-kipi'
 
 const yukle = vi.hoisted(() => ({ veri: null as KatalogModuVerisi | null }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -12,8 +12,9 @@ vi.mock('@/lib/katalog/icerik/katalog-modu', async (asil) => {
 })
 
 /**
- * Katalog modu görüntüleyicisi (URN-324, KM-1…KM-11; prototip `Aile.dc.html` `kat/kp`): veri tıklanınca yüklenir, açılış sayfası serinin tablosudur,
- * atlama çipleri yalnız seri sayfasında bulunur, Esc kipi KAPATMAZ (prototip), kapatma "‹ Siteye dön" ile olur ve odak açan düğmeye döner.
+ * Katalog modu görüntüleyicisi (URN-324, KM-1…KM-11; prototip `Aile.dc.html` 14-15 `kat/kp` durumu): görüntüleyici kabuğun İÇİNDE, sayfa gövdesinin yerine çizilir
+ * (portal ve tam ekran katman yok); veri tıklanınca yüklenir, açılış sayfası serinin tablosudur, atlama çipleri yalnız seri sayfasında bulunur, Esc kipi KAPATMAZ,
+ * kapatma "‹ Siteye dön" ile olur ve odak açan düğmeye döner.
  */
 
 const SAYFALAR: KatalogModuVerisi = {
@@ -32,20 +33,28 @@ const donus = metin['ds.siteye-don'] ?? ''
 
 function ciz(seri = false) {
   return render(
-    <KatalogKipi
-      dil="tr"
-      dugme="Katalog modu"
-      hata="Katalog şu an açılamadı"
-      baslik="Lineo kataloğu"
-      modeller={[]}
-      {...(seri ? { seriSayfalari: { tablo: 2, egri: 3, tabloAd: 'Tablo', egriAd: 'Eğri' } } : {})}
-      metin={metin}
-    />,
+    <div>
+      <header>Üst menü</header>
+      <main>
+        <KatalogKipiKabi
+          dil="tr"
+          hata="Dosya okunamadı."
+          baslik="Lineo kataloğu"
+          modeller={[]}
+          {...(seri ? { seriSayfalari: { tablo: 2, egri: 3, tabloAd: 'Tablo', egriAd: 'Eğri' } } : {})}
+          metin={metin}
+        >
+          <KatalogKipiDugmesi dugme="Katalog modu" />
+          <p>Sayfa gövdesi</p>
+        </KatalogKipiKabi>
+      </main>
+    </div>,
   )
 }
 
 beforeEach(() => {
   yukle.veri = SAYFALAR
+  window.scrollTo = vi.fn()
 })
 afterEach(() => {
   cleanup()
@@ -53,55 +62,65 @@ afterEach(() => {
 })
 
 describe('KatalogKipi', () => {
-  it('kapalıyken yalnız giriş düğmesi var; katman çizilmez, veri istenmez', () => {
+  it('kapalıyken yalnız giriş düğmesi var; görüntüleyici çizilmez, sayfa gövdesi görünür', () => {
     ciz()
     expect(screen.getByRole('button', { name: 'Katalog modu' })).not.toBeNull()
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Lineo kataloğu' })).toBeNull()
+    expect(document.querySelector<HTMLElement>('[data-katalog-govde]')?.style.display).toBe('contents')
   })
 
-  it('tıklanınca veri yüklenir ve tam ekran katman açılır; gövde kaydırması kilitlenir', async () => {
+  it('kap dışında düğme hiçbir şey çizmez (zemin eksik ya da veri yok: düğme yok)', () => {
+    render(<KatalogKipiDugmesi dugme="Katalog modu" />)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('tıklanınca veri yüklenir ve görüntüleyici kabuğun içinde, gövdenin yerine açılır; üst menü kalır, portal/modal/kaydırma kilidi yok', async () => {
     ciz()
     fireEvent.click(screen.getByRole('button', { name: 'Katalog modu' }))
-    const katman = await screen.findByRole('dialog', { name: 'Lineo kataloğu' })
-    expect(katman.parentElement).toBe(document.body)
-    expect(document.body.style.overflow).toBe('hidden')
+    const kip = await screen.findByRole('region', { name: 'Lineo kataloğu' })
+    expect(kip.closest('main')).not.toBeNull()
+    expect(screen.getByText('Üst menü')).not.toBeNull()
+    expect(document.querySelector<HTMLElement>('[data-katalog-govde]')?.style.display).toBe('none')
+    expect(document.querySelector('[aria-modal]')).toBeNull()
+    expect(document.body.style.overflow).toBe('')
   })
 
-  it('Esc kipi kapatmaz (prototip); "Siteye dön" kapatır, kaydırma kilidi kalkar ve odak açan düğmeye döner', async () => {
+  it('Esc kipi kapatmaz (prototip); "Siteye dön" kapatır, gövde geri gelir ve odak açan düğmeye döner', async () => {
     ciz()
     const dugme = screen.getByRole('button', { name: 'Katalog modu' })
     dugme.focus()
     fireEvent.click(dugme)
-    await screen.findByRole('dialog', { name: 'Lineo kataloğu' })
+    await screen.findByRole('region', { name: 'Lineo kataloğu' })
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('dialog', { name: 'Lineo kataloğu' })).not.toBeNull()
+    expect(screen.queryByRole('region', { name: 'Lineo kataloğu' })).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: new RegExp(donus) }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.body.style.overflow).toBe('')
+    await waitFor(() => expect(screen.queryByRole('region')).toBeNull())
+    expect(document.querySelector<HTMLElement>('[data-katalog-govde]')?.style.display).toBe('contents')
     await waitFor(() => expect(document.activeElement).toBe(dugme))
   })
 
   it('seri sayfasında "Tablo" ve "Eğri" atlama çipleri var; ailede yok', async () => {
     ciz(true)
     fireEvent.click(screen.getByRole('button', { name: 'Katalog modu' }))
-    await screen.findByRole('dialog', { name: 'Lineo kataloğu' })
+    await screen.findByRole('region', { name: 'Lineo kataloğu' })
     // Çip yazısı sözlükten: "{ad} · s.{n}"; seri sayfasında açılış sayfası tablodur (2), eğri sayfası 3.
     expect(screen.queryAllByRole('button', { name: 'Tablo · s.2' }).length).toBeGreaterThan(0)
     expect(screen.queryAllByRole('button', { name: 'Eğri · s.3' }).length).toBeGreaterThan(0)
     cleanup()
     ciz(false)
     fireEvent.click(screen.getByRole('button', { name: 'Katalog modu' }))
-    await screen.findByRole('dialog', { name: 'Lineo kataloğu' })
+    await screen.findByRole('region', { name: 'Lineo kataloğu' })
     expect(screen.queryAllByRole('button', { name: /Eğri · s\./ })).toHaveLength(0)
   })
 
-  it('veri okunamazsa katman açılmaz; düğmenin yanında kısa hata yazısı durur (ham anahtar yok)', async () => {
+  it('veri okunamazsa görüntüleyici açılmaz, gövde yerinde kalır; düğmenin yanında kısa hata yazısı durur (ham anahtar yok)', async () => {
     yukle.veri = null
     ciz()
     fireEvent.click(screen.getByRole('button', { name: 'Katalog modu' }))
     const durum = await screen.findByRole('status')
-    expect(durum.textContent).toBe('Katalog şu an açılamadı')
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(durum.textContent).toBe('Dosya okunamadı.')
+    expect(screen.queryByRole('region')).toBeNull()
+    expect(screen.getByText('Sayfa gövdesi')).not.toBeNull()
     expect(document.body.textContent).not.toContain('⟦')
   })
 })

@@ -62,6 +62,35 @@ describe('katalogAnahtariniEsle: üretici sayfa anahtarı → model (şartname K
   })
 })
 
+describe('seri sayfasında eşleme havuzu = ailenin bütün serileri (OPS: yanlış model kartı)', () => {
+  // Dört seri (canlı sıra): Lineo 0-17, ES 18-25, Quiet 26-37, Quiet ES 38-43. Görüntüleyici 17 sayfanın hepsinde gezer; "LINEO 100" (m100) başka serinin sayfasında da çıkar.
+  const SERILER = { lineo: MODELLER.slice(0, 18), es: MODELLER.slice(18, 26), quiet: MODELLER.slice(26, 38), quietEs: MODELLER.slice(38) }
+  const anahtarlar = (): string[] => {
+    const veri = katalogModuCoz(lineoTr, 'tr')
+    const k = new Set<string>()
+    for (const s of veri?.sayfalar ?? []) for (const o of s.katman) {
+      const a = o[7]
+      if (typeof a === 'string' && a !== '') k.add(a)
+      else if (Array.isArray(a)) for (const x of a) k.add(x)
+    }
+    return [...k]
+  }
+
+  it('havuz yalnız serinin kendi modelleri olsaydı yanlış kart açılırdı (kusurun kanıtı)', () => {
+    expect(katalogAnahtariniEsle('m100', SERILER.es)?.ad).toBe('Lineo 100 ES')
+    expect(katalogAnahtariniEsle('m100_ES', SERILER.quietEs)?.ad).toBe('Lineo 100 Quiet ES')
+  })
+
+  it('havuz ailenin bütün modelleri: gerçek katalog anahtarlarının hepsi, dört seri sayfasından da aile sayfasındaki sku\'ya gider', () => {
+    const aile = MODELLER
+    for (const [seri, kendi] of Object.entries(SERILER)) {
+      // Seri sayfasının havuzu: ailenin tüm serileri (kendi modelleri dahil, tekil sku).
+      const havuz = [...new Map([...Object.values(SERILER).flat(), ...kendi].map((m) => [m.sku, m])).values()]
+      for (const a of anahtarlar()) expect(katalogAnahtariniEsle(a, havuz)?.sku, `${seri}:${a}`).toBe(katalogAnahtariniEsle(a, aile)?.sku)
+    }
+  })
+})
+
 describe('katalogModeliBul: kod listesi', () => {
   it('"a,b": ilk eşleşen kod', () => {
     expect(katalogModeliBul('m999_X,m125_ES', MODELLER)?.sku).toBe('VRT-17178')

@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ds/button/Button'
 import { CatalogMode } from '@/components/ds/family/CatalogMode'
@@ -11,33 +10,45 @@ import { katalogModuHazirMi, katalogModuSayfalari, type KatalogModuVerisi } from
 import { KATALOG_DOSYASI, katalogModeliBul, katalogYazisiniEsle, type KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
 
 /**
- * Katalog modu: kapaktaki giriş düğmesi + tam ekran görüntüleyici (URN-324; şartname KM-1…KM-11, prototip `Aile.dc.html` `kat/kp` durumu ve DS `CatalogMode`).
+ * Katalog modu: kapaktaki giriş düğmesi + sayfa gövdesinin yerini alan görüntüleyici (URN-324; şartname KM-1…KM-11, prototip `Aile.dc.html` 14-15:
+ * `CatalogMode` `SiteShell`'in İÇİNDE çizilir, sayfa gövdesinin yerini alır; üst menü ve telefonda alt gezinme görünür kalır).
  * Veri tıklanınca yüklenir (`katalogModuSayfalari`, dinamik içe aktarma: sayfa paketinde yok). Düğmeyi çizip çizmemek sunucunun kararıdır
- * (`katalogModuHazirMi`: her sayfada zemin görseli yoksa düğme hiç çizilmez); bu bileşen yalnız çizilmesine karar verilmiş düğmeyi taşır.
- * Katman `document.body`'ye taşınır (kabuğun `content-visibility` ve dönüşümlerinden etkilenmez); bağlamlar (teklif listesi, kıyas, ölçü) portaldan geçer.
+ * (`katalogModuHazirMi`: her sayfada zemin görseli yoksa düğme hiç çizilmez).
+ *
+ * Yapı: `KatalogKipiKabi` sayfa gövdesini sarar ve durumu tutar; açıkken gövde `display: none` olur (DOM'da kalır, durumlar ve kaydırma korunur),
+ * görüntüleyici aynı kapta onun yerine çizilir. `KatalogKipiDugmesi` kapak düğmesidir ve bağlam üzerinden kabı açar. Kabuk açık kaldığı için kip
+ * modal DEĞİLDİR: `aria-modal`, Tab tuzağı ve gövde kilidi yoktur; odak açılışta görüntüleyiciye, kapanışta düğmeye gider.
  */
 
-export interface KatalogKipiProps {
+export interface KatalogKipiKabiProps {
   dil: Dil
-  /** Giriş düğmesinin yazısı (`ds.katalog-modu`). */
-  dugme: string
   /** Veri yüklenemediğinde düğmenin yanında yazılan kısa metin. */
   hata: string
   /** Görüntüleyici başlığı (`katalogModu.baslik`). */
   baslik: string
-  /** Sayfadaki modeller (seri sayfasında serinin kendi modelleri, aile sayfasında tüm alt seriler). */
+  /** Eşleme havuzu: aile sayfasında tüm alt seriler, seri sayfasında da ailenin bütün serileri (prototip `T = concat(Object.values(S))`). */
   modeller: readonly KatalogKipiModeli[]
   /** Seri sayfasında "Tablo" ve "Eğri" sayfaları: açılış sayfası tablodur, atlama çipleri bunlardır. Ailede yok. */
   seriSayfalari?: { tablo: number; egri: number; tabloAd: string; egriAd: string }
   /** DS `CatalogMode` arayüz sözcükleri (sözlük anahtarı → yazı). */
   metin: Record<string, string>
+  children: React.ReactNode
 }
 
 type Durum = 'kapali' | 'yukleniyor' | 'acik' | 'hata'
 
+interface KipBaglami {
+  durum: Durum
+  hata: string
+  ac: () => void
+  dugmeKutusu: React.RefObject<HTMLSpanElement | null>
+}
+
+const KipBaglam = React.createContext<KipBaglami | null>(null)
+
 const ODAKLANABILIR = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
-export function KatalogKipi({ dil, dugme, hata, baslik, modeller, seriSayfalari, metin }: KatalogKipiProps) {
+export function KatalogKipiKabi({ dil, hata, baslik, modeller, seriSayfalari, metin, children }: KatalogKipiKabiProps) {
   const router = useRouter()
   const mobil = React.useContext(OlcuBaglam)
   const liste = React.useContext(ListeBaglam)
@@ -46,70 +57,45 @@ export function KatalogKipi({ dil, dugme, hata, baslik, modeller, seriSayfalari,
   const [veri, setVeri] = React.useState<KatalogModuVerisi | null>(null)
   const [sayfa, setSayfa] = React.useState<number | undefined>(undefined)
   const dugmeKutusu = React.useRef<HTMLSpanElement>(null)
-  const katman = React.useRef<HTMLDivElement>(null)
-  const acan = React.useRef<HTMLElement | null>(null)
+  const kip = React.useRef<HTMLDivElement>(null)
+  const kayma = React.useRef(0)
 
-  const ac = async (): Promise<void> => {
+  const ac = React.useCallback((): void => {
     if (durum === 'yukleniyor') return
-    acan.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    kayma.current = window.scrollY
     if (veri !== null) {
       setSayfa(seriSayfalari?.tablo ?? veri.sayfalar[0]?.no)
       setDurum('acik')
       return
     }
     setDurum('yukleniyor')
-    const yuklenen = await katalogModuSayfalari(KATALOG_DOSYASI, dil)
-    if (!katalogModuHazirMi(yuklenen)) {
-      setDurum('hata')
-      return
-    }
-    setVeri(yuklenen)
-    setSayfa(seriSayfalari?.tablo ?? yuklenen.sayfalar[0]?.no)
-    setDurum('acik')
-  }
+    void katalogModuSayfalari(KATALOG_DOSYASI, dil).then((yuklenen) => {
+      if (!katalogModuHazirMi(yuklenen)) {
+        setDurum('hata')
+        return
+      }
+      setVeri(yuklenen)
+      setSayfa(seriSayfalari?.tablo ?? yuklenen.sayfalar[0]?.no)
+      setDurum('acik')
+    })
+  }, [durum, veri, dil, seriSayfalari?.tablo])
 
   const kapat = React.useCallback((): void => {
     setDurum('kapali')
-    const donus = acan.current ?? dugmeKutusu.current?.querySelector('button, a') ?? null
-    if (donus instanceof HTMLElement) requestAnimationFrame(() => donus.focus())
+    requestAnimationFrame(() => {
+      window.scrollTo(0, kayma.current)
+      dugmeKutusu.current?.querySelector<HTMLElement>('button, a')?.focus()
+    })
   }, [])
 
-  // Açıkken: gövde kaydırması kilitli, odak katmana taşınır, Tab katman içinde döner (model kartı ya da panel açıkken onların kendi tuzağı çalışır).
+  // Açılışta sayfa başına çıkılır ve odak görüntüleyicideki ilk düğmeye ("Siteye dön") taşınır.
   const acik = durum === 'acik'
   React.useEffect(() => {
     if (!acik) return undefined
-    const onceki = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const odakla = requestAnimationFrame(() => katman.current?.querySelector<HTMLElement>(ODAKLANABILIR)?.focus())
-    const tus = (e: KeyboardEvent): void => {
-      const kok = katman.current
-      if (kok === null) return
-      const ic = kok.querySelector('div[role=dialog]') !== null
-      // Prototip: Esc kipi KAPATMAZ (yalnız model kartı ve panel kendi başına kapanır, DS); kapatma "‹ Siteye dön" ile.
-      if (e.key !== 'Tab' || ic) return
-      const dugmeler = [...kok.querySelectorAll<HTMLElement>(ODAKLANABILIR)].filter((x) => x.offsetParent !== null)
-      const ilk = dugmeler[0]
-      const son = dugmeler[dugmeler.length - 1]
-      if (ilk === undefined || son === undefined) return
-      const simdiki = document.activeElement
-      if (!kok.contains(simdiki)) {
-        e.preventDefault()
-        ilk.focus()
-      } else if (e.shiftKey && simdiki === ilk) {
-        e.preventDefault()
-        son.focus()
-      } else if (!e.shiftKey && simdiki === son) {
-        e.preventDefault()
-        ilk.focus()
-      }
-    }
-    document.addEventListener('keydown', tus)
-    return () => {
-      cancelAnimationFrame(odakla)
-      document.removeEventListener('keydown', tus)
-      document.body.style.overflow = onceki
-    }
-  }, [acik, kapat])
+    window.scrollTo(0, 0)
+    const odakla = requestAnimationFrame(() => kip.current?.querySelector<HTMLElement>(ODAKLANABILIR)?.focus())
+    return () => cancelAnimationFrame(odakla)
+  }, [acik])
 
   const modelBul = (anahtar: string): { sku: string; ad: string; ozet?: string } | null => {
     const m = katalogModeliBul(anahtar, modeller)
@@ -120,61 +106,71 @@ export function KatalogKipi({ dil, dugme, hata, baslik, modeller, seriSayfalari,
   const cevir = kiyas?.cevir
   const atlamalar = seriSayfalari === undefined ? [] : [{ ad: seriSayfalari.tabloAd, no: seriSayfalari.tablo }, { ad: seriSayfalari.egriAd, no: seriSayfalari.egri }]
 
+  const baglam = React.useMemo<KipBaglami>(() => ({ durum, hata, ac, dugmeKutusu }), [durum, hata, ac])
+
   return (
-    <>
-      <span ref={dugmeKutusu} style={{ display: 'contents' }}>
-        <Button tur="cerceveli" onClick={() => void ac()} aria-busy={durum === 'yukleniyor'} aria-haspopup="dialog">
-          {dugme}
-        </Button>
-        {durum === 'hata' ? (
-          <span role="status" style={{ alignSelf: 'center', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
-            {hata}
-          </span>
-        ) : null}
-      </span>
-      {acik && veri !== null
-        ? createPortal(
-            <div ref={katman} role="dialog" aria-modal="true" aria-label={baslik} data-katalog-katman="" style={{ position: 'fixed', inset: 0, zIndex: 100, overflowY: 'auto', overscrollBehavior: 'contain', background: 'hsl(var(--primary-navy))' }}>
-              <CatalogMode
-                baslik={baslik}
-                sayfalar={veri.sayfalar}
-                {...(sayfa === undefined ? {} : { sayfa })}
-                onSayfa={setSayfa}
-                atlamalar={atlamalar}
-                onSiteyeDon={kapat}
-                onModel={() => undefined}
-                adEsle={(yazi) => katalogYazisiniEsle(yazi, modeller)}
-                modelBul={modelBul}
-                onUrun={(sku) => {
-                  const adres = modelOku(sku)?.adresler[dil]
-                  if (adres === null || adres === undefined) return
-                  setDurum('kapali')
-                  router.push(adres)
-                }}
-                {...(ekle === undefined
-                  ? {}
-                  : {
-                      onTeklif: (sku: string) => {
-                        const m = modelOku(sku)
-                        if (m !== undefined) ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.foto === undefined ? {} : { foto: m.foto }) })
-                      },
-                    })}
-                {...(cevir === undefined
-                  ? {}
-                  : {
-                      onKiyas: (sku: string) => {
-                        const m = modelOku(sku)
-                        cevir(sku, m === undefined ? undefined : { adlar: m.adlar, adresler: m.adresler, ...(m.foto === undefined ? {} : { foto: m.foto }) })
-                      },
-                      kiyasta: (sku: string) => kiyas?.skular.includes(sku) === true,
-                    })}
-                mobil={mobil}
-                metin={metin}
-              />
-            </div>,
-            document.body,
-          )
-        : null}
-    </>
+    <KipBaglam.Provider value={baglam}>
+      <div data-katalog-govde="" style={{ display: acik ? 'none' : 'contents' }}>
+        {children}
+      </div>
+      {acik && veri !== null ? (
+        <div ref={kip} role="region" aria-label={baslik} data-katalog-kip="" style={{ minWidth: 0 }}>
+          <CatalogMode
+            baslik={baslik}
+            sayfalar={veri.sayfalar}
+            {...(sayfa === undefined ? {} : { sayfa })}
+            onSayfa={setSayfa}
+            atlamalar={atlamalar}
+            onSiteyeDon={kapat}
+            onModel={() => undefined}
+            adEsle={(yazi) => katalogYazisiniEsle(yazi, modeller)}
+            modelBul={modelBul}
+            onUrun={(sku) => {
+              const adres = modelOku(sku)?.adresler[dil]
+              if (adres === null || adres === undefined) return
+              setDurum('kapali')
+              router.push(adres)
+            }}
+            {...(ekle === undefined
+              ? {}
+              : {
+                  onTeklif: (sku: string) => {
+                    const m = modelOku(sku)
+                    if (m !== undefined) ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.foto === undefined ? {} : { foto: m.foto }) })
+                  },
+                })}
+            {...(cevir === undefined
+              ? {}
+              : {
+                  onKiyas: (sku: string) => {
+                    const m = modelOku(sku)
+                    cevir(sku, m === undefined ? undefined : { adlar: m.adlar, adresler: m.adresler, ...(m.foto === undefined ? {} : { foto: m.foto }) })
+                  },
+                  kiyasta: (sku: string) => kiyas?.skular.includes(sku) === true,
+                })}
+            mobil={mobil}
+            metin={metin}
+          />
+        </div>
+      ) : null}
+    </KipBaglam.Provider>
+  )
+}
+
+/** Kapaktaki giriş düğmesi; kap yoksa (zemin eksik ya da veri yok) hiçbir şey çizmez. */
+export function KatalogKipiDugmesi({ dugme }: { dugme: string }) {
+  const k = React.useContext(KipBaglam)
+  if (k === null) return null
+  return (
+    <span ref={k.dugmeKutusu} style={{ display: 'contents' }}>
+      <Button tur="cerceveli" onClick={k.ac} aria-busy={k.durum === 'yukleniyor'} aria-haspopup="true">
+        {dugme}
+      </Button>
+      {k.durum === 'hata' ? (
+        <span role="status" style={{ alignSelf: 'center', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
+          {k.hata}
+        </span>
+      ) : null}
+    </span>
   )
 }
