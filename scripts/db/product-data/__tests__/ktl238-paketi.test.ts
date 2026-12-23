@@ -23,6 +23,14 @@ describe('manifest', () => {
       expect(s.alinti.length).toBeGreaterThan(10)
     }
   })
+  it('değer, alıntı satırındaki kendi sütunundan gelir (ağırlık = sondan 2., akım = sondan 3., son öğe = ürün no)', () => {
+    for (const s of satirlar.filter((x) => ['weight_kg', 'absorbed_current_a'].includes(x.alan))) {
+      const p = s.alinti.split('|').map((t) => t.trim())
+      expect(p[p.length - 1], `${s.sku} ürün no`).toBe(s.sku.slice(4))
+      const sutun = s.alan === 'weight_kg' ? p[p.length - 2] : p[p.length - 3]
+      expect(Number(sutun.replace(',', '.')), `${s.sku} ${s.alan}`).toBe(s.deger)
+    }
+  })
   it('debi, basınç, ses, ölçü ve EC akımı pakette yok; 51201003 ve 50 serisi pakette yok', () => {
     const alanlar = new Set(satirlar.map((s) => s.alan))
     for (const yasak of ['max_delivery_m3h', 'min_delivery_m3h', 'max_static_pressure_pa', 'noise_level_db_a', 'diameter_mm', 'rpm_max']) expect(alanlar.has(yasak)).toBe(false)
