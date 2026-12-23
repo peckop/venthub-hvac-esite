@@ -5,7 +5,16 @@
 import type { Dil } from '@/lib/dil'
 
 /** Prototipin sipariş durumu etiketleri (üretilmiş sözlükte `ck.d-*`). Bunların DIŞINDA etiket uydurulmaz. */
-export type SiparisDurumAnahtari = 'ck.d-odeme' | 'ck.d-hazir'
+export type SiparisDurumAnahtari =
+  | 'ck.d-odeme'
+  | 'ck.d-hazir'
+  | 'js.Kargoda'
+  | 'sk.a-teslim'
+  | 'bl.d-iptal'
+  | 'hesap.durum.para_iade'
+  | 'hesap.durum.odeme_alinamadi'
+  | 'hesap.durum.iade_edildi'
+  | 'hesap.durum.kismen_iade'
 
 /**
  * Veritabanı durumunu prototipin durum adına eşler. DB sözlüğü (kısıtlar `venthub_orders_status_check`, `venthub_orders_payment_status_check`):
@@ -18,6 +27,15 @@ export type SiparisDurumAnahtari = 'ck.d-odeme' | 'ck.d-hazir'
  * gelince buraya eklenir (rapor: eşlenmeyen durumlar).
  */
 export function siparisDurumAnahtari(status: string, odemeDurumu: string | null): SiparisDurumAnahtari | null {
+  // Sipariş durumu belirleyicidir (OPS, 24 Aralık: etiketler prototip satış sözlüğünden; `sy.d-*`, `sy.o-*`).
+  if (status === 'shipped') return 'js.Kargoda'
+  if (status === 'delivered') return 'sk.a-teslim'
+  if (status === 'cancelled') return 'bl.d-iptal'
+  if (status === 'refunded') return 'hesap.durum.para_iade'
+  // Ödeme sorunu (başarısız, iade) aksi hâlde sipariş durumunun önüne geçer.
+  if (odemeDurumu === 'failed') return 'hesap.durum.odeme_alinamadi'
+  if (odemeDurumu === 'refunded') return 'hesap.durum.iade_edildi'
+  if (odemeDurumu === 'partial_refunded') return 'hesap.durum.kismen_iade'
   if (status === 'pending' && odemeDurumu === 'pending') return 'ck.d-odeme'
   if ((status === 'confirmed' || status === 'processing') && odemeDurumu === 'paid') return 'ck.d-hazir'
   return null

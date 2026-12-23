@@ -55,23 +55,26 @@ const ciz = (siparisler: HesapSiparisi[], ek: { dil?: 'tr' | 'en'; urunlerHref?:
     />,
   )
 
-describe('siparisDurumAnahtari · yalnız prototipin iki durum adı (ham DB değeri ekrana gitmez)', () => {
+describe('siparisDurumAnahtari · yalnız prototipin durum adları (ham DB değeri ekrana gitmez)', () => {
   it.each([
     ['pending', 'pending', 'ck.d-odeme'],
     ['confirmed', 'paid', 'ck.d-hazir'],
     ['processing', 'paid', 'ck.d-hazir'],
+    ['shipped', 'paid', 'js.Kargoda'],
+    ['delivered', 'paid', 'sk.a-teslim'],
+    ['cancelled', 'paid', 'bl.d-iptal'],
+    ['cancelled', 'refunded', 'bl.d-iptal'],
+    ['refunded', 'refunded', 'hesap.durum.para_iade'],
+    ['pending', 'failed', 'hesap.durum.odeme_alinamadi'],
+    ['confirmed', 'refunded', 'hesap.durum.iade_edildi'],
+    ['confirmed', 'partial_refunded', 'hesap.durum.kismen_iade'],
   ])('%s + %s → %s', (durum, odeme, beklenen) => {
     expect(siparisDurumAnahtari(durum, odeme)).toBe(beklenen)
   })
 
   it.each([
-    ['shipped', 'paid'],
-    ['delivered', 'paid'],
-    ['cancelled', 'refunded'],
-    ['pending', 'failed'],
     ['pending', null],
     ['confirmed', 'pending'],
-    ['confirmed', 'partial_refunded'],
     ['bilinmeyen', 'paid'],
     ['', ''],
   ])('prototipte karşılığı olmayan birleşim %s + %s → null (etiket uydurulmaz)', (durum, odeme) => {
@@ -122,7 +125,7 @@ describe('Siparişlerim · dolu hâl', () => {
   })
 
   it('adres, kargo ve izleme yoksa o satırlar ÇİZİLMEZ (prototip); eşlenemeyen durumda durum parçası atılır, ham değer görünmez', () => {
-    ciz([siparis({ status: 'shipped', tracking_number: null, tracking_url: null, shipping_carrier: null, shipping_address: {} })])
+    ciz([siparis({ status: 'bilinmeyen', tracking_number: null, tracking_url: null, shipping_carrier: null, shipping_address: {} })])
     const satir = screen.getByRole('button', { name: /W-1001/ })
     expect(satir.textContent).toBe('W-100120.12.2026 · ₺1.500,00')
     const kart = screen.getByRole('region', { name: 'Siparişlerim' })
@@ -205,7 +208,7 @@ describe('Genel bakış · "Son siparişiniz" (HT-7)', () => {
   })
 
   it('kargo yoksa ve durum eşlenemiyorsa alt satırda yalnız tarih; boş parça atılır', () => {
-    genel(siparis({ status: 'cancelled', tracking_number: null }), 1)
+    genel(siparis({ status: 'bilinmeyen', tracking_number: null }), 1)
     const satir = within(screen.getByRole('heading', { level: 2, name: T('hf.son') }).closest('section') as HTMLElement).getByRole('link')
     expect(satir.textContent).toBe(`${T('hs.sipno')} W-100120.12.2026₺1.500,00›`)
   })
