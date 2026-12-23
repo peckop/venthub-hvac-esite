@@ -8,6 +8,7 @@ import type { GrupBulucuVerisi } from './grup-bulucu-veri'
 import { markasizAd } from './grup-istemci'
 import { ilgiliTurler, type GrupIlgiliTur } from './grup-ilgili'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
+import { kasaSerisiMi } from './kasa-iliskisi'
 import { kartDegerleri, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriNoktalari } from './model-sayfasi'
 import { SES_ANAHTARLARI } from './ses-alani'
@@ -220,6 +221,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   const turunSerileri = (turId: string): GrupSerisi[] => {
     const liste: GrupSerisi[] = []
     for (const aile of uyeler.filter((s) => seriTuru(s.kategori_id) === turId)) {
+      if (kasaSerisiMi(aile.kod)) continue // prototip `kart:false`: kasa serisi tür kartı çizilmez
       const [kart] = seriKartlari([aile], dil, new Map([[aile.id, aile.model_sayisi]]))
       if (kart === undefined) continue
       const seri: GrupSerisi = { slug: kart.slug, ad: kart.ad, modelSayisi: aile.model_sayisi }

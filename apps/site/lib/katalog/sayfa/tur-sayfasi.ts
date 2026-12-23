@@ -5,6 +5,7 @@ import { modelListeAdlari } from './marka-on-eki'
 import { markasizAd } from './grup-istemci'
 import { MEKAN_SERI_SIRASI, SIRA_YOK, siraNo } from '@/lib/katalog/prototip-sira'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
+import { kasaSerisiMi } from './kasa-iliskisi'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
 import { SES_ANAHTARLARI } from './ses-alani'
 import { bulucuDegerleri, type BulucuDegerleri } from './tur-bulucu'
@@ -446,6 +447,8 @@ function turSiraKarsilastir(a: number | undefined, b: number | undefined): numbe
 export function turSerileri(aileler: readonly KatalogAile[], sayilar: ReadonlyMap<string, number>, dil: Dil): TurSerisi[] {
   const sirali: { s: TurSerisi; kod: string }[] = []
   for (const aile of aileler) {
+    // Kasa serisi kart olarak çizilmez (prototip `kart:false`, katalog.js:127); modelleri `modeller` listesinde ve sayılarda kalır.
+    if (kasaSerisiMi(aile.kod)) continue
     const n = sayilar.get(aile.id) ?? 0
     const kart = seriKartlari([aile], dil, sayilar)[0]
     if (kart !== undefined && n > 0) {

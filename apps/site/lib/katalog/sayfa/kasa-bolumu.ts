@@ -2,6 +2,7 @@ import type { Dil } from '@/lib/dil'
 import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { markasizAd } from './grup-istemci'
 import { dilAdi, modelBaglantilari, type SeriKarti } from './icerik'
+import { KASA_ILISKISI } from './kasa-iliskisi'
 
 /**
  * "Kasalar ve Valf Grupları" bölümü (SR-101, OPS-802 kararı: prototip esas). Üst serinin sayfasında, ona bağlı BAŞKA serinin (kasa serisi)
@@ -9,22 +10,8 @@ import { dilAdi, modelBaglantilari, type SeriKarti } from './icerik'
  * bağlantı; metin eklenmez, marka kasa serisinin markası kalır. Kasa serisinin kendi sayfası yoktur (adres tablosu notu 11-24: modellerin konumu
  * Quadro Evo); ürünler model sayfalarına gider.
  *
- * GEÇİCİ: ilişki DB'de tutulmuyor, prototipteki grup dosyasında (`ustSeri` / `bolumler`) duruyor. Aşağıdaki sabit o dosyadaki tek kaydın karşılığıdır;
- * ilişki kolonu Katalog'un ayrı işidir (OPS-802). Kolon gelince bu sabit silinir ve okuma kolondan yapılır.
+ * İlişki sabiti `kasa-iliskisi.ts`'tedir (GEÇİCİ; kolon Katalog'un ayrı işi, OPS-802).
  */
-
-export interface KasaIliskisi {
-  id: string
-  /** Kasa serisinin `katalog_aile.kod` değeri. */
-  seriKodu: string
-  /** Bölüm adı (prototip `bolum.ad`). */
-  baslik: { tr: string; en: string }
-}
-
-/** GEÇİCİ eşleme (yukarıya bakın): üst serinin `katalog_aile.kod` değeri → bağlı bölümler. */
-export const KASA_ILISKISI: Readonly<Record<string, readonly KasaIliskisi[]>> = {
-  'vortice-vort-quadro-evo': [{ id: 'kasalar', seriKodu: 'avens-qe-b-kasa', baslik: { tr: 'Kasalar ve Valf Grupları', en: 'Housings and Valve Units' } }],
-}
 
 export interface KasaBolumu {
   id: string

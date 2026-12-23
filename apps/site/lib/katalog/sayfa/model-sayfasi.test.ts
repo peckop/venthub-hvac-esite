@@ -270,6 +270,16 @@ describe('modelSayfaVerisi', () => {
     expect(tek?.konum.map((k) => k.ad)).toEqual(['Konut Havalandırma', 'Kanal Tipi Fanlar', 'Lineo 100 Quiet'])
   })
 
+  it('kasa serisinin modeli (prototip kart:false): kırıntıdaki seri halkası ve seriye dön doğrudan üst serinin kasalar bölümüne gider (308\'e uğramaz)', async () => {
+    const kasa = { ...SERI, kod: 'avens-qe-b-kasa', ad_tr: 'AVenS QE-B Kasa', kisa_ad_tr: 'QE-B Kasa', slug_tr: 'avens-qe-b-kasa', slug_en: 'avens-qe-b-housing' }
+    const ust = { ...SERI, id: 'a-ust', kod: 'vortice-vort-quadro-evo', slug_tr: 'vortice-vort-quadro-evo', slug_en: 'vortice-vort-quadro-evo' }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [kasa, ust] }), ETIKET)
+    expect(v?.seriHref).toBe('/tr/urunler/vortice-vort-quadro-evo#k-kasalar')
+    expect(v?.konum.find((k) => k.ad === 'QE-B Kasa')?.href).toBe('/tr/urunler/vortice-vort-quadro-evo#k-kasalar')
+    const en = await modelSayfaVerisi(PARCA, 'en', yukleyiciler({ seriler: async () => [kasa, ust] }), ETIKET)
+    expect(en?.seriHref).toBe('/en/products/vortice-vort-quadro-evo#k-kasalar')
+  })
+
   it('MD-4: seri bir üst aileye bağlıysa konumda "Lineo serisi" katı (kategori ile seri arasında, bağlantılı); satırı okunamazsa ya da etiket verilmezse kat yok', async () => {
     const bagli = { ...SERI, ust_aile_id: 'u-lineo' }
     const UST = { id: 'u-lineo', marka_id: 'mk-1', kod: 'lineo', ad: 'Lineo', slug_tr: 'vortice-lineo-serisi', slug_en: 'vortice-lineo-range', sira: 1 }
