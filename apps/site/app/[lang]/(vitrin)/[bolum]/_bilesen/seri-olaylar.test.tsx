@@ -49,6 +49,15 @@ describe('SR-29: "Modeller ↓" kapalı listeyi açar, sonra iner (prototip Aile
     window.removeEventListener(MODELLER_AC_OLAYI, olay)
   })
 
+  it('URN-331: "Fan performansı ↓" ve "Katalog modu" çizilmeyen kapakta da "Modeller ↓" olayı yollar', () => {
+    const olay = vi.fn()
+    window.addEventListener(MODELLER_AC_OLAYI, olay)
+    render(<SeriUst {...UST} perfDugmesi={null} katalogDugmesi={null} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Modeller ↓' }))
+    expect(olay).toHaveBeenCalledTimes(1)
+    window.removeEventListener(MODELLER_AC_OLAYI, olay)
+  })
+
   it('liste kapatılmışken olay gelince yeniden açılır', () => {
     const { container } = render(<SeriModelListesi dil="tr" baslik="Lineo Quiet modelleri" modeller={[]} sutunlar={[]} suzgecler={[]} metin={METIN} />)
     const acKapa = () => container.querySelector('#k-modeller [aria-expanded]')

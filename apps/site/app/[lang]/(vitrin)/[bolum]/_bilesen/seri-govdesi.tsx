@@ -163,7 +163,9 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
       { id: 'k-sss', ad: s['t.sss'] },
     ],
     verisiYok,
-  )
+    // SR-28: eğri yoksa "Fan performansı" çipi şalterden BAĞIMSIZ düşer (kapak düğmesiyle aynı veri koşulu; gizlenen bölüme giden bağlantı kalmaz).
+    // Bölümün gövdesi ("—" yer tutucusu) şalter davranışında kalır.
+  ).filter((b) => egriVar || b.id !== 'k-performans')
   const yerTutucu = { veriYok: m.veriYok } as const
 
   const sutunlar = veri.sutunlar.map((kod) => s[`kol.${kod}`])
@@ -190,11 +192,11 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
           {...(veri.kapakFoto === undefined ? {} : { kapakFoto: veri.kapakFoto })}
           kapakAlt={veri.ad}
           degerler={degerler}
-          perfDugmesi={`${s['ds.fan-performansi']} ↓`}
+          perfDugmesi={egriVar ? `${s['ds.fan-performansi']} ↓` : null}
           perfHedefi="k-performans"
           modellerDugmesi={`${m.modeller} ↓`}
           modellerHedefi="k-modeller"
-          katalogDugmesi={s['ds.katalog-modu']}
+          katalogDugmesi={veri.katalogSayfasiVar === true ? s['ds.katalog-modu'] : null}
           bosDeger={BOS_DEGER}
           bosGizle={bosBolumGizleAcik()}
           metin={seriUstMetni(dil)}
