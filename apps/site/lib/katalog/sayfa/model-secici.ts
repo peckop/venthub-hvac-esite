@@ -21,13 +21,15 @@ export interface SeciciKurulumu {
   secim: Record<string, string>
   /** Telefon alt çubuğundaki çip özeti ("Ø100 · EC"). */
   etiket: string
+  /** Masaüstü tek satırlı seçicinin sol etiketi ("Çap · Motor", prototip); yalnız iki eksenli kurulumda ve çağıran `capMotor` verdiyse dolar. */
+  satirEtiketi?: string
   /** Seçim sonucu gidilecek modelin SKU'su; bileşim yoksa en yakın model, hiçbiri yoksa `undefined`. */
   hedef: (secim: Record<string, string>, degisenEksen: string) => string | undefined
 }
 
 const sayiSirasi = (a: number, b: number): number => a - b
 
-export function seciciKur(komsular: readonly SeciciKomsu[], sku: string, etiket: { cap: string; motor: string }): SeciciKurulumu | null {
+export function seciciKur(komsular: readonly SeciciKomsu[], sku: string, etiket: { cap: string; motor: string; capMotor?: string }): SeciciKurulumu | null {
   const capli = komsular.filter((k) => k.cap !== undefined)
   if (capli.length < 2) return null
   const ben = capli.find((k) => k.sku === sku)
@@ -61,7 +63,13 @@ export function seciciKur(komsular: readonly SeciciKomsu[], sku: string, etiket:
     const uzaklik = (k: SeciciKomsu): number => Math.abs((k.cap ?? 0) - cap)
     return [...aday].sort((a, b) => (degisen === 'motor' ? uzaklik(a) - uzaklik(b) : Number(a.motor !== motor) - Number(b.motor !== motor)))[0]?.sku
   }
-  return { eksenler: [capEksen, motorEksen], secim: { cap: String(cap), motor }, etiket: `\u00D8${cap} \u00B7 ${motor}`, hedef }
+  return {
+    eksenler: [capEksen, motorEksen],
+    secim: { cap: String(cap), motor },
+    etiket: `\u00D8${cap} \u00B7 ${motor}`,
+    ...(etiket.capMotor === undefined || etiket.capMotor === '' ? {} : { satirEtiketi: etiket.capMotor }),
+    hedef,
+  }
 }
 
 /** Eski tek eksen: seçenek başına bir model; aynı çapta birden çok model "Ø100 · KOD" ile ayrışır. Birim çapın hemen arkasındadır ("Ø100 mm · KOD"). */

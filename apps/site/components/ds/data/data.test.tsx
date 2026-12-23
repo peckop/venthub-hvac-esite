@@ -610,6 +610,16 @@ describe('VariantPicker', () => {
     expect(container.firstChild).toBeNull()
   })
 
+  it('URN-352: satır yerleşiminde tek değerli motor ekseni de çizilir ("Çap · Motor" etiketi, "AC" düğmesi); çip yerleşiminde hâlâ çizilmez', () => {
+    const tek = [EKSENLER[0]!, { id: 'motor', ad: 'Motor', secenekler: [{ deger: 'AC', ad: 'AC' }] }]
+    const { unmount } = render(<VariantPicker eksenler={tek} yerlesim="satir" etiket="Çap · Motor" secim={{ cap: '100', motor: 'AC' }} />)
+    expect(screen.getByText('Çap · Motor')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'AC' })).toBeTruthy()
+    unmount()
+    render(<VariantPicker eksenler={tek} />)
+    expect(screen.queryByRole('radio', { name: 'AC' })).toBeNull()
+  })
+
   it('satır yerleşimi: ilk eksen açılır liste, ikinci eksen anahtar; axe 0', async () => {
     const { container } = render(<VariantPicker eksenler={EKSENLER} yerlesim="satir" etiket="Çap · Motor" />)
     fireEvent.click(screen.getByRole('button', { name: 'Çap (mm)' }))

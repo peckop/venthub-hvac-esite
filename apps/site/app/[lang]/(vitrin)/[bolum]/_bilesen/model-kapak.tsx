@@ -54,9 +54,11 @@ export interface ModelKapagiProps {
   capEtiketi: string
   /** İkinci eksen etiketi ("Motor"): çap + motor seçicisi (MD-16, MD-25). */
   motorEtiketi: string
+  /** Masaüstü satır seçicinin sol etiketi ("Çap · Motor", prototip). */
+  capMotorEtiketi: string
 }
 
-export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, capCipi, egriBolumu, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi, motorEtiketi }: ModelKapagiProps) {
+export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, capCipi, egriBolumu, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi, motorEtiketi, capMotorEtiketi }: ModelKapagiProps) {
   const mobil = React.useContext(OlcuBaglam)
   const liste = React.useContext(ListeBaglam)
   const kiyas = React.useContext(KiyasBaglam)
@@ -88,7 +90,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
   }
 
   // Çap + motor seçicisi (MD-16, MD-25): seri modelleri çap × motor bileşimleridir; motor bilgisi yoksa tek eksen (seçenek başına bir model).
-  const secici = seciciKur(komsular, sku, { cap: capEtiketi, motor: motorEtiketi })
+  const secici = seciciKur(komsular, sku, { cap: capEtiketi, motor: motorEtiketi, capMotor: capMotorEtiketi })
   const eksen = secici === null ? null : secici.eksenler
   const secim = secici === null ? undefined : secici.secim
   const onSecim = (s: Record<string, string>, degisen: string) => {
@@ -151,6 +153,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         {...(capCipi === undefined ? {} : { ozellikler: [capCipi] })}
         {...(egriBolumu === undefined ? {} : { onSecimKarsiliyor: () => bolumeKaydir(egriBolumu) })}
         {...(eksen === null ? {} : { eksenler: eksen, secim, onSecim })}
+        {...(secici?.satirEtiketi === undefined ? {} : { secimEtiketi: secici.satirEtiketi })}
         adet={adet}
         onAdet={setAdet}
         listede={listede}
