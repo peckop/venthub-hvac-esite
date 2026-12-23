@@ -23,6 +23,11 @@ export function markaylaBaslar(ad: string, marka: string): boolean {
   return a.startsWith(b) && !/^[\p{L}\p{N}]/u.test(a.slice(b.length))
 }
 
+/** Model sekme başlığı (URN-252): ad markayla başlıyorsa aynen, başlamıyorsa marka başa eklenir; aile kuralı yok (her model). Marka yoksa ad aynen. */
+export function sekmeBasligiMarkali(ad: string, marka: string | undefined): string {
+  return marka === undefined || marka.trim() === '' || markaylaBaslar(ad, marka.trim()) ? ad : `${marka.trim()} ${ad}`
+}
+
 export function markaOnEkli(ad: string, marka: string | undefined, aileKodu: string): string {
   if (marka === undefined || markaylaBaslar(ad, marka)) return ad
   const onEkli =
