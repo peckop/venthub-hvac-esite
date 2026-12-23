@@ -35,6 +35,10 @@ export interface KokUrunu {
   gorsel?: string
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
+  /** Teklif iste B yolu önerisi (TK-14): en yüksek debi (m³/h), fan eğrisinin en yüksek basıncı (Pa), ses (dB(A)); alan modelde yoksa yoktur. */
+  debi?: number
+  basinc?: number
+  ses?: number
 }
 
 export interface KokTurKarti {
@@ -90,6 +94,18 @@ export async function kokGruplariYukle(dil: Dil): Promise<KokGrubu[]> {
   return kokGruplari(agac, dil, modelSayisiHaritasi(sayimlar), seriler, markalar)
 }
 
+/** Fan eğrisinin ([debi, basınç] noktaları) en yüksek basıncı (Pa); eğri yoksa ya da sayı değilse `undefined`. */
+export function enYuksekBasinc(egri: ReadonlyArray<readonly [number, number]> | undefined): number | undefined {
+  if (egri === undefined || egri.length === 0) return undefined
+  const en = egri.reduce((s, [, p]) => (Number.isFinite(p) && p > s ? p : s), 0)
+  return en > 0 ? en : undefined
+}
+
+function basincAlani(egri: ReadonlyArray<readonly [number, number]> | undefined): { basinc?: number } {
+  const p = enYuksekBasinc(egri)
+  return p === undefined ? {} : { basinc: p }
+}
+
 async function tamVeri(dil: Dil, gruplar: readonly KokGrubu[]): Promise<TamVeri | null> {
   const y = GRUP_YUKLEYICILERI
   const modelli = gruplar.filter((g) => g.modelSayisi > 0)
@@ -132,6 +148,9 @@ async function tamVeri(dil: Dil, gruplar: readonly KokGrubu[]): Promise<TamVeri 
         })
         .slice(0, 3),
       ...(m.gorsel === undefined ? {} : { gorsel: m.gorsel }),
+      ...(m.debi === undefined ? {} : { debi: m.debi }),
+      ...basincAlani(m.egri),
+      ...(m.ses === undefined ? {} : { ses: m.ses }),
     })),
   )
   const turler = dolu.flatMap((g) =>
