@@ -8,6 +8,7 @@ import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import { AUTH_ALANLARI, type AuthEylemi, type GirisDurumu, type KayitDurumu, type SifremiUnuttumDurumu, type SifreYenileDurumu } from '@/lib/yetki/auth-sozlesmesi'
+import { epostaGecerliMi } from './_bilesen/auth-dogrulama'
 import { authMetni } from './_bilesen/auth-metin'
 import { GirisFormu, KayitFormu } from './_bilesen/giris-formlari'
 import { SifreYenileAkisi } from './_bilesen/sifre-yenile-akisi'
@@ -728,6 +729,16 @@ describe('INV-YENI-SITE-SOZLUK-3 yan kapısı: istemci dosyalar sözlük modül�
       expect(yorumsuz(dosyaOku(g))).not.toMatch(/auth-metin|@\/i18n|\.svg['"]/)
     },
   )
+})
+
+describe('istemci e-posta doğrulaması: uzunluk sınırı (güvenlik okuması, düzenli ifade kötü girdide yorulmaz)', () => {
+  it('254 karakteri aşan e-posta biçim denetimine girmeden reddedilir; sınırdaki geçerli adres kabul edilir', () => {
+    const uzunYerel = `${'a'.repeat(244)}@b.co`
+    expect(uzunYerel.length).toBe(249)
+    expect(epostaGecerliMi(uzunYerel)).toBe(true)
+    expect(epostaGecerliMi(`${'a'.repeat(260)}@b.co`)).toBe(false)
+    expect(epostaGecerliMi(`a@${'.'.repeat(100000)}@`)).toBe(false)
+  })
 })
 
 describe('tarayıcı depolaması ve gizli veri', () => {

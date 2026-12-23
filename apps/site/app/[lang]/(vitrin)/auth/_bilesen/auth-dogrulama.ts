@@ -12,8 +12,12 @@ import { SIFRE_EN_AZ } from '@/lib/yetki/auth-sozlesmesi'
 /** E-posta biçimi: prototip `epOk` ile aynı (boşluk ve @ yok, alan adında nokta, son parça en az 2 karakter). */
 const EPOSTA_BICIMI = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
+/** RFC 5321 üst sınırı: düzenli ifade çok uzun girdide (sunucuda yeniden kullanılırsa) işlemciyi uzun süre meşgul etmesin. */
+export const EPOSTA_EN_UZUN = 254
+
 export function epostaGecerliMi(deger: string): boolean {
-  return EPOSTA_BICIMI.test(deger.trim())
+  const kirpilmis = deger.trim()
+  return kirpilmis.length <= EPOSTA_EN_UZUN && EPOSTA_BICIMI.test(kirpilmis)
 }
 
 /** Giriş: e-posta ya da şifre boş → `bos`; ikisi dolu ama e-posta biçimi bozuk → `eposta` (GS-14). */
