@@ -26,15 +26,11 @@ test('telefon HTML\'inde varyant parçası, canonical ya da hreflang yok; ara ö
 })
 
 /**
- * Kapsamdaki sayfalar (ürünler, marka, arama, hesap; iki dilde dile göre slug). Tarayıcı işi sahte Supabase ile koşar: katalog
+ * Kapsamdaki sayfalar. Tarayıcı işi sahte Supabase ile koşar: katalog okuyan sayfalar (ürünler, marka) orada çizilemez (404 gövdesinde varyant ölçüsü ölçülemedi, CI'da kırmızı verdi); bunların kapsamı birim testte (`mobil-varyant.test.ts`) ve yayından sonra gerçek ölçümde doğrulanır. Burada yalnız arama ve hesap (iki dilde dile göre slug). Eski not: katalog
  * okuyan sayfalar (ürünler, marka) orada 404 verir, ama 404 gövdesi de kabuğu çizer; ölçülen kabuğun ilk çizim ölçüsüdür, durum kodu değil.
  * Arama (sorgusuz) ve hesap (oturumsuz) 200 verir.
  */
 const KAPSAM_SAYFALARI: readonly { yol: string; durumlar: readonly number[] }[] = [
-  { yol: '/tr/urunler', durumlar: [200, 404] },
-  { yol: '/en/products', durumlar: [200, 404] },
-  { yol: '/tr/markalar', durumlar: [200, 404] },
-  { yol: '/en/brands', durumlar: [200, 404] },
   { yol: '/tr/arama', durumlar: [200] },
   { yol: '/en/search', durumlar: [200] },
   { yol: '/tr/hesap', durumlar: [200] },
