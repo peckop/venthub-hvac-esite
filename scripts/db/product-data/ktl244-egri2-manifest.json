@@ -404,7 +404,7 @@
         "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
         "sayfa": 30,
         "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480 290 370 500 590 80.6 102.8 138.9 163.9",
-        "gerekce": "Güncel baskıda (193047 s.34) aynı sayılar 500/370/290/590 ve devir 2125/1595/1260/2480 sırasıyla basılmış: 4 V ve 8 V yer değiştirmiş, güç, akım ve basınç sütunları artan sırada olduğundan sıra basım hatasıdır; iki baskının grafiği artan sırada (289,9/369,9/499,9/589,7)."
+        "gerekce": "Güncel baskıda (193047 s.34, sayfa görüntüsünden doğrulandı) debi sütunu 500/370/290/590, devir sütunu 2125/1595/1260/2480 sırasıyla basılmış: güncel baskıda sütun sırası basım hatasıdır. Aynı satırda güç (11/17/34/55 W), akım (0,10/0,16/0,30/0,50 A), basınç (83,4/135,3/222,6/433,5 Pa) artan sırada; 4 V kademesinde 500 m³/h ve 2125 dk⁻¹ imkânsız (en düşük güç ve basınçla çelişir). Eski baskının tablosu (191875 s.30) debi ve devri artan sırada verir (290/370/500/590; 1260/1595/2125/2480); iki baskının grafiği de artan sırada (191875 s.32 uçları 289,9/369,9/499,9/589,7 m³/h; 193047 s.36 grafiği 17159 ile aynı olup bu model için kullanılmadı). Aynı sayılar artan sırada yazılır."
        }
       },
       "devir_dk": {
@@ -415,7 +415,7 @@
         "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
         "sayfa": 30,
         "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480",
-        "gerekce": "Aynı sıra hatası (193047 s.34 sayfa görüntüsü: 2125 1595 1260 2480)."
+        "gerekce": "Güncel baskıda (193047 s.34) devir sütununun sırası basım hatasıdır (2125/1595/1260/2480); güç, akım ve basınç artan sırada, eski baskı (191875 s.30) ve iki baskının grafiği artan sırada: 1260/1595/2125/2480 dk⁻¹ yazılır."
        }
       }
      },
@@ -503,7 +503,7 @@
         "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
         "sayfa": 30,
         "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480 290 370 500 590 80.6 102.8 138.9 163.9",
-        "gerekce": "Güncel baskıda (193047 s.34) aynı sayılar 500/370/290/590 ve devir 2125/1595/1260/2480 sırasıyla basılmış: 4 V ve 8 V yer değiştirmiş, güç, akım ve basınç sütunları artan sırada olduğundan sıra basım hatasıdır; iki baskının grafiği artan sırada (289,9/369,9/499,9/589,7)."
+        "gerekce": "Güncel baskıda (193047 s.34, sayfa görüntüsünden doğrulandı) debi sütunu 500/370/290/590, devir sütunu 2125/1595/1260/2480 sırasıyla basılmış: güncel baskıda sütun sırası basım hatasıdır. Aynı satırda güç (11/17/34/55 W), akım (0,10/0,16/0,30/0,50 A), basınç (83,4/135,3/222,6/433,5 Pa) artan sırada; 4 V kademesinde 500 m³/h ve 2125 dk⁻¹ imkânsız (en düşük güç ve basınçla çelişir). Eski baskının tablosu (191875 s.30) debi ve devri artan sırada verir (290/370/500/590; 1260/1595/2125/2480); iki baskının grafiği de artan sırada (191875 s.32 uçları 289,9/369,9/499,9/589,7 m³/h; 193047 s.36 grafiği 17159 ile aynı olup bu model için kullanılmadı). Aynı sayılar artan sırada yazılır."
        }
       },
       "devir_dk": {
@@ -514,7 +514,7 @@
         "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
         "sayfa": 30,
         "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480",
-        "gerekce": "Aynı sıra hatası (193047 s.34 sayfa görüntüsü: 2125 1595 1260 2480)."
+        "gerekce": "Güncel baskıda (193047 s.34) devir sütununun sırası basım hatasıdır (2125/1595/1260/2480); güç, akım ve basınç artan sırada, eski baskı (191875 s.30) ve iki baskının grafiği artan sırada: 1260/1595/2125/2480 dk⁻¹ yazılır."
        }
       }
      },
@@ -602,7 +602,7 @@
         "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
         "sayfa": 30,
         "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480 290 370 500 590 80.6 102.8 138.9 163.9",
-        "gerekce": "Güncel baskıda (193047 s.34) aynı sayılar 500/370/290/590 ve devir 2125/1595/1260/2480 sırasıyla basılmış: 4 V ve 8 V yer değiştirmiş, güç, akım ve basınç sütunları artan sırada olduğundan sıra basım hatasıdır; iki baskının grafiği artan sırada (289,9/369,9/499,9/589,7)."
+        "gerekce": "Güncel baskıda (193047 s.34, sayfa görüntüsünden doğrulandı) debi sütunu 500/370/290/590, devir sütunu 2125/1595/1260/2480 sırasıyla basılmış: güncel baskıda sütun sırası basım hatasıdır. Aynı satırda güç (11/17/34/55 W), akım (0,10/0,16/0,30/0,50 A), basınç (83,4/135,3/222,6/433,5 Pa) artan sırada; 4 V kademesinde 500 m³/h ve 2125 dk⁻¹ imkânsız (en düşük güç ve basınçla çelişir). Eski baskının tablosu (191875 s.30) debi ve devri artan sırada verir (290/370/500/590; 1260/1595/2125/2480); iki baskının grafiği de artan sırada (191875 s.32 uçları 289,9/369,9/499,9/589,7 m³/h; 193047 s.36 grafiği 17159 ile aynı olup bu model için kullanılmadı). Aynı sayılar artan sırada yazılır."
        }
       },
       "devir_dk": {
@@ -613,7 +613,7 @@
         "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
         "sayfa": 30,
         "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480",
-        "gerekce": "Aynı sıra hatası (193047 s.34 sayfa görüntüsü: 2125 1595 1260 2480)."
+        "gerekce": "Güncel baskıda (193047 s.34) devir sütununun sırası basım hatasıdır (2125/1595/1260/2480); güç, akım ve basınç artan sırada, eski baskı (191875 s.30) ve iki baskının grafiği artan sırada: 1260/1595/2125/2480 dk⁻¹ yazılır."
        }
       }
      },
@@ -701,7 +701,7 @@
         "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
         "sayfa": 30,
         "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480 290 370 500 590 80.6 102.8 138.9 163.9",
-        "gerekce": "Güncel baskıda (193047 s.34) aynı sayılar 500/370/290/590 ve devir 2125/1595/1260/2480 sırasıyla basılmış: 4 V ve 8 V yer değiştirmiş, güç, akım ve basınç sütunları artan sırada olduğundan sıra basım hatasıdır; iki baskının grafiği artan sırada (289,9/369,9/499,9/589,7)."
+        "gerekce": "Güncel baskıda (193047 s.34, sayfa görüntüsünden doğrulandı) debi sütunu 500/370/290/590, devir sütunu 2125/1595/1260/2480 sırasıyla basılmış: güncel baskıda sütun sırası basım hatasıdır. Aynı satırda güç (11/17/34/55 W), akım (0,10/0,16/0,30/0,50 A), basınç (83,4/135,3/222,6/433,5 Pa) artan sırada; 4 V kademesinde 500 m³/h ve 2125 dk⁻¹ imkânsız (en düşük güç ve basınçla çelişir). Eski baskının tablosu (191875 s.30) debi ve devri artan sırada verir (290/370/500/590; 1260/1595/2125/2480); iki baskının grafiği de artan sırada (191875 s.32 uçları 289,9/369,9/499,9/589,7 m³/h; 193047 s.36 grafiği 17159 ile aynı olup bu model için kullanılmadı). Aynı sayılar artan sırada yazılır."
        }
       },
       "devir_dk": {
@@ -712,7 +712,7 @@
         "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
         "sayfa": 30,
         "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480",
-        "gerekce": "Aynı sıra hatası (193047 s.34 sayfa görüntüsü: 2125 1595 1260 2480)."
+        "gerekce": "Güncel baskıda (193047 s.34) devir sütununun sırası basım hatasıdır (2125/1595/1260/2480); güç, akım ve basınç artan sırada, eski baskı (191875 s.30) ve iki baskının grafiği artan sırada: 1260/1595/2125/2480 dk⁻¹ yazılır."
        }
       }
      },

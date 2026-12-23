@@ -6,7 +6,7 @@
  * Yazılan kolonlar: debi_m3h, devir_dk, basinc_pa (yalnız manifestte tanımlı hücreler, eski değer kilidiyle) ve egri_pq (egri_pw yazılmaz). Eğri, yazılacak tablo değerleriyle sınanmıştır.
  * Geri alma: `--rollback --yedek <yedek.json>`: manifestteki satırlar yazım öncesi değerine döner (egri_pq boşa, tablo hücreleri eski değerine).
  * OPS-ONAY-NO: 856
- * OPS-ONAY-MANIFEST-SHA256: 7f5f07c86a41e758630ac82b4b01668de5592a62b34bf19aba4801dd05394c6a
+ * OPS-ONAY-MANIFEST-SHA256: 409cc3b554db31df58f1971c9e95243bb842c6be644e9d757334423c6f8bd103
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl244-egri2-yaz.mjs --cikti <dizin> [--apply | --rollback --yedek <yedek.json>] [--beklenen-ozet <sha256>]
