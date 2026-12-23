@@ -1,0 +1,215 @@
+'use client'
+
+import React from 'react'
+import { Button } from '@/components/ds/button/Button'
+import { SectionHeading } from '@/components/ds/content/SectionHeading'
+import { CategoryCard } from '@/components/ds/listing/CategoryCard'
+import { ProductCard } from '@/components/ds/listing/ProductCard'
+import { ProductFinder, type ProductFinderSecim } from '@/components/ds/navigation/ProductFinder'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { bulucuHesapla } from '@/lib/katalog/sayfa/grup-bulucu'
+import type { KokBulucuSayfaVerisi, KokUrunu } from './kok-bulucu-veri'
+import { BULUCU_STILI } from './grup-bulucu'
+
+/**
+ * Ürünler kökü "Ürün bulucu" ve sonuç bölümleri (URN-314, UK-9..11, 18, 21; prototip `Urunler.dc.html:20-24`, `katalog.js` `bulucu.kurIs`). Grup
+ * sayfasındaki bulucunun (URN-258) kuralı aynen çalışır (`bulucuHesapla`), kökte bütün grupların türleri ve modelleriyle. Seçim yokken sunucudan gelen
+ * grup kartları ("Ne arıyorsunuz?", `varsayilan`) görünür; seçimle aşağıdaki üç durumdan biri çizilir:
+ * · seçime uyan model sayısı en çok 24 ya da yalnız tek türdeyse: her tür için bölüm (başlık, "Tümü" bağlantısı, ürün kartı ızgarası);
+ * · çoksa: "Seçiminize uyan türler" tür kartı ızgarası (kart bağlantısı seçimi `?b=` ile türün sayfasına taşır);
+ * · debi girilmiş ve hiçbir model karşılamıyorsa: "İhtiyacı karşılayan model yok" + "Debi süzgecini kaldır".
+ * Seçim adreste `?b=` ile durur (`b=is.banyo~cap.160`): her değişiklik geçmişe yazılır, geri düğmesiyle döner, sekme hafızası yok (UK-21).
+ */
+
+const URUN_SINIRI = 24
+
+const SECIM_TURLERI = ['is', 'sorun', 'ihtiyac'] as const
+
+/** `?b=` değeri ← seçim: `<tür>.<kimlik>` ve her teknik cevap için `~<soru>.<değer>`; seçim boşsa `null`. */
+export function secimiKodla(s: ProductFinderSecim): string | null {
+  const ana = s.t !== undefined && s.id !== undefined ? [`${s.t}.${s.id}`] : []
+  const cevaplar = Object.entries(s.c ?? {}).flatMap(([soru, deger]) => (deger === null || deger === '' ? [] : [`${soru}.${deger}`]))
+  const kod = [...ana, ...cevaplar].join('~')
+  return kod === '' ? null : kod
+}
+
+/** `?b=` değerini seçime çevirir; bozuk parça atılır (hiçbir zaman hata fırlatmaz). */
+export function secimiCoz(kod: string | null): ProductFinderSecim {
+  if (kod === null || kod === '') return {}
+  const sonuc: ProductFinderSecim = {}
+  const cevaplar: Record<string, string | null> = {}
+  kod.split('~').forEach((parca, i) => {
+    const nokta = parca.indexOf('.')
+    if (nokta <= 0 || nokta === parca.length - 1) return
+    const anahtar = parca.slice(0, nokta)
+    const deger = parca.slice(nokta + 1)
+    const tur = SECIM_TURLERI.find((x) => x === anahtar)
+    if (i === 0 && tur !== undefined) {
+      sonuc.t = tur
+      sonuc.id = deger
+    } else cevaplar[anahtar] = deger
+  })
+  return Object.keys(cevaplar).length > 0 ? { ...sonuc, c: cevaplar } : sonuc
+}
+
+const adresOku = (): string | null => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('b'))
+
+/** Adresin `b` değerini yazar; diğer sorgu ve parça korunur. */
+function adreseYaz(kod: string | null): void {
+  const url = new URL(window.location.href)
+  if (kod === null) url.searchParams.delete('b')
+  else url.searchParams.set('b', kod)
+  window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`)
+}
+
+const turAdresi = (href: string | undefined, kod: string | null): string | undefined => (href === undefined ? undefined : kod === null ? href : `${href}${href.includes('?') ? '&' : '?'}b=${encodeURIComponent(kod)}`)
+
+export interface KokBulucuProps {
+  veri: KokBulucuSayfaVerisi
+  /** Bulucu sözlük parçası (`bulucuMetni`). */
+  bulucuMetin: Record<string, string>
+  /** Kart sözlük parçası (CategoryCard, ProductCard). */
+  kartMetin: Record<string, string>
+  yerel: string
+  /** Seçim yokken görünen bölüm ("Ne arıyorsunuz?" grup kartları, sunucudan). */
+  varsayilan: React.ReactNode
+}
+
+export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, varsayilan }: KokBulucuProps) {
+  const mobil = React.useContext(OlcuBaglam)
+  const [secim, setSecim] = React.useState<ProductFinderSecim>({})
+  // Adresten okuma yalnız istemcide (sunucu HTML'i seçimsizdir); geri/ileri düğmesi de aynı yoldan.
+  React.useEffect(() => {
+    setSecim(secimiCoz(adresOku()))
+    const don = () => setSecim(secimiCoz(adresOku()))
+    window.addEventListener('popstate', don)
+    return () => window.removeEventListener('popstate', don)
+  }, [])
+  const { paket, isGrup, gruplar } = veri.bulucu
+  const sec = React.useCallback(
+    (yeni: ProductFinderSecim) => {
+      // Süzülemeyen iş (hızlı seçimde prototipteki yerinde): sonucu süzmez, hedef adrese gider; adres çözülemediyse bir şey yapmaz.
+      const yon = yeni.t === 'is' ? paket.isler.find((i) => i.id === yeni.id)?.yonlendir : undefined
+      if (yon !== undefined) {
+        if (yon.adres !== undefined) window.location.assign(yon.adres)
+        return
+      }
+      setSecim(yeni)
+      adreseYaz(secimiKodla(yeni))
+    },
+    [paket],
+  )
+  const hesap = React.useMemo(() => bulucuHesapla(paket, secim, bulucuMetin), [paket, secim, bulucuMetin])
+  // İşin grubu (prototip `kurIs`): iş kartları gruba göre; grubu çözülemeyen iş çizilmez.
+  const props = React.useMemo(() => {
+    const grupluIs = hesap.props.isler?.flatMap((i) => (isGrup[i.id] === undefined ? [] : [{ ...i, grup: isGrup[i.id] ?? i.grup }])) ?? []
+    const kullanilan = new Set(grupluIs.map((i) => i.grup))
+    return {
+      ...hesap.props,
+      gruplar: gruplar.filter((g) => kullanilan.has(g.id)).map((g) => ({ id: g.id, ad: g.ad, n: g.n })),
+      isler: grupluIs,
+      hizli: (hesap.props.hizli ?? []).flatMap((i) => (isGrup[i.id] === undefined ? [] : [{ ...i, grup: isGrup[i.id] ?? i.grup }])),
+    }
+  }, [hesap.props, isGrup, gruplar])
+  const kod = secimiKodla(secim)
+  const secimVar = hesap.uyanlar !== null
+  const uyanlar = hesap.uyanlar ?? []
+  const sayilar = hesap.turSayilari ?? {}
+  const turSirasi = Object.keys(sayilar).sort((a, b) => (sayilar[b] ?? 0) - (sayilar[a] ?? 0))
+  const urunGoster = secimVar && uyanlar.length > 0 && (uyanlar.length <= URUN_SINIRI || turSirasi.length === 1)
+  const bos = secimVar && secim.c?.['debi'] != null && uyanlar.length === 0
+  const turBy = React.useMemo(() => new Map(veri.turler.map((t) => [t.id, t])), [veri.turler])
+  const urunBy = React.useMemo(() => new Map(veri.urunler.map((u) => [u.sku, u])), [veri.urunler])
+  const doldur = (sablon: string | undefined, d: Record<string, string>): string => Object.entries(d).reduce((m, [a, v]) => m.split(`{${a}}`).join(v), sablon ?? '')
+  const debiKaldir = () => sec({ ...secim, c: { ...(secim.c ?? {}), debi: null } })
+
+  return (
+    <>
+      <ProductFinder kip="is" mobil={mobil} metin={bulucuMetin} onSecim={sec} style={BULUCU_STILI} {...props} />
+      {!secimVar ? varsayilan : null}
+      {urunGoster ? (
+        <div data-kok-sonuc="urun" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)' }}>
+          {turSirasi.flatMap((turId) => {
+            const t = turBy.get(turId)
+            if (t === undefined) return []
+            const urunler = uyanlar.flatMap((sku) => {
+              const u = urunBy.get(sku)
+              return u !== undefined && u.tur === turId ? [u] : []
+            })
+            const tumu = turAdresi(t.href, kod)
+            return [
+              <section key={turId} data-screen-label="Seçime uyan ürünler" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 'var(--bosluk-12)', flexWrap: 'wrap' }}>
+                  <SectionHeading baslik={t.ad} alt={doldur(bulucuMetin['ds.bul-n-model'], { n: String(sayilar[turId] ?? urunler.length) })} mobil={mobil} />
+                  {tumu === undefined ? null : (
+                    <a href={tumu} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 'var(--hedef-min)', fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--primary-navy))', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+                      {doldur(bulucuMetin['ds.bul-tur-git'], { t: t.ad })}
+                    </a>
+                  )}
+                </div>
+                <div data-vh-izgara="" style={{ display: 'grid', gridTemplateColumns: mobil ? 'repeat(2, minmax(0, 1fr))' : 'var(--izgara-urun-karti)', gap: mobil ? 'var(--bosluk-10)' : 'var(--bosluk-16)' }}>
+                  {urunler.slice(0, URUN_SINIRI).map((u) => (
+                    <UrunKarti key={u.sku} u={u} kartMetin={kartMetin} yerel={yerel} />
+                  ))}
+                </div>
+              </section>,
+            ]
+          })}
+        </div>
+      ) : null}
+      {secimVar && !urunGoster && !bos ? (
+        <section data-kok-sonuc="tur" data-screen-label="Ürünler · seçime uyan türler" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
+          <SectionHeading baslik={bulucuMetin['ds.bul-uyan-b'] ?? ''} mobil={mobil} />
+          <div data-vh-izgara="" style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-kategori)', gap: 'var(--bosluk-16)', alignItems: 'stretch' }}>
+            {turSirasi.flatMap((turId) => {
+              const t = turBy.get(turId)
+              if (t === undefined) return []
+              const href = turAdresi(t.href, kod)
+              return [
+                <CategoryCard
+                  key={turId}
+                  kategori={{ slug: t.id, ad: t.ad, foto: t.foto ?? null, modelSayisi: sayilar[turId] ?? 0 }}
+                  {...(href === undefined ? {} : { href })}
+                  metin={kartMetin}
+                  yerel={yerel}
+                />,
+              ]
+            })}
+          </div>
+        </section>
+      ) : null}
+      {bos ? (
+        <section data-kok-sonuc="bos" role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-14)' }}>
+          <SectionHeading baslik={bulucuMetin['ds.bul-debi-yok-b'] ?? ''} mobil={mobil} />
+          <p style={{ margin: 0, maxWidth: '60ch', fontSize: 'var(--size-body)', lineHeight: 1.5, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>
+            {doldur(bulucuMetin['ds.bul-debi-yok'], { q: `${Number(secim.c?.['debi']).toLocaleString(yerel)} m³/h` })}
+          </p>
+          <Button tur="cerceveli" onClick={debiKaldir}>
+            {bulucuMetin['ds.bul-debi-kaldir'] ?? ''}
+          </Button>
+        </section>
+      ) : null}
+    </>
+  )
+}
+
+function UrunKarti({ u, kartMetin, yerel }: { u: KokUrunu; kartMetin: Record<string, string>; yerel: string }) {
+  return (
+    <ProductCard
+      urun={{
+        sku: u.sku,
+        ad: u.ad,
+        seri: u.seri,
+        adlar: u.adlar,
+        adresler: u.adresler,
+        ...(u.marka === undefined ? {} : { marka: u.marka }),
+        gorseller: u.gorsel === undefined ? [] : [u.gorsel],
+        degerler: [],
+      }}
+      ayrinti
+      {...(u.href === undefined ? {} : { href: u.href })}
+      metin={kartMetin}
+      yerel={yerel}
+    />
+  )
+}
