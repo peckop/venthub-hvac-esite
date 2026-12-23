@@ -8,7 +8,7 @@ import { DESTEK_KISA_YOLLARI, DESTEK_KONULARI } from '@/lib/destek/veri'
 import { dogrudanKanallar, kiraciIletisimi } from '@/lib/iletisim/veri'
 import { rotaAdresi } from '@/lib/rota'
 import { yasalIcerigi } from '@/lib/yasal/metin'
-import { BELGE_TURLERI, belgeKonusuEkAlanlari } from './destek-belge'
+import { BELGE_TURLERI, belgeKonusuEkAlanlari, destekSeriKataloglari } from './destek-belge'
 import { DestekFormu } from './destek-formu'
 import { DestekGeriAramaDugmesi } from './destek-geri-arama'
 import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from './liste-bolumleri'
@@ -60,6 +60,17 @@ export function destekGovdesi(dil: Dil) {
             <DestekFormu
               dil={dil === 'en' ? 'EN' : 'TR'}
               baglamMetni={{ baslik: s['tx.e_soruyaEklenecekN'], siparis: s['ds.destek-siparis'], model: s['ds.destek-model'], liste: s['t.teklif-listesi-2'], kalem: s['t.kalem'] }}
+              belgeKipi={{
+                kataloglar: destekSeriKataloglari(),
+                metin: {
+                  baslik: s['ds.destek-bl-b'],
+                  alt: s['ds.destek-bl-alt'],
+                  yok: s['ds.destek-bl-yok'],
+                  katalog: s['js.Kataloglar'],
+                  // Modelde föy, CAD, uygunluk ve kılavuz verisi yoktur: bu dört tür hep eksik sayılır (model sayfasındaki Belgeler bölümüyle aynı kural).
+                  eksikTurler: [s['js.Teknik föyler'], s['js.CAD çizimleri'], s['js.Uygunluk beyanları'], s['js.Kurulum kılavuzları']],
+                },
+              }}
               konular={DESTEK_KONULARI.map((k) => ({
                 id: k.id,
                 ad: s[k.ad],

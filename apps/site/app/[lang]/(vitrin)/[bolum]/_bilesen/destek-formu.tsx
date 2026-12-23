@@ -11,6 +11,7 @@ import { TextField } from '@/components/ds/form/TextField'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { telefonGecerliMi } from '@/components/kabuk/geri-arama'
 import { DestekBaglamKutusu, type DestekBaglamMetni } from './destek-baglam'
+import { DestekBelgeKutusu, type DestekBelgeKutusuVerisi } from './destek-belge-kutusu'
 import { BELGE_EK_KIMLIGI, destekBaglaminiOku, destekIstegiOku, type DestekBaglami } from './destek-istek'
 import { KvkkKatmani, type KvkkKatmanVerisi } from './kvkk-katmani'
 
@@ -63,6 +64,8 @@ export interface DestekFormProps {
   metin: DestekFormMetni
   /** "Soruya eklenecek" kutusunun metinleri (URN-352 A14). */
   baglamMetni: DestekBaglamMetni
+  /** Belge kipi kartının verisi (URN-352): sunucuda hazırlanan katalog listesi ve metinler; verilmezse kart çizilmez. */
+  belgeKipi?: DestekBelgeKutusuVerisi
   konular: readonly DestekFormKonusu[]
   /** Belge türü kimliği ve görünen adı (adresteki `belge=` kimlikleri bu adlarla, ", " ile ön dolar). */
   belgeTurleri: readonly { id: string; ad: string }[]
@@ -101,6 +104,7 @@ function DestekFormuGovdesi({
   dil,
   metin,
   baglamMetni,
+  belgeKipi,
   konular,
   belgeTurleri,
   baslangicKonu,
@@ -148,6 +152,7 @@ function DestekFormuGovdesi({
         </div>
         {/* URN-352 A14: prototipteki yeri (konu ile soru arasında); satır yoksa kutu çizilmez. */}
         <DestekBaglamKutusu baglam={baglam} dil={dil === 'EN' ? 'en' : 'tr'} metin={baglamMetni} />
+        {belgeKipi === undefined ? null : <DestekBelgeKutusu konu={konu} baglam={baglam} dil={dil === 'EN' ? 'en' : 'tr'} veri={belgeKipi} />}
         <TextField etiket={metin.soruB} hata={denendi && !soruTamam ? metin.soruHata : false} yerTutucu={secili?.soruYerTutucu} cokSatir deger={soru} onDeger={setSoru} />
         {secili && secili.ek.length > 0 ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-destek-ek)', gap: 'var(--bosluk-14)' }}>

@@ -112,7 +112,7 @@ export const SERI_SAYFA_ANAHTARLARI = {
   siradaListeyeGit: 'ss.listeye-git',
   siradaAltTeklif: 'ss.alt-teklif',
   siradaKatalogAc: 'ss.katalog-ac',
-  siradaAltKatalog: 'ss.alt-katalog',
+  siradaKatalogIndir: 'ss.katalog-indir',
 } as const satisfies Record<string, SozlukAnahtari>
 
 /** Ses bölümünün `SoundTable` anahtarları (ölçek etiketleri, özet cümlesi, not, satır düğmeleri). */

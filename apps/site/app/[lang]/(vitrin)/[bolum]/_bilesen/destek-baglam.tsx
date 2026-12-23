@@ -63,11 +63,15 @@ export function baglamSatirlari(
 
 const SUNUCU_ANLIGI = ''
 
+/** "Son baktıklarınız" kaydı (tarayıcıda): sunucu ve ilk istemci çizimi boştur (hidrasyon); depo bağlandıktan sonra okunur, değişince çağıran yenilenir. */
+export function useSonGezilenler(): SonGezilenUrun[] {
+  const ham = React.useSyncExternalStore(SON_GEZILENLER.abone, SON_GEZILENLER.oku, () => SUNUCU_ANLIGI)
+  return React.useMemo(() => sonGezilenleriCoz(ham), [ham])
+}
+
 export function DestekBaglamKutusu({ baglam, dil, metin }: { baglam: DestekBaglami; dil: BaglamDil; metin: DestekBaglamMetni }) {
   const kimlik = React.useId()
-  // Sunucu ve ilk istemci çizimi boştur (hidrasyon): depo yalnız bağlandıktan sonra okunur, değişince kutu kendini yeniler.
-  const ham = React.useSyncExternalStore(SON_GEZILENLER.abone, SON_GEZILENLER.oku, () => SUNUCU_ANLIGI)
-  const sonGezilenler = React.useMemo(() => sonGezilenleriCoz(ham), [ham])
+  const sonGezilenler = useSonGezilenler()
   const kalemler = useTeklifKalemleri()
   const satirlar = baglamSatirlari(baglam, dil, metin, sonGezilenler, kalemler)
   if (satirlar.length === 0) return null

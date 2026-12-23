@@ -224,3 +224,37 @@ describe('AileGovdesi: içerik null (içeriğe bağlı bölümler çizilmez)', (
     expect(document.getElementById('k-serikiyas')).not.toBeNull()
   })
 })
+
+describe('AileGovdesi: sayfa sonu katalog adımı (URN-352; seri sayfasıyla aynı karar, katalog-adimi.ts)', () => {
+  const KOK = 'https://katalog.venthub.com.tr'
+  const dugme = (ad: RegExp) => screen.queryByRole('button', { name: ad })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  it('(a) içerikte katalog modu varsa adım "Kataloğu açın" olur; PDF olsa bile indirme çizilmez', () => {
+    vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', KOK)
+    ciz(aile(ICERIK))
+    expect(dugme(/Kataloğu açın/)).not.toBeNull()
+    expect(dugme(/Kataloğu indirin/)).toBeNull()
+  })
+
+  it('(b) mod yok, alt serinin PDF\'i var: "Kataloğu indirin (PDF · 40 sayfa)" PDF\'i yeni sekmede açar', () => {
+    vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', KOK)
+    const acilan = vi.spyOn(window, 'open').mockReturnValue(null)
+    ciz(aile(null))
+    expect(dugme(/Kataloğu açın/)).toBeNull()
+    const d = dugme(/Kataloğu indirin/)
+    expect(d?.textContent).toContain('Kataloğu indirin (PDF · 40 sayfa)')
+    fireEvent.click(d as HTMLElement)
+    expect(acilan).toHaveBeenCalledWith('https://katalog.venthub.com.tr/vortice/Doc_Pubblicita_Lineo_Range_193047.pdf', '_blank', 'noopener,noreferrer')
+    expect(itme.push).not.toHaveBeenCalled()
+  })
+
+  it('(c) mod da PDF de yoksa (PDF kökü yok) adım hiç çizilmez', () => {
+    vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', '')
+    ciz(aile(null))
+    expect(dugme(/Kataloğu (açın|indirin)/)).toBeNull()
+  })
+})
