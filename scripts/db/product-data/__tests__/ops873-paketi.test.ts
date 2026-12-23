@@ -21,10 +21,10 @@ describe('OPS-873 paketi', () => {
     expect(/OPS-ONAY-MANIFEST-SHA256: ([0-9a-f]{64})/.exec(b)?.[1]).toBe(manifestOzeti(BAG.manifestYolu))
   })
 
-  it('62 hücre, yalnız canlı, hepsi boş alana yazım (eski null), sku başına tek alan', () => {
-    expect(satirlar).toHaveLength(62)
-    expect(new Set(satirlar.map((s) => s.sku)).size).toBe(30)
-    expect(new Set(satirlar.map((s) => `${s.sku}/${s.alan}`)).size).toBe(62)
+  it('59 hücre, yalnız canlı, hepsi boş alana yazım (eski null), sku başına tek alan', () => {
+    expect(satirlar).toHaveLength(59)
+    expect(new Set(satirlar.map((s) => s.sku)).size).toBe(27)
+    expect(new Set(satirlar.map((s) => `${s.sku}/${s.alan}`)).size).toBe(59)
     for (const s of satirlar) {
       expect(s.hedef).toBe('canli')
       expect(s.eski).toBeNull()
@@ -32,16 +32,16 @@ describe('OPS-873 paketi', () => {
     }
   })
 
-  it('her satırda kaynak, alıntı ve dizin sınıfı var; sınıf sayımı 42 birebir, 8 çevrim, 12 yok', () => {
+  it('her satırda kaynak, alıntı ve dizin sınıfı var; sınıf sayımı 50 birebir, 9 çevrim; dizinde olmayan 3 hücre yalnız prototipte listesinde', () => {
     const say: Record<string, number> = {}
     for (const s of satirlar) {
       expect(s.kaynak).toMatch(/katalog-2026-10-04\.json/)
       expect(s.alinti.length).toBeGreaterThan(10)
       say[s.dizin] = (say[s.dizin] ?? 0) + 1
     }
-    expect(say).toEqual({ birebir: 42, cevrim: 8, yok: 12 })
+    expect(say).toEqual({ birebir: 50, cevrim: 9 })
     expect(manifest.dizin_sayimi).toEqual(say)
-    for (const s of satirlar.filter((x) => x.dizin === 'yok')) expect(s.kaynak).toMatch(/dizin: bulunamadı/)
+    expect(manifest.yalniz_prototipte.map((x: { sku: string; alan: string }) => x.sku + '.' + x.alan).sort()).toEqual(['AVE-11569.motor_type', 'VRT-25095.motor_type', 'VRT-25096.motor_type'])
     for (const s of satirlar.filter((x) => x.dizin === 'birebir')) expect(s.kaynak).toMatch(/dizin: .+ s\.\d+/)
   })
 
@@ -61,6 +61,9 @@ describe('OPS-873 paketi', () => {
     expect(bul('SEA-51201003', 'rated_power_w')).toMatchObject({ yeni: 180, dizin: 'cevrim' })
     expect(bul('SEA-72252010', 'weight_kg')?.yeni).toBe(15.2)
     expect(bul('VRT-253100106XN', 'atex_zone')?.yeni).toBe('Zone 2')
+    expect(bul('VRT-253100106XN', 'weight_kg')).toMatchObject({ yeni: 7, dizin: 'birebir' })
+    expect(bul('VRT-253100106XN', 'rated_power_w')).toMatchObject({ yeni: 250, dizin: 'cevrim' })
+    expect(satirlar.some((s) => s.alan === 'motor_type')).toBe(false)
     expect(bul('VRT-10920', 'max_delivery_ls')).toMatchObject({ yeni: 100, dizin: 'cevrim' })
   })
 

@@ -3,18 +3,37 @@
   "kart": "KTL-252",
   "onay_karti": "OPS-873",
   "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
-  "aciklama": "OPS-873 teknik alan aktarımı (yalnız site, UnoPIM değil): canlıda katalog_model.teknik içinde hiç olmayan alanlar, Design prototipinin ürün verisinden (katalog-2026-10-04.json urun[sku].t) yalnız BOŞ alana yazılır (eski null). UnoPIM ile çelişen değer yoktur (ölçüldü). max_delivery_ls hücreleri max_delivery_m3h değerinin l/s çevrimidir (m3/h bölü 3,6, 2 hane). Her satırda dizin alanı: birebir (SKU kodu ile değer kaynak dizininde aynı sayfada yan yana), cevrim (birim çevrimi), yok (kaynak dizininde güvenilir eşleşme bulunamadı; değer yalnız prototipte). motor_efficiency_class sitede alan sözlüğünde yok, pakette yok.",
+  "aciklama": "OPS-873 teknik alan aktarımı (yalnız site, UnoPIM değil): canlıda katalog_model.teknik içinde hiç olmayan alanlar, Design prototipinin ürün verisinden (katalog-2026-10-04.json urun[sku].t) yalnız BOŞ alana yazılır (eski null), YALNIZ kaynak dizininde karşılığı olan hücreler pakete girer. UnoPIM ile çelişen değer yoktur (ölçüldü). max_delivery_ls hücreleri max_delivery_m3h değerinin l/s çevrimidir (m3/h bölü 3,6, 2 hane). Her satırda dizin alanı: birebir (belge ve sayfada aynı değer, kaynak satırda yazılı), cevrim (birim çevrimi). Dizinde karşılığı bulunamayan 3 hücre (motor_type AC: VRT-25095, VRT-25096, AVE-11569) paketten çıkarıldı, yalniz_prototipte listesinde durur. motor_efficiency_class sitede alan sözlüğünde yok, pakette yok.",
   "kaynak": [
     "C:/tmp/ops653/site/vitrin/assets/veri/katalog-2026-10-04.json (Design prototipi, urun[sku].t)",
     "venthub-pdf-ingestor/kaynak-dizini/sayfalar.jsonl (sayfa eşleşmesi)"
   ],
   "atlanan": [
-    "AVE/SEA/VRT motor_efficiency_class (SEA-51201003 IE3): alan sözlüğünde yok"
+    "SEA-51201003 motor_efficiency_class (IE3): alan sözlüğünde yok"
+  ],
+  "yalniz_prototipte": [
+    {
+      "sku": "VRT-25096",
+      "alan": "motor_type",
+      "deger": "AC",
+      "protoKaynak": "prototip katalog-2026-10-04.json urun.VRT-25096.t.motor_type (_kaynak: İçerik sanikit-veri-2026-10-16.json) · dizin: bulunamadı"
+    },
+    {
+      "sku": "AVE-11569",
+      "alan": "motor_type",
+      "deger": "AC",
+      "protoKaynak": "prototip katalog-2026-10-04.json urun.AVE-11569.t.motor_type (_kaynak: İçerik qe-b-kasa-veri-2026-11-01.json) · dizin: bulunamadı"
+    },
+    {
+      "sku": "VRT-25095",
+      "alan": "motor_type",
+      "deger": "AC",
+      "protoKaynak": "prototip katalog-2026-10-04.json urun.VRT-25095.t.motor_type (_kaynak: İçerik sanikit-veri-2026-10-16.json) · dizin: bulunamadı"
+    }
   ],
   "dizin_sayimi": {
-    "birebir": 42,
-    "cevrim": 8,
-    "yok": 12
+    "birebir": 50,
+    "cevrim": 9
   },
   "satirlar": [
     {
@@ -79,16 +98,6 @@
     },
     {
       "hedef": "canli",
-      "sku": "VRT-25096",
-      "alan": "motor_type",
-      "eski": null,
-      "yeni": "AC",
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-25096.t.motor_type (_kaynak: İçerik sanikit-veri-2026-10-16.json) · dizin: bulunamadı",
-      "alinti": "prototip katalog-2026-10-04.json urun.VRT-25096.t.motor_type = \"AC\"; kaynak dizininde güvenilir eşleşme yok",
-      "dizin": "yok"
-    },
-    {
-      "hedef": "canli",
       "sku": "AVE-1355",
       "alan": "max_delivery_m3h",
       "eski": null,
@@ -143,9 +152,9 @@
       "alan": "rpm_max",
       "eski": null,
       "yeni": 2750,
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.rpm_max · dizin: bulunamadı",
-      "alinti": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.rpm_max = 2750; kaynak dizininde güvenilir eşleşme yok",
-      "dizin": "yok"
+      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.rpm_max · dizin: vortice.com__en__centrifugal-fans__duct__30174.txt s.1 (kod 253100106XN, Vortice web sayfası kod 30174; ikisinde de ad \"CMS ATEX 14/5 T2 0,25 kW\")",
+      "alinti": "Absorbed current at 400 V (A) 0,74 Frequency (Hz) 50 IP 55 Max absorbed power (W) 250 Max temperature of exhaust air (continuous operation) 40 Motor class F Voltage (V) 230/400 Weight (Kg) 7",
+      "dizin": "birebir"
     },
     {
       "hedef": "canli",
@@ -154,7 +163,7 @@
       "eski": null,
       "yeni": "Zone 2",
       "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.atex_zone · dizin: avens_fiyat_listesi_2026_HQ.pdf s.39",
-      "alinti": "N (Ex h IIB+H2 T4 Gb) + MOTOR (Ex eb IIC T4 Gb) 414m³/h 775 253100106XN VORTICENT CMS ATEX 14/5 T2 0,25kW Zone 2: FAN (Ex h IIB T3 Gc) + MOTOR (Ex ec IIC T3 Gc) 840m³/h 793 253110106XN VORTIC",
+      "alinti": "253100106XN VORTICENT CMS ATEX 14/5 T2 0,25kW Zone 2: FAN (Ex h IIB T3 Gc) + MOTOR (Ex ec IIC T3 Gc) 840m³/h 793 253110106XN VORTICENT CMS ATEX 16/6 T2 0,37kW Zone 2: FAN (Ex ",
       "dizin": "birebir"
     },
     {
@@ -163,9 +172,9 @@
       "alan": "ip_rating",
       "eski": null,
       "yeni": "IP55",
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.ip_rating · dizin: bulunamadı",
-      "alinti": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.ip_rating = \"IP55\"; kaynak dizininde güvenilir eşleşme yok",
-      "dizin": "yok"
+      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.ip_rating · dizin: vortice.com__en__centrifugal-fans__duct__30174.txt s.1 (kod 253100106XN, Vortice web sayfası kod 30174; ikisinde de ad \"CMS ATEX 14/5 T2 0,25 kW\")",
+      "alinti": "Absorbed current at 400 V (A) 0,74 Frequency (Hz) 50 IP 55 Max absorbed power (W) 250 Max temperature of exhaust air (continuous operation) 40 Motor class F Voltage (V) 230/400 Weight (Kg) 7",
+      "dizin": "birebir"
     },
     {
       "hedef": "canli",
@@ -173,9 +182,9 @@
       "alan": "voltage_v",
       "eski": null,
       "yeni": 400,
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.voltage_v · dizin: bulunamadı",
-      "alinti": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.voltage_v = 400; kaynak dizininde güvenilir eşleşme yok",
-      "dizin": "yok"
+      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.voltage_v · dizin: vortice.com__en__centrifugal-fans__duct__30174.txt s.1 (kod 253100106XN, Vortice web sayfası kod 30174; ikisinde de ad \"CMS ATEX 14/5 T2 0,25 kW\")",
+      "alinti": "Absorbed current at 400 V (A) 0,74 Frequency (Hz) 50 IP 55 Max absorbed power (W) 250 Max temperature of exhaust air (continuous operation) 40 Motor class F Voltage (V) 230/400 Weight (Kg) 7",
+      "dizin": "birebir"
     },
     {
       "hedef": "canli",
@@ -183,9 +192,9 @@
       "alan": "weight_kg",
       "eski": null,
       "yeni": 7,
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.weight_kg · dizin: bulunamadı",
-      "alinti": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.weight_kg = 7; kaynak dizininde güvenilir eşleşme yok",
-      "dizin": "yok"
+      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.weight_kg · dizin: vortice.com__en__centrifugal-fans__duct__30174.txt s.1 (kod 253100106XN, Vortice web sayfası kod 30174; ikisinde de ad \"CMS ATEX 14/5 T2 0,25 kW\")",
+      "alinti": "Absorbed current at 400 V (A) 0,74 Frequency (Hz) 50 IP 55 Max absorbed power (W) 250 Max temperature of exhaust air (continuous operation) 40 Motor class F Voltage (V) 230/400 Weight (Kg) 7",
+      "dizin": "birebir"
     },
     {
       "hedef": "canli",
@@ -193,9 +202,9 @@
       "alan": "atex_marking",
       "eski": null,
       "yeni": "Fan: Ex h IIB T3 Gc · Motor: Ex ec IIC T3 Gc",
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.atex_marking · dizin: bulunamadı",
-      "alinti": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.atex_marking = \"Fan: Ex h IIB T3 Gc · Motor: Ex ec IIC T3 Gc\"; kaynak dizininde güvenilir eşleşme yok",
-      "dizin": "yok"
+      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.atex_marking · dizin: avens_fiyat_listesi_2026_HQ.pdf s.39",
+      "alinti": "253100106XN VORTICENT CMS ATEX 14/5 T2 0,25kW Zone 2: FAN (Ex h IIB T3 Gc) + MOTOR (Ex ec IIC T3 Gc) 840m³/h 793 253110106XN VORTICENT CMS ATEX 16/6 T2 0,37kW Zone 2: FAN (Ex  · baskıdaki yazım \"FAN (Ex h IIB T3 Gc) + MOTOR (Ex ec IIC T3 Gc)\", pakette aynı içerik tek satırda",
+      "dizin": "birebir"
     },
     {
       "hedef": "canli",
@@ -203,9 +212,9 @@
       "alan": "frequency_hz",
       "eski": null,
       "yeni": 50,
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.frequency_hz · dizin: bulunamadı",
-      "alinti": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.frequency_hz = 50; kaynak dizininde güvenilir eşleşme yok",
-      "dizin": "yok"
+      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.frequency_hz · dizin: vortice.com__en__centrifugal-fans__duct__30174.txt s.1 (kod 253100106XN, Vortice web sayfası kod 30174; ikisinde de ad \"CMS ATEX 14/5 T2 0,25 kW\")",
+      "alinti": "Absorbed current at 400 V (A) 0,74 Frequency (Hz) 50 IP 55 Max absorbed power (W) 250 Max temperature of exhaust air (continuous operation) 40 Motor class F Voltage (V) 230/400 Weight (Kg) 7",
+      "dizin": "birebir"
     },
     {
       "hedef": "canli",
@@ -213,9 +222,9 @@
       "alan": "rated_power_w",
       "eski": null,
       "yeni": 250,
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.rated_power_w · dizin: avens_fiyat_listesi_2026_HQ.pdf s.39",
-      "alinti": "N (Ex h IIB+H2 T4 Gb) + MOTOR (Ex eb IIC T4 Gb) 414m³/h 775 253100106XN VORTICENT CMS ATEX 14/5 T2 0,25kW Zone 2: FAN (Ex h IIB T3 Gc) + MOTOR (Ex ec IIC T3 Gc) 840m³/h 793 253110106XN VORTIC",
-      "dizin": "birebir"
+      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.rated_power_w · dizin: avens_fiyat_listesi_2026_HQ.pdf s.39 · çevrim: 0,25 kW = 250 W",
+      "alinti": "253100106XN VORTICENT CMS ATEX 14/5 T2 0,25kW Zone 2: FAN (Ex h IIB T3 Gc) + MOTOR (Ex ec IIC T3 Gc) 840m³/h 793 253110106XN VORTICENT CMS ATEX 16/6 T2 0,37kW Zone 2: FAN (Ex ",
+      "dizin": "cevrim"
     },
     {
       "hedef": "canli",
@@ -223,9 +232,9 @@
       "alan": "voltage_alt_v",
       "eski": null,
       "yeni": 230,
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.voltage_alt_v · dizin: bulunamadı",
-      "alinti": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.voltage_alt_v = 230; kaynak dizininde güvenilir eşleşme yok",
-      "dizin": "yok"
+      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.voltage_alt_v · dizin: vortice.com__en__centrifugal-fans__duct__30174.txt s.1 (kod 253100106XN, Vortice web sayfası kod 30174; ikisinde de ad \"CMS ATEX 14/5 T2 0,25 kW\")",
+      "alinti": "Absorbed current at 400 V (A) 0,74 Frequency (Hz) 50 IP 55 Max absorbed power (W) 250 Max temperature of exhaust air (continuous operation) 40 Motor class F Voltage (V) 230/400 Weight (Kg) 7",
+      "dizin": "birebir"
     },
     {
       "hedef": "canli",
@@ -233,9 +242,9 @@
       "alan": "insulation_class",
       "eski": null,
       "yeni": "Class F",
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.insulation_class · dizin: bulunamadı",
-      "alinti": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.insulation_class = \"Class F\"; kaynak dizininde güvenilir eşleşme yok",
-      "dizin": "yok"
+      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.insulation_class · dizin: vortice.com__en__centrifugal-fans__duct__30174.txt s.1 (kod 253100106XN, Vortice web sayfası kod 30174; ikisinde de ad \"CMS ATEX 14/5 T2 0,25 kW\")",
+      "alinti": "Absorbed current at 400 V (A) 0,74 Frequency (Hz) 50 IP 55 Max absorbed power (W) 250 Max temperature of exhaust air (continuous operation) 40 Motor class F Voltage (V) 230/400 Weight (Kg) 7",
+      "dizin": "birebir"
     },
     {
       "hedef": "canli",
@@ -243,9 +252,9 @@
       "alan": "absorbed_current_a",
       "eski": null,
       "yeni": 0.74,
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.absorbed_current_a · dizin: bulunamadı",
-      "alinti": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.absorbed_current_a = 0.74; kaynak dizininde güvenilir eşleşme yok",
-      "dizin": "yok"
+      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.absorbed_current_a · dizin: vortice.com__en__centrifugal-fans__duct__30174.txt s.1 (kod 253100106XN, Vortice web sayfası kod 30174; ikisinde de ad \"CMS ATEX 14/5 T2 0,25 kW\")",
+      "alinti": "Absorbed current at 400 V (A) 0,74 Frequency (Hz) 50 IP 55 Max absorbed power (W) 250 Max temperature of exhaust air (continuous operation) 40 Motor class F Voltage (V) 230/400 Weight (Kg) 7",
+      "dizin": "birebir"
     },
     {
       "hedef": "canli",
@@ -253,8 +262,8 @@
       "alan": "max_absorbed_power_w",
       "eski": null,
       "yeni": 250,
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.max_absorbed_power_w · dizin: avens_fiyat_listesi_2026_HQ.pdf s.39",
-      "alinti": "N (Ex h IIB+H2 T4 Gb) + MOTOR (Ex eb IIC T4 Gb) 414m³/h 775 253100106XN VORTICENT CMS ATEX 14/5 T2 0,25kW Zone 2: FAN (Ex h IIB T3 Gc) + MOTOR (Ex ec IIC T3 Gc) 840m³/h 793 253110106XN VORTIC",
+      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-253100106XN.t.max_absorbed_power_w · dizin: vortice.com__en__centrifugal-fans__duct__30174.txt s.1 (kod 253100106XN, Vortice web sayfası kod 30174; ikisinde de ad \"CMS ATEX 14/5 T2 0,25 kW\")",
+      "alinti": "Absorbed current at 400 V (A) 0,74 Frequency (Hz) 50 IP 55 Max absorbed power (W) 250 Max temperature of exhaust air (continuous operation) 40 Motor class F Voltage (V) 230/400 Weight (Kg) 7",
       "dizin": "birebir"
     },
     {
@@ -263,8 +272,8 @@
       "alan": "max_delivery_m3h",
       "eski": null,
       "yeni": 1800,
-      "kaynak": "prototip katalog-2026-10-04.json urun.AVE-1250.t.max_delivery_m3h · dizin: 82f7f-cata-logo-plug-fans_casals.pdf s.16",
-      "alinti": " EEC 1520 4,4 2,77 16.100 85 48 4 ENKEC630 ENKELFAN 630 EEC 1250 4,4 2,70 18.600 100 53 4 Ø 155-190 Ø 250-630 ErP Hz 60 50& PM motors EEC ",
+      "kaynak": "prototip katalog-2026-10-04.json urun.AVE-1250.t.max_delivery_m3h · dizin: avens_fiyat_listesi_2026_HQ.pdf s.27",
+      "alinti": "1250 AVENS 50x25 1800m³/h",
       "dizin": "birebir"
     },
     {
@@ -413,19 +422,9 @@
       "alan": "max_delivery_m3h",
       "eski": null,
       "yeni": 1100,
-      "kaynak": "prototip katalog-2026-10-04.json urun.AVE-1200.t.max_delivery_m3h · dizin: 82f7f-cata-logo-plug-fans_casals.pdf s.13",
-      "alinti": "31 T4 1400-1900 4,00 11,00 25.180 74 270 1 CLIBOS-TR 711 T4 1200-1700 5,50 15,00 32.230 77 398 1 CLIBOS-TR 801 T4 1100-1600 7,50 22,00 43.370 79 416 1 MODEL A B (Mot T<160) B (Mot T≥16",
+      "kaynak": "prototip katalog-2026-10-04.json urun.AVE-1200.t.max_delivery_m3h · dizin: avens_fiyat_listesi_2026_HQ.pdf s.27",
+      "alinti": "1200 AVENS 40x20 1100m³/h",
       "dizin": "birebir"
-    },
-    {
-      "hedef": "canli",
-      "sku": "AVE-11569",
-      "alan": "motor_type",
-      "eski": null,
-      "yeni": "AC",
-      "kaynak": "prototip katalog-2026-10-04.json urun.AVE-11569.t.motor_type (_kaynak: İçerik qe-b-kasa-veri-2026-11-01.json) · dizin: bulunamadı",
-      "alinti": "prototip katalog-2026-10-04.json urun.AVE-11569.t.motor_type = \"AC\"; kaynak dizininde güvenilir eşleşme yok",
-      "dizin": "yok"
     },
     {
       "hedef": "canli",
@@ -453,8 +452,8 @@
       "alan": "max_delivery_m3h",
       "eski": null,
       "yeni": 7000,
-      "kaynak": "prototip katalog-2026-10-04.json urun.AVE-1360.t.max_delivery_m3h · dizin: 82f7f-cata-logo-plug-fans_casals.pdf s.19",
-      "alinti": "N 355 EEC 650rpm (4V) 830rpm (5V) 1010rpm (6V) 1190rpm (7V) 1360rpm (8V) 1430rpm (10V) 650rpm (4V) 830rpm (5V) 1010rpm (6V) 1190rpm (7V) 1360rpm 1430rpm 0 1000 2000 3000 4000 5000 6000",
+      "kaynak": "prototip katalog-2026-10-04.json urun.AVE-1360.t.max_delivery_m3h · dizin: avens_fiyat_listesi_2026_HQ.pdf s.27",
+      "alinti": "1360 AVENS 80x50 7000m³/h",
       "dizin": "birebir"
     },
     {
@@ -566,16 +565,6 @@
       "kaynak": "prototip katalog-2026-10-04.json urun.SEA-72202010.t.weight_kg (_kaynak: İçerik jet-serisi-veri-2026-10-16.json · f-VRP53n 2026-12-15) · dizin: seat-brochure-2024-11.pdf s.34",
       "alinti": "r with Frequency Inverter JET 20 1720 0,45 220/277 4,3 15,8 72202010 2100 0,45 220/277 4,3 15,8 72203010 JET 25 1720 0,45 220/277 4,3 15,2 72252010 JET 30 1720 1 220/277 8,8 23,1 72302010 ",
       "dizin": "birebir"
-    },
-    {
-      "hedef": "canli",
-      "sku": "VRT-25095",
-      "alan": "motor_type",
-      "eski": null,
-      "yeni": "AC",
-      "kaynak": "prototip katalog-2026-10-04.json urun.VRT-25095.t.motor_type (_kaynak: İçerik sanikit-veri-2026-10-16.json) · dizin: bulunamadı",
-      "alinti": "prototip katalog-2026-10-04.json urun.VRT-25095.t.motor_type = \"AC\"; kaynak dizininde güvenilir eşleşme yok",
-      "dizin": "yok"
     },
     {
       "hedef": "canli",
