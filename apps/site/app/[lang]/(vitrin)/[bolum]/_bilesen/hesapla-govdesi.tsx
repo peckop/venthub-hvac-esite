@@ -76,7 +76,8 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
     <main id="icerik" data-tur="hesapla" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)' }}>
         {/* Şerit ile başlık arası prototipte `--kapak-ust` (içerik kabının üst dolgusu: masaüstü 20, telefon 10; SiteShell `data-vh-icerik`); sütun aralığı 20 kaldığı
-            için telefonda fark geri alınır (SeriSerit ile aynı hesap). Altta "Sırada ne var?" bandına giden aralık 20 kalır. */}
+            için telefonda fark geri alınır (SeriSerit ile aynı hesap). Altta "Sırada ne var?" bandına giden aralık masaüstünde 56 (sütun aralığı 20 + 36; prototipte bölüm
+            üstü 3258, blok sonu 3202, URN-336 ölçümü); telefonda prototip değeri ölçülmediğinden 20 kalır. */}
         <div data-hesapla-serit="" style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--bosluk-20))' }}>
           <SectionRail mobil={mobil} metin={serit} konum={konum} bolumler={[]} />
         </div>
@@ -108,7 +109,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
           </div>
         </div>
         {sonraki === undefined ? null : (
-          <div style={KAP_STILI}>
+          <div style={mobil ? KAP_STILI : { ...KAP_STILI, marginTop: 'var(--bosluk-36)' }}>
             <SeriSirada {...sonraki} />
           </div>
         )}

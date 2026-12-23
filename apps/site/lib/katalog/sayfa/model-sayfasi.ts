@@ -22,6 +22,7 @@ import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
 import { SES_ANAHTARLARI } from './ses-alani'
 import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { kullanimYeriMetni, ozetMetniniCapaGore, seriKaydiOku } from './seri-kaydi'
+import { gerilimAraligi } from './gerilim-araligi'
 import { eslesmeyenAnahtarlar, teknikGruplariProtokol, teknikTuru } from './teknik-gruplari'
 import { bulucuDegerleri } from './tur-bulucu'
 import { turOzeti, type TurOzeti } from './tur-ozeti'
@@ -453,6 +454,11 @@ export function teknikDegerleri(model: KatalogModel, sozluk: OzellikSozlugu, dil
       const satir = teknikSatiri(o, yerel, etiketler, sesDegeri)
       if (satir !== null) harita.set(o.anahtar, satir.v)
     }
+  }
+  // Besleme: `voltage_v` yoksa min/max gerilim aralığı onun yerine geçer ("220–240 V"); Besleme satırı üç yüzeyde de buradan beslenir (gerilim-araligi.ts).
+  if ((harita.get('voltage_v') ?? '') === '') {
+    const aralik = gerilimAraligi(model.teknik, dil)
+    if (aralik !== null) harita.set('voltage_v', aralik)
   }
   return harita
 }
