@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { KatalogAile, KatalogKategoriSss, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import prototipSira from '../prototip-sira.json'
+import prototipKartSirasi from './tur-sayfasi-prototip-kart-sirasi.json'
 import { aralikYazisi, farkTablosu, modelFotosu, suzgecGruplari, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurUstAilesi } from './tur-sayfasi'
 import { BELIRTILMEMIS, SUZGEC, tekSeri, turSuz } from './tur-sayfasi-suz'
 
@@ -278,37 +279,80 @@ describe('turOzeti ve turSss', () => {
   })
 })
 
-describe('tür sayfası kart sırası: tur_sira, üst aile kartı en küçük üyenin yerinde (URN-339, KTL-225)', () => {
+describe('tür sayfası kart sırası: model sayısı birincil, tur_sira ikincil (URN-339, KTL-225; prototip UrunTuru.dc.html:139-142)', () => {
   const T = (id: string, slug: string, ad: string, turSira: number, o: Partial<KatalogAile> = {}) => Object.assign(aile({ id, slug_tr: slug, ad_tr: ad, ...o }), { tur_sira: turSira })
   const ust = (ad: string, slug: string): TurUstAilesi => ({ ad, marka: 'Vortice', slug_tr: slug, slug_en: null })
 
-  it('hücreli aspiratörler: QBK (10, 20) AVenS (30, 40) önünde, model sayısı fazla olsa da', () => {
+  it('hücreli aspiratörler: model sayısı fazla olan AVenS (50, 40) QBK grubunun (2 + 1 = 3) önündedir, tur_sira küçük olsa da', () => {
     const aileler = [T('a1', 'avens-1', 'AVenS 1', 30), T('a2', 'avens-2', 'AVenS 2', 40), T('q1', 'qbk-1', 'QBK 1', 10, { ust_aile_id: 'u-qbk' }), T('q2', 'qbk-2', 'QBK 2', 20, { ust_aile_id: 'u-qbk' })]
     const sayilar = new Map([['a1', 50], ['a2', 40], ['q1', 2], ['q2', 1]])
     const seriler = turSerileri(aileler, sayilar, 'tr')
     const g = turSeriGruplari(seriler, new Map([['qbk-1', 'u-qbk'], ['qbk-2', 'u-qbk']]), new Map([['u-qbk', ust('QBK', 'qbk-serisi')]]), 'tr')
-    expect(g.map((x) => x.kisaAd)).toEqual(['QBK', 'AVenS 1', 'AVenS 2'])
+    expect(g.map((x) => x.kisaAd)).toEqual(['AVenS 1', 'AVenS 2', 'QBK'])
   })
 
-  it('radyal fanlar: üst aile kartı en küçük üyesinin sırasındadır (CMS 90, C-E 80)', () => {
-    const aileler = [T('c1', 'cms-1', 'CMS 1', 90, { ust_aile_id: 'u-cms' }), T('c2', 'cms-2', 'CMS 2', 95, { ust_aile_id: 'u-cms' }), T('e1', 'c-e', 'C-E', 80)]
-    const seriler = turSerileri(aileler, new Map([['c1', 9], ['c2', 8], ['e1', 1]]), 'tr')
+  it('radyal fanlar: üst aile kartının değeri üyelerinin TOPLAMIdır (CMS 9 + 8 = 17 > C-E 1), tek üyesi büyük serinin önüne geçebilir', () => {
+    const aileler = [T('c1', 'cms-1', 'CMS 1', 90, { ust_aile_id: 'u-cms' }), T('c2', 'cms-2', 'CMS 2', 95, { ust_aile_id: 'u-cms' }), T('e1', 'c-e', 'C-E', 80), T('d', 'dd', 'DD', 70)]
+    const seriler = turSerileri(aileler, new Map([['c1', 9], ['c2', 8], ['e1', 1], ['d', 12]]), 'tr')
     const g = turSeriGruplari(seriler, new Map([['cms-1', 'u-cms'], ['cms-2', 'u-cms']]), new Map([['u-cms', ust('CMS', 'cms-serisi')]]), 'tr')
-    expect(g.map((x) => x.kisaAd)).toEqual(['C-E', 'CMS'])
+    // Tek tek bakınca DD (12) CMS 1'in (9) önündedir; toplu kartta CMS 17 ile en başa çıkar: sıra tek serilere değil kartlara göre.
+    expect(seriler.map((s) => s.ad)[0]).toBe('DD')
+    expect(g.map((x) => [x.kisaAd, x.modelSayisi])).toEqual([['CMS', 17], ['DD', 12], ['C-E', 1]])
   })
 
-  it('üyeler karışık: aile kartı ilk (en küçük tur_sira) üyenin yerinde toplanır, kartlar arası sıra bozulmaz', () => {
-    const aileler = [T('t1', 't-1', 'T 1', 10, { ust_aile_id: 'u-t' }), T('x', 'x', 'X', 20), T('t2', 't-2', 'T 2', 30, { ust_aile_id: 'u-t' }), T('y', 'y', 'Y', 40)]
-    const seriler = turSerileri(aileler, new Map([['t1', 1], ['x', 1], ['t2', 1], ['y', 1]]), 'tr')
+  it('model sayısı eşitse tur_sira belirler (küçük önce); üst aile kartı en küçük üyesinin tur_sira değerini taşır', () => {
+    const aileler = [T('y', 'y', 'Y', 40), T('t1', 't-1', 'T 1', 10, { ust_aile_id: 'u-t' }), T('x', 'x', 'X', 20), T('t2', 't-2', 'T 2', 30, { ust_aile_id: 'u-t' })]
+    const seriler = turSerileri(aileler, new Map([['t1', 1], ['x', 2], ['t2', 1], ['y', 2]]), 'tr')
     const g = turSeriGruplari(seriler, new Map([['t-1', 'u-t'], ['t-2', 'u-t']]), new Map([['u-t', ust('T', 't-serisi')]]), 'tr')
+    // T = 1 + 1 = 2 model (tur_sira 10), X = 2 (20), Y = 2 (40): sayı eşit, sıra tur_sira.
     expect(g.map((x) => x.kisaAd)).toEqual(['T', 'X', 'Y'])
   })
 
-  it('tur_sira 0 olan sıra verilmişlerin sonuna gelir; hepsi 0 ise eski sıra (model sayısı) korunur', () => {
-    const karisik = turSerileri([T('s0', 's0', 'Sıfır', 0), T('s5', 's5', 'Beş', 5)], new Map([['s0', 9], ['s5', 1]]), 'tr')
-    expect(karisik.map((s) => s.ad)).toEqual(['Beş', 'Sıfır'])
+  it('eşit sayıda tur_sira 0 (sırasız) olan, sıra verilmişin sonuna gelir; sayı farklıysa tur_sira bakılmaz', () => {
+    const esit = turSerileri([T('s0', 's0', 'Sıfır', 0), T('s5', 's5', 'Beş', 5)], new Map([['s0', 3], ['s5', 3]]), 'tr')
+    expect(esit.map((s) => s.ad)).toEqual(['Beş', 'Sıfır'])
+    const farkli = turSerileri([T('s0', 's0', 'Sıfır', 0), T('s5', 's5', 'Beş', 5)], new Map([['s0', 9], ['s5', 1]]), 'tr')
+    expect(farkli.map((s) => s.ad)).toEqual(['Sıfır', 'Beş'])
     const hepsiSifir = turSerileri([T('a', 'a', 'Az', 0), T('b', 'b', 'Çok', 0)], new Map([['a', 1], ['b', 7]]), 'tr')
     expect(hepsiSifir.map((s) => s.ad)).toEqual(['Çok', 'Az'])
+  })
+
+  it('girdi sırası sonucu etkilemez (karışık giriş, aynı çıkış)', () => {
+    const aileler = [T('a', 'a', 'A', 3), T('b', 'b', 'B', 1), T('c', 'c', 'C', 2), T('d', 'd', 'D', 4)]
+    const sayilar = new Map([['a', 5], ['b', 5], ['c', 9], ['d', 1]])
+    const ileri = turSerileri(aileler, sayilar, 'tr').map((s) => s.ad)
+    const geri = turSerileri([...aileler].reverse(), sayilar, 'tr').map((s) => s.ad)
+    expect(ileri).toEqual(['C', 'B', 'A', 'D'])
+    expect(geri).toEqual(ileri)
+  })
+
+  /**
+   * 26 türün prototip kart sıraları (`tur-sayfasi-prototip-kart-sirasi.json`, 23 Aralık 2026 ölçümü; her kart 'ad:model sayısı'). Beklenen sıra
+   * prototipin ekranından, girdi karışık sırada verilir; eşit sayılı kartlarda sırayı `tur_sira` (prototipteki sıra) belirler; `tur_sira` sayıyla ters yönde verilir ki eski kural (tur_sira birincil) kırmızı versin. Canlı sayı
+   * prototipten farklıysa canlı sayı esastır; bu ölçümde sayılar tutuyordu (sitedeki iki fark veridir: bathroom-toilet-fans'ta AVenS QE-B Kasa
+   * 10 model ve spare-parts-sensors'ta SEAT ATEX PTC sensörünün sitede 0 model olması).
+   */
+  describe('26 tür prototip kart sırasıyla aynıdır', () => {
+    const kart = (s: string): { ad: string; n: number } => {
+      const i = s.lastIndexOf(':')
+      return { ad: s.slice(0, i), n: Number(s.slice(i + 1)) }
+    }
+    const turlar = Object.entries(prototipKartSirasi.turlar)
+
+    it('26 tür okunur', () => {
+      expect(turlar).toHaveLength(26)
+    })
+
+    it.each(turlar)('%s', (_kod, kartlar) => {
+      const beklenen = kartlar.map(kart)
+      const karisik = beklenen.map((k, i) => ({ k, i })).reverse()
+      // tur_sira bilerek sayıyla ters yönde (çok modelli kart büyük tur_sira alır): eşit sayıda prototip sırası, farklı sayıda sayı kazanır.
+      const aileler = karisik.map(({ k, i }) => T(`id${i}`, `slug-${i}`, k.ad, k.n * 100 + i + 1))
+      const sayilar = new Map(karisik.map(({ k, i }) => [`id${i}`, k.n] as const))
+      const seriler = turSerileri(aileler, sayilar, 'tr')
+      expect(seriler.map((s) => `${s.ad}:${s.modelSayisi}`)).toEqual(kartlar)
+      expect(turSeriGruplari(seriler, new Map(), new Map(), 'tr').map((g) => `${g.ad}:${g.modelSayisi}`)).toEqual(kartlar)
+    })
   })
 
   it('aile kartı içindeki üye sırası serinin kendi sira değeridir', () => {
