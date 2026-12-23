@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi, type Dil } from '@/lib/dil'
+import { DILLER, dilMi, type Dil, dilParams } from '@/lib/dil'
 import { aramaSayfasi, aramaSorgusu, aramaSuzgecDegeri, aramaYap, type AramaSonucu } from '@/lib/katalog/sayfa/arama'
 import { ARAMA_YUKLEYICILERI } from '@/lib/katalog/sayfa/arama-yukleyiciler'
 import { kategoriKartlari, modelSayisiHaritasi, type KategoriKarti } from '@/lib/katalog/sayfa/icerik'
@@ -46,7 +46,7 @@ const istek = (sorgu: Record<string, string | string[] | undefined>, dil: Dil) =
   aramaGetir(aramaSorgusu(sorgu.q), aramaSayfasi(sorgu.sayfa), dil, aramaSuzgecDegeri(sorgu.tur), aramaSuzgecDegeri(sorgu.marka))
 
 export async function generateMetadata({ params, searchParams }: ArananOzellikler): Promise<Metadata> {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
   const s = sozluk(lang)
   const sonuc = await istek(await searchParams, lang)
@@ -56,7 +56,7 @@ export async function generateMetadata({ params, searchParams }: ArananOzellikle
 }
 
 export default async function AramaRotasi({ params, searchParams }: ArananOzellikler) {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   const sonuc = await istek(await searchParams, lang)
 

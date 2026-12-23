@@ -1,6 +1,7 @@
 'use client'
 
 import { useParams, usePathname, useRouter } from 'next/navigation'
+import { dilCoz } from '@/lib/dil'
 import { useContext } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
@@ -38,7 +39,7 @@ export type BulunamadiYonleri = Record<'tr' | 'en', BulunamadiYonler>
 
 export function BulunamadiGovdesi({ metin, yonler }: { metin: BulunamadiMetin; yonler: BulunamadiYonleri }) {
   const { lang } = useParams<{ lang?: string }>()
-  const dil = lang === 'en' ? 'en' : 'tr'
+  const dil = dilCoz(lang ?? '')?.dil ?? 'tr'
   const m = metin[dil]
   const y = yonler[dil]
   const yol = usePathname()

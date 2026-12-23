@@ -1,6 +1,7 @@
 'use client'
 
 import { useParams } from 'next/navigation'
+import { dilCoz } from '@/lib/dil'
 import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 
@@ -13,10 +14,11 @@ export type TeklifYokMetni = Record<'tr' | 'en', { baslik: string; alt: string; 
 
 export function YokGovdesi({ metin }: { metin: TeklifYokMetni }) {
   const { lang } = useParams<{ lang?: string }>()
-  const m = metin[lang === 'en' ? 'en' : 'tr']
+  const dil = dilCoz(lang ?? '')?.dil ?? 'tr'
+  const m = metin[dil]
   return (
     <main id="icerik" data-tur="teklif-onay-yok" className="w-full px-bosluk-16 pb-block md:px-page" style={{ paddingTop: 'var(--kapak-ust)' }}>
-      <div data-sayfa="teklif-onay-yok" lang={lang === 'en' ? 'en' : 'tr'} className="mx-auto flex w-full max-w-icerik flex-col gap-bosluk-20">
+      <div data-sayfa="teklif-onay-yok" lang={dil} className="mx-auto flex w-full max-w-icerik flex-col gap-bosluk-20">
         <PageTitle baslik={m.baslik} alt={m.alt} />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
           <Button tur="cerceveli" href={m.destekAdresi}>

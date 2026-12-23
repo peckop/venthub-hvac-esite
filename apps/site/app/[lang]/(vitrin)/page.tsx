@@ -2,7 +2,7 @@
 import { notFound } from 'next/navigation'
 import { AcilisEkrani } from '@/components/ds/acilis/AcilisEkrani'
 import { acilisMetniDilden } from '@/components/kabuk/dilden-metin'
-import { dilMi, type Dil } from '@/lib/dil'
+import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { kokAdresi } from '@/lib/katalog/sayfa/anasayfa-adres'
 import { anaSayfaMetni, urunKartiMetniDilden } from '@/lib/katalog/sayfa/anasayfa-metin'
 import { BOS_ANA_SAYFA, anaSayfaVerisi, type AnaSayfaVerisi } from '@/lib/katalog/sayfa/anasayfa-yukle'
@@ -46,7 +46,7 @@ async function katalogVerisi(dil: Dil): Promise<AnaSayfaVerisi> {
 }
 
 export default async function AnaSayfa({ params }: { params: Promise<{ lang: string }> }) {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   const metin = anaSayfaMetni(lang)
   const veri = await katalogVerisi(lang)

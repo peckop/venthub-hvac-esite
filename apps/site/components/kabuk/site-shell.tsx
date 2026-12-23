@@ -32,6 +32,8 @@ export interface SiteShellProps {
    * gelir); `dilSecici` alt bilgi satırında, `altBilgi` verilirse sütunların yerinde çizilir.
    */
   bant?: BantAyari
+  /** ALT-375: sunucunun ilk çizimde telefon düzenini bilmesi (telefon varyantı `/trm`); verilmezse masaüstü. */
+  ilkMobil?: boolean
 }
 
 /**
@@ -40,10 +42,10 @@ export interface SiteShellProps {
  * `<main id="icerik">` öğesini verir (atla bağlantısı oraya gider); iki `main` landmark'ı erişilebilirlik hatasıdır.
  * `useSearchParams` kullanan uçlar kendi Suspense sınırıyla sarılır, kabuk sayfa kökünü sarmaz (kural 5).
  */
-export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, ekler, bant }: SiteShellProps) {
+export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, ekler, bant, ilkMobil }: SiteShellProps) {
   if (bant) {
     return (
-      <OlcuKoku>
+      <OlcuKoku ilkMobil={ilkMobil === true}>
         <KabukTost metin={bant.metin}>
         <SatinAlSaglayici>
         <AtlaBaglantisi metin={metin} />
