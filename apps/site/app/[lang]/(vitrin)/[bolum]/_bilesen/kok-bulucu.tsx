@@ -291,7 +291,6 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, dur
   )
 }
 
-/** Marka süzgeci varken grup kartları: yalnız o markanın modeli olan gruplar, sayılar süzülmüş; tür bağlantıları `#marka=` taşır (UK-26). */
 /** Marka süzgecindeki grup ve model sayısı: modeli olan türleri olan gruplar (`MarkaGrupKartlari` ile aynı kural). */
 export function markaSayimi(gruplar: KokBulucuAgirVeri['gruplar'], turler: KokBulucuAgirVeri['turler'], sayilar: Record<string, number>): { grup: number; model: number } {
   let grup = 0
@@ -306,6 +305,7 @@ export function markaSayimi(gruplar: KokBulucuAgirVeri['gruplar'], turler: KokBu
   return { grup, model }
 }
 
+/** Marka süzgeci varken grup kartları: yalnız o markanın modeli olan gruplar, sayılar süzülmüş; tür bağlantıları `#marka=` taşır (UK-26). */
 function MarkaGrupKartlari({ gruplar, turler, sayilar, markalar, baslik, mobil, kartMetin, yerel }: { gruplar: KokBulucuAgirVeri['gruplar']; turler: KokBulucuAgirVeri['turler']; sayilar: Record<string, number>; markalar: string[]; baslik: string; mobil: boolean; kartMetin: Record<string, string>; yerel: string }) {
   const parca = `#marka=${markalar.map(encodeURIComponent).join(',')}`
   const markali = (href: string | undefined): string | undefined => (href === undefined ? undefined : `${href.split('#')[0] ?? href}${parca}`)
