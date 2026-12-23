@@ -16,7 +16,7 @@ import type { AileIcerik } from './aile-icerik'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
-import { olcuCizimiOku, type OlcuCizimi } from './olcu-cizimi'
+import { olcuCizimiOku, olcuyuYayindakilereSuz, type OlcuCizimi } from './olcu-cizimi'
 import { seriKaydiOku, type SeriKaydi } from './seri-kaydi'
 import { kasaBolumleri, type KasaBolumu } from './kasa-bolumu'
 import { sayfaAtfiniAyikla } from './sayfa-atfi'
@@ -554,7 +554,7 @@ export async function seriSayfasi(
         : { sku: egriModeli.sku, ad: egriModeli.ad, ...(egriOlcusu?.cap === null || egriOlcusu?.cap === undefined ? {} : { cap: egriOlcusu.cap }), kademeler: egriModeli.egri },
     ailedekiler: ustAile === null ? [] : otekiSeriler(ustSeriler, aile.id, sayilar, dil),
     tur,
-    olcu: olcuCizimiOku(aile.olcu_cizimi, dil),
+    olcu: olcuyuYayindakilereSuz(olcuCizimiOku(aile.olcu_cizimi, dil), new Set(sirali.map((m) => m.sku))),
     kayit: buSerininKaydi(seriKaydiOku(aile.seri_kaydi, dil), aile.kod),
     kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
     katalogSayfasiVar: aile.kod != null && ustIcerik?.katalogModu?.sayfa[aile.kod] !== undefined,

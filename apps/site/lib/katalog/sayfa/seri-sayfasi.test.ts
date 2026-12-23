@@ -171,10 +171,23 @@ describe('seriSayfasi', () => {
     expect(cagri).toEqual([])
   })
 
+  it('URN-346: ölçü tablosu yalnız yayındaki modellerin sütununu çizer (taslak SKU düşer, kalanın değeri kaymaz); hiç sütun kalmazsa ve çizim yoksa bölüm null', async () => {
+    const ham = { harf: ['A', 'B'], olcu: { 'VRT-16034': { A: 1, B: 2 }, 'VRT-17160': { A: 156, B: 160 }, 'VRT-17161': { A: 170, B: 175 } }, cizim: [] }
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }) }), ETIKET)
+    expect(v?.olcu?.modeller.map((m) => [m.kod, m.degerler])).toEqual([['VRT-17160', { A: 156, B: 160 }], ['VRT-17161', { A: 170, B: 175 }]])
+    const yalnizTaslak = { harf: ['A'], olcu: { 'VRT-16034': { A: 1 }, 'VRT-16044': { A: 2 } }, cizim: [] }
+    const bos = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: yalnizTaslak }) }), ETIKET)
+    expect(bos?.olcu).toBeNull()
+    const cizimli = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: { ...yalnizTaslak, cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }] } }) }), ETIKET)
+    expect(cizimli?.olcu?.modeller).toEqual([])
+    expect(cizimli?.olcu?.harf).toEqual([])
+    expect(cizimli?.olcu?.cizimler).toHaveLength(1)
+  })
+
   it('olcu_cizimi alanı ayrıştırılır; boş ya da bozuk alan olcu: null verir', async () => {
-    const ham = { harf: ['A'], olcu: { 'VRT-1': { A: 156 } }, cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }] }
+    const ham = { harf: ['A'], olcu: { 'VRT-17160': { A: 156 } }, cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }] }
     const dolu = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }) }), ETIKET)
-    expect(dolu?.olcu?.modeller.map((m) => m.kod)).toEqual(['VRT-1'])
+    expect(dolu?.olcu?.modeller.map((m) => m.kod)).toEqual(['VRT-17160'])
     expect(dolu?.olcu?.cizimler).toHaveLength(1)
     const bos = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     expect(bos?.olcu).toBeNull()
