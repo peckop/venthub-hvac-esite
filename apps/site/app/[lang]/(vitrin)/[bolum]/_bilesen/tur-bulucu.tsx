@@ -65,6 +65,9 @@ export function TurBulucuPaneli({ modeller, kosul, onKosul, onTemizle, onDon, is
     }
     return []
   })
+  // Prototip `bulucuVar: !!(donVar || secKos.length || adayCip.length)` (UrunTuru.dc.html satır 110): iş seçimi, seçili koşul ve aday çip yoksa panel hiç çizilmez
+  // (az serili türde — örn. Isıtıcısız Hava Perdeleri — boş "Seçiminiz" başlığı 59 px fazladan yer tutuyordu; TSR-205 kabul ikinci tur).
+  if (!isVar && secili.length === 0 && sirali.length === 0) return null
   const kaldir = { id: 'sil', ad: `\u2715 ${metin['ds.bul-kaldir'] ?? ''}`, secili: false, onClick: onTemizle }
   const don = (e: MouseEvent): void => {
     e.preventDefault()
