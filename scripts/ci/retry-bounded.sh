@@ -50,6 +50,20 @@ for ((i = 1; i <= DENEME; i++)); do
   else
     echo "::warning title=retry-bounded::deneme $i cikis kodu $son_kod ile dustu — komut: $*"
   fi
+  # ALT-377: `timeout` yalnız kendi süreç grubunu öldürür. `playwright install --with-deps` apt-get'i `sudo` ile
+  # başlatır ve sudo komutu yeni oturuma alır: zaman aşımında pnpm ölür, apt-get YAŞAMAYA devam eder ve dpkg kilidini
+  # tutar; ikinci deneme "Could not get lock /var/lib/dpkg/lock-frontend" ile kesin düşer (23 Aralık 2026, iki kez).
+  # Sınır dolduysa (124/137) artakalan apt/dpkg süreçleri öldürülür ve yarım kalan kurulum tamamlanır.
+  if { [ "$son_kod" -eq 124 ] || [ "$son_kod" -eq 137 ]; } && command -v pgrep >/dev/null 2>&1; then
+    if pgrep -x 'apt-get|apt|dpkg' >/dev/null 2>&1; then
+      echo "::warning title=retry-bounded::zaman asimindan sonra artakalan apt/dpkg surecleri oldurulur (kilit sonraki denemeyi dusurmesin)"
+      sudo pkill -TERM -x 'apt-get|apt|dpkg' || true
+      sleep 5
+      sudo pkill -KILL -x 'apt-get|apt|dpkg' || true
+      sleep 1
+      sudo dpkg --configure -a || true
+    fi
+  fi
   # apt'nin yarım kalmış paket listeleri sonraki denemeyi de zehirleyebilir.
   if [ "${RETRY_APT_TEMIZLE:-0}" = "1" ]; then
     sudo rm -rf /var/lib/apt/lists/* || true

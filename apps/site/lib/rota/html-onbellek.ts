@@ -33,4 +33,6 @@ export const HTML_OZEL_KAYNAKLARI = [
   // Müşteri teklif onayı (STS-52, TSR-200): belirteçli ve kişiye özel, her istekte çizilir; ortak önbelleğe ve geri tuşuna kalmaz.
   '/:lang(tr|en)/teklif/:yol*',
   '/:lang(tr|en)/quote/:yol*',
+  // Giriş, kayıt, şifremi unuttum, şifre yenile (STS-57): kimlik bilgisi formu ve kurtarma oturumu; her istekte çizilir, ortak önbelleğe ve geri tuşuna kalmaz.
+  '/:lang(tr|en)/auth/:yol*',
 ] as const

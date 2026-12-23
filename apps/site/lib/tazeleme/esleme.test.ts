@@ -266,7 +266,7 @@ describe('ürünler menüsü (liste(menu)): hangi olay menüyü çeker (ALT-313 
   const aile = (ek: Kayit = {}): Kayit => ({
     id: randomUUID(), tenant_id: KIRACI, kod: 'vortice-lineo', slug_tr: 'vortice-lineo', slug_en: 'vortice-lineo-en', ad_tr: 'Lineo', ad_en: 'Lineo',
     kategori_id: randomUUID(), marka_id: randomUUID(), ust_aile_id: randomUUID(), seri_kodu: 'LN', kapak_gorsel_yol: 'https://medya.venthub.com.tr/k.jpg',
-    sira: 1, durum: 'yayinda', aciklama_tr: 'Açıklama', updated_at: '2026-12-16T10:00:00Z', ...ek,
+    sira: 1, tur_sira: 0, durum: 'yayinda', aciklama_tr: 'Açıklama', updated_at: '2026-12-16T10:00:00Z', ...ek,
   })
   const modelSatiri = (ek: Kayit = {}): Kayit => model({
     ad_tr: 'Lineo 100', ad_en: 'Lineo 100', model_kodu: 'LN-100', kisa_aciklama_tr: 'Kısa', ekstra: {}, hiz_profili: 'a', isi_egrisi: 'b',
@@ -299,7 +299,7 @@ describe('ürünler menüsü (liste(menu)): hangi olay menüyü çeker (ALT-313 
       tablo: 'katalog_aile',
       taban: aile,
       okunan: {
-        tenant_id: BASKA_KIRACI, kategori_id: BASKA_UUID, kapak_gorsel_yol: 'https://medya.venthub.com.tr/yeni.jpg', sira: 9, kod: 'degisti-kod', durum: 'arsiv',
+        tenant_id: BASKA_KIRACI, kategori_id: BASKA_UUID, kapak_gorsel_yol: 'https://medya.venthub.com.tr/yeni.jpg', sira: 9, tur_sira: 4, kod: 'degisti-kod', durum: 'arsiv',
       },
       okunmayan: {
         slug_tr: 'yeni-slug', slug_en: 'new-slug', ad_tr: 'Yeni ad', ad_en: 'New name', marka_id: BASKA_UUID, ust_aile_id: BASKA_UUID,
@@ -326,13 +326,13 @@ describe('ürünler menüsü (liste(menu)): hangi olay menüyü çeker (ALT-313 
     return bulunan
   }
 
-  it('beklenen alan listeleri tam: kategori 11 (+kiracı), seri 5 (+kiracı), model 2 (+kiracı) alan; tablo × alan satırları boş değil', () => {
+  it('beklenen alan listeleri tam: kategori 11 (+kiracı), seri 6 (+kiracı; tur_sira KTL-225, URN-337), model 2 (+kiracı) alan; tablo × alan satırları boş değil', () => {
     expect(Object.keys(tabloBul('katalog_kategori').okunan).sort()).toEqual(
       ['ad_en', 'ad_tr', 'durum', 'gorsel_yol', 'id', 'kademe', 'kod', 'sira', 'slug_en', 'slug_tr', 'tenant_id', 'ust_id'],
     )
-    expect(Object.keys(tabloBul('katalog_aile').okunan).sort()).toEqual(['durum', 'kapak_gorsel_yol', 'kategori_id', 'kod', 'sira', 'tenant_id'])
+    expect(Object.keys(tabloBul('katalog_aile').okunan).sort()).toEqual(['durum', 'kapak_gorsel_yol', 'kategori_id', 'kod', 'sira', 'tenant_id', 'tur_sira'])
     expect(Object.keys(tabloBul('katalog_model').okunan).sort()).toEqual(['aile_id', 'durum', 'tenant_id'])
-    expect(OKUNAN_SATIRLARI.length).toBe(21)
+    expect(OKUNAN_SATIRLARI.length).toBe(22)
     expect(OKUNMAYAN_SATIRLARI.length).toBeGreaterThan(18)
   })
 
@@ -429,6 +429,7 @@ describe('ürünler menüsü (liste(menu)): hangi olay menüyü çeker (ALT-313 
       expect(profilOlay('katalog_kategori', 'ad_tr')).toBe('max')
       expect(profilOlay('katalog_aile', 'kapak_gorsel_yol')).toBe('max')
       expect(profilOlay('katalog_aile', 'kategori_id')).toBe('max')
+      expect(profilOlay('katalog_aile', 'tur_sira')).toBe('max')
       expect(profilOlay('katalog_model', 'aile_id')).toBe('max')
     })
   })
