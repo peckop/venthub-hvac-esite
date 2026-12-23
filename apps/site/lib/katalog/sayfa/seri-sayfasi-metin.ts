@@ -186,6 +186,16 @@ export function seriSayfaMetni(dil: Dil): Record<keyof typeof SERI_SAYFA_ANAHTAR
 }
 
 /** `{ad}` biçimli yer tutucuları doldurur. */
+/** `seriSayfasi` etiketleri (süzgeç başlıkları ve hız adı): seri ve aile sayfası aynı yerden alır, boş başlık ve "1" yerine "1. hız" çıkmaz. */
+export function seriSuzgecEtiketleri(dil: Dil): { cap: string; koruma: string; hiz: (n: number) => string } {
+  const s = sozluk(dil)
+  return {
+    cap: `${s['tur.kanal-capi-agiz']} (mm)`, // SR-33: prototipin alan adı "Kanal çapı / ağız (mm)"
+    koruma: s['js.Koruma sınıfı'],
+    hiz: (n) => seriMetniDoldur(s['ds.n-hiz'], { n: String(n) }),
+  }
+}
+
 export function seriMetniDoldur(sablon: string, degerler: Record<string, string>): string {
   return Object.entries(degerler).reduce((metin, [ad, deger]) => metin.split(`{${ad}}`).join(deger), sablon)
 }

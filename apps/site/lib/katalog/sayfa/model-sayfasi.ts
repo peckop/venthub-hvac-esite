@@ -163,7 +163,6 @@ export interface ModelSorusu {
   cevap: string
 }
 
-/** Seri kaydındaki aksesuar satırı (MD-50): `seri_kaydi.aksesuar.ogeler` (b = ad, t = açıklama). */
 /**
  * Aksesuarı modele göre süzer (prototip Urun.dc.html:83): satırın açıklamasında modelin kodu (SKU'nun harf öneksiz hâli, örn. 17160) geçer ya da
  * "tüm modeller / all models" der. Kod aralığı ("17170–17176") uçlarıyla birlikte içindeki modeli de eşler (prototip yalnız uçları yakalıyordu).
@@ -189,6 +188,7 @@ export function modelAksesuarlari(ogeler: readonly { b: string; t: string }[], s
   })
 }
 
+/** Seri kaydındaki aksesuar satırı (MD-50): `seri_kaydi.aksesuar.ogeler` (b = ad, t = açıklama). */
 export interface ModelAksesuari {
   ad: string
   aciklama?: string

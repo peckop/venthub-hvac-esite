@@ -162,6 +162,8 @@ export interface SeriSayfasi {
   sutunlar: readonly SutunKodu[]
   suzgecler: SeriSuzgecGrubu[]
   ozet: SeriOzeti
+  /** `ozet`in sayısal hâli (üst aile kapağı alt serilerin sayılarını birleştirir); okuyucu her zaman yazar, fixture'larda yok olabilir. */
+  ozetSayi?: SeriOzetiSayi
   /** 3 hızlı ses tablosu satırları; tablo yalnız en az bir modelde ≥2 hız değeri varsa çizilir (`sesTablosuVar`), yoksa bölüm yer tutucudur. */
   ses: SeriSesModeli[]
   sesTablosuVar: boolean
@@ -221,18 +223,38 @@ const sayiYaz = (n: number, dil: Dil, ondalik: number): string =>
  * (tam sayı). Değeri hiçbir modelde olmayan sayaç `null`. Birim ve etiket çizen tarafta (sözlük).
  */
 export function seriOzeti(modeller: ReadonlyArray<{ olcu: { debi: number | null; basinc: number | null; ses: number | null; cap: number | null } }>, dil: Dil): SeriOzeti {
+  return ozetiYaz(seriOzetiSayi(modeller), dil)
+}
+
+/** Kapak sayaçlarının sayısal hâli (aile kapağı birkaç serinin sayılarını biçimlemeden birleştirir); değeri olmayan alan `null`. */
+export interface SeriOzetiSayi {
+  ses: number | null
+  capAlt: number | null
+  capUst: number | null
+  debi: number | null
+  basinc: number | null
+}
+
+export function seriOzetiSayi(modeller: ReadonlyArray<{ olcu: { debi: number | null; basinc: number | null; ses: number | null; cap: number | null } }>): SeriOzetiSayi {
   const sayilar = (k: 'debi' | 'basinc' | 'ses' | 'cap'): number[] => modeller.flatMap((m) => (m.olcu[k] === null ? [] : [m.olcu[k]]))
-  const ses = sayilar('ses')
+  const en = (d: number[], f: (...n: number[]) => number): number | null => (d.length === 0 ? null : f(...d))
   const cap = sayilar('cap')
-  const debi = sayilar('debi')
-  const basinc = sayilar('basinc')
-  const altCap = Math.min(...cap)
-  const ustCap = Math.max(...cap)
   return {
-    ses: ses.length === 0 ? null : sayiYaz(Math.min(...ses), dil, 1),
-    cap: cap.length === 0 ? null : altCap === ustCap ? `\u00D8${sayiYaz(altCap, dil, 0)}` : `\u00D8${sayiYaz(altCap, dil, 0)}\u2013${sayiYaz(ustCap, dil, 0)}`,
-    debi: debi.length === 0 ? null : sayiYaz(Math.max(...debi), dil, 0),
-    basinc: basinc.length === 0 ? null : sayiYaz(Math.max(...basinc), dil, 0),
+    ses: en(sayilar('ses'), Math.min),
+    capAlt: en(cap, Math.min),
+    capUst: en(cap, Math.max),
+    debi: en(sayilar('debi'), Math.max),
+    basinc: en(sayilar('basinc'), Math.max),
+  }
+}
+
+/** Sayısal özetten hazır yazılmış değerler (SR-24…27 biçimi). */
+export function ozetiYaz(s: SeriOzetiSayi, dil: Dil): SeriOzeti {
+  return {
+    ses: s.ses === null ? null : sayiYaz(s.ses, dil, 1),
+    cap: s.capAlt === null || s.capUst === null ? null : s.capAlt === s.capUst ? `\u00D8${sayiYaz(s.capAlt, dil, 0)}` : `\u00D8${sayiYaz(s.capAlt, dil, 0)}\u2013${sayiYaz(s.capUst, dil, 0)}`,
+    debi: s.debi === null ? null : sayiYaz(s.debi, dil, 0),
+    basinc: s.basinc === null ? null : sayiYaz(s.basinc, dil, 0),
   }
 }
 
@@ -351,22 +373,23 @@ export function seriSesModelleri(
  * Süzgeç grupları (SR-33, SR-34): kanal çapı ve koruma sınıfı. Seçeneği 2'den az olan grup çizilmez. Değeri olmayan modeller ("—") yalnız
  * grupta en az iki ayrı değer varken ayrı seçenek olur (sayılar toplamda tutar). Sayı ve metin sıralıdır.
  */
-export function seriSuzgecleri(modeller: ReadonlyArray<{ suz: Readonly<Record<string, string | number>> }>, etiket: { cap: string; koruma: string }): SeriSuzgecGrubu[] {
-  const grup = (id: string, baslik: string): SeriSuzgecGrubu => {
-    const harita = new Map<string | number, number>()
-    for (const m of modeller) {
-      const v = m.suz[id]
-      if (v === undefined || v === '') continue
-      harita.set(v, (harita.get(v) ?? 0) + 1)
-    }
-    const secenekler = [...harita.entries()]
-      .sort((a, b) => (typeof a[0] === 'number' && typeof b[0] === 'number' ? a[0] - b[0] : String(a[0]).localeCompare(String(b[0]), 'tr')))
-      .map(([deger, n]) => ({ deger, ad: String(deger), n }))
-    const bos = modeller.length - secenekler.reduce((t, o) => t + o.n, 0)
-    if (secenekler.length > 1 && bos > 0) secenekler.push({ deger: SERI_BELIRTILMEMIS, ad: SERI_BELIRTILMEMIS, n: bos })
-    return { id, baslik, secenekler }
+export function seriSuzgecGrubu(modeller: ReadonlyArray<{ suz: Readonly<Record<string, string | number>> }>, id: string, baslik: string): SeriSuzgecGrubu {
+  const harita = new Map<string | number, number>()
+  for (const m of modeller) {
+    const v = m.suz[id]
+    if (v === undefined || v === '') continue
+    harita.set(v, (harita.get(v) ?? 0) + 1)
   }
-  return [grup(SERI_SUZGEC.cap, etiket.cap), grup(SERI_SUZGEC.koruma, etiket.koruma)].filter((g) => g.secenekler.length > 1)
+  const secenekler = [...harita.entries()]
+    .sort((a, b) => (typeof a[0] === 'number' && typeof b[0] === 'number' ? a[0] - b[0] : String(a[0]).localeCompare(String(b[0]), 'tr')))
+    .map(([deger, n]) => ({ deger, ad: String(deger), n }))
+  const bos = modeller.length - secenekler.reduce((t, o) => t + o.n, 0)
+  if (secenekler.length > 1 && bos > 0) secenekler.push({ deger: SERI_BELIRTILMEMIS, ad: SERI_BELIRTILMEMIS, n: bos })
+  return { id, baslik, secenekler }
+}
+
+export function seriSuzgecleri(modeller: ReadonlyArray<{ suz: Readonly<Record<string, string | number>> }>, etiket: { cap: string; koruma: string }): SeriSuzgecGrubu[] {
+  return [seriSuzgecGrubu(modeller, SERI_SUZGEC.cap, etiket.cap), seriSuzgecGrubu(modeller, SERI_SUZGEC.koruma, etiket.koruma)].filter((g) => g.secenekler.length > 1)
 }
 
 // ---- kırıntı ve kardeşler -----------------------------------------------------------------------------------------------------------
@@ -397,7 +420,18 @@ function buSerininKaydi(kayit: SeriKaydi | null, aileKodu: string): SeriKaydi | 
   return hangisi.length === kayit.hangisi.length ? kayit : { ...kayit, hangisi }
 }
 
-export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: SeriYukleyicileri, etiket: { cap: string; koruma: string; hiz: (n: number) => string }): Promise<SeriSayfasi | null> {
+/**
+ * `secenek.sutunlar`: liste sütun kümesini kategoriden değil çağıranın verdiği kümeden alır. Seri ailesi sayfası (URN-312) kategorileri farklı serileri tek
+ * listede birleştirir; hepsini aynı sütunlarla (debi, basınç, ses) okutur ki değer yanlış başlığın altına düşmesin.
+ */
+export async function seriSayfasi(
+  slug: string,
+  adres: string,
+  dil: Dil,
+  y: SeriYukleyicileri,
+  etiket: { cap: string; koruma: string; hiz: (n: number) => string },
+  secenek?: { sutunlar?: readonly SutunKodu[] },
+): Promise<SeriSayfasi | null> {
   const aile = await y.aile(slug, dil)
   if (aile === null) return null
   const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
@@ -416,7 +450,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
   const ustSeriler: readonly KatalogAile[] = ustId === null || ustAileSatiri === null ? [] : await y.ustAileSerileri(ustId)
   const yol = kategoriYolu(agac, aile.kategori_id)
   const hedef = yol[yol.length - 1]
-  const sutunlar = (aile.kategori_id === undefined ? undefined : kategoriSutunlari(agac).get(aile.kategori_id)) ?? sutunSec(hedef?.kod ?? '', yol[0]?.kod ?? '', hedef?.kart_kolonlari ?? [])
+  const sutunlar = secenek?.sutunlar ?? (aile.kategori_id === undefined ? undefined : kategoriSutunlari(agac).get(aile.kategori_id)) ?? sutunSec(hedef?.kod ?? '', yol[0]?.kod ?? '', hedef?.kart_kolonlari ?? [])
 
   const kapak = TEMIZ_BOS(aile.kapak_gorsel_yol) ?? null
   const fotoluKume = new Set(fotolu)
@@ -472,6 +506,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     sutunlar,
     suzgecler: seriSuzgecleri(sirali, etiket),
     ozet: seriOzeti(cifter.map((c) => ({ olcu: c.olcu })), dil),
+    ozetSayi: seriOzetiSayi(cifter.map((c) => ({ olcu: c.olcu }))),
     ses,
     sesTablosuVar: ses.some((m) => m.hizlar.length >= 2),
     egri:

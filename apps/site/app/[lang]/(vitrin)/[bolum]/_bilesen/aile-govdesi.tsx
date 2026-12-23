@@ -1,0 +1,274 @@
+import type { ReactElement, ReactNode } from 'react'
+import { SectionHeading } from '@/components/ds/content/SectionHeading'
+import { TermText } from '@/components/ds/content/TermText'
+import { SeriesArticle } from '@/components/ds/family/SeriesArticle'
+import { MedyaImg } from '@/components/ds/photo/MedyaImg'
+import { SoundCompare } from '@/components/ds/product/SoundCompare'
+import { sozluk } from '@/i18n'
+import type { Dil } from '@/lib/dil'
+import { aileFarkSatirlari, aileKiyasSatirlari, aileModelleri, aileSesKartlari, aileVarsayilanEgri, seriKartiKisaMetni, seriMakaleSayilari } from '@/lib/katalog/sayfa/aile-gorunum'
+import { aileMetni } from '@/lib/katalog/sayfa/aile-icerik'
+import { aileSayfasi, type AileSayfasi } from '@/lib/katalog/sayfa/aile-sayfasi'
+import { AILE_YUKLEYICILERI } from '@/lib/katalog/sayfa/aile-sayfasi-yukleyiciler'
+import { seriEgriMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
+import { rotaAdresi } from '@/lib/rota'
+import { AileSecimBolumu, AileSecimSaglayici, AileSerit, AileTablosu } from './aile-secim'
+import { AileUst, type AileUstSeri } from './aile-ust'
+import { BolumSutunu } from './bolum-sutunu'
+import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
+import { SayfaKabi } from './liste-bolumleri'
+import { markasizAd } from './seri-govdesi'
+import { SeriEgri, SeriEgriEtiketi, SeriIhtiyacSaglayici } from './seri-ihtiyac'
+import { SeriAksesuarlari, SeriSss } from './seri-kayit-bolumleri'
+import { SeriModelListesi } from './seri-model-listesi'
+import { SeriOlcu } from './seri-olcu'
+import { SeriSirada } from './seri-sirada'
+
+/**
+ * Seri ailesi (üst aile) sayfası gövdesi (TSR-203, şartname AL-1…AL-52, URN-312; prototip `templates/aile/Aile.dc.html` aile kipi). `aileSayfa` rota türü
+ * (`katalog_ust_aile`, en az iki serili aile) bu gövdeyi çizer; sayfa dosyası tek çağrıyla alır (`aileGovdesiVarsa`): tür aile değilse ya da aile okunamıyorsa
+ * `null`, çağıran genel gövdeye düşer.
+ *
+ * Sıra (prototip, ölçüyle doğrulandı, B-7): konum + bölüm şeridi · kapak · Modeller · Ürünler (seri makaleleri) · Fark · Ses · Fan performansı · Ölçüler ·
+ * Aksesuarlar · Serileri kıyasla · SSS · Sırada ne var? (en sonda "Kanal Tipi Fanlar: öteki seriler"). Seri sayfasıyla ortak bölümler seri
+ * sayfasının bileşenleridir (yeniden yazılmadı). KURAL: verisi olmayan bölüm HİÇ çizilmez (seri sayfasındaki "—" yer tutucu aile sayfasında yoktur): ailenin
+ * `icerik`i (`katalog_ust_aile.icerik`) yoksa iddia, seri makaleleri, kaynak, SSS, fan performansı ve katalog modu çıkmaz. Okuma hatası fırlatılır (sayfa
+ * önbelleğe girmez).
+ */
+
+export interface AileGovdesiGirdisi {
+  dil: Dil
+  slug: string
+  adres: string
+  /** Sayfa çözümünün türü (`cozum.tur`); yalnız `aileSayfa` bu gövdeyi çizer. */
+  tur: string
+}
+
+export async function aileGovdesiVarsa({ dil, slug, adres, tur }: AileGovdesiGirdisi): Promise<ReactElement | null> {
+  if (tur !== 'aileSayfa') return null
+  const [veri, agac] = await Promise.all([aileSayfasi(slug, adres, dil, AILE_YUKLEYICILERI), agacVerisi(dil, adres)])
+  // Aile kipi en az iki seri ister (tek serili aile seri kipine düşer, SR-31); okunamayan aile genel gövdede kalır.
+  if (veri === null || veri.seriler.length < 2) return null
+  return <AileGovdesi dil={dil} veri={veri} agac={agac} />
+}
+
+/** Bölüm kabı: verisi olan bölümün başlığı ve gövdesi; veri yoksa çağıran bu kabı hiç çağırmaz. */
+function Bolum({ id, baslik, etiket, alt, children, baslikGovdede = false }: { id: string; baslik: string; etiket?: string; alt?: ReactNode; children: ReactNode; baslikGovdede?: boolean }) {
+  return (
+    <section id={id} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', scrollMarginTop: 'var(--capa-pay)' }}>
+      {baslikGovdede ? null : <SectionHeading baslik={baslik} {...(etiket === undefined ? {} : { etiket })} {...(alt === undefined ? {} : { alt })} />}
+      {children}
+    </section>
+  )
+}
+
+export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSayfasi; agac?: KategoriAgacVerisi | null }) {
+  const m = seriSayfaMetni(dil)
+  const s = sozluk(dil)
+  const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
+  const urunler = rotaAdresi('kok', 'urunler', dil)
+  const urunlerBag = urunler === null ? {} : { href: urunler }
+  const belgelerAdresi = rotaAdresi('sabit', 'belgeler', dil)
+  const icerik = veri.icerik
+  const markaAdi = veri.marka?.ad
+  const doldur = seriMetniDoldur
+  const detay = veri.detay
+  const seriAdlari = veri.seriler.map((x) => markasizAd(x.kisaAd ?? x.ad, markaAdi))
+
+  // ---- kırıntı, şerit ----
+  const kategoriKonum = detay[0]?.kategoriler ?? []
+  const konum = [{ ad: m.anasayfa, href: `/${dil}` }, { ad: m.urunler, ...urunlerBag }, ...kategoriKonum, { ad: veri.ad }]
+  const geriKategori = [...kategoriKonum].reverse().find((o) => o.href !== undefined)
+  const geri = geriKategori === undefined ? { ad: m.urunler, ...urunlerBag } : geriKategori
+
+  // ---- veri kapıları ----
+  const { modeller, sutunlar, suzgecler } = aileModelleri(detay, { seri: s['t.seri'], cap: s['t.cap'], koruma: s['js.Koruma sınıfı'], motor: s['t.motor-3'] }, seriAdlari)
+  const ozetVar = icerik !== null && Object.keys(icerik.ozet).length > 0
+  const farkSatirlari = aileFarkSatirlari(detay, { cap: s['kol.cap'], debi: s['ds.en-cok-debi'], ses: s['t.ses'], motor: s['t.motor-3'] })
+  const kiyasSatirlari = aileKiyasSatirlari(veri, { modeller: s['t.modeller'], cap: s['kol.cap'], debi: s['kol.debi'], basinc: s['kol.basinc'], ses: s['t.ses'] }, dil)
+  const sesKartlari = aileSesKartlari(detay, seriAdlari, dil, (cap) => doldur(s['ds.ses-fark-alt'], { cap }))
+  const egri = icerik === null ? null : aileVarsayilanEgri(detay)
+  const sesDizin = veri.seriler.map((x) => x.sesMin)
+  // Ölçüler ve Aksesuarlar varsayılan serisi (AL-42): ölçü verisi olan en sessiz seri; yoksa ilk.
+  const varsayilanSeri = (() => {
+    const adaylar = detay.map((d, i) => ({ i, olcu: d.olcu !== null || d.kayit?.aksesuar != null, ses: sesDizin[i] ?? null })).filter((x) => x.olcu)
+    if (adaylar.length === 0) return 0
+    return adaylar.reduce((en, x) => ((x.ses ?? Infinity) < (en.ses ?? Infinity) ? x : en)).i
+  })()
+  const olcuYoksa = detay.flatMap((d, i) => (d.olcu === null ? [i] : []))
+  const aksesuarYoksa = detay.flatMap((d, i) => (d.kayit?.aksesuar == null ? [i] : []))
+  const olcuVar = detay.some((d) => d.olcu !== null)
+  const aksesuarVar = detay.some((d) => d.kayit?.aksesuar != null)
+  const sssVar = icerik !== null && icerik.sss.length > 0
+  const katalogVar = icerik?.katalogModu != null
+
+  // ---- kapak ----
+  const kapakEtiketi = doldur(s['ds.aile-etiket'], { ad: veri.ad, n: String(veri.seriler.length) })
+  const fotolar = veri.kapak.kucukler.map((k) => ({ src: k.src, ad: k.ad, alt: k.alt }))
+  const anaIndis = veri.kapak.foto === undefined ? -1 : fotolar.findIndex((f) => f.src === veri.kapak.foto)
+  const hucre = (e: string, v: string | null, birim: string): Array<{ e: string; v: string }> => (v === null ? [] : [{ e, v: `${v}${birim}` }])
+  const sayaclar = [
+    ...hucre(m.enDusukSes, veri.ozet.ses, ' dB(A)'),
+    ...(veri.ozet.cap === null ? [] : [{ e: m.capAdi, v: veri.ozet.cap }]),
+    ...hucre(m.enYuksekDebi, veri.ozet.debi, ' m³/h'),
+    ...hucre(m.enYuksekBasinc, veri.ozet.basinc, ' Pa'),
+  ]
+  // B-8: kapak seri kartı makale varsa `#seri-<kod>` çapasına, yoksa doğrudan seri sayfasına gider (ölü çapa yok).
+  const kapakSeriler: AileUstSeri[] = veri.seriler.map((x, i) => {
+    const d = detay[i]
+    return { ad: seriAdlari[i] ?? x.ad, kisa: d === undefined ? null : seriKartiKisaMetni(d, dil), href: ozetVar ? `#seri-${x.kod}` : x.adres }
+  })
+
+  const bolumler = [
+    { id: 'k-modeller', ad: m.modeller },
+    ...(olcuVar ? [{ id: 'k-olculer', ad: m.olculer }] : []),
+    ...(aksesuarVar ? [{ id: 'k-aksesuar', ad: m.aksesuarlar }] : []),
+    { id: 'k-serikiyas', ad: s['ds.seri-kiyas'] },
+    ...(ozetVar ? [{ id: 'k-ozet', ad: s['t.seriler'] }] : []),
+    ...(farkSatirlari.length > 0 ? [{ id: 'k-fark', ad: s['t.seriler-arasindaki-fark'] }] : []),
+    ...(sesKartlari.length > 0 ? [{ id: 'k-ses', ad: m.ses }] : []),
+    ...(egri === null ? [] : [{ id: 'k-performans', ad: m.performans }]),
+    ...(sssVar ? [{ id: 'k-sss', ad: s['t.sss'] }] : []),
+  ]
+
+  // ---- seri kolonları (iki tablo) ----
+  const kolonlar = veri.seriler.map((x, i) => ({ ...(markaAdi === undefined ? {} : { marka: markaAdi }), kisa: seriAdlari[i] ?? x.ad, tam: x.ad, href: x.adres }))
+
+  // ---- sırada ne var: türün öteki serileri (ailenin kendi serileri hariç) ----
+  const aileAdresleri = new Set(veri.seriler.map((x) => x.adres))
+  const tur = detay[0]?.tur ?? null
+  const otekiSeriler = (tur?.otekiler ?? []).filter((o) => o.href === undefined || !aileAdresleri.has(o.href)).slice(0, 4)
+  const turTum = tur === null ? null : doldur(m.siradaTurTum, { tur: tur.ad, n: tur.seriSayisi.toLocaleString(yerel) }).replace(/\s*[→↑]\s*$/, '')
+
+  const olcuDugumleri = detay.map((d, i) =>
+    d.olcu === null ? null : (
+      <SeriOlcu
+        key={veri.seriler[i]?.kod ?? i}
+        olcu={d.olcu}
+        dil={dil}
+        adlar={Object.fromEntries(d.modeller.map((x) => [x.sku, x.ad]))}
+        metin={{
+          ipucu: s['ds.olcu-ipucu'] ?? '',
+          harfSec: s['ds.olcu-harf-sec'] ?? '',
+          harfler: s['ds.harfler'] ?? '',
+          not: doldur(s['ds.olcu-birim'] ?? '', { b: d.olcu.birim }),
+          veriYok: s['ds.veri-yok'] ?? '',
+          secili: s['ds.secili'] ?? '',
+          cizimAlt: m.olculer,
+          konumYok: s['ds.olcu-konum-yok-2'] ?? '',
+          cizimdeYok: s['ds.olcu-cizimde-yok'] ?? '',
+        }}
+      />
+    ),
+  )
+  const aksesuarDugumleri = detay.map((d, i) => (d.kayit?.aksesuar == null ? null : <SeriAksesuarlari key={veri.seriler[i]?.kod ?? i} aksesuar={d.kayit.aksesuar} />))
+
+  return (
+    <SayfaKabi tur="aileSayfa" telefonBitisik>
+      <AileSecimSaglayici varsayilan={varsayilanSeri}>
+      <AileSerit ad={veri.ad} konum={konum} geri={geri} bolumler={bolumler} metin={seriUstMetni(dil)} yoksa={{ 'k-olculer': olcuYoksa, 'k-aksesuar': aksesuarYoksa }} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
+        <KategoriAgacli dil={dil} veri={agac}>
+          <SeriIhtiyacSaglayici>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
+              <AileUst
+                dil={dil}
+                etiket={markaAdi === undefined ? kapakEtiketi : `${markaAdi} · ${kapakEtiketi}`}
+                ad={veri.ad}
+                iddia={aileMetni(icerik?.iddia, dil)}
+                tanim={veri.tanim}
+                fotolar={fotolar}
+                anaIndis={anaIndis}
+                sayaclar={sayaclar}
+                seriler={kapakSeriler}
+                modellerDugmesi={`${m.modeller} ↓`}
+                performansDugmesi={egri === null ? null : `${s['ds.fan-performansi']} ↓`}
+                katalogDugmesi={katalogVar ? s['ds.katalog-modu'] : null}
+                metin={seriUstMetni(dil)}
+              />
+              <BolumSutunu>
+                  <SeriModelListesi dil={dil} baslik={doldur(m.aileModelleri, { ad: veri.ad })} modeller={modeller} sutunlar={sutunlar.map((k) => s[`kol.${k}`])} suzgecler={suzgecler} metin={seriListeMetni(dil)} />
+                  {ozetVar ? (
+                    <Bolum id="k-ozet" baslik={doldur(s['ds.aile-serileri'], { ad: veri.ad })}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)' }}>
+                        {veri.seriler.map((x, i) => {
+                          const d = detay[i]
+                          const o = icerik?.ozet[x.kod]
+                          const metin = aileMetni(o?.metin, dil)
+                          return (
+                            <SeriesArticle
+                              key={x.kod}
+                              id={`seri-${x.kod}`}
+                              no={String(i + 1).padStart(2, '0')}
+                              ad={seriAdlari[i] ?? x.ad}
+                              {...(metin === null ? {} : { ozet: <TermText metin={metin} dil={dil === 'tr' ? 'TR' : 'EN'} as="span" /> })}
+                              sayilar={d === undefined ? [] : seriMakaleSayilari(d, dil, { debi: s['kol.debi'], basinc: s['ds.basinc'], ses: s['t.ses'] })}
+                              {...(x.foto === undefined ? {} : { foto: <MedyaImg src={x.foto} alt={x.fotoAlt} style={{ maxWidth: '100%', maxHeight: 220, objectFit: 'contain', mixBlendMode: 'multiply' }} /> })}
+                              ters={i % 2 === 1}
+                              incele={{ etiket: doldur(s['ds.seri-incele'], { ad: seriAdlari[i] ?? x.ad }), href: x.adres }}
+                            />
+                          )
+                        })}
+                        {icerik?.kaynak == null ? null : <p style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{aileMetni(icerik.kaynak, dil)}</p>}
+                      </div>
+                    </Bolum>
+                  ) : null}
+                  {farkSatirlari.length === 0 ? null : (
+                    <Bolum id="k-fark" baslik={doldur(s['ds.aile-fark'], { ad: veri.ad })} alt={doldur(s['ds.n-seri-yan-yana'], { n: String(veri.seriler.length) })}>
+                      <AileTablosu davranis={olcuVar || aksesuarVar ? 'sec' : 'ac'} kolonlar={kolonlar} satirlar={farkSatirlari} {...(olcuVar || aksesuarVar ? { seciliEtiket: s['ds.secili'] } : {})} dil={dil} />
+                    </Bolum>
+                  )}
+                  {sesKartlari.length === 0 ? null : (
+                    <Bolum id="k-ses" etiket={m.ses} baslik={m.sesBaslik}>
+                      <SoundCompare kartlar={sesKartlari} />
+                      {icerik?.sesNot == null ? null : <p style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{aileMetni(icerik.sesNot, dil)}</p>}
+                    </Bolum>
+                  )}
+                  {egri === null ? null : (
+                    <Bolum id="k-performans" baslik={m.performans} alt={<SeriEgriEtiketi varsayilanAd={egri.ad} />}>
+                      <SeriEgri dil={dil} {...(egri.cap === undefined ? {} : { cap: egri.cap })} kademeler={egri.kademeler} metin={seriEgriMetni(dil)} gorunenSku={egri.sku} />
+                    </Bolum>
+                  )}
+                  {olcuVar ? <AileSecimBolumu id="k-olculer" baslik={m.olculer} dugumler={olcuDugumleri} /> : null}
+                  {aksesuarVar ? <AileSecimBolumu id="k-aksesuar" baslik={m.aksesuarlar} dugumler={aksesuarDugumleri} /> : null}
+                  {kiyasSatirlari.length === 0 ? null : (
+                    <Bolum id="k-serikiyas" baslik={s['ds.seri-kiyas']}>
+                      <AileTablosu davranis="ac" kolonlar={kolonlar} satirlar={kiyasSatirlari} not={s['ds.seri-kiyas-not']} dil={dil} />
+                    </Bolum>
+                  )}
+                  {sssVar && icerik !== null ? (
+                    <Bolum id="k-sss" baslik={doldur(m.aileSss, { ad: veri.ad })} baslikGovdede>
+                      <SeriSss baslik={doldur(m.aileSss, { ad: veri.ad })} sorular={icerik.sss.map((q) => ({ soru: dil === 'tr' ? q.s.tr : q.s.en, cevap: dil === 'tr' ? q.c.tr : q.c.en }))} dil={dil} />
+                    </Bolum>
+                  ) : null}
+              </BolumSutunu>
+            </div>
+          </SeriIhtiyacSaglayici>
+        </KategoriAgacli>
+        {/* AL-46: "Sırada ne var?" (aile kipinde kartlar yok); en sonda "{tur}: öteki seriler". AL-50 "Seri · öteki ürünler" kartı yalnız seri kipindedir: burada çizilmez. */}
+        <SeriSirada
+          baslik={m.siradaBaslik}
+          durum={doldur(m.siradaDurum, { ad: veri.ad })}
+          basaDon={m.siradaBasaDon}
+          satirBaslik={tur === null ? '' : doldur(m.siradaOteki, { tur: tur.ad })}
+          satirlar={otekiSeriler
+            .map((o) => ({
+              ad: o.kisaAd ?? o.ad,
+              alt: doldur(m.siradaNModel, { n: o.modelSayisi.toLocaleString(yerel) }),
+              ...(o.foto === undefined ? {} : { foto: o.foto }),
+              ...(o.href === undefined ? {} : { href: o.href }),
+            }))
+            .filter((o): o is typeof o & { href: string } => o.href !== undefined)}
+          liste={{ ad: m.siradaListeyeGit, alt: m.siradaAltTeklif, bosGizle: true }}
+          katalog={{ ad: m.siradaKatalogAc, alt: m.siradaAltKatalog, ...(belgelerAdresi === null ? {} : { href: belgelerAdresi }) }}
+          eylemler={[
+            { ad: m.siradaModelSec.replace(/\s*[→↑]\s*$/, ''), alt: m.siradaAltModeller, hedef: 'k-modeller' },
+            ...(tur === null || tur.href === undefined || turTum === null || tur.seriSayisi - veri.seriler.length <= otekiSeriler.length ? [] : [{ ad: turTum, alt: m.siradaAltTur, href: tur.href }]),
+          ]}
+        />
+      </div>
+      </AileSecimSaglayici>
+    </SayfaKabi>
+  )
+}
+

@@ -1,0 +1,193 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AileGovdesi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/aile-govdesi'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { aileIcerigiCoz } from './aile-icerik'
+import type { AileSayfasi, AileSerisi } from './aile-sayfasi'
+import { olcuCizimiOku } from './olcu-cizimi'
+import type { EgriKademesi } from './model-sayfasi'
+import { seriKaydiOku } from './seri-kaydi'
+import type { SeriModeli, SeriSayfasi } from './seri-sayfasi'
+
+const itme = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: itme.push }) }))
+
+/**
+ * Seri ailesi gövdesi (URN-312, TSR-203): sahte olan yalnız veri; sözlük, rota tablosu ve DS çizimi GERÇEKTİR. Beklenen metinler düz yazıdır
+ * (bağımsız kaynak: şartname AL tablosu ve prototip sözlüğü). Dolu içerikle bütün bölümler çizilir; içerik `null` iken içeriğe bağlı bölümler hiç çizilmez.
+ */
+
+const EGRI: EgriKademesi[] = [{ ad: 'Hız 1', pq: [[0, 400], [1000, 0]] }]
+
+function model(sku: string, ad: string, cap: number, debi: number, ek: Partial<SeriModeli> = {}): SeriModeli {
+  return { sku, ad, href: `/tr/urunler/${sku.toLowerCase()}`, degerler: [{ v: String(debi), birim: 'm³/h' }], suz: { cap }, gorseller: [], adlar: { tr: ad, en: ad }, adresler: { tr: `/tr/urunler/${sku.toLowerCase()}`, en: null }, debi, egri: EGRI, ...ek }
+}
+
+const OLCU = olcuCizimiOku({ harf: ['A'], olcu: { 'VRT-1': { A: 156 } }, cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }], kaynak: { belge: 'Katalog', sayfa: '5' } })
+const KAYIT = seriKaydiOku({ aksesuar: { kaynak: { tr: 'Katalog s.9', en: 'p.9' }, ogeler: [{ b: { tr: 'POT-IT · 12826', en: 'POT-IT · 12826' }, t: { tr: 'Potansiyometre', en: 'Potentiometer' } }] } }, 'tr')
+
+function detay(ad: string, adres: string, modeller: SeriModeli[], ses: number, ek: Partial<SeriSayfasi> = {}): SeriSayfasi {
+  return {
+    ad, adres, marka: { ad: 'Vortice' }, tanim: `${ad} açıklaması.`, kapakFoto: `https://medya.venthub.com.tr/urun/${ad}.webp`,
+    kategoriler: [{ ad: 'Ticari ve Endüstriyel Fanlar', href: '/tr/urunler/ticari' }, { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar' }],
+    ustAile: { ad: 'Lineo' }, modelSayisi: modeller.length, modeller, sutunlar: ['debi'], suzgecler: [{ id: 'cap', baslik: 'Kanal çapı (mm)', secenekler: [{ deger: 100, ad: '100', n: 1 }, { deger: 200, ad: '200', n: 1 }] }],
+    ozet: { ses: String(ses).replace('.', ','), cap: 'Ø100–200', debi: '2.590', basinc: '559' },
+    ozetSayi: { ses, capAlt: 100, capUst: 200, debi: 2590, basinc: 559 },
+    ses: [{ sku: modeller[0]?.sku ?? '', ad: modeller[0]?.ad ?? '', hizlar: [{ ad: '1', db: ses }, { ad: '3', db: ses + 8 }] }],
+    sesTablosuVar: true, egri: null, ailedekiler: [], tur: { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', seriSayisi: 6, otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/ca-es' }] },
+    olcu: null, kayit: null, kasalar: [], ...ek,
+  }
+}
+
+const D0 = detay('Lineo', '/tr/urunler/vortice-lineo-kanal-fanlari', [model('VRT-1', 'Lineo 100', 100, 200), model('VRT-2', 'Lineo 200', 200, 2590)], 37.9)
+const D1 = detay('Lineo Quiet', '/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari', [model('VRT-3', 'Quiet 100', 100, 260)], 25, { olcu: OLCU, kayit: KAYIT })
+const D2 = detay('Lineo ES', '/tr/urunler/vortice-lineo-es-kanal-tipi-fanlar', [model('VRT-4', 'ES 100', 100, 260)], 31.6)
+
+function aileSerisi(kod: string, d: SeriSayfasi, ek: Partial<AileSerisi> = {}): AileSerisi {
+  return { kod, slug: kod, ad: d.ad, adres: d.adres, tanim: d.tanim, foto: d.kapakFoto ?? '', fotoAlt: `Vortice · ${d.ad}`, modelSayisi: d.modelSayisi, ozet: d.ozet, sesMin: d.ozetSayi?.ses ?? null, ...ek }
+}
+
+const ICERIK = aileIcerigiCoz({
+  iddia: { tr: 'Sessiz çalışan, karma akışlı kanal fanı', en: 'Quiet-running mixed-flow inline duct fan' },
+  kaynak: { tr: 'Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)', en: 'Source: Vortice LINEO catalogue, May 2026 (193047)' },
+  ozet: {
+    'vortice-lineo': { metin: { tr: 'Ses emici kabuk taşımayan, kısa ve hafif gövdeli seri.', en: 'A short, light series.' }, sinir: { tr: 'Sınır', en: 'Limit' } },
+    'vortice-lineo-quiet': { metin: { tr: 'Dış gövdede bütünleşik ses emici kaplama vardır.', en: 'Integrated lining.' }, sinir: { tr: 'Sınır', en: 'Limit' } },
+  },
+  sss: [{ s: { tr: 'Lineo ile Lineo Quiet farkı nedir?', en: 'What is the difference?' }, c: { tr: 'Quiet kaplamalıdır.', en: 'Quiet is lined.' } }],
+  sesNot: { tr: 'Katalog değeri: ses basıncı, emiş, 3 m.', en: 'Catalogue value.' },
+  katalogModu: { baslik: { tr: 'Katalog modu', en: 'Catalogue mode' }, toplam: 40, sayfa: {} },
+})
+
+function aile(icerik: AileSayfasi['icerik'], ek: Partial<AileSayfasi> = {}): AileSayfasi {
+  const seriler = [aileSerisi('vortice-lineo', D0), aileSerisi('vortice-lineo-quiet', D1), aileSerisi('vortice-lineo-es', D2)]
+  return {
+    ad: 'Lineo', adres: '/tr/urunler/vortice-lineo-serisi', marka: { ad: 'Vortice' }, etiket: 'Vortice · Kanal Tipi Fanlar', tanim: 'Kanal içine monte edilebilen karma akışlı fan.',
+    seriler, modelSayisi: 4, ozet: { ses: '25,0', cap: 'Ø100–200', debi: '2.590', basinc: '559' },
+    kapak: { foto: seriler[1]?.foto ?? '', alt: 'Vortice · Lineo · Kanal Tipi Fanlar', kucukler: seriler.map((s) => ({ src: s.foto ?? '', ad: s.ad, alt: s.fotoAlt })) },
+    icerik, detay: [D0, D1, D2], bos: [], ...ek,
+  }
+}
+
+function ciz(veri: AileSayfasi, dil: 'tr' | 'en' = 'tr', mobil = false) {
+  return render(
+    <OlcuBaglam.Provider value={mobil}>
+      <AileGovdesi dil={dil} veri={veri} />
+    </OlcuBaglam.Provider>,
+  )
+}
+
+beforeEach(() => {
+  window.localStorage.clear()
+  itme.push.mockReset()
+})
+afterEach(cleanup)
+
+const metin = () => document.body.textContent ?? ''
+
+describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
+  it('kapak: tek h1; etiket "Vortice · Lineo serisi · 3 ürün" (seri sayısı), ad, iddia; sayaçlar; düğmeler', () => {
+    ciz(aile(ICERIK))
+    const h1 = screen.getAllByRole('heading', { level: 1 })
+    expect(h1).toHaveLength(1)
+    expect(h1[0]?.textContent).toContain('Vortice · Lineo serisi · 3 ürün')
+    expect(h1[0]?.textContent).toContain('Sessiz çalışan, karma akışlı kanal fanı')
+    for (const t of ['En düşük ses', '25,0 dB(A)', 'Ø100–200', '2.590 m³/h', '559 Pa', 'Katalog modu', 'Modeller ↓']) expect(screen.getAllByText(t).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Fan performansı ↓/).length).toBeGreaterThan(0)
+  })
+
+  it('B-8: seri makalesi olan ailede kapak seri kartları #seri-<kod> çapasına gider ve hedef çizilir (ölü çapa yok)', () => {
+    ciz(aile(ICERIK))
+    const kartlar = [...document.querySelectorAll<HTMLAnchorElement>('[data-aile-seri-kartlari] a')]
+    expect(kartlar.map((a) => a.getAttribute('href'))).toEqual(['#seri-vortice-lineo', '#seri-vortice-lineo-quiet', '#seri-vortice-lineo-es'])
+    for (const a of kartlar) expect(document.getElementById((a.getAttribute('href') ?? '').slice(1))).not.toBeNull()
+    expect(kartlar[0]?.textContent).toContain('200–2.590 m³/h · 37,9 dB(A)')
+  })
+
+  it('seri makaleleri: ürün sayısı kadar blok, zikzak sıra, özet, sayılar, kaynak; özeti olmayan seri (Lineo ES) metinsiz çizilir', () => {
+    ciz(aile(ICERIK))
+    const makaleler = [...document.querySelectorAll('[data-al-seri]')]
+    expect(makaleler.map((a) => a.getAttribute('data-ters'))).toEqual(['0', '1', '0'])
+    expect(metin()).toContain('Ses emici kabuk taşımayan, kısa ve hafif gövdeli seri.')
+    expect(makaleler[2]?.querySelector('[data-al-ozet]')).toBeNull()
+    expect(metin()).toContain('Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)')
+    expect(screen.getAllByText('Lineo ürünleri').length).toBeGreaterThan(0)
+  })
+
+  it('fark tablosu, ses çubukları (en sessiz koyu), fan performansı, SSS ve "öteki seriler" en sonda', () => {
+    ciz(aile(ICERIK))
+    expect(screen.getAllByText('Lineo ürünleri arasındaki fark').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('3 ürün yan yana').length).toBeGreaterThan(0)
+    expect(metin()).toContain('Aynı çap, en yüksek hızda emiş sesi')
+    expect(metin()).toContain('Katalog değeri: ses basıncı, emiş, 3 m.')
+    expect(document.querySelector('[data-al-sesfark]')).not.toBeNull()
+    expect(document.getElementById('k-performans')).not.toBeNull()
+    expect(screen.getAllByText('Lineo hakkında sık sorulanlar').length).toBeGreaterThan(0)
+    expect(metin()).toContain('Lineo ile Lineo Quiet farkı nedir?')
+    const sirada = metin().indexOf('Sırada ne var')
+    expect(sirada).toBeGreaterThan(metin().indexOf('Lineo hakkında sık sorulanlar'))
+    expect(metin().indexOf('Kanal Tipi Fanlar: öteki seriler')).toBeGreaterThan(sirada)
+  })
+
+  it('AL-50: aile kipinde "Seri · öteki ürünler" kartı çizilmez', () => {
+    ciz(aile(ICERIK))
+    expect(document.getElementById('k-oteki')).toBeNull()
+  })
+
+  it('Ölçüler ve Aksesuarlar en sessiz seriyle açılır (ölçü verisi olan); fark tablosu sütun başlığı seriyi seçer ve adres değişmez', () => {
+    ciz(aile(ICERIK))
+    expect(document.querySelector('#k-olculer [data-olcu-cizim]')).not.toBeNull()
+    expect(screen.getAllByText(/POT-IT/).length).toBeGreaterThan(0)
+    const baslik = screen.getAllByRole('button', { name: /Lineo$/ })[0]
+    if (baslik !== undefined) fireEvent.click(baslik)
+    expect(itme.push).not.toHaveBeenCalled()
+  })
+
+  it('ölçüsü olmayan seri seçilince "Ölçüler" başlığı ve şerit sekmesi çıkmaz; verisi olan seriye dönünce geri gelir (K2)', () => {
+    ciz(aile(ICERIK))
+    expect(document.getElementById('k-olculer')).not.toBeNull()
+    // Fark tablosu başlıkları seriyi seçer; "Lineo" serisinin ölçü verisi yok.
+    const fark = document.getElementById('k-fark')
+    const lineo = Array.from(fark?.querySelectorAll('button') ?? []).find((b) => b.textContent?.trim().endsWith('Lineo'))
+    if (lineo === undefined) throw new Error('Lineo başlığı yok')
+    fireEvent.click(lineo)
+    expect(document.getElementById('k-olculer')).toBeNull()
+    expect(screen.queryAllByText('Ölçüler')).toHaveLength(0)
+    const quiet = Array.from(fark?.querySelectorAll('button') ?? []).find((b) => b.textContent?.trim().endsWith('Lineo Quiet'))
+    if (quiet === undefined) throw new Error('Lineo Quiet başlığı yok')
+    fireEvent.click(quiet)
+    expect(document.getElementById('k-olculer')).not.toBeNull()
+  })
+
+  it('iki dil, iki ölçü: ham anahtar (⟦) çıkmaz', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      for (const mobil of [false, true]) {
+        ciz(aile(ICERIK), dil, mobil)
+        const html = document.body.innerHTML
+        const i = html.indexOf('⟦')
+        expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), `${dil} ${mobil ? 'mobil' : 'masaüstü'}`).toBe('')
+        cleanup()
+      }
+    }
+  })
+})
+
+describe('AileGovdesi: içerik null (içeriğe bağlı bölümler çizilmez)', () => {
+  it('iddia, seri makaleleri, kaynak, SSS, fan performansı, katalog modu yok; kapak seri kartları doğrudan seri sayfasına gider; boş <p> yok', () => {
+    ciz(aile(null, { tanim: null }))
+    expect(document.querySelector('[data-aile-iddia]')).toBeNull()
+    expect(document.querySelector('[data-al-seri]')).toBeNull()
+    expect(document.getElementById('k-ozet')).toBeNull()
+    expect(document.getElementById('k-sss')).toBeNull()
+    expect(document.getElementById('k-performans')).toBeNull()
+    expect(screen.queryByText('Katalog modu')).toBeNull()
+    expect(screen.queryByText(/Fan performansı ↓/)).toBeNull()
+    const kartlar = [...document.querySelectorAll<HTMLAnchorElement>('[data-aile-seri-kartlari] a')]
+    expect(kartlar.map((a) => a.getAttribute('href'))).toEqual(['/tr/urunler/vortice-lineo-kanal-fanlari', '/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari', '/tr/urunler/vortice-lineo-es-kanal-tipi-fanlar'])
+    for (const p of document.querySelectorAll('p')) expect(p.textContent?.trim(), 'boş paragraf').not.toBe('')
+    // Seri verisinden gelen bölümler içerik olmadan da çizilir.
+    expect(document.getElementById('k-fark')).not.toBeNull()
+    expect(document.getElementById('k-modeller')).not.toBeNull()
+    expect(document.getElementById('k-serikiyas')).not.toBeNull()
+  })
+})
