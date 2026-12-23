@@ -1,6 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import teknikAlanlari from './teknik-alanlar.json'
 import type { TeknikGrup, TeknikSatir } from './model-sayfasi'
+import { SICAKLIK_ARALIGI_ANAHTARI } from './ikinci-paket'
 
 /**
  * Teknik özellikler tablosunun prototip gruplaması (OPS 22 Aralık, MD "teknik tablo": Performans, Elektrik, Boyut ve ağırlık, Çalışma koşulu).
@@ -66,9 +67,14 @@ export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tu
       if (alan === undefined || alan.grup !== kod) continue
       // `olcu` alanı ayrı "Ölçüler" bölümünde çizilir (prototip: ölçü satırı varken tablodan düşer).
       if (id === 'olcu') continue
-      const v = id === 'besleme' ? beslemeDegeri(degerler) : degerler.get([...alan.db, ...(EK_ANAHTAR[id] ?? [])].find((k) => degerler.has(k)) ?? '')
+      // Çalışma sıcaklığı aralığı (URN-350): en düşük + en yüksek ikisi de doluysa tek satır; en düşük satırı düşer, en yüksek satırı "Çalışma sıcaklığı" etiketiyle aralığı yazar.
+      const aralik = degerler.get(SICAKLIK_ARALIGI_ANAHTARI)
+      if (aralik !== undefined && id === 'enDusukCalisma') continue
+      const aralikSatiri = aralik !== undefined && id === 'enyuksek_calisma_sicakligi'
+      const v = aralikSatiri ? aralik : id === 'besleme' ? beslemeDegeri(degerler) : degerler.get([...alan.db, ...(EK_ANAHTAR[id] ?? [])].find((k) => degerler.has(k)) ?? '')
       if (v === undefined || v === '') continue
-      satirlar.push({ ad: dil === 'tr' ? alan.tr : alan.en, v })
+      const ad = aralikSatiri ? (ALANLAR.sicaklik ?? alan) : alan
+      satirlar.push({ ad: dil === 'tr' ? ad.tr : ad.en, v })
     }
     if (satirlar.length > 0) gruplar.push({ kod, ad: (dil === 'tr' ? adlar[0] : adlar[1]) ?? kod, satirlar })
   }
@@ -85,6 +91,7 @@ export function eslesmeyenAnahtarlar(anahtarlar: Iterable<string>, tur: string):
     for (const k of alan.dbEs) kullanilan.add(k)
     for (const k of EK_ANAHTAR[id] ?? []) kullanilan.add(k)
     if (id === 'besleme') for (const k of BESLEME_ANAHTARLARI) kullanilan.add(k)
+    if (id === 'enyuksek_calisma_sicakligi') kullanilan.add(SICAKLIK_ARALIGI_ANAHTARI)
   }
   return [...anahtarlar].filter((k) => !kullanilan.has(k))
 }
