@@ -1,4 +1,5 @@
 import type { MegaMenuGrup } from '../ds/shell/MegaMenu'
+import { KIYAS_PANELI_ANAHTARLARI } from './kiyas-paneli-metin'
 
 /**
  * Vitrin bandının VARSAYILAN menüsü (TSR-105 Dalga 1): prototipin (katalog.js kabuk + SiteHaritasi `bolumler`) sırası ve
@@ -172,6 +173,8 @@ const DS_ANAHTARLARI = [
 export const BANT_ANAHTARLARI: readonly string[] = [
   ...new Set<string>([
     ...DS_ANAHTARLARI,
+    // Kıyas paneli (URN-327): panel kabukta istemcide açılır, metni kıyas sayfasıyla aynı anahtarlardan `bant.metin`e gelir.
+    ...KIYAS_PANELI_ANAHTARLARI,
     ...IKINCI_SIRA.map((b) => b.anahtar),
     ...IKINCI_SAG.map((b) => b.anahtar),
     ...ALT_SUTUNLAR.flatMap((s) => [s.baslik, ...s.baglantilar.map((b) => b.anahtar)]),

@@ -129,9 +129,9 @@ describe('kabuk: kıyas tepsisi', () => {
     expect(pay()).toBeNull()
   })
 
-  it('onKiyasla ve panelAdres yoksa ana düğme çizilmez', () => {
+  it('onKiyasla ve panelAdres olmadan da 2 modelde "Kıyasla" çizilir: panel kabuğun kendisindedir (URN-327)', () => {
     render(<Kiyasli />)
-    expect(within(kiyasTepsi()!).queryByRole('button', { name: s['ds.kaydir-kiyasla'] })).toBeNull()
+    expect(within(kiyasTepsi()!).getByRole('button', { name: s['ds.kaydir-kiyasla'] })).toBeTruthy()
   })
 
   it('onKiyasla verilince 2 modelde ana düğme sku listesini verir', () => {
@@ -141,9 +141,10 @@ describe('kabuk: kıyas tepsisi', () => {
     expect(onKiyasla).toHaveBeenCalledWith(['A-1', 'B-2'])
   })
 
-  it('tek modelde ana düğme çizilmez (ölü düğme yok)', () => {
+  it('tek modelde "Kıyasla" yok, "Model ekle" var (KP-6); masaüstünde sayı metni durur', () => {
     render(<Kiyasli ek={{ onKiyasla: vi.fn() }} ogeler={[KIYAS[0]!]} />)
     expect(within(kiyasTepsi()!).queryByRole('button', { name: s['ds.kaydir-kiyasla'] })).toBeNull()
+    expect(within(kiyasTepsi()!).getByRole('button', { name: s['ds.kiyas-model-ekle'] })).toBeTruthy()
     expect(within(kiyasTepsi()!).getByText(s['ds.kiyas-n'].replace('{n}', '1'))).toBeTruthy()
   })
 
@@ -159,7 +160,7 @@ describe('kabuk: kıyas tepsisi', () => {
     expect(git).toHaveBeenCalledTimes(1)
   })
 
-  it('telefonda tek modelde İngilizce tekil yazılır', () => {
+  it('telefonda tek modelde sayı metni hiçbir durumda yazılmaz (KP-5)', () => {
     telefon()
     render(
       <KabukKiyasSaglayici kiyas={{ ogeler: [KIYAS[0]!], cevir: () => {}, temizle: () => {} }}>
@@ -168,17 +169,9 @@ describe('kabuk: kıyas tepsisi', () => {
         </SiteShell>
       </KabukKiyasSaglayici>,
     )
-    expect(within(kiyasTepsi()!).getByText('1 model')).toBeTruthy()
-  })
-
-  it('panelAdres verilince o adrese gider (onKiyasla önünde)', () => {
-    const assign = vi.fn()
-    const onKiyasla = vi.fn()
-    render(<Kiyasli ek={{ panelAdres: (l) => `/tr/karsilastir?m=${l.join(',')}`, onKiyasla }} />)
-    vi.stubGlobal('location', { assign })
-    fireEvent.click(within(kiyasTepsi()!).getByRole('button', { name: s['ds.kaydir-kiyasla'] }))
-    expect(assign).toHaveBeenCalledWith('/tr/karsilastir?m=A-1,B-2')
-    expect(onKiyasla).not.toHaveBeenCalled()
+    expect(within(kiyasTepsi()!).queryByText('1 model')).toBeNull()
+    expect(within(kiyasTepsi()!).queryByText(/^1 model/)).toBeNull()
+    expect(within(kiyasTepsi()!).getByRole('button', { name: sozluk('en')['ds.kiyas-model-ekle'] })).toBeTruthy()
   })
 
   it('telefonda tepsi sekme çubuğunun üstünde, kısa sayı etiketiyle', () => {

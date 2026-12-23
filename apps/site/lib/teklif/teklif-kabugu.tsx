@@ -114,7 +114,8 @@ export function TeklifKabugu({
     iller: [...ILLER],
   }
 
-  /* Karşılaştır sayfası henüz yok (404): adres cetvelinde sorgu "m=<sku>,<sku>"; bağlantı hedef sayfa olmasa da görünür kalır (STS-42). */
+  /* Karşılaştır sayfası yayında (`/tr/karsilastir`, URN-270). `panelAdres` onun adresidir (sorgu "m=<sku>,<sku>"); yalnız sayfa sonu "Sırada ne var"
+     bandının "Kıyasla (n)" eylemi bu adrese gider (model-sirada.tsx). Tepsideki "Kıyasla" sayfayı değiştirmez, kabuğun kıyas panelini açar (URN-327). */
   const kiyas: KabukKiyasi = {
     panelAdres: (skular) => `${adresler.karsilastir}?m=${skular.map(encodeURIComponent).join(',')}`,
     ogeler: kiyasKalemleri.map((kalem) => ({
