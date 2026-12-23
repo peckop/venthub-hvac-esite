@@ -284,6 +284,20 @@ describe('SeriGovdesi', () => {
       expect(document.body.innerHTML.includes('⟦')).toBe(false)
     })
 
+    it('AL-31: ihtiyaç bandında "Seçimi kaldır" debi ve basıncı temizler, liste tam haline döner; ihtiyaç yokken düğme çizilmez', () => {
+      ciz(false, egriliVeri())
+      const liste = () => within(document.getElementById('k-modeller') as HTMLElement)
+      expect(liste().queryByRole('button', { name: 'Seçimi kaldır' })).toBeNull()
+      const b = within(document.getElementById('k-performans') as HTMLElement)
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '100' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '50' } })
+      expect(liste().queryByText('Lineo 315 Quiet')).toBeNull()
+      fireEvent.click(liste().getByRole('button', { name: 'Seçimi kaldır' }))
+      expect(liste().queryByText('Lineo 315 Quiet')).not.toBeNull()
+      expect(liste().queryByRole('button', { name: 'Seçimi kaldır' })).toBeNull()
+      expect((giris(b, /^Debi/) as HTMLInputElement).value).toBe('')
+    })
+
     it('URN-287: görünen model yetmiyor, serideki büyük model yetiyorsa yanlış "model yok" yazılmaz; seride yeten yoksa "model yok" kalır', () => {
       const [ilk, ikinci] = VERI.modeller
       if (ilk === undefined || ikinci === undefined) throw new Error('fikstür')
@@ -353,9 +367,9 @@ describe('SeriGovdesi', () => {
     })
   })
 
-  it('"Sırada ne var?": Teklif listesine git kartı liste boşken çizilmez (bosGizle), Kataloğu açın kartı prototipteki yerinde durur (SR-90)', () => {
+  it('"Sırada ne var?": Teklif listesine git kartı liste boşken de durur, sayı atılır (SR-90); Kataloğu açın kartı prototipteki yerinde durur', () => {
     ciz()
-    expect(screen.queryByRole('button', { name: /^Teklif listesine git/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Teklif listesine git/ }).textContent).not.toMatch(/\(/)
     expect(screen.getByRole('button', { name: /Kataloğu açın/ }).textContent).toContain('Üreticinin kataloğu, sayfa sayfa')
     expect(screen.getByRole('button', { name: /Kataloğu açın/ }).textContent).not.toContain('veri yok')
   })

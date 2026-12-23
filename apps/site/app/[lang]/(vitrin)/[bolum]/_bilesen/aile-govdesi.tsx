@@ -229,8 +229,8 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
                       <SeriEgri dil={dil} {...(egri.cap === undefined ? {} : { cap: egri.cap })} kademeler={egri.kademeler} metin={seriEgriMetni(dil)} gorunenSku={egri.sku} />
                     </Bolum>
                   )}
-                  {olcuVar ? <AileSecimBolumu id="k-olculer" baslik={m.olculer} dugumler={olcuDugumleri} /> : null}
-                  {aksesuarVar ? <AileSecimBolumu id="k-aksesuar" baslik={m.aksesuarlar} dugumler={aksesuarDugumleri} /> : null}
+                  {olcuVar ? <AileSecimBolumu id="k-olculer" baslik={m.olculer} dugumler={olcuDugumleri} alt={detay.map((d) => d.olcu?.kaynak)} /> : null}
+                  {aksesuarVar ? <AileSecimBolumu id="k-aksesuar" baslik={m.aksesuarlar} dugumler={aksesuarDugumleri} alt={detay.map((d) => d.kayit?.aksesuar?.kaynak)} /> : null}
                   {kiyasSatirlari.length === 0 ? null : (
                     <Bolum id="k-serikiyas" baslik={s['ds.seri-kiyas']}>
                       <AileTablosu davranis="ac" kolonlar={kolonlar} satirlar={kiyasSatirlari} not={s['ds.seri-kiyas-not']} dil={dil} />
@@ -253,13 +253,13 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
           satirBaslik={tur === null ? '' : doldur(m.siradaOteki, { tur: tur.ad })}
           satirlar={otekiSeriler
             .map((o) => ({
-              ad: o.kisaAd ?? o.ad,
+              ad: markasizAd(o.kisaAd ?? o.ad, markaAdi),
               alt: doldur(m.siradaNModel, { n: o.modelSayisi.toLocaleString(yerel) }),
               ...(o.foto === undefined ? {} : { foto: o.foto }),
               ...(o.href === undefined ? {} : { href: o.href }),
             }))
             .filter((o): o is typeof o & { href: string } => o.href !== undefined)}
-          liste={{ ad: m.siradaListeyeGit, alt: m.siradaAltTeklif, bosGizle: true }}
+          liste={{ ad: m.siradaListeyeGit, alt: m.siradaAltTeklif }}
           katalog={{ ad: m.siradaKatalogAc, alt: m.siradaAltKatalog, ...(belgelerAdresi === null ? {} : { href: belgelerAdresi }) }}
           eylemler={[
             { ad: m.siradaModelSec.replace(/\s*[→↑]\s*$/, ''), alt: m.siradaAltModeller, hedef: 'k-modeller' },
