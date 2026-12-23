@@ -14,7 +14,8 @@
  *
  * Yalnız canlı kipte ve tek projede koşar (kendi ekranını ve kullanıcı aracısını kurar; iki proje aynı ölçümü iki kez yapmasın).
  */
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import { type APIRequestContext, expect, test, type Page } from '@playwright/test'
 
 const CANLI = process.env.E2E_CANLI === '1'
@@ -23,6 +24,33 @@ const ESIK = 0.1
 /** Yükleme bittikten sonra beklenen süre (ms): geç kaymalar bu pencerede yakalanır. */
 const SONRA_BEKLEME_MS = 5000
 
+interface TohumKaydi {
+  tr?: string
+}
+interface Tohum {
+  aile: Record<string, TohumKaydi>
+  aileSayfa: Record<string, TohumKaydi>
+  model: Record<string, TohumKaydi>
+  kategori: Record<string, TohumKaydi>
+}
+
+/** Katalog sayfa türü başına örnekler (TR): seri (Lineo ES, CA ES), aile (Lineo), model (CA 150 MD, VRT-16153), ürün türü (kanal tipi fanlar). Tohumda yoksa test KIRMIZI (sessiz eksik kapsam olmaz). */
+function tohumSayfalari(): { ad: string; yol: string }[] {
+  const tohum = JSON.parse(readFileSync(path.join(__dirname, '..', 'lib', 'rota', 'tohum', 'adres.json'), 'utf8')) as Tohum
+  const al = (tur: string, kayit: Record<string, TohumKaydi>, anahtar: string): string => {
+    const yol = kayit[anahtar]?.tr
+    if (typeof yol !== 'string' || yol === '') throw new Error(`adres tohumunda ${tur} "${anahtar}" TR adresi yok`)
+    return yol
+  }
+  return [
+    { ad: 'seri Lineo ES TR', yol: al('aile', tohum.aile, 'vortice-lineo-es') },
+    { ad: 'seri CA ES TR', yol: al('aile', tohum.aile, 'vortice-ca-es') },
+    { ad: 'aile Lineo TR', yol: al('aileSayfa', tohum.aileSayfa, 'lineo') },
+    { ad: 'model CA 150 MD TR', yol: al('model', tohum.model, 'VRT-16153') },
+    { ad: 'ürün türü kanal tipi fanlar TR', yol: al('kategori', tohum.kategori, 'duct-fans') },
+  ]
+}
+
 const SAYFALAR: readonly { ad: string; yol: string }[] = [
   { ad: 'ana sayfa TR', yol: '/tr' },
   { ad: 'ana sayfa EN', yol: '/en' },
@@ -30,6 +58,9 @@ const SAYFALAR: readonly { ad: string; yol: string }[] = [
   { ad: 'uygulama alanları EN', yol: '/en/applications' },
   { ad: 'Konut alan sayfası TR', yol: '/tr/uygulama-alanlari/konut-havalandirmasi' },
   { ad: 'Konut alan sayfası EN', yol: '/en/applications/residential-ventilation' },
+  // ALT-391: katalog sayfa türleri. Adresler ELLE YAZILMAZ, adres tohumundan (lib/rota/tohum/adres.json) okunur; yalnız TR. 23 Aralık bölme ölçümü:
+  // seri Lineo ES ve CA ES 0,8124, model CA 150 MD (VRT-16153) 0,3673; bu türler daha önce ölçülmüyordu.
+  ...tohumSayfalari(),
 ]
 
 interface Kaynak {
