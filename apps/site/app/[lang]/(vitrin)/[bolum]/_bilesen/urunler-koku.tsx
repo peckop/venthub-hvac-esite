@@ -183,7 +183,7 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[], bu
           {bulucuVeri === null ? (
             grupBolumu
           ) : (
-            <KokBulucu veri={bulucuVeri} bulucuMetin={bulucuMetni(dil)} kartMetin={{ ...kartMetni, ...turMetniDilden(dil) }} yerel={yerel} markaMetin={{ 'ds.marka-suz': s['ds.marka-suz'], 'ds.marka-suz-kaldir': s['ds.marka-suz-kaldir'] }} varsayilan={grupBolumu} />
+            <KokBulucu veri={bulucuVeri} bulucuMetin={bulucuMetni(dil)} kartMetin={{ ...kartMetni, ...turMetniDilden(dil) }} yerel={yerel} markaMetin={{ 'ds.marka-suz': s['ds.marka-suz'], 'ds.marka-suz-kaldir': s['ds.marka-suz-kaldir'] }} durumMetin={{ yukleniyor: s['js.Yükleniyor'], hata: s['hp.oner-veri'], yeniden: s['ck.r-yeniden'] }} varsayilan={grupBolumu} />
           )}
         </div>
       </div>

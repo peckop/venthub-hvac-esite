@@ -3,13 +3,13 @@ import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
 import { DILLER, dilMi, type Dil } from '@/lib/dil'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
-import { kokGruplari, modelSayisiHaritasi, urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
+import { urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
 import { markalarKokuMu } from '@/lib/katalog/sayfa/marka'
 import { BASLIK_ANAHTARLARI } from '@/lib/katalog/sayfa/metin'
 import { UYGULAMA_ALANLARI_BOLUMU } from '@/lib/katalog/sayfa/anasayfa-adres'
 import { uygulamaAlanlariKokuMu } from '@/lib/katalog/sayfa/uygulama-alanlari'
 import { belgeMarkaLogolari } from '@/lib/katalog/sayfa/belgeler-logo'
-import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
+import { KATALOG_HAZIRLIGI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
 import { sayfasizBolumler } from '@/lib/rota/sayfasiz'
 import { belgelerGovdesi } from './_bilesen/belgeler'
@@ -22,7 +22,7 @@ import { karsilastirGovdesi } from './_bilesen/karsilastir'
 import { markalarGovdesi } from './_bilesen/markalar-govdesi'
 import { siteHaritasiGovdesi } from './_bilesen/site-haritasi'
 import { uygulamaAlanlariGovdesi } from './_bilesen/uygulama-alanlari'
-import { kokBulucuVerisi } from './_bilesen/kok-bulucu-veri'
+import { kokBulucuVerisi, kokGruplariYukle } from './_bilesen/kok-bulucu-veri'
 import { urunlerKokuGovdesi } from './_bilesen/urunler-koku'
 
 /**
@@ -165,13 +165,7 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (dilMi(lang) && bolum === KARS_BOLUMU) return karsilastirGovdesi(lang)
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) notFound()
   // Seri kademesi (yan ağaç): marka sayfalarının önbellekli yükleyicileri (modeli olan seriler + marka adları); yeni okuma yok, hata yutulmaz.
-  const [agac, sayimlar, seriler, markalar] = await Promise.all([
-    LISTE_YUKLEYICILERI.kategoriAgaci(),
-    LISTE_YUKLEYICILERI.modelSayilari(),
-    MARKA_YUKLEYICILERI.seriler(),
-    MARKA_YUKLEYICILERI.markalar(),
-  ])
-  const gruplar = kokGruplari(agac, lang, modelSayisiHaritasi(sayimlar), seriler, markalar)
+  const gruplar = await kokGruplariYukle(lang)
   // Ürün bulucu (URN-314): okuma hatası yükselir; veri yoksa (null) bulucu çizilmez, grup kartları aynen kalır.
   return urunlerKokuGovdesi(lang, gruplar, await kokBulucuVerisi(lang, gruplar))
 }

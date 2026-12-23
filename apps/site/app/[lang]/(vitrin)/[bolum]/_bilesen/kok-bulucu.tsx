@@ -8,8 +8,10 @@ import { CategoryCard } from '@/components/ds/listing/CategoryCard'
 import { ProductCard } from '@/components/ds/listing/ProductCard'
 import { ProductFinder, type ProductFinderSecim } from '@/components/ds/navigation/ProductFinder'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
-import { bulucuHesapla } from '@/lib/katalog/sayfa/grup-bulucu'
-import type { KokBulucuSayfaVerisi, KokUrunu } from './kok-bulucu-veri'
+import { BULUCU_KOSUL_KIMLIKLERI, bulucuHesapla } from '@/lib/katalog/sayfa/grup-bulucu'
+import { kokBulucuProps } from '@/lib/katalog/sayfa/kok-bulucu'
+import { agirAbone, agirAnlik, agirYukle } from './kok-bulucu-yukle'
+import type { KokBulucuAgirVeri, KokBulucuSayfaVerisi, KokUrunu } from './kok-bulucu-veri'
 import { BULUCU_STILI } from './grup-bulucu'
 
 /**
@@ -100,6 +102,7 @@ function adreseYaz(kod: string | null): void {
 const turAdresi = (href: string | undefined, kod: string | null): string | undefined => (href === undefined ? undefined : kod === null ? href : `${href}${href.includes('?') ? '&' : '?'}b=${encodeURIComponent(kod)}`)
 
 export interface KokBulucuProps {
+  /** Sayfaya gömülen hafif parça (model listesi yok); ağır veri `veri.agirUc` ucundan gelir. */
   veri: KokBulucuSayfaVerisi
   /** Bulucu sözlük parçası (`bulucuMetni`). */
   bulucuMetin: Record<string, string>
@@ -108,11 +111,15 @@ export interface KokBulucuProps {
   yerel: string
   /** Marka süzgeci çipi metni (`ds.marka-suz`, `ds.marka-suz-kaldir`). */
   markaMetin: Record<string, string>
+  /** Ağır veri yüklenirken ve düşünce görünen metinler (`yukleniyor`, `hata`, `yeniden`). */
+  durumMetin: { yukleniyor: string; hata: string; yeniden: string }
   /** Seçim yokken görünen bölüm ("Ne arıyorsunuz?" grup kartları, sunucudan). */
   varsayilan: React.ReactNode
 }
 
-export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, varsayilan }: KokBulucuProps) {
+const BOS_AGIR: KokBulucuAgirVeri = { modeller: [], urunler: [], turler: [] }
+
+export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, durumMetin, varsayilan }: KokBulucuProps) {
   const mobil = React.useContext(OlcuBaglam)
   // Seçim ve marka süzgeci adresten okunur (sunucu HTML'i seçimsizdir, hidrasyonda sunucu anlığı ''); geri/ileri düğmesi ve parça değişimi de aynı yoldan.
   const adres = React.useSyncExternalStore(adresAbone, adresAnlik, adresSunucu)
@@ -122,7 +129,21 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, var
     return ihtD === null || s.c?.['debi'] != null ? s : { ...s, c: { ...(s.c ?? {}), debi: ihtD } }
   }, [adres])
   const markalar = React.useMemo(() => markalariOku(hashParcasi(adres)), [adres])
-  const { paket, isGrup, gruplar } = veri.bulucu
+  const markaVar = markalar.length > 0
+  // İstek: seçim ya da marka süzgeci var; ağır veri ancak o zaman gerekir (kök sayfa her ziyarette model listesini taşımaz).
+  const istek = secim.t !== undefined || Object.entries(secim.c ?? {}).some(([k, v]) => v != null && BULUCU_KOSUL_KIMLIKLERI.includes(k)) || markaVar
+  const paket = veri.bulucu.paket
+  const agirUc = veri.agirUc
+  const agir = React.useSyncExternalStore(
+    agirAbone,
+    () => agirAnlik(agirUc),
+    () => undefined,
+  )
+  React.useEffect(() => {
+    if (istek) agirYukle(agirUc)
+  }, [istek, agirUc])
+  const hazir = agir?.durum === 'hazir'
+  const agirVeri = agir?.durum === 'hazir' ? agir.veri : BOS_AGIR
   const sec = React.useCallback(
     (yeni: ProductFinderSecim) => {
       // Süzülemeyen iş (hızlı seçimde prototipteki yerinde): sonucu süzmez, hedef adrese gider; adres çözülemediyse bir şey yapmaz.
@@ -131,28 +152,20 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, var
         if (yon.adres !== undefined) window.location.assign(yon.adres)
         return
       }
+      agirYukle(agirUc)
       adreseYaz(secimiKodla(yeni))
     },
-    [paket],
+    [paket, agirUc],
   )
-  const hesap = React.useMemo(() => bulucuHesapla(paket, secim, bulucuMetin, yerel), [paket, secim, bulucuMetin, yerel])
-  // İşin grubu (prototip `kurIs`): iş kartları gruba göre; grubu çözülemeyen iş çizilmez.
-  const props = React.useMemo(() => {
-    const grupluIs = hesap.props.isler?.flatMap((i) => (isGrup[i.id] === undefined ? [] : [{ ...i, grup: isGrup[i.id] ?? i.grup }])) ?? []
-    const kullanilan = new Set(grupluIs.map((i) => i.grup))
-    return {
-      ...hesap.props,
-      gruplar: gruplar.filter((g) => kullanilan.has(g.id)).map((g) => ({ id: g.id, ad: g.ad, n: g.n })),
-      isler: grupluIs,
-      hizli: (hesap.props.hizli ?? []).flatMap((i) => (isGrup[i.id] === undefined ? [] : [{ ...i, grup: isGrup[i.id] ?? i.grup }])),
-    }
-  }, [hesap.props, isGrup, gruplar])
+  const tamPaket = React.useMemo(() => ({ ...paket, modeller: agirVeri.modeller }), [paket, agirVeri.modeller])
+  const hesap = React.useMemo(() => (hazir ? bulucuHesapla(tamPaket, secim, bulucuMetin, yerel) : null), [hazir, tamPaket, secim, bulucuMetin, yerel])
+  // İşin grubu (prototip `kurIs`): iş kartları gruba göre; veri gelene dek sunucunun seçimsiz ilk girdisi (seçili iş işaretli) çizilir.
+  const props = React.useMemo(() => (hesap === null ? { ...veri.ilk, secim } : kokBulucuProps(veri.bulucu, hesap.props)), [hesap, veri.ilk, veri.bulucu, secim])
   const kod = secimiKodla(secim)
-  const urunBy = React.useMemo(() => new Map(veri.urunler.map((u) => [u.sku, u])), [veri.urunler])
-  const markaVar = markalar.length > 0
+  const urunBy = React.useMemo(() => new Map(agirVeri.urunler.map((u) => [u.sku, u])), [agirVeri.urunler])
   const markaUyar = (u: KokUrunu | undefined): boolean => u !== undefined && (!markaVar || (u.marka !== undefined && markalar.includes(markaAnahtari(u.marka))))
   // Marka süzgeci tek başına da sonuç üretir (seçim yoksa tüm ürünler markaya göre); seçim varsa seçimin sonucu markaya göre süzülür.
-  const ham = hesap.uyanlar ?? (markaVar ? veri.urunler.map((u) => u.sku) : null)
+  const ham = hesap === null ? null : (hesap.uyanlar ?? (markaVar ? agirVeri.urunler.map((u) => u.sku) : null))
   const uyanlar = ham === null ? [] : markaVar ? ham.filter((sku) => markaUyar(urunBy.get(sku))) : ham
   const secimVar = ham !== null
   const sayilar: Record<string, number> = markaVar
@@ -160,26 +173,25 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, var
         const tur = urunBy.get(sku)?.tur
         return tur === undefined ? s : { ...s, [tur]: (s[tur] ?? 0) + 1 }
       }, {})
-    : (hesap.turSayilari ?? {})
+    : (hesap?.turSayilari ?? {})
   const turSirasi = Object.keys(sayilar).sort((a, b) => (sayilar[b] ?? 0) - (sayilar[a] ?? 0))
   const urunGoster = secimVar && uyanlar.length > 0 && (uyanlar.length <= URUN_SINIRI || turSirasi.length === 1)
   const debiVar = secim.c?.['debi'] != null
   const bos = secimVar && uyanlar.length === 0
-  const turBy = React.useMemo(() => new Map(veri.turler.map((t) => [t.id, t])), [veri.turler])
+  const turBy = React.useMemo(() => new Map(agirVeri.turler.map((t) => [t.id, t])), [agirVeri.turler])
   const doldur = (sablon: string | undefined, d: Record<string, string>): string => Object.entries(d).reduce((m, [a, v]) => m.split(`{${a}}`).join(v), sablon ?? '')
+  const markaKaldir = () => {
+    const url = new URL(window.location.href)
+    window.history.replaceState(null, '', `${url.pathname}${url.search}`)
+    adresDegisti()
+  }
   // Seçimi ve marka süzgecini birlikte kaldırır (boş sonuçtan çıkış).
   const secimiKaldir = () => {
     sec({})
     if (markaVar) markaKaldir()
   }
   const debiKaldir = () => sec({ ...secim, c: { ...(secim.c ?? {}), debi: null } })
-
-  const markaKaldir = () => {
-    const url = new URL(window.location.href)
-    window.history.replaceState(null, '', `${url.pathname}${url.search}`)
-    adresDegisti()
-  }
-  const markaAdi = (anahtar: string): string => veri.urunler.find((u) => u.marka !== undefined && markaAnahtari(u.marka) === anahtar)?.marka ?? anahtar
+  const markaAdi = (anahtar: string): string => agirVeri.urunler.find((u) => u.marka !== undefined && markaAnahtari(u.marka) === anahtar)?.marka ?? anahtar
 
   return (
     <>
@@ -191,7 +203,20 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, var
         </div>
       ) : null}
       <ProductFinder kip="is" mobil={mobil} metin={bulucuMetin} onSecim={sec} style={BULUCU_STILI} {...props} />
-      {!secimVar ? varsayilan : null}
+      {!istek ? varsayilan : null}
+      {istek && agir?.durum === 'hata' ? (
+        <section data-kok-sonuc="hata" role="alert" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-14)' }}>
+          <SectionHeading baslik={durumMetin.hata} mobil={mobil} />
+          <Button tur="cerceveli" onClick={() => agirYukle(agirUc, true)}>
+            {durumMetin.yeniden}
+          </Button>
+        </section>
+      ) : null}
+      {istek && !hazir && agir?.durum !== 'hata' ? (
+        <p data-kok-sonuc="yukleniyor" role="status" style={{ margin: 0, fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>
+          {durumMetin.yukleniyor}
+        </p>
+      ) : null}
       {urunGoster ? (
         <div data-kok-sonuc="urun" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)' }}>
           {turSirasi.flatMap((turId) => {

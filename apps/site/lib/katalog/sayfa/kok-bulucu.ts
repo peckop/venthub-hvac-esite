@@ -1,5 +1,5 @@
 import type { GrupIcerigi } from './grup'
-import { bulucuPaketi, type GrupBulucuPaketi } from './grup-bulucu'
+import { bulucuPaketi, type BulucuHesabi, type GrupBulucuPaketi } from './grup-bulucu'
 import type { GrupBulucuVerisi } from './grup-bulucu-veri'
 
 /**
@@ -24,6 +24,21 @@ export interface KokBulucuPaketi {
   isGrup: Record<string, string>
   /** Gruplar, kökteki sırayla (`n`: grubun model sayısı). */
   gruplar: Array<KokBulucuGrubu & { n: number }>
+}
+
+/**
+ * Bulucu hesabının çip/kart girdisini kök için uyarlar (prototip `kurIs`): iş kartları işin grubuna göre gruplanır, grubu çözülemeyen iş çizilmez,
+ * grup başlıkları yalnız iş içeren gruplardan. Sunucu (seçimsiz ilk çizim) ve istemci (seçimli hesap) AYNI işlevi kullanır.
+ */
+export function kokBulucuProps(k: Pick<KokBulucuPaketi, 'isGrup' | 'gruplar'>, p: BulucuHesabi['props']): BulucuHesabi['props'] {
+  const grupluIs = p.isler?.flatMap((i) => (k.isGrup[i.id] === undefined ? [] : [{ ...i, grup: k.isGrup[i.id] ?? i.grup }])) ?? []
+  const kullanilan = new Set(grupluIs.map((i) => i.grup))
+  return {
+    ...p,
+    gruplar: k.gruplar.filter((g) => kullanilan.has(g.id)).map((g) => ({ id: g.id, ad: g.ad, n: g.n })),
+    isler: grupluIs,
+    hizli: (p.hizli ?? []).flatMap((i) => (k.isGrup[i.id] === undefined ? [] : [{ ...i, grup: k.isGrup[i.id] ?? i.grup }])),
+  }
 }
 
 /** Gruplardan tek birleşik grup: türler ve modeller art arda, sayımlar toplanır; süzgeç ve koşul kodu için gereken her alan korunur. */
