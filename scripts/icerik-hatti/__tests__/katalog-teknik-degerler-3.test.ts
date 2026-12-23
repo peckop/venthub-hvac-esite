@@ -54,7 +54,7 @@ describe('katalog-teknik-degerler-3 (OPS-832, KTL-233 üçüncü paket)', () => 
         let ok: boolean
         if (k === 'frequency_alt_hz') ok = /50\s*\/\s*60|50\s*-\s*60/.test(q)
         else if (k === 'frequency_hz') ok = /50\s*Hz|V\s*~\s*50|50\s*\/\s*60|~\s*50/i.test(q)
-        else if (k === 'phase') ok = /^\[görsel okuma/.test(q) && (v === 3 ? /400|PHASE/i.test(q) : /230|220/.test(q))
+        else if (k === 'phase') ok = /^\[görsel okuma/.test(q) && (v === 3 ? /400|PHASE/i.test(q) : /230/.test(q) && /single-phase/i.test(q))
         else if (k === 'max_delivery_m3h') ok = /^\[görsel okuma/.test(q) && (q.includes(String(v)) || q.includes(`${Math.floor(Number(v) / 1000)}.${String(Number(v) % 1000).padStart(3, '0')}`))
         else if (k === 'mounting_height_text') ok = q.includes(norm(String(v)))
         else if (k === 'motor_life_h') ok = new RegExp(String(v).replace(/(\d)(\d{3})$/, '$1[.,\\s]?$2')).test(q)

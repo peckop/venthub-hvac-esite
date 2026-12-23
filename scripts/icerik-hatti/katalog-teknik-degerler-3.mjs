@@ -2,12 +2,13 @@
 /**
  * OPS-832 (OPS emri 23 Aralık, KTL-233) ÜÇÜNCÜ PAKET (sözlük satırları yazıldıktan sonra): canlıda BOŞ `katalog_model.teknik` anahtarlarına: "50/60 Hz" ilanlarında frequency_hz 50 + frequency_alt_hz 60,
  * CA-RM ES modellerinde max_ambient_temp_c 50 (OPS-826 yazıldı), sec_kwh_m2_yil, motor_life_h, mounting_height_text; ayrıca sayfa görüntüsünden İKİ BAĞIMSIZ OKUYUCUNUN aynı değeri verdiği
- * phase (72), frequency_hz (30), max_delivery_m3h (6), weight_kg (2) değerleri (alıntı "[görsel okuma: ...]" ile başlar; okuyucular farklı/boş verdiyse değer pakette yoktur). Her değer KAYNAK İFADESİ (alıntı) taşır; testte değer alıntıda aranır.
+ * phase (32: 28 üç faz 400 V + CMS M2 4 tek faz), frequency_hz (30), max_delivery_m3h (6), weight_kg (2) değerleri (alıntı "[görsel okuma: ...]" ile başlar; okuyucular farklı/boş verdiyse değer pakette yoktur).
+ * Faz kuralı (OPS hükmü #3474): 400 V → 3 faz; 230 V tek başına tek faz kanıtı değildir, yalnız kaynakta "single-phase" gibi bir ifade varsa (CMS s.4) tek faz yazılır. Her değer KAYNAK İFADESİ (alıntı) taşır; testte değer alıntıda aranır.
  * Dolu anahtara dokunulmaz. frequency_alt_hz, sec_kwh_m2_yil, motor_life_h, mounting_height_text anahtarları `katalog_ozellik` sözlüğünde olmalıdır (ayrı sözlük paketi); yoksa kuru koşu reddeder.
  * Yazılan tek kolon `teknik` (jsonb); UnoPIM'e yazım YOK. Veri: `veri/katalog-teknik-degerler-3.json`, kaynak ifadeleri `veri/katalog-teknik-degerler-3-kaynak.json` (özete girmez).
  *
  * OPS-ONAY-NO: 832
- * OPS-ONAY-MANIFEST-SHA256: 95b11f287770032f991c78f02d5cd83d1a5ba71b875fb5c528795e40e378ed42
+ * OPS-ONAY-MANIFEST-SHA256: 73acc5a5c188e73145939425087abb543dde8e13b057273e7b8ccc2313da7856
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (p_tablo katalog_model, anahtar sku, P kolonu teknik). Varsayılan KURU KOŞU.
  * Yazım: `--yaz --beklenen-ozet <sha256>` + `_ops-onay.mjs` onayı (yalnız OPS penceresinde, Recep "yaz" dedikten sonra). Özet, veri dosyasının (LF'ye normalize) sha256'sıdır.
