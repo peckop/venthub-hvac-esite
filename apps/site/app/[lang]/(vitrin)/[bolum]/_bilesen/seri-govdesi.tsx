@@ -8,6 +8,7 @@ import { seriSayfasi, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
 import { seriEgriMetni, seriKartMetni, seriListeMetni, seriKesitMetni, seriMetniDoldur, seriSayfaMetni, seriSuzgecEtiketleri, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
+import { bosBolumleriSuz } from './bos-bolum-gizle'
 import { BOS_DEGER, BolumYerTutucu } from './bolum-yer-tutucu'
 import { SayfaKabi } from './liste-bolumleri'
 import { SeriEgri, SeriEgriEtiketi, SeriIhtiyacSaglayici } from './seri-ihtiyac'
@@ -127,18 +128,42 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
       ? null
       : { ad: seriMetniDoldur(s['ds.aile-etiket'], { ad: veri.ustAile.ad, n: String(ailedekiler.length + 1) }), ...(veri.ustAile.href === undefined ? {} : { href: veri.ustAile.href }) }
   // Bölüm şeridi prototipin sırasıyla (SR-15): şerit sırası sayfa sırasından farklıdır (SR-16); bölümlerin hepsi sayfada durur, çip yalnız var olan bölüm içindir.
-  const bolumler = [
-    { id: 'k-modeller', ad: m.modeller },
-    ...veri.kasalar.map((k) => ({ id: `k-${k.id}`, ad: k.baslik })),
-    { id: 'k-olculer', ad: m.olculer },
-    { id: 'k-aksesuar', ad: m.aksesuarlar },
-    { id: 'k-hangisi', ad: m.hangisi },
-    { id: 'k-kesit', ad: m.yapi },
-    { id: 'k-ses', ad: m.ses },
-    { id: 'k-performans', ad: m.performans },
-    { id: 'k-ayrinti', ad: m.ayrintilar },
-    { id: 'k-sss', ad: s['t.sss'] },
-  ]
+  // URN-313: bölümün verisi var mı; gövde koşulu ve şerit süzgeci aynı değerden okur (canlıda veri yoksa bölüm de bağlantısı da çıkmaz).
+  const hangisiVar = veri.kayit !== null && veri.kayit.hangisi.length > 0
+  const kesitVar = veri.kayit?.kesit != null
+  const sesVar = veri.sesTablosuVar
+  const egriVar = veri.egri !== null
+  const olcuVar = veri.olcu !== null
+  const aksesuarVar = veri.kayit?.aksesuar != null
+  const ayrintiVar = veri.kayit !== null && veri.kayit.bloklar.length > 0
+  const sssVar = veri.kayit !== null && veri.kayit.sss.length > 0
+  const verisiYok = new Set(
+    [
+      hangisiVar ? '' : 'k-hangisi',
+      kesitVar ? '' : 'k-kesit',
+      sesVar ? '' : 'k-ses',
+      egriVar ? '' : 'k-performans',
+      olcuVar ? '' : 'k-olculer',
+      aksesuarVar ? '' : 'k-aksesuar',
+      ayrintiVar ? '' : 'k-ayrinti',
+      sssVar ? '' : 'k-sss',
+    ].filter((id) => id !== ''),
+  )
+  const bolumler = bosBolumleriSuz(
+    [
+      { id: 'k-modeller', ad: m.modeller },
+      ...veri.kasalar.map((k) => ({ id: `k-${k.id}`, ad: k.baslik })),
+      { id: 'k-olculer', ad: m.olculer },
+      { id: 'k-aksesuar', ad: m.aksesuarlar },
+      { id: 'k-hangisi', ad: m.hangisi },
+      { id: 'k-kesit', ad: m.yapi },
+      { id: 'k-ses', ad: m.ses },
+      { id: 'k-performans', ad: m.performans },
+      { id: 'k-ayrinti', ad: m.ayrintilar },
+      { id: 'k-sss', ad: s['t.sss'] },
+    ],
+    verisiYok,
+  )
   const yerTutucu = { veriYok: m.veriYok } as const
 
   const sutunlar = veri.sutunlar.map((kod) => s[`kol.${kod}`])
@@ -186,13 +211,13 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
         />
         {/* Prototipin sayfa sırası (SR-16): Modeller, Hangisi, Kesit, Ses, Fan performansı, Ölçüler, Aksesuar, Ayrıntılar, SSS. Veri yoksa yer tutucu. */}
         <BolumYerTutucu id="k-hangisi" baslik={m.hangisi} {...yerTutucu}>
-          {veri.kayit === null || veri.kayit.hangisi.length === 0 ? null : <SeriHangisi secimler={veri.kayit.hangisi} />}
+          {!hangisiVar || veri.kayit === null ? null : <SeriHangisi secimler={veri.kayit.hangisi} />}
         </BolumYerTutucu>
         <BolumYerTutucu id="k-kesit" baslik={m.yapi} baslikGovdede {...yerTutucu}>
-          {veri.kayit?.kesit == null ? null : <SeriKesit kesit={veri.kayit.kesit} metin={seriKesitMetni(dil)} baslikYedek={m.yapi} />}
+          {!kesitVar || veri.kayit?.kesit == null ? null : <SeriKesit kesit={veri.kayit.kesit} metin={seriKesitMetni(dil)} baslikYedek={m.yapi} />}
         </BolumYerTutucu>
         <BolumYerTutucu id="k-ses" etiket={m.ses} baslik={m.sesBaslik} {...yerTutucu}>
-          {veri.sesTablosuVar ? <SeriSes dil={dil} ses={veri.ses} modeller={veri.modeller} metin={seriSesMetni(dil)} /> : null}
+          {sesVar ? <SeriSes dil={dil} ses={veri.ses} modeller={veri.modeller} metin={seriSesMetni(dil)} /> : null}
         </BolumYerTutucu>
         {/* Fan performansı (SR-65..70): seri kipinde model seçici yok; varsayılan model sıralı listedeki eğrisi olan ilk modeldir ve adı başlığın altında durur. Eğri yoksa yer tutucu. */}
         <BolumYerTutucu id="k-performans" baslik={m.performans} {...(veri.egri === null ? {} : { alt: <SeriEgriEtiketi varsayilanAd={veri.egri.ad} /> })} {...yerTutucu}>
@@ -230,11 +255,11 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
           {veri.kayit?.aksesuar == null ? null : <SeriAksesuarlari aksesuar={veri.kayit.aksesuar} />}
         </BolumYerTutucu>
         <BolumYerTutucu id="k-ayrinti" baslik={m.ayrintilar} {...yerTutucu}>
-          {veri.kayit === null || veri.kayit.bloklar.length === 0 ? null : <SeriAyrintilari bloklar={veri.kayit.bloklar} />}
+          {!ayrintiVar || veri.kayit === null ? null : <SeriAyrintilari bloklar={veri.kayit.bloklar} />}
         </BolumYerTutucu>
         {/* SR-83: bölüm başlığı SSS bileşeninin kendisindedir (prototip `Aile.dc.html:37`: kapta yalnız `FAQ`); ikinci "Sık sorulan sorular" başlığı çizilmez. */}
         <BolumYerTutucu id="k-sss" baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} baslikGovdede {...yerTutucu}>
-          {veri.kayit === null || veri.kayit.sss.length === 0 ? null : <SeriSss baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} sorular={veri.kayit.sss} dil={dil} />}
+          {!sssVar || veri.kayit === null ? null : <SeriSss baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} sorular={veri.kayit.sss} dil={dil} />}
         </BolumYerTutucu>
         </BolumSutunu>
       </div>

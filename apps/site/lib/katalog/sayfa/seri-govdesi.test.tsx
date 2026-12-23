@@ -211,6 +211,50 @@ describe('SeriGovdesi', () => {
     expect(baslik('k-sss')).toBe('Lineo Quiet Sessiz Kanal Fanları hakkında sık sorulanlar')
   })
 
+  describe('URN-313: geçiş günü şalteri (VENTHUB_YAYIN=canli) verisiz bölümü gizler', () => {
+    const VERISIZ_BOLUMLER = ['k-hangisi', 'k-kesit', 'k-ses', 'k-performans', 'k-olculer', 'k-aksesuar', 'k-ayrinti', 'k-sss']
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+    /** Şerit çipinin yeri bağımsız bulunur: bölüm gövdesinin dışında, bölüm adını taşıyan çip (görünür düğme ya da şeridin ölçü kopyası; jsdom'da sığmayan çipler düğme olmaz). */
+    const seritteVar = (ad: string): boolean =>
+      [...document.querySelectorAll('a, button, span')].some((e) => e.closest('section[data-bolum]') === null && (e.textContent ?? '').trim() === ad)
+
+    it('şalter açık, kayıt yok: verisiz sekiz bölümün kimliği, başlığı ve DOM yer tutucusu yok; şeritte bağlantıları da yok; modeller ve öteki bölümler durur', () => {
+      vi.stubEnv('VENTHUB_YAYIN', 'canli')
+      ciz()
+      for (const id of VERISIZ_BOLUMLER) expect(document.getElementById(id), id).toBeNull()
+      expect(document.querySelectorAll('[data-yer-tutucu]')).toHaveLength(0)
+      expect(document.body.textContent).not.toContain('veri yok')
+      for (const ad of ['Hangisi bana göre?', 'Yapısı ve parçaları', 'Fan performansı', 'Ölçüler', 'Aksesuarlar', 'Ayrıntılar']) expect(seritteVar(ad), ad).toBe(false)
+      expect(document.getElementById('k-modeller')?.textContent).toContain('2 model')
+      expect(seritteVar('Modeller')).toBe(true)
+    })
+
+    it('şalter açık, verisi olan bölüm aynı kalır (ses tablosu ve ölçü çizimi): bölüm ve şerit bağlantısı çıkar, yalnız verisizler düşer', () => {
+      vi.stubEnv('VENTHUB_YAYIN', 'canli')
+      const olcu = olcuCizimiOku({ harf: ['A'], olcu: { 'VRT-1': { A: 156 } }, cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }], kaynak: { belge: 'Katalog', sayfa: '5' } })
+      ciz(false, {
+        ...VERI,
+        olcu,
+        ses: [{ sku: 'VRT-17160', ad: 'Lineo 100 Quiet', hizlar: [{ ad: '1. hız', db: 22.8 }, { ad: '2. hız', db: 30.8 }, { ad: '3. hız', db: 35.3 }] }],
+        sesTablosuVar: true,
+      })
+      expect(document.getElementById('k-ses')?.hasAttribute('data-yer-tutucu')).toBe(false)
+      expect(document.querySelector('#k-olculer [data-olcu-cizim]')).not.toBeNull()
+      expect(seritteVar('Ölçüler')).toBe(true)
+      for (const id of ['k-hangisi', 'k-kesit', 'k-performans', 'k-aksesuar', 'k-ayrinti', 'k-sss']) expect(document.getElementById(id), id).toBeNull()
+      expect(seritteVar('Hangisi bana göre?')).toBe(false)
+    })
+
+    it('şalter kapalı (önizleme): bugünkü yer tutucular ve şerit bağlantıları yerinde', () => {
+      vi.stubEnv('VENTHUB_YAYIN', '')
+      ciz()
+      expect([...document.querySelectorAll('section[data-yer-tutucu]')].map((b) => b.id)).toEqual(VERISIZ_BOLUMLER)
+      for (const ad of ['Hangisi bana göre?', 'Ölçüler', 'Aksesuarlar']) expect(seritteVar(ad), ad).toBe(true)
+    })
+  })
+
   it('yer tutucu bölümler model listesini, süzgeci ve sayımı etkilemez (SR-36)', () => {
     ciz()
     expect(document.getElementById('k-modeller')?.textContent).toContain('2 model')
