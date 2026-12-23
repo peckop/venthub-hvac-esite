@@ -22,7 +22,7 @@ import { jsonbEsit } from './jsonb-esit.mjs'
 const BURASI = dirname(fileURLToPath(import.meta.url))
 export const TABLO = 'katalog_model_kademe'
 /** Yazılan kolonlar (iş anahtarı model_id + kademe_no dışında). */
-export const KOLONLAR = ['etiket_tr', 'etiket_en', 'guc_w', 'akim_a', 'devir_dk', 'debi_m3h', 'basinc_pa', 'ses_lp_dba', 'ses_lw', 'ses_lp', 'egri_pq', 'egri_pw', 'basinc_turu', 'kalite', 'kaynak', 'durum']
+export const KOLONLAR = ['etiket_tr', 'etiket_en', 'guc_w', 'akim_a', 'devir_dk', 'debi_m3h', 'basinc_pa', 'ses_lp_dba', 'ses_lp_mesafe_m', 'ses_lw', 'ses_lp', 'egri_pq', 'egri_pw', 'basinc_turu', 'kalite', 'kaynak', 'durum']
 /** Eğriye ait kolonlar: canlıda tek eğri `kademe_no = 1` satırında durur ve en yüksek hıza (10 V) aittir; paket onu 4. satıra taşır. */
 const EGRI = ['egri_pq', 'egri_pw', 'basinc_turu', 'kalite']
 const EN_YUKSEK = 4
