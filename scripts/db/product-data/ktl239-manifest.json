@@ -1,0 +1,2145 @@
+{
+ "paket": "ktl239",
+ "kart": "KTL-239",
+ "onay_karti": "OPS-849",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Nicotra Gebhardt DD serisi: 493-series-dd.pdf (Issue 1.3, Kasım 2012) ve Katalog-DDMB-DDM-DD-eng.pdf (İsveç sitesi, Haziran 2024); iki belge AYNI tablo verisini taşır (bağımsız doğrulama değil, aynı değer iki baskıda). Üretici Download Center 23 Aralık 2026: 493-series-dd.pdf listede yok, DD tabloları yalnız bu iki belgede.",
+ "not": "57 model iki belgede de bulundu; NIC-11905, NIC-11908, NIC-11909, NIC-11910 kaynakta yok (yazılmaz). Frekans yalnız kaynakta tek değer \"50\" olan modellere yazılır (\"50/60\" yazılmaz). Faz tablonun Phases sütunundan (1~ ya da 3~). Gerilim, debi, basınç, ses ve ölçüler pakette yok (kaynakta tek değer yok / tür belirsiz).",
+ "model_teknik": [
+  {
+   "sku": "NIC-61090R",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.9 ve Katalog-DDMB-DDM-DD-eng.pdf s.113",
+   "alinti": "* [A1/A2] 40 4 1~ 50/60 123 0.5 1280 // 2 450 IP32 B INT 70 6 1.2 B 61090R"
+  },
+  {
+   "sku": "NIC-61090R",
+   "alan": "ip_rating",
+   "deger": "IP32",
+   "kaynak": "493-series-dd.pdf s.9 ve Katalog-DDMB-DDM-DD-eng.pdf s.113",
+   "alinti": "* [A1/A2] 40 4 1~ 50/60 123 0.5 1280 // 2 450 IP32 B INT 70 6 1.2 B 61090R"
+  },
+  {
+   "sku": "NIC-61090R",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.9 ve Katalog-DDMB-DDM-DD-eng.pdf s.113",
+   "alinti": "* [A1/A2] 40 4 1~ 50/60 123 0.5 1280 // 2 450 IP32 B INT 70 6 1.2 B 61090R"
+  },
+  {
+   "sku": "NIC-61090R",
+   "alan": "weight_kg",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.9 ve Katalog-DDMB-DDM-DD-eng.pdf s.113",
+   "alinti": "* [A1/A2] 40 4 1~ 50/60 123 0.5 1280 // 2 450 IP32 B INT 70 6 1.2 B 61090R"
+  },
+  {
+   "sku": "NIC-61090R",
+   "alan": "absorbed_current_a",
+   "deger": 0.5,
+   "kaynak": "493-series-dd.pdf s.9 ve Katalog-DDMB-DDM-DD-eng.pdf s.113",
+   "alinti": "* [A1/A2] 40 4 1~ 50/60 123 0.5 1280 // 2 450 IP32 B INT 70 6 1.2 B 61090R"
+  },
+  {
+   "sku": "NIC-61090R",
+   "alan": "max_absorbed_power_w",
+   "deger": 123,
+   "kaynak": "493-series-dd.pdf s.9 ve Katalog-DDMB-DDM-DD-eng.pdf s.113",
+   "alinti": "* [A1/A2] 40 4 1~ 50/60 123 0.5 1280 // 2 450 IP32 B INT 70 6 1.2 B 61090R"
+  },
+  {
+   "sku": "NIC-6M06A6",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "* [I11/I12] 736 6 1~ 50/60 1500 6.5 930 // 20 450 IP20 F EXT 40 25 1.2 B 6M06A6"
+  },
+  {
+   "sku": "NIC-6M06A6",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "* [I11/I12] 736 6 1~ 50/60 1500 6.5 930 // 20 450 IP20 F EXT 40 25 1.2 B 6M06A6"
+  },
+  {
+   "sku": "NIC-6M06A6",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "* [I11/I12] 736 6 1~ 50/60 1500 6.5 930 // 20 450 IP20 F EXT 40 25 1.2 B 6M06A6"
+  },
+  {
+   "sku": "NIC-6M06A6",
+   "alan": "weight_kg",
+   "deger": 25,
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "* [I11/I12] 736 6 1~ 50/60 1500 6.5 930 // 20 450 IP20 F EXT 40 25 1.2 B 6M06A6"
+  },
+  {
+   "sku": "NIC-6M06A6",
+   "alan": "absorbed_current_a",
+   "deger": 6.5,
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "* [I11/I12] 736 6 1~ 50/60 1500 6.5 930 // 20 450 IP20 F EXT 40 25 1.2 B 6M06A6"
+  },
+  {
+   "sku": "NIC-6M06A6",
+   "alan": "max_absorbed_power_w",
+   "deger": 1500,
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "* [I11/I12] 736 6 1~ 50/60 1500 6.5 930 // 20 450 IP20 F EXT 40 25 1.2 B 6M06A6"
+  },
+  {
+   "sku": "NIC-6109C7",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C1] 1000 2 1~ 50 1804 7.6 2700 // 20 450 IP20 B INT 40 10 1.2 B 6109C7"
+  },
+  {
+   "sku": "NIC-6109C7",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C1] 1000 2 1~ 50 1804 7.6 2700 // 20 450 IP20 B INT 40 10 1.2 B 6109C7"
+  },
+  {
+   "sku": "NIC-6109C7",
+   "alan": "motor_poles",
+   "deger": 2,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C1] 1000 2 1~ 50 1804 7.6 2700 // 20 450 IP20 B INT 40 10 1.2 B 6109C7"
+  },
+  {
+   "sku": "NIC-6109C7",
+   "alan": "weight_kg",
+   "deger": 10,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C1] 1000 2 1~ 50 1804 7.6 2700 // 20 450 IP20 B INT 40 10 1.2 B 6109C7"
+  },
+  {
+   "sku": "NIC-6109C7",
+   "alan": "absorbed_current_a",
+   "deger": 7.6,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C1] 1000 2 1~ 50 1804 7.6 2700 // 20 450 IP20 B INT 40 10 1.2 B 6109C7"
+  },
+  {
+   "sku": "NIC-6109C7",
+   "alan": "max_absorbed_power_w",
+   "deger": 1804,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C1] 1000 2 1~ 50 1804 7.6 2700 // 20 450 IP20 B INT 40 10 1.2 B 6109C7"
+  },
+  {
+   "sku": "NIC-6109C7",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C1] 1000 2 1~ 50 1804 7.6 2700 // 20 450 IP20 B INT 40 10 1.2 B 6109C7"
+  },
+  {
+   "sku": "NIC-61099N",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(1) [I5] 1500 4 3~ 50 3489 5 1300 // IP20 F EXT 40 30 1.2 B 61099N"
+  },
+  {
+   "sku": "NIC-61099N",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(1) [I5] 1500 4 3~ 50 3489 5 1300 // IP20 F EXT 40 30 1.2 B 61099N"
+  },
+  {
+   "sku": "NIC-61099N",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(1) [I5] 1500 4 3~ 50 3489 5 1300 // IP20 F EXT 40 30 1.2 B 61099N"
+  },
+  {
+   "sku": "NIC-61099N",
+   "alan": "weight_kg",
+   "deger": 30,
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(1) [I5] 1500 4 3~ 50 3489 5 1300 // IP20 F EXT 40 30 1.2 B 61099N"
+  },
+  {
+   "sku": "NIC-61099N",
+   "alan": "absorbed_current_a",
+   "deger": 5,
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(1) [I5] 1500 4 3~ 50 3489 5 1300 // IP20 F EXT 40 30 1.2 B 61099N"
+  },
+  {
+   "sku": "NIC-61099N",
+   "alan": "max_absorbed_power_w",
+   "deger": 3489,
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(1) [I5] 1500 4 3~ 50 3489 5 1300 // IP20 F EXT 40 30 1.2 B 61099N"
+  },
+  {
+   "sku": "NIC-61099N",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(1) [I5] 1500 4 3~ 50 3489 5 1300 // IP20 F EXT 40 30 1.2 B 61099N"
+  },
+  {
+   "sku": "NIC-6109HE",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.15 ve Katalog-DDMB-DDM-DD-eng.pdf s.119",
+   "alinti": "(2) [D1/D2] 147 4 1~ 50/60 415 1.7 1290 // 6.3 450 IP32 F INT 40 9 1.2 B 6109HE"
+  },
+  {
+   "sku": "NIC-6109HE",
+   "alan": "ip_rating",
+   "deger": "IP32",
+   "kaynak": "493-series-dd.pdf s.15 ve Katalog-DDMB-DDM-DD-eng.pdf s.119",
+   "alinti": "(2) [D1/D2] 147 4 1~ 50/60 415 1.7 1290 // 6.3 450 IP32 F INT 40 9 1.2 B 6109HE"
+  },
+  {
+   "sku": "NIC-6109HE",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.15 ve Katalog-DDMB-DDM-DD-eng.pdf s.119",
+   "alinti": "(2) [D1/D2] 147 4 1~ 50/60 415 1.7 1290 // 6.3 450 IP32 F INT 40 9 1.2 B 6109HE"
+  },
+  {
+   "sku": "NIC-6109HE",
+   "alan": "weight_kg",
+   "deger": 9,
+   "kaynak": "493-series-dd.pdf s.15 ve Katalog-DDMB-DDM-DD-eng.pdf s.119",
+   "alinti": "(2) [D1/D2] 147 4 1~ 50/60 415 1.7 1290 // 6.3 450 IP32 F INT 40 9 1.2 B 6109HE"
+  },
+  {
+   "sku": "NIC-6109HE",
+   "alan": "absorbed_current_a",
+   "deger": 1.7,
+   "kaynak": "493-series-dd.pdf s.15 ve Katalog-DDMB-DDM-DD-eng.pdf s.119",
+   "alinti": "(2) [D1/D2] 147 4 1~ 50/60 415 1.7 1290 // 6.3 450 IP32 F INT 40 9 1.2 B 6109HE"
+  },
+  {
+   "sku": "NIC-6109HE",
+   "alan": "max_absorbed_power_w",
+   "deger": 415,
+   "kaynak": "493-series-dd.pdf s.15 ve Katalog-DDMB-DDM-DD-eng.pdf s.119",
+   "alinti": "(2) [D1/D2] 147 4 1~ 50/60 415 1.7 1290 // 6.3 450 IP32 F INT 40 9 1.2 B 6109HE"
+  },
+  {
+   "sku": "NIC-6M06L2",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.49 ve Katalog-DDMB-DDM-DD-eng.pdf s.153",
+   "alinti": "(2) [J9/J10] 590 6 1~ 50/60 1600 6.9 910 // 16 450 IP20 B INT 40 26 1.2 B 6M06L2"
+  },
+  {
+   "sku": "NIC-6M06L2",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.49 ve Katalog-DDMB-DDM-DD-eng.pdf s.153",
+   "alinti": "(2) [J9/J10] 590 6 1~ 50/60 1600 6.9 910 // 16 450 IP20 B INT 40 26 1.2 B 6M06L2"
+  },
+  {
+   "sku": "NIC-6M06L2",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.49 ve Katalog-DDMB-DDM-DD-eng.pdf s.153",
+   "alinti": "(2) [J9/J10] 590 6 1~ 50/60 1600 6.9 910 // 16 450 IP20 B INT 40 26 1.2 B 6M06L2"
+  },
+  {
+   "sku": "NIC-6M06L2",
+   "alan": "weight_kg",
+   "deger": 26,
+   "kaynak": "493-series-dd.pdf s.49 ve Katalog-DDMB-DDM-DD-eng.pdf s.153",
+   "alinti": "(2) [J9/J10] 590 6 1~ 50/60 1600 6.9 910 // 16 450 IP20 B INT 40 26 1.2 B 6M06L2"
+  },
+  {
+   "sku": "NIC-6M06L2",
+   "alan": "absorbed_current_a",
+   "deger": 6.9,
+   "kaynak": "493-series-dd.pdf s.49 ve Katalog-DDMB-DDM-DD-eng.pdf s.153",
+   "alinti": "(2) [J9/J10] 590 6 1~ 50/60 1600 6.9 910 // 16 450 IP20 B INT 40 26 1.2 B 6M06L2"
+  },
+  {
+   "sku": "NIC-6M06L2",
+   "alan": "max_absorbed_power_w",
+   "deger": 1600,
+   "kaynak": "493-series-dd.pdf s.49 ve Katalog-DDMB-DDM-DD-eng.pdf s.153",
+   "alinti": "(2) [J9/J10] 590 6 1~ 50/60 1600 6.9 910 // 16 450 IP20 B INT 40 26 1.2 B 6M06L2"
+  },
+  {
+   "sku": "NIC-6M0677",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.47 ve Katalog-DDMB-DDM-DD-eng.pdf s.151",
+   "alinti": "* [J3] 1300 6 3~ D/Y 50 1534 3.2 900 // IP44 B EXT 40 26 1.2 B 6M0677"
+  },
+  {
+   "sku": "NIC-6M0677",
+   "alan": "ip_rating",
+   "deger": "IP44",
+   "kaynak": "493-series-dd.pdf s.47 ve Katalog-DDMB-DDM-DD-eng.pdf s.151",
+   "alinti": "* [J3] 1300 6 3~ D/Y 50 1534 3.2 900 // IP44 B EXT 40 26 1.2 B 6M0677"
+  },
+  {
+   "sku": "NIC-6M0677",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.47 ve Katalog-DDMB-DDM-DD-eng.pdf s.151",
+   "alinti": "* [J3] 1300 6 3~ D/Y 50 1534 3.2 900 // IP44 B EXT 40 26 1.2 B 6M0677"
+  },
+  {
+   "sku": "NIC-6M0677",
+   "alan": "weight_kg",
+   "deger": 26,
+   "kaynak": "493-series-dd.pdf s.47 ve Katalog-DDMB-DDM-DD-eng.pdf s.151",
+   "alinti": "* [J3] 1300 6 3~ D/Y 50 1534 3.2 900 // IP44 B EXT 40 26 1.2 B 6M0677"
+  },
+  {
+   "sku": "NIC-6M0677",
+   "alan": "absorbed_current_a",
+   "deger": 3.2,
+   "kaynak": "493-series-dd.pdf s.47 ve Katalog-DDMB-DDM-DD-eng.pdf s.151",
+   "alinti": "* [J3] 1300 6 3~ D/Y 50 1534 3.2 900 // IP44 B EXT 40 26 1.2 B 6M0677"
+  },
+  {
+   "sku": "NIC-6M0677",
+   "alan": "max_absorbed_power_w",
+   "deger": 1534,
+   "kaynak": "493-series-dd.pdf s.47 ve Katalog-DDMB-DDM-DD-eng.pdf s.151",
+   "alinti": "* [J3] 1300 6 3~ D/Y 50 1534 3.2 900 // IP44 B EXT 40 26 1.2 B 6M0677"
+  },
+  {
+   "sku": "NIC-6M0677",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.47 ve Katalog-DDMB-DDM-DD-eng.pdf s.151",
+   "alinti": "* [J3] 1300 6 3~ D/Y 50 1534 3.2 900 // IP44 B EXT 40 26 1.2 B 6M0677"
+  },
+  {
+   "sku": "NIC-6109GH",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "(2) [C3] 900 2 1~ 50 1725 7.1 2600 // 20 450 IP20 F INT 40 10 1.2 B 6109GH"
+  },
+  {
+   "sku": "NIC-6109GH",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "(2) [C3] 900 2 1~ 50 1725 7.1 2600 // 20 450 IP20 F INT 40 10 1.2 B 6109GH"
+  },
+  {
+   "sku": "NIC-6109GH",
+   "alan": "motor_poles",
+   "deger": 2,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "(2) [C3] 900 2 1~ 50 1725 7.1 2600 // 20 450 IP20 F INT 40 10 1.2 B 6109GH"
+  },
+  {
+   "sku": "NIC-6109GH",
+   "alan": "weight_kg",
+   "deger": 10,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "(2) [C3] 900 2 1~ 50 1725 7.1 2600 // 20 450 IP20 F INT 40 10 1.2 B 6109GH"
+  },
+  {
+   "sku": "NIC-6109GH",
+   "alan": "absorbed_current_a",
+   "deger": 7.1,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "(2) [C3] 900 2 1~ 50 1725 7.1 2600 // 20 450 IP20 F INT 40 10 1.2 B 6109GH"
+  },
+  {
+   "sku": "NIC-6109GH",
+   "alan": "max_absorbed_power_w",
+   "deger": 1725,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "(2) [C3] 900 2 1~ 50 1725 7.1 2600 // 20 450 IP20 F INT 40 10 1.2 B 6109GH"
+  },
+  {
+   "sku": "NIC-6109GH",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "(2) [C3] 900 2 1~ 50 1725 7.1 2600 // 20 450 IP20 F INT 40 10 1.2 B 6109GH"
+  },
+  {
+   "sku": "NIC-6M06E4",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.19 ve Katalog-DDMB-DDM-DD-eng.pdf s.123",
+   "alinti": "(2) [E1/E2] 373 4 1~ 50/60 1047 5 1380 // 10 450 IP20 B INT 40 10 1.2 B 6M06E4"
+  },
+  {
+   "sku": "NIC-6M06E4",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.19 ve Katalog-DDMB-DDM-DD-eng.pdf s.123",
+   "alinti": "(2) [E1/E2] 373 4 1~ 50/60 1047 5 1380 // 10 450 IP20 B INT 40 10 1.2 B 6M06E4"
+  },
+  {
+   "sku": "NIC-6M06E4",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.19 ve Katalog-DDMB-DDM-DD-eng.pdf s.123",
+   "alinti": "(2) [E1/E2] 373 4 1~ 50/60 1047 5 1380 // 10 450 IP20 B INT 40 10 1.2 B 6M06E4"
+  },
+  {
+   "sku": "NIC-6M06E4",
+   "alan": "weight_kg",
+   "deger": 10,
+   "kaynak": "493-series-dd.pdf s.19 ve Katalog-DDMB-DDM-DD-eng.pdf s.123",
+   "alinti": "(2) [E1/E2] 373 4 1~ 50/60 1047 5 1380 // 10 450 IP20 B INT 40 10 1.2 B 6M06E4"
+  },
+  {
+   "sku": "NIC-6M06E4",
+   "alan": "absorbed_current_a",
+   "deger": 5,
+   "kaynak": "493-series-dd.pdf s.19 ve Katalog-DDMB-DDM-DD-eng.pdf s.123",
+   "alinti": "(2) [E1/E2] 373 4 1~ 50/60 1047 5 1380 // 10 450 IP20 B INT 40 10 1.2 B 6M06E4"
+  },
+  {
+   "sku": "NIC-6M06E4",
+   "alan": "max_absorbed_power_w",
+   "deger": 1047,
+   "kaynak": "493-series-dd.pdf s.19 ve Katalog-DDMB-DDM-DD-eng.pdf s.123",
+   "alinti": "(2) [E1/E2] 373 4 1~ 50/60 1047 5 1380 // 10 450 IP20 B INT 40 10 1.2 B 6M06E4"
+  },
+  {
+   "sku": "NIC-6109W2",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.55 ve Katalog-DDMB-DDM-DD-eng.pdf s.159",
+   "alinti": "(1) [L3] 2200 6 3~ D/Y 50 3877 7 900 // IP20 F NO 40 36 1.2 B 6109W2"
+  },
+  {
+   "sku": "NIC-6109W2",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.55 ve Katalog-DDMB-DDM-DD-eng.pdf s.159",
+   "alinti": "(1) [L3] 2200 6 3~ D/Y 50 3877 7 900 // IP20 F NO 40 36 1.2 B 6109W2"
+  },
+  {
+   "sku": "NIC-6109W2",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.55 ve Katalog-DDMB-DDM-DD-eng.pdf s.159",
+   "alinti": "(1) [L3] 2200 6 3~ D/Y 50 3877 7 900 // IP20 F NO 40 36 1.2 B 6109W2"
+  },
+  {
+   "sku": "NIC-6109W2",
+   "alan": "weight_kg",
+   "deger": 36,
+   "kaynak": "493-series-dd.pdf s.55 ve Katalog-DDMB-DDM-DD-eng.pdf s.159",
+   "alinti": "(1) [L3] 2200 6 3~ D/Y 50 3877 7 900 // IP20 F NO 40 36 1.2 B 6109W2"
+  },
+  {
+   "sku": "NIC-6109W2",
+   "alan": "absorbed_current_a",
+   "deger": 7,
+   "kaynak": "493-series-dd.pdf s.55 ve Katalog-DDMB-DDM-DD-eng.pdf s.159",
+   "alinti": "(1) [L3] 2200 6 3~ D/Y 50 3877 7 900 // IP20 F NO 40 36 1.2 B 6109W2"
+  },
+  {
+   "sku": "NIC-6109W2",
+   "alan": "max_absorbed_power_w",
+   "deger": 3877,
+   "kaynak": "493-series-dd.pdf s.55 ve Katalog-DDMB-DDM-DD-eng.pdf s.159",
+   "alinti": "(1) [L3] 2200 6 3~ D/Y 50 3877 7 900 // IP20 F NO 40 36 1.2 B 6109W2"
+  },
+  {
+   "sku": "NIC-6109W2",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.55 ve Katalog-DDMB-DDM-DD-eng.pdf s.159",
+   "alinti": "(1) [L3] 2200 6 3~ D/Y 50 3877 7 900 // IP20 F NO 40 36 1.2 B 6109W2"
+  },
+  {
+   "sku": "NIC-11907",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.35 ve Katalog-DDMB-DDM-DD-eng.pdf s.139",
+   "alinti": "* [H5] 550 4 1~ 50 1494 6.3 1370 // 16 450 IP20 F INT 40 15 1.2 B 6M061U"
+  },
+  {
+   "sku": "NIC-6M0662",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.29 ve Katalog-DDMB-DDM-DD-eng.pdf s.133",
+   "alinti": "* [F13/F14] 245 6 1~ 50/60 605 2.5 880 // 8 500 IP20 F INT 50 13 1.2 B 6M0662"
+  },
+  {
+   "sku": "NIC-6M0662",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.29 ve Katalog-DDMB-DDM-DD-eng.pdf s.133",
+   "alinti": "* [F13/F14] 245 6 1~ 50/60 605 2.5 880 // 8 500 IP20 F INT 50 13 1.2 B 6M0662"
+  },
+  {
+   "sku": "NIC-6M0662",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.29 ve Katalog-DDMB-DDM-DD-eng.pdf s.133",
+   "alinti": "* [F13/F14] 245 6 1~ 50/60 605 2.5 880 // 8 500 IP20 F INT 50 13 1.2 B 6M0662"
+  },
+  {
+   "sku": "NIC-6M0662",
+   "alan": "weight_kg",
+   "deger": 13,
+   "kaynak": "493-series-dd.pdf s.29 ve Katalog-DDMB-DDM-DD-eng.pdf s.133",
+   "alinti": "* [F13/F14] 245 6 1~ 50/60 605 2.5 880 // 8 500 IP20 F INT 50 13 1.2 B 6M0662"
+  },
+  {
+   "sku": "NIC-6M0662",
+   "alan": "absorbed_current_a",
+   "deger": 2.5,
+   "kaynak": "493-series-dd.pdf s.29 ve Katalog-DDMB-DDM-DD-eng.pdf s.133",
+   "alinti": "* [F13/F14] 245 6 1~ 50/60 605 2.5 880 // 8 500 IP20 F INT 50 13 1.2 B 6M0662"
+  },
+  {
+   "sku": "NIC-6M0662",
+   "alan": "max_absorbed_power_w",
+   "deger": 605,
+   "kaynak": "493-series-dd.pdf s.29 ve Katalog-DDMB-DDM-DD-eng.pdf s.133",
+   "alinti": "* [F13/F14] 245 6 1~ 50/60 605 2.5 880 // 8 500 IP20 F INT 50 13 1.2 B 6M0662"
+  },
+  {
+   "sku": "NIC-6M0656",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "* [I15] 1300 6 3~ D/Y 50 1617 3.3 900 // IP44 EXT 40 25 1.2 B 6M0656"
+  },
+  {
+   "sku": "NIC-6M0656",
+   "alan": "ip_rating",
+   "deger": "IP44",
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "* [I15] 1300 6 3~ D/Y 50 1617 3.3 900 // IP44 EXT 40 25 1.2 B 6M0656"
+  },
+  {
+   "sku": "NIC-6M0656",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "* [I15] 1300 6 3~ D/Y 50 1617 3.3 900 // IP44 EXT 40 25 1.2 B 6M0656"
+  },
+  {
+   "sku": "NIC-6M0656",
+   "alan": "weight_kg",
+   "deger": 1.2,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "* [I15] 1300 6 3~ D/Y 50 1617 3.3 900 // IP44 EXT 40 25 1.2 B 6M0656"
+  },
+  {
+   "sku": "NIC-6M0656",
+   "alan": "absorbed_current_a",
+   "deger": 3.3,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "* [I15] 1300 6 3~ D/Y 50 1617 3.3 900 // IP44 EXT 40 25 1.2 B 6M0656"
+  },
+  {
+   "sku": "NIC-6M0656",
+   "alan": "max_absorbed_power_w",
+   "deger": 1617,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "* [I15] 1300 6 3~ D/Y 50 1617 3.3 900 // IP44 EXT 40 25 1.2 B 6M0656"
+  },
+  {
+   "sku": "NIC-6M0656",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "* [I15] 1300 6 3~ D/Y 50 1617 3.3 900 // IP44 EXT 40 25 1.2 B 6M0656"
+  },
+  {
+   "sku": "NIC-6M0308",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F11/F12] 147 6 1~ 50/60 438 2 825 // 5 500 IP20 F EXT 40 11 1.2 B 6M0308"
+  },
+  {
+   "sku": "NIC-6M0308",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F11/F12] 147 6 1~ 50/60 438 2 825 // 5 500 IP20 F EXT 40 11 1.2 B 6M0308"
+  },
+  {
+   "sku": "NIC-6M0308",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F11/F12] 147 6 1~ 50/60 438 2 825 // 5 500 IP20 F EXT 40 11 1.2 B 6M0308"
+  },
+  {
+   "sku": "NIC-6M0308",
+   "alan": "weight_kg",
+   "deger": 11,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F11/F12] 147 6 1~ 50/60 438 2 825 // 5 500 IP20 F EXT 40 11 1.2 B 6M0308"
+  },
+  {
+   "sku": "NIC-6M0308",
+   "alan": "absorbed_current_a",
+   "deger": 2,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F11/F12] 147 6 1~ 50/60 438 2 825 // 5 500 IP20 F EXT 40 11 1.2 B 6M0308"
+  },
+  {
+   "sku": "NIC-6M0308",
+   "alan": "max_absorbed_power_w",
+   "deger": 438,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F11/F12] 147 6 1~ 50/60 438 2 825 // 5 500 IP20 F EXT 40 11 1.2 B 6M0308"
+  },
+  {
+   "sku": "NIC-11916",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.35 ve Katalog-DDMB-DDM-DD-eng.pdf s.139",
+   "alinti": "(2) [H3] 373 4 1~ 50 1141 4.8 1380 // 12.5 450 IP20 F INT 40 15 1.2 B 6M0627"
+  },
+  {
+   "sku": "NIC-6M0314",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(1) [H9/H10] 245 6 1~ 50/60 643 2.8 850 // 8 450 IP20 F INT 40 15 1.2 B 6M0314"
+  },
+  {
+   "sku": "NIC-6M0314",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(1) [H9/H10] 245 6 1~ 50/60 643 2.8 850 // 8 450 IP20 F INT 40 15 1.2 B 6M0314"
+  },
+  {
+   "sku": "NIC-6M0314",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(1) [H9/H10] 245 6 1~ 50/60 643 2.8 850 // 8 450 IP20 F INT 40 15 1.2 B 6M0314"
+  },
+  {
+   "sku": "NIC-6M0314",
+   "alan": "weight_kg",
+   "deger": 15,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(1) [H9/H10] 245 6 1~ 50/60 643 2.8 850 // 8 450 IP20 F INT 40 15 1.2 B 6M0314"
+  },
+  {
+   "sku": "NIC-6M0314",
+   "alan": "absorbed_current_a",
+   "deger": 2.8,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(1) [H9/H10] 245 6 1~ 50/60 643 2.8 850 // 8 450 IP20 F INT 40 15 1.2 B 6M0314"
+  },
+  {
+   "sku": "NIC-6M0314",
+   "alan": "max_absorbed_power_w",
+   "deger": 643,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(1) [H9/H10] 245 6 1~ 50/60 643 2.8 850 // 8 450 IP20 F INT 40 15 1.2 B 6M0314"
+  },
+  {
+   "sku": "NIC-6M06L4",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "(2) [I9/I10] 590 6 1~ 50/60 1608 6.8 910 // 16 450 IP20 B INT 40 25 1.2 B 6M06L4"
+  },
+  {
+   "sku": "NIC-6M06L4",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "(2) [I9/I10] 590 6 1~ 50/60 1608 6.8 910 // 16 450 IP20 B INT 40 25 1.2 B 6M06L4"
+  },
+  {
+   "sku": "NIC-6M06L4",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "(2) [I9/I10] 590 6 1~ 50/60 1608 6.8 910 // 16 450 IP20 B INT 40 25 1.2 B 6M06L4"
+  },
+  {
+   "sku": "NIC-6M06L4",
+   "alan": "weight_kg",
+   "deger": 25,
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "(2) [I9/I10] 590 6 1~ 50/60 1608 6.8 910 // 16 450 IP20 B INT 40 25 1.2 B 6M06L4"
+  },
+  {
+   "sku": "NIC-6M06L4",
+   "alan": "absorbed_current_a",
+   "deger": 6.8,
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "(2) [I9/I10] 590 6 1~ 50/60 1608 6.8 910 // 16 450 IP20 B INT 40 25 1.2 B 6M06L4"
+  },
+  {
+   "sku": "NIC-6M06L4",
+   "alan": "max_absorbed_power_w",
+   "deger": 1608,
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "(2) [I9/I10] 590 6 1~ 50/60 1608 6.8 910 // 16 450 IP20 B INT 40 25 1.2 B 6M06L4"
+  },
+  {
+   "sku": "NIC-610303",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "(2) [D7/D8] 62 6 1~ 50/60 226 1 900 // 4 450 IP20 B INT 50 7 1.2 B 610303"
+  },
+  {
+   "sku": "NIC-610303",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "(2) [D7/D8] 62 6 1~ 50/60 226 1 900 // 4 450 IP20 B INT 50 7 1.2 B 610303"
+  },
+  {
+   "sku": "NIC-610303",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "(2) [D7/D8] 62 6 1~ 50/60 226 1 900 // 4 450 IP20 B INT 50 7 1.2 B 610303"
+  },
+  {
+   "sku": "NIC-610303",
+   "alan": "weight_kg",
+   "deger": 7,
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "(2) [D7/D8] 62 6 1~ 50/60 226 1 900 // 4 450 IP20 B INT 50 7 1.2 B 610303"
+  },
+  {
+   "sku": "NIC-610303",
+   "alan": "absorbed_current_a",
+   "deger": 1,
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "(2) [D7/D8] 62 6 1~ 50/60 226 1 900 // 4 450 IP20 B INT 50 7 1.2 B 610303"
+  },
+  {
+   "sku": "NIC-610303",
+   "alan": "max_absorbed_power_w",
+   "deger": 226,
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "(2) [D7/D8] 62 6 1~ 50/60 226 1 900 // 4 450 IP20 B INT 50 7 1.2 B 610303"
+  },
+  {
+   "sku": "NIC-6M0652",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "(2) [G1] 373 4 1~ 50 1163 4.8 1380 // 12.5 450 IP20 F INT 40 13 1.2 B 6M0652"
+  },
+  {
+   "sku": "NIC-6M0652",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "(2) [G1] 373 4 1~ 50 1163 4.8 1380 // 12.5 450 IP20 F INT 40 13 1.2 B 6M0652"
+  },
+  {
+   "sku": "NIC-6M0652",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "(2) [G1] 373 4 1~ 50 1163 4.8 1380 // 12.5 450 IP20 F INT 40 13 1.2 B 6M0652"
+  },
+  {
+   "sku": "NIC-6M0652",
+   "alan": "weight_kg",
+   "deger": 13,
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "(2) [G1] 373 4 1~ 50 1163 4.8 1380 // 12.5 450 IP20 F INT 40 13 1.2 B 6M0652"
+  },
+  {
+   "sku": "NIC-6M0652",
+   "alan": "absorbed_current_a",
+   "deger": 4.8,
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "(2) [G1] 373 4 1~ 50 1163 4.8 1380 // 12.5 450 IP20 F INT 40 13 1.2 B 6M0652"
+  },
+  {
+   "sku": "NIC-6M0652",
+   "alan": "max_absorbed_power_w",
+   "deger": 1163,
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "(2) [G1] 373 4 1~ 50 1163 4.8 1380 // 12.5 450 IP20 F INT 40 13 1.2 B 6M0652"
+  },
+  {
+   "sku": "NIC-6M0652",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "(2) [G1] 373 4 1~ 50 1163 4.8 1380 // 12.5 450 IP20 F INT 40 13 1.2 B 6M0652"
+  },
+  {
+   "sku": "NIC-6M0667",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.23 ve Katalog-DDMB-DDM-DD-eng.pdf s.127",
+   "alinti": "* [E11/E12] 245 6 1~ 50/60 563 2.6 880 // 8 500 IP20 F INT 40 10 1.2 B 6M0667"
+  },
+  {
+   "sku": "NIC-6M0667",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.23 ve Katalog-DDMB-DDM-DD-eng.pdf s.127",
+   "alinti": "* [E11/E12] 245 6 1~ 50/60 563 2.6 880 // 8 500 IP20 F INT 40 10 1.2 B 6M0667"
+  },
+  {
+   "sku": "NIC-6M0667",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.23 ve Katalog-DDMB-DDM-DD-eng.pdf s.127",
+   "alinti": "* [E11/E12] 245 6 1~ 50/60 563 2.6 880 // 8 500 IP20 F INT 40 10 1.2 B 6M0667"
+  },
+  {
+   "sku": "NIC-6M0667",
+   "alan": "weight_kg",
+   "deger": 10,
+   "kaynak": "493-series-dd.pdf s.23 ve Katalog-DDMB-DDM-DD-eng.pdf s.127",
+   "alinti": "* [E11/E12] 245 6 1~ 50/60 563 2.6 880 // 8 500 IP20 F INT 40 10 1.2 B 6M0667"
+  },
+  {
+   "sku": "NIC-6M0667",
+   "alan": "absorbed_current_a",
+   "deger": 2.6,
+   "kaynak": "493-series-dd.pdf s.23 ve Katalog-DDMB-DDM-DD-eng.pdf s.127",
+   "alinti": "* [E11/E12] 245 6 1~ 50/60 563 2.6 880 // 8 500 IP20 F INT 40 10 1.2 B 6M0667"
+  },
+  {
+   "sku": "NIC-6M0667",
+   "alan": "max_absorbed_power_w",
+   "deger": 563,
+   "kaynak": "493-series-dd.pdf s.23 ve Katalog-DDMB-DDM-DD-eng.pdf s.127",
+   "alinti": "* [E11/E12] 245 6 1~ 50/60 563 2.6 880 // 8 500 IP20 F INT 40 10 1.2 B 6M0667"
+  },
+  {
+   "sku": "NIC-6M0306",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E9/E10] 147 6 1~ 50/60 406 1.8 825 // 5 500 IP20 F EXT 40 10 1.2 B 6M0306"
+  },
+  {
+   "sku": "NIC-6M0306",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E9/E10] 147 6 1~ 50/60 406 1.8 825 // 5 500 IP20 F EXT 40 10 1.2 B 6M0306"
+  },
+  {
+   "sku": "NIC-6M0306",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E9/E10] 147 6 1~ 50/60 406 1.8 825 // 5 500 IP20 F EXT 40 10 1.2 B 6M0306"
+  },
+  {
+   "sku": "NIC-6M0306",
+   "alan": "weight_kg",
+   "deger": 10,
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E9/E10] 147 6 1~ 50/60 406 1.8 825 // 5 500 IP20 F EXT 40 10 1.2 B 6M0306"
+  },
+  {
+   "sku": "NIC-6M0306",
+   "alan": "absorbed_current_a",
+   "deger": 1.8,
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E9/E10] 147 6 1~ 50/60 406 1.8 825 // 5 500 IP20 F EXT 40 10 1.2 B 6M0306"
+  },
+  {
+   "sku": "NIC-6M0306",
+   "alan": "max_absorbed_power_w",
+   "deger": 406,
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E9/E10] 147 6 1~ 50/60 406 1.8 825 // 5 500 IP20 F EXT 40 10 1.2 B 6M0306"
+  },
+  {
+   "sku": "NIC-6109Y8",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "(2) [B1/B2] 92 4 1~ 50/60 369 1.6 1280 // 4 450 IP20 B INT 60 5 1.2 B 6109Y8"
+  },
+  {
+   "sku": "NIC-6109Y8",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "(2) [B1/B2] 92 4 1~ 50/60 369 1.6 1280 // 4 450 IP20 B INT 60 5 1.2 B 6109Y8"
+  },
+  {
+   "sku": "NIC-6109Y8",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "(2) [B1/B2] 92 4 1~ 50/60 369 1.6 1280 // 4 450 IP20 B INT 60 5 1.2 B 6109Y8"
+  },
+  {
+   "sku": "NIC-6109Y8",
+   "alan": "weight_kg",
+   "deger": 5,
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "(2) [B1/B2] 92 4 1~ 50/60 369 1.6 1280 // 4 450 IP20 B INT 60 5 1.2 B 6109Y8"
+  },
+  {
+   "sku": "NIC-6109Y8",
+   "alan": "absorbed_current_a",
+   "deger": 1.6,
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "(2) [B1/B2] 92 4 1~ 50/60 369 1.6 1280 // 4 450 IP20 B INT 60 5 1.2 B 6109Y8"
+  },
+  {
+   "sku": "NIC-6109Y8",
+   "alan": "max_absorbed_power_w",
+   "deger": 369,
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "(2) [B1/B2] 92 4 1~ 50/60 369 1.6 1280 // 4 450 IP20 B INT 60 5 1.2 B 6109Y8"
+  },
+  {
+   "sku": "NIC-6M09CU",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.35 ve Katalog-DDMB-DDM-DD-eng.pdf s.139",
+   "alinti": "(2) [H1] 550 4 1~ 50 1238 5.1 1200 // 16 500 IP44 F EXT 40 15 1.2 B 6M09CU"
+  },
+  {
+   "sku": "NIC-6M09CU",
+   "alan": "ip_rating",
+   "deger": "IP44",
+   "kaynak": "493-series-dd.pdf s.35 ve Katalog-DDMB-DDM-DD-eng.pdf s.139",
+   "alinti": "(2) [H1] 550 4 1~ 50 1238 5.1 1200 // 16 500 IP44 F EXT 40 15 1.2 B 6M09CU"
+  },
+  {
+   "sku": "NIC-6M09CU",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.35 ve Katalog-DDMB-DDM-DD-eng.pdf s.139",
+   "alinti": "(2) [H1] 550 4 1~ 50 1238 5.1 1200 // 16 500 IP44 F EXT 40 15 1.2 B 6M09CU"
+  },
+  {
+   "sku": "NIC-6M09CU",
+   "alan": "weight_kg",
+   "deger": 15,
+   "kaynak": "493-series-dd.pdf s.35 ve Katalog-DDMB-DDM-DD-eng.pdf s.139",
+   "alinti": "(2) [H1] 550 4 1~ 50 1238 5.1 1200 // 16 500 IP44 F EXT 40 15 1.2 B 6M09CU"
+  },
+  {
+   "sku": "NIC-6M09CU",
+   "alan": "absorbed_current_a",
+   "deger": 5.1,
+   "kaynak": "493-series-dd.pdf s.35 ve Katalog-DDMB-DDM-DD-eng.pdf s.139",
+   "alinti": "(2) [H1] 550 4 1~ 50 1238 5.1 1200 // 16 500 IP44 F EXT 40 15 1.2 B 6M09CU"
+  },
+  {
+   "sku": "NIC-6M09CU",
+   "alan": "max_absorbed_power_w",
+   "deger": 1238,
+   "kaynak": "493-series-dd.pdf s.35 ve Katalog-DDMB-DDM-DD-eng.pdf s.139",
+   "alinti": "(2) [H1] 550 4 1~ 50 1238 5.1 1200 // 16 500 IP44 F EXT 40 15 1.2 B 6M09CU"
+  },
+  {
+   "sku": "NIC-6M09CU",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.35 ve Katalog-DDMB-DDM-DD-eng.pdf s.139",
+   "alinti": "(2) [H1] 550 4 1~ 50 1238 5.1 1200 // 16 500 IP44 F EXT 40 15 1.2 B 6M09CU"
+  },
+  {
+   "sku": "NIC-6M09Y3",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "* [G3/G4] 1500 4 3~ D/Y 50/60 2509 4.7 1360 // IP20 B EXT 40 22 1.2 B 6M09Y3"
+  },
+  {
+   "sku": "NIC-6M09Y3",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "* [G3/G4] 1500 4 3~ D/Y 50/60 2509 4.7 1360 // IP20 B EXT 40 22 1.2 B 6M09Y3"
+  },
+  {
+   "sku": "NIC-6M09Y3",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "* [G3/G4] 1500 4 3~ D/Y 50/60 2509 4.7 1360 // IP20 B EXT 40 22 1.2 B 6M09Y3"
+  },
+  {
+   "sku": "NIC-6M09Y3",
+   "alan": "weight_kg",
+   "deger": 22,
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "* [G3/G4] 1500 4 3~ D/Y 50/60 2509 4.7 1360 // IP20 B EXT 40 22 1.2 B 6M09Y3"
+  },
+  {
+   "sku": "NIC-6M09Y3",
+   "alan": "absorbed_current_a",
+   "deger": 4.7,
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "* [G3/G4] 1500 4 3~ D/Y 50/60 2509 4.7 1360 // IP20 B EXT 40 22 1.2 B 6M09Y3"
+  },
+  {
+   "sku": "NIC-6M09Y3",
+   "alan": "max_absorbed_power_w",
+   "deger": 2509,
+   "kaynak": "493-series-dd.pdf s.31 ve Katalog-DDMB-DDM-DD-eng.pdf s.135",
+   "alinti": "* [G3/G4] 1500 4 3~ D/Y 50/60 2509 4.7 1360 // IP20 B EXT 40 22 1.2 B 6M09Y3"
+  },
+  {
+   "sku": "NIC-6106Z6",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "* [D11/D12] 147 6 1~ 50/60 271 1.2 860 // 5 500 IP32 B INT 40 7 1.2 B 6106Z6"
+  },
+  {
+   "sku": "NIC-6106Z6",
+   "alan": "ip_rating",
+   "deger": "IP32",
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "* [D11/D12] 147 6 1~ 50/60 271 1.2 860 // 5 500 IP32 B INT 40 7 1.2 B 6106Z6"
+  },
+  {
+   "sku": "NIC-6106Z6",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "* [D11/D12] 147 6 1~ 50/60 271 1.2 860 // 5 500 IP32 B INT 40 7 1.2 B 6106Z6"
+  },
+  {
+   "sku": "NIC-6106Z6",
+   "alan": "weight_kg",
+   "deger": 7,
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "* [D11/D12] 147 6 1~ 50/60 271 1.2 860 // 5 500 IP32 B INT 40 7 1.2 B 6106Z6"
+  },
+  {
+   "sku": "NIC-6106Z6",
+   "alan": "absorbed_current_a",
+   "deger": 1.2,
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "* [D11/D12] 147 6 1~ 50/60 271 1.2 860 // 5 500 IP32 B INT 40 7 1.2 B 6106Z6"
+  },
+  {
+   "sku": "NIC-6106Z6",
+   "alan": "max_absorbed_power_w",
+   "deger": 271,
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "* [D11/D12] 147 6 1~ 50/60 271 1.2 860 // 5 500 IP32 B INT 40 7 1.2 B 6106Z6"
+  },
+  {
+   "sku": "NIC-61099Z",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(2)/(3) [J15/J16] 1100 6 3~ D/Y 50/60 2513 4.9 920 // IP20 F EXT 40 28 1.2 B 61099Z"
+  },
+  {
+   "sku": "NIC-61099Z",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(2)/(3) [J15/J16] 1100 6 3~ D/Y 50/60 2513 4.9 920 // IP20 F EXT 40 28 1.2 B 61099Z"
+  },
+  {
+   "sku": "NIC-61099Z",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(2)/(3) [J15/J16] 1100 6 3~ D/Y 50/60 2513 4.9 920 // IP20 F EXT 40 28 1.2 B 61099Z"
+  },
+  {
+   "sku": "NIC-61099Z",
+   "alan": "weight_kg",
+   "deger": 28,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(2)/(3) [J15/J16] 1100 6 3~ D/Y 50/60 2513 4.9 920 // IP20 F EXT 40 28 1.2 B 61099Z"
+  },
+  {
+   "sku": "NIC-61099Z",
+   "alan": "absorbed_current_a",
+   "deger": 4.9,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(2)/(3) [J15/J16] 1100 6 3~ D/Y 50/60 2513 4.9 920 // IP20 F EXT 40 28 1.2 B 61099Z"
+  },
+  {
+   "sku": "NIC-61099Z",
+   "alan": "max_absorbed_power_w",
+   "deger": 2513,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(2)/(3) [J15/J16] 1100 6 3~ D/Y 50/60 2513 4.9 920 // IP20 F EXT 40 28 1.2 B 61099Z"
+  },
+  {
+   "sku": "NIC-6M0648",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.33 ve Katalog-DDMB-DDM-DD-eng.pdf s.137",
+   "alinti": "* [G7/G8] 245 6 1~ 50/60 625 2.6 880 // 8 500 IP20 F INT 40 13 1.2 B 6M0648"
+  },
+  {
+   "sku": "NIC-6M0648",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.33 ve Katalog-DDMB-DDM-DD-eng.pdf s.137",
+   "alinti": "* [G7/G8] 245 6 1~ 50/60 625 2.6 880 // 8 500 IP20 F INT 40 13 1.2 B 6M0648"
+  },
+  {
+   "sku": "NIC-6M0648",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.33 ve Katalog-DDMB-DDM-DD-eng.pdf s.137",
+   "alinti": "* [G7/G8] 245 6 1~ 50/60 625 2.6 880 // 8 500 IP20 F INT 40 13 1.2 B 6M0648"
+  },
+  {
+   "sku": "NIC-6M0648",
+   "alan": "weight_kg",
+   "deger": 13,
+   "kaynak": "493-series-dd.pdf s.33 ve Katalog-DDMB-DDM-DD-eng.pdf s.137",
+   "alinti": "* [G7/G8] 245 6 1~ 50/60 625 2.6 880 // 8 500 IP20 F INT 40 13 1.2 B 6M0648"
+  },
+  {
+   "sku": "NIC-6M0648",
+   "alan": "absorbed_current_a",
+   "deger": 2.6,
+   "kaynak": "493-series-dd.pdf s.33 ve Katalog-DDMB-DDM-DD-eng.pdf s.137",
+   "alinti": "* [G7/G8] 245 6 1~ 50/60 625 2.6 880 // 8 500 IP20 F INT 40 13 1.2 B 6M0648"
+  },
+  {
+   "sku": "NIC-6M0648",
+   "alan": "max_absorbed_power_w",
+   "deger": 625,
+   "kaynak": "493-series-dd.pdf s.33 ve Katalog-DDMB-DDM-DD-eng.pdf s.137",
+   "alinti": "* [G7/G8] 245 6 1~ 50/60 625 2.6 880 // 8 500 IP20 F INT 40 13 1.2 B 6M0648"
+  },
+  {
+   "sku": "NIC-6M0312",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.33 ve Katalog-DDMB-DDM-DD-eng.pdf s.137",
+   "alinti": "(1) [G5/G6] 245 6 1~ 50/60 591 2.6 850 // 8 450 IP20 F INT 60 13 1.2 B 6M0312"
+  },
+  {
+   "sku": "NIC-6M0312",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.33 ve Katalog-DDMB-DDM-DD-eng.pdf s.137",
+   "alinti": "(1) [G5/G6] 245 6 1~ 50/60 591 2.6 850 // 8 450 IP20 F INT 60 13 1.2 B 6M0312"
+  },
+  {
+   "sku": "NIC-6M0312",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.33 ve Katalog-DDMB-DDM-DD-eng.pdf s.137",
+   "alinti": "(1) [G5/G6] 245 6 1~ 50/60 591 2.6 850 // 8 450 IP20 F INT 60 13 1.2 B 6M0312"
+  },
+  {
+   "sku": "NIC-6M0312",
+   "alan": "weight_kg",
+   "deger": 13,
+   "kaynak": "493-series-dd.pdf s.33 ve Katalog-DDMB-DDM-DD-eng.pdf s.137",
+   "alinti": "(1) [G5/G6] 245 6 1~ 50/60 591 2.6 850 // 8 450 IP20 F INT 60 13 1.2 B 6M0312"
+  },
+  {
+   "sku": "NIC-6M0312",
+   "alan": "absorbed_current_a",
+   "deger": 2.6,
+   "kaynak": "493-series-dd.pdf s.33 ve Katalog-DDMB-DDM-DD-eng.pdf s.137",
+   "alinti": "(1) [G5/G6] 245 6 1~ 50/60 591 2.6 850 // 8 450 IP20 F INT 60 13 1.2 B 6M0312"
+  },
+  {
+   "sku": "NIC-6M0312",
+   "alan": "max_absorbed_power_w",
+   "deger": 591,
+   "kaynak": "493-series-dd.pdf s.33 ve Katalog-DDMB-DDM-DD-eng.pdf s.137",
+   "alinti": "(1) [G5/G6] 245 6 1~ 50/60 591 2.6 850 // 8 450 IP20 F INT 60 13 1.2 B 6M0312"
+  },
+  {
+   "sku": "NIC-11921",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.47 ve Katalog-DDMB-DDM-DD-eng.pdf s.151",
+   "alinti": "(1) [J1] 1500 4 3~ 50 3863 5.4 1300 // IP20 F EXT 40 29 1.2 B 61090P"
+  },
+  {
+   "sku": "NIC-6M09HF",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E7] 245 6 1~ 50 454 2.1 850 // 8 500 IP32 F INT 40 12 1.2 B 6M09HF"
+  },
+  {
+   "sku": "NIC-6M09HF",
+   "alan": "ip_rating",
+   "deger": "IP32",
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E7] 245 6 1~ 50 454 2.1 850 // 8 500 IP32 F INT 40 12 1.2 B 6M09HF"
+  },
+  {
+   "sku": "NIC-6M09HF",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E7] 245 6 1~ 50 454 2.1 850 // 8 500 IP32 F INT 40 12 1.2 B 6M09HF"
+  },
+  {
+   "sku": "NIC-6M09HF",
+   "alan": "weight_kg",
+   "deger": 12,
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E7] 245 6 1~ 50 454 2.1 850 // 8 500 IP32 F INT 40 12 1.2 B 6M09HF"
+  },
+  {
+   "sku": "NIC-6M09HF",
+   "alan": "absorbed_current_a",
+   "deger": 2.1,
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E7] 245 6 1~ 50 454 2.1 850 // 8 500 IP32 F INT 40 12 1.2 B 6M09HF"
+  },
+  {
+   "sku": "NIC-6M09HF",
+   "alan": "max_absorbed_power_w",
+   "deger": 454,
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E7] 245 6 1~ 50 454 2.1 850 // 8 500 IP32 F INT 40 12 1.2 B 6M09HF"
+  },
+  {
+   "sku": "NIC-6M09HF",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.21 ve Katalog-DDMB-DDM-DD-eng.pdf s.125",
+   "alinti": "(1) [E7] 245 6 1~ 50 454 2.1 850 // 8 500 IP32 F INT 40 12 1.2 B 6M09HF"
+  },
+  {
+   "sku": "NIC-6M0687",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(2) [H11] 245 6 1~ 50 551 2.6 830 // 8 450 IP44 B INT 40 15 1.2 B 6M0687"
+  },
+  {
+   "sku": "NIC-6M0687",
+   "alan": "ip_rating",
+   "deger": "IP44",
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(2) [H11] 245 6 1~ 50 551 2.6 830 // 8 450 IP44 B INT 40 15 1.2 B 6M0687"
+  },
+  {
+   "sku": "NIC-6M0687",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(2) [H11] 245 6 1~ 50 551 2.6 830 // 8 450 IP44 B INT 40 15 1.2 B 6M0687"
+  },
+  {
+   "sku": "NIC-6M0687",
+   "alan": "weight_kg",
+   "deger": 15,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(2) [H11] 245 6 1~ 50 551 2.6 830 // 8 450 IP44 B INT 40 15 1.2 B 6M0687"
+  },
+  {
+   "sku": "NIC-6M0687",
+   "alan": "absorbed_current_a",
+   "deger": 2.6,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(2) [H11] 245 6 1~ 50 551 2.6 830 // 8 450 IP44 B INT 40 15 1.2 B 6M0687"
+  },
+  {
+   "sku": "NIC-6M0687",
+   "alan": "max_absorbed_power_w",
+   "deger": 551,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(2) [H11] 245 6 1~ 50 551 2.6 830 // 8 450 IP44 B INT 40 15 1.2 B 6M0687"
+  },
+  {
+   "sku": "NIC-6M0687",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(2) [H11] 245 6 1~ 50 551 2.6 830 // 8 450 IP44 B INT 40 15 1.2 B 6M0687"
+  },
+  {
+   "sku": "NIC-61096X",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.53 ve Katalog-DDMB-DDM-DD-eng.pdf s.157",
+   "alinti": "(2) [K3] 2200 6 3~ D/Y 50 3621 6.5 900 // IP20 F EXT 40 25 1.2 B 61096X"
+  },
+  {
+   "sku": "NIC-61096X",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.53 ve Katalog-DDMB-DDM-DD-eng.pdf s.157",
+   "alinti": "(2) [K3] 2200 6 3~ D/Y 50 3621 6.5 900 // IP20 F EXT 40 25 1.2 B 61096X"
+  },
+  {
+   "sku": "NIC-61096X",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.53 ve Katalog-DDMB-DDM-DD-eng.pdf s.157",
+   "alinti": "(2) [K3] 2200 6 3~ D/Y 50 3621 6.5 900 // IP20 F EXT 40 25 1.2 B 61096X"
+  },
+  {
+   "sku": "NIC-61096X",
+   "alan": "weight_kg",
+   "deger": 25,
+   "kaynak": "493-series-dd.pdf s.53 ve Katalog-DDMB-DDM-DD-eng.pdf s.157",
+   "alinti": "(2) [K3] 2200 6 3~ D/Y 50 3621 6.5 900 // IP20 F EXT 40 25 1.2 B 61096X"
+  },
+  {
+   "sku": "NIC-61096X",
+   "alan": "absorbed_current_a",
+   "deger": 6.5,
+   "kaynak": "493-series-dd.pdf s.53 ve Katalog-DDMB-DDM-DD-eng.pdf s.157",
+   "alinti": "(2) [K3] 2200 6 3~ D/Y 50 3621 6.5 900 // IP20 F EXT 40 25 1.2 B 61096X"
+  },
+  {
+   "sku": "NIC-61096X",
+   "alan": "max_absorbed_power_w",
+   "deger": 3621,
+   "kaynak": "493-series-dd.pdf s.53 ve Katalog-DDMB-DDM-DD-eng.pdf s.157",
+   "alinti": "(2) [K3] 2200 6 3~ D/Y 50 3621 6.5 900 // IP20 F EXT 40 25 1.2 B 61096X"
+  },
+  {
+   "sku": "NIC-61096X",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.53 ve Katalog-DDMB-DDM-DD-eng.pdf s.157",
+   "alinti": "(2) [K3] 2200 6 3~ D/Y 50 3621 6.5 900 // IP20 F EXT 40 25 1.2 B 61096X"
+  },
+  {
+   "sku": "NIC-610937",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "* [B5/B6] 45 4 1~ 50/60 186 0.7 1370 // 4 450 IP32 B INT 50 6 1.2 B 610937"
+  },
+  {
+   "sku": "NIC-610937",
+   "alan": "ip_rating",
+   "deger": "IP32",
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "* [B5/B6] 45 4 1~ 50/60 186 0.7 1370 // 4 450 IP32 B INT 50 6 1.2 B 610937"
+  },
+  {
+   "sku": "NIC-610937",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "* [B5/B6] 45 4 1~ 50/60 186 0.7 1370 // 4 450 IP32 B INT 50 6 1.2 B 610937"
+  },
+  {
+   "sku": "NIC-610937",
+   "alan": "weight_kg",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "* [B5/B6] 45 4 1~ 50/60 186 0.7 1370 // 4 450 IP32 B INT 50 6 1.2 B 610937"
+  },
+  {
+   "sku": "NIC-610937",
+   "alan": "absorbed_current_a",
+   "deger": 0.7,
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "* [B5/B6] 45 4 1~ 50/60 186 0.7 1370 // 4 450 IP32 B INT 50 6 1.2 B 610937"
+  },
+  {
+   "sku": "NIC-610937",
+   "alan": "max_absorbed_power_w",
+   "deger": 186,
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "* [B5/B6] 45 4 1~ 50/60 186 0.7 1370 // 4 450 IP32 B INT 50 6 1.2 B 610937"
+  },
+  {
+   "sku": "NIC-61092M",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(3) [I3/I4] 1500 4 3~ D/Y 50 3515 5.6 1420 // IP55 F NO 40 25 1.2 B 61092M"
+  },
+  {
+   "sku": "NIC-61092M",
+   "alan": "ip_rating",
+   "deger": "IP55",
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(3) [I3/I4] 1500 4 3~ D/Y 50 3515 5.6 1420 // IP55 F NO 40 25 1.2 B 61092M"
+  },
+  {
+   "sku": "NIC-61092M",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(3) [I3/I4] 1500 4 3~ D/Y 50 3515 5.6 1420 // IP55 F NO 40 25 1.2 B 61092M"
+  },
+  {
+   "sku": "NIC-61092M",
+   "alan": "weight_kg",
+   "deger": 25,
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(3) [I3/I4] 1500 4 3~ D/Y 50 3515 5.6 1420 // IP55 F NO 40 25 1.2 B 61092M"
+  },
+  {
+   "sku": "NIC-61092M",
+   "alan": "absorbed_current_a",
+   "deger": 5.6,
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(3) [I3/I4] 1500 4 3~ D/Y 50 3515 5.6 1420 // IP55 F NO 40 25 1.2 B 61092M"
+  },
+  {
+   "sku": "NIC-61092M",
+   "alan": "max_absorbed_power_w",
+   "deger": 3515,
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(3) [I3/I4] 1500 4 3~ D/Y 50 3515 5.6 1420 // IP55 F NO 40 25 1.2 B 61092M"
+  },
+  {
+   "sku": "NIC-61092M",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.41 ve Katalog-DDMB-DDM-DD-eng.pdf s.145",
+   "alinti": "(3) [I3/I4] 1500 4 3~ D/Y 50 3515 5.6 1420 // IP55 F NO 40 25 1.2 B 61092M"
+  },
+  {
+   "sku": "NIC-6109GK",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(2)/(3) [J17/J18] 1100 6 3~ D/Y 50/60 2300 4.6 920 // IP55 F EXT 40 27 1.2 B 6109GK"
+  },
+  {
+   "sku": "NIC-6109GK",
+   "alan": "ip_rating",
+   "deger": "IP55",
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(2)/(3) [J17/J18] 1100 6 3~ D/Y 50/60 2300 4.6 920 // IP55 F EXT 40 27 1.2 B 6109GK"
+  },
+  {
+   "sku": "NIC-6109GK",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(2)/(3) [J17/J18] 1100 6 3~ D/Y 50/60 2300 4.6 920 // IP55 F EXT 40 27 1.2 B 6109GK"
+  },
+  {
+   "sku": "NIC-6109GK",
+   "alan": "weight_kg",
+   "deger": 27,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(2)/(3) [J17/J18] 1100 6 3~ D/Y 50/60 2300 4.6 920 // IP55 F EXT 40 27 1.2 B 6109GK"
+  },
+  {
+   "sku": "NIC-6109GK",
+   "alan": "absorbed_current_a",
+   "deger": 4.6,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(2)/(3) [J17/J18] 1100 6 3~ D/Y 50/60 2300 4.6 920 // IP55 F EXT 40 27 1.2 B 6109GK"
+  },
+  {
+   "sku": "NIC-6109GK",
+   "alan": "max_absorbed_power_w",
+   "deger": 2300,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(2)/(3) [J17/J18] 1100 6 3~ D/Y 50/60 2300 4.6 920 // IP55 F EXT 40 27 1.2 B 6109GK"
+  },
+  {
+   "sku": "NIC-610974",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "* [B3/B4] 105 4 1~ 50/60 355 1.5 1300 // 4 450 IP32 B EXT 40 5 1.2 B 610974"
+  },
+  {
+   "sku": "NIC-610974",
+   "alan": "ip_rating",
+   "deger": "IP32",
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "* [B3/B4] 105 4 1~ 50/60 355 1.5 1300 // 4 450 IP32 B EXT 40 5 1.2 B 610974"
+  },
+  {
+   "sku": "NIC-610974",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "* [B3/B4] 105 4 1~ 50/60 355 1.5 1300 // 4 450 IP32 B EXT 40 5 1.2 B 610974"
+  },
+  {
+   "sku": "NIC-610974",
+   "alan": "weight_kg",
+   "deger": 5,
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "* [B3/B4] 105 4 1~ 50/60 355 1.5 1300 // 4 450 IP32 B EXT 40 5 1.2 B 610974"
+  },
+  {
+   "sku": "NIC-610974",
+   "alan": "absorbed_current_a",
+   "deger": 1.5,
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "* [B3/B4] 105 4 1~ 50/60 355 1.5 1300 // 4 450 IP32 B EXT 40 5 1.2 B 610974"
+  },
+  {
+   "sku": "NIC-610974",
+   "alan": "max_absorbed_power_w",
+   "deger": 355,
+   "kaynak": "493-series-dd.pdf s.11 ve Katalog-DDMB-DDM-DD-eng.pdf s.115",
+   "alinti": "* [B3/B4] 105 4 1~ 50/60 355 1.5 1300 // 4 450 IP32 B EXT 40 5 1.2 B 610974"
+  },
+  {
+   "sku": "NIC-6109CG",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "(2) [D9/D10] 147 6 1~ 50/60 282 1.3 860 // 5 500 IP44 B INT 40 7 1.2 B 6109CG"
+  },
+  {
+   "sku": "NIC-6109CG",
+   "alan": "ip_rating",
+   "deger": "IP44",
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "(2) [D9/D10] 147 6 1~ 50/60 282 1.3 860 // 5 500 IP44 B INT 40 7 1.2 B 6109CG"
+  },
+  {
+   "sku": "NIC-6109CG",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "(2) [D9/D10] 147 6 1~ 50/60 282 1.3 860 // 5 500 IP44 B INT 40 7 1.2 B 6109CG"
+  },
+  {
+   "sku": "NIC-6109CG",
+   "alan": "weight_kg",
+   "deger": 7,
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "(2) [D9/D10] 147 6 1~ 50/60 282 1.3 860 // 5 500 IP44 B INT 40 7 1.2 B 6109CG"
+  },
+  {
+   "sku": "NIC-6109CG",
+   "alan": "absorbed_current_a",
+   "deger": 1.3,
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "(2) [D9/D10] 147 6 1~ 50/60 282 1.3 860 // 5 500 IP44 B INT 40 7 1.2 B 6109CG"
+  },
+  {
+   "sku": "NIC-6109CG",
+   "alan": "max_absorbed_power_w",
+   "deger": 282,
+   "kaynak": "493-series-dd.pdf s.17 ve Katalog-DDMB-DDM-DD-eng.pdf s.121",
+   "alinti": "(2) [D9/D10] 147 6 1~ 50/60 282 1.3 860 // 5 500 IP44 B INT 40 7 1.2 B 6109CG"
+  },
+  {
+   "sku": "NIC-6M06Z4",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.39 ve Katalog-DDMB-DDM-DD-eng.pdf s.143",
+   "alinti": "* [H15/H16] 245 6 1~ 50/60 687 3 880 // 8 500 IP20 F INT 40 15 1.2 B 6M06Z4"
+  },
+  {
+   "sku": "NIC-6M06Z4",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.39 ve Katalog-DDMB-DDM-DD-eng.pdf s.143",
+   "alinti": "* [H15/H16] 245 6 1~ 50/60 687 3 880 // 8 500 IP20 F INT 40 15 1.2 B 6M06Z4"
+  },
+  {
+   "sku": "NIC-6M06Z4",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.39 ve Katalog-DDMB-DDM-DD-eng.pdf s.143",
+   "alinti": "* [H15/H16] 245 6 1~ 50/60 687 3 880 // 8 500 IP20 F INT 40 15 1.2 B 6M06Z4"
+  },
+  {
+   "sku": "NIC-6M06Z4",
+   "alan": "weight_kg",
+   "deger": 15,
+   "kaynak": "493-series-dd.pdf s.39 ve Katalog-DDMB-DDM-DD-eng.pdf s.143",
+   "alinti": "* [H15/H16] 245 6 1~ 50/60 687 3 880 // 8 500 IP20 F INT 40 15 1.2 B 6M06Z4"
+  },
+  {
+   "sku": "NIC-6M06Z4",
+   "alan": "absorbed_current_a",
+   "deger": 3,
+   "kaynak": "493-series-dd.pdf s.39 ve Katalog-DDMB-DDM-DD-eng.pdf s.143",
+   "alinti": "* [H15/H16] 245 6 1~ 50/60 687 3 880 // 8 500 IP20 F INT 40 15 1.2 B 6M06Z4"
+  },
+  {
+   "sku": "NIC-6M06Z4",
+   "alan": "max_absorbed_power_w",
+   "deger": 687,
+   "kaynak": "493-series-dd.pdf s.39 ve Katalog-DDMB-DDM-DD-eng.pdf s.143",
+   "alinti": "* [H15/H16] 245 6 1~ 50/60 687 3 880 // 8 500 IP20 F INT 40 15 1.2 B 6M06Z4"
+  },
+  {
+   "sku": "NIC-6M06A3",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.23 ve Katalog-DDMB-DDM-DD-eng.pdf s.127",
+   "alinti": "* [E13/E14] 147 6 1~ 50/60 386 1.7 900 // 6.3 500 IP20 B INT 40 11 1.2 B 6M06A3"
+  },
+  {
+   "sku": "NIC-6M06A3",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.23 ve Katalog-DDMB-DDM-DD-eng.pdf s.127",
+   "alinti": "* [E13/E14] 147 6 1~ 50/60 386 1.7 900 // 6.3 500 IP20 B INT 40 11 1.2 B 6M06A3"
+  },
+  {
+   "sku": "NIC-6M06A3",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.23 ve Katalog-DDMB-DDM-DD-eng.pdf s.127",
+   "alinti": "* [E13/E14] 147 6 1~ 50/60 386 1.7 900 // 6.3 500 IP20 B INT 40 11 1.2 B 6M06A3"
+  },
+  {
+   "sku": "NIC-6M06A3",
+   "alan": "weight_kg",
+   "deger": 11,
+   "kaynak": "493-series-dd.pdf s.23 ve Katalog-DDMB-DDM-DD-eng.pdf s.127",
+   "alinti": "* [E13/E14] 147 6 1~ 50/60 386 1.7 900 // 6.3 500 IP20 B INT 40 11 1.2 B 6M06A3"
+  },
+  {
+   "sku": "NIC-6M06A3",
+   "alan": "absorbed_current_a",
+   "deger": 1.7,
+   "kaynak": "493-series-dd.pdf s.23 ve Katalog-DDMB-DDM-DD-eng.pdf s.127",
+   "alinti": "* [E13/E14] 147 6 1~ 50/60 386 1.7 900 // 6.3 500 IP20 B INT 40 11 1.2 B 6M06A3"
+  },
+  {
+   "sku": "NIC-6M06A3",
+   "alan": "max_absorbed_power_w",
+   "deger": 386,
+   "kaynak": "493-series-dd.pdf s.23 ve Katalog-DDMB-DDM-DD-eng.pdf s.127",
+   "alinti": "* [E13/E14] 147 6 1~ 50/60 386 1.7 900 // 6.3 500 IP20 B INT 40 11 1.2 B 6M06A3"
+  },
+  {
+   "sku": "NIC-610929",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C5/C6] 750 2 3~ D/Y 50/60 2100 3.3 2900 // IP20 F NO 40 8 1.2 B 610929"
+  },
+  {
+   "sku": "NIC-610929",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C5/C6] 750 2 3~ D/Y 50/60 2100 3.3 2900 // IP20 F NO 40 8 1.2 B 610929"
+  },
+  {
+   "sku": "NIC-610929",
+   "alan": "motor_poles",
+   "deger": 2,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C5/C6] 750 2 3~ D/Y 50/60 2100 3.3 2900 // IP20 F NO 40 8 1.2 B 610929"
+  },
+  {
+   "sku": "NIC-610929",
+   "alan": "weight_kg",
+   "deger": 8,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C5/C6] 750 2 3~ D/Y 50/60 2100 3.3 2900 // IP20 F NO 40 8 1.2 B 610929"
+  },
+  {
+   "sku": "NIC-610929",
+   "alan": "absorbed_current_a",
+   "deger": 3.3,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C5/C6] 750 2 3~ D/Y 50/60 2100 3.3 2900 // IP20 F NO 40 8 1.2 B 610929"
+  },
+  {
+   "sku": "NIC-610929",
+   "alan": "max_absorbed_power_w",
+   "deger": 2100,
+   "kaynak": "493-series-dd.pdf s.13 ve Katalog-DDMB-DDM-DD-eng.pdf s.117",
+   "alinti": "* [C5/C6] 750 2 3~ D/Y 50/60 2100 3.3 2900 // IP20 F NO 40 8 1.2 B 610929"
+  },
+  {
+   "sku": "NIC-6M0318",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "(1) [I13/I14] 1100 6 3~ D/Y 50/60 2231 4.3 900 // IP20 B NO 40 25 1.2 B 6M0318"
+  },
+  {
+   "sku": "NIC-6M0318",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "(1) [I13/I14] 1100 6 3~ D/Y 50/60 2231 4.3 900 // IP20 B NO 40 25 1.2 B 6M0318"
+  },
+  {
+   "sku": "NIC-6M0318",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "(1) [I13/I14] 1100 6 3~ D/Y 50/60 2231 4.3 900 // IP20 B NO 40 25 1.2 B 6M0318"
+  },
+  {
+   "sku": "NIC-6M0318",
+   "alan": "weight_kg",
+   "deger": 25,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "(1) [I13/I14] 1100 6 3~ D/Y 50/60 2231 4.3 900 // IP20 B NO 40 25 1.2 B 6M0318"
+  },
+  {
+   "sku": "NIC-6M0318",
+   "alan": "absorbed_current_a",
+   "deger": 4.3,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "(1) [I13/I14] 1100 6 3~ D/Y 50/60 2231 4.3 900 // IP20 B NO 40 25 1.2 B 6M0318"
+  },
+  {
+   "sku": "NIC-6M0318",
+   "alan": "max_absorbed_power_w",
+   "deger": 2231,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "(1) [I13/I14] 1100 6 3~ D/Y 50/60 2231 4.3 900 // IP20 B NO 40 25 1.2 B 6M0318"
+  },
+  {
+   "sku": "NIC-6M09HG",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "(2) [I7/I8] 736 6 1~ 50/60 1659 7.4 925 // 20 450 IP20 B INT 40 26 1.2 B 6M09HG"
+  },
+  {
+   "sku": "NIC-6M09HG",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "(2) [I7/I8] 736 6 1~ 50/60 1659 7.4 925 // 20 450 IP20 B INT 40 26 1.2 B 6M09HG"
+  },
+  {
+   "sku": "NIC-6M09HG",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "(2) [I7/I8] 736 6 1~ 50/60 1659 7.4 925 // 20 450 IP20 B INT 40 26 1.2 B 6M09HG"
+  },
+  {
+   "sku": "NIC-6M09HG",
+   "alan": "weight_kg",
+   "deger": 26,
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "(2) [I7/I8] 736 6 1~ 50/60 1659 7.4 925 // 20 450 IP20 B INT 40 26 1.2 B 6M09HG"
+  },
+  {
+   "sku": "NIC-6M09HG",
+   "alan": "absorbed_current_a",
+   "deger": 7.4,
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "(2) [I7/I8] 736 6 1~ 50/60 1659 7.4 925 // 20 450 IP20 B INT 40 26 1.2 B 6M09HG"
+  },
+  {
+   "sku": "NIC-6M09HG",
+   "alan": "max_absorbed_power_w",
+   "deger": 1659,
+   "kaynak": "493-series-dd.pdf s.43 ve Katalog-DDMB-DDM-DD-eng.pdf s.147",
+   "alinti": "(2) [I7/I8] 736 6 1~ 50/60 1659 7.4 925 // 20 450 IP20 B INT 40 26 1.2 B 6M09HG"
+  },
+  {
+   "sku": "NIC-6M0961",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.49 ve Katalog-DDMB-DDM-DD-eng.pdf s.153",
+   "alinti": "(2) [J7/J8] 736 6 1~ 50/60 1878 7.6 925 // 20 450 IP20 B INT 40 26 1.2 B 6M0961"
+  },
+  {
+   "sku": "NIC-6M0961",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.49 ve Katalog-DDMB-DDM-DD-eng.pdf s.153",
+   "alinti": "(2) [J7/J8] 736 6 1~ 50/60 1878 7.6 925 // 20 450 IP20 B INT 40 26 1.2 B 6M0961"
+  },
+  {
+   "sku": "NIC-6M0961",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.49 ve Katalog-DDMB-DDM-DD-eng.pdf s.153",
+   "alinti": "(2) [J7/J8] 736 6 1~ 50/60 1878 7.6 925 // 20 450 IP20 B INT 40 26 1.2 B 6M0961"
+  },
+  {
+   "sku": "NIC-6M0961",
+   "alan": "weight_kg",
+   "deger": 26,
+   "kaynak": "493-series-dd.pdf s.49 ve Katalog-DDMB-DDM-DD-eng.pdf s.153",
+   "alinti": "(2) [J7/J8] 736 6 1~ 50/60 1878 7.6 925 // 20 450 IP20 B INT 40 26 1.2 B 6M0961"
+  },
+  {
+   "sku": "NIC-6M0961",
+   "alan": "absorbed_current_a",
+   "deger": 7.6,
+   "kaynak": "493-series-dd.pdf s.49 ve Katalog-DDMB-DDM-DD-eng.pdf s.153",
+   "alinti": "(2) [J7/J8] 736 6 1~ 50/60 1878 7.6 925 // 20 450 IP20 B INT 40 26 1.2 B 6M0961"
+  },
+  {
+   "sku": "NIC-6M0961",
+   "alan": "max_absorbed_power_w",
+   "deger": 1878,
+   "kaynak": "493-series-dd.pdf s.49 ve Katalog-DDMB-DDM-DD-eng.pdf s.153",
+   "alinti": "(2) [J7/J8] 736 6 1~ 50/60 1878 7.6 925 // 20 450 IP20 B INT 40 26 1.2 B 6M0961"
+  },
+  {
+   "sku": "NIC-6M06Z5",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.39 ve Katalog-DDMB-DDM-DD-eng.pdf s.143",
+   "alinti": "* [H13/H14] 500 6 1~ 50/60 1155 5.7 930 // 10 450 IP20 B INT 40 21 1.2 B 6M06Z5"
+  },
+  {
+   "sku": "NIC-6M06Z5",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.39 ve Katalog-DDMB-DDM-DD-eng.pdf s.143",
+   "alinti": "* [H13/H14] 500 6 1~ 50/60 1155 5.7 930 // 10 450 IP20 B INT 40 21 1.2 B 6M06Z5"
+  },
+  {
+   "sku": "NIC-6M06Z5",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.39 ve Katalog-DDMB-DDM-DD-eng.pdf s.143",
+   "alinti": "* [H13/H14] 500 6 1~ 50/60 1155 5.7 930 // 10 450 IP20 B INT 40 21 1.2 B 6M06Z5"
+  },
+  {
+   "sku": "NIC-6M06Z5",
+   "alan": "weight_kg",
+   "deger": 21,
+   "kaynak": "493-series-dd.pdf s.39 ve Katalog-DDMB-DDM-DD-eng.pdf s.143",
+   "alinti": "* [H13/H14] 500 6 1~ 50/60 1155 5.7 930 // 10 450 IP20 B INT 40 21 1.2 B 6M06Z5"
+  },
+  {
+   "sku": "NIC-6M06Z5",
+   "alan": "absorbed_current_a",
+   "deger": 5.7,
+   "kaynak": "493-series-dd.pdf s.39 ve Katalog-DDMB-DDM-DD-eng.pdf s.143",
+   "alinti": "* [H13/H14] 500 6 1~ 50/60 1155 5.7 930 // 10 450 IP20 B INT 40 21 1.2 B 6M06Z5"
+  },
+  {
+   "sku": "NIC-6M06Z5",
+   "alan": "max_absorbed_power_w",
+   "deger": 1155,
+   "kaynak": "493-series-dd.pdf s.39 ve Katalog-DDMB-DDM-DD-eng.pdf s.143",
+   "alinti": "* [H13/H14] 500 6 1~ 50/60 1155 5.7 930 // 10 450 IP20 B INT 40 21 1.2 B 6M06Z5"
+  },
+  {
+   "sku": "NIC-11903",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.25 ve Katalog-DDMB-DDM-DD-eng.pdf s.129",
+   "alinti": "* [F5/F6] 420 4 1~ 50/60 962 3.8 1200 // 12.5 450 IP20 B EXT 40 14 1.2 B 6M0669"
+  },
+  {
+   "sku": "NIC-11903",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.25 ve Katalog-DDMB-DDM-DD-eng.pdf s.129",
+   "alinti": "* [F5/F6] 420 4 1~ 50/60 962 3.8 1200 // 12.5 450 IP20 B EXT 40 14 1.2 B 6M0669"
+  },
+  {
+   "sku": "NIC-11903",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.25 ve Katalog-DDMB-DDM-DD-eng.pdf s.129",
+   "alinti": "* [F5/F6] 420 4 1~ 50/60 962 3.8 1200 // 12.5 450 IP20 B EXT 40 14 1.2 B 6M0669"
+  },
+  {
+   "sku": "NIC-11903",
+   "alan": "weight_kg",
+   "deger": 14,
+   "kaynak": "493-series-dd.pdf s.25 ve Katalog-DDMB-DDM-DD-eng.pdf s.129",
+   "alinti": "* [F5/F6] 420 4 1~ 50/60 962 3.8 1200 // 12.5 450 IP20 B EXT 40 14 1.2 B 6M0669"
+  },
+  {
+   "sku": "NIC-11903",
+   "alan": "absorbed_current_a",
+   "deger": 3.8,
+   "kaynak": "493-series-dd.pdf s.25 ve Katalog-DDMB-DDM-DD-eng.pdf s.129",
+   "alinti": "* [F5/F6] 420 4 1~ 50/60 962 3.8 1200 // 12.5 450 IP20 B EXT 40 14 1.2 B 6M0669"
+  },
+  {
+   "sku": "NIC-6M0698",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F7/F8] 245 6 1~ 50/60 549 2.6 850 // 8 500 IP20 F INT 70 13 1.2 B 6M0698"
+  },
+  {
+   "sku": "NIC-6M0698",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F7/F8] 245 6 1~ 50/60 549 2.6 850 // 8 500 IP20 F INT 70 13 1.2 B 6M0698"
+  },
+  {
+   "sku": "NIC-6M0698",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F7/F8] 245 6 1~ 50/60 549 2.6 850 // 8 500 IP20 F INT 70 13 1.2 B 6M0698"
+  },
+  {
+   "sku": "NIC-6M0698",
+   "alan": "weight_kg",
+   "deger": 13,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F7/F8] 245 6 1~ 50/60 549 2.6 850 // 8 500 IP20 F INT 70 13 1.2 B 6M0698"
+  },
+  {
+   "sku": "NIC-6M0698",
+   "alan": "absorbed_current_a",
+   "deger": 2.6,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F7/F8] 245 6 1~ 50/60 549 2.6 850 // 8 500 IP20 F INT 70 13 1.2 B 6M0698"
+  },
+  {
+   "sku": "NIC-6M0698",
+   "alan": "max_absorbed_power_w",
+   "deger": 549,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F7/F8] 245 6 1~ 50/60 549 2.6 850 // 8 500 IP20 F INT 70 13 1.2 B 6M0698"
+  },
+  {
+   "sku": "NIC-11920",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.47 ve Katalog-DDMB-DDM-DD-eng.pdf s.151",
+   "alinti": "(1) [J5] 1100 6 1~ 50 2132 10 940 // 25 450 IP20 F EXT 40 28 1.2 B 61091A"
+  },
+  {
+   "sku": "NIC-6M06G0",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F9] 245 6 1~ 50 483 2.1 850 // 8 450 IP32 B INT 40 11 1.2 B 6M06G0"
+  },
+  {
+   "sku": "NIC-6M06G0",
+   "alan": "ip_rating",
+   "deger": "IP32",
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F9] 245 6 1~ 50 483 2.1 850 // 8 450 IP32 B INT 40 11 1.2 B 6M06G0"
+  },
+  {
+   "sku": "NIC-6M06G0",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F9] 245 6 1~ 50 483 2.1 850 // 8 450 IP32 B INT 40 11 1.2 B 6M06G0"
+  },
+  {
+   "sku": "NIC-6M06G0",
+   "alan": "weight_kg",
+   "deger": 11,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F9] 245 6 1~ 50 483 2.1 850 // 8 450 IP32 B INT 40 11 1.2 B 6M06G0"
+  },
+  {
+   "sku": "NIC-6M06G0",
+   "alan": "absorbed_current_a",
+   "deger": 2.1,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F9] 245 6 1~ 50 483 2.1 850 // 8 450 IP32 B INT 40 11 1.2 B 6M06G0"
+  },
+  {
+   "sku": "NIC-6M06G0",
+   "alan": "max_absorbed_power_w",
+   "deger": 483,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F9] 245 6 1~ 50 483 2.1 850 // 8 450 IP32 B INT 40 11 1.2 B 6M06G0"
+  },
+  {
+   "sku": "NIC-6M06G0",
+   "alan": "frequency_hz",
+   "deger": 50,
+   "kaynak": "493-series-dd.pdf s.27 ve Katalog-DDMB-DDM-DD-eng.pdf s.131",
+   "alinti": "(1) [F9] 245 6 1~ 50 483 2.1 850 // 8 450 IP32 B INT 40 11 1.2 B 6M06G0"
+  },
+  {
+   "sku": "NIC-6109A9",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(3) [H7] 1500 4 3~ D/Y 50/60 3616 5.6 1420 // IP55 F NO 40 15 1.2 B 6109A9"
+  },
+  {
+   "sku": "NIC-6109A9",
+   "alan": "ip_rating",
+   "deger": "IP55",
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(3) [H7] 1500 4 3~ D/Y 50/60 3616 5.6 1420 // IP55 F NO 40 15 1.2 B 6109A9"
+  },
+  {
+   "sku": "NIC-6109A9",
+   "alan": "motor_poles",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(3) [H7] 1500 4 3~ D/Y 50/60 3616 5.6 1420 // IP55 F NO 40 15 1.2 B 6109A9"
+  },
+  {
+   "sku": "NIC-6109A9",
+   "alan": "weight_kg",
+   "deger": 15,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(3) [H7] 1500 4 3~ D/Y 50/60 3616 5.6 1420 // IP55 F NO 40 15 1.2 B 6109A9"
+  },
+  {
+   "sku": "NIC-6109A9",
+   "alan": "absorbed_current_a",
+   "deger": 5.6,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(3) [H7] 1500 4 3~ D/Y 50/60 3616 5.6 1420 // IP55 F NO 40 15 1.2 B 6109A9"
+  },
+  {
+   "sku": "NIC-6109A9",
+   "alan": "max_absorbed_power_w",
+   "deger": 3616,
+   "kaynak": "493-series-dd.pdf s.37 ve Katalog-DDMB-DDM-DD-eng.pdf s.141",
+   "alinti": "(3) [H7] 1500 4 3~ D/Y 50/60 3616 5.6 1420 // IP55 F NO 40 15 1.2 B 6109A9"
+  },
+  {
+   "sku": "NIC-6109FT",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "(2)/(3) [I17/I18] 1100 6 3~ D/Y 50/60 2128 4 920 // IP20 F EXT 40 25 1.2 B 6109FT"
+  },
+  {
+   "sku": "NIC-6109FT",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "(2)/(3) [I17/I18] 1100 6 3~ D/Y 50/60 2128 4 920 // IP20 F EXT 40 25 1.2 B 6109FT"
+  },
+  {
+   "sku": "NIC-6109FT",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "(2)/(3) [I17/I18] 1100 6 3~ D/Y 50/60 2128 4 920 // IP20 F EXT 40 25 1.2 B 6109FT"
+  },
+  {
+   "sku": "NIC-6109FT",
+   "alan": "weight_kg",
+   "deger": 25,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "(2)/(3) [I17/I18] 1100 6 3~ D/Y 50/60 2128 4 920 // IP20 F EXT 40 25 1.2 B 6109FT"
+  },
+  {
+   "sku": "NIC-6109FT",
+   "alan": "absorbed_current_a",
+   "deger": 4,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "(2)/(3) [I17/I18] 1100 6 3~ D/Y 50/60 2128 4 920 // IP20 F EXT 40 25 1.2 B 6109FT"
+  },
+  {
+   "sku": "NIC-6109FT",
+   "alan": "max_absorbed_power_w",
+   "deger": 2128,
+   "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
+   "alinti": "(2)/(3) [I17/I18] 1100 6 3~ D/Y 50/60 2128 4 920 // IP20 F EXT 40 25 1.2 B 6109FT"
+  },
+  {
+   "sku": "NIC-6M0664",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "493-series-dd.pdf s.29 ve Katalog-DDMB-DDM-DD-eng.pdf s.133",
+   "alinti": "* [F15/F16] 147 6 1~ 50/60 385 1.7 900 // 5 450 IP20 B INT 40 11 1.2 B 6M0664"
+  },
+  {
+   "sku": "NIC-6M0664",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.29 ve Katalog-DDMB-DDM-DD-eng.pdf s.133",
+   "alinti": "* [F15/F16] 147 6 1~ 50/60 385 1.7 900 // 5 450 IP20 B INT 40 11 1.2 B 6M0664"
+  },
+  {
+   "sku": "NIC-6M0664",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.29 ve Katalog-DDMB-DDM-DD-eng.pdf s.133",
+   "alinti": "* [F15/F16] 147 6 1~ 50/60 385 1.7 900 // 5 450 IP20 B INT 40 11 1.2 B 6M0664"
+  },
+  {
+   "sku": "NIC-6M0664",
+   "alan": "weight_kg",
+   "deger": 11,
+   "kaynak": "493-series-dd.pdf s.29 ve Katalog-DDMB-DDM-DD-eng.pdf s.133",
+   "alinti": "* [F15/F16] 147 6 1~ 50/60 385 1.7 900 // 5 450 IP20 B INT 40 11 1.2 B 6M0664"
+  },
+  {
+   "sku": "NIC-6M0664",
+   "alan": "absorbed_current_a",
+   "deger": 1.7,
+   "kaynak": "493-series-dd.pdf s.29 ve Katalog-DDMB-DDM-DD-eng.pdf s.133",
+   "alinti": "* [F15/F16] 147 6 1~ 50/60 385 1.7 900 // 5 450 IP20 B INT 40 11 1.2 B 6M0664"
+  },
+  {
+   "sku": "NIC-6M0664",
+   "alan": "max_absorbed_power_w",
+   "deger": 385,
+   "kaynak": "493-series-dd.pdf s.29 ve Katalog-DDMB-DDM-DD-eng.pdf s.133",
+   "alinti": "* [F15/F16] 147 6 1~ 50/60 385 1.7 900 // 5 450 IP20 B INT 40 11 1.2 B 6M0664"
+  },
+  {
+   "sku": "NIC-6M0320",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(1) [J13/J14] 1100 6 3~ D/Y 50/60 2455 4.3 900 // IP20 B NO 40 26 1.2 B 6M0320"
+  },
+  {
+   "sku": "NIC-6M0320",
+   "alan": "ip_rating",
+   "deger": "IP20",
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(1) [J13/J14] 1100 6 3~ D/Y 50/60 2455 4.3 900 // IP20 B NO 40 26 1.2 B 6M0320"
+  },
+  {
+   "sku": "NIC-6M0320",
+   "alan": "motor_poles",
+   "deger": 6,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(1) [J13/J14] 1100 6 3~ D/Y 50/60 2455 4.3 900 // IP20 B NO 40 26 1.2 B 6M0320"
+  },
+  {
+   "sku": "NIC-6M0320",
+   "alan": "weight_kg",
+   "deger": 26,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(1) [J13/J14] 1100 6 3~ D/Y 50/60 2455 4.3 900 // IP20 B NO 40 26 1.2 B 6M0320"
+  },
+  {
+   "sku": "NIC-6M0320",
+   "alan": "absorbed_current_a",
+   "deger": 4.3,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(1) [J13/J14] 1100 6 3~ D/Y 50/60 2455 4.3 900 // IP20 B NO 40 26 1.2 B 6M0320"
+  },
+  {
+   "sku": "NIC-6M0320",
+   "alan": "max_absorbed_power_w",
+   "deger": 2455,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(1) [J13/J14] 1100 6 3~ D/Y 50/60 2455 4.3 900 // IP20 B NO 40 26 1.2 B 6M0320"
+  },
+  {
+   "sku": "NIC-6M0320",
+   "alan": "rated_power_w",
+   "deger": 1100,
+   "kaynak": "493-series-dd.pdf s.51 ve Katalog-DDMB-DDM-DD-eng.pdf s.155",
+   "alinti": "(1) [J13/J14] 1100 6 3~ D/Y 50/60 2455 4.3 900 // IP20 B NO 40 26 1.2 B 6M0320"
+  }
+ ]
+}
