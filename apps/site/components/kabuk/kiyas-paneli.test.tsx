@@ -185,8 +185,8 @@ afterEach(() => {
 })
 
 describe('KP-9: panel genişliği', () => {
-  it('boşken ve tek modelde 560; 2+ modelde 48 + 160 + model × 220', () => {
-    expect([0, 1].map(kiyasPaneliGenisligi)).toEqual([560, 560])
+  it('boşken ve tek modelde 520; 2+ modelde 48 + 160 + model × 220', () => {
+    expect([0, 1].map(kiyasPaneliGenisligi)).toEqual([520, 520])
     expect([2, 3, 4].map(kiyasPaneliGenisligi)).toEqual([648, 868, 1088])
   })
 })
@@ -297,16 +297,14 @@ describe('KP-15, KP-16, KP-17: kapatma ve odak', () => {
     expect(document.activeElement).toBe(d)
   })
 
-  it('açılışta odak panelin kendisine değil ilk odaklanabilir öğesine geçer (✕)', async () => {
+  it('açılışta odak panelin kendisine (diyalog kapsayıcısı) geçer (prototip, KP-16)', async () => {
     gorunurYap()
     agKur()
     depoyaYaz(['VRT-1', 'VRT-2'])
     render(<GercekKabuk />)
     await waitFor(() => expect(tepsi()).not.toBeNull())
     const { pencere } = await paneliAc()
-    const ilk = within(pencere).getByRole('button', { name: s['t.kapat'] })
-    await waitFor(() => expect(document.activeElement).toBe(ilk))
-    expect(document.activeElement).not.toBe(pencere)
+    await waitFor(() => expect(document.activeElement).toBe(pencere))
   })
 
   it('Tab panelin içinde döner: son odaklanabilir öğeden Tab ilk öğeye, ilkten Shift+Tab sona gider', async () => {
@@ -390,6 +388,49 @@ describe('KP-14: panelin sonundaki "Sırada ne var?" bandı', () => {
     await waitFor(() => expect(panel()).toBeNull())
     expect(tepsi()).not.toBeNull()
   })
+
+  it('panelden bir sayfaya gidip tarayıcı Geri ile eski yola dönülünce panel kendiliğinden AÇILMAZ', async () => {
+    agKur()
+    depoyaYaz(['VRT-1', 'VRT-2'])
+    const { rerender } = render(<GercekKabuk />)
+    await waitFor(() => expect(tepsi()).not.toBeNull())
+    await paneliAc()
+    sahte.yol.deger = '/tr/urunler/vrt-1'
+    rerender(<GercekKabuk />)
+    await waitFor(() => expect(panel()).toBeNull())
+    sahte.yol.deger = '/tr'
+    rerender(<GercekKabuk />)
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(panel()).toBeNull()
+    expect(tepsi()).not.toBeNull()
+  })
+
+  it('paneldeki bağlantıya basmak (adres aynı sayfaya gitse de) paneli kapatır; ctrl/cmd/orta tık kapatmaz', async () => {
+    agKur()
+    depoyaYaz(['VRT-1', 'VRT-2'])
+    const gezinme = (e: Event) => e.preventDefault()
+    document.addEventListener('click', gezinme)
+    try {
+      render(<GercekKabuk />)
+      await waitFor(() => expect(tepsi()).not.toBeNull())
+      const { pencere } = await paneliAc()
+      await within(pencere).findByText('Debi')
+      fireEvent.click(within(pencere).getAllByRole('button', { name: s['t.kaldir'] })[0]!)
+      const baglanti = await within(pencere).findByRole('link', { name: /Lineo Quiet/ })
+      fireEvent.click(baglanti, { ctrlKey: true })
+      fireEvent.click(baglanti, { metaKey: true })
+      fireEvent.click(baglanti, { button: 1 })
+      expect(panel()).not.toBeNull()
+      fireEvent.click(baglanti)
+      await waitFor(() => expect(panel()).toBeNull())
+      expect(tepsi()).not.toBeNull()
+      expect(sahte.yol.deger).toBe('/tr')
+    } finally {
+      document.removeEventListener('click', gezinme)
+    }
+  })
 })
 
 describe('KP-19: telefon', () => {
@@ -401,7 +442,12 @@ describe('KP-19: telefon', () => {
     await waitFor(() => expect(tepsi()).not.toBeNull())
     const { pencere } = await paneliAc()
     await within(pencere).findByText('Debi')
-    const altCubuk = within(pencere.querySelector<HTMLElement>('[data-panel-eylem]')!)
+    const cubukKab = pencere.querySelector<HTMLElement>('[data-kiyas-alt-cubuk]')!
+    // Panelin alt bölümünde TAM iki düğme: "Temizle" ve "Kapat" (Panel.eylemler'in eklediği "Vazgeç" yok).
+    expect(within(cubukKab.parentElement!).getAllByRole('button').map((b) => b.textContent)).toEqual([s['js.Temizle'], s['js.Kapat']])
+    expect(pencere.querySelector('[data-panel-eylem]')).toBeNull()
+    expect(within(pencere).queryByRole('button', { name: s['t.vazgec'] })).toBeNull()
+    const altCubuk = within(cubukKab)
     expect(altCubuk.getByRole('button', { name: s['js.Temizle'] })).toBeTruthy()
     expect(altCubuk.getByRole('button', { name: s['js.Kapat'] })).toBeTruthy()
     expect(within(pencere).queryByRole('button', { name: s['t.secimi-temizle'] })).toBeNull()
@@ -420,7 +466,7 @@ describe('KP-19: telefon', () => {
     await waitFor(() => expect(tepsi()).not.toBeNull())
     const { pencere } = await paneliAc()
     await within(pencere).findByText('Debi')
-    fireEvent.click(within(pencere.querySelector<HTMLElement>('[data-panel-eylem]')!).getByRole('button', { name: s['js.Temizle'] }))
+    fireEvent.click(within(pencere.querySelector<HTMLElement>('[data-kiyas-alt-cubuk]')!).getByRole('button', { name: s['js.Temizle'] }))
     await waitFor(() => expect(panel()).toBeNull())
     expect(depoListesi()).toEqual([])
     expect(tepsi()).toBeNull()

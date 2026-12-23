@@ -1,18 +1,22 @@
 'use client'
 
-import { lazy, Suspense } from 'react'
+import { Component, lazy, Suspense, useState, type ComponentType, type LazyExoticComponent, type MouseEvent, type ReactNode } from 'react'
+import { Button } from '../ds/button/Button'
 import { Panel } from '../ds/surface/Panel'
 import type { BantAyari } from './bant-menu'
+import type { KiyasPaneliIcerikProps } from './kiyas-paneli-icerik'
 
 /**
  * Kıyas paneli (URN-327, KP-8…KP-17): kıyas tepsisindeki "Kıyasla" sayfanın ÜSTÜNDE sağdan kayan paneli açar, adres değişmez. Çerçeve DS `Panel`dir
  * (perde, Esc, ✕, Tab tuzağı, kapanınca açan düğmeye dönüş); içerik kıyas sayfasının aynı gövdesidir (`kiyas-paneli-icerik.tsx`) ve ancak panel
  * açılınca yüklenir (`lazy`): kapalıyken sayfanın JS yüküne girmez. Suspense sınırı yalnız bu uçtadır, sayfayı sarmaz (kural 5).
  *
- * Genişlik (KP-9): boşken 560; 2+ modelde 48 + 160 + model × 220 (2 → 648, 3 → 868, 4 → 1088). Telefonda `Panel` alttan açılır; 2+ modelde alt çubuk
- * "Temizle" + "Kapat" (KP-19). Açılışta odak panelin ilk odaklanabilir öğesine geçer (KP-16; `Panel.ilkOgeyeOdak`).
+ * Genişlik (KP-9): boşken ve 1 modelde 520 (Tasarım: prototipte kodda 560 yazar, çizilen `--cekmece-gen` 520); 2+ modelde 48 + 160 + model × 220 (2 → 648, 3 → 868, 4 → 1088). Telefonda `Panel` alttan açılır; 2+ modelde alt çubuk
+ * YALNIZ "Temizle" + "Kapat" (KP-19; `Panel.eylemler` ikincil düğmeye "Vazgeç" de eklediği için çubuk `altBolum`dadır). Açılışta odak panelin kendisine
+ * geçer (prototip), kapanınca "Kıyasla" düğmesine döner (KP-16, yeni sitede bilinçli ayrılış). Panel içindeki her bağlantı paneli kapatır (adres aynı
+ * sayfaya gitse de). Parça yüklenemezse hata sınırı iletiyi ve "Yeniden dene"yi çizer; sayfa ayakta kalır.
  */
-const Icerik = lazy(() => import('./kiyas-paneli-icerik'))
+const parcayiYukle = () => import('./kiyas-paneli-icerik')
 
 export interface KiyasPaneliProps {
   bant: BantAyari
@@ -25,24 +29,40 @@ export interface KiyasPaneliProps {
   onTemizle: () => void
 }
 
-export const kiyasPaneliGenisligi = (adet: number): number => (adet >= 2 ? 48 + 160 + adet * 220 : 560)
+export const kiyasPaneliGenisligi = (adet: number): number => (adet >= 2 ? 48 + 160 + adet * 220 : 520)
 
-export function KiyasPaneli({ bant, mobil, adet, onKapat, onTemizle }: KiyasPaneliProps) {
+/** Parça yüklenemezse (ağ yok, yeni yayından sonra eski sekme) sayfa hata ekranına düşmesin: panelde kısa ileti. */
+class ParcaHataSiniri extends Component<{ children: ReactNode; ileti: string; tekrar: string; onTekrar: () => void }, { hata: boolean }> {
+  override state = { hata: false }
+  static getDerivedStateFromError(): { hata: boolean } {
+    return { hata: true }
+  }
+  override render(): ReactNode {
+    if (!this.state.hata) return this.props.children
+    return (
+      <div role="alert" className="flex flex-col" style={{ gap: 'var(--bosluk-12)', fontSize: 'var(--size-body-small)' }}>
+        <span>{this.props.ileti}</span>
+        <div>
+          <Button tur="cerceveli" onClick={this.props.onTekrar}>
+            {this.props.tekrar}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+}
+
+function PanelIcerigi({ bant, mobil, onKapat }: { bant: BantAyari; mobil: boolean; onKapat: () => void }) {
   const m = bant.metin
-  const baslik = adet >= 2 ? (m['ds.kars-n-model'] ?? '').split('{n}').join(String(adet)) : (m['t.karsilastirma'] ?? '')
+  // "Yeniden dene": yeni `lazy` yeni içe aktarma demektir (başarısız söz önbellekte kalmaz); sınır `key` ile sıfırlanır.
+  const [deneme, setDeneme] = useState<{ n: number; Icerik: LazyExoticComponent<ComponentType<KiyasPaneliIcerikProps>> }>(() => ({ n: 0, Icerik: lazy(parcayiYukle) }))
+  const Icerik = deneme.Icerik
   return (
-    <Panel
-      acik
-      ilkOgeyeOdak
-      mobil={mobil}
-      genislik={kiyasPaneliGenisligi(adet)}
-      baslik={baslik}
-      alt={m['t.en-cok-4-model-ayni-kategoriden'] ?? ''}
-      metin={m}
-      onKapat={onKapat}
-      {...(mobil && adet >= 2
-        ? { eylemler: { ikincil: { ad: m['js.Temizle'] ?? '', onClick: onTemizle }, ana: { ad: m['js.Kapat'] ?? '', onClick: onKapat, tur: 'cerceveli' as const } } }
-        : {})}
+    <ParcaHataSiniri
+      key={deneme.n}
+      ileti={m['karsilastir.hata'] ?? ''}
+      tekrar={m['tx.tekrar'] ?? ''}
+      onTekrar={() => setDeneme((d) => ({ n: d.n + 1, Icerik: lazy(parcayiYukle) }))}
     >
       <Suspense
         fallback={
@@ -53,6 +73,46 @@ export function KiyasPaneli({ bant, mobil, adet, onKapat, onTemizle }: KiyasPane
       >
         <Icerik bant={bant} mobil={mobil} onKapat={onKapat} />
       </Suspense>
+    </ParcaHataSiniri>
+  )
+}
+
+export function KiyasPaneli({ bant, mobil, adet, onKapat, onTemizle }: KiyasPaneliProps) {
+  const m = bant.metin
+  const baslik = adet >= 2 ? (m['ds.kars-n-model'] ?? '').split('{n}').join(String(adet)) : (m['t.karsilastirma'] ?? '')
+  // Panel içi bağlantıya basmak HER durumda paneli kapatır (adres bulunulan sayfa olsa da yol değişmez); yeni sekme/pencere istekleri hariç.
+  const baglantiTiki = (e: MouseEvent<HTMLElement>) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+    if (e.target instanceof Element && e.target.closest('a[href]') !== null) onKapat()
+  }
+  return (
+    <Panel
+      acik
+      mobil={mobil}
+      genislik={kiyasPaneliGenisligi(adet)}
+      baslik={baslik}
+      alt={m['t.en-cok-4-model-ayni-kategoriden'] ?? ''}
+      metin={m}
+      onKapat={onKapat}
+      {...(mobil && adet >= 2
+        ? {
+            altBolum: (
+              <div data-kiyas-alt-cubuk="" style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
+                <Button tur="sade" onClick={onTemizle}>
+                  {m['js.Temizle'] ?? ''}
+                </Button>
+                <span style={{ flex: 1 }} />
+                <Button tur="cerceveli" onClick={onKapat} style={{ flex: 1 }}>
+                  {m['js.Kapat'] ?? ''}
+                </Button>
+              </div>
+            ),
+          }
+        : {})}
+    >
+      <div onClickCapture={baglantiTiki}>
+        <PanelIcerigi bant={bant} mobil={mobil} onKapat={onKapat} />
+      </div>
     </Panel>
   )
 }

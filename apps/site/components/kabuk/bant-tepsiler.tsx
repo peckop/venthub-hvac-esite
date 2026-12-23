@@ -67,12 +67,15 @@ export function BantTepsileri({ bant }: { bant: BantAyari }) {
   // KP-2: kıyas sayfasında tepsi yoktur (tablonun alt satırlarını örtüyordu); pay ve alt yığın da ona uyar.
   const kiyasSayfasi = sayfaYolu === bantAdresi(bant, 'karsilastir')
   const tepsiAdedi = kiyasSayfasi ? 0 : ogeler.length
-  const panelAcik = panelDurum.acik && panelDurum.yol === sayfaYolu
+  // Yol (pathname + sorgu) açıldığındakinden farklıysa panel kapanır VE durum sıfırlanır: aksi hâlde tarayıcı Geri'si yolu eski değerine döndürünce panel kendiliğinden açılırdı.
+  const simdikiYol = typeof window === 'undefined' ? sayfaYolu : `${sayfaYolu}${window.location.search}`
+  const panelAcik = panelDurum.acik && panelDurum.yol === simdikiYol
+  if (panelDurum.acik && !panelAcik) setPanelDurum({ acik: false, yol: '' })
   const panelKapat = () => setPanelDurum({ acik: false, yol: '' })
   // `onKiyasla` veren kabuk (kendi kıyas yüzeyi olan) onu kullanır; yoksa kabuğun kıyas paneli açılır.
   const kiyasla = () => {
     if (kiyas?.onKiyasla) kiyas.onKiyasla(skular)
-    else setPanelDurum({ acik: true, yol: sayfaYolu })
+    else setPanelDurum({ acik: true, yol: `${sayfaYolu}${window.location.search}` })
   }
   // Kabuğun alt yığını kökte CSS değişkeni olur (sayfaların sabit alt öğeleri bunun üstünde durur; bkz. alt-yigin.ts).
   const yigin = altYigin({ mobil, gizli, satinAlVar: satinAl.var, satinAlYukseklik: satinAl.yukseklik, kiyasAdet: tepsiAdedi })

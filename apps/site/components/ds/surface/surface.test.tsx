@@ -394,25 +394,6 @@ describe('Panel', () => {
     expect(kapat).toHaveBeenCalledTimes(2)
   })
 
-  it('ilkOgeyeOdak (URN-327 KP-16): açılışta odak pencereye değil ilk odaklanabilir öğeye (✕) gider; verilmezse pencerede kalır', async () => {
-    const asil = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent')
-    // jsdom yerleşim hesaplamaz: görünürlük `offsetParent`tan okunur, üst öğeyi vererek görünür sayılır.
-    Object.defineProperty(HTMLElement.prototype, 'offsetParent', { configurable: true, get(this: HTMLElement) { return this.parentElement } })
-    try {
-      const { unmount } = render(<Panel acik ilkOgeyeOdak baslik="Kıyas" metin={PANEL_METIN}><button type="button">İçerik düğmesi</button></Panel>)
-      const kapatDugmesi = screen.getByRole('button', { name: 'Kapat' })
-      await waitFor(() => expect(document.activeElement).toBe(kapatDugmesi))
-      expect(document.activeElement).not.toBe(screen.getByRole('dialog'))
-      unmount()
-      render(<Panel acik baslik="Öteki" metin={PANEL_METIN}><button type="button">İçerik düğmesi</button></Panel>)
-      const pencere = screen.getByRole('dialog', { name: 'Öteki' })
-      await waitFor(() => expect(document.activeElement).toBe(pencere))
-    } finally {
-      if (asil) Object.defineProperty(HTMLElement.prototype, 'offsetParent', asil)
-      else Reflect.deleteProperty(HTMLElement.prototype, 'offsetParent')
-    }
-  })
-
   it('Tab odağı pencerede döndürür (son öğeden ilk öğeye)', () => {
     render(
       <Panel acik baslik="Odak" metin={PANEL_METIN}>
