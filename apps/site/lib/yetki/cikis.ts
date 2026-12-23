@@ -6,7 +6,7 @@ import { ayniKaynakMi } from './istek-kapisi'
  *
  * - Yalnız aynı kaynaktan POST (`istek-kapisi.ts`); aksi hâlde RED, hiçbir şeye dokunulmaz.
  * - Olağan çıkış `scope: 'local'`; yalnız açıkça `kapsam=global` istenirse tüm cihazlardan.
- * - Sunucuda iptal DENENİR (zaman aşımlı); başarısızlık çıkışı ENGELLEMEZ: oturum çerezleri her durumda silinir. Sunucu istemcisi
+ * - Sunucuda iptal DENENİR (zaman aşımlı). `local`de başarısızlık çıkışı ENGELLEMEZ (çerezler silinir); `global`de iptal olmadıysa çerezler KALIR ve ayrı sonuç döner (yanlış güvence verilmez). Sunucu istemcisi
  *   yenilemeyi ağa çıkarmadığı için süresi dolmuş oturumda sunucu iptali yapılamayabilir (bilinen sınır: erişim belirteci `exp`'e
  *   kadar RLS'te geçerli kalır; kullanıcı yine de bu tarayıcıda çıkmış olur). Sonuç `sunucuIptali` ile açıkça bildirilir.
  */
@@ -34,6 +34,8 @@ export interface CikisGirdisi {
 
 export type CikisSonucu =
   | { readonly tur: 'reddedildi' }
+  /** `global` istendi ama sunucu iptali yapılamadı: çerezler KALIR (kullanıcı yeniden dener), çıkış başarı gösterilmez. */
+  | { readonly tur: 'iptal-edilemedi'; readonly dil: 'tr' | 'en' }
   | {
       readonly tur: 'cikildi'
       readonly kapsam: CikisKapsami
@@ -68,5 +70,7 @@ export async function cikisYap(girdi: CikisGirdisi): Promise<CikisSonucu> {
   } finally {
     clearTimeout(zamanlayici)
   }
+  // Tüm cihazlardan çıkış istenip sunucu iptali olmadıysa çerezi silip "çıkıldı" demek yanlış güvence verir (diğer cihazlar açık kalır).
+  if (kapsam === 'global' && !sunucuIptali) return { tur: 'iptal-edilemedi', dil }
   return { tur: 'cikildi', kapsam, dil, silinecek: [...girdi.oturumCerezAdlari], sunucuIptali }
 }

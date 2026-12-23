@@ -32,6 +32,13 @@ export async function POST(istek: Request): Promise<Response> {
 
   if (sonuc.tur === 'reddedildi') return new Response(null, { status: 403, headers: BASLIKLAR })
 
+  if (sonuc.tur === 'iptal-edilemedi') {
+    // Çerezler kalır; sabit hata kodu (kullanıcıdan alınan değer yok). Süresi dolmuş oturumu sonraki sayfa isteğinde proxy yeniler, yeniden denenebilir.
+    const hata = NextResponse.redirect(new URL(`/${sonuc.dil}?cikis=hata`, istek.url), 303)
+    for (const [ad, deger] of Object.entries(BASLIKLAR)) hata.headers.set(ad, deger)
+    return hata
+  }
+
   // 303: tarayıcı çıkış POST'unu yeniden göndermez. Yönlendirme dilin ana sayfasına; adres sabit, kullanıcıdan alınmaz.
   const yanit = NextResponse.redirect(new URL(`/${sonuc.dil}`, istek.url), 303)
   for (const [ad, deger] of Object.entries(BASLIKLAR)) yanit.headers.set(ad, deger)

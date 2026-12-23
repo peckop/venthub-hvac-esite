@@ -46,6 +46,12 @@ describe('cikisYap', () => {
     expect(await girdi({ istemci: i, dil: 'https://kotu.example' })).toMatchObject({ dil: 'tr' })
   })
 
+  it('global istenip sunucu iptali olmazsa çerezler SİLİNMEZ ve ayrı sonuç döner', async () => {
+    for (const sonuc of [async () => ({ error: new Error('429') }), () => Promise.reject(new Error('ag'))]) {
+      expect(await girdi({ istemci: istemci(sonuc), kapsam: 'global' })).toEqual({ tur: 'iptal-edilemedi', dil: 'tr' })
+    }
+  })
+
   it('sunucu iptali hata verirse çıkış YİNE de tamamlanır (çerezler silinir), sunucuIptali false', async () => {
     const i = istemci(async () => ({ error: new Error('429') }))
     expect(await girdi({ istemci: i })).toMatchObject({ tur: 'cikildi', silinecek: ADLAR, sunucuIptali: false })

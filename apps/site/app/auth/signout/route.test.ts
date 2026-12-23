@@ -54,7 +54,15 @@ describe('POST /auth/signout', () => {
     expect(signOut).toHaveBeenCalledWith({ scope: 'global' })
   })
 
-  it('sunucu iptali hata verse bile çerezler silinir', async () => {
+  it('global iptal başarısızsa: çerez silinmez, ?cikis=hata ile döner (yanlış güvence yok)', async () => {
+    signOut.mockResolvedValueOnce({ error: new Error('429') })
+    const yanit = await POST(istek(`${KOK}/auth/signout?kapsam=global`))
+    expect(yanit.status).toBe(303)
+    expect(yanit.headers.get('location')).toBe(`${KOK}/tr?cikis=hata`)
+    expect(yanit.headers.getSetCookie()).toEqual([])
+  })
+
+  it('local iptal hata verse bile çerezler silinir', async () => {
     signOut.mockResolvedValueOnce({ error: new Error('429') })
     const yanit = await POST(istek())
     expect(yanit.status).toBe(303)
