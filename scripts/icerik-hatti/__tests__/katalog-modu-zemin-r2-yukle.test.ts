@@ -21,14 +21,14 @@ describe('zemin yükleme planı', () => {
     const icerik = (d: string) => Buffer.from(`icerik-${d}`)
     const l = JSON.parse(JSON.stringify(liste))
     for (const g of l.yuklenecek) { const b = icerik(g.dosya); g.bayt = b.length; g.sha256 = sha(b) }
-    const { plan, sorun } = planKur(l, 'x', () => true, (y: string) => icerik(y.split(/[\\/]/).pop() as string))
+    const { plan, sorun } = planKur(l, 'x', () => true, (y: unknown) => icerik(String(y).split(/[\\/]/).pop() as string))
     expect(sorun).toEqual([])
     expect(plan).toHaveLength(16)
     expect(plan[0].adres).toBe('https://medya.venthub.com.tr/katalog/lineo/z13.jpg')
     expect(plan[0].anahtar).toBe('katalog/lineo/z13.jpg')
   })
   it('değişmiş içerik, yanlış bayt ve eksik dosya sorun olarak döner (yükleme yapılmaz)', () => {
-    const { sorun } = planKur(liste, 'x', (y: string) => !y.endsWith('z14.jpg'), () => Buffer.from('bozuk'))
+    const { sorun } = planKur(liste, 'x', (y: unknown) => !String(y).endsWith('z14.jpg'), () => Buffer.from('bozuk'))
     const s = sorun.join('\n')
     expect(s).toMatch(/z13\.jpg: bayt/)
     expect(s).toMatch(/z13\.jpg: sha256/)
