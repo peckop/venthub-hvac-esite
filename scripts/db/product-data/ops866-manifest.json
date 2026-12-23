@@ -1,0 +1,985 @@
+{
+ "paket": "ops866",
+ "kart": "OPS-866",
+ "onay_karti": "OPS-866",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "Lineo Quiet (AC, 7 model) ve Lineo Quiet ES (EC, 7 model) için teknik.noise_level_db_a, 193047 baskısındaki en yüksek hız GÖVDE (BREAKOUT) Lp değerine çekilir (OPS kararı: bu ailede alan gövde sesini taşır; emiş zaten noise_lpa_3m_db alanındadır, aynı sayı iki alana yazılmaz). 12 modelde şimdiki değer Aralık 2020 baskısının gövde (IRRADIATED) sütunudur; 17163 ve 17173'te alan güncel baskının EMİŞ değerini taşıyor (42,9 ve 42), onlar da gövdeye çekilir. İki hedef: canlı katalog_model.teknik ve UnoPIM values.common (UnoPIM ayrı hedef: --hedef unopim, UnoPIM açılınca). Her satır eski değer kilitli. Kademe tablosu (emiş/üfleme/gövde Lp ve Lw) canlıda zaten bu baskıyla aynıdır (ölçüldü); pakette yazılmaz, `kademe` bölümü referans tablodur.",
+ "kaynak": {
+  "belge": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf)",
+  "pdf_hash": "0ab5054fcaefa15c73dbe9b15b8fbf53095585a1943c79350b85d814c25aca74",
+  "sayfalar": "AC s.18 (min/orta/maks), ES s.12 (4/6/8/10 V)"
+ },
+ "kademe": {
+  "not": "Canlı katalog_model_kademe ile birebir (Lp ve Lw, emiş/üfleme/gövde); pakette yazılmaz. Kademe başına ses_lp_dba = üç Lp sütununun en büyüğü.",
+  "modeller": {
+   "VRT-17160": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "lp": {
+      "emis": 22.8,
+      "ufleme": 22.5,
+      "govde": 16
+     },
+     "lw": {
+      "emis": 40.3,
+      "ufleme": 40,
+      "govde": 36.5
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "lp": {
+      "emis": 30.8,
+      "ufleme": 30.3,
+      "govde": 23.5
+     },
+     "lw": {
+      "emis": 48.3,
+      "ufleme": 47.8,
+      "govde": 44
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "lp": {
+      "emis": 35.3,
+      "ufleme": 35.1,
+      "govde": 28.4
+     },
+     "lw": {
+      "emis": 52.8,
+      "ufleme": 52.6,
+      "govde": 48.9
+     }
+    }
+   ],
+   "VRT-17161": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "lp": {
+      "emis": 21.7,
+      "ufleme": 21.1,
+      "govde": 12.3
+     },
+     "lw": {
+      "emis": 39.2,
+      "ufleme": 38.6,
+      "govde": 32.8
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "lp": {
+      "emis": 26.6,
+      "ufleme": 27.1,
+      "govde": 20.4
+     },
+     "lw": {
+      "emis": 44.1,
+      "ufleme": 44.6,
+      "govde": 40.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "lp": {
+      "emis": 34.7,
+      "ufleme": 35,
+      "govde": 26.9
+     },
+     "lw": {
+      "emis": 52.2,
+      "ufleme": 52.5,
+      "govde": 47.4
+     }
+    }
+   ],
+   "VRT-17162": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "lp": {
+      "emis": 22.3,
+      "ufleme": 23,
+      "govde": 14.4
+     },
+     "lw": {
+      "emis": 39.8,
+      "ufleme": 40.5,
+      "govde": 34.9
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "lp": {
+      "emis": 30.9,
+      "ufleme": 30.9,
+      "govde": 22.9
+     },
+     "lw": {
+      "emis": 48.4,
+      "ufleme": 48.4,
+      "govde": 43.4
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "lp": {
+      "emis": 40.8,
+      "ufleme": 40.5,
+      "govde": 31.6
+     },
+     "lw": {
+      "emis": 58.3,
+      "ufleme": 58,
+      "govde": 52.1
+     }
+    }
+   ],
+   "VRT-17163": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "lp": {
+      "emis": 24.1,
+      "ufleme": 24.6,
+      "govde": 14.1
+     },
+     "lw": {
+      "emis": 41.6,
+      "ufleme": 42.1,
+      "govde": 34.6
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "lp": {
+      "emis": 32.5,
+      "ufleme": 31.9,
+      "govde": 22.5
+     },
+     "lw": {
+      "emis": 50,
+      "ufleme": 49.4,
+      "govde": 43
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "lp": {
+      "emis": 42.9,
+      "ufleme": 42,
+      "govde": 30.2
+     },
+     "lw": {
+      "emis": 60.4,
+      "ufleme": 59.5,
+      "govde": 50.7
+     }
+    }
+   ],
+   "VRT-17164": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "lp": {
+      "emis": 39.7,
+      "ufleme": 38.7,
+      "govde": 27.5
+     },
+     "lw": {
+      "emis": 57.2,
+      "ufleme": 56.2,
+      "govde": 48
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "lp": {
+      "emis": 45.3,
+      "ufleme": 44.5,
+      "govde": 32.9
+     },
+     "lw": {
+      "emis": 62.8,
+      "ufleme": 62,
+      "govde": 53.4
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "lp": {
+      "emis": 48,
+      "ufleme": 47.3,
+      "govde": 35.5
+     },
+     "lw": {
+      "emis": 65.5,
+      "ufleme": 64.8,
+      "govde": 56
+     }
+    }
+   ],
+   "VRT-17165": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "lp": {
+      "emis": 43.6,
+      "ufleme": 43.7,
+      "govde": 32.2
+     },
+     "lw": {
+      "emis": 61.1,
+      "ufleme": 61.2,
+      "govde": 52.7
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "lp": {
+      "emis": 50.1,
+      "ufleme": 50.4,
+      "govde": 38.5
+     },
+     "lw": {
+      "emis": 67.6,
+      "ufleme": 67.9,
+      "govde": 59
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "lp": {
+      "emis": 53.4,
+      "ufleme": 53.7,
+      "govde": 41.9
+     },
+     "lw": {
+      "emis": 70.9,
+      "ufleme": 71.2,
+      "govde": 62.4
+     }
+    }
+   ],
+   "VRT-17166": [
+    {
+     "kademe_no": 1,
+     "etiket": "Min",
+     "lp": {
+      "emis": 51.8,
+      "ufleme": 50.5,
+      "govde": 39.5
+     },
+     "lw": {
+      "emis": 69.3,
+      "ufleme": 68,
+      "govde": 60
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "Orta",
+     "lp": {
+      "emis": 55.8,
+      "ufleme": 54.6,
+      "govde": 43.9
+     },
+     "lw": {
+      "emis": 73.3,
+      "ufleme": 72.1,
+      "govde": 64.4
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "Maks",
+     "lp": {
+      "emis": 58.4,
+      "ufleme": 57.4,
+      "govde": 47
+     },
+     "lw": {
+      "emis": 75.9,
+      "ufleme": 74.9,
+      "govde": 67.5
+     }
+    }
+   ],
+   "VRT-17170": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "lp": {
+      "emis": 20.2,
+      "ufleme": 20.6,
+      "govde": 9.9
+     },
+     "lw": {
+      "emis": 37.7,
+      "ufleme": 38.1,
+      "govde": 30.4
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "lp": {
+      "emis": 25.4,
+      "ufleme": 26.1,
+      "govde": 15.9
+     },
+     "lw": {
+      "emis": 42.9,
+      "ufleme": 43.6,
+      "govde": 36.4
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "lp": {
+      "emis": 35.9,
+      "ufleme": 36.7,
+      "govde": 24.8
+     },
+     "lw": {
+      "emis": 53.4,
+      "ufleme": 54.2,
+      "govde": 45.3
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "lp": {
+      "emis": 38.1,
+      "ufleme": 40.7,
+      "govde": 30.9
+     },
+     "lw": {
+      "emis": 55.6,
+      "ufleme": 58.2,
+      "govde": 51.4
+     }
+    }
+   ],
+   "VRT-17171": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "lp": {
+      "emis": 20.4,
+      "ufleme": 21,
+      "govde": 11.3
+     },
+     "lw": {
+      "emis": 37.9,
+      "ufleme": 38.5,
+      "govde": 31.8
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "lp": {
+      "emis": 24.3,
+      "ufleme": 25.6,
+      "govde": 16.4
+     },
+     "lw": {
+      "emis": 41.8,
+      "ufleme": 43.1,
+      "govde": 36.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "lp": {
+      "emis": 34.5,
+      "ufleme": 36.4,
+      "govde": 25.1
+     },
+     "lw": {
+      "emis": 52,
+      "ufleme": 53.9,
+      "govde": 45.6
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "lp": {
+      "emis": 37.5,
+      "ufleme": 40,
+      "govde": 28.7
+     },
+     "lw": {
+      "emis": 55,
+      "ufleme": 57.5,
+      "govde": 49.2
+     }
+    }
+   ],
+   "VRT-17172": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "lp": {
+      "emis": 22.5,
+      "ufleme": 23.4,
+      "govde": 13.7
+     },
+     "lw": {
+      "emis": 40,
+      "ufleme": 40.9,
+      "govde": 34.2
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "lp": {
+      "emis": 27.2,
+      "ufleme": 28.4,
+      "govde": 18.6
+     },
+     "lw": {
+      "emis": 44.7,
+      "ufleme": 45.9,
+      "govde": 39.1
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "lp": {
+      "emis": 35.7,
+      "ufleme": 36.3,
+      "govde": 26
+     },
+     "lw": {
+      "emis": 53.2,
+      "ufleme": 53.8,
+      "govde": 46.5
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "lp": {
+      "emis": 40.7,
+      "ufleme": 40.7,
+      "govde": 31
+     },
+     "lw": {
+      "emis": 58.2,
+      "ufleme": 58.2,
+      "govde": 51.5
+     }
+    }
+   ],
+   "VRT-17173": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "lp": {
+      "emis": 23.1,
+      "ufleme": 23.6,
+      "govde": 12.5
+     },
+     "lw": {
+      "emis": 40.6,
+      "ufleme": 41.1,
+      "govde": 33
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "lp": {
+      "emis": 28.2,
+      "ufleme": 28.8,
+      "govde": 17.4
+     },
+     "lw": {
+      "emis": 45.7,
+      "ufleme": 46.3,
+      "govde": 37.9
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "lp": {
+      "emis": 36.6,
+      "ufleme": 36.5,
+      "govde": 24.7
+     },
+     "lw": {
+      "emis": 54.1,
+      "ufleme": 54,
+      "govde": 45.2
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "lp": {
+      "emis": 42,
+      "ufleme": 41.3,
+      "govde": 29.2
+     },
+     "lw": {
+      "emis": 59.5,
+      "ufleme": 58.8,
+      "govde": 49.7
+     }
+    }
+   ],
+   "VRT-17174": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "lp": {
+      "emis": 31.2,
+      "ufleme": 30.6,
+      "govde": 19.7
+     },
+     "lw": {
+      "emis": 48.7,
+      "ufleme": 48.1,
+      "govde": 40.2
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "lp": {
+      "emis": 36.8,
+      "ufleme": 36.1,
+      "govde": 24.8
+     },
+     "lw": {
+      "emis": 54.3,
+      "ufleme": 53.6,
+      "govde": 45.3
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "lp": {
+      "emis": 43.3,
+      "ufleme": 42.9,
+      "govde": 30.9
+     },
+     "lw": {
+      "emis": 60.8,
+      "ufleme": 60.4,
+      "govde": 51.4
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "lp": {
+      "emis": 48,
+      "ufleme": 47.7,
+      "govde": 35.8
+     },
+     "lw": {
+      "emis": 65.5,
+      "ufleme": 65.2,
+      "govde": 56.3
+     }
+    }
+   ],
+   "VRT-17175": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "lp": {
+      "emis": 36.9,
+      "ufleme": 37.3,
+      "govde": 24.7
+     },
+     "lw": {
+      "emis": 54.4,
+      "ufleme": 54.8,
+      "govde": 45.2
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "lp": {
+      "emis": 42,
+      "ufleme": 42.4,
+      "govde": 29.8
+     },
+     "lw": {
+      "emis": 59.5,
+      "ufleme": 59.9,
+      "govde": 50.3
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "lp": {
+      "emis": 48.4,
+      "ufleme": 48.7,
+      "govde": 37.3
+     },
+     "lw": {
+      "emis": 65.9,
+      "ufleme": 66.2,
+      "govde": 57.8
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "lp": {
+      "emis": 52.9,
+      "ufleme": 53.2,
+      "govde": 41
+     },
+     "lw": {
+      "emis": 70.4,
+      "ufleme": 70.7,
+      "govde": 61.5
+     }
+    }
+   ],
+   "VRT-17176": [
+    {
+     "kademe_no": 1,
+     "etiket": "4 V",
+     "lp": {
+      "emis": 44.4,
+      "ufleme": 41.2,
+      "govde": 33.5
+     },
+     "lw": {
+      "emis": 61.9,
+      "ufleme": 58.7,
+      "govde": 54
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket": "6 V",
+     "lp": {
+      "emis": 48.7,
+      "ufleme": 45.9,
+      "govde": 35.8
+     },
+     "lw": {
+      "emis": 66.2,
+      "ufleme": 63.4,
+      "govde": 56.3
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket": "8 V",
+     "lp": {
+      "emis": 54.3,
+      "ufleme": 51.9,
+      "govde": 44.6
+     },
+     "lw": {
+      "emis": 71.8,
+      "ufleme": 69.4,
+      "govde": 65.1
+     }
+    },
+    {
+     "kademe_no": 4,
+     "etiket": "10 V",
+     "lp": {
+      "emis": 56.5,
+      "ufleme": 54.5,
+      "govde": 48.3
+     },
+     "lw": {
+      "emis": 74,
+      "ufleme": 72,
+      "govde": 68.8
+     }
+    }
+   ]
+  }
+ },
+ "satirlar": [
+  {
+   "hedef": "canli",
+   "sku": "VRT-17160",
+   "alan": "noise_level_db_a",
+   "eski": 26.1,
+   "yeni": 28.4,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.18 maks: Lp emiş 35,3 | üfleme 35,1 | gövde 28,4 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17161",
+   "alan": "noise_level_db_a",
+   "eski": 25,
+   "yeni": 26.9,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.18 maks: Lp emiş 34,7 | üfleme 35 | gövde 26,9 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17162",
+   "alan": "noise_level_db_a",
+   "eski": 30.7,
+   "yeni": 31.6,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.18 maks: Lp emiş 40,8 | üfleme 40,5 | gövde 31,6 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17163",
+   "alan": "noise_level_db_a",
+   "eski": 42.9,
+   "yeni": 30.2,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer güncel baskının emiş (INTAKE) en yüksek hız değeridir (alan bu modelde emiş taşıyor, aile tutarlılığı için gövdeye çekilir)",
+   "alinti": "s.18 maks: Lp emiş 42,9 | üfleme 42 | gövde 30,2 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17164",
+   "alan": "noise_level_db_a",
+   "eski": 40.2,
+   "yeni": 35.5,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.18 maks: Lp emiş 48 | üfleme 47,3 | gövde 35,5 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17165",
+   "alan": "noise_level_db_a",
+   "eski": 40.1,
+   "yeni": 41.9,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.18 maks: Lp emiş 53,4 | üfleme 53,7 | gövde 41,9 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17166",
+   "alan": "noise_level_db_a",
+   "eski": 45.4,
+   "yeni": 47,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.18 maks: Lp emiş 58,4 | üfleme 57,4 | gövde 47 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17170",
+   "alan": "noise_level_db_a",
+   "eski": 27.4,
+   "yeni": 30.9,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.12 10 V: Lp emiş 38,1 | üfleme 40,7 | gövde 30,9 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17171",
+   "alan": "noise_level_db_a",
+   "eski": 31.3,
+   "yeni": 28.7,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.12 10 V: Lp emiş 37,5 | üfleme 40 | gövde 28,7 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17172",
+   "alan": "noise_level_db_a",
+   "eski": 30.2,
+   "yeni": 31,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.12 10 V: Lp emiş 40,7 | üfleme 40,7 | gövde 31 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17173",
+   "alan": "noise_level_db_a",
+   "eski": 42,
+   "yeni": 29.2,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer güncel baskının emiş (INTAKE) en yüksek hız değeridir (alan bu modelde emiş taşıyor, aile tutarlılığı için gövdeye çekilir)",
+   "alinti": "s.12 10 V: Lp emiş 42 | üfleme 41,3 | gövde 29,2 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17174",
+   "alan": "noise_level_db_a",
+   "eski": 38.6,
+   "yeni": 35.8,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.12 10 V: Lp emiş 48 | üfleme 47,7 | gövde 35,8 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17175",
+   "alan": "noise_level_db_a",
+   "eski": 39.5,
+   "yeni": 41,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.12 10 V: Lp emiş 52,9 | üfleme 53,2 | gövde 41 dB(A)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17176",
+   "alan": "noise_level_db_a",
+   "eski": 44.8,
+   "yeni": 48.3,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.12 10 V: Lp emiş 56,5 | üfleme 54,5 | gövde 48,3 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17160",
+   "alan": "noise_level_db_a",
+   "eski": 26.1,
+   "yeni": 28.4,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.18 maks: Lp emiş 35,3 | üfleme 35,1 | gövde 28,4 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17161",
+   "alan": "noise_level_db_a",
+   "eski": 25,
+   "yeni": 26.9,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.18 maks: Lp emiş 34,7 | üfleme 35 | gövde 26,9 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17162",
+   "alan": "noise_level_db_a",
+   "eski": 30.7,
+   "yeni": 31.6,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.18 maks: Lp emiş 40,8 | üfleme 40,5 | gövde 31,6 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17163",
+   "alan": "noise_level_db_a",
+   "eski": 42.9,
+   "yeni": 30.2,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer güncel baskının emiş (INTAKE) en yüksek hız değeridir (alan bu modelde emiş taşıyor, aile tutarlılığı için gövdeye çekilir)",
+   "alinti": "s.18 maks: Lp emiş 42,9 | üfleme 42 | gövde 30,2 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17164",
+   "alan": "noise_level_db_a",
+   "eski": 40.2,
+   "yeni": 35.5,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.18 maks: Lp emiş 48 | üfleme 47,3 | gövde 35,5 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17165",
+   "alan": "noise_level_db_a",
+   "eski": 40.1,
+   "yeni": 41.9,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.18 maks: Lp emiş 53,4 | üfleme 53,7 | gövde 41,9 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17166",
+   "alan": "noise_level_db_a",
+   "eski": 45.4,
+   "yeni": 47,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.18, \"SOUND PRESSURE Lp dB(A)\" AC, en yüksek hız (maks), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.18 maks: Lp emiş 58,4 | üfleme 57,4 | gövde 47 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17170",
+   "alan": "noise_level_db_a",
+   "eski": 27.4,
+   "yeni": 30.9,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.12 10 V: Lp emiş 38,1 | üfleme 40,7 | gövde 30,9 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17171",
+   "alan": "noise_level_db_a",
+   "eski": 31.3,
+   "yeni": 28.7,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.12 10 V: Lp emiş 37,5 | üfleme 40 | gövde 28,7 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17172",
+   "alan": "noise_level_db_a",
+   "eski": 30.2,
+   "yeni": 31,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.12 10 V: Lp emiş 40,7 | üfleme 40,7 | gövde 31 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17173",
+   "alan": "noise_level_db_a",
+   "eski": 42,
+   "yeni": 29.2,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer güncel baskının emiş (INTAKE) en yüksek hız değeridir (alan bu modelde emiş taşıyor, aile tutarlılığı için gövdeye çekilir)",
+   "alinti": "s.12 10 V: Lp emiş 42 | üfleme 41,3 | gövde 29,2 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17174",
+   "alan": "noise_level_db_a",
+   "eski": 38.6,
+   "yeni": 35.8,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.12 10 V: Lp emiş 48 | üfleme 47,7 | gövde 35,8 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17175",
+   "alan": "noise_level_db_a",
+   "eski": 39.5,
+   "yeni": 41,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.12 10 V: Lp emiş 52,9 | üfleme 53,2 | gövde 41 dB(A)"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17176",
+   "alan": "noise_level_db_a",
+   "eski": 44.8,
+   "yeni": 48.3,
+   "kaynak": "Lineo range kataloğu Mayıs 2026 (Doc_Pubblicita_Lineo_Range_193047.pdf) s.12, \"SOUND PRESSURE Lp dB(A)\" ES, en yüksek hız (10 V), 3 m, gövde (BREAKOUT) sütunu; OPS-866 kararı: noise_level_db_a bu ailede gövde sesini taşır (eski site de güncel gövde değerinde, emiş noise_lpa_3m_db alanında). Şimdiki değer Aralık 2020 baskısı gövde (IRRADIATED) sütunu, en yüksek hız",
+   "alinti": "s.12 10 V: Lp emiş 56,5 | üfleme 54,5 | gövde 48,3 dB(A)"
+  }
+ ]
+}
