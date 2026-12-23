@@ -254,6 +254,25 @@ describe('INV-KANCA-VITRIN-3 · vitrin-sayfa kartı Done için KABUL notu + şar
       expect(k.kabulReddi(kabul(OLCUM, 'Prototip: C:/tmp/ops653/site/vitrin/templates/'))).toContain('prototip dosya yolu yok')
     })
 
+    it('denetçi bulguları: değer allowlist, büyük harf İ, tüm eşleşmeler, kaçış açıklaması, onay deseni; Windows yolu meşru', () => {
+      const tam = (satir: string) => kabul(satir, PROTO)
+      // değer allowlist: "fark var", "ölçülmemiş", 1366/375 için "yok"
+      for (const kotu of ['1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: fark var', '1366: yok · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: eşit', '1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: ölçülmemiş']) {
+        expect(k.kabulReddi(tam(kotu)), kotu).toContain('ölçülü saymıyor')
+      }
+      // büyük harf İ ve ikinci (çelişen) eşleşme
+      expect(k.kabulReddi(tam('1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: ÖLÇÜLMEDİ'))).toMatch(/\): oturumlu \(biçim/)
+      expect(k.kabulReddi(tam(`${OLCUM}\noturumlu: ölçülmedi`))).toMatch(/\): oturumlu \(biçim/)
+      expect(k.kabulReddi(tam('1366: EŞİT · 375: EŞİT · DOLU: EŞİT · BOŞ: EŞİT · OTURUMSUZ: YOK · OTURUMLU: EŞİT'))).toBe('')
+      // kaçış: BİLİNÇLİ, kasıtlı, "bilinçli farklar hariç: açıklama"
+      for (const soz of ['BİLİNÇLİ fark', 'kasıtlı fark', '(bilinçli farklar hariç: oturumlu başlık)']) expect(k.kabulReddi(kabul(OLCUM, soz, PROTO)), soz).toContain('Recep onaylı OPS kart numarası')
+      // onay deseni: numara ve "Recep onayı" yan yana olmalı, ardından "yok" gelmemeli
+      expect(k.kabulReddi(kabul(OLCUM, 'bilinçli fark OPS-1 Recep onayı yok', PROTO))).toContain('Recep onaylı OPS kart numarası')
+      expect(k.kabulReddi(kabul(OLCUM, 'bilinçli fark; OPS-1; Recep ve onay ayrı cümlede', PROTO))).toContain('Recep onaylı OPS kart numarası')
+      // Windows ters bölü yolu meşru
+      expect(k.kabulReddi(kabul(OLCUM, 'Prototip: C:\\tmp\\ops653\\site\\vitrin\\templates\\hesap\\Hesap.dc.html'))).toBe('')
+    })
+
     it('üç ret birlikte yazılır; kanit-muaf geçer, done kart ilgilenmez; eksiksiz bir KABUL notu yeter', () => {
       const hepsi = k.kabulReddi(k3({ notlar: ['KABUL: fark 0 (bilinçli)'] }))
       expect(hepsi).toContain('ölçülü saymıyor')

@@ -87,6 +87,7 @@ Satır satır sonuç `XX-1 · eşit` biçiminde kalır; karta ayrıca **tek sat�
 **Kabul notunun üç kuralı (ALT-393, Hesabım dersi 23 Ara 2026: oturumlu hâl hiç ölçülmeden ve fark "bilinçli" sayılarak sayfa kapandı).** Kanca (`vitrin-teslim-kapisi.cjs`) Done'a taşırken şunlarda reddeder:
 1. Not altı hâli tek tek saymıyorsa: `1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: eşit`. Sayfada olmayan hâl "yok" diye yazılır; "ölçülmedi", "ölçülemedi" ya da boş değer ret sebebidir.
 2. Notta "bilinçli" ya da "peşinden gidilmez" geçiyor ve aynı notta Recep onaylı bir OPS kart numarası yoksa (`OPS-<sayı> (Recep onayı)`). OPS'un tek başına verdiği "bilinçli fark" hükmü sayfa kapatmaz.
+   Değerler yalnız `eşit`, `yok` (1366 ve 375 için değil), `veri farkı`, `bilinçli fark` olabilir; hâller KABUL satırıyla aynı notta ve tek tek yazılır (`1366+375: eşit` gibi birleştirme geçmez). Kanca **biçimi** denetler; OPS kartının varlığını ya da Recep onayının gerçekliğini doğrulamaz.
 3. Notta prototip dosyasının yolu yoksa: `C:/tmp/ops653/site/vitrin/templates/<sayfa>.dc.html` (yayındaki karşılığı `onizleme.venthub.com.tr/vitrin/templates/...`).
 
 ## 5. Sıra ve sahiplik

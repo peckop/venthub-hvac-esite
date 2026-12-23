@@ -119,23 +119,31 @@ const HALLER = [
   ['oturumsuz', 'oturumsuz'],
   ['oturumlu', 'oturumlu'],
 ]
-const OLCULMEDI = /[oö]l[cç][uü]l(?:me|eme)di/i
-const BILINCLI = /bilin[cç]li|pe[sş]inden gidilmez/i
-const BILINCLI_ISTISNA = /bilin[cç]li\s+fark(?:lar)?\s+(?:yok|hari[cç])/gi
-const PROTOTIP_YOLU = /vitrin\/templates\/[^\s"'`)]+\.html?\b/i
+// Değer ALLOWLIST'tir (S12 sonuçları): eşit · yok (yalnız sayfada olmayan hâl; 1366 ve 375 "yok" olamaz) · veri farkı · bilinçli fark. "fark var", "ölçülmemiş" gibi her şey düşer.
+const DEGER_KALIBI = /^(?:e[sş][iı]t|yok|veri fark[iı]|bilin[cç]li fark)(?![\p{L}])/u
+const YOK_OLAMAZ = new Set(['1366', '375'])
+const OLCULMEDI = /[oö]l[cç][uü]lme\p{L}*|[oö]l[cç][uü]lemed[iı]|[oö]lcemed[iı]|[oö]lçemed[iı]/u
+const BILINCLI = /bilin[cç]li|kas[ıi]tl[ıi]|pe[sş]inden gidilmez/u
+// "bilinçli fark yok" ve S12'nin "bilinçli farklar hariç" kalıbı kaçış sayılmaz; ama hemen ardından açıklama (`: ...`, `- ...`) geliyorsa sayılır.
+const BILINCLI_ISTISNA = /bilin[cç]li\s+fark(?:lar)?\s+(?:yok|hari[cç])(?![ \t]*[:=\-–—]|[\p{L}\d])/gu
+const OPS_ONAY = /OPS-\d+[\s,;()]*Recep[ \t]+onay[ıi](?![\p{L}])(?![ \t]*(?:yok|bekle|de[ğg]il))/iu
+const PROTOTIP_YOLU = /vitrin\/templates\/[^\s"'`)]+\.html?(?![\p{L}\d])/u
 
-/** KABUL notu → eksik parça adları (boş dizi = tam). */
-function kabulNotuEksikleri(not) {
+/** KABUL notu → eksik parça adları (boş dizi = tam). Kanca BİÇİMİ denetler; OPS kartının varlığını ya da Recep onayının gerçekliğini doğrulamaz (OPS'un işi). */
+function kabulNotuEksikleri(ham) {
+  // ters bölü yolları ve büyük harf (İ/I) normalize edilir
+  const not = String(ham).replace(/\\/g, '/').toLocaleLowerCase('tr')
   const eksik = []
   const kotu = []
   for (const [ad, desen] of HALLER) {
-    const m = new RegExp(`(?<![\\p{L}\\d])(?:${desen})[ \\t]*[:=][ \\t]*([^\\n·;|]*)`, 'iu').exec(not)
-    const deger = m ? m[1].trim() : ''
-    if (!m || deger === '' || OLCULMEDI.test(deger)) kotu.push(ad)
+    const sonuclar = [...not.matchAll(new RegExp(`(?<![\\p{L}\\d])(?:${desen})[ \\t]*[:=][ \\t]*([^\\n·;|]*)`, 'gu'))].map((m) => m[1].trim())
+    const iyi = sonuclar.length > 0 && sonuclar.every((d) => DEGER_KALIBI.test(d) && !(YOK_OLAMAZ.has(ad) && /^yok(?![\p{L}])/u.test(d)))
+    if (!iyi) kotu.push(ad)
   }
-  if (kotu.length) eksik.push(`KABUL notu şu hâlleri ölçülü saymıyor (sayfada olmayan hâl "yok" yazılır; "ölçülmedi"/"ölçülemedi" geçmez): ${kotu.join(', ')} (biçim \`1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: eşit\`)`)
-  if (BILINCLI.test(not.replace(BILINCLI_ISTISNA, '')) && !(/OPS-\d+/.test(not) && /Recep/i.test(not) && /onay/i.test(not))) {
-    eksik.push('KABUL notunda "bilinçli"/"peşinden gidilmez" var ama aynı notta Recep onaylı OPS kart numarası yok (`OPS-<sayı> (Recep onayı)`)')
+  if (OLCULMEDI.test(not) && kotu.length === 0) kotu.push('"ölçülmedi" geçen satır')
+  if (kotu.length) eksik.push(`KABUL notu şu hâlleri ölçülü saymıyor (değer eşit/yok/veri farkı/bilinçli fark olmalı; sayfada olmayan hâl "yok" yazılır; "ölçülmedi"/"ölçülemedi" geçmez; 1366 ve 375 "yok" olamaz): ${kotu.join(', ')} (biçim \`1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: eşit\`)`)
+  if (BILINCLI.test(not.replace(BILINCLI_ISTISNA, '')) && !OPS_ONAY.test(not)) {
+    eksik.push('KABUL notunda "bilinçli"/"peşinden gidilmez" var ama Recep onaylı OPS kart numarası yok (`OPS-<sayı> (Recep onayı)`)')
   }
   if (!PROTOTIP_YOLU.test(not)) eksik.push('KABUL notunda prototip dosya yolu yok (`C:/tmp/ops653/site/vitrin/templates/<sayfa>.dc.html`)')
   return eksik
