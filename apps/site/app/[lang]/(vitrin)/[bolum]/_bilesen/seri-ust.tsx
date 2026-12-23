@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { Button } from '@/components/ds/button/Button'
-import { TermText } from '@/components/ds/content/TermText'
+import { TermText, type TermTextTerim } from '@/components/ds/content/TermText'
 import { PageCover } from '@/components/ds/cover/PageCover'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir, type SectionRailBolum } from '@/components/ds/shell/SectionRail'
@@ -15,9 +15,9 @@ import { modelleriAcVeGit } from './seri-olaylar'
  * (kutulu, fotoğraf sağda, çerçevesiz; `DS SeriesHeader` değil): başlıkta üst etiket ("marka · Lineo serisi · 4 ürün ›"), seri adı ve alt başlık
  * (iddia); gövdede editoryal metin (`TermText`), dört değer hücresi (üst çizgili), düğme satırı ("Fan performansı ↓", "Modeller ↓", "Katalog modu").
  *
- * Veri yoksa prototipteki öğe yerinde kalır: alt başlık ve metin "—" yer tutucusu; sayı ya da metin uydurulmaz. İstisna (SR-28, SR-30): eğri yoksa "Fan performansı ↓",
- * katalog sayfası yoksa "Katalog modu" düğmesi çizilmez (şalterden bağımsız; "Modeller ↓" her zaman durur).
- * Değeri olmayan sayı hücresi çizilmez (prototip de çizmez). Seri sayfasında teklif ya da sepet düğmesi yoktur.
+ * Verisi olmayan öğe hiç çizilmez (URN-339 madde 9, TSR-217; prototip `heroSay`: her sayaç yalnız veri varsa eklenir): alt başlık ve metin için "—" yer tutucusu yok,
+ * değeri olmayan sayı hücresi yok, dört hücrenin hiçbiri yoksa ızgara da yok (`auto-fit`: hücre sayısı değişince düzen bozulmaz). Eğri yoksa "Fan performansı ↓",
+ * katalog sayfası yoksa "Katalog modu" düğmesi çizilmez (SR-28, SR-30; "Modeller ↓" her zaman durur). Seri sayfasında teklif ya da sepet düğmesi yoktur.
  */
 
 export interface SeriUstProps {
@@ -27,9 +27,9 @@ export interface SeriUstProps {
   marka?: string
   /** Üst etiketteki aile bağlantısı ("Lineo serisi · 4 ürün", yalnız ailede birden çok seri varken); yoksa etikette yalnız marka durur. */
   ustAile?: { ad: string; href?: string }
-  /** Alt başlık (iddia, prototipte `L.aile.iddia`); katalogda karşılığı yoksa `null` ve "—" yer tutucusu çizilir. */
+  /** Alt başlık (iddia, prototipte `L.aile.iddia`); katalogda karşılığı yoksa `null` ve alt başlık çizilmez. */
   iddia: string | null
-  /** Editoryal metin (aile açıklaması); yoksa `null` ve "—" yer tutucusu çizilir. */
+  /** Editoryal metin (aile açıklaması); yoksa `null` ve paragraf çizilmez. */
   tanim: string | null
   kapakFoto?: string
   /** Kapak fotoğrafının alt metni (seri adı, dile göre). */
@@ -44,13 +44,8 @@ export interface SeriUstProps {
   modellerDugmesi: string
   modellerHedefi: string
   katalogDugmesi: string | null
-  /** Boş değer işareti (yer tutucu). */
-  bosDeger: string
-  /**
-   * Geçiş günü şalteri (URN-328, `bosBolumGizleAcik`; sunucu bileşeni okur ve geçirir, bu istemci ucu şalteri içe almaz): açıksa verisi olmayan alt başlık
-   * ve metin yer tutucusu ("—") hiç çizilmez (DOM yok). Varsayılan kapalı: önizlemede bugünkü yer tutucu.
-   */
-  bosGizle?: boolean
+  /** Terim kutuları (TSR-217, prototip `Aile.dc.html:193`): sunucu bileşeni `terimListesi(dil, sözlük['ds.rehberde-oku'])` ile üretip geçirir; yoksa metinde kutu çıkmaz. */
+  terimler?: TermTextTerim[]
   metin: Record<string, string>
 }
 
@@ -74,7 +69,7 @@ const IDDIA_STILI: React.CSSProperties = {
   color: 'hsl(var(--text-strong))',
 }
 
-export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapakAlt, degerler, perfDugmesi, perfHedefi, modellerDugmesi, modellerHedefi, katalogDugmesi, bosDeger, bosGizle = false, metin }: SeriUstProps) {
+export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapakAlt, degerler, perfDugmesi, perfHedefi, modellerDugmesi, modellerHedefi, katalogDugmesi, terimler, metin }: SeriUstProps) {
   const mobil = React.useContext(OlcuBaglam)
   const dilKodu = dil === 'tr' ? 'TR' : 'EN'
   const dolu = degerler.filter((d) => d.v != null && String(d.v).trim() !== '')
@@ -99,7 +94,7 @@ export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapa
         )}
       </span>
       <span style={{ display: 'block', color: 'hsl(var(--primary-navy))', overflowWrap: 'anywhere' }}>{ad}</span>
-      {iddia === null && bosGizle ? null : <span style={IDDIA_STILI}>{iddia ?? bosDeger}</span>}
+      {iddia === null ? null : <span style={IDDIA_STILI}>{iddia}</span>}
     </>
   )
   return (
@@ -114,9 +109,9 @@ export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapa
       metin={metin}
       dil={dilKodu}
     >
-      {tanim === null && bosGizle ? null : (
+      {tanim === null ? null : (
         <p style={{ margin: 0, fontSize: 'var(--size-editorial)', lineHeight: 'var(--lh-editorial)', color: 'hsl(var(--text-strong))', maxWidth: '52ch', textWrap: 'pretty' }}>
-          {tanim === null ? bosDeger : <TermText metin={tanim} dil={dilKodu} as="span" />}
+          <TermText metin={tanim} dil={dilKodu} as="span" {...(terimler === undefined ? {} : { terimler })} />
         </p>
       )}
       {dolu.length === 0 ? null : (

@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { Button } from '@/components/ds/button/Button'
-import { TermText } from '@/components/ds/content/TermText'
+import { TermText, type TermTextTerim } from '@/components/ds/content/TermText'
 import { PageCover } from '@/components/ds/cover/PageCover'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/SectionRail'
@@ -33,17 +33,21 @@ export interface AileUstProps {
   fotolar: Array<{ src: string; ad: string; alt: string }>
   /** Açılışta seçili küçük resim (ana fotoğraf); fotoğraf yoksa -1. */
   anaIndis: number
-  sayaclar: Array<{ e: string; v: string }>
+  /** Değeri boş sayaç çizilmez (URN-339 madde 9; prototip `heroSay`: her sayaç yalnız veri varsa eklenir); hiçbiri dolu değilse ızgara da çizilmez. */
+  sayaclar: Array<{ e: string; v: string | null }>
   seriler: AileUstSeri[]
   modellerDugmesi: string
   performansDugmesi: string | null
   katalogDugmesi: string | null
+  /** Terim kutuları (TSR-217, prototip `Aile.dc.html:193`): sunucu bileşeni `terimListesi(dil, sözlük['ds.rehberde-oku'])` ile üretip geçirir. */
+  terimler?: TermTextTerim[]
   metin: Record<string, string>
 }
 
-export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, sayaclar, seriler, modellerDugmesi, performansDugmesi, katalogDugmesi, metin }: AileUstProps) {
+export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, sayaclar, seriler, modellerDugmesi, performansDugmesi, katalogDugmesi, terimler, metin }: AileUstProps) {
   const mobil = React.useContext(OlcuBaglam)
   const dilKodu = dil === 'tr' ? 'TR' : 'EN'
+  const doluSayaclar = sayaclar.flatMap((d) => (d.v === null || d.v.trim() === '' ? [] : [{ e: d.e, v: d.v }]))
   const [secili, setSecili] = React.useState(Math.max(0, anaIndis))
   const foto = fotolar[secili] ?? fotolar[0]
   const baslikIcerik = (
@@ -72,12 +76,12 @@ export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, saya
     >
       {tanim === null ? null : (
         <p style={{ margin: 0, fontSize: 'var(--size-editorial)', lineHeight: 'var(--lh-editorial)', color: 'hsl(var(--text-strong))', maxWidth: '52ch', textWrap: 'pretty' }}>
-          <TermText metin={tanim} dil={dilKodu} as="span" />
+          <TermText metin={tanim} dil={dilKodu} as="span" {...(terimler === undefined ? {} : { terimler })} />
         </p>
       )}
-      {sayaclar.length === 0 ? null : (
+      {doluSayaclar.length === 0 ? null : (
         <div data-seri-sayilar="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-14)' }}>
-          {sayaclar.map((d) => (
+          {doluSayaclar.map((d) => (
             <div key={d.e} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', borderTop: 'var(--cizgi-kalin) solid hsl(var(--primary-navy))', paddingTop: 'var(--bosluk-8)', minWidth: 0 }}>
               <b style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 'var(--size-h2)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{d.v}</b>
               <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{d.e}</span>

@@ -706,13 +706,38 @@ describe('yerleşim ölçüleri: CSS (STS-64, kabul 3f1517bbb)', () => {
     const kok = kural('.vh-auth')
     expect(kok).toContain('--auth-secici-gen: 193px;')
     expect(kok).toContain('--auth-secici-yuk: 36px;')
-    expect(kural('.vh-auth .auth-secici')).toContain('width: min(100%, var(--auth-secici-gen))')
-    expect(kural('.vh-auth .auth-secici-oge')).toContain('min-height: calc(var(--auth-secici-yuk) - 4px)')
+    // STS-66: 193 her DÜĞMENİN ölçüsü (toplam 386 + 3×4 = 398; 375'te kart 344 → düğme 166). Kap 100%, dolgu ve aralık 4, düğme yüksekliği 36 (kap 44).
+    const secici = kural('.vh-auth .auth-secici')
+    expect(secici).toContain('grid-template-columns: repeat(2, minmax(0, var(--auth-secici-gen)))')
+    expect(secici).toContain('width: 100%')
+    expect(secici).toContain('gap: 4px')
+    expect(secici).toContain('padding: 4px')
+    expect(kural('.vh-auth .auth-secici-oge')).toContain('min-height: var(--auth-secici-yuk)')
     expect(kural('.vh-auth .auth-secici a.auth-secici-oge::after')).toContain('inset: -4px 0')
     expect(kural(".vh-auth [data-tek='1'] .auth-form")).toContain('padding: 20px;')
     expect(kural(".vh-auth [data-tek='1'] .auth-dugme-ana")).toContain('min-height: var(--bosluk-48)')
     expect(kural(".vh-auth .auth-kural[data-acik='0']")).toContain('display: none')
     expect(kural(".vh-auth .auth-alan-grup:focus-within + .auth-kural[data-acik='0']")).toContain('display: block')
+  })
+
+  it('kayıt başlığı 26 (kutu 398×26) ve segmentin üstünde 12 px aşağıda; giriş başlığı 16 kalır (STS-66)', () => {
+    expect(kural(".vh-auth [data-tek='1'] .auth-baslik-hat")).toContain('padding-top: var(--bosluk-12)')
+    const baslik = kural(".vh-auth [data-tek='1'] .auth-baslik")
+    expect(baslik).toContain('flex: 1')
+    expect(baslik).toContain('font-size: 26px')
+    expect(baslik).toContain('line-height: 1')
+    expect(kural('.vh-auth .auth-baslik')).toContain('font-size: 16px')
+  })
+
+  it('kayıt 375: kart kabuğa tam (kap, çerçeve ve form dolgusu 0) ve alanlar 344, düğme 44; 1366 dolgusu 20 ve düğme 48 kalır (STS-66)', () => {
+    const tel = css().slice(css().indexOf('@media (max-width: 860px)'))
+    expect(tel).toMatch(/\.vh-auth \.auth-alan-tek \{\s*padding: 0;/)
+    expect(tel).toMatch(/\.vh-auth \[data-tek='1'\] \.auth-kart \{\s*border: 0;\s*border-radius: 0;\s*background-color: transparent;/)
+    expect(tel).toMatch(/\.vh-auth \[data-tek='1'\] \.auth-form \{\s*padding: 0;/)
+    expect(tel).toMatch(/\.vh-auth \[data-tek='1'\] \.auth-dugme-ana \{\s*min-height: var\(--hedef-min, 44px\);/)
+    const masaustu = css().slice(0, css().indexOf('@media (max-width: 767px)'))
+    expect(masaustu).toMatch(/\[data-tek='1'\] \.auth-form \{\s*padding: 20px;/)
+    expect(masaustu).toMatch(/\[data-tek='1'\] \.auth-dugme-ana \{\s*min-height: var\(--bosluk-48\)/)
   })
 
   it('auth kaynaklarında keyfi Tailwind değeri (w-[...]) yok; ölçüler CSS değişkeni ya da token', () => {

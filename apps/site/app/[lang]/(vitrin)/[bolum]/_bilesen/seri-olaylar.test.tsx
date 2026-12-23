@@ -20,7 +20,6 @@ const UST: SeriUstProps = {
   modellerDugmesi: 'Modeller ↓',
   modellerHedefi: 'k-modeller',
   katalogDugmesi: 'Katalog modu',
-  bosDeger: '—',
   metin: METIN,
 }
 
