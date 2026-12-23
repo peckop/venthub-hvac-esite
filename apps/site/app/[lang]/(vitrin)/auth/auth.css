@@ -7,10 +7,26 @@
   line-height: 1.35;
   color: hsl(var(--text-body));
   width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: var(--bosluk-8) 0 var(--bosluk-48);
   box-sizing: border-box;
+  /* STS-64 (kabul 23 Aralık, prototip Giris.dc.html: konum şeridi kabukta, içerik kabından önce): sayfa kabı kabuk başlığıyla aynı yan dolguda
+     (`max(--space-page, (100% - --icerik-max) / 2)`, telefonda 16; anasayfa-bolumleri.tsx ile aynı yapı). Konum şeridi bu kabın içinde ama 1100'lük
+     gövdenin DIŞINDA durur: 1366'da şerit x40 (önce x126), telefonda gövde x17 (16 dolgu + 1 çerçeve; önce x1). Üst dolgu yok: şerit y157 (önce 165). */
+  padding-block: 0 var(--bosluk-48);
+  padding-inline: max(var(--space-page), calc((100% - var(--icerik-max)) / 2));
+  /* Ölçüler prototip kabulünden (3f1517bbb, 1366): kabuk 1100×489 (487 + 2 çerçeve), boş girişte kart 310 yüksek ve ortalı (üstten 88,5).
+     Kabuk yüksekliği sabit: adım sayısı (giriş 2, şifre 3) ya da içerik değişince çerçeve oynamaz. */
+  --auth-cerceve-yuk: 487px;
+  --auth-kart-bos-yuk: 310px;
+  --auth-kart-ust: calc((var(--auth-cerceve-yuk) - var(--auth-kart-bos-yuk)) / 2);
+  /* Kayıt kartındaki "Giriş yap · Kayıt ol" bölmeli seçici: prototip 193×36. */
+  --auth-secici-gen: 193px;
+  --auth-secici-yuk: 36px;
+}
+
+.vh-auth .auth-govde {
+  width: 100%;
+  max-width: 1100px;
+  margin: var(--bosluk-28) auto 0;
 }
 
 .vh-auth *,
@@ -29,7 +45,7 @@
 }
 
 .vh-auth .auth-marka {
-  min-height: 480px;
+  min-height: var(--auth-cerceve-yuk);
   background-color: hsl(var(--primary-navy));
   color: hsl(var(--text-on-dark));
   padding: 24px 22px;
@@ -120,11 +136,21 @@
 }
 
 .vh-auth .auth-alan {
-  min-height: 480px;
+  min-height: var(--auth-cerceve-yuk);
   padding: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* STS-64 (OPS kararı 23 Aralık): hata kutusu gelince kart yeniden ortalanıp kaymaz. Kart üstten SABİT durur: boş giriş kartı (310) prototipteki gibi
+   ortada başlar (`--auth-kart-ust`), hata kutusu (~38) kartı yalnız aşağı uzatır; kart, kabuk ve sol sütun yerinde kalır (prototipte form 308→347
+   iken kart yeniden ortalanıyordu; sitede 252→290 ile yukarı kayıyordu). Telefonda zaten üstten başlar (aşağıdaki sorgu). */
+@media (min-width: 861px) {
+  .vh-auth .auth-cerceve .auth-alan {
+    align-items: flex-start;
+    padding-top: var(--auth-kart-ust);
+  }
 }
 
 .vh-auth .auth-alan-tek {
@@ -319,20 +345,24 @@
 }
 
 /* GS-41: "Giriş yap · Kayıt ol" bölmeli seçici (DS Segmented 'kip' görünümü: gömme zemin, seçili beyaz kart), adresler arası bağlantı. */
+/* STS-64: ölçü prototipe (193×36, kabul 23 Aralık). Görünür yükseklik 36; basma alanı 44 kalır (`::after` ile dikey genişler, 2.5.8). */
 .vh-auth .auth-secici {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2px;
   padding: 2px;
+  width: min(100%, var(--auth-secici-gen));
+  align-self: flex-start;
   border-radius: var(--radius-dugme, 8px);
   background-color: hsl(var(--surface-inset));
 }
 
 .vh-auth .auth-secici-oge {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--hedef-min, 44px);
+  min-height: calc(var(--auth-secici-yuk) - 4px);
   border-radius: var(--radius-dugme, 8px);
   color: hsl(var(--text-body));
   font-size: var(--size-body-small);
@@ -346,10 +376,83 @@
   font-weight: 700;
 }
 
-/* GS-39: kayıt kartı iç dolgusu 28, içerik boşluğu --bosluk-16. */
+.vh-auth .auth-secici a.auth-secici-oge::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+/* Kayıt kartı: "Hesap isteğe bağlıdır; …" cümlesi (GS-40, prototip `hs.kayit-ac`). */
+.vh-auth .auth-ac {
+  margin: 0;
+  font-size: var(--size-body-small);
+  line-height: 1.5;
+  color: hsl(var(--text-body));
+}
+
+/* KVKK onay kutusu (GS-47, STS-64): etiket kutuyu sarar, tüm satır basma alanıdır. */
+.vh-auth .auth-onay {
+  display: flex;
+  align-items: center;
+  gap: var(--bosluk-10);
+  min-height: var(--hedef-min, 44px);
+  font-size: var(--size-body-small);
+  line-height: 1.4;
+  color: hsl(var(--text-body));
+  cursor: pointer;
+}
+
+.vh-auth .auth-onay-kutu {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: hsl(var(--primary-navy));
+}
+
+.vh-auth .auth-onay-kutu[aria-invalid='true'] {
+  outline: 2px solid hsl(var(--status-danger));
+  outline-offset: 2px;
+}
+
+.vh-auth .auth-onay-kutu:focus-visible,
+.vh-auth .auth-onay-baglanti:focus-visible {
+  outline: 2px solid hsl(var(--primary-navy));
+  outline-offset: 2px;
+}
+
+.vh-auth .auth-onay-baglanti {
+  color: hsl(var(--primary-navy));
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Şifre kural listesi (GS-57, STS-64): ilk görünümü bozmaz. Kapalıyken çizilmez (düzene girmez); alan odaktayken (betiksiz de) ya da yazılırken
+   (`data-acik="1"`, ekran işaretler) ve sunucu kural hatasında açılır. Açılış kullanıcı eylemiyle olur (CLS sayılmaz). */
+.vh-auth .auth-kural[data-acik='0'] {
+  display: none;
+}
+
+.vh-auth .auth-alan-grup:focus-within + .auth-kural[data-acik='0'] {
+  display: block;
+}
+
+/* Kayıt kartı alt bağlantısı: ortalı (prototip: flex ortalı, --bosluk-4 / --bosluk-20 boşluk). */
+.vh-auth .auth-alt-orta {
+  justify-content: center;
+  gap: var(--bosluk-4) var(--bosluk-20);
+  padding-top: var(--bosluk-4);
+}
+
+/* GS-39: kayıt kartı iç boşluğu --bosluk-16. Kart iç dolgusu 20: prototipte kabul ölçümü alanlar ve düğme 398 geniş (440 - 2 çerçeve - 2×20; önce 28 dolgu, 382). */
 .vh-auth [data-tek='1'] .auth-form {
-  padding: 28px;
+  padding: 20px;
   gap: var(--bosluk-16);
+}
+
+/* "Hesap aç" düğmesi 398×48 (prototip kabul ölçümü; giriş düğmesi 44 kalır). */
+.vh-auth [data-tek='1'] .auth-dugme-ana {
+  min-height: var(--bosluk-48);
 }
 
 .vh-auth [data-tek='1'] .auth-ic-form,
@@ -357,10 +460,21 @@
   gap: var(--bosluk-16);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 767px) {
   .vh-auth {
-    padding-top: var(--bosluk-12);
+    padding-inline: var(--bosluk-16);
+  }
+}
+
+@media (max-width: 860px) {
+  /* Telefon: prototipte içerik kabı üstte --kapak-ust (10) dolgu taşır; panel y107 (önce 97). */
+  .vh-auth {
+    padding-top: calc(var(--bosluk-12) + var(--bosluk-10));
     padding-bottom: var(--bosluk-24);
+  }
+
+  .vh-auth .auth-govde {
+    margin-top: 0;
   }
 
   .vh-auth .auth-cerceve {
