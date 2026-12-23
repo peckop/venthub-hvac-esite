@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { dilCoz, dilParams, mobilVaryantParcasiMi, varyantParcasi } from '@/lib/dil'
 import { dilOnekiKarari } from '@/lib/dil-oneki'
-import { mobilIstekMi, varyantAcikMi, varyantKapsamindaMi } from '@/lib/mobil-istek'
+import { MOBIL_ISARET_BASLIGI, mobilIstekMi, telefonVaryantKurallari, varyantAcikMi, varyantKapsamindaMi } from '@/lib/mobil-istek'
 import type { YenilemeSonucu } from '@/lib/yetki/oturum-yenile'
 
 /**
@@ -108,33 +108,51 @@ describe('dışarıdan /trm /enm → 404 (tek sayfanın tek adresi)', () => {
 })
 
 describe('proxy telefon varyantı', () => {
-  it('telefon /tr → içeride /trm yazılır, Vary var, görünen adres aynı', async () => {
+  // Yazımın kendisi `next.config` kuralındadır (proxy'nin kendi rewrite'ı sunucu adresiyle uyuşmayınca DIŞ sayılıp 404 verdi, yerelde ölçüldü);
+  // proxy yalnız işaret başlığını isteğe koyar (`x-middleware-request-*` aşağı akış isteğidir) ve Vary ekler.
+  const ISARET = `x-middleware-request-${MOBIL_ISARET_BASLIGI}`
+
+  it('telefon /tr → işaret başlığı isteğe konur, proxy yazım yapmaz, Vary var', async () => {
     const y = await proxy(istek('/tr', { 'user-agent': IPHONE }))
-    expect(y.headers.get('x-middleware-rewrite')).toBe('https://ornek.test/trm')
+    expect(y.headers.get(ISARET)).toBe('1')
+    expect(y.headers.get('x-middleware-rewrite')).toBeNull()
     expect(y.headers.get('vary')).toContain('Sec-CH-UA-Mobile')
     expect(y.headers.get('vary')).toContain('User-Agent')
   })
-  it('telefon /en → /enm', async () => {
+  it('telefon /en de işaretlenir', async () => {
     const y = await proxy(istek('/en', { 'user-agent': ANDROID }))
-    expect(y.headers.get('x-middleware-rewrite')).toBe('https://ornek.test/enm')
+    expect(y.headers.get(ISARET)).toBe('1')
   })
-  it('masaüstü ve bot: yazım yok ama Vary var (ara önbellek karıştırmasın)', async () => {
+  it('masaüstü ve bot: işaret yok ama Vary var (ara önbellek karıştırmasın)', async () => {
     for (const ua of [MASAUSTU, IPAD, GOOGLEBOT_MOBIL]) {
       const y = await proxy(istek('/tr', { 'user-agent': ua }))
-      expect(y.headers.get('x-middleware-rewrite'), ua).toBeNull()
+      expect(y.headers.get(ISARET), ua).toBeNull()
       expect(y.headers.get('x-middleware-next'), ua).toBe('1')
       expect(y.headers.get('vary'), ua).toContain('User-Agent')
     }
   })
-  it('kapsam dışı yol (/tr/urunler) telefonda da yazılmaz ve Vary taşımaz', async () => {
-    const y = await proxy(istek('/tr/urunler', { 'user-agent': IPHONE }))
-    expect(y.headers.get('x-middleware-rewrite')).toBeNull()
+  it('istemci işaret başlığını taklit edemez: masaüstü UA + x-vh-mobil:1 → işaret yok', async () => {
+    const y = await proxy(istek('/tr', { 'user-agent': MASAUSTU, [MOBIL_ISARET_BASLIGI]: '1' }))
+    expect(y.headers.get(ISARET)).toBeNull()
+  })
+  it('kapsam dışı yol (/tr/urunler) telefonda da işaretlenmez ve Vary taşımaz; taklit edilen işaret silinir', async () => {
+    const y = await proxy(istek('/tr/urunler', { 'user-agent': IPHONE, [MOBIL_ISARET_BASLIGI]: '1' }))
+    expect(y.headers.get(ISARET)).toBeNull()
     expect(y.headers.get('vary') ?? '').not.toContain('Sec-CH-UA-Mobile')
   })
-  it('VENTHUB_MOBIL_VARYANT=0: telefon da yazılmaz, Vary da yok', async () => {
+  it('VENTHUB_MOBIL_VARYANT=0: telefon da işaretlenmez, Vary da yok', async () => {
     vi.stubEnv('VENTHUB_MOBIL_VARYANT', '0')
     const y = await proxy(istek('/tr', { 'user-agent': IPHONE }))
-    expect(y.headers.get('x-middleware-rewrite')).toBeNull()
+    expect(y.headers.get(ISARET)).toBeNull()
     expect(y.headers.get('vary') ?? '').not.toContain('Sec-CH-UA-Mobile')
+  })
+})
+
+describe('next.config telefon varyantı kuralları', () => {
+  it('yalnız /tr ve /en; işaret başlığı varsa /trm /enm iç yoluna', () => {
+    expect(telefonVaryantKurallari()).toEqual([
+      { source: '/tr', has: [{ type: 'header', key: MOBIL_ISARET_BASLIGI, value: '1' }], destination: '/trm' },
+      { source: '/en', has: [{ type: 'header', key: MOBIL_ISARET_BASLIGI, value: '1' }], destination: '/enm' },
+    ])
   })
 })

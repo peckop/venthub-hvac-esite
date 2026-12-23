@@ -25,6 +25,21 @@ export function mobilIstekMi(basliklar: Headers): boolean {
  */
 const VARYANT_KOK_ADRESLERI: ReadonlySet<string> = new Set(['/tr', '/en'])
 
+/**
+ * Proxy'nin telefon kararını `next.config` yeniden yazım kuralına taşıyan istek başlığı. Proxy her istekte önce siler, telefonsa `1` koyar;
+ * istemcinin gönderdiği değer hiçbir zaman ulaşmaz. Kural: `telefonVaryantKurallari` (next.config).
+ */
+export const MOBIL_ISARET_BASLIGI = 'x-vh-mobil'
+
+/** `next.config` `rewrites().beforeFiles` kuralları: işaretli istekte `/tr` → `/trm`, `/en` → `/enm` (görünen adres değişmez). */
+export function telefonVaryantKurallari(): { source: string; has: { type: 'header'; key: string; value: string }[]; destination: string }[] {
+  return [...VARYANT_KOK_ADRESLERI].map((yol) => ({
+    source: yol,
+    has: [{ type: 'header' as const, key: MOBIL_ISARET_BASLIGI, value: '1' }],
+    destination: `${yol}m`,
+  }))
+}
+
 export function varyantKapsamindaMi(yol: string): boolean {
   return VARYANT_KOK_ADRESLERI.has(yol)
 }

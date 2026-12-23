@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
-import { mobilIstekMi, varyantAcikMi, varyantKapsamindaMi } from '@/lib/mobil-istek'
+import { MOBIL_ISARET_BASLIGI, mobilIstekMi, varyantAcikMi, varyantKapsamindaMi } from '@/lib/mobil-istek'
 import { dilYaniti } from '@/lib/proxy-dil'
 import { oturumuYenile } from '@/lib/yetki/oturum-yenile'
 
@@ -33,15 +33,17 @@ export const config = {
 function varyantGecisi(request: NextRequest, istekle: boolean): () => NextResponse {
   return () => {
     const yol = request.nextUrl.pathname
-    if (!varyantAcikMi() || !varyantKapsamindaMi(yol)) return istekle ? NextResponse.next({ request }) : NextResponse.next()
-    let yanit: NextResponse
-    if (mobilIstekMi(request.headers)) {
-      const hedef = request.nextUrl.clone()
-      hedef.pathname = `${yol}m`
-      yanit = istekle ? NextResponse.rewrite(hedef, { request }) : NextResponse.rewrite(hedef)
-    } else {
-      yanit = istekle ? NextResponse.next({ request }) : NextResponse.next()
+    // İstemciden gelen işaret başlığı HER ZAMAN silinir: telefon kararı yalnız buradan verilir (sahtecilik yok).
+    const basliklar = new Headers(request.headers)
+    basliklar.delete(MOBIL_ISARET_BASLIGI)
+    if (!varyantAcikMi() || !varyantKapsamindaMi(yol)) {
+      return istekle ? NextResponse.next({ request: { headers: basliklar } }) : NextResponse.next()
     }
+    // Yeniden yazım `next.config` `rewrites().beforeFiles` kurallarındadır (`telefonVaryantKurallari`): proxy'nin kendi `NextResponse.rewrite`'ı
+    // hedef adresi sunucunun bağlı adresiyle (127.0.0.1 / 0.0.0.0) karşılaştırır, uyuşmayınca yazımı DIŞ sayıp proxy'ye ikinci kez girer ve
+    // `/trm` dışarıdan istenmiş gibi 404 olur (yerelde `next start` ile ölçüldü). İşaret başlığı bu kuralı tetikler.
+    if (mobilIstekMi(request.headers)) basliklar.set(MOBIL_ISARET_BASLIGI, '1')
+    const yanit = NextResponse.next({ request: { headers: basliklar } })
     yanit.headers.append('Vary', 'Sec-CH-UA-Mobile, User-Agent')
     return yanit
   }

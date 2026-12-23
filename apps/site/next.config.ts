@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 import { HTML_ONBELLEK_BASLIGI, HTML_ONBELLEK_KAYNAGI, HTML_OZEL_BASLIGI, HTML_OZEL_KAYNAKLARI } from './lib/rota/html-onbellek'
+import { telefonVaryantKurallari } from './lib/mobil-istek'
 import { icYazimKurallari } from './lib/rota/ic-yazim'
 import { TEKLIF_ONAY_BASLIKLARI, TEKLIF_ONAY_KAYNAKLARI } from './lib/rota/teklif-basliklari'
 
@@ -27,7 +28,7 @@ const yapilandirma: NextConfig = {
   skipTrailingSlashRedirect: true,
   // ALT-320: dile göre adı farklı sabit sayfa (`/en/account`) içeride TR adlı klasöre yazılır; kaynak rota tablosu.
   async rewrites() {
-    return { beforeFiles: icYazimKurallari(), afterFiles: [], fallback: [] }
+    return { beforeFiles: [...telefonVaryantKurallari(), ...icYazimKurallari()], afterFiles: [], fallback: [] }
   },
   async headers() {
     // URN-277: tarayıcı yayından sonra eski HTML kopyasını göstermesin (kök sebep ve çözüm lib/rota/html-onbellek.ts).

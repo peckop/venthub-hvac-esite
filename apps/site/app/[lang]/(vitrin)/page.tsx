@@ -9,6 +9,7 @@ import { BOS_ANA_SAYFA, anaSayfaVerisi, type AnaSayfaVerisi } from '@/lib/katalo
 import { ANASAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/anasayfa-yukleyiciler'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { KATALOG_HAZIRLIGI } from '@/lib/katalog/sayfa/yukleyiciler'
+import { sahteOrtamBayragiVarMi } from '@/lib/supabase/derleme-asamasi'
 import { MarkaIzgarasi, NasilTeklif, SayfaKabi } from './_bilesen/anasayfa-bolumleri'
 import { kisaYollar } from './_bilesen/kisa-yollar'
 import { MahalSecici } from './_bilesen/mahal-secici'
@@ -44,7 +45,9 @@ const KAPAK_GORSELI = typeof kapakDosyasi === 'string' ? kapakDosyasi : kapakDos
  */
 async function katalogVerisi(dil: Dil): Promise<AnaSayfaVerisi> {
   const derleme = process.env.NEXT_PHASE === 'phase-production-build'
-  if (derleme && !(await katalogHazirMi(KATALOG_HAZIRLIGI))) return BOS_ANA_SAYFA
+  // ALT-375: telefon varyantı (`/trm`) derlemede üretilmez, İLK İSTEKTE çizilir. CI'ın tarayıcı işi sahte adresle başlattığı sunucuda bu okuma ağa gidip düşerdi
+  // (telefon /tr 500); menüdeki aynı kapı (URN-254, `E2E_SAHTE_SUPABASE=1` + loopback adres) burada da geçerlidir, canlıda etkisizdir.
+  if ((derleme || sahteOrtamBayragiVarMi()) && !(await katalogHazirMi(KATALOG_HAZIRLIGI))) return BOS_ANA_SAYFA
   return anaSayfaVerisi(dil, ANASAYFA_YUKLEYICILERI)
 }
 
