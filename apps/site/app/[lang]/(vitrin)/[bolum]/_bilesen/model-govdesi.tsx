@@ -7,7 +7,7 @@ import { ModelKarsilastirmaTablosu, ModelOzellikIzgarasi } from './model-tablola
 import { Card } from '@/components/ds/surface/Card'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { sozluk } from '@/i18n'
-import { belgeIstekAdresi } from '@/lib/belgeler/veri'
+import { belgeDizini, belgeIstekAdresi, seriKatalogu } from '@/lib/belgeler/veri'
 import type { Dil } from '@/lib/dil'
 import { sekmeBasligiMarkali } from '@/lib/katalog/sayfa/marka-on-eki'
 import { kiraciIletisimi } from '@/lib/iletisim/veri'
@@ -203,7 +203,23 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const capCipi = veri.cap === undefined ? undefined : doldur(s['md.cap-cip'], { n: String(veri.cap) })
   const egriVar = veri.egri.length > 0
   const belgeIstegi = belgeIstekAdresi(dil, [], veri.sku)
-  const belgeTurleri = BELGE_TURU_ADLARI.map((a) => s[a]).join(', ')
+  // Belgeler (prototip katalog.js `belgeler()`, Urun.dc.html:73-77): serinin kataloğu varsa PDF indirme satırı, altına yalnız EKSİK türler. Modelde
+  // föy, CAD, uygunluk ve kılavuz verisi yoktur: o türler hep eksik sayılır (Kataloglar yalnız PDF'i olmayan seride eksik sayılır).
+  const katalog = seriKatalogu(belgeDizini(), veri.seriSlug)
+  const belgeTurleri = BELGE_TURU_ADLARI.filter((a) => katalog === null || a !== 'js.Kataloglar').map((a) => s[a]).join(', ')
+  const katalogAdi =
+    katalog === null
+      ? ''
+      : [
+          s['js.Kataloglar'],
+          katalog.ad,
+          katalog.sayfa === null ? null : `${String(katalog.sayfa)} ${s['ds.belge-sayfa']}`,
+          katalog.pdfDil === 'en' && dil !== 'en' ? s['ds.belge-dil-en'] : null,
+        ]
+          .filter((p): p is string => p !== null)
+          .join(' · ')
+  const katalogEylemi =
+    katalog === null ? '' : `${s['ds.belge-indir']} · PDF${katalog.boy === null ? '' : ` · ${String(katalog.boy).replace('.', dil === 'en' ? '.' : ',')} MB`}`
   const siradaOteki = turSiradaSatiri(dil, veri)
   const teknikVar = bolumler.some((b) => b.id === bolumKimligi.teknik)
   // MD-31/32: serinin çizimi bu modele daraltılmışsa çizim + harf çipleri + ölçü tablosu (seri sayfasıyla aynı bileşen); yoksa bugünkü satırlar.
@@ -410,6 +426,12 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         <section id={bolumKimligi.belge} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }}>
           <SectionHeading baslik={s['t.belgeler']} />
           <Card dolgu="var(--bosluk-16) var(--bosluk-20)">
+            {katalog === null ? null : (
+              <div data-belge-katalog="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-8) var(--bosluk-16)', paddingBottom: 'var(--bosluk-12)', marginBottom: 'var(--bosluk-12)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
+                <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{katalogAdi}</span>
+                <Button tur="baglanti" href={katalog.pdf} target="_blank" rel="noopener noreferrer">{katalogEylemi}</Button>
+              </div>
+            )}
             <div data-belge-satiri="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-8) var(--bosluk-16)' }}>
               <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{doldur(s['ds.belge-eksik'], { tur: belgeTurleri })}</span>
               {belgeIstegi === null ? null : (
