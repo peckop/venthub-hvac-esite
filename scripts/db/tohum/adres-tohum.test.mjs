@@ -100,10 +100,10 @@ describe('adres-tohum — saf üretici', () => {
     // Bağımsız beklenti: dosyanın kendi `_sayim` alanı ile aynı kaynak çiftlenir (üretici sayısına bakılmaz).
     // 15 Aralık 2026 tohumu (URN-201, sha256 dd259850...): model 1165 -> 1307 (f-VRP53n partisi 142), `aile` anahtarı 104 -> 105
     // (vortice-ca-we-d). Prototipin kendi `_sayim.seri` alanı 104'te KALDI (bayat: aile anahtar sayısı 105); sabit tutulur ki prototip
-    // düzeltilince bu satır bilerek güncellensin.
-    expect(a._sayim).toMatchObject({ kategori: 33, aileSayfa: 17, seri: 104, model: 1307, marka: 7 })
+    // düzeltilince bu satır bilerek güncellensin. 23 Aralık 2026 (ALT-386): dört taslak model düştü, model 1307 -> 1303.
+    expect(a._sayim).toMatchObject({ kategori: 33, aileSayfa: 17, seri: 104, model: 1303, marka: 7 })
     expect(Object.keys(a.aile)).toHaveLength(105)
-    expect(Object.keys(a.model)).toHaveLength(1307)
+    expect(Object.keys(a.model)).toHaveLength(1303)
     expect(markaN).toBe(7)
     expect(satirlarDe(c, 'katalog_marka')).toHaveLength(markaN)
     expect(satirlarDe(c, 'katalog_kategori')).toHaveLength(Object.keys(a.kategori).length + 1)
@@ -245,7 +245,7 @@ describe('adres-tohum — saf üretici', () => {
     for (const k of ['kod', 'slug_tr', 'slug_en']) tekil('katalog_kategori', k)
     for (const k of ['kod', 'slug_tr', 'slug_en']) tekil('katalog_ust_aile', k, 17)
     for (const k of ['kod', 'slug_tr', 'slug_en']) tekil('katalog_aile', k, 105)
-    tekil('katalog_model', 'sku', 1306) // 1307 model - aile'siz SEA-61102010
+    tekil('katalog_model', 'sku', 1302) // 1303 model - aile'siz SEA-61102010
     // M1 adres dizgisi UNIQUE: (slug || '-p-' || lower(sku)) hem TR hem EN
     for (const dil of ['slug_tr', 'slug_en']) {
       const adresler = satirlarDe(c, 'katalog_model').map((m) => `${m[dil]}-p-${m.sku.toLowerCase()}`)
@@ -350,7 +350,7 @@ describe('adres-tohum — saf üretici', () => {
       expect(m.ad_en).toBe(m.sku)
     }
     expect(c.rapor.yerTutucu.aileAd).toBe(105)
-    expect(c.rapor.yerTutucu.modelAd).toBe(1306)
+    expect(c.rapor.yerTutucu.modelAd).toBe(1302)
     // üst aile adı adres.json'dadır.
     for (const u of satirlarDe(c, 'katalog_ust_aile')) expect(u.ad).toBe(a.aileSayfa[u.kod].ad)
   })
@@ -425,7 +425,7 @@ describe('D6 — yayın için gereken kardeş satırlar (uygulama alanı, seri-u
     const c = tohumSatirlari(a)
     const gorseller = satirlarDe(c, 'katalog_model_gorsel')
     const beklenen = Object.entries(a.model).filter(([, m]) => m.aile && m.gorsel)
-    expect(beklenen).toHaveLength(1161)
+    expect(beklenen).toHaveLength(1157)
     expect(gorseller).toHaveLength(beklenen.length)
     const medya = m1Deseni('katalog_model_gorsel_yol_medya_ck', 'yol')
     const tur = { 'seri-foto': 'seri', 'model-foto': 'model' }
@@ -508,7 +508,7 @@ describe('yayinPlani — panel yolundan yayına alınacak satırlar (URN-188 D6)
       katalog_model_gorsel: yayinModel.length,
       katalog_kategori_baglanti: 1,
     })
-    expect(yayinModel).toHaveLength(725)
+    expect(yayinModel).toHaveLength(721)
     expect(p.sayim).toEqual(say)
   })
 
