@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
+import { bosBolumGizleAcik } from './bos-bolum-gizle'
 
 /**
  * Prototipteki bölümün yerinde ve başlığıyla duran bölüm kabı (URN-260). Veri varsa `children` çizilir; verisi olmayan bölümde gövde yer
@@ -23,13 +24,17 @@ export interface BolumYerTutucuProps {
    * kendisidir) kabın başlığı dolu hâlde çizilmez: aynı bölümde iki `h2` olmaz (SR-83). Yer tutucu hâlde başlık yine çizilir.
    */
   baslikGovdede?: boolean
+  /** Verisiz bölüm hiç çizilmesin (URN-313). Verilmezse tek şalterden okunur (`bosBolumGizleAcik`); test ve çağıran kapatıp açabilir. */
+  bosGizle?: boolean
 }
 
 /** Boş değer işareti: ölçülmemiş değere "0" ya da uydurma sayı yazılmaz. */
 export const BOS_DEGER = '\u2014'
 
-export function BolumYerTutucu({ id, baslik, etiket, alt, veriYok, children, baslikGovdede = false }: BolumYerTutucuProps) {
+export function BolumYerTutucu({ id, baslik, etiket, alt, veriYok, children, baslikGovdede = false, bosGizle = bosBolumGizleAcik() }: BolumYerTutucuProps) {
   const dolu = children !== undefined && children !== null && children !== false
+  // URN-313: canlıda (tek şalter VENTHUB_YAYIN=canli) verisiz bölüm çizilmez; önizlemede yer tutucu kalır.
+  if (!dolu && bosGizle) return null
   return (
     <section
       id={id}

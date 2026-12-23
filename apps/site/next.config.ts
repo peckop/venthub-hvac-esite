@@ -15,6 +15,9 @@ const yapilandirma: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   reactCompiler: true,
+  // URN-313: tek şalter derlemede sunucu paketine sabit yazılır. Seri sayfası ISR; yeniden üretim çalışma anında olur, orada
+  // değişken verilmemiştir ve gizlenen boş bölümler canlıda geri gelirdi. Ayrı bayrak yok: değer yukarıdaki `canli`dan türer.
+  env: { VENTHUB_YAYIN: canli ? 'canli' : '' },
   // ALT-332: derleme sayfaları veritabanından okuyarak üretir; işçi başına aynı anda 8 (varsayılan) sayfa küçük
   // veritabanının bağlantılarını doldurup sorguları zaman aşımına düşürüyordu.
   experimental: { staticGenerationMaxConcurrency: 2 },
