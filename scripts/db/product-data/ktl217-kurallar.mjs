@@ -46,6 +46,8 @@ export function satirlariKur(manifest, kimlik, mevcut = []) {
     return [...egriSatiri, ...m.kademe.map((k) => {
       const s = { model_id: id, kademe_no: k.kademe_no + kaydir, etiket_tr: k.etiket_tr, etiket_en: k.etiket_en, kaynak, durum: 'yayinda' }
       for (const a of SAYISAL) if (k[a] !== undefined) s[a] = k[a]
+      // Ses ölçüm mesafesi (m): kaynak başına bir değer; yalnız ses değeri olan satıra yazılır (KTL-227, OPS kararı: mesafesiz ses yazılmaz).
+      if (k0.ses_mesafe_m !== undefined && s.ses_lp_dba !== undefined) s.ses_lp_mesafe_m = k0.ses_mesafe_m
       if (k.ses_lw) s.ses_lw = k.ses_lw
       if (k.ses_lp) s.ses_lp = k.ses_lp
       if (kaydir) return s
