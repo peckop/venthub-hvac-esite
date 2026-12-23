@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { aileGetir, kategoriModelSayilari, kategoriSerileri } from './aile'
+import { aileGetir, kategoriModelSayilari, kategoriSerileri, turSirasiylaDiz } from './aile'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
 
 function satir(ozellik: SatirVerisi): SatirVerisi {
@@ -22,6 +22,7 @@ function satir(ozellik: SatirVerisi): SatirVerisi {
     aciklama_en: null,
     kapak_gorsel_yol: null,
     sira: 0,
+    tur_sira: 0,
     durum: 'yayinda',
     kaynak: 'ic-kaynak',
     created_at: '2026-12-01T00:00:00Z',
@@ -97,6 +98,31 @@ describe('kategoriSerileri', () => {
   it('yalnız o kategoriye bağlı ve yayındaki serileri verir, sira sonra kod sırasıyla', async () => {
     const { istemci } = sahteVeritabani({ tablolar })
     expect((await kategoriSerileri(istemci, 'k-kanal')).map((s) => s.id)).toEqual(['a-a', 'a-c', 'a-b'])
+  })
+
+  it('KTL-225 (URN-337): tur_sira verilenler önce (1, 2, 3...), tur_sira 0 olanlar SONDA (sira, kod sırasıyla); kolonun tümü 0 ise bugünkü sira, kod sırası', async () => {
+    const T3 = satir({ id: 'a-t3', kod: 'z-uc', kategori_id: 'k-tur', sira: 9, tur_sira: 3 })
+    const T1 = satir({ id: 'a-t1', kod: 'y-bir', kategori_id: 'k-tur', sira: 5, tur_sira: 1 })
+    const S0A = satir({ id: 'a-s0a', kod: 'a-sifir', kategori_id: 'k-tur', sira: 2, tur_sira: 0 })
+    const S0B = satir({ id: 'a-s0b', kod: 'b-sifir', kategori_id: 'k-tur', sira: 1, tur_sira: 0 })
+    const T2 = satir({ id: 'a-t2', kod: 'x-iki', kategori_id: 'k-tur', sira: 7, tur_sira: 2 })
+    const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: [T3, S0A, T1, S0B, T2] } })
+    expect((await kategoriSerileri(istemci, 'k-tur')).map((s) => s.id)).toEqual(['a-t1', 'a-t2', 'a-t3', 'a-s0b', 'a-s0a'])
+    // Eşit tur_sira'da sira, sonra kod korunur.
+    const E1 = satir({ id: 'a-e1', kod: 'b', kategori_id: 'k-es', sira: 2, tur_sira: 1 })
+    const E2 = satir({ id: 'a-e2', kod: 'a', kategori_id: 'k-es', sira: 2, tur_sira: 1 })
+    const E3 = satir({ id: 'a-e3', kod: 'c', kategori_id: 'k-es', sira: 1, tur_sira: 1 })
+    const es = sahteVeritabani({ tablolar: { katalog_aile: [E1, E2, E3] } })
+    expect((await kategoriSerileri(es.istemci, 'k-es')).map((s) => s.id)).toEqual(['a-e3', 'a-e2', 'a-e1'])
+    // Hepsi 0: bugünkü sıra (sira, kod): A(1) C(1) B(2).
+    const { istemci: bugun } = sahteVeritabani({ tablolar })
+    expect((await kategoriSerileri(bugun, 'k-kanal')).map((s) => s.id)).toEqual(['a-a', 'a-c', 'a-b'])
+  })
+
+  it('turSirasiylaDiz: eksik ya da null tur_sira 0 sayılır (sonda), girdiyi değiştirmez', () => {
+    const girdi = [{ id: 'a', tur_sira: null }, { id: 'b', tur_sira: 2 }, { id: 'c' }, { id: 'd', tur_sira: 1 }]
+    expect(turSirasiylaDiz(girdi).map((s) => s.id)).toEqual(['d', 'b', 'a', 'c'])
+    expect(girdi.map((s) => s.id)).toEqual(['a', 'b', 'c', 'd'])
   })
 
   it('başka kategoriye bağlı, taslak ve arşiv seri girmez', async () => {
@@ -197,6 +223,20 @@ describe('kategoriModelSayilari', () => {
     expect(await kategoriModelSayilari(istemci)).toEqual([{ kategori_id: 'k-kanal', model_sayisi: 5, kapak_gorsel_yol: null }])
   })
 
+  it('KTL-225 (URN-337): kategori kapağı tür sayfasındaki seri sırasıyla ilk DOLU kapaktır (tur_sira > 0 önce, 0 sonda)', async () => {
+    const K0 = satir({ id: 'a-k0', kod: 'a-sifir', kategori_id: 'k-tur', sira: 1, tur_sira: 0, kapak_gorsel_yol: 'sifir.jpg' })
+    const K2 = satir({ id: 'a-k2', kod: 'z-iki', kategori_id: 'k-tur', sira: 9, tur_sira: 2, kapak_gorsel_yol: 'iki.jpg' })
+    const K1 = satir({ id: 'a-k1', kod: 'y-bir', kategori_id: 'k-tur', sira: 8, tur_sira: 1, kapak_gorsel_yol: '  ' })
+    const modeller = ['a-k0', 'a-k1', 'a-k2'].map((aile, i) => model({ id: `mk${i}`, aile_id: aile }))
+    const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: [K0, K2, K1], katalog_model: modeller } })
+    // tur_sira 1 serisinin kapağı boş: sıradaki dolu (tur_sira 2) kazanır; 0 olan sonda kalır.
+    expect(await kategoriModelSayilari(istemci)).toEqual([{ kategori_id: 'k-tur', model_sayisi: 3, kapak_gorsel_yol: 'iki.jpg' }])
+    // Hepsi 0: bugünkü sıra (sira, kod): ilk dolu kapak.
+    const hepsi0 = [{ ...K0, kapak_gorsel_yol: 'sifir.jpg' }, { ...K2, tur_sira: 0 }, { ...K1, tur_sira: 0, kapak_gorsel_yol: 'bir.jpg' }]
+    const bugun = sahteVeritabani({ tablolar: { katalog_aile: hepsi0, katalog_model: modeller } })
+    expect(await kategoriModelSayilari(bugun.istemci)).toEqual([{ kategori_id: 'k-tur', model_sayisi: 3, kapak_gorsel_yol: 'sifir.jpg' }])
+  })
+
   it('veri boşken boş liste verir (hata değil)', async () => {
     const { istemci } = sahteVeritabani({ tablolar: {} })
     expect(await kategoriModelSayilari(istemci)).toEqual([])
@@ -216,7 +256,7 @@ describe('kategoriModelSayilari', () => {
     const { istemci, cagrilar } = sahteVeritabani({ tablolar })
     await kategoriModelSayilari(istemci)
     expect(cagrilar).toHaveLength(1)
-    expect(cagrilar[0]).toMatchObject({ tablo: 'katalog_aile', secim: 'id,kategori_id,kapak_gorsel_yol,katalog_model(id)', tekil: false, gomulu: ['katalog_model'] })
+    expect(cagrilar[0]).toMatchObject({ tablo: 'katalog_aile', secim: 'id,kategori_id,kapak_gorsel_yol,tur_sira,katalog_model(id)', tekil: false, gomulu: ['katalog_model'] })
     expect(cagrilar[0]?.suzgecler).toEqual([
       { tur: 'eq', kolon: 'durum', deger: 'yayinda' },
       { tur: 'eq', kolon: 'katalog_model.durum', deger: 'yayinda' },

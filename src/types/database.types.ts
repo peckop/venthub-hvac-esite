@@ -1641,6 +1641,7 @@ export type Database = {
           slug_en: string | null
           slug_tr: string
           tenant_id: string
+          tur_sira: number
           updated_at: string
           ust_aile_id: string | null
         }
@@ -1667,6 +1668,7 @@ export type Database = {
           slug_en?: string | null
           slug_tr: string
           tenant_id: string
+          tur_sira?: number
           updated_at?: string
           ust_aile_id?: string | null
         }
@@ -1692,6 +1694,7 @@ export type Database = {
           slug_en?: string | null
           slug_tr?: string
           tenant_id?: string
+          tur_sira?: number
           updated_at?: string
           ust_aile_id?: string | null
         }
