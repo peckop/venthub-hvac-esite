@@ -207,9 +207,14 @@ interface Model {
   metinler: readonly string[]
 }
 
-/** Ikiden çok serisi olan üst aile (aile sayfası; AR-2 doğrudan git hedefi). `kisaAd`: marka ön eksiz ad ("Lineo"). */
+/** Üst aile doğrudanı için en az sorgu uzunluğu (tek/iki harf aile açmaz). */
+const UST_AILE_EN_AZ = 3
+
+/** İkiden çok serisi olan üst aile (aile sayfası; AR-2 doğrudan git hedefi). `kisaAd`: marka ön eksiz ad ("Lineo"). */
 interface UstAile {
   ad: string
+  /** Marka adı (yoksa boş): marka araması ("vortice") üst aileye doğrudan gitmez, yalnız "marka + ad başı" gider. */
+  marka: string
   kisaAd: string
   href?: string
   /** Üyesi olan serilerin aile kimlikleri. */
@@ -281,7 +286,7 @@ async function ustAileleriKur(seriler: readonly Seri[], markalar: readonly Katal
       const marka = markalar.find((m) => m.id === satir.marka_id)?.ad.trim() ?? ''
       const kisaAd = markasizAd(ad, marka === '' ? undefined : marka)
       const href = urunlerAdresi(dil, dil === 'tr' ? satir.slug_tr : satir.slug_en, ['aileSayfa'])
-      return { ad: marka === '' ? ad : `${marka} ${kisaAd}`, kisaAd, ...(href === undefined ? {} : { href }), aileKimlikleri: kume }
+      return { ad: marka === '' ? ad : `${marka} ${kisaAd}`, marka, kisaAd, ...(href === undefined ? {} : { href }), aileKimlikleri: kume }
     }),
   )
   return sonuc.flatMap((u) => (u === null ? [] : [u]))
@@ -454,20 +459,36 @@ function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   }
 
   // AR-2: tür doğrudanı yokken sorgu bir üst ailenin (marka ön eksiz) adıyla tam ya da baştan eşleşirse "Doğrudan git" aile sayfasıdır.
+  // Yalnız marka ön eksiz ada (en az 3 harf) tam/baştan bakılır; markalı adla tam eşleşme ya da "marka + ad başı" kabul edilir. "vortice", "vort", "li" doğrudan gitmez
+  // (marka araması o markanın bir ailesine daraltmaz).
   let dogruUst: { ust: UstAile; puan: number } | null = null
   for (const ust of veri.ustAileler) {
-    const puan = [puanla(ust.kisaAd, sorgu), puanla(ust.ad, sorgu)].reduce<number | null>((en, p) => (p === null ? en : en === null || p < en ? p : en), null)
+    if (sorgu.length < UST_AILE_EN_AZ) continue
+    const markaOnEki = sade(ust.marka)
+    const markaVar = markaOnEki !== '' && sorgu.startsWith(`${markaOnEki} `)
+    const kalan = markaVar ? sorgu.slice(markaOnEki.length + 1).trim() : ''
+    const adaylar = [puanla(ust.kisaAd, sorgu), puanla(ust.ad, sorgu) === 0 ? 0 : null, kalan === '' ? null : puanla(ust.kisaAd, kalan)]
+    const puan = adaylar.reduce<number | null>((en, p) => (p === null ? en : en === null || p < en ? p : en), null)
     if (puan === null || puan > 1) continue
     if (dogruUst === null || puan < dogruUst.puan || (puan === dogruUst.puan && ust.kisaAd.length < dogruUst.ust.kisaAd.length)) dogruUst = { ust, puan }
   }
   if (dogruUst !== null) {
     const ust = dogruUst.ust
-    const seriler = veri.seriler.filter((s) => ust.aileKimlikleri.has(s.aile.id)).sort((a, b) => b.modelSayisi - a.modelSayisi)
+    const ailenin = veri.seriler.filter((s) => ust.aileKimlikleri.has(s.aile.id)).sort((a, b) => b.modelSayisi - a.modelSayisi)
+    // Adı sorguyla eşleşen öteki seriler de listede kalır (ailenin serileri önde); aile doğrudanı sonucu daraltmaz.
+    const oteki = sirala(
+      veri.seriler.flatMap((oge) => {
+        const puan = ust.aileKimlikleri.has(oge.aile.id) ? null : enIyiPuan(oge.metinler, sorgu)
+        return puan === null ? [] : [{ oge, puan }]
+      }),
+      dil,
+    )
+    const seriler = [...ailenin, ...oteki]
     const ustModelleri = veri.modeller.filter((m) => ust.aileKimlikleri.has(m.aileId))
     const goruldu = new Set(ustModelleri.map((m) => m.sku))
-    const dogrudan: AramaDogrudan = { ad: ust.ad, seriSayisi: seriler.length, modelSayisi: ustModelleri.length }
+    const dogrudan: AramaDogrudan = { ad: ust.ad, seriSayisi: ailenin.length, modelSayisi: ustModelleri.length }
     if (ust.href !== undefined) dogrudan.href = ust.href
-    const foto = seriler.find((s) => s.kart.foto !== undefined)?.kart.foto
+    const foto = ailenin.find((s) => s.kart.foto !== undefined)?.kart.foto
     if (foto !== undefined) dogrudan.foto = foto
     return { dogrudan, seriler, modeller: [...ustModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))], sayfalar }
   }

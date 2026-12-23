@@ -586,6 +586,25 @@ describe('AR-2: üst aile doğrudan git (prototip "lineo" → Lineo sayfası)', 
     expect(sonuc.seriler.map((s) => s.ad)).toEqual(expect.arrayContaining(['Lineo Quiet Sessiz Kanal Fanları', 'Lineo ES Kanal Fanları']))
   })
 
+  it('marka ve kısa sorgu üst aileye daraltmaz: "vortice", "vort", "li" doğrudan yok; "lineo", "lin", "vortice lineo", "vortice lin" aile', async () => {
+    for (const q of ['vortice', 'vort', 'li']) expect((await aramaYap({ q, sayfa: 1, dil: 'tr' }, y())).dogrudan, q).toBeNull()
+    for (const q of ['lineo', 'lin', 'vortice lineo', 'vortice lin']) expect((await aramaYap({ q, sayfa: 1, dil: 'tr' }, y())).dogrudan?.ad, q).toBe('Vortice Lineo')
+  })
+
+  it('aile doğrudanında adı eşleşen öteki seri de listede kalır (ailenin serileri önde)', async () => {
+    const OTEKI = aile({ id: 'a-lin', kategori_id: 'k-banyo', kod: 'lin', ad_tr: 'Linea Panel Fanı', ad_en: 'Linea Panel Fan' })
+    const sonuc = await aramaYap(
+      { q: 'lin', sayfa: 1, dil: 'tr' },
+      y({
+        yayindakiSeriler: vi.fn(async () => [LINEO_UST, LINEO_ES, OTEKI]),
+        aileModelleri: vi.fn(async (id: string) => (id === 'a-lin' ? [model({ id: 'm-l1', aile_id: 'a-lin', sku: 'LN-1', ad_tr: 'Linea 100', ad_en: 'Linea 100' })] : id === 'a-lineo-es' ? [model({ id: 'm-es1', aile_id: 'a-lineo-es', sku: 'ES-1', ad_tr: 'Lineo ES 100', ad_en: 'Lineo ES 100' })] : (MODELLER[id] ?? []))),
+      }),
+    )
+    expect(sonuc.dogrudan?.ad).toBe('Vortice Lineo')
+    expect(sonuc.dogrudan?.seriSayisi).toBe(2)
+    expect(sonuc.seriler.map((s) => s.ad).slice(-1)).toEqual(['Linea Panel Fanı'])
+  })
+
   it('üst aile okuyucusu verilmezse ya da tek serili üst ailede doğrudan git yoktur (davranış değişmez)', async () => {
     const yok = await aramaYap({ q: 'lineo', sayfa: 1, dil: 'tr' }, yukleyiciler({ yayindakiSeriler: vi.fn(async () => [LINEO_UST, LINEO_ES]) }))
     expect(yok.dogrudan).toBeNull()
