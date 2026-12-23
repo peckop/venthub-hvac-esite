@@ -104,7 +104,8 @@ function incele(metin: string, imajIsAkisiAdi: string): string[] {
   if (/:\s*write\b/.test(yaml)) ihlal.push('izin: write izni var')
   // ALT-384: grup İŞ düzeyinde olmalı (iş akışı düzeyinde atlanan PR koşuları bekleyen master koşusunu düşürür).
   if (/^concurrency:/m.test(yaml)) ihlal.push('eşzamanlılık: iş akışı düzeyinde grup var (atlanan koşular bekleyen master koşusunu düşürür; iş düzeyine koy)')
-  if (!/^ {4}concurrency:\n {6}group: yeni-site-canli\n {6}cancel-in-progress: false\n/m.test(yaml)) ihlal.push('eşzamanlılık: iş düzeyinde group yeni-site-canli ve cancel-in-progress false değil')
+  // Elle koşum (dal) kendi grubuna girer: master'ın bekleyen koşusu dal koşusunu düşürmesin (23 Aralık, 51410068568 ve 51412560792). Master (`workflow_run`) tek grupta kalır.
+  if (!/^ {4}concurrency:\n {6}group: yeni-site-canli\$\{\{ github\.event_name == 'workflow_dispatch' && format\('-\{0\}', github\.ref_name\) \|\| '' \}\}\n {6}cancel-in-progress: false\n/m.test(yaml)) ihlal.push('eşzamanlılık: iş düzeyinde group yeni-site-canli (elle koşuma dal eki) ve cancel-in-progress false değil')
   // Adım düzeyinde `if:` YALNIZ ölçüm sonrası adımda olabilir; testi atlayan bir koşul koşuyu testsiz yeşil bitirirdi (kanıt boşluğu).
   if ((yaml.match(/^ {8}if:/gm) ?? []).length !== 1) ihlal.push('koşul: ölçüm sonrası adım dışında bir adımda if: var (testler atlanıp koşu yeşil bitebilir)')
 
@@ -254,7 +255,8 @@ describe('INV-YENI-SITE-CANLI-1 · SABOTAJ: dosyaya konan her tek hata en az bir
     ['contents: read silindi', 'permissions:\n  contents: read\n', 'permissions: {}\n'],
     ['write izni eklendi', 'permissions:\n  contents: read\n', 'permissions:\n  contents: read\n  actions: write\n'],
     ['çalışan koşu iptal edilebilir', 'cancel-in-progress: false', 'cancel-in-progress: true'],
-    ['eşzamanlılık grubu değişti', 'group: yeni-site-canli\n', 'group: baska\n'],
+    ['eşzamanlılık grubu değişti', 'group: yeni-site-canli${{', 'group: baska${{'],
+    ['elle koşum dal ekini yitirdi (master koşusu dal koşusunu düşürür)', "group: yeni-site-canli${{ github.event_name == 'workflow_dispatch' && format('-{0}', github.ref_name) || '' }}\n", 'group: yeni-site-canli\n'],
     ['iş akışı düzeyinde eşzamanlılık geri geldi', '\nenv:\n  CANLI_TABAN', '\nconcurrency:\n  group: yeni-site-canli\n  cancel-in-progress: false\n\nenv:\n  CANLI_TABAN'],
     ['teste adım koşulu eklendi', '        timeout-minutes: 10\n        env:\n          E2E_BASE_URL', "        timeout-minutes: 10\n        if: ${{ env.X == '1' }}\n        env:\n          E2E_BASE_URL"],
     ['teste continue-on-error eklendi', '        timeout-minutes: 10\n        env:\n          E2E_BASE_URL', '        timeout-minutes: 10\n        continue-on-error: true\n        env:\n          E2E_BASE_URL'],

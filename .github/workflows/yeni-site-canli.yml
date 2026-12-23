@@ -73,8 +73,11 @@ jobs:
     # birleşmelerde GitHub yalnız EN SON bekleyeni tutar: aradaki commit'in koşusu "iptal" görünebilir. Grup İŞ düzeyindedir (ALT-384):
     # iş akışı düzeyinde olsaydı PR kaynaklı, `if:` ile atlanacak koşular da gruba girer ve bekleyen master koşusunu düşürürdü
     # (51375524384, 51373532986, 51373115871, 51372116651: iş sayısı 0, cancelled). `if:` ile atlanan iş gruba GİRMEZ.
+    # ELLE KOŞUM (dal): `workflow_dispatch` kendi dalının grubuna girer (`yeni-site-canli-<dal>`); aynı grupta olsaydı master'ın bekleyen koşusu elle koşuyu
+    # düşürürdü (23 Aralık: 51410068568 ve 51412560792 başlamadan iptal oldu). Master koşuları (`workflow_run`) eskisi gibi tek grupta sıralanır.
+    # Dal koşusu yalnız GET atar ve canlıyı salt okur; aynı anda iki ölçüm birbirini bozmaz.
     concurrency:
-      group: yeni-site-canli
+      group: yeni-site-canli${{ github.event_name == 'workflow_dispatch' && format('-{0}', github.ref_name) || '' }}
       cancel-in-progress: false
     # Bekleme (en çok 15 dk) + kurulum + Chromium (en çok 11 dk) + testler (en çok 10 dk).
     timeout-minutes: 45
