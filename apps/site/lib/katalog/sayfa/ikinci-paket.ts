@@ -24,6 +24,14 @@ const MONTAJ_ANAHTARI = 'mounting_height_text'
 const MONTAJ_BIRIMI = 'm'
 const HZ = 'Hz'
 
+const YALITIM_ANAHTARI = 'insulation_class'
+
+/** "Class F" / "Sınıf F" / " f " → "F"; sınıf öneki atılır, tek harf büyütülür. */
+export function yalitimSinifi(deger: string): string {
+  const s = deger.trim().replace(/^(class|sınıf|sinif)\s+/i, '').trim()
+  return /^[a-z]$/i.test(s) ? s.toLocaleUpperCase('en-US') : s
+}
+
 const yerelOf = (dil: Dil): string => (dil === 'en' ? 'en-GB' : 'tr-TR')
 
 /** `sayiYaz` (model-sayfasi.ts) ile aynı biçim; döngüsel içe aktarmayı önlemek için burada. */
@@ -57,6 +65,13 @@ export function ikinciPaketDegerleri(teknik: Json, dil: Dil, mevcut: ReadonlyMap
 
   const montaj = alan(teknik, MONTAJ_ANAHTARI)
   if (!mevcut.has(MONTAJ_ANAHTARI) && typeof montaj === 'string' && montaj.trim() !== '') eklenecek.set(MONTAJ_ANAHTARI, `${montaj.trim()} ${MONTAJ_BIRIMI}`)
+
+  // Yalıtım sınıfı canlıda "Class F" ve "F" iki biçimde birlikte; gösterimde tek biçim: harf ("F").
+  const ham = mevcut.get(YALITIM_ANAHTARI) ?? alan(teknik, YALITIM_ANAHTARI)
+  if (typeof ham === 'string') {
+    const sinif = yalitimSinifi(ham)
+    if (sinif !== '' && sinif !== ham) eklenecek.set(YALITIM_ANAHTARI, sinif)
+  }
 
   const hz = sayi(teknik, FREKANS_ANAHTARI)
   const alt = sayi(teknik, FREKANS_ALT_ANAHTARI)

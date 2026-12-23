@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Json } from '@db/database.types'
 import type { KatalogModel } from '@/lib/services/katalog/tipler'
-import { ikinciPaketDegerleri } from './ikinci-paket'
+import { ikinciPaketDegerleri, yalitimSinifi } from './ikinci-paket'
 import { teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
 import { eslesmeyenAnahtarlar } from './teknik-gruplari'
 
@@ -90,6 +90,17 @@ describe('teknik tablosu: ikinci paket satırları', () => {
   it('montaj yüksekliği (hava perdesi): "2,3 / 4 m"; SEC sıfır çizilir', () => {
     expect(satirlar({ mounting_height_text: '2,3 / 4' }, 'unheated-air-curtains')['Montaj yüksekliği']).toBe('2,3 / 4 m')
     expect(satirlar({ sec_kwh_m2_yil: 0 }, 'single-room-hrv')['SEC (ortalama iklim)']).toBe('0 kWh/m²·yıl')
+  })
+
+  it('yalıtım sınıfı "Class F" ve "F" tek biçime (F) iner; sözlük değeri de normalleşir', () => {
+    expect(yalitimSinifi('Class F')).toBe('F')
+    expect(yalitimSinifi('Sınıf f')).toBe('F')
+    expect(yalitimSinifi(' F ')).toBe('F')
+    expect(yalitimSinifi('IP55')).toBe('IP55')
+    expect(ikinciPaketDegerleri({ insulation_class: 'Class F' }, 'tr').get('insulation_class')).toBe('F')
+    expect(ikinciPaketDegerleri({ insulation_class: 'F' }, 'tr').has('insulation_class')).toBe(false)
+    expect(ikinciPaketDegerleri({ insulation_class: 'Class B' }, 'tr', new Map([['insulation_class', 'Class B']])).get('insulation_class')).toBe('B')
+    expect(ikinciPaketDegerleri({ insulation_class: 7 }, 'tr').has('insulation_class')).toBe(false)
   })
 
   it('eşleşmeyen anahtar listesine bu anahtarlar sızmaz', () => {
