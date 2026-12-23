@@ -12,6 +12,7 @@ import type {
   KatalogUstAile,
 } from '@/lib/services/katalog/tipler'
 import { modelListeAdlari } from './marka-on-eki'
+import type { AileIcerik } from './aile-icerik'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
@@ -52,6 +53,11 @@ export interface SeriYukleyicileri {
   ustAileSerileri(ustAileId: string): Promise<readonly KatalogAile[]>
   /** Üst aile satırı kimlikle (adı ve adresi için); okuma yoksa `null` (bölüm çizilmez). */
   ustAile(ustAileId: string): Promise<KatalogUstAile | null>
+  /**
+   * Üst ailenin editoryal içeriği (`katalog_ust_aile.icerik`, çözülmüş; aile sayfasındaki `icerik` yükleyicisiyle aynı kaynak). Yalnız "Katalog modu"
+   * düğmesinin var olup olmadığını söyler. Bağlı değilse (kolon migration'la gelir, OPS-825) ya da `null` dönerse katalog sayfası yoktur.
+   */
+  ustAileIcerik?(ustAileId: string): Promise<AileIcerik | null>
   fotografliModeller(): Promise<readonly string[]>
   seriGorselYollari(): Promise<readonly { model_id: string; yol: string }[]>
   modelGorselleri(modelId: string): Promise<readonly KatalogModelGorsel[]>
@@ -178,6 +184,11 @@ export interface SeriSayfasi {
   kayit: SeriKaydi | null
   /** "Kasalar ve Valf Grupları" gibi bağlı seri bölümleri (SR-101); ilişki yoksa boş. */
   kasalar: KasaBolumu[]
+  /**
+   * Serinin katalog sayfası var mı (SR-30 "Katalog modu"): üst ailenin `icerik.katalogModu.sayfa[<seri kodu>]` aralığı doluysa (aile sayfasındaki
+   * `katalogModu` kaynağıyla aynı veri). Kaynak (`ustAileIcerik`) bağlı değilse ya da seri anahtarı yoksa `false`/yok: düğme çizilmez.
+   */
+  katalogSayfasiVar?: boolean
 }
 
 // ---- teknik alanlar ----------------------------------------------------------------------------------------------------------------
@@ -437,7 +448,7 @@ export async function seriSayfasi(
   const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
   if (ad === null) return null
   const ustId = aile.ust_aile_id ?? null
-  const [modeller, agac, markalar, seriler, fotolu, seriGorselleri, ustAileSatiri] = await Promise.all([
+  const [modeller, agac, markalar, seriler, fotolu, seriGorselleri, ustAileSatiri, ustIcerik] = await Promise.all([
     y.aileModelleri(aile.id),
     y.kategoriAgaci(),
     y.markalar(),
@@ -445,6 +456,7 @@ export async function seriSayfasi(
     y.fotografliModeller(),
     y.seriGorselYollari(),
     ustId === null ? Promise.resolve(null) : y.ustAile(ustId),
+    ustId === null || y.ustAileIcerik === undefined ? Promise.resolve(null) : y.ustAileIcerik(ustId),
   ])
   // Üst aile satırı okunamadıysa (yok ya da yayında değil) kardeş seriler çizilmez (ad ve adres yok): boşa okuma atılmaz.
   const ustSeriler: readonly KatalogAile[] = ustId === null || ustAileSatiri === null ? [] : await y.ustAileSerileri(ustId)
@@ -518,6 +530,7 @@ export async function seriSayfasi(
     olcu: olcuCizimiOku(aile.olcu_cizimi, dil),
     kayit: buSerininKaydi(seriKaydiOku(aile.seri_kaydi, dil), aile.kod),
     kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
+    katalogSayfasiVar: aile.kod != null && ustIcerik?.katalogModu?.sayfa[aile.kod] !== undefined,
   }
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }
   // Kapak fotoğrafı (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendi fotoğrafı serinin yedeğinden önce).

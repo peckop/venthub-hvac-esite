@@ -31,6 +31,9 @@ export const SERI_YUKLEYICILERI: SeriYukleyicileri = {
   seriler: () => markaSerileriYukle(),
   ustAileSerileri: (id) => ustAileSerileriYukle(id),
   ustAile: (id) => ustAileKimlikleYukle(id),
+  // `katalog_ust_aile.icerik` kolonu migration'la gelir (OPS-825, KTL-224); aile sayfasındaki `icerik` yükleyicisiyle aynı bekleyiş: o zamana dek
+  // katalog sayfası verisi yoktur ve "Katalog modu" düğmesi çizilmez. Kolon gelince iki yükleyici AYNI okumaya bağlanır (ayrı küçük PR).
+  ustAileIcerik: () => Promise.resolve(null),
   fotografliModeller: () => fotografliModellerYukle(),
   seriGorselYollari: () => seriGorselYollariYukle(),
   modelGorselleri: (id) => modelGorselleriYukle(id),

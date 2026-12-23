@@ -15,7 +15,8 @@ import { modelleriAcVeGit } from './seri-olaylar'
  * (kutulu, fotoğraf sağda, çerçevesiz; `DS SeriesHeader` değil): başlıkta üst etiket ("marka · Lineo serisi · 4 ürün ›"), seri adı ve alt başlık
  * (iddia); gövdede editoryal metin (`TermText`), dört değer hücresi (üst çizgili), düğme satırı ("Fan performansı ↓", "Modeller ↓", "Katalog modu").
  *
- * Veri yoksa prototipteki öğe yerinde kalır: alt başlık ve metin "—" yer tutucusu, "Katalog modu" devre dışı düğme; sayı ya da metin uydurulmaz.
+ * Veri yoksa prototipteki öğe yerinde kalır: alt başlık ve metin "—" yer tutucusu; sayı ya da metin uydurulmaz. İstisna (SR-28, SR-30): eğri yoksa "Fan performansı ↓",
+ * katalog sayfası yoksa "Katalog modu" düğmesi çizilmez (şalterden bağımsız; "Modeller ↓" her zaman durur).
  * Değeri olmayan sayı hücresi çizilmez (prototip de çizmez). Seri sayfasında teklif ya da sepet düğmesi yoktur.
  */
 
@@ -34,12 +35,15 @@ export interface SeriUstProps {
   /** Kapak fotoğrafının alt metni (seri adı, dile göre). */
   kapakAlt: string
   degerler: Array<{ e: string; v: string | null }>
-  /** Düğme yazıları ve hedef bölüm kimlikleri. */
-  perfDugmesi: string
+  /**
+   * Düğme yazıları ve hedef bölüm kimlikleri. "Fan performansı ↓" yalnız seride eğri varken (`null` = düğme çizilmez), "Katalog modu" yalnız
+   * serinin katalog sayfası varken (`null` = çizilmez); ikisi de geçiş günü şalterinden BAĞIMSIZDIR (SR-28, SR-30: prototipte veri yoksa öğe yok).
+   */
+  perfDugmesi: string | null
   perfHedefi: string
   modellerDugmesi: string
   modellerHedefi: string
-  katalogDugmesi: string
+  katalogDugmesi: string | null
   /** Boş değer işareti (yer tutucu). */
   bosDeger: string
   /**
@@ -126,23 +130,27 @@ export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapa
         </div>
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-10)' }}>
-        <Button
-          tur="cerceveli"
-          href={`#${perfHedefi}`}
-          onClick={(e) => {
-            e.preventDefault()
-            bolumeKaydir(perfHedefi)
-          }}
-        >
-          {perfDugmesi}
-        </Button>
+        {perfDugmesi === null ? null : (
+          <Button
+            tur="cerceveli"
+            href={`#${perfHedefi}`}
+            onClick={(e) => {
+              e.preventDefault()
+              bolumeKaydir(perfHedefi)
+            }}
+          >
+            {perfDugmesi}
+          </Button>
+        )}
         <Button tur="cerceveli" onClick={() => modelleriAcVeGit(() => bolumeKaydir(modellerHedefi))}>
           {modellerDugmesi}
         </Button>
-        {/* Katalog modu (SR-30): tam ekran görüntüleyici katalog sayfa görsellerine bağlı; veri gelene kadar devre dışı düğme. */}
-        <Button tur="cerceveli" disabled>
-          {katalogDugmesi}
-        </Button>
+        {/* Katalog modu (SR-30): tam ekran görüntüleyici katalog sayfa görsellerine bağlı; serinin katalog sayfası yoksa düğme hiç çizilmez (devre dışı da değil). */}
+        {katalogDugmesi === null ? null : (
+          <Button tur="cerceveli" disabled>
+            {katalogDugmesi}
+          </Button>
+        )}
       </div>
     </PageCover>
   )
