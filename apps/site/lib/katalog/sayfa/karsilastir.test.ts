@@ -103,6 +103,40 @@ describe('karsilastirVerisi', () => {
     expect(ham.satirlar.find((s) => s.ad === 'Çap')?.degerler).toEqual(['100 mm', '125 mm'])
   })
 
+  it('KS-14/KS-12 (OPS 23 Aralık): Genel (Marka, Ürün, Ürün türü) başta, boyut grubunda birleşik Ölçüler, sonda Diğer özellikler (ErP, Ölçü A); değeri olmayan satır YOK', async () => {
+    const agac = AGAC.map((k) => ({ ...k, cocuklar: k.cocuklar.map((c) => (c.id === 'k-kanal' ? { ...c, kod: 'duct-fans' } : c)) }))
+    const sozluk = {
+      gruplar: [{ id: 'g-1', kod: 'elektrik', etiket_tr: 'Elektrik', etiket_en: 'Electrical', sira: 1 }],
+      ozellikler: [
+        { id: 'o-1', anahtar: 'max_delivery_m3h', etiket_tr: 'Debi', etiket_en: 'Airflow', grup: 'elektrik', birim: 'm³/h', bicim: null, sira: 1 },
+        { id: 'o-2', anahtar: 'erp_compliant', etiket_tr: 'ErP uyumu', etiket_en: 'ErP compliant', grup: 'elektrik', birim: '', bicim: null, sira: 2 },
+        { id: 'o-3', anahtar: 'size_a_mm', etiket_tr: 'Ölçü A', etiket_en: 'Dimension A', grup: 'elektrik', birim: 'mm', bicim: null, sira: 3 },
+        { id: 'o-4', anahtar: 'electrical_protection_class', etiket_tr: 'Elektriksel koruma sınıfı', etiket_en: 'Electrical protection class', grup: 'elektrik', birim: '', bicim: null, sira: 4 },
+      ],
+      degerler: [],
+    }
+    const m1 = model({ teknik: { max_delivery_m3h: 260, erp_compliant: true, size_a_mm: 210, size_b_mm: 150 } })
+    const m2 = model({ id: 'm-2', sku: 'VRT-2', teknik: { max_delivery_m3h: 320, erp_compliant: false, size_a_mm: 230, size_b_mm: 150 } })
+    const y = yukleyiciler({ kategoriAgaci: async () => agac, ozellikSozlugu: async () => sozluk, model: async (s) => (s === 'VRT-1' ? m1 : m2) })
+    const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' } }
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, etiket)
+    const grupSirasi = [...new Set(v.satirlar.map((s) => s.grup))]
+    expect(grupSirasi[0]).toBe('Genel')
+    expect(grupSirasi.at(-1)).toBe('Diğer özellikler')
+    expect(v.satirlar.filter((s) => s.grup === 'Genel').map((s) => [s.ad, s.degerler])).toEqual([
+      ['Marka', ['Vortice', 'Vortice']],
+      ['Ürün', ['Lineo Quiet', 'Lineo Quiet']],
+      ['Ürün türü', ['Kanal Tipi Fanlar', 'Kanal Tipi Fanlar']],
+    ])
+    expect(v.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 210 · B 150 mm', 'A 230 · B 150 mm'])
+    expect(v.satirlar.filter((s) => s.grup === 'Diğer özellikler').map((s) => s.ad)).toEqual(['ErP uyumu', 'Ölçü A'])
+    // Elektriksel koruma sınıfı hiçbir modelde yok: satır uydurulmaz.
+    expect(v.satirlar.some((s) => s.ad === 'Elektriksel koruma sınıfı')).toBe(false)
+    // Adlar verilmezse (eski çağıran) yeni satırlar çizilmez.
+    const eski = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
+    expect(eski.satirlar.some((s) => s.grup === 'Genel' || s.ad === 'Ölçüler')).toBe(false)
+  })
+
   it('2 model: tablo ürün sayfası biçiminde, ortak satırlar birimli, eğriler kayıtlı pq_curve; ad TR/EN', async () => {
     const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(), ETIKET)
     expect(v.modeller.map((m) => [m.sku, m.ad, m.marka])).toEqual([['VRT-1', 'Lineo A · Quiet', 'Vortice'], ['VRT-2', 'Lineo B', 'Vortice']])
