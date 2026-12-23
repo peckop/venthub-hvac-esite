@@ -12,7 +12,7 @@ import { aileSayfasi, type AileSayfasi } from '@/lib/katalog/sayfa/aile-sayfasi'
 import { AILE_YUKLEYICILERI } from '@/lib/katalog/sayfa/aile-sayfasi-yukleyiciler'
 import { seriEgriMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { rotaAdresi } from '@/lib/rota'
-import { AileSecimGoster, AileSecimSaglayici, AileTablosu } from './aile-secim'
+import { AileSecimBolumu, AileSecimSaglayici, AileSerit, AileTablosu } from './aile-secim'
 import { AileUst, type AileUstSeri } from './aile-ust'
 import { BolumSutunu } from './bolum-sutunu'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
@@ -23,7 +23,6 @@ import { SeriAksesuarlari, SeriSss } from './seri-kayit-bolumleri'
 import { SeriModelListesi } from './seri-model-listesi'
 import { SeriOlcu } from './seri-olcu'
 import { SeriSirada } from './seri-sirada'
-import { SeriSerit } from './seri-ust'
 
 /**
  * Seri ailesi (üst aile) sayfası gövdesi (TSR-203, şartname AL-1…AL-52, URN-312; prototip `templates/aile/Aile.dc.html` aile kipi). `aileSayfa` rota türü
@@ -83,7 +82,7 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
   const geri = geriKategori === undefined ? { ad: m.urunler, ...urunlerBag } : geriKategori
 
   // ---- veri kapıları ----
-  const { modeller, sutunlar, suzgecler } = aileModelleri(detay)
+  const { modeller, sutunlar, suzgecler } = aileModelleri(detay, { seri: s['t.seri'], cap: s['t.cap'], koruma: s['js.Koruma sınıfı'], motor: s['t.motor-3'] }, seriAdlari)
   const ozetVar = icerik !== null && Object.keys(icerik.ozet).length > 0
   const farkSatirlari = aileFarkSatirlari(detay, { cap: s['kol.cap'], debi: s['ds.en-cok-debi'], ses: s['t.ses'], motor: s['t.motor-3'] })
   const kiyasSatirlari = aileKiyasSatirlari(veri, { modeller: s['t.modeller'], cap: s['kol.cap'], debi: s['kol.debi'], basinc: s['kol.basinc'], ses: s['t.ses'] }, dil)
@@ -96,6 +95,8 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
     if (adaylar.length === 0) return 0
     return adaylar.reduce((en, x) => ((x.ses ?? Infinity) < (en.ses ?? Infinity) ? x : en)).i
   })()
+  const olcuYoksa = detay.flatMap((d, i) => (d.olcu === null ? [i] : []))
+  const aksesuarYoksa = detay.flatMap((d, i) => (d.kayit?.aksesuar == null ? [i] : []))
   const olcuVar = detay.some((d) => d.olcu !== null)
   const aksesuarVar = detay.some((d) => d.kayit?.aksesuar != null)
   const sssVar = icerik !== null && icerik.sss.length > 0
@@ -123,8 +124,8 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
     ...(olcuVar ? [{ id: 'k-olculer', ad: m.olculer }] : []),
     ...(aksesuarVar ? [{ id: 'k-aksesuar', ad: m.aksesuarlar }] : []),
     { id: 'k-serikiyas', ad: s['ds.seri-kiyas'] },
-    ...(ozetVar ? [{ id: 'k-ozet', ad: doldur(s['ds.aile-serileri'], { ad: veri.ad }) }] : []),
-    ...(farkSatirlari.length > 0 ? [{ id: 'k-fark', ad: doldur(s['ds.aile-fark'], { ad: veri.ad }) }] : []),
+    ...(ozetVar ? [{ id: 'k-ozet', ad: s['t.seriler'] }] : []),
+    ...(farkSatirlari.length > 0 ? [{ id: 'k-fark', ad: s['t.seriler-arasindaki-fark'] }] : []),
     ...(sesKartlari.length > 0 ? [{ id: 'k-ses', ad: m.ses }] : []),
     ...(egri === null ? [] : [{ id: 'k-performans', ad: m.performans }]),
     ...(sssVar ? [{ id: 'k-sss', ad: s['t.sss'] }] : []),
@@ -164,7 +165,8 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
 
   return (
     <SayfaKabi tur="aileSayfa" telefonBitisik>
-      <SeriSerit ad={veri.ad} konum={konum} geri={geri} bolumler={bolumler} metin={seriUstMetni(dil)} />
+      <AileSecimSaglayici varsayilan={varsayilanSeri}>
+      <AileSerit ad={veri.ad} konum={konum} geri={geri} bolumler={bolumler} metin={seriUstMetni(dil)} yoksa={{ 'k-olculer': olcuYoksa, 'k-aksesuar': aksesuarYoksa }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
         <KategoriAgacli dil={dil} veri={agac}>
           <SeriIhtiyacSaglayici>
@@ -185,7 +187,6 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
                 metin={seriUstMetni(dil)}
               />
               <BolumSutunu>
-                <AileSecimSaglayici varsayilan={varsayilanSeri}>
                   <SeriModelListesi dil={dil} baslik={doldur(m.aileModelleri, { ad: veri.ad })} modeller={modeller} sutunlar={sutunlar.map((k) => s[`kol.${k}`])} suzgecler={suzgecler} metin={seriListeMetni(dil)} />
                   {ozetVar ? (
                     <Bolum id="k-ozet" baslik={doldur(s['ds.aile-serileri'], { ad: veri.ad })}>
@@ -214,7 +215,7 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
                   ) : null}
                   {farkSatirlari.length === 0 ? null : (
                     <Bolum id="k-fark" baslik={doldur(s['ds.aile-fark'], { ad: veri.ad })} alt={doldur(s['ds.n-seri-yan-yana'], { n: String(veri.seriler.length) })}>
-                      <AileTablosu davranis={olcuVar || aksesuarVar ? 'sec' : 'ac'} kolonlar={kolonlar} satirlar={farkSatirlari} dil={dil} />
+                      <AileTablosu davranis={olcuVar || aksesuarVar ? 'sec' : 'ac'} kolonlar={kolonlar} satirlar={farkSatirlari} {...(olcuVar || aksesuarVar ? { seciliEtiket: s['ds.secili'] } : {})} dil={dil} />
                     </Bolum>
                   )}
                   {sesKartlari.length === 0 ? null : (
@@ -228,16 +229,8 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
                       <SeriEgri dil={dil} {...(egri.cap === undefined ? {} : { cap: egri.cap })} kademeler={egri.kademeler} metin={seriEgriMetni(dil)} gorunenSku={egri.sku} />
                     </Bolum>
                   )}
-                  {olcuVar ? (
-                    <Bolum id="k-olculer" baslik={m.olculer}>
-                      <AileSecimGoster dugumler={olcuDugumleri} />
-                    </Bolum>
-                  ) : null}
-                  {aksesuarVar ? (
-                    <Bolum id="k-aksesuar" baslik={m.aksesuarlar}>
-                      <AileSecimGoster dugumler={aksesuarDugumleri} />
-                    </Bolum>
-                  ) : null}
+                  {olcuVar ? <AileSecimBolumu id="k-olculer" baslik={m.olculer} dugumler={olcuDugumleri} /> : null}
+                  {aksesuarVar ? <AileSecimBolumu id="k-aksesuar" baslik={m.aksesuarlar} dugumler={aksesuarDugumleri} /> : null}
                   {kiyasSatirlari.length === 0 ? null : (
                     <Bolum id="k-serikiyas" baslik={s['ds.seri-kiyas']}>
                       <AileTablosu davranis="ac" kolonlar={kolonlar} satirlar={kiyasSatirlari} not={s['ds.seri-kiyas-not']} dil={dil} />
@@ -248,7 +241,6 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
                       <SeriSss baslik={doldur(m.aileSss, { ad: veri.ad })} sorular={icerik.sss.map((q) => ({ soru: dil === 'tr' ? q.s.tr : q.s.en, cevap: dil === 'tr' ? q.c.tr : q.c.en }))} dil={dil} />
                     </Bolum>
                   ) : null}
-                </AileSecimSaglayici>
               </BolumSutunu>
             </div>
           </SeriIhtiyacSaglayici>
@@ -275,6 +267,7 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
           ]}
         />
       </div>
+      </AileSecimSaglayici>
     </SayfaKabi>
   )
 }

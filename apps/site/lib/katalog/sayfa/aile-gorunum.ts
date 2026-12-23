@@ -1,7 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import type { AileSayfasi } from './aile-sayfasi'
 import type { SeriModeli, SeriSayfasi, SeriSuzgecGrubu } from './seri-sayfasi'
-import { SERI_SUZGEC } from './seri-sayfasi'
+import { SERI_SUZGEC, seriSuzgecGrubu } from './seri-sayfasi'
 
 /**
  * Seri ailesi sayfasının bölümlerinin SAF görünüm modeli (URN-312, prototip `Aile.dc.html` aile kipi): okuyucunun (`aileSayfasi`) verdiği alt seri
@@ -15,30 +15,52 @@ const ondalik = (n: number, dil: Dil): string => new Intl.NumberFormat(yerelKodu
 
 const aralik = (alt: number, ust: number, dil: Dil): string => (alt === ust ? bin(alt, dil) : `${bin(alt, dil)}–${bin(ust, dil)}`)
 
-/** Alt serilerin model listelerinin birleşimi: sütunlar ilk dolu serininkidir (aynı katalog sütun kümesi), süzgeç seçenekleri birleşir. */
-export function aileModelleri(detay: readonly SeriSayfasi[]): { modeller: SeriModeli[]; sutunlar: SeriSayfasi['sutunlar']; suzgecler: SeriSuzgecGrubu[] } {
-  const modeller = detay.flatMap((d) => d.modeller)
-  const sutunlar = detay.find((d) => d.sutunlar.length > 0)?.sutunlar ?? []
-  const gruplar = new Map<string, { baslik: string; secenekler: Map<string | number, { ad: string; n: number }> }>()
-  for (const d of detay) {
-    for (const g of d.suzgecler) {
-      const grup = gruplar.get(g.id) ?? { baslik: g.baslik, secenekler: new Map() }
-      for (const o of g.secenekler) {
-        const var_ = grup.secenekler.get(o.deger)
-        grup.secenekler.set(o.deger, { ad: o.ad, n: (var_?.n ?? 0) + o.n })
-      }
-      gruplar.set(g.id, grup)
-    }
-  }
-  const suzgecler = [...gruplar.entries()]
-    .map(([id, g]) => ({
-      id,
-      baslik: g.baslik,
-      secenekler: [...g.secenekler.entries()]
-        .map(([deger, o]) => ({ deger, ad: o.ad, n: o.n }))
-        .sort((a, b) => (typeof a.deger === 'number' && typeof b.deger === 'number' ? a.deger - b.deger : String(a.deger).localeCompare(String(b.deger), 'en-US', { numeric: true }))),
-    }))
-    .filter((g) => g.secenekler.length >= 2)
+/** Aile listesinin süzgeç başlıkları (sözlükten; boş başlık çizilmez). */
+export interface AileSuzgecEtiketi {
+  seri: string
+  cap: string
+  koruma: string
+  motor: string
+}
+
+/** Süzgeç kimlikleri: seri ve motor (AL-32, prototip `Aile.dc.html:117`); çap ve koruma seri sayfasıyla aynı (`SERI_SUZGEC`). */
+export const AILE_SUZGEC = { seri: 'seri', motor: 'motor' } as const
+
+/**
+ * Alt serilerin model listelerinin birleşimi (AL-32): TEK sütun kümesi (her serinin sütunlarının kesişimi, ilk serinin sırasıyla; değeri hiçbir
+ * modelde olmayan sütun düşer), her modelin değeri kendi serisinin sütun sırasından kümeye taşınır (karışık kategorili ailede değer yanlış
+ * başlığın altına düşmez). Süzgeçler BİRLEŞİK modeller üzerinde bir kez kurulur: Ürün (seri; birden çok seri varsa), kanal çapı, koruma sınıfı, motor;
+ * seçeneği 2'den az olan grup çizilmez.
+ */
+export function aileModelleri(
+  detay: readonly SeriSayfasi[],
+  etiket: AileSuzgecEtiketi,
+  seriAdlari: readonly string[],
+): { modeller: SeriModeli[]; sutunlar: SeriSayfasi['sutunlar']; suzgecler: SeriSuzgecGrubu[] } {
+  const dolu = detay.filter((d) => d.sutunlar.length > 0)
+  const ilk = dolu[0]
+  const kume = ilk === undefined ? [] : ilk.sutunlar.filter((k) => dolu.every((d) => d.sutunlar.includes(k)))
+  const tumu = detay.flatMap((d, i) =>
+    d.modeller.map((m): SeriModeli => {
+      const degerler = kume.map((k) => {
+        const yer = d.sutunlar.indexOf(k)
+        return (yer < 0 ? undefined : m.degerler[yer]) ?? { v: null }
+      })
+      return { ...m, degerler, suz: { ...m.suz, [AILE_SUZGEC.seri]: seriAdlari[i] ?? d.ad, ...(m.motor === undefined ? {} : { [AILE_SUZGEC.motor]: m.motor }) } }
+    }),
+  )
+  // Değeri hiçbir modelde olmayan sütun düşer (başlığı boş kalan sütun çizilmez).
+  const tutulan = kume.map((_, j) => j).filter((j) => tumu.some((m) => m.degerler[j]?.v != null))
+  const sutunlar = tutulan.map((j) => kume[j]).flatMap((k) => (k === undefined ? [] : [k]))
+  const modeller = tumu.map((m) => ({ ...m, degerler: tutulan.map((j) => m.degerler[j] ?? { v: null }) }))
+  const capAdli = (g: SeriSuzgecGrubu): SeriSuzgecGrubu => ({ ...g, secenekler: g.secenekler.map((o) => (typeof o.deger === 'number' ? { ...o, ad: `\u00D8${o.deger} mm` } : o)) })
+  const gruplar = [
+    ...(detay.length > 1 ? [seriSuzgecGrubu(modeller, AILE_SUZGEC.seri, etiket.seri)] : []),
+    capAdli(seriSuzgecGrubu(modeller, SERI_SUZGEC.cap, etiket.cap)),
+    seriSuzgecGrubu(modeller, SERI_SUZGEC.koruma, etiket.koruma),
+    seriSuzgecGrubu(modeller, AILE_SUZGEC.motor, etiket.motor),
+  ]
+  const suzgecler = gruplar.filter((g) => g.secenekler.length > 1)
   return { modeller, sutunlar, suzgecler }
 }
 

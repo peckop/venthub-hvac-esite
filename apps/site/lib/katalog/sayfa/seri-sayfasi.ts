@@ -373,22 +373,23 @@ export function seriSesModelleri(
  * Süzgeç grupları (SR-33, SR-34): kanal çapı ve koruma sınıfı. Seçeneği 2'den az olan grup çizilmez. Değeri olmayan modeller ("—") yalnız
  * grupta en az iki ayrı değer varken ayrı seçenek olur (sayılar toplamda tutar). Sayı ve metin sıralıdır.
  */
-export function seriSuzgecleri(modeller: ReadonlyArray<{ suz: Readonly<Record<string, string | number>> }>, etiket: { cap: string; koruma: string }): SeriSuzgecGrubu[] {
-  const grup = (id: string, baslik: string): SeriSuzgecGrubu => {
-    const harita = new Map<string | number, number>()
-    for (const m of modeller) {
-      const v = m.suz[id]
-      if (v === undefined || v === '') continue
-      harita.set(v, (harita.get(v) ?? 0) + 1)
-    }
-    const secenekler = [...harita.entries()]
-      .sort((a, b) => (typeof a[0] === 'number' && typeof b[0] === 'number' ? a[0] - b[0] : String(a[0]).localeCompare(String(b[0]), 'tr')))
-      .map(([deger, n]) => ({ deger, ad: String(deger), n }))
-    const bos = modeller.length - secenekler.reduce((t, o) => t + o.n, 0)
-    if (secenekler.length > 1 && bos > 0) secenekler.push({ deger: SERI_BELIRTILMEMIS, ad: SERI_BELIRTILMEMIS, n: bos })
-    return { id, baslik, secenekler }
+export function seriSuzgecGrubu(modeller: ReadonlyArray<{ suz: Readonly<Record<string, string | number>> }>, id: string, baslik: string): SeriSuzgecGrubu {
+  const harita = new Map<string | number, number>()
+  for (const m of modeller) {
+    const v = m.suz[id]
+    if (v === undefined || v === '') continue
+    harita.set(v, (harita.get(v) ?? 0) + 1)
   }
-  return [grup(SERI_SUZGEC.cap, etiket.cap), grup(SERI_SUZGEC.koruma, etiket.koruma)].filter((g) => g.secenekler.length > 1)
+  const secenekler = [...harita.entries()]
+    .sort((a, b) => (typeof a[0] === 'number' && typeof b[0] === 'number' ? a[0] - b[0] : String(a[0]).localeCompare(String(b[0]), 'tr')))
+    .map(([deger, n]) => ({ deger, ad: String(deger), n }))
+  const bos = modeller.length - secenekler.reduce((t, o) => t + o.n, 0)
+  if (secenekler.length > 1 && bos > 0) secenekler.push({ deger: SERI_BELIRTILMEMIS, ad: SERI_BELIRTILMEMIS, n: bos })
+  return { id, baslik, secenekler }
+}
+
+export function seriSuzgecleri(modeller: ReadonlyArray<{ suz: Readonly<Record<string, string | number>> }>, etiket: { cap: string; koruma: string }): SeriSuzgecGrubu[] {
+  return [seriSuzgecGrubu(modeller, SERI_SUZGEC.cap, etiket.cap), seriSuzgecGrubu(modeller, SERI_SUZGEC.koruma, etiket.koruma)].filter((g) => g.secenekler.length > 1)
 }
 
 // ---- kırıntı ve kardeşler -----------------------------------------------------------------------------------------------------------
@@ -419,7 +420,18 @@ function buSerininKaydi(kayit: SeriKaydi | null, aileKodu: string): SeriKaydi | 
   return hangisi.length === kayit.hangisi.length ? kayit : { ...kayit, hangisi }
 }
 
-export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: SeriYukleyicileri, etiket: { cap: string; koruma: string; hiz: (n: number) => string }): Promise<SeriSayfasi | null> {
+/**
+ * `secenek.sutunlar`: liste sütun kümesini kategoriden değil çağıranın verdiği kümeden alır. Seri ailesi sayfası (URN-312) kategorileri farklı serileri tek
+ * listede birleştirir; hepsini aynı sütunlarla (debi, basınç, ses) okutur ki değer yanlış başlığın altına düşmesin.
+ */
+export async function seriSayfasi(
+  slug: string,
+  adres: string,
+  dil: Dil,
+  y: SeriYukleyicileri,
+  etiket: { cap: string; koruma: string; hiz: (n: number) => string },
+  secenek?: { sutunlar?: readonly SutunKodu[] },
+): Promise<SeriSayfasi | null> {
   const aile = await y.aile(slug, dil)
   if (aile === null) return null
   const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
@@ -438,7 +450,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
   const ustSeriler: readonly KatalogAile[] = ustId === null || ustAileSatiri === null ? [] : await y.ustAileSerileri(ustId)
   const yol = kategoriYolu(agac, aile.kategori_id)
   const hedef = yol[yol.length - 1]
-  const sutunlar = (aile.kategori_id === undefined ? undefined : kategoriSutunlari(agac).get(aile.kategori_id)) ?? sutunSec(hedef?.kod ?? '', yol[0]?.kod ?? '', hedef?.kart_kolonlari ?? [])
+  const sutunlar = secenek?.sutunlar ?? (aile.kategori_id === undefined ? undefined : kategoriSutunlari(agac).get(aile.kategori_id)) ?? sutunSec(hedef?.kod ?? '', yol[0]?.kod ?? '', hedef?.kart_kolonlari ?? [])
 
   const kapak = TEMIZ_BOS(aile.kapak_gorsel_yol) ?? null
   const fotoluKume = new Set(fotolu)

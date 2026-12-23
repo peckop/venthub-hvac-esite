@@ -1,6 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import type { KatalogAile, KatalogMarka, KatalogUstAile } from '@/lib/services/katalog/tipler'
 import type { AileIcerik } from './aile-icerik'
+import { markasizAd } from './grup-istemci'
 import { dilAdi, urunlerAdresi } from './icerik'
 import { ozetiYaz, type SeriOzeti, type SeriOzetiSayi, type SeriSayfasi } from './seri-sayfasi'
 
@@ -107,13 +108,20 @@ export async function aileSayfasi(slug: string, adres: string, dil: Dil, y: Aile
   const detay: SeriSayfasi[] = []
   const sayilar: Array<SeriOzetiSayi | undefined> = []
   let tur = ''
-  for (const satir of satirlar) {
-    const seriAdi = dilAdi(satir.ad_tr, satir.ad_en, dil)
-    const seriSlug = slugKolonu(satir, dil)
-    if (seriAdi === null || seriSlug === null) continue
-    const seriAdresi = urunlerAdresi(dil, seriSlug, ['aile'])
-    if (seriAdresi === undefined) continue
-    const s = await y.seri(seriSlug, seriAdresi, dil)
+  // Seri sayfaları paralel okunur (sıra korunur); her okuma seri sayfasının önbellekli yükleyicileridir.
+  const okunan = await Promise.all(
+    satirlar.map(async (satir) => {
+      const seriAdi = dilAdi(satir.ad_tr, satir.ad_en, dil)
+      const seriSlug = slugKolonu(satir, dil)
+      if (seriAdi === null || seriSlug === null) return null
+      const seriAdresi = urunlerAdresi(dil, seriSlug, ['aile'])
+      if (seriAdresi === undefined) return null
+      return { satir, seriSlug, seriAdresi, s: await y.seri(seriSlug, seriAdresi, dil) }
+    }),
+  )
+  for (const o of okunan) {
+    if (o === null) continue
+    const { satir, seriSlug, seriAdresi, s } = o
     if (s === null) {
       bos.push(`seri:${satir.kod}:sayfa`)
       continue
@@ -126,7 +134,7 @@ export async function aileSayfasi(slug: string, adres: string, dil: Dil, y: Aile
       ad: s.kisaAd ?? s.ad,
       adres: seriAdresi,
       tanim: s.tanim,
-      fotoAlt: [marka, s.ad, s.kategoriler[s.kategoriler.length - 1]?.ad ?? ''].filter((x) => x !== '').join(' · '),
+      fotoAlt: [marka, markasizAd(s.ad, marka === '' ? undefined : marka), s.kategoriler[s.kategoriler.length - 1]?.ad ?? ''].filter((x) => x !== '').join(' · '),
       modelSayisi: s.modelSayisi,
       ozet: s.ozet,
       sesMin: s.ozetSayi?.ses ?? null,

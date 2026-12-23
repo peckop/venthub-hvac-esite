@@ -143,6 +143,22 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     expect(itme.push).not.toHaveBeenCalled()
   })
 
+  it('ölçüsü olmayan seri seçilince "Ölçüler" başlığı ve şerit sekmesi çıkmaz; verisi olan seriye dönünce geri gelir (K2)', () => {
+    ciz(aile(ICERIK))
+    expect(document.getElementById('k-olculer')).not.toBeNull()
+    // Fark tablosu başlıkları seriyi seçer; "Lineo" serisinin ölçü verisi yok.
+    const fark = document.getElementById('k-fark')
+    const lineo = Array.from(fark?.querySelectorAll('button') ?? []).find((b) => b.textContent?.trim().endsWith('Lineo'))
+    if (lineo === undefined) throw new Error('Lineo başlığı yok')
+    fireEvent.click(lineo)
+    expect(document.getElementById('k-olculer')).toBeNull()
+    expect(screen.queryAllByText('Ölçüler')).toHaveLength(0)
+    const quiet = Array.from(fark?.querySelectorAll('button') ?? []).find((b) => b.textContent?.trim().endsWith('Lineo Quiet'))
+    if (quiet === undefined) throw new Error('Lineo Quiet başlığı yok')
+    fireEvent.click(quiet)
+    expect(document.getElementById('k-olculer')).not.toBeNull()
+  })
+
   it('iki dil, iki ölçü: ham anahtar (⟦) çıkmaz', () => {
     for (const dil of ['tr', 'en'] as const) {
       for (const mobil of [false, true]) {

@@ -5,7 +5,7 @@ import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { seriSayfasi, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
-import { seriEgriMetni, seriKartMetni, seriListeMetni, seriKesitMetni, seriMetniDoldur, seriSayfaMetni, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
+import { seriEgriMetni, seriKartMetni, seriListeMetni, seriKesitMetni, seriMetniDoldur, seriSayfaMetni, seriSuzgecEtiketleri, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
 import { BOS_DEGER, BolumYerTutucu } from './bolum-yer-tutucu'
@@ -44,14 +44,9 @@ export interface SeriGovdesiGirdisi {
 /** Adres bir seriye aitse sayfanın gövdesi, değilse `null`. */
 export async function seriGovdesiVarsa({ dil, slug, adres, tur }: SeriGovdesiGirdisi): Promise<ReactElement | null> {
   if (tur !== 'aile') return null
-  const s = sozluk(dil)
   // SR-17: sol "Kategoriler" ağacı (1180 altında dar "Aç: Kategoriler" düğmesi); veri ürünler kökünün önbellekli okumalarıdır, hata yutulmaz.
   const [veri, agac] = await Promise.all([
-    seriSayfasi(slug, adres, dil, SERI_YUKLEYICILERI, {
-      cap: `${s['tur.kanal-capi-agiz']} (mm)`, // SR-33: süzgeç başlığı prototipin alan adı "Kanal çapı / ağız (mm)"
-      koruma: s['js.Koruma sınıfı'],
-      hiz: (n) => seriMetniDoldur(s['ds.n-hiz'], { n: String(n) }),
-    }),
+    seriSayfasi(slug, adres, dil, SERI_YUKLEYICILERI, seriSuzgecEtiketleri(dil)),
     agacVerisi(dil, adres),
   ])
   if (veri === null) return <SeriBulunamadi dil={dil} />

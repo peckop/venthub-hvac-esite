@@ -2,13 +2,16 @@
 
 import React from 'react'
 import { useRouter } from 'next/navigation'
+import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { CompareTable, type CompareTableSatir } from '@/components/ds/data/CompareTable'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { SeriSerit, type SeriSeritProps } from './seri-ust'
 
 /**
  * Seri ailesi sayfasının seri seçimi ve iki seri tablosu (URN-312, AL-34, AL-42, AL-43, AL-44). Seçili seri "Ölçüler" ve "Aksesuarlar" bölümlerinin
- * hangi seriyi gösterdiğini belirler (prototipte varsayılan en sessiz seri); fark tablosunun sütun başlığı seriyi seçer (adres değişmez),
- * "Serileri kıyasla" tablosunun sütun başlığı seriyi açar. Sunucu her serinin bölümünü hazır düğüm olarak verir, burada yalnız seçilen çizilir.
+ * hangi seriyi gösterdiğini belirler (prototipte varsayılan en sessiz seri); fark tablosunun sütun başlığı seriyi seçer (adres değişmez, seçili sütun
+ * işaretlenir), "Serileri kıyasla" tablosunun sütun başlığı seriyi açar. Sunucu her serinin bölümünü hazır düğüm olarak verir, burada yalnız seçilen
+ * çizilir. Seçili serinin verisi yoksa bölümün başlığı da şerit sekmesi de çıkmaz (boş başlık yok; prototip `Aile.dc.html:176` seçili seriye göre gizler).
  */
 
 interface SecimBaglami {
@@ -31,6 +34,30 @@ export function AileSecimGoster({ dugumler }: { dugumler: ReadonlyArray<React.Re
   return <>{dugumler[i] ?? null}</>
 }
 
+/** Seçili seriye bağlı bölüm: seçili seride düğüm yoksa başlık da çizilmez (boş bölüm başlığı yok). */
+export function AileSecimBolumu({ id, baslik, dugumler }: { id: string; baslik: string; dugumler: ReadonlyArray<React.ReactNode> }) {
+  const baglam = React.useContext(SecimBaglam)
+  const dugum = dugumler[baglam?.secili ?? 0] ?? null
+  if (dugum === null) return null
+  return (
+    <section id={id} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', scrollMarginTop: 'var(--capa-pay)' }}>
+      <SectionHeading baslik={baslik} />
+      {dugum}
+    </section>
+  )
+}
+
+export interface AileSeritProps extends SeriSeritProps {
+  /** Seçili seri bu dizinlerdeyse ilgili bölümün sekmesi çıkmaz: `{ bölüm kimliği: verisi olmayan seri dizinleri }`. */
+  yoksa: Record<string, readonly number[]>
+}
+
+/** Bölüm şeridi: seçili serinin verisi olmayan bölümün sekmesi çizilmez (`AileSecimBolumu` ile aynı kural). */
+export function AileSerit({ yoksa, bolumler, ...oteki }: AileSeritProps) {
+  const secili = React.useContext(SecimBaglam)?.secili ?? 0
+  return <SeriSerit {...oteki} bolumler={bolumler.filter((b) => !(yoksa[b.id]?.includes(secili) ?? false))} />
+}
+
 export interface AileTabloKolonu {
   marka?: string
   kisa: string
@@ -44,14 +71,17 @@ export interface AileTablosuProps {
   kolonlar: AileTabloKolonu[]
   satirlar: Array<{ ad: string; birim?: string; degerler: Array<string | null> }>
   not?: string
+  /** Seçili sütunun altındaki etiket ("seçili"); yalnız `sec` davranışında. */
+  seciliEtiket?: string
   dil: 'tr' | 'en'
 }
 
-export function AileTablosu({ davranis, kolonlar, satirlar, not, dil }: AileTablosuProps) {
+export function AileTablosu({ davranis, kolonlar, satirlar, not, seciliEtiket, dil }: AileTablosuProps) {
   const router = useRouter()
   const mobil = React.useContext(OlcuBaglam)
   const baglam = React.useContext(SecimBaglam)
   const tablo: CompareTableSatir[] = satirlar.map((s) => ({ ad: s.ad, ...(s.birim === undefined ? {} : { birim: s.birim }), degerler: s.degerler }))
+  const seciliSutun = davranis === 'sec' && baglam !== null
   return (
     <CompareTable
       kolonlar={kolonlar.map((k, i) => ({
@@ -68,6 +98,7 @@ export function AileTablosu({ davranis, kolonlar, satirlar, not, dil }: AileTabl
         },
       }))}
       satirlar={tablo}
+      {...(seciliSutun ? { secili: baglam.secili, ...(seciliEtiket === undefined ? {} : { seciliEtiket }) } : {})}
       {...(not === undefined ? {} : { not })}
       mobil={mobil}
       dil={dil === 'tr' ? 'TR' : 'EN'}

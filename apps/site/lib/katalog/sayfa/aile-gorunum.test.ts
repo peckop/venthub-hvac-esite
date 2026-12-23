@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { aileFarkSatirlari, aileModelleri, aileSesKartlari, aileVarsayilanEgri, seriKartiKisaMetni, seriMakaleSayilari, sesOrani } from './aile-gorunum'
 import type { EgriKademesi } from './model-sayfasi'
 import type { SeriModeli, SeriSayfasi } from './seri-sayfasi'
+import { seriSuzgecEtiketleri } from './seri-sayfasi-metin'
 
 /** Beklenen değerler düz yazıdır (bağımsız kaynak: şartname AL-26, AL-29, AL-38; canlı Lineo ölçümü). */
 
@@ -18,14 +19,52 @@ function seri(modeller: SeriModeli[], ek: Partial<SeriSayfasi> = {}): SeriSayfas
 
 const hiz = (db: number[]) => db.map((d, i) => ({ ad: `${i + 1}`, db: d }))
 
+const ETIKET = { seri: 'Ürün', cap: 'Çap', koruma: 'Koruma sınıfı', motor: 'Motor' }
+const v = (d: string) => ({ v: d })
+
 describe('aileModelleri', () => {
-  it('model listeleri birleşir; süzgeç seçenekleri toplanır, sayılar toplanır, tek seçenekli grup düşer', () => {
-    const a = seri([model('A', 100, 200)], { suzgecler: [{ id: 'cap', baslik: 'Çap', secenekler: [{ deger: 100, ad: '100', n: 1 }, { deger: 150, ad: '150', n: 2 }] }] })
-    const b = seri([model('B', 100, 300)], { suzgecler: [{ id: 'cap', baslik: 'Çap', secenekler: [{ deger: 100, ad: '100', n: 1 }] }, { id: 'koruma', baslik: 'IP', secenekler: [{ deger: 'IPX4', ad: 'IPX4', n: 1 }] }] })
-    const r = aileModelleri([a, b])
-    expect(r.modeller.map((m) => m.sku)).toEqual(['A', 'B'])
-    expect(r.suzgecler).toHaveLength(1)
-    expect(r.suzgecler[0]?.secenekler).toEqual([{ deger: 100, ad: '100', n: 2 }, { deger: 150, ad: '150', n: 2 }])
+  it('karışık kategorili aile: tek sütun kümesi, her değer kendi başlığının altında (E1)', () => {
+    // A serisi: debi + ses; B serisi: debi + basınç. Ortak sütun yalnız debi; "ses" sütunundaki 30 basınç başlığı altına düşmemeli.
+    const a = seri([model('A', 100, 200, { degerler: [v('200'), v('30')] })], { sutunlar: ['debi', 'ses'] })
+    const b = seri([model('B', 100, 300, { degerler: [v('300'), v('80')] })], { sutunlar: ['debi', 'basinc'] })
+    const r = aileModelleri([a, b], ETIKET, ['A', 'B'])
+    expect(r.sutunlar).toEqual(['debi'])
+    expect(r.modeller.map((m) => m.degerler)).toEqual([[{ v: '200' }], [{ v: '300' }]])
+  })
+
+  it('aynı sütunlu seriler: değerler sütun sırasıyla korunur; hiçbir modelde değeri olmayan sütun düşer', () => {
+    const a = seri([model('A', 100, 200, { degerler: [v('200'), { v: null }, v('30')] })], { sutunlar: ['debi', 'basinc', 'ses'] })
+    const b = seri([model('B', 100, 300, { degerler: [v('300'), { v: null }, v('41')] })], { sutunlar: ['debi', 'basinc', 'ses'] })
+    const r = aileModelleri([a, b], ETIKET, ['A', 'B'])
+    expect(r.sutunlar).toEqual(['debi', 'ses'])
+    expect(r.modeller.map((m) => m.degerler.map((d) => d.v))).toEqual([['200', '30'], ['300', '41']])
+  })
+
+  it('süzgeçler birleşik modeller üzerinde bir kez kurulur: serilerde tek seçenek olsa da ailede iki ise grup çıkar (E3)', () => {
+    // Radon örneği: bir seride yalnız IPX7, ötekinde yalnız IP45; seri başına süzgeç çıkmaz, ailede çıkar.
+    const a = seri([model('A', 100, 200, { suz: { cap: 100, koruma: 'IPX7' }, motor: 'AC' })])
+    const b = seri([model('B', 150, 300, { suz: { cap: 150, koruma: 'IP45' }, motor: 'EC' })])
+    const r = aileModelleri([a, b], ETIKET, ['A', 'B'])
+    expect(r.suzgecler.map((g) => [g.id, g.baslik])).toEqual([['seri', 'Ürün'], ['cap', 'Çap'], ['koruma', 'Koruma sınıfı'], ['motor', 'Motor']])
+    expect(r.suzgecler.find((g) => g.id === 'koruma')?.secenekler.map((o) => o.deger).sort()).toEqual(['IP45', 'IPX7'])
+    expect(r.suzgecler.find((g) => g.id === 'cap')?.secenekler.map((o) => o.ad)).toEqual(['\u00D8100 mm', '\u00D8150 mm'])
+    expect(r.suzgecler.find((g) => g.id === 'seri')?.secenekler).toEqual([{ deger: 'A', ad: 'A', n: 1 }, { deger: 'B', ad: 'B', n: 1 }])
+    expect(r.modeller[1]?.suz).toMatchObject({ seri: 'B', motor: 'EC', koruma: 'IP45' })
+  })
+
+  it('tek seçenekli grup çizilmez; tek serili listede "Ürün" süzgeci yok', () => {
+    const a = seri([model('A', 100, 200), model('B', 100, 300)])
+    expect(aileModelleri([a], ETIKET, ['A']).suzgecler).toEqual([])
+  })
+
+  it('gerçek yükleyici etiketleri boş değil, hız adı "n. hız" (E2)', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const e = seriSuzgecEtiketleri(dil)
+      expect(e.cap).not.toBe('')
+      expect(e.koruma).not.toBe('')
+      expect(e.hiz(1)).not.toBe('1')
+    }
+    expect(seriSuzgecEtiketleri('tr').hiz(2)).toBe('2. hız')
   })
 })
 
