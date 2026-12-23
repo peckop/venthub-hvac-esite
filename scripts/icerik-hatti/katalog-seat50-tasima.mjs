@@ -7,7 +7,7 @@
  * Dolu bir değeri taşıdığı için boş-doldurma paketlerinden ayrı dosya ve AYRI onaydır (Heatmaster taşımasıyla aynı kalıp).
  * Veri: `veri/katalog-seat50-tasima.json` ({ satirlar: { <sku>: { yuksek_statik_pa, alt_statik_pa, ses_lpa_3m_db } } }). Yazılan tek kolon `teknik` (jsonb); gövde birebir. UnoPIM'e yazım YOK.
  *
- * OPS-ONAY-NO: 832
+ * OPS-ONAY-NO: 835
  * OPS-ONAY-MANIFEST-SHA256: 10edf230879a56fe3a5bba70b5a5962c820560c2420ced366691997f6697111a
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (p_tablo katalog_model, anahtar sku, P kolonu teknik). Varsayılan KURU KOŞU.

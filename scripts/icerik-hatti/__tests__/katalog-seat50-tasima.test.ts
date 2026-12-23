@@ -24,7 +24,7 @@ describe('katalog-seat50-tasima (OPS-832, SEAT 50 basınç ve ses anahtarı)', (
     expect(p.get('SEA-51502003')).toEqual({ yuksek_statik_pa: 1757, alt_statik_pa: 1300, ses_lpa_3m_db: 68 })
     const kaynak = readFileSync(join(__dirname, '..', 'katalog-seat50-tasima.mjs'), 'utf8')
     expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*\r?$/m.exec(kaynak)?.[1]).toBe(ozet())
-    expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('832')
+    expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('835')
   })
 
   it('kaynak alıntısı veri dosyasındaki sayıları içerir (hiçbir nokta nominal yazılmaz)', () => {

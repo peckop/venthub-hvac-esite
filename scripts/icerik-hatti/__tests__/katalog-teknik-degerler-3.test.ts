@@ -23,7 +23,7 @@ describe('katalog-teknik-degerler-3 (OPS-832, KTL-233 üçüncü paket)', () => 
     for (const k of new Set([...p.values()].flatMap((a) => Object.keys(a)))) expect(ANAHTARLAR, k).toContain(k)
     const kaynak = readFileSync(join(__dirname, '..', 'katalog-teknik-degerler-3.mjs'), 'utf8')
     expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*\r?$/m.exec(kaynak)?.[1]).toBe(ozet())
-    expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('832')
+    expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('835')
   })
 
   it('50/60 Hz çifti birlikte: frequency_alt_hz 60 yalnız frequency_hz 50 ile; ortam sıcaklığı yalnız CA-RM ES', () => {
@@ -54,7 +54,7 @@ describe('katalog-teknik-degerler-3 (OPS-832, KTL-233 üçüncü paket)', () => 
         let ok: boolean
         if (k === 'frequency_alt_hz') ok = /50\s*\/\s*60|50\s*-\s*60/.test(q)
         else if (k === 'frequency_hz') ok = /50\s*Hz|V\s*~\s*50|50\s*\/\s*60|~\s*50/i.test(q)
-        else if (k === 'phase') ok = /^\[görsel okuma/.test(q) && (v === 3 ? /400|PHASE/i.test(q) : /230/.test(q) && /single-phase/i.test(q))
+        else if (k === 'phase') ok = /^\[görsel okuma/.test(q) && (v === '3' ? /400|PHASE/i.test(q) : /230/.test(q) && /single-phase/i.test(q))
         else if (k === 'max_delivery_m3h') ok = /^\[görsel okuma/.test(q) && (q.includes(String(v)) || q.includes(`${Math.floor(Number(v) / 1000)}.${String(Number(v) % 1000).padStart(3, '0')}`))
         else if (k === 'mounting_height_text') ok = q.includes(norm(String(v)))
         else if (k === 'motor_life_h') ok = new RegExp(String(v).replace(/(\d)(\d{3})$/, '$1[.,\\s]?$2')).test(q)

@@ -7,8 +7,8 @@
  * Dolu anahtara dokunulmaz. frequency_alt_hz, sec_kwh_m2_yil, motor_life_h, mounting_height_text anahtarları `katalog_ozellik` sözlüğünde olmalıdır (ayrı sözlük paketi); yoksa kuru koşu reddeder.
  * Yazılan tek kolon `teknik` (jsonb); UnoPIM'e yazım YOK. Veri: `veri/katalog-teknik-degerler-3.json`, kaynak ifadeleri `veri/katalog-teknik-degerler-3-kaynak.json` (özete girmez).
  *
- * OPS-ONAY-NO: 832
- * OPS-ONAY-MANIFEST-SHA256: 73acc5a5c188e73145939425087abb543dde8e13b057273e7b8ccc2313da7856
+ * OPS-ONAY-NO: 835
+ * OPS-ONAY-MANIFEST-SHA256: aa8218b5e3cc78b101468b9d681206d210c9db972b9506b014df955a2e076f68
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (p_tablo katalog_model, anahtar sku, P kolonu teknik). Varsayılan KURU KOŞU.
  * Yazım: `--yaz --beklenen-ozet <sha256>` + `_ops-onay.mjs` onayı (yalnız OPS penceresinde, Recep "yaz" dedikten sonra). Özet, veri dosyasının (LF'ye normalize) sha256'sıdır.
@@ -72,7 +72,7 @@ export function paketDenetle(veri = veriOku()) {
       if (k === 'insulation_class' && !/^[B-H]$/.test(String(d))) h.push(`${sku}: insulation_class yalnız ısıl sınıf harfi olabilir ("${d}"; Class/Roma rakamı electrical_protection_class'a gider)`)
       if (k === 'electrical_protection_class' && !/^Class (I|II|III)$/.test(String(d))) h.push(`${sku}: electrical_protection_class "Class I|II|III" olmalı ("${d}")`)
       if (k === 'blade_diameter_mm' && !(d >= 100)) h.push(`${sku}: blade_diameter_mm ${d} < 100 (mm değil; yazılmaz)`)
-      const yazi = k === 'mounting_height_text'
+      const yazi = k === 'mounting_height_text' || k === 'phase'
       if (yazi ? typeof d !== 'string' || d === '' : typeof d !== 'number' || !Number.isFinite(d) || (k === 'sec_kwh_m2_yil' ? d === 0 : d <= 0)) h.push(`${sku}: ${k} değeri geçersiz (${JSON.stringify(d)})`)
     }
     if ((a.min_voltage_v === undefined) !== (a.max_voltage_v === undefined)) h.push(`${sku}: min/max_voltage_v birlikte olmalı`)
@@ -84,7 +84,7 @@ export function paketDenetle(veri = veriOku()) {
     for (const t of ['max_operating_temperature_c', 'max_ambient_temp_c']) if (a[t] !== undefined && !(a[t] >= 20 && a[t] <= 400)) h.push(`${sku}: ${t} ${a[t]} (20-400 °C dışı)`)
     if (a.max_operating_temperature_c !== undefined && a.max_ambient_temp_c !== undefined) h.push(`${sku}: iki sıcaklık anahtarı birlikte yazılmaz`)
     if (HEATMASTER.has(sku)) h.push(`${sku}: Heatmaster F400 bu pakette olamaz`)
-    if (a.phase !== undefined && ![1, 3].includes(a.phase)) h.push(`${sku}: phase ${a.phase} (yalnız 1 ya da 3)`)
+    if (a.phase !== undefined && !['1', '3'].includes(a.phase)) h.push(`${sku}: phase ${JSON.stringify(a.phase)} (canlıda metin: yalnız "1" ya da "3")`)
     if (a.frequency_hz !== undefined && a.frequency_hz !== 50)h.push(`${sku}: frequency_hz ${a.frequency_hz} (yalnız 50 yazılır)`)
   }
   return h
