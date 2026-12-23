@@ -311,7 +311,10 @@ describe('ürünler kökü: prototip yapısı (URN-214)', () => {
   it('telefon: kapak ("n ürün grubu · n model"); ağaç CSS ile gizli; grup satırı ExpandRow (kapalı), içinde LinkRow türler ve Tümü', async () => {
     render(await UrunlerKoku(ozellik('tr', 'urunler')))
     const [kapak, liste] = dallar('telefon') as [Element, Element]
-    expect(kapak.querySelector('h1')?.textContent).toContain('Ürünler')
+    // Sunucu HTML'inde tek h1 (prototip): telefon dalı h2, masaüstü dalı h1; görünen metin aynı.
+    expect(kapak.querySelector('h1')).toBeNull()
+    expect(kapak.querySelector('h2')?.textContent).toContain('Ürünler')
+    expect(document.querySelectorAll('h1')).toHaveLength(1)
     expect(kapak.textContent).toContain('2 ürün grubu · 219 model')
     expect(document.querySelector('[data-vh-agac]')?.className).toContain('hidden')
     expect(kapak.className).toContain('md:hidden')

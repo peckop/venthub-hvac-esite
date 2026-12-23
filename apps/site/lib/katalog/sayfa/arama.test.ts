@@ -591,6 +591,19 @@ describe('AR-2: üst aile doğrudan git (prototip "lineo" → Lineo sayfası)', 
     for (const q of ['lineo', 'lin', 'vortice lineo', 'vortice lin']) expect((await aramaYap({ q, sayfa: 1, dil: 'tr' }, y())).dogrudan?.ad, q).toBe('Vortice Lineo')
   })
 
+  it('gerçek ad çifti (canlı bulgu): "vortice" marka aramasıdır, kısa adı "Vorticel" olan aileye gitmez; "vorticel" ve "vortice vorticel" aileye gider', async () => {
+    const VTC_UST = { id: 'u-vorticel', marka_id: 'mk', kod: 'vorticel', ad: 'Vortice Vorticel', slug_tr: 'vortice-vorticel-serisi', slug_en: 'vortice-vorticel-series', sira: 1 }
+    const VTC_A = aile({ id: 'a-vtc-a', kategori_id: 'k-kanal', ust_aile_id: 'u-vorticel', kod: 'vorticel-a', ad_tr: 'Vorticel A Aspiratör', ad_en: 'Vorticel A Extractor', slug_tr: 'vorticel-a-aspirator', slug_en: 'vorticel-a-extractor' })
+    const VTC_B = aile({ id: 'a-vtc-b', kategori_id: 'k-kanal', ust_aile_id: 'u-vorticel', kod: 'vorticel-b', ad_tr: 'Vorticel B Aspiratör', ad_en: 'Vorticel B Extractor', slug_tr: 'vorticel-b-aspirator', slug_en: 'vorticel-b-extractor' })
+    const yv = y({
+      yayindakiSeriler: vi.fn(async () => [VTC_A, VTC_B, PUNTO]),
+      aileModelleri: vi.fn(async (id: string) => (id.startsWith('a-vtc') ? [model({ id: `m-${id}`, aile_id: id, sku: `V-${id}`, ad_tr: 'Vorticel 100', ad_en: 'Vorticel 100' })] : (MODELLER[id] ?? []))),
+      ustAile: vi.fn(async (id: string) => (id === 'u-vorticel' ? VTC_UST : null)),
+    })
+    for (const q of ['vortice', 'vorti', 'vort']) expect((await aramaYap({ q, sayfa: 1, dil: 'tr' }, yv)).dogrudan, q).toBeNull()
+    for (const q of ['vorticel', 'vortice vorticel']) expect((await aramaYap({ q, sayfa: 1, dil: 'tr' }, yv)).dogrudan?.ad, q).toBe('Vortice Vorticel')
+  })
+
   it('aile doğrudanında adı eşleşen öteki seri de listede kalır (ailenin serileri önde)', async () => {
     const OTEKI = aile({ id: 'a-lin', kategori_id: 'k-banyo', kod: 'lin', ad_tr: 'Linea Panel Fanı', ad_en: 'Linea Panel Fan' })
     const sonuc = await aramaYap(
