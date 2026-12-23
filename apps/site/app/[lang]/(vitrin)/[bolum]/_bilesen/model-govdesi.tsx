@@ -278,6 +278,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           urunKonusu={veri.ad}
           capEtiketi={s['ds.cap-mm']}
           motorEtiketi={s['t.motor-3']}
+          capMotorEtiketi={`${s['t.cap']} \u00B7 ${s['t.motor-3']}`}
         />
         <ModelSecimSeridi metin={turBulucuMetni(dil)} donAdresi={urunler} />
         <BolumSutunu>
