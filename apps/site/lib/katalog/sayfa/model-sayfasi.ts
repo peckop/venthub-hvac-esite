@@ -773,8 +773,9 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
       const en = lpKayitlari.reduce((a, b) => (b.db > a.db ? b : a))
       enYuksekSes = { db: en.db, m: en.m }
       const m = baslikMesafesi(sesKumesi)
-      // Kademe Lp'si 3 m dışındaki bir mesafedeyse `noise_lpa_3m_db` (3 m) onun yerine yazılmaz: Teknik'te ham değer kalır ve mesafesini söyler.
-      teknikSesi = m !== null && m !== SES_ALANI_MESAFESI_M ? { deger: null, mesafe: null, hamMesafeli: true } : { deger: sesDegeri, mesafe: m, hamMesafeli: false }
+      // Kademe Lp'si 3 m dışındaki bir mesafedeyse (2 m) Teknik'in ses satırı yine KADEME sesidir (en yüksek kademe, kendi mesafesiyle): ham `noise_lpa_3m_db`
+      // (3 m) yalnız kademe yokken okunur (OPS 23 Aralık: VRT-11523 prototip 32,2; ham 25,2 (3 m) aynı sayfada kapakla çelişiyordu).
+      teknikSesi = m !== null && m !== SES_ALANI_MESAFESI_M ? { deger: sayiYaz(en.db, dil), mesafe: m, hamMesafeli: false } : { deger: sesDegeri, mesafe: m, hamMesafeli: false }
     }
   } else if (tekSes !== null) {
     sesDegeri = sayiYaz(tekSes, dil)
