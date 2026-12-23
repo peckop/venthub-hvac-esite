@@ -273,6 +273,23 @@ describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () =>
   })
 })
 
+describe('GR-37: "+ sıcaklık" çipi prototip koşuluyla (en az iki ayrı değer)', () => {
+  const sorular = (modeller: GrupIcerigi['modeller']) => {
+    const pd = bulucuPaketi({ ...ICERIK, modeller }, TASLAK_BULUCU_VERISI, 'tr')
+    if (pd === null) throw new Error('paket kurulamadı')
+    return bulucuHesapla(pd, {}, METIN).props.sorular ?? []
+  }
+  it('alan yalnız bazı modellerde dolu ve hepsi aynı değerdeyse (hepsi 60 °C üstü) çip çizilmez: prototip `ayirir` k.length >= 2 (katalog.js, bulucuIs)', () => {
+    const q = sorular([{ ...MODELLER[0]!, sicak: 80 }, { ...MODELLER[1]!, sicak: 70 }, MODELLER[2]!, MODELLER[3]!])
+    expect(q.find((x) => x.id === 'sicak')).toBeUndefined()
+  })
+  it('aynı grupta iki ayrı değer varsa (60 °C üstü ve altı) çip çizilir, "var" ve "yok" seçenekleri sayımla gelir', () => {
+    const s = sorular([{ ...MODELLER[0]!, sicak: 80 }, { ...MODELLER[1]!, sicak: 50 }, MODELLER[2]!, MODELLER[3]!]).find((x) => x.id === 'sicak')
+    expect(s?.kat).toBe(2)
+    expect(s?.secenekler.map((o) => [o.id, o.n]).sort()).toEqual([['var', 1], ['yok', 1]])
+  })
+})
+
 describe('ticari fan: seçenek sayıları prototiple aynı (GR-36/41)', () => {
   const KODLAR = ['duct-fans', 'axial-industrial-fans', 'centrifugal-fans', 'plug-fans', 'roof-fans', 'cabinet-fans', 'industrial-ceiling-fans']
   const turler = KODLAR.map((kod) => ({ id: `k-${kod}`, kod, slug: kod, ad: kod, modelSayisi: 1, markalar: '', seriler: [] }))
