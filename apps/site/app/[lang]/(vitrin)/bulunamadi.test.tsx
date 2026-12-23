@@ -39,6 +39,16 @@ describe('vitrin 404 sayfası', () => {
     durum.menu = null
   })
 
+  it('sekme başlığı prototipteki gibi: TR "Bu adreste bir sayfa yok. | VentHub", EN "There is no page at this address. | VentHub"', async () => {
+    await ciz()
+    expect(document.title).toBe('Bu adreste bir sayfa yok. | VentHub')
+    cleanup()
+    durum.lang = 'en'
+    durum.yol = '/en/products/none'
+    await ciz()
+    expect(document.title).toBe('There is no page at this address. | VentHub')
+  })
+
   it('Türkçe: "404 · {adres}" satırı, tx.e_nf1 başlığı, tx.e_nf2 açıklaması; ham anahtar yok', async () => {
     const { container } = await ciz()
     expect(container.querySelector('[data-adres]')?.textContent).toBe('404 · /tr/urunler/yok')
