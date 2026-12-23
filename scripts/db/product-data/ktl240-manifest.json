@@ -1,0 +1,63 @@
+{
+ "paket": "ktl240",
+ "kart": "KTL-240",
+ "onay_karti": "OPS-851",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "SEAT 51302000, 51350000, 51302003 dolu ağırlık düzeltmesi (canlı + UnoPIM, eski değer kilitli). 2024-11 broşürü iki sayfada aynı değeri verir; 2024-03 fişi eski baskıdır ve bu üç satırda SEAT 35 değerlerini taşır (çekince). 51351003 ve 51203011 pakette yok (değer doğru / çelişkili).",
+ "satirlar": [
+  {
+   "hedef": "canli",
+   "sku": "SEA-51302000",
+   "alan": "weight_kg",
+   "eski": 37.8,
+   "yeni": 21.2,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.8 satır 109, s.17 satır 35",
+   "alinti": "s.8 satır 109: 51301000 | 1450 | 1,1 | 230/400 | 4,32/2,48 | 21,2 | 51302000 // s.17 satır 35: 51301000 | 1,1 | 1450 | 130/400 | 4,32/2,48 | 21,2 | 51302000"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51302000",
+   "alan": "weight_kg",
+   "eski": 37.8,
+   "yeni": 21.2,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.8 satır 109, s.17 satır 35",
+   "alinti": "s.8 satır 109: 51301000 | 1450 | 1,1 | 230/400 | 4,32/2,48 | 21,2 | 51302000 // s.17 satır 35: 51301000 | 1,1 | 1450 | 130/400 | 4,32/2,48 | 21,2 | 51302000"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51350000",
+   "alan": "weight_kg",
+   "eski": 21.2,
+   "yeni": 37.8,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.8 satır 116, s.19 satır 52",
+   "alinti": "s.8 satır 116: SEAT 35 | 730 | 1,5 | 230/400 | 7,45/4,3 | 37,8 | 51350000 // s.19 satır 52: Three-Phase | 1,5 | 730 | 230/400 | 7,45/4,3 | 37,8 | 51350000"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51350000",
+   "alan": "weight_kg",
+   "eski": 21.2,
+   "yeni": 37.8,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.8 satır 116, s.19 satır 52",
+   "alinti": "s.8 satır 116: SEAT 35 | 730 | 1,5 | 230/400 | 7,45/4,3 | 37,8 | 51350000 // s.19 satır 52: Three-Phase | 1,5 | 730 | 230/400 | 7,45/4,3 | 37,8 | 51350000"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51302003",
+   "alan": "weight_kg",
+   "eski": 45.1,
+   "yeni": 20.7,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.8 satır 367, s.17 satır 58",
+   "alinti": "s.8 satır 367: 51301003 | 1450 | 1,1 | 230/400 | 5,7/3,3 | 20,7 | 51302003 // s.17 satır 58: 51301003 | 1,1 | 1450 | 230/400 | 5,7/3,3 | 20,7 | 51302003"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51302003",
+   "alan": "weight_kg",
+   "eski": 45.1,
+   "yeni": 20.7,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.8 satır 367, s.17 satır 58",
+   "alinti": "s.8 satır 367: 51301003 | 1450 | 1,1 | 230/400 | 5,7/3,3 | 20,7 | 51302003 // s.17 satır 58: 51301003 | 1,1 | 1450 | 230/400 | 5,7/3,3 | 20,7 | 51302003"
+  }
+ ]
+}
