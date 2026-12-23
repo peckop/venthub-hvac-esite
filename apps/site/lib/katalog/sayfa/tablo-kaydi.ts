@@ -1,6 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import { ROTA_TABLOSU, adresCoz, kayitAdresi, type RotaKaydi } from '@/lib/rota'
 import { sayfaBolumu } from './bolum'
+import { sayfaYolu } from './cozum'
 import { sayfaTuruMu, type SayfaTuru } from './tur'
 
 /**
@@ -19,7 +20,7 @@ export interface TabloKaydi {
 /** Bölüm bu dilde geçerli, adres tabloda, çözülen adres istenenle TAM aynı ve tür bu rotanın türlerinden ise kayıt; değilse `null`. */
 export function tabloKaydi(dil: Dil, bolum: string, slug: string): TabloKaydi | null {
   if (sayfaBolumu(dil, bolum) === null) return null
-  const yol = `/${dil}/${bolum}/${slug}`
+  const yol = sayfaYolu(dil, bolum, slug)
   const hedef = adresCoz(yol)
   if (hedef === null || hedef.dil !== dil || !sayfaTuruMu(hedef.tur)) return null
   const kayit = KAYIT_DIZINI.get(`${hedef.tur}\u0000${hedef.kimlik}`)
