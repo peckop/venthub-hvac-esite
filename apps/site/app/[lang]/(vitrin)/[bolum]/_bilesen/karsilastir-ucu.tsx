@@ -94,7 +94,8 @@ export function KarsilastirDurumu({ dil, metin, yukleniyor, onTekrar, katman = f
   // Panel kipinde başlık, alt yazı ve kapatma `Panel`in üst satırındadır: sayfa başlığı ve ikinci `<main>` çizilmez.
   if (katman) return <div data-tur="karsilastir" data-katman="">{icerik}</div>
   return (
-    <main id="icerik" data-tur="karsilastir" className="w-full px-bosluk-16 pb-block md:px-page" style={{ paddingTop: 'var(--kapak-ust)' }}>
+    /* URN-336: yükleniyorken içerik (tablo, eğriler) henüz yok; yer tutucu en az ekran boyunda durur, altbilgi yukarı çıkıp sonra inmez (CLS 0,469). */
+    <main id="icerik" data-tur="karsilastir" data-yukleniyor={yukleniyor ? '' : undefined} className={`w-full px-bosluk-16 pb-block md:px-page${yukleniyor ? ' min-h-screen' : ''}`} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="flex flex-col" style={{ width: '100%', maxWidth: 1200, margin: '0 auto', gap: 'var(--bosluk-20)' }}>
         <PageTitle baslik={metin.govde.baslik} alt={metin.govde.alt} />
         {icerik}
