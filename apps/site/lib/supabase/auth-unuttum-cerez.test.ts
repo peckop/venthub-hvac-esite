@@ -23,6 +23,12 @@ function canliDepo(): { depo: CerezDeposu; yanita: Map<string, { value: string; 
   }
 }
 
+/** Rastgele akış/doğrulayıcı kimlikleri `ID` olur; yapı (dizin eleman sayısı dahil) karşılaştırılır. */
+function normalDeger(deger: string): string {
+  const ham = deger.startsWith('base64-') ? Buffer.from(deger.slice(7), 'base64').toString('utf8') : deger
+  return ham.replace(/[0-9a-f]{16,}/g, 'ID')
+}
+
 async function calistir(sarmal: (d: CerezDeposu) => CerezDeposu, yanit: () => Response): Promise<{ ad: string; silindi: boolean }[]> {
   vi.stubGlobal('fetch', vi.fn(async () => yanit()))
   const { depo, yanita } = canliDepo()
@@ -60,6 +66,34 @@ describe('şifremi unuttum: çerez yanıtı Auth sonucundan bağımsız', () => 
     const arizali = await calistir(silmesiz, ariza)
     expect(ok.length).toBeGreaterThan(0)
     expect(ok.every((c) => !c.silindi && /code-verifier$/.test(c.ad))).toBe(true)
+    expect(red).toEqual(ok)
+    expect(arizali).toEqual(ok)
+  })
+
+  // İkinci istek: tarayıcı ilk yanıtın çerezlerini geri yollar (bekleyen akış dizini dolu). Auth hata verince SDK dizini KALANLA yeniden
+  // YAZAR; yalnız ilk yazım geçerse yanıt değeri (dizin uzunluğu dahil) 200 ve 429 için özdeş kalır.
+  async function ikinciIstek(yanit: () => Response): Promise<{ ad: string; deger: string }[]> {
+    vi.stubGlobal('fetch', vi.fn(async () => basari()))
+    const ilk = canliDepo()
+    await supabaseAuthIstemcisi(silmesiz(ilk.depo)).auth.resetPasswordForEmail('kisi@example.com', { redirectTo: 'https://yeni.venthub.com.tr/auth/callback' })
+    const kavanoz = [...ilk.yanita].map(([name, c]) => ({ name, value: c.value }))
+    vi.stubGlobal('fetch', vi.fn(async () => yanit()))
+    const yanita = new Map<string, string>()
+    const depo: CerezDeposu = {
+      getAll: () => [...kavanoz.filter((c) => !yanita.has(c.name)), ...[...yanita].map(([name, value]) => ({ name, value }))],
+      setAll: (liste: Yazim[]) => {
+        for (const c of liste) yanita.set(c.name, c.value)
+      },
+    }
+    await supabaseAuthIstemcisi(silmesiz(depo)).auth.resetPasswordForEmail('kisi@example.com', { redirectTo: 'https://yeni.venthub.com.tr/auth/callback' })
+    return [...yanita].map(([ad, deger]) => ({ ad: ad.replace(/flow-[^-]+/, 'flow-X'), deger: normalDeger(deger) })).sort((a, b) => a.ad.localeCompare(b.ad))
+  }
+
+  it('silmesiz: önceden bekleyen akış içeren kavanozla (ikinci istek) 200, 429 ve 500 yanıt çerezleri DEĞERİYLE özdeş', async () => {
+    const ok = await ikinciIstek(basari)
+    const red = await ikinciIstek(sinir)
+    const arizali = await ikinciIstek(ariza)
+    expect(ok.length).toBeGreaterThan(0)
     expect(red).toEqual(ok)
     expect(arizali).toEqual(ok)
   })
