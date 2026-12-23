@@ -207,8 +207,10 @@ export interface SeriSayfasi {
   /** "Kasalar ve Valf Grupları" gibi bağlı seri bölümleri (SR-101); ilişki yoksa boş. */
   kasalar: KasaBolumu[]
   /**
-   * Serinin katalog sayfası var mı (SR-30 "Katalog modu"): üst ailenin `icerik.katalogModu.sayfa[<seri kodu>]` aralığı doluysa (aile sayfasındaki
-   * `katalogModu` kaynağıyla aynı veri). Kaynak (`ustAileIcerik`) bağlı değilse ya da seri anahtarı yoksa `false`/yok: düğme çizilmez.
+   * Katalog modu düğmesi çizilsin mi (SR-30; prototip `Aile.dc.html` 113, KV): üst ailenin `icerik.katalogModu` kataloğu varsa (aile sayfasındaki
+   * `katalogModu` kaynağıyla aynı veri). Serinin kendi sayfa eşlemesi (`sayfa[<seri kodu>]`) bu koşulun parçası DEĞİLDİR: eşleme yoksa (örn. Lineo ES)
+   * düğme yine çizilir, kip kataloğun ilk sayfasında açılır ve Tablo/Eğri çipleri çizilmez (`katalogSayfalari` yok). Kaynak (`ustAileIcerik`) bağlı
+   * değilse ya da aile kataloğu yoksa `false`/yok: düğme çizilmez.
    */
   katalogSayfasiVar?: boolean
   /** Katalog modunun açılış ve atlama sayfaları (URN-324, KM-4): serinin `[tablo, eğri]` katalog sayfa numaraları; `katalogSayfasiVar` ile aynı kaynak. */
@@ -580,7 +582,7 @@ export async function seriSayfasi(
     olcu,
     kayit: buSerininKaydi(seriKaydiOku(aile.seri_kaydi, dil), aile.kod),
     kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
-    katalogSayfasiVar: aile.kod != null && ustIcerik?.katalogModu?.sayfa[aile.kod] !== undefined,
+    katalogSayfasiVar: ustIcerik?.katalogModu != null,
   }
   const katalogAraligi = aile.kod == null ? undefined : ustIcerik?.katalogModu?.sayfa[aile.kod]
   if (katalogAraligi !== undefined) sonuc.katalogSayfalari = { tablo: katalogAraligi[0], egri: katalogAraligi[1] }

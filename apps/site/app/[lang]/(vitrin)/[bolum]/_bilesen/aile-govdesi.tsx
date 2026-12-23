@@ -21,6 +21,8 @@ import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-
 import { SayfaKabi } from './liste-bolumleri'
 import { katalogKipiModelleri } from '@/lib/katalog/sayfa/katalog-kipi'
 import { katalogKipiHazirla, katalogKipiHazirMi, KatalogKipiSar } from './katalog-kipi-yuva'
+import { YapisalVeri } from './yapisal-veri'
+import { koleksiyonVerisi, konumYoluVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
 import { markasizAd } from './seri-govdesi'
 import { SeriEgri, SeriEgriEtiketi, SeriIhtiyacSaglayici } from './seri-ihtiyac'
 import { SeriAksesuarlari, SeriSss } from './seri-kayit-bolumleri'
@@ -175,6 +177,19 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
 
   return (
     <SayfaKabi tur="aileSayfa" telefonBitisik>
+      {/* URN-349: yapısal veri (cetvel §3.2, §4a): seri ailesi = CollectionPage + ItemList (seriler) + BreadcrumbList. */}
+      <YapisalVeri
+        dugumler={[
+          koleksiyonVerisi({
+            ad: veri.ad,
+            adres: veri.adres,
+            ...(veri.tanim === null ? {} : { aciklama: veri.tanim }),
+            ...(markaAdi === undefined ? {} : { marka: markaAdi }),
+            ogeler: veri.seriler.map((x) => ({ ad: x.ad, adres: x.adres })),
+          }),
+          konumYoluVerisi(konum, veri.adres),
+        ]}
+      />
       <KatalogKipiSar yuva={katalogYuvasi}>
       <AileSecimSaglayici varsayilan={varsayilanSeri}>
       <AileSerit ad={veri.ad} konum={konum} geri={geri} bolumler={bolumler} metin={seriUstMetni(dil)} yoksa={{ 'k-olculer': olcuYoksa, 'k-aksesuar': aksesuarYoksa }} />

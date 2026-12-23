@@ -7,6 +7,7 @@ import type { Dil } from '@/lib/dil'
 import { seriSayfasi, seriSesGruplari, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
 import { seriEgriMetni, seriKartMetni, seriListeMetni, seriKesitMetni, seriMetniDoldur, seriSayfaMetni, seriSuzgecEtiketleri, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
+import { koleksiyonVerisi, konumYoluVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
 import { terimListesi } from '@/lib/katalog/sayfa/terimler'
 import { rotaAdresi } from '@/lib/rota'
 import { bosBolumleriSuz } from './bos-bolum-gizle'
@@ -21,8 +22,9 @@ import { SeriSes } from './seri-ses'
 import { SeriSirada } from './seri-sirada'
 import { SeriSerit, SeriUst } from './seri-ust'
 import { BolumSutunu } from './bolum-sutunu'
-import { katalogKipiModelleri, type KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
+import type { KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
 import { katalogKipiHazirla, katalogKipiHazirMi, KatalogKipiSar, katalogSeriHavuzu } from './katalog-kipi-yuva'
+import { YapisalVeri } from './yapisal-veri'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 
 /**
@@ -181,14 +183,28 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
   // Katalog modu (URN-324): düğme yalnız serinin katalog sayfası varken ve zemin hazırken çizilir; eşleme havuzu ailenin bütün serileridir.
   const katalogYuvasi = katalogKipiHazirla({
     dil,
-    hazir: katalogHazir && veri.katalogSayfasiVar === true,
+    // Havuz (ailenin bütün serileri) okunamadıysa düğme ÇİZİLMEZ: serinin kendi modellerine düşmek yanlış kartı (m100 → Lineo 100 ES) geri getirir ve sayfa önbelleğe girer.
+    hazir: katalogHazir && veri.katalogSayfasiVar === true && katalogHavuzu !== undefined,
     baslik: veri.katalogBasligi,
-    modeller: katalogHavuzu ?? katalogKipiModelleri(veri.modeller, veri.sutunlar),
+    modeller: katalogHavuzu ?? [],
     ...(veri.katalogSayfalari === undefined ? {} : { seriSayfalari: veri.katalogSayfalari }),
   })
 
   return (
     <SayfaKabi tur="aile" telefonBitisik>
+      {/* URN-349: yapısal veri (cetvel §3.2, §4a): seri = CollectionPage + ItemList (modeller) + BreadcrumbList; teklif alanı ve Product yok. */}
+      <YapisalVeri
+        dugumler={[
+          koleksiyonVerisi({
+            ad: gorunenAd,
+            adres: veri.adres,
+            ...(veri.tanim === null ? {} : { aciklama: veri.tanim }),
+            ...(marka === undefined ? {} : { marka }),
+            ogeler: veri.modeller.map((md) => ({ ad: md.ad, ...(md.href === undefined ? {} : { adres: md.href }) })),
+          }),
+          konumYoluVerisi(konum, veri.adres),
+        ]}
+      />
       <KatalogKipiSar yuva={katalogYuvasi}>
       {/* SR-14, SR-15, SR-17: şerit (kırıntı + bölüm çipleri) ağaçlı yerleşimin dışında, sayfa genişliğindedir (prototip `SiteShell serit`); kırıntı x=40'ta başlar. */}
       <SeriSerit ad={gorunenAd} konum={konum} geri={geri} bolumler={bolumler} metin={seriUstMetni(dil)} />
@@ -212,7 +228,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
           perfHedefi="k-performans"
           modellerDugmesi={`${m.modeller} ↓`}
           modellerHedefi="k-modeller"
-          katalogDugmesi={veri.katalogSayfasiVar === true ? s['ds.katalog-modu'] : null}
+          katalogDugmesi={katalogYuvasi === null ? null : s['ds.katalog-modu']}
           katalogKipi={katalogYuvasi?.dugme ?? null}
           terimler={terimListesi(dil, s['ds.rehberde-oku'])}
           metin={seriUstMetni(dil)}
