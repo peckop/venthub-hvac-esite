@@ -160,6 +160,7 @@
       "db": [],
       "dbEs": [
         "frequency_hz",
+        "frequency_alt_hz",
         "voltage_alt_v",
         "max_voltage_v",
         "min_voltage_v"
@@ -205,7 +206,9 @@
       "tr": "SEC (ortalama iklim)",
       "en": "SEC (average climate)",
       "grup": "elektrik",
-      "db": [],
+      "db": [
+        "sec_kwh_m2_yil"
+      ],
       "dbEs": []
     },
     "cap": {
@@ -255,7 +258,9 @@
       "tr": "Montaj yüksekliği",
       "en": "Mounting height",
       "grup": "boyut",
-      "db": [],
+      "db": [
+        "mounting_height_text"
+      ],
       "dbEs": []
     },
     "sicaklik": {
@@ -263,8 +268,16 @@
       "en": "Operating temperature",
       "grup": "calisma",
       "db": [
-        "max_operating_temperature_c",
         "max_ambient_temp_c"
+      ],
+      "dbEs": []
+    },
+    "enyuksek_calisma_sicakligi": {
+      "tr": "En yüksek çalışma sıcaklığı",
+      "en": "Maximum operating temperature",
+      "grup": "calisma",
+      "db": [
+        "max_operating_temperature_c"
       ],
       "dbEs": []
     },
@@ -327,7 +340,9 @@
       "tr": "Motor ömrü",
       "en": "Motor life",
       "grup": "calisma",
-      "db": [],
+      "db": [
+        "motor_life_h"
+      ],
       "dbEs": []
     },
     "uyumlu": {
@@ -357,6 +372,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -379,6 +395,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -401,6 +418,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -423,6 +441,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -445,6 +464,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -467,6 +487,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -489,6 +510,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -511,6 +533,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -533,6 +556,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -555,6 +579,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -577,6 +602,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -599,6 +625,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -622,6 +649,7 @@
       "olcu",
       "agirlik",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "ip",
       "yalitim",
       "elkoruma",
@@ -657,7 +685,8 @@
       "olcu",
       "agirlik",
       "filtre",
-      "ip"
+      "ip",
+      "elkoruma"
     ],
     "ducted-central-hrv": [
       "debi",
@@ -673,7 +702,8 @@
       "olcu",
       "agirlik",
       "filtre",
-      "ip"
+      "ip",
+      "elkoruma"
     ],
     "electric-duct-heaters": [
       "isitma",
@@ -684,7 +714,8 @@
       "olcu",
       "agirlik",
       "ip",
-      "sicaklik"
+      "sicaklik",
+      "enyuksek_calisma_sicakligi"
     ],
     "water-coil-duct-heaters": [
       "isitma",
@@ -692,7 +723,8 @@
       "cap",
       "olcu",
       "agirlik",
-      "sicaklik"
+      "sicaklik",
+      "enyuksek_calisma_sicakligi"
     ],
     "unheated-air-curtains": [
       "debi",
@@ -704,7 +736,8 @@
       "montaj",
       "olcu",
       "agirlik",
-      "ip"
+      "ip",
+      "elkoruma"
     ],
     "electric-heated-air-curtains": [
       "debi",
@@ -718,7 +751,8 @@
       "montaj",
       "olcu",
       "agirlik",
-      "ip"
+      "ip",
+      "elkoruma"
     ],
     "frequency-converters": [
       "motorGucu",
@@ -728,7 +762,8 @@
       "ip",
       "olcu",
       "agirlik",
-      "sicaklik"
+      "sicaklik",
+      "enyuksek_calisma_sicakligi"
     ],
     "speed-controllers": [
       "akim",
@@ -744,6 +779,7 @@
       "guc",
       "ses",
       "sicaklik",
+      "enyuksek_calisma_sicakligi",
       "olcu",
       "agirlik"
     ],

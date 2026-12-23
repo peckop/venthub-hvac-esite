@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
+import { MOBIL_ISARET_BASLIGI, mobilIstekMi, varyantAcikMi, varyantKapsamindaMi } from '@/lib/mobil-istek'
 import { dilYaniti } from '@/lib/proxy-dil'
 import { oturumuYenile } from '@/lib/yetki/oturum-yenile'
 
@@ -23,17 +24,42 @@ export const config = {
   ],
 }
 
+/**
+ * Telefon varyantı (ALT-375): kapsamdaki adreste telefon isteği içeride `/tr` → `/trm`, `/en` → `/enm` olarak yeniden yazılır (görünen adres
+ * değişmez); sayfa telefon düzeniyle ÇİZİLMİŞ HTML olarak gelir. Kapsamdaki yanıt (iki varyant da) `Vary: Sec-CH-UA-Mobile, User-Agent`
+ * taşır: ara önbellek telefonla masaüstünü karıştırmaz. Bot ve tablet masaüstü kalır (`lib/mobil-istek.ts`). `VENTHUB_MOBIL_VARYANT=0` kapatır.
+ * `istekle`: oturum çerezi yenilendiyse `next({ request })` ile aynı istek ilerletilir.
+ */
+function varyantGecisi(request: NextRequest, istekle: boolean): () => NextResponse {
+  return () => {
+    const yol = request.nextUrl.pathname
+    // İstemciden gelen işaret başlığı HER ZAMAN silinir: telefon kararı yalnız buradan verilir (sahtecilik yok).
+    const basliklar = new Headers(request.headers)
+    basliklar.delete(MOBIL_ISARET_BASLIGI)
+    if (!varyantAcikMi() || !varyantKapsamindaMi(yol)) {
+      return istekle ? NextResponse.next({ request: { headers: basliklar } }) : NextResponse.next()
+    }
+    // Yeniden yazım `next.config` `rewrites().beforeFiles` kurallarındadır (`telefonVaryantKurallari`): proxy'nin kendi `NextResponse.rewrite`'ı
+    // hedef adresi sunucunun bağlı adresiyle (127.0.0.1 / 0.0.0.0) karşılaştırır, uyuşmayınca yazımı DIŞ sayıp proxy'ye ikinci kez girer ve
+    // `/trm` dışarıdan istenmiş gibi 404 olur (yerelde `next start` ile ölçüldü). İşaret başlığı bu kuralı tetikler.
+    if (mobilIstekMi(request.headers)) basliklar.set(MOBIL_ISARET_BASLIGI, '1')
+    const yanit = NextResponse.next({ request: { headers: basliklar } })
+    yanit.headers.append('Vary', 'Sec-CH-UA-Mobile, User-Agent')
+    return yanit
+  }
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const yenileme = await oturumuYenile({ cerezler: request.cookies.getAll(), basliklar: request.headers })
   const dusurulecek = yenileme.tur === 'atlandi' ? (yenileme.istektenDusur ?? []) : []
-  if (yenileme.yazilacaklar.length === 0 && dusurulecek.length === 0) return dilYaniti(request)
+  if (yenileme.yazilacaklar.length === 0 && dusurulecek.length === 0) return dilYaniti(request, varyantGecisi(request, false))
 
   // Yenileme yapılamadı (oran sınırı, zaman aşımı, geçici hata) ve SDK payı içindeki oturum: çerez YALNIZ aşağı akışa giden
   // istekten düşer, yanıta `Set-Cookie` yazılmaz (tarayıcı çerezi tutar, sonraki istek yeniden dener). Aksi halde SDK yenilemeyi
   // Server Component'te sınırsız dener ve yeni belirteci yazamaz (plan E1).
   if (yenileme.yazilacaklar.length === 0) {
     for (const ad of dusurulecek) request.cookies.delete(ad)
-    return dilYaniti(request, () => NextResponse.next({ request }))
+    return dilYaniti(request, varyantGecisi(request, true))
   }
 
   // Yenilenen çerezler AYNI isteğe de yazılır: aşağıdaki Server Component yeni belirteci okusun, eskisini yeniden yenilemeye
@@ -42,7 +68,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     if (c.value === '') request.cookies.delete(c.name)
     else request.cookies.set(c.name, c.value)
   }
-  const yanit = dilYaniti(request, () => NextResponse.next({ request }))
+  const yanit = dilYaniti(request, varyantGecisi(request, true))
   for (const c of yenileme.yazilacaklar) yanit.cookies.set(c.name, c.value, c.options)
   // `Set-Cookie` taşıyan yanıt ortak önbelleğe girmez (başka kullanıcıya oturum çerezi sızmasın).
   yanit.headers.set('Cache-Control', 'private, no-store')

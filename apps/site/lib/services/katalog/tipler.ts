@@ -101,7 +101,20 @@ export const AILE_KOLONLARI = [
  * model); sayım dizi uzunluğuyla yapılır. Bekçi: `guvenlik.test.ts`.
  * Diğer listelerden farkı: `satisfies Kolonlar` yok (gömülü parça bir kolon adı değildir), sonuç tipi `secim()` dizgisinden türer.
  */
-export const AILE_SAYIM_KOLONLARI = ['id', 'kategori_id', 'kapak_gorsel_yol', 'tur_sira', 'katalog_model(id)'] as const
+export const AILE_SAYIM_KOLONLARI = [
+  'id',
+  'kategori_id',
+  'kod',
+  'ad_tr',
+  'ad_en',
+  'kisa_ad_tr',
+  'kisa_ad_en',
+  'slug_tr',
+  'slug_en',
+  'kapak_gorsel_yol',
+  'tur_sira',
+  'katalog_model(id)',
+] as const
 
 /**
  * Kategori (tür) sayfasındaki seri okumasının kolonları (KTL-225, URN-337): seri kolonları + `tur_sira` (tür sayfasındaki sıra; 0 = sıra verilmemiş).
@@ -131,6 +144,27 @@ export interface KatalogKategoriSayimi {
   kategori_id: string
   model_sayisi: number
   kapak_gorsel_yol: string | null
+  /**
+   * Kategorinin KENDİ yayındaki ve yayında modeli olan serileri, tür sayfasındaki sırayla (URN-244, menünün "Kategoriler" seri kademesi). Servis her
+   * kategoride doldurur; alan tipte isteğe bağlıdır ki yalnız sayı ve kapak taşıyan tüketiciler (liste, grup, ana sayfa) ve fikstürleri değişmesin.
+   */
+  seriler?: readonly KatalogSayimSerisi[]
+}
+
+/** `kategoriModelSayilari` içindeki bir seri: menüdeki seri satırının girdisi (ad iki dilde ham gelir, dil seçimi ve adres kurucudadır). */
+export interface KatalogSayimSerisi {
+  id: string
+  kod: string
+  ad_tr: string | null
+  ad_en: string | null
+  kisa_ad_tr: string | null
+  kisa_ad_en: string | null
+  slug_tr: string | null
+  slug_en: string | null
+  /** Ham kapak (boşluklu olabilir); adres kuralı (https) kurucudadır. */
+  kapak_gorsel_yol: string | null
+  /** Serinin yayındaki model sayısı (hep 1 ya da daha çok: modeli olmayan seri yoktur). */
+  model_sayisi: number
 }
 
 /** Liste ve kart görünümü: teknik özellikler (kart kolonları için) var, ağır eğriler (hız profili, ısı eğrisi) yok. */

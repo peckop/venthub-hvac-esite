@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi, type Dil } from '@/lib/dil'
+import { DILLER, dilMi, type Dil, dilParams } from '@/lib/dil'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
 import { markalarKokuMu } from '@/lib/katalog/sayfa/marka'
@@ -127,7 +127,7 @@ export async function generateStaticParams({ params }: { params: { lang: string 
 }
 
 export async function generateMetadata({ params }: KokParametreleri): Promise<Metadata> {
-  const { lang, bolum } = await params
+  const { lang, bolum } = await dilParams(params)
   if (dilMi(lang) && bolum === HARITA_BOLUMU) return sabitUstVerisi('site-haritasi', lang, sozluk(lang)['f.harita'])
   if (dilMi(lang) && bolum === HAK_BOLUMU) return sabitUstVerisi('hakkimizda', lang, sozluk(lang)['tx.hakB'])
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarUstVerisi(lang)
@@ -150,7 +150,7 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
 }
 
 export default async function UrunlerKoku({ params }: KokParametreleri) {
-  const { lang, bolum } = await params
+  const { lang, bolum } = await dilParams(params)
   if (dilMi(lang) && bolum === HARITA_BOLUMU) return siteHaritasiGovdesi(lang)
   if (dilMi(lang) && bolum === HAK_BOLUMU) return hakkimizdaGovdesi(lang)
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarGovdesi(lang)

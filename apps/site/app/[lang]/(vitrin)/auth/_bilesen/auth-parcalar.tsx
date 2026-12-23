@@ -1,4 +1,4 @@
-import type { ChangeEvent, ReactNode } from 'react'
+import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import { SIFRE_KURALLARI, type SifreKurali } from '@/lib/yetki/auth-sozlesmesi'
 import { MARKA_ADI, type AuthMetni } from './auth-tipler'
 import { AuthSerit } from './auth-serit'
@@ -56,32 +56,34 @@ export function IkiSutunKabugu({
   return (
     <div className="vh-auth" data-auth="">
       <AuthSerit m={m} ogeler={kirinti} />
-      <div className="auth-cerceve">
-        <aside className="auth-marka" aria-label={MARKA_ADI}>
-          <div className="auth-marka-ust">
-            <span className="auth-marka-logo">
-              <img src={logoSrc} alt={MARKA_ADI} height={36} />
-            </span>
-            <div className="auth-marka-alt">{m['gr.marka-alt']}</div>
-          </div>
-          <ol className="auth-adimlar">
-            {adimlar.map((a, i) => (
-              <li key={a.baslik} className="auth-adim" data-aktif={i === aktif ? '1' : '0'} aria-current={i === aktif ? 'step' : undefined}>
-                <span className="auth-adim-no" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <div>
-                  <div className="auth-adim-baslik">{a.baslik}</div>
-                  {a.aciklama ? <div className="auth-adim-aciklama">{a.aciklama}</div> : null}
-                </div>
-              </li>
-            ))}
-          </ol>
-          <div className="auth-marka-dip">{m['gr.marka-dip'].replace('{ad}', () => MARKA_ADI)}</div>
-        </aside>
-        <main id="icerik" className="auth-alan" aria-label={etiket}>
-          <section className="auth-kart">{children}</section>
-        </main>
+      <div className="auth-govde">
+        <div className="auth-cerceve">
+          <aside className="auth-marka" aria-label={MARKA_ADI}>
+            <div className="auth-marka-ust">
+              <span className="auth-marka-logo">
+                <img src={logoSrc} alt={MARKA_ADI} height={36} />
+              </span>
+              <div className="auth-marka-alt">{m['gr.marka-alt']}</div>
+            </div>
+            <ol className="auth-adimlar">
+              {adimlar.map((a, i) => (
+                <li key={a.baslik} className="auth-adim" data-aktif={i === aktif ? '1' : '0'} aria-current={i === aktif ? 'step' : undefined}>
+                  <span className="auth-adim-no" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <div>
+                    <div className="auth-adim-baslik">{a.baslik}</div>
+                    {a.aciklama ? <div className="auth-adim-aciklama">{a.aciklama}</div> : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className="auth-marka-dip">{m['gr.marka-dip'].replace('{ad}', () => MARKA_ADI)}</div>
+          </aside>
+          <main id="icerik" className="auth-alan" aria-label={etiket}>
+            <section className="auth-kart">{children}</section>
+          </main>
+        </div>
       </div>
     </div>
   )
@@ -121,6 +123,9 @@ export function Alan({
   onDeger,
   gecersiz = false,
   tanim,
+  onOdak,
+  onOdakKaybi,
+  onYaz,
 }: {
   id: string
   ad: string
@@ -133,6 +138,10 @@ export function Alan({
   onDeger?: (d: string) => void
   gecersiz?: boolean
   tanim?: string
+  /** Kural listesi gibi odağa bağlı yüzeyler için (kayıt şifresi): odak, odak kaybı ve her yazımda alanın güncel değeri. */
+  onOdak?: () => void
+  onOdakKaybi?: () => void
+  onYaz?: (d: string) => void
 }) {
   return (
     <div className="auth-alan-grup">
@@ -148,6 +157,9 @@ export function Alan({
         className="auth-girdi"
         aria-invalid={gecersiz ? true : undefined}
         aria-describedby={tanim}
+        {...(onOdak === undefined ? {} : { onFocus: onOdak })}
+        {...(onOdakKaybi === undefined ? {} : { onBlur: onOdakKaybi })}
+        {...(onYaz === undefined ? {} : { onInput: (e: FormEvent<HTMLInputElement>) => onYaz(e.currentTarget.value) })}
         {...(deger === undefined ? {} : { value: deger, onChange: (e: ChangeEvent<HTMLInputElement>) => onDeger?.(e.target.value) })}
       />
     </div>
@@ -163,7 +175,7 @@ export function HataKutusu({ id, children }: { id?: string; children: ReactNode 
 }
 
 /** Şifre kuralı listesi (GS-57, ALT-371 düzeltme 3): beş kural her zaman görünür; eksik olanlar yazıyla da işaretlenir (yalnız renk değil). */
-export function SifreKurallari({ id, m, eksik }: { id: string; m: AuthMetni; eksik?: readonly SifreKurali[] }) {
+export function SifreKurallari({ id, m, eksik, acik = true }: { id: string; m: AuthMetni; eksik?: readonly SifreKurali[]; acik?: boolean }) {
   const ad: Record<SifreKurali, string> = {
     uzunluk: m['auth.kural-uzunluk'],
     kucuk: m['auth.kural-kucuk'],
@@ -171,8 +183,10 @@ export function SifreKurallari({ id, m, eksik }: { id: string; m: AuthMetni; eks
     rakam: m['auth.kural-rakam'],
     sembol: m['auth.kural-sembol'],
   }
+  // `data-acik`: kapalıyken liste çizilmez (CSS), ama DOM'da kalır (aria-describedby hedefi). Kapalı hâlde alan odaktaysa yalnız CSS açar (`:focus-within`),
+  // yani betik çalışmasa da kural görünür; "yazılırken" ve sunucu kural hatasında `acik` true gelir.
   return (
-    <div id={id} className="auth-not">
+    <div id={id} className="auth-not auth-kural" data-acik={acik ? '1' : '0'}>
       <div>{m['auth.sifre-kural-baslik']}</div>
       <ul className="auth-kural-liste">
         {SIFRE_KURALLARI.map((k) => {
@@ -186,6 +200,64 @@ export function SifreKurallari({ id, m, eksik }: { id: string; m: AuthMetni; eks
         })}
       </ul>
     </div>
+  )
+}
+
+/**
+ * KVKK onay kutusu (GS-47, SAPMA 3, STS-64): onay kutusu + aydınlatma metni bağlantısı, TEK sözlük anahtarından (`auth.kvkk-onay`: köşeli parantez
+ * içi bağlantıdır; metin OPS-829'da değişebilir, ekran metne dokunmaz). Etiket kutuyu sarar: yazıya basmak da işaretler; bağlantı ayrı sekmede açılır,
+ * form durumu kaybolmaz. Alan adı `AUTH_ALANLARI.onay`: işaretliyse gönderimde `onay=on` gider.
+ */
+export function OnayKutusu({
+  id,
+  ad,
+  metin,
+  href,
+  isaretli,
+  onDegis,
+  gecersiz = false,
+  tanim,
+}: {
+  id: string
+  ad: string
+  metin: string
+  href: string | null
+  isaretli: boolean
+  onDegis: (v: boolean) => void
+  gecersiz?: boolean
+  tanim?: string
+}) {
+  const parca = /^([\s\S]*?)\[([^\]]+)\]([\s\S]*)$/.exec(metin)
+  return (
+    <label className="auth-onay" htmlFor={id}>
+      <input
+        id={id}
+        name={ad}
+        type="checkbox"
+        className="auth-onay-kutu"
+        checked={isaretli}
+        onChange={(e: ChangeEvent<HTMLInputElement>) => onDegis(e.target.checked)}
+        aria-invalid={gecersiz ? true : undefined}
+        aria-describedby={tanim}
+      />
+      <span className="auth-onay-metin">
+        {parca === null ? (
+          metin
+        ) : (
+          <>
+            {parca[1]}
+            {href === null ? (
+              parca[2]
+            ) : (
+              <a href={href} target="_blank" rel="noopener noreferrer" className="auth-onay-baglanti">
+                {parca[2]}
+              </a>
+            )}
+            {parca[3]}
+          </>
+        )}
+      </span>
+    </label>
   )
 }
 

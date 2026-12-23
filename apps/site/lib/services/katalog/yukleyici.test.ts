@@ -253,7 +253,9 @@ describe('yükleyici sarmalı', () => {
 
   it('kategoriModelSayilariYukle: kategori başına yayındaki model sayısı, TEK sorgu (katalog_aile + gömülü model sayımı); argümansız tekrarda sorgu atmaz (URN-213)', async () => {
     const ilk = await yukleyici.kategoriModelSayilariYukle()
-    expect(ilk).toEqual([{ kategori_id: 'k-fan', model_sayisi: 1, kapak_gorsel_yol: null }])
+    expect(ilk).toMatchObject([{ kategori_id: 'k-fan', model_sayisi: 1, kapak_gorsel_yol: null }])
+    // URN-244: aynı tek sorgudan kategorinin seri listesi de gelir (yeni sorgu yok).
+    expect(ilk[0]?.seriler).toHaveLength(1)
     expect(await yukleyici.kategoriModelSayilariYukle()).toBe(ilk)
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_aile'])
     expect(sahte.cagrilar[0]?.gomulu).toEqual(['katalog_model'])

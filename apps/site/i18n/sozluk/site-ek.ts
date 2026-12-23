@@ -132,6 +132,10 @@ export const trEk = {
   'gr.h-cok-deneme': 'Çok fazla deneme yapıldı. Daha sonra yeniden deneyin.',
   'gr.h-baglanti': 'Bağlantı geçersiz ya da süresi dolmuş. Yeni bir bağlantı isteyin.',
   'auth.h-ad': 'Adınızı ve soyadınızı girin.',
+  // Kayıt KVKK onay kutusu (STS-64, OPS kararı 23 Aralık): BUGÜNKÜ prototip metni (Hesap.dc.html hs.kvkk-link + hs.kvkk-son); metin OPS-829'da değişebilir, bu yüzden TEK anahtar.
+  // Köşeli parantez içi aydınlatma metnine giden bağlantıdır (ekran ayrıştırır). Prototipte karşılığı: hs.kvkk-link, hs.kvkk-son, hs.h-kvkk (üretilmiş sözlükte yoktur).
+  'auth.kvkk-onay': '[KVKK aydınlatma metnini] okudum.',
+  'auth.h-kvkk': 'Hesap açmak için KVKK onayını işaretleyin.',
   'auth.h-sifre-kural': 'Şifre kurala uymuyor. Eksik olanları tamamlayın.',
   'auth.sifre-kural-baslik': 'Şifre şunları içermeli:',
   'auth.kural-uzunluk': 'En az 8 karakter',
@@ -232,6 +236,8 @@ export const enEk = {
   'gr.h-cok-deneme': 'Too many attempts. Please try again later.',
   'gr.h-baglanti': 'The link is not valid or has expired. Request a new link.',
   'auth.h-ad': 'Enter your first and last name.',
+  'auth.kvkk-onay': '[Privacy notice (KVKK)] — I have read it.',
+  'auth.h-kvkk': 'Please tick the privacy (KVKK) consent to create an account.',
   'auth.h-sifre-kural': 'The password does not meet the rules. Complete the missing ones.',
   'auth.sifre-kural-baslik': 'The password must contain:',
   'auth.kural-uzunluk': 'At least 8 characters',

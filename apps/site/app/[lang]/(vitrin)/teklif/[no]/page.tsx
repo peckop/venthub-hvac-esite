@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { teklifOnayMetniDilden } from '@/components/teklif-onay/dilden-metin'
 import { TeklifOnaySayfasi } from '@/components/teklif-onay/teklif-onay-sayfasi'
 import { sozluk } from '@/i18n'
-import { dilMi } from '@/lib/dil'
+import { dilMi, dilParams } from '@/lib/dil'
 import { satisKipiYukle } from '@/lib/kip/satis-kipi'
 import { rotaAdresi } from '@/lib/rota'
 import { ONAY_UCLARI_ACIK } from '@/lib/teklif/gonderim'
@@ -32,13 +32,13 @@ type Ozellikler = {
 }
 
 export async function generateMetadata({ params }: Pick<Ozellikler, 'params'>): Promise<Metadata> {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
   return { title: sozluk(lang)['mo.baslik'], robots: { index: false, follow: false } }
 }
 
 export default async function TeklifOnayRotasi({ params, searchParams }: Ozellikler) {
-  const { lang, no } = await params
+  const { lang, no } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   const sorgu = await searchParams
   const ham = sorgu['k']

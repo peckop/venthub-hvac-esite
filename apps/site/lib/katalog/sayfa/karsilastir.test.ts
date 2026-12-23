@@ -137,6 +137,25 @@ describe('karsilastirVerisi', () => {
     expect(eski.satirlar.some((s) => s.grup === 'Genel' || s.ad === 'Ölçüler')).toBe(false)
   })
 
+  it('URN-338: Karşılaştır aynı teknik tablosunu kullanır; ikinci paket satırları (frekans, iki sıcaklık, SEC, motor ömrü) değeri olan modelde dolu, olmayanda boş', async () => {
+    const agac = AGAC.map((k) => ({ ...k, cocuklar: k.cocuklar.map((c) => (c.id === 'k-kanal' ? { ...c, kod: 'duct-fans' } : c)) }))
+    const sozluk = {
+      gruplar: [{ id: 'g-1', kod: 'elektrik', etiket_tr: 'Elektrik', etiket_en: 'Electrical', sira: 1 }],
+      ozellikler: [{ id: 'o-1', anahtar: 'voltage_v', etiket_tr: 'Gerilim', etiket_en: 'Voltage', grup: 'elektrik', birim: 'V', bicim: null, sira: 1 }],
+      degerler: [],
+    }
+    const m1 = model({ teknik: { voltage_v: 230, frequency_hz: 50, frequency_alt_hz: 60, max_operating_temperature_c: 120, max_ambient_temp_c: 40, sec_kwh_m2_yil: -5.5, motor_life_h: 30000 } })
+    const m2 = model({ id: 'm-2', sku: 'VRT-2', teknik: { voltage_v: 230, frequency_hz: 50 } })
+    const y = yukleyiciler({ kategoriAgaci: async () => agac, ozellikSozlugu: async () => sozluk, model: async (s) => (s === 'VRT-1' ? m1 : m2) })
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
+    const satir = (ad: string) => v.satirlar.find((s) => s.ad === ad)?.degerler
+    expect(satir('Besleme')).toEqual(['230 V · 50/60 Hz', '230 V · 50 Hz'])
+    expect(satir('En yüksek çalışma sıcaklığı')).toEqual(['120 °C', null])
+    expect(satir('Çalışma sıcaklığı')).toEqual(['40 °C', null])
+    expect(satir('SEC (ortalama iklim)')).toEqual(['-5,5 kWh/m²·yıl', null])
+    expect(satir('Motor ömrü')).toEqual(['30.000 saat', null])
+  })
+
   it('URN-330: teknikte ölçü yoksa Ölçüler satırı serinin ölçü çizimi tablosundan (model sayfasıyla aynı kaynak); tabloda kaydı olmayan modelde null, çizimi olmayan seride satır YOK', async () => {
     const olcuCizimi = { harf: ['A', 'B', 'C', 'D', 'E'], olcu: { 'VRT-1': { A: 159, B: '160', C: 100, D: 47, E: 99 } }, birim: 'mm' }
     const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' } }

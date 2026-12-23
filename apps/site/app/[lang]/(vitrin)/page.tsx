@@ -2,13 +2,14 @@
 import { notFound } from 'next/navigation'
 import { AcilisEkrani } from '@/components/ds/acilis/AcilisEkrani'
 import { acilisMetniDilden } from '@/components/kabuk/dilden-metin'
-import { dilMi, type Dil } from '@/lib/dil'
+import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { kokAdresi } from '@/lib/katalog/sayfa/anasayfa-adres'
 import { anaSayfaMetni, urunKartiMetniDilden } from '@/lib/katalog/sayfa/anasayfa-metin'
 import { BOS_ANA_SAYFA, anaSayfaVerisi, type AnaSayfaVerisi } from '@/lib/katalog/sayfa/anasayfa-yukle'
 import { ANASAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/anasayfa-yukleyiciler'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { KATALOG_HAZIRLIGI } from '@/lib/katalog/sayfa/yukleyiciler'
+import { sahteOrtamBayragiVarMi } from '@/lib/supabase/derleme-asamasi'
 import { MarkaIzgarasi, NasilTeklif, SayfaKabi } from './_bilesen/anasayfa-bolumleri'
 import { kisaYollar } from './_bilesen/kisa-yollar'
 import { MahalSecici } from './_bilesen/mahal-secici'
@@ -28,8 +29,11 @@ import kapakDosyasi from './_gorsel/kapak-genel.webp'
  */
 export const revalidate = 86400
 
-/** Dil dışındaki adres (`/x.png` gibi) statik 404; ilk istekte üretilip önbelleğe yazılmaz (URN-248). */
-export const dynamicParams = false
+/*
+ * `dynamicParams = false` BURADA YOK (ALT-375): telefon varyantı parçası (`trm`, `enm`) kök düzenin `generateStaticParams` listesinde
+ * değil (tr, en); `false` iken proxy'nin içeride yazdığı `/trm` 404 olurdu (CI e2e'de ölçüldü: telefon /tr 404). Telefon varyantı ilk
+ * istekte üretilip önbelleğe yazılır (ISR). Dil dışındaki adres (`/x.png`) kök düzende `notFound()` ile 404 alır (önbelleğe girmez, URN-248).
+ */
 
 /** Genel kapak görseli: prototipin sahne verisindeki ilk ürün fotoğrafı (assets/sahne/grup-fan.png, WebP). Test ortamında içe aktarma düz metindir. */
 const KAPAK_GORSELI = typeof kapakDosyasi === 'string' ? kapakDosyasi : kapakDosyasi.src
@@ -41,12 +45,14 @@ const KAPAK_GORSELI = typeof kapakDosyasi === 'string' ? kapakDosyasi : kapakDos
  */
 async function katalogVerisi(dil: Dil): Promise<AnaSayfaVerisi> {
   const derleme = process.env.NEXT_PHASE === 'phase-production-build'
-  if (derleme && !(await katalogHazirMi(KATALOG_HAZIRLIGI))) return BOS_ANA_SAYFA
+  // ALT-375: telefon varyantı (`/trm`) derlemede üretilmez, İLK İSTEKTE çizilir. CI'ın tarayıcı işi sahte adresle başlattığı sunucuda bu okuma ağa gidip düşerdi
+  // (telefon /tr 500); menüdeki aynı kapı (URN-254, `E2E_SAHTE_SUPABASE=1` + loopback adres) burada da geçerlidir, canlıda etkisizdir.
+  if ((derleme || sahteOrtamBayragiVarMi()) && !(await katalogHazirMi(KATALOG_HAZIRLIGI))) return BOS_ANA_SAYFA
   return anaSayfaVerisi(dil, ANASAYFA_YUKLEYICILERI)
 }
 
 export default async function AnaSayfa({ params }: { params: Promise<{ lang: string }> }) {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   const metin = anaSayfaMetni(lang)
   const veri = await katalogVerisi(lang)
