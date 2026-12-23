@@ -29,6 +29,9 @@ export interface TurBulucuPaneliProps {
   onDon: () => void
   /** Adreste iş seçimi var mı (`b` ilk parçası, prototip `bS.t`)? "Seçimi kaldır" ve "← Seçiminize dön" YALNIZ o zaman çizilir (TR-32…46, UrunTuru.dc.html satır 110-111). */
   isVar: boolean
+  /** Adres ön parçası (`is.banyo`, `sorun.nem`, `ihtiyac.egzoz`) ve seçime uyan model sayısı: başlık yanındaki özet satırı için (TR-32, prototip `isOzet`). Verilmezse özet çizilmez. */
+  on?: string
+  uygun?: number
   /** `turBulucuMetni`: "Seçiminiz", "Koşullar" ve `ds.bul-<soru>-<değer>` etiketleri. */
   metin: Record<string, string>
   yerel: string
@@ -41,7 +44,19 @@ function etiket(soru: BulucuSorusu, deger: string, metin: Record<string, string>
   return metin[`ds.bul-${soru}-${deger}`] ?? deger
 }
 
-export function TurBulucuPaneli({ modeller, kosul, onKosul, onTemizle, onDon, isVar, metin, yerel, mobil }: TurBulucuPaneliProps) {
+/**
+ * Seçim özeti (prototip `isOzet` + `bOzet`): "<iş adı> · <seçili koşullar> · <N> uygun model". Ön parçanın adı sözlükte yoksa (tanınmayan iş) özet yoktur;
+ * uydurulmaz.
+ */
+export function secimOzeti(on: string, kosul: BulucuKosulu, uygun: number, metin: Record<string, string>, yerel: string): string | null {
+  const ad = metin[`ozet.${on}`]
+  if (ad === undefined || ad === '') return null
+  const kosullar = BULUCU_SORULARI.flatMap((q) => (kosul[q] === undefined ? [] : [etiket(q, kosul[q] ?? '', metin)]))
+  const sayi = (metin['ds.bul-uygun'] ?? '').split('{n}').join(uygun.toLocaleString(yerel))
+  return [ad, ...kosullar, ...(sayi === '' ? [] : [sayi])].join(' \u00B7 ')
+}
+
+export function TurBulucuPaneli({ modeller, kosul, onKosul, onTemizle, onDon, isVar, on, uygun, metin, yerel, mobil }: TurBulucuPaneliProps) {
   if (mobil) return null
   const kalan = kosulSuz(modeller, kosul)
   const secili = BULUCU_SORULARI.flatMap((q): ProductFinderKosul[] => {
@@ -73,5 +88,6 @@ export function TurBulucuPaneli({ modeller, kosul, onKosul, onTemizle, onDon, is
     e.preventDefault()
     onDon()
   }
-  return <ProductFinder kip="ozet" kosullar={[...(isVar ? [kaldir] : []), ...secili, ...sirali]} {...(isVar ? { onDon: don } : {})} metin={metin} mobil={false} />
+  const ozet = isVar && on !== undefined && uygun !== undefined ? secimOzeti(on, kosul, uygun, metin, yerel) : null
+  return <ProductFinder kip="ozet" kosullar={[...(isVar ? [kaldir] : []), ...secili, ...sirali]} {...(ozet === null ? {} : { ozet })} {...(isVar ? { onDon: don } : {})} metin={metin} mobil={false} />
 }

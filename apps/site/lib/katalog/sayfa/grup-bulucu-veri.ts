@@ -53,7 +53,7 @@ export interface BulucuIsi {
   /** [tür kodu, ön süzgeç]; modeller bu türlerin (ön süzgeçten geçen) modelleridir. */
   hedef: readonly (readonly [string, OnSuzgec])[]
   /**
-   * Süzülemeyen iş (hedef boş): basınca gidilen prototip hedefi ve işin çizileceği sayfa koşulu (`anaTurler` grupta varsa çizilir).
+   * Süzülemeyen iş (hedef boş; hedef doluysa yalnız hedefin modeli sayfada okunmadığında geçerli yedek): basınca gidilen prototip hedefi ve işin çizileceği sayfa koşulu (`anaTurler` grupta varsa çizilir).
    * `anaTurler` TASLAK varsayımdır (prototip seri/alan bölümünden); veri gelince DB'den okunur.
    */
   yonlendir?: { tur: 'kategori' | 'uygulama' | 'aile'; kimlik: string; anaTurler: readonly string[] }
@@ -72,7 +72,9 @@ export const BULUCU_ISLERI: readonly BulucuIsi[] = [
     id: 'mutfak-davlumbaz',
     tr: 'Davlumbaz egzoz fanı',
     en: 'Kitchen hood exhaust fan',
-    hedef: [],
+    // GR-41: prototip `{ kul: 'a' }` yalnız QBK SAL KC Evo ailesidir (KTL-204: katalogda "kullanım sınıfı" alanı yok, harf elle yazılmış etikettir).
+    // Ailenin modeli sayfada okunuyorsa süzer ve sayı veriden gelir; okunmuyorsa `yonlendir` (bugünkü davranış) kalır.
+    hedef: [['centrifugal-fans', 'seri:vortice-vort-qbk-sal-kc-evo']],
     yonlendir: { tur: 'kategori', kimlik: 'centrifugal-fans', anaTurler: ['centrifugal-fans'] },
   },
   { id: 'laboratuvar', tr: 'Laboratuvar, kimya, asit buharı', en: 'Laboratory, chemicals, acid fumes', hedef: [['acid-resistant-fans', null]] },

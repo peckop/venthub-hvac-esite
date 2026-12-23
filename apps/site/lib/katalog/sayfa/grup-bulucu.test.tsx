@@ -163,6 +163,49 @@ describe('seri süzgeçli iş: Sessiz çalışması gereken yer (GR-41)', () => 
   })
 })
 
+describe('Davlumbaz egzoz fanı: QBK SAL KC Evo ailesine göre süzer (GR-41, URN-328)', () => {
+  const QBK = 'vortice-vort-qbk-sal-kc-evo'
+  const radyal = { id: 'k-radyal', kod: 'centrifugal-fans', slug: 'radyal-fanlar', ad: 'Radyal Fanlar', modelSayisi: 3, markalar: '', seriler: [] }
+  const icerik = (qbkKimlik: boolean): GrupIcerigi => ({
+    ...ICERIK,
+    turSayisi: 3,
+    modelSayisi: 7,
+    turler: [...ICERIK.turler, radyal],
+    modeller: [
+      ...MODELLER,
+      model('Q1', 'k-radyal', qbkKimlik ? { seriKimlik: QBK } : {}),
+      model('Q2', 'k-radyal', qbkKimlik ? { seriKimlik: QBK } : {}),
+      model('R3', 'k-radyal', { seriKimlik: 'vortice-vorticent-cms-atex' }),
+    ],
+  })
+  const adres = (tur: string, kimlik: string): string | null => (tur === 'kategori' && kimlik === 'centrifugal-fans' ? '/tr/urunler/radyal-fanlar' : null)
+
+  it('aile sayfada okunuyorsa kart süzer: sayı veriden (yalnız QBK modelleri), yönlendirme ve bağlantı yok', () => {
+    const p = bulucuPaketi(icerik(true), TASLAK_BULUCU_VERISI, 'tr', adres)
+    if (p === null) throw new Error('paket kurulamadı')
+    const is = p.isler.find((i) => i.id === 'mutfak-davlumbaz')
+    expect(is?.yonlendir).toBeUndefined()
+    expect(is?.hedef).toEqual([['centrifugal-fans', `seri:${QBK}`]])
+    const h = bulucuHesapla(p, {}, METIN)
+    const kart = h.props.isler?.find((i) => i.id === 'mutfak-davlumbaz')
+    expect(kart?.n).toBe(2)
+    expect(kart?.href).toBeUndefined()
+    // Seçilince sonuç yalnız QBK modelleridir (R3 başka seri).
+    expect(bulucuHesapla(p, { t: 'is', id: 'mutfak-davlumbaz' }, METIN).uyanlar).toEqual(['Q1', 'Q2'])
+  })
+
+  it('aile sayfada okunmuyorsa bugünkü davranış: sayısız bağlantı kartı', () => {
+    const p = bulucuPaketi(icerik(false), TASLAK_BULUCU_VERISI, 'tr', adres)
+    if (p === null) throw new Error('paket kurulamadı')
+    const is = p.isler.find((i) => i.id === 'mutfak-davlumbaz')
+    expect(is?.hedef).toEqual([])
+    expect(is?.yonlendir).toEqual({ adres: '/tr/urunler/radyal-fanlar' })
+    const kart = bulucuHesapla(p, {}, METIN).props.isler?.find((i) => i.id === 'mutfak-davlumbaz')
+    expect('n' in (kart ?? {})).toBe(false)
+    expect(kart?.href).toBe('/tr/urunler/radyal-fanlar')
+  })
+})
+
 describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () => {
   const adres = (tur: string, kimlik: string): string | null => (tur === 'uygulama' && kimlik === 'konut' ? '/tr/uygulama-alanlari/konut-havalandirmasi' : null)
   const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr', (tur, kimlik) => adres(tur, kimlik))

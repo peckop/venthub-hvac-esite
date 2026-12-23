@@ -247,6 +247,36 @@ describe('SeriGovdesi', () => {
       expect(seritteVar('Hangisi bana göre?')).toBe(false)
     })
 
+    /** Kapaktaki "—" yer tutucuları: başlık bloğunun üçüncü satırı (h1 içi) ve açıklama paragrafı (URN-328). */
+    const kapakBosYerleri = (): { h1: string; bosParagraf: number } => ({
+      h1: document.querySelector('h1')?.textContent ?? '',
+      bosParagraf: [...document.querySelectorAll('p')].filter((p) => (p.textContent ?? '').trim() === '\u2014' && p.closest('section[data-bolum]') === null).length,
+    })
+
+    it('URN-328: şalter açık, tanımsız seri: h1 üçüncü satırı ("—") ve açıklama yer tutucusu hiç çizilmez', () => {
+      vi.stubEnv('VENTHUB_YAYIN', 'canli')
+      ciz(false, { ...VERI, tanim: null })
+      const k = kapakBosYerleri()
+      expect(k.h1).not.toContain('\u2014')
+      expect(k.bosParagraf).toBe(0)
+      expect(document.querySelector('h1')?.children.length).toBe(2)
+    })
+
+    it('URN-328: şalter açıkken tanımı olan seri açıklamasını yine çizer', () => {
+      vi.stubEnv('VENTHUB_YAYIN', 'canli')
+      ciz()
+      expect(document.body.textContent).toContain('Ses emici kaplaması dış gövdeye tam entegre edilmiş fan.')
+    })
+
+    it('URN-328: şalter kapalı (önizleme): h1 üçüncü satırı ve açıklama yer tutucusu "—" bugünkü gibi yerinde', () => {
+      vi.stubEnv('VENTHUB_YAYIN', '')
+      ciz(false, { ...VERI, tanim: null })
+      const k = kapakBosYerleri()
+      expect(k.h1).toContain('\u2014')
+      expect(k.bosParagraf).toBe(1)
+      expect(document.querySelector('h1')?.children.length).toBe(3)
+    })
+
     it('şalter kapalı (önizleme): bugünkü yer tutucular ve şerit bağlantıları yerinde', () => {
       vi.stubEnv('VENTHUB_YAYIN', '')
       ciz()

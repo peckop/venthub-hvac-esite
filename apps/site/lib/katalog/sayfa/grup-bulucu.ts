@@ -139,7 +139,16 @@ export function bulucuPaketi(
   const fotoByKod = new Map(g.turler.flatMap((t) => (t.foto === undefined ? [] : [[t.kod, t.foto] as const])))
   const isler: BulucuIsKaydi[] = []
   for (const i of veri.isler) {
-    if (i.yonlendir !== undefined) {
+    // Hem hedefi hem yönlendirmesi olan iş (GR-41 Davlumbaz): hedefin modeli sayfada okunuyorsa süzer ve sayı taşır; okunmuyorsa
+    // bugünkü yönlendirme davranışı kalır.
+    const suzulur =
+      i.yonlendir !== undefined &&
+      i.hedef.length > 0 &&
+      (() => {
+        const h = i.hedef.filter(([kod]) => turKodlari.has(kod))
+        return h.length > 0 && isModelleri({ id: i.id, ad: '', hedef: h }, modeller).length > 0
+      })()
+    if (i.yonlendir !== undefined && !suzulur) {
       // Süzülemeyen iş: ana türü sayfadaysa prototipteki yerinde çizilir; eşik sayımına (≥2 iş, ≥2 tür) girmez.
       if (!i.yonlendir.anaTurler.some((kod) => turKodlari.has(kod))) continue
       const a = adres(i.yonlendir.tur, i.yonlendir.kimlik)
