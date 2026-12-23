@@ -44,6 +44,12 @@ describe('seriKaydiOku', () => {
     expect(en?.bloklar.map((x) => x.baslik)).toEqual(['Noise'])
   })
 
+  it('başlıkta "aksesuar" geçen blok da aksesuar bölümü olur (prototip /aksesuar|accessor/i; Nordik HVLS "Kumanda ve aksesuarlar")', () => {
+    const k = seriKaydiOku({ bloklar: [{ baslik: { tr: 'Kumanda ve aksesuarlar', en: 'Controls and accessories' }, ogeler: [{ b: { tr: 'VORT T', en: 'VORT T' }, t: { tr: 'b', en: 'b1' } }] }] }, 'tr')
+    expect(k?.aksesuar?.ogeler).toHaveLength(1)
+    expect(k?.bloklar).toHaveLength(0)
+  })
+
   it('üst anahtar doluysa o kazanır, Aksesuarlar bloğu blok olarak kalır; hiçbiri yoksa ve blok boşsa aksesuar null', () => {
     const blok = { baslik: { tr: 'Aksesuarlar', en: 'Accessories' }, ogeler: [{ b: { tr: 'a', en: 'a' }, t: { tr: 'b', en: 'b' } }] }
     const k = seriKaydiOku({ bloklar: [blok], aksesuar: { ogeler: [{ b: { tr: 'Üst', en: 'Top' }, t: { tr: 'u', en: 'u' } }] } }, 'tr')
