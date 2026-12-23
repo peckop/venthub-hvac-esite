@@ -70,6 +70,13 @@ describe('POST /auth/signout', () => {
     expect(yanit.headers.getSetCookie()).toEqual([])
   })
 
+  it('global + oturum sunucuda yok: ölü çerezler silinir, ?cikis=giris ile döner', async () => {
+    signOut.mockResolvedValueOnce({ error: { code: 'session_not_found' } })
+    const yanit = await POST(istek(`${KOK}/auth/signout?kapsam=global`))
+    expect(yanit.headers.get('location')).toBe('/tr?cikis=giris')
+    expect(yanit.headers.getSetCookie()).toHaveLength(2)
+  })
+
   it('local iptal hata verse bile çerezler silinir', async () => {
     signOut.mockResolvedValueOnce({ error: new Error('429') })
     const yanit = await POST(istek())

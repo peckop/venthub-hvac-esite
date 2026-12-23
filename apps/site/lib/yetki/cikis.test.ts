@@ -52,9 +52,14 @@ describe('cikisYap', () => {
     }
   })
 
-  it('global: oturum sunucuda zaten yoksa (session_not_found) istenen sonuç sağlanmıştır, hata döngüsü olmaz', async () => {
+  it('local: oturum sunucuda zaten yoksa (session_not_found) çıkış başarılı sayılır', async () => {
     const i = istemci(async () => ({ error: { code: 'session_not_found', status: 403 } }))
-    expect(await girdi({ istemci: i, kapsam: 'global' })).toMatchObject({ tur: 'cikildi', kapsam: 'global', sunucuIptali: true })
+    expect(await girdi({ istemci: i })).toMatchObject({ tur: 'cikildi', kapsam: 'local', sunucuIptali: true })
+  })
+
+  it('global + session_not_found: ölü çerezler silinir ama diğer cihazlar çıkarılmadı, yeniden giriş gerekir', async () => {
+    const i = istemci(async () => ({ error: { code: 'session_not_found', status: 403 } }))
+    expect(await girdi({ istemci: i, kapsam: 'global' })).toEqual({ tur: 'yeniden-giris-gerekli', dil: 'tr', silinecek: ADLAR })
   })
 
   it('global: oturum (belirteç) yoksa iptal edilemedi; local: belirteçsiz de çerezler silinir ve sunucuya gidilmez', async () => {

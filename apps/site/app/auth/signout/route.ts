@@ -53,6 +53,13 @@ export async function POST(istek: Request): Promise<Response> {
     return goreliYonlendirme(`/${sonuc.dil}?cikis=hata`)
   }
 
+  if (sonuc.tur === 'yeniden-giris-gerekli') {
+    gunluk('uyari', 'cikis-global-oturum-yok')
+    const y = goreliYonlendirme(`/${sonuc.dil}?cikis=giris`)
+    for (const ad of sonuc.silinecek) y.cookies.set(ad, '', { ...CEREZ_SECENEKLERI, path: '/', sameSite: 'lax', maxAge: 0 })
+    return y
+  }
+
   // Erişim belirteci süresi dolmuşsa (bu uç proxy yenilemesinden muaf) sunucu iptali yapılamaz: yenileme belirteci sunucuda geçerli
   // kalır. Bilinen sınır, günlüğe yazılır (kişisel veri yok).
   if (!sonuc.sunucuIptali) gunluk('uyari', 'cikis-sunucu-iptali-yok', { kapsam: sonuc.kapsam })

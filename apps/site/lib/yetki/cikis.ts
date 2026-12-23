@@ -43,6 +43,8 @@ export type CikisSonucu =
   | { readonly tur: 'reddedildi' }
   /** `global` istendi ama sunucu iptali yapılamadı: çerezler KALIR (kullanıcı yeniden dener), çıkış başarı gösterilmez. */
   | { readonly tur: 'iptal-edilemedi'; readonly dil: 'tr' | 'en' }
+  /** `global` istendi, bu oturum sunucuda zaten yok (`session_not_found`): ölü çerezler silinir ama DİĞER cihazlar çıkarılmadı; yeniden giriş gerekir. */
+  | { readonly tur: 'yeniden-giris-gerekli'; readonly dil: 'tr' | 'en'; readonly silinecek: readonly string[] }
   | {
       readonly tur: 'cikildi'
       readonly kapsam: CikisKapsami
@@ -55,7 +57,7 @@ export type CikisSonucu =
 
 export const CIKIS_ZAMAN_ASIMI_MS = 2_000
 
-/** Oturum sunucuda zaten yok (başka cihazdan iptal): istenen sonuç sağlanmıştır, hata sayılmaz (`global` çıkış döngüsü olmasın). */
+/** Bu oturum sunucuda zaten yok. `local` çıkış için istenen sonuçtur; `global` için DEĞİL (diğer cihazlar açık kalabilir). */
 function oturumZatenYok(hata: unknown): boolean {
   if (typeof hata !== 'object' || hata === null) return false
   const kod: unknown = Object.getOwnPropertyDescriptor(hata, 'code')?.value
@@ -70,6 +72,7 @@ export async function cikisYap(girdi: CikisGirdisi): Promise<CikisSonucu> {
   const dil = girdi.dil === 'en' ? 'en' : 'tr'
 
   let sunucuIptali = false
+  let oturumYok = false
   let zamanlayici: ReturnType<typeof setTimeout> | undefined
   if (girdi.erisimBelirteci !== null) {
     try {
@@ -79,13 +82,19 @@ export async function cikisYap(girdi: CikisGirdisi): Promise<CikisSonucu> {
       })
       const sonuc = await Promise.race([is, asim])
       if (sonuc === 'asim') is.catch(() => undefined)
-      else sunucuIptali = !sonuc.error || oturumZatenYok(sonuc.error)
+      else if (!sonuc.error) sunucuIptali = true
+      else if (oturumZatenYok(sonuc.error)) {
+        if (kapsam === 'local') sunucuIptali = true
+        else oturumYok = true
+      }
     } catch {
       sunucuIptali = false
     } finally {
       clearTimeout(zamanlayici)
     }
   }
+  // global + oturum sunucuda yok: diğer cihazlar çıkarılamadı (belirteç artık yetkisiz); döngü olmasın diye ölü çerezler silinir, kullanıcı bilgilendirilir.
+  if (kapsam === 'global' && oturumYok) return { tur: 'yeniden-giris-gerekli', dil, silinecek: [...girdi.oturumCerezAdlari] }
   // Tüm cihazlardan çıkış istenip sunucu iptali olmadıysa çerezi silip "çıkıldı" demek yanlış güvence verir (diğer cihazlar açık kalır).
   if (kapsam === 'global' && !sunucuIptali) return { tur: 'iptal-edilemedi', dil }
   return { tur: 'cikildi', kapsam, dil, silinecek: [...girdi.oturumCerezAdlari], sunucuIptali }
