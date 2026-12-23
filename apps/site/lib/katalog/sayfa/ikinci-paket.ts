@@ -25,6 +25,11 @@ const MONTAJ_BIRIMI = 'm'
 const HZ = 'Hz'
 
 const YALITIM_ANAHTARI = 'insulation_class'
+const GERILIM_ANAHTARI = 'voltage_v'
+const GERILIM_ALT_ANAHTARI = 'voltage_alt_v'
+const GERILIM_BIRIMI = 'V'
+const NEM_ANAHTARI = 'humidity_removed_l_24h'
+const NEM_BIRIMI: Readonly<Record<Dil, string>> = { tr: 'l/24 sa', en: 'l/24 h' }
 
 /** Sözlükten gelen TR birim son ekini İngilizceye çevirir ("30.000 saat" → "30,000 hours" biçimi sayıya dokunmaz; yalnız birim). */
 export function ingilizceBirim(deger: string): string {
@@ -87,6 +92,21 @@ export function ikinciPaketDegerleri(teknik: Json, dil: Dil, mevcut: ReadonlyMap
   if (typeof ham === 'string') {
     const sinif = yalitimSinifi(ham)
     if (sinif !== '' && sinif !== ham) eklenecek.set(YALITIM_ANAHTARI, sinif)
+  }
+
+  // İkinci gerilim (OPS-832: AVE-30110 400 + 230 V): ikisi de sayıysa "230/400 V", küçük önce ("50/60 Hz" ile aynı kalıp);
+  // alt değer yoksa ya da gerilim sayı değilse bugünkü çıktı aynen kalır (tek gerilimli modelde değişiklik yok).
+  const volt = sayi(teknik, GERILIM_ANAHTARI)
+  const voltAlt = sayi(teknik, GERILIM_ALT_ANAHTARI)
+  if (volt !== null && voltAlt !== null && volt !== voltAlt) {
+    eklenecek.set(GERILIM_ANAHTARI, `${sayiYaz(Math.min(volt, voltAlt), dil)}/${sayiYaz(Math.max(volt, voltAlt), dil)} ${GERILIM_BIRIMI}`)
+  }
+
+  // Nem alma: canlıda bir modelde (VRT-45091) sayı METİN saklı ("30.1"); sayıya çevrilip aynı biçimle yazılır, çevrilemezse satır çizilmez ('' atlanır).
+  const nem = alan(teknik, NEM_ANAHTARI)
+  if (typeof nem === 'string') {
+    const s = nem.trim()
+    eklenecek.set(NEM_ANAHTARI, /^-?\d+([.,]\d+)?$/.test(s) ? `${sayiYaz(Number(s.replace(',', '.')), dil)} ${NEM_BIRIMI[dil]}` : '')
   }
 
   const hz = sayi(teknik, FREKANS_ANAHTARI)
