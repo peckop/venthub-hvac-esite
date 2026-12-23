@@ -1,0 +1,10 @@
+{
+ "is": "ops832c",
+ "aciklama": "OPS-832: teknik anahtarlarının katalog_ozellik sözlük satırları (etiketler prototipten, apps/site teknik-alanlar.json ile aynı; birim sütunu tek dillidir)",
+ "satirlar": [
+  { "anahtar": "frequency_alt_hz", "etiket_tr": "Alternatif frekans", "etiket_en": "Alternative frequency", "grup": "elektrik", "birim": "Hz", "sira": 14, "bicim": "say", "durum": "yayinda", "kaynak": "design-ozellik-sozlugu" },
+  { "anahtar": "sec_kwh_m2_yil", "etiket_tr": "SEC (ortalama iklim)", "etiket_en": "SEC (average climate)", "grup": "elektrik", "birim": "kWh/(m²·yıl)", "sira": 50, "bicim": "say1", "durum": "yayinda", "kaynak": "design-ozellik-sozlugu" },
+  { "anahtar": "motor_life_h", "etiket_tr": "Motor ömrü", "etiket_en": "Motor life", "grup": "diger", "birim": "saat", "sira": 40, "bicim": "say", "durum": "yayinda", "kaynak": "design-ozellik-sozlugu" },
+  { "anahtar": "mounting_height_text", "etiket_tr": "Montaj yüksekliği", "etiket_en": "Mounting height", "grup": "olcu", "birim": "m", "sira": 50, "bicim": "metin", "durum": "yayinda", "kaynak": "design-ozellik-sozlugu" }
+ ]
+}
