@@ -144,15 +144,22 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const bolumler = adaylar.filter((b): b is { id: string; ad: string } => b !== null)
 
   const kademeBasligi = doldur(s['ds.kademe-baslik'], { liste: kademeSatirlari.map((r) => s[r.ad].toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en-GB')).join(', ') })
+  // Ses tablosu sütun başlıkları (prototip: "en düşük / orta / en yüksek"): katalog kademe adları Min/Orta/Maks sözlükten çevrilir; voltaj kademeleri (4 V…) olduğu gibi kalır.
+  const kademeAdi = (k: string): string => {
+    const a = k.trim().toLocaleLowerCase('en-US')
+    return a === 'min' ? s['hs.na-dusuk'].toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en-GB') : a === 'orta' ? s['t.orta'] : a === 'maks' || a === 'max' ? s['t.en-yuksek'] : k
+  }
   const sesTablosu = (t: SesTablosu) => (
     <ModelKarsilastirmaTablosu
       dil={yerelDil}
       kartIci
-      kolonlar={t.kolonlar.map((k) => ({ kisa: k }))}
+      kolonlar={t.kolonlar.map((k) => ({ kisa: kademeAdi(k) }))}
       satirlar={t.satirlar.map((r) => ({ ad: s[SES_SATIR_ADLARI[r.kod]], degerler: r.degerler.map((d) => d ?? '—') }))}
       ozellikEtiketi={s['t.ses']}
     />
   )
+  // MD-22: numara yokken stok sorusu iletişim sayfasının konu formuna gider (`iletisim.tsx` KONU_ADRESI ile aynı bölüm).
+  const iletisimAdresi = rotaAdresi('sabit', 'iletisim', dil)
   const stokMesaji = doldur(s['ds.guven-stok-mesaj-sku'], { ad: veri.ad, sku: veri.sku })
   // Garanti yılı kiracı ayarında yoksa öğe hiç çizilmez (prototip KT.guven: verisi olmayan öğe yok, MD-22); sabit süre yazılmaz.
   const garantiMetni = veri.garantiYil === null ? null : doldur(s['ds.guven-garanti'], { n: String(veri.garantiYil) })
@@ -210,9 +217,9 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           geri={{ ad: urunlerAdi, ...urunlerBag }}
           bolumler={bolumler}
           metin={kapakMetni(dil)}
-          guvenMetni={{ garanti: garantiMetni, stok: s['ds.guven-stok-sor'], stokMesaji }}
+          guvenMetni={{ garanti: garantiMetni, stok: s['ds.guven-stok-sor'], stokMesaji, ...(iletisimAdresi === null ? {} : { stokYedekHref: `${iletisimAdresi}#il-konu` }) }}
           urunKonusu={veri.ad}
-          capEtiketi={s['t.cap']}
+          capEtiketi={s['ds.cap-mm']}
           motorEtiketi={s['t.motor-3']}
         />
         <ModelSecimSeridi metin={turBulucuMetni(dil)} donAdresi={urunler} />

@@ -254,10 +254,12 @@ describe('ModelGovdesi', () => {
     expect(cevir).toHaveBeenCalledWith('VRT-17160', expect.objectContaining({ adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' }, adresler: VERI.adresler }))
   })
 
-  it('MD-22: WhatsApp numarası yoksa stok bağlantısı çizilmez; varsa ürün adı ve SKU\'lu mesajla; garanti yılı yoksa öğe hiç çizilmez', () => {
+  it('MD-22: WhatsApp numarası yoksa stok bağlantısı iletişim konu formuna gider (numara uydurulmaz); varsa ürün adı ve SKU\'lu mesajla; garanti yılı yoksa öğe hiç çizilmez', () => {
     vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '')
     ciz({ ...VERI, garantiYil: null })
-    expect(screen.queryByRole('link', { name: /Stok ve teslim süresi için sorun/ })).toBeNull()
+    const yedek = screen.getByRole('link', { name: /Stok ve teslim süresi için sorun/ })
+    expect(yedek.getAttribute('href')).toMatch(/\/tr\/iletisim#il-konu$/)
+    expect(yedek.getAttribute('href')).not.toContain('wa.me')
     expect(screen.queryByText(/Garanti süresi/)).toBeNull()
     expect(screen.queryByText(/yıl garanti/)).toBeNull()
     cleanup()
@@ -543,6 +545,18 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(screen.queryByRole('heading', { level: 3, name: /Ses gücü Lw/ })).toBeNull()
     expect(screen.getByRole('heading', { level: 3, name: /Ses basıncı Lp/ })).toBeTruthy()
     expect(document.body.textContent).not.toContain('40,3')
+  })
+
+  it('Ses tablosu sütun başlıkları: katalog kademe adları Min/Orta/Maks sözlükten (en düşük / orta / en yüksek); voltaj kademeleri aynen kalır', () => {
+    const ses = VERI.ses
+    if (ses === null) throw new Error('fikstür')
+    ciz({ ...VERI, ses: { ...ses, lp: { ...ses.lp, kolonlar: ['Min', 'Orta', 'Maks'] }, lw: ses.lw === null ? null : { ...ses.lw, kolonlar: ['4 V', '6 V', 'Maks'] } } })
+    const bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    expect(within(bolum).getAllByText('en düşük').length).toBeGreaterThan(0)
+    expect(within(bolum).getAllByText('en yüksek').length).toBeGreaterThan(0)
+    expect(within(bolum).getAllByText('4 V').length).toBeGreaterThan(0)
+    expect(within(bolum).queryByText('Maks')).toBeNull()
   })
 
   it('MD-44: değer notu bir kez (uzaklık söylemez); kaynak satırı uydurulmaz', () => {

@@ -48,7 +48,7 @@ export interface ModelKapagiProps {
   bolumler: SectionRailBolum[]
   metin: Record<string, string>
   /** Güven satırı sözcükleri (sözlükten, sunucuda doldurulmuş). `garanti`: süre doğrulanmadıysa "Garanti süresi: —" (MD-22). */
-  guvenMetni: { garanti: string | null; stok: string; stokMesaji: string }
+  guvenMetni: { garanti: string | null; stok: string; stokMesaji: string; /** WhatsApp numarası yokken stok sorusunun gideceği yer (iletişim sayfası konu formu, MD-22); numara uydurulmaz. */ stokYedekHref?: string }
   urunKonusu: string
   /** Çap seçicisi etiketi ("Çap (mm)"). */
   capEtiketi: string
@@ -99,6 +99,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
 
   const guven: TrustLineOge[] = []
   if (wa !== undefined && wa !== '') guven.push({ tur: 'stok', metin: guvenMetni.stok, href: `https://wa.me/${wa}?text=${encodeURIComponent(guvenMetni.stokMesaji)}` })
+  else if (guvenMetni.stokYedekHref !== undefined) guven.push({ tur: 'stok', metin: guvenMetni.stok, href: guvenMetni.stokYedekHref })
   if (guvenMetni.garanti !== null) guven.push({ tur: 'garanti', metin: guvenMetni.garanti })
 
   const secimEtiketi = secici?.etiket
