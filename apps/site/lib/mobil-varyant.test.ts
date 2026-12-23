@@ -66,6 +66,7 @@ describe('kapsam ve kapatma bayrağı', () => {
       '/tr/urunler/vortice-vort-quadro-p-12345', '/en/products/x/y',
       '/tr/markalar', '/en/brands', '/tr/markalar/vortice', '/en/brands/vortice',
       '/tr/arama', '/en/search', '/tr/hesap', '/en/account',
+      '/tr/hesapla', '/en/calculate', '/tr/uygulama-alanlari', '/en/applications', '/tr/uygulama-alanlari/konut-havalandirmasi', '/en/applications/x',
     ]) {
       expect(varyantKapsamindaMi(yol), yol).toBe(true)
     }
@@ -73,8 +74,8 @@ describe('kapsam ve kapatma bayrağı', () => {
   it('kapsam dışı yol varyanta girmez: yasal, teklif, auth, panel, uygulama alanları, bilgi merkezi, öteki sabit sayfalar', () => {
     for (const yol of [
       '/tr/yasal/kvkk', '/en/legal/privacy-notice', '/tr/teklif/ABC', '/en/quote/ABC', '/tr/teklif-iste', '/tr/auth/login', '/en/auth/login',
-      '/tr/panel', '/tr/uygulama-alanlari', '/en/applications', '/tr/bilgi-merkezi', '/en/knowledge-hub/x',
-      '/tr/iletisim', '/tr/sepet', '/tr/odeme/sonuc', '/tr/karsilastir', '/tr/hesapla', '/tr/site-haritasi',
+      '/tr/panel', '/tr/bilgi-merkezi', '/en/knowledge-hub/x',
+      '/tr/iletisim', '/tr/sepet', '/tr/odeme/sonuc', '/tr/karsilastir', '/tr/site-haritasi', '/tr/destek', '/tr/belgeler', '/tr/hakkimizda',
     ]) {
       expect(varyantKapsamindaMi(yol), yol).toBe(false)
     }
@@ -170,7 +171,7 @@ describe('proxy telefon varyantı', () => {
     expect(y.headers.get(ISARET)).toBeNull()
   })
   it('kapsam dışı yol (yasal, teklif, auth, uygulama alanları) telefonda da işaretlenmez ve Vary taşımaz; taklit edilen işaret silinir', async () => {
-    for (const yol of ['/tr/yasal/kvkk', '/en/legal/cookies', '/tr/teklif/ABC', '/en/auth/login', '/tr/uygulama-alanlari', '/en/knowledge-hub']) {
+    for (const yol of ['/tr/yasal/kvkk', '/en/legal/cookies', '/tr/teklif/ABC', '/en/auth/login', '/tr/bilgi-merkezi', '/en/knowledge-hub']) {
       const y = await proxy(istek(yol, { 'user-agent': IPHONE, [MOBIL_ISARET_BASLIGI]: '1' }))
       expect(y.headers.get(ISARET), yol).toBeNull()
       expect(y.headers.get('vary') ?? '', yol).not.toContain('Sec-CH-UA-Mobile')
@@ -200,13 +201,17 @@ describe('next.config telefon varyantı kuralları', () => {
       { source: '/tr', has, destination: '/trm' },
       { source: '/tr/urunler/:yol*', has, destination: '/trm/urunler/:yol*' },
       { source: '/tr/markalar/:yol*', has, destination: '/trm/markalar/:yol*' },
+      { source: '/tr/uygulama-alanlari/:yol*', has, destination: '/trm/uygulama-alanlari/:yol*' },
       { source: '/en', has, destination: '/enm' },
       { source: '/en/products/:yol*', has, destination: '/enm/products/:yol*' },
       { source: '/en/brands/:yol*', has, destination: '/enm/brands/:yol*' },
+      { source: '/en/applications/:yol*', has, destination: '/enm/applications/:yol*' },
       { source: '/tr/arama', has, destination: '/trm/arama' },
       { source: '/en/search', has, destination: '/enm/arama' },
       { source: '/tr/hesap', has, destination: '/trm/hesap' },
       { source: '/en/account', has, destination: '/enm/hesap' },
+      { source: '/tr/hesapla', has, destination: '/trm/hesapla' },
+      { source: '/en/calculate', has, destination: '/enm/hesapla' },
     ])
   })
   it('kapsam kararı ve yazım kuralları aynı kayıttan: her kuralın kaynağı kapsamda, hedefi dışarıdan 404 (varyant parçası)', () => {

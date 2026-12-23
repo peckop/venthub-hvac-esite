@@ -26,7 +26,9 @@ import { createRequire } from 'node:module'
  * Biçim kart-durum.cjs'in ayrıştırdığı biçimdir; satırı bölme, hesaplanan anahtar kullanma.
  */
 export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {
-  // Liste BOŞ (ARC-425/426): Bilgi Merkezi (URN-204) 22 Aralık'ta yayına çıktı, son iki adres çıkarıldı. Menüdeki her adres 200 vermek zorunda.
+  // Telefonda ana sayfa kısa yol karosu "Teklif listem" (tıklamada panel açar, JS yoksa sayfa adresine gider): sayfayı Satış yazar (STS-52, teklif talebi sayfaları). Bağlantı gizlenmez (OPS 23 Aralık).
+  '/en/quote-list': 'URN-345',
+  '/tr/teklif-listesi': 'URN-345',
 }
 
 const BEKLEYEN_HARITA: ReadonlyMap<string, string> = new Map(Object.entries(BEKLEYEN_MENU))

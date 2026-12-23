@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import PanelYukleniyor from '@/app/[lang]/(panel)/panel/loading'
 import VitrinHatasi from '@/app/[lang]/(vitrin)/error'
-import HesapYukleniyor from '@/app/[lang]/(vitrin)/hesap/loading'
 import DilHatasi from '@/app/[lang]/error'
 import KokHatasi from '@/app/global-error'
 
@@ -118,10 +117,7 @@ describe('yükleniyor (DR-11..DR-13)', () => {
     expect(screen.getAllByRole('status').some((d) => d.textContent === 'Loading models…')).toBe(true)
   })
 
-  it('hesap ve panel loading.tsx dosyaları aynı gövdeyi çizer', () => {
-    const { container } = saglayiciyla('tr', <HesapYukleniyor />)
-    expect(container.querySelector('main[data-tur="yukleniyor"]')).not.toBeNull()
-    cleanup()
+  it('panel loading.tsx yükleniyor gövdesini çizer (hesap için loading.tsx yok: ALT-375, ilk çizim kayması)', () => {
     const { container: panel } = saglayiciyla('tr', <PanelYukleniyor />)
     expect(panel.querySelector('main[data-tur="yukleniyor"]')).not.toBeNull()
   })
