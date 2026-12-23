@@ -1,0 +1,279 @@
+{
+ "is": "ops878",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "Besleme gerilimi: Nordik HVLS 7 model (voltage_v kaldırılır, min/max_voltage_v yazılır) + H AD elektrikli 3 model (voltage_v 400 → 380). Dolu alanı değiştirir: her hücre ESKİ DEĞER KİLİDİNDE; modelin bir hücresi beklenenden farklıysa o model YAZILMAZ ve raporlanır.",
+ "dizin_sayimi": {
+  "birebir": 24
+ },
+ "kapsam_disi": {
+  "storm-serisi SEA-61103110": "UnoPIM 220 baskıyla uyuşur; prototip 230; canlı sitede 220 görünür (dokunulmaz)",
+  "vortice-vorticel-mp / vorticel-a-e / vort-qbk-sal-kc-evo": "baskıda gerilim ifadesi bulunamadı, değer değişmez",
+  "UnoPIM gerilimi boş 623 model": "canlı değer kalır"
+ },
+ "satirlar": [
+  {
+   "hedef": "canli",
+   "sku": "VRT-61181",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 300/120” M SVT 61181 100-240V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "voltage_v",
+   "eski": 230,
+   "yeni": null
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61181",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 300/120” M SVT 61181 100-240V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "min_voltage_v",
+   "eski": null,
+   "yeni": 100
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61181",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 300/120” M SVT 61181 100-240V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "max_voltage_v",
+   "eski": null,
+   "yeni": 240
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61182",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 400/160” M SVT 61182 100-240V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "voltage_v",
+   "eski": 230,
+   "yeni": null
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61182",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 400/160” M SVT 61182 100-240V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "min_voltage_v",
+   "eski": null,
+   "yeni": 100
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61182",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 400/160” M SVT 61182 100-240V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "max_voltage_v",
+   "eski": null,
+   "yeni": 240
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61186",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 300/120” T SVT 61186 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "voltage_v",
+   "eski": 400,
+   "yeni": null
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61186",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 300/120” T SVT 61186 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "min_voltage_v",
+   "eski": null,
+   "yeni": 200
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61186",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 300/120” T SVT 61186 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "max_voltage_v",
+   "eski": null,
+   "yeni": 480
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61187",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 400/160” T SVT 61187 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "voltage_v",
+   "eski": 400,
+   "yeni": null
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61187",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 400/160” T SVT 61187 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "min_voltage_v",
+   "eski": null,
+   "yeni": 200
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61187",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 400/160” T SVT 61187 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "max_voltage_v",
+   "eski": null,
+   "yeni": 480
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61188",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 500/200” T SVT 61188 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "voltage_v",
+   "eski": 400,
+   "yeni": null
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61188",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 500/200” T SVT 61188 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "min_voltage_v",
+   "eski": null,
+   "yeni": 200
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61188",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 500/200” T SVT 61188 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "max_voltage_v",
+   "eski": null,
+   "yeni": 480
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61189",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 600/240” T SVT 61189 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "voltage_v",
+   "eski": 400,
+   "yeni": null
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61189",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 600/240” T SVT 61189 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "min_voltage_v",
+   "eski": null,
+   "yeni": 200
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61189",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 600/240” T SVT 61189 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "max_voltage_v",
+   "eski": null,
+   "yeni": 480
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61190",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 700/280” T SVT 61190 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "voltage_v",
+   "eski": 400,
+   "yeni": null
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61190",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 700/280” T SVT 61190 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "min_voltage_v",
+   "eski": null,
+   "yeni": 200
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-61190",
+   "kaynak": "baskı: Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 \"Technical data\" tablosu (Ağustos 2026, güncel) · dizin: markalar/vortice/endustriyel-fan-serisi/vort-nordik-hvls/01-input/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf s.11 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"NORDIK HVLS HYPERBLADE 700/280” T SVT 61190 200-480V 50/60\" (V~50/60 HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model",
+   "alan": "max_voltage_v",
+   "eski": null,
+   "yeni": 480
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-65156",
+   "alan": "voltage_v",
+   "eski": 400,
+   "yeni": 380,
+   "kaynak": "baskı: Doc_Pubblicita_Air_Door_Range_189461.pdf s.6 \"TECHNICAL DATA\" tablosu V~50HZ sütunu (Mayıs 2025, güncel) · dizin: markalar/vortice/hava-perdesi/01-input/Doc_Pubblicita_Air_Door_Range_189461.pdf s.6 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"H AD900 T 65156 380\" (V~50HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-65157",
+   "alan": "voltage_v",
+   "eski": 400,
+   "yeni": 380,
+   "kaynak": "baskı: Doc_Pubblicita_Air_Door_Range_189461.pdf s.6 \"TECHNICAL DATA\" tablosu V~50HZ sütunu (Mayıs 2025, güncel) · dizin: markalar/vortice/hava-perdesi/01-input/Doc_Pubblicita_Air_Door_Range_189461.pdf s.6 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"H AD1200 T 65157 380\" (V~50HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-65158",
+   "alan": "voltage_v",
+   "eski": 400,
+   "yeni": 380,
+   "kaynak": "baskı: Doc_Pubblicita_Air_Door_Range_189461.pdf s.6 \"TECHNICAL DATA\" tablosu V~50HZ sütunu (Mayıs 2025, güncel) · dizin: markalar/vortice/hava-perdesi/01-input/Doc_Pubblicita_Air_Door_Range_189461.pdf s.6 · prototip teknik-degerler-2026-11-03.json besleme",
+   "alinti": "baskı: \"H AD1500 T 65158 380\" (V~50HZ sütunu)",
+   "dizin": "birebir",
+   "kapsam": "model"
+  }
+ ]
+}
