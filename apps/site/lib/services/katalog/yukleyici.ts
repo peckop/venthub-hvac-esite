@@ -3,6 +3,7 @@ import type { Database, Json } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { DILLER, type Dil } from '@/lib/dil'
 import { modelAdresiniAyir } from '@/lib/katalog/model-adresi'
+import { aileIcerigiCoz } from '@/lib/katalog/sayfa/aile-icerik'
 import { etiket } from '@/lib/tazeleme/etiket'
 import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
 import { supabaseOkumaIstemcisi } from '@/lib/supabase/okuma'
@@ -41,6 +42,7 @@ import {
   rehberAileBaglari,
   rehberler,
   ustAileGetir,
+  ustAileIcerikGetir,
   ustAileKimlikleGetir,
   ustAileSerileri,
   uygulamaAlanlari,
@@ -244,6 +246,26 @@ export const ustAileKimlikleYukle = cache(async (ustAileId: string) =>
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aileSayfa')],
     oku: () => ustAileKimlikleGetir(vitrinOkumaIstemcisi(), ustAileId),
   }),
+)
+
+/**
+ * Üst aile sayfa içeriği KİMLİKLE (URN-333, KTL-224: `katalog_ust_aile.icerik`): aile sayfası ve seri sayfası aynı girdiyi paylaşır. Ham jsonb
+ * burada `aileIcerigiCoz` ile `AileIcerik | null`a çevrilir (kolon null, yayında olmayan üst aile ya da içeriksiz/bozuk biçim `null`; bozuk değer
+ * sayfayı düşürmez, içeriğe bağlı bölümler çizilmez). Etiket `ustAileKimlikleYukle` ile aynıdır: `liste(aileSayfa)` (iki dil); `katalog_ust_aile`
+ * olayı bu etiketi `esleme.ts`'te zaten çeker (listeler: ['aileSayfa']), slug değişmeyen içerik güncellemesi de dahil. Çözülmüş değer düz nesnedir
+ * (`unstable_cache` JSON'a çevirir).
+ */
+export const ustAileIcerikYukle = cache(async (ustAileId: string) =>
+  aileIcerigiCoz(
+    await katalogOnbellegi({
+      ad: 'ust-aile-icerik',
+      kiraciId: VITRIN_KIRACI_ID,
+      diller: DILLER,
+      girdiler: [ustAileId],
+      etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aileSayfa')],
+      oku: () => ustAileIcerikGetir(vitrinOkumaIstemcisi(), ustAileId),
+    }),
+  ),
 )
 
 /** Üst ailenin serileri: seri (`katalog_aile`) satırlarını listeler, `liste(aile)` etiketini taşır. */
