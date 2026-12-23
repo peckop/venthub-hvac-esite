@@ -273,4 +273,41 @@ describe('listeDeposu: proje klasörleri (TL-18/19, prototip vh-projeler / vh-pr
     expect(dinleyen.mock.calls.length).toBe(son)
     expect(id).not.toBe('')
   })
+
+  it('geçiş (URN-340): proje özelliğinden önce kaydedilmiş liste "Genel liste" olarak aynı anahtarda kalır; proje açılıp kapanınca kaybolmaz', () => {
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'ESKI-1', adet: 4, ad_tr: 'Eski Fan', ad_en: null }]))
+    const depo = listeDeposu()
+    expect(LISTE_ANAHTARI).toBe('vh-liste')
+    expect(depo.projeler()).toEqual([])
+    expect(depo.aktifProje()).toBe('')
+    expect(depo.al().map((k) => `${k.sku}:${k.adet}`)).toEqual(['ESKI-1:4'])
+    const id = depo.projeEkle('Okul')
+    expect(depo.al()).toEqual([])
+    expect(JSON.parse(window.localStorage.getItem(LISTE_ANAHTARI) ?? '[]')).toHaveLength(1)
+    depo.projeSec('')
+    expect(depo.al().map((k) => `${k.sku}:${k.adet}`)).toEqual(['ESKI-1:4'])
+    // Proje silinirse (kayıt gitti) açık kimlik genel listeye düşer; genel liste yerinde durur.
+    window.localStorage.setItem('vh-proje-aktif', id)
+    window.localStorage.removeItem('vh-projeler')
+    expect(depo.aktifProje()).toBe('')
+    expect(depo.al().map((k) => k.sku)).toEqual(['ESKI-1'])
+  })
+
+  it.each([
+    ['erişim hata atıyor', () => { throw new Error('SecurityError') }],
+    ['depo yok', () => null],
+    ['yazma kota hatası veriyor', () => ({ getItem: () => null, removeItem: () => {}, setItem: () => { throw new Error('QuotaExceededError') } })],
+  ])('depo kapalıyken (%s) proje işlemleri hata atmaz, çekmece tek listeyle çalışır', (_ad, depolama) => {
+    const depo = listeDeposu(depolama)
+    expect(() => {
+      expect(depo.projeler()).toEqual([])
+      expect(depo.aktifProje()).toBe('')
+      depo.ekle(fan)
+      depo.projeSec('yok')
+      depo.projeEkle('Otel')
+    }).not.toThrow()
+    // Kapalı depoda kayıt bellektedir: proje açılmış olabilir, ama okuma ve ekleme çalışır.
+    depo.ekle(fan)
+    expect(depo.adet('VRT-1')).toBeGreaterThan(0)
+  })
 })
