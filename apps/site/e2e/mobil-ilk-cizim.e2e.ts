@@ -65,22 +65,33 @@ test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm �
     await page.addInitScript(() => {
       if (!localStorage.getItem('vh-liste')) localStorage.setItem('vh-liste', JSON.stringify([{ sku: 'E2E-1', adet: 2 }, { sku: 'E2E-2', adet: 1 }]))
     })
+    // Gözlemciler HER belge yüklemesinde kurulur (addInitScript) ve sayaçlar sessionStorage'ta tutulur: kök [lang] parçası trm → tr
+    // değişince Next tam belge yüklemesi yapabilir (kök yerleşim değişimi); pencere değişkeni o zaman kaybolurdu.
+    // (1) hiçbir an telefon dışı ölçüde kabuk görünmesin (yeniden kurulan kabuk ilk çizimde doğru ölçüyle gelmeli, masaüstü hâli
+    // görünüp düzelmemeli); (2) toplam kayma, girdi sonrası 500 ms muafiyeti dahil, 0,1 altında; (3) yükleme sayısı bilgi olarak okunur.
+    await page.addInitScript(() => {
+      const oku = (k: string): number => Number(sessionStorage.getItem(k) ?? '0')
+      sessionStorage.setItem('vh-yukleme', String(oku('vh-yukleme') + 1))
+      const kontrol = () => {
+        let n = 0
+        for (const e of Array.from(document.querySelectorAll('[data-kabuk="vitrin"]'))) if (e.getAttribute('data-olcu') !== 'mobil') n++
+        if (n > 0) sessionStorage.setItem('vh-masaustu', String(oku('vh-masaustu') + n))
+      }
+      new MutationObserver(kontrol).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-olcu'] })
+      new PerformanceObserver((liste) => {
+        let t = 0
+        for (const g of liste.getEntries() as unknown as { value: number }[]) t += g.value
+        sessionStorage.setItem('vh-kayma', String(oku('vh-kayma') + t))
+      }).observe({ type: 'layout-shift', buffered: true })
+    })
     await page.goto('/tr', { waitUntil: 'networkidle' })
     const once = await page.evaluate(() => localStorage.getItem('vh-liste'))
     expect(JSON.parse(once ?? '[]')).toHaveLength(2)
-    // Gözlemciler tıklamadan ÖNCE kurulur: (1) hiçbir an telefon dışı ölçüde kabuk görünmesin (yeniden kurulan kabuk ilk çizimde doğru
-    // ölçüyle gelmeli, masaüstü hâli görünüp düzelmemeli); (2) toplam kayma, girdi sonrası 500 ms muafiyeti dahil, 0,1 altında.
+    // İlk yüklemenin sayaçları sıfırlanır: ölçülen yalnız gezinme (ana → Ürünler → geri).
     await page.evaluate(() => {
-      const w = window as unknown as { __masaustu: number; __kayma: number }
-      w.__masaustu = 0
-      w.__kayma = 0
-      const kontrol = () => {
-        for (const e of Array.from(document.querySelectorAll('[data-kabuk="vitrin"]'))) if (e.getAttribute('data-olcu') !== 'mobil') w.__masaustu++
-      }
-      new MutationObserver(kontrol).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-olcu'] })
-      new PerformanceObserver((liste) => {
-        for (const g of liste.getEntries() as unknown as { value: number }[]) w.__kayma += g.value
-      }).observe({ type: 'layout-shift', buffered: false })
+      sessionStorage.setItem('vh-masaustu', '0')
+      sessionStorage.setItem('vh-kayma', '0')
+      sessionStorage.setItem('vh-yukleme', '0')
     })
     // Telefon ölçüsünde ilk eşleşen bağlantı gizli masaüstü menüsünde olabilir; istemci gezinmesini bağlantının kendi tıklamasıyla tetikle.
     await page.locator('a[href^="/tr/urunler"]').first().evaluate((a) => (a as HTMLAnchorElement).click())
@@ -91,10 +102,14 @@ test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm �
     await page.waitForURL(/\/tr\/?$/)
     await page.waitForLoadState('networkidle')
     expect(new URL(page.url()).pathname).not.toMatch(/\/(trm|enm)/)
-    const sonuc = await page.evaluate(() => {
-      const w = window as unknown as { __masaustu: number; __kayma: number }
-      return { masaustu: w.__masaustu, kayma: w.__kayma, liste: localStorage.getItem('vh-liste') }
-    })
+    const sonuc = await page.evaluate(() => ({
+      masaustu: Number(sessionStorage.getItem('vh-masaustu') ?? '0'),
+      kayma: Number(sessionStorage.getItem('vh-kayma') ?? '0'),
+      yukleme: Number(sessionStorage.getItem('vh-yukleme') ?? '0'),
+      liste: localStorage.getItem('vh-liste'),
+    }))
+    // Bilgi: kök parça değişimi tam belge yüklemesi getirir (en az bir yükleme); kabul koşulu kayma ve ölçü, yükleme sayısı değil.
+    test.info().annotations.push({ type: 'belge-yuklemesi', description: String(sonuc.yukleme) })
     expect(sonuc.masaustu, 'kabuk hiçbir an telefon dışı ölçüde görünmemeli').toBe(0)
     expect(sonuc.kayma, 'gezinme sırasındaki toplam kayma').toBeLessThan(0.1)
     expect(sonuc.liste, 'teklif listesi gezinmede değişmez').toBe(once)
