@@ -30,11 +30,12 @@ export function SeriAyrintilari({ bloklar }: { bloklar: readonly SeriKaydiBlogu[
 
 export function SeriAksesuarlari({ aksesuar }: { aksesuar: SeriKaydiAksesuari }) {
   return (
-    <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+    // SR-81 (prototip `Aile.dc.html` aksesuar listesi): satır 12 px dikey dolgu + ince alt çizgi, başlık 600, açıklama küçük gövde 1,5; liste okuma genişliğinde (760).
+    <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', maxWidth: 'var(--okuma-max)' }}>
       {aksesuar.ogeler.map((o) => (
-        <li key={o.b} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>
-          <b style={{ color: 'hsl(var(--text-strong))' }}>{o.b}</b>
-          <span>{o.t}</span>
+        <li key={o.b} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', padding: 'var(--bosluk-12) 0', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', color: 'hsl(var(--text-body))' }}>
+          <b style={{ fontSize: 'var(--size-body)', fontWeight: 600, color: 'hsl(var(--text-strong))' }}>{o.b}</b>
+          <span style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.5, textWrap: 'pretty' }}>{o.t}</span>
         </li>
       ))}
     </ul>

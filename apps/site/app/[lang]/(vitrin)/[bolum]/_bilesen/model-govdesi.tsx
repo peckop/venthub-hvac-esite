@@ -172,6 +172,8 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const siradaOteki = turSiradaSatiri(dil, veri)
   const teknikVar = bolumler.some((b) => b.id === bolumKimligi.teknik)
   // MD-31/32: serinin çizimi bu modele daraltılmışsa çizim + harf çipleri + ölçü tablosu (seri sayfasıyla aynı bileşen); yoksa bugünkü satırlar.
+  // MD-31 (prototip `Urun.dc.html`): çizim varsa başlık altı notu "Ölçüler mm; harfler yandaki çizimde", yalnız değer satırları varsa "Ölçüler mm cinsinden".
+  const olcuNotu = veri.olcu !== undefined ? s['ds.olcu-notu'] : s['ds.olcu-notu-mm']
   const olcuGovdesi =
     veri.olcu !== undefined ? (
       <SeriOlcu
@@ -251,14 +253,14 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
                 <ModelKarsilastirmaTablosu
                   dil={yerelDil}
                   kartIci
-                  kolonlar={kademeler.map((k) => ({ kisa: k.ad }))}
+                  kolonlar={kademeler.map((k) => ({ kisa: kademeAdi(k.ad) }))}
                   satirlar={kademeSatirlari.map((r) => ({ ad: s[r.ad], birim: s[r.birim], degerler: kademeler.map((k) => k[r.alan]) }))}
                   ozellikEtiketi={s['t.teknik-ozellikler']}
                 />
               </>
             )}
             <div id={bolumKimligi.olculer} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', scrollMarginTop: 'var(--capa-pay)' }}>
-              <SectionHeading seviye={3} baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+              <SectionHeading seviye={3} baslik={s['ds.olculer']} alt={olcuNotu} />
               {olcuGovdesi}
             </div>
             {veri.teknik.map((g) => (
@@ -271,7 +273,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         ) : null}
         {teknikVar ? null : (
           <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
-            <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+            <SectionHeading baslik={s['ds.olculer']} alt={olcuNotu} />
             {olcuGovdesi}
           </section>
         )}
