@@ -8,7 +8,7 @@ import { sahteVeritabani, type SatirVerisi } from './test-destek'
 import { ustAileListesi } from './ust-aile'
 
 /**
- * kart 1f9c27d4: site haritasının toplu okumaları. Ölçülen: model başına sorgu yok (sayfa sayısı satır sayısıyla orantılı), PostgREST satır sınırı
+ * kart ALT-385: site haritasının toplu okumaları. Ölçülen: model başına sorgu yok (sayfa sayısı satır sayısıyla orantılı), PostgREST satır sınırı
  * (`db-max-rows`) ne olursa olsun eksik satır yok, taslak girmez, yalnız adres kolonları döner, bir sayfa düşerse okuma düşer (yarım liste yok).
  */
 

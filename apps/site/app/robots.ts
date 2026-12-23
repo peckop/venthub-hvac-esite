@@ -4,7 +4,7 @@ import { canliYayinMi } from '@/lib/harita/yayin'
 import { siteKoku } from '@/lib/rota/site-koku'
 
 /**
- * `/robots.txt` (kart 1f9c27d4). Statik, derlemede üretilir (şalter derleme argümanıdır).
+ * `/robots.txt` (kart ALT-385). Statik, derlemede üretilir (şalter derleme argümanıdır).
  *
  *  - ÖNİZLEME (şalter kapalı): tarama AÇIK, `Disallow` YOK, harita satırı YOK. Dizine karşı koruma her yanıttaki `X-Robots-Tag: noindex, nofollow` başlığındadır
  *    (next.config.ts); robots.txt ile kapatsaydık tarayıcı sayfayı hiç görmez, noindex başlığını da okuyamazdı ve adres yine dizinde kalabilirdi.

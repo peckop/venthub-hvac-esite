@@ -83,7 +83,7 @@ export async function tumModelGorselleri(supabase: SupabaseClient<Database>): Pr
 }
 
 /**
- * SİTE HARİTASI okuması (kart 1f9c27d4): yayındaki TÜM modellerin adres kolonları (SKU ve iki dilin slug'ı), tek sayfalı okumayla (model başına sorgu yok).
+ * SİTE HARİTASI okuması (kart ALT-385): yayındaki TÜM modellerin adres kolonları (SKU ve iki dilin slug'ı), tek sayfalı okumayla (model başına sorgu yok).
  *
  * KESİLME KORUMASI: PostgREST tek istekte `db-max-rows` kadar satır verir ve fazlasını SESSİZCE keser; kesen sınır 500'ün altına da inebilir. Bu yüzden
  * "sayfa doluysa devam" kuralı kullanılmaz (sınır küçülünce erken biterdi): okuma BOŞ sayfaya kadar sürer ve her sayfada gelen satır sayısı kadar

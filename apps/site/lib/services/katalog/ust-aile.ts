@@ -18,7 +18,7 @@ export async function ustAileGetir(supabase: SupabaseClient<Database>, slug: str
 }
 
 /**
- * Yayındaki TÜM üst aileler (site haritası, kart 1f9c27d4). Hat sayısı onlarla ölçülür; yine de `model.ts`teki kesilme korumasıyla aynı kalıp:
+ * Yayındaki TÜM üst aileler (site haritası, kart ALT-385). Hat sayısı onlarla ölçülür; yine de `model.ts`teki kesilme korumasıyla aynı kalıp:
  * boş sayfaya kadar, gelen satır sayısı kadar ilerleyerek okunur (sunucu satır sınırı küçülse de satır atlanmaz). Hata `KatalogOkumaHatasi`.
  */
 export async function ustAileListesi(supabase: SupabaseClient<Database>): Promise<KatalogUstAile[]> {

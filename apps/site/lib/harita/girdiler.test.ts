@@ -7,7 +7,7 @@ import { SABIT_SAYFALAR, haritaGirdileri } from './girdiler'
 import type { YayinKumeleri } from './kumeler'
 
 /**
- * kart 1f9c27d4: harita = rota tablosu × yayın kümeleri. Küme, tablonun kendi adreslerinden türetilir (her şey yayında varsayımı); sonra tek tek daraltılır.
+ * kart ALT-385: harita = rota tablosu × yayın kümeleri. Küme, tablonun kendi adreslerinden türetilir (her şey yayında varsayımı); sonra tek tek daraltılır.
  */
 const KOK = 'https://venthub.com.tr'
 

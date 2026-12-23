@@ -9,7 +9,7 @@ import { yayinKumeleriniOku, type YayinKumeleri } from './kumeler'
 import { haritaXml } from './xml'
 
 /**
- * Site haritasının ÜRETİMİ, ÖNBELLEĞİ ve SON İYİ HARİTASI (kart 1f9c27d4).
+ * Site haritasının ÜRETİMİ, ÖNBELLEĞİ ve SON İYİ HARİTASI (kart ALT-385).
  *
  *  - DERLEMEDE ÜRETİLMEZ: rota `dynamic = 'force-dynamic'` (route.ts); canlı veritabanını okuyan derleme yükü artmaz (URN-248 dersi). İlk istekte üretilir.
  *  - ÖNBELLEK: `unstable_cache`, anahtarda kiracı ve sitenin adres kökü (kural 12), 6 saat (eski sitenin `sitemap.ts`i ile aynı), tek etiket

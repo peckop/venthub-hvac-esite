@@ -10,7 +10,7 @@ import { yayindakiModelAdresleri } from '@/lib/services/katalog/model'
 import { ustAileListesi } from '@/lib/services/katalog/ust-aile'
 
 /**
- * Site haritasının YAYIN KÜMELERİ (kart 1f9c27d4): veritabanında şu an yayında olan sayfaların adres parçaları. Harita rota tablosunu bu kümelerle
+ * Site haritasının YAYIN KÜMELERİ (kart ALT-385): veritabanında şu an yayında olan sayfaların adres parçaları. Harita rota tablosunu bu kümelerle
  * KESİŞTİRİR: tablodaki bir adres, ancak sayfasının okuduğu satır yayındaysa haritaya girer (sayfa `[bolum]/[slug]` adresi slug ile okur; slug
  * yayında değilse sayfa 404'tür ve 404'ü haritaya yazmak dizine zarar verir).
  *

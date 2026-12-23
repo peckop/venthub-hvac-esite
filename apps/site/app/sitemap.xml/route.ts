@@ -3,7 +3,7 @@ import { haritaXmlYukle } from '@/lib/harita/onbellek'
 import { gunluk } from '@/lib/tazeleme/gunluk'
 
 /**
- * `/sitemap.xml` (kart 1f9c27d4). Tek dosya. DERLEMEDE ÜRETİLMEZ (`force-dynamic`): harita canlı katalog okur, derleme yükü artmasın; ilk istekte
+ * `/sitemap.xml` (kart ALT-385). Tek dosya. DERLEMEDE ÜRETİLMEZ (`force-dynamic`): harita canlı katalog okur, derleme yükü artmasın; ilk istekte
  * üretilir, `lib/harita/onbellek.ts` 6 saat saklar. Kurallar `lib/harita/` başlığındadır.
  *
  *  - ÖNİZLEMEDE 404: dizine açma şalteri kapalıyken (`VENTHUB_YAYIN` canli değil) harita YOKTUR; robots.txt de harita satırı taşımaz.

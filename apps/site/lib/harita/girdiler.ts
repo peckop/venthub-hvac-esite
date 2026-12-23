@@ -3,7 +3,7 @@ import { ROTA_TABLOSU, adresParcala, kayitAdresi, type RotaKaydi } from '@/lib/r
 import type { YayinKumeleri } from './kumeler'
 
 /**
- * Site haritası girdileri (kart 1f9c27d4): rota tablosu × yayın kümeleri. SAF işlevdir (veritabanı, ağ, ortam okumaz); okuma `kumeler.ts`te, önbellek ve
+ * Site haritası girdileri (kart ALT-385): rota tablosu × yayın kümeleri. SAF işlevdir (veritabanı, ağ, ortam okumaz); okuma `kumeler.ts`te, önbellek ve
  * son iyi harita `onbellek.ts`te, XML `xml.ts`tedir.
  *
  * KURAL (hangi adres haritaya girer): yalnız dizine AÇIK ve sayfası ÇİZİLEN, 200 veren, kendi kendine kanonik sayfa.

@@ -192,7 +192,7 @@ export const MODEL_KOLONLARI = [
   'isi_egrisi',
 ] as const satisfies Kolonlar<'katalog_model'>
 
-/** Site haritası: yalnız adresi kuran kolonlar (SKU ve iki dilin slug'ı; kart 1f9c27d4). Ağır eğri ve teknik yok; `updated_at` anon için okunamaz. */
+/** Site haritası: yalnız adresi kuran kolonlar (SKU ve iki dilin slug'ı; kart ALT-385). Ağır eğri ve teknik yok; `updated_at` anon için okunamaz. */
 export const MODEL_ADRES_KOLONLARI = ['id', 'sku', 'slug_tr', 'slug_en'] as const satisfies Kolonlar<'katalog_model'>
 
 export const MODEL_GORSEL_KOLONLARI = [
