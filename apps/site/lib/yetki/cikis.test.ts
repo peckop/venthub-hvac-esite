@@ -52,6 +52,11 @@ describe('cikisYap', () => {
     }
   })
 
+  it('global: oturum sunucuda zaten yoksa (session_not_found) istenen sonuç sağlanmıştır, hata döngüsü olmaz', async () => {
+    const i = istemci(async () => ({ error: { code: 'session_not_found', status: 403 } }))
+    expect(await girdi({ istemci: i, kapsam: 'global' })).toMatchObject({ tur: 'cikildi', kapsam: 'global', sunucuIptali: true })
+  })
+
   it('global: oturum (belirteç) yoksa iptal edilemedi; local: belirteçsiz de çerezler silinir ve sunucuya gidilmez', async () => {
     const g = istemci(async () => ({ error: null }))
     expect(await girdi({ istemci: g, kapsam: 'global', erisimBelirteci: null })).toEqual({ tur: 'iptal-edilemedi', dil: 'tr' })

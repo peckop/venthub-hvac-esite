@@ -8,7 +8,8 @@ import { ayniKaynakMi } from './istek-kapisi'
  * - Olağan çıkış `scope: 'local'`; yalnız açıkça `kapsam=global` istenirse tüm cihazlardan.
  * - Sunucuda iptal DENENİR (zaman aşımlı). `local`de başarısızlık çıkışı ENGELLEMEZ (çerezler silinir); `global`de iptal olmadıysa çerezler KALIR ve ayrı sonuç döner (yanlış güvence verilmez). Sunucu istemcisi
  *   yenilemeyi ağa çıkarmadığı için süresi dolmuş oturumda sunucu iptali yapılamayabilir (bilinen sınır: erişim belirteci `exp`'e
- *   kadar RLS'te geçerli kalır; kullanıcı yine de bu tarayıcıda çıkmış olur). Sonuç `sunucuIptali` ile açıkça bildirilir.
+ *   kadar RLS'te geçerli kalır, YENİLEME BELİRTECİ de sunucuda geçerli kalır; çerez httpOnly olmadığından önceden kopyalanmış belirteç çıkıştan sonra
+ *   oturum üretebilir: bilinen sınır). Sonuç `sunucuIptali` ile bildirilir ve route günlüğe yazar.
  */
 
 export type CikisKapsami = 'local' | 'global'
@@ -54,6 +55,13 @@ export type CikisSonucu =
 
 export const CIKIS_ZAMAN_ASIMI_MS = 2_000
 
+/** Oturum sunucuda zaten yok (başka cihazdan iptal): istenen sonuç sağlanmıştır, hata sayılmaz (`global` çıkış döngüsü olmasın). */
+function oturumZatenYok(hata: unknown): boolean {
+  if (typeof hata !== 'object' || hata === null) return false
+  const kod: unknown = Object.getOwnPropertyDescriptor(hata, 'code')?.value
+  return kod === 'session_not_found'
+}
+
 export async function cikisYap(girdi: CikisGirdisi): Promise<CikisSonucu> {
   if (!ayniKaynakMi({ basliklar: girdi.basliklar, istekAdresi: girdi.istekAdresi, ...(girdi.siteKoku === undefined ? null : { siteKoku: girdi.siteKoku }) })) {
     return { tur: 'reddedildi' }
@@ -71,7 +79,7 @@ export async function cikisYap(girdi: CikisGirdisi): Promise<CikisSonucu> {
       })
       const sonuc = await Promise.race([is, asim])
       if (sonuc === 'asim') is.catch(() => undefined)
-      else sunucuIptali = !sonuc.error
+      else sunucuIptali = !sonuc.error || oturumZatenYok(sonuc.error)
     } catch {
       sunucuIptali = false
     } finally {
