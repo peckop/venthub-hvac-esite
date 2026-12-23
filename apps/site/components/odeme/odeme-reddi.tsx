@@ -16,8 +16,9 @@ import { odemeMetni, seritMetni, type OdemeMetni } from './metin'
  *
  * İki kullanım, TEK kart (`OdemeReddiKarti`):
  *  - ödeme sayfasının içinde (OD-33): eylemler `onClick` (aynı sayfada 3. adıma döner; `OdemeGovdesi` kullanır).
- *  - doğrudan adresle açılan ekran (OB; `OdemeBasarisizGovdesi`): eylemler `href` (ödeme sayfasına). KARAR (OPS, 22 Aralık): ayrı OB sayfası
- *    ÇİZİLMEZ; rota tohumu (`adres.json`) ALTYAPI'nındır. Bu dosya yalnız bileşendir; sayfa klasörü yazılmadı.
+ *  - doğrudan adresle açılan ekran (OB; `OdemeBasarisizGovdesi`): eylemler `href` (ödeme sayfasına). KARAR (OPS, 22 Aralık; 24 Aralık teyit): ret ekranı
+ *    `odeme/sonuc` altındadır (`/tr/odeme/sonuc`, `/en/checkout/result`, `durum=basarisiz`); üçüncü bir OB adresi AÇILMAZ. Rota tohumu
+ *    (`adres.json`) ve sayfa ALTYAPI'nındır; bu dosya yalnız bileşendir.
  *
  * KODLANMAYAN (OPS kararı): OB sade varyantı (`hal='sade'`, "Tekrar dene", `ck.r-alt-sade`) ve öneri notu (`ck.r-oneri*`, tuval başlığı).
  */

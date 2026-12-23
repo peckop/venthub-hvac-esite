@@ -46,6 +46,8 @@ export default async function GirisRotasi({
       logoSrc={MARKA_LOGOSU}
       adimlar={[
         { baslik: m['gr.a1-b'], aciklama: m['gr.a1-a'] },
+        { baslik: m['gr.a2-b'], aciklama: m['gr.a2-a'] },
+        { baslik: m['gr.a3-b'], aciklama: m['gr.a3-a'] },
         { baslik: m['gr.a4-b'], aciklama: m['gr.a4-a'] },
       ]}
       aktif={0}

@@ -117,12 +117,15 @@ describe('giriş sayfası', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
   })
 
-  it('v1 kapsamı: bayi başvurusu, kod kutusu, hesap seçimi, önizleme kodu ve "hesap türü otomatik" ipucu çizilmez', async () => {
+  it('v1 kapsamı: bayi başvurusu, kod kutusu ve önizleme kodu çizilmez; sol panel adımları ve "hesap türü otomatik" rozeti prototiple çizilir', async () => {
     const { container } = await girisCiz('tr')
-    expect(container.textContent).not.toMatch(/Bayi başvurusu|6 haneli|Hesap türü otomatik|Önizleme kodu|Hangi hesapla/i)
+    expect(container.textContent).not.toMatch(/Bayi başvurusu|Önizleme kodu/i)
     expect(container.querySelectorAll('input[autocomplete="one-time-code"]')).toHaveLength(0)
-    expect(container.querySelectorAll('ol li')).toHaveLength(2)
-    expect(container.textContent).not.toMatch(/Hesap Seçimi|6 Haneli Uygulama Kodu|Account Selection|App Code/)
+    expect(container.querySelectorAll('ol li')).toHaveLength(4)
+    expect(container.querySelector('.auth-baslik-hat .auth-hap')?.textContent).toBe('Hesap türü otomatik')
+    cleanup()
+    const en = await girisCiz('en')
+    expect(en.container.querySelector('.auth-baslik-hat .auth-hap')?.textContent).toBe('Account type automatic')
   })
 
   it.each([
@@ -130,6 +133,8 @@ describe('giriş sayfası', () => {
       'tr',
       [
         ['E-posta ve Şifre Girişi', 'E-posta adresinize göre bireysel, kurumsal, bayi ya da çalışan hesabınız otomatik bulunur.'],
+        ['6 Haneli Uygulama Kodu', 'Çalışan girişinde doğrulama uygulamasındaki 6 haneli kod doğrulanır.'],
+        ['Hesap Seçimi', 'Birden fazla bağlı profil varsa giriş sonrasında hangi hesapla devam edeceğinizi seçersiniz.'],
         ['Çalışma Ekranına Geçiş', 'Teklif, sipariş, stok ve cari ekranlar seçilen hesaba göre açılır.'],
       ],
     ],
@@ -137,6 +142,8 @@ describe('giriş sayfası', () => {
       'en',
       [
         ['Email and Password', 'Your personal, company, dealer or staff account is found automatically from your email.'],
+        ['6-digit App Code', 'Staff sign-in verifies the 6-digit code from the authenticator app.'],
+        ['Account Selection', 'If several profiles are linked, you choose which account to continue with.'],
         ['Go to Workspace', 'Quote, order, stock and account screens open for the selected account.'],
       ],
     ],
@@ -144,7 +151,7 @@ describe('giriş sayfası', () => {
     const { container } = await girisCiz(lang)
     const li = Array.from(container.querySelectorAll('ol.auth-adimlar li'))
     expect(li.map((l) => [l.querySelector('.auth-adim-baslik')?.textContent, l.querySelector('.auth-adim-aciklama')?.textContent])).toEqual(adimlar.map((a) => [...a]))
-    expect(li.map((l) => l.getAttribute('aria-current'))).toEqual(['step', null])
+    expect(li.map((l) => l.getAttribute('aria-current'))).toEqual(['step', null, null, null])
   })
 
   it('boş formda sunucu eylemi ÇAĞRILMAZ: "E-posta ve şifreyi girin." (TR) / "Enter your email and password." (EN), alanlar işaretlenir (OPS kararı 1)', async () => {
