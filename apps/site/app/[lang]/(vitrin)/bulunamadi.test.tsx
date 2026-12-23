@@ -156,6 +156,8 @@ describe('vitrin 404 sayfası', () => {
     expect(container.querySelectorAll('[data-sayfa-yok] a')).toHaveLength(1)
     expect(container.querySelector('[data-cikislar]')).toBeNull()
     expect(container.textContent).not.toContain('⟦')
+    // URN-352 A26 (prototip Urun.dc.html sayfaYok): kırıntı şeridi yok, başlık doğrudan PageTitle; "Anasayfa" bağlantısı çizilmez.
+    expect(screen.queryByRole('link', { name: 'Anasayfa' })).toBeNull()
   })
 
   it('model biçimli adres İngilizce: EN başlık ve /en/products çıkışı', async () => {

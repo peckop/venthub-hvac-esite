@@ -11,7 +11,6 @@ import { SectionRail } from '@/components/ds/shell/SectionRail'
 import { Chip } from '@/components/ds/surface/Chip'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { modelAdresiniAyir } from '@/lib/katalog/model-adresi'
-import { MetinUst } from './[bolum]/_bilesen/metin-ust'
 import { BOLUMLER } from '@/lib/rota/kural'
 
 /**
@@ -70,7 +69,8 @@ export function BulunamadiGovdesi({ metin, yonler }: { metin: BulunamadiMetin; y
       <div data-sayfa="bulunamadi" lang={dil} className="mx-auto flex w-full max-w-icerik flex-col gap-bosluk-20">
         {modelAdresi ? (
           <>
-            <MetinUst baslik={m['ds.model-yok-h1'] ?? ''} konum={konum} metin={m} />
+            {/* URN-352 A26: prototip `Urun.dc.html` `sayfaYok`: kırıntı şeridi YOK, doğrudan PageTitle (h1 y177, sitede şerit yüzünden y225 idi). */}
+            <PageTitle mobil={mobil} baslik={m['ds.model-yok-h1'] ?? ''} />
             <div data-sayfa-yok="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', alignItems: 'flex-start' }}>
               <VerdictBox hal="bilgi" etiket={m['ds.sayfa-yok-b'] ?? ''} dil={dil === 'tr' ? 'TR' : 'EN'}>
                 <span>{m['ds.model-yok']}</span>
