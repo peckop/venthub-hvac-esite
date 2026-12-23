@@ -28,6 +28,13 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   '[lang]/teklif-iste/[alt]': ['/tr/teklif-iste/tesekkurler', '/en/request-quote/thank-you'],
   // URN-353 sepet sayfası (Ürün isteği, eşlik testi satırı rotayla aynı PR'da ister). EN adresi dışarıda `cart`.
   '[lang]/sepet': ['/tr/sepet', '/en/cart'],
+  // URN-353 ödeme sayfası: sunucuda yalnız sözlük metni, adresler ve satış kipi çözülür (kip okuması hata ve belirsizlikte TEKLİF; DB'siz CI'da da çizilir,
+  // sepet sayfasıyla aynı). Bugün kip kapalı: "teklifle çalışıyoruz" iletisi çizilir. EN adresi dışarıda `checkout`.
+  '[lang]/odeme': ['/tr/odeme', '/en/checkout'],
+  // URN-353 ödeme sonucu: sonuç sorguda gelir (`?durum=basarisiz`) ve bu liste sorgu taşıyamaz (adres şablonla eşlenir); sorgusuz adres ödeme
+  // sayfasına YÖNLENİR (fail-closed), yani bu satırın taradığı sayfa ödeme sayfasıdır. Ret ekranının axe ölçümü `components/odeme/odeme-reddi.test.tsx`
+  // içindedir. EN adresi dışarıda `checkout/result`; proxy içeride `odeme/sonuc` klasörüne yazar (lib/rota/ic-yazim, ALT-320).
+  '[lang]/odeme/sonuc': ['/tr/odeme/sonuc', '/en/checkout/result'],
   // STS-52 (TSR-200) müşteri teklif onayı: belirteçli ve kişiye özel; veri sağlayıcısı bağlı olmadığından bugün her istekte `notFound()`
   // verir (VERI_ISTEYEN_SABLONLAR: eşlik tablosunda kalır, taranmaz). Sağlayıcı bağlanınca şablon oradan çıkar ve sahte tohumlu belirteçli adres taranır.
   // Görünümün axe ölçümü `components/teklif-onay` testlerindedir. EN adresi dışarıda `quote`; proxy içeride `teklif` klasörüne yazar.

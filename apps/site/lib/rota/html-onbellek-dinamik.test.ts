@@ -53,4 +53,9 @@ describe('Oturumlu sayfalar Cache-Control özel kuralının kapsamında (URN-277
   it('arama sayfası (searchParams ile her istekte çizilir) kapsamdadır', () => {
     for (const yol of ['/tr/arama', '/en/search']) expect(eslesenKurallar(yol), yol).toBe(true)
   })
+
+  it('ödeme sonucu (searchParams ile her istekte çizilir) kapsamdadır; statik ödeme sayfası ve sepet kapsamda DEĞİLDİR (ISR, genel kural)', () => {
+    for (const yol of ['/tr/odeme/sonuc', '/en/checkout/result']) expect(eslesenKurallar(yol), yol).toBe(true)
+    for (const yol of ['/tr/odeme', '/en/checkout', '/tr/sepet', '/en/cart']) expect(eslesenKurallar(yol), yol).toBe(false)
+  })
 })
