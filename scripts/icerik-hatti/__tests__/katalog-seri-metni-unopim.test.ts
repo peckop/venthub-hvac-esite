@@ -6,7 +6,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { paketOzeti as ilkPaketOzeti } from '../katalog-seri-kaydi-unopim-kurallar.mjs'
-import { atifAyikla, govdeAyir, HARIC_874, paketOzeti, SERILER_874, seriMetniKur, seriMetniPlani } from '../katalog-seri-metni-unopim-kurallar.mjs'
+import { atifAyikla, govdeAyir, HARIC_874, paketOzeti, SERILER_874, seriMetniKur as seriMetniKurHam, seriMetniPlani } from '../katalog-seri-metni-unopim-kurallar.mjs'
+
+type Cift = { tr: string; en: string }
+type Kur = { hata?: string; tur: string; kayit: { ozetMetin?: { metin: Cift }; ozet: { b: Cift; d: Cift }[]; kaynak: Cift; hangisi?: { ad: Cift; ne: Cift }[]; kisaAd?: Cift } }
+const seriMetniKur = (tr: { short: string; desc: string }, en: { short: string; desc: string }, kisaAd: { tr?: string | null; en?: string | null }) => seriMetniKurHam(tr, en, kisaAd) as unknown as Kur
 
 const KISA_TR = '<ul><li>Güç: 1,5 – 90 kW</li><li>Kasa: H1 – H8 · IP20</li></ul>'
 const KISA_EN = '<ul><li>Power: 1.5 – 90 kW</li><li>Enclosure: H1 – H8 · IP20</li></ul>'
