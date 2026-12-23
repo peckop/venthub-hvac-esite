@@ -95,6 +95,12 @@ export interface KarsilastirGovdesiProps {
   egriler?: EgriGirdisi[]
   /** Sayfa sonu "Sırada ne var" bandı (yoksa çizilmez). */
   sonraki?: SeriSiradaProps
+  /**
+   * URN-327 KP-8…KP-14: kabuğun sağdan açılan kıyas paneli (`Panel`) içinde çizilir. Aynı gövde, ikinci kopya yok: `<main>`, konum şeridi, sayfa başlığı ve
+   * "Geri dön" çizilmez (başlık, alt yazı ve kapatma `Panel`in üst satırında; prototip `katman` kipi). "Seçimi temizle" yalnız masaüstünde burada durur,
+   * telefonda panelin alt çubuğundaki "Temizle"dir (KP-19).
+   */
+  katman?: boolean
 }
 
 /** `liste-bolumleri.tsx` sözlüğe ulaştığı için (INV-YENI-SITE-SOZLUK-3) sayfa kabı sınıfı burada yinelenir; değeri `SAYFA_KABI_SINIFI` ile aynı. */
@@ -124,6 +130,7 @@ export function KarsilastirGovdesi({
   onTemizle,
   egriler,
   sonraki,
+  katman = false,
 }: KarsilastirGovdesiProps) {
   const baglamMobil = React.useContext(OlcuBaglam)
   const mobil = mobilProp ?? baglamMobil
@@ -133,6 +140,8 @@ export function KarsilastirGovdesi({
   const toplamSatir = tablo === undefined ? 0 : tablo.satirlar.length
   const secici = farkliSayi > 0 && farkliSayi < toplamSatir
   const [tumSatirlar, setTumSatirlar] = React.useState(false)
+  // KP-19: panelde telefonda "Seçimi temizle" yerine panelin alt çubuğundaki "Temizle" durur.
+  const temizleGoster = onTemizle !== undefined && !(katman && mobil)
   const gorunenSatirlar = tablo === undefined ? [] : secici && !tumSatirlar ? tablo.satirlar.filter(satirFarkliMi) : tablo.satirlar
   const baslik = modelSayisi >= 2 ? metin.baslikN.split('{n}').join(String(modelSayisi)) : metin.baslik
   const konum = [
@@ -140,22 +149,23 @@ export function KarsilastirGovdesi({
     ...(grup === undefined ? [] : [{ ad: grup.ad, href: grup.href }]),
     { ad: metin.baslik },
   ]
-  return (
-    <main id="icerik" data-tur="karsilastir" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
-      <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)', ...(mobil ? {} : { paddingBottom: 'var(--bosluk-44)' }) }}>
+  const govde = (
+      <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)', ...(mobil || katman ? {} : { paddingBottom: 'var(--bosluk-44)' }) }}>
         {/* 375'te +9 px üst boşluk (kabul turu A): telefonda şerit bölümsüz ve geri bağlantısız çizilmez (null), ama bu sarmalayıcı yine sütun
             boşluğunu (20 px) tüketiyordu; prototipte sayfa kapağı doğrudan içerik üstünde başlar. Telefonda sarmalayıcı hiç çizilmez. */}
-        {mobil ? null : (
+        {mobil || katman ? null : (
           <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
             <SectionRail mobil={mobil} metin={metin.serit} konum={konum} bolumler={[]} />
           </div>
         )}
-        <section data-screen-label="Karşılaştır" aria-label={baslik} className="flex flex-col" style={{ ...KAP_STILI, gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
-          <PageTitle mobil={mobil} baslik={baslik} alt={metin.alt} style={{ width: '100%' }}>
-            <Button tur="cerceveli" onClick={onGeri}>
-              {metin.geriDon}
-            </Button>
-          </PageTitle>
+        <section data-screen-label="Karşılaştır" aria-label={baslik} className="flex flex-col" style={{ ...(katman ? { width: '100%', minWidth: 0 } : KAP_STILI), gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
+          {katman ? null : (
+            <PageTitle mobil={mobil} baslik={baslik} alt={metin.alt} style={{ width: '100%' }}>
+              <Button tur="cerceveli" onClick={onGeri}>
+                {metin.geriDon}
+              </Button>
+            </PageTitle>
+          )}
           {modelSayisi < 2 ? (
             <BosDurum
               dil={dil}
@@ -168,7 +178,7 @@ export function KarsilastirGovdesi({
           ) : null}
           {tabloVar ? (
             <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)' }}>
-              {onTemizle === undefined && !secici ? null : (
+              {!temizleGoster && !secici ? null : (
                 <div className="flex flex-wrap items-center" style={{ gap: 'var(--bosluk-10) var(--bosluk-14)' }}>
                   {secici ? (
                     <Segmented
@@ -182,7 +192,7 @@ export function KarsilastirGovdesi({
                       onSec={(id) => setTumSatirlar(id === 'tum')}
                     />
                   ) : null}
-                  {onTemizle === undefined ? null : (
+                  {!temizleGoster || onTemizle === undefined ? null : (
                     <Button tur="cerceveli" onClick={onTemizle}>
                       {metin.secimiTemizle}
                     </Button>
@@ -206,6 +216,14 @@ export function KarsilastirGovdesi({
           </div>
         )}
       </div>
+  )
+  return katman ? (
+    <div data-tur="karsilastir" data-katman="">
+      {govde}
+    </div>
+  ) : (
+    <main id="icerik" data-tur="karsilastir" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
+      {govde}
     </main>
   )
 }
