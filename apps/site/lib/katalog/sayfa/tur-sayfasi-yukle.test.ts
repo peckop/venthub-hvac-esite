@@ -133,6 +133,24 @@ describe('turSayfasi', () => {
     await expect(turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', y)).rejects.toThrow('üst aile okunamadı')
   })
 
+  it('URN-339: yaprak kök (kademe 1, alt kategori yok, seriler doğrudan köke bağlı) tür gibi okunur; Nem Alma seri kartı adı DB ad_tr, marka öneki atılmaz', async () => {
+    const kok: KatalogKategori = { ...KATEGORI, id: 'k-nem', kademe: 1, kod: 'dehumidifiers', slug_tr: 'nem-alma-cihazlari', slug_en: 'dehumidifiers', ad_tr: 'Nem Alma Cihazları', ad_en: 'Dehumidifiers' }
+    const seriler = vi.fn(async () => [aile('a1', { kategori_id: 'k-nem', marka_id: 'm1', ad_tr: 'Vortice Deumido Nem Alma Cihazları', ad_en: 'Vortice Deumido Dehumidifiers', kisa_ad_tr: 'Deumido' })])
+    const y = yukleyiciler({
+      kategori: vi.fn(async () => kok),
+      kategoriSerileri: seriler,
+      aileModelleri: vi.fn(async (id: string) => [model(`${id}-1`, id, {}), model(`${id}-2`, id, {})]),
+      markalar: vi.fn(async (): Promise<readonly KatalogMarka[]> => [{ id: 'm1', ad: 'Vortice' } as KatalogMarka]),
+    })
+    const v = await turSayfasi('nem-alma-cihazlari', '/tr/urunler/nem-alma-cihazlari', 'Nem Alma Cihazları', 'tr', y)
+    // Seriler kökün KENDİ kimliğiyle okunur (alt kategori aranmaz).
+    expect(seriler).toHaveBeenCalledWith('k-nem')
+    expect(v?.modelSayisi).toBe(2)
+    expect(v?.seriGruplari).toHaveLength(1)
+    expect(v?.seriGruplari[0]?.ad).toBe('Vortice Deumido Nem Alma Cihazları')
+    expect(v?.seriler[0]?.ad).toBe('Vortice Deumido Nem Alma Cihazları')
+  })
+
   it('SSS boşsa bölüm verisi boş (DB 21 Aralık: bu türün SSS satırı yok)', async () => {
     const v = await turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', yukleyiciler())
     expect(v?.sss).toEqual([])
