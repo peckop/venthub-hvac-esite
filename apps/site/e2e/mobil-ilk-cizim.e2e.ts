@@ -59,21 +59,44 @@ test.describe('telefon (390 px) ilk çizim', () => {
 test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm → tr → trm)', () => {
   test.use({ viewport: { width: 390, height: 844 }, userAgent: IPHONE, isMobile: true, hasTouch: true })
 
-  test('gezinme çalışır, adresler gerçek dilde kalır, kabuk durumu ölçülür', async ({ page }) => {
+  test('gezinme: kabuk her an telefon ölçüsünde, kayma < 0,1, teklif listesi korunur, adresler gerçek dilde', async ({ page }) => {
+    // Teklif listesi tarayıcı deposunda (vh-liste); gezinme ve yeniden kurulum sayısını değiştirmemeli.
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('vh-liste')) localStorage.setItem('vh-liste', JSON.stringify([{ sku: 'E2E-1', adet: 2 }, { sku: 'E2E-2', adet: 1 }]))
+    })
     await page.goto('/tr', { waitUntil: 'networkidle' })
-    // Kabuğun üst bandına işaret koy; kök düzen yeniden kurulursa işaret kaybolur (kabuk durumu: teklif listesi, kıyas tepsisi, açık panel).
-    await page.evaluate(() => document.querySelector('header')?.setAttribute('data-e2e-isaret', '1'))
-    await page.evaluate(() => window.scrollTo(0, 0))
+    const once = await page.evaluate(() => localStorage.getItem('vh-liste'))
+    expect(JSON.parse(once ?? '[]')).toHaveLength(2)
+    // Gözlemciler tıklamadan ÖNCE kurulur: (1) hiçbir an telefon dışı ölçüde kabuk görünmesin (yeniden kurulan kabuk ilk çizimde doğru
+    // ölçüyle gelmeli, masaüstü hâli görünüp düzelmemeli); (2) toplam kayma, girdi sonrası 500 ms muafiyeti dahil, 0,1 altında.
+    await page.evaluate(() => {
+      const w = window as unknown as { __masaustu: number; __kayma: number }
+      w.__masaustu = 0
+      w.__kayma = 0
+      const kontrol = () => {
+        for (const e of Array.from(document.querySelectorAll('[data-kabuk="vitrin"]'))) if (e.getAttribute('data-olcu') !== 'mobil') w.__masaustu++
+      }
+      new MutationObserver(kontrol).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-olcu'] })
+      new PerformanceObserver((liste) => {
+        for (const g of liste.getEntries() as unknown as { value: number }[]) w.__kayma += g.value
+      }).observe({ type: 'layout-shift', buffered: false })
+    })
     await page.locator('a[href^="/tr/urunler"]').first().click()
     await page.waitForURL(/\/tr\/urunler/)
-    expect(new URL(page.url()).pathname).toMatch(/^\/tr\/urunler/)
+    await page.waitForLoadState('networkidle')
     expect(new URL(page.url()).pathname).not.toMatch(/\/(trm|enm)/)
-    const isaretSonra = await page.evaluate(() => document.querySelector('header')?.getAttribute('data-e2e-isaret') ?? null)
-    test.info().annotations.push({ type: 'kabuk-kalici', description: String(isaretSonra === '1') })
     await page.goBack()
     await page.waitForURL(/\/tr\/?$/)
+    await page.waitForLoadState('networkidle')
     expect(new URL(page.url()).pathname).not.toMatch(/\/(trm|enm)/)
-    await expect(page.locator('header').first()).toBeVisible()
+    const sonuc = await page.evaluate(() => {
+      const w = window as unknown as { __masaustu: number; __kayma: number }
+      return { masaustu: w.__masaustu, kayma: w.__kayma, liste: localStorage.getItem('vh-liste') }
+    })
+    expect(sonuc.masaustu, 'kabuk hiçbir an telefon dışı ölçüde görünmemeli').toBe(0)
+    expect(sonuc.kayma, 'gezinme sırasındaki toplam kayma').toBeLessThan(0.1)
+    expect(sonuc.liste, 'teklif listesi gezinmede değişmez').toBe(once)
+    expect(JSON.parse(sonuc.liste ?? '[]')).toHaveLength(2)
   })
 })
 

@@ -144,9 +144,11 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
     expect(istemciMi(sayfa)).toBe(false)
   })
 
-  it('sayfa yalnız default ve revalidate dışa verir; revalidate 86400 sabitidir', () => {
+  it('sayfa yalnız default, revalidate, dynamicParams ve generateStaticParams (telefon varyantı, ALT-375) dışa verir; revalidate 86400 sabitidir', () => {
     const sayfa = kod('page.tsx')
-    expect(disaAktarimlar(sayfa).sort()).toEqual(['default', 'dynamicParams', 'revalidate'])
+    expect(disaAktarimlar(sayfa).sort()).toEqual(['default', 'dynamicParams', 'generateStaticParams', 'revalidate'])
+    // Telefon varyantı parçaları derlemede üretilir; yoksa `dynamicParams = false` yüzünden `/trm` 404 olur (CI e2e'de ölçüldü).
+    expect(sayfa).toMatch(/varyantParcasi\(dil, true\)/)
     expect(sayfa).toMatch(/^export const revalidate = 86400$/m)
     expect(sayfa).toMatch(/^export const dynamicParams = false$/m)
   })
