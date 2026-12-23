@@ -167,6 +167,9 @@ export interface KatalogSayimSerisi {
   model_sayisi: number
 }
 
+/** Yalnız SKU (URN-346: ölçü tablosundaki kardeş model SKU'larının yayın durumu; durum süzgeci sorguda). */
+export const MODEL_SKU_KOLONLARI = ['sku'] as const satisfies Kolonlar<'katalog_model'>
+
 /** Liste ve kart görünümü: teknik özellikler (kart kolonları için) var, ağır eğriler (hız profili, ısı eğrisi) yok. */
 export const MODEL_OZET_KOLONLARI = [
   'id',

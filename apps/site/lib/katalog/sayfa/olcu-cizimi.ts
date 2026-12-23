@@ -156,6 +156,19 @@ export function olcuCizimiOku(ham: unknown, dil: Dil = 'tr'): OlcuCizimi | null 
   }
 }
 
+/**
+ * Yalnız sayfada gerçekten yayında olan modellerin ölçü sütunları (URN-346): `olcu_cizimi` modelin durumuna bakmaz, taslağa inen model (sayfası 404) tabloda
+ * düğme olarak kalırdı. Süzgeç kodda, veri silinmez; model yayına dönünce ölçüsü kendiliğinden gelir. Sütun kalmazsa ve çizim de yoksa `null` (bölüm çizilmez);
+ * çizim varsa tablosuz kalır. Kalan sütunların değeri değişmez (harf → değer eşlemesi model başınadır, kayma olmaz).
+ */
+export function olcuyuYayindakilereSuz(o: OlcuCizimi | null, yayindakiSkular: ReadonlySet<string>): OlcuCizimi | null {
+  if (o === null) return null
+  const modeller = o.modeller.filter((m) => yayindakiSkular.has(m.kod))
+  if (modeller.length === o.modeller.length) return o
+  if (modeller.length === 0 && o.cizimler.length === 0) return null
+  return { ...o, harf: modeller.length === 0 ? [] : o.harf, modeller }
+}
+
 /** Bir modelin çizimleri: o modeli adıyla anan çizimler; hiçbiri anmıyorsa modeli belirtmeyen (seri geneli) çizimler. */
 export function modelCizimleri(o: OlcuCizimi, kod: string): readonly OlcuCizimiGorseli[] {
   const ozel = o.cizimler.filter((c) => c.modeller.includes(kod))

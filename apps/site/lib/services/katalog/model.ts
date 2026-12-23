@@ -7,6 +7,7 @@ import {
   MODEL_GORSEL_KOLONLARI,
   MODEL_KOLONLARI,
   MODEL_OZET_KOLONLARI,
+  MODEL_SKU_KOLONLARI,
   type KatalogModel,
   type KatalogModelGorsel,
   type KatalogModelOzet,
@@ -22,6 +23,16 @@ export async function aileModelleri(supabase: SupabaseClient<Database>, aileId: 
     'katalog_model',
     supabase.from('katalog_model').select(secim(MODEL_OZET_KOLONLARI)).eq('aile_id', aileId).eq('durum', YAYINDA).order('sku'),
   )
+}
+
+/**
+ * Verilen SKU'lardan yayında olanlar, TEK toplu okuma (URN-346: ölçü tablosu başka seride duran kardeş modelleri de içerir). Dönmeyen SKU yayında
+ * değildir (taslak ya da yok). Boş girdi sorgu atmaz.
+ */
+export async function yayindakiSkular(supabase: SupabaseClient<Database>, skular: readonly string[]): Promise<string[]> {
+  if (skular.length === 0) return []
+  const satirlar = await listeOku('katalog_model', supabase.from('katalog_model').select(secim(MODEL_SKU_KOLONLARI)).in('sku', [...skular]).eq('durum', YAYINDA))
+  return satirlar.map((s) => s.sku)
 }
 
 /** SKU (kanonik, büyük harf) ile model; ürün sayfası alanlarının tamamı. Boş SKU sorgu atmaz. */

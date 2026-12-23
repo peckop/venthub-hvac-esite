@@ -16,7 +16,7 @@ import type { AileIcerik } from './aile-icerik'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
-import { olcuCizimiOku, type OlcuCizimi } from './olcu-cizimi'
+import { olcuCizimiOku, olcuyuYayindakilereSuz, type OlcuCizimi } from './olcu-cizimi'
 import { seriKaydiOku, type SeriKaydi } from './seri-kaydi'
 import { kasaBolumleri, type KasaBolumu } from './kasa-bolumu'
 import { sayfaAtfiniAyikla } from './sayfa-atfi'
@@ -72,6 +72,12 @@ export interface SeriYukleyicileri {
    * fırlatılır; eğrisi olmayan model için satır yoktur.
    */
   seriEgriKademeleri(modelIdleri: readonly string[], dil: Dil): Promise<readonly ModelEgriKademesi[]>
+  /**
+   * Verilen SKU'lardan HERHANGİ BİR seride yayında olanlar, TEK toplu okuma (URN-346). Ölçü tablosu başka seride duran kardeş modelleri de taşır
+   * (üretici tablosu ortak); yalnız bu serinin dışında kalan sütun SKU'ları sorulur, hiç yoksa çağrılmaz. Bağlı değilse yalnız bu serinin modelleri
+   * yayındadır. Dönmeyen SKU yayında değildir; okuma hatası fırlatılır.
+   */
+  yayindakiSkular?(skular: readonly string[]): Promise<readonly string[]>
 }
 
 /** Eğri okumasının satırı: kademe alanları (ham `egri_pq` dahil) + hangi modele ait olduğu. */
@@ -534,6 +540,14 @@ export async function seriSayfasi(
   const turKonumu = kategoriler[kategoriler.length - 1]
   const tur: SeriTuru | null = turOzeti({ tur: turKonumu, kategoriId: hedef?.id, seriler, benId: aile.id, dil })
 
+  // Ölçü tablosu (URN-346): yalnız yayındaki modellerin sütunu. Bu serinin modelleri yayındadır; serinin dışında kalan sütun SKU'ları (başka seride duran
+  // kardeş modeller) için tek toplu okuma, yalnız böyle bir SKU varken.
+  const olcuHam = olcuCizimiOku(aile.olcu_cizimi, dil)
+  const seriSkulari = new Set(sirali.map((m) => m.sku))
+  const disSkular = olcuHam === null ? [] : olcuHam.modeller.map((m) => m.kod).filter((kod) => !seriSkulari.has(kod))
+  const baskaSeridekiler = disSkular.length > 0 && y.yayindakiSkular !== undefined ? await y.yayindakiSkular(disSkular) : []
+  const olcu = olcuyuYayindakilereSuz(olcuHam, new Set([...seriSkulari, ...baskaSeridekiler]))
+
   const sonuc: SeriSayfasi = {
     ad,
     adres,
@@ -554,7 +568,7 @@ export async function seriSayfasi(
         : { sku: egriModeli.sku, ad: egriModeli.ad, ...(egriOlcusu?.cap === null || egriOlcusu?.cap === undefined ? {} : { cap: egriOlcusu.cap }), kademeler: egriModeli.egri },
     ailedekiler: ustAile === null ? [] : otekiSeriler(ustSeriler, aile.id, sayilar, dil),
     tur,
-    olcu: olcuCizimiOku(aile.olcu_cizimi, dil),
+    olcu,
     kayit: buSerininKaydi(seriKaydiOku(aile.seri_kaydi, dil), aile.kod),
     kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
     katalogSayfasiVar: aile.kod != null && ustIcerik?.katalogModu?.sayfa[aile.kod] !== undefined,
