@@ -37,7 +37,7 @@ const ICERIK: GrupIcerigi = {
   ],
   sss: [{ soru: 'Hangi fanı seçmeliyim?', cevap: 'Debi ve basınca bakın.' }],
 }
-const VERI: GrupSayfaVerisi = { icerik: ICERIK, agac: { dugumler: [], bulunulan: '' }, bulucu: null }
+const VERI: GrupSayfaVerisi = { icerik: ICERIK, agac: { dugumler: [], bulunulan: '' }, bulucu: null, adres: '/tr/urunler/fanlar' }
 
 /** Adres sorgusu (`?marka=`): markalar sayfasındaki grup çipinin hedefi (MK-10). */
 const sorgu = vi.hoisted(() => ({ deger: '' }))

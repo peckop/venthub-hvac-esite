@@ -12,12 +12,14 @@ import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { suzgecGruplari, type TurSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi'
 import { turBulucuMetni, turMetniDilden, turSayfaMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
 import { turSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi-yukle'
+import { koleksiyonVerisi, konumYoluVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
 import { TUR_YUKLEYICILERI } from '@/lib/katalog/sayfa/tur-sayfasi-yukleyiciler'
 import { LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { sozluk } from '@/i18n'
 import { rotaAdresi } from '@/lib/rota'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { SayfaKabi } from './liste-bolumleri'
+import { YapisalVeri } from './yapisal-veri'
 import { TurKapak, TurSerit } from './tur-serit'
 import { TurEtkilesim, TurFark, TurSirada } from './tur-istemci'
 
@@ -184,13 +186,21 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
   const yaprak = grup !== null && yaprakKokMu(grup)
   const grupHalkasi = grup === null || yaprak ? [] : [{ ad: grup.ad, ...(grup.href === undefined ? {} : { href: grup.href }) }]
 
+  const konum = [{ ad: sz['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, ...grupHalkasi, { ad: veri.ad }].filter((k) => k.ad !== '')
+
   return (
     <SayfaKabi tur="kategori" telefonBitisik>
+      <YapisalVeri
+        dugumler={[
+          koleksiyonVerisi({ ad: veri.ad, adres: veri.adres, ogeler: veri.seriler.map((s) => ({ ad: s.ad, ...(s.href === undefined ? {} : { adres: s.href }) })) }),
+          konumYoluVerisi(konum, veri.adres),
+        ]}
+      />
       {/* TR-17…20 (kabul turu A): kırıntı satırı ağacın ÜSTÜNDE ve sayfa içeriği kadar geniştir (prototip x=40); önceden içerik sütununun içindeydi (x=332).
           Yapışkan şeridin üst kutusu sayfa sütunudur (TSR-182). */}
       <TurSerit
         ad={veri.ad}
-        konum={[{ ad: sz['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, ...grupHalkasi, { ad: veri.ad }].filter((k) => k.ad !== '')}
+        konum={konum}
         geri={grup === null || yaprak ? { ad: urunlerAdi, ...urunlerBag } : { ad: grup.ad, ...(grup.href === undefined ? {} : { href: grup.href }) }}
         urunlerAdi={m.urunler}
         modellerAdi={m.modeller}

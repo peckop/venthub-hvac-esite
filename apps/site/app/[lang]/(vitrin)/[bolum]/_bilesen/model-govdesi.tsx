@@ -31,6 +31,8 @@ import { ModelSirada } from './model-sirada'
 import { ModelSeriListesi } from './model-seri-listesi'
 import { ModelSonGez } from './model-son-gez'
 import { SayfaKabi } from './liste-bolumleri'
+import { YapisalVeri } from './yapisal-veri'
+import { konumYoluVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
 
 /**
  * Model (ürün) sayfası gövdesi (TSR-150, şartname MD-1..57'nin URUN payı; prototip `templates/urun/Urun.dc.html`). Sayfa dosyası yalnız
@@ -245,8 +247,12 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
     },
   )
 
+  const yapisalKonum = [{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, ...veri.konum]
+
   return (
     <SayfaKabi tur="urun">
+      {/* URN-349: yalnız BreadcrumbList; Product/Offer yok (sepet kapalı, cetvel §2, URN-138). */}
+      <YapisalVeri dugumler={[konumYoluVerisi(yapisalKonum, veri.adresler[dil] ?? '')]} />
       <ModelSonGez veri={veri} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
         <ModelKapagi
@@ -264,7 +270,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           {...(capCipi === undefined ? {} : { capCipi })}
           {...(egriVar ? { egriBolumu: bolumKimligi.egri } : {})}
           {...(wa === undefined ? {} : { wa })}
-          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, ...veri.konum]}
+          konum={yapisalKonum}
           geri={{ ad: urunlerAdi, ...urunlerBag }}
           bolumler={bolumler}
           metin={kapakMetni(dil)}
