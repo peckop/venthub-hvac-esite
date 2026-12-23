@@ -106,7 +106,7 @@
 /en/products/avens-qe-b-i-k90-r-2r-bathroom-fan-p-ave-11566
 /en/products/avens-qe-b-i-k90-r-bathroom-fan-p-ave-11564
 /en/products/avens-qe-b-i-k90-s-2r-bathroom-fan-p-ave-11568
-/en/products/avens-qe-b-i-k90-s-2r-bathroom-fan-p-ave-11569
+/en/products/avens-qe-b-i-k90-s-2l-bathroom-fan-p-ave-11569
 /en/products/avens-qe-b-i-k90-s-bathroom-fan-p-ave-11565
 /en/products/avens-qe-b-i-vk90-bathroom-fan-p-ave-11562
 /en/products/avens-qe-b-m-bathroom-fan-p-ave-11561
@@ -395,13 +395,11 @@
 /en/products/vortice-ca-100-md-e-w-p-vrt-16120
 /en/products/vortice-ca-100-md-inline-duct-fan-383pa-340m3h-p-vrt-16107
 /en/products/vortice-ca-100-v0-d-p-vrt-16008
-/en/products/vortice-ca-100-v0-d-p-vrt-16034
 /en/products/vortice-ca-125-es-p-vrt-16201
 /en/products/vortice-ca-125-md-e-rf-p-vrt-16141
 /en/products/vortice-ca-125-md-e-w-p-vrt-16121
 /en/products/vortice-ca-125-md-inline-duct-fan-363pa-450m3h-p-vrt-16108
 /en/products/vortice-ca-125-v0-d-p-vrt-16018
-/en/products/vortice-ca-125-v0-d-p-vrt-16044
 /en/products/vortice-ca-150-es-p-vrt-16203
 /en/products/vortice-ca-150-md-e-rf-p-vrt-16183
 /en/products/vortice-ca-150-md-e-w-p-vrt-16133
@@ -411,7 +409,6 @@
 /en/products/vortice-ca-150-q-md-e-w-p-vrt-16122
 /en/products/vortice-ca-150-q-md-inline-duct-fan-343pa-500m3h-p-vrt-16109
 /en/products/vortice-ca-150-v0-d-p-vrt-16028
-/en/products/vortice-ca-150-v0-d-p-vrt-16054
 /en/products/vortice-ca-160-es-p-vrt-16204
 /en/products/vortice-ca-160-md-e-rf-p-vrt-16184
 /en/products/vortice-ca-160-md-e-w-p-vrt-16134
@@ -421,7 +418,6 @@
 /en/products/vortice-ca-200-md-inline-duct-fan-471pa-1050m3h-p-vrt-16155
 /en/products/vortice-ca-200-v0-e-p-vrt-16038
 /en/products/vortice-ca-200-v0-q-p-vrt-16035
-/en/products/vortice-ca-200-v0-q-p-vrt-16064
 /en/products/vortice-ca-250-es-p-vrt-16206
 /en/products/vortice-ca-250-md-e-rf-p-vrt-16186
 /en/products/vortice-ca-250-md-e-w-p-vrt-16136
@@ -1479,7 +1475,7 @@
 /tr/urunler/avens-qe-b-i-k90-r-2r-banyo-aspiratoru-p-ave-11566
 /tr/urunler/avens-qe-b-i-k90-r-banyo-aspiratoru-p-ave-11564
 /tr/urunler/avens-qe-b-i-k90-s-2r-banyo-aspiratoru-p-ave-11568
-/tr/urunler/avens-qe-b-i-k90-s-2r-banyo-aspiratoru-p-ave-11569
+/tr/urunler/avens-qe-b-i-k90-s-2l-banyo-aspiratoru-p-ave-11569
 /tr/urunler/avens-qe-b-i-k90-s-banyo-aspiratoru-p-ave-11565
 /tr/urunler/avens-qe-b-i-vk90-banyo-aspiratoru-p-ave-11562
 /tr/urunler/avens-qe-b-kasa
@@ -1768,13 +1764,11 @@
 /tr/urunler/vortice-ca-100-md-e-w-p-vrt-16120
 /tr/urunler/vortice-ca-100-md-kanal-tipi-fan-383pa-340m3h-p-vrt-16107
 /tr/urunler/vortice-ca-100-v0-d-p-vrt-16008
-/tr/urunler/vortice-ca-100-v0-d-p-vrt-16034
 /tr/urunler/vortice-ca-125-es-p-vrt-16201
 /tr/urunler/vortice-ca-125-md-e-rf-p-vrt-16141
 /tr/urunler/vortice-ca-125-md-e-w-p-vrt-16121
 /tr/urunler/vortice-ca-125-md-kanal-tipi-fan-363pa-450m3h-p-vrt-16108
 /tr/urunler/vortice-ca-125-v0-d-p-vrt-16018
-/tr/urunler/vortice-ca-125-v0-d-p-vrt-16044
 /tr/urunler/vortice-ca-150-es-p-vrt-16203
 /tr/urunler/vortice-ca-150-md-e-rf-p-vrt-16183
 /tr/urunler/vortice-ca-150-md-e-w-p-vrt-16133
@@ -1784,7 +1778,6 @@
 /tr/urunler/vortice-ca-150-q-md-e-w-p-vrt-16122
 /tr/urunler/vortice-ca-150-q-md-kanal-tipi-fan-343pa-500m3h-p-vrt-16109
 /tr/urunler/vortice-ca-150-v0-d-p-vrt-16028
-/tr/urunler/vortice-ca-150-v0-d-p-vrt-16054
 /tr/urunler/vortice-ca-160-es-p-vrt-16204
 /tr/urunler/vortice-ca-160-md-e-rf-p-vrt-16184
 /tr/urunler/vortice-ca-160-md-e-w-p-vrt-16134
@@ -1794,7 +1787,6 @@
 /tr/urunler/vortice-ca-200-md-kanal-tipi-fan-471pa-1050m3h-p-vrt-16155
 /tr/urunler/vortice-ca-200-v0-e-p-vrt-16038
 /tr/urunler/vortice-ca-200-v0-q-p-vrt-16035
-/tr/urunler/vortice-ca-200-v0-q-p-vrt-16064
 /tr/urunler/vortice-ca-250-es-p-vrt-16206
 /tr/urunler/vortice-ca-250-md-e-rf-p-vrt-16186
 /tr/urunler/vortice-ca-250-md-e-w-p-vrt-16136

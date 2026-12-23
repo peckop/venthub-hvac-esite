@@ -6110,15 +6110,6 @@
    "gorselKaynak": "model",
    "fotografTuru": "seri-foto"
   },
-  "VRT-16034": {
-   "tr": "/tr/urunler/vortice-ca-100-v0-d-p-vrt-16034",
-   "en": "/en/products/vortice-ca-100-v0-d-p-vrt-16034",
-   "aile": "vortice-ca-v0",
-   "durum": "uretildi · aile-db-de-yok",
-   "gorsel": "https://medya.venthub.com.tr/vortice-ca-v0/VRT-16034.webp",
-   "gorselKaynak": "model",
-   "fotografTuru": "seri-foto"
-  },
   "VRT-16035": {
    "tr": "/tr/urunler/vortice-ca-200-v0-q-p-vrt-16035",
    "en": "/en/products/vortice-ca-200-v0-q-p-vrt-16035",
@@ -6152,33 +6143,6 @@
    "aile": "vortice-ca-v0",
    "durum": "uretildi · aile-db-de-yok",
    "gorsel": "https://medya.venthub.com.tr/vortice-ca-v0/VRT-16041.webp",
-   "gorselKaynak": "model",
-   "fotografTuru": "seri-foto"
-  },
-  "VRT-16044": {
-   "tr": "/tr/urunler/vortice-ca-125-v0-d-p-vrt-16044",
-   "en": "/en/products/vortice-ca-125-v0-d-p-vrt-16044",
-   "aile": "vortice-ca-v0",
-   "durum": "uretildi · aile-db-de-yok",
-   "gorsel": "https://medya.venthub.com.tr/vortice-ca-v0/VRT-16044.webp",
-   "gorselKaynak": "model",
-   "fotografTuru": "seri-foto"
-  },
-  "VRT-16054": {
-   "tr": "/tr/urunler/vortice-ca-150-v0-d-p-vrt-16054",
-   "en": "/en/products/vortice-ca-150-v0-d-p-vrt-16054",
-   "aile": "vortice-ca-v0",
-   "durum": "uretildi · aile-db-de-yok",
-   "gorsel": "https://medya.venthub.com.tr/vortice-ca-v0/VRT-16054.webp",
-   "gorselKaynak": "model",
-   "fotografTuru": "seri-foto"
-  },
-  "VRT-16064": {
-   "tr": "/tr/urunler/vortice-ca-200-v0-q-p-vrt-16064",
-   "en": "/en/products/vortice-ca-200-v0-q-p-vrt-16064",
-   "aile": "vortice-ca-v0",
-   "durum": "uretildi · aile-db-de-yok",
-   "gorsel": "https://medya.venthub.com.tr/vortice-ca-v0/VRT-16064.webp",
    "gorselKaynak": "model",
    "fotografTuru": "seri-foto"
   },
@@ -11893,8 +11857,8 @@
    "fotografTuru": "seri-foto"
   },
   "AVE-11569": {
-   "tr": "/tr/urunler/avens-qe-b-i-k90-s-2r-banyo-aspiratoru-p-ave-11569",
-   "en": "/en/products/avens-qe-b-i-k90-s-2r-bathroom-fan-p-ave-11569",
+   "tr": "/tr/urunler/avens-qe-b-i-k90-s-2l-banyo-aspiratoru-p-ave-11569",
+   "en": "/en/products/avens-qe-b-i-k90-s-2l-bathroom-fan-p-ave-11569",
    "aile": "avens-qe-b-kasa",
    "durum": "uretildi · katalogdan, DB kaydı yok",
    "konumSeri": "vortice-vort-quadro-evo",
@@ -14393,7 +14357,7 @@
   "kategori": 33,
   "aileSayfa": 17,
   "seri": 104,
-  "model": 1307,
+  "model": 1303,
   "mekan": 11,
   "mekanSayfa": 10,
   "bina": 5,
@@ -14824,6 +14788,14 @@
   [
    "/en/faq",
    "/en/support#faq"
+  ],
+  [
+   "/tr/urunler/avens-qe-b-i-k90-s-2r-banyo-aspiratoru-p-ave-11569",
+   "/tr/urunler/avens-qe-b-i-k90-s-2l-banyo-aspiratoru-p-ave-11569"
+  ],
+  [
+   "/en/products/avens-qe-b-i-k90-s-2r-bathroom-fan-p-ave-11569",
+   "/en/products/avens-qe-b-i-k90-s-2l-bathroom-fan-p-ave-11569"
   ]
  ]
 }
