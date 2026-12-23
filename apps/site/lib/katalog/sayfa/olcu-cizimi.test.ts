@@ -72,6 +72,19 @@ describe('olcuCizimiOku', () => {
     expect(olcuCizimiOku([])).toBeNull()
   })
 
+  it('olcuYeri: cizim ise tablo verisi atılır, çizim kalır; tablo ve alan yoksa bugünkü davranış; bozuk değer yok sayılır', () => {
+    const cizim = olcuCizimiOku({ ...HAM, olcuYeri: 'cizim' })
+    expect(cizim?.olcuYeri).toBe('cizim')
+    expect(cizim?.harf).toEqual([])
+    expect(cizim?.modeller).toEqual([])
+    expect(cizim?.cizimler).toHaveLength(2)
+    expect(olcuCizimiOku({ ...HAM, olcuYeri: 'tablo' })?.modeller).toHaveLength(2)
+    expect(olcuCizimiOku({ ...HAM, olcuYeri: 'tablo' })?.olcuYeri).toBe('tablo')
+    expect(olcuCizimiOku(HAM)?.olcuYeri).toBeUndefined()
+    expect(olcuCizimiOku({ ...HAM, olcuYeri: 'baska' })?.olcuYeri).toBeUndefined()
+    expect(olcuCizimiOku({ ...HAM, olcuYeri: 'cizim', cizim: [] })).toBeNull()
+  })
+
   it('birim yoksa mm', () => {
     expect(olcuCizimiOku({ harf: ['A'], olcu: { K: { A: 1 } } })?.birim).toBe('mm')
   })

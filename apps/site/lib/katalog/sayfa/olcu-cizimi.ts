@@ -40,6 +40,11 @@ export interface OlcuCizimi {
   cizimler: readonly OlcuCizimiGorseli[]
   /** "belge, s.59, 63" biçiminde tek satır; kaynak yoksa `undefined`. */
   kaynak?: string
+  /**
+   * Ölçü değerlerinin yeri (`olcuYeri`, prototip `olcu-cizimi-dizin.json`): `'cizim'` = değerler çizimin ÜSTÜNDE yazılı, ölçü tablosu çizilmez (harf ve model boş döner,
+   * not `ds.olcu-notu-cizimde`); `'tablo'` ya da alan yok = bugünkü davranış.
+   */
+  olcuYeri?: 'cizim' | 'tablo'
 }
 
 const nokta = (v: unknown): readonly [number, number] | null => {
@@ -134,7 +139,8 @@ export function olcuCizimiOku(ham: unknown, dil: Dil = 'tr'): OlcuCizimi | null 
       })
     }
   }
-  const tabloVar = harf.length > 0 && modeller.length > 0
+  const olcuYeri = ham.olcuYeri === 'cizim' || ham.olcuYeri === 'tablo' ? ham.olcuYeri : undefined
+  const tabloVar = olcuYeri !== 'cizim' && harf.length > 0 && modeller.length > 0
   if (!tabloVar && cizimler.length === 0) return null
   const k = kayit(ham.kaynak) ? ham.kaynak : null
   // KTL-223: İngilizce sayfada isteğe bağlı `belge_en` ve `sayfa_en` (ayrı, bağımsız alanlar) varsa onlar; boş ya da yoksa Türkçe alan aynen kalır. TR'de hiç okunmaz.
@@ -153,6 +159,7 @@ export function olcuCizimiOku(ham: unknown, dil: Dil = 'tr'): OlcuCizimi | null 
     modeller: tabloVar ? modeller : [],
     cizimler,
     ...(kaynak === undefined ? {} : { kaynak }),
+    ...(olcuYeri === undefined ? {} : { olcuYeri }),
   }
 }
 

@@ -542,7 +542,13 @@ export function teknikTablosu(model: KatalogModel, sozluk: OzellikSozlugu, dil: 
 /** Serinin ölçü çizimini bu modele daraltır; çizim, harf ya da modelin kaydı yoksa `null`. */
 function modelOlcusu(ham: unknown, sku: string, dil: Dil): OlcuCizimi | null {
   const o = olcuCizimiOku(ham, dil)
-  if (o === null || o.harf.length === 0) return null
+  if (o === null) return null
+  // Değerleri çizimin üstünde yazılı seri (`olcuYeri: 'cizim'`): tablo yok, yalnız modelin çizimi; çizim yoksa bugünkü satırlar kalır.
+  if (o.olcuYeri === 'cizim') {
+    const yalnizCizim = modelCizimleri(o, sku)
+    return yalnizCizim.length === 0 ? null : { ...o, harf: [], modeller: [], cizimler: yalnizCizim }
+  }
+  if (o.harf.length === 0) return null
   const kayit = o.modeller.find((m) => m.kod === sku)
   const cizimler = modelCizimleri(o, sku)
   if (kayit === undefined || cizimler.length === 0 || !o.harf.some((h) => kayit.degerler[h] != null)) return null

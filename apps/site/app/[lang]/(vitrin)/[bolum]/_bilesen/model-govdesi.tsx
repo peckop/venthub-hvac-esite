@@ -208,7 +208,8 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const teknikVar = bolumler.some((b) => b.id === bolumKimligi.teknik)
   // MD-31/32: serinin çizimi bu modele daraltılmışsa çizim + harf çipleri + ölçü tablosu (seri sayfasıyla aynı bileşen); yoksa bugünkü satırlar.
   // MD-31 (prototip `Urun.dc.html`): çizim varsa başlık altı notu "Ölçüler mm; harfler yandaki çizimde", yalnız değer satırları varsa "Ölçüler mm cinsinden".
-  const olcuNotu = veri.olcu !== undefined ? s['ds.olcu-notu'] : s['ds.olcu-notu-mm']
+  // Prototip `Urun.dc.html:149`: ölçüsü çizimin üstünde yazılı seride (`olcuYeri === 'cizim'`) tablo yok, not "Ölçüler mm; değerler çizimin üstünde".
+  const olcuNotu = veri.olcu === undefined ? s['ds.olcu-notu-mm'] : veri.olcu.olcuYeri === 'cizim' ? s['ds.olcu-notu-cizimde'] : s['ds.olcu-notu']
   const olcuGovdesi =
     veri.olcu !== undefined ? (
       <SeriOlcu
