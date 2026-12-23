@@ -5,8 +5,9 @@ import { TASLAK_BULUCU_VERISI } from '@/lib/katalog/sayfa/grup-bulucu-veri'
 import { bulucuMetni } from '@/lib/katalog/sayfa/grup-metin'
 import { bulucuHesapla } from '@/lib/katalog/sayfa/grup-bulucu'
 import { kokBulucuPaketi, kokBulucuProps } from '@/lib/katalog/sayfa/kok-bulucu'
-import { ihtDOku, KokBulucu, markalariOku, secimiCoz, secimiKodla } from './kok-bulucu'
+import { ihtDOku, KokBulucu, markaSayimi, markalariOku, secimiCoz, secimiKodla } from './kok-bulucu'
 import { agirSifirla } from './kok-bulucu-yukle'
+import { KokAltSatir, KokSayimSaglayici } from './kok-sayim'
 import type { KokBulucuAgirVeri, KokBulucuSayfaVerisi } from './kok-bulucu-veri'
 
 /**
@@ -165,6 +166,29 @@ describe('KokBulucu', () => {
     expect(container.querySelector('[data-marka-suz]')).toBeNull()
     expect(window.location.hash).toBe('')
     expect(screen.getByTestId('grup-kartlari')).toBeTruthy()
+  })
+
+  it('URN-317: marka süzgecinde başlık altı "N grup · M model" süzülmüş modellerden yeniden hesaplanır; süzgeç kalkınca varsayılan sunucu metni döner', async () => {
+    window.history.replaceState(null, '', '/tr/urunler#marka=vortice')
+    const v = veri(3)
+    const { container } = render(
+      <KokSayimSaglayici>
+        <p data-testid="alt-satir"><KokAltSatir varsayilan="2 ürün grubu · 5 model" sablon="{g} ürün grubu · {n} model" yerel="tr-TR" /></p>
+        <KokBulucu veri={v} bulucuMetin={METIN} kartMetin={KART} yerel="tr-TR" markaMetin={MARKA_METNI} durumMetin={{ yukleniyor: 'Yükleniyor', hata: 'Model verisi okunamadı', yeniden: 'Yeniden dene' }} varsayilan={<p data-testid="grup-kartlari">gruplar</p>} />
+      </KokSayimSaglayici>,
+    )
+    await bekle()
+    // Vortice yalnız B1 (Konut): bir grup, bir model; boş kalan Ticari grup sayılmaz.
+    await waitFor(() => expect(screen.getByTestId('alt-satir').textContent).toBe('1 ürün grubu · 1 model'))
+    fireEvent.click(container.querySelector('[data-marka-suz] button') as Element)
+    await waitFor(() => expect(screen.getByTestId('alt-satir').textContent).toBe('2 ürün grubu · 5 model'))
+  })
+
+  it('markaSayimi: modeli olmayan grup ve tür sayılmaz', () => {
+    const gruplar = [{ id: 'g1' }, { id: 'g2' }] as KokBulucuAgirVeri['gruplar']
+    const turler = [{ id: 't1', grupId: 'g1' }, { id: 't2', grupId: 'g1' }, { id: 't3', grupId: 'g2' }] as KokBulucuAgirVeri['turler']
+    expect(markaSayimi(gruplar, turler, { t1: 2, t2: 3 })).toEqual({ grup: 1, model: 5 })
+    expect(markaSayimi(gruplar, turler, {})).toEqual({ grup: 0, model: 0 })
   })
 
   it('debi koşulu (~debi.500): en yüksek debisi 500 ve üstü modeller; debi çipi yazılır, ham koşul her modeli uyan saymaz (E3)', async () => {

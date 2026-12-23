@@ -14,6 +14,7 @@ import { markaAnahtari, markalariOku } from '@/lib/katalog/sayfa/marka-adres'
 import { agirAbone, agirAnlik, agirYukle } from './kok-bulucu-yukle'
 import type { KokBulucuAgirVeri, KokBulucuSayfaVerisi, KokUrunu } from './kok-bulucu-veri'
 import { BULUCU_STILI } from './grup-bulucu'
+import { useKokSayimYay } from './kok-sayim'
 
 /**
  * Ürünler kökü "Ürün bulucu" ve sonuç bölümleri (URN-314, UK-9..11, 18, 21; prototip `Urunler.dc.html:20-24`, `katalog.js` `bulucu.kurIs`). Grup
@@ -179,6 +180,8 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, dur
   const debiVar = secim.c?.['debi'] != null
   const bos = secimVar && uyanlar.length === 0
   const turBy = React.useMemo(() => new Map(agirVeri.turler.map((t) => [t.id, t])), [agirVeri.turler])
+  // Başlık altı "N grup · M model" satırı (URN-317, prototip Urunler.dc.html:55-57): yalnız marka süzgeci varken grup ve model sayısı süzülmüş modellerden yeniden hesaplanır; boş grup sayılmaz.
+  useKokSayimYay(yalnizMarka && hazir ? markaSayimi(agirVeri.gruplar, agirVeri.turler, sayilar) : null)
   const doldur = (sablon: string | undefined, d: Record<string, string>): string => Object.entries(d).reduce((m, [a, v]) => m.split(`{${a}}`).join(v), sablon ?? '')
   const markaKaldir = () => {
     const url = new URL(window.location.href)
@@ -289,6 +292,20 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, dur
 }
 
 /** Marka süzgeci varken grup kartları: yalnız o markanın modeli olan gruplar, sayılar süzülmüş; tür bağlantıları `#marka=` taşır (UK-26). */
+/** Marka süzgecindeki grup ve model sayısı: modeli olan türleri olan gruplar (`MarkaGrupKartlari` ile aynı kural). */
+export function markaSayimi(gruplar: KokBulucuAgirVeri['gruplar'], turler: KokBulucuAgirVeri['turler'], sayilar: Record<string, number>): { grup: number; model: number } {
+  let grup = 0
+  let model = 0
+  for (const g of gruplar) {
+    const n = turler.reduce((s, t) => (t.grupId === g.id ? s + (sayilar[t.id] ?? 0) : s), 0)
+    if (n > 0) {
+      grup += 1
+      model += n
+    }
+  }
+  return { grup, model }
+}
+
 function MarkaGrupKartlari({ gruplar, turler, sayilar, markalar, baslik, mobil, kartMetin, yerel }: { gruplar: KokBulucuAgirVeri['gruplar']; turler: KokBulucuAgirVeri['turler']; sayilar: Record<string, number>; markalar: string[]; baslik: string; mobil: boolean; kartMetin: Record<string, string>; yerel: string }) {
   const parca = `#marka=${markalar.map(encodeURIComponent).join(',')}`
   const markali = (href: string | undefined): string | undefined => (href === undefined ? undefined : `${href.split('#')[0] ?? href}${parca}`)
