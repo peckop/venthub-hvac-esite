@@ -24,51 +24,26 @@ const ISTISNA: Readonly<Record<string, string>> = {
   size_b_mm: 'Ölçü B: aynı',
   size_c_mm: 'Ölçü C: aynı',
   size_d_mm: 'Ölçü D: aynı',
+  height_mm: 'Ünite yüksekliği: "Ölçüler" bölümünde adlı ölçü satırı (model-sayfasi.ts adliOlculer)',
+  width_mm: 'Ünite genişliği: aynı',
+  length_mm: 'Ünite uzunluğu: aynı',
+  connection_height_mm: 'Bağlantı yüksekliği: aynı',
+  connection_width_mm: 'Bağlantı genişliği: aynı',
   max_voltage_v: 'Gerilim aralığı: voltage_v yoksa teknikDegerleri onu voltage_v satırına ("220–240 V") katlar (gerilim-araligi.ts)',
   min_voltage_v: 'Gerilim aralığı: voltage_v yoksa teknikDegerleri onu voltage_v satırına ("220–240 V") katlar (gerilim-araligi.ts)',
+  wiring: 'Bağlantı şeması kodu: iç kayıt, müşteriye anlamlı bir büyüklük değil (OPS hükmü 23 Aralık 2026)',
+  drive_code: 'Sürücü kodu: iç kayıt kodu (OPS hükmü 23 Aralık 2026)',
+  enclosure_class: 'Muhafaza sınıfı kodu: iç kayıt (OPS hükmü 23 Aralık 2026); koruma bilgisi ip_rating satırında',
+  enclosure_size: 'Muhafaza boyutu kodu: iç kayıt (OPS hükmü 23 Aralık 2026)',
+  number_of_blades: 'Kanat sayısı: OPS hükmü 23 Aralık 2026 ile tabloda yok (pervane çapı ayrı satır)',
 }
 
 /**
- * KARAR BEKLEYEN: değer canlıda var, tablo satırı yok, ve bunun doğru olup olmadığına URUN karar vermedi (OPS'a raporlandı, 23 Aralık 2026).
- * Bu bir istisna DEĞİL borçtur: bir anahtar kapsanınca (alan eklenince) buradan SİLİNMELİ (aşağıdaki "bayat" testi zorlar); yeni anahtar buraya sessizce eklenmez.
+ * KARAR BEKLEYEN: değer canlıda var, tablo satırı yok, ve bunun doğru olup olmadığına URUN karar vermedi. Bu bir istisna DEĞİL borçtur: bir anahtar
+ * kapsanınca (alan eklenince) buradan SİLİNMELİ (aşağıdaki "bayat" testi zorlar); yeni anahtar buraya sessizce eklenmez.
+ * 23 Aralık 2026 (OPS hükmü, URN-339): tüm anahtarlar bağlandı ya da gerekçeli istisnaya taşındı; tablo boştur.
  */
-const KARAR_BEKLEYEN: Readonly<Record<string, string>> = {
-  erp_compliant: 'ErP uyumu: karşılaştır "Diğer özellikler"inde görünür, ürün sayfası tablosunda satır yok; prototipte yok',
-  has_humidistat: 'Nem sensörü varlığı: sensör/özellik rozeti mi tablo satırı mı karar yok',
-  has_timer: 'Zamanlayıcı varlığı: aynı',
-  has_bypass: 'Bypass varlığı: aynı',
-  co2_sensor: 'Sensör alanları karşılaştırmada "ayrı ele alınır"; ürün sayfasında karşılığı karar bekler',
-  pm10_sensor: 'sensör, aynı',
-  pm2_5_sensor: 'sensör, aynı',
-  relative_humidity_sensor: 'sensör, aynı',
-  temp_sensor: 'sensör, aynı',
-  voc_sensor: 'sensör, aynı',
-  atex_marking: 'ATEX işareti: yalnız atex-fans türünde "atex" alanı var; asit dayanımlı fanda veri var, satır yok',
-  atex_zone: 'ATEX bölgesi: aynı',
-  wiring: 'Bağlantı şeması: alan sözlükte yok',
-  max_total_pressure_pa: 'Toplam basınç: basinc alanı statik basıncı okur, toplam ayrı büyüklük (alan yok)',
-  permissible_motor_power_w: 'Müsaade edilen motor gücü: motorGucu alanı yalnız frekans konvertörlerinde listelenmiş',
-  noise_lpa_3m_casing_db: 'Gövde ses basıncı: ses satırı yalnız noise_lpa_3m_db / noise_level_db_a okur',
-  discharge_type: 'Atış tipi: alan sözlükte yok',
-  blade_diameter_mm: 'Pervane çapı: pervane alanı yalnız endüstriyel tavan fanlarında listelenmiş',
-  min_operating_temperature_c: 'En düşük çalışma sıcaklığı: alan sözlükte yok',
-  refrigerant_type: 'Soğutucu akışkan: alan sözlükte yok',
-  connection_height_mm: 'Bağlantı ölçüsü: ölçü bölümü yalnız size_a/b/c/d_mm okur',
-  connection_width_mm: 'aynı',
-  height_mm: 'Ünite boyutu: ölçü bölümü yalnız size_a/b/c/d_mm okur',
-  length_mm: 'aynı',
-  width_mm: 'aynı',
-  optional_heater_power_w: 'Opsiyonel ısıtıcı gücü: alan sözlükte yok',
-  motor_type: 'Motor tipi: motor alanı ısı geri kazanım ve hava perdesi listelerinde yok',
-  rpm_max: 'Devir: devir alanı ısı geri kazanım ve hava perdesi listelerinde yok',
-  airflow_speed_min_ms: 'En düşük hava hızı: havaHizi alanı yalnız en yüksek değeri okur',
-  drive_code: 'Sürücü kodu: alan sözlükte yok',
-  enclosure_class: 'Muhafaza sınıfı: alan sözlükte yok',
-  enclosure_size: 'Muhafaza boyutu: alan sözlükte yok',
-  rated_power_w: 'Konvertör anma gücü: guc alanı frekans konvertörü listesinde yok',
-  number_of_blades: 'Kanat sayısı: alan sözlükte yok',
-  reversible: 'Ters yön: alan sözlükte yok',
-}
+const KARAR_BEKLEYEN: Readonly<Record<string, string>> = {}
 
 /** Sözlükte türü olmayan tür (jet-fans) eski veritabanı gruplamasına düşer (teknikTuru null): tüm alanlar zaten tabloda, bekçi kapsamı dışı. */
 const sozlukteTurler = Object.entries(TURLER).filter(([tur]) => teknikTuru([tur]) !== null)
@@ -112,5 +87,20 @@ describe('teknik anahtar kapsam bekçisi (canlı anahtar → tür listesi satır
     expect(turler['mekanik-aksesuar']).toContain('kutup')
     expect(turler['ducted-central-hrv']).toContain('nemAlma')
     expect(kapsanmayan.filter(([, a]) => ['motor_poles', 'voltage_v', 'voltage_alt_v', 'frequency_hz', 'humidity_removed_l_24h'].includes(a))).toEqual([])
+  })
+
+  it('URN-339 hükümleri: ATEX asit dayanımlı fanda, toplam basınç, motor ve devir ısı geri kazanım ve hava perdesinde, pervane çapı kapsanır', () => {
+    const turler = teknikAlanlari.tur as Record<string, string[]>
+    expect(turler['acid-resistant-fans']).toContain('atex')
+    expect(turler['centrifugal-fans']).toContain('toplamBasinc')
+    for (const tur of ['single-room-hrv', 'ducted-central-hrv', 'unheated-air-curtains', 'electric-heated-air-curtains']) {
+      expect(turler[tur], tur).toContain('motor')
+      expect(turler[tur], tur).toContain('devir')
+    }
+    for (const tur of ['atex-fans', 'axial-industrial-fans', 'roof-fans', 'smoke-exhaust-fans']) expect(turler[tur], tur).toContain('pervane')
+    const kapsanmayanAnahtar = new Set(kapsanmayan.map(([, a]) => a))
+    for (const a of ['atex_marking', 'atex_zone', 'max_total_pressure_pa', 'blade_diameter_mm', 'motor_type', 'rpm_max', 'airflow_speed_min_ms', 'has_bypass', 'has_humidistat', 'has_timer', 'co2_sensor', 'temp_sensor', 'erp_compliant', 'reversible', 'rated_power_w', 'permissible_motor_power_w', 'discharge_type', 'refrigerant_type', 'optional_heater_power_w', 'min_operating_temperature_c', 'noise_lpa_3m_casing_db']) {
+      expect(kapsanmayanAnahtar.has(a), a).toBe(false)
+    }
   })
 })

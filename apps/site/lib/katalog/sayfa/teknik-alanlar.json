@@ -1,826 +1,91 @@
 {
-  "_kaynak": "Prototip assets/veri/teknik-alanlar-2026-11-03.json (HVAC teknik alan sözlüğü); URUN yalnız gruplar, alan adı, grup, db anahtarı ve tür listelerini alır. Güncelleme prototipten kopyalanır.",
+  "_kaynak": "Prototip assets/veri/teknik-alanlar-2026-11-03.json (HVAC teknik alan sözlüğü); URUN yalnız gruplar, alan adı, grup, db anahtarı ve tür listelerini alır. Güncelleme prototipten kopyalanır. URN-339 (OPS-832 hükmü, 23 Aralık 2026): prototipte alanı olmayan canlı anahtarlar (toplamBasinc, sesGovde, sogutucu, opsiyonelIsitici, erp, bypass, higrostat, zamanlayici, sensCo2, sensPm10, sensPm25, sensNem, sensSicaklik, sensVoc, atis, reversible, enDusukCalisma) URUN eki olarak eklendi; prototipte tanımlı alanlar (atex, pervane, motor, devir, motorGucu, guc, havaHizi) yalnız ilgili türlerin listesine yazıldı.",
   "gruplar": {
-    "performans": [
-      "Performans",
-      "Performance"
-    ],
-    "elektrik": [
-      "Elektrik",
-      "Electrical"
-    ],
-    "boyut": [
-      "Boyut ve ağırlık",
-      "Size and weight"
-    ],
-    "calisma": [
-      "Çalışma koşulu",
-      "Operating conditions"
-    ]
+    "performans": ["Performans", "Performance"],
+    "elektrik": ["Elektrik", "Electrical"],
+    "boyut": ["Boyut ve ağırlık", "Size and weight"],
+    "calisma": ["Çalışma koşulu", "Operating conditions"]
   },
   "alanlar": {
-    "debi": {
-      "tr": "Debi",
-      "en": "Airflow",
-      "grup": "performans",
-      "db": [
-        "max_delivery_m3h",
-        "nominal_delivery_m3h"
-      ],
-      "dbEs": [
-        "max_delivery_ls",
-        "min_delivery_m3h"
-      ]
-    },
-    "basinc": {
-      "tr": "Basınç",
-      "en": "Pressure",
-      "grup": "performans",
-      "db": [
-        "max_static_pressure_pa",
-        "nominal_static_pressure_pa"
-      ],
-      "dbEs": [
-        "min_static_pressure_pa"
-      ]
-    },
-    "ses": {
-      "tr": "Ses basıncı Lp",
-      "en": "Sound pressure Lp",
-      "grup": "performans",
-      "db": [
-        "noise_lpa_3m_db",
-        "noise_level_db_a"
-      ],
-      "dbEs": []
-    },
-    "sesLw": {
-      "tr": "Ses gücü LwA",
-      "en": "Sound power LwA",
-      "grup": "performans",
-      "db": [],
-      "dbEs": []
-    },
-    "devir": {
-      "tr": "Devir",
-      "en": "Speed",
-      "grup": "performans",
-      "db": [
-        "rpm_max"
-      ],
-      "dbEs": []
-    },
-    "havaHizi": {
-      "tr": "Hava hızı",
-      "en": "Air velocity",
-      "grup": "performans",
-      "db": [
-        "airflow_speed_max_ms"
-      ],
-      "dbEs": []
-    },
-    "nemAlma": {
-      "tr": "Nem alma",
-      "en": "Dehumidification",
-      "grup": "performans",
-      "db": [
-        "humidity_removed_l_24h"
-      ],
-      "dbEs": []
-    },
-    "isitma": {
-      "tr": "Isıtma gücü",
-      "en": "Heating capacity",
-      "grup": "performans",
-      "db": [
-        "heating_capacity_kw",
-      "heating_power_w"
-      ],
-      "dbEs": []
-    },
-    "esanjor": {
-      "tr": "Eşanjör verimi",
-      "en": "Exchanger efficiency",
-      "grup": "performans",
-      "db": [
-        "thermal_efficiency_pct"
-      ],
-      "dbEs": []
-    },
-    "guc": {
-      "tr": "Güç",
-      "en": "Power",
-      "grup": "elektrik",
-      "db": [
-        "max_absorbed_power_w",
-        "rated_power_w"
-      ],
-      "dbEs": []
-    },
-    "motorGucu": {
-      "tr": "Motor gücü",
-      "en": "Motor power",
-      "grup": "elektrik",
-      "db": [
-        "permissible_motor_power_w"
-      ],
-      "dbEs": []
-    },
-    "akim": {
-      "tr": "Akım",
-      "en": "Current",
-      "grup": "elektrik",
-      "db": [
-        "absorbed_current_a",
-        "max_current_a"
-      ],
-      "dbEs": []
-    },
-    "cikisAkim": {
-      "tr": "Sürekli çıkış akımı",
-      "en": "Continuous output current",
-      "grup": "elektrik",
-      "db": [
-        "rated_output_current_a"
-      ],
-      "dbEs": []
-    },
-    "gerilim": {
-      "tr": "Gerilim",
-      "en": "Voltage",
-      "grup": "elektrik",
-      "db": [
-        "voltage_v"
-      ],
-      "dbEs": []
-    },
-    "besleme": {
-      "tr": "Besleme",
-      "en": "Supply",
-      "grup": "elektrik",
-      "db": [],
-      "dbEs": [
-        "frequency_hz",
-        "frequency_alt_hz",
-        "voltage_alt_v",
-        "max_voltage_v",
-        "min_voltage_v"
-      ]
-    },
-    "faz": {
-      "tr": "Faz",
-      "en": "Phase",
-      "grup": "elektrik",
-      "db": [
-        "phase"
-      ],
-      "dbEs": []
-    },
-    "motor": {
-      "tr": "Motor",
-      "en": "Motor",
-      "grup": "elektrik",
-      "db": [
-        "motor_type"
-      ],
-      "dbEs": []
-    },
-    "kutup": {
-      "tr": "Kutup sayısı",
-      "en": "Poles",
-      "grup": "elektrik",
-      "db": [
-        "motor_poles"
-      ],
-      "dbEs": []
-    },
-    "kademe": {
-      "tr": "Hız kademesi",
-      "en": "Speed steps",
-      "grup": "elektrik",
-      "db": [
-        "number_of_speeds"
-      ],
-      "dbEs": []
-    },
-    "sec": {
-      "tr": "SEC (ortalama iklim)",
-      "en": "SEC (average climate)",
-      "grup": "elektrik",
-      "db": [
-        "sec_kwh_m2_yil"
-      ],
-      "dbEs": []
-    },
-    "cap": {
-      "tr": "Kanal çapı / ağız",
-      "en": "Duct diameter / spigot",
-      "grup": "boyut",
-      "db": [
-        "diameter_mm"
-      ],
-      "dbEs": []
-    },
-    "pervane": {
-      "tr": "Pervane çapı",
-      "en": "Impeller diameter",
-      "grup": "boyut",
-      "db": [
-        "blade_diameter_mm"
-      ],
-      "dbEs": []
-    },
-    "olcu": {
-      "tr": "Ölçüler",
-      "en": "Dimensions",
-      "grup": "boyut",
-      "db": [],
-      "dbEs": []
-    },
-    "agirlik": {
-      "tr": "Ağırlık",
-      "en": "Weight",
-      "grup": "boyut",
-      "db": [
-        "weight_kg"
-      ],
-      "dbEs": []
-    },
-    "tank": {
-      "tr": "Su haznesi",
-      "en": "Water tank",
-      "grup": "boyut",
-      "db": [
-        "tank_capacity_l"
-      ],
-      "dbEs": []
-    },
-    "montaj": {
-      "tr": "Montaj yüksekliği",
-      "en": "Mounting height",
-      "grup": "boyut",
-      "db": [
-        "mounting_height_text"
-      ],
-      "dbEs": []
-    },
-    "sicaklik": {
-      "tr": "Çalışma sıcaklığı",
-      "en": "Operating temperature",
-      "grup": "calisma",
-      "db": [
-        "max_ambient_temp_c"
-      ],
-      "dbEs": []
-    },
-    "enyuksek_calisma_sicakligi": {
-      "tr": "En yüksek çalışma sıcaklığı",
-      "en": "Maximum operating temperature",
-      "grup": "calisma",
-      "db": [
-        "max_operating_temperature_c"
-      ],
-      "dbEs": []
-    },
-    "ip": {
-      "tr": "Koruma sınıfı",
-      "en": "Protection class",
-      "grup": "calisma",
-      "db": [
-        "ip_rating"
-      ],
-      "dbEs": []
-    },
-    "yalitim": {
-      "tr": "Yalıtım / ısıl sınıf",
-      "en": "Insulation class",
-      "grup": "calisma",
-      "db": [
-        "insulation_class"
-      ],
-      "dbEs": []
-    },
-    "elkoruma": {
-      "tr": "Elektriksel koruma sınıfı",
-      "en": "Electrical protection class",
-      "grup": "calisma",
-      "db": [
-        "electrical_protection_class"
-      ],
-      "dbEs": []
-    },
-    "yangin": {
-      "tr": "Yangın sınıfı",
-      "en": "Fire rating",
-      "grup": "calisma",
-      "db": [
-        "fire_rating"
-      ],
-      "dbEs": []
-    },
-    "atex": {
-      "tr": "ATEX sınıfı",
-      "en": "ATEX class",
-      "grup": "calisma",
-      "db": [
-        "atex_marking",
-        "atex_zone"
-      ],
-      "dbEs": []
-    },
-    "filtre": {
-      "tr": "Filtre",
-      "en": "Filter",
-      "grup": "calisma",
-      "db": [
-        "filter_classes"
-      ],
-      "dbEs": []
-    },
-    "omur": {
-      "tr": "Motor ömrü",
-      "en": "Motor life",
-      "grup": "calisma",
-      "db": [
-        "motor_life_h"
-      ],
-      "dbEs": []
-    },
-    "uyumlu": {
-      "tr": "Uyumlu seriler",
-      "en": "Compatible series",
-      "grup": "calisma",
-      "db": [
-        "compatible_model"
-      ],
-      "dbEs": []
-    }
+    "debi": { "tr": "Debi", "en": "Airflow", "grup": "performans", "db": ["max_delivery_m3h", "nominal_delivery_m3h"], "dbEs": ["max_delivery_ls", "min_delivery_m3h"] },
+    "basinc": { "tr": "Basınç", "en": "Pressure", "grup": "performans", "db": ["max_static_pressure_pa", "nominal_static_pressure_pa"], "dbEs": ["min_static_pressure_pa"] },
+    "toplamBasinc": { "tr": "Azami toplam basınç", "en": "Max total pressure", "grup": "performans", "db": ["max_total_pressure_pa"], "dbEs": [] },
+    "ses": { "tr": "Ses basıncı Lp", "en": "Sound pressure Lp", "grup": "performans", "db": ["noise_lpa_3m_db", "noise_level_db_a"], "dbEs": [] },
+    "sesGovde": { "tr": "Ses basıncı Lp (gövde, 3 m)", "en": "Sound pressure Lp (casing, 3 m)", "grup": "performans", "db": ["noise_lpa_3m_casing_db"], "dbEs": [] },
+    "sesLw": { "tr": "Ses gücü LwA", "en": "Sound power LwA", "grup": "performans", "db": [], "dbEs": [] },
+    "devir": { "tr": "Devir", "en": "Speed", "grup": "performans", "db": ["rpm_max"], "dbEs": [] },
+    "havaHizi": { "tr": "Hava hızı", "en": "Air velocity", "grup": "performans", "db": ["airflow_speed_max_ms"], "dbEs": [] },
+    "nemAlma": { "tr": "Nem alma", "en": "Dehumidification", "grup": "performans", "db": ["humidity_removed_l_24h"], "dbEs": [] },
+    "isitma": { "tr": "Isıtma gücü", "en": "Heating capacity", "grup": "performans", "db": ["heating_capacity_kw", "heating_power_w"], "dbEs": [] },
+    "opsiyonelIsitici": { "tr": "Opsiyonel ısıtıcı gücü", "en": "Optional heater power", "grup": "performans", "db": ["optional_heater_power_w"], "dbEs": [] },
+    "esanjor": { "tr": "Eşanjör verimi", "en": "Exchanger efficiency", "grup": "performans", "db": ["thermal_efficiency_pct"], "dbEs": [] },
+    "sogutucu": { "tr": "Soğutucu akışkan", "en": "Refrigerant", "grup": "performans", "db": ["refrigerant_type"], "dbEs": [] },
+    "guc": { "tr": "Güç", "en": "Power", "grup": "elektrik", "db": ["max_absorbed_power_w", "rated_power_w"], "dbEs": [] },
+    "motorGucu": { "tr": "Motor gücü", "en": "Motor power", "grup": "elektrik", "db": ["permissible_motor_power_w"], "dbEs": [] },
+    "akim": { "tr": "Akım", "en": "Current", "grup": "elektrik", "db": ["absorbed_current_a", "max_current_a"], "dbEs": [] },
+    "cikisAkim": { "tr": "Sürekli çıkış akımı", "en": "Continuous output current", "grup": "elektrik", "db": ["rated_output_current_a"], "dbEs": [] },
+    "gerilim": { "tr": "Gerilim", "en": "Voltage", "grup": "elektrik", "db": ["voltage_v"], "dbEs": [] },
+    "besleme": { "tr": "Besleme", "en": "Supply", "grup": "elektrik", "db": [], "dbEs": ["frequency_hz", "frequency_alt_hz", "voltage_alt_v", "max_voltage_v", "min_voltage_v"] },
+    "faz": { "tr": "Faz", "en": "Phase", "grup": "elektrik", "db": ["phase"], "dbEs": [] },
+    "motor": { "tr": "Motor", "en": "Motor", "grup": "elektrik", "db": ["motor_type"], "dbEs": [] },
+    "kutup": { "tr": "Kutup sayısı", "en": "Poles", "grup": "elektrik", "db": ["motor_poles"], "dbEs": [] },
+    "kademe": { "tr": "Hız kademesi", "en": "Speed steps", "grup": "elektrik", "db": ["number_of_speeds"], "dbEs": [] },
+    "sec": { "tr": "SEC (ortalama iklim)", "en": "SEC (average climate)", "grup": "elektrik", "db": ["sec_kwh_m2_yil"], "dbEs": [] },
+    "cap": { "tr": "Kanal çapı / ağız", "en": "Duct diameter / spigot", "grup": "boyut", "db": ["diameter_mm"], "dbEs": [] },
+    "pervane": { "tr": "Pervane çapı", "en": "Impeller diameter", "grup": "boyut", "db": ["blade_diameter_mm"], "dbEs": [] },
+    "olcu": { "tr": "Ölçüler", "en": "Dimensions", "grup": "boyut", "db": [], "dbEs": [] },
+    "agirlik": { "tr": "Ağırlık", "en": "Weight", "grup": "boyut", "db": ["weight_kg"], "dbEs": [] },
+    "tank": { "tr": "Su haznesi", "en": "Water tank", "grup": "boyut", "db": ["tank_capacity_l"], "dbEs": [] },
+    "montaj": { "tr": "Montaj yüksekliği", "en": "Mounting height", "grup": "boyut", "db": ["mounting_height_text"], "dbEs": [] },
+    "sicaklik": { "tr": "Çalışma sıcaklığı", "en": "Operating temperature", "grup": "calisma", "db": ["max_ambient_temp_c"], "dbEs": [] },
+    "enDusukCalisma": { "tr": "En düşük çalışma sıcaklığı", "en": "Minimum operating temperature", "grup": "calisma", "db": ["min_operating_temperature_c"], "dbEs": [] },
+    "enyuksek_calisma_sicakligi": { "tr": "En yüksek çalışma sıcaklığı", "en": "Maximum operating temperature", "grup": "calisma", "db": ["max_operating_temperature_c"], "dbEs": [] },
+    "ip": { "tr": "Koruma sınıfı", "en": "Protection class", "grup": "calisma", "db": ["ip_rating"], "dbEs": [] },
+    "yalitim": { "tr": "Yalıtım / ısıl sınıf", "en": "Insulation class", "grup": "calisma", "db": ["insulation_class"], "dbEs": [] },
+    "elkoruma": { "tr": "Elektriksel koruma sınıfı", "en": "Electrical protection class", "grup": "calisma", "db": ["electrical_protection_class"], "dbEs": [] },
+    "yangin": { "tr": "Yangın sınıfı", "en": "Fire rating", "grup": "calisma", "db": ["fire_rating"], "dbEs": [] },
+    "atex": { "tr": "ATEX sınıfı", "en": "ATEX class", "grup": "calisma", "db": ["atex_marking", "atex_zone"], "dbEs": [] },
+    "filtre": { "tr": "Filtre", "en": "Filter", "grup": "calisma", "db": ["filter_classes"], "dbEs": [] },
+    "omur": { "tr": "Motor ömrü", "en": "Motor life", "grup": "calisma", "db": ["motor_life_h"], "dbEs": [] },
+    "erp": { "tr": "ErP uyumu", "en": "ErP compliance", "grup": "calisma", "db": ["erp_compliant"], "dbEs": [] },
+    "atis": { "tr": "Atış yönü", "en": "Discharge direction", "grup": "calisma", "db": ["discharge_type"], "dbEs": [] },
+    "reversible": { "tr": "Çift yönlü çalışma", "en": "Reversible operation", "grup": "calisma", "db": ["reversible"], "dbEs": [] },
+    "bypass": { "tr": "Bypass", "en": "Bypass", "grup": "calisma", "db": ["has_bypass"], "dbEs": [] },
+    "higrostat": { "tr": "Nem sensörü (higrostat)", "en": "Humidity sensor (humidistat)", "grup": "calisma", "db": ["has_humidistat"], "dbEs": [] },
+    "zamanlayici": { "tr": "Zamanlayıcı", "en": "Timer", "grup": "calisma", "db": ["has_timer"], "dbEs": [] },
+    "sensCo2": { "tr": "CO₂ sensörü", "en": "CO₂ sensor", "grup": "calisma", "db": ["co2_sensor"], "dbEs": [] },
+    "sensPm10": { "tr": "PM10 sensörü", "en": "PM10 sensor", "grup": "calisma", "db": ["pm10_sensor"], "dbEs": [] },
+    "sensPm25": { "tr": "PM2,5 sensörü", "en": "PM2.5 sensor", "grup": "calisma", "db": ["pm2_5_sensor"], "dbEs": [] },
+    "sensNem": { "tr": "Bağıl nem sensörü", "en": "Relative humidity sensor", "grup": "calisma", "db": ["relative_humidity_sensor"], "dbEs": [] },
+    "sensSicaklik": { "tr": "Sıcaklık sensörü", "en": "Temperature sensor", "grup": "calisma", "db": ["temp_sensor"], "dbEs": [] },
+    "sensVoc": { "tr": "VOC sensörü", "en": "VOC sensor", "grup": "calisma", "db": ["voc_sensor"], "dbEs": [] },
+    "uyumlu": { "tr": "Uyumlu seriler", "en": "Compatible series", "grup": "calisma", "db": ["compatible_model"], "dbEs": [] }
   },
   "tur": {
-    "duct-fans": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "kutup",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec"
-    ],
-    "acid-resistant-fans": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec"
-    ],
-    "roof-fans": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "kutup",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec"
-    ],
-    "axial-industrial-fans": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "kutup",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec"
-    ],
-    "chimney-fans": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "kutup",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec"
-    ],
-    "bathroom-toilet-fans": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "kutup",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec"
-    ],
-    "centrifugal-fans": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "kutup",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec"
-    ],
-    "plug-fans": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "kutup",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec"
-    ],
-    "cabinet-fans": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec"
-    ],
-    "shelter-ventilation": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "kutup",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec"
-    ],
-    "merkezi-egzoz": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec"
-    ],
-    "smoke-exhaust-fans": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "kutup",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec",
-      "yangin"
-    ],
-    "atex-fans": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "devir",
-      "kutup",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "motor",
-      "kademe",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "ip",
-      "yalitim",
-      "elkoruma",
-      "omur",
-      "sec",
-      "atex"
-    ],
-    "industrial-ceiling-fans": [
-      "debi",
-      "guc",
-      "akim",
-      "devir",
-      "besleme",
-      "motor",
-      "faz",
-      "kademe",
-      "pervane",
-      "montaj",
-      "agirlik",
-      "ses",
-      "ip"
-    ],
-    "single-room-hrv": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "esanjor",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "kademe",
-      "sec",
-      "cap",
-      "olcu",
-      "agirlik",
-      "filtre",
-      "ip",
-      "elkoruma"
-    ],
-    "ducted-central-hrv": [
-      "debi",
-      "basinc",
-      "ses",
-      "sesLw",
-      "esanjor",
-      "nemAlma",
-      "guc",
-      "akim",
-      "besleme",
-      "faz",
-      "kademe",
-      "sec",
-      "cap",
-      "olcu",
-      "agirlik",
-      "filtre",
-      "ip",
-      "elkoruma"
-    ],
-    "electric-duct-heaters": [
-      "isitma",
-      "debi",
-      "besleme",
-      "faz",
-      "cap",
-      "olcu",
-      "agirlik",
-      "ip",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "uyumlu"
-    ],
-    "water-coil-duct-heaters": [
-      "isitma",
-      "debi",
-      "cap",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "uyumlu"
-    ],
-    "unheated-air-curtains": [
-      "debi",
-      "havaHizi",
-      "guc",
-      "akim",
-      "kademe",
-      "ses",
-      "besleme",
-      "faz",
-      "montaj",
-      "olcu",
-      "agirlik",
-      "ip",
-      "elkoruma"
-    ],
-    "electric-heated-air-curtains": [
-      "debi",
-      "havaHizi",
-      "isitma",
-      "guc",
-      "akim",
-      "kademe",
-      "ses",
-      "besleme",
-      "faz",
-      "montaj",
-      "olcu",
-      "agirlik",
-      "ip",
-      "elkoruma"
-    ],
-    "frequency-converters": [
-      "motorGucu",
-      "cikisAkim",
-      "gerilim",
-      "faz",
-      "ip",
-      "olcu",
-      "agirlik",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi"
-    ],
-    "speed-controllers": [
-      "akim",
-      "gerilim",
-      "kademe",
-      "ip",
-      "uyumlu"
-    ],
-    "dehumidifiers": [
-      "nemAlma",
-      "tank",
-      "debi",
-      "guc",
-      "akim",
-      "besleme",
-      "ses",
-      "sicaklik",
-      "enyuksek_calisma_sicakligi",
-      "olcu",
-      "agirlik"
-    ],
-    "mekanik-aksesuar": [
-      "besleme",
-      "faz",
-      "kutup",
-      "cap",
-      "olcu",
-      "agirlik",
-      "uyumlu"
-    ],
-    "spare-parts-sensors": [
-      "cap",
-      "olcu",
-      "agirlik",
-      "uyumlu"
-    ]
+    "duct-fans": ["debi", "basinc", "ses", "sesGovde", "sesLw", "devir", "kutup", "guc", "akim", "besleme", "faz", "motor", "kademe", "cap", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec", "erp", "higrostat", "zamanlayici"],
+    "acid-resistant-fans": ["debi", "basinc", "ses", "sesLw", "devir", "guc", "akim", "besleme", "faz", "motor", "kademe", "cap", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec", "atex"],
+    "roof-fans": ["debi", "basinc", "ses", "sesLw", "devir", "kutup", "guc", "akim", "besleme", "faz", "motor", "kademe", "cap", "pervane", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec", "erp", "atis"],
+    "axial-industrial-fans": ["debi", "basinc", "ses", "sesLw", "devir", "kutup", "guc", "akim", "besleme", "faz", "motor", "kademe", "cap", "pervane", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec", "erp"],
+    "chimney-fans": ["debi", "basinc", "ses", "sesLw", "devir", "kutup", "guc", "akim", "besleme", "faz", "motor", "kademe", "cap", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec", "erp", "atis"],
+    "bathroom-toilet-fans": ["debi", "basinc", "ses", "sesLw", "devir", "kutup", "guc", "akim", "besleme", "faz", "motor", "kademe", "cap", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec", "erp", "higrostat", "zamanlayici", "sensCo2", "sensPm10", "sensPm25", "sensNem", "sensSicaklik", "sensVoc"],
+    "centrifugal-fans": ["debi", "basinc", "toplamBasinc", "ses", "sesLw", "devir", "kutup", "guc", "motorGucu", "akim", "besleme", "faz", "motor", "kademe", "cap", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec", "erp"],
+    "plug-fans": ["debi", "basinc", "ses", "sesLw", "devir", "kutup", "guc", "akim", "besleme", "faz", "motor", "kademe", "cap", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec", "erp"],
+    "cabinet-fans": ["debi", "basinc", "ses", "sesLw", "devir", "guc", "akim", "besleme", "faz", "motor", "kademe", "cap", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec"],
+    "shelter-ventilation": ["debi", "basinc", "ses", "sesLw", "devir", "kutup", "guc", "akim", "besleme", "faz", "motor", "kademe", "cap", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec"],
+    "merkezi-egzoz": ["debi", "basinc", "ses", "sesLw", "devir", "guc", "akim", "besleme", "faz", "motor", "kademe", "cap", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec"],
+    "smoke-exhaust-fans": ["debi", "basinc", "ses", "sesLw", "devir", "kutup", "guc", "akim", "besleme", "faz", "motor", "kademe", "cap", "pervane", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec", "yangin", "erp", "atis"],
+    "atex-fans": ["debi", "basinc", "ses", "sesLw", "devir", "kutup", "guc", "akim", "besleme", "faz", "motor", "kademe", "cap", "pervane", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "ip", "yalitim", "elkoruma", "omur", "sec", "atex", "erp"],
+    "industrial-ceiling-fans": ["debi", "guc", "akim", "devir", "besleme", "motor", "faz", "kademe", "pervane", "montaj", "agirlik", "ses", "ip", "erp", "reversible"],
+    "single-room-hrv": ["debi", "basinc", "ses", "sesLw", "devir", "esanjor", "guc", "akim", "besleme", "faz", "motor", "kademe", "sec", "cap", "olcu", "agirlik", "filtre", "ip", "elkoruma", "erp", "bypass"],
+    "ducted-central-hrv": ["debi", "basinc", "ses", "sesLw", "devir", "esanjor", "nemAlma", "opsiyonelIsitici", "guc", "akim", "besleme", "faz", "motor", "kademe", "sec", "cap", "olcu", "agirlik", "filtre", "ip", "elkoruma", "erp", "bypass"],
+    "electric-duct-heaters": ["isitma", "debi", "besleme", "faz", "cap", "olcu", "agirlik", "ip", "sicaklik", "enyuksek_calisma_sicakligi", "uyumlu"],
+    "water-coil-duct-heaters": ["isitma", "debi", "cap", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi", "uyumlu"],
+    "unheated-air-curtains": ["debi", "havaHizi", "devir", "guc", "akim", "kademe", "ses", "besleme", "faz", "motor", "montaj", "olcu", "agirlik", "ip", "elkoruma", "erp"],
+    "electric-heated-air-curtains": ["debi", "havaHizi", "devir", "isitma", "guc", "akim", "kademe", "ses", "besleme", "faz", "motor", "montaj", "olcu", "agirlik", "ip", "elkoruma", "erp"],
+    "frequency-converters": ["motorGucu", "guc", "cikisAkim", "gerilim", "faz", "ip", "olcu", "agirlik", "sicaklik", "enyuksek_calisma_sicakligi"],
+    "speed-controllers": ["akim", "gerilim", "kademe", "ip", "uyumlu"],
+    "dehumidifiers": ["nemAlma", "sogutucu", "tank", "debi", "guc", "akim", "besleme", "ses", "sicaklik", "enDusukCalisma", "enyuksek_calisma_sicakligi", "erp", "olcu", "agirlik"],
+    "mekanik-aksesuar": ["besleme", "faz", "kutup", "cap", "olcu", "agirlik", "uyumlu"],
+    "spare-parts-sensors": ["cap", "olcu", "agirlik", "uyumlu"]
   }
 }

@@ -23,6 +23,9 @@ const SAYISAL_YEDEKLER: readonly SayisalYedek[] = [
 const MONTAJ_ANAHTARI = 'mounting_height_text'
 const MONTAJ_BIRIMI = 'm'
 const HZ = 'Hz'
+const HIZ_MIN_ANAHTARI = 'airflow_speed_min_ms'
+const HIZ_MAX_ANAHTARI = 'airflow_speed_max_ms'
+const HIZ_BIRIMI = 'm/s'
 
 const YALITIM_ANAHTARI = 'insulation_class'
 const GERILIM_ANAHTARI = 'voltage_v'
@@ -107,6 +110,13 @@ export function ikinciPaketDegerleri(teknik: Json, dil: Dil, mevcut: ReadonlyMap
   if (typeof nem === 'string') {
     const s = nem.trim()
     eklenecek.set(NEM_ANAHTARI, /^-?\d+([.,]\d+)?$/.test(s) ? `${sayiYaz(Number(s.replace(',', '.')), dil)} ${NEM_BIRIMI[dil]}` : '')
+  }
+
+  // Hava hızı aralığı (URN-339): en düşük ve en yüksek birlikte doluysa "en düşük–en yüksek m/s" ("2,5–4 m/s"), hava hızı satırında; eşitse tek değer sözlüğün biçimiyle kalır.
+  const hizMin = sayi(teknik, HIZ_MIN_ANAHTARI)
+  const hizMax = sayi(teknik, HIZ_MAX_ANAHTARI)
+  if (hizMin !== null && hizMax !== null && hizMin !== hizMax) {
+    eklenecek.set(HIZ_MAX_ANAHTARI, `${sayiYaz(Math.min(hizMin, hizMax), dil)}–${sayiYaz(Math.max(hizMin, hizMax), dil)} ${HIZ_BIRIMI}`)
   }
 
   const hz = sayi(teknik, FREKANS_ANAHTARI)
