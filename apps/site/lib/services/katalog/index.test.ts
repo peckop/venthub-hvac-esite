@@ -43,6 +43,7 @@ describe('katalog servis girişi', () => {
         'ozellikleriCoz',
         'uygulamaAlanlari',
         'ustAileGetir',
+        'ustAileIcerikGetir',
         'ustAileKimlikleGetir',
         'ustAileSerileri',
         'kategoriSerileri',
