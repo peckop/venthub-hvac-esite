@@ -99,16 +99,22 @@ function varsayilanlar(): YenilemeBagimliliklari {
     simdiSn: () => Math.floor(Date.now() / 1000),
     fetch: undefined,
     zamanAsimiMs: YENILEME_ZAMAN_ASIMI_MS,
-    sinirla: (basliklar) => {
-      const ip = oranSiniri(YENILEME_SINIRI, basliklar)
-      if (!ip.izin) return ip
-      // Site geneli tavan: sabit anahtar (`oranSiniri` anahtarı yalnız başlıktan alır; belgelenmiş test adresi 192.0.2.0/24).
-      return oranSiniri(YENILEME_GENEL_SINIRI, GENEL_ANAHTAR_BASLIKLARI)
-    },
+    sinirla: yenilemeSinirla,
   }
 }
 
 const GENEL_ANAHTAR_BASLIKLARI = new Headers({ 'x-real-ip': '192.0.2.1' })
+
+/**
+ * Auth `/token` (yenileme) çağrısı için ortak sınır: IP başına `YENILEME_SINIRI` + site geneli `YENILEME_GENEL_SINIRI`.
+ * Proxy yenilemesi ve çıkış ucunun tek yenilemesi (`app/auth/signout`) AYNI kotayı tüketir; çıkış ucu Auth kotasını ayrıca tüketemez.
+ */
+export function yenilemeSinirla(basliklar: Headers): OranSiniriSonucu {
+  const ip = oranSiniri(YENILEME_SINIRI, basliklar)
+  if (!ip.izin) return ip
+  // Site geneli tavan: sabit anahtar (`oranSiniri` anahtarı yalnız başlıktan alır; belgelenmiş test adresi 192.0.2.0/24).
+  return oranSiniri(YENILEME_GENEL_SINIRI, GENEL_ANAHTAR_BASLIKLARI)
+}
 
 /**
  * SDK'nın `fetch`'i: her HTTP isteği `sure` ms'de gerçekten iptal edilir (`AbortSignal`), ve `durdu()` doğru olduktan sonra

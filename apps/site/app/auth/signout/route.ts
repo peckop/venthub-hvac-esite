@@ -8,6 +8,7 @@ import { gunluk } from '@/lib/tazeleme/gunluk'
 import { cikisYap } from '@/lib/yetki/cikis'
 import { ayniKaynakMi } from '@/lib/yetki/istek-kapisi'
 import { oranSiniri } from '@/lib/yetki/oran-siniri'
+import { yenilemeSinirla } from '@/lib/yetki/oturum-yenile'
 import { cerezdekiOturum, oturumCerezAdlari, oturumCerezAnahtari } from '@/lib/yetki/oturum-cerezi'
 
 /**
@@ -57,8 +58,8 @@ export async function POST(istek: Request): Promise<Response> {
     oturumCerezAdlari: adlar,
     erisimBelirteci: oturum?.erisimBelirteci ?? null,
     yenilemeBelirteci: oturum?.yenilemeBelirteci ?? null,
-    // Süresi dolmuş erişim belirteci için TEK yenileme (aynı uç sınırının içinde: sınır aşıldıysa iptal hiç denenmez).
-    yenile: cikisIcinYenile,
+    // Süresi dolmuş erişim belirteci için TEK yenileme: proxy yenilemesiyle AYNI kotadan (IP + site geneli) tüketir; kota doluysa yenilenmez.
+    yenile: async (yenilemeBelirteci) => (yenilemeSinirla(istek.headers).izin ? cikisIcinYenile(yenilemeBelirteci) : null),
     iptalAtla: !sinirIci,
     istemci: supabaseCikisIstemcisi(),
   })

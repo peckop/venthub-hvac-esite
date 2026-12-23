@@ -118,21 +118,33 @@ export async function cikisYap(girdi: CikisGirdisi): Promise<CikisSonucu> {
 
   let sunucuIptali = false
   let oturumYok = false
+  let yenilendi = false
   // Uç sınırı aşıldıysa ağ çağrısı hiç yapılmaz; bu SESSİZ değildir: sonuç `atlama: 'sinir'` taşır, route günlüğe yazar.
   const atlama: 'sinir' | undefined = girdi.iptalAtla === true ? 'sinir' : undefined
   if (girdi.erisimBelirteci !== null && atlama === undefined) {
     let deneme = await iptalDene(girdi, girdi.erisimBelirteci, kapsam)
     // Süresi dolmuş erişim belirteci (bu uç proxy yenilemesinden muaf): yenileme belirteciyle TEK yenileme, TEK yeniden deneme.
-    // Yeni belirteç çerezlere YAZILMAZ (çıkış zaten onları siler). `global` iptal yine de olmazsa çerezler kalır; yenileme belirteci
-    // dönmüş olabilir, Auth'un yeniden kullanım penceresi içinde kullanıcı yeniden dener.
+    // Yeni belirteç çerezlere YAZILMAZ (çıkış zaten onları siler). Yenileme belirteci DÖNDÜ (eskisi artık geçersiz): `global` iptal
+    // yine de olmazsa çerezler tutmak kullanıcıyı ölü bir oturumla bırakırdı; bu durumda `yeniden-giris-gerekli` döner (aşağıda).
     if (deneme === 'reddedildi' && girdi.yenile !== undefined && girdi.yenilemeBelirteci != null) {
       let yeni: string | null = null
+      let zamanlayici: ReturnType<typeof setTimeout> | undefined
       try {
-        yeni = await girdi.yenile(girdi.yenilemeBelirteci)
+        const is = girdi.yenile(girdi.yenilemeBelirteci)
+        const asim = new Promise<null>((coz) => {
+          zamanlayici = setTimeout(() => coz(null), girdi.zamanAsimiMs ?? CIKIS_ZAMAN_ASIMI_MS)
+        })
+        yeni = await Promise.race([is, asim])
+        is.catch(() => undefined)
       } catch {
         yeni = null
+      } finally {
+        clearTimeout(zamanlayici)
       }
-      if (yeni !== null) deneme = await iptalDene(girdi, yeni, kapsam)
+      if (yeni !== null) {
+        yenilendi = true
+        deneme = await iptalDene(girdi, yeni, kapsam)
+      }
     }
     if (deneme === 'tamam') sunucuIptali = true
     else if (deneme === 'oturum-yok') {
@@ -141,7 +153,7 @@ export async function cikisYap(girdi: CikisGirdisi): Promise<CikisSonucu> {
     }
   }
   // global + oturum sunucuda yok: diğer cihazlar çıkarılamadı (belirteç artık yetkisiz); döngü olmasın diye ölü çerezler silinir, kullanıcı bilgilendirilir.
-  if (kapsam === 'global' && oturumYok) return { tur: 'yeniden-giris-gerekli', dil, silinecek: [...girdi.oturumCerezAdlari] }
+  if (kapsam === 'global' && (oturumYok || (yenilendi && !sunucuIptali))) return { tur: 'yeniden-giris-gerekli', dil, silinecek: [...girdi.oturumCerezAdlari] }
   // Tüm cihazlardan çıkış istenip sunucu iptali olmadıysa çerezi silip "çıkıldı" demek yanlış güvence verir (diğer cihazlar açık kalır).
   if (kapsam === 'global' && !sunucuIptali) return { tur: 'iptal-edilemedi', dil, ...(atlama === undefined ? null : { atlama }) }
   return { tur: 'cikildi', kapsam, dil, silinecek: [...girdi.oturumCerezAdlari], sunucuIptali, ...(atlama === undefined ? null : { atlama }) }

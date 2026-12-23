@@ -138,6 +138,18 @@ describe('POST /auth/signout', () => {
     expect(kuresel.headers.getSetCookie()).toEqual([])
   })
 
+  it('yenileme proxy ile AYNI kotadan tüketir: IP kotası dolunca yenileme ÇAĞRILMAZ (çıkış yine tamamlanır)', async () => {
+    const ip = { origin: KOK, 'sec-fetch-site': 'same-origin', 'x-real-ip': '203.0.113.90' }
+    signOut.mockResolvedValue({ error: { status: 401 } })
+    yenile.mockResolvedValue(null)
+    for (let i = 0; i < 12; i++) {
+      const yanit = await POST(istek(undefined, ip))
+      expect(yanit.status).toBe(303)
+    }
+    // Çıkış sınırı (20) dolmadı; yenileme kotası (IP başına 10) doldu.
+    expect(yenile.mock.calls.length).toBe(10)
+  })
+
   it('hata dönüşü dile göre hesap sayfasına gider (en: /en/account)', async () => {
     signOut.mockResolvedValueOnce({ error: new Error('429') })
     const yanit = await POST(istek(`${KOK}/auth/signout?kapsam=global&dil=en`))

@@ -126,6 +126,20 @@ describe('cikisYap', () => {
       }
     })
 
+    it('global: yenileme belirteci döndü ama iptal yine olmadı → ölü çerezler tutulmaz, yeniden giriş gerekir (iptal-edilemedi DEĞİL)', async () => {
+      const s = await girdi({ istemci: istemci(reddet), kapsam: 'global', yenilemeBelirteci: 'r-1', yenile: async () => 'jwt-yeni' })
+      expect(s).toEqual({ tur: 'yeniden-giris-gerekli', dil: 'tr', silinecek: ADLAR })
+    })
+
+    it('yenileme asılırsa zaman aşımıyla null sayılır: yeniden deneme yok, çıkış beklemez', async () => {
+      const signOut = vi.fn(reddet)
+      const t0 = Date.now()
+      const s = await girdi({ istemci: { auth: { admin: { signOut } } }, yenilemeBelirteci: 'r-1', yenile: () => new Promise(() => undefined), zamanAsimiMs: 30 })
+      expect(s).toMatchObject({ tur: 'cikildi', sunucuIptali: false })
+      expect(signOut).toHaveBeenCalledTimes(1)
+      expect(Date.now() - t0).toBeLessThan(1_000)
+    })
+
     it('yeniden deneme de reddedilirse üçüncü deneme YOK (en çok bir yenileme, bir yeniden deneme)', async () => {
       const signOut = vi.fn(reddet)
       const yenile = vi.fn(async () => 'jwt-yeni')
