@@ -268,13 +268,13 @@ describe('SeriGovdesi', () => {
       expect(document.body.textContent).toContain('Ses emici kaplaması dış gövdeye tam entegre edilmiş fan.')
     })
 
-    it('URN-328: şalter kapalı (önizleme): h1 üçüncü satırı ve açıklama yer tutucusu "—" bugünkü gibi yerinde', () => {
+    it('URN-339 madde 9 (TSR-217): şalter kapalı (önizleme) olsa da kapakta "—" yer tutucusu çizilmez (prototip: veri yoksa öğe yok)', () => {
       vi.stubEnv('VENTHUB_YAYIN', '')
       ciz(false, { ...VERI, tanim: null })
       const k = kapakBosYerleri()
-      expect(k.h1).toContain('\u2014')
-      expect(k.bosParagraf).toBe(1)
-      expect(document.querySelector('h1')?.children.length).toBe(3)
+      expect(k.h1).not.toContain('\u2014')
+      expect(k.bosParagraf).toBe(0)
+      expect(document.querySelector('h1')?.children.length).toBe(2)
     })
 
     it('şalter kapalı (önizleme): bugünkü yer tutucular ve şerit bağlantıları yerinde', () => {

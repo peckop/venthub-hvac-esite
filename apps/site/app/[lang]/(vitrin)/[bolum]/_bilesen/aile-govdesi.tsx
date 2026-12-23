@@ -11,6 +11,7 @@ import { aileMetni } from '@/lib/katalog/sayfa/aile-icerik'
 import { aileSayfasi, type AileSayfasi } from '@/lib/katalog/sayfa/aile-sayfasi'
 import { AILE_YUKLEYICILERI } from '@/lib/katalog/sayfa/aile-sayfasi-yukleyiciler'
 import { seriEgriMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
+import { terimListesi } from '@/lib/katalog/sayfa/terimler'
 import { rotaAdresi } from '@/lib/rota'
 import { AileSecimBolumu, AileSecimSaglayici, AileSerit, AileTablosu } from './aile-secim'
 import { AileUst, type AileUstSeri } from './aile-ust'
@@ -66,6 +67,7 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
   const m = seriSayfaMetni(dil)
   const s = sozluk(dil)
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
+  const terimler = terimListesi(dil, s['ds.rehberde-oku'])
   const urunler = rotaAdresi('kok', 'urunler', dil)
   const urunlerBag = urunler === null ? {} : { href: urunler }
   const belgelerAdresi = rotaAdresi('sabit', 'belgeler', dil)
@@ -184,6 +186,7 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
                 modellerDugmesi={`${m.modeller} ↓`}
                 performansDugmesi={egri === null ? null : `${s['ds.fan-performansi']} ↓`}
                 katalogDugmesi={katalogVar ? s['ds.katalog-modu'] : null}
+                terimler={terimler}
                 metin={seriUstMetni(dil)}
               />
               <BolumSutunu>
@@ -201,7 +204,7 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
                               id={`seri-${x.kod}`}
                               no={String(i + 1).padStart(2, '0')}
                               ad={seriAdlari[i] ?? x.ad}
-                              {...(metin === null ? {} : { ozet: <TermText metin={metin} dil={dil === 'tr' ? 'TR' : 'EN'} as="span" /> })}
+                              {...(metin === null ? {} : { ozet: <TermText metin={metin} terimler={terimler} dil={dil === 'tr' ? 'TR' : 'EN'} as="span" /> })}
                               sayilar={d === undefined ? [] : seriMakaleSayilari(d, dil, { debi: s['kol.debi'], basinc: s['ds.basinc'], ses: s['t.ses'] })}
                               {...(x.foto === undefined ? {} : { foto: <MedyaImg src={x.foto} alt={x.fotoAlt} style={{ maxWidth: '100%', maxHeight: 220, objectFit: 'contain', mixBlendMode: 'multiply' }} /> })}
                               ters={i % 2 === 1}
