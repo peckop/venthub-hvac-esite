@@ -77,10 +77,23 @@ describe('next.config: bilinmeyen katalog adresi', () => {
     const yazimlar = await yapilandirma.rewrites?.()
     const once = Array.isArray(yazimlar) ? [] : (yazimlar?.beforeFiles ?? [])
     const has = [{ type: 'header', key: BILINMEYEN_ISARET_BASLIGI, value: '1' }]
-    expect(once.slice(0, 2)).toEqual([
+    expect(once.slice(0, 4)).toEqual([
       { source: '/tr/:bolum/:slug', has, destination: '/tr/yok/yok/yok' },
+      { source: '/tr/:ad', has, destination: '/tr/yok/yok/yok' },
       { source: '/en/:bolum/:slug', has, destination: '/en/yok/yok/yok' },
+      { source: '/en/:ad', has, destination: '/en/yok/yok/yok' },
     ])
+  })
+})
+
+describe('dilOnekiKarari: tek parçalı bilinmeyen kök adı', () => {
+  it('/<dil>/<rastgele> proxy 404 (kayıt oluşmaz); tablodaki tüm tek parçalı adresler, panel ve alt yollu kökler geçer', () => {
+    for (const yol of ['/tr/rastgele', '/en/zzz', '/tr/rastgele-urunler', '/en/urunler', '/tr/__proto__']) {
+      expect(dilOnekiKarari({ yol }), yol).toEqual({ tur: 'tabloda-yok', durum: 404 })
+    }
+    for (const yol of ['/tr', '/tr/urunler', '/en/products', '/tr/arama', '/en/search', '/tr/hesap', '/en/account', '/tr/iletisim', '/tr/panel', '/en/panel', '/tr/yasal', '/tr/auth', '/tr/teklif-iste', '/tr/bilgi-merkezi', '/en/legal']) {
+      expect(dilOnekiKarari({ yol }).tur, yol).not.toBe('tabloda-yok')
+    }
   })
 })
 

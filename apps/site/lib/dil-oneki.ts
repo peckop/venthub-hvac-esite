@@ -1,6 +1,6 @@
 import { type Dil, VARSAYILAN_DIL, dilMi, mobilVaryantParcasiMi } from './dil'
 import { sayfaBolumu } from './katalog/sayfa/bolum'
-import { tabloKaydi } from './katalog/sayfa/tablo-kaydi'
+import { kokParcasiBilinirMi, tabloKaydi } from './katalog/sayfa/tablo-kaydi'
 import { icYazimKarari } from './rota/ic-yazim'
 import { adresKalktiMi, yonlendirmeHedefi } from './yonlendirme'
 
@@ -146,10 +146,14 @@ export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
     if (yol !== girdi.yol) return { tur: 'egik-cizgi', durum: 308, hedefYol: yol }
     // ALT-375: `/<dil>/<ürünler|uygulama-alanları|markalar>/<ad>` adresi rota tablosunda yoksa sayfa DB'ye bakmadan 404 verirdi (`sayfaCoz`), ama 404 yanıtı ISR
     // önbelleğine adres başına kalıcı kayıt girerdi (canlıda ölçüldü: MISS → HIT). Kararı proxy verir: sayfa çizilmez, kayıt oluşmaz. Gerçek (tablodaki) adres geçer.
+    // İç klasör adı dışarıdan istenirse (/en/hesap) önce bu 404 (düz yanıt); bilinmeyen-ad kararı ondan sonra gelir.
+    if (icYazimKarari(yol).tur === 'kapali') return { tur: 'ic-kapali', durum: 404 }
     const parcalar = yol.split('/')
+    // /<dil>/<ad>: ilk parça rota tablosunda ve klasörlerde yoksa (/tr/rastgele) sayfa çizilmeden 404; aynı kayıt riski, aynı karar.
+    if (parcalar.length === 3 && !kokParcasiBilinirMi(ilk, parcalar[2] ?? '')) return { tur: 'tabloda-yok', durum: 404 }
     if (parcalar.length === 4 && sayfaBolumu(ilk, parcalar[2] ?? '') !== null && tabloKaydi(ilk, parcalar[2] ?? '', parcalar[3] ?? '') === null) return { tur: 'tabloda-yok', durum: 404 }
     // Dış adres (`/en/account`) geçer; içeride klasöre yazmak `next.config` `rewrites()` işidir.
-    return icYazimKarari(yol).tur === 'kapali' ? { tur: 'ic-kapali', durum: 404 } : { tur: 'gec' }
+    return { tur: 'gec' }
   }
 
   const dil = dilSec(girdi)

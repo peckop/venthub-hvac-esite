@@ -109,7 +109,7 @@ function uygulamaAlanlariUstVerisi(lang: Dil): Metadata {
  * `dynamicParams = false` BURADA YOK (ALT-375): telefon varyantı parçası (`trm`, `enm`) `generateStaticParams` listesinde değil
  * (derlemede üretilmez, ilk istekte üretilip önbelleğe yazılır: ISR); `false` iken proxy'nin içeride yazdığı `/trm/urunler` 404 olurdu
  * (ana sayfada aynı sorun, bkz. `(vitrin)/page.tsx`). Listede olmayan bölüm adı artık sayfanın içinde `notFound()` alır (bu dosyanın
- * sonundaki kapı); önbellek girdisi AÇMADIĞI ölçüldü (`kaynak-bekcisi.test.ts` ve ALT-375 raporu).
+ * sonundaki kapı). Bilinmeyen kök adı (`/tr/rastgele`) sayfaya hiç ulaşmaz: proxy `tabloda-yok` kararıyla 404 verir ve önbellek kaydı açılmaz (`kokParcasiBilinirMi`, INV-YENI-SITE-404-KOK-1).
  */
 
 /**
