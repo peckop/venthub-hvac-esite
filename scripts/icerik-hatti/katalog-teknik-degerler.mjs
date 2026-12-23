@@ -10,7 +10,7 @@
  * Yazılan tek kolon `teknik` (jsonb); canlı teknik nesnesinin geri kalanı birebir korunur. UnoPIM'e yazım YOK.
  *
  * OPS-ONAY-NO: 832
- * OPS-ONAY-MANIFEST-SHA256: 8aa5aa1e78ef3ddb0c43bbff292380e3669420ce7128a92dd9cc42e7c306c540
+ * OPS-ONAY-MANIFEST-SHA256: 0ab907aabf97514a9ea7040a5f88ffab7d9cc757256b5a9b0b4c38da8a01a800
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (p_tablo katalog_model, anahtar sku, P kolonu teknik). Varsayılan KURU KOŞU.
  * Yazım: `--yaz --beklenen-ozet <sha256>` + `_ops-onay.mjs` onayı (yalnız OPS penceresinde, Recep "yaz" dedikten sonra). Özet, veri dosyasının (LF'ye normalize) sha256'sıdır.
