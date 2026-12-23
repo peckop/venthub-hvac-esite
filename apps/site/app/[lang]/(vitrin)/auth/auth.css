@@ -18,7 +18,7 @@
   --auth-cerceve-yuk: 487px;
   --auth-kart-bos-yuk: 310px;
   --auth-kart-ust: calc((var(--auth-cerceve-yuk) - var(--auth-kart-bos-yuk)) / 2);
-  /* Kayıt kartındaki "Giriş yap · Kayıt ol" bölmeli seçici: prototip 193×36. */
+  /* Kayıt kartındaki "Giriş yap · Kayıt ol" bölmeli seçici: prototip her düğme 193×36 (1366), 166×36 (375; kart 344, dolgu ve aralık 4). */
   --auth-secici-gen: 193px;
   --auth-secici-yuk: 36px;
 }
@@ -346,12 +346,14 @@
 
 /* GS-41: "Giriş yap · Kayıt ol" bölmeli seçici (DS Segmented 'kip' görünümü: gömme zemin, seçili beyaz kart), adresler arası bağlantı. */
 /* STS-64: ölçü prototipe (193×36, kabul 23 Aralık). Görünür yükseklik 36; basma alanı 44 kalır (`::after` ile dikey genişler, 2.5.8). */
+/* STS-66: genişlik bölmenin TOPLAMI değil her DÜĞMENİN ölçüsüdür: iki sütun en çok 193, kart dar olunca (375: 344) 166'ya kadar daralır; dolgu ve aralık 4
+   (prototip x481 ve x678: 193 + 4). Kap yüksekliği 36 + 2×4 = 44. */
 .vh-auth .auth-secici {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  padding: 2px;
-  width: min(100%, var(--auth-secici-gen));
+  grid-template-columns: repeat(2, minmax(0, var(--auth-secici-gen)));
+  gap: 4px;
+  padding: 4px;
+  width: 100%;
   align-self: flex-start;
   border-radius: var(--radius-dugme, 8px);
   background-color: hsl(var(--surface-inset));
@@ -362,7 +364,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: calc(var(--auth-secici-yuk) - 4px);
+  min-height: var(--auth-secici-yuk);
   border-radius: var(--radius-dugme, 8px);
   color: hsl(var(--text-body));
   font-size: var(--size-body-small);
@@ -450,6 +452,17 @@
   gap: var(--bosluk-16);
 }
 
+/* STS-66: kayıt başlığı prototipte 398×26 ve segmentin üstünde 12 px daha aşağı (y258; önce 58×22, y246). Başlık satırın tamamını kaplar. */
+.vh-auth [data-tek='1'] .auth-baslik-hat {
+  padding-top: var(--bosluk-12);
+}
+
+.vh-auth [data-tek='1'] .auth-baslik {
+  flex: 1;
+  font-size: 26px;
+  line-height: 1;
+}
+
 /* "Hesap aç" düğmesi 398×48 (prototip kabul ölçümü; giriş düğmesi 44 kalır). */
 .vh-auth [data-tek='1'] .auth-dugme-ana {
   min-height: var(--bosluk-48);
@@ -495,5 +508,25 @@
     min-height: 0;
     align-items: flex-start;
     padding: 16px;
+  }
+
+  /* STS-66 (kabul 23 Aralık, kayıt 375): prototipte kayıt kartı kabuğa tam (x16) ve alanlar 344, düğme 344×44; sitede alan 270 (alan dolgusu 16 + kart
+     çerçevesi + form dolgusu 20 fazladan). Tek kartlı kabukta kap, çerçeve ve form dolgusu telefonda kalkar; kart çerçevesiz, düğme 44. */
+  .vh-auth .auth-alan-tek {
+    padding: 0;
+  }
+
+  .vh-auth [data-tek='1'] .auth-kart {
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+  }
+
+  .vh-auth [data-tek='1'] .auth-form {
+    padding: 0;
+  }
+
+  .vh-auth [data-tek='1'] .auth-dugme-ana {
+    min-height: var(--hedef-min, 44px);
   }
 }
