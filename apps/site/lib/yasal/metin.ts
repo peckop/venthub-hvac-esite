@@ -4,6 +4,7 @@ import { rotaAdresi } from '@/lib/rota'
 import {
   PROTOTIP_ALANLARI,
   PROTOTIP_DEGERLERI,
+  PROTOTIP_DESTEK_METINLERI,
   PROTOTIP_IADE,
   PROTOTIP_KULLANIM,
   PROTOTIP_KVKK_BASLIKLARI,
@@ -18,10 +19,17 @@ import {
  *  - Sekmeler KVKK, gizlilik, çerez, kullanım, iade.
  *  - Metni olmayan sayfada "Metin yayımlanmadı" kutusu ve destek düğmesi; KVKK'da yalnız içeriği olan başlık çizilir.
  *  - İade'de "Online satış şu an kapalıdır" notu ve destek düğmesi.
+ *  - Garanti ve teslimat (TSR-202) `destek` grubundadır: kendi iki sekmesi, konum satırı Destek üzerinden, durum kutusu yok; destek düğmesi yalnız garantide (`cta: 1`).
  */
 
 export const YASAL_SAYFALARI = ['kvkk', 'gizlilik', 'cerez', 'kullanim', 'iade'] as const
-export type YasalSayfa = (typeof YASAL_SAYFALARI)[number]
+/** Destek grubu (prototipte `gr: 'destek'`): kendi sekme kümesi ve konum yolu. */
+export const DESTEK_SAYFALARI = ['garanti', 'teslimat'] as const
+export type YasalSayfa = (typeof YASAL_SAYFALARI)[number] | (typeof DESTEK_SAYFALARI)[number]
+
+function destekMi(sayfa: YasalSayfa): sayfa is (typeof DESTEK_SAYFALARI)[number] {
+  return (DESTEK_SAYFALARI as readonly string[]).includes(sayfa)
+}
 
 const BASLIKLAR: Readonly<Record<YasalSayfa, SozlukAnahtari>> = {
   kvkk: 't.kvkk-aydinlatma-metni',
@@ -29,6 +37,8 @@ const BASLIKLAR: Readonly<Record<YasalSayfa, SozlukAnahtari>> = {
   cerez: 't.cerez-politikasi',
   kullanim: 't.kullanim-kosullari',
   iade: 't.iptal-ve-iade-kosullari',
+  garanti: 't.garanti-ve-servis',
+  teslimat: 't.teslimat-ve-kargo',
 }
 
 /** `etiket`: değeri olmayan şirket alanının etiketli boşluğu. */
@@ -48,6 +58,8 @@ export interface YasalBolum {
 
 export interface YasalIcerik {
   baslik: string
+  /** Konum satırının ortadaki halkası: yasal grupta "Yasal" (bağlantısız), destek grubunda "Destek" (destek sayfasına). */
+  grup: { ad: string; href?: string }
   sekmeler: { id: YasalSayfa; ad: string; href?: string; secili: boolean }[]
   durum?: { etiket: string; metin: string }
   bolumler: YasalBolum[]
@@ -92,6 +104,7 @@ function bolumlere(kaynak: readonly PrototipBolum[], dil: Dil): YasalBolum[] {
 }
 
 function bolumler(sayfa: YasalSayfa, dil: Dil): YasalBolum[] {
+  if (destekMi(sayfa)) return bolumlere(PROTOTIP_DESTEK_METINLERI[sayfa][dil], dil)
   if (sayfa === 'iade') return bolumlere(PROTOTIP_IADE[dil], dil)
   if (sayfa === 'kullanim') {
     if (dil === 'tr') return bolumlere(PROTOTIP_KULLANIM.tr, dil)
@@ -108,20 +121,22 @@ function bolumler(sayfa: YasalSayfa, dil: Dil): YasalBolum[] {
 
 export function yasalIcerigi(sayfa: YasalSayfa, dil: Dil): YasalIcerik {
   const s = sozluk(dil)
+  const destekte = destekMi(sayfa)
+  const destek = rotaAdresi('sabit', 'destek', dil)
   const icerik: YasalIcerik = {
     baslik: s[BASLIKLAR[sayfa]],
-    sekmeler: YASAL_SAYFALARI.map((id) => {
+    grup: destekte ? { ad: s['t.destek'], ...(destek === null ? {} : { href: destek }) } : { ad: s['t.yasal'] },
+    sekmeler: (destekte ? DESTEK_SAYFALARI : YASAL_SAYFALARI).map((id) => {
       const href = rotaAdresi('sabit', `yasal-${id}`, dil)
       return { id, ad: s[BASLIKLAR[id]], secili: id === sayfa, ...(href === null ? {} : { href }) }
     }),
     bolumler: bolumler(sayfa, dil),
   }
-  const metinYok = sayfa !== 'kullanim' && sayfa !== 'iade'
+  const metinYok = sayfa !== 'kullanim' && sayfa !== 'iade' && !destekte
   if (metinYok) icerik.durum = { etiket: s['ds.yasal-metin-yok-b'], metin: s['ds.yasal-metin-yok-m'] }
   if (sayfa === 'iade') {
     icerik.durum = { etiket: s['t.online-satis-su-an-kapalidir'], metin: s['t.asagidaki-kosullar-online-satis-acildiginda-gece'] }
   }
-  const destek = rotaAdresi('sabit', 'destek', dil)
-  if ((metinYok || sayfa === 'iade') && destek !== null) icerik.cta = { ad: s['tx.e_destekIsteN'], href: destek }
+  if ((metinYok || sayfa === 'iade' || sayfa === 'garanti') && destek !== null) icerik.cta = { ad: s['tx.e_destekIsteN'], href: destek }
   return icerik
 }
