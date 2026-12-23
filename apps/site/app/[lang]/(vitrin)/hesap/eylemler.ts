@@ -10,6 +10,7 @@ import {
   faturaProfiliVarsayilanYap,
   type FormSonucu,
 } from '@/lib/hesap/form-islemleri'
+import { hata } from '@/lib/hesap/ortak'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 
 /**
@@ -22,26 +23,45 @@ import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
  * Ortam eksikliği gibi kurulum hatasında eylem reddedilir; arayüz bunu ağ metnine çevirir (ham hata kullanıcıya gitmez).
  */
 
+/**
+ * Ölçüm ortamı açıkken (yerel, `VENTHUB_OLCUM_HESAP=dolu|bos`; kapı `lib/hesap-olcum`) eylem GERÇEK istemci kurmadan reddedilir: ölçüm oturumu sahtedir,
+ * ama çerezde gerçek bir oturum varsa yazım canlı veritabanına giderdi. Dinamik içe alma `NODE_ENV !== 'production'` koşulunun İÇİNDEDİR: üretim
+ * derlemesinde koşul sabit yanlıştır ve ölçüm modülü pakete GİRMEZ (`ortam.test.ts` bu bağı kaynakta kilitler).
+ */
+async function olcumAcik(): Promise<boolean> {
+  if (process.env.NODE_ENV !== 'production') {
+    const { olcumAcikMi } = await import('@/lib/hesap-olcum/ortam')
+    return olcumAcikMi()
+  }
+  return false
+}
+
 export async function adresKaydetEylemi(girdi: { id?: string; alanlar: AdresAlanlari }): Promise<FormSonucu> {
+  if (await olcumAcik()) return hata('veri_hatasi')
   return adresFormuKaydet(await supabaseSunucuIstemcisi(), girdi)
 }
 
 export async function adresSilEylemi(id: string): Promise<FormSonucu> {
+  if (await olcumAcik()) return hata('veri_hatasi')
   return adresKaldir(await supabaseSunucuIstemcisi(), id)
 }
 
 export async function adresVarsayilanYapEylemi(tur: 'shipping' | 'billing', id: string): Promise<FormSonucu> {
+  if (await olcumAcik()) return hata('veri_hatasi')
   return adresVarsayilanYap(await supabaseSunucuIstemcisi(), tur, id)
 }
 
 export async function faturaProfiliKaydetEylemi(girdi: { id?: string; alanlar: FaturaProfiliAlanlari }): Promise<FormSonucu> {
+  if (await olcumAcik()) return hata('veri_hatasi')
   return faturaProfiliFormuKaydet(await supabaseSunucuIstemcisi(), girdi)
 }
 
 export async function faturaProfiliSilEylemi(id: string): Promise<FormSonucu> {
+  if (await olcumAcik()) return hata('veri_hatasi')
   return faturaProfiliKaldir(await supabaseSunucuIstemcisi(), id)
 }
 
 export async function faturaProfiliVarsayilanYapEylemi(id: string): Promise<FormSonucu> {
+  if (await olcumAcik()) return hata('veri_hatasi')
   return faturaProfiliVarsayilanYap(await supabaseSunucuIstemcisi(), id)
 }

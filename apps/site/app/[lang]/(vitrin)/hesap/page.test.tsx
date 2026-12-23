@@ -24,7 +24,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: vi.fn() }))
 // Ölçüm ortamı kapısı (ALT-392) istek bağlamı (`headers()`) ister; bu testte kapalıdır, kendi sınaması `lib/hesap-olcum/ortam.test.ts`'tedir.
-vi.mock('@/lib/hesap-olcum/ortam', () => ({ olcumIstemcisi: async () => null }))
+vi.mock('@/lib/hesap-olcum/ortam', () => ({ olcumIstemcisi: async () => null, olcumAcikMi: async () => false }))
 
 // Yük altında axe'li testler 5 sn'yi aşabilir: sahte flaky olmasın.
 vi.setConfig({ testTimeout: 30_000 })
@@ -118,8 +118,8 @@ describe('hesap rotası · başarı', () => {
     const db = sahteVeritabani({ yanit: tabloYaniti([ADRES_SATIRI], [PROFIL_SATIRI]) })
     istemciFabrikasi.mockResolvedValue(db.istemci)
     const { unmount } = await ciz('tr', 'adresler')
-    expect(screen.getByRole('heading', { level: 3, name: 'Ev' })).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Adreslerim (1)' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Ev' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Adreslerim' })).toBeTruthy()
     unmount()
     await ciz('tr', 'bilgiler')
     expect(screen.getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()

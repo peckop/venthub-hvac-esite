@@ -60,17 +60,21 @@ describe('üretim paketine girmez: tek içe alma, koşul içinde, dinamik', () =
     })
   }
 
-  it('lib/hesap-olcum dışında YALNIZ hesap/page.tsx içe alır; statik import yok; dinamik import NODE_ENV koşulunun içinde', () => {
+  it('lib/hesap-olcum dışında YALNIZ hesap/page.tsx ve hesap/eylemler.ts içe alır; statik import yok; dinamik import NODE_ENV koşulunun içinde', () => {
     const iceAlanlar: string[] = []
     for (const dosya of [...kaynaklar(path.join(KOK, 'app')), ...kaynaklar(path.join(KOK, 'lib')), ...kaynaklar(path.join(KOK, 'components'))]) {
       if (dosya.includes(`${path.sep}hesap-olcum${path.sep}`)) continue
       const metin = readFileSync(dosya, 'utf8').replace(/\r\n/g, '\n')
       if (/hesap-olcum/.test(metin.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''))) iceAlanlar.push(path.relative(KOK, dosya).replace(/\\/g, '/'))
     }
-    expect(iceAlanlar).toEqual(['app/[lang]/(vitrin)/hesap/page.tsx'])
+    expect(iceAlanlar.sort()).toEqual(['app/[lang]/(vitrin)/hesap/eylemler.ts', 'app/[lang]/(vitrin)/hesap/page.tsx'])
     const sayfa = readFileSync(path.join(KOK, 'app', '[lang]', '(vitrin)', 'hesap', 'page.tsx'), 'utf8').replace(/\r\n/g, '\n')
     expect(sayfa).not.toMatch(/^import .*hesap-olcum/m)
     expect(sayfa).toMatch(/if \(process\.env\.NODE_ENV !== 'production'\) \{\n\s*const \{ olcumIstemcisi \} = await import\('@\/lib\/hesap-olcum\/ortam'\)/)
+    // İkinci kullanım yeri (ALT-392): eylemler ölçüm açıkken yazımı reddeder; aynı koşul, aynı dinamik içe alma.
+    const eylemler = readFileSync(path.join(KOK, 'app', '[lang]', '(vitrin)', 'hesap', 'eylemler.ts'), 'utf8').replace(/\r\n/g, '\n')
+    expect(eylemler).not.toMatch(/^import .*hesap-olcum/m)
+    expect(eylemler).toMatch(/if \(process\.env\.NODE_ENV !== 'production'\) \{\n\s*const \{ olcumAcikMi \} = await import\('@\/lib\/hesap-olcum\/ortam'\)/)
   })
 
   it('kapı dosyası üretimi kendisi de reddeder (ilk koşul NODE_ENV)', () => {

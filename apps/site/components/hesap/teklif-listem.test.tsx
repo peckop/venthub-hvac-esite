@@ -150,8 +150,20 @@ describe('TeklifListem · Genel bakış önizlemesi (HT-9: en çok 3 satır + T�
     expect(within(bolum).queryByRole('link', { name: T('hs.teklif-gonder') })).toBeNull()
   })
 
-  it('liste boşsa önizleme hiçbir şey çizmez (Genel bakışta boş kart yok)', () => {
-    const { container } = render(<TeklifListem {...props({ onizleme: true })} />)
-    expect(container.textContent).toBe('')
+  it('liste boşsa önizleme de h2 "Teklif listeniz" + h3 boş başlık + açıklama + "Ürün gruplarına git" çizer (prototip A1 satır 6-9); "Tümünü gör" yok', () => {
+    render(<TeklifListem {...props({ onizleme: true })} />)
+    const bolum = screen.getByRole('region', { name: T('hs.teklif-liste') })
+    expect(within(bolum).getByRole('heading', { level: 2, name: T('hs.teklif-liste') })).toBeTruthy()
+    expect(within(bolum).getByRole('heading', { level: 3, name: T('hs.teklif-bos') })).toBeTruthy()
+    expect(within(bolum).getByText(T('hs.teklif-bos-ac'))).toBeTruthy()
+    expect(within(bolum).getByRole('link', { name: T('hs.gruplara') }).getAttribute('href')).toBe('/tr/urunler')
+    expect(within(bolum).queryByRole('link', { name: T('hs.tumu') })).toBeNull()
+    expect(within(bolum).queryByRole('link', { name: T('hs.teklif-gonder') })).toBeNull()
+  })
+
+  it('liste boşken önizlemede ürün grupları adresi yoksa bağlantı çizilmez, blok yine görünür', () => {
+    render(<TeklifListem {...props({ onizleme: true, urunlerHref: null })} />)
+    expect(screen.getByRole('heading', { level: 3, name: T('hs.teklif-bos') })).toBeTruthy()
+    expect(screen.queryByRole('link')).toBeNull()
   })
 })

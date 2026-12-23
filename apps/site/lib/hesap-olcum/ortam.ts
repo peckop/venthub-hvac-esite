@@ -11,7 +11,8 @@ import { sahteOlcumIstemcisi } from './sahte-istemci'
  *   2. `VENTHUB_OLCUM_HESAP=dolu|bos` açıkça verilmiş olmalı (varsayılan KAPALI; `NEXT_PUBLIC_` DEĞİL, tarayıcıya gitmez).
  *   3. İstek `Host` başlığı yalnız `localhost`, `127.0.0.1` ya da `[::1]` (portlu olabilir): yerelde yanlışlıkla açık kalan bir ortam değişkeni, ağdan gelen
  *      bir isteğe sahte oturum vermez.
- * Sahte istemci SALT OKUNURDUR (`sahte-istemci.ts`): ağ yok, yazma yok. Eylemler (adres/fatura kaydet) bu istemciyi KULLANMAZ; gerçek istemciyle oturumsuz kalır ve reddedilir.
+ * Sahte istemci SALT OKUNURDUR (`sahte-istemci.ts`): ağ yok, yazma yok. Eylemler (adres/fatura kaydet) bu istemciyi KULLANMAZ ve ölçüm açıkken gerçek istemciyi de KURMAZ:
+ * `olcumAcikMi()` doğruysa eylem genel hatayla reddedilir (ölçüm ortamından canlı veritabanına yazım yolu yok).
  * Kilitler `src/__tests__` yerine `lib/hesap-olcum/ortam.test.ts` ile sınanır (üretimde kapalı, ortam değişkeni yok/yanlış, dış host, import bekçisi).
  */
 
@@ -35,6 +36,16 @@ export function olcumHesabiniCoz(ortam: OlcumOrtami, host: string | null | undef
   const istek = ortam.VENTHUB_OLCUM_HESAP
   if (istek !== 'dolu' && istek !== 'bos') return null
   return yerelHostMu(host) ? istek : null
+}
+
+/**
+ * Kapı açık mı (üç kilit birlikte)? Sunucu eylemleri (adres, fatura yazımı) bunu sorar: ölçüm açıkken gerçek istemci KURULMAZ, eylem reddedilir.
+ * Ortam değişkeni kapalıysa `headers()` hiç çağrılmaz (istek kapsamı dışında da güvenle döner).
+ */
+export async function olcumAcikMi(): Promise<boolean> {
+  const ortam = { NODE_ENV: process.env.NODE_ENV, VENTHUB_OLCUM_HESAP: process.env.VENTHUB_OLCUM_HESAP }
+  if (olcumHesabiniCoz(ortam, 'localhost') === null) return false
+  return olcumHesabiniCoz(ortam, (await headers()).get('host')) !== null
 }
 
 /** Kapı açıksa örnek veriyle sahte istemci, değilse `null` (çağıran gerçek istemciye düşer). */

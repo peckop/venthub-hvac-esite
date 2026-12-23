@@ -15,7 +15,7 @@ import { useTeklifKalemleri } from './teklif-kalemleri'
  * Hesabım "Teklif listem" (TSR-199, HT-9, HT-10). Liste tarayıcıdadır (`vh-liste`); bu uç onu okur ve çizer, sunucuya hiçbir şey göndermez.
  *  - Boş: "Teklif listeniz boş" kartı ve "Ürün gruplarına git" (adres rota tablosundan, yoksa bağlantı çizilmez).
  *  - Dolu: kalem satırları (görsel, ad, "N adet"; ürün adresi olan satır ürün sayfasına bağlanır) ve "Teklif formuna geç".
- *  - `onizleme` (Genel bakış): en çok üç satır + "Tümünü gör" (teklif sekmesine); liste boşsa hiçbir şey çizilmez.
+ *  - `onizleme` (Genel bakış): en çok üç satır + "Tümünü gör" (teklif sekmesine); liste boşsa h2 "Teklif listeniz" altında aynı boş durum bloğu (prototip A1).
  * Ad ve adres kalemin kendi dilindedir (`kalemAdi`/`kalemAdresi`): başka dilden ad ödünç alınmaz (kural 7). Liste henüz okunmadıysa
  * (sunucu çizimi, hidrasyon) hiçbir şey çizilmez: boş kartı bir an göstermek yanlış bilgidir.
  */
@@ -51,8 +51,15 @@ export function TeklifListem({ metin, dil, urunlerHref, teklifIsteHref, onizleme
   if (kalemler === null) return null
 
   if (kalemler.length === 0) {
-    if (onizleme) return null
-    return <BosDurum baslik={m('hs.teklif-bos')} aciklama={m('hs.teklif-bos-ac')} eylemAdi={m('hs.gruplara')} eylemHref={urunlerHref} />
+    const bos = <BosDurum baslik={m('hs.teklif-bos')} aciklama={m('hs.teklif-bos-ac')} eylemAdi={m('hs.gruplara')} eylemHref={urunlerHref} seviye={onizleme ? 3 : 2} />
+    if (!onizleme) return bos
+    // Prototip A1 (satır 6-9): Genel bakışta liste boşken de h2 "Teklif listeniz" + boş durum bloğu çizilir (gizlenmez); "Tümünü gör" yalnız dolu listede.
+    return (
+      <section aria-labelledby={baslikId} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
+        <SectionHeading seviye={2} id={baslikId} baslik={m('hs.teklif-liste')} />
+        {bos}
+      </section>
+    )
   }
 
   const gorunen = onizleme ? kalemler.slice(0, ONIZLEME_SATIRI) : kalemler
