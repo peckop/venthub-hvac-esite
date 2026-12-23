@@ -147,7 +147,7 @@ export function GrupTurleri({ dil, baslik, turler, metin }: GrupTurleriProps) {
                 {t.seriler.map((s) => (
                   <LinkRow
                     key={s.slug}
-                    ad={s.kisaAd ?? s.ad}
+                    ad={markasizAd(s.kisaAd ?? s.ad, s.marka)}
                     alt={[s.marka, nModel(s.modelSayisi)].filter((p): p is string => p !== undefined && p !== '').join(' · ')}
                     foto={s.foto ?? null}
                     fotoBoy="orta"
