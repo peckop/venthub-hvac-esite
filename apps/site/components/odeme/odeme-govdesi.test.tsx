@@ -29,17 +29,18 @@ interface CizEk {
   teklifSkulari?: ReadonlySet<string>
   ayar?: OdemeAyari
   reddedildi?: boolean
-  onGonder?: (durum: unknown) => void
+  onGonder?: (durum: unknown) => void | Promise<void>
   panelAyarla?: (acik: boolean) => void
+  adresler?: OdemeGovdesiAdresleri
 }
 
-async function ciz(dil: Dil, kip: 'teklif' | 'satis', liste: KabukListesi | null, ek: CizEk = {}) {
+function agac(dil: Dil, kip: 'teklif' | 'satis', liste: KabukListesi | null, ek: CizEk = {}) {
   const govde = (
     <OdemeGovdesi
       kip={kip}
       dil={dil}
       metin={odemeMetniDilden(dil)}
-      adresler={ADRES[dil]}
+      adresler={ek.adresler ?? ADRES[dil]}
       {...(ek.ayar === undefined ? {} : { ayar: ek.ayar })}
       {...(ek.teklifSkulari === undefined ? {} : { teklifSkulari: ek.teklifSkulari })}
       {...(ek.reddedildi === undefined ? {} : { reddedildi: ek.reddedildi })}
@@ -48,7 +49,11 @@ async function ciz(dil: Dil, kip: 'teklif' | 'satis', liste: KabukListesi | null
   )
   const panel = { acik: false, ayarla: ek.panelAyarla ?? vi.fn() }
   const ic = liste === null ? govde : <KabukListeBaglam.Provider value={liste}>{govde}</KabukListeBaglam.Provider>
-  const sonuc = render(<ListePaneliBaglam.Provider value={panel}>{ic}</ListePaneliBaglam.Provider>)
+  return <ListePaneliBaglam.Provider value={panel}>{ic}</ListePaneliBaglam.Provider>
+}
+
+async function ciz(dil: Dil, kip: 'teklif' | 'satis', liste: KabukListesi | null, ek: CizEk = {}) {
+  const sonuc = render(agac(dil, kip, liste, ek))
   // Liste tarayıcıda okunur: boş durum bir sonraki görevde çizilir.
   await act(async () => {
     await new Promise((coz) => setTimeout(coz, 5))
@@ -365,8 +370,8 @@ describe('ödeme: dört adımın akışı (OD-11..OD-31)', () => {
 })
 
 describe('ödeme: gönderim ucu (onGonder) ve fiyatsız kalem engeli', () => {
-  async function sonAdima(liste: KabukListesi, onGonder: (d: unknown) => void) {
-    await ciz('tr', 'satis', liste, { onGonder })
+  async function sonAdima(liste: KabukListesi, onGonder: (d: unknown) => void | Promise<void>, ek: CizEk = {}) {
+    await ciz('tr', 'satis', liste, { onGonder, ...ek })
     adim1Doldur()
     tikla('Devam')
     tikla('Devam')
@@ -403,6 +408,99 @@ describe('ödeme: gönderim ucu (onGonder) ve fiyatsız kalem engeli', () => {
     expect(screen.getByText('Gönderim henüz açık değil')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Siparişi ver' })).toBeNull()
     expect(onGonder).not.toHaveBeenCalled()
+  })
+
+  it('fiyat ölçütü sonlu ve 0\'dan büyük: 0, negatif ve sonsuz fiyat "fiyatsız" sayılır, gönderim açılmaz', async () => {
+    for (const fiyat of [0, -5, Number.POSITIVE_INFINITY, Number.NaN]) {
+      const onGonder = vi.fn()
+      await sonAdima(listeKur([{ ...FIYATLI, fiyat }]), onGonder)
+      expect(screen.getByText('Gönderim henüz açık değil')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Siparişi ver' })).toBeNull()
+      expect(onGonder).not.toHaveBeenCalled()
+      cleanup()
+    }
+  })
+
+  it.each([
+    ['ön bilgilendirme', { onBilgi: null }],
+    ['mesafeli satış', { mesafeli: null }],
+  ] as const)('%s adresi yoksa gönderim kapalı kalır (okunamayan metne onay alınmaz)', async (_ad, eksik) => {
+    const onGonder = vi.fn()
+    await sonAdima(listeKur([FIYATLI]), onGonder, { adresler: { ...ADRES.tr, ...eksik } })
+    expect(screen.getByText('Gönderim henüz açık değil')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Siparişi ver' })).toBeNull()
+    expect(onGonder).not.toHaveBeenCalled()
+  })
+
+  it('gönderilen durumda etkin teslim şekli yazılır (tek seçenekte kendiliğinden seçilen "kargo" boş kalmaz)', async () => {
+    const onGonder = vi.fn()
+    await sonAdima(listeKur([FIYATLI]), onGonder)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mesafeli satış/ }))
+    tikla('Siparişi ver')
+    expect(onGonder).toHaveBeenCalledTimes(1)
+    expect(onGonder.mock.calls[0]?.[0]).toMatchObject({ yontem: 'kargo', odeme: 'havale', onBilgi: true, mesafeli: true })
+  })
+
+  it('ret kartından dönüşte 1-2. adım atlanamaz: gönderimde eksik ilk adıma dönülür ve uç ÇAĞRILMAZ', async () => {
+    const onGonder = vi.fn()
+    const { container } = await ciz('tr', 'satis', listeKur([FIYATLI]), { reddedildi: true, onGonder })
+    tikla('Başka yöntem seç')
+    fireEvent.click(screen.getByText('Havale / EFT'))
+    tikla('Devam')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mesafeli satış/ }))
+    tikla('Siparişi ver')
+    expect(onGonder).not.toHaveBeenCalled()
+    expect(container.querySelector('[data-odeme-adim]')?.getAttribute('data-odeme-adim')).toBe('1')
+    expect(screen.getAllByText(/Eksik bilgi/).length).toBeGreaterThan(0)
+  })
+
+  it('onaylar teslim şekli ya da ödeme yolu değişince sıfırlanır', async () => {
+    await sonAdima(listeKur([FIYATLI]), vi.fn())
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mesafeli satış/ }))
+    tikla('Geri')
+    fireEvent.click(screen.getByText('Kredi veya banka kartı'))
+    tikla('Devam')
+    expect((screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByRole('checkbox', { name: /Mesafeli satış/ }) as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('onaylar kalem değişince sıfırlanır (panelden sepet düzenlenirse)', async () => {
+    const onGonder = vi.fn()
+    const sonuc = await ciz('tr', 'satis', listeKur([FIYATLI]), { onGonder })
+    adim1Doldur()
+    tikla('Devam')
+    tikla('Devam')
+    fireEvent.click(screen.getByText('Havale / EFT'))
+    tikla('Devam')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mesafeli satış/ }))
+    sonuc.rerender(agac('tr', 'satis', listeKur([{ ...FIYATLI, adet: 3 }]), { onGonder }))
+    await act(async () => {
+      await new Promise((coz) => setTimeout(coz, 5))
+    })
+    expect((screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByRole('checkbox', { name: /Mesafeli satış/ }) as HTMLInputElement).checked).toBe(false)
+    tikla('Siparişi ver')
+    expect(onGonder).not.toHaveBeenCalled()
+  })
+
+  it('gönderim sürerken düğme kilitli: ikinci tıklama yok; söz sonuçlanınca açılır', async () => {
+    let coz: () => void = () => {}
+    const onGonder = vi.fn(() => new Promise<void>((r) => { coz = r }))
+    await sonAdima(listeKur([FIYATLI]), onGonder)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mesafeli satış/ }))
+    tikla('Siparişi ver')
+    expect(onGonder).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Siparişi ver' })).toBeNull()
+    await act(async () => {
+      coz()
+      await Promise.resolve()
+    })
+    expect(screen.getByRole('button', { name: 'Siparişi ver' })).toBeTruthy()
   })
 })
 

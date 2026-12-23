@@ -45,7 +45,7 @@ export interface OdemeGovdesiProps {
   /** Ödeme kuruluşu reddetmiş olarak aç (OD-33). */
   reddedildi?: boolean
   /** Gönderim ucu (bugün YOK; verilmezse form gönderilemez). */
-  onGonder?: (durum: SiparisDurumu) => void
+  onGonder?: (durum: SiparisDurumu) => void | Promise<void>
 }
 
 const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page md:pb-bosluk-40'

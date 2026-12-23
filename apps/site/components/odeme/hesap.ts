@@ -134,6 +134,18 @@ export function eksikler(adim: 1 | 2 | 3 | 4, durum: SiparisDurumu, ayar: OdemeA
   return E
 }
 
+/**
+ * Gönderimden önce dört adımın TÜMÜ denetlenir (ret kartından 3. adıma dönüş 1-2. adımı atlatmasın). Eksiği olan ilk adım ve eksikleri döner;
+ * hepsi tamamsa `null`.
+ */
+export function ilkEksikAdim(durum: SiparisDurumu, ayar: OdemeAyari): { adim: 1 | 2 | 3 | 4; eksik: string[] } | null {
+  for (const adim of [1, 2, 3, 4] as const) {
+    const eksik = eksikler(adim, durum, ayar)
+    if (eksik.length > 0) return { adim, eksik }
+  }
+  return null
+}
+
 export interface OzetSatiri {
   sku: string
   ad: string
@@ -164,7 +176,8 @@ const kurus = (x: number): number => Math.round(x * 100) / 100
 export function ozetHesapla(urunler: readonly QuotePanelUrun[], ayar: OdemeAyari, yontem: TeslimYontemi | null): Ozet {
   const satirlar: OzetSatiri[] = urunler.map((u) => {
     const adet = u.adet > 0 ? u.adet : 1
-    const net = typeof u.fiyat === 'number' ? u.fiyat : null
+    // Ödenebilir fiyat: sonlu ve 0'dan büyük (`lib/odeme/odeme-istegi.ts` `odenebilirFiyatMi` ile aynı ölçüt; 0 "fiyat yok"un maskesidir).
+    const net = typeof u.fiyat === 'number' && Number.isFinite(u.fiyat) && u.fiyat > 0 ? u.fiyat : null
     return { sku: u.sku, ad: u.ad, ...(u.foto === undefined ? {} : { foto: u.foto }), kod: u.kod ?? u.sku, adet, net, tutar: net === null ? null : kurus(net * adet) }
   })
   const ara = kurus(satirlar.reduce((a, s) => a + (s.tutar ?? 0), 0))

@@ -17,6 +17,7 @@ import {
   adresGerekli,
   eksikler,
   etkinYontem,
+  ilkEksikAdim,
   ozetHesapla,
   sunulanTeslimatlar,
   type FaturaBilgisi,
@@ -63,8 +64,11 @@ export interface OdemeFormuProps {
   listeyiDuzenle: () => void
   /** Ödeme kuruluşu reddetmiş olarak açılır (OD-33): ret kartı gösterilir. */
   reddedildi?: boolean
-  /** Gönderim ucu (bugün YOK). Verilmezse son adım gönderilemez. */
-  onGonder?: (durum: SiparisDurumu) => void
+  /**
+   * Gönderim ucu (bugün YOK). Verilmezse son adım gönderilemez. Gönderim sürerken düğme kilitlidir: söz (Promise) dönerse sonuçlanınca (başarı ya da hata)
+   * açılır; söz dönmezse (eşzamanlı çağrı) sayfa değişene dek kilitli kalır. Çağrıya yalnız dört adımı da geçmiş, etkin yöntemi yazılmış durum gider.
+   */
+  onGonder?: (durum: SiparisDurumu) => void | Promise<void>
 }
 
 type Adim = 1 | 2 | 3 | 4
@@ -87,19 +91,25 @@ function sayfaBasinaGit(): void {
 }
 
 export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler, listeyiDuzenle, reddedildi = false, onGonder }: OdemeFormuProps) {
-  const [durum, setDurum] = useState<SiparisDurumu>(BOS_DURUM)
+  const [ham, setDurum] = useState<SiparisDurumu>(BOS_DURUM)
+  const [onayImza, setOnayImza] = useState<string | null>(null)
   const [adim, setAdim] = useState<Adim>(1)
   const [hataK, setHataK] = useState<readonly string[] | null>(null)
   const [red, setRed] = useState(reddedildi)
+  const [gonderiliyor, setGonderiliyor] = useState(false)
 
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => odemeMetni(metin, anahtar, degerler)
   const yerel = dil === 'en' ? 'en-US' : 'tr-TR'
   const para = (tutar: number) => formatPrice(tutar, yerel)
 
-  const yontem = etkinYontem(durum, ayar)
+  const yontem = etkinYontem(ham, ayar)
   const adresGerek = adresGerekli(yontem)
   const sunulan = sunulanTeslimatlar(ayar)
   const ozet = ozetHesapla(kalemler, ayar, yontem)
+  // İki onay, verildikleri andaki kalem, teslimat ve ödeme yoluna aittir: bunlardan biri değişince onaylar kendiliğinden geçersiz olur (yeniden verilmeli).
+  const imza = JSON.stringify([kalemler.map((k) => [k.sku, k.adet, k.fiyat ?? null]), yontem, ham.teslimat, ham.odeme])
+  const onayGecerli = onayImza === imza
+  const durum: SiparisDurumu = { ...ham, onBilgi: ham.onBilgi && onayGecerli, mesafeli: ham.mesafeli && onayGecerli }
   const E = eksikler(adim, durum, ayar)
   const gosterilen = hataK !== null && E.length > 0 ? hataK : null
   const hatali = (anahtar: string): boolean => gosterilen !== null && gosterilen.includes(anahtar)
@@ -107,7 +117,8 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
   const a = durum.teslimat
   const f = durum.fatura
   const firma = f.tur === 'firma'
-  const gonderimAcik = onGonder !== undefined && ozet.fiyatsizSayi === 0
+  // Gönderim ancak: gönderim ucu bağlı, fiyatsız kalem yok ve iki yasal metnin adresi var (okunamayan metne onay alınmaz).
+  const gonderimAcik = onGonder !== undefined && ozet.fiyatsizSayi === 0 && adresler.onBilgi !== null && adresler.mesafeli !== null
 
   const teslimatYaz = (alan: keyof TeslimatAdresi) => (v: string) => setDurum((s) => ({ ...s, teslimat: { ...s.teslimat, [alan]: v } }))
   const faturaYaz = <K extends keyof FaturaBilgisi>(alan: K, v: FaturaBilgisi[K]) => setDurum((s) => ({ ...s, fatura: { ...s.fatura, [alan]: v } }))
@@ -138,7 +149,22 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
       return
     }
     if (adim === 4) {
-      if (onGonder !== undefined && ozet.fiyatsizSayi === 0) onGonder(durum)
+      if (!gonderimAcik || onGonder === undefined || gonderiliyor) return
+      // Dört adım birden denetlenir: ret kartından 3. adıma dönüş 1-2. adımı atlatamaz. Eksik varsa ilk eksik adıma dönülür.
+      const ilk = ilkEksikAdim(durum, ayar)
+      if (ilk !== null) {
+        setAdim(ilk.adim)
+        setHataK(ilk.eksik)
+        sayfaBasinaGit()
+        return
+      }
+      setGonderiliyor(true)
+      // Gönderilen durumda etkin teslim şekli yazılır (tek seçenekte kendiliğinden seçilmişse `yontem` boş kalmasın).
+      const sonuc = onGonder({ ...durum, yontem })
+      if (sonuc !== undefined) {
+        const ac = () => setGonderiliyor(false)
+        sonuc.then(ac, ac)
+      }
       return
     }
     adimaGit((adim + 1) as Adim)
@@ -188,7 +214,7 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
 
   const ileriAd = adim === 4 ? M(durum.odeme === 'kart' ? 'ck.ode' : 'ck.ver') : M('ck.ileri')
   const ileri =
-    adim === 4 && !gonderimAcik
+    adim === 4 && (!gonderimAcik || gonderiliyor)
       ? undefined
       : { ad: ileriAd, son: adim === 4, ...(gosterilen !== null ? { kalan: M('ck.kalan', { n: E.length }) } : {}), onClick: ileriTikla }
 
@@ -208,7 +234,11 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
   const onayAlani = (alan: 'onBilgi' | 'mesafeli', anahtar: 'ck.ob' | 'ck.ms', hedef: string | null) => (
     <div key={alan} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 var(--bosluk-12)' }}>
       <div style={{ flex: 'var(--yazi-esnek)', minWidth: 0 }}>
-        <CheckboxField zorunlu secili={durum[alan]} onDegis={(v) => setDurum((s) => ({ ...s, [alan]: v }))} hata={hatali('ck.h-onay') && !durum[alan]}>
+        <CheckboxField zorunlu secili={durum[alan]} onDegis={(v) => {
+            // Onay bu anki kalem, teslimat ve ödeme yoluna bağlanır; diğer onay başka imzadaysa düşer.
+            setDurum((s) => ({ ...s, [alan]: v, ...(onayGecerli ? {} : { onBilgi: false, mesafeli: false, [alan]: v }) }))
+            setOnayImza(imza)
+          }} hata={hatali('ck.h-onay') && !durum[alan]}>
           {M(anahtar)}
         </CheckboxField>
       </div>

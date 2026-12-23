@@ -6,6 +6,7 @@ import {
   eksikler,
   epostaGecerli,
   etkinYontem,
+  ilkEksikAdim,
   ozetHesapla,
   tcknGecerli,
   vknGecerli,
@@ -145,5 +146,27 @@ describe('sipariş özeti (OD-26)', () => {
 
   it('KDV oranı ayardan gelir (%10 → 12.613,26 için 1.261,33)', () => {
     expect(ozetHesapla([NIC], { ...VARSAYILAN_AYAR, kdv: 10 }, 'kargo').kdv).toBe(1261.33)
+  })
+
+  it('fiyat ölçütü sonlu ve 0\'dan büyük: 0, negatif, sonsuz ve NaN fiyatsızdır (toplama girmez)', () => {
+    for (const fiyat of [0, -1, Number.POSITIVE_INFINITY, Number.NaN]) {
+      const o = ozetHesapla([{ ...NIC, fiyat }], VARSAYILAN_AYAR, 'kargo')
+      expect(o.fiyatsizSayi).toBe(1)
+      expect(o.ara).toBe(0)
+      expect(o.satirlar[0]?.tutar).toBeNull()
+    }
+  })
+})
+
+describe('ilkEksikAdim: gönderimden önce dört adımın tümü denetlenir', () => {
+  it('boş durumda 1. adım, 1. adım tamamsa fatura (2) ... en sonda onaylar (4)', () => {
+    expect(ilkEksikAdim(BOS_DURUM, VARSAYILAN_AYAR)?.adim).toBe(1)
+    expect(ilkEksikAdim({ ...DOLU, fatura: { ...DOLU.fatura, tur: 'firma' } }, VARSAYILAN_AYAR)?.adim).toBe(2)
+    expect(ilkEksikAdim(DOLU, VARSAYILAN_AYAR)?.adim).toBe(3)
+    expect(ilkEksikAdim({ ...DOLU, odeme: 'havale' }, VARSAYILAN_AYAR)).toEqual({ adim: 4, eksik: ['ck.h-onay'] })
+  })
+
+  it('her şey tamamsa null', () => {
+    expect(ilkEksikAdim({ ...DOLU, odeme: 'kart', onBilgi: true, mesafeli: true }, VARSAYILAN_AYAR)).toBeNull()
   })
 })
