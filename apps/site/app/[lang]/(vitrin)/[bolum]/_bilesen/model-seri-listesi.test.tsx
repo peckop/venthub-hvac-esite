@@ -14,7 +14,7 @@ const MODELLER: ModelKomsusu[] = Array.from({ length: 8 }, (_, i) => ({
   sku: `VRT-${i + 1}`,
   ad: `Model ${i + 1}`,
   cap: 100 + i * 25,
-  tablo: { debi: String(100 + i), basinc: null, guc: null, ses: null },
+  tablo: { debi: String(100 + i), basinc: null, guc: null, ses: null, sesMesafe: null },
   href: `/tr/urunler/vrt-${i + 1}`,
   degerler: [{ v: String(100 + i), birim: 'm³/h' }],
   adlar: { tr: `Model ${i + 1}`, en: null },

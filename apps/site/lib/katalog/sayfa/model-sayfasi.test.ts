@@ -143,6 +143,7 @@ const KADEME = (ek: Partial<KatalogModelKademe>): KatalogModelKademe => ({
   debi_m3h: null,
   basinc_pa: null,
   ses_lp_dba: null,
+  ses_lp_mesafe_m: null,
   egri_pq: null,
   egri_pw: null,
   ses_lw: null,
@@ -221,8 +222,8 @@ describe('modelSayfaVerisi', () => {
   it('MD-46: komşu tablosu dört değeri taşır; bu modelin Ses sütunu kapakla aynı Lp\'nin en yükseği (kademe varsa), komşular kendi kaydından', async () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, ses_lp_dba: 22.8 }), KADEME({ kademe_no: 2, ses_lp_dba: 35.3 })] }), ETIKET)
     expect(v?.komsular.map((k) => k.tablo)).toEqual([
-      { debi: '260', basinc: '147,1', guc: '27', ses: '35,3' },
-      { debi: '320', basinc: '147,1', guc: '27', ses: '26,1' },
+      { debi: '260', basinc: '147,1', guc: '27', ses: '35,3', sesMesafe: null },
+      { debi: '320', basinc: '147,1', guc: '27', ses: '26,1', sesMesafe: null },
     ])
   })
 
@@ -413,15 +414,16 @@ describe('modelSayfaVerisi: ses bölümü (URN-260)', () => {
   it('Lp ve Lw tabloları kademe sırasıyla (girdi sırası karışık), satırlar emiş, üfleme, gövde; sayılar TR biçiminde', async () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
     expect(v?.ses?.lp.kolonlar).toEqual(['En düşük', 'Orta', 'En yüksek'])
+    const mesafesiz = [null, null, null]
     expect(v?.ses?.lp.satirlar).toEqual([
-      { kod: 'emis', degerler: ['22,8', '30,8', '35,3'] },
-      { kod: 'ufleme', degerler: ['22,5', '30,3', '35,1'] },
-      { kod: 'govde', degerler: ['16', '23,5', '28,4'] },
+      { kod: 'emis', degerler: ['22,8', '30,8', '35,3'], mesafeler: mesafesiz },
+      { kod: 'ufleme', degerler: ['22,5', '30,3', '35,1'], mesafeler: mesafesiz },
+      { kod: 'govde', degerler: ['16', '23,5', '28,4'], mesafeler: mesafesiz },
     ])
     expect(v?.ses?.lw?.satirlar).toEqual([
-      { kod: 'emis', degerler: ['40,3', '48,3', '52,8'] },
-      { kod: 'ufleme', degerler: ['40', '47,8', '52,6'] },
-      { kod: 'govde', degerler: ['36,5', '44', '48,9'] },
+      { kod: 'emis', degerler: ['40,3', '48,3', '52,8'], mesafeler: mesafesiz },
+      { kod: 'ufleme', degerler: ['40', '47,8', '52,6'], mesafeler: mesafesiz },
+      { kod: 'govde', degerler: ['36,5', '44', '48,9'], mesafeler: mesafesiz },
     ])
     expect(v?.ses?.emisHizlari).toEqual([
       { ad: 'En düşük', db: 22.8 },
@@ -438,16 +440,16 @@ describe('modelSayfaVerisi: ses bölümü (URN-260)', () => {
     ]
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler }), ETIKET)
     expect(v?.ses?.lp.kolonlar).toEqual(['Düşük', 'En yüksek'])
-    expect(v?.ses?.lp.satirlar).toEqual([{ kod: 'oda', degerler: ['43,2', '48'] }])
+    expect(v?.ses?.lp.satirlar).toEqual([{ kod: 'oda', degerler: ['43,2', '48'], mesafeler: [null, null] }])
     expect(v?.ses?.lw).toBeNull()
     const karma = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, etiket_tr: 'Düşük', etiket_en: 'Low', ses_lp_dba: 43.2, ses_lp: { emis: 40 } })] }), ETIKET)
-    expect(karma?.ses?.lp.satirlar).toEqual([{ kod: 'emis', degerler: ['40'] }])
+    expect(karma?.ses?.lp.satirlar).toEqual([{ kod: 'emis', degerler: ['40'], mesafeler: [null] }])
   })
 
   it('EN: kademe adları ve sayı biçimi İngilizce (nokta)', async () => {
     const v = await modelSayfaVerisi(PARCA, 'en', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
     expect(v?.ses?.lp.kolonlar).toEqual(['Lowest', 'Medium', 'Highest'])
-    expect(v?.ses?.lp.satirlar[0]).toEqual({ kod: 'emis', degerler: ['22.8', '30.8', '35.3'] })
+    expect(v?.ses?.lp.satirlar[0]).toEqual({ kod: 'emis', degerler: ['22.8', '30.8', '35.3'], mesafeler: [null, null, null] })
   })
 
   it('kapak aralığı ve Lp tablosunun emiş satırı aynı en düşük ve en yüksek kademe değerini verir (MD-15 ile MD-42 tutarlı)', async () => {
@@ -481,8 +483,8 @@ describe('modelSayfaVerisi: ses bölümü (URN-260)', () => {
     ]
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => kademeler }), ETIKET)
     expect(v?.ses?.lp.satirlar).toEqual([
-      { kod: 'emis', degerler: ['20', '25'] },
-      { kod: 'oda', degerler: ['18,5', null] },
+      { kod: 'emis', degerler: ['20', '25'], mesafeler: [null, null] },
+      { kod: 'oda', degerler: ['18,5', null], mesafeler: [null, null] },
     ])
     const odasiz = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
     expect(odasiz?.ses?.lp.satirlar.map((s) => s.kod)).toEqual(['emis', 'ufleme', 'govde'])
@@ -683,5 +685,113 @@ describe('modelSayfaVerisi: Ürün hakkında, SSS ve teknik gruplama (OPS 22 Ara
     expect(yokSatir).not.toContain('Motor ömrü')
     expect(yokSatir).not.toContain('SEC (ortalama iklim)')
     expect(yokSatir).not.toContain('En yüksek çalışma sıcaklığı')
+  })
+})
+
+/**
+ * Ses ölçüm mesafesi (URN-341): kademe satırındaki `ses_lp_mesafe_m` her yüzeyde VERİDEN okunur; sabit "3 m" yoktur. Her yüzey (kapak, Teknik, Ses bölümü
+ * tabloları ve SoundTable beslemesi, komşu tablosu) dört senaryoda sınanır: 2 m, 3 m, mesafe boş, karışık mesafe. `noise_lpa_3m_db` alanı her zaman 3 m'dir.
+ */
+describe('modelSayfaVerisi: ses ölçüm mesafesi (URN-341)', () => {
+  const ETIKET_M: ModelEtiketleri = { ...ETIKET, sesMesafeli: (v, m) => `${v} (${m} m)` }
+  const SOZLUK = async () => ({
+    gruplar: [{ id: 'g-1', kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1 }],
+    ozellikler: [{ id: 'o-1', anahtar: 'noise_lpa_3m_db', etiket_tr: 'Ses basıncı', etiket_en: 'Sound pressure', grup: 'performans', birim: 'dB(A)', bicim: null, sira: 1 }],
+    degerler: [],
+  })
+  // Canlı VRT-11523 örneği: `noise_lpa_3m_db` 25,2 (3 m alanı); kademe Lp'leri 2 m'de ölçülmüş 22,2 ve 32,2; 1. kademede ses yok.
+  const QUADRO_TEKNIK = { ...TEKNIK, noise_lpa_3m_db: 25.2 }
+  const KOMSU_3M: KatalogModelOzet = { ...KARDES, teknik: { ...KARDES.teknik as Record<string, number>, noise_lpa_3m_db: 31.5 } }
+  const kademeler = (m2: number | null, m3: number | null) => async () => [
+    KADEME({ kademe_no: 1 }),
+    KADEME({ kademe_no: 2, ses_lp_dba: 22.2, ses_lp_mesafe_m: m2 }),
+    KADEME({ kademe_no: 3, ses_lp_dba: 32.2, ses_lp_mesafe_m: m3 }),
+  ]
+  const yukle = (k: () => Promise<KatalogModelKademe[]>) =>
+    modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: k, ozellikSozlugu: SOZLUK, model: async () => ({ ...MODEL, teknik: QUADRO_TEKNIK }), aileModelleri: async () => [{ ...MODEL, teknik: QUADRO_TEKNIK }, KOMSU_3M] }), ETIKET_M)
+  const tekSes = (v: Awaited<ReturnType<typeof yukle>>) => v?.teknik.flatMap((g) => g.satirlar).find((s) => s.ad === 'Ses basıncı')?.v
+  const kapakSes = (v: Awaited<ReturnType<typeof yukle>>) => v?.kapakDegerleri.find((d) => d.kod === 'ses')
+
+  it('2 m: kapak mesafeyi taşır; Teknik\'te 3 m alanı kademe aralığının yerine geçmez ve mesafesini söyler; Lp tablosu tek mesafe', async () => {
+    const v = await yukle(kademeler(2, 2))
+    expect(kapakSes(v)).toEqual({ kod: 'ses', v: '22,2–32,2', birim: 'dB(A)', lp: true, mesafe: 2 })
+    expect(tekSes(v)).toBe('25,2 dB(A) (3 m)')
+    expect(v?.ses?.lp.mesafe).toEqual({ tur: 'tek', m: 2 })
+    expect(v?.ses?.lp.satirlar).toEqual([{ kod: 'oda', degerler: ['22,2', '32,2'], mesafeler: [2, 2] }])
+    expect(v?.ses?.lw).toBeNull()
+  })
+
+  it('3 m: kapak 3 m, Teknik kapakla aynı aralığı mesafesiyle yazar', async () => {
+    const v = await yukle(kademeler(3, 3))
+    expect(kapakSes(v)).toEqual({ kod: 'ses', v: '22,2–32,2', birim: 'dB(A)', lp: true, mesafe: 3 })
+    expect(tekSes(v)).toBe('22,2–32,2 dB(A) (3 m)')
+    expect(v?.ses?.lp.mesafe).toEqual({ tur: 'tek', m: 3 })
+  })
+
+  it('mesafe boş: hiçbir yüzeyde mesafe yazılmaz (kapakta mesafe alanı yok, Teknik eskisi gibi, tablo mesafesiz)', async () => {
+    const v = await yukle(kademeler(null, null))
+    expect(kapakSes(v)).toEqual({ kod: 'ses', v: '22,2–32,2', birim: 'dB(A)', lp: true })
+    expect(tekSes(v)).toBe('22,2–32,2 dB(A)')
+    expect(v?.ses?.lp.mesafe).toEqual({ tur: 'yok' })
+    expect(v?.ses?.lp.satirlar[0]?.mesafeler).toEqual([null, null])
+  })
+
+  it('karışık mesafe (2 m ve 3 m): kapak ve Teknik tek aralık YAZMAZ, her parça kendi mesafesini söyler; tablo başlığında iddia yok, hücreler kendi mesafesini taşır', async () => {
+    const v = await yukle(kademeler(2, 3))
+    expect(kapakSes(v)).toEqual({ kod: 'ses', v: '22,2 (2 m) · 32,2 (3 m)', birim: 'dB(A)', lp: true })
+    expect(tekSes(v)).toBe('25,2 dB(A) (3 m)')
+    expect(v?.ses?.lp.mesafe).toEqual({ tur: 'karisik' })
+    expect(v?.ses?.lp.satirlar).toEqual([{ kod: 'oda', degerler: ['22,2', '32,2'], mesafeler: [2, 3] }])
+  })
+
+  it('karışık: bilinen ve bilinmeyen mesafe de karışıktır (bilinmeyenin mesafesi yazılmaz)', async () => {
+    const v = await yukle(kademeler(2, null))
+    expect(kapakSes(v)?.v).toBe('22,2 (2 m) · 32,2')
+    expect(v?.ses?.lp.mesafe).toEqual({ tur: 'karisik' })
+  })
+
+  it('komşu tablosu: bu modelin ses hücresi kendi kademe mesafesiyle, komşunun hücresi 3 m alanıyla gelir (satır başlığı kararını tablo kurucusu verir)', async () => {
+    const iki = await yukle(kademeler(2, 2))
+    expect(iki?.komsular.map((k) => [k.sku, k.tablo.ses, k.tablo.sesMesafe])).toEqual([['VRT-17160', '32,2', 2], ['VRT-17161', '31,5', 3]])
+    const uc = await yukle(kademeler(3, 3))
+    expect(uc?.komsular.map((k) => k.tablo.sesMesafe)).toEqual([3, 3])
+    const bos = await yukle(kademeler(null, null))
+    expect(bos?.komsular.map((k) => [k.tablo.ses, k.tablo.sesMesafe])).toEqual([['32,2', null], ['31,5', 3]])
+    // Karışıkta tek bir kademenin değeri yazılır (en yüksek kademe), mesafeler arası "en yüksek" aranmaz.
+    const karisik = await yukle(kademeler(3, 2))
+    expect(karisik?.komsular[0]?.tablo).toMatchObject({ ses: '32,2', sesMesafe: 2 })
+  })
+
+  it('SoundTable beslemesi: emiş değerleri aynı mesafedeyse ölçek beslenir ve mesafe notu için bildirilir; karışıkta ölçek BOŞTUR (2 m ve 3 m kıyaslanmaz)', async () => {
+    const emisli = (m1: number | null, m2: number | null) => async () => [
+      KADEME({ kademe_no: 1, ses_lp: { emis: 22.8 }, ses_lp_mesafe_m: m1 }),
+      KADEME({ kademe_no: 2, ses_lp: { emis: 30.8 }, ses_lp_mesafe_m: m2 }),
+    ]
+    const iki = await yukle(emisli(2, 2))
+    expect(iki?.ses?.emisHizlari).toHaveLength(2)
+    expect(iki?.ses?.emisMesafe).toBe(2)
+    const bos = await yukle(emisli(null, null))
+    expect(bos?.ses?.emisHizlari).toHaveLength(2)
+    expect(bos?.ses?.emisMesafe).toBeNull()
+    const karisik = await yukle(emisli(2, 3))
+    expect(karisik?.ses?.emisHizlari).toEqual([])
+    expect(karisik?.ses?.emisMesafe).toBeNull()
+    // Değerler yine Lp tablosunda, hücre mesafesiyle durur.
+    expect(karisik?.ses?.lp.satirlar).toEqual([{ kod: 'emis', degerler: ['22,8', '30,8'], mesafeler: [2, 3] }])
+  })
+
+  it('Lw tablosunda mesafe yoktur (güç düzeyi mesafesizdir); geçersiz mesafe (0, negatif) bilinmiyor sayılır', async () => {
+    const v = await yukle(async () => [KADEME({ kademe_no: 1, ses_lp_dba: 22.2, ses_lp_mesafe_m: 0, ses_lw: { emis: 40 } }), KADEME({ kademe_no: 2, ses_lp_dba: 30, ses_lp_mesafe_m: -3, ses_lw: { emis: 45 } })])
+    expect(v?.ses?.lw?.mesafe).toEqual({ tur: 'yok' })
+    expect(v?.ses?.lp.mesafe).toEqual({ tur: 'yok' })
+    expect(kapakSes(v)?.mesafe).toBeUndefined()
+  })
+
+  it('kademesiz model: tek `noise_lpa_3m_db` değeri "Ses" kartıdır (Lp değil, mesafe iddiası yok); komşu hücresi 3 m, yedek alan mesafesizdir', async () => {
+    const v = await yukle(async () => [])
+    expect(kapakSes(v)).toEqual({ kod: 'ses', v: '25,2', birim: 'dB(A)' })
+    expect(v?.komsular.map((k) => k.tablo.sesMesafe)).toEqual([3, 3])
+    const yedek = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ ozellikSozlugu: SOZLUK }), ETIKET_M)
+    expect(yedek?.komsular.map((k) => k.tablo.sesMesafe)).toEqual([null, null])
   })
 })

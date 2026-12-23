@@ -1,4 +1,5 @@
 import type { ModelKomsusu, ModelSayfaVerisi } from './model-sayfasi'
+import { mesafeKumesi } from './ses-mesafe'
 
 /**
  * Komşu model tablosunun saf kurucusu (MD-46; prototip `Urun.dc` `seriSatirlari`). Her komşu bir sütun; satırlar Debi, Statik basınç, Güç ve
@@ -11,7 +12,12 @@ export interface KomsuTablosuEtiketleri {
   debi: string
   basinc: string
   guc: string
+  /** Ses satırının mesafesiz adı ("Ses · Lp"): mesafe bilinmiyorsa ya da hücreler farklı mesafedeyse satır adı budur (başlıkta mesafe iddiası yok). */
   ses: string
+  /** Tüm ses hücreleri AYNI bilinen mesafedeyse satır adı ("Ses · Lp 3 m"); mesafe sayısı sözlük şablonuna gömülür (URN-341). */
+  sesMesafeli?: (m: number) => string
+  /** Hücreler farklı mesafedeyse (2 m ve 3 m) her hücrenin değeri kendi mesafesini yazar ("35,3 (3 m)"). Verilmezse karışık satırda mesafe yazılmaz. */
+  hucreMesafeli?: (deger: string, m: number) => string
   /** "bu model". */
   buModel: string
   /** "Değerler en yüksek kademede, katalog tablosundan." */
@@ -69,8 +75,21 @@ export function komsuTablosuKur(veri: Pick<ModelSayfaVerisi, 'sku' | 'komsular' 
     ...(k.href === undefined || k.sku === veri.sku ? {} : { href: k.href }),
   }))
   const satirlar = SATIRLAR.flatMap((r) => {
-    const degerler = komsular.map((k) => k.tablo[r.alan])
-    return degerler.every((d) => d === null) ? [] : [{ ad: e[r.alan], birim: r.birim, degerler }]
+    let degerler = komsular.map((k) => k.tablo[r.alan])
+    if (degerler.every((d) => d === null)) return []
+    let ad = e[r.alan]
+    if (r.alan === 'ses') {
+      // Ses satırı (URN-341): bu modelin hücresi kademe Lp'sidir (kendi mesafesiyle), komşular `noise_lpa_3m_db`dir (3 m). Hepsi aynı bilinen mesafedeyse satır adı
+      // mesafeyi yazar; hiçbirinin mesafesi yoksa yazmaz; karışıksa (2 m ve 3 m, ya da bilinen ve bilinmeyen) başlıkta iddia yok, mesafe HÜCREDE yazılır.
+      const dolu = komsular.filter((k) => k.tablo.ses !== null)
+      const kume = mesafeKumesi(dolu.map((k) => k.tablo.sesMesafe))
+      if (kume.tur === 'tek' && e.sesMesafeli !== undefined) ad = e.sesMesafeli(kume.m)
+      else if (kume.tur === 'karisik' && e.hucreMesafeli !== undefined) {
+        const hucreMesafeli = e.hucreMesafeli
+        degerler = komsular.map((k) => (k.tablo.ses === null || k.tablo.sesMesafe === null ? k.tablo.ses : hucreMesafeli(k.tablo.ses, k.tablo.sesMesafe)))
+      }
+    }
+    return [{ ad, birim: r.birim, degerler }]
   })
   return { kolonlar, satirlar, secili: komsular.findIndex((k) => k.sku === veri.sku), seciliEtiketi: e.buModel, not: e.not }
 }

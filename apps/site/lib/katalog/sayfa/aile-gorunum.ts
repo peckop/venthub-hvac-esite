@@ -2,6 +2,7 @@ import type { Dil } from '@/lib/dil'
 import type { AileSayfasi } from './aile-sayfasi'
 import type { SeriModeli, SeriSayfasi, SeriSuzgecGrubu } from './seri-sayfasi'
 import { SERI_SUZGEC, seriSuzgecGrubu } from './seri-sayfasi'
+import { mesafeyeGoreAyir } from './ses-mesafe'
 
 /**
  * Seri ailesi sayfasının bölümlerinin SAF görünüm modeli (URN-312, prototip `Aile.dc.html` aile kipi): okuyucunun (`aileSayfasi`) verdiği alt seri
@@ -128,29 +129,33 @@ export const sesOrani = (db: number): number => Math.max(4, (db / 80) * 100) / 1
  * küçük çap). Bir serinin o çaptaki değeri = o çaptaki modellerinin en yüksek hızdaki (en yüksek) ses değerlerinin en küçüğü; en sessiz seri `enSessiz`.
  * Ses kademesi verisi (`SeriSayfasi.ses`) olmayan seri çubuğa girmez; uydurma değer yok.
  */
-export function aileSesKartlari(detay: readonly SeriSayfasi[], adlar: readonly string[], dil: Dil, baslik: (cap: string) => string): AileSesKarti[] {
-  // cap -> seri sırası -> değer
-  const caplar = new Map<number, Map<number, number>>()
+export function aileSesKartlari(detay: readonly SeriSayfasi[], adlar: readonly string[], dil: Dil, baslik: (cap: string, mesafe: number | null) => string): AileSesKarti[] {
+  // (çap, ölçüm mesafesi) -> seri sırası -> değer. Farklı mesafedeki değerler (2 m ve 3 m) aynı kartta kıyaslanmaz ("en sessiz" çubuğu yanlış iddia olurdu, URN-341):
+  // her mesafe kendi kartıdır; mesafesi bilinmeyen kademeler ayrı karttır ve başlık mesafe yazmaz.
+  const gruplar = new Map<string, { cap: number; mesafe: number | null; seriler: Map<number, number> }>()
   detay.forEach((d, i) => {
     for (const s of d.ses) {
       const model = d.modeller.find((m) => m.sku === s.sku)
       const cap = model?.suz[SERI_SUZGEC.cap]
       if (typeof cap !== 'number' || s.hizlar.length === 0) continue
-      const enYuksek = Math.max(...s.hizlar.map((h) => h.db))
-      const satir = caplar.get(cap) ?? new Map<number, number>()
-      const onceki = satir.get(i)
-      satir.set(i, onceki === undefined ? enYuksek : Math.min(onceki, enYuksek))
-      caplar.set(cap, satir)
+      for (const mesafeGrubu of mesafeyeGoreAyir(s.hizlar, (h) => h.mesafe)) {
+        const enYuksek = Math.max(...mesafeGrubu.kayitlar.map((h) => h.db))
+        const anahtar = `${cap}|${mesafeGrubu.m ?? ''}`
+        const grup = gruplar.get(anahtar) ?? { cap, mesafe: mesafeGrubu.m, seriler: new Map<number, number>() }
+        const onceki = grup.seriler.get(i)
+        grup.seriler.set(i, onceki === undefined ? enYuksek : Math.min(onceki, enYuksek))
+        gruplar.set(anahtar, grup)
+      }
     }
   })
-  return [...caplar.entries()]
-    .filter(([, seriler]) => seriler.size >= 2)
-    .sort((a, b) => b[1].size - a[1].size || a[0] - b[0])
+  return [...gruplar.values()]
+    .filter((g) => g.seriler.size >= 2)
+    .sort((a, b) => b.seriler.size - a.seriler.size || a.cap - b.cap || (a.mesafe ?? Number.POSITIVE_INFINITY) - (b.mesafe ?? Number.POSITIVE_INFINITY))
     .slice(0, 2)
-    .map(([cap, seriler]) => {
+    .map(({ cap, mesafe, seriler }) => {
       const enDusuk = Math.min(...seriler.values())
       return {
-        baslik: baslik(`Ø${cap}`),
+        baslik: baslik(`Ø${cap}`, mesafe),
         satirlar: [...seriler.entries()]
           .sort((a, b) => a[0] - b[0])
           .map(([i, db]) => ({ ad: adlar[i] ?? '', deger: `${ondalik(db, dil)} dB(A)`, oran: sesOrani(db), enSessiz: db === enDusuk })),

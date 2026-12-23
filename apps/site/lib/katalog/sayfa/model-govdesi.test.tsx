@@ -26,7 +26,7 @@ const KOMSU = (sku: string, ad: string, cap: number, debi: string): ModelKomsusu
   ad,
   cap,
   debi,
-  tablo: { debi, basinc: cap === 100 ? '147,1' : '190', guc: cap === 100 ? '27' : '38', ses: cap === 100 ? '35,3' : null },
+  tablo: { debi, basinc: cap === 100 ? '147,1' : '190', guc: cap === 100 ? '27' : '38', ses: cap === 100 ? '35,3' : null, sesMesafe: null },
   href: `/tr/urunler/${sku.toLowerCase()}`,
   degerler: [{ v: debi, birim: 'm³/h' }, { v: null }, { v: null }],
   adlar: { tr: ad, en: `${ad} EN` },
@@ -65,24 +65,27 @@ const VERI: ModelSayfaVerisi = {
     lp: {
       kolonlar: ['En düşük', 'Orta', 'En yüksek'],
       satirlar: [
-        { kod: 'emis', degerler: ['22,8', '30,8', '35,3'] },
-        { kod: 'ufleme', degerler: ['22,5', '30,3', '35,1'] },
-        { kod: 'govde', degerler: ['16', '23,5', '28,4'] },
+        { kod: 'emis', degerler: ['22,8', '30,8', '35,3'], mesafeler: [null, null, null] },
+        { kod: 'ufleme', degerler: ['22,5', '30,3', '35,1'], mesafeler: [null, null, null] },
+        { kod: 'govde', degerler: ['16', '23,5', '28,4'], mesafeler: [null, null, null] },
       ],
+      mesafe: { tur: 'yok' },
     },
     lw: {
       kolonlar: ['En düşük', 'Orta', 'En yüksek'],
       satirlar: [
-        { kod: 'emis', degerler: ['40,3', '48,3', '52,8'] },
-        { kod: 'ufleme', degerler: ['40', '47,8', '52,6'] },
-        { kod: 'govde', degerler: ['36,5', '44', '48,9'] },
+        { kod: 'emis', degerler: ['40,3', '48,3', '52,8'], mesafeler: [null, null, null] },
+        { kod: 'ufleme', degerler: ['40', '47,8', '52,6'], mesafeler: [null, null, null] },
+        { kod: 'govde', degerler: ['36,5', '44', '48,9'], mesafeler: [null, null, null] },
       ],
+      mesafe: { tur: 'yok' },
     },
     emisHizlari: [
       { ad: 'En düşük', db: 22.8 },
       { ad: 'Orta', db: 30.8 },
       { ad: 'En yüksek', db: 35.3 },
     ],
+    emisMesafe: null,
   },
   komsular: [KOMSU('VRT-17160', 'Lineo 100 Quiet', 100, '260'), KOMSU('VRT-17161', 'Lineo 125 Quiet', 125, '320')],
   sutunlar: ['debi', 'basinc', 'ses'],
@@ -622,13 +625,107 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(satir.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('MD-15: kapak ses kutusunun etiketi kademe Lp\'sinden gelen değerde "Ses · Lp 3 m", tek katalog değerinde yalnız "Ses"', () => {
+  it('MD-15: kapak ses kutusunun etiketi kademe Lp\'sinden gelen değerde "Ses · Lp" (mesafe bilinmiyorsa mesafesiz, URN-341), tek katalog değerinde yalnız "Ses"', () => {
     const lpli = VERI.kapakDegerleri.map((d) => (d.kod === 'ses' ? { ...d, lp: true as const } : d))
     const { unmount } = ciz({ ...VERI, kapakDegerleri: lpli })
-    const lpliSayi = screen.getAllByText('Ses · Lp 3 m').length // komşu tablosu da aynı etiketi yazar
+    const lpliSayi = screen.getAllByText('Ses · Lp').length // komşu tablosu da aynı etiketi yazar
     unmount()
     ciz({ ...VERI, kapakDegerleri: VERI.kapakDegerleri.map((d) => (d.kod === 'ses' ? { kod: d.kod, v: d.v, birim: d.birim } : d)) })
-    expect(screen.getAllByText('Ses · Lp 3 m').length).toBe(lpliSayi - 1)
+    expect(screen.getAllByText('Ses · Lp').length).toBe(lpliSayi - 1)
+    expect(document.body.textContent).not.toMatch(/Lp \d/)
+  })
+
+  /**
+   * Ses ölçüm mesafesi (URN-341): her yüzey (kapak etiketi, komşu tablosu, Ses bölümü başlığı ve hücreleri, değer notu) dört senaryoda: 2 m, 3 m, mesafe boş,
+   * karışık mesafe. Sabit "3 m" yoktur; mesafe boşsa hiçbir yerde "N m" yazılmaz; karışıkta başlıkta tek mesafe iddiası olmaz ve mesafe hücrede yazılır.
+   */
+  describe('ses ölçüm mesafesi (URN-341)', () => {
+    type Mesafe = number | null
+    const ses = (): NonNullable<ModelSayfaVerisi['ses']> => {
+      if (VERI.ses === null) throw new Error('fixture')
+      return VERI.ses
+    }
+    /** Lp tablosu: tek "oda" satırı, üç kademe; her kademenin mesafesi ayrı verilir. */
+    const lpTablosu = (m: [Mesafe, Mesafe, Mesafe], kume: NonNullable<ModelSayfaVerisi['ses']>['lp']['mesafe']): NonNullable<ModelSayfaVerisi['ses']>['lp'] => ({
+      kolonlar: ['En düşük', 'Orta', 'En yüksek'],
+      satirlar: [{ kod: 'oda', degerler: ['22,2', '27', '32,2'], mesafeler: m }],
+      mesafe: kume,
+    })
+    const komsular = (kendi: Mesafe, komsu: Mesafe): ModelKomsusu[] => [
+      { ...KOMSU('VRT-17160', 'Lineo 100 Quiet', 100, '260'), tablo: { debi: '260', basinc: '147,1', guc: '27', ses: '32,2', sesMesafe: kendi } },
+      { ...KOMSU('VRT-17161', 'Lineo 125 Quiet', 125, '320'), tablo: { debi: '320', basinc: '190', guc: '38', ses: '31,5', sesMesafe: komsu } },
+    ]
+    const kapak = (mesafe: Mesafe, v = '22,2–32,2'): ModelSayfaVerisi['kapakDegerleri'] => [
+      ...VERI.kapakDegerleri.filter((d) => d.kod !== 'ses'),
+      { kod: 'ses', v, birim: 'dB(A)', lp: true, ...(mesafe === null ? {} : { mesafe }) },
+    ]
+    const bolum = (): HTMLElement => {
+      const b = document.getElementById('k-ses')
+      if (b === null) throw new Error('k-ses bölümü yok')
+      return b
+    }
+
+    it('2 m: kapak "Ses · Lp 2 m"; komşular 3 m olduğundan satır başlığı iddia etmez ve hücreler kendi mesafesini yazar; Lp başlığı "2 m · dB(A)"; "3 m" hiçbir yerde yok', () => {
+      ciz({ ...VERI, kapakDegerleri: kapak(2), komsular: komsular(2, 3), ses: { ...ses(), lp: lpTablosu([2, 2, 2], { tur: 'tek', m: 2 }), emisHizlari: [], emisMesafe: null } })
+      expect(screen.getAllByText('Ses · Lp 2 m').length).toBe(1)
+      expect(screen.getAllByText('Ses · Lp').length).toBe(1) // komşu tablosunun karışık satır başlığı
+      expect(screen.getAllByText('32,2 (2 m)').length).toBeGreaterThan(0)
+      expect(screen.getAllByText('31,5 (3 m)').length).toBeGreaterThan(0)
+      const b = bolum()
+      expect(hucre(b, 'Ses basıncı Lp').parentElement?.textContent).toContain('2 m · dB(A)')
+      expect(within(b).getAllByText('Katalog değeri').length).toBeGreaterThanOrEqual(1)
+      expect(b.textContent).not.toMatch(/\b3 m\b/)
+      expect(b.textContent).not.toMatch(/\(\d+ m\)/) // tek mesafede hücreler mesafesiz, başlık söyler
+    })
+
+    it('3 m: komşular da 3 m ise satır başlığı "Ses · Lp 3 m", hücreler mesafesiz', () => {
+      ciz({ ...VERI, kapakDegerleri: kapak(3), komsular: komsular(3, 3), ses: { ...ses(), lp: lpTablosu([3, 3, 3], { tur: 'tek', m: 3 }), emisHizlari: [], emisMesafe: null } })
+      expect(screen.getAllByText('Ses · Lp 3 m').length).toBe(2) // kapak kartı + komşu satırı
+      expect(screen.queryByText('32,2 (3 m)')).toBeNull()
+      expect(hucre(bolum(), 'Ses basıncı Lp').parentElement?.textContent).toContain('3 m · dB(A)')
+    })
+
+    it('mesafe boş: kapak, komşu satırı ve Ses bölümü hiçbir "N m" yazmaz', () => {
+      ciz({ ...VERI, kapakDegerleri: kapak(null), komsular: komsular(null, null), ses: { ...ses(), lp: lpTablosu([null, null, null], { tur: 'yok' }), emisHizlari: [], emisMesafe: null } })
+      expect(screen.getAllByText('Ses · Lp').length).toBe(2)
+      expect(document.body.textContent).not.toMatch(/Lp \d|\d m\b|\(\d+ m\)/)
+      expect(hucre(bolum(), 'Ses basıncı Lp').parentElement?.textContent).not.toMatch(/\bm\b/)
+    })
+
+    it('karışık (Lp tablosunda 2 m ve 3 m): başlıkta mesafe iddiası yok, her hücre kendi mesafesini yazar, kapak değeri kendi parçalarının mesafesini söyler', () => {
+      ciz({ ...VERI, kapakDegerleri: kapak(null, '22,2 (2 m) · 32,2 (3 m)'), komsular: komsular(2, 3), ses: { ...ses(), lp: lpTablosu([2, 2, 3], { tur: 'karisik' }), emisHizlari: [], emisMesafe: null } })
+      const b = bolum()
+      expect(hucre(b, 'Ses basıncı Lp').parentElement?.textContent).not.toMatch(/\bm ·/)
+      for (const d of ['22,2 (2 m)', '27 (2 m)', '32,2 (3 m)']) expect(within(b).getAllByText(d).length, d).toBeGreaterThan(0)
+      expect(screen.getAllByText('Ses · Lp').length).toBeGreaterThanOrEqual(1)
+      expect(screen.queryByText('Ses · Lp 2 m')).toBeNull()
+      expect(screen.queryByText('Ses · Lp 3 m')).toBeNull()
+    })
+
+    it('karışıkta bilinen ve bilinmeyen: yalnız bilinenin mesafesi yazılır', () => {
+      ciz({ ...VERI, komsular: komsular(null, 3), ses: { ...ses(), lp: lpTablosu([null, 2, null], { tur: 'karisik' }), emisHizlari: [], emisMesafe: null } })
+      expect(within(bolum()).getAllByText('27 (2 m)').length).toBeGreaterThan(0)
+      expect(within(bolum()).getAllByText('22,2').length).toBeGreaterThan(0)
+      expect(screen.getAllByText('32,2').length).toBeGreaterThan(0)
+      expect(screen.getAllByText('31,5 (3 m)').length).toBeGreaterThan(0)
+    })
+
+    it('değer notu: ortak mesafe biliniyorsa not onu yazar (SoundTable ve tek kademe notu), bilinmiyorsa uzaklık söylemez', () => {
+      ciz({ ...VERI, ses: { ...ses(), emisMesafe: 2 } })
+      expect(within(bolum()).getByText('Değerler üretici kataloğundan alınmıştır; ses basıncı 2 m uzaklıkta verilmiştir.')).toBeTruthy()
+      cleanup()
+      ciz({ ...VERI, ses: { ...ses(), emisMesafe: null } })
+      expect(within(bolum()).getByText(/Değerler üretici kataloğundan alınmıştır; ses basıncının ölçüm uzaklığı/)).toBeTruthy()
+      expect(bolum().textContent).not.toMatch(/\d m\b/)
+    })
+
+    it('EN: mesafe şablonları İngilizce sözlükten ("Sound · Lp 2 m", "Catalogue value"), ham anahtar yok', () => {
+      ciz({ ...VERI, kapakDegerleri: kapak(2), komsular: komsular(2, 2), ses: { ...ses(), lp: lpTablosu([2, 2, 2], { tur: 'tek', m: 2 }), emisHizlari: [], emisMesafe: null } }, 'en')
+      expect(screen.getAllByText('Sound · Lp 2 m').length).toBe(2)
+      expect(within(bolum()).getAllByText('Catalogue value').length).toBeGreaterThanOrEqual(1)
+      expect(hucre(bolum(), 'Sound pressure Lp').parentElement?.textContent).toContain('2 m · dB(A)')
+      expect(document.body.innerHTML).not.toContain('⟦')
+    })
   })
 
   it('Lp tablosu yoksa bölüm ve sekme yok (ses: null)', () => {
@@ -641,13 +738,14 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(screen.queryAllByText('Ses')).toEqual([])
   })
 
-  it('tek katalog Lp değeri satırı "3 m" etiketli çizilir ("Ortam" ya da "oda" yazılmaz); kademede kaydı olmayan hücre "—"', () => {
+  it('tek katalog Lp değeri satırı "Katalog değeri" adıyla çizilir (sabit "3 m" yok, "Ortam" ya da "oda" yazılmaz); kademede kaydı olmayan hücre "—"', () => {
     const ses = VERI.ses
     if (ses === null) throw new Error('fixture')
-    ciz({ ...VERI, ses: { ...ses, lp: { ...ses.lp, satirlar: [...ses.lp.satirlar, { kod: 'oda', degerler: ['18,5', null, '30,2'] }] } } })
+    ciz({ ...VERI, ses: { ...ses, lp: { ...ses.lp, satirlar: [...ses.lp.satirlar, { kod: 'oda', degerler: ['18,5', null, '30,2'], mesafeler: [null, null, null] }] } } })
     const bolum = document.getElementById('k-ses')
     if (bolum === null) throw new Error('k-ses bölümü yok')
-    expect(within(bolum).getAllByText('3 m').length).toBeGreaterThanOrEqual(1)
+    expect(within(bolum).getAllByText('Katalog değeri').length).toBeGreaterThanOrEqual(1)
+    expect(within(bolum).queryByText('3 m')).toBeNull()
     expect(within(bolum).queryByText('Ortam')).toBeNull()
     expect(within(bolum).getAllByText('18,5').length).toBeGreaterThan(0)
     expect(within(bolum).getAllByText('—').length).toBeGreaterThanOrEqual(1)

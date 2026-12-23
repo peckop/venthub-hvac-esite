@@ -17,7 +17,7 @@ function seri(modeller: SeriModeli[], ek: Partial<SeriSayfasi> = {}): SeriSayfas
   }
 }
 
-const hiz = (db: number[]) => db.map((d, i) => ({ ad: `${i + 1}`, db: d }))
+const hiz = (db: number[], mesafe: number | null = null) => db.map((d, i) => ({ ad: `${i + 1}`, db: d, mesafe }))
 
 const ETIKET = { seri: 'Ürün', cap: 'Çap', koruma: 'Koruma sınıfı', motor: 'Motor' }
 const v = (d: string) => ({ v: d })
@@ -101,9 +101,9 @@ describe('aileSesKartlari (AL-37/38)', () => {
   const a = seri([model('A1', 100, 1), model('A2', 150, 1)], { ses: [{ sku: 'A1', ad: 'A1', hizlar: hiz([20, 30]) }, { sku: 'A2', ad: 'A2', hizlar: hiz([22, 35]) }] })
   const b = seri([model('B1', 100, 1)], { ses: [{ sku: 'B1', ad: 'B1', hizlar: hiz([18, 25]) }] })
   it('yalnız ≥2 serinin ses değeri olduğu çap; değer = en yüksek hız, en sessiz seri işaretli, oran değer/80', () => {
-    const k = aileSesKartlari([a, b], ['Lineo', 'Quiet'], 'tr', (cap) => `${cap} · 3 m`)
+    const k = aileSesKartlari([a, b], ['Lineo', 'Quiet'], 'tr', (cap, mesafe) => (mesafe === null ? cap : `${cap} · ${mesafe} m`))
     expect(k).toHaveLength(1)
-    expect(k[0]?.baslik).toBe('Ø100 · 3 m')
+    expect(k[0]?.baslik).toBe('Ø100') // mesafe bilinmiyor: başlık mesafe iddia etmez
     expect(k[0]?.satirlar).toEqual([
       { ad: 'Lineo', deger: '30,0 dB(A)', oran: 30 / 80, enSessiz: false },
       { ad: 'Quiet', deger: '25,0 dB(A)', oran: 25 / 80, enSessiz: true },
@@ -113,6 +113,42 @@ describe('aileSesKartlari (AL-37/38)', () => {
     expect(aileSesKartlari([seri([model('A', 100, 1)]), seri([model('B', 100, 1)])], ['a', 'b'], 'tr', (c) => c)).toEqual([])
     expect(sesOrani(1)).toBe(0.04)
     expect(sesOrani(40)).toBe(0.5)
+  })
+
+  /** Ölçüm mesafesi (URN-341): farklı mesafedeki değerler aynı kartta kıyaslanmaz ("en sessiz" çubuğu yanlış iddia olurdu); başlık mesafeyi veriden yazar. */
+  describe('ölçüm mesafesi (URN-341)', () => {
+    const baslik = (cap: string, mesafe: number | null) => (mesafe === null ? cap : `${cap} · ${mesafe} m`)
+    const ikili = (m1: number | null, m2: number | null) =>
+      aileSesKartlari(
+        [seri([model('A1', 100, 1)], { ses: [{ sku: 'A1', ad: 'A1', hizlar: hiz([20, 30], m1) }] }), seri([model('B1', 100, 1)], { ses: [{ sku: 'B1', ad: 'B1', hizlar: hiz([18, 25], m2) }] })],
+        ['Lineo', 'Quiet'],
+        'tr',
+        baslik,
+      )
+
+    it('2 m: başlık "Ø100 · 2 m"; 3 m: "Ø100 · 3 m"; mesafe boş: yalnız "Ø100" (sabit "3 m" yok)', () => {
+      expect(ikili(2, 2).map((k) => k.baslik)).toEqual(['Ø100 · 2 m'])
+      expect(ikili(3, 3).map((k) => k.baslik)).toEqual(['Ø100 · 3 m'])
+      expect(ikili(null, null).map((k) => k.baslik)).toEqual(['Ø100'])
+    })
+
+    it('karışık: biri 2 m biri 3 m ise aynı çapta kart ÇIKMAZ (iki seri aynı kıyasa giremez), "en sessiz" işareti üretilmez', () => {
+      expect(ikili(2, 3)).toEqual([])
+      expect(ikili(null, 3)).toEqual([])
+    })
+
+    it('karışık: aynı mesafede ≥2 seri varsa o mesafenin kartı çıkar; öteki mesafedeki seri kıyasa girmez', () => {
+      const uc = seri([model('C1', 100, 1)], { ses: [{ sku: 'C1', ad: 'C1', hizlar: hiz([10, 15], 3) }] })
+      const k = aileSesKartlari(
+        [seri([model('A1', 100, 1)], { ses: [{ sku: 'A1', ad: 'A1', hizlar: hiz([20, 30], 2) }] }), seri([model('B1', 100, 1)], { ses: [{ sku: 'B1', ad: 'B1', hizlar: hiz([18, 25], 2) }] }), uc],
+        ['Lineo', 'Quiet', 'Üç'],
+        'tr',
+        baslik,
+      )
+      expect(k).toHaveLength(1)
+      expect(k[0]?.baslik).toBe('Ø100 · 2 m')
+      expect(k[0]?.satirlar.map((s) => [s.ad, s.enSessiz])).toEqual([['Lineo', false], ['Quiet', true]])
+    })
   })
 })
 

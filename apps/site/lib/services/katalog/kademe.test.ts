@@ -20,6 +20,7 @@ function satir(ozellik: SatirVerisi): SatirVerisi {
     debi_m3h: null,
     basinc_pa: null,
     ses_lp_dba: null,
+    ses_lp_mesafe_m: null,
     egri_pq: null,
     egri_pw: null,
     ses_lw: null,

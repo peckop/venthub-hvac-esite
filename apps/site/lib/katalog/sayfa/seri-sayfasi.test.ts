@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
 import type { AileIcerik } from './aile-icerik'
-import { seriModelFotosu, seriModelSirala, seriOzeti, seriSayfasi, seriSuzgecleri, kategoriYolu, SERI_BELIRTILMEMIS, type SeriYukleyicileri } from './seri-sayfasi'
+import { seriModelFotosu, seriModelSirala, seriOzeti, seriSayfasi, seriSesGruplari, seriSesModelleri, seriSuzgecleri, kategoriYolu, SERI_BELIRTILMEMIS, type SeriYukleyicileri } from './seri-sayfasi'
 
 /**
  * Seri sayfası içeriği (TSR-150 SR): sahte olan yalnız DB satırları; adres çözümü (rota tablosu), ad biçimi ve sayım GERÇEKTİR. Beklenen
@@ -293,7 +293,7 @@ describe('seriSayfasi', () => {
     const bos = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     expect(bos?.ses).toEqual([])
     expect(bos?.sesTablosuVar).toBe(false)
-    const kademe = (model: string, no: number, db: number | null) => ({ model_id: model, kademe_no: no, etiket_tr: null, etiket_en: null, ses_lp_dba: db })
+    const kademe = (model: string, no: number, db: number | null, mesafe: number | null = null) => ({ model_id: model, kademe_no: no, etiket_tr: null, etiket_en: null, ses_lp_dba: db, ses_lp_mesafe_m: mesafe })
     const dolu = await seriSayfasi(
       AILE.slug_tr ?? '',
       ADRES,
@@ -303,8 +303,8 @@ describe('seriSayfasi', () => {
     )
     // Satır sırası model sırasıdır (debi artan: 260 m³/h, 320 m³/h); kademe sırası kademe numarasıdır; boş (null) kademe satıra girmez.
     expect(dolu?.ses.map((m) => m.sku)).toEqual(['VRT-17160', 'VRT-17161'])
-    expect(dolu?.ses[1]?.hizlar).toEqual([{ ad: '1. hız', db: 21.7 }, { ad: '2. hız', db: 26.6 }, { ad: '3. hız', db: 34.7 }])
-    expect(dolu?.ses[0]?.hizlar).toEqual([{ ad: '1. hız', db: 22.8 }])
+    expect(dolu?.ses[1]?.hizlar).toEqual([{ ad: '1. hız', db: 21.7, mesafe: null }, { ad: '2. hız', db: 26.6, mesafe: null }, { ad: '3. hız', db: 34.7, mesafe: null }])
+    expect(dolu?.ses[0]?.hizlar).toEqual([{ ad: '1. hız', db: 22.8, mesafe: null }])
     expect(dolu?.sesTablosuVar).toBe(true)
     // Yalnız tek hız değeri olan seride tablo çizilmez (DS de kendini çizmez): yer tutucu kalır.
     const tek = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ seriSesKademeleri: () => Promise.resolve([kademe('id-VRT-17160', 1, 22.8)]) }), ETIKET)
@@ -459,5 +459,50 @@ describe('saf yardımcılar', () => {
     expect(seriModelFotosu('S-1', [], ['https://m/baska.webp'], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/baska.webp'], seriGorseli: true })
     expect(seriModelFotosu('S-1', [], [], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/kapak.webp'], seriGorseli: true })
     expect(seriModelFotosu('S-1', [], [], '  ')).toEqual({ gorseller: [], seriGorseli: false })
+  })
+})
+
+/**
+ * Seri ses tablosu ve ölçüm mesafesi (URN-341): mesafe kademe satırından okunur ve her mesafe AYRI tablodur (2 m ile 3 m aynı ölçekte, aynı sırada ve
+ * aynı "en sessizi" cümlesinde kıyaslanmaz). Dört senaryo: 2 m, 3 m, mesafe boş, karışık.
+ */
+describe('seri ses tablosu: ölçüm mesafesi (URN-341)', () => {
+  const model = (sku: string) => ({ sku, ad: sku, href: `/tr/urunler/${sku}`, gorseller: [] })
+  const kademe = (no: number, db: number | null, mesafe: number | null) => ({ kademe_no: no, etiket_tr: null, etiket_en: null, ses_lp_dba: db, ses_lp_mesafe_m: mesafe })
+  const hiz = (n: number) => `${n}. hız`
+  const kur = (kademeler: ReturnType<typeof kademe>[], sku = 'A') => seriSesModelleri([{ model: model(sku), kademeler }], 'tr', hiz)
+
+  it('mesafe kademe satırından okunur (2 m, 3 m); boş ya da geçersiz mesafe bilinmiyor (null) sayılır', () => {
+    expect(kur([kademe(1, 22.2, 2), kademe(2, 32.2, 2)])[0]?.hizlar).toEqual([{ ad: '1. hız', db: 22.2, mesafe: 2 }, { ad: '2. hız', db: 32.2, mesafe: 2 }])
+    expect(kur([kademe(1, 22.2, 3), kademe(2, 32.2, 3)])[0]?.hizlar.map((h) => h.mesafe)).toEqual([3, 3])
+    expect(kur([kademe(1, 22.2, null), kademe(2, 32.2, 0)])[0]?.hizlar.map((h) => h.mesafe)).toEqual([null, null])
+  })
+
+  it('tek mesafe → tek grup; mesafe boş → tek grup (mesafe null); tablo çizilmeyecek grup (hiçbir modelde ≥2 hız yok) düşer', () => {
+    expect(seriSesGruplari(kur([kademe(1, 22.2, 2), kademe(2, 32.2, 2)])).map((g) => g.mesafe)).toEqual([2])
+    expect(seriSesGruplari(kur([kademe(1, 22.2, 3), kademe(2, 32.2, 3)])).map((g) => g.mesafe)).toEqual([3])
+    expect(seriSesGruplari(kur([kademe(1, 22.2, null), kademe(2, 32.2, null)])).map((g) => g.mesafe)).toEqual([null])
+    expect(seriSesGruplari(kur([kademe(1, 22.2, 2)]))).toEqual([])
+  })
+
+  it('2 m ve 3 m modeller AYRI tablolara düşer (küçükten büyüğe, bilinmeyen sonda); hiçbir grupta iki mesafe birleşmez', () => {
+    const ses = [
+      ...kur([kademe(1, 30, 3), kademe(2, 40, 3)], 'UC'),
+      ...kur([kademe(1, 22.2, 2), kademe(2, 32.2, 2)], 'IKI'),
+      ...kur([kademe(1, 28, null), kademe(2, 35, null)], 'BOS'),
+    ]
+    const gruplar = seriSesGruplari(ses)
+    expect(gruplar.map((g) => [g.mesafe, g.modeller.map((m) => m.sku)])).toEqual([[2, ['IKI']], [3, ['UC']], [null, ['BOS']]])
+    for (const g of gruplar) expect(new Set(g.modeller.flatMap((m) => m.hizlar.map((h) => h.mesafe)))).toEqual(new Set([g.mesafe]))
+  })
+
+  it('karışık: bir modelin kademeleri iki mesafedeyse her grupta YALNIZ o mesafenin kademeleriyle görünür (girdi değişmez)', () => {
+    const ses = kur([kademe(1, 22.2, 2), kademe(2, 26, 2), kademe(3, 35, 3), kademe(4, 38, 3)])
+    const once = JSON.stringify(ses)
+    const gruplar = seriSesGruplari(ses)
+    expect(gruplar.map((g) => [g.mesafe, g.modeller[0]?.hizlar.map((h) => h.db)])).toEqual([[2, [22.2, 26]], [3, [35, 38]]])
+    expect(JSON.stringify(ses)).toBe(once)
+    // Bir mesafede tek kademe kalan model, o mesafede ≥2 hızlı başka model yoksa tablo çizmez.
+    expect(seriSesGruplari(kur([kademe(1, 22.2, 2), kademe(2, 26, 2), kademe(3, 35, 3)])).map((g) => g.mesafe)).toEqual([2])
   })
 })

@@ -16,7 +16,7 @@ const komsu = (sku: string, ad: string, cap: number | undefined, tablo: ModelKom
   adlar: { tr: ad, en: ad },
   adresler: { tr: null, en: null },
 })
-const T = (debi: string | null, basinc: string | null, guc: string | null, ses: string | null) => ({ debi, basinc, guc, ses })
+const T = (debi: string | null, basinc: string | null, guc: string | null, ses: string | null, sesMesafe: number | null = null) => ({ debi, basinc, guc, ses, sesMesafe })
 
 describe('komsuTablosuKur', () => {
   const komsular = [
@@ -77,5 +77,45 @@ describe('komsuTablosuKur', () => {
     expect(komsuTablosuKur({ sku: 'A', komsular: [] }, ETIKET)).toMatchObject({ kolonlar: [], satirlar: [], secili: -1 })
     komsuTablosuKur(girdi, ETIKET)
     expect(JSON.stringify(girdi)).toBe(once)
+  })
+})
+
+describe('komsuTablosuKur: ses ölçüm mesafesi (URN-341)', () => {
+  const ET: KomsuTablosuEtiketleri = {
+    ...ETIKET,
+    sesMesafeli: (m) => `Ses · Lp ${m} m`,
+    hucreMesafeli: (d, m) => `${d} (${m} m)`,
+  }
+  const sesSatiri = (mesafeler: Array<number | null>) => {
+    const komsular = mesafeler.map((m, i) => komsu(`S${i}`, `Model ${i}`, undefined, T('100', null, null, `3${i},0`, m)))
+    return komsuTablosuKur({ sku: 'S0', komsular }, ET).satirlar.find((s) => s.birim === 'dB(A)')
+  }
+
+  it('hepsi 2 m: başlık "Ses · Lp 2 m", hücreler yalın', () => {
+    expect(sesSatiri([2, 2])).toEqual({ ad: 'Ses · Lp 2 m', birim: 'dB(A)', degerler: ['30,0', '31,0'] })
+  })
+
+  it('hepsi 3 m: başlık "Ses · Lp 3 m"', () => {
+    expect(sesSatiri([3, 3])?.ad).toBe('Ses · Lp 3 m')
+  })
+
+  it('mesafe boş: başlıkta ve hücrede mesafe yok', () => {
+    expect(sesSatiri([null, null])).toEqual({ ad: 'Ses', birim: 'dB(A)', degerler: ['30,0', '31,0'] })
+  })
+
+  it('2 m ve 3 m karışık: başlıkta mesafe iddiası yok, mesafe her hücrede yazılır', () => {
+    expect(sesSatiri([2, 3])).toEqual({ ad: 'Ses', birim: 'dB(A)', degerler: ['30,0 (2 m)', '31,0 (3 m)'] })
+  })
+
+  it('bilinen ve bilinmeyen karışık: başlıkta iddia yok, bilinmeyen hücre mesafesiz kalır', () => {
+    expect(sesSatiri([2, null])).toEqual({ ad: 'Ses', birim: 'dB(A)', degerler: ['30,0 (2 m)', '31,0'] })
+  })
+
+  it('sesi boş komşu mesafe kümesini bozmaz', () => {
+    const komsular = [
+      komsu('A', 'A', undefined, T('1', null, null, '30,0', 2)),
+      komsu('B', 'B', undefined, T('2', null, null, null, 3)),
+    ]
+    expect(komsuTablosuKur({ sku: 'A', komsular }, ET).satirlar.find((s) => s.birim === 'dB(A)')?.ad).toBe('Ses · Lp 2 m')
   })
 })

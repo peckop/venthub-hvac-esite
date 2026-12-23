@@ -237,7 +237,7 @@ describe('SeriGovdesi', () => {
       ciz(false, {
         ...VERI,
         olcu,
-        ses: [{ sku: 'VRT-17160', ad: 'Lineo 100 Quiet', hizlar: [{ ad: '1. hız', db: 22.8 }, { ad: '2. hız', db: 30.8 }, { ad: '3. hız', db: 35.3 }] }],
+        ses: [{ sku: 'VRT-17160', ad: 'Lineo 100 Quiet', hizlar: [{ ad: '1. hız', db: 22.8, mesafe: null }, { ad: '2. hız', db: 30.8, mesafe: null }, { ad: '3. hız', db: 35.3, mesafe: null }] }],
         sesTablosuVar: true,
       })
       expect(document.getElementById('k-ses')?.hasAttribute('data-yer-tutucu')).toBe(false)
@@ -298,13 +298,61 @@ describe('SeriGovdesi', () => {
     cleanup()
     ciz(false, {
       ...VERI,
-      ses: [{ sku: 'VRT-17160', ad: 'Lineo 100 Quiet', hizlar: [{ ad: '1. hız', db: 22.8 }, { ad: '2. hız', db: 30.8 }, { ad: '3. hız', db: 35.3 }] }],
+      ses: [{ sku: 'VRT-17160', ad: 'Lineo 100 Quiet', hizlar: [{ ad: '1. hız', db: 22.8, mesafe: null }, { ad: '2. hız', db: 30.8, mesafe: null }, { ad: '3. hız', db: 35.3, mesafe: null }] }],
       sesTablosuVar: true,
     })
     const ses = document.getElementById('k-ses')
     expect(ses?.hasAttribute('data-yer-tutucu')).toBe(false)
     expect(ses?.textContent).toContain('En sessizi Lineo 100 Quiet: en düşük hızda 22,8 dB(A).')
     expect(ses?.textContent).not.toContain('veri yok')
+  })
+
+  /**
+   * Ses ölçüm mesafesi (URN-341): her mesafe AYRI tablodur (kendi "en sessizi" cümlesi ve mesafe notu); not sabit "3 m" yazmaz. 2 m, 3 m, boş, karışık.
+   */
+  describe('ses bölümü: ölçüm mesafesi (URN-341)', () => {
+    const hiz = (db: number, mesafe: number | null, ad = '1. hız') => ({ ad, db, mesafe })
+    const sesli = (ses: SeriSayfasi['ses']): SeriSayfasi => ({ ...VERI, ses, sesTablosuVar: true })
+    const not = (m: number) => `Değerler üretici kataloğundan alınmıştır; ses basıncı ${m} m uzaklıkta verilmiştir.`
+    const bolum = (): HTMLElement => {
+      const b = document.getElementById('k-ses')
+      if (b === null) throw new Error('k-ses yok')
+      return b
+    }
+
+    it('2 m: not "2 m uzaklıkta" der; prototipin sabit "3 m" notu hiçbir yerde yok', () => {
+      ciz(false, sesli([{ sku: 'A', ad: 'Model A', hizlar: [hiz(22.2, 2), hiz(32.2, 2, '2. hız')] }]))
+      expect(within(bolum()).getAllByText(not(2))).toHaveLength(1)
+      expect(bolum().textContent).not.toMatch(/\b3 m\b/)
+    })
+
+    it('3 m: not "3 m uzaklıkta" der', () => {
+      ciz(false, sesli([{ sku: 'A', ad: 'Model A', hizlar: [hiz(30, 3), hiz(40, 3, '2. hız')] }]))
+      expect(within(bolum()).getAllByText(not(3))).toHaveLength(1)
+    })
+
+    it('mesafe boş: not uzaklık söylemez ("emiş tarafında, 3 m" gibi sabit iddia yok)', () => {
+      ciz(false, sesli([{ sku: 'A', ad: 'Model A', hizlar: [hiz(30, null), hiz(40, null, '2. hız')] }]))
+      expect(within(bolum()).getAllByText(/ölçüm uzaklığı katalogdaki koşula bağlıdır/)).toHaveLength(1)
+      expect(bolum().textContent).not.toMatch(/\d m\b/)
+    })
+
+    it('karışık: 2 m ve 3 m modeller AYRI tablolara düşer; her tablonun "en sessizi" cümlesi yalnız kendi mesafesindeki modelleri kıyaslar', () => {
+      ciz(
+        false,
+        sesli([
+          { sku: 'UC', ad: 'Model UC', hizlar: [hiz(18, 3), hiz(25, 3, '2. hız')] },
+          { sku: 'IKI', ad: 'Model IKI', hizlar: [hiz(22.2, 2), hiz(32.2, 2, '2. hız')] },
+        ]),
+      )
+      const b = bolum()
+      expect(within(b).getAllByText(not(2))).toHaveLength(1)
+      expect(within(b).getAllByText(not(3))).toHaveLength(1)
+      // UC (3 m) 18 dB(A) ile daha "düşük" görünür ama 2 m tablosunda "en sessiz" olamaz: iki ayrı cümle.
+      expect(b.textContent).toContain('En sessizi Model IKI: en düşük hızda 22,2 dB(A).')
+      expect(b.textContent).toContain('En sessizi Model UC: en düşük hızda 18 dB(A).')
+      expect(b.textContent).not.toMatch(/En sessizi Model UC: en düşük hızda 22,2/)
+    })
   })
 
   describe('Fan performansı (URN-278, SR-65..70, SR-37)', () => {

@@ -2,7 +2,7 @@ import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { KART_SUTUN_KODLARI, type SutunKodu } from './kart-ozellikleri'
 import { kartMetniDilden } from './metin'
-import { egriMetni } from './model-metin'
+import { egriMetni, sesDegerNotu } from './model-metin'
 import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
 
 /**
@@ -117,7 +117,6 @@ export const SERI_SAYFA_ANAHTARLARI = {
 
 /** Ses bölümünün `SoundTable` anahtarları (ölçek etiketleri, özet cümlesi, not, satır düğmeleri). */
 const SES_ANAHTARLARI = [
-  'ds.ses-deger-notu',
   'ds.ses-en-sessiz',
   'ds.ses-gunluk-30',
   'ds.ses-gunluk-40',
@@ -163,9 +162,12 @@ export function seriKesitMetni(dil: Dil): Record<string, string> {
   return parca(dil, KESIT_ANAHTARLARI)
 }
 
-/** Ses bölümü için (`SoundTable`). */
-export function seriSesMetni(dil: Dil): Record<string, string> {
-  return parca(dil, SES_ANAHTARLARI)
+/**
+ * Ses bölümü için (`SoundTable`). Değer notu (`ds.ses-deger-notu`) prototipteki sabit "3 m" notu değil, tablonun mesafesine göredir (URN-341): `mesafe` o tablodaki
+ * kademelerin ortak ölçüm mesafesi (m); bilinmiyorsa `null` ve not uzaklık yazmaz. Her mesafe grubu kendi notunu alır (`seriSesGruplari`).
+ */
+export function seriSesMetni(dil: Dil, mesafe: number | null = null): Record<string, string> {
+  return { ...parca(dil, SES_ANAHTARLARI), 'ds.ses-deger-notu': sesDegerNotu(dil, mesafe) }
 }
 
 /** Fan performansı bölümü için (`Performance`, `PqCurveNote`; URN-278): ürün sayfasındaki eğri bölümüyle AYNI anahtar paketi, tek yazım yeri. */
