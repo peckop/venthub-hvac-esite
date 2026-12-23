@@ -189,6 +189,19 @@ describe('seriSayfasi', () => {
     // Eski beklenti (kod yok → false) kalktı: kod olmayan seride de aile kataloğu varsa düğme çizilir.
   })
 
+  it('URN-354: üst ailesi olmayan tek seride katalog modu seri_kaydi.katalogModu\'ndan okunur (aynı biçim); bozuk ya da yoksa düğme yok; üst aile içeriği varsa o kazanır', async () => {
+    const mod = { baslik: { tr: 'Ariett · katalog', en: 'Ariett · catalogue' }, toplam: 9, sayfa: { [AILE.kod ?? 'x']: [58, 60] } }
+    const tek = (seriKaydi: KatalogAile['seri_kaydi']) => ({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null, seri_kaydi: seriKaydi }) })
+    const oku = (seriKaydi: KatalogAile['seri_kaydi'], ek: Partial<SeriYukleyicileri> = {}) => seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ...tek(seriKaydi), ...ek }), ETIKET)
+    const var1 = await oku({ katalogModu: mod })
+    expect(var1?.katalogSayfasiVar).toBe(true)
+    expect(var1?.katalogSayfalari).toEqual({ tablo: 58, egri: 60 })
+    expect(var1?.katalogBasligi).toBe('Ariett · katalog')
+    expect((await oku({ katalogModu: { baslik: { tr: 'x', en: '' }, toplam: 9 } }))?.katalogSayfasiVar).toBe(false)
+    expect((await oku({ katalogModu: 'bozuk' }))?.katalogSayfasiVar).toBe(false)
+    expect((await oku(null))?.katalogSayfasiVar).toBe(false)
+  })
+
   it('URN-346: ölçü tablosu yalnız yayındaki modellerin sütununu çizer (taslak SKU düşer, kalanın değeri kaymaz); hiç sütun kalmazsa ve çizim yoksa bölüm null', async () => {
     const ham = { harf: ['A', 'B'], olcu: { 'VRT-16034': { A: 1, B: 2 }, 'VRT-17160': { A: 156, B: 160 }, 'VRT-17161': { A: 170, B: 175 } }, cizim: [] }
     const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }) }), ETIKET)

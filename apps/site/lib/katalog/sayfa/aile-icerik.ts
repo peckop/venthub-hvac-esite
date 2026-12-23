@@ -147,6 +147,14 @@ export function aileIcerigiCoz(ham: unknown): AileIcerik | null {
 }
 
 /**
+ * Üst ailesi olmayan tek serinin katalog modu (OPS kararı 24 Aralık): `katalog_aile.seri_kaydi.katalogModu`, biçimi `katalog_ust_aile.icerik.katalogModu` ile
+ * BİREBİR aynı ve aynı çözümleyiciden geçer. Bozuk ya da eksik ise `null` (düğme çizilmez).
+ */
+export function seriKaydiKatalogModu(seriKaydi: unknown): AileKatalogModu | null {
+  return kayitMi(seriKaydi) ? katalogModuCoz(seriKaydi['katalogModu']) : null
+}
+
+/**
  * Aile sayfasında seri anlatımı tek cümledir (prototip Aile.dc.html:151: `search(/[.!?](\s|$)/)`; sınır ve ayrıntı seri sayfasında).
  * İlk cümle sonu yoksa ya da metnin başındaysa metin olduğu gibi döner.
  */

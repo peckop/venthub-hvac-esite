@@ -254,7 +254,6 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                   {sesKartlari.length === 0 ? null : (
                     <Bolum id="k-ses" etiket={m.ses} baslik={m.sesBaslik}>
                       <SoundCompare kartlar={sesKartlari} />
-                      {icerik?.sesNot == null ? null : <p style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{aileMetni(icerik.sesNot, dil)}</p>}
                     </Bolum>
                   )}
                   {egri === null ? null : (

@@ -147,7 +147,8 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     expect(screen.getAllByText('Lineo ürünleri arasındaki fark').length).toBeGreaterThan(0)
     expect(screen.getAllByText('3 ürün yan yana').length).toBeGreaterThan(0)
     expect(metin()).toContain('Aynı çap, en yüksek hızda emiş sesi')
-    expect(metin()).toContain('Katalog değeri: ses basıncı, emiş, 3 m.')
+    // sesNot: prototip şablonu okumaz (OPS 24 Aralık); DB alanı kalır, çizim yok.
+    expect(metin()).not.toContain('Katalog değeri: ses basıncı, emiş, 3 m.')
     expect(document.querySelector('[data-al-sesfark]')).not.toBeNull()
     expect(document.getElementById('k-performans')).not.toBeNull()
     expect(screen.getAllByText('Lineo hakkında sık sorulanlar').length).toBeGreaterThan(0)

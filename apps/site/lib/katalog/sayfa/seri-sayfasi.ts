@@ -12,7 +12,7 @@ import type {
   KatalogUstAile,
 } from '@/lib/services/katalog/tipler'
 import { modelListeAdlari } from './marka-on-eki'
-import { aileMetni, type AileIcerik } from './aile-icerik'
+import { aileMetni, seriKaydiKatalogModu, type AileIcerik } from './aile-icerik'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
@@ -208,7 +208,7 @@ export interface SeriSayfasi {
   kasalar: KasaBolumu[]
   /**
    * Katalog modu düğmesi çizilsin mi (SR-30; prototip `Aile.dc.html` 113, KV): üst ailenin `icerik.katalogModu` kataloğu varsa (aile sayfasındaki
-   * `katalogModu` kaynağıyla aynı veri). Serinin kendi sayfa eşlemesi (`sayfa[<seri kodu>]`) bu koşulun parçası DEĞİLDİR: eşleme yoksa (örn. Lineo ES)
+   * `katalogModu` kaynağıyla aynı veri); üst ailesi olmayan tek seride `seri_kaydi.katalogModu` (aynı biçim). Serinin kendi sayfa eşlemesi (`sayfa[<seri kodu>]`) bu koşulun parçası DEĞİLDİR: eşleme yoksa (örn. Lineo ES)
    * düğme yine çizilir, kip kataloğun ilk sayfasında açılır ve Tablo/Eğri çipleri çizilmez (`katalogSayfalari` yok). Kaynak (`ustAileIcerik`) bağlı
    * değilse ya da aile kataloğu yoksa `false`/yok: düğme çizilmez.
    */
@@ -561,6 +561,9 @@ export async function seriSayfasi(
   const baskaSeridekiler = disSkular.length > 0 && y.yayindakiSkular !== undefined ? await y.yayindakiSkular(disSkular) : []
   const olcu = olcuyuYayindakilereSuz(olcuHam, new Set([...seriSkulari, ...baskaSeridekiler]))
 
+  // Katalog modu verisi: üst ailenin içeriği; üst ailesi olmayan tek seride `seri_kaydi.katalogModu` (aynı biçim, aynı çözümleyici). Üst aile kazanır.
+  const katalogModu = ustIcerik?.katalogModu ?? seriKaydiKatalogModu(aile.seri_kaydi)
+
   const sonuc: SeriSayfasi = {
     ad,
     adres,
@@ -584,11 +587,11 @@ export async function seriSayfasi(
     olcu,
     kayit: buSerininKaydi(seriKaydiOku(aile.seri_kaydi, dil), aile.kod),
     kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
-    katalogSayfasiVar: ustIcerik?.katalogModu != null,
+    katalogSayfasiVar: katalogModu != null,
   }
-  const katalogAraligi = aile.kod == null ? undefined : ustIcerik?.katalogModu?.sayfa[aile.kod]
+  const katalogAraligi = aile.kod == null ? undefined : katalogModu?.sayfa[aile.kod]
   if (katalogAraligi !== undefined) sonuc.katalogSayfalari = { tablo: katalogAraligi[0], egri: katalogAraligi[1] }
-  const katalogBasligi = aileMetni(ustIcerik?.katalogModu?.baslik, dil)?.trim() ?? ''
+  const katalogBasligi = aileMetni(katalogModu?.baslik, dil)?.trim() ?? ''
   if (katalogBasligi !== '') sonuc.katalogBasligi = katalogBasligi
   if (aile.kod != null && aile.kod.trim() !== '') sonuc.kod = aile.kod.trim()
   const iddia = aileMetni(ustIcerik?.iddia, dil)?.trim() ?? ''
