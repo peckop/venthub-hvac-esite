@@ -51,7 +51,7 @@ const props: HesapSayfasiProps = {
   adresler: { tur: 'tamam', adresler: [ADRES] },
   profiller: { tur: 'tamam', profiller: [] },
   iadeler: { tur: 'tamam', iadeler: [] },
-  siparisler: { tur: 'tamam', siparisler: [] },
+  siparisler: { tur: 'tamam', siparisler: [], toplam: 0 },
   girisHref: null,
   hesapHref: null,
   cikisHref: null,

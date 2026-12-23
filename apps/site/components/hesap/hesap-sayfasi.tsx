@@ -49,7 +49,7 @@ export interface HesapSayfasiProps {
   /** İade kayıtları (İade ve servis özeti ve rozeti): okunamadıysa özet ve rozet "0" değil "–" olur (HT-3, HT-19). */
   iadeler: HesapSonucu<{ iadeler: HesapIade[] }>
   /** Siparişler (Siparişlerim sekmesi, menü rozeti, Genel bakış sayısı ve "Son siparişiniz"): okunamadıysa sayı "0" değil "–" olur, sekme "okunamadı" der (ALT-392 PR3, K1). */
-  siparisler: HesapSonucu<{ siparisler: HesapSiparisi[] }>
+  siparisler: HesapSonucu<{ siparisler: HesapSiparisi[]; toplam: number | null }>
   /** `?cikis=` geri dönüş iletisi (HT-4): çıkış ucu hata verdi ya da oturumu kapattı; yoksa null. */
   cikisDurumu?: CikisDurumu | null
   /** `ProductCard` sözcükleri (Son baktıklarınız, HB-13); sunucuda `kartMetniDilden`. */
@@ -148,8 +148,8 @@ export function HesapSayfasi({
   const adresSayisi = adresler.tur === 'tamam' ? adresler.adresler.length : null
   // İade okunamadıysa özet ve rozet null ("–" ve okunamadı ipucu); kayıt yoksa 0 (ayrı durum).
   const iadeOzet = iadeler.tur === 'tamam' ? iadeOzeti(iadeler.iadeler) : null
-  // Sipariş okunamadıysa sayı null ("–" ve okunamadı ipucu), kayıt yoksa 0 (ayrı durum); "Son siparişiniz" yalnız sipariş varsa (en yeni: liste en yeni önce).
-  const siparisSayisi = siparisler.tur === 'tamam' ? siparisler.siparisler.length : null
+  // Sayı GERÇEK toplamdır (liste en çok 100 satır çizer, sayı 100'de takılmaz). Sipariş okunamadıysa ya da sayı gelmediyse null ("–" ve okunamadı ipucu), kayıt yoksa 0 (ayrı durum); "Son siparişiniz" yalnız sipariş varsa (en yeni: liste en yeni önce).
+  const siparisSayisi = siparisler.tur === 'tamam' ? siparisler.toplam : null
   const sonSiparis = siparisler.tur === 'tamam' ? (siparisler.siparisler[0] ?? null) : null
   // Prototip (ALT-392, A1/A3/A4): Genel bakış, Gönderdiğim talepler ve İade ve servis h1'i karşılamadır ("Merhaba, {ad}"); öteki sekmelerde sekme adı.
   const karsilama = ad !== '' ? m('hs.merhaba').replace('{ad}', () => ad) : m('hs.baslik-giris')

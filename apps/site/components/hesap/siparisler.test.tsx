@@ -33,11 +33,8 @@ function siparis(ek: Partial<HesapSiparisi> = {}): HesapSiparisi {
     currency: 'TRY',
     tracking_number: '123456',
     tracking_url: 'https://kargo.example.test/izle/123456',
-    shipping_carrier: 'Örnek Kargo',
-    shipped_at: null,
-    delivered_at: null,
-    invoice_type: 'individual',
-    shipping_address: { fullAddress: 'Örnek Mah. 1. Sok. No 1', district: 'Kadıköy', city: 'İstanbul' },
+    kargo_firmasi: 'Örnek Kargo',
+    adres: { adres: 'Örnek Mah. 1. Sok. No 1', ilce: 'Kadıköy', il: 'İstanbul' },
     created_at: '2026-12-20T10:00:00Z',
     kalemler: [{ id: 'k-1', order_id: 'o-1', product_name: 'Örnek ürün', product_sku: 'SKU-1', quantity: 2, unit_price: 600 }],
     ...ek,
@@ -49,7 +46,7 @@ const ciz = (siparisler: HesapSiparisi[], ek: { dil?: 'tr' | 'en'; urunlerHref?:
     <Siparisler
       metin={hesapMetniDilden(ek.dil ?? 'tr')}
       dil={ek.dil ?? 'tr'}
-      siparisler={{ tur: 'tamam', siparisler }}
+      siparisler={{ tur: 'tamam', siparisler, toplam: siparisler.length }}
       urunlerHref={ek.urunlerHref === undefined ? '/tr/urunler' : ek.urunlerHref}
       yenileHref="/tr/hesap?sekme=siparisler"
     />,
@@ -125,7 +122,7 @@ describe('Siparişlerim · dolu hâl', () => {
   })
 
   it('adres, kargo ve izleme yoksa o satırlar ÇİZİLMEZ (prototip); eşlenemeyen durumda durum parçası atılır, ham değer görünmez', () => {
-    ciz([siparis({ status: 'bilinmeyen', tracking_number: null, tracking_url: null, shipping_carrier: null, shipping_address: {} })])
+    ciz([siparis({ status: 'bilinmeyen', tracking_number: null, tracking_url: null, kargo_firmasi: null, adres: null })])
     const satir = screen.getByRole('button', { name: /W-1001/ })
     expect(satir.textContent).toBe('W-100120.12.2026 · ₺1.500,00')
     const kart = screen.getByRole('region', { name: 'Siparişlerim' })
@@ -155,6 +152,17 @@ describe('Siparişlerim · dolu hâl', () => {
   it('kalemin adı boşsa SKU, o da yoksa boş ad (ekran bozulmaz)', () => {
     ciz([siparis({ kalemler: [{ id: 'k-1', order_id: 'o-1', product_name: ' ', product_sku: 'SKU-7', quantity: 1, unit_price: 10 }] })])
     expect(screen.getByRole('region', { name: 'Siparişlerim' }).textContent).toContain('SKU-7 · 1 × ₺10,00')
+  })
+
+  it('kargo firması boşsa boş değerli "Kargo:" etiketi ÇİZİLMEZ; yalnız "takip no {no}" yazılır (prototipten bilinçli sapma); firma varsa tam biçim', () => {
+    ciz([siparis({ kargo_firmasi: null })])
+    fireEvent.click(screen.getByRole('button', { name: /W-1001/ }))
+    const kart = screen.getByRole('region', { name: 'Siparişlerim' })
+    expect(kart.textContent).toContain('takip no 123456')
+    expect(kart.textContent).not.toContain('Kargo:')
+    cleanup()
+    ciz([siparis({ kargo_firmasi: 'Örnek Kargo' })])
+    expect(screen.getByRole('region', { name: 'Siparişlerim' }).textContent).toContain('Kargo: Örnek Kargo · takip no 123456')
   })
 
   it('EN: tarih ve tutar İngilizce biçimde, durum İngilizce prototip adı', () => {
@@ -205,6 +213,18 @@ describe('Genel bakış · "Son siparişiniz" (HT-7)', () => {
     const satir = within(screen.getByRole('heading', { level: 2, name: T('hf.son') }).closest('section') as HTMLElement).getByRole('link')
     expect(satir.getAttribute('href')).toBe('?sekme=siparisler')
     expect(satir.textContent).toBe(`${T('hs.sipno')} W-100120.12.2026 · Hazırlanıyor · Kargo: Örnek Kargo · takip no 123456₺1.500,00›`)
+  })
+
+  it('firma yoksa Son siparişiniz alt satırında "Kargo:" etiketi yok, yalnız takip no', () => {
+    genel(siparis({ kargo_firmasi: null }), 1)
+    const satir = within(screen.getByRole('heading', { level: 2, name: T('hf.son') }).closest('section') as HTMLElement).getByRole('link')
+    expect(satir.textContent).toContain('20.12.2026 · Hazırlanıyor · takip no 123456')
+    expect(satir.textContent).not.toContain('Kargo:')
+  })
+
+  it('sayı gerçek toplamdır: liste 1 satır olsa da toplam 150 ise kart 150 der', () => {
+    genel(siparis(), 150)
+    expect(document.querySelector('[data-hesap-ozet] a[href="?sekme=siparisler"]')?.textContent).toContain('150')
   })
 
   it('kargo yoksa ve durum eşlenemiyorsa alt satırda yalnız tarih; boş parça atılır', () => {

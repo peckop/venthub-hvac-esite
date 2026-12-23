@@ -10,6 +10,7 @@ import type { OlcumHesapVerisi, OlcumSatiri } from './ornek-veri'
 
 interface SahteSonuc {
   data: unknown
+  count?: number
   error: { message: string; code: string } | null
   status: number
 }
@@ -23,10 +24,12 @@ class SahteSorgu implements PromiseLike<SahteSonuc> {
   private sinir: number | null = null
   private tekil: 'single' | 'maybeSingle' | null = null
   private yazma = false
+  private sayim = false
 
   constructor(private readonly satirlar: readonly OlcumSatiri[]) {}
 
-  select(secim?: string): this {
+  select(secim?: string, secenek?: { count?: string }): this {
+    if (secenek?.count !== undefined) this.sayim = true
     this.kolonlar = secim === undefined || secim.trim() === '*' ? null : secim.split(',').map((k) => k.trim())
     return this
   }
@@ -101,10 +104,11 @@ class SahteSorgu implements PromiseLike<SahteSonuc> {
         return (x < y ? -1 : 1) * (sira.artan ? 1 : -1)
       })
     }
+    const toplam = satirlar.length
     if (this.sinir !== null) satirlar = satirlar.slice(0, this.sinir)
     const kolonlar = this.kolonlar
     const izdusum = satirlar.map((s) => (kolonlar === null ? { ...s } : Object.fromEntries(kolonlar.map((k) => [k, s[k] ?? null]))))
-    if (this.tekil === null) return { data: izdusum, error: null, status: 200 }
+    if (this.tekil === null) return { data: izdusum, ...(this.sayim ? { count: toplam } : {}), error: null, status: 200 }
     const ilk = izdusum[0] ?? null
     if (ilk === null && this.tekil === 'single') return { data: null, error: { message: 'satır yok', code: 'PGRST116' }, status: 406 }
     return { data: ilk, error: null, status: 200 }

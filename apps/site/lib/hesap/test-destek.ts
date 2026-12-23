@@ -22,6 +22,8 @@ export interface SahteHata {
 
 export interface SahteYanit {
   data: unknown
+  /** `select(..., { count: 'exact' })` yanıtının toplam satır sayısı. */
+  count?: number | null
   error: SahteHata | null
   /** 0 = istek hiç yanıt almadı (postgrest-js ağ hatasını böyle bildirir). */
   status?: number
@@ -38,6 +40,8 @@ export interface CagriKaydi {
   siralar: Array<{ kolon: string; artan: boolean }>
   tekil: 'single' | 'maybeSingle' | undefined
   limit?: number
+  /** `select(..., { count })` ile istenen sayım türü. */
+  sayim?: string
 }
 
 export interface SahteSecenek {
@@ -72,11 +76,12 @@ class SahteSorgu implements PromiseLike<SahteYanit> {
     private readonly yanitUret: (kayit: CagriKaydi) => SahteYanit,
   ) {}
 
-  select(secim?: string): this {
+  select(secim?: string, secenek?: { count?: string }): this {
     if (secim === undefined || secim.trim() === '' || secim.trim() === '*') {
       throw new Error('select(*) yasak: hesabım servisleri açık kolon listesiyle seçer')
     }
     this.kayit.secim = secim
+    if (secenek?.count !== undefined) this.kayit.sayim = secenek.count
     return this
   }
 

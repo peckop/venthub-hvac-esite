@@ -130,11 +130,14 @@ describe('sahte istemci: salt okunur, Hesabım servisleriyle çalışır', () =>
       ['W-1002', 1],
       ['W-1003', 1],
     ])
+    expect(dolu.tur === 'tamam' && dolu.toplam).toBe(3)
+    // Kargo firması yazan kodun biçimiyle (carrier dolu, shipping_carrier null) gelir.
+    expect(dolu.tur === 'tamam' && dolu.siparisler[0]?.kargo_firmasi).toBe('Örnek Kargo')
     const bos = await siparisleriListele(sahteOlcumIstemcisi(OLCUM_HESAPLARI.bos))
-    expect(bos).toEqual({ tur: 'tamam', siparisler: [] })
+    expect(bos).toEqual({ tur: 'tamam', siparisler: [], toplam: 0 })
     // Başka kullanıcının kimliğiyle açılan istemci DOLU hesabın siparişini görmez (süzgeç user_id'dir).
     const baska = sahteOlcumIstemcisi({ ...OLCUM_HESAPLARI.dolu, kullanici: { id: OLCUM_HESAPLARI.bos.kullanici.id, eposta: 'x@venthub.test' } })
-    expect(await siparisleriListele(baska)).toEqual({ tur: 'tamam', siparisler: [] })
+    expect(await siparisleriListele(baska)).toEqual({ tur: 'tamam', siparisler: [], toplam: 0 })
   })
 
   it('örnek veride gerçek kişi ya da gerçek alan adı yok (.test alan adı, uydurma ad)', () => {

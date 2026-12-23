@@ -120,6 +120,20 @@ export async function sorgula<T>(sorgu: PromiseLike<Yanit<T>>): Promise<{ tur: '
   return { tur: 'tamam', data: yanit.data }
 }
 
+/** `{ count: 'exact' }` isteyen sorgunun yanıtı: `sorgula` + toplam satır sayısı (`count`; sunucu vermediyse `null`, "okunamadı"). */
+export async function sorgulaSayimli<T>(
+  sorgu: PromiseLike<Yanit<T> & { count?: number | null }>,
+): Promise<{ tur: 'tamam'; data: T | null; count: number | null } | HesapHatasi> {
+  let yanit: Yanit<T> & { count?: number | null }
+  try {
+    yanit = await sorgu
+  } catch {
+    return hata('ag_hatasi')
+  }
+  if (yanit.error !== null) return veritabaniHatasi(yanit.error, yanit.status)
+  return { tur: 'tamam', data: yanit.data, count: typeof yanit.count === 'number' ? yanit.count : null }
+}
+
 /**
  * Oturumdaki kullanıcı (sunucuda doğrulanan `getUser`). Oturum yoksa `oturum_yok`; oturum sunucusuna ulaşılamazsa
  * (AuthRetryableFetchError ya da istisna) `ag_hatasi`: ağ kopukluğu "tekrar giriş yap" diye gösterilmez.

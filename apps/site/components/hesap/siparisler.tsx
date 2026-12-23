@@ -2,7 +2,7 @@ import { Button, ExpandRow } from '@/components/ds/button'
 import { VerdictBox } from '@/components/ds/surface'
 import type { Dil } from '@/lib/dil'
 import type { HesapSonucu } from '@/lib/hesap/ortak'
-import { guvenliIzlemeAdresi, type HesapSiparisi, siparisAdresi } from '@/lib/hesap/siparis'
+import { guvenliIzlemeAdresi, type HesapSiparisi } from '@/lib/hesap/siparis'
 
 import { BosDurum } from './bos-durum'
 import { type HesapAnahtari, type HesapMetni,hesapMetni } from './metin'
@@ -22,7 +22,7 @@ import { siparisDurumAnahtari, siparisTarihi, siparisTutari } from './siparis-or
 export interface SiparislerProps {
   metin: HesapMetni
   dil: Dil
-  siparisler: HesapSonucu<{ siparisler: HesapSiparisi[] }>
+  siparisler: HesapSonucu<{ siparisler: HesapSiparisi[]; toplam: number | null }>
   /** Ürün gruplarının adresi (boş durum eylemi); yoksa null. */
   urunlerHref: string | null
   /** "Tekrar dene" bağlantısının adresi (bu sekmenin kendisi); yoksa bağlantı çizilmez. */
@@ -49,13 +49,19 @@ export function siparisBaslikMetni(s: Pick<HesapSiparisi, 'created_at' | 'status
   return [siparisTarihi(s.created_at, dil), durum === null ? '' : m(durum), siparisTutari(s.total_amount, s.currency, dil)].filter((p) => p !== '').join(' · ')
 }
 
-/** Kargo satırı (prototip `hf.kargo`): yalnız takip numarası varsa; firma yoksa boş. */
-export function siparisKargoMetni(s: Pick<HesapSiparisi, 'tracking_number' | 'shipping_carrier'>, m: (anahtar: HesapAnahtari) => string): string | null {
+/**
+ * Kargo satırı (prototip `hf.kargo`: "Kargo: {firma} · takip no {no}"). Yalnız takip numarası varsa çizilir. Firma yoksa (boş ya da boşluk) boş değerli
+ * "Kargo:" etiketi ÇİZİLMEZ: aynı sözlük metninin takip numarası parçası ("takip no {no}") yazılır; sözlük metni ayrılamazsa satır çizilmez.
+ * Prototip firma boşken `f=''` ile yazıyordu ("Kargo:  · takip no ..."); bilinçli sapma (OPS hükmü).
+ */
+export function siparisKargoMetni(s: Pick<HesapSiparisi, 'tracking_number' | 'kargo_firmasi'>, m: (anahtar: HesapAnahtari) => string): string | null {
   const no = s.tracking_number?.trim() ?? ''
   if (no === '') return null
-  return m('hf.kargo')
-    .replace('{f}', () => s.shipping_carrier?.trim() ?? '')
-    .replace('{n}', () => no)
+  const sablon = m('hf.kargo')
+  const firma = s.kargo_firmasi?.trim() ?? ''
+  if (firma !== '') return sablon.replace('{f}', () => firma).replace('{n}', () => no)
+  const parca = sablon.split(' · ').find((p) => p.includes('{n}'))
+  return parca === undefined ? null : parca.replace('{n}', () => no)
 }
 
 export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref }: SiparislerProps) {
@@ -94,7 +100,7 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref }: 
       }}
     >
       {siparisler.siparisler.map((s, i) => {
-        const adres = siparisAdresi(s.shipping_address)
+        const adres = s.adres
         const adresMetni = adres === null ? '' : [adres.adres, adres.ilce, adres.il].filter((p) => p !== '').join(' · ')
         const kargo = siparisKargoMetni(s, m)
         const izle = guvenliIzlemeAdresi(s.tracking_url)

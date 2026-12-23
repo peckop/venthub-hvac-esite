@@ -70,7 +70,7 @@ const tabloYaniti =
     if (kayit.tablo === 'user_addresses') return basari(adresler)
     if (kayit.tablo === 'user_profiles') return basari({ full_name: ek.profilAdi ?? null })
     if (kayit.tablo === 'venthub_returns') return basari(ek.iadeler ?? [])
-    if (kayit.tablo === 'venthub_orders') return basari(ek.siparisler ?? [])
+    if (kayit.tablo === 'venthub_orders') return { ...basari(ek.siparisler ?? []), count: Array.isArray(ek.siparisler) ? ek.siparisler.length : 0 }
     if (kayit.tablo === 'venthub_order_items') return basari(ek.kalemler ?? [])
     return basari(profiller)
   }
@@ -207,10 +207,8 @@ describe('hesap rotası · başarı', () => {
       currency: 'TRY',
       tracking_number: '123456',
       tracking_url: 'https://kargo.example.test/izle/123456',
-      shipping_carrier: 'Örnek Kargo',
-      shipped_at: null,
-      delivered_at: null,
-      invoice_type: 'individual',
+      carrier: 'Örnek Kargo',
+      shipping_carrier: null,
       shipping_address: { fullAddress: 'Örnek Mah. 1. Sok. No 1', district: 'Kadıköy', city: 'İstanbul' },
       created_at: '2026-12-20T10:00:00Z',
     }

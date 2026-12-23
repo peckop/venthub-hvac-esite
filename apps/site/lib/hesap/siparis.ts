@@ -21,7 +21,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Json, Tables } from '@db/database.types'
-import { LISTE_UST_SINIRI, oturumKullanicisi, secim, sorgula, type HesapSonucu } from './ortak'
+import { hata, LISTE_UST_SINIRI, oturumKullanicisi, secim, sorgula, sorgulaSayimli, type HesapSonucu } from './ortak'
 
 export const SIPARIS_OKUNAN_KOLONLAR = [
   'id',
@@ -32,10 +32,8 @@ export const SIPARIS_OKUNAN_KOLONLAR = [
   'currency',
   'tracking_number',
   'tracking_url',
+  'carrier',
   'shipping_carrier',
-  'shipped_at',
-  'delivered_at',
-  'invoice_type',
   'shipping_address',
   'created_at',
 ] as const
@@ -50,7 +48,24 @@ export const KALEM_UST_SINIRI = LISTE_UST_SINIRI * 10
 
 export type HesapSiparisKalemi = Pick<Tables<'venthub_order_items'>, Exclude<(typeof SIPARIS_KALEM_OKUNAN_KOLONLAR)[number], 'created_at'>>
 
-export type HesapSiparisi = Pick<Tables<'venthub_orders'>, (typeof SIPARIS_OKUNAN_KOLONLAR)[number]> & { kalemler: HesapSiparisKalemi[] }
+/**
+ * Ekranın gördüğü sipariş. Ham `carrier`, `shipping_carrier` ve `shipping_address` alanları sonuca GİRMEZ: kargo firması tek değer
+ * (`kargo_firmasi`: yazan kod `carrier`'ı doldurur, `shipping_carrier` yalnız yedek) ve adres ayrıştırılmış (`adres`).
+ */
+export type HesapSiparisi = Pick<
+  Tables<'venthub_orders'>,
+  Exclude<(typeof SIPARIS_OKUNAN_KOLONLAR)[number], 'carrier' | 'shipping_carrier' | 'shipping_address'>
+> & { kargo_firmasi: string | null; adres: SiparisAdresi | null; kalemler: HesapSiparisKalemi[] }
+
+/**
+ * Kargo firması: `carrier` (admin-update-shipping ve shipping-webhook bunu yazar), boşsa yedek `shipping_carrier`. Boş ve yalnız boşluk `null`.
+ */
+export function kargoFirmasi(carrier: string | null, yedek: string | null): string | null {
+  const ilk = carrier?.trim() ?? ''
+  if (ilk !== '') return ilk
+  const ikinci = yedek?.trim() ?? ''
+  return ikinci !== '' ? ikinci : null
+}
 
 const SIPARIS_SECIM = secim(SIPARIS_OKUNAN_KOLONLAR)
 const KALEM_SECIM = secim(SIPARIS_KALEM_OKUNAN_KOLONLAR)
@@ -76,40 +91,52 @@ export function siparisAdresi(ham: Json): SiparisAdresi | null {
   return adres.adres === '' && adres.ilce === '' && adres.il === '' ? null : adres
 }
 
-/** Kargo izleme bağlantısı yalnız mutlak https adresiyse güvenilir: `javascript:`, `data:`, göreli ya da bozuk değer `null` (bağlantı çizilmez). */
+/**
+ * Kargo izleme bağlantısı yalnız mutlak https adresiyse güvenilir: `javascript:`, `data:`, göreli ya da bozuk değer `null` (bağlantı çizilmez).
+ * Kullanıcı adı, parola ya da port taşıyan adres de reddedilir (kimlik bilgisi sızdırır, `host:port` yönlendirmesi kargo firmasının değildir).
+ * Not: `https://host:443/x` açık yazılsa da `URL.port` boştur (varsayılan port), bu biçim KABUL edilir (testle sabit).
+ */
 export function guvenliIzlemeAdresi(ham: string | null): string | null {
   if (ham === null) return null
   const metin = ham.trim()
   if (metin === '' || /[\u0000-\u001f\s]/.test(metin)) return null
   try {
     const adres = new URL(metin)
-    return adres.protocol === 'https:' && adres.hostname !== '' ? adres.href : null
+    if (adres.protocol !== 'https:' || adres.hostname === '') return null
+    if (adres.username !== '' || adres.password !== '' || adres.port !== '') return null
+    return adres.href
   } catch {
     return null
   }
 }
 
-/** Kullanıcının siparişleri (kalemleriyle), en yeni önce. Sipariş yoksa `siparisler` boş dizidir (hata değil). */
-export async function siparisleriListele(supabase: SupabaseClient<Database>): Promise<HesapSonucu<{ siparisler: HesapSiparisi[] }>> {
+/**
+ * Kullanıcının siparişleri (kalemleriyle), en yeni önce, en çok `LISTE_UST_SINIRI` satır; `toplam` kullanıcının GERÇEK sipariş sayısıdır
+ * (`count: 'exact'`; listeden büyük olabilir). Sayı sunucudan gelmediyse `toplam` null (ekran – der, 0 yazmaz). Sipariş yoksa
+ * `siparisler` boş dizidir (hata değil). Kalem okuması sınıra (`KALEM_UST_SINIRI`) değerse sessiz kesme YOK: hata döner.
+ */
+export async function siparisleriListele(supabase: SupabaseClient<Database>): Promise<HesapSonucu<{ siparisler: HesapSiparisi[]; toplam: number | null }>> {
   const oturum = await oturumKullanicisi(supabase)
   if (oturum.tur === 'hata') return oturum
-  const yanit = await sorgula(
+  const yanit = await sorgulaSayimli(
     supabase
       .from('venthub_orders')
-      .select(SIPARIS_SECIM)
+      .select(SIPARIS_SECIM, { count: 'exact' })
       .eq('user_id', oturum.kullaniciId)
       .order('created_at', { ascending: false })
       .limit(LISTE_UST_SINIRI),
   )
   if (yanit.tur === 'hata') return yanit
   const satirlar = yanit.data ?? []
-  if (satirlar.length === 0) return { tur: 'tamam', siparisler: [] }
+  if (satirlar.length === 0) return { tur: 'tamam', siparisler: [], toplam: yanit.count }
   const kimlikler = satirlar.map((s) => s.id)
+  // En yeni kalem önce: sınır bir gün aşılsa bile en yeni siparişin kalemi düşmez; yine de sınıra değmek HATADIR (sessiz kesme yok).
   const kalemYaniti = await sorgula(
-    supabase.from('venthub_order_items').select(KALEM_SECIM).in('order_id', kimlikler).order('created_at', { ascending: true }).limit(KALEM_UST_SINIRI),
+    supabase.from('venthub_order_items').select(KALEM_SECIM).in('order_id', kimlikler).order('created_at', { ascending: false }).limit(KALEM_UST_SINIRI),
   )
   if (kalemYaniti.tur === 'hata') return kalemYaniti
   const kalemler = kalemYaniti.data ?? []
+  if (kalemler.length >= KALEM_UST_SINIRI) return hata('veri_hatasi')
   // Her satır YALNIZ kendi siparişine bağlanır; okunan sipariş kimlikleri dışındaki bir order_id (politika gevşerse sızan satır) hiçbir kartta görünmez.
   // Alan alan kurulur (yayılım yok): sorgu bir gün fazla kolon döndürse bile sonuç nesnesine yalnız sözleşmedeki alanlar girer.
   const siparisler: HesapSiparisi[] = satirlar.map((s) => ({
@@ -121,15 +148,13 @@ export async function siparisleriListele(supabase: SupabaseClient<Database>): Pr
     currency: s.currency,
     tracking_number: s.tracking_number,
     tracking_url: s.tracking_url,
-    shipping_carrier: s.shipping_carrier,
-    shipped_at: s.shipped_at,
-    delivered_at: s.delivered_at,
-    invoice_type: s.invoice_type,
-    shipping_address: s.shipping_address,
+    kargo_firmasi: kargoFirmasi(s.carrier, s.shipping_carrier),
+    adres: siparisAdresi(s.shipping_address),
     created_at: s.created_at,
     kalemler: kalemler
       .filter((k) => k.order_id === s.id)
+      .sort((x, y) => (x.created_at < y.created_at ? -1 : x.created_at > y.created_at ? 1 : 0))
       .map((k) => ({ id: k.id, order_id: k.order_id, product_name: k.product_name, product_sku: k.product_sku, quantity: k.quantity, unit_price: k.unit_price })),
   }))
-  return { tur: 'tamam', siparisler }
+  return { tur: 'tamam', siparisler, toplam: yanit.count }
 }

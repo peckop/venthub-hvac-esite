@@ -11,6 +11,7 @@ import * as siparisModulu from './siparis'
 import {
   guvenliIzlemeAdresi,
   KALEM_UST_SINIRI,
+  kargoFirmasi,
   SIPARIS_KALEM_OKUNAN_KOLONLAR,
   SIPARIS_OKUNAN_KOLONLAR,
   siparisAdresi,
@@ -65,10 +66,8 @@ function siparisSatiri(ek: Satir): Satir {
     currency: 'TRY',
     tracking_number: '123456',
     tracking_url: 'https://kargo.example.test/izle/123456',
-    shipping_carrier: 'Örnek Kargo',
-    shipped_at: null,
-    delivered_at: null,
-    invoice_type: 'bireysel',
+    carrier: 'Örnek Kargo',
+    shipping_carrier: null,
     shipping_address: ADRES,
     created_at: '2026-12-20T10:00:00Z',
     customer_email: 'gizli@example.test',
@@ -93,7 +92,7 @@ function kalemSatiri(ek: Satir): Satir {
 
 const SIPARISLER_DB: Satir[] = [
   siparisSatiri({ id: 'o-1', created_at: '2026-12-20T10:00:00Z' }),
-  siparisSatiri({ id: 'o-0', order_number: 'W-0999', created_at: '2026-12-01T10:00:00Z', tracking_number: null, tracking_url: null, shipping_carrier: null }),
+  siparisSatiri({ id: 'o-0', order_number: 'W-0999', created_at: '2026-12-01T10:00:00Z', tracking_number: null, tracking_url: null, carrier: null, shipping_carrier: null }),
   // Başka kullanıcının siparişi: hiçbir koşulda sonuçta görünmemeli.
   siparisSatiri({ id: 'o-9', user_id: BASKA, order_number: 'W-9999', created_at: '2026-12-22T10:00:00Z' }),
 ]
@@ -126,9 +125,11 @@ function suzgecliDb(siparisler: Satir[] = SIPARISLER_DB, kalemler: Satir[] = KAL
         return (x < y ? -1 : x > y ? 1 : 0) * (sira.artan ? 1 : -1)
       })
     }
+    const toplam = satirlar.length
     if (kayit.limit !== undefined) satirlar = satirlar.slice(0, kayit.limit)
     const kolonlar = secilenKolonlar(kayit)
-    return basari(satirlar.map((s) => Object.fromEntries(kolonlar.map((k) => [k, s[k]]))))
+    const yanit = basari(satirlar.map((s) => Object.fromEntries(kolonlar.map((k) => [k, s[k]]))))
+    return kayit.sayim === undefined ? yanit : { ...yanit, count: toplam }
   }
 }
 
@@ -181,11 +182,8 @@ describe('siparisleriListele', () => {
       currency: 'TRY',
       tracking_number: '123456',
       tracking_url: 'https://kargo.example.test/izle/123456',
-      shipping_carrier: 'Örnek Kargo',
-      shipped_at: null,
-      delivered_at: null,
-      invoice_type: 'bireysel',
-      shipping_address: ADRES,
+      kargo_firmasi: 'Örnek Kargo',
+      adres: { adres: 'Örnek Mah. Deneme Sk. No: 1', ilce: 'Kadıköy', il: 'İstanbul' },
       created_at: '2026-12-20T10:00:00Z',
       kalemler: [
         { id: 'k-1', order_id: 'o-1', product_name: 'Örnek ürün', product_sku: 'SKU-1', quantity: 2, unit_price: 600 },
@@ -242,9 +240,9 @@ describe('siparisleriListele', () => {
 
   it('sipariş yok: boş liste, hata DEĞİL ve kalem sorgusuna gidilmez', async () => {
     const db = sahteVeritabani({ yanit: sirali(basari([])) })
-    expect(await siparisleriListele(db.istemci)).toEqual({ tur: 'tamam', siparisler: [] })
+    expect(await siparisleriListele(db.istemci)).toEqual({ tur: 'tamam', siparisler: [], toplam: null })
     expect(db.cagrilar).toHaveLength(1)
-    expect(await siparisleriListele(sahteVeritabani({ yanit: sirali(basari(null)) }).istemci)).toEqual({ tur: 'tamam', siparisler: [] })
+    expect(await siparisleriListele(sahteVeritabani({ yanit: sirali({ ...basari(null), count: 0 }) }).istemci)).toEqual({ tur: 'tamam', siparisler: [], toplam: 0 })
   })
 
   it('kalemsiz sipariş: kalemler boş dizi', async () => {
@@ -273,7 +271,7 @@ describe('siparisleriListele', () => {
     await siparisleriListele(db.istemci)
     expect([...new Set(db.cagrilar.map((k) => k.islem))]).toEqual(['select'])
     expect(bulHepsi(db.cagrilar, 'venthub_orders', 'update')).toEqual([])
-    expect(Object.keys(siparisModulu).sort()).toEqual(['KALEM_UST_SINIRI', 'SIPARIS_KALEM_OKUNAN_KOLONLAR', 'SIPARIS_OKUNAN_KOLONLAR', 'guvenliIzlemeAdresi', 'siparisAdresi', 'siparisleriListele'])
+    expect(Object.keys(siparisModulu).sort()).toEqual(['KALEM_UST_SINIRI', 'SIPARIS_KALEM_OKUNAN_KOLONLAR', 'SIPARIS_OKUNAN_KOLONLAR', 'guvenliIzlemeAdresi', 'kargoFirmasi', 'siparisAdresi', 'siparisleriListele'])
   })
 
   it('sabotaj: siparişe UPDATE, kalemden DELETE ya da user_id süzgecsiz sipariş sorgusu denetçide KIRMIZI', () => {
@@ -294,6 +292,74 @@ describe('siparisleriListele', () => {
     expect(semaIhlalleri([kayit({ tablo: 'venthub_order_items', islem: 'delete', secim: undefined })], YUZEYLER, KULLANICI)).toEqual(['venthub_order_items.delete: bu tablodan silinmez'])
     expect(semaIhlalleri([kayit({ suzgecler: [] })], YUZEYLER, KULLANICI)).toEqual(['venthub_orders.select: user_id süzgeci yok'])
     expect(semaIhlalleri([kayit({ secim: 'id,customer_email' })], YUZEYLER, KULLANICI)).toEqual(['venthub_orders.select: okunan dışı kolon customer_email'])
+  })
+})
+
+describe('siparisleriListele · sayı, kalem sınırı, kargo firması, ham alanlar', () => {
+  const cokSiparis = (n: number): Satir[] =>
+    Array.from({ length: n }, (_, i) => siparisSatiri({ id: `o-${String(i).padStart(3, '0')}`, order_number: `W-${i}`, created_at: `2026-12-01T10:${String(i % 60).padStart(2, '0')}:00Z` }))
+
+  it('150 sipariş: sayı GERÇEK toplam (150), liste en çok 100 satır; sorgu count: exact ister', async () => {
+    const db = sahteVeritabani({ yanit: suzgecliDb(cokSiparis(150), []) })
+    const sonuc = await siparisleriListele(db.istemci)
+    expect(sonuc.tur === 'tamam' && sonuc.toplam).toBe(150)
+    expect(sonuc.tur === 'tamam' && sonuc.siparisler).toHaveLength(100)
+    expect(bul(db.cagrilar, 'venthub_orders', 'select')?.sayim).toBe('exact')
+  })
+
+  it('sayı sunucudan gelmediyse toplam null (ekran "–" der, 0 yazılmaz); liste yine döner', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari([siparisSatiri({})]), basari([])) })
+    const sonuc = await siparisleriListele(db.istemci)
+    expect(sonuc.tur === 'tamam' && sonuc.toplam).toBeNull()
+    expect(sonuc.tur === 'tamam' && sonuc.siparisler).toHaveLength(1)
+  })
+
+  it('kalemler en yeni önce okunur (created_at azalan) ve sipariş içinde eskiden yeniye dizilir', async () => {
+    const db = sahteVeritabani({ yanit: suzgecliDb() })
+    const sonuc = await siparisleriListele(db.istemci)
+    expect(bul(db.cagrilar, 'venthub_order_items', 'select')?.siralar).toEqual([{ kolon: 'created_at', artan: false }])
+    expect(sonuc.tur === 'tamam' && sonuc.siparisler[0]?.kalemler.map((k) => k.id)).toEqual(['k-1', 'k-2'])
+  })
+
+  it('kalem okuması KALEM_UST_SINIRI satıra değerse sessiz kesme YOK: veri_hatasi', async () => {
+    const dolu = Array.from({ length: KALEM_UST_SINIRI }, (_, i) => kalemSatiri({ id: `k-${i}` }))
+    const db = sahteVeritabani({ yanit: sirali(basari([siparisSatiri({})]), basari(dolu)) })
+    expect(await siparisleriListele(db.istemci)).toEqual(HATA('veri_hatasi'))
+    // Sınırın bir altı hatasızdır.
+    const bir = sahteVeritabani({ yanit: sirali(basari([siparisSatiri({})]), basari(dolu.slice(1))) })
+    expect((await siparisleriListele(bir.istemci)).tur).toBe('tamam')
+  })
+
+  it.each([
+    ['carrier dolu, yedek boş: carrier', { carrier: 'Aras', shipping_carrier: null }, 'Aras'],
+    ['ikisi de dolu: carrier ÖNCELİKLİ', { carrier: 'Aras', shipping_carrier: 'Yurtiçi' }, 'Aras'],
+    ['carrier null: yedek shipping_carrier', { carrier: null, shipping_carrier: 'Yurtiçi' }, 'Yurtiçi'],
+    ['carrier boşluk: yedek', { carrier: '   ', shipping_carrier: ' Yurtiçi ' }, 'Yurtiçi'],
+    ['ikisi de boş ya da boşluk: null', { carrier: ' ', shipping_carrier: '' }, null],
+  ])('kargo firması: %s', async (_ad, ek, beklenen) => {
+    const db = sahteVeritabani({ yanit: sirali(basari([siparisSatiri(ek)]), basari([])) })
+    const sonuc = await siparisleriListele(db.istemci)
+    expect(sonuc.tur === 'tamam' && sonuc.siparisler[0]?.kargo_firmasi).toBe(beklenen)
+    expect(anahtarFarki(secilenKolonlar(bul(db.cagrilar, 'venthub_orders', 'select')), SIPARIS_OKUNAN_KOLONLAR)).toEqual(TEMIZ)
+    expect(secilenKolonlar(bul(db.cagrilar, 'venthub_orders', 'select'))).toEqual(expect.arrayContaining(['carrier', 'shipping_carrier']))
+  })
+
+  it('ham kargo ve adres alanları ile kullanılmayan kolonlar sonuçta YOK; adres yalnız ayrıştırılmış üçlü', async () => {
+    const db = sahteVeritabani({ yanit: suzgecliDb() })
+    const sonuc = await siparisleriListele(db.istemci)
+    const ilk = sonuc.tur === 'tamam' ? sonuc.siparisler[0] : undefined
+    for (const yok of ['carrier', 'shipping_carrier', 'shipping_address', 'shipped_at', 'delivered_at', 'invoice_type']) expect(Object.keys(ilk ?? {})).not.toContain(yok)
+    expect(ilk?.adres).toEqual({ adres: 'Örnek Mah. Deneme Sk. No: 1', ilce: 'Kadıköy', il: 'İstanbul' })
+    expect(JSON.stringify(sonuc)).not.toContain('postalCode')
+    expect(SIPARIS_OKUNAN_KOLONLAR).not.toContain('shipped_at')
+  })
+})
+
+describe('kargoFirmasi', () => {
+  it('saf işlev: öncelik carrier, boş ve boşluk yedeğe düşer', () => {
+    expect(kargoFirmasi(' Aras ', 'Yurtiçi')).toBe('Aras')
+    expect(kargoFirmasi(null, null)).toBeNull()
+    expect(kargoFirmasi('', ' ')).toBeNull()
   })
 })
 
@@ -320,8 +386,9 @@ describe('siparisAdresi (shipping_address JSON → görünen adres)', () => {
 })
 
 describe('guvenliIzlemeAdresi (kargo izleme bağlantısı)', () => {
-  it('mutlak https adresi geçer', () => {
+  it('mutlak https adresi geçer; port 443 açık yazılsa da URL.port boştur ve KABUL edilir (varsayılan port)', () => {
     expect(guvenliIzlemeAdresi('https://kargo.example.test/izle/123456')).toBe('https://kargo.example.test/izle/123456')
+    expect(guvenliIzlemeAdresi('https://kargo.example.test:443/izle')).toBe('https://kargo.example.test/izle')
   })
 
   it.each([
@@ -335,6 +402,9 @@ describe('guvenliIzlemeAdresi (kargo izleme bağlantısı)', () => {
     ['boşluklu', 'https://kargo.example.test/ izle'],
     ['denetim karakteri', 'https://kargo.example.test/\u0000x'],
     ['bozuk', 'https://'],
+    ['kullanıcı adı ve parola', 'https://u:p@kargo.example.test/x'],
+    ['yalnız kullanıcı adı', 'https://u@kargo.example.test/x'],
+    ['port', 'https://kargo.example.test:8443/x'],
   ])('%s: reddedilir (bağlantı çizilmez)', (_ad, ham) => {
     expect(guvenliIzlemeAdresi(ham)).toBeNull()
   })
