@@ -15,7 +15,11 @@ export type CikisKapsami = 'local' | 'global'
 
 export interface CikisIstemcisi {
   readonly auth: {
-    signOut(secenek: { scope: CikisKapsami }): Promise<{ error: unknown }>
+    /**
+     * `auth.admin.signOut(jwt, scope)`: belirtecin kendi oturumunu iptal eder, hatayı YUTMAZ (401/403/404 dahil döner) ve SDK'nın
+     * oturum depolamasına (çerez yazımı) DOKUNMAZ. `auth.signOut` kullanılmaz: o hataları yutar ve oturumu depodan siler.
+     */
+    admin: { signOut(erisimBelirteci: string, kapsam: CikisKapsami): Promise<{ error: unknown }> }
   }
 }
 
@@ -27,6 +31,8 @@ export interface CikisGirdisi {
   readonly dil: string | null
   /** İstekteki oturum çerezi adları (tam anahtar ve parçalar). */
   readonly oturumCerezAdlari: readonly string[]
+  /** Çerezdeki erişim belirteci; oturum yok/bozuksa `null`. */
+  readonly erisimBelirteci: string | null
   readonly istemci: CikisIstemcisi
   readonly zamanAsimiMs?: number
   readonly siteKoku?: string
@@ -57,18 +63,20 @@ export async function cikisYap(girdi: CikisGirdisi): Promise<CikisSonucu> {
 
   let sunucuIptali = false
   let zamanlayici: ReturnType<typeof setTimeout> | undefined
-  try {
-    const is = girdi.istemci.auth.signOut({ scope: kapsam })
-    const asim = new Promise<'asim'>((coz) => {
-      zamanlayici = setTimeout(() => coz('asim'), girdi.zamanAsimiMs ?? CIKIS_ZAMAN_ASIMI_MS)
-    })
-    const sonuc = await Promise.race([is, asim])
-    if (sonuc === 'asim') is.catch(() => undefined)
-    else sunucuIptali = !sonuc.error
-  } catch {
-    sunucuIptali = false
-  } finally {
-    clearTimeout(zamanlayici)
+  if (girdi.erisimBelirteci !== null) {
+    try {
+      const is = girdi.istemci.auth.admin.signOut(girdi.erisimBelirteci, kapsam)
+      const asim = new Promise<'asim'>((coz) => {
+        zamanlayici = setTimeout(() => coz('asim'), girdi.zamanAsimiMs ?? CIKIS_ZAMAN_ASIMI_MS)
+      })
+      const sonuc = await Promise.race([is, asim])
+      if (sonuc === 'asim') is.catch(() => undefined)
+      else sunucuIptali = !sonuc.error
+    } catch {
+      sunucuIptali = false
+    } finally {
+      clearTimeout(zamanlayici)
+    }
   }
   // Tüm cihazlardan çıkış istenip sunucu iptali olmadıysa çerezi silip "çıkıldı" demek yanlış güvence verir (diğer cihazlar açık kalır).
   if (kapsam === 'global' && !sunucuIptali) return { tur: 'iptal-edilemedi', dil }

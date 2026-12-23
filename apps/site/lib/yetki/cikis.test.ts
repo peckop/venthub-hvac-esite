@@ -9,18 +9,18 @@ const ADLAR = ['sb-abc-auth-token.0', 'sb-abc-auth-token.1']
 
 function istemci(sonuc: () => Promise<{ error: unknown }>): CikisIstemcisi & { signOut: ReturnType<typeof vi.fn> } {
   const signOut = vi.fn(sonuc)
-  return { auth: { signOut }, signOut }
+  return { auth: { admin: { signOut } }, signOut }
 }
 
 const girdi = (e: Partial<Parameters<typeof cikisYap>[0]> & Pick<Parameters<typeof cikisYap>[0], 'istemci'>) =>
-  cikisYap({ basliklar: ic(), istekAdresi: ADRES, kapsam: null, dil: null, oturumCerezAdlari: ADLAR, siteKoku: KOK, ...e })
+  cikisYap({ basliklar: ic(), istekAdresi: ADRES, kapsam: null, dil: null, oturumCerezAdlari: ADLAR, erisimBelirteci: 'jwt-1', siteKoku: KOK, ...e })
 
 describe('cikisYap', () => {
   it('aynı kaynaktan istek: local kapsamla çıkar, çerez adlarını silinecek olarak verir', async () => {
     const i = istemci(async () => ({ error: null }))
     const s = await girdi({ istemci: i })
     expect(s).toEqual({ tur: 'cikildi', kapsam: 'local', dil: 'tr', silinecek: ADLAR, sunucuIptali: true })
-    expect(i.signOut).toHaveBeenCalledWith({ scope: 'local' })
+    expect(i.signOut).toHaveBeenCalledWith('jwt-1', 'local')
   })
 
   it('Origin yok, null ya da yabancı ise REDDEDİLİR ve oturuma hiç dokunulmaz', async () => {
@@ -36,7 +36,7 @@ describe('cikisYap', () => {
       const i = istemci(async () => ({ error: null }))
       const s = await girdi({ istemci: i, kapsam: ham })
       expect(s).toMatchObject({ kapsam: beklenen })
-      expect(i.signOut).toHaveBeenCalledWith({ scope: beklenen })
+      expect(i.signOut).toHaveBeenCalledWith('jwt-1', beklenen)
     }
   })
 
@@ -49,6 +49,20 @@ describe('cikisYap', () => {
   it('global istenip sunucu iptali olmazsa çerezler SİLİNMEZ ve ayrı sonuç döner', async () => {
     for (const sonuc of [async () => ({ error: new Error('429') }), () => Promise.reject(new Error('ag'))]) {
       expect(await girdi({ istemci: istemci(sonuc), kapsam: 'global' })).toEqual({ tur: 'iptal-edilemedi', dil: 'tr' })
+    }
+  })
+
+  it('global: oturum (belirteç) yoksa iptal edilemedi; local: belirteçsiz de çerezler silinir ve sunucuya gidilmez', async () => {
+    const g = istemci(async () => ({ error: null }))
+    expect(await girdi({ istemci: g, kapsam: 'global', erisimBelirteci: null })).toEqual({ tur: 'iptal-edilemedi', dil: 'tr' })
+    expect(await girdi({ istemci: g, erisimBelirteci: null })).toMatchObject({ tur: 'cikildi', silinecek: ADLAR, sunucuIptali: false })
+    expect(g.signOut).not.toHaveBeenCalled()
+  })
+
+  it('global: 401/403/404 gibi gerçek Auth hataları YUTULMAZ, iptal edilemedi sayılır', async () => {
+    for (const durum of [401, 403, 404]) {
+      const i = istemci(async () => ({ error: { status: durum } }))
+      expect(await girdi({ istemci: i, kapsam: 'global' })).toEqual({ tur: 'iptal-edilemedi', dil: 'tr' })
     }
   })
 

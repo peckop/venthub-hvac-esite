@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const signOut = vi.fn(async (_secenek: { scope: string }) => ({ error: null as unknown }))
+const signOut = vi.fn<(jwt: string, kapsam: string) => Promise<{ error: unknown }>>(async () => ({ error: null }))
 const cerezListesi = vi.hoisted(() => ({ liste: [] as { name: string; value: string }[] }))
 
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => cerezListesi.liste }) }))
-vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: async () => ({ auth: { signOut } }) }))
+vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: async () => ({ auth: { admin: { signOut } } }) }))
 
 import { POST } from './route'
 
+const oturumDegeri = JSON.stringify({ access_token: 'jwt-1', refresh_token: 'r-1' })
 const KOK = 'https://yeni.venthub.com.tr'
 const istek = (adres = `${KOK}/auth/signout`, basliklar: Record<string, string> = { origin: KOK, 'sec-fetch-site': 'same-origin' }) =>
   new Request(adres, { method: 'POST', headers: basliklar })
@@ -17,8 +18,8 @@ beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://abc.supabase.co')
   vi.stubEnv('NEXT_PUBLIC_SITE_KOKU', KOK)
   cerezListesi.liste = [
-    { name: 'sb-abc-auth-token.0', value: 'a' },
-    { name: 'sb-abc-auth-token.1', value: 'b' },
+    { name: 'sb-abc-auth-token.0', value: oturumDegeri.slice(0, 20) },
+    { name: 'sb-abc-auth-token.1', value: oturumDegeri.slice(20) },
     { name: 'sb-abc-auth-token-code-verifier', value: 'x' },
     { name: 'baska', value: 'c' },
   ]
@@ -34,7 +35,7 @@ describe('POST /auth/signout', () => {
     const silinen = yanit.headers.getSetCookie().map((c) => c.split('=')[0])
     expect(silinen).toEqual(['sb-abc-auth-token.0', 'sb-abc-auth-token.1'])
     for (const c of yanit.headers.getSetCookie()) expect(c.toLowerCase()).toMatch(/max-age=0/)
-    expect(signOut).toHaveBeenCalledWith({ scope: 'local' })
+    expect(signOut).toHaveBeenCalledWith('jwt-1', 'local')
   })
 
   it('Origin yok ya da yabancı: 403, çerez yazılmaz, sunucu iptali çağrılmaz', async () => {
@@ -51,7 +52,7 @@ describe('POST /auth/signout', () => {
   it('kapsam=global ve dil=en yönlendirmeyi ve kapsamı belirler; dönüş adresi kullanıcıdan alınmaz', async () => {
     const yanit = await POST(istek(`${KOK}/auth/signout?kapsam=global&dil=en&next=https://kotu.example`))
     expect(yanit.headers.get('location')).toBe(`${KOK}/en`)
-    expect(signOut).toHaveBeenCalledWith({ scope: 'global' })
+    expect(signOut).toHaveBeenCalledWith('jwt-1', 'global')
   })
 
   it('global iptal başarısızsa: çerez silinmez, ?cikis=hata ile döner (yanlış güvence yok)', async () => {

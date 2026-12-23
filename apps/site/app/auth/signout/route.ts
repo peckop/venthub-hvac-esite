@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 import { CEREZ_SECENEKLERI } from '@/lib/supabase/cerez-secenekleri'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { cikisYap } from '@/lib/yetki/cikis'
-import { oturumCerezAdlari, oturumCerezAnahtari } from '@/lib/yetki/oturum-cerezi'
+import { cerezdekiOturum, oturumCerezAdlari, oturumCerezAnahtari } from '@/lib/yetki/oturum-cerezi'
 
 /**
  * `POST /auth/signout` (dilsiz kök route handler; ALT-371 aşama 2, plan §4). `proxy.ts` matcher'ı bu adresi dışlar
@@ -27,6 +27,7 @@ export async function POST(istek: Request): Promise<Response> {
     kapsam: adres.searchParams.get('kapsam'),
     dil: adres.searchParams.get('dil'),
     oturumCerezAdlari: adlar,
+    erisimBelirteci: anahtar === null ? null : (cerezdekiOturum(cerezler.getAll(), anahtar)?.erisimBelirteci ?? null),
     istemci: await supabaseSunucuIstemcisi(),
   })
 
