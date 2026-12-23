@@ -2,10 +2,13 @@ import { cleanup, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Cerez from '@/app/[lang]/(vitrin)/yasal/cerez/page'
+import * as Garanti from '@/app/[lang]/(vitrin)/yasal/garanti/page'
 import * as Gizlilik from '@/app/[lang]/(vitrin)/yasal/gizlilik/page'
 import * as Iade from '@/app/[lang]/(vitrin)/yasal/iade/page'
 import * as Kullanim from '@/app/[lang]/(vitrin)/yasal/kullanim-kosullari/page'
 import * as Kvkk from '@/app/[lang]/(vitrin)/yasal/kvkk/page'
+import * as Teslimat from '@/app/[lang]/(vitrin)/yasal/teslimat/page'
+import { DESTEK_KISA_YOLLARI } from '@/lib/destek/veri'
 import { statikParametreler } from '@/lib/katalog/sayfa/statik-parametreler'
 import { rotaAdresi } from '@/lib/rota'
 import { icYazimKarari } from '@/lib/rota/ic-yazim'
@@ -119,20 +122,96 @@ describe('yasal sayfalar', () => {
     })
   })
 
+  it('garanti (TR): destek grubu; konum Destek üzerinden, iki sekme, durum kutusu yok, iki paragraf, destek düğmesi (cta: 1)', async () => {
+    await ciz(Garanti, 'tr')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Garanti ve servis')
+    expect(sekmeler().map((a) => a.getAttribute('href'))).toEqual(['/tr/yasal/garanti', '/tr/yasal/teslimat'])
+    expect(sekmeler().filter((a) => a.getAttribute('aria-current') === 'page').map((a) => a.textContent)).toEqual(['✓Garanti ve servis'])
+    const konum = screen.getByRole('navigation', { name: 'Konum' })
+    expect(konum.textContent).toContain('Destek')
+    expect(konum.textContent).not.toContain('Yasal')
+    expect([...konum.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/tr', '/tr/destek'])
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(h2ler()).toEqual([])
+    expect([...document.querySelectorAll('main p')].map((p) => p.textContent)).toEqual([
+      'Garanti kapsamı üretici/ithalatçı firmaya göre değişiklik gösterebilir. Lütfen garanti belgesi ve kullanım kılavuzunu saklayınız.',
+      'Servis bilgisi veya arıza kaydı için destek ekibimizle iletişime geçin.',
+    ])
+    expect(screen.getByRole('link', { name: /Destek iste/ }).getAttribute('href')).toBe('/tr/destek')
+  })
+
+  it('teslimat (TR/EN): metin prototiple birebir, durum kutusu ve destek düğmesi yok', async () => {
+    await ciz(Teslimat, 'tr')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Teslimat ve kargo')
+    expect([...document.querySelectorAll('main p')].map((p) => p.textContent)).toEqual([
+      'Teslim süresi sipariş onayında ürün ve stok durumuna göre bildirilir.',
+      'Kargo ücreti ve firması teklifinizde belirtilir. Takip numarası e-posta ile iletilir.',
+    ])
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('link', { name: /Destek iste/ })).toBeNull()
+    cleanup()
+    await ciz(Teslimat, 'en')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Delivery and shipping')
+    expect([...document.querySelectorAll('main p')].map((p) => p.textContent)).toEqual([
+      'The delivery time is notified at order confirmation, depending on the product and stock status.',
+      'The shipping fee and carrier are stated in your quote. Tracking number will be sent via email.',
+    ])
+    expect(sekmeler().map((a) => a.getAttribute('href'))).toEqual(['/en/legal/warranty', '/en/legal/delivery'])
+  })
+
+  it('garanti (EN): metin ve destek düğmesi, EN konum bağlantısı', async () => {
+    await ciz(Garanti, 'en')
+    expect([...document.querySelectorAll('main p')].map((p) => p.textContent)).toEqual([
+      'Warranty coverage may vary by manufacturer/importer. Please keep the warranty card and user manual.',
+      'For service info or malfunction records, contact our support team.',
+    ])
+    expect(screen.getByRole('link', { name: /Request support/ }).getAttribute('href')).toBe('/en/support')
+    expect([...screen.getByRole('navigation', { name: 'Breadcrumb' }).querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/en', '/en/support'])
+  })
+
+  it('üst veri: garanti ve teslimat canonical ve hreflang rota tablosundan', async () => {
+    expect(await Garanti.generateMetadata(ozellik('en'))).toEqual({
+      title: 'Warranty and service',
+      alternates: { canonical: '/en/legal/warranty', languages: { tr: '/tr/yasal/garanti', en: '/en/legal/warranty' } },
+    })
+    expect(await Teslimat.generateMetadata(ozellik('tr'))).toEqual({
+      title: 'Teslimat ve kargo',
+      alternates: { canonical: '/tr/yasal/teslimat', languages: { tr: '/tr/yasal/teslimat', en: '/en/legal/delivery' } },
+    })
+  })
+
+  it('Destek sayfasındaki garanti ve teslimat bağlantıları açılır: adres rota tablosunda, iç yazım klasöre gelir, sayfa 404 vermez (TSR-202)', async () => {
+    const moduller: Record<string, Modul> = { 'yasal-garanti': Garanti, 'yasal-teslimat': Teslimat }
+    const yollar = DESTEK_KISA_YOLLARI.filter((y) => y.hedef.startsWith('yasal-'))
+    expect(yollar.map((y) => y.hedef)).toEqual(['yasal-garanti', 'yasal-teslimat'])
+    for (const yol of yollar) {
+      const klasor = yol.hedef === 'yasal-garanti' ? 'garanti' : 'teslimat'
+      expect(rotaAdresi('sabit', yol.hedef, 'tr')).toBe(`/tr/yasal/${klasor}`)
+      expect(icYazimKarari(rotaAdresi('sabit', yol.hedef, 'en') ?? '')).toEqual({ tur: 'ic', yol: `/en/yasal/${klasor}` })
+      for (const dil of ['tr', 'en']) {
+        const modul = moduller[yol.hedef]
+        if (modul === undefined) throw new Error('modül yok')
+        await ciz(modul, dil)
+        expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
+        cleanup()
+      }
+    }
+  })
+
   it("bilinmeyen dil 404", async () => {
     await expect(Kvkk.default(ozellik("de"))).rejects.toThrow("NEXT_NOT_FOUND")
     expect(await Kvkk.generateMetadata(ozellik("de"))).toEqual({})
   })
 
   it("klasör adı tablodaki TR adresiyle aynı; EN adresi iç yazımla aynı klasöre gelir; ürün adresiyle çakışmaz", () => {
-    const klasorler = ["kvkk", "gizlilik", "cerez", "kullanim-kosullari", "iade"]
-    const kodlar = ["kvkk", "gizlilik", "cerez", "kullanim", "iade"]
+    const klasorler = ["kvkk", "gizlilik", "cerez", "kullanim-kosullari", "iade", "garanti", "teslimat"]
+    const kodlar = ["kvkk", "gizlilik", "cerez", "kullanim", "iade", "garanti", "teslimat"]
     expect(kodlar.map((k) => rotaAdresi("sabit", `yasal-${k}`, "tr"))).toEqual(klasorler.map((k) => `/tr/yasal/${k}`))
     kodlar.forEach((k, i) => {
       const en = rotaAdresi("sabit", `yasal-${k}`, "en") ?? ""
       expect(icYazimKarari(en)).toEqual({ tur: "ic", yol: `/en/yasal/${klasorler[i]}` })
     })
-    for (const modul of [Kvkk, Gizlilik, Cerez, Kullanim, Iade]) expect(modul.revalidate).toBe(86400)
+    for (const modul of [Kvkk, Gizlilik, Cerez, Kullanim, Iade, Garanti, Teslimat]) expect(modul.revalidate).toBe(86400)
     for (const dil of ["tr", "en"] as const) {
       expect(statikParametreler(dil).filter((p) => klasorler.includes(p.slug))).toEqual([])
     }

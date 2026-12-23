@@ -93,7 +93,7 @@ function yasalGovdesi(sayfa: YasalSayfa, dil: Dil) {
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
         <MetinUst
           baslik={icerik.baslik}
-          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.yasal'] }, { ad: icerik.baslik }]}
+          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, icerik.grup, { ad: icerik.baslik }]}
           metin={{
             'tx.e_konumN': s['tx.e_konumN'],
             'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],

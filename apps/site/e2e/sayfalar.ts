@@ -34,6 +34,9 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   '[lang]/yasal/cerez': ['/tr/yasal/cerez', '/en/legal/cookies'],
   '[lang]/yasal/kullanim-kosullari': ['/tr/yasal/kullanim-kosullari', '/en/legal/terms-of-use'],
   '[lang]/yasal/iade': ['/tr/yasal/iade', '/en/legal/returns'],
+  // TSR-202: destek grubu (garanti ve teslimat); prototipte `gr: 'destek'`, aynı yasal şablon.
+  '[lang]/yasal/garanti': ['/tr/yasal/garanti', '/en/legal/warranty'],
+  '[lang]/yasal/teslimat': ['/tr/yasal/teslimat', '/en/legal/delivery'],
   // URN-189 D0: ürünler ve uygulama alanları (kategori, uygulama alanı). Adresler rota tablosundan (lib/rota) seçilmiş gerçek kayıtlardır.
   // URN-189 ürünler kökü (OPS-754, ALTYAPI izni): kök kategoriler kartları. Adresler rota tablosunun kök kaydı (`kok.urunler`).
   '[lang]/[bolum]': ['/tr/urunler', '/en/products'],
