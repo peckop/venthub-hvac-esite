@@ -4,6 +4,7 @@ import React from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { TermText, type TermTextTerim } from '@/components/ds/content/TermText'
 import { PageCover } from '@/components/ds/cover/PageCover'
+import { MedyaImg } from '@/components/ds/photo/MedyaImg'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/SectionRail'
 import { modelleriAcVeGit } from './seri-olaylar'
@@ -22,6 +23,8 @@ export interface AileUstSeri {
   kisa: string | null
   /** B-8: makale varsa `#seri-<id>` çapası, yoksa doğrudan seri sayfası (ölü çapa üretilmez). */
   href: string
+  /** Kart görseli (prototip `imgK`, 64×52): serinin fotoğrafı; yoksa görselsiz kart. */
+  foto?: { src: string }
 }
 
 export interface AileUstProps {
@@ -62,6 +65,7 @@ export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, saya
     </>
   )
   return (
+    <>
     <PageCover
       kutulu
       fotoCerceve={false}
@@ -112,21 +116,27 @@ export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, saya
           </Button>
         )}
       </div>
+    </PageCover>
+      {/* Seri bağlantı kartları (TSR-235, prototip Aile.dc.html:21): kapağın ALTINDA, kapaktan 16 px aşağıda; kart = küçük görsel (64×52) + ad + kısa metin + "↓" yuvarlağı, tek satırda 76 px, aralık 14. */}
       {seriler.length === 0 ? null : (
-        <ul data-aile-seri-kartlari="" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-10)' }}>
+        <ul data-aile-seri-kartlari="" style={{ listStyle: 'none', padding: 0, margin: 'var(--bosluk-16) 0 0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--kolon-dar)), 1fr))', gap: 'var(--bosluk-14)', position: 'relative' }}>
           {seriler.map((s) => (
-            <li key={s.href} style={{ display: 'flex' }}>
+            <li key={s.href} style={{ display: 'flex', minWidth: 0 }}>
               <a
                 href={s.href}
-                style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', minHeight: 'var(--hedef-min)', justifyContent: 'center', padding: 'var(--bosluk-8) var(--bosluk-14)', boxSizing: 'border-box', borderRadius: 'var(--radius-kart)', border: 'var(--cizgi-ince) solid hsl(var(--border-control))', background: 'hsl(var(--surface-card))', color: 'hsl(var(--text-strong))', textDecoration: 'none', fontFamily: 'var(--font-sans)' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-14)', flex: 1, minWidth: 0, minHeight: 'var(--hedef-min)', padding: 'var(--bosluk-12) var(--bosluk-16)', boxSizing: 'border-box', borderRadius: 'var(--bosluk-14)', background: 'hsl(var(--surface-card))', boxShadow: 'var(--shadow-kart-hover)', color: 'hsl(var(--text-strong))', textDecoration: 'none', fontFamily: 'var(--font-sans)' }}
               >
-                <b style={{ fontSize: 'var(--size-body-small)' }}>{s.ad}</b>
-                {s.kisa === null ? null : <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>{s.kisa}</span>}
+                {s.foto === undefined ? null : <MedyaImg src={s.foto.src} alt="" style={{ width: 64, height: 52, objectFit: 'contain', flex: 'none' }} />}
+                <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+                  <b style={{ fontSize: 'var(--size-body)' }}>{s.ad}</b>
+                  {s.kisa === null ? null : <small style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>{s.kisa}</small>}
+                </span>
+                <span aria-hidden="true" style={{ width: 34, height: 34, flex: 'none', borderRadius: '50%', display: 'grid', placeItems: 'center', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', color: 'hsl(var(--primary-navy))' }}>↓</span>
               </a>
             </li>
           ))}
         </ul>
       )}
-    </PageCover>
+    </>
   )
 }

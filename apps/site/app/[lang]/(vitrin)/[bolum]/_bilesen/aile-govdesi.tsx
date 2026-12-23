@@ -122,7 +122,7 @@ export function AileGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: AileSa
   // B-8: kapak seri kartı makale varsa `#seri-<kod>` çapasına, yoksa doğrudan seri sayfasına gider (ölü çapa yok).
   const kapakSeriler: AileUstSeri[] = veri.seriler.map((x, i) => {
     const d = detay[i]
-    return { ad: seriAdlari[i] ?? x.ad, kisa: d === undefined ? null : seriKartiKisaMetni(d, dil), href: ozetVar ? `#seri-${x.kod}` : x.adres }
+    return { ad: seriAdlari[i] ?? x.ad, kisa: d === undefined ? null : seriKartiKisaMetni(d, dil), href: ozetVar ? `#seri-${x.kod}` : x.adres, ...(x.foto === undefined ? {} : { foto: { src: x.foto } }) }
   })
 
   const bolumler = [
