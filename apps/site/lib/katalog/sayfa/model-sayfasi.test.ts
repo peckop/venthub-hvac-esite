@@ -312,6 +312,26 @@ describe('modelSayfaVerisi', () => {
     expect(bozuk?.egri).toEqual([])
   })
 
+  it('güç eğrisi (URN-344): kademenin egri_pw alanı eğriyle birlikte taşınır; yoksa ya da tek noktaysa alan hiç eklenmez', async () => {
+    const v = await modelSayfaVerisi(
+      PARCA,
+      'tr',
+      yukleyiciler({
+        kademeler: async () => [
+          KADEME({ kademe_no: 1, egri_pq: [[0, 80], [40, 0]], egri_pw: [[0, 10], [40, 14.5]] }),
+          KADEME({ kademe_no: 2, egri_pq: [[0, 100], [50, 0]] }),
+          KADEME({ kademe_no: 3, egri_pq: [[0, 120], [60, 0]], egri_pw: [[0, 10]] }),
+        ],
+      }),
+      ETIKET,
+    )
+    expect(v?.egri).toEqual([
+      { ad: '1. hız', pq: [[0, 80], [40, 0]], pw: [[0, 10], [40, 14.5]] },
+      { ad: '2. hız', pq: [[0, 100], [50, 0]] },
+      { ad: '3. hız', pq: [[0, 120], [60, 0]] },
+    ])
+  })
+
   it('kademe tablosu: yalnız sayı taşıyan satırlar; tamamen boş kademe (VRT-17160 canlı hâli) tabloya girmez', async () => {
     const bos = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ egri_pq: [[0, 1], [1, 0]] })] }), ETIKET)
     expect(bos?.kademeTablosu).toEqual([])

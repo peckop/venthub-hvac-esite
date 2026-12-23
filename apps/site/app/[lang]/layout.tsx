@@ -24,14 +24,14 @@ export function generateStaticParams() {
 /**
  * Varsayılan belge başlığı (ALT-273): Next varsayılanında `title` null'dır ve `<title>` basılmaz; axe `document-title`
  * (WCAG 2.4.2) bunu ihlal sayar (INV-YENI-SITE-A11Y-1, ölçüldü). Marka adı sözlükten gelir; sayfa kendi başlığını
- * verdiğinde şablon `<sayfa> · <marka>` üretir. Sayfa başlıklarının metni sayfa sahiplerinindir (Dalga 1).
+ * verdiğinde şablon `<sayfa> | <marka>` üretir (ayraç prototipteki gibi dikey çizgi, URN-252). Sayfa başlıklarının metni sayfa sahiplerinindir (Dalga 1).
  */
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
   const marka = sozluk(lang)['ds.genel-kapak-ust']
   // `metadataBase` (ALT-372): sayfaların göreli canonical ve hreflang adresleri çıktıda tam adrese çözülür; alan adı tek ortam değerinden.
-  return { metadataBase: new URL(siteKoku()), title: { default: marka, template: `%s · ${marka}` } }
+  return { metadataBase: new URL(siteKoku()), title: { default: marka, template: `%s | ${marka}` } }
 }
 
 /**

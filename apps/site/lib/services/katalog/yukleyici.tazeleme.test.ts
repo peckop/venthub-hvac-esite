@@ -216,6 +216,14 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    // URN-346. Seri ölçü tablosundaki kardeş model SKU'larından yayındakiler: model listesiyle AYNI etiket ve olay (model değişince liste(urun) tazelenir).
+    ad: 'yayindakiSkularYukle',
+    cagir: () => yukleyici.yayindakiSkularYukle(['VRT-65155']),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'urun')]),
+    olaylar: [{ tablo: 'katalog_model', kayit: MODEL }],
+    diller: DILLER,
+  },
+  {
     ad: 'ustAileYukle',
     cagir: () => yukleyici.ustAileYukle('lineo-serisi', 'tr'),
     etiketler: [etiket.sayfa(K, 'tr', '/tr/urunler/lineo-serisi')],

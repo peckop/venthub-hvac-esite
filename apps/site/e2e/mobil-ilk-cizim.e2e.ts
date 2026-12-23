@@ -103,7 +103,8 @@ test.describe('telefon (375 px): kapsamdaki sayfalarda ilk çizim', () => {
   test.use({ viewport: { width: 375, height: 812 }, userAgent: IPHONE, isMobile: true, hasTouch: true })
 
   // Hesap oturumsuz: alt bilgi ilk çizimde gerçek yüksekliğiyle gelmeli (eskiden 26 → 304 px geç doluyor, CLS 0,343).
-  for (const yol of ['/tr/arama', '/en/search', '/tr/hesap', '/en/account']) {
+  // Hesapla (23 Aralık: varyant kapsamına girdi; 375'te CLS 0,1207 idi). Uygulama alanları katalog okur, CI'ın sahte veritabanında çizilmez: orada ölçülmez.
+  for (const yol of ['/tr/arama', '/en/search', '/tr/hesap', '/en/account', '/tr/hesapla', '/en/calculate']) {
     test(`${yol}: hidrasyon uyarısı yok, CLS < 0,1, adres değişmez`, async ({ page }) => {
       const uyarilar: string[] = []
       page.on('console', (m) => {
@@ -160,9 +161,12 @@ test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm �
       sessionStorage.setItem('vh-kayma', '0')
       sessionStorage.setItem('vh-yukleme', '0')
     })
-    // Telefon ölçüsünde ilk eşleşen bağlantı gizli masaüstü menüsünde olabilir; istemci gezinmesini bağlantının kendi tıklamasıyla tetikle.
-    await page.locator('a[href^="/tr/urunler"]').first().evaluate((a) => (a as HTMLAnchorElement).click())
-    await page.waitForURL(/\/tr\/urunler/)
+    // Telefon ölçüsünde `a[href="/tr/urunler"]` ilk eşleşmesi alttaki çubuğun "Ürünler" öğesidir: o gezinmez, menü penceresini açar (23 Aralık, koşu
+    // 51379967249). Gezinmeyi görünür, gerçekten gezinen bir bağlantı sınasın.
+    // CI'ın sahte veritabanında ana sayfada ürün bağlantısı yoktur (katalog okunamaz); statik kısa yol karosu "Hesapla" her ortamda görünür ve kapsamdadır
+    // (trm → tr → trm geçişini aynı biçimde sınar).
+    await page.locator('a[href="/tr/hesapla"]:visible').first().click()
+    await page.waitForURL(/\/tr\/hesapla/)
     await page.waitForLoadState('networkidle')
     expect(new URL(page.url()).pathname).not.toMatch(/\/(trm|enm)/)
     await page.goBack()

@@ -15,7 +15,9 @@ const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../ap
 
 /** `loading.tsx` bulunabilen segmentler (app köküne göre) ve o segmentin DİNAMİK olduğunu kanıtlayan dosya + dize. */
 const IZINLI: Record<string, { dosya: string; kanit: string }> = {
-  '[lang]/(vitrin)/hesap': { dosya: 'page.tsx', kanit: "export const dynamic = 'force-dynamic'" },
+  // `hesap` BİLEREK yok (ALT-375, 23 Aralık): hesap `loading.tsx` ile akarken 6 kartlık iskelet (alt bilgi y≈790) sayfa gelince yerini
+  // kısa içeriğe bırakıyor, alt bilgi 790 → 421'e çıkıyordu (375 px'te CLS 0,162, canlıda ölçüldü). Sayfa `force-dynamic` ve veri okuması
+  // kısa: iskelet yerine kabuk ve içerik birlikte gelir. Yeni bir `loading.tsx` ancak içeriğin yüksekliğini bozmayacağı ölçülerek eklenir.
   '[lang]/(panel)/panel': { dosya: 'layout.tsx', kanit: "export const dynamic = 'force-dynamic'" },
 }
 

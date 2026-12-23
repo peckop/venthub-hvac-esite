@@ -30,12 +30,14 @@ export function mobilIstekMi(basliklar: Headers): boolean {
  * farklıdır: `/tr/urunler` ↔ `/en/products`, `/tr/arama` ↔ `/en/search`, `/tr/hesap` ↔ `/en/account`):
  * - ana sayfa (`/tr`, `/en`);
  * - ürünler ve markalar bölümlerinin tümü: kök ve alt yollar (kategori/tür, grup, seri, model ve marka sayfaları aynı `[bolum]` rotasındadır);
- * - arama ve hesap (sabit sayfalar; içeride TR adlı klasöre yazılır, bkz. `lib/rota/ic-yazim.ts`).
- * Yasal, teklif, auth, panel, uygulama alanları, bilgi merkezi ve öteki sabit sayfalar KAPSAM DIŞIDIR (bugünkü davranış: hidrasyondan sonra `matchMedia`).
+ * - uygulama alanları: liste ve alan sayfaları (23 Aralık, Tasarım 375 ölçümü: liste CLS 0,0729, alan sayfası 0,1954);
+ * - arama, hesap ve hesapla (sabit sayfalar; içeride TR adlı klasöre yazılır, bkz. `lib/rota/ic-yazim.ts`; hesapla 0,1207).
+ * Yasal, teklif, auth, panel, bilgi merkezi ve öteki sabit sayfalar KAPSAM DIŞIDIR (bugünkü davranış: hidrasyondan sonra `matchMedia`;
+ * ölçülen CLS 0). CLS'i 0 çıkan sayfa yalnız kapsam tam olsun diye eklenmez.
  * Tek kaynak: proxy'nin `varyantKapsamindaMi` kararı ile `next.config` yeniden yazım kuralları aynı kayıtlardan çıkar, ayrışamaz.
  */
-export const VARYANT_KAPSAM_BOLUMLERI: readonly BolumKimligi[] = ['urunler', 'markalar']
-export const VARYANT_KAPSAM_SABITLERI: readonly string[] = ['arama', 'hesap']
+export const VARYANT_KAPSAM_BOLUMLERI: readonly BolumKimligi[] = ['urunler', 'markalar', 'uygulama-alanlari']
+export const VARYANT_KAPSAM_SABITLERI: readonly string[] = ['arama', 'hesap', 'hesapla']
 
 export interface VaryantKapsamKaydi {
   /** Dışarıdan görünen yol parçaları (dil öneki dahil). */

@@ -14,7 +14,7 @@ import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { KategoriIzgarasi, ModelListesi, SayfaKabi, SeriIzgarasi } from '../_bilesen/liste-bolumleri'
 import { agacVerisi, KategoriAgacli } from '../_bilesen/kategori-agacli'
 import { MarkaSayfasiGovdesi } from '../_bilesen/marka-bolumleri'
-import { modelGovdesiVarsa } from '../_bilesen/model-govdesi'
+import { modelGovdesiVarsa, modelSekmeBasligi } from '../_bilesen/model-govdesi'
 import { GrupGovdesi, grupSayfaVerisi } from '../_bilesen/grup-govdesi'
 import { aileGovdesiVarsa } from '../_bilesen/aile-govdesi'
 import { seriGovdesiVarsa } from '../_bilesen/seri-govdesi'
@@ -73,7 +73,9 @@ export async function generateMetadata({ params }: SayfaParametreleri): Promise<
     const adres = cozum.adresler[dil]
     if (adres !== null) languages[dil] = adres
   }
-  const ustVeri: Metadata = { title: cozum.ad, alternates: { canonical: cozum.adres, languages } }
+  // Model sekme başlığı (URN-252): marka öneki (ad markayla başlamıyorsa başa eklenir); yalnız başlık.
+  const baslik = await modelSekmeBasligi({ dil: lang, slug, ad: cozum.ad, tur: cozum.tur })
+  const ustVeri: Metadata = { title: baslik, alternates: { canonical: cozum.adres, languages } }
   // Uygulama alanı (UA-136): sayfada çizilen hikâyeden description; hikâyesi yoksa yalnız title.
   const aciklama = await uygulamaAciklamasi({ dil: lang, adres: cozum.adres, tur: cozum.tur })
   if (aciklama !== null) return { ...ustVeri, description: aciklama }

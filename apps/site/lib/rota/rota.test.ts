@@ -19,10 +19,10 @@ import type { AdresKaydi, RotaTuru } from './tipler'
  * yazar; tohum 28 taşır (VRP-13: `odeme`, `odeme-sonuc`; VRP-36: `giris`, `kayit`, `sifremi-unuttum`, `sifre-yenile`) ve tohumun
  * kendi `_sayim.sabit` değeri 28'dir. Rehber 5'ten 18'e çıktı (VRP-36: rehber.json'daki eksik 13 yazı eklendi; tohum `_damga`).
  * Hepsinin EN karşılığı `null`dur (EN slug kararı bekliyor), bu yüzden adres sayısı kayıt sayısının iki katından 18 eksiktir.
- * Toplam kayıt = 1307 + 105 + 17 + 33 + 16 + 7 + 18 + 28 + 4 = 1535; adres = 1535 x 2 - 18 = 3052.
+ * Toplam kayıt = 1303 + 105 + 17 + 33 + 16 + 7 + 18 + 28 + 4 = 1531; adres = 1531 x 2 - 18 = 3044.
  */
 const SAYIM: Readonly<Record<RotaTuru, number>> = {
-  urun: 1307,
+  urun: 1303,
   aile: 105,
   aileSayfa: 17,
   kategori: 33,
@@ -42,7 +42,7 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
       kategori: 33,
       aileSayfa: 17,
       seri: 104,
-      model: 1307,
+      model: 1303,
       mekan: 11,
       bina: 5,
       uygulama: 16,
@@ -54,7 +54,7 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
     expect(Object.keys(ham.kategori)).toHaveLength(33)
     expect(Object.keys(ham.aileSayfa)).toHaveLength(17)
     expect(Object.keys(ham.aile)).toHaveLength(105)
-    expect(Object.keys(ham.model)).toHaveLength(1307)
+    expect(Object.keys(ham.model)).toHaveLength(1303)
     expect(Object.keys(ham.uygulama.mekan)).toHaveLength(11)
     expect(Object.keys(ham.uygulama.bina)).toHaveLength(5)
     expect(Object.keys(ham.sabit)).toHaveLength(28)
@@ -68,7 +68,7 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
     const sayim: Record<string, number> = {}
     for (const kayit of ROTA_TABLOSU) sayim[kayit.tur] = (sayim[kayit.tur] ?? 0) + 1
     expect(sayim).toEqual(SAYIM)
-    expect(ROTA_TABLOSU).toHaveLength(1535)
+    expect(ROTA_TABLOSU).toHaveLength(1531)
   })
 
   it('(tur, kimlik) tabloda tek; tohumdaki her kimlik tabloya girmiş', () => {
@@ -84,8 +84,8 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
 
   it('tohumdaki her adres aynı kayda çözülür ve adresUret aynı adresi geri verir', () => {
     const beklenenler = beklenenAdresler(hamTohum())
-    // 1535 kayıt x 2 dil - 18 (EN slug'ı olmayan rehber yazısı) = 3052 adres.
-    expect(beklenenler).toHaveLength(3052)
+    // 1531 kayıt x 2 dil - 18 (EN slug'ı olmayan rehber yazısı) = 3044 adres.
+    expect(beklenenler).toHaveLength(3044)
     const sorunlar: string[] = []
     for (const b of beklenenler) {
       const hedef = adresCoz(b.adres)
@@ -238,8 +238,8 @@ describe('INV-YENI-SITE-ROTA-1: model adres soneki (KTL-152)', () => {
       }
     }
     expect(sorunlar).toEqual([])
-    // 1307 model x 2 dil (15 Aralık tohumu).
-    expect(adresSayisi).toBe(2614)
+    // 1303 model x 2 dil (15 Aralık tohumu).
+    expect(adresSayisi).toBe(2606)
   })
 
   it('sabotaj: tohum kopyasında bir modelin adresine ikinci sonek eklenirse yükleyici GEÇER ama bu kapı kırmızı verir', () => {

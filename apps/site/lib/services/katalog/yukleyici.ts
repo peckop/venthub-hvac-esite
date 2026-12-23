@@ -34,6 +34,7 @@ import {
   modelGorselleri,
   modelKademeleri,
   tumModelGorselleri,
+  yayindakiSkular,
   tumModelKademeleri,
   seriEgriKademeleri,
   seriSesKademeleri,
@@ -219,6 +220,19 @@ export const aileModelleriYukle = cache(async (aileId: string) =>
     oku: () => aileModelleri(vitrinOkumaIstemcisi(), aileId),
   }),
 )
+
+/** Verilen SKU'lardan yayındakiler (URN-346: seri ölçü tablosundaki kardeş seri modelleri); model listesiyle AYNI etiket (`liste(urun)`). */
+export const yayindakiSkularYukle = cache(async (skular: readonly string[]) => {
+  const sirali = [...new Set(skular)].sort()
+  return katalogOnbellegi({
+    ad: 'yayindaki-skular',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [sirali.join(',')],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
+    oku: () => yayindakiSkular(vitrinOkumaIstemcisi(), sirali),
+  })
+})
 
 /** Üst aile sayfası (URN-190): slug dile göre kolon seçtiği için dil anahtarın parçasıdır. */
 export const ustAileYukle = cache(async (slug: string, dil: Dil) =>
