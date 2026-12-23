@@ -1,4 +1,5 @@
 /// <reference types="next/image-types/global" />
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AcilisEkrani } from '@/components/ds/acilis/AcilisEkrani'
 import { acilisMetniDilden } from '@/components/kabuk/dilden-metin'
@@ -49,6 +50,16 @@ async function katalogVerisi(dil: Dil): Promise<AnaSayfaVerisi> {
   // (telefon /tr 500); menüdeki aynı kapı (URN-254, `E2E_SAHTE_SUPABASE=1` + loopback adres) burada da geçerlidir, canlıda etkisizdir.
   if ((derleme || sahteOrtamBayragiVarMi()) && !(await katalogHazirMi(KATALOG_HAZIRLIGI))) return BOS_ANA_SAYFA
   return anaSayfaVerisi(dil, ANASAYFA_YUKLEYICILERI)
+}
+
+/**
+ * Sekme başlığı (URN-250, prototip): "Havalandırmada doğru model, tek seferde teklif. | VentHub". Metin kapağın h1'iyle aynı sözlük
+ * anahtarından (`ds.kimlik-baslik`); "| VentHub" kök düzenin şablonundan gelir. Sayfa statik kalır (başlık yalnız dile bağlı).
+ */
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await dilParams(params)
+  if (!dilMi(lang)) return {}
+  return { title: anaSayfaMetni(lang).baslik }
 }
 
 export default async function AnaSayfa({ params }: { params: Promise<{ lang: string }> }) {
