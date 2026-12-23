@@ -116,7 +116,7 @@ const ADRES_TR_EN = { tr: 'adres_tr', en: 'adres_en' } as const
  * `katalog_kategori_aile_baglanti` (ikinci yerleşim) menüde okunmaz: kuralında `menuAlanlari` yoktur.
  */
 const MENU_KATEGORI_ALANLARI = ['id', 'tenant_id', 'ust_id', 'kod', 'slug_tr', 'slug_en', 'ad_tr', 'ad_en', 'gorsel_yol', 'kademe', 'sira', 'durum'] as const
-const MENU_AILE_ALANLARI = ['tenant_id', 'kategori_id', 'kapak_gorsel_yol', 'sira', 'kod', 'durum'] as const
+const MENU_AILE_ALANLARI = ['tenant_id', 'kategori_id', 'kapak_gorsel_yol', 'sira', 'tur_sira', 'kod', 'durum'] as const
 const MENU_MODEL_ALANLARI = ['tenant_id', 'aile_id', 'durum'] as const
 
 /**

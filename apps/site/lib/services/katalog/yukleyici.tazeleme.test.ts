@@ -37,7 +37,7 @@ const KATEGORI: SatirVerisi = {
 const MARKA: SatirVerisi = { ...TEMEL, id: uuid(2), kod: 'vortice', slug: 'vortice', ad: 'Vortice', sira: 1 }
 const UST_AILE: SatirVerisi = { ...TEMEL, id: uuid(3), marka_id: uuid(2), kod: 'lineo-hat', ad: 'Lineo', slug_tr: 'lineo-serisi', slug_en: 'lineo-range', sira: 1 }
 const AILE: SatirVerisi = {
-  ...TEMEL, id: uuid(4), marka_id: uuid(2), kategori_id: uuid(1), ust_aile_id: uuid(3), kod: 'lineo', ad_tr: 'Lineo', ad_en: 'Lineo', slug_tr: 'lineo-tr', slug_en: 'lineo-en', sira: 1,
+  ...TEMEL, id: uuid(4), marka_id: uuid(2), kategori_id: uuid(1), ust_aile_id: uuid(3), kod: 'lineo', ad_tr: 'Lineo', ad_en: 'Lineo', slug_tr: 'lineo-tr', slug_en: 'lineo-en', sira: 1, tur_sira: 0,
 }
 const MODEL: SatirVerisi = {
   ...TEMEL, id: uuid(5), aile_id: uuid(4), sku: 'VRT-1', ad_tr: 'M1', ad_en: 'M1', slug_tr: 'm1-tr', slug_en: 'm1-en', teknik: {}, teklif_modu: true,
@@ -238,6 +238,14 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    // URN-333: icerik (jsonb) AYRI okumadır; kimlikle okur, sayfa slug'ı bilmez: katalog_ust_aile olayı liste(aileSayfa) etiketini esleme.ts'te zaten çeker.
+    ad: 'ustAileIcerikYukle',
+    cagir: () => yukleyici.ustAileIcerikYukle(uuid(3)),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'aileSayfa')]),
+    olaylar: [{ tablo: 'katalog_ust_aile', kayit: UST_AILE }],
+    diller: DILLER,
+  },
+  {
     ad: 'ustAileSerileriYukle',
     cagir: () => yukleyici.ustAileSerileriYukle(uuid(3)),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile')]),
@@ -249,7 +257,8 @@ const YUKLEYICILER: Yukleyici[] = [
     ad: 'kategoriSerileriYukle',
     cagir: () => yukleyici.kategoriSerileriYukle(uuid(1)),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile')]),
-    olaylar: [{ tablo: 'katalog_aile', kayit: AILE }],
+    // KTL-225 (URN-337): UPDATE'te YALNIZ `tur_sira` değişir (slug, sira, durum aynı): tür sayfasının seri listesi yine tazelenir.
+    olaylar: [{ tablo: 'katalog_aile', kayit: AILE, eskiFark: { tur_sira: 7 } }],
     diller: DILLER,
   },
   {
@@ -645,6 +654,41 @@ describe('D. uçtan uca: webhook olayı geçersiz kılınca sayfa yeni veriyi ok
     expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'katalog_kategori', yeni, KATEGORI)))).toBe(1)
     expect(await yukleyici.kategoriYukle('fanlar', 'tr')).toBeNull()
     expect(await yukleyici.kategoriYukle('fan-sistemleri', 'tr')).toMatchObject({ id: uuid(1) })
+  })
+
+  it('üst aile içeriği (URN-333, KTL-224): icerik-only UPDATE (slug aynı) aile sayfasının ve seri sayfasının okumalarını düşürür; sayfa yeni metni okur', async () => {
+    const ICERIK_ESKI = { iddia: { tr: 'Eski iddia', en: 'Old claim' } }
+    const ICERIK_YENI = { iddia: { tr: 'Yeni iddia', en: 'New claim' } }
+    const eski = { ...UST_AILE, icerik: ICERIK_ESKI }
+    const yeni = { ...UST_AILE, icerik: ICERIK_YENI }
+    tablolar.katalog_ust_aile = [eski]
+    // Aile sayfası: slug ile üst aile satırı (sayfa etiketi) + kimlikle içerik; seri sayfası: kimlikle satır + kimlikle içerik.
+    expect((await yukleyici.ustAileIcerikYukle(uuid(3)))?.iddia?.tr).toBe('Eski iddia')
+    expect((await yukleyici.ustAileYukle('lineo-serisi', 'tr'))?.id).toBe(uuid(3))
+    expect((await yukleyici.ustAileKimlikleYukle(uuid(3)))?.id).toBe(uuid(3))
+    tablolar.katalog_ust_aile = [yeni]
+
+    // Olay gelmeden önbellekteki eski içerik sunulur.
+    expect((await yukleyici.ustAileIcerikYukle(uuid(3)))?.iddia?.tr).toBe('Eski iddia')
+    // Yalnız icerik değişti: slug, durum ve ad aynı. Gerçek tazelemeKarari kararı etiketleri verir; içerik girdisi düşer.
+    const etiketler = olayEtiketleri(olay('UPDATE', 'katalog_ust_aile', yeni, eski))
+    expect(etiketler).toContain(etiket.sayfa(K, 'tr', '/tr/urunler/lineo-serisi'))
+    expect(depo.gecersizKil(etiketler)).toBe(3)
+    expect((await yukleyici.ustAileIcerikYukle(uuid(3)))?.iddia?.tr).toBe('Yeni iddia')
+  })
+
+  it('üst aile içeriği: kolon null ise null önbelleklenir ve yayından kalkan üst aile içeriğini sızdırmaz', async () => {
+    tablolar.katalog_ust_aile = [{ ...UST_AILE, icerik: null }]
+    expect(await yukleyici.ustAileIcerikYukle(uuid(3))).toBeNull()
+    const dolu = { ...UST_AILE, icerik: { iddia: { tr: 'İddia', en: 'Claim' } } }
+    tablolar.katalog_ust_aile = [dolu]
+    expect(await yukleyici.ustAileIcerikYukle(uuid(3))).toBeNull()
+    depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'katalog_ust_aile', dolu, UST_AILE)))
+    expect((await yukleyici.ustAileIcerikYukle(uuid(3)))?.iddia?.en).toBe('Claim')
+    const arsiv = { ...dolu, durum: 'arsiv' }
+    tablolar.katalog_ust_aile = [arsiv]
+    depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'katalog_ust_aile', arsiv, dolu)))
+    expect(await yukleyici.ustAileIcerikYukle(uuid(3))).toBeNull()
   })
 
   it('liste: yeni marka eklenince marka listesi yenilenir', async () => {

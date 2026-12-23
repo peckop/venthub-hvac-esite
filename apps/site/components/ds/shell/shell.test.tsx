@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import React from 'react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { bantMetniDilden } from '../../kabuk/dilden-metin'
@@ -267,6 +268,38 @@ describe('SectionRail', () => {
   it('bölümsüz çizilir (hata yolu: boş veri)', () => {
     const { container } = render(<SectionRail bolumler={[]} />)
     expect(container).toBeTruthy()
+  })
+
+  describe('URN-336: ölçüm bitene kadar tek satır (sunucu çıktısı ikinci satıra inmez)', () => {
+    const bolumler = Array.from({ length: 9 }, (_, i) => ({ id: `b${i}`, ad: `Bölüm ${i}` }))
+    const konum = [{ ad: 'Ana sayfa', href: '/' }, { ad: 'Fanlar' }]
+
+    it('sunucu çıktısı (ölçüm yok): sarma yok, taşan kırpılır, sekme düğmeleri görünmez', () => {
+      const html = renderToString(<SectionRail metin={METIN} konum={konum} bolumler={bolumler} />)
+      const kok = new DOMParser().parseFromString(html, 'text/html').querySelector<HTMLElement>('[data-vh-olcumsuz]')
+      expect(kok, 'ölçümsüz kök işaretli').not.toBeNull()
+      expect(kok?.style.flexWrap).toBe('nowrap')
+      expect(kok?.style.overflow).toBe('hidden')
+      const sekmeNav = kok?.querySelector<HTMLElement>('nav:not([data-vh-konum])')
+      expect(sekmeNav?.querySelectorAll('button').length, 'tüm sekmeler sunucu çıktısında durur (metin korunur)').toBe(9)
+      expect(sekmeNav?.style.visibility).toBe('hidden')
+    })
+
+    it('ölçüm bitince (istemci) sarma ve görünürlük eski haline döner', () => {
+      const { container } = render(<SectionRail metin={METIN} konum={konum} bolumler={bolumler} />)
+      const kok = container.firstElementChild as HTMLElement
+      expect(kok.hasAttribute('data-vh-olcumsuz')).toBe(false)
+      expect(kok.style.flexWrap).toBe('wrap')
+      expect(kok.style.overflow).toBe('')
+      expect([...container.querySelectorAll<HTMLElement>('nav')].every((n) => n.style.visibility === '')).toBe(true)
+    })
+
+    it('`sigan` sayısı verilen şerit (n baştan belli) etkilenmez: sunucu çıktısında da sarma ve görünürlük değişmez', () => {
+      const html = renderToString(<SectionRail metin={METIN} konum={konum} bolumler={bolumler} sigan={3} />)
+      const kok = new DOMParser().parseFromString(html, 'text/html').body.firstElementChild as HTMLElement
+      expect(kok.hasAttribute('data-vh-olcumsuz')).toBe(false)
+      expect(kok.style.flexWrap).toBe('wrap')
+    })
   })
 })
 

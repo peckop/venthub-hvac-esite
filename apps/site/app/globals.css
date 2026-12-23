@@ -59,3 +59,20 @@
 html {
   line-height: normal;
 }
+
+/* URN-336: ana sayfa "Son baktıklarınız" yer tutucusu. Şerit tarayıcı kaydından hidrasyon sonrası gelir; geçmişi olan ziyaretçide boyamadan önce
+ * çalışan betik (`lib/katalog/sayfa/son-gez-on-isaret.ts`) `<html data-vh-son>` yazar ve yer tutucu şerit yüksekliği kadar yer ayırır
+ * (canlı ölçüm 1366: şerit 475,6 → kart min-height kalkınca 458; 375: 401,7 → 367). Kayıt yoksa `display: none`: aralık ve yer ayrılmaz.
+ * 768 eşiği `urun-seridi.tsx` KART_ENI (`useMobil`) ile aynıdır. */
+[data-as-son-yer] {
+  display: none;
+}
+html[data-vh-son] [data-as-son-yer] {
+  display: block;
+  min-height: 367px;
+}
+@media (min-width: 768px) {
+  html[data-vh-son] [data-as-son-yer] {
+    min-height: 458px;
+  }
+}

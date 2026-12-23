@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
-import { ustAileGetir, ustAileKimlikleGetir, ustAileSerileri } from './ust-aile'
+import { ustAileGetir, ustAileIcerikGetir, ustAileKimlikleGetir, ustAileSerileri } from './ust-aile'
 
 /**
  * URN-190: üst aile okuma servisi (`katalog_ust_aile`) ve üst aileye bağlı seriler (`katalog_aile.ust_aile_id`).
@@ -254,5 +254,47 @@ describe('ustAileSerileri', () => {
       tablo: 'katalog_aile',
       kod: '08006',
     })
+  })
+})
+
+describe('ustAileIcerikGetir (URN-333, KTL-224)', () => {
+  const ICERIK = { iddia: { tr: 'İddia', en: 'Claim' }, sss: [{ s: { tr: 'S', en: 'Q' }, c: { tr: 'C', en: 'A' } }] }
+  const DOLU = ustAile({ id: 'ua-dolu', icerik: ICERIK })
+  const BOS = ustAile({ id: 'ua-bos', icerik: null })
+  const TASLAK_DOLU = ustAile({ id: 'ua-taslak', durum: 'taslak', icerik: ICERIK })
+  const ARSIV_DOLU = ustAile({ id: 'ua-arsiv', durum: 'arsiv', icerik: ICERIK })
+  const tablolar = { katalog_ust_aile: [DOLU, BOS, TASLAK_DOLU, ARSIV_DOLU] }
+
+  it('yayındaki üst ailenin icerik değerini AYNEN verir', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await ustAileIcerikGetir(istemci, 'ua-dolu')).toEqual(ICERIK)
+  })
+
+  it('kolon null ise, kimlik yoksa ve tablo boşken null verir (hata değil)', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await ustAileIcerikGetir(istemci, 'ua-bos')).toBeNull()
+    expect(await ustAileIcerikGetir(istemci, 'ua-yok')).toBeNull()
+    const { istemci: bos } = sahteVeritabani({ tablolar: {} })
+    expect(await ustAileIcerikGetir(bos, 'ua-dolu')).toBeNull()
+  })
+
+  it('taslak ve arşiv üst ailenin içeriği sızmaz (yayında süzgeci)', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await ustAileIcerikGetir(istemci, 'ua-taslak')).toBeNull()
+    expect(await ustAileIcerikGetir(istemci, 'ua-arsiv')).toBeNull()
+  })
+
+  it('boş kimlik sorgu atmaz; dolu kimlik tek sorgu atar ve YALNIZ icerik kolonunu seçer', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar })
+    expect(await ustAileIcerikGetir(istemci, '')).toBeNull()
+    expect(cagrilar).toEqual([])
+    await ustAileIcerikGetir(istemci, 'ua-dolu')
+    expect(cagrilar).toHaveLength(1)
+    expect(cagrilar[0]).toMatchObject({ tablo: 'katalog_ust_aile', secim: 'icerik', tekil: true })
+  })
+
+  it('okuma hatası yutulmaz: KatalogOkumaHatasi', async () => {
+    const { istemci } = sahteVeritabani({ tablolar, hatalar: { katalog_ust_aile: { message: 'izin yok', code: '42501' } } })
+    await expect(ustAileIcerikGetir(istemci, 'ua-dolu')).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_ust_aile', kod: '42501' })
   })
 })

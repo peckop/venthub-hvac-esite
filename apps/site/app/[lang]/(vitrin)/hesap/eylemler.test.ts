@@ -25,7 +25,7 @@ const ADRES_ID = '3f2b8c1e-5d4a-4b6f-9a1c-7e8d9f0a1b2c'
 const ADRES_ID_2 = '7a1d2c3e-8f90-4a1b-b2c3-d4e5f6071829'
 const PROFIL_ID = 'c9d8e7f6-a5b4-4c3d-8e2f-1a0b9c8d7e6f'
 
-const adres = { ...bosAdresAlanlari(), address_line: 'Gül Sk. 1', city: 'İstanbul', district: 'Kadıköy' }
+const adres = { ...bosAdresAlanlari(), full_name: 'Ayşe Kaya', phone: '05320000000', address_line: 'Gül Sk. 1', city: 'İstanbul', district: 'Kadıköy' }
 const profil = { ...bosFaturaProfiliAlanlari(), first_name: 'Ayşe', last_name: 'Kaya', tax_number: '11111111111', city: 'İstanbul', district: 'Kadıköy', address_line: 'Gül Sk. 1' }
 
 beforeEach(() => {

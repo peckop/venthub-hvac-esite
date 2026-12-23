@@ -286,6 +286,15 @@
       ],
       "dbEs": []
     },
+    "elkoruma": {
+      "tr": "Elektriksel koruma sınıfı",
+      "en": "Electrical protection class",
+      "grup": "calisma",
+      "db": [
+        "electrical_protection_class"
+      ],
+      "dbEs": []
+    },
     "yangin": {
       "tr": "Yangın sınıfı",
       "en": "Fire rating",
@@ -350,6 +359,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec"
     ],
@@ -371,6 +381,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec"
     ],
@@ -392,6 +403,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec"
     ],
@@ -413,6 +425,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec"
     ],
@@ -434,6 +447,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec"
     ],
@@ -455,6 +469,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec"
     ],
@@ -476,6 +491,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec"
     ],
@@ -497,6 +513,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec"
     ],
@@ -518,6 +535,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec"
     ],
@@ -539,6 +557,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec"
     ],
@@ -560,6 +579,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec"
     ],
@@ -581,6 +601,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec",
       "yangin"
@@ -603,6 +624,7 @@
       "sicaklik",
       "ip",
       "yalitim",
+      "elkoruma",
       "omur",
       "sec",
       "atex"
