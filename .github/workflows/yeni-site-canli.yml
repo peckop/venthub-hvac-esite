@@ -7,7 +7,8 @@ name: yeni-site-canli
 # NİÇİN: yeni-site.yml `tarayici` işi derlenmiş uygulamayı kendi runner'ında, veritabansız ve sahte Supabase değerleriyle ölçer.
 # Orada yeşil olan şey yayında kırık olabilir: 15 Aralık 2026 gecesi menü bağlantılarının hedefleri yayındaki sitede 404 verirken
 # tüm kapılar yeşildi. Bu iş akışı yayındaki siteyi (https://yeni.venthub.com.tr) ölçer; "yayında doğru çalışıyor" iddiası ancak
-# bu koşunun yeşilidir.
+# bu koşunun yeşilidir. Koşunun `success` olması da YETMEZ: Done kancası (.claude/hooks/vitrin-teslim-kapisi.cjs) ayrıca
+# "Yayındaki sitede tarayıcı testleri" adımının success olmasını arar (ALT-384); testleri koşmayan koşu kanıt olamaz.
 #
 # TETİK: `Yeni site imajı (GHCR)` iş akışı master'da BAŞARIYLA bitince (`workflow_run`) ve elle (`workflow_dispatch`). Tetik adı o
 # iş akışının `name:` değeriyle BİREBİR aynı olmalıdır (kayarsa bu iş akışı hiç koşmaz, kimse görmez; INV-YENI-SITE-CANLI-1 ölçer).
@@ -52,12 +53,6 @@ on:
 permissions:
   contents: read
 
-# İki koşu aynı anda yayındaki siteyi ölçmesin; sıradaki bekler, çalışan iptal edilmez (ölçüm yarıda kesilmesin). Üst üste
-# birleşmelerde GitHub yalnız EN SON bekleyeni tutar: aradaki commit'in koşusu "iptal" görünebilir.
-concurrency:
-  group: yeni-site-canli
-  cancel-in-progress: false
-
 env:
   CANLI_TABAN: https://yeni.venthub.com.tr
 
@@ -73,6 +68,13 @@ jobs:
       github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
+    # İki koşu aynı anda yayındaki siteyi ölçmesin; sıradaki bekler, çalışan iptal edilmez (ölçüm yarıda kesilmesin). Üst üste
+    # birleşmelerde GitHub yalnız EN SON bekleyeni tutar: aradaki commit'in koşusu "iptal" görünebilir. Grup İŞ düzeyindedir (ALT-384):
+    # iş akışı düzeyinde olsaydı PR kaynaklı, `if:` ile atlanacak koşular da gruba girer ve bekleyen master koşusunu düşürürdü
+    # (51375524384, 51373532986, 51373115871, 51372116651: iş sayısı 0, cancelled). `if:` ile atlanan iş gruba GİRMEZ.
+    concurrency:
+      group: yeni-site-canli
+      cancel-in-progress: false
     # Bekleme (en çok 15 dk) + kurulum + Chromium (en çok 11 dk) + testler (en çok 10 dk).
     timeout-minutes: 45
     defaults:
@@ -125,6 +127,8 @@ jobs:
               kiyas=$("${GH_KOMUT:-gh}" api "repos/${GITHUB_REPOSITORY:-}/compare/${HEDEF_SHA}...${gorulen}" --jq .status 2>/dev/null || true)
               if [ "${kiyas}" = "ahead" ]; then
                 echo "::error::yerine geçildi, ölçülmedi: canlıdaki sürüm (${gorulen}) bu commit'ten (${HEDEF_SHA}) daha yeni; bu koşu ölçmez, yeni sürümün kendi koşusu ölçer (bu koşu kanıt DEĞİLDİR)"
+                echo "### ÖLÇÜLMEDİ, yerine geçildi" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+                echo "Canlıdaki sürüm \`${gorulen}\` bu koşunun commit'inden (\`${HEDEF_SHA}\`) daha yeni. Bu koşu test koşmadı ve kanıt DEĞİLDİR; yeni sürümün kendi koşusu ölçer." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
                 exit 1
               fi
             fi

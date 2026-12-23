@@ -102,7 +102,11 @@ function incele(metin: string, imajIsAkisiAdi: string): string[] {
 
   if (!/^permissions:\n\s+contents: read\n/m.test(yaml)) ihlal.push('izin: contents: read yok (depo public)')
   if (/:\s*write\b/.test(yaml)) ihlal.push('izin: write izni var')
-  if (!/^concurrency:\n\s+group: yeni-site-canli\n\s+cancel-in-progress: false\n/m.test(yaml)) ihlal.push('eşzamanlılık: group yeni-site-canli ve cancel-in-progress false değil')
+  // ALT-384: grup İŞ düzeyinde olmalı (iş akışı düzeyinde atlanan PR koşuları bekleyen master koşusunu düşürür).
+  if (/^concurrency:/m.test(yaml)) ihlal.push('eşzamanlılık: iş akışı düzeyinde grup var (atlanan koşular bekleyen master koşusunu düşürür; iş düzeyine koy)')
+  if (!/^ {4}concurrency:\n {6}group: yeni-site-canli\n {6}cancel-in-progress: false\n/m.test(yaml)) ihlal.push('eşzamanlılık: iş düzeyinde group yeni-site-canli ve cancel-in-progress false değil')
+  // Adım düzeyinde `if:` YALNIZ ölçüm sonrası adımda olabilir; testi atlayan bir koşul koşuyu testsiz yeşil bitirirdi (kanıt boşluğu).
+  if ((yaml.match(/^ {8}if:/gm) ?? []).length !== 1) ihlal.push('koşul: ölçüm sonrası adım dışında bir adımda if: var (testler atlanıp koşu yeşil bitebilir)')
 
   const kosul = /^ {4}if: >-\n((?: {6}.*\n)+)/m.exec(yaml)?.[1] ?? ''
   for (const [ad, parca] of [
@@ -246,6 +250,8 @@ describe('INV-YENI-SITE-CANLI-1 · SABOTAJ: dosyaya konan her tek hata en az bir
     ['write izni eklendi', 'permissions:\n  contents: read\n', 'permissions:\n  contents: read\n  actions: write\n'],
     ['çalışan koşu iptal edilebilir', 'cancel-in-progress: false', 'cancel-in-progress: true'],
     ['eşzamanlılık grubu değişti', 'group: yeni-site-canli\n', 'group: baska\n'],
+    ['iş akışı düzeyinde eşzamanlılık geri geldi', '\nenv:\n  CANLI_TABAN', '\nconcurrency:\n  group: yeni-site-canli\n  cancel-in-progress: false\n\nenv:\n  CANLI_TABAN'],
+    ['teste adım koşulu eklendi', '        timeout-minutes: 10\n        env:\n          E2E_BASE_URL', "        timeout-minutes: 10\n        if: ${{ env.X == '1' }}\n        env:\n          E2E_BASE_URL"],
     ['başarı süzgeci silindi', ESKI_KOSUL_BASARI, ''],
     ['master süzgeci silindi', "github.event.workflow_run.head_branch == 'master' &&\n      ", ''],
     ['çekme isteği süzgeci silindi', "github.event.workflow_run.event != 'pull_request' &&\n      ", ''],
@@ -297,6 +303,9 @@ describe('INV-YENI-SITE-CANLI-1 · SABOTAJ: dosyaya konan her tek hata en az bir
     ['HEDEF_SHA dal ucuna kaydı', 'HEDEF_SHA: ${{ github.event.workflow_run.head_sha }}', 'HEDEF_SHA: ${{ github.sha }}', 'bekleme: HEDEF_SHA'],
     // Sabotaj noktası `set -uo pipefail` iki adımda da geçer; bekleme adımının kendi ardıl satırıyla tekilleştirildi (ALT-326 Y1).
     ['run: gövdesine olay değeri gömüldü', '          set -uo pipefail\n          # Yanıt', '          set -uo pipefail\n          echo "${{ github.event.workflow_run.head_branch }}"\n          # Yanıt', 'enjeksiyon:'],
+    // ALT-384 (denetçi bulguları 2 ve 4): her biri YALNIZ kendi kuralıyla yakalanmalı
+    ['iş akışı düzeyinde eşzamanlılık geri geldi (kendi kuralıyla)', '\nenv:\n  CANLI_TABAN', '\nconcurrency:\n  group: yeni-site-canli\n  cancel-in-progress: false\n\nenv:\n  CANLI_TABAN', 'eşzamanlılık: iş akışı düzeyinde'],
+    ['teste adım koşulu eklendi (kendi kuralıyla)', '        timeout-minutes: 10\n        env:\n          E2E_BASE_URL', "        timeout-minutes: 10\n        if: ${{ env.X == '1' }}\n        env:\n          E2E_BASE_URL", 'koşul: ölçüm sonrası adım dışında'],
     // ALT-326 Y1: ölçüm sonrası denetimin her kuralı YALNIZ kendi iletisiyle yakalanmalı
     ['ölçüm sonrası adım koşulu silindi', '        if: ${{ !cancelled() }}\n', '', 'ölçüm sonrası: adım `if:'],
     ['ölçüm sonrası hata iletisi silindi', '::error::ölçüm sırasında yayın değişti, yeniden koş', '::error::tamam', 'ölçüm sonrası: değişimde'],
@@ -390,13 +399,19 @@ async function kos(opts: {
   return { kod, cikti, istek, envDosyasi }
 }
 
-/** `gh api .../compare/... --jq .status` taklidi: verilen durumu basan geçici çalıştırılabilir betik (boş = hata gibi, çıktı yok). */
-function ghTaklidi(durum: string): string {
+/**
+ * `gh api repos/<repo>/compare/<hedef>...<görülen> --jq .status` taklidi: çağrı TAM bu argümanlarla gelirse durumu basar, aksi halde (yön ters, yol yanlış,
+ * --jq yok) hata verir. Böylece compare yönü ters çevrilirse "yerine geçildi" testi kırmızı olur (ALT-384 denetçi bulgusu 3).
+ */
+function ghTaklidi(durum: string, beklenenYol: string): string {
   const dizin = mkdtempSync(path.join(tmpdir(), 'gh-taklit-'))
   const yol = path.join(dizin, 'gh')
-  writeFileSync(yol, durum === '' ? '#!/usr/bin/env bash\nexit 1\n' : `#!/usr/bin/env bash\necho ${durum}\n`, { mode: 0o755 })
+  const cikti = durum === '' ? 'exit 1' : `echo ${durum}`
+  writeFileSync(yol, `#!/usr/bin/env bash\nif [ "$1" = api ] && [ "$2" = "${beklenenYol}" ] && [ "$3" = --jq ] && [ "$4" = .status ] && [ "$#" -eq 4 ]; then ${cikti}; else exit 1; fi\n`, { mode: 0o755 })
   return yol
 }
+const kiyasYolu = (hedef: string, gorulen: string) => `repos/o/r/compare/${hedef}...${gorulen}`
+
 const saglik = (surum: string | null) => JSON.stringify({ durum: 'ok', surum })
 
 describe.skipIf(!BASH_VE_CURL_VAR)('INV-YENI-SITE-CANLI-1 · bekleme adımının davranışı (gerçek bash, yerel sunucu)', () => {
@@ -419,17 +434,29 @@ describe.skipIf(!BASH_VE_CURL_VAR)('INV-YENI-SITE-CANLI-1 · bekleme adımının
   })
 
   it('YERİNE GEÇİLDİ: canlıdaki sürüm bu commit\'ten DAHA YENİ (compare ahead) ise beklenmeden KIRMIZI (kanıt değil), neden açık yazılır', async () => {
-    const gh = ghTaklidi('ahead')
-    const r = await kos({ olay: 'workflow_run', hedef: HEDEF, govdeler: [saglik(ESKI)], tavan: 10, githubEnv: true, ortam: { GH_KOMUT: gh, GITHUB_REPOSITORY: 'o/r' } })
+    const ozetDizini = mkdtempSync(path.join(tmpdir(), 'ozet-'))
+    const ozetYolu = path.join(ozetDizini, 'ozet.md')
+    writeFileSync(ozetYolu, '')
+    const gh = ghTaklidi('ahead', kiyasYolu(HEDEF, ESKI))
+    const r = await kos({ olay: 'workflow_run', hedef: HEDEF, govdeler: [saglik(ESKI)], tavan: 10, githubEnv: true, ortam: { GH_KOMUT: gh, GITHUB_REPOSITORY: 'o/r', GITHUB_STEP_SUMMARY: ozetYolu } })
+    expect(readFileSync(ozetYolu, 'utf8'), 'adım özeti').toContain('ÖLÇÜLMEDİ, yerine geçildi')
+    rmSync(ozetDizini, { recursive: true, force: true })
     expect(r.kod, r.cikti).toBe(1)
     expect(r.cikti).toContain('yerine geçildi, ölçülmedi')
     expect(r.cikti).not.toContain('dağıtım yayına çıkmadı')
     expect(r.istek).toBe(1)
   })
 
+  it('compare YÖNÜ: taklit ters yönü (görülen...hedef) bekliyorsa gerçek çağrı eşleşmez, "yerine geçildi" OLMAZ, eski kırmızı (yön ters çevrilirse ahead testi de kırılır)', async () => {
+    const r = await kos({ olay: 'workflow_run', hedef: HEDEF, govdeler: [saglik(ESKI)], ortam: { GH_KOMUT: ghTaklidi('ahead', kiyasYolu(ESKI, HEDEF)), GITHUB_REPOSITORY: 'o/r' } })
+    expect(r.kod, r.cikti).toBe(1)
+    expect(r.cikti).toContain('dağıtım yayına çıkmadı')
+    expect(r.cikti).not.toContain('yerine geçildi')
+  })
+
   it('compare ahead değilse (behind, diverged, hata) eski kural: süre dolunca "dağıtım yayına çıkmadı" KIRMIZISI', async () => {
     for (const durum of ['behind', 'diverged', 'identical', '']) {
-      const r = await kos({ olay: 'workflow_run', hedef: HEDEF, govdeler: [saglik(ESKI)], githubEnv: true, ortam: { GH_KOMUT: ghTaklidi(durum), GITHUB_REPOSITORY: 'o/r' } })
+      const r = await kos({ olay: 'workflow_run', hedef: HEDEF, govdeler: [saglik(ESKI)], githubEnv: true, ortam: { GH_KOMUT: ghTaklidi(durum, kiyasYolu(HEDEF, ESKI)), GITHUB_REPOSITORY: 'o/r' } })
       expect(r.kod, `${durum}: ${r.cikti}`).toBe(1)
       expect(r.cikti).toContain('dağıtım yayına çıkmadı')
       expect(r.cikti).not.toContain('yerine geçildi')
