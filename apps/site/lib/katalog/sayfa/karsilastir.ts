@@ -6,6 +6,7 @@ import type { OzellikSozlugu } from '@/lib/services/katalog/ozellik'
 import type { KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { modelListeAdlari } from './marka-on-eki'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
+import { beslemeSatiriVar, gerilimAraligi } from './gerilim-araligi'
 import { kartDegerleri } from './kart-ozellikleri'
 import { KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
 import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, modelOlcuOzeti, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
@@ -132,6 +133,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     }
     degerler[i] = v.trim()
   }
+  const beslemeVar = beslemeSatiriVar(secilen.map((m) => m.teknik))
   secilen.forEach((m, i) => {
     const seri = seriOf(m)
     const marka = seri === null ? undefined : markalar.find((k) => k.id === seri.marka_id)
@@ -174,6 +176,8 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
       satirYaz('genel', adlar.genel, adlar.tur, i, turDugumu === undefined ? null : dilAdi(turDugumu.ad_tr, turDugumu.ad_en, dil))
       satirYaz('boyut', gruplar.find((x) => x.kod === 'boyut')?.ad ?? adlar.olculer, adlar.olculer, i, modelOlcuOzeti(m.teknik, seri?.olcu_cizimi, m.sku, dil))
       for (const s of digerOzellikSatirlari(m, sozluk, dil, etiketler, kodlar)) satirYaz('diger', adlar.diger, s.ad, i, s.v)
+      // Prototip Karsilastir.dc.html:85: hiçbir modelde "Besleme" satırı yoksa min/max gerilim ayrı "Gerilim aralığı" satırı olur ("min–max V" ya da tek değer).
+      if (adlar.gerilimAraligi !== undefined && !beslemeVar) satirYaz('diger', adlar.diger, adlar.gerilimAraligi, i, gerilimAraligi(m.teknik, dil))
     }
     const pq = teknikEgri(m, kademeler[i] ?? [])
     if (pq !== null) egriler.push({ ad, noktalar: pq })

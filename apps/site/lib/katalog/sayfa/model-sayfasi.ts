@@ -68,7 +68,7 @@ export interface ModelEtiketleri {
   fazAdlari?: { mono: string; tri: string }
   capOnEki?: string
   /** Karşılaştır tablosunun prototip satır ve grup adları (KS-14, `t.genel`, `js.Marka`, `t.seri`, `ds.urun-turu`, `ds.olculer`, `karsilastir.diger-ozellikler`); verilmezse Genel ve Diğer satırları çizilmez. */
-  karsilastirAdlari?: { genel: string; marka: string; urun: string; tur: string; olculer: string; diger: string }
+  karsilastirAdlari?: { genel: string; marka: string; urun: string; tur: string; olculer: string; diger: string; gerilimAraligi?: string }
 }
 
 export interface KonumOgesi {
