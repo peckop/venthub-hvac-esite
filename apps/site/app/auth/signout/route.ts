@@ -2,7 +2,8 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 
 import { CEREZ_SECENEKLERI } from '@/lib/supabase/cerez-secenekleri'
-import { supabaseCikisIstemcisi } from '@/lib/supabase/cikis-istemcisi'
+import { rotaAdresi } from '@/lib/rota'
+import { cikisIcinYenile, supabaseCikisIstemcisi } from '@/lib/supabase/cikis-istemcisi'
 import { gunluk } from '@/lib/tazeleme/gunluk'
 import { cikisYap } from '@/lib/yetki/cikis'
 import { ayniKaynakMi } from '@/lib/yetki/istek-kapisi'
@@ -21,6 +22,11 @@ import { cerezdekiOturum, oturumCerezAdlari, oturumCerezAnahtari } from '@/lib/y
 export const CIKIS_SINIRI = { uc: 'cikis', pencereMs: 600_000, azami: 20 } as const
 
 export const dynamic = 'force-dynamic'
+
+/** `?cikis=` iletisini çizen sayfa (`/tr/hesap`, `/en/account`); adres rota tablosundan, bulunamazsa dilin ana sayfası. */
+function hesapAdresi(dil: 'tr' | 'en'): string {
+  return rotaAdresi('sabit', 'hesap', dil) ?? `/${dil}`
+}
 
 const BASLIKLAR = { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' } as const
 
@@ -42,27 +48,36 @@ export async function POST(istek: Request): Promise<Response> {
 
   // Origin kapısından geçemeyen istek sınırı tüketmesin diye sınır yalnız aynı kaynaktan gelen istekte sayılır.
   const sinirIci = !ayniKaynakMi({ basliklar: istek.headers, istekAdresi: istek.url }) || oranSiniri(CIKIS_SINIRI, istek.headers).izin
+  const oturum = anahtar === null ? null : cerezdekiOturum(cerezler.getAll(), anahtar)
   const sonuc = await cikisYap({
     basliklar: istek.headers,
     istekAdresi: istek.url,
     kapsam: adres.searchParams.get('kapsam'),
     dil: adres.searchParams.get('dil'),
     oturumCerezAdlari: adlar,
-    erisimBelirteci: anahtar === null || !sinirIci ? null : (cerezdekiOturum(cerezler.getAll(), anahtar)?.erisimBelirteci ?? null),
+    erisimBelirteci: oturum?.erisimBelirteci ?? null,
+    yenilemeBelirteci: oturum?.yenilemeBelirteci ?? null,
+    // Süresi dolmuş erişim belirteci için TEK yenileme (aynı uç sınırının içinde: sınır aşıldıysa iptal hiç denenmez).
+    yenile: cikisIcinYenile,
+    iptalAtla: !sinirIci,
     istemci: supabaseCikisIstemcisi(),
   })
 
   if (sonuc.tur === 'reddedildi') return new Response(null, { status: 403, headers: BASLIKLAR })
 
+  // Sınır aşıldı: sunucu iptali denenmedi. Sessiz değil: günlüğe yazılır (kişisel veri yok).
+  if (sonuc.tur !== 'yeniden-giris-gerekli' && sonuc.atlama === 'sinir') gunluk('uyari', 'cikis-sinir-asildi', { kapsam: sonuc.tur === 'cikildi' ? sonuc.kapsam : 'global' })
+
   if (sonuc.tur === 'iptal-edilemedi') {
     gunluk('uyari', 'cikis-sunucu-iptali-yok', { kapsam: 'global' })
     // Çerezler kalır; sabit hata kodu (kullanıcıdan alınan değer yok). Süresi dolmuş oturumu sonraki sayfa isteğinde proxy yeniler, yeniden denenebilir.
-    return goreliYonlendirme(`/${sonuc.dil}?cikis=hata`)
+    // Dönüş /hesap'a: `?cikis=` iletisini yalnız o sayfa çizer (ana sayfa çizmiyordu).
+    return goreliYonlendirme(`${hesapAdresi(sonuc.dil)}?cikis=hata`)
   }
 
   if (sonuc.tur === 'yeniden-giris-gerekli') {
     gunluk('uyari', 'cikis-global-oturum-yok')
-    const y = goreliYonlendirme(`/${sonuc.dil}?cikis=giris`)
+    const y = goreliYonlendirme(`${hesapAdresi(sonuc.dil)}?cikis=giris`)
     for (const ad of sonuc.silinecek) y.cookies.set(ad, '', { ...CEREZ_SECENEKLERI, path: '/', sameSite: 'lax', maxAge: 0 })
     return y
   }
