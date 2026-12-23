@@ -1,0 +1,126 @@
+{
+ "paket": "ktl247",
+ "kart": "KTL-247",
+ "onay_karti": "OPS-861",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "13 Vort Quadro Evo modelinde teknik.noise_lpa_3m_db (3 m, Mart 2023 baskısı) boşaltılır: güncel resmî baskı (Eylül 2024) yalnız 2 m değeri verir; 2 m → 3 m dönüşümü hesapla yazılmaz. Kademe satırlarındaki 2 m değerleri (22,2 / 32,2 / 39,0) 2024 baskısıyla birebir ve değişmez. UnoPIM ve Design İçerik tarafı bu pakette yok (UnoPIM ölçülemedi; Design İçerik prototipinde alan zaten yok).",
+ "satirlar": [
+  {
+   "hedef": "canli",
+   "sku": "VRT-11523",
+   "alan": "noise_lpa_3m_db",
+   "eski": 25.2,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 25.2 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (60 m³/h (60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11524",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 30.5 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (100 m³/h (100/60 ve 100/60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11525",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 30.5 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (100 m³/h (100/60 ve 100/60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11528",
+   "alan": "noise_lpa_3m_db",
+   "eski": 25.2,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 25.2 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (60 m³/h (60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11531",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 30.5 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (100 m³/h (100/60 ve 100/60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11534",
+   "alan": "noise_lpa_3m_db",
+   "eski": 25.2,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 25.2 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (60 m³/h (60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11535",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 30.5 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (100 m³/h (100/60 ve 100/60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11536",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 30.5 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (100 m³/h (100/60 ve 100/60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11541",
+   "alan": "noise_lpa_3m_db",
+   "eski": 25.2,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 25.2 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (60 m³/h (60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11542",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 30.5 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (100 m³/h (100/60 ve 100/60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11543",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 30.5 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (100 m³/h (100/60 ve 100/60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11546",
+   "alan": "noise_lpa_3m_db",
+   "eski": 25.2,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 25.2 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (60 m³/h (60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11547",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan 30.5 dB: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5 (100 m³/h (100/60 ve 100/60/35 modelleri), güncel olmayan baskı)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  }
+ ]
+}
