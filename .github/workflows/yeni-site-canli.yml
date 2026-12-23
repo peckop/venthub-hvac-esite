@@ -7,11 +7,19 @@ name: yeni-site-canli
 # NİÇİN: yeni-site.yml `tarayici` işi derlenmiş uygulamayı kendi runner'ında, veritabansız ve sahte Supabase değerleriyle ölçer.
 # Orada yeşil olan şey yayında kırık olabilir: 15 Aralık 2026 gecesi menü bağlantılarının hedefleri yayındaki sitede 404 verirken
 # tüm kapılar yeşildi. Bu iş akışı yayındaki siteyi (https://yeni.venthub.com.tr) ölçer; "yayında doğru çalışıyor" iddiası ancak
-# bu koşunun yeşilidir.
+# bu koşunun yeşilidir. Done kancası (.claude/hooks/vitrin-teslim-kapisi.cjs) koşunun `success` olmasına bakar ve bu yeterlidir:
+# yerine geçilen ya da ölçülemeyen koşu KIRMIZI biter, test adımı `continue-on-error` ya da adım koşulu taşıyamaz (INV-YENI-SITE-CANLI-1
+# bekçisi), yani yeşil koşu "testler koştu" demektir (ALT-384).
 #
 # TETİK: `Yeni site imajı (GHCR)` iş akışı master'da BAŞARIYLA bitince (`workflow_run`) ve elle (`workflow_dispatch`). Tetik adı o
 # iş akışının `name:` değeriyle BİREBİR aynı olmalıdır (kayarsa bu iş akışı hiç koşmaz, kimse görmez; INV-YENI-SITE-CANLI-1 ölçer).
 # `schedule` YOK (zamanlayıcı kararı 53, Recep onayı ister). `pull_request` YOK: birleşmeyi bloklamaz, zorunlu çekirdeğe girmez.
+#
+# YERİNE GEÇİLDİ (ALT-380 sonrası): master push'ta iki imaj derlemesi sıralı koşar; art arda birleşmede bir commit'in imajı çıkmadan yenisi yayına gelebilir.
+# Bekleme sırasında canlıdaki sürüm bu commit'ten DAHA YENİ ise (GitHub compare "ahead") koşu hemen ve NEDENİ açık yazılarak düşer: "yerine geçildi, ölçülmedi"
+# (eski ağacın testleri yeni sürüme karşı koşmaz), yeni sürümün kendi koşusu ölçer. Koşu yine KIRMIZI biter ("yerine geçildi, ölçülmedi"): yeşil bu commit'in kanıtı sayılır (vitrin teslim kapısı koşu sonucuna bakar), ölçülmemiş koşu kanıt olamaz; fark yalnız 15 dk beklenmemesi ve nedenin açık yazılmasıdır. Daha ESKİ ya da kıyaslanamayan sürümde eski kural geçerli: 15 dk sonra kırmızı.
+# ELLE KOŞUM: bir koşu yeni birleşme yüzünden "cancelled" görünürse (eşzamanlılık: yalnız en son bekleyen tutulur) bunu hata sanma; Actions'ta aynı iş akışının
+# daha yeni koşusuna bak. Elle tetiklenen koşu da yeni bir birleşmeyle iptal edilebilir: sonuç "cancelled" ise ölçüm yapılmamıştır, yeşil de kırmızı da değildir.
 #
 # DAĞITIM BEKLEME: imaj iş akışı Coolify'a dağıtımı TETİKLER ve biter; yeni sürümün trafiğe çıkması birkaç dakika sonradır. Bu yüzden
 # ilk adım /api/health yanıtındaki `surum` alanını (imaja derleme argümanı GIT_SHA ile girer, ALT-317) birleşen commit'le eşleşene
@@ -46,12 +54,6 @@ on:
 permissions:
   contents: read
 
-# İki koşu aynı anda yayındaki siteyi ölçmesin; sıradaki bekler, çalışan iptal edilmez (ölçüm yarıda kesilmesin). Üst üste
-# birleşmelerde GitHub yalnız EN SON bekleyeni tutar: aradaki commit'in koşusu "iptal" görünebilir.
-concurrency:
-  group: yeni-site-canli
-  cancel-in-progress: false
-
 env:
   CANLI_TABAN: https://yeni.venthub.com.tr
 
@@ -67,6 +69,13 @@ jobs:
       github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
+    # İki koşu aynı anda yayındaki siteyi ölçmesin; sıradaki bekler, çalışan iptal edilmez (ölçüm yarıda kesilmesin). Üst üste
+    # birleşmelerde GitHub yalnız EN SON bekleyeni tutar: aradaki commit'in koşusu "iptal" görünebilir. Grup İŞ düzeyindedir (ALT-384):
+    # iş akışı düzeyinde olsaydı PR kaynaklı, `if:` ile atlanacak koşular da gruba girer ve bekleyen master koşusunu düşürürdü
+    # (51375524384, 51373532986, 51373115871, 51372116651: iş sayısı 0, cancelled). `if:` ile atlanan iş gruba GİRMEZ.
+    concurrency:
+      group: yeni-site-canli
+      cancel-in-progress: false
     # Bekleme (en çok 15 dk) + kurulum + Chromium (en çok 11 dk) + testler (en çok 10 dk).
     timeout-minutes: 45
     defaults:
@@ -78,6 +87,8 @@ jobs:
         timeout-minutes: 17
         env:
           HEDEF_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+          GH_KOMUT: gh
         run: |
           set -uo pipefail
           # Yanıt route.ts'te sabit biçimdedir (Response.json: bitişik JSON); jq ya da node varsayımı yok, sed yeter.
@@ -111,6 +122,16 @@ jobs:
               echo "yayında: surum = ${HEDEF_SHA} (${SECONDS}. saniye)"
               echo "OLCUM_SURUM=${HEDEF_SHA}" >> "${GITHUB_ENV:-/dev/null}"
               exit 0
+            fi
+            # Canlı sürüm bu commit'ten DAHA YENİ mi (compare "ahead")? Evetse bu koşunun ölçeceği sürüm artık yayında değildir: yerine geçildi.
+            if [ -n "${gorulen}" ]; then
+              kiyas=$("${GH_KOMUT:-gh}" api "repos/${GITHUB_REPOSITORY:-}/compare/${HEDEF_SHA}...${gorulen}" --jq .status 2>/dev/null || true)
+              if [ "${kiyas}" = "ahead" ]; then
+                echo "::error::yerine geçildi, ölçülmedi: canlıdaki sürüm (${gorulen}) bu commit'ten (${HEDEF_SHA}) daha yeni; bu koşu ölçmez, yeni sürümün kendi koşusu ölçer (bu koşu kanıt DEĞİLDİR)"
+                echo "### ÖLÇÜLMEDİ, yerine geçildi" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+                echo "Canlıdaki sürüm \`${gorulen}\` bu koşunun commit'inden (\`${HEDEF_SHA}\`) daha yeni. Bu koşu test koşmadı ve kanıt DEĞİLDİR; yeni sürümün kendi koşusu ölçer." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+                exit 1
+              fi
             fi
             if [ "${SECONDS}" -ge "${bitis}" ]; then
               break
