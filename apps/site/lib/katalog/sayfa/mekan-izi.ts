@@ -2,7 +2,8 @@
  * Mekân izi (URN-262 AN-35): ana sayfada bir mekân seçilince tarayıcı oturumuna `{ id, ad }` yazılır; seri, ürün ve teklif formu "o mekândan
  * geldiniz" bilgisini buradan okur. Prototip: `katalog.js` `mekanKoy` (`sessionStorage['vh-mekan']`). Yalnız tarayıcıda çalışır, sunucuya hiçbir şey gitmez.
  *
- * Yazım yalnız TIKLAMADA olur (prototip `onClick`); paylaşılan `?mekan=` bağlantısıyla açılış ya da geri tuşu izi yazmaz. Genel (boş kod) izi siler.
+ * Yazım iki yerde olur: ana sayfada mekân seçilince (prototip `onClick`) ve uygulama alanı (bina türü, mekân) sayfası AÇILIRKEN (UA-65, `MekanIziYazici`; prototip
+ * `KT.mekanKoy` sayfa açılışında da yazar). Ana sayfada paylaşılan `?mekan=` bağlantısıyla açılış ya da geri tuşu izi yazmaz. Genel (boş kod) izi siler.
  * Depo kapalı ya da dolu ise iz yazılmaz, sayfa bozulmaz.
  */
 export const MEKAN_IZI_ANAHTARI = 'vh-mekan'
