@@ -13,7 +13,9 @@ import { bulucuMetni, ustMetni } from '@/lib/katalog/sayfa/grup-metin'
 import { turMetniDilden } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
 import { BASLIK_ANAHTARLARI, kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { rotaAdresi } from '@/lib/rota'
+import { koleksiyonVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
 import { SayfaKabi } from './liste-bolumleri'
+import { YapisalVeri } from './yapisal-veri'
 import { KokBulucu } from './kok-bulucu'
 import { KokAltSatir, KokSayimSaglayici } from './kok-sayim'
 import type { KokBulucuSayfaVerisi } from './kok-bulucu-veri'
@@ -135,7 +137,8 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[], bu
   const altSatirMetni = doldur(s['ds.n-grup-model'], { g: gruplar.length.toLocaleString(yerel), n: toplam.toLocaleString(yerel) })
   // URN-317: `#marka=` süzgecinde başlık altı sayım istemcide yeniden hesaplanır (varsayılan sunucu metni; süzgeç yokken aynı).
   const altSatir = <KokAltSatir varsayilan={altSatirMetni} sablon={s['ds.n-grup-model'] ?? ''} yerel={yerel} />
-  const agac = agacDugumleri(gruplar, { ad: baslik, href: rotaAdresi('kok', 'urunler', dil) })
+  const kokAdresi = rotaAdresi('kok', 'urunler', dil)
+  const agac = agacDugumleri(gruplar, { ad: baslik, href: kokAdresi })
   const kartMetni = kartMetniDilden(dil)
   const grupBolumu =
     gruplar.length === 0 ? null : (
@@ -166,6 +169,18 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[], bu
     )
   return (
     <SayfaKabi tur="kok">
+      {/* URN-349: yapısal veri (cetvel §3.2): ürünler kökü = CollectionPage + ItemList (gruplar); konum yolu yok (tek halka). Adres yoksa basılmaz. */}
+      <YapisalVeri
+        dugumler={[
+          kokAdresi === null
+            ? null
+            : koleksiyonVerisi({
+                ad: baslik,
+                adres: kokAdresi,
+                ogeler: gruplar.map((g) => ({ ad: g.ad, ...(g.href === undefined ? {} : { adres: g.href }) })),
+              }),
+        ]}
+      />
       {/* UK-4 (TSR-204): prototipteki "Anasayfa › Ürünler" konum şeridi ağacın ve başlığın üstünde (masaüstü); önceden yoktu (h1 48 px yukarıda). */}
       <UrunlerKokuSerit ad={baslik} konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: baslik }]} geri={{ ad: s['tx.e_anasayfa'], href: `/${dil}` }} metin={ustMetni(dil)} />
       <div data-vh-urunler="" className="flex flex-col md:flex-row md:items-start md:gap-bosluk-32">

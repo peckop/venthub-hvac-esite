@@ -7,6 +7,7 @@ import type { Dil } from '@/lib/dil'
 import { seriSayfasi, seriSesGruplari, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
 import { seriEgriMetni, seriKartMetni, seriListeMetni, seriKesitMetni, seriMetniDoldur, seriSayfaMetni, seriSuzgecEtiketleri, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
+import { koleksiyonVerisi, konumYoluVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
 import { terimListesi } from '@/lib/katalog/sayfa/terimler'
 import { rotaAdresi } from '@/lib/rota'
 import { bosBolumleriSuz } from './bos-bolum-gizle'
@@ -21,6 +22,7 @@ import { SeriSes } from './seri-ses'
 import { SeriSirada } from './seri-sirada'
 import { SeriSerit, SeriUst } from './seri-ust'
 import { BolumSutunu } from './bolum-sutunu'
+import { YapisalVeri } from './yapisal-veri'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 
 /**
@@ -175,6 +177,19 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
 
   return (
     <SayfaKabi tur="aile" telefonBitisik>
+      {/* URN-349: yapısal veri (cetvel §3.2, §4a): seri = CollectionPage + ItemList (modeller) + BreadcrumbList; teklif alanı ve Product yok. */}
+      <YapisalVeri
+        dugumler={[
+          koleksiyonVerisi({
+            ad: gorunenAd,
+            adres: veri.adres,
+            ...(veri.tanim === null ? {} : { aciklama: veri.tanim }),
+            ...(marka === undefined ? {} : { marka }),
+            ogeler: veri.modeller.map((md) => ({ ad: md.ad, ...(md.href === undefined ? {} : { adres: md.href }) })),
+          }),
+          konumYoluVerisi(konum, veri.adres),
+        ]}
+      />
       {/* SR-14, SR-15, SR-17: şerit (kırıntı + bölüm çipleri) ağaçlı yerleşimin dışında, sayfa genişliğindedir (prototip `SiteShell serit`); kırıntı x=40'ta başlar. */}
       <SeriSerit ad={gorunenAd} konum={konum} geri={geri} bolumler={bolumler} metin={seriUstMetni(dil)} />
       {/* Ağaç yalnız kapak ve bölüm sütununu sarar; kasa, öteki ürünler ve "Sırada ne var?" sayfa genişliğindedir (SR-87, 88, 89, 92; prototip Aile.dc.html:18-43). */}

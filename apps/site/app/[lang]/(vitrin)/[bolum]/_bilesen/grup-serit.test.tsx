@@ -22,7 +22,7 @@ const ICERIK: GrupIcerigi = {
   modeller: [],
   sss: [],
 }
-const VERI: GrupSayfaVerisi = { icerik: ICERIK, agac: { dugumler: [], bulunulan: '' }, bulucu: null }
+const VERI: GrupSayfaVerisi = { icerik: ICERIK, agac: { dugumler: [], bulunulan: '' }, bulucu: null, adres: '/tr/urunler/fanlar' }
 
 function ciz(mobil: boolean) {
   return render(

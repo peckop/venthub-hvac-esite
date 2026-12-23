@@ -362,7 +362,7 @@ describe('GrupGovdesi: bulucu ve tablo', () => {
   beforeEach(() => window.localStorage.clear())
   afterEach(cleanup)
 
-  const veri = (bulucu: GrupSayfaVerisi['bulucu']): GrupSayfaVerisi => ({ icerik: ICERIK, agac: { dugumler: [], bulunulan: '' }, bulucu })
+  const veri = (bulucu: GrupSayfaVerisi['bulucu']): GrupSayfaVerisi => ({ icerik: ICERIK, agac: { dugumler: [], bulunulan: '' }, bulucu, adres: '/tr/urunler/fanlar' })
   const ciz = (mobil: boolean, bulucu: GrupSayfaVerisi['bulucu']) =>
     render(
       <OlcuBaglam.Provider value={mobil}>

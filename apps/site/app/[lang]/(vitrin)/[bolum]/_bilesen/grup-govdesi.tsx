@@ -7,6 +7,7 @@ import { bulucuPaketi, kosulSatirlari, type GrupBulucuPaketi } from '@/lib/katal
 import { bulucuMetni, modelListesiMetni, turBolumuMetni, ustMetni } from '@/lib/katalog/sayfa/grup-metin'
 import { kokGruplari, modelSayisiHaritasi } from '@/lib/katalog/sayfa/icerik'
 import { kategoriSeviyesi } from '@/lib/katalog/sayfa/kategori-seviye'
+import { koleksiyonVerisi, konumYoluVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
 import { rotaAdresi } from '@/lib/rota'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { GrupBulucuTurleri } from './grup-bulucu'
@@ -16,6 +17,7 @@ import { GrupTablo } from './grup-tablo'
 import { GrupTurleri } from './grup-turler'
 import { GrupSerit, GrupUst } from './grup-ust'
 import { SayfaKabi } from './liste-bolumleri'
+import { YapisalVeri } from './yapisal-veri'
 
 /**
  * Ürün grubu sayfası gövdesi (TSR-150, şartname GR-1..75'in URUN payı; prototip `templates/urun-grubu/UrunGrubu.dc.html`). Kategori sayfası
@@ -33,6 +35,8 @@ export interface GrupSayfaVerisi {
   agac: KategoriAgacVerisi
   /** Ürün bulucu paketi (URN-258); bulucu yoksa `null`. */
   bulucu: GrupBulucuPaketi | null
+  /** Sayfanın kanonik adresi (yapısal verinin `url` ve konum yolu son halkası; URN-349). */
+  adres: string
 }
 
 /**
@@ -48,7 +52,7 @@ export async function grupSayfaVerisi(dil: Dil, slug: string, adres: string): Pr
   // Süzülemeyen hızlı seçimin hedefi rota tablosundan; çözülemezse ürünler kökü (düğme sessiz kalmaz). Dört hedefin tabloda olduğu testle sabit.
   const yedek = rotaAdresi('kok', 'urunler', dil)
   const bulucu = bulucuPaketi(icerik, await y.bulucuVerisi(), dil, (tur, kimlik) => rotaAdresi(tur, kimlik, dil) ?? yedek)
-  return { icerik, agac: await agacVerisi(dil, adres), bulucu }
+  return { icerik, agac: await agacVerisi(dil, adres), bulucu, adres }
 }
 
 const doldur = (sablon: string, degerler: Record<string, string>): string => Object.entries(degerler).reduce((m, [a, d]) => m.split(`{${a}}`).join(d), sablon)
@@ -69,13 +73,20 @@ export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) 
   const urunlerBag = urunler === null ? {} : { href: urunler }
   const modelMetni = modelListesiMetni(dil)
   const sutunlar = g.sutunlar.map((kod) => modelMetni[`kol.${kod}`] ?? '')
+  const konum = [{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, { ad: g.ad }]
   return (
     <SayfaKabi tur="kategori">
+      <YapisalVeri
+        dugumler={[
+          koleksiyonVerisi({ ad: g.ad, adres: veri.adres, ...(g.tanim === null ? {} : { aciklama: g.tanim }), ogeler: g.turler.map((t) => ({ ad: t.ad, ...(t.href === undefined ? {} : { adres: t.href }) })) }),
+          konumYoluVerisi(konum, veri.adres),
+        ]}
+      />
       {/* GR-17/18/24 (kabul turu D3): kırıntı satırı ağacın ÜSTÜNDE ve sayfa içeriği kadar geniştir (prototip x=40; önceden içerik sütunundaydı, x=332) ve
           ağaç başlığı h1 hizasında başlar. Yapışkan şeridin üst kutusu sayfa sütunudur (TSR-182). */}
       <GrupSerit
         ad={g.ad}
-        konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, { ad: g.ad }]}
+        konum={konum}
         geri={{ ad: urunlerAdi, ...urunlerBag }}
         metin={ustMetni(dil)}
       />
