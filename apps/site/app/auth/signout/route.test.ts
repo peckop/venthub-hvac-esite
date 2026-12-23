@@ -4,7 +4,10 @@ const signOut = vi.fn<(jwt: string, kapsam: string) => Promise<{ error: unknown 
 const cerezListesi = vi.hoisted(() => ({ liste: [] as { name: string; value: string }[] }))
 
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => cerezListesi.liste }) }))
-vi.mock('@/lib/supabase/cikis-istemcisi', () => ({ supabaseCikisIstemcisi: () => ({ auth: { admin: { signOut } } }) }))
+const yenile = vi.hoisted(() => vi.fn<(r: string) => Promise<string | null>>(async () => null))
+vi.mock('@/lib/supabase/cikis-istemcisi', () => ({ supabaseCikisIstemcisi: () => ({ auth: { admin: { signOut } } }), cikisIcinYenile: yenile }))
+const gunlukCagrilari = vi.hoisted(() => ({ liste: [] as unknown[][] }))
+vi.mock('@/lib/tazeleme/gunluk', () => ({ gunluk: (...a: unknown[]) => void gunlukCagrilari.liste.push(a) }))
 
 import { POST } from './route'
 
@@ -14,7 +17,11 @@ const istek = (adres = `${KOK}/auth/signout`, basliklar: Record<string, string> 
   new Request(adres, { method: 'POST', headers: basliklar })
 
 beforeEach(() => {
-  signOut.mockClear()
+  signOut.mockReset()
+  signOut.mockResolvedValue({ error: null })
+  yenile.mockReset()
+  yenile.mockResolvedValue(null)
+  gunlukCagrilari.liste = []
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://abc.supabase.co')
   vi.stubEnv('NEXT_PUBLIC_SITE_KOKU', KOK)
   cerezListesi.liste = [
@@ -66,14 +73,14 @@ describe('POST /auth/signout', () => {
     signOut.mockResolvedValueOnce({ error: new Error('429') })
     const yanit = await POST(istek(`${KOK}/auth/signout?kapsam=global`))
     expect(yanit.status).toBe(303)
-    expect(yanit.headers.get('location')).toBe('/tr?cikis=hata')
+    expect(yanit.headers.get('location')).toBe('/tr/hesap?cikis=hata')
     expect(yanit.headers.getSetCookie()).toEqual([])
   })
 
   it('global + oturum sunucuda yok: ölü çerezler silinir, ?cikis=giris ile döner', async () => {
     signOut.mockResolvedValueOnce({ error: { code: 'session_not_found' } })
     const yanit = await POST(istek(`${KOK}/auth/signout?kapsam=global`))
-    expect(yanit.headers.get('location')).toBe('/tr?cikis=giris')
+    expect(yanit.headers.get('location')).toBe('/tr/hesap?cikis=giris')
     expect(yanit.headers.getSetCookie()).toHaveLength(2)
   })
 
@@ -93,7 +100,59 @@ describe('POST /auth/signout', () => {
     expect(yerel.status).toBe(303)
     expect(yerel.headers.getSetCookie()).toHaveLength(2)
     const kuresel = await POST(istek(`${KOK}/auth/signout?kapsam=global`, ip))
-    expect(kuresel.headers.get('location')).toBe('/tr?cikis=hata')
+    expect(kuresel.headers.get('location')).toBe('/tr/hesap?cikis=hata')
     expect(kuresel.headers.getSetCookie()).toEqual([])
+  })
+
+  it('uç sınırı aşılınca atlama SESSİZ DEĞİL: günlüğe cikis-sinir-asildi yazılır (local ve global)', async () => {
+    const ip = { origin: KOK, 'sec-fetch-site': 'same-origin', 'x-real-ip': '203.0.113.78' }
+    for (let i = 0; i < 20; i++) await POST(istek(undefined, ip))
+    gunlukCagrilari.liste = []
+    await POST(istek(undefined, ip))
+    await POST(istek(`${KOK}/auth/signout?kapsam=global`, ip))
+    const olaylar = gunlukCagrilari.liste.filter((c) => c[1] === 'cikis-sinir-asildi')
+    expect(olaylar).toHaveLength(2)
+    expect(olaylar.map((c) => (c[2] as { kapsam: string }).kapsam)).toEqual(['local', 'global'])
+  })
+
+  it('süresi dolmuş erişim belirteci: yenileme belirteciyle TEK yenileme, yeni belirteçle TEK yeniden deneme (local)', async () => {
+    signOut.mockResolvedValueOnce({ error: { status: 401, code: 'bad_jwt' } })
+    yenile.mockResolvedValueOnce('jwt-2')
+    const yanit = await POST(istek())
+    expect(yenile).toHaveBeenCalledTimes(1)
+    expect(yenile).toHaveBeenCalledWith('r-1')
+    expect(signOut.mock.calls).toEqual([['jwt-1', 'local'], ['jwt-2', 'local']])
+    expect(yanit.headers.get('location')).toBe('/tr')
+    expect(yanit.headers.getSetCookie()).toHaveLength(2)
+    expect(gunlukCagrilari.liste.filter((c) => c[1] === 'cikis-sunucu-iptali-yok')).toHaveLength(0)
+  })
+
+  it('süresi dolmuş belirteç + yenileme başarısız: çıkış yine tamamlanır, iptal-yok günlüğe yazılır; global ise ?cikis=hata ve çerez kalır', async () => {
+    signOut.mockResolvedValue({ error: { status: 401 } })
+    const yerel = await POST(istek())
+    expect(signOut).toHaveBeenCalledTimes(1)
+    expect(yerel.headers.getSetCookie()).toHaveLength(2)
+    expect(gunlukCagrilari.liste.filter((c) => c[1] === 'cikis-sunucu-iptali-yok')).toHaveLength(1)
+    const kuresel = await POST(istek(`${KOK}/auth/signout?kapsam=global`))
+    expect(kuresel.headers.get('location')).toBe('/tr/hesap?cikis=hata')
+    expect(kuresel.headers.getSetCookie()).toEqual([])
+  })
+
+  it('yenileme proxy ile AYNI kotadan tüketir: IP kotası dolunca yenileme ÇAĞRILMAZ (çıkış yine tamamlanır)', async () => {
+    const ip = { origin: KOK, 'sec-fetch-site': 'same-origin', 'x-real-ip': '203.0.113.90' }
+    signOut.mockResolvedValue({ error: { status: 401 } })
+    yenile.mockResolvedValue(null)
+    for (let i = 0; i < 12; i++) {
+      const yanit = await POST(istek(undefined, ip))
+      expect(yanit.status).toBe(303)
+    }
+    // Çıkış sınırı (20) dolmadı; yenileme kotası (IP başına 10) doldu.
+    expect(yenile.mock.calls.length).toBe(10)
+  })
+
+  it('hata dönüşü dile göre hesap sayfasına gider (en: /en/account)', async () => {
+    signOut.mockResolvedValueOnce({ error: new Error('429') })
+    const yanit = await POST(istek(`${KOK}/auth/signout?kapsam=global&dil=en`))
+    expect(yanit.headers.get('location')).toBe('/en/account?cikis=hata')
   })
 })

@@ -95,4 +95,82 @@ describe('cikisYap', () => {
     expect(s).toMatchObject({ tur: 'cikildi', silinecek: ADLAR, sunucuIptali: false })
     expect(Date.now() - t0).toBeLessThan(1_000)
   })
+
+  describe('süresi dolmuş erişim belirteci (ALT-371 2b)', () => {
+    const reddet = (): Promise<{ error: unknown }> => Promise.resolve({ error: { status: 401, code: 'bad_jwt' } })
+
+    it('401 sonrası yenileme belirteciyle TEK yenileme ve yeni belirteçle TEK yeniden deneme; başarıda sunucuIptali true', async () => {
+      const signOut = vi.fn<(b: string, k: string) => Promise<{ error: unknown }>>().mockImplementationOnce(reddet).mockResolvedValueOnce({ error: null })
+      const yenile = vi.fn(async () => 'jwt-yeni')
+      const s = await girdi({ istemci: { auth: { admin: { signOut } } }, yenilemeBelirteci: 'r-1', yenile })
+      expect(s).toEqual({ tur: 'cikildi', kapsam: 'local', dil: 'tr', silinecek: ADLAR, sunucuIptali: true })
+      expect(yenile).toHaveBeenCalledTimes(1)
+      expect(yenile).toHaveBeenCalledWith('r-1')
+      expect(signOut.mock.calls).toEqual([['jwt-1', 'local'], ['jwt-yeni', 'local']])
+    })
+
+    it('global: yeniden deneme de başarılıysa tüm cihazlardan çıkılır (çerezler silinir)', async () => {
+      const signOut = vi.fn<(b: string, k: string) => Promise<{ error: unknown }>>().mockImplementationOnce(reddet).mockResolvedValueOnce({ error: null })
+      const s = await girdi({ istemci: { auth: { admin: { signOut } } }, kapsam: 'global', yenilemeBelirteci: 'r-1', yenile: async () => 'jwt-yeni' })
+      expect(s).toMatchObject({ tur: 'cikildi', kapsam: 'global', sunucuIptali: true })
+    })
+
+    it('yenileme null dönerse ya da fırlatırsa yeniden deneme YOK; local tamamlanır (sunucuIptali false), global iptal-edilemedi', async () => {
+      for (const yenile of [async () => null, () => Promise.reject(new Error('ag'))]) {
+        const signOut = vi.fn(reddet)
+        const yerel = await girdi({ istemci: { auth: { admin: { signOut } } }, yenilemeBelirteci: 'r-1', yenile })
+        expect(yerel).toMatchObject({ tur: 'cikildi', sunucuIptali: false })
+        expect(signOut).toHaveBeenCalledTimes(1)
+        const kuresel = await girdi({ istemci: { auth: { admin: { signOut: vi.fn(reddet) } } }, kapsam: 'global', yenilemeBelirteci: 'r-1', yenile })
+        expect(kuresel).toEqual({ tur: 'iptal-edilemedi', dil: 'tr' })
+      }
+    })
+
+    it('global: yenileme belirteci döndü ama iptal yine olmadı → ölü çerezler tutulmaz, yeniden giriş gerekir (iptal-edilemedi DEĞİL)', async () => {
+      const s = await girdi({ istemci: istemci(reddet), kapsam: 'global', yenilemeBelirteci: 'r-1', yenile: async () => 'jwt-yeni' })
+      expect(s).toEqual({ tur: 'yeniden-giris-gerekli', dil: 'tr', silinecek: ADLAR })
+    })
+
+    it('yenileme asılırsa zaman aşımıyla null sayılır: yeniden deneme yok, çıkış beklemez', async () => {
+      const signOut = vi.fn(reddet)
+      const t0 = Date.now()
+      const s = await girdi({ istemci: { auth: { admin: { signOut } } }, yenilemeBelirteci: 'r-1', yenile: () => new Promise(() => undefined), zamanAsimiMs: 30 })
+      expect(s).toMatchObject({ tur: 'cikildi', sunucuIptali: false })
+      expect(signOut).toHaveBeenCalledTimes(1)
+      expect(Date.now() - t0).toBeLessThan(1_000)
+    })
+
+    it('yeniden deneme de reddedilirse üçüncü deneme YOK (en çok bir yenileme, bir yeniden deneme)', async () => {
+      const signOut = vi.fn(reddet)
+      const yenile = vi.fn(async () => 'jwt-yeni')
+      await girdi({ istemci: { auth: { admin: { signOut } } }, yenilemeBelirteci: 'r-1', yenile })
+      expect(signOut).toHaveBeenCalledTimes(2)
+      expect(yenile).toHaveBeenCalledTimes(1)
+    })
+
+    it('yalnız belirteç reddinde yenilenir: 429/ağ hatası ya da yenileme belirteci yoksa yenileme ÇAĞRILMAZ', async () => {
+      const yenile = vi.fn(async () => 'jwt-yeni')
+      await girdi({ istemci: istemci(async () => ({ error: { status: 429 } })), yenilemeBelirteci: 'r-1', yenile })
+      await girdi({ istemci: istemci(async () => ({ error: new Error('ag') })), yenilemeBelirteci: 'r-1', yenile })
+      await girdi({ istemci: istemci(reddet), yenilemeBelirteci: null, yenile })
+      expect(yenile).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('uç sınırı aşıldı (iptalAtla)', () => {
+    it('local: sunucuya gidilmez, çerezler silinir, sonuç atlama:sinir taşır (sessiz değil)', async () => {
+      const i = istemci(async () => ({ error: null }))
+      const yenile = vi.fn(async () => 'x')
+      const s = await girdi({ istemci: i, iptalAtla: true, yenilemeBelirteci: 'r-1', yenile })
+      expect(s).toEqual({ tur: 'cikildi', kapsam: 'local', dil: 'tr', silinecek: ADLAR, sunucuIptali: false, atlama: 'sinir' })
+      expect(i.signOut).not.toHaveBeenCalled()
+      expect(yenile).not.toHaveBeenCalled()
+    })
+
+    it('global: iptal edilemedi, çerezler KALIR, atlama:sinir taşır', async () => {
+      const i = istemci(async () => ({ error: null }))
+      expect(await girdi({ istemci: i, kapsam: 'global', iptalAtla: true })).toEqual({ tur: 'iptal-edilemedi', dil: 'tr', atlama: 'sinir' })
+      expect(i.signOut).not.toHaveBeenCalled()
+    })
+  })
 })

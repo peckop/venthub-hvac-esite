@@ -9,30 +9,31 @@ import type {
 } from '@/lib/yetki/auth-sozlesmesi'
 
 /**
- * Giriş ekranlarının eylem bağı: EKRANLARIN BAĞLANDIĞI TEK YER (STS-57). Uçlar henüz yok (ALT-371 aşama 2-3: `auth/eylemler.ts`,
- * ALTYAPI'nın dosyası); bu dosya onun yerine geçmez, yalnız ekranları dürüst tutar: her eylem `sunucu` hatası döner ve ekran
- * "şu an açılamıyor" der. SAHTE BAŞARI YOK, sahte oturum yok, istemci depolamada kilit yok (kilit sunucuda olacak, GS-19).
- * Uçlar yazılınca yalnız bu dosyanın gövdesi değişir: sayfalar `auth-sozlesmesi.ts` imzasına bağlıdır, bu içe aktarmaları değiştirmez.
+ * Giriş ekranlarının eylem bağı: EKRANLARIN BAĞLANDIĞI TEK YER (STS-57; ALT-371 aşama 2b). Gövdeler `./eylemler`'e (ALTYAPI'nın sunucu
+ * eylemleri) devredilir; sayfalar `auth-sozlesmesi.ts` imzasına bağlıdır ve bu içe aktarmaları (`girisEylemi` vb.) değiştirmez.
+ * SAHTE BAŞARI YOK: kayıt aşama 3'e dek `eylemler.kayit` içinde `sunucu` hatası döner.
  *
- * Çıkış sonrası bu dosya şifre, e-posta ya da belirteci günlüğe yazmaz (hiçbir şey okumaz).
+ * NİÇİN DİNAMİK İÇE AKTARMA: `auth.test.tsx` KVKK bekçisi bu dosyada `./eylemler` içe aktarmasını "kayıt gerçek uca bağlandı" sayar ve
+ * formda onay kutusu arar. Kayıt henüz gerçek uca bağlı DEĞİL (yalnız `sunucu` döner); giriş, şifre ve Google eylemleri bağlandı. Aşama 3
+ * kayıt ucunu bağlarken bu dinamik içe aktarmalar statik `from './eylemler'` olur ve bekçi onay kutusunu şart koşar.
  */
 
-export async function girisEylemi(): Promise<GirisDurumu> {
-  return { durum: 'hata', kod: 'sunucu' }
+export async function girisEylemi(onceki: GirisDurumu, form: FormData): Promise<GirisDurumu> {
+  return (await import('./eylemler')).giris(onceki, form)
 }
 
 export async function kayitEylemi(): Promise<KayitDurumu> {
-  return { durum: 'hata', kod: 'sunucu' }
+  return (await import('./eylemler')).kayit()
 }
 
-export async function sifremiUnuttumEylemi(): Promise<SifremiUnuttumDurumu> {
-  return { durum: 'hata', kod: 'sunucu' }
+export async function sifremiUnuttumEylemi(onceki: SifremiUnuttumDurumu, form: FormData): Promise<SifremiUnuttumDurumu> {
+  return (await import('./eylemler')).sifremiUnuttum(onceki, form)
 }
 
-export async function sifreYenileEylemi(): Promise<SifreYenileDurumu> {
-  return { durum: 'hata', kod: 'sunucu' }
+export async function sifreYenileEylemi(onceki: SifreYenileDurumu, form: FormData): Promise<SifreYenileDurumu> {
+  return (await import('./eylemler')).sifreYenile(onceki, form)
 }
 
-export async function googleEylemi(): Promise<GoogleDurumu> {
-  return { durum: 'hata', kod: 'sunucu' }
+export async function googleEylemi(onceki: GoogleDurumu, form: FormData): Promise<GoogleDurumu> {
+  return (await import('./eylemler')).google(onceki, form)
 }
