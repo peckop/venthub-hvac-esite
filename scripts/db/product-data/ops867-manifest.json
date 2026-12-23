@@ -20,8 +20,8 @@
     "unopim/size_a_mm": 8,
     "canli/size_b_mm": 8,
     "unopim/size_b_mm": 8,
-    "canli/size_c_mm": 12,
-    "unopim/size_c_mm": 12
+    "canli/size_c_mm": 14,
+    "unopim/size_c_mm": 14
   },
   "satirlar": [
     {
@@ -2012,6 +2012,42 @@
       "yeni": 424,
       "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, CA MD \"DIMENSIONS\" tablosu, C sütunu (hem ana hem Extra EU tablosunda CA 150 = 424)",
       "alinti": "s.45: CA 150 | A 347 | B 275 | C 424 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16156",
+      "alan": "size_c_mm",
+      "eski": 392,
+      "yeni": 394,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, \"AVAILABLE ONLY FOR EXTRA EU MARKET\" tablosu, C sütunu (CA 250 = 394); s.43 model listesi 16156 için \"Available only for the Extra EU market\" (OPS kararı 23 Aralık)",
+      "alinti": "s.45: Extra EU tablosu CA 250 | A 347 | B 375 | C 394 | D 247 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16156",
+      "alan": "size_c_mm",
+      "eski": 392,
+      "yeni": 394,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, \"AVAILABLE ONLY FOR EXTRA EU MARKET\" tablosu, C sütunu (CA 250 = 394); s.43 model listesi 16156 için \"Available only for the Extra EU market\" (OPS kararı 23 Aralık)",
+      "alinti": "s.45: Extra EU tablosu CA 250 | A 347 | B 375 | C 394 | D 247 (mm)"
+    },
+    {
+      "hedef": "canli",
+      "sku": "VRT-16157",
+      "alan": "size_c_mm",
+      "eski": 455,
+      "yeni": 458,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, \"AVAILABLE ONLY FOR EXTRA EU MARKET\" tablosu, C sütunu (CA 315 = 458); s.43 model listesi 16157 için \"Available only for the Extra EU market\" (OPS kararı 23 Aralık)",
+      "alinti": "s.45: Extra EU tablosu CA 315 | A 406 | B 306 | C 458 | D 312 (mm)"
+    },
+    {
+      "hedef": "unopim",
+      "sku": "VRT-16157",
+      "alan": "size_c_mm",
+      "eski": 455,
+      "yeni": 458,
+      "kaynak": "Vortice In-Line Fans Range 191875 (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf) s.45, \"AVAILABLE ONLY FOR EXTRA EU MARKET\" tablosu, C sütunu (CA 315 = 458); s.43 model listesi 16157 için \"Available only for the Extra EU market\" (OPS kararı 23 Aralık)",
+      "alinti": "s.45: Extra EU tablosu CA 315 | A 406 | B 306 | C 458 | D 312 (mm)"
     },
     {
       "hedef": "canli",

@@ -70,17 +70,19 @@ describe('OPS-867 paketi', () => {
     expect(a.alinti).toBe('s.26: MP 606 | A 760 | B 630 | C 430 (mm)')
   })
 
-  it('KTL-178 düzeltmeleri: 4 modelde size_c_mm eski değer kilitli, iki hedefte; 16156/16157 ve 16107-09 pakette yok', () => {
+  it('KTL-178 düzeltmeleri: 6 modelde size_c_mm eski değer kilitli, iki hedefte (16156/16157 Extra EU tablosu 394/458); 16107-09 pakette yok', () => {
     const duz = (h: string) => satirlar.filter((s) => s.hedef === h && s.eski !== null)
     for (const h of ['canli', 'unopim']) {
       expect(duz(h).map((s) => `${s.sku}/${s.alan}/${s.eski}/${s.yeni}`).sort()).toEqual([
         'VRT-16153/size_c_mm/392/424',
         'VRT-16155/size_c_mm/392/424',
+        'VRT-16156/size_c_mm/392/394',
+        'VRT-16157/size_c_mm/455/458',
         'VRT-41219/size_c_mm/285/269',
         'VRT-41459/size_c_mm/302/283',
       ])
     }
-    for (const sku of ['VRT-16156', 'VRT-16157', 'VRT-16107', 'VRT-16108', 'VRT-16109']) expect(satirlar.some((s) => s.sku === sku && s.alan === 'size_c_mm')).toBe(false)
+    for (const sku of ['VRT-16107', 'VRT-16108', 'VRT-16109']) expect(satirlar.some((s) => s.sku === sku && s.alan === 'size_c_mm')).toBe(false)
   })
 
   it('canlı ve UnoPIM satır kümeleri (motor ömrü hariç) aynı model/alan/değer kümesi', () => {

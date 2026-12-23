@@ -5,7 +5,7 @@
  * Her satır eski değer KİLİTLİdir. Tek canlı yazım yolu `katalog_yukle` (karar 413). Varsayılan KURU KOŞU; yazım ve geri alma bayrakları yalnız OPS penceresinde, Recep "yaz" dedikten sonra.
  * Veri `ops867-manifest.json`, kurallar `ops867-kurallar.mjs`, motor `ops867-motor.mjs`.
  * OPS-ONAY-NO: 867
- * OPS-ONAY-MANIFEST-SHA256: 039038bdeeb164651e7a4e5a9e99a53696e27e77b0e6ff878a76632e3056daad
+ * OPS-ONAY-MANIFEST-SHA256: 6ffcefae5641874fea2892d56321a1669736f8527756ba2ce74019bf261c46ed
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ops867-yaz.mjs --hedef canli|unopim --cikti <dizin> [yazım bayrağı | geri alma bayrağı <yedek.json>] [--beklenen-ozet <sha256>]
@@ -22,7 +22,7 @@ export const BAG = {
   manifestYolu: join(BURASI, 'ops867-manifest.json'),
   kural: {
     alanlar: {"canli":["max_operating_temperature_c","min_operating_temperature_c","motor_life_h","size_a_mm","size_b_mm","size_c_mm"],"unopim":["max_operating_temperature_c","min_operating_temperature_c","size_a_mm","size_b_mm","size_c_mm"]},
-    beklenenSayim: {"canli/motor_life_h":59,"canli/max_operating_temperature_c":27,"unopim/max_operating_temperature_c":27,"canli/min_operating_temperature_c":27,"unopim/min_operating_temperature_c":27,"canli/size_a_mm":8,"unopim/size_a_mm":8,"canli/size_b_mm":8,"unopim/size_b_mm":8,"canli/size_c_mm":12,"unopim/size_c_mm":12},
+    beklenenSayim: {"canli/motor_life_h":59,"canli/max_operating_temperature_c":27,"unopim/max_operating_temperature_c":27,"canli/min_operating_temperature_c":27,"unopim/min_operating_temperature_c":27,"canli/size_a_mm":8,"unopim/size_a_mm":8,"canli/size_b_mm":8,"unopim/size_b_mm":8,"canli/size_c_mm":14,"unopim/size_c_mm":14},
   },
 }
 export const ozet = () => manifestOzeti(BAG.manifestYolu)
