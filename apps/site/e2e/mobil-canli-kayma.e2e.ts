@@ -83,7 +83,7 @@ const satirlar: string[] = []
 function raporla(ad: string, yol: string, ag: string, o: Olcum): string {
   const ozet = o.kaynaklar.length === 0 ? '-' : o.kaynaklar.map((k) => `${k.ad} ${yuvarla(k.deger)}`).join('; ')
   const satir = `${ad} (${yol}) · ${ag}: CLS ${yuvarla(o.kayma)} · kayan: ${ozet}`
-  console.log(`KAYMA ${satir}`)
+  process.stdout.write(`KAYMA ${satir}\n`)
   satirlar.push(`| ${ad} | \`${yol}\` | ${ag} | ${yuvarla(o.kayma)} | ${ozet} |`)
   const dosya = process.env.GITHUB_STEP_SUMMARY
   if (dosya) {
