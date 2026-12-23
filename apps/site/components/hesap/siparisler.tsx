@@ -7,7 +7,7 @@ import { guvenliIzlemeAdresi, type HesapSiparisi } from '@/lib/hesap/siparis'
 import { BosDurum } from './bos-durum'
 import { type HesapAnahtari, type HesapMetni,hesapMetni } from './metin'
 import { sadeEtiket } from './sekmeler'
-import { siparisDurumAnahtari, siparisTarihi, siparisTutari } from './siparis-ortak'
+import { siparisDestekAdresi, siparisDurumAnahtari, siparisTarihi, siparisTutari } from './siparis-ortak'
 
 /**
  * Hesabım "Siparişlerim" gövdesi (ALT-392 PR3, K1; prototip Hesap.dc `siparisler`, dökümde C5/D5). SUNUCU bileşenidir (ExpandRow açılıp kapanmayı kendisi taşır).
@@ -27,6 +27,8 @@ export interface SiparislerProps {
   urunlerHref: string | null
   /** "Tekrar dene" bağlantısının adresi (bu sekmenin kendisi); yoksa bağlantı çizilmez. */
   yenileHref?: string
+  /** Destek sayfasının adresi ("Bu sipariş için destek" bağlantısı, prototip `hs.sip-destek`); yoksa bağlantı çizilmez. */
+  destekHref?: string | null
 }
 
 const ROZET: React.CSSProperties = {
@@ -64,7 +66,7 @@ export function siparisKargoMetni(s: Pick<HesapSiparisi, 'tracking_number' | 'ka
   return parca === undefined ? null : parca.replace('{n}', () => no)
 }
 
-export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref }: SiparislerProps) {
+export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, destekHref }: SiparislerProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
 
   if (siparisler.tur === 'hata') {
@@ -104,6 +106,7 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref }: 
         const adresMetni = adres === null ? '' : [adres.adres, adres.ilce, adres.il].filter((p) => p !== '').join(' · ')
         const kargo = siparisKargoMetni(s, m)
         const izle = guvenliIzlemeAdresi(s.tracking_url)
+        const destek = siparisDestekAdresi(destekHref, s.order_number, s.kalemler[0]?.product_sku ?? null)
         return (
           <ExpandRow
             key={s.id}
@@ -122,11 +125,18 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref }: 
               ))}
               {adresMetni === '' ? null : <span>{adresMetni}</span>}
               {kargo === null ? null : <span>{kargo}</span>}
-              {izle === null ? null : (
-                <div style={{ paddingTop: 'var(--bosluk-4)' }}>
-                  <Button tur="sade" href={izle} target="_blank" rel="noopener noreferrer">
-                    {m('hf.kargo-izle')}
-                  </Button>
+              {izle === null && destek === null ? null : (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)', paddingTop: 'var(--bosluk-4)' }}>
+                  {izle === null ? null : (
+                    <Button tur="sade" href={izle} target="_blank" rel="noopener noreferrer">
+                      {m('hf.kargo-izle')}
+                    </Button>
+                  )}
+                  {destek === null ? null : (
+                    <Button tur="sade" href={destek}>
+                      {m('hs.sip-destek')}
+                    </Button>
+                  )}
                 </div>
               )}
             </div>

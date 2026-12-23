@@ -10,7 +10,7 @@ import type { HesapSiparisi } from '@/lib/hesap/siparis'
 
 import { hesapMetniDilden } from './dilden-metin'
 import { GenelBakis } from './genel-bakis'
-import { siparisDurumAnahtari, siparisTarihi, siparisTutari } from './siparis-ortak'
+import { siparisDestekAdresi, siparisDurumAnahtari, siparisTarihi, siparisTutari } from './siparis-ortak'
 import { Siparisler } from './siparisler'
 
 /**
@@ -41,7 +41,7 @@ function siparis(ek: Partial<HesapSiparisi> = {}): HesapSiparisi {
   }
 }
 
-const ciz = (siparisler: HesapSiparisi[], ek: { dil?: 'tr' | 'en'; urunlerHref?: string | null } = {}) =>
+const ciz = (siparisler: HesapSiparisi[], ek: { dil?: 'tr' | 'en'; urunlerHref?: string | null; destekHref?: string | null } = {}) =>
   render(
     <Siparisler
       metin={hesapMetniDilden(ek.dil ?? 'tr')}
@@ -49,6 +49,7 @@ const ciz = (siparisler: HesapSiparisi[], ek: { dil?: 'tr' | 'en'; urunlerHref?:
       siparisler={{ tur: 'tamam', siparisler, toplam: siparisler.length }}
       urunlerHref={ek.urunlerHref === undefined ? '/tr/urunler' : ek.urunlerHref}
       yenileHref="/tr/hesap?sekme=siparisler"
+      destekHref={ek.destekHref}
     />,
   )
 
@@ -252,5 +253,38 @@ describe('375 px: sipariş satırı tek özet (prototip D5)', () => {
     const kok = document.querySelector('[data-siparis-satir]') as HTMLElement
     // Kök çocukları: düğme + katlanan gövde div'i (CSS yalnız div'i gizler).
     expect([...kok.children].map((c) => c.tagName)).toEqual(['BUTTON', 'DIV'])
+  })
+})
+
+describe('Bu sipariş için destek (prototip hs.sip-destek)', () => {
+  it('siparisDestekAdresi: ilk kalemin kodu ve KULLANICIYA GÖRÜNEN sipariş numarası adrese girer, veritabanı kimliği değil', () => {
+    expect(siparisDestekAdresi('/tr/destek', 'W-1001', 'SKU-1')).toBe('/tr/destek?model=SKU-1&siparis=W-1001')
+    expect(siparisDestekAdresi('/en/support', 'W-1001', null)).toBe('/en/support?siparis=W-1001')
+  })
+
+  it('siparisDestekAdresi: destek sayfasının kalıbına uymayan değer yazılmaz (bağlantı yine destek sayfasına gider); adres yoksa null', () => {
+    expect(siparisDestekAdresi('/tr/destek', 'W_1001 x', 'SKU 1')).toBe('/tr/destek')
+    expect(siparisDestekAdresi('/tr/destek', 'W-1001', 'A'.repeat(41))).toBe('/tr/destek?siparis=W-1001')
+    expect(siparisDestekAdresi('/tr/destek', 'W-1001&x=1', 'SKU-1')).toBe('/tr/destek?model=SKU-1')
+    expect(siparisDestekAdresi(null, 'W-1001', 'SKU-1')).toBeNull()
+    expect(siparisDestekAdresi(undefined, 'W-1001', 'SKU-1')).toBeNull()
+    expect(siparisDestekAdresi('', 'W-1001', 'SKU-1')).toBeNull()
+  })
+
+  it('açık gövdede "Bu sipariş için destek" bağlantısı sipariş no ve model ile destek sayfasına gider; adres yoksa ÇİZİLMEZ', () => {
+    ciz([siparis()], { destekHref: '/tr/destek' })
+    fireEvent.click(screen.getByRole('button', { name: /W-1001/ }))
+    const baglanti = screen.getByRole('link', { name: 'Bu sipariş için destek' })
+    expect(baglanti.getAttribute('href')).toBe('/tr/destek?model=SKU-1&siparis=W-1001')
+    cleanup()
+    ciz([siparis()], { destekHref: null })
+    fireEvent.click(screen.getByRole('button', { name: /W-1001/ }))
+    expect(screen.queryByRole('link', { name: 'Bu sipariş için destek' })).toBeNull()
+  })
+
+  it('EN: bağlantı İngilizce prototip adıyla', () => {
+    ciz([siparis()], { dil: 'en', destekHref: '/en/support' })
+    fireEvent.click(screen.getByRole('button', { name: /W-1001/ }))
+    expect(screen.getByRole('link', { name: 'Support for this order' }).getAttribute('href')).toBe('/en/support?model=SKU-1&siparis=W-1001')
   })
 })

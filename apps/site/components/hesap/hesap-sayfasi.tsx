@@ -204,7 +204,7 @@ export function HesapSayfasi({
             <BosDurum baslik={m('hs.tal-bos')} aciklama={m('hs.tal-bos-ac')} eylemAdi={m('ds.destek-baslik')} eylemHref={destekHref} />
           ) : null}
           {gorunen === 'siparisler' ? (
-            <Siparisler metin={metin} dil={dil} siparisler={siparisler} urunlerHref={urunlerHref} yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('siparisler')}`} />
+            <Siparisler metin={metin} dil={dil} siparisler={siparisler} urunlerHref={urunlerHref} destekHref={destekHref} yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('siparisler')}`} />
           ) : null}
           {gorunen === 'adresler' ? (
             <AdresDefteri
