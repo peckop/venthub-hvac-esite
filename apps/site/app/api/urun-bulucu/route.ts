@@ -19,7 +19,7 @@ const UC = 'urun-bulucu'
 const PENCERE_MS = 10_000
 const AZAMI = 30
 
-const BASLIK = { 'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400' } as const
+const BASLIK = { 'Cache-Control': 'public, max-age=300, s-maxage=3600' } as const
 const ONBELLEKSIZ = { 'Cache-Control': 'no-store' } as const
 
 export async function GET(istek: Request): Promise<Response> {
@@ -30,9 +30,9 @@ export async function GET(istek: Request): Promise<Response> {
   if (dil === null || !dilMi(dil)) return Response.json({ durum: 'gecersiz' }, { status: 400, headers: ONBELLEKSIZ })
 
   try {
-    const veri = await kokBulucuAgirVerisi(dil)
+    const { veri, eksik } = await kokBulucuAgirVerisi(dil)
     // Bulucu kurulamıyorsa (veri yok, eşik aşılmıyor) boş ağır parça: istemci bölümü zaten çizmemiştir; yanıt yine geçerlidir.
-    return Response.json({ durum: 'ok', veri: veri ?? { modeller: [], urunler: [], turler: [], gruplar: [] } }, { headers: BASLIK })
+    return Response.json({ durum: 'ok', veri: veri ?? { modeller: [], urunler: [], turler: [], gruplar: [] } }, { headers: eksik ? ONBELLEKSIZ : BASLIK })
   } catch (hata) {
     gunluk('hata', 'urun-bulucu-okuma-dustu', { neden: hata instanceof Error ? hata.message : 'bilinmiyor' })
     return Response.json({ durum: 'hata' }, { status: 500, headers: ONBELLEKSIZ })

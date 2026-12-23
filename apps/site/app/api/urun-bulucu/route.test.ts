@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const durum = { dus: false }
 const agirOku = vi.fn<(dil: string) => Promise<unknown>>(async () => {
   if (durum.dus) throw new Error('veritabani-baglanti-parolasi-sizdi')
-  return null
+  return { veri: null, eksik: false }
 })
 vi.mock('@/app/[lang]/(vitrin)/[bolum]/_bilesen/kok-bulucu-veri', () => ({ kokBulucuAgirVerisi: (dil: string) => agirOku(dil) }))
 
@@ -23,7 +23,7 @@ function istek(sorgu: string, ip = `198.51.100.${(sayac += 1)}`) {
 describe('GET /api/urun-bulucu', () => {
   beforeEach(() => {
     agirOku.mockClear()
-    agirOku.mockResolvedValue(null)
+    agirOku.mockResolvedValue({ veri: null, eksik: false })
     durum.dus = false
   })
 
@@ -36,7 +36,7 @@ describe('GET /api/urun-bulucu', () => {
 
   it('başarıda ağır veri ve CDN önbellek başlığı döner', async () => {
     const veri = { modeller: [], urunler: [], turler: [], gruplar: [] }
-    agirOku.mockResolvedValue(veri)
+    agirOku.mockResolvedValue({ veri, eksik: false })
     const yanit = await GET(istek('lang=tr'))
     expect(yanit.status).toBe(200)
     expect(await yanit.json()).toEqual({ durum: 'ok', veri })
@@ -44,8 +44,18 @@ describe('GET /api/urun-bulucu', () => {
     expect(agirOku).toHaveBeenCalledWith('tr')
   })
 
+  it('K1: bir grubun okuması düştüyse (eksik) yanıt no-store; stale-while-revalidate hiç yok', async () => {
+    agirOku.mockResolvedValue({ veri: { modeller: [], urunler: [], turler: [], gruplar: [] }, eksik: true })
+    const eksik = await GET(istek('lang=tr'))
+    expect(eksik.headers.get('Cache-Control')).toBe('no-store')
+    agirOku.mockResolvedValue({ veri: { modeller: [], urunler: [], turler: [], gruplar: [] }, eksik: false })
+    const tam = await GET(istek('lang=tr'))
+    expect(tam.headers.get('Cache-Control')).not.toContain('stale-while-revalidate')
+    expect(tam.headers.get('Cache-Control')).toContain('max-age=300')
+  })
+
   it('bulucu kurulamıyorsa (null) boş ağır parça verir', async () => {
-    agirOku.mockResolvedValue(null)
+    agirOku.mockResolvedValue({ veri: null, eksik: false })
     const yanit = await GET(istek('lang=en'))
     expect(await yanit.json()).toEqual({ durum: 'ok', veri: { modeller: [], urunler: [], turler: [], gruplar: [] } })
   })
@@ -54,7 +64,7 @@ describe('GET /api/urun-bulucu', () => {
     durum.dus = true
     agirOku.mockImplementation(async () => {
       if (durum.dus) throw new Error('veritabani-baglanti-parolasi-sizdi')
-      return null
+      return { veri: null, eksik: false }
     })
     const yanit = await GET(istek('lang=tr'))
     expect(yanit.status).toBe(500)
@@ -65,7 +75,7 @@ describe('GET /api/urun-bulucu', () => {
   })
 
   it('oran sınırı aşılınca 429', async () => {
-    agirOku.mockResolvedValue({ modeller: [], urunler: [], turler: [], gruplar: [] })
+    agirOku.mockResolvedValue({ veri: { modeller: [], urunler: [], turler: [], gruplar: [] }, eksik: false })
     const ip = '203.0.113.77'
     let son = 200
     for (let i = 0; i < 40; i += 1) son = (await GET(istek('lang=tr', ip))).status

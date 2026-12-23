@@ -195,6 +195,14 @@ describe('KokBulucu', () => {
     expect(screen.getByTestId('grup-kartlari')).toBeTruthy()
   })
 
+  it.each(['is.yokboyle', 'sorun.yokboyle', 'ihtiyac.yokboyle'])('E1: tanınmayan kimlik (?b=%s) yok sayılır, veri gelince grup kartları geri gelir', async (kimlik) => {
+    window.history.replaceState(null, '', `/tr/urunler?b=${kimlik}`)
+    const { container } = cizim(veri(3))
+    await bekle()
+    await waitFor(() => expect(screen.getByTestId('grup-kartlari')).toBeTruthy())
+    expect(container.querySelector('[data-kok-sonuc]')).toBeNull()
+  })
+
   it('tanınmayan değer (~motor.XX) ve bilinmeyen marka: boş başlık ve boş ızgara yerine boş sonuç ve çıkış düğmesi (E5)', async () => {
     window.history.replaceState(null, '', '/tr/urunler?b=~motor.XX')
     const { container, unmount } = cizim(veri(3))

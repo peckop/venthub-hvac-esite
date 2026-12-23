@@ -73,6 +73,8 @@ export interface KokBulucuAgirVeri {
 interface TamVeri {
   bulucu: KokBulucuPaketi
   agir: KokBulucuAgirVeri
+  /** Bir ya da daha çok grubun okuması düştü: veri eksiktir, önbelleğe (ISR, CDN) YAZILMAZ. */
+  eksik: boolean
 }
 
 export const kokBulucuUcu = (dil: Dil): string => `/api/urun-bulucu?lang=${dil}`
@@ -139,20 +141,22 @@ async function tamVeri(dil: Dil, gruplar: readonly KokGrubu[]): Promise<TamVeri 
     }),
   )
   const grupKartlari = okunan.map((o): KokGrupKarti => ({ id: o.i.id, ad: o.g.ad, ...(o.g.href === undefined ? {} : { href: o.g.href }), ...(o.g.foto === undefined ? {} : { foto: o.g.foto }) }))
-  return { bulucu, agir: { modeller: bulucu.paket.modeller, urunler, turler, gruplar: grupKartlari } }
+  return { bulucu, agir: { modeller: bulucu.paket.modeller, urunler, turler, gruplar: grupKartlari }, eksik: hatalar.length > 0 }
 }
 
 /** Sayfanın hafif verisi; bulucu kurulamıyorsa `null`. */
 export async function kokBulucuVerisi(dil: Dil, gruplar: readonly KokGrubu[]): Promise<KokBulucuSayfaVerisi | null> {
   const tam = await tamVeri(dil, gruplar)
   if (tam === null) return null
+  // Eksik okumayla üretilen sayfa ISR'a yazılmasın (K1): hata yükselir, önceki tam sayfa kalır, yeniden denenir.
+  if (tam.eksik) throw new Error('kok-bulucu: bir ya da daha çok grubun okuması düştü')
   const yerel = dil === 'en' ? 'en-GB' : 'tr-TR'
   const ilk = kokBulucuProps(tam.bulucu, bulucuHesapla(tam.bulucu.paket, {}, bulucuMetni(dil), yerel).props)
   return { bulucu: { ...tam.bulucu, paket: { ...tam.bulucu.paket, modeller: [] } }, ilk, agirUc: kokBulucuUcu(dil) }
 }
 
-/** Ağır parça (uç): bulucu kurulamıyorsa `null`. */
-export async function kokBulucuAgirVerisi(dil: Dil): Promise<KokBulucuAgirVeri | null> {
+/** Ağır parça (uç): bulucu kurulamıyorsa `veri` `null`; `eksik` doğruysa yanıt önbelleğe girmez (uç `no-store`). */
+export async function kokBulucuAgirVerisi(dil: Dil): Promise<{ veri: KokBulucuAgirVeri | null; eksik: boolean }> {
   const tam = await tamVeri(dil, await kokGruplariYukle(dil))
-  return tam === null ? null : tam.agir
+  return tam === null ? { veri: null, eksik: false } : { veri: tam.agir, eksik: tam.eksik }
 }

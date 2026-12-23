@@ -207,7 +207,8 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, dur
         </div>
       ) : null}
       <ProductFinder kip="is" mobil={mobil} metin={bulucuMetin} onSecim={sec} style={BULUCU_STILI} {...props} />
-      {!istek ? varsayilan : null}
+      {/* E1: tanınmayan kimlikte (?b=is.yokboyle) seçim yok sayılır; veri gelince grup kartları geri gelir. */}
+      {!istek || (hazir && !secimVar) ? varsayilan : null}
       {istek && agir?.durum === 'hata' ? (
         <section data-kok-sonuc="hata" role="alert" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-14)' }}>
           <SectionHeading baslik={durumMetin.hata} mobil={mobil} />
