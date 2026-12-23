@@ -223,15 +223,15 @@
   {
    "kod": "vortice-deumido-range",
    "onceki_sha256": "192314349ead8bed92c17161c3f5caa54217d38cc9e70b82b4eb7245daf605a8",
-   "hedef_sha256": "1c2b21476d44011f8fb79566cdef3ef65829719f99dde34146073a0b36bc7f82",
+   "hedef_sha256": "c0e04bbf65ea6c275db553f40c51c1aa5b30ce88131c3ba2d3d87c67a3f9a825",
    "ops": [
     {
      "yol": [
       "aciklama_en"
      ],
      "eski": "Portable electronic dehumidifier designed for residential and commercial applications. Features a capacity to remove 10.0 liters of moisture per 24 hours, a 2.5 L transparent water tank, and a washable dust filter.",
-     "yeni": "Portable electronic dehumidifier designed for residential and commercial applications. Moisture removal capacity of 10–20 liters per 24 hours and a 2.5–3 L water tank, depending on the model.",
-     "neden": "Tek modelin değeri (10,0 L) seriye yazılmış; Deumido EVO 177678 s.7-9: 10/14/20 L ve 2,5/2,5/3 L; \"Deumido\" AVenS fiyat listesi 2026'nde 0 sayfa"
+     "yeni": "Portable electronic dehumidifier designed for residential and commercial applications. Moisture removal capacity of 10–20 liters per 24 hours, depending on the model, a 2.5–3 L transparent water tank, and a washable dust filter.",
+     "neden": "Tek modelin değeri (10,0 L, 2,5 L) seriye yazılmış; seri DEUMIDO NG 10/16/20: Air_treatment_Deumido_Range s.6, s.8, s.9 (10/16/20 L; tank 2,5/3/3 L; şeffaf tank ve yıkanabilir filtre cümleleri doğru, KALIR); \"Deumido\" AVenS fiyat listesi 2026'nde 0 sayfa"
     }
    ]
   },

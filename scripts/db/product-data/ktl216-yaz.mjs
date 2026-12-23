@@ -7,7 +7,7 @@
  * Canlı kayıt manifestteki önceki hâlde değilse (biri değiştirmiş) HİÇBİRİ yazılmaz. Geri alma ters yönde, değerler manifestten.
  *
  * OPS-ONAY-NO: 820
- * OPS-ONAY-MANIFEST-SHA256: b9ee7eddfba995ca1211c5c531fcc52210b05c1152fc60f9af93d78061956ab3
+ * OPS-ONAY-MANIFEST-SHA256: f3df98c438e7945bae33ac32c0315cf745dd08c1527f85d7c927c54ccd0ffb90
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl216-yaz.mjs --cikti <dizin> [--apply | --rollback] [--beklenen-ozet <sha256>]
