@@ -100,6 +100,15 @@ describe('teknik tablo prototip gruplaması', () => {
       expect(eksik).toEqual([])
     })
 
+    it('Kutup sayısı: devir satırının hemen yanında; değer yoksa satır yok; motor_poles artık eşleşmeyen sayılmaz', () => {
+      const g = teknikGruplariProtokol(new Map([['rpm_max', '2.800 d/dk'], ['motor_poles', '4']]), 'duct-fans', 'tr')
+      expect(g[0]?.satirlar).toEqual([{ ad: 'Devir', v: '2.800 d/dk' }])
+      expect(g.find((x) => x.kod === 'elektrik')?.satirlar).toEqual([{ ad: 'Kutup sayısı', v: '4' }])
+      expect(teknikGruplariProtokol(new Map([['motor_poles', '2']]), 'duct-fans', 'en')[0]?.satirlar).toEqual([{ ad: 'Poles', v: '2' }])
+      expect(teknikGruplariProtokol(new Map([['rpm_max', '1']]), 'duct-fans', 'tr').flatMap((x) => x.satirlar.map((s) => s.ad))).toEqual(['Devir'])
+      expect(eslesmeyenAnahtarlar(['motor_poles'], 'duct-fans')).toEqual([])
+    })
+
     it('Sıcaklık satırı olan her türde "En yüksek çalışma sıcaklığı" da var', () => {
       const eksik = Object.entries(turler).filter(([, a]) => a.includes('sicaklik') && !a.includes('enyuksek_calisma_sicakligi')).map(([tur]) => tur)
       expect(eksik).toEqual([])

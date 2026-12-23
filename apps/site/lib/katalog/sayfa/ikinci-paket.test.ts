@@ -47,6 +47,25 @@ describe('ikinciPaketDegerleri (sözlükte anahtar yokken ham teknikten tamamlar
     expect(ikinciPaketDegerleri({ frequency_alt_hz: 60 }, 'tr').size).toBe(0)
   })
 
+  it('ikinci gerilim: ikisi de varsa "230/400 V" (küçük önce, ana büyük de olsa), tek gerilimde çıktı değişmez, yalnız alt varsa satır yok', () => {
+    expect(ikinciPaketDegerleri({ voltage_v: 400, voltage_alt_v: 230 }, 'tr', new Map([['voltage_v', '400 V']])).get('voltage_v')).toBe('230/400 V')
+    expect(ikinciPaketDegerleri({ voltage_v: 230, voltage_alt_v: 400 }, 'en').get('voltage_v')).toBe('230/400 V')
+    expect(ikinciPaketDegerleri({ voltage_v: 400, voltage_alt_v: 230 }, 'en').get('voltage_v')).toBe('230/400 V')
+    expect(ikinciPaketDegerleri({ voltage_v: 400 }, 'tr', new Map([['voltage_v', '400 V']])).has('voltage_v')).toBe(false)
+    expect(ikinciPaketDegerleri({ voltage_alt_v: 230 }, 'tr').has('voltage_v')).toBe(false)
+    expect(ikinciPaketDegerleri({ voltage_v: 230, voltage_alt_v: 230 }, 'tr').has('voltage_v')).toBe(false)
+    expect(ikinciPaketDegerleri({ voltage_v: 400, voltage_alt_v: '230' }, 'tr').has('voltage_v')).toBe(false)
+  })
+
+  it('nem alma: METİN saklanan sayı biçimlenir (TR "30,1 l/24 sa", EN "30.1 l/24 h"); geçersiz metin satırı boşaltır; sayı sözlüğe bırakılır', () => {
+    expect(ikinciPaketDegerleri({ humidity_removed_l_24h: '30.1' }, 'tr').get('humidity_removed_l_24h')).toBe('30,1 l/24 sa')
+    expect(ikinciPaketDegerleri({ humidity_removed_l_24h: '30.1' }, 'en').get('humidity_removed_l_24h')).toBe('30.1 l/24 h')
+    expect(ikinciPaketDegerleri({ humidity_removed_l_24h: ' 30,1 ' }, 'tr', new Map([['humidity_removed_l_24h', '30,1']])).get('humidity_removed_l_24h')).toBe('30,1 l/24 sa')
+    expect(ikinciPaketDegerleri({ humidity_removed_l_24h: 'otuz' }, 'tr').get('humidity_removed_l_24h')).toBe('')
+    expect(ikinciPaketDegerleri({ humidity_removed_l_24h: '' }, 'tr').get('humidity_removed_l_24h')).toBe('')
+    expect(ikinciPaketDegerleri({ humidity_removed_l_24h: 30.1 }, 'tr').has('humidity_removed_l_24h')).toBe(false)
+  })
+
   it('sözlükte olan anahtarın biçimi kazanır', () => {
     const mevcut = new Map([['motor_life_h', '30.000 sa']])
     expect(ikinciPaketDegerleri({ motor_life_h: 30000 }, 'tr', mevcut).size).toBe(0)
@@ -110,6 +129,23 @@ describe('teknik tablosu: ikinci paket satırları', () => {
     expect(en.get('sec_kwh_m2_yil')).toBe('-5.5 kWh/(m²·yr)')
     expect(ikinciPaketDegerleri({}, 'tr', new Map([['motor_life_h', '30.000 saat']])).size).toBe(0)
     expect(ingilizceBirim('2,3 / 4 m')).toBe('2,3 / 4 m')
+  })
+
+  it('mekanik aksesuar (AVE-30110): Besleme "230/400 V · 50 Hz" (TR ve EN); yalnız çap/ölçü/ağırlık/uyumlu verisi olan aksesuarda Besleme çizilmez', () => {
+    const ave = { voltage_v: 400, voltage_alt_v: 230, frequency_hz: 50, phase: 3 }
+    expect(satirlar(ave, 'mekanik-aksesuar')['Besleme']).toBe('230/400 V · 50 Hz')
+    expect(satirlar(ave, 'mekanik-aksesuar', 'en')['Supply']).toBe('230/400 V · 50 Hz')
+    const tek = satirlar({ voltage_v: 400, frequency_hz: 50 }, 'mekanik-aksesuar')
+    expect(tek['Besleme']).toBe('400 V · 50 Hz')
+    const bos = satirlar({ diameter_mm: 100, size_a_mm: 10, weight_kg: 2, compatible_model: 'VRT' }, 'mekanik-aksesuar')
+    expect(Object.keys(bos)).not.toContain('Besleme')
+  })
+
+  it('nem alma: merkezi ısı geri kazanımda METİN saklanan değer "30,1 l/24 sa" (EN "30.1 l/24 h"), geçersiz değerde satır yok', () => {
+    expect(satirlar({ humidity_removed_l_24h: '30.1' }, 'ducted-central-hrv')['Nem alma']).toBe('30,1 l/24 sa')
+    expect(satirlar({ humidity_removed_l_24h: '30.1' }, 'ducted-central-hrv', 'en')['Dehumidification']).toBe('30.1 l/24 h')
+    expect(Object.keys(satirlar({ humidity_removed_l_24h: 'x' }, 'ducted-central-hrv'))).not.toContain('Nem alma')
+    expect(eslesmeyenAnahtarlar(['humidity_removed_l_24h'], 'ducted-central-hrv')).toEqual([])
   })
 
   it('eşleşmeyen anahtar listesine bu anahtarlar sızmaz', () => {
