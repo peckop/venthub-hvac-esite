@@ -153,23 +153,6 @@ describe('karsilastirVerisi', () => {
     expect(t.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 210 mm'])
   })
 
-  it('KS-14 (OPS 23 Aralık): hiçbir modelde voltage_v yoksa min/max gerilim "Gerilim aralığı" satırı olur; voltage_v varsa ayrı satır çizilmez; adı verilmezse çizilmez', async () => {
-    const adlar = { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' }
-    const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { ...adlar, gerilimAraligi: 'Gerilim aralığı' } }
-    const m1 = model({ teknik: { max_delivery_m3h: 260, min_voltage_v: 100, max_voltage_v: 240 } })
-    const m2 = model({ id: 'm-2', sku: 'VRT-2', teknik: { max_delivery_m3h: 320, max_voltage_v: 24 } })
-    const y = yukleyiciler({ model: async (s) => (s === 'VRT-1' ? m1 : m2) })
-    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, etiket)
-    expect(v.satirlar.find((s) => s.ad === 'Gerilim aralığı')).toEqual({ grup: 'Diğer özellikler', ad: 'Gerilim aralığı', degerler: ['100\u2013240 V', '24 V'] })
-    // Bir modelde voltage_v varsa "Besleme" satırı vardır, aralık satırı çizilmez (prototip `!rs.some(t => t.besleme)`).
-    const m3 = model({ id: 'm-2', sku: 'VRT-2', teknik: { max_delivery_m3h: 320, voltage_v: 230 } })
-    const besli = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler({ model: async (s) => (s === 'VRT-1' ? m1 : m3) }), etiket)
-    expect(besli.satirlar.some((s) => s.ad === 'Gerilim aralığı')).toBe(false)
-    // Etiket adı verilmezse (eski çağıran) satır çizilmez.
-    const eski = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, { ...ETIKET, karsilastirAdlari: adlar })
-    expect(eski.satirlar.some((s) => s.ad === 'Gerilim aralığı')).toBe(false)
-  })
-
   it('2 model: tablo ürün sayfası biçiminde, ortak satırlar birimli, eğriler kayıtlı pq_curve; ad TR/EN', async () => {
     const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(), ETIKET)
     expect(v.modeller.map((m) => [m.sku, m.ad, m.marka])).toEqual([['VRT-1', 'Lineo A · Quiet', 'Vortice'], ['VRT-2', 'Lineo B', 'Vortice']])

@@ -1,11 +1,16 @@
 import type { Dil } from '@/lib/dil'
-import { sayiYaz } from './model-sayfasi'
+
+/** `model-sayfasi.ts` `sayiYaz` ile aynı biçim (tr-TR / en-GB, en çok 2 ondalık); döngüsel içe aktarım olmasın diye burada yinelenir. */
+const sayiYaz = (n: number, dil: Dil): string => new Intl.NumberFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { maximumFractionDigits: 2 }).format(n)
 
 /**
  * Gerilim aralığı değeri (KS-14, prototip `Karsilastir.dc.html:85`): `min_voltage_v` ve `max_voltage_v` ikisi de varsa "min–max V" (en çizgisi U+2013),
  * yalnız biri varsa o tek sayı "x V", ikisi de yoksa `null`. Sıfır ve boş değer "yok" sayılır (prototip `a && b ? … : a || b ? …`). Sayı biçimi model
- * sayfasıyla aynıdır (`sayiYaz`: tr-TR / en-GB, en çok 2 ondalık). Karşılaştır tablosu tek kaynak olarak bunu kullanır; model sayfası bu anahtarları
- * tabloda göstermez (prototip `digerOzellikSatirlari` onları ayrı ele alır), yani başka çağıranı yoktur.
+ * sayfasıyla aynıdır (`sayiYaz`: tr-TR / en-GB, en çok 2 ondalık).
+ *
+ * TEK KAYNAK: `teknikDegerleri` (model-sayfasi.ts) `voltage_v` boşken bu değeri `voltage_v` yerine koyar; "Besleme" satırı (model sayfası, seri tablosu ve
+ * Karşılaştır aynı fonksiyonu kullanır) böylece "220–240 V" ya da "220–240 V · 50 Hz" yazar. Karşılaştır'da bir modelde `voltage_v`, ötekinde yalnız
+ * min/max varsa aralık kaybolmaz: o hücre aralığı gösterir (OPS 23 Aralık).
  */
 export function gerilimAraligi(teknik: unknown, dil: Dil): string | null {
   const alan = (anahtar: string): number | null => {
@@ -19,13 +24,4 @@ export function gerilimAraligi(teknik: unknown, dil: Dil): string | null {
   if (alt !== null && ust !== null) return `${sayiYaz(alt, dil)}\u2013${sayiYaz(ust, dil)} V`
   const tek = alt ?? ust
   return tek === null ? null : `${sayiYaz(tek, dil)} V`
-}
-
-/** Prototipin koşulu (`!rs.some(t => t.besleme)`): modellerden birinde `voltage_v` doluysa tabloda "Besleme" satırı vardır ve ayrı aralık satırı çizilmez. */
-export function beslemeSatiriVar(teknikler: readonly unknown[]): boolean {
-  return teknikler.some((t) => {
-    if (typeof t !== 'object' || t === null) return false
-    const v = (t as Record<string, unknown>).voltage_v
-    return v !== null && v !== undefined && String(v).trim() !== '' && v !== 0
-  })
 }
