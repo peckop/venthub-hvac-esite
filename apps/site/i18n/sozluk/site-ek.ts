@@ -97,6 +97,14 @@ export const trEk = {
   // Model sayfası Ses bölümü (URN-260): prototipin notu ("3 m uzaklıkta") her modele aynı uzaklığı yazıyordu; kataloglarda uzaklık 1, 1,5, 2 ya da 3 m
   // olarak değişiyor ve modelde saklanmıyor. Ölçülmemiş uzaklık yazılmaz: not uzaklığı söylemez.
   'ses.deger-notu-katalog': 'Değerler üretici kataloğundan alınmıştır; ses basıncının ölçüm uzaklığı katalogdaki koşula bağlıdır.',
+  // URN-341: ölçüm mesafesi kademe verisinden gelir (prototipten bilinçli sapma).
+  'ses.etiket-lp': '{ad} · Lp',
+  'ses.etiket-lp-mesafe': '{ad} · Lp {m} m',
+  'ses.hucre-mesafe': '{v} ({m} m)',
+  'ses.baslik-mesafe': '{m} m · dB(A)',
+  'ses.oda-satiri': 'Katalog değeri',
+  'ses.deger-notu-mesafe': 'Değerler üretici kataloğundan alınmıştır; ses basıncı {m} m uzaklıkta verilmiştir.',
+  'ses.fark-alt-mesafe': '{cap} · {m} m',
   // Model sayfası kabul farkları (URN-281, MD-14/22/51): kapak çap çipi, garanti kaynağı doğrulanana kadar boş değer, belge isteği bağlantısı.
   'md.cap-cip': 'Ø {n} mm',
   'md.belge-iste-ok': 'Belge iste →',
@@ -209,6 +217,13 @@ export const enEk = {
   'karsilastir.hata': 'The comparison data could not be loaded right now. Check your connection and try again.',
   'karsilastir.diger-ozellikler': 'Other features',
   'ses.deger-notu-katalog': "Values are taken from the manufacturer's catalogue; the measurement distance of the sound pressure follows the catalogue's conditions.",
+  'ses.etiket-lp': '{ad} · Lp',
+  'ses.etiket-lp-mesafe': '{ad} · Lp {m} m',
+  'ses.hucre-mesafe': '{v} ({m} m)',
+  'ses.baslik-mesafe': '{m} m · dB(A)',
+  'ses.oda-satiri': 'Catalogue value',
+  'ses.deger-notu-mesafe': "Values are taken from the manufacturer's catalogue; the sound pressure is given at {m} m.",
+  'ses.fark-alt-mesafe': '{cap} · {m} m',
   'md.cap-cip': 'Ø {n} mm',
   'md.belge-iste-ok': 'Request a document →',
   'md.ses-3m': '3 m',
