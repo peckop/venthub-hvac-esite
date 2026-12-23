@@ -59,6 +59,7 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'isv.s-iade',
   'isv.liste-aria',
   'isv.bos',
+  'isv.kayit-n',
   'isv.f-siparis',
   'isv.f-urun',
   'isv.f-miktar',
@@ -135,6 +136,8 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'hs.ozet-adr',
   'hs.ad',
   'hs.eposta',
+  // Son baktıklarınız (HB-13): Genel bakış sonunda, tarayıcıdaki kayıttan
+  'hs.son',
   // Ortak eylemler
   'hf.kaydet',
   't.vazgec',
@@ -202,6 +205,11 @@ export const HESAP_EK_ANAHTARLAR = [
   'hesap.fatura.varsayilan',
   'hesap.fatura.silindi',
   'hesap.fatura.varsayilan_oldu',
+  'hesap.sayi.okunamadi',
+  'hesap.liste.okunamadi',
+  'hesap.cikis.kullanilamaz',
+  'hesap.cikis.hata',
+  'hesap.cikis.giris',
 ] as const
 
 export const HESAP_ANAHTARLARI = [...HESAP_HAZIR_ANAHTARLAR, ...HESAP_EK_ANAHTARLAR] as const
