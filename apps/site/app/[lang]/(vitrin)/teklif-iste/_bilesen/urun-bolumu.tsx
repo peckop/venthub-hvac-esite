@@ -11,6 +11,7 @@ import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import type { ListeyeEklenecek, QuotePanelUrun } from '@/components/kabuk/liste-saglayici'
 import type { FormYolu } from '@/lib/teklif/form/form-durumu'
 import { SecimAlani, doldur, type BolumOrtak } from './ortak'
+import { OneriBolumu } from './oneri-bolumu'
 import { UrunArama } from './urun-arama'
 
 export interface UrunBolumuGirdisi {
@@ -141,12 +142,8 @@ export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adres
                 deger={f.ses}
                 onDeger={(v) => ayarla('ses', v)}
               />
-              {/* TK-14: öneri veri kaynağı (debi → model) henüz yok; kutu yerinde çizilir, "öneri yok" durumunda (STS-45; TK-14 Ürün'e gitti). */}
-              {f.debi.trim() !== '' ? (
-                <VerdictBox hal="bilgi" etiket={m('ds.teklif-oneri-baslik')} dil={dil}>
-                  {m('ds.teklif-oneri-yok')}
-                </VerdictBox>
-              ) : null}
+              {/* TK-14: B yolu model önerisi (debi → en çok 3 model, en sessizi önde); veri `/api/urun-bulucu`, hesap `lib/katalog/sayfa/oneri.ts`. */}
+              <OneriBolumu dil={dil} debi={f.debi} basinc={f.basinc} listedekiler={listedekiler} ekle={ekle} m={m} metin={metin} mobil={mobil} />
             </div>
           ) : null}
           {f.teknik === 'hayir' && adresler.secici !== null ? (
