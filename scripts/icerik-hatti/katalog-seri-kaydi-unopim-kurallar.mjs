@@ -1,6 +1,6 @@
 /**
  * KTL-251: seri kaydı (katalog_aile.seri_kaydi) — UnoPIM'den siteye aktarım kuralları. SAF fonksiyonlar (ağ yok, DB yok);
- * koşucu `katalog-seri-kaydi.mjs`, testi `__tests__/katalog-seri-kaydi.test.ts`.
+ * koşucu `katalog-seri-kaydi-unopim.mjs`, testi `__tests__/katalog-seri-kaydi-unopim.test.ts`.
  *
  * UnoPIM'de seri kaydı, serinin TÜM modellerinde aynı iki alan olarak durur (channel_locale_specific.default.<dil>):
  *   short_description = <ul><li>Etiket: değer</li>…</ul>   → seri_kaydi.ozet[]  = { b: {tr,en}, d: {tr,en} }  (ilk ": " ayırır)
