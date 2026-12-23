@@ -147,7 +147,7 @@ function incele(metin: string, imajIsAkisiAdi: string): string[] {
   const sonAdim = adimAdlari[adimAdlari.length - 1] ?? ''
   if (!sonAdim.startsWith(SONRA_ADIMI)) ihlal.push(`ölçüm sonrası: son adım "${SONRA_ADIMI}" değil ("${sonAdim}")`)
   const sonraBetik = adimBetigi(metin, SONRA_ADIMI)
-  if (!/^ {8}if: \$\{\{ !cancelled\(\) && env\.YERINE_GECILDI != '1' \}\}$/m.test(yaml)) ihlal.push('ölçüm sonrası: adım `if: ${{ !cancelled() && env.YERINE_GECILDI != 1 }}` ile koşmuyor (testler kırmızı olsa da yayın değişimi söylenmeli)')
+  if (!/^ {8}if: \$\{\{ !cancelled\(\) \}\}$/m.test(yaml)) ihlal.push('ölçüm sonrası: adım `if: ${{ !cancelled() }}` ile koşmuyor (testler kırmızı olsa da yayın değişimi söylenmeli)')
   if (!/CANLI_TABAN\}\/api\/health/.test(sonraBetik)) ihlal.push('ölçüm sonrası: /api/health yeniden okunmuyor')
   if (!/"\$\{sonraki\}" != "\$\{OLCUM_SURUM\}"/.test(sonraBetik)) ihlal.push('ölçüm sonrası: sürüm ölçüm başındakiyle karşılaştırılmıyor')
   if (!/::error::ölçüm sırasında yayın değişti, yeniden koş/.test(sonraBetik)) ihlal.push('ölçüm sonrası: değişimde "ölçüm sırasında yayın değişti, yeniden koş" hatası yok')
@@ -269,7 +269,7 @@ describe('INV-YENI-SITE-CANLI-1 · SABOTAJ: dosyaya konan her tek hata en az bir
     ['trace komut satırından', 'run: pnpm exec playwright test --config', 'run: pnpm exec playwright test --trace on --config'],
     ['iş sınırı değişti', 'timeout-minutes: 45\n', 'timeout-minutes: 360\n'],
     // ALT-326 Y1: ölçüm sonrası sürüm denetimi
-    ['ölçüm sonrası adım koşulu silindi', '        if: ${{ !cancelled() && env.YERINE_GECILDI != \'1\' }}\n', ''],
+    ['ölçüm sonrası adım koşulu silindi', '        if: ${{ !cancelled() }}\n', ''],
     ['ölçüm sonrası adım adı değişti', `- name: ${SONRA_ADIMI}`, '- name: Başka son adım'],
     ['ölçüm sonrası karşılaştırma silindi', '"${sonraki}" != "${OLCUM_SURUM}"', '"${sonraki}" != "x"'],
     ['ölçüm sonrası hata iletisi silindi', '::error::ölçüm sırasında yayın değişti, yeniden koş', '::error::tamam'],
@@ -298,7 +298,7 @@ describe('INV-YENI-SITE-CANLI-1 · SABOTAJ: dosyaya konan her tek hata en az bir
     // Sabotaj noktası `set -uo pipefail` iki adımda da geçer; bekleme adımının kendi ardıl satırıyla tekilleştirildi (ALT-326 Y1).
     ['run: gövdesine olay değeri gömüldü', '          set -uo pipefail\n          # Yanıt', '          set -uo pipefail\n          echo "${{ github.event.workflow_run.head_branch }}"\n          # Yanıt', 'enjeksiyon:'],
     // ALT-326 Y1: ölçüm sonrası denetimin her kuralı YALNIZ kendi iletisiyle yakalanmalı
-    ['ölçüm sonrası adım koşulu silindi', '        if: ${{ !cancelled() && env.YERINE_GECILDI != \'1\' }}\n', '', 'ölçüm sonrası: adım `if:'],
+    ['ölçüm sonrası adım koşulu silindi', '        if: ${{ !cancelled() }}\n', '', 'ölçüm sonrası: adım `if:'],
     ['ölçüm sonrası hata iletisi silindi', '::error::ölçüm sırasında yayın değişti, yeniden koş', '::error::tamam', 'ölçüm sonrası: değişimde'],
     ['ölçüm sonrası karşılaştırma silindi', '"${sonraki}" != "${OLCUM_SURUM}"', '"${sonraki}" != "x"', 'ölçüm sonrası: sürüm ölçüm başındakiyle'],
     ['elle tetikte ölçüm başı sürümü not edilmiyor', 'echo "OLCUM_SURUM=${gorulen}" >> "${GITHUB_ENV:-/dev/null}"', 'echo x', 'bekleme: elle tetikte'],
@@ -418,21 +418,21 @@ describe.skipIf(!BASH_VE_CURL_VAR)('INV-YENI-SITE-CANLI-1 · bekleme adımının
     expect(r.cikti).toContain(`canlıdaki sürüm=${ESKI}`)
   })
 
-  it('YERİNE GEÇİLDİ: canlıdaki sürüm bu commit\'ten DAHA YENİ (compare ahead) ise kırmızı değil, GITHUB_ENV\'e YERINE_GECILDI yazılır ve beklenmez', async () => {
+  it('YERİNE GEÇİLDİ: canlıdaki sürüm bu commit\'ten DAHA YENİ (compare ahead) ise beklenmeden KIRMIZI (kanıt değil), neden açık yazılır', async () => {
     const gh = ghTaklidi('ahead')
     const r = await kos({ olay: 'workflow_run', hedef: HEDEF, govdeler: [saglik(ESKI)], tavan: 10, githubEnv: true, ortam: { GH_KOMUT: gh, GITHUB_REPOSITORY: 'o/r' } })
-    expect(r.kod, r.cikti).toBe(0)
-    expect(r.cikti).toContain('yerine geçildi')
-    expect(r.envDosyasi).toContain('YERINE_GECILDI=1')
+    expect(r.kod, r.cikti).toBe(1)
+    expect(r.cikti).toContain('yerine geçildi, ölçülmedi')
+    expect(r.cikti).not.toContain('dağıtım yayına çıkmadı')
     expect(r.istek).toBe(1)
   })
 
-  it('compare ahead değilse (behind, diverged, hata) eski kural: süre dolunca KIRMIZI, YERINE_GECILDI yazılmaz', async () => {
+  it('compare ahead değilse (behind, diverged, hata) eski kural: süre dolunca "dağıtım yayına çıkmadı" KIRMIZISI', async () => {
     for (const durum of ['behind', 'diverged', 'identical', '']) {
       const r = await kos({ olay: 'workflow_run', hedef: HEDEF, govdeler: [saglik(ESKI)], githubEnv: true, ortam: { GH_KOMUT: ghTaklidi(durum), GITHUB_REPOSITORY: 'o/r' } })
       expect(r.kod, `${durum}: ${r.cikti}`).toBe(1)
       expect(r.cikti).toContain('dağıtım yayına çıkmadı')
-      expect(r.envDosyasi).not.toContain('YERINE_GECILDI')
+      expect(r.cikti).not.toContain('yerine geçildi')
     }
   })
 
