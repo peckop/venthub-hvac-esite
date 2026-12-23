@@ -8,7 +8,10 @@ import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { KabukListeBaglam } from '@/components/kabuk/liste-saglayici'
 import type { TeklifFormuAnahtari } from '@/lib/teklif/form/anahtarlar'
 import { BOS_FORM, eksikAlanlar, type EksikAlanKimligi, type FormDegerleri, type FormYolu } from '@/lib/teklif/form/form-durumu'
+import { mekanIziOku } from '@/lib/katalog/sayfa/mekan-izi'
+import { mekanBaslangici } from '@/lib/teklif/form/mekan-baslangici'
 import { taslakOku, taslakSil, taslakYaz } from '@/lib/teklif/form/taslak-deposu'
+import { SEKTORLER } from '@/lib/teklif/form/veri'
 import { IhtiyacSorgusu, type IhtiyacSorgusuDegeri } from './ihtiyac-sorgusu'
 import { IletisimBolumu } from './iletisim-bolumu'
 import { ListeSorgusu } from './liste-sorgusu'
@@ -55,6 +58,7 @@ export interface TeklifFormuGirdisi {
 }
 
 const BOS_EKSIK: ReadonlySet<EksikAlanKimligi> = new Set()
+const SEKTOR_KIMLIKLERI: readonly string[] = SEKTORLER.map((s) => s.id)
 
 function sayfayaGit(adres: string): void {
   window.location.assign(adres)
@@ -87,10 +91,11 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
     void Promise.resolve().then(() => {
       if (iptal) return
       const kayit = taslakOku(Date.now())
-      if (kayit !== null) {
-        setF(kayit)
-        setTaslakGeri(true)
-      }
+      // URN-351 (prototip TeklifFormu.dc.html 78): başlangıç durumu `vh-mekan` izinden; taslakta sektör varsa onun seçimi kalır. İz yalnız bu ilk okumada
+      // uygulanır (sonra kullanıcının seçimi kalır) ve ilk çizimden SONRA okunur (sessionStorage sunucuda yok: hidrasyon uyuşmazlığı olmasın).
+      const baslangic = mekanBaslangici(kayit ?? BOS_FORM, mekanIziOku(), SEKTOR_KIMLIKLERI)
+      if (kayit !== null || baslangic !== BOS_FORM) setF(baslangic)
+      if (kayit !== null) setTaslakGeri(true)
       setHazir(true)
     })
     return () => {
