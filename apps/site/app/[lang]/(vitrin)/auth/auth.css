@@ -9,7 +9,7 @@
   width: 100%;
   max-width: 1100px;
   margin: 0 auto;
-  padding: var(--bosluk-8) var(--bosluk-16) var(--bosluk-48);
+  padding: var(--bosluk-8) 0 var(--bosluk-48);
   box-sizing: border-box;
 }
 
@@ -17,12 +17,6 @@
 .vh-auth *::before,
 .vh-auth *::after {
   box-sizing: border-box;
-}
-
-.vh-auth .auth-kirinti {
-  font-size: var(--size-caption);
-  color: hsl(var(--text-body));
-  padding: var(--bosluk-8) 0;
 }
 
 .vh-auth .auth-cerceve {
@@ -155,7 +149,7 @@
 }
 
 .vh-auth .auth-google {
-  padding: 12px 16px 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -251,7 +245,7 @@
 
 .vh-auth .auth-dugme:focus-visible,
 .vh-auth .auth-baglanti:focus-visible,
-.vh-auth .auth-kirinti a:focus-visible {
+.vh-auth .auth-secici a:focus-visible {
   outline: 2px solid hsl(var(--primary-navy));
   outline-offset: 2px;
 }
@@ -288,7 +282,7 @@
 
 .vh-auth .auth-not {
   font-size: 13px;
-  color: hsl(var(--text-body));
+  color: hsl(var(--text-muted));
 }
 
 .vh-auth .auth-kural-liste {
@@ -315,6 +309,52 @@
   flex: 1;
   height: 1px;
   background-color: hsl(var(--border-row));
+}
+
+/* Başlık, Google bloğu ve alan formu aynı kartta alt alta (GS-42: Google başlıktan SONRA); form kendi içinde dolgusuz. */
+.vh-auth .auth-ic-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* GS-41: "Giriş yap · Kayıt ol" bölmeli seçici (DS Segmented 'kip' görünümü: gömme zemin, seçili beyaz kart), adresler arası bağlantı. */
+.vh-auth .auth-secici {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-dugme, 8px);
+  background-color: hsl(var(--surface-inset));
+}
+
+.vh-auth .auth-secici-oge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--hedef-min, 44px);
+  border-radius: var(--radius-dugme, 8px);
+  color: hsl(var(--text-body));
+  font-size: var(--size-body-small);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.vh-auth .auth-secici-oge[data-secili='1'] {
+  background-color: hsl(var(--surface-card));
+  color: hsl(var(--text-strong));
+  font-weight: 700;
+}
+
+/* GS-39: kayıt kartı iç dolgusu 28, içerik boşluğu --bosluk-16. */
+.vh-auth [data-tek='1'] .auth-form {
+  padding: 28px;
+  gap: var(--bosluk-16);
+}
+
+.vh-auth [data-tek='1'] .auth-ic-form,
+.vh-auth [data-tek='1'] .auth-google {
+  gap: var(--bosluk-16);
 }
 
 @media (max-width: 860px) {

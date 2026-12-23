@@ -1,6 +1,7 @@
 import type { ChangeEvent, ReactNode } from 'react'
 import { SIFRE_KURALLARI, type SifreKurali } from '@/lib/yetki/auth-sozlesmesi'
-import { MARKA_ADI, type AuthMetni } from './auth-metin'
+import { MARKA_ADI, type AuthMetni } from './auth-tipler'
+import { AuthSerit } from './auth-serit'
 
 /**
  * Giriş ekranlarının ortak parçaları (STS-57): kabuk (kırıntı + marka sütunu + kart alanı), alan, hata kutusu, kural listesi.
@@ -18,15 +19,17 @@ export interface AdimOgesi {
   readonly aciklama?: string
 }
 
-export function Kirinti({ m, ogeler }: { m: AuthMetni; ogeler: readonly KirintiOgesi[] }) {
+/**
+ * "Giriş yap · Kayıt ol" bölmeli seçici (GS-41): DS Segmented 'kip' görünümü, ama düğme değil sayfalar arası bağlantı (kayıt ayrı sayfadır).
+ * Seçili olan `aria-current="page"` taşır ve bağlantı değildir; ötekisi bağlantıdır.
+ */
+export function Secici({ etiket, giris, kayit, girisHref }: { etiket: string; giris: string; kayit: string; girisHref: string | null }) {
   return (
-    <nav aria-label={m['pn.konum']} className="auth-kirinti">
-      {ogeler.map((o, i) => (
-        <span key={o.ad}>
-          {i > 0 ? <span aria-hidden="true"> › </span> : null}
-          {o.href ? <a href={o.href}>{o.ad}</a> : <span aria-current={i === ogeler.length - 1 ? 'page' : undefined}>{o.ad}</span>}
-        </span>
-      ))}
+    <nav className="auth-secici" aria-label={etiket}>
+      {girisHref === null ? <span className="auth-secici-oge">{giris}</span> : <a className="auth-secici-oge" href={girisHref}>{giris}</a>}
+      <span className="auth-secici-oge" data-secili="1" aria-current="page">
+        {kayit}
+      </span>
     </nav>
   )
 }
@@ -52,7 +55,7 @@ export function IkiSutunKabugu({
 }) {
   return (
     <div className="vh-auth" data-auth="">
-      <Kirinti m={m} ogeler={kirinti} />
+      <AuthSerit m={m} ogeler={kirinti} />
       <div className="auth-cerceve">
         <aside className="auth-marka" aria-label={MARKA_ADI}>
           <div className="auth-marka-ust">
@@ -88,8 +91,8 @@ export function IkiSutunKabugu({
 export function TekKartKabugu({ m, kirinti, etiket, children }: { m: AuthMetni; kirinti: readonly KirintiOgesi[]; etiket: string; children: ReactNode }) {
   return (
     <div className="vh-auth" data-auth="">
-      <Kirinti m={m} ogeler={kirinti} />
-      <main id="icerik" className="auth-alan auth-alan-tek" aria-label={etiket}>
+      <AuthSerit m={m} ogeler={kirinti} />
+      <main id="icerik" className="auth-alan auth-alan-tek" data-tek="1" aria-label={etiket}>
         <section className="auth-kart">{children}</section>
       </main>
     </div>

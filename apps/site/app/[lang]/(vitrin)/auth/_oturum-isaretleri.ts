@@ -11,6 +11,13 @@
  * Üçü de çerez, kimlik ya da e-posta döndürmez; yalnız evet/hayır.
  */
 
+/**
+ * Kurtarma (şifre yenileme) ucu bağlı mı. ALTYAPI ucu getirene dek `false`: şifre yenile ekranı "şu an açılamıyor" der ve form çizilmez.
+ * `true` olunca `kurtarmaIsaretiVarMi()` anlam kazanır: işaret yoksa "bağlantının süresi dolmuş" hâli. (Ucu yokken "süresi dolmuş" demek
+ * yanlıştır: bağlantı geçerli olabilir.)
+ */
+export const KURTARMA_UCU_BAGLI = false
+
 export function googleAcikMi(): boolean {
   return false
 }

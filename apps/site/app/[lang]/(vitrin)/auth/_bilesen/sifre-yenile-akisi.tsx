@@ -8,7 +8,7 @@ import {
   type SifreYenileDurumu,
   type SifreYenileHataKodu,
 } from '@/lib/yetki/auth-sozlesmesi'
-import type { AuthAnahtari, AuthMetni } from './auth-metin'
+import type { AuthAnahtari, AuthMetni } from './auth-tipler'
 import { Alan, BaslikSatiri, HataKutusu, IkiSutunKabugu, SifreKurallari, type AdimOgesi, type KirintiOgesi } from './auth-parcalar'
 
 /**
@@ -29,6 +29,7 @@ export function SifreYenileAkisi({
   m,
   eylem,
   formAcik,
+  ucBagli,
   logoSrc,
   adresler,
 }: {
@@ -36,13 +37,21 @@ export function SifreYenileAkisi({
   eylem: AuthEylemi<SifreYenileDurumu>
   /** Sunucuda kurtarma işareti var mı (`kurtarmaIsaretiVarMi`). Yoksa süresi dolmuş hâli. */
   formAcik: boolean
+  /** Kurtarma ucu bağlı mı (`KURTARMA_UCU_BAGLI`). Değilse "şu an açılamıyor": süresi dolmuş DEMEZ, form çizilmez. */
+  ucBagli: boolean
   logoSrc: string
   adresler: { anasayfa: string; giris: string | null; unuttum: string | null; destek: string | null }
 }) {
   const [durum, form, bekliyor] = useActionState(eylem, { durum: 'bos' } as SifreYenileDurumu)
   const [susturulan, setSusturulan] = useState<SifreYenileDurumu | null>(null)
-  const hal = durum.durum === 'basari' ? 'basari' : !formAcik || (durum.durum === 'hata' && durum.kod === 'suresi') ? 'suresi' : 'form'
-  const aktif = hal === 'suresi' ? 0 : hal === 'form' ? 1 : 2
+  const hal = !ucBagli
+    ? 'kapali'
+    : durum.durum === 'basari'
+      ? 'basari'
+      : !formAcik || (durum.durum === 'hata' && durum.kod === 'suresi')
+        ? 'suresi'
+        : 'form'
+  const aktif = hal === 'suresi' ? 0 : hal === 'basari' ? 2 : 1
   const adimlar: AdimOgesi[] = [
     { baslik: m['sy.a1-b'], aciklama: m['sy.a1-a'] },
     { baslik: m['sy.a2-b'], aciklama: m['sy.a2-a'] },
@@ -58,7 +67,19 @@ export function SifreYenileAkisi({
 
   return (
     <IkiSutunKabugu m={m} logoSrc={logoSrc} adimlar={adimlar} aktif={aktif} kirinti={kirinti} etiket={m['sy.baslik']}>
-      {hal === 'basari' ? (
+      {hal === 'kapali' ? (
+        <div className="auth-form" data-hal="kapali">
+          <BaslikSatiri id="auth-h1" baslik={m['sy.baslik']} />
+          <HataKutusu>{m['gr.h-sunucu']}</HataKutusu>
+          <div className="auth-alt-baglantilar">
+            {adresler.giris === null ? null : (
+              <a className="auth-baglanti" href={adresler.giris}>
+                {m['sy.geri']}
+              </a>
+            )}
+          </div>
+        </div>
+      ) : hal === 'basari' ? (
         <div className="auth-form" role="status" data-hal="basari">
           <BaslikSatiri id="auth-h1" baslik={m['sy.basari-b']} />
           <div className="auth-not">{m['sy.basari-a']}</div>

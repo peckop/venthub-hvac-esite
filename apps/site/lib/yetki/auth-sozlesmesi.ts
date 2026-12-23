@@ -32,6 +32,8 @@ export const AUTH_ALANLARI = {
   sifre: 'sifre',
   tekrar: 'tekrar',
   ad: 'ad',
+  /** KVKK/üyelik onay kutusu (kayıt). Kayıt gerçek uca bağlandığı an formda bu alan ve aydınlatma bağlantısı ZORUNLUDUR (bekçi: auth.test.tsx). */
+  onay: 'onay',
   /** Gizli alan: dönüş adresi. Sayfa yalnız aldığı değeri koyar; doğrulama (sabit küme, göreli yol) eylemin işidir. */
   next: 'next',
 } as const

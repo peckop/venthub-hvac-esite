@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useState, type ReactNode } from 'react'
 import {
   AUTH_ALANLARI,
   type AuthEylemi,
@@ -12,8 +12,8 @@ import {
   type SifremiUnuttumDurumu,
   type SifremiUnuttumHataKodu,
 } from '@/lib/yetki/auth-sozlesmesi'
-import type { AuthAnahtari, AuthMetni } from './auth-metin'
-import { Alan, Ayrac, BaslikSatiri, HataKutusu, SifreKurallari } from './auth-parcalar'
+import type { AuthAnahtari, AuthMetni } from './auth-tipler'
+import { Alan, Ayrac, BaslikSatiri, HataKutusu, Secici, SifreKurallari } from './auth-parcalar'
 
 /**
  * Giriş, kayıt ve şifremi unuttum formları (STS-57). Hepsi `useActionState` + sunucu eylemidir: `action={eylem}` ile gönderilir,
@@ -70,6 +70,7 @@ export function GirisFormu({
   adresler,
   next,
   baglantiHatasi,
+  google,
 }: {
   m: AuthMetni
   eylem: AuthEylemi<GirisDurumu>
@@ -77,6 +78,8 @@ export function GirisFormu({
   next: string | null
   /** Callback dönüşü `?hata=bag`: bağlantı geçersiz ya da süresi dolmuş. */
   baglantiHatasi: boolean
+  /** "Google ile devam et" bloğu (yalnız sağlayıcı açıksa): başlıktan sonra, alanlardan önce çizilir (GS-42). */
+  google?: ReactNode
 }) {
   const [durum, form, bekliyor] = useActionState(eylem, { durum: 'bos' } as GirisDurumu)
   const [eposta, setEposta] = useState('')
@@ -84,8 +87,10 @@ export function GirisFormu({
   const hata = durum.durum === 'hata' && susturulan !== durum ? durum.kod : null
   const sustur = () => setSusturulan(durum)
   return (
-    <form action={form} className="auth-form" noValidate aria-labelledby="auth-h1">
+    <div className="auth-form">
       <BaslikSatiri id="auth-h1" baslik={m['gr.baslik']} />
+      {google}
+    <form action={form} onInput={sustur} className="auth-ic-form" noValidate aria-labelledby="auth-h1">
       <SonrakiAlani next={next} />
       <Alan
         id="gr-eposta"
@@ -140,6 +145,7 @@ export function GirisFormu({
         )}
       </div>
     </form>
+    </div>
   )
 }
 
@@ -147,10 +153,12 @@ export function KayitFormu({
   m,
   eylem,
   adresler,
+  google,
 }: {
   m: AuthMetni
   eylem: AuthEylemi<KayitDurumu>
   adresler: { giris: string | null }
+  google?: ReactNode
 }) {
   const [durum, form, bekliyor] = useActionState(eylem, { durum: 'bos' } as KayitDurumu)
   const [ad, setAd] = useState('')
@@ -175,8 +183,11 @@ export function KayitFormu({
   const hata = hataDurumu === null ? null : hataDurumu.kod
   const sustur = () => setSusturulan(durum)
   return (
-    <form action={form} className="auth-form" noValidate aria-labelledby="auth-h1">
+    <div className="auth-form" data-kayit="1">
       <BaslikSatiri id="auth-h1" baslik={m['hs.kayit']} />
+      <Secici etiket={m['hs.baslik']} giris={m['hs.giris']} kayit={m['hs.kayit']} girisHref={adresler.giris} />
+      {google}
+    <form action={form} onInput={sustur} className="auth-ic-form" noValidate aria-labelledby="auth-h1">
       <Alan
         id="kt-ad"
         ad={AUTH_ALANLARI.ad}
@@ -220,14 +231,8 @@ export function KayitFormu({
       <button type="submit" className="auth-dugme auth-dugme-ana" disabled={bekliyor}>
         {m['hs.kayit-et']}
       </button>
-      <div className="auth-alt-baglantilar">
-        {adresler.giris === null ? null : (
-          <a className="auth-baglanti" href={adresler.giris}>
-            {m['hs.giris']}
-          </a>
-        )}
-      </div>
     </form>
+    </div>
   )
 }
 

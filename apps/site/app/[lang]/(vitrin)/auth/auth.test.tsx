@@ -7,7 +7,7 @@ import { axe } from 'vitest-axe'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
-import type { GirisDurumu, KayitDurumu, SifremiUnuttumDurumu, SifreYenileDurumu } from '@/lib/yetki/auth-sozlesmesi'
+import { AUTH_ALANLARI, type GirisDurumu, type KayitDurumu, type SifremiUnuttumDurumu, type SifreYenileDurumu } from '@/lib/yetki/auth-sozlesmesi'
 import { authMetni } from './_bilesen/auth-metin'
 import { GirisFormu } from './_bilesen/giris-formlari'
 import { SifreYenileAkisi } from './_bilesen/sifre-yenile-akisi'
@@ -28,7 +28,11 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
+const uc = vi.hoisted(() => ({ bagli: false }))
 vi.mock('./_oturum-isaretleri', () => ({
+  get KURTARMA_UCU_BAGLI() {
+    return uc.bagli
+  },
   googleAcikMi: vi.fn(() => false),
   kurtarmaIsaretiVarMi: vi.fn(async () => false),
   oturumVarMi: vi.fn(async () => false),
@@ -44,6 +48,7 @@ const DILLER: readonly Dil[] = ['tr', 'en']
 beforeEach(() => {
   googleAcik.mockReturnValue(false)
   kurtarma.mockResolvedValue(false)
+  uc.bagli = false
 })
 afterEach(cleanup)
 
@@ -98,6 +103,7 @@ describe('giriş sayfası', () => {
 
   it('form GET değil: tüm formlar eylem işlevine bağlı (action var), method get değil (JS kapalı POST ölçümü e2e işidir)', async () => {
     kurtarma.mockResolvedValue(true)
+    uc.bagli = true
     const sayfalar = [
       await GirisSayfasi({ ...params('tr'), searchParams: Promise.resolve({}) }),
       await KayitSayfasi({ ...params('tr'), searchParams: Promise.resolve({}) }),
@@ -289,7 +295,17 @@ describe('şifremi unuttum sayfası', () => {
 })
 
 describe('şifre yenile sayfası: üç hâl', () => {
-  it.each(DILLER)('%s: kurtarma işareti yok → süresi dolmuş hâli, form hiç çizilmez, yeni bağlantı ve yardım bağlantıları, axe 0', async (lang) => {
+  it.each(DILLER)('%s: kurtarma ucu bağlı DEĞİL (yer tutucu) → "şu an açılamıyor", "süresi dolmuş" DEMEZ, form hiç çizilmez, axe 0', async (lang) => {
+    const { container } = render(await SifreYenileSayfasi(params(lang)))
+    expect(container.querySelector('form')).toBeNull()
+    expect(container.querySelector('input[type="password"]')).toBeNull()
+    expect(screen.getByRole('alert').textContent).toBe(lang === 'tr' ? 'Bu işlem şu an açılamıyor. Lütfen biraz sonra yeniden deneyin.' : 'This is not available right now. Please try again shortly.')
+    expect(container.textContent).not.toMatch(/süresi dolmuş|has expired/i)
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it.each(DILLER)('%s: uç bağlı ama kurtarma işareti yok → süresi dolmuş hâli, form hiç çizilmez, yeni bağlantı ve yardım bağlantıları, axe 0', async (lang) => {
+    uc.bagli = true
     const { container } = render(await SifreYenileSayfasi(params(lang)))
     const s = authMetni(lang)
     expect(container.querySelector('form')).toBeNull()
@@ -303,6 +319,7 @@ describe('şifre yenile sayfası: üç hâl', () => {
 
   it('kurtarma işareti var → form: "Yeni şifre" etiketi ("Yeni sayfa" DEĞİL), tekrar alanı, kural listesi, yer tutucu eylem "şu an açılamıyor"', async () => {
     kurtarma.mockResolvedValue(true)
+    uc.bagli = true
     const { container } = render(await SifreYenileSayfasi(params('tr')))
     expect(sozluk('tr')['sy.yeni']).toBe('Yeni sayfa')
     const yeni = screen.getByLabelText('Yeni şifre', { selector: 'input' }) as HTMLInputElement
@@ -321,6 +338,7 @@ describe('şifre yenile sayfası: üç hâl', () => {
       m={authMetni('tr')}
       eylem={eylem}
       formAcik={formAcik}
+      ucBagli
       logoSrc="/logo.svg"
       adresler={{ anasayfa: '/tr', giris: '/tr/auth/login', unuttum: '/tr/auth/forgot-password', destek: '/tr/destek' }}
     />
@@ -358,6 +376,108 @@ describe('şifre yenile sayfası: üç hâl', () => {
     await gonder(bicim(container.querySelector('form')))
     expect(Array.from(container.querySelectorAll('li[data-kural="eksik"]')).map((l) => l.textContent)).toEqual(['En az bir rakam (eksik)'])
   })
+})
+
+const AUTH_YOLU = path.dirname(fileURLToPath(import.meta.url))
+const dosyaOku = (g: string) => readFileSync(path.join(AUTH_YOLU, g), 'utf8')
+const yorumsuz = (k: string) => k.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+
+/** Kayıt eylemi yer tutucu mu, gerçek uca mı bağlı: `./eylemler` ya da supabase içe alma, `signUp` ya da `.auth.` çağrısı gerçek uç sayılır. */
+const gercekUcMu = (kaynak: string): boolean =>
+  /\bfrom\s+['"][^'"]*(?:eylemler|supabase)[^'"]*['"]|\bsignUp\b|\.auth\./i.test(yorumsuz(kaynak))
+
+describe('KVKK bekçisi: kayıt gerçek uca bağlanınca onay kutusu ve onay kaydı ZORUNLU', () => {
+  it('dedektör çapaları: yer tutucu gerçek uç sayılmaz; eylemler/supabase içe alma ve signUp sayılır', () => {
+    expect(gercekUcMu("'use server'\nexport async function kayitEylemi() { return { durum: 'hata', kod: 'sunucu' } }")).toBe(false)
+    expect(gercekUcMu("// ./eylemler henüz yok\nexport async function kayitEylemi() { return 1 }")).toBe(false)
+    expect(gercekUcMu("import { kayit } from './eylemler'")).toBe(true)
+    expect(gercekUcMu("import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'")).toBe(true)
+    expect(gercekUcMu('await supabase.auth.signUp({})')).toBe(true)
+  })
+
+  it('kayıt eylemi gerçek uca bağlıysa formda onay kutusu (name=onay) ve KVKK bağlantısı olmalı; yer tutucuyken çizilmez', async () => {
+    expect(AUTH_ALANLARI.onay).toBe('onay')
+    const gercek = gercekUcMu(dosyaOku('_eylem-baglama.ts'))
+    const { container } = render(await KayitSayfasi({ ...params('tr'), searchParams: Promise.resolve({}) }))
+    const kutu = container.querySelector(`input[type="checkbox"][name="${AUTH_ALANLARI.onay}"]`)
+    const kvkk = container.querySelector('a[href*="kvkk"]')
+    if (gercek) {
+      expect(kutu, 'kayıt gerçek uca bağlandı ama KVKK onay kutusu yok').not.toBeNull()
+      expect(kvkk, 'kayıt gerçek uca bağlandı ama aydınlatma bağlantısı yok').not.toBeNull()
+    } else {
+      expect(kutu).toBeNull()
+      expect(kvkk).toBeNull()
+    }
+  })
+})
+
+describe('şartname düzeltmeleri (OPS okuması)', () => {
+  it('GS-41: kayıt kartında "Giriş yap · Kayıt ol" seçici: seçili kayıt (aria-current), "Giriş yap" giriş adresine bağlantı; hs.kayit-ac yok', async () => {
+    const { container } = render(await KayitSayfasi({ ...params('tr'), searchParams: Promise.resolve({}) }))
+    const secici = container.querySelector('nav.auth-secici') as HTMLElement
+    expect(secici.querySelector('a')?.getAttribute('href')).toBe('/tr/auth/login')
+    expect(secici.querySelector('a')?.textContent).toBe('Giriş yap')
+    expect(secici.querySelector('[aria-current="page"]')?.textContent).toBe('Kayıt ol')
+    expect(container.textContent).not.toContain('Hesap isteğe bağlıdır')
+  })
+
+  it('GS-42: kayıt kartı sırası başlık, seçici, Google + ayraç, alanlar; girişte başlık, Google + ayraç, alanlar', async () => {
+    googleAcik.mockReturnValue(true)
+    const { container } = render(await KayitSayfasi({ ...params('tr'), searchParams: Promise.resolve({}) }))
+    const sira = (a: Element | null, b: Element | null) => Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const h1 = container.querySelector('h1')
+    const secici = container.querySelector('.auth-secici')
+    const google = container.querySelector('[data-google]')
+    const ayrac = container.querySelector('.auth-ayrac')
+    const ilkAlan = container.querySelector('#kt-ad')
+    expect(sira(h1, secici) && sira(secici, google) && sira(google, ayrac) && sira(ayrac, ilkAlan)).toBe(true)
+    cleanup()
+    const g = await girisCiz('tr')
+    expect(sira(g.container.querySelector('h1'), g.container.querySelector('[data-google]'))).toBe(true)
+    expect(sira(g.container.querySelector('.auth-ayrac'), g.container.querySelector('#gr-eposta'))).toBe(true)
+  })
+
+  it('GS-10/12: şifre alanına yazınca da hata kalkar (giriş ve kayıt)', async () => {
+    const eylem = async (): Promise<GirisDurumu> => ({ durum: 'hata', kod: 'giris' })
+    const { container } = render(<GirisFormu m={authMetni('tr')} eylem={eylem} next={null} baglantiHatasi={false} adresler={{ uye: null, unuttum: null }} />)
+    await gonder(bicim(container.querySelector('form')))
+    fireEvent.input(screen.getByLabelText('Şifre'), { target: { value: 'x' } })
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    cleanup()
+    const { KayitFormu } = await import('./_bilesen/giris-formlari')
+    const kayit = async (): Promise<KayitDurumu> => ({ durum: 'hata', kod: 'sifre-kural', kurallar: ['rakam'] })
+    const k = render(<KayitFormu m={authMetni('tr')} eylem={kayit} adresler={{ giris: null }} />)
+    await gonder(bicim(k.container.querySelector('form')))
+    fireEvent.input(screen.getByLabelText('Şifre'), { target: { value: 'x' } })
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
+
+  it('GS-1/52: kırıntı kabuk şeridinden (data-vh-konum, Konum), özel .auth-kirinti yok', async () => {
+    const { container } = await girisCiz('tr')
+    const konum = container.querySelector('nav[data-vh-konum]') as HTMLElement
+    expect(konum.getAttribute('aria-label')).toBe('Konum')
+    expect(konum.textContent).toMatch(/Anasayfa\s*›\s*Giriş$/)
+    expect(konum.querySelector('a')?.getAttribute('href')).toBe('/tr')
+    expect(container.querySelector('.auth-kirinti')).toBeNull()
+    expect(dosyaOku('auth.css')).not.toContain('auth-kirinti')
+  })
+
+  it('GS-13/57 ve GS-2: .auth-not muted renkte; .vh-auth yatay dolgusu 0, en çok 1100', () => {
+    const css = dosyaOku('auth.css')
+    expect(css).toMatch(/\.vh-auth \.auth-not \{[^}]*color: hsl\(var\(--text-muted\)\)/)
+    const kok = css.match(/\.vh-auth \{[^}]*\}/)?.[0] ?? ''
+    expect(kok).toContain('max-width: 1100px')
+    expect(kok).toMatch(/padding: var\(--bosluk-8\) 0 var\(--bosluk-48\)/)
+  })
+})
+
+describe('INV-YENI-SITE-SOZLUK-3 yan kapısı: istemci dosyalar sözlük modülünü içe almaz', () => {
+  it.each(['_bilesen/auth-parcalar.tsx', '_bilesen/auth-serit.tsx', '_bilesen/giris-formlari.tsx', '_bilesen/sifre-yenile-akisi.tsx', '_bilesen/auth-tipler.ts'])(
+    '%s auth-metin.ts, i18n ya da svg içe almaz',
+    (g) => {
+      expect(yorumsuz(dosyaOku(g))).not.toMatch(/auth-metin|@\/i18n|\.svg['"]/)
+    },
+  )
 })
 
 describe('tarayıcı depolaması ve gizli veri', () => {

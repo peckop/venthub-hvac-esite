@@ -4,7 +4,7 @@ import { sozluk } from '@/i18n'
 import { dilMi } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import { sifreYenileEylemi } from '../_eylem-baglama'
-import { kurtarmaIsaretiVarMi } from '../_oturum-isaretleri'
+import { KURTARMA_UCU_BAGLI, kurtarmaIsaretiVarMi } from '../_oturum-isaretleri'
 import { authMetni, MARKA_LOGOSU } from '../_bilesen/auth-metin'
 import { SifreYenileAkisi } from '../_bilesen/sifre-yenile-akisi'
 import '../auth.css'
@@ -25,12 +25,13 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function SifreYenileRotasi({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  const formAcik = await kurtarmaIsaretiVarMi()
+  const formAcik = KURTARMA_UCU_BAGLI ? await kurtarmaIsaretiVarMi() : false
   return (
     <SifreYenileAkisi
       m={authMetni(lang)}
       eylem={sifreYenileEylemi}
       formAcik={formAcik}
+      ucBagli={KURTARMA_UCU_BAGLI}
       logoSrc={MARKA_LOGOSU}
       adresler={{
         anasayfa: `/${lang}`,

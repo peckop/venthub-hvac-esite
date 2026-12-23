@@ -47,12 +47,12 @@ export default async function GirisRotasi({
       kirinti={[{ ad: m['tx.e_anasayfa'], href: `/${lang}` }, { ad: m['gr.baslik'] }]}
       etiket={m['gr.baslik']}
     >
-      {googleAcikMi() ? <GoogleDugmesi m={m} eylem={googleEylemi} next={next} /> : null}
       <GirisFormu
         m={m}
         eylem={girisEylemi}
         next={next}
         baglantiHatasi={baglantiHatasi}
+        google={googleAcikMi() ? <GoogleDugmesi m={m} eylem={googleEylemi} next={next} /> : null}
         adresler={{ uye: rotaAdresi('sabit', 'kayit', lang), unuttum: rotaAdresi('sabit', 'sifremi-unuttum', lang) }}
       />
     </IkiSutunKabugu>

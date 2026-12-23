@@ -37,8 +37,12 @@ export default async function KayitRotasi({
   const next = sonrakiDeger(sorgu.next)
   return (
     <TekKartKabugu m={m} kirinti={[{ ad: m['tx.e_anasayfa'], href: `/${lang}` }, { ad: m['hs.baslik'] }]} etiket={m['hs.kayit']}>
-      {googleAcikMi() ? <GoogleDugmesi m={m} eylem={googleEylemi} next={next} /> : null}
-      <KayitFormu m={m} eylem={kayitEylemi} adresler={{ giris: rotaAdresi('sabit', 'giris', lang) }} />
+      <KayitFormu
+        m={m}
+        eylem={kayitEylemi}
+        adresler={{ giris: rotaAdresi('sabit', 'giris', lang) }}
+        google={googleAcikMi() ? <GoogleDugmesi m={m} eylem={googleEylemi} next={next} /> : null}
+      />
     </TekKartKabugu>
   )
 }
