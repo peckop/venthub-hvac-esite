@@ -47,6 +47,13 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'ds.destek-baslik',
   'hs.sip-bos',
   'hs.sip-bos-ac',
+  // Siparişlerim dolu hâli ve "Son siparişiniz" (ALT-392 PR3): sipariş no etiketi, kargo satırı ve bağlantısı, prototipin iki durum adı
+  'hs.sipno',
+  'hf.son',
+  'hf.kargo',
+  'hf.kargo-izle',
+  'ck.d-odeme',
+  'ck.d-hazir',
   // İade ve servis (HT-18..21, HT-25, HT-26)
   'isv.iade-baslat',
   'isv.servis-ac',

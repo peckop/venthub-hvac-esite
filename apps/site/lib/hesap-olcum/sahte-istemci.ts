@@ -14,7 +14,7 @@ interface SahteSonuc {
   status: number
 }
 
-type Suzgec = { tur: 'eq' | 'neq'; kolon: string; deger: unknown }
+type Suzgec = { tur: 'eq' | 'neq' | 'in'; kolon: string; deger: unknown }
 
 class SahteSorgu implements PromiseLike<SahteSonuc> {
   private kolonlar: string[] | null = null
@@ -38,6 +38,11 @@ class SahteSorgu implements PromiseLike<SahteSonuc> {
 
   neq(kolon: string, deger: unknown): this {
     this.suzgecler.push({ tur: 'neq', kolon, deger })
+    return this
+  }
+
+  in(kolon: string, degerler: readonly unknown[]): this {
+    this.suzgecler.push({ tur: 'in', kolon, deger: [...degerler] })
     return this
   }
 
@@ -84,7 +89,7 @@ class SahteSorgu implements PromiseLike<SahteSonuc> {
   private sonuc(): SahteSonuc {
     if (this.yazma) return { data: null, error: { message: 'ölçüm ortamı salt okunur', code: 'OLCUM_SALT_OKUNUR' }, status: 403 }
     let satirlar = this.satirlar.filter((s) =>
-      this.suzgecler.every((f) => (f.tur === 'eq' ? s[f.kolon] === f.deger : s[f.kolon] !== f.deger)),
+      this.suzgecler.every((f) => (f.tur === 'eq' ? s[f.kolon] === f.deger : f.tur === 'in' ? Array.isArray(f.deger) && f.deger.includes(s[f.kolon]) : s[f.kolon] !== f.deger)),
     )
     for (const sira of [...this.siralar].reverse()) {
       satirlar = [...satirlar].sort((a, b) => {

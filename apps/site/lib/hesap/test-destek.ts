@@ -34,7 +34,7 @@ export interface CagriKaydi {
   secim: string | undefined
   /** insert/update yükü. */
   yuk: unknown
-  suzgecler: Array<{ tur: 'eq' | 'neq'; kolon: string; deger: unknown }>
+  suzgecler: Array<{ tur: 'eq' | 'neq' | 'in'; kolon: string; deger: unknown }>
   siralar: Array<{ kolon: string; artan: boolean }>
   tekil: 'single' | 'maybeSingle' | undefined
   limit?: number
@@ -104,6 +104,12 @@ class SahteSorgu implements PromiseLike<SahteYanit> {
 
   neq(kolon: string, deger: unknown): this {
     this.kayit.suzgecler.push({ tur: 'neq', kolon, deger })
+    return this
+  }
+
+  /** `in(kolon, [..])`: değer, verilen dizinin KOPYASIDIR (çağıran diziyi sonradan değiştirse kayıt bozulmaz). */
+  in(kolon: string, degerler: readonly unknown[]): this {
+    this.kayit.suzgecler.push({ tur: 'in', kolon, deger: [...degerler] })
     return this
   }
 

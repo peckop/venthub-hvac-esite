@@ -68,6 +68,7 @@ function props(ek: Partial<HesapSayfasiProps> = {}): HesapSayfasiProps {
     adresler: { tur: 'tamam', adresler: [ADRES] },
     profiller: { tur: 'tamam', profiller: [PROFIL] },
     iadeler: { tur: 'tamam', iadeler: [] },
+    siparisler: { tur: 'tamam', siparisler: [] },
     girisHref: '/tr/auth/login',
     hesapHref: '/tr/hesap',
     cikisHref: null,

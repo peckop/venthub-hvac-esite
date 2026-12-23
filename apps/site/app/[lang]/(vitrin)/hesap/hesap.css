@@ -11,6 +11,14 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* Siparişlerim (ALT-392 PR3, prototip D5): 375 px'te sipariş satırı tek özettir; açık gövde (kalemler, adres, kargo, bağlantı) çizilmez.
+   `data-siparis-satir` ExpandRow kök kapsayıcısıdır; ilk çocuk (div) katlanan gövdedir, düğme (button) kalır. */
+@media (max-width: 767px) {
+  [data-siparis-satir] > div {
+    display: none;
+  }
+}
+
 @media (min-width: 768px) {
   [data-hesap-yerlesim] {
     grid-template-columns: minmax(0, 16.25rem) minmax(0, 1fr);
