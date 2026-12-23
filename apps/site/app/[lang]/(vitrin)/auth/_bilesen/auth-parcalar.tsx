@@ -1,0 +1,195 @@
+import type { ChangeEvent, ReactNode } from 'react'
+import { SIFRE_KURALLARI, type SifreKurali } from '@/lib/yetki/auth-sozlesmesi'
+import { MARKA_ADI, type AuthMetni } from './auth-metin'
+
+/**
+ * Giriş ekranlarının ortak parçaları (STS-57): kabuk (kırıntı + marka sütunu + kart alanı), alan, hata kutusu, kural listesi.
+ * Kancasızdır (ne durum ne etki): hem sunucuda hem 'use client' dosyalarda kullanılır. Ölçüler ve ad sınıfları `auth.css`'tedir
+ * (şartname GS-2..GS-15; prototip giris-kalip.css ve hesap-kalip.css).
+ */
+
+export interface KirintiOgesi {
+  readonly ad: string
+  readonly href?: string | null
+}
+
+export interface AdimOgesi {
+  readonly baslik: string
+  readonly aciklama?: string
+}
+
+export function Kirinti({ m, ogeler }: { m: AuthMetni; ogeler: readonly KirintiOgesi[] }) {
+  return (
+    <nav aria-label={m['pn.konum']} className="auth-kirinti">
+      {ogeler.map((o, i) => (
+        <span key={o.ad}>
+          {i > 0 ? <span aria-hidden="true"> › </span> : null}
+          {o.href ? <a href={o.href}>{o.ad}</a> : <span aria-current={i === ogeler.length - 1 ? 'page' : undefined}>{o.ad}</span>}
+        </span>
+      ))}
+    </nav>
+  )
+}
+
+/** İki sütunlu çerçeve (GS-2): sol marka sütunu (koyu), sağ kart alanı. Adım listesi yalnız gösterimdir, tıklanmaz (GS-6). */
+export function IkiSutunKabugu({
+  m,
+  logoSrc,
+  adimlar,
+  aktif,
+  kirinti,
+  etiket,
+  children,
+}: {
+  m: AuthMetni
+  logoSrc: string
+  adimlar: readonly AdimOgesi[]
+  /** 0 tabanlı etkin adım; -1 = hiçbiri. */
+  aktif: number
+  kirinti: readonly KirintiOgesi[]
+  etiket: string
+  children: ReactNode
+}) {
+  return (
+    <div className="vh-auth" data-auth="">
+      <Kirinti m={m} ogeler={kirinti} />
+      <div className="auth-cerceve">
+        <aside className="auth-marka" aria-label={MARKA_ADI}>
+          <div className="auth-marka-ust">
+            <span className="auth-marka-logo">
+              <img src={logoSrc} alt={MARKA_ADI} height={36} />
+            </span>
+            <div className="auth-marka-alt">{m['gr.marka-alt']}</div>
+          </div>
+          <ol className="auth-adimlar">
+            {adimlar.map((a, i) => (
+              <li key={a.baslik} className="auth-adim" data-aktif={i === aktif ? '1' : '0'} aria-current={i === aktif ? 'step' : undefined}>
+                <span className="auth-adim-no" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <div>
+                  <div className="auth-adim-baslik">{a.baslik}</div>
+                  {a.aciklama ? <div className="auth-adim-aciklama">{a.aciklama}</div> : null}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="auth-marka-dip">{m['gr.marka-dip'].replace('{ad}', () => MARKA_ADI)}</div>
+        </aside>
+        <main id="icerik" className="auth-alan" aria-label={etiket}>
+          <section className="auth-kart">{children}</section>
+        </main>
+      </div>
+    </div>
+  )
+}
+
+/** Tek kartlı kabuk (kayıt, GS-39): ortalı, en çok 440. */
+export function TekKartKabugu({ m, kirinti, etiket, children }: { m: AuthMetni; kirinti: readonly KirintiOgesi[]; etiket: string; children: ReactNode }) {
+  return (
+    <div className="vh-auth" data-auth="">
+      <Kirinti m={m} ogeler={kirinti} />
+      <main id="icerik" className="auth-alan auth-alan-tek" aria-label={etiket}>
+        <section className="auth-kart">{children}</section>
+      </main>
+    </div>
+  )
+}
+
+export function BaslikSatiri({ id, baslik, ipucu }: { id: string; baslik: string; ipucu?: string }) {
+  return (
+    <div className="auth-baslik-hat">
+      <h1 id={id} className="auth-baslik">
+        {baslik}
+      </h1>
+      {ipucu ? <span className="auth-hap">{ipucu}</span> : null}
+    </div>
+  )
+}
+
+export function Alan({
+  id,
+  ad,
+  etiket,
+  tip,
+  otomatik,
+  yerTutucu,
+  deger,
+  onDeger,
+  gecersiz = false,
+  tanim,
+}: {
+  id: string
+  ad: string
+  etiket: string
+  tip: 'text' | 'email' | 'password'
+  otomatik: string
+  yerTutucu?: string
+  /** Verilirse kontrollüdür (e-posta, ad); şifre alanları kontrolsüzdür ve gönderimden sonra boşalır. */
+  deger?: string
+  onDeger?: (d: string) => void
+  gecersiz?: boolean
+  tanim?: string
+}) {
+  return (
+    <div className="auth-alan-grup">
+      <label className="auth-etiket" htmlFor={id}>
+        {etiket}
+      </label>
+      <input
+        id={id}
+        name={ad}
+        type={tip}
+        autoComplete={otomatik}
+        placeholder={yerTutucu}
+        className="auth-girdi"
+        aria-invalid={gecersiz ? true : undefined}
+        aria-describedby={tanim}
+        {...(deger === undefined ? {} : { value: deger, onChange: (e: ChangeEvent<HTMLInputElement>) => onDeger?.(e.target.value) })}
+      />
+    </div>
+  )
+}
+
+export function HataKutusu({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <div id={id} className="auth-hata" role="alert">
+      {children}
+    </div>
+  )
+}
+
+/** Şifre kuralı listesi (GS-57, ALT-371 düzeltme 3): beş kural her zaman görünür; eksik olanlar yazıyla da işaretlenir (yalnız renk değil). */
+export function SifreKurallari({ id, m, eksik }: { id: string; m: AuthMetni; eksik?: readonly SifreKurali[] }) {
+  const ad: Record<SifreKurali, string> = {
+    uzunluk: m['auth.kural-uzunluk'],
+    kucuk: m['auth.kural-kucuk'],
+    buyuk: m['auth.kural-buyuk'],
+    rakam: m['auth.kural-rakam'],
+    sembol: m['auth.kural-sembol'],
+  }
+  return (
+    <div id={id} className="auth-not">
+      <div>{m['auth.sifre-kural-baslik']}</div>
+      <ul className="auth-kural-liste">
+        {SIFRE_KURALLARI.map((k) => {
+          const e = eksik?.includes(k) === true
+          return (
+            <li key={k} data-kural={e ? 'eksik' : undefined}>
+              {ad[k]}
+              {e ? ` ${m['auth.kural-eksik']}` : ''}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+export function Ayrac({ metin }: { metin: string }) {
+  return (
+    <div className="auth-ayrac">
+      <span>{metin}</span>
+    </div>
+  )
+}
