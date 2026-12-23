@@ -55,6 +55,32 @@ describe('katalog-teknik-degerler (OPS-832, KTL-231 dalga 1)', () => {
     expect(paketDenetle({ ...veri, model: veri.model + 1 }).join()).toMatch(/model sayısı/)
   })
 
+  it('sınıf kuralı: Roma rakamı electrical_protection_class, insulation_class yalnız harf; "Class" ile başlayan insulation_class reddedilir', () => {
+    const veri = veriOku()
+    const sat = (a: Satir) => ({ ...veri, satirlar: { ...veri.satirlar, [ilk]: a } })
+    expect(paketDenetle(sat({ insulation_class: 'Class II' })).join()).toMatch(/yalnız ısıl sınıf harfi/)
+    expect(paketDenetle(sat({ insulation_class: 'II' })).join()).toMatch(/yalnız ısıl sınıf harfi/)
+    expect(paketDenetle(sat({ insulation_class: 'F' }))).toEqual([])
+    expect(paketDenetle(sat({ electrical_protection_class: 'II' })).join()).toMatch(/Class I\|II\|III/)
+    expect(paketDenetle(sat({ electrical_protection_class: 'Class II' }))).toEqual([])
+    for (const a of p.values()) if ('insulation_class' in a) expect(a.insulation_class).toMatch(/^[B-H]$/)
+    expect([...p.values()].filter((a) => 'electrical_protection_class' in a).length).toBeGreaterThan(100)
+  })
+
+  it('pervane çapı: 100 mm altı değer reddedilir ve pakette yok (inç/cm/model numarası karışıklığı)', () => {
+    const veri = veriOku()
+    expect(paketDenetle({ ...veri, satirlar: { ...veri.satirlar, [ilk]: { blade_diameter_mm: 45 } } }).join()).toMatch(/< 100/)
+    for (const a of p.values()) if ('blade_diameter_mm' in a) expect(a.blade_diameter_mm).toBeGreaterThanOrEqual(100)
+    for (const s of ['VRT-30134', 'VRT-30138']) expect(p.get(s) ?? {}).not.toHaveProperty('blade_diameter_mm')
+  })
+
+  it('OPS-826 kesişimi yok: 82 modelin hiçbiri bu pakette değil (iki paket hangi sırayla yazılırsa yazılsın kilit düşmez)', () => {
+    const k826 = JSON.parse(readFileSync(join(__dirname, '..', 'veri', 'katalog-model-koruma-sinifi.json'), 'utf8')) as Record<string, unknown>
+    const set = new Set([...(k826.I as string[]), ...(k826.II as string[])])
+    expect(set.size).toBe(82)
+    expect([...p.keys()].filter((s) => set.has(s))).toEqual([])
+  })
+
   it('hedef teknik yalnız pakettekileri ekler; gövde birebir korunur', () => {
     expect(hedefTeknik({ ...govde }, ilkYama)).toEqual({ ...govde, ...ilkYama })
   })

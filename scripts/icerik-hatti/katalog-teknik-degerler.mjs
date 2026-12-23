@@ -3,14 +3,17 @@
  * OPS-832 (OPS emri 23 Aralık, KTL-231) Dalga 1: prototipin `assets/veri/teknik-degerler-2026-11-03.json` dosyasındaki ve Vorticel besleme/faz okuma turundaki değerler,
  * canlıda BOŞ olan `katalog_model.teknik` anahtarlarına yazılır. Dolu anahtara dokunulmaz (dolu ve farklı olan değerler pakete girmez, ayrı listelenir).
  * Yazılan anahtarlar: voltage_v, min_voltage_v, max_voltage_v, voltage_alt_v, frequency_hz, phase, motor_poles, absorbed_current_a, weight_kg, diameter_mm,
- * blade_diameter_mm, ip_rating, insulation_class, thermal_efficiency_pct, humidity_removed_l_24h, permissible_motor_power_w.
+ * blade_diameter_mm, ip_rating, electrical_protection_class, insulation_class, thermal_efficiency_pct, humidity_removed_l_24h, permissible_motor_power_w.
+ * Sınıf kuralı (product-schema-standard.md, OPS-826): Roma rakamı (Class I/II/III) = elektrik koruma sınıfı → `electrical_protection_class`; `insulation_class` yalnız ısıl sınıf HARFİ
+ * (B, F, H); "Class" ile başlayan insulation_class değeri paket denetiminde reddedilir. OPS-826'nın 82 modeliyle kesişim 0 (o modeller bu pakette yok; ikisi hangi sırayla
+ * yazılırsa yazılsın birbirinin önceki değer kilidini düşürmez). blade_diameter_mm yalnız ≥ 100 mm (prototipte 100 altı değerler inç/cm/model numarasıdır; 39 model yazılmaz).
  * Besleme kuralı (OPS): aralık → min/max_voltage_v; tek sayı → voltage_v; Δ/Y çifti → voltage_v 400 + voltage_alt_v 230 (400/690 çiftinde alt 690); frekans tek sayı ise yazılır, "50/60 Hz" yazılmaz.
  * Pakete yalnız kaynağı makineyle eşleşen değer girer: model kodu ile aynı tablo satırı/metin parçası ya da aynı sayfa (ortak seri değerleri için); kaynak sayfası
  * `veri/katalog-teknik-degerler-kaynak.json` içindedir (özete girmez). Veri: `veri/katalog-teknik-degerler.json` ({ satirlar: { <sku>: { <anahtar>: <değer> } } }).
  * Yazılan tek kolon `teknik` (jsonb); canlı teknik nesnesinin geri kalanı birebir korunur. UnoPIM'e yazım YOK.
  *
  * OPS-ONAY-NO: 832
- * OPS-ONAY-MANIFEST-SHA256: 0ab907aabf97514a9ea7040a5f88ffab7d9cc757256b5a9b0b4c38da8a01a800
+ * OPS-ONAY-MANIFEST-SHA256: 32beb55567fcf4b4dc36cb3d6ffebd4995bdde1f792c253d542e94ee8ee1f244
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (p_tablo katalog_model, anahtar sku, P kolonu teknik). Varsayılan KURU KOŞU.
  * Yazım: `--yaz --beklenen-ozet <sha256>` + `_ops-onay.mjs` onayı (yalnız OPS penceresinde, Recep "yaz" dedikten sonra). Özet, veri dosyasının (LF'ye normalize) sha256'sıdır.
@@ -31,7 +34,7 @@ import { raporDenetle } from './katalog-vitrin-alanlari.mjs'
 export const TABLO = 'katalog_model'
 export const KOLON = 'teknik'
 export const ANAHTARLAR = [
-  'absorbed_current_a', 'blade_diameter_mm', 'diameter_mm', 'frequency_hz', 'humidity_removed_l_24h', 'insulation_class', 'ip_rating',
+  'absorbed_current_a', 'blade_diameter_mm', 'diameter_mm', 'frequency_hz', 'electrical_protection_class', 'humidity_removed_l_24h', 'insulation_class', 'ip_rating',
   'max_voltage_v', 'min_voltage_v', 'motor_poles', 'permissible_motor_power_w', 'phase', 'thermal_efficiency_pct', 'voltage_alt_v', 'voltage_v', 'weight_kg',
 ]
 const BURASI = dirname(fileURLToPath(import.meta.url))
@@ -71,7 +74,10 @@ export function paketDenetle(veri = veriOku()) {
     for (const k of anahtarlar) {
       if (!ANAHTARLAR.includes(k)) { h.push(`${sku}: izinli olmayan anahtar ${k}`); continue }
       const d = a[k]
-      const yazi = ['phase', 'ip_rating', 'insulation_class', 'thermal_efficiency_pct', 'humidity_removed_l_24h'].includes(k)
+      if (k === 'insulation_class' && !/^[B-H]$/.test(String(d))) h.push(`${sku}: insulation_class yalnız ısıl sınıf harfi olabilir ("${d}"; Class/Roma rakamı electrical_protection_class'a gider)`)
+      if (k === 'electrical_protection_class' && !/^Class (I|II|III)$/.test(String(d))) h.push(`${sku}: electrical_protection_class "Class I|II|III" olmalı ("${d}")`)
+      if (k === 'blade_diameter_mm' && !(d >= 100)) h.push(`${sku}: blade_diameter_mm ${d} < 100 (mm değil; yazılmaz)`)
+      const yazi = ['phase', 'ip_rating', 'insulation_class', 'electrical_protection_class', 'thermal_efficiency_pct', 'humidity_removed_l_24h'].includes(k)
       if (yazi ? typeof d !== 'string' || d === '' : typeof d !== 'number' || !Number.isFinite(d) || d <= 0) h.push(`${sku}: ${k} değeri geçersiz (${JSON.stringify(d)})`)
     }
     if (a.phase !== undefined && !['1', '3'].includes(a.phase)) h.push(`${sku}: phase ${a.phase}`)
