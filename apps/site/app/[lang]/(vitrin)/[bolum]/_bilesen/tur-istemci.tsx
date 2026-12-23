@@ -202,7 +202,9 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
   const seri = tekSeri(secili)
   const seciliSeri = p.seriler.find((s) => s.slug === seri) ?? null
   // Varsayılan görünüm (seri seçili değil): Seriler ve fark bölümleri görünür, Modeller katlı kapalı (prototip `turGor`).
-  const varsayilan = seri === null
+  // Prototip `turGor = !seri && !bS.t` (UrunTuru.dc.html:138): iş seçiliyken (`?b=is.<iş>`) varsayılan görünüm kapanır; seri kartları ve fark tablosu çizilmez,
+  // Modeller açık gelir, seri çipleri çıkar. Yalnız iş kimliği tetikler (tek başına teknik tercih değil); "Seçimi kaldır" iş ön parçasını da siler.
+  const varsayilan = seri === null && b.on === ''
   const acik = mobil || !varsayilan || (acikAyar ?? (ilkAcik || (kullaniciSecimi === null && hashMarka.length > 0)))
 
   const degistir = (yeni: TurSecili) => {

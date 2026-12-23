@@ -282,12 +282,10 @@ describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
     sahte.arama = new URLSearchParams('b=is.banyo')
     window.history.replaceState(null, '', '/?b=is.banyo')
     render(<TurGovdesi dil="tr" veri={{ ...v, isSkular: { banyo: [a2.sku, b1.sku] } }} gruplar={GR} agac={null} />)
-    ac()
     expect(screen.queryByText('Model A1')).toBeNull()
     expect(screen.getAllByText('Model A2').length).toBeGreaterThan(0)
     cleanup()
     render(<TurGovdesi dil="tr" veri={{ ...v, isSkular: { duman: [a2.sku] } }} gruplar={GR} agac={null} />)
-    ac()
     expect(screen.getAllByText('Model A1').length).toBeGreaterThan(0)
   })
 
@@ -305,6 +303,23 @@ describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
     render(<TurGovdesi dil="tr" veri={markali} gruplar={GR} agac={null} />)
     ac()
     expect(screen.getAllByText('Model A1').length).toBeGreaterThan(0)
+  })
+
+  it('URN-322 (prototip turGor): ?b=is.<iş> varken seri kartları ve fark tablosu çizilmez, Modeller açık, seri çipleri çıkar; tek başına teknik tercih görünümü değiştirmez; Seçimi kaldır varsayılana döner', () => {
+    const m = sozluk('tr')
+    sahte.arama = new URLSearchParams('b=is.banyo')
+    window.history.replaceState(null, '', '/?b=is.banyo')
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    expect(screen.queryByText(m['ds.tur-seri-fark'])).toBeNull()
+    expect(screen.getAllByText('Model A1').length).toBeGreaterThan(0)
+    expect(screen.getByText(/Punto · 2/)).toBeTruthy()
+    fireEvent.click(within(panel() as HTMLElement).getByRole('button', { name: '✕ ' + m['ds.bul-kaldir'] }))
+    expect(screen.getByText(m['ds.tur-seri-fark'])).toBeTruthy()
+    cleanup()
+    sahte.arama = new URLSearchParams('b=~motor.AC')
+    window.history.replaceState(null, '', '/?b=~motor.AC')
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    expect(screen.getByText(m['ds.tur-seri-fark'])).toBeTruthy()
   })
 
   it('çip seçilince adrese b yazılır, çip "✕ AC" olur, Modeller listesi süzülür; ✕ ile kalkınca her şey geri gelir', () => {

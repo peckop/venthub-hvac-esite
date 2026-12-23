@@ -461,9 +461,12 @@ function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   // AR-2: tür doğrudanı yokken sorgu bir üst ailenin (marka ön eksiz) adıyla tam ya da baştan eşleşirse "Doğrudan git" aile sayfasıdır.
   // Yalnız marka ön eksiz ada (en az 3 harf) tam/baştan bakılır; markalı adla tam eşleşme ya da "marka + ad başı" kabul edilir. "vortice", "vort", "li" doğrudan gitmez
   // (marka araması o markanın bir ailesine daraltmaz).
+  // Sorgu bir marka adının tamamı ya da başıysa (en az 3 harf; "vortice", "vort") bu bir marka aramasıdır: kısa adı sorguyla başlayan aile ("Vorticel") doğrudan çıkmaz.
+  // "vorticel" ya da "vortice vorticel" hiçbir marka adının başı olmadığından aileye gider.
+  const markaAramasi = sorgu.length >= UST_AILE_EN_AZ && veri.markalar.some((m) => sade(m.ad).startsWith(sorgu))
   let dogruUst: { ust: UstAile; puan: number } | null = null
   for (const ust of veri.ustAileler) {
-    if (sorgu.length < UST_AILE_EN_AZ) continue
+    if (sorgu.length < UST_AILE_EN_AZ || markaAramasi) continue
     const markaOnEki = sade(ust.marka)
     const markaVar = markaOnEki !== '' && sorgu.startsWith(`${markaOnEki} `)
     const kalan = markaVar ? sorgu.slice(markaOnEki.length + 1).trim() : ''

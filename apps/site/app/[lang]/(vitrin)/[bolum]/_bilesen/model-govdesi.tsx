@@ -244,11 +244,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         {teknikVar ? (
           <section id={bolumKimligi.teknik} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
             <SectionHeading baslik={s['t.teknik-ozellikler']} />
-            {/* Prototip Urun.dc.html: Ölçüler, Teknik özellikler bölümünün İLK alt grubudur (sekme çubuğundaki Ölçüler çipi bu alt gruba kaydırır). */}
-            <div id={bolumKimligi.olculer} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', scrollMarginTop: 'var(--capa-pay)' }}>
-              <SectionHeading seviye={3} baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
-              {olcuGovdesi}
-            </div>
+            {/* Prototip Urun.dc.html (MD-30/31/32): önce "Hızlara göre" tablosu, sonra Ölçüler; hız tablosu yoksa Ölçüler başlığın hemen altındadır. Sekme çubuğundaki Ölçüler çipi bu alt gruba kaydırır. */}
             {kademeSatirlari.length === 0 ? null : (
               <>
                 <SectionHeading seviye={3} baslik={kademeBasligi} />
@@ -261,6 +257,10 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
                 />
               </>
             )}
+            <div id={bolumKimligi.olculer} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', scrollMarginTop: 'var(--capa-pay)' }}>
+              <SectionHeading seviye={3} baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+              {olcuGovdesi}
+            </div>
             {veri.teknik.map((g) => (
               <div key={g.kod} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
                 <SectionHeading seviye={3} baslik={g.ad} />
