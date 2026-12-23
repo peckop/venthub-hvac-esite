@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest'
  *  - admin-smoke: kendi grubu, `cancel-in-progress: false` + `queue: max` (ALT-344).
  *  - Yayın İmajı ve Yeni site imajı: ORTAK iş düzeyi grup `canli-db-imaj`, `cancel-in-progress: false` + `queue: max` (ALT-380, OPS-846):
  *    iki `next build` canlı veritabanını aynı anda okumaz (23 Aralık zaman aşımı kümeleri). `queue: max` ŞART: varsayılan grup 1 çalışan + 1 BEKLEYEN
- *    tutar ve sonradan gelen öteki akışın işi bekleyeni düşürür (yayın hiç çıkmazdı). İş akışı düzeyindeki `cancel-in-progress: true` (ref başına)
- *    AYNI akışın eski sha'sını iptal eder; telafi sonraki koşunun tüm ağacı derlemesidir. PR ve elle koşumda grup koşuya özel (run_id).
+ *    tutar ve sonradan gelen öteki akışın işi bekleyeni düşürür (yayın hiç çıkmazdı). İş akışı düzeyinde yalnız PR iptal edilir (`cancel-in-progress: pull_request`):
+ *    master push'ta çalışan derleme yarıda kesilmez (sık birleşmede hiç tamamlanmaz, kıyas tabanı ilerlemez, her itme tüm ağacı derlerdi). PR ve elle koşumda grup koşuya özel (run_id).
  * Bedel: imajlar sıralı (toplam süre uzar), en çok 2 canlı okuma eşzamanlı (smoke + bir imaj); eskiden 3.
  *
  * Kapsam: yalnız canlıyı okuyan işler. `ci.yml` ve `yeni-site.yml` sahte ya da 127.0.0.1 adres kullanır, bu kümede DEĞİLDİR.
@@ -63,10 +63,10 @@ describe('INV-CANLI-DB-SIRA-1', () => {
     expect(new Set(adlar).size).toBe(2)
   })
 
-  it('iş akışı düzeyindeki PR iptali bozulmadı (PR davranışı aynı)', () => {
+  it('iş akışı düzeyinde yalnız PR iptal edilir, master push çalışan imajı kesmez (ALT-380)', () => {
     expect(oku('.github/workflows/e2e-smoke.yml')).toContain("cancel-in-progress: ${{ github.event_name == 'pull_request' }}")
-    expect(oku('.github/workflows/yayin-imaji.yml')).toMatch(/^concurrency:\n {2}group: yayin-imaji-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: true$/m)
-    expect(oku('.github/workflows/yeni-site-imaj.yml')).toMatch(/^concurrency:\n {2}group: yeni-site-imaj-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: true$/m)
+    expect(oku('.github/workflows/yayin-imaji.yml')).toMatch(/^concurrency:\n {2}group: yayin-imaji-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m)
+    expect(oku('.github/workflows/yeni-site-imaj.yml')).toMatch(/^concurrency:\n {2}group: yeni-site-imaj-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m)
   })
 
   it('sabotaj: queue kalkarsa, imaj iptalli olursa ya da smoke ortak gruba dönerse bekçi kırmızı verir', () => {
