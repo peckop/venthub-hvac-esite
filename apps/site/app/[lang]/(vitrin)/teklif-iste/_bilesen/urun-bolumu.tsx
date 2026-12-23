@@ -28,10 +28,12 @@ export interface UrunBolumuGirdisi {
   yolSimgeleri: { a: string | null; b: string | null }
   metin: Record<string, string>
   git: (adres: string) => void
+  /** Satış kipi: ürün ekleri içinde "Sipariş sıklığı" seçimi çizilir (prototip `{{ satis }}`); teklif kipinde çizilmez. */
+  satis?: boolean
 }
 
 /** Kart 01 · Ürünler / İhtiyaç (şartname TK-8..15). */
-export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adresler, yolSimgeleri, metin, git }: UrunBolumuGirdisi) {
+export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adresler, yolSimgeleri, metin, git, satis = false }: UrunBolumuGirdisi) {
   const { f, ayarla, m, hata, dil, mobil } = o
   const baslikAnahtari = yol === 'a' ? 'ds.teklif-a-adim-1' : yol === 'b' ? 'ds.teklif-b-adim-1' : 'tf.b1'
   const listedekiler = new Set(urunler.map((u) => u.sku))
@@ -99,6 +101,14 @@ export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adres
                   />
                   <span style={{ fontSize: 'var(--size-caption)', lineHeight: 1.45, color: 'hsl(var(--text-body))' }}>{m('ds.teklif-muadil-not')}</span>
                 </div>
+                {satis ? (
+                  <SecimAlani
+                    baslik={m('ds.teklif-siklik')}
+                    secenekler={[['tek', m('ds.teklif-siklik-tek')], ['duzenli', m('ds.teklif-siklik-duzenli')]] as const}
+                    deger={f.siklik}
+                    onDeger={(v) => ayarla('siklik', v)}
+                  />
+                ) : null}
                 {urunler.map((u) => (
                   <TextField
                     key={u.sku}

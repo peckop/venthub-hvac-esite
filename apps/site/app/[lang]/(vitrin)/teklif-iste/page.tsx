@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
 import { DILLER, dilMi, type Dil, dilParams } from '@/lib/dil'
+import { satisKipiYukle } from '@/lib/kip/satis-kipi'
 import { alanSimgesi } from '@/components/ds/varlik/alan-simge'
 import { rotaAdresi } from '@/lib/rota'
 import { TEKLIF_FORMU_ANAHTARLARI } from '@/lib/teklif/form/anahtarlar'
@@ -63,6 +64,8 @@ function formMetni(dil: Dil): Record<string, string> {
 export default async function TeklifIsteRotasi({ params }: Ozellikler) {
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
+  // Kip TEK okuma noktasından (etiketli kalıcı önbellek; hata ve belirsizlikte teklif). Sıklık seçimi yalnız satış kipinde çizilir (prototip `{{ satis }}`).
+  const kip = await satisKipiYukle()
   return (
     <main id="icerik" data-tur="teklif-iste" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-26)', color: 'hsl(var(--text-strong))' }}>
@@ -73,6 +76,7 @@ export default async function TeklifIsteRotasi({ params }: Ozellikler) {
           yolSimgeleri={{ a: dosyaAdresi(teklifDosyasi), b: dosyaAdresi(projeDosyasi) }}
           sektorSimgeleri={SEKTOR_SIMGELERI}
           gonderimAcik={TALEP_GONDERIMI_ACIK}
+          kip={kip.acik ? 'satis' : 'teklif'}
         />
       </div>
     </main>

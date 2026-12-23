@@ -55,6 +55,8 @@ export interface TeklifFormuGirdisi {
   ilkTalepNo?: string | null
   /** Oturum KAPALI mı: hesap önerisi yalnız oturumsuzken çizilir. Bilinmiyorsa verilmez (öneri çizilmez). */
   oturumsuz?: boolean
+  /** Satış kipi (prototip `P.kip`): yalnız `satis` iken "Sipariş sıklığı" seçimi çizilir. Verilmezse teklif kipidir (DOM değişmez). */
+  kip?: 'teklif' | 'satis'
 }
 
 const BOS_EKSIK: ReadonlySet<EksikAlanKimligi> = new Set()
@@ -65,7 +67,7 @@ function sayfayaGit(adres: string): void {
 }
 
 /** Teklif iste sayfasının formu (STS-45; şartname TK-1..40). Tek sayfa: 01 Ürünler/İhtiyaç, 02 Proje, 03 İletişim, yan sütunda özet ve Gönder. */
-export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeleri = {}, gonderimAcik, ilkTalepNo = null, oturumsuz = false }: TeklifFormuGirdisi) {
+export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeleri = {}, gonderimAcik, ilkTalepNo = null, oturumsuz = false, kip = 'teklif' }: TeklifFormuGirdisi) {
   const mobil = useContext(OlcuBaglam)
   const liste = useContext(KabukListeBaglam)
   const urunler = useMemo(() => liste?.urunler ?? [], [liste])
@@ -217,6 +219,7 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
                 yolSimgeleri={yolSimgeleri}
                 metin={metin}
                 git={sayfayaGit}
+                satis={kip === 'satis'}
               />
             </Card>
             <Card dolgu="var(--space-block)">
