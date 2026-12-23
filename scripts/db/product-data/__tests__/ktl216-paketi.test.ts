@@ -16,9 +16,10 @@ describe('manifest', () => {
     expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(kaynak)?.[1]).toBe(manifestOzeti())
     expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('820')
   })
-  it('temiz, 25 izinli seri, her düzeltmenin nedeni var', () => {
+  it('temiz, 17 izinli seri (20 düzeltme), her düzeltmenin nedeni var', () => {
     expect(manifestIhlalleri(manifest)).toEqual([])
-    expect(manifest.aileler).toHaveLength(25)
+    expect(manifest.aileler).toHaveLength(17)
+    expect(manifest.aileler.flatMap((a: any) => a.ops)).toHaveLength(20)
     expect(manifest.aileler.every((a: any) => AILELER.includes(a.kod))).toBe(true)
   })
   it('önceki hâl + düzeltmeler = hedef özeti (her seri)', () => {
@@ -34,10 +35,23 @@ describe('manifest', () => {
   it('düzeltmeler kaynaksız ifadeleri kaldırır, artık işaret bırakmaz', () => {
     const tum = manifest.aileler.flatMap((a: any) => a.ops.map((o: any) => ({ kod: a.kod, ...o })))
     expect(tum.every((o: any) => !/``/.test(o.yeni))).toBe(true)
-    const jet = tum.find((o: any) => o.kod === 'jet-serisi' && o.yol[0] === 'aciklama_tr')
-    expect(jet.yeni).toContain('200–4.000 m³/h')
-    expect(jet.yeni).not.toContain('yatay ve dikey')
-    expect(tum.find((o: any) => o.kod === 'avens-isi-geri-kazanim' && o.yol[0] === 'aciklama_tr').yeni).not.toMatch(/Eurovent|plug fan/)
+    const hm = tum.find((o: any) => o.kod === 'vortice-heatmaster-f400')
+    expect(hm.yeni).toContain('22,550 m3/h')
+    expect(hm.yeni).not.toMatch(/2580|single-phase/)
+    expect(tum.find((o: any) => o.kod === 'vortice-vort-commercial-in-line-circular').yeni).toMatch(/Round duct-type/)
+  })
+  it('fiyat listesinde yazan ifade kalır: bu seriler pakette YOK (OPS kararı 23 Aralık)', () => {
+    const kodlar = manifest.aileler.map((a: any) => a.kod)
+    for (const k of ['jet-serisi', 'avens-isi-geri-kazanim', 'nicotra-gebhardt-at', 'nicotra-gebhardt-adh', 'avens-qe-b-kasa', 'avens-hiz-anahtarlari', 'danfoss-fc51', 'avens-nimus']) {
+      expect(kodlar).not.toContain(k)
+      expect(AILELER).not.toContain(k)
+    }
+  })
+  it('düzeltme yalnız gerçek hata: her neden dayanak (belge ya da sayfa) taşır; TR metin yalnız editör sızıntısı için değişir', () => {
+    const tum = manifest.aileler.flatMap((a: any) => a.ops.map((o: any) => ({ kod: a.kod, ...o })))
+    expect(tum.every((o: any) => /s\.\d|sızıntı|Türkçe|karışmış|seriye yazılmış|faz notu|Editör/.test(o.neden))).toBe(true)
+    const trOps = tum.filter((o: any) => o.yol[0] === 'aciklama_tr')
+    expect(trOps.map((o: any) => o.kod).sort()).toEqual(['vortice-vorticel-a-e', 'vortice-vorticel-e', 'vortice-vorticel-mp'])
   })
   it('izinli kümenin dışındaki seri, aynı alana iki düzeltme ve dış kolon ihlaldir', () => {
     const k = JSON.parse(JSON.stringify(manifest))
