@@ -4,9 +4,11 @@ import type { Dil } from '@/lib/dil'
 import { modelAdresiniAyir } from '@/lib/katalog/model-adresi'
 import { YAYINDA, listeOku, secim, slugKolonu, tekilOku } from './sorgu'
 import {
+  MODEL_ADRES_KOLONLARI,
   MODEL_GORSEL_KOLONLARI,
   MODEL_KOLONLARI,
   MODEL_OZET_KOLONLARI,
+  type KatalogModelAdresi,
   MODEL_SKU_KOLONLARI,
   type KatalogModel,
   type KatalogModelGorsel,
@@ -89,6 +91,39 @@ export async function tumModelGorselleri(supabase: SupabaseClient<Database>): Pr
   }
   for (const [kimlik, satirlar] of harita) harita.set(kimlik, [...satirlar].sort((a, b) => a.sira - b.sira || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)))
   return harita
+}
+
+/**
+ * SİTE HARİTASI okuması (kart ALT-385): yayındaki TÜM modellerin adres kolonları (SKU ve iki dilin slug'ı), tek sayfalı okumayla (model başına sorgu yok).
+ *
+ * KESİLME KORUMASI: PostgREST tek istekte `db-max-rows` kadar satır verir ve fazlasını SESSİZCE keser; kesen sınır 500'ün altına da inebilir. Bu yüzden
+ * "sayfa doluysa devam" kuralı kullanılmaz (sınır küçülünce erken biterdi): okuma BOŞ sayfaya kadar sürer ve her sayfada gelen satır sayısı kadar
+ * ilerler (`bas += sayfa.length`), yani sunucu sınırı ne olursa olsun hiçbir satır atlanmaz. Sıra tam ve benzersizdir (`sku`, `id`). Aynı satır iki
+ * sayfada görünürse (okuma sırasında ekleme) bir kez döner. Hata `KatalogOkumaHatasi` (yarım liste dönmez: bir sayfa düşerse bütün okuma düşer).
+ * Bedel: bir ek, boş sayfa isteği.
+ */
+export async function yayindakiModelAdresleri(supabase: SupabaseClient<Database>): Promise<KatalogModelAdresi[]> {
+  const hepsi: KatalogModelAdresi[] = []
+  const gorulen = new Set<string>()
+  for (let bas = 0; ; ) {
+    const sayfa = await listeOku(
+      'katalog_model',
+      supabase
+        .from('katalog_model')
+        .select(secim(MODEL_ADRES_KOLONLARI))
+        .eq('durum', YAYINDA)
+        .order('sku')
+        .order('id')
+        .range(bas, bas + FOTOGRAF_SAYFA_BOYUTU - 1),
+    )
+    if (sayfa.length === 0) return hepsi
+    for (const model of sayfa) {
+      if (gorulen.has(model.id)) continue
+      gorulen.add(model.id)
+      hepsi.push(model)
+    }
+    bas += sayfa.length
+  }
 }
 
 /** Fotoğraf okumasının sayfa boyutu: PostgREST 1000'de SESSİZCE keser (bkz. `aile.ts` sayım okuması); 500 o sınırın altında kalır. */
