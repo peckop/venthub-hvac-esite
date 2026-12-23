@@ -98,7 +98,8 @@ export interface KarsilastirGovdesiProps {
 }
 
 /** `liste-bolumleri.tsx` sözlüğe ulaştığı için (INV-YENI-SITE-SOZLUK-3) sayfa kabı sınıfı burada yinelenir; değeri `SAYFA_KABI_SINIFI` ile aynı. */
-const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page'
+// KS-5 (kabul tablosu, 1366): prototipte sayfa kabı alttan 40 px (md) + içerik sütunu 44 px; yeni 30 px'ti, sayfa 56 px kısa kalıyordu.
+const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page md:pb-bosluk-40'
 const KAP_STILI:React.CSSProperties = { width: '100%', maxWidth: 1200, minWidth: 0, margin: '0 auto' }
 const EGRI_RENKLERI = ['--primary-navy', '--action-terracotta-deep'] as const
 
@@ -141,7 +142,7 @@ export function KarsilastirGovdesi({
   ]
   return (
     <main id="icerik" data-tur="karsilastir" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
-      <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)' }}>
+      <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)', ...(mobil ? {} : { paddingBottom: 'var(--bosluk-44)' }) }}>
         {/* 375'te +9 px üst boşluk (kabul turu A): telefonda şerit bölümsüz ve geri bağlantısız çizilmez (null), ama bu sarmalayıcı yine sütun
             boşluğunu (20 px) tüketiyordu; prototipte sayfa kapağı doğrudan içerik üstünde başlar. Telefonda sarmalayıcı hiç çizilmez. */}
         {mobil ? null : (
