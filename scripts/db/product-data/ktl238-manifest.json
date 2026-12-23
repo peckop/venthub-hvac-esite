@@ -1,0 +1,199 @@
+{
+ "paket": "ktl238",
+ "kart": "KTL-238",
+ "onay_karti": "OPS-848",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "SEAT endüstriyel fan serisi: seat-brochure-2024-11.pdf (tek belge; üretici sitesinde son baskı kontrolü ayrıca ölçülüyor, bu pakette bağımsız ikinci kaynak yok). Fiş dosyaları (03/2024) aynı değerleri taşıyan yerlerde not olarak anılır, değer kaynağı broşürdür.",
+ "not": "52 modelin 0 hücresi daha önce paketlenmişti. Yalnız canlıda BOŞ olan ve broşürde açık tek değer veren hücreler yazılır: faz, IP, ağırlık, azami akım, gerilim. Debi ve basınç yazılmaz (broşürde yalnız etiketsiz gürültü tablosunda). EC modellerinde akım yazılmaz (broşür ile fiş farklı), ATEX ve EC IP başlıkları (IP66 başlık, IP55 metin) çelişkili olduğu için yalnız 51203011, 51252055 ve 52302010 IP alanı yazılır. 51201003 (kimlik çelişkisi), 50 serisi ve dolu ağırlık düzeltmeleri bu pakette değildir (düzeltme OPS-851, çelişki tablosu ayrı).",
+ "model_teknik": [
+  {
+   "sku": "SEA-51203006",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.13",
+   "alinti": "s.13 [Three-Phase ATEX] 51203003 | 1,1 | 2870 | 230/400 | 4,33/2,5 | 13,5 | 51203006"
+  },
+  {
+   "sku": "SEA-51203006",
+   "alan": "weight_kg",
+   "deger": 13.5,
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.13",
+   "alinti": "s.13 [Three-Phase ATEX] 51203003 | 1,1 | 2870 | 230/400 | 4,33/2,5 | 13,5 | 51203006"
+  },
+  {
+   "sku": "SEA-51203011",
+   "alan": "voltage_v",
+   "deger": 230,
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.13",
+   "alinti": "s.13 [Single-Phase] 51203010 | 1,1 | 2870 | 230 | 6,65 | 8,3 | 51203011"
+  },
+  {
+   "sku": "SEA-51203011",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.13",
+   "alinti": "s.13 [Single-Phase] 51203010 | 1,1 | 2870 | 230 | 6,65 | 8,3 | 51203011"
+  },
+  {
+   "sku": "SEA-51203011",
+   "alan": "absorbed_current_a",
+   "deger": 6.65,
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.13",
+   "alinti": "s.13 [Single-Phase] 51203010 | 1,1 | 2870 | 230 | 6,65 | 8,3 | 51203011"
+  },
+  {
+   "sku": "SEA-51203011",
+   "alan": "ip_rating",
+   "deger": "IP55",
+   "kaynak": "seat-brochure-2024-11.pdf s.13 (IP sınıfı bölüm başlığında yazar)",
+   "alinti": "s.13 [Single-Phase] 51203010 | 1,1 | 2870 | 230 | 6,65 | 8,3 | 51203011 // s.13 bölüm başlığı (satır 43-44, tablo satırından önce): \"IP55 Asynchronous\" / \"Single-Phase\""
+  },
+  {
+   "sku": "SEA-51252055",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.15",
+   "alinti": "s.15 [Three-Phase] 51252000 | 0,55 | 1450 | 230/400 | 2,59/1,49 | 12,4 | 51252055"
+  },
+  {
+   "sku": "SEA-51252055",
+   "alan": "ip_rating",
+   "deger": "IP55",
+   "kaynak": "seat-brochure-2024-11.pdf s.15 (IP sınıfı bölüm başlığında yazar)",
+   "alinti": "s.15 [Three-Phase] 51252000 | 0,55 | 1450 | 230/400 | 2,59/1,49 | 12,4 | 51252055 // s.15 bölüm başlığı (satır 104-105, tablo satırından önce): \"IP55 Asynchronous\" / \"Three-Phase\""
+  },
+  {
+   "sku": "SEA-51252055",
+   "alan": "weight_kg",
+   "deger": 12.4,
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.15",
+   "alinti": "s.15 [Three-Phase] 51252000 | 0,55 | 1450 | 230/400 | 2,59/1,49 | 12,4 | 51252055"
+  },
+  {
+   "sku": "SEA-51253007",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "seat-brochure-2024-11.pdf s.15",
+   "alinti": "s.15 [Three-Phase ATEX] 51253003 | 3 | 2870 | 230/400 | 11,4/6,6 | 27,7 | 51253007"
+  },
+  {
+   "sku": "SEA-51253007",
+   "alan": "weight_kg",
+   "deger": 27.7,
+   "kaynak": "seat-brochure-2024-11.pdf s.15",
+   "alinti": "s.15 [Three-Phase ATEX] 51253003 | 3 | 2870 | 230/400 | 11,4/6,6 | 27,7 | 51253007"
+  },
+  {
+   "sku": "SEA-51301003",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.17",
+   "alinti": "s.17 [Three-Phase ATEX] 0,55 | 950 | 230/400 | 3,5/2 | 18 | 51301003"
+  },
+  {
+   "sku": "SEA-52152000",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.11",
+   "alinti": "s.8 [Three-phase motor with frequency inverter IP66 / IP20] SEAT 15 | 3440 | 1,2 | 360/460 | 5,6 | 7,7 | 52152000"
+  },
+  {
+   "sku": "SEA-52152000",
+   "alan": "weight_kg",
+   "deger": 7.7,
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.11",
+   "alinti": "s.8 [Three-phase motor with frequency inverter IP66 / IP20] SEAT 15 | 3440 | 1,2 | 360/460 | 5,6 | 7,7 | 52152000"
+  },
+  {
+   "sku": "SEA-52202000",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.13",
+   "alinti": "s.8 [Three-phase motor with frequency inverter IP66 / IP20] SEAT 20 | 3440 | 1,2 | 360/460 | 5,6 | 9 | 52202000"
+  },
+  {
+   "sku": "SEA-52202000",
+   "alan": "weight_kg",
+   "deger": 9,
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.13",
+   "alinti": "s.8 [Three-phase motor with frequency inverter IP66 / IP20] SEAT 20 | 3440 | 1,2 | 360/460 | 5,6 | 9 | 52202000"
+  },
+  {
+   "sku": "SEA-52252000",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.15",
+   "alinti": "s.8 [Three-phase motor with frequency inverter IP66 / IP20] SEAT 25 | 1720 | 0,6 | 360/460 | 3,5 | 11,5 | 52252000"
+  },
+  {
+   "sku": "SEA-52252000",
+   "alan": "weight_kg",
+   "deger": 11.5,
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.15",
+   "alinti": "s.8 [Three-phase motor with frequency inverter IP66 / IP20] SEAT 25 | 1720 | 0,6 | 360/460 | 3,5 | 11,5 | 52252000"
+  },
+  {
+   "sku": "SEA-52253000",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.15",
+   "alinti": "s.8 [Three-phase motor with frequency inverter IP66 / IP20] 52252000 | 3200 | 2,6 | 360/460 | 11,5 | 23,9 | 52253000"
+  },
+  {
+   "sku": "SEA-52253000",
+   "alan": "weight_kg",
+   "deger": 23.9,
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.15",
+   "alinti": "s.8 [Three-phase motor with frequency inverter IP66 / IP20] 52252000 | 3200 | 2,6 | 360/460 | 11,5 | 23,9 | 52253000"
+  },
+  {
+   "sku": "SEA-52302000",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.17",
+   "alinti": "s.17 [IP66 EC Three-Phase] IP66 EC Three-Phase | 1,3 | 1720 | 360/460 | 7,5 | 23,7 | 52302000"
+  },
+  {
+   "sku": "SEA-52302000",
+   "alan": "weight_kg",
+   "deger": 23.7,
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.17",
+   "alinti": "s.17 [IP66 EC Three-Phase] IP66 EC Three-Phase | 1,3 | 1720 | 360/460 | 7,5 | 23,7 | 52302000"
+  },
+  {
+   "sku": "SEA-52302010",
+   "alan": "phase",
+   "deger": "1",
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.17",
+   "alinti": "s.17 [IP65 EC Single-Phase] IP65 EC Single-Phase | 1 | 1720 | 220/277 | 8,8 | 21,1 | 52302010"
+  },
+  {
+   "sku": "SEA-52302010",
+   "alan": "ip_rating",
+   "deger": "IP65",
+   "kaynak": "seat-brochure-2024-11.pdf s.17 (IP sınıfı bölüm başlığında yazar)",
+   "alinti": "s.17 [IP65 EC Single-Phase] IP65 EC Single-Phase | 1 | 1720 | 220/277 | 8,8 | 21,1 | 52302010 // s.17 bölüm başlığı (satır 36): \"IP65 EC Single-Phase\""
+  },
+  {
+   "sku": "SEA-52302010",
+   "alan": "weight_kg",
+   "deger": 21.1,
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.17",
+   "alinti": "s.17 [IP65 EC Single-Phase] IP65 EC Single-Phase | 1 | 1720 | 220/277 | 8,8 | 21,1 | 52302010"
+  },
+  {
+   "sku": "SEA-52352000",
+   "alan": "phase",
+   "deger": "3",
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.19",
+   "alinti": "s.19 [IP66 EC Three-Phase] IP66 EC Three-Phase | 4 | 1720 | 360/460 | 17,2 | 53 | 52352000"
+  },
+  {
+   "sku": "SEA-52352000",
+   "alan": "weight_kg",
+   "deger": 53,
+   "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.19",
+   "alinti": "s.19 [IP66 EC Three-Phase] IP66 EC Three-Phase | 4 | 1720 | 360/460 | 17,2 | 53 | 52352000"
+  }
+ ]
+}
