@@ -5,7 +5,7 @@
  * short_description <li>"Etiket: değer" → ozet[]; description <h3>/<p> → hangisi[], "(s.N)" atılır; "Kaynak: …" → kaynak; kisaAd = aile kısa adı.
  * Dolu seri_kaydi'ya dokunulmaz; UnoPIM'de seri içinde birden çok metin olan seri ayrı listelenir, yazılmaz.
  *
- * OPS-ONAY-NO: bekliyor
+ * OPS-ONAY-NO: 872
  * OPS-ONAY-MANIFEST-SHA256: c610a268e15a4f8249fc2d396702f835f96658539626164afdfcf66ace58961d
  * UNOPIM-DOKUM-SHA256: 5dec90c72abcd5ca37f01f8e9171bc2a8b6cc1ea2b878eb77f7bd67c28e1fcb5
  *
