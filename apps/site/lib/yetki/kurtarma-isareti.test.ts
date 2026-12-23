@@ -69,6 +69,23 @@ describe('işaret doğrulama', () => {
     }
   })
 
+  it('kanonik olmayan imza yazımı reddedilir: son karakterin kullanılmayan 2 biti değişse de çözülen bayt aynıdır, işaret yine geçmez', () => {
+    const ALFABE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+    const isaret = uret({ nonce: 'sabit-nonce' })
+    const imza = isaret.slice(isaret.lastIndexOf('.') + 1)
+    const onEk = isaret.slice(0, isaret.lastIndexOf('.') + 1)
+    expect(imza).toHaveLength(43)
+    const son = ALFABE.indexOf(imza.slice(-1))
+    expect(son % 4, 'kanonik son karakterin alt 2 biti sıfırdır').toBe(0)
+    expect(kurtarmaIsaretiDogrula(isaret, anahtar, SIMDI + 1_000).gecerli).toBe(true)
+    for (const ek of [1, 2, 3]) {
+      const degisik = `${imza.slice(0, -1)}${ALFABE[son + ek]}`
+      // Düzenek kendini ölçer: değişik yazım Node'da AYNI baytlara çözülür (açık yoksa bu test bir şey ölçmez).
+      expect(Buffer.from(degisik, 'base64url').equals(Buffer.from(imza, 'base64url')), `${degisik} aynı bayt`).toBe(true)
+      expect(kurtarmaIsaretiDogrula(`${onEk}${degisik}`, anahtar, SIMDI + 1_000)).toEqual({ gecerli: false, neden: 'imza' })
+    }
+  })
+
   it('başka anahtarla imzalanmış işaret reddedilir', () => {
     const baskaIsaret = kurtarmaIsaretiUret({ kullaniciKimligi: KULLANICI, anahtar: baskaAnahtar, simdiMs: SIMDI })
     expect(kurtarmaIsaretiDogrula(baskaIsaret ?? undefined, anahtar, SIMDI)).toEqual({ gecerli: false, neden: 'imza' })
