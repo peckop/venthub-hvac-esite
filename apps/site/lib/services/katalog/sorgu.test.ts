@@ -3,11 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { KatalogOkumaHatasi, type KatalogHataKaynagi } from './hata'
 import {
   EN_COK_YENIDEN_DENEME,
+  RASTGELE_PAY_ORANI,
   YAYINDA,
   YENIDEN_DENEME_BEKLEMELERI_MS,
+  YARIM_ISLEM_KODU,
   dayanikliOku,
   gecicidirMi,
   listeOku,
+  rastgelePayliBekleme,
   listeSonucu,
   secim,
   slugKolonu,
@@ -147,6 +150,11 @@ function kayitliBekle() {
 }
 
 describe('gecicidirMi: bu katmanda YALNIZ 57014 yeniden denenir (OPS kararı; kütüphane ağ ve 503\'ü kendisi dener)', () => {
+  it('yarım işlemde kalmış havuz bağlantısı (25P02) geçicidir (ALT-381)', () => {
+    expect(YARIM_ISLEM_KODU).toBe('25P02')
+    expect(gecicidirMi({ message: 'current transaction is aborted, commands ignored until end of transaction block', code: '25P02' })).toBe(true)
+  })
+
   it('statement timeout (57014) geçicidir', () => {
     expect(gecicidirMi(ZAMAN_ASIMI)).toBe(true)
     expect(gecicidirMi({ message: 'iptal edildi', code: '57014' })).toBe(true)
@@ -173,6 +181,21 @@ describe('gecicidirMi: bu katmanda YALNIZ 57014 yeniden denenir (OPS kararı; k�
   })
 })
 
+describe('rastgelePayliBekleme (ALT-381)', () => {
+  it('taban süre korunur: rastgele 0 iken tam taban, 1 iken taban + oran', () => {
+    expect(rastgelePayliBekleme(250, () => 0)).toBe(250)
+    expect(rastgelePayliBekleme(750, () => 1)).toBe(750 + Math.round(750 * RASTGELE_PAY_ORANI))
+  })
+
+  it('hiçbir rastgele değerde tabandan az ve tavandan çok olmaz', () => {
+    for (const r of [0, 0.1, 0.5, 0.999]) {
+      const sonuc = rastgelePayliBekleme(250, () => r)
+      expect(sonuc).toBeGreaterThanOrEqual(250)
+      expect(sonuc).toBeLessThanOrEqual(250 + Math.round(250 * RASTGELE_PAY_ORANI))
+    }
+  })
+})
+
 describe('yeniden deneme sabitleri', () => {
   it('en çok iki yeniden deneme (toplam üç çağrı), bekleme 250 ms sonra 750 ms ve artan', () => {
     expect(YENIDEN_DENEME_BEKLEMELERI_MS).toEqual([250, 750])
@@ -183,6 +206,14 @@ describe('yeniden deneme sabitleri', () => {
 })
 
 describe('dayanikliOku', () => {
+  it('25P02 (yarım işlemde kalmış havuz bağlantısı) bir kez gelirse ikinci denemede başarı döner: çağrı sayısı 2, tek bekleme (250 ms)', async () => {
+    const { sorgu, istek } = sayanSorgu([hatali({ message: 'current transaction is aborted, commands ignored until end of transaction block', code: '25P02' }), BASARI])
+    const { bekle, beklemeler } = kayitliBekle()
+    expect(await dayanikliOku(sorgu, bekle)).toBe(BASARI)
+    expect(istek()).toBe(2)
+    expect(beklemeler).toEqual([250])
+  })
+
   it('57014 bir kez gelirse ikinci denemede başarı döner: çağrı sayısı 2, tek bekleme (250 ms)', async () => {
     const { sorgu, istek } = sayanSorgu([hatali(ZAMAN_ASIMI), BASARI])
     const { bekle, beklemeler } = kayitliBekle()
