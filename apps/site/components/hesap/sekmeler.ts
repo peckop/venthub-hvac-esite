@@ -71,6 +71,14 @@ export function sekmeCoz(ham: string | readonly string[] | undefined, bayi: read
   return deger !== undefined && gecerli.includes(deger) ? (deger as HesapSekmesi) : VARSAYILAN_SEKME
 }
 
+/** `?cikis=` sorgusunun iki geçerli değeri (HT-4): çıkış ucu geri dönüş iletisi. Başka değer yok sayılır. */
+export type CikisDurumu = 'hata' | 'giris'
+
+export function cikisDurumuCoz(ham: string | readonly string[] | undefined): CikisDurumu | null {
+  const deger = typeof ham === 'string' ? ham : ham?.[0]
+  return deger === 'hata' || deger === 'giris' ? deger : null
+}
+
 /** Sekme bağlantısı: göreli sorgu, hep açık yazılır. Sayfanın adresi dile göre değişir, bu yüzden yol burada verilmez. */
 export function sekmeHref(sekme: HesapSekmesi): string {
   return `?sekme=${sekme}`

@@ -33,7 +33,7 @@ const ADRES: HesapAdresi = {
 }
 
 function props(ek: Partial<IadeServisProps> = {}): IadeServisProps {
-  return { metin, adresler: [ADRES], ...ek }
+  return { metin, adresler: [ADRES], ozet: { acikServis: 0, bekleyenIade: 0, iade: 0, toplam: 0 }, yenileHref: '/tr/hesap?sekme=iade-servis', ...ek }
 }
 
 afterEach(() => {
@@ -80,6 +80,42 @@ describe('IadeServis · ekran (HT-18..21)', () => {
   it('axe: kapalı ekranda ihlal yok', async () => {
     const { container } = render(<IadeServis {...props()} />)
     expect((await axe(container)).violations).toEqual([])
+  })
+
+  const deger = (ad: string) => (within(screen.getByRole('group', { name: T('isv.ozet-aria') })).getByText(T(ad)).parentElement as HTMLElement).querySelector('strong')?.textContent
+
+  it('HT-19: özet kutuları okunan iade kayıtlarından gelir (3 kutu, garanti yok)', () => {
+    render(<IadeServis {...props({ ozet: { acikServis: 0, bekleyenIade: 2, iade: 3, toplam: 3 } })} />)
+    expect(deger('isv.o-acik-servis')).toBe('0')
+    expect(deger('isv.o-bekleyen-iade')).toBe('2')
+    expect(deger('isv.o-toplam')).toBe('3')
+    expect(within(screen.getByRole('group', { name: T('isv.ozet-aria') })).getAllByText(/./, { selector: 'strong' })).toHaveLength(3)
+  })
+
+  it('HT-19: iade okunamadıysa kutular "0" değil "–" gösterir ve liste "okunamadı" der, "kayıt yok" demez', () => {
+    render(<IadeServis {...props({ ozet: null })} />)
+    for (const ad of ['isv.o-acik-servis', 'isv.o-bekleyen-iade', 'isv.o-toplam']) expect(deger(ad)).toBe('–')
+    expect(screen.getByRole('alert').textContent).toBe(T('hesap.liste.okunamadi'))
+    expect(screen.queryByText(T('isv.bos'))).toBeNull()
+    expect(screen.getByRole('link', { name: T('ck.r-tekrar') }).getAttribute('href')).toBe('/tr/hesap?sekme=iade-servis')
+  })
+
+  it('HT-19: kayıt yok (okuma başarılı) ile okunamadı ayrı iletidir', () => {
+    render(<IadeServis {...props()} />)
+    expect(screen.getByText(T('isv.bos'))).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(T('isv.bos')).not.toBe(T('hesap.liste.okunamadi'))
+  })
+
+  it('HT-20: süzgeç gösterilen kaydı gerçekten süzer (Hepsi 3, Servis 0, İade 3)', () => {
+    render(<IadeServis {...props({ ozet: { acikServis: 0, bekleyenIade: 1, iade: 3, toplam: 3 } })} />)
+    const cubuk = screen.getByRole('group', { name: T('isv.liste-aria') })
+    expect(screen.getByText(T('isv.kayit-n').replace('{n}', '3'))).toBeTruthy()
+    fireEvent.click(within(cubuk).getByRole('button', { name: T('isv.s-servis') }))
+    expect(screen.getByText(T('isv.bos'))).toBeTruthy()
+    expect(screen.queryByText(T('isv.kayit-n').replace('{n}', '3'))).toBeNull()
+    fireEvent.click(within(cubuk).getByRole('button', { name: T('isv.s-iade') }))
+    expect(screen.getByText(T('isv.kayit-n').replace('{n}', '3'))).toBeTruthy()
   })
 })
 
