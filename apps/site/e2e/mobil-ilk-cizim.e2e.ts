@@ -33,8 +33,7 @@ test('telefon HTML\'inde varyant parçası, canonical ya da hreflang yok; ara ö
 const KAPSAM_SAYFALARI: readonly { yol: string; durumlar: readonly number[] }[] = [
   { yol: '/tr/arama', durumlar: [200] },
   { yol: '/en/search', durumlar: [200] },
-  { yol: '/tr/hesap', durumlar: [200] },
-  { yol: '/en/account', durumlar: [200] },
+  // /tr/hesap ve /en/account oturumsuzda girişe yönlenir (ALT-392, 307); oturumlu hâl yerel ölçüm ortamında (VENTHUB_OLCUM_HESAP) ölçülür.
 ]
 /** Kapsam DIŞI: bugünkü davranış (masaüstü ilk çizim, hidrasyondan sonra telefon). */
 const KAPSAM_DISI = ['/tr/yasal/kvkk', '/en/legal/cookies', '/tr/auth/login', '/tr/iletisim']
@@ -104,7 +103,7 @@ test.describe('telefon (375 px): kapsamdaki sayfalarda ilk çizim', () => {
 
   // Hesap oturumsuz: alt bilgi ilk çizimde gerçek yüksekliğiyle gelmeli (eskiden 26 → 304 px geç doluyor, CLS 0,343).
   // Hesapla (23 Aralık: varyant kapsamına girdi; 375'te CLS 0,1207 idi). Uygulama alanları katalog okur, CI'ın sahte veritabanında çizilmez: orada ölçülmez.
-  for (const yol of ['/tr/arama', '/en/search', '/tr/hesap', '/en/account', '/tr/hesapla', '/en/calculate']) {
+  for (const yol of ['/tr/arama', '/en/search', '/tr/hesapla', '/en/calculate']) {
     test(`${yol}: hidrasyon uyarısı yok, CLS < 0,1, adres değişmez`, async ({ page }) => {
       const uyarilar: string[] = []
       page.on('console', (m) => {
