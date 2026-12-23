@@ -9,7 +9,22 @@
  *
  * Gizli veri (şifre, belirteç, e-posta) günlüğe, adrese, konsola ve tarayıcı depolamasına yazılmaz; `cok-deneme` iletisi
  * dakika sayısı taşımaz (kilit sunucudadır, sayısı ekrana bilinmez).
+ *
+ * HESAP VARLIĞI KURALI (güvenlik okuması, STS-57 bulgu 1; uçları yazan ALTYAPI için bağlayıcı):
+ *  - `cok-deneme` YALNIZ uygulamanın kendi oran sınırından döner, GoTrue çağrılmadan ÖNCE. GoTrue'nun 429'u ya da adres başına
+ *    gönderim aralığı hatası `cok-deneme`'ye eşlenmez: şifremi unuttum ve kayıtta GoTrue çağrısından sonraki her sonuç
+ *    `gonderildi` olur; GoTrue hata kodu yalnız günlüğe gider (adresin varlığına bağlı olabilir).
+ *  - `sunucu` yalnız adresten bağımsız arızadır (ortam, ağ, yapılandırma).
+ * AÇIK İŞLER (bu dosyada kodsuz, plan §7 ve §8-1 ölçümü bitince eklenir): sızmış şifre denetimi için ayrı hata kodu;
+ * e-posta doğrulanmamış hesap için "yeniden gönder" yolu (yalnız şifre doğrulandıktan sonra döndürülürse güvenlidir).
  */
+
+/**
+ * Callback hata dönüşü (ALTYAPI `/auth/callback`): geçersiz ya da kullanılmış bağlantıda girişe `?hata=bag` ile dönülür; başka
+ * değer yazılmaz. Giriş sayfası yalnız bu değeri okur, ham değeri sayfaya basmaz.
+ */
+export const CALLBACK_HATA_PARAMETRESI = 'hata'
+export const CALLBACK_HATA_BAGLANTI = 'bag'
 
 /** Form alan adları (`name`): ekran ve eylem aynı sabiti kullanır. */
 export const AUTH_ALANLARI = {
@@ -53,7 +68,11 @@ export type SifremiUnuttumDurumu =
   | { readonly durum: 'gonderildi' }
   | { readonly durum: 'hata'; readonly kod: SifremiUnuttumHataKodu }
 
-/** Şifre yenile: `suresi` = kurtarma oturumu yok ya da süresi dolmuş (ekran "bağlantının süresi dolmuş" hâline geçer). */
+/**
+ * Şifre yenile: `suresi` = kurtarma oturumu yok ya da süresi dolmuş (ekran "bağlantının süresi dolmuş" hâline geçer).
+ * `ayni` = İKİ ALAN BİRBİRİNİ TUTMUYOR ("iki şifre aynı değil", sy.h-ayni); GoTrue'nun "yeni şifre eskisiyle aynı" hatası bu
+ * koda EŞLENMEZ (o durum için ayrı karar ve ayrı kod gerekir).
+ */
 export type SifreYenileHataKodu = 'kisa' | 'kural' | 'ayni' | 'suresi' | 'cok-deneme' | 'sunucu'
 export type SifreYenileDurumu =
   | AuthBos
