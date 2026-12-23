@@ -16,6 +16,7 @@ const DOLU: YayinKumeleri = {
   urun: { tr: ['x-p-vrt-1'], en: ['y-p-vrt-1'] },
   marka: [],
   uygulama: [],
+  yazi: [{ kod: 'cati-tipi-fan', slugTr: 'cati-tipi-fan-nedir-nasil-secilir' }],
 }
 
 beforeEach(() => {
@@ -35,6 +36,7 @@ describe('haritaXmlUret', () => {
     ['kategori', { ...DOLU, kategori: { tr: [], en: [] } }],
     ['seri', { ...DOLU, aile: { tr: [], en: [] } }],
     ['model', { ...DOLU, urun: { tr: [], en: [] } }],
+    ['rehber yazısı', { ...DOLU, yazi: [] }],
   ])('%s kümesi boşsa fırlatır (boş ya da yarım harita üretilmez)', async (_ad, kume) => {
     okuma.kumeler.mockResolvedValue(kume as YayinKumeleri)
     await expect(haritaXmlUret({} as never, 'https://venthub.com.tr')).rejects.toThrow(/boş ya da yarım/)

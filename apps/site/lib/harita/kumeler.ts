@@ -7,6 +7,7 @@ import { kategoriAgaci, type KategoriDugumu } from '@/lib/services/katalog/kateg
 import { markaListesi } from '@/lib/services/katalog/marka'
 import { mahalListesi } from '@/lib/services/katalog/mahal'
 import { yayindakiModelAdresleri } from '@/lib/services/katalog/model'
+import { yaziOzetleri } from '@/lib/services/katalog/rehber'
 import { ustAileListesi } from '@/lib/services/katalog/ust-aile'
 
 /**
@@ -35,6 +36,8 @@ export interface YayinKumeleri {
   marka: readonly string[]
   /** Yayındaki mahallerin kodu (uygulama alanı sayfasının kimliği). */
   uygulama: readonly string[]
+  /** Yayındaki rehber yazıları (Bilgi Merkezi): `kod` ve `slug_tr`. Yazı sayfası yalnız TR'dir (EN yazı rotası yok), bu yüzden yalnız TR slug'ı tutulur. */
+  yazi: ReadonlyArray<{ readonly kod: string; readonly slugTr: string }>
 }
 
 function duzle(dugumler: readonly KategoriDugumu[]): KategoriDugumu[] {
@@ -67,6 +70,7 @@ export async function yayinKumeleriniOku(supabase: SupabaseClient<Database>): Pr
   const markalar = await markaListesi(supabase)
   const mahaller = await mahalListesi(supabase)
   const modeller = await yayindakiModelAdresleri(supabase)
+  const yazilar = await yaziOzetleri(supabase)
 
   // Sayfasız başlık düğümleri (`baslik = true`) kategori sayfası değildir (`kategoriGetir` bulmaz).
   const kategoriler = duzle(agac).filter((k) => !k.baslik)
@@ -89,5 +93,9 @@ export async function yayinKumeleriniOku(supabase: SupabaseClient<Database>): Pr
     urun,
     marka: [...new Set(markalar.map((m) => m.slug))].sort(),
     uygulama: [...new Set(mahaller.map((m) => m.kod))].sort(),
+    yazi: yazilar
+      .filter((y) => y.slug_tr.trim() !== '')
+      .map((y) => ({ kod: y.kod, slugTr: y.slug_tr }))
+      .sort((a, b) => (a.kod < b.kod ? -1 : a.kod > b.kod ? 1 : 0)),
   }
 }

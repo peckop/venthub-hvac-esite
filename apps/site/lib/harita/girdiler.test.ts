@@ -30,10 +30,14 @@ function tamKume(): YayinKumeleri {
     urun: dilKumesi('urun'),
     marka: ROTA_TABLOSU.filter((k) => k.tur === 'marka').flatMap((k) => parca(k, 'tr') ?? []),
     uygulama: ROTA_TABLOSU.filter((k) => k.tur === 'uygulama' && k.yonlenir === undefined).map((k) => k.kimlik),
+    yazi: ROTA_TABLOSU.filter((k) => k.tur === 'rehber' && k.yonlenir === undefined).flatMap((k) => {
+      const slugTr = parca(k, 'tr')
+      return slugTr === null ? [] : [{ kod: k.kimlik, slugTr }]
+    }),
   }
 }
 
-const BOS: YayinKumeleri = { kategori: { tr: [], en: [] }, aile: { tr: [], en: [] }, aileSayfa: { tr: [], en: [] }, urun: { tr: [], en: [] }, marka: [], uygulama: [] }
+const BOS: YayinKumeleri = { kategori: { tr: [], en: [] }, aile: { tr: [], en: [] }, aileSayfa: { tr: [], en: [] }, urun: { tr: [], en: [] }, marka: [], uygulama: [], yazi: [] }
 
 const tumUrller = (k: YayinKumeleri): string[] => haritaGirdileri(k, KOK).flatMap((g) => DILLER.flatMap((d) => g.diller[d] ?? []))
 
@@ -85,8 +89,29 @@ describe('haritaGirdileri', () => {
       expect(hedef, yol).not.toBeNull()
       const kayit = ROTA_TABLOSU.find((k) => k.tur === hedef?.tur && k.kimlik === hedef?.kimlik)
       expect(kayit?.yonlenir, `${yol} yönleniyor`).toBeUndefined()
-      expect(['rehber'], `${yol} rehber`).not.toContain(hedef?.tur)
     }
+  })
+
+  it('rehber yazıları yayındaki yazı kümesinden girer: yalnız TR, tek dilli, hreflang yok, yayında olmayan yazı yok', () => {
+    const yazilar = tamKume().yazi
+    expect(yazilar.length).toBeGreaterThan(0)
+    const yazi = yazilar[0] as { kod: string; slugTr: string }
+    const girdiler = haritaGirdileri({ ...BOS, yazi: [yazi] }, KOK)
+    const yaziGirdileri = girdiler.filter((g) => adresCoz(g.url.slice(KOK.length))?.tur === 'rehber')
+    expect(yaziGirdileri).toHaveLength(1)
+    const g = yaziGirdileri[0]
+    expect(Object.keys(g?.diller ?? {})).toEqual(['tr'])
+    expect(adresCoz((g?.url ?? '').slice(KOK.length))?.kimlik).toBe(yazi.kod)
+    expect(g?.url.startsWith(`${KOK}/tr/bilgi-merkezi/`)).toBe(true)
+    expect(haritaGirdileri(BOS, KOK).some((x) => adresCoz(x.url.slice(KOK.length))?.tur === 'rehber')).toBe(false)
+    const tam = haritaGirdileri(tamKume(), KOK).filter((x) => adresCoz(x.url.slice(KOK.length))?.tur === 'rehber')
+    expect(tam).toHaveLength(yazilar.length)
+  })
+
+  it('boş slug ya da aynı adrese düşen yazı haritayı bozmaz', () => {
+    const yazi = tamKume().yazi[0] as { kod: string; slugTr: string }
+    const g = haritaGirdileri({ ...BOS, yazi: [yazi, yazi, { kod: 'bos', slugTr: '' }] }, KOK).filter((x) => adresCoz(x.url.slice(KOK.length))?.tur === 'rehber')
+    expect(g).toHaveLength(1)
   })
 
   it('kümede olmayan slug haritaya girmez: yayındaki tek model kalır', () => {

@@ -14,7 +14,7 @@ import { haritaXml } from './xml'
  *  - DERLEMEDE ÜRETİLMEZ: rota `dynamic = 'force-dynamic'` (route.ts); canlı veritabanını okuyan derleme yükü artmaz (URN-248 dersi). İlk istekte üretilir.
  *  - ÖNBELLEK: `unstable_cache`, anahtarda kiracı ve sitenin adres kökü (kural 12), 6 saat (eski sitenin `sitemap.ts`i ile aynı), tek etiket
  *    (`vh-site-haritasi`, elle `revalidateTag` ile düşürülebilir). Hata önbelleğe YAZILMAZ (`unstable_cache` fırlatanı yazmaz).
- *  - YARIM HARİTA SAKLANMAZ: kategori, seri ya da model kümesi boşsa üretim FIRLATIR (boş katalog bu sitede bir okuma kaybıdır, gerçek durum değil);
+ *  - YARIM HARİTA SAKLANMAZ: kategori, seri, model ya da rehber yazısı kümesi boşsa üretim FIRLATIR (boş katalog bu sitede bir okuma kaybıdır, gerçek durum değil);
  *    fırlayan sonuç ne önbelleğe ne son iyi haritaya yazılır.
  *  - SON İYİ HARİTA: üretim başarılıysa süreç belleğinde tutulur; sonraki üretim düşerse (veritabanı, ağ) o sunulur. Hiç iyi harita yoksa hata
  *    YÜKSELİR (route 503 verir; arama motoru eski haritasını korur, "boş 200" ise haritayı silmiş sayardı). Süreç yeniden başlayınca bellek boşalır;
@@ -32,13 +32,13 @@ export function sonIyiHaritayiSifirla(): void {
 
 /** Yarım ya da boş okuma haritaya dönüşmez (yukarıdaki üçüncü madde). */
 function kumelerTamMi(k: YayinKumeleri): boolean {
-  return k.kategori.tr.length > 0 && k.aile.tr.length > 0 && k.urun.tr.length > 0
+  return k.kategori.tr.length > 0 && k.aile.tr.length > 0 && k.urun.tr.length > 0 && k.yazi.length > 0
 }
 
 /** Okuma + kesişim + XML; yarım okumada fırlatır. Önbellek ve son iyi harita DIŞARIDA (`haritaXmlYukle`). */
 export async function haritaXmlUret(supabase: SupabaseClient<Database>, kok: string): Promise<string> {
   const kumeler = await yayinKumeleriniOku(supabase)
-  if (!kumelerTamMi(kumeler)) throw new Error('site haritası: katalog okuması boş ya da yarım (kategori, seri ve model kümeleri dolu olmalı); harita saklanmadı')
+  if (!kumelerTamMi(kumeler)) throw new Error('site haritası: katalog okuması boş ya da yarım (kategori, seri, model ve rehber yazısı kümeleri dolu olmalı); harita saklanmadı')
   return haritaXml(haritaGirdileri(kumeler, kok))
 }
 

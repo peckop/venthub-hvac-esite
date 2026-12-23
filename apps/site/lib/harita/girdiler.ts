@@ -1,5 +1,6 @@
 import { DILLER, type Dil } from '@/lib/dil'
 import { ROTA_TABLOSU, adresParcala, kayitAdresi, type RotaKaydi } from '@/lib/rota'
+import { yaziAdresi } from '@/lib/yazi/adres'
 import type { YayinKumeleri } from './kumeler'
 
 /**
@@ -12,7 +13,8 @@ import type { YayinKumeleri } from './kumeler'
  *  2. Kök sayfalar (`kok`): ürünler, markalar, uygulama alanları, bilgi merkezi.
  *  3. Sabit sayfalar: YALNIZ `SABIT_SAYFALAR` listesindekiler (sayfası bugün çizilenler). Tohumda `noindex` ya da `sitemap: false` olan sabit (teklif, sepet,
  *     ödeme, karşılaştır, hesap, arama, auth) listede bulunamaz; bu iki koşul `girdiler.test.ts`te her liste girdisi için ölçülür.
- *  4. Rehber yazısı (`rehber`) yok: yazı sayfası bu rotada çizilmez (`SAYFA_TURLERI`'nde yok).
+ *  4. Rehber yazısı: tablodaki `rehber` kaydından DEĞİL, yayındaki yazı kümesinden (`k.yazi`) eklenir; sayfa yalnız TR'de açılır (EN yazı rotası yok),
+ *     girdi tek dillidir.
  *  5. Ana sayfa (`/tr`, `/en`) tabloda kaydı olmayan kök adrestir; elle eklenir.
  *
  * Dil başına karar: bir adres yalnız o dilin sayfası yayındaysa o dilin girdisine yazılır; `alternates` yalnız GİRMİŞ dillerin adreslerini taşır
@@ -101,6 +103,14 @@ export function haritaGirdileri(k: YayinKumeleri, kok: string, tablo: readonly R
       if (adres !== null && dilGirer(kayit, dil, adres, k)) adresler[dil] = adres
     }
     const g = girdi(kok, adresler)
+    if (g !== null) cikti.push(g)
+  }
+  const gorulen = new Set<string>()
+  for (const y of k.yazi) {
+    const adres = yaziAdresi(y.kod, y.slugTr, 'tr')
+    if (adres === null || gorulen.has(adres)) continue
+    gorulen.add(adres)
+    const g = girdi(kok, { tr: adres })
     if (g !== null) cikti.push(g)
   }
   return [...cikti.slice(0, 1), ...cikti.slice(1).sort((a, b) => (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))]
