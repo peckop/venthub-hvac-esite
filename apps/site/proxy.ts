@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { MOBIL_ISARET_BASLIGI, mobilIstekMi, varyantAcikMi, varyantKapsamindaMi } from '@/lib/mobil-istek'
+import { BILINMEYEN_ISARET_BASLIGI } from '@/lib/bilinmeyen-adres'
 import { dilYaniti } from '@/lib/proxy-dil'
 import { oturumuYenile } from '@/lib/yetki/oturum-yenile'
 
@@ -30,12 +31,20 @@ export const config = {
  * taşır: ara önbellek telefonla masaüstünü karıştırmaz. Bot ve tablet masaüstü kalır (`lib/mobil-istek.ts`). `VENTHUB_MOBIL_VARYANT=0` kapatır.
  * `istekle`: oturum çerezi yenilendiyse `next({ request })` ile aynı istek ilerletilir.
  */
-function varyantGecisi(request: NextRequest, istekle: boolean): () => NextResponse {
-  return () => {
+function varyantGecisi(request: NextRequest, istekle: boolean): (bilinmeyen?: boolean) => NextResponse {
+  return (bilinmeyen = false) => {
     const yol = request.nextUrl.pathname
     // İstemciden gelen işaret başlığı HER ZAMAN silinir: telefon kararı yalnız buradan verilir (sahtecilik yok).
     const basliklar = new Headers(request.headers)
     basliklar.delete(MOBIL_ISARET_BASLIGI)
+    basliklar.delete(BILINMEYEN_ISARET_BASLIGI)
+    // Bilinmeyen katalog adresi (ALT-375): işaret konur, telefon varyantı atlanır (masaüstü ilk çizimli 404 sayfası), yanıt dizine girmez.
+    if (bilinmeyen) {
+      basliklar.set(BILINMEYEN_ISARET_BASLIGI, '1')
+      const bilinmeyenYanit = NextResponse.next({ request: { headers: basliklar } })
+      bilinmeyenYanit.headers.set('X-Robots-Tag', 'noindex')
+      return bilinmeyenYanit
+    }
     if (!varyantAcikMi() || !varyantKapsamindaMi(yol)) {
       return istekle ? NextResponse.next({ request: { headers: basliklar } }) : NextResponse.next()
     }
