@@ -381,10 +381,25 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           onSaklaGeri={liste?.onSaklaGeri}
           onSaklaSil={liste?.onSaklaSil}
           onPaylas={liste?.onPaylas}
-          onAc={liste?.onAc}
+          // URN-353 TL-22 (prototip bundle.js:52585-52612): önce panel kapanır, sonra ürün sayfasına gidilir.
+          onAc={
+            liste?.onAc
+              ? (sku) => {
+                  setListeAcik(false)
+                  liste.onAc?.(sku)
+                }
+              : undefined
+          }
           // Satış kipinde talep panelde tamamlanmaz (DS SiteShell ile aynı).
           onGonder={bant.kip === 'satis' ? undefined : liste?.onGonder}
-          onTamamla={liste?.onTamamla}
+          onTamamla={
+            liste?.onTamamla
+              ? () => {
+                  setListeAcik(false)
+                  liste.onTamamla?.()
+                }
+              : undefined
+          }
           gonderimUyari={liste?.gonderimKapali ? bant.metin['teklifIste.hata-kapali'] : undefined}
           nasil={{
             baslik: bant.metin['t.nasil-calisir'] ?? '',
@@ -394,8 +409,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
             ...(bant.metin['ds.duyuru-teklif'] ? { not: bant.metin['ds.duyuru-teklif'] } : {}),
           }}
           iller={liste?.iller}
-          // Depo vermezse aydınlatma metni yeni sekmede açılır (form kaybolmaz).
-          onKvkk={liste?.onKvkk ?? (() => window.open(bant.adresler?.kvkk, '_blank', 'noopener'))}
+          // Depo vermezse aydınlatma metni yeni sekmede açılır (form kaybolmaz); adres de yoksa (TL-43) bağlantı işlevsiz kalır, boş sekme açılmaz.
+          onKvkk={liste?.onKvkk ?? (bant.adresler?.kvkk ? () => window.open(bant.adresler?.kvkk, '_blank', 'noopener') : undefined)}
           bilgi={liste?.bilgi}
         />
       ) : null}
