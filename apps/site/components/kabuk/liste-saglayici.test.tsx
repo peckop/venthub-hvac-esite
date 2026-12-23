@@ -9,7 +9,7 @@ import { sozluk } from '@/i18n'
 import { ListeBaglam, type ListeyeEklenecek } from '../ds/shell/KiyasBaglam'
 import { QuotePanel, type QuotePanelUrun } from '../ds/shell/QuotePanel'
 import { SiteShell as DsSiteShell } from '../ds/shell/SiteShell'
-import { BANT_ANAHTARLARI } from './bant-menu'
+import { BANT_ANAHTARLARI, NASIL_ADIM_ANAHTARLARI } from './bant-menu'
 import { bantAyariDilden } from './dilden-metin'
 import { KabukListesiSaglayici, SiteShell, type KabukListesi } from './index'
 
@@ -176,7 +176,8 @@ describe('KabukListesiSaglayici', () => {
     fireEvent.click(dugme)
     const kart = panel().querySelector('[data-qp-nasil]')
     expect(kart).toBeTruthy()
-    for (const anahtar of ['ds.nasil-1-ne', 'ds.nasil-2-ne', 'ds.nasil-3-ne', 'ds.duyuru-teklif'] as const) expect(kart?.textContent).toContain(s[anahtar])
+    for (const anahtar of [...NASIL_ADIM_ANAHTARLARI, 'ds.duyuru-teklif'] as const) expect(kart?.textContent).toContain(s[anahtar])
+    for (const eski of ['ds.nasil-1-ne', 'ds.nasil-2-ne', 'ds.nasil-3-ne'] as const) expect(kart?.textContent).not.toContain(s[eski])
     sizmaYok()
   })
 

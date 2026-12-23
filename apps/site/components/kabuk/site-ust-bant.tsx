@@ -15,6 +15,7 @@ import {
   ALT_SUTUNLAR,
   IKINCI_SAG,
   IKINCI_SIRA,
+  NASIL_ADIM_ANAHTARLARI,
   TAM_MENU_ONCE,
   TAM_MENU_SONRA,
   YASAL,
@@ -388,7 +389,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           nasil={{
             baslik: bant.metin['t.nasil-calisir'] ?? '',
             /* Satış kipinde panel bu bloğu çizmez (DS); adımlar teklif kipinindir. */
-            adimlar: ['ds.nasil-1-ne', 'ds.nasil-2-ne', 'ds.nasil-3-ne'].map((anahtar) => bant.metin[anahtar] ?? ''),
+            adimlar: NASIL_ADIM_ANAHTARLARI.map((anahtar) => bant.metin[anahtar] ?? ''),
             /* "1 iş günü" cümlesi prototipteki gibi (kaynaksız; veri-Recep, STS-51 PR gövdesinde not). */
             ...(bant.metin['ds.duyuru-teklif'] ? { not: bant.metin['ds.duyuru-teklif'] } : {}),
           }}
