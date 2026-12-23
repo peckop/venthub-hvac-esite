@@ -52,6 +52,7 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'hf.son',
   'hf.kargo',
   'hf.kargo-izle',
+  'hs.sip-destek',
   'ck.d-odeme',
   'ck.d-hazir',
   'js.Kargoda',

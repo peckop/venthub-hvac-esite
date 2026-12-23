@@ -63,3 +63,25 @@ export function siparisTutari(tutar: number, paraBirimi: string, dil: Dil): stri
     return `${tutar.toLocaleString(yerel, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${paraBirimi}`
   }
 }
+
+/** Destek sayfasının bağlam değerlerinin sınırı ve kalıpları (`[bolum]/_bilesen/destek-istek.ts`: `?siparis=` harf, rakam, tire; `?model=` kimlik karakterleri; en çok 40). */
+const DESTEK_EN_UZUN = 40
+const DESTEK_SIPARIS_KALIBI = /^[A-Za-z0-9][A-Za-z0-9-]*$/
+const DESTEK_MODEL_KALIBI = /^[A-Za-z0-9][A-Za-z0-9._\-/#]*$/
+
+/**
+ * "Bu sipariş için destek" bağlantısı (prototip `hs.sip-destek`: destek sayfasına `model` = ilk kalemin kodu ve `siparis` = sipariş numarası taşır).
+ * Adrese KULLANICIYA GÖRÜNEN sipariş numarası gider (`order_number`), veritabanı kimliği (`id`) değil. Destek sayfası kalıba uymayan değeri sessizce atar;
+ * burada da aynı kalıpla elenir (uymayan parametre hiç yazılmaz, bağlantı yine destek sayfasına gider). Adres yoksa `null` (bağlantı çizilmez).
+ */
+export function siparisDestekAdresi(destekHref: string | null | undefined, siparisNo: string, ilkKalemKodu: string | null): string | null {
+  if (destekHref === null || destekHref === undefined || destekHref === '') return null
+  const uygun = (deger: string | null, kalip: RegExp): string | null => {
+    const d = deger?.trim() ?? ''
+    return d !== '' && d.length <= DESTEK_EN_UZUN && kalip.test(d) ? d : null
+  }
+  const model = uygun(ilkKalemKodu, DESTEK_MODEL_KALIBI)
+  const siparis = uygun(siparisNo, DESTEK_SIPARIS_KALIBI)
+  const sorgu = [model === null ? null : `model=${encodeURIComponent(model)}`, siparis === null ? null : `siparis=${encodeURIComponent(siparis)}`].filter((p) => p !== null)
+  return sorgu.length === 0 ? destekHref : `${destekHref}?${sorgu.join('&')}`
+}

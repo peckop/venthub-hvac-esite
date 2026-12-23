@@ -231,7 +231,7 @@ describe('hesap rotası · başarı', () => {
       expect(db.cagrilar.find((k) => k.tablo === 'venthub_order_items')?.suzgecler).toContainEqual({ tur: 'in', kolon: 'order_id', deger: ['o-1'] })
     })
 
-    it('Siparişlerim sekmesi dolu: satır başlığı "no tarih · durum · toplam"; kalem, adres, kargo ve "Kargoyu izle"; fatura, tekrar ve destek düğmesi YOK', async () => {
+    it('Siparişlerim sekmesi dolu: satır başlığı "no tarih · durum · toplam"; kalem, adres, kargo ve "Kargoyu izle"; "Bu sipariş için destek" sipariş no ile; fatura ve tekrar düğmesi YOK', async () => {
       istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], [], { siparisler: [SIPARIS], kalemler: [KALEM] }) }).istemci)
       await ciz('tr', 'siparisler')
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Siparişlerim')
@@ -249,7 +249,10 @@ describe('hesap rotası · başarı', () => {
       const izle = within(kart).getByRole('link', { name: T('hf.kargo-izle') })
       expect(izle.getAttribute('href')).toBe('https://kargo.example.test/izle/123456')
       expect(izle.getAttribute('rel')).toBe('noopener noreferrer')
-      for (const yok of ['hf.fatura-indir', 'hf.tekrar', 'hs.sip-destek']) expect(kart.textContent).not.toContain(T(yok))
+      // "Bu sipariş için destek" (prototip hs.sip-destek): destek sayfasına, kullanıcıya görünen sipariş no ve ilk kalemin koduyla; veritabanı kimliği adreste YOK.
+      const destek = within(kart).getByRole('link', { name: T('hs.sip-destek') })
+      expect(destek.getAttribute('href')).toBe('/tr/destek?model=SKU-1&siparis=W-1001')
+      for (const yok of ['hf.fatura-indir', 'hf.tekrar']) expect(kart.textContent).not.toContain(T(yok))
     })
 
     it('sipariş yok: sayı 0, "Son siparişiniz" çizilmez, sekme boş durum der', async () => {
