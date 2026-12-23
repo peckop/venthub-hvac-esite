@@ -1,4 +1,5 @@
 import { rotaAdresi } from '@/lib/rota'
+import { gunluk } from '@/lib/tazeleme/gunluk'
 
 import { CALLBACK_HATA_BAGLANTI, CALLBACK_HATA_PARAMETRESI } from './auth-sozlesmesi'
 import { guvenliHedef } from './istek-kapisi'
@@ -74,7 +75,12 @@ export async function callbackIsle(girdi: CallbackGirdisi): Promise<CallbackSonu
   if (sonuc.data.redirectType === 'recovery') {
     const hedef = rotaAdresi('sabit', 'sifre-yenile', dil) ?? `/${dil}/auth/reset-password`
     const deger = kurtarmaIsaretiUret({ kullaniciKimligi: kullanici.id, anahtar: isaretAnahtari(girdi.isaretAnahtariHam), simdiMs: girdi.simdiMs })
-    return deger === null ? { tur: 'kurtarma', hedef } : { tur: 'kurtarma', hedef, isaret: { deger, omurSn: KURTARMA_OMRU_SN } }
+    if (deger === null) {
+      // Anahtar yok ya da kısa (fail-closed): oturum kurulur ama şifre yenileme hep "süresi dolmuş" der; sebebi günlükte görünür olsun (sır yok).
+      gunluk('uyari', 'auth-callback-isaret-uretilemedi')
+      return { tur: 'kurtarma', hedef }
+    }
+    return { tur: 'kurtarma', hedef, isaret: { deger, omurSn: KURTARMA_OMRU_SN } }
   }
   return { tur: 'giris', hedef: guvenliHedef(girdi.sorgu.get('next'), dil) }
 }

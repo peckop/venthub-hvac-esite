@@ -59,6 +59,7 @@ function kur(ek: Partial<EylemBagimliliklari> = {}, baslangicCerezleri: Cerez[] 
   let kurtarmaSilme = 0
   const bag: EylemBagimliliklari = {
     istemci: () => istemciKur(kavanoz),
+    yazilanCerezAdlari: () => new Set(kavanoz.yazimlar.filter((c) => c.value !== '' && c.options?.['maxAge'] !== 0).map((c) => c.name)),
     basliklar: new Headers({ 'x-real-ip': ip, origin: KOK }),
     siteKoku: KOK,
     supabaseUrl: SUPABASE_URL,
@@ -197,19 +198,20 @@ describe('giriş', () => {
     expect(await girisYap(form(), kur({}, [], '203.0.113.99').bag)).toMatchObject({ durum: { kod: 'giris' } })
   })
 
-  it('oturum sabitleme: var olan oturum çerezleri GoTrue çağrısından ÖNCE silinir', async () => {
-    const t = kur({}, oturumCerezi())
-    let silmeSirasi = -1
-    let istekSirasi = -1
-    let sira = 0
-    sahteAgKur(() => {
-      istekSirasi = sira++
-      return basari()
-    })
-    const bag: EylemBagimliliklari = { ...t.bag, cerezleriSil: (adlar) => { silmeSirasi = sira++; t.silinenler.push([...adlar]) } }
-    await girisYap(form(), bag)
-    expect(t.silinenler).toEqual([[OTURUM_ANAHTARI]])
-    expect(silmeSirasi).toBeLessThan(istekSirasi)
+  it('oturum sabitleme: başarılı girişte eski oturum çerezlerinden yeni oturumun YAZMADIKLARI silinir, yazılanların üzerine yazılır', async () => {
+    const t = kur({}, [...oturumCerezi(), { name: `${OTURUM_ANAHTARI}.7`, value: 'eski-parca', options: {} }])
+    sahteAgKur(() => basari())
+    await girisYap(form(), t.bag)
+    expect(t.silinenler).toEqual([[`${OTURUM_ANAHTARI}.7`]])
+  })
+
+  it('yanlış şifre ya da Auth arızası var olan oturumu DÜŞÜRMEZ (çerez silinmez)', async () => {
+    for (const yanit of [gotrueHatasi(400, 'invalid_credentials'), gotrueHatasi(500, 'unexpected_failure')]) {
+      const t = kur({}, oturumCerezi())
+      sahteAgKur(() => yanit)
+      await girisYap(form(), t.bag)
+      expect(t.silinenler).toEqual([])
+    }
   })
 
   it('şifre günlüğe, hata sonucuna ve ağ yoluna e-posta dışında yazılmaz; günlük çağrılarında e-posta/şifre yok', async () => {
@@ -244,6 +246,15 @@ describe('şifremi unuttum', () => {
     const cagri = ag.cagrilar.find((c) => recover(c.adres))
     const redirectTo = new URL(cagri?.adres ?? '').searchParams.get('redirect_to')
     expect(redirectTo).toBe(`${KOK}/auth/callback?dil=en`)
+  })
+
+  it('istemci SİLMESİZ çerez deposuyla istenir (hata hâlinde doğrulayıcı çerez silmesi yanıta sızmaz; hesap varlığı Set-Cookie ile sızmaz)', async () => {
+    const secenekler: unknown[] = []
+    const t = kur()
+    const temel = t.bag.istemci
+    sahteAgKur(() => gotrueHatasi(429, 'over_email_send_rate_limit'))
+    await sifremiUnuttum(form(), { ...t.bag, istemci: (s) => (secenekler.push(s), temel(s)) })
+    expect(secenekler).toEqual([{ silmesiz: true }])
   })
 
   it('PKCE doğrulayıcı çerezi yazılır (aynı tarayıcıda açılmalı sınırı)', async () => {
@@ -297,6 +308,28 @@ describe('şifre yenile', () => {
     const kapanislar = a.cagrilar.filter((c) => c.adres.includes('/logout')).map((c) => new URL(c.adres).searchParams.get('scope'))
     expect(kapanislar).toEqual(['others', 'local'])
     expect(t.kurtarmaSilindi()).toBe(1)
+  })
+
+  it('kullanıcı doğrulaması geçici arızada (5xx) işaret SİLİNMEZ: `sunucu`, aynı bağlantıyla yeniden denenir; kesin retle silinir', async () => {
+    for (const [yanit, beklenen, silinir] of [
+      [gotrueHatasi(503, 'unexpected_failure'), HATA('sunucu'), 0],
+      [gotrueHatasi(401, 'bad_jwt'), HATA('suresi'), 1],
+    ] as const) {
+      sahteAgKur((adres) => (adres.endsWith('/user') ? yanit : new Response(null, { status: 204 })))
+      const t = hazir()
+      expect(await sifreYenile(form(), t.bag)).toEqual(beklenen)
+      expect(t.kurtarmaSilindi()).toBe(silinir)
+    }
+  })
+
+  it('yerel oturum kapatma hatası da günlüğe yazılır (sessiz değil)', async () => {
+    sahteAgKur((adres, _g, yontem) => {
+      if (adres.endsWith('/user')) return yontem === 'GET' ? oturumSonrasiYaniti() : oturumSonrasiYaniti()
+      if (adres.includes('/logout')) return new URL(adres).searchParams.get('scope') === 'local' ? gotrueHatasi(500, 'unexpected_failure') : new Response(null, { status: 204 })
+      return gotrueHatasi(404, 'beklenmedik')
+    })
+    expect(await sifreYenile(form(), hazir().bag)).toEqual({ tur: 'durum', durum: { durum: 'basari' } })
+    expect(vi.mocked(gunluk).mock.calls.some((c) => c[1] === 'auth-sifre-yenile-yerel-oturum-kapanmadi')).toBe(true)
   })
 
   it('tek kullanımlık: başarıdan sonra aynı işaretle ikinci deneme `suresi`', async () => {

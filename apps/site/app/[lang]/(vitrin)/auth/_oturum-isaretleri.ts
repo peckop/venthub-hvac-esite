@@ -1,31 +1,16 @@
 /**
- * Giriş ekranlarının sunucuda okuduğu işaretler (STS-57); gerçek kaynakları ALTYAPI'dadır (ALT-371), bu dosya dürüst yer tutucudur.
- * ALTYAPI gerçeklerini getirince yalnız bu dosyanın gövdesi (ve `_eylem-baglama.ts`) değişir. Ayrı dosyadır çünkü
- * `_eylem-baglama.ts` 'use server'dır ve yalnız asenkron eylem dışa aktarabilir.
+ * Giriş ekranlarının sunucuda okuduğu işaretler (STS-57; ALT-371 aşama 2b'de bağlandı). Gerçek kaynak `lib/yetki/oturum-isaretleri.ts`'tir
+ * (çerez/ortam okuyan saf çekirdekler testli); bu dosya ekranların içe aktardığı adı korur. Ayrı dosyadır çünkü `_eylem-baglama.ts`
+ * 'use server'dır ve yalnız asenkron eylem dışa aktarabilir.
  *
- * - `googleAcikMi`: Google sağlayıcısı açık VE eylem bağlı mı. Eylem bağlı olmadığı için `false`: düğme ÇİZİLMEZ.
- * - `kurtarmaIsaretiVarMi`: istekte geçerli, tek kullanımlık kurtarma işareti var mı. `false` ise şifre yenile ekranı
- *   "bağlantının süresi dolmuş" hâlini çizer ve form hiç çizilmez.
- * - `oturumVarMi`: oturum var mı (şimdilik hiçbir ekran bunu kullanmaz; ALTYAPI bağlantısı için ayrılmıştır).
+ * - `googleAcikMi`: Google sağlayıcısı açık mı (`AUTH_GOOGLE_ACIK=1`; varsayılan KAPALI, KVKK adımı gelmeden açılmaz).
+ * - `kurtarmaIsaretiVarMi`: istekte geçerli (imzalı, süresi dolmamış) kurtarma işareti VE kurtarma oturumu var mı.
+ * - `oturumVarMi`: çerezde okunabilir bir oturum var mı (yalnız ipucu; yetki kararı değildir).
  *
  * Üçü de çerez, kimlik ya da e-posta döndürmez; yalnız evet/hayır.
  */
 
-/**
- * Kurtarma (şifre yenileme) ucu bağlı mı. ALTYAPI ucu getirene dek `false`: şifre yenile ekranı "şu an açılamıyor" der ve form çizilmez.
- * `true` olunca `kurtarmaIsaretiVarMi()` anlam kazanır: işaret yoksa "bağlantının süresi dolmuş" hâli. (Ucu yokken "süresi dolmuş" demek
- * yanlıştır: bağlantı geçerli olabilir.)
- */
-export const KURTARMA_UCU_BAGLI = false
+/** Kurtarma (şifre yenileme) ucu bağlı: `/auth/callback` işareti üretir, `sifreYenile` eylemi tüketir. */
+export const KURTARMA_UCU_BAGLI = true
 
-export function googleAcikMi(): boolean {
-  return false
-}
-
-export async function kurtarmaIsaretiVarMi(): Promise<boolean> {
-  return false
-}
-
-export async function oturumVarMi(): Promise<boolean> {
-  return false
-}
+export { googleAcikMi, kurtarmaIsaretiVarMi, oturumVarMi } from '@/lib/yetki/oturum-isaretleri'

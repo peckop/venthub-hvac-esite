@@ -4,7 +4,7 @@ import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import { siteKoku } from '@/lib/rota/site-koku'
-import { supabaseAuthIstemcisi } from '@/lib/supabase/auth-istemcisi'
+import { silmesiz, supabaseAuthIstemcisi } from '@/lib/supabase/auth-istemcisi'
 import {
   dilBelirle,
   girisYap,
@@ -50,14 +50,21 @@ async function bagimliliklar(): Promise<EylemBagimliliklari> {
   const basliklar = await headers()
   const kok = siteKoku()
   const anahtar = oturumCerezAnahtari(process.env.NEXT_PUBLIC_SUPABASE_URL)
+  const yazilan = new Set<string>()
   return {
-    istemci: () =>
-      supabaseAuthIstemcisi({
+    yazilanCerezAdlari: () => yazilan,
+    istemci: (secenek) => {
+      const depo = {
         getAll: () => cerezler.getAll().map((c) => ({ name: c.name, value: c.value })),
-        setAll: (liste) => {
-          for (const { name, value, options } of liste) cerezler.set(name, value, options)
+        setAll: (liste: { name: string; value: string; options: Record<string, unknown> }[]) => {
+          for (const { name, value, options } of liste) {
+            cerezler.set(name, value, options)
+            if (value !== '' && options.maxAge !== 0) yazilan.add(name)
+          }
         },
-      }),
+      }
+      return supabaseAuthIstemcisi(secenek?.silmesiz === true ? silmesiz(depo) : depo)
+    },
     basliklar,
     siteKoku: kok,
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,

@@ -58,7 +58,9 @@ export interface AuthIstemcisi {
 
 export interface EylemBagimliliklari {
   /** Ortam eksikse fırlatır (eylem `sunucu` döner). */
-  istemci(): AuthIstemcisi
+  istemci(secenek?: { readonly silmesiz?: boolean }): AuthIstemcisi
+  /** İstemcinin bu istekte YAZDIĞI çerez adları (girişte, eski oturum çerezlerinden hangilerinin yenilendiğini ayırmak için). */
+  readonly yazilanCerezAdlari?: () => ReadonlySet<string>
   readonly basliklar: Headers
   readonly siteKoku: string
   readonly supabaseUrl: string | undefined
@@ -170,9 +172,6 @@ export async function girisYap(form: FormDegerleri, bag: EylemBagimliliklari): P
   } catch {
     return durum(hata('sunucu'))
   }
-  // Oturum sabitlemeye karşı: girişten önce var olan oturum çerezleri (önceden yerleştirilmiş olabilir) silinir.
-  bag.cerezleriSil(bag.oturumCerezAdlari)
-
   let sonuc: 'basari' | 'giris' | 'sunucu'
   try {
     const yanit = await istemci.auth.signInWithPassword({ email: eposta, password: form.sifre })
@@ -183,6 +182,11 @@ export async function girisYap(form: FormDegerleri, bag: EylemBagimliliklari): P
   }
   await sureTabani(basla, bag)
   if (sonuc !== 'basari') return durum(hata(sonuc))
+  // Oturum sabitlemeye karşı: girişten ÖNCE var olan (önceden yerleştirilmiş olabilir) oturum çerezlerinden yeni oturumun YAZMADIKLARI silinir;
+  // yazılanların üzerine yeni değer yazıldı. Silme yalnız BAŞARIDA yapılır: yanlış şifre ya da Auth arızası var olan oturumu düşürmez.
+  const yazilan = bag.yazilanCerezAdlari?.() ?? new Set<string>()
+  const eskiler = bag.oturumCerezAdlari.filter((ad) => !yazilan.has(ad))
+  if (eskiler.length > 0) bag.cerezleriSil(eskiler)
   bag.kurtarmaCereziniSil()
   return { tur: 'yonlendir', hedef: guvenliHedef(form.next, bag.dil) }
 }
@@ -195,7 +199,10 @@ export async function sifremiUnuttum(form: FormDegerleri, bag: EylemBagimlilikla
   const basla = bag.simdiMs()
   let istemci: AuthIstemcisi
   try {
-    istemci = bag.istemci()
+    // `silmesiz`: SDK doğrulayıcı çerezini YAZAR, Auth hata dönerse (ör. aynı e-postaya 60 sn içinde ikinci istek: 429, yalnız var
+    // olan hesapta) aynı çerezi SİLER. Yanıt çerezleri hesap varlığını sızdırmasın diye yalnız yazımlar uygulanır, silmeler yok sayılır: var olan ve
+    // olmayan hesap, ilk ve ikinci istek AYNI `Set-Cookie` kümesini döner.
+    istemci = bag.istemci({ silmesiz: true })
   } catch {
     return durum(hata('sunucu'))
   }
@@ -231,8 +238,10 @@ export async function sifreYenile(form: FormDegerleri, bag: EylemBagimliliklari)
     // Kurtarma oturumunun sahibi, işaretin bağlı olduğu kullanıcı olmalı (başka oturumla işaret taşınamaz).
     const kullanici = await istemci.auth.getUser()
     if (kullanici.error || kullanici.data?.user?.id !== isaret.kullaniciKimligi) {
+      // Geçici arıza (5xx/zaman aşımı): işaret SİLİNMEZ, kullanıcı aynı bağlantıyla yeniden dener. Kesin ret ya da kimlik uyuşmazlığında silinir.
+      if (arizaMi(kullanici.error)) return durum(hata('sunucu'))
       bag.kurtarmaCereziniSil()
-      return durum(hata(arizaMi(kullanici.error) ? 'sunucu' : 'suresi'))
+      return durum(hata('suresi'))
     }
     const { error } = await istemci.auth.updateUser({ password: form.sifre })
     if (error) {
@@ -252,7 +261,8 @@ export async function sifreYenile(form: FormDegerleri, bag: EylemBagimliliklari)
   try {
     const diger = await istemci.auth.signOut({ scope: 'others' })
     if (diger.error) gunluk('uyari', 'auth-sifre-yenile-diger-oturumlar-kapanmadi', { kod: hataKodu(diger.error) })
-    await istemci.auth.signOut({ scope: 'local' })
+    const yerel = await istemci.auth.signOut({ scope: 'local' })
+    if (yerel.error) gunluk('uyari', 'auth-sifre-yenile-yerel-oturum-kapanmadi', { kod: hataKodu(yerel.error) })
   } catch {
     gunluk('uyari', 'auth-sifre-yenile-oturum-kapatma-istisnasi')
   }

@@ -1,6 +1,10 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@/lib/tazeleme/gunluk', () => ({ gunluk: vi.fn() }))
+
+import { gunluk } from '@/lib/tazeleme/gunluk'
+
 import { callbackIsle, type CallbackIstemcisi } from './callback'
 import { isaretAnahtari, kurtarmaIsaretiDogrula } from './kurtarma-isareti'
 import {
@@ -79,6 +83,8 @@ describe('callback: başarı', () => {
       const { sonuc } = await calistir('code=k', kavanoz, oturumYaniti, ham)
       expect(sonuc.tur).toBe('kurtarma')
       expect(sonuc.isaret).toBeUndefined()
+      // Sessiz değil: sebep günlüğe düşer (sır içermez).
+      expect(vi.mocked(gunluk).mock.calls.at(-1)).toEqual(['uyari', 'auth-callback-isaret-uretilemedi'])
     }
   })
 })

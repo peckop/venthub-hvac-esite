@@ -25,6 +25,20 @@ function zamanAsimliFetch(temel: typeof globalThis.fetch): typeof globalThis.fet
   }
 }
 
+/**
+ * Çerez deposunu SARAR: yazımlar uygulanır, SİLMELER (boş değer ya da `maxAge: 0`; SDK'nın hata hâlinde PKCE doğrulayıcı çerezini silmesi)
+ * yok sayılır. Şifremi unuttum eyleminde yanıtın `Set-Cookie` kümesi Auth sonucundan (hesap var/yok, 429) bağımsız olsun diye kullanılır.
+ */
+export function silmesiz(depo: CerezDeposu): CerezDeposu {
+  return {
+    getAll: () => depo.getAll(),
+    setAll: (liste) => {
+      const yazimlar = liste.filter((c) => c.value !== '' && c.options.maxAge !== 0)
+      if (yazimlar.length > 0) depo.setAll(yazimlar)
+    },
+  }
+}
+
 export function supabaseAuthIstemcisi(cerezler: CerezDeposu): SupabaseClient<Database> {
   const ortam = ortamiOku({
     url: process.env.NEXT_PUBLIC_SUPABASE_URL,
