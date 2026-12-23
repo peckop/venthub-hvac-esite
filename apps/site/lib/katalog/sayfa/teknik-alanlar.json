@@ -685,7 +685,8 @@
       "olcu",
       "agirlik",
       "filtre",
-      "ip"
+      "ip",
+      "elkoruma"
     ],
     "ducted-central-hrv": [
       "debi",
@@ -701,7 +702,8 @@
       "olcu",
       "agirlik",
       "filtre",
-      "ip"
+      "ip",
+      "elkoruma"
     ],
     "electric-duct-heaters": [
       "isitma",
@@ -734,7 +736,8 @@
       "montaj",
       "olcu",
       "agirlik",
-      "ip"
+      "ip",
+      "elkoruma"
     ],
     "electric-heated-air-curtains": [
       "debi",
@@ -748,7 +751,8 @@
       "montaj",
       "olcu",
       "agirlik",
-      "ip"
+      "ip",
+      "elkoruma"
     ],
     "frequency-converters": [
       "motorGucu",

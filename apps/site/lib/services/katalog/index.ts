@@ -31,6 +31,7 @@ export type {
   KatalogMahalParcasi,
   KatalogMarka,
   KatalogMarkaSerisi,
+  KatalogSayimSerisi,
   KatalogModel,
   KatalogModelGorsel,
   KatalogModelKademe,

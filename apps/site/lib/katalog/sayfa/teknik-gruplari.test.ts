@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { eslesmeyenAnahtarlar, teknikGruplariProtokol, teknikTuru } from './teknik-gruplari'
+import teknikAlanlari from './teknik-alanlar.json'
 
 describe('teknik tablo prototip gruplaması', () => {
   it('tür: zincirdeki en derin kategori kodu sözlükte varsa o; yoksa null', () => {
@@ -73,5 +74,35 @@ describe('teknik tablo prototip gruplaması', () => {
     expect(ad).toEqual(expect.arrayContaining(['SEC (ortalama iklim)', 'En yüksek çalışma sıcaklığı', 'Çalışma sıcaklığı', 'Motor ömrü']))
     expect(g.find((x) => x.kod === 'calisma')?.satirlar.map((s) => s.ad)).toEqual(['Çalışma sıcaklığı', 'En yüksek çalışma sıcaklığı', 'Motor ömrü'])
     expect(eslesmeyenAnahtarlar(['frequency_alt_hz', 'sec_kwh_m2_yil', 'motor_life_h', 'max_operating_temperature_c', 'max_ambient_temp_c'], 'duct-fans')).toEqual([])
+  })
+
+  describe('OPS-832 paket anahtarları: satırı olmayan tür kalmaz (URN-339)', () => {
+    const turler = teknikAlanlari.tur as Record<string, string[]>
+    const alanlar = teknikAlanlari.alanlar as Record<string, { db?: string[]; dbEs?: string[] }>
+    const alanOf = (anahtar: string): string[] =>
+      Object.entries(alanlar).filter(([, a]) => [...(a.db ?? []), ...(a.dbEs ?? [])].includes(anahtar)).map(([ad]) => ad)
+
+    it('paketteki her anahtarın sözlükte bir alanı var', () => {
+      for (const anahtar of ['electrical_protection_class', 'max_operating_temperature_c', 'frequency_hz', 'voltage_v', 'phase', 'motor_poles', 'blade_diameter_mm', 'ip_rating']) {
+        expect(alanOf(anahtar), anahtar).not.toEqual([])
+      }
+    })
+
+    it('Elektriksel koruma sınıfı: merkezi/tek oda ısı geri kazanım ve iki hava perdesi türünde satır var', () => {
+      for (const tur of ['single-room-hrv', 'ducted-central-hrv', 'unheated-air-curtains', 'electric-heated-air-curtains']) {
+        expect(turler[tur], tur).toContain('elkoruma')
+      }
+    })
+
+    it('IP sınıfı satırı olan her tür Elektriksel koruma sınıfını da gösterir (KATALOG verisi olmayan türler açıkça sayılı)', () => {
+      const VERI_YOK = ['industrial-ceiling-fans', 'electric-duct-heaters', 'frequency-converters', 'speed-controllers']
+      const eksik = Object.entries(turler).filter(([tur, a]) => a.includes('ip') && !a.includes('elkoruma') && !VERI_YOK.includes(tur)).map(([tur]) => tur)
+      expect(eksik).toEqual([])
+    })
+
+    it('Sıcaklık satırı olan her türde "En yüksek çalışma sıcaklığı" da var', () => {
+      const eksik = Object.entries(turler).filter(([, a]) => a.includes('sicaklik') && !a.includes('enyuksek_calisma_sicakligi')).map(([tur]) => tur)
+      expect(eksik).toEqual([])
+    })
   })
 })
