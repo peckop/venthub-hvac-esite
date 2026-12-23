@@ -68,6 +68,21 @@ describe('menuGruplariYukle', () => {
     expect(uyari).not.toHaveBeenCalled()
   })
 
+  it('model sayımı yükleyicisinin seri listesi (URN-244) türün seri kademesi olur; 2 serinin altında alan yoktur', async () => {
+    const seri = (kod: string, ad: string, slug: string, model: number) => ({
+      id: `a-${kod}`, kod, ad_tr: ad, ad_en: ad, kisa_ad_tr: null, kisa_ad_en: null, slug_tr: slug, slug_en: slug, kapak_gorsel_yol: null, model_sayisi: model,
+    })
+    sahte.kategoriModelSayilariYukle.mockResolvedValue([
+      { kategori_id: 'k-banyo', model_sayisi: 203, kapak_gorsel_yol: null, seriler: [seri('a', 'Seri A', 'olmayan-a', 200), seri('b', 'Seri B', 'olmayan-b', 3)] },
+    ])
+    expect((await menuGruplariYukle('tr'))[0]?.turler[0]?.seriler).toEqual([
+      { id: 'a', ad: 'Seri A', model: 200 },
+      { id: 'b', ad: 'Seri B', model: 3 },
+    ])
+    sahte.kategoriModelSayilariYukle.mockResolvedValue([{ kategori_id: 'k-banyo', model_sayisi: 203, kapak_gorsel_yol: null, seriler: [seri('a', 'Seri A', 'olmayan-a', 203)] }])
+    expect((await menuGruplariYukle('en'))[0]?.turler[0]).not.toHaveProperty('seriler')
+  })
+
   it('sayfaların kategori ağacı yükleyicisini (liste(kategori) etiketli) KULLANMAZ: menü kendi etiketli okumasını kullanır', async () => {
     await menuGruplariYukle('tr')
     expect(sahte.menuKategoriAgaciYukle).toHaveBeenCalledTimes(1)

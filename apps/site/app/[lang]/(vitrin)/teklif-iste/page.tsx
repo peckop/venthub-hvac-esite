@@ -2,7 +2,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi, type Dil } from '@/lib/dil'
+import { DILLER, dilMi, type Dil, dilParams } from '@/lib/dil'
 import { alanSimgesi } from '@/components/ds/varlik/alan-simge'
 import { rotaAdresi } from '@/lib/rota'
 import { TEKLIF_FORMU_ANAHTARLARI } from '@/lib/teklif/form/anahtarlar'
@@ -46,7 +46,7 @@ function adresler(dil: Dil): Pick<NonNullable<Metadata['alternates']>, 'canonica
 }
 
 export async function generateMetadata({ params }: Ozellikler): Promise<Metadata> {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
   return { title: sozluk(lang)['tx.e_teklifTalebi'], robots: { index: false, follow: false }, alternates: adresler(lang) }
 }
@@ -61,7 +61,7 @@ function formMetni(dil: Dil): Record<string, string> {
 }
 
 export default async function TeklifIsteRotasi({ params }: Ozellikler) {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   return (
     <main id="icerik" data-tur="teklif-iste" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useParams } from 'next/navigation'
+import { dilCoz } from '@/lib/dil'
 import { createContext, useContext, type ReactNode } from 'react'
 import { YEDEK_METIN, type DurumMetni } from './yedek-metin'
 
@@ -19,5 +20,5 @@ export function DurumMetniSaglayici({ metin, children }: { metin: DurumMetni; ch
 export function useDurumMetni(): DurumMetni {
   const bagli = useContext(Baglam)
   const { lang } = useParams<{ lang?: string }>() ?? {}
-  return bagli ?? YEDEK_METIN[lang === 'en' ? 'en' : 'tr']
+  return bagli ?? YEDEK_METIN[dilCoz(lang ?? '')?.dil ?? 'tr']
 }

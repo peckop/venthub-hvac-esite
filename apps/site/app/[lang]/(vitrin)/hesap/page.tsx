@@ -4,7 +4,7 @@ import { hesapMetniDilden } from '@/components/hesap/dilden-metin'
 import { HesapSayfasi } from '@/components/hesap/hesap-sayfasi'
 import { cikisDurumuCoz, sekmeCoz } from '@/components/hesap/sekmeler'
 import { sozluk } from '@/i18n'
-import { dilMi } from '@/lib/dil'
+import { dilMi, dilParams } from '@/lib/dil'
 import { adresleriListele } from '@/lib/hesap/adres'
 import { faturaProfilleriniListele } from '@/lib/hesap/fatura-profili'
 import { iadeleriListele } from '@/lib/hesap/iade'
@@ -38,7 +38,7 @@ import './hesap.css'
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
   return { title: sozluk(lang)['hs.baslik-giris'], robots: { index: false, follow: false } }
 }
@@ -50,7 +50,7 @@ export default async function HesapRotasi({
   params: Promise<{ lang: string }>
   searchParams?: Promise<{ sekme?: string | string[]; cikis?: string | string[] }>
 }) {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   const { sekme, cikis } = (await searchParams) ?? {}
   const supabase = await supabaseSunucuIstemcisi()

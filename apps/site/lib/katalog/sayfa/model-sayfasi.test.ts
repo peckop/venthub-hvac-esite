@@ -663,4 +663,25 @@ describe('modelSayfaVerisi: Ürün hakkında, SSS ve teknik gruplama (OPS 22 Ara
     expect(v?.teknik[0]?.satirlar).toEqual([{ ad: 'Debi', v: '260 m³/h' }])
     expect(v?.teknik[2]?.satirlar).toEqual([{ ad: 'Ağırlık', v: '3,8 kg' }])
   })
+
+  it('URN-338 (OPS-832 ikinci paket): sözlükte anahtarı olmayan modelde de frekans 50/60 Hz, iki sıcaklık, SEC ve motor ömrü satırı çıkar; değeri olmayan modelde çıkmaz', async () => {
+    const teknik = { ...TEKNIK, voltage_v: 230, frequency_hz: 50, frequency_alt_hz: 60, max_operating_temperature_c: 120, max_ambient_temp_c: 40, sec_kwh_m2_yil: -5.5, motor_life_h: 30000 }
+    const sozluk = async () => ({
+      gruplar: [{ id: 'g-2', kod: 'elektrik', etiket_tr: 'Elektrik', etiket_en: 'Electrical', sira: 2 }],
+      ozellikler: [{ id: 'o-9', anahtar: 'voltage_v', etiket_tr: 'Gerilim', etiket_en: 'Voltage', grup: 'elektrik', birim: 'V', bicim: null, sira: 1 }],
+      degerler: [],
+    })
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kategoriAgaci: async () => TUR_AGACI, ozellikSozlugu: sozluk, model: async () => ({ ...MODEL, teknik }) }), ETIKET)
+    const satir = Object.fromEntries((v?.teknik ?? []).flatMap((g) => g.satirlar.map((s) => [s.ad, s.v])))
+    expect(satir['Besleme']).toBe('230 V · 50/60 Hz')
+    expect(satir['En yüksek çalışma sıcaklığı']).toBe('120 °C')
+    expect(satir['Çalışma sıcaklığı']).toBe('40 °C')
+    expect(satir['SEC (ortalama iklim)']).toBe('-5,5 kWh/m²·yıl')
+    expect(satir['Motor ömrü']).toBe('30.000 saat')
+    const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kategoriAgaci: async () => TUR_AGACI, ozellikSozlugu: sozluk }), ETIKET)
+    const yokSatir = (yok?.teknik ?? []).flatMap((g) => g.satirlar.map((s) => s.ad))
+    expect(yokSatir).not.toContain('Motor ömrü')
+    expect(yokSatir).not.toContain('SEC (ortalama iklim)')
+    expect(yokSatir).not.toContain('En yüksek çalışma sıcaklığı')
+  })
 })

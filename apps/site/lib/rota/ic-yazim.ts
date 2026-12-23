@@ -1,4 +1,4 @@
-import type { Dil } from '@/lib/dil'
+import { type Dil, MOBIL_VARYANT_EKI } from '../dil'
 import { ROTA_TABLOSU } from './tablo'
 import type { RotaKaydi } from './tipler'
 
@@ -66,7 +66,12 @@ function onEkMi(desen: readonly string[], parcalar: readonly string[]): boolean 
 
 /** `next.config` `rewrites().beforeFiles` kuralları; alt yollar `:alt*` ile taşınır, uzun eşleşme önce. */
 export function icYazimKurallari(eslemeler: readonly Eslem[] = ESLEMELER): { source: string; destination: string }[] {
-  return eslemeler.map((e) => {
+  // ALT-375: telefon varyantı (`/enm/account` → `/enm/hesap`): proxy dil parçasını `enm` yapar, bu kural onu da klasöre yazar.
+  const varyantli = eslemeler.map((e) => ({
+    dis: [`${e.dis[0] ?? ''}${MOBIL_VARYANT_EKI}`, ...e.dis.slice(1)],
+    ic: [`${e.ic[0] ?? ''}${MOBIL_VARYANT_EKI}`, ...e.ic.slice(1)],
+  }))
+  return [...eslemeler, ...varyantli].map((e) => {
     let kaynakSira = 0
     let hedefSira = 0
     const kaynak = e.dis.map((p) => (yerTutucuMu(p) ? `:p${kaynakSira++}` : p))
