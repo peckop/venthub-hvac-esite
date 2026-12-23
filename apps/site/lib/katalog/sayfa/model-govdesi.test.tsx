@@ -951,6 +951,22 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     expect(screen.getByRole('link', { name: 'Request a document →' }).getAttribute('href')).toBe('/en/support?konu=belge&model=VRT-17160')
     expect(document.querySelector('[data-sinir]')?.textContent).toContain('When it is not the right choice')
   })
+
+  it('URN-352: telefonda "Bu ürün için bize ulaşın" konuyu hazır cümleyle (ds.urun-hizli-iletisim) açar; yalnız model adı gitmez (prototip Urun.dc.html:106)', () => {
+    const konular: string[] = []
+    const dinle = (e: Event) => {
+      const d = (e as CustomEvent<{ konu?: string } | null>).detail
+      konular[konular.length] = d?.konu ?? ''
+    }
+    window.addEventListener('vh-ulas-ac', dinle)
+    ciz(VERI, 'tr', true)
+    fireEvent.click(screen.getByRole('link', { name: sozluk('tr')['ds.urun-ulas'] }))
+    cleanup()
+    ciz(VERI, 'en', true)
+    fireEvent.click(screen.getByRole('link', { name: sozluk('en')['ds.urun-ulas'] }))
+    window.removeEventListener('vh-ulas-ac', dinle)
+    expect(konular).toEqual(['Merhaba, Lineo 100 Quiet için bilgi almak istiyorum.', 'Hello, I would like information about Lineo 100 Quiet.'])
+  })
 })
 
 describe('ModelBulunamadi (MD-56, EK-1d)', () => {
