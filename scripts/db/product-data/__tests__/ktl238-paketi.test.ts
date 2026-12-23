@@ -25,7 +25,7 @@ describe('manifest', () => {
   })
   it('değer, alıntı satırındaki kendi sütunundan gelir (ağırlık = sondan 2., akım = sondan 3., son öğe = ürün no)', () => {
     for (const s of satirlar.filter((x) => ['weight_kg', 'absorbed_current_a'].includes(x.alan))) {
-      const p = s.alinti.split('|').map((t) => t.trim())
+      const p = s.alinti.split(' // ')[0].split('|').map((t) => t.trim())
       expect(p[p.length - 1], `${s.sku} ürün no`).toBe(s.sku.slice(4))
       const sutun = s.alan === 'weight_kg' ? p[p.length - 2] : p[p.length - 3]
       expect(Number(sutun.replace(',', '.')), `${s.sku} ${s.alan}`).toBe(s.deger)

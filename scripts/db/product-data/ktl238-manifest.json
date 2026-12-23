@@ -46,7 +46,7 @@
    "alan": "ip_rating",
    "deger": "IP55",
    "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.13",
-   "alinti": "s.13 [Single-Phase] 51203010 | 1,1 | 2870 | 230 | 6,65 | 8,3 | 51203011"
+   "alinti": "s.13 [Single-Phase] 51203010 | 1,1 | 2870 | 230 | 6,65 | 8,3 | 51203011 // s.8 [Single-Phase Series - Asynchronous] SEAT 20 | 2870 | 1,1 | 230 | 6,65 | 11 | 51203011 (IP bu satırda yazmaz; IP sınıfı bölüm başlığındadır)"
   },
   {
    "sku": "SEA-51252055",
@@ -60,7 +60,7 @@
    "alan": "ip_rating",
    "deger": "IP55",
    "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.15",
-   "alinti": "s.15 [Three-Phase] 51252000 | 0,55 | 1450 | 230/400 | 2,59/1,49 | 12,4 | 51252055"
+   "alinti": "s.15 [Three-Phase] 51252000 | 0,55 | 1450 | 230/400 | 2,59/1,49 | 12,4 | 51252055 // s.8 [Three-Phase Series - Asynchronous] SEAT 25 | 1450 | 0,55 | 230/400 | 2,59/1,49 | 12,4 | 51252055 (IP bu satırda yazmaz; IP sınıfı bölüm başlığındadır)"
   },
   {
    "sku": "SEA-51252055",
@@ -172,7 +172,7 @@
    "alan": "ip_rating",
    "deger": "IP65",
    "kaynak": "seat-brochure-2024-11.pdf s.8 ve s.17",
-   "alinti": "s.17 [IP65 EC Single-Phase] IP65 EC Single-Phase | 1 | 1720 | 220/277 | 8,8 | 21,1 | 52302010"
+   "alinti": "s.17 [IP65 EC Single-Phase] IP65 EC Single-Phase | 1 | 1720 | 220/277 | 8,8 | 21,1 | 52302010 // s.8 [Single-phase motor with integrated frequency converter] SEAT 30 | 1720 | 1 | 220/277 | 8,8 | 21,1 | 52302010 (IP bu satırda yazmaz; IP sınıfı bölüm başlığındadır)"
   },
   {
    "sku": "SEA-52302010",
