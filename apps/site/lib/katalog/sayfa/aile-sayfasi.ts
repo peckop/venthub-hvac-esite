@@ -1,5 +1,6 @@
 import type { Dil } from '@/lib/dil'
 import type { KatalogAile, KatalogMarka, KatalogUstAile } from '@/lib/services/katalog/tipler'
+import type { AileIcerik } from './aile-icerik'
 import { dilAdi, urunlerAdresi } from './icerik'
 import { ozetiYaz, type SeriOzeti, type SeriOzetiSayi, type SeriSayfasi } from './seri-sayfasi'
 
@@ -23,9 +24,16 @@ export interface AileYukleyicileri {
   markalar(): Promise<readonly KatalogMarka[]>
   /** Alt serinin sayfa verisi (`seriSayfasi`); seri bulunamazsa ya da bu dilde adı boşsa `null`. */
   seri(slug: string, adres: string, dil: Dil): Promise<SeriSayfasi | null>
+  /**
+   * Ailenin editoryal içeriği (`katalog_ust_aile.icerik`, çözülmüş); içerik yoksa `null`. Gerçek bağlama kolon migration'la gelene kadar
+   * HER ZAMAN `null` döner (OPS-825): içeriğe bağlı bölümler çizilmez.
+   */
+  icerik(ustAileId: string): Promise<AileIcerik | null>
 }
 
 export interface AileSerisi {
+  /** Seri kodu (`katalog_aile.kod`): `AileIcerik.ozet` ve `katalogModu.sayfa` anahtarı. */
+  kod: string
   slug: string
   ad: string
   kisaAd?: string
@@ -67,6 +75,10 @@ export interface AileSayfasi {
     /** Fotoğrafı olan her alt seri (seri sırasıyla); çizen taraf en az iki olunca küçük resim satırını açar. */
     kucukler: AileKucukResim[]
   }
+  /** Editoryal içerik; `null` iken içeriğe bağlı bölümler çizilmez. */
+  icerik: AileIcerik | null
+  /** Seri sayfası verileri (`seriler` ile aynı sırada): model listesi, fark, ses, ölçü, aksesuar ve SSS bölümleri bunlardan kurulur. */
+  detay: SeriSayfasi[]
   /** Canlıda boş olan alanların kısa listesi (örn. "seri:lineo-es:foto"): bakım ve Katalog'a veri isteği için; çizimi etkilemez. */
   bos: string[]
 }
@@ -88,10 +100,11 @@ export async function aileSayfasi(slug: string, adres: string, dil: Dil, y: Aile
   if (ust === null) return null
   const ad = ust.ad.trim()
   if (ad === '') return null
-  const [satirlar, markalar] = await Promise.all([y.ustAileSerileri(ust.id), y.markalar()])
+  const [satirlar, markalar, icerik] = await Promise.all([y.ustAileSerileri(ust.id), y.markalar(), y.icerik(ust.id)])
 
   const bos: string[] = []
   const seriler: AileSerisi[] = []
+  const detay: SeriSayfasi[] = []
   const sayilar: Array<SeriOzetiSayi | undefined> = []
   let tur = ''
   for (const satir of satirlar) {
@@ -108,6 +121,7 @@ export async function aileSayfasi(slug: string, adres: string, dil: Dil, y: Aile
     if (tur === '') tur = s.kategoriler[s.kategoriler.length - 1]?.ad ?? ''
     const marka = s.marka?.ad ?? ''
     const kayit: AileSerisi = {
+      kod: satir.kod,
       slug: seriSlug,
       ad: s.kisaAd ?? s.ad,
       adres: seriAdresi,
@@ -123,6 +137,7 @@ export async function aileSayfasi(slug: string, adres: string, dil: Dil, y: Aile
     if (s.tanim === null) bos.push(`seri:${satir.kod}:tanim`)
     if (s.ozetSayi?.ses === undefined || s.ozetSayi.ses === null) bos.push(`seri:${satir.kod}:ses`)
     seriler.push(kayit)
+    detay.push(s)
     sayilar.push(s.ozetSayi)
   }
 
@@ -150,6 +165,8 @@ export async function aileSayfasi(slug: string, adres: string, dil: Dil, y: Aile
       alt: [markaAdi, ad, tur].filter((x) => x !== '').join(' · '),
       kucukler: fotolu.flatMap((s) => (s.foto === undefined ? [] : [{ src: s.foto, ad: s.ad, alt: s.fotoAlt }])),
     },
+    icerik,
+    detay,
     bos,
   }
   if (markaAdi !== '') sonuc.marka = logo === '' ? { ad: markaAdi } : { ad: markaAdi, logo }

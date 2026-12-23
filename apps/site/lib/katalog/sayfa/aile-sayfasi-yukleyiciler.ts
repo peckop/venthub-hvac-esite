@@ -13,4 +13,7 @@ export const AILE_YUKLEYICILERI: AileYukleyicileri = {
   ustAileSerileri: (id) => ustAileSerileriYukle(id),
   markalar: () => markaListesiYukle(),
   seri: (slug, adres, dil) => seriSayfasi(slug, adres, dil, SERI_YUKLEYICILERI, { cap: '', koruma: '', hiz: (n) => String(n) }),
+  // `katalog_ust_aile.icerik` kolonu migration'la gelir (OPS-825, Katalog KTL-224); kolonu sorguya ekleyen satır migration birleşince AYRI küçük PR'dır.
+  // O zamana dek içerik yoktur: içeriğe bağlı bölümler çizilmez.
+  icerik: () => Promise.resolve(null),
 }

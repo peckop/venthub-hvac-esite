@@ -1,0 +1,150 @@
+import type { Dil } from '@/lib/dil'
+
+/**
+ * Seri ailesi (üst aile) editoryal içeriği (URN-312 / KTL-224, OPS-825): `katalog_ust_aile.icerik jsonb` (nesne, en çok 64 KB, çoğu ailede `null`).
+ * Katalog paketi yazar; biçimi `seri_kaydi` kalıbıdır: her metin `{ tr, en }`. Okuyucu YALNIZ bu dosyadaki çözümleyiciyi kullanır: bozuk ya da eksik
+ * alan atlanır (o bölüm çizilmez), hata fırlatılmaz; içerik uydurulmaz. `null` içerik = aile sayfasında içeriğe bağlı bölümlerin hiçbiri çizilmez
+ * (iddia, seri makaleleri, kaynak, SSS, fan performansı, katalog modu).
+ * Katalog modunun sayfa katmanları (17 sayfa görsel ve tablo) bu alana girmez (64 KB sınırı); bu parça yalnız başlık, sayfa aralıkları ve metinleri taşır.
+ */
+
+export interface AileMetni {
+  tr: string
+  en: string
+}
+
+export interface AileSeriOzeti {
+  /** Seri makalesinin tek cümlelik özeti; yoksa `null` (makale metinsiz çizilir, örn. Lineo ES). */
+  metin: AileMetni | null
+  /** "Ne zaman uygun değil" sınırı; aile kipinde çizilmez (AL-28) ama veri korunur. */
+  sinir: AileMetni | null
+}
+
+export interface AileSorusu {
+  s: AileMetni
+  c: AileMetni
+}
+
+export interface AileKatalogGirisi {
+  no: number
+  baslik: AileMetni
+  metin: { tr: string[]; en: string[] }
+  kaynakSayfa: AileMetni
+}
+
+export interface AileKatalogModu {
+  baslik: AileMetni
+  toplam: number
+  /** Seri koduna göre katalog sayfa aralığı [ilk, son]. */
+  sayfa: Record<string, [number, number]>
+  giris: AileKatalogGirisi | null
+  tabloBaslik: AileMetni | null
+  tabloMetin: AileMetni | null
+  sutunlar: { tr: string[]; en: string[] } | null
+  egriBaslik: AileMetni | null
+  egriMetin: AileMetni | null
+}
+
+export interface AileIcerik {
+  iddia: AileMetni | null
+  kaynak: AileMetni | null
+  /** Anahtar: seri kodu (`katalog_aile.kod`). Anahtarı olmayan seri için makale metinsiz çizilir. */
+  ozet: Record<string, AileSeriOzeti>
+  sss: AileSorusu[]
+  sesNot: AileMetni | null
+  katalogModu: AileKatalogModu | null
+}
+
+type Kayit = Record<string, unknown>
+
+const kayitMi = (v: unknown): v is Kayit => v !== null && typeof v === 'object' && !Array.isArray(v)
+const dolu = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
+
+/** `{ tr, en }` metni: iki dilden biri bile boşsa `null` (yarım çeviri yüzeye çıkmaz). */
+function metinCoz(v: unknown): AileMetni | null {
+  if (!kayitMi(v)) return null
+  const tr = v['tr']
+  const en = v['en']
+  if (!dolu(tr) || !dolu(en)) return null
+  return { tr: tr.trim(), en: en.trim() }
+}
+
+function paragraflar(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter(dolu).map((p) => p.trim()) : []
+}
+
+function sutunlar(v: unknown): { tr: string[]; en: string[] } | null {
+  if (!kayitMi(v)) return null
+  const tr = paragraflar(v['tr'])
+  const en = paragraflar(v['en'])
+  return tr.length === 0 || en.length === 0 ? null : { tr, en }
+}
+
+function katalogModuCoz(v: unknown): AileKatalogModu | null {
+  if (!kayitMi(v)) return null
+  const baslik = metinCoz(v['baslik'])
+  const toplam = v['toplam']
+  if (baslik === null || typeof toplam !== 'number' || !Number.isFinite(toplam) || toplam <= 0) return null
+  const sayfa: Record<string, [number, number]> = {}
+  const ham = v['sayfa']
+  if (kayitMi(ham)) {
+    for (const [kod, aralik] of Object.entries(ham)) {
+      if (Array.isArray(aralik) && aralik.length === 2 && typeof aralik[0] === 'number' && typeof aralik[1] === 'number') sayfa[kod] = [aralik[0], aralik[1]]
+    }
+  }
+  let giris: AileKatalogGirisi | null = null
+  const g = v['giris']
+  if (kayitMi(g)) {
+    const gBaslik = metinCoz(g['baslik'])
+    const gKaynak = metinCoz(g['kaynakSayfa'])
+    const gMetin = kayitMi(g['metin']) ? { tr: paragraflar(g['metin']['tr']), en: paragraflar(g['metin']['en']) } : null
+    const no = g['no']
+    if (gBaslik !== null && gKaynak !== null && gMetin !== null && typeof no === 'number') giris = { no, baslik: gBaslik, metin: gMetin, kaynakSayfa: gKaynak }
+  }
+  return {
+    baslik,
+    toplam,
+    sayfa,
+    giris,
+    tabloBaslik: metinCoz(v['tabloBaslik']),
+    tabloMetin: metinCoz(v['tabloMetin']),
+    sutunlar: sutunlar(v['sutunlar']),
+    egriBaslik: metinCoz(v['egriBaslik']),
+    egriMetin: metinCoz(v['egriMetin']),
+  }
+}
+
+/** Ham `icerik` değerini çözer: nesne değilse ya da hiçbir alanı dolu değilse `null`. */
+export function aileIcerigiCoz(ham: unknown): AileIcerik | null {
+  if (!kayitMi(ham)) return null
+  const ozet: Record<string, AileSeriOzeti> = {}
+  const ozetHam = ham['ozet']
+  if (kayitMi(ozetHam)) {
+    for (const [kod, o] of Object.entries(ozetHam)) {
+      if (!kayitMi(o)) continue
+      ozet[kod] = { metin: metinCoz(o['metin']), sinir: metinCoz(o['sinir']) }
+    }
+  }
+  const sss: AileSorusu[] = []
+  if (Array.isArray(ham['sss'])) {
+    for (const q of ham['sss']) {
+      if (!kayitMi(q)) continue
+      const s = metinCoz(q['s'])
+      const c = metinCoz(q['c'])
+      if (s !== null && c !== null) sss.push({ s, c })
+    }
+  }
+  const sonuc: AileIcerik = {
+    iddia: metinCoz(ham['iddia']),
+    kaynak: metinCoz(ham['kaynak']),
+    ozet,
+    sss,
+    sesNot: metinCoz(ham['sesNot']),
+    katalogModu: katalogModuCoz(ham['katalogModu']),
+  }
+  const bos = sonuc.iddia === null && sonuc.kaynak === null && Object.keys(ozet).length === 0 && sss.length === 0 && sonuc.sesNot === null && sonuc.katalogModu === null
+  return bos ? null : sonuc
+}
+
+/** Dile göre metin. */
+export const aileMetni = (m: AileMetni | null | undefined, dil: Dil): string | null => (m === null || m === undefined ? null : dil === 'tr' ? m.tr : m.en)

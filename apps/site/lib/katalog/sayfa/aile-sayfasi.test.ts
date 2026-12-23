@@ -59,6 +59,7 @@ function yukleyici(sayfalar: Record<string, SeriSayfasi | null>, ek: Partial<Ail
     ustAileSerileri: async () => [BAZ, ES, QUIET],
     markalar: async () => [MARKA],
     seri: async (slug) => sayfalar[slug] ?? null,
+    icerik: async () => null,
     ...ek,
   }
 }
