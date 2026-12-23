@@ -25,7 +25,7 @@ const CANLI_TEST = 'yeni-site-canli.yml'
 const ETIKET = 'vitrin-sayfa'
 const AD = 'yeni-site-canli'
 // gh tek komutta hem sonucu hem iş akışı adını denetler; verify_completion komutu kabuksuz koşturur (yorum/`||` işlemez).
-const KANIT_KALIBI = /^gh run view \d+ --json workflowName,conclusion -q 'if \.conclusion=="success" and \.workflowName=="yeni-site-canli" then \. else error\("kanit degil"\) end'$/
+const KANIT_KALIBI = /^gh run view \d+ --json workflowName,conclusion,headBranch -q 'if \.conclusion=="success" and \.headBranch=="master" and \.workflowName=="yeni-site-canli" then \. else error\("kanit degil"\) end'$/
 
 // ARC-422: arşivli kart (status=archived) Done KOLONUNDA durur ama teslim edilmiş değildir; muafiyet yalnız gerçekten tamamlanmış karta.
 function zatenDone(kart) {
@@ -33,7 +33,7 @@ function zatenDone(kart) {
 }
 const YOL = /apps\/site\/app\/\S*\(vitrin\)/
 
-const ORNEK = `gh run view <koşu-no> --json workflowName,conclusion -q 'if .conclusion=="success" and .workflowName=="${AD}" then . else error("kanit degil") end'`
+const ORNEK = `gh run view <koşu-no> --json workflowName,conclusion,headBranch -q 'if .conclusion=="success" and .headBranch=="master" and .workflowName=="${AD}" then . else error("kanit degil") end'`
 
 const NEDEN =
   "VİTRİN TESLİM KAPISI (ARC-418): vitrin sayfa kartı, yeni.venthub'a karşı koşan tarayıcı testi yeşil kanıtı olmadan Done'a geçemez. " +

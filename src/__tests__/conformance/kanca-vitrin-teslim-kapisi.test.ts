@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 const KANCA = path.resolve(__dirname, '../../../.claude/hooks/vitrin-teslim-kapisi.cjs')
 const k = createRequire(import.meta.url)(KANCA) as { degerlendir: (kart: unknown, kurulu: boolean) => string; kabulReddi: (kart: unknown) => string; NEDEN: string }
 
-const KOMUT = `gh run view 123 --json workflowName,conclusion -q 'if .conclusion=="success" and .workflowName=="yeni-site-canli" then . else error("kanit degil") end'`
+const KOMUT = `gh run view 123 --json workflowName,conclusion,headBranch -q 'if .conclusion=="success" and .headBranch=="master" and .workflowName=="yeni-site-canli" then . else error("kanit degil") end'`
 const KANIT = { id: 'c1', type: 'command', status: 'passed', notes: KOMUT }
 const RAPOR = { checks: [{ checkId: 'c1', status: 'passed' }] }
 const kart = (ek: Record<string, unknown> = {}) => ({ etiketler: ['vitrin-sayfa'], aciklama: '', kriterler: [], ...ek })
@@ -38,6 +38,9 @@ describe('INV-KANCA-VITRIN-1', () => {
       { ...KANIT, notes: KOMUT + ' || true' },
       { ...KANIT, notes: KOMUT + ' # not' },
       { ...KANIT, notes: KOMUT.replace('yeni-site-canli', 'yeni-site') },
+      // ALT-390: dal koşusunun yeşili kanıt değildir (testi zayıflatılmış dalın yeşili Done sayılmasın): headBranch şartı çıkarılırsa ya da başka dala çevrilirse reddedilir.
+      { ...KANIT, notes: KOMUT.replace(' and .headBranch=="master"', '').replace(',headBranch', '') },
+      { ...KANIT, notes: KOMUT.replace('.headBranch=="master"', '.headBranch=="altyapi/x"') },
       { ...KANIT, status: 'pending' },
     ]) {
       expect(k.degerlendir(kart({ kriterler: [kriter], rapor: RAPOR }), true), kriter.notes).toBe(k.NEDEN)
@@ -46,6 +49,7 @@ describe('INV-KANCA-VITRIN-1', () => {
     expect(k.degerlendir(kart({ kriterler: [KANIT] }), true)).toBe(k.NEDEN)
     expect(k.degerlendir(kart({ kriterler: [KANIT], rapor: { checks: [{ checkId: 'baska', status: 'passed' }] } }), true)).toBe(k.NEDEN)
     expect(k.NEDEN).toContain('.workflowName=="yeni-site-canli"')
+    expect(k.NEDEN).toContain('.headBranch=="master"')
   })
 
   it('gerçek süreç: test kurulu + kanıtsız vitrin kartı → deny; test yoksa, vana ve bozuk girdide sessiz', () => {
