@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { hesapMetniDilden } from '@/components/hesap/dilden-metin'
 import { HesapSayfasi } from '@/components/hesap/hesap-sayfasi'
 import { cikisDurumuCoz, sekmeCoz } from '@/components/hesap/sekmeler'
@@ -32,10 +32,24 @@ import './hesap.css'
  * Oturum çerezden okunur (`cookies()` sayfayı zaten dinamik yapar; vitrinin statik render yolu bu sayfaya ait değildir, plan §2.10)
  * ve sayfa noindex'tir (rota tablosu `noindex: true`).
  *
- * Oturum yoksa 404 DEĞİL, giriş yönlendirmeli mesaj (panel kapısından farkı: müşteri sayfasına gelen ziyaretçiye yol gösterilir).
+ * Oturum yoksa 404 DEĞİL, giriş ekranına yönlendirme (`?next=` ile dönüş; ALT-392). Çıkıştan dönen ziyaretçi (`?cikis=`) mesajı görür.
  * Okuma servisleri DI'lıdır (ilk parametre sunucu istemcisi); iki okuma paralel koşar, her bölüm kendi sonucuyla çizilir.
  */
 export const dynamic = 'force-dynamic'
+
+/**
+ * Sayfanın OKUMA istemcisi. ÖLÇÜM ORTAMI (ALT-392): yerelde, geliştirme sunucusunda ve `VENTHUB_OLCUM_HESAP=dolu|bos` ile örnek hesap açılır
+ * (`lib/hesap-olcum`; kapı ve kilitler orada). Dinamik içe alma `process.env.NODE_ENV !== 'production'` koşulunun İÇİNDEDİR: üretim derlemesinde koşul
+ * sabit yanlıştır ve sahte oturum modülü pakete GİRMEZ (`ortam.test.ts` bu bağı kaynakta kilitler). Eylemler gerçek istemciyi kullanır, bu yola girmez.
+ */
+async function okumaIstemcisi() {
+  if (process.env.NODE_ENV !== 'production') {
+    const { olcumIstemcisi } = await import('@/lib/hesap-olcum/ortam')
+    const olcum = await olcumIstemcisi()
+    if (olcum !== null) return olcum
+  }
+  return supabaseSunucuIstemcisi()
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await dilParams(params)
@@ -53,11 +67,18 @@ export default async function HesapRotasi({
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   const { sekme, cikis } = (await searchParams) ?? {}
-  const supabase = await supabaseSunucuIstemcisi()
-  const [adresler, profiller, oturum, profil, iadeler] = await Promise.all([
+  const supabase = await okumaIstemcisi()
+  const oturum = await oturumKullanicisi(supabase)
+  // Oturum yoksa giriş ekranına (prototipteki gibi, ALT-392); girişten sonra Hesabım'a dönülür. Dönüş adresi `next` yalnız site içi yoldur: giriş ekranı ve
+  // eylemi `guvenliHedef` ile doğrular (dış ya da bozuk değer Hesabım'a düşer). Çıkıştan dönen ziyaretçi (`?cikis=`) iletiyi görsün diye yönlenmez.
+  const girisAdresi = rotaAdresi('sabit', 'giris', lang)
+  const hesapAdresi = rotaAdresi('sabit', 'hesap', lang)
+  if (oturum.tur === 'hata' && oturum.kod === 'oturum_yok' && cikis === undefined && girisAdresi !== null && hesapAdresi !== null) {
+    redirect(`${girisAdresi}?next=${encodeURIComponent(hesapAdresi)}`)
+  }
+  const [adresler, profiller, profil, iadeler] = await Promise.all([
     adresleriListele(supabase),
     faturaProfilleriniListele(supabase),
-    oturumKullanicisi(supabase),
     profilAdiniOku(supabase),
     iadeleriListele(supabase),
   ])
