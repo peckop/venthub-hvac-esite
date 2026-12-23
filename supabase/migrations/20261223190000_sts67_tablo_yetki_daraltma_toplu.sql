@@ -1,6 +1,6 @@
 -- STS-67 — kullanılmayan tablo yazma yetkileri kaldırılır (toplu: 19 tablo + 2 tablo) ve wizard_selections anon INSERT politikası düşürülür
 --
--- DEĞİŞEN (tablo düzeyi REVOKE; satırlara, tetiklere, kolon grant'lerine dokunulmaz):
+-- DEĞİŞEN (tablo düzeyi REVOKE; satırlara ve tetiklere dokunulmaz; bu tablolarda kolon grant'i yok, ölçüldü):
 --   1) 19 tablo (public): brands, category_mapping_rules, client_errors, currency_rates, inventory_movements, order_attachments,
 --      order_email_events, order_refund_events, organizations, payment_transactions, price_lists, product_authorities, refund_attempts,
 --      returns_webhook_events, shipping_email_events, shipping_idempotency, shipping_webhook_events, venthub_order_items, wizard_selections:
@@ -73,6 +73,13 @@ begin
     end if;
   end loop;
 
+  -- anon SELECT yalnız yukarıdaki dört tabloda var; diğer 15 tabloda ve user_profiles, venthub_orders'ta yok
+  foreach t in array array['category_mapping_rules', 'client_errors', 'inventory_movements', 'order_attachments', 'order_email_events', 'order_refund_events', 'organizations', 'payment_transactions', 'product_authorities', 'returns_webhook_events', 'shipping_email_events', 'shipping_idempotency', 'shipping_webhook_events', 'venthub_order_items', 'wizard_selections', 'user_profiles', 'venthub_orders'] loop
+    if has_table_privilege('anon', 'public.' || t, 'SELECT') then
+      raise exception '% SELECT anon icin ortaya cikti', t;
+    end if;
+  end loop;
+
   -- user_profiles ve venthub_orders: dört yetki yok; SELECT duruyor
   foreach t in array array['user_profiles', 'venthub_orders'] loop
     foreach r in array array['anon', 'authenticated'] loop
@@ -105,7 +112,7 @@ begin
 
   -- service_role değişmez
   foreach t in array array['brands', 'category_mapping_rules', 'client_errors', 'currency_rates', 'inventory_movements', 'order_attachments', 'order_email_events', 'order_refund_events', 'organizations', 'payment_transactions', 'price_lists', 'product_authorities', 'refund_attempts', 'returns_webhook_events', 'shipping_email_events', 'shipping_idempotency', 'shipping_webhook_events', 'venthub_order_items', 'wizard_selections', 'user_profiles', 'venthub_orders'] loop
-    foreach p in array array['SELECT', 'INSERT', 'UPDATE', 'DELETE'] loop
+    foreach p in array array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'TRIGGER', 'REFERENCES', 'MAINTAIN'] loop
       if not has_table_privilege('service_role', 'public.' || t, p) then
         raise exception 'service_role % yetkisi % icin degisti', p, t;
       end if;

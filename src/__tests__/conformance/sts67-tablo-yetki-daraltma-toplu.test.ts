@@ -97,7 +97,36 @@ const REVOKE_SAYISI = BEKLENEN_REVOKE.length // 21
 const GRANT_SAYISI = BEKLENEN_GRANT.length // 21
 
 const POLITIKA_DUS = 'drop policy if exists ws_anon_insert on public.wizard_selections;'
-const POLITIKA_YARAT = 'create policy ws_anon_insert on public.wizard_selections as permissive for insert to anon with check (tenant_id = jwt_tenant_id());'
+const POLITIKA_YARAT = 'create policy ws_anon_insert on public.wizard_selections as permissive for insert to anon with check (tenant_id = public.jwt_tenant_id());'
+
+/**
+ * İzinli ifadeler çıkarıldıktan sonra kalan metin boş olmalı: yalnız set zaman aşımları, begin/commit, revoke/grant, izinli politika
+ * ifadeleri ve TEK do bloğu. DO bloğunun gövdesinde (kesme işaretli metinler atıldıktan sonra) DDL/DML fiili bulunmamalı.
+ * Döndürdüğü dizi izinsiz ifadelerdir (boş = temiz).
+ */
+function izinsizIfadeler(sql: string, izinliPolitikalar: string[]): string[] {
+  const kod = kodMetni(sql)
+  const doBloklari = kod.match(/\bdo\s+\$\$[\s\S]*?\bend\s+\$\$/gi) ?? []
+  const h: string[] = []
+  if (doBloklari.length !== 1) h.push(`do blogu sayisi 1 degil: ${doBloklari.length}`)
+  for (const b of doBloklari) {
+    const govde = b.replace(/'[^']*'/g, "''")
+    const fiil = govde.match(/\b(insert|update|delete|alter|drop|create|truncate|grant|revoke|execute|copy|vacuum)\b/i)
+    if (fiil) h.push(`do blogunda izinsiz fiil: ${fiil[0]}`)
+  }
+  const ifadeler_ = kod.replace(/\bdo\s+\$\$[\s\S]*?\bend\s+\$\$/gi, '').split(';').map((s) => s.replace(/\s+/g, ' ').trim()).filter((s) => s !== '')
+  const izinli = izinliPolitikalar.map((p) => p.replace(/;$/, ''))
+  for (const s of ifadeler_) {
+    const tamam =
+      /^set (lock_timeout|statement_timeout) = '\d+s'$/i.test(s) ||
+      /^begin$/i.test(s) ||
+      /^commit$/i.test(s) ||
+      /^(revoke|grant) [a-z_, ]+ on (table )?public\.[a-z_]+ (from|to) [a-z_, ]+$/i.test(s) ||
+      izinli.includes(s)
+    if (!tamam) h.push(`izinsiz ifade: ${s.slice(0, 80)}`)
+  }
+  return h
+}
 
 /** Migration metninin kurallara aykırılıkları (boş liste = temiz). */
 function migrasyonIhlalleri(sql: string): string[] {
@@ -122,6 +151,7 @@ function migrasyonIhlalleri(sql: string): string[] {
   if (/\b(create|alter|drop)\s+(or\s+replace\s+)?(policy|trigger|function|table)\b/i.test(kod.replace(POLITIKA_DUS, ''))) h.push('politika/tetik/tablo degisikligi')
   const yasak = YASAK_TABLOLAR.filter((t) => new RegExp(`\\b${t}\\b`, 'i').test(sql))
   if (yasak.length > 0) h.push(`yasak tablo geciyor: ${yasak.join(', ')}`)
+  h.push(...izinsizIfadeler(sql, [POLITIKA_DUS]))
   return h
 }
 
@@ -137,6 +167,7 @@ function geriAlmaIhlalleri(sql: string): string[] {
   if (!kod.includes(POLITIKA_DUS)) h.push('yaratmadan once drop policy if exists yok')
   const yasak = YASAK_TABLOLAR.filter((t) => new RegExp(`\\b${t}\\b`, 'i').test(sql))
   if (yasak.length > 0) h.push(`yasak tablo geciyor: ${yasak.join(', ')}`)
+  h.push(...izinsizIfadeler(sql, [POLITIKA_DUS, POLITIKA_YARAT]))
   return h
 }
 
@@ -147,7 +178,7 @@ const UP_REVOKE = 'revoke truncate, trigger, references, maintain on public.user
 /** Sabotaj yardımcısı: kalıp bulunmazsa HATA verir (sahte "yakalanmadı" olmasın; CRLF dönüşümü lf() ile yapılmıştır). */
 const boz = (kaynak: string, eski: string, yeni: string): string => {
   expect(kaynak, `sabotaj kalibi bulunamadi: ${eski}`).toContain(eski)
-  return kaynak.replace(eski, yeni)
+  return kaynak.replace(eski, () => yeni) // işlev biçimi: yeni metindeki `$$` özel desen sayılmaz
 }
 
 describe('INV-TABLO-YETKI-DARALTMA-3 · migration (statik)', () => {
@@ -185,13 +216,15 @@ describe('INV-TABLO-YETKI-DARALTMA-3 · migration (statik)', () => {
     const tabloDizileri = [...kod.matchAll(/foreach t in array array\[([^\]]*)\]/g)].map((m) =>
       (m[1] ?? '').split(',').map((s) => s.trim().replace(/'/g, '')),
     )
-    expect(tabloDizileri).toEqual([A19, ANON_SELECT, B2, TUM21])
+    expect(tabloDizileri).toEqual([A19, ANON_SELECT, TUM21.filter((t) => !ANON_SELECT.includes(t)), B2, TUM21])
+    expect(TUM21.filter((t) => !ANON_SELECT.includes(t))).toHaveLength(17)
     // yetki dizileri
     expect(kod).toContain("foreach r in array array['anon', 'authenticated'] loop")
     expect(kod).toContain("array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'TRIGGER', 'REFERENCES', 'MAINTAIN']")
     expect(kod).toContain("array['TRUNCATE', 'TRIGGER', 'REFERENCES', 'MAINTAIN']")
     expect(kod).toContain("array['INSERT', 'UPDATE', 'DELETE']")
-    expect(kod).toContain("array['SELECT', 'INSERT', 'UPDATE', 'DELETE']")
+    expect(kod).toContain("array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'TRIGGER', 'REFERENCES', 'MAINTAIN']")
+    expect(kod).toContain("has_table_privilege('anon', 'public.' || t, 'SELECT')")
     // koşullar
     expect(kod).toContain("has_table_privilege(r, 'public.' || t, p)")
     expect((kod.match(/if not has_table_privilege\('authenticated', 'public\.' \|\| t, 'SELECT'\)/g) ?? []).length).toBe(2)
@@ -203,9 +236,10 @@ describe('INV-TABLO-YETKI-DARALTMA-3 · migration (statik)', () => {
     expect(kod).toContain("has_table_privilege('anon', 'public.venthub_orders', p)")
     expect(kod).toMatch(/from pg_policies where schemaname = 'public' and tablename = 'wizard_selections' and policyname = 'ws_anon_insert'/)
     // her doğrulama bir hata ile biter
-    expect((kod.match(/raise exception/g) ?? []).length).toBe(11)
+    expect((kod.match(/raise exception/g) ?? []).length).toBe(12)
     expect((kod.match(/if not has_table_privilege/g) ?? []).length).toBe(7)
-    expect((kod.match(/if has_table_privilege/g) ?? []).length).toBe(3)
+    expect((kod.match(/if has_table_privilege/g) ?? []).length).toBe(4)
+    expect(kod).toContain("raise exception '% SELECT anon icin ortaya cikti', t;")
   })
 
   it('geri alma: ölçülen kümeyi ölçülen rollere GRANT eder, politikayı birebir yeniden yaratır, REVOKE yazmaz, "yalnız acil geri dönüş" notu var', () => {
@@ -221,6 +255,17 @@ describe('INV-TABLO-YETKI-DARALTMA-3 · migration (statik)', () => {
     for (const i of ifadeler(GERI, 'grant')) {
       if (ANON_YOK.includes(i.tablo)) expect(i.roller, i.tablo).toEqual(['authenticated'])
     }
+    // sonda has_table_privilege denetim bloğu: geri verilen yetkiler ve politika gerçekten döndü mü
+    const diziler = [...kod.matchAll(/foreach t in array array\[([^\]]*)\]/g)].map((m) => (m[1] ?? '').split(',').map((s) => s.trim().replace(/'/g, '')))
+    expect(diziler).toEqual([A19.filter((t) => t !== 'venthub_order_items')])
+    expect(kod).toContain("has_table_privilege(r, 'public.' || t, p)")
+    expect(kod).toContain("has_table_privilege('authenticated', 'public.venthub_order_items', p)")
+    expect(kod).toContain("has_table_privilege(r, 'public.user_profiles', p)")
+    expect(kod).toContain("has_table_privilege('authenticated', 'public.venthub_orders', p)")
+    expect(kod).toMatch(/from pg_policies where schemaname = 'public' and tablename = 'wizard_selections' and policyname = 'ws_anon_insert'/)
+    expect((kod.match(/raise exception/g) ?? []).length).toBe(5)
+    expect((kod.match(/if not has_table_privilege/g) ?? []).length).toBe(4)
+    expect(kod.indexOf('create policy')).toBeLessThan(kod.indexOf('do $$'))
   })
 
   it('kendi kendini doğrular: sabotajlı kopyalar kırmızı verir (her sabotajın UYGULANDIĞI da doğrulanır)', () => {
@@ -249,6 +294,16 @@ describe('INV-TABLO-YETKI-DARALTMA-3 · migration (statik)', () => {
       'fazladan politika silme (baska politika)': [boz(MIG, SON_REVOKE, `${SON_REVOKE}drop policy ornek on public.wizard_selections;\n`), 'drop policy sayisi 1 degil'],
       'fazladan politika yaratma': [boz(MIG, SON_REVOKE, `${SON_REVOKE}create policy ornek on public.wizard_selections for select to anon using (true);\n`), 'politika/tetik/tablo degisikligi'],
       'fazladan RLS kapatma': [boz(MIG, SON_REVOKE, `${SON_REVOKE}alter table public.wizard_selections disable row level security;\n`), 'politika/tetik/tablo degisikligi'],
+      'fazladan alter default privileges': [boz(MIG, SON_REVOKE, `${SON_REVOKE}alter default privileges in schema public revoke select on tables from anon;\n`), 'izinsiz ifade'],
+      'fazladan update': [boz(MIG, SON_REVOKE, `${SON_REVOKE}update public.brands set name = 'x';\n`), 'izinsiz ifade'],
+      'fazladan delete from': [boz(MIG, SON_REVOKE, `${SON_REVOKE}delete from public.brands;\n`), 'izinsiz ifade'],
+      'fazladan insert into': [boz(MIG, SON_REVOKE, `${SON_REVOKE}insert into public.brands (name) values ('x');\n`), 'izinsiz ifade'],
+      'fazladan drop view': [boz(MIG, SON_REVOKE, `${SON_REVOKE}drop view public.ornek;\n`), 'izinsiz ifade'],
+      'fazladan alter role': [boz(MIG, SON_REVOKE, `${SON_REVOKE}alter role anon with bypassrls;\n`), 'izinsiz ifade'],
+      'fazladan drop table': [boz(MIG, SON_REVOKE, `${SON_REVOKE}drop table public.brands;\n`), 'izinsiz ifade'],
+      'fazladan RLS kapatma (izinsiz ifade)': [boz(MIG, SON_REVOKE, `${SON_REVOKE}alter table public.wizard_selections disable row level security;\n`), 'izinsiz ifade'],
+      'dogrulama blogunda delete': [boz(MIG, "raise exception 'ws_anon_insert politikasi hala var';", 'delete from public.brands;'), 'do blogunda izinsiz fiil'],
+      'ikinci do blogu': [boz(MIG, 'commit;', "do $$ begin perform 1; end $$;\ncommit;"), 'do blogu sayisi 1 degil'],
       'ws_anon_insert dusurme ifadesi silindi': [boz(MIG, `${POLITIKA_DUS}\n`, ''), 'ws_anon_insert dusurme ifadesi 1 degil'],
       'dusurulen politika adi degisti': [boz(MIG, 'drop policy if exists ws_anon_insert', 'drop policy if exists ws_baska'), 'ws_anon_insert dusurme ifadesi 1 degil'],
       'dusurulen politikanin tablosu degisti': [boz(MIG, 'drop policy if exists ws_anon_insert on public.wizard_selections;', 'drop policy if exists ws_anon_insert on public.brands;'), 'ws_anon_insert dusurme ifadesi 1 degil'],
@@ -286,7 +341,17 @@ describe('INV-TABLO-YETKI-DARALTMA-3 · migration (statik)', () => {
       ['fazladan revoke', boz(GERI, GRANT_OI, `${GRANT_OI}revoke select on public.brands from anon;\n`), 'geri almada revoke var'],
       ['fazladan select grant', boz(GERI, GRANT_OI, `${GRANT_OI}grant select on table public.brands to anon;\n`), 'grant sayisi 21 degil'],
       ['politika yaratma satiri silindi', boz(GERI, `${POLITIKA_YARAT}\n`, ''), 'ws_anon_insert yaratma ifadesi birebir degil'],
-      ['politika kontrolu degisti', boz(GERI, 'with check (tenant_id = jwt_tenant_id())', 'with check (true)'), 'ws_anon_insert yaratma ifadesi birebir degil'],
+      ['politika kontrolu degisti', boz(GERI, 'with check (tenant_id = public.jwt_tenant_id())', 'with check (true)'), 'ws_anon_insert yaratma ifadesi birebir degil'],
+      ['politika kontrolunde sema nitelemesi dustu', boz(GERI, 'with check (tenant_id = public.jwt_tenant_id())', 'with check (tenant_id = jwt_tenant_id())'), 'ws_anon_insert yaratma ifadesi birebir degil'],
+      ['fazladan alter default privileges', boz(GERI, GRANT_OI, `${GRANT_OI}alter default privileges in schema public grant select on tables to anon;\n`), 'izinsiz ifade'],
+      ['fazladan update', boz(GERI, GRANT_OI, `${GRANT_OI}update public.brands set name = 'x';\n`), 'izinsiz ifade'],
+      ['fazladan delete from', boz(GERI, GRANT_OI, `${GRANT_OI}delete from public.brands;\n`), 'izinsiz ifade'],
+      ['fazladan drop view', boz(GERI, GRANT_OI, `${GRANT_OI}drop view public.ornek;\n`), 'izinsiz ifade'],
+      ['fazladan alter role', boz(GERI, GRANT_OI, `${GRANT_OI}alter role anon with bypassrls;\n`), 'izinsiz ifade'],
+      ['fazladan drop table', boz(GERI, GRANT_OI, `${GRANT_OI}drop table public.brands;\n`), 'izinsiz ifade'],
+      ['fazladan RLS kapatma', boz(GERI, GRANT_OI, `${GRANT_OI}alter table public.wizard_selections disable row level security;\n`), 'izinsiz ifade'],
+      ['denetim blogu silindi', boz(GERI, /do \$\$[\s\S]*end \$\$;\n\n/.exec(GERI)?.[0] ?? '', ''), 'do blogu sayisi 1 degil'],
+      ['denetim blogunda delete', boz(GERI, "raise exception 'geri alma: ws_anon_insert politikasi donmedi';", 'delete from public.brands;'), 'do blogunda izinsiz fiil'],
       ['politika rolu degisti', boz(GERI, 'for insert to anon with check', 'for insert to authenticated with check'), 'ws_anon_insert yaratma ifadesi birebir degil'],
       ['yaratmadan once drop yok', boz(GERI, `${POLITIKA_DUS}\n`, ''), 'yaratmadan once drop policy if exists yok'],
       ['yasak tablo grant', boz(GERI, 'maintain on public.brands to anon, authenticated', 'maintain on public.venthub_quotes to anon, authenticated'), 'yasak tablo geciyor'],
@@ -368,6 +433,20 @@ describe.skipIf(!URL_)("INV-TABLO-YETKI-DARALTMA-3 · gerçek Postgres'te rol ba
       return { kod: null, satir: r.rowCount }
     } catch (e) {
       return { kod: (e as { code?: string }).code ?? 'bilinmiyor', satir: null }
+    } finally {
+      await c.query('rollback')
+    }
+  }
+
+  /** Rol olarak çalıştırılan sorgunun hata iletisi ('' = hata yok). Yetki reddi ile RLS reddini ayırt etmek için. */
+  const rolHata = async (rol: 'anon' | 'authenticated', sorgu: string): Promise<string> => {
+    await c.query('begin')
+    try {
+      await c.query(`set local role ${rol}`)
+      await c.query(sorgu)
+      return ''
+    } catch (e) {
+      return (e as Error).message
     } finally {
       await c.query('rollback')
     }
@@ -455,6 +534,10 @@ describe.skipIf(!URL_)("INV-TABLO-YETKI-DARALTMA-3 · gerçek Postgres'te rol ba
       'fazladan select revoke (brands authenticated)': [boz(MIG, SON_REVOKE, `${SON_REVOKE}revoke select on public.brands from authenticated;\n`), 'brands SELECT authenticated icin kayboldu'],
       'fazladan select revoke (price_lists anon)': [boz(MIG, SON_REVOKE, `${SON_REVOKE}revoke select on public.price_lists from anon;\n`), 'price_lists SELECT anon icin kayboldu'],
       'fazladan service_role revoke': [boz(MIG, SON_REVOKE, `${SON_REVOKE}revoke delete on public.organizations from service_role;\n`), 'service_role DELETE yetkisi organizations icin degisti'],
+      'organizations icin anon SELECT acildi': [boz(MIG, SON_REVOKE, `${SON_REVOKE}grant select on public.organizations to anon;\n`), 'organizations SELECT anon icin ortaya cikti'],
+      'user_profiles icin anon SELECT acildi': [boz(MIG, SON_REVOKE, `${SON_REVOKE}grant select on public.user_profiles to anon;\n`), 'user_profiles SELECT anon icin ortaya cikti'],
+      'service_role TRUNCATE kaldirildi': [boz(MIG, SON_REVOKE, `${SON_REVOKE}revoke truncate on public.brands from service_role;\n`), 'service_role TRUNCATE yetkisi brands icin degisti'],
+      'service_role MAINTAIN kaldirildi': [boz(MIG, SON_REVOKE, `${SON_REVOKE}revoke maintain on public.wizard_selections from service_role;\n`), 'service_role MAINTAIN yetkisi wizard_selections icin degisti'],
       'ws_anon_insert dusurme satiri yok': [boz(MIG, `${POLITIKA_DUS}\n`, ''), 'ws_anon_insert politikasi hala var'],
     }
     for (const [ad, [sql, beklenen]] of Object.entries(bozuklar)) {
@@ -515,11 +598,33 @@ describe.skipIf(!URL_)("INV-TABLO-YETKI-DARALTMA-3 · gerçek Postgres'te rol ba
 
   it('SONRA: anon wizard_selections INSERT artık 42501; service_role dört yetkiyle 21 tabloda duruyor', async (ctx) => {
     if (!surum17) ctx.skip()
+    // yetki reddi (RLS reddi değil): ileti "permission denied for table", RLS iletisi "row-level security" olurdu
+    const ret = await rolHata('anon', "insert into public.wizard_selections (tenant_id) values ('11111111-1111-1111-1111-111111111111')")
+    expect(ret).toContain('permission denied for table wizard_selections')
+    expect(ret).not.toContain('row-level security')
     expect((await rolIle('anon', "insert into public.wizard_selections (tenant_id) values ('11111111-1111-1111-1111-111111111111')")).kod).toBe('42501')
     const m = await matris()
     for (const t of TUM21) {
       for (const p of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) expect(m[`${t}/service_role`], `${t} ${p}`).toContain(p)
     }
+  })
+
+  it('bozuk geri alma kopyaları KENDİ denetim bloğunda reddedilir ve işlem geri alınır (durum değişmez)', async (ctx) => {
+    if (!surum17) ctx.skip()
+    const bozuklar: Record<string, [string, string]> = {
+      'brands GRANT satiri yok': [boz(GERI, 'grant insert, update, delete, truncate, trigger, references, maintain on public.brands to anon, authenticated;\n', ''), 'brands INSERT anon icin donmedi'],
+      'venthub_order_items GRANT satiri yok': [boz(GERI, 'grant insert, update, delete, truncate, trigger, references, maintain on public.venthub_order_items to authenticated;\n', ''), 'venthub_order_items INSERT authenticated icin donmedi'],
+      'user_profiles GRANT satiri yok': [boz(GERI, 'grant truncate, trigger, references, maintain on public.user_profiles to anon, authenticated;\n', ''), 'user_profiles TRUNCATE anon icin donmedi'],
+      'venthub_orders GRANT satiri yok': [boz(GERI, 'grant truncate, trigger, references, maintain on public.venthub_orders to authenticated;\n', ''), 'venthub_orders TRUNCATE authenticated icin donmedi'],
+      'politika yaratma satiri yok': [boz(GERI, `${POLITIKA_YARAT}\n`, ''), 'ws_anon_insert politikasi donmedi'],
+    }
+    for (const [ad, [sql, beklenen]] of Object.entries(bozuklar)) {
+      const hata = await reddedilir(sql)
+      expect(hata, `bozuk geri alma KABUL EDILDI: ${ad}`).not.toBe('')
+      expect(hata, `yanlis gerekceyle reddedildi: ${ad}`).toContain(beklenen)
+    }
+    expect(await matris()).toEqual(beklenenMatris(beklenenSonra))
+    expect(await politikalar()).toEqual(['ws_auth_select'])
   })
 
   it('geri alma betiği matrisi ve politikayı AYNEN döndürür', async (ctx) => {
