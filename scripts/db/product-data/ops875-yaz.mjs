@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * OPS-875 (kart KTL-254): 9 serideki 49 modelin kısa açıklaması (katalog_model.kisa_aciklama_tr / kisa_aciklama_en), UnoPIM short_description'dan,
- * HTML etiketi sıyrılmış düz metin, YALNIZ BOŞ alana (98 hücre). Her satırda UnoPIM ham metni ve kaynak dizini sayfa eşleşmesi. UnoPIM'e yazım yoktur.
+ * OPS-875 (kart KTL-253): 9 serideki 49 modelin kısa açıklaması (katalog_model.kisa_aciklama_tr / kisa_aciklama_en), UnoPIM short_description'dan,
+ * HTML etiketi sıyrılmış düz metin, YALNIZ BOŞ alana (96 hücre: TR 49, EN 47; AVE-30110 ve AVE-30111 EN metni UnoPIM'de çeviri şüphesiyle pakete girmez). Her satırda UnoPIM ham metni ve kaynak dizini sayfa eşleşmesi. UnoPIM'e yazım yoktur.
  * Tek canlı yazım yolu `katalog_yukle` (karar 413). Varsayılan KURU KOŞU; yazım ve geri alma bayrakları yalnız OPS penceresinde, Recep "yaz" dedikten sonra.
  * Veri `ops875-manifest.json`, kurallar `ops875-kurallar.mjs`, motor `ops875-motor.mjs`, ortak yedek denetimi `yedek-denetim-kurallari.mjs`.
  * OPS-ONAY-NO: 875
- * OPS-ONAY-MANIFEST-SHA256: 8261fac2935b6d63b1f8841709b9c455a8a86e830326e901ffb9536d78ebde49
+ * OPS-ONAY-MANIFEST-SHA256: 440ed5a3f8a5c61d31851453787f6c9dba1153b024dc67382d2f91b925af0428
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ops875-yaz.mjs --hedef canli --cikti <dizin> [yazım bayrağı | geri alma bayrağı <yedek.json>] [--beklenen-ozet <sha256>]
@@ -20,7 +20,7 @@ export const BAG = {
   betikAd: 'ops875-yaz.mjs',
   betik: fileURLToPath(import.meta.url),
   manifestYolu: join(BURASI, 'ops875-manifest.json'),
-  kural: { beklenenSayim: { kisa_aciklama_tr: 49, kisa_aciklama_en: 49 } },
+  kural: { beklenenSayim: { kisa_aciklama_tr: 49, kisa_aciklama_en: 47 } },
 }
 export const ozet = () => manifestOzeti(BAG.manifestYolu)
 

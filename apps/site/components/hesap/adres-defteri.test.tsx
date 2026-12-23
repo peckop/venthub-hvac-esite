@@ -8,7 +8,7 @@ import { AdresDefteri, type AdresEylemleri } from './adres-defteri'
 import { hesapMetniDilden } from './dilden-metin'
 
 /**
- * Adres defteri ekranı (STS-27): liste, ekleme/düzenleme formu, silme onayı, varsayılan atama. Davranış testi: eylemler SAHTE
+ * Adres defteri ekranı (STS-27; prototip düzeni ALT-392, Hesap.dc A6/F1/C6): liste, ekleme formu, silme onayı. Prototipte düzenleme, varsayılan yapma, teslimat/fatura etiketi, başarı iletisi ve ek bölüm başlığı YOK. Davranış testi: eylemler SAHTE
  * işlevdir (sunucu eylemi yerine); ekran servis sonucunu (`tamam`, `alan_hatasi`, hata birleşimi) ve eylemin REDDİNİ (ağ yok)
  * anlamlı metne çevirmeli. Ekran metni sözlükten gelir (`T` aynı sözlüğü okur); beklenen DAVRANIŞ elle yazılmıştır.
  */
@@ -53,13 +53,12 @@ const ISYERI: HesapAdresi = {
 
 const TAMAM: FormSonucu = { tur: 'tamam' }
 
-function eylemler(ek: Partial<AdresEylemleri> = {}): AdresEylemleri & { kaydet: ReturnType<typeof vi.fn>; sil: ReturnType<typeof vi.fn>; varsayilanYap: ReturnType<typeof vi.fn> } {
+function eylemler(ek: Partial<AdresEylemleri> = {}): AdresEylemleri & { kaydet: ReturnType<typeof vi.fn>; sil: ReturnType<typeof vi.fn> } {
   return {
     kaydet: vi.fn(async () => TAMAM),
     sil: vi.fn(async () => TAMAM),
-    varsayilanYap: vi.fn(async () => TAMAM),
     ...ek,
-  } as AdresEylemleri & { kaydet: ReturnType<typeof vi.fn>; sil: ReturnType<typeof vi.fn>; varsayilanYap: ReturnType<typeof vi.fn> }
+  } as AdresEylemleri & { kaydet: ReturnType<typeof vi.fn>; sil: ReturnType<typeof vi.fn> }
 }
 
 function ciz(adresler: readonly HesapAdresi[] = [EV, ISYERI], e = eylemler(), ek: { hataAnahtari?: string } = {}) {
@@ -104,14 +103,15 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('AdresDefteri · liste', () => {
-  it('başlık adres sayısını taşır; her adres bir madde; etiketsiz adresin başlığı il olur', () => {
+  it('ek bölüm başlığı YOK (prototip A6: yalnız h1, o da sayfadadır); her adres bir madde (kart başlığı h2); etiketsiz adresin başlığı il olur', () => {
     ciz()
-    const bolum = screen.getByRole('region', { name: /Adreslerim/ })
-    expect(within(bolum).getByRole('heading', { level: 2, name: 'Adreslerim (2)' })).toBeTruthy()
+    const bolum = screen.getByRole('region', { name: 'Adreslerim' })
+    expect(within(bolum).queryByRole('heading', { name: /Adreslerim/ })).toBeNull()
+    expect(screen.queryByText(/Adreslerim \(/)).toBeNull()
     const maddeler = within(bolum).getAllByRole('listitem')
     expect(maddeler).toHaveLength(2)
-    expect(within(maddeler[0] as HTMLElement).getByRole('heading', { level: 3, name: 'Ev' })).toBeTruthy()
-    expect(within(maddeler[1] as HTMLElement).getByRole('heading', { level: 3, name: 'Ankara' })).toBeTruthy()
+    expect(within(maddeler[0] as HTMLElement).getByRole('heading', { level: 2, name: 'Ev' })).toBeTruthy()
+    expect(within(maddeler[1] as HTMLElement).getByRole('heading', { level: 2, name: 'Ankara' })).toBeTruthy()
   })
 
   it('adres satırı, ilçe / il, posta kodu, ad ve telefon görünür; boş alan boş satır üretmez', () => {
@@ -127,13 +127,15 @@ describe('AdresDefteri · liste', () => {
     expect(ikinci.textContent).not.toContain('null')
   })
 
-  it('varsayılan rozetleri: teslimat ve fatura ayrı ayrı, yalnız ilgili adreste', () => {
+  it('kayıtlı adres kartında yalnız Sil vardır; Düzenle, Varsayılan yap ve Teslimat/Fatura etiketleri yok (prototip C6)', () => {
     ciz()
-    const [ilk, ikinci] = screen.getAllByRole('listitem') as [HTMLElement, HTMLElement]
-    expect(within(ilk).getByText(T('hesap.adres.varsayilan_teslimat'))).toBeTruthy()
-    expect(within(ilk).queryByText(T('hesap.adres.varsayilan_fatura'))).toBeNull()
-    expect(within(ikinci).getByText(T('hesap.adres.varsayilan_fatura'))).toBeTruthy()
-    expect(within(ikinci).queryByText(T('hesap.adres.varsayilan_teslimat'))).toBeNull()
+    for (const kart of screen.getAllByRole('listitem') as HTMLElement[]) {
+      expect(within(kart).getAllByRole('button')).toHaveLength(1)
+    }
+    expect(screen.getByRole('button', { name: `${T('hs.sil')}: Ev` })).toBeTruthy()
+    expect(screen.getByRole('button', { name: `${T('hs.sil')}: Ankara` })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: new RegExp(T('hs.duzenle')) })).toBeNull()
+    expect(screen.queryByText(/Varsayılan/)).toBeNull()
   })
 
   it('boş liste: boş durum metni görünür, madde yok, ekleme düğmesi var', () => {
@@ -141,14 +143,7 @@ describe('AdresDefteri · liste', () => {
     expect(screen.getByText(T('hs.adr-bos'))).toBeTruthy()
     expect(screen.queryAllByRole('listitem')).toHaveLength(0)
     expect(dugme(T('hs.k-adr-ekle'))).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 2, name: 'Adreslerim (0)' })).toBeTruthy()
-  })
-
-  it('düğme adları hangi adrese ait olduğunu söyler (ekran okuyucu "Düzenle" tekrarında kaybolmaz)', () => {
-    ciz()
-    expect(dugme(`${T('hs.duzenle')}: Ev`)).toBeTruthy()
-    expect(dugme(`${T('hs.duzenle')}: Ankara`)).toBeTruthy()
-    expect(dugme(`${T('hs.sil')}: Ev`)).toBeTruthy()
+    expect(screen.queryByRole('heading')).toBeNull()
   })
 
   it('axe: liste durumunda ihlal yok', async () => {
@@ -178,10 +173,10 @@ describe('AdresDefteri · okunamayan liste (hata yolu)', () => {
     expect(screen.getByRole('alert').textContent).toBe(T('hesap.hata.genel'))
   })
 
-  it('HB-8: okunamayan listenin başlığında sahte "(0)" yok; "kayıt yok" metni de çıkmaz (okunamadı ile kayıt yok ayrı)', () => {
+  it('HB-8: okunamayan listede başlık ve sahte "(0)" yok; "kayıt yok" metni de çıkmaz (okunamadı ile kayıt yok ayrı)', () => {
     ciz([], eylemler(), { hataAnahtari: 'hesap.hata.ag' })
-    expect(screen.getByRole('heading', { level: 2, name: 'Adreslerim' })).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: 'Adreslerim (0)' })).toBeNull()
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByText(/\(0\)/)).toBeNull()
     expect(screen.queryByText(T('hs.adr-bos'))).toBeNull()
   })
 })
@@ -195,12 +190,14 @@ describe('AdresDefteri · prototip farkları (HB-34, HB-35, HB-36, HB-38)', () =
     expect(liste.style.gridTemplateColumns).toContain('18.75rem')
   })
 
-  it('HB-38: boş durum düz paragraf değil kartın içindedir ve "kayıt yok" iletisini taşır', () => {
+  it('A6 satır 3: boş durum kartsız düz metindir ve "kayıt yok" iletisini taşır; ekle düğmesi h1 altında solda (bölümün ilk öğesi)', () => {
     ciz([])
     const metin = screen.getByText(T('hs.adr-bos'))
-    expect(metin.parentElement?.tagName).toBe('DIV')
-    expect(metin.parentElement?.parentElement?.tagName).toBe('SECTION')
+    expect(metin.tagName).toBe('P')
+    expect(metin.parentElement?.tagName).toBe('SECTION')
     expect(screen.queryByRole('alert')).toBeNull()
+    const bolum = screen.getByRole('region', { name: 'Adreslerim' })
+    expect(bolum.firstElementChild?.querySelector('button')?.textContent).toContain(T('hs.k-adr-ekle'))
   })
 
   it('HB-34: adres alanı TEK satırlıdır (çok satırlı kutu değil)', () => {
@@ -238,15 +235,15 @@ describe('AdresDefteri · prototip farkları (HB-34, HB-35, HB-36, HB-38)', () =
     expect(alan(T('ck.tel')).getAttribute('aria-invalid')).toBe('true')
   })
 
-  it('HB-35 (karar 5): başarı iletisi yalnız kayıt gerçekten yazıldıktan sonra görünür; ağ hatasında görünmez', async () => {
+  it('HB-35 (karar 5): ağ hatasında form açık kalır, liste yenilenmez', async () => {
     const red = vi.fn(async (): Promise<FormSonucu> => ({ tur: 'hata', kod: 'ag_hatasi', sozlukAnahtari: 'hesap.hata.ag' }))
     ciz([], eylemler({ kaydet: red }))
     formuAc()
     zorunluDoldur()
     fireEvent.click(dugme(T('hf.kaydet')))
     await waitFor(() => expect(red).toHaveBeenCalledTimes(1))
-    expect(screen.queryByText(T('hesap.adres.kaydedildi'))).toBeNull()
     expect(screen.getByRole('form', { name: T('hs.k-adr-ekle') })).toBeTruthy()
+    expect(yenile).not.toHaveBeenCalled()
   })
 })
 
@@ -260,8 +257,8 @@ describe('AdresDefteri · yeni adres formu', () => {
     expect(alan(T('hs.k-adr-ad')).getAttribute('aria-required')).toBeNull()
     for (const ad of [T('ck.ad'), T('ck.tel'), T('ck.adres-satir'), T('ck.il'), T('ck.ilce')]) expect(alan(ad).getAttribute('aria-required')).toBe('true')
     expect(screen.queryByRole('button', { name: T('hs.k-adr-ekle') })).toBeNull()
-    expect(screen.getByRole('checkbox', { name: T('hesap.adres.varsayilan_teslimat') })).toBeTruthy()
-    expect(screen.getByRole('checkbox', { name: T('hesap.adres.varsayilan_fatura') })).toBeTruthy()
+    // Prototip F1: varsayılan teslimat/fatura onay kutusu yok.
+    expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
   it('tarayıcı doğrulaması kapalı (noValidate): boş gönderimde hata metni bizim sözlükten gelir', () => {
@@ -343,12 +340,11 @@ describe('AdresDefteri · yeni adres formu', () => {
     await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
   })
 
-  it('geçerli gönderim: eylem alanlarla çağrılır (id yok), başarıda form kapanır, durum mesajı ve liste yenilemesi', async () => {
+  it('geçerli gönderim: eylem alanlarla çağrılır (id yok), başarıda form kapanır, başarı iletisi YOK (prototip F1) ve liste yenilenir', async () => {
     const { e } = ciz([])
     formuAc()
     doldur(T('hs.k-adr-ad'), 'Depo')
     zorunluDoldur()
-    fireEvent.click(screen.getByRole('checkbox', { name: T('hesap.adres.varsayilan_teslimat') }))
     fireEvent.click(dugme(T('hf.kaydet')))
     await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
     const beklenen: AdresAlanlari = {
@@ -358,12 +354,12 @@ describe('AdresDefteri · yeni adres formu', () => {
       address_line: 'Atatürk Cad. 5',
       city: 'İzmir',
       district: 'Bornova',
-      is_default_shipping: true,
+      is_default_shipping: false,
       is_default_billing: false,
     }
     expect(e.kaydet).toHaveBeenCalledWith({ alanlar: beklenen })
     await waitFor(() => expect(screen.queryByRole('form')).toBeNull())
-    expect(screen.getByText(T('hesap.adres.kaydedildi'))).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
     expect(yenile).toHaveBeenCalledTimes(1)
   })
 
@@ -465,59 +461,6 @@ describe('AdresDefteri · form hata yolları (sunucu sonucu ve ağ)', () => {
   })
 })
 
-describe('AdresDefteri · düzenleme', () => {
-  it('düzenle: form mevcut değerlerle dolar, başlık düzenleme başlığıdır', () => {
-    ciz()
-    fireEvent.click(dugme(`${T('hs.duzenle')}: Ev`))
-    expect(screen.getByRole('form', { name: T('hesap.adres.duzenle') })).toBeTruthy()
-    expect((alan(T('hs.k-adr-ad')) as HTMLInputElement).value).toBe('Ev')
-    expect((alan(T('ck.ad')) as HTMLInputElement).value).toBe('Ayşe Kaya')
-    expect((alan(T('ck.tel')) as HTMLInputElement).value).toBe('+905000000000')
-    expect((alan(T('ck.adres-satir')) as HTMLTextAreaElement).value).toBe('Gül Sk. 1')
-    expect((alan(T('ck.il')) as HTMLInputElement).value).toBe('İstanbul')
-    expect((alan(T('ck.ilce')) as HTMLInputElement).value).toBe('Kadıköy')
-    expect((screen.getByRole('checkbox', { name: T('hesap.adres.varsayilan_teslimat') }) as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByRole('checkbox', { name: T('hesap.adres.varsayilan_fatura') }) as HTMLInputElement).checked).toBe(false)
-  })
-
-  it('null alanlar boş dizge olarak yüklenir (formda "null" görünmez)', () => {
-    ciz()
-    fireEvent.click(dugme(`${T('hs.duzenle')}: Ankara`))
-    expect((alan(T('hs.k-adr-ad')) as HTMLInputElement).value).toBe('')
-    expect((alan(T('ck.ad')) as HTMLInputElement).value).toBe('')
-    expect((alan(T('ck.tel')) as HTMLInputElement).value).toBe('')
-  })
-
-  it('kaydet: eylem id ile çağrılır', async () => {
-    const { e } = ciz()
-    fireEvent.click(dugme(`${T('hs.duzenle')}: Ev`))
-    doldur(T('ck.ilce'), 'Üsküdar')
-    fireEvent.click(dugme(T('hf.kaydet')))
-    await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
-    expect(e.kaydet).toHaveBeenCalledWith({
-      id: 'a-1',
-      alanlar: {
-        label: 'Ev',
-        full_name: 'Ayşe Kaya',
-        phone: '+905000000000',
-        address_line: 'Gül Sk. 1',
-        city: 'İstanbul',
-        district: 'Üsküdar',
-        is_default_shipping: true,
-        is_default_billing: false,
-      },
-    })
-  })
-
-  it('başka adrese geçilince form o adresin değerleriyle yeniden dolar (eski adresin değeri kalmaz)', () => {
-    ciz()
-    fireEvent.click(dugme(`${T('hs.duzenle')}: Ev`))
-    fireEvent.click(dugme(T('t.vazgec')))
-    fireEvent.click(dugme(`${T('hs.duzenle')}: Ankara`))
-    expect((alan(T('ck.il')) as HTMLInputElement).value).toBe('Ankara')
-  })
-})
-
 describe('AdresDefteri · silme (onay adımı)', () => {
   it('sil düğmesi doğrudan silmez: önce onay sorulur; vazgeç eylemi çağırmaz', () => {
     const { e } = ciz()
@@ -554,40 +497,5 @@ describe('AdresDefteri · silme (onay adımı)', () => {
     fireEvent.click(dugme(`${T('hs.sil')}: Ev`))
     fireEvent.click(dugme(T('pn.sil-sor-evet')))
     expect((await screen.findByRole('alert')).textContent).toContain(T('hesap.hata.ag'))
-  })
-})
-
-describe('AdresDefteri · varsayılan atama', () => {
-  it('yalnız varsayılan OLMAYAN türler için düğme görünür', () => {
-    ciz()
-    const [ilk, ikinci] = screen.getAllByRole('listitem') as [HTMLElement, HTMLElement]
-    // Ev: varsayılan teslimat zaten bu; yalnız "fatura yap" düğmesi var.
-    expect(within(ilk).queryByRole('button', { name: new RegExp(T('hesap.adres.teslimat_yap')) })).toBeNull()
-    expect(within(ilk).getByRole('button', { name: new RegExp(T('hesap.adres.fatura_yap')) })).toBeTruthy()
-    // Ankara: varsayılan fatura zaten bu; yalnız "teslimat yap" düğmesi var.
-    expect(within(ikinci).getByRole('button', { name: new RegExp(T('hesap.adres.teslimat_yap')) })).toBeTruthy()
-    expect(within(ikinci).queryByRole('button', { name: new RegExp(T('hesap.adres.fatura_yap')) })).toBeNull()
-  })
-
-  it('teslimat yap: eylem (shipping, id) ile çağrılır; durum mesajı ve liste yenilemesi', async () => {
-    const { e } = ciz()
-    fireEvent.click(dugme(`${T('hesap.adres.teslimat_yap')}: Ankara`))
-    await waitFor(() => expect(e.varsayilanYap).toHaveBeenCalledWith('shipping', 'a-2'))
-    await waitFor(() => expect(screen.getByText(T('hesap.adres.varsayilan_oldu'))).toBeTruthy())
-    expect(yenile).toHaveBeenCalledTimes(1)
-  })
-
-  it('fatura yap: eylem (billing, id) ile çağrılır', async () => {
-    const { e } = ciz()
-    fireEvent.click(dugme(`${T('hesap.adres.fatura_yap')}: Ev`))
-    await waitFor(() => expect(e.varsayilanYap).toHaveBeenCalledWith('billing', 'a-1'))
-  })
-
-  it('varsayılan atama hatası: uyarı görünür, liste yenilenmez', async () => {
-    const e = eylemler({ varsayilanYap: vi.fn(async (): Promise<FormSonucu> => ({ tur: 'hata', kod: 'yetki_yok', sozlukAnahtari: 'hesap.hata.yetki_yok' })) })
-    ciz([EV, ISYERI], e)
-    fireEvent.click(dugme(`${T('hesap.adres.teslimat_yap')}: Ankara`))
-    expect((await screen.findByRole('alert')).textContent).toContain(T('hesap.hata.yetki_yok'))
-    expect(yenile).not.toHaveBeenCalled()
   })
 })

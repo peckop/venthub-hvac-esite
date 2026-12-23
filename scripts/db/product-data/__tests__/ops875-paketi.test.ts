@@ -21,8 +21,8 @@ describe('OPS-875 paketi', () => {
     expect(/OPS-ONAY-MANIFEST-SHA256: ([0-9a-f]{64})/.exec(b)?.[1]).toBe(manifestOzeti(BAG.manifestYolu))
   })
 
-  it('98 hücre = 49 model × TR+EN; 9 seri; seri başına model sayısı kartla aynı; yalnız boş alana (eski null)', () => {
-    expect(satirlar).toHaveLength(98)
+  it('96 hücre (TR 49 + EN 47); 49 model, 9 seri; seri başına model sayısı kartla aynı; yalnız boş alana (eski null)', () => {
+    expect(satirlar).toHaveLength(96)
     expect(new Set(satirlar.map((s) => s.sku)).size).toBe(49)
     const sayim: Record<string, Set<string>> = {}
     for (const s of satirlar) { (sayim[s.seri] ??= new Set()).add(s.sku); expect(s.eski).toBeNull() }
@@ -30,6 +30,15 @@ describe('OPS-875 paketi', () => {
       'avens-bvu-ls': 2, 'avens-dikdortgen-kanal-radyal': 7, 'avens-elektrikli-isiticilar': 6, 'avens-hiz-anahtarlari': 2,
       'avens-hucreli-aspiratorler': 6, 'avens-hucreli-hf-s': 7, 'avens-siginak-havalandirma-uniteleri': 3, 'avens-sulu-batarya': 8, 'nicotra-gebhardt-at': 8,
     })
+  })
+
+  it('AVE-30110 ve AVE-30111 EN metni (Bullet separator çeviri şüphesi) pakette yok, TR metinleri var; şüphe listesi manifestte', () => {
+    for (const sku of ['AVE-30110', 'AVE-30111']) {
+      expect(satirlar.some((s) => s.sku === sku && s.alan === 'kisa_aciklama_en')).toBe(false)
+      expect(satirlar.some((s) => s.sku === sku && s.alan === 'kisa_aciklama_tr')).toBe(true)
+    }
+    expect(satirlar.some((s) => /Bullet separator/.test(s.yeni))).toBe(false)
+    expect(manifest.unopim_ceviri_suphesi.map((x: { sku: string }) => x.sku)).toEqual(['AVE-30110', 'AVE-30111'])
   })
 
   it('yeni değer düz metin: etiket yok, UnoPIM ham metninin <p> sıyrılmışı; her satırda dizin sınıfı ve kaynak', () => {
@@ -48,7 +57,7 @@ describe('OPS-875 paketi', () => {
     const c = kopya(); c.satirlar.push({ ...c.satirlar[0] }); expect(manifestIhlalleri(c, BAG.kural).join()).toMatch(/iki kez/)
     const a = kopya(); a.satirlar[0].alan = 'teknik'; expect(manifestIhlalleri(a, BAG.kural).join()).toMatch(/yazılamaz/)
     const k = kopya(); k.kiraci = 'x'; expect(manifestIhlalleri(k, BAG.kural).join()).toMatch(/kiracı/)
-    const n = kopya(); n.satirlar.pop(); expect(manifestIhlalleri(n, BAG.kural).join()).toMatch(/beklenen 49/)
+    const n = kopya(); n.satirlar.pop(); expect(manifestIhlalleri(n, BAG.kural).join()).toMatch(/beklenen 4[79]/)
   })
 
   it('hedef kararı: boş → yazılacak; aynı → zaten-yeni; başka dolu değer → beklenmeyen (durdurur)', () => {

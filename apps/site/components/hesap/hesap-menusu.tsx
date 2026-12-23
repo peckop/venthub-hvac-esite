@@ -1,10 +1,10 @@
-import { HESAP_SEKMELERI, SEKME_ANAHTARLARI, rozetHarfleri, sadeEtiket, sekmeHref, type HesapSekmesi } from './sekmeler'
-import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
 import { Cikis } from './cikis'
+import { type HesapAnahtari, type HesapMetni,hesapMetni } from './metin'
+import { HESAP_SEKMELERI, type HesapSekmesi,rozetHarfleri, sadeEtiket, SEKME_ANAHTARLARI, sekmeHref } from './sekmeler'
 import { TeklifSayisi } from './teklif-kalemleri'
 
 /**
- * Hesabım yan menüsü (TSR-199, HT-2, HT-3, HT-4): kimlik kartı (harf rozeti, ad, e-posta), yedi sekme bağlantısı ve çıkış.
+ * Hesabım yan menüsü (TSR-199, HT-2, HT-3, HT-4): kimlik kartı (harf rozeti, ad, e-posta), yedi sekme bağlantısı; çıkış menü kartının dışında, altında ayrıdır (prototip A0).
  * SUNUCU bileşenidir; yalnız teklif sayısı istemci ucudur (liste tarayıcıdadır). Sekme bağlantısı göreli sorgudur (`?sekme=…`),
  * seçili sekme `aria-current="page"` taşır. Sayı rozeti 0'ı da gösterir (şartname HT-3); sayısı OKUNAMAYAN (okuma hatası, `null`)
  * sekmede rozet "–" olur ve "şu an okunamadı, yeniden deneyin" ipucunu taşır: "0" yazılmaz (kayıt yok ile okunamadı ayrı iletilerdir).
@@ -130,8 +130,11 @@ export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekm
             )
           })}
         </ul>
-        <Cikis etiket={m('hs.cikis')} kullanilamaz={m('hesap.cikis.kullanilamaz')} href={cikisHref} />
       </nav>
+      {/* Prototip (A0 satır 12): Çıkış yap menü kartının İÇİNDE değil, kartın altında ayrıdır; menüden 29 px aşağıda (kapsayıcı aralığı 10 px + bu boşluk 19 px). */}
+      <div data-hesap-cikis="" style={{ paddingTop: 'calc(var(--bosluk-20) - 1px)' }}>
+        <Cikis etiket={m('hs.cikis')} kullanilamaz={m('hesap.cikis.kullanilamaz')} href={cikisHref} />
+      </div>
     </div>
   )
 }

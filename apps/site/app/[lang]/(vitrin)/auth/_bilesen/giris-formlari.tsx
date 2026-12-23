@@ -117,7 +117,7 @@ export function GirisFormu({
   }
   return (
     <div className="auth-form">
-      <BaslikSatiri id="auth-h1" baslik={m['gr.baslik']} />
+      <BaslikSatiri id="auth-h1" baslik={m['gr.baslik']} ipucu={m['gr.ipucu']} />
       {google}
       <form action={form} onSubmit={kontrol} onInput={sustur} className="auth-ic-form" noValidate aria-labelledby="auth-h1">
         <SonrakiAlani next={next} />

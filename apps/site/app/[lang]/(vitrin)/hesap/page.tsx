@@ -16,7 +16,6 @@ import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import {
   adresKaydetEylemi,
   adresSilEylemi,
-  adresVarsayilanYapEylemi,
   faturaProfiliKaydetEylemi,
   faturaProfiliSilEylemi,
   faturaProfiliVarsayilanYapEylemi,
@@ -104,7 +103,7 @@ export default async function HesapRotasi({
       urunlerHref={rotaAdresi('kok', 'urunler', lang)}
       teklifIsteHref={rotaAdresi('sabit', 'teklif-iste', lang)}
       destekHref={rotaAdresi('sabit', 'destek', lang)}
-      adresEylemleri={{ kaydet: adresKaydetEylemi, sil: adresSilEylemi, varsayilanYap: adresVarsayilanYapEylemi }}
+      adresEylemleri={{ kaydet: adresKaydetEylemi, sil: adresSilEylemi }}
       faturaEylemleri={{ kaydet: faturaProfiliKaydetEylemi, sil: faturaProfiliSilEylemi, varsayilanYap: faturaProfiliVarsayilanYapEylemi }}
     />
   )

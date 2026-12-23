@@ -3,8 +3,22 @@
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
  "dokum_sha256": "5dec90c72abcd5ca37f01f8e9171bc2a8b6cc1ea2b878eb77f7bd67c28e1fcb5",
  "dizin_sayimi": {
-  "birebir": 98
+  "birebir": 96
  },
+ "unopim_ceviri_suphesi": [
+  {
+   "sku": "AVE-30110",
+   "alan": "kisa_aciklama_en",
+   "unopim": "Bullet separator for BVU shelter units; compatible unit: BVU 1000.",
+   "sebep": "TR \"kurşun seperatör\", ürün kodunda LS (Lead Separator); \"Bullet\" çeviri hatası şüphesi"
+  },
+  {
+   "sku": "AVE-30111",
+   "alan": "kisa_aciklama_en",
+   "unopim": "Bullet separator for BVU shelter units; compatible unit: BVU 2000/3000.",
+   "sebep": "aynı"
+  }
+ ],
  "satirlar": [
   {
    "hedef": "canli",
@@ -19,17 +33,6 @@
   },
   {
    "hedef": "canli",
-   "sku": "AVE-30110",
-   "alan": "kisa_aciklama_en",
-   "eski": null,
-   "yeni": "Bullet separator for BVU shelter units; compatible unit: BVU 1000.",
-   "seri": "avens-bvu-ls",
-   "kaynak": "UnoPIM short_description (en_US), döküm sha256 5dec90c72abcd5ca37f01f8e9171bc2a8b6cc1ea2b878eb77f7bd67c28e1fcb5 · dizin: ticaret/avensair-fiyat-listesi-2026/01-input/avens_fiyat_listesi_2026_HQ.pdf s.56",
-   "alinti": "<p>Bullet separator for BVU shelter units; compatible unit: BVU 1000.</p>",
-   "dizin": "birebir"
-  },
-  {
-   "hedef": "canli",
    "sku": "AVE-30111",
    "alan": "kisa_aciklama_tr",
    "eski": null,
@@ -37,17 +40,6 @@
    "seri": "avens-bvu-ls",
    "kaynak": "UnoPIM short_description (tr_TR), döküm sha256 5dec90c72abcd5ca37f01f8e9171bc2a8b6cc1ea2b878eb77f7bd67c28e1fcb5 · dizin: ticaret/avensair-fiyat-listesi-2026/01-input/avens_fiyat_listesi_2026_HQ.pdf s.56",
    "alinti": "<p>BVU sığınak ünitesi için kurşun seperatör; uyumlu cihaz: BVU 2000/3000.</p>",
-   "dizin": "birebir"
-  },
-  {
-   "hedef": "canli",
-   "sku": "AVE-30111",
-   "alan": "kisa_aciklama_en",
-   "eski": null,
-   "yeni": "Bullet separator for BVU shelter units; compatible unit: BVU 2000/3000.",
-   "seri": "avens-bvu-ls",
-   "kaynak": "UnoPIM short_description (en_US), döküm sha256 5dec90c72abcd5ca37f01f8e9171bc2a8b6cc1ea2b878eb77f7bd67c28e1fcb5 · dizin: ticaret/avensair-fiyat-listesi-2026/01-input/avens_fiyat_listesi_2026_HQ.pdf s.56",
-   "alinti": "<p>Bullet separator for BVU shelter units; compatible unit: BVU 2000/3000.</p>",
    "dizin": "birebir"
   },
   {

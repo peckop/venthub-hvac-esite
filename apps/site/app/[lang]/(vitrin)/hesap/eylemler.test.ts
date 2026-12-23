@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bosAdresAlanlari, bosFaturaProfiliAlanlari } from '@/lib/hesap/form-dogrulama'
 import { TUR_AD_KISITI } from '@/lib/hesap/ortak'
 import { basari, bul, dbHatasi, kisitYaniti, sahteVeritabani, sirali } from '@/lib/hesap/test-destek'
@@ -16,6 +16,9 @@ import * as eylemler from './eylemler'
  */
 
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: vi.fn() }))
+// Ölçüm kapısı `Host` başlığına bakar; istek kapsamı yok, başlık sahtedir.
+const hostBasligi = vi.hoisted(() => ({ deger: 'localhost:3000' as string | null }))
+vi.mock('next/headers', () => ({ headers: async () => ({ get: (ad: string) => (ad === 'host' ? hostBasligi.deger : null) }) }))
 
 const BU_DIZIN = path.dirname(fileURLToPath(import.meta.url))
 const istemciFabrikasi = vi.mocked(supabaseSunucuIstemcisi)
@@ -45,6 +48,43 @@ describe("'use server' kuralları", () => {
 
   it('modül düzeyinde istemci yok: istemci fabrikası içe alma anında çağrılmadı', () => {
     expect(istemciFabrikasi).not.toHaveBeenCalled()
+  })
+})
+
+describe('ölçüm ortamı açıkken (ALT-392): yazım yolu KAPALI', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    hostBasligi.deger = 'localhost:3000'
+  })
+
+  const cagrilar: ReadonlyArray<readonly [string, () => Promise<unknown>]> = [
+    ['adresKaydetEylemi', () => eylemler.adresKaydetEylemi({ alanlar: adres })],
+    ['adresSilEylemi', () => eylemler.adresSilEylemi(ADRES_ID)],
+    ['adresVarsayilanYapEylemi', () => eylemler.adresVarsayilanYapEylemi('shipping', ADRES_ID)],
+    ['faturaProfiliKaydetEylemi', () => eylemler.faturaProfiliKaydetEylemi({ alanlar: profil })],
+    ['faturaProfiliSilEylemi', () => eylemler.faturaProfiliSilEylemi(PROFIL_ID)],
+    ['faturaProfiliVarsayilanYapEylemi', () => eylemler.faturaProfiliVarsayilanYapEylemi(PROFIL_ID)],
+  ]
+
+  it.each(cagrilar)('%s: genel hata döner ve gerçek istemci HİÇ kurulmaz', async (_ad, calistir) => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('VENTHUB_OLCUM_HESAP', 'dolu')
+    const db = sahteVeritabani({ yanit: () => basari([{ id: ADRES_ID }]) })
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    expect(await calistir()).toEqual({ tur: 'hata', kod: 'veri_hatasi', sozlukAnahtari: 'hesap.hata.genel' })
+    expect(istemciFabrikasi).not.toHaveBeenCalled()
+    expect(db.cagrilar).toEqual([])
+  })
+
+  it('ortam değişkeni kapalıyken ya da host yerel değilken eylem normal çalışır', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    const db = sahteVeritabani({ yanit: sirali(basari([{ id: ADRES_ID }])) })
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    expect(await eylemler.adresSilEylemi(ADRES_ID)).toEqual({ tur: 'tamam' })
+    vi.stubEnv('VENTHUB_OLCUM_HESAP', 'dolu')
+    hostBasligi.deger = 'yeni.venthub.com.tr'
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: sirali(basari([{ id: ADRES_ID }])) }).istemci)
+    expect(await eylemler.adresSilEylemi(ADRES_ID)).toEqual({ tur: 'tamam' })
   })
 })
 

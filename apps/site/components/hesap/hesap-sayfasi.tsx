@@ -1,29 +1,30 @@
-import type { Dil } from '@/lib/dil'
-import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { Button } from '@/components/ds/button'
+import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { VerdictBox } from '@/components/ds/surface'
+import type { Dil } from '@/lib/dil'
 import type { HesapAdresi } from '@/lib/hesap/adres'
 import type { HesapFaturaProfili } from '@/lib/hesap/fatura-profili'
 import type { HesapIade } from '@/lib/hesap/iade'
 import type { HesapSonucu } from '@/lib/hesap/ortak'
+
 import { AdresDefteri, type AdresEylemleri } from './adres-defteri'
 import { Belgelerim, HesapDurumu, HizliSiparis, Kisiler } from './bayi-ekranlari'
 import { bayiSekmeleri, type FirmaKapisi } from './bayi-kapi'
-import { FaturaProfilleri, type FaturaProfiliEylemleri } from './fatura-profilleri'
 import { BosDurum } from './bos-durum'
+import { type FaturaProfiliEylemleri,FaturaProfilleri } from './fatura-profilleri'
 import { GenelBakis } from './genel-bakis'
 import { HesapMenusu } from './hesap-menusu'
 import { IadeServis } from './iade-servis'
 import { iadeOzeti } from './iade-servis-ortak'
+import { type HesapAnahtari, type HesapMetni,hesapMetni } from './metin'
+import { type CikisDurumu, type HesapSekmesi,kimlikAdi, menuSirasi, sadeEtiket, SEKME_ALT_ANAHTARLARI, SEKME_BASLIK_ANAHTARLARI, sekmeHref } from './sekmeler'
 import { SonBaktiklariniz } from './son-baktiklariniz'
 import { TeklifListem } from './teklif-listem'
-import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
-import { kimlikAdi, menuSirasi, sadeEtiket, SEKME_ALT_ANAHTARLARI, SEKME_BASLIK_ANAHTARLARI, sekmeHref, type CikisDurumu, type HesapSekmesi } from './sekmeler'
 
 /**
  * Hesabım sayfa gövdesi (STS-27, TSR-199 HT-1..8): sunucu bileşeni, durumsuz. Sayfa (`app/[lang]/(vitrin)/hesap/page.tsx`) servisleri
  * çağırır, sekmeyi çözer ve sonuçları buraya verir. Yedi sekme tek adreste `?sekme=` sorgusuyla seçilir; yalnız seçili sekmenin gövdesi
- * çizilir. h1 her sekmede sekme adıdır, yalnız Genel bakış "Merhaba, {ad}" der (onaylı karar 3). Üç durum:
+ * çizilir. h1 sekme adıdır; Genel bakış, Gönderdiğim talepler ve İade ve servis "Merhaba, {ad}" der (prototip, ALT-392). Üç durum:
  *  1. OTURUM YOK (`oturum_yok`, iki okumadan biri): tek mesaj ve giriş bağlantısı; menü, kimlik, kişisel veri bölümü, form ve düğme
  *     çizilmez. Panelin 404 kapısından ayrıdır: müşteri sayfasına gelen ziyaretçiye yol gösterilir (vitrin sayfası, panel değil).
  *  2. BÖLÜM HATASI (ağ, yetki, veri): her bölüm kendi sonucuyla çizilir; biri okunamasa öteki çalışır, hata sözlük metniyle
@@ -142,8 +143,9 @@ export function HesapSayfasi({
   const adresSayisi = adresler.tur === 'tamam' ? adresler.adresler.length : null
   // İade okunamadıysa özet ve rozet null ("–" ve okunamadı ipucu); kayıt yoksa 0 (ayrı durum).
   const iadeOzet = iadeler.tur === 'tamam' ? iadeOzeti(iadeler.iadeler) : null
-  const baslik =
-    gorunen === 'genel' && ad !== '' ? m('hs.merhaba').replace('{ad}', () => ad) : gorunen === 'genel' ? m('hs.baslik-giris') : sadeEtiket(m(SEKME_BASLIK_ANAHTARLARI[gorunen] as HesapAnahtari))
+  // Prototip (ALT-392, A1/A3/A4): Genel bakış, Gönderdiğim talepler ve İade ve servis h1'i karşılamadır ("Merhaba, {ad}"); öteki sekmelerde sekme adı.
+  const karsilama = ad !== '' ? m('hs.merhaba').replace('{ad}', () => ad) : m('hs.baslik-giris')
+  const baslik = gorunen === 'genel' || gorunen === 'talepler' || gorunen === 'iade-servis' ? karsilama : sadeEtiket(m(SEKME_BASLIK_ANAHTARLARI[gorunen] as HesapAnahtari))
 
   return (
     <main id="icerik" style={KAP_STILI}>
@@ -165,9 +167,10 @@ export function HesapSayfasi({
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-block)' }}>
           {cikisKutusu(true)}
           {gorunen === 'iade-servis' ? (
-            // h1 ve iki başlatma düğmesi aynı satırdadır (HT-18): başlığı ekranın kendisi çizer, durum (açık panel) orada yaşar.
+            // h1 karşılamadır; "İade ve Servis" kart başlığıdır ve iki başlatma düğmesi onunla aynı satırdadır (HT-18, prototip A4): ekranın kendisi çizer, durum (açık panel) orada yaşar.
             <IadeServis
               metin={metin}
+              karsilama={karsilama}
               adresler={adresler.tur === 'tamam' ? adresler.adresler.map(({ id, label, district, city }) => ({ id, label, district, city })) : []}
               ozet={iadeOzet}
               yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('iade-servis')}`}
@@ -217,16 +220,17 @@ export function HesapSayfasi({
                 }}
               >
                 <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 'var(--bosluk-8) var(--bosluk-24)' }}>
-                  {kullanici.ad === null || kullanici.ad.trim() === '' ? null : (
-                    <>
-                      <dt style={{ fontWeight: 600 }}>{m('hs.ad')}</dt>
-                      <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{kullanici.ad}</dd>
-                    </>
-                  )}
+                  {/* Prototip A7: E-posta önce, Ad soyad sonra. */}
                   {kullanici.eposta === null ? null : (
                     <>
                       <dt style={{ fontWeight: 600 }}>{m('hs.eposta')}</dt>
                       <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{kullanici.eposta}</dd>
+                    </>
+                  )}
+                  {kullanici.ad === null || kullanici.ad.trim() === '' ? null : (
+                    <>
+                      <dt style={{ fontWeight: 600 }}>{m('hs.ad')}</dt>
+                      <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{kullanici.ad}</dd>
                     </>
                   )}
                 </dl>
