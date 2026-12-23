@@ -1,5 +1,6 @@
 import { GONE_SATIRLARI } from './gone'
 import { HARITA_SATIRLARI } from './harita'
+import { MODEL_KODU_SATIRLARI } from './model-kodu'
 
 /**
  * Eski adres -> yeni adres 308 haritası ve kalıcı olarak kalkmış adres (410) kümesi (plan §2.8 madde 5, ALT-177; ALT-261
@@ -11,6 +12,12 @@ import { HARITA_SATIRLARI } from './harita'
  */
 export const ESKI_ADRES_HARITASI: ReadonlyMap<string, string> = new Map(HARITA_SATIRLARI.map(([eski, yeni]) => [eski, yeni]))
 
+/**
+ * Proxy'nin KULLANDIĞI harita: üretilmiş harita + elle yazılmış model kodu değişimi (KTL-241, `model-kodu.ts`). Üretilmiş harita ve kapısı ayrı kalır;
+ * yeni kümenin kapısı `model-kodu.test.ts`.
+ */
+export const YONLENDIRME_HARITASI: ReadonlyMap<string, string> = new Map([...ESKI_ADRES_HARITASI, ...MODEL_KODU_SATIRLARI])
+
 /** Kalıcı olarak kalkmış eski adresler (anahtar biçimi haritayla aynı); `proxy.ts` bunlara 410 verir. */
 export const GONE_ADRESLERI: ReadonlySet<string> = new Set(GONE_SATIRLARI.map(([eski]) => eski))
 
@@ -21,7 +28,7 @@ export const GONE_ADRESLERI: ReadonlySet<string> = new Set(GONE_SATIRLARI.map(([
 export const GONE_GOVDESI = '410 Gone\nBu adres kalıcı olarak kaldırıldı. / This address has been permanently removed.\n'
 
 /** Eski yolun yeni hedefi; haritada yoksa `null` (yönlendirme yok). */
-export function yonlendirmeHedefi(yol: string, harita: ReadonlyMap<string, string> = ESKI_ADRES_HARITASI): string | null {
+export function yonlendirmeHedefi(yol: string, harita: ReadonlyMap<string, string> = YONLENDIRME_HARITASI): string | null {
   return harita.get(yol) ?? null
 }
 

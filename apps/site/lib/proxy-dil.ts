@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
 import { dilOnekiKarari } from '@/lib/dil-oneki'
-import { ESKI_ADRES_HARITASI, GONE_ADRESLERI, GONE_GOVDESI } from '@/lib/yonlendirme'
+import { GONE_ADRESLERI, GONE_GOVDESI, YONLENDIRME_HARITASI } from '@/lib/yonlendirme'
 
 /** A11: yönlendirme ve 410 yanıtları tarayıcı/ara önbellekte kalıcı durmaz (bayat harita ya da GONE satırı düzeltilebilsin). */
 const ONBELLEK_BASLIGI = 'max-age=0, must-revalidate'
@@ -21,7 +21,7 @@ export function dilYaniti(request: NextRequest, gec: (bilinmeyen?: boolean) => N
     yol: request.nextUrl.pathname,
     cerez: request.cookies.get('NEXT_LOCALE')?.value,
     acceptLanguage: request.headers.get('accept-language'),
-    harita: ESKI_ADRES_HARITASI,
+    harita: YONLENDIRME_HARITASI,
     gone: GONE_ADRESLERI,
   })
   if (karar.tur === 'gec') return gec()

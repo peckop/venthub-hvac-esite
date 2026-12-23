@@ -241,6 +241,7 @@ async function proxyYukle(eskiHarita: ReadonlyMap<string, string>, gone: Readonl
   vi.doMock('./yonlendirme', async (orijinal) => ({
     ...(await orijinal<typeof import('./yonlendirme')>()),
     ESKI_ADRES_HARITASI: eskiHarita,
+    YONLENDIRME_HARITASI: eskiHarita, // proxy-dil bunu okur (KTL-241); sentetik harita yerine geçer
     GONE_ADRESLERI: gone,
   }))
   // Dil kararı yanıtı: eşzamanlı çekirdek (`proxy` oturum yenilemeyle asenkron oldu, ALT-371; yenileme `proxy.test.ts`'te).
