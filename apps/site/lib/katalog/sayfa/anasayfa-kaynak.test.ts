@@ -144,9 +144,14 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
     expect(istemciMi(sayfa)).toBe(false)
   })
 
-  it('sayfa yalnız default ve revalidate dışa verir; revalidate 86400 sabitidir; dynamicParams = false YOK (telefon varyantı, ALT-375)', () => {
+  it('sayfa yalnız default, generateMetadata ve revalidate dışa verir; revalidate 86400 sabitidir; dynamicParams = false YOK (telefon varyantı, ALT-375)', () => {
     const sayfa = kod('page.tsx')
-    expect(disaAktarimlar(sayfa).sort()).toEqual(['default', 'revalidate'])
+    // `generateMetadata` (URN-250): sekme başlığı yalnız dile bağlıdır; çerez, başlık, arama parametresi ya da veri okuması yoktur (sayfa statik kalır).
+    expect(disaAktarimlar(sayfa).sort()).toEqual(['default', 'generateMetadata', 'revalidate'])
+    const metaGovde = sayfa.slice(sayfa.indexOf('export async function generateMetadata'), sayfa.indexOf('export default'))
+    expect(metaGovde).toMatch(/title:\s*anaSayfaMetni\(lang\)\.baslik/)
+    expect(dinamikApiler(metaGovde), 'generateMetadata dinamikleştiren API').toEqual([])
+    expect(metaGovde).not.toMatch(/\bsearchParams\b|\bawait\s+(?!dilParams)|Yukle|supabase/)
     expect(sayfa).toMatch(/^export const revalidate = 86400$/m)
     // `dynamicParams = false` olsaydı proxy'nin içeride yazdığı `/trm` `/enm` (kök düzenin statik listesinde yok) 404 olurdu: CI e2e'de ölçüldü.
     expect(sayfa).not.toMatch(/^export const dynamicParams\b/m)
