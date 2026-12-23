@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { argumanlar, jsonEsit, raporDenetle, sonDenetim, yazimOnayi } from '../katalog-seri-kaydi-unopim.mjs'
+import { argumanlar, jsonEsit, raporDenetle, sonDenetim, yazimOnayi, yedekGeriAlmayaUygun } from '../katalog-seri-kaydi-unopim.mjs'
 import { hangisiAyir, ozetAyir, paketOzeti, seriKaydiKur, seriKaydiPlani } from '../katalog-seri-kaydi-unopim-kurallar.mjs'
 
 type Cift = { tr: string; en: string }
@@ -128,5 +129,24 @@ describe('koşucu kapıları (KTL-251)', () => {
     expect(sonDenetim(once, [{ ...once[0]!, seri_kaydi: { a: 2, b: 1 }, ad_tr: 'B' }], hedef)).toEqual(['a: beklenmeyen değişiklik (ad_tr)'])
     expect(sonDenetim(once, [], hedef)).toHaveLength(2)
     expect(jsonEsit({ x: [1, { b: 1, a: 2 }] }, { x: [1, { a: 2, b: 1 }] })).toBe(true)
+  })
+  it('geri alma yedeği (ortak kurallar): özet üçlüsü, yazılan paket özeti, onaylı kod, boş eski değer; başka paketin ya da elle değiştirilmiş yedek reddedilir', () => {
+    const kayit = { kaynak: { tr: 'Kaynak: x', en: 'Source: x' }, ozet: [], hangisi: [] }
+    const yazilan = [{ kod: 'a', seri_kaydi: kayit }]
+    const dokum = 'd'.repeat(64)
+    const ozet = paketOzeti(yazilan, dokum)
+    const betik = join(mkdtempSync(join(tmpdir(), 'sk-')), 'b.mjs')
+    writeFileSync(betik, ` * OPS-ONAY-MANIFEST-SHA256: ${ozet}\n`)
+    const yedek = () => ({ is: 'seri-kaydi', kiraci: 'k', ozet, dokumSha: dokum, yazilan: JSON.parse(JSON.stringify(yazilan)), satirlar: [{ kod: 'a', seri_kaydi: null as unknown }] })
+    expect(yedekGeriAlmayaUygun(yedek(), 'k', ozet, betik)).toEqual([])
+    expect(yedekGeriAlmayaUygun(yedek(), 'k', undefined, betik).join()).toMatch(/--beklenen-ozet verilmemiş/)
+    expect(yedekGeriAlmayaUygun(yedek(), 'k', 'e'.repeat(64), betik).join()).toMatch(/eşleşmiyor/)
+    expect(yedekGeriAlmayaUygun({ ...yedek(), ozet: undefined }, 'k', ozet, betik).join()).toMatch(/özeti yok/)
+    expect(yedekGeriAlmayaUygun({ ...yedek(), satirlar: [{ kod: 'b', seri_kaydi: null }] }, 'k', ozet, betik).join()).toMatch(/onaylı pakette yok/)
+    expect(yedekGeriAlmayaUygun({ ...yedek(), satirlar: [{ kod: 'a', seri_kaydi: { dolu: 1 } }] }, 'k', ozet, betik).join()).toMatch(/eski değer boş değil/)
+    const oynanmis = yedek()
+    oynanmis.yazilan[0]!.seri_kaydi.kaynak.tr = 'Kaynak: elle'
+    expect(yedekGeriAlmayaUygun(oynanmis, 'k', ozet, betik).join()).toMatch(/yedek değiştirilmiş/)
+    expect(yedekGeriAlmayaUygun(yedek(), 'baska', ozet, betik).join()).toMatch(/kiracı/)
   })
 })
