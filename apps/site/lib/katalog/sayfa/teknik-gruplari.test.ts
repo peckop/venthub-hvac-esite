@@ -45,8 +45,8 @@ describe('teknik tablo prototip gruplaması', () => {
   })
 
   it('eşleşmeyen anahtarlar bildirilir (sessizce düşmez)', () => {
-    const kalan = eslesmeyenAnahtarlar(['max_delivery_m3h', 'erp_compliant', 'max_pressure_pa', 'voltage_v'], 'duct-fans')
-    expect(kalan).toEqual(['erp_compliant'])
+    const kalan = eslesmeyenAnahtarlar(['max_delivery_m3h', 'wiring', 'max_pressure_pa', 'voltage_v', 'erp_compliant'], 'duct-fans')
+    expect(kalan).toEqual(['wiring'])
   })
 
   it('Elektriksel koruma sınıfı: electrical_protection_class okunur, Yalıtım / ısıl sınıf satırı ayrı kalır; değer yoksa satır yok', () => {

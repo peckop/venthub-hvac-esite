@@ -129,7 +129,9 @@ describe('karsilastirVerisi', () => {
       ['Ürün türü', ['Kanal Tipi Fanlar', 'Kanal Tipi Fanlar']],
     ])
     expect(v.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 210 · B 150 mm', 'A 230 · B 150 mm'])
-    expect(v.satirlar.filter((s) => s.grup === 'Diğer özellikler').map((s) => s.ad)).toEqual(['ErP uyumu', 'Ölçü A'])
+    // URN-339: ErP uyumu artık türün teknik listesinde (Çalışma koşulu); Diğer özellikler'de yalnız tür listesinde yeri olmayan Ölçü A kalır.
+    expect(v.satirlar.filter((s) => s.grup === 'Diğer özellikler').map((s) => s.ad)).toEqual(['Ölçü A'])
+    expect(v.satirlar.find((s) => s.ad === 'ErP uyumu')).toMatchObject({ grup: 'Çalışma koşulu', degerler: ['Evet', null] })
     // Elektriksel koruma sınıfı hiçbir modelde yok: satır uydurulmaz.
     expect(v.satirlar.some((s) => s.ad === 'Elektriksel koruma sınıfı')).toBe(false)
     // Adlar verilmezse (eski çağıran) yeni satırlar çizilmez.

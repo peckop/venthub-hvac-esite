@@ -452,6 +452,8 @@ export function teknikDegerleri(model: KatalogModel, sozluk: OzellikSozlugu, dil
   const harita = new Map<string, string>()
   for (const g of ozellikleriCoz(model.teknik, sozluk, dil)) {
     for (const o of g.ozellikler) {
+      // Yok anlamına gelen mantıksal değer (false: bypass, sensör, ErP...) tabloda "Hayır" satırı olmaz; yalnız var olan özellik satır yazar (true: "Evet").
+      if (o.deger === false) continue
       const satir = teknikSatiri(o, yerel, etiketler, sesDegeri)
       if (satir !== null) harita.set(o.anahtar, satir.v)
     }
@@ -493,6 +495,19 @@ function olculer(teknik: Json, dil: Dil): TeknikSatir[] {
     satirlar.push({ ad: (e[1] ?? '').toUpperCase(), v: sayiYaz(d, dil) })
   }
   return satirlar.sort((a, b) => a.ad.localeCompare(b.ad, 'en'))
+}
+
+/** Ölçü bölümüne giren adlı ölçüler (URN-339): ad özellik sözlüğündeki iki dilli etiket, değer birimiyle ("320 mm"); sıra burada yazılı sıradır. */
+const ADLI_OLCU_ANAHTARLARI = ['height_mm', 'width_mm', 'length_mm', 'connection_height_mm', 'connection_width_mm'] as const
+
+/** Ünite ve bağlantı ölçüleri (`height_mm`, `width_mm`, `length_mm`, `connection_*_mm`): harf ölçülerinin ("A", "B") ardından Ölçüler bölümünde; sözlükte adı yoksa ya da değer sayı değilse satır yok. */
+export function adliOlculer(teknik: Json, sozluk: OzellikSozlugu, dil: Dil): TeknikSatir[] {
+  const cozulen = ozellikleriCoz(teknik, sozluk, dil).flatMap((g) => g.ozellikler)
+  return ADLI_OLCU_ANAHTARLARI.flatMap((anahtar): TeknikSatir[] => {
+    const o = cozulen.find((x) => x.anahtar === anahtar)
+    if (o === undefined || typeof o.deger !== 'number' || !Number.isFinite(o.deger) || o.etiket.trim() === '') return []
+    return [{ ad: o.etiket, v: `${sayiYaz(o.deger, dil)} mm` }]
+  })
 }
 
 /** Ölçülerin tek satırı ("A 210 · B 150 · C 90 mm"; karşılaştır tablosu, prototip "Ölçüler" birleşik satırı); ölçü yoksa `null`. */
@@ -735,7 +750,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     ...((seriKaydi?.aksesuar?.ogeler.length ?? 0) > 0 ? { aksesuarSeriDolu: true } : {}),
     ...(seriKaydi?.aksesuar?.kaynak === undefined ? {} : { aksesuarKaynak: seriKaydi.aksesuar.kaynak }),
     teknik: teknikTablosu(model, sozluk, dil, etiketler, sesDegeri, zincir.map((d) => d.kod)),
-    olculer: olculer(model.teknik, dil),
+    olculer: [...olculer(model.teknik, dil), ...adliOlculer(model.teknik, sozluk, dil)],
     ...(modelOlcusu(seri?.olcu_cizimi, model.sku, dil) === null ? {} : { olcu: modelOlcusu(seri?.olcu_cizimi, model.sku, dil) as OlcuCizimi }),
     kademeTablosu,
     egri,
