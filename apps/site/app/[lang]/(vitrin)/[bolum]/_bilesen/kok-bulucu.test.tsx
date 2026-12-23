@@ -4,7 +4,7 @@ import type { GrupIcerigi, GrupModeli } from '@/lib/katalog/sayfa/grup'
 import { TASLAK_BULUCU_VERISI } from '@/lib/katalog/sayfa/grup-bulucu-veri'
 import { bulucuMetni } from '@/lib/katalog/sayfa/grup-metin'
 import { kokBulucuPaketi } from '@/lib/katalog/sayfa/kok-bulucu'
-import { KokBulucu, markalariOku, secimiCoz, secimiKodla } from './kok-bulucu'
+import { ihtDOku, KokBulucu, markalariOku, secimiCoz, secimiKodla } from './kok-bulucu'
 import type { KokBulucuSayfaVerisi } from './kok-bulucu-veri'
 
 /**
@@ -34,8 +34,8 @@ const KART: Record<string, string> = {}
 const MARKA_METNI = { 'ds.marka-suz': 'Marka: {m}', 'ds.marka-suz-kaldir': 'Marka süzgecini kaldır' }
 
 function veri(banyoSayisi: number): KokBulucuSayfaVerisi {
-  const banyo = Array.from({ length: banyoSayisi }, (_, i) => model(`B${i + 1}`, 't-banyo', { marka: i === 0 ? 'Vortice' : 'Seat' }))
-  const asit = [model('A1', 't-asit', { motor: 'AC' }), model('A2', 't-asit', { motor: 'EC' })]
+  const banyo = Array.from({ length: banyoSayisi }, (_, i) => model(`B${i + 1}`, 't-banyo', { marka: i === 0 ? 'Vortice' : 'Seat', debi: 600 }))
+  const asit = [model('A1', 't-asit', { motor: 'AC', debi: 300 }), model('A2', 't-asit', { motor: 'EC', debi: 300 })]
   const A = grup('g-ticari', 'Ticari ve Endüstriyel Fanlar', 'acid-resistant-fans', 't-asit', asit)
   const B = grup('g-konut', 'Konut Fanları', 'bathroom-toilet-fans', 't-banyo', banyo)
   const k = kokBulucuPaketi([A, B], TASLAK_BULUCU_VERISI, 'tr', () => null)
@@ -58,6 +58,20 @@ describe('?b= kodu', () => {
     expect(secimiCoz('is.banyo~cap.160')).toEqual({ t: 'is', id: 'banyo', c: { cap: '160' } })
     expect(secimiKodla({})).toBeNull()
     expect(secimiCoz(null)).toEqual({})
+  })
+
+  it('işsiz seçimde baştaki boş parça yazılır (~motor.EC), tür sayfasının bAdresiniOku biçimiyle aynı (E2)', () => {
+    expect(secimiKodla({ c: { motor: 'EC' } })).toBe('~motor.EC')
+    expect(secimiKodla({ c: { motor: 'EC', cap: '160' } })).toBe('~motor.EC~cap.160')
+    expect(secimiCoz('~motor.EC')).toEqual({ c: { motor: 'EC' } })
+    expect(secimiCoz(secimiKodla({ c: { debi: '500' } }))).toEqual({ c: { debi: '500' } })
+  })
+
+  it('?ihtD= yuvarlanmış pozitif sayıdır, aksi hâlde yok (Hesapla bağlantısı)', () => {
+    expect(ihtDOku('?ihtD=499.6')).toBe('500')
+    expect(ihtDOku('?ihtD=0')).toBeNull()
+    expect(ihtDOku('?ihtD=abc')).toBeNull()
+    expect(ihtDOku('')).toBeNull()
   })
 
   it('bozuk parça atılır, hata fırlatmaz', () => {
@@ -112,5 +126,73 @@ describe('KokBulucu', () => {
     expect(container.querySelector('[data-marka-suz]')).toBeNull()
     expect(window.location.hash).toBe('')
     expect(screen.getByTestId('grup-kartlari')).toBeTruthy()
+  })
+
+  it('debi koşulu (~debi.500): en yüksek debisi 500 ve üstü modeller; debi çipi yazılır, ham koşul her modeli uyan saymaz (E3)', async () => {
+    window.history.replaceState(null, '', '/tr/urunler?b=~debi.500')
+    const { container } = cizim(veri(3))
+    await act(async () => {})
+    // yalnız 3 banyo modeli (debi 600); asit modelleri (300) elenir
+    expect(container.querySelectorAll('[data-kok-sonuc="urun"] [data-vh-izgara] > *')).toHaveLength(3)
+    expect(container.textContent).toContain('debi ≥ 500 m³/h')
+  })
+
+  it('?ihtD= (Hesapla) debi koşulu olur; boş sonuçta "Debi süzgecini kaldır" adresten ihtD ve b\'yi siler (UK-11c)', async () => {
+    window.history.replaceState(null, '', '/tr/urunler?ihtD=99999')
+    const { container } = cizim(veri(3))
+    await act(async () => {})
+    expect(container.querySelector('[data-kok-sonuc="bos"]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: METIN['ds.bul-debi-kaldir'] ?? '' }))
+    expect(window.location.search).toBe('')
+    expect(container.querySelector('[data-kok-sonuc]')).toBeNull()
+    expect(screen.getByTestId('grup-kartlari')).toBeTruthy()
+  })
+
+  it('tanınmayan anahtar (~foo.bar) yok sayılır: hiçbir şeyi uyan saymaz, grup kartları kalır (E5)', async () => {
+    window.history.replaceState(null, '', '/tr/urunler?b=~foo.bar')
+    const { container } = cizim(veri(3))
+    await act(async () => {})
+    expect(container.querySelector('[data-kok-sonuc]')).toBeNull()
+    expect(screen.getByTestId('grup-kartlari')).toBeTruthy()
+  })
+
+  it('tanınmayan değer (~motor.XX) ve bilinmeyen marka: boş başlık ve boş ızgara yerine boş sonuç ve çıkış düğmesi (E5)', async () => {
+    window.history.replaceState(null, '', '/tr/urunler?b=~motor.XX')
+    const { container, unmount } = cizim(veri(3))
+    await act(async () => {})
+    expect(container.querySelector('[data-kok-sonuc="bos"]')).not.toBeNull()
+    expect(container.querySelector('[data-kok-sonuc="tur"]')).toBeNull()
+    unmount()
+    window.history.replaceState(null, '', '/tr/urunler#marka=olmayan')
+    const ikinci = cizim(veri(3))
+    await act(async () => {})
+    expect(ikinci.container.querySelector('[data-kok-sonuc="bos"]')).not.toBeNull()
+    expect(ikinci.container.querySelector('[data-marka-suz]')).not.toBeNull()
+  })
+
+  it('geri tuşu (popstate): adres seçimi geri getirir ve kaldırır', async () => {
+    const { container } = cizim(veri(3))
+    await act(async () => {})
+    expect(container.querySelector('[data-kok-sonuc]')).toBeNull()
+    await act(async () => {
+      window.history.pushState(null, '', '/tr/urunler?b=is.banyo')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    expect(container.querySelector('[data-kok-sonuc="urun"]')).not.toBeNull()
+    await act(async () => {
+      window.history.replaceState(null, '', '/tr/urunler')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    expect(container.querySelector('[data-kok-sonuc]')).toBeNull()
+  })
+
+  it('24 üstü model ve en az iki tür: ürün yerine tür kartları; kartların adresi seçimi taşır (UK-11b)', async () => {
+    window.history.replaceState(null, '', '/tr/urunler?b=~debi.100')
+    const { container } = cizim(veri(30))
+    await act(async () => {})
+    expect(container.querySelector('[data-kok-sonuc="urun"]')).toBeNull()
+    const kartlar = container.querySelectorAll('[data-kok-sonuc="tur"] [data-vh-izgara] a')
+    expect(kartlar.length).toBe(2)
+    for (const k of Array.from(kartlar)) expect(k.getAttribute('href')).toContain('b=~debi.100')
   })
 })

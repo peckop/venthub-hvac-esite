@@ -30,7 +30,8 @@ const SECIM_TURLERI = ['is', 'sorun', 'ihtiyac'] as const
 export function secimiKodla(s: ProductFinderSecim): string | null {
   const ana = s.t !== undefined && s.id !== undefined ? [`${s.t}.${s.id}`] : []
   const cevaplar = Object.entries(s.c ?? {}).flatMap(([soru, deger]) => (deger === null || deger === '' ? [] : [`${soru}.${deger}`]))
-  const kod = [...ana, ...cevaplar].join('~')
+  // İş seçili değilse baştaki boş parça yine yazılır (`~motor.EC`): prototip `isKod` ve tür sayfasının `bAdresiniOku`su ilk parçayı iş sayar.
+  const kod = cevaplar.length === 0 ? (ana[0] ?? '') : [ana[0] ?? '', ...cevaplar].join('~')
   return kod === '' ? null : kod
 }
 
@@ -77,6 +78,12 @@ function adresAbone(d: () => void): () => void {
 const adresAnlik = (): string => `${window.location.search}${window.location.hash}`
 const adresSunucu = (): string => ''
 
+/** Hesapla'nın "Bu debiyle ürün bul" bağlantısı (`?ihtD=`, prototip `isDurum`): yuvarlanmış pozitif sayı debi koşulu olur. */
+export function ihtDOku(anlik: string): string | null {
+  const d = Math.round(Number(new URLSearchParams(anlik.split('#')[0]).get('ihtD')))
+  return Number.isFinite(d) && d > 0 ? String(d) : null
+}
+
 const bOku = (anlik: string): string | null => new URLSearchParams(anlik.split('#')[0]).get('b')
 
 /** Adresin `b` değerini yazar; diğer sorgu ve parça korunur. */
@@ -84,6 +91,8 @@ function adreseYaz(kod: string | null): void {
   const url = new URL(window.location.href)
   if (kod === null) url.searchParams.delete('b')
   else url.searchParams.set('b', kod)
+  // Hesapla'nın `ihtD` değeri artık seçimin (debi koşulunun) içinde yazılıdır; kalırsa debi süzgeci kaldırılamaz.
+  url.searchParams.delete('ihtD')
   window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`)
   adresDegisti()
 }
@@ -107,7 +116,11 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, var
   const mobil = React.useContext(OlcuBaglam)
   // Seçim ve marka süzgeci adresten okunur (sunucu HTML'i seçimsizdir, hidrasyonda sunucu anlığı ''); geri/ileri düğmesi ve parça değişimi de aynı yoldan.
   const adres = React.useSyncExternalStore(adresAbone, adresAnlik, adresSunucu)
-  const secim = React.useMemo(() => secimiCoz(bOku(adres)), [adres])
+  const secim = React.useMemo(() => {
+    const s = secimiCoz(bOku(adres))
+    const ihtD = ihtDOku(adres)
+    return ihtD === null || s.c?.['debi'] != null ? s : { ...s, c: { ...(s.c ?? {}), debi: ihtD } }
+  }, [adres])
   const markalar = React.useMemo(() => markalariOku(hashParcasi(adres)), [adres])
   const { paket, isGrup, gruplar } = veri.bulucu
   const sec = React.useCallback(
@@ -122,7 +135,7 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, var
     },
     [paket],
   )
-  const hesap = React.useMemo(() => bulucuHesapla(paket, secim, bulucuMetin), [paket, secim, bulucuMetin])
+  const hesap = React.useMemo(() => bulucuHesapla(paket, secim, bulucuMetin, yerel), [paket, secim, bulucuMetin, yerel])
   // İşin grubu (prototip `kurIs`): iş kartları gruba göre; grubu çözülemeyen iş çizilmez.
   const props = React.useMemo(() => {
     const grupluIs = hesap.props.isler?.flatMap((i) => (isGrup[i.id] === undefined ? [] : [{ ...i, grup: isGrup[i.id] ?? i.grup }])) ?? []
@@ -150,9 +163,15 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, var
     : (hesap.turSayilari ?? {})
   const turSirasi = Object.keys(sayilar).sort((a, b) => (sayilar[b] ?? 0) - (sayilar[a] ?? 0))
   const urunGoster = secimVar && uyanlar.length > 0 && (uyanlar.length <= URUN_SINIRI || turSirasi.length === 1)
-  const bos = secimVar && secim.c?.['debi'] != null && uyanlar.length === 0
+  const debiVar = secim.c?.['debi'] != null
+  const bos = secimVar && uyanlar.length === 0
   const turBy = React.useMemo(() => new Map(veri.turler.map((t) => [t.id, t])), [veri.turler])
   const doldur = (sablon: string | undefined, d: Record<string, string>): string => Object.entries(d).reduce((m, [a, v]) => m.split(`{${a}}`).join(v), sablon ?? '')
+  // Seçimi ve marka süzgecini birlikte kaldırır (boş sonuçtan çıkış).
+  const secimiKaldir = () => {
+    sec({})
+    if (markaVar) markaKaldir()
+  }
   const debiKaldir = () => sec({ ...secim, c: { ...(secim.c ?? {}), debi: null } })
 
   const markaKaldir = () => {
@@ -227,11 +246,13 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, var
       {bos ? (
         <section data-kok-sonuc="bos" role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-14)' }}>
           <SectionHeading baslik={bulucuMetin['ds.bul-debi-yok-b'] ?? ''} mobil={mobil} />
-          <p style={{ margin: 0, maxWidth: '60ch', fontSize: 'var(--size-body)', lineHeight: 1.5, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>
-            {doldur(bulucuMetin['ds.bul-debi-yok'], { q: `${Number(secim.c?.['debi']).toLocaleString(yerel)} m³/h` })}
-          </p>
-          <Button tur="cerceveli" onClick={debiKaldir}>
-            {bulucuMetin['ds.bul-debi-kaldir'] ?? ''}
+          {debiVar ? (
+            <p style={{ margin: 0, maxWidth: '60ch', fontSize: 'var(--size-body)', lineHeight: 1.5, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>
+              {doldur(bulucuMetin['ds.bul-debi-yok'], { q: `${Number(secim.c?.['debi']).toLocaleString(yerel)} m³/h` })}
+            </p>
+          ) : null}
+          <Button tur="cerceveli" onClick={debiVar ? debiKaldir : secimiKaldir}>
+            {(debiVar ? bulucuMetin['ds.bul-debi-kaldir'] : bulucuMetin['ds.bul-kaldir']) ?? ''}
           </Button>
         </section>
       ) : null}

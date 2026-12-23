@@ -34,6 +34,8 @@ export interface BulucuModeli {
   s?: 'a' | 'b' | 'c'
   h?: 'var' | 'yok'
   k2?: 'nem' | 'zaman' | 'sade'
+  /** En yüksek debi (m³/h); "debi ≥ q" koşulu (Hesapla `?ihtD=` ve `~debi.q`) bununla ölçülür. */
+  d?: number
 }
 
 export interface BulucuIsKaydi {
@@ -130,6 +132,7 @@ export function bulucuPaketi(
     if (m.ses !== undefined) kayit.s = m.ses <= 40 ? 'a' : m.ses <= 50 ? 'b' : 'c'
     if (m.sicak !== undefined) kayit.h = m.sicak >= 60 ? 'var' : 'yok'
     if (m.kontrol !== undefined) kayit.k2 = m.kontrol
+    if (m.debi !== undefined) kayit.d = m.debi
     return [kayit]
   })
   const fotoByKod = new Map(g.turler.flatMap((t) => (t.foto === undefined ? [] : [[t.kod, t.foto] as const])))
@@ -216,6 +219,9 @@ const SORULAR: readonly SoruTanimi[] = [
   { id: 'ip', kat: 2, f: (m) => (m.i === undefined ? [] : [m.i]) },
 ]
 
+/** `?b=` koşul kimlikleri: sorular ve debi koşulu. Tanınmayan anahtar (`~foo.bar`) hesaba girmez, hiçbir modeli ne eler ne de uydurur. */
+export const BULUCU_KOSUL_KIMLIKLERI: readonly string[] = [...SORULAR.map((q) => q.id), 'debi']
+
 export interface BulucuHesabi {
   /** `ProductFinder` (kip 'is') girdisi; `metin`, `mobil`, `onSecim` çağırandan eklenir. */
   props: Pick<ProductFinderProps, 'gruplar' | 'isler' | 'hizli' | 'ihtiyaclar' | 'sorunlar' | 'sorular' | 'sonuc' | 'adet' | 'secim' | 'ust'>
@@ -226,7 +232,7 @@ export interface BulucuHesabi {
 }
 
 /** Bulucu durumunu `ProductFinder` girdisine çevirir (prototip `bulucuIs`). */
-export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, metin: Readonly<Record<string, string>>): BulucuHesabi {
+export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, metin: Readonly<Record<string, string>>, yerel = 'tr-TR'): BulucuHesabi {
   const M = (a: string): string | undefined => metin[a]
   const isBy = new Map(p.isler.map((i) => [i.id, isModelleri(i, p.modeller)]))
   const sorunBy = new Map(p.sorunlar.map((s) => [s.id, [...new Set(s.isler.flatMap((x) => isBy.get(x) ?? []))]]))
@@ -235,13 +241,14 @@ export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, me
   )
   const gecerli =
     (secim.t === 'is' && isBy.has(secim.id ?? '')) || (secim.t === 'sorun' && sorunBy.has(secim.id ?? '')) || (secim.t === 'ihtiyac' && ihtiyacBy.has(secim.id ?? ''))
-  const S: ProductFinderSecim = gecerli ? secim : secim.c === undefined ? {} : { c: secim.c }
+  const bilinenKosul = Object.fromEntries(Object.entries(secim.c ?? {}).filter(([k]) => BULUCU_KOSUL_KIMLIKLERI.includes(k)))
+  const S: ProductFinderSecim = gecerli ? (secim.c === undefined ? secim : { ...secim, c: bilinenKosul }) : Object.keys(bilinenKosul).length === 0 ? {} : { c: bilinenKosul }
   const c = S.c ?? {}
   const kimlik = S.id ?? ''
   const aday: readonly BulucuModeli[] =
     S.t === 'is' ? (isBy.get(kimlik) ?? []) : S.t === 'sorun' ? (sorunBy.get(kimlik) ?? []) : S.t === 'ihtiyac' ? (ihtiyacBy.get(kimlik) ?? []) : p.modeller
   const uyan = (L: readonly BulucuModeli[], haric: string | null): BulucuModeli[] =>
-    L.filter((m) => SORULAR.every((q) => q.id === haric || c[q.id] == null || q.f(m, p.kosullar).includes(c[q.id] ?? '')))
+    L.filter((m) => (c['debi'] == null || (m.d !== undefined && m.d >= Number(c['debi']))) && SORULAR.every((q) => q.id === haric || c[q.id] == null || q.f(m, p.kosullar).includes(c[q.id] ?? '')))
   const etiket = (q: SoruTanimi, v: string): string => (q.id === 'cap' ? `\u00D8${v} mm` : (q.kat === 1 ? M(`ds.kosul-${q.id}-${v}`) : M(`ds.bul-${q.id}-${v}`)) ?? v)
 
   const sorular: ProductFinderSoru[] = []
@@ -271,6 +278,11 @@ export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, me
     }
   }
 
+  // Debi koşulu (prototip `debiUyar`: en yüksek debi ≥ q; alanı olmayan model karşılamaz): seçenekli soru değil, yalnız seçili çip ("debi ≥ 500 m³/h").
+  if (c['debi'] != null) {
+    const q = Number(c['debi'])
+    sorular.push({ id: 'debi', kat: 2, ad: M('ds.bul-q-debi') ?? '', son: '', deger: c['debi'], degerAd: (M('ds.bul-debi-deger') ?? '{q}').split('{q}').join(q.toLocaleString(yerel)), secenekler: [] })
+  }
   const secimVar = S.t !== undefined || Object.values(c).some((v) => v != null)
   const R = secimVar ? uyan(aday, null) : aday
   const turSayilari: Record<string, number> = {}

@@ -40,8 +40,11 @@ export interface KokBulucuSayfaVerisi {
 
 export async function kokBulucuVerisi(dil: Dil, gruplar: readonly KokGrubu[]): Promise<KokBulucuSayfaVerisi | null> {
   const y = GRUP_YUKLEYICILERI
-  const [veri, ...icerikler] = await Promise.all([y.bulucuVerisi(), ...gruplar.filter((g) => g.modelSayisi > 0).map((g) => grupIcerigi(g.slug, dil, y))])
+  const modelli = gruplar.filter((g) => g.modelSayisi > 0)
+  const [veri, ...icerikler] = await Promise.all([y.bulucuVerisi(), ...modelli.map((g) => grupIcerigi(g.slug, dil, y))])
   const dolu = icerikler.filter((i): i is GrupIcerigi => i !== null)
+  // Grup içeriği ↔ kök grubu (E4): alt kategorisi olmayan grupta tür kartının adresi yoktur; kart grup sayfasına gider (tıklayınca bir şey olmaması yok).
+  const grupAdresi = new Map(icerikler.flatMap((i, n) => (i === null ? [] : [[i.id, modelli[n]?.href] as const])))
   // Süzülemeyen hızlı seçimin hedefi rota tablosundan; çözülemezse ürünler kökü (düğme sessiz kalmaz): grup sayfasıyla aynı kural.
   const yedek = rotaAdresi('kok', 'urunler', dil)
   const bulucu = kokBulucuPaketi(dolu, veri, dil, (tur, kimlik) => rotaAdresi(tur, kimlik, dil) ?? yedek)
@@ -59,6 +62,11 @@ export async function kokBulucuVerisi(dil: Dil, gruplar: readonly KokGrubu[]): P
       ...(m.gorsel === undefined ? {} : { gorsel: m.gorsel }),
     })),
   )
-  const turler = dolu.flatMap((g) => g.turler.map((t): KokTurKarti => ({ id: t.id, ad: t.ad, grupId: g.id, ...(t.href === undefined ? {} : { href: t.href }), ...(t.foto === undefined ? {} : { foto: t.foto }) })))
+  const turler = dolu.flatMap((g) =>
+    g.turler.map((t): KokTurKarti => {
+      const href = t.href ?? grupAdresi.get(g.id)
+      return { id: t.id, ad: t.ad, grupId: g.id, ...(href === undefined ? {} : { href }), ...(t.foto === undefined ? {} : { foto: t.foto }) }
+    }),
+  )
   return { bulucu, urunler, turler }
 }

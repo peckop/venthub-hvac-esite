@@ -88,6 +88,8 @@ export interface GrupModeli {
   alanKodlari?: string[]
   /** Bulucu teknik tercihleri (URN-258), `teknik` alanından, değeri olan modelde: besleme fazı, ses (dB(A)), en yüksek sıcaklık (°C), kontrol. */
   faz?: 1 | 3
+  /** En yüksek debi (m³/h, `teknik.max_delivery_m3h`): "debi ≥ q" koşulu (prototip `debiUyar`); alan yoksa model koşulu karşılamaz. */
+  debi?: number
   ses?: number
   sicak?: number
   kontrol?: 'nem' | 'zaman' | 'sade'
@@ -313,6 +315,8 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const fazMetni = teknikMetni(model.teknik, 'phase')
       const faz = teknikSayi(model.teknik, ['phase']) ?? (fazMetni === null ? null : Number(fazMetni.trim()))
       if (faz === 1 || faz === 3) satir.faz = faz
+      const debi = teknikSayi(model.teknik, ['max_delivery_m3h'])
+      if (debi !== null && debi > 0) satir.debi = debi
       const ses = teknikSayi(model.teknik, SES_ANAHTARLARI)
       if (ses !== null) satir.ses = ses
       const sicak = teknikSayi(model.teknik, ['max_operating_temperature_c', 'max_ambient_temp_c'])
