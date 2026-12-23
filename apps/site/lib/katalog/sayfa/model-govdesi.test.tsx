@@ -869,4 +869,65 @@ describe('ModelBulunamadi (MD-56, EK-1d)', () => {
 
 })
 
+describe('URN-329: geçiş günü şalteri (VENTHUB_YAYIN=canli) model sayfasında verisiz üç bölümü gizler', () => {
+  /** Üç bölümün verisi yok: açıklama ve sınır boş, ölçü yok, SSS yok. Teknik özellikler (kademe ve gruplar) durur. */
+  const VERISIZ: ModelSayfaVerisi = { ...VERI, aciklama: null, sinir: null, olculer: [], sss: [] }
+  const BOLUMLER = ['k-hakkinda', 'k-olculer', 'k-sss'] as const
+  /** Şerit çipi bölüm gövdesinin dışında, bölüm adını taşıyan düğüm ya da bağlantıdır. */
+  const seritteVar = (ad: string): boolean =>
+    [...document.querySelectorAll('a, button, span')].some((e) => e.closest('section[data-bolum]') === null && e.closest('[data-bolum]') === null && (e.textContent ?? '').trim() === ad)
+  const bosParagraf = (): number => document.querySelectorAll('[data-bos]').length
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('şalter açık, üç bölüm de verisiz (Ölçüler teknik özelliklerin içinde): kimlik, başlık ve "—" yok; şeritte bağlantıları da yok; teknik ve öteki bölümler durur', () => {
+    vi.stubEnv('VENTHUB_YAYIN', 'canli')
+    ciz(VERISIZ)
+    for (const id of BOLUMLER) expect(document.getElementById(id), id).toBeNull()
+    expect(bosParagraf()).toBe(0)
+    expect(screen.queryByRole('heading', { name: 'Ürün hakkında' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Ölçüler' })).toBeNull()
+    for (const ad of ['Ürün hakkında', 'Ölçüler', 'SSS']) expect(seritteVar(ad), ad).toBe(false)
+    expect(document.getElementById('k-teknik')).not.toBeNull()
+    expect(document.getElementById('k-modeller')).not.toBeNull()
+    expect(seritteVar('Teknik özellikler')).toBe(true)
+  })
+
+  it('şalter açık, teknik özellik bölümü yokken (yalnız bağımsız Ölçüler): verisiz Ölçüler bölümü de çizilmez', () => {
+    vi.stubEnv('VENTHUB_YAYIN', 'canli')
+    ciz({ ...VERISIZ, teknik: [], kademeTablosu: [] })
+    expect(document.getElementById('k-teknik')).toBeNull()
+    for (const id of BOLUMLER) expect(document.getElementById(id), id).toBeNull()
+    expect(seritteVar('Ölçüler')).toBe(false)
+  })
+
+  it('şalter açık, veri var: üç bölüm ve şerit bağlantıları bugünkü gibi (değişmez)', () => {
+    vi.stubEnv('VENTHUB_YAYIN', 'canli')
+    ciz()
+    for (const id of BOLUMLER) expect(document.getElementById(id), id).not.toBeNull()
+    expect(document.getElementById('k-hakkinda')?.textContent).toContain('Sessiz çalışan karışık akışlı kanal fanı.')
+    expect(document.getElementById('k-olculer')?.textContent).toContain('294,5')
+    expect(document.querySelectorAll('#k-sss details, #k-sss [data-soru], #k-sss button').length).toBeGreaterThan(0)
+    for (const ad of ['Ürün hakkında', 'Ölçüler', 'SSS']) expect(seritteVar(ad), ad).toBe(true)
+  })
+
+  it('şalter açık, yalnız sınır notu var: "Ürün hakkında" çizilir (açıklama olmadan da veri sayılır)', () => {
+    vi.stubEnv('VENTHUB_YAYIN', 'canli')
+    ciz({ ...VERISIZ, sinir: 'Yağ buharlı ortamda kullanılmaz.' })
+    expect(document.getElementById('k-hakkinda')?.textContent).toContain('Yağ buharlı ortamda kullanılmaz.')
+    expect(seritteVar('Ürün hakkında')).toBe(true)
+  })
+
+  it('şalter kapalı (önizleme), veri yok: bugünkü "—" yer tutucuları ve üç şerit bağlantısı aynen yerinde', () => {
+    vi.stubEnv('VENTHUB_YAYIN', '')
+    ciz(VERISIZ)
+    for (const id of BOLUMLER) expect(document.getElementById(id), id).not.toBeNull()
+    expect(bosParagraf()).toBe(3)
+    for (const id of BOLUMLER) expect(document.getElementById(id)?.querySelector('[data-bos]')?.textContent, id).toBe('—')
+    for (const ad of ['Ürün hakkında', 'Ölçüler', 'SSS']) expect(seritteVar(ad), ad).toBe(true)
+  })
+})
+
 void act
