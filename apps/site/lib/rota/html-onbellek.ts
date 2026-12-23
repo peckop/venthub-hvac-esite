@@ -35,4 +35,8 @@ export const HTML_OZEL_KAYNAKLARI = [
   '/:lang(tr|en)/quote/:yol*',
   // Giriş, kayıt, şifremi unuttum, şifre yenile (STS-57): kimlik bilgisi formu ve kurtarma oturumu; her istekte çizilir, ortak önbelleğe ve geri tuşuna kalmaz.
   '/:lang(tr|en)/auth/:yol*',
+  // Ödeme sonucu (URN-353, OB): ödeme kuruluşunun dönüş adresi, sonuç sorguda (`?durum=`) gelir ve her istekte çizilir; ortak önbelleğe ve geri tuşuna kalmaz.
+  // Yalnız sonuç adresi: ödeme sayfasının kendisi statik (ISR) ve genel kuralda kalır.
+  '/:lang(tr|en)/odeme/sonuc',
+  '/:lang(tr|en)/checkout/result',
 ] as const
