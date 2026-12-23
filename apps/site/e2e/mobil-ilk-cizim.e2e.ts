@@ -15,10 +15,11 @@ test('/trm ve /enm dışarıdan 404', async ({ request }) => {
   }
 })
 
-test('telefon HTML\'inde varyant parçası, canonical ya da hreflang yok; Vary var', async ({ request }) => {
+test('telefon HTML\'inde varyant parçası, canonical ya da hreflang yok; ara önbellek her seferinde doğrular', async ({ request }) => {
   const yanit = await request.get('/tr', { headers: { 'user-agent': IPHONE } })
   expect(yanit.status()).toBe(200)
-  expect(yanit.headers().vary ?? '').toContain('User-Agent')
+  // Next statik yanıtta Vary'yi kendi kurar (User-Agent eklenemez); varyantlar ara önbellekte karışmasın diye html her seferinde doğrulanır.
+  expect(yanit.headers()['cache-control'] ?? '').toMatch(/must-revalidate|no-cache|no-store|private/)
   const html = await yanit.text()
   expect(html).not.toMatch(/\/(trm|enm)(["'/?#\s]|$)/)
   expect(html).not.toMatch(/href="[^"]*\/(trm|enm)\b/)
@@ -81,7 +82,8 @@ test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm �
         for (const g of liste.getEntries() as unknown as { value: number }[]) w.__kayma += g.value
       }).observe({ type: 'layout-shift', buffered: false })
     })
-    await page.locator('a[href^="/tr/urunler"]').first().click()
+    // Telefon ölçüsünde ilk eşleşen bağlantı gizli masaüstü menüsünde olabilir; istemci gezinmesini bağlantının kendi tıklamasıyla tetikle.
+    await page.locator('a[href^="/tr/urunler"]').first().evaluate((a) => (a as HTMLAnchorElement).click())
     await page.waitForURL(/\/tr\/urunler/)
     await page.waitForLoadState('networkidle')
     expect(new URL(page.url()).pathname).not.toMatch(/\/(trm|enm)/)
