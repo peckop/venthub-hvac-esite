@@ -280,6 +280,10 @@ describe('boş durum (BL-30..BL-33, BL-42)', () => {
   it('"Belge iste" adresi: konu ön seçimi sabit, istenen türler virgülle eklenir; adres yoksa eklenecek bir şey yoktur', () => {
     expect(belgeIstekAdresi('tr')).toBe('/tr/destek?konu=belge')
     expect(belgeIstekAdresi('en', ['foy', 'cad'])).toBe('/en/support?konu=belge&belge=foy,cad')
+    // Model sayfasından gelen istek modeli taşır (URN-352; prototip `git('destek', null, { konu: 'Belge talebi', model: sku })`); boş kod eklenmez.
+    expect(belgeIstekAdresi('tr', [], 'VRT-17144')).toBe('/tr/destek?konu=belge&model=VRT-17144')
+    expect(belgeIstekAdresi('en', ['foy'], 'VRT-17144')).toBe('/en/support?konu=belge&belge=foy&model=VRT-17144')
+    expect(belgeIstekAdresi('tr', [], '  ')).toBe('/tr/destek?konu=belge')
     expect(istegeBelgeEkle(null, ['foy'])).toBeNull()
     expect(istegeBelgeEkle('/tr/destek?konu=belge', [])).toBe('/tr/destek?konu=belge')
   })

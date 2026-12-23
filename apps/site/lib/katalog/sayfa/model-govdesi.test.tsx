@@ -918,7 +918,7 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     expect(within(bolum).getByRole('heading', { level: 2, name: 'Belgeler' })).toBeTruthy()
     expect(within(bolum).getByText('Henüz yok: Kataloglar, Teknik föyler, CAD çizimleri, Uygunluk beyanları, Kurulum kılavuzları')).toBeTruthy()
     const bag = within(bolum).getByRole('link', { name: 'Belge iste →' })
-    expect(bag.getAttribute('href')).toBe('/tr/destek?konu=belge')
+    expect(bag.getAttribute('href')).toBe('/tr/destek?konu=belge&model=VRT-17160')
     // Sekmeler: Aksesuarlar ve Belgeler bölüm şeridinde de var (başlık + sekme).
     expect(screen.getAllByText('Belgeler').length).toBeGreaterThanOrEqual(2)
     expect(document.body.textContent).not.toContain('⟦')
@@ -948,7 +948,7 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     expect(document.body.textContent).not.toContain('⟦')
     expect(screen.getByRole('heading', { level: 2, name: 'Accessories' })).toBeTruthy()
     expect(screen.queryByText(/Warranty/)).toBeNull()
-    expect(screen.getByRole('link', { name: 'Request a document →' }).getAttribute('href')).toBe('/en/support?konu=belge')
+    expect(screen.getByRole('link', { name: 'Request a document →' }).getAttribute('href')).toBe('/en/support?konu=belge&model=VRT-17160')
     expect(document.querySelector('[data-sinir]')?.textContent).toContain('When it is not the right choice')
   })
 })
