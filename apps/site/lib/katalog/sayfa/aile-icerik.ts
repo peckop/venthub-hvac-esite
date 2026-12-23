@@ -146,5 +146,14 @@ export function aileIcerigiCoz(ham: unknown): AileIcerik | null {
   return bos ? null : sonuc
 }
 
+/**
+ * Aile sayfasında seri anlatımı tek cümledir (prototip Aile.dc.html:151: `search(/[.!?](\s|$)/)`; sınır ve ayrıntı seri sayfasında).
+ * İlk cümle sonu yoksa ya da metnin başındaysa metin olduğu gibi döner.
+ */
+export function ilkCumle(metin: string): string {
+  const n = metin.search(/[.!?](\s|$)/)
+  return n > 0 ? metin.slice(0, n + 1) : metin
+}
+
 /** Dile göre metin. */
 export const aileMetni = (m: AileMetni | null | undefined, dil: Dil): string | null => (m === null || m === undefined ? null : dil === 'tr' ? m.tr : m.en)

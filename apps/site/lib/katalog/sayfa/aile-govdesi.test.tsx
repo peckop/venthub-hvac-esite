@@ -53,7 +53,7 @@ const ICERIK = aileIcerigiCoz({
   kaynak: { tr: 'Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)', en: 'Source: Vortice LINEO catalogue, May 2026 (193047)' },
   ozet: {
     'vortice-lineo': { metin: { tr: 'Ses emici kabuk taşımayan, kısa ve hafif gövdeli seri.', en: 'A short, light series.' }, sinir: { tr: 'Sınır', en: 'Limit' } },
-    'vortice-lineo-quiet': { metin: { tr: 'Dış gövdede bütünleşik ses emici kaplama vardır.', en: 'Integrated lining.' }, sinir: { tr: 'Sınır', en: 'Limit' } },
+    'vortice-lineo-quiet': { metin: { tr: 'Dış gövdede bütünleşik ses emici kaplama vardır. İkinci cümle aile sayfasında çizilmez.', en: 'Integrated lining. Second sentence is not drawn.' }, sinir: { tr: 'Sınır', en: 'Limit' } },
   },
   sss: [{ s: { tr: 'Lineo ile Lineo Quiet farkı nedir?', en: 'What is the difference?' }, c: { tr: 'Quiet kaplamalıdır.', en: 'Quiet is lined.' } }],
   sesNot: { tr: 'Katalog değeri: ses basıncı, emiş, 3 m.', en: 'Catalogue value.' },
@@ -114,6 +114,8 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     expect(makaleler.map((a) => a.getAttribute('data-ters'))).toEqual(['0', '1', '0'])
     expect(metin()).toContain('Ses emici kabuk taşımayan, kısa ve hafif gövdeli seri.')
     expect(makaleler[2]?.querySelector('[data-al-ozet]')).toBeNull()
+    expect(metin()).toContain('Dış gövdede bütünleşik ses emici kaplama vardır.')
+    expect(metin()).not.toContain('İkinci cümle aile sayfasında çizilmez')
     expect(metin()).toContain('Kaynak: Vortice LINEO kataloğu, Mayıs 2026 (193047)')
     expect(screen.getAllByText('Lineo ürünleri').length).toBeGreaterThan(0)
   })
