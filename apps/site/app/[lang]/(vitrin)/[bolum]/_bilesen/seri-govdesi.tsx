@@ -188,7 +188,7 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
           ad={gorunenAd}
           {...(marka === undefined ? {} : { marka })}
           {...(ustAileEtiketi === null ? {} : { ustAile: ustAileEtiketi })}
-          iddia={null}
+          iddia={veri.iddia ?? null}
           tanim={veri.tanim}
           {...(veri.kapakFoto === undefined ? {} : { kapakFoto: veri.kapakFoto })}
           kapakAlt={veri.ad}

@@ -153,6 +153,18 @@ describe('seriSayfasi', () => {
     expect(cagri).toEqual([])
   })
 
+  it('URN-347 (SR kapak alt başlığı): iddia üst ailenin icerik.iddia {tr, en} metninden, dile göre; boş, boşluk, içerik null ya da üst aile içeriği yok: alan YOK (yer tutucu çizilmez)', async () => {
+    const icerik = (iddia: { tr: string; en: string } | null): AileIcerik => ({ iddia, kaynak: null, ozet: {}, sss: [], sesNot: null, katalogModu: null })
+    const al = async (dil: 'tr' | 'en', y: SeriYukleyicileri) => (await seriSayfasi(dil === 'tr' ? (AILE.slug_tr ?? '') : (AILE.slug_en ?? ''), ADRES, dil, y, ETIKET))?.iddia
+    const dolu = yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ tr: 'Sessiz çalışan, karma akışlı kanal fanı', en: 'Quiet, mixed-flow duct fan' })) })
+    expect(await al('tr', dolu)).toBe('Sessiz çalışan, karma akışlı kanal fanı')
+    expect(await al('en', dolu)).toBe('Quiet, mixed-flow duct fan')
+    expect(await al('tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ tr: '  ', en: '' })) }))).toBeUndefined()
+    expect(await al('tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik(null)) }))).toBeUndefined()
+    expect(await al('tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(null) }))).toBeUndefined()
+    expect(await al('tr', yukleyiciler())).toBeUndefined()
+  })
+
   it('URN-331 (SR-30): katalogSayfasiVar yalnız üst ailenin katalogModu.sayfa aralığında serinin kodu varken true; kaynak yok, içerik null ya da kod yok: false', async () => {
     const icerik = (sayfa: Record<string, [number, number]> | null): AileIcerik => ({
       iddia: null, kaynak: null, ozet: {}, sss: [], sesNot: null,

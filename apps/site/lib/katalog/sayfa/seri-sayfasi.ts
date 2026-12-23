@@ -12,7 +12,7 @@ import type {
   KatalogUstAile,
 } from '@/lib/services/katalog/tipler'
 import { modelListeAdlari } from './marka-on-eki'
-import type { AileIcerik } from './aile-icerik'
+import { aileMetni, type AileIcerik } from './aile-icerik'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
@@ -179,6 +179,11 @@ export interface SeriSayfasi {
   sutunlar: readonly SutunKodu[]
   suzgecler: SeriSuzgecGrubu[]
   ozet: SeriOzeti
+  /**
+   * Kapak alt başlığı (SR, URN-347): üst ailenin `katalog_ust_aile.icerik.iddia` {tr, en} metni (prototipte `aile.iddia`; seriye değil üst aileye aittir, aile kapağındaki
+   * iddiayla aynı alan). Alan boş ya da yoksa (üst aile yok, içerik yok) YOK: kapakta hiçbir şey çizilmez.
+   */
+  iddia?: string
   /** `ozet`in sayısal hâli (üst aile kapağı alt serilerin sayılarını birleştirir); okuyucu her zaman yazar, fixture'larda yok olabilir. */
   ozetSayi?: SeriOzetiSayi
   /** 3 hızlı ses tablosu satırları; tablo yalnız en az bir modelde ≥2 hız değeri varsa çizilir (`sesTablosuVar`), yoksa bölüm yer tutucudur. */
@@ -559,6 +564,8 @@ export async function seriSayfasi(
     kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
     katalogSayfasiVar: aile.kod != null && ustIcerik?.katalogModu?.sayfa[aile.kod] !== undefined,
   }
+  const iddia = aileMetni(ustIcerik?.iddia, dil)?.trim() ?? ''
+  if (iddia !== '') sonuc.iddia = iddia
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }
   // Kapak fotoğrafı (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendi fotoğrafı serinin yedeğinden önce).
   const kapakYedegi = sirali.find((m) => m.gorseller[0] !== undefined && m.seriGorseli !== true)?.gorseller[0] ?? sirali.find((m) => m.gorseller[0] !== undefined)?.gorseller[0]
