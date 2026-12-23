@@ -66,13 +66,31 @@ describe('INV-QUOTE-KABUL-ISTEMCI-1 · migration', () => {
     const kod = kodMetni(MIG)
     expect(kod).not.toMatch(/\bgrant\b/i)
     expect(kod).not.toMatch(/\brevoke\b/i)
-    expect(kod).not.toMatch(/\bdrop\b/i)
-    expect(kod).not.toMatch(/\bcreate\s+(or\s+replace\s+)?(policy|function|trigger)\b/i)
-    expect(kod).not.toMatch(/\balter\s+table\b/i)
-    const politikalar = [...kod.matchAll(/alter\s+policy\s+(\w+)\s+on\s+public\.(\w+)/gi)].map((m) => `${m[1]}|${m[2]}`)
-    expect(politikalar).toEqual(['quotes_update|venthub_quotes'])
-    // USING dokunulmaz: yalnız WITH CHECK değişir.
-    expect(kod).not.toMatch(/\busing\s*\(/i)
+    expect(kod).not.toMatch(/\bcreate\s+(or\s+replace\s+)?(function|trigger)\b/i)
+    expect(kod).not.toMatch(/\balter\s+(table|policy)\b/i)
+    // alter policy FOR yazmaz ve INV-QUOTE-3 komutu FOR'dan okur: düşür + yeniden kur, ikisi de yalnız quotes_update.
+    const dusenler = [...kod.matchAll(/drop\s+(\w+)\s+(\w+)\s+on\s+public\.(\w+)/gi)].map((m) => `${m[1]}|${m[2]}|${m[3]}`)
+    expect(dusenler).toEqual(['policy|quotes_update|venthub_quotes'])
+    const kurulanlar = [...kod.matchAll(/create\s+policy\s+(\w+)\s+on\s+public\.(\w+)\s+for\s+(\w+)/gi)].map((m) => `${m[1]}|${m[2]}|${m[3]}`)
+    expect(kurulanlar).toEqual(['quotes_update|venthub_quotes|update'])
+  })
+
+  it('USING canlı (22 Aralık ölçümü) ve ALT-142 tanımıyla AYNI kalır', () => {
+    const usingGovdesi = (sql: string): string => {
+      const kod = kodMetni(sql)
+      const bas = kod.search(/\busing\s*\(/i)
+      const ac = kod.indexOf('(', bas)
+      let derin = 0
+      for (let i = ac; i < kod.length; i++) {
+        if (kod[i] === '(') derin++
+        else if (kod[i] === ')' && --derin === 0) return bosluksuz(kod.slice(ac + 1, i))
+      }
+      throw new Error('using parantezi kapanmıyor')
+    }
+    const onceki = lf(path.join(MIG_DIZINI, ALT142))
+    const g = usingGovdesi(onceki.slice(onceki.indexOf('create policy quotes_update on public.venthub_quotes')))
+    expect(usingGovdesi(MIG)).toBe(g)
+    expect(usingGovdesi(GERI)).toBe(g)
   })
 
   it("WITH CHECK: kiracı + (yönetici ya da sahip ve status = 'rejected'); 'accepted' yok", () => {

@@ -8,7 +8,17 @@ set statement_timeout = '60s';
 
 begin;
 
-alter policy quotes_update on public.venthub_quotes
+drop policy quotes_update on public.venthub_quotes;
+
+create policy quotes_update on public.venthub_quotes
+  for update to authenticated
+  using (
+    tenant_id = public.jwt_tenant_id()
+    and (
+      (select public.is_admin_user())
+      or (user_id = (select auth.uid()) and status = 'quoted'::text)
+    )
+  )
   with check (
     tenant_id = public.jwt_tenant_id()
     and (

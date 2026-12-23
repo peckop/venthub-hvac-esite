@@ -16,7 +16,19 @@ set statement_timeout = '60s';
 
 begin;
 
-alter policy quotes_update on public.venthub_quotes
+-- alter policy FOR yazmaz; INV-QUOTE-3 bekçisi komutu FOR'dan okur. Bu yüzden politika aynı işlemde düşürülüp (drop) aynı adla yeniden
+-- kurulur (ALT-142 de create policy ... for update yazmıştı). USING canlı tanımla (22 Aralık ölçümü) birebir aynıdır.
+drop policy quotes_update on public.venthub_quotes;
+
+create policy quotes_update on public.venthub_quotes
+  for update to authenticated
+  using (
+    tenant_id = public.jwt_tenant_id()
+    and (
+      (select public.is_admin_user())
+      or (user_id = (select auth.uid()) and status = 'quoted'::text)
+    )
+  )
   with check (
     tenant_id = public.jwt_tenant_id()
     and (
