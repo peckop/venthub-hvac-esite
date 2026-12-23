@@ -3,12 +3,12 @@
  * OPS-827 (OPS emri 23 Aralık): `katalog_model.teknik.ip_rating` canlıda "IP44" olan 15 yayındaki Lineo modeli üretici kataloğundaki koruma sınıfına çekilir:
  *   IP45  (9 model): VRT-17160, 17161, 17162 (Quiet, s.18); VRT-17170, 17171, 17172, 17174, 17175, 17176 (Quiet ES, s.12)
  *   IPX5  (6 model): VRT-17164, 17165, 17166 (Quiet, s.18); VRT-17180, 17181, 17182 (Lineo, s.28)
- * Kaynak: Vortice LINEO kataloğu 193047 (Mayıs 2026), Doc_Pubblicita_Lineo_Range_193047.pdf. Dipnot (s.28): "Protection refered to ducted units": değer kanala bağlı ünite içindir.
+ * Kaynak: Vortice LINEO kataloğu 193047 (Mayıs 2026), Doc_Pubblicita_Lineo_Range_193047.pdf. Dipnot (s.12, s.18 ve s.28: "protection grade refered to ducted units"): değer kanala bağlı ünite içindir; sitedeki ibare ayrı iş.
  * Doğru olanlar dokunulmaz (VRT-17143..17146 IP44; 17163, 17173, 17190..17193 IP45). Veri: `veri/katalog-model-ip-lineo.json`. Yazılan tek kolon `teknik` (jsonb), yalnız `ip_rating` anahtarı;
  * canlı teknik nesnesinin geri kalanı birebir korunur. UnoPIM'e yazım YOK (canlı değer UnoPIM'den gelmiş, kaynak sütunu "unopim"; UnoPIM tarafı ayrı karar, OPS-630/634/636 listesi).
  *
  * OPS-ONAY-NO: 827
- * OPS-ONAY-MANIFEST-SHA256: 990e5645a3b8a0b63a090f9098660fcbf7ff89c7965b4c9b99d904ee19c599ea
+ * OPS-ONAY-MANIFEST-SHA256: 3489dd75f14e397df1a4d3844ebda7a214d62cb0a88e709f08e5a39f825f1d02
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (p_tablo katalog_model, anahtar sku, P kolonu teknik). Varsayılan KURU KOŞU.
  * Yazım: `--yaz --beklenen-ozet <sha256>` + `_ops-onay.mjs` onayı (yalnız OPS penceresinde, Recep "yaz" dedikten sonra). Özet, veri dosyasının (LF'ye normalize) sha256'sıdır.
