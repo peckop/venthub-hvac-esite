@@ -32,7 +32,7 @@ export function ModelEgri({ dil, cap, kademeler, metin, ihtiyac, onIhtiyac, seri
       {...(ihtiyac === undefined ? {} : { ihtiyac })}
       {...(onIhtiyac === undefined ? {} : { onIhtiyac })}
       {...(seriBuyugu === undefined ? {} : { seriBuyugu })}
-      kademeler={kademeler.map((k) => ({ ad: k.ad, pq: k.pq }))}
+      kademeler={kademeler.map((k) => ({ ad: k.ad, pq: k.pq, ...(k.pw === undefined ? {} : { pw: k.pw }) }))}
       mobil={mobil}
       metin={metin}
       yerel={dil === 'tr' ? 'tr-TR' : 'en-GB'}

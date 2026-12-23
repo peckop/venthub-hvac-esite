@@ -156,6 +156,8 @@ export interface KademeSatiri {
 export interface EgriKademesi {
   ad: string
   pq: Array<[number, number]>
+  /** Güç eğrisi `[[debi, W], ...]` (URN-344; `katalog_model_kademe.egri_pw`): ayrı grafik değil, seçilen çalışma noktasındaki "Emilen güç" ve SFP satırları için okunur (prototip bundle.js:10130-10158). Yoksa o iki satır çizilmez. Yalnız model sayfasında okunur (seri sayfasının toplu okuması ağır eğri okumaz). */
+  pw?: Array<[number, number]>
 }
 
 export type SesKodu = 'emis' | 'ufleme' | 'govde' | 'oda'
@@ -329,7 +331,7 @@ export function egriNoktalari(ham: Json | undefined): Array<[number, number]> | 
  * iki dilin etiketi, yoksa hız etiketi. Girdi değiştirilmez.
  */
 export function egriKademeleri(
-  kademeler: ReadonlyArray<{ kademe_no: number; etiket_tr: string | null; etiket_en: string | null; egri_pq: Json | null }>,
+  kademeler: ReadonlyArray<{ kademe_no: number; etiket_tr: string | null; etiket_en: string | null; egri_pq: Json | null; egri_pw?: Json | null }>,
   teknik: Json,
   dil: Dil,
   hizAdi: (n: number) => string,
@@ -337,7 +339,9 @@ export function egriKademeleri(
   const egri: EgriKademesi[] = []
   for (const k of [...kademeler].sort((a, b) => a.kademe_no - b.kademe_no)) {
     const pq = egriNoktalari(k.egri_pq)
-    if (pq !== null) egri.push({ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), pq })
+    if (pq === null) continue
+    const pw = egriNoktalari(k.egri_pw)
+    egri.push({ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), pq, ...(pw === null ? {} : { pw }) })
   }
   if (egri.length === 0 && typeof teknik === 'object' && teknik !== null && !Array.isArray(teknik)) {
     const pq = egriNoktalari(teknik['pq_curve'])
