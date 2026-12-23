@@ -2,7 +2,7 @@
 import { notFound } from 'next/navigation'
 import type { AcilisEkraniProps } from '@/components/ds/acilis/AcilisEkrani'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
-import { dilMi, type Dil } from '@/lib/dil'
+import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { menuGruplariYukle } from '@/lib/katalog/menu'
 import { rotaAdresi } from '@/lib/rota'
 import { BANT_ANAHTARLARI, type BantAyari, type BantKimligi } from './bant-menu'
@@ -147,7 +147,7 @@ export function bantAyariDilden(dil: Dil): BantAyari {
 }
 
 async function dilParametreden(params: Promise<{ lang: string }>): Promise<Dil> {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   return lang
 }

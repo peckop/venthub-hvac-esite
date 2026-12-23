@@ -1,4 +1,4 @@
-import { type Dil, VARSAYILAN_DIL, dilMi } from './dil'
+import { type Dil, VARSAYILAN_DIL, dilMi, mobilVaryantParcasiMi } from './dil'
 import { icYazimKarari } from './rota/ic-yazim'
 import { adresKalktiMi, yonlendirmeHedefi } from './yonlendirme'
 
@@ -126,6 +126,9 @@ export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
   const yol = yoluNormallestir(girdi.yol)
   const ilk = ilkParca(yol)
   if (MUAF_ILK_PARCALAR.has(ilk) || MUAF_TAM_YOLLAR.has(yol)) return { tur: 'gec' }
+
+  // ALT-375: telefon varyantı dil parçası (`/trm`, `/enm`) yalnız proxy'nin İÇ yeniden yazımıdır; dışarıdan istenirse 404 (tek sayfanın tek adresi, A9).
+  if (mobilVaryantParcasiMi(ilk)) return { tur: 'ic-kapali', durum: 404 }
 
   const eskiHedef = yonlendirmeHedefi(yol, girdi.harita)
   if (eskiHedef !== null && guvenliHedefMi(eskiHedef, yol)) {

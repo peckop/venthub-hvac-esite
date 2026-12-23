@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi } from '@/lib/dil'
+import { DILLER, dilMi, dilParams } from '@/lib/dil'
 import { sayfaCoz } from '@/lib/katalog/sayfa/cozum'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { statikParametreler } from '@/lib/katalog/sayfa/statik-parametreler'
@@ -62,7 +62,7 @@ export async function generateStaticParams({ params }: { params: { lang: string 
 }
 
 export async function generateMetadata({ params }: SayfaParametreleri): Promise<Metadata> {
-  const { lang, bolum, slug } = await params
+  const { lang, bolum, slug } = await dilParams(params)
   if (!dilMi(lang)) return {}
   if (yaziAdresiMi(lang, bolum)) return yaziUstVerisi({ dil: lang, bolum, slug })
   const cozum = await sayfaCoz(lang, bolum, slug, SAYFA_YUKLEYICILERI)
@@ -86,7 +86,7 @@ export async function generateMetadata({ params }: SayfaParametreleri): Promise<
 }
 
 export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
-  const { lang, bolum, slug } = await params
+  const { lang, bolum, slug } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   // Bilgi Merkezi yazısı (URN-204): bölüm TR `bilgi-merkezi`; slug toplu yazı listesinden çözülür (bilinmeyen slug 404, yazı başına sorgu açılmaz).
   if (yaziAdresiMi(lang, bolum)) return yaziGovdesi({ dil: lang, bolum, slug })
