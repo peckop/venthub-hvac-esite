@@ -107,8 +107,9 @@ export function HesapSayfasi({
 }: HesapSayfasiProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
 
-  const cikisKutusu =
-    cikisDurumu === null ? null : (
+  const cikisKutusu = (oturumVar: boolean) =>
+    cikisDurumu === null || (oturumVar && cikisDurumu === 'giris') ? null : (
+      // "Oturumunuz kapatıldı" yalnız oturum gerçekten yokken söylenir: oturumlu kullanıcı ?cikis=giris bağlantısını açsa da yanlış güven verilmez.
       <VerdictBox hal={cikisDurumu === 'hata' ? 'yetmez' : 'bilgi'} etiket={null}>
         {cikisDurumu === 'hata' ? m('hesap.cikis.hata') : m('hesap.cikis.giris')}
       </VerdictBox>
@@ -118,7 +119,7 @@ export function HesapSayfasi({
     return (
       <main id="icerik" style={KAP_STILI}>
         <PageTitle baslik={m('hs.baslik-giris')} />
-        {cikisKutusu}
+        {cikisKutusu(false)}
         <VerdictBox hal="bilgi" etiket={null}>
           {m('hesap.hata.oturum_yok')}
         </VerdictBox>
@@ -162,7 +163,7 @@ export function HesapSayfasi({
           cikisHref={cikisHref}
         />
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-block)' }}>
-          {cikisKutusu}
+          {cikisKutusu(true)}
           {gorunen === 'iade-servis' ? (
             // h1 ve iki başlatma düğmesi aynı satırdadır (HT-18): başlığı ekranın kendisi çizer, durum (açık panel) orada yaşar.
             <IadeServis

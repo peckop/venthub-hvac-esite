@@ -195,19 +195,25 @@ describe('hesap rotası · başarı', () => {
     const a = await ciz('tr', undefined, 'hata')
     expect(screen.getByText(T('hesap.cikis.hata'))).toBeTruthy()
     a.unmount()
+    // Oturumlu kullanıcıya "Oturumunuz kapatıldı" söylenmez (oturum açık); iletisi yalnız oturum yokken çizilir.
     const b = await ciz('tr', undefined, 'giris')
-    expect(screen.getByText(T('hesap.cikis.giris'))).toBeTruthy()
+    expect(screen.queryByText(T('hesap.cikis.giris'))).toBeNull()
     b.unmount()
     await ciz('tr', undefined, 'x<script>')
     expect(screen.queryByText(T('hesap.cikis.hata'))).toBeNull()
     expect(screen.queryByText(T('hesap.cikis.giris'))).toBeNull()
   })
 
-  it('HT-4: çıkış rotası tabloda yokken düğme çizilir (bağlantı değil) ve dürüst ileti verir', async () => {
+  it('HT-4: çıkış POST /auth/signout formudur; dil sorgusu iki dilde taşınır, adres dilsiz kök yoldur', async () => {
     istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], []) }).istemci)
-    await ciz('tr')
-    expect(screen.getByRole('button', { name: T('hs.cikis') })).toBeTruthy()
-    expect(screen.queryByRole('link', { name: T('hs.cikis') })).toBeNull()
+    const tr = await ciz('tr')
+    const trForm = screen.getByRole('button', { name: T('hs.cikis') }).closest('form')
+    expect(trForm?.getAttribute('method')?.toLowerCase()).toBe('post')
+    expect(trForm?.getAttribute('action')).toBe('/auth/signout?dil=tr')
+    tr.unmount()
+    await ciz('en')
+    const enForm = screen.getByRole('button', { name: T('hs.cikis', 'en') }).closest('form')
+    expect(enForm?.getAttribute('action')).toBe('/auth/signout?dil=en')
   })
 
   it('axe: ihlal yok', async () => {

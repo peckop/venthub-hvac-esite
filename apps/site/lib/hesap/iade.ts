@@ -16,7 +16,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Tables, TablesInsert } from '@db/database.types'
-import { hata, oturumKullanicisi, secim, sorgula, type HesapSonucu } from './ortak'
+import { hata, LISTE_UST_SINIRI, oturumKullanicisi, secim, sorgula, type HesapSonucu } from './ortak'
 
 export const IADE_OKUNAN_KOLONLAR = ['id', 'order_id', 'reason', 'description', 'status', 'created_at'] as const
 /** INSERT yükünün anahtarları (user_id oturumdan). Durum ve yönetici alanları YOK. */
@@ -37,7 +37,12 @@ export async function iadeleriListele(supabase: SupabaseClient<Database>): Promi
   const oturum = await oturumKullanicisi(supabase)
   if (oturum.tur === 'hata') return oturum
   const yanit = await sorgula(
-    supabase.from('venthub_returns').select(SECIM).eq('user_id', oturum.kullaniciId).order('created_at', { ascending: false }),
+    supabase
+      .from('venthub_returns')
+      .select(SECIM)
+      .eq('user_id', oturum.kullaniciId)
+      .order('created_at', { ascending: false })
+      .limit(LISTE_UST_SINIRI),
   )
   if (yanit.tur === 'hata') return yanit
   return { tur: 'tamam', iadeler: yanit.data ?? [] }

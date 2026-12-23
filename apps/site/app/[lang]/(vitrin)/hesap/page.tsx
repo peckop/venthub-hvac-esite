@@ -75,9 +75,9 @@ export default async function HesapRotasi({
       kartMetni={kartMetniDilden(lang)}
       girisHref={rotaAdresi('sabit', 'giris', lang)}
       hesapHref={rotaAdresi('sabit', 'hesap', lang)}
-      // Oturum kapatma rotası rota tablosunda yok (ölçüldü): düğme yine çizilir ve "Çıkış şu an kullanılamıyor" der (HT-4); kayıt (POST
-      // `/auth/signout`, Altyapı) eklenince `Cikis` kendiliğinden POST formu olur.
-      cikisHref={rotaAdresi('sabit', 'cikis', lang)}
+      // Çıkış (HT-4): POST `/auth/signout` (Altyapı ucu) dilsiz kök yoldur, dil öneki EKLENMEZ; `dil` sorgusu uca hangi dile döneceğini söyler
+      // (verilmezse uç `tr` sayar ve İngilizce kullanıcıyı `/tr`ye gönderir). Rota tablosunda "cikis" kimliği yok, adres sabit.
+      cikisHref={`/auth/signout?dil=${lang}`}
       anasayfaHref={`/${lang}`}
       dil={lang}
       urunlerHref={rotaAdresi('kok', 'urunler', lang)}

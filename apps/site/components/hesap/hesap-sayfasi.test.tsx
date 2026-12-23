@@ -159,8 +159,9 @@ describe('HesapSayfasi · kabuk', () => {
     const { unmount } = render(<HesapSayfasi {...props({ cikisDurumu: 'hata' })} />)
     expect(screen.getByText(T('hesap.cikis.hata'))).toBeTruthy()
     unmount()
+    // Oturum AÇIKKEN ?cikis=giris yanlış güven verir ("Oturumunuz kapatıldı"): gösterilmez (güvenlik okuması, STS-58).
     const ikinci = render(<HesapSayfasi {...props({ cikisDurumu: 'giris' })} />)
-    expect(screen.getByText(T('hesap.cikis.giris'))).toBeTruthy()
+    expect(screen.queryByText(T('hesap.cikis.giris'))).toBeNull()
     ikinci.unmount()
     render(<HesapSayfasi {...props()} />)
     expect(screen.queryByText(T('hesap.cikis.hata'))).toBeNull()

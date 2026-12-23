@@ -20,7 +20,9 @@ const SECIM = secim(PROFIL_OKUNAN_KOLONLAR)
 export async function profilAdiniOku(supabase: SupabaseClient<Database>): Promise<HesapSonucu<{ ad: string | null }>> {
   const oturum = await oturumKullanicisi(supabase)
   if (oturum.tur === 'hata') return oturum
-  const yanit = await sorgula(supabase.from('user_profiles').select(SECIM).eq('id', oturum.kullaniciId).maybeSingle())
+  const yanit = await sorgula<{ full_name: string | null }>(
+    supabase.from('user_profiles').select(SECIM).eq('id', oturum.kullaniciId).maybeSingle(),
+  )
   if (yanit.tur === 'hata') return yanit
   const ad = yanit.data?.full_name?.trim() ?? ''
   return { tur: 'tamam', ad: ad === '' ? null : ad }
