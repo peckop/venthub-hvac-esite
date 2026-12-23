@@ -48,6 +48,18 @@ describe('teknik tablo prototip gruplaması', () => {
     expect(kalan).toEqual(['erp_compliant'])
   })
 
+  it('Elektriksel koruma sınıfı: electrical_protection_class okunur, Yalıtım / ısıl sınıf satırı ayrı kalır; değer yoksa satır yok', () => {
+    const g = teknikGruplariProtokol(new Map([['electrical_protection_class', 'Class I'], ['insulation_class', 'F']]), 'duct-fans', 'tr')
+    expect(g[0]?.satirlar).toEqual([
+      { ad: 'Yalıtım / ısıl sınıf', v: 'F' },
+      { ad: 'Elektriksel koruma sınıfı', v: 'Class I' },
+    ])
+    const en = teknikGruplariProtokol(new Map([['electrical_protection_class', 'Class II']]), 'duct-fans', 'en')
+    expect(en[0]?.satirlar).toEqual([{ ad: 'Electrical protection class', v: 'Class II' }])
+    expect(teknikGruplariProtokol(new Map([['insulation_class', 'F']]), 'duct-fans', 'tr')[0]?.satirlar.map((s) => s.ad)).toEqual(['Yalıtım / ısıl sınıf'])
+    expect(eslesmeyenAnahtarlar(['electrical_protection_class'], 'duct-fans')).toEqual([])
+  })
+
   it('Besleme: gerilim ve (varsa) frekans birlikte; yalnız gerilim varsa yalnız o', () => {
     const iki = teknikGruplariProtokol(new Map([['voltage_v', '230 V'], ['frequency_hz', '50 Hz']]), 'duct-fans', 'tr')
     expect(iki).toEqual([{ kod: 'elektrik', ad: 'Elektrik', satirlar: [{ ad: 'Besleme', v: '230 V · 50 Hz' }] }])

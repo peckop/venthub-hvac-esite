@@ -1,13 +1,15 @@
 import { HESAP_SEKMELERI, SEKME_ANAHTARLARI, rozetHarfleri, sadeEtiket, sekmeHref, type HesapSekmesi } from './sekmeler'
 import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
+import { Cikis } from './cikis'
 import { TeklifSayisi } from './teklif-kalemleri'
 
 /**
  * Hesabım yan menüsü (TSR-199, HT-2, HT-3, HT-4): kimlik kartı (harf rozeti, ad, e-posta), yedi sekme bağlantısı ve çıkış.
  * SUNUCU bileşenidir; yalnız teklif sayısı istemci ucudur (liste tarayıcıdadır). Sekme bağlantısı göreli sorgudur (`?sekme=…`),
- * seçili sekme `aria-current="page"` taşır. Sayı rozeti 0'ı da gösterir (şartname HT-3); sayısı bilinmeyen (okuma hatası) sekmede
- * rozet çizilmez, "0" yazılmaz (yanlış bilgi vermemek için). Çıkış bağlantısı yalnız adresi verilmişse çizilir: yeni sitede oturum
- * kapatma rotası henüz yoksa ölü bağlantı konmaz.
+ * seçili sekme `aria-current="page"` taşır. Sayı rozeti 0'ı da gösterir (şartname HT-3); sayısı OKUNAMAYAN (okuma hatası, `null`)
+ * sekmede rozet "–" olur ve "şu an okunamadı, yeniden deneyin" ipucunu taşır: "0" yazılmaz (kayıt yok ile okunamadı ayrı iletilerdir).
+ * Kimlik kartı (HT-2): ad profilden, yoksa e-postadan; harf rozeti adın, ad yoksa e-postanın baş harfidir. Çıkış (HT-4) `Cikis`
+ * bileşenindedir: uç yokken düğme çizilir ve dürüst ileti verir, uç gelince POST formu olur.
  */
 
 export interface HesapSayilari {
@@ -23,7 +25,7 @@ export interface HesapMenusuProps {
   ad: string
   eposta: string | null
   sayilar: HesapSayilari
-  /** Oturumu kapatan adres (rota tablosu); yoksa çıkış bağlantısı çizilmez. */
+  /** Oturumu kapatan POST adresi (rota tablosu); yoksa düğme yine çizilir ve tıklanınca "Çıkış şu an kullanılamıyor" der. */
   cikisHref: string | null
   /** Çizilecek sekmeler ve sırası (`menuSirasi`); verilmezse temel yedi sekme. */
   sekmeler?: readonly HesapSekmesi[]
@@ -70,18 +72,20 @@ const ROZET_STILI: React.CSSProperties = {
 
 export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekmeler = HESAP_SEKMELERI }: HesapMenusuProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
-  const sayi = (kod: HesapSekmesi): number | null | 'istemci' => {
+  /** `number`: rozet; `null`: okunamadı (rozet "–"); `'istemci'`: tarayıcıdaki teklif listesi; `'yok'`: bu sekmede rozet tasarımda yok. */
+  const sayi = (kod: HesapSekmesi): number | null | 'istemci' | 'yok' => {
     if (kod === 'teklif') return 'istemci'
     if (kod === 'talepler') return sayilar.talepler
     if (kod === 'iade-servis') return sayilar.iadeServis
     if (kod === 'siparisler') return sayilar.siparisler
     if (kod === 'adresler') return sayilar.adresler
-    return null
+    return 'yok'
   }
+  const rozet = ad !== '' ? rozetHarfleri(ad) : rozetHarfleri(eposta ?? '')
   return (
     <div data-hesap-menu="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)', minWidth: 0 }}>
       <div data-hesap-kimlik="" style={{ ...KART, flexDirection: 'row', alignItems: 'center' }}>
-        {ad === '' ? null : (
+        {rozet === '' ? null : (
           <span
             aria-hidden="true"
             style={{
@@ -98,7 +102,7 @@ export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekm
               fontWeight: 700,
             }}
           >
-            {rozetHarfleri(ad)}
+            {rozet}
           </span>
         )}
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -114,7 +118,11 @@ export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekm
               <li key={kod}>
                 <a href={sekmeHref(kod)} aria-current={kod === sekme ? 'page' : undefined} style={SEKME_STILI(kod === sekme)}>
                   <span>{sadeEtiket(m(SEKME_ANAHTARLARI[kod] as HesapAnahtari))}</span>
-                  {adet === null ? null : (
+                  {adet === 'yok' ? null : adet === null ? (
+                    <span role="img" aria-label={m('hesap.sayi.okunamadi')} title={m('hesap.sayi.okunamadi')} style={ROZET_STILI}>
+                      –
+                    </span>
+                  ) : (
                     <span style={ROZET_STILI}>{adet === 'istemci' ? <TeklifSayisi yedek="–" /> : adet}</span>
                   )}
                 </a>
@@ -122,11 +130,7 @@ export function HesapMenusu({ metin, sekme, ad, eposta, sayilar, cikisHref, sekm
             )
           })}
         </ul>
-        {cikisHref === null ? null : (
-          <a href={cikisHref} style={{ ...SEKME_STILI(false), fontSize: 'var(--size-caption)' }}>
-            {m('hs.cikis')}
-          </a>
-        )}
+        <Cikis etiket={m('hs.cikis')} kullanilamaz={m('hesap.cikis.kullanilamaz')} href={cikisHref} />
       </nav>
     </div>
   )

@@ -67,6 +67,9 @@ export const UST_AILE_KOLONLARI = [
   'sira',
 ] as const satisfies Kolonlar<'katalog_ust_aile'>
 
+/** Üst ailenin sayfa içeriği (KTL-224, URN-333): TEK jsonb kolon, UST_AILE_KOLONLARI'na KATILMAZ (≤ 64 KB). Anon için kolon düzeyi select (icerik) GRANT'i migration'dadır (20261223040000). */
+export const UST_AILE_ICERIK_KOLONLARI = ['icerik'] as const satisfies Kolonlar<'katalog_ust_aile'>
+
 export const AILE_KOLONLARI = [
   'id',
   'marka_id',

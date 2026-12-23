@@ -26,6 +26,8 @@ const ULKE = 'hesap.fatura.hata.ulke'
 
 const adres = (ek: Partial<AdresAlanlari> = {}): AdresAlanlari => ({
   ...bosAdresAlanlari(),
+  full_name: 'Ayşe Kaya',
+  phone: '05320000000',
   address_line: 'Atatürk Cad. No 5',
   city: 'İzmir',
   district: 'Bornova',
@@ -227,13 +229,18 @@ describe('boş form durumları · ülke varsayılanı TR, bayraklar kapalı', ()
   })
 })
 
-describe('adresDogrula · zorunlu alanlar adres satırı, il, ilçe (servisle aynı çekirdek)', () => {
+describe('adresDogrula · zorunlu alanlar ad soyad, telefon, adres satırı, il, ilçe (HB-30..34: prototip ZOR)', () => {
   it('zorunlu alan listesi elle sabit', () => {
-    expect([...ADRES_ZORUNLU_ALANLAR]).toEqual(['address_line', 'city', 'district'])
+    expect([...ADRES_ZORUNLU_ALANLAR]).toEqual(['full_name', 'phone', 'address_line', 'city', 'district'])
   })
 
-  it('boş formda yalnız üç zorunlu alan hata verir; ad, telefon, etiket isteğe bağlıdır', () => {
-    expect(adresDogrula(bosAdresAlanlari())).toEqual({ address_line: ZORUNLU, city: ZORUNLU, district: ZORUNLU })
+  it('boş formda beş zorunlu alan hata verir; yalnız adres adı (etiket) ve bayraklar isteğe bağlıdır', () => {
+    expect(adresDogrula(bosAdresAlanlari())).toEqual({ full_name: ZORUNLU, phone: ZORUNLU, address_line: ZORUNLU, city: ZORUNLU, district: ZORUNLU })
+  })
+
+  it.each(['full_name', 'phone'] as const)('HB-30/31: %s boş ya da yalnız boşluksa kendi alanına zorunlu hatası verir', (alan) => {
+    expect(adresDogrula(adres({ [alan]: '' }))).toEqual({ [alan]: ZORUNLU })
+    expect(adresDogrula(adres({ [alan]: '   ' }))).toEqual({ [alan]: ZORUNLU })
   })
 
   it('yalnız boşluk içeren alan boş sayılır (servis de trim ile boş sayar)', () => {
@@ -268,12 +275,17 @@ describe('faturaProfiliDogrula · tür ile ad alanları tutarlı olmalı (STS-25
     expect(faturaProfiliDogrula(bireysel({ company_name: 'Eski Unvan' }))).toEqual({})
   })
 
-  it('il, ilçe, adres satırı iki türde de zorunlu; vergi no yalnız kurumsalda zorunlu (HB-44); vergi dairesi isteğe bağlı', () => {
+  it('il, ilçe, adres satırı iki türde de zorunlu; vergi no ve vergi dairesi yalnız kurumsalda zorunlu (HB-44, HB-45)', () => {
     const bos = { tax_number: '', city: '', district: '', address_line: '' }
     const beklenen = { city: ZORUNLU, district: ZORUNLU, address_line: ZORUNLU }
     expect(faturaProfiliDogrula(bireysel(bos))).toEqual(beklenen)
-    expect(faturaProfiliDogrula(kurumsal({ ...bos, tax_office: '' }))).toEqual({ ...beklenen, tax_number: ZORUNLU })
-    expect(faturaProfiliDogrula(kurumsal({ tax_office: '' }))).toEqual({})
+    expect(faturaProfiliDogrula(kurumsal({ ...bos, tax_office: '' }))).toEqual({ ...beklenen, tax_number: ZORUNLU, tax_office: ZORUNLU })
+  })
+
+  it('HB-45: kurumsalda vergi dairesi boş ya da yalnız boşluksa zorunlu hatası verir; bireyselde alan yoktur, hata vermez', () => {
+    expect(faturaProfiliDogrula(kurumsal({ tax_office: '' }))).toEqual({ tax_office: ZORUNLU })
+    expect(faturaProfiliDogrula(kurumsal({ tax_office: '   ' }))).toEqual({ tax_office: ZORUNLU })
+    expect(faturaProfiliDogrula(bireysel({ tax_office: '' }))).toEqual({})
   })
 
   it('geçerli bireysel ve kurumsal profil: hata yok; varsayılan bayrağı hata üretmez', () => {

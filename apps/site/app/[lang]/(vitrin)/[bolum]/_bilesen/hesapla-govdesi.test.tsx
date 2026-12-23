@@ -212,6 +212,14 @@ describe('Hesapla "Sırada ne var?" bandı: Teklif listesine git (HS-101, HS-146
     </KabukListeBaglam.Provider>,
   )
 
+  it('URN-336: masaüstünde bant sarmalayıcısı 36 üst boşluk alır (20 + 36 = prototipteki 56); telefonda boşluk eklenmez', () => {
+    const sarmalayici = (): HTMLElement | null => document.querySelector<HTMLElement>('main#icerik > div > div:last-child')
+    render(<HesaplaGovdesi {...taban} mobil={false} sonraki={sonraki} />)
+    expect(sarmalayici()?.style.marginTop).toBe('var(--bosluk-36)')
+    cleanup()
+    render(<HesaplaGovdesi {...taban} mobil sonraki={sonraki} />)
+    expect(sarmalayici()?.style.marginTop).toBe('0px')
+  })
   it('liste boşken (ya da sağlayıcı yokken) kart hiç çizilmez; "0 ürün" yazılmaz', () => {
     const bosDurumlar: Array<KabukListesi['urunler'] | null> = [null, []]
     for (const u of bosDurumlar) {

@@ -219,7 +219,7 @@ describe('FaturaProfilleri · form: tür seçimi alanları değiştirir', () => 
     expect((alan(T('hesap.fatura.ad')) as HTMLInputElement).value).toBe('Ayşe')
   })
 
-  it('zorunlu alanlar aria-required; vergi dairesi ve ülke dışındaki isteğe bağlılar işaretsiz', () => {
+  it('zorunlu alanlar aria-required; bireyselde T.C. kimlik no isteğe bağlı; kurumsalda vergi dairesi ZORUNLU (HB-45)', () => {
     ciz([])
     formuAc()
     for (const ad of [T('hesap.fatura.ad'), T('hesap.fatura.soyad'), T('ck.il'), T('ck.ilce'), T('ck.adres-satir'), T('hesap.fatura.ulke')]) {
@@ -229,8 +229,27 @@ describe('FaturaProfilleri · form: tür seçimi alanları değiştirir', () => 
     expect(alan(T('hf.tckn')).getAttribute('aria-required')).toBeNull()
     fireEvent.click(tur(T('hf.firma')))
     expect(alan(T('hf.vkn')).getAttribute('aria-required')).toBe('true')
-    expect(alan(T('hf.vd')).getAttribute('aria-required')).toBeNull()
+    expect(alan(T('hf.vd')).getAttribute('aria-required')).toBe('true')
     expect(alan(T('hf.unvan')).getAttribute('aria-required')).toBe('true')
+  })
+
+  it('HB-45: kurumsalda vergi dairesi boşsa eylem çağrılmaz ve alan zorunlu hatasına bağlanır; doldurulunca kaydedilir', async () => {
+    const { e } = ciz([])
+    formuAc()
+    fireEvent.click(tur(T('hf.firma')))
+    doldur(T('hf.unvan'), 'Örnek A.Ş.')
+    doldur(T('hf.vkn'), '1111111111')
+    doldur(T('ck.il'), 'İzmir')
+    doldur(T('ck.ilce'), 'Bornova')
+    doldur(T('ck.adres-satir'), 'Sanayi Cd. 5')
+    kaydet()
+    expect(e.kaydet).not.toHaveBeenCalled()
+    const girdi = alan(T('hf.vd'))
+    expect(girdi.getAttribute('aria-invalid')).toBe('true')
+    expect(hataSatiri(girdi)?.textContent).toBe(T('hs.k-adr-zorunlu'))
+    doldur(T('hf.vd'), 'Bornova')
+    kaydet()
+    await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
   })
 
   it('tarayıcı doğrulaması kapalı (noValidate)', () => {
@@ -370,6 +389,7 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
     fireEvent.click(tur(T('hf.firma')))
     doldur(T('hf.unvan'), 'Kaya Tesisat')
     doldur(T('hf.vkn'), '11111111111')
+    doldur(T('hf.vd'), 'Bornova')
     doldur(T('ck.il'), 'İzmir')
     doldur(T('ck.ilce'), 'Bornova')
     doldur(T('ck.adres-satir'), 'Sanayi Cd. 5')
@@ -408,6 +428,7 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
     fireEvent.click(tur(T('hf.firma')))
     doldur(T('hf.unvan'), 'Örnek A.Ş.')
     doldur(T('hf.vkn'), '1111111111')
+    doldur(T('hf.vd'), 'Bornova')
     doldur(T('ck.il'), 'İzmir')
     doldur(T('ck.ilce'), 'Bornova')
     doldur(T('ck.adres-satir'), 'Sanayi Cd. 5')
@@ -444,6 +465,7 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
     fireEvent.click(tur(T('hf.firma')))
     doldur(T('hf.unvan'), 'Örnek A.Ş.')
     doldur(T('hf.vkn'), '1111111111')
+    doldur(T('hf.vd'), 'Bornova')
     doldur(T('ck.il'), 'İzmir')
     doldur(T('ck.ilce'), 'Bornova')
     doldur(T('ck.adres-satir'), 'Sanayi Cd. 5')
