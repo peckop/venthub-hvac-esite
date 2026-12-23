@@ -6,7 +6,7 @@
  * Veri: `ktl229-manifest.json` (üretici kataloğundan çıkarıldı, ayrı doğrulayıcı hücre hücre doğruladı); kurallar: `ktl229-kurallar.mjs` (satır kurulumu KTL-217 ile ortak).
  * Geri alma: `--rollback --yedek <yedek.json>`: var olan satırlar eski değerine döner, yeni açılan satırlar `durum = arsiv` olur (satır silme engelli).
  * Eğri: tek eğrinin hangi hıza ait olduğu kaynaktan kanıtlanamadığı için 19 modelde de kademe_no 1 eğri satırı olduğu gibi kalır (etiket "Fan eğrisi"); ölçülen hızlar kademe_no 2den başlar.
- * OPS-ONAY-NO: 0
+ * OPS-ONAY-NO: 841
  * OPS-ONAY-MANIFEST-SHA256: 3c07ee936fa5624e13d67ae45b977508d5254aec07cd6847b395b7634e3c2c5f
  *
  * Kullanım:
