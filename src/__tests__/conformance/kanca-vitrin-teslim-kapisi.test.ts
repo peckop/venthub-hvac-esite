@@ -269,6 +269,14 @@ describe('INV-KANCA-VITRIN-3 · vitrin-sayfa kartı Done için KABUL notu + şar
       // onay deseni: numara ve "Recep onayı" yan yana olmalı, ardından "yok" gelmemeli
       expect(k.kabulReddi(kabul(OLCUM, 'bilinçli fark OPS-1 Recep onayı yok', PROTO))).toContain('Recep onaylı OPS kart numarası')
       expect(k.kabulReddi(kabul(OLCUM, 'bilinçli fark; OPS-1; Recep ve onay ayrı cümlede', PROTO))).toContain('Recep onaylı OPS kart numarası')
+      // ikinci tur (güvenlik taraması): tüm değer allowlist'e uymalı; olumsuz ek, büyük harf I, kapalı olumlu onay
+      for (const deger of ['eşit değil', 'eşit degil', 'yok (bakılmadı)', 'eşit fakat oturumlu açılmadı']) {
+        expect(k.kabulReddi(tam(`1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: ${deger}`)), deger).toMatch(/\): oturumlu \(biçim/)
+      }
+      expect(k.kabulReddi(tam(`${OLCUM.replace('oturumlu: eşit', 'oturumlu: eşit (eşit, 12 satır)')}`))).toBe('')
+      for (const soz of ['BILINCLI fark', 'PESINDEN GIDILMEZ']) expect(k.kabulReddi(kabul(OLCUM, soz, PROTO)), soz).toContain('Recep onaylı OPS kart numarası')
+      for (const onay of ['OPS-1 Recep onayı: yok', 'OPS-1 (Recep onayı) yok', 'OPS-1 Recep onayı alınmadı']) expect(k.kabulReddi(kabul(OLCUM, `bilinçli fark ${onay}`, PROTO)), onay).toContain('Recep onaylı OPS kart numarası')
+      expect(k.kabulReddi(kabul(OLCUM, 'bilinçli fark (OPS-1, Recep onayı)', PROTO))).toBe('')
       // Windows ters bölü yolu meşru
       expect(k.kabulReddi(kabul(OLCUM, 'Prototip: C:\\tmp\\ops653\\site\\vitrin\\templates\\hesap\\Hesap.dc.html'))).toBe('')
     })

@@ -120,24 +120,27 @@ const HALLER = [
   ['oturumlu', 'oturumlu'],
 ]
 // Değer ALLOWLIST'tir (S12 sonuçları): eşit · yok (yalnız sayfada olmayan hâl; 1366 ve 375 "yok" olamaz) · veri farkı · bilinçli fark. "fark var", "ölçülmemiş" gibi her şey düşer.
-const DEGER_KALIBI = /^(?:e[sş][iı]t|yok|veri fark[iı]|bilin[cç]li fark)(?![\p{L}])/u
+// Tüm değer eşleşir: çekirdek + isteğe bağlı kapalı parantez açıklaması (olumsuzlama içermeyen) + isteğe bağlı sonda nokta/virgül.
+const DEGER_KALIBI = /^(?:e[sş][iı]t|yok|veri fark[iı]|bilin[cç]li fark)(?:[ \t]*\([^)]*\))?[ \t]*[.,]?$/u
+const DEGER_OLUMSUZ = /de[ğg]il|bak[ıi]lmad[ıi]|al[ıi]nmad[ıi]|yap[ıi]lmad[ıi]|yok\b.*\(/u
 const YOK_OLAMAZ = new Set(['1366', '375'])
 const OLCULMEDI = /[oö]l[cç][uü]lme\p{L}*|[oö]l[cç][uü]lemed[iı]|[oö]lcemed[iı]|[oö]lçemed[iı]/u
 const BILINCLI = /bilin[cç]li|kas[ıi]tl[ıi]|pe[sş]inden gidilmez/u
 // "bilinçli fark yok" ve S12'nin "bilinçli farklar hariç" kalıbı kaçış sayılmaz; ama hemen ardından açıklama (`: ...`, `- ...`) geliyorsa sayılır.
 const BILINCLI_ISTISNA = /bilin[cç]li\s+fark(?:lar)?\s+(?:yok|hari[cç])(?![ \t]*[:=\-–—]|[\p{L}\d])/gu
-const OPS_ONAY = /OPS-\d+[\s,;()]*Recep[ \t]+onay[ıi](?![\p{L}])(?![ \t]*(?:yok|bekle|de[ğg]il))/iu
+// Kapalı olumlu biçim: `OPS-<sayı>` + `Recep onayı`, ardından yalnız isteğe bağlı `)` ve satır sonu/ayraç (`Recep onayı yok`, `(Recep onayı) yok`, `Recep onayı alınmadı` geçmez).
+const OPS_ONAY = /OPS-\d+[ \t,;(]*Recep[ \t]+onay[ıi][ \t]*\)?[ \t]*(?=$|[\n.;·|,])/imu
 const PROTOTIP_YOLU = /vitrin\/templates\/[^\s"'`)]+\.html?(?![\p{L}\d])/u
 
 /** KABUL notu → eksik parça adları (boş dizi = tam). Kanca BİÇİMİ denetler; OPS kartının varlığını ya da Recep onayının gerçekliğini doğrulamaz (OPS'un işi). */
 function kabulNotuEksikleri(ham) {
   // ters bölü yolları ve büyük harf (İ/I) normalize edilir
-  const not = String(ham).replace(/\\/g, '/').toLocaleLowerCase('tr')
+  const not = String(ham).replace(/\\/g, '/').toLocaleLowerCase('tr').replace(/ı/g, 'i') // I→ı (BILINCLI) ve İ→i aynı biçime iner
   const eksik = []
   const kotu = []
   for (const [ad, desen] of HALLER) {
     const sonuclar = [...not.matchAll(new RegExp(`(?<![\\p{L}\\d])(?:${desen})[ \\t]*[:=][ \\t]*([^\\n·;|]*)`, 'gu'))].map((m) => m[1].trim())
-    const iyi = sonuclar.length > 0 && sonuclar.every((d) => DEGER_KALIBI.test(d) && !(YOK_OLAMAZ.has(ad) && /^yok(?![\p{L}])/u.test(d)))
+    const iyi = sonuclar.length > 0 && sonuclar.every((d) => DEGER_KALIBI.test(d) && !DEGER_OLUMSUZ.test(d) && !(YOK_OLAMAZ.has(ad) && /^yok(?![\p{L}])/u.test(d)))
     if (!iyi) kotu.push(ad)
   }
   if (OLCULMEDI.test(not) && kotu.length === 0) kotu.push('"ölçülmedi" geçen satır')
