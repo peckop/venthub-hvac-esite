@@ -32,9 +32,12 @@ export interface DestekBaglami {
   model: string | null
 }
 
-const baglamDegeri = (ham: string | null | undefined): string | null => {
+/** Sipariş numarası yalnız harf, rakam ve tire taşır (metin olarak gösterilir, siparişi sorgulamaz). */
+const SIPARIS_KALIBI = /^[A-Za-z0-9][A-Za-z0-9-]*$/
+
+const baglamDegeri = (ham: string | null | undefined, kalip: RegExp): string | null => {
   const d = ham?.trim() ?? ''
-  return d !== '' && d.length <= BAGLAM_EN_UZUN && BAGLAM_KALIBI.test(d) ? d : null
+  return d !== '' && d.length <= BAGLAM_EN_UZUN && kalip.test(d) ? d : null
 }
 
 /**
@@ -42,7 +45,7 @@ const baglamDegeri = (ham: string | null | undefined): string | null => {
  * SESSİZCE atılır (kutuya ham girdi basılmaz); ad çözümü (SKU → ürün adı) çağıranın işidir.
  */
 export function destekBaglaminiOku(okuyucu: IstekOkuyucu | null | undefined): DestekBaglami {
-  return { siparis: baglamDegeri(okuyucu?.get('siparis')), model: baglamDegeri(okuyucu?.get('model')) }
+  return { siparis: baglamDegeri(okuyucu?.get('siparis'), SIPARIS_KALIBI), model: baglamDegeri(okuyucu?.get('model'), BAGLAM_KALIBI) }
 }
 
 export function destekIstegiOku(okuyucu: IstekOkuyucu | null | undefined, konular: readonly string[], belgeTurleri: readonly string[]): DestekIstegi {
