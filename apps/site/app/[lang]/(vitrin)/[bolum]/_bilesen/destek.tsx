@@ -19,9 +19,11 @@ import { MetinUst } from './metin-ust'
  * (TSR-164: "Destek iste" düğmesi alanları denetler; gönderim ucu bağlanana kadar "açık değil" der, veri gitmez). Sağ: acil kanal (WhatsApp, yalnız numara varsa) ve "Önce bunlara bakın"
  * kısa yolları. SUNUCU bileşenidir; yalnız form istemcidir.
  *
- * Prototipten BİLİNÇLİ fark: sayfa açıklaması (`tx.e_destekNot`: model ve hat değerleri soruya kendiliğinden eklenir; o bağlam kutusu
- * bu sürümde yok) ve acil kartın yanıt süresi cümlesi (`ds.destek-sure`: kaynaksız beyan) yazılmaz. İkisi de gerçek olunca sözlük
- * metnine dönülür.
+ * URN-352 A14: H1 altı giriş cümlesi (`tx.e_destekNot`) ve formdaki "Soruya eklenecek" bağlam kutusu (`destek-baglam.tsx`) prototipteki
+ * yerlerinde çizilir; kutu `?siparis=`, `?model=` ve tarayıcıdaki teklif listesinden dolar, satır yoksa çizilmez. "Hattınız" satırının
+ * (prototip `hesapOzet`) sitede kaynağı yok, çizilmez.
+ *
+ * Prototipten BİLİNÇLİ fark: acil kartın yanıt süresi cümlesi (`ds.destek-sure`: kaynaksız beyan) yazılmaz; gerçek olunca sözlük metnine dönülür.
  */
 export function destekGovdesi(dil: Dil) {
   const s = sozluk(dil)
@@ -43,6 +45,7 @@ export function destekGovdesi(dil: Dil) {
         <div id={sssCapasi} style={{ scrollMarginTop: 'var(--capa-pay)' }}>
           <MetinUst
             baslik={s['ds.destek-baslik']}
+            alt={s['tx.e_destekNot']}
             konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.destek'] }]}
             metin={{
               'tx.e_konumN': s['tx.e_konumN'],
@@ -56,6 +59,7 @@ export function destekGovdesi(dil: Dil) {
           <div style={{ flex: '1 1 440px', minWidth: 0, maxWidth: 640 }}>
             <DestekFormu
               dil={dil === 'en' ? 'EN' : 'TR'}
+              baglamMetni={{ baslik: s['tx.e_soruyaEklenecekN'], siparis: s['ds.destek-siparis'], model: s['ds.destek-model'], liste: s['t.teklif-listesi-2'], kalem: s['t.kalem'] }}
               konular={DESTEK_KONULARI.map((k) => ({
                 id: k.id,
                 ad: s[k.ad],
