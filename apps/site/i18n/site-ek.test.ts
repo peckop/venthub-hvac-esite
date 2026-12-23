@@ -115,6 +115,8 @@ const AUTH_EKTE = [
   'gr.h-cok-deneme',
   'gr.h-baglanti',
   'auth.h-ad',
+  'auth.kvkk-onay',
+  'auth.h-kvkk',
   'auth.h-sifre-kural',
   'auth.sifre-kural-baslik',
   'auth.kural-uzunluk',
