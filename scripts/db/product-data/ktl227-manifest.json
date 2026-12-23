@@ -3,15 +3,18 @@
  "kaynaklar": {
   "cav0": {
    "belge": "Vortice In-Line Fans kataloğu (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf, Ocak 2026), s.37; ses Lp 3 m; basınç Pa sütunu; Extra EU dipnotlu tabloda (16034, 16044, 16054) yalnız min ve maks",
-   "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454"
+   "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
+   "ses_mesafe_m": 3
   },
   "mono": {
    "belge": "VORT HRW MONO EVO broşürü (vortice-vort-mono-wifi-189860.pdf), s.17; ses Lp 3 m; güç ve akım yalnız maks hızda, basınç sütunu \"max\" (statik/toplam belirtilmemiş)",
-   "pdf_hash": "3d65110e25c49746872729f3a40641e1cd0156c00d11223880a450c8226b5b83"
+   "pdf_hash": "3d65110e25c49746872729f3a40641e1cd0156c00d11223880a450c8226b5b83",
+   "ses_mesafe_m": 3
   },
   "quadro": {
    "belge": "Vortice Residential Ventilation kataloğu (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf, Eylül 2024), s.97; ses Lp 2 m duvar montajı (gömme montajda 0,7 ile 1,7 dB düşük); basınç sütunu \"MAX PRESSURE\" (statik/toplam belirtilmemiş, bir debiye bağlı değil)",
-   "pdf_hash": "45a3f2edd581a3917510b83cc84ce5de33b9d74648f34f7f4b63199a342be6f7"
+   "pdf_hash": "45a3f2edd581a3917510b83cc84ce5de33b9d74648f34f7f4b63199a342be6f7",
+   "ses_mesafe_m": 2
   }
  },
  "bos_birakilan": [

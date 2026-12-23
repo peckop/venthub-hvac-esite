@@ -24,6 +24,7 @@ export function manifestIhlalleri(m) {
   if (!m || typeof m.kiraci !== 'string' || !m.kiraci) h.push('kiraci yok')
   for (const [ad, k] of Object.entries(m?.kaynaklar ?? {})) {
     if (!k.belge || !SHA.test(k.pdf_hash ?? '')) h.push(`kaynak ${ad}: belge ya da pdf_hash (64 hane) eksik`)
+    if (!(k.ses_mesafe_m > 0)) h.push(`kaynak ${ad}: ses_mesafe_m (ölçüm mesafesi, m) eksik; mesafesiz ses yazılmaz`)
   }
   const skular = Object.keys(m?.modeller ?? {})
   if (skular.length !== MODELLER.length || skular.some((s) => !MODELLER.includes(s))) h.push('model kümesi izinli 28 model değil')

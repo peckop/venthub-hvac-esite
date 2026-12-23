@@ -64,6 +64,18 @@ describe('satır kurulumu', () => {
     expect(s.slice(1).every((x: Record<string, unknown>) => !('egri_pq' in x) && !('basinc_turu' in x))).toBe(true)
     expect(s[3]).toMatchObject({ etiket_tr: 'Maks', guc_w: 50, devir_dk: 2400, debi_m3h: 251, basinc_pa: 366, ses_lp_dba: 56 })
   })
+  it('ses ölçüm mesafesi: CA V0 ve Mono 3 m, Quadro 2 m; yalnız ses değeri olan hız satırına yazılır', () => {
+    const mesafe = (sku: string) => satirlar.filter((x: { model_id: string }) => x.model_id === kimlik[sku]).map((x: Record<string, unknown>) => [x.ses_lp_dba ?? null, x.ses_lp_mesafe_m ?? null])
+    expect(mesafe('VRT-16008')).toEqual([[null, null], [51, 3], [null, null], [56, 3]])
+    expect(mesafe('VRT-12434')).toEqual([[null, null], [19.1, 3], [49.2, 3]])
+    expect(mesafe('VRT-11525')).toEqual([[null, null], [22.2, 2], [32.2, 2], [39, 2]])
+    expect(satirlar.every((x: Record<string, unknown>) => (x.ses_lp_dba === undefined) === (x.ses_lp_mesafe_m === undefined))).toBe(true)
+  })
+  it('kaynakta ses_mesafe_m yoksa manifest ihlaldir', () => {
+    const k = JSON.parse(JSON.stringify(manifest))
+    delete k.kaynaklar.quadro.ses_mesafe_m
+    expect(manifestIhlalleri(k).join()).toMatch(/ses_mesafe_m/)
+  })
   it('geri alma: eğri satırının etiketi boşalır, yeni açılan hız satırları arşive gider', () => {
     const id = kimlik['VRT-12434']
     const geri = geriAlmaSatirlari(satirlar, mevcut.map((s: Record<string, unknown>) => ({ ...s, etiket_tr: null, etiket_en: null })))

@@ -6,8 +6,8 @@
  * Veri: `ktl227-manifest.json` (üretici kataloğundan çıkarıldı, ayrı doğrulayıcı hücre hücre doğruladı: CA V0 176, Mono 80, Quadro 54 hücre; kaynakta çelişen satırlar pakette yok); kurallar: `ktl227-kurallar.mjs` (satır kurulumu KTL-217 ile ortak).
  * Geri alma: `--rollback --yedek <yedek.json>`: var olan satırlar eski değerine döner, yeni açılan satırlar `durum = arsiv` olur (satır silme engelli).
  * Eğri: tek eğrinin hangi hıza ait olduğu kaynaktan kanıtlanamadığı için 28 modelde de kademe_no 1 eğri satırı olduğu gibi kalır (etiket "Fan eğrisi"); ölçülen hızlar kademe_no 2den başlar.
- * OPS-ONAY-NO: 0
- * OPS-ONAY-MANIFEST-SHA256: e2c62a807a15746e3b6121ff6634dd287907978380a18a9f097dc237b096c05a
+ * OPS-ONAY-NO: 837
+ * OPS-ONAY-MANIFEST-SHA256: 1bf81a2d12ccff930137fdf67432eac6eb212ad3ff3548b251bf6f9789dad13e
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl227-yaz.mjs --cikti <dizin> [--apply | --rollback --yedek <yedek.json>] [--beklenen-ozet <sha256>]
