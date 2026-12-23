@@ -30,7 +30,7 @@ function agirMi(x: unknown): x is { durum: 'ok'; veri: KokBulucuAgirVeri } {
   const g = x as { durum?: unknown; veri?: unknown }
   if (g.durum !== 'ok' || typeof g.veri !== 'object' || g.veri === null) return false
   const v = g.veri as Record<string, unknown>
-  return dizi(v['modeller']) && dizi(v['urunler']) && dizi(v['turler'])
+  return dizi(v['modeller']) && dizi(v['urunler']) && dizi(v['turler']) && dizi(v['gruplar'])
 }
 
 export function agirYukle(uc: string, yeniden = false): void {

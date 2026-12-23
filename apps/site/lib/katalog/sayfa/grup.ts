@@ -72,6 +72,8 @@ export interface GrupModeli {
   ad: string
   href?: string
   marka?: string
+  /** Markanın adres anahtarları (kod ve slug, küçük harf): `#marka=<kod>` süzgeci ad yerine koduyla da eşleşir (UK-26). */
+  markaKodlari?: string[]
   kod?: string
   /** Seri adı, markasız ("CA ES"); model satırı ikinci satırında SKU ve motorun yanında yazar. */
   seri: string
@@ -92,6 +94,7 @@ export interface GrupModeli {
   debi?: number
   ses?: number
   sicak?: number
+  /** Kontrol: nemölçer, zaman rölesi ya da ikisi de yoksa "sade" (alanı olmayan model de sensörsüz sayılır). */
   kontrol?: 'nem' | 'zaman' | 'sade'
   /** En yüksek hız fan eğrisi (`teknik.pq_curve`, [debi m³/h, basınç Pa]); `?ihtD&ihtP` ihtiyaç süzmesi bununla çalışır (HS-143). Geçerli eğrisi (≥2 nokta) olmayan modelde yoktur. */
   egri?: Array<[number, number]>
@@ -197,6 +200,9 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   const [kok] = kokGruplari([dugum], dil, modelSayisiHaritasi(sayimlar), seriler, markalar)
   if (kok === undefined) return null
   const markaAdi = new Map(markalar.map((m) => [m.id, m.ad.trim()]))
+  const markaKodlari = new Map<string, string[]>(
+    markalar.map((m): [string, string[]] => [m.id, [...new Set([m.kod, m.slug].flatMap((k) => (typeof k === 'string' && k.trim() !== '' ? [k.trim().toLocaleLowerCase('en-US')] : [])))]]),
+  )
   const adli = dugum.cocuklar.filter((c) => dilAdi(c.ad_tr, c.ad_en, dil) !== null)
 
   // Her seri tek bir türe (grubun çocuğu ve altı) ya da doğrudan gruba aittir; sıra ağaçtaki sıradır, grubun kendi serileri sonda.
@@ -294,6 +300,8 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       }
       if (b.href !== undefined) satir.href = b.href
       if (marka !== undefined && marka !== '') satir.marka = marka
+      const kodlar = markaKodlari.get(aile.marka_id) ?? []
+      if (kodlar.length > 0) satir.markaKodlari = kodlar
       // Satırın kodu model kodudur; yoksa SKU (prototip "VRT-16200 · EC · CA ES"; model kodu çoğu satırda boştur).
       const kod = model.model_kodu?.trim() ?? ''
       satir.kod = kod !== '' ? kod : model.sku
@@ -323,7 +331,8 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       if (sicak !== null) satir.sicak = sicak
       const nem = teknikMantik(model.teknik, 'has_humidistat')
       const zaman = teknikMantik(model.teknik, 'has_timer')
-      if (nem !== null || zaman !== null) satir.kontrol = nem === true ? 'nem' : zaman === true ? 'zaman' : 'sade'
+      // Alanı hiç olmayan model de "sensörsüz" (sade) sayılır: tür sayfasındaki `bulucuDegerleri` ve prototip (kosul.v2) aynı kural.
+      satir.kontrol = nem === true ? 'nem' : zaman === true ? 'zaman' : 'sade'
       const egri = teknikEgrisi(model.teknik)
       if (egri !== null) satir.egri = egri
       modeller.push(satir)

@@ -28,6 +28,10 @@ export interface KokUrunu {
   tur: string
   href?: string
   marka?: string
+  /** Marka adres anahtarları (kod, slug; küçük harf): `#marka=<kod>` süzgeci adın yanında bunlarla da eşleşir. */
+  markaKodlari?: string[]
+  /** Ayrıntılı kart için türün ilk 3 dolu değeri (UK-11a, `ProductCard degerler`; başlık sözlükte `kol.<k>`). */
+  degerler: Array<{ k: string; v: string; birim?: string }>
   gorsel?: string
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
@@ -37,6 +41,14 @@ export interface KokTurKarti {
   id: string
   ad: string
   grupId: string
+  href?: string
+  foto?: string
+}
+
+/** Grup kartı verisi (marka süzülürken grup kartları ağır veriden istemcide çizilir). `id` türlerin `grupId`'sidir. */
+export interface KokGrupKarti {
+  id: string
+  ad: string
   href?: string
   foto?: string
 }
@@ -55,6 +67,7 @@ export interface KokBulucuAgirVeri {
   modeller: BulucuModeli[]
   urunler: KokUrunu[]
   turler: KokTurKarti[]
+  gruplar: KokGrupKarti[]
 }
 
 interface TamVeri {
@@ -109,6 +122,13 @@ async function tamVeri(dil: Dil, gruplar: readonly KokGrubu[]): Promise<TamVeri 
       adresler: m.adresler,
       ...(m.href === undefined ? {} : { href: m.href }),
       ...(m.marka === undefined ? {} : { marka: m.marka }),
+      ...(m.markaKodlari === undefined ? {} : { markaKodlari: m.markaKodlari }),
+      degerler: g.sutunlar
+        .flatMap((k, i) => {
+          const v = m.degerler[i]
+          return v === undefined || v.v === null ? [] : [{ k, v: String(v.v), ...(v.birim === undefined ? {} : { birim: v.birim }) }]
+        })
+        .slice(0, 3),
       ...(m.gorsel === undefined ? {} : { gorsel: m.gorsel }),
     })),
   )
@@ -118,7 +138,8 @@ async function tamVeri(dil: Dil, gruplar: readonly KokGrubu[]): Promise<TamVeri 
       return { id: t.id, ad: t.ad, grupId: g.id, ...(href === undefined ? {} : { href }), ...(t.foto === undefined ? {} : { foto: t.foto }) }
     }),
   )
-  return { bulucu, agir: { modeller: bulucu.paket.modeller, urunler, turler } }
+  const grupKartlari = okunan.map((o): KokGrupKarti => ({ id: o.i.id, ad: o.g.ad, ...(o.g.href === undefined ? {} : { href: o.g.href }), ...(o.g.foto === undefined ? {} : { foto: o.g.foto }) }))
+  return { bulucu, agir: { modeller: bulucu.paket.modeller, urunler, turler, gruplar: grupKartlari } }
 }
 
 /** Sayfanın hafif verisi; bulucu kurulamıyorsa `null`. */

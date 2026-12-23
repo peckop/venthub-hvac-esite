@@ -15,7 +15,7 @@ import type { KokBulucuAgirVeri, KokBulucuSayfaVerisi } from './kok-bulucu-veri'
  */
 
 const UC = '/api/urun-bulucu?lang=tr'
-let agirYanit: KokBulucuAgirVeri = { modeller: [], urunler: [], turler: [] }
+let agirYanit: KokBulucuAgirVeri = { modeller: [], urunler: [], turler: [], gruplar: [] }
 const getir = vi.fn()
 
 afterEach(() => {
@@ -59,10 +59,14 @@ function veri(banyoSayisi: number): KokBulucuSayfaVerisi {
   if (k === null) throw new Error('paket yok')
   agirYanit = {
     modeller: k.paket.modeller,
-    urunler: [...asit, ...banyo].map((m) => ({ sku: m.sku, ad: m.ad, seri: m.seri, tur: m.tur, adlar: m.adlar, adresler: m.adresler, ...(m.marka === undefined ? {} : { marka: m.marka }) })),
+    urunler: [...asit, ...banyo].map((m) => ({ sku: m.sku, ad: m.ad, seri: m.seri, tur: m.tur, adlar: m.adlar, adresler: m.adresler, ...(m.marka === undefined ? {} : { marka: m.marka }), degerler: m.sku === 'B1' ? [{ k: 'debi', v: '600', birim: 'm³/h' }] : [], ...(m.marka === 'Vortice' ? { markaKodlari: ['vrt-kod', 'vortice'] } : {}) })),
     turler: [
       { id: 't-asit', ad: 'Asit türü', grupId: 'g-ticari', href: '/tr/urunler/acid-resistant-fans' },
       { id: 't-banyo', ad: 'Banyo türü', grupId: 'g-konut', href: '/tr/urunler/bathroom-toilet-fans' },
+    ],
+    gruplar: [
+      { id: 'g-ticari', ad: 'Ticari ve Endüstriyel Fanlar', href: '/tr/urunler/ticari' },
+      { id: 'g-konut', ad: 'Konut Fanları', href: '/tr/urunler/konut' },
     ],
   }
   return { bulucu: { ...k, paket: { ...k.paket, modeller: [] } }, ilk: kokBulucuProps(k, bulucuHesapla(k.paket, {}, METIN, 'tr-TR').props), agirUc: UC }
@@ -130,6 +134,20 @@ describe('KokBulucu', () => {
     expect(container.querySelectorAll('[data-kok-sonuc="urun"] [data-vh-izgara] > *').length).toBeLessThanOrEqual(24)
   })
 
+  it('ürün kartı türün ilk 3 değerini taşır (UK-11a)', async () => {
+    window.history.replaceState(null, '', '/tr/urunler?b=is.banyo')
+    const { container } = cizim(veri(2))
+    await bekle()
+    expect(container.querySelector('[data-kok-sonuc="urun"]')?.textContent).toContain('600 m³/h')
+  })
+
+  it('marka KODU da eşleşir (UK-26): #marka=vrt-kod adı Vortice olan modelleri süzer', async () => {
+    window.history.replaceState(null, '', '/tr/urunler#marka=vrt-kod')
+    const { container } = cizim(veri(3))
+    await bekle()
+    expect(container.querySelectorAll('[data-kok-sonuc="grup"] [data-vh-izgara] > *')).toHaveLength(1)
+  })
+
   it('marka süzgeci: #marka= çipi çizilir, ürünler markaya göre süzülür, çip süzgeci kaldırır', async () => {
     window.history.replaceState(null, '', '/tr/urunler#marka=vortice')
     const { container } = cizim(veri(3))
@@ -138,8 +156,11 @@ describe('KokBulucu', () => {
     expect(cip).not.toBeNull()
     expect(cip?.textContent).toContain('Marka: Vortice')
     expect(cip?.getAttribute('aria-label')).toBe('Marka süzgecini kaldır')
-    // Süzgeç tek başına sonuç üretir: Vortice yalnız B1 ve diğer sku'lar (A1, A2 markasız) elenir.
-    expect(container.querySelectorAll('[data-kok-sonuc="urun"] [data-vh-izgara] > *')).toHaveLength(1)
+    // Süzgeç tek başına grup kartlarını markaya göre süzer (UK-26): Vortice yalnız B1 (Konut); Ticari grubunun modelleri markasız, kart yok.
+    const kartlar = container.querySelectorAll('[data-kok-sonuc="grup"] [data-vh-izgara] > *')
+    expect(kartlar).toHaveLength(1)
+    expect(kartlar[0]?.textContent).toContain('Konut Fanları')
+    expect([...(kartlar[0]?.querySelectorAll('a') ?? [])].map((x) => x.getAttribute('href')).concat(kartlar[0]?.getAttribute('href') ?? [])).toContain('/tr/urunler/bathroom-toilet-fans#marka=vortice')
     fireEvent.click(cip as Element)
     expect(container.querySelector('[data-marka-suz]')).toBeNull()
     expect(window.location.hash).toBe('')

@@ -32,7 +32,7 @@ export async function GET(istek: Request): Promise<Response> {
   try {
     const veri = await kokBulucuAgirVerisi(dil)
     // Bulucu kurulamıyorsa (veri yok, eşik aşılmıyor) boş ağır parça: istemci bölümü zaten çizmemiştir; yanıt yine geçerlidir.
-    return Response.json({ durum: 'ok', veri: veri ?? { modeller: [], urunler: [], turler: [] } }, { headers: BASLIK })
+    return Response.json({ durum: 'ok', veri: veri ?? { modeller: [], urunler: [], turler: [], gruplar: [] } }, { headers: BASLIK })
   } catch (hata) {
     gunluk('hata', 'urun-bulucu-okuma-dustu', { neden: hata instanceof Error ? hata.message : 'bilinmiyor' })
     return Response.json({ durum: 'hata' }, { status: 500, headers: ONBELLEKSIZ })

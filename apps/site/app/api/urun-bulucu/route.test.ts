@@ -35,7 +35,7 @@ describe('GET /api/urun-bulucu', () => {
   })
 
   it('başarıda ağır veri ve CDN önbellek başlığı döner', async () => {
-    const veri = { modeller: [], urunler: [], turler: [] }
+    const veri = { modeller: [], urunler: [], turler: [], gruplar: [] }
     agirOku.mockResolvedValue(veri)
     const yanit = await GET(istek('lang=tr'))
     expect(yanit.status).toBe(200)
@@ -47,7 +47,7 @@ describe('GET /api/urun-bulucu', () => {
   it('bulucu kurulamıyorsa (null) boş ağır parça verir', async () => {
     agirOku.mockResolvedValue(null)
     const yanit = await GET(istek('lang=en'))
-    expect(await yanit.json()).toEqual({ durum: 'ok', veri: { modeller: [], urunler: [], turler: [] } })
+    expect(await yanit.json()).toEqual({ durum: 'ok', veri: { modeller: [], urunler: [], turler: [], gruplar: [] } })
   })
 
   it('okuma düşerse 500, önbellek yok ve gövdede ayrıntı yok', async () => {
@@ -65,7 +65,7 @@ describe('GET /api/urun-bulucu', () => {
   })
 
   it('oran sınırı aşılınca 429', async () => {
-    agirOku.mockResolvedValue({ modeller: [], urunler: [], turler: [] })
+    agirOku.mockResolvedValue({ modeller: [], urunler: [], turler: [], gruplar: [] })
     const ip = '203.0.113.77'
     let son = 200
     for (let i = 0; i < 40; i += 1) son = (await GET(istek('lang=tr', ip))).status

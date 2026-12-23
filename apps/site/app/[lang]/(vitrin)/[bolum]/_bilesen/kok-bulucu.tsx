@@ -117,7 +117,7 @@ export interface KokBulucuProps {
   varsayilan: React.ReactNode
 }
 
-const BOS_AGIR: KokBulucuAgirVeri = { modeller: [], urunler: [], turler: [] }
+const BOS_AGIR: KokBulucuAgirVeri = { modeller: [], urunler: [], turler: [], gruplar: [] }
 
 export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, durumMetin, varsayilan }: KokBulucuProps) {
   const mobil = React.useContext(OlcuBaglam)
@@ -163,7 +163,9 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, dur
   const props = React.useMemo(() => (hesap === null ? { ...veri.ilk, secim } : kokBulucuProps(veri.bulucu, hesap.props)), [hesap, veri.ilk, veri.bulucu, secim])
   const kod = secimiKodla(secim)
   const urunBy = React.useMemo(() => new Map(agirVeri.urunler.map((u) => [u.sku, u])), [agirVeri.urunler])
-  const markaUyar = (u: KokUrunu | undefined): boolean => u !== undefined && (!markaVar || (u.marka !== undefined && markalar.includes(markaAnahtari(u.marka))))
+  // Marka KODU ya da adı eşleşir (`#marka=vortice` adres anahtarı kod/slug, kartta görünen ad ayrıdır).
+  const markaUyar = (u: KokUrunu | undefined): boolean =>
+    u !== undefined && (!markaVar || (u.marka !== undefined && markalar.includes(markaAnahtari(u.marka))) || (u.markaKodlari ?? []).some((k) => markalar.includes(k)))
   // Marka süzgeci tek başına da sonuç üretir (seçim yoksa tüm ürünler markaya göre); seçim varsa seçimin sonucu markaya göre süzülür.
   const ham = hesap === null ? null : (hesap.uyanlar ?? (markaVar ? agirVeri.urunler.map((u) => u.sku) : null))
   const uyanlar = ham === null ? [] : markaVar ? ham.filter((sku) => markaUyar(urunBy.get(sku))) : ham
@@ -175,7 +177,9 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, dur
       }, {})
     : (hesap?.turSayilari ?? {})
   const turSirasi = Object.keys(sayilar).sort((a, b) => (sayilar[b] ?? 0) - (sayilar[a] ?? 0))
-  const urunGoster = secimVar && uyanlar.length > 0 && (uyanlar.length <= URUN_SINIRI || turSirasi.length === 1)
+  // Yalnız marka süzgeci varken (seçim yok) grup kartları markaya göre süzülür (prototip UK-26): sayılar ve türler yalnız o markanın modellerinden.
+  const yalnizMarka = markaVar && secim.t === undefined && !Object.entries(secim.c ?? {}).some(([k, v]) => v != null && BULUCU_KOSUL_KIMLIKLERI.includes(k))
+  const urunGoster = !yalnizMarka && secimVar && uyanlar.length > 0 && (uyanlar.length <= URUN_SINIRI || turSirasi.length === 1)
   const debiVar = secim.c?.['debi'] != null
   const bos = secimVar && uyanlar.length === 0
   const turBy = React.useMemo(() => new Map(agirVeri.turler.map((t) => [t.id, t])), [agirVeri.turler])
@@ -237,7 +241,7 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, dur
                     </a>
                   )}
                 </div>
-                <div data-vh-izgara="" style={{ display: 'grid', gridTemplateColumns: mobil ? 'repeat(2, minmax(0, 1fr))' : 'var(--izgara-urun-karti)', gap: mobil ? 'var(--bosluk-10)' : 'var(--bosluk-16)' }}>
+                <div data-vh-izgara="" style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-urun-karti)', gap: mobil ? 'var(--bosluk-10)' : 'var(--bosluk-16)' }}>
                   {urunler.slice(0, URUN_SINIRI).map((u) => (
                     <UrunKarti key={u.sku} u={u} kartMetin={kartMetin} yerel={yerel} />
                   ))}
@@ -247,7 +251,8 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, dur
           })}
         </div>
       ) : null}
-      {secimVar && !urunGoster && !bos ? (
+      {yalnizMarka && !bos && hazir ? <MarkaGrupKartlari gruplar={agirVeri.gruplar} turler={agirVeri.turler} sayilar={sayilar} markalar={markalar} baslik={bulucuMetin['ds.bul-uyan-b'] ?? ''} mobil={mobil} kartMetin={kartMetin} yerel={yerel} /> : null}
+      {secimVar && !urunGoster && !yalnizMarka && !bos ? (
         <section data-kok-sonuc="tur" data-screen-label="Ürünler · seçime uyan türler" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
           <SectionHeading baslik={bulucuMetin['ds.bul-uyan-b'] ?? ''} mobil={mobil} />
           <div data-vh-izgara="" style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-kategori)', gap: 'var(--bosluk-16)', alignItems: 'stretch' }}>
@@ -285,6 +290,38 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, dur
   )
 }
 
+/** Marka süzgeci varken grup kartları: yalnız o markanın modeli olan gruplar, sayılar süzülmüş; tür bağlantıları `#marka=` taşır (UK-26). */
+function MarkaGrupKartlari({ gruplar, turler, sayilar, markalar, baslik, mobil, kartMetin, yerel }: { gruplar: KokBulucuAgirVeri['gruplar']; turler: KokBulucuAgirVeri['turler']; sayilar: Record<string, number>; markalar: string[]; baslik: string; mobil: boolean; kartMetin: Record<string, string>; yerel: string }) {
+  const parca = `#marka=${markalar.map(encodeURIComponent).join(',')}`
+  const markali = (href: string | undefined): string | undefined => (href === undefined ? undefined : `${href.split('#')[0] ?? href}${parca}`)
+  const kartlar = gruplar.flatMap((g) => {
+    const dolu = turler.flatMap((t) => (t.grupId === g.id && (sayilar[t.id] ?? 0) > 0 ? [{ t, n: sayilar[t.id] ?? 0 }] : []))
+    const toplam = dolu.reduce((s, d) => s + d.n, 0)
+    if (toplam === 0) return []
+    const tek = dolu.length === 1 ? dolu[0] : undefined
+    const href = markali(tek === undefined ? g.href : tek.t.href)
+    const altlar = dolu.length > 1 ? dolu.map((d) => ({ ad: d.t.ad, n: d.n, ...(d.t.foto === undefined ? {} : { foto: d.t.foto }), ...(markali(d.t.href) === undefined ? {} : { href: markali(d.t.href) }) })) : undefined
+    return [
+      <CategoryCard
+        key={g.id}
+        kategori={{ slug: g.id, ad: g.ad, foto: g.foto ?? null, modelSayisi: toplam }}
+        {...(altlar === undefined ? {} : { altlar })}
+        {...(href === undefined ? {} : { href })}
+        metin={kartMetin}
+        yerel={yerel}
+      />,
+    ]
+  })
+  return (
+    <section data-kok-sonuc="grup" data-screen-label="Ürünler · markaya göre gruplar" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
+      <SectionHeading baslik={baslik} mobil={mobil} />
+      <div data-vh-izgara="" style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-kategori)', gap: 'var(--bosluk-16)', alignItems: 'stretch' }}>
+        {kartlar}
+      </div>
+    </section>
+  )
+}
+
 function UrunKarti({ u, kartMetin, yerel }: { u: KokUrunu; kartMetin: Record<string, string>; yerel: string }) {
   return (
     <ProductCard
@@ -296,7 +333,7 @@ function UrunKarti({ u, kartMetin, yerel }: { u: KokUrunu; kartMetin: Record<str
         adresler: u.adresler,
         ...(u.marka === undefined ? {} : { marka: u.marka }),
         gorseller: u.gorsel === undefined ? [] : [u.gorsel],
-        degerler: [],
+        degerler: u.degerler,
       }}
       ayrinti
       {...(u.href === undefined ? {} : { href: u.href })}
