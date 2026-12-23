@@ -10,7 +10,8 @@ import { FormFrame } from '@/components/ds/form/FormFrame'
 import { TextField } from '@/components/ds/form/TextField'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { telefonGecerliMi } from '@/components/kabuk/geri-arama'
-import { BELGE_EK_KIMLIGI, destekIstegiOku } from './destek-istek'
+import { DestekBaglamKutusu, type DestekBaglamMetni } from './destek-baglam'
+import { BELGE_EK_KIMLIGI, destekBaglaminiOku, destekIstegiOku, type DestekBaglami } from './destek-istek'
 import { KvkkKatmani, type KvkkKatmanVerisi } from './kvkk-katmani'
 
 /** Prototipteki e-posta kuralı (`VHForm.epostaOk`; TextField'ın satır içi denetimiyle aynı). */
@@ -60,6 +61,8 @@ export interface DestekFormKonusu {
 export interface DestekFormProps {
   dil: 'TR' | 'EN'
   metin: DestekFormMetni
+  /** "Soruya eklenecek" kutusunun metinleri (URN-352 A14). */
+  baglamMetni: DestekBaglamMetni
   konular: readonly DestekFormKonusu[]
   /** Belge türü kimliği ve görünen adı (adresteki `belge=` kimlikleri bu adlarla, ", " ile ön dolar). */
   belgeTurleri: readonly { id: string; ad: string }[]
@@ -76,23 +79,34 @@ export interface DestekFormProps {
  */
 export function DestekFormu(props: DestekFormProps) {
   return (
-    <React.Suspense fallback={<DestekFormuGovdesi {...props} baslangicKonu={null} baslangicBelge={[]} />}>
+    <React.Suspense fallback={<DestekFormuGovdesi {...props} baslangicKonu={null} baslangicBelge={[]} baglam={{ siparis: null, model: null }} />}>
       <DestekIstegiOku {...props} />
     </React.Suspense>
   )
 }
 
 function DestekIstegiOku(props: DestekFormProps) {
+  const arama = useSearchParams()
   const istek = destekIstegiOku(
-    useSearchParams(),
+    arama,
     props.konular.map((k) => k.id),
     props.belgeTurleri.map((t) => t.id),
   )
+  const baglam = destekBaglaminiOku(arama)
   // `key`: adres istemcide değişirse form yeni ön seçimle yeniden kurulur.
-  return <DestekFormuGovdesi key={`${istek.konu ?? ''}|${istek.belge.join(',')}`} {...props} baslangicKonu={istek.konu} baslangicBelge={istek.belge} />
+  return <DestekFormuGovdesi key={`${istek.konu ?? ''}|${istek.belge.join(',')}`} {...props} baslangicKonu={istek.konu} baslangicBelge={istek.belge} baglam={baglam} />
 }
 
-function DestekFormuGovdesi({ dil, metin, konular, belgeTurleri, baslangicKonu, baslangicBelge }: DestekFormProps & { baslangicKonu: string | null; baslangicBelge: readonly string[] }) {
+function DestekFormuGovdesi({
+  dil,
+  metin,
+  baglamMetni,
+  konular,
+  belgeTurleri,
+  baslangicKonu,
+  baslangicBelge,
+  baglam,
+}: DestekFormProps & { baslangicKonu: string | null; baslangicBelge: readonly string[]; baglam: DestekBaglami }) {
   const mobil = React.useContext(OlcuBaglam)
   const [konu, setKonu] = React.useState(baslangicKonu ?? konular[0]?.id ?? '')
   const [soru, setSoru] = React.useState('')
@@ -132,6 +146,8 @@ function DestekFormuGovdesi({ dil, metin, konular, belgeTurleri, baslangicKonu, 
             <ChoiceRow key={k.id} tur="tek" baslik={k.ad} alt={k.alt} secili={k.id === konu} onClick={() => setKonu(k.id)} boy="orta" style={{ height: '100%' }} />
           ))}
         </div>
+        {/* URN-352 A14: prototipteki yeri (konu ile soru arasında); satır yoksa kutu çizilmez. */}
+        <DestekBaglamKutusu baglam={baglam} dil={dil === 'EN' ? 'en' : 'tr'} metin={baglamMetni} />
         <TextField etiket={metin.soruB} hata={denendi && !soruTamam ? metin.soruHata : false} yerTutucu={secili?.soruYerTutucu} cokSatir deger={soru} onDeger={setSoru} />
         {secili && secili.ek.length > 0 ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-destek-ek)', gap: 'var(--bosluk-14)' }}>

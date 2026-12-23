@@ -40,8 +40,10 @@ describe('destek sayfası', () => {
     // DS-30 (kabul turu D): bağlantı sayfa içi katman açar; adres yalnız yedek (adresi kopyalayan, betik kapalı olan).
     expect(screen.getByRole('link', { name: 'KVKK aydınlatma metnini' }).getAttribute('href')).toBe('/tr/yasal/kvkk')
     expect(screen.getByRole('button', { name: 'Destek iste' })).toBeTruthy()
-    // Kaynaksız ve henüz doğru olmayan cümleler yazılmaz.
-    expect(screen.queryByText(/kendiliğinden eklenir/)).toBeNull()
+    // URN-352 A14: giriş cümlesi H1 altında (prototip PageTitle alt metni); bağlam yokken "Soruya eklenecek" kutusu çizilmez (destek-baglam.test.tsx).
+    expect(screen.getByText(/kendiliğinden eklenir/)).toBeTruthy()
+    expect(document.querySelector('[data-destek="baglam"]')).toBeNull()
+    // Kaynaksız cümle yazılmaz.
     expect(screen.queryByText(/Aynı gün dönüyoruz/)).toBeNull()
     expect(document.querySelector('button[type="submit"]')).toBeNull()
   })
