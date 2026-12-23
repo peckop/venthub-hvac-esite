@@ -5,7 +5,8 @@
  * Önizlemede (şalter kapalı) davranış bugünküdür: verisi olmayan bölüm "—" + "veri yok" yer tutucusuyla yerinde durur (S3 önizleme kuralı).
  * Canlıda (şalter açık) verisi olmayan bölüm hiç çizilmez: kimlik, başlık ve DOM yok; bölüm şeridinde bağlantısı da çıkmaz.
  *
- * Okuma yalnız sunucu bileşenlerinde yapılır (sayfa yapım anında); değer istemciye geçmez, `'use client'` dosyaları bu modülü içe almaz.
+ * Değer derlemede sabitlenir: next.config.ts `env` bu değişkeni pakete gömer (ISR yeniden üretimi çalışma anında koşar, orada
+ * ortam değişkeni verilmemiştir). Okuma yalnız sunucu bileşenlerinde yapılır; `'use client'` dosyaları bu modülü içe almaz.
  */
 export function bosBolumGizleAcik(): boolean {
   return process.env.VENTHUB_YAYIN === 'canli'
