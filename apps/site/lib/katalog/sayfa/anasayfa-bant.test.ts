@@ -45,6 +45,16 @@ describe('bantModelleri', () => {
     expect([...bantModelleri(girdi())]).toEqual(['buyuk-1', 'mono-1', 'kucuk-1', 'hiz-1'])
   })
 
+  it('kasa serisi (prototip kart:false) banda girmez, modeli seçilmez', () => {
+    const g = girdi()
+    const kasaAileleri = [...g.aileler, aile('avens-qe-b-kasa', 't1')]
+    const harita = new Map([...g.modeller, ['avens-qe-b-kasa', modeller('avens-qe-b-kasa', 40)]])
+    const fotografli = new Set([...harita.values()].flat().map((m) => m.id))
+    const sonuc = [...bantModelleri({ ...g, aileler: kasaAileleri, modeller: harita, fotografli })]
+    expect(sonuc.some((id) => id.startsWith('avens-qe-b-kasa'))).toBe(false)
+    expect(sonuc).toEqual(['buyuk-1', 'mono-1', 'kucuk-1', 'hiz-1'])
+  })
+
   it('ana sayfa bloğundaki seri banda girmez (yerine başka seri alınmaz)', () => {
     expect([...bantModelleri(girdi(new Set(['buyuk'])))]).toEqual(['mono-1', 'kucuk-1', 'hiz-1'])
   })

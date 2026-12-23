@@ -260,6 +260,13 @@ describe('turSerileri: eşit model sayısında prototip sırası', () => {
   })
 })
 
+describe('turSerileri: kasa serisi kart değildir', () => {
+  it('prototip kart:false: kasa serisi kartlarda yoktur, öteki seri kalır', () => {
+    const s = turSerileri([aile({ id: 'a1', kod: 'vortice-vort-quadro-evo', ad_tr: 'Quadro Evo' }), aile({ id: 'a2', kod: 'avens-qe-b-kasa', ad_tr: 'QE-B Kasa' })], new Map([['a1', 12], ['a2', 10]]), 'tr')
+    expect(s.map((x) => x.ad)).toEqual(['Quadro Evo'])
+  })
+})
+
 describe('turSerileri: modeli olmayan seri girmez', () => {
   it('sayısı 0 ya da yok olan seri kartı yoktur', () => {
     const s = turSerileri([aile({ id: 'a1', ad_tr: 'Dolu' }), aile({ id: 'a2', ad_tr: 'Boş' }), aile({ id: 'a3', ad_tr: 'Sayımsız' })], new Map([['a1', 3], ['a2', 0]]), 'tr')

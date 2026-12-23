@@ -116,6 +116,18 @@ describe('grupIcerigi', () => {
     expect(g?.modelSayisi).toBe(2)
   })
 
+  it('kasa serisi (prototip kart:false) tür kartı olarak çizilmez; modelleri listede ve sayıda kalır', async () => {
+    const kasa = seri({ id: 's-kasa', kategori_id: 'k-banyo', kod: 'avens-qe-b-kasa', ad_tr: 'AVenS QE-B Kasa', ad_en: 'AVenS QE-B Housing', model_sayisi: 1 })
+    const g = await grupIcerigi(
+      'konut-havalandirma-urunleri',
+      'tr',
+      yukleyiciler({ seriler: [...SERILER, kasa], modeller: { ...MODELLER, 's-kasa': [model({ id: 'k-1', sku: 'AVE-11560', ad_tr: 'QE-B K90', ad_en: 'QE-B K90' })] } }),
+    )
+    expect(g?.turler.flatMap((t) => t.seriler.map((s) => s.ad))).not.toContain('AVenS QE-B Kasa')
+    expect(g?.modeller.map((m) => m.sku)).toContain('AVE-11560')
+    expect(g?.modelSayisi).toBe(4)
+  })
+
   it('GR-41: model satırının seri kimliği seri KODUdur (dilden bağımsız); adres parçası bulucunun seri: hedefiyle eşleşmezdi', async () => {
     const quiet = seri({ id: 's-quiet', kategori_id: 'k-banyo', kod: 'vortice-lineo-quiet', ad_tr: 'Lineo Quiet', slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: 'vortice-lineo-quiet-silent-duct-fans', model_sayisi: 1 })
     const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: [quiet], modeller: { 's-quiet': [model({ id: 'q-1', sku: 'Q-1' })] } }))
