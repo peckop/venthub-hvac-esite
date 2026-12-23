@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * KTL-216 · seri açıklamaları (`katalog_aile.aciklama_tr` / `aciklama_en`, 25 seri): kaynaksız ya da kaynakla çelişen ifadelerin düzeltmeleri
- * (AVenS fiyat listesi birincil kaynak, üretici güncel baskı). Varsayılan KURU KOŞU; `--apply`/`--rollback` yalnız OPS penceresinde, Recep "yaz"
+ * KTL-216 · seri açıklamaları (`katalog_aile.aciklama_tr` / `aciklama_en`, 17 seri, 20 düzeltme): yalnız gerçek hata (başka üründen karışan EN, tek modelin değerini seriye yazan EN, Türkçe sızıntı).
+ * AVenS fiyat listesinde yazan ifade KALIR (OPS kararı 23 Aralık); fiyat listesi ile üretici baskısı arasındaki fark paket dışı ayrı listededir. Varsayılan KURU KOŞU; `--apply`/`--rollback` yalnız OPS penceresinde, Recep "yaz"
  * dedikten sonra, `--beklenen-ozet <sha256>` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz). Tek yazım yolu `katalog_yukle` RPC'si (karar 413).
  * Veri: `ktl216-manifest.json` (her düzeltme: yol, eski, yeni, kaynak nedeni; canlı kaydın önceki/hedef özeti); kurallar (saf, testli): `ktl216-kurallar.mjs`.
  * Canlı kayıt manifestteki önceki hâlde değilse (biri değiştirmiş) HİÇBİRİ yazılmaz. Geri alma ters yönde, değerler manifestten.
  *
  * OPS-ONAY-NO: 820
- * OPS-ONAY-MANIFEST-SHA256: 9b8f89c584f6765ede63c310844a90c8a0fa828d163c22bc452b0c5749cb7713
+ * OPS-ONAY-MANIFEST-SHA256: b9ee7eddfba995ca1211c5c531fcc52210b05c1152fc60f9af93d78061956ab3
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl216-yaz.mjs --cikti <dizin> [--apply | --rollback] [--beklenen-ozet <sha256>]

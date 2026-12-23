@@ -8,8 +8,7 @@ export { geriKarar, ileriKarar, kanonik, opsUygula, ozet }
 
 export const KOLONLAR = ['aciklama_tr', 'aciklama_en']
 export const AILELER = [
-  'jet-serisi', 'nicotra-gebhardt-at', 'nicotra-gebhardt-adh', 'avens-plug-fanlar', 'avens-isi-geri-kazanim', 'avens-qe-b-kasa',
-  'avens-hiz-anahtarlari', 'danfoss-fc51', 'avens-nimus', 'vortice-heatmaster-f400', 'vortice-vorticel-e', 'vortice-vorticel-a-e',
+  'avens-plug-fanlar', 'vortice-heatmaster-f400', 'vortice-vorticel-e', 'vortice-vorticel-a-e',
   'vortice-vorticel-mp', 'vortice-e-atex', 'vortice-hava-perdesi', 'vortice-vort-nordik-hvls', 'vortice-slimroof-es',
   'vortice-vort-commercial-in-line-rectangular', 'vortice-vort-qbk-sal-kc-evo', 'vortice-vort-mono', 'vortice-lineo-quiet',
   'vortice-vort-commercial-in-line-circular', 'vortice-isi-geri-kazanim', 'vortice-deumido-range', 'vortice-vort-quadro-evo',
