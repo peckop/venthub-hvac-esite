@@ -9,6 +9,7 @@ import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { sozluk } from '@/i18n'
 import { belgeIstekAdresi } from '@/lib/belgeler/veri'
 import type { Dil } from '@/lib/dil'
+import { sekmeBasligiMarkali } from '@/lib/katalog/sayfa/marka-on-eki'
 import { kiraciIletisimi } from '@/lib/iletisim/veri'
 import { komsuTablosuKur, seriModelleri } from '@/lib/katalog/sayfa/model-komsu-tablosu'
 import { seriMetniDoldur, seriSayfaMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
@@ -454,8 +455,21 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
  */
 export async function modelGovdesiVarsa({ dil, slug, tur }: { dil: Dil; slug: string; tur: SayfaTuru }): Promise<ReactElement | null> {
   if (tur !== 'urun') return null
-  const s = sozluk(dil)
-  const veri = await modelSayfaVerisi(slug, dil, MODEL_YUKLEYICILERI, { evet: s['t.evet'], hayir: s['t.hayir'], hiz: (n) => doldur(s['ds.n-hiz'], { n: String(n) }), ustAileAdi: (ad) => doldur(s['ds.seri-kutu-ad'], { ad }), sesMesafeli: (v, m) => doldur(s['ses.hucre-mesafe'], { v, m: mesafeYaz(m, dil) }) })
+  const veri = await modelVerisiOku(dil, slug)
   if (veri === null) return <ModelBulunamadi dil={dil} />
   return <ModelGovdesi dil={dil} veri={veri} />
+}
+
+/**
+ * Model sekme başlığı (URN-252): ad marka adıyla başlıyorsa olduğu gibi, başlamıyorsa marka başa eklenir ("Vortice Vort Quadro Evo QE 60 LL").
+ * Yalnız başlık; model adı ve veri değişmez. Marka yoksa ad aynen. Model verisi gövdeyle AYNI önbellekli okumalardan gelir.
+ */
+export async function modelSekmeBasligi({ dil, slug, ad, tur }: { dil: Dil; slug: string; ad: string; tur: string }): Promise<string> {
+  if (tur !== 'urun') return ad
+  return sekmeBasligiMarkali(ad, (await modelVerisiOku(dil, slug))?.marka?.ad)
+}
+
+async function modelVerisiOku(dil: Dil, slug: string): Promise<ModelSayfaVerisi | null> {
+  const s = sozluk(dil)
+  return modelSayfaVerisi(slug, dil, MODEL_YUKLEYICILERI, { evet: s['t.evet'], hayir: s['t.hayir'], hiz: (n) => doldur(s['ds.n-hiz'], { n: String(n) }), ustAileAdi: (ad) => doldur(s['ds.seri-kutu-ad'], { ad }), sesMesafeli: (v, m) => doldur(s['ses.hucre-mesafe'], { v, m: mesafeYaz(m, dil) }) })
 }
