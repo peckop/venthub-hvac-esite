@@ -48,6 +48,16 @@ export interface CallbackSonucu {
 /** `code` üst uzunluğu: bundan uzunu GoTrue'ya hiç gitmez. */
 const KOD_UST_SINIRI = 2048
 
+/**
+ * Gerçek bir kod değişimi (Auth `/token` çağrısı) denenebilir mi: `code` var ve sınır içinde, `error`/`error_code` yok VE istekte PKCE
+ * doğrulayıcı çerezi var. Route paylaşımlı Auth kotasını YALNIZ bu doğruysa tüketir; boş/bozuk istek kotayı yakamaz.
+ */
+export function kodDegisimiDenenebilir(sorgu: URLSearchParams, cerezAdlari: readonly string[]): boolean {
+  const kod = sorgu.get('code')
+  if (sorgu.has('error') || sorgu.has('error_code') || kod === null || kod === '' || kod.length > KOD_UST_SINIRI) return false
+  return cerezAdlari.some((ad) => ad.endsWith('-code-verifier'))
+}
+
 export function callbackDili(sorgu: URLSearchParams): 'tr' | 'en' {
   return sorgu.get('dil') === 'en' ? 'en' : 'tr'
 }

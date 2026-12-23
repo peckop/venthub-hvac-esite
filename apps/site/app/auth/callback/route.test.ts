@@ -7,9 +7,9 @@ const kavanozlar = vi.hoisted(() => ({ liste: [] as { name: string; value: strin
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => kavanozlar.liste }) }))
 vi.mock('@/lib/tazeleme/gunluk', () => ({ gunluk: vi.fn() }))
 
-import { YENILEME_GENEL_SINIRI } from '@/lib/yetki/oturum-yenile'
+import { yenilemeSinirla } from '@/lib/yetki/oturum-yenile'
 
-import { GET, CALLBACK_SINIRI } from './route'
+import { GET, CALLBACK_GENEL_SINIRI, CALLBACK_SINIRI } from './route'
 
 /** Gerçek SDK: tarayıcıda başlatılan akışın doğrulayıcı çerezi isteğe taşınır; route'un yanıtı gerçek Set-Cookie başlıklarıyla ölçülür. */
 async function akis(tur: 'kurtarma' | 'google') {
@@ -99,11 +99,24 @@ describe('GET /auth/callback', () => {
     expect(ag.cagrilar.length).toBe(oncekiCagri)
   })
 
-  it('kod değişimi proxy yenilemesiyle AYNI Auth kotasını tüketir: site geneli tavan dolunca yeni IP de GoTrue\'ya gitmez', async () => {
+  it('boş/bozuk istek (kod yok, error var, doğrulayıcı çerezi yok) site geneli kotayı TÜKETMEZ ve GoTrue\'ya gitmez', async () => {
+    await akis('google')
+    const ag = sahteAgKur(() => oturumYaniti())
+    for (let i = 0; i < CALLBACK_GENEL_SINIRI.azami + 20; i++) {
+      await GET(istek('', `192.0.2.${i % 250}`))
+      await GET(istek('error=access_denied&code=k', `192.0.2.${i % 250}`))
+    }
+    expect(ag.cagrilar.length).toBe(0)
+    // Kota yakılmadı: gerçek bir değişim hâlâ GoTrue'ya gider.
+    await GET(istek('code=k', '203.0.113.60'))
+    expect(ag.cagrilar.length).toBeGreaterThan(0)
+  })
+
+  it('kod değişimleri site geneli tavana bağlıdır (oturum yenileme kovasından AYRI): tavan dolunca yeni IP de GoTrue\'ya gitmez', async () => {
     await akis('google')
     const ag = sahteAgKur(() => oturumYaniti())
     let engellenen = -1
-    for (let i = 0; i < YENILEME_GENEL_SINIRI.azami + 5; i++) {
+    for (let i = 0; i < CALLBACK_GENEL_SINIRI.azami + 5; i++) {
       const once = ag.cagrilar.length
       await GET(istek('code=k', `198.51.100.${i % 250}`))
       if (ag.cagrilar.length === once) {
@@ -113,7 +126,9 @@ describe('GET /auth/callback', () => {
     }
     // Her IP yalnız 1 deneme yaptı (IP kotası dolmadı): engel yalnız site geneli tavandan gelebilir.
     expect(engellenen).toBeGreaterThan(0)
-    expect(engellenen).toBeLessThanOrEqual(YENILEME_GENEL_SINIRI.azami)
+    expect(engellenen).toBeLessThanOrEqual(CALLBACK_GENEL_SINIRI.azami)
+    // Yenileme kovası etkilenmedi.
+    expect(yenilemeSinirla(new Headers({ 'x-real-ip': '203.0.113.61' })).izin).toBe(true)
   })
 
   it('ortam eksikse (Supabase adresi yok) hata döner, ayrıntı sızmaz', async () => {
