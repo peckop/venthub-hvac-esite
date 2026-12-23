@@ -28,6 +28,11 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   // verir (VERI_ISTEYEN_SABLONLAR: eşlik tablosunda kalır, taranmaz). Sağlayıcı bağlanınca şablon oradan çıkar ve sahte tohumlu belirteçli adres taranır.
   // Görünümün axe ölçümü `components/teklif-onay` testlerindedir. EN adresi dışarıda `quote`; proxy içeride `teklif` klasörüne yazar.
   '[lang]/teklif/[no]': ['/tr/teklif/TK-0000', '/en/quote/TK-0000'],
+  // STS-57 giriş ekranları: sunucuda yalnız sabit metin çizilir, veritabanı OKUMAZ (eylemler yer tutucu, kurtarma işareti yok → şifre yenile "süresi dolmuş" hâlini çizer). İki dilde aynı adres.
+  '[lang]/auth/login': ['/tr/auth/login', '/en/auth/login'],
+  '[lang]/auth/register': ['/tr/auth/register', '/en/auth/register'],
+  '[lang]/auth/forgot-password': ['/tr/auth/forgot-password', '/en/auth/forgot-password'],
+  '[lang]/auth/reset-password': ['/tr/auth/reset-password', '/en/auth/reset-password'],
   // Yasal sayfalar (URN-208): DB okumaz, tarayıcı kapısı tarar. EN adresi iç yazımla aynı klasöre gelir.
   '[lang]/yasal/kvkk': ['/tr/yasal/kvkk', '/en/legal/privacy-notice'],
   '[lang]/yasal/gizlilik': ['/tr/yasal/gizlilik', '/en/legal/privacy-policy'],

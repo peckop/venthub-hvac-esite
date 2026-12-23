@@ -72,12 +72,9 @@ describe('INV-KTL225-TUR-SIRA-1 · migration dosyası', () => {
     expect(KOD).toContain('katalog_tazeleme_kuyrugu_guncelle_tg')
   })
 
-  it('panelden elle verilmiş sira paket yazımında EZİLMEZ: P∩Y istisnası iki yazıcıya hak verir, koruma paket betiğinin önceki değer kilidindedir', () => {
-    // Migration `sira`yı hem panelin (Y) hem paketin (P) yazabildiği kolon yapar; kural tablosu çakışmayı çözmez. Ezmeyi engelleyen katman betik: sira 0 değil ve hedef değilse HİÇBİRİ yazılmaz.
-    expect(KOD).toContain("'katalog_aile') and x = 'sira'")
-    const betik = lf(path.join(KOK, 'scripts/icerik-hatti/katalog-aile-sira.mjs'))
-    expect(betik).toContain('s.sira !== 0 && s.sira !== t.sira')
-    expect(betik).toContain('değer değişmiş, yazılmaz')
+  it('sira hem panelin (Y) hem paketin (P) yazabildiği kolon olur: P∩Y istisnası yalnız katalog_aile.sira için eklenir (kural tablosu çakışmayı çözmez; ezmeyi engelleyen katman veri paketi betiğinin önceki değer kilididir, ayrı PR)', () => {
+    expect(KOD).toContain("t in ('katalog_kategori', 'katalog_marka', 'katalog_aile') and x = 'sira'")
+    expect(KOD).toContain('katalog_aile.sira hem P hem Y kümesinde olmalı')
   })
 
   it('bugünkü hâl korunur: bekçi kolonun 0 dışında bir değerle başlamadığını doğrular', () => {
