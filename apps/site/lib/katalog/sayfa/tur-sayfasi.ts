@@ -118,6 +118,10 @@ export interface TurModeli {
 export interface TurSerisi extends SeriKarti {
   /** Bu seri kartında listelenen model sayısı (sayfadaki liste ile aynı kaynak). */
   modelSayisi: number
+  /** Tür sayfasındaki sıra (KTL-225 `tur_sira`; 0 = sıra verilmemiş, sonda). Üst aile kartının sırasını üyelerinin en küçüğü belirler (URN-339). */
+  turSira?: number
+  /** Serinin kendi sırası (`katalog_aile.sira`): üst aile kartı içindeki üye sırası. */
+  sira?: number
 }
 
 export interface TurFarkSatiri {
@@ -344,19 +348,21 @@ export function turSeriGruplari(
     if (ustId !== undefined && uyeler !== undefined && uyeler.length > 1 && ust !== undefined) {
       if (goruldu.has(ustId)) continue
       goruldu.add(ustId)
+      // Kartın yeri ilk üyenin yeridir (= en küçük tur_sira); kart içindeki üye sırası serinin kendi `sira` değeridir (kararlı: eşitlikte tür sırası).
+      const uyeSirali = [...uyeler].sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0))
       const ustAd = ust.ad.trim()
       const marka = ust.marka?.trim() ?? ''
       const grup: TurSeriGrubu = {
         anahtar: ustId,
         ad: marka === '' ? ustAd : `${marka} ${markasizAd(ustAd, marka)}`,
         kisaAd: ustAd,
-        modelSayisi: uyeler.reduce((t, u) => t + u.modelSayisi, 0),
-        seriSayisi: uyeler.length,
-        seriSluglari: uyeler.map((u) => u.slug),
+        modelSayisi: uyeSirali.reduce((t, u) => t + u.modelSayisi, 0),
+        seriSayisi: uyeSirali.length,
+        seriSluglari: uyeSirali.map((u) => u.slug),
       }
       const href = urunlerAdresi(dil, dil === 'tr' ? ust.slug_tr : ust.slug_en, ['aileSayfa'])
       if (href !== undefined) grup.href = href
-      const foto = uyeler.find((u) => u.foto !== undefined)?.foto
+      const foto = uyeSirali.find((u) => u.foto !== undefined)?.foto
       if (foto !== undefined) grup.foto = foto
       gruplar.push(grup)
       continue
@@ -416,20 +422,34 @@ export function turSss(satirlar: readonly KatalogKategoriSss[], dil: Dil): Array
     })
 }
 
+/** `tur_sira` anahtarı: 0, boş ya da geçersiz (sıra verilmemiş) sonda. */
+const turSiraAnahtari = (n: number | undefined): number => (n !== undefined && n > 0 ? n : Number.POSITIVE_INFINITY)
+
 /**
- * Seri kartları: modeli bu dilde listelenen seriler, model sayısı çoktan aza (prototip `SG.sort`); eşitlikte prototip sırası
- * (`prototip-sira.json` mekanSeriSirasi, KTL-214: canlıda aile `sira` değeri hep 0), listede olmayan seri sonda ada göre.
+ * Seri kartları: modeli bu dilde listelenen seriler. Birincil sıra `tur_sira` (KTL-225: > 0 önce, 0 sonda; üst aile kartının sırası
+ * üyelerinin en küçük `tur_sira`'sıdır, `turSeriGruplari` ilk üyenin yerinde toplar); eşitlikte model sayısı çoktan aza (prototip `SG.sort`),
+ * sonra prototip sırası (`prototip-sira.json` mekanSeriSirasi), listede olmayan seri sonda ada göre.
  */
 export function turSerileri(aileler: readonly KatalogAile[], sayilar: ReadonlyMap<string, number>, dil: Dil): TurSerisi[] {
   const sirali: { s: TurSerisi; kod: string }[] = []
   for (const aile of aileler) {
     const n = sayilar.get(aile.id) ?? 0
     const kart = seriKartlari([aile], dil, sayilar)[0]
-    if (kart !== undefined && n > 0) sirali.push({ s: { ...kart, modelSayisi: n }, kod: aile.kod })
+    if (kart !== undefined && n > 0) {
+      const turSira = 'tur_sira' in aile && typeof aile.tur_sira === 'number' ? aile.tur_sira : 0
+      sirali.push({ s: { ...kart, modelSayisi: n, turSira, sira: aile.sira }, kod: aile.kod })
+    }
   }
   return sirali
     .map((x, i) => ({ ...x, i, yer: siraNo(MEKAN_SERI_SIRASI, x.kod) }))
-    .sort((p, q) => q.s.modelSayisi - p.s.modelSayisi || p.yer - q.yer || (p.yer === SIRA_YOK ? p.s.ad.localeCompare(q.s.ad, dil) : 0) || p.i - q.i)
+    .sort(
+      (p, q) =>
+        (turSiraAnahtari(p.s.turSira) === turSiraAnahtari(q.s.turSira) ? 0 : turSiraAnahtari(p.s.turSira) < turSiraAnahtari(q.s.turSira) ? -1 : 1) ||
+        q.s.modelSayisi - p.s.modelSayisi ||
+        p.yer - q.yer ||
+        (p.yer === SIRA_YOK ? p.s.ad.localeCompare(q.s.ad, dil) : 0) ||
+        p.i - q.i,
+    )
     .map((x) => x.s)
 }
 

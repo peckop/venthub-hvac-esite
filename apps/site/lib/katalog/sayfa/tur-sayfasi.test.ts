@@ -277,3 +277,44 @@ describe('turOzeti ve turSss', () => {
     expect(turSss([s(1, { soru_en: '' })], 'en')).toEqual([])
   })
 })
+
+describe('tür sayfası kart sırası: tur_sira, üst aile kartı en küçük üyenin yerinde (URN-339, KTL-225)', () => {
+  const T = (id: string, slug: string, ad: string, turSira: number, o: Partial<KatalogAile> = {}) => Object.assign(aile({ id, slug_tr: slug, ad_tr: ad, ...o }), { tur_sira: turSira })
+  const ust = (ad: string, slug: string): TurUstAilesi => ({ ad, marka: 'Vortice', slug_tr: slug, slug_en: null })
+
+  it('hücreli aspiratörler: QBK (10, 20) AVenS (30, 40) önünde, model sayısı fazla olsa da', () => {
+    const aileler = [T('a1', 'avens-1', 'AVenS 1', 30), T('a2', 'avens-2', 'AVenS 2', 40), T('q1', 'qbk-1', 'QBK 1', 10, { ust_aile_id: 'u-qbk' }), T('q2', 'qbk-2', 'QBK 2', 20, { ust_aile_id: 'u-qbk' })]
+    const sayilar = new Map([['a1', 50], ['a2', 40], ['q1', 2], ['q2', 1]])
+    const seriler = turSerileri(aileler, sayilar, 'tr')
+    const g = turSeriGruplari(seriler, new Map([['qbk-1', 'u-qbk'], ['qbk-2', 'u-qbk']]), new Map([['u-qbk', ust('QBK', 'qbk-serisi')]]), 'tr')
+    expect(g.map((x) => x.kisaAd)).toEqual(['QBK', 'AVenS 1', 'AVenS 2'])
+  })
+
+  it('radyal fanlar: üst aile kartı en küçük üyesinin sırasındadır (CMS 90, C-E 80)', () => {
+    const aileler = [T('c1', 'cms-1', 'CMS 1', 90, { ust_aile_id: 'u-cms' }), T('c2', 'cms-2', 'CMS 2', 95, { ust_aile_id: 'u-cms' }), T('e1', 'c-e', 'C-E', 80)]
+    const seriler = turSerileri(aileler, new Map([['c1', 9], ['c2', 8], ['e1', 1]]), 'tr')
+    const g = turSeriGruplari(seriler, new Map([['cms-1', 'u-cms'], ['cms-2', 'u-cms']]), new Map([['u-cms', ust('CMS', 'cms-serisi')]]), 'tr')
+    expect(g.map((x) => x.kisaAd)).toEqual(['C-E', 'CMS'])
+  })
+
+  it('üyeler karışık: aile kartı ilk (en küçük tur_sira) üyenin yerinde toplanır, kartlar arası sıra bozulmaz', () => {
+    const aileler = [T('t1', 't-1', 'T 1', 10, { ust_aile_id: 'u-t' }), T('x', 'x', 'X', 20), T('t2', 't-2', 'T 2', 30, { ust_aile_id: 'u-t' }), T('y', 'y', 'Y', 40)]
+    const seriler = turSerileri(aileler, new Map([['t1', 1], ['x', 1], ['t2', 1], ['y', 1]]), 'tr')
+    const g = turSeriGruplari(seriler, new Map([['t-1', 'u-t'], ['t-2', 'u-t']]), new Map([['u-t', ust('T', 't-serisi')]]), 'tr')
+    expect(g.map((x) => x.kisaAd)).toEqual(['T', 'X', 'Y'])
+  })
+
+  it('tur_sira 0 olan sıra verilmişlerin sonuna gelir; hepsi 0 ise eski sıra (model sayısı) korunur', () => {
+    const karisik = turSerileri([T('s0', 's0', 'Sıfır', 0), T('s5', 's5', 'Beş', 5)], new Map([['s0', 9], ['s5', 1]]), 'tr')
+    expect(karisik.map((s) => s.ad)).toEqual(['Beş', 'Sıfır'])
+    const hepsiSifir = turSerileri([T('a', 'a', 'Az', 0), T('b', 'b', 'Çok', 0)], new Map([['a', 1], ['b', 7]]), 'tr')
+    expect(hepsiSifir.map((s) => s.ad)).toEqual(['Çok', 'Az'])
+  })
+
+  it('aile kartı içindeki üye sırası serinin kendi sira değeridir', () => {
+    const aileler = [T('u1', 'u-1', 'U 1', 10, { ust_aile_id: 'u-u', sira: 2 }), T('u2', 'u-2', 'U 2', 20, { ust_aile_id: 'u-u', sira: 1 })]
+    const seriler = turSerileri(aileler, new Map([['u1', 1], ['u2', 1]]), 'tr')
+    const g = turSeriGruplari(seriler, new Map([['u-1', 'u-u'], ['u-2', 'u-u']]), new Map([['u-u', ust('U', 'u-serisi')]]), 'tr')
+    expect(g[0]?.seriSluglari).toEqual(['u-2', 'u-1'])
+  })
+})
