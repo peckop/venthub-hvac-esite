@@ -720,13 +720,16 @@ describe('yerleşim ölçüleri: CSS (STS-64, kabul 3f1517bbb)', () => {
     expect(kural(".vh-auth .auth-alan-grup:focus-within + .auth-kural[data-acik='0']")).toContain('display: block')
   })
 
-  it('kayıt başlığı 26 (kutu 398×26) ve segmentin üstünde 12 px aşağıda; giriş başlığı 16 kalır (STS-66)', () => {
+  it('kayıt başlığı 24 px / 800 (kutu 398×26) ve segmentin üstünde 12 px aşağıda; telefonda 18 px (kutu 20); giriş başlığı 16 kalır (STS-66)', () => {
     expect(kural(".vh-auth [data-tek='1'] .auth-baslik-hat")).toContain('padding-top: var(--bosluk-12)')
     const baslik = kural(".vh-auth [data-tek='1'] .auth-baslik")
     expect(baslik).toContain('flex: 1')
-    expect(baslik).toContain('font-size: 26px')
-    expect(baslik).toContain('line-height: 1')
+    expect(baslik).toContain('font-size: 24px')
+    expect(baslik).toContain('font-weight: 800')
+    expect(baslik).toContain('line-height: 26px')
     expect(kural('.vh-auth .auth-baslik')).toContain('font-size: 16px')
+    const tel = css().slice(css().indexOf('@media (max-width: 860px)'))
+    expect(tel).toMatch(/\.vh-auth \[data-tek='1'\] \.auth-baslik \{\s*font-size: 18px;\s*line-height: 20px;/)
   })
 
   it('kayıt 375: kart kabuğa tam (kap, çerçeve ve form dolgusu 0) ve alanlar 344, düğme 44; 1366 dolgusu 20 ve düğme 48 kalır (STS-66)', () => {
