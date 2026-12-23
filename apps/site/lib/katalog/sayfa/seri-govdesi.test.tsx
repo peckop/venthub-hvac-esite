@@ -459,6 +459,80 @@ describe('SeriGovdesi', () => {
     })
   })
 
+  describe('URN-331: kapak düğmeleri veriye bağlıdır, şalterden bağımsızdır (SR-28, SR-30)', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+    const EGRI: Array<[number, number]> = [[0, 300], [260, 150], [400, 0]]
+    const egriliVeri = (): SeriSayfasi => {
+      const [ilk, ikinci] = VERI.modeller
+      if (ilk === undefined || ikinci === undefined) throw new Error('fikstür')
+      return {
+        ...VERI,
+        modeller: [{ ...ilk, egri: [{ ad: '1. hız', pq: EGRI }] }, ikinci],
+        egri: { sku: 'VRT-17160', ad: 'Lineo 100 Quiet', cap: 100, kademeler: [{ ad: '1. hız', pq: EGRI }] },
+      }
+    }
+    /** Şerit çipi: bölüm gövdesinin dışında, tam bölüm adını taşıyan öğe (kapak düğmesi "↓" ekli olduğundan eşleşmez). */
+    const perfCipiVar = (): boolean => [...document.querySelectorAll('a, button, span')].some((e) => e.closest('section[data-bolum]') === null && (e.textContent ?? '').trim() === 'Fan performansı')
+    const perfDugmesiVar = (): boolean => screen.queryByRole('link', { name: 'Fan performansı ↓' }) !== null
+    const katalogDugmesiVar = (): boolean => screen.queryByRole('button', { name: 'Katalog modu' }) !== null
+
+    it('eğri yok: "Fan performansı ↓" düğmesi ve şerit çipi yok; şalter kapalı (önizleme) ve açık (canlı) için aynı; "Modeller ↓" durur', () => {
+      for (const yayin of ['', 'canli']) {
+        vi.stubEnv('VENTHUB_YAYIN', yayin)
+        ciz()
+        expect(perfDugmesiVar(), yayin).toBe(false)
+        expect(perfCipiVar(), yayin).toBe(false)
+        expect(screen.queryByRole('button', { name: 'Modeller ↓' }), yayin).not.toBeNull()
+        // Bölüm gövdesi şalter davranışında kalır: önizlemede yer tutucu, canlıda hiç yok.
+        expect(document.getElementById('k-performans') === null, yayin).toBe(yayin === 'canli')
+        cleanup()
+      }
+    })
+
+    it('eğri var: düğme ve şerit çipi şalter açık ve kapalıyken de çizilir; düğme bölüme bağlanır', () => {
+      for (const yayin of ['', 'canli']) {
+        vi.stubEnv('VENTHUB_YAYIN', yayin)
+        ciz(false, egriliVeri())
+        expect(screen.getByRole('link', { name: 'Fan performansı ↓' }).getAttribute('href'), yayin).toBe('#k-performans')
+        expect(perfCipiVar(), yayin).toBe(true)
+        cleanup()
+      }
+    })
+
+    it('eğri yokken kapakta ya da şeritte k-performans bölümüne giden bağlantı kalmaz (önizlemede de); tek kalan hedef bölümün kendisidir', () => {
+      vi.stubEnv('VENTHUB_YAYIN', '')
+      ciz()
+      expect(document.querySelector('a[href="#k-performans"]')).toBeNull()
+      expect(document.getElementById('k-performans')?.hasAttribute('data-yer-tutucu')).toBe(true)
+    })
+
+    it('katalog sayfası yok (varsayılan): "Katalog modu" düğmesi çizilmez, devre dışı da değil; şalterden bağımsız', () => {
+      for (const yayin of ['', 'canli']) {
+        vi.stubEnv('VENTHUB_YAYIN', yayin)
+        ciz()
+        expect(katalogDugmesiVar(), yayin).toBe(false)
+        expect(document.body.textContent, yayin).not.toContain('Katalog modu')
+        cleanup()
+      }
+    })
+
+    it('katalog sayfası var: "Katalog modu" düğmesi çizilir (iki dilde sözlükten)', () => {
+      ciz(false, { ...VERI, katalogSayfasiVar: true })
+      expect(katalogDugmesiVar()).toBe(true)
+      cleanup()
+      ciz(false, { ...VERI, katalogSayfasiVar: true }, 'en')
+      expect(screen.queryByRole('button', { name: 'Catalogue mode' })).not.toBeNull()
+    })
+
+    it('Lineo ES / Torrette gibi seri (eğri yok, katalog yok): kapakta yalnız "Modeller ↓" kalır', () => {
+      ciz()
+      const dugmeler = [...document.querySelectorAll('a, button')].map((e) => (e.textContent ?? '').trim()).filter((t) => t.endsWith('↓') || t === 'Katalog modu')
+      expect(dugmeler).toEqual(['Modeller ↓'])
+    })
+  })
+
   it('"Sırada ne var?": Teklif listesine git kartı liste boşken de durur, sayı atılır (SR-90); Kataloğu açın kartı prototipteki yerinde durur', () => {
     ciz()
     expect(screen.getByRole('button', { name: /^Teklif listesine git/ }).textContent).not.toMatch(/\(/)
