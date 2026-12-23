@@ -18,6 +18,8 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(adresSorgusu.deger),
 }))
+// Kip tek okuma noktasından gelir; bu dosya TEKLİF kipini ölçer (satış kipi: `page.siklik.test.tsx`). Ağ ve ortam okunmaz.
+vi.mock('@/lib/kip/satis-kipi', () => ({ satisKipiYukle: async () => ({ acik: false, damga: null }) }))
 vi.setConfig({ testTimeout: 30_000 })
 
 const ADRES = {
