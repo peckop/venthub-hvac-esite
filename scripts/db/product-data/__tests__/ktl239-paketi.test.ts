@@ -23,6 +23,16 @@ describe('manifest', () => {
       expect(s.alinti).toContain('//')
     }
   })
+  it('değer, alıntı satırındaki kendi sütunundan gelir (ağırlık = ikinci satırın sondan 4. öğesi, IP = IP işareti, ürün no = son öğe)', () => {
+    // Eski kontrol yalnız sayının satırda geçmesine bakıyordu; boş kondansatör/yalıtım sütunu olan satırda (6M0656) 1.2 ağırlık sanılmıştı.
+    for (const s of satirlar.filter((x) => ['weight_kg', 'ip_rating'].includes(x.alan))) {
+      const t2 = s.alinti.split(' // ')[1].trim().split(/\s+/)
+      expect(t2[t2.length - 1], `${s.sku} motor kodu son öğe`).toMatch(/^[0-9A-Z]{4,6}$/)
+      if (s.alan === 'weight_kg') expect(Number(t2[t2.length - 4]), `${s.sku} ağırlık`).toBe(s.deger)
+      else expect(t2.find((t) => /^IP\d\d$/.test(t)), `${s.sku} IP`).toBe(s.deger)
+    }
+    expect(satirlar.find((s) => s.sku === 'NIC-6M0656' && s.alan === 'weight_kg')?.deger).toBe(25)
+  })
   it('kaynakta olmayan dört model pakette yok (11905, 11908, 11909, 11910)', () => {
     const skular = new Set(satirlar.map((s) => s.sku))
     for (const s of ['NIC-11905', 'NIC-11908', 'NIC-11909', 'NIC-11910']) expect(skular.has(s)).toBe(false)

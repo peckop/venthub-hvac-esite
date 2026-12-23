@@ -534,7 +534,7 @@
   {
    "sku": "NIC-6M0656",
    "alan": "weight_kg",
-   "deger": 1.2,
+   "deger": 25,
    "kaynak": "493-series-dd.pdf s.45 ve Katalog-DDMB-DDM-DD-eng.pdf s.149",
    "alinti": "* [I15] 1300 6 3~ D/Y 50 1617 3.3 900 // IP44 EXT 40 25 1.2 B 6M0656"
   },
