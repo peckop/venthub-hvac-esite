@@ -148,6 +148,28 @@ describe('teknik tablosu: ikinci paket satırları', () => {
     expect(eslesmeyenAnahtarlar(['humidity_removed_l_24h'], 'ducted-central-hrv')).toEqual([])
   })
 
+  describe('çalışma sıcaklığı aralığı (URN-350)', () => {
+    const TUR = 'dehumidifiers'
+    it('iki alan doluysa tek satır "−25 / +50 °C" (TR ve EN aynı), ayrı en düşük/en yüksek satırı yok', () => {
+      const t: Json = { min_operating_temperature_c: -25, max_operating_temperature_c: 50 }
+      expect(satirlar(t, TUR)).toEqual({ 'Çalışma sıcaklığı': '−25 / +50 °C' })
+      expect(satirlar(t, TUR, 'en')).toEqual({ 'Operating temperature': '−25 / +50 °C' })
+      expect(eslesmeyenAnahtarlar(['min_operating_temperature_c', 'max_operating_temperature_c'], TUR)).toEqual([])
+    })
+    it('sıfır işaretsiz, eksi/artı uçlar', () => {
+      expect(satirlar({ min_operating_temperature_c: 0, max_operating_temperature_c: 40 }, TUR)['Çalışma sıcaklığı']).toBe('0 / +40 °C')
+      expect(satirlar({ min_operating_temperature_c: -10, max_operating_temperature_c: 0 }, TUR)['Çalışma sıcaklığı']).toBe('−10 / 0 °C')
+    })
+    it('yalnız en yüksek ya da yalnız en düşük doluysa bugünkü satır kalır', () => {
+      expect(satirlar({ max_operating_temperature_c: 50 }, TUR)).toEqual({ 'En yüksek çalışma sıcaklığı': '50 °C' })
+      expect(satirlar({ min_operating_temperature_c: -25 }, TUR)).toEqual({ 'En düşük çalışma sıcaklığı': '-25 °C' })
+    })
+    it('ortam sıcaklığı ayrı satır olarak değişmeden kalır', () => {
+      const s = teknikTablosu(model({ max_ambient_temp_c: 40, min_operating_temperature_c: -25, max_operating_temperature_c: 50 }), SOZLUK_BOS, 'tr', ETIKET, null, [TUR])
+      expect(s.flatMap((g) => g.satirlar.map((r) => r.v))).toEqual(['40 °C', '−25 / +50 °C'])
+    })
+  })
+
   it('eşleşmeyen anahtar listesine bu anahtarlar sızmaz', () => {
     const anahtarlar = ['frequency_hz', 'frequency_alt_hz', 'max_operating_temperature_c', 'max_ambient_temp_c', 'sec_kwh_m2_yil', 'motor_life_h']
     expect(eslesmeyenAnahtarlar(anahtarlar, 'duct-fans')).toEqual([])
