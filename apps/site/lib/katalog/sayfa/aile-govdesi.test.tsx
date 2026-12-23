@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AileGovdesi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/aile-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
@@ -127,6 +127,13 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     const sirada = metin().indexOf('Sırada ne var')
     expect(sirada).toBeGreaterThan(metin().indexOf('Lineo hakkında sık sorulanlar'))
     expect(metin().indexOf('Kanal Tipi Fanlar: öteki seriler')).toBeGreaterThan(sirada)
+  })
+
+  it('AL-42: Ölçüler ve Aksesuarlar başlığının altında seçili serinin kaynak satırı durur; "Sırada ne var?" liste kartı boş listede de çizilir (SR-90)', () => {
+    ciz(aile(ICERIK))
+    expect(within(document.getElementById('k-olculer') as HTMLElement).getByText(/Katalog/)).toBeTruthy()
+    expect(within(document.getElementById('k-aksesuar') as HTMLElement).getByText('Katalog s.9')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Teklif listesine git/ })).toBeTruthy()
   })
 
   it('AL-50: aile kipinde "Seri · öteki ürünler" kartı çizilmez', () => {

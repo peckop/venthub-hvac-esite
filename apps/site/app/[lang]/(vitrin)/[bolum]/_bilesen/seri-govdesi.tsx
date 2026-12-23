@@ -258,12 +258,12 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
         basaDon={m.siradaBasaDon}
         satirBaslik={veri.tur === null ? '' : seriMetniDoldur(m.siradaOteki, { tur: veri.tur.ad })}
         satirlar={otekiSeriler.map((o) => ({
-          ad: o.kisaAd ?? o.ad,
+          ad: markasizAd(o.kisaAd ?? o.ad, marka),
           alt: seriMetniDoldur(m.siradaNModel, { n: o.modelSayisi.toLocaleString(yerel) }),
           ...(o.foto === undefined ? {} : { foto: o.foto }),
           ...(o.href === undefined ? {} : { href: o.href }),
         })).filter((o): o is typeof o & { href: string } => o.href !== undefined)}
-        liste={{ ad: m.siradaListeyeGit, alt: m.siradaAltTeklif, bosGizle: true }}
+        liste={{ ad: m.siradaListeyeGit, alt: m.siradaAltTeklif }}
         katalog={{ ad: m.siradaKatalogAc, alt: m.siradaAltKatalog, ...(belgelerAdresi === null ? {} : { href: belgelerAdresi }) }}
         eylemler={[
           { ad: m.siradaModelSec.replace(/\s*[→↑]\s*$/, ''), alt: m.siradaAltModeller, hedef: 'k-modeller' },

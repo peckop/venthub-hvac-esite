@@ -35,13 +35,15 @@ export function AileSecimGoster({ dugumler }: { dugumler: ReadonlyArray<React.Re
 }
 
 /** Seçili seriye bağlı bölüm: seçili seride düğüm yoksa başlık da çizilmez (boş bölüm başlığı yok). */
-export function AileSecimBolumu({ id, baslik, dugumler }: { id: string; baslik: string; dugumler: ReadonlyArray<React.ReactNode> }) {
+/** `alt`: seri başına başlık altı kaynak satırı (AL-42; seri sırasıyla, kaynağı olmayan seri `undefined`). */
+export function AileSecimBolumu({ id, baslik, dugumler, alt }: { id: string; baslik: string; dugumler: ReadonlyArray<React.ReactNode>; alt?: ReadonlyArray<string | undefined> }) {
   const baglam = React.useContext(SecimBaglam)
   const dugum = dugumler[baglam?.secili ?? 0] ?? null
   if (dugum === null) return null
+  const kaynak = alt?.[baglam?.secili ?? 0]
   return (
     <section id={id} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', scrollMarginTop: 'var(--capa-pay)' }}>
-      <SectionHeading baslik={baslik} />
+      <SectionHeading baslik={baslik} {...(kaynak === undefined ? {} : { alt: kaynak })} />
       {dugum}
     </section>
   )

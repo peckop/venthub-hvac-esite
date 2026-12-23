@@ -89,7 +89,7 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
         onSayfa={setSayfa}
         sayfaBoyutu={24}
         kip="teklif"
-        {...(ihtiyac === undefined ? {} : { ihtiyac })}
+        {...(ihtiyac === undefined ? {} : { ihtiyac, onIhtiyacTemizle: () => baglam?.koy({ debi: null, basinc: null }) })}
         seriGoster={false}
         {...(ekle === undefined ? {} : { onEkle })}
         mobil={mobil}
