@@ -44,6 +44,8 @@ export interface SeriUstProps {
   modellerDugmesi: string
   modellerHedefi: string
   katalogDugmesi: string | null
+  /** Katalog modu girişi ve görüntüleyicisi (URN-324): gövde hazırlar; `null` = çizilmez, verilmezse `katalogDugmesi`'nin eski devre dışı düğmesi. */
+  katalogKipi?: React.ReactNode
   /** Terim kutuları (TSR-217, prototip `Aile.dc.html:193`): sunucu bileşeni `terimListesi(dil, sözlük['ds.rehberde-oku'])` ile üretip geçirir; yoksa metinde kutu çıkmaz. */
   terimler?: TermTextTerim[]
   metin: Record<string, string>
@@ -69,7 +71,7 @@ const IDDIA_STILI: React.CSSProperties = {
   color: 'hsl(var(--text-strong))',
 }
 
-export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapakAlt, degerler, perfDugmesi, perfHedefi, modellerDugmesi, modellerHedefi, katalogDugmesi, terimler, metin }: SeriUstProps) {
+export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapakAlt, degerler, perfDugmesi, perfHedefi, modellerDugmesi, modellerHedefi, katalogDugmesi, katalogKipi, terimler, metin }: SeriUstProps) {
   const mobil = React.useContext(OlcuBaglam)
   const dilKodu = dil === 'tr' ? 'TR' : 'EN'
   const dolu = degerler.filter((d) => d.v != null && String(d.v).trim() !== '')
@@ -141,7 +143,10 @@ export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapa
           {modellerDugmesi}
         </Button>
         {/* Katalog modu (SR-30): tam ekran görüntüleyici katalog sayfa görsellerine bağlı; serinin katalog sayfası yoksa düğme hiç çizilmez (devre dışı da değil). */}
-        {katalogDugmesi === null ? null : (
+        {/* URN-324: `katalogKipi` verilmişse (gövde, zemin görselleri hazırken) etkin giriş + görüntüleyici; `null` = çizilmez. Verilmemişse eski devre dışı düğme. */}
+        {katalogKipi !== undefined ? (
+          katalogKipi
+        ) : katalogDugmesi === null ? null : (
           <Button tur="cerceveli" disabled>
             {katalogDugmesi}
           </Button>
