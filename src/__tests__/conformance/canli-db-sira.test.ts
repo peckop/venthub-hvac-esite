@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
  *  - admin-smoke: kendi grubu, `cancel-in-progress: false` + `queue: max` (ALT-344).
  *  - Yayın İmajı ve Yeni site imajı: ORTAK iş düzeyi grup `canli-db-imaj`, `cancel-in-progress: false` + `queue: max` (ALT-380, OPS-846):
  *    iki `next build` canlı veritabanını aynı anda okumaz (23 Aralık zaman aşımı kümeleri). `queue: max` ŞART: varsayılan grup 1 çalışan + 1 BEKLEYEN
- *    tutar ve sonradan gelen öteki akışın işi bekleyeni düşürür (yayın hiç çıkmazdı). İş akışı düzeyinde yalnız PR iptal edilir (`cancel-in-progress: pull_request`):
+ *    tutar ve sonradan gelen öteki akışın işi bekleyeni düşürür (o commit'in imajı hiç üretilmez ve kıyas tabanı ilerlemezdi; yayın bu sırada başka bir commit'ten çıkar, "hiç çıkmaz" değil). İş akışı düzeyinde yalnız PR iptal edilir (`cancel-in-progress: pull_request`):
  *    master push'ta çalışan derleme yarıda kesilmez (sık birleşmede hiç tamamlanmaz, kıyas tabanı ilerlemez, her itme tüm ağacı derlerdi). PR ve elle koşumda grup koşuya özel (run_id).
  * Bedel: imajlar sıralı (toplam süre uzar), en çok 2 canlı okuma eşzamanlı (smoke + bir imaj); eskiden 3.
  *
