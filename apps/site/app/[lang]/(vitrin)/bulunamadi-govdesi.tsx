@@ -2,7 +2,7 @@
 
 import { useParams, usePathname, useRouter } from 'next/navigation'
 import { dilCoz } from '@/lib/dil'
-import { useContext } from 'react'
+import { useContext, useEffect } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { ChoiceRow } from '@/components/ds/form/ChoiceRow'
@@ -44,6 +44,13 @@ export function BulunamadiGovdesi({ metin, yonler }: { metin: BulunamadiMetin; y
   const y = yonler[dil]
   const yol = usePathname()
   const yonlendirici = useRouter()
+  // Sekme başlığı (prototip: "Bu adreste bir sayfa yok. | VentHub"). `not-found` dosyası parametre almaz, dil adresten okunur; bu yüzden başlık burada atanır
+  // (sunucudaki varsayılan "VentHub" yalnız ilk HTML'de kalır; sayfa noindex, arama motoru başlığı kullanmaz).
+  const baslikBasi = m['tx.e_nf1'] ?? ''
+  const marka = m['ds.genel-kapak-ust'] ?? 'VentHub'
+  useEffect(() => {
+    if (baslikBasi !== '') document.title = `${baslikBasi} | ${marka}`
+  }, [baslikBasi, marka])
   const mobil = useContext(OlcuBaglam)
   // URN-303 (prototip Urun.dc.html `sayfaYokM`): adres model biçimindeyse (`<slug>-p-<sku>`) ama model yoksa modele özel gövde. HTTP durumu 404 kalır:
   // gövdeyi değiştiren yalnız bu dosyadır, durumu `notFound()` verir (sayfa katmanı). Adres modelden ayrışmıyorsa genel 404.

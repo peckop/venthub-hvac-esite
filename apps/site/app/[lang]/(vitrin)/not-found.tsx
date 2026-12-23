@@ -7,6 +7,7 @@ import { BulunamadiGovdesi, type BulunamadiGrup, type BulunamadiMetin, type Bulu
 /** Bilinmeyen sayfa/grup/tür adresi: prototip Durum.dc.html `404` hâli (üç çıkış, grup çipleri); kabul ölçümü EK-1d, şartname ALT-370. */
 const ANAHTARLAR = [
   'tx.e_nf1',
+  'ds.genel-kapak-ust',
   'tx.e_nf2',
   'tx.e_anasayfa',
   'ds.konum-404',
