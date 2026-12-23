@@ -557,6 +557,17 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(within(bolum).getAllByText('en yüksek').length).toBeGreaterThan(0)
     expect(within(bolum).getAllByText('4 V').length).toBeGreaterThan(0)
     expect(within(bolum).queryByText('Maks')).toBeNull()
+    expect(within(bolum).getAllByText('orta').length).toBeGreaterThan(0)
+  })
+
+  it('Ses tablosu EN: Min/Med/Max kademe adları lowest / medium / highest olur (prototip EN)', () => {
+    const ses = VERI.ses
+    if (ses === null) throw new Error('fikstür')
+    ciz({ ...VERI, ses: { ...ses, lp: { ...ses.lp, kolonlar: ['Min', 'Med', 'Max'] }, lw: null } }, 'en')
+    const bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    for (const ad of ['lowest', 'medium', 'highest']) expect(within(bolum).getAllByText(ad).length, ad).toBeGreaterThan(0)
+    expect(within(bolum).queryByText('Med')).toBeNull()
   })
 
   it('MD-44: değer notu bir kez (uzaklık söylemez); kaynak satırı uydurulmaz', () => {

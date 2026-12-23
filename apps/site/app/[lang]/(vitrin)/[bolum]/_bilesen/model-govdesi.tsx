@@ -146,8 +146,10 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const kademeBasligi = doldur(s['ds.kademe-baslik'], { liste: kademeSatirlari.map((r) => s[r.ad].toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en-GB')).join(', ') })
   // Ses tablosu sütun başlıkları (prototip: "en düşük / orta / en yüksek"): katalog kademe adları Min/Orta/Maks sözlükten çevrilir; voltaj kademeleri (4 V…) olduğu gibi kalır.
   const kademeAdi = (k: string): string => {
+    // TR "Min/Orta/Maks", EN "Min/Med/Max" (`ad_en`): ikisi de aynı üç sözlük sözcüğüne gider (en düşük / orta / en yüksek; lowest / medium / highest).
     const a = k.trim().toLocaleLowerCase('en-US')
-    return a === 'min' ? s['hs.na-dusuk'].toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en-GB') : a === 'orta' ? s['t.orta'] : a === 'maks' || a === 'max' ? s['t.en-yuksek'] : k
+    const kucuk = (x: string): string => x.toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en-GB')
+    return a === 'min' ? kucuk(s['hs.na-dusuk']) : a === 'orta' || a === 'med' || a === 'medium' ? kucuk(s['ds.secici-orta']) : a === 'maks' || a === 'max' ? kucuk(s['ds.en-yuksek']) : k
   }
   const sesTablosu = (t: SesTablosu) => (
     <ModelKarsilastirmaTablosu
