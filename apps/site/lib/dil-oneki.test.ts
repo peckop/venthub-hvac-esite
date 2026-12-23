@@ -183,7 +183,8 @@ describe('INV-YENI-SITE-DIL-1 · A9 karar tablosu', () => {
       for (const girdi of girdiler) {
         const karar = dilOnekiKarari({ yol, ...girdi, harita })
         if (!('hedefYol' in karar)) continue
-        expect(dilOnekiKarari({ yol: karar.hedefYol, ...girdi, harita }), `${yol} → ${karar.hedefYol}`).toEqual({ tur: 'gec' })
+        // İkinci sıçrama yok: geçer ya da (tabloda olmayan katalog adresi, ALT-375) 404 olur; ikisi de sıçrama değil.
+        expect(['gec', 'tabloda-yok'], `${yol} → ${karar.hedefYol}`).toContain(dilOnekiKarari({ yol: karar.hedefYol, ...girdi, harita }).tur)
       }
     }
   })
@@ -254,7 +255,7 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
 
   it('dil önekli yol dokunulmadan geçer (yönlendirme yok)', async () => {
     const proxy = await proxyYukle(harita)
-    for (const yol of ['/tr', '/en/x', '/tr/urunler/x?a=1']) {
+    for (const yol of ['/tr', '/en/x', '/tr/iletisim?a=1']) {
       const yanit = proxy(istek(yol))
       expect(yanit.status, yol).toBe(200)
       expect(yanit.headers.get('location'), yol).toBeNull()
@@ -313,7 +314,8 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
       const hedef = new URL(konum as string)
       const ikinci = proxy(istek(`${hedef.pathname}${hedef.search}`, { 'accept-language': 'en-US,en;q=0.9' }))
       expect(ikinci.headers.get('location'), `${yol} → ${konum}`).toBeNull()
-      expect(ikinci.status, `${yol} → ${konum}`).toBe(200)
+      // Tabloda olmayan katalog adresi (ör. /tr/urunler/x) ikinci istekte 404 olur (ALT-375): sıçrama değil.
+      expect([200, 404], `${yol} → ${konum}`).toContain(ikinci.status)
     }
   })
 
@@ -373,7 +375,7 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
       expect(eski.status).toBe(308)
       expect(eski.headers.get('location')).toBe('http://localhost/tr/urunler/yeni-aile')
       expect(proxy(istek('/tr/category/kalkmis-bir-sey')).status).toBe(410)
-      const gecen = proxy(istek('/tr/urunler/yasayan-sayfa'))
+      const gecen = proxy(istek('/tr/iletisim'))
       expect(gecen.status).toBe(200)
       expect(gecen.headers.get('x-middleware-next')).toBe('1')
       expect(gecen.headers.get('location')).toBeNull()

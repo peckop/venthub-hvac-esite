@@ -1,4 +1,6 @@
 import { type Dil, VARSAYILAN_DIL, dilMi, mobilVaryantParcasiMi } from './dil'
+import { sayfaBolumu } from './katalog/sayfa/bolum'
+import { tabloKaydi } from './katalog/sayfa/tablo-kaydi'
 import { icYazimKarari } from './rota/ic-yazim'
 import { adresKalktiMi, yonlendirmeHedefi } from './yonlendirme'
 
@@ -101,6 +103,8 @@ export type DilOnekiKarari =
   | { tur: 'gone'; durum: 410 }
   /** Dil önekli yolda sondaki `/` (kök hariç): normalleştirilmiş yola tek sıçrama, kalıcı (sonuç yalnız yola bağlı). */
   | { tur: 'egik-cizgi'; durum: 308; hedefYol: string }
+  /** Rota tablosunda olmayan katalog adresi (`/tr/urunler/<rastgele>`, ALT-375): sayfa çizilmeden 404 (bilinmeyen adres ISR kaydı oluşturmasın). */
+  | { tur: 'tabloda-yok'; durum: 404 }
   /** İç klasör yolu dışarıdan istendi (`/en/hesap`, ALT-320): 404. */
   | { tur: 'ic-kapali'; durum: 404 }
   /** Dil öneksiz: tespit edilen dilin önekiyle tek sıçrama, geçici (hedef istek başlığına bağlı). */
@@ -140,6 +144,10 @@ export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
   // `skipTrailingSlashRedirect` açık (next.config.ts): `/tr/x/` artık 200 ikinci kopya olurdu; tek 308 ile kırpılır.
   if (dilMi(ilk)) {
     if (yol !== girdi.yol) return { tur: 'egik-cizgi', durum: 308, hedefYol: yol }
+    // ALT-375: `/<dil>/<ürünler|uygulama-alanları|markalar>/<ad>` adresi rota tablosunda yoksa sayfa DB'ye bakmadan 404 verirdi (`sayfaCoz`), ama 404 yanıtı ISR
+    // önbelleğine adres başına kalıcı kayıt girerdi (canlıda ölçüldü: MISS → HIT). Kararı proxy verir: sayfa çizilmez, kayıt oluşmaz. Gerçek (tablodaki) adres geçer.
+    const parcalar = yol.split('/')
+    if (parcalar.length === 4 && sayfaBolumu(ilk, parcalar[2] ?? '') !== null && tabloKaydi(ilk, parcalar[2] ?? '', parcalar[3] ?? '') === null) return { tur: 'tabloda-yok', durum: 404 }
     // Dış adres (`/en/account`) geçer; içeride klasöre yazmak `next.config` `rewrites()` işidir.
     return icYazimKarari(yol).tur === 'kapali' ? { tur: 'ic-kapali', durum: 404 } : { tur: 'gec' }
   }

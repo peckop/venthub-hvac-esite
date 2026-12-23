@@ -25,7 +25,7 @@ export function dilYaniti(request: NextRequest, gec: () => NextResponse = () => 
     gone: GONE_ADRESLERI,
   })
   if (karar.tur === 'gec') return gec()
-  if (karar.tur === 'ic-kapali') {
+  if (karar.tur === 'ic-kapali' || karar.tur === 'tabloda-yok') {
     return new NextResponse('404', { status: karar.durum, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } })
   }
   if (karar.tur === 'gone') {
