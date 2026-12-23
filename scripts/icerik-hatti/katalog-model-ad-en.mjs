@@ -4,7 +4,7 @@
  *   - "temel" (23 model: PUNTO GHOST/FILO/FOUR/M/EVO, VORT PRESS, ARIETT; SKU VRT-11100 … VRT-12010) → "basic"
  *   - "(kısa gövde)" (20 model: MPC ED F400 kısa gövde, Dahlander'lı dahil; SKU VRT-EDF-*-SC, -SC-D) → "(short casing)"
  * `ad_tr` ve başka hiçbir kolon DEĞİŞMEZ; UnoPIM'e yazım YOK (yalnız canlı veritabanı).
- * Kaynak ve seçim: prototipin MPC ED F400 EN sayfası kısa gövdeyi "short casing SC" diye yazıyor (assets/icerik/olcu-cizimi-dizin.json, mpc-ed-f400);
+ * Kaynak ve seçim: prototipin MPC ED F400 EN sayfa etiketi kısa gövdeyi "short casing SC" diye yazıyor (scripts/icerik-hatti/veri/olcu-cizimi-dizin.json satır 5321, mpc-ed-f400; sayfa etiketi, model adı değil);
  * "temel" için prototipte ve kaynak dizininde İngilizce karşılık YOK (prototip EN adlarında da "temel" duruyor); kardeş modeller (T, LL, A, PIR…) üretici kodudur,
  * bu yüzden "temel" = seçeneksiz yalın sürüm → "basic". Sözcük OPS kartında onaylıdır; farklı sözcük istenirse özet değişir, yeni onay gerekir.
  *
