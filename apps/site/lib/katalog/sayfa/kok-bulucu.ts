@@ -20,8 +20,10 @@ export interface KokBulucuPaketi {
   paket: GrupBulucuPaketi
   /** Tür kimliği → bağlı olduğu grup. */
   turGrup: Record<string, KokBulucuGrubu>
-  /** Gruplar, kökteki sırayla (bulucuda işin grup başlığı). */
-  gruplar: KokBulucuGrubu[]
+  /** İş kimliği → grup kimliği (bulucuda işin grup başlığı); grubu çözülemeyen iş yoktur. */
+  isGrup: Record<string, string>
+  /** Gruplar, kökteki sırayla (`n`: grubun model sayısı). */
+  gruplar: Array<KokBulucuGrubu & { n: number }>
 }
 
 /** Gruplardan tek birleşik grup: türler ve modeller art arda, sayımlar toplanır; süzgeç ve koşul kodu için gereken her alan korunur. */
@@ -60,6 +62,19 @@ export function kokBulucuPaketi(
   const paket = bulucuPaketi(birlesikGrup(dolu), veri, dil, adres)
   if (paket === null) return null
   const turGrup: Record<string, KokBulucuGrubu> = {}
-  for (const g of dolu) for (const t of g.turler) turGrup[t.id] = { id: g.id, ad: g.ad }
-  return { paket, turGrup, gruplar: dolu.map((g) => ({ id: g.id, ad: g.ad })) }
+  const kodGrup = new Map<string, string>()
+  for (const g of dolu) {
+    for (const t of g.turler) {
+      turGrup[t.id] = { id: g.id, ad: g.ad }
+      if (!kodGrup.has(t.kod)) kodGrup.set(t.kod, g.id)
+    }
+  }
+  // Prototip `kurIs`: işin grubu = işin ilk modelinin türünün grubu; süzülemeyen işte ana türünün grubu. Burada işin ilk hedef (ya da ana) türünün kodundan çözülür.
+  const isGrup: Record<string, string> = {}
+  for (const i of veri?.isler ?? []) {
+    const kodlar = i.yonlendir === undefined ? i.hedef.map(([kod]) => kod) : i.yonlendir.anaTurler
+    const grup = kodlar.map((k) => kodGrup.get(k)).find((x) => x !== undefined)
+    if (grup !== undefined) isGrup[i.id] = grup
+  }
+  return { paket, turGrup, isGrup, gruplar: dolu.map((g) => ({ id: g.id, ad: g.ad, n: g.modelSayisi })) }
 }
