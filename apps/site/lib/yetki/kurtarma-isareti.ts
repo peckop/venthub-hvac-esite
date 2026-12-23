@@ -98,6 +98,9 @@ export function kurtarmaIsaretiDogrula(deger: string | undefined, anahtar: Buffe
   const beklenen = imzala(anahtar, `${surum}.${kimlikB64}.${bitisHam}.${nonce}`)
   const gelen = Buffer.from(imzaB64, 'base64url')
   if (gelen.length !== beklenen.length || !timingSafeEqual(gelen, beklenen)) return { gecerli: false, neden: 'imza' }
+  // KANONİK YAZIM: 32 bayt base64url'de 43 karakterdir ve son karakterin alt 2 biti kullanılmaz; o karakter değişince çözülen bayt aynı kalır ve
+  // yukarıdaki karşılaştırma geçer. Çözülen imzayı yeniden yazıp gelen metinle birebir aynı değilse imza sayılmaz (tek geçerli yazım).
+  if (gelen.toString('base64url') !== imzaB64) return { gecerli: false, neden: 'imza' }
 
   if (!/^\d{1,12}$/.test(bitisHam)) return { gecerli: false, neden: 'bicim' }
   const bitisSn = Number(bitisHam)
