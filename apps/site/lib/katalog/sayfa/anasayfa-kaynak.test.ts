@@ -144,13 +144,12 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
     expect(istemciMi(sayfa)).toBe(false)
   })
 
-  it('sayfa yalnız default, revalidate, dynamicParams ve generateStaticParams (telefon varyantı, ALT-375) dışa verir; revalidate 86400 sabitidir', () => {
+  it('sayfa yalnız default ve revalidate dışa verir; revalidate 86400 sabitidir; dynamicParams = false YOK (telefon varyantı, ALT-375)', () => {
     const sayfa = kod('page.tsx')
-    expect(disaAktarimlar(sayfa).sort()).toEqual(['default', 'dynamicParams', 'generateStaticParams', 'revalidate'])
-    // Telefon varyantı parçaları derlemede üretilir; yoksa `dynamicParams = false` yüzünden `/trm` 404 olur (CI e2e'de ölçüldü).
-    expect(sayfa).toMatch(/varyantParcasi\(dil, true\)/)
+    expect(disaAktarimlar(sayfa).sort()).toEqual(['default', 'revalidate'])
     expect(sayfa).toMatch(/^export const revalidate = 86400$/m)
-    expect(sayfa).toMatch(/^export const dynamicParams = false$/m)
+    // `dynamicParams = false` olsaydı proxy'nin içeride yazdığı `/trm` `/enm` (kök düzenin statik listesinde yok) 404 olurdu: CI e2e'de ölçüldü.
+    expect(sayfa).not.toMatch(/^export const dynamicParams\b/m)
   })
 
   it('dinamikleştiren API, fiyat yükleyicisi ve elle adres yok', () => {

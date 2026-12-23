@@ -2,7 +2,7 @@
 import { notFound } from 'next/navigation'
 import { AcilisEkrani } from '@/components/ds/acilis/AcilisEkrani'
 import { acilisMetniDilden } from '@/components/kabuk/dilden-metin'
-import { DILLER, dilMi, type Dil, dilParams, varyantParcasi } from '@/lib/dil'
+import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { kokAdresi } from '@/lib/katalog/sayfa/anasayfa-adres'
 import { anaSayfaMetni, urunKartiMetniDilden } from '@/lib/katalog/sayfa/anasayfa-metin'
 import { BOS_ANA_SAYFA, anaSayfaVerisi, type AnaSayfaVerisi } from '@/lib/katalog/sayfa/anasayfa-yukle'
@@ -28,17 +28,11 @@ import kapakDosyasi from './_gorsel/kapak-genel.webp'
  */
 export const revalidate = 86400
 
-/** Dil dışındaki adres (`/x.png` gibi) statik 404; ilk istekte üretilip önbelleğe yazılmaz (URN-248). */
-export const dynamicParams = false
-
-/**
- * Telefon varyantı (ALT-375): proxy telefon isteğini `/trm` `/enm` olarak yeniden yazar; bu sayfa dört parçanın dördünü de derlemede üretir
- * (`dynamicParams = false` yüzünden üretilmeyen parça 404 olurdu, CI'da ölçüldü). Dışarıdan `/trm` yine 404'tür (`dil-oneki`). Varyantsız
- * sayfalar köklerinin `generateStaticParams`ını (`tr`, `en`) kullanır: iki katı üretim yalnız ana sayfada.
+/*
+ * `dynamicParams = false` BURADA YOK (ALT-375): telefon varyantı parçası (`trm`, `enm`) kök düzenin `generateStaticParams` listesinde
+ * değil (tr, en); `false` iken proxy'nin içeride yazdığı `/trm` 404 olurdu (CI e2e'de ölçüldü: telefon /tr 404). Telefon varyantı ilk
+ * istekte üretilip önbelleğe yazılır (ISR). Dil dışındaki adres (`/x.png`) kök düzende `notFound()` ile 404 alır (önbelleğe girmez, URN-248).
  */
-export function generateStaticParams(): { lang: string }[] {
-  return DILLER.flatMap((dil) => [{ lang: varyantParcasi(dil, false) }, { lang: varyantParcasi(dil, true) }])
-}
 
 /** Genel kapak görseli: prototipin sahne verisindeki ilk ürün fotoğrafı (assets/sahne/grup-fan.png, WebP). Test ortamında içe aktarma düz metindir. */
 const KAPAK_GORSELI = typeof kapakDosyasi === 'string' ? kapakDosyasi : kapakDosyasi.src
