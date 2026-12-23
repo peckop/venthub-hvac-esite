@@ -22,6 +22,7 @@ import { ModelEgri } from './model-egri'
 import { SeriOlcu } from './seri-olcu'
 import { ModelKapagi } from './model-kapak'
 import { BolumSutunu } from './bolum-sutunu'
+import { bosBolumGizleAcik, bosBolumleriSuz } from './bos-bolum-gizle'
 import { ModelSecimSeridi } from './model-secim-seridi'
 import { ModelSes } from './model-ses'
 import { ModelSirada } from './model-sirada'
@@ -141,7 +142,18 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
     { id: bolumKimligi.belge, ad: s['t.belgeler'] },
     { id: bolumKimligi.sss, ad: s['t.sss'] },
   ]
-  const bolumler = adaylar.filter((b): b is { id: string; ad: string } => b !== null)
+  // URN-329: geçiş günü şalteri (tek şalter VENTHUB_YAYIN=canli, URN-313) model sayfasında da verisi olmayan üç bölümü kaldırır. Gövde koşulu ve
+  // bölüm şeridi aynı değerden okur (seri sayfasıyla aynı kalıp): "var mı" burada bir kez hesaplanır; şalter kapalıyken (önizleme) yer tutucu kalır.
+  const bosGizle = bosBolumGizleAcik()
+  const hakkindaVar = veri.aciklama !== null || veri.sinir !== null
+  const olcuVar = veri.olcu !== undefined || veri.olculer.length > 0
+  const sssVar = veri.sss.length > 0
+  const verisiYok = new Set([hakkindaVar ? '' : bolumKimligi.hakkinda, olcuVar ? '' : bolumKimligi.olculer, sssVar ? '' : bolumKimligi.sss].filter((id) => id !== ''))
+  const bolumler = bosBolumleriSuz(
+    adaylar.filter((b): b is { id: string; ad: string } => b !== null),
+    verisiYok,
+    bosGizle,
+  )
 
   const kademeBasligi = doldur(s['ds.kademe-baslik'], { liste: kademeSatirlari.map((r) => s[r.ad].toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en-GB')).join(', ') })
   // Ses tablosu sütun başlıkları (prototip: "en düşük / orta / en yüksek"): katalog kademe adları Min/Orta/Maks sözlükten çevrilir; voltaj kademeleri (4 V…) olduğu gibi kalır.
@@ -228,6 +240,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         />
         <ModelSecimSeridi metin={turBulucuMetni(dil)} donAdresi={urunler} />
         <BolumSutunu>
+        {bosGizle && !hakkindaVar ? null : (
         <section id={bolumKimligi.hakkinda} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
           <SectionHeading baslik={s['t.urun-hakkinda']} />
           {veri.aciklama === null && veri.sinir === null ? <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p> : null}
@@ -243,6 +256,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             </Card>
           )}
         </section>
+        )}
         {teknikVar ? (
           <section id={bolumKimligi.teknik} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
             <SectionHeading baslik={s['t.teknik-ozellikler']} />
@@ -259,10 +273,12 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
                 />
               </>
             )}
-            <div id={bolumKimligi.olculer} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', scrollMarginTop: 'var(--capa-pay)' }}>
-              <SectionHeading seviye={3} baslik={s['ds.olculer']} alt={olcuNotu} />
-              {olcuGovdesi}
-            </div>
+            {bosGizle && !olcuVar ? null : (
+              <div id={bolumKimligi.olculer} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', scrollMarginTop: 'var(--capa-pay)' }}>
+                <SectionHeading seviye={3} baslik={s['ds.olculer']} alt={olcuNotu} />
+                {olcuGovdesi}
+              </div>
+            )}
             {veri.teknik.map((g) => (
               <div key={g.kod} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
                 <SectionHeading seviye={3} baslik={g.ad} />
@@ -271,7 +287,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             ))}
           </section>
         ) : null}
-        {teknikVar ? null : (
+        {teknikVar || (bosGizle && !olcuVar) ? null : (
           <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
             <SectionHeading baslik={s['ds.olculer']} alt={olcuNotu} />
             {olcuGovdesi}
@@ -356,11 +372,13 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             </div>
           </Card>
         </section>
-        {veri.sss.length === 0 ? (
-          <section id={bolumKimligi.sss} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
-            <SectionHeading baslik={s['ds.sss-b']} />
-            <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p>
-          </section>
+        {!sssVar ? (
+          bosGizle ? null : (
+            <section id={bolumKimligi.sss} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+              <SectionHeading baslik={s['ds.sss-b']} />
+              <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p>
+            </section>
+          )
         ) : (
           <section id={bolumKimligi.sss} data-bolum="" style={BOLUM_STILI}>
             <FAQ baslik={s['ds.sss-b']} sorular={veri.sss.map((q) => ({ soru: q.soru, cevap: q.cevap }))} tekAcik dil={yerelDil} />
