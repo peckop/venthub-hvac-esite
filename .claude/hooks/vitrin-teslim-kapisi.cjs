@@ -14,6 +14,7 @@
  * değildir ama canlı test o 404'ü "bilinen" sayıp yeşil kalır. Liste origin/master'dan (git yoksa diskten) okunur; dosya yoksa bu kural
  * susar, varsa ve okunamıyorsa URN/vitrin kartını reddeder. `kanit-muaf` geçer, `karar-verildi` bu kuralda GEÇMEZ.
  * KABUL (ARC-424, OPS-786): `vitrin-sayfa` etiketli kart ayrıca KABUL NOTU "KABUL: fark 0" ve `Şartname: <ÖN EK>-<sayı>` bağı olmadan Done olamaz; `kanit-muaf` geçer, `karar-verildi` geçmez.
+ * KABUL notu ayrıca (ALT-393): altı hâli sayar (1366, 375, dolu, boş, oturumsuz, oturumlu; "ölçülmedi" geçmez), "bilinçli"/"peşinden gidilmez" için Recep onaylı OPS kart numarası ister, prototip dosya yolunu ister.
  * Vana: VENTHUB_VITRIN_KAPI_KAPAT=1. Salt okur; settings.json kaydı OPS'ta.
  */
 const fs = require('node:fs')
@@ -106,6 +107,40 @@ const KABUL_NEDEN =
   'Yol: şartname kartını yaz (cetvel docs/standards/yeni-site-sayfa-yapim-standard.md, S13), kartın açıklamasına ya da bir nota `Şartname: <ÖN EK>-<sayı>` satırı koy; ' +
   'tek yan yana ölçümden (S12: 1366 + 375, şartname satırı başına, ölçümü TASARIM yazar) sonra karta NOT olarak `KABUL: fark 0` yaz (bilinçli farklar hariç); sonra taşı. İstisna için OPS `kanit-muaf` verir.'
 
+// ALT-393 (Hesabım dersi, 23 Ara): oturumlu hâl hiç ölçülmeden ve prototipten farkı "bilinçli" sayılarak sayfa kapandı. KABUL notu artık
+// (1) altı hâli tek tek sayar: `1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: eşit` (sayfada olmayan hâl "yok" yazılır;
+//     "ölçülmedi"/"ölçülemedi" ya da boş değer ret sebebidir), (2) "bilinçli"/"peşinden gidilmez" geçiyorsa aynı notta Recep onaylı OPS kart numarası taşır,
+// (3) prototip dosya yolunu (`.../vitrin/templates/<sayfa>.html`) yazar.
+const HALLER = [
+  ['1366', '1366'],
+  ['375', '375'],
+  ['dolu', 'dolu'],
+  ['boş', 'bo[sş]'],
+  ['oturumsuz', 'oturumsuz'],
+  ['oturumlu', 'oturumlu'],
+]
+const OLCULMEDI = /[oö]l[cç][uü]l(?:me|eme)di/i
+const BILINCLI = /bilin[cç]li|pe[sş]inden gidilmez/i
+const BILINCLI_ISTISNA = /bilin[cç]li\s+fark(?:lar)?\s+(?:yok|hari[cç])/gi
+const PROTOTIP_YOLU = /vitrin\/templates\/[^\s"'`)]+\.html?\b/i
+
+/** KABUL notu → eksik parça adları (boş dizi = tam). */
+function kabulNotuEksikleri(not) {
+  const eksik = []
+  const kotu = []
+  for (const [ad, desen] of HALLER) {
+    const m = new RegExp(`(?<![\\p{L}\\d])(?:${desen})[ \\t]*[:=][ \\t]*([^\\n·;|]*)`, 'iu').exec(not)
+    const deger = m ? m[1].trim() : ''
+    if (!m || deger === '' || OLCULMEDI.test(deger)) kotu.push(ad)
+  }
+  if (kotu.length) eksik.push(`KABUL notu şu hâlleri ölçülü saymıyor (sayfada olmayan hâl "yok" yazılır; "ölçülmedi"/"ölçülemedi" geçmez): ${kotu.join(', ')} (biçim \`1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: eşit\`)`)
+  if (BILINCLI.test(not.replace(BILINCLI_ISTISNA, '')) && !(/OPS-\d+/.test(not) && /Recep/i.test(not) && /onay/i.test(not))) {
+    eksik.push('KABUL notunda "bilinçli"/"peşinden gidilmez" var ama aynı notta Recep onaylı OPS kart numarası yok (`OPS-<sayı> (Recep onayı)`)')
+  }
+  if (!PROTOTIP_YOLU.test(not)) eksik.push('KABUL notunda prototip dosya yolu yok (`C:/tmp/ops653/site/vitrin/templates/<sayfa>.dc.html`)')
+  return eksik
+}
+
 /** @returns {string} red metni ya da '' (yalnız `vitrin-sayfa` etiketli kart; kanit-muaf geçer, karar-verildi bu kuralda GEÇMEZ) */
 function kabulReddi(kart) {
   if (!kart || zatenDone(kart)) return ''
@@ -113,7 +148,9 @@ function kabulReddi(kart) {
   if (!etiketler.includes(ETIKET) || etiketler.includes('kanit-muaf')) return ''
   const notlar = (kart.notlar || []).map((n) => String(n || ''))
   const eksik = []
-  if (!notlar.some((n) => KABUL_KALIBI.test(n))) eksik.push('"KABUL: fark 0" notu yok')
+  const adaylar = notlar.filter((n) => KABUL_KALIBI.test(n))
+  if (adaylar.length === 0) eksik.push('"KABUL: fark 0" notu yok')
+  else if (!adaylar.some((n) => kabulNotuEksikleri(n).length === 0)) eksik.push(...kabulNotuEksikleri(adaylar[adaylar.length - 1]))
   if (![kart.aciklama, ...notlar].some((m) => SARTNAME_KALIBI.test(String(m || '')))) eksik.push('şartname kart bağı yok (`Şartname: <ÖN EK>-<sayı>` satırı)')
   return eksik.length ? KABUL_NEDEN.replace('{EKSIK}', eksik.join(' ve ')) : ''
 }

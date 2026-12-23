@@ -60,7 +60,7 @@ describe('INV-KANCA-VITRIN-1', () => {
     const db = path.join(dizin, 'k.sqlite')
     const d = new DatabaseSync(db)
     d.exec('create table kanban_boards (payload text)')
-    d.prepare('insert into kanban_boards values (?)').run(JSON.stringify({ tasks: [{ id: 'abc12345', labels: ['vitrin-sayfa'], description: 'Şartname: TSR-149', notes: [{ content: 'KABUL: fark 0' }] }] }))
+    d.prepare('insert into kanban_boards values (?)').run(JSON.stringify({ tasks: [{ id: 'abc12345', labels: ['vitrin-sayfa'], description: 'Şartname: TSR-149', notes: [{ content: 'KABUL: fark 0\n1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: eşit\nC:/tmp/ops653/site/vitrin/templates/hesap/Hesap.dc.html' }] }] }))
     d.close()
     fs.mkdirSync(path.join(dizin, '.github', 'workflows'), { recursive: true })
     fs.writeFileSync(path.join(dizin, '.github', 'workflows', 'yeni-site-canli.yml'), '')
@@ -146,13 +146,15 @@ describe('INV-KANCA-VITRIN-2 · bekleyen menü listesindeki kart Done olamaz (AL
 })
 
 describe('INV-KANCA-VITRIN-3 · vitrin-sayfa kartı Done için KABUL notu + şartname bağı (ARC-424, OPS-786)', () => {
-  const KABUL = 'Ölçüm: 1366+375\nKABUL: fark 0 (bilinçli farklar hariç)'
+  const OLCUM = '1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: eşit'
+  const PROTO = 'Prototip: C:/tmp/ops653/site/vitrin/templates/hesap/Hesap.dc.html'
+  const KABUL = `KABUL: fark 0 (bilinçli farklar hariç)\n${OLCUM}\n${PROTO}`
   const BAG = 'Şartname: TSR-149, satırlar: 1-40'
   const k3 = (ek: Record<string, unknown> = {}) => ({ etiketler: ['vitrin-sayfa'], aciklama: BAG, notlar: [KABUL], ...ek })
 
   it('KABUL notu ve şartname bağı varsa geçer; bağ açıklamada ya da notta olabilir', () => {
     expect(k.kabulReddi(k3())).toBe('')
-    for (const not of ['KABUL: fark 0', 'KABUL: fark 0.', 'KABUL: fark 0, bilinçli farklar hariç', 'KABUL: fark 0 (bilinçli farklar hariç)']) expect(k.kabulReddi(k3({ notlar: [not] })), not).toBe('')
+    for (const not of ['KABUL: fark 0', 'KABUL: fark 0.', 'KABUL: fark 0, bilinçli farklar hariç', 'KABUL: fark 0 (bilinçli farklar hariç)']) expect(k.kabulReddi(k3({ notlar: [`${not}\n${OLCUM}\n${PROTO}`] })), not).toBe('')
     expect(k.kabulReddi(k3({ aciklama: '', notlar: [KABUL, BAG] }))).toBe('')
     expect(k.kabulReddi(k3({ aciklama: 'Sartname: URN-251' }))).toBe('')
   })
@@ -208,6 +210,58 @@ describe('INV-KANCA-VITRIN-3 · vitrin-sayfa kartı Done için KABUL notu + şar
     }
     expect(kos({ description: 'yok', notes: [] })).toContain('OPS-786')
     expect(kos({ description: BAG, notes: [{ content: KABUL }] })).toBe('')
+    // ALT-393: altı hâl ve prototip yolu olmayan eski biçim KABUL notu artık geçmez
+    expect(kos({ description: BAG, notes: [{ content: 'KABUL: fark 0 (bilinçli farklar hariç)' }] })).toContain('OPS-786')
     fs.rmSync(dizin, { recursive: true, force: true })
+  })
+
+  // ALT-393 (Hesabım dersi, 23 Ara): altı hâl, "bilinçli" kaçışı ve prototip yolu. Her ret için kırmızı örnek, ardından geçen örnek.
+  describe('INV-KANCA-VITRIN-4 · KABUL notu altı hâli sayar, "bilinçli" Recep onaylı OPS kartı ister, prototip yolunu yazar', () => {
+    const kabul = (...satirlar: string[]) => k3({ notlar: [['KABUL: fark 0', ...satirlar].join('\n')] })
+
+    it('geçen örnek: altı hâl + prototip yolu; sayfada olmayan hâl "yok" yazılır', () => {
+      expect(k.kabulReddi(kabul(OLCUM, PROTO))).toBe('')
+      expect(k.kabulReddi(kabul('1366: eşit; 375: eşit; dolu: eşit; bos: eşit; oturumsuz: yok; oturumlu: yok', PROTO))).toBe('')
+      expect(k.kabulReddi(kabul('1366=eşit | 375=eşit | dolu=eşit | boş=eşit | oturumsuz=yok | oturumlu=eşit', 'https://onizleme.venthub.com.tr/vitrin/templates/hesap/Hesap.dc.html'))).toBe('')
+    })
+
+    it('1) bir hâl eksikse ya da "ölçülmedi"/"ölçülemedi" ise reddeder, eksik hâl adıyla', () => {
+      const eksik = k.kabulReddi(kabul('1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok', PROTO))
+      expect(eksik).toMatch(/\): oturumlu \(biçim/)
+      for (const deger of ['ölçülmedi', 'Ölçülemedi', 'olculmedi', 'olculemedi', '']) {
+        const not = `1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: ${deger}`
+        expect(k.kabulReddi(kabul(not, PROTO)), deger).toMatch(/\): oturumlu \(biçim/)
+      }
+      expect(k.kabulReddi(kabul('Ölçüm: 1366+375', PROTO))).toContain('1366, 375, dolu, boş, oturumsuz, oturumlu')
+      // etiket başka sayının içinde geçmez: 21366 "1366" yerine sayılmaz
+      expect(k.kabulReddi(kabul('21366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: eşit', PROTO))).toMatch(/\): 1366 \(biçim/)
+    })
+
+    it('2) "bilinçli" ya da "peşinden gidilmez" Recep onaylı OPS kart numarası olmadan reddedilir; numarayla geçer', () => {
+      for (const soz of ['oturumlu: bilinçli fark', 'oturumlu: eşit · peşinden gidilmez', 'Bilinçli: kabul edildi', 'pesinden gidilmez']) {
+        expect(k.kabulReddi(kabul(OLCUM, soz, PROTO)), soz).toContain('Recep onaylı OPS kart numarası')
+      }
+      expect(k.kabulReddi(kabul(OLCUM, 'bilinçli fark: menü sırası (OPS-801, Recep onayı)', PROTO))).toBe('')
+      // numara tek başına yetmez: Recep onayı da yazılmalı
+      expect(k.kabulReddi(kabul(OLCUM, 'bilinçli fark: menü sırası (OPS-801)', PROTO))).toContain('Recep onaylı OPS kart numarası')
+      // "bilinçli fark yok" kaçış sayılmaz
+      expect(k.kabulReddi(kabul(OLCUM, 'bilinçli fark yok', PROTO))).toBe('')
+    })
+
+    it('3) prototip dosya yolu yoksa reddeder; yalnız sayfa adı ya da kök klasör yolu yetmez', () => {
+      expect(k.kabulReddi(kabul(OLCUM))).toContain('prototip dosya yolu yok')
+      expect(k.kabulReddi(kabul(OLCUM, 'Prototip: Hesap.dc.html'))).toContain('prototip dosya yolu yok')
+      expect(k.kabulReddi(kabul(OLCUM, 'Prototip: C:/tmp/ops653/site/vitrin/templates/'))).toContain('prototip dosya yolu yok')
+    })
+
+    it('üç ret birlikte yazılır; kanit-muaf geçer, done kart ilgilenmez; eksiksiz bir KABUL notu yeter', () => {
+      const hepsi = k.kabulReddi(k3({ notlar: ['KABUL: fark 0 (bilinçli)'] }))
+      expect(hepsi).toContain('ölçülü saymıyor')
+      expect(hepsi).toContain('Recep onaylı OPS kart numarası')
+      expect(hepsi).toContain('prototip dosya yolu yok')
+      expect(k.kabulReddi(k3({ etiketler: ['vitrin-sayfa', 'kanit-muaf'], notlar: ['KABUL: fark 0'] }))).toBe('')
+      expect(k.kabulReddi(k3({ kolon: 'done', notlar: ['KABUL: fark 0'] }))).toBe('')
+      expect(k.kabulReddi(k3({ notlar: ['KABUL: fark 0', KABUL] }))).toBe('')
+    })
   })
 })
