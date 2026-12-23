@@ -49,6 +49,7 @@ export interface ModelKapagiProps {
   metin: Record<string, string>
   /** Güven satırı sözcükleri (sözlükten, sunucuda doldurulmuş). `garanti`: süre doğrulanmadıysa "Garanti süresi: —" (MD-22). */
   guvenMetni: { garanti: string | null; stok: string; stokMesaji: string; /** WhatsApp numarası yokken stok sorusunun gideceği yer (iletişim sayfası konu formu, MD-22); numara uydurulmaz. */ stokYedekHref?: string }
+  /** "Bize ulaşın" paneline giden hazır konu cümlesi (WhatsApp metni ve e-posta konusu; `ds.urun-hizli-iletisim`, sunucuda doldurulmuş). */
   urunKonusu: string
   /** Çap seçicisi etiketi ("Çap (mm)"). */
   capEtiketi: string

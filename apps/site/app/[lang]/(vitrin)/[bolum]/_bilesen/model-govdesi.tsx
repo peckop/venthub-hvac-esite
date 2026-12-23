@@ -275,7 +275,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           bolumler={bolumler}
           metin={kapakMetni(dil)}
           guvenMetni={{ garanti: garantiMetni, stok: s['ds.guven-stok-sor'], stokMesaji, ...(iletisimAdresi === null ? {} : { stokYedekHref: `${iletisimAdresi}#il-konu` }) }}
-          urunKonusu={veri.ad}
+          urunKonusu={doldur(s['ds.urun-hizli-iletisim'], { ad: veri.ad })}
           capEtiketi={s['ds.cap-mm']}
           motorEtiketi={s['t.motor-3']}
         />
