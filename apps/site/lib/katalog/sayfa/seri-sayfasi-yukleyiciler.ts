@@ -9,6 +9,7 @@ import {
   seriEgriKademeleriYukle,
   seriGorselYollariYukle,
   seriSesKademeleriYukle,
+  ustAileIcerikYukle,
   ustAileKimlikleYukle,
   ustAileSerileriYukle,
 } from '@/lib/services/katalog/yukleyici'
@@ -31,9 +32,9 @@ export const SERI_YUKLEYICILERI: SeriYukleyicileri = {
   seriler: () => markaSerileriYukle(),
   ustAileSerileri: (id) => ustAileSerileriYukle(id),
   ustAile: (id) => ustAileKimlikleYukle(id),
-  // `katalog_ust_aile.icerik` kolonu migration'la gelir (OPS-825, KTL-224); aile sayfasındaki `icerik` yükleyicisiyle aynı bekleyiş: o zamana dek
-  // katalog sayfası verisi yoktur ve "Katalog modu" düğmesi çizilmez. Kolon gelince iki yükleyici AYNI okumaya bağlanır (ayrı küçük PR).
-  ustAileIcerik: () => Promise.resolve(null),
+  // `katalog_ust_aile.icerik` (KTL-224, URN-333): aile sayfasındaki `icerik` yükleyicisiyle AYNI önbellekli okuma. Kolon boşsa katalog sayfası verisi
+  // yoktur ve "Katalog modu" düğmesi çizilmez; dolu olsa da seri kodu `katalogModu.sayfa` içinde değilse çizilmez (seriSayfasi).
+  ustAileIcerik: (ustAileId) => ustAileIcerikYukle(ustAileId),
   fotografliModeller: () => fotografliModellerYukle(),
   seriGorselYollari: () => seriGorselYollariYukle(),
   modelGorselleri: (id) => modelGorselleriYukle(id),
