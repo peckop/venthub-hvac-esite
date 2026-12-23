@@ -63,6 +63,6 @@ export function TurKapak({ ad, altSatir, seriAlt, ozet, kapakFoto, dil, metin }:
   return mobil ? (
     <PageCover seviye="urun-turu" baslik={ad} altSatir={seriAlt} ozet={ozet} fotoBoy="kapak" fotoTaraf="sag" foto={{ src: kapakFoto, alt: ad }} mobil metin={metin} dil={dil} />
   ) : (
-    <PageTitle baslik={ad} alt={altSatir} />
+    <PageTitle baslik={ad} alt={altSatir} style={{ marginTop: 'var(--bosluk-4)' }} /> /* TR (TSR-204, 1366): prototipte içerik sütunu satırı 4 px üst dolgulu; ağaç üstte kalır, başlık ve altı 4 px aşağıda (h1 y 228,8) */
   )
 }
