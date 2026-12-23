@@ -52,10 +52,13 @@ const KOD_UST_SINIRI = 2048
  * Gerçek bir kod değişimi (Auth `/token` çağrısı) denenebilir mi: `code` var ve sınır içinde, `error`/`error_code` yok VE istekte PKCE
  * doğrulayıcı çerezi var. Route paylaşımlı Auth kotasını YALNIZ bu doğruysa tüketir; boş/bozuk istek kotayı yakamaz.
  */
-export function kodDegisimiDenenebilir(sorgu: URLSearchParams, cerezAdlari: readonly string[]): boolean {
+export function kodDegisimiDenenebilir(sorgu: URLSearchParams, cerezAdlari: readonly string[], oturumAnahtari: string | null): boolean {
   const kod = sorgu.get('code')
   if (sorgu.has('error') || sorgu.has('error_code') || kod === null || kod === '' || kod.length > KOD_UST_SINIRI) return false
-  return cerezAdlari.some((ad) => ad.endsWith('-code-verifier'))
+  if (oturumAnahtari === null) return false
+  // Tam ad: projenin oturum çerez anahtarı + (`-flow-<kimlik>`) + `-code-verifier`. Çerez SAHTELENEBİLİR (kalan sınır: yalnız IP başına
+  // 20 ve callback'e özel site tavanı 60 kod değişimi; oturum yenileme kovası etkilenmez).
+  return cerezAdlari.some((ad) => ad.startsWith(oturumAnahtari) && ad.endsWith('-code-verifier'))
 }
 
 export function callbackDili(sorgu: URLSearchParams): 'tr' | 'en' {

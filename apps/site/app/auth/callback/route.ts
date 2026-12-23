@@ -6,6 +6,7 @@ import { supabaseAuthIstemcisi } from '@/lib/supabase/auth-istemcisi'
 import { callbackIsle, kodDegisimiDenenebilir } from '@/lib/yetki/callback'
 import { KURTARMA_CEREZ_ADI } from '@/lib/yetki/kurtarma-isareti'
 import { oranSiniri } from '@/lib/yetki/oran-siniri'
+import { oturumCerezAnahtari } from '@/lib/yetki/oturum-cerezi'
 
 /**
  * `GET /auth/callback` (dilsiz kök route handler; ALT-371 aşama 2b, plan §4). `proxy.ts` matcher'ı bu adresi dışlar
@@ -41,7 +42,7 @@ export async function GET(istek: Request): Promise<Response> {
   // Kota YALNIZ gerçek bir kod değişimi denenecekse tüketilir (kod + PKCE doğrulayıcı çerezi var); boş/bozuk istek kotayı yakamaz.
   // Site geneli tavan YALNIZ kod değişimlerinindir (yenileme kovasından ayrı): callback trafiği oturum yenilemeyi kilitleyemez.
   if (
-    kodDegisimiDenenebilir(adres.searchParams, cerezler.getAll().map((c) => c.name)) &&
+    kodDegisimiDenenebilir(adres.searchParams, cerezler.getAll().map((c) => c.name), oturumCerezAnahtari(process.env.NEXT_PUBLIC_SUPABASE_URL)) &&
     oranSiniri(CALLBACK_SINIRI, istek.headers).izin &&
     oranSiniri(CALLBACK_GENEL_SINIRI, GENEL_ANAHTAR_BASLIKLARI).izin
   ) {
