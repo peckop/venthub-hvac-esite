@@ -730,6 +730,24 @@ describe('SeriGovdesi', () => {
     expect(document.querySelector('#k-aksesuar')?.hasAttribute('data-yer-tutucu')).toBe(true)
   })
 
+  it('URN-354: kesit çiziliyorsa "Yapı…" bloğu Ayrıntılar\'da tekrarlanmaz; kesit yoksa blok durur (prototip Aile.dc.html:144)', () => {
+    const ham = {
+      bloklar: [
+        { baslik: { tr: 'Yapı ve bileşenler', en: 'Structure' }, ogeler: [{ b: { tr: 'Motor', en: 'Motor' }, t: { tr: 'Dış rotorlu.', en: 'External rotor.' } }] },
+        { baslik: { tr: 'Montaj ve bakım', en: 'Installation' }, ogeler: [{ b: { tr: 'Montaj', en: 'Install' }, t: { tr: 'Kanala bağlanır.', en: 'Duct.' } }] },
+      ],
+      kesit: { baslik: { tr: 'Yapı kesiti', en: 'Cutaway' }, gorsel: 'https://medya.example/yapi.png', alt: { tr: 'Kesit', en: 'Cutaway' }, isaretler: [{ x: 10, y: 20, ad: { tr: 'Motor yuvası', en: 'Motor' } }] },
+    }
+    ciz(false, { ...VERI, kayit: seriKaydiOku(ham, 'tr') })
+    expect(screen.queryByText('Yapı ve bileşenler')).toBeNull()
+    expect(screen.getByText('Montaj ve bakım')).toBeTruthy()
+    cleanup()
+    const { kesit: _kesit, ...kesitsiz } = ham
+    void _kesit
+    ciz(false, { ...VERI, kayit: seriKaydiOku(kesitsiz, 'tr') })
+    expect(screen.getByText('Yapı ve bileşenler')).toBeTruthy()
+  })
+
   it('"bütün N seri" kartı yalnız türdeki seri sayısı - 1, gösterilen öteki serilerden çoksa çizilir (SR-91)', () => {
     ciz(false, { ...VERI, tur: { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', seriSayisi: 2, otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/kanal-tipi-fanlar' }] } })
     expect(screen.queryByRole('button', { name: /bütün/ })).toBeNull()
