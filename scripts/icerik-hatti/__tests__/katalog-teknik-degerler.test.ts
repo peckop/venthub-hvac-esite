@@ -29,6 +29,43 @@ describe('katalog-teknik-degerler (OPS-832, KTL-231 dalga 1)', () => {
     expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('832')
   })
 
+  it('kaynak ifadesi: her değerin dosya+sayfa+alıntısı var ve değer alıntıda geçiyor (elle okuma kapısı)', () => {
+    const kay = (JSON.parse(readFileSync(join(__dirname, '..', 'veri', 'katalog-teknik-degerler-kaynak.json'), 'utf8')) as { kaynak: Record<string, Record<string, { kaynak: string; alinti: string }>> }).kaynak
+    const sayi = (v: unknown) => String(v).replace(/\./g, '[.,]')
+    const var_ = (q: string, v: unknown) => new RegExp(`(^|[^\\d.,])${sayi(v)}0?(?![\\d])`).test(q.replace(/(\d),(\d)/g, '$1.$2').replace(/\./g, '.')) || new RegExp(`(^|[^\\d])${sayi(v)}0?(?![\\d])`).test(q)
+    const hatalar: string[] = []
+    for (const [sku, a] of p) {
+      expect(Object.keys(kay[sku] ?? {}).sort(), sku).toEqual(Object.keys(a).sort())
+      for (const [k, v] of Object.entries(a)) {
+        const { kaynak, alinti } = kay[sku][k]
+        const q = alinti.replace(/\s+/g, ' ')
+        let ok: boolean
+        if (!/\.pdf s\.\d+$/.test(kaynak) || q.length < 8) { hatalar.push(`${sku} ${k}: kaynak/alıntı biçimi`); continue }
+        switch (k) {
+          case 'phase': ok = v === '1' ? /monofase|single[- ]phase|mono[- ]?phase|tek faz|\b1\s*~|1\s*ph\b/i.test(q) : /trifase|three[- ]phase|3[- ]phase|üç faz|\b3\s*~|3\s*ph\b/i.test(q); break
+          case 'ip_rating': ok = new RegExp(`IP\\s?${String(v).replace(/^IP\s?/, '')}`, 'i').test(q); break
+          case 'electrical_protection_class': ok = new RegExp(`(class|classe|sınıf|klasse|isolation)[^.]{0,40}?\\b${String(v).split(' ')[1]}\\b`, 'i').test(q); break
+          case 'frequency_hz': ok = /50\s*Hz|V\s*~\s*50|50\s*\/\s*60/i.test(q); break
+          case 'motor_poles': ok = new RegExp(`(^|[^\\d.,])${v}(?![\\d.,])`).test(q) || /pole|poli|kutup/i.test(q); break
+          case 'permissible_motor_power_w': ok = var_(q, Number(v) / 1000) || var_(q, v); break
+          default: ok = var_(q, v)
+        }
+        if (!ok) hatalar.push(`${sku} ${k}=${v}: değer alıntıda yok (${q.slice(0, 80)})`)
+        // satır değerlerinde alıntı modelin kodunu da taşır
+        if (['absorbed_current_a', 'weight_kg', 'diameter_mm', 'blade_diameter_mm', 'permissible_motor_power_w', 'motor_poles'].includes(k) && !q.toUpperCase().includes(sku.slice(4))) hatalar.push(`${sku} ${k}: alıntıda model kodu yok`)
+      }
+    }
+    expect(hatalar.slice(0, 20)).toEqual([])
+  })
+
+  it('akım kuralı: absorbed_current_a modelin voltage_v gerilimindeki akımdır (iki gerilimli satırda ikinci değer)', () => {
+    expect(p.get('AVE-30100')).toMatchObject({ absorbed_current_a: 0.71, voltage_v: 400 })
+    expect(p.get('SEA-51151000')).toMatchObject({ absorbed_current_a: 0.7 })
+    expect(p.get('AVE-30101')).toMatchObject({ absorbed_current_a: 0.55 })
+    // voltage_v'si paketten de canlıdan da gelmeyen modelde akım yazılmaz
+    for (const s of ['VRT-40356', 'VRT-40556', 'VRT-40756']) expect(p.get(s) ?? {}).not.toHaveProperty('absorbed_current_a')
+  })
+
   it('besleme kuralı: aralık min/max, tek sayı voltage_v, Δ/Y çifti 400+230; 50/60 Hz yazılmaz; VRT-41228..41231 pakette yok', () => {
     expect(p.get('VRT-42207')).toMatchObject({ min_voltage_v: 220, max_voltage_v: 240, phase: '1', frequency_hz: 50 })
     expect(p.get('VRT-42100')).toMatchObject({ voltage_v: 230, phase: '1', frequency_hz: 50 })

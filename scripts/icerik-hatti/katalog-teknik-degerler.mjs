@@ -9,11 +9,11 @@
  * yazılırsa yazılsın birbirinin önceki değer kilidini düşürmez). blade_diameter_mm yalnız ≥ 100 mm (prototipte 100 altı değerler inç/cm/model numarasıdır; 39 model yazılmaz).
  * Besleme kuralı (OPS): aralık → min/max_voltage_v; tek sayı → voltage_v; Δ/Y çifti → voltage_v 400 + voltage_alt_v 230 (400/690 çiftinde alt 690); frekans tek sayı ise yazılır, "50/60 Hz" yazılmaz.
  * Pakete yalnız kaynağı makineyle eşleşen değer girer: model kodu ile aynı tablo satırı/metin parçası ya da aynı sayfa (ortak seri değerleri için); kaynak sayfası
- * `veri/katalog-teknik-degerler-kaynak.json` içindedir (özete girmez). Veri: `veri/katalog-teknik-degerler.json` ({ satirlar: { <sku>: { <anahtar>: <değer> } } }).
+ * `veri/katalog-teknik-degerler-kaynak.json` içindedir: her değer için dosya, sayfa ve KAYNAK İFADESİ (alıntı); testte değer alıntıda aranır (özete girmez). Akım kuralı: absorbed_current_a modelin voltage_v'sindeki gerilimin akımıdır ("230/400 V · a/b A" satırında voltage_v 400 ise b); voltage_v'si olmayan modelde yazılmaz. Veri: `veri/katalog-teknik-degerler.json` ({ satirlar: { <sku>: { <anahtar>: <değer> } } }).
  * Yazılan tek kolon `teknik` (jsonb); canlı teknik nesnesinin geri kalanı birebir korunur. UnoPIM'e yazım YOK.
  *
  * OPS-ONAY-NO: 832
- * OPS-ONAY-MANIFEST-SHA256: 32beb55567fcf4b4dc36cb3d6ffebd4995bdde1f792c253d542e94ee8ee1f244
+ * OPS-ONAY-MANIFEST-SHA256: 46f8f7b1cb976777c8ea2494e2e4150969ef4d6496111390ea8c8091130ae775
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (p_tablo katalog_model, anahtar sku, P kolonu teknik). Varsayılan KURU KOŞU.
  * Yazım: `--yaz --beklenen-ozet <sha256>` + `_ops-onay.mjs` onayı (yalnız OPS penceresinde, Recep "yaz" dedikten sonra). Özet, veri dosyasının (LF'ye normalize) sha256'sıdır.
