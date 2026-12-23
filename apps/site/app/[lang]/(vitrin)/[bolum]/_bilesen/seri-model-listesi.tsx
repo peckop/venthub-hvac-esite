@@ -24,11 +24,18 @@ export interface SeriModelListesiProps {
   sutunlar: readonly string[]
   suzgecler: readonly FiltreGrubu[]
   metin: Record<string, string>
+  /** Seri sayfasında serinin görünen adı: satır alt satırında kodun ve motorun yanında yazılır (SR-39…50, prototip `ModelRow` seri alanı). Aile sayfasında her modelin serisi `suz.seri`'den gelir. */
+  seriAdi?: string
 }
 
 type Secili = Record<string, Array<string | number>>
 
-export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, metin }: SeriModelListesiProps) {
+const seriAlani = (suzSeri: string | number | undefined, yedek: string | undefined): { seri?: string } => {
+  const seri = typeof suzSeri === 'string' ? suzSeri : yedek
+  return seri === undefined ? {} : { seri }
+}
+
+export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, metin, seriAdi }: SeriModelListesiProps) {
   const mobil = React.useContext(OlcuBaglam)
   // Çalışma noktası (SR-37): "Fan performansı" bölümündeki debi ve basınç; sağlayıcı yoksa süzme yok.
   const baglam = useSeriIhtiyac()
@@ -59,6 +66,8 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
   const urunler: ModelListUrun[] = modeller.map((m) => ({
     sku: m.sku,
     ad: m.ad,
+    // Prototip ModelRow: alt satırda seri adı (seri sayfasında serinin kendisi, aile sayfasında modelin serisi).
+    ...seriAlani(m.suz['seri'], seriAdi),
     degerler: m.degerler.map((d) => ({ v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }) })),
     suz: m.suz,
     ...(m.href === undefined ? {} : { href: m.href }),
@@ -90,7 +99,7 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
         sayfaBoyutu={24}
         kip="teklif"
         {...(ihtiyac === undefined ? {} : { ihtiyac, onIhtiyacTemizle: () => baglam?.koy({ debi: null, basinc: null }) })}
-        seriGoster={false}
+        seriGoster
         {...(ekle === undefined ? {} : { onEkle })}
         mobil={mobil}
         metin={metin}

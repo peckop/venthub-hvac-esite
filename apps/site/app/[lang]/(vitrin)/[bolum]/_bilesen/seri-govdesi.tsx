@@ -182,6 +182,7 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
           sutunlar={sutunlar}
           suzgecler={veri.suzgecler}
           metin={seriListeMetni(dil)}
+          seriAdi={gorunenAd}
         />
         {/* Prototipin sayfa sırası (SR-16): Modeller, Hangisi, Kesit, Ses, Fan performansı, Ölçüler, Aksesuar, Ayrıntılar, SSS. Veri yoksa yer tutucu. */}
         <BolumYerTutucu id="k-hangisi" baslik={m.hangisi} {...yerTutucu}>

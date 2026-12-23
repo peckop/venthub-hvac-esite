@@ -548,6 +548,26 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(document.body.textContent).not.toContain('40,3')
   })
 
+  it('MD-30/31: "Hızlara göre" tablosu sütun başlıkları da en düşük / orta / en yüksek (ses tablosuyla aynı sözcük); çizim varsa ölçü notu "harfler yandaki çizimde", yoksa "mm cinsinden"', () => {
+    const kademe = (ad: string, debi: string) => ({ ad, debi, basinc: '88,3', guc: '11', akim: '0,09', devir: '1.455' })
+    ciz({ ...VERI, kademeTablosu: [kademe('Min', '150'), kademe('Orta', '200'), kademe('Maks', '260')] })
+    const teknik = document.getElementById('k-teknik')
+    if (teknik === null) throw new Error('k-teknik bölümü yok')
+    expect(within(teknik).getAllByText('en düşük').length).toBeGreaterThan(0)
+    expect(within(teknik).getAllByText('en yüksek').length).toBeGreaterThan(0)
+    expect(within(teknik).queryByText('Maks')).toBeNull()
+    expect(teknik.textContent).toContain('Ölçüler mm cinsinden')
+    cleanup()
+    const olcu = {
+      harf: ['A'],
+      birim: 'mm',
+      modeller: [{ kod: 'VRT-17160', degerler: { A: 252 } }],
+      cizimler: [{ src: 'https://medya.example/olcu/a.png', modeller: ['VRT-17160'] }],
+    }
+    ciz({ ...VERI, olcu })
+    expect(document.getElementById('k-teknik')?.textContent).toContain('Ölçüler mm; harfler yandaki çizimde')
+  })
+
   it('Ses tablosu sütun başlıkları: katalog kademe adları Min/Orta/Maks sözlükten (en düşük / orta / en yüksek); voltaj kademeleri aynen kalır', () => {
     const ses = VERI.ses
     if (ses === null) throw new Error('fikstür')
