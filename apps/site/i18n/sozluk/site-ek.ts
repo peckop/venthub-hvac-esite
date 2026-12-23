@@ -154,6 +154,11 @@ export const trEk = {
   'auth.kayit-gonderildi': 'Doğrulama e-postası gönderildi. E-postadaki bağlantıyı açarak kaydınızı tamamlayın.',
   'auth.unuttum-ac': 'Hesabınızın e-posta adresini yazın; şifre yenileme bağlantısını gönderelim.',
   'auth.unuttum-gonderildi': 'Bu e-posta adresiyle bir hesap varsa şifre yenileme bağlantısı gönderildi. Gelen kutunuzu ve istenmeyen klasörünü kontrol edin.',
+  // Sepet fiyatsız kalem metinleri (URN-353, SE-10, TASARIM + OPS kararı 22 Aralık): prototipin 22 Aralık sözlük ekinde (`sozluk-ek.tr.json`) vardır;
+  // üretilmiş sözlük o tarihten eskidir. Yeniden üretimde üretilmişe geçer, bu üçü çakışma testiyle silinir.
+  'sp.fiyat-sorulur': 'Fiyat sorulur',
+  'sp.fiyatsiz-1': 'Fiyatsız {n} kalem toplama dahil değildir.',
+  'sp.fiyatsiz-n': 'Fiyatsız {n} kalem toplama dahil değildir.',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -262,4 +267,7 @@ export const enEk = {
   'auth.kayit-gonderildi': 'A verification email was sent. Open the link in the email to complete your registration.',
   'auth.unuttum-ac': 'Enter your account email address and we will send the password reset link.',
   'auth.unuttum-gonderildi': 'If an account exists for this email address, a password reset link has been sent. Check your inbox and spam folder.',
+  'sp.fiyat-sorulur': 'Price on request',
+  'sp.fiyatsiz-1': '1 item without a price is not included in the total.',
+  'sp.fiyatsiz-n': '{n} items without a price are not included in the total.',
 } as const satisfies Readonly<Record<string, string>>
