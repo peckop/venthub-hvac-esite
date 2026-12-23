@@ -205,6 +205,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
         )}
         <TurEtkilesim
           modeller={veri.modeller}
+          {...(veri.isSkular === undefined ? {} : { isSkular: veri.isSkular })}
           seriler={seriler}
           gruplar={gruplarSuzgec}
           sutunlar={veri.sutunlar.map((k) => metin[`kol.${k}`] ?? k)}

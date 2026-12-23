@@ -6,6 +6,7 @@ import { ModelList, type FiltreGrubu, type ModelListUrun } from '@/components/ds
 import { ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { GrupModeli } from '@/lib/katalog/sayfa/grup'
 import { ekSuzgecGruplari, ihtiyacOku, suzDegerleri } from '@/lib/katalog/sayfa/grup-istemci'
+import { markaSecimi } from '@/lib/katalog/sayfa/marka-adres'
 
 /**
  * Ürün grubu sayfasının "Tüm modeller" listesi (TSR-150, GR-60..70; prototip `UrunGrubu.dc.html` satır 30 ve `liste` değerleri). İstemci
@@ -44,12 +45,31 @@ function secenekler(degerler: readonly string[], adOf: (d: string) => string): F
  * `?marka=<ad>` (markalar sayfasındaki grup çipinin hedefi, MK-10): yalnız bu uçta okunur (`useSearchParams` kendi `Suspense`'inde; yedek
  * aynı listeyi isteksiz çizer, sunucu HTML'i tam gelir). Liste açılır ve marka süzgeci seçili başlar; listede olmayan marka yok sayılır.
  *
+ * K3 (URN-319): ürünler kökünden gelen `#marka=<kod|ad>` adres parçası da aynı süzgeci açar (parça sunucuya gitmez; sunucu HTML'i süzmesizdir, istemci
+ * ilk çizimden sonra okur). `?marka=` varsa o önceliklidir.
+ *
  * `?ihtD=<debi>&ihtP=<basınç>` (Hesapla düğmeleri, HS-143): geçerli debi varsa liste açılır ve DS ihtiyaç süzmesi her modelin kendi fan eğrisiyle
  * (`egri`) çalışır: yetmeyen ve eğrisi olmayan model gizlenir, "Hepsini göster" geri getirir. Basınç yoksa süzme çalışmaz, liste olduğu gibi kalır.
  */
+function hashAbonesi(cb: () => void): () => void {
+  window.addEventListener('hashchange', cb)
+  return () => window.removeEventListener('hashchange', cb)
+}
+
 function MarkaIstegiOku(props: GrupModelListesiProps) {
   const arama = useSearchParams()
-  return <GrupModelListesiIc {...props} markaIstegi={arama?.get('marka') ?? null} ihtiyacIstegi={ihtiyacOku(arama?.get('ihtD') ?? null, arama?.get('ihtP') ?? null)} />
+  const hashParca = React.useSyncExternalStore(
+    hashAbonesi,
+    () => window.location.hash,
+    () => '',
+  )
+  const hashMarka = React.useMemo(() => {
+    const kodlar = new Map(props.modeller.flatMap((m) => (m.markaKodlari === undefined ? [] : [[m.marka_suz, m.markaKodlari] as const])))
+    return markaSecimi(hashParca, props.modeller.map((m) => m.marka_suz), kodlar)[0] ?? null
+  }, [hashParca, props.modeller])
+  const marka = arama?.get('marka') ?? hashMarka
+  // `key`: adres parçası ilk çizimden sonra gelir; liste ilk durumunu (açık, süzgeç) markaya göre yeniden kurar.
+  return <GrupModelListesiIc key={marka ?? ''} {...props} markaIstegi={marka} ihtiyacIstegi={ihtiyacOku(arama?.get('ihtD') ?? null, arama?.get('ihtP') ?? null)} />
 }
 
 export function GrupModelListesi(props: GrupModelListesiProps) {

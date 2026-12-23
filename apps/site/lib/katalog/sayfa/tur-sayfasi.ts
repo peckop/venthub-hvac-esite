@@ -172,6 +172,11 @@ export interface TurSayfasi {
   ozet: { cap: string | null; debi: string | null; basinc: string | null; motor: string | null }
   kapakFoto: string | null
   sss: Array<{ soru: string; cevap: string }>
+  /**
+   * URN-317 (prototip `UrunTuru.dc.html:87-98`): iş kimliği → bu türde o işe uyan model SKU'ları. Yalnız bu türü hedefleyen işler yazılır; adreste (`?b=is.<iş>`) başka
+   * bir iş varsa sayfa yalnız teknik tercihleri süzer (iş bu türde yok sayılır). Alan yoksa iş süzmesi yoktur.
+   */
+  isSkular?: Record<string, string[]>
 }
 
 const yerelKodu = (dil: Dil): string => (dil === 'tr' ? 'tr-TR' : 'en-GB')

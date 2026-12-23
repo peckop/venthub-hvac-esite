@@ -10,6 +10,7 @@ import { ProductFinder, type ProductFinderSecim } from '@/components/ds/navigati
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { BULUCU_KOSUL_KIMLIKLERI, bulucuHesapla } from '@/lib/katalog/sayfa/grup-bulucu'
 import { kokBulucuProps } from '@/lib/katalog/sayfa/kok-bulucu'
+import { markaAnahtari, markalariOku } from '@/lib/katalog/sayfa/marka-adres'
 import { agirAbone, agirAnlik, agirYukle } from './kok-bulucu-yukle'
 import type { KokBulucuAgirVeri, KokBulucuSayfaVerisi, KokUrunu } from './kok-bulucu-veri'
 import { BULUCU_STILI } from './grup-bulucu'
@@ -57,12 +58,7 @@ export function secimiCoz(kod: string | null): ProductFinderSecim {
 }
 
 /** Marka süzgeci (UK-26/27): adres parçası `#marka=vortice,seat`; küçük harf, boşluk tire. Marka kodu ya da adı eşleşir. */
-const markaAnahtari = (m: string): string => m.trim().toLocaleLowerCase('en-US').replace(/\s+/g, '-')
-export function markalariOku(parca: string): string[] {
-  const kaynak = parca.startsWith('#') ? parca.slice(1) : parca
-  const deger = new URLSearchParams(kaynak).get('marka')
-  return deger === null ? [] : deger.split(',').map(markaAnahtari).filter((m) => m !== '')
-}
+export { markalariOku }
 const hashParcasi = (anlik: string): string => (anlik.includes('#') ? anlik.slice(anlik.indexOf('#')) : '')
 
 const adresDinleyicileri = new Set<() => void>()
@@ -195,7 +191,8 @@ export function KokBulucu({ veri, bulucuMetin, kartMetin, yerel, markaMetin, dur
     if (markaVar) markaKaldir()
   }
   const debiKaldir = () => sec({ ...secim, c: { ...(secim.c ?? {}), debi: null } })
-  const markaAdi = (anahtar: string): string => agirVeri.urunler.find((u) => u.marka !== undefined && markaAnahtari(u.marka) === anahtar)?.marka ?? anahtar
+  // K5: çipte ham kod değil marka adı yazılır; anahtar adla ya da marka kodu/slug'ıyla eşleşir (`#marka=vortice` ve kodla gelen adres aynı adı verir).
+  const markaAdi = (anahtar: string): string => agirVeri.urunler.find((u) => u.marka !== undefined && (markaAnahtari(u.marka) === anahtar || (u.markaKodlari ?? []).includes(anahtar)))?.marka ?? anahtar
 
   return (
     <>

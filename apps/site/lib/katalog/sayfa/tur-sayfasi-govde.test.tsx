@@ -275,6 +275,38 @@ describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
     expect(within(p).getByText(m['ds.kosul-don'])).toBeTruthy()
   })
 
+  it('URN-317: b=is.<kod> bu türü hedefliyorsa Modeller listesi işe uyan SKU\'lara iner; iş bu türde yoksa yalnız teknik tercihler süzer (prototip isUyan)', () => {
+    const v = panelli()
+    const [a1, a2, b1] = v.modeller
+    if (a1 === undefined || a2 === undefined || b1 === undefined) throw new Error('fikstür')
+    sahte.arama = new URLSearchParams('b=is.banyo')
+    window.history.replaceState(null, '', '/?b=is.banyo')
+    render(<TurGovdesi dil="tr" veri={{ ...v, isSkular: { banyo: [a2.sku, b1.sku] } }} gruplar={GR} agac={null} />)
+    ac()
+    expect(screen.queryByText('Model A1')).toBeNull()
+    expect(screen.getAllByText('Model A2').length).toBeGreaterThan(0)
+    cleanup()
+    render(<TurGovdesi dil="tr" veri={{ ...v, isSkular: { duman: [a2.sku] } }} gruplar={GR} agac={null} />)
+    ac()
+    expect(screen.getAllByText('Model A1').length).toBeGreaterThan(0)
+  })
+
+  it('URN-319 K3: kökten gelen #marka=<ad> parçası marka süzgecini seçili açar, Modeller açılır; olmayan marka yok sayılır', () => {
+    const v = panelli()
+    const [a1, a2, b1] = v.modeller
+    if (a1 === undefined || a2 === undefined || b1 === undefined) throw new Error('fikstür')
+    const markali: TurSayfasi = { ...v, modeller: [{ ...a1, marka: 'Vortice', suz: { ...a1.suz, marka: 'Vortice' } }, { ...a2, marka: 'Vortice', suz: { ...a2.suz, marka: 'Vortice' } }, { ...b1, marka: 'Seat', suz: { ...b1.suz, marka: 'Seat' } }] }
+    window.history.replaceState(null, '', '/#marka=seat')
+    render(<TurGovdesi dil="tr" veri={markali} gruplar={GR} agac={null} />)
+    expect(screen.getAllByText('Model B1').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Model A1')).toBeNull()
+    cleanup()
+    window.history.replaceState(null, '', '/#marka=yok')
+    render(<TurGovdesi dil="tr" veri={markali} gruplar={GR} agac={null} />)
+    ac()
+    expect(screen.getAllByText('Model A1').length).toBeGreaterThan(0)
+  })
+
   it('çip seçilince adrese b yazılır, çip "✕ AC" olur, Modeller listesi süzülür; ✕ ile kalkınca her şey geri gelir', () => {
     render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
     ac()
