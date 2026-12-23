@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { connection } from 'next/server'
 import { sozluk } from '@/i18n'
 import { DILLER, dilMi, type Dil, dilParams } from '@/lib/dil'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
@@ -12,6 +13,7 @@ import { belgeMarkaLogolari } from '@/lib/katalog/sayfa/belgeler-logo'
 import { KATALOG_HAZIRLIGI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
 import { sayfasizBolumler } from '@/lib/rota/sayfasiz'
+import { sahteOrtamBayragiVarMi } from '@/lib/supabase/derleme-asamasi'
 import { belgelerGovdesi } from './_bilesen/belgeler'
 import { bilgiMerkeziGovdesi, bilgiMerkeziKokuMu, bilgiMerkeziUstVerisi } from './_bilesen/bilgi-merkezi'
 import { hakkimizdaGovdesi } from './_bilesen/hakkimizda'
@@ -104,8 +106,12 @@ function uygulamaAlanlariUstVerisi(lang: Dil): Metadata {
   return { title: s['ds.uygulama-alanlari'], description: s['ds.ua-liste-alt'], alternates: { canonical: languages[lang], languages } }
 }
 
-/** Bu rota ilk istekte üretilmez: listede olmayan bölüm adı statik 404 (URN-248; önbellek girdisi açılmasın). */
-export const dynamicParams = false
+/*
+ * `dynamicParams = false` BURADA YOK (ALT-375): telefon varyantı parçası (`trm`, `enm`) `generateStaticParams` listesinde değil
+ * (derlemede üretilmez, ilk istekte üretilip önbelleğe yazılır: ISR); `false` iken proxy'nin içeride yazdığı `/trm/urunler` 404 olurdu
+ * (ana sayfada aynı sorun, bkz. `(vitrin)/page.tsx`). Listede olmayan bölüm adı artık sayfanın içinde `notFound()` alır (bu dosyanın
+ * sonundaki kapı); önbellek girdisi AÇMADIĞI ölçüldü (`kaynak-bekcisi.test.ts` ve ALT-375 raporu).
+ */
 
 /**
  * Her dil için o dilin ürünler bölümü, Hakkımızda ve sabit site haritası. Katalog hazır değilse ürünler kökü ve sayıları
@@ -149,8 +155,19 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
   return { title: sozluk(lang)[BASLIK_ANAHTARLARI.urunler], alternates: { canonical: languages[lang], languages } }
 }
 
+/**
+ * Katalog okuyan kök sayfalar (ürünler, markalar, uygulama alanları, bilgi merkezi, Hakkımızda). `dynamicParams = false` kalkınca bu sayfalar
+ * ilk istekte çizilir; CI'ın tarayıcı işi sunucuyu sahte 127.0.0.1 adresiyle başlatır (`E2E_SAHTE_SUPABASE=1`) ve okuma ağa gidip 500 verirdi.
+ * Eskiden bu ortamda sayfalar önceden üretilmediği için 404 alırdı: bu hâl korunur. Canlıda etkisiz: bayrak YETMEZ, adres de loopback olmalı
+ * (`sahteOrtamBayragiVarMi`); okunamayan gerçek katalog hata verir ve sayfa önbelleğe girmez.
+ */
+function katalogOkuyanKokMu(lang: Dil, bolum: string): boolean {
+  return bolum === HAK_BOLUMU || markalarKokuMu(lang, bolum) || uygulamaAlanlariKokuMu(lang, bolum) || bilgiMerkeziKokuMu(lang, bolum) || urunlerKokuMu(lang, bolum)
+}
+
 export default async function UrunlerKoku({ params }: KokParametreleri) {
   const { lang, bolum } = await dilParams(params)
+  if (dilMi(lang) && katalogOkuyanKokMu(lang, bolum) && sahteOrtamBayragiVarMi() && !(await katalogHazirMi(KATALOG_HAZIRLIGI))) notFound()
   if (dilMi(lang) && bolum === HARITA_BOLUMU) return siteHaritasiGovdesi(lang)
   if (dilMi(lang) && bolum === HAK_BOLUMU) return hakkimizdaGovdesi(lang)
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarGovdesi(lang)
@@ -163,7 +180,12 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (dilMi(lang) && bolum === ILET_BOLUMU) return iletisimGovdesi(lang)
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return destekGovdesi(lang)
   if (dilMi(lang) && bolum === KARS_BOLUMU) return karsilastirGovdesi(lang)
-  if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) notFound()
+  if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) {
+    // Tanınmayan bölüm adı (ALT-375): `dynamicParams = false` kalktığı için bu istek artık ilk istekte çizilir; 404 yanıtı ISR önbelleğine
+    // (bellek LRU'su) girmesin diye çizim dinamik yapılır (rastgele adresle önbellek şişirilemez).
+    await connection()
+    notFound()
+  }
   // Seri kademesi (yan ağaç): marka sayfalarının önbellekli yükleyicileri (modeli olan seriler + marka adları); yeni okuma yok, hata yutulmaz.
   const gruplar = await kokGruplariYukle(lang)
   // Ürün bulucu (URN-314): okuma hatası yükselir; veri yoksa (null) bulucu çizilmez, grup kartları aynen kalır.

@@ -25,6 +25,52 @@ test('telefon HTML\'inde varyant parçası, canonical ya da hreflang yok; ara ö
   expect(html).not.toMatch(/href="[^"]*\/(trm|enm)\b/)
 })
 
+/**
+ * Kapsamdaki sayfalar (ürünler, marka, arama, hesap; iki dilde dile göre slug). Tarayıcı işi sahte Supabase ile koşar: katalog
+ * okuyan sayfalar (ürünler, marka) orada 404 verir, ama 404 gövdesi de kabuğu çizer; ölçülen kabuğun ilk çizim ölçüsüdür, durum kodu değil.
+ * Arama (sorgusuz) ve hesap (oturumsuz) 200 verir.
+ */
+const KAPSAM_SAYFALARI: readonly { yol: string; durumlar: readonly number[] }[] = [
+  { yol: '/tr/urunler', durumlar: [200, 404] },
+  { yol: '/en/products', durumlar: [200, 404] },
+  { yol: '/tr/markalar', durumlar: [200, 404] },
+  { yol: '/en/brands', durumlar: [200, 404] },
+  { yol: '/tr/arama', durumlar: [200] },
+  { yol: '/en/search', durumlar: [200] },
+  { yol: '/tr/hesap', durumlar: [200] },
+  { yol: '/en/account', durumlar: [200] },
+]
+/** Kapsam DIŞI: bugünkü davranış (masaüstü ilk çizim, hidrasyondan sonra telefon). */
+const KAPSAM_DISI = ['/tr/yasal/kvkk', '/en/legal/cookies', '/tr/auth/login', '/tr/iletisim']
+
+test('kapsamdaki sayfalar: telefon HTML\'i telefon düzeniyle gelir, masaüstü gelmez, varyant parçası sızmaz', async ({ request }) => {
+  for (const { yol, durumlar } of KAPSAM_SAYFALARI) {
+    const tel = await request.get(yol, { maxRedirects: 0, headers: { 'user-agent': IPHONE } })
+    expect(durumlar, `${yol} telefon durumu ${tel.status()}`).toContain(tel.status())
+    const telHtml = await tel.text()
+    expect(telHtml, `${yol}: telefonda kabuk data-olcu=mobil ile gelmeli`).toContain('data-olcu="mobil"')
+    expect(telHtml, yol).not.toMatch(/\/(trm|enm)(["'/?#\s]|$)/)
+    const masa = await request.get(yol, { maxRedirects: 0, headers: { 'user-agent': MASAUSTU } })
+    expect(masa.status(), `${yol} masaüstü durumu`).toBe(tel.status())
+    expect(await masa.text(), `${yol}: masaüstü ilk çizimde telefon ölçüsü almamalı`).not.toContain('data-olcu="mobil"')
+  }
+})
+
+test('kapsam dışı sayfalar telefonda da masaüstü ilk çizimle gelir (varyant yok)', async ({ request }) => {
+  for (const yol of KAPSAM_DISI) {
+    const tel = await request.get(yol, { maxRedirects: 0, headers: { 'user-agent': IPHONE } })
+    expect(tel.status(), yol).toBe(200)
+    expect(await tel.text(), yol).not.toContain('data-olcu="mobil"')
+  }
+})
+
+test('varyant parçası kapsamdaki adreslerde de dışarıdan 404', async ({ request }) => {
+  for (const yol of ['/trm/urunler', '/enm/products', '/enm/search', '/trm/hesap', '/enm/account', '/trm/markalar/x']) {
+    const yanit = await request.get(yol, { maxRedirects: 0, headers: { 'user-agent': IPHONE } })
+    expect(yanit.status(), yol).toBe(404)
+  }
+})
+
 test('bot masaüstüyle aynı içeriği ve başlıkları görür', async ({ request }) => {
   const [bot, masa] = await Promise.all([
     request.get('/tr', { headers: { 'user-agent': BOT } }),
@@ -55,6 +101,31 @@ test.describe('telefon (390 px) ilk çizim', () => {
     expect(cls).toBeLessThan(0.1)
     expect(new URL(page.url()).pathname).toBe('/tr')
   })
+})
+
+test.describe('telefon (375 px): kapsamdaki sayfalarda ilk çizim', () => {
+  test.use({ viewport: { width: 375, height: 812 }, userAgent: IPHONE, isMobile: true, hasTouch: true })
+
+  // Hesap oturumsuz: alt bilgi ilk çizimde gerçek yüksekliğiyle gelmeli (eskiden 26 → 304 px geç doluyor, CLS 0,343).
+  for (const yol of ['/tr/arama', '/en/search', '/tr/hesap', '/en/account']) {
+    test(`${yol}: hidrasyon uyarısı yok, CLS < 0,1, adres değişmez`, async ({ page }) => {
+      const uyarilar: string[] = []
+      page.on('console', (m) => {
+        if (/hydrat/i.test(m.text())) uyarilar.push(m.text())
+      })
+      await page.addInitScript(() => {
+        const w = window as unknown as { __cls: number }
+        w.__cls = 0
+        new PerformanceObserver((liste) => {
+          for (const g of liste.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!g.hadRecentInput) w.__cls += g.value
+        }).observe({ type: 'layout-shift', buffered: true })
+      })
+      await page.goto(yol, { waitUntil: 'networkidle' })
+      expect(uyarilar).toEqual([])
+      expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.1)
+      expect(new URL(page.url()).pathname).toBe(yol)
+    })
+  }
 })
 
 test.describe('telefon: ana → Ürünler → geri (kök [lang] parçası trm → tr → trm)', () => {

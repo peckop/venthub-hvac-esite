@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { dilCoz, dilParams, mobilVaryantParcasiMi, varyantParcasi } from '@/lib/dil'
 import { dilOnekiKarari } from '@/lib/dil-oneki'
-import { MOBIL_ISARET_BASLIGI, mobilIstekMi, telefonVaryantKurallari, varyantAcikMi, varyantKapsamindaMi } from '@/lib/mobil-istek'
+import { MOBIL_ISARET_BASLIGI, mobilIstekMi, telefonVaryantKurallari, varyantAcikMi, varyantKapsamindaMi, varyantKapsami } from '@/lib/mobil-istek'
+import { ROTA_TABLOSU } from '@/lib/rota/tablo'
 import type { YenilemeSonucu } from '@/lib/yetki/oturum-yenile'
 
 /**
@@ -57,11 +58,44 @@ describe('mobilIstekMi', () => {
 })
 
 describe('kapsam ve kapatma bayrağı', () => {
-  it('yalnız /tr ve /en kapsamda', () => {
-    expect(varyantKapsamindaMi('/tr')).toBe(true)
-    expect(varyantKapsamindaMi('/en')).toBe(true)
-    expect(varyantKapsamindaMi('/tr/urunler')).toBe(false)
-    expect(varyantKapsamindaMi('/trm')).toBe(false)
+  it('ana sayfa, ürünler ve markalar ağacı, arama ve hesap kapsamda; adres dile göre (EN slug)', () => {
+    for (const yol of [
+      '/tr', '/en',
+      '/tr/urunler', '/en/products',
+      '/tr/urunler/hava-perdeleri', '/en/products/air-curtains',
+      '/tr/urunler/vortice-vort-quadro-p-12345', '/en/products/x/y',
+      '/tr/markalar', '/en/brands', '/tr/markalar/vortice', '/en/brands/vortice',
+      '/tr/arama', '/en/search', '/tr/hesap', '/en/account',
+    ]) {
+      expect(varyantKapsamindaMi(yol), yol).toBe(true)
+    }
+  })
+  it('kapsam dışı yol varyanta girmez: yasal, teklif, auth, panel, uygulama alanları, bilgi merkezi, öteki sabit sayfalar', () => {
+    for (const yol of [
+      '/tr/yasal/kvkk', '/en/legal/privacy-notice', '/tr/teklif/ABC', '/en/quote/ABC', '/tr/teklif-iste', '/tr/auth/login', '/en/auth/login',
+      '/tr/panel', '/tr/uygulama-alanlari', '/en/applications', '/tr/bilgi-merkezi', '/en/knowledge-hub/x',
+      '/tr/iletisim', '/tr/sepet', '/tr/odeme/sonuc', '/tr/karsilastir', '/tr/hesapla', '/tr/site-haritasi',
+    ]) {
+      expect(varyantKapsamindaMi(yol), yol).toBe(false)
+    }
+  })
+  it('yanlış dilin bölüm adı, iç klasör adı, varyant parçası ve benzer önek kapsamda değil', () => {
+    for (const yol of [
+      '/tr/products', '/en/urunler', '/tr/brands', '/en/markalar', // bölüm adı başka dilin
+      '/en/hesap', '/en/arama', '/tr/account', '/tr/search', // sabit sayfa: iç klasör adı ya da başka dilin adresi
+      '/trm', '/enm', '/trm/urunler', '/enm/products', // varyant parçası dışarıdan
+      '/tr/urunlerx', '/tr/urunler-eski', '/tr/aramax', '/tr/hesap/x', '/tr/arama/x', '/en/search/x', // önek benzerliği, sabit sayfanın alt yolu yok
+      '/', '/fr/urunler', '/TR/urunler',
+    ]) {
+      expect(varyantKapsamindaMi(yol), yol).toBe(false)
+    }
+  })
+  it('kapsam kayıtları rota tablosundan: sabit kayıt tabloda yoksa ya da şablonluysa fırlatır (sessiz kapsam kaybı yok)', () => {
+    const arama = ROTA_TABLOSU.find((k) => k.tur === 'sabit' && k.kimlik === 'arama')
+    expect(arama).toBeDefined()
+    expect(() => varyantKapsami(ROTA_TABLOSU.filter((k) => k !== arama))).toThrow(/tablosunda yok/)
+    const sablonlu = ROTA_TABLOSU.map((k) => (k === arama && arama ? { ...arama, adres: { tr: '/tr/arama/{q}', en: '/en/search' } } : k))
+    expect(() => varyantKapsami(sablonlu)).toThrow(/şablonlu/)
   })
   it('varyantAcikMi: varsayılan açık; 0/kapali/false kapatır', () => {
     expect(varyantAcikMi(undefined)).toBe(true)
@@ -135,10 +169,21 @@ describe('proxy telefon varyantı', () => {
     const y = await proxy(istek('/tr', { 'user-agent': MASAUSTU, [MOBIL_ISARET_BASLIGI]: '1' }))
     expect(y.headers.get(ISARET)).toBeNull()
   })
-  it('kapsam dışı yol (/tr/urunler) telefonda da işaretlenmez ve Vary taşımaz; taklit edilen işaret silinir', async () => {
-    const y = await proxy(istek('/tr/urunler', { 'user-agent': IPHONE, [MOBIL_ISARET_BASLIGI]: '1' }))
-    expect(y.headers.get(ISARET)).toBeNull()
-    expect(y.headers.get('vary') ?? '').not.toContain('Sec-CH-UA-Mobile')
+  it('kapsam dışı yol (yasal, teklif, auth, uygulama alanları) telefonda da işaretlenmez ve Vary taşımaz; taklit edilen işaret silinir', async () => {
+    for (const yol of ['/tr/yasal/kvkk', '/en/legal/cookies', '/tr/teklif/ABC', '/en/auth/login', '/tr/uygulama-alanlari', '/en/knowledge-hub']) {
+      const y = await proxy(istek(yol, { 'user-agent': IPHONE, [MOBIL_ISARET_BASLIGI]: '1' }))
+      expect(y.headers.get(ISARET), yol).toBeNull()
+      expect(y.headers.get('vary') ?? '', yol).not.toContain('Sec-CH-UA-Mobile')
+    }
+  })
+  it('kapsamdaki sayfalarda (ürünler, marka, arama, hesap; iki dil) telefon işaretlenir, masaüstü işaretlenmez', async () => {
+    for (const yol of ['/tr/urunler', '/en/products', '/tr/urunler/hava-perdeleri', '/en/products/air-curtains', '/tr/markalar/vortice', '/en/brands', '/tr/arama', '/en/search', '/tr/hesap', '/en/account']) {
+      const tel = await proxy(istek(yol, { 'user-agent': IPHONE }))
+      expect(tel.headers.get(ISARET), yol).toBe('1')
+      expect(tel.headers.get('vary'), yol).toContain('User-Agent')
+      const masa = await proxy(istek(yol, { 'user-agent': MASAUSTU }))
+      expect(masa.headers.get(ISARET), yol).toBeNull()
+    }
   })
   it('VENTHUB_MOBIL_VARYANT=0: telefon da işaretlenmez, Vary da yok', async () => {
     vi.stubEnv('VENTHUB_MOBIL_VARYANT', '0')
@@ -149,10 +194,32 @@ describe('proxy telefon varyantı', () => {
 })
 
 describe('next.config telefon varyantı kuralları', () => {
-  it('yalnız /tr ve /en; işaret başlığı varsa /trm /enm iç yoluna', () => {
+  const has = [{ type: 'header', key: MOBIL_ISARET_BASLIGI, value: '1' }]
+  it('rota tablosundan: dil başına ana sayfa, ürünler ve markalar ağacı (:yol*), arama, hesap; hedef iç klasör yolu', () => {
     expect(telefonVaryantKurallari()).toEqual([
-      { source: '/tr', has: [{ type: 'header', key: MOBIL_ISARET_BASLIGI, value: '1' }], destination: '/trm' },
-      { source: '/en', has: [{ type: 'header', key: MOBIL_ISARET_BASLIGI, value: '1' }], destination: '/enm' },
+      { source: '/tr', has, destination: '/trm' },
+      { source: '/tr/urunler/:yol*', has, destination: '/trm/urunler/:yol*' },
+      { source: '/tr/markalar/:yol*', has, destination: '/trm/markalar/:yol*' },
+      { source: '/en', has, destination: '/enm' },
+      { source: '/en/products/:yol*', has, destination: '/enm/products/:yol*' },
+      { source: '/en/brands/:yol*', has, destination: '/enm/brands/:yol*' },
+      { source: '/tr/arama', has, destination: '/trm/arama' },
+      { source: '/en/search', has, destination: '/enm/arama' },
+      { source: '/tr/hesap', has, destination: '/trm/hesap' },
+      { source: '/en/account', has, destination: '/enm/hesap' },
     ])
+  })
+  it('kapsam kararı ve yazım kuralları aynı kayıttan: her kuralın kaynağı kapsamda, hedefi dışarıdan 404 (varyant parçası)', () => {
+    for (const kural of telefonVaryantKurallari()) {
+      const ornek = kural.source.replace('/:yol*', '')
+      expect(varyantKapsamindaMi(ornek), kural.source).toBe(true)
+      expect(dilOnekiKarari({ yol: kural.destination.replace('/:yol*', '') })).toEqual({ tur: 'ic-kapali', durum: 404 })
+    }
+  })
+  it('kapsam dışı sabit sayfa için kural yok (yasal, teklif, auth)', () => {
+    const kaynaklar = telefonVaryantKurallari().map((k) => k.source)
+    for (const yasak of ['/tr/yasal', '/en/legal', '/tr/teklif', '/tr/auth', '/en/quote']) {
+      expect(kaynaklar.filter((k) => k.startsWith(yasak)), yasak).toEqual([])
+    }
   })
 })
