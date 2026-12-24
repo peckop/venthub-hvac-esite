@@ -24,7 +24,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('./metin-dilden', async (onceki) => {
   const gercek = await onceki<typeof import('./metin-dilden')>()
   const ek: Record<string, Record<string, string>> = {
-    tr: { 'pu.henuz-acik-degil': 'Henüz açık değil', 'pu.d-arsiv': 'Arşiv', 'liste.okunamadi': 'Liste okunamadı.', 'liste.yetkisiz': 'Bu listeyi görme yetkiniz yok.', 'liste.yukleniyor': 'Liste yükleniyor…', 'liste.toplu-kismen': 'Başarılı {ok}, hatalı {hata}.', 'liste.excel': 'Excel indir', 'liste.excel-secili': 'Excel (seçili)', 'liste.ozet-tablo': 'Özet tablo', 'liste.bos-deger': 'Boş', 'liste.ozet-yok': 'Özet yok', 'liste.ozet-sutun': 'Sütun', 'liste.ozet-n': 'Kayıt sayısı', 'lk.acilis': 'Açılış görünümü', 'bk.urun-baslik': 'Henüz ürün yok', 'bk.alt': 'Kayıt yok. Başlamak için bir yol seçin.', 'bk.k-urun-yeni': 'Elle ekleyin', 'bk.k-urun-yeni-m': 'Ürün kodunu, adını, birimini ve fiyatını girin.', 'bk.k-urun-yeni-d': 'Ürün ekle', 'bk.k-aktar-stok': "Excel'den içe aktarın", 'bk.k-aktar-stok-m': 'Ürün listesini kod, ad, birim ve fiyatla bir kerede yükleyin.', 'bk.k-aktar-stok-d': 'İçe aktar', 'bk.k-fiyatlar': 'Fiyat listesinden', 'bk.k-fiyatlar-m': 'Fiyat listesini yükleyin; ürünler fiyatlarıyla açılır.', 'bk.k-fiyatlar-d': 'Fiyatlara git' },
+    tr: { 'pu.henuz-acik-degil': 'Henüz açık değil', 'pu.d-arsiv': 'Arşiv', 'liste.okunamadi': 'Liste okunamadı.', 'liste.yetkisiz': 'Bu listeyi görme yetkiniz yok.', 'liste.yukleniyor': 'Liste yükleniyor…', 'liste.toplu-kismen': 'Başarılı {ok}, hatalı {hata}.', 'liste.excel': 'Excel indir', 'liste.excel-secili': 'Excel (seçili)', 'liste.ozet-tablo': 'Özet tablo', 'liste.bos-deger': 'Boş', 'liste.ozet-yok': 'Özet yok', 'liste.ozet-sutun': 'Sütun', 'liste.ozet-n': 'Kayıt sayısı', 'lk.acilis': 'Açılış görünümü', 'bk.urun-baslik': 'Henüz ürün yok', 'bk.alt': 'Kayıt yok. Başlamak için bir yol seçin.', 'bk.k-urun-yeni': 'Elle ekleyin', 'bk.k-urun-yeni-m': 'Ürün kodunu, adını, birimini ve fiyatını girin.', 'tk.hizli': 'Ürün ekle', 'pu.ak-baslik': "Excel'den içe aktarın", 'bk.k-aktar-stok-m': 'Ürün listesini kod, ad, birim ve fiyatla bir kerede yükleyin.', 'pu.ice': 'İçe aktar', 'bk.k-fiyatlar': 'Fiyat listesinden', 'bk.k-fiyatlar-m': 'Fiyat listesini yükleyin; ürünler fiyatlarıyla açılır.', 'bk.k-fiyatlar-d': 'Fiyatlara git' },
     en: { 'pu.henuz-acik-degil': 'Not available yet', 'pu.d-arsiv': 'Archived', 'liste.okunamadi': 'The list could not be read.', 'liste.yetkisiz': 'You cannot view this list.', 'liste.yukleniyor': 'Loading…', 'liste.toplu-kismen': '{ok} ok, {hata} failed.', 'liste.excel': 'Excel', 'liste.excel-secili': 'Excel (selected)', 'liste.ozet-tablo': 'Summary table', 'liste.bos-deger': 'Empty', 'liste.ozet-yok': 'No summary', 'liste.ozet-sutun': 'Column', 'liste.ozet-n': 'Count' },
   }
   return { ...gercek, urunMetniDilden: (dil: 'tr' | 'en') => ({ ...gercek.urunMetniDilden(dil), ...ek[dil] }) }
@@ -39,7 +39,7 @@ interface RpcYaniti {
 }
 
 function sahteIstemci(yanit: RpcYaniti, opsiyon: { kiraci?: string | null; seriler?: unknown[] } = {}) {
-  const rpc = vi.fn(async () => ({ data: yanit.data ?? null, error: yanit.error ?? null }))
+  const rpc = vi.fn(async (_ad: string, _arguman?: Record<string, unknown>) => ({ data: yanit.data ?? null, error: yanit.error ?? null }))
   const kiraci = opsiyon.kiraci === undefined ? KIRACI : opsiyon.kiraci
   const istemci = {
     auth: {
@@ -47,7 +47,7 @@ function sahteIstemci(yanit: RpcYaniti, opsiyon: { kiraci?: string | null; seril
       getClaims: async () => ({ data: { claims: { sub: 'u1', app_metadata: kiraci === null ? {} : { tenant_id: kiraci } } }, error: null }),
     },
     rpc,
-    from: () => ({ select: () => ({ order: async () => ({ data: opsiyon.seriler ?? [{ id: SERI_ID, ad_tr: 'Lineo', durum: 'yayinda' }], error: null }) }) }),
+    from: ((): unknown => ({ select: () => ({ order: async () => ({ data: opsiyon.seriler ?? [{ id: SERI_ID, ad_tr: 'Lineo', durum: 'yayinda' }], error: null }) }) })) as () => unknown,
   }
   return { istemci, rpc }
 }
@@ -286,7 +286,7 @@ describe('ürünler sayfası', () => {
 
   it('seri okuması hata verirse Seri süzgeç düğmesi kaybolmaz: "Henüz açık değil" seçeneğiyle kalır; liste çizilir', async () => {
     const { istemci } = sahteIstemci(sayfa([satir(1)]))
-    istemci.from = () => ({ select: () => ({ order: async () => ({ data: null, error: { code: 'XX000' } }) }) })
+    istemci.from = (): unknown => ({ select: () => ({ order: async () => ({ data: null, error: { code: 'XX000' } }) }) })
     istemciFabrikasi.mockResolvedValue(istemci)
     render(await coz(await UrunlerSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({}) })))
     expect(within(screen.getByRole('table')).getByText('Fan 1')).toBeTruthy()

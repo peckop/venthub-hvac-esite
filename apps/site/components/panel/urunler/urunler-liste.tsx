@@ -46,8 +46,12 @@ type Rozet = { ad: string; sinif?: 'nesnel' | 'hukum' | 'soluk' | 'tehlike' }
 
 const adiYaz = (k: UrunSatiri, dil: 'tr' | 'en'): string => (dil === 'en' ? (k.adEn ?? k.adTr) : k.adTr)
 
-/** Boş katalog başlangıç kartları (UL-88, UR-15): prototip `bk.k-<kart>` anahtarları. */
-const BASLANGIC_KARTLARI = ['urun-yeni', 'aktar-stok', 'fiyatlar'] as const
+/** Boş katalog başlangıç kartları (UL-88, UR-15): başlık, açıklama ve düğme anahtarları (çakışan prototip anahtarları mevcut adlara bağlıdır). */
+const BASLANGIC_KARTLARI = [
+  { kart: 'urun-yeni', baslik: 'bk.k-urun-yeni', alt: 'bk.k-urun-yeni-m', dugme: 'tk.hizli' },
+  { kart: 'aktar-stok', baslik: 'pu.ak-baslik', alt: 'bk.k-aktar-stok-m', dugme: 'pu.ice' },
+  { kart: 'fiyatlar', baslik: 'bk.k-fiyatlar', alt: 'bk.k-fiyatlar-m', dugme: 'bk.k-fiyatlar-d' },
+] as const
 
 export function UrunlerListe(p: UrunlerListeProps) {
   const router = useRouter()
@@ -213,12 +217,12 @@ export function UrunlerListe(p: UrunlerListeProps) {
         <span>{M('bk.alt')}</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-12)' }}>
-        {BASLANGIC_KARTLARI.map((kart) => (
+        {BASLANGIC_KARTLARI.map(({ kart, baslik, alt, dugme }) => (
           <div key={kart} data-baslangic-kart={kart} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-16)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)' }}>
-            <b>{M(`bk.k-${kart}`)}</b>
-            <span>{M(`bk.k-${kart}-m`)}</span>
+            <b>{M(baslik)}</b>
+            <span>{M(alt)}</span>
             <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-              {M(`bk.k-${kart}-d`)}
+              {M(dugme)}
             </Button>
             <span>{HAD}</span>
           </div>
