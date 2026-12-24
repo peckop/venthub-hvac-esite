@@ -1,0 +1,17 @@
+{
+  "VRT-16279": "alt kademe (6 V) en yüksek debisi katalog s.61 ile uyuşmuyor (655, katalog 600); model birimi, yarım takım yazılmaz",
+  "VRT-16280": "alt kademe (4/6/8 V) en yüksek basınçları katalog s.61 ile uyuşmuyor (277/437/661, katalog 167/343/608)",
+  "SEA-71301000": "JET eğrisi broşürde TOPLAM basınç, tablo nominal alanı statik; basınç türü ayrımı olmadan yazılmaz",
+  "SEA-71302000": "JET eğrisi broşürde TOPLAM basınç, tablo nominal alanı statik; basınç türü ayrımı olmadan yazılmaz",
+  "SEA-71302003": "JET eğrisi broşürde TOPLAM basınç, tablo nominal alanı statik; basınç türü ayrımı olmadan yazılmaz",
+  "SEA-71302010": "JET eğrisi broşürde TOPLAM basınç, tablo nominal alanı statik; basınç türü ayrımı olmadan yazılmaz",
+  "NIC-11901": "tabloda en çok basınç yok, eğri basınç türü ve ucu doğrulanamadı (kaynak dizinde NIC DD eğri sayfası yok)",
+  "NIC-11902": "tabloda en çok basınç yok, eğri basınç türü ve ucu doğrulanamadı (kaynak dizinde NIC DD eğri sayfası yok)",
+  "NIC-11907": "tabloda en çok basınç yok, eğri basınç türü ve ucu doğrulanamadı (kaynak dizinde NIC DD eğri sayfası yok)",
+  "NIC-11911": "tabloda en çok basınç yok, eğri basınç türü ve ucu doğrulanamadı (kaynak dizinde NIC DD eğri sayfası yok)",
+  "NIC-11912": "tabloda en çok basınç yok, eğri basınç türü ve ucu doğrulanamadı (kaynak dizinde NIC DD eğri sayfası yok)",
+  "NIC-11913": "tabloda en çok basınç yok, eğri basınç türü ve ucu doğrulanamadı (kaynak dizinde NIC DD eğri sayfası yok)",
+  "NIC-11916": "tabloda en çok basınç yok, eğri basınç türü ve ucu doğrulanamadı (kaynak dizinde NIC DD eğri sayfası yok)",
+  "NIC-11920": "tabloda en çok basınç yok, eğri basınç türü ve ucu doğrulanamadı (kaynak dizinde NIC DD eğri sayfası yok)",
+  "NIC-11921": "tabloda en çok basınç yok, eğri basınç türü ve ucu doğrulanamadı (kaynak dizinde NIC DD eğri sayfası yok)"
+}
