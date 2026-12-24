@@ -25,6 +25,8 @@ export interface SunucuListeProps<T> extends ListeOrtak<T> {
   suzgecSecenekleri?: Readonly<Record<string, ReadonlyArray<{ deger: string; ad?: string; n?: number }>>>
   /** Süzgeç bloğu başlıkları (varsayılan sütun adı). */
   suzgecBasliklari?: Readonly<Record<string, string>>
+  /** Sol sütunda süzgeç bloklarından sonra çizilen ek bloklar (ör. arka ucu olmayan "Henüz açık değil" blokları). */
+  ekBloklar?: FilterRailBlok[]
 }
 
 export function SunucuListe<T>(p: SunucuListeProps<T>) {

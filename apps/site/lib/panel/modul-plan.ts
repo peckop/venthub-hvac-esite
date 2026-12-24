@@ -391,6 +391,7 @@ export const PLAN_SAYFALARI = {
   "ay-numara": { modul: "satis", ad: "Numara biçimleri", ilgili: null },
   kisiler: { modul: "cari", ad: "Kişiler", ilgili: null },
   mutabakat: { modul: "cari", ad: "Mutabakat", ilgili: null },
+  urunler: { modul: "katalog", ad: "Ürünler", ilgili: null },
   seriler: { modul: "katalog", ad: "Seriler", ilgili: null },
   "site-siparisler": { modul: "magaza", ad: "Site siparişleri", ilgili: null },
   "st-urun-stok": { modul: "stok", ad: "Ürün stokları", ilgili: "Ürün stoğu" },
@@ -522,7 +523,7 @@ export const PANEL_MENUSU: readonly PanelMenuModulu[] = [
     kimlik: "katalog",
     ad: "pn.g-katalog",
     gruplar: [
-      { baslik: "pn.g-k-kayit", sayfalar: ["seriler"] },
+      { baslik: "pn.g-k-kayit", sayfalar: ["urunler","seriler"] },
       { baslik: "pn.g-ayar-k", sayfalar: ["k-iliski","k-birim"] },
     ],
   },

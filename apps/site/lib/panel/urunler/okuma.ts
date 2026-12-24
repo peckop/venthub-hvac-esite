@@ -4,7 +4,7 @@ import { urunDurumuMu, urunSuzgecVar, type UrunRpcParametreleri } from './esleme
 import type { SeriOkuma, SeriSecenegi, UrunFiyati, UrunOkuma, UrunSatiri } from './tipler'
 
 /**
- * Ürünler okuma katmanı (UL-48..UL-57, UL-56). Servis kalıbı: ilk parametre oturumlu istemci (kural 2); service_role yok.
+ * Ürünler okuma katmanı (UL-48..UL-57, UL-56). Servis kalıbı: ilk parametre oturumlu istemci (kural 2); yönetici anahtarı yok.
  * `katalog_panel_model_liste` üretilmiş veritabanı tiplerinde YOK (migration 20261224220000; `supabase:gen` bekliyor): RPC bu dosyada
  * kendi açık arayüzüyle sarılır ve dönüşü çalışma zamanında doğrulanır (`any` yok). Tipler yenilenince `RpcIstemcisi` kalkar.
  * Hata ayrıntısı (mesaj) log'a YAZILMAZ; çağırana yalnız `yetkisiz` (42501) ya da `olculemedi` gider. "Kayıt yok" ile "okunamadı" ayrıdır.
