@@ -5,6 +5,7 @@
  * Tek yazım yolu `katalog_yukle` RPC'si (p_tablo katalog_aile, anahtar kod, P kolonları kisa_ad_tr ve kisa_ad_en). Varsayılan KURU KOŞU; yazım ve geri alma bayrakları yalnız OPS penceresinde,
  * Recep "yaz" dedikten sonra, `--beklenen-ozet <sha256>` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz). Yalnız BOŞ hücreye yazılır; dolu hücre ezilmez (dur).
  * Veri: `ktl271-seri-adi-manifest.json`; kurallar (saf, testli): `ktl271-seri-adi-kurallar.mjs`. UnoPIM'e yazım yok. Onay numarası (OPS-ONAY-NO) OPS'ta Recep onayından sonra bu başlığa eklenir; eklenene dek yazım kapısı kapalıdır.
+ * OPS-ONAY-NO: 885
  * OPS-ONAY-MANIFEST-SHA256: 7ffc7f2d24aa2c5885a42ceff9e0b51d32ca54d9329f51d4a3e40ac8e0f7d70f
  *
  * Kullanım:
