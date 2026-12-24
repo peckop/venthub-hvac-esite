@@ -99,6 +99,19 @@ export function markasizAd(ad: string, marka: string | undefined): string {
   return ad.toLocaleLowerCase('en-US').startsWith(onek.toLocaleLowerCase('en-US')) ? ad.slice(onek.length).trimStart() : ad
 }
 
+/**
+ * Seri sayfasının görünen adı (başlık, kırıntı, "… modelleri", SSS). Prototip: ailede başka seri varsa kısa ad; yoksa markasız tam ad. Tam ad boşsa ya da
+ * yalnız markadan ibaretse (SEAT) kısa ada, o da yoksa tam ada düşer; kısa ad tanımsızken tam ad kalır.
+ */
+export function seriBaslikAdi(g: { ad: string; kisaAd?: string; marka?: string; ailedeSeriVar: boolean }): string {
+  const tam = markasizAd(g.ad, g.marka).trim()
+  const kisa = g.kisaAd === undefined ? '' : markasizAd(g.kisaAd, g.marka).trim()
+  if (g.ailedeSeriVar && kisa !== '') return kisa
+  const yalnizMarka = g.marka !== undefined && tam.toLocaleLowerCase('en-US') === g.marka.trim().toLocaleLowerCase('en-US')
+  if (tam === '' || yalnizMarka) return kisa !== '' ? kisa : tam === '' ? g.ad : tam
+  return tam
+}
+
 export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, katalogHavuzu }: { dil: Dil; veri: SeriSayfasi; agac?: KategoriAgacVerisi | null; katalogHazir?: boolean; katalogHavuzu?: readonly KatalogKipiModeli[] }) {
   const m = seriSayfaMetni(dil)
   const s = sozluk(dil)
@@ -106,8 +119,9 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
   const urunler = rotaAdresi('kok', 'urunler', dil)
   const urunlerBag = urunler === null ? {} : { href: urunler }
   const marka = veri.marka?.ad
-  // Başlık, kırıntı ve "… modelleri" kısa adla (SR-14/20/32/83: "Lineo Quiet"); kısa ad yoksa tam ad. Tam ad kapak görselinin alt metninde kalır.
-  const gorunenAd = markasizAd(veri.kisaAd ?? veri.ad, marka)
+  // Başlık, kırıntı, "… modelleri" ve SSS başlığı prototipin o seride yazdığı adla (OPS 24 Aralık, URN-372; `Aile.dc.html` ölçümü): birden çok serili ailenin
+  // içindeki seri kısa adla ("Lineo ES", "PUNTO EVO", SR-14/20/32/83), tek başına duran seri markasız tam adla ("VLT HVAC Drive FC 102", "RDH Seyrek Kanatlı Radyal Fanlar").
+  const gorunenAd = seriBaslikAdi({ ad: veri.ad, ...(veri.kisaAd === undefined ? {} : { kisaAd: veri.kisaAd }), ...(marka === undefined ? {} : { marka }), ailedeSeriVar: veri.ustAile !== null && veri.ailedekiler.length > 0 })
 
   const kategoriKonum = veri.kategoriler
   // Kırıntıdaki üst aile katı "Lineo serisi" (SR-14): üst ailenin kayıtlı adı hat adıdır ("Lineo"); "serisi" eki sözlükten.

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { SeriBulunamadi, SeriGovdesi, markasizAd, seriGeriOgesi, seriGovdesiVarsa } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/seri-govdesi'
+import { SeriBulunamadi, SeriGovdesi, markasizAd, seriBaslikAdi, seriGeriOgesi, seriGovdesiVarsa } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/seri-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 import type { KatalogKipiModeli } from './katalog-kipi'
@@ -120,6 +120,14 @@ describe('SeriGovdesi', () => {
     expect(h1).not.toContain('Sessiz Kanal')
     expect(document.body.textContent).toContain('Lineo Quiet modelleri')
     expect(document.body.textContent).not.toContain('Lineo Quiet Sessiz Kanal Fanları modelleri')
+  })
+
+  it('URN-372 (OPS 24 Aralık): ailede başka seri yoksa h1, "… modelleri" ve kırıntı markasız TAM ad; kısa ad menüde kalır', () => {
+    ciz(false, { ...VERI, ustAile: null, ailedekiler: [], kisaAd: 'Lineo Quiet' })
+    const h1 = screen.getByRole('heading', { level: 1 }).textContent ?? ''
+    expect(h1).toContain('Lineo Quiet Sessiz Kanal Fanları')
+    expect(h1).not.toContain('Vortice Lineo')
+    expect(document.body.textContent).toContain('Lineo Quiet Sessiz Kanal Fanları modelleri')
   })
 
   it('kapak fotoğrafının alt metni seri adıdır (dile göre)', () => {
@@ -822,6 +830,21 @@ describe('yardımcılar', () => {
     expect(markasizAd('Lineo Quiet', 'Vortice')).toBe('Lineo Quiet')
     expect(markasizAd('Vorticel Lineo', 'Vortice')).toBe('Vorticel Lineo')
     expect(markasizAd('Lineo', undefined)).toBe('Lineo')
+  })
+
+  it('seriBaslikAdi: ailede seri varsa kısa ad; yoksa markasız tam ad; tam ad boş ya da yalnız marka ise kısa ada, o da yoksa ada düşer', () => {
+    const rdh = { ad: 'Nicotra Gebhardt RDH Seyrek Kanatlı Radyal Fanlar', kisaAd: 'RDH', marka: 'Nicotra Gebhardt' }
+    expect(seriBaslikAdi({ ...rdh, ailedeSeriVar: false })).toBe('RDH Seyrek Kanatlı Radyal Fanlar')
+    expect(seriBaslikAdi({ ...rdh, ailedeSeriVar: true })).toBe('RDH')
+    expect(seriBaslikAdi({ ad: 'Danfoss VLT HVAC Drive FC 102', kisaAd: 'FC 102', marka: 'Danfoss', ailedeSeriVar: false })).toBe('VLT HVAC Drive FC 102')
+    expect(seriBaslikAdi({ ad: 'Vortice Ariett', kisaAd: 'ARIETT', marka: 'Vortice', ailedeSeriVar: false })).toBe('Ariett')
+    // Tam ad yalnız markadan ibaret: kısa ada düşer; kısa ad da yoksa ad aynen kalır.
+    expect(seriBaslikAdi({ ad: 'SEAT', kisaAd: 'Seri A', marka: 'SEAT', ailedeSeriVar: false })).toBe('Seri A')
+    expect(seriBaslikAdi({ ad: 'SEAT', marka: 'SEAT', ailedeSeriVar: false })).toBe('SEAT')
+    expect(seriBaslikAdi({ ad: '   ', kisaAd: 'X', ailedeSeriVar: false })).toBe('X')
+    // Kısa ad tanımsız ya da boş: ailede seri olsa da tam ad.
+    expect(seriBaslikAdi({ ad: 'Vortice Punto Evo', marka: 'Vortice', ailedeSeriVar: true })).toBe('Punto Evo')
+    expect(seriBaslikAdi({ ad: 'Vortice Punto Evo', kisaAd: ' ', marka: 'Vortice', ailedeSeriVar: true })).toBe('Punto Evo')
   })
 
   it('seriGovdesiVarsa: seri olmayan tür için null (çağıran genel gövdeye düşer), yükleyiciye gidilmez', async () => {
