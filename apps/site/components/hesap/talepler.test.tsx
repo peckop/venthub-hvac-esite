@@ -141,20 +141,19 @@ describe('Talepler · dolu liste', () => {
   })
 })
 
-describe('Talepler · boş (HT-12): kart gizlenmez ama "talebiniz yok" DEMEZ', () => {
-  it('başlık, açıklama ve "Teknik destek" bağlantısı çizilir; metin hesaba bağlı talep bulunmadığını söyler (TR)', () => {
+describe('Talepler · boş (HT-12): kart gizlenmez, prototip metni (hs.tal-bos)', () => {
+  it('başlık, açıklama ve "Teknik destek" bağlantısı çizilir; prototip metni (TR)', () => {
     ciz([])
-    expect(screen.getByRole('heading', { level: 2, name: 'Hesabınıza bağlı talep görünmüyor' })).toBeTruthy()
-    expect(screen.getByText(/oturum açmadan ya da daha önce gönderdiğiniz talepler görünmez/)).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Henüz talebiniz yok' })).toBeTruthy()
+    expect(screen.getByText(/Gönderdiğiniz teklif ve destek talepleri burada, durumuyla görünür/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Teknik destek' }).getAttribute('href')).toBe('/tr/destek')
-    expect(screen.queryByText(/Henüz talebiniz yok/)).toBeNull()
     expect(screen.queryByRole('list')).toBeNull()
   })
 
   it('İngilizce boş durum; destek adresi yoksa bağlantı çizilmez ama kart görünür', () => {
     ciz([], { dil: 'en', destekHref: null })
-    expect(screen.getByRole('heading', { level: 2, name: 'No requests are linked to your account' })).toBeTruthy()
-    expect(screen.getByText(/requests sent without signing in, or earlier, do not appear/)).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'No requests yet' })).toBeTruthy()
+    expect(screen.getByText(/Quote and support requests you send appear here with their status/)).toBeTruthy()
     expect(screen.queryByRole('link')).toBeNull()
   })
 
@@ -176,7 +175,7 @@ describe('Talepler · hata: okunamadı ≠ kayıt yok', () => {
     expect(screen.getByText(T('hesap.hata.ag'))).toBeTruthy()
     expect(screen.getByRole('link', { name: T('ck.r-tekrar') }).getAttribute('href')).toBe('/tr/hesap?sekme=talepler')
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
-    expect(screen.queryByText(T('hesap.talep.bos'))).toBeNull()
+    expect(screen.queryByText(T('hs.tal-bos'))).toBeNull()
     expect(screen.queryByText('0')).toBeNull()
   })
 

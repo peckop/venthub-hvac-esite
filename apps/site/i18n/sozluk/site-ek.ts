@@ -63,8 +63,6 @@ export const trEk = {
   'hesap.durum.kismen_iade': 'Kısmen iade edildi',
   // Gönderdiğim talepler boş durumu (ALT-392): prototipin "Henüz talebiniz yok" metni (`hs.tal-bos`) bu liste için YANLIŞ olur: liste yalnız hesap açıkken gönderilen taleplere bakar
   // (`satis_talep.kullanici_id`); kullanıcı kimliğini yazan uç yayında değilken ve geçmiş kayıtlar için boş döner. Bu metin "talebiniz yok" demez, kapsamı söyler.
-  'hesap.talep.bos': 'Hesabınıza bağlı talep görünmüyor',
-  'hesap.talep.bos_ac': 'Burada yalnız hesabınız açıkken gönderdiğiniz talepler listelenir; oturum açmadan ya da daha önce gönderdiğiniz talepler görünmez. Bir talebinizin durumunu öğrenmek için teknik destekle iletişime geçebilirsiniz.',
   'hesap.fatura.varsayilan': 'Varsayılan fatura bilgisi olarak kaydet',
   'hesap.fatura.silindi': 'Fatura bilgisi silindi.',
   'hesap.fatura.varsayilan_oldu': 'Varsayılan fatura bilgisi güncellendi.',
@@ -196,8 +194,6 @@ export const enEk = {
   'hesap.durum.odeme_alinamadi': 'Payment failed',
   'hesap.durum.iade_edildi': 'Refunded',
   'hesap.durum.kismen_iade': 'Partly refunded',
-  'hesap.talep.bos': 'No requests are linked to your account',
-  'hesap.talep.bos_ac': 'Only requests you sent while signed in are listed here; requests sent without signing in, or earlier, do not appear. To check on a request, you can contact technical support.',
   'hesap.fatura.varsayilan': 'Save as my default billing details',
   'hesap.fatura.silindi': 'Billing details deleted.',
   'hesap.fatura.varsayilan_oldu': 'Default billing details updated.',

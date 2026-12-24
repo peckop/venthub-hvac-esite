@@ -15,9 +15,8 @@ import { talepDurumAnahtari, talepNo, talepOzeti, talepTuruAnahtari } from './ta
  *  - Satır (HT-11): üst satır "{tür} · {no}" (16/600), alt satır "{tarih} · {durum} · {özet}" (14/400); boş parça atılır. Prototipte satır bağlantıydı ama hedefi yoktu
  *    ("tıklanınca bir şey olmuyor"): ölü bağlantı konmaz, satır düz metindir.
  *  - Okunamadı ≠ kayıt yok: okuma hatası bölüm içinde sözlük metni ve "tekrar dene" ile görünür; veri varsa liste.
- *  - Boş (HT-12): kart gizlenmez, çizilir; ama metin prototipteki "Henüz talebiniz yok" DEĞİLDİR. Bu liste yalnız hesap açıkken gönderilen taleplere bakar
- *    (`satis_talep.kullanici_id`); kullanıcı kimliğini yazan uç yayında değilken ve geçmiş kayıtlar için liste boş döner. "Talebiniz yok" demek, talep göndermiş
- *    müşteriyi yanıltırdı: metin `hesap.talep.bos` hesaba bağlı talep bulunmadığını söyler ve oturumsuz ya da eski taleplerin burada görünmediğini açıklar (prototipten bilinçli sapma).
+ *  - Boş (HT-12): kart gizlenmez, çizilir; metin prototipteki "Henüz talebiniz yok" (`hs.tal-bos`, OPS kararı). Liste yalnız hesap açıkken gönderilen taleplere
+ *    bakar (`satis_talep.kullanici_id`); talep gönderimi kapalı olduğundan bugün doğrudur. Yazan uç yayına girerken metnin yeniden değerlendirilmesi STS-46 şartıdır.
  *  - Ham değer ekrana gitmez: tür ve durum yalnız prototipin etiketlerine eşlenir (`talep-ortak.ts`); karşılığı olmayan parça atılır. Müşteri adı, e-posta, telefon,
  *    not ve ürün ayrıntısı bu ekrana HİÇ gelmez (RPC çıktısında yoktur).
  */
@@ -71,7 +70,7 @@ export function Talepler({ metin, dil, talepler, destekHref, yenileHref }: Talep
   }
 
   if (talepler.talepler.length === 0) {
-    return <BosDurum baslik={m('hesap.talep.bos')} aciklama={m('hesap.talep.bos_ac')} eylemAdi={m('ds.destek-baslik')} eylemHref={destekHref} />
+    return <BosDurum baslik={m('hs.tal-bos')} aciklama={m('hs.tal-bos-ac')} eylemAdi={m('ds.destek-baslik')} eylemHref={destekHref} />
   }
 
   return (

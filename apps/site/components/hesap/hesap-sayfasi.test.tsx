@@ -339,13 +339,11 @@ describe('HesapSayfasi · Adreslerim ve Bilgilerim', () => {
 })
 
 describe('HesapSayfasi · Gönderdiğim talepler ve Siparişlerim: boş durum (HT-12, HT-17)', () => {
-  it('talepler: boş kart gizlenmez, çizilir; "Teknik destek" destek sayfasına gider; metin "talebiniz yok" DEMEZ (ALT-392: liste yalnız hesaba bağlı talepleri okur)', () => {
+  it('talepler: boş kart gizlenmez, çizilir; "Teknik destek" destek sayfasına gider; metin prototipin hs.tal-bos metnidir (OPS kararı)', () => {
     render(<HesapSayfasi {...props({ sekme: 'talepler' })} />)
-    expect(screen.getByRole('heading', { level: 2, name: T('hesap.talep.bos') })).toBeTruthy()
-    expect(screen.getByText(T('hesap.talep.bos_ac'))).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: T('hs.tal-bos') })).toBeTruthy()
+    expect(screen.getByText(T('hs.tal-bos-ac'))).toBeTruthy()
     expect(screen.getByRole('link', { name: T('ds.destek-baslik') }).getAttribute('href')).toBe('/tr/destek')
-    // Prototipin "Henüz talebiniz yok" metni bu listede yanıltıcıdır (hesap dışı ve eski talepler görünmez).
-    expect(screen.queryByText(/Henüz talebiniz yok/)).toBeNull()
   })
 
   it('siparişler: boş kart ve "Ürün gruplarına git"; sipariş satırı ve yazma düğmesi YOK', () => {
@@ -358,7 +356,7 @@ describe('HesapSayfasi · Gönderdiğim talepler ve Siparişlerim: boş durum (H
 
   it('destek ve ürün grupları adresi yoksa bağlantı çizilmez, kartlar yine görünür', () => {
     const { unmount } = render(<HesapSayfasi {...props({ sekme: 'talepler', destekHref: null })} />)
-    expect(screen.getByRole('heading', { level: 2, name: T('hesap.talep.bos') })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: T('hs.tal-bos') })).toBeTruthy()
     expect(screen.queryByRole('link', { name: T('ds.destek-baslik') })).toBeNull()
     unmount()
     render(<HesapSayfasi {...props({ sekme: 'siparisler', urunlerHref: null })} />)

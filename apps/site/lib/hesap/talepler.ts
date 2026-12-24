@@ -19,7 +19,7 @@
  * sessizce atlayıp kalanını göstermek eksik listeyi "tam liste" gibi sunardı).
  *
  * ⚠KAPSAM SINIRI (AÇIK): bu okuma yalnız `kullanici_id` dolu taleplere bakar. Kullanıcı kimliğini yazan uç (Edge, PR-B) canlıya çıkana dek ve geçmiş kayıtlar için
- * liste BOŞ dönebilir; boş durum metni bu yüzden "talebiniz yok" demez (`hesap.talep.bos`).
+ * liste BOŞ dönebilir; talep gönderimi kapalı olduğundan prototip boş metni (`hs.tal-bos`) bugün doğrudur.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'

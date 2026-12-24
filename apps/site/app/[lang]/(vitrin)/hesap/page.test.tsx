@@ -334,14 +334,13 @@ describe('hesap rotası · başarı', () => {
       for (const k of rpcler) expect(k).toMatchObject({ tablo: 'hesap_taleplerim', yuk: undefined, suzgecler: [] })
     })
 
-    it('talep yok: menü rozeti 0 ve boş durum "talebiniz yok" DEMEZ (hesaba bağlı talep görünmüyor)', async () => {
+    it('talep yok: menü rozeti 0 ve boş durum prototip metni (hs.tal-bos)', async () => {
       istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], []) }).istemci)
       const { unmount } = await ciz('tr')
       expect(within(screen.getByRole('navigation', { name: T('hs.menu') })).getByRole('link', { name: /Gönderdiğim talepler/ }).textContent).toBe('Gönderdiğim talepler0')
       unmount()
       await ciz('tr', 'talepler')
-      expect(screen.getByRole('heading', { level: 2, name: T('hesap.talep.bos') })).toBeTruthy()
-      expect(screen.queryByText(/Henüz talebiniz yok/)).toBeNull()
+      expect(screen.getByRole('heading', { level: 2, name: T('hs.tal-bos') })).toBeTruthy()
     })
 
     it('talep okunamazsa (RPC yok/ağ): menü "–", sekme "okunamadı" der ve yeniden dene verir; "kayıt yok" DEMEZ; adresler etkilenmez', async () => {
@@ -356,7 +355,7 @@ describe('hesap rotası · başarı', () => {
       await ciz('tr', 'talepler')
       expect(screen.getByText(T('hesap.hata.genel'))).toBeTruthy()
       expect(screen.getByRole('link', { name: T('ck.r-tekrar') }).getAttribute('href')).toBe('/tr/hesap?sekme=talepler')
-      expect(screen.queryByText(T('hesap.talep.bos'))).toBeNull()
+      expect(screen.queryByText(T('hs.tal-bos'))).toBeNull()
     })
 
     it('EN: etiketler ve tarih İngilizce', async () => {

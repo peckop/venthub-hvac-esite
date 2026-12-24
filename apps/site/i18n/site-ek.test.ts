@@ -171,8 +171,6 @@ const HESAP_EKTE = [
   'hesap.durum.odeme_alinamadi',
   'hesap.durum.iade_edildi',
   'hesap.durum.kismen_iade',
-  'hesap.talep.bos',
-  'hesap.talep.bos_ac',
   'hesap.fatura.varsayilan',
   'hesap.fatura.silindi',
   'hesap.fatura.varsayilan_oldu',
