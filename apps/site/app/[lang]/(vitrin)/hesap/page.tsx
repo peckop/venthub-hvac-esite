@@ -10,6 +10,7 @@ import { faturaProfilleriniListele } from '@/lib/hesap/fatura-profili'
 import { iadeleriListele } from '@/lib/hesap/iade'
 import { profilAdiniOku } from '@/lib/hesap/profil'
 import { siparisleriListele } from '@/lib/hesap/siparis'
+import { talepleriListele } from '@/lib/hesap/talepler'
 import { kartMetniDilden } from '@/lib/katalog/sayfa/metin'
 import { oturumKullanicisi } from '@/lib/hesap/ortak'
 import { rotaAdresi } from '@/lib/rota'
@@ -33,7 +34,7 @@ import './hesap.css'
  * ve sayfa noindex'tir (rota tablosu `noindex: true`).
  *
  * Oturum yoksa 404 DEĞİL, giriş ekranına yönlendirme (`?next=` ile dönüş; ALT-392). Çıkıştan dönen ziyaretçi (`?cikis=`) mesajı görür.
- * Okuma servisleri DI'lıdır (ilk parametre sunucu istemcisi); okumalar (adres, fatura profili, ad, iade, sipariş) paralel koşar, her bölüm kendi sonucuyla çizilir.
+ * Okuma servisleri DI'lıdır (ilk parametre sunucu istemcisi); okumalar (adres, fatura profili, ad, iade, sipariş, talep) paralel koşar, her bölüm kendi sonucuyla çizilir.
  */
 export const dynamic = 'force-dynamic'
 
@@ -76,12 +77,13 @@ export default async function HesapRotasi({
   if (oturum.tur === 'hata' && oturum.kod === 'oturum_yok' && cikis === undefined && girisAdresi !== null && hesapAdresi !== null) {
     redirect(`${girisAdresi}?next=${encodeURIComponent(hesapAdresi)}`)
   }
-  const [adresler, profiller, profil, iadeler, siparisler] = await Promise.all([
+  const [adresler, profiller, profil, iadeler, siparisler, talepler] = await Promise.all([
     adresleriListele(supabase),
     faturaProfilleriniListele(supabase),
     profilAdiniOku(supabase),
     iadeleriListele(supabase),
     siparisleriListele(supabase),
+    talepleriListele(supabase),
   ])
   return (
     <HesapSayfasi
@@ -94,6 +96,7 @@ export default async function HesapRotasi({
       profiller={profiller}
       iadeler={iadeler}
       siparisler={siparisler}
+      talepler={talepler}
       cikisDurumu={cikisDurumuCoz(cikis)}
       kartMetni={kartMetniDilden(lang)}
       girisHref={rotaAdresi('sabit', 'giris', lang)}

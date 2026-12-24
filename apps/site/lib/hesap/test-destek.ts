@@ -30,11 +30,12 @@ export interface SahteYanit {
 }
 
 export interface CagriKaydi {
+  /** Tablo adı; `rpc` çağrısında FONKSİYON adı. */
   tablo: string
-  islem: 'select' | 'insert' | 'update' | 'delete'
+  islem: 'select' | 'insert' | 'update' | 'delete' | 'rpc'
   /** `select(...)` argümanı; insert/update/delete sonrası çağrılan select de buraya düşer (geri dönüş kolonları). */
   secim: string | undefined
-  /** insert/update yükü. */
+  /** insert/update yükü; `rpc` çağrısında fonksiyona verilen bağımsız değişken nesnesi (verilmediyse undefined). */
   yuk: unknown
   suzgecler: Array<{ tur: 'eq' | 'neq' | 'in'; kolon: string; deger: unknown }>
   siralar: Array<{ kolon: string; artan: boolean }>
@@ -58,6 +59,8 @@ export interface SahteSecenek {
 /** Sahtenin tipsiz yüzü: izleyicinin kendi sınaması, tiplenmiş istemcinin zorunlu alanlarına takılmadan zincir kurar. */
 export interface SahteIstemci {
   from(tablo: string): SahteSorgu
+  /** `rpc(ad, args)`: kayda `islem: 'rpc'`, `tablo: ad` ve `yuk: args` düşer; yanıtı `yanit` üretir (tablolarla aynı). */
+  rpc(ad: string, args?: unknown): SahteSorgu
   auth: { getUser(): Promise<unknown> }
 }
 
@@ -172,6 +175,11 @@ export function sahteVeritabani(secenek: SahteSecenek = {}): SahteVeritabani {
     },
     from(tablo: string): SahteSorgu {
       const kayit: CagriKaydi = { tablo, islem: 'select', secim: undefined, yuk: undefined, suzgecler: [], siralar: [], tekil: undefined }
+      cagrilar.push(kayit)
+      return new SahteSorgu(kayit, yanitUret)
+    },
+    rpc(ad: string, args?: unknown): SahteSorgu {
+      const kayit: CagriKaydi = { tablo: ad, islem: 'rpc', secim: undefined, yuk: args, suzgecler: [], siralar: [], tekil: undefined }
       cagrilar.push(kayit)
       return new SahteSorgu(kayit, yanitUret)
     },

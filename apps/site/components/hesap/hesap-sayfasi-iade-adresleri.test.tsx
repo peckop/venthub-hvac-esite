@@ -52,6 +52,7 @@ const props: HesapSayfasiProps = {
   profiller: { tur: 'tamam', profiller: [] },
   iadeler: { tur: 'tamam', iadeler: [] },
   siparisler: { tur: 'tamam', siparisler: [], toplam: 0 },
+  talepler: { tur: 'tamam', talepler: [], toplam: 0 },
   girisHref: null,
   hesapHref: null,
   cikisHref: null,

@@ -65,9 +65,11 @@ const PROFIL_SATIRI = {
  * kayıtları (`venthub_returns`) verilmezse "ad yok" ve "iade yok" (hata değil).
  */
 const tabloYaniti =
-  (adresler: unknown, profiller: unknown, ek: { profilAdi?: string | null; iadeler?: unknown; siparisler?: unknown; kalemler?: unknown } = {}) =>
+  (adresler: unknown, profiller: unknown, ek: { profilAdi?: string | null; iadeler?: unknown; siparisler?: unknown; kalemler?: unknown; talepler?: unknown } = {}) =>
   (kayit: { tablo: string }) => {
     if (kayit.tablo === 'user_addresses') return basari(adresler)
+    // `rpc('hesap_taleplerim')` kaydı tablo adıyla düşer (test-destek): kimlik oturumdan, satırlar yalnız çağıranın.
+    if (kayit.tablo === 'hesap_taleplerim') return basari(ek.talepler ?? [])
     if (kayit.tablo === 'user_profiles') return basari({ full_name: ek.profilAdi ?? null })
     if (kayit.tablo === 'venthub_returns') return basari(ek.iadeler ?? [])
     if (kayit.tablo === 'venthub_orders') return { ...basari(ek.siparisler ?? []), count: Array.isArray(ek.siparisler) ? ek.siparisler.length : 0 }
@@ -143,8 +145,12 @@ describe('hesap rotası · başarı', () => {
     const db = sahteVeritabani({ yanit: tabloYaniti([], []) })
     istemciFabrikasi.mockResolvedValue(db.istemci)
     await ciz('tr')
-    expect(db.cagrilar.map((k) => k.tablo).sort()).toEqual(['user_addresses', 'user_invoice_profiles', 'user_profiles', 'venthub_orders', 'venthub_returns'])
-    for (const kayit of db.cagrilar) expect(kayit.suzgecler).toContainEqual({ tur: 'eq', kolon: kayit.tablo === 'user_profiles' ? 'id' : 'user_id', deger: 'u-1' })
+    expect(db.cagrilar.map((k) => k.tablo).sort()).toEqual(['hesap_taleplerim', 'user_addresses', 'user_invoice_profiles', 'user_profiles', 'venthub_orders', 'venthub_returns'])
+    // Tablo okumalarında oturum kullanıcısı süzgeci; talepler RPC'dir: kimlik GÖNDERİLMEZ (DB'de auth.uid()), süzgeç ve argüman yoktur.
+    for (const kayit of db.cagrilar.filter((k) => k.islem !== 'rpc')) {
+      expect(kayit.suzgecler).toContainEqual({ tur: 'eq', kolon: kayit.tablo === 'user_profiles' ? 'id' : 'user_id', deger: 'u-1' })
+    }
+    expect(db.cagrilar.filter((k) => k.islem === 'rpc')).toEqual([expect.objectContaining({ tablo: 'hesap_taleplerim', yuk: undefined, suzgecler: [] })])
   })
 
   it('HT-2/HB-40: görünen ad profilden gelir (h1, kimlik kartı, Bilgilerim); e-posta ayrı satırdır', async () => {
@@ -304,6 +310,68 @@ describe('hesap rotası · başarı', () => {
       expect((await axe(a.container)).violations).toEqual([])
       a.unmount()
       const b = await ciz('tr')
+      expect((await axe(b.container)).violations).toEqual([])
+    })
+  })
+
+  describe('gönderdiğim talepler (ALT-392)', () => {
+    const TALEP = { id: '3f9a1c20-0000-4000-8000-000000000003', tur: 'teklif', durum: 'alindi', created_at: '2026-12-23T09:30:00Z', urun_sayisi: 1, urun_adedi: 2, toplam: 2 }
+    const TALEP_2 = { id: '8b2d4e10-0000-4000-8000-000000000002', tur: 'geri-arama', durum: 'alindi', created_at: '2026-12-21T14:00:00Z', urun_sayisi: 0, urun_adedi: 0, toplam: 2 }
+
+    it('talepler sunucuda RPC ile okunur: menü rozeti gerçek toplam, sekme satırları prototipteki biçimde; h1 "Merhaba, {ad}"', async () => {
+      const db = sahteVeritabani({ yanit: tabloYaniti([], [], { talepler: [TALEP, TALEP_2] }) })
+      istemciFabrikasi.mockResolvedValue(db.istemci)
+      const { unmount } = await ciz('tr')
+      expect(within(screen.getByRole('navigation', { name: T('hs.menu') })).getByRole('link', { name: /Gönderdiğim talepler/ }).textContent).toBe('Gönderdiğim talepler2')
+      unmount()
+      await ciz('tr', 'talepler')
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Merhaba, ayse')
+      const satirlar = within(screen.getByRole('region', { name: 'Gönderdiğim talepler' })).getAllByRole('listitem').map((s) => s.textContent)
+      expect(satirlar).toEqual(['Teklif talebi · 3F9A1C2023.12.2026 · Yeni · 1 ürün · 2 adet', 'Destek sorusu · 8B2D4E1021.12.2026 · Yeni'])
+      // Kimlik parametre değildir: RPC (her sayfa çiziminde bir kez) argümansız çağrılır.
+      const rpcler = db.cagrilar.filter((k) => k.islem === 'rpc')
+      expect(rpcler).toHaveLength(2)
+      for (const k of rpcler) expect(k).toMatchObject({ tablo: 'hesap_taleplerim', yuk: undefined, suzgecler: [] })
+    })
+
+    it('talep yok: menü rozeti 0 ve boş durum "talebiniz yok" DEMEZ (hesaba bağlı talep görünmüyor)', async () => {
+      istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], []) }).istemci)
+      const { unmount } = await ciz('tr')
+      expect(within(screen.getByRole('navigation', { name: T('hs.menu') })).getByRole('link', { name: /Gönderdiğim talepler/ }).textContent).toBe('Gönderdiğim talepler0')
+      unmount()
+      await ciz('tr', 'talepler')
+      expect(screen.getByRole('heading', { level: 2, name: T('hesap.talep.bos') })).toBeTruthy()
+      expect(screen.queryByText(/Henüz talebiniz yok/)).toBeNull()
+    })
+
+    it('talep okunamazsa (RPC yok/ağ): menü "–", sekme "okunamadı" der ve yeniden dene verir; "kayıt yok" DEMEZ; adresler etkilenmez', async () => {
+      istemciFabrikasi.mockResolvedValue(
+        sahteVeritabani({ yanit: (k) => (k.tablo === 'hesap_taleplerim' ? dbHatasi('42883', 404) : tabloYaniti([ADRES_SATIRI], [PROFIL_SATIRI])(k)) }).istemci,
+      )
+      const { unmount } = await ciz('tr')
+      const menu = within(screen.getByRole('navigation', { name: T('hs.menu') }))
+      expect(menu.getByRole('link', { name: /Gönderdiğim talepler/ }).textContent).toBe('Gönderdiğim talepler–')
+      expect(menu.getByRole('link', { name: /Adreslerim/ }).textContent).toBe('Adreslerim1')
+      unmount()
+      await ciz('tr', 'talepler')
+      expect(screen.getByText(T('hesap.hata.genel'))).toBeTruthy()
+      expect(screen.getByRole('link', { name: T('ck.r-tekrar') }).getAttribute('href')).toBe('/tr/hesap?sekme=talepler')
+      expect(screen.queryByText(T('hesap.talep.bos'))).toBeNull()
+    })
+
+    it('EN: etiketler ve tarih İngilizce', async () => {
+      istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], [], { talepler: [TALEP] }) }).istemci)
+      await ciz('en', 'talepler')
+      expect(within(screen.getByRole('region', { name: 'Requests I sent' })).getByRole('listitem').textContent).toBe('Quote request · 3F9A1C2023/12/2026 · New · 1 products · 2 pcs')
+    })
+
+    it('axe: Gönderdiğim talepler dolu ve boş ihlalsiz', async () => {
+      istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], [], { talepler: [TALEP, TALEP_2] }) }).istemci)
+      const a = await ciz('tr', 'talepler')
+      expect((await axe(a.container)).violations).toEqual([])
+      a.unmount()
+      istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], []) }).istemci)
+      const b = await ciz('tr', 'talepler')
       expect((await axe(b.container)).violations).toEqual([])
     })
   })

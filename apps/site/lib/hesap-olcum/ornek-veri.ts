@@ -13,6 +13,11 @@ export type OlcumSatiri = Record<string, OlcumDegeri>
 export interface OlcumHesapVerisi {
   readonly kullanici: { readonly id: string; readonly eposta: string }
   readonly tablolar: Readonly<Record<string, readonly OlcumSatiri[]>>
+  /**
+   * RPC yanıtları (`supabase.rpc(ad)`): fonksiyon adı → satırlar. Sahte istemci süzgeç uygulamaz, satırları olduğu gibi döner (gerçek RPC kimliği `auth.uid()`'den alır;
+   * bu örnek hesaplar zaten yalnız kendi satırlarını taşır). Kayıtlı olmayan fonksiyon boş liste döner.
+   */
+  readonly rpcler: Readonly<Record<string, readonly OlcumSatiri[]>>
 }
 
 const DOLU_ID = '00000000-0000-4000-8000-0000000000a1'
@@ -174,6 +179,15 @@ export const OLCUM_HESAPLARI: Readonly<Record<OlcumHesabi, OlcumHesapVerisi>> = 
         },
       ],
     },
+    // Gönderdiğim talepler (ALT-392): prototip C3 ile aynı üç satır biçimi (geri arama = "Destek sorusu", ürünlü teklif, ürünsüz teklif) ve `hesap_taleplerim()` çıktı kolonları.
+    // Kişi adı, e-posta, telefon ve metin YOK (RPC çıktısında da yoktur).
+    rpcler: {
+      hesap_taleplerim: [
+        { id: '3f9a1c20-0000-4000-8000-000000000003', tur: 'geri-arama', durum: 'alindi', created_at: '2026-12-23T09:30:00Z', urun_sayisi: 0, urun_adedi: 0, toplam: 3 },
+        { id: '8b2d4e10-0000-4000-8000-000000000002', tur: 'teklif', durum: 'teklif_gonderildi', created_at: '2026-12-21T14:00:00Z', urun_sayisi: 3, urun_adedi: 7, toplam: 3 },
+        { id: 'c7e15a30-0000-4000-8000-000000000001', tur: 'teklif', durum: 'alindi', created_at: '2026-12-18T10:15:00Z', urun_sayisi: 0, urun_adedi: 0, toplam: 3 },
+      ],
+    },
   },
   bos: {
     kullanici: { id: BOS_ID, eposta: 'bos.musteri@venthub.test' },
@@ -185,5 +199,6 @@ export const OLCUM_HESAPLARI: Readonly<Record<OlcumHesabi, OlcumHesapVerisi>> = 
       venthub_order_items: [],
       venthub_returns: [],
     },
+    rpcler: { hesap_taleplerim: [] },
   },
 }
