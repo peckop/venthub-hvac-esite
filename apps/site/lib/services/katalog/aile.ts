@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
-import { YAYINDA, listeOku, secim, slugKolonu, tekilOku } from './sorgu'
+import { YAYINDA, listeOku, secim, slugKolonu, tekilOku, tumSatirlariOku } from './sorgu'
 import { AILE_KOLONLARI, AILE_SAYIM_KOLONLARI, AILE_TUR_KOLONLARI, type KatalogAile, type KatalogKategoriSayimi, type KatalogSayimSerisi } from './tipler'
 
 /**
@@ -35,6 +35,20 @@ export async function kategoriSerileri(supabase: SupabaseClient<Database>, kateg
     supabase.from('katalog_aile').select(secim(AILE_TUR_KOLONLARI)).eq('kategori_id', kategoriId).eq('durum', YAYINDA).order('sira').order('kod'),
   )
   return turSirasiylaDiz(seriler)
+}
+
+/**
+ * Yayındaki TÜM seriler, `tur_sira` dahil (`AILE_TUR_KOLONLARI`), `sira, kod, id` sırasıyla ve sayfalı (ALT-426: derleme anlık görüntüsü). Bu sıra `kategoriSerileri` ve
+ * `ustAileSerileri` sorgularının sırasının ÜST kümesidir: süzülmüş alt dizi, ilgili sorgunun sırasını veritabanının kendi harf sıralamasıyla aynen korur.
+ * Hata `KatalogOkumaHatasi` (yarım liste dönmez).
+ */
+export async function tumAileler(supabase: SupabaseClient<Database>): Promise<Array<KatalogAile & { tur_sira: number }>> {
+  return tumSatirlariOku((bas, son) =>
+    listeOku(
+      'katalog_aile',
+      supabase.from('katalog_aile').select(secim(AILE_TUR_KOLONLARI)).eq('durum', YAYINDA).order('sira').order('kod').order('id').range(bas, son),
+    ),
+  )
 }
 
 /**

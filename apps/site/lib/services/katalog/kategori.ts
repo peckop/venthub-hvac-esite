@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
-import { YAYINDA, listeOku, secim, slugKolonu, tekilOku } from './sorgu'
+import { YAYINDA, listeOku, secim, slugKolonu, tekilOku, tumSatirlariOku } from './sorgu'
 import { KATEGORI_KOLONLARI, type KatalogKategori } from './tipler'
 
 /** Kategori ağacı düğümü (3 kademe, karar 410). Birincil ebeveyn `ust_id`'dir; ikinci yerleşimler (kategori bağlantıları) bu ağaçta yoktur. */
@@ -35,6 +35,19 @@ export async function kategoriAgaci(supabase: SupabaseClient<Database>): Promise
     dugumler.get(satir.ust_id)?.cocuklar.push(dugum)
   }
   return kokler
+}
+
+/**
+ * Yayındaki TÜM kategori satırları (başlık düğümleri dahil), `kademe, sira, kod, id` sırasıyla ve sayfalı (ALT-426: derleme anlık görüntüsü; `kategoriGetir` süzgeçleri bellekte uygulanır).
+ * Hata `KatalogOkumaHatasi` (yarım liste dönmez).
+ */
+export async function tumKategoriler(supabase: SupabaseClient<Database>): Promise<KatalogKategori[]> {
+  return tumSatirlariOku((bas, son) =>
+    listeOku(
+      'katalog_kategori',
+      supabase.from('katalog_kategori').select(secim(KATEGORI_KOLONLARI)).eq('durum', YAYINDA).order('kademe').order('sira').order('kod').order('id').range(bas, son),
+    ),
+  )
 }
 
 /**
