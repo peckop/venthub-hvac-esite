@@ -131,7 +131,7 @@ describe('hakkımızda sayfası', () => {
   it('üst veri ve önceden üretim', async () => {
     expect(await generateMetadata(ozellik('en'))).toEqual({
       title: 'About us',
-      alternates: { canonical: '/en/about', languages: { tr: '/tr/hakkimizda', en: '/en/about' } },
+      alternates: { canonical: '/en/about', languages: { tr: '/tr/hakkimizda', en: '/en/about', 'x-default': '/tr/hakkimizda' } },
     })
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://ornek.supabase.co')
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-anahtar-ornek')

@@ -36,6 +36,17 @@ describe('Ürünler kökü gövdesi (şartname UK)', () => {
     expect(tel.querySelector('nav[aria-label="Konum"]')).toBeNull()
   })
 
+  it('URN-356: kaynakta TEK h1 (telefon ve masaüstü başlığı görsel, aria-hidden); h1 sayfa başlığını taşır', () => {
+    for (const telefon of [false, true]) {
+      const { container } = render(<OlcuBaglam.Provider value={telefon}>{urunlerKokuGovdesi('tr', GRUPLAR)}</OlcuBaglam.Provider>)
+      const h1ler = container.querySelectorAll('h1')
+      expect(h1ler).toHaveLength(1)
+      expect(h1ler[0]?.textContent).toBe('Ürünler')
+      expect(h1ler[0]?.className).toContain('sr-only')
+      cleanup()
+    }
+  })
+
   it('UK-2/UK-5: ağaç masaüstünde solda, "Ne arıyorsunuz?" bölümü grup kartını çizer', () => {
     const { container } = render(urunlerKokuGovdesi('tr', GRUPLAR))
     expect(container.querySelector('[data-vh-agac]')).not.toBeNull()

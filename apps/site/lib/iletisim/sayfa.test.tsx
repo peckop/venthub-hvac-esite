@@ -126,7 +126,7 @@ describe('iletişim sayfası', () => {
     const tr = await generateMetadata(ozellik('tr'))
     expect(tr.title).toBe('İletişim')
     expect(tr.alternates?.canonical).toBe('/tr/iletisim')
-    expect(tr.alternates?.languages).toEqual({ tr: '/tr/iletisim', en: '/en/contact' })
+    expect(tr.alternates?.languages).toEqual({ tr: '/tr/iletisim', en: '/en/contact', 'x-default': '/tr/iletisim' })
     const en = await generateMetadata(ozellik('en'))
     expect(en.alternates?.canonical).toBe('/en/contact')
   })

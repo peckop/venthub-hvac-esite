@@ -193,11 +193,13 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[], bu
         {/* UK-3 (TSR-154): prototip içerik sütunu boşluğu `--sayfa-ara` (56; telefon 36), `--space-block` (30/18) değil */}
         <KokSayimSaglayici>
         <div className="flex min-w-0 flex-col md:flex-1" style={{ gap: 'var(--sayfa-ara)' }}>
+          {/* URN-356: sunucu HTML'inde TEK h1 (telefon ve masaüstü kolu CSS ile birlikte çizilir; ikisi de görsel başlık, aria-hidden). Okuyucu ve arama motoru bu h1'i görür; görünüm değişmez (sr-only konum dışı, akışta yer tutmaz). */}
+          <h1 className="sr-only">{baslik}</h1>
           <div data-vh-dal="telefon" className="md:hidden">
-            <PageCover sade seviye="urunler" baslik={baslik} altSatir={altSatir} mobil dil={dil === 'tr' ? 'TR' : 'EN'} />
+            <PageCover sade seviye="urunler" baslik={baslik} altSatir={altSatir} mobil gorselBaslik dil={dil === 'tr' ? 'TR' : 'EN'} />
           </div>
           <div data-vh-dal="masaustu" className="hidden md:flex md:flex-col md:gap-bosluk-8">
-            <PageTitle baslik={baslik} alt={altSatir} />
+            <PageTitle baslik={baslik} alt={altSatir} gorsel />
           </div>
           {bulucuVeri === null ? (
             grupBolumu

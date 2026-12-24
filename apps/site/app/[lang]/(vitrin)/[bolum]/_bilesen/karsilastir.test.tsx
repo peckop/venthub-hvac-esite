@@ -100,7 +100,7 @@ describe('karşılaştır sayfası: rota ve üst veri', () => {
     const tr = await generateMetadata(ozellik('tr'))
     expect(tr.robots).toEqual({ index: false, follow: true })
     expect(tr.alternates?.canonical).toBe('/tr/karsilastir')
-    expect(tr.alternates?.languages).toEqual({ tr: '/tr/karsilastir', en: '/en/compare' })
+    expect(tr.alternates?.languages).toEqual({ tr: '/tr/karsilastir', en: '/en/compare', 'x-default': '/tr/karsilastir' })
     const en = await generateMetadata(ozellik('en'))
     expect(en.alternates?.canonical).toBe('/en/compare')
     expect(en.robots).toEqual({ index: false, follow: true })
