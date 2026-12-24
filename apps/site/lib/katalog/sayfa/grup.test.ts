@@ -116,6 +116,16 @@ describe('grupIcerigi', () => {
     expect(g?.modelSayisi).toBe(2)
   })
 
+  it('URN-339/5: türün serileri prototipteki mekân sırasıyla (veri sırası AVenS önce olsa da Comfort, Sal, AVenS aspiratör, HF/S); bilinmeyen kod sona', async () => {
+    const jet = dugum({ id: 'k-jet', kod: 'jet-fans', ad_tr: 'Jet Fanlar', ad_en: 'Jet Fans', slug_tr: 'jet-fanlar', slug_en: 'jet-fans', gorsel_yol: '/g/jet.png', cocuklar: [] })
+    const sira = [['avens-hucreli-hf-s', 'HF/S'], ['bilinmeyen-seri', 'Bilinmeyen'], ['avens-hucreli-aspiratorler', 'AVenS Asp'], ['vortice-qbk-he-sal', 'Sal'], ['vortice-qbk-he-comfort', 'Comfort']] as const
+    const seriler = sira.map(([kod, ad], i) => seri({ id: `s-${i}`, kategori_id: 'k-jet', kod, ad_tr: ad, ad_en: ad, model_sayisi: 1 }))
+    const modeller = Object.fromEntries(seriler.map((s, i) => [s.id, [model({ id: `m-${i}`, sku: `M-${i}` })]]))
+    const y = { ...yukleyiciler({ agac: [jet], kategori: { id: 'k-jet' } as KatalogKategori, seriler, modeller }), modelSayilari: async () => [{ kategori_id: 'k-jet', model_sayisi: 5, kapak_gorsel_yol: null }] }
+    const g = await grupIcerigi('jet-fanlar', 'tr', y)
+    expect(g?.turler[0]?.seriler.map((s) => s.ad)).toEqual(['Comfort', 'Sal', 'AVenS Asp', 'HF/S', 'Bilinmeyen'])
+  })
+
   it('kasa serisi (prototip kart:false) tür kartı olarak çizilmez; modelleri listede ve sayıda kalır', async () => {
     const kasa = seri({ id: 's-kasa', kategori_id: 'k-banyo', kod: 'avens-qe-b-kasa', ad_tr: 'AVenS QE-B Kasa', ad_en: 'AVenS QE-B Housing', model_sayisi: 1 })
     const g = await grupIcerigi(
