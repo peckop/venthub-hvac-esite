@@ -32,6 +32,13 @@
 --    durumunda, kanıt satırı teyit_gerekli = true). Bu migration değer yazmaz.
 --  · Kod ömrü, gönderim ve yanlış deneme sınırları teklif_kabul_sinir() içindedir (tek yer); değerler ÖNERİDİR (10 dk eylemler.ts sözleşmesinden),
 --    resmi dayanak yoktur.
+--  · GÜVEN SINIRI: kanıt, service_role anahtarının ve HMAC sırrının gizliliği kadar güvenilirdir; bu anahtara sahip olan, fonksiyon
+--    sınırları içinde kanıt üretebilir. Bu migration o anahtarı korumaz, yalnız yetkiyi dar tutar.
+--  · user_id boş kalan teklif kanıtsız kabul edilemez; hesap bağlanmış (user_id dolu, kanal link_code değil) teklifte kabul cetvel §2.5 ve
+--    §7.1'deki hesaplı yolla geçer ve bu migration o yolu değiştirmez.
+--  · AÇIK MADDE (ayrı kart): teklif 'quoted' iken contact_email değişirse kod adresi değişir; kod adresinin kilitlenmesi ya da değişimde
+--    belirteçlerin iptali bu migration'da YOKTUR. revision_no / total_amount'ın quoted sonrası dondurulması da revizyon akışını etkileyeceği için
+--    bu migration'da YAPILMAZ (ayrı kart).
 --  · Kanıt saklama süresi cetvelde YOKTUR (legal-compliance-standard 'karar bekliyor' notu): bu migration süre uydurmaz ve silme yazmaz.
 --  · Kullanıcı silme: kanıt (tenant_id, quote_id) → venthub_quotes ON DELETE RESTRICT bağlıdır. Hesapsız teklifte auth kullanıcısı yoktur;
 --    ileride sahiplenilen (user_id dolan) teklif kanıt taşıyorsa hesap silme bu bağda durur. Çıkış yolu yalnız teklif_kabul_kaniti_maskele
@@ -92,8 +99,8 @@ set search_path = pg_catalog, public
 as $f$
   select case p_ad
     when 'kod_omur_sn' then 600          -- eylemler.ts sözleşmesi: 10 dk
-    when 'yanlis_esik' then 5            -- belirteç başına KÜMÜLATİF yanlış kod sayısı; eşikte belirteç iptal
-    when 'gonderim_en_cok' then 5        -- belirteç başına en çok kod gönderimi
+    when 'yanlis_esik' then 5            -- (teklif, revizyon) toplamı KÜMÜLATİF yanlış kod sayısı (belirteç yenilenince devredilir); eşikte belirteç iptal, revizyon kilitli
+    when 'gonderim_en_cok' then 5        -- (teklif, revizyon) toplamı en çok kod gönderimi (belirteç yenilenince devredilir)
     when 'gonderim_aralik_sn' then 60    -- iki gönderim arası en az süre
     when 'belirtec_en_cok' then 5        -- (teklif, revizyon) başına en çok belirteç (ilk + yenilemeler); sayaçlar devredilir
   end
@@ -281,6 +288,16 @@ begin
       using errcode = 'P0001';
   end if;
 
+  -- KABUL SONRASI DONDURMA: kabul edilmiş teklifte kabulü tanımlayan alanlar (kanal, revizyon, damga, tutar, para birimi) değişemez.
+  -- accept_ip bu listede değildir (maskeleme temizler). Satır karşılaştırması NULL'a duyarlıdır (`is distinct from`).
+  if new.status in ('accepted', 'converted') and old.status = 'accepted'
+     and (old.accept_channel, old.accepted_revision_no, old.accepted_at, old.total_amount, old.currency)
+         is distinct from
+         (new.accept_channel, new.accepted_revision_no, new.accepted_at, new.total_amount, new.currency) then  -- [KAPI:dondur]
+    raise exception 'muhatap kilidi: kabul sonrasi kabul alanlari degisemez (cetvel §2.5.1)'
+      using errcode = 'P0001';
+  end if;
+
   if old.status = new.status then
     return new;
   end if;
@@ -301,6 +318,17 @@ begin
 
   if not izinli then
     raise exception 'gecersiz teklif durum gecisi: % -> %', old.status, new.status
+      using errcode = 'P0001';
+  end if;
+
+  -- 'converted' bağlantı + kod yolundan gelen kabulde kapalıdır: eski kanal link_code ise ya da teklifin kabul kanıtı varsa (kanal sonradan
+  -- değiştirilmiş olsa bile) reddedilir.
+  if new.status = 'converted' and (
+       old.accept_channel is not distinct from 'link_code'  -- [KAPI:converted_kanit]
+       or exists (select 1 from public.teklif_kabul_kaniti k
+                   where k.eylem = 'kabul' and k.quote_id = new.id and k.tenant_id = new.tenant_id)
+     ) then
+    raise exception 'muhatap kilidi: baglanti + kod yolundan gelen kabul converted olamaz (cetvel §2.5.1)'
       using errcode = 'P0001';
   end if;
 
@@ -377,7 +405,7 @@ alter function public.enforce_quote_status_transition() owner to postgres;
 
 -- ───────── 6) fonksiyonlar ─────────
 
--- Kod kontrolü (İÇ yardımcı). Yanlış kodda RAISE ETMEZ: RAISE sayacı geri sarardı. Sayaç belirteç başına KÜMÜLATİFTİR ve eşikte belirteç iptal olur.
+-- Kod kontrolü (İÇ yardımcı). Yanlış kodda RAISE ETMEZ: RAISE sayacı geri sarardı. Sayaç (teklif, revizyon) toplamıdır, KÜMÜLATİFTİR ve eşikte belirteç iptal olur.
 create or replace function public.teklif_kabul_kod_kontrol(p_belirtec_id uuid, p_amac text, p_kod_ozeti text)
 returns text
 language plpgsql
@@ -445,11 +473,11 @@ begin
     into v_onceki, v_yanlis, v_gonderim, v_son, v_kilit
     from public.teklif_kabul_belirteci b
    where b.quote_id = q.id and b.tenant_id = q.tenant_id and b.revision_no = q.revision_no;
+  if v_onceki >= public.teklif_kabul_sinir('belirtec_en_cok') then  -- [KAPI:tavan]
+    return 'sinir';
+  end if;
   if v_kilit or v_yanlis >= public.teklif_kabul_sinir('yanlis_esik') then  -- [KAPI:kilitli]
     return 'kilitli';
-  end if;
-  if v_onceki >= public.teklif_kabul_sinir('belirtec_en_cok') then
-    return 'sinir';
   end if;
   update public.teklif_kabul_belirteci
      set iptal_at = clock_timestamp(), iptal_neden = 'yenilendi'
@@ -487,6 +515,10 @@ begin
   -- kilit sırası: önce teklif, sonra belirteç
   select * into q from public.venthub_quotes where id = b.quote_id and tenant_id = b.tenant_id for update;
   select * into b from public.teklif_kabul_belirteci where id = b.id for update;
+  if found and b.iptal_neden = 'kullanildi' then  -- [KAPI:kullanildi]
+    return query select 'karar_verilmis'::text, null::text;
+    return;
+  end if;
   if not found or b.iptal_at is not null or b.son_kullanma <= now() then
     return query select 'belirtec_yok'::text, null::text;
     return;
@@ -591,6 +623,10 @@ begin
   -- kilit sırası: önce teklif, sonra belirteç
   select * into q from public.venthub_quotes where id = b.quote_id and tenant_id = b.tenant_id for update;
   select * into b from public.teklif_kabul_belirteci where id = b.id for update;
+  if found and b.iptal_neden = 'kullanildi' then  -- [KAPI:kullanildi]
+    return query select 'karar_verilmis'::text, null::numeric, null::text;
+    return;
+  end if;
   if not found or b.iptal_at is not null or b.son_kullanma <= now() then
     return query select 'belirtec_yok'::text, null::numeric, null::text;
     return;
@@ -712,6 +748,11 @@ begin
   if q.status = 'quoted' then  -- [KAPI:maske_durum]
     return 'maske_reddedildi';
   end if;
+  -- kod satırları (gönderilen adres taşır) kanıt olsun olmasın silinir
+  delete from public.teklif_kabul_kod c
+   using public.teklif_kabul_belirteci b
+   where c.belirtec_id = b.id and b.tenant_id = p_tenant_id and b.quote_id = p_quote_id;
+  get diagnostics v_kod = row_count;
   perform set_config('venthub.kanit_maske', 'on', true);
   update public.teklif_kabul_kaniti
      set istek_ip = null, gonderilen_adres = null, ad = case when ad is null then null else 'maskelendi' end, unvan = null, metin = null,
@@ -719,13 +760,9 @@ begin
    where tenant_id = p_tenant_id and quote_id = p_quote_id and maske_at is null;
   get diagnostics v_say = row_count;
   perform set_config('venthub.kanit_maske', 'off', true);
-  if v_say = 0 then
+  if v_say = 0 and v_kod = 0 then
     return 'maske_yok';
   end if;
-  delete from public.teklif_kabul_kod c
-   using public.teklif_kabul_belirteci b
-   where c.belirtec_id = b.id and b.tenant_id = p_tenant_id and b.quote_id = p_quote_id;
-  get diagnostics v_kod = row_count;
   if q.accept_channel = 'link_code' and q.accept_ip is not null then
     update public.venthub_quotes set accept_ip = null where id = q.id and tenant_id = q.tenant_id;
     v_ip := true;

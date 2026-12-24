@@ -1,7 +1,7 @@
 -- STS-61 GERİ ALMA — 20261223200000_sts61_teklif_kabul_belirtec_kanit.sql'i geri alır (elle, tek işlem).
 --
 -- ÖNKOŞUL: önce kabul/kod uçları (Edge) kapatılmış olmalı; aksi halde uçlar fonksiyon yokken hata verir.
--- VERİ: teklif_kabul_kaniti KANIT ve KİŞİSEL VERİ içerir (depo herkese açıktır). Tablo doluysa önce depo DIŞINDA dışa aktarın; ardından onay:
+-- VERİ: teklif_kabul_kaniti KANIT ve KİŞİSEL VERİ içerir (depo herkese açıktır). Belirteç/kod ya da buyer_kind verisi doluysa önce depo DIŞINDA dışa aktarın; ardından onay (kanıt SATIRI varsa onay GEÇERSİZDİR, aşağıya bakın):
 --   select set_config('sts61.geri_alma_veri_silme_onayi', 'evet', true);   -- `begin;`ten SONRA, aynı oturumda
 -- Onay yoksa ve kanıt/belirteç/kod ya da buyer_kind verisi varsa bu dosya HİÇBİR ŞEY yapmadan reddeder (atomik).
 -- KANIT SATIRI VARKEN ONAYLA BİLE REDDEDER: kanıt silinerek geri alınmaz (değişmez kayıt; saklama süresi kararı bekliyor). Kanıtlı ortamda

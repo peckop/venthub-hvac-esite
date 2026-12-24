@@ -238,8 +238,17 @@ describe('INV-TEKLIF-KABUL-MIGRATION-1 · migration metni', () => {
     expect(m).toContain("return 'maske_reddedildi'")
     expect(m).toContain('insert into public.admin_audit_log')
     expect(m).toContain('delete from public.teklif_kabul_kod')
+    expect(m.indexOf('delete from public.teklif_kabul_kod')).toBeLessThan(m.indexOf("return 'maske_yok'"))
     expect(m).toContain('update public.venthub_quotes set accept_ip = null')
     expect(m).not.toMatch(/contact_/)
+  })
+
+  it('kabul sonrası kabul alanları donar; converted kanal ve kanıta bakar; kullanılmış belirteç karar_verilmis döner', () => {
+    expect(KOD).toContain('(old.accept_channel, old.accepted_revision_no, old.accepted_at, old.total_amount, old.currency) is distinct from (new.accept_channel, new.accepted_revision_no, new.accepted_at, new.total_amount, new.currency)')
+    expect(KOD).toContain("old.accept_channel is not distinct from 'link_code'")
+    expect(KOD.match(/if found and b\.iptal_neden = 'kullanildi' then/g)?.length).toBe(2)
+    expect(MIG).toContain('service_role anahtarının ve HMAC sırrının gizliliği kadar güvenilirdir')
+    expect(MIG).toContain('contact_email değişirse kod adresi değişir')
   })
 
   it('geri alma: onaysız veri silmez, link_code satırı varken reddeder, kanıt satırı varken onayla bile reddeder, eski tetiği ve grant\'i geri verir', () => {

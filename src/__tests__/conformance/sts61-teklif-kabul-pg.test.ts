@@ -328,6 +328,46 @@ const SABOTAJLAR: Sabotaj[] = [
     yama: (s) => degistir(s, "if q.accept_channel = 'link_code' and q.accept_ip is not null then", 'if false then'),
   },
   {
+    ad: 'kabul sonrasi kabul alanlari degisebilir',
+    hedef: 'kabul_alanlari_donar',
+    yama: (s) => degistir(s, 'new.currency) then  -- [KAPI:dondur]', 'new.currency) and false then  -- [KAPI:dondur]'),
+  },
+  {
+    ad: 'dondurma ve converted kanal/kanit bakisi kalkar (siralama saldirisi)',
+    hedef: 'converted_siralamasi',
+    yama: (s) =>
+      degistir(
+        degistir(s, 'new.currency) then  -- [KAPI:dondur]', 'new.currency) and false then  -- [KAPI:dondur]'),
+        "if new.status = 'converted' and (\n       old.accept_channel is not distinct from 'link_code'  -- [KAPI:converted_kanit]",
+        "if false and (\n       old.accept_channel is not distinct from 'link_code'  -- [KAPI:converted_kanit]",
+      ),
+  },
+  {
+    ad: 'kod ver: kullanilmis belirtec belirtec_yok doner',
+    hedef: 'olumlu_kol',
+    yama: (s) => degistirN(s, "if found and b.iptal_neden = 'kullanildi' then  -- [KAPI:kullanildi]", 'if false then  -- [KAPI:kullanildi]', 1),
+  },
+  {
+    ad: 'eylem kaydet: kullanilmis belirtec belirtec_yok doner',
+    hedef: 'olumlu_kol',
+    yama: (s) => degistirN(s, "if found and b.iptal_neden = 'kullanildi' then  -- [KAPI:kullanildi]", 'if false then  -- [KAPI:kullanildi]', 2),
+  },
+  {
+    ad: 'belirtec tavani kalkar',
+    hedef: 'belirtec_sayaclar_devreder',
+    yama: (s) => degistir(s, "if v_onceki >= public.teklif_kabul_sinir('belirtec_en_cok') then  -- [KAPI:tavan]", 'if false then  -- [KAPI:tavan]'),
+  },
+  {
+    ad: 'maskele: kod satirlari yalniz kanit varsa silinir',
+    hedef: 'maskele_kurallari',
+    yama: (s) =>
+      degistir(
+        s,
+        'where c.belirtec_id = b.id and b.tenant_id = p_tenant_id and b.quote_id = p_quote_id;\n  get diagnostics v_kod',
+        'where exists (select 1 from public.teklif_kabul_kaniti z where z.quote_id = p_quote_id and z.tenant_id = p_tenant_id) and c.belirtec_id = b.id and b.tenant_id = p_tenant_id and b.quote_id = p_quote_id;\n  get diagnostics v_kod',
+      ),
+  },
+  {
     ad: 'kod ver: belirteci once kilitler (kilit sirasi ters)',
     hedef: 'kilit_sirasi',
     yama: (s) =>
@@ -487,8 +527,9 @@ const SENARYO: Record<string, Senaryo> = {
     // kod satırı silindi, belirteç kullanıldı olarak kapandı
     expect((await c.query('select count(*)::int as n from public.teklif_kabul_kod where belirtec_id = $1', [k[0].belirtec_id])).rows[0].n).toBe(0)
     expect((await c.query('select iptal_neden from public.teklif_kabul_belirteci where id = $1', [k[0].belirtec_id])).rows[0].iptal_neden).toBe('kullanildi')
-    // aynı belirteç ikinci kez kullanılamaz
-    expect((await eylem(c, t, { eylem: 'kabul', kod: '123456' })).sonuc).toBe('belirtec_yok')
+    // aynı belirteç ikinci kez kullanılamaz: karar verilmiş olarak döner (belirtec_yok DEĞİL)
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '123456' })).sonuc).toBe('karar_verilmis')
+    expect((await kodVer(c, t, 'kabul', '999000')).sonuc).toBe('karar_verilmis')
     // converted hesapsız için kapalı kalır
     const e = await hata(() => c.query(`update public.venthub_quotes set status = 'converted', converted_order_id = $2 where id = $1`, [t.id, crypto.randomUUID()]))
     expect(e?.kod).toBe('P0001')
@@ -826,6 +867,9 @@ const SENARYO: Record<string, Senaryo> = {
     const u = await teklifAc(c)
     for (let i = 0; i < 5; i += 1) expect(await belirtecVer(c, { ...u, belirtec: sha(`dongu-${i}:${u.id}`) })).toBe('tamam')
     expect(await belirtecVer(c, { ...u, belirtec: sha(`dongu-5:${u.id}`) })).toBe('sinir')
+    // tavan doluyken kilitli olsa da 'sinir' döner (tavan önce bakılır)
+    await c.query("update public.teklif_kabul_belirteci set iptal_at = now(), iptal_neden = 'deneme_siniri' where quote_id = $1 and iptal_at is null", [u.id])
+    expect(await belirtecVer(c, { ...u, belirtec: sha(`dongu-6:${u.id}`) })).toBe('sinir')
   },
 
   async karar_verilmis_kapilari({ c }) {
@@ -942,6 +986,57 @@ const SENARYO: Record<string, Senaryo> = {
     // ikinci çağrı iz yazmaz
     expect(await maskele(T1, t.id, 'saklama suresi doldu', aktor)).toBe('maske_yok')
     expect((await c.query('select count(*)::int as n from public.admin_audit_log where row_pk = $1', [t.id])).rows[0].n).toBe(1)
+    // kanıt YOKKEN kod satırındaki adres yine temizlenir (hesaplı kabul, kanıtsız)
+    const h = await teklifAc(c, { user: crypto.randomUUID() })
+    expect(await belirtecVer(c, h)).toBe('tamam')
+    expect((await kodVer(c, h, 'ret', '333999')).sonuc).toBe('tamam')
+    await c.query(`update public.venthub_quotes set status = 'accepted', accepted_at = now(), accept_channel = 'site', accepted_revision_no = 1 where id = $1`, [h.id])
+    expect(await maskele(T1, h.id, 'saklama suresi doldu', aktor)).toBe('tamam')
+    expect((await c.query('select count(*)::int as n from public.teklif_kabul_kod where kod_ozeti = $1', [sha('kod:333999')])).rows[0].n).toBe(0)
+    expect((await c.query('select after from public.admin_audit_log where row_pk = $1', [h.id])).rows[0].after).toEqual({ maskelenen_kanit: 0, silinen_kod: 1, accept_ip_temizlendi: false })
+  },
+
+  async kabul_alanlari_donar({ c }) {
+    const dene = async (id: string, set: string): Promise<void> => {
+      const e = await hata(() => c.query(`update public.venthub_quotes set ${set} where id = $1`, [id]))
+      expect(e?.kod, set).toBe('P0001')
+      expect(e?.mesaj, set).toContain('kabul alanlari')
+    }
+    // bağlantı + kod ile kabul edilmiş teklif
+    const t = await hazir(c, {}, '414141')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '414141' })).sonuc).toBe('tamam')
+    await dene(t.id, "accept_channel = 'site'")
+    await dene(t.id, 'accepted_revision_no = 2')
+    await dene(t.id, "accepted_at = now() - interval '1 day'")
+    await dene(t.id, 'total_amount = 1')
+    await dene(t.id, "currency = 'USD'")
+    // hesaplı (login) kabulde de donar: kanalı sonradan link_code yapmak ya da tutarı değiştirmek olmaz
+    const u = await teklifAc(c, { user: crypto.randomUUID() })
+    await c.query(`update public.venthub_quotes set status = 'accepted', accepted_at = now(), accept_channel = 'site', accepted_revision_no = 1 where id = $1`, [u.id])
+    await dene(u.id, "accept_channel = 'link_code'")
+    await dene(u.id, 'total_amount = 5')
+    // kabul alanlarına dokunmayan güncelleme (accept_ip temizliği gibi) serbest kalır
+    await c.query('update public.venthub_quotes set accept_ip = null where id = $1', [t.id])
+    expect((await durum(c, t.id)).status).toBe('accepted')
+  },
+
+  async converted_siralamasi({ c }) {
+    const donusum = (id: string, ek = ''): Promise<unknown> =>
+      c.query(`update public.venthub_quotes set status = 'converted', converted_order_id = $2${ek} where id = $1`, [id, crypto.randomUUID()])
+    // sıra 1: bağlantı + kod ile kabul → user_id doldur → converted'i kanalı 'site' yazarak dene
+    const t = await hazir(c, {}, '515000')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '515000' })).sonuc).toBe('tamam')
+    await c.query('update public.venthub_quotes set user_id = $2 where id = $1', [t.id, crypto.randomUUID()])
+    expect((await hata(() => donusum(t.id, ", accept_channel = 'site'")))?.kod).toBe('P0001')
+    expect((await hata(() => donusum(t.id)))?.kod).toBe('P0001')
+    expect((await durum(c, t.id)).status).toBe('accepted')
+    // sıra 2: site ile kabul (hesaplı) → kanalı link_code yaz (accepted → accepted) → converted
+    const u = await teklifAc(c, { user: crypto.randomUUID() })
+    await c.query(`update public.venthub_quotes set status = 'accepted', accepted_at = now(), accept_channel = 'site', accepted_revision_no = 1 where id = $1`, [u.id])
+    expect((await hata(() => c.query("update public.venthub_quotes set accept_channel = 'link_code' where id = $1", [u.id])))?.kod).toBe('P0001')
+    // olumlu kol: hesaplı site kabulü converted'e geçer
+    await donusum(u.id)
+    expect((await durum(c, u.id)).status).toBe('converted')
   },
 
   async kilit_sirasi({ c, yeni }) {

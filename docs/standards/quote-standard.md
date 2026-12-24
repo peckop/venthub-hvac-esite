@@ -163,6 +163,10 @@ sonra **yalnız bağlantı + kod yolu dışında** geçerlidir. Değişmezler (p
 - **Kapı `user_id`'nin şimdiki değerine bakmaz.** Kanıt şartı `old.user_id is null` **ya da** `new.user_id is null` **ya da** kanal `link_code`
   iken aranır; dolu `user_id` boşaltılamaz; kabul/dönüşüm yazılırken `user_id` aynı güncellemede değiştirilemez. Ek teyit gerekiyorsa
   (`teyit_gerekli`) kabul, `accept_confirmed_at` (kanıt damgasından sonra) VE `accept_confirmed_by` dolu olmadıkça `user_id`'den bağımsız geçmez.
+- **Kabul sonrası dondurma:** `accepted` iken `accept_channel`, `accepted_revision_no`, `accepted_at`, `total_amount` ve `currency` değişemez
+  (`accepted → accepted` ve `accepted → converted` güncellemelerinde; `accept_ip` temizliği hariç). `converted`, eski kanal `link_code` ise ya da
+  teklifin kabul kanıtı varsa reddedilir. `revision_no`/`total_amount`'ın `quoted` sonrası dondurulması revizyon akışını etkiler ve BU kapsamda
+  YAPILMAZ (ayrı kart).
 - **Süre/sürüm kapısı her çağıran için** (admin ve `service_role` dahil): `accepted` yazımında `superseded_by is null`,
   `valid_until >= now()` (tek yerde: `teklif_suresi_doldu`) ve `accepted_revision_no = revision_no` (NULL reddedilir).
 - **Kanıt değişmezdir:** UPDATE/DELETE/TRUNCATE tetikle reddedilir; `service_role` kanıt tablosunda yalnız SELECT (yazım yalnız
@@ -951,7 +955,7 @@ terminaller, sahiplik+tenant, fiyat kolonlarına müşteri yazamaz, rota↔sayfa
 
 | R15 | `user_id` boşken (önce ya da sonra) ya da kanal `link_code` iken `converted` **DB tarafından** reddedilir; `accepted` yalnız bağlantı + kod KANIT satırıyla (`eylem = 'kabul'`, aynı teklif, kiracı, revizyon; `is distinct from`) geçer, başka her yol reddedilir; dolu `user_id` boşaltılamaz, durum ve `user_id` aynı güncellemede değişmez; ek teyit gerekiyorsa teyit damgası + teyit eden `user_id`'den bağımsız aranır | §2.5, §2.5.1 — muhatap kilidi; ekran kapısı sayılmaz. Ayırt edici kol zorunlu: kanıt var → geçmeli, yalnız kanal/damga var → reddedilmeli, istek kanıtı var → reddedilmeli, `user_id` doldurulup sonra boşaltılan yol reddedilmeli (`sts61-teklif-kabul-pg.test.ts`) |
 | R18 | `accepted` yazan HER çağıran için `superseded_by is null`, süresi geçmemiş ve `accepted_revision_no = revision_no` (NULL reddedilir) | §5/3, §6 kapı 2, §7.2 — süre/sürüm kapısı tetiktedir |
-| R19 | Kabul kanıtı değişmez (UPDATE/DELETE/TRUNCATE reddi); `service_role` kanıtta yalnız SELECT (yazım DEFINER fonksiyondan); belirteç, kod, eylem ve maske fonksiyonları yalnız `service_role` EXECUTE; kanıt belirtecine bileşik bağlı | §2.5.1 — kanıt değişmezliği; ACL adıyla REVOKE |
+| R19 | Kabul kanıtı değişmez (UPDATE/DELETE/TRUNCATE reddi); `service_role` kanıtta yalnız SELECT (yazım DEFINER fonksiyondan); belirteç, kod, eylem ve maske fonksiyonları yalnız `service_role` EXECUTE; kanıt belirtecine bileşik bağlı. **Kanıt, `service_role` anahtarının ve HMAC sırrının gizliliği kadar güvenilirdir.** Açık madde (ayrı kart): `quoted` iken `contact_email` değişimi kod adresini değiştirir | §2.5.1 — kanıt değişmezliği; ACL adıyla REVOKE |
 | R16 | `contact_name`/`contact_email`/`contact_phone` NOT NULL; kimliksiz teklif satırı oluşamaz | §2.5 — kimlik ekseni |
 | R17 | Hesapsız teklif hiçbir müşteri SELECT politikasından dönmez | §3.3 — sahiplik yüklemi NULL ile eşleşmemeli |
 
