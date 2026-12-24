@@ -8,7 +8,7 @@ Sayı yanında "ölçülmedi" yazıyorsa o sayı başka kayıttan devralınmış
 
 ## 1 Ne yaptık
 
-<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:urun-adres etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs urun-adres --yaz · Üretildi: 2026-12-11 -->
+<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:urun-adres etiketi), elle düzenleme; node scripts/hijyen/defter-uret.cjs --bolum kartlari urun-adres --yaz · Üretildi: 2026-12-11 -->
 | Kapanış | Kart | İş | Sahip |
 |---|---|---|---|
 | 2026-12-11 | URN-181 | Eski adres → yeni adres eşleştirme tablosunu Venthub New güncel adreslerinden… | URUN |
@@ -100,7 +100,7 @@ Rota dili cetveli (`rota-dili-standard.md`, ALTYAPI) §0 ile yeni sitenin tek ka
 
 ## 3 Sırada ve yapılabilecekler
 
-<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:urun-adres etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs urun-adres --yaz · Üretildi: 2026-12-11 -->
+<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:urun-adres etiketi), elle düzenleme; node scripts/hijyen/defter-uret.cjs --bolum kartlari urun-adres --yaz · Üretildi: 2026-12-11 -->
 | Kart | İş | Durum | Sahip |
 |---|---|---|---|
 | ALT-177 | Yeni site geçişi | In Progress | ALTYAPI |
