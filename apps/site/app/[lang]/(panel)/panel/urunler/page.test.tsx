@@ -291,7 +291,21 @@ describe('ürünler sayfası', () => {
     render(await coz(await UrunlerSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({}) })))
     expect(within(screen.getByRole('table')).getByText('Fan 1')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /^Seri/ }))
-    expect(screen.getByRole('menuitem', { name: /Henüz açık değil/ })).toBeTruthy()
+    // "Hepsi" ile çakışmayan AYRI satır: yalnız "Hepsi" işaretli görünür; bilgi satırı seçilemez (tıklanınca adres değişmez).
+    const bilgi = screen.getByRole('menuitem', { name: /Henüz açık değil/ })
+    expect(bilgi).toBeTruthy()
+    expect(screen.getAllByRole('menuitem', { name: /✓/ })).toHaveLength(1)
+    yonlendir.replace.mockClear()
+    fireEvent.click(bilgi)
+    expect(yonlendir.replace).not.toHaveBeenCalled()
+  })
+
+  it('seri sayısı gerçekten sıfırsa Seri süzgeç düğmesi ve "Henüz açık değil" yazısı hiç çıkmaz', async () => {
+    const { istemci } = sahteIstemci(sayfa([satir(1)]), { seriler: [] })
+    istemciFabrikasi.mockResolvedValue(istemci)
+    render(await coz(await UrunlerSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({}) })))
+    expect(within(screen.getByRole('table')).getByText('Fan 1')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Seri/ })).toBeNull()
   })
 
   it('küçük resim kutusu (UL-10) boş çizilir; Maliyet ve Ürün kodu (SKU) sütunları sütun panelinde; maliyet verisi uydurulmaz (UL-18)', async () => {

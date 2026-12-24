@@ -9,7 +9,7 @@ import { Segmented } from '@/components/ds/form/Segmented'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu,SunucuListe } from '@/components/panel/liste'
 import { fiyatYaz, kdvYaz, stokYaz } from '@/lib/panel/urunler/bicim'
-import { URUN_FOTOSUZ, URUN_SIRA_AD, URUN_SUZGEC_DURUM, URUN_SUZGEC_SERI } from '@/lib/panel/urunler/esleme'
+import { URUN_FOTOSUZ, URUN_SERI_OKUNAMADI, URUN_SIRA_AD, URUN_SUZGEC_DURUM, URUN_SUZGEC_SERI } from '@/lib/panel/urunler/esleme'
 import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
 
 import type { UrunMetni } from './metin'
@@ -186,8 +186,9 @@ export function UrunlerListe(p: UrunlerListeProps) {
       { deger: URUN_FOTOSUZ, ad: M('pu.fotosuz') },
       { deger: 'arsiv', ad: M('pu.d-arsiv') },
     ],
-    // Seri okunamadıysa (ya da seri yoksa) düğme kaybolmaz: tek seçenek "Henüz açık değil", seçince süzgeç temizlenir (değer boş).
-    [URUN_SUZGEC_SERI]: p.seriler.length > 0 && p.seriDurumu === 'tamam' ? p.seriler.map((s) => ({ deger: s.deger, ad: s.ad })) : [{ deger: '', ad: HAD }],
+    // Seri okuması başarısızsa düğme kaybolmaz: "Hepsi"nden AYRI değerli, seçilemeyen bir "Henüz açık değil" satırı. Seri sayısı gerçekten sıfırsa süzgeç hiç çıkmaz.
+    [URUN_SUZGEC_SERI]:
+      p.seriDurumu === 'olculemedi' ? [{ deger: URUN_SERI_OKUNAMADI, ad: HAD }] : p.seriler.map((s) => ({ deger: s.deger, ad: s.ad })),
   }
 
   const seviye: ReactNode = (
@@ -244,6 +245,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
         dil={dil}
         sayfaVerisi={{ satirlar: p.satirlar, toplam: p.toplam, sayfa: p.sayfa, boyut: p.boyut }}
         sorgu={p.sorgu}
+        secilemezDegerler={[URUN_SERI_OKUNAMADI]}
         varsayilanSira={{ id: URUN_SIRA_AD, yon: 'artan' }}
         ilkYon="artan"
         aramaYerTutucu={M('pu.ara-model')}

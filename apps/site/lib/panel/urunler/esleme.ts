@@ -11,6 +11,8 @@ import { URUN_DURUMLARI, type UrunDurumu } from './tipler'
 
 export const URUN_SUZGEC_DURUM = 'durum'
 export const URUN_SUZGEC_SERI = 'seri'
+/** Seri listesi okunamadığında menüde görünen bilgi satırının DEĞERİ: boş değer "Hepsi" ile çakışırdı; seçilemez (sunucu-liste secilemezDegerler). */
+export const URUN_SERI_OKUNAMADI = '__henuz-acik-degil__'
 /** Süzgeç değeri `fotosuz`: RPC'de `p_fotosuz = true` (durum süzgeci değil). */
 export const URUN_FOTOSUZ = 'fotosuz'
 export const URUN_SIRA_AD = 'ad'

@@ -27,6 +27,8 @@ export interface SunucuListeProps<T> extends ListeOrtak<T> {
   suzgecBasliklari?: Readonly<Record<string, string>>
   /** Sol sütunda süzgeç bloklarından sonra çizilen ek bloklar (ör. arka ucu olmayan "Henüz açık değil" blokları). */
   ekBloklar?: FilterRailBlok[]
+  /** Süzgeç seçeneklerinde seçilemeyen (bilgi satırı) değerler: seçilince hiçbir şey değişmez (ör. okunamayan seri listesi için "Henüz açık değil"). */
+  secilemezDegerler?: readonly string[]
 }
 
 /** Sunucudan yanıt gelmezse bekleyen sorgu bu süre sonra bırakılır (başarısız istek durumda takılı kalmaz). */
@@ -64,6 +66,7 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
     if (secenekler.length === 0) return []
     const secili = durum.suzgec[id]
     const degistir = (deger: string | null): void => {
+      if (deger !== null && p.secilemezDegerler?.includes(deger) === true) return
       const yeni: Record<string, string> = { ...durum.suzgec }
       if (deger === null) delete yeni[id]
       else yeni[id] = deger
@@ -94,6 +97,7 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
               secenekler: [{ deger: '', ad: M('isv.s-hepsi') }, ...secenekler.map((o) => ({ deger: o.deger, ad: o.ad ?? o.deger }))],
               secili: secili ?? '',
               onSec: (v: string) => {
+                if (p.secilemezDegerler?.includes(v) === true) return
                 const yeni: Record<string, string> = { ...durum.suzgec }
                 if (v === '') delete yeni[id]
                 else yeni[id] = v
