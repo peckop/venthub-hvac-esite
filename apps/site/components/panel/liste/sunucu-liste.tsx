@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import { startTransition, useState } from 'react'
+import { startTransition, useEffect, useState } from 'react'
 
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
@@ -29,14 +29,28 @@ export interface SunucuListeProps<T> extends ListeOrtak<T> {
   ekBloklar?: FilterRailBlok[]
 }
 
+/** Sunucudan yanıt gelmezse bekleyen sorgu bu süre sonra bırakılır (başarısız istek durumda takılı kalmaz). */
+const BEKLEYEN_SURE_MS = 8000
+
 export function SunucuListe<T>(p: SunucuListeProps<T>) {
   const router = useRouter()
   const yol = usePathname()
   const M = (k: string): string => p.metin[k] ?? ''
   // Bekleyen sorgu: `router.replace` sunucudan yanıt gelene dek `p.sorgu` eski kalır. Yanıt gelmeden ikinci bir değişiklik eski
   // sorgudan kurulursa ilkini silerdi; bu yüzden gönderilmiş ama henüz yanıtlanmamış sorgu durumda tutulur ve sonraki değişiklik
-  // onun ÜSTÜNE uygulanır (son durum kazanır, ilk değişiklik kaybolmaz). Yanıt gelip `p.sorgu` değişince bekleyen düşer.
+  // onun ÜSTÜNE uygulanır (son durum kazanır, ilk değişiklik kaybolmaz). Bekleyen KESİN düşer: `p.sorgu` değiştiğinde (yanıt geldi;
+  // sonradan aynı eski sorguya dönülse bile eski bekleyen dirilmez: S0 → A → S0) ve yanıt hiç gelmezse (istek başarısız) süre dolunca.
   const [bekleyen, setBekleyen] = useState<{ from: string; sorgu: string } | null>(null)
+  const [gorulenSorgu, setGorulenSorgu] = useState(p.sorgu)
+  if (gorulenSorgu !== p.sorgu) {
+    setGorulenSorgu(p.sorgu)
+    setBekleyen(null)
+  }
+  useEffect(() => {
+    if (bekleyen === null) return undefined
+    const t = window.setTimeout(() => setBekleyen(null), BEKLEYEN_SURE_MS)
+    return () => window.clearTimeout(t)
+  }, [bekleyen])
   const etkinSorgu = bekleyen !== null && bekleyen.from === p.sorgu ? bekleyen.sorgu : p.sorgu
   const durum: ListeDurumu = { ...adresiOku(etkinSorgu), grup: null, ozet: null }
 

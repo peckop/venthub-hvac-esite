@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sozluk } from '@/i18n'
@@ -233,6 +233,35 @@ describe('sunucu kipi', () => {
     rerender(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="x=1&lk-p=3" suzgecSecenekleri={secenek} />)
     fireEvent.click(screen.getByRole('button', { name: /Sonraki sayfa/ }))
     expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/deneme?x=1&lk-p=2', { scroll: false })
+  })
+
+  it('S0 → A → S0: yanıtla düşen bekleyen sonradan aynı eski sorguya dönüşte DİRİLMEZ', () => {
+    const { rerender } = render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" suzgecSecenekleri={secenek} />)
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    expect(yonlendir.replace.mock.calls.at(-1)?.[0]).toContain('lk-s-tur=Klima')
+    // Yanıt: sorgu A olarak gelir (bekleyen düşer).
+    rerender(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="lk-s-tur=Klima" suzgecSecenekleri={secenek} />)
+    // Menüden aynı listeye süzgeçsiz dönüş: sorgu yine S0.
+    rerender(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" suzgecSecenekleri={secenek} />)
+    const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
+    expect(within(rail).getByRole('button', { name: /Klima/ }).getAttribute('aria-pressed')).not.toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: /Sonraki sayfa/ }))
+    expect(yonlendir.replace.mock.calls.at(-1)?.[0]).not.toContain('lk-s-tur')
+  })
+
+  it('yanıt hiç gelmezse (başarısız istek) bekleyen süre dolunca düşer ve durum sunucu sorgusuna döner', () => {
+    vi.useFakeTimers()
+    try {
+      render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" suzgecSecenekleri={secenek} />)
+      fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+      act(() => {
+        vi.advanceTimersByTime(9000)
+      })
+      fireEvent.click(screen.getByRole('button', { name: /Sonraki sayfa/ }))
+      expect(yonlendir.replace.mock.calls.at(-1)?.[0]).not.toContain('lk-s-tur')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('sorgudaki süzgeç seçili görünür; gruplama ve özet bloğu yok', () => {
