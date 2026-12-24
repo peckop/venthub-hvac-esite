@@ -1,99 +1,38 @@
 // SİTEDEN GELEN TALEP — SAYAÇ ANAHTARLARI, IP ve HMAC (STS-46 PR-B). Deno'ya bağlı DEĞİL (Web Crypto: Deno, Node 20, tarayıcı);
-// içe aktarma yok, vitest ve kök testlerden doğrudan içe aktarılır.
+// tek içe aktarma `../_shared/istemci_ip.ts` (o da bağımsız); vitest ve kök testlerden doğrudan içe aktarılır.
 //
 // NİÇİN HMAC: sayaç tablosu (`rate_limits`) kişisel veri deposu değildir ve depo herkese açıktır. Anahtara HAM e-posta, ham telefon
 // ya da DÜZ özet (SHA-256) yazılırsa: ham değer sızar; düz özet ise küçük uzaylı değerlerde (telefon, e-posta sözlüğü) tersine
 // çevrilir. Sunucu sırrıyla HMAC-SHA256 sırsız çözülemez. Sır `SATIS_TALEP_HMAC_SIRRI` (Edge sırrı); yoksa uç 503 ile reddeder
 // (fail-closed), anahtarsız ya da düz özetli sayaca DÜŞMEZ.
 //
-// IP KAYNAĞI — DOĞRULANMADI (çağrı yolu ölçülecek): sıra `cf-connecting-ip` → `x-forwarded-for` SON öğe; `x-real-ip` KULLANILMAZ.
-// Dayanak: `x-forwarded-for` İLK öğesi istemci tarafından yazılabilir (her istekte farklı değer = sınır yok hükmünde); kenar sunucusu
-// zinciri SONA ekler. Ama bu varsayım bu depoda ÖLÇÜLMEDİ: istemci doğrudan Edge'e mi gidiyor, site sunucusu (Coolify) üzerinden mi?
-// Sunucu üzerinden gidiyorsa Edge her ziyaretçiyi TEK IP görür ve saatte 10 sınırı bütün siteyi kapatır (plan §3, ALT-333 tarifi).
-// IP başlığı hiç yoksa anahtar 'bilinmiyor' olur: o kovayı İSTEK ALAN HERKES paylaşır, yani başlıksız gelen bir saldırgan bütün
-// başlıksız meşru ziyaretçilerin kotasını tüketebilir (ret yönünde hata; fail-closed bilinçli). Ölçüm gelene dek bu satır beyandır.
+// IP KAYNAĞI — KISMEN ÖLÇÜLDÜ (24 Aralık 2026; ölçüm kapsamı ve boşlukları `_shared/istemci_ip.ts` başlığında): ayrıştırma, kova ve başlık sırası (cf-connecting-ip → x-forwarded-for SON öğe;
+// x-real-ip KULLANILMAZ) artık `_shared/istemci_ip.ts` içindedir (STS-59); bu dosya yalnız ince sarmalayıcı bırakır. Gerekçe ve ölçülmemiş
+// varsayım orada. IP başlığı hiç yoksa anahtar 'bilinmiyor' olur: o kovayı İSTEK ALAN HERKES paylaşır (ret yönünde hata; fail-closed bilinçli).
 
-/**
- * IP'yi sayaç kovasına indirger. IPv4 aynen; IPv4-eşlenmiş IPv6 (`::ffff:a.b.c.d` ya da `::ffff:c000:0201`) IPv4'e; diğer IPv6
- * /64 önekine (ilk dört grup): tek bir /64 bloğu istemciye verilir ve her istekte ayrı adres üretmek IP sınırını atlatırdı.
- * Ayrıştırılamayan değer `bilinmiyor`.
- */
-type Ayristirilan = { tur: 'v4'; adres: string } | { tur: 'v6'; n: number[] } | null
+import { BILINMEYEN_KOVA, ipKabaKovasi56 as ortakIpKabaKovasi56, ipKovasi as ortakIpKovasi, istemciIpKova, istemciIpKovaKaba } from '../_shared/istemci_ip.ts'
 
-/** IP metnini ayrıştırır: IPv4-eşlenmiş IPv6 IPv4 sayılır; ayrıştırılamayan `null`. */
-function ipAyristir(ham: string): Ayristirilan {
-  let ip = ham.trim().toLowerCase()
-  if (ip.startsWith('[') && ip.includes(']')) ip = ip.slice(1, ip.indexOf(']'))
-  const bolge = ip.indexOf('%')
-  if (bolge >= 0) ip = ip.slice(0, bolge)
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return ip.split('.').every((p) => Number(p) <= 255) ? { tur: 'v4', adres: ip } : null
-  if (!ip.includes(':') || /[^0-9a-f:.]/.test(ip)) return null
-  // sondaki noktalı IPv4 kuyruğu iki on altılık gruba çevrilir
-  const kuyruk = /^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip)
-  if (kuyruk) {
-    const o = [kuyruk[2], kuyruk[3], kuyruk[4], kuyruk[5]].map(Number)
-    if (o.some((x) => x > 255)) return null
-    ip = `${kuyruk[1]}${((o[0] << 8) | o[1]).toString(16)}:${((o[2] << 8) | o[3]).toString(16)}`
-  }
-  const parcalar = ip.split('::')
-  if (parcalar.length > 2) return null
-  const bas = parcalar[0] === '' ? [] : parcalar[0].split(':')
-  const son = parcalar.length === 2 ? (parcalar[1] === '' ? [] : parcalar[1].split(':')) : []
-  let gruplar: string[]
-  if (parcalar.length === 2) {
-    const eksik = 8 - bas.length - son.length
-    if (eksik < 1) return null
-    gruplar = [...bas, ...Array<string>(eksik).fill('0'), ...son]
-  } else {
-    gruplar = bas
-  }
-  if (gruplar.length !== 8 || gruplar.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return null
-  const n = gruplar.map((g) => parseInt(g, 16))
-  if (n.slice(0, 5).every((x) => x === 0) && n[5] === 0xffff) {
-    return { tur: 'v4', adres: `${n[6] >> 8}.${n[6] & 255}.${n[7] >> 8}.${n[7] & 255}` }
-  }
-  return { tur: 'v6', n }
-}
+/** Ortak işlevin 'bilinmeyen' kovası bu uçta 'bilinmiyor' adıyla yazılır (mevcut sayaç anahtarları ve testler değişmez). */
+const bilinmiyor = (kova: string): string => (kova === BILINMEYEN_KOVA ? 'bilinmiyor' : kova)
 
+/** IP'yi sayaç kovasına indirger (IPv6 /64, IPv4-eşlenmiş IPv4); ayrıştırılamayan değer `bilinmiyor`. */
 export function ipKovasi(ham: string): string {
-  const a = ipAyristir(ham)
-  if (a === null) return 'bilinmiyor'
-  if (a.tur === 'v4') return a.adres
-  return `${a.n.slice(0, 4).map((x) => x.toString(16)).join(':')}::/64`
+  return bilinmiyor(ortakIpKovasi(ham))
 }
 
-/**
- * KABA kova: yalnız IPv6 için /56 (ilk üç grup + dördüncü grubun üst baytı); IPv4 ve ayrıştırılamayan değer için `null`
- * (kaba kova yok). Bir /56 bloğu 256 ayrı /64 içerir: her /64'ü ayrı kova sayan saldırgan, /64 sınırını bloğun içinde dönerek aşar.
- */
+/** KABA kova: yalnız IPv6 için /56; IPv4 ve ayrıştırılamayan değer için `null`. */
 export function ipKabaKovasi56(ham: string): string | null {
-  const a = ipAyristir(ham)
-  if (a === null || a.tur === 'v4') return null
-  return `${a.n.slice(0, 3).map((x) => x.toString(16)).join(':')}:${(a.n[3] & 0xff00).toString(16)}::/56`
+  return ortakIpKabaKovasi56(ham)
 }
 
-/** Ham istemci IP'si (cf → x-forwarded-for SON öğe); yoksa boş. `x-real-ip` bilerek OKUNMAZ. */
-function hamIstemciIp(basliklar: { get(ad: string): string | null }): string {
-  const cf = (basliklar.get('cf-connecting-ip') ?? '').trim()
-  if (cf) return cf.slice(0, 64)
-  const zincir = (basliklar.get('x-forwarded-for') ?? '')
-    .split(',')
-    .map((p) => p.trim())
-    .filter(Boolean)
-  if (zincir.length > 0) return zincir[zincir.length - 1].slice(0, 64)
-  return ''
-}
-
-/** İstemci IP kovası; başlık yoksa `bilinmiyor`. `x-real-ip` bilerek OKUNMAZ. */
+/** İstemci IP kovası (cf → x-forwarded-for SON öğe); başlık yoksa `bilinmiyor`. `x-real-ip` bilerek OKUNMAZ. */
 export function istemciIp(basliklar: { get(ad: string): string | null }): string {
-  const ham = hamIstemciIp(basliklar)
-  return ham === '' ? 'bilinmiyor' : ipKovasi(ham)
+  return bilinmiyor(istemciIpKova(basliklar))
 }
 
 /** İstemci IPv6 /56 kaba kovası; IPv4, başlıksız ya da ayrıştırılamayan istekte `null`. */
 export function istemciIp56(basliklar: { get(ad: string): string | null }): string | null {
-  const ham = hamIstemciIp(basliklar)
-  return ham === '' ? null : ipKabaKovasi56(ham)
+  return istemciIpKovaKaba(basliklar)
 }
 
 /** HMAC-SHA256, onaltılık (64 hane). */

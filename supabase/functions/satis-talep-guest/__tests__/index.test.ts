@@ -78,6 +78,8 @@ let sayac: Map<string, number>
 let rpcAnahtarlari: string[]
 let resendCagrilari: Array<{ govde: Record<string, unknown>; basliklar: Record<string, string> }>
 let rpcBozuk: boolean
+/** RPC 200 döner ama gövde boş dizi/bozuk (STS-60: eskiden `allowed:true` uydurulurdu). */
+let rpcBosYanit: '' | 'bos-dizi' | 'bozuk'
 let resendDurumu: number
 let resendAg: boolean
 let ayarSonucu: Sonuc
@@ -151,6 +153,8 @@ const sahteIstemci = {
 const fetchSahte = vi.fn(async (url: string, init?: RequestInit): Promise<Response> => {
   if (url.includes('/rest/v1/rpc/bump_rate_limit')) {
     if (rpcBozuk) return new Response('x', { status: 500 })
+    if (rpcBosYanit === 'bos-dizi') return new Response('[]', { status: 200 })
+    if (rpcBosYanit === 'bozuk') return new Response('{', { status: 200 })
     const g = JSON.parse(String(init?.body)) as { p_key: string; p_limit: number }
     rpcAnahtarlari.push(g.p_key)
     const n = (sayac.get(g.p_key) ?? 0) + 1
@@ -210,6 +214,7 @@ beforeEach(() => {
   rpcAnahtarlari = []
   resendCagrilari = []
   rpcBozuk = false
+  rpcBosYanit = ''
   resendDurumu = 200
   resendAg = false
   ayarSonucu = AYAR_TAMAM
@@ -515,6 +520,14 @@ describe('satis-talep-guest · fail-closed (ortam, ayar, tablo)', () => {
 
   it('hız limiti RPC çökerse 503 (korumasız yazılmaz)', async () => {
     rpcBozuk = true
+    const r = await isleyici(gonder(teklifA()))
+    expect(r.status).toBe(503)
+    expect(await govde(r)).toEqual({ error: 'rate_limit_unavailable' })
+    expect(yazimlar()).toHaveLength(0)
+  })
+
+  it.each(['bos-dizi', 'bozuk'] as const)('hız limiti RPC 200 döner ama yanıt %s: 503 (allowed uydurulmaz), yazım yok', async (tur) => {
+    rpcBosYanit = tur
     const r = await isleyici(gonder(teklifA()))
     expect(r.status).toBe(503)
     expect(await govde(r)).toEqual({ error: 'rate_limit_unavailable' })
