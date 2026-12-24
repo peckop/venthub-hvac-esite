@@ -4941,6 +4941,9 @@ export type Database = {
           kvkk_onay_zamani: string
           montaj: string | null
           muadil: string | null
+          pazarlama_izni: boolean
+          pazarlama_izni_at: string | null
+          pazarlama_izni_metin_surumu: string | null
           proje_adi: string | null
           proje_durumu: string | null
           red_nedeni: string | null
@@ -4975,6 +4978,9 @@ export type Database = {
           kvkk_onay_zamani: string
           montaj?: string | null
           muadil?: string | null
+          pazarlama_izni?: boolean
+          pazarlama_izni_at?: string | null
+          pazarlama_izni_metin_surumu?: string | null
           proje_adi?: string | null
           proje_durumu?: string | null
           red_nedeni?: string | null
@@ -5008,6 +5014,9 @@ export type Database = {
           kvkk_onay_zamani?: string
           montaj?: string | null
           muadil?: string | null
+          pazarlama_izni?: boolean
+          pazarlama_izni_at?: string | null
+          pazarlama_izni_metin_surumu?: string | null
           proje_adi?: string | null
           proje_durumu?: string | null
           red_nedeni?: string | null
