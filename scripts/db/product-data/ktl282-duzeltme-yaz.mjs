@@ -5,9 +5,11 @@
  * HİÇBİR hücre yazılmaz (ön koşul ihlali, çıkış 3). Boş hücreye bu pakette yazılmaz.
  * Kaynak: prototip `katalog-2026-10-04.json` + UnoPIM tam dökümü; sha256 manifestin `kaynak_dosyalar` alanında, her koşuda diskteki dosya doğrulanır (§6.9).
  * Tek yazım yolu `katalog_yukle` RPC'si. Varsayılan KURU KOŞU; yazım ve geri alma bayrakları yalnız OPS penceresinde, Recep "yaz" dedikten sonra,
- * `--beklenen-ozet <sha256>` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz). OPS onay numarası verilince başlığa OPS-ONAY-NO ve
- * OPS-ONAY-MANIFEST-SHA256 satırları eklenir; o satırlar olmadan yazım kapısı kapalıdır.
+ * `--beklenen-ozet <sha256>` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz). Başlıktaki OPS-ONAY-NO ve OPS-ONAY-MANIFEST-SHA256
+ * satırları kapıyı açmaz: Recep'in "yaz" sözü OPS penceresinde verilmeden `_ops-onay.mjs` yazımı reddeder.
  * Geri alma: yazılan değer yerindeyse `eski` değere döner; sonradan değişene dokunulmaz. Veri `ktl282-duzeltme-manifest.json`, kurallar `ktl282-duzeltme-kurallar.mjs`. UnoPIM'e yazım yok.
+ * OPS-ONAY-NO: 894
+ * OPS-ONAY-MANIFEST-SHA256: 25dbcf81048f7080f78eac1d0fdc17b3a1f4ea41c0436085e5218c75b066b3c7
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl282-duzeltme-yaz.mjs --cikti <dizin> [yazım bayrağı | geri alma bayrağı <yedek.json>] [--beklenen-ozet <sha256>]

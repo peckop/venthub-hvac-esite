@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { kaynakDosyaIhlalleri } from '../_kaynak-ozeti.mjs'
 import { BEKLENEN_MODEL, BEKLENEN_SAYIM, duzeltmeGeriAl, duzeltmeKarari, manifestIhlalleri } from '../ktl282-duzeltme-kurallar.mjs'
-import { argumanlar, yazimOnayi } from '../ktl282-duzeltme-yaz.mjs'
+import { argumanlar, manifestOzeti, yazimOnayi } from '../ktl282-duzeltme-yaz.mjs'
 
 type Satir = { sku: string; alan: string; eski: string | number; deger: string | number; kaynak: string; alinti: string }
 const BURASI = dirname(fileURLToPath(import.meta.url))
@@ -66,6 +66,11 @@ describe('KTL-282 düzeltme paketi', () => {
     const s = manifest().model_teknik[0] as Satir
     expect(duzeltmeGeriAl({ ip_rating: s.deger, weight_kg: 5 }, s)).toMatchObject({ durum: 'geri', yeniTeknik: { ip_rating: s.eski, weight_kg: 5 } })
     expect(duzeltmeGeriAl({ ip_rating: 'IP66' }, s).durum).toBe('atla')
+  })
+  it('başlıktaki özet diskteki manifestle aynı, onay no 894', () => {
+    const baslik = readFileSync(join(BURASI, '..', 'ktl282-duzeltme-yaz.mjs'), 'utf8')
+    expect(/OPS-ONAY-MANIFEST-SHA256:\s*([0-9a-f]{64})/.exec(baslik)?.[1]).toBe(manifestOzeti())
+    expect(/^\s*\*\s*OPS-ONAY-NO:\s*(\d+)\s*$/m.exec(baslik)?.[1]).toBe('894')
   })
   it('yazım kapısı: onay numarası ve özet olmadan yazım ve geri alma reddedilir, kuru koşu serbest', () => {
     expect(() => yazimOnayi(argumanlar(['--cikti', 'x']))).not.toThrow()
