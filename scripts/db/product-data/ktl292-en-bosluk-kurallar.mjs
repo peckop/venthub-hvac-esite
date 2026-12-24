@@ -41,14 +41,13 @@ export function manifestIhlalleri(m) {
   return h
 }
 
-/** Özet kararı: 'yazilacak' (anahtar yok ya da metin tamamen boş) · 'zaten-yeni' · 'beklenmeyen'. */
+/** Özet kararı: 'yazilacak' (anahtar canlıda hiç yok) · 'zaten-yeni' · 'beklenmeyen'. */
 export function ozetKarari(icerik, satir) {
   if (!kayit(icerik) || !kayit(icerik.ozet)) return { durum: 'beklenmeyen', onceki: 'icerik.ozet canlıda yok ya da nesne değil' }
   const var_ = icerik.ozet[satir.anahtar]
   if (var_ === undefined) return { durum: 'yazilacak', onceki: null }
   const m = var_?.metin
   if (m?.tr === satir.tr && m?.en === satir.en) return { durum: 'zaten-yeni', onceki: m }
-  if (kayit(var_) && bos(m?.tr) && bos(m?.en)) return { durum: 'yazilacak', onceki: m ?? null }
   return { durum: 'beklenmeyen', onceki: m ?? var_ }
 }
 

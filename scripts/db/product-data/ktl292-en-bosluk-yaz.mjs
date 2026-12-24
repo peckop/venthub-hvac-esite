@@ -58,7 +58,7 @@ export function yazimOnayi(a, env = process.env, manifestYolu = MANIFEST_YOLU) {
     const m = JSON.parse(readFileSync(manifestYolu, 'utf8'))
     if (y.manifestSha256 !== disk) throw new Error('YAZIM ONAYI YOK (yedek bu manifestin yazımından değil)')
     const o = y.ozet?.onceki
-    if (o !== null && o !== undefined && (o?.tr || o?.en)) throw new Error('YAZIM ONAYI YOK (yedekte özet için boş olmayan önceki değer var: geri alma yalnız boş hâle döner)')
+    if (o !== null && o !== undefined) throw new Error('YAZIM ONAYI YOK (yedekte özet önceki değeri null olmalı: anahtar yazımdan önce yoktu, geri alma anahtarı kaldırır)')
     const yabanci = (y.model ?? []).filter((x) => !m.model_kisa_en?.some((s) => s.sku === x.sku) || (x.onceki !== null && x.onceki !== undefined && String(x.onceki).trim() !== '')).map((x) => x.sku)
     if (yabanci.length) throw new Error(`YAZIM ONAYI YOK (yedek manifestle uyuşmuyor ya da önceki değer boş değil: ${yabanci.join(', ')})`)
   }
@@ -96,7 +96,7 @@ export async function calis(a, manifest) {
     if (y.kiraci !== kiraci) throw new Error('yedek dosyası bu kiracı için değil')
     const ust = await ustOku()
     const atlanan = []
-    const g = y.ozet?.yazildi ? ozetGeriAl(ust.icerik, oz, y.ozet.onceki) : { durum: 'atla' }
+    const g = y.ozet?.yazildi ? ozetGeriAl(ust.icerik, oz, null) : { durum: 'atla' }
     if (g.durum === 'geri') {
       const sorun = raporDenetle(await yukle('katalog_ust_aile', [{ kod: 'lineo', icerik: g.icerik }], true), 'icerik', 1)
       if (sorun.length) throw new Error(`GERİ ALMA KURU KOŞUSU REDDEDİLDİ\n  ${sorun.join('\n  ')}`)
