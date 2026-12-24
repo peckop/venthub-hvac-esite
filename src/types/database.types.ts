@@ -2203,6 +2203,7 @@ export type Database = {
           kisa_aciklama_tr: string | null
           kontrol: string | null
           model_kodu: string | null
+          sira: number | null
           sku: string
           slug_en: string | null
           slug_tr: string
@@ -2230,6 +2231,7 @@ export type Database = {
           kisa_aciklama_tr?: string | null
           kontrol?: string | null
           model_kodu?: string | null
+          sira?: number | null
           sku: string
           slug_en?: string | null
           slug_tr: string
@@ -2256,6 +2258,7 @@ export type Database = {
           kisa_aciklama_tr?: string | null
           kontrol?: string | null
           model_kodu?: string | null
+          sira?: number | null
           sku?: string
           slug_en?: string | null
           slug_tr?: string
