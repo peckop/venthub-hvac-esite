@@ -203,28 +203,12 @@ describe('SeriGovdesi', () => {
     expect(seriGeriOgesi([], [])).toBeUndefined()
   })
 
-  it('URN-260: prototipteki her bölüm yerinde ve başlığıyla çizilir; verisi olmayan bölümün gövdesi "—" + "veri yok" yer tutucusudur (SR-54..83)', () => {
+  it('URN-260 (OPS 24 Aralık): verisi olmayan bölüm önizlemede de çizilmez; şeritte çipi de yoktur (prototip: veri yoksa bölüm yok)', () => {
     ciz()
     const bolumler = [...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)
-    expect(bolumler).toEqual(['k-modeller', 'k-hangisi', 'k-ses', 'k-performans', 'k-olculer', 'k-aksesuar', 'k-ayrinti', 'k-sss', 'k-oteki'])
-    const yerTutucular = [...document.querySelectorAll('section[data-yer-tutucu]')]
-    expect(yerTutucular.map((b) => b.id)).toEqual(['k-hangisi', 'k-ses', 'k-performans', 'k-olculer', 'k-aksesuar', 'k-ayrinti', 'k-sss'])
-    // OPS 24 Aralık: kesit kaydı yoksa "Yapısı ve parçaları" prototipte hiç çizilmez (yer tutucu ve çip yok, önizlemede de).
-    expect(document.getElementById('k-kesit')).toBeNull()
-    for (const b of yerTutucular) {
-      expect(b.querySelector('h2')).not.toBeNull()
-      expect(b.textContent).toContain('veri yok')
-      // Uydurma sayı yok: yer tutucu bölümde rakam ya da ölçü birimi geçmez.
-      expect(b.textContent?.replace(/\d/g, '') === b.textContent).toBe(true)
-    }
-    const baslik = (id: string) => document.getElementById(id)?.querySelector('h2')?.textContent
-    expect(baslik('k-hangisi')).toBe('Hangisi bana göre?')
-    expect(baslik('k-ses')).toBe('Aynı çap, en yüksek hızda emiş sesi')
-    expect(baslik('k-performans')).toBe('Fan performansı')
-    expect(baslik('k-olculer')).toBe('Ölçüler')
-    expect(baslik('k-aksesuar')).toBe('Aksesuarlar')
-    expect(baslik('k-ayrinti')).toBe('Ayrıntılar')
-    expect(baslik('k-sss')).toBe('Lineo Quiet Sessiz Kanal Fanları hakkında sık sorulanlar')
+    expect(bolumler).toEqual(['k-modeller', 'k-oteki'])
+    expect(document.querySelectorAll('section[data-yer-tutucu]')).toHaveLength(0)
+    for (const id of ['k-hangisi', 'k-kesit', 'k-ses', 'k-performans', 'k-olculer', 'k-aksesuar', 'k-ayrinti', 'k-sss']) expect(document.getElementById(id), id).toBeNull()
   })
 
   describe('URN-313: geçiş günü şalteri (VENTHUB_YAYIN=canli) verisiz bölümü gizler', () => {
@@ -293,11 +277,12 @@ describe('SeriGovdesi', () => {
       expect(document.querySelector('h1')?.children.length).toBe(2)
     })
 
-    it('şalter kapalı (önizleme): bugünkü yer tutucular ve şerit bağlantıları yerinde', () => {
+    it('şalter kapalı (önizleme) da canlı gibi: verisiz bölüm ve şerit bağlantısı yok (OPS 24 Aralık)', () => {
       vi.stubEnv('VENTHUB_YAYIN', '')
       ciz()
-      expect([...document.querySelectorAll('section[data-yer-tutucu]')].map((b) => b.id)).toEqual(VERISIZ_BOLUMLER)
-      for (const ad of ['Hangisi bana göre?', 'Ölçüler', 'Aksesuarlar']) expect(seritteVar(ad), ad).toBe(true)
+      expect(document.querySelectorAll('section[data-yer-tutucu]')).toHaveLength(0)
+      for (const id of VERISIZ_BOLUMLER) expect(document.getElementById(id), id).toBeNull()
+      for (const ad of ['Hangisi bana göre?', 'Ölçüler', 'Aksesuarlar']) expect(seritteVar(ad), ad).toBe(false)
     })
   })
 
@@ -308,9 +293,9 @@ describe('SeriGovdesi', () => {
     expect(document.getElementById('k-modeller')?.textContent).not.toContain('veri yok')
   })
 
-  it('ses bölümü: kademe verisi yokken yer tutucu; veri gelince 3 hızlı ses tablosu (özet cümlesi + model satırı) kendiliğinden çizilir (SR-61, 63)', () => {
+  it('ses bölümü: kademe verisi yokken hiç çizilmez; veri gelince 3 hızlı ses tablosu (özet cümlesi + model satırı) kendiliğinden çizilir (SR-61, 63)', () => {
     ciz()
-    expect(document.getElementById('k-ses')?.hasAttribute('data-yer-tutucu')).toBe(true)
+    expect(document.getElementById('k-ses')).toBeNull()
     cleanup()
     ciz(false, {
       ...VERI,
@@ -405,11 +390,10 @@ describe('SeriGovdesi', () => {
       }
     })
 
-    it('seride hiç eğri yoksa bölüm yer tutucuda kalır (eski davranış): eğri alanı yok, girişler yok', () => {
+    it('seride hiç eğri yoksa bölüm hiç çizilmez: eğri alanı yok, girişler yok', () => {
       ciz()
-      const b = document.getElementById('k-performans')
-      expect(b?.hasAttribute('data-yer-tutucu')).toBe(true)
-      expect(b?.querySelectorAll('input')).toHaveLength(0)
+      expect(document.getElementById('k-performans')).toBeNull()
+      expect(document.querySelectorAll('#k-performans input')).toHaveLength(0)
     })
 
     it('SR-37: Performance\'a debi ve basınç girilince model listesi aynı çalışma noktasıyla süzülür; eğrisiz model gizlenir, bant sayıyı yazar; "Hepsini göster" geri getirir', () => {
@@ -551,8 +535,8 @@ describe('SeriGovdesi', () => {
         expect(perfDugmesiVar(), yayin).toBe(false)
         expect(perfCipiVar(), yayin).toBe(false)
         expect(screen.queryByRole('button', { name: 'Modeller ↓' }), yayin).not.toBeNull()
-        // Bölüm gövdesi şalter davranışında kalır: önizlemede yer tutucu, canlıda hiç yok.
-        expect(document.getElementById('k-performans') === null, yayin).toBe(yayin === 'canli')
+        // Verisiz bölüm her kipte çizilmez (OPS 24 Aralık).
+        expect(document.getElementById('k-performans'), yayin).toBeNull()
         cleanup()
       }
     })
@@ -577,7 +561,7 @@ describe('SeriGovdesi', () => {
       vi.stubEnv('VENTHUB_YAYIN', '')
       ciz()
       expect(document.querySelector('a[href="#k-performans"]')).toBeNull()
-      expect(document.getElementById('k-performans')?.hasAttribute('data-yer-tutucu')).toBe(true)
+      expect(document.getElementById('k-performans')).toBeNull()
     })
 
     it('katalog sayfası yok (varsayılan): "Katalog modu" düğmesi çizilmez, devre dışı da değil; şalterden bağımsız', () => {
@@ -692,9 +676,9 @@ describe('SeriGovdesi', () => {
     expect(oteki.textContent).toContain('8 model')
   })
 
-  it('Ölçüler bölümü olcu verisi varken çizim ve harf tablosunu çizer, yokken yer tutucu kalır', () => {
+  it('Ölçüler bölümü olcu verisi varken çizim ve harf tablosunu çizer, yokken hiç çizilmez', () => {
     ciz()
-    expect(document.querySelector('#k-olculer')?.hasAttribute('data-yer-tutucu')).toBe(true)
+    expect(document.querySelector('#k-olculer')).toBeNull()
     cleanup()
     const olcu = olcuCizimiOku({ harf: ['A'], olcu: { 'VRT-1': { A: 156 } }, cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }], kaynak: { belge: 'Katalog', sayfa: '5' } })
     ciz(false, { ...VERI, olcu })
@@ -705,7 +689,7 @@ describe('SeriGovdesi', () => {
 
   it('Hangisi bana göre kartları ve Yapısı ve parçaları kesiti seri kaydından çizilir; yokken yer tutucu (SR-17)', () => {
     ciz()
-    expect(document.querySelector('#k-hangisi')?.hasAttribute('data-yer-tutucu')).toBe(true)
+    expect(document.querySelector('#k-hangisi')).toBeNull()
     expect(document.querySelector('#k-kesit')).toBeNull()
     cleanup()
     const kayit = seriKaydiOku(
@@ -721,9 +705,9 @@ describe('SeriGovdesi', () => {
     expect(document.querySelector('#k-kesit')?.hasAttribute('data-yer-tutucu')).toBe(false)
   })
 
-  it('seri_kaydi bölümleri: Ayrıntılar bloklardan, Aksesuarlar yalnız aksesuar bölümünden, SSS sorulardan; yokken yer tutucu', () => {
+  it('seri_kaydi bölümleri: Ayrıntılar bloklardan, Aksesuarlar yalnız aksesuar bölümünden, SSS sorulardan; yokken hiç çizilmez', () => {
     ciz()
-    for (const id of ['#k-ayrinti', '#k-aksesuar', '#k-sss']) expect(document.querySelector(id)?.hasAttribute('data-yer-tutucu')).toBe(true)
+    for (const id of ['#k-ayrinti', '#k-aksesuar', '#k-sss']) expect(document.querySelector(id)).toBeNull()
     cleanup()
     const kayit = seriKaydiOku(
       {
@@ -736,8 +720,8 @@ describe('SeriGovdesi', () => {
     expect(document.querySelector('#k-ayrinti')?.hasAttribute('data-yer-tutucu')).toBe(false)
     expect(screen.getByText('Sessizlik verisi')).toBeTruthy()
     expect(screen.getByText('Sessiz mi?')).toBeTruthy()
-    // aksesuar bölümü yok: şerit yer tutucu kalır, bloktan üretilmez
-    expect(document.querySelector('#k-aksesuar')?.hasAttribute('data-yer-tutucu')).toBe(true)
+    // aksesuar bölümü yok: bölüm çizilmez, bloktan üretilmez
+    expect(document.querySelector('#k-aksesuar')).toBeNull()
   })
 
   it('URN-354: kesit çiziliyorsa "Yapı…" bloğu Ayrıntılar\'da tekrarlanmaz; kesit yoksa blok durur (prototip Aile.dc.html:144)', () => {
