@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Sayfa, { generateMetadata, generateStaticParams } from '@/app/[lang]/(vitrin)/[bolum]/page'
 import { iletisimGovdesi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/iletisim'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
-import { dogrudanKanallar, firmaSatirlari, ILETISIM_KONULARI, kiraciIletisimi } from './veri'
+import { dogrudanKanallar, firmaSatirlari, ILETISIM_KONULARI, kiraciIletisimi, SATICI_EPOSTA } from './veri'
 
 /**
  * URN-240: `/tr/iletisim` (`/en/contact` iç yazımla aynı segment) gerçek sayfa olarak çağrılır; sahte olan `next/navigation` ve
@@ -49,11 +49,11 @@ describe('iletişim sayfası', () => {
     const kanal = document.querySelector('[data-il="kanal"]') as HTMLElement
     expect(within(kanal).getByText('Konu seçmeden doğrudan yazın ya da arayın.')).toBeTruthy()
     const kartlar = within(kanal).getAllByRole('link')
-    expect(kartlar.map((k) => k.getAttribute('href'))).toEqual(['#il-konu', '#il-konu', '#il-konu'])
+    expect(kartlar.map((k) => k.getAttribute('href'))).toEqual(['#il-konu', '#il-konu', 'mailto:info@venthub.com.tr'])
     expect(within(kanal).getByText('WhatsApp')).toBeTruthy()
     expect(within(kanal).getByText('Beni arayın')).toBeTruthy()
     expect(within(kanal).getByText('E-posta')).toBeTruthy()
-    expect(within(kanal).getAllByText('—')).toHaveLength(2)
+    expect(within(kanal).getAllByText('—')).toHaveLength(1)
     expect(kartlar[0]?.getAttribute('target')).toBeNull()
     expect(kartlar.every((k) => k.querySelector('img')?.getAttribute('width') === '24')).toBe(true)
     expect(document.querySelector('section#il-konu')).toBeTruthy()
@@ -138,12 +138,19 @@ describe('iletişim sayfası', () => {
 
 describe('iletişim verisi', () => {
   it('kiracı kaynağı: ortamdaki WhatsApp numarası en az 10 rakamsa, yoksa boş', () => {
+    // E-posta tek sabitten (OPS-906, 24 Aralık): İletişim kanalı ve yasal metin aynı adresi okur; telefon, ünvan, adres, saat boş kalır.
     vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '')
-    expect(kiraciIletisimi()).toEqual({})
+    expect(kiraciIletisimi()).toEqual({ eposta: SATICI_EPOSTA })
     vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '12345')
-    expect(kiraciIletisimi()).toEqual({})
+    expect(kiraciIletisimi()).toEqual({ eposta: SATICI_EPOSTA })
     vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '+90 500 000 00 00')
-    expect(kiraciIletisimi()).toEqual({ whatsapp: '905000000000' })
+    expect(kiraciIletisimi()).toEqual({ whatsapp: '905000000000', eposta: SATICI_EPOSTA })
+  })
+
+  it('OPS-906: satıcı e-postası info@venthub.com.tr; iletişim kanalı mailto olarak gösterir', () => {
+    expect(SATICI_EPOSTA).toBe('info@venthub.com.tr')
+    const kanal = dogrudanKanallar({ eposta: SATICI_EPOSTA }).find((k) => k.id === 'eposta')
+    expect(kanal?.href).toBe('mailto:info@venthub.com.tr')
   })
 
   it('konu sırası prototipteki; prototipte görünen dört satırın bayrağı açık', () => {

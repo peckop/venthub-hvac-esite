@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { argumanlar, BAYT_SINIRI, belgeAdiTamamla, belgeAdlari, DUZELTMELER, dizinOku, gorselAdresi, kaynakAyir, konumOku, MEDYA, paketKur, pgBayt, raporDenetle } from '../katalog-olcu-cizimi.mjs'
+import { yazimDurdur, argumanlar, BAYT_SINIRI, belgeAdiTamamla, belgeAdlari, DUZELTMELER, dizinOku, gorselAdresi, kaynakAyir, konumOku, MEDYA, paketKur, pgBayt, raporDenetle } from '../katalog-olcu-cizimi.mjs'
 
 const dizin = {
   'seri-a': {
@@ -215,5 +215,13 @@ describe('katalog-olcu-cizimi (KTL-178)', () => {
     expect(() => argumanlar(['--yaa'])).toThrow(/bilinmeyen/)
     expect(() => argumanlar(['--kiraci'])).toThrow(/değer ister/)
     expect(argumanlar(['--kiraci', 'k', '--sadece-paket'])).toEqual({ yaz: false, kiraci: 'k', 'sadece-paket': true })
+  })
+
+  it('KTL-306: yazım bayrağı durur (canlı paketten ileride); kuru koşu ve geri alma çalışır', () => {
+    expect(() => yazimDurdur(argumanlar(['--kiraci', 'k', '--cikti', 'c', '--yaz']))).toThrow(/YAZIM DURDURULDU.*Genel yazıcıyı kullan/)
+    expect(() => yazimDurdur(argumanlar(['--kiraci', 'k', '--cikti', 'c']))).not.toThrow()
+    expect(() => yazimDurdur(argumanlar(['--kiraci', 'k', '--cikti', 'c', '--sadece-paket']))).not.toThrow()
+    expect(() => yazimDurdur(argumanlar(['--kiraci', 'k', '--cikti', 'c', '--geri-al', 'yedek.json']))).not.toThrow()
+    expect(() => yazimDurdur(argumanlar(['--kiraci', 'k', '--cikti', 'c', '--geri-al', 'yedek.json', '--yaz']))).not.toThrow()
   })
 })

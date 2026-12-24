@@ -307,6 +307,17 @@ export function argumanlar(argv) {
   return a
 }
 
+/**
+ * KTL-306 (OPS kararı, 24 Aralık): bu motorun paketi canlı `olcu_cizimi` değerinin GERİSİNDE (26 aile farkı ölçüldü: Lineo A harfi OPS-865,
+ * CA V0 dört model, CA WE D bağıntı, kaynak notları). Yazım bayrağı bu yüzden durur; olcu_cizimi değişikliği genel yazıcıyla (`scripts/db/product-data/veri-paketi-yaz.mjs`)
+ * satır satır yapılır. Geri alma (`--geri-al <yedek>`) ve kuru koşu etkilenmez.
+ */
+export function yazimDurdur(a) {
+  if (a.yaz && !a['geri-al']) {
+    throw new Error('YAZIM DURDURULDU: canlı olcu_cizimi bu motorun paketinden daha ileride (KTL-306: 26 aile farkı); paketi yazmak canlıdaki doğru veriyi siler. Genel yazıcıyı kullan: scripts/db/product-data/veri-paketi-yaz.mjs. Geri alma ve kuru koşu çalışır.')
+  }
+}
+
 async function adresVarMi(adres) {
   const r = await fetch(adres, { method: 'HEAD', signal: AbortSignal.timeout(8000) })
   if (r.status === 200) return true
@@ -316,6 +327,7 @@ async function adresVarMi(adres) {
 
 async function main() {
   const a = argumanlar(process.argv.slice(2))
+  yazimDurdur(a)
   const { kiraci, cikti, yaz } = a
   if (!kiraci || !cikti) throw new Error('Kullanım: --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL

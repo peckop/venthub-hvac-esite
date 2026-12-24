@@ -524,7 +524,7 @@ bileşen ayaklarıyla ve takma ad kuralıyla güncel · `storefront-design-stand
 `marka-palet-tokenlari.test.ts`) `fe2a7fa95`→HEAD diff boş (doğrulayıcı ölçtü). Bu belgenin sayımları ve K-1 komutu çalışma ağacında (taban `35224a3c5`, `fe2a7fa95`'in torunu) koşuldu;
 aynı dosyalarda `fe2a7fa95`→`35224a3c5` farkı da **0** (`git diff --stat` boş, yazarın ölçümü). Uzun metin ölçüsü kapanışı (Design cevabı) Ops aktarımıdır: Linear yorumu `8a37e60b` bu oturumda
 DOĞRUDAN okunmadı · kaynak dosyalar:
-`docs/plans/tasarim-kod-plani-v2-2026-09-25.md`, `docs/plans/red-team-tasarim-kod-plani-v2-2026-09-25.md`,
+`docs/archive/tasarim-kod-plani-v2-2026-09-25.md`, `docs/plans/red-team-tasarim-kod-plani-v2-2026-09-25.md`,
 `docs/standards/marka-token-eslemesi-standard.md`, `src/__tests__/conformance/marka-palet-tokenlari.test.ts` (dosyadan okundu; takma ad regex'i yerel betikle örnek
 dizeler üzerinde denendi, test koşulmadı), `docs/audits/tasarim-envanteri-2026-09-25.md`, v2.1 girdi ölçüm notu 2026-10-05 (DS `updatedAt`/token/bileşen/kart sayıları, site token
 envanteri, DS↔site eşleşmesi, kural 8 sayıları, kapılar, Ops notları), `src/config/features.ts` (bayrak değerleri), `src/app/layout.tsx`, `src/index.css`, `tailwind.config.js`
