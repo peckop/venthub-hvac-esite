@@ -93,7 +93,8 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
 
   // ---- veri kapıları ----
   const { modeller, sutunlar, suzgecler } = aileModelleri(detay, { seri: s['t.seri'], cap: s['t.cap'], koruma: s['js.Koruma sınıfı'], motor: s['t.motor-3'] }, seriAdlari)
-  const ozetVar = icerik !== null && Object.keys(icerik.ozet).length > 0
+  // URN-357: bölüm yalnız en az bir serinin özet METNİ varken çizilir (eleme sonrası yalnız `sinir` kalan aile, örn. MPC, başlık altında boş kart dizisi vermez).
+  const ozetVar = icerik !== null && Object.values(icerik.ozet).some((o) => o.metin !== null && o.metin !== undefined)
   const farkSatirlari = aileFarkSatirlari(detay, { cap: s['kol.cap'], debi: s['ds.en-cok-debi'], ses: s['t.ses'], motor: s['t.motor-3'] })
   const kiyasSatirlari = aileKiyasSatirlari(veri, { modeller: s['t.modeller'], cap: s['kol.cap'], debi: s['kol.debi'], basinc: s['kol.basinc'], ses: s['t.ses'] }, dil)
   // Kart başlığındaki ölçüm mesafesi kademe satırından gelir (URN-341); mesafe bilinmiyorsa yalnız çap yazılır ("3 m, serbest alan" sabiti yok).
