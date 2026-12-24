@@ -40,7 +40,7 @@ describe('BolumYerTutucu baslikGovdede (SR-83)', () => {
     expect(container.querySelectorAll('h2')).toHaveLength(1)
     expect(container.querySelector('h2')?.textContent).toBe('Gövdenin başlığı')
     cleanup()
-    const bos = render(<BolumYerTutucu id="k-sss" baslik="Kap başlığı" baslikGovdede veriYok="veri yok" />)
+    const bos = render(<BolumYerTutucu id="k-sss" baslik="Kap başlığı" baslikGovdede veriYok="veri yok" bosGizle={false} />)
     expect(bos.container.querySelector('h2')?.textContent).toBe('Kap başlığı')
     expect(bos.container.textContent).toContain('veri yok')
   })
@@ -85,12 +85,13 @@ describe('BolumYerTutucu bosGizle (URN-313)', () => {
     expect(container.textContent).toContain('veri yok')
   })
 
-  it('bayrak verilmezse tek şalterden okunur: VENTHUB_YAYIN=canli gizler, boşu bırakmak yer tutucu bırakır', () => {
-    vi.stubEnv('VENTHUB_YAYIN', 'canli')
-    expect(render(<BolumYerTutucu id="k-sss" baslik="SSS" veriYok="veri yok" />).container.innerHTML).toBe('')
-    cleanup()
-    vi.stubEnv('VENTHUB_YAYIN', '')
-    expect(render(<BolumYerTutucu id="k-sss" baslik="SSS" veriYok="veri yok" />).container.querySelector('[data-yer-tutucu]')).not.toBeNull()
+  it('bayrak verilmezse verisiz bölüm her kipte gizlenir (OPS 24 Aralık: önizleme şalteri kalktı); bosGizle={false} yer tutucuyu çizer', () => {
+    for (const yayin of ['canli', '']) {
+      vi.stubEnv('VENTHUB_YAYIN', yayin)
+      expect(render(<BolumYerTutucu id="k-sss" baslik="SSS" veriYok="veri yok" />).container.innerHTML).toBe('')
+      cleanup()
+    }
+    expect(render(<BolumYerTutucu id="k-sss" baslik="SSS" veriYok="veri yok" bosGizle={false} />).container.querySelector('[data-yer-tutucu]')).not.toBeNull()
     vi.unstubAllEnvs()
   })
 })
