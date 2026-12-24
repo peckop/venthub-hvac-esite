@@ -677,6 +677,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     const turunku = veri.modeller.filter((m) => tur.kimlikler.has(m.kategoriId) && !goruldu.has(m.sku))
     turunku.sort((a, b) => siraNo(MEKAN_SERI_SIRASI, aileKodu.get(a.aileId) ?? '') - siraNo(MEKAN_SERI_SIRASI, aileKodu.get(b.aileId) ?? ''))
     for (const m of turunku) {
+      if (goruldu.has(m.sku)) continue // aynı SKU iki ailede ya da iki türde gelirse bir kez (eski döngüyle aynı)
       goruldu.add(m.sku)
       turModelleri.push(m)
     }
