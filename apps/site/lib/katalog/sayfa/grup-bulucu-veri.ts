@@ -183,6 +183,12 @@ export const CIP_SIRASI = ['faz', 'motor', 'cap', 'ses', 'kontrol', 'atex', 'kim
 export type CipKimligi = (typeof CIP_SIRASI)[number]
 
 /** Tek model verisi okunabiliyorsa alan "var" sayılır; hiçbir modelde okunmuyorsa çip yer tutucu çizilir (bkz. yukarı). */
+/**
+ * Gruba göre çizilmeyen "Biliyorsanız ekleyin" çipleri (GR-37, OPS hükmü 24 Aralık: esas prototip). Prototip ticari fan kümesi 6 çiptir (besleme, motor, kanal çapı,
+ * ses, sıcaklık, koruma); "kontrol" yalnız konut setindedir. Canlı veride bazı ticari modellerde nem ya da zaman alanı olduğu için çip kendiliğinden çıkıyordu.
+ */
+export const GRUP_CIP_DISI: Readonly<Record<string, readonly CipKimligi[]>> = { 'ticari-fan': ['kontrol'] }
+
 export const ALAN_ISE_YER_TUTUCU: readonly CipKimligi[] = ['faz', 'ses', 'sicak']
 
 /** "Bir ihtiyacım var" sırası (prototip `kosul.sorular.amac`). */

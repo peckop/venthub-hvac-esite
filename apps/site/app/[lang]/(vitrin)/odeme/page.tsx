@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { odemeMetniDilden } from '@/components/odeme/dilden-metin'
 import { OdemeGovdesi } from '@/components/odeme/odeme-govdesi'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi, dilParams, type Dil } from '@/lib/dil'
+import { dilMi, dilParams } from '@/lib/dil'
 import { satisKipiYukle } from '@/lib/kip/satis-kipi'
 import { rotaAdresi } from '@/lib/rota'
 
@@ -23,19 +23,11 @@ export const revalidate = 86400
 
 type Ozellikler = { params: Promise<{ lang: string }> }
 
-function adresler(dil: Dil): Pick<NonNullable<Metadata['alternates']>, 'canonical' | 'languages'> {
-  const languages: Record<string, string> = {}
-  for (const d of DILLER) {
-    const adres = rotaAdresi('sabit', 'odeme', d)
-    if (adres !== null) languages[d] = adres
-  }
-  return { canonical: languages[dil], languages }
-}
 
 export async function generateMetadata({ params }: Ozellikler): Promise<Metadata> {
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
-  return { title: sozluk(lang)['ck.baslik'], robots: { index: false, follow: false }, alternates: adresler(lang) }
+  return { title: sozluk(lang)['ck.baslik'], robots: { index: false, follow: false } }
 }
 
 export default async function OdemeRotasi({ params }: Ozellikler) {

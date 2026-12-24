@@ -42,10 +42,12 @@ function secenek<T extends string>(x: unknown, izinli: readonly T[]): T | null {
 export function taslagiCoz(ham: unknown): FormDegerleri | null {
   if (!nesneMi(ham)) return null
   const dizi = (x: unknown): string[] => (Array.isArray(x) ? x.filter((e): e is string => typeof e === 'string') : [])
-  const notlar: Record<string, string> = {}
-  if (nesneMi(ham.satirNotlari)) {
-    for (const [sku, deger] of Object.entries(ham.satirNotlari)) if (typeof deger === 'string' && deger !== '') notlar[sku] = deger
-  }
+  // `fromEntries` kendi alanını tanımlar: `__proto__` gibi adlı bir kod `notlar[sku] = ...` atamasında sessizce yutulmaz.
+  const notlar: Record<string, string> = Object.fromEntries(
+    nesneMi(ham.satirNotlari)
+      ? Object.entries(ham.satirNotlari).flatMap(([sku, deger]): Array<[string, string]> => (typeof deger === 'string' && deger !== '' ? [[sku, deger]] : []))
+      : [],
+  )
   return {
     yol: secenek(ham.yol, ['a', 'b'] as const),
     sektor: dizi(ham.sektor).filter((k) => SEKTORLER.some((x) => x.id === k)),

@@ -3,13 +3,13 @@ import { notFound, redirect } from 'next/navigation'
 import { redMetniDilden } from '@/components/odeme/dilden-metin'
 import { OdemeBasarisizGovdesi } from '@/components/odeme/odeme-reddi'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi, dilParams, type Dil } from '@/lib/dil'
+import { dilMi, dilParams } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 
 /**
  * Ödeme sonucu (URN-353, şartname OB-0..OB-8): `/tr/odeme/sonuc`, `/en/checkout/result` (EN adres içeride bu klasöre yazılır, `lib/rota/ic-yazim.ts`;
  * rota tablosu `odeme-sonuc`: noindex, site haritasında yok). Ödeme kuruluşunun dönüş adresidir; sonuç sorguda gelir (`?durum=basarisiz`), bu yüzden
- * sayfa her istekte çizilir (`searchParams`). Canonical ve hreflang sorgusuzdur.
+ * sayfa her istekte çizilir (`searchParams`). Noindex sayfada canonical ve hreflang yazılmaz (STS-80).
  *
  * YALNIZ `durum=basarisiz` ekran çizer: "Ödeme tamamlanamadı", sipariş OLUŞMADI mesajı (sabit metin; sipariş numarası, tutar ya da kuruluş yanıtı
  * gösterilmez, sorgudaki `siparis` hiçbir yere basılmaz). Başarılı dönüş ekranı (Onay adımı, OD-34) sipariş yazan uca bağlıdır ve henüz YOKTUR;
@@ -23,19 +23,11 @@ type Ozellikler = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-function adresler(dil: Dil): Pick<NonNullable<Metadata['alternates']>, 'canonical' | 'languages'> {
-  const languages: Record<string, string> = {}
-  for (const d of DILLER) {
-    const adres = rotaAdresi('sabit', 'odeme-sonuc', d)
-    if (adres !== null) languages[d] = adres
-  }
-  return { canonical: languages[dil], languages }
-}
 
 export async function generateMetadata({ params }: Pick<Ozellikler, 'params'>): Promise<Metadata> {
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
-  return { title: sozluk(lang)['ck.baslik'], robots: { index: false, follow: false }, alternates: adresler(lang) }
+  return { title: sozluk(lang)['ck.baslik'], robots: { index: false, follow: false } }
 }
 
 export default async function OdemeSonucRotasi({ params, searchParams }: Ozellikler) {

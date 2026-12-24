@@ -48,12 +48,11 @@ describe('teklif iste sayfası (STS-45)', () => {
     await expect(TeklifIsteRotasi({ params: Promise.resolve({ lang: 'de' }) })).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
-  it('üst veri: arama motoruna girmez, canonical ve hreflang rota tablosundan', async () => {
+  it('üst veri: arama motoruna girmez; noindex sayfada canonical ve hreflang yazılmaz (STS-80)', async () => {
     const tr = await generateMetadata({ params: Promise.resolve({ lang: 'tr' }) })
     expect(tr.robots).toEqual({ index: false, follow: false })
-    expect(tr.alternates?.canonical).toBe('/tr/teklif-iste')
-    expect(tr.alternates?.languages).toEqual({ tr: '/tr/teklif-iste', en: '/en/request-quote' })
-    expect((await generateMetadata({ params: Promise.resolve({ lang: 'en' }) })).alternates?.canonical).toBe('/en/request-quote')
+    expect(tr.alternates).toBeUndefined()
+    expect((await generateMetadata({ params: Promise.resolve({ lang: 'en' }) })).alternates).toBeUndefined()
   })
 
   it('iki yol seçeneğinin ikisi de simgeli; B yolu proje simgesi (TK-9)', async () => {

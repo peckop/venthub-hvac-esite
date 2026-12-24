@@ -56,9 +56,9 @@ function alanlaraCevir(profil: HesapFaturaProfili): FaturaProfiliAlanlari {
     company_name: profil.company_name ?? '',
     tax_number: profil.tax_number ?? '',
     tax_office: profil.tax_office ?? '',
-    city: profil.city,
-    district: profil.district,
-    address_line: profil.address_line,
+    city: profil.city ?? '',
+    district: profil.district ?? '',
+    address_line: profil.address_line ?? '',
     // Kayıtlı ülke olduğu gibi gelir (güvenlik incelemesi #2970 b): sessizce TR yazılmaz. Geçersizse form hatayla açılır.
     country: profil.country,
     is_default: profil.is_default,
@@ -167,7 +167,7 @@ export function FaturaProfilleri({ metin, profiller, hataAnahtari, eylemler, gir
             const turEtiketi = kurumsal ? m('hf.firma') : m('hf.bireysel')
             const ad = kurumsal ? (profil.company_name ?? '').trim() : [profil.first_name, profil.last_name].filter((p): p is string => p !== null && p.trim() !== '').join(' ')
             const adi = ad === '' ? turEtiketi : ad
-            const yer = [profil.district, profil.city].filter((p) => p.trim() !== '').join(' / ')
+            const yer = [profil.district, profil.city].filter((p): p is string => p !== null && p.trim() !== '').join(' / ')
             const vergiNo = (profil.tax_number ?? '').trim()
             const vergiDairesi = (profil.tax_office ?? '').trim()
             const onayda = silinecek === profil.id

@@ -59,15 +59,14 @@ describe('ödeme sayfası (URN-353)', () => {
     await expect(OdemeRotasi({ params: Promise.resolve({ lang: 'de' }) })).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
-  it('üst veri: arama motoruna girmez, canonical ve hreflang rota tablosundan', async () => {
+  it('üst veri: arama motoruna girmez; noindex sayfada canonical ve hreflang yazılmaz (STS-80)', async () => {
     const tr = await generateMetadata({ params: Promise.resolve({ lang: 'tr' }) })
     expect(tr.robots).toEqual({ index: false, follow: false })
     expect(tr.title).toBe('Ödeme')
-    expect(tr.alternates?.canonical).toBe('/tr/odeme')
-    expect(tr.alternates?.languages).toEqual({ tr: '/tr/odeme', en: '/en/checkout' })
+    expect(tr.alternates).toBeUndefined()
     const en = await generateMetadata({ params: Promise.resolve({ lang: 'en' }) })
     expect(en.title).toBe('Checkout')
-    expect(en.alternates?.canonical).toBe('/en/checkout')
+    expect(en.alternates).toBeUndefined()
     expect(await generateMetadata({ params: Promise.resolve({ lang: 'de' }) })).toEqual({})
   })
 
