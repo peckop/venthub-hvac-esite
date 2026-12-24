@@ -111,6 +111,12 @@ describe('SeriesHeader', () => {
 
 describe('ProductCover', () => {
   const temel = { marka: 'Vortice', ad: 'Lineo 100', altSatir: 'Kanal fanı · VRT-1', kod: 'VRT-1', metin: METIN, gorseller: ['/a.png'] }
+  it('kapak çipi (Ø) prototipin görünen ölçüsünde: --rozet-boy yazı, büyük harfe dönmez (MD-14)', () => {
+    render(<ProductCover {...temel} ozellikler={['Ø 150 mm']} />)
+    const cip = screen.getByText('Ø 150 mm')
+    expect(cip.style.fontSize).toBe('var(--rozet-boy)')
+    expect(cip.style.textTransform).toBe('none')
+  })
   it('teklif kipinde fiyat yok; ana eylem adetle çağrılır; axe ihlali yok', async () => {
     const ekle = vi.fn()
     const { container } = render(<ProductCover {...temel} fiyat={100} adet={3} onEkle={ekle} degerler={[{ ad: 'Debi', v: 250, birim: 'm³/h' }, { ad: 'Ses', v: '' }]} />)

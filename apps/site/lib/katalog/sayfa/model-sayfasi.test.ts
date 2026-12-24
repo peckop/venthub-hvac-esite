@@ -223,8 +223,15 @@ describe('modelSayfaVerisi', () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, ses_lp_dba: 22.8 }), KADEME({ kademe_no: 2, ses_lp_dba: 35.3 })] }), ETIKET)
     expect(v?.komsular.map((k) => k.tablo)).toEqual([
       { debi: '260', basinc: '147,1', guc: '27', ses: '35,3', sesMesafe: null },
-      { debi: '320', basinc: '147,1', guc: '27', ses: '26,1', sesMesafe: null },
+      // OPS 24 Aralık (prototip Urun.dc.html:138): komşunun mesafesiz yedek alan değeri (26,1) bu tabloya girmez.
+      { debi: '320', basinc: '147,1', guc: '27', ses: null, sesMesafe: null },
     ])
+  })
+
+  it('seri tablosunda Ses satırı yalnız Lp kaydı olan modelde çizilir: kademesiz ve yalnız yedek alanı olan modelde komşu ses hücreleri boş, Teknik satırı değişmez', async () => {
+    const kademesiz = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(kademesiz?.komsular.map((k) => k.tablo.ses)).toEqual([null, null])
+    expect(kademesiz?.kapakDegerleri.find((d) => d.kod === 'ses')?.v).toBe('26,1')
   })
 
   it('MD-28: sınır metni ekstra alanından (dilin metni); alan yoksa, nesne değilse ya da metin boşsa null', async () => {
