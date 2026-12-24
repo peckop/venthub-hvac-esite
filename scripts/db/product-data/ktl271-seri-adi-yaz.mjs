@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * KTL-271 (OPS-885) · Seri görünen adı: canlı `katalog_aile.kisa_ad_tr` (50 aile) ve `kisa_ad_en` (49 aile) BOŞ hücrelerine prototipteki yazım ("Ariett", "Punto Evo ES", "Vort HRI DH", "Platt" ...).
- * Kaynak: Venthub New prototip `katalog-2026-10-04.json` aile.sAd/sAdEn (Ürün tablosu, 24 Aralık). Tür adları (categories) kapsam dışı. Eski site bu kolonları okumaz (src/ ve supabase/functions ölçüldü).
+ * Kaynak: Venthub New prototip GÜNCEL kopya `C:/tmp/ops653/site/vitrin/assets/veri/katalog-2026-10-04.json` (dosya sha256 9a3b3624901dfd5175be25254ca58e87f6a988203678c2ed639b88f4c76c3fbc) aile.sAd/sAdEn (Ürün tablosu, 24 Aralık); eski kopyayla sAd/sAdEn/ad/en farkı 0. Tür adları (categories) kapsam dışı. Eski site bu kolonları okumaz (src/ ve supabase/functions ölçüldü).
  * Tek yazım yolu `katalog_yukle` RPC'si (p_tablo katalog_aile, anahtar kod, P kolonları kisa_ad_tr ve kisa_ad_en). Varsayılan KURU KOŞU; yazım ve geri alma bayrakları yalnız OPS penceresinde,
  * Recep "yaz" dedikten sonra, `--beklenen-ozet <sha256>` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz). Yalnız BOŞ hücreye yazılır; dolu hücre ezilmez (dur).
  * Veri: `ktl271-seri-adi-manifest.json`; kurallar (saf, testli): `ktl271-seri-adi-kurallar.mjs`. UnoPIM'e yazım yok. Onay numarası (OPS-ONAY-NO) OPS'ta Recep onayından sonra bu başlığa eklenir; eklenene dek yazım kapısı kapalıdır.
