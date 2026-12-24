@@ -54,7 +54,9 @@ interface Kaynaklar {
 function yukle(): Kaynaklar {
   return {
     index: oku(path.join(UC, 'index.ts')),
-    anahtar: oku(path.join(UC, 'anahtar.ts')),
+    // IP ayrıştırma/kova/başlık sırası STS-59'dan beri `_shared/istemci_ip.ts`'te: IP kuralları anahtar.ts + ortak dosyanın birleşimine uygulanır
+    // (yalnız ayrıştırılır, tip denetimi yok; `const`/içe aktarma çakışması sorun değildir).
+    anahtar: oku(path.join(UC, 'anahtar.ts')) + '\n' + oku(path.join(KOK, 'supabase/functions/_shared/istemci_ip.ts')),
     bildirim: oku(path.join(UC, 'bildirim.ts')),
     dogrulama: oku(path.join(UC, 'dogrulama.ts')),
     sentry: oku(path.join(UC, 'sentry_sinirli.ts')),
@@ -327,8 +329,11 @@ function denetle(k: Kaynaklar): string[] {
   }
   if (cagrilar(sf, 'istemciIp').length < 1) ihlal.push('[IP] index.ts istemciIp yardımcısını kullanmıyor')
   if (dizgeler(sf).some((d) => d === 'x-forwarded-for' || d === 'cf-connecting-ip')) ihlal.push('[IP] IP başlıkları yalnız anahtar.ts içinde okunur')
-  if (!/DOĞRULANMADI/.test(k.index) || !/çağrı yolu ölçülecek/.test(k.index) || !/DOĞRULANMADI/.test(k.anahtar) || !/çağrı yolu ölçülecek/.test(k.anahtar)) {
-    ihlal.push('[IP] IP varsayımı "DOĞRULANMADI (çağrı yolu ölçülecek)" diye işaretli değil (index.ts ve anahtar.ts)')
+  // 24 Aralık 2026: başlık varlığı kısmen ölçüldü (`_shared/istemci_ip.ts` başlığı: kapsam ve boşluklar). İşaret "tam doğrulandı"ya
+  // YÜKSELTİLEMEZ: eski "DOĞRULANMADI" ya da yeni "KISMEN ÖLÇÜLDÜ" kalır; ikisi de yoksa beyan sessizce kaybolmuş demektir.
+  const ISARET = /DOĞRULANMADI|KISMEN ÖLÇÜLDÜ/
+  if (!ISARET.test(k.index) || !ISARET.test(k.anahtar)) {
+    ihlal.push('[IP] IP varsayımı "KISMEN ÖLÇÜLDÜ" (ya da DOĞRULANMADI) diye işaretli değil (index.ts ve anahtar.ts)')
   }
 
   // ── bildirim: yalnız satıcıya; müşteriye e-posta YOK ──────────────────────────────────────────────────────────────
@@ -460,7 +465,7 @@ describe('INV-SATIS-TALEP-2 · sabotaj: kapı bozulunca bekçi KIRMIZI olur (kö
     {
       ad: 'IP "doğrulanmadı" işareti silinince',
       etiket: 'IP',
-      uygula: (k) => ({ ...k, index: k.index.replace(/çağrı yolu ölçülecek/g, 'ölçüldü') }),
+      uygula: (k) => ({ ...k, index: k.index.replace(/KISMEN ÖLÇÜLDÜ/g, 'ölçüldü').replace(/DOĞRULANMADI/g, 'doğrulandı') }),
     },
     {
       ad: 'UPDATE başka kolona dokununca',
