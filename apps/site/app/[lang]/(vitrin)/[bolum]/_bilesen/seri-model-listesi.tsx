@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useRouter } from 'next/navigation'
 import { ModelList, type FiltreGrubu, type ModelListUrun } from '@/components/ds/listing/ModelList'
 import { ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { SeriModeli } from '@/lib/katalog/sayfa/seri-sayfasi'
@@ -53,6 +54,12 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
     if (m === undefined) return
     ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.gorseller[0] === undefined ? {} : { foto: m.gorseller[0] }) })
   }
+  // Satır tıklaması ve Enter modelin sayfasına gider (URN-360); adresi olmayan satırda hiçbir şey olmaz. Ctrl/Cmd/orta tık DS satırının gerçek bağlantısında kalır.
+  const router = useRouter()
+  const onAc = (sku: string) => {
+    const href = modeller.find((x) => x.sku === sku)?.href
+    if (href !== undefined && href !== '') router.push(href)
+  }
   const [acik, setAcik] = React.useState(true)
   // SR-29 (prototip Aile.dc.html:194 `modelGor`): kapakta "Modeller ↓" liste kapalıysa önce açar, sonra iner.
   React.useEffect(() => {
@@ -100,6 +107,7 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
         kip="teklif"
         {...(ihtiyac === undefined ? {} : { ihtiyac, onIhtiyacTemizle: () => baglam?.koy({ debi: null, basinc: null }) })}
         seriGoster
+        onAc={onAc}
         {...(ekle === undefined ? {} : { onEkle })}
         mobil={mobil}
         metin={metin}

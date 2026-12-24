@@ -193,6 +193,11 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
     if (m === undefined) return
     ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.gorseller[0] === undefined ? {} : { foto: m.gorseller[0] }) })
   }
+  // Satır tıklaması ve Enter modelin sayfasına gider (URN-360); adresi olmayan satırda hiçbir şey olmaz.
+  const onAc = (sku: string) => {
+    const href = p.modeller.find((x) => x.sku === sku)?.href
+    if (href !== undefined && href !== '') router.push(href)
+  }
   // Sayfa değişince Modeller başına dönülür (TR-84): uzun liste altında kalan kullanıcı yeni sayfanın başını görür.
   const sayfaGit = (n: number) => {
     setSayfa(n)
@@ -349,6 +354,7 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
       kip="teklif"
       {...(ekle === undefined ? {} : { onEkle })}
       seriGoster
+      onAc={onAc}
       mobil={mobil}
       filtreDugmesi={mobil}
       metin={p.metin}

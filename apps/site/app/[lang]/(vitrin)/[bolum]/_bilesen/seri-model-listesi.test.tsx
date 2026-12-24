@@ -1,7 +1,9 @@
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SeriModeli } from '@/lib/katalog/sayfa/seri-sayfasi'
 import { SeriModelListesi } from './seri-model-listesi'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 afterEach(cleanup)
 
