@@ -1,23 +1,60 @@
 /**
- * KTL-270 · Prototip `teknik-degerler-2026-11-03.json` dosyasında olup canlıda BOŞ üç teknik anahtar: SAF kurallar (ağ yok, dosya yok; testli).
- * Yazıcı `ktl270-prototip-teknik-yaz.mjs`, veri `ktl270-prototip-teknik-manifest.json`. Yalnız BOŞ alana yazılır; dolu alan ezilmez.
+ * KTL-270 (OPS-887) · Prototip `teknik-degerler-2026-11-03.json` dosyasında olup canlıda BOŞ teknik hücreler: SAF kurallar (ağ yok, dosya yok; testli).
+ * Yazıcı `ktl270-prototip-teknik-yaz.mjs`, veri `ktl270-prototip-teknik-manifest.json`. Yalnız BOŞ hücreye yazılır; dolu hücre ezilmez.
  * Yazma/geri alma kararı ve RPC denetimi KTL-238'in kurallarıdır (aynen içe aktarılır).
- * Anahtarlar `katalog_ozellik`te 832c sözlük satırlarıyla vardır: sec_kwh_m2_yil (say1), motor_life_h (say), mounting_height_text (metin).
- * Kaynak: prototip dosyası (Design İçerik föy satırları); kaynak PDF'i bu pakette OKUNMADI, bu yüzden manifestteki "kaynak" alanı bunu açıkça yazar.
+ * Kaynak: prototip dosyası (Design İçerik föy satırları); kaynak PDF'i bu pakette OKUNMADI, manifestteki "kaynak" alanı bunu açıkça yazar.
+ * `noise_lwa_db` anahtarı `katalog_ozellik` sözlüğünde yoktur: manifestin `ozellik_sozluk` satırı yazım sırasında önce eklenir (diğer anahtarlar sözlükte vardır).
  */
 import { degerEsit, rpcDenetle, teknikGeriAl, teknikKarari } from './ktl238-kurallar.mjs'
 
 export { degerEsit, rpcDenetle, teknikGeriAl, teknikKarari }
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
-/** Yazılabilen anahtarlar ve değer türü/sınırı. */
+const sayi = (min, max) => ({ tur: 'sayi', min, max })
+const metin = (desen) => ({ tur: 'metin', desen })
+/** Yazılabilen anahtarlar ve değer türü/sınırı (OPS-887 dönüşüm kuralları manifestte `donusum_kurallari` olarak yazılıdır). */
 export const ALANLAR = {
-  sec_kwh_m2_yil: { tur: 'sayi', min: -60, max: 0 },
-  motor_life_h: { tur: 'sayi', min: 1000, max: 100000 },
-  mounting_height_text: { tur: 'metin', desen: /^\d+(,\d+)?( \/ \d+(,\d+)?)*$/ },
+  sec_kwh_m2_yil: sayi(-60, 0),
+  motor_life_h: sayi(1000, 100000),
+  mounting_height_text: metin(/^\d+(,\d+)?( \/ \d+(,\d+)?)*$/),
+  noise_lwa_db: sayi(10, 140),
+  phase: metin(/^[13]$/),
+  ip_rating: metin(/^IP[0-9X]{2}$/),
+  insulation_class: metin(/^Class [BFH]$/),
+  electrical_protection_class: metin(/^Class (I|II|III)$/),
+  weight_kg: sayi(0.01, 5000),
+  blade_diameter_mm: sayi(100, 3000),
+  diameter_mm: sayi(50, 2000),
+  absorbed_current_a: sayi(0.01, 500),
+  thermal_efficiency_pct: sayi(20, 100),
+  voltage_v: sayi(1, 1000),
+  voltage_alt_v: sayi(100, 1000),
+  min_voltage_v: sayi(100, 1000),
+  max_voltage_v: sayi(100, 1000),
+  frequency_hz: sayi(50, 60),
+  max_operating_temperature_c: sayi(20, 1000),
+  min_operating_temperature_c: sayi(-80, 60),
+  max_delivery_m3h: sayi(100, 500000),
+  filter_classes: metin(/^[GMF][1-9]$/),
+  atex_marking: metin(/^II \d[GD](\/[GD])? h /),
+  rpm_max: sayi(100, 20000),
+  motor_poles: sayi(2, 12),
+  size_a_mm: sayi(1, 10000),
+  size_b_mm: sayi(1, 10000),
+  size_c_mm: sayi(1, 10000),
+  size_d_mm: sayi(1, 10000),
 }
 /** Pakete giren değer sayısı (anahtar başına); sayım değişirse paket onayı yenilenir. */
-export const BEKLENEN_SAYIM = { sec_kwh_m2_yil: 75, motor_life_h: 18, mounting_height_text: 8 }
-export const BEKLENEN_MODEL = 100
+export const BEKLENEN_SAYIM = {
+  sec_kwh_m2_yil: 75, motor_life_h: 18, mounting_height_text: 8, noise_lwa_db: 127, phase: 181, ip_rating: 12, insulation_class: 1,
+  electrical_protection_class: 71, weight_kg: 18, blade_diameter_mm: 64, diameter_mm: 4, absorbed_current_a: 1, thermal_efficiency_pct: 4,
+  voltage_v: 35, voltage_alt_v: 40, min_voltage_v: 67, max_voltage_v: 67, frequency_hz: 19, max_operating_temperature_c: 235,
+  min_operating_temperature_c: 49, max_delivery_m3h: 2, filter_classes: 26, atex_marking: 9, rpm_max: 1, motor_poles: 1,
+  size_a_mm: 107, size_b_mm: 100, size_c_mm: 107, size_d_mm: 61,
+}
+export const BEKLENEN_MODEL = 700
+/** Sözlüğe eklenecek anahtar (bu pakette tek): satır alanları ve değerleri sabittir. */
+export const SOZLUK_ALANLARI = ['anahtar', 'etiket_tr', 'etiket_en', 'grup', 'birim', 'sira', 'bicim', 'durum', 'kaynak']
+export const SOZLUK_BEKLENEN = { anahtar: 'noise_lwa_db', etiket_tr: 'Ses gücü LwA', etiket_en: 'Sound power LwA', grup: 'performans', birim: 'dB(A)', bicim: 'say1', durum: 'yayinda', kaynak: 'design-ozellik-sozlugu' }
 const bos = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
 
 /** @returns {string[]} ihlaller (boş = geçerli) */
@@ -46,5 +83,18 @@ export function manifestIhlalleri(m) {
   for (const [alan, n] of Object.entries(BEKLENEN_SAYIM)) if ((sayim[alan] ?? 0) !== n) h.push(`${alan}: ${sayim[alan] ?? 0} değer, onaylı sayım ${n}`)
   if (modeller.size !== BEKLENEN_MODEL) h.push(`model sayısı ${modeller.size}, onaylı ${BEKLENEN_MODEL}`)
   if (!gorulen.size) h.push('paket boş')
+  h.push(...sozlukIhlalleri(m))
+  return h
+}
+
+/** Sözlük satırı: yalnız noise_lwa_db, alanları sabit; sıra pozitif tam sayı. */
+export function sozlukIhlalleri(m) {
+  const h = []
+  const s = m?.ozellik_sozluk
+  if (!Array.isArray(s) || s.length !== 1) return [`ozellik_sozluk tek satır olmalı (${Array.isArray(s) ? s.length : 'yok'})`]
+  const r = s[0]
+  if (Object.keys(r).sort().join() !== [...SOZLUK_ALANLARI].sort().join()) h.push(`ozellik_sozluk alanları ${SOZLUK_ALANLARI.join(',')} olmalı`)
+  for (const [k, v] of Object.entries(SOZLUK_BEKLENEN)) if (r[k] !== v) h.push(`ozellik_sozluk.${k} "${r[k]}", beklenen "${v}"`)
+  if (!Number.isInteger(r.sira) || r.sira <= 0) h.push('ozellik_sozluk.sira pozitif tam sayı olmalı')
   return h
 }
