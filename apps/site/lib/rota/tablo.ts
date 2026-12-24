@@ -1,5 +1,6 @@
 import type { Dil } from '../dil'
 import { adresParcala } from './kural'
+import { SITE_EKI_KAYITLARI } from './site-eki'
 import adresTohumu from './tohum/adres.json'
 import { tohumSemasi, tohumdanTablo } from './tohum'
 import type { RotaKaydi } from './tipler'
@@ -11,7 +12,7 @@ export type { AdresKaydi, Parametreler, RotaHedefi, RotaKaydi, RotaTuru } from '
  * yasak (kural 7). DALGA 0: tablo `tohum/adres.json`'dan üretilir, veritabanı yok; rota çözümünün veritabanından
  * (`katalog_*` slug kolonları) gelmesi sonraki dalgadır.
  */
-export const ROTA_TABLOSU: readonly RotaKaydi[] = tohumdanTablo(tohumSemasi.parse(adresTohumu))
+export const ROTA_TABLOSU: readonly RotaKaydi[] = [...tohumdanTablo(tohumSemasi.parse(adresTohumu)), ...SITE_EKI_KAYITLARI]
 
 /** Çakışma anahtarı: (dil, bölüm, ad). Ayrışmayan adres (dil önekli değil) tam dizgesiyle anahtarlanır. */
 function cakismaAnahtari(adres: string): string {

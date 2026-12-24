@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DILLER, type Dil } from '@/lib/dil'
 import { beklenenAdresler, hamTohum, type HamUc } from './ham-tohum'
 import { BOLUMLER, TUR_BOLUMU, adresParcala } from './kural'
+import { SITE_EKI_KAYITLARI } from './site-eki'
 import { ROTA_TABLOSU, adresCakismalari, ortakSonParcalar } from './tablo'
 import { tabloUret, tohumSemasi, tohumdanTablo } from './tohum'
 import type { RotaKaydi, RotaTuru } from './tipler'
@@ -122,7 +123,8 @@ describe('INV-YENI-SITE-ROTA-2: bugünkü tohum', () => {
       }
     }
     // 15 Aralık tohumunda 1531 kayıt x 2 dil - 18 (EN'siz rehber yazısı) = 3044 adres; hiçbiri başka kayıtla aynı üçlüyü paylaşmaz.
-    expect(sahipler.size).toBe(3044)
+    // STS-78: site eki kayıtları (iki dilli) tohumun dışında eklenir.
+    expect(sahipler.size).toBe(3044 + SITE_EKI_KAYITLARI.length * 2)
   })
 })
 
