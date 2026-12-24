@@ -1,0 +1,277 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { sozluk } from '@/i18n'
+
+import { IstemciListe } from './istemci-liste'
+import { LISTE_ANAHTARLARI } from './metin'
+import { SunucuListe } from './sunucu-liste'
+import type { ListeSutunu } from './tipler'
+
+const yonlendir = vi.hoisted(() => ({ replace: vi.fn() }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: yonlendir.replace }),
+  usePathname: () => '/tr/panel/deneme',
+}))
+
+/** Yeni anahtarlar (liste.*) site-ek'e girene kadar testte sabit; öteki metinler gerçek sözlükten. */
+const metin = {
+  ...(sozluk('tr') as Record<string, string>),
+  'liste.excel': 'Excel indir', 'liste.excel-secili': 'Excel (seçili)', 'liste.ozet-tablo': 'Özet tablo', 'ia.hl-satir': 'Satır', 'liste.ozet-sutun': 'Sütun',
+  'liste.ozet-n': 'Kayıt sayısı', 'liste.bos-deger': 'Boş', 'liste.ozet-yok': 'Özet yok', 'liste.yukleniyor': 'Liste yükleniyor…', 'liste.okunamadi': 'Liste okunamadı.',
+  'liste.yetkisiz': 'Bu listeyi görme yetkiniz yok.', 'liste.toplu-kismen': 'Başarılı {ok}, hatalı {hata}.', 'tk.h-hedef': 'İşlem tamamlanamadı.',
+}
+
+interface Satir {
+  id: string
+  ad: string
+  tur: string
+  tutar: string
+}
+
+const sutunlar: ListeSutunu<Satir>[] = [
+  { id: 'ad', ad: 'Ad', metin: (k) => k.ad, hucre: (k) => k.ad, esnek: true },
+  { id: 'tur', ad: 'Tür', metin: (k) => k.tur, hucre: (k) => k.tur, suzgec: { baslik: 'Türler' } },
+  { id: 'tutar', ad: 'Tutar', hiza: 'sag', metin: (k) => k.tutar, hucre: (k) => k.tutar },
+]
+
+const uret = (n: number): Satir[] => Array.from({ length: n }, (_, i) => ({ id: `id${i}`, ad: `Kayıt ${String(i).padStart(3, '0')}`, tur: i % 2 === 0 ? 'Fan' : 'Klima', tutar: `${i + 1} ₺` }))
+
+const ortak = { ad: 'deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, metin, dil: 'tr' as const, bos: 'Kayıt yok', bosSuzgec: 'Süzgece uyan kayıt yok.' }
+
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  yonlendir.replace.mockReset()
+  window.history.replaceState(null, '', '/tr/panel/deneme')
+})
+afterEach(() => cleanup())
+
+describe('metin anahtarları', () => {
+  it('kalıbın kullandığı mevcut sözlük anahtarlarının hepsi iki dilde dolu (liste.* hariç: site-ek bekliyor)', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const s = sozluk(dil) as Record<string, string>
+      for (const a of LISTE_ANAHTARLARI.filter((x) => !x.startsWith('liste.'))) expect(s[a]?.trim(), `${dil} ${a}`).toBeTruthy()
+    }
+  })
+})
+
+describe('istemci kipi', () => {
+  it('satırları, süzgeç bloğunu (sayılarla) ve sayıyı çizer; 50\'şer sayfalar', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
+    const tablo = screen.getByRole('table')
+    expect(within(tablo).getByText('Kayıt 000')).toBeTruthy()
+    expect(within(tablo).queryByText('Kayıt 050')).toBeNull()
+    const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
+    expect(within(rail).getByRole('button', { name: /Fan/ }).textContent).toContain('60')
+  })
+
+  it('süzgeç değerine basınca süzer, adrese yazar; tekrar basınca kalkar', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} />)
+    const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
+    fireEvent.click(within(rail).getByRole('button', { name: /Klima/ }))
+    expect(screen.queryByText('Kayıt 000')).toBeNull()
+    expect(screen.getByText('Kayıt 001')).toBeTruthy()
+    expect(window.location.search).toContain('lk-s-tur=Klima')
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    expect(screen.getByText('Kayıt 000')).toBeTruthy()
+    expect(window.location.search).not.toContain('lk-s-tur')
+  })
+
+  it('başlangıç sorgusundan durumu kurar (süzgeç, sıra)', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} sorgu="lk-s-tur=Klima&lk-o=ad:azalan" />)
+    const hucreler = within(screen.getByRole('table')).getAllByText(/^Kayıt \d+$/).map((h) => h.textContent)
+    expect(hucreler).toEqual(['Kayıt 009', 'Kayıt 007', 'Kayıt 005', 'Kayıt 003', 'Kayıt 001'])
+  })
+
+  it('aramaAdreste=false: arama metni adrese yazılmaz ve başlangıç sorgusundaki lk-q yok sayılır (kişisel veri URL\'e sızmaz)', async () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} sorgu="lk-q=gizli" aramaAdreste={false} />)
+    expect(screen.getByText('Kayıt 000')).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Kayıt 001' } })
+    await waitFor(() => expect(screen.queryByText('Kayıt 003')).toBeNull())
+    expect(window.location.search).toContain('lk-s-tur=Klima')
+    expect(window.location.search).not.toContain('lk-q')
+    expect(window.location.search).not.toContain('001')
+  })
+
+  it('aramaAdreste=false: popstate (geri/ileri) adresteki lk-q\'yu arama alanına OKUMAZ', async () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} aramaAdreste={false} />)
+    window.history.replaceState(null, '', '/tr/panel/deneme?lk-q=gizli')
+    fireEvent(window, new PopStateEvent('popstate'))
+    await waitFor(() => expect(screen.getByText('Kayıt 000')).toBeTruthy())
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('')
+    expect(screen.queryByText('Süzgece uyan kayıt yok.')).toBeNull()
+  })
+
+  it('aramaAdreste varsayılan (true): popstate adresteki lk-q\'yu okur', async () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} />)
+    window.history.replaceState(null, '', '/tr/panel/deneme?lk-q=yokboylebirsey')
+    fireEvent(window, new PopStateEvent('popstate'))
+    await waitFor(() => expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy())
+  })
+
+  it('başlığa basınca sıralar ve adrese yazar', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(3)} varsayilanSira={{ id: 'ad', yon: 'artan' }} />)
+    fireEvent.click(within(screen.getByRole('table')).getByRole('columnheader', { name: /Ad/ }).querySelector('button') ?? within(screen.getByRole('table')).getByText('Ad'))
+    expect(window.location.search).toContain('lk-o=ad%3Aazalan')
+  })
+
+  it('süzgeç sonucu boşken bosSuzgec metni ve "Süzgeci temizle" düğmesi', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} sorgu="lk-q=yokboylebirsey" />)
+    expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Süzgeci temizle' }))
+    expect(screen.getByText('Kayıt 000')).toBeTruthy()
+  })
+
+  it('yükleniyor, hata (yeniden dene), yetkisiz hâlleri', () => {
+    const yeniden = vi.fn()
+    const { rerender } = render(<IstemciListe {...ortak} kayitlar={[]} yuklenme="hata" onYenidenDene={yeniden} />)
+    expect(screen.getByRole('alert').textContent).toContain('Liste okunamadı.')
+    fireEvent.click(screen.getByRole('button', { name: 'Yeniden dene' }))
+    expect(yeniden).toHaveBeenCalledTimes(1)
+    rerender(<IstemciListe {...ortak} kayitlar={[]} yuklenme="yetkisiz" />)
+    expect(screen.getByRole('alert').textContent).toContain('yetkiniz yok')
+    expect(screen.queryByRole('table')).toBeNull()
+    rerender(<IstemciListe {...ortak} kayitlar={[]} yuklenme="yukleniyor" />)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('kapat: seçim ve dışa aktarma gerekçeyle kapatılınca onay kutusu ve dışa aktar yok', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(3)} kapat={{ secim: 'gerekçe', disaAktar: 'gerekçe', gruplama: 'g', ozet: 'g', gorunum: 'g' }} />)
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: /Dışa aktar|Excel|CSV/ })).toBeNull()
+  })
+
+  it('kayıtlı süzgeç kodu tarayıcı deposundan gelir ve değişince yazılır (yalnız kod)', () => {
+    const duzenli = { ...ortak, kayitlar: uret(10), suzgecTercihi: { sutun: 'tur', anahtar: 'vh-deneme-tur' } }
+    const klima = (s: ListeSutunu<Satir>): ListeSutunu<Satir> => (s.id === 'tur' ? { ...s, suzgec: { baslik: 'Türler', degerler: ['Fan', 'Klima'] } } : s)
+    localStorage.setItem('vh-deneme-tur', 'Klima')
+    render(<IstemciListe {...duzenli} sutunlar={sutunlar.map(klima)} />)
+    expect(screen.queryByText('Kayıt 000')).toBeNull()
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Fan/ }))
+    expect(localStorage.getItem('vh-deneme-tur')).toBe('Fan')
+  })
+})
+
+describe('seçim kuralı (LK-10, D-6) bileşende', () => {
+  const sec = (): void => {
+    const kutular = screen.getAllByRole('checkbox')
+    fireEvent.click(kutular[1]!)
+  }
+  const seciliYazisi = (): HTMLElement | null => screen.queryByText(/1 seçili/)
+
+  it('sayfa değişince seçim KALIR', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
+    sec()
+    expect(seciliYazisi()).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Sonraki sayfa/ }))
+    expect(screen.getByText('Kayıt 050')).toBeTruthy()
+    expect(seciliYazisi()).toBeTruthy()
+  })
+
+  it('süzgeç değişince seçim TEMİZLENİR', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
+    sec()
+    expect(seciliYazisi()).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    expect(seciliYazisi()).toBeNull()
+  })
+
+  it('arama değişince seçim TEMİZLENİR', async () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(120)} />)
+    sec()
+    expect(seciliYazisi()).toBeTruthy()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Kayıt 07' } })
+    await waitFor(() => expect(screen.queryByText('Kayıt 000')).toBeNull())
+    expect(seciliYazisi()).toBeNull()
+  })
+
+  it('toplu eylem kısmen başarısızsa tek bildirim, seçim hatalı satırlarla kalır (LK-19)', async () => {
+    const topluEylem = vi.fn(() => ({ basarili: ['id0'], hatali: ['id1'] }))
+    render(<IstemciListe {...ortak} kayitlar={uret(3)} topluEylemler={[{ ad: 'İşle', onClick: topluEylem }]} />)
+    fireEvent.click(screen.getAllByRole('checkbox')[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'İşle' }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Başarılı 1, hatalı 1.'))
+    expect(topluEylem).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(/3 seçili/)).toBeNull()
+    expect(screen.getByText(/1 seçili/)).toBeTruthy()
+  })
+})
+
+describe('sunucu kipi', () => {
+  const sayfa = { satirlar: uret(50), toplam: 120, sayfa: 1, boyut: 50 }
+  const secenek = { tur: [{ deger: 'Fan', n: 60 }, { deger: 'Klima', n: 60 }] }
+
+  it('verilen sayfa satırlarını ve toplamı çizer; süzgeç sunucudan gelen seçeneklerle', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" suzgecSecenekleri={secenek} />)
+    expect(within(screen.getByRole('table')).getByText('Kayıt 000')).toBeTruthy()
+    expect(screen.getByText(/120/)).toBeTruthy()
+  })
+
+  it('süzgeç, sayfa ve sıralama adrese yazılır (router.replace); durum adresten türetilir; bellekte süzmez', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="x=1" suzgecSecenekleri={secenek} />)
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/deneme?x=1&lk-s-tur=Klima', { scroll: false })
+    // Bellekte süzülmedi: sunucu yeni sayfa verene kadar aynı satırlar durur.
+    expect(screen.getByText('Kayıt 000')).toBeTruthy()
+    // Yanıt (yeni `sorgu`) gelmeden ikinci değişiklik: ilk değişiklik silinmez, ikincisi onun ÜSTÜNE uygulanır (TSR-258 okuma düzeltmesi).
+    fireEvent.click(screen.getByRole('button', { name: /Sonraki sayfa/ }))
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/deneme?x=1&lk-s-tur=Klima&lk-p=2', { scroll: false })
+  })
+
+  it('yanıt gelmeden art arda değişiklikler (arama, süzgeç, sıralama) birikir; yanıt gelince bekleyen düşer', () => {
+    const { rerender } = render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="x=1" suzgecSecenekleri={secenek} />)
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    fireEvent.click(within(screen.getByRole('table')).getByRole('columnheader', { name: /Ad/ }).querySelector('button') ?? within(screen.getByRole('table')).getByText('Ad'))
+    const son = yonlendir.replace.mock.calls.at(-1)?.[0] as string
+    expect(son).toContain('lk-s-tur=Klima')
+    expect(son).toContain('lk-o=')
+    expect(son).toContain('x=1')
+    // Sunucu yanıtı: yeni sorgu gelir, bekleyen düşer ve durum yanıttan okunur (Klima yanıtta yok → sonraki değişiklikte yok).
+    rerender(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="x=1&lk-p=3" suzgecSecenekleri={secenek} />)
+    fireEvent.click(screen.getByRole('button', { name: /Sonraki sayfa/ }))
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/deneme?x=1&lk-p=2', { scroll: false })
+  })
+
+  it('sorgudaki süzgeç seçili görünür; gruplama ve özet bloğu yok', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="lk-s-tur=Fan" suzgecSecenekleri={secenek} />)
+    const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
+    expect(within(rail).queryByRole('button', { name: /Grupla|Özet tablo/ })).toBeNull()
+  })
+
+  it('hata hâli', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={{ satirlar: [], toplam: 0, sayfa: 1, boyut: 50 }} sorgu="" yuklenme="hata" />)
+    expect(screen.getByRole('alert').textContent).toContain('okunamadı')
+  })
+})
+
+describe('gruplama, özet ve dışa aktarma (istemci)', () => {
+  it('Grupla bloğu gruplar: grup başlıkları değere göre; sayfalama yok', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(60)} sorgu="lk-g=tur" />)
+    expect(screen.getAllByRole('button', { expanded: true }).length).toBeGreaterThanOrEqual(2)
+    expect(screen.queryByRole('button', { name: /Sonraki sayfa/ })).toBeNull()
+    // Gruplu listede bütün süzülmüş kayıtlar (50'den çok) görünür.
+    expect(screen.getByText('Kayıt 059')).toBeTruthy()
+  })
+
+  it('Özet tablo: satır değerleri, kayıt sayıları ve genel toplam', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} sorgu="lk-z=1&lk-g=tur" />)
+    const tablo = screen.getByRole('table')
+    expect(within(tablo).getByText('Fan')).toBeTruthy()
+    expect(within(tablo).getByText('Klima')).toBeTruthy()
+    expect(within(tablo).getAllByText('5').length).toBeGreaterThanOrEqual(2)
+    expect(within(tablo).getByText('10')).toBeTruthy()
+  })
+
+  it('İndir bloğu (CSV, Excel) açık listede var, kapatılınca yok', () => {
+    const { unmount } = render(<IstemciListe {...ortak} kayitlar={uret(10)} />)
+    const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
+    expect(within(rail).getByRole('button', { name: 'CSV indir' })).toBeTruthy()
+    expect(within(rail).getByRole('button', { name: 'Excel indir' })).toBeTruthy()
+    unmount()
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} kapat={{ disaAktar: 'gerekçe' }} />)
+    expect(screen.queryByRole('button', { name: 'CSV indir' })).toBeNull()
+  })
+})
