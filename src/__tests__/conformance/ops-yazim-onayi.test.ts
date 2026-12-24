@@ -97,45 +97,105 @@ describe('INV-OPS-YAZIM-ONAYI-1 · uçtan uca (gerçek sabit yol)', () => {
 
 /**
  * Kapsam (KTL-306 dalga 1, OPS kararı D): yazım bayrağını OKUYAN ya da adı -yaz / -motor olan HER product-data betiği onay modülüne
- * ulaşmalıdır. Üç yol kabul: (1) ilk içe aktarma `import './_ops-onay.mjs'` (eski kalıp, içe aktarma onayı kendiliğinden koşar),
- * (2) `onayDurumu` / `yazimOnayi` ADLI içe aktarma + dosyada bir ÇAĞRI, (3) o kalıplardan birini taşıyan yerel bir modülü içe aktarma
- * (tek sıçrama: sarmalayıcı → motor). Ulaşamayan betik için istisna listesi YOKTUR; kırmızı kalır.
+ * ulaşmalıdır. Kabul yolları: (1) ilk içe aktarma `import './_ops-onay.mjs'` (içe aktarma onayı kendiliğinden koşar),
+ * (2) `onayDurumu` / `yazimOnayi` adlarından birini içeren ADLI içe aktarma + yorum ve dize DIŞINDA gerçek bir ÇAĞRI (tanım biçimi
+ * `ad(...) {` çağrı sayılmaz), (3) o kalıplardan birini taşıyan yerel bir modülden ADLI içe aktarılan bir adı gerçekten ÇAĞIRAN
+ * sarmalayıcı (tek sıçrama: sarmalayıcı → motor). Yorumdaki içe aktarma ya da çağrı sayılmaz. İstisna listesi YOKTUR.
  * SINIR (ölçüldü): "yazımdan ÖNCE çağrılıyor" sırası metin sırasıyla ölçülemez (işlevler çağrıdan önce tanımlanır; 56 betikte 54'ü yanlış
- * kırmızı verdi). Sıra denetimi insan/denetçi okumasıdır; bu test yalnız erişim ve çağrı varlığını ölçer.
+ * kırmızı verdi). Sıra denetimi okuma işidir; kalıcı yazıcı için sıra, ağ istemcisi sahte verilen birim testiyle sınanır (KTL-306 D1a).
  */
 const YAZIM_BAYRAGI = /has\('apply'\)|arg\('rollback'\)|['"]--apply['"]|argv\.includes\(['"]--apply|\bapply\b\s*[:=]|opts\.apply|args\.apply|['"]apply['"]|['"]--rollback['"]/
 const ILK_IMPORT = /^import .*$/m
-const ONAY_ADLI_IMPORT = /import\s*\{[^}]*\}\s*from\s*['"]\.\/_ops-onay\.mjs['"]/
-const ONAY_CAGRISI = /(?<!function\s)\b(?:onayDurumu|yazimOnayi)\(/
+const ONAY_ADLI_IMPORT = /import\s*\{([^}]*)\}\s*from\s*['"]\.\/_ops-onay\.mjs['"]/
+const ONAY_CAGRISI = /(?<![\w.])(?:function\s+)?(onayDurumu|yazimOnayi)\(/g
+
+/** Yorumları siler (dizeler korunur); dizeSil true ise dize içeriklerini de boşaltır. */
+function temizle(metin: string, dizeSil: boolean): string {
+  let cikti = ''
+  let i = 0
+  while (i < metin.length) {
+    const c = metin[i]
+    const s = metin[i + 1]
+    if (c === '/' && s === '/') {
+      while (i < metin.length && metin[i] !== '\n') i += 1
+      continue
+    }
+    if (c === '/' && s === '*') {
+      const son = metin.indexOf('*/', i + 2)
+      i = son < 0 ? metin.length : son + 2
+      cikti += ' '
+      continue
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1
+      while (j < metin.length && metin[j] !== c) {
+        if (metin[j] === '\\') j += 1
+        j += 1
+      }
+      cikti += dizeSil ? c + c : metin.slice(i, j + 1)
+      i = j + 1
+      continue
+    }
+    cikti += c
+    i += 1
+  }
+  return cikti
+}
+
+function onayCagrisiVar(metin: string): boolean {
+  const k = temizle(metin, true)
+  for (const e of k.matchAll(ONAY_CAGRISI)) {
+    if (/^function\s/.test(e[0])) continue
+    let derinlik = 1
+    let j = (e.index ?? 0) + e[0].length
+    while (j < k.length && derinlik > 0) {
+      if (k[j] === '(') derinlik += 1
+      else if (k[j] === ')') derinlik -= 1
+      j += 1
+    }
+    if (/^\s*\{/.test(k.slice(j))) continue
+    return true
+  }
+  return false
+}
 
 function yazanBetikler(klasor: string): string[] {
   return fs
     .readdirSync(klasor)
     .filter((f: string) => f.endsWith('.mjs') && f !== '_ops-onay.mjs')
-    .filter((f: string) => /-(yaz|motor)\.mjs$/.test(f) || YAZIM_BAYRAGI.test(fs.readFileSync(path.join(klasor, f), 'utf8')))
+    .filter((f: string) => /-(yaz|motor)\.mjs$/.test(f) || YAZIM_BAYRAGI.test(temizle(fs.readFileSync(path.join(klasor, f), 'utf8'), false)))
 }
 
 function onayaDogrudan(metin: string): boolean {
-  const ilk = ILK_IMPORT.exec(metin)?.[0].trim()
-  if (ilk === "import './_ops-onay.mjs'") return true
-  return ONAY_ADLI_IMPORT.test(metin) && ONAY_CAGRISI.test(metin.replace(/^import .*$/gm, ''))
+  const g = temizle(metin, false)
+  if (ILK_IMPORT.exec(g)?.[0].trim() === "import './_ops-onay.mjs'") return true
+  const ad = ONAY_ADLI_IMPORT.exec(g)
+  if (!ad || !/\b(onayDurumu|yazimOnayi)\b/.test(ad[1])) return false
+  return onayCagrisiVar(metin.replace(/^import .*$/gm, ''))
+}
+
+function yerelModulCagirir(metin: string, hedefDosya: string): boolean {
+  const g = temizle(metin, false)
+  const e = new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*['"]\\./${hedefDosya.replace(/[.]/g, '\\.')}['"]`).exec(g)
+  if (!e) return false
+  const k = temizle(metin.replace(/^import .*$/gm, ''), true)
+  return e[1]
+    .split(',')
+    .map((x: string) => x.trim().split(/\s+as\s+/).pop() ?? '')
+    .filter((x: string) => x.length > 0)
+    .some((ad: string) => new RegExp(`(?<![\\w.])${ad}\\s*\\(`).test(k))
 }
 
 function onayaUlasamayanlar(klasor: string): string[] {
-  const okunan = new Map<string, string>()
   const oku = (f: string): string => {
-    const onceki = okunan.get(f)
-    if (onceki !== undefined) return onceki
     const yol = path.join(klasor, f)
-    const m = fs.existsSync(yol) ? fs.readFileSync(yol, 'utf8') : ''
-    okunan.set(f, m)
-    return m
+    return fs.existsSync(yol) ? fs.readFileSync(yol, 'utf8') : ''
   }
-  return yazanBetikler(klasor).filter((f) => {
+  return yazanBetikler(klasor).filter((f: string) => {
     const m = oku(f)
     if (onayaDogrudan(m)) return false
-    const yerel = [...m.matchAll(/from ['"]\.\/([\w.-]+\.mjs)['"]/g)].map((x) => x[1])
-    return !yerel.some((h) => h !== '_ops-onay.mjs' && onayaDogrudan(oku(h)))
+    const yerel = [...temizle(m, false).matchAll(/from ['"]\.\/([\w.-]+\.mjs)['"]/g)].map((x) => x[1])
+    return !yerel.some((h: string) => h !== '_ops-onay.mjs' && onayaDogrudan(oku(h)) && yerelModulCagirir(m, h))
   })
 }
 
@@ -152,13 +212,21 @@ describe('INV-OPS-YAZIM-ONAYI-1 · kapsam (erişim ve çağrı)', () => {
     expect(onayaUlasamayanlar(KLASOR)).toEqual([])
   })
 
-  it('onaysız örnek betik KIRMIZI verir (kapı çalışıyor)', () => {
+  it('sahte onay biçimleri KIRMIZI verir, gerçek biçimler yeşil kalır (bağımsız denetçi bulguları)', () => {
     const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'onaysiz-'))
+    const yaz = (ad: string, m: string): void => fs.writeFileSync(path.join(kok, ad), m)
+    const bayrak = `const u = process.argv.includes('${APPLY}')\n`
     try {
-      fs.writeFileSync(path.join(kok, 'ornek-yaz.mjs'), `const uygula = process.argv.includes('${APPLY}')\nif (uygula) console.log('yazar')\n`)
-      fs.writeFileSync(path.join(kok, 'onayli-yaz.mjs'), `import { onayDurumu } from './_ops-onay.mjs'\nonayDurumu(process.argv)\nconst uygula = process.argv.includes('${APPLY}')\n`)
-      fs.writeFileSync(path.join(kok, 'sarmalayici-yaz.mjs'), `import { calis } from './onayli-yaz.mjs'\nconsole.log(calis, '${APPLY}')\n`)
-      expect(onayaUlasamayanlar(kok)).toEqual(['ornek-yaz.mjs'])
+      yaz('a-onaysiz-yaz.mjs', bayrak)
+      yaz('b-yorum-yaz.mjs', `import { betikIsNo } from './_ops-onay.mjs'\n// onayDurumu(argv)\n${bayrak}`)
+      yaz('c-dize-yaz.mjs', `import { onayDurumu } from './_ops-onay.mjs'\nconsole.log('onayDurumu(')\n${bayrak}`)
+      yaz('d-yontem-yaz.mjs', `import { onayDurumu } from './_ops-onay.mjs'\nconst o = { onayDurumu(x) { return x } }\n${bayrak}`)
+      yaz('e-onayli-yaz.mjs', `import { onayDurumu } from './_ops-onay.mjs'\nexport function main() { const d = onayDurumu(process.argv); return d }\n${bayrak}`)
+      yaz('f-sarmalayici-yaz.mjs', `import { main } from './e-onayli-yaz.mjs'\nmain(process.argv)\n`)
+      yaz('g-cagirmayan-yaz.mjs', `import { main } from './e-onayli-yaz.mjs'\n${bayrak}`)
+      yaz('h-yorumdan-yaz.mjs', `// import { main } from './e-onayli-yaz.mjs'\n${bayrak}`)
+      yaz('i-eski-kalip-yaz.mjs', `import './_ops-onay.mjs'\n${bayrak}`)
+      expect(onayaUlasamayanlar(kok)).toEqual(['a-onaysiz-yaz.mjs', 'b-yorum-yaz.mjs', 'c-dize-yaz.mjs', 'd-yontem-yaz.mjs', 'g-cagirmayan-yaz.mjs', 'h-yorumdan-yaz.mjs'])
     } finally {
       fs.rmSync(kok, { recursive: true, force: true })
     }
