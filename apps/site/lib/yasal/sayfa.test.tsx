@@ -118,7 +118,7 @@ describe('yasal sayfalar', () => {
   it('üst veri: başlık sözlükten, canonical ve hreflang rota tablosundan', async () => {
     expect(await Kvkk.generateMetadata(ozellik('en'))).toEqual({
       title: 'Privacy notice (KVKK)',
-      alternates: { canonical: '/en/legal/privacy-notice', languages: { tr: '/tr/yasal/kvkk', en: '/en/legal/privacy-notice' } },
+      alternates: { canonical: '/en/legal/privacy-notice', languages: { tr: '/tr/yasal/kvkk', en: '/en/legal/privacy-notice', 'x-default': '/tr/yasal/kvkk' } },
     })
   })
 
@@ -172,11 +172,11 @@ describe('yasal sayfalar', () => {
   it('üst veri: garanti ve teslimat canonical ve hreflang rota tablosundan', async () => {
     expect(await Garanti.generateMetadata(ozellik('en'))).toEqual({
       title: 'Warranty and service',
-      alternates: { canonical: '/en/legal/warranty', languages: { tr: '/tr/yasal/garanti', en: '/en/legal/warranty' } },
+      alternates: { canonical: '/en/legal/warranty', languages: { tr: '/tr/yasal/garanti', en: '/en/legal/warranty', 'x-default': '/tr/yasal/garanti' } },
     })
     expect(await Teslimat.generateMetadata(ozellik('tr'))).toEqual({
       title: 'Teslimat ve kargo',
-      alternates: { canonical: '/tr/yasal/teslimat', languages: { tr: '/tr/yasal/teslimat', en: '/en/legal/delivery' } },
+      alternates: { canonical: '/tr/yasal/teslimat', languages: { tr: '/tr/yasal/teslimat', en: '/en/legal/delivery', 'x-default': '/tr/yasal/teslimat' } },
     })
   })
 
