@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aileIcerigiCoz, aileMetni, ilkCumle } from './aile-icerik'
+import { aileIcerigiCoz, aileMetni, ilkCumle, katalogDosyasiAdi } from './aile-icerik'
 
 describe('ilkCumle (prototip Aile.dc.html:151)', () => {
   it('ilk cümlede keser; sonu ya da tek cümle varsa olduğu gibi bırakır', () => {
@@ -50,10 +50,16 @@ describe('aileIcerigiCoz (KTL-224 biçimi)', () => {
     for (const ham of [null, undefined, 'x', 3, [], {}, { ozet: {} }, { sss: [] }]) expect(aileIcerigiCoz(ham)).toBeNull()
   })
 
-  it('katalog modu: katalog adı yoksa lineo (ilk yazılan içerik), geçerli ad okunur, geçersiz ad (büyük harf, yol kaçırma) tüm kipi düşürür', () => {
+  it('katalog modu: katalog adı yoksa null (varsayılan yok; yalnız üst aile kodu lineo iken katalogDosyasiAdi lineo verir), geçerli ad okunur, geçersiz ad (büyük harf, yol kaçırma) tüm kipi düşürür', () => {
     const mod = (katalog?: unknown) => ({ ...(katalog === undefined ? {} : { katalog }), baslik: { tr: 'K', en: 'C' }, toplam: 9 })
     const oku = (katalog?: unknown) => aileIcerigiCoz({ katalogModu: mod(katalog) })?.katalogModu?.katalog
-    expect(oku()).toBe('lineo')
+    expect(oku()).toBeNull()
+    const km = aileIcerigiCoz({ katalogModu: mod() })?.katalogModu
+    expect(km && katalogDosyasiAdi(km, 'lineo')).toBe('lineo')
+    expect(km && katalogDosyasiAdi(km, 'ca-md')).toBeNull()
+    expect(km && katalogDosyasiAdi(km, null)).toBeNull()
+    const adli = aileIcerigiCoz({ katalogModu: mod('ariett') })?.katalogModu
+    expect(adli && katalogDosyasiAdi(adli, 'lineo')).toBe('ariett')
     expect(oku('ca-in-line')).toBe('ca-in-line')
     expect(oku('Ariett')).toBeUndefined()
     expect(oku('../x')).toBeUndefined()

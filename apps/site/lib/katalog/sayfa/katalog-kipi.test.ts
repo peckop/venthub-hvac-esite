@@ -18,6 +18,15 @@ const AD_LISTESI: ReadonlyArray<[string, string]> = [
 
 const MODELLER: KatalogKipiModeli[] = AD_LISTESI.map(([sku, ad]) => ({ sku, ad, adlar: { tr: ad, en: ad }, adresler: { tr: `/tr/urunler/${sku}`, en: `/en/products/${sku}` } }))
 
+describe('katalogAnahtariniEsle: marka öneksiz anahtar (prototip katModel, Aile.dc.html:130)', () => {
+  const mpc: KatalogKipiModeli[] = ['VRT-ED-400', 'VRT-ED-400-D', 'VRT-HP-1400'].map((sku) => ({ sku, ad: sku, adlar: { tr: sku, en: sku }, adresler: { tr: '/tr/x', en: '/en/x' } }))
+  it('"ED-400" sku kuyruğu olan modeli açar (VRT-ED-400, -D sürümü değil); bulunmayan anahtar null', () => {
+    expect(katalogAnahtariniEsle('ED-400', mpc)?.sku).toBe('VRT-ED-400')
+    expect(katalogAnahtariniEsle('hp-1400', mpc)?.sku).toBe('VRT-HP-1400')
+    expect(katalogAnahtariniEsle('ED-500', mpc)).toBeNull()
+  })
+})
+
 describe('katalogAnahtariniEsle: üretici sayfa anahtarı → model (şartname KM-6)', () => {
   it('çap + sözcükler: fazla sözcüğü en az model seçilir', () => {
     expect(katalogAnahtariniEsle('m100_QUIET_ES', MODELLER)?.sku).toBe('VRT-17170')

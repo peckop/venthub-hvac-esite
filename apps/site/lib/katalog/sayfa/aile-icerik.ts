@@ -34,8 +34,8 @@ export interface AileKatalogGirisi {
 }
 
 export interface AileKatalogModu {
-  /** Katalog adı = veri dosyası `katalog-modu/<katalog>.<dil>.json`; alan yoksa `lineo` (ilk yazılan Lineo içeriği alanı taşımaz). */
-  katalog: string
+  /** Katalog adı = veri dosyası `katalog-modu/<katalog>.<dil>.json`; alan yoksa `null` (bkz. `katalogDosyasiAdi`: yalnız üst aile kodu `lineo` iken Lineo sayılır). */
+  katalog: string | null
   baslik: AileMetni
   toplam: number
   /** Seri koduna göre katalog sayfa aralığı [ilk, son]. */
@@ -105,8 +105,8 @@ function katalogModuCoz(v: unknown): AileKatalogModu | null {
     if (gBaslik !== null && gKaynak !== null && gMetin !== null && typeof no === 'number') giris = { no, baslik: gBaslik, metin: gMetin, kaynakSayfa: gKaynak }
   }
   const ad = v['katalog']
-  const katalog = ad === undefined ? 'lineo' : typeof ad === 'string' && KATALOG_ADI.test(ad.trim()) ? ad.trim() : null
-  if (katalog === null) return null
+  const katalog = ad === undefined ? null : typeof ad === 'string' && KATALOG_ADI.test(ad.trim()) ? ad.trim() : undefined
+  if (katalog === undefined) return null
   return {
     katalog,
     baslik,
@@ -151,6 +151,14 @@ export function aileIcerigiCoz(ham: unknown): AileIcerik | null {
   }
   const bos = sonuc.iddia === null && sonuc.kaynak === null && Object.keys(ozet).length === 0 && sss.length === 0 && sonuc.sesNot === null && sonuc.katalogModu === null
   return bos ? null : sonuc
+}
+
+/**
+ * Katalog modunun veri dosyası adı. Alan yazılıysa o; yoksa YALNIZ üst aile kodu `lineo` iken `lineo` (DB'deki ilk Lineo içeriği alanı taşımıyor). Başka her yerde `null`
+ * (düğme çizilmez): alanı unutulmuş kayıt başka serinin sayfasında Lineo kataloğunu açmaz (OPS 24 Aralık).
+ */
+export function katalogDosyasiAdi(km: AileKatalogModu, ustAileKodu: string | null): string | null {
+  return km.katalog ?? (ustAileKodu === 'lineo' ? 'lineo' : null)
 }
 
 /**
