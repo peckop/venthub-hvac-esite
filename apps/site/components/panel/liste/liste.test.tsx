@@ -202,3 +202,32 @@ describe('sunucu kipi', () => {
     expect(screen.getByRole('alert').textContent).toContain('okunamadı')
   })
 })
+
+describe('gruplama, özet ve dışa aktarma (istemci)', () => {
+  it('Grupla bloğu gruplar: grup başlıkları değere göre; sayfalama yok', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(60)} sorgu="lk-g=tur" />)
+    expect(screen.getAllByRole('button', { expanded: true }).length).toBeGreaterThanOrEqual(2)
+    expect(screen.queryByRole('button', { name: /Sonraki sayfa/ })).toBeNull()
+    // Gruplu listede bütün süzülmüş kayıtlar (50'den çok) görünür.
+    expect(screen.getByText('Kayıt 059')).toBeTruthy()
+  })
+
+  it('Özet tablo: satır değerleri, kayıt sayıları ve genel toplam', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} sorgu="lk-z=1&lk-g=tur" />)
+    const tablo = screen.getByRole('table')
+    expect(within(tablo).getByText('Fan')).toBeTruthy()
+    expect(within(tablo).getByText('Klima')).toBeTruthy()
+    expect(within(tablo).getAllByText('5').length).toBeGreaterThanOrEqual(2)
+    expect(within(tablo).getByText('10')).toBeTruthy()
+  })
+
+  it('İndir bloğu (CSV, Excel) açık listede var, kapatılınca yok', () => {
+    const { unmount } = render(<IstemciListe {...ortak} kayitlar={uret(10)} />)
+    const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
+    expect(within(rail).getByRole('button', { name: 'CSV indir' })).toBeTruthy()
+    expect(within(rail).getByRole('button', { name: 'Excel indir' })).toBeTruthy()
+    unmount()
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} kapat={{ disaAktar: 'gerekçe' }} />)
+    expect(screen.queryByRole('button', { name: 'CSV indir' })).toBeNull()
+  })
+})

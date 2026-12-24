@@ -100,6 +100,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     )
   }
 
+  const gorunurSutunlar = sutunlar.filter((s) => s.yalnizSuzgec !== true)
   const secimAcik = kapat.secim === undefined
   const disaAktarAcik = kapat.disaAktar === undefined
   const bakisAcik = kapat.bakis === undefined
@@ -161,13 +162,13 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
 
   const tabloSatirlari: DataTableSatir[] = satirlar.map((k) => {
     const hucreler: DataTableSatir['hucreler'] = {}
-    for (const s of sutunlar) hucreler[s.id] = s.hucre(k)
+    for (const s of gorunurSutunlar) hucreler[s.id] = s.hucre(k)
     const d = p.satirDurumu?.(k)
     const id = kimlik(k)
     return { id, hucreler, soluk: d?.soluk, vurgu: d?.vurgu, grup: gruplarMap.get(id) }
   })
 
-  const tabloSutunlari: DataTableSutun[] = sutunlar.map((s) => ({
+  const tabloSutunlari: DataTableSutun[] = gorunurSutunlar.map((s) => ({
     id: s.id,
     ad: s.ad,
     hiza: s.hiza,
@@ -184,7 +185,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   }
 
   const acik = bakilan === null ? undefined : kayitBul(bakilan)
-  const bakisVerisi: ListeBakisi | null = acik === undefined || !bakisAcik ? null : (p.bakis?.(acik) ?? varsayilanBakis(acik, sutunlar))
+  const bakisVerisi: ListeBakisi | null = acik === undefined || !bakisAcik ? null : (p.bakis?.(acik) ?? varsayilanBakis(acik, gorunurSutunlar))
 
   const onBak = bakisAcik ? (id: string): void => setBakilan(id) : p.onSatir === undefined ? undefined : (id: string): void => { const k = kayitBul(id); if (k !== undefined) p.onSatir?.(k) }
   const onSatir = p.onSatir === undefined ? undefined : (id: string): void => { const k = kayitBul(id); if (k !== undefined) p.onSatir?.(k) }
@@ -251,7 +252,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           bakilan={bakilan}
           eylemler={p.satirEylemleri === undefined || kapat.menu !== undefined ? undefined : (id) => { const k = kayitBul(id); return k === undefined ? [] : (p.satirEylemleri?.(k) ?? []) }}
           bos={Object.keys(durum.suzgec).length > 0 || durum.arama !== '' ? (p.bosSuzgec ?? p.bos) : p.bos}
-          aramaVurgu={durum.arama === '' ? undefined : durum.arama}
+          aramaVurgu={durum.arama === '' || p.aramaVurgusu === false ? undefined : durum.arama}
           bosEylem={
             Object.keys(durum.suzgec).length > 0 || durum.arama !== ''
               ? { ad: M('bl.suzgec-temizle'), onClick: suzgecleriTemizle, tur: 'cerceveli' }

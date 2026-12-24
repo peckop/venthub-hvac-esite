@@ -18,6 +18,8 @@ export interface ListeSuzgecAyari {
 /** Kalıbın sütun tanımı: motorun bildiği (düz metin, sıralama, süzgeç kodu) + DataTable'ın çizdiği hücre. */
 export interface ListeSutunu<T> extends MotorSutunu<T> {
   hucre: (kayit: T) => DataTableHucre
+  /** Yalnız süzgeç bloğu için var olan sütun: tabloda, sütun panelinde ve hızlı bakışta çizilmez. */
+  yalnizSuzgec?: boolean
   /** Süzgeç sütunu: tanımlıysa süzgeç bloğu çizilir. */
   suzgec?: ListeSuzgecAyari
   /** Başlığa basınca sıralanır (varsayılan: eylem olmayan her sütun). */
@@ -81,6 +83,8 @@ export interface ListeOrtak<T> {
   bosSuzgec?: string
   bosEylem?: { ad: string; onClick: () => void; tur?: 'ana' | 'cerceveli' | 'sade' }
   aramaYerTutucu?: string
+  /** false: arama metni satırda vurgulanmaz (varsayılan açık, LK-15). Hücre metnini bölen vurgu istemeyen ekran için. */
+  aramaVurgusu?: boolean
   bakis?: (kayit: T) => ListeBakisi
   satirEylemleri?: (kayit: T) => ListeEylemi[]
   topluEylemler?: readonly ListeTopluEylemi<T>[]

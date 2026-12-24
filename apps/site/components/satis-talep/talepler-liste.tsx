@@ -1,67 +1,38 @@
 'use client'
 
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
-import { DataTable, type DataTableSatir } from '@/components/ds/data'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ds/button/Button'
-import { RecordPeek } from '@/components/ds/erp/RecordPeek'
-import { FilterRail } from '@/components/ds/listing/FilterRail'
-import { ListToolbar } from '@/components/ds/listing/ListToolbar'
-import { Pagination } from '@/components/ds/listing/Pagination'
+import { IstemciListe, type ListeSutunu } from '@/components/panel/liste'
 import {
-  BOS_SUZGEC,
   DURUM_ANAHTARLARI,
   KANAL_ANAHTARLARI,
   KAYNAK_ANAHTARLARI,
   PROJE_DURUMU_ANAHTARLARI,
   RED_ANAHTARLARI,
   ROL_ANAHTARLARI,
-  SAYFA_BOYUTU,
   SES_ANAHTARLARI,
   TALEP_DURUMLARI,
   TALEP_KAYNAKLARI,
   TALEP_TURLERI,
   TUR_ANAHTARLARI,
-  VARSAYILAN_SIRA,
   ZAMAN_ANAHTARLARI,
   firmaVeyaProje,
-  sayfala,
-  sayilar,
-  siraDegistir,
-  sirala,
-  suz,
-  type SiraAlani,
   type TalepKaydi,
-  type TalepSuzgeci,
 } from '@/lib/satis-talep/liste'
 import type { TalepMetni } from './metin'
 
 /**
- * Talepler listesi (STS-47): SALT OKUNUR. Süzgeç, arama, sıralama, sayfalama ve satır çekmecesi istemcidedir; veri sunucudan
- * dar kayıt olarak gelir. Hiçbir düğme veri yazmaz: arkasında işlem olmayan düğmeler (Teklife çevir, Reddet) devre dışıdır ve
- * nedeni başlıkta yazar. Bu bileşen kişisel veriyi log'a, adrese ya da depoya yazmaz; yalnız durum süzgecinin KODU tarayıcıda saklanır.
- * SINIR: DS araç çubuğunun "Görünümü kaydet" düğmesi (ListToolbar) kullanıcı isterse o anki arama metnini adla tarayıcı depolamasına
- * yazar; bu düğmeyi kapatan bir prop DS'te yok. Arama kutusuna kişisel veri yazılırsa görünüm adıyla saklanabilir.
+ * Talepler listesi (STS-47, TSR-258): SALT OKUNUR. Ortak panel liste kalıbının İSTEMCİ kipiyle çizilir (`components/panel/liste`);
+ * süzgeç, arama, sıralama, sayfalama ve satır çekmecesi istemcidedir, veri sunucudan dar kayıt olarak gelir. Hiçbir düğme veri yazmaz:
+ * arkasında işlem olmayan düğmeler (Teklife çevir, Reddet) devre dışıdır ve nedeni başlıkta yazar.
+ * KVKK: seçim, dışa aktarma (CSV/Excel), gruplama, özet tablo ve Kart görünümü bu listede KAPALIDIR (kalıbın `kapat` seçeneği, gerekçeleri aşağıda);
+ * kişisel veri dosyaya, log'a ya da depoya yazılmaz. Tarayıcıda yalnız durum süzgecinin KODU saklanır.
+ * SINIR: DS araç çubuğunun "Görünümü kaydet" düğmesi kullanıcı isterse o anki arama metnini adla tarayıcı depolamasına yazar; bu düğmeyi
+ * kapatan bir prop DS'te yok. Arama kutusuna kişisel veri yazılırsa görünüm adıyla saklanabilir. Kalıp ayrıca süzülmüş KİMLİK listesini
+ * (kişisel veri değil) oturum deposuna yazar (LK-13 sıra kaydı).
  */
 
-/** Prototipteki 'vh-talep-durum' kaydı: yalnız durum KODU (kişisel veri yok), geçerli küme dışı değer yok sayılır. */
-const DURUM_ANAHTARI = 'vh-talep-durum'
-const sabitAbone = (): (() => void) => () => undefined
-const saklidanOku = (): string | null => {
-  try {
-    const v = localStorage.getItem(DURUM_ANAHTARI)
-    return v !== null && (TALEP_DURUMLARI as readonly string[]).includes(v) ? v : null
-  } catch {
-    return null
-  }
-}
-const saklayaYaz = (durum: string | null): void => {
-  try {
-    if (durum === null) localStorage.removeItem(DURUM_ANAHTARI)
-    else localStorage.setItem(DURUM_ANAHTARI, durum)
-  } catch {
-    // Depolama kapalı: seçim yalnız oturumda kalır.
-  }
-}
+const KAPAT_GEREKCESI = 'Talepler ziyaretçi kişisel verisi taşır; bugünkü liste salt okunur ve yalnız tablodur (STS-47), şartname bu özelliği istemiyor.'
 
 /** Tarih: sunucu ve tarayıcı aynı çıktıyı versin diye saat dilimi sabit (hidrasyon uyuşmazlığı olmaz). */
 function tarihYaz(iso: string, dil: 'tr' | 'en'): string {
@@ -70,7 +41,16 @@ function tarihYaz(iso: string, dil: 'tr' | 'en'): string {
   return new Intl.DateTimeFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { dateStyle: 'short', timeZone: 'Europe/Istanbul' }).format(ms)
 }
 
+const tarihMs = (iso: string): number => {
+  const ms = Date.parse(iso)
+  return Number.isNaN(ms) ? 0 : ms
+}
+
 const durumSinifi = (durum: string): 'hukum' | 'soluk' | 'nesnel' => (durum === 'alindi' ? 'hukum' : durum === 'reddedildi' ? 'soluk' : 'nesnel')
+
+/** Aranabilir metin: talep no, ad, e-posta, firma, proje adı, ürün adları ve SKU'lar (eski `aramaMetni` ile aynı küme). */
+const aramaMetni = (k: TalepKaydi): string =>
+  [k.no, k.ad, k.eposta, k.firma, k.projeAdi, ...k.urunler.flatMap((u) => [u.ad, u.sku])].filter((p): p is string => p !== null && p !== '').join(' ')
 
 export interface TaleplerListeProps {
   kayitlar: readonly TalepKaydi[]
@@ -79,131 +59,103 @@ export interface TaleplerListeProps {
   /** Sınırın ötesinde daha eski kayıt var: `sinir` satır gösteriliyor ve bunu söyleyen satır çizilir. */
   kesildi?: boolean
   sinir?: number
+  /** Sayfanın searchParams'ından üretilmiş `lk-` sorgusu (LK-5). */
+  sorgu?: string
 }
 
-export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0 }: TaleplerListeProps) {
+export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0, sorgu }: TaleplerListeProps) {
   const M = (anahtar: string): string => metin[anahtar] ?? ''
   const etiket = (harita: Readonly<Record<string, string>>, kod: string): string => {
     // Bilinmeyen kod (ya da "constructor" gibi prototip adı) ham değer olarak görünür; boş çizilmez.
     return Object.hasOwn(harita, kod) ? M(harita[kod]!) : kod
   }
 
-  const sakliDurum = useSyncExternalStore(sabitAbone, saklidanOku, () => null)
-  const [durumSecim, setDurumSecim] = useState<string | null | undefined>(undefined)
-  const durum = durumSecim === undefined ? sakliDurum : durumSecim
-  const [kaynak, setKaynak] = useState<string | null>(null)
-  const [tur, setTur] = useState<string | null>(null)
-  const [arama, setArama] = useState('')
-  const [sira, setSira] = useState(VARSAYILAN_SIRA)
-  const [sayfaNo, setSayfaNo] = useState(1)
-  const [acikId, setAcikId] = useState<string | null>(null)
-  /** Arama kutusu kendi yerel değerini tutar; temizlemede yeniden kurulsun diye anahtar artar. */
-  const [temizSayac, setTemizSayac] = useState(0)
-
-  const suzgec: TalepSuzgeci = { ...BOS_SUZGEC, durum, kaynak, tur, arama }
-  const suzulen = sirala(suz(kayitlar, suzgec), sira)
-  const sayim = sayilar(kayitlar, suzgec)
-  const dilim = sayfala(suzulen, sayfaNo)
-  const acik = kayitlar.find((k) => k.id === acikId) ?? null
-
-  const durumSec = (yeni: string | null): void => {
-    setDurumSecim(yeni)
-    saklayaYaz(yeni)
-    setSayfaNo(1)
-  }
-
-  const suzgecleriTemizle = (): void => {
-    durumSec(null)
-    setKaynak(null)
-    setTur(null)
-    setArama('')
-    setTemizSayac((n) => n + 1)
-  }
-
-  const satirlar: DataTableSatir[] = dilim.satirlar.map((k) => {
-    const alt = firmaVeyaProje(k)
-    return {
-      id: k.id,
-      soluk: k.durum === 'reddedildi',
-      hucreler: {
-        kim: { ana: k.ad, alt: alt === null ? k.no : `${k.no} · ${alt}` },
-        kaynak: etiket(KAYNAK_ANAHTARLARI, k.kaynak),
-        urun: k.urunler.length,
-        durum: { rozetler: [{ ad: etiket(DURUM_ANAHTARLARI, k.durum), sinif: durumSinifi(k.durum) }] },
-        tarih: tarihYaz(k.olusturma, dil),
+  const sutunlar: ListeSutunu<TalepKaydi>[] = [
+    {
+      id: 'kim',
+      ad: M('tl.c-kim'),
+      esnek: true,
+      siralanir: false,
+      metin: (k) => k.ad,
+      hucre: (k) => {
+        const alt = firmaVeyaProje(k)
+        return { ana: k.ad, alt: alt === null ? k.no : `${k.no} · ${alt}` }
       },
-    }
-  })
-
-  const bloklar = [
-    {
-      baslik: M('tl.durum'),
-      ogeler: [
-        { ad: M('isv.s-hepsi'), n: sayim.toplam, secili: durum === null, onClick: () => durumSec(null) },
-        ...TALEP_DURUMLARI.map((d) => ({ ad: etiket(DURUM_ANAHTARLARI, d), n: sayim.durum[d] ?? 0, secili: durum === d, onClick: () => durumSec(d) })),
-      ],
     },
     {
-      baslik: M('tl.c-kaynak'),
-      ogeler: [
-        { ad: M('isv.s-hepsi'), secili: kaynak === null, onClick: () => { setKaynak(null); setSayfaNo(1) } },
-        ...TALEP_KAYNAKLARI.map((s) => ({ ad: etiket(KAYNAK_ANAHTARLARI, s), n: sayim.kaynak[s] ?? 0, secili: kaynak === s, onClick: () => { setKaynak(s); setSayfaNo(1) } })),
-      ],
+      id: 'kaynak',
+      ad: M('tl.c-kaynak'),
+      siralanir: false,
+      metin: (k) => etiket(KAYNAK_ANAHTARLARI, k.kaynak),
+      suzgecDeger: (k) => k.kaynak,
+      suzgec: { baslik: M('tl.c-kaynak'), etiket: (kod) => etiket(KAYNAK_ANAHTARLARI, kod), degerler: TALEP_KAYNAKLARI },
+      hucre: (k) => etiket(KAYNAK_ANAHTARLARI, k.kaynak),
     },
     {
-      baslik: M('tl.o-tur'),
-      ogeler: [
-        { ad: M('isv.s-hepsi'), secili: tur === null, onClick: () => { setTur(null); setSayfaNo(1) } },
-        ...TALEP_TURLERI.map((t) => ({ ad: etiket(TUR_ANAHTARLARI, t), n: sayim.tur[t] ?? 0, secili: tur === t, onClick: () => { setTur(t); setSayfaNo(1) } })),
-      ],
+      id: 'urun',
+      ad: M('tl.c-urun'),
+      hiza: 'sag',
+      siralanir: true,
+      metin: (k) => String(k.urunler.length),
+      siraAnahtar: (k) => k.urunler.length,
+      hucre: (k) => k.urunler.length,
+    },
+    {
+      id: 'durum',
+      ad: M('tl.c-durum'),
+      siralanir: false,
+      metin: (k) => etiket(DURUM_ANAHTARLARI, k.durum),
+      suzgecDeger: (k) => k.durum,
+      suzgec: { baslik: M('tl.durum'), etiket: (kod) => etiket(DURUM_ANAHTARLARI, kod), degerler: TALEP_DURUMLARI },
+      hucre: (k) => ({ rozetler: [{ ad: etiket(DURUM_ANAHTARLARI, k.durum), sinif: durumSinifi(k.durum) }] }),
+    },
+    {
+      id: 'tarih',
+      ad: M('tl.c-tarih'),
+      siralanir: true,
+      metin: (k) => tarihYaz(k.olusturma, dil),
+      siraAnahtar: (k) => tarihMs(k.olusturma),
+      hucre: (k) => tarihYaz(k.olusturma, dil),
+    },
+    {
+      id: 'tur',
+      ad: M('tl.o-tur'),
+      yalnizSuzgec: true,
+      metin: (k) => etiket(TUR_ANAHTARLARI, k.tur),
+      suzgecDeger: (k) => k.tur,
+      suzgec: { baslik: M('tl.o-tur'), etiket: (kod) => etiket(TUR_ANAHTARLARI, kod), degerler: TALEP_TURLERI },
+      hucre: (k) => etiket(TUR_ANAHTARLARI, k.tur),
     },
   ]
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-      {kesildi ? <p role="status">{M('talep.kesildi').split('{n}').join(String(sinir))}</p> : null}
-      <ListToolbar
-        key={temizSayac}
-        kip="panel"
-        sayi={suzulen.length}
-        sayiMetin={M('ms.p-kayit-n').split('{n}').join(String(suzulen.length))}
-        gorunumYanda
-        aramaKutu={{ deger: arama, onDeger: (v) => { setArama(v); setSayfaNo(1) }, yerTutucu: M('t.ara-2'), etiket: M('t.ara-2') }}
-        metin={metin}
-      />
-      <DataTable
-        etiket={M('pn.talepler')}
-        sutunAnahtar="vh-talepler"
-        sutunlar={[
-          { id: 'kim', ad: M('tl.c-kim'), esnek: true },
-          { id: 'kaynak', ad: M('tl.c-kaynak') },
-          { id: 'urun', ad: M('tl.c-urun'), hiza: 'sag', siralanir: true },
-          { id: 'durum', ad: M('tl.c-durum') },
-          { id: 'tarih', ad: M('tl.c-tarih'), siralanir: true },
-        ]}
-        satirlar={satirlar}
-        siralama={sira}
-        onSirala={(id) => { if (id === 'tarih' || id === 'urun') { setSira((m) => siraDegistir(m, id as SiraAlani)); setSayfaNo(1) } }}
-        onBak={(id) => setAcikId(id)}
-        bakilan={acikId}
-        bos={M('talep.suzgec-bos')}
-        bosEylem={{ ad: M('bl.suzgec-temizle'), onClick: suzgecleriTemizle, tur: 'cerceveli' }}
-        solPanel={<FilterRail bloklar={bloklar} etiket={M('lk.suzgec')} />}
-        sayfaBoyutu={SAYFA_BOYUTU}
-        metin={metin}
-        dil={dil === 'en' ? 'EN' : 'TR'}
-      />
-      <Pagination toplam={suzulen.length} boyut={SAYFA_BOYUTU} sayfa={dilim.sayfa} onSayfa={setSayfaNo} metin={metin} />
-      <RecordPeek
-        acik={acik !== null}
-        onKapat={() => setAcikId(null)}
-        baslik={acik === null ? undefined : M('tl.baslik-talep').split('{no}').join(acik.no)}
-        metin={metin}
-        ozet={acik === null ? [] : ozetSatirlari(acik, M, etiket, dil)}
-      >
-        {acik === null ? null : <Ayrinti kayit={acik} M={M} />}
-      </RecordPeek>
-    </div>
+    <IstemciListe<TalepKaydi>
+      ad="talepler"
+      etiket={M('pn.talepler')}
+      sutunAnahtar="vh-talepler"
+      sutunlar={sutunlar}
+      kayitlar={kayitlar}
+      kimlik={(k) => k.id}
+      metin={metin}
+      dil={dil}
+      sorgu={sorgu}
+      varsayilanSira={{ id: 'tarih', yon: 'azalan' }}
+      ilkYon="azalan"
+      suzgecSutunlari={['durum', 'kaynak', 'tur']}
+      suzgecTercihi={{ sutun: 'durum', anahtar: 'vh-talep-durum' }}
+      aramaMetni={aramaMetni}
+      aramaVurgusu={false}
+      bos={M('talep.suzgec-bos')}
+      bosSuzgec={M('talep.suzgec-bos')}
+      satirDurumu={(k) => ({ soluk: k.durum === 'reddedildi' })}
+      kapat={{ secim: KAPAT_GEREKCESI, disaAktar: KAPAT_GEREKCESI, gruplama: KAPAT_GEREKCESI, ozet: KAPAT_GEREKCESI, gorunum: KAPAT_GEREKCESI }}
+      ust={kesildi ? <p role="status">{M('talep.kesildi').split('{n}').join(String(sinir))}</p> : undefined}
+      bakis={(k) => ({
+        baslik: M('tl.baslik-talep').split('{no}').join(k.no),
+        ozet: ozetSatirlari(k, M, etiket, dil),
+        govde: <Ayrinti kayit={k} M={M} />,
+      })}
+    />
   )
 }
 

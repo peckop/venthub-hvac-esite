@@ -7,6 +7,7 @@ import { TALEP_SAYFA_SINIRI, imhaUyarisiOku, talepleriOku } from '@/lib/satis-ta
 import type { ImhaUyarisi } from '@/lib/satis-talep/tipler'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
+import { listeSorgusu } from './liste-sorgusu'
 import { talepMetniDilden } from './metin-dilden'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +25,7 @@ const UYARI_ANAHTARLARI: Record<Exclude<ImhaUyarisi, 'tamam' | 'yetkisiz'>, stri
  * "Kayıt yok" ile "okunamadı" ayrı durumdur: okuma hatası boş liste gibi gösterilmez. İmha uyarısı listenin üstünde tek satırdır;
  * `tamam` ve `yetkisiz` iken çizilmez (yetkisizlik listede söylenir). Süzgeç, arama, sıralama ve çekmece istemci bileşenindedir.
  */
-export default async function TaleplerSayfasi({ params }: { params: Promise<{ lang: string }> }) {
+export default async function TaleplerSayfasi({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   await panelKapisi()
   const { lang } = await params
   if (!dilMi(lang)) notFound()
@@ -51,7 +52,7 @@ export default async function TaleplerSayfasi({ params }: { params: Promise<{ la
       ) : talepler.durum === 'bos' ? (
         <p>{metin['tl.bos-yeni']}</p>
       ) : (
-        <TaleplerListe kayitlar={talepler.satirlar.map(talepKaydi)} dil={lang} metin={metin} kesildi={talepler.kesildi} sinir={TALEP_SAYFA_SINIRI} />
+        <TaleplerListe kayitlar={talepler.satirlar.map(talepKaydi)} dil={lang} metin={metin} kesildi={talepler.kesildi} sinir={TALEP_SAYFA_SINIRI} sorgu={listeSorgusu(await searchParams)} />
       )}
     </main>
   )
