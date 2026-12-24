@@ -6,8 +6,8 @@ import type { MotorSutunu } from '@/lib/panel/liste/tipler'
  * Tarayıcıda dosya indirme (LK-9). Üretim saf kütüphanededir (`lib/panel/liste/disa-aktar.ts`); burada yalnız Blob ve bağlantı vardır.
  * Bu dosyayı yalnız dışa aktarmayı AÇIK bırakan listeler çağırır; talepler gibi kapatan ekranların kaynağında geçmez.
  */
-export function dosyaIndir(ad: string, parca: BlobPart, tur: string): void {
-  const url = URL.createObjectURL(new Blob([parca], { type: tur }))
+export function dosyaIndir(ad: string, parca: string | Uint8Array, tur: string): void {
+  const url = URL.createObjectURL(new Blob([typeof parca === 'string' ? parca : new Uint8Array(parca)], { type: tur }))
   const a = document.createElement('a')
   a.href = url
   a.download = ad
