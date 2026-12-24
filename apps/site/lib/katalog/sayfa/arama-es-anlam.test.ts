@@ -187,6 +187,25 @@ describe('eş anlamlı sözlük (URN-371)', () => {
     expect(sonuc.dogrudan?.ad).toBe('Nem Alma Cihazları')
   })
 
+  it('tek dal hedefli genis/ihtiyac satırı tek −1 aday olur ve Doğrudan git VERMEZ, türün modelleri listeye girer (prototip katalog.js:189-191: yakin p 0..1)', async () => {
+    const y = yukleyiciler()
+    let denenen = 0
+    for (const dil of ['tr', 'en'] as const) {
+      for (const r of SATIRLAR(dil)) {
+        const [tip, kod] = (r.hedef[0] ?? '').split(':')
+        if (!['genis', 'ihtiyac'].includes(r.tur) || r.hedef.length !== 1 || tip !== 'dal' || kod === undefined) continue
+        const q = r.s[0] ?? ''
+        const ilk = esAnlamEslesmeleri(sozlestir(q, dil), dil).find((x) => ['esit', 'eski', 'yazim'].includes(x.tur))
+        if (ilk !== undefined) continue // aynı sorguyu bir esit satırı da eşleştiriyorsa esD kazanır
+        const sonuc = await aramaYap({ q, sayfa: 1, dil }, y)
+        expect(sonuc.dogrudan, `${dil}: ${q}`).toBeNull()
+        expect(sonuc.modeller.map((m) => m.sku), `${dil}: ${q}`).toContain(`SKU-a${dalKodlari.indexOf(kod)}`)
+        denenen += 1
+      }
+    }
+    expect(denenen).toBeGreaterThanOrEqual(5)
+  })
+
   it('genis satırın dal hedefleri türün modellerini listeye alır (Arama.dc.html:68), ayrı kart yok', async () => {
     const y = yukleyiciler()
     const genis = SATIRLAR('tr').find((r) => r.tur === 'genis' && r.hedef.some((h) => h.startsWith('dal:')))

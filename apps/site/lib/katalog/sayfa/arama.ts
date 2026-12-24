@@ -544,7 +544,8 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     break
   }
   // URN-371 (prototip katalog.js:182, `tu.unshift` / `x.p = -1`): esD OLMAYAN dal hedefleri (genis, ihtiyac ve esit/eski/yazim'in sonraki hedefleri) türler listesine p = -1 ile girer;
-  // `yakin` p 0..1'i (−1 dahil) sayar, bu yüzden "nem" (banyo fanı + nem alma) iki yakın tür sayılır ve Doğrudan git OLMAZ. Aynı kategori adından da gelirse tek kayıt, puan −1.
+  // `yakin` yalnız p 0..1'i sayar (−1 yakın DEĞİL, katalog.js:189), −1 her zaman listenin başına sıralandığı için tu[0] yakın olmaz ve d0 null kalır: −1'li herhangi bir aday varsa
+  // Doğrudan git OLMAZ ("nem": banyo fanı + nem alma iki aday; "dimmer": tek hedefli genis satırı, tek −1 aday). Aynı kategori adından da gelirse tek kayıt, puan −1.
   for (const r of esSatirlari) {
     r.hedef.forEach((h, hi) => {
       const [tip, kod] = h.split(':')
@@ -562,7 +563,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   adaylar.sort((x, y) => x.puan - y.puan || x.kategori.ad.length - y.kategori.ad.length)
   const ilkAday = adaylar[0]
   let dogruKategori: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
-  if (ilkAday !== undefined && adaylar.length === 1 && !olumsuzAd(ilkAday.kategori.ad, sorgu)) dogruKategori = ilkAday
+  if (ilkAday !== undefined && adaylar.length === 1 && ilkAday.puan >= 0 && !olumsuzAd(ilkAday.kategori.ad, sorgu)) dogruKategori = ilkAday
   if (esD !== null) dogruKategori = esD
 
   const eslesenModeller = sirala(
