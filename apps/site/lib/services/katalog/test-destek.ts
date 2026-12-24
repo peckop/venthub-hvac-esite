@@ -57,6 +57,9 @@ const GOMULU_ILISKILER: Readonly<Record<string, { tablo: string; fk: string }>> 
   'katalog_aile.katalog_model': { tablo: 'katalog_model', fk: 'aile_id' },
 }
 
+/** JSON yolu parçası: `takma:kolon->yol`. */
+const JSON_YOLU = /^(\w+):(\w+)->(\w+)$/
+
 /** Seçim dizgisini üst düzeydeki virgüllerden böler (parantez içindeki virgül ayırıcı değildir). */
 function secimParcala(secim: string): string[] {
   const parcalar: string[] = []
@@ -348,7 +351,14 @@ class SahteSorgu implements PromiseLike<Sonuc> {
     // `ilişki(count)` ilişki bilinse de 42501 verir (canlı ölçüm: PostgREST'in gömülü sayım sorgusu anon için bu hatayı verir; düz SQL `count(*)` verir).
     const gomulular: Array<{ ad: string; tablo: string; fk: string }> = []
     const kolonlar: string[] = []
+    // JSON yolu parçası (`takma:kolon->yol`, PostgREST): çıktı anahtarı takma addır, değer kolonun JSON alanıdır (yoksa null).
+    const jsonYollari: Array<{ takma: string; kolon: string; yol: string }> = []
     for (const parca of parcalar) {
+      const yolEslesmesi = JSON_YOLU.exec(parca)
+      if (yolEslesmesi !== null) {
+        jsonYollari.push({ takma: yolEslesmesi[1] ?? '', kolon: yolEslesmesi[2] ?? '', yol: yolEslesmesi[3] ?? '' })
+        continue
+      }
       if (!parca.includes('(')) {
         kolonlar.push(parca)
         continue
@@ -364,7 +374,7 @@ class SahteSorgu implements PromiseLike<Sonuc> {
       }
       gomulular.push({ ad, ...iliski })
     }
-    const ic = kolonlar.filter((kolon) => icKolonMu(tablo, kolon))
+    const ic = [...kolonlar, ...jsonYollari.map((j) => j.kolon)].filter((kolon) => icKolonMu(tablo, kolon))
     if (ic.length > 0) {
       return { data: null, error: { message: `permission denied for column ${ic.join(', ')}`, code: '42501' } }
     }
@@ -378,6 +388,13 @@ class SahteSorgu implements PromiseLike<Sonuc> {
     bulunan = bulunan.slice(aralik?.bas ?? 0, aralik === undefined ? undefined : aralik.son + 1).slice(0, POSTGREST_AZAMI_SATIR)
     const secili = bulunan.map((satir) => ({
       ...Object.fromEntries(kolonlar.map((kolon) => [kolon, satir[kolon] ?? null])),
+      ...Object.fromEntries(
+        jsonYollari.map((j) => {
+          const ham = satir[j.kolon]
+          const deger = typeof ham === 'object' && ham !== null && !Array.isArray(ham) ? (ham as Record<string, unknown>)[j.yol] : undefined
+          return [j.takma, deger ?? null]
+        }),
+      ),
       ...Object.fromEntries(
         gomulular.map((g) => {
           const eleyiciler = this.gomuluEleyiciler.get(g.ad) ?? []
