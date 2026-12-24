@@ -101,7 +101,7 @@ export interface OdemeBasarisizGovdesiProps {
 }
 
 const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page md:pb-bosluk-40'
-const KAP_STILI: CSSProperties = { width: '100%', maxWidth: 1200, minWidth: 0, margin: '0 auto' }
+const KAP_STILI: CSSProperties = { width: '100%', maxWidth: 'var(--icerik-max)', minWidth: 0, margin: '0 auto' }
 
 /** Doğrudan adresle açılan ÖDEME BAŞARISIZ ekranı (OB-0..OB-8): başlık "Ödeme" + dört adım cümlesi + ret kartı. */
 export function OdemeBasarisizGovdesi({ dil, metin, adresler }: OdemeBasarisizGovdesiProps) {

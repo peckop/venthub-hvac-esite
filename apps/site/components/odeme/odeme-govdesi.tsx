@@ -49,7 +49,7 @@ export interface OdemeGovdesiProps {
 }
 
 const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page md:pb-bosluk-40'
-const KAP_STILI: CSSProperties = { width: '100%', maxWidth: 1200, minWidth: 0, margin: '0 auto' }
+const KAP_STILI: CSSProperties = { width: '100%', maxWidth: 'var(--icerik-max)', minWidth: 0, margin: '0 auto' }
 const BOS_LISTE: readonly QuotePanelUrun[] = []
 const BOS_ILLER: readonly string[] = []
 

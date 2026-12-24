@@ -37,7 +37,7 @@ export interface VazgecSayfasiProps {
 }
 
 const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page md:pb-bosluk-40'
-const KAP_STILI: CSSProperties = { width: '100%', maxWidth: 1200, minWidth: 0, margin: '0 auto' }
+const KAP_STILI: CSSProperties = { width: '100%', maxWidth: 'var(--icerik-max)', minWidth: 0, margin: '0 auto' }
 
 /** Saf görünüm: durum verilir, ağ ve adres okunmaz. */
 export function VazgecGovdesi({ dil, metin, adresler, durum }: Omit<VazgecSayfasiProps, 'geriCek'> & { durum: VazgecDurumu }) {

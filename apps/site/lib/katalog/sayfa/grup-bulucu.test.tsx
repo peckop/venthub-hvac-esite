@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GrupGovdesi, type GrupSayfaVerisi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/grup-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { rotaAdresi } from '@/lib/rota'
@@ -7,6 +7,9 @@ import type { GrupIcerigi, GrupModeli } from './grup'
 import { bulucuHesapla, bulucuPaketi, kosulSatirlari } from './grup-bulucu'
 import { TASLAK_BULUCU_VERISI } from './grup-bulucu-veri'
 import { bulucuMetni } from './grup-metin'
+
+/* URN-360: satır tıklaması `useRouter` ister; bu testler gezinmeyi ölçmez, yalnız yönlendirici sağlar. */
+vi.mock('next/navigation', async (orijinal) => ({ ...(await orijinal<typeof import('next/navigation')>()), useRouter: () => ({ push: vi.fn() }) }))
 
 /**
  * Ürün bulucu ve "Hangi tür nerede" (URN-258, GR-31..41, 54..56). Beklenen sayılar ve metinler bağımsız kaynaktan elle yazılmıştır:
