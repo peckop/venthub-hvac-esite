@@ -141,7 +141,11 @@ describe('INV-STS86-P1-MIGRATION-1 · dosya, işlem ve genel kurallar (metin)', 
   it('eski legal_consents kolonuna dokunulmaz', () => {
     // açıklama metni (comment on ...) adı anabilir; DDL ve yazma yolu anmaz
     expect(SQL_KUCUK).not.toMatch(/(add|drop|alter) column[^;]*legal_consents/)
-    expect(SQL_KUCUK).not.toMatch(/update public\.venthub_orders[^;]*legal_consents/)
+    // yazma yolu (sipariş oluşturma) anmaz; YALNIZ iki anonimleştirme işlevi legal_consents'i NULL'lar (O4: istemcinin serbest JSON'u)
+    expect(SQL_KUCUK.match(/legal_consents\s*=\s*[^,\s]+/g) ?? []).toEqual(['legal_consents = null', 'legal_consents = null'])
+    for (const ad of ['anonymize_user_personal_data', 'misafir_siparis_anonimlestir'] as const) {
+      expect(islevGovdesi(SQL, ad).toLowerCase()).toMatch(/legal_consents\s*=\s*null/)
+    }
     expect(islevGovdesi(SQL, 'misafir_siparis_olustur').toLowerCase()).not.toContain('legal_consents')
     expect(GERI_KUCUK).not.toContain('legal_consents')
   })
@@ -272,7 +276,10 @@ describe('INV-STS86-P1-MIGRATION-1 · plan şartları Y1-Y5, M5, ONAY (metin)', 
 
   it('Y4/B7: sepet FOR UPDATE ile kilitlenir; her ret RAISE; sepet_id UNIQUE ihlali SEPET_KULLANILDI olur; sahipsiz sipariş yazılmaz (metin)', () => {
     const govde = islevGovdesi(SQL, 'misafir_siparis_olustur').toLowerCase().replace(/\s+/g, ' ')
-    expect(govde).toContain('select * into v_sepet from public.misafir_sepet where id = p_sepet_id for update;')
+    // D5: kilit kiracı süzgeçli; D3: belirteç özeti eşleşmeli
+    expect(govde).toContain('select * into v_sepet from public.misafir_sepet where id = p_sepet_id and tenant_id = p_tenant_id for update;')
+    expect(govde).toContain('v_sepet.belirtec_ozeti is distinct from p_belirtec_ozeti')
+    expect(govde).toMatch(/p_sepet_id uuid, p_tenant_id uuid, p_belirtec_ozeti text, p_user_id uuid/)
     expect(govde).toContain("v_kisit = 'venthub_orders_misafir_sepet_id_uq'")
     expect(govde).toContain("raise exception 'sepet_kullanildi'")
     // kapı sırası: kilit -> durum -> süre -> yazım -> sepeti tüket
@@ -316,7 +323,12 @@ describe('INV-STS86-P1-MIGRATION-1 · plan şartları Y1-Y5, M5, ONAY (metin)', 
     const govde = islevGovdesi(SQL, 'misafir_siparis_olustur').toLowerCase().replace(/\s+/g, ' ')
     expect(govde).toContain('p_yasal_onay_kaydi jsonb default null')
     expect(govde).toContain('p_on_bilgi_kopyasi text default null')
-    expect(govde).toContain("v_yasal := (p_yasal_onay_kaydi - 'ts') || jsonb_build_object('sunucu_zamani', now());")
+    // D1: istemci nesnesi taşınmaz (`- 'ts'` ile değil); izinli anahtarlardan yeni nesne, anahtar başına yalnız accepted + metinSurumu; sunucu saati DB'den
+    expect(govde).toContain("v_yasal := jsonb_build_object('sunucu_zamani', now())")
+    expect(govde).toContain("unnest(array['onbilgi', 'mesafeli'])")
+    expect(govde).toContain("jsonb_typeof(p_yasal_onay_kaydi -> k.anahtar -> 'accepted') = 'boolean'")
+    expect(govde).not.toMatch(/v_yasal := p_yasal_onay_kaydi|p_yasal_onay_kaydi - 'ts'/)
+    expect(govde).not.toMatch(/'ts'|'ip'|'ozet'/)
     expect(govde).toContain('if p_yasal_onay_kaydi is not null then')
     expect(govde).toMatch(/on_bilgi_kopyasi, yasal_onay_kaydi\s*\) values/)
     expect(govde).toContain('p_on_bilgi_kopyasi, v_yasal')
@@ -364,6 +376,57 @@ describe('INV-STS86-P1-MIGRATION-1 · plan şartları Y1-Y5, M5, ONAY (metin)', 
     expect(mg).toContain('p_saklama_yil < 3')
     expect(HAM).toMatch(/MSY m\.20, TTK m\.82/)
     expect(HAM).toMatch(/EN AZ 3 YIL/)
+  })
+
+  it('TUR 3 (metin): O1 NULL dry_run, O2 seri zinciri, O3 kolon yetkisi guard, O4 izin listesi, D2 D3 D5 D6 D8 D9 şart metinleri', () => {
+    // O1
+    const mg = islevGovdesi(SQL, 'misafir_siparis_anonimlestir').toLowerCase().replace(/\s+/g, ' ')
+    expect(mg).toContain('if p_dry_run is null then')
+    expect(mg).toContain('if p_dry_run is false then')
+    expect(mg).not.toContain('p_dry_run is not true')
+    expect(mg).toContain("'dry_run', p_dry_run is not false")
+    expect(islevGovdesi(SQL, 'anonymize_user_personal_data').toLowerCase()).toMatch(/if p_dry_run is null then\s+raise exception[^;]*22023/)
+    // O2: zincir RLS modeliyle aynı
+    const vf = islevGovdesi(SQL, 'vitrin_fiyat_kiraci').toLowerCase().replace(/\s+/g, ' ')
+    for (const parca of [
+      "join public.katalog_aile a on a.id = m.aile_id and a.tenant_id = m.tenant_id and a.durum = 'yayinda'",
+      "join public.katalog_kategori kt on kt.id = a.kategori_id and kt.tenant_id = a.tenant_id and kt.durum = 'yayinda'",
+      "join public.katalog_marka mk on mk.id = a.marka_id and mk.tenant_id = a.tenant_id and mk.durum = 'yayinda'",
+      "ua.id = a.ust_aile_id and ua.durum = 'yayinda'",
+    ]) expect(vf, parca).toContain(parca)
+    // O3: yeni kolonlar için has_column_privilege doğrulaması ve toptan GRANT yok
+    const guard = /do \$guard\$([\s\S]*?)\$guard\$;/.exec(SQL)
+    expect(guard, 'guard bloğu').not.toBeNull()
+    for (const k of ['misafir', 'misafir_sepet_id', 'kargo_tutari', 'anonimlestirildi_at', 'checkout_form_url', 'form_acildi_at', 'form_kilidi_at', 'form_kilidi_sahibi', 'onceki_odeme_tokenlari', 'on_bilgi_kopyasi', 'yasal_onay_kaydi'])
+      expect(guard![1], `guard kolonu ${k}`).toContain(`'${k}'`)
+    expect(guard![1]).toContain("has_column_privilege('authenticated', 'public.venthub_orders', v_kolon, 'select')")
+    expect(SQL_KUCUK).not.toMatch(/grant select[^;]*on (table )?public\.venthub_orders/)
+    expect(GERI_HAM).toMatch(/ALT-419 İLE SIRA[\s\S]*ÖNCE bu betik/)
+    // O4: izin listesi anahtarları ve eşlik eden tablolar
+    const pd = islevGovdesi(SQL, 'payment_debug_izin_listesi')
+    for (const k of ['paymentStatus', 'paymentId', 'itemTransactions', 'refunded_total', 'partial_refunds', 'refunds', 'paidPrice']) expect(pd, k).toContain(`'${k}'`)
+    for (const yasak of ['cardFamily', 'binNumber', 'lastFourDigits', 'cardToken', 'cardUserKey', 'errorMessage', 'stock_rpc_result', 'ipAddress']) expect(pd, `izin listesinde olmamalı: ${yasak}`).not.toContain(`'${yasak}'`)
+    for (const ad of ['anonymize_user_personal_data', 'misafir_siparis_anonimlestir'] as const) {
+      const g = islevGovdesi(SQL, ad).toLowerCase().replace(/\s+/g, ' ')
+      expect(g, `${ad} payment_token`).toMatch(/payment_token\s*=\s*null/)
+      expect(g, `${ad} payment_debug`).toContain('payment_debug_izin_listesi(')
+      expect(g, `${ad} email olayları`).toContain("email_to = 'anonim+' || oe.order_id::text || '@kvkk.local'")
+      expect(g, `${ad} istemci_ozeti`).toContain('istemci_ozeti = null')
+    }
+    expect(SQL_KUCUK).toContain('revoke all on function public.payment_debug_izin_listesi(jsonb) from public, anon, authenticated, service_role;')
+    expect(islevGovdesi(SQL, 'misafir_sepet_temizle')).toContain("durum in ('hazir', 'iptal')")
+    // D2, D3, D5, D6, D8, D9
+    const so = islevGovdesi(SQL, 'misafir_siparis_olustur').toLowerCase().replace(/\s+/g, ' ')
+    expect(so).toContain('x.birim_net_kurus <= 0 or x.birim_brut_kurus <= 0')
+    expect(so).toContain('where public.misafir_kurus(t.net) <= 0 or public.misafir_kurus(t.brut) <= 0')
+    expect(so).toContain("gg.durum = 'yayinda'")
+    expect(so).not.toContain("gg.durum <> 'arsiv'")
+    expect(SQL_KUCUK).toContain('constraint misafir_sepet_tenant_id_id_uq unique (tenant_id, id)')
+    expect(SQL_KUCUK).toContain('foreign key (tenant_id, misafir_sepet_id) references public.misafir_sepet (tenant_id, id) on delete restrict not valid')
+    expect(SQL_KUCUK).toContain("constraint misafir_sepet_son_kullanma_ck check (son_kullanma <= created_at + interval '60 minutes')")
+    expect(mg).toContain('p_yapan text default null, p_talep_id text default null')
+    expect(mg).toContain('p_saklama_yil < 10 and (v_yapan is null or v_talep is null)')
+    expect(mg).toContain("'yapan', v_yapan, 'talep_id', v_talep")
   })
 
   it('kargo: kargo_kdv_kurus DEFAULT 0 var, kargo_kdv_orani YOK; kuruş ayırma saf işlev ve ±2 araması (metin)', () => {

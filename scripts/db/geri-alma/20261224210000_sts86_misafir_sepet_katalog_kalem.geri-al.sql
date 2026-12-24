@@ -12,6 +12,11 @@
 -- Bunlardan HERHANGİ BİRİ varsa betik HİÇBİR ŞEY yapmadan, açıklayıcı hata ile DURUR (atomik; veri yerinde). Hiçbiri yoksa geri alır:
 -- işlevler, cron işi, kolonlar, kısıtlar ve misafir_sepet kaldırılır, NOT NULL'lar döner, process_order_stock_reduction ESKİ gövdesine döner.
 -- (hazir/iptal durumundaki sepetler geçicidir; tablo ile birlikte silinir.)
+--
+-- ALT-419 İLE SIRA (O3): scripts/db/geri-alma/20261224200000_siparis_kolon_yetki_daraltma.geri-al.sql authenticated'e venthub_orders üzerinde TABLO DÜZEYİ SELECT
+-- GERİ VERİR. O betik STS-86 kolonları (checkout_form_url, onceki_odeme_tokenlari, form_kilidi_sahibi, form_kilidi_at, form_acildi_at, misafir_sepet_id,
+-- on_bilgi_kopyasi, yasal_onay_kaydi, misafir, kargo_tutari, anonimlestirildi_at) tabloda VARKEN koşarsa bu iç alanlar müşteri oturumundan okunur hale gelir.
+-- Bu yüzden iki geri almanın sırası SABİTTİR: ÖNCE bu betik (STS-86 kolonları silinir), SONRA ALT-419 geri almasının (gerekirse). Tersi yasaktır.
 
 set lock_timeout = '5s';
 set statement_timeout = '60s';
@@ -85,8 +90,9 @@ end
 $cron$;
 
 -- işlevler
-drop function if exists public.misafir_siparis_anonimlestir(uuid, uuid, text, boolean, integer, boolean);
-drop function if exists public.misafir_siparis_olustur(uuid, uuid, uuid, text, text, text, jsonb, jsonb, jsonb, text, jsonb, text, text, text);
+drop function if exists public.payment_debug_izin_listesi(jsonb);
+drop function if exists public.misafir_siparis_anonimlestir(uuid, uuid, text, boolean, integer, boolean, text, text);
+drop function if exists public.misafir_siparis_olustur(uuid, uuid, text, uuid, text, text, text, jsonb, jsonb, jsonb, text, jsonb, text, text, text);
 drop function if exists public.misafir_sepet_temizle(integer, integer);
 drop function if exists public.vitrin_fiyat(uuid[]);
 drop function if exists public.vitrin_fiyat_kiraci(uuid, uuid[]);
@@ -187,12 +193,12 @@ $f$;
 revoke all on function public.process_order_stock_reduction(text) from public, anon, authenticated;
 grant execute on function public.process_order_stock_reduction(text) to service_role;
 
--- KVKK: anonymize_user_personal_data eski (2026-12-24 tabanı, ALT-355 kiracı kapılı) gövdesine döner; imza ve ACL aynı kalır.
-create or replace function public.anonymize_user_personal_data(p_user_id uuid, p_request_id uuid DEFAULT NULL::uuid, p_dry_run boolean DEFAULT true) returns jsonb
-language plpgsql
-security definer
-set search_path to 'public'
-as $f$
+-- KVKK: anonymize_user_personal_data 2026-12-24 TABANINDAKİ (ALT-355 kiracı kapılı) gövdesine döner; gövde tabandan BİREBİR alınmıştır.
+-- İmza ve ACL aynı kalır (service_role). STS-86'nın eklediği kolonlar/kuralları (payment_token, legal_consents, order_email_events, p_dry_run NULL kapısı) gider.
+CREATE OR REPLACE FUNCTION "public"."anonymize_user_personal_data"("p_user_id" "uuid", "p_request_id" "uuid" DEFAULT NULL::"uuid", "p_dry_run" boolean DEFAULT true) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
 declare
   v_retention_years int := 10;   -- VUK/TTK · legal.ts retentionOrders ile aynı olmalı
   v_cutoff timestamptz := now() - make_interval(years => v_retention_years);
@@ -358,7 +364,7 @@ begin
 
   return v_rapor || jsonb_build_object('uygulandi', true);
 end;
-$f$;
+$$;
 
 revoke all on function public.anonymize_user_personal_data(uuid, uuid, boolean) from public, anon, authenticated;
 grant execute on function public.anonymize_user_personal_data(uuid, uuid, boolean) to service_role;
@@ -410,7 +416,7 @@ begin
   ) then
     raise exception 'STS-86 geri alma: STS-86 kolonlari kaldi';
   end if;
-  if to_regprocedure('public.misafir_siparis_anonimlestir(uuid,uuid,text,boolean,integer,boolean)') is not null or to_regprocedure('public.vitrin_fiyat(uuid[])') is not null or to_regprocedure('public.misafir_sepet_temizle(integer,integer)') is not null then
+  if to_regprocedure('public.misafir_siparis_anonimlestir(uuid,uuid,text,boolean,integer,boolean,text,text)') is not null or to_regprocedure('public.vitrin_fiyat(uuid[])') is not null or to_regprocedure('public.misafir_sepet_temizle(integer,integer)') is not null then
     raise exception 'STS-86 geri alma: STS-86 islevleri kaldi';
   end if;
 end

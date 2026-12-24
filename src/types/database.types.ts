@@ -6802,10 +6802,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "venthub_orders_misafir_sepet_fk"
-            columns: ["misafir_sepet_id"]
-            isOneToOne: true
+            columns: ["tenant_id", "misafir_sepet_id"]
+            isOneToOne: false
             referencedRelation: "misafir_sepet"
-            referencedColumns: ["id"]
+            referencedColumns: ["tenant_id", "id"]
           },
           {
             foreignKeyName: "venthub_orders_tenant_id_fkey"
@@ -8340,12 +8340,15 @@ export type Database = {
           p_saklama_yil?: number
           p_silme_talebi?: boolean
           p_siparis_id?: string
+          p_talep_id?: string
           p_tenant_id: string
+          p_yapan?: string
         }
         Returns: Json
       }
       misafir_siparis_olustur: {
         Args: {
+          p_belirtec_ozeti: string
           p_conversation_id?: string
           p_dil?: string
           p_eposta: string
@@ -8363,6 +8366,7 @@ export type Database = {
         }
         Returns: Json
       }
+      payment_debug_izin_listesi: { Args: { p_debug: Json }; Returns: Json }
       process_goods_receipt: {
         Args: {
           p_document_no: string

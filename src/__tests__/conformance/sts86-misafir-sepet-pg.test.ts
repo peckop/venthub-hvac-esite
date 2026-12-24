@@ -1,6 +1,7 @@
 // @vitest-environment node
 import fs from 'node:fs'
 import path from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -28,6 +29,7 @@ const DAMGA = '20261224210000'
 const YOL = {
   onsoz: path.join(KOK, 'supabase/baselines/00_golge_onsoz.sql'),
   taban: path.join(KOK, 'supabase/baselines/2026-12-24_public_schema.sql'),
+  alt419: path.join(KOK, 'supabase/migrations/20261224200000_siparis_kolon_yetki_daraltma.sql'),
   mig: path.join(KOK, `supabase/migrations/${DAMGA}_sts86_misafir_sepet_katalog_kalem.sql`),
   geri: path.join(KOK, `scripts/db/geri-alma/${DAMGA}_sts86_misafir_sepet_katalog_kalem.geri-al.sql`),
 }
@@ -129,15 +131,16 @@ insert into auth.users (id, email) values ('${KULLANICI}', 'kullanici@golge.inva
 
 set session_replication_role = replica;
 insert into public.site_settings (key, value) values ('satis_kipi', '{"acik": true}'::jsonb) on conflict (key) do update set value = excluded.value;
-insert into public.katalog_kategori (id, tenant_id, kademe, kod, baslik, ad_tr, slug_tr, slug_en, durum) values
-  ('${KAT1}', '${T1}', 1, 'kat-a', false, 'Kat A', 'kat-a', 'kat-a', 'taslak'),
-  ('${KAT2}', '${T2}', 1, 'kat-b', false, 'Kat B', 'kat-b', 'kat-b', 'taslak');
-insert into public.katalog_marka (id, tenant_id, kod, ad, slug) values
-  ('${MARKA1}', '${T1}', 'mk-a', 'Marka A', 'marka-a'),
-  ('${MARKA2}', '${T2}', 'mk-b', 'Marka B', 'marka-b');
-insert into public.katalog_aile (id, tenant_id, marka_id, kategori_id, kod, ad_tr, slug_tr, durum) values
-  ('${AILE1}', '${T1}', '${MARKA1}', '${KAT1}', 'aile-a', 'Aile A', 'aile-a', 'taslak'),
-  ('${AILE2}', '${T2}', '${MARKA2}', '${KAT2}', 'aile-b', 'Aile B', 'aile-b', 'taslak');
+-- O2: seri zincirinin (kategori, marka, aile) HEPSİ yayında olmalı: vitrin_fiyat_kiraci zinciri RLS modeliyle (katalog_aile_okuma_yayinda) aynı okur
+insert into public.katalog_kategori (id, tenant_id, kademe, kod, baslik, ad_tr, ad_en, slug_tr, slug_en, durum) values
+  ('${KAT1}', '${T1}', 1, 'kat-a', false, 'Kat A', 'Cat A', 'kat-a', 'kat-a', 'yayinda'),
+  ('${KAT2}', '${T2}', 1, 'kat-b', false, 'Kat B', 'Cat B', 'kat-b', 'kat-b', 'yayinda');
+insert into public.katalog_marka (id, tenant_id, kod, ad, slug, durum) values
+  ('${MARKA1}', '${T1}', 'mk-a', 'Marka A', 'marka-a', 'yayinda'),
+  ('${MARKA2}', '${T2}', 'mk-b', 'Marka B', 'marka-b', 'yayinda');
+insert into public.katalog_aile (id, tenant_id, marka_id, kategori_id, kod, ad_tr, ad_en, slug_tr, slug_en, durum) values
+  ('${AILE1}', '${T1}', '${MARKA1}', '${KAT1}', 'aile-a', 'Aile A', 'Family A', 'aile-a', 'aile-a', 'yayinda'),
+  ('${AILE2}', '${T2}', '${MARKA2}', '${KAT2}', 'aile-b', 'Aile B', 'Family B', 'aile-b', 'aile-b', 'yayinda');
 insert into public.katalog_model (id, tenant_id, aile_id, sku, model_kodu, ad_tr, ad_en, slug_tr, slug_en, teklif_modu, kdv_orani, durum) values
   ('${M1}', '${T1}', '${AILE1}', 'SKU-A1', 'MK-A1', 'Model A1', 'Model A1 en', 'model-a1', 'model-a1', false, 20, 'yayinda'),
   ('${M2}', '${T1}', '${AILE1}', 'SKU-A2', 'MK-A2', 'Model A2', 'Model A2 en', 'model-a2', 'model-a2', false, 20, 'yayinda'),
@@ -152,7 +155,10 @@ insert into public.katalog_model_fiyat (tenant_id, model_id, liste_id, para_biri
   ('${T1}', '${M3}', '${LISTE1}', 'TRY', 700.0000, 20, now() - interval '1 day', 'yayinda'),
   ('${T2}', '${M4}', '${LISTE2}', 'TRY', 100.0000, 20, now() - interval '1 day', 'yayinda');
 insert into public.katalog_model_stok (model_id, tenant_id, stok_adedi) values ('${M1}', '${T1}', 5), ('${M2}', '${T1}', 1), ('${M3}', '${T1}', 9), ('${M4}', '${T2}', 5);
-insert into public.katalog_model_gorsel (tenant_id, model_id, yol, foto_turu) values ('${T1}', '${M1}', 'https://medya.venthub.com.tr/a1.jpg', 'model');
+-- D8: yalnız 'yayinda' görsel sipariş anlık görüntüsüne girer; M2'nin tek görseli taslak
+insert into public.katalog_model_gorsel (tenant_id, model_id, yol, foto_turu, durum) values
+  ('${T1}', '${M1}', 'https://medya.venthub.com.tr/a1.jpg', 'model', 'yayinda'),
+  ('${T1}', '${M2}', 'https://medya.venthub.com.tr/a2-taslak.jpg', 'model', 'taslak');
 reset session_replication_role;
 
 insert into public.products (id, name, brand, sku, stock_qty, tenant_id) values ('${URUN1}', 'Eski Urun', 'B', 'OLD-1', 5, '${T1}');
@@ -285,10 +291,11 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
   }
 
   /** misafir_siparis_olustur çağrısı; yalnız verilen alanlar değişir. */
-  function siparisSql(sepet: string, ek: Partial<Record<string, unknown>> = {}): { sql: string; args: unknown[] } {
+  function siparisSql(sepet: string, ek: Partial<Record<string, unknown>> = {}, belirtec: string | null = 'f'.repeat(64)): { sql: string; args: unknown[] } {
     const a = {
       sepet,
       tenant: T1,
+      belirtec,
       user: null,
       ad: 'Ali Veli',
       eposta: 'misafir@golge.invalid',
@@ -305,13 +312,15 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
     }
     const js = (v: unknown): string | null => (v === null ? null : JSON.stringify(v))
     return {
-      sql: 'select public.misafir_siparis_olustur($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11::jsonb, $12, $13, $14) as r',
-      args: [a.sepet, a.tenant, a.user, a.ad, a.eposta, a.tel, js(a.teslimat), js(a.fatura), js(a.faturaBilgi), a.faturaTip, js(a.yasal), a.onBilgi, a.conv, a.dil],
+      sql: 'select public.misafir_siparis_olustur($1::uuid, $2::uuid, $3::text, $4::uuid, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb, $11, $12::jsonb, $13, $14, $15) as r',
+      args: [a.sepet, a.tenant, a.belirtec, a.user, a.ad, a.eposta, a.tel, js(a.teslimat), js(a.fatura), js(a.faturaBilgi), a.faturaTip, js(a.yasal), a.onBilgi, a.conv, a.dil],
     }
   }
 
+  /** D3: belirteç özeti ek.belirtec ile verilmedikçe sepet satırındaki gerçek özet kullanılır. */
   async function siparisVer(x: Client, sepet: string, ek: Partial<Record<string, unknown>> = {}): Promise<Record<string, unknown>> {
-    const { sql, args } = siparisSql(sepet, ek)
+    const belirtec = 'belirtec' in ek ? (ek.belirtec as string | null) : ((await x.query<{ b: string }>('select belirtec_ozeti as b from public.misafir_sepet where id = $1', [sepet])).rows[0]?.b ?? null)
+    const { sql, args } = siparisSql(sepet, ek, belirtec)
     return (await x.query<{ r: Record<string, unknown> }>(sql, args)).rows[0].r
   }
 
@@ -354,6 +363,9 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
     )
     if (anahtar.rows[0].n !== '8') throw new Error('taban anahtar tablolari eksik yuklendi')
     await p.query(TAKLIT_SQL)
+    // ALT-419 (20261224200000) tabandan sonra gelir ve canlıda STS-86'dan ÖNCE uygulanır: authenticated tablo SELECT'i kalkar, kolon grant'ı kalır
+    await p.query(lf(YOL.alt419))
+    await p.query('reset statement_timeout; reset lock_timeout')
     await p.query(ESKI_DUNYA_SQL)
     await p.end()
 
@@ -479,7 +491,7 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
 
   it('ACL: yeni işlevler anon ve authenticated e KAPALI (vitrin_fiyat hariç, kasıtlı); iç çekirdek hiçbir role açık değil', async () => {
     const imzalar = {
-      misafir_siparis_olustur: 'public.misafir_siparis_olustur(uuid,uuid,uuid,text,text,text,jsonb,jsonb,jsonb,text,jsonb,text,text,text)',
+      misafir_siparis_olustur: 'public.misafir_siparis_olustur(uuid,uuid,text,uuid,text,text,text,jsonb,jsonb,jsonb,text,jsonb,text,text,text)',
       misafir_sepet_temizle: 'public.misafir_sepet_temizle(integer,integer)',
       misafir_kurus: 'public.misafir_kurus(numeric)',
       misafir_kargo_kurus_ayir: 'public.misafir_kargo_kurus_ayir(bigint,numeric)',
@@ -789,7 +801,13 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
 
   it('ONAY: yasal_onay_kaydi ve on_bilgi_kopyasi yazılır; sunucu saati DB den, istemci ts atılır; boşsa NULL (RAISE yok); legal_consents e dokunulmaz', async () => {
     await tx(async () => {
-      const kayit = { onBilgi: { accepted: true, metinSurumu: '2026-12-01', ozet: 'abc' }, mesafeli: { accepted: true, metinSurumu: '2026-12-01', ozet: 'def' }, ts: '1999-01-01T00:00:00Z' }
+      // D1: izinli alanlardan YENİ nesne kurulur: anahtar başına yalnız accepted + metinSurumu; iç içe ts/ip/özet/bilinmeyen anahtar ve üst düzey ts düşer
+      const kayit = {
+        onBilgi: { accepted: true, metinSurumu: '2026-12-01', ozet: 'abc', ts: '1999-01-01T00:00:00Z', ip: '1.2.3.4' },
+        mesafeli: { accepted: true, metinSurumu: '2026-12-01', ozet: 'def', ts: '1999-01-02T00:00:00Z' },
+        ts: '1999-01-01T00:00:00Z',
+        baska: { x: 1 },
+      }
       const id = await sepetYaz(c, [K2])
       const r = await siparisVer(c, id, { yasal: kayit, onBilgi: 'Siparişe özgü ön bilgilendirme metni' })
       const o = (await c.query<{ yasal_onay_kaydi: Record<string, unknown>; on_bilgi_kopyasi: string; legal_consents: unknown; sn: string }>(
@@ -797,8 +815,10 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
         [r.siparis_id],
       )).rows[0]
       expect(o.on_bilgi_kopyasi).toBe('Siparişe özgü ön bilgilendirme metni')
-      expect(o.yasal_onay_kaydi.onBilgi).toEqual(kayit.onBilgi)
-      expect(o.yasal_onay_kaydi.mesafeli).toEqual(kayit.mesafeli)
+      expect(o.yasal_onay_kaydi.onBilgi).toEqual({ accepted: true, metinSurumu: '2026-12-01' })
+      expect(o.yasal_onay_kaydi.mesafeli).toEqual({ accepted: true, metinSurumu: '2026-12-01' })
+      expect(Object.keys(o.yasal_onay_kaydi).sort()).toEqual(['mesafeli', 'onBilgi', 'sunucu_zamani'])
+      expect(JSON.stringify(o.yasal_onay_kaydi)).not.toMatch(/1999|1\.2\.3\.4|abc/)
       expect(o.yasal_onay_kaydi).not.toHaveProperty('ts')
       expect(typeof o.yasal_onay_kaydi.sunucu_zamani).toBe('string')
       expect(new Date(o.yasal_onay_kaydi.sunucu_zamani as string).getFullYear()).toBeGreaterThanOrEqual(2026)
@@ -816,7 +836,38 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
   })
 
   // ═════════════ ANONIM: KVKK ═════════════
-  const PII_KOLONLARI = ['customer_name', 'customer_email', 'customer_phone', 'shipping_address', 'billing_address', 'invoice_info', 'invoice_profile', 'on_bilgi_kopyasi', 'yasal_onay_kaydi', 'checkout_form_url', 'onceki_odeme_tokenlari'] as const
+  const PII_KOLONLARI = ['customer_name', 'customer_email', 'customer_phone', 'shipping_address', 'billing_address', 'invoice_info', 'invoice_profile', 'on_bilgi_kopyasi', 'yasal_onay_kaydi', 'checkout_form_url', 'onceki_odeme_tokenlari', 'payment_token', 'legal_consents'] as const
+
+  /** O4: ödeme sağlayıcı kaydının (iyzico-callback) gerçek biçimine yakın örnek; kart ve kişi alanları içerir. */
+  const ODEME_KAYDI = {
+    paymentStatus: 'SUCCESS', mdStatus: '1', errorCode: null, errorMessage: 'hata metni', paymentId: 'pay-1', cardFamily: 'Bonus', binNumber: '454360', lastFourDigits: '0004',
+    stock_processed: true, stock_processed_at: '2026-01-01T00:00:00Z', stock_rpc_result: { success: true, failed_products: ['x'] },
+    refunded_total: 50, partial_refunds: [{ amount: 50, at: 't' }], refunds: [{ amount: 50, at: 't', payment_transaction_id: 'tx-1' }],
+    raw: {
+      paymentId: 'pay-1', price: 100, paidPrice: 120, currency: 'TRY', installment: 1, cardToken: 'ct', cardUserKey: 'uk', binNumber: '454360', lastFourDigits: '0004', cardAssociation: 'MASTER_CARD',
+      itemTransactions: [{ itemId: 'i1', paymentTransactionId: 'tx-1', transactionStatus: 2, price: 100, paidPrice: 120, merchantPayoutAmount: 90, iyziCommissionFee: 1, ipAddress: '1.2.3.4' }],
+    },
+  }
+  const ODEME_KAYDI_IZINLI = {
+    paymentStatus: 'SUCCESS', mdStatus: '1', errorCode: null, paymentId: 'pay-1', stock_processed: true, stock_processed_at: '2026-01-01T00:00:00Z',
+    refunded_total: 50, partial_refunds: [{ amount: 50, at: 't' }], refunds: [{ amount: 50, at: 't', payment_transaction_id: 'tx-1' }],
+    raw: {
+      paymentId: 'pay-1', price: 100, paidPrice: 120, currency: 'TRY', installment: 1,
+      itemTransactions: [{ itemId: 'i1', paymentTransactionId: 'tx-1', transactionStatus: 2, price: 100, paidPrice: 120, merchantPayoutAmount: 90, iyziCommissionFee: 1 }],
+    },
+  }
+
+  /** service_role + kiracı claim'iyle tek ifade; hata ve sonuç döner (savepoint içinde). */
+  async function srCagri(sql: string, kiraci: string = T1): Promise<{ hata: Hata | null; sonuc: Record<string, unknown> | null }> {
+    let sonuc: Record<string, unknown> | null = null
+    const hata = await dene(c, async () => {
+      await c.query('set local role service_role')
+      await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: 'service_role', ...kiraciClaim(kiraci) })])
+      sonuc = (await c.query<{ r: Record<string, unknown> }>(sql)).rows[0]?.r ?? null
+      await c.query('reset role')
+    })
+    return { hata, sonuc }
+  }
 
   /** Dolu kişisel veriyle sipariş yazar, yaşını yıl olarak geriye çeker. */
   async function yasliSiparis(yil: number, ek: Partial<Record<string, unknown>> = {}): Promise<string> {
@@ -826,19 +877,30 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
     await c.query(
       `update public.venthub_orders
           set created_at = now() - make_interval(years => $2::int, days => 1), invoice_profile = '{"vergi_no":"123"}'::jsonb,
-              checkout_form_url = 'https://odeme.invalid/form/x', onceki_odeme_tokenlari = array['tok-1','tok-2']
+              checkout_form_url = 'https://odeme.invalid/form/x', onceki_odeme_tokenlari = array['tok-1','tok-2'],
+              payment_token = 'tok-sir', payment_debug = $3::jsonb, legal_consents = '{"kvkk":{"accepted":true,"ts":"2026-01-01T00:00:00Z"}}'::jsonb
         where id = $1`,
-      [r.siparis_id, yil],
+      [r.siparis_id, yil, JSON.stringify(ODEME_KAYDI)],
     )
+    await c.query("update public.misafir_sepet set istemci_ozeti = $2 where id = $1", [id, 'a'.repeat(64)])
+    await c.query("insert into public.order_email_events (order_id, email_to, subject, error) values ($1, 'kisi@golge.invalid', 'Siparis', 'smtp kisi@golge.invalid reddetti')", [r.siparis_id])
     await c.query('set local session_replication_role = origin')
     return r.siparis_id as string
   }
 
+  /** O4: eşlik eden tablolar da kimliksizleşti mi (e-posta olayları, sepet IP özeti). */
+  async function eslikTemiz(id: string): Promise<boolean> {
+    const e = (await c.query<{ email_to: string; error: string | null }>('select email_to, error from public.order_email_events where order_id = $1', [id])).rows[0]
+    const s = (await c.query<{ istemci_ozeti: string | null }>('select s.istemci_ozeti from public.misafir_sepet s where s.siparis_id = $1', [id])).rows[0]
+    return e.email_to === `anonim+${id}@kvkk.local` && e.error === null && (s === undefined || s.istemci_ozeti === null)
+  }
+
   async function piiTemiz(id: string): Promise<boolean> {
-    const o = (await c.query<Record<string, unknown>>(`select ${PII_KOLONLARI.join(', ')}, anonimlestirildi_at from public.venthub_orders where id = $1`, [id])).rows[0]
+    const o = (await c.query<Record<string, unknown>>(`select ${PII_KOLONLARI.join(', ')}, anonimlestirildi_at, payment_debug from public.venthub_orders where id = $1`, [id])).rows[0]
     return (
       o.customer_name === '[ANONİMLEŞTİRİLDİ]' &&
       o.customer_email === null && o.customer_phone === null && o.invoice_profile === null && o.on_bilgi_kopyasi === null &&
+      o.payment_token === null && o.legal_consents === null && isDeepStrictEqual(o.payment_debug, ODEME_KAYDI_IZINLI) &&
       o.yasal_onay_kaydi === null && o.checkout_form_url === null &&
       JSON.stringify(o.onceki_odeme_tokenlari) === '[]' &&
       JSON.stringify(o.shipping_address) === '{"anonim":true}' && JSON.stringify(o.billing_address) === '{"anonim":true}' &&
@@ -878,28 +940,33 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
       const yaz = await sc(async () => (await c.query<{ r: Record<string, unknown> }>(`select public.misafir_siparis_anonimlestir('${T1}', '${eski}', null, false, 10, false) as r`)).rows[0].r)
       expect(yaz).toMatchObject({ dry_run: false, eslesen: 1, anonimlestirilen: 1 })
       expect(await piiTemiz(eski)).toBe(true)
+      expect(await eslikTemiz(eski)).toBe(true)
       expect(await piiTemiz(orta)).toBe(false)
+      expect(await eslikTemiz(orta)).toBe(false)
       expect(await piiTemiz(yeni)).toBe(false)
       // ikinci koşu: zaten anonim, eşleşme yok
       const iki = await sc(async () => (await c.query<{ r: Record<string, unknown> }>(`select public.misafir_siparis_anonimlestir('${T1}', '${eski}', null, false, 10, false) as r`)).rows[0].r)
       expect(iki).toMatchObject({ eslesen: 0, anonimlestirilen: 0 })
       // e-posta ölçütü + silme talebi + 3 yıl: 5 yıllık temizlenir, yeni (0 yıl) saklanır ve sayılır
-      const ep = await sc(async () => (await c.query<{ r: Record<string, unknown> }>(`select public.misafir_siparis_anonimlestir('${T1}', null, '  ORTA@golge.invalid ', true, 3, false) as r`)).rows[0].r)
+      const ep = await sc(async () => (await c.query<{ r: Record<string, unknown> }>(`select public.misafir_siparis_anonimlestir('${T1}', null, '  ORTA@golge.invalid ', true, 3, false, 'yonetici-1', 'KVKK-2026-7') as r`)).rows[0].r)
       expect(ep).toMatchObject({ eslesen: 1, anonimlestirilen: 1, saklama_yil: 3 })
       expect(await piiTemiz(orta)).toBe(true)
-      const yeniRapor = await sc(async () => (await c.query<{ r: Record<string, unknown> }>(`select public.misafir_siparis_anonimlestir('${T1}', '${yeni}', null, true, 3, false) as r`)).rows[0].r)
+      expect(await eslikTemiz(orta)).toBe(true)
+      const yeniRapor = await sc(async () => (await c.query<{ r: Record<string, unknown> }>(`select public.misafir_siparis_anonimlestir('${T1}', '${yeni}', null, true, 3, false, 'yonetici-1', 'KVKK-2026-7') as r`)).rows[0].r)
       expect(yeniRapor).toMatchObject({ eslesen: 1, saklama_suresi_dolan: 0, saklanan: 1, anonimlestirilen: 0 })
       expect(await piiTemiz(yeni)).toBe(false)
       // denetim izi var, kişisel veri taşımaz
       const log = (await c.query<{ after: Record<string, unknown>; comment: string }>("select after, comment from public.admin_audit_log where table_name = 'venthub_orders' and action = 'anonymize'")).rows
       expect(log.length).toBe(2)
       expect(JSON.stringify(log)).not.toMatch(/golge\.invalid|Ali Veli|tok-1/)
+      // D6: süre kısaltan çağrının denetim satırı yapanı ve talebi taşır
+      expect(log.some((l) => l.after.yapan === 'yonetici-1' && l.after.talep_id === 'KVKK-2026-7')).toBe(true)
     })
   })
 
   it('ANONIM: misafir_siparis_anonimlestir yalnız service_role (anon ve authenticated EXECUTE yok); oturumlu siparişe dokunmaz', async () => {
     await tx(async () => {
-      const f = "public.misafir_siparis_anonimlestir(uuid, uuid, text, boolean, integer, boolean)"
+      const f = "public.misafir_siparis_anonimlestir(uuid, uuid, text, boolean, integer, boolean, text, text)"
       const acl = (await c.query<{ a: boolean; u: boolean; s: boolean }>(
         `select has_function_privilege('anon', '${f}', 'execute') a, has_function_privilege('authenticated', '${f}', 'execute') u, has_function_privilege('service_role', '${f}', 'execute') s`,
       )).rows[0]
@@ -934,9 +1001,196 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
       })
       expect(h).toBeNull()
       expect(await piiTemiz(eski)).toBe(true)
+      expect(await eslikTemiz(eski)).toBe(true)
       expect(await piiTemiz(yeni)).toBe(false)
-      const yn = (await c.query('select on_bilgi_kopyasi, yasal_onay_kaydi is not null as y from public.venthub_orders where id = $1', [yeni])).rows[0]
+      expect(await eslikTemiz(yeni)).toBe(false)
+      const yn =(await c.query('select on_bilgi_kopyasi, yasal_onay_kaydi is not null as y from public.venthub_orders where id = $1', [yeni])).rows[0]
       expect(yn).toEqual({ on_bilgi_kopyasi: 'Ön bilgi kopyası', y: true })
+    })
+  })
+
+  // ═════════════ TUR 3: O1-O4, D1-D9 ═════════════
+  it('O1: NULL p_dry_run YAZMAZ: misafir işlev 22023, anonymize_user_personal_data 22023; satırlar değişmez; rapordaki dry_run aynı koşuldan', async () => {
+    await tx(async () => {
+      const eski = await yasliSiparis(11)
+      const m = await srCagri(`select public.misafir_siparis_anonimlestir('${T1}', '${eski}', null, false, 10, null) as r`)
+      expect(m.hata?.kod).toBe('22023')
+      expect(await piiTemiz(eski)).toBe(false)
+      const kuru = await srCagri(`select public.misafir_siparis_anonimlestir('${T1}', '${eski}') as r`)
+      expect(kuru.sonuc).toMatchObject({ dry_run: true, anonimlestirilen: 0 })
+      const yaz = await srCagri(`select public.misafir_siparis_anonimlestir('${T1}', '${eski}', null, false, 10, false) as r`)
+      expect(yaz.sonuc).toMatchObject({ dry_run: false, anonimlestirilen: 1 })
+      // oturumlu yol: NULL dry_run eskiden YAZIYORDU (if p_dry_run then return NULL'da düşer)
+      const o = await yasliSiparis(11, { user: KULLANICI, eposta: null })
+      const a = await srCagri(`select public.anonymize_user_personal_data('${KULLANICI}', null, null) as r`)
+      expect(a.hata?.kod).toBe('22023')
+      expect((await c.query('select anonimlestirildi_at from public.venthub_orders where id = $1', [o])).rows[0].anonimlestirildi_at).toBeNull()
+      const k = await srCagri(`select public.anonymize_user_personal_data('${KULLANICI}') as r`)
+      expect(k.sonuc).toMatchObject({ uygulandi: false })
+      expect((await c.query('select anonimlestirildi_at from public.venthub_orders where id = $1', [o])).rows[0].anonimlestirildi_at).toBeNull()
+    })
+  })
+
+  it('O2: seri zincirinde yayında olmayan aile, marka, kategori ya da üst aile varsa vitrin_fiyat satır dönmez ve misafir_siparis_olustur URUN_SATILAMAZ der', async () => {
+    const satirlar = (): Promise<unknown[]> => olarak('service_role', kiraciClaim(T1), async () => (await c.query('select * from public.vitrin_fiyat(array[$1::uuid])', [M2])).rows)
+    const durumYaz = async (tablo: string, id: string, durum: string): Promise<void> => {
+      await c.query('set local session_replication_role = replica')
+      await c.query(`update public.${tablo} set durum = $1 where id = $2`, [durum, id])
+      await c.query('set local session_replication_role = origin')
+    }
+    for (const [tablo, id, durum] of [['katalog_aile', AILE1, 'arsiv'], ['katalog_marka', MARKA1, 'taslak'], ['katalog_kategori', KAT1, 'arsiv']] as const) {
+      await tx(async () => {
+        const sepet = await sepetYaz(c, [K2])
+        expect(await satirlar(), `${tablo} olumlu kontrol`).toHaveLength(1)
+        await durumYaz(tablo, id, durum)
+        expect(await satirlar(), `${tablo} ${durum}`).toHaveLength(0)
+        expect((await dene(c, () => siparisVer(c, sepet)))?.mesaj, `${tablo} ${durum}`).toBe('URUN_SATILAMAZ')
+      })
+    }
+    await tx(async () => {
+      const sepet = await sepetYaz(c, [K2])
+      const UA = U('d9')
+      await c.query('set local session_replication_role = replica')
+      await c.query("insert into public.katalog_ust_aile (id, tenant_id, marka_id, kod, ad, slug_tr, slug_en, durum) values ($1, $2, $3, 'ua-a', 'Ust A', 'ust-a', 'ust-a', 'arsiv')", [UA, T1, MARKA1])
+      await c.query('update public.katalog_aile set ust_aile_id = $1 where id = $2', [UA, AILE1])
+      await c.query('set local session_replication_role = origin')
+      expect(await satirlar(), 'üst aile arşiv').toHaveLength(0)
+      expect((await dene(c, () => siparisVer(c, sepet)))?.mesaj).toBe('URUN_SATILAMAZ')
+      await durumYaz('katalog_ust_aile', UA, 'yayinda')
+      expect(await satirlar(), 'üst aile yayında').toHaveLength(1)
+    })
+  })
+
+  it('O3: STS-86 iç kolonları authenticated için OKUNAMAZ (kolon düzeyi SELECT yok), service_role okur; misafir_sepet hiçbir istemci rolüne açık değil', async () => {
+    const kolonlar = ['misafir', 'misafir_sepet_id', 'kargo_tutari', 'anonimlestirildi_at', 'checkout_form_url', 'form_acildi_at', 'form_kilidi_at', 'form_kilidi_sahibi', 'onceki_odeme_tokenlari', 'on_bilgi_kopyasi', 'yasal_onay_kaydi']
+    for (const k of kolonlar) {
+      const r = (await c.query<{ a: boolean; u: boolean; s: boolean }>(
+        `select has_column_privilege('anon', 'public.venthub_orders', $1, 'select') a, has_column_privilege('authenticated', 'public.venthub_orders', $1, 'select') u,
+                has_column_privilege('service_role', 'public.venthub_orders', $1, 'select') s`,
+        [k],
+      )).rows[0]
+      expect(r, k).toEqual({ a: false, u: false, s: true })
+    }
+    expect((await c.query<{ v: boolean }>("select has_table_privilege('authenticated', 'public.venthub_orders', 'select') v")).rows[0].v).toBe(false)
+    expect((await c.query<{ v: boolean }>("select has_table_privilege('authenticated', 'public.misafir_sepet', 'select') or has_table_privilege('anon', 'public.misafir_sepet', 'select') v")).rows[0].v).toBe(false)
+  })
+
+  it('O4: payment_debug izin listesi: iadenin ihtiyacı (paymentId, itemTransactions, muhasebe toplamları, iade defteri) kalır; kart ve kişi alanları, raw ve belirteçler silinir', async () => {
+    const f = async (j: unknown): Promise<unknown> => (await c.query<{ r: unknown }>('select public.payment_debug_izin_listesi($1::jsonb) as r', [JSON.stringify(j)])).rows[0].r
+    expect(await f(ODEME_KAYDI)).toEqual(ODEME_KAYDI_IZINLI)
+    expect(await f({})).toEqual({})
+    expect(await f({ raw: 'metin', refunds: [] })).toEqual({ refunds: [] })
+    expect(await f({ raw: { itemTransactions: 'x', paymentId: 'p' } })).toEqual({ raw: { paymentId: 'p' } })
+    expect((await c.query<{ r: unknown }>('select public.payment_debug_izin_listesi(null) as r')).rows[0].r).toBeNull()
+    expect(await f([1, 2])).toBeNull()
+    // sipariş kalemleri sırası korunur
+    const sira = (await f({ raw: { itemTransactions: [{ itemId: 'a', cardToken: 'x' }, { itemId: 'b' }, 7] } })) as { raw: { itemTransactions: Array<{ itemId: string }> } }
+    expect(sira.raw.itemTransactions.map((i) => i.itemId)).toEqual(['a', 'b'])
+  })
+
+  it('O4: anonimleştirme payment_token, legal_consents, order_email_events.email_to ve misafir_sepet.istemci_ozeti alanlarını da kimliksizleştirir (iki işlev); payment_debug izin listesine iner', async () => {
+    await tx(async () => {
+      const g = await yasliSiparis(11)
+      expect(await piiTemiz(g)).toBe(false)
+      const s = await srCagri(`select public.misafir_siparis_anonimlestir('${T1}', '${g}', null, false, 10, false) as r`)
+      expect(s.hata).toBeNull()
+      expect(await piiTemiz(g)).toBe(true)
+      expect(await eslikTemiz(g)).toBe(true)
+      const u = await yasliSiparis(11, { user: KULLANICI, eposta: null })
+      const a = await srCagri(`select public.anonymize_user_personal_data('${KULLANICI}', null, false) as r`)
+      expect(a.hata).toBeNull()
+      expect(await piiTemiz(u)).toBe(true)
+      expect(await eslikTemiz(u)).toBe(true)
+    })
+  })
+
+  it('D1: yasal onay kaydı izinli alanlardan yeniden kurulur (iç içe ts, ip, özet, bilinmeyen anahtar düşer); sunucu_zamani DB saati', async () => {
+    await tx(async () => {
+      const id = await sepetYaz(c, [K2])
+      const r = await siparisVer(c, id, {
+        yasal: { onBilgi: { accepted: true, metinSurumu: 'v1', ts: '1999-01-01', evil: '<script>' }, mesafeli: { accepted: 'evet', metinSurumu: 5 }, ts: 'x', baska: 1 },
+      })
+      const k = (await c.query<{ y: Record<string, unknown> }>('select yasal_onay_kaydi y from public.venthub_orders where id = $1', [r.siparis_id])).rows[0].y
+      expect(k.onBilgi).toEqual({ accepted: true, metinSurumu: 'v1' })
+      expect(k.mesafeli).toEqual({ accepted: false })
+      expect(Object.keys(k).sort()).toEqual(['mesafeli', 'onBilgi', 'sunucu_zamani'])
+    })
+  })
+
+  it('D2: kuruşa yuvarlanınca 0 olan net ya da brüt FIYAT_YOK (kayıtlı kalem ve taze fiyat)', async () => {
+    await tx(async () => {
+      const a = await sepetYaz(c, [{ ...K2, net: 0, brut: 0 }])
+      expect((await dene(c, () => siparisVer(c, a)))?.mesaj).toBe('FIYAT_YOK')
+      const b = await sepetYaz(c, [K2])
+      await fiyatGuncelle(M2, 0.004)
+      expect((await dene(c, () => siparisVer(c, b)))?.mesaj).toBe('FIYAT_YOK')
+    })
+  })
+
+  it('D3: p_belirtec_ozeti zorunlu: yanlış ya da NULL özet SEPET_BULUNAMADI; sepet hazir kalır; doğru özetle çalışır', async () => {
+    await tx(async () => {
+      const id = await sepetYaz(c, [K2])
+      expect((await dene(c, () => siparisVer(c, id, { belirtec: 'e'.repeat(64) })))?.mesaj).toBe('SEPET_BULUNAMADI')
+      expect((await dene(c, () => siparisVer(c, id, { belirtec: null })))?.mesaj).toBe('SEPET_BULUNAMADI')
+      expect((await c.query('select durum from public.misafir_sepet where id = $1', [id])).rows[0].durum).toBe('hazir')
+      expect((await siparisVer(c, id)).siparis_id).toBeTruthy()
+    })
+  })
+
+  it('D4: hedef kullanıcının profil kiracısı çağıranın kiracısı değilse anonymize_user_personal_data REDDEDER (forbidden) ve hiçbir şey yazmaz', async () => {
+    await tx(async () => {
+      const o = await yasliSiparis(11, { user: KULLANICI, eposta: null })
+      await c.query('insert into public.user_profiles (id, tenant_id) values ($1, $2)', [KULLANICI, T2])
+      const a = await srCagri(`select public.anonymize_user_personal_data('${KULLANICI}', null, false) as r`)
+      expect(a.hata?.mesaj).toMatch(/^forbidden/)
+      expect((await c.query('select anonimlestirildi_at from public.venthub_orders where id = $1', [o])).rows[0].anonimlestirildi_at).toBeNull()
+    })
+  })
+
+  it('D5: misafir_sepet UNIQUE (tenant_id, id); sipariş bileşik FK (tenant_id, misafir_sepet_id): başka kiracının sepetine bağlanamaz; sepet kilidi kiracı süzgeçli', async () => {
+    await tx(async () => {
+      const u = (await c.query<{ n: string }>("select count(*) n from pg_constraint where conname = 'misafir_sepet_tenant_id_id_uq' and contype = 'u'")).rows[0].n
+      expect(u).toBe('1')
+      const fk = (await c.query<{ d: string }>("select pg_get_constraintdef(oid) d from pg_constraint where conname = 'venthub_orders_misafir_sepet_fk'")).rows[0].d
+      expect(fk).toContain('FOREIGN KEY (tenant_id, misafir_sepet_id)')
+      const id = await sepetYaz(c, [K2])
+      const r = await siparisVer(c, id)
+      const baska = await sepetYaz(c, [K1], { tenant: T2 })
+      const h = await dene(c, () => c.query('update public.venthub_orders set misafir_sepet_id = $1 where id = $2', [baska, r.siparis_id]))
+      expect(h?.kod).toBe('23503')
+      // yanlış kiracıyla çağrı: sepet satırı kilitlenmeden SEPET_BULUNAMADI
+      const id2 = await sepetYaz(c, [K1])
+      expect((await dene(c, () => siparisVer(c, id2, { tenant: T2 })))?.mesaj).toBe('SEPET_BULUNAMADI')
+    })
+  })
+
+  it('D6: süre kısaltan silme talebinde p_yapan ve p_talep_id zorunlu (yoksa 22023); 10 yıllık çağrıda zorunlu değil; denetim satırı ikisini taşır', async () => {
+    await tx(async () => {
+      const eski = await yasliSiparis(11)
+      const eksik = [`'${T1}', '${eski}', null, true, 3, false`, `'${T1}', '${eski}', null, true, 3, false, 'yonetici-1'`, `'${T1}', '${eski}', null, true, 3, false, null, 'KVKK-1'`, `'${T1}', '${eski}', null, true, 3, false, '  ', 'KVKK-1'`]
+      for (const arg of eksik) expect((await srCagri(`select public.misafir_siparis_anonimlestir(${arg}) as r`)).hata?.kod, arg).toBe('22023')
+      expect(await piiTemiz(eski)).toBe(false)
+      const ok = await srCagri(`select public.misafir_siparis_anonimlestir('${T1}', '${eski}', null, true, 10, false) as r`)
+      expect(ok.hata).toBeNull()
+      expect(ok.sonuc).toMatchObject({ anonimlestirilen: 1 })
+    })
+  })
+
+  it('D8: sipariş anlık görüntüsüne yalnız yayinda görsel girer (taslak görsel girmez)', async () => {
+    await tx(async () => {
+      const a = await siparisVer(c, await sepetYaz(c, [K2]))
+      const b = await siparisVer(c, await sepetYaz(c, [K1]))
+      const g = async (sip: unknown): Promise<string | null> =>
+        (await c.query<{ g: string | null }>("select product_snapshot ->> 'gorsel_yol' g from public.venthub_order_items where order_id = $1", [sip])).rows[0].g
+      expect(await g(a.siparis_id)).toBeNull()
+      expect(await g(b.siparis_id)).toBe('https://medya.venthub.com.tr/a1.jpg')
+    })
+  })
+
+  it('D9: son_kullanma en çok created_at + 60 dakika (aynı DB saati); 61 dakika 23514, 59 dakika geçer', async () => {
+    await tx(async () => {
+      expect((await dene(c, () => sepetYaz(c, [K1], { sonKullanma: new Date(Date.now() + 61 * 60_000).toISOString() })))?.kod).toBe('23514')
+      expect(await dene(c, () => sepetYaz(c, [K1], { sonKullanma: new Date(Date.now() + 59 * 60_000).toISOString() }))).toBeNull()
     })
   })
 
@@ -1174,22 +1428,24 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
   })
 
   // ═════════════ temizleme ve zamanlama ═════════════
-  it('temizleme: yalnız hazir ve 24 saat önce dolmuş silinir; kullanildi ve iptal silinmez; sınırlar 22023', async () => {
+  it('temizleme: hazir ve iptal kayıtlar 24 saat önce dolmuşsa silinir (O4: iptal birikmez); kullanildi silinmez, yakın iptal kalır; sınırlar 22023', async () => {
     await tx(async () => {
       const eski = await sepetYaz(c, [K1], { sonKullanma: new Date(Date.now() - 25 * 3600_000).toISOString() })
       const eski2 = await sepetYaz(c, [K1], { sonKullanma: new Date(Date.now() - 26 * 3600_000).toISOString() })
       const yakin = await sepetYaz(c, [K1], { sonKullanma: new Date(Date.now() - 23 * 3600_000).toISOString() })
       const gelecek = await sepetYaz(c, [K1])
       const iptal = await sepetYaz(c, [K1], { sonKullanma: new Date(Date.now() - 30 * 3600_000).toISOString(), durum: 'iptal' })
+      const iptalYakin = await sepetYaz(c, [K1], { sonKullanma: new Date(Date.now() - 23 * 3600_000).toISOString(), durum: 'iptal' })
       const k = await sepetYaz(c, [K2])
       await siparisVer(c, k)
       await c.query("update public.misafir_sepet set son_kullanma = now() - interval '48 hours' where id = $1", [k])
       const r = (await c.query<{ r: { silinen: number; kalan: number; parti_sayisi: number } }>('select public.misafir_sepet_temizle(1, 5) as r')).rows[0].r
-      expect(r).toEqual({ silinen: 2, kalan: 0, parti_sayisi: 2 })
+      expect(r).toEqual({ silinen: 3, kalan: 0, parti_sayisi: 3 })
       const kalan = (await c.query<{ id: string }>('select id from public.misafir_sepet order by id')).rows.map((s) => s.id)
-      expect(kalan.sort()).toEqual([yakin, gelecek, iptal, k].sort())
+      expect(kalan.sort()).toEqual([yakin, gelecek, iptalYakin, k].sort())
       expect(kalan).not.toContain(eski)
       expect(kalan).not.toContain(eski2)
+      expect(kalan).not.toContain(iptal)
       expect((await dene(c, () => c.query('select public.misafir_sepet_temizle(0, 1)')))?.kod).toBe('22023')
       expect((await dene(c, () => c.query('select public.misafir_sepet_temizle(10, 101)')))?.kod).toBe('22023')
     })
@@ -1235,7 +1491,8 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
       expect((await c.query<{ d: string }>("select pg_get_functiondef('public.process_order_stock_reduction(text)'::regprocedure) as d")).rows[0].d).not.toContain('CATALOG_ITEM')
       expect((await c.query<{ v: boolean }>("select has_function_privilege('anon', 'public.process_order_stock_reduction(text)', 'execute') as v")).rows[0].v).toBe(false)
       // KVKK: yeni işlev gider, anonymize eski gövdesine döner (STS-86 kolonlarına değmez), ACL korunur
-      expect((await c.query("select to_regprocedure('public.misafir_siparis_anonimlestir(uuid,uuid,text,boolean,integer,boolean)')::text as t")).rows[0].t).toBeNull()
+      expect((await c.query("select to_regprocedure('public.misafir_siparis_anonimlestir(uuid,uuid,text,boolean,integer,boolean,text,text)')::text as t")).rows[0].t).toBeNull()
+      expect((await c.query("select to_regprocedure('public.payment_debug_izin_listesi(jsonb)')::text as t")).rows[0].t).toBeNull()
       const an = (await c.query<{ d: string }>("select pg_get_functiondef('public.anonymize_user_personal_data(uuid,uuid,boolean)'::regprocedure) as d")).rows[0].d
       expect(an).not.toContain('anonimlestirildi_at')
       expect(an).not.toContain('on_bilgi_kopyasi')
@@ -1255,7 +1512,7 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
       expect(h?.mesaj).toMatch(/STS-86 geri alma DURDU: 1 misafir siparisi var/)
       expect(await say(c, 'select count(*) as n from public.misafir_sepet')).toBe(1)
       expect(await say(c, 'select count(*) as n from public.venthub_orders where misafir')).toBe(1)
-      expect((await c.query("select to_regprocedure('public.misafir_siparis_olustur(uuid,uuid,uuid,text,text,text,jsonb,jsonb,jsonb,text,jsonb,text,text,text)')::text as t")).rows[0].t).not.toBeNull()
+      expect((await c.query("select to_regprocedure('public.misafir_siparis_olustur(uuid,uuid,text,uuid,text,text,text,jsonb,jsonb,jsonb,text,jsonb,text,text,text)')::text as t")).rows[0].t).not.toBeNull()
     })
   })
 
