@@ -1064,6 +1064,35 @@ if (require.main === module) {
     }
   }
 
+  // ARC-443 (OPS kararı B + zorunlu işaret): tek kartlı PR'da "Kanban: <no> (kapatır)" ya da "(sürüyor)" yoksa BİRLEŞTİRMEDEN dur;
+  // kartsız, çok kartlı ve dependabot PR'ı bugünkü davranışta. Gövde okunamazsa kapalı düşer (ölçülemeyen kapı açılmış sayılmaz).
+  if (MERGE) {
+    // Güvenlik taraması (ARC-443): öz-doğrulama yalnız bu betiği master'la eşler; birleştirmeden ÖNCE require edilen kardeş modüller de
+    // master'daki metinle birebir olmalı, yoksa PR dalındaki değiştirilmiş modül kapıyı açtırabilir. Okunamazsa ya da farklıysa KIRMIZI.
+    for (const ortak of ['scripts/board/kart-kapat-otomatik.cjs', 'scripts/board/kart-kapat.cjs']) {
+      let masterOrtak = null
+      let yerelOrtak = null
+      try { masterOrtak = git(['show', 'origin/master:' + ortak]) } catch { /* fail-closed asagida */ }
+      try { yerelOrtak = fs.readFileSync(path.join(__dirname, '..', 'board', path.basename(ortak)), 'utf8').trim() } catch { /* fail-closed */ }
+      if (masterOrtak === null || yerelOrtak === null || masterOrtak.replace(/\r\n/g, '\n') !== yerelOrtak.replace(/\r\n/g, '\n')) {
+        yaz('  KIRMIZI KARDES MODUL (ARC-443): ' + ortak + ' origin/master ile ayni degil ya da okunamadi; ritueli master ile ayni agactan kos (git fetch + dali master uzerine al).')
+        yaz('SONUC: KIRMIZI — --merge verildi ama MERGE YAPILMADI.')
+        process.exit(1)
+      }
+    }
+    let on = null
+    try { on = JSON.parse(gh(['pr', 'view', pr, '--json', 'body,author,headRefName'])) } catch { on = null }
+    let karar = { dur: true, mesaj: 'PR gövdesi okunamadı (gh pr view); kart işareti ölçülemedi.' }
+    if (on) {
+      try { karar = require(path.join(__dirname, '..', 'board', 'kart-kapat-otomatik.cjs')).isaretKapisi(on.body, on.author && on.author.login, on.headRefName) } catch (e) { karar = { dur: true, mesaj: 'işaret kapısı çalışmadı: ' + String(e.message).slice(0, 100) } }
+    }
+    if (karar.dur) {
+      yaz('  KIRMIZI KART ISARETI (ARC-443): ' + karar.mesaj)
+      yaz('SONUC: KIRMIZI — --merge verildi ama MERGE YAPILMADI.')
+      process.exit(1)
+    }
+  }
+
   let pv = null
   let pvHata
   try {
@@ -1253,8 +1282,19 @@ if (require.main === module) {
       // ARC-235: PR birleşince kartı kapatmayı tetikleyen adım yoktu. Satır YALNIZ hatırlatır (otomatik Done yok);
       // ayrı try: bu blok patlarsa "gh pr merge BASARISIZ" demesin, merge zaten yapıldı.
       try {
-        const govde = JSON.parse(gh(['pr', 'view', pr, '--repo', depo, '--json', 'body'])).body
-        for (const s of require(path.join(__dirname, '..', 'board', 'kart-kapat.cjs')).kartKapatSatirlari(pr, govde, depo)) yaz(s)
+        // ARC-443: hatırlatma yetmedi (196 kart birleşmiş PR'la açık kaldı); tek kartlı PR'ın kartı burada KAPANIR.
+        // Ayrı süreç + zaman aşımı: Kanban sunucusu takılırsa birleşme çıktısı bozulmaz; patlarsa eski hatırlatma satırına düşer.
+        let otomatik = ''
+        try {
+          otomatik = execFileSync(process.execPath, [path.join(__dirname, '..', 'board', 'kart-kapat-otomatik.cjs'), pr, depo],
+            { encoding: 'utf8', timeout: 150000, cwd: AGAC, windowsHide: true })
+        } catch { otomatik = '' }
+        if (otomatik.trim()) {
+          for (const s of otomatik.trim().split('\n')) yaz(s)
+        } else {
+          const govde = JSON.parse(gh(['pr', 'view', pr, '--repo', depo, '--json', 'body'])).body
+          for (const s of require(path.join(__dirname, '..', 'board', 'kart-kapat.cjs')).kartKapatSatirlari(pr, govde, depo)) yaz(s)
+        }
       } catch (e) {
         yaz('KART KAPAT: OLCEMEDI — ' + String(e.message).split('\n')[0].slice(0, 120) + ' (PR govdesindeki Kanban: satirina elle bak)')
       }
