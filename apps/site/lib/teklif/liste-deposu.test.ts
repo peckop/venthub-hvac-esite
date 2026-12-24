@@ -35,6 +35,44 @@ describe('listeDeposu', () => {
     expect(depo.adet('yok')).toBe(0)
   })
 
+  it('topluEkle: yeni satırı adetle ekler, var olanın adedine EKLER (üstüne yazmaz), kodsuz öğeyi atlar, aynı kodu toplar ve kaydı korur', () => {
+    const depo = listeDeposu()
+    depo.ekle(fan) // VRT-1 adet 1
+    const sayi = depo.topluEkle([
+      { ...fan, adet: 3 },
+      { sku: 'VRT-2', adlar: { tr: 'Menfez', en: null }, adet: 2 },
+      { sku: 'VRT-2', adlar: { tr: 'Menfez', en: null }, adet: 4 },
+      { sku: '', adlar: { tr: 'Kodsuz', en: null }, adet: 9 },
+    ])
+    expect(sayi).toBe(2)
+    expect(depo.al().map((k) => [k.sku, k.adet])).toEqual([
+      ['VRT-1', 4],
+      ['VRT-2', 6],
+    ])
+    expect(depo.al()[0]?.foto).toBe('/f.webp')
+  })
+
+  it('topluEkle: adet en az 1 ve en çok 999 (yazma tavanı; bozuk adet 1 sayılır); geçerli öğe yoksa 0 döner ve depoya DOKUNMAZ', () => {
+    const depo = listeDeposu()
+    depo.topluEkle([{ sku: 'A', adlar: { tr: null, en: null }, adet: 0 }, { sku: 'B', adlar: { tr: null, en: null }, adet: 99999 }, { sku: 'C', adlar: { tr: null, en: null }, adet: Number.NaN }])
+    expect(depo.al().map((k) => [k.sku, k.adet])).toEqual([['A', 1], ['B', 999], ['C', 1]])
+    localStorage.clear()
+    const yaz = vi.spyOn(Storage.prototype, 'setItem')
+    expect(depo.topluEkle([])).toBe(0)
+    expect(depo.topluEkle([{ sku: '', adlar: { tr: null, en: null }, adet: 2 }])).toBe(0)
+    expect(yaz).not.toHaveBeenCalled()
+    yaz.mockRestore()
+  })
+
+  it('topluEkle: tek yazım, tek bildirim (yarım liste kalmaz)', () => {
+    const depo = listeDeposu()
+    const dinleyen = vi.fn()
+    const birak = depo.abone(dinleyen)
+    depo.topluEkle([{ sku: 'A', adlar: { tr: null, en: null }, adet: 1 }, { sku: 'B', adlar: { tr: null, en: null }, adet: 1 }])
+    expect(dinleyen).toHaveBeenCalledTimes(1)
+    birak()
+  })
+
   it('adet en az 1 tam sayıdır', () => {
     const depo = listeDeposu()
     depo.ekle(fan)
