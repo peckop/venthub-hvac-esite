@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   anahtarFarki,
@@ -45,11 +45,18 @@ const KUPONLAR: Record<string, KuponSatiri> = {
   },
 }
 
+/** Hız limiti RPC taklidi: normal / `allowed:false` / 200 + boş dizi (STS-60). RPC'ye giden `p_key`ler kaydedilir (STS-59). */
+let rpcModu: 'ok' | 'ret' | 'bos' = 'ok'
+let rpcAnahtarlari: string[] = []
+
 /** PostgREST + hız limiti RPC taklidi. Yalnız apply-coupon'un çağırdığı iki adres cevaplanır. */
 async function sahteFetch(girdi: RequestInfo | URL, secenek?: RequestInit): Promise<Response> {
   const url = new URL(typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url)
   if (url.pathname.endsWith('/rpc/bump_rate_limit')) {
-    return Response.json([{ allowed: true, remaining: 59, reset_at: new Date(Date.now() + 60_000).toISOString() }])
+    rpcAnahtarlari.push((JSON.parse(String(secenek?.body)) as { p_key: string }).p_key)
+    if (rpcModu === 'bos') return Response.json([])
+    const reset_at = new Date(Date.now() + 60_000).toISOString()
+    return Response.json([rpcModu === 'ret' ? { allowed: false, remaining: 0, reset_at } : { allowed: true, remaining: 59, reset_at }])
   }
   if (url.pathname.endsWith('/rest/v1/coupons')) {
     const kod = (url.searchParams.get('code') ?? '').replace(/^eq\./, '')
@@ -68,7 +75,7 @@ async function sahteFetch(girdi: RequestInfo | URL, secenek?: RequestInit): Prom
 
 /**
  * Edge kaynağını geçici dizine yazar; yalnız İKİ içe aktarma belirteci yerel dosyaya çevrilir
- * (esm.sh supabase-js → depodaki paket, `../_shared/rate_limit.ts` → depodaki dosya). Gövde
+ * (esm.sh supabase-js → depodaki paket, `../_shared/rate_limit.ts` ve `../_shared/istemci_ip.ts` → depodaki dosya). Gövde
  * BAYT BAYT aynıdır. Niçin kopya: dinamik içe aktarmada vitest dönüşümü devreye girmiyor, modül
  * Node'a (tip ayıklamalı yerel TS) gidiyor ve https belirtecini çözemiyor — ilk yazışta ölçüldü.
  */
@@ -76,9 +83,11 @@ function nodeKopyasi(ad: string, metin: string): string {
   if (!tmp) tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kupon-sozlesme-'))
   const supabaseJs = pathToFileURL(createRequire(path.join(KOK, 'package.json')).resolve('@supabase/supabase-js')).href
   const rateLimit = pathToFileURL(path.join(KOK, 'supabase/functions/_shared/rate_limit.ts')).href
+  const istemciIp = pathToFileURL(path.join(KOK, 'supabase/functions/_shared/istemci_ip.ts')).href
   const cevrilmis = metin
     .replace(/'https:\/\/esm\.sh\/@supabase\/supabase-js@[\d.]+'/, `'${supabaseJs}'`)
     .replace("'../_shared/rate_limit.ts'", `'${rateLimit}'`)
+    .replace("'../_shared/istemci_ip.ts'", `'${istemciIp}'`)
   if (cevrilmis.includes('esm.sh') || cevrilmis.includes("'../_shared/")) {
     throw new Error('apply-coupon yeni bir uzak/göreli içe aktarma eklemiş: nodeKopyasi güncellenmeli')
   }
@@ -103,15 +112,15 @@ async function isleyiciYukle(dosya: string): Promise<Isleyici> {
   return yakalanan
 }
 
-const istek = (govde: unknown) =>
+const istek = (govde: unknown, ekBasliklar: Record<string, string> = {}) =>
   new Request('https://ornek.supabase.co/functions/v1/apply-coupon', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', origin: 'https://venthub.com.tr' },
+    headers: { 'content-type': 'application/json', origin: 'https://venthub.com.tr', ...ekBasliklar },
     body: JSON.stringify(govde),
   })
 
-async function sor(isleyici: Isleyici, govde: unknown) {
-  const r = await isleyici(istek(govde))
+async function sor(isleyici: Isleyici, govde: unknown, ekBasliklar: Record<string, string> = {}) {
+  const r = await isleyici(istek(govde, ekBasliklar))
   return { durum: r.status, govde: (await r.json()) as Record<string, unknown> }
 }
 
@@ -171,6 +180,51 @@ describe('INV-SOZLESME-KUPON-1 · apply-coupon davranışı ortak şemaya uyar',
 
   it('Edge kaynağındaki her red sebebi ve altyapı hatası şemada, şemadaki her değer kaynakta', () => {
     expect(edgeStatikFarklar(EDGE)).toEqual({ redSebepleri: TEMIZ, altyapiHatalari: TEMIZ, okunanGovde: TEMIZ, yanitTipi: TEMIZ })
+  })
+})
+
+describe('INV-SOZLESME-KUPON-3 · hız sınırı kolu (STS-59/60)', () => {
+  beforeEach(() => {
+    rpcModu = 'ok'
+    rpcAnahtarlari = []
+  })
+  afterEach(() => {
+    rpcModu = 'ok'
+    vi.restoreAllMocks()
+  })
+
+  it('allowed:false: 429 rate_limited, kupon sorgusuna geçilmez', async () => {
+    rpcModu = 'ret'
+    const { durum, govde } = await sor(gercek, { code: 'YUZDE10', subtotal: 1000 })
+    expect(durum).toBe(429)
+    expect(govde).toEqual({ error: 'rate_limited' })
+  })
+
+  it('RPC 200 + boş dizi: sayaç ölçülemedi, kayıt DÜŞER (konsola yazılır), istek geçer (fail-open, bilinen politika)', async () => {
+    rpcModu = 'bos'
+    const hata = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { durum, govde } = await sor(gercek, { code: 'YUZDE10', subtotal: 1000 })
+    expect(durum).toBe(200)
+    expect(govde.valid).toBe(true)
+    expect(hata.mock.calls.some((c) => String(c[0]).includes('rate_limit'))).toBe(true)
+  })
+
+  it('p_key istemcinin yazabildiği başlıklardan bağımsız: cf sabitken x-real-ip ve XFF ilk öğesi değişse de AYNI', async () => {
+    const anahtar = async (ek: Record<string, string>) => {
+      rpcAnahtarlari = []
+      await sor(gercek, { code: 'YUZDE10', subtotal: 1000 }, ek)
+      return rpcAnahtarlari[0]
+    }
+    const taban = await anahtar({ 'cf-connecting-ip': '203.0.113.7' })
+    expect(taban).toBe('coupon:203.0.113.7')
+    expect(await anahtar({ 'cf-connecting-ip': '203.0.113.7', 'x-real-ip': '9.9.9.9' })).toBe(taban)
+    expect(await anahtar({ 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '8.8.8.8, 7.7.7.7' })).toBe(taban)
+    // cf yokken XFF SON öğe esas; sahte ilk öğe etkisiz
+    const a = await anahtar({ 'x-forwarded-for': '1.1.1.1, 192.0.2.9', 'x-real-ip': '5.5.5.5' })
+    expect(a).toBe('coupon:192.0.2.9')
+    expect(await anahtar({ 'x-forwarded-for': '2.2.2.2, 192.0.2.9' })).toBe(a)
+    // IPv6: aynı /64 aynı kova
+    expect(await anahtar({ 'cf-connecting-ip': '2001:db8:1:2::1' })).toBe(await anahtar({ 'cf-connecting-ip': '2001:db8:1:2:ffff::9' }))
   })
 })
 

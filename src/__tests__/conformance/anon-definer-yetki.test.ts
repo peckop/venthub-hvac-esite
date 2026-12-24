@@ -251,6 +251,21 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
       }
     })
 
+    // ALT-435 M2: panel ürün yazma sarmalayıcıları DEFINER'dır; kapı (katalog_yetki_coz) içeridedir, dış yüz public + anon KAPALI.
+    it('⭐katalog_urun_ekle / katalog_urun_guncelle: DEFINER; public + anon + service_role KAPALI; authenticated AÇIK', () => {
+      const M2: Array<[string, string[]]> = [
+        ['katalog_urun_ekle', ['uuid', 'jsonb']],
+        ['katalog_urun_guncelle', ['uuid', 'uuid', 'jsonb', 'text']],
+      ]
+      for (const [fonk, imza] of M2) {
+        expect(sonKip(zincir, fonk), `${fonk} tanimi zincirde yok ya da DEFINER degil`).toBe('definer')
+        for (const rol of ['public', 'anon', 'service_role']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — panel yazimi`).toBe(true)
+        }
+        expect(sonHalKapali(zincir, fonk, 'authenticated', imza), `${fonk} authenticated icin KAPANMIS`).toBe(false)
+      }
+    })
+
     it('⭐iç fonksiyonlar: public, anon, authenticated, service_role için son hâl KAPALI', () => {
       for (const [fonk, imza] of ICERIDEKILER) {
         expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} tanimi zincirde yok — okuyucu kor`).toBeGreaterThan(0)

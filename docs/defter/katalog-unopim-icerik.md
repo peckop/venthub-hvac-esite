@@ -15,7 +15,7 @@ Eski ölçüm ve işlem tarihçesi: `docs/olcum/pim-unopim.md` ("Ölçüm 2026-1
 
 ## 1 Ne yaptık
 
-<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:katalog-unopim-icerik etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs katalog-unopim-icerik --yaz · Üretildi: 2026-11-10 -->
+<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:katalog-unopim-icerik etiketi), elle düzenleme; node scripts/hijyen/defter-uret.cjs --bolum kartlari katalog-unopim-icerik --yaz · Üretildi: 2026-11-10 -->
 | Kapanış | Kart | İş | Sahip |
 |---|---|---|---|
 | 2026-11-10 | KTL-91 | OPS emri (yeni site geçiş defteri A3): görselsiz 5 ürüne resmî kaynaktan görsel… | KATALOG |
@@ -376,7 +376,7 @@ Durumlar: **EŞİT** (açık fark, açılmamış model ve boş alan yok; yeniden
 
 ## 3 Sırada ve yapılabilecekler
 
-<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:katalog-unopim-icerik etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs katalog-unopim-icerik --yaz · Üretildi: 2026-11-10 -->
+<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:katalog-unopim-icerik etiketi), elle düzenleme; node scripts/hijyen/defter-uret.cjs --bolum kartlari katalog-unopim-icerik --yaz · Üretildi: 2026-11-10 -->
 | Kart | İş | Durum | Sahip |
 |---|---|---|---|
 | (etiketli açık kart yok) | | | |
