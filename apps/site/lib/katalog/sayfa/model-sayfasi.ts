@@ -486,6 +486,8 @@ function teknikSatiri(o: CozulenOzellik, yerel: string, etiketler: ModelEtiketle
     if (faz === 1) return { ad: o.etiket, v: etiketler.fazAdlari.mono }
     if (faz === 3) return { ad: o.etiket, v: etiketler.fazAdlari.tri }
   }
+  // Teknik özellikler tablosu (Tasarım 24 Aralık, prototip değeri): faz "1~" / "3~" yazılır, ham "1" / "3" değil.
+  if (etiketler.fazAdlari === undefined && o.anahtar === 'phase' && (Number(o.deger) === 1 || Number(o.deger) === 3)) return { ad: o.etiket, v: `${Number(o.deger)}~` }
   if (etiketler.capOnEki !== undefined && o.anahtar === 'diameter_mm' && typeof o.deger === 'number' && v !== null) v = `${etiketler.capOnEki}${v}`
   if (v === null || v === '') return null
   const birim = (o.birim?.trim() ?? '') !== '' ? (o.birim ?? '').trim() : typeof o.deger === 'number' ? sonektenBirim(o.anahtar) : ''
