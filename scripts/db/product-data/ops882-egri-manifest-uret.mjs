@@ -14,7 +14,7 @@ import { modelHukmu, tabloDegerleri, unoEgrisi } from './ops882-egri-kurallar.mj
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
-const TABLO_ALANLARI = ['max_delivery_m3h', 'max_static_pressure_pa', 'max_pressure_pa', 'max_total_pressure_pa', 'nominal_delivery_m3h', 'nominal_static_pressure_pa']
+const TABLO_ALANLARI = ['max_delivery_m3h', 'max_static_pressure_pa', 'max_pressure_pa', 'max_total_pressure_pa', 'nominal_delivery_m3h', 'nominal_static_pressure_pa', 'rpm_max']
 
 function arg(ad) {
   const i = process.argv.indexOf(`--${ad}`)

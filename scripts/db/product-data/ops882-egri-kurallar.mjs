@@ -66,6 +66,23 @@ export function unoEgrisi(ham) {
   } catch { return null }
 }
 
+export const KESIK_UC_ESIK = 0.02
+
+/**
+ * ADLI İSTİSNA (OPS kararı, 24 Aralık, #3590): serbest üfleme debisi tablodan %5'ten fazla ayrışan eğri yine de yazılabilir, yalnız şu şartlar birlikteyse:
+ * (1) eğri etiketindeki devir (d/dk) tablodaki en yüksek devirle (`rpm_max`) aynı, (2) tablonun nominal noktasında (debi, statik basınç) eğri ≤%2 sapar
+ * (doğrusal ara değer, nominal debi eğri aralığında), (3) eğri olduğu yerde biter: uca nokta eklenmez, uzatılmaz.
+ * Genel ≤%5 eşiği GEVŞEMEZ; en yüksek basınç ve diğer denetimler aynen geçerlidir.
+ */
+export function kesikUcIstisnasi(egri, tam, teknik, t) {
+  const devir = Number(/(\d{3,4})\s*d\/dk/i.exec(egri?.tr ?? '')?.[1])
+  const tablo = Number(teknik?.rpm_max)
+  if (!(devir > 0) || !(tablo > 0) || devir !== tablo) return false
+  if (!pozitif(t.nomQ) || !pozitif(t.nomP)) return false
+  const p = arayaDeger(tam, t.nomQ)
+  return p !== null && sapma(p, t.nomP) <= KESIK_UC_ESIK
+}
+
 /**
  * Tek modelin hükmü: { karar: 'yaz'|'yazma', sebep, notlar[], tamHiz }.
  * `egriler`: [{ tr, en, pq }] prototip sırasıyla; `teknik`: canlı model teknik alanı; `uno`: UnoPIM pq_curve (ya da null).
@@ -90,7 +107,9 @@ export function modelHukmu(egriler, teknik, uno) {
   let karsilastirildi = false
   if (pozitif(t.maxQ)) {
     karsilastirildi = true
-    if (sapma(qn, t.maxQ) > ESIK) return yazma(`serbest üfleme debisi tabloyla uyuşmuyor (eğri ${qn}, tablo ${t.maxQ} m³/h, %${(sapma(qn, t.maxQ) * 100).toFixed(1)})`)
+    if (sapma(qn, t.maxQ) > ESIK && kesikUcIstisnasi(egriler[ix], tam, teknik, t)) {
+      notlar.push(`kesik uç istisnası: eğri ucu ${qn}, tablo ${t.maxQ} m³/h; devir tabloyla aynı, nominalde sapma ≤%2`)
+    } else if (sapma(qn, t.maxQ) > ESIK) return yazma(`serbest üfleme debisi tabloyla uyuşmuyor (eğri ${qn}, tablo ${t.maxQ} m³/h, %${(sapma(qn, t.maxQ) * 100).toFixed(1)})`)
     if (pozitif(t.maxP)) {
       if (sapma(p0, t.maxP) > ESIK) return yazma(`en yüksek basınç tabloyla uyuşmuyor (eğri ${p0}, tablo ${t.maxP} Pa, %${(sapma(p0, t.maxP) * 100).toFixed(1)})`)
     } else notlar.push('basınç kıyaslanamadı (tabloda en çok basınç yok)')

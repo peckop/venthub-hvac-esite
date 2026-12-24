@@ -7,7 +7,7 @@
  * (eğri tablo değeriyle ve UnoPIM ile sınanmıştır: ops882-egri-kurallar.mjs); canlı tablo değeri sınamadan farklıysa yazım durur.
  * Geri alma: eklenen satırlar durum 'arsiv' yapılır (satır silinmez).
  * OPS-ONAY-NO: 882
- * OPS-ONAY-MANIFEST-SHA256: fe98a79492c4e5bda09b0dd3a7d29b4361b87f4d3e20698cbb74694ed5a6ca9f
+ * OPS-ONAY-MANIFEST-SHA256: 1dba7f59c7fbca51e1639e0f4242bebe15eb8fe7a89d8b1e0ab4e3da99048289
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ops882-egri-yaz.mjs --cikti <dizin> [yazım | geri alma bayrağı] [--beklenen-ozet <sha256>]

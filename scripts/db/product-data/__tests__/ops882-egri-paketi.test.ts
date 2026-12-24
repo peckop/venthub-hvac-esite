@@ -40,6 +40,20 @@ describe('ops882 hüküm kuralları', () => {
     expect(modelHukmu([e(pq)], { max_delivery_m3h: 1000 }, JSON.stringify(egri(1500, 200))).karar).toBe('yazma')
     expect(modelHukmu([e(pq)], {}, JSON.stringify(pq)).karar).toBe('yaz')
   })
+  it('kesik uç istisnası: devir aynı ve nominalde ≤%2 ise debi farkı affedilir; diğer şartlarda genel %5 aynen kalır', () => {
+    const pq = egri(1070, 200)
+    const etiket = (d: number) => e(pq, `${d} d/dk (AS 50 Hz)`, `${d} rpm (AS 50 Hz)`)
+    const nom = Math.round(arayaDeger(pq, 500))
+    const t = { max_delivery_m3h: 1000, max_static_pressure_pa: 200, nominal_delivery_m3h: 500, nominal_static_pressure_pa: nom, rpm_max: 2870 }
+    const h = modelHukmu([etiket(2870)], t, null)
+    expect(h.karar).toBe('yaz')
+    expect(h.notlar.join()).toMatch(/kesik uç istisnası/)
+    expect(modelHukmu([etiket(1450)], t, null).karar).toBe('yazma') // devir tablodakiyle aynı değil
+    expect(modelHukmu([etiket(2870)], { ...t, nominal_static_pressure_pa: Math.round(nom * 1.03) }, null).karar).toBe('yazma') // nominalde %3
+    expect(modelHukmu([etiket(2870)], { ...t, max_static_pressure_pa: 300 }, null).karar).toBe('yazma') // en yüksek basınç denetimi sürer
+    expect(modelHukmu([etiket(2870)], { ...t, max_delivery_m3h: 1000, rpm_max: undefined }, null).karar).toBe('yazma')
+    expect(modelHukmu([e(egri(1070, 200))], { max_delivery_m3h: 1000, max_static_pressure_pa: 200 }, null).karar).toBe('yazma') // istisna olmadan %7
+  })
   it('eğri biçimi: kısa ve azalmayan q reddedilir', () => {
     expect(egriBicimiHatalari([[1, 1]]).length).toBe(1)
     expect(egriBicimiHatalari([[1, 5], [1, 4], [2, 3], [3, 2], [4, 2], [5, 1], [6, 1], [7, 0]]).join()).toMatch(/q artmıyor/)

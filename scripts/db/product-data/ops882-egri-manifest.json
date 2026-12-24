@@ -11,7 +11,8 @@
    "anahtar": "16278",
    "tablo": {
     "max_delivery_m3h": 500,
-    "max_pressure_pa": 564
+    "max_pressure_pa": 564,
+    "rpm_max": 3280
    },
    "uno": [
     [
@@ -318,7 +319,8 @@
    "anahtar": "16258",
    "tablo": {
     "max_delivery_m3h": 840,
-    "max_pressure_pa": 1010
+    "max_pressure_pa": 1010,
+    "rpm_max": 3220
    },
    "uno": [
     [
@@ -626,7 +628,8 @@
    "tablo": {
     "max_delivery_m3h": 500,
     "nominal_delivery_m3h": 346,
-    "nominal_static_pressure_pa": 652
+    "nominal_static_pressure_pa": 652,
+    "rpm_max": 2870
    },
    "uno": null,
    "notlar": [
@@ -748,7 +751,8 @@
    "tablo": {
     "max_delivery_m3h": 500,
     "nominal_delivery_m3h": 346,
-    "nominal_static_pressure_pa": 652
+    "nominal_static_pressure_pa": 652,
+    "rpm_max": 2870
    },
    "uno": null,
    "notlar": [
@@ -869,7 +873,8 @@
    "anahtar": "61183003",
    "tablo": {
     "nominal_delivery_m3h": 3073,
-    "nominal_static_pressure_pa": 3227
+    "nominal_static_pressure_pa": 3227,
+    "rpm_max": 2870
    },
    "uno": null,
    "notlar": [
@@ -989,7 +994,8 @@
    "anahtar": "16259",
    "tablo": {
     "max_delivery_m3h": 985,
-    "max_pressure_pa": 1040
+    "max_pressure_pa": 1040,
+    "rpm_max": 3250
    },
    "uno": [
     [
@@ -1296,7 +1302,8 @@
    "anahtar": "61183000",
    "tablo": {
     "nominal_delivery_m3h": 3073,
-    "nominal_static_pressure_pa": 3227
+    "nominal_static_pressure_pa": 3227,
+    "rpm_max": 2870
    },
    "uno": null,
    "notlar": [
@@ -1416,7 +1423,8 @@
    "anahtar": "16281",
    "tablo": {
     "max_delivery_m3h": 1210,
-    "max_pressure_pa": 1030
+    "max_pressure_pa": 1030,
+    "rpm_max": 3380
    },
    "uno": [
     [
@@ -1724,7 +1732,8 @@
    "tablo": {
     "max_delivery_m3h": 500,
     "nominal_delivery_m3h": 346,
-    "nominal_static_pressure_pa": 652
+    "nominal_static_pressure_pa": 652,
+    "rpm_max": 2870
    },
    "uno": null,
    "notlar": [
@@ -1845,7 +1854,8 @@
    "anahtar": "16277",
    "tablo": {
     "max_delivery_m3h": 350,
-    "max_pressure_pa": 589
+    "max_pressure_pa": 589,
+    "rpm_max": 3335
    },
    "uno": [
     [
