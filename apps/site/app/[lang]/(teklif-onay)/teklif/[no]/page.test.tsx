@@ -225,6 +225,26 @@ describe('STS-84: önizleme örneği (?ornek=1), yalnız canlı olmayan yayında
     await expect(TeklifOnayRotasi(ozellikler('de', 'TK20260002', ornekSorgu))).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
+  it('STS-92: örnek sayfada A4 belge önizlemesi (sağ sütun, karar kutusunun üstünde) gerçek örnek verisiyle çizilir; TR ve EN', async () => {
+    vi.stubEnv('VENTHUB_YAYIN', '')
+    for (const [lang, ad, genel] of [['tr', 'Teklif belgesi', '14.976,58'], ['en', 'Quotation document', '14,976.58']] as const) {
+      render(await TeklifOnayRotasi(ozellikler(lang, 'TK20260002', ornekSorgu)))
+      const onizleme = document.querySelector('[data-belge-onizleme]') as HTMLElement
+      expect(onizleme.getAttribute('aria-label')).toBe(ad)
+      expect(onizleme.querySelector('.vh-bc-onizle')).not.toBeNull()
+      expect(onizleme.querySelector('iframe')).toBeNull()
+      expect(onizleme.textContent).toContain(genel)
+      cleanup()
+    }
+  })
+
+  it('STS-92: bulunan (sahte sağlayıcı) teklifte de belge önizlemesi var', async () => {
+    durum.gercekOku = false
+    durum.sonuc = { tur: 'bulundu', gorunum: ORNEK } satisfies TeklifOkumaSonucu
+    render(await TeklifOnayRotasi(ozellikler('tr')))
+    expect(document.querySelector('[data-belge-onizleme] .vh-bc-onizle')).not.toBeNull()
+  })
+
   it('sayfa her durumda noindex (meta robots)', async () => {
     const meta = await generateMetadata({ params: Promise.resolve({ lang: 'tr', no: 'TK20260002' }) })
     expect(meta.robots).toEqual({ index: false, follow: false })

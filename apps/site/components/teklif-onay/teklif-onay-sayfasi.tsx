@@ -1,12 +1,16 @@
 import { Fragment } from 'react'
+import { BelgeOnizle } from '@/components/ds/belge/BelgeOnizle'
+import type { BelgeMetni } from '@/components/ds/belge/metin'
 import { SecimKaydi } from '@/components/ds/product/SecimKaydi'
 import type { Dil } from '@/lib/dil'
 import { ONAY_UCLARI_ACIK } from '@/lib/teklif/gonderim'
 import { iskontoYaz, miktarYaz, paraYaz, tarihYaz } from '@/lib/teklif/onay/bicim'
 import type { TeklifOnayEylemleri } from '@/lib/teklif/onay/eylemler'
 import { KOSUL_ANAHTARLARI, kararDurumu, secimKaydiCoz, type KosulAnahtari, type TeklifOnayGorunumu } from '@/lib/teklif/onay/gorunum'
+import { teklifBelgeVerisi } from './belge-esle'
 import { KararKutusu } from './karar-kutusu'
 import { teklifOnayMetni, type TeklifOnayMetni } from './metin'
+import '@/styles/belge-cikti.css'
 import './teklif-onay.css'
 
 /**
@@ -14,10 +18,10 @@ import './teklif-onay.css'
  * alır, kalem tablosunu, toplamları, koşulları ve sorumluyu çizer; yalnız etkileşimli sağ sütun (`KararKutusu`) istemcidir.
  * Bu dosya `@/i18n`'i içe almaz: metin `metin` prop'undan gelir (sayfa `teklifOnayMetniDilden` ile hazırlar).
  *
- * Yerleşim (TO-9): sol sütun özet, kalemler, toplamlar, koşullar; sağ sütun ÜSTTEN başlar, içinde karar kutusu ve altında sorumlu kutusu TEK yapışkan
- * sarmalayıcıda (üstten 24; prototipteki sağ aside, Tasarım kararı 22 Aralık).
+ * Yerleşim (TO-9): sol sütun özet, kalemler, toplamlar, koşullar; sağ sütun ÜSTTEN başlar, içinde A4 belge önizlemesi (STS-92; prototipte iframe 80vh,
+ * burada `BelgeOnizle` doğrudan gömülü), altında karar kutusu ve sorumlu kutusu TEK yapışkan sarmalayıcıda (üstten 24; prototipteki sağ aside, Tasarım kararı 22 Aralık).
  * 375'te tek sütundur: DOM sırası sol sonra sağdır, yani karar kutusu kalemlerden SONRA gelir. Portal başlığı site menüsü değildir
- * (TO-1); sayfa içi bir çubuktur ve `main` içinde durur (ikinci bir sayfa başlığı ana işaretçisi doğurmaz). Alt bilgi kabuğundur (TO-26).
+ * (TO-1); sayfa içi bir çubuktur ve `main` içinde durur (ikinci bir sayfa başlığı ana işaretçisi doğurmaz). Alt bilgi yoktur: sayfa kendi rota grubundadır (`app/[lang]/(teklif-onay)`), site kabuğu (menü, şerit, alt bilgi) çizilmez; çerez bandı grubun düzenindedir (STS-92, TO-26).
  *
  * ⛔ UÇLAR YOK: `ucAcik` varsayılanı `ONAY_UCLARI_ACIK`tır (kapalı). Sayfa `eylemler` vermez; düğmeler "Gönderim henüz açık değil" der.
  * Müşteri modeli maliyet, kâr, alış ve iç not taşımaz (tipte yok): bu dosya modelin dışından alan okumaz (TO-5).
@@ -32,6 +36,8 @@ export interface TeklifOnaySayfasiProps {
   satisKipiAcik: boolean
   ucAcik?: boolean | undefined
   eylemler?: TeklifOnayEylemleri | undefined
+  /** A4 belge önizlemesinin metni (sayfa `belgeMetniDilden` ile hazırlar). Verilmezse önizleme alanı "Henüz açık değil" der. */
+  belgeMetin?: BelgeMetni | undefined
   adresler: { onBilgi: string | null; mesafeli: string | null }
 }
 
@@ -64,7 +70,7 @@ function numara(ham: string | null): { rakam: string; arti: boolean } | null {
 
 const EPOSTA = /^[^\s@?&#]+@[^\s@?&#]+$/
 
-export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik, ucAcik = ONAY_UCLARI_ACIK, eylemler, adresler }: TeklifOnaySayfasiProps) {
+export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik, ucAcik = ONAY_UCLARI_ACIK, eylemler, belgeMetin, adresler }: TeklifOnaySayfasiProps) {
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => teklifOnayMetni(metin, anahtar, degerler)
   const dsDil = dil === 'en' ? 'EN' : 'TR'
   const para = (tutar: number) => paraYaz(tutar, g.para)
@@ -105,6 +111,9 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
       disarida: true,
     },
   ]
+
+  // A4 belge (sürüm 3). Metin verilmemişse ya da sayılar ekrandaki toplamla tutmuyorsa belge ÇİZİLMEZ (`belge-esle.ts`).
+  const belge = belgeMetin === undefined ? null : teklifBelgeVerisi(g, (k) => M(KOSUL_ETIKETLERI[k]))
 
   const hucre = (etiket: string, deger: string, uyari = false) => (
     <div data-ozet-hucre="" {...(uyari ? { 'data-uyari': '' } : {})}>
@@ -221,6 +230,21 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
           <div className="to-sag" data-sag-sutun="">
             {/* TO-9: karar kutusu ve altındaki sorumlu kutusu TEK yapışkan sarmalayıcıda (üstten 24); sağ sütun üstten başlar. */}
             <div data-sag-yapiskan="" style={{ position: 'sticky', top: 'var(--bosluk-24)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+            {/* STS-92: A4 belge önizlemesi karar kutusunun ÜSTÜNDE, aynı sağ sütunda (prototip: iframe 80vh; burada doğrudan gömülü, iframe yok). */}
+            <section
+              data-belge-onizleme=""
+              aria-label={M('mo.belge')}
+              tabIndex={0}
+              className="to-kutu to-belge"
+            >
+              {belge !== null && belgeMetin !== undefined ? (
+                <BelgeOnizle metin={belgeMetin} dil={dil} tur="teklif" veri={belge} />
+              ) : (
+                <p data-belge-yok="" className="to-not" style={{ margin: 0, padding: 'var(--bosluk-16)' }}>
+                  {M('pu.henuz-acik-degil')}
+                </p>
+              )}
+            </section>
             <KararKutusu
               metin={metin}
               dil={dil}

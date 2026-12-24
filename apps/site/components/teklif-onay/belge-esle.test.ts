@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import { belgeToplami } from '@/components/ds/belge/hesap'
+import { teklifBelgeVerisi } from './belge-esle'
+import { ORNEK } from './teklif-onay.fikstur'
+
+/**
+ * STS-92 (FARK 1): müşteri görünüm modeli → A4 belge verisi (`TeklifVeri`, sürüm 3). Belge ekrandaki sayılarla AYNI olmak zorundadır:
+ * müşteri iki ayrı toplam görmez. Tutarlar bağımsız kaynaktan (fikstürün elle hesaplanmış genel toplamı) denetlenir.
+ */
+const etiket = (k: string) => `E:${k}`
+
+describe('teklifBelgeVerisi: görünüm modeli → belge', () => {
+  it('örnek teklif: numara, durum, para ve tarihler taşınır; satıcı firma adıdır, alıcı müşteri adı', () => {
+    const v = teklifBelgeVerisi({ ...ORNEK, musteri: 'Acme Ltd.' }, etiket)
+    expect(v).not.toBeNull()
+    expect(v?.no).toBe('TK20260002')
+    expect(v?.durum).toBe('gonderildi')
+    expect(v?.para).toBe('TRY')
+    expect(v?.tarih).toBe('2026-12-22')
+    expect(v?.gecerlilik).toBe('2027-01-05')
+    expect(v?.satici.unvan).toBe('Örnek Firma')
+    expect(v?.alici.unvan).toBe('Acme Ltd.')
+  })
+
+  it('belge genel toplamı ekrandaki 14.976,58 ile AYNIDIR (kuruş: 1.497.658); KDV oranı toplamlardan türetilir (%20)', () => {
+    const v = teklifBelgeVerisi(ORNEK, etiket)!
+    expect(v.kalemler.map((k) => k.kdv)).toEqual([20, 20, 20])
+    expect(belgeToplami(v.kalemler).genel).toBe(1497658)
+  })
+
+  it('kalem: iskonto, açıklama ve miktar taşınır; fiyatsız kalem 0 fiyatlı', () => {
+    const v = teklifBelgeVerisi(ORNEK, etiket)!
+    expect(v.kalemler[0]).toMatchObject({ ad: 'Kanal tipi fan KT-250', miktar: 2, fiyat: 3120.12, not: 'EC motorlu' })
+    expect(v.kalemler[1]?.isk).toEqual([10])
+    expect(v.kalemler[2]?.fiyat).toBe(0)
+  })
+
+  it('koşullar: yalnız dolu olanlar, etiketi çağıranın verdiği metinle', () => {
+    const v = teklifBelgeVerisi({ ...ORNEK, kosullar: { odeme: '%50 peşin', teslim: '  ', garanti: '2 yıl' } }, etiket)!
+    expect(v.kosullar).toEqual([
+      { ad: 'E:odeme', metin: '%50 peşin' },
+      { ad: 'E:garanti', metin: '2 yıl' },
+    ])
+  })
+
+  it('sorumlu imza satırına, kabul tarihi kabul kaydına taşınır', () => {
+    const v = teklifBelgeVerisi({ ...ORNEK, sorumlu: 'Ayşe Yılmaz', durum: 'kabul', kabul: { ad: 'Ali', unvan: null, tarih: '2026-12-23', tuketici: false } }, etiket)!
+    expect(v.imza?.ad).toBe('Ayşe Yılmaz')
+    expect(v.kabul?.tarih).toBe('2026-12-23')
+  })
+
+  it('HATA YOLU: kalem yok ya da sayılar tutmuyor (belge ekrandan farklı toplam gösterecekse) → null; sahte belge çizilmez', () => {
+    expect(teklifBelgeVerisi({ ...ORNEK, kalemler: [] }, etiket)).toBeNull()
+    expect(teklifBelgeVerisi({ ...ORNEK, toplamlar: { araToplam: 12480.48, kdv: 2496.1, genel: 20000 } }, etiket)).toBeNull()
+    expect(teklifBelgeVerisi({ ...ORNEK, toplamlar: { araToplam: Number.NaN, kdv: 0, genel: Number.NaN } }, etiket)).toBeNull()
+    expect(teklifBelgeVerisi({ ...ORNEK, kalemler: [{ ...ORNEK.kalemler[0]!, miktar: Number.NaN }] }, etiket)).toBeNull()
+  })
+
+  it('tarihsiz teklif: tarih ve geçerlilik boş metin (belge "—" yazar), çökmez', () => {
+    const v = teklifBelgeVerisi({ ...ORNEK, tarih: null, gecerlilik: null }, etiket)
+    expect(v?.tarih).toBe('')
+    expect(v?.gecerlilik).toBe('')
+  })
+})

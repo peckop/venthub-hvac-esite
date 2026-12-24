@@ -5,6 +5,7 @@ import type { Dil } from '@/lib/dil'
 import { ONAY_UCLARI_ACIK } from '@/lib/teklif/gonderim'
 import type { TeklifOnayGorunumu } from '@/lib/teklif/onay/gorunum'
 import type { KabulGirdisi, TeklifOnayEylemleri } from '@/lib/teklif/onay/eylemler'
+import { belgeMetniDilden } from './belge-dilden'
 import { TeklifOnaySayfasi } from './teklif-onay-sayfasi'
 import { BUGUN, GECERLI_SECIM, GIRILMEDI_SECIM, METIN_EN, METIN_TR, ORNEK } from './teklif-onay.fikstur'
 
@@ -43,6 +44,8 @@ interface CizSecenegi {
   ucAcik?: boolean
   eylemler?: TeklifOnayEylemleri
   bugun?: string
+  /** STS-92: belge önizleme metni verilirse A4 belge çizilir; verilmezse "Henüz açık değil". */
+  belge?: boolean
 }
 
 function ciz(gorunum: Partial<TeklifOnayGorunumu> = {}, secenek: CizSecenegi = {}) {
@@ -56,6 +59,7 @@ function ciz(gorunum: Partial<TeklifOnayGorunumu> = {}, secenek: CizSecenegi = {
       satisKipiAcik={secenek.satisKipiAcik ?? false}
       ucAcik={secenek.ucAcik ?? false}
       eylemler={secenek.eylemler}
+      {...(secenek.belge === true ? { belgeMetin: belgeMetniDilden(dil) } : {})}
       adresler={adresler}
     />,
   )
@@ -880,8 +884,67 @@ describe('TO-24: iletişim', () => {
   })
 })
 
+describe('STS-92 (FARK 1): A4 belge önizlemesi sağ sütunda, karar kutusunun ÜSTÜNDE', () => {
+  const onizleme = () => document.querySelector<HTMLElement>('[data-belge-onizleme]') as HTMLElement
+
+  it('önizleme alanı sağ sütundaki aynı yapışkan sarmalayıcıda, karar kutusundan ÖNCE gelir; sol sütunda değil', () => {
+    ciz({ sorumlu: 'Ayşe Yılmaz' }, { belge: true })
+    const yapiskan = document.querySelector('[data-sag-yapiskan]') as HTMLElement
+    expect(onizleme()).not.toBeNull()
+    expect(yapiskan.contains(onizleme())).toBe(true)
+    expect((document.querySelector('[data-sol-sutun]') as HTMLElement).contains(onizleme())).toBe(false)
+    expect(onizleme().compareDocumentPosition(kutu()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(onizleme().getAttribute('aria-label')).toBe('Teklif belgesi')
+  })
+
+  it('belge doğrudan gömülüdür (iframe yok): A4 teklif belgesi ekrandaki numara ve genel toplamla çizilir', () => {
+    ciz({}, { belge: true })
+    expect(onizleme().querySelector('iframe')).toBeNull()
+    expect(onizleme().querySelector('.vh-bc-onizle')).not.toBeNull()
+    const metin = (onizleme().textContent ?? '').replace(/\s+/g, ' ')
+    expect(metin).toContain('TK20260002')
+    expect(metin).toContain('14.976,58')
+    expect(metin).toContain('Kanal tipi fan KT-250')
+    expect(onizleme().querySelector('[data-belge-yok]')).toBeNull()
+  })
+
+  it('EN: belge İngilizce çizilir', () => {
+    ciz({}, { belge: true, dil: 'en' })
+    expect((onizleme().textContent ?? '')).toMatch(/Quotation|Quote/)
+    expect(onizleme().getAttribute('aria-label')).toBe('Quotation document')
+  })
+
+  it('HATA YOLU: belge metni verilmemişse "Henüz açık değil" yazar, belge çizilmez; karar kutusu çalışır', () => {
+    ciz()
+    expect(onizleme().querySelector('.vh-bc-onizle')).toBeNull()
+    expect(within(onizleme()).getByText('Henüz açık değil').hasAttribute('data-belge-yok')).toBe(true)
+    expect(within(kutu()).getByRole('button', { name: 'Teklifi kabul et' })).toBeTruthy()
+  })
+
+  it('HATA YOLU: belge sayıları ekrandaki toplamla tutmuyorsa belge çizilmez ("Henüz açık değil"); sahte belge yok', () => {
+    ciz({ toplamlar: { araToplam: 12480.48, kdv: 2496.1, genel: 99999 } }, { belge: true })
+    expect(onizleme().querySelector('.vh-bc-onizle')).toBeNull()
+    expect(within(onizleme()).getByText('Henüz açık değil')).toBeTruthy()
+  })
+
+  it('belge müşteri yüzüdür: sorumlu adı ve koşullar görünür, iç alan yok; kapalı teklifte de belge durur', () => {
+    ciz({ sorumlu: 'Ayşe Yılmaz', kosullar: { odeme: '%50 peşin' }, durum: 'taslak' }, { belge: true })
+    const metin = onizleme().textContent ?? ''
+    expect(metin).toContain('%50 peşin')
+    expect(metin).toContain('Ayşe Yılmaz')
+  })
+
+  it('erişilebilirlik: önizleme alanı ve yokluk durumu axe temiz', async () => {
+    for (const belge of [true, false]) {
+      const { container } = ciz({}, { belge })
+      expect((await axe(container)).violations, String(belge)).toEqual([])
+      cleanup()
+    }
+  })
+})
+
 describe('TO-26: alt bilgi', () => {
-  it('sayfa kendi alt bilgisini ÇİZMEZ (site alt bilgisi kabuğun, URUN; SiteShell altında)', () => {
+  it('sayfa kendi alt bilgisini ÇİZMEZ (kabuk yok: rota grubu (teklif-onay); prototipte de alt bilgi yok)', () => {
     ciz()
     expect(document.querySelector('footer')).toBeNull()
   })
