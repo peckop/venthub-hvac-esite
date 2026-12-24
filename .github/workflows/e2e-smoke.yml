@@ -68,10 +68,14 @@ jobs:
     # ilgilendiren önceki commit'in smoke'unu İPTAL ederdi (denetçi bulgusu, #3163). Atlanan koşu saniyeler sürer, sıra kısa kalır.
     # Eskiden üç iş ortak sıradaydı ve smoke'lar imaj yayınlarını 20+ dk bekletti (21 Aralık); İmaj işleri ayrı gruplardadır
     # (yayin-imaji.yml, yeni-site-imaj.yml), bu sıra yalnız smoke'ları dizer.
-    # PR ve elle koşumda grup koşuya özeldir (run_id): PR davranışı iş akışı düzeyindeki concurrency'de aynen durur.
+    # ALT-425 (24 Aralık 2026): PR koşularında bu iş ESKİ siteyi CANLI veritabanına karşı derler (build:ci, ~900 istek). Önceden PR grubu
+    # run_id'ye özeldi, yani birkaç PR aynı dakikada derleyince canlıya aynı anda binerdi (13:00-13:04 UTC'de Azure koşucularından ~770
+    # istek, canlı 500 verdi). Şimdi PR koşuları İKİ ŞERİTTE (run_number'ın son hanesi çift/tek; GitHub ifadelerinde % yok) FIFO sıralanır:
+    # `queue: max` bekleyeni DÜŞÜRMEZ, zorunlu kapı atlanmış sayılmaz, en çok 2 PR smoke'u eşzamanlı (master push şeridi ayrı). Bekleme
+    # `timeout-minutes`e sayılmaz. Elle ve zamanlı koşum (schedule, workflow_dispatch) koşuya özel kalır (run_id).
     # Bekçi: INV-CANLI-DB-SIRA-1.
     concurrency:
-      group: ${{ github.event_name == 'push' && 'canli-db-okuma-master-smoke' || format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id) }}
+      group: ${{ github.event_name == 'push' && 'canli-db-okuma-master-smoke' || github.event_name == 'pull_request' && format('canli-db-okuma-pr-serit-{0}', (endsWith(format('{0}', github.run_number), '0') || endsWith(format('{0}', github.run_number), '2') || endsWith(format('{0}', github.run_number), '4') || endsWith(format('{0}', github.run_number), '6') || endsWith(format('{0}', github.run_number), '8')) && 'cift' || 'tek') || format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id) }}
       cancel-in-progress: false
       queue: max
     steps:

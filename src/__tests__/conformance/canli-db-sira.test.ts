@@ -55,6 +55,23 @@ describe('INV-CANLI-DB-SIRA-1', () => {
     })
   }
 
+  it('ALT-425: admin-smoke PR koşuları iki şeritte FIFO (en çok 2 eşzamanlı canlı derleme), bekleyen düşmez', () => {
+    const c = isConcurrency(oku('.github/workflows/e2e-smoke.yml'), 'admin-smoke')
+    expect(c).not.toBeNull()
+    expect(c!.group).toContain("github.event_name == 'pull_request' && format('canli-db-okuma-pr-serit-{0}'")
+    expect(c!.group).toContain('github.run_number')
+    for (const hane of ['0', '2', '4', '6', '8']) expect(c!.group, `çift hane ${hane}`).toContain(`'${hane}'`)
+    expect(c!.group).toContain("'cift'")
+    expect(c!.group).toContain("'tek'")
+    expect(c!.cancel).toBe('false')
+    expect(c!.queue).toBe('max')
+    // Şerit adı YALNIZ ifade içinde sabit iki değer: run_id'ye bağlı PR grubu (sınırsız eşzamanlılık) geri gelirse kırmızı.
+    const pr = /github\.event_name == 'pull_request' && format\('canli-db-okuma-pr-serit-\{0\}'/.test(c!.group)
+    expect(pr).toBe(true)
+    const eskiBicim = c!.group.replace(/github\.event_name == 'pull_request' && format\([^|]*\) \|\| /, '')
+    expect(eskiBicim).toContain("format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id)")
+  })
+
   it('iki imaj işi AYNI grupta, admin-smoke ayrı grupta (ALT-380)', () => {
     const adlar = IS_AKISLARI.map(({ dosya, is }) => /&& '([^']+)'/.exec(isConcurrency(oku(dosya), is)?.group ?? '')?.[1])
     expect(adlar.every(Boolean)).toBe(true)
