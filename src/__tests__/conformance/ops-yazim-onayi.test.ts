@@ -109,6 +109,36 @@ const ILK_IMPORT = /^import .*$/m
 const ONAY_ADLI_IMPORT = /import\s*\{([^}]*)\}\s*from\s*['"]\.\/_ops-onay\.mjs['"]/
 const ONAY_CAGRISI = /(?<![\w.])(?:function\s+)?(onayDurumu|yazimOnayi)\(/g
 
+/**
+ * TEK İSTİSNA (OPS kararı, 25 Aralık 2026; KTL-306 dalga 1): `_paket-arguman.mjs` komut satırı çözümleyicisidir. `apply` ve `rollback` sözcüklerini
+ * argüman ADI olarak taşıdığı için yazım bayrağı kalıbına uyar, ama hiçbir şey yazmaz ve `_ops-onay.mjs` onu içe aktarır (tersi döngü olurdu).
+ * Kural: tam dosya yolu, TEK dosya (kalıp, klasör, uzantı yok); dosyanın yazmadığı AYNI testte ölçülür (`yazimKaniti`: ağ, RPC, istemci, süreç,
+ * dosya yazma, yazma yöntemi yok) ve içe aktarmaları beklenen listeyle birebir aynıdır; liste uzunluğu 1'e kilitlidir.
+ */
+const SAF_COZUMLEYICILER = ['scripts/db/product-data/_paket-arguman.mjs'] as const
+const BEKLENEN_ICE_AKTARMALAR: Record<string, string[]> = { 'scripts/db/product-data/_paket-arguman.mjs': ['./veri-paketi-kurallar.mjs'] }
+const YAZIM_KANITLARI: Array<[string, RegExp]> = [
+  ['fetch', /\bfetch\s*\(/],
+  ['http/https', /node:https?\b|from\s*['"]https?['"]|https?:\/\//],
+  ['rpc', /\brpc\b/i],
+  ['supabase', /supabase|createClient/i],
+  ['child_process', /child_process|\bspawn(Sync)?\s*\(|\bexec(Sync|File|FileSync)?\s*\(/],
+  ['dosya yazma', /\b(writeFile|writeFileSync|appendFile|appendFileSync|createWriteStream|mkdirSync|rmSync|unlinkSync|renameSync|copyFileSync|cpSync)\s*\(/],
+  ['yazma yöntemi', /['"`](PUT|PATCH|POST|DELETE)['"`]|\bmethod\s*:/],
+  ['dinamik yükleme', /\bimport\s*\(|\brequire\s*\(/],
+]
+
+/** Yorumlar silindikten sonra dosyada yazım/ağ kanıtı bulunan adların listesi (boş = yazmaz). */
+function yazimKaniti(metin: string): string[] {
+  const g = temizle(metin, false)
+  return YAZIM_KANITLARI.filter(([, r]) => r.test(g)).map(([ad]) => ad)
+}
+
+/** Statik içe aktarma kaynakları (yorum dışı), dosyadaki sırayla. */
+function iceAktarmalar(metin: string): string[] {
+  return [...temizle(metin, false).matchAll(/\bfrom\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]/gm)].map((e) => e[1] ?? e[2])
+}
+
 /** Yorumları siler (dizeler korunur); dizeSil true ise dize içeriklerini de boşaltır. */
 function temizle(metin: string, dizeSil: boolean): string {
   let cikti = ''
@@ -163,6 +193,7 @@ function yazanBetikler(klasor: string): string[] {
   return fs
     .readdirSync(klasor)
     .filter((f: string) => f.endsWith('.mjs') && f !== '_ops-onay.mjs')
+    .filter((f: string) => !(SAF_COZUMLEYICILER as readonly string[]).includes(path.relative(KOK, path.join(klasor, f)).split(path.sep).join('/')))
     .filter((f: string) => /-(yaz|motor)\.mjs$/.test(f) || YAZIM_BAYRAGI.test(temizle(fs.readFileSync(path.join(klasor, f), 'utf8'), false)))
 }
 
@@ -208,8 +239,43 @@ describe('INV-OPS-YAZIM-ONAYI-1 · kapsam (erişim ve çağrı)', () => {
     }
   })
 
-  it('her yazıcı betik onay modülüne ulaşır ve onu çağırır (istisna listesi yok)', () => {
+  it('her yazıcı betik onay modülüne ulaşır ve onu çağırır (tek istisna: saf argüman çözümleyici, aşağıda kanıtlı)', () => {
     expect(onayaUlasamayanlar(KLASOR)).toEqual([])
+  })
+
+  it('istisna listesi 1 dosyaya kilitli: tam yol, kalıp/klasör/uzantı yok, dosya var', () => {
+    expect(SAF_COZUMLEYICILER).toHaveLength(1)
+    for (const yol of SAF_COZUMLEYICILER) {
+      expect(yol).toMatch(/^scripts\/db\/product-data\/[\w.-]+\.mjs$/)
+      expect(yol).not.toMatch(/[*?[\]{}!]/)
+      expect(fs.existsSync(path.join(KOK, yol))).toBe(true)
+      expect(Object.keys(BEKLENEN_ICE_AKTARMALAR)).toContain(yol)
+    }
+    expect(Object.keys(BEKLENEN_ICE_AKTARMALAR)).toHaveLength(1)
+  })
+
+  it('istisna dosyası yazmaz: ağ, RPC, istemci, süreç, dosya yazma, yazma yöntemi yok; içe aktarmalar beklenen listeyle aynı', () => {
+    for (const yol of SAF_COZUMLEYICILER) {
+      const metin = fs.readFileSync(path.join(KOK, yol), 'utf8')
+      expect(yazimKaniti(metin), yol).toEqual([])
+      expect(iceAktarmalar(metin), yol).toEqual(BEKLENEN_ICE_AKTARMALAR[yol])
+    }
+  })
+
+  it('yazım kanıtı dedektörü (sentetik girdi): kötü satırlar yakalanır, yorum satırı yakalanmaz', () => {
+    const kotu: Array<[string, string]> = [
+      ['fetch', "const r = await fetch('x')"],
+      ['http/https', "import https from 'node:https'"],
+      ['rpc', "const y = 'rest/v1/rpc/katalog_yukle'"],
+      ['supabase', "import { createClient } from '@supabase/supabase-js'"],
+      ['child_process', "import { spawnSync } from 'node:child_process'"],
+      ['dosya yazma', "writeFileSync('a', 'b')"],
+      ['yazma yöntemi', "const o = { method: 'PATCH' }"],
+      ['dinamik yükleme', "const m = await import('./x.mjs')"],
+    ]
+    for (const [ad, satir] of kotu) expect(yazimKaniti(satir), satir).toContain(ad)
+    expect(yazimKaniti("// fetch('x') ve writeFileSync('a') burada yalnız yorum\nexport const a = 1")).toEqual([])
+    expect(iceAktarmalar("import { A } from './veri-paketi-kurallar.mjs'\nimport x from 'node:fs'")).toEqual(['./veri-paketi-kurallar.mjs', 'node:fs'])
   })
 
   it('sahte onay biçimleri KIRMIZI verir, gerçek biçimler yeşil kalır (bağımsız denetçi bulguları)', () => {
