@@ -117,6 +117,11 @@ describe('aileSesKartlari (AL-37/38)', () => {
       { ad: 'Quiet', deger: '25,0 dB(A)', oran: 25 / 80, enSessiz: true },
     ])
   })
+  it('aynı seride aynı çapta birden çok model: değer modellerin EN YÜKSEĞİ (prototip Aile.dc.html:186 Math.max)', () => {
+    const lineo = seri([model('L1', 100, 1), model('L2', 100, 1)], { ses: [{ sku: 'L1', ad: 'L1', hizlar: hiz([30, 37]) }, { sku: 'L2', ad: 'L2', hizlar: hiz([33, 39]) }] })
+    const k = aileSesKartlari([lineo, b], ['Lineo', 'Quiet'], 'tr', (cap) => cap)
+    expect(k[0]?.satirlar[0]).toEqual({ ad: 'Lineo', deger: '39,0 dB(A)', oran: 39 / 80, enSessiz: false })
+  })
   it('ses verisi yoksa kart yok; oran en az 0,04', () => {
     expect(aileSesKartlari([seri([model('A', 100, 1)]), seri([model('B', 100, 1)])], ['a', 'b'], 'tr', (c) => c)).toEqual([])
     expect(sesOrani(1)).toBe(0.04)
