@@ -493,6 +493,13 @@ function esAileSerileri(veri: Veri, sorgu: string, dil: Dil, b: Bulgu): Bulgu {
     for (const h of r.hedef) {
       const [tip, kod] = h.split(':')
       if (tip !== 'aile' || kod === undefined) continue
+      // Prototip `seri(id)` (katalog.js:185 `se.unshift`): hedef bir SERİ kimliğiyse yalnız o seri öne girer ("lineoo" → Lineo, 1 sonuç); seri kodu, sonra adres parçasıyla eşleşir.
+      const tekSeri = veri.seriler.find((s) => s.aile.kod === kod || s.aile.slug_tr === kod || s.aile.slug_en === kod)
+      if (tekSeri !== undefined) {
+        if (!onde.includes(tekSeri)) onde.push(tekSeri)
+        continue
+      }
+      // Seri bulunamazsa üst aile (slug) hedefi: ailenin tüm serileri öne girer.
       const ust = veri.ustAileler.find((u) => u.slug === kod || u.slug === `${kod}-serisi`)
       if (ust === undefined) continue
       for (const s of veri.seriler) if (ust.aileKimlikleri.has(s.aile.id) && !onde.includes(s)) onde.push(s)
@@ -521,21 +528,42 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     if (seriler.length === 0) continue
     adaylar.push({ kategori, puan, seriler })
   }
-  adaylar.sort((x, y) => x.puan - y.puan || x.kategori.ad.length - y.kategori.ad.length)
-  const ilkAday = adaylar[0]
-  let dogruKategori: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
-  if (ilkAday !== undefined && adaylar.length === 1 && !olumsuzAd(ilkAday.kategori.ad, sorgu)) dogruKategori = ilkAday
   // esD (prototip katalog.js:182): eş anlam satırının (esit / eski / yazim) İLK dal hedefi Doğrudan git'tir; kategori kodu hedefle eşleşir ve yayında serisi olmalı.
-  for (const r of esAnlamEslesmeleri(sorgu, dil)) {
+  let esD: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
+  let esDSatiri: EsAnlamSatiri | null = null
+  const esSatirlari = esAnlamEslesmeleri(sorgu, dil)
+  for (const r of esSatirlari) {
     if (r.tur !== 'esit' && r.tur !== 'eski' && r.tur !== 'yazim') continue
     const [tip, kod] = (r.hedef[0] ?? '').split(':')
     if (tip !== 'dal' || kod === undefined) continue
     const kategori = veri.kategoriler.find((k) => k.kod === kod)
     const seriler = kategori === undefined ? [] : veri.seriler.filter((s) => kategori.kimlikler.has(s.aile.kategori_id))
     if (kategori === undefined || seriler.length === 0) continue
-    dogruKategori = { kategori, puan: 0, seriler }
+    esD = { kategori, puan: 0, seriler }
+    esDSatiri = r
     break
   }
+  // URN-371 (prototip katalog.js:182, `tu.unshift` / `x.p = -1`): esD OLMAYAN dal hedefleri (genis, ihtiyac ve esit/eski/yazim'in sonraki hedefleri) türler listesine p = -1 ile girer;
+  // `yakin` p 0..1'i (−1 dahil) sayar, bu yüzden "nem" (banyo fanı + nem alma) iki yakın tür sayılır ve Doğrudan git OLMAZ. Aynı kategori adından da gelirse tek kayıt, puan −1.
+  for (const r of esSatirlari) {
+    r.hedef.forEach((h, hi) => {
+      const [tip, kod] = h.split(':')
+      if (tip !== 'dal' || kod === undefined) return
+      if (esD !== null && r === esDSatiri && hi === 0) return
+      const kategori = veri.kategoriler.find((k) => k.kod === kod)
+      if (kategori === undefined) return
+      const seriler = veri.seriler.filter((s) => kategori.kimlikler.has(s.aile.kategori_id))
+      if (seriler.length === 0) return
+      const mevcut = adaylar.find((a) => a.kategori === kategori)
+      if (mevcut === undefined) adaylar.push({ kategori, puan: -1, seriler })
+      else mevcut.puan = -1
+    })
+  }
+  adaylar.sort((x, y) => x.puan - y.puan || x.kategori.ad.length - y.kategori.ad.length)
+  const ilkAday = adaylar[0]
+  let dogruKategori: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
+  if (ilkAday !== undefined && adaylar.length === 1 && !olumsuzAd(ilkAday.kategori.ad, sorgu)) dogruKategori = ilkAday
+  if (esD !== null) dogruKategori = esD
 
   const eslesenModeller = sirala(
     veri.modeller.flatMap((oge) => {
