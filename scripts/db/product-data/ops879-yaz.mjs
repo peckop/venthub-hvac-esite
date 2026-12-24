@@ -6,9 +6,9 @@
  * doğruluk kapısından çıkan seri/anahtar `ops879-haric.json` içindedir ve eklenmez; dolu ama prototipten farklı anahtar yazılmaz, listelenir.
  *
  * OPS-ONAY-NO: 879
- * OPS-ONAY-MANIFEST-SHA256: 50f614d9932b7d5925f408ba81159ce4044458a4839e9a9dc0a2406a4257b7de
+ * OPS-ONAY-MANIFEST-SHA256: d78ea63dafdaad84839ab834d07a5db8a99cbec592dbb0018214d5c8268775ed
  * KAYNAK-DIZIN-SHA256: 20d463a3d9a5dc5142da2d471d13f9ad32fece65513239cb3f37b56738e6f7b3
- * HARIC-SHA256: 3f7a4d7f76e1095df70f136e92ce78810a356fe918668b8987228807b69d1a6d
+ * HARIC-SHA256: bb3a5ad38f227de672f47d887b9338e5e1818af8cca30041675b171548a502a3
  *
  * Tek canlı yazım yolu `katalog_yukle` RPC'sidir (karar 413). Varsayılan KURU KOŞU; yazım ve geri alma bayrakları yalnız OPS penceresinde,
  * Recep "yaz" dedikten sonra. Yazımdan önce yedek dosyası yazılır; geri alma: `--geri-al <yedek.json>` + yazım bayrağı.
