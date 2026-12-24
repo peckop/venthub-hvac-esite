@@ -439,13 +439,23 @@ function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   const sayfalar = sayfaBul(sorgu, dil)
 
   if (dogruKategori !== null) {
-    const seriler = [...dogruKategori.seriler].sort((a, b) => b.modelSayisi - a.modelSayisi)
-    const kimlikler = new Set(seriler.map((s) => s.aile.id))
+    const kategoriSerileri = [...dogruKategori.seriler].sort((a, b) => b.modelSayisi - a.modelSayisi)
+    const kimlikler = new Set(kategoriSerileri.map((s) => s.aile.id))
+    // Prototip katalog.js:173: seri listesi kategoriden bağımsız ad eşleşmesidir; adı sorguyla eşleşen başka kategorideki seri
+    // (örn. "jet" → Jet fanlar türü + SEAT JET serisi) kategorinin serilerinin ardından listede kalır. Doğrudan git sayısı yalnız kategoriyi sayar.
+    const oteki = sirala(
+      veri.seriler.flatMap((oge) => {
+        const puan = kimlikler.has(oge.aile.id) ? null : enIyiPuan(oge.metinler, sorgu)
+        return puan === null ? [] : [{ oge, puan }]
+      }),
+      dil,
+    )
+    const seriler = [...kategoriSerileri, ...oteki]
     const kategoriModelleri = veri.modeller.filter((m) => kimlikler.has(m.aileId))
     const goruldu = new Set(kategoriModelleri.map((m) => m.sku))
     const dogrudan: AramaDogrudan = {
       ad: dogruKategori.kategori.ad,
-      seriSayisi: seriler.length,
+      seriSayisi: kategoriSerileri.length,
       modelSayisi: kategoriModelleri.length,
     }
     if (dogruKategori.kategori.href !== undefined) dogrudan.href = dogruKategori.kategori.href

@@ -112,6 +112,8 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     ciz(aile(ICERIK))
     const makaleler = [...document.querySelectorAll('[data-al-seri]')]
     expect(makaleler.map((a) => a.getAttribute('data-ters'))).toEqual(['0', '1', '0'])
+    // Sıra etiketi "NN / TT" (prototip Aile.dc.html:149: padStart(i+1) + ' / ' + padStart(seri sayısı)).
+    expect(makaleler.map((m) => /(\d\d \/ \d\d)/.exec(m.textContent ?? '')?.[1])).toEqual(['01 / 03', '02 / 03', '03 / 03'])
     expect(metin()).toContain('Ses emici kabuk taşımayan, kısa ve hafif gövdeli seri.')
     expect(makaleler[2]?.querySelector('[data-al-ozet]')).toBeNull()
     expect(metin()).toContain('Dış gövdede bütünleşik ses emici kaplama vardır.')

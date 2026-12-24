@@ -235,6 +235,34 @@ describe('doğrudan git', () => {
     expect(sonuc.dogrudan).toBeNull()
   })
 
+  it('doğrudan git kategoride kalırken adı eşleşen başka kategorideki seri de listede kalır ("jet": Jet Fanlar türü + SEAT JET serisi)', async () => {
+    const agac = [kategori({ id: 'k-jet', kod: 'jet', ad_tr: 'Jet Fanlar', ad_en: 'Jet Fans' }), kategori({ id: 'k-koroz', kod: 'koroz', ad_tr: 'Korozyona Dayanıklı Fanlar', ad_en: 'Corrosion Resistant Fans' })]
+    const vjet = aile({ id: 'a-vjet', kategori_id: 'k-jet', kod: 'vortice-jet-a', ad_tr: 'Vortice Vort JET-A', ad_en: 'Vortice Vort JET-A' })
+    const sjet = aile({ id: 'a-sjet', kategori_id: 'k-koroz', kod: 'jet-serisi', ad_tr: 'SEAT JET', ad_en: 'SEAT JET Series', kisa_ad_tr: 'JET', kisa_ad_en: 'JET' })
+    const modeller: Record<string, KatalogModelOzet[]> = {
+      'a-vjet': [model({ id: 'm-v1', aile_id: 'a-vjet', sku: 'VRT-1', ad_tr: 'VORT JET-A 315/2', ad_en: 'VORT JET-A 315/2' })],
+      'a-sjet': [model({ id: 'm-s1', aile_id: 'a-sjet', sku: 'SEA-1', ad_tr: 'JET 25 EC', ad_en: 'JET 25 EC' })],
+    }
+    const y = yukleyiciler({ kategoriAgaci: vi.fn(async () => agac), yayindakiSeriler: vi.fn(async () => [vjet, sjet]), aileModelleri: vi.fn(async (id: string) => modeller[id] ?? []) })
+    const sonuc = await aramaYap({ q: 'jet', sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.dogrudan).toMatchObject({ ad: 'Jet Fanlar', seriSayisi: 1, modelSayisi: 1 })
+    expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Vortice Vort JET-A', 'SEAT JET'])
+    expect(sonuc.modeller.map((m) => m.sku).sort()).toEqual(['SEA-1', 'VRT-1'])
+  })
+
+  it('doğrudan gitte adı eşleşmeyen başka kategori serisi listeye girmez', async () => {
+    const agac = [kategori({ id: 'k-jet', kod: 'jet', ad_tr: 'Jet Fanlar', ad_en: 'Jet Fans' }), kategori({ id: 'k-koroz', kod: 'koroz', ad_tr: 'Korozyona Dayanıklı Fanlar', ad_en: 'Corrosion Resistant Fans' })]
+    const vjet = aile({ id: 'a-vjet', kategori_id: 'k-jet', kod: 'vortice-jet-a', ad_tr: 'Vortice Vort JET-A', ad_en: 'Vortice Vort JET-A' })
+    const baska = aile({ id: 'a-baska', kategori_id: 'k-koroz', kod: 'baska', ad_tr: 'Başka Seri', ad_en: 'Other Series' })
+    const modeller: Record<string, KatalogModelOzet[]> = {
+      'a-vjet': [model({ id: 'm-v1', aile_id: 'a-vjet', sku: 'VRT-1', ad_tr: 'VORT JET-A 315/2', ad_en: 'VORT JET-A 315/2' })],
+      'a-baska': [model({ id: 'm-b1', aile_id: 'a-baska', sku: 'BSK-1', ad_tr: 'Baska 1', ad_en: 'Other 1' })],
+    }
+    const y = yukleyiciler({ kategoriAgaci: vi.fn(async () => agac), yayindakiSeriler: vi.fn(async () => [vjet, baska]), aileModelleri: vi.fn(async (id: string) => modeller[id] ?? []) })
+    const sonuc = await aramaYap({ q: 'jet', sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Vortice Vort JET-A'])
+  })
+
   it('doğrudan gitte öteki eşleşen modeller de eklenir, tekrar yok', async () => {
     const sonuc = await aramaYap({ q: 'kanal fan', sayfa: 1, dil: 'tr' }, yukleyiciler())
     const skular = sonuc.modeller.map((m) => m.sku)
