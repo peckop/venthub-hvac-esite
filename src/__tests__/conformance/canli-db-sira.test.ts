@@ -60,16 +60,28 @@ describe('INV-CANLI-DB-SIRA-1', () => {
     expect(c).not.toBeNull()
     expect(c!.group).toContain("github.event_name == 'pull_request' && format('canli-db-okuma-pr-serit-{0}'")
     expect(c!.group).toContain('github.run_number')
-    for (const hane of ['0', '2', '4', '6', '8']) expect(c!.group, `çift hane ${hane}`).toContain(`'${hane}'`)
-    expect(c!.group).toContain("'cift'")
-    expect(c!.group).toContain("'tek'")
     expect(c!.cancel).toBe('false')
     expect(c!.queue).toBe('max')
-    // Şerit adı YALNIZ ifade içinde sabit iki değer: run_id'ye bağlı PR grubu (sınırsız eşzamanlılık) geri gelirse kırmızı.
-    const pr = /github\.event_name == 'pull_request' && format\('canli-db-okuma-pr-serit-\{0\}'/.test(c!.group)
-    expect(pr).toBe(true)
-    const eskiBicim = c!.group.replace(/github\.event_name == 'pull_request' && format\([^|]*\) \|\| /, '')
-    expect(eskiBicim).toContain("format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id)")
+    // Şerit ifadesini JS'te DEĞERLENDİR (metin parçası aramak yetmez: fazladan hane, startsWith, run_id ya da öncelik hatası göremez).
+    const ifade = c!.group
+    const parcalar = [...ifade.matchAll(/(\w+)\(format\('\{0\}', (github\.\w+)\), '(\d)'\)/g)]
+    expect(parcalar.length, 'tam 5 endsWith parçası').toBe(5)
+    for (const [, fn, alan] of parcalar) {
+      expect(fn).toBe('endsWith')
+      expect(alan).toBe('github.run_number')
+    }
+    expect(ifade.match(/endsWith\(/g)?.length, 'endsWith dışında çağrı yok').toBe(5)
+    expect(ifade).toMatch(/\) && 'cift' \|\| 'tek'\)/)
+    const ciftHaneler = parcalar.map((p) => p[3]).sort().join('')
+    expect(ciftHaneler).toBe('02468')
+    // 0-9 her son hane için: çift → 'cift', tek → 'tek' (GitHub ifadesinin JS karşılığı).
+    for (let n = 0; n < 10; n++) {
+      const sonuc = parcalar.some((p) => String(100 + n).endsWith(p[3])) && 'cift' || 'tek'
+      expect(sonuc, `run_number ...${n}`).toBe(n % 2 === 0 ? 'cift' : 'tek')
+    }
+    // PR kolu yalnız bu şerit adını verir; run_id'ye bağlı eski PR grubu (sınırsız eşzamanlılık) yalnız son yedek kolda (schedule/dispatch).
+    expect(ifade).toContain("|| format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id) }}".replace(' }}', ''))
+    expect(ifade.indexOf('canli-db-okuma-pr-serit-')).toBeLessThan(ifade.indexOf('github.run_id'))
   })
 
   it('iki imaj işi AYNI grupta, admin-smoke ayrı grupta (ALT-380)', () => {
