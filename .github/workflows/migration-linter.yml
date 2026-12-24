@@ -30,6 +30,7 @@ on:
 # "Repository not found" verir. Yazma yetkisi yok: bu kapı yalnız okur.
 permissions:
   contents: read
+  pull-requests: read   # ALT-436: açık PR dosya listesi (yalnız okuma)
 
 concurrency:
   group: migration-linter-${{ github.event.pull_request.number || github.ref }}
@@ -96,6 +97,52 @@ jobs:
             echo "- Taranan dosya: **0** — bu PR migration eklemiyor/degistirmiyor."
             echo "- Sonuc: gecti (olculdu, ihlal yok)."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # ALT-436: açık PR'lar arası migration SÜRÜM (14 hane damga) çakışması. Master'a bakan kapılar (INV-MIGRATION-2, ledger paritesi) iki açık PR'ın
+      # aynı damgayı taşıdığını göremez (24 Aralık: STS-86 P1 #3696 ve M1 #3695 ikisi 20261224230000 aldı, elle yakalandı). Burada bu PR'ın EKLEDİĞİ
+      # her damga, DİĞER açık PR'ların eklediği dosyalarla karşılaştırılır; aynı damga başka PR'da varsa KIRMIZI. API okunamazsa kapı sessiz yeşil
+      # DEĞİL: "ÖLÇÜLEMEDİ" ilan edilir ve geçilir (yeni kapı, eski kapıları gevşetmez).
+      - name: Acik PR lar arasi damga cakismasi
+        if: github.event_name == 'pull_request' && steps.degisen.outputs.sayi != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPO: ${{ github.repository }}
+          PR_NO: ${{ github.event.pull_request.number }}
+        run: |
+          set -uo pipefail
+          sed -E 's#^supabase/migrations/([0-9]{14})_.*#\1#' degisen.txt | grep -E '^[0-9]{14}$' | sort -u > benim-damgalar.txt || true
+          if [ ! -s benim-damgalar.txt ]; then echo "Damga taranacak migration yok."; exit 0; fi
+          if ! gh api "repos/$DEPO/pulls?state=open&per_page=100" --paginate --jq '.[].number' > acik-prler.txt 2> api-hata.txt; then
+            echo "::warning title=ALT-436::Acik PR listesi okunamadi: damga cakismasi OLCULEMEDI."
+            echo "### Damga cakismasi: OLCULEMEDI (acik PR listesi okunamadi)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          : > baskalari.txt
+          OKUNAMAYAN=0
+          for N in $(grep -vx "$PR_NO" acik-prler.txt); do
+            if gh api "repos/$DEPO/pulls/$N/files" --paginate --jq '.[] | select(.status != "removed") | .filename' > dosyalar.txt 2>/dev/null; then
+              sed -nE "s#^supabase/migrations/([0-9]{14})_.*#\1 $N#p" dosyalar.txt >> baskalari.txt
+            else
+              OKUNAMAYAN=$((OKUNAMAYAN+1))
+            fi
+          done
+          CAKISMA=0
+          while read -r D; do
+            awk -v d="$D" '$1==d {print "PR #"$2" ayni damgayi tasiyor: "d}' baskalari.txt | sort -u > cakisma-satir.txt
+            if [ -s cakisma-satir.txt ]; then cat cakisma-satir.txt; CAKISMA=1; fi
+          done < benim-damgalar.txt
+          {
+            echo "### Acik PR lar arasi damga cakismasi (ALT-436)"
+            echo "- Bu PR'in damgalari: $(tr '\n' ' ' < benim-damgalar.txt)"
+            echo "- Taranan diger acik PR: $(grep -vxc "$PR_NO" acik-prler.txt) · okunamayan: $OKUNAMAYAN"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$OKUNAMAYAN" -gt 0 ]; then echo "::warning title=ALT-436::$OKUNAMAYAN PR dosya listesi okunamadi: o PR ler icin damga cakismasi OLCULEMEDI."; fi
+          if [ "$CAKISMA" -ne 0 ]; then
+            echo "- Sonuc: **KIRMIZI** — baska bir acik PR ayni migration damgasini ekliyor; birine yeni damga ver (migration, geri alma, sinama ve testlerdeki ad)." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=ALT-436::Ayni migration damgasi baska bir acik PR de var (yukaridaki satirlar). Damga yeniden verilmeli."
+            exit 1
+          fi
+          echo "- Sonuc: gecti (cakisma yok)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: squawk tara (degisen dosyalar)
         if: steps.degisen.outputs.sayi != '0'
