@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { KatalogModuVerisi } from '@/lib/katalog/icerik/katalog-modu'
 import { katalogKipiMetni } from '@/lib/katalog/sayfa/katalog-kipi-metin'
+import { AileSecimSaglayici } from './aile-secim'
 import { KatalogKipiDugmesi, KatalogKipiKabi } from './katalog-kipi'
 
 const yukle = vi.hoisted(() => ({ veri: null as KatalogModuVerisi | null }))
@@ -112,6 +113,35 @@ describe('KatalogKipi', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Katalog modu' }))
     await screen.findByRole('region', { name: 'Lineo kataloğu' })
     expect(screen.queryAllByRole('button', { name: /Eğri · s\./ })).toHaveLength(0)
+  })
+
+  it('aile sayfasında kip SEÇİLİ serinin tablo sayfasıyla açılır ve Tablo/Eğri şeridi çizilir; eşlemesi olmayan seçili seride kataloğun ilk sayfası, şeritsiz (Aile.dc.html:127-128)', async () => {
+    const aileCiz = (secili: number) =>
+      render(
+        <AileSecimSaglayici varsayilan={secili}>
+          <KatalogKipiKabi
+            dil="tr"
+            katalog="lineo"
+            hata="Dosya okunamadı."
+            baslik="Lineo kataloğu"
+            modeller={[]}
+            seriSecimi={{ sayfalar: [null, { tablo: 2, egri: 3, sonraki: null }], tabloAd: 'Tablo', egriAd: 'Eğri' }}
+            metin={metin}
+          >
+            <KatalogKipiDugmesi dugme="Katalog modu" />
+          </KatalogKipiKabi>
+        </AileSecimSaglayici>,
+      )
+    aileCiz(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Katalog modu' }))
+    await screen.findByRole('region', { name: 'Lineo kataloğu' })
+    expect(screen.queryAllByRole('button', { name: 'Tablo · s.2' }).length).toBeGreaterThan(0)
+    expect(screen.queryAllByRole('button', { name: 'Eğri · s.3' }).length).toBeGreaterThan(0)
+    cleanup()
+    aileCiz(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Katalog modu' }))
+    await screen.findByRole('region', { name: 'Lineo kataloğu' })
+    expect(screen.queryAllByRole('button', { name: /(Tablo|Eğri) · s\./ })).toHaveLength(0)
   })
 
   it('tek elemanlı eşleme ([tablo]): Tablo çipi var; eğri sayfası katman yazısından bulunur, bulunamazsa Eğri çipi çizilmez (sayfa uydurulmaz)', async () => {
