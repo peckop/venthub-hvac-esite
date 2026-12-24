@@ -45,6 +45,8 @@ export function argumanlar(argv) {
 }
 
 const sha = (b) => createHash('sha256').update(b).digest('hex')
+/** Depodan okunan metin dosyasının özeti: satır sonu LF'ye normalize (git CRLF/LF farkı özeti değiştirmez). */
+export const haricOzeti = (bayt) => sha(Buffer.from(bayt.toString('utf8').replace(/\r\n/g, '\n'), 'utf8'))
 const sirali = (v) => (Array.isArray(v) ? v.map(sirali) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sirali(v[k])])) : v)
 export const jsonEsit = (x, y) => JSON.stringify(sirali(x ?? null)) === JSON.stringify(sirali(y ?? null))
 const baslikDegeri = (ad, dosya = BETIK) => new RegExp(String.raw`^[ \t]*\*[ \t]*${ad}:[ \t]*([0-9a-f]{64})[ \t]*$`, 'm').exec(readFileSync(dosya, 'utf8'))?.[1] ?? null
@@ -185,7 +187,7 @@ async function main() {
   }
 
   const haricBayt = readFileSync(HARIC_YOLU)
-  const haricSha = sha(haricBayt)
+  const haricSha = haricOzeti(haricBayt)
   const haric = JSON.parse(haricBayt.toString('utf8'))
   const { dizin, dosyaKayit, kaynakSha } = kaynakOku(kaynak)
   const kodlar = new Set(once.filter((s) => s.durum === 'yayinda').map((s) => s.kod))

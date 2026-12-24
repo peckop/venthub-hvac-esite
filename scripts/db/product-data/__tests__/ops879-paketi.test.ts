@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { argumanlar, raporDenetle, sonDenetim, yazimOnayi, yedekGeriAlmayaUygun } from '../ops879-yaz.mjs'
+import { argumanlar, haricOzeti, raporDenetle, sonDenetim, yazimOnayi, yedekGeriAlmayaUygun } from '../ops879-yaz.mjs'
 import { IC_NOT, IZINLI, ayniMi, baglama, dizinOzeti, eklemePlani, paketOzeti, yedekSatirlariniDenetle } from '../ops879-kurallar.mjs'
 
 type Ciftli = { tr: string; en: string }
@@ -200,5 +200,22 @@ describe('hariç dosyası', () => {
       const oge = v.oge ?? []
       expect(new Set(oge).size).toBe(oge.length)
     }
+  })
+})
+
+describe('hariç dosyası özeti', () => {
+  it('CRLF ve LF girdi aynı özeti verir (git satır sonu farkı yazım kapısını bozmaz); içerik farkı özeti değiştirir', () => {
+    const lf = Buffer.from('{\n  "seri": {\n    "a": { "oge": ["sss[0]"] }\n  }\n}\n', 'utf8')
+    const crlf = Buffer.from(lf.toString('utf8').replace(/\n/g, '\r\n'), 'utf8')
+    expect(crlf.equals(lf)).toBe(false)
+    expect(haricOzeti(crlf)).toBe(haricOzeti(lf))
+    expect(haricOzeti(Buffer.from(lf.toString('utf8').replace('sss[0]', 'sss[1]'), 'utf8'))).not.toBe(haricOzeti(lf))
+  })
+  it('depodaki gerçek hariç dosyası CRLF olarak da LF olarak da aynı özeti verir', () => {
+    const bayt = readFileSync(join(__dirname, '..', 'ops879-haric.json'))
+    const lf = Buffer.from(bayt.toString('utf8').replace(/\r\n/g, '\n'), 'utf8')
+    const crlf = Buffer.from(lf.toString('utf8').replace(/\n/g, '\r\n'), 'utf8')
+    expect(haricOzeti(crlf)).toBe(haricOzeti(lf))
+    expect(haricOzeti(bayt)).toBe(haricOzeti(lf))
   })
 })
