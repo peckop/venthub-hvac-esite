@@ -72,13 +72,45 @@ describe('HesapSayfasi · IadeServis tarayıcıya yalnız gerekli adres alanlar�
     expect(yakalanan[0]?.adresler).toEqual([{ id: 'a-1', label: 'Ev', district: 'Kadıköy', city: 'İstanbul' }])
   })
 
-  it('HT-19: IadeServis özeti iade kayıtlarından gelir; iade okunamadıysa özet null ("0" değil)', () => {
+  it('ALT-409: IadeServis iade kayıtlarını aynen alır; iade okunamadıysa null ("kayıt yok" değil)', () => {
     const iade = (status: string) => ({ id: status, order_id: 'o-1', reason: 'hasarli', description: null, status, created_at: '2026-12-01T00:00:00Z' })
     render(<HesapSayfasi {...props} iadeler={{ tur: 'tamam', iadeler: [iade('requested'), iade('refunded')] }} />)
-    expect(yakalanan[0]?.ozet).toEqual({ acikServis: 0, bekleyenIade: 1, iade: 2, toplam: 2 })
+    expect(yakalanan[0]?.iadeler).toEqual([iade('requested'), iade('refunded')])
     yakalanan.length = 0
     render(<HesapSayfasi {...props} iadeler={hata('ag_hatasi')} />)
-    expect(yakalanan[0]?.ozet).toBeNull()
+    expect(yakalanan[0]?.iadeler).toBeNull()
+  })
+
+  it('ALT-409: sipariş seçici tarayıcıya yalnız id, no, tarih ve kalem (id, ad, adet) verir; adres, tutar, kargo, ödeme ve SKU gitmez; okunamadıysa null', () => {
+    const kalem = { id: 'k-1', order_id: 'o-1', product_name: 'Fan', product_sku: 'SKU-1', quantity: 2, unit_price: 99 }
+    const siparis = {
+      id: 'o-1',
+      order_number: 'VH-1',
+      status: 'confirmed',
+      payment_status: 'paid',
+      total_amount: 198,
+      currency: 'TRY',
+      tracking_number: 'T1',
+      tracking_url: null,
+      kargo_firmasi: 'Yurtiçi',
+      adres: { adres: 'Gül Sk. 1', ilce: 'Kadıköy', il: 'İstanbul' },
+      created_at: '2026-12-01T00:00:00Z',
+      kalemler: [kalem],
+    }
+    render(<HesapSayfasi {...props} siparisler={{ tur: 'tamam', siparisler: [siparis], toplam: 1 }} />)
+    expect(yakalanan[0]?.siparisler).toEqual([{ id: 'o-1', no: 'VH-1', tarih: '2026-12-01T00:00:00Z', kalemler: [{ id: 'k-1', ad: 'Fan', adet: 2 }] }])
+    yakalanan.length = 0
+    render(<HesapSayfasi {...props} siparisler={hata('ag_hatasi')} />)
+    expect(yakalanan[0]?.siparisler).toBeNull()
+  })
+
+  it('ALT-409: iade eylemi verilirse ekrana aynen geçer; verilmezse undefined', () => {
+    const talepAc = vi.fn()
+    render(<HesapSayfasi {...props} iadeEylemleri={{ talepAc }} />)
+    expect(yakalanan[0]?.iadeEylemi).toBe(talepAc)
+    yakalanan.length = 0
+    render(<HesapSayfasi {...props} />)
+    expect(yakalanan[0]?.iadeEylemi).toBeUndefined()
   })
 
   it('adresler okunamadıysa boş liste', () => {
