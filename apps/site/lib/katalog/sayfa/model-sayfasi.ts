@@ -686,8 +686,10 @@ function komsuOlustur(
   const satir: ModelKomsusu = {
     sku: model.sku,
     ad: adBicim(b.ad, dil),
-    // Komşunun ses hücresi `noise_lpa_3m_db`dir (mesafe 3 m); yedek alandan (`noise_level_db_a`) gelirse mesafe bilinmez (URN-341).
-    tablo: { debi: tabloDegeri('debi'), basinc: tabloDegeri('basinc'), guc: tabloDegeri('guc'), ses: tabloDegeri('ses'), sesMesafe: teknikSesMesafesi(model.teknik) },
+    // Komşunun ses hücresi `noise_lpa_3m_db`dir (mesafe 3 m). Yedek alandan (`noise_level_db_a`) gelen, mesafesi bilinmeyen değer bu tabloya GİRMEZ
+    // (OPS 24 Aralık, prototip `Urun.dc.html:138`: Ses satırı yalnız katalog Lp ses tablosu olan modelde çizilir; URN-341 bu tabloda geri alındı,
+    // Teknik özellikler tablosu aynı değeri yine gösterir).
+    tablo: { debi: tabloDegeri('debi'), basinc: tabloDegeri('basinc'), guc: tabloDegeri('guc'), ses: teknikSesMesafesi(model.teknik) === null ? null : tabloDegeri('ses'), sesMesafe: teknikSesMesafesi(model.teknik) },
     degerler,
     adlar: modelListeAdlari(model, markaAdi, aileKodu),
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
@@ -814,9 +816,12 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   }
   // Komşu tablosunda bu modelin sütunu kapakla aynı Lp'yi gösterir: en yüksek kademe (MD-46 "Değerler en yüksek kademede"), kendi mesafesiyle.
   const kendisi = komsular.find((k) => k.sku === model.sku)
-  if (kendisi !== undefined && enYuksekSes !== null) {
+  if (kendisi !== undefined && enYuksekSes !== null && (lpKayitlari.length > 0 || enYuksekSes.m !== null)) {
     kendisi.tablo.ses = sayiYaz(enYuksekSes.db, dil)
     kendisi.tablo.sesMesafe = enYuksekSes.m
+  } else if (kendisi !== undefined) {
+    // Kademe Lp'si yok ve değer mesafesiz yedek alandan: komşu tablosunda hücre boş (yukarıdaki not).
+    kendisi.tablo.ses = null
   }
 
   const siraliKademe = [...kademeler].sort((a, b) => a.kademe_no - b.kademe_no)
