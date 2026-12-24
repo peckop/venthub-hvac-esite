@@ -105,7 +105,8 @@ const IS_EMRI_ISARETI = /^[ \t>*-]*(?:YÖNTEM|YONTEM|KAYNAK\/CETVEL)[ \t]*:/im
 // `i` bayrağı İ/i ve ı/I'yı eşlemez; Türkçe harfler sınıfla yazıldı. ASCII yazım da kabul.
 const ONCEKI_CALISMA = /^[ \t>*-]*[ÖOöo]NCEK[İIiı][ \t]+[ÇCçc]AL[Iıİi][ŞSşs]MA[ \t]*:[ \t]*(\S[^\r\n]*)/im
 // Değerin TAMAMI içeriksizse ("yok", "bulunamadı", "bakmadım", "-") satır yok sayılır; "yok, 5 yer arandı: ..." geçer.
-const ICERIKSIZ = /^(?:yok|bulunamad[ıi]|bakmad[ıi]m|bakmad[ıi]k|n\/a|none|[-–—.…\s]*)[\s.!]*$/i
+// Tek niceleyici (isteğe bağlı sözcük + işaret/boşluk sınıfı): iç içe niceleyici yok, geri izleme doğrusal.
+const ICERIKSIZ = /^(?:yok|bulunamad[ıi]|bakmad[ıi][mk]|n\/a|none)?[-–—.…!\s]*$/i
 
 /** "OPS" ile başlayan, `YÖNTEM:`/`KAYNAK/CETVEL:` satırlı iş emri; dolu (içerikli) `ÖNCEKİ ÇALIŞMA:` satırı yoksa true. */
 function oncekiCalismaEksik(metin) {

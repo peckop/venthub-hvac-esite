@@ -130,6 +130,10 @@ describe('INV-KANCA-ONCEKI-CALISMA-1 · iş emrinde ÖNCEKİ ÇALIŞMA satırı'
     for (const v of ['yok, 5 yer arandı: Kanban, git, docs, sage, arşiv', 'ARC-25 (Kanban)', 'bulunamadı; aranan: Kanban ve git log -S', 'bakmadım değil, 5 yer arandı']) {
       expect(eksik(EMIR_ETIKETLI + '\nÖNCEKİ ÇALIŞMA: ' + v), v).toBe(false)
     }
+    // ReDoS: uzun nokta/boşluk dizisi + eşleşmeyen son karakter doğrusal sürede biter (eski kalıp n=10000'de ~1 sn, n=100000'de 72 sn)
+    const t0 = Date.now()
+    expect(eksik(EMIR_ETIKETLI + '\nÖNCEKİ ÇALIŞMA: ' + '. '.repeat(100_000) + 'x')).toBe(false)
+    expect(Date.now() - t0, 'ICERIKSIZ geri izleme patladı').toBeLessThan(2000)
     // CRLF satır sonu değeri bozmaz
     expect(eksik(EMIR_ETIKETLI + '\r\nÖNCEKİ ÇALIŞMA: yok\r\n')).toBe(true)
     expect(eksik(EMIR_ETIKETLI + '\r\nÖNCEKİ ÇALIŞMA: yok, 5 yer arandı\r\n')).toBe(false)
