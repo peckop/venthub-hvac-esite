@@ -379,7 +379,8 @@ describe('sonuçsuz, "bunu mu demek istediniz" ve gevşetme', () => {
     expect(sonuc.bunuMu).toMatchObject({ q: 'sessiz' })
     const iki = await aramaYap({ q: 'fanalri', sayfa: 1, dil: 'tr' }, yukleyiciler())
     expect(iki.durum).toBe('sonucsuz')
-    expect(iki.bunuMu).toEqual({ ad: 'Lineo Quiet Sessiz Kanal Fanları', q: 'fanlari' })
+    // URN-371: ad ve sorgu ek atılmış biçimde karşılaştırılır (prototip `soz`): "fanlari" → "fan"; aynı puanda kısa ad önde (prototip `sirala`).
+    expect(iki.bunuMu).toEqual({ ad: 'Işık Panel Fanı', q: 'fanlari' })
   })
 
   it('AR-9: "kanall fan" (kanal sözcüğünde fazladan harf) sonuç vermez, "Kanal Fanları" önerir', async () => {

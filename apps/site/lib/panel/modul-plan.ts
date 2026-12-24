@@ -1,0 +1,530 @@
+/* Üretilmiştir değil: elle bakım. Kaynak: prototip panel/templates/_kart/modul-plan.js (VHModulPlan, 11-04; modül derinlik planı + erp-plan-2026-11-04.md). Kapsam metinleri prototipten AYNEN (TR). */
+
+export interface PlanKarti {
+  readonly baslik: string
+  readonly maddeler: readonly string[]
+}
+
+export interface ModulPlani {
+  readonly ad: string
+  readonly ozet: string
+  readonly bag: string
+  readonly adim: string
+  readonly menu: readonly string[]
+  readonly kartlar: readonly PlanKarti[]
+}
+
+/** Planı olan sekiz modül (prototip `VHModulPlan`, PM-1). */
+export const MODUL_PLANI = {
+  satis: {
+    ad: "Satış",
+    ozet: "Talepten siparişe. Proje, teklif, revizyon, onay, sipariş.",
+    bag: "Cari (zorunlu) · Katalog (ürün, fiyat) · Stok (canlı miktar, rezervasyon) · Satınalma (eksik) · Ön muhasebe (fatura, risk)",
+    adim: "1 · İlk gerçek teklif (Takip derinliği 2. adım)",
+    menu: ["Takip","Talepler","Teklifler","Projeler","Siparişler","Teklif ürünleri"],
+    kartlar: [
+      { baslik: "Takip", maddeler: [
+        "Bugün aranacaklar, hatırlatmalar",
+        "Onay bekleyenler (eşik nedeniyle)",
+        "Müşteri gördü / görmedi",
+        "Bu hafta süresi dolanlar",
+        "Rev. istenenler",
+        "Satışçıya göre süzgeç (yönetici)",
+      ] },
+      { baslik: "Talep", maddeler: [
+        "Kaynak: site, e-posta, telefon, WhatsApp, fuar",
+        "Cari eşleme (vergi no, e-posta, telefon) ya da aday cari",
+        "Proje ve yer bağlama, mükerrer uyarısı",
+        "İhtiyaç alanları: debi, basınç, ses, ölçü, adet",
+        "Ek dosya: proje çizimi, föy, şartname",
+        "Teklife çevir · reddet (neden)",
+      ] },
+      { baslik: "Teklif başlığı", maddeler: [
+        "Teklif no (firma biçimi) · revizyon no",
+        "Cari, yetkili kişi, teslim ve fatura adresi",
+        "Proje, yerler, alıcı rolü",
+        "Para birimi, kur, kur sabitleme",
+        "Geçerlilik, ödeme, teslim, montaj, garanti koşulları",
+        "Dil (TR/EN), PDF şablonu, sorumlu, etiket",
+      ] },
+      { baslik: "Teklif satırları", maddeler: [
+        "Alan (mutfak, otopark…) · çarpan (×6) · bağlı kopya",
+        "Ürün: katalog, teklif ürünü, serbest satır",
+        "Adet, birim (adet, m, m², takım), birim fiyat",
+        "Satır iskontosu (çoklu: %10+5), genel iskonto",
+        "Alternatif kalem, opsiyonel kalem, ara toplam",
+        "Maliyet, kâr payı (yetkiliye), KDV oranı, teslim süresi",
+      ] },
+      { baslik: "Revizyon ve onay", maddeler: [
+        "Revizyon: eskisi kilitli, fark işaretli",
+        "Karşılaştır: Rev.1 ↔ Rev.2 satır satır",
+        "İç onay: eşik (iskonto, tutar, kâr), onaylayan rol",
+        "Müşteri onayı: sitede tek tık, imzalı PDF yükleme",
+        "Kısmi kabul: yer ya da satır seçerek",
+        "Kaybedildi: neden zorunlu, rakip ve fiyat isteğe bağlı",
+      ] },
+      { baslik: "Sipariş", maddeler: [
+        "Tekliften (tamamı / seçili yerler / satırlar)",
+        "Teslim planı: tarih, adres, kısmi sevk",
+        "Stok durumu satır satır: hazır, rezerve, eksik",
+        "Eksikten satınalma önerisi",
+        "Avans ve ödeme planı → ön muhasebe",
+        "İrsaliye, fatura, iade",
+      ] },
+      { baslik: "İade ve garanti", maddeler: [
+        "Satış iadesi: talep → onay → iade irsaliyesi → kontrol (sağlam · hasarlı · eksik) → karar (stoğa · tamire · tedarikçiye · hurda) → iade faturası ya da para iadesi (11-07 · repo: returns-reverse-logistics)",
+        "Cayma hakkı (site satışı, 14 gün) ve kurumsal iade ayrı kural; iade nedeni listesi (raporlanır)",
+        "Garanti talebi üreticiye/ithalatçıya: seri no, arıza, fotoğraf; üreticiden gelen parça/kredi takip edilir",
+        "Tedarikçiye iade (kusurlu mal): mal kabulden ya da satış iadesinden açılır, alış iade faturası",
+      ] },
+      { baslik: "Raporlar", maddeler: [
+        "Teklif hunisi: adet ve tutar, durum durum",
+        "Kazanma oranı: satışçı, cari rolü, tür, şehir",
+        "Kayıp nedenleri",
+        "Proje bazında açık ve kazanılan",
+        "Ortalama iskonto, ortalama kâr payı",
+        "Teklif–sipariş süresi",
+      ] },
+    ],
+  },
+  cari: {
+    ad: "Cari",
+    ozet: "Müşteri, tedarikçi ve aracı firmaların tek kartı. Rol birden çok olabilir.",
+    bag: "Satış (teklif, sipariş) · Satınalma (tedarikçi) · Ön muhasebe (hesap, bakiye) · Site (Hesabım)",
+    adim: "1 · İlk gerçek teklif",
+    menu: ["Cariler","Kişiler","Gruplar","Mutabakat"],
+    kartlar: [
+      { baslik: "Cari kart", maddeler: [
+        "Kod, unvan, kısa ad, tür (tüzel / şahıs)",
+        "Vergi dairesi ve no / TCKN · e-fatura mükellefi mi (GİB sorgusu)",
+        "Adresler: fatura, sevk, şantiye (çoklu)",
+        "Yetkililer: ad, unvan, telefon, e-posta, rol",
+        "Rol: müşteri, tedarikçi, müteahhit, mekanik firma, müşavir, işletmeci",
+        "Etiket, sorumlu satışçı, kaynak",
+      ] },
+      { baslik: "Ticari koşul", maddeler: [
+        "Müşteri grubu → fiyat listesi ve iskonto",
+        "Vade (gün), ödeme şekli",
+        "Risk limiti, açık sipariş + bakiye kontrolü",
+        "Para birimi tercihi",
+        "Teslim koşulu (fabrika, şantiye)",
+        "Kara liste / blokaj, neden",
+      ] },
+      { baslik: "Cari sayfası sekmeleri", maddeler: [
+        "Özet: bakiye, vadesi geçen, risk kullanımı",
+        "Teklifler, siparişler, faturalar",
+        "Projeler ve rolü",
+        "Hesap ekstresi",
+        "Notlar, görüşmeler, dosyalar",
+        "Etkinlik geçmişi",
+      ] },
+    ],
+  },
+  stok: {
+    ad: "Stok",
+    ozet: "Depo depo miktar, rezervasyon, hareket ve sayım.",
+    bag: "Satış (rezervasyon, sevk) · Satınalma (mal kabul, yolda) · Katalog (ürün) · Ön muhasebe (stok değeri)",
+    adim: "3 · Siparişe çevirme",
+    menu: ["Ürün stokları","Depolar","Hareketler","Rezervasyonlar","Sayım","Transfer"],
+    kartlar: [
+      { baslik: "Ürün stoğu", maddeler: [
+        "Depo × ürün: miktar, rezerve, kullanılabilir, yolda",
+        "Kritik seviye, sipariş miktarı (ürün ya da depo bazında)",
+        "Raf / göz",
+        "Seri no (motorlu ürün) · parti (isteğe bağlı)",
+        "Maliyet: ağırlıklı ortalama",
+        "Son giriş, son çıkış, hareketsiz gün",
+        "Öneri hesabı envanter durumuyla: eldeki + yolda − rezerve (yalnız eldekiyle değil; çift sipariş olmaz) (11-07 · repo kıyası)",
+        "Kritik seviye önerisi: ortalama tüketim × tedarik süresi + emniyet stoğu; tedarikçinin termin sapması büyükse emniyet artar (11-07)",
+        "Sipariş katı (koli, palet) ve en az sipariş miktarı (11-07)",
+        "ABC sınıfı (kâr payına göre): A sık sayılır ve önerisi elle bakılır, C seyrek (11-07)",
+        "Stok değerleme: hareketli ağırlıklı ortalama (varsayılan; sonradan değiştirilmez) (11-07)",
+      ] },
+      { baslik: "Hareket", maddeler: [
+        "Giriş: mal kabul, iade, sayım fazlası",
+        "Çıkış: sevk, fire, sayım eksiği",
+        "Transfer: depodan depoya (yolda durumu)",
+        "Her hareket belgeye bağlı (MK, İR, SY)",
+        "Geri alınmaz, ters kayıtla düzeltilir",
+        "Kullanıcı ve zaman damgası",
+      ] },
+      { baslik: "Rezervasyon", maddeler: [
+        "Kaynak: kazanılan teklif, sipariş, elle (onaylı)",
+        "Süre: teklif geçerliliği, uyarı 1 gün önce",
+        "Sıra: önce gelen önce; yönetici öne alabilir",
+        "Kısmi rezervasyon ve eksik miktar",
+        "Düşme nedeni: süre, kayıp, iptal",
+        "Rapor: rezerve değer, en eski rezervasyon",
+      ] },
+      { baslik: "Sayım", maddeler: [
+        "Depo ya da raf seçerek sayım listesi",
+        "Barkod / kod ile sayım (mobil)",
+        "Fark listesi, onay, düzeltme hareketi",
+        "Sayım sırasında hareket kilidi (isteğe bağlı)",
+      ] },
+    ],
+  },
+  satinalma: {
+    ad: "Satınalma",
+    ozet: "İhtiyaçtan mal kabule.",
+    bag: "Stok (kritik, yolda, giriş) · Satış (eksikli sipariş) · Cari (tedarikçi) · Ön muhasebe (alış faturası, ödeme)",
+    adim: "3 · Siparişe çevirme",
+    menu: ["Öneriler","Tedarikçi teklifleri","Siparişler","Mal kabul","Tedarikçiler"],
+    kartlar: [
+      { baslik: "Öneri", maddeler: [
+        "Kaynak: eksikli sipariş, kritik stok, elle (elle talep: talep eden rol · kişi · gerekçe, rol yöneticisi onaylar · 11-07)",
+        "Masraf yeri ya da proje (11-07)",
+        "Tedarikçiye göre grupla",
+        "Önerilen miktar: eksik + kritik + sipariş miktarı",
+        "Son alış fiyatı ve termin",
+      ] },
+      { baslik: "Tedarikçi teklifi", maddeler: [
+        "Birden çok tedarikçiye aynı liste",
+        "Gelen fiyatları yan yana karşılaştır",
+        "Para birimi, termin, ödeme koşulu",
+        "Kazanan → satınalma siparişi",
+        "Tedarikçi fiyat listesi: ürün × tedarikçi, miktar kademeli fiyat, tedarik süresi (gün) · siparişte kendiliğinden seçilir (11-07 · Odoo kıyası)",
+        "Çerçeve sözleşme: yıllık anlaşmalı fiyat ve miktar, siparişler ondan düşer (11-07 · Odoo kıyası)",
+      ] },
+      { baslik: "Sipariş", maddeler: [
+        "SA no, tedarikçi, para birimi, kur",
+        "Satır: ürün, miktar, fiyat, iskonto, termin",
+        "Bağlı satış siparişi (hangi müşteri için)",
+        "Durum: verildi, kısmi kabul, tamamlandı",
+        "Tedarikçiye PDF / e-posta",
+      ] },
+      { baslik: "Mal kabul", maddeler: [
+        "Siparişten seçerek kabul (kısmi)",
+        "Depo ve raf",
+        "Eksik, fazla, hasarlı",
+        "Seri no girişi",
+        "Bekleyen rezervasyon önce dolar",
+        "Alış faturasıyla eşleme → ön muhasebe · fatura miktarı kabul edilen miktara göre denetlenir, sipariş miktarına göre değil (11-07 · Odoo kıyası)",
+        "Uygunsuzluk kaydı: hasarlı/yanlış satırdan, tedarikçi cevabı, kapanış (11-07 · BELGE NCR v1)",
+        "Uygunsuzluk kararı: olduğu gibi kullan · yeniden işle · tedarikçiye iade · hurda; karar veren ve gerekçe (11-07 · repo: quality-nonconformance)",
+        "Düzeltici faaliyet (DÖF): tekrar eden uygunsuzlukta tedarikçiden kök neden ve önlem istenir, son tarih, etkinlik kontrolü (11-07)",
+        "Giriş kontrol sıklığı tedarikçi karnesine göre: sorunsuz tedarikçide azalır, sorunlu tedarikçide artar (11-07)",
+      ] },
+    ],
+  },
+  muhasebe: {
+    ad: "Ön muhasebe",
+    ozet: "Fatura, tahsilat, ödeme, kasa, banka, çek-senet, cari hesap. Resmi defter değil; muhasebeciye aktarılır.",
+    bag: "Satış (satış faturası, avans) · Satınalma (alış faturası, ödeme) · Cari (bakiye, risk) · Stok (maliyet)",
+    adim: "4 · Ön muhasebe + e-Fatura",
+    menu: ["Faturalar","Tahsilat","Ödeme","Kasa","Banka","Çek-senet","Masraflar","Raporlar","Aktarım"],
+    kartlar: [
+      { baslik: "Fatura", maddeler: [
+        "Satış: siparişten / irsaliyeden / serbest",
+        "Alış: satınalmadan, mal kabulle eşleme",
+        "e-Fatura · e-Arşiv · e-İrsaliye (entegratör üzerinden)",
+        "KDV oranları, tevkifat, istisna kodu",
+        "Döviz faturası, TL karşılığı, kur günü",
+        "İade faturası, iptal (GİB kuralına göre)",
+        "Dönem kilidi: kapanan ay değiştirilemez, düzeltme ters kayıtla (11-07 · repo: accounting)",
+        "Vergi kuralı cariden: ihracat (KDV istisnası), tevkifatlı iş, yurt içi; satırda elle seçilmez (11-07)",
+      ] },
+      { baslik: "Tahsilat ve ödeme", maddeler: [
+        "Nakit, havale/EFT, kredi kartı, çek, senet",
+        "Faturaya kapama (FIFO ya da seçerek)",
+        "Avans: siparişe bağlı, faturada mahsup",
+        "Kur farkı faturası (döviz cari)",
+        "Vadesi geçen listesi, hatırlatma e-postası",
+        "Sanal POS tahsilatı (site ödeme ile ortak)",
+      ] },
+      { baslik: "Kasa ve banka", maddeler: [
+        "Kasa hesapları (TL, USD, EUR)",
+        "Banka hesapları, IBAN",
+        "Banka hareketi içe aktar (Excel / MT940)",
+        "Eşleme: hareket ↔ tahsilat / ödeme",
+        "Virman",
+        "Gün sonu bakiye",
+      ] },
+      { baslik: "Çek ve senet", maddeler: [
+        "Portföy: alınan, verilen",
+        "Durum: portföyde, ciro, tahsile, teminat, karşılıksız",
+        "Vade takvimi",
+        "Ciro zinciri",
+      ] },
+      { baslik: "Masraf", maddeler: [
+        "Kategori (kira, yakıt, nakliye, montaj)",
+        "Projeye ve teklife bağlama → proje kârlılığı",
+        "Fiş / fatura fotoğrafı",
+        "KDV indirimi",
+      ] },
+      { baslik: "Raporlar", maddeler: [
+        "Cari ekstre, yaşlandırma (0-30-60-90+)",
+        "Nakit akışı: beklenen tahsilat ve ödeme",
+        "KDV özeti (aylık)",
+        "Proje kârlılığı: satış − alış − masraf",
+        "Kur farkı özeti",
+      ] },
+      { baslik: "Aktarım", maddeler: [
+        "Muhasebe programına: Logo, Mikro, Luca, Netsis (Excel / XML)",
+        "Hesap planı eşleme (120, 320, 600, 153…)",
+        "Dönem kilidi: aktarılan ay değiştirilemez",
+        "Muhasebeci kullanıcısı (salt okunur + aktarım)",
+      ] },
+    ],
+  },
+  katalog: {
+    ad: "Katalog",
+    ozet: "Ürün, teknik alan, fiyat. Kurulu: Ürünler, Ürün formu, Teknik alanlar, Fiyatlar.",
+    bag: "Satış (teklif satırı) · Stok (miktar) · Satınalma (son alış) · Site (vitrin)",
+    adim: "1 · İlk gerçek teklif (Setler)",
+    menu: ["Ürünler","Seriler","Teknik alanlar","Fiyat listeleri","Markalar"],
+    kartlar: [
+      { baslik: "Ürün ilişkileri", maddeler: [
+        "Bağ türleri: aksesuar · alternatif · yedek parça · set bileşeni (miktarıyla)",
+        "Teklifte: set ürün açılır, eksik aksesuar uyarısı (gönderim öncesi kontrol)",
+        "Ürün kartında İlişkiler sekmesi; Excel ile toplu bağ",
+        "Canlıda UnoPim association types ile 1:1 (surec/unopim-esleme-2026-11-05.md)",
+      ] },
+      { baslik: "Ölçü birimleri", maddeler: [
+        "Ölçü aileleri: debi (m³/h · l/s · CFM), basınç (Pa · mbar), ses (dB(A)), güç (W · kW), boyut (mm)",
+        "Teknik alan birimi bu tablodan seçilir; EN sayfada çevrim",
+        "Teklif satırı birimi: adet · m · m² · takım",
+        "Canlıda UnoPim measurement ile 1:1",
+      ] },
+      { baslik: "Eksik derinlik", maddeler: [
+        "Fiyat listesi birden çok: perakende, bayi, proje",
+        "Liste para birimi ve geçerlilik tarihi",
+        "Ürün birimi ve dönüşüm (adet ↔ koli, m ↔ top)",
+        "Barkod",
+        "Alış fiyatı ve tedarikçi (ürün kartında)",
+        "Ürün seti / paket (davlumbaz + fan + ızgara)",
+      ] },
+    ],
+  },
+  servis: {
+    ad: "Servis",
+    ozet: "Montaj ve servis: cihaz parkından hakedişe.",
+    bag: "Cari (müşteri) · Satış (siparişten cihaz) · Stok (parça) · Ön muhasebe (hakediş faturası)",
+    adim: "4 · Montaj ve servis (ilk sürümde)",
+    menu: ["Bugünkü işler","İş emirleri","Planlama","Cihaz parkı","Bakım sözleşmeleri","Hakediş"],
+    kartlar: [
+      { baslik: "Cihaz parkı", maddeler: [
+        "Tekliften/siparişten kurulan cihaz",
+        "Seri no, konum, garanti bitişi",
+        "Cihaz QR: müşteri okutur servis çağırır",
+      ] },
+      { baslik: "Bakım sözleşmesi", maddeler: [
+        "Cihaz × periyot × bakım adedi",
+        "Periyodik bakım teklifi",
+        "Geçerlilik (ay), yenileme",
+      ] },
+      { baslik: "Planlama", maddeler: [
+        "Takvim: teknisyen, ekip",
+        "İş emrini sürükle-ata",
+        "Yol tarifi",
+      ] },
+      { baslik: "İş emri", maddeler: [
+        "Yapılan iş, kullanılan parça (stoktan düşer)",
+        "Fotoğraf, müşteri imzası",
+        "Çevrimdışı çalışır",
+      ] },
+      { baslik: "Hakediş", maddeler: [
+        "Yapılan işlerden fatura",
+        "Sözleşmeye göre",
+      ] },
+    ],
+  },
+  uretim: {
+    ad: "Üretim",
+    ozet: "Fason öncelikli: talep → stoktan / iç / fason → fasona malzeme sevki → kabul → maliyet.",
+    bag: "Satış (tekliften/siparişten talep, set ürün ağacı) · Stok (malzeme, kabul) · Satınalma (fason sipariş) · Ön muhasebe (maliyet)",
+    adim: "3 · Siparişe çevirme ile birlikte",
+    menu: ["Üretim talepleri","Fason siparişler","Malzeme sevki","Kabul","Maliyet"],
+    kartlar: [
+      { baslik: "Talep", maddeler: [
+        "Tekliften/siparişten doğar; set ürün ağacı açılır",
+        "Satır başına karar: stoktan · iç üretim · fason",
+      ] },
+      { baslik: "Fason sipariş", maddeler: [
+        "Fasoncu cari, termin, fiyat",
+        "Fasona gönderilen malzeme listesi",
+      ] },
+      { baslik: "Kabul ve maliyet", maddeler: [
+        "Kabul miktarı, fire",
+        "Gerçekleşen maliyet → ürün maliyeti",
+      ] },
+    ],
+  },
+} as const satisfies Record<string, ModulPlani>
+
+export type PlanModulKimligi = keyof typeof MODUL_PLANI
+
+/** Sayfa kimliğinin modülü: sekiz plan modülü ve planı olmayan Mağaza (prototipte `site-siparisler` Mağaza modülünde, `VHModulPlan` kaydı yok). */
+export type SayfaModulKimligi = PlanModulKimligi | 'magaza'
+
+export interface PlanSayfasi {
+  readonly modul: SayfaModulKimligi
+  /** Prototipteki Türkçe ad (yedek); görünen ad sözlükte `pn.<kimlik>`. */
+  readonly ad: string
+  /** Planda ilgili kart başlığı (PI-5); yoksa modülün bütün kartları gösterilir. */
+  readonly ilgili: string | null
+}
+
+/** Henüz kurulmamış 58 sayfa kimliği (PM-1 `SAYFA`). Sayfa kurulunca satırı SİLİNİR (PM-3). */
+export const PLAN_SAYFALARI = {
+  "s-rapor": { modul: "satis", ad: "Satış özeti", ilgili: "Satış özeti" },
+  "c-ekstre": { modul: "cari", ad: "Cari ekstresi", ilgili: "Cari ekstresi" },
+  "c-ayarlar": { modul: "cari", ad: "Cari ayarları", ilgili: "Cari ayarları" },
+  "st-rapor": { modul: "stok", ad: "Stok raporları", ilgili: "Stok raporları" },
+  "st-ayarlar": { modul: "stok", ad: "Stok ayarları", ilgili: "Stok ayarları" },
+  "sa-ayarlar": { modul: "satinalma", ad: "Satınalma ayarları", ilgili: "Satınalma ayarları" },
+  "sv-ayarlar": { modul: "servis", ad: "Servis ayarları", ilgili: "Servis ayarları" },
+  "ur-ayarlar": { modul: "uretim", ad: "Üretim ayarları", ilgili: "Üretim ayarları" },
+  "mu-ayarlar": { modul: "muhasebe", ad: "Muhasebe ayarları", ilgili: "Muhasebe ayarları" },
+  "k-iliski": { modul: "katalog", ad: "Ürün ilişkileri", ilgili: "Ürün ilişkileri" },
+  "k-birim": { modul: "katalog", ad: "Ölçü birimleri", ilgili: "Ölçü birimleri" },
+  takip: { modul: "satis", ad: "Takip", ilgili: "Takip" },
+  talepler: { modul: "satis", ad: "Talepler", ilgili: "Talep" },
+  teklifler: { modul: "satis", ad: "Teklifler", ilgili: "Teklif başlığı" },
+  siparisler: { modul: "satis", ad: "Siparişler", ilgili: "Sipariş" },
+  projeler: { modul: "satis", ad: "Projeler", ilgili: null },
+  "teklif-urunleri": { modul: "satis", ad: "Teklif ürünleri", ilgili: null },
+  "ay-teklif": { modul: "satis", ad: "Teklif ayarları", ilgili: null },
+  "ay-pdf": { modul: "satis", ad: "Teklif PDF", ilgili: null },
+  "ay-kosul": { modul: "satis", ad: "Koşul kütüphanesi", ilgili: null },
+  "ay-onay": { modul: "satis", ad: "Onay kuralları", ilgili: "Revizyon ve onay" },
+  "ay-numara": { modul: "satis", ad: "Numara biçimleri", ilgili: null },
+  kisiler: { modul: "cari", ad: "Kişiler", ilgili: null },
+  mutabakat: { modul: "cari", ad: "Mutabakat", ilgili: null },
+  seriler: { modul: "katalog", ad: "Seriler", ilgili: null },
+  "site-siparisler": { modul: "magaza", ad: "Site siparişleri", ilgili: null },
+  "st-urun-stok": { modul: "stok", ad: "Ürün stokları", ilgili: "Ürün stoğu" },
+  "st-hareket": { modul: "stok", ad: "Hareketler", ilgili: "Hareket" },
+  "st-rezervasyon": { modul: "stok", ad: "Rezervasyonlar", ilgili: "Rezervasyon" },
+  "st-sayim": { modul: "stok", ad: "Sayım", ilgili: "Sayım" },
+  "st-transfer": { modul: "stok", ad: "Transfer", ilgili: null },
+  "st-sevkiyat": { modul: "stok", ad: "Sevkiyat", ilgili: null },
+  "st-depolar": { modul: "stok", ad: "Depolar", ilgili: null },
+  "sa-oneri": { modul: "satinalma", ad: "Malzeme planı", ilgili: "Öneri" },
+  "sa-tedarikci-teklif": { modul: "satinalma", ad: "Tedarikçi teklifleri", ilgili: "Tedarikçi teklifi" },
+  "sa-siparis": { modul: "satinalma", ad: "Siparişler", ilgili: "Sipariş" },
+  "sa-mal-kabul": { modul: "satinalma", ad: "Mal kabul", ilgili: "Mal kabul" },
+  "sa-tedarikciler": { modul: "satinalma", ad: "Tedarikçiler", ilgili: null },
+  "sv-bugun": { modul: "servis", ad: "Bugünkü işler", ilgili: "İş emri" },
+  "sv-is-emri": { modul: "servis", ad: "İş emirleri", ilgili: "İş emri" },
+  "sv-planlama": { modul: "servis", ad: "Servis planı", ilgili: "Planlama" },
+  "sv-cihaz": { modul: "servis", ad: "Cihaz parkı", ilgili: "Cihaz parkı" },
+  "sv-sozlesme": { modul: "servis", ad: "Bakım sözleşmeleri", ilgili: "Bakım sözleşmesi" },
+  "sv-hakedis": { modul: "servis", ad: "Hakediş", ilgili: "Hakediş" },
+  "ur-talep": { modul: "uretim", ad: "Üretim talepleri", ilgili: "Talep" },
+  "ur-fason": { modul: "uretim", ad: "Fason siparişler", ilgili: "Fason sipariş" },
+  "ur-sevk": { modul: "uretim", ad: "Malzeme sevki", ilgili: "Fason sipariş" },
+  "ur-kabul": { modul: "uretim", ad: "Kabul", ilgili: "Kabul ve maliyet" },
+  "ur-maliyet": { modul: "uretim", ad: "Maliyet", ilgili: "Kabul ve maliyet" },
+  "mu-fatura": { modul: "muhasebe", ad: "Faturalar", ilgili: "Fatura" },
+  "mu-tahsilat": { modul: "muhasebe", ad: "Tahsilat", ilgili: "Tahsilat ve ödeme" },
+  "mu-odeme": { modul: "muhasebe", ad: "Ödeme", ilgili: "Tahsilat ve ödeme" },
+  "mu-kasa": { modul: "muhasebe", ad: "Kasa", ilgili: "Kasa ve banka" },
+  "mu-banka": { modul: "muhasebe", ad: "Banka", ilgili: "Kasa ve banka" },
+  "mu-cek": { modul: "muhasebe", ad: "Çek-senet", ilgili: "Çek ve senet" },
+  "mu-masraf": { modul: "muhasebe", ad: "Masraflar", ilgili: "Masraf" },
+  "mu-raporlar": { modul: "muhasebe", ad: "Raporlar", ilgili: "Raporlar" },
+  "mu-aktarim": { modul: "muhasebe", ad: "Aktarım", ilgili: "Aktarım" },
+} as const satisfies Record<string, PlanSayfasi>
+
+export type PlanSayfaKimligi = keyof typeof PLAN_SAYFALARI
+
+export interface PanelMenuGrubu {
+  /** Ara başlığın sözlük anahtarı (`pn.g-...`). */
+  readonly baslik: string
+  readonly sayfalar: readonly PlanSayfaKimligi[]
+}
+
+export interface PanelMenuModulu {
+  readonly kimlik: SayfaModulKimligi
+  /** Modül adının sözlük anahtarı (`pn.g-...`). */
+  readonly ad: string
+  readonly gruplar: readonly PanelMenuGrubu[]
+}
+
+/** Modül menüsü: prototipteki modül ve grup sırası (VHModul), yalnız 58 planlanan sayfa. Ayar sekmeleri (`ay-*`) Satış › Ayarlar altında. */
+export const PANEL_MENUSU: readonly PanelMenuModulu[] = [
+  {
+    kimlik: "satis",
+    ad: "pn.g-satis",
+    gruplar: [
+      { baslik: "pn.g-isler", sayfalar: ["takip","talepler","teklifler","siparisler","mu-fatura","mu-tahsilat"] },
+      { baslik: "pn.g-kayitlar", sayfalar: ["projeler","teklif-urunleri"] },
+      { baslik: "pn.g-s-rapor", sayfalar: ["s-rapor"] },
+      { baslik: "pn.g-ayar-s", sayfalar: ["ay-teklif","ay-pdf","ay-kosul","ay-onay","ay-numara"] },
+    ],
+  },
+  {
+    kimlik: "cari",
+    ad: "pn.g-cari",
+    gruplar: [
+      { baslik: "pn.g-c-is", sayfalar: ["mutabakat"] },
+      { baslik: "pn.g-c-kayit", sayfalar: ["kisiler"] },
+      { baslik: "pn.g-c-rapor", sayfalar: ["c-ekstre"] },
+      { baslik: "pn.g-c-ayar", sayfalar: ["c-ayarlar"] },
+    ],
+  },
+  {
+    kimlik: "stok",
+    ad: "pn.g-stok",
+    gruplar: [
+      { baslik: "pn.g-st-is", sayfalar: ["st-urun-stok","st-hareket","st-rezervasyon","st-sayim","st-transfer","st-sevkiyat"] },
+      { baslik: "pn.g-st-kayit", sayfalar: ["st-depolar"] },
+      { baslik: "pn.g-st-rapor", sayfalar: ["st-rapor"] },
+      { baslik: "pn.g-st-ayar", sayfalar: ["st-ayarlar"] },
+    ],
+  },
+  {
+    kimlik: "satinalma",
+    ad: "pn.g-satinalma",
+    gruplar: [
+      { baslik: "pn.g-sa-is", sayfalar: ["sa-oneri","sa-tedarikci-teklif","sa-siparis","sa-mal-kabul"] },
+      { baslik: "pn.g-sa-kayit", sayfalar: ["sa-tedarikciler"] },
+      { baslik: "pn.g-sa-ayar", sayfalar: ["sa-ayarlar"] },
+    ],
+  },
+  {
+    kimlik: "servis",
+    ad: "pn.g-servis",
+    gruplar: [
+      { baslik: "pn.g-sv-is", sayfalar: ["sv-bugun","sv-is-emri","sv-planlama"] },
+      { baslik: "pn.g-sv-kayit", sayfalar: ["sv-cihaz","sv-sozlesme"] },
+      { baslik: "pn.g-sv-rapor", sayfalar: ["sv-hakedis"] },
+      { baslik: "pn.g-sv-ayar", sayfalar: ["sv-ayarlar"] },
+    ],
+  },
+  {
+    kimlik: "uretim",
+    ad: "pn.g-uretim",
+    gruplar: [
+      { baslik: "pn.g-ur-is", sayfalar: ["ur-talep","ur-fason","ur-sevk","ur-kabul"] },
+      { baslik: "pn.g-ur-rapor", sayfalar: ["ur-maliyet"] },
+      { baslik: "pn.g-ur-ayar", sayfalar: ["ur-ayarlar"] },
+    ],
+  },
+  {
+    kimlik: "muhasebe",
+    ad: "pn.g-muhasebe",
+    gruplar: [
+      { baslik: "pn.g-mu-is", sayfalar: ["mu-odeme","mu-kasa","mu-banka","mu-cek","mu-masraf"] },
+      { baslik: "pn.g-mu-rapor", sayfalar: ["mu-raporlar","mu-aktarim"] },
+      { baslik: "pn.g-mu-ayar", sayfalar: ["mu-ayarlar"] },
+    ],
+  },
+  {
+    kimlik: "magaza",
+    ad: "pn.g-site",
+    gruplar: [
+      { baslik: "pn.g-site-satis", sayfalar: ["site-siparisler"] },
+    ],
+  },
+  {
+    kimlik: "katalog",
+    ad: "pn.g-katalog",
+    gruplar: [
+      { baslik: "pn.g-k-kayit", sayfalar: ["seriler"] },
+      { baslik: "pn.g-ayar-k", sayfalar: ["k-iliski","k-birim"] },
+    ],
+  },
+]
+
