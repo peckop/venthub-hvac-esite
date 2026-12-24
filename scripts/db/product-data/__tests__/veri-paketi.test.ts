@@ -2,9 +2,9 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { paketAdi } from '../_paket-arguman.mjs'
-import { argumanlar, baslikNoKapisi, paketOzeti, paketYolu, yazimOnayi } from '../veri-paketi-yaz.mjs'
+import { argumanlar, baslikNoKapisi, calis, paketOzeti, paketYolu, yazimOnayi } from '../veri-paketi-yaz.mjs'
 import { bilesikAyir, hucreAyir, hucreGeriAl, hucreKarari, kademeKapilari, katalogSayilari, paketIhlalleri, rpcDenetle } from '../veri-paketi-kurallar.mjs'
 
 const DIZIN = join(__dirname, '..', 'paketler')
@@ -192,8 +192,22 @@ describe('KTL-306 D1c-a: kademe satırında boş hücre doldurma (ölçü, ses_l
   it('ses_lp_mesafe_m: >0, en çok 99,9 ve bir ondalık (numeric(3,1))', () => {
     expect(ihlal([satir('ses_lp_mesafe_m', 0)])).toMatch(/izinli aralık/)
     expect(ihlal([satir('ses_lp_mesafe_m', 100)])).toMatch(/izinli aralık/)
-    expect(ihlal([satir('ses_lp_mesafe_m', 1.25)])).toMatch(/bir ondalık/)
+    expect(ihlal([satir('ses_lp_mesafe_m', 1.25)])).toMatch(/1 ondalık/)
     expect(ihlal([satir('ses_lp_mesafe_m', 1.5)])).toBe('')
+  })
+  it('ondalık hane: DB sütun ölçeğinden fazlası reddedilir (DB sessizce yuvarlar; geri alma eşleşmezdi)', () => {
+    expect(ihlal([satir('guc_w', 100.123)])).toMatch(/2 ondalık/)
+    expect(ihlal([satir('akim_a', 0.0015)])).toMatch(/3 ondalık/)
+    expect(ihlal([satir('debi_m3h', 260.555)])).toMatch(/2 ondalık/)
+    expect(ihlal([satir('basinc_pa', 154.005)])).toMatch(/2 ondalık/)
+    expect(ihlal([satir('guc_w', 100.12)])).toBe('')
+    expect(ihlal([satir('akim_a', 0.205)])).toBe('')
+  })
+  it('paket kuralı min/max sonlu sayı olmalı: NaN karşılaştırması sınırı açamaz', () => {
+    for (const kural of [{ tur: 'sayi', max: 'x' }, { tur: 'sayi', min: 'x', max: 'x' }, { tur: 'sayi', max: Number.NaN }]) {
+      const p = paket([satir('guc_w', 9e9)]); p.alan_kurallari = { 'katalog_model_kademe.guc_w': kural as Record<string, unknown> }
+      expect(paketIhlalleri(p).join(' ')).toMatch(/min\/max sonlu sayı olmalı/)
+    }
   })
   it('ses_lw şema denetimi: nesne, izinli anahtarlar, 0..200 sonlu sayı', () => {
     expect(ihlal([satir('ses_lw', [85.7])])).toMatch(/nesne olmalı/)
@@ -229,6 +243,10 @@ describe('KTL-306 D1c-a: kademe satırında boş hücre doldurma (ölçü, ses_l
       expect(kademeKapilari(canli({ 'VRT-17158#4': { ses_lp_dba: null, ses_lp: null } }), birikim)).toEqual([{ anahtar: 'VRT-17158#4', durum: 'ses-yok', ayrinti: expect.stringMatching(/ses basıncı/) }])
       expect(kademeKapilari(canli({ 'VRT-17158#4': { ses_lp_dba: 68.2 } }), birikim)).toEqual([])
       expect(kademeKapilari(canli({ 'VRT-17158#4': { ses_lp_dba: null, ses_lp: { emis: 68.2 } } }), birikim)).toEqual([])
+      // denetim B4: boş anahtar, dizi ve 0 dB ses değeri sayılmaz
+      for (const ses of [{ ses_lp: { emis: null } }, { ses_lp: [1] }, { ses_lp_dba: 0 }, { ses_lp: {} }]) {
+        expect(kademeKapilari(canli({ 'VRT-17158#4': ses }), birikim).map((x) => x.durum)).toEqual(['ses-yok'])
+      }
       // ses gücü (ses_lw) mesafeyi haklı çıkarmaz: mesafe basınç içindir
       expect(kademeKapilari(canli({ 'VRT-17158#4': { ses_lp_dba: null, ses_lw: { emis: 85.7 } } }), birikim).map((x) => x.durum)).toEqual(['ses-yok'])
       // kolon yazılmıyorsa kapı çalışmaz
@@ -243,9 +261,63 @@ describe('KTL-306 D1c-a: kademe satırında boş hücre doldurma (ölçü, ses_l
       expect(sonuc[0].ayrinti).toMatch(/guc_w: hız sırasında azalıyor \(8 → 6/)
       const yon = canli({ 'VRT-2#1': { etiket_tr: 'Emiş yönü', debi_m3h: 300 }, 'VRT-2#2': { etiket_tr: 'Egzoz yönü', debi_m3h: null } })
       expect(kademeKapilari(yon, new Map([['VRT-2#2', { debi_m3h: 250 }]]))).toEqual([])
+      // denetim B3: kısmi etiketle muafiyet yok; paketin yazdığı etiket canlının üstüne uygulanır; büyük harf İ
+      const kismi = canli({ 'VRT-4#1': { etiket_tr: 'Emiş yönü', guc_w: 100 }, 'VRT-4#2': { etiket_tr: null, guc_w: null }, 'VRT-4#3': { etiket_tr: null, guc_w: null } })
+      expect(kademeKapilari(kismi, new Map([['VRT-4#2', { guc_w: 200 }], ['VRT-4#3', { guc_w: 50 }]])).map((x) => x.durum)).toEqual(['monoton-ihlali'])
+      const yeniden = canli({ 'VRT-5#1': { etiket_tr: 'Emiş yönü', debi_m3h: 300 }, 'VRT-5#2': { etiket_tr: 'Egzoz yönü', debi_m3h: null } })
+      expect(kademeKapilari(yeniden, new Map([['VRT-5#2', { debi_m3h: 250, etiket_tr: 'Hız 2' }]])).map((x) => x.durum)).toEqual(['monoton-ihlali'])
+      const buyuk = canli({ 'VRT-6#1': { etiket_tr: 'EMİŞ YÖNÜ', debi_m3h: 300 }, 'VRT-6#2': { etiket_tr: 'EGZOZ YÖNÜ', debi_m3h: null } })
+      expect(kademeKapilari(buyuk, new Map([['VRT-6#2', { debi_m3h: 250 }]]))).toEqual([])
       // yazılmayan kolon kapıya girmez: canlıda zaten azalan debi, pakette yalnız etiket yazılıyorsa bu işin konusu değil
       const eski = canli({ 'VRT-3#1': { debi_m3h: 300 }, 'VRT-3#2': { debi_m3h: 200 } })
       expect(kademeKapilari(eski, new Map([['VRT-3#2', { etiket_tr: '6 V' }]]))).toEqual([])
+    })
+  })
+  describe('yazıcı bağlantısı (calis, sahte ağ, kuru koşu): kapılar gerçekten durdurur (denetim B5)', () => {
+    const K = (no: number, ek: Record<string, unknown> = {}) => ({ model_id: 'M1', kademe_no: no, etiket_tr: null, guc_w: null, debi_m3h: null, ses_lp_dba: null, ses_lp: null, ...ek })
+    const kos = async (satirlar: Record<string, unknown>[], canliKademe: Record<string, unknown>[]) => {
+      const rpc: unknown[] = []
+      vi.stubEnv('SUPABASE_URL', 'http://sahte.test')
+      vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'x')
+      vi.stubGlobal('fetch', async (u: string, o: { body?: string } = {}) => {
+        const yanit = (g: unknown) => ({ ok: true, status: 200, json: async () => g })
+        if (String(u).includes('/rest/v1/katalog_model?')) return yanit([{ id: 'M1', sku: 'VRT-17158', durum: 'yayinda' }])
+        if (String(u).includes('/rest/v1/katalog_model_kademe?')) return yanit(canliKademe)
+        if (String(u).includes('/rest/v1/rpc/katalog_yukle')) {
+          const b = JSON.parse(o.body ?? '{}') as { p_satirlar: Record<string, unknown>[] }
+          rpc.push(b)
+          return yanit({ ok: true, ozet: { toplam: b.p_satirlar.length, guncelle: b.p_satirlar.length }, satirlar: b.p_satirlar.map((x, i) => ({ sira: i, fark: Object.fromEntries(Object.keys(x).filter((k) => k !== 'model_id' && k !== 'kademe_no').map((k) => [k, 1])) })) })
+        }
+        throw new Error(`beklenmeyen istek ${u}`)
+      })
+      const cikti = mkdtempSync(join(tmpdir(), 'd1c-'))
+      const p = paket(satirlar)
+      const yol = join(cikti, 'p.json'); writeFileSync(yol, JSON.stringify(p))
+      const sessiz = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      vi.spyOn(console, 'log').mockImplementation(() => undefined)
+      try { return { kod: await calis({ cikti, paket: 'deneme-kademe' } as never, p as never, yol), rpc } } finally { sessiz.mockRestore(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks() }
+    }
+    it('temiz boş hücre: kuru koşu çıkış 0, RPC satırı kısmi {model_id, kademe_no, kolon}', async () => {
+      const r = await kos([satir('guc_w', 8, 'VRT-17158#2')], [K(1, { guc_w: 5 }), K(2), K(3, { guc_w: 16 })])
+      expect(r.kod).toBe(0)
+      expect((r.rpc[0] as { p_satirlar: unknown[]; p_kuru_kosu: boolean }).p_kuru_kosu).toBe(true)
+      expect((r.rpc[0] as { p_satirlar: unknown[] }).p_satirlar).toEqual([{ model_id: 'M1', kademe_no: 2, guc_w: 8 }])
+    })
+    it('ses değeri olmayan satıra mesafe: çıkış 3, RPC çağrılmaz', async () => {
+      const r = await kos([satir('ses_lp_mesafe_m', 3, 'VRT-17158#4')], [K(4)])
+      expect(r.kod).toBe(3)
+      expect(r.rpc).toHaveLength(0)
+    })
+    it('hız sırasında azalan güç: çıkış 3, RPC çağrılmaz', async () => {
+      const r = await kos([satir('guc_w', 20, 'VRT-17158#2')], [K(1, { guc_w: 5 }), K(2), K(3, { guc_w: 16 })])
+      expect(r.kod).toBe(3)
+      expect(r.rpc).toHaveLength(0)
+    })
+    it('dolu farklı hücre ve canlıda olmayan kademe satırı: çıkış 3, satır eklenmez', async () => {
+      expect((await kos([satir('guc_w', 8, 'VRT-17158#2')], [K(2, { guc_w: 9 })])).kod).toBe(3)
+      const yok = await kos([satir('guc_w', 8, 'VRT-17158#9')], [K(2)])
+      expect(yok.kod).toBe(3)
+      expect(yok.rpc).toHaveLength(0)
     })
   })
   it('hücre kararı: boş ölçü hücresi yazılır, dolu farklıysa dokunulmaz, aynıysa zaten-yeni; ses_lw nesnesi anahtar sırasından bağımsız', () => {

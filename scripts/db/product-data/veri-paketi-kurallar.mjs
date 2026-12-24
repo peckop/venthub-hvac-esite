@@ -17,16 +17,16 @@ export const TABLOLAR = {
 
 /**
  * KTL-306 D1c-a · katalog_model_kademe kolon başına SABİT kural (KTL-296 sınırları): paketin `alan_kurallari` türü bununla aynı olmalı, aralık yalnız daraltılabilir.
- * `tam: true` tam sayı (devir_dk integer kolonu), `adim` ondalık adımı (ses_lp_mesafe_m numeric(3,1)).
+ * `tam: true` tam sayı (devir_dk integer kolonu), `ondalik` en çok ondalık hane (numeric ölçeği: DB fazlasını SESSİZCE yuvarlar, kuru koşu görmez, geri alma eşleşmez; bu yüzden pakette reddedilir).
  */
 export const KADEME_ALANLARI = {
   egri_pq: { tur: 'dizi' },
-  guc_w: { tur: 'sayi', min: 1, max: 500000 },
-  akim_a: { tur: 'sayi', min: 0.001, max: 2000 },
+  guc_w: { tur: 'sayi', min: 1, max: 500000, ondalik: 2 },
+  akim_a: { tur: 'sayi', min: 0.001, max: 2000, ondalik: 3 },
   devir_dk: { tur: 'sayi', min: 100, max: 20000, tam: true },
-  debi_m3h: { tur: 'sayi', min: 1, max: 500000 },
-  basinc_pa: { tur: 'sayi', min: 0, max: 20000 },
-  ses_lp_mesafe_m: { tur: 'sayi', min: 0.1, max: 99.9, adim: 0.1 },
+  debi_m3h: { tur: 'sayi', min: 1, max: 500000, ondalik: 2 },
+  basinc_pa: { tur: 'sayi', min: 0, max: 20000, ondalik: 2 },
+  ses_lp_mesafe_m: { tur: 'sayi', min: 0.1, max: 99.9, ondalik: 1 },
   ses_lw: { tur: 'ses-nesnesi' },
   etiket_tr: { tur: 'metin', maksUzunluk: 80 },
   etiket_en: { tur: 'metin', maksUzunluk: 80 },
@@ -47,7 +47,7 @@ export function sesLwIhlali(d) {
 
 /** Hız adı yön olan modellerde (emiş/egzoz) sıra şiddet değildir; monotonluk kapısı uygulanmaz (KTL-296 emsali). */
 const YON_ADLARI = ['emiş yönü', 'egzoz yönü']
-export const yonModeliMi = (adlar) => adlar.length > 0 && adlar.every((a) => YON_ADLARI.includes(String(a ?? '').trim().toLowerCase()))
+export const yonModeliMi = (adlar) => adlar.length > 0 && adlar.every((a) => YON_ADLARI.includes(String(a ?? '').trim().toLocaleLowerCase('tr')))
 /** Hız sırasıyla değerlerde azalış varsa ilk ihlal ({sira, onceki, deger}), yoksa null. */
 export function monotonIhlali(seri) {
   const d = seri.filter((v) => typeof v === 'number' && Number.isFinite(v))
@@ -55,7 +55,9 @@ export function monotonIhlali(seri) {
   return null
 }
 
-const sesDegeriVar = (m) => !bos(m?.ses_lp_dba) || (m?.ses_lp && typeof m.ses_lp === 'object' && Object.keys(m.ses_lp).length > 0)
+const pozitifSayi = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v)) && Number(v) > 0
+/** Ses basıncı değeri var mı: ses_lp_dba pozitif sayı ya da ses_lp NESNESİNDE en az bir pozitif sayı (boş anahtar, dizi, 0 dB sayılmaz). */
+const sesDegeriVar = (m) => pozitifSayi(m?.ses_lp_dba) || (!!m?.ses_lp && typeof m.ses_lp === 'object' && !Array.isArray(m.ses_lp) && Object.values(m.ses_lp).some(pozitifSayi))
 
 /**
  * KTL-306 D1c-a · kademe satırları için YAZIM ÖNCESİ iki kapı (canlı satırlara bakar, bu yüzden paket ihlali değil plan aşamasında koşar).
@@ -81,7 +83,9 @@ export function kademeKapilari(canli, birikim) {
   for (const [sku, kolonlar] of modeller) {
     if (!kolonlar.size) continue
     const satirlar = [...canli.keys()].map((a) => ({ a, b: bilesikAyir(a) })).filter((x) => x.b?.sku === sku).sort((x, y) => x.b.kademe_no - y.b.kademe_no)
-    if (yonModeliMi(satirlar.map((x) => canli.get(x.a)?.etiket_tr).filter((e) => !bos(e)))) continue
+    // yön muafiyeti: paketin yazdığı etiket canlıdakinin üstüne uygulanır ve TÜM kademe satırlarının etiketi dolu olmalı (kısmi etiketle muafiyet yok)
+    const etiketler = satirlar.map((x) => birikim.get(x.a)?.etiket_tr ?? canli.get(x.a)?.etiket_tr)
+    if (etiketler.length && etiketler.every((e) => !bos(e)) && yonModeliMi(etiketler)) continue
     for (const c of kolonlar) {
       const seri = satirlar.map((x) => (c in (birikim.get(x.a) ?? {}) ? birikim.get(x.a)[c] : canli.get(x.a)?.[c]))
       const ih = monotonIhlali(seri.map((v) => (bos(v) ? null : Number(v))))
@@ -156,6 +160,8 @@ export function paketIhlalleri(p) {
     if (hc.alan && TABLOLAR[s.tablo].bilesik) { h.push(`${ad}: ${s.tablo} kolonları bütün olarak yazılır (alt alan "${hc.alan}" yazılamaz)`); continue }
     const kural = kurallar[`${s.tablo}.${s.hucre}`]
     if (!kural) { h.push(`${ad}: alan_kurallari içinde "${s.tablo}.${s.hucre}" kuralı yok`); continue }
+    // KTL-306 D1c-a denetim B2: paket aralığı verilmişse sonlu sayı olmalı (NaN karşılaştırması sınırı sessizce açar)
+    if ((kural.min != null && !Number.isFinite(kural.min)) || (kural.max != null && !Number.isFinite(kural.max))) { h.push(`${ad}: alan_kurallari min/max sonlu sayı olmalı`); continue }
     if (!('beklenen_eski' in s)) h.push(`${ad}: beklenen_eski yazılmamış (boş hücre için açıkça null)`)
     if (t.bilesik) {
       // KTL-306 D1c-a: kademe hücresi yalnız BOŞ alana yazılır (beklenen_eski null) ve kolonun sabit türü/sınırı vardır; paket kuralı bunu gevşetemez
@@ -168,7 +174,7 @@ export function paketIhlalleri(p) {
         if (typeof s.yeni === 'number' && Number.isFinite(s.yeni)) {
           if (s.yeni < lo || s.yeni > hi) h.push(`${ad}: ${s.yeni} izinli aralık [${lo}, ${hi}] dışında`)
           if (sabit.tam && !Number.isInteger(s.yeni)) h.push(`${ad}: tam sayı olmalı`)
-          if (sabit.adim && Math.abs(s.yeni * 10 - Math.round(s.yeni * 10)) > 1e-9) h.push(`${ad}: en çok bir ondalık haneli olmalı (numeric(3,1))`)
+          if (sabit.ondalik != null && Math.abs(s.yeni * 10 ** sabit.ondalik - Math.round(s.yeni * 10 ** sabit.ondalik)) > 1e-6) h.push(`${ad}: en çok ${sabit.ondalik} ondalık haneli olmalı (DB sütun ölçeği; fazlası yuvarlanır)`)
         }
       } else if (sabit?.tur === 'ses-nesnesi') {
         const sorun = sesLwIhlali(s.yeni)
