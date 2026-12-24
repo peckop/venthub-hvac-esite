@@ -9,7 +9,8 @@ import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kasaBolumAdresi } from './kasa-iliskisi'
 import { kartDegerleri } from './kart-ozellikleri'
 import { KARSILASTIR_ADAY_EN_COK, KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
-import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, modelOlcuOzeti, sensorOzeti, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
+import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, modelOlcuOzeti, sensorOzeti, teknikDegerleri, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
+import { alanAdi } from './teknik-gruplari'
 
 /**
  * Karşılaştır sayfasının verisi (URN-270, şartname KS-5, KS-6, KS-7; TSR-165). SAF + DI: okumalar `KarsilastirYukleyicileri` ile gelir
@@ -152,6 +153,11 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     // KS-14 (OPS 22 Aralık): ürün sayfasıyla AYNI sözlük ve gruplama (teknik-alanlar.json: Performans, Elektrik, Boyut ve ağırlık, Çalışma koşulu; alan adı ve sıra),
     // türü sözlükte olmayan model eski veritabanı sözlüğüne düşer (teknikTablosu). Canlı katalog_ozellik etiketleri artık satır adını belirlemez.
     const kodlar = kategoriZinciri(agac, seri?.kategori_id ?? null).map((d) => d.kod)
+    const adlar = etiketler.karsilastirAdlari
+    // OPS 24 Aralık (prototip Karsilastir.dc.html:78-86): bu tabloda "Elektriksel koruma sınıfı" Diğer özellikler grubundadır (model sayfasında Çalışma koşulu'nda kalır, URN-339),
+    // "En düşük çalışma sıcaklığı" ayrıca çizilir (model sayfasında URN-350'nin tek "Çalışma sıcaklığı" aralığı kalır).
+    const elkoruma = alanAdi('elkoruma', dil)
+    let elkorumaDegeri: string | null = null
     for (const g of teknikTablosu(m, sozluk, dil, etiketler, null, kodlar, true)) {
       let grup = gruplar.find((x) => x.kod === g.kod)
       if (grup === undefined) {
@@ -159,6 +165,10 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
         gruplar.push(grup)
       }
       for (const s of g.satirlar) {
+        if (adlar !== undefined && elkoruma !== null && s.ad === elkoruma) {
+          elkorumaDegeri = s.v
+          continue
+        }
         let degerler = grup.satirlar.get(s.ad)
         if (degerler === undefined) {
           degerler = secilen.map(() => null)
@@ -169,7 +179,6 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     }
     // KS-14 (prototip Karsilastir.dc.html:73-79): "Genel" grubu (Marka, Ürün = seri, Ürün türü), boyut grubunda birleşik "Ölçüler" satırı, "Diğer özellikler"
     // (türün teknik sözlüğünde yeri olmayan, özellik sözlüğünde adı olan alanlar: elektriksel koruma sınıfı, ErP uyumu, Ölçü A/B/C). Değer yoksa satır YOK (uydurma yok).
-    const adlar = etiketler.karsilastirAdlari
     if (adlar !== undefined) {
       satirYaz('genel', adlar.genel, adlar.marka, i, marka?.ad)
       satirYaz('genel', adlar.genel, adlar.urun, i, seri === null ? null : (aileKisaAdi(seri, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)))
@@ -177,6 +186,10 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
       satirYaz('genel', adlar.genel, adlar.tur, i, turDugumu === undefined ? null : dilAdi(turDugumu.ad_tr, turDugumu.ad_en, dil))
       satirYaz('boyut', gruplar.find((x) => x.kod === 'boyut')?.ad ?? adlar.olculer, adlar.olculer, i, modelOlcuOzeti(m.teknik, seri?.olcu_cizimi, m.sku, dil))
       if (adlar.sensorler !== undefined) satirYaz('diger', adlar.diger, adlar.sensorler, i, sensorOzeti(m, sozluk, dil))
+      // Prototip sırası (sira 11, 11, sonra Ölçü A/B/C): Elektriksel koruma sınıfı, En düşük çalışma sıcaklığı. Değer yoksa satır yok.
+      if (elkoruma !== null) satirYaz('diger', adlar.diger, elkoruma, i, elkorumaDegeri)
+      const enDusukAd = alanAdi('enDusukCalisma', dil)
+      if (enDusukAd !== null) satirYaz('diger', adlar.diger, enDusukAd, i, teknikDegerleri(m, sozluk, dil, etiketler).get('min_operating_temperature_c'))
       for (const s of digerOzellikSatirlari(m, sozluk, dil, etiketler, kodlar, true)) satirYaz('diger', adlar.diger, s.ad, i, s.v)
     }
     const pq = teknikEgri(m, kademeler[i] ?? [])
