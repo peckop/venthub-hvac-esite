@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { FieldLabel } from '@/components/ds/form/FieldLabel'
 import { FileField } from '@/components/ds/form/FileField'
@@ -20,14 +21,17 @@ export interface ProjeBolumuGirdisi {
   metin: Record<string, string>
   /** Sektör kimliği → simge adresi (TASARIM simge seti gelene kadar boş). */
   simgeler: Readonly<Record<string, string | null>>
+  /** Proje adı ya da notu sınırı aşıldığında katlı bölümler açılır; kullanıcı hatalı alanı görür. */
+  acZorla?: boolean
 }
 
 /**
  * Proje alanları (sektör, proje durumu, zaman, dosya, ek bilgiler). Listede ürün varken (yol a) katlı ve isteğe bağlı,
  * aksi hâlde doğrudan görünür (prototip 11-23: listesi olan kullanıcı uzun forma düşmesin).
  */
-function ProjeAlanlari({ o, yol, dosyalar, dosyaSec, metin, simgeler }: ProjeBolumuGirdisi) {
+function ProjeAlanlari({ o, yol, dosyalar, dosyaSec, metin, simgeler, acZorla }: ProjeBolumuGirdisi) {
   const { f, ayarla, m, hata } = o
+  const [ekAcik, setEkAcik] = useState(false)
   const b = yol === 'b'
   const istege = m('ds.teklif-istege-bagli')
   const sektorEk = (b ? '' : `${istege} · `) + m('tf.coklu')
@@ -74,7 +78,7 @@ function ProjeAlanlari({ o, yol, dosyalar, dosyaSec, metin, simgeler }: ProjeBol
         onDeger={(v) => ayarla('zaman', v)}
       />
       <FileField dugme={m('ds.teklif-dosya-ekle')} aciklama={m('ds.teklif-dosya-not')} dosyalar={[...dosyalar]} onSec={(l) => dosyaSec(l.map((d) => d.name))} />
-      <ExpandCard tur="cizgi" baslik={m('ds.teklif-ek-bilgiler')} alt={istege}>
+      <ExpandCard tur="cizgi" baslik={m('ds.teklif-ek-bilgiler')} alt={istege} acik={ekAcik || acZorla === true} onAcik={setEkAcik}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', padding: 'var(--bosluk-8) 0 var(--form-aralik)' }}>
           <TextField etiket={m('tf.proje-ad')} yerTutucu={m('tf.proje-ad-ph')} deger={f.projeAd} onDeger={(v) => ayarla('projeAd', v)} metin={metin} />
           {/* TK-23: montaj sorusu prototipteki yerinde; kiracı ayarı henüz yok, bu yüzden her zaman çizilir (STS-45). */}
@@ -95,6 +99,7 @@ function ProjeAlanlari({ o, yol, dosyalar, dosyaSec, metin, simgeler }: ProjeBol
 export function ProjeBolumu(g: ProjeBolumuGirdisi) {
   const { o, yol, metin } = g
   const { f, ayarla, m, hata } = o
+  const [ac, setAc] = useState(false)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)' }}>
       <SectionHeading seviye={3} etiket="02" baslik={m('tf.b2')} alt={m('tf.b2-alt')} />
@@ -110,7 +115,7 @@ export function ProjeBolumu(g: ProjeBolumuGirdisi) {
         />
       </div>
       {yol === 'a' ? (
-        <ExpandCard tur="cizgi" baslik={m('ds.teklif-prj-kat')} alt={m('ds.teklif-istege-bagli')}>
+        <ExpandCard tur="cizgi" baslik={m('ds.teklif-prj-kat')} alt={m('ds.teklif-istege-bagli')} acik={ac || g.acZorla === true} onAcik={setAc}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', paddingTop: 'var(--bosluk-12)' }}>
             <ProjeAlanlari {...g} metin={metin} />
           </div>
