@@ -153,3 +153,58 @@ describe('sağlayıcı bağlandığında (sahte sonuçla): sayfa görünümü ç
     expect(fetch).not.toHaveBeenCalled()
   })
 })
+
+describe('STS-84: önizleme örneği (?ornek=1), yalnız canlı olmayan yayında', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  const ornekSorgu = { ornek: '1' }
+
+  it('önizlemede ?ornek=1 prototipin örnek teklifini çizer; sağlayıcı ÇAĞRILMAZ, ağ çağrısı yok, satış kipi okunmaz', async () => {
+    vi.stubEnv('VENTHUB_YAYIN', '')
+    const { teklifOku } = await import('@/lib/teklif/onay/oku')
+    vi.mocked(teklifOku).mockClear()
+    render(await TeklifOnayRotasi(ozellikler('tr', 'TK20260002', ornekSorgu)))
+    expect(screen.getAllByText(/TK20260002/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('14.976,58 ₺').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/14 gün/).length).toBeGreaterThan(0)
+    expect(teklifOku).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('örnekte kabul düğmesi "Gönderim henüz açık değil" der; sahte başarı yok', async () => {
+    vi.stubEnv('VENTHUB_YAYIN', '')
+    render(await TeklifOnayRotasi(ozellikler('tr', 'TK20260002', ornekSorgu)))
+    fireEvent.click(screen.getByRole('button', { name: 'Teklifi kabul et' }))
+    fireEvent.change(screen.getByLabelText(/Adınız soyadınız/), { target: { value: 'Ali Veli' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Kod gönder' }))
+    expect(await screen.findByText('Gönderim henüz açık değil')).toBeTruthy()
+    expect(screen.queryByText('Teklifi kabul ettiniz')).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('CANLI yayında ?ornek=1 de 404 verir ve sağlayıcıya hiç gidilmez', async () => {
+    vi.stubEnv('VENTHUB_YAYIN', 'canli')
+    const { teklifOku } = await import('@/lib/teklif/onay/oku')
+    vi.mocked(teklifOku).mockClear()
+    await expect(TeklifOnayRotasi(ozellikler('tr', 'TK20260002', ornekSorgu))).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(TeklifOnayRotasi(ozellikler('tr', 'TK20260002', { ornek: '1', k: 'belirtec' }))).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('önizlemede de parametresiz, ornek=0/2/true ya da dizi değerli istek örneğe girmez: 404', async () => {
+    vi.stubEnv('VENTHUB_YAYIN', '')
+    await expect(TeklifOnayRotasi(ozellikler('tr', 'TK20260002', {}))).rejects.toThrow('NEXT_NOT_FOUND')
+    for (const ornek of ['0', '2', 'true', ''] as const) {
+      await expect(TeklifOnayRotasi(ozellikler('tr', 'TK20260002', { ornek }))).rejects.toThrow('NEXT_NOT_FOUND')
+    }
+    await expect(TeklifOnayRotasi(ozellikler('tr', 'TK20260002', { ornek: ['1', '1'] }))).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(TeklifOnayRotasi(ozellikler('de', 'TK20260002', ornekSorgu))).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('sayfa her durumda noindex (meta robots)', async () => {
+    const meta = await generateMetadata({ params: Promise.resolve({ lang: 'tr', no: 'TK20260002' }) })
+    expect(meta.robots).toEqual({ index: false, follow: false })
+  })
+})
