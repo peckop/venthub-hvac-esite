@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { KATEGORI_SIRASI, LOGOLAR, argumanlar, hedefSatirlar, logoPlani, prototipAdlari, raporDenetle, sonDenetim, yedekDenetle } from '../katalog-vitrin-alanlari.mjs'
+import { KATEGORI_SIRASI, LOGOLAR, TUR_KAYNAGI, TUR_SIRASI, argumanlar, hedefSatirlar, logoPlani, prototipAdlari, raporDenetle, sonDenetim, turHedefleri, turKaynakDenetle, turKilidi, turOzeti, turYazimOnayi, turYedekDenetle, yedekDenetle } from '../katalog-vitrin-alanlari.mjs'
 import { aileSatirlari, seriAdlari } from '../katalog-m2-paket-kurallar.mjs'
 
 const temiz = { ok: true, ozet: { toplam: 1, ekle: 0, guncelle: 1, degismez: 0, hata: 0, sil: 0 }, satirlar: [{ sira: 1, hatalar: [], fark: { logo_yol: {} } }] }
@@ -132,5 +134,82 @@ describe('katalog-vitrin-alanlari (KTL-154/155)', () => {
     expect(sonDenetim(once, once, hedef, 'sira')[0]).toMatch(/yazılmamış/)
     expect(sonDenetim(once, [{ ...once[0], sira: 10, ad: 'x' }, once[1]], hedef, 'sira')[0]).toMatch(/beklenmeyen/)
     expect(sonDenetim(once, [{ ...once[0], sira: 10 }, { ...once[1], sira: 5 }], hedef, 'sira')[0]).toMatch(/diger/)
+  })
+
+  it('mekan-hikaye (KTL-172): 3 mahal, medya adresi kısıtına uyan tam adres, tam yalnız mağaza ve bina girişinde true', () => {
+    const s = hedefSatirlar('mekan-hikaye')
+    expect(s.map((x) => x.kod)).toEqual(['endustriyel-tesis', 'magaza-avm', 'bina-girisi'])
+    expect(s.every((x) => /^https:\/\/medya\.venthub\.com\.tr\/[^\s"'()<>\\]+$/.test(x.hikaye_gorsel))).toBe(true)
+    expect(s.map((x) => x.hikaye_tam)).toEqual([false, true, true])
+    expect(s.every((x) => Object.keys(x).join() === 'kod,hikaye_gorsel,hikaye_tam')).toBe(true)
+  })
+
+  describe('tur-sira (KTL-221, GR-44)', () => {
+    const turler = Object.entries(TUR_SIRASI).flatMap(([ust, kodlar]) => kodlar.map((kod) => ({ kod, ust })))
+    const ustKodlari = Object.keys(TUR_SIRASI)
+    const mevcut = (sira: (k: string) => number = () => 0) => [
+      ...ustKodlari.map((kod, i) => ({ id: `u${i}`, kod, kademe: 1, ust_id: null, sira: (i + 1) * 10 })),
+      ...turler.map((t) => ({ id: `t-${t.kod}`, kod: t.kod, kademe: 2, ust_id: `u${ustKodlari.indexOf(t.ust)}`, sira: sira(t.kod) })),
+    ]
+
+    it('21 tür, ebeveyn içinde 10, 20, 30…; ticari fanda Kanal, Aksiyel, Radyal, Plug, Çatı, Hücreli, Tavan; satır yalnız kod + sira', () => {
+      const s = hedefSatirlar('tur-sira')
+      expect(s).toHaveLength(21)
+      expect(new Set(s.map((x) => x.kod)).size).toBe(21)
+      expect(s.every((x) => Object.keys(x).join() === 'kod,sira')).toBe(true)
+      const ticari = TUR_SIRASI['ticari-fan']
+      expect(ticari).toEqual(['duct-fans', 'axial-industrial-fans', 'centrifugal-fans', 'plug-fans', 'roof-fans', 'cabinet-fans', 'industrial-ceiling-fans'])
+      expect(ticari.map((k) => s.find((x) => x.kod === k)?.sira)).toEqual([10, 20, 30, 40, 50, 60, 70])
+      expect(s.find((x) => x.kod === 'shelter-ventilation')?.sira).toBe(10)
+      expect(s.find((x) => x.kod === 'mekanik-aksesuar')?.sira).toBe(40)
+    })
+
+    it('prototip dosyası özeti sabit; sıra ya da özet sapınca reddedilir', () => {
+      const g = { grup: Object.entries(TUR_SIRASI).map(([id, kodlar]) => ({ id, tur: kodlar.map((k) => ({ id: k })) })) }
+      expect(() => turKaynakDenetle('x', () => Buffer.from(JSON.stringify(g)))).toThrow(/özet uyuşmuyor/)
+      expect(TUR_KAYNAGI[1]).toMatch(/^[0-9a-f]{64}$/)
+    })
+
+    it('önceki değer kilidi: hepsi 0 ya da hedef temiz; değişmiş değer, eksik/fazla tür ve yanlış ebeveyn hiçbirini yazdırmaz', () => {
+      expect(turKilidi(mevcut())).toEqual([])
+      const hedef = new Map(turHedefleri().map((t) => [t.kod, t.sira]))
+      expect(turKilidi(mevcut((k) => hedef.get(k) ?? 0))).toEqual([])
+      expect(turKilidi(mevcut((k) => (k === 'duct-fans' ? 999 : 0)))[0]).toMatch(/duct-fans: sira 999/)
+      expect(turKilidi(mevcut().filter((s) => s.kod !== 'chimney-fans'))[0]).toMatch(/chimney-fans: canlıda yok/)
+      expect(turKilidi([...mevcut(), { id: 'x', kod: 'yeni-tur', kademe: 2, ust_id: 'u0', sira: 0 }])[0]).toMatch(/yeni-tur: canlıda var, pakette yok/)
+      const yanlis = mevcut().map((s) => (s.kod === 'plug-fans' ? { ...s, ust_id: 'u0' } : s))
+      expect(turKilidi(yanlis)[0]).toMatch(/plug-fans: ebeveyn konut, beklenen ticari-fan/)
+    })
+
+    it('yazım onayı: kuru koşu onay istemez; yazım özet olmadan ve yanlış özetle reddedilir; başlık özeti ve onay numarası pakete bağlı', () => {
+      expect(() => turYazimOnayi({ is: 'tur-sira', yaz: false })).not.toThrow()
+      expect(() => turYazimOnayi({ is: 'marka-sira', yaz: true })).not.toThrow()
+      expect(() => turYazimOnayi({ is: 'tur-sira', yaz: true })).toThrow(/--beklenen-ozet/)
+      expect(() => turYazimOnayi({ is: 'tur-sira', yaz: true, 'beklenen-ozet': 'a'.repeat(64) })).toThrow(/eşleşmiyor/)
+      const kaynak = readFileSync(join(__dirname, '..', 'katalog-vitrin-alanlari.mjs'), 'utf8')
+      expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(kaynak)?.[1]).toBe(turOzeti())
+      expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('821')
+    })
+
+    it('yazımda --kaynak-dizin zorunlu (geri almada değil): doğru özetle bile prototipsiz yazım reddedilir', () => {
+      expect(() => turYazimOnayi({ is: 'tur-sira', yaz: true, 'beklenen-ozet': turOzeti() })).toThrow(/--kaynak-dizin zorunlu/)
+    })
+
+    it('geri alma yedeği yalnız 21 türü taşır: başka kipin (sira) yedeği, eksik, fazla, tekrar ve yabancı değer reddedilir', () => {
+      const temiz = { satirlar: turHedefleri().map(({ kod }) => ({ kod, sira: 0 })) }
+      expect(turYedekDenetle(temiz)).toEqual([])
+      expect(turYedekDenetle({ satirlar: turHedefleri().map(({ kod, sira }) => ({ kod, sira })) })).toEqual([])
+      const sira = { satirlar: [{ kod: 'konut', sira: 10 }, { kod: 'ticari-fan', sira: 20 }] }
+      expect(turYedekDenetle(sira).join('\n')).toMatch(/konut: yedekte var, 21 türün biri değil/)
+      expect(turYedekDenetle(sira).join('\n')).toMatch(/duct-fans: 21 türten biri yedekte yok/)
+      expect(turYedekDenetle({ satirlar: [...temiz.satirlar, { kod: 'duct-fans', sira: 0 }] }).join('\n')).toMatch(/tekrar/)
+      expect(turYedekDenetle({ satirlar: temiz.satirlar.map((s) => (s.kod === 'duct-fans' ? { ...s, sira: 55 } : s)) }).join('\n')).toMatch(/duct-fans: yedekteki sira 55/)
+    })
+
+    it('geri alma yedeği önceki değeri (0) aynen gönderir; özet bayrağı bilinir', () => {
+      const yedek = { satirlar: [{ kod: 'duct-fans', sira: 0 }, { kod: 'chimney-fans', sira: 0 }] }
+      expect(hedefSatirlar('tur-sira', { yedek })).toEqual([{ kod: 'duct-fans', sira: 0 }, { kod: 'chimney-fans', sira: 0 }])
+      expect(argumanlar(['--is', 'tur-sira', '--beklenen-ozet', 'abc', '--yaz'])).toMatchObject({ is: 'tur-sira', 'beklenen-ozet': 'abc', yaz: true })
+    })
   })
 })

@@ -121,7 +121,7 @@ export async function faturaProfiliFormuKaydet(supabase: SupabaseClient<Database
     first_name: bosIseNull(alanlar.first_name),
     last_name: bosIseNull(alanlar.last_name),
     company_name: bosIseNull(alanlar.company_name),
-    tax_number: alanlar.tax_number.trim(),
+    tax_number: bosIseNull(alanlar.tax_number),
     tax_office: bosIseNull(alanlar.tax_office),
     city: alanlar.city.trim(),
     district: alanlar.district.trim(),

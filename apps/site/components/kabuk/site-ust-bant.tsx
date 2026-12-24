@@ -15,7 +15,9 @@ import {
   ALT_SUTUNLAR,
   IKINCI_SAG,
   IKINCI_SIRA,
-  TAM_MENU,
+  NASIL_ADIM_ANAHTARLARI,
+  TAM_MENU_ONCE,
+  TAM_MENU_SONRA,
   YASAL,
   bantAdresi,
   bantBaglantilari,
@@ -23,6 +25,7 @@ import {
   type BantAyari,
   type BantKimligi,
 } from './bant-menu'
+import { SON_GEZILENLER } from '@/lib/katalog/sayfa/son-gezilen'
 import { cerezBandiniAc } from './cerez-olayi'
 import { useGeriOku } from './geri-oku'
 import { KabukListeBaglam, ListePaneliBaglam } from './liste-saglayici'
@@ -40,11 +43,17 @@ const IKINCI_SAG_SIMGESI: Partial<Record<BantKimligi, string>> = {
 const aboneYok = () => () => {}
 
 /** Telefon alt çubuğunda "Ürünler" sekmesi: ürün ağacı ve marka sayfaları (prototip Markalar sayfasında Ürünler vurgulu; TSR-149). */
-function urunSekmesiMi(yol: string | null, urunler: string | undefined, markalar: string | undefined, arama?: string): boolean {
+function urunSekmesiMi(yol: string | null, kokler: ReadonlyArray<string | undefined>): boolean {
   if (!yol) return false
-  const altinda = (kok: string | undefined) => !!kok && (yol === kok || yol.startsWith(`${kok}/`))
-  // Arama da ürün bulmanın parçası: prototipte arama sayfasında Ürünler sekmesi vurgulu (kabul ölçümü 21 Aralık, AR-36).
-  return altinda(urunler) || altinda(markalar) || altinda(arama)
+  // Arama, Karşılaştır ve Uygulama alanları da ürün bulmanın parçası: prototipte bu sayfalarda Ürünler sekmesi vurgulu
+  // (arama: kabul ölçümü 21 Aralık, AR-36; karşılaştır ve uygulama alanları: kabul turu D, K-3).
+  return kokler.some((kok) => !!kok && (yol === kok || yol.startsWith(`${kok}/`)))
+}
+
+/** Telefon alt çubuğunda "Bize ulaşın" sekmesi: yalnız iletişim sayfası (BL-5). Destek sayfasında prototipte hiçbir sekme seçili değildir (kabul turu D, DS-4). */
+function destekSayfasiMi(yol: string | null, adresler: ReadonlyArray<string | undefined>): boolean {
+  if (!yol) return false
+  return adresler.some((kok) => !!kok && (yol === kok || yol.startsWith(`${kok}/`)))
 }
 
 /** Kapatılmış duyuru metni (oturum deposu); depo yoksa ya da kapalıysa null. */
@@ -87,10 +96,13 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const satinAlVar = useSatinAlKaydi().var
   // "Bize ulaşın" ve "Teklif listeniz" panelleri (prototip). FullMenu kartı `vh-ulas-ac` olayını yayar.
   const [ulas, setUlas] = useState(false)
+  const [ulasKonu, setUlasKonu] = useState('')
   const { acik: listeAcik, ayarla: setListeAcik } = useContext(ListePaneliBaglam)
   useEffect(() => {
-    const ac = () => {
+    const ac = (ev: Event) => {
+      const d = (ev as CustomEvent<{ konu?: string } | null>).detail
       setMenuAcik(false)
+      setUlasKonu((d && d.konu) || '')
       setUlas(true)
     }
     window.addEventListener('vh-ulas-ac', ac)
@@ -160,6 +172,17 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
     ? urunAgaci(gruplar, { ad: m('tx.e_urunler'), href: urunlerAdresi }, () => setTimeout(() => setAgacAcik(false)))
     : null
 
+  const dilKucuk = bant.dil === 'EN' ? 'en' : 'tr'
+  const sonBakilanlar = () =>
+    SON_GEZILENLER.al()
+      .slice(0, 3)
+      .map((k) => {
+        const href = (dilKucuk === 'en' ? (k.adresler.en ?? k.adresler.tr) : (k.adresler.tr ?? k.adresler.en)) ?? undefined
+        return { sku: k.sku, ad: (dilKucuk === 'en' ? k.adlar.en : k.adlar.tr) ?? k.sku, ...(k.gorsel === undefined ? {} : { foto: k.gorsel }), ...(href === undefined ? {} : { href }) }
+      })
+  // KB-18: sayfa bir grubun (ya da altındaki türün) adresiyse o grup seçili açılır.
+  const bulunulanGrup = sayfaYolu ? gruplar.find((g) => g.href === sayfaYolu || g.turler.some((t) => t.href === sayfaYolu))?.id : undefined
+
   /** "Ürünler" panelinin sağ sütunu (prototip sırası); hedefi olmayan yol çizilmez. */
   const yol = (ad: string, alt: string, href: string | undefined) => (href ? [{ ad: m(ad), alt: m(alt), href }] : [])
   const kisaYollar = [
@@ -202,7 +225,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
       {duyuru ? <div className="md:hidden">{duyuruSeridi(true)}</div> : null}
       {duyuru ? <div className="hidden md:block">{duyuruSeridi(false)}</div> : null}
       {/* Telefon: 48px tek kat. */}
-      <ShellBand {...ortak} mobil geri={geri} genisOrta={genisArama} sayacMobil={satinAlVar} className="md:hidden">
+      <ShellBand {...ortak} mobil geri={geri} genisOrta={genisArama} sayacMobil={satinAlVar} onSayacClick={listeAc} className="md:hidden">
         {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} gruplar={gruplar} mobil genisKutu={genisArama} /> : null}
       </ShellBand>
       {/* Masaüstü: iki kat. */}
@@ -218,6 +241,10 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
             ? {
                 gruplar,
                 kisaYollar,
+                // KB-16: "Son baktıklarınız" (prototip: ilk 3, açılınca okunur); "Temizle" depoyu boşaltır. KB-18: açılışta bulunulan grup seçili.
+                sonBakilan: sonBakilanlar,
+                sonTemizle: () => SON_GEZILENLER.temizle(),
+                ...(bulunulanGrup === undefined ? {} : { bulunulanGrup }),
                 tumu: urunlerAdresi ? { ad: m('tx.e_agac'), href: urunlerAdresi } : undefined,
                 yerel: bant.dil === 'EN' ? 'en-GB' : 'tr-TR',
               }
@@ -247,11 +274,11 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           // Grup fotoğrafı prototip kuralı: fotoğrafı olan ilk tür (katalog.js grup()).
           gruplar={gruplar.map((g) => ({ id: g.id, ad: g.ad, href: g.href, foto: g.turler.find((t) => t.foto)?.foto }))}
           baglantilar={[
-            // Alt tabaka varken ürün kökü onun sol sütunundadır (prototip). Yoksa telefondaki "Ürünler" sekmesi bu menüyü
-            // açar ve kök burada kalır.
-            ...(!agac && (mobil || gruplar.length === 0) && urunlerAdresi ? [{ ad: m('tx.e_urunler'), href: urunlerAdresi }] : []),
-            ...bantBaglantilari(bant, TAM_MENU),
+            // KB-38: "Ürünler" kök satırı eklenmez (prototip); ürün kökü alt tabakanın sol sütunundadır, ağaç yokken de satır çıkmaz.
+            ...bantBaglantilari(bant, TAM_MENU_ONCE),
+            // KB-37: Teklif listesi İndirme Merkezi'nden sonra.
             { ad: m('js.Teklif listesi'), alt: m('js.Seçtiğiniz modeller tek listede'), onClick: listeAc },
+            ...bantBaglantilari(bant, TAM_MENU_SONRA),
           ]}
           altBaglantilar={
             mobil
@@ -260,7 +287,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
                     b: m('t.yardim'),
                     l: bantBaglantilari(
                       bant,
-                      ALT_SUTUNLAR.filter((s) => s.baslik === 'f.destek').flatMap((s) => s.baglantilar),
+                      // KB-48: Yardım'dan "Nasıl teklif alınır" kalktı (prototip kararı 5B); alt bilgi sütununda kalır.
+                      ALT_SUTUNLAR.filter((s) => s.baslik === 'f.destek').flatMap((s) => s.baglantilar.filter((b) => b.kimlik !== 'nasil-teklif')),
                     ),
                   },
                   {
@@ -294,7 +322,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           sayac={sayac}
           gizli={gizli}
           // Ana sayfa ve ürün ağacı işaretlenir; başka sayfada hiçbir sekme (`yardim` çubukta çizilmez).
-          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, urunlerAdresi, bantAdresi(bant, 'markalar'), aramaAdresi) ? 'urunler' : 'yardim'}
+          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, [urunlerAdresi, bantAdresi(bant, 'markalar'), aramaAdresi, bantAdresi(bant, 'karsilastir'), bantAdresi(bant, 'uygulama-alanlari')]) ? 'urunler' : destekSayfasiMi(sayfaYolu, [bantAdresi(bant, 'iletisim')]) ? 'iletisim' : 'yardim'}
           // Hidrasyondan önce de sekmeler gerçek adrese gider; sonrasında `onSec` devralır.
           hrefs={{
             anasayfa: bantAdresi(bant, 'anasayfa'),
@@ -318,6 +346,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           M={m}
           iletisim={bant.iletisim}
           iletisimAdresi={bantAdresi(bant, 'iletisim')}
+          konu={ulasKonu}
           onKapat={() => setUlas(false)}
           onTeklif={() => {
             setUlas(false)
@@ -343,13 +372,45 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           onSil={liste?.onSil}
           onGeriKoy={liste?.onGeriKoy}
           onTemizle={liste?.onTemizle}
-          onAc={liste?.onAc}
+          saklananlar={liste?.saklananlar}
+          projeler={liste?.projeler}
+          aktifProje={liste?.aktifProje}
+          onProjeSec={liste?.onProjeSec}
+          onProjeEkle={liste?.onProjeEkle}
+          onSakla={liste?.onSakla}
+          onSaklaGeri={liste?.onSaklaGeri}
+          onSaklaSil={liste?.onSaklaSil}
+          onPaylas={liste?.onPaylas}
+          // URN-353 TL-22 (prototip bundle.js:52585-52612): önce panel kapanır, sonra ürün sayfasına gidilir.
+          onAc={
+            liste?.onAc
+              ? (sku) => {
+                  setListeAcik(false)
+                  liste.onAc?.(sku)
+                }
+              : undefined
+          }
           // Satış kipinde talep panelde tamamlanmaz (DS SiteShell ile aynı).
           onGonder={bant.kip === 'satis' ? undefined : liste?.onGonder}
-          onTamamla={liste?.onTamamla}
+          onTamamla={
+            liste?.onTamamla
+              ? () => {
+                  setListeAcik(false)
+                  liste.onTamamla?.()
+                }
+              : undefined
+          }
+          gonderimUyari={liste?.gonderimKapali ? bant.metin['teklifIste.hata-kapali'] : undefined}
+          nasil={{
+            baslik: bant.metin['t.nasil-calisir'] ?? '',
+            /* Satış kipinde panel bu bloğu çizmez (DS); adımlar teklif kipinindir. */
+            adimlar: NASIL_ADIM_ANAHTARLARI.map((anahtar) => bant.metin[anahtar] ?? ''),
+            /* "1 iş günü" cümlesi prototipteki gibi (kaynaksız; veri-Recep, STS-51 PR gövdesinde not). */
+            ...(bant.metin['ds.duyuru-teklif'] ? { not: bant.metin['ds.duyuru-teklif'] } : {}),
+          }}
           iller={liste?.iller}
-          // Depo vermezse aydınlatma metni yeni sekmede açılır (form kaybolmaz).
-          onKvkk={liste?.onKvkk ?? (() => window.open(bant.adresler?.kvkk, '_blank', 'noopener'))}
+          // Depo vermezse aydınlatma metni yeni sekmede açılır (form kaybolmaz); adres de yoksa (TL-43) bağlantı işlevsiz kalır, boş sekme açılmaz.
+          onKvkk={liste?.onKvkk ?? (bant.adresler?.kvkk ? () => window.open(bant.adresler?.kvkk, '_blank', 'noopener') : undefined)}
           bilgi={liste?.bilgi}
         />
       ) : null}

@@ -121,8 +121,8 @@ describe('INV-YENI-SITE-ROTA-2: bugünkü tohum', () => {
         sahipler.set(anahtar, `${kayit.tur}:${kayit.kimlik}`)
       }
     }
-    // 15 Aralık tohumunda 1535 kayıt x 2 dil - 18 (EN'siz rehber yazısı) = 3052 adres; hiçbiri başka kayıtla aynı üçlüyü paylaşmaz.
-    expect(sahipler.size).toBe(3052)
+    // 15 Aralık tohumunda 1531 kayıt x 2 dil - 18 (EN'siz rehber yazısı) = 3044 adres; hiçbiri başka kayıtla aynı üçlüyü paylaşmaz.
+    expect(sahipler.size).toBe(3044)
   })
 })
 

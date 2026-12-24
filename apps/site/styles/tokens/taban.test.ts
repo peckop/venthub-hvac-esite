@@ -44,4 +44,14 @@ describe('taban.css odak halkası (TSR-150 EK-2, bilinçli fark, OPS onayı 21 A
     expect(kural).toContain(':not([data-panel-shell])')
     expect(kural).toContain('outline:var(--odak-halka)')
   })
+
+  it('konum zorlaması sunucu çıktısındaki boşluksuz satır içi konumu da korur (başa dön düğmesi sabit kalır, TSR-192)', () => {
+    /* React sunucu çıktısı `position:fixed` yazar (boşluksuz); yalnız `position: fixed` aranırsa düğme relative!important'a düşer. */
+    for (const imza of ['[style*="position:absolute"]', '[style*="position:fixed"]', '[style*="position:sticky"]']) {
+      const zorlama = css.split('\n').find((s) => s.includes('{position:relative!important}'))
+      expect(zorlama, 'konum zorlama kuralı').toContain(imza)
+      const dokunma = css.split('\n').find((s) => s.includes('::after{pointer-events:auto'))
+      expect(dokunma, 'dokunma hedefi kuralı').toContain(imza)
+    }
+  })
 })

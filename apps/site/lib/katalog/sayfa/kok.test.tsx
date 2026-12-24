@@ -54,6 +54,8 @@ beforeEach(() => {
   ])
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.markaListesiYukle.mockResolvedValue([])
+  // Ürün bulucu (URN-314) her grubun içeriğini okur; bu testin konusu değil: kategori bulunamaz (null), bulucu verisi çıkmaz, grup kartları kalır.
+  sahte.kategoriYukle.mockResolvedValue(null)
 })
 afterEach(() => {
   cleanup()
@@ -61,6 +63,14 @@ afterEach(() => {
 })
 
 /** İki dal da sunucu HTML'indedir (CSS ile ayrılır, URN-214): masaüstü dalı `hidden md:*`, telefon dalı `md:hidden`. */
+/** URN-356: kaynakta TEK h1 (sr-only) başlığın metnini taşır; masaüstü kolundaki görsel başlık (aria-hidden div) aynı metni görünür yazar. */
+const baslikOlc = (metin: string): void => {
+  const h1ler = document.querySelectorAll('h1')
+  expect(h1ler).toHaveLength(1)
+  expect(h1ler[0]?.textContent).toBe(metin)
+  const gorsel = masa().querySelector('[aria-hidden="true"]')
+  expect(gorsel?.textContent).toBe(metin)
+}
 const masa = (): Element => document.querySelector('[data-vh-dal="masaustu"]') as Element
 const dallar = (dal: 'masaustu' | 'telefon'): Element[] => [...document.querySelectorAll(`[data-vh-dal="${dal}"]`)]
 
@@ -68,7 +78,7 @@ describe('ürünler kökü: gövde', () => {
   it('Türkçe: masaüstü h1 "Ürünler", kök kategoriler ve alt kategori bağlantıları tablodan', async () => {
     render(await UrunlerKoku(ozellik('tr', 'urunler')))
     expect(document.querySelectorAll('main#icerik')).toHaveLength(1)
-    expect(masa().querySelector('h1')?.textContent).toBe('Ürünler')
+    baslikOlc('Ürünler')
     const hrefler = [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href'))
     expect(hrefler).toContain('/tr/urunler/konut-havalandirma-urunleri')
     expect(hrefler).toContain('/tr/urunler/banyo-fanlari')
@@ -98,7 +108,7 @@ describe('ürünler kökü: gövde', () => {
 
   it('İngilizce: "Products"; adı İngilizcede boş kategori listeye girmez (ödünç yok)', async () => {
     render(await UrunlerKoku(ozellik('en', 'products')))
-    expect(masa().querySelector('h1')?.textContent).toBe('Products')
+    baslikOlc('Products')
     expect(document.body.textContent).toContain('Residential Ventilation Products')
     expect(document.body.textContent).not.toContain('Jet Fanlar')
   })
@@ -238,19 +248,13 @@ describe('ürünler kökü: prototip yapısı (URN-214)', () => {
     await expect(UrunlerKoku(ozellik('tr', 'urunler'))).rejects.toThrow('seri okuması koptu')
   })
 
-  it('"Uygun ürünü bulun →" iki dalda da görünür; adres rota tablosundaki hesapla kaydından (TR /tr/hesapla, EN /en/calculate)', async () => {
+  it('UK-8: prototipte olmayan "Uygun ürünü bulun →" bağlantısı yok; bulucu sayfanın kendisindedir (URN-314)', async () => {
     render(await UrunlerKoku(ozellik('tr', 'urunler')))
-    for (const dal of ['masaustu', 'telefon'] as const) {
-      const bag = dallar(dal)[0]?.querySelector('a[data-vh-bulucu]')
-      expect(bag?.getAttribute('href'), dal).toBe('/tr/hesapla')
-      expect(bag?.textContent, dal).toBe('Uygun ürünü bulun →')
-    }
+    expect(document.querySelector('a[data-vh-bulucu]')).toBeNull()
+    expect(document.body.textContent).not.toContain('Uygun ürünü bulun →')
     cleanup()
     render(await UrunlerKoku(ozellik('en', 'products')))
-    for (const dal of ['masaustu', 'telefon'] as const) {
-      expect(dallar(dal)[0]?.querySelector('a[data-vh-bulucu]')?.getAttribute('href'), dal).toBe('/en/calculate')
-    }
-    expect(masa().textContent).toContain('Find the right product →')
+    expect(document.querySelector('a[data-vh-bulucu]')).toBeNull()
   })
 
   it('TR masaüstü: yan ağaç (kök çizilmez), h1 + "n ürün grubu · n model", "Ne arıyorsunuz?" ve tür listeli grup kartları', async () => {
@@ -272,7 +276,7 @@ describe('ürünler kökü: prototip yapısı (URN-214)', () => {
     expect(ogeler.some((m) => m?.includes('Boş Tür'))).toBe(false)
     expect(agac?.querySelector('a[href="/tr/urunler/konut-havalandirma-urunleri"]')).not.toBeNull()
     // Başlık bloğu.
-    expect(masa().querySelector('h1')?.textContent).toBe('Ürünler')
+    baslikOlc('Ürünler')
     expect(masa().textContent).toContain('2 ürün grubu · 219 model')
     // Kartlar: tür listesi kartta (ad, adres, sayı); "Ne arıyorsunuz?" bölüm başlığı.
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toContain('Ne arıyorsunuz?')
@@ -315,7 +319,9 @@ describe('ürünler kökü: prototip yapısı (URN-214)', () => {
   it('telefon: kapak ("n ürün grubu · n model"); ağaç CSS ile gizli; grup satırı ExpandRow (kapalı), içinde LinkRow türler ve Tümü', async () => {
     render(await UrunlerKoku(ozellik('tr', 'urunler')))
     const [kapak, liste] = dallar('telefon') as [Element, Element]
-    expect(kapak.querySelector('h1')?.textContent).toContain('Ürünler')
+    expect(document.querySelectorAll('h1')).toHaveLength(1)
+    expect(document.querySelector('h1')?.textContent).toContain('Ürünler')
+    expect(kapak.textContent).toContain('Ürünler')
     expect(kapak.textContent).toContain('2 ürün grubu · 219 model')
     expect(document.querySelector('[data-vh-agac]')?.className).toContain('hidden')
     expect(kapak.className).toContain('md:hidden')
@@ -337,7 +343,7 @@ describe('ürünler kökü: prototip yapısı (URN-214)', () => {
 
   it('EN eşi: sözlükten çözülen başlıklar, ham anahtar yok', async () => {
     render(await UrunlerKoku(ozellik('en', 'products')))
-    expect(masa().querySelector('h1')?.textContent).toBe('Products')
+    baslikOlc('Products')
     expect(masa().textContent).toContain('2 product groups · 219 models')
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toContain('What are you looking for?')
     expect(document.querySelector('[data-vh-agac] aside')?.getAttribute('aria-label')).toBe('Categories')
@@ -361,7 +367,7 @@ describe('ürünler kökü: prototip yapısı (URN-214)', () => {
     render(await UrunlerKoku(ozellik('tr', 'urunler')))
     expect(document.querySelector('[data-vh-agac]')).toBeNull()
     expect(document.querySelector('section')).toBeNull()
-    expect(masa().querySelector('h1')?.textContent).toBe('Ürünler')
+    baslikOlc('Ürünler')
   })
 
   it('axe: TR ve EN gövdede ihlal yok', async () => {
@@ -377,7 +383,7 @@ describe('ürünler kökü: üst veri ve önceden üretim', () => {
   it('başlık sözlükten; canonical ve hreflang rota tablosundan, karşılıklı', async () => {
     expect(await generateMetadata(ozellik('tr', 'urunler'))).toEqual({
       title: 'Ürünler',
-      alternates: { canonical: '/tr/urunler', languages: { tr: '/tr/urunler', en: '/en/products' } },
+      alternates: { canonical: '/tr/urunler', languages: { tr: '/tr/urunler', en: '/en/products', 'x-default': '/tr/urunler' } },
     })
     expect((await generateMetadata(ozellik('en', 'products'))).alternates).toMatchObject({ canonical: '/en/products' })
     // Marka listesinin üst verisi marka.test.tsx'te; ürünler kökü başka dilin ya da bilinmeyen bölümün üst verisini vermez.

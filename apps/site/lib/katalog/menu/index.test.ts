@@ -68,22 +68,37 @@ describe('menuGruplariYukle', () => {
     expect(uyari).not.toHaveBeenCalled()
   })
 
+  it('model sayımı yükleyicisinin seri listesi (URN-244) türün seri kademesi olur; 2 serinin altında alan yoktur', async () => {
+    const seri = (kod: string, ad: string, slug: string, model: number) => ({
+      id: `a-${kod}`, kod, ad_tr: ad, ad_en: ad, kisa_ad_tr: null, kisa_ad_en: null, slug_tr: slug, slug_en: slug, kapak_gorsel_yol: null, model_sayisi: model,
+    })
+    sahte.kategoriModelSayilariYukle.mockResolvedValue([
+      { kategori_id: 'k-banyo', model_sayisi: 203, kapak_gorsel_yol: null, seriler: [seri('a', 'Seri A', 'olmayan-a', 200), seri('b', 'Seri B', 'olmayan-b', 3)] },
+    ])
+    expect((await menuGruplariYukle('tr'))[0]?.turler[0]?.seriler).toEqual([
+      { id: 'a', ad: 'Seri A', model: 200 },
+      { id: 'b', ad: 'Seri B', model: 3 },
+    ])
+    sahte.kategoriModelSayilariYukle.mockResolvedValue([{ kategori_id: 'k-banyo', model_sayisi: 203, kapak_gorsel_yol: null, seriler: [seri('a', 'Seri A', 'olmayan-a', 203)] }])
+    expect((await menuGruplariYukle('en'))[0]?.turler[0]).not.toHaveProperty('seriler')
+  })
+
   it('sayfaların kategori ağacı yükleyicisini (liste(kategori) etiketli) KULLANMAZ: menü kendi etiketli okumasını kullanır', async () => {
     await menuGruplariYukle('tr')
     expect(sahte.menuKategoriAgaciYukle).toHaveBeenCalledTimes(1)
     expect(sahte.kategoriAgaciYukle).not.toHaveBeenCalled()
   })
 
-  it('katalog okuması düşerse FIRLATMAZ: boş liste ve derleme çıktısına uyarı (kabuk her sayfada çizilir, menü düz bağlantıya düşer)', async () => {
+  it('katalog okuması düşerse FIRLATIR (URN-254: sayfa menüsüz önbelleğe girmesin) ve derleme çıktısına uyarı yazar', async () => {
     sahte.menuKategoriAgaciYukle.mockRejectedValue(new Error('katalog okuma hatası (katalog_kategori): TypeError: fetch failed'))
-    await expect(menuGruplariYukle('tr')).resolves.toEqual([])
+    await expect(menuGruplariYukle('tr')).rejects.toThrow('fetch failed')
     expect(uyari).toHaveBeenCalledTimes(1)
     expect(String(uyari.mock.calls[0]?.[0])).toContain('fetch failed')
   })
 
-  it('sayım okuması düşerse de fırlatmaz', async () => {
+  it('sayım okuması düşerse de FIRLATIR (URN-254)', async () => {
     sahte.kategoriModelSayilariYukle.mockRejectedValue(new Error('katalog okuma hatası (katalog_aile): 57014'))
-    await expect(menuGruplariYukle('en')).resolves.toEqual([])
+    await expect(menuGruplariYukle('en')).rejects.toThrow('57014')
   })
 
   it('okuma ortamı kurulu değilse (sayfaların kullandığı AYNI denetim) yükleyiciler çağrılmaz, boş liste döner ve uyarı yazılır', async () => {

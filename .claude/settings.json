@@ -290,6 +290,11 @@
           },
           {
             "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/kart-prototip-kapisi.cjs\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/kart-plan-baglantisi.cjs\""
           },
           {
@@ -331,6 +336,16 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/sage-rol-etiketi-kapisi.cjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__wrongstack-mailbox__mailbox_manage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/mailbox-alici-kapisi.cjs\"",
             "timeout": 10
           }
         ]

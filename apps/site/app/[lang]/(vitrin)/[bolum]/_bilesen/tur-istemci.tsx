@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useContext, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
+import { Suspense, useContext, useMemo, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
@@ -15,6 +15,7 @@ import { Card } from '@/components/ds/surface/Card'
 import { Chip } from '@/components/ds/surface/Chip'
 import type { TurModeli } from '@/lib/katalog/sayfa/tur-sayfasi'
 import { bAdresiniOku, bAdresiniYaz, kosulSuz, type BulucuKosulu } from '@/lib/katalog/sayfa/tur-bulucu'
+import { markaSecimi } from '@/lib/katalog/sayfa/marka-adres'
 import { SUZGEC, tekSeri, turSuz, type TurSecili } from '@/lib/katalog/sayfa/tur-sayfasi-suz'
 import { TurBulucuPaneli } from './tur-bulucu'
 import { SeriSirada } from './seri-sirada'
@@ -60,6 +61,10 @@ function gorunumYaz(v: Gorunum): void {
 }
 
 const TELEFON = '(max-width: 767.98px)'
+function hashAbonesi(cb: () => void): () => void {
+  window.addEventListener('hashchange', cb)
+  return () => window.removeEventListener('hashchange', cb)
+}
 function telefonAbonesi(cb: () => void): () => void {
   const q = window.matchMedia(TELEFON)
   q.addEventListener('change', cb)
@@ -88,6 +93,8 @@ export interface TurIstemciSeri {
 
 export interface TurEtkilesimProps {
   modeller: TurModeli[]
+  /** URN-317: iş kimliği → bu türde işe uyan SKU'lar (`?b=is.<iş>` adreste varsa liste ve seri sayıları buna göre süzülür). */
+  isSkular?: Record<string, string[]>
   seriler: TurIstemciSeri[]
   gruplar: FiltreGrubu[]
   sutunlar: string[]
@@ -156,7 +163,15 @@ function adreseBYaz(kod: string): void {
 }
 
 function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: string | null; ilkAcik: boolean; ilkB: string | null }) {
-  const [secili, setSecili] = useState<TurSecili>(ilkSeri === null ? {} : { [SUZGEC.seri]: [ilkSeri] })
+  // K3: kökten gelen `#marka=` parçası marka süzgecini seçili açar (adres parçası sunucuya gitmez; sunucu HTML'i süzmesizdir). Kullanıcı süzgeci değiştirince onun seçimi geçerlidir.
+  const hashParca = useSyncExternalStore(
+    hashAbonesi,
+    () => window.location.hash,
+    () => '',
+  )
+  const hashMarka = useMemo(() => markaSecimi(hashParca, p.modeller.map((m) => m.marka ?? '')), [hashParca, p.modeller])
+  const [kullaniciSecimi, setSecili] = useState<TurSecili | null>(null)
+  const secili: TurSecili = kullaniciSecimi ?? { ...(ilkSeri === null ? {} : { [SUZGEC.seri]: [ilkSeri] }), ...(hashMarka.length === 0 ? {} : { [SUZGEC.marka]: hashMarka }) }
   // "Seçiminiz" paneli: seçili teknik tercihler adreste `?b=~motor.AC` olarak durur (TR-35); iş ön parçası ve tanınmayan parçalar korunur.
   const [b, setB] = useState(() => bAdresiniOku(ilkB))
   const router = useRouter()
@@ -178,6 +193,11 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
     if (m === undefined) return
     ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.gorseller[0] === undefined ? {} : { foto: m.gorseller[0] }) })
   }
+  // Satır tıklaması ve Enter modelin sayfasına gider (URN-360); adresi olmayan satırda hiçbir şey olmaz.
+  const onAc = (sku: string) => {
+    const href = p.modeller.find((x) => x.sku === sku)?.href
+    if (href !== undefined && href !== '') router.push(href)
+  }
   // Sayfa değişince Modeller başına dönülür (TR-84): uzun liste altında kalan kullanıcı yeni sayfanın başını görür.
   const sayfaGit = (n: number) => {
     setSayfa(n)
@@ -187,8 +207,10 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
   const seri = tekSeri(secili)
   const seciliSeri = p.seriler.find((s) => s.slug === seri) ?? null
   // Varsayılan görünüm (seri seçili değil): Seriler ve fark bölümleri görünür, Modeller katlı kapalı (prototip `turGor`).
-  const varsayilan = seri === null
-  const acik = mobil || !varsayilan || (acikAyar ?? ilkAcik)
+  // Prototip `turGor = !seri && !bS.t` (UrunTuru.dc.html:138): iş seçiliyken (`?b=is.<iş>`) varsayılan görünüm kapanır; seri kartları ve fark tablosu çizilmez,
+  // Modeller açık gelir, seri çipleri çıkar. Yalnız iş kimliği tetikler (tek başına teknik tercih değil); "Seçimi kaldır" iş ön parçasını da siler.
+  const varsayilan = seri === null && b.on === ''
+  const acik = mobil || !varsayilan || (acikAyar ?? (ilkAcik || (kullaniciSecimi === null && hashMarka.length > 0)))
 
   const degistir = (yeni: TurSecili) => {
     setSecili(yeni)
@@ -227,7 +249,10 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
     adreseBYaz(bAdresiniYaz(b.on, kosul, b.ek))
   }
 
-  const bulucuModeller = kosulSuz(p.modeller, b.kosul)
+  const isKimligi = b.on.startsWith('is.') ? b.on.slice(3) : b.on
+  const isKumesi = isKimligi === '' ? undefined : p.isSkular?.[isKimligi]
+  const isSuzulmus = isKumesi === undefined ? p.modeller : p.modeller.filter((m) => isKumesi.includes(m.sku))
+  const bulucuModeller = kosulSuz(isSuzulmus, b.kosul)
   const uyan = turSuz(bulucuModeller, secili)
   const seriSayisi = (slug: string): number => bulucuModeller.filter((m) => m.seriSlug === slug).length
   const sonSayfa = Math.max(1, Math.ceil(uyan.length / SAYFA_BOYU))
@@ -329,6 +354,7 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
       kip="teklif"
       {...(ekle === undefined ? {} : { onEkle })}
       seriGoster
+      onAc={onAc}
       mobil={mobil}
       filtreDugmesi={mobil}
       metin={p.metin}
@@ -339,7 +365,7 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
 
   return (
     <>
-      <TurBulucuPaneli modeller={p.modeller} kosul={b.kosul} onKosul={kosulDegistir} onTemizle={bTemizle} onDon={don} metin={p.bulucuMetin} yerel={p.yerel} mobil={mobil} />
+      <TurBulucuPaneli modeller={isSuzulmus} kosul={b.kosul} onKosul={kosulDegistir} onTemizle={bTemizle} onDon={don} isVar={b.on !== ''} on={b.on} uygun={bulucuModeller.length} metin={p.bulucuMetin} yerel={p.yerel} mobil={mobil} />
       {varsayilan ? p.ustBolumler : null}
       {cipler}
       {serit}
@@ -404,7 +430,7 @@ export interface TurSiradaProps {
   satirlar: Array<{ ad: string; alt: string; href: string }>
   eylemler: Array<{ ad: string; alt?: string; href: string }>
   /** "Teklif listesine git ({n} ürün)" kartı (TR-101): kabuktaki liste panelini açar; sayı listedeki ADET toplamıdır, liste boşken parantezli kısım atılır. */
-  liste: { ad: string; alt: string }
+  liste: { ad: string; alt: string; bosGizle?: boolean }
 }
 
 /** "Sırada ne var?" (TR-99…TR-103): kartlar düğmedir (DS), bağlantı sayfa geçişiyle açılır; liste kartı grup kartından önce gelir (TR-101, TR-102). */

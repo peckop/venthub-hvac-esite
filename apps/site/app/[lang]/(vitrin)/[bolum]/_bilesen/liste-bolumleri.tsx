@@ -31,16 +31,25 @@ const BOLUM: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'v
  * vermek için dolgu tam genişlikteki `<main>`'de, `--icerik-max` sınırı ortalanmış iç kaptadır: içerik
  * `max(--space-page, (genişlik - --icerik-max) / 2)` noktasından başlar. Dolgu iç kapta olsaydı 1440 px üstünde içerik
  * başlıktan `--space-page` kadar içeride kalırdı (#3030 doğrulayıcı bulgusu). Üstte `--kapak-ust` boşluk (Tasarım 16 Ara).
- * Kabuk ikinci `main` üretmez, dolgu sayfadadır.
+ * Kabuk ikinci `main` üretmez, dolgu sayfadadır. Alt boşluk: masaüstünde 40 px, telefonda 0 (alt bilgi kartı kendi 32 px üst
+ * boşluğunu getirir); prototipte içerik sonundan alt bilgiye 40 / 32 px (kabul ölçümü 22 Ara: model, teklif, Hakkımızda, İletişim, Bilgi Merkezi).
  */
-export const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page'
+export const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-0 md:px-page md:pb-bosluk-40'
 export const SAYFA_ICI_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col gap-block'
-const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' }
+export const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' }
 
-export function SayfaKabi({ tur, children }: { tur: string; children: ReactNode }) {
+/**
+ * `telefonBitisik` (ürün türü, kabul turu D · R8): prototip telefonda sekme şeridi başlığın hemen altında başlar (üst dolgu 0) ve şerit
+ * ile kapak arası 10 px'tir; masaüstünde dolgu `--kapak-ust` (20) ve aralık `--space-block` kalır. Dolgu sınıfla verilir (satır içi değer
+ * duyarlı olamaz); `md` eşiği `--space-block`'un telefon/masaüstü değişimiyle aynı sayfa eşiğidir.
+ */
+export const SAYFA_KABI_BITISIK_SINIFI = 'w-full px-bosluk-16 pb-0 pt-0 md:px-page md:pb-bosluk-40 md:pt-bosluk-20'
+export const SAYFA_ICI_BITISIK_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col gap-bosluk-10 md:gap-block'
+
+export function SayfaKabi({ tur, children, telefonBitisik = false }: { tur: string; children: ReactNode; telefonBitisik?: boolean }) {
   return (
-    <main id="icerik" data-tur={tur} className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
-      <div className={SAYFA_ICI_SINIFI}>{children}</div>
+    <main id="icerik" data-tur={tur} className={telefonBitisik ? SAYFA_KABI_BITISIK_SINIFI : SAYFA_KABI_SINIFI} {...(telefonBitisik ? {} : { style: SAYFA_KABI_STILI })}>
+      <div className={telefonBitisik ? SAYFA_ICI_BITISIK_SINIFI : SAYFA_ICI_SINIFI}>{children}</div>
     </main>
   )
 }

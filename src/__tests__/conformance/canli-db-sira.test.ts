@@ -5,17 +5,13 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * INV-CANLI-DB-SIRA-1 (OPS-780 / ALT-332, ALT-340 ile yeniden yazıldı): canlı veritabanını okuyan üç iş master push'ta
- * üç AYRI grupta koşar; hiçbiri öbürünün sırasını uzatmaz.
- *
- * Niçin ayrı: ortak iptalsiz sıra (`queue: max`) her master birleşmesinin admin-smoke koşusunu da biriktirdi; 21 Aralık'ta
- * yedi eski smoke, Yeni site imajını ~25 dk bekletti. Şimdi:
- *  - admin-smoke: kendi grubu, `cancel-in-progress: false` + `queue: max` (ALT-344: atlanan itme, canlıyı ilgilendiren önceki commit'in smoke'unu iptal etmesin; atlanan koşu saniyeler sürer);
- *  - Yayın İmajı ve Yeni site imajı: her biri kendi iş düzeyi grubu, `cancel-in-progress: false`, `queue: max` YOK (varsayılan
- *    1 çalışan + 1 bekleyen). Not: iş akışı düzeyindeki koşulsuz `cancel-in-progress: true` (ref başına) yeni master push'unda
- *    çalışan imajı da iptal eder; telafi sonraki koşunun tüm ağacı derlemesidir (aşağıdaki "PR iptali" testi bunu kilitler).
- * PR ve elle koşumda grup koşuya özel olmalı (run_id): yoksa bir PR başka koşuyu bekletir ya da iptal eder.
- * Bedel: en çok 3 canlı okuma eşzamanlı (smoke + iki imaj); eskiden 1.
+ * INV-CANLI-DB-SIRA-1 (OPS-780 / ALT-332, ALT-340 ve ALT-380 ile yeniden yazıldı): canlı veritabanını okuyan üç iş master push'ta İKİ grupta koşar.
+ *  - admin-smoke: kendi grubu, `cancel-in-progress: false` + `queue: max` (ALT-344).
+ *  - Yayın İmajı ve Yeni site imajı: ORTAK iş düzeyi grup `canli-db-imaj`, `cancel-in-progress: false` + `queue: max` (ALT-380, OPS-846):
+ *    iki `next build` canlı veritabanını aynı anda okumaz (23 Aralık zaman aşımı kümeleri). `queue: max` ŞART: varsayılan grup 1 çalışan + 1 BEKLEYEN
+ *    tutar ve sonradan gelen öteki akışın işi bekleyeni düşürür (o commit'in imajı hiç üretilmez ve kıyas tabanı ilerlemezdi; yayın bu sırada başka bir commit'ten çıkar, "hiç çıkmaz" değil). İş akışı düzeyinde yalnız PR iptal edilir (`cancel-in-progress: pull_request`):
+ *    master push'ta çalışan derleme yarıda kesilmez (sık birleşmede hiç tamamlanmaz, kıyas tabanı ilerlemez, her itme tüm ağacı derlerdi). PR ve elle koşumda grup koşuya özel (run_id).
+ * Bedel: imajlar sıralı (toplam süre uzar), en çok 2 canlı okuma eşzamanlı (smoke + bir imaj); eskiden 3.
  *
  * Kapsam: yalnız canlıyı okuyan işler. `ci.yml` ve `yeni-site.yml` sahte ya da 127.0.0.1 adres kullanır, bu kümede DEĞİLDİR.
  */
@@ -24,8 +20,8 @@ const oku = (p: string) => fs.readFileSync(path.join(KOK, p), 'utf8').replace(/\
 
 const IS_AKISLARI = [
   { dosya: '.github/workflows/e2e-smoke.yml', is: 'admin-smoke', grup: 'canli-db-okuma-master-smoke', cancel: 'false', queue: 'max' },
-  { dosya: '.github/workflows/yayin-imaji.yml', is: 'imaj', grup: 'canli-db-imaj-yayin', cancel: 'false', queue: '' },
-  { dosya: '.github/workflows/yeni-site-imaj.yml', is: 'imaj', grup: 'canli-db-imaj-yeni-site', cancel: 'false', queue: '' },
+  { dosya: '.github/workflows/yayin-imaji.yml', is: 'imaj', grup: 'canli-db-imaj', cancel: 'false', queue: 'max' },
+  { dosya: '.github/workflows/yeni-site-imaj.yml', is: 'imaj', grup: 'canli-db-imaj', cancel: 'false', queue: 'max' },
 ]
 
 /** `  <is>:` başlığından sonraki iş düzeyi `    concurrency:` bloğunu (üç anahtar satır) döndürür; yoksa null. */
@@ -52,33 +48,35 @@ describe('INV-CANLI-DB-SIRA-1', () => {
       const c = isConcurrency(oku(dosya), is)
       expect(c, 'iş düzeyi concurrency yok').not.toBeNull()
       expect(c!.cancel).toBe(cancel)
-      expect(c!.queue, 'imajda `queue: max` olmamalı; smoke yalnız kendi grubunda sıralanır').toBe(queue)
+      expect(c!.queue, 'ortak imaj grubu `queue: max` ister (yoksa bekleyeni sonradan gelen öteki akış düşürür)').toBe(queue)
       expect(c!.group).toContain(`github.event_name == 'push' && '${grup}'`)
       // PR/elle koşum: koşuya özel grup (run_id) — başka koşuyu bekletmez ya da iptal etmez.
       expect(c!.group).toContain('github.run_id')
     })
   }
 
-  it('üç iş FARKLI grup adı kullanır (ortak sıra yok)', () => {
+  it('iki imaj işi AYNI grupta, admin-smoke ayrı grupta (ALT-380)', () => {
     const adlar = IS_AKISLARI.map(({ dosya, is }) => /&& '([^']+)'/.exec(isConcurrency(oku(dosya), is)?.group ?? '')?.[1])
     expect(adlar.every(Boolean)).toBe(true)
-    expect(new Set(adlar).size).toBe(3)
+    expect(adlar[1]).toBe(adlar[2])
+    expect(adlar[0]).not.toBe(adlar[1])
+    expect(new Set(adlar).size).toBe(2)
   })
 
-  it('iş akışı düzeyindeki PR iptali bozulmadı (PR davranışı aynı)', () => {
-    expect(oku('.github/workflows/e2e-smoke.yml')).toContain("cancel-in-progress: ${{ github.event_name != 'push' }}")
-    expect(oku('.github/workflows/yayin-imaji.yml')).toMatch(/^concurrency:\n {2}group: yayin-imaji-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: true$/m)
-    expect(oku('.github/workflows/yeni-site-imaj.yml')).toMatch(/^concurrency:\n {2}group: yeni-site-imaj-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: true$/m)
+  it('iş akışı düzeyinde yalnız PR iptal edilir, master push çalışan imajı kesmez (ALT-380)', () => {
+    expect(oku('.github/workflows/e2e-smoke.yml')).toContain("cancel-in-progress: ${{ github.event_name == 'pull_request' }}")
+    expect(oku('.github/workflows/yayin-imaji.yml')).toMatch(/^concurrency:\n {2}group: yayin-imaji-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m)
+    expect(oku('.github/workflows/yeni-site-imaj.yml')).toMatch(/^concurrency:\n {2}group: yeni-site-imaj-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m)
   })
 
-  it('sabotaj: queue geri gelirse, imaj iptalli olursa ya da smoke ortak gruba dönerse bekçi kırmızı verir', () => {
+  it('sabotaj: queue kalkarsa, imaj iptalli olursa ya da smoke ortak gruba dönerse bekçi kırmızı verir', () => {
     const imaj = oku('.github/workflows/yayin-imaji.yml')
-    const queueli = imaj.replace('      cancel-in-progress: false\n', '      cancel-in-progress: false\n      queue: max\n')
-    expect(isConcurrency(queueli, 'imaj')?.queue).toBe('max')
+    const queuesiz = imaj.replace('      queue: max\n', '')
+    expect(isConcurrency(queuesiz, 'imaj')?.queue).toBe('')
     const iptalli = imaj.replace('      cancel-in-progress: false\n', '      cancel-in-progress: true\n')
     expect(isConcurrency(iptalli, 'imaj')?.cancel).toBe('true')
     const smoke = oku('.github/workflows/e2e-smoke.yml')
-    const ortak = smoke.replace('canli-db-okuma-master-smoke', 'canli-db-imaj-yayin')
+    const ortak = smoke.replace('canli-db-okuma-master-smoke', 'canli-db-imaj')
     expect(isConcurrency(ortak, 'admin-smoke')?.group).not.toContain("'canli-db-okuma-master-smoke'")
     expect(isConcurrency(smoke.replace('    concurrency:\n', '    # kaldirildi\n'), 'admin-smoke')).toBeNull()
   })

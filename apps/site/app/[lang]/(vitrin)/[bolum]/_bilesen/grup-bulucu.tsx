@@ -25,6 +25,12 @@ export interface GrupBulucuTurleriProps {
   turMetin: Record<string, string>
 }
 
+/**
+ * GR-31: prototip bulucuyu "başlığa yakın" çizer (`kurIs` çağrısında `style: { marginTop: 'calc(var(--bosluk-16) - var(--sayfa-ara))' }`, Recep 10-31):
+ * sayfa sütununun `--sayfa-ara` aralığı (1366'da 56, telefonda 24) tanımdan bulucuya 16'ya iner (ölçüm 22 Ara: 16 ↔ 56; 375'te 48,9 ↔ 56,9).
+ */
+export const BULUCU_STILI: React.CSSProperties = { marginTop: 'calc(var(--bosluk-16) - var(--sayfa-ara))' }
+
 export function GrupBulucuTurleri({ dil, paket, bulucuMetin, turBaslik, turler, turMetin }: GrupBulucuTurleriProps) {
   const mobil = React.useContext(OlcuBaglam)
   const [secim, setSecim] = React.useState<ProductFinderSecim>({})
@@ -45,7 +51,7 @@ export function GrupBulucuTurleri({ dil, paket, bulucuMetin, turBaslik, turler, 
   )
   return (
     <>
-      <ProductFinder kip="is" mobil={mobil} metin={bulucuMetin} onSecim={sec} {...hesap.props} />
+      <ProductFinder kip="is" mobil={mobil} metin={bulucuMetin} onSecim={sec} style={BULUCU_STILI} {...hesap.props} />
       {gorunen.length === 0 ? null : <GrupTurleri dil={dil} baslik={turBaslik} turler={gorunen} metin={turMetin} />}
     </>
   )

@@ -1,0 +1,202 @@
+{
+ "surum": 1,
+ "kart": "KTL-248",
+ "karar": "OPS-860 (Recep onayı OPS penceresinde)",
+ "kural": "Yalnız BOŞ alana yazılır. Dolu alan (aynı ya da farklı) yazılmaz, satır raporlanır (UnoPIM dolu çıkarsa fark tablosu, üstüne yazılmaz). Canlıda 27 hücrenin hepsi şu an boş (ölçüldü).",
+ "alanlar": {
+  "size_a_mm": 9,
+  "size_b_mm": 9,
+  "size_c_mm": 9
+ },
+ "satirlar": [
+  {
+   "sku": "VRT-17158",
+   "alan": "size_a_mm",
+   "deger": 156,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun A: satır \"LINEO | 100 | Q | ES | 17158 | 156 | 205 | 231 | 96 | 82 | 152 | 95 | 51.5 | 47.5 | 4.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) A taşımaz"
+  },
+  {
+   "sku": "VRT-17158",
+   "alan": "size_b_mm",
+   "deger": 205,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun B: satır \"LINEO | 100 | Q | ES | 17158 | 156 | 205 | 231 | 96 | 82 | 152 | 95 | 51.5 | 47.5 | 4.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) B 205 aynı"
+  },
+  {
+   "sku": "VRT-17158",
+   "alan": "size_c_mm",
+   "deger": 231,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun C: satır \"LINEO | 100 | Q | ES | 17158 | 156 | 205 | 231 | 96 | 82 | 152 | 95 | 51.5 | 47.5 | 4.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) C 231 aynı"
+  },
+  {
+   "sku": "VRT-17159",
+   "alan": "size_a_mm",
+   "deger": 188.5,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun A: satır \"LINEO | 100 | ES | 17159 | 188.5 | 240 | 303 | 96 | 101.5 | 189 | 90 | 60 | 80 | 5.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) A taşımaz"
+  },
+  {
+   "sku": "VRT-17159",
+   "alan": "size_b_mm",
+   "deger": 240,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun B: satır \"LINEO | 100 | ES | 17159 | 188.5 | 240 | 303 | 96 | 101.5 | 189 | 90 | 60 | 80 | 5.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) B 240 aynı"
+  },
+  {
+   "sku": "VRT-17159",
+   "alan": "size_c_mm",
+   "deger": 303,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun C: satır \"LINEO | 100 | ES | 17159 | 188.5 | 240 | 303 | 96 | 101.5 | 189 | 90 | 60 | 80 | 5.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) C 303 aynı"
+  },
+  {
+   "sku": "VRT-17167",
+   "alan": "size_a_mm",
+   "deger": 270,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun A: satır \"LINEO | 200 | ES | 17167 | 270 | 372.5 | 396 | 194.5 | 195 | 330 | 190 | 120 | 155 | 5.5 | 280\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) A taşımaz"
+  },
+  {
+   "sku": "VRT-17167",
+   "alan": "size_b_mm",
+   "deger": 372.5,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun B: satır \"LINEO | 200 | ES | 17167 | 270 | 372.5 | 396 | 194.5 | 195 | 330 | 190 | 120 | 155 | 5.5 | 280\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) B 372.5 aynı"
+  },
+  {
+   "sku": "VRT-17167",
+   "alan": "size_c_mm",
+   "deger": 396,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun C: satır \"LINEO | 200 | ES | 17167 | 270 | 372.5 | 396 | 194.5 | 195 | 330 | 190 | 120 | 155 | 5.5 | 280\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) C 396 aynı"
+  },
+  {
+   "sku": "VRT-17168",
+   "alan": "size_a_mm",
+   "deger": 300,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun A: satır \"LINEO | 250 | ES | 17168 | 300 | 377.5 | 322 | 243 | 190 | 329 | 200 | 70 | 170 | 6.5 | 174.5\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) A taşımaz"
+  },
+  {
+   "sku": "VRT-17168",
+   "alan": "size_b_mm",
+   "deger": 377.5,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun B: satır \"LINEO | 250 | ES | 17168 | 300 | 377.5 | 322 | 243 | 190 | 329 | 200 | 70 | 170 | 6.5 | 174.5\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) B 377.5 aynı"
+  },
+  {
+   "sku": "VRT-17168",
+   "alan": "size_c_mm",
+   "deger": 322,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun C: satır \"LINEO | 250 | ES | 17168 | 300 | 377.5 | 322 | 243 | 190 | 329 | 200 | 70 | 170 | 6.5 | 174.5\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) C 322 aynı"
+  },
+  {
+   "sku": "VRT-17169",
+   "alan": "size_a_mm",
+   "deger": 373,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun A: satır \"LINEO | 315 | ES | 17169 | 373 | 506 | 420 | 307 | 224 | 398 | 309 | 110 | 255 | 8.5 | 259.5\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) A taşımaz"
+  },
+  {
+   "sku": "VRT-17169",
+   "alan": "size_b_mm",
+   "deger": 506,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun B: satır \"LINEO | 315 | ES | 17169 | 373 | 506 | 420 | 307 | 224 | 398 | 309 | 110 | 255 | 8.5 | 259.5\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) B 506 aynı"
+  },
+  {
+   "sku": "VRT-17169",
+   "alan": "size_c_mm",
+   "deger": 420,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun C: satır \"LINEO | 315 | ES | 17169 | 373 | 506 | 420 | 307 | 224 | 398 | 309 | 110 | 255 | 8.5 | 259.5\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) C 420 aynı"
+  },
+  {
+   "sku": "VRT-17173",
+   "alan": "size_a_mm",
+   "deger": 232,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.13 DIMENSIONS tablosu, sütun A: satır \"LINEO | 160 | QUIET | ES | 17173 | 232 | 320.6 | 570 | 156.5 | 145 | 261.5 | 170 | 135 | 85 | 5.5 | 360 | B\"; In-Line Fans Range 191875 s.13 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) A taşımaz"
+  },
+  {
+   "sku": "VRT-17173",
+   "alan": "size_b_mm",
+   "deger": 320.6,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.13 DIMENSIONS tablosu, sütun B: satır \"LINEO | 160 | QUIET | ES | 17173 | 232 | 320.6 | 570 | 156.5 | 145 | 261.5 | 170 | 135 | 85 | 5.5 | 360 | B\"; In-Line Fans Range 191875 s.13 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) B 320.6 aynı"
+  },
+  {
+   "sku": "VRT-17173",
+   "alan": "size_c_mm",
+   "deger": 570,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.13 DIMENSIONS tablosu, sütun C: satır \"LINEO | 160 | QUIET | ES | 17173 | 232 | 320.6 | 570 | 156.5 | 145 | 261.5 | 170 | 135 | 85 | 5.5 | 360 | B\"; In-Line Fans Range 191875 s.13 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) C 570 aynı"
+  },
+  {
+   "sku": "VRT-17178",
+   "alan": "size_a_mm",
+   "deger": 188.5,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun A: satır \"LINEO | 125 | ES | 17178 | 188.5 | 240 | 258 | 122 | 101.5 | 189 | 90 | 60 | 80 | 5.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) A taşımaz"
+  },
+  {
+   "sku": "VRT-17178",
+   "alan": "size_b_mm",
+   "deger": 240,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun B: satır \"LINEO | 125 | ES | 17178 | 188.5 | 240 | 258 | 122 | 101.5 | 189 | 90 | 60 | 80 | 5.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) B 240 aynı"
+  },
+  {
+   "sku": "VRT-17178",
+   "alan": "size_c_mm",
+   "deger": 258,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun C: satır \"LINEO | 125 | ES | 17178 | 188.5 | 240 | 258 | 122 | 101.5 | 189 | 90 | 60 | 80 | 5.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) C 258 aynı"
+  },
+  {
+   "sku": "VRT-17179",
+   "alan": "size_a_mm",
+   "deger": 214.5,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun A: satır \"LINEO | 150 | ES | 17179 | 214.5 | 265 | 294 | 146 | 112.5 | 212 | 110 | 60 | 80 | 5.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) A taşımaz"
+  },
+  {
+   "sku": "VRT-17179",
+   "alan": "size_b_mm",
+   "deger": 265,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun B: satır \"LINEO | 150 | ES | 17179 | 214.5 | 265 | 294 | 146 | 112.5 | 212 | 110 | 60 | 80 | 5.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) B 265 aynı"
+  },
+  {
+   "sku": "VRT-17179",
+   "alan": "size_c_mm",
+   "deger": 294,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun C: satır \"LINEO | 150 | ES | 17179 | 214.5 | 265 | 294 | 146 | 112.5 | 212 | 110 | 60 | 80 | 5.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) C 294 aynı"
+  },
+  {
+   "sku": "VRT-17183",
+   "alan": "size_a_mm",
+   "deger": 214.5,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun A: satır \"LINEO | 160 | ES | 17183 | 214.5 | 265 | 272.5 | 156 | 112.5 | 212 | 110 | 60 | 80 | 5.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) A taşımaz"
+  },
+  {
+   "sku": "VRT-17183",
+   "alan": "size_b_mm",
+   "deger": 265,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun B: satır \"LINEO | 160 | ES | 17183 | 214.5 | 265 | 272.5 | 156 | 112.5 | 212 | 110 | 60 | 80 | 5.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) B 265 aynı"
+  },
+  {
+   "sku": "VRT-17183",
+   "alan": "size_c_mm",
+   "deger": 272.5,
+   "grup": "olcu",
+   "kaynak": "Lineo Range 193047 (Mayıs 2026) s.35 DIMENSIONS tablosu, sütun C: satır \"LINEO | 160 | ES | 17183 | 214.5 | 265 | 272.5 | 156 | 112.5 | 212 | 110 | 60 | 80 | 5.5 | -\"; In-Line Fans Range 191875 s.31 aynı satır, aynı değer; seri ölçü çizimi tablosu (olcu-cizimi-dizin.json) C 272.5 aynı"
+  }
+ ]
+}

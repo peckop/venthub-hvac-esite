@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { CerezBandi, SiteShell } from '@/components/kabuk'
 import { vitrinAyariParametreden } from '@/components/kabuk/dilden-metin'
-import { dilMi, VARSAYILAN_DIL } from '@/lib/dil'
+import { dilMi, VARSAYILAN_DIL, dilParams } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota/cozucu'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 
@@ -18,11 +18,17 @@ export default async function VitrinDuzeni({
 }) {
   const { metin, bant, cerez } = await vitrinAyariParametreden(params)
   /* Dil yukarıda doğrulandı (geçersizse 404); buradaki daraltma yalnız tip içindir. */
-  const { lang } = await params
+  const { lang, mobil } = await dilParams(params)
   const dil = dilMi(lang) ? lang : VARSAYILAN_DIL
   return (
-    <TeklifKabugu dil={dil} adresler={{ karsilastir: rotaAdresi('sabit', 'karsilastir', dil) ?? `/${dil}` }}>
-      <SiteShell metin={metin} bant={bant} ekler={<CerezBandi {...cerez} />}>
+    <TeklifKabugu
+      dil={dil}
+      adresler={{
+        karsilastir: rotaAdresi('sabit', 'karsilastir', dil) ?? `/${dil}`,
+        teklifIste: rotaAdresi('sabit', 'teklif-iste', dil) ?? `/${dil}`,
+      }}
+    >
+      <SiteShell metin={metin} bant={bant} ilkMobil={mobil} ekler={<CerezBandi {...cerez} />}>
         {children}
       </SiteShell>
     </TeklifKabugu>

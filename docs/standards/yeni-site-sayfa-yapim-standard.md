@@ -7,7 +7,7 @@
 > OPS-786'yı doğurdu. Bu cetvel parçayı kaldırır: önce eksiksiz döküm, sonra tüm satırlar, sonra tek ölçüm.
 > **Sahibi:** TASARIM
 > **Kayıt:** OPS-786 (Recep talimatı, 21 Aralık 2026) · TSR-151
-> **Son doğrulama:** 2026-12-21 (ilk uygulama: TSR-149 markalar, arama, ana sayfa tablosu; şartname kartı biçimi bu tablodan çıkarıldı)
+> **Son doğrulama:** 2026-12-22 (S3a şablon adı kuralı, OPS emri; önceki: 2026-12-21 (ilk uygulama: TSR-149 markalar, arama, ana sayfa tablosu; şartname kartı biçimi bu tablodan çıkarıldı))
 > **İlgili cetveller:** `yeni-site-standard.md` (kalıcı kurallar, dosya sahipliği; ALTYAPI) · `execution-method-standard.md` (§8 tam iş, emirde YÖNTEM satırı)
 > · `is-kayit-duzeni-standard.md` (kart ve KAYNAK/CETVEL bloğu) · emsal: OPS-683 teklif modülü devir paketi (`defter/yeni-site-gecis.md`).
 
@@ -26,6 +26,8 @@ tek cümleyle OPS üzerinden sorulur.
 
 **S3 — Çıktı:** Sayfa başına **tek kart**, kartta tek not: satır numaralı tablo. Kart numarası sayfanın adına bağlıdır (örnek: "TSR-150 · seri, model,
 grup, tür"). Şartname bitmeden sayfaya kod işi verilmez (S13).
+**S3a — Şablon adı ilk satırdır:** Her şartname dökümünün ilk satırı, prototip rota tablosundaki şablon adıdır (`surec/bolme-plani.json` hedefi; dosya depoda değil, Venthub New projesinde; kanıt yoluyla); başka şablondan çıkarılan döküm geçersizdir. Olay: 22 Aralık 2026'da teklif onay ekranının dökümü eski şablondan (TeklifOnay) çıkarıldı, rota tablosu TeklifOnayYeni'yi gösteriyordu; onay geri alındı.
+**S3b — Kaynak satırları başlıkta zorunlu (24 Aralık 2026, ALT-404):** Şartname başlığı iki satır daha taşır: `görünüş: <prototip dosyası>` ve `mantık: <canlı sitedeki dosya ya da yok>`. Mantık kaynağı bölüme göre `yeni-site-standard.md` Y28 tablosundadır (vitrin ve panelde canlı sitenin kodu uyarlanır; ERP'de prototip, "mantık: yok" yazılır). Satırı olmayan şartname eksik sayılır.
 **Geçiş (21 Aralık 2026):** şartname biçiminde olmayan mevcut döküm (örn. TSR-149 markalar ve arama özet tablosu, URN-202'nin prototip DOM dökümü) TASARIM tarafından bu cetvelin
 biçimine (S5) çevrilir; çevrilene kadar o sayfaya yeni kod işi verilmez, düzeltme küçükse (tek satır, hata) sahibi satır numarasını sonradan bağlar.
 
@@ -61,11 +63,12 @@ yazı boyutu ve ağırlığı, öğe sayıları. Ölçüm kuralları:
 **S8 — İki ayrı kural, karıştırılmaz** (21 Aralık 2026, OPS düzeltmesi):
 
 - **Hedef sayfası henüz olmayan bağlantı:** prototipte görünüyorsa yeni sitede de **görünür** kalır (önizleme müşteriye açık değil; 404 kabul). Uydurma
-  hedef konmaz.
-- **Kiracı ya da veriye bağlı koşullu öğe** (örnek: telefon numarası ortam değişkeninde yoksa Ara ve WhatsApp çizilmez): prototipteki **koşul aynen**
-  kurulur. Koşul sağlanmıyorsa öğe çizilmez; yer tutucu numara taşınmaz.
+  hedef konmaz. Bağlantı yeni sitenin menüsündeyse canlı menü testi (`yeni-site-standard.md` Y24) 404'te kırmızı verir: adres
+  `apps/site/e2e/bekleyen-menu.ts` listesine, açık Ürün kartıyla tam adres olarak eklenir; "404 kabul" yalnız menü dışı bağlantı içindir.
+- **Kiracı ya da veriye bağlı öğe** (örnek: WhatsApp, Ara): önizlemede prototipteki her öğe görünür; veri (numara) yokken de görünür kalır, değer yerine — ya da
+  prototipteki boş hâl çizilir; numara uydurulmaz. (21 Aralık akşamı kararı; önceki "çizilmez" satırının yerini alır. Örnek: Destek acil kartı, TSR-196.)
 
-Şartnamede iki durum ayrı yazılır: "hedefsiz görünür" ve "koşullu çizilir (koşul: …)".
+Şartnamede iki durum ayrı yazılır: "hedefsiz görünür" ve "veriye bağlı görünür (veri yoksa: —)".
 
 ## 3. Kod
 
@@ -82,6 +85,11 @@ yazı boyutu ve ağırlığı, öğe sayıları. Ölçüm kuralları:
 **S12 — Tek yan yana ölçüm** (1366 ve 375), prototip ↔ yeni, **aynı sabit veriyle**, Chrome'da. Her satır için sonuç: **eşit**, **bilinçli fark** (S5'teki kaynağıyla), **veri farkı** (sahibi KATALOG ya da veri-Recep; kart numarasıyla yazılır, sayfa kartını bekletmez, sahibine kart açılır) ya da **fark**.
 Bilinçli farklar ve veri farkları dışında fark 0 değilse sayfa kartı kapanmaz. **Kabul ölçümünü TASARIM yapar**, kodu yazan sahip değil (kendi kendini ölçmez; bağımsız göz); rapor kartta sahipli tablo olarak durur.
 Satır satır sonuç `XX-1 · eşit` biçiminde kalır; karta ayrıca **tek satır** olarak **`KABUL: fark 0`** ile başlayan kabul notu yazılır (bilinçli farklar S5 kaynağıyla hariç, satırın devamında sayılır). Vitrin sayfa kartı bu not ve `Şartname: <kart>` bağı olmadan Done olmaz.
+**Kabul notunun üç kuralı (ALT-393, Hesabım dersi 23 Ara 2026: oturumlu hâl hiç ölçülmeden ve fark "bilinçli" sayılarak sayfa kapandı).** Kanca (`vitrin-teslim-kapisi.cjs`) Done'a taşırken şunlarda reddeder:
+1. Not altı hâli tek tek saymıyorsa: `1366: eşit · 375: eşit · dolu: eşit · boş: eşit · oturumsuz: yok · oturumlu: eşit`. Sayfada olmayan hâl "yok" diye yazılır; "ölçülmedi", "ölçülemedi" ya da boş değer ret sebebidir.
+2. Notta "bilinçli" ya da "peşinden gidilmez" geçiyor ve aynı notta Recep onaylı bir OPS kart numarası yoksa (`OPS-<sayı> (Recep onayı)`). OPS'un tek başına verdiği "bilinçli fark" hükmü sayfa kapatmaz.
+   Değerler yalnız `eşit`, `yok` (1366 ve 375 için değil), `veri farkı`, `bilinçli fark` olabilir; hâller KABUL satırıyla aynı notta ve tek tek yazılır (`1366+375: eşit` gibi birleştirme geçmez). Kanca **biçimi** denetler; OPS kartının varlığını ya da Recep onayının gerçekliğini doğrulamaz.
+3. Notta prototip dosyasının yolu yoksa: `C:/tmp/ops653/site/vitrin/templates/<sayfa>.dc.html` (yayındaki karşılığı `onizleme.venthub.com.tr/vitrin/templates/...`).
 
 ## 5. Sıra ve sahiplik
 
@@ -91,7 +99,7 @@ Satır satır sonuç `XX-1 · eşit` biçiminde kalır; karta ayrıca **tek sat�
 
 ## 6. Ek A — Şartname şablonu
 
-Kart notu başlığı: `ŞARTNAME <sayfa> · prototip <dosya> · ölçüm <tarih> · 1366×900 ve 375×812 · sabit veri: <ne>`
+Kart notu başlığı: `ŞARTNAME <sayfa> · prototip <dosya> · ölçüm <tarih> · 1366×900 ve 375×812 · sabit veri: <ne>` ve hemen altında (S3b) `görünüş: <dosya>` · `mantık: <dosya ya da yok>`
 
 ```
 | No | Bölüm | Öğe | Hedef / davranış | 1366 | 375 | Durumlar | Veri alanı ve kaynağı | Sahip | Bilinçli fark (kaynak) | Canlı kıyas |

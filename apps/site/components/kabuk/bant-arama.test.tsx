@@ -66,6 +66,70 @@ describe('başlık araması', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
+  it('"tüm sonuçlar" satırının yazısı dolu ve bağlantısı arama sayfasıdır (boş "→" ve "#" kusuru, TSR-150 AR-P5)', async () => {
+    const yanit = { durum: 'ok', q: 'jet', tur: null, urunler: [{ ad: 'Jet Fan', modelSayisi: 3, foto: null, adres: '/tr/urunler/jet' }], modeller: [], belgeler: [], markalar: [], gruplar: [], turler: [], sayfalar: [], bunuMu: null, gevsek: null }
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => yanit })))
+    const git = vi.fn()
+    render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" git={git} />)
+    const kutu = screen.getByRole('searchbox')
+    fireEvent.focus(kutu)
+    fireEvent.change(kutu, { target: { value: 'jet' } })
+    const tum = await screen.findByText(/jet.*bütün sonuçlar/u, undefined, { timeout: 3000 })
+    const baglanti = tum.closest('a')
+    expect(baglanti?.textContent?.replace(/[→\s]/gu, '')).not.toBe('')
+    expect(baglanti?.getAttribute('href')).toBe('/tr/arama?q=jet')
+    fireEvent.click(baglanti as HTMLElement)
+    expect(git).toHaveBeenCalledWith('/tr/arama?q=jet')
+  })
+
+  describe('öneri kutusu düzeltmeleri (OPS 22 Aralık: Temizle, son arama kaydı, Ctrl+tık)', () => {
+    const yanit = { durum: 'ok', q: 'jet', tur: null, urunler: [{ ad: 'Jet Fan', modelSayisi: 3, foto: null, adres: '/tr/urunler/jet' }], modeller: [], belgeler: [], markalar: [], gruplar: [], turler: [], sayfalar: [], sss: [], bunuMu: null, gevsek: null }
+    const kur = () => {
+      vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => yanit })))
+      const git = vi.fn()
+      render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" git={git} />)
+      return { git, kutu: screen.getByRole('searchbox') }
+    }
+    afterEach(() => window.localStorage.clear())
+
+    it('Temizle: kutu zaten boşken de son arama çipleri ekrandan kalkar (durum değişmese de yeniden çizilir)', () => {
+      window.localStorage.setItem('vh-son-arama', JSON.stringify(['jet fan', 'lineo']))
+      const { kutu } = kur()
+      fireEvent.focus(kutu)
+      expect(within(screen.getByRole('group', { name: 'Son aramalar' })).getByRole('button', { name: 'jet fan' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Temizle' }))
+      expect(screen.queryByRole('group', { name: 'Son aramalar' })).toBeNull()
+      expect(JSON.parse(window.localStorage.getItem('vh-son-arama') ?? '[]')).toEqual([])
+    })
+
+    it('sonuca tıklayınca sorgu son aramalara yazılır (kutu doluyken de kaydedici verilir)', async () => {
+      const { kutu } = kur()
+      fireEvent.focus(kutu)
+      fireEvent.change(kutu, { target: { value: 'jet' } })
+      const satir = await screen.findByText('Jet Fan', undefined, { timeout: 3000 })
+      fireEvent.click(satir.closest('a') as HTMLElement)
+      expect(JSON.parse(window.localStorage.getItem('vh-son-arama') ?? '[]')).toEqual(['jet'])
+    })
+
+    it('"tüm sonuçlar": Ctrl/Cmd/orta tıkta bağlantıyı tarayıcıya bırakır (git çağrılmaz, varsayılan eylem iptal edilmez); düz tık gider', async () => {
+      const { git, kutu } = kur()
+      fireEvent.focus(kutu)
+      fireEvent.change(kutu, { target: { value: 'jet' } })
+      const baglanti = (await screen.findByText(/jet.*bütün sonuçlar/u, undefined, { timeout: 3000 })).closest('a') as HTMLElement
+      expect(fireEvent.click(baglanti, { ctrlKey: true })).toBe(true)
+      expect(fireEvent.click(baglanti, { metaKey: true })).toBe(true)
+      expect(fireEvent.click(baglanti, { button: 1 })).toBe(true)
+      expect(git).not.toHaveBeenCalled()
+      // Ctrl/Cmd tık paneli kapatır: bağlantıyı yeniden aç, düz tık gider.
+      fireEvent.focus(kutu)
+      fireEvent.change(kutu, { target: { value: 'jete' } })
+      fireEvent.change(kutu, { target: { value: 'jet' } })
+      const yeniBaglanti = (await screen.findByText(/jet.*bütün sonuçlar/u, undefined, { timeout: 3000 })).closest('a') as HTMLElement
+      fireEvent.click(yeniBaglanti)
+      expect(git).toHaveBeenCalledWith('/tr/arama?q=jet')
+    })
+  })
+
   it('telefonda düğme tam ekran pencere açar: grup çipleri, "sonuç yok" yok, Enter arama sayfasına, geri kapatır', () => {
     const git = vi.fn()
     render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" mobil gruplar={GRUPLAR} git={git} />)

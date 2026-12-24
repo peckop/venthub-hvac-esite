@@ -11,6 +11,7 @@ import { SwipeRow } from '../surface/SwipeRow';
 import { SelectField } from '../form/SelectField';
 import { CheckboxField } from '../form/CheckboxField';
 import { ExpandCard } from '../surface/ExpandCard';
+import { StepCard } from '../home/StepCard';
 import { FormAdimlar, ilkHata } from '../form/FormFrame';
 import type { FormFrameAdim } from '../form/FormFrame';
 
@@ -57,6 +58,10 @@ export interface QuotePanelProps {
   onTamamla?: () => void;
   /** Teklif kipinde talep panelde tamamlanır (1 Liste · 2 Bilgiler · 3 Alındı). Dönüş: talep no (null: gönderilmedi). Verilmezse "Talebi tamamla" onTamamla'yı çağırır. */
   onGonder?: (bilgi: { ad: string; eposta: string; tel: string; sehir: string; projeAdi: string; not: string }) => string | null;
+  /** "Nasıl çalışır" (TL-32): boş listede açık adımlar, dolu listede kapalı açılır kart (aria-expanded). Verilmezse çizilmez. */
+  nasil?: { baslik: string; adimlar: string[]; not?: string };
+  /** Gönderim kapalıyken uyarı: verilirse Gönder'e basınca (alan doğrulaması geçtikten sonra) bu metin role="alert" ile çıkar; onGonder çağrılmaz, Alındı adımına geçilmez, girilen alanlar ve KVKK korunur. */
+  gonderimUyari?: string;
   /** Listedeki ürünlerin teknik uyumluları (en çok 4): liste adımının altında, + ekle düğmesiyle. */
   birlikte?: { sku: string; ad: string; foto?: string; neden?: string }[];
   onEkle?: (sku: string) => void;
@@ -89,7 +94,7 @@ interface TalepForm { ad: string; eposta: string; tel: string; sehir: string; pr
  * Kaldırınca üstte "… kaldırıldı · Geri al" (6 sn). Liste başında "Tümünü kaldır" → iki adımlı onay: "Boşalt" ya da "Sakla ve boşalt".
  * Altta "Sonraya saklananlar" (açılır): her satırda "Listeye al" · çöp. Satışta ara toplam + KDV notu. Alt: Button ana "Siparişi/Talebi tamamla →" + cerceveli "Sayfaya dön".
  * 11-23: onGonder verilirse (teklif kipi) talep panelde biter: 1 Liste → 2 Bilgiler (ad · e-posta · telefon · şehir · KVKK · isteğe bağlı proje adı/not) → 3 Alındı + no. Ürünsüz talep "İhtiyaç talebi", tekrar düğmesi yok. */
-export function QuotePanel({ acik = true, onKapat, kip = 'teklif', urunler = [], saklananlar = [], onAdet, onSil, onGeriKoy, onTemizle, onSakla, onSaklaGeri, onSaklaSil, onPaylas, projeler = [], aktifProje = '', onProjeSec, onProjeEkle, talepler = [], onTekrar, onAc, birlikte = [], onEkle, onTamamla, onGonder, iller, bilgi, onKvkk, projeAdi, onProjeAdi, not, onNot, mobil = false, metin, yerel = 'tr-TR', style }: QuotePanelProps) {
+export function QuotePanel({ acik = true, onKapat, kip = 'teklif', urunler = [], saklananlar = [], onAdet, onSil, onGeriKoy, onTemizle, onSakla, onSaklaGeri, onSaklaSil, onPaylas, projeler = [], aktifProje = '', onProjeSec, onProjeEkle, talepler = [], onTekrar, onAc, birlikte = [], onEkle, onTamamla, onGonder, nasil, gonderimUyari, iller, bilgi, onKvkk, projeAdi, onProjeAdi, not, onNot, mobil = false, metin, yerel = 'tr-TR', style }: QuotePanelProps) {
   const M = (k: string, v?: Record<string, string | number>): string => { let s: string | null | undefined = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '\u27E6' + k + '\u27E7' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const x in v) s = String(s).split('{' + x + '}').join(String(v[x])); return s; };
   const [paylasM, setPaylasM] = React.useState(''), [yeniP, setYeniP] = React.useState<string | null>(null);
   const DUR = { alindi: 'ds.talep-durum-alindi', hazirlaniyor: 'ds.talep-durum-hazirlaniyor', gonderildi: 'ds.talep-durum-gonderildi' };
@@ -97,7 +102,7 @@ export function QuotePanel({ acik = true, onKapat, kip = 'teklif', urunler = [],
   const [son, setSon] = React.useState<SonKayit | null>(null), [onay, setOnay] = React.useState(false), [sakAcik, setSakAcik] = React.useState(false);
   React.useEffect(() => { if (!son) return; const t = setTimeout(() => setSon(null), 6000); return () => clearTimeout(t); }, [son]);
   /* 11-23 Recep: teklif talebi panelde tamamlanır — 1 Liste · 2 Bilgiler · 3 Alındı; sayfaya gidilmez. Gönderme çağıranın (VHKatalog.liste.teklifGonder, teklif formuyla ortak). */
-  const [adim, setAdim] = React.useState<TalepAdim>('liste'), [bf, setBf] = React.useState<Partial<TalepForm> | null>(null), [hataG, setHataG] = React.useState(false), [kvkk, setKvkk] = React.useState(false), [no, setNo] = React.useState(''), [il, setIl] = React.useState<string[]>([]), [gEp, setGEp] = React.useState('');
+  const [adim, setAdim] = React.useState<TalepAdim>('liste'), [bf, setBf] = React.useState<Partial<TalepForm> | null>(null), [hataG, setHataG] = React.useState(false), [kvkk, setKvkk] = React.useState(false), [uyariG, setUyariG] = React.useState(false), [no, setNo] = React.useState(''), [il, setIl] = React.useState<string[]>([]), [gEp, setGEp] = React.useState('');
   if (!acik && adim === 'alindi') { setAdim('liste'); setNo(''); } /* panel kapanınca Alındı adımı sıfırlanır (render sırasında durum ayarı) */
   const illerR = React.useRef(iller);
   React.useEffect(() => { illerR.current = iller; });
@@ -118,14 +123,25 @@ export function QuotePanel({ acik = true, onKapat, kip = 'teklif', urunler = [],
   const F: TalepForm = { ad: '', eposta: '', tel: '', sehir: '', projeAdi: '', not: '', ...(bilgi || {}), ...(bf || {}) }, setF = (k: keyof TalepForm) => (v: string) => setBf({ ...F, [k]: v });
   const epOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(F.eposta || '').trim());
   const eksik = ([[!String(F.ad).trim(), M('tx.e_adSoyadN')], [!epOk, M('tx.e_epostaKN')], [!F.sehir, M('ds.teklif-sehir')], [!kvkk, M('qp.kvkk')]] as Array<[boolean, string]>).filter((x) => x[0]).map((x) => x[1]);
-  const gonder = (ev?: React.MouseEvent<HTMLElement>) => { if (eksik.length) { setHataG(true); ilkHata(ev && ev.currentTarget && ev.currentTarget.closest ? ev.currentTarget.closest('[role="dialog"],aside,section') || document.body : document.body); return; } /* S2 11-26: ilk eksik alana kaydır + odak */ const n = onGonder!({ ad: String(F.ad).trim(), eposta: String(F.eposta).trim(), tel: F.tel || '', sehir: F.sehir, projeAdi: F.projeAdi || '', not: F.not || '' }); if (n) { setNo(n); setGEp(String(F.eposta).trim()); setAdim('alindi'); setHataG(false); setKvkk(false); setBf(null); } };
+  const gonder = (ev?: React.MouseEvent<HTMLElement>) => { if (eksik.length) { setHataG(true); ilkHata(ev && ev.currentTarget && ev.currentTarget.closest ? ev.currentTarget.closest('[role="dialog"],aside,section') || document.body : document.body); return; } /* S2 11-26: ilk eksik alana kaydır + odak */ if (gonderimUyari) { setUyariG(true); return; } const n = onGonder!({ ad: String(F.ad).trim(), eposta: String(F.eposta).trim(), tel: F.tel || '', sehir: F.sehir, projeAdi: F.projeAdi || '', not: F.not || '' }); if (n) { setNo(n); setGEp(String(F.eposta).trim()); setAdim('alindi'); setHataG(false); setKvkk(false); setBf(null); } };
   const adimlar: FormFrameAdim[] = akis ? ([['liste', 'qp.adim-liste'], ['bilgi', 'qp.adim-bilgi'], ['alindi', 'qp.adim-alindi']] as Array<[TalepAdim, string]>).map(([id, k], i, L) => { const si = L.findIndex((x) => x[0] === AD); return { ad: M(k), durum: i < si ? 'bitti' : i === si ? 'simdi' : 'sonra', onClick: i < si && AD !== 'alindi' ? () => setAdim(id) : undefined }; }) : [];
   const adimEl = akis && (dolu || AD !== 'liste') ? <div style={{ padding: 'var(--bosluk-12) ' + pad + ' var(--bosluk-10)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}><FormAdimlar adimlar={adimlar} adimlarEtiket={M('qp.adimlar')} mobil={mobil} dil={yerel === 'en-GB' ? 'EN' : 'TR'} /></div> : null;
+  /* TL-32: prototip QuotePanel nasil bloğu — StepCard numaralı adımlar (+ isteğe bağlı son not); boşta p2-tint kutu, dolu listede ExpandCard çizgi (kapalı) */
+  const nasilIc = nasil && nasil.adimlar.length ? <div data-qp-nasil="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)' }}>
+    {nasil.adimlar.map((a, i) => <StepCard key={i} no={String(i + 1)} metin={a} />)}
+    {nasil.not ? <span style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{nasil.not}</span> : null}
+  </div> : null;
+  const nasilEl = !nasil || !nasilIc || satis ? null : dolu
+    ? <div style={{ padding: 'var(--bosluk-8) ' + pad }}><ExpandCard tur="cizgi" baslik={nasil.baslik}>{nasilIc}</ExpandCard></div>
+    : <section aria-label={nasil.baslik} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', margin: '0 ' + pad + ' var(--bosluk-16)', padding: 'var(--bosluk-12)', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--p2-tint))' }}>
+      <span style={{ fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'hsl(var(--text-body))' }}>{nasil.baslik}</span>
+      {nasilIc}
+    </section>;
   const ustYazi = { margin: 0, fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' };
   if (akis && AD !== 'liste') return (
     <Panel acik mobil={mobil} genislik={440} onKapat={onKapat} metin={metin} baslik={B} alt={AD === 'bilgi' ? M('ds.n-urun-n-adet', { n: urunler.length, adet: top }) : undefined} style={style}
-      hata={AD === 'bilgi' && hataG && eksik.length ? M('tf.eksik-liste', { eksik: eksik.join(', ') }) : undefined}
-      eylemler={AD === 'bilgi' ? { ana: { ad: M('tf.gonder'), onClick: gonder }, ikincil: { ad: M('ds.teklif-geri'), onClick: () => { setAdim('liste'); setHataG(false); } } } : { ana: { ad: M('t.sayfaya-don'), onClick: onKapat } }}>
+      hata={AD === 'bilgi' && hataG && eksik.length ? M('tf.eksik-liste', { eksik: eksik.join(', ') }) : AD === 'bilgi' && uyariG && gonderimUyari ? gonderimUyari : undefined}
+      eylemler={AD === 'bilgi' ? { ana: { ad: M('tf.gonder'), onClick: gonder }, ikincil: { ad: M('ds.teklif-geri'), onClick: () => { setAdim('liste'); setHataG(false); setUyariG(false); } } } : { ana: { ad: M('t.sayfaya-don'), onClick: onKapat } }}>
       <div style={{ display: 'flex', flexDirection: 'column', margin: mobil ? '-12px -16px' : '-16px -20px' }}>
         {adimEl}
         {AD === 'bilgi' ? <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', padding: 'var(--bosluk-16) ' + pad + ' var(--bosluk-20)' }}>
@@ -184,6 +200,7 @@ export function QuotePanel({ acik = true, onKapat, kip = 'teklif', urunler = [],
             <Button tur="cerceveli" onClick={() => onEkle(b.sku)} aria-label={M(satis ? 't.sepete-ekle' : 'qr.listeye-ekle') + ': ' + b.ad}>+ {M(satis ? 't.sepete-ekle' : 'qr.listeye-ekle')}</Button>
           </div>)}
         </div> : null /* 11-24 Recep: birlikte kullanılanlar ana sayfadan liste paneline taşındı (listedeki ürünlerin teknik uyumluları; VHKatalog.birlikte). Ekle → satır listeye iner, öneri kalkar. */}
+        {nasilEl /* VRP-36 · s-52 karar 5 B (TL-32): prototipteki yerinde: boşta mesajın altında açık, dolu listede birlikte bölümünün altında kapalı */}
         {saklananlar.length ? <div style={{ display: 'flex', flexDirection: 'column', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>
           <button type="button" aria-expanded={sakAcik} onClick={() => setSakAcik(!sakAcik)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-10)', minHeight: 'var(--kontrol-52)', padding: '0 var(--bosluk-16) 0 ' + pad, border: 0, background: 'hsl(var(--surface-subtle))', font: 'inherit', fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--text-strong))', cursor: 'pointer', textAlign: 'left' }}><span>{M('ds.liste-saklananlar', { n: saklananlar.length })}</span><span aria-hidden="true" style={{ color: 'hsl(var(--primary-navy))', transform: sakAcik ? 'rotate(180deg)' : 'none' }}>▾</span></button>
           {sakAcik ? saklananlar.map((u) => (

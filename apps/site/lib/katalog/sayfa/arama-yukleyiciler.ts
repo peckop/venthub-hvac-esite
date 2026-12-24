@@ -1,4 +1,4 @@
-import { aileModelleriYukle, kategoriAgaciYukle, markaListesiYukle, yayindakiSerilerYukle } from '@/lib/services/katalog/yukleyici'
+import { aileModelleriYukle, kategoriAgaciYukle, markaListesiYukle, tumSssYukle, ustAileKimlikleYukle, yayindakiSerilerYukle } from '@/lib/services/katalog/yukleyici'
 import type { AramaYukleyicileri } from './arama'
 
 /**
@@ -13,4 +13,8 @@ export const ARAMA_YUKLEYICILERI: AramaYukleyicileri = {
   aileModelleri: aileModelleriYukle,
   // Marka süzgeci çipleri (AR-13): marka sayfası ve marka listesiyle paylaşılan önbellekli okuma.
   markalar: () => markaListesiYukle(),
+  // Öneri paneli SSS grubu (AR-P2): kategori başına önbellekli okuma (OPS-812: tür başına SSS canlıda).
+  sss: () => tumSssYukle(),
+  // AR-2: üst aile doğrudan git (tür sayfası ve seri sayfasıyla paylaşılan önbellekli okuma).
+  ustAile: (id) => ustAileKimlikleYukle(id),
 }

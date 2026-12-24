@@ -1,0 +1,67 @@
+name: Webhook nobetcisi (2 saatlik)
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ALT-353 / ALT-349 — INV-WEBHOOK-YANIT-1 nöbetçisinin SIK ve HAFİF zamanlı koşusu.
+#
+# NİÇİN: önbellek webhook'unun 401'leri yalnız net._http_response tablosunda iz bırakır ve tablo
+# pg_net.ttl kadar (ÖLÇÜLDÜ 2026-12-22: 6 saat) saklar. ALT-344'ten (#3163) sonra db-advisor.yml günde bir
+# zamanlı koşuyor ve yalnız canlıyı ilgilendiren PR'larda koşuyor; webhook adımı bu yüzden günün ~18 saatinde
+# KÖR. 17 Kasım'daki gerçek olay (ALT-206: 10 imzalı webhook'un 10'u 401) bu pencerede, PR koşusunda yakalandı.
+# ÖLÇÜM (6 gün, 327 koşu): nöbetçi #3163'ten ÖNCE de PR trafiğine bağlıydı ve 6 saati aşan boşluklar vardı
+# (17,7 / 76,9 / 10,9 / 8,3 saat); bu iş o boşlukları DARALTIR.
+# ⚠NOMİNAL 2 SAAT, GARANTİ DEĞİL: GitHub schedule yük altında gecikir ve koşu düşürebilir (belge: events-that-trigger-workflows).
+# Bu depoda ölçüldü (22 Aralık): 6 saatlik nominal cron 7-10 saatte koşuyor ("Dunya durumu"). Bu yüzden 6 saatlik pencere SIK kaçırılabilir;
+# kapatan çözüm kalıcı sayaç (tablo = migration, Recep onayı) ya da daha sık cron'dur ve ayrı karardır.
+#
+# ⚠YÜK: TEK sorgu (select ... from net._http_response), TEK bağlantı, kısa süre sınırı. Diğer canlı DB kapıları
+# (advisor, catalog-integrity, rls-role-coverage, admin-smoke) günde bir kalır (OPS-791, Recep 344 kararı).
+# Nominal aralık ttl'den (6 saat) kısadır: UTC tek saatler 01, 03, ..., 23 (günde 12 koşu; en uzun nominal boşluk 2 saat; GitHub gecikmesi 4 saate kadar çıksa da çoğu boşluk 6 saatin altında kalır). Karar: proje sahibi 22 Aralık 2026 OPS penceresinde 2 saatte bire onay verdi (ALT-353, denetçi O1).
+#
+# ⚠YENİ CRON: bu iş akışı yeni bir zamanlayıcıdır; OPS'a bildirildi (karar 53, OPS-791 kapsamı).
+# Kırmızı = nöbetçi kırmızı (yanıtların yarısı 401) ya da ÖLÇEMEDİ (olcememek gecmek degildir); bloklayacak PR yoktur
+# (yalnız schedule + elle tetik; `pull_request` YOK).
+# `pnpm install` YOK: yalnız kilitli pg sürücüsü (ci-runner-install-standard §2). Sır: SUPABASE_DB_URL (db-advisor ile aynı).
+# ══════════════════════════════════════════════════════════════════════════════
+
+on:
+  schedule:
+    # Dakika 0 KASITEN değil (saat başı kuyruğu yoğun, schedule orada gecikir/düşer).
+    - cron: '17 1,3,5,7,9,11,13,15,17,19,21,23 * * *'
+  workflow_dispatch:
+
+# Depo PUBLIC: `permissions:` yazılınca varsayılanlar düşer, `contents: read` ZORUNLU.
+permissions:
+  contents: read
+
+concurrency:
+  group: webhook-nobetcisi
+  cancel-in-progress: false
+
+jobs:
+  webhook-nobetcisi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Install pg driver only (kilitli)
+        timeout-minutes: 4
+        run: bash .github/ci-bagimliliklari/kur.sh pg-surucu
+
+      - name: Webhook yanit nobetcisi (INV-WEBHOOK-YANIT-1, tek sorgu)
+        timeout-minutes: 3
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          # İstemci PGOPTIONS'ı başlangıç parametresi olarak yollar (pg 8.23 kaynağında doğrulandı); Supavisor bunu sessizce atabilir,
+          # sunucu tarafında uygulandığı ÖLÇÜLMEDİ. Gerçek koruma: adım timeout-minutes: 3 ve OPS-787 postgres rolü 15 sn.
+          PGOPTIONS: -c statement_timeout=8000
+        run: |
+          set -Eeuo pipefail
+          export PGSSLROOTCERT="scripts/db/checks/supabase-root-2021-ca.pem"
+          node scripts/db/checks/webhook-yanit-nobetcisi.mjs

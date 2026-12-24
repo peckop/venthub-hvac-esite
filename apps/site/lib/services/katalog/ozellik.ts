@@ -63,6 +63,14 @@ function etiketSec(tr: string, en: string | null, dil: Dil): string {
   return tr
 }
 
+/** Birim kolonu (`katalog_ozellik.birim`) yalnız Türkçe yazılır; İngilizce sayfada karşılığı farklı olan birimler (KS-21: devir "d/dk" → "rpm"). */
+const EN_BIRIM: Readonly<Record<string, string>> = { 'd/dk': 'rpm' }
+
+function birimSec(birim: string | null, dil: Dil): string | null {
+  if (dil !== 'en' || birim === null) return birim
+  return EN_BIRIM[birim.trim()] ?? birim
+}
+
 function bosMu(deger: Json | undefined): boolean {
   if (deger === undefined || deger === null) return true
   if (typeof deger === 'string') return deger.trim() === ''
@@ -102,7 +110,7 @@ export function ozellikleriCoz(teknik: Json, sozluk: OzellikSozlugu, dil: Dil): 
       satirlar.push({
         anahtar: ozellik.anahtar,
         etiket: etiketSec(ozellik.etiket_tr, ozellik.etiket_en, dil),
-        birim: ozellik.birim,
+        birim: birimSec(ozellik.birim, dil),
         bicim: ozellik.bicim,
         deger,
         degerEtiketi: kapali === undefined ? null : etiketSec(kapali.etiket_tr, kapali.etiket_en, dil),

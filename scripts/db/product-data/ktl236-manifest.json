@@ -1,0 +1,321 @@
+{
+ "surum": 1,
+ "kart": "KTL-236",
+ "karar": "OPS-845 (Recep onayı OPS penceresinde)",
+ "kural": "Yalnız BOŞ alana yazılır. Dolu alan (aynı ya da farklı) yazılmaz, satır raporlanır. İki baskının (CV092024 PDF, CV032025 flipbook) ayrıştığı hücreler pakette YOK. Satır SKU eşlemesi model adıyladır (NIMAX 15 modelde kaynak kodu farklı, karar OPS-844 bekliyor).",
+ "alanlar": {
+  "weight_kg": 22,
+  "max_delivery_m3h": 18,
+  "absorbed_current_a": 4
+ },
+ "satirlar": [
+  {
+   "sku": "AVE-NS10016180",
+   "alan": "weight_kg",
+   "deger": 399.93,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS10016180, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS311471",
+   "alan": "weight_kg",
+   "deger": 34.5,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS311471, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS501611281",
+   "alan": "weight_kg",
+   "deger": 1153,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS501611281, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS501611282",
+   "alan": "weight_kg",
+   "deger": 1242,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS501611282, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS501612586",
+   "alan": "weight_kg",
+   "deger": 1739,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS501612586, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS501612588",
+   "alan": "weight_kg",
+   "deger": 1960,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS501612588, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS501614106",
+   "alan": "weight_kg",
+   "deger": 2342,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS501614106, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS501614107",
+   "alan": "weight_kg",
+   "deger": 2363,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS501614107, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS501680",
+   "alan": "weight_kg",
+   "deger": 86.82,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS501680, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS561690",
+   "alan": "weight_kg",
+   "deger": 114.84,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS561690, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS6316100",
+   "alan": "weight_kg",
+   "deger": 149.63,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS6316100, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS7116112",
+   "alan": "weight_kg",
+   "deger": 189.97,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS7116112, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS8016132",
+   "alan": "weight_kg",
+   "deger": 252.46,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS8016132, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NS9016160",
+   "alan": "weight_kg",
+   "deger": 323.75,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.14 (basılı 209) ve CV032025 flipbook 192: kaynak kodu NS9016160, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX10034250",
+   "alan": "max_delivery_m3h",
+   "deger": 88010,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX10044250, sütun \"Air flow m3/h\", iki baskı aynı değer; canlıda dolu ve aynı, UnoPIM boş"
+  },
+  {
+   "sku": "AVE-NX10046200",
+   "alan": "weight_kg",
+   "deger": 450.85,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX10046200, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX313290",
+   "alan": "max_delivery_m3h",
+   "deger": 5500,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX314290, sütun \"Air flow m3/h\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX314471",
+   "alan": "absorbed_current_a",
+   "deger": 1.07,
+   "grup": "akim",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX314471, sütun \"Rated I (A) 400 V\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX314471",
+   "alan": "max_delivery_m3h",
+   "deger": 2750,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX314471, sütun \"Air flow m3/h\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX314471",
+   "alan": "weight_kg",
+   "deger": 36.04,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX314471, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX353290",
+   "alan": "max_delivery_m3h",
+   "deger": 7870,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX3542100, sütun \"Air flow m3/h\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX353471",
+   "alan": "max_delivery_m3h",
+   "deger": 3940,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX354471, sütun \"Air flow m3/h\", iki baskı aynı değer; canlıda dolu ve aynı, UnoPIM boş"
+  },
+  {
+   "sku": "AVE-NX4032112",
+   "alan": "max_delivery_m3h",
+   "deger": 11260,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX4042132, sütun \"Air flow m3/h\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX403480",
+   "alan": "max_delivery_m3h",
+   "deger": 5630,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX404480, sütun \"Air flow m3/h\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX4532132",
+   "alan": "max_delivery_m3h",
+   "deger": 16040,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX4542160, sütun \"Air flow m3/h\", iki baskı aynı değer; canlıda dolu ve aynı, UnoPIM boş"
+  },
+  {
+   "sku": "AVE-NX453490",
+   "alan": "max_delivery_m3h",
+   "deger": 8020,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX454490, sütun \"Air flow m3/h\", iki baskı aynı değer; canlıda dolu ve aynı, UnoPIM boş"
+  },
+  {
+   "sku": "AVE-NX5032160",
+   "alan": "max_delivery_m3h",
+   "deger": 22000,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX5042160, sütun \"Air flow m3/h\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX503490",
+   "alan": "max_delivery_m3h",
+   "deger": 11000,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX5044100, sütun \"Air flow m3/h\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX504680",
+   "alan": "weight_kg",
+   "deger": 90.72,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX504680, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX5634100",
+   "alan": "max_delivery_m3h",
+   "deger": 15460,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX5644100, sütun \"Air flow m3/h\", iki baskı aynı değer; canlıda dolu ve aynı, UnoPIM boş"
+  },
+  {
+   "sku": "AVE-NX564690",
+   "alan": "absorbed_current_a",
+   "deger": 2.78,
+   "grup": "akim",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX564690, sütun \"Rated I (A) 400 V\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX564690",
+   "alan": "weight_kg",
+   "deger": 119.71,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX564690, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX6334132",
+   "alan": "max_delivery_m3h",
+   "deger": 22010,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX6344132, sütun \"Air flow m3/h\", iki baskı aynı değer; canlıda dolu ve aynı, UnoPIM boş"
+  },
+  {
+   "sku": "AVE-NX6346112",
+   "alan": "absorbed_current_a",
+   "deger": 5.94,
+   "grup": "akim",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX6346112, sütun \"Rated I (A) 400 V\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX6346112",
+   "alan": "weight_kg",
+   "deger": 156.23,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX6346112, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX7144160",
+   "alan": "max_delivery_m3h",
+   "deger": 31500,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX7144160, sütun \"Air flow m3/h\", iki baskı aynı değer; canlıda dolu ve aynı, UnoPIM boş"
+  },
+  {
+   "sku": "AVE-NX7146132",
+   "alan": "absorbed_current_a",
+   "deger": 7.3,
+   "grup": "akim",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX7146132, sütun \"Rated I (A) 400 V\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX7146132",
+   "alan": "max_delivery_m3h",
+   "deger": 21000,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX7146132, sütun \"Air flow m3/h\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX7146132",
+   "alan": "weight_kg",
+   "deger": 209.71,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX7146132, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX8034180",
+   "alan": "max_delivery_m3h",
+   "deger": 45060,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX8044180, sütun \"Air flow m3/h\", iki baskı aynı değer; canlıda dolu ve aynı, UnoPIM boş"
+  },
+  {
+   "sku": "AVE-NX8046132",
+   "alan": "max_delivery_m3h",
+   "deger": 30040,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX8046132, sütun \"Air flow m3/h\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX8046132",
+   "alan": "weight_kg",
+   "deger": 262.16,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX8046132, sütun \"Weight Kg\", iki baskı aynı değer"
+  },
+  {
+   "sku": "AVE-NX9034200",
+   "alan": "max_delivery_m3h",
+   "deger": 64160,
+   "grup": "debi",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX9044225, sütun \"Air flow m3/h\", iki baskı aynı değer; canlıda dolu ve aynı, UnoPIM boş"
+  },
+  {
+   "sku": "AVE-NX9046160",
+   "alan": "weight_kg",
+   "deger": 342.35,
+   "grup": "agirlik",
+   "kaynak": "Casals teknik katalog CV092024 (kaynak dizini AF kesiti) s.22 (basılı 217) ve CV032025 flipbook 200: kaynak kodu NX9046160, sütun \"Weight Kg\", iki baskı aynı değer"
+  }
+ ]
+}

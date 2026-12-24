@@ -485,3 +485,60 @@ describe('INV-CI-INSTALL-3 — apt kullanan her iş, önce apt-hardening.sh ça�
     expect(aptSertlestirmesizAdimlar('sert.yml', `${IS_BASI}${SERT_ADIMI}`)).toEqual({ ihlaller: [], kullanilan: 0 })
   })
 })
+
+/**
+ * INV-CI-INSTALL-4 (ALT-377, 23 Aralık 2026): sınır dolunca `timeout` yalnız kendi grubunu öldürür; `sudo apt-get` yeni oturumda
+ * yaşamaya devam eder, dpkg kilidini tutar ve ikinci deneme "Could not get lock /var/lib/dpkg/lock-frontend" ile düşer (aynı gün iki kez).
+ * Sarmalayıcı zaman aşımından sonra artakalan apt/dpkg süreçlerini öldürüp `dpkg --configure -a` koşmalı. Gerçek bash, sahte pgrep/sudo.
+ */
+describe('INV-CI-INSTALL-4 — retry-bounded zaman aşımında artakalan apt süreçlerini temizler', () => {
+  const temizlenecek: string[] = []
+  afterEach(() => {
+    while (temizlenecek.length > 0) rmSync(temizlenecek.pop() as string, { recursive: true, force: true })
+  })
+
+  function kos(pgrepVar: boolean, komut: string): { status: number; gunluk: string; stdout: string } {
+    const kok = mkdtempSync(path.join(os.tmpdir(), 'vh-retry-apt-'))
+    temizlenecek.push(kok)
+    const bin = path.join(kok, 'bin')
+    mkdirSync(bin, { recursive: true })
+    const gunluk = path.join(kok, 'sudo.log')
+    writeFileSync(path.join(bin, 'sudo'), `#!/usr/bin/env bash\necho "$@" >> "${ileriEgik(gunluk)}"\n`, { mode: 0o755 })
+    writeFileSync(path.join(bin, 'pgrep'), `#!/usr/bin/env bash\nexit ${pgrepVar ? 0 : 1}\n`, { mode: 0o755 })
+    const pathAnahtari = Object.keys(process.env).find((k) => k.toLowerCase() === 'path') ?? 'PATH'
+    const isaret = ileriEgik(path.join(kok, 'isaret'))
+    const s = spawnSync(
+      bashYolu(),
+      [ileriEgik(path.join(KOK_DIZIN, SARMALAYICI)), '1', '2', '--', 'bash', '-c', komut.replaceAll('ISARET', isaret)],
+      {
+        encoding: 'utf8',
+        timeout: 90_000,
+        env: { ...process.env, [pathAnahtari]: `${ileriEgik(bin)}${path.delimiter}${process.env[pathAnahtari] ?? ''}`, MSYS_NO_PATHCONV: '1' },
+      },
+    )
+    return { status: s.status ?? -1, gunluk: existsSync(gunluk) ? readFileSync(gunluk, 'utf8') : '', stdout: s.stdout ?? '' }
+  }
+
+  // İlk deneme sınırı aşar (uyur), ikincisi işaret dosyası sayesinde başarır.
+  const ILK_ASAR = 'if [ -f "ISARET" ]; then exit 0; else touch "ISARET"; sleep 20; fi'
+
+  it('zaman aşımı + artakalan apt varken TERM, KILL ve dpkg --configure -a çağrılır; ikinci deneme geçer', () => {
+    const s = kos(true, ILK_ASAR)
+    expect(s.status).toBe(0)
+    expect(s.gunluk).toMatch(/pkill -TERM -x apt-get\|apt\|dpkg/)
+    expect(s.gunluk).toMatch(/pkill -KILL -x apt-get\|apt\|dpkg/)
+    expect(s.gunluk).toMatch(/dpkg --configure -a/)
+  })
+
+  it('artakalan apt yoksa hiçbir sudo çağrısı yapılmaz', () => {
+    const s = kos(false, ILK_ASAR)
+    expect(s.status).toBe(0)
+    expect(s.gunluk).toBe('')
+  })
+
+  it('zaman aşımı değil, sıradan hata kodunda apt temizliği yapılmaz', () => {
+    const s = kos(true, 'if [ -f "ISARET" ]; then exit 0; else touch "ISARET"; exit 3; fi')
+    expect(s.status).toBe(0)
+    expect(s.gunluk).toBe('')
+  })
+})

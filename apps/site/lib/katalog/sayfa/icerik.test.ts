@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { altKategoriler, dilAdi, kategoriKartlari, modelBaglantilari, modelSayisiHaritasi, seriKartlari, urunlerAdresi, urunlerKokuMu } from './icerik'
+import { altKategoriler, dilAdi, kategoriKartlari, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari, urunlerAdresi, urunlerKokuMu } from './icerik'
 
 /** URN-189 kök + D1 + D2: liste içeriği. Adresler GERÇEK rota tablosundan (tohum) doğrulanır; sahte tablo yok. */
 
@@ -178,6 +178,40 @@ describe('kart görseli (foto)', () => {
       'en',
     )
     expect(dolu?.foto).toBe(URL)
+    expect(bos).not.toHaveProperty('foto')
+  })
+
+  it('Ürünler kökü grup kartı: kendi fotoğrafı yoksa ilk türün, o da yoksa ilk serinin kapağı gelir; kendisi varsa o kalır', () => {
+    const ILK = 'https://medya.venthub.com.tr/urun/aaaaaaaaaaaaaaaa.webp'
+    const SERI = 'https://medya.venthub.com.tr/urun/bbbbbbbbbbbbbbbb.webp'
+    const agac = [
+      kategori({ id: 'g1', kod: 'g1', ad_tr: 'Grup 1', cocuklar: [kategori({ id: 't1', kod: 't1', ad_tr: 'Tür 1', gorsel_yol: ILK })] }),
+      kategori({ id: 'g2', kod: 'g2', ad_tr: 'Grup 2', cocuklar: [kategori({ id: 't2', kod: 't2', ad_tr: 'Tür 2' })] }),
+      kategori({ id: 'g3', kod: 'g3', ad_tr: 'Grup 3', gorsel_yol: URL, cocuklar: [kategori({ id: 't3', kod: 't3', ad_tr: 'Tür 3', gorsel_yol: ILK })] }),
+      kategori({ id: 'g4', kod: 'g4', ad_tr: 'Grup 4', cocuklar: [kategori({ id: 't4', kod: 't4', ad_tr: 'Tür 4' })] }),
+    ]
+    const seriler = [aile({ id: 'a2', kod: 'a2', kategori_id: 't2', kapak_gorsel_yol: SERI, model_sayisi: 2 } as Partial<KatalogAile>)] as never
+    const [g1, g2, g3, g4] = kokGruplari(agac, 'tr', new Map(), seriler, [])
+    expect(g1?.foto).toBe(ILK)
+    expect(g2?.foto).toBe(SERI)
+    expect(g3?.foto).toBe(URL)
+    expect(g4).not.toHaveProperty('foto')
+  })
+
+  it('türsüz grup (Jet Fanlar): serileri doğrudan köke bağlıysa tek tür satırı kökün kendisidir, kapak ilk serinin kapağıdır', () => {
+    const SERI = 'https://medya.venthub.com.tr/urun/cccccccccccccccc.webp'
+    const agac = [kategori({ id: 'jet', kod: 'jet', ad_tr: 'Jet Fanlar' }), kategori({ id: 'bos', kod: 'bos', ad_tr: 'Boş Grup' })]
+    const seriler = [
+      aile({ id: 'j1', kod: 'j1', kategori_id: 'jet', kapak_gorsel_yol: SERI, model_sayisi: 3 } as Partial<KatalogAile>),
+      aile({ id: 'j2', kod: 'j2', kategori_id: 'jet', model_sayisi: 0 } as Partial<KatalogAile>),
+    ] as never
+    const [jet, bos] = kokGruplari(agac, 'tr', new Map(), seriler, [])
+    expect(jet?.foto).toBe(SERI)
+    expect(jet?.turler).toHaveLength(1)
+    expect(jet?.turler[0]?.ad).toBe('Jet Fanlar')
+    expect(jet?.turler[0]?.seriler).toHaveLength(1)
+    expect(jet?.turler[0]?.foto).toBe(SERI)
+    expect(bos?.turler).toEqual([])
     expect(bos).not.toHaveProperty('foto')
   })
 })

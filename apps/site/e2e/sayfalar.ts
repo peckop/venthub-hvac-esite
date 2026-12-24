@@ -24,12 +24,35 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   '[lang]/arama': ['/tr/arama', '/en/search'],
   // STS-45 teklif iste formu: sunucuda yalnız sabit metin ve il/sektör listesi çizilir, veritabanı OKUMAZ (ürün arama yalnız yazınca istemciden çağrılır).
   '[lang]/teklif-iste': ['/tr/teklif-iste', '/en/request-quote'],
+  // URN-353 talep alındı sayfası (B11; eşlik testi satırı rotayla aynı PR'da ister). EN adresi dışarıda `request-quote/thank-you`.
+  '[lang]/teklif-iste/[alt]': ['/tr/teklif-iste/tesekkurler', '/en/request-quote/thank-you'],
+  // URN-353 sepet sayfası (Ürün isteği, eşlik testi satırı rotayla aynı PR'da ister). EN adresi dışarıda `cart`.
+  '[lang]/sepet': ['/tr/sepet', '/en/cart'],
+  // URN-353 ödeme sayfası: sunucuda yalnız sözlük metni, adresler ve satış kipi çözülür (kip okuması hata ve belirsizlikte TEKLİF; DB'siz CI'da da çizilir,
+  // sepet sayfasıyla aynı). Bugün kip kapalı: "teklifle çalışıyoruz" iletisi çizilir. EN adresi dışarıda `checkout`.
+  '[lang]/odeme': ['/tr/odeme', '/en/checkout'],
+  // URN-353 ödeme sonucu: sonuç sorguda gelir (`?durum=basarisiz`) ve bu liste sorgu taşıyamaz (adres şablonla eşlenir); sorgusuz adres ödeme
+  // sayfasına YÖNLENİR (fail-closed), yani bu satırın taradığı sayfa ödeme sayfasıdır. Ret ekranının axe ölçümü `components/odeme/odeme-reddi.test.tsx`
+  // içindedir. EN adresi dışarıda `checkout/result`; proxy içeride `odeme/sonuc` klasörüne yazar (lib/rota/ic-yazim, ALT-320).
+  '[lang]/odeme/sonuc': ['/tr/odeme/sonuc', '/en/checkout/result'],
+  // STS-52 (TSR-200) müşteri teklif onayı: belirteçli ve kişiye özel; veri sağlayıcısı bağlı olmadığından bugün her istekte `notFound()`
+  // verir (VERI_ISTEYEN_SABLONLAR: eşlik tablosunda kalır, taranmaz). Sağlayıcı bağlanınca şablon oradan çıkar ve sahte tohumlu belirteçli adres taranır.
+  // Görünümün axe ölçümü `components/teklif-onay` testlerindedir. EN adresi dışarıda `quote`; proxy içeride `teklif` klasörüne yazar.
+  '[lang]/teklif/[no]': ['/tr/teklif/TK-0000', '/en/quote/TK-0000'],
+  // STS-57 giriş ekranları: sunucuda yalnız sabit metin çizilir, veritabanı OKUMAZ (eylemler yer tutucu, kurtarma işareti yok → şifre yenile "süresi dolmuş" hâlini çizer). İki dilde aynı adres.
+  '[lang]/auth/login': ['/tr/auth/login', '/en/auth/login'],
+  '[lang]/auth/register': ['/tr/auth/register', '/en/auth/register'],
+  '[lang]/auth/forgot-password': ['/tr/auth/forgot-password', '/en/auth/forgot-password'],
+  '[lang]/auth/reset-password': ['/tr/auth/reset-password', '/en/auth/reset-password'],
   // Yasal sayfalar (URN-208): DB okumaz, tarayıcı kapısı tarar. EN adresi iç yazımla aynı klasöre gelir.
   '[lang]/yasal/kvkk': ['/tr/yasal/kvkk', '/en/legal/privacy-notice'],
   '[lang]/yasal/gizlilik': ['/tr/yasal/gizlilik', '/en/legal/privacy-policy'],
   '[lang]/yasal/cerez': ['/tr/yasal/cerez', '/en/legal/cookies'],
   '[lang]/yasal/kullanim-kosullari': ['/tr/yasal/kullanim-kosullari', '/en/legal/terms-of-use'],
   '[lang]/yasal/iade': ['/tr/yasal/iade', '/en/legal/returns'],
+  // TSR-202: destek grubu (garanti ve teslimat); prototipte `gr: 'destek'`, aynı yasal şablon.
+  '[lang]/yasal/garanti': ['/tr/yasal/garanti', '/en/legal/warranty'],
+  '[lang]/yasal/teslimat': ['/tr/yasal/teslimat', '/en/legal/delivery'],
   // URN-189 D0: ürünler ve uygulama alanları (kategori, uygulama alanı). Adresler rota tablosundan (lib/rota) seçilmiş gerçek kayıtlardır.
   // URN-189 ürünler kökü (OPS-754, ALTYAPI izni): kök kategoriler kartları. Adresler rota tablosunun kök kaydı (`kok.urunler`).
   '[lang]/[bolum]': ['/tr/urunler', '/en/products'],
@@ -52,7 +75,7 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
  * VERI_ISTEYEN_SABLONLAR'dan çıkarılır. `VITRIN_SAYFALARI['[lang]/[bolum]/[slug]']` altındaki 4 adres rota tablosundan seçilmiş
  * gerçek kayıtlardır; veri geldiğinde ilk taranacak adresler bunlardır.
  */
-export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]', '[lang]/[bolum]/[slug]']
+export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]', '[lang]/[bolum]/[slug]', '[lang]/teklif/[no]']
 
 /**
  * Her zaman 404 veren yakalayıcı şablonlar (TSR-157, OPS izni 22 Aralık): sayfası `notFound()` çağırır, taranacak 200 yanıtı yoktur

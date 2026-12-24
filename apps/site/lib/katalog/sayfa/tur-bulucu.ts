@@ -1,4 +1,5 @@
 import type { Json } from '@db/database.types'
+import { SES_ANAHTARLARI } from './ses-alani'
 
 /**
  * Ürün türü sayfasının "Seçiminiz" paneli kuralı (URN-259; şartname TR-32…TR-46). SAF ve hafiftir: İSTEMCİ paketine de girer, bu yüzden
@@ -70,7 +71,7 @@ export function bulucuDegerleri(teknik: Json): BulucuDegerleri {
   else if (motor.includes('AC')) sonuc.motor = 'AC'
   const cap = sayi(t.diameter_mm)
   if (cap !== null && cap !== 0) sonuc.cap = String(Math.round(cap))
-  const ses = sayi(t.noise_level_db_a)
+  const ses = sayi(t[SES_ANAHTARLARI[0]]) ?? sayi(t[SES_ANAHTARLARI[1]])
   if (ses !== null) sonuc.ses = ses <= 40 ? 'a' : ses <= 50 ? 'b' : 'c'
   sonuc.kontrol = isaret(t.has_humidistat) ? 'nem' : isaret(t.has_timer) ? 'zaman' : 'sade'
   sonuc.atex = doluMu(t.atex_zone) || doluMu(t.atex_marking) ? 'var' : 'yok'
@@ -101,7 +102,7 @@ export const CIP_VERI_ALANLARI: Readonly<Record<CipKimligi, string>> = {
   faz: 'katalog_model.teknik.phase (1 | 3)',
   motor: 'katalog_model.teknik.motor_type (EC | AC)',
   cap: 'katalog_model.teknik.diameter_mm',
-  ses: 'katalog_model.teknik.noise_level_db_a (≤40 | 41-50 | >50)',
+  ses: 'katalog_model.teknik.noise_lpa_3m_db, yoksa noise_level_db_a (≤40 | 41-50 | >50)',
   kontrol: 'katalog_model.teknik.has_humidistat | has_timer',
   atex: 'katalog_model.teknik.atex_zone | atex_marking (prototipte ayrıca seri adı "atex")',
   kimya: 'tür kodu acid-resistant-fans',

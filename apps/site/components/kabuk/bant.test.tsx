@@ -131,6 +131,23 @@ describe('bant: telefon satın alma çubuğu sözlüğü (URN-288)', () => {
   })
 })
 
+describe('bant: telefon başlığındaki Teklif simgesi (TL-2)', () => {
+  function Kayit() {
+    useSatinAl({ kip: 'teklif', secimEtiketi: 'Ø100', eksenler: [], secim: {}, onSecim: () => {}, degerler: [], onAdet: () => {}, adet: 1, onEkle: () => {} })
+    return <p>sayfa</p>
+  }
+
+  it('basınca teklif listesi panelini açar (prototip)', async () => {
+    ekran(true)
+    render(await VitrinDuzeni({ children: <main id="icerik"><Kayit /></main>, params: Promise.resolve({ lang: 'tr' }) }))
+    const dugme = document.querySelector<HTMLButtonElement>('[data-kabuk-baslik] button[data-vh-ucus-hedef="teklif"]')
+    if (dugme === null) throw new Error('telefon başlığında Teklif simgesi yok')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(dugme)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+})
+
 describe('bant: gerçek vitrin düzeni (masaüstü)', () => {
   it.each(DILLER)('%s: axe 0, tek header ve footer, kabuk main üretmez, gezinme adlı', async (dil) => {
     const { container } = render(await duzen(dil))
@@ -162,11 +179,23 @@ describe('bant: gerçek vitrin düzeni (masaüstü)', () => {
     expect(a['nasil-teklif']).toBeUndefined()
   })
 
+  it('DS-46: altbilgi SSS çapası dile göre (TR #sss, EN #faq; destek sayfasındaki bölüm kimliğiyle aynı)', () => {
+    expect(bantAdresleriDilden('tr').sss).toBe('/tr/destek#sss')
+    expect(bantAdresleriDilden('en').sss).toBe('/en/support#faq')
+  })
+
   it('grup verisi yokken "Ürünler" açılmayan düğme değil düz bağlantıdır', async () => {
     render(await duzen('tr'))
     const nav = screen.getByRole('navigation', { name: 'Ürünler' })
     expect(within(nav).getByRole('link', { name: 'Ürünler' }).getAttribute('href')).toBe('/tr/urunler')
     expect(within(nav).queryByRole('button')).toBeNull()
+  })
+
+  it('K-1 (kabul turu D): ikinci kat bandı içerik kutusu modelinde: min 46 px + alt çizgi 1 px = 47 px (prototip), Tailwind preflight daraltmaz', async () => {
+    render(await duzen('tr'))
+    const nav = screen.getByRole('navigation', { name: 'Ürünler' })
+    expect(nav.style.boxSizing).toBe('content-box')
+    expect(nav.style.minHeight).toBe('46px')
   })
 
   it('alt bilgide "Çerez politikası" yasal sayfaya gider', async () => {
@@ -207,12 +236,11 @@ describe('bant: telefon', () => {
     return engellendi
   }
 
-  it('menüdeki her bağlantı gerçek adrese gider: tıklama engellenmez, menü kapanır; "Ürünler" menüde', async () => {
+  it('menüdeki her bağlantı gerçek adrese gider: tıklama engellenmez, menü kapanır; "Ürünler" kök satırı yok (KB-38)', async () => {
     ekran(true)
     render(await duzen('tr'))
     const menu = await menuyuAc()
-    const urunler = menu.getByRole('link', { name: new RegExp(`^${sozluk('tr')['tx.e_urunler']}`) })
-    expect(urunler.getAttribute('href')).toBe('/tr/urunler')
+    expect(menu.queryByRole('link', { name: new RegExp(`^${sozluk('tr')['tx.e_urunler']}`) })).toBeNull()
     // "Çerez tercihleri" adres değil eylemdir (FullMenu onu "#" ile çizer): tıklaması engellenir, ayrı sınanır.
     const eylem = menu.getByRole('link', { name: sozluk('tr')['f.cerezTercih'] })
     // "Teklif listesi" de panel açan eylemdir.
@@ -276,6 +304,18 @@ describe('bant: telefon', () => {
     fireEvent.click(menu.getByText(sozluk('tr')['ds.ulas-baslik']))
     const panel = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['ds.ulas-baslik'] }))
     expect(within(panel).getByRole('link', { name: /WhatsApp/ }).getAttribute('href')).toBe('https://wa.me/905000000000')
+    vi.unstubAllEnvs()
+  })
+
+  it('vh-ulas-ac olayı konu taşırsa panel WhatsApp bağlantısına konuyu ekler (MD-23)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '905000000000')
+    ekran(true)
+    render(await duzen('tr'))
+    act(() => {
+      window.dispatchEvent(new CustomEvent('vh-ulas-ac', { detail: { konu: 'Model X' } }))
+    })
+    const panel = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['ds.ulas-baslik'] }))
+    expect(within(panel).getByRole('link', { name: /WhatsApp/ }).getAttribute('href')).toBe('https://wa.me/905000000000?text=Model%20X')
     vi.unstubAllEnvs()
   })
 

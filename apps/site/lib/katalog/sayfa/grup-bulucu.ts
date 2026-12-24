@@ -18,8 +18,14 @@ export interface BulucuModeli {
   t: string
   /** Tür kodu (koşul tablosu anahtarı). */
   k: string
+  /** Model kodu (SKU): kök bulucunun sonuç bölümü seçime uyan modelleri (ürün kartları) bununla bulur. */
+  sk?: string
   a?: true
   r?: true
+  /** Seri adres parçası; yalnız bir işin `seri:` süzgecinde geçen serilerin modelinde taşınır (istemci paketi şişmesin). */
+  z?: string
+  /** Serisinin bağlı olduğu uygulama alanı kodları; yalnız bir işin `alan:` süzgecinde geçen alanlar taşınır. */
+  u?: string[]
   m?: TeknikSinif
   c?: number
   i?: KoruSinif
@@ -28,6 +34,8 @@ export interface BulucuModeli {
   s?: 'a' | 'b' | 'c'
   h?: 'var' | 'yok'
   k2?: 'nem' | 'zaman' | 'sade'
+  /** En yüksek debi (m³/h); "debi ≥ q" koşulu (Hesapla `?ihtD=` ve `~debi.q`) bununla ölçülür. */
+  d?: number
 }
 
 export interface BulucuIsKaydi {
@@ -72,12 +80,15 @@ const korumaSinifi = (k: string | undefined): KoruSinif | undefined => {
   return Number(e[1]) >= 5 && Number(e[2]) >= 5 ? 'dis' : 'ic'
 }
 
-const onGecer = (on: OnSuzgec, m: BulucuModeli): boolean => {
+/** İşin ön süzgeci bir modele uyar mı (prototip `isUyan`); tür sayfası da aynı kuralı kullanır (URN-317). */
+export const onGecer = (on: OnSuzgec, m: Pick<BulucuModeli, 'a' | 'r' | 'z' | 'u'>): boolean => {
   if (on === null) return true
   if (on === 'atex') return m.a === true
   if (on === 'atex0') return m.a !== true
   if (on === 'radon') return m.r === true
-  return m.r !== true
+  if (on === 'radon0') return m.r !== true
+  if (on.startsWith('alan:')) return m.u?.includes(on.slice('alan:'.length)) === true
+  return m.z === on.slice('seri:'.length)
 }
 
 const isModelleri = (is: BulucuIsKaydi, modeller: readonly BulucuModeli[]): BulucuModeli[] =>
@@ -102,12 +113,17 @@ export function bulucuPaketi(
     if (k !== undefined) kosullar[t.kod] = k
   }
   const kodByTur = new Map(g.turler.map((t) => [t.id, t.kod]))
+  const istenenAlanlar = new Set(veri.isler.flatMap((i) => i.hedef.flatMap(([, on]) => (on !== null && on.startsWith('alan:') ? [on.slice('alan:'.length)] : []))))
+  const istenenSeriler = new Set(veri.isler.flatMap((i) => i.hedef.flatMap(([, on]) => (on !== null && on.startsWith('seri:') ? [on.slice('seri:'.length)] : []))))
   const modeller: BulucuModeli[] = g.modeller.flatMap((m: GrupModeli): BulucuModeli[] => {
     const k = kodByTur.get(m.tur)
     if (k === undefined) return []
-    const kayit: BulucuModeli = { t: m.tur, k }
+    const kayit: BulucuModeli = { t: m.tur, k, sk: m.sku }
     if (m.atex === true) kayit.a = true
     if (m.radon === true) kayit.r = true
+    if (m.seriKimlik !== undefined && istenenSeriler.has(m.seriKimlik)) kayit.z = m.seriKimlik
+    const alanlar = (m.alanKodlari ?? []).filter((k) => istenenAlanlar.has(k))
+    if (alanlar.length > 0) kayit.u = alanlar
     const motor = motorSinifi(m.motor)
     if (motor !== undefined) kayit.m = motor
     if (m.cap !== undefined) kayit.c = Math.round(m.cap)
@@ -117,12 +133,22 @@ export function bulucuPaketi(
     if (m.ses !== undefined) kayit.s = m.ses <= 40 ? 'a' : m.ses <= 50 ? 'b' : 'c'
     if (m.sicak !== undefined) kayit.h = m.sicak >= 60 ? 'var' : 'yok'
     if (m.kontrol !== undefined) kayit.k2 = m.kontrol
+    if (m.debi !== undefined) kayit.d = m.debi
     return [kayit]
   })
   const fotoByKod = new Map(g.turler.flatMap((t) => (t.foto === undefined ? [] : [[t.kod, t.foto] as const])))
   const isler: BulucuIsKaydi[] = []
   for (const i of veri.isler) {
-    if (i.yonlendir !== undefined) {
+    // Hem hedefi hem yönlendirmesi olan iş (GR-41 Davlumbaz): hedefin modeli sayfada okunuyorsa süzer ve sayı taşır; okunmuyorsa
+    // bugünkü yönlendirme davranışı kalır.
+    const suzulur =
+      i.yonlendir !== undefined &&
+      i.hedef.length > 0 &&
+      (() => {
+        const h = i.hedef.filter(([kod]) => turKodlari.has(kod))
+        return h.length > 0 && isModelleri({ id: i.id, ad: '', hedef: h }, modeller).length > 0
+      })()
+    if (i.yonlendir !== undefined && !suzulur) {
       // Süzülemeyen iş: ana türü sayfadaysa prototipteki yerinde çizilir; eşik sayımına (≥2 iş, ≥2 tür) girmez.
       if (!i.yonlendir.anaTurler.some((kod) => turKodlari.has(kod))) continue
       const a = adres(i.yonlendir.tur, i.yonlendir.kimlik)
@@ -203,15 +229,20 @@ const SORULAR: readonly SoruTanimi[] = [
   { id: 'ip', kat: 2, f: (m) => (m.i === undefined ? [] : [m.i]) },
 ]
 
+/** `?b=` koşul kimlikleri: sorular ve debi koşulu. Tanınmayan anahtar (`~foo.bar`) hesaba girmez, hiçbir modeli ne eler ne de uydurur. */
+export const BULUCU_KOSUL_KIMLIKLERI: readonly string[] = [...SORULAR.map((q) => q.id), 'debi']
+
 export interface BulucuHesabi {
   /** `ProductFinder` (kip 'is') girdisi; `metin`, `mobil`, `onSecim` çağırandan eklenir. */
   props: Pick<ProductFinderProps, 'gruplar' | 'isler' | 'hizli' | 'ihtiyaclar' | 'sorunlar' | 'sorular' | 'sonuc' | 'adet' | 'secim' | 'ust'>
   /** Seçim varken tür kimliği → eşleşen model sayısı; seçim yoksa `null` (bütün türler olduğu gibi). */
   turSayilari: Record<string, number> | null
+  /** Seçim varken seçime uyan modellerin kodları (bulucu sırasıyla); seçim yoksa `null`. */
+  uyanlar: string[] | null
 }
 
 /** Bulucu durumunu `ProductFinder` girdisine çevirir (prototip `bulucuIs`). */
-export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, metin: Readonly<Record<string, string>>): BulucuHesabi {
+export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, metin: Readonly<Record<string, string>>, yerel = 'tr-TR'): BulucuHesabi {
   const M = (a: string): string | undefined => metin[a]
   const isBy = new Map(p.isler.map((i) => [i.id, isModelleri(i, p.modeller)]))
   const sorunBy = new Map(p.sorunlar.map((s) => [s.id, [...new Set(s.isler.flatMap((x) => isBy.get(x) ?? []))]]))
@@ -220,13 +251,14 @@ export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, me
   )
   const gecerli =
     (secim.t === 'is' && isBy.has(secim.id ?? '')) || (secim.t === 'sorun' && sorunBy.has(secim.id ?? '')) || (secim.t === 'ihtiyac' && ihtiyacBy.has(secim.id ?? ''))
-  const S: ProductFinderSecim = gecerli ? secim : secim.c === undefined ? {} : { c: secim.c }
+  const bilinenKosul = Object.fromEntries(Object.entries(secim.c ?? {}).filter(([k]) => BULUCU_KOSUL_KIMLIKLERI.includes(k)))
+  const S: ProductFinderSecim = gecerli ? (secim.c === undefined ? secim : { ...secim, c: bilinenKosul }) : Object.keys(bilinenKosul).length === 0 ? {} : { c: bilinenKosul }
   const c = S.c ?? {}
   const kimlik = S.id ?? ''
   const aday: readonly BulucuModeli[] =
     S.t === 'is' ? (isBy.get(kimlik) ?? []) : S.t === 'sorun' ? (sorunBy.get(kimlik) ?? []) : S.t === 'ihtiyac' ? (ihtiyacBy.get(kimlik) ?? []) : p.modeller
   const uyan = (L: readonly BulucuModeli[], haric: string | null): BulucuModeli[] =>
-    L.filter((m) => SORULAR.every((q) => q.id === haric || c[q.id] == null || q.f(m, p.kosullar).includes(c[q.id] ?? '')))
+    L.filter((m) => (c['debi'] == null || (m.d !== undefined && m.d >= Number(c['debi']))) && SORULAR.every((q) => q.id === haric || c[q.id] == null || q.f(m, p.kosullar).includes(c[q.id] ?? '')))
   const etiket = (q: SoruTanimi, v: string): string => (q.id === 'cap' ? `\u00D8${v} mm` : (q.kat === 1 ? M(`ds.kosul-${q.id}-${v}`) : M(`ds.bul-${q.id}-${v}`)) ?? v)
 
   const sorular: ProductFinderSoru[] = []
@@ -256,6 +288,11 @@ export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, me
     }
   }
 
+  // Debi koşulu (prototip `debiUyar`: en yüksek debi ≥ q; alanı olmayan model karşılamaz): seçenekli soru değil, yalnız seçili çip ("debi ≥ 500 m³/h").
+  if (c['debi'] != null) {
+    const q = Number(c['debi'])
+    sorular.push({ id: 'debi', kat: 2, ad: M('ds.bul-q-debi') ?? '', son: '', deger: c['debi'], degerAd: (M('ds.bul-debi-deger') ?? '{q}').split('{q}').join(q.toLocaleString(yerel)), secenekler: [] })
+  }
   const secimVar = S.t !== undefined || Object.values(c).some((v) => v != null)
   const R = secimVar ? uyan(aday, null) : aday
   const turSayilari: Record<string, number> = {}
@@ -290,5 +327,6 @@ export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, me
       ust: M(p.ustAnahtari) ?? '',
     },
     turSayilari: secimVar ? turSayilari : null,
+    uyanlar: secimVar ? R.flatMap((m) => (m.sk === undefined ? [] : [m.sk])) : null,
   }
 }

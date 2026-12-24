@@ -1,0 +1,234 @@
+{
+ "paket": "ktl242",
+ "kart": "KTL-242",
+ "onay_karti": "OPS-852",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "SEAT 50 serisi (51501000, 51502000, 51502003): gürültü ölçüm noktasından (s.20) gelen azami/asgari debi ve basınç değerleri boşaltılır (canlı + UnoPIM, eski değer kilitli); ek olarak 51302000 canlı azami akımı (1,57 A, 51301000 modelinin değeri; broşür 2,48 A, fiş 4,3 A, iki kaynak tutmuyor) boşaltılır (OPS hükmü). Model başına gerçek azami değer broşürde sayısal okunamıyor (yalnız seri tavanı s.9: 5000-15000 m3/h, 1700 Pa); eğri görüntü olduğundan doğrusunu yazmak yerine boşaltılır. Aynı kaynaktan beslenen başka SEAT modeli yoktur (14 gürültü tablosu, ardışık Qv-Sp taraması).",
+ "satirlar": [
+  {
+   "hedef": "canli",
+   "sku": "SEA-51501000",
+   "alan": "max_delivery_m3h",
+   "eski": 5100,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 56: \"58 | 53 | 5100 | 533 | 78\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51501000",
+   "alan": "max_delivery_m3h",
+   "eski": 5100,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 56: \"58 | 53 | 5100 | 533 | 78\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51501000",
+   "alan": "min_delivery_m3h",
+   "eski": 3165,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 44: \"8000 | 930 | 3165 | 723 | 79\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51501000",
+   "alan": "min_delivery_m3h",
+   "eski": 3165,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 44: \"8000 | 930 | 3165 | 723 | 79\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51501000",
+   "alan": "max_static_pressure_pa",
+   "eski": 723,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 45: \"930 | 3165 | 723 | 79 | 58\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51501000",
+   "alan": "max_total_pressure_pa",
+   "eski": 723,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 45: \"930 | 3165 | 723 | 79 | 58\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51501000",
+   "alan": "min_static_pressure_pa",
+   "eski": 533,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 57: \"53 | 5100 | 533 | 78 | 58\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51501000",
+   "alan": "min_static_pressure_pa",
+   "eski": 533,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 57: \"53 | 5100 | 533 | 78 | 58\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51502000",
+   "alan": "max_delivery_m3h",
+   "eski": 7950,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 81: \"68 | 63 | 7950 | 1300 | 88\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51502000",
+   "alan": "max_delivery_m3h",
+   "eski": 7950,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 81: \"68 | 63 | 7950 | 1300 | 88\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51502000",
+   "alan": "min_delivery_m3h",
+   "eski": 4935,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 69: \"52 | 1450 | 4935 | 1757 | 88\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51502000",
+   "alan": "min_delivery_m3h",
+   "eski": 4935,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 69: \"52 | 1450 | 4935 | 1757 | 88\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51502000",
+   "alan": "max_static_pressure_pa",
+   "eski": 1757,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 70: \"1450 | 4935 | 1757 | 88 | 68\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51502000",
+   "alan": "max_total_pressure_pa",
+   "eski": 1757,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 70: \"1450 | 4935 | 1757 | 88 | 68\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51502000",
+   "alan": "min_static_pressure_pa",
+   "eski": 1300,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 82: \"63 | 7950 | 1300 | 88 | 67\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51502000",
+   "alan": "min_static_pressure_pa",
+   "eski": 1300,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 82: \"63 | 7950 | 1300 | 88 | 67\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51502003",
+   "alan": "max_delivery_m3h",
+   "eski": 7950,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 81: \"68 | 63 | 7950 | 1300 | 88\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51502003",
+   "alan": "max_delivery_m3h",
+   "eski": 7950,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 81: \"68 | 63 | 7950 | 1300 | 88\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51502003",
+   "alan": "min_delivery_m3h",
+   "eski": 4935,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 69: \"52 | 1450 | 4935 | 1757 | 88\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51502003",
+   "alan": "min_delivery_m3h",
+   "eski": 4935,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 69: \"52 | 1450 | 4935 | 1757 | 88\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51502003",
+   "alan": "max_static_pressure_pa",
+   "eski": 1757,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 70: \"1450 | 4935 | 1757 | 88 | 68\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51502003",
+   "alan": "max_total_pressure_pa",
+   "eski": 1757,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 70: \"1450 | 4935 | 1757 | 88 | 68\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51502003",
+   "alan": "min_static_pressure_pa",
+   "eski": 1300,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 82: \"63 | 7950 | 1300 | 88 | 67\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "SEA-51502003",
+   "alan": "min_static_pressure_pa",
+   "eski": 1300,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.20 NOISE LEVELS, s.9",
+   "alinti": "s.20 NOISE LEVELS tablosu satır 82: \"63 | 7950 | 1300 | 88 | 67\" (gürültü ölçüm noktası; model azami/asgari değeri değil); s.9 satır 40-44: SEAT 50 serisi 5000-15000 m3/h, P max 1700 Pa"
+  },
+  {
+   "hedef": "canli",
+   "sku": "SEA-51302000",
+   "alan": "absorbed_current_a",
+   "eski": 1.57,
+   "yeni": null,
+   "kaynak": "seat-brochure-2024-11.pdf (2024-11) s.8 satır 103 ve 109; seat-30-fiche-technique-gb-03-2024.pdf s.2 satır 35",
+   "alinti": "s.8 satır 109 (51302000): 1450 | 1,1 | 230/400 | 4,32/2,48 | 21,2 // s.8 satır 103 (51301000): 930 | 0,55 | 230/400 | 2,72/1,57 | 18,7 (canlıdaki 1,57 A bu satırın değeri) // fiş 2024-03 s.2 satır 35 (51302000): 1,1 | 1450 | 130/400 | 7,45/4,3 | 37,8; iki kaynak birbirini tutmuyor"
+  }
+ ]
+}

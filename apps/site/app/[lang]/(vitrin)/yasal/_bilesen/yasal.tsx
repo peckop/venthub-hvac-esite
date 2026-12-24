@@ -6,10 +6,11 @@ import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { Chip } from '@/components/ds/surface/Chip'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi, type Dil } from '@/lib/dil'
+import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
+import { dilAlternatifleriKur } from '@/lib/katalog/sayfa/dil-alternatifleri'
 import { yasalIcerigi, type YasalBlok, type YasalParca, type YasalSayfa } from '@/lib/yasal/metin'
-import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from '../../[bolum]/_bilesen/liste-bolumleri'
+import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from '../../[bolum]/_bilesen/liste-bolumleri'
 import { MetinUst } from '../../[bolum]/_bilesen/metin-ust'
 
 /**
@@ -22,14 +23,9 @@ import { MetinUst } from '../../[bolum]/_bilesen/metin-ust'
 export type YasalParametreleri = { params: Promise<{ lang: string }> }
 
 export async function yasalUstVerisi(sayfa: YasalSayfa, { params }: YasalParametreleri): Promise<Metadata> {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
-  const languages: Record<string, string> = {}
-  for (const dil of DILLER) {
-    const adres = rotaAdresi('sabit', `yasal-${sayfa}`, dil)
-    if (adres !== null) languages[dil] = adres
-  }
-  return { title: yasalIcerigi(sayfa, lang).baslik, alternates: { canonical: languages[lang], languages } }
+  return { title: yasalIcerigi(sayfa, lang).baslik, alternates: dilAlternatifleriKur((dil) => rotaAdresi('sabit', `yasal-${sayfa}`, dil), lang) }
 }
 
 const METIN: CSSProperties = { margin: 0, color: 'hsl(var(--text-body))' }
@@ -89,11 +85,11 @@ function yasalGovdesi(sayfa: YasalSayfa, dil: Dil) {
   const s = sozluk(dil)
   const icerik = yasalIcerigi(sayfa, dil)
   return (
-    <main id="icerik" data-tur="yasal" className={SAYFA_KABI_SINIFI}>
+    <main id="icerik" data-tur="yasal" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
         <MetinUst
           baslik={icerik.baslik}
-          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.yasal'] }, { ad: icerik.baslik }]}
+          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, icerik.grup, { ad: icerik.baslik }]}
           metin={{
             'tx.e_konumN': s['tx.e_konumN'],
             'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
@@ -116,26 +112,26 @@ function yasalGovdesi(sayfa: YasalSayfa, dil: Dil) {
             </VerdictBox>
           </div>
         )}
-        {icerik.bolumler.length === 0 ? null : (
-          <div className="flex flex-col" style={{ maxWidth: '66ch' }}>
-            {icerik.bolumler.map((bolum, i) => (
-              <div
-                key={bolum.baslik ?? i}
-                className="flex flex-col gap-bosluk-10"
-                style={{ padding: 'var(--bosluk-14) 0', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}
-              >
-                {bolum.baslik === undefined ? null : <SectionHeading baslik={bolum.baslik} />}
-                {bolum.bloklar.map((blok, j) => (
-                  <Blok key={j} blok={blok} />
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
+        {/* Bölüm yokken de çizilir: prototip 66ch sarmalayıcıyı koşulsuz çizer, boş kalsa da flex aralığı (20) CTA'yı aşağı iter (YS-15/16). */}
+        <div data-yasal-govde="" className="flex flex-col" style={{ maxWidth: '66ch' }}>
+          {icerik.bolumler.map((bolum, i) => (
+            <div
+              key={bolum.baslik ?? i}
+              className="flex flex-col gap-bosluk-10"
+              style={{ padding: 'var(--bosluk-14) 0', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}
+            >
+              {bolum.baslik === undefined ? null : <SectionHeading baslik={bolum.baslik} />}
+              {bolum.bloklar.map((blok, j) => (
+                <Blok key={j} blok={blok} />
+              ))}
+            </div>
+          ))}
+        </div>
         {icerik.cta === undefined ? null : (
           <div>
             <Button tur="cerceveli" href={icerik.cta.href}>
-              {icerik.cta.ad} →
+              <span>{icerik.cta.ad}</span>
+              <span aria-hidden="true">→</span>
             </Button>
           </div>
         )}
@@ -145,7 +141,7 @@ function yasalGovdesi(sayfa: YasalSayfa, dil: Dil) {
 }
 
 export async function yasalSayfasi(sayfa: YasalSayfa, { params }: YasalParametreleri) {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   return yasalGovdesi(sayfa, lang)
 }

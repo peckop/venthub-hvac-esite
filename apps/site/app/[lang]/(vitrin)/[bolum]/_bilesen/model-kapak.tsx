@@ -11,6 +11,7 @@ import type { TrustLineOge } from '@/components/ds/surface/TrustLine'
 import type { ModelKomsusu } from '@/lib/katalog/sayfa/model-sayfasi'
 import { mekanIziHam, mekanIziOku } from '@/lib/katalog/sayfa/mekan-izi'
 import { seciciKur } from '@/lib/katalog/sayfa/model-secici'
+import { markasizAd } from '@/lib/katalog/sayfa/grup-istemci'
 
 /**
  * Model sayfasının üst bölümü (TSR-150, MD-2..25): konum + bölüm sekmeleri (`SectionRail`) ve ürün kapağı (`ProductCover`). İstemci ucu:
@@ -47,19 +48,24 @@ export interface ModelKapagiProps {
   bolumler: SectionRailBolum[]
   metin: Record<string, string>
   /** Güven satırı sözcükleri (sözlükten, sunucuda doldurulmuş). `garanti`: süre doğrulanmadıysa "Garanti süresi: —" (MD-22). */
-  guvenMetni: { garanti: string | null; stok: string; stokMesaji: string }
+  guvenMetni: { garanti: string | null; stok: string; stokMesaji: string; /** WhatsApp numarası yokken stok sorusunun gideceği yer (iletişim sayfası konu formu, MD-22); numara uydurulmaz. */ stokYedekHref?: string }
+  /** "Bize ulaşın" paneline giden hazır konu cümlesi (WhatsApp metni ve e-posta konusu; `ds.urun-hizli-iletisim`, sunucuda doldurulmuş). */
   urunKonusu: string
   /** Çap seçicisi etiketi ("Çap (mm)"). */
   capEtiketi: string
   /** İkinci eksen etiketi ("Motor"): çap + motor seçicisi (MD-16, MD-25). */
   motorEtiketi: string
+  /** Masaüstü satır seçicinin sol etiketi ("Çap · Motor", prototip). */
+  capMotorEtiketi: string
 }
 
-export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, capCipi, egriBolumu, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi, motorEtiketi }: ModelKapagiProps) {
+export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, capCipi, egriBolumu, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi, motorEtiketi, capMotorEtiketi }: ModelKapagiProps) {
   const mobil = React.useContext(OlcuBaglam)
   const liste = React.useContext(ListeBaglam)
   const kiyas = React.useContext(KiyasBaglam)
   const router = useRouter()
+  // EN model adı UnoPIM'den markayla gelir ("Vortice MPC ..."); kapak markayı (logo, ekran okuyucu metni, görsel alt metni) ayrıca başa koyar: iki kez yazılmasın.
+  const kapakAdi = markasizAd(ad, marka?.ad)
   // Mekân izi (MD-4; prototip `KT.mekanIz`): ana sayfadan bir mekân seçilerek gelindiyse konumda "‹ mekân" (ana sayfaya, o mekân seçili). Sunucu çıktısında yok:
   // iz tarayıcı oturumundadır, hidrasyondan sonra okunur.
   const mekanHam = React.useSyncExternalStore(
@@ -85,7 +91,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
   }
 
   // Çap + motor seçicisi (MD-16, MD-25): seri modelleri çap × motor bileşimleridir; motor bilgisi yoksa tek eksen (seçenek başına bir model).
-  const secici = seciciKur(komsular, sku, { cap: capEtiketi, motor: motorEtiketi })
+  const secici = seciciKur(komsular, sku, { cap: capEtiketi, motor: motorEtiketi, capMotor: capMotorEtiketi })
   const eksen = secici === null ? null : secici.eksenler
   const secim = secici === null ? undefined : secici.secim
   const onSecim = (s: Record<string, string>, degisen: string) => {
@@ -96,6 +102,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
 
   const guven: TrustLineOge[] = []
   if (wa !== undefined && wa !== '') guven.push({ tur: 'stok', metin: guvenMetni.stok, href: `https://wa.me/${wa}?text=${encodeURIComponent(guvenMetni.stokMesaji)}` })
+  else if (guvenMetni.stokYedekHref !== undefined) guven.push({ tur: 'stok', metin: guvenMetni.stok, href: guvenMetni.stokYedekHref })
   if (guvenMetni.garanti !== null) guven.push({ tur: 'garanti', metin: guvenMetni.garanti })
 
   const secimEtiketi = secici?.etiket
@@ -117,15 +124,25 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
-      <KabukSerit mobil={mobil} metin={metin} konum={konumMekanli} geri={geri} sayfaAdi={ad} bolumler={bolumler} />
+    <>
+      {/* MD-5 (prototip Urun.dc.html:23-24, SectionRail.tsx:42 "başka bir kutuya sarmaz"): yapışkan şerit kapağın değil sayfa sütununun kardeşi;
+          kapsayıcısı sayfa kadar uzun olduğundan kapak geçilince de yerinde kalır (SR-15 / TSR-182 kalıbı). Şerit ile kapak arası eskisi gibi 14. */}
+      <KabukSerit
+        mobil={mobil}
+        metin={metin}
+        konum={konumMekanli}
+        geri={geri}
+        sayfaAdi={ad}
+        bolumler={bolumler}
+        style={{ marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: `calc(var(${mobil ? '--bosluk-10' : '--bosluk-20'}) - var(--sayfa-ara))` /* telefonda şerit→kapak 10 (prototip 375 ölçümü: şerit 84–129, kapak 139) */ /* kabuk --kapak-ust boşluğu şeridin altına düşer (GrupSerit/MetinUst kalıbı); kabul ölçümü 23 Aralık 1366: şerit y 176→156 (prototip 157), şerit→"MODEL" 116→122 */ }}
+      />
       <ProductCover
         dil={dil === 'tr' ? 'TR' : 'EN'}
         yerel={dil === 'tr' ? 'tr-TR' : 'en-GB'}
         mobil={mobil}
         metin={metin}
         kip="teklif"
-        ad={ad}
+        ad={kapakAdi}
         kod={sku}
         {...(seriAdi === undefined ? {} : { altSatir: `${seriAdi} · ${sku}` })}
         {...(marka === undefined ? {} : { marka: marka.ad })}
@@ -137,14 +154,15 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         {...(capCipi === undefined ? {} : { ozellikler: [capCipi] })}
         {...(egriBolumu === undefined ? {} : { onSecimKarsiliyor: () => bolumeKaydir(egriBolumu) })}
         {...(eksen === null ? {} : { eksenler: eksen, secim, onSecim })}
+        {...(secici?.satirEtiketi === undefined ? {} : { secimEtiketi: secici.satirEtiketi })}
         adet={adet}
         onAdet={setAdet}
         listede={listede}
         onEkle={onEkle}
         {...(kiyas === null ? {} : { onKarsilastir: () => kiyas.cevir(sku, bilgi), karsilastirmada: kiyas.skular.includes(sku) })}
         {...(guven.length === 0 ? {} : { guven })}
-        {...(wa === undefined || wa === '' ? {} : { iletisim: { metin: urunKonusu } })}
+        iletisim={{ metin: urunKonusu }}
       />
-    </div>
+    </>
   )
 }

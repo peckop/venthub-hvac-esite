@@ -253,6 +253,7 @@ talep kaydı `user_id` boşalarak KALIR: sürenin ve sonucun ispatı bizim yük�
 | Profil (ad, telefon), iletişim mesajları | **Anonimleştirilir** | Kayıt kalır, kişiyle bağı kopar |
 | Sipariş/fatura — saklama süresi **dolmamış** | **ELLENMEZ** | VUK/TTK yükümlülüğü; KVKK m.7 istisnası |
 | Sipariş/fatura — saklama süresi **dolmuş** | Kişisel alanlar anonimleştirilir; **tutar, tarih ve kalemler korunur** | Muhasebe gerçeği silinmez |
+| Teklif kabul kanıtı (`teklif_kabul_kaniti`, STS-61 taslağı) | **KARAR BEKLİYOR** — süre ve silme/anonimleştirme zamanı cetvelde YOK | Kanıt değişmezdir; tek çıkış yolu `teklif_kabul_kaniti_maskele` (ad, unvan, IP, gönderilen adres, serbest metin maskelenir; tutar, özetler, damga korunur). Saklama süresi ve hesap silme akışının bu fonksiyonu ne zaman çağıracağı hukuk/MEVZUAT kararıdır; süre uydurulmadı, silme yazılmadı |
 
 İki tasarım kararı ayrıca yazılıdır:
 

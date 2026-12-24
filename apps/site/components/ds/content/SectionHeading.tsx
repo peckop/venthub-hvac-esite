@@ -32,6 +32,8 @@ export interface SectionHeadingProps {
   vurgu?: boolean;
   /** Telefon boyu. Verilmezse kabuğun ölçü bağlamından (`OlcuBaglam`) gelir; verilirse prop kazanır. */
   mobil?: boolean;
+  /** Yalnız seviye 3 (katlı olmayan): alt başlık yazı boyu; verilmezse --size-h3. Marka sayfası grup başlığı telefonda da 18 px (prototip, 22 Aralık ölçümü; grup ve tür sayfalarında 16). */
+  baslikBoy?: string;
   /** Koyu zemin (ana sayfa renkli bant): başlık, açıklama ve "Tümü →" text-on-dark. */
   koyu?: boolean;
   /** Sayfanın ilk görünen başlığı bu ise etiket h1 olur (görünüş değişmez; yalnız düz başlıkta, varsayılan h2). */
@@ -39,7 +41,7 @@ export interface SectionHeadingProps {
   id?: string;
   style?: React.CSSProperties;
 }
-export function SectionHeading({ baslik, alt, etiket, sag, ek, yardim, tumu, seviye = 2, mobil: mobilProp, koyu = false, katli, vurgu = false, h1 = false, id, style }: SectionHeadingProps) {
+export function SectionHeading({ baslik, alt, etiket, sag, ek, yardim, tumu, seviye = 2, baslikBoy, mobil: mobilProp, koyu = false, katli, vurgu = false, h1 = false, id, style }: SectionHeadingProps) {
   const DuzBaslik = h1 ? 'h1' : 'h2';
   /* koyu (Recep 10-30 · ana sayfa renkli bant): koyu zeminde yazılar text-on-dark. */
   const kY = koyu ? 'hsl(var(--text-on-dark))' : null;
@@ -55,7 +57,7 @@ export function SectionHeading({ baslik, alt, etiket, sag, ek, yardim, tumu, sev
           <span style={{ fontFamily: 'var(--font-baslik)', fontSize: seviye === 3 ? 'var(--size-h3)' : mobil ? 'var(--size-h2-mobil)' : 'var(--size-h2)', fontWeight: 'var(--weight-h1)', letterSpacing: '-0.02em', lineHeight: 1.2, textWrap: 'balance' }}>{baslik}</span>
           {alt ? <span style={{ fontSize: 'var(--size-caption)', fontWeight: 400, lineHeight: 1.45, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</span> : null}
         </span>
-        {sag ? <span style={{ flex: 'none', fontWeight: 400 }}>{sag}</span> : null}
+        {sag ? <span style={{ flex: 'none', fontWeight: 400, fontSize: mobil ? 'var(--size-h2-mobil)' : 'var(--size-h2)' /* TR-69 (kabul turu A): prototipte düğme h2'nin boyunu devralır (24 px); preflight h2'yi 16 px'e indiriyordu, başlıkla aynı boy yazılır */ }}>{sag}</span> : null}
         <AcKapaOk acik={!!katli.acik} />
       </button>
   );
@@ -73,7 +75,7 @@ export function SectionHeading({ baslik, alt, etiket, sag, ek, yardim, tumu, sev
   if (seviye === 3) return ( /* alt başlık (h3): --size-h3, satırın tamamı; ek = yanında küçük birim/koşul (3 m · dB(A)). 10-26 */
     <div id={id} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', minWidth: 0, fontFamily: 'var(--font-sans)', ...style }}>{/* 11-19: alt satır ayrı sütunda; satır içi sarmada başlık ikiye bölünüp alt yazının üstüne biniyordu (Bayi koşulları, ayar kalıbı) */}
       {etiket ? <span style={{ fontSize: 'var(--size-overline)', fontWeight: 'var(--weight-overline)', letterSpacing: 'var(--track-overline)', textTransform: 'uppercase', color: kY || 'hsl(var(--primary-navy))' }}>{etiket}</span> : null /* 11-10: etiket seviye 3'te de (teklif formu bölüm no) */}
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--bosluk-4) var(--bosluk-10)', flexWrap: 'wrap', minWidth: 0 }}><h3 style={{ margin: 0, flex: '0 1 auto', minWidth: 0, maxWidth: '100%' /* 11-07: min-content dar kutuda başlığı kelime kelime kırıp alt satırın üstüne bindiriyordu (Teklif ayarları) */, fontFamily: 'var(--font-baslik)', fontSize: 'var(--size-h3)', fontWeight: 'var(--weight-baslik)', lineHeight: 1.3, color: kY || 'hsl(var(--text-strong))', textWrap: 'pretty' /* 11-10: balance flex öğesinde başlığı gereksiz ikiye bölüyordu */ }}>{baslik}</h3>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--bosluk-4) var(--bosluk-10)', flexWrap: 'wrap', minWidth: 0 }}><h3 style={{ margin: 0, flex: '0 1 auto', minWidth: 0, maxWidth: '100%' /* 11-07: min-content dar kutuda başlığı kelime kelime kırıp alt satırın üstüne bindiriyordu (Teklif ayarları) */, fontFamily: 'var(--font-baslik)', fontSize: baslikBoy ?? 'var(--size-h3)', fontWeight: 'var(--weight-baslik)', lineHeight: 1.3, color: kY || 'hsl(var(--text-strong))', textWrap: 'pretty' /* 11-10: balance flex öğesinde başlığı gereksiz ikiye bölüyordu */ }}>{baslik}</h3>
       {ek ? <span style={{ fontSize: 'var(--size-caption)', color: kY || 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{ek}</span> : null}
       {tumEl}</div>
       {alt ? <span style={{ fontSize: 'var(--size-caption)', lineHeight: 1.45, color: kY || 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</span> : null}

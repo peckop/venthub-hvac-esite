@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { ARAMA_SAYFA_BOYUTU, aramaSayfasi, aramaSutunlari, aramaSorgusu, aramaYap, type AramaYukleyicileri } from './arama'
+import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { ARAMA_SAYFA_BOYUTU, aramaOneriEslesmeleri, aramaSayfasi, aramaSutunlari, aramaSorgusu, aramaYap, type AramaYukleyicileri } from './arama'
 
 /**
  * URN-203 D1: arama sonuç verisi. Sahte olan yalnız yükleyiciler (DB); eşleme (`aramaNorm`/`aramaBul`), rota tablosu ve sıralama
@@ -233,6 +233,34 @@ describe('doğrudan git', () => {
   it('kategori yalnız içinde geçiyorsa (puan 2+) doğrudan git olmaz', async () => {
     const sonuc = await aramaYap({ q: 'fanlari', sayfa: 1, dil: 'tr' }, yukleyiciler())
     expect(sonuc.dogrudan).toBeNull()
+  })
+
+  it('doğrudan git kategoride kalırken adı eşleşen başka kategorideki seri de listede kalır ("jet": Jet Fanlar türü + SEAT JET serisi)', async () => {
+    const agac = [kategori({ id: 'k-jet', kod: 'jet', ad_tr: 'Jet Fanlar', ad_en: 'Jet Fans' }), kategori({ id: 'k-koroz', kod: 'koroz', ad_tr: 'Korozyona Dayanıklı Fanlar', ad_en: 'Corrosion Resistant Fans' })]
+    const vjet = aile({ id: 'a-vjet', kategori_id: 'k-jet', kod: 'vortice-jet-a', ad_tr: 'Vortice Vort JET-A', ad_en: 'Vortice Vort JET-A' })
+    const sjet = aile({ id: 'a-sjet', kategori_id: 'k-koroz', kod: 'jet-serisi', ad_tr: 'SEAT JET', ad_en: 'SEAT JET Series', kisa_ad_tr: 'JET', kisa_ad_en: 'JET' })
+    const modeller: Record<string, KatalogModelOzet[]> = {
+      'a-vjet': [model({ id: 'm-v1', aile_id: 'a-vjet', sku: 'VRT-1', ad_tr: 'VORT JET-A 315/2', ad_en: 'VORT JET-A 315/2' })],
+      'a-sjet': [model({ id: 'm-s1', aile_id: 'a-sjet', sku: 'SEA-1', ad_tr: 'JET 25 EC', ad_en: 'JET 25 EC' })],
+    }
+    const y = yukleyiciler({ kategoriAgaci: vi.fn(async () => agac), yayindakiSeriler: vi.fn(async () => [vjet, sjet]), aileModelleri: vi.fn(async (id: string) => modeller[id] ?? []) })
+    const sonuc = await aramaYap({ q: 'jet', sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.dogrudan).toMatchObject({ ad: 'Jet Fanlar', seriSayisi: 1, modelSayisi: 1 })
+    expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Vortice Vort JET-A', 'SEAT JET'])
+    expect(sonuc.modeller.map((m) => m.sku).sort()).toEqual(['SEA-1', 'VRT-1'])
+  })
+
+  it('doğrudan gitte adı eşleşmeyen başka kategori serisi listeye girmez', async () => {
+    const agac = [kategori({ id: 'k-jet', kod: 'jet', ad_tr: 'Jet Fanlar', ad_en: 'Jet Fans' }), kategori({ id: 'k-koroz', kod: 'koroz', ad_tr: 'Korozyona Dayanıklı Fanlar', ad_en: 'Corrosion Resistant Fans' })]
+    const vjet = aile({ id: 'a-vjet', kategori_id: 'k-jet', kod: 'vortice-jet-a', ad_tr: 'Vortice Vort JET-A', ad_en: 'Vortice Vort JET-A' })
+    const baska = aile({ id: 'a-baska', kategori_id: 'k-koroz', kod: 'baska', ad_tr: 'Başka Seri', ad_en: 'Other Series' })
+    const modeller: Record<string, KatalogModelOzet[]> = {
+      'a-vjet': [model({ id: 'm-v1', aile_id: 'a-vjet', sku: 'VRT-1', ad_tr: 'VORT JET-A 315/2', ad_en: 'VORT JET-A 315/2' })],
+      'a-baska': [model({ id: 'm-b1', aile_id: 'a-baska', sku: 'BSK-1', ad_tr: 'Baska 1', ad_en: 'Other 1' })],
+    }
+    const y = yukleyiciler({ kategoriAgaci: vi.fn(async () => agac), yayindakiSeriler: vi.fn(async () => [vjet, baska]), aileModelleri: vi.fn(async (id: string) => modeller[id] ?? []) })
+    const sonuc = await aramaYap({ q: 'jet', sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Vortice Vort JET-A'])
   })
 
   it('doğrudan gitte öteki eşleşen modeller de eklenir, tekrar yok', async () => {
@@ -510,6 +538,125 @@ describe('model satırı değer sütunları ve motor (AR-21, AR-22)', () => {
   it('aramaSutunlari: debi+ses varsa ikisi; yoksa kategorinin ilk ikisi; kategori bilinmiyorsa debi+ses', () => {
     expect(aramaSutunlari(['debi', 'basinc', 'ses'])).toEqual(['debi', 'ses'])
     expect(aramaSutunlari(['guc', 'akim', 'gerilim'])).toEqual(['guc', 'akim'])
+    // AR-22: debisi olan kategoride ses sütunu yoksa güç ses yuvasına düşmez (yuva "—")
+    expect(aramaSutunlari(['debi', 'guc', 'akim'])).toEqual(['debi', 'ses'])
     expect(aramaSutunlari(undefined)).toEqual(['debi', 'ses'])
+  })
+})
+
+describe('aramaOneriEslesmeleri (AR-P2: markalar 3, ürün grupları 2, ürün türleri 3)', () => {
+  const MARKA = { id: 'm1', slug: 'vortice', ad: ' Vortice ', logo_yol: 'https://medya.venthub.com.tr/vortice.svg' } as KatalogMarka
+
+  it('ad eşleşen marka (logo https), kök kategori ürün grubu, alt kategori ürün türü; modeli olmayan çıkmaz; kısa sorguda boş', async () => {
+    const y = yukleyiciler({ markalar: vi.fn(async () => [MARKA]) })
+    const m = await aramaOneriEslesmeleri({ q: 'vortice', dil: 'tr' }, y)
+    expect(m.markalar).toEqual([{ ad: 'Vortice', logo: 'https://medya.venthub.com.tr/vortice.svg', href: expect.stringContaining('vortice') }])
+    const k = await aramaOneriEslesmeleri({ q: 'konut', dil: 'tr' }, yukleyiciler())
+    expect(k.gruplar.map((g) => g.ad)).toEqual(['Konut Havalandırma Ürünleri'])
+    expect(k.turler).toEqual([])
+    const b = await aramaOneriEslesmeleri({ q: 'banyo', dil: 'tr' }, yukleyiciler())
+    expect(b.turler.map((t) => t.ad)).toEqual(['Banyo Fanları'])
+    expect(b.turler[0]?.modelSayisi).toBe(3)
+    expect(b.gruplar).toEqual([])
+    expect(await aramaOneriEslesmeleri({ q: 'k', dil: 'tr' }, yukleyiciler())).toEqual({ markalar: [], gruplar: [], turler: [], sss: [] })
+  })
+
+  it('SSS (AR-P2, OPS-812): sorgu sözcüklerinin hepsi soru + cevap + tür adında geçerse; en çok 3; satır tür sayfasına gider; okuyucu yoksa grup yok', async () => {
+    const soru = (id: string, tr: string, cevap: string, en: string) => ({ id, kategori_id: 'k-banyo', sira: 1, soru_tr: tr, soru_en: en, cevap_tr: cevap, cevap_en: cevap }) as KatalogKategoriSss
+    const sorular = [
+      soru('1', 'Banyo fanı sessiz mi?', 'Düşük ses seviyeli modeller vardır.', 'Is the bath fan quiet?'),
+      soru('2', 'Bakım nasıl yapılır?', 'Filtre yılda bir temizlenir.', 'How is maintenance done?'),
+      soru('3', 'Kablo kesiti nedir?', 'Banyo içinde 3 x 1 mm2.', 'Cable size?'),
+      soru('4', 'Montaj nerede olmalı?', 'Banyo tavanında.', 'Where to mount?'),
+    ]
+    const sss = vi.fn(async () => sorular)
+    const m = await aramaOneriEslesmeleri({ q: 'banyo sessiz', dil: 'tr' }, yukleyiciler({ sss }))
+    expect(m.sss).toEqual([{ ad: 'Banyo fanı sessiz mi?', alt: 'Banyo Fanları' }])
+    const t = await aramaOneriEslesmeleri({ q: 'banyo', dil: 'tr' }, yukleyiciler({ sss }))
+    expect(t.sss.map((x) => x.ad)).toEqual(['Banyo fanı sessiz mi?', 'Bakım nasıl yapılır?', 'Kablo kesiti nedir?'])
+    const en = await aramaOneriEslesmeleri({ q: 'bath fan', dil: 'en' }, yukleyiciler({ sss }))
+    expect(en.sss.map((x) => x.ad)).toEqual(['Is the bath fan quiet?', 'How is maintenance done?', 'Cable size?'])
+    const yok = await aramaOneriEslesmeleri({ q: 'banyo', dil: 'tr' }, yukleyiciler())
+    expect(yok.sss).toEqual([])
+    // Tek okuma: öneri başına tür sayısı kadar değil, bir kez çağrılır.
+    sss.mockClear()
+    await aramaOneriEslesmeleri({ q: 'banyo', dil: 'tr' }, yukleyiciler({ sss }))
+    expect(sss).toHaveBeenCalledTimes(1)
+  })
+
+  it('SSS okuması düşerse yalnız SSS grubu boş kalır; ürün grupları ve türler gelir', async () => {
+    const sss = vi.fn(async (): Promise<readonly KatalogKategoriSss[]> => { throw new Error('veritabanı yok') })
+    const m = await aramaOneriEslesmeleri({ q: 'banyo', dil: 'tr' }, yukleyiciler({ sss }))
+    expect(m.sss).toEqual([])
+    expect([...m.gruplar, ...m.turler].map((x) => x.ad)).toContain('Banyo Fanları')
+  })
+})
+
+describe('AR-2: üst aile doğrudan git (prototip "lineo" → Lineo sayfası)', () => {
+  const LINEO_ES = aile({ id: 'a-lineo-es', kategori_id: 'k-kanal', ust_aile_id: 'u-lineo', kod: 'lineo-es', ad_tr: 'Lineo ES Kanal Fanları', ad_en: 'Lineo ES Duct Fans', slug_tr: 'lineo-es-kanal-fanlari', slug_en: 'lineo-es-duct-fans' })
+  const LINEO_UST = aile({ ...LINEO, ust_aile_id: 'u-lineo' })
+  const UST = { id: 'u-lineo', marka_id: 'mk', kod: 'lineo', ad: 'Vortice Lineo', slug_tr: 'vortice-lineo-serisi', slug_en: 'vortice-lineo-series', sira: 0 }
+  const markalar = [{ id: 'mk', ad: 'Vortice', slug: 'vortice' }] as KatalogMarka[]
+  const y = (o: Partial<AramaYukleyicileri> = {}) =>
+    yukleyiciler({
+      yayindakiSeriler: vi.fn(async () => [LINEO_UST, LINEO_ES, PUNTO]),
+      aileModelleri: vi.fn(async (id: string) => (id === 'a-lineo-es' ? [model({ id: 'm-es1', aile_id: 'a-lineo-es', sku: 'ES-1', ad_tr: 'Lineo ES 100', ad_en: 'Lineo ES 100' })] : (MODELLER[id] ?? []))),
+      markalar: vi.fn(async () => markalar),
+      ustAile: vi.fn(async (id: string) => (id === 'u-lineo' ? UST : null)),
+      ...o,
+    })
+
+  it('sorgu üst aile adıyla (marka ön eksiz) eşleşince doğrudan git aile sayfasıdır; serileri ve modelleri ailenin', async () => {
+    const sonuc = await aramaYap({ q: 'lineo', sayfa: 1, dil: 'tr' }, y())
+    expect(sonuc.dogrudan?.ad).toBe('Vortice Lineo')
+    expect(sonuc.dogrudan?.href).toMatch(/vortice-lineo-serisi/)
+    expect(sonuc.dogrudan?.seriSayisi).toBe(2)
+    expect(sonuc.seriler.map((s) => s.ad)).toEqual(expect.arrayContaining(['Lineo Quiet Sessiz Kanal Fanları', 'Lineo ES Kanal Fanları']))
+  })
+
+  it('marka ve kısa sorgu üst aileye daraltmaz: "vortice", "vort", "li" doğrudan yok; "lineo", "lin", "vortice lineo", "vortice lin" aile', async () => {
+    for (const q of ['vortice', 'vort', 'li']) expect((await aramaYap({ q, sayfa: 1, dil: 'tr' }, y())).dogrudan, q).toBeNull()
+    for (const q of ['lineo', 'lin', 'vortice lineo', 'vortice lin']) expect((await aramaYap({ q, sayfa: 1, dil: 'tr' }, y())).dogrudan?.ad, q).toBe('Vortice Lineo')
+  })
+
+  it('gerçek ad çifti (canlı bulgu): "vortice" marka aramasıdır, kısa adı "Vorticel" olan aileye gitmez; "vorticel" ve "vortice vorticel" aileye gider', async () => {
+    const VTC_UST = { id: 'u-vorticel', marka_id: 'mk', kod: 'vorticel', ad: 'Vortice Vorticel', slug_tr: 'vortice-vorticel-serisi', slug_en: 'vortice-vorticel-series', sira: 1 }
+    const VTC_A = aile({ id: 'a-vtc-a', kategori_id: 'k-kanal', ust_aile_id: 'u-vorticel', kod: 'vorticel-a', ad_tr: 'Vorticel A Aspiratör', ad_en: 'Vorticel A Extractor', slug_tr: 'vorticel-a-aspirator', slug_en: 'vorticel-a-extractor' })
+    const VTC_B = aile({ id: 'a-vtc-b', kategori_id: 'k-kanal', ust_aile_id: 'u-vorticel', kod: 'vorticel-b', ad_tr: 'Vorticel B Aspiratör', ad_en: 'Vorticel B Extractor', slug_tr: 'vorticel-b-aspirator', slug_en: 'vorticel-b-extractor' })
+    const yv = y({
+      yayindakiSeriler: vi.fn(async () => [VTC_A, VTC_B, PUNTO]),
+      aileModelleri: vi.fn(async (id: string) => (id.startsWith('a-vtc') ? [model({ id: `m-${id}`, aile_id: id, sku: `V-${id}`, ad_tr: 'Vorticel 100', ad_en: 'Vorticel 100' })] : (MODELLER[id] ?? []))),
+      ustAile: vi.fn(async (id: string) => (id === 'u-vorticel' ? VTC_UST : null)),
+    })
+    for (const q of ['vortice', 'vorti', 'vort']) expect((await aramaYap({ q, sayfa: 1, dil: 'tr' }, yv)).dogrudan, q).toBeNull()
+    for (const q of ['vorticel', 'vortice vorticel']) expect((await aramaYap({ q, sayfa: 1, dil: 'tr' }, yv)).dogrudan?.ad, q).toBe('Vortice Vorticel')
+  })
+
+  it('aile doğrudanında adı eşleşen öteki seri de listede kalır (ailenin serileri önde)', async () => {
+    const OTEKI = aile({ id: 'a-lin', kategori_id: 'k-banyo', kod: 'lin', ad_tr: 'Linea Panel Fanı', ad_en: 'Linea Panel Fan' })
+    const sonuc = await aramaYap(
+      { q: 'lin', sayfa: 1, dil: 'tr' },
+      y({
+        yayindakiSeriler: vi.fn(async () => [LINEO_UST, LINEO_ES, OTEKI]),
+        aileModelleri: vi.fn(async (id: string) => (id === 'a-lin' ? [model({ id: 'm-l1', aile_id: 'a-lin', sku: 'LN-1', ad_tr: 'Linea 100', ad_en: 'Linea 100' })] : id === 'a-lineo-es' ? [model({ id: 'm-es1', aile_id: 'a-lineo-es', sku: 'ES-1', ad_tr: 'Lineo ES 100', ad_en: 'Lineo ES 100' })] : (MODELLER[id] ?? []))),
+      }),
+    )
+    expect(sonuc.dogrudan?.ad).toBe('Vortice Lineo')
+    expect(sonuc.dogrudan?.seriSayisi).toBe(2)
+    expect(sonuc.seriler.map((s) => s.ad).slice(-1)).toEqual(['Linea Panel Fanı'])
+  })
+
+  it('üst aile okuyucusu verilmezse ya da tek serili üst ailede doğrudan git yoktur (davranış değişmez)', async () => {
+    const yok = await aramaYap({ q: 'lineo', sayfa: 1, dil: 'tr' }, yukleyiciler({ yayindakiSeriler: vi.fn(async () => [LINEO_UST, LINEO_ES]) }))
+    expect(yok.dogrudan).toBeNull()
+    const tek = await aramaYap({ q: 'lineo', sayfa: 1, dil: 'tr' }, y({ yayindakiSeriler: vi.fn(async () => [LINEO_UST, PUNTO]) }))
+    expect(tek.dogrudan).toBeNull()
+  })
+
+  it('tür doğrudanı üst aileden önce gelir; ilgisiz sorguda doğrudan yok', async () => {
+    const tur = await aramaYap({ q: 'kanal', sayfa: 1, dil: 'tr' }, y())
+    expect(tur.dogrudan?.ad).toBe('Kanal Fanları')
+    const yok = await aramaYap({ q: 'punto', sayfa: 1, dil: 'tr' }, y())
+    expect(yok.dogrudan).toBeNull()
   })
 })

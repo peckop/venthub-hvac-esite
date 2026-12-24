@@ -2,6 +2,9 @@
 paths:
   - "src/design-system/**"
   - "src/components/ds/**"
+  - "apps/site/app/**"
+  - "apps/site/components/**"
+  - "apps/site/styles/**"
 ---
 
 # TASARIM: departmana özgü iş kuralları (başlıklar; yol kapsamlı, üretilmiş)
@@ -14,3 +17,5 @@ paths:
 4. Yeni site sayfası şartnamesiz kodlanmaz. Her vitrin ve panel sayfası için önce prototipten satır numaralı şartname.
 5. Recep'in sözüne eklenti yapılmaz. Recep'in sözü genişletilmez, yorumlanıp söylemediği bir istek eklenmez.
 6. Belge ve DS dilimleri Done olmadan önce Chrome'da ölçülür.
+7. Ölçülmeyen hâl varsa "kapandı" ya da "bitti" yazılmaz.
+8. Ölçümün ilk adımı prototip içerik verisinin yüklendiğini doğrulamaktır.

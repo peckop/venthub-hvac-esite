@@ -1,6 +1,7 @@
+import { karsilastirEtiketleri } from '@/lib/katalog/sayfa/karsilastir-etiket'
 import { sozluk } from '@/i18n'
 import { dilMi } from '@/lib/dil'
-import { karsilastirVerisi, skulerAyikla } from '@/lib/katalog/sayfa/karsilastir'
+import { KARSILASTIR_ADAY_EN_COK, karsilastirVerisi, skulerAyikla } from '@/lib/katalog/sayfa/karsilastir'
 import { KARSILASTIR_YUKLEYICILERI } from '@/lib/katalog/sayfa/karsilastir-yukleyiciler'
 import { gunluk } from '@/lib/tazeleme/gunluk'
 import { cokFazlaIstek, oranSiniri } from '@/lib/yetki/oran-siniri'
@@ -11,7 +12,7 @@ import { cokFazlaIstek, oranSiniri } from '@/lib/yetki/oran-siniri'
  * Cetvel: yeni-site-standard.md Y25 (oran sınırı), rendering-cache-standard.md (anon okuma, kişiselleştirme yok).
  *
  * - Anonim, çerezsiz, fiyatsız: yanıt herkese aynıdır, kiracı yükleyicilerde sabittir; istekten yalnız `skuler` ve `lang` okunur ve
- *   ikisi de doğrulanır (kural 12: kiracı sorgudan ASLA). SKU biçimi `skulerAyikla` ile doğrulanır, en çok 4; bilinmeyen SKU sessizce düşer.
+ *   ikisi de doğrulanır (kural 12: kiracı sorgudan ASLA). SKU biçimi `skulerAyikla` ile doğrulanır, en çok 8 aday (KS-6: katalogda olmayan düşer, sonra en çok 4 model kalır); bilinmeyen SKU sessizce düşer.
  * - Oran sınırı: `uc` kodda SABİT dizedir. Sınırı aşan istek 429 + Retry-After alır.
  * - Hata gövdesi ayrıntı vermez (kural 11): okuma düşerse 500 ve yalnız `{ durum: 'hata' }`; neden günlüğe yazılır.
  * - Önbellek: kısa `s-maxage` (katalog etiket tazelemesi bu uca yetişmez; 5 dakikalık bayatlık kabul).
@@ -33,16 +34,12 @@ export async function GET(istek: Request): Promise<Response> {
   const dil = url.searchParams.get('lang')
   if (dil === null || !dilMi(dil)) return Response.json({ durum: 'gecersiz' }, { status: 400, headers: ONBELLEKSIZ })
 
-  const skuler = skulerAyikla(url.searchParams.get('skuler'))
+  const skuler = skulerAyikla(url.searchParams.get('skuler'), KARSILASTIR_ADAY_EN_COK)
   if (skuler.length === 0) return Response.json({ durum: 'ok', veri: { modeller: [], satirlar: [], farkYok: false, egriler: [], oneri: [] } }, { headers: BASLIK })
 
   const s = sozluk(dil)
   try {
-    const veri = await karsilastirVerisi(skuler, dil, KARSILASTIR_YUKLEYICILERI, {
-      evet: s['t.evet'],
-      hayir: s['t.hayir'],
-      hiz: (n) => s['ds.n-hiz'].split('{n}').join(String(n)),
-    })
+    const veri = await karsilastirVerisi(skuler, dil, KARSILASTIR_YUKLEYICILERI, karsilastirEtiketleri(s))
     return Response.json({ durum: 'ok', veri }, { headers: BASLIK })
   } catch (hata) {
     gunluk('hata', 'karsilastir-okuma-dustu', { neden: hata instanceof Error ? hata.message : 'bilinmiyor' })

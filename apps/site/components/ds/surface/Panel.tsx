@@ -75,8 +75,8 @@ export function Panel({ sorma = false, odak, koyu = false, baslikKoyu = false, i
     const esc = (e: KeyboardEvent) => escOlay(e);
     document.addEventListener('keydown', esc);
     const birak = kaydirmaKilit(); /* tek sayaçlı kilit (KiyasBaglam) */
-    setTimeout(() => odakVer(), 0);
-    return () => { document.removeEventListener('keydown', esc); birak(); const o = onceki.current as HTMLElement | null; if (o && o.focus) o.focus(); setSor(false); /* sor sıfırlaması açılışta değil kapanışta (aynı sonuç: kapalıyken çizilmez, açılışta false) */ };
+    const odakZ = setTimeout(() => odakVer(), 0);
+    return () => { clearTimeout(odakZ); document.removeEventListener('keydown', esc); birak(); const o = onceki.current as HTMLElement | null; if (o && o.focus) o.focus(); setSor(false); /* sor sıfırlaması açılışta değil kapanışta (aynı sonuç: kapalıyken çizilmez, açılışta false) */ };
   }, [acik]);
   if (!acik) return null;
   /* 11-22 (Recep: "yarım açılan ekranı elimle, Android'deki gibi tutarak kapatabilmeliyim · hassas kontrol"): mobilde pencere parmağı birebir izler. Başlıktan her zaman, gövdeden yalnız gövde en üstteyken aşağı çekilir.

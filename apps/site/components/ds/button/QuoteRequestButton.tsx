@@ -43,6 +43,7 @@ export interface QuoteRequestButtonProps extends QuoteRequestButtonEk {
 export function QuoteRequestButton({ foto, urunAd, kip = 'teklif', fiyatVar = false, boyut = 'ikon', listede = false, eklendiGoster = true, onClick, tam = false, metin, etiket, style, ...rest }: QuoteRequestButtonProps) {
   const [ust, setUst] = React.useState(false), [eklendi, setEklendi] = React.useState(false) /* 11-23 Recep: eklenince düğme 1,4 sn "✓ Eklendi" der, sonra listede durumuna döner */, MOB = React.useContext(OlcuBaglam); /* mobil: 36 px yuvarlak (10-27) */
   const zamanlayici = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  React.useEffect(() => () => clearTimeout(zamanlayici.current), []); /* düğme sayfadan kalkınca 1,4 sn zamanlayıcı kalmasın (CI "window is not defined", #3499) */
   const M = (k: string, v?: Record<string, string>): string => { let s = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '⟦' + k + '⟧' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x] ?? ''); return s; }; /* metin: sözlük anahtarı → yazı (çağıran verir). Eksik anahtar ⟦anahtar⟧ çizilir; TR'ye düşülmez (ds-kural-metin 10-24). */
   const sepet = kip === 'satis' && fiyatVar;
   const ad = etiket && !listede ? etiket /* eylem listeye eklemiyorsa (ör. teklif formunu açan 'Teklif iste') çağıran yazıyı verir; renk ve biçim aynı */ : listede ? (sepet ? M('ds.sepette') : M('ds.teklif-listesinde')) : (sepet ? M('t.sepete-ekle') : M('t.teklif-listesine-ekle'));

@@ -51,7 +51,11 @@ export interface HesaplaGovdesiProps {
 
 /** `liste-bolumleri.tsx` sözlüğe ulaştığı için (INV-YENI-SITE-SOZLUK-3) sayfa kabı sınıfı burada yinelenir; değeri `SAYFA_KABI_SINIFI` ile aynı. */
 const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page'
-const KAP_STILI: React.CSSProperties = { width: '100%', maxWidth: 1200, minWidth: 0, margin: '0 auto' }
+/**
+ * Kap sitenin içerik sınırında durur (`--icerik-max`, 1440; diğer sayfaların `max-w-icerik` kabıyla aynı değer): prototipte Hesapla gövdesinin kendi genişlik
+ * sınırı yoktur, kabuğun içerik kabını (yan dolgu + `--icerik-max`) doldurur. Önceki 1200 sınırı 1366'da kabı 1272 yerine 1200'e daraltıp x 40 yerine ~83'e iterdi.
+ */
+const KAP_STILI: React.CSSProperties = { width: '100%', maxWidth: 'var(--icerik-max)', minWidth: 0, margin: '0 auto' }
 const KART_IZGARASI: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,420px),1fr))', gap: 'var(--bosluk-14)', alignItems: 'start' }
 
 export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, serit, urunler, urunlerHref, fanHref, teklifHref, veri, sonraki }: HesaplaGovdesiProps) {
@@ -71,14 +75,17 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
   return (
     <main id="icerik" data-tur="hesapla" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)' }}>
-        <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
+        {/* Şerit ile başlık arası prototipte `--kapak-ust` (içerik kabının üst dolgusu: masaüstü 20, telefon 10; SiteShell `data-vh-icerik`); sütun aralığı 20 kaldığı
+            için telefonda fark geri alınır (SeriSerit ile aynı hesap). Altta "Sırada ne var?" bandına giden aralık masaüstünde 56 (sütun aralığı 20 + 36; prototipte bölüm
+            üstü 3258, blok sonu 3202, URN-336 ölçümü); telefonda prototip değeri ölçülmediğinden 20 kalır. */}
+        <div data-hesapla-serit="" style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--bosluk-20))' }}>
           <SectionRail mobil={mobil} metin={serit} konum={konum} bolumler={[]} />
         </div>
         <div data-vh-hesapla="" data-screen-label="Hesapla" lang={dil.toLowerCase()} className="flex flex-col" style={{ ...KAP_STILI, gap: 'var(--sayfa-ara)', color: 'hsl(var(--text-strong))' }}>
           <PageTitle mobil={mobil} baslik={A('t.hesapla')} alt={A('ds.hesapla-alt')} style={{ width: '100%' }} />
           <div style={KART_IZGARASI}>
             <Card>
-              <PageTitle kart baslik={A('ds.hesapla-debi')} alt={A('ds.hesapla-debi-alt')} />
+              <PageTitle kart seviye={2} baslik={A('ds.hesapla-debi')} alt={A('ds.hesapla-debi-alt')} />
               <TextField etiket={etAlan} birim="m²" sayisal deger={alan} onDeger={setAlan} kaydirici={{ min: 5, max: 300, adim: 1 }} hata={hata(alan, etAlan)} />
               <TextField etiket={etYuk} birim="m" sayisal deger={yuk} onDeger={setYuk} kaydirici={{ min: 2, max: 6, adim: 0.1 }} hata={hata(yuk, etYuk)} />
               <TextField etiket={etDeg} birim="1/h" sayisal deger={deg} onDeger={setDeg} kaydirici={{ min: 1, max: 20, adim: 1 }} hata={hata(deg, etDeg)} />
@@ -102,7 +109,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
           </div>
         </div>
         {sonraki === undefined ? null : (
-          <div style={KAP_STILI}>
+          <div style={mobil ? KAP_STILI : { ...KAP_STILI, marginTop: 'var(--bosluk-36)' }}>
             <SeriSirada {...sonraki} />
           </div>
         )}

@@ -75,6 +75,7 @@ describe('iadeleriListele', () => {
     expect(anahtarFarki(secilenKolonlar(cagri), HESAP_IADE_OKUNAN_KOLONLAR)).toEqual(TEMIZ)
     expect(cagri?.suzgecler).toEqual([{ tur: 'eq', kolon: 'user_id', deger: KULLANICI }])
     expect(cagri?.siralar).toEqual([{ kolon: 'created_at', artan: false }])
+    expect(cagri?.limit).toBe(100)
     for (const sira of cagri?.siralar ?? []) expect(tipKolonlari('venthub_returns', 'Row')).toContain(sira.kolon)
     expect(semaIhlalleri(db.cagrilar, YUZEYLER, KULLANICI)).toEqual([])
   })

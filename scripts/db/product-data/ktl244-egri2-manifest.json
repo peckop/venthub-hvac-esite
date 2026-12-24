@@ -1,0 +1,1038 @@
+{
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "onay_karti": "OPS-856",
+ "beklenen_satir": 11,
+ "sayim": {
+  "tablo_hucresi": 9,
+  "bos_egri_doldurma": 10,
+  "egri_degistirme": 1
+ },
+ "not": "OPS-856: Lineo ES (17158, 17179, 17183) için tablo hücreleri ve eğriler tek satır yazımında birlikte (tablo değerleri eğrinin sınama ölçüsüdür). Eğri kaynağı: Lineo ES 191875 s.32 vektör grafiği, betikle okundu, 16 noktaya yeniden örneklendi. DAYANAK: yeni baskının (193047 s.36) ES grafiği kendi tablosuyla çelişiyor (17158 ve 17179 grafiği tabloya uymuyor, 17179 grafiği 17159 ile aynı), eski baskının (191875 s.32) grafiği güncel tablonun uçlarını tutuyor. 17168 (6 V debi 995 tablo/935 grafik) ve 17169 (güncel tablo eski grafikle uyuşmuyor) paket dışı.",
+ "kaynaklar": {
+  "lineo-es-191875-s32": {
+   "belge": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+   "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
+   "baski": "191875",
+   "tablo_sayfa": 34,
+   "grafik_sayfa": 32,
+   "alinti": "PERFORMANCE AND ABSORPTION CURVES - LINEO ES"
+  }
+ },
+ "modeller": {
+  "VRT-17158": {
+   "kaynak": "lineo-es-191875-s32",
+   "kademeler": {
+    "1": {
+     "etiket_tr": "4 V",
+     "egri": {
+      "islem": "doldur",
+      "sinama": "gecti-kaynak-yuvarlamasi",
+      "pq": [
+       [
+        0,
+        10.8
+       ],
+       [
+        4.7,
+        8.6
+       ],
+       [
+        9.3,
+        6.5
+       ],
+       [
+        14,
+        5.2
+       ],
+       [
+        18.6,
+        5.2
+       ],
+       [
+        23.3,
+        5.3
+       ],
+       [
+        28,
+        5.7
+       ],
+       [
+        32.6,
+        6.3
+       ],
+       [
+        37.3,
+        7
+       ],
+       [
+        41.9,
+        7
+       ],
+       [
+        46.6,
+        7
+       ],
+       [
+        51.3,
+        6.5
+       ],
+       [
+        55.9,
+        5.7
+       ],
+       [
+        60.6,
+        4.8
+       ],
+       [
+        65.2,
+        2.9
+       ],
+       [
+        69.9,
+        0
+       ]
+      ],
+      "tablo_debi_m3h": 70,
+      "tablo_basinc_pa": 11.8
+     }
+    },
+    "2": {
+     "etiket_tr": "6 V",
+     "egri": {
+      "islem": "doldur",
+      "sinama": "gecti",
+      "pq": [
+       [
+        0,
+        22.4
+       ],
+       [
+        7,
+        16.9
+       ],
+       [
+        13.9,
+        13.2
+       ],
+       [
+        20.9,
+        13.2
+       ],
+       [
+        27.8,
+        13.4
+       ],
+       [
+        34.8,
+        13.7
+       ],
+       [
+        41.7,
+        13.9
+       ],
+       [
+        48.7,
+        14.2
+       ],
+       [
+        55.6,
+        14.2
+       ],
+       [
+        62.6,
+        13.7
+       ],
+       [
+        69.5,
+        13.4
+       ],
+       [
+        76.5,
+        11.5
+       ],
+       [
+        83.4,
+        9.1
+       ],
+       [
+        90.4,
+        7
+       ],
+       [
+        97.3,
+        3.6
+       ],
+       [
+        104.3,
+        0
+       ]
+      ],
+      "tablo_debi_m3h": 105,
+      "tablo_basinc_pa": 22.6
+     }
+    },
+    "3": {
+     "etiket_tr": "8 V",
+     "egri": {
+      "islem": "doldur",
+      "sinama": "gecti",
+      "pq": [
+       [
+        0,
+        50.1
+       ],
+       [
+        11,
+        38.3
+       ],
+       [
+        22,
+        31.8
+       ],
+       [
+        33,
+        26.2
+       ],
+       [
+        44,
+        23.4
+       ],
+       [
+        55,
+        26.9
+       ],
+       [
+        66,
+        31
+       ],
+       [
+        77,
+        33.4
+       ],
+       [
+        88,
+        34.7
+       ],
+       [
+        99,
+        35.7
+       ],
+       [
+        110,
+        34.6
+       ],
+       [
+        121,
+        31.5
+       ],
+       [
+        132,
+        26.4
+       ],
+       [
+        143,
+        19.5
+       ],
+       [
+        154,
+        10.8
+       ],
+       [
+        165,
+        0
+       ]
+      ],
+      "tablo_debi_m3h": 165,
+      "tablo_basinc_pa": 51
+     }
+    },
+    "4": {
+     "etiket_tr": "10 V",
+     "egri": {
+      "islem": "degistir",
+      "sinama": "gecti",
+      "eski_pq": [
+       [
+        0,
+        101.7
+       ],
+       [
+        16,
+        79.4
+       ],
+       [
+        33,
+        65.6
+       ],
+       [
+        49,
+        51.4
+       ],
+       [
+        65,
+        48.5
+       ],
+       [
+        82,
+        53.1
+       ],
+       [
+        98,
+        59.2
+       ],
+       [
+        114,
+        65.1
+       ],
+       [
+        131,
+        70.9
+       ],
+       [
+        147,
+        74
+       ],
+       [
+        163,
+        71.4
+       ],
+       [
+        180,
+        65.3
+       ],
+       [
+        196,
+        54.1
+       ],
+       [
+        212,
+        39.6
+       ],
+       [
+        229,
+        19.1
+       ],
+       [
+        245,
+        0
+       ]
+      ],
+      "pq": [
+       [
+        0,
+        153.9
+       ],
+       [
+        17.3,
+        122.6
+       ],
+       [
+        34.7,
+        97.7
+       ],
+       [
+        52,
+        75.8
+       ],
+       [
+        69.3,
+        72.7
+       ],
+       [
+        86.6,
+        78
+       ],
+       [
+        104,
+        81.6
+       ],
+       [
+        121.3,
+        86.3
+       ],
+       [
+        138.6,
+        92.6
+       ],
+       [
+        155.9,
+        91
+       ],
+       [
+        173.3,
+        84.1
+       ],
+       [
+        190.6,
+        71.7
+       ],
+       [
+        207.9,
+        55.2
+       ],
+       [
+        225.2,
+        38.2
+       ],
+       [
+        242.6,
+        19.1
+       ],
+       [
+        259.9,
+        0
+       ]
+      ],
+      "tablo_debi_m3h": 260,
+      "tablo_basinc_pa": 154
+     }
+    }
+   }
+  },
+  "VRT-17179": {
+   "kaynak": "lineo-es-191875-s32",
+   "kademeler": {
+    "1": {
+     "etiket_tr": "4 V",
+     "tablo": {
+      "debi_m3h": {
+       "eski": null,
+       "yeni": 290,
+       "kaynak": {
+        "belge": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+        "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
+        "sayfa": 30,
+        "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480 290 370 500 590 80.6 102.8 138.9 163.9",
+        "gerekce": "Güncel baskıda (193047 s.34, sayfa görüntüsünden doğrulandı) debi sütunu 500/370/290/590, devir sütunu 2125/1595/1260/2480 sırasıyla basılmış: güncel baskıda sütun sırası basım hatasıdır. Aynı satırda güç (11/17/34/55 W), akım (0,10/0,16/0,30/0,50 A), basınç (83,4/135,3/222,6/433,5 Pa) artan sırada; 4 V kademesinde 500 m³/h ve 2125 dk⁻¹ imkânsız (en düşük güç ve basınçla çelişir). Eski baskının tablosu (191875 s.30) debi ve devri artan sırada verir (290/370/500/590; 1260/1595/2125/2480); iki baskının grafiği de artan sırada (191875 s.32 uçları 289,9/369,9/499,9/589,7 m³/h; 193047 s.36 grafiği 17159 ile aynı olup bu model için kullanılmadı). Aynı sayılar artan sırada yazılır."
+       }
+      },
+      "devir_dk": {
+       "eski": null,
+       "yeni": 1260,
+       "kaynak": {
+        "belge": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+        "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
+        "sayfa": 30,
+        "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480",
+        "gerekce": "Güncel baskıda (193047 s.34) devir sütununun sırası basım hatasıdır (2125/1595/1260/2480); güç, akım ve basınç artan sırada, eski baskı (191875 s.30) ve iki baskının grafiği artan sırada: 1260/1595/2125/2480 dk⁻¹ yazılır."
+       }
+      }
+     },
+     "egri": {
+      "islem": "doldur",
+      "sinama": "gecti",
+      "pq": [
+       [
+        0,
+        82.2
+       ],
+       [
+        19.3,
+        73.5
+       ],
+       [
+        38.5,
+        66.1
+       ],
+       [
+        57.8,
+        58.3
+       ],
+       [
+        77,
+        53
+       ],
+       [
+        96.3,
+        49.3
+       ],
+       [
+        115.6,
+        45.9
+       ],
+       [
+        134.8,
+        45.1
+       ],
+       [
+        154.1,
+        45.1
+       ],
+       [
+        173.3,
+        42.6
+       ],
+       [
+        192.6,
+        38.2
+       ],
+       [
+        211.9,
+        34.1
+       ],
+       [
+        231.1,
+        27.4
+       ],
+       [
+        250.4,
+        19.5
+       ],
+       [
+        269.6,
+        10.9
+       ],
+       [
+        288.9,
+        0
+       ]
+      ],
+      "tablo_debi_m3h": 290,
+      "tablo_basinc_pa": 83.4
+     }
+    },
+    "2": {
+     "etiket_tr": "6 V",
+     "tablo": {
+      "debi_m3h": {
+       "eski": null,
+       "yeni": 370,
+       "kaynak": {
+        "belge": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+        "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
+        "sayfa": 30,
+        "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480 290 370 500 590 80.6 102.8 138.9 163.9",
+        "gerekce": "Güncel baskıda (193047 s.34, sayfa görüntüsünden doğrulandı) debi sütunu 500/370/290/590, devir sütunu 2125/1595/1260/2480 sırasıyla basılmış: güncel baskıda sütun sırası basım hatasıdır. Aynı satırda güç (11/17/34/55 W), akım (0,10/0,16/0,30/0,50 A), basınç (83,4/135,3/222,6/433,5 Pa) artan sırada; 4 V kademesinde 500 m³/h ve 2125 dk⁻¹ imkânsız (en düşük güç ve basınçla çelişir). Eski baskının tablosu (191875 s.30) debi ve devri artan sırada verir (290/370/500/590; 1260/1595/2125/2480); iki baskının grafiği de artan sırada (191875 s.32 uçları 289,9/369,9/499,9/589,7 m³/h; 193047 s.36 grafiği 17159 ile aynı olup bu model için kullanılmadı). Aynı sayılar artan sırada yazılır."
+       }
+      },
+      "devir_dk": {
+       "eski": null,
+       "yeni": 1595,
+       "kaynak": {
+        "belge": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+        "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
+        "sayfa": 30,
+        "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480",
+        "gerekce": "Güncel baskıda (193047 s.34) devir sütununun sırası basım hatasıdır (2125/1595/1260/2480); güç, akım ve basınç artan sırada, eski baskı (191875 s.30) ve iki baskının grafiği artan sırada: 1260/1595/2125/2480 dk⁻¹ yazılır."
+       }
+      }
+     },
+     "egri": {
+      "islem": "doldur",
+      "sinama": "gecti",
+      "pq": [
+       [
+        0,
+        134.2
+       ],
+       [
+        24.7,
+        120.8
+       ],
+       [
+        49.3,
+        109.7
+       ],
+       [
+        74,
+        98
+       ],
+       [
+        98.6,
+        87.1
+       ],
+       [
+        123.3,
+        79.1
+       ],
+       [
+        148,
+        75.2
+       ],
+       [
+        172.6,
+        74.4
+       ],
+       [
+        197.3,
+        71.4
+       ],
+       [
+        221.9,
+        66.3
+       ],
+       [
+        246.6,
+        59.6
+       ],
+       [
+        271.3,
+        50.4
+       ],
+       [
+        295.9,
+        41.9
+       ],
+       [
+        320.6,
+        30.3
+       ],
+       [
+        345.2,
+        17.8
+       ],
+       [
+        369.9,
+        0
+       ]
+      ],
+      "tablo_debi_m3h": 370,
+      "tablo_basinc_pa": 135.3
+     }
+    },
+    "3": {
+     "etiket_tr": "8 V",
+     "tablo": {
+      "debi_m3h": {
+       "eski": null,
+       "yeni": 500,
+       "kaynak": {
+        "belge": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+        "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
+        "sayfa": 30,
+        "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480 290 370 500 590 80.6 102.8 138.9 163.9",
+        "gerekce": "Güncel baskıda (193047 s.34, sayfa görüntüsünden doğrulandı) debi sütunu 500/370/290/590, devir sütunu 2125/1595/1260/2480 sırasıyla basılmış: güncel baskıda sütun sırası basım hatasıdır. Aynı satırda güç (11/17/34/55 W), akım (0,10/0,16/0,30/0,50 A), basınç (83,4/135,3/222,6/433,5 Pa) artan sırada; 4 V kademesinde 500 m³/h ve 2125 dk⁻¹ imkânsız (en düşük güç ve basınçla çelişir). Eski baskının tablosu (191875 s.30) debi ve devri artan sırada verir (290/370/500/590; 1260/1595/2125/2480); iki baskının grafiği de artan sırada (191875 s.32 uçları 289,9/369,9/499,9/589,7 m³/h; 193047 s.36 grafiği 17159 ile aynı olup bu model için kullanılmadı). Aynı sayılar artan sırada yazılır."
+       }
+      },
+      "devir_dk": {
+       "eski": null,
+       "yeni": 2125,
+       "kaynak": {
+        "belge": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+        "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
+        "sayfa": 30,
+        "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480",
+        "gerekce": "Güncel baskıda (193047 s.34) devir sütununun sırası basım hatasıdır (2125/1595/1260/2480); güç, akım ve basınç artan sırada, eski baskı (191875 s.30) ve iki baskının grafiği artan sırada: 1260/1595/2125/2480 dk⁻¹ yazılır."
+       }
+      }
+     },
+     "egri": {
+      "islem": "doldur",
+      "sinama": "gecti",
+      "pq": [
+       [
+        0,
+        220.7
+       ],
+       [
+        33.3,
+        196.6
+       ],
+       [
+        66.7,
+        175.6
+       ],
+       [
+        100,
+        158.5
+       ],
+       [
+        133.3,
+        140.6
+       ],
+       [
+        166.6,
+        128.4
+       ],
+       [
+        200,
+        126.7
+       ],
+       [
+        233.3,
+        128
+       ],
+       [
+        266.6,
+        123.9
+       ],
+       [
+        299.9,
+        114.5
+       ],
+       [
+        333.3,
+        102.4
+       ],
+       [
+        366.6,
+        86.6
+       ],
+       [
+        399.9,
+        71.6
+       ],
+       [
+        433.2,
+        51.8
+       ],
+       [
+        466.6,
+        26.5
+       ],
+       [
+        499.9,
+        0
+       ]
+      ],
+      "tablo_debi_m3h": 500,
+      "tablo_basinc_pa": 222.6
+     }
+    },
+    "4": {
+     "etiket_tr": "10 V",
+     "tablo": {
+      "debi_m3h": {
+       "eski": null,
+       "yeni": 590,
+       "kaynak": {
+        "belge": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+        "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
+        "sayfa": 30,
+        "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480 290 370 500 590 80.6 102.8 138.9 163.9",
+        "gerekce": "Güncel baskıda (193047 s.34, sayfa görüntüsünden doğrulandı) debi sütunu 500/370/290/590, devir sütunu 2125/1595/1260/2480 sırasıyla basılmış: güncel baskıda sütun sırası basım hatasıdır. Aynı satırda güç (11/17/34/55 W), akım (0,10/0,16/0,30/0,50 A), basınç (83,4/135,3/222,6/433,5 Pa) artan sırada; 4 V kademesinde 500 m³/h ve 2125 dk⁻¹ imkânsız (en düşük güç ve basınçla çelişir). Eski baskının tablosu (191875 s.30) debi ve devri artan sırada verir (290/370/500/590; 1260/1595/2125/2480); iki baskının grafiği de artan sırada (191875 s.32 uçları 289,9/369,9/499,9/589,7 m³/h; 193047 s.36 grafiği 17159 ile aynı olup bu model için kullanılmadı). Aynı sayılar artan sırada yazılır."
+       }
+      },
+      "devir_dk": {
+       "eski": null,
+       "yeni": 2480,
+       "kaynak": {
+        "belge": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+        "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
+        "sayfa": 30,
+        "alinti": "LINEO 150 ES 17179 220 - 240 11 17 34 55 0.10 0.16 0.30 0.50 1260 1595 2125 2480",
+        "gerekce": "Güncel baskıda (193047 s.34) devir sütununun sırası basım hatasıdır (2125/1595/1260/2480); güç, akım ve basınç artan sırada, eski baskı (191875 s.30) ve iki baskının grafiği artan sırada: 1260/1595/2125/2480 dk⁻¹ yazılır."
+       }
+      }
+     },
+     "egri": {
+      "islem": "doldur",
+      "sinama": "gecti",
+      "pq": [
+       [
+        0,
+        432.9
+       ],
+       [
+        39.3,
+        397.8
+       ],
+       [
+        78.6,
+        372.6
+       ],
+       [
+        117.9,
+        339.1
+       ],
+       [
+        157.3,
+        299.7
+       ],
+       [
+        196.6,
+        257.8
+       ],
+       [
+        235.9,
+        230.2
+       ],
+       [
+        275.2,
+        213.3
+       ],
+       [
+        314.5,
+        201.4
+       ],
+       [
+        353.8,
+        175.1
+       ],
+       [
+        393.1,
+        150
+       ],
+       [
+        432.4,
+        126.4
+       ],
+       [
+        471.8,
+        104.4
+       ],
+       [
+        511.1,
+        76.9
+       ],
+       [
+        550.4,
+        42.8
+       ],
+       [
+        589.7,
+        0
+       ]
+      ],
+      "tablo_debi_m3h": 590,
+      "tablo_basinc_pa": 433.5
+     }
+    }
+   }
+  },
+  "VRT-17183": {
+   "kaynak": "lineo-es-191875-s32",
+   "kademeler": {
+    "1": {
+     "etiket_tr": "4 V",
+     "tablo": {
+      "basinc_pa": {
+       "eski": null,
+       "yeni": 88.3,
+       "kaynak": {
+        "belge": "Doc_Pubblicita_Lineo_Range_193047.pdf",
+        "pdf_hash": "0ab5054fcaefa15c73dbe9b15b8fbf53095585a1943c79350b85d814c25aca74",
+        "sayfa": 34,
+        "alinti": "LINEO 160 ES 17183 ... 83.3 106.9 141.7 175 9 14.8 23.5 47.2 9 145.1 230.5 462.9",
+        "gerekce": "Basınç (Pa) sütununda 4 V hücresi \"9\" basılmış (mmH2O sütununun tekrarı); 9 mmH2O × 9,80665 = 88,3 Pa; diğer üç hücre aynı oranda mmH2O ile tutuyor (14,8 → 145,1)."
+       }
+      }
+     },
+     "egri": {
+      "islem": "doldur",
+      "sinama": "gecti",
+      "pq": [
+       [
+        0,
+        86.8
+       ],
+       [
+        19.9,
+        77.2
+       ],
+       [
+        39.9,
+        70.8
+       ],
+       [
+        59.8,
+        65.3
+       ],
+       [
+        79.8,
+        60.3
+       ],
+       [
+        99.7,
+        55.4
+       ],
+       [
+        119.6,
+        50.9
+       ],
+       [
+        139.6,
+        50.3
+       ],
+       [
+        159.5,
+        49
+       ],
+       [
+        179.5,
+        47.1
+       ],
+       [
+        199.4,
+        42.8
+       ],
+       [
+        219.3,
+        36.9
+       ],
+       [
+        239.3,
+        30.9
+       ],
+       [
+        259.2,
+        21.9
+       ],
+       [
+        279.2,
+        12.4
+       ],
+       [
+        299.1,
+        0
+       ]
+      ],
+      "tablo_debi_m3h": 300,
+      "tablo_basinc_pa": 88.3
+     }
+    },
+    "2": {
+     "etiket_tr": "6 V",
+     "egri": {
+      "islem": "doldur",
+      "sinama": "gecti",
+      "pq": [
+       [
+        0,
+        143.8
+       ],
+       [
+        25.7,
+        128.1
+       ],
+       [
+        51.3,
+        116.4
+       ],
+       [
+        77,
+        108.1
+       ],
+       [
+        102.7,
+        99
+       ],
+       [
+        128.3,
+        88.6
+       ],
+       [
+        154,
+        84.8
+       ],
+       [
+        179.7,
+        83.6
+       ],
+       [
+        205.3,
+        79.8
+       ],
+       [
+        231,
+        73.9
+       ],
+       [
+        256.7,
+        66.9
+       ],
+       [
+        282.3,
+        57.6
+       ],
+       [
+        308,
+        46.2
+       ],
+       [
+        333.7,
+        31.5
+       ],
+       [
+        359.3,
+        16.6
+       ],
+       [
+        385,
+        0
+       ]
+      ],
+      "tablo_debi_m3h": 385,
+      "tablo_basinc_pa": 145.1
+     }
+    },
+    "3": {
+     "etiket_tr": "8 V",
+     "egri": {
+      "islem": "doldur",
+      "sinama": "gecti",
+      "pq": [
+       [
+        0,
+        228.9
+       ],
+       [
+        34,
+        204.8
+       ],
+       [
+        68,
+        186.3
+       ],
+       [
+        102,
+        170.4
+       ],
+       [
+        136,
+        156.3
+       ],
+       [
+        170,
+        143.1
+       ],
+       [
+        204,
+        140.6
+       ],
+       [
+        238,
+        140.6
+       ],
+       [
+        271.9,
+        134.6
+       ],
+       [
+        305.9,
+        125.7
+       ],
+       [
+        339.9,
+        113.5
+       ],
+       [
+        373.9,
+        96.3
+       ],
+       [
+        407.9,
+        78
+       ],
+       [
+        441.9,
+        53.7
+       ],
+       [
+        475.9,
+        27
+       ],
+       [
+        509.9,
+        0
+       ]
+      ],
+      "tablo_debi_m3h": 510,
+      "tablo_basinc_pa": 230.5
+     }
+    }
+   }
+  }
+ }
+}

@@ -37,12 +37,38 @@ describe('destek sayfası', () => {
     expect(within(konu).getAllByRole('radio')).toHaveLength(4)
     expect(screen.getByLabelText(/Sorunuz/)).toBeTruthy()
     expect(screen.getByLabelText(/E-posta/)).toBeTruthy()
+    // DS-30 (kabul turu D): bağlantı sayfa içi katman açar; adres yalnız yedek (adresi kopyalayan, betik kapalı olan).
     expect(screen.getByRole('link', { name: 'KVKK aydınlatma metnini' }).getAttribute('href')).toBe('/tr/yasal/kvkk')
     expect(screen.getByRole('button', { name: 'Destek iste' })).toBeTruthy()
-    // Kaynaksız ve henüz doğru olmayan cümleler yazılmaz.
-    expect(screen.queryByText(/kendiliğinden eklenir/)).toBeNull()
+    // URN-352 A14: giriş cümlesi H1 altında (prototip PageTitle alt metni); bağlam yokken "Soruya eklenecek" kutusu çizilmez (destek-baglam.test.tsx).
+    expect(screen.getByText(/kendiliğinden eklenir/)).toBeTruthy()
+    expect(document.querySelector('[data-destek="baglam"]')).toBeNull()
+    // Kaynaksız cümle yazılmaz.
     expect(screen.queryByText(/Aynı gün dönüyoruz/)).toBeNull()
     expect(document.querySelector('button[type="submit"]')).toBeNull()
+  })
+
+  it('DS-30: KVKK bağlantısı sayfa içi katman açar, kutuyu işaretlemez, yeni sekme açmaz; ✕ kapatır', async () => {
+    render(await Sayfa(ozellik('tr')))
+    const baglanti = screen.getByRole('link', { name: 'KVKK aydınlatma metnini' })
+    expect(baglanti.getAttribute('target')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(baglanti)
+    const katman = screen.getByRole('dialog')
+    expect(within(katman).getByText('KVKK aydınlatma metni')).toBeTruthy()
+    expect(katman.querySelector('[data-destek="kvkk-katman"]')?.textContent?.length ?? 0).toBeGreaterThan(40)
+    const kutu = screen.getByRole('checkbox', { name: /KVKK aydınlatma metnini/ })
+    expect(kutu.getAttribute('aria-checked') ?? (kutu as HTMLInputElement).checked.toString()).toMatch(/false/)
+    fireEvent.click(within(katman).getByRole('button', { name: 'Kapat' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('DS-30: Ctrl/Cmd ile tık tarayıcıya kalır, katman açılmaz (yasal sayfa yeni sekmede)', async () => {
+    render(await Sayfa(ozellik('tr')))
+    const baglanti = screen.getByRole('link', { name: 'KVKK aydınlatma metnini' })
+    fireEvent.click(baglanti, { ctrlKey: true })
+    fireEvent.click(baglanti, { metaKey: true })
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('konu değişince ek alanlar ve soru yer tutucusu değişir', async () => {
@@ -56,12 +82,16 @@ describe('destek sayfası', () => {
     expect(screen.queryByLabelText(/Seri no/)).toBeNull()
   })
 
-  it('sağ kolon: kısa yollar gerçek bağlantı; numara yoksa acil kart çizilmez', async () => {
+  it('sağ kolon: kısa yollar gerçek bağlantı; numara yoksa acil kart "—" ile çizilir (DS-36/37/38), Beni arayın görünür', async () => {
     render(await Sayfa(ozellik('tr')))
     const kisa = document.querySelector('[data-destek="kisa"]') as HTMLElement
     const adresler = within(kisa).getAllByRole('link').map((a) => a.getAttribute('href'))
     expect(adresler).toEqual(['/tr/destek#sss', '/tr/belgeler', '/tr/yasal/garanti', '/tr/yasal/teslimat'])
-    expect(document.querySelector('[data-destek="acil"]')).toBeNull()
+    const acil = document.querySelector('[data-destek="acil"]') as HTMLElement
+    expect(acil).not.toBeNull()
+    expect(within(acil).queryByRole('link', { name: 'WhatsApp' })).toBeNull()
+    expect(within(acil).getByText('—')).toBeTruthy()
+    expect(within(acil).getByRole('button', { name: 'Beni arayın' })).toBeTruthy()
   })
 
   it('numara tanımlıysa acil kartta WhatsApp bağlantısı (yeni sekme, noopener)', async () => {
@@ -78,13 +108,13 @@ describe('destek sayfası', () => {
     render(await Sayfa(ozellik('en')))
     expect(screen.getByRole('heading', { level: 1, name: 'Technical support' })).toBeTruthy()
     const kisa = document.querySelector('[data-destek="kisa"]') as HTMLElement
-    expect(within(kisa).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/en/support#sss', '/en/documents', '/en/legal/warranty', '/en/legal/delivery'])
+    expect(within(kisa).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/en/support#faq', '/en/documents', '/en/legal/warranty', '/en/legal/delivery'])
     expect(screen.getByRole('link', { name: /KVKK|privacy|Privacy/i }).getAttribute('href')).toBe('/en/legal/privacy-notice')
   })
 
   it('üst veri ve statik üretim', async () => {
     const tr = await generateMetadata(ozellik('tr'))
-    expect(tr.alternates?.languages).toEqual({ tr: '/tr/destek', en: '/en/support' })
+    expect(tr.alternates?.languages).toEqual({ tr: '/tr/destek', en: '/en/support', 'x-default': '/tr/destek' })
     expect((await generateMetadata(ozellik('en'))).alternates?.canonical).toBe('/en/support')
     expect(await generateStaticParams({ params: { lang: 'tr' } })).toContainEqual({ bolum: 'destek' })
   })

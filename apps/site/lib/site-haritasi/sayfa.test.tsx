@@ -96,7 +96,7 @@ describe('site haritası sayfası', () => {
   it('üst veri: başlık sözlükten, canonical ve hreflang rota tablosundan', async () => {
     expect(await generateMetadata(ozellik('en'))).toEqual({
       title: 'Site map',
-      alternates: { canonical: '/en/sitemap', languages: { tr: '/tr/site-haritasi', en: '/en/sitemap' } },
+      alternates: { canonical: '/en/sitemap', languages: { tr: '/tr/site-haritasi', en: '/en/sitemap', 'x-default': '/tr/site-haritasi' } },
     })
   })
 
