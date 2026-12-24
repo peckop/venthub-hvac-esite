@@ -1,6 +1,6 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
-import { dilAdi, urunlerAdresi } from '@/lib/katalog/sayfa/icerik'
+import { dilAdi, seriGorunenAdi, urunlerAdresi } from '@/lib/katalog/sayfa/icerik'
 import { rotaAdresi, type RotaTuru } from '@/lib/rota'
 import type { SiteHaritasiSerisi } from './veri'
 
@@ -91,7 +91,7 @@ function seriHaritasi(seriler: readonly SiteHaritasiSerisi[], dil: Dil): Map<str
   const harita = new Map<string, HaritaBaglantisi[]>()
   for (const s of seriler) {
     if (s.katalog_model.length === 0) continue
-    const ad = dilAdi(s.kisa_ad_tr, s.kisa_ad_en, dil) ?? dilAdi(s.ad_tr, s.ad_en, dil)
+    const ad = seriGorunenAdi(s, s.kisa_ad_kayit, dil)
     if (ad === null) continue
     const bag = baglanti(s.id, ad, urunlerAdresi(dil, dil === 'tr' ? s.slug_tr : s.slug_en, ['aile']))
     const liste = harita.get(s.kategori_id)
