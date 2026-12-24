@@ -2203,6 +2203,7 @@ export type Database = {
           kisa_aciklama_tr: string | null
           kontrol: string | null
           model_kodu: string | null
+          sira: number | null
           sku: string
           slug_en: string | null
           slug_tr: string
@@ -2230,6 +2231,7 @@ export type Database = {
           kisa_aciklama_tr?: string | null
           kontrol?: string | null
           model_kodu?: string | null
+          sira?: number | null
           sku: string
           slug_en?: string | null
           slug_tr: string
@@ -2256,6 +2258,7 @@ export type Database = {
           kisa_aciklama_tr?: string | null
           kontrol?: string | null
           model_kodu?: string | null
+          sira?: number | null
           sku?: string
           slug_en?: string | null
           slug_tr?: string
@@ -2850,6 +2853,51 @@ export type Database = {
           },
           {
             foreignKeyName: "katalog_ust_aile_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kullanici_riza: {
+        Row: {
+          geri_alindi_at: string | null
+          id: number
+          kaynak: string
+          metin_hash: string | null
+          metin_surumu: string | null
+          tenant_id: string
+          tur: string
+          user_id: string
+          verildi_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          geri_alindi_at?: string | null
+          id?: never
+          kaynak: string
+          metin_hash?: string | null
+          metin_surumu?: string | null
+          tenant_id?: string
+          tur: string
+          user_id: string
+          verildi_at?: string | null
+        }
+        Update: {
+          geri_alindi_at?: string | null
+          id?: never
+          kaynak?: string
+          metin_hash?: string | null
+          metin_surumu?: string | null
+          tenant_id?: string
+          tur?: string
+          user_id?: string
+          verildi_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kullanici_riza_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -4896,6 +4944,11 @@ export type Database = {
           kvkk_onay_zamani: string
           montaj: string | null
           muadil: string | null
+          pazarlama_izni: boolean
+          pazarlama_izni_at: string | null
+          pazarlama_izni_dil: string | null
+          pazarlama_izni_geri_alindi_at: string | null
+          pazarlama_izni_metin_surumu: string | null
           proje_adi: string | null
           proje_durumu: string | null
           red_nedeni: string | null
@@ -4930,6 +4983,11 @@ export type Database = {
           kvkk_onay_zamani: string
           montaj?: string | null
           muadil?: string | null
+          pazarlama_izni?: boolean
+          pazarlama_izni_at?: string | null
+          pazarlama_izni_dil?: string | null
+          pazarlama_izni_geri_alindi_at?: string | null
+          pazarlama_izni_metin_surumu?: string | null
           proje_adi?: string | null
           proje_durumu?: string | null
           red_nedeni?: string | null
@@ -4963,6 +5021,11 @@ export type Database = {
           kvkk_onay_zamani?: string
           montaj?: string | null
           muadil?: string | null
+          pazarlama_izni?: boolean
+          pazarlama_izni_at?: string | null
+          pazarlama_izni_dil?: string | null
+          pazarlama_izni_geri_alindi_at?: string | null
+          pazarlama_izni_metin_surumu?: string | null
           proje_adi?: string | null
           proje_durumu?: string | null
           red_nedeni?: string | null
@@ -4981,6 +5044,84 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "satis_talep_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      satis_talep_imha_gunlugu: {
+        Row: {
+          id: string
+          kalan: number
+          kosum_id: string
+          kosum_zamani: string
+          parti_sayisi: number
+          silinen: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          kalan?: number
+          kosum_id: string
+          kosum_zamani?: string
+          parti_sayisi?: number
+          silinen?: number
+          tenant_id: string
+        }
+        Update: {
+          id?: string
+          kalan?: number
+          kosum_id?: string
+          kosum_zamani?: string
+          parti_sayisi?: number
+          silinen?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "satis_talep_imha_gunlugu_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      satis_talep_silme_gunlugu: {
+        Row: {
+          basvuru_id: string | null
+          eslesme_turu: string
+          id: string
+          silinen: number
+          tenant_id: string
+          yapan: string | null
+          zaman: string
+        }
+        ComputedFields: never
+        Insert: {
+          basvuru_id?: string | null
+          eslesme_turu: string
+          id?: string
+          silinen?: number
+          tenant_id: string
+          yapan?: string | null
+          zaman?: string
+        }
+        Update: {
+          basvuru_id?: string | null
+          eslesme_turu?: string
+          id?: string
+          silinen?: number
+          tenant_id?: string
+          yapan?: string | null
+          zaman?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "satis_talep_silme_gunlugu_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -5718,12 +5859,12 @@ export type Database = {
       }
       user_invoice_profiles: {
         Row: {
-          address_line: string
-          city: string
+          address_line: string | null
+          city: string | null
           company_name: string | null
           country: string
           created_at: string
-          district: string
+          district: string | null
           first_name: string | null
           id: string
           is_default: boolean
@@ -5738,12 +5879,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          address_line: string
-          city: string
+          address_line: string | null
+          city: string | null
           company_name?: string | null
           country?: string
           created_at?: string
-          district: string
+          district: string | null
           first_name?: string | null
           id?: string
           is_default?: boolean
@@ -5757,12 +5898,12 @@ export type Database = {
           user_id: string
         }
         Update: {
-          address_line?: string
-          city?: string
+          address_line?: string | null
+          city?: string | null
           company_name?: string | null
           country?: string
           created_at?: string
-          district?: string
+          district?: string | null
           first_name?: string | null
           id?: string
           is_default?: boolean
@@ -7787,6 +7928,10 @@ export type Database = {
           modul: string
         }[]
       }
+      firma_ayar_bicim_gecerli: {
+        Args: { p_alan: string; p_deger: Json }
+        Returns: boolean
+      }
       fn_admin_get_orders: {
         Args: {
           p_conv?: string
@@ -8074,7 +8219,62 @@ export type Database = {
             Args: { p_batch_id: string; p_max_minutes?: number }
             Returns: number
           }
+      riza_durumum: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          kaynak: string
+          metin_surumu: string
+          tur: string
+          verildi: boolean
+          zaman: string
+        }[]
+      }
+      riza_geri_al: {
+        Args: { p_tur: string }
+        Returns: {
+          kaynak: string
+          metin_surumu: string
+          tur: string
+          verildi: boolean
+          zaman: string
+        }[]
+      }
+      riza_ver: {
+        Args: {
+          p_kaynak: string
+          p_metin_hash: string
+          p_metin_surumu: string
+          p_tur: string
+        }
+        Returns: {
+          kaynak: string
+          metin_surumu: string
+          tur: string
+          verildi: boolean
+          zaman: string
+        }[]
+      }
       satis_kipi_oku: { Args: Record<PropertyKey, never>; Returns: Json }
+      satis_talep_imha: {
+        Args: {
+          p_azami_parti?: number
+          p_butce_sn?: number
+          p_parti?: number
+        }
+        Returns: Json
+      }
+      satis_talep_sil_iletisim: {
+        Args: {
+          p_basvuru_id?: string
+          p_beklenen?: number
+          p_eposta?: string
+          p_silme?: boolean
+          p_telefon?: string
+          p_tenant_id: string
+          p_yapan?: string
+        }
+        Returns: Json
+      }
       set_stock:
         | {
             Args: { p_new_qty: number; p_product_id: string; p_reason: string }

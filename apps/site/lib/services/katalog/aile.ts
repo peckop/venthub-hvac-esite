@@ -81,7 +81,7 @@ function turAnahtari(tur: number | null | undefined): number {
  *
  * SERİLER (URN-244, menünün "Kategoriler" seri kademesi): AYNI sorgudan her kategorinin kendi yayındaki ve modeli olan serileri de gelir (kimlik, kod, iki dilin ad ve
  * kısa adı, iki dilin slug'ı, ham kapak, model sayısı), tür sayfasındaki sırayla (`turSirasiylaDiz`). Yeni sorgu ve yeni kolon izni yok: hepsi `AILE_KOLONLARI`
- * içindeki kolonlardır; ağır `seri_kaydi` (kısa ad yedeği) ve marka adı (ayrı tablo) menü okumasına ALINMAZ. Dil seçimi ve adres kurucudadır (`lib/katalog/menu`).
+ * içindeki kolonlardır, bir istisna: `seri_kaydi->kisaAd` JSON yolu (yalnız kısa ad, ağır kayıt değil; seri sayfasıyla aynı ad çözücüsü için). Marka adı (ayrı tablo) menü okumasına ALINMAZ. Dil seçimi ve adres kurucudadır (`lib/katalog/menu`).
  *
  * TAZELEME: kapak seçimi serinin `sira`, `tur_sira` (KTL-225, URN-337: tür sayfasındaki sıra; 0 = sıra verilmemiş, sonda) ve `kod` değerine bağlıdır;
  * `esleme.ts` `MENU_AILE_ALANLARI` bu alanları da içerir (ALT-327, #3061), yani yalnız sırası değişen seri de `liste(menu)`yu tazeler.
@@ -121,6 +121,7 @@ export async function kategoriModelSayilari(supabase: SupabaseClient<Database>):
             ad_en: aile.ad_en,
             kisa_ad_tr: aile.kisa_ad_tr,
             kisa_ad_en: aile.kisa_ad_en,
+            kisa_ad_kayit: aile.kisa_ad_kayit,
             slug_tr: aile.slug_tr,
             slug_en: aile.slug_en,
             kapak_gorsel_yol: aile.kapak_gorsel_yol,

@@ -43,8 +43,6 @@ describe('destek sayfası', () => {
     // URN-352 A14: giriş cümlesi H1 altında (prototip PageTitle alt metni); bağlam yokken "Soruya eklenecek" kutusu çizilmez (destek-baglam.test.tsx).
     expect(screen.getByText(/kendiliğinden eklenir/)).toBeTruthy()
     expect(document.querySelector('[data-destek="baglam"]')).toBeNull()
-    // Kaynaksız cümle yazılmaz.
-    expect(screen.queryByText(/Aynı gün dönüyoruz/)).toBeNull()
     expect(document.querySelector('button[type="submit"]')).toBeNull()
   })
 
@@ -91,6 +89,7 @@ describe('destek sayfası', () => {
     expect(acil).not.toBeNull()
     expect(within(acil).queryByRole('link', { name: 'WhatsApp' })).toBeNull()
     expect(within(acil).getByText('—')).toBeTruthy()
+    expect(within(acil).getByText("Aynı gün dönüyoruz. Acil işlerde WhatsApp'tan hemen yanıt.")).toBeTruthy() // URN-362: prototipteki süre cümlesi
     expect(within(acil).getByRole('button', { name: 'Beni arayın' })).toBeTruthy()
   })
 

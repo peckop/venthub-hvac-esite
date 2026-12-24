@@ -89,6 +89,21 @@ const CANLI_ILGILI_YOLLAR = Object.freeze([
   '.github/workflows/e2e-smoke.yml',
   'scripts/ci/canli-db-gerekli-mi.cjs',
 ])
+/**
+ * ALT-416 (OPS-889): E2E Smoke için PR'da DAHA DAR kapsam (`KAPSAM=e2e` ve olay `pull_request`). E2E Smoke eski sitenin derlemesini ve duman testini
+ * CANLI veritabanına karşı koşturur; migration, veri paketi ve kapı betikleri eski sitenin kodunu DEĞİŞTİRMEZ, PR'da koşması canlıya bilgi katmadan
+ * yük bindirir (24 Aralık: GitHub koşucularından ~12,9 bin okuma, bunun yarısı bu derleme). Bu yollar E2E için PR'da ilgili SAYILMAZ; DB Advisor için
+ * (KAPSAM verilmez) AYNEN ilgilidir. Master itmesi (push), zamanlı ve elle koşu bu daralmadan ETKİLENMEZ: tam liste/tam koşu.
+ * Çıkarılan her girdi CANLI_ILGILI_YOLLAR'ın üyesidir (test denetler); eski site koduna etkili yollar (src/, tip dosyası, e2e/, playwright, iş akışı, bu betik) listede KALIR.
+ */
+const E2E_PR_DISI_YOLLAR = Object.freeze([
+  'supabase/',
+  'scripts/db/',
+  'scripts/katalog/katalog-sayim.mjs',
+  '.github/ci-bagimliliklari/',
+  'docs/anon-yazma-politika-ilani.json',
+  '.github/workflows/db-advisor.yml',
+])
 /** Atlamanın geçerli olduğu olaylar; bunların dışındaki her olayda kapılar koşar. */
 const SURZULEN_OLAYLAR = Object.freeze(['pull_request', 'push'])
 const DOSYA_SINIRI = 2000
@@ -96,7 +111,7 @@ const EN_UZUN_YOL = 1024
 const GIT_ARGUMANLARI = Object.freeze(['diff', '--name-only', '-z', '--no-renames', 'HEAD^1', 'HEAD'])
 
 /** SAF: yol canlıyı ilgilendirir mi? Kuşkulu her yol true (kapılar koşar). */
-function yolCanliyiIlgilendirir(yol) {
+function yolCanliyiIlgilendirir(yol, kapsam) {
   if (typeof yol !== 'string' || yol.length === 0 || yol.length > EN_UZUN_YOL) return true
   // NUL, C0, DEL, C1, satır/paragraf ayracı, ters bölü, baştaki `/`, Windows sürücüsü: hepsi şüpheli.
   // eslint-disable-next-line no-control-regex
@@ -106,17 +121,22 @@ function yolCanliyiIlgilendirir(yol) {
   if (parcalar.some((p) => p === '..' || p === '.' || p === '')) return true
   // rls-role-coverage yönetim yüzeylerini YEREL tarar: `src/app/**/admin/**` da bu işin girdisidir (denetçi bulgusu, #3163).
   if (yol.startsWith('src/app/') && yol.includes('/admin/')) return true
-  return CANLI_ILGILI_YOLLAR.some((girdi) => (girdi.endsWith('/') ? yol.startsWith(girdi) : yol === girdi))
+  const esles = (girdi) => (girdi.endsWith('/') ? yol.startsWith(girdi) : yol === girdi)
+  // ALT-416: yalnız `kapsam === 'e2e'` (tam eşitlik) E2E'nin PR'da dışında bıraktığı yolları çıkarır; başka her değer tam listedir.
+  if (kapsam === 'e2e' && E2E_PR_DISI_YOLLAR.some(esles)) return false
+  return CANLI_ILGILI_YOLLAR.some(esles)
 }
 
 /** SAF karar. */
-function karar({ olay, dosyalar, itmeTekCommit }) {
+function karar({ olay, dosyalar, itmeTekCommit, kapsam }) {
   if (!SURZULEN_OLAYLAR.includes(olay)) return { atla: false, neden: `olay ${String(olay)}: kapılar koşar (zamanlı/elle/bilinmeyen)` }
   // Master itmesinde fark yalnız SON commit'i görür: itme tek commit değilse (ya da önceki bilinmiyorsa) süzgeç YOK, kapılar koşar.
   if (olay === 'push' && itmeTekCommit !== true) return { atla: false, neden: 'itme tek commit değil ya da önceki commit doğrulanamadı: kapılar koşar' }
   if (!Array.isArray(dosyalar) || dosyalar.length === 0) return { atla: false, neden: 'değişen dosya listesi boş ya da okunamadı: kapılar koşar' }
   if (dosyalar.length >= DOSYA_SINIRI) return { atla: false, neden: `${dosyalar.length} dosya (sınır ${DOSYA_SINIRI}): kapılar koşar` }
-  const ilgili = dosyalar.filter((d) => yolCanliyiIlgilendirir(d))
+  // Daralma YALNIZ pull_request'te geçerlidir: master itmesi, zamanlı ve elle koşu tam listeyle karar verir.
+  const dar = olay === 'pull_request' && kapsam === 'e2e' ? 'e2e' : undefined
+  const ilgili = dosyalar.filter((d) => yolCanliyiIlgilendirir(d, dar))
   if (ilgili.length > 0) return { atla: false, neden: `${ilgili.length} dosya canlıyı ilgilendiriyor (migration, edge fonksiyonu, kapı betiği ya da kapının kendisi): kapılar koşar` }
   return { atla: true, neden: `${dosyalar.length} dosyanın hiçbiri canlıyı ilgilendirmiyor: bu koşuda canlı veritabanı OKUNMAZ (günlük zamanlı koşu denetler)` }
 }
@@ -131,7 +151,7 @@ function calistir(ortam = process.env) {
       const ust = childProcess.execFileSync('git', ['rev-parse', 'HEAD^1'], { encoding: 'utf8', timeout: 30000 }).trim()
       itmeTekCommit = /^[0-9a-f]{40}$/.test(ust) && ust === String(ortam.ITME_ONCESI || '').trim()
     }
-    sonuc = karar({ olay: ortam.GITHUB_EVENT_NAME, dosyalar: cikti.split('\0').filter(Boolean), itmeTekCommit })
+    sonuc = karar({ olay: ortam.GITHUB_EVENT_NAME, dosyalar: cikti.split('\0').filter(Boolean), itmeTekCommit, kapsam: ortam.KAPSAM })
   } catch (e) {
     sonuc = { atla: false, neden: 'git farkı okunamadı: kapılar koşar' }
   }
@@ -147,4 +167,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { CANLI_ILGILI_YOLLAR, SURZULEN_OLAYLAR, GIT_ARGUMANLARI, karar, yolCanliyiIlgilendirir, calistir }
+module.exports = { CANLI_ILGILI_YOLLAR, E2E_PR_DISI_YOLLAR, SURZULEN_OLAYLAR, GIT_ARGUMANLARI, karar, yolCanliyiIlgilendirir, calistir }

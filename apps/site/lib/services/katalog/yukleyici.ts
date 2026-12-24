@@ -59,6 +59,7 @@ import {
   type KatalogYasalOzet,
 } from './index'
 import { katalogOnbellegi, sayfaAdresi } from './onbellek'
+import { EGRI_KADEME_KOLONLARI, SES_KADEME_KOLONLARI, type KatalogModelKademe } from './tipler'
 import { bugunTarihi, isoTarihGecerliMi, yasalKoduGecerliMi } from './yasal'
 
 /**
@@ -409,6 +410,43 @@ async function kademeleriOku(supabase: SupabaseClient<Database>, modelId: string
   return derlemeAsamasi() ? ((await derlemeKademeleri.al(supabase)).get(modelId) ?? []) : modelKademeleri(supabase, modelId)
 }
 
+/**
+ * Seri sayfasının ses tablosu için kademe okuması (ALT-364): derlemede `seriSesKademeleri` serinin her sayfası için ayrı sorgu atıyordu (derleme başına ~200 istek);
+ * derlemede model kademeleri zaten TEK toplu haritada (`derlemeKademeleri`) olduğundan seri okuması o haritadan süzülür, ek istek atmaz. Sonuç çalışma anı sorgusuyla
+ * AYNI: yalnız `ses_lp_dba` dolu satırlar, yalnız SES_KADEME_KOLONLARI alanları, `(model_id, kademe_no)` sırası. Boş kimlik listesi okuma yapmaz. Çalışma anı değişmez.
+ */
+async function seriSesKademeleriOku(supabase: SupabaseClient<Database>, sirali: readonly string[]) {
+  if (!derlemeAsamasi()) return seriSesKademeleri(supabase, sirali)
+  if (sirali.length === 0) return []
+  const harita = await derlemeKademeleri.al(supabase)
+  return seriKademeleriSuz(harita, sirali, (k) => k.ses_lp_dba !== null, SES_KADEME_KOLONLARI)
+}
+
+/** Seri sayfasının "Fan performansı" için kademe okuması (ALT-364): `seriSesKademeleriOku` ile aynı kalıp; yalnız `egri_pq` dolu satırlar, EGRI_KADEME_KOLONLARI alanları. */
+async function seriEgriKademeleriOku(supabase: SupabaseClient<Database>, sirali: readonly string[]) {
+  if (!derlemeAsamasi()) return seriEgriKademeleri(supabase, sirali)
+  if (sirali.length === 0) return []
+  const harita = await derlemeKademeleri.al(supabase)
+  return seriKademeleriSuz(harita, sirali, (k) => k.egri_pq !== null, EGRI_KADEME_KOLONLARI)
+}
+
+/** Toplu haritadan serinin modellerinin kademelerini süzer: model kimliği artan, her modelde `kademe_no` artan (haritada zaten o sırada); yalnız istenen kolonlar. */
+function seriKademeleriSuz<K extends keyof KatalogModelKademe>(
+  harita: ReadonlyMap<string, KatalogModelKademe[]>,
+  sirali: readonly string[],
+  tutulsun: (kademe: KatalogModelKademe) => boolean,
+  kolonlar: readonly K[],
+): Array<Pick<KatalogModelKademe, K>> {
+  const sonuc: Array<Pick<KatalogModelKademe, K>> = []
+  for (const modelId of [...new Set(sirali)].sort()) {
+    for (const kademe of harita.get(modelId) ?? []) {
+      if (!tutulsun(kademe)) continue
+      sonuc.push(Object.fromEntries(kolonlar.map((kolon) => [kolon, kademe[kolon]])) as Pick<KatalogModelKademe, K>)
+    }
+  }
+  return sonuc
+}
+
 /** Test için: derleme toplu okumasının belleğini boşaltır (üretim kodu çağırmaz). */
 export function derlemeBelleginiSifirla(): void {
   derlemeGorselleri.sifirla()
@@ -494,7 +532,7 @@ export const seriSesKademeleriYukle = cache(async (modelIdleri: readonly string[
       if (sirali.length > SES_KADEME_EN_COK_MODEL) throw new Error('seri ses kademeleri: model sayısı etiket sınırını aşıyor')
       return [etiket.kademe(kiraciId, d), ...sirali.map((id) => etiket.kademe(kiraciId, d, id))]
     },
-    oku: () => seriSesKademeleri(vitrinOkumaIstemcisi(), sirali),
+    oku: () => seriSesKademeleriOku(vitrinOkumaIstemcisi(), sirali),
   })
 })
 
@@ -514,7 +552,7 @@ export const seriEgriKademeleriYukle = cache(async (modelIdleri: readonly string
       if (sirali.length > SES_KADEME_EN_COK_MODEL) throw new Error('seri egri kademeleri: model sayısı etiket sınırını aşıyor')
       return [etiket.kademe(kiraciId, d), ...sirali.map((id) => etiket.kademe(kiraciId, d, id))]
     },
-    oku: () => seriEgriKademeleri(vitrinOkumaIstemcisi(), sirali),
+    oku: () => seriEgriKademeleriOku(vitrinOkumaIstemcisi(), sirali),
   })
 })
 

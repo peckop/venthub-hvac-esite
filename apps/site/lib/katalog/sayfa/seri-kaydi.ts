@@ -71,6 +71,8 @@ export interface SeriKaydi {
   ozetMetin: SeriOzetMetni | null
   /** Kısa seri adı (`seri_kaydi.kisaAd`, örn. "Lineo Quiet"); `katalog_aile.kisa_ad_*` canlıda boş olduğu için yedek kaynak. */
   kisaAd: string | null
+  /** Seri kapağı alt başlığı (`seri_kaydi.altBaslik` {tr,en}, SR-21; prototip `aile.iddia` seri içeriğinden); yoksa `null` (kapakta satır çizilmez). */
+  altBaslik: string | null
 }
 
 const kayit = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -82,6 +84,16 @@ function metin(v: unknown, dil: Dil): string | null {
   if (typeof m !== 'string') return null
   const t = m.trim()
   return t === '' ? null : t
+}
+
+/** `seri_kaydi.kisaAd` (`{ tr, en }`) değerinin bu dildeki kırpılmış metni; tüm kaydı ayrıştırmadan (menü, site haritası, yazı seri bağlantıları). */
+export function seriKisaAdMetni(kisaAd: unknown, dil: Dil): string | null {
+  return metin(kisaAd, dil)
+}
+
+/** Ham `seri_kaydi` değerinden yalnız `kisaAd` alanı; kayıt nesne değilse `null`. */
+export function seriKaydindanKisaAd(ham: unknown): unknown {
+  return kayit(ham) ? (ham.kisaAd ?? null) : null
 }
 
 function ogeler(v: unknown, dil: Dil): SeriKaydiOgesi[] {
@@ -158,8 +170,9 @@ export function seriKaydiOku(ham: unknown, dil: Dil): SeriKaydi | null {
     if (m !== null) ozetMetin = { metin: m, ...(sinir === null ? {} : { sinir }) }
   }
   const kisaAd = metin(ham.kisaAd, dil)
-  if (bloklar.length === 0 && aksesuar === null && sss.length === 0 && hangisi.length === 0 && kesit === null && ozetMetin === null && kisaAd === null) return null
-  return { bloklar, aksesuar, sss, hangisi, kesit, ozetMetin, kisaAd }
+  const altBaslik = metin(ham.altBaslik, dil)
+  if (bloklar.length === 0 && aksesuar === null && sss.length === 0 && hangisi.length === 0 && kesit === null && ozetMetin === null && kisaAd === null && altBaslik === null) return null
+  return { bloklar, aksesuar, sss, hangisi, kesit, ozetMetin, kisaAd, altBaslik }
 }
 
 

@@ -490,6 +490,37 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // STS-48 (22 Aralık 2026): siteden gelen talebin saklama imhası ve yönetici silmesi. İki fonksiyon SECURITY DEFINER'dır ve kişisel veri
+  // taşıyan satis_talep'i siler: açık kalırsa istemci herhangi bir kiracının talep kayıtlarını (ya da süresi dolmamış veriyi imha ettirerek
+  // kanıtı) yok edebilir. EXECUTE YALNIZ service_role'dedir (pg_cron postgres rolüyle koşar, Edge ve yönetici betiği service_role ile çağırır);
+  // public, anon, authenticated KAPALI. ALT-313 bloğundan farkı: service_role AÇIK (çağıran var). Gövde ayrıntısı sts48-satis-talep-imha.test.ts'te
+  // (metin) ve sts48-satis-talep-imha-pg.test.ts'tedir (gerçek Postgres, has_function_privilege); bu kollar zincirin SON hâlini sabitler.
+  describe('STS-48 · satis_talep imha ve iletişimle silme', () => {
+    const SADECE_SERVICE_ROLE: Array<[string, string[], 'definer' | 'invoker']> = [
+      ['satis_talep_imha', ['int', 'int', 'numeric'], 'definer'],
+      ['satis_talep_sil_iletisim', ['uuid', 'text', 'text', 'bool', 'int', 'uuid', 'uuid'], 'definer'],
+    ]
+
+    it('BOŞLUK MUHAFIZI — iki fonksiyonun tanımı ve yetki olayları zincirde okunuyor', () => {
+      expect(SADECE_SERVICE_ROLE).toHaveLength(2)
+      for (const [fonk, imza] of SADECE_SERVICE_ROLE) {
+        expect(sonKip(zincir, fonk), `${fonk} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+        expect(olaylar(zincir, fonk, 'service_role', imza).length, `${fonk} icin service_role grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐iki fonksiyon: SECURITY DEFINER; public, anon, authenticated için son hâl KAPALI; service_role AÇIK', () => {
+      for (const [fonk, imza, kip] of SADECE_SERVICE_ROLE) {
+        expect(sonKip(zincir, fonk), `${fonk} guvenlik kipi beklenenden farkli`).toBe(kip)
+        for (const rol of ['public', 'anon', 'authenticated']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — istemci kisisel veri iceren talep kayitlarini sildirebilir`).toBe(true)
+        }
+        expect(sonHalKapali(zincir, fonk, 'service_role', imza), `${fonk} service_role icin KAPANMIS — imha cron'u ve yonetici silmesi calismaz`).toBe(false)
+      }
+    })
+  })
+
   // STS-61: hesapsız teklif kabulü. Dört işlev yalnız service_role çağırır (public, anon, authenticated KAPALI; service_role son olay GRANT);
   // iç yardımcılar, sabitler ve tetik fonksiyonları dört role de KAPALI. Gövde ve ACL ayrıntısı sts61-teklif-kabul-pg.test.ts'tedir (gerçek Postgres,
   // `acl` senaryosu ve REVOKE sabotajı); bu kollar yalnız zincirin SON hâlini sabitler.
@@ -551,6 +582,34 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
         expect(sonHalKapali(zincir, 'hesap_taleplerim', rol, []), `hesap_taleplerim ${rol} icin ACIK — ziyaretci talep RPC'sini cagirabilir`).toBe(true)
       }
       expect(sonHalKapali(zincir, 'hesap_taleplerim', 'authenticated', []), 'hesap_taleplerim authenticated icin KAPANMIS — Hesabim Gonderdigim talepler sekmesi okunamaz').toBe(false)
+    })
+  })
+
+  // ALT-399 (24 Aralık 2026): Hesabım iletişim izinleri. riza_ver / riza_geri_al / riza_durumum SECURITY DEFINER'dır ve kimlik YALNIZ auth.uid()'dir.
+  // Yeni fonksiyona varsayılan ACL anon dahil EXECUTE verir; migration anon ve PUBLIC'i AÇIKÇA kapatır, authenticated'a AÇIKÇA verir. anon açılırsa ziyaretçi rıza
+  // defterine yazma yolunu çağırabilir; authenticated kapanırsa Hesabım izinleri bölümü sessizce "okunamadı" der. Gövde ve davranış `kullanici-riza.test.ts`
+  // (metin) ve `kullanici-riza-pg.test.ts` (gerçek Postgres) içindedir.
+  describe('ALT-399 · riza_ver / riza_geri_al / riza_durumum (Hesabım iletişim izinleri)', () => {
+    const RIZA_ISLEVLERI: ReadonlyArray<readonly [string, string[]]> = [
+      ['riza_ver', ['text', 'text', 'text', 'text']],
+      ['riza_geri_al', ['text']],
+      ['riza_durumum', []],
+    ]
+
+    it('BOŞLUK MUHAFIZI — tanım ve yetki olayları zincirde okunuyor', () => {
+      for (const [ad, imza] of RIZA_ISLEVLERI) {
+        expect(sonKip(zincir, ad), `${ad} tanimi zincirde yok — okuyucu kor`).toBe('definer')
+        expect(olaylar(zincir, ad, 'anon', imza).length, `${ad} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐riza işlevleri: SECURITY DEFINER; public + anon KAPALI; authenticated AÇIK (Hesabım izinleri bu yolu kullanır)', () => {
+      for (const [ad, imza] of RIZA_ISLEVLERI) {
+        for (const rol of ['public', 'anon']) {
+          expect(sonHalKapali(zincir, ad, rol, imza), `${ad} ${rol} icin ACIK — ziyaretci riza defterine ulasabilir`).toBe(true)
+        }
+        expect(sonHalKapali(zincir, ad, 'authenticated', imza), `${ad} authenticated icin KAPANMIS — Hesabim iletisim izinleri calismaz`).toBe(false)
+      }
     })
   })
 

@@ -5,6 +5,7 @@ import type { Dil } from '@/lib/dil'
 import type { HesapAdresi } from '@/lib/hesap/adres'
 import type { HesapFaturaProfili } from '@/lib/hesap/fatura-profili'
 import type { HesapIade } from '@/lib/hesap/iade'
+import type { RizaDurumu } from '@/lib/hesap/izin'
 import type { HesapSonucu } from '@/lib/hesap/ortak'
 import type { HesapSiparisi } from '@/lib/hesap/siparis'
 import type { HesapTalebi } from '@/lib/hesap/talepler'
@@ -17,6 +18,7 @@ import { GenelBakis } from './genel-bakis'
 import { HesapMenusu } from './hesap-menusu'
 import { IadeServis } from './iade-servis'
 import { iadeOzeti } from './iade-servis-ortak'
+import { type IzinEylemleri, Izinler } from './izinler'
 import { type HesapAnahtari, type HesapMetni,hesapMetni } from './metin'
 import { type CikisDurumu, type HesapSekmesi,kimlikAdi, menuSirasi, sadeEtiket, SEKME_ALT_ANAHTARLARI, SEKME_BASLIK_ANAHTARLARI, sekmeHref } from './sekmeler'
 import { Siparisler } from './siparisler'
@@ -53,6 +55,8 @@ export interface HesapSayfasiProps {
   siparisler: HesapSonucu<{ siparisler: HesapSiparisi[]; toplam: number | null }>
   /** Gönderdiğim talepler (sekme ve menü rozeti): `hesap_taleplerim()` sonucu; okunamadıysa rozet "0" değil "–" olur, sekme "okunamadı" der (ALT-392). */
   talepler: HesapSonucu<{ talepler: HesapTalebi[]; toplam: number }>
+  /** İletişim izinleri (Bilgilerim bölümü): `riza_durumum()` sonucu; yalnız Bilgilerim sekmesi seçiliyken okunur, diğer sekmelerde null. Okunamadıysa bölüm "okunamadı" der, "izin yok" demez (ALT-399). */
+  izinler?: HesapSonucu<{ izinler: readonly RizaDurumu[] }> | null
   /** `?cikis=` geri dönüş iletisi (HT-4): çıkış ucu hata verdi ya da oturumu kapattı; yoksa null. */
   cikisDurumu?: CikisDurumu | null
   /** `ProductCard` sözcükleri (Son baktıklarınız, HB-13); sunucuda `kartMetniDilden`. */
@@ -74,6 +78,8 @@ export interface HesapSayfasiProps {
   destekHref: string | null
   adresEylemleri: AdresEylemleri
   faturaEylemleri: FaturaProfiliEylemleri
+  /** İletişim izni yazma eylemleri (sunucu eylemi); yoksa izin bölümü çizilmez. */
+  izinEylemleri?: IzinEylemleri
 }
 
 const KAP_STILI = {
@@ -102,6 +108,7 @@ export function HesapSayfasi({
   iadeler,
   siparisler,
   talepler,
+  izinler = null,
   cikisDurumu = null,
   kartMetni = {},
   girisHref,
@@ -114,6 +121,7 @@ export function HesapSayfasi({
   destekHref,
   adresEylemleri,
   faturaEylemleri,
+  izinEylemleri,
 }: HesapSayfasiProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
 
@@ -125,7 +133,7 @@ export function HesapSayfasi({
       </VerdictBox>
     )
 
-  if (oturumYokMu(adresler) || oturumYokMu(profiller) || oturumYokMu(iadeler) || oturumYokMu(siparisler) || oturumYokMu(talepler)) {
+  if (oturumYokMu(adresler) || oturumYokMu(profiller) || oturumYokMu(iadeler) || oturumYokMu(siparisler) || oturumYokMu(talepler) || (izinler !== null && oturumYokMu(izinler))) {
     return (
       <main id="icerik" style={KAP_STILI}>
         <PageTitle baslik={m('hs.baslik-giris')} />
@@ -249,6 +257,10 @@ export function HesapSayfasi({
                   )}
                 </dl>
               </section>
+              {/* Prototip HB-41 koşulu: oturumda e-posta VAR (hatırlatma e-postaya gider; e-postasız hesapta rıza anlamsızdır). */}
+              {izinler === null || izinEylemleri === undefined || kullanici.eposta === null ? null : (
+                <Izinler metin={metin} dil={dil} izinler={izinler} eylemler={izinEylemleri} girisHref={girisHref ?? undefined} yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('bilgiler')}`} />
+              )}
               <FaturaProfilleri
                 metin={metin}
                 profiller={profiller.tur === 'tamam' ? profiller.profiller : []}

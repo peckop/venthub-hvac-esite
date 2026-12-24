@@ -65,11 +65,13 @@ const PROFIL_SATIRI = {
  * kayıtları (`venthub_returns`) verilmezse "ad yok" ve "iade yok" (hata değil).
  */
 const tabloYaniti =
-  (adresler: unknown, profiller: unknown, ek: { profilAdi?: string | null; iadeler?: unknown; siparisler?: unknown; kalemler?: unknown; talepler?: unknown } = {}) =>
+  (adresler: unknown, profiller: unknown, ek: { profilAdi?: string | null; iadeler?: unknown; siparisler?: unknown; kalemler?: unknown; talepler?: unknown; izinler?: unknown } = {}) =>
   (kayit: { tablo: string }) => {
     if (kayit.tablo === 'user_addresses') return basari(adresler)
     // `rpc('hesap_taleplerim')` kaydı tablo adıyla düşer (test-destek): kimlik oturumdan, satırlar yalnız çağıranın.
     if (kayit.tablo === 'hesap_taleplerim') return basari(ek.talepler ?? [])
+    // `rpc('riza_durumum')` (ALT-399): yalnız Bilgilerim sekmesinde çağrılır; satırlar yalnız çağıranın (kimlik oturumdan).
+    if (kayit.tablo === 'riza_durumum') return basari(ek.izinler ?? [])
     if (kayit.tablo === 'user_profiles') return basari({ full_name: ek.profilAdi ?? null })
     if (kayit.tablo === 'venthub_returns') return basari(ek.iadeler ?? [])
     if (kayit.tablo === 'venthub_orders') return { ...basari(ek.siparisler ?? []), count: Array.isArray(ek.siparisler) ? ek.siparisler.length : 0 }
@@ -444,12 +446,15 @@ describe('hesap rotası · hata yolları (ağ yok, yetki yok, veri yok)', () => 
   it('ağ koptu: adres ve bilgiler sekmelerinde ağ metni ve tekrar dene bağlantısı; ham hata yok', async () => {
     const db = sahteVeritabani({ yanit: () => agYaniti() })
     istemciFabrikasi.mockResolvedValue(db.istemci)
-    for (const sekme of ['adresler', 'bilgiler']) {
+    // Her bölüm KENDİ hatasını gösterir: Bilgilerim'de fatura profilleri VE iletişim izinleri bölümü (ALT-399) ayrı ayrı okunur.
+    for (const [sekme, bolumSayisi] of [['adresler', 1], ['bilgiler', 2]] as const) {
       const { unmount } = await ciz('tr', sekme)
       const uyarilar = screen.getAllByRole('alert')
-      expect(uyarilar).toHaveLength(1)
-      expect(uyarilar[0]?.textContent).toBe(T('hesap.hata.ag'))
-      expect(screen.getByRole('link', { name: T('ck.r-tekrar') }).getAttribute('href')).toBe('/tr/hesap')
+      expect(uyarilar).toHaveLength(bolumSayisi)
+      for (const u of uyarilar) expect(u.textContent).toBe(T('hesap.hata.ag'))
+      const baglantilar = screen.getAllByRole('link', { name: T('ck.r-tekrar') })
+      expect(baglantilar).toHaveLength(bolumSayisi)
+      if (sekme === 'adresler') expect(baglantilar[0]?.getAttribute('href')).toBe('/tr/hesap')
       expect(document.body.textContent).not.toContain('ECONNREFUSED')
       unmount()
     }
@@ -506,5 +511,75 @@ describe('hesap rotası · dil, meta ve çizim kipi', () => {
 
   it('her istekte çizilir: oturumlu kişisel sayfa statik önbelleğe girmez', () => {
     expect(dynamic).toBe('force-dynamic')
+  })
+})
+
+describe('hesap rotası · iletişim izinleri (ALT-399)', () => {
+  const RIZA_SATIRI = { tur: 'sepet_hatirlatma', verildi: true, zaman: '2026-12-22T08:00:00Z', metin_surumu: 'sepet-hatirlatma-taslak-1.tr', kaynak: 'hesap' }
+  const durumCumlesi = () => document.querySelector('[data-hesap-izin-durum]')?.textContent
+
+  it('Bilgilerim: bölüm fatura bölümünden ÖNCE çizilir; kayıt yoksa işaretsiz kutu ve "İzin verilmedi"; RPC argümansızdır ve kimlik taşımaz', async () => {
+    const db = sahteVeritabani({ yanit: tabloYaniti([], [PROFIL_SATIRI]) })
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    await ciz('tr', 'bilgiler')
+    const baslik = screen.getByRole('heading', { level: 2, name: T('hs.izin-baslik') })
+    const fatura = screen.getByRole('region', { name: T('hf.fatura-b') })
+    expect(baslik.compareDocumentPosition(fatura) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
+    expect(durumCumlesi()).toBe(T('hs.izin-yok'))
+    const rpc = db.cagrilar.filter((k) => k.tablo === 'riza_durumum')
+    expect(rpc).toHaveLength(1)
+    expect(rpc[0]).toMatchObject({ islem: 'rpc', yuk: undefined, suzgecler: [], secim: undefined })
+    expect(JSON.stringify(rpc)).not.toContain('u-1')
+    expect(db.cagrilar.some((k) => k.tablo === 'kullanici_riza')).toBe(false)
+  })
+
+  it('Bilgilerim: verilmiş rıza işaretli kutu ve tarihli cümleyle çizilir (EN dahil)', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], [PROFIL_SATIRI], { izinler: [RIZA_SATIRI] }) }).istemci)
+    const { unmount } = await ciz('tr', 'bilgiler')
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true)
+    expect(durumCumlesi()).toBe('İzin verildi: 22.12.2026. Her e-postada vazgeçme bağlantısı bulunur.')
+    unmount()
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], [PROFIL_SATIRI], { izinler: [{ ...RIZA_SATIRI, verildi: false }] }) }).istemci)
+    await ciz('en', 'bilgiler')
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
+    expect(durumCumlesi()).toBe('Consent withdrawn: 22/12/2026.')
+  })
+
+  it('öteki sekmelerde izin RPC\'si HİÇ çağrılmaz (gereksiz okuma yok) ve izin bölümü çizilmez', async () => {
+    for (const sekme of ['genel', 'teklif', 'talepler', 'iade-servis', 'siparisler', 'adresler']) {
+      const db = sahteVeritabani({ yanit: tabloYaniti([], []) })
+      istemciFabrikasi.mockResolvedValue(db.istemci)
+      const { unmount } = await ciz('tr', sekme)
+      expect(db.cagrilar.some((k) => k.tablo === 'riza_durumum'), sekme).toBe(false)
+      expect(screen.queryByRole('heading', { name: T('hs.izin-baslik') }), sekme).toBeNull()
+      unmount()
+    }
+  })
+
+  it('izin okuması başarısız (RLS/ağ/veri): izin bölümü okunamadı der ve "İzin verilmedi" ÇİZMEZ; fatura bölümü yine çalışır', async () => {
+    for (const yanit of [() => dbHatasi('42501', 403), () => dbHatasi('XX000', 500), () => agYaniti()]) {
+      istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: (k) => (k.tablo === 'riza_durumum' ? yanit() : tabloYaniti([], [PROFIL_SATIRI])(k)) }).istemci)
+      const { unmount } = await ciz('tr', 'bilgiler')
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
+      expect(screen.queryByRole('checkbox')).toBeNull()
+      expect(document.querySelector('[data-hesap-izin-durum]')).toBeNull()
+      expect(screen.queryByText(T('hs.izin-yok'))).toBeNull()
+      expect(screen.getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
+      unmount()
+    }
+  })
+
+  it('bozuk izin satırı: izin bölümü okunamadı der (sessizce "izin yok" ya da "verildi" denmez)', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], [PROFIL_SATIRI], { izinler: [{ ...RIZA_SATIRI, zaman: 'dün' }] }) }).istemci)
+    await ciz('tr', 'bilgiler')
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getByText(T('hesap.hata.genel'))).toBeTruthy()
+  })
+
+  it('axe: Bilgilerim sekmesi (izin bölümüyle) ihlal yok', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], [PROFIL_SATIRI], { izinler: [RIZA_SATIRI] }) }).istemci)
+    const { container } = await ciz('tr', 'bilgiler')
+    expect((await axe(container)).violations).toEqual([])
   })
 })
