@@ -92,12 +92,16 @@ export function yazimOnayi(a, paket, yol, env = process.env, ozetlerYolu = OZETL
 export async function calis(a, paket, yol, bag = {}) {
   // Enjeksiyon yalnız bütünüyle sahte bir ağ istemcisiyle birlikte kabul edilir: sahte onay + gerçek fetch (ya da sahte env + gerçek fetch)
   // başka bir betiğin onaysız canlıya yazmasının yolu olurdu (OPS, #3716 okuması). Aksi hâlde ilk satırda hata, sıfır istek.
-  if ((bag.onay !== undefined || bag.env !== undefined) && (typeof bag.fetch !== 'function' || bag.fetch === globalThis.fetch)) {
+  // KABUL EDİLEN SINIR (bağımsız denetçi, #3716): kimlik denetimi, gerçek fetch'i saran bir işlevi (`(u, o) => globalThis.fetch(u, o)`) yakalayamaz; bu yalnız
+  // süreç-içi kod çalıştıran çağıran için geçerlidir ve o çağıran servis anahtarıyla doğrudan da yazabilir. CLI yolu (main, bag vermez) ve
+  // `_ops-onay.mjs` modül kapısı değişmedi. Her bağımlılık BİR KEZ okunur (getter/Proxy ile denetimden sonra değiştirilemez).
+  const { onay, env: enjekteEnv, fetch: enjekteFetch } = bag
+  if ((onay !== undefined || enjekteEnv !== undefined) && (typeof enjekteFetch !== 'function' || enjekteFetch === globalThis.fetch)) {
     throw new Error('ENJEKSİYON REDDEDİLDİ: bag.onay ya da bag.env verildiyse bag.fetch de verilmeli ve gerçek fetch olmamalı (onay/ortam enjeksiyonu yalnız sahte ağ istemcisiyle kabul edilir)')
   }
-  const env = bag.env ?? process.env
-  const ag = bag.fetch ?? fetch
-  yazimOnayi(a, paket, yol, env, undefined, bag.onay)
+  const env = enjekteEnv ?? process.env
+  const ag = enjekteFetch ?? fetch
+  yazimOnayi(a, paket, yol, env, undefined, onay)
   const url = env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')

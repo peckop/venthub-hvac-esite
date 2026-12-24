@@ -101,7 +101,10 @@ describe('veri-paketi-yaz.mjs · onay sırası (sahte ağ istemcisi)', () => {
     const olaylar: string[] = []
     const { ag, cagrilar } = sahteAg(olaylar)
     const onay = (): Onay => { olaylar.push('onay'); return red() }
+    // Sahte canlıda sözlük boş döner: akış sözlük kapısında durur (çıkış 3). Boş geçmemesi için ağ istemcisinin gerçekten çağrıldığı da doğrulanır.
     await calis(arg(), paket, yol, { env: ENV, fetch: ag, onay })
+    expect(cagrilar.length).toBeGreaterThan(0)
+    expect(cagrilar.every((c) => c.yontem === 'GET')).toBe(true)
     expect(olaylar).not.toContain('onay')
     expect(cagrilar.filter((c) => c.yontem === 'POST' && c.govde.includes('"p_kuru_kosu":false'))).toEqual([])
   })
