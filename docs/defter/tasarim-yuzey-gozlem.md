@@ -13,7 +13,7 @@ Okuma notları (2. bölüm için). Tarihler 2026'dır. Durum: **geçti** = ilk �
 
 ## 1 Ne yaptık
 
-<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:tasarim-yuzey-gozlem etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs tasarim-yuzey-gozlem --yaz · Üretildi: 2026-11-27 -->
+<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:tasarim-yuzey-gozlem etiketi), elle düzenleme; node scripts/hijyen/defter-uret.cjs --bolum kartlari tasarim-yuzey-gozlem --yaz · Üretildi: 2026-11-27 -->
 | Kapanış | Kart | İş | Sahip |
 |---|---|---|---|
 | 2026-11-24 | TSR-42 | Yüzey gözlem defterini TSR-35…41 sonuçları ve zip 18 envanteriyle güncelle | TASARIM |
@@ -135,7 +135,7 @@ Okuma notları (2. bölüm için). Tarihler 2026'dır. Durum: **geçti** = ilk �
 
 ## 3 Sırada ve yapılabilecekler
 
-<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:tasarim-yuzey-gozlem etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs tasarim-yuzey-gozlem --yaz · Üretildi: 2026-11-27 -->
+<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:tasarim-yuzey-gozlem etiketi), elle düzenleme; node scripts/hijyen/defter-uret.cjs --bolum kartlari tasarim-yuzey-gozlem --yaz · Üretildi: 2026-11-27 -->
 | Kart | İş | Durum | Sahip |
 |---|---|---|---|
 | TSR-35 | Design'da tüm ürün görsellerini medya adresine bağlatma | In Progress | TASARIM |
