@@ -98,6 +98,25 @@ function emirFiiliVar(metin) {
   return typeof metin === 'string' && OPS_BASI.test(metin) && FIIL_KALIBI.test(metin.toLocaleLowerCase('tr'))
 }
 
+// ARC-443 madde 3: OPS'un departmana verdiği İŞ EMRİ (satır başında `YÖNTEM:` ya da `KAYNAK/CETVEL:` taşıyan "OPS" mesajı)
+// dolu bir `ÖNCEKİ ÇALIŞMA:` satırı taşımıyorsa gönderim durur. Cevap/onay/hüküm mesajı bu satırları taşımadığından etkilenmez.
+const IS_EMRI_ISARETI = /^[ \t>*-]*(?:YÖNTEM|YONTEM|KAYNAK\/CETVEL)[ \t]*:/im
+// `i` bayrağı İ/i ve ı/I'yı eşlemez; Türkçe harfler sınıfla yazıldı. ASCII yazım da kabul.
+const ONCEKI_CALISMA = /^[ \t>*-]*[ÖOöo]NCEK[İIiı][ \t]+[ÇCçc]AL[Iıİi][ŞSşs]MA[ \t]*:[ \t]*\S/im
+
+/** "OPS" ile başlayan, `YÖNTEM:`/`KAYNAK/CETVEL:` satırlı iş emri; dolu `ÖNCEKİ ÇALIŞMA:` satırı yoksa true. */
+function oncekiCalismaEksik(metin) {
+  if (typeof metin !== 'string' || !OPS_BASI.test(metin)) return false
+  if (!IS_EMRI_ISARETI.test(metin)) return false
+  return !ONCEKI_CALISMA.test(metin)
+}
+
+const DUR_MESAJI =
+  'ÖNCEKİ ÇALIŞMA EKSİK (ARC-443): bu mesaj YÖNTEM/KAYNAK satırlı bir iş emri ama dolu bir `ÖNCEKİ ÇALIŞMA:` satırı yok. ' +
+  'Beş yeri ara (Kanban, git geçmişi, docs/plans ve docs/audits, sage, Linear arşivi), bulguyu ya da aranan yerleri ' +
+  '`ÖNCEKİ ÇALIŞMA: ...` satırına yaz ve yeniden gönder. İfadesiz "yok" yazma. Bu bir cevap/onay mesajıysa YÖNTEM ve ' +
+  'KAYNAK/CETVEL satırlarını çıkar.'
+
 const UYARI =
   'KARTSIZ EMİR: bu mesaj bir iş emri gibi okunuyor ama pano kart numarası yok. Emri göndermeden önce Kanban\'da ' +
   'kartı aç ve numarasını (ör. ARC-NN) mesaja yaz; kartı açan müdürdür ama numarasız emir kabul edilmiş sayılmaz ' +
@@ -112,6 +131,15 @@ function calistir() {
   }
   if (girdi.tool_name !== 'SendMessage') return
   const mesaj = girdi.tool_input && girdi.tool_input.message
+  if (process.env.VENTHUB_ONCEKI_CALISMA_KAPISI_KAPAT !== '1' && oncekiCalismaEksik(mesaj)) {
+    fs.writeSync(
+      1,
+      JSON.stringify({
+        hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: DUR_MESAJI },
+      }) + '\n',
+    )
+    return
+  }
   if (siniflandir(mesaj) !== 'emir') return
   // ARC-328: aynı mesaj (yeniden deneme) oturumda ikinci kez uyarılmaz; farklı mesaj yeniden uyarılır. Süzme bozulursa uyarı basılır.
   try {
@@ -135,4 +163,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { siniflandir, emirMi, emirFiiliVar, KART_NO, UYARI }
+module.exports = { siniflandir, emirMi, emirFiiliVar, oncekiCalismaEksik, KART_NO, UYARI }
