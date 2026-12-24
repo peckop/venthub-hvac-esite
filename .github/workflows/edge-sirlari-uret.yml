@@ -1,0 +1,126 @@
+name: Edge sirlari uret (elle, eksik olani yazar)
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ALT-413 · satis-talep-guest (STS-46 PR-B) icin eksik Edge degiskenlerini yazar.
+#
+# Ne: SATIS_TALEP_HMAC_SIRRI (en az 32 karakter; burada `openssl rand -hex 32` = 64 hex) ve DEFAULT_TENANT_ID
+# (kiraci uuid'si, GIZLI DEGIL; giris parametresi). Yalnız ADI yoksa yazar; var olanin uzerine ASLA yazmaz
+# (donduruculmus sir sessizce degismesin).
+#
+# KILITLER (bekci: src/__tests__/conformance/edge-sirlari-uret-yalitimi.test.ts · INV-EDGE-SIR-URET-1):
+#   1) Tetik YALNIZ workflow_dispatch; push/PR/zamanlama YOK.
+#   2) `onay` girdisi birebir `edge-sirlari-yaz` degilse is ilk adimda durur; yalniz master'dan kosar.
+#   3) Uretilen deger ::add-mask:: ile maskelenir, ciktiya/depoya/artefakta yazilmaz; gecici dosya 0600 ve is sonunda silinir.
+#   4) `supabase secrets list` ciktisi (ozet degerleri tasir) ekrana basilmaz; yalniz AD karsilastirilir.
+#   5) Calistirmak CANLI YAZIMDIR: Recep'in isleme ozgu onayi olmadan tetiklenmez.
+# ══════════════════════════════════════════════════════════════════════════════
+
+on:
+  workflow_dispatch:
+    inputs:
+      onay:
+        description: 'Canli yazim onayi - birebir: edge-sirlari-yaz'
+        required: true
+        type: string
+      tenant_id:
+        description: 'DEFAULT_TENANT_ID icin kiraci uuid (tenants tablosundaki tek satir; bos birakilirsa o degisken yazilmaz)'
+        required: false
+        type: string
+
+# Repo PUBLIC; `permissions:` yazildigi icin `contents: read` ZORUNLU (yoksa checkout "Repository not found" verir).
+permissions:
+  contents: read
+
+concurrency:
+  group: edge-sirlari-uret
+  cancel-in-progress: false
+
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - name: Onay kilidi
+        env:
+          ONAY: ${{ inputs.onay }}
+        run: |
+          if [ "$ONAY" != "edge-sirlari-yaz" ]; then
+            echo "::error::onay girdisi eslesmedi - canli yazim yapilmadi."
+            exit 1
+          fi
+          if [ "${GITHUB_REF_NAME}" != "master" ]; then
+            echo "::error::Yalniz master'dan tetiklenir (dal: ${GITHUB_REF_NAME})."
+            exit 1
+          fi
+          if [ -z "${SUPABASE_ACCESS_TOKEN}" ] || [ -z "${SUPABASE_PROJECT_REF}" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN ya da SUPABASE_PROJECT_REF yok."
+            exit 1
+          fi
+
+      - name: Kiraci uuid bicimi
+        env:
+          TENANT_ID: ${{ inputs.tenant_id }}
+        run: |
+          if [ -n "${TENANT_ID}" ] && ! printf '%s' "${TENANT_ID}" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'; then
+            echo "::error::tenant_id uuid bicimine uymuyor - hicbir sey yazilmadi."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.101.0
+
+      - name: Eksik olani yaz (varsa dokunma)
+        env:
+          TENANT_ID: ${{ inputs.tenant_id }}
+        run: |
+          set -Eeuo pipefail
+          set +x
+          # `secrets list` ciktisi deger ozetleri tasir: ekrana BASILMAZ, yalniz adlar ayiklanir.
+          mevcut="$(supabase secrets list --project-ref "$SUPABASE_PROJECT_REF" -o json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const i=Math.min(...['[','{'].map(c=>s.indexOf(c)).filter(k=>k>=0));const j=JSON.parse(s.slice(i));const a=Array.isArray(j)?j:j.secrets;process.stdout.write(a.map(x=>x.name).join(String.fromCharCode(10)))})")"
+          var_mi() { printf '%s\n' "$mevcut" | grep -Fxq "$1"; }
+
+          dosya="$(mktemp "${RUNNER_TEMP}/edge-sir.XXXXXX")"
+          chmod 600 "$dosya"
+          trap 'rm -f "$dosya"' EXIT
+          yazilacak=0
+
+          if var_mi SATIS_TALEP_HMAC_SIRRI; then
+            echo "SATIS_TALEP_HMAC_SIRRI: zaten tanimli, DOKUNULMADI."
+          else
+            sir="$(openssl rand -hex 32)"
+            echo "::add-mask::${sir}"
+            printf 'SATIS_TALEP_HMAC_SIRRI=%s\n' "$sir" >> "$dosya"
+            yazilacak=1
+            echo "SATIS_TALEP_HMAC_SIRRI: uretildi (deger gizli)."
+          fi
+
+          if [ -z "${TENANT_ID}" ]; then
+            echo "DEFAULT_TENANT_ID: tenant_id girdisi bos, atlandi."
+          elif var_mi DEFAULT_TENANT_ID; then
+            echo "DEFAULT_TENANT_ID: zaten tanimli, DOKUNULMADI."
+          else
+            printf 'DEFAULT_TENANT_ID=%s\n' "$TENANT_ID" >> "$dosya"
+            yazilacak=1
+            echo "DEFAULT_TENANT_ID: yazilacak."
+          fi
+
+          if [ "$yazilacak" = "1" ]; then
+            supabase secrets set --env-file "$dosya" --project-ref "$SUPABASE_PROJECT_REF" > /dev/null
+            echo "supabase secrets set tamam."
+          else
+            echo "Yazilacak bir sey yok."
+          fi
+
+      - name: Sonucu ad duzeyinde dogrula
+        run: |
+          set -Eeuo pipefail
+          set +x
+          supabase secrets list --project-ref "$SUPABASE_PROJECT_REF" -o json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const i=Math.min(...['[','{'].map(c=>s.indexOf(c)).filter(k=>k>=0));const j=JSON.parse(s.slice(i));const a=Array.isArray(j)?j:j.secrets;const n=a.map(x=>x.name);for(const k of ['SATIS_TALEP_HMAC_SIRRI','DEFAULT_TENANT_ID'])console.log(k+': '+(n.includes(k)?'tanimli':'YOK'))})"
