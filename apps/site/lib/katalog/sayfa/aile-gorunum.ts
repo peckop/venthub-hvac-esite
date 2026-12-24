@@ -127,7 +127,7 @@ export const sesOrani = (db: number): number => Math.max(4, (db / 80) * 100) / 1
 
 /**
  * "Aynı çap, en yüksek hızda emiş sesi" (AL-37/38): aynı kanal çapında en az iki serinin ses değeri olan çaplar; en çok iki çap (prototip kuralı: küçükten sıralı
- * listenin ilki ve ortancası). Bir serinin o çaptaki değeri = o çaptaki modellerinin en yüksek hızdaki (en yüksek) ses değerlerinin en küçüğü; en sessiz seri `enSessiz`.
+ * listenin ilki ve ortancası). Bir serinin o çaptaki değeri = o çaptaki modellerinin en yüksek hızdaki (en yüksek) ses değerlerinin en büyüğü (prototip Aile.dc.html:186); en sessiz seri `enSessiz`.
  * Ses kademesi verisi (`SeriSayfasi.ses`) olmayan seri çubuğa girmez; uydurma değer yok.
  */
 export function aileSesKartlari(detay: readonly SeriSayfasi[], adlar: readonly string[], dil: Dil, baslik: (cap: string, mesafe: number | null) => string): AileSesKarti[] {
@@ -144,7 +144,7 @@ export function aileSesKartlari(detay: readonly SeriSayfasi[], adlar: readonly s
         const anahtar = `${cap}|${mesafeGrubu.m ?? ''}`
         const grup = gruplar.get(anahtar) ?? { cap, mesafe: mesafeGrubu.m, seriler: new Map<number, number>() }
         const onceki = grup.seriler.get(i)
-        grup.seriler.set(i, onceki === undefined ? enYuksek : Math.min(onceki, enYuksek))
+        grup.seriler.set(i, onceki === undefined ? enYuksek : Math.max(onceki, enYuksek))
         gruplar.set(anahtar, grup)
       }
     }
