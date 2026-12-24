@@ -1,0 +1,4036 @@
+{
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Venthub New prototip güncel kopya (24 Aralık 2026): veri/icerik/<seri>.json egri[<anahtar>]; UnoPIM tam döküm 23 Aralık. Kaynak PDF okunmadı.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/_dizin.json",
+   "sha256": "1968770f96d7076e8feeb26ae11a7c5ea33044dfbf08be119ac9dc19cf514823"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/avens-bvu-ls.json",
+   "sha256": "64439a3ead4520db1c259da596307476cae9d453f38cfbfef49620d4e1baa817"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/avens-isi-geri-kazanim.json",
+   "sha256": "d404b4f6e47424ba789886a7d9aac647910b3b1ea42f9c957160464d1c7e4308"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/avens-nimus.json",
+   "sha256": "66480bbef45ddbd9210374d485c93320fc0a5d9ee1c9aab58fb6f8881ec9495c"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/avens-plug-fanlar.json",
+   "sha256": "e2d6470572d1108b3d6d946c92e9deeaf1beff28d57b2e906bf6c9a312c8f335"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/avens-qe-b-kasa.json",
+   "sha256": "64913e16d0b506d4c3d0c2758eabb891cd19192731df385891c6b87113023a6d"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/avens-siginak-havalandirma-uniteleri.json",
+   "sha256": "ef70698f271b7bb9998d2d15b17c0c6604918ba5f0e65df6eb5b64c2140e3cb3"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/danfoss-fc101.json",
+   "sha256": "c6d4ed3dc5c34cb008a5e3a26f7e37850940780bb429d2694bd1d466361fdfbc"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/danfoss-fc102.json",
+   "sha256": "70e7c439bcd2c3109c3f5c57d4a5a14b8164b4e725b1717ebb74349ae8f85200"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/danfoss-fc51.json",
+   "sha256": "7ac52c7e379e76abb36e56f8d57aa26353e6134936dfc153a8117ad73e3ea2f0"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/jet-serisi.json",
+   "sha256": "14e6eec8768e998f5040ed809e9c3c8efe5c30234bd395263236278d52842c05"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/nicotra-gebhardt-adh.json",
+   "sha256": "6acefef703f7f4a0144aebc77431949b69721a7ca42ad0a9a516cb46d27e4196"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/nicotra-gebhardt-at.json",
+   "sha256": "03e23a4f80a678f7dc06c100a80e7a3e127855e58a643bfa761579fd4a6958c1"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/nicotra-gebhardt-dd.json",
+   "sha256": "2b6ae03a84e7bbebb5541e54aa3da7c1e9422a2b77e5dbb57763cfb9df628a67"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/nicotra-gebhardt-rdh.json",
+   "sha256": "6db94c2afa55559f7e11413136c017fafb43c2fefcdc15ef9add1fec6b1c817a"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/seat-serisi.json",
+   "sha256": "267f7a0181f176a42e46b4b576c335a504d117864cbb645805eb978e53b87975"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/storm-serisi.json",
+   "sha256": "df9d5bb0c8dbb8700ec400d694274ccf309277b0511c00eb44d25e5a36cd34fd"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-c-atex.json",
+   "sha256": "90516884dcaf29c12d85023bc5465a4f65daa3d34f817b589682419b05e1bc92"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-deumido-range.json",
+   "sha256": "8b2a2027d4216d6b84dbfd9e73f448bb56b6ac7dec23a6d467170608ec705dad"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-h-ad-elektrikli.json",
+   "sha256": "547b1656893cd1c8b5df23bf96bcb3876ec29485fb6a15f6a4c7cf91ae16f7fe"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-hava-perdesi.json",
+   "sha256": "8c5b699f41a37af0a0406e5707cf315e6d2c1bbf6e61f01a30188d97fcb37740"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-hri-dh.json",
+   "sha256": "547504cc970aff0b16c544bd6656d35a77fcaa8f8ebb2391c6567abae75769ae"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-isi-geri-kazanim.json",
+   "sha256": "fbad233aac41ac9918c9f4acc66df5fa49751c3158fc6269d91926ded9d706e6"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-jet-a-f400.json",
+   "sha256": "4eb94df1a1b02e394c5f9a7a5b58f27d1dcdc5a36ecc853f5e89d4878931760d"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-jet-a.json",
+   "sha256": "39677c73d669ecde04b55d5ecd818bd2d7b802312bf8fd39604713ae700221e7"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-jet-r-f400.json",
+   "sha256": "222ff46dd78dad2f1511df82c6f4a0198baf83e1ab9ad47ca10ff3ef62d11ea0"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-jet-r.json",
+   "sha256": "43313fe044769c2aa99f2ab09b22f8c0b5a714b38963687c68f3f49ca7be39d5"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-mpc-ed-f400.json",
+   "sha256": "d77ce488f8215110f54bcce620d2dba3c70ac4e3fc3ddf44861cbf6f660c3bfa"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-mpc-ed.json",
+   "sha256": "4914972299fa58039cbdae462b09bbce30f62a421a831440873c1f1d3f64fd69"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-mpc-hp.json",
+   "sha256": "011caa2f7edbba7fcefc1c3031ff8d5d4198b8c70b8f132e173baff8efc279d5"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-notus.json",
+   "sha256": "5ecf4f947ef8776bf863a44ed636e2db39580a7766716fa8640dee38cf9dced1"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-punto-evo-flexo.json",
+   "sha256": "0ad5a02534ee97a51773d5df89f38354f6a9c308a124a300eac0b37e442d6587"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-punto.json",
+   "sha256": "40410fdd0b48160edfb8930a8ac0ec45345758e5c6e78e8d198153a9359b0b90"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-radon-range-circular.json",
+   "sha256": "1f8eff4f3b6597b61d4dff872da826ab0df070c61f92db63c84703af2edaa775"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-radon-range-roof.json",
+   "sha256": "e9cb94d22f3860090135f05086ef4206abf4c34f8a74cf7252a036a51c375485"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-sanikit.json",
+   "sha256": "cd8a437b15598b6498dcfbf95bbedb7011259e9b5164d885f13772e8bd5d4282"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-vario-i.json",
+   "sha256": "517121530079e24b07a8d676e5c83dfe2a8358855ed61607677972c6ac3ee390"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-vort-industrial-ventilation-roof.json",
+   "sha256": "427bdc138adc07e6354a403cb18a603948b8ea5f417907c675d6621116276a00"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-vort-nordik-hvls.json",
+   "sha256": "6289954fdbcbb3c5ca37fa265ec89643142340db0f0c901386b55bd1b07a675d"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-vortice-bravo-s.json",
+   "sha256": "567e06fa2bbd54d9e9588aa6e63f742a61bf3740ca3bb60b592ff71f83a41f4f"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-vorticel-a-e-es.json",
+   "sha256": "a7e9053638f8321f8081b8ee46295f031483547f29a7ee206480b784c3094d93"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-vorticel-e.json",
+   "sha256": "43966db9d2e2b52a00d73df5005be901abdf1ffaf46eba6effe66a15b6d694da"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-vorticent-c-e.json",
+   "sha256": "362778b04dfab5ca18a439c0127addb4bad3b02de06a198e1ebc6bf51cb4b0f5"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-vorticent-cms-atex.json",
+   "sha256": "33d16375c954f634967f8bd3fe3210f43e798f295a2f08c3e29be0b6a6a85747"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-vorticent-cms.json",
+   "sha256": "75846c02a0f9556a2d3b923068bc70dc40c2ec05058af35852dc5c19d7861605"
+  },
+  {
+   "yol": "C:/tmp/unopim-tam-dokum-2026-12-23.json",
+   "sha256": "5dec90c72abcd5ca37f01f8e9171bc2a8b6cc1ea2b878eb77f7bd67c28e1fcb5"
+  }
+ ],
+ "beklenen_satir": 35,
+ "modeller": {
+  "SEA-71301000": {
+   "dosya": "jet-serisi",
+   "anahtar": "71301000",
+   "tablo": {
+    "nominal_delivery_m3h": 1006,
+    "nominal_static_pressure_pa": 185,
+    "rpm_max": 930
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "nominal nokta eğriyle doğrulandı"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "930 d/dk (AS 50 Hz)",
+     "etiket_en": "930 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       534,
+       225.2
+      ],
+      [
+       603,
+       220.5
+      ],
+      [
+       672,
+       214.9
+      ],
+      [
+       740,
+       210.4
+      ],
+      [
+       809,
+       205.2
+      ],
+      [
+       878,
+       200.8
+      ],
+      [
+       947,
+       196.6
+      ],
+      [
+       1016,
+       192.5
+      ],
+      [
+       1085,
+       187.7
+      ],
+      [
+       1154,
+       182.2
+      ],
+      [
+       1223,
+       176.9
+      ],
+      [
+       1292,
+       171
+      ],
+      [
+       1361,
+       164.6
+      ],
+      [
+       1430,
+       157.7
+      ],
+      [
+       1499,
+       150.5
+      ],
+      [
+       1568,
+       142.5
+      ],
+      [
+       1637,
+       133.7
+      ],
+      [
+       1706,
+       123.9
+      ],
+      [
+       1775,
+       113.8
+      ],
+      [
+       1844,
+       102.8
+      ],
+      [
+       1913,
+       91.3
+      ],
+      [
+       1982,
+       79
+      ],
+      [
+       2051,
+       65.6
+      ],
+      [
+       2120,
+       51.3
+      ],
+      [
+       2189,
+       35.2
+      ]
+     ]
+    }
+   }
+  },
+  "VRT-16279": {
+   "dosya": "vortice-radon-range-circular",
+   "anahtar": "16279",
+   "tablo": {
+    "max_delivery_m3h": 940,
+    "max_pressure_pa": 902,
+    "rpm_max": 3365
+   },
+   "uno": [
+    [
+     0,
+     902
+    ],
+    [
+     470,
+     676.5
+    ],
+    [
+     940,
+     0
+    ]
+   ],
+   "turetilmis": false,
+   "notlar": [
+    "UnoPIM eğrisiyle uyuşuyor"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "4 V",
+     "etiket_en": "4 V",
+     "pq": [
+      [
+       0,
+       170.3
+      ],
+      [
+       29,
+       163.9
+      ],
+      [
+       59,
+       156.9
+      ],
+      [
+       88,
+       149.5
+      ],
+      [
+       118,
+       141.3
+      ],
+      [
+       147,
+       133
+      ],
+      [
+       177,
+       123.3
+      ],
+      [
+       206,
+       113.2
+      ],
+      [
+       235,
+       102.3
+      ],
+      [
+       265,
+       91.1
+      ],
+      [
+       294,
+       78.3
+      ],
+      [
+       324,
+       65.8
+      ],
+      [
+       353,
+       52.2
+      ],
+      [
+       383,
+       37.6
+      ],
+      [
+       412,
+       22.5
+      ],
+      [
+       441,
+       6.4
+      ]
+     ]
+    },
+    "2": {
+     "etiket_tr": "6 V",
+     "etiket_en": "6 V",
+     "pq": [
+      [
+       0,
+       356
+      ],
+      [
+       44,
+       341.9
+      ],
+      [
+       87,
+       326.5
+      ],
+      [
+       131,
+       309.8
+      ],
+      [
+       175,
+       292
+      ],
+      [
+       218,
+       273.6
+      ],
+      [
+       262,
+       253.6
+      ],
+      [
+       306,
+       231.7
+      ],
+      [
+       349,
+       207.8
+      ],
+      [
+       393,
+       183.1
+      ],
+      [
+       437,
+       156.2
+      ],
+      [
+       480,
+       127.7
+      ],
+      [
+       524,
+       98.2
+      ],
+      [
+       568,
+       67
+      ],
+      [
+       612,
+       34.6
+      ],
+      [
+       655,
+       1.3
+      ]
+     ]
+    },
+    "3": {
+     "etiket_tr": "8 V",
+     "etiket_en": "8 V",
+     "pq": [
+      [
+       0,
+       612.1
+      ],
+      [
+       57,
+       585.6
+      ],
+      [
+       114,
+       557.9
+      ],
+      [
+       171,
+       527.7
+      ],
+      [
+       227,
+       496
+      ],
+      [
+       284,
+       462.1
+      ],
+      [
+       341,
+       425
+      ],
+      [
+       398,
+       386.3
+      ],
+      [
+       455,
+       345.7
+      ],
+      [
+       512,
+       302.9
+      ],
+      [
+       568,
+       258.2
+      ],
+      [
+       625,
+       209.7
+      ],
+      [
+       682,
+       161
+      ],
+      [
+       739,
+       109.3
+      ],
+      [
+       796,
+       55.8
+      ],
+      [
+       853,
+       0
+      ]
+     ]
+    },
+    "4": {
+     "etiket_tr": "10 V",
+     "etiket_en": "10 V",
+     "pq": [
+      [
+       0,
+       910.4
+      ],
+      [
+       62,
+       830.2
+      ],
+      [
+       123,
+       757.3
+      ],
+      [
+       185,
+       688.9
+      ],
+      [
+       247,
+       624.7
+      ],
+      [
+       308,
+       565.3
+      ],
+      [
+       370,
+       508
+      ],
+      [
+       432,
+       452.3
+      ],
+      [
+       493,
+       398
+      ],
+      [
+       555,
+       344.9
+      ],
+      [
+       617,
+       290.9
+      ],
+      [
+       678,
+       236.7
+      ],
+      [
+       740,
+       181.9
+      ],
+      [
+       802,
+       125.6
+      ],
+      [
+       863,
+       67.5
+      ],
+      [
+       925,
+       6.4
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-71302010": {
+   "dosya": "jet-serisi",
+   "anahtar": "71302010",
+   "tablo": {
+    "nominal_delivery_m3h": 1570,
+    "nominal_static_pressure_pa": 450,
+    "rpm_max": 1450
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "nominal nokta eğriyle doğrulandı"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "1450 d/dk (AS 50 Hz)",
+     "etiket_en": "1450 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       539,
+       582.2
+      ],
+      [
+       656,
+       567.6
+      ],
+      [
+       772,
+       551
+      ],
+      [
+       889,
+       537.1
+      ],
+      [
+       1006,
+       523.7
+      ],
+      [
+       1122,
+       510.5
+      ],
+      [
+       1239,
+       497.7
+      ],
+      [
+       1356,
+       487.2
+      ],
+      [
+       1472,
+       475
+      ],
+      [
+       1589,
+       463.1
+      ],
+      [
+       1706,
+       451.4
+      ],
+      [
+       1823,
+       438.2
+      ],
+      [
+       1939,
+       423.6
+      ],
+      [
+       2056,
+       407.8
+      ],
+      [
+       2173,
+       389.2
+      ],
+      [
+       2289,
+       371.4
+      ],
+      [
+       2406,
+       350
+      ],
+      [
+       2523,
+       327.1
+      ],
+      [
+       2639,
+       303
+      ],
+      [
+       2756,
+       277.2
+      ],
+      [
+       2873,
+       248.3
+      ],
+      [
+       2990,
+       217.7
+      ],
+      [
+       3106,
+       184.5
+      ],
+      [
+       3223,
+       149.9
+      ],
+      [
+       3340,
+       109.5
+      ]
+     ]
+    }
+   }
+  },
+  "NIC-11913": {
+   "dosya": "nicotra-gebhardt-dd",
+   "anahtar": "11913",
+   "tablo": {
+    "max_delivery_m3h": 2620,
+    "rpm_max": 1300
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "basınç kıyaslanamadı (tabloda en çok basınç yok)"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "tam devir (230 V / 400 V, 50 Hz)",
+     "etiket_en": "full speed (50 Hz)",
+     "pq": [
+      [
+       469,
+       398.9
+      ],
+      [
+       546,
+       394.1
+      ],
+      [
+       622,
+       387.5
+      ],
+      [
+       698,
+       381.7
+      ],
+      [
+       774,
+       376
+      ],
+      [
+       851,
+       369.3
+      ],
+      [
+       927,
+       363.6
+      ],
+      [
+       1011,
+       356
+      ],
+      [
+       1087,
+       349.3
+      ],
+      [
+       1163,
+       341.7
+      ],
+      [
+       1239,
+       333.1
+      ],
+      [
+       1315,
+       325.5
+      ],
+      [
+       1392,
+       318.8
+      ],
+      [
+       1468,
+       313.1
+      ],
+      [
+       1552,
+       310.2
+      ],
+      [
+       1628,
+       311.1
+      ],
+      [
+       1704,
+       313.1
+      ],
+      [
+       1780,
+       315.9
+      ],
+      [
+       1857,
+       317.8
+      ],
+      [
+       1933,
+       316.9
+      ],
+      [
+       2040,
+       311.1
+      ],
+      [
+       2116,
+       303.5
+      ],
+      [
+       2192,
+       293
+      ],
+      [
+       2268,
+       278.7
+      ],
+      [
+       2344,
+       263.4
+      ],
+      [
+       2421,
+       243.4
+      ],
+      [
+       2489,
+       219.6
+      ]
+     ]
+    }
+   }
+  },
+  "NIC-11907": {
+   "dosya": "nicotra-gebhardt-dd",
+   "anahtar": "11907",
+   "tablo": {
+    "max_delivery_m3h": 3670,
+    "rpm_max": 1370
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "basınç kıyaslanamadı (tabloda en çok basınç yok)"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "tam devir (230 V / 400 V, 50 Hz)",
+     "etiket_en": "full speed (50 Hz)",
+     "pq": [
+      [
+       1175,
+       499.3
+      ],
+      [
+       1266,
+       492.2
+      ],
+      [
+       1357,
+       483.6
+      ],
+      [
+       1448,
+       476.4
+      ],
+      [
+       1540,
+       469.2
+      ],
+      [
+       1631,
+       463.5
+      ],
+      [
+       1722,
+       457.7
+      ],
+      [
+       1814,
+       452
+      ],
+      [
+       1905,
+       447.7
+      ],
+      [
+       2148,
+       439.1
+      ],
+      [
+       2240,
+       439.1
+      ],
+      [
+       2331,
+       439.1
+      ],
+      [
+       2422,
+       437.6
+      ],
+      [
+       2513,
+       437.6
+      ],
+      [
+       2605,
+       436.2
+      ],
+      [
+       2696,
+       433.3
+      ],
+      [
+       2828,
+       427.6
+      ],
+      [
+       2919,
+       421.9
+      ],
+      [
+       3010,
+       414.7
+      ],
+      [
+       3102,
+       406.1
+      ],
+      [
+       3193,
+       394.6
+      ],
+      [
+       3284,
+       378.8
+      ],
+      [
+       3376,
+       357.3
+      ],
+      [
+       3467,
+       318.6
+      ],
+      [
+       3558,
+       258.3
+      ],
+      [
+       3629,
+       203.8
+      ]
+     ]
+    }
+   }
+  },
+  "NIC-11901": {
+   "dosya": "nicotra-gebhardt-dd",
+   "anahtar": "11901",
+   "tablo": {
+    "max_delivery_m3h": 1550,
+    "rpm_max": 1250
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "basınç kıyaslanamadı (tabloda en çok basınç yok)"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "tam devir (230 V / 400 V, 50 Hz)",
+     "etiket_en": "full speed (50 Hz)",
+     "pq": [
+      [
+       323,
+       271.5
+      ],
+      [
+       368,
+       265.8
+      ],
+      [
+       414,
+       260
+      ],
+      [
+       459,
+       255
+      ],
+      [
+       505,
+       250.7
+      ],
+      [
+       550,
+       246.4
+      ],
+      [
+       596,
+       242.2
+      ],
+      [
+       646,
+       238.6
+      ],
+      [
+       691,
+       235
+      ],
+      [
+       737,
+       231.4
+      ],
+      [
+       782,
+       227.8
+      ],
+      [
+       832,
+       223.5
+      ],
+      [
+       878,
+       220
+      ],
+      [
+       923,
+       215.7
+      ],
+      [
+       969,
+       210.7
+      ],
+      [
+       1101,
+       194.2
+      ],
+      [
+       1146,
+       187.8
+      ],
+      [
+       1192,
+       180.6
+      ],
+      [
+       1237,
+       172
+      ],
+      [
+       1283,
+       162.7
+      ],
+      [
+       1328,
+       151.2
+      ],
+      [
+       1374,
+       137.6
+      ],
+      [
+       1419,
+       121.9
+      ],
+      [
+       1465,
+       101.1
+      ],
+      [
+       1510,
+       72.5
+      ],
+      [
+       1542,
+       41
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-71251000": {
+   "dosya": "jet-serisi",
+   "anahtar": "71251000",
+   "tablo": {
+    "rpm_max": 930
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "930 d/dk (AS 50 Hz)",
+     "etiket_en": "930 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       350,
+       150.1
+      ],
+      [
+       382,
+       149.5
+      ],
+      [
+       414,
+       148.2
+      ],
+      [
+       446,
+       146.9
+      ],
+      [
+       479,
+       146.3
+      ],
+      [
+       511,
+       145
+      ],
+      [
+       575,
+       143.2
+      ],
+      [
+       607,
+       142
+      ],
+      [
+       639,
+       140.1
+      ],
+      [
+       671,
+       138.3
+      ],
+      [
+       704,
+       136
+      ],
+      [
+       736,
+       134.2
+      ],
+      [
+       768,
+       131.4
+      ],
+      [
+       800,
+       128.6
+      ],
+      [
+       832,
+       124.8
+      ],
+      [
+       864,
+       121.1
+      ],
+      [
+       896,
+       117.5
+      ],
+      [
+       929,
+       113
+      ],
+      [
+       993,
+       103.7
+      ],
+      [
+       1025,
+       98.5
+      ],
+      [
+       1057,
+       93.5
+      ],
+      [
+       1089,
+       88.1
+      ],
+      [
+       1121,
+       82.2
+      ],
+      [
+       1154,
+       76.8
+      ],
+      [
+       1186,
+       70.7
+      ]
+     ]
+    }
+   }
+  },
+  "AVE-30111": {
+   "dosya": "avens-bvu-ls",
+   "anahtar": "30111",
+   "tablo": {},
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "tek hız",
+     "etiket_en": "single speed",
+     "pq": [
+      [
+       381,
+       657.9
+      ],
+      [
+       526,
+       666.3
+      ],
+      [
+       670,
+       672.2
+      ],
+      [
+       814,
+       674
+      ],
+      [
+       958,
+       671.5
+      ],
+      [
+       1103,
+       665.9
+      ],
+      [
+       1247,
+       655.6
+      ],
+      [
+       1391,
+       642.1
+      ],
+      [
+       1535,
+       623.8
+      ],
+      [
+       1680,
+       601.7
+      ],
+      [
+       1824,
+       576.2
+      ],
+      [
+       1968,
+       544.9
+      ],
+      [
+       2112,
+       510.5
+      ],
+      [
+       2257,
+       472
+      ],
+      [
+       2401,
+       428
+      ],
+      [
+       2545,
+       380.9
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-51350000": {
+   "dosya": "seat-serisi",
+   "anahtar": "51350000",
+   "tablo": {
+    "rpm_max": 730
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "730 d/dk (AS 50 Hz)",
+     "etiket_en": "730 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       1199,
+       249.7
+      ],
+      [
+       1340,
+       253
+      ],
+      [
+       1481,
+       254.6
+      ],
+      [
+       1622,
+       256.3
+      ],
+      [
+       1763,
+       257.9
+      ],
+      [
+       1904,
+       259.5
+      ],
+      [
+       2045,
+       261.2
+      ],
+      [
+       2186,
+       264.4
+      ],
+      [
+       2326,
+       264.4
+      ],
+      [
+       2467,
+       266.1
+      ],
+      [
+       2608,
+       266.1
+      ],
+      [
+       2749,
+       264.4
+      ],
+      [
+       2890,
+       264.4
+      ],
+      [
+       3031,
+       262.8
+      ],
+      [
+       3172,
+       261.2
+      ],
+      [
+       3313,
+       259.5
+      ],
+      [
+       3454,
+       254.6
+      ],
+      [
+       3595,
+       251.4
+      ],
+      [
+       3736,
+       248.1
+      ],
+      [
+       3876,
+       244.8
+      ],
+      [
+       4017,
+       239.9
+      ],
+      [
+       4158,
+       235
+      ],
+      [
+       4299,
+       228.5
+      ],
+      [
+       4440,
+       222
+      ],
+      [
+       4581,
+       217.1
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-51501000": {
+   "dosya": "seat-serisi",
+   "anahtar": "51501000",
+   "tablo": {
+    "rpm_max": 930
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "930 d/dk (AS 50 Hz)",
+     "etiket_en": "930 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       1614,
+       871.9
+      ],
+      [
+       1970,
+       867.1
+      ],
+      [
+       2326,
+       850.3
+      ],
+      [
+       2683,
+       823.9
+      ],
+      [
+       3039,
+       790.3
+      ],
+      [
+       3395,
+       756.7
+      ],
+      [
+       3752,
+       720.7
+      ],
+      [
+       4108,
+       687.1
+      ],
+      [
+       4464,
+       653.5
+      ],
+      [
+       4820,
+       619.9
+      ],
+      [
+       5177,
+       588.7
+      ],
+      [
+       5533,
+       557.5
+      ],
+      [
+       5889,
+       526.3
+      ],
+      [
+       6246,
+       495.2
+      ],
+      [
+       6602,
+       464
+      ],
+      [
+       6958,
+       432.8
+      ],
+      [
+       7314,
+       401.6
+      ],
+      [
+       7671,
+       370.4
+      ],
+      [
+       8027,
+       339.2
+      ],
+      [
+       8383,
+       308
+      ],
+      [
+       8740,
+       276.8
+      ],
+      [
+       9096,
+       245.6
+      ],
+      [
+       9452,
+       212
+      ],
+      [
+       9808,
+       171.2
+      ]
+     ]
+    }
+   }
+  },
+  "NIC-11916": {
+   "dosya": "nicotra-gebhardt-dd",
+   "anahtar": "11916",
+   "tablo": {
+    "max_delivery_m3h": 3140,
+    "rpm_max": 1380
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "basınç kıyaslanamadı (tabloda en çok basınç yok)"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "tam devir (230 V / 400 V, 50 Hz)",
+     "etiket_en": "full speed (50 Hz)",
+     "pq": [
+      [
+       1096,
+       498.5
+      ],
+      [
+       1167,
+       489.9
+      ],
+      [
+       1238,
+       481.3
+      ],
+      [
+       1310,
+       472.8
+      ],
+      [
+       1381,
+       464.2
+      ],
+      [
+       1453,
+       455.6
+      ],
+      [
+       1524,
+       448.5
+      ],
+      [
+       1596,
+       442.7
+      ],
+      [
+       1667,
+       435.6
+      ],
+      [
+       1739,
+       429.9
+      ],
+      [
+       1810,
+       425.6
+      ],
+      [
+       1882,
+       419.9
+      ],
+      [
+       2051,
+       409.9
+      ],
+      [
+       2123,
+       405.6
+      ],
+      [
+       2194,
+       402.7
+      ],
+      [
+       2266,
+       398.4
+      ],
+      [
+       2337,
+       395.6
+      ],
+      [
+       2409,
+       392.7
+      ],
+      [
+       2516,
+       387
+      ],
+      [
+       2587,
+       382.7
+      ],
+      [
+       2659,
+       378.4
+      ],
+      [
+       2730,
+       372.7
+      ],
+      [
+       2819,
+       361.3
+      ],
+      [
+       2891,
+       351.3
+      ],
+      [
+       2962,
+       334.1
+      ],
+      [
+       3034,
+       308.4
+      ],
+      [
+       3105,
+       275.5
+      ],
+      [
+       3150,
+       245.5
+      ]
+     ]
+    }
+   }
+  },
+  "VRT-16280": {
+   "dosya": "vortice-radon-range-circular",
+   "anahtar": "16280",
+   "tablo": {
+    "max_delivery_m3h": 1080,
+    "max_pressure_pa": 922,
+    "rpm_max": 3280
+   },
+   "uno": [
+    [
+     0,
+     922
+    ],
+    [
+     540,
+     691.5
+    ],
+    [
+     1080,
+     0
+    ]
+   ],
+   "turetilmis": false,
+   "notlar": [
+    "UnoPIM eğrisiyle uyuşuyor"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "4 V",
+     "etiket_en": "4 V",
+     "pq": [
+      [
+       0,
+       277.4
+      ],
+      [
+       34,
+       270.8
+      ],
+      [
+       68,
+       264.1
+      ],
+      [
+       101,
+       257.5
+      ],
+      [
+       135,
+       249.7
+      ],
+      [
+       169,
+       240.9
+      ],
+      [
+       203,
+       232.6
+      ],
+      [
+       237,
+       226.4
+      ],
+      [
+       270,
+       218.7
+      ],
+      [
+       304,
+       211.1
+      ],
+      [
+       338,
+       198.7
+      ],
+      [
+       372,
+       186.3
+      ],
+      [
+       406,
+       174.1
+      ],
+      [
+       439,
+       161.8
+      ],
+      [
+       473,
+       150.1
+      ],
+      [
+       507,
+       137
+      ]
+     ]
+    },
+    "2": {
+     "etiket_tr": "6 V",
+     "etiket_en": "6 V",
+     "pq": [
+      [
+       0,
+       436.5
+      ],
+      [
+       49,
+       421.9
+      ],
+      [
+       99,
+       406
+      ],
+      [
+       148,
+       392.3
+      ],
+      [
+       197,
+       375.5
+      ],
+      [
+       246,
+       358.1
+      ],
+      [
+       296,
+       341.6
+      ],
+      [
+       345,
+       324.8
+      ],
+      [
+       394,
+       308.8
+      ],
+      [
+       444,
+       292.4
+      ],
+      [
+       493,
+       268
+      ],
+      [
+       542,
+       240.2
+      ],
+      [
+       592,
+       216.4
+      ],
+      [
+       641,
+       190.2
+      ],
+      [
+       690,
+       165.6
+      ],
+      [
+       739,
+       137
+      ]
+     ]
+    },
+    "3": {
+     "etiket_tr": "8 V",
+     "etiket_en": "8 V",
+     "pq": [
+      [
+       0,
+       660.8
+      ],
+      [
+       65,
+       632.6
+      ],
+      [
+       130,
+       604.7
+      ],
+      [
+       195,
+       579.5
+      ],
+      [
+       260,
+       551
+      ],
+      [
+       324,
+       515.5
+      ],
+      [
+       389,
+       484.5
+      ],
+      [
+       454,
+       457.9
+      ],
+      [
+       519,
+       430.1
+      ],
+      [
+       584,
+       398.5
+      ],
+      [
+       649,
+       356.9
+      ],
+      [
+       714,
+       314.3
+      ],
+      [
+       779,
+       268.3
+      ],
+      [
+       844,
+       224.8
+      ],
+      [
+       909,
+       184.1
+      ],
+      [
+       973,
+       137
+      ]
+     ]
+    },
+    "4": {
+     "etiket_tr": "10 V",
+     "etiket_en": "10 V",
+     "pq": [
+      [
+       0,
+       928.2
+      ],
+      [
+       72,
+       849
+      ],
+      [
+       144,
+       774.3
+      ],
+      [
+       216,
+       712.3
+      ],
+      [
+       288,
+       658.5
+      ],
+      [
+       360,
+       598.2
+      ],
+      [
+       432,
+       549.4
+      ],
+      [
+       504,
+       509.5
+      ],
+      [
+       576,
+       467.9
+      ],
+      [
+       648,
+       423.9
+      ],
+      [
+       720,
+       371.6
+      ],
+      [
+       792,
+       317.7
+      ],
+      [
+       864,
+       272
+      ],
+      [
+       936,
+       228.9
+      ],
+      [
+       1008,
+       185.7
+      ],
+      [
+       1080,
+       137
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-51201000": {
+   "dosya": "seat-serisi",
+   "anahtar": "51201000",
+   "tablo": {
+    "rpm_max": 930
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "930 d/dk (AS 50 Hz)",
+     "etiket_en": "930 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       180,
+       97
+      ],
+      [
+       206,
+       97
+      ],
+      [
+       231,
+       97.9
+      ],
+      [
+       257,
+       98.8
+      ],
+      [
+       282,
+       99.8
+      ],
+      [
+       308,
+       99.8
+      ],
+      [
+       334,
+       100.3
+      ],
+      [
+       359,
+       99.8
+      ],
+      [
+       385,
+       99.3
+      ],
+      [
+       411,
+       97.9
+      ],
+      [
+       436,
+       96.5
+      ],
+      [
+       462,
+       94.7
+      ],
+      [
+       487,
+       92
+      ],
+      [
+       513,
+       89.4
+      ],
+      [
+       539,
+       86.5
+      ],
+      [
+       564,
+       83.2
+      ],
+      [
+       590,
+       79.4
+      ],
+      [
+       615,
+       75.7
+      ],
+      [
+       641,
+       71.8
+      ],
+      [
+       667,
+       67.5
+      ],
+      [
+       692,
+       63.1
+      ],
+      [
+       718,
+       58.2
+      ],
+      [
+       744,
+       52.9
+      ],
+      [
+       769,
+       46.7
+      ],
+      [
+       795,
+       39.4
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-51251003": {
+   "dosya": "seat-serisi",
+   "anahtar": "51251003",
+   "tablo": {
+    "rpm_max": 930
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "930 d/dk (AS 50 Hz)",
+     "etiket_en": "930 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       258,
+       156.1
+      ],
+      [
+       310,
+       154.3
+      ],
+      [
+       361,
+       152.5
+      ],
+      [
+       413,
+       150.7
+      ],
+      [
+       465,
+       149.5
+      ],
+      [
+       516,
+       149
+      ],
+      [
+       568,
+       149.5
+      ],
+      [
+       620,
+       150.1
+      ],
+      [
+       671,
+       150.7
+      ],
+      [
+       723,
+       151.3
+      ],
+      [
+       775,
+       151.3
+      ],
+      [
+       826,
+       150.7
+      ],
+      [
+       878,
+       149.5
+      ],
+      [
+       930,
+       147.2
+      ],
+      [
+       981,
+       144.4
+      ],
+      [
+       1033,
+       140.5
+      ],
+      [
+       1085,
+       135.6
+      ],
+      [
+       1137,
+       129.9
+      ],
+      [
+       1188,
+       123.9
+      ],
+      [
+       1240,
+       117.8
+      ],
+      [
+       1292,
+       111.1
+      ],
+      [
+       1343,
+       103.9
+      ],
+      [
+       1395,
+       96.5
+      ],
+      [
+       1447,
+       88.9
+      ],
+      [
+       1498,
+       80.9
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-71201003": {
+   "dosya": "jet-serisi",
+   "anahtar": "71201003",
+   "tablo": {
+    "rpm_max": 930
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "930 d/dk (AS 50 Hz)",
+     "etiket_en": "930 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       110,
+       93.2
+      ],
+      [
+       128,
+       92.3
+      ],
+      [
+       146,
+       91
+      ],
+      [
+       164,
+       90.5
+      ],
+      [
+       182,
+       90.1
+      ],
+      [
+       200,
+       89.2
+      ],
+      [
+       236,
+       88.3
+      ],
+      [
+       254,
+       87.5
+      ],
+      [
+       272,
+       86.6
+      ],
+      [
+       290,
+       85
+      ],
+      [
+       308,
+       83.3
+      ],
+      [
+       326,
+       80.9
+      ],
+      [
+       344,
+       78.6
+      ],
+      [
+       362,
+       75.5
+      ],
+      [
+       380,
+       72.3
+      ],
+      [
+       398,
+       68.5
+      ],
+      [
+       415,
+       64.6
+      ],
+      [
+       433,
+       59.7
+      ],
+      [
+       469,
+       50.3
+      ],
+      [
+       487,
+       45.6
+      ],
+      [
+       505,
+       40.4
+      ],
+      [
+       523,
+       35.2
+      ],
+      [
+       541,
+       29.9
+      ],
+      [
+       559,
+       24.3
+      ],
+      [
+       577,
+       18.6
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-51502000": {
+   "dosya": "seat-serisi",
+   "anahtar": "51502000",
+   "tablo": {
+    "rpm_max": 1450
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "1450 d/dk (AS 50 Hz)",
+     "etiket_en": "1450 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       2505,
+       2119.6
+      ],
+      [
+       3059,
+       2110
+      ],
+      [
+       3613,
+       2069.2
+      ],
+      [
+       4167,
+       2002
+      ],
+      [
+       4721,
+       1920.4
+      ],
+      [
+       5276,
+       1836.5
+      ],
+      [
+       5830,
+       1750.1
+      ],
+      [
+       6384,
+       1666.1
+      ],
+      [
+       6938,
+       1584.5
+      ],
+      [
+       7493,
+       1507.7
+      ],
+      [
+       8047,
+       1430.9
+      ],
+      [
+       8601,
+       1354.2
+      ],
+      [
+       9155,
+       1279.8
+      ],
+      [
+       9709,
+       1203
+      ],
+      [
+       10264,
+       1128.6
+      ],
+      [
+       10818,
+       1051.8
+      ],
+      [
+       11372,
+       977.4
+      ],
+      [
+       11926,
+       900.7
+      ],
+      [
+       12481,
+       826.3
+      ],
+      [
+       13035,
+       751.9
+      ],
+      [
+       13589,
+       675.1
+      ],
+      [
+       14143,
+       598.3
+      ],
+      [
+       14697,
+       514.3
+      ],
+      [
+       15252,
+       418.4
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-51251000": {
+   "dosya": "seat-serisi",
+   "anahtar": "51251000",
+   "tablo": {
+    "rpm_max": 930
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "930 d/dk (AS 50 Hz)",
+     "etiket_en": "930 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       258,
+       156.1
+      ],
+      [
+       310,
+       154.3
+      ],
+      [
+       361,
+       152.5
+      ],
+      [
+       413,
+       150.7
+      ],
+      [
+       465,
+       149.5
+      ],
+      [
+       516,
+       149
+      ],
+      [
+       568,
+       149.5
+      ],
+      [
+       620,
+       150.1
+      ],
+      [
+       671,
+       150.7
+      ],
+      [
+       723,
+       151.3
+      ],
+      [
+       775,
+       151.3
+      ],
+      [
+       826,
+       150.7
+      ],
+      [
+       878,
+       149.5
+      ],
+      [
+       930,
+       147.2
+      ],
+      [
+       981,
+       144.4
+      ],
+      [
+       1033,
+       140.5
+      ],
+      [
+       1085,
+       135.6
+      ],
+      [
+       1137,
+       129.9
+      ],
+      [
+       1188,
+       123.9
+      ],
+      [
+       1240,
+       117.8
+      ],
+      [
+       1292,
+       111.1
+      ],
+      [
+       1343,
+       103.9
+      ],
+      [
+       1395,
+       96.5
+      ],
+      [
+       1447,
+       88.9
+      ],
+      [
+       1498,
+       80.9
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-71302000": {
+   "dosya": "jet-serisi",
+   "anahtar": "71302000",
+   "tablo": {
+    "nominal_delivery_m3h": 1570,
+    "nominal_static_pressure_pa": 450,
+    "rpm_max": 1450
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "nominal nokta eğriyle doğrulandı"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "1450 d/dk (AS 50 Hz)",
+     "etiket_en": "1450 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       539,
+       582.2
+      ],
+      [
+       656,
+       567.6
+      ],
+      [
+       772,
+       551
+      ],
+      [
+       889,
+       537.1
+      ],
+      [
+       1006,
+       523.7
+      ],
+      [
+       1122,
+       510.5
+      ],
+      [
+       1239,
+       497.7
+      ],
+      [
+       1356,
+       487.2
+      ],
+      [
+       1472,
+       475
+      ],
+      [
+       1589,
+       463.1
+      ],
+      [
+       1706,
+       451.4
+      ],
+      [
+       1823,
+       438.2
+      ],
+      [
+       1939,
+       423.6
+      ],
+      [
+       2056,
+       407.8
+      ],
+      [
+       2173,
+       389.2
+      ],
+      [
+       2289,
+       371.4
+      ],
+      [
+       2406,
+       350
+      ],
+      [
+       2523,
+       327.1
+      ],
+      [
+       2639,
+       303
+      ],
+      [
+       2756,
+       277.2
+      ],
+      [
+       2873,
+       248.3
+      ],
+      [
+       2990,
+       217.7
+      ],
+      [
+       3106,
+       184.5
+      ],
+      [
+       3223,
+       149.9
+      ],
+      [
+       3340,
+       109.5
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-51151000": {
+   "dosya": "seat-serisi",
+   "anahtar": "51151000",
+   "tablo": {
+    "rpm_max": 930
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "930 d/dk (AS 50 Hz)",
+     "etiket_en": "930 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       59,
+       42
+      ],
+      [
+       69,
+       42.9
+      ],
+      [
+       77,
+       43.1
+      ],
+      [
+       85,
+       43.3
+      ],
+      [
+       100,
+       44.2
+      ],
+      [
+       108,
+       44.8
+      ],
+      [
+       115,
+       45
+      ],
+      [
+       123,
+       45.3
+      ],
+      [
+       130,
+       45.7
+      ],
+      [
+       138,
+       45.9
+      ],
+      [
+       146,
+       45.9
+      ],
+      [
+       153,
+       45.7
+      ],
+      [
+       169,
+       44.8
+      ],
+      [
+       176,
+       44
+      ],
+      [
+       184,
+       42.7
+      ],
+      [
+       192,
+       41.3
+      ],
+      [
+       199,
+       39.7
+      ],
+      [
+       207,
+       37.9
+      ],
+      [
+       215,
+       35.6
+      ],
+      [
+       222,
+       33.1
+      ],
+      [
+       238,
+       27.7
+      ],
+      [
+       245,
+       24.7
+      ],
+      [
+       253,
+       21.7
+      ],
+      [
+       261,
+       18.7
+      ],
+      [
+       268,
+       15.5
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-51502003": {
+   "dosya": "seat-serisi",
+   "anahtar": "51502003",
+   "tablo": {
+    "rpm_max": 1450
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "1450 d/dk (AS 50 Hz)",
+     "etiket_en": "1450 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       2505,
+       2119.6
+      ],
+      [
+       3059,
+       2110
+      ],
+      [
+       3613,
+       2069.2
+      ],
+      [
+       4167,
+       2002
+      ],
+      [
+       4721,
+       1920.4
+      ],
+      [
+       5276,
+       1836.5
+      ],
+      [
+       5830,
+       1750.1
+      ],
+      [
+       6384,
+       1666.1
+      ],
+      [
+       6938,
+       1584.5
+      ],
+      [
+       7493,
+       1507.7
+      ],
+      [
+       8047,
+       1430.9
+      ],
+      [
+       8601,
+       1354.2
+      ],
+      [
+       9155,
+       1279.8
+      ],
+      [
+       9709,
+       1203
+      ],
+      [
+       10264,
+       1128.6
+      ],
+      [
+       10818,
+       1051.8
+      ],
+      [
+       11372,
+       977.4
+      ],
+      [
+       11926,
+       900.7
+      ],
+      [
+       12481,
+       826.3
+      ],
+      [
+       13035,
+       751.9
+      ],
+      [
+       13589,
+       675.1
+      ],
+      [
+       14143,
+       598.3
+      ],
+      [
+       14697,
+       514.3
+      ],
+      [
+       15252,
+       418.4
+      ]
+     ]
+    }
+   }
+  },
+  "NIC-11921": {
+   "dosya": "nicotra-gebhardt-dd",
+   "anahtar": "11921",
+   "tablo": {
+    "max_delivery_m3h": 7880,
+    "rpm_max": 1300
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "basınç kıyaslanamadı (tabloda en çok basınç yok)"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "tam devir (230 V / 400 V, 50 Hz)",
+     "etiket_en": "full speed (50 Hz)",
+     "pq": [
+      [
+       1219,
+       797.8
+      ],
+      [
+       1481,
+       766.9
+      ],
+      [
+       1744,
+       738.3
+      ],
+      [
+       2006,
+       714.5
+      ],
+      [
+       2309,
+       688.3
+      ],
+      [
+       2571,
+       674.1
+      ],
+      [
+       2833,
+       662.2
+      ],
+      [
+       3096,
+       650.3
+      ],
+      [
+       3358,
+       640.7
+      ],
+      [
+       3620,
+       636
+      ],
+      [
+       3882,
+       633.6
+      ],
+      [
+       4165,
+       636
+      ],
+      [
+       4427,
+       636
+      ],
+      [
+       4689,
+       636
+      ],
+      [
+       4952,
+       636
+      ],
+      [
+       5214,
+       628.8
+      ],
+      [
+       5476,
+       621.7
+      ],
+      [
+       5738,
+       605
+      ],
+      [
+       6041,
+       583.6
+      ],
+      [
+       6303,
+       557.4
+      ],
+      [
+       6566,
+       521.7
+      ],
+      [
+       6828,
+       493.2
+      ],
+      [
+       7110,
+       452.7
+      ],
+      [
+       7373,
+       412.2
+      ],
+      [
+       7635,
+       369.4
+      ],
+      [
+       7655,
+       364.6
+      ]
+     ]
+    }
+   }
+  },
+  "AVE-30110": {
+   "dosya": "avens-bvu-ls",
+   "anahtar": "30110",
+   "tablo": {},
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "tek hız",
+     "etiket_en": "single speed",
+     "pq": [
+      [
+       254,
+       527.8
+      ],
+      [
+       377,
+       530.3
+      ],
+      [
+       500,
+       530.5
+      ],
+      [
+       623,
+       527.3
+      ],
+      [
+       746,
+       521.2
+      ],
+      [
+       869,
+       512.3
+      ],
+      [
+       992,
+       499.6
+      ],
+      [
+       1115,
+       484
+      ],
+      [
+       1238,
+       465.8
+      ],
+      [
+       1361,
+       443.7
+      ],
+      [
+       1484,
+       420.4
+      ],
+      [
+       1607,
+       392.8
+      ],
+      [
+       1731,
+       362.5
+      ],
+      [
+       1854,
+       329.9
+      ],
+      [
+       1977,
+       294
+      ],
+      [
+       2100,
+       255.8
+      ]
+     ]
+    }
+   }
+  },
+  "NIC-11912": {
+   "dosya": "nicotra-gebhardt-dd",
+   "anahtar": "11912",
+   "tablo": {
+    "max_delivery_m3h": 3000,
+    "rpm_max": 1380
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "basınç kıyaslanamadı (tabloda en çok basınç yok)"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "tam devir (230 V / 400 V, 50 Hz)",
+     "etiket_en": "full speed (50 Hz)",
+     "pq": [
+      [
+       506,
+       395.6
+      ],
+      [
+       604,
+       389.9
+      ],
+      [
+       703,
+       383.2
+      ],
+      [
+       801,
+       376.5
+      ],
+      [
+       899,
+       370.8
+      ],
+      [
+       997,
+       365.1
+      ],
+      [
+       1096,
+       357.5
+      ],
+      [
+       1194,
+       350.8
+      ],
+      [
+       1292,
+       345.1
+      ],
+      [
+       1390,
+       338.4
+      ],
+      [
+       1489,
+       332.6
+      ],
+      [
+       1587,
+       328.8
+      ],
+      [
+       1685,
+       329.8
+      ],
+      [
+       1783,
+       332.6
+      ],
+      [
+       1882,
+       337.4
+      ],
+      [
+       1980,
+       342.2
+      ],
+      [
+       2087,
+       346
+      ],
+      [
+       2248,
+       340.3
+      ],
+      [
+       2346,
+       331.7
+      ],
+      [
+       2444,
+       320.2
+      ],
+      [
+       2543,
+       306.9
+      ],
+      [
+       2641,
+       289.7
+      ],
+      [
+       2739,
+       269.7
+      ],
+      [
+       2837,
+       243.9
+      ],
+      [
+       2936,
+       206.7
+      ],
+      [
+       2953,
+       196.2
+      ]
+     ]
+    }
+   }
+  },
+  "NIC-11911": {
+   "dosya": "nicotra-gebhardt-dd",
+   "anahtar": "11911",
+   "tablo": {
+    "max_delivery_m3h": 2440,
+    "rpm_max": 1300
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "basınç kıyaslanamadı (tabloda en çok basınç yok)"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "tam devir (230 V / 400 V, 50 Hz)",
+     "etiket_en": "full speed (50 Hz)",
+     "pq": [
+      [
+       381,
+       387.4
+      ],
+      [
+       458,
+       380.7
+      ],
+      [
+       541,
+       375
+      ],
+      [
+       617,
+       369.3
+      ],
+      [
+       694,
+       365.5
+      ],
+      [
+       770,
+       361.7
+      ],
+      [
+       847,
+       358.8
+      ],
+      [
+       923,
+       356.9
+      ],
+      [
+       1000,
+       355.9
+      ],
+      [
+       1076,
+       355.9
+      ],
+      [
+       1153,
+       356.9
+      ],
+      [
+       1229,
+       359.8
+      ],
+      [
+       1306,
+       362.6
+      ],
+      [
+       1382,
+       364.5
+      ],
+      [
+       1459,
+       366.4
+      ],
+      [
+       1586,
+       362.6
+      ],
+      [
+       1663,
+       355.9
+      ],
+      [
+       1739,
+       348.3
+      ],
+      [
+       1816,
+       338.8
+      ],
+      [
+       1892,
+       326.4
+      ],
+      [
+       1969,
+       313.1
+      ],
+      [
+       2051,
+       295
+      ],
+      [
+       2128,
+       276
+      ],
+      [
+       2205,
+       252.2
+      ],
+      [
+       2281,
+       220.8
+      ],
+      [
+       2358,
+       171.3
+      ],
+      [
+       2415,
+       112.3
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-71251003": {
+   "dosya": "jet-serisi",
+   "anahtar": "71251003",
+   "tablo": {
+    "rpm_max": 930
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "930 d/dk (AS 50 Hz)",
+     "etiket_en": "930 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       350,
+       150.1
+      ],
+      [
+       382,
+       149.5
+      ],
+      [
+       414,
+       148.2
+      ],
+      [
+       446,
+       146.9
+      ],
+      [
+       479,
+       146.3
+      ],
+      [
+       511,
+       145
+      ],
+      [
+       575,
+       143.2
+      ],
+      [
+       607,
+       142
+      ],
+      [
+       639,
+       140.1
+      ],
+      [
+       671,
+       138.3
+      ],
+      [
+       704,
+       136
+      ],
+      [
+       736,
+       134.2
+      ],
+      [
+       768,
+       131.4
+      ],
+      [
+       800,
+       128.6
+      ],
+      [
+       832,
+       124.8
+      ],
+      [
+       864,
+       121.1
+      ],
+      [
+       896,
+       117.5
+      ],
+      [
+       929,
+       113
+      ],
+      [
+       993,
+       103.7
+      ],
+      [
+       1025,
+       98.5
+      ],
+      [
+       1057,
+       93.5
+      ],
+      [
+       1089,
+       88.1
+      ],
+      [
+       1121,
+       82.2
+      ],
+      [
+       1154,
+       76.8
+      ],
+      [
+       1186,
+       70.7
+      ]
+     ]
+    }
+   }
+  },
+  "NIC-11902": {
+   "dosya": "nicotra-gebhardt-dd",
+   "anahtar": "11902",
+   "tablo": {
+    "max_delivery_m3h": 2590,
+    "rpm_max": 1200
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "basınç kıyaslanamadı (tabloda en çok basınç yok)"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "tam devir (230 V / 400 V, 50 Hz)",
+     "etiket_en": "full speed (50 Hz)",
+     "pq": [
+      [
+       408,
+       388.5
+      ],
+      [
+       492,
+       385.6
+      ],
+      [
+       576,
+       381.8
+      ],
+      [
+       660,
+       377.9
+      ],
+      [
+       744,
+       374.1
+      ],
+      [
+       828,
+       371.2
+      ],
+      [
+       912,
+       368.4
+      ],
+      [
+       995,
+       366.4
+      ],
+      [
+       1079,
+       365.5
+      ],
+      [
+       1163,
+       367.4
+      ],
+      [
+       1247,
+       371.2
+      ],
+      [
+       1331,
+       377
+      ],
+      [
+       1415,
+       381.8
+      ],
+      [
+       1506,
+       383.7
+      ],
+      [
+       1590,
+       381.8
+      ],
+      [
+       1674,
+       377.9
+      ],
+      [
+       1758,
+       372.2
+      ],
+      [
+       1841,
+       364.5
+      ],
+      [
+       1925,
+       355
+      ],
+      [
+       2009,
+       344.4
+      ],
+      [
+       2093,
+       331
+      ],
+      [
+       2177,
+       316.7
+      ],
+      [
+       2261,
+       298.5
+      ],
+      [
+       2344,
+       277.4
+      ],
+      [
+       2428,
+       251.5
+      ],
+      [
+       2512,
+       216.1
+      ],
+      [
+       2588,
+       162.5
+      ]
+     ]
+    }
+   }
+  },
+  "NIC-11920": {
+   "dosya": "nicotra-gebhardt-dd",
+   "anahtar": "11920",
+   "tablo": {
+    "max_delivery_m3h": 6530,
+    "rpm_max": 940
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "basınç kıyaslanamadı (tabloda en çok basınç yok)"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "tam devir (230 V / 400 V, 50 Hz)",
+     "etiket_en": "full speed (50 Hz)",
+     "pq": [
+      [
+       1014,
+       367.4
+      ],
+      [
+       1209,
+       358.8
+      ],
+      [
+       1404,
+       351.2
+      ],
+      [
+       1599,
+       344.5
+      ],
+      [
+       1794,
+       337.9
+      ],
+      [
+       2025,
+       330.3
+      ],
+      [
+       2220,
+       323.6
+      ],
+      [
+       2415,
+       317.9
+      ],
+      [
+       2611,
+       313.1
+      ],
+      [
+       2806,
+       310.3
+      ],
+      [
+       3019,
+       309.3
+      ],
+      [
+       3214,
+       313.1
+      ],
+      [
+       3409,
+       320.7
+      ],
+      [
+       3604,
+       328.3
+      ],
+      [
+       3799,
+       334.1
+      ],
+      [
+       4438,
+       336.9
+      ],
+      [
+       4633,
+       332.2
+      ],
+      [
+       4829,
+       326.4
+      ],
+      [
+       5024,
+       319.8
+      ],
+      [
+       5254,
+       312.2
+      ],
+      [
+       5450,
+       305.5
+      ],
+      [
+       5663,
+       296.9
+      ],
+      [
+       5858,
+       288.4
+      ],
+      [
+       6053,
+       278.8
+      ],
+      [
+       6248,
+       267.4
+      ],
+      [
+       6372,
+       258.8
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-71201000": {
+   "dosya": "jet-serisi",
+   "anahtar": "71201000",
+   "tablo": {
+    "rpm_max": 930
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "tabloda ve UnoPIM'de karşılaştırılacak değer yok: çelişki yok, prototip eğrisi esas"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "930 d/dk (AS 50 Hz)",
+     "etiket_en": "930 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       110,
+       93.2
+      ],
+      [
+       128,
+       92.3
+      ],
+      [
+       146,
+       91
+      ],
+      [
+       164,
+       90.5
+      ],
+      [
+       182,
+       90.1
+      ],
+      [
+       200,
+       89.2
+      ],
+      [
+       236,
+       88.3
+      ],
+      [
+       254,
+       87.5
+      ],
+      [
+       272,
+       86.6
+      ],
+      [
+       290,
+       85
+      ],
+      [
+       308,
+       83.3
+      ],
+      [
+       326,
+       80.9
+      ],
+      [
+       344,
+       78.6
+      ],
+      [
+       362,
+       75.5
+      ],
+      [
+       380,
+       72.3
+      ],
+      [
+       398,
+       68.5
+      ],
+      [
+       415,
+       64.6
+      ],
+      [
+       433,
+       59.7
+      ],
+      [
+       469,
+       50.3
+      ],
+      [
+       487,
+       45.6
+      ],
+      [
+       505,
+       40.4
+      ],
+      [
+       523,
+       35.2
+      ],
+      [
+       541,
+       29.9
+      ],
+      [
+       559,
+       24.3
+      ],
+      [
+       577,
+       18.6
+      ]
+     ]
+    }
+   }
+  },
+  "SEA-71302003": {
+   "dosya": "jet-serisi",
+   "anahtar": "71302003",
+   "tablo": {
+    "nominal_delivery_m3h": 1570,
+    "nominal_static_pressure_pa": 450,
+    "rpm_max": 1450
+   },
+   "uno": null,
+   "turetilmis": false,
+   "notlar": [
+    "nominal nokta eğriyle doğrulandı"
+   ],
+   "kademeler": {
+    "1": {
+     "etiket_tr": "1450 d/dk (AS 50 Hz)",
+     "etiket_en": "1450 rpm (AS 50 Hz)",
+     "pq": [
+      [
+       539,
+       582.2
+      ],
+      [
+       656,
+       567.6
+      ],
+      [
+       772,
+       551
+      ],
+      [
+       889,
+       537.1
+      ],
+      [
+       1006,
+       523.7
+      ],
+      [
+       1122,
+       510.5
+      ],
+      [
+       1239,
+       497.7
+      ],
+      [
+       1356,
+       487.2
+      ],
+      [
+       1472,
+       475
+      ],
+      [
+       1589,
+       463.1
+      ],
+      [
+       1706,
+       451.4
+      ],
+      [
+       1823,
+       438.2
+      ],
+      [
+       1939,
+       423.6
+      ],
+      [
+       2056,
+       407.8
+      ],
+      [
+       2173,
+       389.2
+      ],
+      [
+       2289,
+       371.4
+      ],
+      [
+       2406,
+       350
+      ],
+      [
+       2523,
+       327.1
+      ],
+      [
+       2639,
+       303
+      ],
+      [
+       2756,
+       277.2
+      ],
+      [
+       2873,
+       248.3
+      ],
+      [
+       2990,
+       217.7
+      ],
+      [
+       3106,
+       184.5
+      ],
+      [
+       3223,
+       149.9
+      ],
+      [
+       3340,
+       109.5
+      ]
+     ]
+    }
+   }
+  }
+ }
+}

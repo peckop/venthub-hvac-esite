@@ -1,0 +1,312 @@
+{
+ "paket": "ktl275-yangin",
+ "kart": "KTL-275",
+ "onay": "OPS-891",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Venthub New prototip GÜNCEL kopya C:/tmp/prototip-icerik-2026-12-24/assets/veri/teknik-degerler-2026-11-03.json (Design İçerik föy satırları; yeni site ürün verisinin iki kaynağı UnoPIM ve prototiptir). Kaynak PDF/kaynak dizini bu pakette OKUNMADI (OPS emri: PDF'ten veri çekilmez); resmî yayınla eşleştirme bu paketin kapsamı değildir.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/teknik-degerler-2026-11-03.json",
+   "sha256": "5fa9d852e01436da86d21ecd5b7fae83fbadca393ec3da1f47f7590b4fcb830d"
+  }
+ ],
+ "not": "Yalnız canlıda BOŞ olan fire_rating hücresine yazılır; dolu hücre ezilmez, dolu-farklı hücreler yazılmaz ve plan dosyasında ayrı listelenir (24 Aralık ölçümünde 0). Değer prototipteki biçimle ('F400/120', 'F300/120') yazılır (OPS kararı). fire_rating anahtarı sözlükte vardır (Yangın sınıfı, metin); sözlük satırı eklenmez. UnoPIM'e yazım yok.",
+ "model_teknik": [
+  {
+   "sku": "VRT-45612",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45612.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45613",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45613.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45614",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45614.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45615",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45615.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45616",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45616.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45617",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45617.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45618",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45618.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45619",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45619.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45633",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45633.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45634",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45634.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45635",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45635.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45636",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45636.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45637",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45637.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45638",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45638.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45639",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45639.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45640",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45640.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45641",
+   "alan": "fire_rating",
+   "deger": "F300/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45641.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F300/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45642",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45642.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45643",
+   "alan": "fire_rating",
+   "deger": "F300/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45643.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F300/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45644",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45644.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45645",
+   "alan": "fire_rating",
+   "deger": "F300/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45645.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F300/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45646",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45646.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45647",
+   "alan": "fire_rating",
+   "deger": "F300/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45647.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F300/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45648",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45648.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45649",
+   "alan": "fire_rating",
+   "deger": "F300/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45649.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F300/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45650",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45650.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45651",
+   "alan": "fire_rating",
+   "deger": "F300/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45651.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F300/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45652",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45652.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45653",
+   "alan": "fire_rating",
+   "deger": "F300/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45653.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F300/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45654",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45654.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45655",
+   "alan": "fire_rating",
+   "deger": "F300/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45655.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F300/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45656",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45656.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45657",
+   "alan": "fire_rating",
+   "deger": "F300/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45657.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F300/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45659",
+   "alan": "fire_rating",
+   "deger": "F300/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45659.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F300/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45717",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45717.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45718",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45718.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  },
+  {
+   "sku": "VRT-45719",
+   "alan": "fire_rating",
+   "deger": "F400/120",
+   "kural": "yangin",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-45719.yangin (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "yangin: [\"F400/120\",\"\"]"
+  }
+ ]
+}
