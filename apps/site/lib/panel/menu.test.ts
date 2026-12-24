@@ -89,6 +89,12 @@ describe('seciliKimlik', () => {
     expect(seciliKimlik('/en/panel/plan/mu-kasa/', moduller)).toBe('mu-kasa')
   })
 
+  it('alt sayfa (ürün kartı) üst menü satırını seçili gösterir; kök Masa alt sayfa sahiplenmez', () => {
+    expect(seciliKimlik('/tr/panel/urunler/AVE-13034', moduller)).toBe(seciliKimlik('/tr/panel/urunler', moduller))
+    expect(seciliKimlik('/tr/panel/urunler/AVE-13034', moduller)).toBeDefined()
+    expect(seciliKimlik('/tr/panel/belge-onizle/x', moduller)).toBeUndefined()
+  })
+
   it('menüde olmayan adres için undefined', () => {
     expect(seciliKimlik('/tr/panel/belge-onizle', moduller)).toBeUndefined()
     expect(seciliKimlik('/tr/panel/plan/yok', moduller)).toBeUndefined()
