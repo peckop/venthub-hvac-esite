@@ -100,6 +100,7 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
       sayfa={p.sayfaVerisi.sayfa}
       suzgecBloklari={p.suzgecYeri === 'arac' ? [] : suzgecBloklari}
       aracSuzgecleri={aracSuzgecleri}
+      ekBloklar={p.ekBloklar}
     />
   )
 }
