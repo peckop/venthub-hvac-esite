@@ -109,6 +109,15 @@ describe('teknik tablo prototip gruplaması', () => {
       expect(eslesmeyenAnahtarlar(['motor_poles'], 'duct-fans')).toEqual([])
     })
 
+    it('URN-361: kıyas tüm alanları gezer; türün listesinde olmayan Gerilim ve Filtre satırı değer varken gelir, sözlük sırasıyla', () => {
+      const veri = new Map([['voltage_v', '230 V'], ['frequency_hz', '50 Hz'], ['filter_classes', 'G2'], ['insulation_class', 'F']])
+      const adlar = (g: ReturnType<typeof teknikGruplariProtokol>) => g.flatMap((x) => x.satirlar.map((s) => s.ad))
+      expect(adlar(teknikGruplariProtokol(veri, 'bathroom-toilet-fans', 'tr'))).not.toContain('Filtre')
+      const tum = adlar(teknikGruplariProtokol(veri, 'bathroom-toilet-fans', 'tr', true))
+      expect(tum).toEqual(['Gerilim', 'Besleme', 'Yalıtım / ısıl sınıf', 'Filtre'])
+      expect(eslesmeyenAnahtarlar(['filter_classes', 'voltage_v'], 'bathroom-toilet-fans', true)).toEqual([])
+    })
+
     it('Sıcaklık satırı olan her türde "En yüksek çalışma sıcaklığı" da var', () => {
       const eksik = Object.entries(turler).filter(([, a]) => a.includes('sicaklik') && !a.includes('enyuksek_calisma_sicakligi')).map(([tur]) => tur)
       expect(eksik).toEqual([])
