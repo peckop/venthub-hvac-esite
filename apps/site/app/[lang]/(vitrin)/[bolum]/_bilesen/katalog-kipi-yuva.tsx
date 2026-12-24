@@ -22,7 +22,13 @@ export async function katalogKipiHazirMi(katalog: string, dil: Dil): Promise<boo
  * gezer, başka serinin sayfasındaki "LINEO 100" yazısı o serinin modeline gitmeli, bu serinin "en az fazla sözcüklü" modeline değil. Alt seri sayfaları
  * aile sayfasıyla AYNI önbellekli yükleyicilerden gelir. Aile okunamazsa `undefined`: çağıran serinin kendi modellerine düşer.
  */
-export async function katalogSeriHavuzu(dil: Dil, veri: SeriSayfasi): Promise<KatalogKipiModeli[] | undefined> {
+export async function katalogSeriHavuzu(dil: Dil, veri: Pick<SeriSayfasi, 'ustAile' | 'modeller' | 'sutunlar'>): Promise<KatalogKipiModeli[] | undefined> {
+  // Üst ailesi olmayan tek seri (katalog modu `seri_kaydi.katalogModu`'dan gelir, OPS kararı 24 Aralık): havuz serinin kendi modelleridir; ailesi
+  // olmadığı için "ailenin bütün serileri" yoktur ve görüntüleyicinin atlayacağı başka seri sayfası da yoktur.
+  if (veri.ustAile === null) {
+    const kendi = katalogKipiModelleri(veri.modeller, veri.sutunlar)
+    return kendi.length === 0 ? undefined : kendi
+  }
   const adres = veri.ustAile?.href
   const slug = adres?.split('/').filter((p) => p !== '').pop()
   if (adres === undefined || slug === undefined) return undefined
@@ -49,6 +55,8 @@ export interface KatalogKipiYuvaGirdisi {
   modeller: readonly KatalogKipiModeli[]
   /** Seri sayfasında serinin `[tablo, eğri]` sayfaları; ailede yok. */
   seriSayfalari?: { tablo: number; egri: number | null; sonraki: number | null }
+  /** Aile sayfasında seri dizinine göre serilerin `[tablo, eğri]` sayfaları (seçili seriye göre açılış ve şerit; eşlemesi olmayan seri `null`). */
+  seriSecimi?: ReadonlyArray<{ tablo: number; egri: number | null; sonraki: number | null } | null>
 }
 
 export interface KatalogKipiYuvasi {
@@ -58,7 +66,7 @@ export interface KatalogKipiYuvasi {
   dugme: ReactElement
 }
 
-export function katalogKipiHazirla({ dil, hazir, katalog, baslik, modeller, seriSayfalari }: KatalogKipiYuvaGirdisi): KatalogKipiYuvasi | null {
+export function katalogKipiHazirla({ dil, hazir, katalog, baslik, modeller, seriSayfalari, seriSecimi }: KatalogKipiYuvaGirdisi): KatalogKipiYuvasi | null {
   if (!hazir || baslik === undefined || baslik === '') return null
   const e = katalogKipiEtiketleri(dil)
   return {
@@ -69,6 +77,7 @@ export function katalogKipiHazirla({ dil, hazir, katalog, baslik, modeller, seri
       baslik,
       modeller,
       ...(seriSayfalari === undefined ? {} : { seriSayfalari: { ...seriSayfalari, tabloAd: e.tablo, egriAd: e.egri } }),
+      ...(seriSecimi === undefined ? {} : { seriSecimi: { sayfalar: seriSecimi, tabloAd: e.tablo, egriAd: e.egri } }),
       metin: katalogKipiMetni(dil),
     },
     dugme: <KatalogKipiDugmesi dugme={e.dugme} />,

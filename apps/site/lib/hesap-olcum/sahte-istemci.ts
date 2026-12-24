@@ -129,6 +129,8 @@ export function sahteOlcumIstemcisi(veri: OlcumHesapVerisi): SupabaseClient<Data
       getUser: async () => ({ data: { user: { id: veri.kullanici.id, email: veri.kullanici.eposta } }, error: null }),
     },
     from: (tablo: string) => new SahteSorgu(veri.tablolar[tablo] ?? []),
+    // `rpc(ad)`: kayıtlı örnek satırlar; argüman yok sayılır (gerçek RPC'ler kimliği `auth.uid()`'den alır). Kayıtsız ad boş liste verir.
+    rpc: (ad: string) => new SahteSorgu(veri.rpcler[ad] ?? []),
   }
   return istemci as unknown as SupabaseClient<Database>
 }

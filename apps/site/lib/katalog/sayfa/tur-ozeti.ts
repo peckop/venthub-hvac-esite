@@ -1,4 +1,5 @@
 import type { Dil } from '@/lib/dil'
+import { turSirasiylaDiz } from '@/lib/services/katalog/aile'
 import type { KatalogAile, KatalogMarkaSerisi } from '@/lib/services/katalog/tipler'
 import { seriKartlari, type SeriKarti } from './icerik'
 
@@ -43,7 +44,8 @@ export function turOzeti(girdi: {
 }): TurOzeti | null {
   const { tur, kategoriId, seriler, benId, dil } = girdi
   if (tur === undefined || kategoriId === null || kategoriId === undefined) return null
-  const turdekiler = seriler.filter((s) => s.kategori_id === kategoriId)
+  // Öteki seriler tür sayfasındaki sırayla (prototip `d.aile` sırası = `tur_sira`, KTL-225): `sira` değil. Yalnız bu özet; marka ve ana sayfa sırası değişmez.
+  const turdekiler = turSirasiylaDiz(seriler.filter((s) => s.kategori_id === kategoriId))
   const seriSayisi = turdekiler.filter((s) => s.model_sayisi > 0).length
   if (seriSayisi === 0) return null
   const sayilar = new Map(seriler.map((s) => [s.id, s.model_sayisi] as const))

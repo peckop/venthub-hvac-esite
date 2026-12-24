@@ -61,6 +61,8 @@ export const trEk = {
   'hesap.durum.odeme_alinamadi': 'Ödeme alınamadı',
   'hesap.durum.iade_edildi': 'İade edildi',
   'hesap.durum.kismen_iade': 'Kısmen iade edildi',
+  // Gönderdiğim talepler boş durumu (ALT-392): prototipin "Henüz talebiniz yok" metni (`hs.tal-bos`) bu liste için YANLIŞ olur: liste yalnız hesap açıkken gönderilen taleplere bakar
+  // (`satis_talep.kullanici_id`); kullanıcı kimliğini yazan uç yayında değilken ve geçmiş kayıtlar için boş döner. Bu metin "talebiniz yok" demez, kapsamı söyler.
   'hesap.fatura.varsayilan': 'Varsayılan fatura bilgisi olarak kaydet',
   'hesap.fatura.silindi': 'Fatura bilgisi silindi.',
   'hesap.fatura.varsayilan_oldu': 'Varsayılan fatura bilgisi güncellendi.',

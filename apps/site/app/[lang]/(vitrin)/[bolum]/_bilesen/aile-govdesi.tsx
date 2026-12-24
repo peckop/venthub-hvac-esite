@@ -21,7 +21,7 @@ import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-
 import { SayfaKabi } from './liste-bolumleri'
 import { belgeDizini, seriKatalogu } from '@/lib/belgeler/veri'
 import { katalogAdimi } from '@/lib/katalog/sayfa/katalog-adimi'
-import { katalogKipiModelleri } from '@/lib/katalog/sayfa/katalog-kipi'
+import { katalogKipiModelleri, katalogSeriSayfalari } from '@/lib/katalog/sayfa/katalog-kipi'
 import { katalogKipiHazirla, katalogKipiHazirMi, KatalogKipiSar } from './katalog-kipi-yuva'
 import { YapisalVeri } from './yapisal-veri'
 import { koleksiyonVerisi, konumYoluVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
@@ -114,7 +114,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
   const sssVar = icerik !== null && icerik.sss.length > 0
   const katalogVar = icerik?.katalogModu != null
   // Katalog modu (URN-324): düğme yalnız içerikte katalog modu varken ve zemin hazırken çizilir; havuz tüm alt serilerin modelleridir.
-  const katalogYuvasi = katalogKipiHazirla({ dil, katalog: veri.katalogDosyasi ?? '', hazir: katalogHazir && katalogVar, baslik: aileMetni(icerik?.katalogModu?.baslik, dil) ?? undefined, modeller: katalogKipiModelleri(modeller, sutunlar) })
+  const katalogYuvasi = katalogKipiHazirla({ dil, katalog: veri.katalogDosyasi ?? '', hazir: katalogHazir && katalogVar, baslik: aileMetni(icerik?.katalogModu?.baslik, dil) ?? undefined, modeller: katalogKipiModelleri(modeller, sutunlar), seriSecimi: katalogSeriSayfalari(icerik?.katalogModu, veri.seriler.map((x) => x.kod)) })
   // Sayfa sonu katalog adımı (URN-352): mod varsa modu açar; yoksa alt serilerden ilkinin katalog PDF'ini indirir; ikisi de yoksa adım çizilmez.
   const aileKatalogu = veri.seriler.map((x) => seriKatalogu(belgeDizini(), x.kod)).find((k) => k !== null) ?? null
   const katalogAdimiKarti = katalogAdimi(katalogYuvasi !== null, aileKatalogu, { ac: m.siradaKatalogAc, indir: m.siradaKatalogIndir })
@@ -195,8 +195,8 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
           konumYoluVerisi(konum, veri.adres),
         ]}
       />
-      <KatalogKipiSar yuva={katalogYuvasi}>
       <AileSecimSaglayici varsayilan={varsayilanSeri}>
+      <KatalogKipiSar yuva={katalogYuvasi}>
       <AileSerit ad={veri.ad} konum={konum} geri={geri} bolumler={bolumler} metin={seriUstMetni(dil)} yoksa={{ 'k-olculer': olcuYoksa, 'k-aksesuar': aksesuarYoksa }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
         <KategoriAgacli dil={dil} veri={agac}>
@@ -233,7 +233,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                             <SeriesArticle
                               key={x.kod}
                               id={`seri-${x.kod}`}
-                              no={String(i + 1).padStart(2, '0')}
+                              no={`${String(i + 1).padStart(2, '0')} / ${String(veri.seriler.length).padStart(2, '0')}`}
                               ad={seriAdlari[i] ?? x.ad}
                               {...(metin === null ? {} : { ozet: <TermText metin={metin} terimler={terimler} dil={dil === 'tr' ? 'TR' : 'EN'} as="span" /> })}
                               sayilar={d === undefined ? [] : seriMakaleSayilari(d, dil, { debi: s['kol.debi'], basinc: s['ds.basinc'], ses: s['t.ses'] })}
@@ -300,8 +300,8 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
           ]}
         />
       </div>
-      </AileSecimSaglayici>
       </KatalogKipiSar>
+      </AileSecimSaglayici>
     </SayfaKabi>
   )
 }

@@ -41,10 +41,19 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'hs.teklif-gonder',
   'hs.adet',
   'hs.tumu',
-  // Gönderdiğim talepler ve Siparişlerim boş durumları (HT-12, HT-17)
+  // Gönderdiğim talepler (ALT-392, HT-11, HT-12): tür, durum, özet ve boş durum etiketleri prototip sözlüğünden (OPS kararı: boş durum prototip metnidir). Eylem etiketi `ds.destek-baslik`.
   'hs.tal-bos',
   'hs.tal-bos-ac',
+  'tl.t-teklif',
+  'tl.t-destek',
+  'tl.d-alindi',
+  'tl.d-teklif_hazirlaniyor',
+  'tl.d-teklif_gonderildi',
+  'tl.d-reddedildi',
+  'ds.talep-ihtiyac',
+  'ds.teklif-ozet-toplam',
   'ds.destek-baslik',
+  // Siparişlerim boş durumu (HT-17)
   'hs.sip-bos',
   'hs.sip-bos-ac',
   // Siparişlerim dolu hâli ve "Son siparişiniz" (ALT-392 PR3): sipariş no etiketi, kargo satırı ve bağlantısı, prototipin iki durum adı
