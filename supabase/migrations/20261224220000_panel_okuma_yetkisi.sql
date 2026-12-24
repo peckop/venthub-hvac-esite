@@ -1,4 +1,4 @@
--- ALT-430 · M0b panel okuma yetkisi (damga STS-86 P1'den (20261224210000) sonra; P1 birleşmeden bu migration birleşmez)
+-- ALT-430 · M0b panel okuma yetkisi (P1'e içerik bağı YOK, yalnız damga sırası: bu migration önce birleşirse STS-86 P1 damgasını 20261224220000'den büyük yeniler)
 --
 -- ═════════════════════════════════════════════════════════════════════════════
 -- NİÇİN (cetvel: docs/standards/rls-yetki-karari-standard.md, migration-safety-standard.md; plan: docs/plans/admin-panel-ortak-altyapi-2026-12-24.md §7 M0b)
