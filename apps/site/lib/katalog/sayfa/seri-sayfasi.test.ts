@@ -168,7 +168,7 @@ describe('seriSayfasi', () => {
   it('URN-324 (KV, Aile.dc.html 113): katalogSayfasiVar üst ailenin kataloğu varken true (seri eşlemesi olmasa da: Lineo ES); katalogSayfalari yalnız eşleme varken; kaynak yok ya da içerik null: false', async () => {
     const icerik = (sayfa: Record<string, [number, number]> | null): AileIcerik => ({
       iddia: null, kaynak: null, ozet: {}, sss: [], sesNot: null,
-      katalogModu: sayfa === null ? null : { baslik: { tr: 'Katalog', en: 'Catalogue' }, toplam: 17, sayfa, giris: null, tabloBaslik: null, tabloMetin: null, sutunlar: null, egriBaslik: null, egriMetin: null },
+      katalogModu: sayfa === null ? null : { katalog: 'lineo', baslik: { tr: 'Katalog', en: 'Catalogue' }, toplam: 17, sayfa, giris: null, tabloBaslik: null, tabloMetin: null, sutunlar: null, egriBaslik: null, egriMetin: null },
     })
     const oku = async (y: SeriYukleyicileri) => (await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', y, ETIKET))?.katalogSayfasiVar
     expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, 6] })) }))).toBe(true)
@@ -190,7 +190,7 @@ describe('seriSayfasi', () => {
   })
 
   it('URN-354: üst ailesi olmayan tek seride katalog modu seri_kaydi.katalogModu\'ndan okunur (aynı biçim); bozuk ya da yoksa düğme yok; üst aile içeriği varsa o kazanır', async () => {
-    const mod = { baslik: { tr: 'Ariett · katalog', en: 'Ariett · catalogue' }, toplam: 9, sayfa: { [AILE.kod ?? 'x']: [58, 60] } }
+    const mod = { katalog: 'ariett', baslik: { tr: 'Ariett · katalog', en: 'Ariett · catalogue' }, toplam: 9, sayfa: { [AILE.kod ?? 'x']: [58, 60] } }
     const tek = (seriKaydi: KatalogAile['seri_kaydi']) => ({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null, seri_kaydi: seriKaydi }) })
     const oku = (seriKaydi: KatalogAile['seri_kaydi'], ek: Partial<SeriYukleyicileri> = {}) => seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ...tek(seriKaydi), ...ek }), ETIKET)
     const var1 = await oku({ katalogModu: mod })
@@ -200,6 +200,26 @@ describe('seriSayfasi', () => {
     expect((await oku({ katalogModu: { baslik: { tr: 'x', en: '' }, toplam: 9 } }))?.katalogSayfasiVar).toBe(false)
     expect((await oku({ katalogModu: 'bozuk' }))?.katalogSayfasiVar).toBe(false)
     expect((await oku(null))?.katalogSayfasiVar).toBe(false)
+  })
+
+  it('URN-354: katalog adı yoksa yalnız üst aile kodu lineo iken lineo; başka üst ailede ya da tek seride düğme yok; yazılı ad kazanır', async () => {
+    const icerik = (katalog?: string): AileIcerik => ({
+      iddia: null, kaynak: null, ozet: {}, sss: [], sesNot: null,
+      katalogModu: { katalog: katalog ?? null, baslik: { tr: 'K', en: 'C' }, toplam: 9, sayfa: {}, giris: null, tabloBaslik: null, tabloMetin: null, sutunlar: null, egriBaslik: null, egriMetin: null },
+    })
+    const oku = (ek: Partial<SeriYukleyicileri>) => seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(ek), ETIKET)
+    const lineoda = await oku({ ustAileIcerik: () => Promise.resolve(icerik()) })
+    expect(lineoda?.katalogSayfasiVar).toBe(true)
+    expect(lineoda?.katalogDosyasi).toBe('lineo')
+    const baskaUst = await oku({ ustAile: () => Promise.resolve({ ...UST, kod: 'ca-md' }), ustAileIcerik: () => Promise.resolve(icerik()) })
+    expect(baskaUst?.katalogSayfasiVar).toBe(false)
+    expect(baskaUst?.katalogDosyasi).toBeUndefined()
+    const adli = await oku({ ustAile: () => Promise.resolve({ ...UST, kod: 'ca-md' }), ustAileIcerik: () => Promise.resolve(icerik('ca-md')) })
+    expect(adli?.katalogDosyasi).toBe('ca-md')
+    const tekAdsiz = await oku({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null, seri_kaydi: { katalogModu: { baslik: { tr: 'K', en: 'C' }, toplam: 9 } } }) })
+    expect(tekAdsiz?.katalogSayfasiVar).toBe(false)
+    const tekAdli = await oku({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null, seri_kaydi: { katalogModu: { katalog: 'ariett', baslik: { tr: 'K', en: 'C' }, toplam: 9 } } }) })
+    expect(tekAdli?.katalogDosyasi).toBe('ariett')
   })
 
   it('URN-346: ölçü tablosu yalnız yayındaki modellerin sütununu çizer (taslak SKU düşer, kalanın değeri kaymaz); hiç sütun kalmazsa ve çizim yoksa bölüm null', async () => {

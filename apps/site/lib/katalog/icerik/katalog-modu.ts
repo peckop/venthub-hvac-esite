@@ -29,8 +29,10 @@ export interface KatalogModuVerisi {
   sayfalar: KatalogModuSayfasi[]
 }
 
-/** Veri dosyası olan katalog adları. */
-export type KatalogModuKatalogu = 'lineo'
+/** Katalog adı (veri dosyası `katalog-modu/<ad>.<dil>.json`); DB'deki `katalogModu.katalog` değeridir. Yalnız küçük harf, rakam ve tire. */
+export type KatalogModuKatalogu = string
+
+export const KATALOG_ADI = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 const kayit = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -68,9 +70,11 @@ export function katalogModuCoz(ham: unknown, dil: Dil): KatalogModuVerisi | null
 
 /** İstek üzerine yükler (dinamik içe aktarma, sayfa paketine girmez). Dosya yok ya da bozuksa `null`. */
 export async function katalogModuSayfalari(katalog: KatalogModuKatalogu, dil: Dil): Promise<KatalogModuVerisi | null> {
+  if (!KATALOG_ADI.test(katalog)) return null
   try {
-    const modul = katalog === 'lineo' ? (dil === 'en' ? await import('./katalog-modu/lineo.en.json') : await import('./katalog-modu/lineo.tr.json')) : null
-    return modul === null ? null : katalogModuCoz(modul.default, dil)
+    // Şablonlu içe aktarma: her `<ad>.<dil>.json` ayrı tembel parça olur (görüntüleyici açılana kadar hiçbir sayfa paketinde yok).
+    const modul: { default: unknown } = await import(`./katalog-modu/${katalog}.${dil}.json`)
+    return katalogModuCoz(modul.default, dil)
   } catch {
     return null
   }

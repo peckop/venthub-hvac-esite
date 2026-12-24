@@ -582,7 +582,7 @@ describe('SeriGovdesi', () => {
     })
 
     it('katalog sayfası var: "Katalog modu" düğmesi çizilir (iki dilde sözlükten)', () => {
-      const katalogluVeri: SeriSayfasi = { ...VERI, katalogSayfasiVar: true, katalogBasligi: 'Lineo kataloğu', katalogSayfalari: { tablo: 5, egri: 6 } }
+      const katalogluVeri: SeriSayfasi = { ...VERI, katalogSayfasiVar: true, katalogDosyasi: 'lineo', katalogBasligi: 'Lineo kataloğu', katalogSayfalari: { tablo: 5, egri: 6 } }
       ciz(false, katalogluVeri)
       expect(katalogDugmesiVar()).toBe(true)
       cleanup()
@@ -591,7 +591,7 @@ describe('SeriGovdesi', () => {
     })
 
     it('Lineo ES (aile kataloğu var, serinin sayfa eşlemesi yok): düğme çizilir; aile okunamadıysa (havuz yok) düğme çizilmez', () => {
-      const eslemesiz: SeriSayfasi = { ...VERI, katalogSayfasiVar: true, katalogBasligi: 'Lineo kataloğu' }
+      const eslemesiz: SeriSayfasi = { ...VERI, katalogSayfasiVar: true, katalogDosyasi: 'lineo', katalogBasligi: 'Lineo kataloğu' }
       ciz(false, eslemesiz)
       expect(katalogDugmesiVar()).toBe(true)
       cleanup()
@@ -614,7 +614,7 @@ describe('SeriGovdesi', () => {
 
   describe('URN-352: sayfa sonu katalog adımı (prototip katalog.js "11-24 Recep", ss.katalog-ac / ss.katalog-indir)', () => {
     const KOK = 'https://katalog.venthub.com.tr'
-    const MODLU: SeriSayfasi = { ...VERI, katalogSayfasiVar: true, katalogBasligi: 'Lineo kataloğu', kod: 'vortice-lineo-quiet' }
+    const MODLU: SeriSayfasi = { ...VERI, katalogSayfasiVar: true, katalogDosyasi: 'lineo', katalogBasligi: 'Lineo kataloğu', kod: 'vortice-lineo-quiet' }
     const adimDugmesi = (ad: RegExp) => screen.queryByRole('button', { name: ad })
 
     afterEach(() => {

@@ -1,6 +1,6 @@
 import type { Dil } from '@/lib/dil'
 import type { KatalogAile, KatalogMarka, KatalogUstAile } from '@/lib/services/katalog/tipler'
-import type { AileIcerik } from './aile-icerik'
+import { katalogDosyasiAdi, type AileIcerik } from './aile-icerik'
 import { markasizAd } from './grup-istemci'
 import { dilAdi, urunlerAdresi } from './icerik'
 import { ozetiYaz, type SeriOzeti, type SeriOzetiSayi, type SeriSayfasi } from './seri-sayfasi'
@@ -78,6 +78,8 @@ export interface AileSayfasi {
   }
   /** Editoryal içerik; `null` iken içeriğe bağlı bölümler çizilmez. */
   icerik: AileIcerik | null
+  /** Katalog modu veri dosyası adı (`katalogDosyasiAdi`); katalog modu yoksa ya da ad çözülemezse alan yok (düğme çizilmez). */
+  katalogDosyasi?: string
   /** Seri sayfası verileri (`seriler` ile aynı sırada): model listesi, fark, ses, ölçü, aksesuar ve SSS bölümleri bunlardan kurulur. */
   detay: SeriSayfasi[]
   /** Canlıda boş olan alanların kısa listesi (örn. "seri:lineo-es:foto"): bakım ve Katalog'a veri isteği için; çizimi etkilemez. */
@@ -179,5 +181,7 @@ export async function aileSayfasi(slug: string, adres: string, dil: Dil, y: Aile
   }
   if (markaAdi !== '') sonuc.marka = logo === '' ? { ad: markaAdi } : { ad: markaAdi, logo }
   if (ana?.foto !== undefined) sonuc.kapak.foto = ana.foto
+  const katalogAdi = icerik?.katalogModu == null ? null : katalogDosyasiAdi(icerik.katalogModu, ust.kod)
+  if (katalogAdi !== null) sonuc.katalogDosyasi = katalogAdi
   return sonuc
 }

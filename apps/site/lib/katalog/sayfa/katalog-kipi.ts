@@ -34,11 +34,13 @@ export function katalogAnahtariniEsle(anahtar: string, modeller: readonly Katalo
   const ham = anahtar.trim()
   if (ham === '') return null
   const tam = dizgeNormal(ham)
+  const tireli = `-${ham.toLocaleLowerCase('en-US')}`
   // 1) sku ya da model kodu (marka öneksiz kod da kabul: "11201" → "VRT-11201").
   const dogrudan = modeller.find((m) => {
     const sku = dizgeNormal(m.sku)
     const kod = m.kod === undefined ? '' : dizgeNormal(m.kod)
-    return sku === tam || (kod !== '' && kod === tam) || (sku.endsWith(tam) && /^[0-9]+$/.test(tam))
+    // Prototip `katModel` (Aile.dc.html:130): `s === kod || s.endsWith('-' + kod)`; marka öneksiz anahtar ("11201", "ED-400") sku'nun tire sonrası kuyruğudur (VRT-ED-400).
+    return sku === tam || (kod !== '' && kod === tam) || (sku.endsWith(tam) && /^[0-9]+$/.test(tam)) || m.sku.toLocaleLowerCase('en-US').endsWith(tireli)
   })
   if (dogrudan !== undefined) return dogrudan
   // 2) üretici sayfa anahtarı: m<çap>_<SÖZCÜKLER>
@@ -87,9 +89,6 @@ export function katalogOzeti(sutunlar: readonly string[], degerler: ReadonlyArra
   const hepsi = [...parca('debi'), ...parca('ses')]
   return hepsi.length === 0 ? undefined : hepsi.join(' · ')
 }
-
-/** Üst ailenin katalog verisi dosyası: bugün yalnız Lineo (başka katalog eklenince buraya satır). */
-export const KATALOG_DOSYASI = 'lineo' as const
 
 /** Sayfa modeli (seri listesi satırı) → görüntüleyicinin modeli. `sutunlar` listenin sütun kodlarıdır (`degerler` sırasıyla). */
 export function katalogKipiModelleri(

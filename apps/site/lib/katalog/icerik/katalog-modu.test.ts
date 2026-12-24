@@ -1,5 +1,7 @@
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { katalogModuCoz, katalogModuHazirMi, katalogModuSayfalari } from './katalog-modu'
+import { KATALOG_ADI, katalogModuCoz, katalogModuHazirMi, katalogModuSayfalari } from './katalog-modu'
 
 describe('katalog modu verisi (KTL-213, lineo)', () => {
   it.each(['tr', 'en'] as const)('%s: sayfa numaraları artan ve tekil, her sayfada katman var, kaynak ve sürüm yazılı', async (dil) => {
@@ -42,5 +44,40 @@ describe('katalog modu verisi (KTL-213, lineo)', () => {
     expect(katalogModuCoz({ dil: 'tr', sayfalar: [] }, 'tr')).toBeNull()
     expect(katalogModuCoz(null, 'tr')).toBeNull()
     expect(katalogModuCoz({ dil: 'tr', sayfalar: [{ no: 1, zemin: 'http://x/1.webp', katman: [[1, 2, 3, 'a', 0, '#000', 0], ['bozuk']] }] }, 'tr')?.sayfalar[0]).toEqual({ no: 1, katman: [[1, 2, 3, 'a', 0, '#000', 0]] })
+  })
+})
+
+describe('katalog modu: 42 katalog (URN-354, şablonlu içe aktarma)', () => {
+  const adlar = [...new Set(readdirSync(join(__dirname, 'katalog-modu')).map((f) => f.replace(/\.(tr|en)\.json$/, '')))].sort()
+
+  it('her katalogun TR ve EN dosyası var, geçerli ad taşır ve veri okunur', async () => {
+    expect(adlar).toHaveLength(42)
+    expect(adlar.every((a) => KATALOG_ADI.test(a))).toBe(true)
+    for (const ad of adlar) {
+      const tr = await katalogModuSayfalari(ad, 'tr')
+      const en = await katalogModuSayfalari(ad, 'en')
+      expect(tr, ad + ' tr').not.toBeNull()
+      expect(en, ad + ' en').not.toBeNull()
+      expect(tr?.sayfalar.map((s) => s.no), ad).toEqual(en?.sayfalar.map((s) => s.no))
+    }
+  })
+
+  it('her sayfanın zemini https://medya.venthub.com.tr/katalog/<ad>/z<no>.jpg ve her katalog hazırdır', async () => {
+    let sayfa = 0
+    for (const ad of adlar) {
+      for (const dil of ['tr', 'en'] as const) {
+        const v = await katalogModuSayfalari(ad, dil)
+        expect(katalogModuHazirMi(v), ad + dil).toBe(true)
+        for (const s of v?.sayfalar ?? []) {
+          expect(s.zemin, ad).toBe(`https://medya.venthub.com.tr/katalog/${ad}/z${s.no}.jpg`)
+          if (dil === 'tr') sayfa += 1
+        }
+      }
+    }
+    expect(sayfa).toBe(470)
+  })
+
+  it('geçersiz ya da yolu kaçıran katalog adı yüklenmez (null)', async () => {
+    for (const ad of ['', '../x', 'Lineo', 'lineo/../ariett', 'olmayan-katalog']) expect(await katalogModuSayfalari(ad, 'tr')).toBeNull()
   })
 })

@@ -58,7 +58,7 @@ export async function aileGovdesiVarsa({ dil, slug, adres, tur }: AileGovdesiGir
   // Aile kipi en az iki seri ister (tek serili aile seri kipine düşer, SR-31); okunamayan aile genel gövdede kalır.
   if (veri === null || veri.seriler.length < 2) return null
   // Katalog modu (URN-324, KM-1): zemin görselleri hazır değilse düğme çizilmez.
-  const katalogHazir = veri.icerik?.katalogModu != null && (await katalogKipiHazirMi(dil))
+  const katalogHazir = veri.icerik?.katalogModu != null && veri.katalogDosyasi !== undefined && (await katalogKipiHazirMi(veri.katalogDosyasi, dil))
   return <AileGovdesi dil={dil} veri={veri} agac={agac} katalogHazir={katalogHazir} />
 }
 
@@ -113,7 +113,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
   const sssVar = icerik !== null && icerik.sss.length > 0
   const katalogVar = icerik?.katalogModu != null
   // Katalog modu (URN-324): düğme yalnız içerikte katalog modu varken ve zemin hazırken çizilir; havuz tüm alt serilerin modelleridir.
-  const katalogYuvasi = katalogKipiHazirla({ dil, hazir: katalogHazir && katalogVar, baslik: aileMetni(icerik?.katalogModu?.baslik, dil) ?? undefined, modeller: katalogKipiModelleri(modeller, sutunlar) })
+  const katalogYuvasi = katalogKipiHazirla({ dil, katalog: veri.katalogDosyasi ?? '', hazir: katalogHazir && katalogVar, baslik: aileMetni(icerik?.katalogModu?.baslik, dil) ?? undefined, modeller: katalogKipiModelleri(modeller, sutunlar) })
   // Sayfa sonu katalog adımı (URN-352): mod varsa modu açar; yoksa alt serilerden ilkinin katalog PDF'ini indirir; ikisi de yoksa adım çizilmez.
   const aileKatalogu = veri.seriler.map((x) => seriKatalogu(belgeDizini(), x.kod)).find((k) => k !== null) ?? null
   const katalogAdimiKarti = katalogAdimi(katalogYuvasi !== null, aileKatalogu, { ac: m.siradaKatalogAc, indir: m.siradaKatalogIndir })

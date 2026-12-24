@@ -12,7 +12,7 @@ import type {
   KatalogUstAile,
 } from '@/lib/services/katalog/tipler'
 import { modelListeAdlari } from './marka-on-eki'
-import { aileMetni, seriKaydiKatalogModu, type AileIcerik } from './aile-icerik'
+import { aileMetni, katalogDosyasiAdi, seriKaydiKatalogModu, type AileIcerik } from './aile-icerik'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
@@ -215,6 +215,8 @@ export interface SeriSayfasi {
   katalogSayfasiVar?: boolean
   /** Katalog modunun açılış ve atlama sayfaları (URN-324, KM-4): serinin `[tablo, eğri]` katalog sayfa numaraları; `katalogSayfasiVar` ile aynı kaynak. */
   katalogSayfalari?: { tablo: number; egri: number }
+  /** Katalog modunun veri dosyası adı (`katalogModu.katalog`); `katalogSayfasiVar` ile birlikte. */
+  katalogDosyasi?: string
   /** Katalog modu başlığı (`katalogModu.baslik`'ın bu dildeki metni); yoksa alan yok. */
   katalogBasligi?: string
   /** Serinin kodu (`katalog_aile.kod`); belge dizinindeki `seriler` ile eşleşen anahtar (sayfa sonu katalog adımı, URN-352). Kayıtta yoksa alan yok. */
@@ -563,6 +565,7 @@ export async function seriSayfasi(
 
   // Katalog modu verisi: üst ailenin içeriği; üst ailesi olmayan tek seride `seri_kaydi.katalogModu` (aynı biçim, aynı çözümleyici). Üst aile kazanır.
   const katalogModu = ustIcerik?.katalogModu ?? seriKaydiKatalogModu(aile.seri_kaydi)
+  const katalogAdi = katalogModu == null ? null : katalogDosyasiAdi(katalogModu, ustAileSatiri?.kod ?? null)
 
   const sonuc: SeriSayfasi = {
     ad,
@@ -587,12 +590,13 @@ export async function seriSayfasi(
     olcu,
     kayit: buSerininKaydi(seriKaydiOku(aile.seri_kaydi, dil), aile.kod),
     kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
-    katalogSayfasiVar: katalogModu != null,
+    katalogSayfasiVar: katalogAdi !== null,
   }
   const katalogAraligi = aile.kod == null ? undefined : katalogModu?.sayfa[aile.kod]
   if (katalogAraligi !== undefined) sonuc.katalogSayfalari = { tablo: katalogAraligi[0], egri: katalogAraligi[1] }
   const katalogBasligi = aileMetni(katalogModu?.baslik, dil)?.trim() ?? ''
   if (katalogBasligi !== '') sonuc.katalogBasligi = katalogBasligi
+  if (katalogAdi !== null) sonuc.katalogDosyasi = katalogAdi
   if (aile.kod != null && aile.kod.trim() !== '') sonuc.kod = aile.kod.trim()
   const iddia = aileMetni(ustIcerik?.iddia, dil)?.trim() ?? ''
   if (iddia !== '') sonuc.iddia = iddia

@@ -38,6 +38,7 @@ function ciz(seri = false) {
       <main>
         <KatalogKipiKabi
           dil="tr"
+          katalog="lineo"
           hata="Dosya okunamadı."
           baslik="Lineo kataloğu"
           modeller={[]}
