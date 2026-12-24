@@ -17,7 +17,8 @@
 - **Kargo kaynağı:** `firma_ayar.magaza` (`kargo_modeli sabit|esik|agirlik`, `kargo_ucreti`, `ucretsiz_kargo_siniri`, `kargo_taban`, `teslimat_*`); canlıda değer satırı yok; **KDV oranı anahtarı YOK** ve doğrulama işlevi tanımsız anahtarı reddeder (`firma_ayar_bicim_gecerli`).
 - Site ödeme formu iki onay topluyor (`onBilgi`, `mesafeli`); tel anahtarları `kvkk`, `distanceSales`, `preInfo`, `orderConfirm` `{accepted, ts}`. `apps/site` içinde `shopping_carts` kullanan üretim kodu yok; `odemeGonder` her denemede önce sepeti doğrular.
 - Emsal: migration `20261223200000_sts61_teklif_kabul_*` (HMAC belirteç, tek kullanımlık kod, yalnız service_role); `satis-talep-guest` (HMAC, IP zinciri, 10 dk idempotency); `satis_talep_imha` günlük temizleme (pg_cron kurulu). STS-73 ile kesişim yalnız kalıp.
-- **Ölçülmedi (kod öncesi ölçüm):** (1) canlı site anahtar ailesi (`sb_publishable_…` mi, anon JWT mi) ve uçtaki `SUPABASE_ANON_KEY` değeri (N4; `verify_jwt` kararı buna bağlı); (2) İyzico ödenmemiş form `retrieve` cevap biçimi (B1 şiddeti); (3) IP başlık zinciri; (4) repo–canlı Edge eşleşmesi; (5) `iyzico-refund` misafirde.
+- **Ölçülen (Altyapı, 24 Aralık):** yeni sitenin tarayıcı anahtarı (imaj derleme değişkeni → `NEXT_PUBLIC_SUPABASE_ANON_KEY`) ESKİ anon JWT ailesinde (yalnız biçim sınıfı; değer yazılmadı). **Ölçülmedi:** Edge ortamındaki `SUPABASE_ANON_KEY` ailesi (sır, okunamıyor); kimlik ayrımı başlıktaki anahtarı TEK sabit aileyle kıyaslayarak yapılmaz; `verify_jwt=false` kararından önce EDGE bir kerelik ölçüm yapar (anahtar yazdırmadan, yalnız biçim sınıfı).
+- **Ölçülmedi (kod öncesi ölçüm):** (1) Edge'deki `SUPABASE_ANON_KEY` ailesi (N4; `verify_jwt` kararı buna bağlı); (2) İyzico ödenmemiş form `retrieve` cevap biçimi (B1 şiddeti); (3) IP başlık zinciri; (4) repo–canlı Edge eşleşmesi; (5) `iyzico-refund` misafirde.
 
 ## 2. Kapsam kararları
 
