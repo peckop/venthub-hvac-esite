@@ -29,6 +29,7 @@ const seri = (kategori: string, ad: string, model = 1, slug = '', kisa: string |
   ad_en: `${ad} EN`,
   kisa_ad_tr: kisa,
   kisa_ad_en: null,
+  kisa_ad_kayit: null,
   slug_tr: slug,
   slug_en: null,
   katalog_model: Array.from({ length: model }, (_, i) => ({ id: `m${i}` })),
