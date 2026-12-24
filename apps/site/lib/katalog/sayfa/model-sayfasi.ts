@@ -663,12 +663,14 @@ const bos = (s: string | null | undefined): string => s?.trim() ?? ''
  */
 export const GARANTI_KAYNAGI_DOGRULANDI = false
 
-/** `ekstra` alanındaki `<anahtar>_tr` / `<anahtar>_en` metni; alan nesne değilse, değer metin değilse ya da boşsa `null`. */
-function ekstraMetni(ekstra: Json | null, anahtar: string, dil: Dil): string | null {
-  if (typeof ekstra !== 'object' || ekstra === null || Array.isArray(ekstra)) return null
-  const tr = ekstra[`${anahtar}_tr`]
-  const en = ekstra[`${anahtar}_en`]
-  return dilAdi(typeof tr === 'string' ? tr : null, typeof en === 'string' ? en : null, dil)
+/**
+ * `ekstra` alanı tek dilli (Türkçe) metin dizisidir (DB kısıtı: dizi; OPS EV-15, panel yazar): her madde ayrı satır. Türkçe vitrinde maddeler olduğu gibi,
+ * İngilizcede gösterilmez (Türkçe metin EN sayfaya çıkmaz); dizi değilse, madde metin değilse ya da hepsi boşsa `null` (bölüm çizilmez).
+ */
+function ekstraMetni(ekstra: Json | null, dil: Dil): string | null {
+  if (dil !== 'tr' || !Array.isArray(ekstra)) return null
+  const maddeler = ekstra.flatMap((m) => (typeof m === 'string' && m.trim() !== '' ? [m.trim()] : []))
+  return maddeler.length === 0 ? null : maddeler.join('\n')
 }
 
 function komsuOlustur(
@@ -872,7 +874,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     adlar: modelListeAdlari(model, marka?.ad.trim(), seri?.kod ?? ''),
     adresler,
     aciklama,
-    sinir: (ozet?.sinir === undefined ? null : ozetMetniniCapaGore(sayfaAtfiniAyikla(ozet.sinir), modelCapi)) ?? ekstraMetni(model.ekstra, 'sinir', dil),
+    sinir: (ozet?.sinir === undefined ? null : ozetMetniniCapaGore(sayfaAtfiniAyikla(ozet.sinir), modelCapi)) ?? ekstraMetni(model.ekstra, dil),
     aksesuarlar: modelAksesuarlari(seriKaydi?.aksesuar?.ogeler ?? [], model.sku),
     ...((seriKaydi?.aksesuar?.ogeler.length ?? 0) > 0 ? { aksesuarSeriDolu: true } : {}),
     ...(seriKaydi?.aksesuar?.kaynak === undefined ? {} : { aksesuarKaynak: seriKaydi.aksesuar.kaynak }),
