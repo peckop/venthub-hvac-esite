@@ -28,6 +28,8 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   '[lang]/teklif-iste/[alt]': ['/tr/teklif-iste/tesekkurler', '/en/request-quote/thank-you'],
   // URN-353 sepet sayfası (Ürün isteği, eşlik testi satırı rotayla aynı PR'da ister). EN adresi dışarıda `cart`.
   '[lang]/sepet': ['/tr/sepet', '/en/cart'],
+  // STS-78 sepet vazgeç sayfası (site eki kaydı `sepet-vazgec`, eşlik testi satırı rotayla aynı PR'da ister). EN adresi dışarıda `cart/unsubscribe`.
+  '[lang]/sepet/vazgec': ['/tr/sepet/vazgec', '/en/cart/unsubscribe'],
   // URN-353 ödeme sayfası: sunucuda yalnız sözlük metni, adresler ve satış kipi çözülür (kip okuması hata ve belirsizlikte TEKLİF; DB'siz CI'da da çizilir,
   // sepet sayfasıyla aynı). Bugün kip kapalı: "teklifle çalışıyoruz" iletisi çizilir. EN adresi dışarıda `checkout`.
   '[lang]/odeme': ['/tr/odeme', '/en/checkout'],

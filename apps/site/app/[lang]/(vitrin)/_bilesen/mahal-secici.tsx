@@ -58,6 +58,8 @@ export interface MahalSeciciMetni {
   alt: string | undefined
   /** Genel kapak ürün fotoğrafı (prototip sahne verisinin ilk görseli). */
   gorsel?: string
+  /** Genel kapak görselinin doğal ölçüsü (piksel); mahal görseli için yazılmaz. */
+  gorselOlcu?: { g: number; y: number }
   /** Son şeridin devam bağlantısı ("Tüm ürün ağacı →"); yalnız ilk gelen ziyaretçide çizilir. */
   agac: string
   /** "Son baktıklarınız" şeridinin başlığı, açıklaması ve "Temizle" düğmesi. */
@@ -176,6 +178,7 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, dil, kisaYol
         baslik={baslik}
         alt={alt}
         gorsel={gorsel}
+        {...(icerik === undefined && metin.gorselOlcu !== undefined ? { gorselOlcu: metin.gorselOlcu } : {})}
         mahalEtiket={metin.etiket}
         mahaller={mahaller}
         mekanlar={mekanlar}

@@ -400,6 +400,34 @@ describe('HesapSayfasi · Teklif listem sekmesi (HT-9)', () => {
   })
 })
 
+describe('HesapSayfasi · Teklif listem açıklaması (ALT-400, prototip BAS.tek)', () => {
+  const sayfaAciklamasi = () => screen.getAllByText(T('hs.teklif-bos-ac'))
+
+  it('sekme başlığının altındaki açıklama boş ya da dolu fark etmeden çizilir', async () => {
+    const { listeDeposu } = await import('@/lib/teklif/liste-deposu')
+    localStorage.clear()
+    const bos = render(<HesapSayfasi {...props({ sekme: 'teklif' })} />)
+    // Boş: başlığın altı + boş kartın kendi açıklaması (prototipte de ikisi birden).
+    expect(sayfaAciklamasi()).toHaveLength(2)
+    bos.unmount()
+    listeDeposu().ekle({ sku: 'VRT-1', adlar: { tr: 'Fan', en: 'Fan' } })
+    render(<HesapSayfasi {...props({ sekme: 'teklif' })} />)
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(sayfaAciklamasi()).toHaveLength(1)
+    expect(h1.parentElement?.textContent).toContain(T('hs.teklif-bos-ac'))
+    localStorage.clear()
+  })
+
+  it('Genel bakışta açıklama çizilmez (başlık altı yok; dolu önizlemede boş kart da yok)', async () => {
+    const { listeDeposu } = await import('@/lib/teklif/liste-deposu')
+    localStorage.clear()
+    listeDeposu().ekle({ sku: 'VRT-1', adlar: { tr: 'Fan', en: 'Fan' } })
+    render(<HesapSayfasi {...props()} />)
+    expect(screen.queryByText(T('hs.teklif-bos-ac'))).toBeNull()
+    localStorage.clear()
+  })
+})
+
 describe('HesapSayfasi · iletişim izinleri (ALT-399)', () => {
   const IZIN_YOK = { tur: 'tamam' as const, izinler: [{ tur: 'sepet_hatirlatma' as const, durum: 'yok' as const, zaman: null }] }
 

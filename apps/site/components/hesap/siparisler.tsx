@@ -7,7 +7,8 @@ import { guvenliIzlemeAdresi, type HesapSiparisi } from '@/lib/hesap/siparis'
 import { BosDurum } from './bos-durum'
 import { type HesapAnahtari, type HesapMetni,hesapMetni } from './metin'
 import { sadeEtiket } from './sekmeler'
-import { siparisDestekAdresi, siparisDurumAnahtari, siparisTarihi, siparisTutari } from './siparis-ortak'
+import { siparisDestekAdresi, siparisDurumAnahtari, siparisTarihi, siparisTutari, tekrarEkleOgeleri } from './siparis-ortak'
+import { TekrarEkle } from './tekrar-ekle'
 
 /**
  * Hesabım "Siparişlerim" gövdesi (ALT-392 PR3, K1; prototip Hesap.dc `siparisler`, dökümde C5/D5). SUNUCU bileşenidir (ExpandRow açılıp kapanmayı kendisi taşır).
@@ -15,8 +16,9 @@ import { siparisDestekAdresi, siparisDurumAnahtari, siparisTarihi, siparisTutari
  *  - Açık gövde: kalemler "ad · adet × birim", teslimat adresi "adres · ilçe · il", kargo "Kargo: {firma} · takip no {no}" ve "Kargoyu izle" bağlantısı;
  *    her biri YALNIZ veri varsa çizilir (prototip: kargo ya da adres yoksa satır yok). 375 px'te satır tek özet kalır, gövde çizilmez (`hesap.css`, prototip `data-olcu="mobil"`).
  *  - Okunamadı ≠ kayıt yok: okuma hatası bölüm içinde sözlük metni ve "tekrar dene" ile görünür; sipariş yoksa `BosDurum` ("Henüz siparişiniz yok").
- * Bu PR'da çizilmeyenler (rapor): "Tekrar sepete ekle" (sepet kaydı bu ekrana bağlı değil), "Bu sipariş için destek" (destek sayfası sipariş bağlamı almıyor) ve
- * "Faturayı indir" (`order_invoices` için müşteri okuma politikası yok, K2 migration ister). Yarım bağlanmış düğme çizilmez.
+ * "Tekrar sepete ekle" (ALT-400): kodlu kalemler teklif listesine adetle eklenir (`tekrar-ekle.tsx`, istemci ucu); kodlu kalem yoksa düğme çizilmez. Düğme açık gövdededir
+ * (prototip: gövdenin içinde); 375 px'te gövde gizli olduğundan telefonda satır açılamaz (prototipteki aynı sınır, D5).
+ * Çizilmeyen (rapor): "Faturayı indir" (`order_invoices` için müşteri okuma politikası yok, K2 migration ister). Yarım bağlanmış düğme çizilmez.
  */
 
 export interface SiparislerProps {
@@ -107,6 +109,7 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, de
         const kargo = siparisKargoMetni(s, m)
         const izle = guvenliIzlemeAdresi(s.tracking_url)
         const destek = siparisDestekAdresi(destekHref, s.order_number, s.kalemler[0]?.product_sku ?? null)
+        const tekrarOgeleri = tekrarEkleOgeleri(s.kalemler, dil)
         return (
           <ExpandRow
             key={s.id}
@@ -125,8 +128,9 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, de
               ))}
               {adresMetni === '' ? null : <span>{adresMetni}</span>}
               {kargo === null ? null : <span>{kargo}</span>}
-              {izle === null && destek === null ? null : (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)', paddingTop: 'var(--bosluk-4)' }}>
+              {izle === null && destek === null && tekrarOgeleri.length === 0 ? null : (
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-12)', paddingTop: 'var(--bosluk-4)' }}>
+                  <TekrarEkle metin={metin} ogeler={tekrarOgeleri} />
                   {izle === null ? null : (
                     <Button tur="sade" href={izle} target="_blank" rel="noopener noreferrer">
                       {m('hf.kargo-izle')}

@@ -83,7 +83,8 @@ export function BilgiMerkeziGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin
     ? yazilar.filter(uyar).slice(0, ONERI_SINIRI).map((y) => ({ ad: y.ad, alt: y.konuAd, href: y.href }))
     : []
 
-  const altYazi = metin['ds.bm-liste-alt'] ?? A('tx.e_destekKisa')
+  // OPS 24 Aralık: ekranda prototipte ne yazıyorsa o (prototip `alt: A('tx.e_destekKisa')`, EN: "Product documents and datasheets."); `ds.bm-liste-alt` yalnız meta açıklamadadır.
+  const altYazi = A('tx.e_destekKisa')
   const araYerTutucu = metin['ds.bm-ara'] ?? A('tx.e_destekAraPhN')
   const konum = [{ ad: A('tx.e_anasayfa'), href: anasayfaHref }, { ad: A('ds.rehberler') }]
   const seciliAd = seciliKonu !== null ? konular.find((k) => k.kod === seciliKonu)?.ad : undefined

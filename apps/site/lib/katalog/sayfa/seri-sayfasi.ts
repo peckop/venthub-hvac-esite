@@ -47,6 +47,8 @@ function tanimAyikla(tanim: string | null): string | null {
 export interface SeriYukleyicileri {
   aile(slug: string, dil: Dil): Promise<KatalogAile | null>
   aileModelleri(aileId: string): Promise<readonly KatalogModelOzet[]>
+  /** Model sırası (URN-286, SR-45; `katalog_model.sira`): [model kimliği, sıra] çiftleri. Verilmezse ya da boşsa sıra debi sırasıdır. */
+  aileModelSiralari?(aileId: string): Promise<ReadonlyArray<readonly [string, number]>>
   kategoriAgaci(): Promise<readonly KategoriDugumu[]>
   markalar(): Promise<readonly KatalogMarka[]>
   /** Yayındaki seriler (`kategori_id`, `marka_id`, `model_sayisi` ile): kardeş seriler ve sayılar buradan. */
@@ -386,9 +388,17 @@ function modelSatiri(
   return { id: model.id, satir, teknik: model.teknik, olcu: { debi: satir.debi, basinc: teknikSayi(model.teknik, TEKNIK.basinc), ses: teknikSayi(model.teknik, TEKNIK.ses), cap } }
 }
 
-/** Varsayılan sıra: debi artan, değeri olmayan sonda; eşitlikte SKU (kararlı). */
-export function seriModelSirala<M extends { debi: number | null; sku: string }>(modeller: readonly M[]): M[] {
+/**
+ * Varsayılan sıra: önce `sira` (SKU → `katalog_model.sira`, 1'den başlayan tam sayı; prototipte `aile.urun` dizisinin sırası, URN-286 SR-45), sırası olan modeller
+ * sıra artan; sırasız modeller sonda ve kendi aralarında debi artan (değeri olmayan sonda), eşitlikte SKU (kararlı). Hiç sıra yoksa yalnız debi sırası (davranış aynı).
+ */
+export function seriModelSirala<M extends { debi: number | null; sku: string }>(modeller: readonly M[], sira: ReadonlyMap<string, number> = new Map()): M[] {
   return [...modeller].sort((a, b) => {
+    const sa = sira.get(a.sku)
+    const sb = sira.get(b.sku)
+    if (sa !== undefined && sb !== undefined && sa !== sb) return sa - sb
+    if (sa !== undefined && sb === undefined) return -1
+    if (sa === undefined && sb !== undefined) return 1
     if (a.debi === null && b.debi !== null) return 1
     if (a.debi !== null && b.debi === null) return -1
     if (a.debi !== null && b.debi !== null && a.debi !== b.debi) return a.debi - b.debi
@@ -505,7 +515,7 @@ export async function seriSayfasi(
   const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
   if (ad === null) return null
   const ustId = aile.ust_aile_id ?? null
-  const [modeller, agac, markalar, seriler, fotolu, seriGorselleri, ustAileSatiri, ustIcerik] = await Promise.all([
+  const [modeller, agac, markalar, seriler, fotolu, seriGorselleri, ustAileSatiri, ustIcerik, modelSiralari] = await Promise.all([
     y.aileModelleri(aile.id),
     y.kategoriAgaci(),
     y.markalar(),
@@ -514,6 +524,7 @@ export async function seriSayfasi(
     y.seriGorselYollari(),
     ustId === null ? Promise.resolve(null) : y.ustAile(ustId),
     ustId === null || y.ustAileIcerik === undefined ? Promise.resolve(null) : y.ustAileIcerik(ustId),
+    y.aileModelSiralari === undefined ? Promise.resolve([]) : y.aileModelSiralari(aile.id),
   ])
   // Üst aile satırı okunamadıysa (yok ya da yayında değil) kardeş seriler çizilmez (ad ve adres yok): boşa okuma atılmaz.
   const ustSeriler: readonly KatalogAile[] = ustId === null || ustAileSatiri === null ? [] : await y.ustAileSerileri(ustId)
@@ -539,7 +550,8 @@ export async function seriSayfasi(
   const cifterIdleri = cifter.map((c) => c.id)
   const [kademeSatirlari, egriSatirlari] = await Promise.all([y.seriSesKademeleri(cifterIdleri, dil), y.seriEgriKademeleri(cifterIdleri, dil)])
   for (const c of cifter) c.satir.egri = egriKademeleri(egriSatirlari.filter((k) => k.model_id === c.id), c.teknik, dil, etiket.hiz)
-  const sirali = seriModelSirala(cifter.map((c) => c.satir))
+  const siraHaritasi = new Map(modelSiralari.flatMap(([id, sira]) => { const c = cifter.find((x) => x.id === id); return c === undefined ? [] : [[c.satir.sku, sira] as const] }))
+  const sirali = seriModelSirala(cifter.map((c) => c.satir), siraHaritasi)
   // Fan performansı varsayılan modeli (SR-65; prototip girdi yokken EN BÜYÜK eğrili model, girdi girilince istemci yeten en küçüğü seçer); hiçbirinde eğri yoksa bölüm yer tutucudur.
   const egriModeli = enBuyukEgrili(sirali)
   const egriOlcusu = egriModeli === undefined ? undefined : cifter.find((c) => c.satir === egriModeli)?.olcu

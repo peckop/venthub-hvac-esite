@@ -3,6 +3,7 @@
  * aynı kaynağı kullanır; metin burada yazılmaz (sözlük anahtarı döner).
  */
 import type { Dil } from '@/lib/dil'
+import type { TopluOge } from '@/lib/teklif/liste-deposu'
 
 /** Prototipin sipariş durumu etiketleri (üretilmiş sözlükte `ck.d-*`). Bunların DIŞINDA etiket uydurulmaz. */
 export type SiparisDurumAnahtari =
@@ -84,4 +85,23 @@ export function siparisDestekAdresi(destekHref: string | null | undefined, sipar
   const siparis = uygun(siparisNo, DESTEK_SIPARIS_KALIBI)
   const sorgu = [model === null ? null : `model=${encodeURIComponent(model)}`, siparis === null ? null : `siparis=${encodeURIComponent(siparis)}`].filter((p) => p !== null)
   return sorgu.length === 0 ? destekHref : `${destekHref}?${sorgu.join('&')}`
+}
+
+/**
+ * "Tekrar sepete ekle" öğeleri (ALT-400; prototip Hesap.dc `siparisler[].tekrar`: `(s.satirlar || []).filter((r) => r.sku).map((r) => ({ sku, adet }))`):
+ * kodu olmayan kalem DÜŞER, kodu olanlar adetle alınır. Yeni sitede "sepet" teklif listesidir (`vh-liste`). Siparişteki kalem adı o günkü tek dilde bir
+ * kayıt olduğundan yalnız sayfanın dilindeki ada yazılır (öteki dil boş: kural 7, başka dilden ad ödünç alınmaz; ad yoksa liste kodu gösterir).
+ * Ürün adresi ve fotoğrafı sipariş kaleminde yoktur, uydurulmaz (boş): satır ürüne bağlanmadan, yalnız ad ve adetle durur.
+ */
+export function tekrarEkleOgeleri(
+  kalemler: ReadonlyArray<{ product_sku: string | null; product_name: string; quantity: number }>,
+  dil: Dil,
+): TopluOge[] {
+  return kalemler.flatMap((k): TopluOge[] => {
+    const sku = k.product_sku?.trim() ?? ''
+    if (sku === '') return []
+    const ad = k.product_name.trim()
+    const adlar = ad === '' ? { tr: null, en: null } : dil === 'en' ? { tr: null, en: ad } : { tr: ad, en: null }
+    return [{ sku, adlar, adet: k.quantity }]
+  })
 }

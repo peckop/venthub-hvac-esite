@@ -139,6 +139,8 @@ export function govdeImzasi(
     ihtiyac: string | null
     teknik: unknown
     urunler: ReadonlyArray<{ sku: string; adet: number; not: string | null }>
+    /** Ticari ileti izni (STS-81): imzaya GİRER; izinsiz gönderilmiş talebin 10 dakika içinde izinli yeniden gönderimi 409 almaz. */
+    pazarlamaIzni: boolean
   },
 ): string {
   const urunler = v.urunler
@@ -166,5 +168,6 @@ export function govdeImzasi(
     v.ihtiyac,
     v.teknik,
     urunler,
+    v.pazarlamaIzni === true,
   ])
 }

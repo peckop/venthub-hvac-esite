@@ -171,6 +171,35 @@ describe('karsilastirVerisi', () => {
     expect(eski.satirlar.some((s) => s.ad === 'Sensörler')).toBe(false)
   })
 
+  it('OPS 24 Aralık (prototip Karsilastir.dc.html:78-86): Karşılaştır tablosunda "Elektriksel koruma sınıfı" Diğer özellikler grubunda ve "En düşük çalışma sıcaklığı" ayrıca çizilir; model sayfasının tek sıcaklık aralığı değişmez', async () => {
+    const agac = AGAC.map((k) => ({ ...k, cocuklar: k.cocuklar.map((c) => (c.id === 'k-kanal' ? { ...c, kod: 'duct-fans' } : c)) }))
+    const sozluk = {
+      gruplar: [{ id: 'g-1', kod: 'ortam', etiket_tr: 'Ortam', etiket_en: 'Environment', sira: 1 }],
+      ozellikler: [
+        { id: 'o-1', anahtar: 'min_operating_temperature_c', etiket_tr: 'En düşük çalışma sıcaklığı', etiket_en: 'Minimum operating temperature', grup: 'ortam', birim: '°C', bicim: null, sira: 1 },
+        { id: 'o-2', anahtar: 'max_operating_temperature_c', etiket_tr: 'En yüksek çalışma sıcaklığı', etiket_en: 'Maximum operating temperature', grup: 'ortam', birim: '°C', bicim: null, sira: 2 },
+        { id: 'o-3', anahtar: 'electrical_protection_class', etiket_tr: 'Elektriksel koruma sınıfı', etiket_en: 'Electrical protection class', grup: 'ortam', birim: '', bicim: null, sira: 3 },
+      ],
+      degerler: [],
+    }
+    const m1 = model({ teknik: { min_operating_temperature_c: -25, max_operating_temperature_c: 50, electrical_protection_class: 'Class II' } })
+    const m2 = model({ id: 'm-2', sku: 'VRT-2', teknik: { min_operating_temperature_c: -10, max_operating_temperature_c: 40, electrical_protection_class: 'Class I' } })
+    const y = yukleyiciler({ kategoriAgaci: async () => agac, ozellikSozlugu: async () => sozluk, model: async (s) => (s === 'VRT-1' ? m1 : m2) })
+    const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' } }
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, etiket)
+    const sat = (ad: string) => v.satirlar.find((s) => s.ad === ad)
+    expect(sat('Elektriksel koruma sınıfı')).toMatchObject({ grup: 'Diğer özellikler', degerler: ['Class II', 'Class I'] })
+    expect(sat('En düşük çalışma sıcaklığı')?.grup).toBe('Diğer özellikler')
+    expect(sat('En düşük çalışma sıcaklığı')?.degerler.every((d) => d !== null)).toBe(true)
+    // Aralık satırı (URN-350) Çalışma koşulu'nda kalır.
+    expect(sat('Çalışma sıcaklığı')?.grup).toBe('Çalışma koşulu')
+    const sirasi = v.satirlar.filter((s) => s.grup === 'Diğer özellikler').map((s) => s.ad)
+    expect(sirasi.indexOf('Elektriksel koruma sınıfı')).toBeLessThan(sirasi.indexOf('En düşük çalışma sıcaklığı'))
+    // Adlar verilmezse (eski çağıran) satır eski yerinde kalır.
+    const eski = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
+    expect(eski.satirlar.find((s) => s.ad === 'Elektriksel koruma sınıfı')?.grup).toBe('Çalışma koşulu')
+  })
+
   it('URN-338: Karşılaştır aynı teknik tablosunu kullanır; ikinci paket satırları (frekans, iki sıcaklık, SEC, motor ömrü) değeri olan modelde dolu, olmayanda boş', async () => {
     const agac = AGAC.map((k) => ({ ...k, cocuklar: k.cocuklar.map((c) => (c.id === 'k-kanal' ? { ...c, kod: 'duct-fans' } : c)) }))
     const sozluk = {
