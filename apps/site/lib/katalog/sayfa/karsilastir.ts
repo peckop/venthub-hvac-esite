@@ -4,7 +4,7 @@ import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { OzellikSozlugu } from '@/lib/services/katalog/ozellik'
 import type { KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { modelListeAdlari } from './marka-on-eki'
+import { markaylaBaslar, modelListeAdlari } from './marka-on-eki'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kasaBolumAdresi } from './kasa-iliskisi'
 import { kartDegerleri } from './kart-ozellikleri'
@@ -50,7 +50,23 @@ export interface KarsilastirModeli {
 export interface KarsilastirSatiri {
   grup: string
   ad: string
+  /** Satır adının altında yazılan birim (prototip Karsilastir.dc.html: hücrede yalnız sayı); her dolu değer "sayı birim" ve birim aynıysa ayrılır. */
+  birim?: string
   degerler: Array<string | null>
+}
+
+const SAYI_BIRIM = /^(−?-?\d[\d.,]*) (\S+)$/u
+
+/**
+ * Prototip tabloyu birimi satır adının altına koyar, hücreye yalnız sayı yazar (CompareTable `birim`). Yalnız bütün dolu değerler "sayı birim"
+ * kalıbındaysa ve birim hepsinde aynıysa ayrılır; aralık, bileşik ("230 V · 50 Hz") ya da karışık birimli satır olduğu gibi kalır (değer kaybolmaz).
+ */
+export function birimAyir(satir: KarsilastirSatiri): KarsilastirSatiri {
+  const dolu = satir.degerler.filter((d): d is string => d !== null)
+  const parcalar = dolu.map((d) => SAYI_BIRIM.exec(d))
+  const birim = parcalar[0]?.[2]
+  if (dolu.length === 0 || birim === undefined || parcalar.some((p) => p === null || p[2] !== birim)) return satir
+  return { ...satir, birim, degerler: satir.degerler.map((d) => (d === null ? null : (SAYI_BIRIM.exec(d)?.[1] ?? d))) }
 }
 
 export interface KarsilastirOnerisi {
@@ -200,7 +216,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
   const GRUP_SIRASI = ['genel', 'performans', 'elektrik', 'boyut', 'calisma']
   const sirala = (kod: string): number => (kod === 'diger' ? GRUP_SIRASI.length + 1 : GRUP_SIRASI.includes(kod) ? GRUP_SIRASI.indexOf(kod) : GRUP_SIRASI.length)
   gruplar.sort((a, b) => sirala(a.kod) - sirala(b.kod))
-  const satirlar: KarsilastirSatiri[] = gruplar.flatMap((g) => [...g.satirlar].map(([ad, degerler]) => ({ grup: g.ad, ad, degerler })))
+  const satirlar: KarsilastirSatiri[] = gruplar.flatMap((g) => [...g.satirlar].map(([ad, degerler]) => birimAyir({ grup: g.ad, ad, degerler })))
   const farkYok = modeller.length >= 2 && satirlar.every((s) => s.degerler.every((d) => d === s.degerler[0]))
   const veri: KarsilastirVerisi = { modeller, satirlar, farkYok, egriler, oneri: [] }
   if (ilkKok !== null) {
@@ -221,11 +237,14 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
       for (const k of kardesler) {
         const b = modelBaglantilari([k], dil)[0]
         if (b === undefined) continue
+        // Prototip Karsilastir.dc.html:68: aday etiketi "+ <ad> · <İLK değer>" (debi; ikinci değer yazılmaz), ad markasız (KT.modeller m.ad).
         const ozet = kartDegerleri(k.teknik, ['debi', 'basinc', 'ses'], dil)
-          .slice(0, 2)
+          .slice(0, 1)
           .map((d) => (d.birim === undefined ? d.v : `${d.v} ${d.birim}`))
           .join(' · ')
-        veri.oneri.push({ sku: k.sku, ad: adBicim(b.ad, dil), ozet, adlar: modelListeAdlari(k, seriMarka, seri.kod) })
+        const ham = adBicim(b.ad, dil)
+        const adMarkasiz = seriMarka !== undefined && seriMarka !== '' && markaylaBaslar(ham, seriMarka) ? ham.slice(seriMarka.length).trim() : ham
+        veri.oneri.push({ sku: k.sku, ad: adMarkasiz === '' ? ham : adMarkasiz, ozet, adlar: modelListeAdlari(k, seriMarka, seri.kod) })
       }
     }
   }

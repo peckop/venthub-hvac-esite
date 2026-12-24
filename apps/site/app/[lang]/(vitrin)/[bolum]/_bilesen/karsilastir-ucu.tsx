@@ -267,7 +267,8 @@ function KarsilastirCekirdegi({ dil, metin, adres, anasayfaHref, urunlereGit, li
       {...(n === 1 && veri !== null && veri.oneri.length > 0
         ? {
             oneri: {
-              baslik: doldur(metin.oneriBaslik, { ad: modeller[0]?.ad ?? '' }),
+              // Prototip Karsilastir.dc.html:68 (ad0): öneri başlığı markalı ad ("Vortice CA 150 MD ile…"), iki dilde aynı; liste adı (`adlar`) marka kuralını taşır.
+              baslik: doldur(metin.oneriBaslik, { ad: modeller[0]?.adlar[dil] ?? modeller[0]?.ad ?? '' }),
               secenekler: veri.oneri.map((o) => ({
                 etiket: `+ ${o.ad}${o.ozet === '' ? '' : ` · ${o.ozet}`}`,
                 onClick: () => yaz([...gorunen, o.sku], { ...bilgiler, [o.sku]: { tr: o.adlar.tr, en: o.adlar.en } }),
@@ -297,7 +298,7 @@ function KarsilastirCekirdegi({ dil, metin, adres, anasayfaHref, urunlereGit, li
                   ],
                 }
               }),
-              satirlar: veri.satirlar.map((s) => ({ grup: s.grup, ad: s.ad, degerler: s.degerler })),
+              satirlar: veri.satirlar.map((s) => ({ grup: s.grup, ad: s.ad, ...(s.birim === undefined ? {} : { birim: s.birim }), degerler: s.degerler })),
             },
             farkYok: veri.farkYok,
             egriler: veri.egriler.map((e) => ({ ad: e.ad, noktalar: e.noktalar })),
