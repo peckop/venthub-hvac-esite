@@ -239,14 +239,17 @@ type IzinOkuma =
  * Ticari ileti izni: YALNIZ boolean `true` izin sayılır ("true" dizgesi, 1, null, eksik = izin yok; sessiz ve hatasız).
  * İzin yoksa sürüm ve dil alanları YOK SAYILIR. İzin varsa sürüm yayımlanmış listede, dil 'tr'/'en' olmak zorundadır; değilse
  * ret (izni sessizce false'a düşürmek, kullanıcının verdiği izni kaydetmeden "alındı" demek olurdu).
+ * İzin metni YALNIZ e-posta kanalını kapsar: e-posta adresi olmayan kayda izin yazılmaz (ret).
  */
 function izinOku(govde: Record<string, unknown>): IzinOkuma {
   if (govde.pazarlamaIzni !== true) return { ok: true, izin: false }
   const surum = govde.pazarlamaIzniMetinSurumu
   const dil = govde.pazarlamaIzniDil
   if (typeof surum !== 'string' || !YAYIMLANMIS_IZIN_SURUMLERI.includes(surum)) return { ok: false }
-  if (dil !== 'tr' && dil !== 'en') return { ok: false }
-  return { ok: true, izin: true, surum, dil }
+  if (typeof dil !== 'string' || !IZIN_DILLERI.includes(dil)) return { ok: false }
+  const iletisim = nesneMi(govde.iletisim) ? govde.iletisim : null
+  if (!iletisim || typeof iletisim.eposta !== 'string' || iletisim.eposta.trim() === '') return { ok: false }
+  return { ok: true, izin: true, surum, dil: dil as 'tr' | 'en' }
 }
 
 /**

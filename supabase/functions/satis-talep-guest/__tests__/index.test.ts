@@ -556,6 +556,13 @@ describe('satis-talep-guest · hız limiti ve idempotency', () => {
     expect((await isleyici(gonder(diger))).status, 'damga geri alınmadı: kullanıcı 409 ile kilitlendi').toBe(200)
   })
 
+  it('izinsiz gönderilen talebin 10 dakika içinde izinli yeniden gönderimi 409 almaz: izin kaydedilir (imzaya izin girer)', async () => {
+    expect((await isleyici(gonder(teklifA()))).status).toBe(200)
+    const izinli = await isleyici(gonder(teklifA({ pazarlamaIzni: true, pazarlamaIzniMetinSurumu: '2026-12-24', pazarlamaIzniDil: 'tr' })))
+    expect(izinli.status, 'izinli yeniden gönderim mükerrer sayıldı').toBe(200)
+    expect(yazimlar()).toHaveLength(2)
+  })
+
   it('IP başına saatte 10: on birinci istek 429', async () => {
     for (let i = 0; i < 10; i++) {
       const r = await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: `k${i}@musteri-ornek.test`, telefon: `0532 000 00 ${String(i).padStart(2, '0')}` } })))

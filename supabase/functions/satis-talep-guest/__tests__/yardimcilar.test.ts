@@ -504,6 +504,7 @@ describe('HMAC anahtarları', () => {
       firma: null,
       rol: null,
       donusKanallari: ['telefon', 'eposta'],
+      pazarlamaIzni: false,
       il: null,
       sektorler: ['otel', 'konut'],
       projeDurumu: null,
@@ -639,10 +640,18 @@ describe('talepDogrula · ticari ileti izni (STS-81)', () => {
   })
 
   it('geri arama gövdesi de aynı kuralı taşır (izin true + geçerli → veri; geçersiz → ret; izinsiz → false)', () => {
-    const geri = (ek: Record<string, unknown>) => ({ tur: 'geri-arama', iletisim: { ad: 'Ali', telefon: '0532 111 22 33' }, ...KVKK, ...ek })
-    const r = talepDogrula(geri(IZIN))
+    const geri = (ek: Record<string, unknown>, eposta?: string) => ({
+      tur: 'geri-arama',
+      iletisim: { ad: 'Ali', telefon: '0532 111 22 33', ...(eposta ? { eposta } : {}) },
+      ...KVKK,
+      ...ek,
+    })
+    const r = talepDogrula(geri(IZIN, 'ali@example.com'))
     expect(r.ok).toBe(true)
     if (r.ok) expect(r.veri.pazarlamaIzniDil).toBe('tr')
+    // izin metni yalnız e-posta kanalını kapsar: e-postasız kayda izin yazılmaz (geri arama ve teklif)
+    expect(hata(geri(IZIN))).toBe('pazarlama_izni_gecersiz')
+    expect(hata(geri(IZIN, '   '))).toBe('pazarlama_izni_gecersiz')
     expect(hata(geri({ ...IZIN, pazarlamaIzniDil: 'de' }))).toBe('pazarlama_izni_gecersiz')
     const yok = talepDogrula(geri({}))
     expect(yok.ok).toBe(true)
