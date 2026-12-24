@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { LISTE_YOLU, listeOku, listeOzeti, oncekiYuklenen, planKur, sinirliYukle, yazimIzni, yazimOnayi } from '../katalog-modu-gorsel-r2-yukle.mjs'
+import { ISTEK_SURESI_MS, LISTE_YOLU, adrestenSha, nesneVarMi, listeOku, listeOzeti, oncekiYuklenen, planKur, sinirliYukle, yazimIzni, yazimOnayi } from '../katalog-modu-gorsel-r2-yukle.mjs'
 
 const metin = readFileSync(LISTE_YOLU, 'utf8')
 const satirlar = listeOku(metin)
@@ -79,6 +79,40 @@ describe('yarıda kesilme ve eşzamanlı yükleme', () => {
     expect(hatalar[0].oge).toBe(5)
     expect(hatalar[0].hata).toBe('sürekli düşer')
     expect(deneme.size).toBe(12)
+  })
+})
+
+describe('ağ istekleri: süre ve yeniden deneme', () => {
+  const yanit = (status: number, govde = '') => ({ status, ok: status >= 200 && status < 300, arrayBuffer: async () => Buffer.from(govde) }) as unknown as Response
+  const zamanAsimi = () => Object.assign(new Error('operation was aborted due to timeout'), { name: 'TimeoutError' })
+  const A = 'https://medya.venthub.com.tr/katalog/x/z1.jpg'
+  it('süre 30 sn; 404 "yok" sayılır ve yeniden denenmez; 200 "var"', async () => {
+    expect(ISTEK_SURESI_MS).toBe(30000)
+    let n = 0
+    expect(await nesneVarMi(A, (async () => { n++; return yanit(404) }) as never, 0)).toBe(false)
+    expect(n).toBe(1)
+    expect(await nesneVarMi(A, (async () => yanit(200)) as never, 0)).toBe(true)
+  })
+  it('zaman aşımı, ağ hatası, 429 ve 5xx geçici: en çok 3 yeniden deneme sonra başarırsa sonuç döner', async () => {
+    const sira = [() => { throw zamanAsimi() }, () => { throw new TypeError('fetch failed') }, () => yanit(503), () => yanit(200)]
+    let n = 0
+    expect(await nesneVarMi(A, (async () => sira[n++]()) as never, 0)).toBe(true)
+    expect(n).toBe(4)
+    let m = 0
+    expect(await nesneVarMi(A, (async () => (m++ === 0 ? yanit(429) : yanit(404))) as never, 0)).toBe(false)
+  })
+  it('deneme bitince hata adresle birlikte yazılır; kalıcı durum (403) hemen hata verir', async () => {
+    let n = 0
+    await expect(nesneVarMi(A, (async () => { n++; throw zamanAsimi() }) as never, 0)).rejects.toThrow(/z1\.jpg: zaman aşımı \(30 sn\) \(3 yeniden denemeden sonra\)/)
+    expect(n).toBe(4)
+    let k = 0
+    await expect(nesneVarMi(A, (async () => { k++; return yanit(403) }) as never, 0)).rejects.toThrow(/HEAD .*z1\.jpg durum 403/)
+    expect(k).toBe(1)
+  })
+  it('geri okuma (GET) de aynı kuralla: 5xx sonra 200 sha256 verir; 404 hata', async () => {
+    let n = 0
+    expect(await adrestenSha(A, (async () => (n++ === 0 ? yanit(502) : yanit(200, 'abc'))) as never, 0)).toBe(createHash('sha256').update('abc').digest('hex'))
+    await expect(adrestenSha(A, (async () => yanit(404)) as never, 0)).rejects.toThrow(/GET .*durum 404/)
   })
 })
 

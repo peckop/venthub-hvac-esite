@@ -120,18 +120,46 @@ export async function sinirliYukle(oge, eszamanli, yenidenDeneme, is, beklemeMs 
   return hatalar
 }
 
-/** HEAD: 200 var, 404 yok, başka durum hata. */
-export async function nesneVarMi(adres) {
-  const r = await fetch(adres, { method: 'HEAD', signal: AbortSignal.timeout(8000) })
-  if (r.status === 200) return true
-  if (r.status === 404) return false
-  throw new Error(`HEAD ${adres} beklenmeyen durum ${r.status}`)
+export const ISTEK_SURESI_MS = 30000
+export const ISTEK_YENIDEN_DENEME = 3
+
+/** Geçici hata: zaman aşımı, ağ hatası, 5xx ya da 429 (kalıcı durumlar, örn. 403, yeniden denenmez). */
+export const gecici = (e) => e?.gecici === true || ['TimeoutError', 'AbortError'].includes(e?.name) || e instanceof TypeError
+
+/**
+ * `f` geçici hatada artan beklemeyle (1 sn, 2 sn, 4 sn …) en çok `deneme` kez yeniden denenir; kalıcı hata hemen fırlar.
+ * Deneme bitince hata adresle birlikte yazılır (tek adres bütün koşuyu adressiz düşürmesin).
+ */
+export async function yenidenDenemeli(adres, f, deneme = ISTEK_YENIDEN_DENEME, beklemeMs = 1000) {
+  let son
+  for (let d = 0; d <= deneme; d++) {
+    try { return await f() } catch (e) {
+      son = e
+      if (!gecici(e)) break
+      if (d < deneme && beklemeMs) await new Promise((r) => setTimeout(r, beklemeMs * 2 ** d))
+    }
+  }
+  throw new Error(`${adres}: ${son?.name === 'TimeoutError' || son?.name === 'AbortError' ? `zaman aşımı (${ISTEK_SURESI_MS / 1000} sn)` : son?.message ?? son}${gecici(son) ? ` (${deneme} yeniden denemeden sonra)` : ''}`, { cause: son })
 }
 
-async function adrestenSha(adres) {
-  const r = await fetch(adres, { signal: AbortSignal.timeout(30000) })
-  if (!r.ok) throw new Error(`GET ${adres} durum ${r.status}`)
-  return sha(Buffer.from(await r.arrayBuffer()))
+const durumHatasi = (yontem, adres, durum) => Object.assign(new Error(`${yontem} ${adres} durum ${durum}`), { gecici: durum === 429 || durum >= 500 })
+
+/** HEAD: 200 var, 404 yok, 429/5xx/zaman aşımı/ağ hatası yeniden denenir, başka durum hata. */
+export function nesneVarMi(adres, f = fetch, beklemeMs = 1000) {
+  return yenidenDenemeli(adres, async () => {
+    const r = await f(adres, { method: 'HEAD', signal: AbortSignal.timeout(ISTEK_SURESI_MS) })
+    if (r.status === 200) return true
+    if (r.status === 404) return false
+    throw durumHatasi('HEAD', adres, r.status)
+  }, ISTEK_YENIDEN_DENEME, beklemeMs)
+}
+
+export function adrestenSha(adres, f = fetch, beklemeMs = 1000) {
+  return yenidenDenemeli(adres, async () => {
+    const r = await f(adres, { signal: AbortSignal.timeout(ISTEK_SURESI_MS) })
+    if (!r.ok) throw durumHatasi('GET', adres, r.status)
+    return sha(Buffer.from(await r.arrayBuffer()))
+  }, ISTEK_YENIDEN_DENEME, beklemeMs)
 }
 
 /** Sınırlı eşzamanlılıkla haritala (sıra korunur). */
