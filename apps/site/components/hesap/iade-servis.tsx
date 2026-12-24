@@ -1,39 +1,47 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useId, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ds/button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
-import { FileField, SelectField, TextField } from '@/components/ds/form'
 import { Panel } from '@/components/ds/surface/Panel'
-import type { HesapAdresi } from '@/lib/hesap/adres'
-import { EN_COK_FOTO, IADE_NEDENLERI, SERVIS_ZAMANLARI, type IadeOzeti } from './iade-servis-ortak'
+import type { Dil } from '@/lib/dil'
+import type { HesapIade } from '@/lib/hesap/iade'
+import type { IadeEylemGirdisi, IadeEylemSonucu } from '@/lib/hesap/iade-islemleri'
+import { IADE_GRUPLARI } from '@/lib/hesap/iade-ortak'
+import { BOS_IADE, BOS_SERVIS, IadeFormu, type IadeAlanlari, iadeDogrula, ServisFormu, type ServisAdresi, type ServisAlanlari } from './iade-servis-form'
+import { IadeDetay } from './iade-servis-detay'
+import { IadeListesi } from './iade-servis-liste'
+import { iadeOzeti, iadeSatiri, iadeSecilebilirSiparisler, type IadeSiparisi } from './iade-servis-ortak'
 import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
 
-/** Servis adresi seçiminin gördüğü alanlar: tarayıcıya yalnız bunlar gider (ad, telefon, adres satırı, posta kodu gitmez). */
-export type ServisAdresi = Pick<HesapAdresi, 'id' | 'label' | 'district' | 'city'>
+export type { ServisAdresi } from './iade-servis-form'
 
 /**
- * Hesabım "İade ve servis" ekranı (TSR-199, HT-18..21, HT-25, HT-26; onaylı karar 6). Sipariş verisi, iade ve servis kaydı servisi yokken
- * ekran UÇSUZ çizilir: boş durum görünür kalır (gizlenmez), iki form prototipteki alanlarla çizilir ve "Gönder" yalnız "Gönderim henüz
- * açık değil" der; hiçbir ağ çağrısı, sunucu eylemi ya da dosya yükleme yapılmaz. Seçilen fotoğraflar yalnız ad olarak gösterilir.
- * Prototip düzeni (ALT-392, Hesap.dc A4, F3..F6): h1 karşılamadır ("Merhaba, {ad}"); "İade ve Servis" 18/700 kart başlığıdır ve iki başlatma
- * düğmesi kartın başlık satırındadır; dört özet kutusu (Açık Servis, Bekleyen İade, Garantide Ürün, Toplam Talep), dört süzgeç (Hepsi, Servis, İade,
- * Garantili ürünlerim), "Kayıt Listesi (Gruplu)" başlığı ve sağda "N kayıt" HER ZAMAN görünür, boş metin altındadır. "Garantili ürünlerim" süzgeci
- * kart başlığını ve sayacı ("0 cihaz") değiştirir; cihaz kaynağı yok. Boş gönderimde formun altında TEK satır hata (iade ve servis ayrı metin),
- * alan başına hata YOK. Bu dilimde YOK: dolu cihaz ve kayıt listesi, aşama çizelgesi, yazışma, onarım bedeli onayı (karar 6). Yan panel DS `Panel`dir
- * (masaüstü sağdan 520, telefonda alttan sayfa). Veritabanı alanları (iade tablosuna ürün, miktar, fotoğraf) STS-22 kartında: migration, Recep onayı.
+ * Hesabım "İade ve servis" ekranı (TSR-199; TSR-255 ALT-409). İADE tarafı BAĞLIDIR: kullanıcının iade kayıtları durum eşlemesiyle (3 adımlı aşama, Açık /
+ * Çözüldü / Kapandı grupları) gruplu tabloda ve seçili talep panelinde görünür; "İade başlat" formu (sipariş, ürün, miktar, neden, açıklama) sunucu eylemiyle
+ * talep açar. Durum istemciden YAZILMAZ (kural 11): eylem yalnız sipariş, kalem, miktar, neden ve açıklama taşır. SERVİS tarafı (servis formu, fotoğraf yükleme,
+ * yazışma "Gönder", garanti sekmesi satırı) ÇİZİLİR ama BASINCA hiçbir ağ çağrısı yapmaz ve "Gönderim henüz açık değil" der (sahte başarı yok); kaynağı olmayan
+ * özet kutuları (Açık Servis, Garantide Ürün) "0" değil "–" yazar; Toplam Talep yalnız iadeyi sayar (karar E0).
+ * h1 karşılamadır ("Merhaba, {ad}"); "İade ve Servis" 18/700 kart başlığıdır ve iki başlatma düğmesi onunla aynı satırdadır. İade okunamazsa "kayıt yok" yazılmaz:
+ * "okunamadı" ve "Tekrar dene". Yan panel DS `Panel`dir (masaüstünde sağdan 480, telefonda alttan sayfa).
  */
 
 export interface IadeServisProps {
   metin: HesapMetni
   /** h1: prototipte bu sekmede de karşılamadır ("Merhaba, {ad}"); sayfa çözer. */
   karsilama: string
+  dil: Dil
   /** Servis adresi seçimi için kayıtlı adresler (okunamadıysa boş). */
   adresler: readonly ServisAdresi[]
-  /** Özet sayıları (HT-19); iade kayıtları okunamadıysa null: kutular "0" değil "–" gösterir ve liste "okunamadı" der ("kayıt yok" değil). */
-  ozet: IadeOzeti | null
+  /** Kullanıcının iade kayıtları (en yeni önce); okunamadıysa null: özet "–" olur ve liste "okunamadı" der ("kayıt yok" değil). */
+  iadeler: readonly HesapIade[] | null
+  /** Sipariş seçici ve kayıt satırlarının sipariş numarası için siparişler; okunamadıysa null (form "okunamadı" der, seçenek yok). */
+  siparisler: readonly IadeSiparisi[] | null
   /** "Tekrar dene" bağlantısının adresi (bu sekmenin kendisi); yoksa bağlantı çizilmez. */
   yenileHref?: string
+  /** İade talebi sunucu eylemi; verilmezse "İade başlat" da gönderemez ve "henüz açık değil" der. */
+  iadeEylemi?: (girdi: IadeEylemGirdisi) => Promise<IadeEylemSonucu>
 }
 
 type AcikPanel = 'iade' | 'servis' | null
@@ -55,9 +63,6 @@ const KART: React.CSSProperties = {
 
 const TELEFON_SORGUSU = '(max-width: 767px)'
 
-/** Garantide ürün (cihaz) kaynağı yok (sevk edilmiş seri numaralı cihaz okuması gelmedi): sayı 0, "hesabınıza bağlı cihaz bulunamadı" boş hâli. */
-const GARANTIDE_URUN = 0
-
 /** Telefon genişliği (Panel alttan sayfa olur). Sunucu çizimi masaüstüdür; panel kapalı çizildiği için fark görünmez. */
 function useTelefon(): boolean {
   return useSyncExternalStore(
@@ -72,158 +77,98 @@ function useTelefon(): boolean {
   )
 }
 
-function FotoAlani({ m, dosyalar, onSec }: { m: (a: HesapAnahtari) => string; dosyalar: readonly string[]; onSec: (adlar: string[]) => void }) {
-  return (
-    <FileField
-      baslik={m('isv.f-foto').replace('{n}', String(EN_COK_FOTO))}
-      dugme={m('pk.gorsel-dugme')}
-      dosyalar={[...dosyalar]}
-      onSec={(secilen) => onSec(secilen.slice(0, EN_COK_FOTO).map((d) => d.name))}
-    />
-  )
-}
-
-interface IadeAlanlari {
-  siparis: string | null
-  urun: string | null
-  miktar: string
-  neden: string | null
-  aciklama: string
-  dosyalar: string[]
-}
-
-interface ServisAlanlari {
-  cihaz: string | null
-  cihazAdi: string
-  seri: string
-  sorun: string
-  adres: string | null
-  adresMetni: string
-  zaman: string | null
-  aciklama: string
-  dosyalar: string[]
-}
-
-const BOS_IADE: IadeAlanlari = { siparis: null, urun: null, miktar: '', neden: null, aciklama: '', dosyalar: [] }
-const BOS_SERVIS: ServisAlanlari = { cihaz: null, cihazAdi: '', seri: '', sorun: '', adres: null, adresMetni: '', zaman: null, aciklama: '', dosyalar: [] }
-
-const dolu = (d: string): boolean => d.trim() !== ''
-
-/** İade zorunlu alanları: sipariş, ürün, miktar, neden (HT-25). Biri eksikse formun altında tek hata satırı çıkar. */
-function iadeEksik(d: IadeAlanlari): boolean {
-  return d.siparis === null || d.urun === null || !dolu(d.miktar) || d.neden === null
-}
-
-/** Servis zorunlu alanları: cihaz (elle yazılacaksa adı), sorun, servis adresi (başka adressa yazısı), uygun zaman (HT-26). */
-function servisEksik(d: ServisAlanlari): boolean {
-  return d.cihaz === null || (d.cihaz === 'elle' && !dolu(d.cihazAdi)) || !dolu(d.sorun) || d.adres === null || (d.adres === 'baska' && !dolu(d.adresMetni)) || d.zaman === null
-}
-
-function IadeFormu({ m, d, g }: { m: (a: HesapAnahtari) => string; d: IadeAlanlari; g: (e: Partial<IadeAlanlari>) => void }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
-      {/* Sipariş ve ürün seçenekleri sipariş servisinden gelir; servis yokken liste boştur. */}
-      <SelectField baslik={m('isv.f-siparis')} secenekler={[]} secili={d.siparis} onSec={(siparis) => g({ siparis })} yerTutucu={m('isv.f-sec')} />
-      <SelectField baslik={m('isv.f-urun')} secenekler={[]} secili={d.urun} onSec={(urun) => g({ urun })} yerTutucu={m('isv.f-sec')} />
-      <TextField etiket={m('isv.f-miktar')} deger={d.miktar} onDeger={(miktar) => g({ miktar })} sayisal />
-      <SelectField
-        baslik={m('isv.f-neden')}
-        secenekler={IADE_NEDENLERI.map((n) => ({ deger: n.deger, ad: m(n.anahtar) }))}
-        secili={d.neden}
-        onSec={(neden) => g({ neden })}
-        yerTutucu={m('isv.f-sec')}
-      />
-      <TextField etiket={m('isv.f-aciklama')} deger={d.aciklama} onDeger={(aciklama) => g({ aciklama })} cokSatir />
-      <FotoAlani m={m} dosyalar={d.dosyalar} onSec={(dosyalar) => g({ dosyalar })} />
-    </div>
-  )
-}
-
-function ServisFormu({
-  m,
-  adresler,
-  d,
-  g,
-}: {
-  m: (a: HesapAnahtari) => string
-  adresler: readonly ServisAdresi[]
-  d: ServisAlanlari
-  g: (e: Partial<ServisAlanlari>) => void
-}) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
-      {/* Siparişlerdeki ürünler ve cihaz parkı kaynakları yokken yalnız elle yazma seçeneği vardır. */}
-      <SelectField baslik={m('isv.f-cihaz')} secenekler={[{ deger: 'elle', ad: m('isv.f-cihaz-elle') }]} secili={d.cihaz} onSec={(cihaz) => g({ cihaz })} yerTutucu={m('isv.f-sec')} />
-      {d.cihaz === 'elle' ? <TextField etiket={m('isv.f-cihaz-ad')} deger={d.cihazAdi} onDeger={(cihazAdi) => g({ cihazAdi })} /> : null}
-      <TextField etiket={m('isv.f-seri')} deger={d.seri} onDeger={(seri) => g({ seri })} />
-      <TextField etiket={m('isv.f-sorun')} deger={d.sorun} onDeger={(sorun) => g({ sorun })} cokSatir aciklama={m('isv.f-sorun-ipucu')} />
-      <SelectField
-        baslik={m('isv.f-adres')}
-        secenekler={[
-          ...adresler.map((a) => ({ deger: a.id, ad: [a.label, a.district, a.city].filter((p) => p !== null && p !== '').join(' · ') })),
-          { deger: 'baska', ad: m('isv.f-adres-elle') },
-        ]}
-        secili={d.adres}
-        onSec={(adres) => g({ adres })}
-        yerTutucu={m('isv.f-sec')}
-      />
-      {d.adres === 'baska' ? <TextField etiket={m('isv.f-adres-yaz')} deger={d.adresMetni} onDeger={(adresMetni) => g({ adresMetni })} cokSatir /> : null}
-      <SelectField
-        baslik={m('isv.f-zaman')}
-        secenekler={SERVIS_ZAMANLARI.map((z) => ({ deger: z.deger, ad: m(z.anahtar) }))}
-        secili={d.zaman}
-        onSec={(zaman) => g({ zaman })}
-        yerTutucu={m('isv.f-sec')}
-      />
-      <TextField etiket={m('isv.f-aciklama')} deger={d.aciklama} onDeger={(aciklama) => g({ aciklama })} cokSatir />
-      <FotoAlani m={m} dosyalar={d.dosyalar} onSec={(dosyalar) => g({ dosyalar })} />
-    </div>
-  )
-}
-
-/** Süzgece göre görünen kayıt sayısı: Hepsi = toplam, Servis = servis kaydı (kaynak yok, 0), İade = iade kayıtları, Garantili = cihaz kaynağı yok (0). */
-function suzulenSayi(ozet: IadeOzeti, suzgec: Suzgec): number {
-  if (suzgec === 'garanti') return GARANTIDE_URUN
-  if (suzgec === 'servis') return ozet.acikServis
-  if (suzgec === 'iade') return ozet.iade
-  return ozet.toplam
-}
-
-export function IadeServis({ metin, karsilama, adresler, ozet, yenileHref }: IadeServisProps) {
+export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisler, yenileHref, iadeEylemi }: IadeServisProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
+  const router = useRouter()
   const baslikId = useId()
   const telefon = useTelefon()
   const [panel, setPanel] = useState<AcikPanel>(null)
   const [suzgec, setSuzgec] = useState<Suzgec>('hepsi')
+  const [secili, setSecili] = useState<string | null>(null)
+  const [bildirim, setBildirim] = useState<string | null>(null)
   const [kapali, setKapali] = useState(false)
-  const [hata, setHata] = useState(false)
+  const [hata, setHata] = useState<string | null>(null)
+  const [gonderiyor, setGonderiyor] = useState(false)
   const [iade, setIade] = useState<IadeAlanlari>(BOS_IADE)
   const [servis, setServis] = useState<ServisAlanlari>(BOS_SERVIS)
+
+  const tumSiparisler = siparisler ?? []
+  const secilebilir = iadeSecilebilirSiparisler(tumSiparisler)
+  const ozet = iadeler === null ? null : iadeOzeti(iadeler)
+  const garanti = suzgec === 'garanti'
+  // Servis kaydı kaynağı yok: "Servis" süzgeci boş kalır. Hepsi ve İade iade kayıtlarını gösterir.
+  const satirlar = iadeler === null || suzgec === 'servis' ? [] : iadeler.map((i) => iadeSatiri(i, tumSiparisler))
+  const siraliSatirlar = IADE_GRUPLARI.flatMap((g) => satirlar.filter((s) => s.grup === g))
+  // Seçim yokken (ya da seçili kayıt süzgeçte yokken) listenin ilk kaydı seçilidir: detay boş kalmaz.
+  const seciliSatir = siraliSatirlar.find((s) => s.id === secili) ?? siraliSatirlar[0] ?? null
+  const sayi = garanti ? 0 : satirlar.length
+  const okunamadi = iadeler === null && !garanti
 
   const ac = (hedef: Exclude<AcikPanel, null>) => {
     // Panel her açılışta boş form ve temiz ileti ile açılır (içerik kapanınca atılır).
     setKapali(false)
-    setHata(false)
+    setHata(null)
+    setBildirim(null)
     setIade(BOS_IADE)
     setServis(BOS_SERVIS)
     setPanel(hedef)
   }
   const kapat = () => setPanel(null)
-  const gonder = () => {
-    const eksik = panel === 'servis' ? servisEksik(servis) : iadeEksik(iade)
-    setHata(eksik)
-    setKapali(!eksik)
+
+  const gonder = async () => {
+    if (gonderiyor) return
+    // Servis: çizilir, gönderilmez (IS-18/IS-19 A): doğrulama yok, ağ yok, mesaj ekleme yok.
+    if (panel === 'servis' || (panel === 'iade' && iadeEylemi === undefined)) {
+      setHata(null)
+      setKapali(true)
+      return
+    }
+    const dogru = iadeDogrula(iade, secilebilir)
+    if (dogru.tur === 'hata') {
+      setKapali(false)
+      setHata(dogru.kod === 'miktar' ? m('isv.h-miktar').replace('{n}', String(dogru.adet)) : m('isv.h-iade'))
+      return
+    }
+    if (iadeEylemi === undefined) return
+    setHata(null)
+    setGonderiyor(true)
+    let sonuc: IadeEylemSonucu | null
+    try {
+      sonuc = await iadeEylemi({
+        order_id: dogru.siparisId,
+        kalem_id: dogru.kalemId,
+        miktar: dogru.miktar,
+        reason: dogru.neden as IadeEylemGirdisi['reason'],
+        ...(iade.aciklama.trim() === '' ? {} : { description: iade.aciklama.trim() }),
+      })
+    } catch {
+      // Eylem reddedildi (ağ, sunucu): ham hata ekrana gitmez.
+      sonuc = null
+    }
+    setGonderiyor(false)
+    if (sonuc === null) {
+      setHata(m('hesap.hata.ag'))
+      return
+    }
+    if (sonuc.tur === 'hata') {
+      setHata(m(sonuc.sozlukAnahtari as HesapAnahtari))
+      return
+    }
+    // Başarı: form kapanır, yeni kayıt seçilir ve süzgeç "Hepsi" olur; liste sunucudan yeniden okunur.
+    setPanel(null)
+    setSuzgec('hepsi')
+    setSecili(sonuc.id)
+    setBildirim(m('isv.ok-iade').replace('{no}', sonuc.no))
+    router.refresh()
   }
 
-  const garanti = suzgec === 'garanti'
-  const sayi = ozet === null ? null : suzulenSayi(ozet, suzgec)
   const ozetSayilari = [
-    ['isv.o-acik-servis', ozet?.acikServis],
-    ['isv.o-bekleyen-iade', ozet?.bekleyenIade],
-    ['isv.o-garantide', ozet === null ? undefined : GARANTIDE_URUN],
-    ['isv.o-toplam', ozet?.toplam],
+    ['isv.o-acik-servis', ozet === null ? null : ozet.acikServis],
+    ['isv.o-bekleyen-iade', ozet === null ? null : ozet.bekleyenIade],
+    // Garantideki cihaz kaynağı yok: "0" değil "–".
+    ['isv.o-garantide', null],
+    ['isv.o-toplam', ozet === null ? null : ozet.toplam],
   ] as const
-  const okunamadi = ozet === null && !garanti
 
   return (
     <>
@@ -237,22 +182,34 @@ export function IadeServis({ metin, karsilama, adresler, ozet, yenileHref }: Iad
             <Button tur="cerceveli" type="button" onClick={() => ac('iade')}>
               {m('isv.iade-baslat')}
             </Button>
-            <Button tur="cerceveli" type="button" onClick={() => ac('servis')}>
+            <Button tur="ana" type="button" onClick={() => ac('servis')}>
               {m('isv.servis-ac')}
             </Button>
           </div>
         </div>
+        {bildirim === null ? null : (
+          <div role="status" style={{ ...KART, padding: 'var(--bosluk-12)', fontWeight: 700 }}>
+            {bildirim}
+          </div>
+        )}
         <div role="group" aria-label={m('isv.ozet-aria')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))', gap: 'var(--space-grid)' }}>
           {ozetSayilari.map(([anahtar, deger]) => (
             <div key={anahtar} style={{ ...KART, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-12) var(--bosluk-16)' }}>
-              <span style={{ fontSize: 'var(--size-caption)', fontWeight: 700, color: 'hsl(var(--text-body))' }}>{m(anahtar)}</span>
+              <span style={{ fontSize: 'var(--size-caption)', fontWeight: 700, color: 'hsl(var(--text-body))', textTransform: 'uppercase' }}>{m(anahtar)}</span>
               <strong style={{ fontSize: 'var(--size-h3)', fontVariantNumeric: 'tabular-nums' }}>{deger ?? '–'}</strong>
             </div>
           ))}
         </div>
-        <div role="group" aria-label={m('isv.liste-aria')} style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
+        <div role="tablist" aria-label={m('isv.baslik')} style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
           {SUZGECLER.map((s) => (
-            <Button key={s.kod} tur={suzgec === s.kod ? 'ana' : 'cerceveli'} type="button" aria-pressed={suzgec === s.kod} onClick={() => setSuzgec(s.kod)}>
+            <Button
+              key={s.kod}
+              tur={suzgec === s.kod ? 'ana' : 'cerceveli'}
+              type="button"
+              role="tab"
+              aria-selected={suzgec === s.kod}
+              onClick={() => setSuzgec(s.kod)}
+            >
               {m(s.anahtar)}
             </Button>
           ))}
@@ -270,14 +227,19 @@ export function IadeServis({ metin, karsilama, adresler, ozet, yenileHref }: Iad
             )}
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: '0 var(--bosluk-8)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)', fontSize: 'var(--size-body)', fontWeight: 700 }}>
-              <span>{garanti ? m('isv.gr-liste') : m('isv.liste')}</span>
-              <span>{garanti ? m('isv.gr-n').replace('{n}', String(sayi ?? 0)) : m('isv.kayit-n').replace('{n}', String(sayi ?? 0))}</span>
-            </div>
-            {sayi === 0 ? (
-              <p style={{ margin: 0, fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>{garanti ? m('isv.gr-bos') : m('isv.bos')}</p>
-            ) : null}
+          <div data-isv-ikili={!garanti && seciliSatir !== null ? 'detayli' : 'tek'}>
+            <section aria-label={garanti ? m('isv.gr-liste') : m('isv.liste')} style={{ ...KART, overflow: 'hidden', minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-8) var(--bosluk-12)', background: 'hsl(var(--surface-inset))', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', fontSize: 'var(--size-body)', fontWeight: 700 }}>
+                <span>{garanti ? m('isv.gr-liste') : m('isv.liste')}</span>
+                <span>{garanti ? m('isv.gr-n').replace('{n}', String(sayi)) : m('isv.kayit-n').replace('{n}', String(sayi))}</span>
+              </div>
+              {sayi === 0 ? (
+                <p style={{ margin: 0, padding: 'var(--bosluk-16) var(--bosluk-12)', fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>{garanti ? m('isv.gr-bos') : m('isv.bos')}</p>
+              ) : (
+                <IadeListesi m={m} dil={dil} satirlar={satirlar} seciliId={seciliSatir?.id ?? null} onSec={setSecili} />
+              )}
+            </section>
+            {!garanti && seciliSatir !== null ? <IadeDetay key={seciliSatir.id} m={m} dil={dil} satir={seciliSatir} /> : null}
           </div>
         )}
       </section>
@@ -286,14 +248,23 @@ export function IadeServis({ metin, karsilama, adresler, ozet, yenileHref }: Iad
         onKapat={kapat}
         baslik={panel === 'servis' ? m('isv.servis-ac') : m('isv.iade-baslat')}
         mobil={telefon}
-        genislik={520}
+        genislik={480}
         sorma
-        hata={hata ? (panel === 'servis' ? m('isv.h-servis') : m('isv.h-iade')) : undefined}
+        hata={hata ?? undefined}
         metin={{ 't.kapat': m('t.kapat'), 't.vazgec': m('t.vazgec') }}
-        eylemler={{ ana: { ad: m('isv.gonder'), onClick: gonder }, ikincil: { ad: m('t.vazgec'), onClick: kapat } }}
+        eylemler={{ ana: { ad: m('isv.gonder'), onClick: () => void gonder(), disabled: gonderiyor }, ikincil: { ad: m('t.vazgec'), onClick: kapat } }}
       >
-        {panel === 'iade' ? <IadeFormu m={m} d={iade} g={(e) => setIade((o) => ({ ...o, ...e }))} /> : null}
-        {panel === 'servis' ? <ServisFormu m={m} adresler={adresler} d={servis} g={(e) => setServis((o) => ({ ...o, ...e }))} /> : null}
+        {panel === 'iade' ? (
+          <IadeFormu
+            m={m}
+            dil={dil}
+            d={iade}
+            g={(e) => setIade((o) => ({ ...o, ...e }))}
+            siparisler={secilebilir}
+            okunamadi={siparisler === null}
+          />
+        ) : null}
+        {panel === 'servis' ? <ServisFormu m={m} dil={dil} adresler={adresler} siparisler={secilebilir} d={servis} g={(e) => setServis((o) => ({ ...o, ...e }))} /> : null}
         {kapali ? (
           <p role="status" style={{ margin: 0, fontSize: 'var(--size-body)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>
             {m('geriarama.kapali')}
