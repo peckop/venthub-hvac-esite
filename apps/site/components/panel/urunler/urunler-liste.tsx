@@ -8,6 +8,7 @@ import type { DataTableHucre } from '@/components/ds/data/DataTable'
 import { Segmented } from '@/components/ds/form/Segmented'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu,SunucuListe } from '@/components/panel/liste'
+import { urunKartiAdresi } from '@/lib/panel/adres'
 import { fiyatYaz, kdvYaz, stokYaz } from '@/lib/panel/urunler/bicim'
 import { URUN_FOTOSUZ, URUN_SERI_OKUNAMADI, URUN_SIRA_AD, URUN_SUZGEC_DURUM, URUN_SUZGEC_SERI } from '@/lib/panel/urunler/esleme'
 import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
@@ -150,16 +151,16 @@ export function UrunlerListe(p: UrunlerListeProps) {
         [M('pk.stok'), stok ?? HAD],
         [M('pu.sitede'), M(DURUM_ADI[k.durum])],
       ],
-      // UL-73: "Teklife" ve "Aç" prototipteki yerinde, ikisi de devre dışı (ürün kartı ve teklif ekleme yok).
+      // UL-73: "Aç" ürün kartına gider (TSR-260); "Teklife" prototipteki yerinde devre dışı (teklif ekleme yok).
       eylemler: [
         { ad: `${M('pu.teklife')} · ${HAD}`, disabled: true },
-        { ad: `${M('pn.ac')} · ${HAD}`, disabled: true },
+        { ad: M('pn.ac'), onClick: () => router.push(urunKartiAdresi(dil, k.sku)) },
       ],
     }
   }
 
   const satirEylemleri = (k: UrunSatiri): ListeEylemi[] => [
-    { ad: `${M('pn.ac')} · ${HAD}`, disabled: true },
+    { ad: M('pn.ac'), onClick: () => router.push(urunKartiAdresi(dil, k.sku)) },
     { ad: `${M('pu.teklife')} · ${HAD}`, disabled: true },
     { ad: `${M(k.durum === 'yayinda' ? 'pu.sitede-gizle' : 'pu.sitede-goster')} · ${HAD}`, disabled: true },
   ]
