@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import { imhaUyarisi } from './imha-uyarisi'
-import type { GunlukOkuma, ImhaGunlukSatiri, ImhaUyarisi, TalepOkuma } from './tipler'
+import type { GunlukOkuma, ImhaUyarisi, TalepOkuma } from './tipler'
 
 /**
  * Talep ve imha günlüğü okuma (STS-47). Servis kalıbı: ilk parametre oturumlu istemci (kural 2); service_role yok.
@@ -60,23 +60,11 @@ export async function talepleriOku(supabase: SupabaseClient<Database>, suzgec: T
   }
 }
 
-/** Tablo tip dosyasında olana dek yalnız bu okuma zinciri için dar arayüz (any yok). */
-interface GunlukIstemci {
-  from(tablo: 'satis_talep_imha_gunlugu'): {
-    select(sutunlar: string): {
-      order(sutun: string, secenek: { ascending: boolean }): {
-        limit(n: number): PromiseLike<{ data: ImhaGunlukSatiri[] | null; error: unknown }>
-      }
-    }
-  }
-}
-
 const GUNLUK_SUTUNLARI = 'kosum_id, kosum_zamani, silinen, kalan, parti_sayisi, tenant_id'
 
 export async function imhaGunlugunuOku(supabase: SupabaseClient<Database>): Promise<GunlukOkuma> {
   try {
-    const istemci = supabase as unknown as GunlukIstemci
-    const { data, error } = await istemci
+    const { data, error } = await supabase
       .from('satis_talep_imha_gunlugu')
       .select(GUNLUK_SUTUNLARI)
       .order('kosum_zamani', { ascending: false })

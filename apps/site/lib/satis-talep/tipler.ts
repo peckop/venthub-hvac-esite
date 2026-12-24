@@ -3,19 +3,11 @@ import type { Database } from '@db/database.types'
 /** Site talebi satırı (ziyaretçi talebi: teklif / geri arama). Tip dosyasından gelir. KİŞİSEL VERİ içerir: loglanmaz. */
 export type SatisTalepSatiri = Database['public']['Tables']['satis_talep']['Row']
 
-/**
- * `satis_talep_imha_gunlugu` satırı (STS-48; yalnız sayılar, kişisel veri yok).
- * DAR ELLE TİP: tablo `@db/database.types` içinde henüz yok (ALTYAPI tip yenilemesi migration birleşince). Yenilenince bu
- * tip tablo satırından türetilir ve `okuma.ts` içindeki `GunlukIstemci` dönüşümü kalkar.
- */
-export interface ImhaGunlukSatiri {
-  kosum_id: string
-  kosum_zamani: string
-  silinen: number
-  kalan: number
-  parti_sayisi: number
-  tenant_id: string
-}
+/** `satis_talep_imha_gunlugu` satırı (STS-48; yalnız sayılar, kişisel veri yok). Tip dosyasından gelir. */
+export type ImhaGunlukSatiri = Pick<
+  Database['public']['Tables']['satis_talep_imha_gunlugu']['Row'],
+  'kosum_id' | 'kosum_zamani' | 'silinen' | 'kalan' | 'parti_sayisi' | 'tenant_id'
+>
 
 /** Listenin ihtiyaç duyduğu sütunlar (okuma select listesiyle aynı; kiracı, KVKK ve bildirim alanları OKUNMAZ). */
 export type TalepSatiri = Pick<

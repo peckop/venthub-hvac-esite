@@ -11,7 +11,7 @@ Tarih: 22 Aralık 2026 · Sahip: SATIŞ (OPS emri, SATIS-kurallar yeni-site sahi
 - Veri yalnız oturumlu sunucu istemcisiyle (`supabaseSunucuIstemcisi`), service_role yok, kişisel veri loglanmaz, dışa aktarma yok.
 - Kapı: sayfa ilk satırda `panelKapisi()`; panel rol kümesi admin + super_admin. RLS ise sales'i de okutur: sales panele giremez. Güvenli yön korunur; OPS'a ayrı soru (sales girişi PANEL_ROLLERI değişikliğidir, bu PR'ın dışı).
 - "Kayıt yok" ile "okunamadı" ayrı durum: sorgu hata verirse (migration uygulanmamış, yetki yok) boş liste değil hata durumu gösterilir. RLS 0 satır döndürürse ayırt edilemez; sayfada bu sınır yazılır.
-- Tip: `satis_talep` Row tip dosyasında var; `satis_talep_imha_gunlugu` yok (Altyapı tip yenilemesi birleşmeden sonra) → apps/site içinde dar elle tip, any yok; yenilenince kaldırılır (kart notu).
+- Tip: `satis_talep` ve `satis_talep_imha_gunlugu` Row tipleri tip dosyasında var (#3279 ile geldi); dar elle tip ve dönüşüm kaldırıldı, günlük okuması tabloya bağlı tiple yapılır.
 - Metin: sözlükten (INV-YENI-SITE-SOZLUK-3), istemci bileşeni tam sözlük almaz, metin prop ile gelir.
 - Prototip dosyası depoda yok; kolonlar STS-46 planı §4'ten, küme değerleri DB CHECK'lerinden (tür teklif/geri-arama; durum alindi/teklif_hazirlaniyor/teklif_gonderildi/reddedildi/kapandi). Prototip karşılaştırması ölçülemedi.
 
