@@ -9,7 +9,7 @@ import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { KabukKiyasBaglam } from '@/components/kabuk/kiyas-saglayici'
 import { ListePaneliBaglam } from '@/components/kabuk/liste-saglayici'
 import type { KarsilastirModeli, KarsilastirVerisi } from '@/lib/katalog/sayfa/karsilastir'
-import { skulerAyikla } from '@/lib/katalog/sayfa/karsilastir-sku'
+import { KARSILASTIR_ADAY_EN_COK, skulerAyikla } from '@/lib/katalog/sayfa/karsilastir-sku'
 import { kiyasDeposu } from '@/lib/teklif/kiyas-deposu'
 import { KarsilastirGovdesi, type KarsilastirMetin } from './karsilastir-govdesi'
 import type { SeriSiradaProps } from './seri-sirada'
@@ -115,9 +115,9 @@ export function KarsilastirUcu(props: KarsilastirUcProps) {
     () => depo.al().map((k) => k.sku).join(','),
     () => null,
   )
-  const adresListe = skulerAyikla(params.get('skuler') ?? params.get('m'))
+  const adresListe = skulerAyikla(params.get('skuler') ?? params.get('m'), KARSILASTIR_ADAY_EN_COK)
   const adrestenGeldi = adresListe.length > 0
-  const liste = adrestenGeldi ? adresListe : depoAnahtar === null ? null : skulerAyikla(depoAnahtar)
+  const liste = adrestenGeldi ? adresListe : depoAnahtar === null ? null : skulerAyikla(depoAnahtar, KARSILASTIR_ADAY_EN_COK)
   /** Yeni listeyi kıyas deposuna yazar (depo = görünen liste). */
   const depoyaYaz: DepoYaz = (yeni, bilgi) => {
     depo.temizle()
