@@ -276,6 +276,19 @@ describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () =>
   })
 })
 
+describe('GR-37: ticari fan kümesinde "+ kontrol" çipi çizilmez (esas prototip, OPS hükmü 24 Aralık)', () => {
+  const modeller: GrupIcerigi['modeller'] = [{ ...MODELLER[0]!, kontrol: 'nem' }, { ...MODELLER[1]!, kontrol: 'sade' }, MODELLER[2]!, MODELLER[3]!]
+  const kontrolVar = (kod: string): boolean => {
+    const pd = bulucuPaketi({ ...ICERIK, kod, modeller }, TASLAK_BULUCU_VERISI, 'tr')
+    if (pd === null) throw new Error('paket kurulamadı')
+    return (bulucuHesapla(pd, {}, METIN).props.sorular ?? []).some((x) => x.id === 'kontrol')
+  }
+  it('veride nem ve sade iki değer olsa da ticari-fan kümesinde kontrol çipi yok; öteki grupta veri varsa çıkar', () => {
+    expect(kontrolVar('ticari-fan')).toBe(false)
+    expect(kontrolVar('konut')).toBe(true)
+  })
+})
+
 describe('GR-37: "+ sıcaklık" çipi prototip koşuluyla (en az iki ayrı değer)', () => {
   const sorular = (modeller: GrupIcerigi['modeller']) => {
     const pd = bulucuPaketi({ ...ICERIK, modeller }, TASLAK_BULUCU_VERISI, 'tr')

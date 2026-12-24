@@ -157,6 +157,19 @@ describe('FaturaProfilleri · liste', () => {
     expect(ikinci.textContent).not.toContain('null')
   })
 
+  it('adressiz profil (ilçe, şehir, adres satırı null): çökmez; yer satırında "/" ve "null" yok, dolu alan görünür (ALT-400)', () => {
+    const adressiz: HesapFaturaProfili = { ...AYSE, id: 'p-3', city: null, district: null, address_line: null }
+    const yalnizSehir: HesapFaturaProfili = { ...FIRMA, id: 'p-4', city: 'İzmir', district: null, address_line: null }
+    const { container } = ciz([adressiz, yalnizSehir])
+    const maddeler = screen.getAllByRole('listitem')
+    expect(maddeler).toHaveLength(2)
+    expect(maddeler[0]?.textContent).not.toMatch(/null|undefined|\//)
+    expect(maddeler[0]?.textContent).toContain('Ayşe Kaya')
+    expect(maddeler[1]?.textContent).toContain('İzmir')
+    expect(maddeler[1]?.textContent).not.toMatch(/null|undefined|\//)
+    expect(container.textContent).not.toContain('Kadıköy')
+  })
+
   it('boş liste: boş durum metni, madde yok', () => {
     ciz([])
     expect(screen.getByText(T('hesap.fatura.bos'))).toBeTruthy()
