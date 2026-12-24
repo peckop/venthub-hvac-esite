@@ -1,0 +1,230 @@
+'use client'
+
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
+import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
+import { ADAY_KAYIT_SINIRI, grupAdaylari, grupla, ozetle, ozetOlculeri } from '@/lib/panel/liste/grup-ozet'
+import { motor, otoSuzgecSutunlari, suzgecSayilari, type EslesmeFonksiyonu } from '@/lib/panel/liste/motor'
+import { OLCU_KAYIT_SAYISI, SAYFA_BOYUTU, type ListeDurumu } from '@/lib/panel/liste/tipler'
+import { saklananOku, saklananYaz, siraKaydiYaz, tarayiciDeposu } from '@/lib/panel/liste/tercih'
+import { ListeCekirdegi } from './cekirdek'
+import { dosyaIndir, listeyiIndir } from './indir'
+import { OzetTablosu, ozetIndirimi } from './ozet-tablosu'
+import type { ListeOrtak } from './tipler'
+import { excelUret, csvUret, dosyaAdi } from '@/lib/panel/liste/disa-aktar'
+
+/**
+ * İSTEMCİ kipi (şartname D-2): veri dizisi (≤2000 kayıt) bellekte süzülür, aranır, sıralanır ve sayfalanır. Durum adreste `lk-` parametreleridir
+ * (LK-5); yazım `history.replaceState` iledir (geri tuşu kirlenmez), `popstate`'te durum adresten yeniden kurulur. `useSearchParams` KULLANILMAZ:
+ * başlangıç sorgusu sayfanın `searchParams`'ından prop olarak gelir (sunucu ve istemci ilk çizimi aynıdır).
+ */
+export interface IstemciListeProps<T> extends ListeOrtak<T> {
+  kayitlar: readonly T[]
+  /** Sayfanın `searchParams`'ından üretilmiş sorgu dizgisi (başında `?` olmadan). */
+  sorgu?: string
+  /** Süzgeç sütunları; verilmezse `suzgec` ayarı olan sütunlar, o da yoksa otomatik (LK-4). */
+  suzgecSutunlari?: readonly string[]
+  /** Bir süzgeç sütununun KODU kullanıcı başına tarayıcıda saklanır (yalnız kod, kişisel veri değil). */
+  suzgecTercihi?: { sutun: string; anahtar: string }
+  eslesir?: EslesmeFonksiyonu
+  aramaMetni?: (kayit: T) => string
+}
+
+const sabitAbone = (): (() => void) => () => undefined
+
+export function IstemciListe<T>(p: IstemciListeProps<T>) {
+  const { kayitlar, sutunlar, kimlik, metin, dil, kapat = {}, suzgecTercihi } = p
+  const M = (k: string): string => metin[k] ?? ''
+  const [durumHam, setDurum] = useState<ListeDurumu>(() => adresiOku(p.sorgu ?? ''))
+  useEffect(() => {
+    const f = (): void => setDurum(adresiOku(window.location.search))
+    window.addEventListener('popstate', f)
+    return () => window.removeEventListener('popstate', f)
+  }, [])
+
+  const tercihSutunu = suzgecTercihi === undefined ? undefined : sutunlar.find((s) => s.id === suzgecTercihi.sutun)
+  const gecerliKodlar = tercihSutunu?.suzgec?.degerler ?? []
+  const sakli = useSyncExternalStore(
+    sabitAbone,
+    () => (suzgecTercihi === undefined ? null : saklananOku(tarayiciDeposu('local'), suzgecTercihi.anahtar, gecerliKodlar)),
+    () => null,
+  )
+  const [elle, setElle] = useState(false)
+
+  const grupIzinli = kapat.gruplama === undefined
+  const ozetIzinli = kapat.ozet === undefined
+  const temel: ListeDurumu = {
+    ...durumHam,
+    grup: grupIzinli ? durumHam.grup : null,
+    ozet: ozetIzinli ? durumHam.ozet : null,
+    sira: durumHam.sira ?? p.varsayilanSira ?? null,
+  }
+  const durum: ListeDurumu =
+    suzgecTercihi !== undefined && !elle && sakli !== null && temel.suzgec[suzgecTercihi.sutun] === undefined
+      ? { ...temel, suzgec: { ...temel.suzgec, [suzgecTercihi.sutun]: sakli } }
+      : temel
+
+  const onDurum = (yeni: ListeDurumu): void => {
+    if (suzgecTercihi !== undefined) {
+      const yd = yeni.suzgec[suzgecTercihi.sutun] ?? null
+      if ((durum.suzgec[suzgecTercihi.sutun] ?? null) !== yd) {
+        setElle(true)
+        saklananYaz(tarayiciDeposu('local'), suzgecTercihi.anahtar, yd)
+      }
+    }
+    setDurum(yeni)
+    try {
+      const qs = adresiYaz(window.location.search, yeni)
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs === '' ? '' : `?${qs}`}${window.location.hash}`)
+    } catch {
+      // Adres yazılamıyorsa durum yalnız bellekte kalır.
+    }
+  }
+
+  const acikSuzgec = suzgecSutunlariBul(p)
+  const tohumlar: Record<string, readonly string[]> = {}
+  for (const s of sutunlar) if (s.suzgec?.degerler !== undefined) tohumlar[s.id] = s.suzgec.degerler
+
+  const tumu = (durum.grup !== null || durum.ozet !== null) && sutunlar.length > 0
+  const sonuc = motor({ kayitlar, sutunlar, kimlik, durum, dil, boyut: SAYFA_BOYUTU, eslesir: p.eslesir, tumu, aramaMetni: p.aramaMetni })
+
+  const idImza = sonuc.ids.join('|')
+  // LK-13: süzülmüş ve sıralı kimlik listesi oturum deposuna (kayıt kartında önceki/sonraki).
+  useEffect(() => {
+    siraKaydiYaz(tarayiciDeposu('session'), p.ad, idImza === '' ? [] : idImza.split('|'))
+  }, [p.ad, idImza])
+
+  const sayilar = suzgecSayilari(kayitlar, sutunlar, durum, acikSuzgec, dil, p.eslesir, tohumlar, p.aramaMetni)
+  const suzgecDegistir = (id: string, deger: string | null): void => {
+    const yeni: Record<string, string> = { ...durum.suzgec }
+    if (deger === null) delete yeni[id]
+    else yeni[id] = deger
+    onDurum({ ...durum, suzgec: yeni, sayfa: 1 })
+  }
+  const suzgecBloklari: FilterRailBlok[] = acikSuzgec.flatMap((id) => {
+    const s = sutunlar.find((x) => x.id === id)
+    const liste = sayilar[id] ?? []
+    if (s === undefined || liste.length === 0) return []
+    const etiket = s.suzgec?.etiket ?? ((d: string) => d)
+    const secili = durum.suzgec[id]
+    return [
+      {
+        id,
+        baslik: s.suzgec?.baslik ?? s.ad,
+        ogeler: [
+          { ad: M('isv.s-hepsi'), n: liste.reduce((t, x) => t + x.n, 0), secili: secili === undefined, onClick: () => suzgecDegistir(id, null) },
+          ...liste.map((x) => ({ ad: etiket(x.deger), n: x.n, secili: secili === x.deger, onClick: () => suzgecDegistir(id, secili === x.deger ? null : x.deger) })),
+        ],
+      },
+    ]
+  })
+
+  // Gruplama ve özet adayları ilk 2000 kayıttan, süzgeç sütunları zorunlu aday (LK-7, LB-11).
+  const adaylar = grupIzinli || ozetIzinli ? grupAdaylari(kayitlar.slice(0, ADAY_KAYIT_SINIRI), sutunlar, acikSuzgec) : []
+  const adAl = (id: string): string => sutunlar.find((x) => x.id === id)?.ad ?? id
+  const ekBloklar: FilterRailBlok[] = []
+  if (adaylar.length > 0) {
+    if (ozetIzinli) {
+      ekBloklar.push({
+        id: '__gorunum',
+        baslik: M('t.gorunum'),
+        ogeler: [
+          { ad: M('t.liste'), secili: durum.ozet === null, onClick: () => onDurum({ ...durum, ozet: null, sayfa: 1 }) },
+          { ad: M('liste.ozet-tablo'), secili: durum.ozet !== null, onClick: () => onDurum({ ...durum, grup: null, ozet: durum.ozet ?? { satir: adaylar[0] ?? null, sutun: null, olcu: OLCU_KAYIT_SAYISI }, sayfa: 1 }) },
+        ],
+      })
+    }
+    if (durum.ozet === null && grupIzinli) {
+      ekBloklar.push({
+        id: '__grupla',
+        baslik: M('t.grupla'),
+        ogeler: [
+          { ad: M('t.gruplama-yok'), secili: durum.grup === null, onClick: () => onDurum({ ...durum, grup: null, sayfa: 1 }) },
+          ...adaylar.map((id) => ({ ad: adAl(id), secili: durum.grup === id, onClick: () => onDurum({ ...durum, grup: durum.grup === id ? null : id, sayfa: 1 }) })),
+        ],
+      })
+    }
+    if (durum.ozet !== null) {
+      const oz = durum.ozet
+      ekBloklar.push({
+        id: '__satir',
+        baslik: M('liste.ozet-satir'),
+        ogeler: adaylar.map((id) => ({ ad: adAl(id), secili: oz.satir === id, onClick: () => onDurum({ ...durum, ozet: { ...oz, satir: id, sutun: oz.sutun === id ? null : oz.sutun } }) })),
+      })
+      ekBloklar.push({
+        id: '__sutun',
+        baslik: M('liste.ozet-sutun'),
+        ogeler: [
+          { ad: M('t.gruplama-yok'), secili: oz.sutun === null, onClick: () => onDurum({ ...durum, ozet: { ...oz, sutun: null } }) },
+          ...adaylar.filter((id) => id !== oz.satir).map((id) => ({ ad: adAl(id), secili: oz.sutun === id, onClick: () => onDurum({ ...durum, ozet: { ...oz, sutun: id } }) })),
+        ],
+      })
+      ekBloklar.push({
+        id: '__olcu',
+        baslik: M('ds.bk-k-olcu'),
+        ogeler: [
+          { ad: M('liste.ozet-n'), secili: oz.olcu === OLCU_KAYIT_SAYISI, onClick: () => onDurum({ ...durum, ozet: { ...oz, olcu: OLCU_KAYIT_SAYISI } }) },
+          ...ozetOlculeri(sonuc.suzulen, sutunlar, dil).map((id) => ({ ad: adAl(id), secili: oz.olcu === id, onClick: () => onDurum({ ...durum, ozet: { ...oz, olcu: id } }) })),
+        ],
+      })
+    }
+  }
+
+  const ozetSonucu = durum.ozet === null ? null : ozetle(sonuc.suzulen, sutunlar, durum.ozet, dil)
+  const satirAdi = durum.ozet?.satir == null ? '' : adAl(durum.ozet.satir)
+  const ozetGovdesi =
+    durum.ozet === null ? undefined : ozetSonucu === null ? (
+      <p>{M('liste.ozet-yok')}</p>
+    ) : (
+      <OzetTablosu ozet={ozetSonucu} satirAd={satirAdi} metin={metin} dil={dil} etiket={p.etiket} />
+    )
+
+  // LB-9: İndir bloğu, özet açıkken özet tablosunu, kapalıyken süzülmüş listeyi indirir.
+  if (kapat.disaAktar === undefined && sonuc.n > 0) {
+    const indir = (tur: 'csv' | 'xlsx'): void => {
+      if (ozetSonucu !== null) {
+        const o = ozetIndirimi(ozetSonucu, satirAdi, metin, dil)
+        dosyaIndir(
+          dosyaAdi(`${p.ad}-ozet`, tur),
+          tur === 'csv' ? csvUret(o.sutunlar, o.kayitlar, dil) : excelUret(o.sutunlar, o.kayitlar, `${p.ad}-ozet`, dil),
+          tur === 'csv' ? 'text/csv;charset=utf-8' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+      } else {
+        listeyiIndir(tur, p.ad, sutunlar, sonuc.suzulen, dil)
+      }
+    }
+    ekBloklar.push({
+      id: '__indir',
+      baslik: M('ds.belge-indir'),
+      ogeler: [
+        { ad: M('kh.csv'), onClick: () => indir('csv') },
+        { ad: M('liste.excel'), onClick: () => indir('xlsx') },
+      ],
+    })
+  }
+
+  const gruplu = durum.grup === null ? undefined : { gruplar: grupla(sonuc.suzulen, sutunlar, durum.grup, dil) }
+
+  return (
+    <ListeCekirdegi
+      {...p}
+      durum={durum}
+      onDurum={onDurum}
+      satirlar={sonuc.gorunen}
+      toplam={sonuc.n}
+      sayfa={sonuc.sayfa}
+      suzgecBloklari={suzgecBloklari}
+      ekBloklar={ekBloklar}
+      tumKayitlar={sonuc.suzulen}
+      gruplu={gruplu}
+      ozetGovdesi={ozetGovdesi}
+      tumu={tumu}
+    />
+  )
+}
+
+function suzgecSutunlariBul<T>(p: IstemciListeProps<T>): readonly string[] {
+  if (p.suzgecSutunlari !== undefined) return p.suzgecSutunlari
+  const acik = p.sutunlar.filter((s) => s.suzgec !== undefined).map((s) => s.id)
+  return acik.length > 0 ? acik : otoSuzgecSutunlari(p.kayitlar, p.sutunlar)
+}
