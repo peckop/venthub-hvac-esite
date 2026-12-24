@@ -223,6 +223,17 @@ describe('pozitif kol (sayaçların gerçekten saydığının kanıtı)', () => 
   })
 })
 
+describe('kupon kapısını geçen boş değerler siparişe yazılmaz', () => {
+  it.each(['', '   ', null, undefined])('couponCode=%j → sipariş kaydında coupon_code null', async (kupon) => {
+    const g = temelGovde()
+    if (kupon === undefined) delete g.couponCode
+    else g.couponCode = kupon
+    const r = await cagir(g)
+    expect(r.status).toBe(200)
+    expect(sahne.siparisGovdesi?.coupon_code).toBeNull()
+  })
+})
+
 describe('B · amount sonlu pozitif sayı olmalı', () => {
   const kotuler: Array<[string, GovdeAyar | string]> = [
     ['dize', { ...temelGovde(), amount: '1000' }],

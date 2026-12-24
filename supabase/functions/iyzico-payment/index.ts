@@ -582,7 +582,8 @@ Deno.serve(async (req: Request) => {
             invoice_info: invoiceInfo || null,
             legal_consents: legalConsentsKaydi,
             shipping_method: (typeof shippingMethod === 'string' && shippingMethod) ? shippingMethod : 'standard',
-            coupon_code: (requestData?.couponCode && typeof requestData.couponCode === 'string') ? requestData.couponCode : null,
+            // Kupon kapısı (COUPON_DISABLED) geçildiyse kupon alanı boştur: her durumda null yazılır.
+            coupon_code: null,
             coupon_discount: 0,
             tenant_id: tenantId
         };
