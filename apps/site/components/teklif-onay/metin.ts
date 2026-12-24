@@ -111,7 +111,14 @@ export const TEKLIF_ONAY_HAZIR_ANAHTARLAR = [
 ] as const
 
 /** Yalnız yeni sitenin metinleri (`i18n/sozluk/site-ek.ts`). */
-export const TEKLIF_ONAY_EK_ANAHTARLAR = ['teklifOnay.satis-sorumlusu', 'teklifOnay.kalem-1', 'teklifOnay.gonderim-kapali'] as const
+export const TEKLIF_ONAY_EK_ANAHTARLAR = [
+  'teklifOnay.satis-sorumlusu',
+  'teklifOnay.kalem-1',
+  'teklifOnay.gonderim-kapali',
+  'teklifOnay.kdv-haric-toplam',
+  'teklifOnay.surum-degisti',
+  'teklifOnay.kabul-beklemede',
+] as const
 
 export const TEKLIF_ONAY_ANAHTARLARI = [
   ...TEKLIF_ONAY_HAZIR_ANAHTARLAR,
