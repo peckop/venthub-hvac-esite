@@ -58,7 +58,7 @@
 -- CHECK ve FK kısıtları NOT VALID eklenir (do bloğu), doğrulama (VALIDATE) AYRI ifadelerle bloğun DIŞINDA (INV-MIGRATION-3). Tek işlem, tek commit.
 -- Satır sayısı (venthub_orders, venthub_order_items) ÖLÇÜLMEDİ; indeks ve kısıt doğrulaması küçük tablo varsayımına dayanır (lock_timeout 5s ile korunur).
 --
--- GERİ ALMA: scripts/db/geri-alma/20261224210000_sts86_misafir_sepet_katalog_kalem.geri-al.sql
+-- GERİ ALMA: scripts/db/geri-alma/20261224230000_sts86_misafir_sepet_katalog_kalem.geri-al.sql
 --            ÖNCE uç kapatılır. İlk misafir siparişinden / katalog kalemli siparişten sonra TAM geri alma İMKÂNSIZDIR: betik tablo kilidi altında sayar,
 --            varsa DURUR ve açıklayıcı hata verir; yoksa geri alır.
 -- ⛔ Kural 13: migration'lı PR yalnız Recep onayıyla birleşir (master'a girince prod'a otomatik uygulanır).

@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
  */
 
 const KOK = path.resolve(__dirname, '../../..')
-const DAMGA = '20261224210000'
+const DAMGA = '20261224230000'
 const MIG_AD = `${DAMGA}_sts86_misafir_sepet_katalog_kalem.sql`
 const GERI_AD = `${DAMGA}_sts86_misafir_sepet_katalog_kalem.geri-al.sql`
 const MIG_YOL = path.join(KOK, 'supabase/migrations', MIG_AD)

@@ -25,7 +25,7 @@ const URL_ = (process.env.VENTHUB_TEST_PG_URL ?? '').trim()
 const ZORUNLU = process.env.VENTHUB_TEST_PG_ZORUNLU === '1'
 
 const KOK = path.resolve(__dirname, '../../..')
-const DAMGA = '20261224210000'
+const DAMGA = '20261224230000'
 const YOL = {
   onsoz: path.join(KOK, 'supabase/baselines/00_golge_onsoz.sql'),
   taban: path.join(KOK, 'supabase/baselines/2026-12-24_public_schema.sql'),

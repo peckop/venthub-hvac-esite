@@ -25,7 +25,7 @@ const IC_KOLONLAR = ['payment_token', 'payment_debug'] as const
 /**
  * BİLEREK kolon-SELECT listesinin DIŞINDA tutulan sonradan eklenmiş kolonlar (gerekçeli izin listesi). Bu kolonlar authenticated için OKUNAMAZ kalır:
  * hiçbiri müşteri/yönetici ekranının okuduğu alan değildir ya da ödeme/hukuk iç alanıdır. Yeni kolon buraya ya da listeye girmeden bu bekçi kırmızıdır.
- * Kaynak: 20261224210000_sts86_misafir_sepet_katalog_kalem.sql (STS-86 P1) §10b; o migration'ın guard bloğu aynı 11 kolonun okunamadığını ölçer.
+ * Kaynak: 20261224230000_sts86_misafir_sepet_katalog_kalem.sql (STS-86 P1) §10b; o migration'ın guard bloğu aynı 11 kolonun okunamadığını ölçer.
  */
 const BILEREK_DISARIDA: Record<string, string> = {
   checkout_form_url: 'ödeme formu adresi (ödeme sağlayıcı iç alanı; sürdürme için sunucu okur)',
@@ -102,7 +102,7 @@ describe('INV-ALT419-SIPARIS-KOLON-1 · migration', () => {
   })
 
   it('STS-86 migration\'ı bu kolonları toptan GRANT ETMEZ ve açıkça okunamadıklarını ölçer (has_column_privilege = false doğrulaması)', () => {
-    const sts86 = kodMetni(lf(path.join(KOK, 'supabase/migrations/20261224210000_sts86_misafir_sepet_katalog_kalem.sql')))
+    const sts86 = kodMetni(lf(path.join(KOK, 'supabase/migrations/20261224230000_sts86_misafir_sepet_katalog_kalem.sql')))
     expect(sts86).not.toMatch(/grant\s+select[^;]*on\s+(table\s+)?public\.venthub_orders/i)
     for (const k of Object.keys(BILEREK_DISARIDA)) expect(sts86, `${k} guard`).toContain(`'${k}'`)
     expect(sts86).toContain("has_column_privilege('authenticated', 'public.venthub_orders', v_kolon, 'select')")

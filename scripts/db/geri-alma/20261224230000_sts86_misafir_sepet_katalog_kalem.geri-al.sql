@@ -1,4 +1,4 @@
--- STS-86 P1 GERİ ALMA — 20261224210000_sts86_misafir_sepet_katalog_kalem.sql'i geri alır.
+-- STS-86 P1 GERİ ALMA — 20261224230000_sts86_misafir_sepet_katalog_kalem.sql'i geri alır.
 --
 -- ÖNKOŞUL (sıra): ÖNCE uç kapatılır (Edge önceki sürüm; sepet-dogrula ve iyzico-payment sepet dalı kalkar, satış kipi kapalı kalır), SONRA bu betik.
 -- Açık formların callback'i (iyzico-callback) çalışmaya devam eder; bu betik callback'e dokunmaz.
