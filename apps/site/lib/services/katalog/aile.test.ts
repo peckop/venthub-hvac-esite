@@ -266,7 +266,7 @@ describe('kategoriModelSayilari', () => {
     expect(cagrilar).toHaveLength(1)
     expect(cagrilar[0]).toMatchObject({
       tablo: 'katalog_aile',
-      secim: 'id,kategori_id,kod,ad_tr,ad_en,kisa_ad_tr,kisa_ad_en,slug_tr,slug_en,kapak_gorsel_yol,tur_sira,katalog_model(id)',
+      secim: 'id,kategori_id,kod,ad_tr,ad_en,kisa_ad_tr,kisa_ad_en,kisa_ad_kayit:seri_kaydi->kisaAd,slug_tr,slug_en,kapak_gorsel_yol,tur_sira,katalog_model(id)',
       tekil: false,
       gomulu: ['katalog_model'],
     })
@@ -317,7 +317,7 @@ describe('kategoriModelSayilari', () => {
     for (const s of await kategoriModelSayilari(istemci)) {
       expect(Object.keys(s).sort()).toEqual(['kapak_gorsel_yol', 'kategori_id', 'model_sayisi', 'seriler'])
       for (const seri of s.seriler ?? []) {
-        expect(Object.keys(seri).sort()).toEqual(['ad_en', 'ad_tr', 'id', 'kapak_gorsel_yol', 'kisa_ad_en', 'kisa_ad_tr', 'kod', 'model_sayisi', 'slug_en', 'slug_tr'])
+        expect(Object.keys(seri).sort()).toEqual(['ad_en', 'ad_tr', 'id', 'kapak_gorsel_yol', 'kisa_ad_en', 'kisa_ad_kayit', 'kisa_ad_tr', 'kod', 'model_sayisi', 'slug_en', 'slug_tr'])
       }
     }
     expect(cagrilar[0]?.secim).not.toMatch(/tenant_id|kaynak|created_at|updated_at/)

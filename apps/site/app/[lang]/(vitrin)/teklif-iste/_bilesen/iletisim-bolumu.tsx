@@ -15,6 +15,8 @@ export function IletisimBolumu({ o, metin }: { o: BolumOrtak; metin: Record<stri
   const istege = m('ds.teklif-istege-bagli')
   const epostaYanlis = hata !== null && f.eposta.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.eposta.trim())
   const telYanlis = f.tel.trim() !== '' && !telefonOk(f.tel)
+  // Dönüş kanalı telefon ya da WhatsApp ise telefon zorunludur (uç `telefon_gerekli`); aksi hâlde isteğe bağlı.
+  const telZorunlu = f.kanal.includes('telefon') || f.kanal.includes('whatsapp')
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)' }}>
       <SectionHeading seviye={3} etiket="03" baslik={m('tf.b3')} alt={m('tf.b3-alt')} />
@@ -37,16 +39,20 @@ export function IletisimBolumu({ o, metin }: { o: BolumOrtak; metin: Record<stri
             metin={metin}
           />
         </div>
-        <TextField
-          etiket={`${m('tx.e_telefonN')} (${istege})`}
-          tip="tel"
-          otomatik="tel"
-          yerTutucu={m('ds.teklif-telefon-ph')}
-          aciklama={telYanlis ? m('ds.teklif-telefon-hata') : m('ds.teklif-telefon-not2')}
-          deger={f.tel}
-          onDeger={(v) => ayarla('tel', v)}
-          metin={metin}
-        />
+        <div data-form-alan="tel">
+          <TextField
+            etiket={telZorunlu ? m('tx.e_telefonN') : `${m('tx.e_telefonN')} (${istege})`}
+            zorunlu={telZorunlu}
+            tip="tel"
+            otomatik="tel"
+            yerTutucu={m('ds.teklif-telefon-ph')}
+            aciklama={telYanlis ? m('ds.teklif-telefon-hata') : m('ds.teklif-telefon-not2')}
+            hata={hata?.has('tel') === true}
+            deger={f.tel}
+            onDeger={(v) => ayarla('tel', v)}
+            metin={metin}
+          />
+        </div>
       </div>
       <ChipSatiri
         alan="rol"

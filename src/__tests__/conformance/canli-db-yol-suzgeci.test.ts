@@ -279,3 +279,121 @@ describe('INV-CANLI-DB-YOL-SUZGECI-1', () => {
     })
   })
 })
+
+/**
+ * ALT-416 (OPS-889): E2E Smoke eski sitenin derlemesini CANLI veritabanına karşı koşturur; PR'da migration, veri paketi, kapı betikleri, apps/site, scripts ve docs
+ * değişikliği eski sitenin kodunu değiştirmediği için E2E'yi tetiklememeli. DB Advisor aynı karar betiğini KAPSAM VERMEDEN kullanır ve AYNEN eskisi gibi tam listeyle karar verir.
+ * Master itmesi, zamanlı ve elle koşu E2E kapsamında da tamdır. Zorunlu kontrol adı (admin-smoke) değişmez; atlanan iş yeşil biter.
+ */
+describe('INV-CANLI-DB-YOL-SUZGECI-1 · ALT-416 E2E PR kapsamı', () => {
+  const { E2E_PR_DISI_YOLLAR } = createRequire(import.meta.url)(path.join(KOK, 'scripts', 'ci', 'canli-db-gerekli-mi.cjs'))
+  const e2ePr = (dosyalar: string[]) => karar({ olay: 'pull_request', dosyalar, kapsam: 'e2e' }).atla
+
+  /** E2E'de PR'da ATLANAN değişiklikler (eski sitenin kodunu değiştirmez). */
+  const E2E_ATLANIR = [
+    'supabase/migrations/20261224160000_katalog_model_sira.sql',
+    'supabase/functions/x/index.ts',
+    'supabase/config.toml',
+    'scripts/db/geri-alma/20261224160000_x.geri-al.sql',
+    'scripts/db/product-data/ktl271-seri-adi-yaz.mjs',
+    'scripts/db/checks/catalog-integrity.mjs',
+    'scripts/katalog/katalog-sayim.mjs',
+    '.github/ci-bagimliliklari/kur.sh',
+    'docs/anon-yazma-politika-ilani.json',
+    '.github/workflows/db-advisor.yml',
+    'apps/site/app/page.tsx',
+    'scripts/ci/imaj-gerekli-mi.cjs',
+    'docs/README.md',
+  ]
+  /** E2E'de PR'da KOŞAN değişiklikler (eski sitenin kodu, tipi, e2e'nin kendisi, kapının kendisi). */
+  const E2E_KOSAR = [
+    'src/types/database.types.ts',
+    'src/lib/rbac.ts',
+    'src/middleware.ts',
+    'src/app/[lang]/checkout/page.tsx',
+    'src/views/admin/ErrorsTableBody.tsx',
+    'src/app/[lang]/admin/page.tsx',
+    'e2e/admin-smoke.e2e.ts',
+    'playwright.config.ts',
+    '.github/workflows/e2e-smoke.yml',
+    'scripts/ci/canli-db-gerekli-mi.cjs',
+  ]
+
+  it('E2E dışı bırakılan yollar, tam listenin üyesidir (yeni bir yol uydurulamaz) ve tam liste DEĞİŞMEDİ', () => {
+    expect([...E2E_PR_DISI_YOLLAR].sort()).toEqual(
+      ['.github/ci-bagimliliklari/', '.github/workflows/db-advisor.yml', 'docs/anon-yazma-politika-ilani.json', 'scripts/db/', 'scripts/katalog/katalog-sayim.mjs', 'supabase/'].sort(),
+    )
+    for (const g of E2E_PR_DISI_YOLLAR) expect(CANLI_ILGILI_YOLLAR, g).toContain(g)
+    // eski sitenin kodunu ya da tipini etkileyen hiçbir yol dışarıda bırakılmaz
+    for (const yol of E2E_KOSAR) expect(E2E_PR_DISI_YOLLAR.some((g: string) => (g.endsWith('/') ? yol.startsWith(g) : yol === g)), yol).toBe(false)
+  })
+
+  it('pull_request + KAPSAM=e2e: migration, veri paketi, kapı betikleri, apps/site, scripts, docs ATLANIR', () => {
+    for (const y of E2E_ATLANIR) expect(e2ePr([y]), y).toBe(true)
+    expect(e2ePr(E2E_ATLANIR)).toBe(true)
+  })
+
+  it('pull_request + KAPSAM=e2e: eski site kodu, tip dosyası, e2e, kapının kendisi KOŞAR; karma değişiklikte tek ilgili dosya yeter', () => {
+    for (const y of E2E_KOSAR) expect(e2ePr([y]), y).toBe(false)
+    expect(e2ePr([...E2E_ATLANIR, 'src/types/database.types.ts'])).toBe(false)
+  })
+
+  it('aynı dosyalar KAPSAM verilmeden (DB Advisor) HÂLÂ koşar: DB kapıları gevşemedi', () => {
+    for (const y of E2E_ATLANIR.filter((d) => E2E_PR_DISI_YOLLAR.some((g: string) => (g.endsWith('/') ? d.startsWith(g) : d === g)))) expect(pr([y]), y).toBe(false)
+  })
+
+  it('daralma YALNIZ pull_request: master itmesi, zamanlı, elle ve bilinmeyen olay E2E kapsamında da TAM', () => {
+    const migrasyon = ['supabase/migrations/20261224160000_katalog_model_sira.sql']
+    expect(karar({ olay: 'push', dosyalar: migrasyon, itmeTekCommit: true, kapsam: 'e2e' }).atla).toBe(false)
+    expect(karar({ olay: 'push', dosyalar: ['docs/README.md'], itmeTekCommit: false, kapsam: 'e2e' }).atla).toBe(false)
+    for (const olay of ['schedule', 'workflow_dispatch', 'workflow_run', undefined]) expect(karar({ olay, dosyalar: ['docs/a.md'], kapsam: 'e2e' }).atla, String(olay)).toBe(false)
+  })
+
+  it('KAPSAM yalnız tam "e2e" eşitliğinde daraltır; başka her değer tam listedir', () => {
+    const migrasyon = ['supabase/migrations/20261224160000_katalog_model_sira.sql']
+    for (const k of [undefined, null, '', 'E2E', ' e2e', 'e2e ', 'db', 'tam', 1, true]) expect(karar({ olay: 'pull_request', dosyalar: migrasyon, kapsam: k }).atla, String(k)).toBe(false)
+    expect(e2ePr(migrasyon)).toBe(true)
+  })
+
+  it('kuşkulu yol, boş liste ve 2000 dosya E2E kapsamında da KOŞAR (kapı gevşemez)', () => {
+    expect(e2ePr(['supabase/../x.sql'])).toBe(false)
+    expect(e2ePr(['/etc/passwd'])).toBe(false)
+    expect(e2ePr([])).toBe(false)
+    expect(karar({ olay: 'pull_request', dosyalar: null, kapsam: 'e2e' }).atla).toBe(false)
+    expect(e2ePr(Array.from({ length: 2000 }, (_, i) => `docs/a${i}.md`))).toBe(false)
+  })
+
+  it('iş akışı: yalnız e2e-smoke KAPSAM=e2e verir ve bunu karar adımının env bloğunda yapar; db-advisor KAPSAM vermez', () => {
+    const e2e = oku('.github/workflows/e2e-smoke.yml')
+    const adv = oku('.github/workflows/db-advisor.yml')
+    expect(e2e).toMatch(/id: canlidb\n(?: {8}.*\n)*? {8}env:\n(?: {10}.*\n)*? {10}KAPSAM: e2e\n/)
+    expect((e2e.match(/KAPSAM:/g) ?? []).length).toBe(1)
+    expect(adv).not.toMatch(/^\s*KAPSAM:/m)
+  })
+
+  it('sabotaj: daralma push olayına da yayılırsa ya da migration dışarıdan çıkarılırsa bekçi GERÇEKTEN kırılır', () => {
+    const kaynak = oku('scripts/ci/canli-db-gerekli-mi.cjs')
+    type Mod = { exports: { karar: (a: { olay: string; dosyalar: string[]; itmeTekCommit?: boolean; kapsam?: string }) => { atla: boolean } } }
+    const yukle = (src: string): Mod => {
+      const mod = { exports: {} } as Mod
+      new Function('module', 'exports', 'require', src.replace(/^#!.*\n/, ''))(mod, mod.exports, createRequire(import.meta.url))
+      return mod
+    }
+    const migrasyon = ['supabase/migrations/20261224160000_x.sql']
+
+    const pushaYayilmis = kaynak.replace("olay === 'pull_request' && kapsam === 'e2e'", "kapsam === 'e2e'")
+    expect(pushaYayilmis).not.toBe(kaynak)
+    expect(yukle(pushaYayilmis).exports.karar({ olay: 'push', dosyalar: migrasyon, itmeTekCommit: true, kapsam: 'e2e' }).atla).toBe(true) // bozuk: master'da atlar
+    expect(karar({ olay: 'push', dosyalar: migrasyon, itmeTekCommit: true, kapsam: 'e2e' }).atla).toBe(false) // gerçek: koşar
+
+    const supabaseDisardaDegil = kaynak.replace("const E2E_PR_DISI_YOLLAR = Object.freeze([\n  'supabase/',\n", 'const E2E_PR_DISI_YOLLAR = Object.freeze([\n')
+    expect(supabaseDisardaDegil).not.toBe(kaynak)
+    expect(yukle(supabaseDisardaDegil).exports.karar({ olay: 'pull_request', dosyalar: migrasyon, kapsam: 'e2e' }).atla).toBe(false) // bozuk: yük geri gelir
+    expect(e2ePr(migrasyon)).toBe(true)
+
+    const tipDisarida = kaynak.replace("const E2E_PR_DISI_YOLLAR = Object.freeze([\n", "const E2E_PR_DISI_YOLLAR = Object.freeze([\n  'src/types/database.types.ts',\n")
+    expect(tipDisarida).not.toBe(kaynak)
+    expect(yukle(tipDisarida).exports.karar({ olay: 'pull_request', dosyalar: ['src/types/database.types.ts'], kapsam: 'e2e' }).atla).toBe(true) // bozuk: tip değişikliği atlanır
+    expect(e2ePr(['src/types/database.types.ts'])).toBe(false)
+  })
+})
