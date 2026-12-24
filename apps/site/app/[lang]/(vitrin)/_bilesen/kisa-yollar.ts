@@ -20,7 +20,7 @@ import teklifDosyasi from '../_gorsel/venthub-ui-teklif-listesi-22.svg'
 const dosyaAdresi = (dosya: unknown): string => (typeof dosya === 'string' ? dosya : (dosya as { src: string }).src)
 
 const YOLLAR = [
-  { kimlik: 'teklif', rota: 'teklif-listesi', ikon: dosyaAdresi(teklifDosyasi), eylem: 'liste' },
+  { kimlik: 'teklif', rota: 'teklif-iste', ikon: dosyaAdresi(teklifDosyasi), eylem: 'liste' },
   { kimlik: 'ara', rota: 'arama', ikon: dosyaAdresi(aramaDosyasi), eylem: 'arama' },
   { kimlik: 'belgeler', rota: 'belgeler', ikon: dosyaAdresi(belgelerDosyasi) },
   { kimlik: 'hesapla', rota: 'hesapla', ikon: dosyaAdresi(hesaplaDosyasi) },
