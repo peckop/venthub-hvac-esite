@@ -715,6 +715,14 @@ adres doğruluğu yazanın ve incelemecinin işidir.
 - Kapsam: kapı OPS onay no 890'dan başlayarak YENİ paketlerde zorunludur; 270/271/272 gibi önceki paketlere geriye dönük uygulanmaz (özetleri değişmesin).
 - Sınır (dürüst): kapı dosyanın DEĞİŞMEDİĞİNİ kanıtlar, doğru kopya olduğunu değil; doğru kopya seçimi OPS'un emriyle ve manifestteki `kaynak` alanındaki yolla belgelenir.
 
+## 6.10 ⛔GENEL VERİ PAKETİ YAZICISI — onay numarası paketten gelir (KTL-306 B7, OPS şartı 25 Aralık 2026)
+
+**Kural:** `scripts/db/product-data/veri-paketi-yaz.mjs` başlığında sayı değil sabit işaret `OPS-ONAY-NO: paket` taşır; yazıcı yeni paketle değişmez. Yazım ve geri alma (anahtar yolu dahil) yalnız şu üçü TUTARSA koşar: diskteki `paketler/<ad>.json`, `origin/master`'daki aynı dosya ve master'daki `paketler/onayli-ozetler.json[onay_no]` kaydı aynı özettedir (`paketOnayNo`, GitHub'daki master ile `ls-remote` doğrulamalı). Yazılı onay (YOL 2) numarayı bu paketten alır.
+
+- **Birleştirme okuması (OPS):** paket PR'ını birleştiren OPS, paketteki `onay_no` değerini PR'da OKUR; Recep'in son 24 saatte başka bir iş için "evet" dediği bir numara paketin `onay_no` alanına yazılamaz. Numara kapısı bu açığı daraltır, kapatmaz: paket PR'ının yazarı alanı serbestçe seçer.
+- Yeni paket için: paket dosyası + `onayli-ozetler.json` kaydı aynı PR'da, OPS birleştirir; yazıcıya dokunulmaz.
+- Cetvel: `docs/plans/ktl306-b7-onay-kapisi-tasarimi-2026-12-24.md` (§3, §5 sabotaj testleri S1-S24, §10 uygulama notları).
+
 ---
 
 ## 7. Provenance / ilişki
