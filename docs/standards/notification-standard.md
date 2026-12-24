@@ -38,7 +38,7 @@ Bu iki şart, aşağıdaki B3'ün tamamının gerekçesidir.
 
 ### B2.1 — Uçlar ve ÇAĞRI BİÇİMLERİ
 
-`supabase/functions/` altında bildirim üreten yedi uç var. Kritik nokta: **hepsi aynı biçimde
+`supabase/functions/` altında bildirim üreten sekiz uç var. Kritik nokta: **hepsi aynı biçimde
 çağrılmıyor**, ve envanteri tek biçime kurmak yanlış hükme yol açar (bugün yaşandı: yalnız
 `functions.invoke(` taranınca `order-confirmation` görünmedi ve "ödeme onay e-postası yok"
 diye yanlış hüküm kuruldu).
@@ -52,6 +52,7 @@ diye yanlış hüküm kuruldu).
 | `notification-service` | `src/views/admin/quotes/QuotesTableBody.tsx:346`, `stock-alert` | istemci `invoke` + uç |
 | `quote-notification-webhook` | DB tetiği (`20260817200000_quote_request_notification.sql`) | veritabanı tetiği |
 | `stock-alert` | `.github/workflows/stock-alert-cron.yml` | cron |
+| `satis-talep-guest` | kimliksiz ziyaretçi isteği (siteden gelen talep; yeni site, gönderim kapalı, STS-46) | istemci `fetch` + uç; yalnız SATICIYA iç bildirim, müşteriye e-posta gitmez |
 
 **Kural B2.1:** bir bildirim yeteneğinin var olup olmadığı sorulduğunda, envanter **beş çağrı
 biçiminin beşini de** taramak zorundadır: istemci `invoke` · sunucu→sunucu `fetch` ·

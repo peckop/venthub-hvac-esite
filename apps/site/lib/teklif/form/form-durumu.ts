@@ -91,7 +91,7 @@ export function telefonOk(x: unknown): boolean {
 }
 
 /** Alan kimlikleri `data-form-alan` ile aynıdır (ilk eksik alana kaydırma bunu arar). Sıra ekran sırasıdır. */
-export type EksikAlanKimligi = 'yol' | 'liste' | 'sektor' | 'uygulama' | 'prj' | 'ad' | 'eposta' | 'sehir' | 'kvkk'
+export type EksikAlanKimligi = 'yol' | 'liste' | 'sektor' | 'uygulama' | 'prj' | 'ad' | 'eposta' | 'tel' | 'sehir' | 'kvkk'
 
 /** Alan kimliği → eksik listesinde gösterilen adın sözlük anahtarı (prototip ZOR tablosu). */
 export const EKSIK_ALAN_ANAHTARLARI: Record<EksikAlanKimligi, string> = {
@@ -102,6 +102,7 @@ export const EKSIK_ALAN_ANAHTARLARI: Record<EksikAlanKimligi, string> = {
   prj: 'ds.teklif-projeniz-var-mi',
   ad: 'tx.e_adSoyadN',
   eposta: 'tx.e_epostaKN',
+  tel: 'tx.e_telefonN',
   sehir: 'ds.teklif-sehir',
   kvkk: 'tx.e_kvkkLink',
 }
@@ -135,6 +136,8 @@ export function eksikAlanlar({ form, listeAdedi, kvkk }: DenetimGirdisi): EksikA
   }
   if (!metinOk(form.ad)) eksik.push('ad')
   if (!epostaOk(form.eposta)) eksik.push('eposta')
+  // Dönüş kanalı telefon ya da WhatsApp ise telefon zorunlu ve geçerli olmalı (OPS kararı; prototipte bu bağ yoktur, telefon orada hep isteğe bağlıdır).
+  if ((form.kanal.includes('telefon') || form.kanal.includes('whatsapp')) && !telefonOk(form.tel)) eksik.push('tel')
   if (!form.sehir) eksik.push('sehir')
   if (!kvkk) eksik.push('kvkk')
   return eksik.map((id) => ({ id, sozlukAnahtari: EKSIK_ALAN_ANAHTARLARI[id] }))

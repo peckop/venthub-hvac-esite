@@ -27,6 +27,13 @@ verify_jwt = false          # sınıf (c): KİMLİKSİZ ziyaretçi — misafir t
                             # KVKK aydınlatma onayı; ayrıca honeypot. Gövde yalnız 'requested' + user_id NULL
                             # yazabilir, başka tabloya/duruma dokunmaz (INV-MISAFIR-YAZIM-1).
 
+[functions."satis-talep-guest"]
+verify_jwt = false          # sınıf (c): KİMLİKSİZ ziyaretçi — siteden "Teklif iste" ve "Beni arayın" formu (STS-46 PR-B; quote-request-guest
+                            # ile aynı sınıf). JWT isteseydik üyeliksiz talep diye bir şey olmazdı. Kimliğin yerini kapılar alır: honeypot,
+                            # KVKK onayı, uçta alan doğrulaması, HMAC anahtarlı hız limiti + 10 dk mükerrer damgası. Gövde YALNIZ
+                            # satis_talep'e yazar (tek INSERT) ve yalnız bildirim_durumu günceller (INV-SATIS-TALEP-2). DEFAULT_TENANT_ID
+                            # ve SATIS_TALEP_HMAC_SIRRI yoksa fail-closed (500/503).
+
 [functions."order-paid-webhook"]
 verify_jwt = false          # DB tetiği (pg_net) çağırıyor — JWT üretemez; gövdede sır + ZORUNLU replay guard var (T137-VH)
 
