@@ -149,10 +149,13 @@ Kaynak: Design Venthub New veri dosyaları (`katalog-2026-10-04.json`, `katalog-
 
 - **UnoPIM merkezdir.** İçerik seri tabloları (Design İçerik'in güncel PDF'ten çıkardığı `*-veri-*.json`) UnoPIM'i besler; sitenin değeri
   UnoPIM'den gelir. Katalog bir değer kopyası tutmaz.
-- **Değer kaynağı yalnız İçerik klasörüdür:** `venthub-pdf-ingestor/icerik-kaynak/` (deponun görünürlüğü ölçülür; herkese açıksa dosyalar
-  git dışında kalır, yalnız `SHA256.json` commit edilir). Klasördeki her dosya `SHA256.json` ile kilitlidir ve salt okunur sayılır; yenisi
-  gelince eskisi silinmez, tarihli adla yanında durur. Eski özet dosyası (`katalog-2026-10-04.json`), veritabanı dökümleri ve 2020 baskıları
-  değer kaynağı olamaz; özet dosya yalnız seri adı ve sıra için kullanılabilir.
+- **Değer kaynağı (karar K1, Recep 23 Aralık 2026; KTL-306 ile güncellendi):** yeni sitenin ürün verisi **UnoPIM + prototip (Design'ın İçerik
+  klasörü)** ikilisinden gelir. PDF zorunlu doğrulama değildir; yalnız iki kaynak çelişince okunur. Kural: ikisi aynı değeri veriyorsa ya da
+  yalnız birinde değer varsa değer yazılabilir (yine tek yazıcı kapısından, onaylı pakette); **çelişirse satır yazılmaz**, çelişki listesine
+  girer ve Recep'e gider. Her prototip dosyası `SHA256.json` ile (ya da paketin `kaynak_dosyalar` özetiyle) kilitlidir ve salt okunur sayılır;
+  yenisi gelince eskisi silinmez, tarihli adla yanında durur. Eski özet dosyası (`katalog-2026-10-04.json`), canlı veritabanı dökümleri ve
+  eski katalog baskıları (ör. 2020) değer kaynağı olamaz; özet dosya yalnız seri adı ve sıra için kullanılabilir. (Önceki metin "değer
+  kaynağı yalnız İçerik klasörü" diyordu; UnoPIM'i dışarıda bırakıyordu, eskidi.)
 - **Üçlü kontrol:** `scripts/icerik-hatti/icerik-uclu-kontrol.mjs` (çekirdek `icerik-uclu-kurallar.mjs`) İçerik ↔ UnoPIM ↔ canlı karşılaştırır.
   Alan adı **ve ölçüm noktası** birlikte eşleşir (ses: emiş, gövde, mesafe). Ölçüm noktası İçerik'te yazılı olmayan değer, eski
   `noise_level_db_a` alanıyla eşit sayılmaz, atlanır ve sayısı raporlanır. Sitenin okuduğu alan (`SITE_SES_SIRASI`) İçerik'in noktasını
@@ -160,7 +163,7 @@ Kaynak: Design Venthub New veri dosyaları (`katalog-2026-10-04.json`, `katalog-
 - **Kırmızı verenler:** İçerik klasörü yok · `SHA256.json` yok ya da boş · bir dosya özetini tutmuyor · İçerik'te olmayıp klasörde olan dosya ·
   UnoPIM ya da canlı değeri İçerik'ten farklı · site okuma sırası uyumsuz · bozma testi kör (`BOZMA=1`: bir değer eskiye çevrilince kontrol
   yakalamıyorsa).
-- **Değer önerisi sütunları:** bir değeri yazma ya da düzeltme önerisi şu sütunları taşır: İçerik değeri ve belge sayfası · UnoPIM değeri · canlı
-  değer · sitenin okuduğu alan. Biri eksikse öneri kabul edilmez. Baskısı ölçülmemiş (`kontrol-edilmedi`) belgeden öneri üretilmez
-  (`venthub-pdf-ingestor` `baski_durumu.py ara` bunu satırda uyarır).
+- **Değer önerisi sütunları:** bir değeri yazma ya da düzeltme önerisi şu dört sütunu taşır: prototip (İçerik) değeri · UnoPIM değeri · canlı
+  değer · sitenin okuduğu alan. Biri eksikse öneri kabul edilmez. PDF sayfası yalnız çelişki incelemesinde eklenir; baskısı ölçülmemiş
+  (`kontrol-edilmedi`) belgeden öneri üretilmez (`venthub-pdf-ingestor` `baski_durumu.py ara` bunu satırda uyarır).
 - **Yazım sınırı:** kontrol yalnız okur. UnoPIM'e ve canlıya yazım bu bölümün konusu değildir; §5'teki tek yazıcı kapısı geçerlidir.
