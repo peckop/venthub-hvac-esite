@@ -122,6 +122,28 @@ describe('özet, yedek ve yazım onayı', () => {
     expect(paketOzeti([hedef('b', { sss: [1] }), hedef('a', { sss: [2] })], 'K2', 'H')).not.toBe(a)
     expect(paketOzeti([hedef('b', { sss: [1] }), hedef('a', { sss: [2] })], 'K', 'H2')).not.toBe(a)
   })
+  it('KTL-265: özet yalnız eklenenleri kapsar; canlıdaki öteki anahtarlar (başka paketin yazdığı) özeti değiştirmez', () => {
+    const a = paketOzeti([hedef('a', { sss: [2] })], 'K', 'H')
+    const baskaPaketYazdi: Hedef = { kod: 'a', seri_kaydi: { eskiAnahtar: 1, ozetMetin: iki('874'), kisaAd: iki('x'), sss: [2] }, eklenen: ['sss'], eski: { eskiAnahtar: 1, ozetMetin: iki('874'), kisaAd: iki('x') } }
+    expect(paketOzeti([baskaPaketYazdi], 'K', 'H')).toBe(a)
+    // başka paket eklenecek anahtarı önceden doldurduysa o anahtar eklenen sayılmaz; özet bilerek yenilenir
+    const ikiAnahtar = paketOzeti([hedef('a', { sss: [2], ozet: [1] })], 'K', 'H')
+    expect(ikiAnahtar).not.toBe(a)
+  })
+  it('KTL-265: eklemePlani canlıdaki fazladan anahtarlar değişince aynı eklenen kümesi için aynı özeti verir', () => {
+    const tam = { kaynak: iki('Kaynak: katalog'), sss: [{ s: iki('S'), c: iki('C') }] }
+    const bir = eklemePlani([aile('s1', { eskiAnahtar: 1 })], [{ kod: 's1', kayit: tam }])
+    const iki2 = eklemePlani([aile('s1', { eskiAnahtar: 1, baska: iki('874 yazdı') })], [{ kod: 's1', kayit: tam }])
+    expect(paketOzeti(bir.hedef, 'K', 'H')).toBe(paketOzeti(iki2.hedef, 'K', 'H'))
+  })
+  it('KTL-265: son denetim yalnız eklenen anahtarların değiştiğini kanıtlar', () => {
+    const once = [{ id: 1, kod: 'a', seri_kaydi: { eski: 1 }, updated_at: 'x' }]
+    const hedefSatir = [{ kod: 'a', seri_kaydi: { eski: 1, sss: [1] } }]
+    const ek = new Map([['a', ['sss']]])
+    expect(sonDenetim(once, [{ id: 1, kod: 'a', seri_kaydi: { eski: 1, sss: [1] }, updated_at: 'y' }], hedefSatir, ek)).toEqual([])
+    expect(sonDenetim(once, [{ id: 1, kod: 'a', seri_kaydi: { eski: 2, sss: [1] }, updated_at: 'y' }], [{ kod: 'a', seri_kaydi: { eski: 2, sss: [1] } }], ek).join()).toMatch(/eklenen dışı anahtar değişti \(eski\)/)
+    expect(sonDenetim(once, [{ id: 1, kod: 'a', seri_kaydi: { eski: 1, sss: [1], fazla: 1 }, updated_at: 'y' }], [{ kod: 'a', seri_kaydi: { eski: 1, sss: [1], fazla: 1 } }], ek).join()).toMatch(/eklenmesi beklenmeyen anahtar \(fazla\)/)
+  })
   it('dizin özeti dosya içeriği ve adıyla değişir, sıradan bağımsızdır', () => {
     const x = { ad: 'a.json', bayt: Buffer.from('1') }
     const y = { ad: 'b.json', bayt: Buffer.from('2') }

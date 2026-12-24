@@ -125,9 +125,16 @@ export function eklemePlani(aileler, bagli, haric = {}) {
   return { hedef, farkli, atlanan }
 }
 
-/** Onaylanan paketin parmak izi: kaynak dizin özeti + hariç dosyası özeti + (kod, seri_kaydi, eklenen) üçlüleri kod sırasıyla. */
+/**
+ * Onaylanan paketin parmak izi: kaynak dizin özeti + hariç dosyası özeti + (kod, eklenen anahtarlar, eklenen DEĞERLER) üçlüleri kod sırasıyla.
+ * Yalnız bu paketin ekleyeceklerini kapsar: canlıdaki öteki anahtarlar (başka paketlerin yazdıkları) özeti DEĞİŞTİRMEZ (KTL-265).
+ * Bir anahtarı başka paket önceden doldurduysa o anahtar artık "eklenen" sayılmaz; özet bu yüzden yenilenir.
+ */
 export function paketOzeti(hedef, kaynakSha256, haricSha256) {
-  const satir = [...hedef].sort((x, y) => (x.kod < y.kod ? -1 : 1)).map((s) => [s.kod, sirali(s.seri_kaydi), s.eklenen])
+  const satir = [...hedef].sort((x, y) => (x.kod < y.kod ? -1 : 1)).map((s) => {
+    const anahtarlar = [...(s.eklenen ?? [])].sort()
+    return [s.kod, anahtarlar, anahtarlar.map((k) => sirali(s.seri_kaydi?.[k] ?? null))]
+  })
   return sha(JSON.stringify({ kaynak: kaynakSha256, haric: haricSha256, satirlar: satir }))
 }
 

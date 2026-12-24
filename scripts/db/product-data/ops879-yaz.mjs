@@ -6,7 +6,7 @@
  * doğruluk kapısından çıkan seri/anahtar `ops879-haric.json` içindedir ve eklenmez; dolu ama prototipten farklı anahtar yazılmaz, listelenir.
  *
  * OPS-ONAY-NO: 879
- * OPS-ONAY-MANIFEST-SHA256: d78ea63dafdaad84839ab834d07a5db8a99cbec592dbb0018214d5c8268775ed
+ * OPS-ONAY-MANIFEST-SHA256: bab27d8046182b901cec81c0de4fb4ad974df0eb021ef73c50eef818678e1edb
  * KAYNAK-DIZIN-SHA256: 20d463a3d9a5dc5142da2d471d13f9ad32fece65513239cb3f37b56738e6f7b3
  * HARIC-SHA256: bb3a5ad38f227de672f47d887b9338e5e1818af8cca30041675b171548a502a3
  *
@@ -95,7 +95,7 @@ export function raporDenetle(rapor, adet) {
 }
 
 /** Yazım sonrası: hedef kolon istenen değerde; updated_at dışında hiçbir kolon ve hiçbir diğer satır değişmemiş. */
-export function sonDenetim(once, sonra, hedef) {
+export function sonDenetim(once, sonra, hedef, eklenen = new Map()) {
   const h = []
   const yeni = new Map(sonra.map((s) => [s.id, s]))
   const istenen = new Map(hedef.map((s) => [s.kod, s]))
@@ -109,6 +109,15 @@ export function sonDenetim(once, sonra, hedef) {
     }
     if (istenen.has(e.kod)) {
       for (const k of KOLON) if (!jsonEsit(y[k], istenen.get(e.kod)[k])) h.push(`${e.kod}: ${k} yazılmamış`)
+      // KTL-265: yalnız eklenen anahtarlar değişti kanıtı: öteki anahtarlar yazım öncesi değerinde, fazladan anahtar yok.
+      const ek = eklenen.get(e.kod)
+      if (ek) {
+        const onceKayit = e.seri_kaydi && typeof e.seri_kaydi === 'object' ? e.seri_kaydi : {}
+        const sonraKayit = y.seri_kaydi && typeof y.seri_kaydi === 'object' ? y.seri_kaydi : {}
+        for (const k of Object.keys(onceKayit)) if (!jsonEsit(onceKayit[k], sonraKayit[k])) h.push(`${e.kod}: eklenen dışı anahtar değişti (${k})`)
+        for (const k of Object.keys(sonraKayit)) if (!(k in onceKayit) && !ek.includes(k)) h.push(`${e.kod}: eklenmesi beklenmeyen anahtar (${k})`)
+        for (const k of ek) if (k in onceKayit) h.push(`${e.kod}: eklenen anahtar zaten doluydu (${k})`)
+      }
     }
   }
   return h
@@ -218,19 +227,25 @@ async function main() {
   if (!yaz) return console.log('KURU KOŞU temiz; hiçbir şey yazılmadı.')
   if (kuru.ozet.degismez === hedef.length) return console.log('Hedef değerler zaten canlıda; yedek alınmadı, hiçbir şey yazılmadı.')
   // Eklenen anahtarların canlıda hâlâ boş olduğunu yazımdan hemen önce yeniden doğrula (plan ile yazım arası sonradan değişiklik).
-  const cakisan = plan.hedef.filter((s) => s.eklenen.some((x) => !jsonEsit(mevcut.get(s.kod).seri_kaydi?.[x] ?? null, null)))
+  // KTL-265: canlı YENİDEN okunur. Hedef kolon bütün değiştirdiği için (merge yok) plan anından beri satırın hiçbir anahtarı değişmemiş olmalı; değişmişse DUR (başka paketin yazdığı ezilmez).
+  const taze = await oku()
+  const tazeMevcut = new Map(taze.map((s) => [s.kod, s]))
+  const kaymis = plan.hedef.filter((s) => !jsonEsit(tazeMevcut.get(s.kod)?.seri_kaydi ?? null, s.eski))
+  if (kaymis.length) throw new Error(`CANLI DEĞİŞMİŞ (plan anından beri seri_kaydi farklı; HİÇBİR ŞEY yazılmadı, yeniden koşup özeti yenileyin): ${kaymis.map((s) => s.kod).join(', ')}`)
+  const cakisan = plan.hedef.filter((s) => s.eklenen.some((x) => !jsonEsit(tazeMevcut.get(s.kod).seri_kaydi?.[x] ?? null, null)))
   if (cakisan.length) throw new Error(`DOLU anahtarın üstüne yazılmaz: ${cakisan.map((s) => s.kod).join(', ')}`)
+  const eklenenHaritasi = new Map(plan.hedef.map((s) => [s.kod, s.eklenen]))
 
   const damga = new Date().toISOString().replace(/[:.]/g, '-')
   const yedekDosyasi = join(cikti, `yedek-katalog_aile-seri-kaydi-prototip-${damga}.json`)
-  writeFileSync(yedekDosyasi, JSON.stringify({ is: 'seri-kaydi-prototip', tablo: 'katalog_aile', kiraci, ozet, kaynakSha, haricSha, yazilan: plan.hedef.map((s) => ({ kod: s.kod, seri_kaydi: s.seri_kaydi, eklenen: s.eklenen })), satirlar: plan.hedef.map((s) => ({ kod: s.kod, seri_kaydi: mevcut.get(s.kod).seri_kaydi ?? null })) }, null, 1))
+  writeFileSync(yedekDosyasi, JSON.stringify({ is: 'seri-kaydi-prototip', tablo: 'katalog_aile', kiraci, ozet, kaynakSha, haricSha, yazilan: plan.hedef.map((s) => ({ kod: s.kod, seri_kaydi: s.seri_kaydi, eklenen: s.eklenen })), satirlar: plan.hedef.map((s) => ({ kod: s.kod, seri_kaydi: tazeMevcut.get(s.kod).seri_kaydi ?? null })) }, null, 1))
   console.log(`Yedek: ${yedekDosyasi}`)
   let r
   let son
   try {
     r = await yukle(hedef, false)
     writeFileSync(join(cikti, `yazim-katalog_aile-prototip-${damga}.json`), JSON.stringify(r, null, 1))
-    son = sonDenetim(once, await oku(), hedef)
+    son = sonDenetim(taze, await oku(), hedef, eklenenHaritasi)
   } catch (e) {
     throw new Error(`${e.message}\nDİKKAT: satırlar YAZILMIŞ OLABİLİR. Önce yazım bayrağı olmadan yeniden koşup mevcut değerleri okuyun. Geri alma yedeği: ${yedekDosyasi}`)
   }
