@@ -2622,21 +2622,41 @@ ALTER FUNCTION "public"."enforce_invoice_only_for_paid_order"() OWNER TO "postgr
 
 
 CREATE OR REPLACE FUNCTION "public"."enforce_quote_status_transition"() RETURNS "trigger"
-    LANGUAGE "plpgsql"
-    SET "search_path" TO 'pg_catalog', 'public'
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public', 'pg_temp'
     AS $$
 declare
   izinli boolean := false;
 begin
   -- GİRİŞ KİLİDİ (§4 "GİRİŞLER") — belge yalnız iki kapıdan doğar.
-  -- #828'in dersi: kapı yalnız UPDATE'e yazılırsa INSERT yolu kapısız kalır ve
-  -- RLS'i atlayan bir bağlam (service_role, betik) belgeyi istediği durumda var eder.
   if tg_op = 'INSERT' then
     if new.status not in ('draft', 'requested') then
       raise exception 'giris kilidi: teklif yalnizca draft ya da requested olarak acilabilir (denenen: %)', new.status
         using errcode = 'P0001';
     end if;
     return new;
+  end if;
+
+  -- MUHATAP KİLİDİ ÖN KORUMALARI (durum değişmese de çalışır): muhatap kanıtı user_id boşluğuna dayanır, o yüzden
+  -- (1) dolu user_id boşaltılamaz, (2) kabul/dönüşüm yazılırken user_id aynı güncellemede değiştirilemez.
+  if old.user_id is not null and new.user_id is null then  -- [KAPI:user_bosalt]
+    raise exception 'muhatap kilidi: dolu user_id bosaltilamaz (cetvel §2.5)'
+      using errcode = 'P0001';
+  end if;
+  if new.status in ('accepted', 'converted') and old.status is distinct from new.status
+     and old.user_id is distinct from new.user_id then  -- [KAPI:user_ayni_update]
+    raise exception 'muhatap kilidi: durum ve user_id ayni guncellemede degisemez (cetvel §2.5)'
+      using errcode = 'P0001';
+  end if;
+
+  -- KABUL SONRASI DONDURMA: kabul edilmiş teklifte kabulü tanımlayan alanlar (kanal, revizyon, damga, tutar, para birimi) değişemez.
+  -- accept_ip bu listede değildir (maskeleme temizler). Satır karşılaştırması NULL'a duyarlıdır (`is distinct from`).
+  if new.status in ('accepted', 'converted') and old.status = 'accepted'
+     and (old.accept_channel, old.accepted_revision_no, old.accepted_at, old.total_amount, old.currency)
+         is distinct from
+         (new.accept_channel, new.accepted_revision_no, new.accepted_at, new.total_amount, new.currency) then  -- [KAPI:dondur]
+    raise exception 'muhatap kilidi: kabul sonrasi kabul alanlari degisemez (cetvel §2.5.1)'
+      using errcode = 'P0001';
   end if;
 
   if old.status = new.status then
@@ -2662,24 +2682,78 @@ begin
       using errcode = 'P0001';
   end if;
 
-  -- ⭐ MUHATAP KİLİDİ (§2.5 / §15 R15) — haritanın ÜSTÜNDE ikinci şart.
-  -- Hesapsız belge hazırlanır, iletilir, iptal edilir; ama ONAY yönüne yürüyemez.
-  -- Ekranda kabul düğmesini gizlemek ÜÇÜNCÜ kapıdır ve tek başına sayılmaz.
-  if new.status in ('accepted', 'converted') and new.user_id is null then
-    raise exception 'muhatap kilidi: hesapsiz teklif % durumuna gecemez (cetvel §2.5)', new.status
+  -- 'converted' bağlantı + kod yolundan gelen kabulde kapalıdır: eski kanal link_code ise ya da teklifin kabul kanıtı varsa (kanal sonradan
+  -- değiştirilmiş olsa bile) reddedilir.
+  if new.status = 'converted' and (
+       old.accept_channel is not distinct from 'link_code'  -- [KAPI:converted_kanit]
+       or exists (select 1 from public.teklif_kabul_kaniti k
+                   where k.eylem = 'kabul' and k.quote_id = new.id and k.tenant_id = new.tenant_id)
+     ) then
+    raise exception 'muhatap kilidi: baglanti + kod yolundan gelen kabul converted olamaz (cetvel §2.5.1)'
       using errcode = 'P0001';
   end if;
 
+  -- ⭐ MUHATAP KİLİDİ (§2.5 / §15 R15): hesapsız belge ONAY yönüne yürüyemez; TEK İSTİSNA bağlantı + kod kanıtıdır (§2.5.1).
+  -- Kapsam user_id'nin ŞİMDİKİ değerine bağlı DEĞİLDİR: önce ya da sonra boş olan ya da kanalı 'link_code' olan her kabul kanıt ister.
+  -- 'converted' bu yoldaki kabullerde kapalı kalır (kapsam dışı). Kapı kanal adına değil KANIT SATIRINA bağlıdır: eylem = 'kabul', aynı teklif
+  -- + kiracı + kabul edilen revizyon; tutar, para birimi ve alıcı türü kanıtla aynı. Karşılaştırmalar `is distinct from` ile (NULL geçirmez).
+  if new.status in ('accepted', 'converted')
+     and (old.user_id is null or new.user_id is null or new.accept_channel is not distinct from 'link_code') then
+    if new.status = 'converted'
+       or new.buyer_kind is null
+       or new.accept_channel is distinct from 'link_code'
+       or new.accepted_at is null
+       or not exists (
+         -- [KAPI:kanit]
+         select 1
+           from public.teklif_kabul_kaniti k
+          where k.eylem = 'kabul'
+            and k.quote_id = new.id
+            and k.tenant_id = new.tenant_id
+            and k.revision_no is not distinct from new.accepted_revision_no
+            and k.toplam_kdv_haric is not distinct from new.total_amount
+            and k.para_birimi is not distinct from new.currency
+            and k.buyer_kind is not distinct from new.buyer_kind
+            and k.maske_at is null
+       ) then
+      raise exception 'muhatap kilidi: hesapsiz teklif % durumuna gecemez (cetvel §2.5)', new.status
+        using errcode = 'P0001';
+    end if;
+  end if;
+
+  -- EK TEYİT: kanıt teyit istiyorsa kabul, satıcı teyidi (damga + teyit eden) kanıttan SONRA yazılmadıkça geçmez; user_id'den bağımsızdır.
+  if new.status = 'accepted' and exists (
+       select 1
+         from public.teklif_kabul_kaniti k
+        where k.eylem = 'kabul'  -- [KAPI:teyit]
+          and k.quote_id = new.id
+          and k.tenant_id = new.tenant_id
+          and k.revision_no is not distinct from new.accepted_revision_no
+          and k.teyit_gerekli
+          and not (new.accept_confirmed_at is not null and new.accept_confirmed_by is not null
+                   and new.accept_confirmed_at >= k.sunucu_damgasi)
+     ) then
+    raise exception 'muhatap kilidi: bu kabul ek satici teyidi ister (cetvel §2.5.1)'
+      using errcode = 'P0001';
+  end if;
+
+  -- SÜRE VE SÜRÜM KAPISI (§6 kapı 2, §5/3, §7.2) — 'accepted' yazan HER çağıran için (admin ve service_role dahil).
+  if new.status = 'accepted' then
+    if new.superseded_by is not null
+       or public.teklif_suresi_doldu(new.valid_until)  -- [KAPI:sure]
+       or new.accepted_revision_no is distinct from new.revision_no then
+      raise exception 'kabul kapisi: teklif guncel degil, suresi gecmis ya da kabul edilen revizyon yazili degil (cetvel §6, §7.2)'
+        using errcode = 'P0001';
+    end if;
+  end if;
+
   -- YAYIM KAPISI (§6, §15 R10) — süresiz ya da para birimsiz belge yayımlanamaz.
-  -- currency'nin kolon düzeyinde NOT NULL olmamasının karşılığı budur (S2 sapması).
   if new.status = 'quoted' and (new.valid_until is null or new.currency is null) then
     raise exception 'yayim kapisi: draft -> quoted icin valid_until ve currency zorunlu (cetvel §6/R10)'
       using errcode = 'P0001';
   end if;
 
-  -- DÖNÜŞÜM KAPISI (§10) — köprü V1.1'dir ve bu sürümde YOK. Sipariş üretmeyen bir
-  -- 'converted' damgası belgeyi yalancı yapar ve converted_order_id UNIQUE bunu
-  -- ENGELLEMEZ (NULL'lar tekillik saymaz). Kapı köprü inene kadar fiilen kapalıdır.
+  -- DÖNÜŞÜM KAPISI (§10)
   if new.status = 'converted' and new.converted_order_id is null then
     raise exception 'donusum kapisi: converted_order_id olmadan converted yazilamaz (cetvel §10)'
       using errcode = 'P0001';
@@ -3413,6 +3487,106 @@ ALTER FUNCTION "public"."erp_yetkilerim"() OWNER TO "postgres";
 
 
 COMMENT ON FUNCTION "public"."erp_yetkilerim"() IS 'Çağıranın izin kümesi (modul, eylem): arayüzün tek izin kaynağı, TS''te ikinci matris yok. katalog modülü çıkarılır; modul = ''*'' satırı modülsüz eylemdir. ALT-276 ERP-1a.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."firma_ayar_bicim_gecerli"("p_alan" "text", "p_deger" "jsonb") RETURNS boolean
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_tablo constant jsonb := $j${
+    "firma": {
+      "firma_adi": "S~200", "telefon": "S~40", "whatsapp": "S~40", "eposta": "S~200", "calisma_saatleri": "S~200", "adres": "S~500",
+      "instagram": "R~^https://[^[:space:]<>\"]{1,200}$", "linkedin": "R~^https://[^[:space:]<>\"]{1,200}$", "firma_turu": "E~sirket|sahis", "ticaret_unvani": "S~300",
+      "vkn": "R~^[0-9]{10}$", "tckn": "R~^[0-9]{11}$", "vergi_dairesi": "S~120", "mersis_no": "R~^[0-9]{16}$", "ticaret_sicil_no": "S~60",
+      "e_belge_mukellefiyet": "E~efatura|earsiv|kagit", "ozel_entegrator": "S~120",
+      "gb_etiketi": "R~^urn:mail:[^@[:space:]<>\"]{1,100}@[^@[:space:].<>\"]{1,100}(\\.[^@[:space:].<>\"]{1,100}){1,5}$",
+      "pk_etiketi": "R~^urn:mail:[^@[:space:]<>\"]{1,100}@[^@[:space:].<>\"]{1,100}(\\.[^@[:space:].<>\"]{1,100}){1,5}$",
+      "belge_banka_hesaplari": "L~20", "mali_yil_basi": "I~1~12"
+    },
+    "magaza": {
+      "satis_kipi": "E~teklif|satis|ikisi", "fiyat_gosterimi": "E~kdv_dahil|kdv_haric|gizli", "stok_bilgisi": "E~goster|sor|gizle", "montaj": "E~var|yok",
+      "kart_acik": "B", "taksit_azami": "V~1|3|6|9|12", "havale_acik": "B", "iban": "R~^TR[0-9]{2}( ?[0-9]{4}){5} ?[0-9]{2}$", "alici_adi": "S~200",
+      "kargo_modeli": "E~sabit|esik|agirlik", "kargo_ucreti": "N~0~100000", "ucretsiz_kargo_siniri": "N~0~1000000000", "kargo_kg_basi": "N~0~100000",
+      "kargo_taban": "N~0~100000", "teslim_suresi_yazisi": "S~200", "kargo_agirlik_siniri": "N~0~10000",
+      "teslimat_kargo": "B", "teslimat_magaza": "B", "teslimat_nakliye": "B",
+      "kisa_tanitim": "S~500", "site_basligi": "S~120", "arama_aciklamasi": "S~300"
+    },
+    "bayi": {
+      "basvuru_acik": "B", "pesin_iskonto": "N~0~100", "vade_gun": "I~0~365", "risk_asimi": "E~uyar|onaya_dus", "min_siparis_tutari": "N~0~1000000000"
+    }
+  }$j$::jsonb;
+  v_spec jsonb;
+  v_k text;
+  v_v jsonb;
+  v_t text;
+  v_tur text;
+  v_arg text;
+  v_a text;
+  v_b text;
+  v_say numeric;
+  v_ogeler jsonb;
+  v_o jsonb;
+begin
+  v_spec := v_tablo -> p_alan;
+  if v_spec is null then
+    return true; -- bu yardımcı yalnız firma, magaza ve bayi için karar verir; diğer alanların kısıtı tablo CHECK'indedir
+  end if;
+  if p_deger is null or jsonb_typeof(p_deger) <> 'object' then
+    return false;
+  end if;
+
+  for v_k, v_v in select e.key, e.value from jsonb_each(p_deger) as e loop
+    v_t := v_spec ->> v_k;
+    if v_t is null then
+      return false; -- tanımsız anahtar
+    end if;
+    v_tur := split_part(v_t, '~', 1);
+    v_arg := substr(v_t, length(v_tur) + 2);
+
+    if v_tur = 'S' then
+      if jsonb_typeof(v_v) <> 'string' or char_length(v_v #>> '{}') not between 1 and v_arg::int then return false; end if;
+    elsif v_tur = 'E' then
+      if jsonb_typeof(v_v) <> 'string' or not ((v_v #>> '{}') = any (string_to_array(v_arg, '|'))) then return false; end if;
+    elsif v_tur = 'R' then
+      if jsonb_typeof(v_v) <> 'string' or char_length(v_v #>> '{}') > 200 or (v_v #>> '{}') !~ v_arg then return false; end if;
+    elsif v_tur = 'B' then
+      if jsonb_typeof(v_v) <> 'boolean' then return false; end if;
+    elsif v_tur = 'V' then
+      if jsonb_typeof(v_v) <> 'number' or not ((v_v #>> '{}') = any (string_to_array(v_arg, '|'))) then return false; end if;
+    elsif v_tur = 'I' or v_tur = 'N' then
+      if jsonb_typeof(v_v) <> 'number' then return false; end if;
+      v_a := split_part(v_arg, '~', 1);
+      v_b := split_part(v_arg, '~', 2);
+      v_say := (v_v #>> '{}')::numeric;
+      if v_say < v_a::numeric or v_say > v_b::numeric then return false; end if;
+      if v_tur = 'I' and (v_v #>> '{}') !~ '^-?[0-9]+$' then return false; end if;
+    elsif v_tur = 'L' then
+      if jsonb_typeof(v_v) <> 'array' or jsonb_array_length(v_v) > v_arg::int then return false; end if;
+      v_ogeler := v_v;
+      for v_o in select a.value from jsonb_array_elements(v_ogeler) as a loop
+        if jsonb_typeof(v_o) <> 'string' or char_length(v_o #>> '{}') not between 1 and 64 then return false; end if;
+      end loop;
+    else
+      return false; -- tablo hatası: tanınmayan tür kodu sessizce geçmesin
+    end if;
+  end loop;
+
+  -- MM-3: posta etiketi gönderici etiketiyle aynı olamaz.
+  if p_alan = 'firma' and p_deger ? 'gb_etiketi' and p_deger ? 'pk_etiketi'
+     and lower(p_deger ->> 'gb_etiketi') = lower(p_deger ->> 'pk_etiketi') then
+    return false;
+  end if;
+  return true;
+end
+$_$;
+
+
+ALTER FUNCTION "public"."firma_ayar_bicim_gecerli"("p_alan" "text", "p_deger" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."firma_ayar_bicim_gecerli"("p_alan" "text", "p_deger" "jsonb") IS 'firma_ayar_deger_bicim_ck yardımcısı (ALT-417): firma, magaza ve bayi alanlarının anahtar tablosu ve tür/sınır doğrulaması. IMMUTABLE, SECURITY INVOKER.';
 
 
 
@@ -4775,6 +4949,123 @@ $$;
 ALTER FUNCTION "public"."katalog_onizle"("p_tenant_id" "uuid", "p_tablo" "text", "p_satirlar" "jsonb") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text" DEFAULT NULL::"text", "p_durum" "text" DEFAULT NULL::"text", "p_kaynak" "text" DEFAULT NULL::"text", "p_aile_id" "uuid" DEFAULT NULL::"uuid", "p_fotosuz" boolean DEFAULT NULL::boolean, "p_teklif_modu" boolean DEFAULT NULL::boolean, "p_sirala" "text" DEFAULT 'ad'::"text", "p_yon" "text" DEFAULT 'asc'::"text", "p_sayfa" integer DEFAULT 1, "p_boyut" integer DEFAULT 50) RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_ara text := nullif(btrim(coalesce(p_ara, '')), '');
+  v_desen text;
+  v_sutun text;
+  v_yon text;
+  v_ofset integer;
+  v_sonuc jsonb;
+begin
+  perform public.katalog_yetki_coz(p_tenant, 'panel');
+
+  if p_durum is not null and p_durum <> all (array['taslak', 'yayinda', 'arsiv']) then
+    raise exception 'katalog_panel_model_liste: p_durum geçersiz' using errcode = '22023';
+  end if;
+  if p_kaynak is not null and p_kaynak <> all (array['unopim', 'panel']) then
+    raise exception 'katalog_panel_model_liste: p_kaynak geçersiz' using errcode = '22023';
+  end if;
+  if p_sayfa is null or p_sayfa < 1 or p_sayfa > 100000 or p_boyut is null or p_boyut < 1 or p_boyut > 200 then
+    raise exception 'katalog_panel_model_liste: sayfa/boyut geçersiz (sayfa 1-100000, boyut 1-200)' using errcode = '22023';
+  end if;
+  if v_ara is not null and length(v_ara) > 100 then
+    raise exception 'katalog_panel_model_liste: arama en çok 100 karakter' using errcode = '22023';
+  end if;
+
+  v_sutun := case coalesce(p_sirala, 'ad')
+    when 'ad' then 'm.ad_tr'
+    when 'sku' then 'm.sku'
+    when 'model_kodu' then 'm.model_kodu'
+    when 'durum' then 'm.durum'
+    when 'guncelleme' then 'm.updated_at'
+    when 'stok' then 'm.stok_adedi'
+    else null
+  end;
+  v_yon := case lower(coalesce(p_yon, 'asc')) when 'asc' then 'asc' when 'desc' then 'desc' else null end;
+  if v_sutun is null or v_yon is null then
+    raise exception 'katalog_panel_model_liste: sıralama geçersiz' using errcode = '22023';
+  end if;
+
+  -- LIKE özel karakterleri kaçırılır; kullanıcı girdisi sorgu metnine ASLA yazılmaz (parametre).
+  v_desen := case when v_ara is null then null
+    else '%' || replace(replace(replace(v_ara, '\', '\\'), '%', '\%'), '_', '\_') || '%' end;
+  v_ofset := (p_sayfa - 1) * p_boyut;
+
+  execute format($q$
+    with suz as (
+      select m.id, m.sku, m.model_kodu, m.ad_tr, m.ad_en, m.aile_id, m.durum, m.teklif_modu, m.kdv_orani, m.kaynak, m.updated_at,
+             a.ad_tr as aile_ad_tr, k.ad as marka_ad, s.stok_adedi,
+             (select count(*) from public.katalog_model_gorsel g where g.tenant_id = m.tenant_id and g.model_id = m.id and g.durum <> 'arsiv') as gorsel_sayisi
+        from public.katalog_model m
+        left join public.katalog_aile a on a.tenant_id = m.tenant_id and a.id = m.aile_id
+        left join public.katalog_marka k on k.tenant_id = a.tenant_id and k.id = a.marka_id
+        left join public.katalog_model_stok s on s.tenant_id = m.tenant_id and s.model_id = m.id
+       where m.tenant_id = $1
+         and ($2::text is null or m.ad_tr ilike $2 escape '\' or m.ad_en ilike $2 escape '\' or m.sku ilike $2 escape '\' or m.model_kodu ilike $2 escape '\')
+         and ($3::text is null or m.durum = $3)
+         and ($4::text is null or m.kaynak = $4)
+         and ($5::uuid is null or m.aile_id = $5)
+         and ($6::boolean is null or $6 = not exists (select 1 from public.katalog_model_gorsel g2 where g2.tenant_id = m.tenant_id and g2.model_id = m.id and g2.durum <> 'arsiv'))
+         and ($7::boolean is null or m.teklif_modu = $7)
+    ), sayfa as (
+      select m.*, row_number() over (order by %s %s nulls last, m.id) as rn
+        from suz as m
+       order by rn
+       limit $8 offset $9
+    )
+    select jsonb_build_object(
+      'toplam', (select count(*) from suz),
+      'sayfa', $10::integer,
+      'boyut', $8::integer,
+      'satirlar', coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'id', sp.id, 'sku', sp.sku, 'model_kodu', sp.model_kodu, 'ad_tr', sp.ad_tr, 'ad_en', sp.ad_en,
+          'aile_id', sp.aile_id, 'aile_ad_tr', sp.aile_ad_tr, 'marka_ad', sp.marka_ad,
+          'durum', sp.durum, 'teklif_modu', sp.teklif_modu, 'kdv_orani', sp.kdv_orani, 'kaynak', sp.kaynak,
+          'guncelleme', sp.updated_at, 'gorsel_sayisi', sp.gorsel_sayisi, 'stok_adedi', sp.stok_adedi,
+          'fiyat', (select jsonb_build_object('min', min(coalesce(f.brut, round(f.net * (1 + f.kdv_orani / 100), 2))),
+                                              'max', max(coalesce(f.brut, round(f.net * (1 + f.kdv_orani / 100), 2))),
+                                              'para_birimi', case when count(distinct f.para_birimi) = 1 then min(f.para_birimi) end)
+                      from public.katalog_model_fiyat f where f.tenant_id = $1 and f.model_id = sp.id and f.durum <> 'arsiv')
+        ) order by sp.rn)
+        from sayfa sp
+      ), '[]'::jsonb)
+    )
+  $q$, v_sutun, v_yon)
+  into v_sonuc
+  using p_tenant, v_desen, p_durum, p_kaynak, p_aile_id, p_fotosuz, p_teklif_modu, p_boyut, v_ofset, p_sayfa;
+
+  return v_sonuc;
+end
+$_$;
+
+
+ALTER FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text", "p_durum" "text", "p_kaynak" "text", "p_aile_id" "uuid", "p_fotosuz" boolean, "p_teklif_modu" boolean, "p_sirala" "text", "p_yon" "text", "p_sayfa" integer, "p_boyut" integer) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."katalog_panel_model_oku"("p_tenant" "uuid", "p_id" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_satir jsonb;
+begin
+  perform public.katalog_yetki_coz(p_tenant, 'panel');
+  select to_jsonb(m) into v_satir
+    from public.katalog_model m
+   where m.tenant_id = p_tenant and m.id = p_id;
+  return v_satir; -- bulunamazsa NULL; kaynak ve *_kaynak kolonları dahil (tablo yetkisiyle açık değil)
+end
+$$;
+
+
+ALTER FUNCTION "public"."katalog_panel_model_oku"("p_tenant" "uuid", "p_id" "uuid") OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."katalog_satir_dogrula"("p_tablo" "text", "p_satir" "jsonb", "p_eski" "jsonb" DEFAULT NULL::"jsonb") RETURNS "text"[]
     LANGUAGE "plpgsql"
     SET "search_path" TO ''
@@ -5056,7 +5347,7 @@ CREATE OR REPLACE FUNCTION "public"."katalog_tablo_kurali"("p_tablo" "text") RET
         'marka_id,kategori_id,ust_aile_id,kod,seri_kodu,ad_tr,ad_en,kisa_ad_tr,kisa_ad_en,slug_tr,slug_en,aciklama_tr,aciklama_en,kapak_gorsel_yol,seri_kaydi,olcu_cizimi,kaynak,durum,sira,tur_sira',
         'sira,durum', ''),
       ('katalog_model', 'sku',
-        'aile_id,sku,model_kodu,ad_tr,ad_en,kisa_aciklama_tr,kisa_aciklama_en,slug_tr,slug_en,teknik,ekstra,kontrol,hiz_profili,hiz_profili_kaynak,isi_egrisi,isi_egrisi_kaynak,kaynak,durum',
+        'aile_id,sku,model_kodu,ad_tr,ad_en,kisa_aciklama_tr,kisa_aciklama_en,slug_tr,slug_en,teknik,ekstra,kontrol,hiz_profili,hiz_profili_kaynak,isi_egrisi,isi_egrisi_kaynak,kaynak,durum,sira',
         'teklif_modu,kdv_orani,durum', ''),
       ('katalog_model_gorsel', 'model_id,yol', 'model_id,yol,foto_turu,sira,alt_tr,alt_en,kaynak,durum', 'durum', ''),
       ('katalog_model_kademe', 'model_id,kademe_no',
@@ -5904,6 +6195,20 @@ $$;
 ALTER FUNCTION "public"."notify_quote_request_created"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."panel_yonetici_kiracisi"() RETURNS "uuid"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select up.tenant_id
+    from public.user_profiles up
+   where up.id = (select auth.uid())
+     and up.role in ('admin', 'super_admin')
+$$;
+
+
+ALTER FUNCTION "public"."panel_yonetici_kiracisi"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."process_goods_receipt"("p_po_id" "uuid", "p_document_no" "text", "p_lines" "jsonb", "p_note" "text" DEFAULT NULL::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'pg_catalog, public'
@@ -6498,6 +6803,138 @@ $$;
 ALTER FUNCTION "public"."reverse_inventory_batch"("p_batch_id" "uuid", "p_max_minutes" integer) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."riza_durumum"() RETURNS TABLE("tur" "text", "verildi" boolean, "zaman" timestamp with time zone, "metin_surumu" "text", "kaynak" "text")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public'
+    AS $$
+  select distinct on (k.tur)
+         k.tur,
+         (k.verildi_at is not null),
+         coalesce(k.verildi_at, k.geri_alindi_at),
+         k.metin_surumu,
+         k.kaynak
+    from public.kullanici_riza k
+   where k.user_id = (select auth.uid())
+     and k.tenant_id = public.jwt_tenant_id()
+   order by k.tur, k.id desc
+$$;
+
+
+ALTER FUNCTION "public"."riza_durumum"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."riza_durumum"() IS 'Hesabım > İletişim izinleri: çağıranın KENDİ rızalarının güncel durumu, tür başına tek satır (kayıt yoksa o tür satırı yoktur). Parametresizdir: kimlik gövdeden gelmez. Kolonlar sabit ve dardır (metin_hash ve tenant_id YOK). anon ve PUBLIC kapalı, yalnız authenticated. ALT-399.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."riza_geri_al"("p_tur" "text") RETURNS TABLE("tur" "text", "verildi" boolean, "zaman" timestamp with time zone, "metin_surumu" "text", "kaynak" "text")
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public'
+    AS $$
+#variable_conflict use_column
+declare
+  v_uid    uuid := (select auth.uid());
+  v_kiraci uuid := public.jwt_tenant_id();
+  v_son    public.kullanici_riza%rowtype;
+begin
+  if v_uid is null then
+    raise exception 'oturum yok' using errcode = '42501';
+  end if;
+  if p_tur is null or p_tur <> 'sepet_hatirlatma' then
+    raise exception 'gecersiz riza turu' using errcode = '22023';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_uid::text || ':' || p_tur, 0));
+
+  select k.*
+    into v_son
+    from public.kullanici_riza k
+   where k.user_id = v_uid and k.tenant_id = v_kiraci and k.tur = p_tur
+   order by k.id desc
+   limit 1;
+
+  -- yalnız güncel durum "verildi" iken geri çekme satırı eklenir; hiç kayıt yok ya da zaten geri çekilmişse bir şey yazılmaz
+  if found and v_son.verildi_at is not null then
+    insert into public.kullanici_riza (tenant_id, user_id, tur, geri_alindi_at, metin_surumu, metin_hash, kaynak)
+    values (v_kiraci, v_uid, p_tur, clock_timestamp(), v_son.metin_surumu, v_son.metin_hash, 'hesap');
+  end if;
+
+  return query
+    select k.tur, (k.verildi_at is not null), coalesce(k.verildi_at, k.geri_alindi_at), k.metin_surumu, k.kaynak
+      from public.kullanici_riza k
+     where k.user_id = v_uid and k.tenant_id = v_kiraci and k.tur = p_tur
+     order by k.id desc
+     limit 1;
+end
+$$;
+
+
+ALTER FUNCTION "public"."riza_geri_al"("p_tur" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."riza_geri_al"("p_tur" "text") IS 'Çağıranın (auth.uid()) rızasını geri çeker: geri_alindi_at = sunucu clock_timestamp() (kilit sonrası) olan YENİ satır (geri çekilen rızanın metin sürümü ve özetiyle). Güncel durum "verildi" değilse satır eklemez (idempotent); hiç kaydı yoksa boş döner. Kimlik parametresi yoktur. anon ve PUBLIC kapalı. ALT-399.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."riza_ver"("p_tur" "text", "p_metin_surumu" "text", "p_metin_hash" "text", "p_kaynak" "text") RETURNS TABLE("tur" "text", "verildi" boolean, "zaman" timestamp with time zone, "metin_surumu" "text", "kaynak" "text")
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public'
+    AS $_$
+#variable_conflict use_column
+declare
+  v_uid    uuid := (select auth.uid());
+  v_kiraci uuid := public.jwt_tenant_id();
+  v_verili boolean;
+begin
+  if v_uid is null then
+    raise exception 'oturum yok' using errcode = '42501';
+  end if;
+  -- Tür tek: sepet_hatirlatma. Kaynak: hesap (Hesabım) ya da odeme (ödeme adımı aynı rızayı yazar; ekrana bağlanmadı).
+  if p_tur is distinct from 'sepet_hatirlatma' then
+    raise exception 'gecersiz riza turu' using errcode = '22023';
+  end if;
+  if p_kaynak is null or p_kaynak not in ('hesap', 'odeme') then
+    raise exception 'gecersiz riza kaynagi' using errcode = '22023';
+  end if;
+  if p_metin_surumu is null or char_length(p_metin_surumu) not between 1 and 60 then
+    raise exception 'gecersiz metin surumu' using errcode = '22023';
+  end if;
+  if p_metin_hash is null or p_metin_hash !~ '^[0-9a-f]{64}$' then
+    raise exception 'gecersiz metin ozeti' using errcode = '22023';
+  end if;
+
+  -- aynı kullanıcı ve tür için yazımlar sıraya girer (çift tıklama ve yarış ikinci satır üretmez)
+  perform pg_advisory_xact_lock(hashtextextended(v_uid::text || ':' || p_tur, 0));
+
+  select (k.verildi_at is not null)
+    into v_verili
+    from public.kullanici_riza k
+   where k.user_id = v_uid and k.tenant_id = v_kiraci and k.tur = p_tur
+   order by k.id desc
+   limit 1;
+
+  if v_verili is distinct from true then
+    insert into public.kullanici_riza (tenant_id, user_id, tur, verildi_at, metin_surumu, metin_hash, kaynak)
+    values (v_kiraci, v_uid, p_tur, clock_timestamp(), p_metin_surumu, p_metin_hash, p_kaynak);
+  end if;
+
+  return query
+    select k.tur, (k.verildi_at is not null), coalesce(k.verildi_at, k.geri_alindi_at), k.metin_surumu, k.kaynak
+      from public.kullanici_riza k
+     where k.user_id = v_uid and k.tenant_id = v_kiraci and k.tur = p_tur
+     order by k.id desc
+     limit 1;
+end
+$_$;
+
+
+ALTER FUNCTION "public"."riza_ver"("p_tur" "text", "p_metin_surumu" "text", "p_metin_hash" "text", "p_kaynak" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."riza_ver"("p_tur" "text", "p_metin_surumu" "text", "p_metin_hash" "text", "p_kaynak" "text") IS 'Çağıranın (auth.uid()) rızasını SUNUCU zamanıyla ekler; güncel durum zaten "verildi" ise satır EKLEMEZ (idempotent). Kimlik parametresi yoktur. Dönüş: güncel durum satırı. anon ve PUBLIC kapalı. ALT-399.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."satis_kipi_oku"() RETURNS "jsonb"
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -6514,6 +6951,191 @@ $$;
 
 
 ALTER FUNCTION "public"."satis_kipi_oku"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."satis_talep_imha"("p_parti" integer DEFAULT 500, "p_azami_parti" integer DEFAULT 40, "p_butce_sn" numeric DEFAULT 20) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_kosum       uuid := gen_random_uuid();
+  v_simdi       timestamptz := now();
+  v_basla       timestamptz := clock_timestamp();
+  v_n           integer;
+  v_parti_say   integer := 0;
+  v_silinen     integer := 0;
+  v_kalan       integer;
+begin
+  if p_parti is null or p_parti not between 1 and 1000 then
+    raise exception 'satis_talep_imha: p_parti 1..1000 olmali (verilen: %)', p_parti using errcode = '22023';
+  end if;
+  if p_azami_parti is null or p_azami_parti not between 1 and 50 then
+    raise exception 'satis_talep_imha: p_azami_parti 1..50 olmali (verilen: %)', p_azami_parti using errcode = '22023';
+  end if;
+  if p_butce_sn is null or p_butce_sn not between 0.001 and 600 then
+    raise exception 'satis_talep_imha: p_butce_sn 0.001..600 olmali (verilen: %)', p_butce_sn using errcode = '22023';
+  end if;
+
+  while v_parti_say < p_azami_parti loop
+    with silinenler as (
+      delete from public.satis_talep t
+       where t.id = any(array(
+         select s.id
+           from public.satis_talep s
+          where s.saklama_bitis < v_simdi
+          order by s.saklama_bitis, s.id
+          limit p_parti
+          for update skip locked
+       ))
+      returning t.tenant_id
+    ), ozet as (
+      select x.tenant_id, count(*)::integer as n from silinenler x group by x.tenant_id
+    ), yaz as (
+      insert into public.satis_talep_imha_gunlugu as g (kosum_id, tenant_id, silinen, kalan, parti_sayisi)
+      select v_kosum, o.tenant_id, o.n, 0, 1 from ozet o
+      on conflict (kosum_id, tenant_id) do update
+        set silinen = g.silinen + excluded.silinen,
+            parti_sayisi = g.parti_sayisi + 1
+      returning 1
+    )
+    select coalesce(sum(o.n), 0)::integer into v_n from ozet o;
+
+    exit when v_n = 0;
+    v_parti_say := v_parti_say + 1;
+    v_silinen := v_silinen + v_n;
+    -- parti dolmadıysa eşleşen kilitsiz satır kalmadı: bir tur daha boşuna taranmaz
+    exit when v_n < p_parti;
+    -- zaman bütçesi: çıkış NORMAL dönüştür (hata değil); ilerleme commit olur, günlük yazılır, kalan>0 ertesi koşuma kalır
+    exit when clock_timestamp() - v_basla > make_interval(secs => p_butce_sn::double precision);
+  end loop;
+
+  -- her kiracıya koşum özeti (silinecek şey olmasa da: "çalıştı" sinyali) ve süresi geçmiş kalan
+  insert into public.satis_talep_imha_gunlugu as g (kosum_id, tenant_id, silinen, kalan, parti_sayisi)
+  select v_kosum, k.id, 0, coalesce(a.n, 0), 0
+    from public.tenants k
+    left join (
+      select s.tenant_id, count(*)::integer as n
+        from public.satis_talep s
+       where s.saklama_bitis < v_simdi
+       group by s.tenant_id
+    ) a on a.tenant_id = k.id
+  on conflict (kosum_id, tenant_id) do update
+    set kalan = excluded.kalan;
+
+  select coalesce(sum(g.kalan), 0)::integer into v_kalan
+    from public.satis_talep_imha_gunlugu g
+   where g.kosum_id = v_kosum;
+
+  return jsonb_build_object('silinen', v_silinen, 'kalan', v_kalan, 'parti_sayisi', v_parti_say);
+end
+$$;
+
+
+ALTER FUNCTION "public"."satis_talep_imha"("p_parti" integer, "p_azami_parti" integer, "p_butce_sn" numeric) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."satis_talep_imha"("p_parti" integer, "p_azami_parti" integer, "p_butce_sn" numeric) IS 'Süresi geçen (saklama_bitis < now()) satis_talep satırlarını parti parti siler; koşum başına p_parti × p_azami_parti (500 × 40) satıra kadar ve p_butce_sn (20 sn) zaman bütçesiyle, TEK işlemde (bütçe dolunca normal çıkar, ilerleme commit olur, kalan>0). Kiracı başına özeti satis_talep_imha_gunlugu''na yazar. Kişisel veri okunmaz/yazılmaz. Yalnız service_role (ve pg_cron). Döner: {silinen, kalan, parti_sayisi}. STS-48.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."satis_talep_sil_iletisim"("p_tenant_id" "uuid", "p_eposta" "text" DEFAULT NULL::"text", "p_telefon" "text" DEFAULT NULL::"text", "p_silme" boolean DEFAULT false, "p_beklenen" integer DEFAULT NULL::integer, "p_basvuru_id" "uuid" DEFAULT NULL::"uuid", "p_yapan" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_eposta    text := nullif(lower(btrim(coalesce(p_eposta, ''))), '');
+  v_tel_ham   text := regexp_replace(coalesce(p_telefon, ''), '[^0-9]', '', 'g');
+  v_tel       text := case when length(v_tel_ham) >= 10 then right(v_tel_ham, 10) else nullif(v_tel_ham, '') end;
+  v_silme     boolean := coalesce(p_silme, false);
+  v_ids       uuid[];
+  v_eslesen   integer;
+  v_yalniz_e  integer;
+  v_yalniz_t  integer;
+  v_silinen   integer := 0;
+  v_tur       text;
+begin
+  if p_tenant_id is null then
+    raise exception 'satis_talep_sil_iletisim: p_tenant_id zorunlu' using errcode = '22023';
+  end if;
+  -- yazım hatalı kiracı sessizce 0 eşleşme dönmez (yönetici "kayıt yok" sanıp silmeyi atlardı) ve silme izi yabancı anahtarı çiğnemez
+  if not exists (select 1 from public.tenants k where k.id = p_tenant_id) then
+    raise exception 'satis_talep_sil_iletisim: bilinmeyen kiraci' using errcode = '22023';
+  end if;
+  if p_eposta is null and p_telefon is null then
+    raise exception 'satis_talep_sil_iletisim: e-posta ya da telefon verilmeli' using errcode = '22023';
+  end if;
+  -- VERİLEN ama boş/rakamsız değer sessizce yok sayılmaz: eşleşmeyi GENİŞLETİR ve AND kuralını bozardı
+  if p_eposta is not null and v_eposta is null then
+    raise exception 'satis_talep_sil_iletisim: e-posta bos' using errcode = '22023';
+  end if;
+  if p_telefon is not null and v_tel is null then
+    raise exception 'satis_talep_sil_iletisim: telefon rakam icermiyor' using errcode = '22023';
+  end if;
+
+  v_tur := case when v_eposta is not null and v_tel is not null then 'ikisi' when v_eposta is not null then 'eposta' else 'telefon' end;
+
+  -- eşleşme TEK sorguda: telefon özü (telefonOzu: yalnız rakamlar, ≥10 rakamsa son 10 hane) iki tarafta aynı ifadeyle
+  select coalesce(array_agg(x.id) filter (where x.m), '{}'::uuid[]),
+         (count(*) filter (where x.m))::integer,
+         (count(*) filter (where v_eposta is not null and v_tel is not null and x.e_ok and not x.t_ok))::integer,
+         (count(*) filter (where v_eposta is not null and v_tel is not null and x.t_ok and not x.e_ok))::integer
+    into v_ids, v_eslesen, v_yalniz_e, v_yalniz_t
+    from (
+      select s.id, s.e_ok, s.t_ok, ((v_eposta is null or s.e_ok) and (v_tel is null or s.t_ok)) as m
+        from (
+          select t.id,
+                 coalesce(lower(btrim(t.eposta)) = v_eposta, false) as e_ok,
+                 coalesce(case when length(r.d) >= 10 then right(r.d, 10) else r.d end = v_tel, false) as t_ok
+            from public.satis_talep t
+           cross join lateral (select regexp_replace(coalesce(t.telefon, ''), '[^0-9]', '', 'g') as d) r
+           where t.tenant_id = p_tenant_id
+        ) s
+    ) x;
+
+  if v_silme then
+    if p_beklenen is null then
+      raise exception 'satis_talep_sil_iletisim: silme icin p_beklenen (kuru kipin eslesen sayisi) zorunlu' using errcode = '22023';
+    end if;
+    if p_beklenen <> v_eslesen then
+      raise exception 'satis_talep_sil_iletisim: beklenen % ama eslesen % (hicbir sey silinmedi)', p_beklenen, v_eslesen using errcode = '22023';
+    end if;
+
+    with silinenler as (
+      delete from public.satis_talep t
+       where t.tenant_id = p_tenant_id
+         and t.id = any(v_ids)
+      returning 1
+    )
+    select count(*)::integer into v_silinen from silinenler;
+
+    -- eşzamanlı değişiklik: onaylanan sayıdan farklı silindiyse HİÇBİR ŞEY kalmaz (işlem geri alınır)
+    if v_silinen <> v_eslesen then
+      raise exception 'satis_talep_sil_iletisim: silinen % eslesenden % farkli (eszamanli degisiklik; islem geri alindi)', v_silinen, v_eslesen using errcode = '40001';
+    end if;
+
+    -- iz yalnız gerçekten silinen bir şey varsa (silinen = 0: iz yok; sayı onayı 0 olan "boş" silme olay değildir)
+    if v_silinen > 0 then
+      insert into public.satis_talep_silme_gunlugu (tenant_id, silinen, eslesme_turu, basvuru_id, yapan)
+      values (p_tenant_id, v_silinen, v_tur, p_basvuru_id, p_yapan);
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'kip', case when v_silme then 'silindi' else 'kuru' end,
+    'eslesen', v_eslesen,
+    'yalniz_eposta', v_yalniz_e,
+    'yalniz_telefon', v_yalniz_t,
+    'silinen', v_silinen
+  );
+end
+$$;
+
+
+ALTER FUNCTION "public"."satis_talep_sil_iletisim"("p_tenant_id" "uuid", "p_eposta" "text", "p_telefon" "text", "p_silme" boolean, "p_beklenen" integer, "p_basvuru_id" "uuid", "p_yapan" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."satis_talep_sil_iletisim"("p_tenant_id" "uuid", "p_eposta" "text", "p_telefon" "text", "p_silme" boolean, "p_beklenen" integer, "p_basvuru_id" "uuid", "p_yapan" "uuid") IS 'Yönetici silmesi: verilen KİRACIDA e-posta ve/veya telefonla eşleşen satis_talep satırları. Varsayılan KURU KİP: {kip:kuru, eslesen, yalniz_eposta, yalniz_telefon, silinen:0}, silmez. Silmek için p_silme := true VE p_beklenen := kuru kipin eslesen sayısı (zorunlu; farklıysa 22023, hiçbir şey silinmez; p_beklenen yalnız sayıyı onaylar, aramayı bağlamaz); en az bir satır silinirse satis_talep_silme_gunlugu''na iz yazar (p_basvuru_id = data_subject_requests kimliği, p_yapan = yönetici kullanıcı kimliği; ikisi isteğe bağlı, kişisel veri değil). İkisi verilirse ikisi de eşleşir (AND). E-posta lower(btrim); telefon telefonOzu (rakamlar, ≥10 ise son 10 hane). Yalnız RPC/parametreli çağrı (düz metin SQL sunucu günlüğüne girer). Yalnız service_role. Kişisel veri loglanmaz. STS-48.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."set_order_number"() RETURNS "trigger"
@@ -6852,6 +7474,420 @@ ALTER FUNCTION "public"."submit_contact_message"("p_name" "text", "p_message" "t
 
 COMMENT ON FUNCTION "public"."submit_contact_message"("p_name" "text", "p_message" "text", "p_email" "text", "p_phone" "text", "p_company" "text", "p_city" "text", "p_application_area" "text", "p_subject" "text", "p_consent" boolean) IS 'Müşteri-yüzü iletişim/talep formunun tek yazma kapısı (form-submission-standard §6). Uzunluk 22001 (400), hız sınırı IP başına 5/600 sn PT429 (429), kiracı jwt_tenant_id(). Tarayıcıdan anon istemciyle çağrılır. ALT-276 ERP-0.';
 
+
+
+CREATE OR REPLACE FUNCTION "public"."teklif_kabul_belirtec_ver"("p_tenant_id" "uuid", "p_quote_id" "uuid", "p_belirtec_ozeti" "text", "p_son_kullanma" timestamp with time zone) RETURNS "text"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public', 'pg_temp'
+    AS $_$
+declare
+  q public.venthub_quotes%rowtype;
+  v_onceki integer;
+  v_yanlis integer;
+  v_gonderim integer;
+  v_son timestamptz;
+  v_kilit boolean;
+begin
+  if p_tenant_id is null or p_quote_id is null or p_belirtec_ozeti is null or p_belirtec_ozeti !~ '^[0-9a-f]{64}$'
+     or p_son_kullanma is null or p_son_kullanma <= now() then
+    return 'girdi_gecersiz';
+  end if;
+  select * into q from public.venthub_quotes where id = p_quote_id and tenant_id = p_tenant_id for update;
+  if not found then
+    return 'teklif_yok';
+  end if;
+  if exists (select 1 from public.teklif_kabul_kaniti k
+              where k.quote_id = q.id and k.tenant_id = q.tenant_id and k.revision_no = q.revision_no and k.eylem in ('kabul', 'ret')) then
+    return 'karar_verilmis';
+  end if;
+  if q.status <> 'quoted' or q.superseded_by is not null or public.teklif_suresi_doldu(q.valid_until) or p_son_kullanma > q.valid_until then
+    return 'teklif_kapali';
+  end if;
+  select count(*), coalesce(max(b.yanlis_deneme), 0), coalesce(max(b.gonderim_sayisi), 0), max(b.son_gonderim),
+         coalesce(bool_or(b.iptal_neden = 'deneme_siniri'), false)
+    into v_onceki, v_yanlis, v_gonderim, v_son, v_kilit
+    from public.teklif_kabul_belirteci b
+   where b.quote_id = q.id and b.tenant_id = q.tenant_id and b.revision_no = q.revision_no;
+  if v_onceki >= public.teklif_kabul_sinir('belirtec_en_cok') then  -- [KAPI:tavan]
+    return 'sinir';
+  end if;
+  if v_kilit or v_yanlis >= public.teklif_kabul_sinir('yanlis_esik') then  -- [KAPI:kilitli]
+    return 'kilitli';
+  end if;
+  update public.teklif_kabul_belirteci
+     set iptal_at = clock_timestamp(), iptal_neden = 'yenilendi'
+   where quote_id = q.id and revision_no = q.revision_no and iptal_at is null;
+  insert into public.teklif_kabul_belirteci (tenant_id, quote_id, revision_no, belirtec_ozeti, son_kullanma, yanlis_deneme, gonderim_sayisi, son_gonderim, yenileme_sayisi)
+  values (q.tenant_id, q.id, q.revision_no, p_belirtec_ozeti, p_son_kullanma, v_yanlis, v_gonderim, v_son, v_onceki);  -- [KAPI:devir]
+  return 'tamam';
+end
+$_$;
+
+
+ALTER FUNCTION "public"."teklif_kabul_belirtec_ver"("p_tenant_id" "uuid", "p_quote_id" "uuid", "p_belirtec_ozeti" "text", "p_son_kullanma" timestamp with time zone) OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."teklif_kabul_eylem_kaydet"("p_tenant_id" "uuid", "p_eylem" "text", "p_belirtec_ozeti" "text", "p_kod_ozeti" "text", "p_istek_ip" "inet", "p_gorulen_revizyon" integer, "p_gorulen_toplam" numeric, "p_ad" "text" DEFAULT NULL::"text", "p_unvan" "text" DEFAULT NULL::"text", "p_onaylar" "jsonb" DEFAULT NULL::"jsonb", "p_beyan_surumu" "text" DEFAULT NULL::"text", "p_beyan_ozeti" "text" DEFAULT NULL::"text", "p_metin" "text" DEFAULT NULL::"text") RETURNS TABLE("sonuc" "text", "guncel_toplam" numeric, "para_birimi" "text")
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public', 'pg_temp'
+    AS $_$
+declare
+  b public.teklif_kabul_belirteci%rowtype;
+  q public.venthub_quotes%rowtype;
+  k public.teklif_kabul_kod%rowtype;
+  v_kod text;
+  v_ayar jsonb;
+  v_esik numeric;
+  v_esik_para text;
+  v_teyit boolean := false;
+  v_ozet text;
+  v_kanit uuid;
+  v_damga timestamptz := clock_timestamp();
+begin
+  if p_tenant_id is null or p_eylem is null or p_eylem not in ('kabul', 'ret', 'istek') or p_belirtec_ozeti is null or p_belirtec_ozeti !~ '^[0-9a-f]{64}$'
+     or p_kod_ozeti is null or p_kod_ozeti !~ '^[0-9a-f]{64}$' or p_gorulen_revizyon is null or p_gorulen_toplam is null then
+    return query select 'girdi_gecersiz'::text, null::numeric, null::text;
+    return;
+  end if;
+  -- İstek IP'si sunucudan gelir; geçersizse kabul REDDEDİLİR, yedek değer yoktur.
+  if p_istek_ip is null then
+    return query select 'ip_gecersiz'::text, null::numeric, null::text;
+    return;
+  end if;
+  if p_metin is not null and char_length(p_metin) > 4000 then
+    return query select 'girdi_gecersiz'::text, null::numeric, null::text;
+    return;
+  end if;
+  if p_eylem = 'kabul' and (p_ad is null or btrim(p_ad) = '' or char_length(p_ad) > 200 or char_length(coalesce(p_unvan, '')) > 200
+       or p_onaylar is null or jsonb_typeof(p_onaylar) <> 'object' or octet_length(p_onaylar::text) > 2000
+       or p_beyan_surumu is null or btrim(p_beyan_surumu) = '' or char_length(p_beyan_surumu) > 64
+       or p_beyan_ozeti is null or p_beyan_ozeti !~ '^[0-9a-f]{64}$') then
+    return query select 'girdi_gecersiz'::text, null::numeric, null::text;
+    return;
+  end if;
+  if p_eylem = 'istek' and (p_metin is null or btrim(p_metin) = '') then
+    return query select 'girdi_gecersiz'::text, null::numeric, null::text;
+    return;
+  end if;
+
+  select * into b from public.teklif_kabul_belirteci where belirtec_ozeti = p_belirtec_ozeti;
+  if not found or b.tenant_id is distinct from p_tenant_id then
+    return query select 'belirtec_yok'::text, null::numeric, null::text;
+    return;
+  end if;
+  -- kilit sırası: önce teklif, sonra belirteç
+  select * into q from public.venthub_quotes where id = b.quote_id and tenant_id = b.tenant_id for update;
+  select * into b from public.teklif_kabul_belirteci where id = b.id for update;
+  if found and b.iptal_neden = 'kullanildi' then  -- [KAPI:kullanildi]
+    return query select 'karar_verilmis'::text, null::numeric, null::text;
+    return;
+  end if;
+  if not found or b.iptal_at is not null or b.son_kullanma <= now() then
+    return query select 'belirtec_yok'::text, null::numeric, null::text;
+    return;
+  end if;
+  if q.id is null or q.status <> 'quoted' or q.superseded_by is not null or public.teklif_suresi_doldu(q.valid_until)
+     or q.revision_no is distinct from b.revision_no then
+    return query select 'teklif_kapali'::text, null::numeric, null::text;
+    return;
+  end if;
+  if p_eylem in ('kabul', 'ret') and exists (
+       select 1 from public.teklif_kabul_kaniti x
+        where x.quote_id = q.id and x.tenant_id = q.tenant_id and x.revision_no = q.revision_no and x.eylem in ('kabul', 'ret')) then
+    return query select 'karar_verilmis'::text, null::numeric, null::text;
+    return;
+  end if;
+
+  v_kod := public.teklif_kabul_kod_kontrol(b.id, p_eylem, p_kod_ozeti);
+  if v_kod <> 'tamam' then
+    return query select v_kod, null::numeric, null::text;
+    return;
+  end if;
+
+  -- 409: müşterinin gördüğü sürüm ve KDV hariç toplam kayıtla aynı olmalı; tutar istemciden ALINMAZ, yalnız karşılaştırılır.
+  if p_gorulen_revizyon is distinct from q.revision_no or p_gorulen_toplam is distinct from q.total_amount then
+    return query select 'surum_uyusmadi'::text, q.total_amount, q.currency::text;
+    return;
+  end if;
+  if p_eylem = 'kabul' and q.buyer_kind is null then
+    return query select 'alici_turu_yok'::text, null::numeric, null::text;
+    return;
+  end if;
+  -- Tüketicide ön bilgilendirme ve mesafeli satış onayı ikisi de açık true olmadan kabul yazılmaz (kanıt tablosu CHECK'i aynı kuralı taşır).
+  -- coalesce şart: eksik anahtar NULL üretir, NULL ne `not` ne CHECK tarafından reddedilir.
+  if p_eylem = 'kabul' and q.buyer_kind = 'tuketici'
+     and not coalesce((p_onaylar -> 'onBilgi') = 'true'::jsonb and (p_onaylar -> 'mesafeli') = 'true'::jsonb, false) then
+    return query select 'girdi_gecersiz'::text, null::numeric, null::text;
+    return;
+  end if;
+
+  -- Yüksek tutar ek teyit: değer KARAR BEKLİYOR; tanımsız ya da para birimi uyuşmazsa FAIL-CLOSED (kabul beklemede kalır).
+  if p_eylem = 'kabul' then
+    select deger into v_ayar from public.firma_ayar where tenant_id = q.tenant_id and alan = 'teklif';
+    v_esik := case when jsonb_typeof(v_ayar -> 'kabul_ek_teyit_esigi') = 'number' then (v_ayar ->> 'kabul_ek_teyit_esigi')::numeric end;
+    v_esik_para := case when jsonb_typeof(v_ayar -> 'kabul_ek_teyit_para_birimi') = 'string' then v_ayar ->> 'kabul_ek_teyit_para_birimi' end;
+    v_teyit := v_esik is null or v_esik_para is null or v_esik_para is distinct from q.currency::text or q.total_amount is null or q.total_amount > v_esik;
+  end if;
+
+  -- Kalem + toplam özeti: sunucu hesaplar (istemci özeti kanıt değildir).
+  select encode(sha256(convert_to(
+           coalesce(string_agg(format('%s|%s|%s|%s|%s|%s', coalesce(i.line_no, 0), i.product_id, i.product_name, i.qty, i.unit_price, coalesce(i.discount_rate, 0)),
+                               E'\n' order by coalesce(i.line_no, 0), i.id), '')
+           || E'\n' || coalesce(q.total_amount::text, '') || '|' || coalesce(q.currency::text, ''), 'UTF8')), 'hex')
+    into v_ozet
+    from public.venthub_quote_items i where i.quote_id = q.id;
+
+  select * into k from public.teklif_kabul_kod where belirtec_id = b.id and amac = p_eylem;
+
+  insert into public.teklif_kabul_kaniti (
+    tenant_id, quote_id, revision_no, eylem, belirtec_id, sunucu_damgasi, istek_ip, kod_ozeti, kod_kanali, gonderilen_adres,
+    ad, unvan, metin, onaylar, beyan_surumu, beyan_ozeti, kalem_ozeti, toplam_kdv_haric, para_birimi, buyer_kind, teyit_gerekli
+  ) values (
+    q.tenant_id, q.id, q.revision_no, p_eylem, b.id, v_damga, p_istek_ip, k.kod_ozeti, k.kanal, k.gonderilen_adres,
+    case when p_eylem = 'kabul' then btrim(p_ad) else null end, case when p_eylem = 'kabul' then nullif(btrim(coalesce(p_unvan, '')), '') else null end,
+    p_metin, case when p_eylem = 'kabul' then p_onaylar else null end, case when p_eylem = 'kabul' then p_beyan_surumu else null end,
+    case when p_eylem = 'kabul' then p_beyan_ozeti else null end, v_ozet, q.total_amount, q.currency, q.buyer_kind, v_teyit
+  )
+  on conflict (quote_id, revision_no) where eylem in ('kabul', 'ret') do nothing
+  returning id into v_kanit;
+  if v_kanit is null and p_eylem in ('kabul', 'ret') then
+    return query select 'karar_verilmis'::text, null::numeric, null::text;
+    return;
+  end if;
+
+  delete from public.teklif_kabul_kod where id = k.id;
+
+  if p_eylem = 'kabul' then
+    update public.teklif_kabul_belirteci set iptal_at = v_damga, iptal_neden = 'kullanildi' where id = b.id;
+    if v_teyit then
+      return query select 'beklemede'::text, null::numeric, null::text;
+      return;
+    end if;
+    update public.venthub_quotes
+       set status = 'accepted', accepted_at = v_damga, accept_channel = 'link_code', accepted_revision_no = q.revision_no,
+           accept_ip = p_istek_ip, accept_declaration_version = p_beyan_surumu
+     where id = q.id and tenant_id = q.tenant_id and status = 'quoted';
+  elsif p_eylem = 'ret' then
+    update public.teklif_kabul_belirteci set iptal_at = v_damga, iptal_neden = 'kullanildi' where id = b.id;
+    update public.venthub_quotes set status = 'rejected' where id = q.id and tenant_id = q.tenant_id and status = 'quoted';
+  end if;
+  return query select 'tamam'::text, null::numeric, null::text;
+end
+$_$;
+
+
+ALTER FUNCTION "public"."teklif_kabul_eylem_kaydet"("p_tenant_id" "uuid", "p_eylem" "text", "p_belirtec_ozeti" "text", "p_kod_ozeti" "text", "p_istek_ip" "inet", "p_gorulen_revizyon" integer, "p_gorulen_toplam" numeric, "p_ad" "text", "p_unvan" "text", "p_onaylar" "jsonb", "p_beyan_surumu" "text", "p_beyan_ozeti" "text", "p_metin" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."teklif_kabul_kaniti_degismez"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'pg_catalog', 'public'
+    AS $$
+declare
+  v_sahip name;
+begin
+  if tg_op = 'UPDATE' then
+    select pg_get_userbyid(proowner) into v_sahip from pg_proc where oid = 'public.teklif_kabul_kaniti_maskele(uuid, uuid, text, uuid)'::regprocedure;
+    -- [KAPI:degismez] yalnız maskeleme fonksiyonu (bayrak + işlevin sahibi), yalnız kişisel alanlar, yalnız bir kez
+    if coalesce(current_setting('venthub.kanit_maske', true), '') = 'on'
+       and current_user = v_sahip
+       and old.maske_at is null and new.maske_at is not null
+       and (new.id, new.tenant_id, new.quote_id, new.revision_no, new.eylem, new.belirtec_id, new.sunucu_damgasi, new.kod_ozeti,
+            new.kod_kanali, new.onaylar, new.beyan_surumu, new.beyan_ozeti, new.kalem_ozeti, new.toplam_kdv_haric, new.para_birimi,
+            new.buyer_kind, new.teyit_gerekli)
+           is not distinct from
+           (old.id, old.tenant_id, old.quote_id, old.revision_no, old.eylem, old.belirtec_id, old.sunucu_damgasi, old.kod_ozeti,
+            old.kod_kanali, old.onaylar, old.beyan_surumu, old.beyan_ozeti, old.kalem_ozeti, old.toplam_kdv_haric, old.para_birimi,
+            old.buyer_kind, old.teyit_gerekli) then
+      return new;
+    end if;
+  end if;
+  raise exception 'teklif kabul kaniti degismez (%): yalniz maskeleme fonksiyonu kisisel alanlari maskeleyebilir', tg_op
+    using errcode = 'P0001';
+end
+$$;
+
+
+ALTER FUNCTION "public"."teklif_kabul_kaniti_degismez"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."teklif_kabul_kaniti_maskele"("p_tenant_id" "uuid", "p_quote_id" "uuid", "p_neden" "text", "p_aktor" "uuid") RETURNS "text"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public', 'pg_temp'
+    AS $$
+declare
+  q public.venthub_quotes%rowtype;
+  v_say integer;
+  v_kod integer;
+  v_ip boolean := false;
+begin
+  if p_tenant_id is null or p_quote_id is null or p_aktor is null or p_neden is null or char_length(btrim(p_neden)) not between 3 and 500 then
+    return 'girdi_gecersiz';
+  end if;
+  select * into q from public.venthub_quotes where id = p_quote_id and tenant_id = p_tenant_id for update;
+  if not found then
+    return 'teklif_yok';
+  end if;
+  if q.status = 'quoted' then  -- [KAPI:maske_durum]
+    return 'maske_reddedildi';
+  end if;
+  -- kod satırları (gönderilen adres taşır) kanıt olsun olmasın silinir
+  delete from public.teklif_kabul_kod c
+   using public.teklif_kabul_belirteci b
+   where c.belirtec_id = b.id and b.tenant_id = p_tenant_id and b.quote_id = p_quote_id;
+  get diagnostics v_kod = row_count;
+  perform set_config('venthub.kanit_maske', 'on', true);
+  update public.teklif_kabul_kaniti
+     set istek_ip = null, gonderilen_adres = null, ad = case when ad is null then null else 'maskelendi' end, unvan = null, metin = null,
+         maske_at = clock_timestamp()
+   where tenant_id = p_tenant_id and quote_id = p_quote_id and maske_at is null;
+  get diagnostics v_say = row_count;
+  perform set_config('venthub.kanit_maske', 'off', true);
+  if v_say = 0 and v_kod = 0 then
+    return 'maske_yok';
+  end if;
+  if q.accept_channel = 'link_code' and q.accept_ip is not null then
+    update public.venthub_quotes set accept_ip = null where id = q.id and tenant_id = q.tenant_id;
+    v_ip := true;
+  end if;
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values (p_aktor, 'teklif_kabul_kaniti', p_quote_id::text, 'UPDATE', null,
+          jsonb_build_object('maskelenen_kanit', v_say, 'silinen_kod', v_kod, 'accept_ip_temizlendi', v_ip), btrim(p_neden), p_tenant_id);
+  return 'tamam';
+end
+$$;
+
+
+ALTER FUNCTION "public"."teklif_kabul_kaniti_maskele"("p_tenant_id" "uuid", "p_quote_id" "uuid", "p_neden" "text", "p_aktor" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."teklif_kabul_kod_kontrol"("p_belirtec_id" "uuid", "p_amac" "text", "p_kod_ozeti" "text") RETURNS "text"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public', 'pg_temp'
+    AS $$
+declare
+  k public.teklif_kabul_kod%rowtype;
+begin
+  select * into k from public.teklif_kabul_kod where belirtec_id = p_belirtec_id and amac = p_amac for update;
+  if not found then
+    return 'kod_yok';
+  end if;
+  if k.son_kullanma <= now() then
+    return 'kod_sure';
+  end if;
+  if k.kod_ozeti is distinct from p_kod_ozeti then
+    update public.teklif_kabul_belirteci b
+       set yanlis_deneme = b.yanlis_deneme + 1,
+           iptal_at = case when b.yanlis_deneme + 1 >= public.teklif_kabul_sinir('yanlis_esik') then clock_timestamp() else b.iptal_at end,
+           iptal_neden = case when b.yanlis_deneme + 1 >= public.teklif_kabul_sinir('yanlis_esik') then 'deneme_siniri' else b.iptal_neden end
+     where b.id = p_belirtec_id;
+    return 'kod_yanlis';  -- [KAPI:return]
+  end if;
+  return 'tamam';
+end
+$$;
+
+
+ALTER FUNCTION "public"."teklif_kabul_kod_kontrol"("p_belirtec_id" "uuid", "p_amac" "text", "p_kod_ozeti" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."teklif_kabul_kod_ver"("p_tenant_id" "uuid", "p_belirtec_ozeti" "text", "p_amac" "text", "p_kod_ozeti" "text", "p_kanal" "text") RETURNS TABLE("sonuc" "text", "adres" "text")
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public', 'pg_temp'
+    AS $_$
+declare
+  b public.teklif_kabul_belirteci%rowtype;
+  q public.venthub_quotes%rowtype;
+  v_adres text;
+begin
+  if p_tenant_id is null or p_belirtec_ozeti is null or p_belirtec_ozeti !~ '^[0-9a-f]{64}$' or p_kod_ozeti is null or p_kod_ozeti !~ '^[0-9a-f]{64}$'
+     or p_amac is null or p_amac not in ('kabul', 'ret', 'istek') or p_kanal is distinct from 'eposta' then
+    return query select 'girdi_gecersiz'::text, null::text;
+    return;
+  end if;
+  select * into b from public.teklif_kabul_belirteci where belirtec_ozeti = p_belirtec_ozeti;
+  if not found or b.tenant_id is distinct from p_tenant_id then
+    return query select 'belirtec_yok'::text, null::text;
+    return;
+  end if;
+  -- kilit sırası: önce teklif, sonra belirteç
+  select * into q from public.venthub_quotes where id = b.quote_id and tenant_id = b.tenant_id for update;
+  select * into b from public.teklif_kabul_belirteci where id = b.id for update;
+  if found and b.iptal_neden = 'kullanildi' then  -- [KAPI:kullanildi]
+    return query select 'karar_verilmis'::text, null::text;
+    return;
+  end if;
+  if not found or b.iptal_at is not null or b.son_kullanma <= now() then
+    return query select 'belirtec_yok'::text, null::text;
+    return;
+  end if;
+  if q.id is null then
+    return query select 'teklif_kapali'::text, null::text;
+    return;
+  end if;
+  if exists (select 1 from public.teklif_kabul_kaniti k
+              where k.quote_id = q.id and k.tenant_id = q.tenant_id and k.revision_no = b.revision_no and k.eylem in ('kabul', 'ret')) then
+    return query select 'karar_verilmis'::text, null::text;
+    return;
+  end if;
+  if q.status <> 'quoted' or q.superseded_by is not null or q.revision_no is distinct from b.revision_no
+     or public.teklif_suresi_doldu(q.valid_until) then
+    return query select 'teklif_kapali'::text, null::text;
+    return;
+  end if;
+  v_adres := q.contact_email;
+  if v_adres is null or btrim(v_adres) = '' then
+    return query select 'adres_yok'::text, null::text;
+    return;
+  end if;
+  if b.gonderim_sayisi >= public.teklif_kabul_sinir('gonderim_en_cok') then
+    return query select 'sinir'::text, null::text;
+    return;
+  end if;
+  if b.son_gonderim is not null and clock_timestamp() - b.son_gonderim < make_interval(secs => public.teklif_kabul_sinir('gonderim_aralik_sn')) then
+    return query select 'cok_sik'::text, null::text;
+    return;
+  end if;
+  delete from public.teklif_kabul_kod where belirtec_id = b.id and amac = p_amac;
+  insert into public.teklif_kabul_kod (tenant_id, belirtec_id, amac, kod_ozeti, kanal, gonderilen_adres, son_kullanma)
+  values (b.tenant_id, b.id, p_amac, p_kod_ozeti, p_kanal, v_adres, clock_timestamp() + make_interval(secs => public.teklif_kabul_sinir('kod_omur_sn')));
+  update public.teklif_kabul_belirteci
+     set gonderim_sayisi = gonderim_sayisi + 1, son_gonderim = clock_timestamp()
+   where id = b.id;
+  return query select 'tamam'::text, v_adres;
+end
+$_$;
+
+
+ALTER FUNCTION "public"."teklif_kabul_kod_ver"("p_tenant_id" "uuid", "p_belirtec_ozeti" "text", "p_amac" "text", "p_kod_ozeti" "text", "p_kanal" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."teklif_kabul_sinir"("p_ad" "text") RETURNS integer
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO 'pg_catalog', 'public'
+    AS $$
+  select case p_ad
+    when 'kod_omur_sn' then 600          -- eylemler.ts sözleşmesi: 10 dk
+    when 'yanlis_esik' then 5            -- (teklif, revizyon) toplamı KÜMÜLATİF yanlış kod sayısı (belirteç yenilenince devredilir); eşikte belirteç iptal, revizyon kilitli
+    when 'gonderim_en_cok' then 5        -- (teklif, revizyon) toplamı en çok kod gönderimi (belirteç yenilenince devredilir)
+    when 'gonderim_aralik_sn' then 60    -- iki gönderim arası en az süre
+    when 'belirtec_en_cok' then 5        -- (teklif, revizyon) başına en çok belirteç (ilk + yenilemeler); sayaçlar devredilir
+  end
+$$;
+
+
+ALTER FUNCTION "public"."teklif_kabul_sinir"("p_ad" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."teklif_suresi_doldu"("p_valid_until" timestamp with time zone) RETURNS boolean
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO 'pg_catalog', 'public'
+    AS $$
+  select p_valid_until is null or p_valid_until < now()
+$$;
+
+
+ALTER FUNCTION "public"."teklif_suresi_doldu"("p_valid_until" timestamp with time zone) OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."tg_arama_aile_kuyrukla"() RETURNS "trigger"
@@ -8103,11 +9139,14 @@ CREATE TABLE IF NOT EXISTS "public"."firma_ayar" (
     "deger" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    CONSTRAINT "firma_ayar_alan_ck" CHECK (("alan" = ANY (ARRAY['cari'::"text", 'donem'::"text", 'teklif'::"text", 'stok'::"text", 'bildirim'::"text", 'gorunum'::"text", 'genel'::"text"]))),
+    CONSTRAINT "firma_ayar_alan_ck" CHECK (("alan" = ANY (ARRAY['cari'::"text", 'donem'::"text", 'teklif'::"text", 'stok'::"text", 'bildirim'::"text", 'gorunum'::"text", 'genel'::"text", 'firma'::"text", 'magaza'::"text", 'bayi'::"text"]))),
     CONSTRAINT "firma_ayar_deger_bicim_ck" CHECK (
 CASE "alan"
     WHEN 'gorunum'::"text" THEN ((("deger" - ARRAY['tema'::"text", 'logo_yolu'::"text", 'birincil_renk'::"text", 'ikincil_renk'::"text"]) = '{}'::"jsonb") AND ((NOT ("deger" ? 'tema'::"text")) OR (("jsonb_typeof"(("deger" -> 'tema'::"text")) = 'string'::"text") AND (("char_length"(("deger" ->> 'tema'::"text")) >= 1) AND ("char_length"(("deger" ->> 'tema'::"text")) <= 64)))) AND ((NOT ("deger" ? 'logo_yolu'::"text")) OR (("jsonb_typeof"(("deger" -> 'logo_yolu'::"text")) = 'string'::"text") AND (("char_length"(("deger" ->> 'logo_yolu'::"text")) >= 1) AND ("char_length"(("deger" ->> 'logo_yolu'::"text")) <= 1000)))) AND ((NOT ("deger" ? 'birincil_renk'::"text")) OR (("jsonb_typeof"(("deger" -> 'birincil_renk'::"text")) = 'string'::"text") AND (("char_length"(("deger" ->> 'birincil_renk'::"text")) >= 1) AND ("char_length"(("deger" ->> 'birincil_renk'::"text")) <= 64)))) AND ((NOT ("deger" ? 'ikincil_renk'::"text")) OR (("jsonb_typeof"(("deger" -> 'ikincil_renk'::"text")) = 'string'::"text") AND (("char_length"(("deger" ->> 'ikincil_renk'::"text")) >= 1) AND ("char_length"(("deger" ->> 'ikincil_renk'::"text")) <= 64)))))
     WHEN 'genel'::"text" THEN ((("deger" - ARRAY['varsayilan_dil'::"text", 'para_birimi'::"text"]) = '{}'::"jsonb") AND ((NOT ("deger" ? 'varsayilan_dil'::"text")) OR (("jsonb_typeof"(("deger" -> 'varsayilan_dil'::"text")) = 'string'::"text") AND (("deger" ->> 'varsayilan_dil'::"text") = ANY (ARRAY['tr'::"text", 'en'::"text"])))) AND ((NOT ("deger" ? 'para_birimi'::"text")) OR (("jsonb_typeof"(("deger" -> 'para_birimi'::"text")) = 'string'::"text") AND (("deger" ->> 'para_birimi'::"text") = ANY (ARRAY['TRY'::"text", 'USD'::"text", 'EUR'::"text"])))))
+    WHEN 'firma'::"text" THEN "public"."firma_ayar_bicim_gecerli"("alan", "deger")
+    WHEN 'magaza'::"text" THEN "public"."firma_ayar_bicim_gecerli"("alan", "deger")
+    WHEN 'bayi'::"text" THEN "public"."firma_ayar_bicim_gecerli"("alan", "deger")
     ELSE true
 END),
     CONSTRAINT "firma_ayar_deger_ck" CHECK ((("jsonb_typeof"("deger") = 'object'::"text") AND ("octet_length"(("deger")::"text") <= 65536)))
@@ -8117,7 +9156,7 @@ END),
 ALTER TABLE "public"."firma_ayar" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."firma_ayar" IS 'Firma ayarı: alan başına bir jsonb nesnesi (cari, donem, teklif, stok, bildirim, gorunum, genel). Okuma panel kapısı + ilgili modülde gor (bildirim: gor eylemi; gorunum ve genel: yalnız panel kapısı); yazma cari, teklif, stok ve donem için ilgili modülde ayar; bildirim, gorunum ve genel için modülsüz firma_ayar eylemi (yalnız super_admin ve admin). gorunum ve genel anahtarları firma_ayar_deger_bicim_ck ile sınırlı. ALT-276 ERP-1a.';
+COMMENT ON TABLE "public"."firma_ayar" IS 'Firma ayarı: alan başına bir jsonb nesnesi (cari, donem, teklif, stok, bildirim, gorunum, genel, firma, magaza, bayi). Okuma panel kapısı + ilgili modülde gor (bildirim, firma, magaza: modülsüz gor eylemi; bayi: cari gor; gorunum ve genel: yalnız panel kapısı); yazma cari, teklif, stok ve donem için ilgili modülde ayar; bildirim, gorunum, genel, firma, magaza ve bayi için modülsüz firma_ayar eylemi (yalnız super_admin ve admin). gorunum ve genel anahtarları firma_ayar_deger_bicim_ck ile, firma, magaza ve bayi firma_ayar_bicim_gecerli ile sınırlı. ALT-276 ERP-1a, ALT-417.';
 
 
 
@@ -8495,7 +9534,7 @@ CREATE TABLE IF NOT EXISTS "public"."katalog_fiyat_listesi" (
 ALTER TABLE "public"."katalog_fiyat_listesi" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."katalog_fiyat_listesi" IS 'Fiyat listeleri (standart, bayi, kurumsal). Anon ve authenticated için GRANT ve SELECT politikası YOKTUR. ALT-245 M1.';
+COMMENT ON TABLE "public"."katalog_fiyat_listesi" IS 'Fiyat listeleri (standart, bayi, kurumsal). authenticated yalnız yönetici politikasıyla (katalog_fiyat_listesi_okuma_yonetici) ve kaynak kolonu hariç okur; anon için GRANT ve SELECT politikası YOKTUR. ALT-245 M1, ALT-430.';
 
 
 
@@ -8676,6 +9715,7 @@ CREATE TABLE IF NOT EXISTS "public"."katalog_model" (
     "hiz_profili_kaynak" "jsonb",
     "isi_egrisi" "jsonb",
     "isi_egrisi_kaynak" "jsonb",
+    "sira" integer,
     CONSTRAINT "katalog_model_durum_ck" CHECK (("durum" = ANY (ARRAY['taslak'::"text", 'yayinda'::"text", 'arsiv'::"text"]))),
     CONSTRAINT "katalog_model_ekstra_dizi_ck" CHECK ((("ekstra" IS NULL) OR ("jsonb_typeof"("ekstra") = 'array'::"text"))),
     CONSTRAINT "katalog_model_hiz_profili_dizi_ck" CHECK ((("hiz_profili" IS NULL) OR ("jsonb_typeof"("hiz_profili") = 'array'::"text"))),
@@ -8684,6 +9724,7 @@ CREATE TABLE IF NOT EXISTS "public"."katalog_model" (
     CONSTRAINT "katalog_model_isi_egrisi_kaynak_ck" CHECK ((("isi_egrisi" IS NULL) OR (("isi_egrisi_kaynak" IS NOT NULL) AND ((("jsonb_typeof"("isi_egrisi_kaynak") = 'object'::"text") AND ("isi_egrisi_kaynak" <> '{}'::"jsonb")) OR (("jsonb_typeof"("isi_egrisi_kaynak") = 'string'::"text") AND ("btrim"(("isi_egrisi_kaynak" #>> '{}'::"text"[])) <> ''::"text")))))),
     CONSTRAINT "katalog_model_kdv_orani_ck" CHECK ((("kdv_orani" >= (0)::numeric) AND ("kdv_orani" <= (100)::numeric))),
     CONSTRAINT "katalog_model_kontrol_ck" CHECK ((("kontrol" IS NULL) OR ("btrim"("kontrol") <> ''::"text"))),
+    CONSTRAINT "katalog_model_sira_ck" CHECK ((("sira" IS NULL) OR ("sira" > 0))),
     CONSTRAINT "katalog_model_sku_ck" CHECK (("sku" ~ '^[A-Z0-9-]+$'::"text")),
     CONSTRAINT "katalog_model_slug_en_ck" CHECK ((("slug_en" IS NULL) OR ("slug_en" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::"text"))),
     CONSTRAINT "katalog_model_slug_tr_ck" CHECK (("slug_tr" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::"text")),
@@ -8705,6 +9746,10 @@ COMMENT ON COLUMN "public"."katalog_model"."hiz_profili" IS 'Hava perdesi hız p
 
 
 COMMENT ON COLUMN "public"."katalog_model"."isi_egrisi" IS 'Isı eğrisi: nokta dizisi. Doluysa isi_egrisi_kaynak da dolu olmak zorundadır. ALT-245 M2.';
+
+
+
+COMMENT ON COLUMN "public"."katalog_model"."sira" IS 'Seri sayfasındaki model sırası; küçük önce. NULL = sıra verilmemiş (bugünkü hâl); dolu ise > 0. YALNIZ sıralama içindir, benzersiz DEĞİLDİR. Yazım yalnız paket kaynağı (katalog_yukle). ALT-415.';
 
 
 
@@ -8735,7 +9780,7 @@ CREATE TABLE IF NOT EXISTS "public"."katalog_model_fiyat" (
 ALTER TABLE "public"."katalog_model_fiyat" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."katalog_model_fiyat" IS 'Model fiyatı. net kaynaktır, brut türetilir. Anon ve authenticated için GRANT ve SELECT politikası YOKTUR; görünür fiyatın tek yolu vitrin_fiyat (M2). ALT-245 M1.';
+COMMENT ON TABLE "public"."katalog_model_fiyat" IS 'Model fiyatı. net kaynaktır, brut türetilir. authenticated yalnız yönetici politikasıyla (katalog_model_fiyat_okuma_yonetici) ve kaynak kolonu hariç okur; anon için GRANT ve SELECT politikası YOKTUR; görünür fiyatın tek yolu vitrin_fiyat (M2). ALT-245 M1, ALT-430.';
 
 
 
@@ -8834,7 +9879,7 @@ CREATE TABLE IF NOT EXISTS "public"."katalog_model_stok" (
 ALTER TABLE "public"."katalog_model_stok" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."katalog_model_stok" IS 'Yalnız yönetici. Vitrin yalnız RPC üzerinden stokta bool görür (M2). ALT-245 M1.';
+COMMENT ON TABLE "public"."katalog_model_stok" IS 'Yalnız yönetici (katalog_model_stok_okuma_yonetici). Vitrin yalnız RPC üzerinden stokta bool görür (M2). ALT-245 M1, ALT-430.';
 
 
 
@@ -8986,6 +10031,55 @@ COMMENT ON TABLE "public"."katalog_ust_aile" IS 'Üst aile sayfası (çok serili
 
 
 COMMENT ON COLUMN "public"."katalog_ust_aile"."icerik" IS 'Seri ailesi sayfası içeriği (iddia, seri kodu başına özet metni ve sınır, kaynak satırı, SSS, katalog modu metinleri; her metin {tr,en}). Nesne, ≤ 65536 bayt; blok yapısı Katalog betiğinde doğrulanır. Yazım yalnız paket kaynağı (katalog_yukle). KTL-224.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."kullanici_riza" (
+    "id" bigint NOT NULL,
+    "tenant_id" "uuid" DEFAULT "public"."jwt_tenant_id"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "tur" "text" NOT NULL,
+    "verildi_at" timestamp with time zone,
+    "geri_alindi_at" timestamp with time zone,
+    "metin_surumu" "text",
+    "metin_hash" "text",
+    "kaynak" "text" NOT NULL,
+    CONSTRAINT "kullanici_riza_hash_ck" CHECK ((("metin_hash" IS NULL) OR ("metin_hash" ~ '^[0-9a-f]{64}$'::"text"))),
+    CONSTRAINT "kullanici_riza_kaynak_ck" CHECK (("kaynak" = ANY (ARRAY['hesap'::"text", 'odeme'::"text"]))),
+    CONSTRAINT "kullanici_riza_metin_ck" CHECK ((("verildi_at" IS NULL) OR (("metin_surumu" IS NOT NULL) AND ("metin_hash" IS NOT NULL)))),
+    CONSTRAINT "kullanici_riza_olay_ck" CHECK (("num_nonnulls"("verildi_at", "geri_alindi_at") = 1)),
+    CONSTRAINT "kullanici_riza_surum_ck" CHECK ((("metin_surumu" IS NULL) OR (("char_length"("metin_surumu") >= 1) AND ("char_length"("metin_surumu") <= 60)))),
+    CONSTRAINT "kullanici_riza_tur_ck" CHECK (("tur" = 'sepet_hatirlatma'::"text"))
+);
+
+
+ALTER TABLE "public"."kullanici_riza" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."kullanici_riza" IS 'Hesabım iletişim izni (açık rıza) KANIT defteri, yalnız-ekleme: satır güncellenmez/silinmez; geri çekme geri_alindi_at dolu yeni satırdır; güncel durum = (user_id, tenant_id, tur) için en büyük id. İstemci rolleri tabloya doğrudan erişemez; yazım yalnız riza_ver/riza_geri_al, okuma riza_durumum (DEFINER, auth.uid()). ALT-399.';
+
+
+
+COMMENT ON COLUMN "public"."kullanici_riza"."user_id" IS 'Rızayı veren oturumun kullanıcısı (auth.uid()); FK yok (migration başlığı madde 8, KVKK açık kalem).';
+
+
+
+COMMENT ON COLUMN "public"."kullanici_riza"."metin_surumu" IS 'Gösterilen rıza metninin sürümü (sunucu katmanı sabiti); rıza veren satırda zorunlu.';
+
+
+
+COMMENT ON COLUMN "public"."kullanici_riza"."metin_hash" IS 'Gösterilen rıza metninin SHA-256 özeti (onaltılık, 64 karakter); rıza veren satırda zorunlu.';
+
+
+
+ALTER TABLE "public"."kullanici_riza" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME "public"."kullanici_riza_id_seq"
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
 
 
 
@@ -9537,7 +10631,7 @@ CREATE TABLE IF NOT EXISTS "public"."quote_email_events" (
     "error" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "event" "text" DEFAULT 'request_created'::"text" NOT NULL,
-    CONSTRAINT "quote_email_events_event_check" CHECK (("event" = ANY (ARRAY['request_created'::"text", 'quote_published'::"text"]))),
+    CONSTRAINT "quote_email_events_event_check" CHECK (("event" = ANY (ARRAY['request_created'::"text", 'quote_published'::"text", 'accept_code_sent'::"text", 'accept_recorded'::"text", 'accept_request_recorded'::"text"]))),
     CONSTRAINT "quote_email_events_status_check" CHECK (("status" = ANY (ARRAY['sent'::"text", 'failed'::"text", 'mismatch'::"text"])))
 );
 
@@ -9714,6 +10808,11 @@ CREATE TABLE IF NOT EXISTS "public"."satis_talep" (
     "bildirim_durumu" "text" DEFAULT 'beklemede'::"text" NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "kullanici_id" "uuid",
+    "pazarlama_izni" boolean DEFAULT false NOT NULL,
+    "pazarlama_izni_at" timestamp with time zone,
+    "pazarlama_izni_metin_surumu" "text",
+    "pazarlama_izni_dil" "text",
+    "pazarlama_izni_geri_alindi_at" timestamp with time zone,
     CONSTRAINT "satis_talep_a_urun_ck" CHECK ((("yol" IS DISTINCT FROM 'a'::"text") OR (("jsonb_array_length"("urunler") >= 1) AND ("jsonb_array_length"("urunler") <= 50)))),
     CONSTRAINT "satis_talep_ad_dolu_ck" CHECK (("btrim"("ad") <> ''::"text")),
     CONSTRAINT "satis_talep_b_ihtiyac_ck" CHECK ((("yol" IS DISTINCT FROM 'b'::"text") OR (("ihtiyac" IS NOT NULL) AND ("btrim"("ihtiyac") <> ''::"text")))),
@@ -9724,6 +10823,9 @@ CREATE TABLE IF NOT EXISTS "public"."satis_talep" (
     CONSTRAINT "satis_talep_kanal_kume_ck" CHECK ((("donus_kanallari" <@ ARRAY['eposta'::"text", 'telefon'::"text", 'whatsapp'::"text"]) AND ("cardinality"("donus_kanallari") <= 3))),
     CONSTRAINT "satis_talep_kanal_tel_ck" CHECK (((NOT ("donus_kanallari" && ARRAY['telefon'::"text", 'whatsapp'::"text"])) OR (("telefon" IS NOT NULL) AND ("btrim"("telefon") <> ''::"text")))),
     CONSTRAINT "satis_talep_kaynak_ck" CHECK (("kaynak" = ANY (ARRAY['site'::"text", 'eposta'::"text", 'telefon'::"text", 'whatsapp'::"text", 'fuar'::"text"]))),
+    CONSTRAINT "satis_talep_pazarlama_izni_dil_ck" CHECK ((("pazarlama_izni_dil" IS NULL) OR ("pazarlama_izni_dil" = ANY (ARRAY['tr'::"text", 'en'::"text"])))),
+    CONSTRAINT "satis_talep_pazarlama_izni_kanit_ck" CHECK ((("pazarlama_izni" AND ("pazarlama_izni_at" IS NOT NULL) AND ("pazarlama_izni_metin_surumu" IS NOT NULL) AND ("pazarlama_izni_dil" IS NOT NULL) AND ("pazarlama_izni_geri_alindi_at" IS NULL)) OR ((NOT "pazarlama_izni") AND ("pazarlama_izni_at" IS NOT NULL) AND ("pazarlama_izni_metin_surumu" IS NOT NULL) AND ("pazarlama_izni_dil" IS NOT NULL) AND ("pazarlama_izni_geri_alindi_at" IS NOT NULL) AND ("pazarlama_izni_geri_alindi_at" >= "pazarlama_izni_at")) OR ((NOT "pazarlama_izni") AND ("pazarlama_izni_at" IS NULL) AND ("pazarlama_izni_metin_surumu" IS NULL) AND ("pazarlama_izni_dil" IS NULL) AND ("pazarlama_izni_geri_alindi_at" IS NULL)))),
+    CONSTRAINT "satis_talep_pazarlama_izni_surum_ck" CHECK ((("pazarlama_izni_metin_surumu" IS NULL) OR ("pazarlama_izni_metin_surumu" ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'::"text"))),
     CONSTRAINT "satis_talep_red_durum_ck" CHECK ((("durum" = 'reddedildi'::"text") = ("red_nedeni" IS NOT NULL))),
     CONSTRAINT "satis_talep_red_nedeni_ck" CHECK ((("red_nedeni" IS NULL) OR ("red_nedeni" = ANY (ARRAY['stok-yok'::"text", 'kapsam-disi'::"text", 'fiyat'::"text", 'mukerrer'::"text", 'cevap-yok'::"text", 'diger'::"text"])))),
     CONSTRAINT "satis_talep_saklama_ck" CHECK ((("saklama_bitis" > "kvkk_onay_zamani") AND ("saklama_bitis" <= ("kvkk_onay_zamani" + '10 years'::interval)))),
@@ -9754,6 +10856,89 @@ COMMENT ON COLUMN "public"."satis_talep"."kvkk_onay_zamani" IS 'Aydınlatma onay
 
 
 COMMENT ON COLUMN "public"."satis_talep"."kullanici_id" IS 'Talebi gönderen oturumun kullanıcısı (auth.uid()); anonim ve geçmiş kayıtlar NULL. Yazan uç kullanıcıyı JWT''den almalıdır, istek gövdesinden DEĞİL. FK yok (migration başlığındaki gerekçe). Müşteri okuması yalnız hesap_taleplerim(); teklif alanında gör yetkisi olan panel kullanıcısı tabloyu kendi politikasıyla okur. ALT-398.';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep"."pazarlama_izni" IS 'Pazarlama iletişimi izni; varsayılan false. Yazım yalnız uç (service_role). İzin kanıtı talep satırıyla birlikte saklanır ve silinir. STS-81.';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep"."pazarlama_izni_at" IS 'İznin verildiği an; izin verilmişse (sonradan geri alınmış olsa da) dolu, hiç verilmemişse null. Yazım yalnız uç. STS-81.';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep"."pazarlama_izni_metin_surumu" IS 'Onaylanan izin metninin sürümü (YYYY-MM-DD); izin verilmişse (geri alınmış olsa da) dolu, hiç verilmemişse null. Yazım yalnız uç. STS-81.';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep"."pazarlama_izni_dil" IS 'İzin metninin gösterildiği dil (tr ya da en); izin verilmişse (geri alınmış olsa da) dolu, hiç verilmemişse null. Yazım yalnız uç. STS-81.';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep"."pazarlama_izni_geri_alindi_at" IS 'İznin geri alındığı an; yalnız izin false iken dolu; verilme zamanı, sürüm ve dil geri alınmış kayıtta da kalır. Yazım yalnız uç. STS-81.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."satis_talep_imha_gunlugu" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "kosum_id" "uuid" NOT NULL,
+    "tenant_id" "uuid" NOT NULL,
+    "kosum_zamani" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "silinen" integer DEFAULT 0 NOT NULL,
+    "kalan" integer DEFAULT 0 NOT NULL,
+    "parti_sayisi" integer DEFAULT 0 NOT NULL,
+    CONSTRAINT "satis_talep_imha_gunlugu_sayilar_ck" CHECK ((("silinen" >= 0) AND ("kalan" >= 0) AND ("parti_sayisi" >= 0)))
+);
+
+
+ALTER TABLE "public"."satis_talep_imha_gunlugu" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."satis_talep_imha_gunlugu" IS 'satis_talep imha koşumlarının kiracı başına özeti (STS-48). KİŞİSEL VERİ İÇERMEZ: yalnız sayılar. Yazım yalnız satis_talep_imha (DEFINER); service_role yalnız okur; okuma kendi kiracısının talep yöneticisi (erp_yetki_alan_k teklif/gor). kalan>0: koşum süresi geçen satırı bitiremedi (ertesi koşuma kalır). Her koşum her kiracıya satır yazar: son kayıt 36 saatten eskiyse imha çalışmıyor demektir. Saklama/temizlik yok (kiracı başına yılda 365 satır).';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep_imha_gunlugu"."kosum_id" IS 'Bir imha koşumunun kimliği; koşumun tüm partileri aynı satırı toplar.';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep_imha_gunlugu"."silinen" IS 'Bu koşumda bu kiracıdan silinen satır sayısı.';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep_imha_gunlugu"."kalan" IS 'Koşum bittiğinde bu kiracıda süresi geçmiş ama silinmemiş satır sayısı (azami parti dolduysa ya da satır kilitliyse > 0).';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep_imha_gunlugu"."parti_sayisi" IS 'Bu kiracıdan en az bir satır silinen parti sayısı.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."satis_talep_silme_gunlugu" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "tenant_id" "uuid" NOT NULL,
+    "zaman" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "silinen" integer DEFAULT 0 NOT NULL,
+    "eslesme_turu" "text" NOT NULL,
+    "basvuru_id" "uuid",
+    "yapan" "uuid",
+    CONSTRAINT "satis_talep_silme_gunlugu_sayi_ck" CHECK (("silinen" >= 0)),
+    CONSTRAINT "satis_talep_silme_gunlugu_tur_ck" CHECK (("eslesme_turu" = ANY (ARRAY['eposta'::"text", 'telefon'::"text", 'ikisi'::"text"])))
+);
+
+
+ALTER TABLE "public"."satis_talep_silme_gunlugu" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."satis_talep_silme_gunlugu" IS 'satis_talep yönetici silmelerinin izi (STS-48): kiracı, zaman, silinen sayı, eşleşme türü, başvuru kimliği (data_subject_requests), yapan (yönetici kullanıcı kimliği). KİŞİSEL VERİ ve serbest metin İÇERMEZ (silinen kişi tutulmaz). Yalnız en az bir satır silindiğinde yazılır. Yazım yalnız satis_talep_sil_iletisim (DEFINER, silme kipi); service_role yalnız okur; okuma kendi kiracısının talep yöneticisi.';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep_silme_gunlugu"."basvuru_id" IS 'KVKK başvurusunun kimliği (data_subject_requests.id); yabancı anahtar DEĞİL (başvuru silinse iz kalır). Null olabilir.';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep_silme_gunlugu"."yapan" IS 'Silmeyi yapan yöneticinin kullanıcı kimliği; service_role çağrısında auth.uid() NULL olduğundan çağıran parametre olarak verir. Null olabilir.';
 
 
 
@@ -9918,6 +11103,108 @@ COMMENT ON TABLE "public"."suppliers" IS 'Tedarikci kartlari (purchasing-standar
 
 
 
+CREATE TABLE IF NOT EXISTS "public"."teklif_kabul_belirteci" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "tenant_id" "uuid" NOT NULL,
+    "quote_id" "uuid" NOT NULL,
+    "revision_no" integer NOT NULL,
+    "belirtec_ozeti" "text" NOT NULL,
+    "son_kullanma" timestamp with time zone NOT NULL,
+    "olusturuldu" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "gonderim_sayisi" integer DEFAULT 0 NOT NULL,
+    "son_gonderim" timestamp with time zone,
+    "yanlis_deneme" integer DEFAULT 0 NOT NULL,
+    "yenileme_sayisi" integer DEFAULT 0 NOT NULL,
+    "iptal_at" timestamp with time zone,
+    "iptal_neden" "text",
+    CONSTRAINT "teklif_kabul_belirteci_belirtec_ozeti_check" CHECK (("belirtec_ozeti" ~ '^[0-9a-f]{64}$'::"text")),
+    CONSTRAINT "teklif_kabul_belirteci_gonderim_sayisi_check" CHECK (("gonderim_sayisi" >= 0)),
+    CONSTRAINT "teklif_kabul_belirteci_iptal_ck" CHECK ((("iptal_at" IS NULL) = ("iptal_neden" IS NULL))),
+    CONSTRAINT "teklif_kabul_belirteci_iptal_neden_check" CHECK ((("iptal_neden" IS NULL) OR ("iptal_neden" = ANY (ARRAY['yenilendi'::"text", 'deneme_siniri'::"text", 'kullanildi'::"text", 'teklif_degisti'::"text"])))),
+    CONSTRAINT "teklif_kabul_belirteci_revision_no_check" CHECK (("revision_no" >= 1)),
+    CONSTRAINT "teklif_kabul_belirteci_yanlis_deneme_check" CHECK (("yanlis_deneme" >= 0)),
+    CONSTRAINT "teklif_kabul_belirteci_yenileme_sayisi_check" CHECK (("yenileme_sayisi" >= 0))
+);
+
+
+ALTER TABLE "public"."teklif_kabul_belirteci" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."teklif_kabul_belirteci" IS 'STS-61: hesapsız kabul bağlantı belirteci (yalnız HMAC özeti). Yalnız teklif_kabul_* DEFINER fonksiyonları yazar; istemci rollerinin yetkisi yok. Sayaçlar (teklif, revizyon) boyunca yeni belirtece DEVREDİLİR.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."teklif_kabul_kaniti" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "tenant_id" "uuid" NOT NULL,
+    "quote_id" "uuid" NOT NULL,
+    "revision_no" integer NOT NULL,
+    "eylem" "text" NOT NULL,
+    "belirtec_id" "uuid" NOT NULL,
+    "sunucu_damgasi" timestamp with time zone DEFAULT "clock_timestamp"() NOT NULL,
+    "istek_ip" "inet",
+    "kod_ozeti" "text" NOT NULL,
+    "kod_kanali" "text" NOT NULL,
+    "gonderilen_adres" "text",
+    "ad" "text",
+    "unvan" "text",
+    "metin" "text",
+    "onaylar" "jsonb",
+    "beyan_surumu" "text",
+    "beyan_ozeti" "text",
+    "kalem_ozeti" "text" NOT NULL,
+    "toplam_kdv_haric" numeric(12,2) NOT NULL,
+    "para_birimi" "text" NOT NULL,
+    "buyer_kind" "text",
+    "teyit_gerekli" boolean DEFAULT false NOT NULL,
+    "maske_at" timestamp with time zone,
+    CONSTRAINT "teklif_kabul_kaniti_beyan_ozeti_check" CHECK ((("beyan_ozeti" IS NULL) OR ("beyan_ozeti" ~ '^[0-9a-f]{64}$'::"text"))),
+    CONSTRAINT "teklif_kabul_kaniti_beyan_surumu_check" CHECK ((("beyan_surumu" IS NULL) OR (("char_length"("beyan_surumu") >= 1) AND ("char_length"("beyan_surumu") <= 64)))),
+    CONSTRAINT "teklif_kabul_kaniti_buyer_kind_check" CHECK ((("buyer_kind" IS NULL) OR ("buyer_kind" = ANY (ARRAY['tuketici'::"text", 'ticari'::"text"])))),
+    CONSTRAINT "teklif_kabul_kaniti_eylem_check" CHECK (("eylem" = ANY (ARRAY['kabul'::"text", 'ret'::"text", 'istek'::"text"]))),
+    CONSTRAINT "teklif_kabul_kaniti_kabul_ck" CHECK ((("eylem" <> 'kabul'::"text") OR (("buyer_kind" IS NOT NULL) AND ("onaylar" IS NOT NULL) AND ("beyan_surumu" IS NOT NULL) AND ("beyan_ozeti" IS NOT NULL) AND (("maske_at" IS NOT NULL) OR (("ad" IS NOT NULL) AND ("btrim"("ad") <> ''::"text"))) AND (("buyer_kind" <> 'tuketici'::"text") OR COALESCE(((("onaylar" -> 'onBilgi'::"text") = 'true'::"jsonb") AND (("onaylar" -> 'mesafeli'::"text") = 'true'::"jsonb")), false))))),
+    CONSTRAINT "teklif_kabul_kaniti_kalem_ozeti_check" CHECK (("kalem_ozeti" ~ '^[0-9a-f]{64}$'::"text")),
+    CONSTRAINT "teklif_kabul_kaniti_kisisel_ck" CHECK ((("maske_at" IS NOT NULL) OR (("istek_ip" IS NOT NULL) AND ("gonderilen_adres" IS NOT NULL)))),
+    CONSTRAINT "teklif_kabul_kaniti_kod_kanali_check" CHECK (("kod_kanali" = ANY (ARRAY['eposta'::"text", 'sms'::"text"]))),
+    CONSTRAINT "teklif_kabul_kaniti_kod_ozeti_check" CHECK (("kod_ozeti" ~ '^[0-9a-f]{64}$'::"text")),
+    CONSTRAINT "teklif_kabul_kaniti_metin_check" CHECK ((("metin" IS NULL) OR ("char_length"("metin") <= 4000))),
+    CONSTRAINT "teklif_kabul_kaniti_onaylar_check" CHECK ((("onaylar" IS NULL) OR (("jsonb_typeof"("onaylar") = 'object'::"text") AND ("octet_length"(("onaylar")::"text") <= 2000)))),
+    CONSTRAINT "teklif_kabul_kaniti_para_birimi_check" CHECK (("para_birimi" ~ '^[A-Z]{3}$'::"text")),
+    CONSTRAINT "teklif_kabul_kaniti_revision_no_check" CHECK (("revision_no" >= 1))
+);
+
+
+ALTER TABLE "public"."teklif_kabul_kaniti" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."teklif_kabul_kaniti" IS 'STS-61: hesapsız kabul/ret/istek KANITI. Değişmez: UPDATE/DELETE/TRUNCATE reddedilir; tek istisna teklif_kabul_kaniti_maskele (kişisel alan maskesi). toplam_kdv_haric = KDV hariç toplam. Yazımı yalnız teklif_kabul_eylem_kaydet yapar.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."teklif_kabul_kod" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "tenant_id" "uuid" NOT NULL,
+    "belirtec_id" "uuid" NOT NULL,
+    "amac" "text" NOT NULL,
+    "kod_ozeti" "text" NOT NULL,
+    "kanal" "text" NOT NULL,
+    "gonderilen_adres" "text" NOT NULL,
+    "olusturuldu" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "son_kullanma" timestamp with time zone NOT NULL,
+    CONSTRAINT "teklif_kabul_kod_amac_check" CHECK (("amac" = ANY (ARRAY['kabul'::"text", 'ret'::"text", 'istek'::"text"]))),
+    CONSTRAINT "teklif_kabul_kod_gonderilen_adres_check" CHECK ((("char_length"("gonderilen_adres") >= 3) AND ("char_length"("gonderilen_adres") <= 320))),
+    CONSTRAINT "teklif_kabul_kod_kanal_check" CHECK (("kanal" = ANY (ARRAY['eposta'::"text", 'sms'::"text"]))),
+    CONSTRAINT "teklif_kabul_kod_kod_ozeti_check" CHECK (("kod_ozeti" ~ '^[0-9a-f]{64}$'::"text"))
+);
+
+
+ALTER TABLE "public"."teklif_kabul_kod" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."teklif_kabul_kod" IS 'STS-61: amaca bağlı tek kullanımlık kod özeti. Kullanılınca satır SİLİNİR (kanıt satırı kod özetini taşır); yeni kod aynı amacın eskisini değiştirir.';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."tenant_modules" (
     "tenant_id" "uuid" NOT NULL,
     "modul" "text" NOT NULL,
@@ -10043,9 +11330,9 @@ CREATE TABLE IF NOT EXISTS "public"."user_invoice_profiles" (
     "tax_office" "text",
     "first_name" "text",
     "last_name" "text",
-    "address_line" "text" NOT NULL,
-    "district" "text" NOT NULL,
-    "city" "text" NOT NULL,
+    "address_line" "text",
+    "district" "text",
+    "city" "text",
     "postal_code" "text",
     "country" "text" DEFAULT 'Turkey'::"text" NOT NULL,
     "is_default" boolean DEFAULT false NOT NULL,
@@ -10332,7 +11619,9 @@ CREATE TABLE IF NOT EXISTS "public"."venthub_quotes" (
     "cancel_reason" "text",
     "converted_order_id" "uuid",
     "published_email_sent_at" timestamp with time zone,
-    CONSTRAINT "venthub_quotes_accept_channel_check" CHECK ((("accept_channel" IS NULL) OR ("accept_channel" = ANY (ARRAY['site'::"text", 'email'::"text", 'phone'::"text"])))),
+    "buyer_kind" "text",
+    CONSTRAINT "venthub_quotes_accept_channel_check" CHECK ((("accept_channel" IS NULL) OR ("accept_channel" = ANY (ARRAY['site'::"text", 'email'::"text", 'phone'::"text", 'link_code'::"text"])))),
+    CONSTRAINT "venthub_quotes_buyer_kind_ck" CHECK ((("buyer_kind" IS NULL) OR ("buyer_kind" = ANY (ARRAY['tuketici'::"text", 'ticari'::"text"])))),
     CONSTRAINT "venthub_quotes_currency_check" CHECK ((("currency" IS NULL) OR ("currency" ~ '^[A-Z]{3}$'::"text"))),
     CONSTRAINT "venthub_quotes_source_check" CHECK (("source" = ANY (ARRAY['pdp'::"text", 'cart'::"text", 'project'::"text"]))),
     CONSTRAINT "venthub_quotes_status_check" CHECK (("status" = ANY (ARRAY['draft'::"text", 'requested'::"text", 'quoted'::"text", 'accepted'::"text", 'rejected'::"text", 'expired'::"text", 'cancelled'::"text", 'superseded'::"text", 'converted'::"text"])))
@@ -10351,6 +11640,10 @@ COMMENT ON COLUMN "public"."venthub_quotes"."request_email_sent_at" IS 'Teklif t
 
 
 COMMENT ON COLUMN "public"."venthub_quotes"."published_email_sent_at" IS 'REC-384: yayim e-postasinin GERCEKTEN gonderildigi an (Edge yazar). sent_at = yayim ani (cetvel §12).';
+
+
+
+COMMENT ON COLUMN "public"."venthub_quotes"."buyer_kind" IS 'STS-61: alıcı türü (tuketici/ticari). NULLABLE: şart yayıma DEĞİL hesapsız kabule konur (NULL ise kabul reddedilir); yayım şartı ayrı migration.';
 
 
 
@@ -10408,10 +11701,8 @@ CREATE OR REPLACE VIEW "public"."view_admin_orders" WITH ("security_invoker"='tr
     "o"."legal_consents",
     "o"."invoice_type",
     "o"."invoice_info",
-    "o"."payment_token",
     "o"."customer_phone",
     "o"."tracking_number",
-    "o"."payment_debug",
     "o"."coupon_code",
     "o"."coupon_discount",
     "o"."locale",
@@ -10426,7 +11717,11 @@ CREATE OR REPLACE VIEW "public"."view_admin_orders" WITH ("security_invoker"='tr
 ALTER VIEW "public"."view_admin_orders" OWNER TO "postgres";
 
 
-CREATE OR REPLACE VIEW "public"."view_admin_returns" WITH ("security_invoker"='true') AS
+COMMENT ON VIEW "public"."view_admin_orders" IS 'Admin siparis listesinin okuma yuzeyi. security_invoker=true: RLS cagirana gore uygulanir. payment_token ve payment_debug kolonlari bilerek YOK (authenticated icin okunamaz, ALT-419). Yazma yolu DEGIL.';
+
+
+
+CREATE OR REPLACE VIEW "public"."view_admin_returns" WITH ("security_invoker"='false', "security_barrier"='true') AS
  SELECT "r"."id",
     "r"."user_id",
     "r"."order_id",
@@ -10448,13 +11743,14 @@ CREATE OR REPLACE VIEW "public"."view_admin_returns" WITH ("security_invoker"='t
     "o"."total_amount",
     ((((((((COALESCE("r"."reason", ''::"text") || ' '::"text") || COALESCE("r"."description", ''::"text")) || ' '::"text") || COALESCE("o"."order_number", ''::"text")) || ' '::"text") || COALESCE("o"."customer_name", ''::"text")) || ' '::"text") || COALESCE("o"."customer_email", ''::"text")) AS "search_text"
    FROM ("public"."venthub_returns" "r"
-     LEFT JOIN "public"."venthub_orders" "o" ON (("o"."id" = "r"."order_id")));
+     LEFT JOIN "public"."venthub_orders" "o" ON ((("o"."id" = "r"."order_id") AND ("o"."tenant_id" = "r"."tenant_id"))))
+  WHERE (("r"."tenant_id" = "public"."jwt_tenant_id"()) AND ( SELECT "public"."is_admin_user"() AS "is_admin_user"));
 
 
 ALTER VIEW "public"."view_admin_returns" OWNER TO "postgres";
 
 
-COMMENT ON VIEW "public"."view_admin_returns" IS 'Admin iade listesinin okuma yuzeyi. security_invoker=true -- RLS cagirana gore uygulanir. Yazma yolu DEGIL: statu guncellemeleri public.venthub_returns uzerinde yapilir.';
+COMMENT ON VIEW "public"."view_admin_returns" IS 'Admin iade listesinin okuma yüzeyi. Sahibin yetkisiyle okur (security_invoker=false, RLS atlanır): kiracı süzgeci (jwt_tenant_id) ve is_admin_user() kapısı GÖRÜNÜMÜN İÇİNDEDİR, security_barrier=true. Yazma yolu DEĞİL: statü güncellemeleri public.venthub_returns üzerinde yapılır. ALT-409.';
 
 
 
@@ -11154,6 +12450,11 @@ ALTER TABLE ONLY "public"."katalog_ust_aile"
 
 
 
+ALTER TABLE ONLY "public"."kullanici_riza"
+    ADD CONSTRAINT "kullanici_riza_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."kullanici_rol"
     ADD CONSTRAINT "kullanici_rol_pkey" PRIMARY KEY ("tenant_id", "kullanici_id");
 
@@ -11388,8 +12689,23 @@ ALTER TABLE ONLY "public"."role_permissions"
 
 
 
+ALTER TABLE ONLY "public"."satis_talep_imha_gunlugu"
+    ADD CONSTRAINT "satis_talep_imha_gunlugu_kosum_kiraci_uq" UNIQUE ("kosum_id", "tenant_id");
+
+
+
+ALTER TABLE ONLY "public"."satis_talep_imha_gunlugu"
+    ADD CONSTRAINT "satis_talep_imha_gunlugu_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."satis_talep"
     ADD CONSTRAINT "satis_talep_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."satis_talep_silme_gunlugu"
+    ADD CONSTRAINT "satis_talep_silme_gunlugu_pkey" PRIMARY KEY ("id");
 
 
 
@@ -11440,6 +12756,31 @@ ALTER TABLE ONLY "public"."suppliers"
 
 ALTER TABLE ONLY "public"."suppliers"
     ADD CONSTRAINT "suppliers_tenant_name_uniq" UNIQUE ("tenant_id", "name");
+
+
+
+ALTER TABLE ONLY "public"."teklif_kabul_belirteci"
+    ADD CONSTRAINT "teklif_kabul_belirteci_bilesik_uq" UNIQUE ("id", "tenant_id", "quote_id", "revision_no");
+
+
+
+ALTER TABLE ONLY "public"."teklif_kabul_belirteci"
+    ADD CONSTRAINT "teklif_kabul_belirteci_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."teklif_kabul_kaniti"
+    ADD CONSTRAINT "teklif_kabul_kaniti_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."teklif_kabul_kod"
+    ADD CONSTRAINT "teklif_kabul_kod_amac_uq" UNIQUE ("belirtec_id", "amac");
+
+
+
+ALTER TABLE ONLY "public"."teklif_kabul_kod"
+    ADD CONSTRAINT "teklif_kabul_kod_pkey" PRIMARY KEY ("id");
 
 
 
@@ -11625,6 +12966,11 @@ ALTER TABLE ONLY "public"."venthub_quote_items"
 
 ALTER TABLE ONLY "public"."venthub_quotes"
     ADD CONSTRAINT "venthub_quotes_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."venthub_quotes"
+    ADD CONSTRAINT "venthub_quotes_tenant_id_id_uq" UNIQUE ("tenant_id", "id");
 
 
 
@@ -12009,6 +13355,18 @@ CREATE INDEX "idx_site_settings_updated_by" ON "public"."site_settings" USING "b
 
 
 
+CREATE INDEX "idx_teklif_kabul_belirteci_teklif" ON "public"."teklif_kabul_belirteci" USING "btree" ("tenant_id", "quote_id");
+
+
+
+CREATE INDEX "idx_teklif_kabul_kaniti_belirtec" ON "public"."teklif_kabul_kaniti" USING "btree" ("belirtec_id");
+
+
+
+CREATE INDEX "idx_teklif_kabul_kaniti_teklif" ON "public"."teklif_kabul_kaniti" USING "btree" ("tenant_id", "quote_id");
+
+
+
 CREATE INDEX "idx_user_addresses_tenant_id" ON "public"."user_addresses" USING "btree" ("tenant_id");
 
 
@@ -12245,6 +13603,10 @@ CREATE INDEX "katalog_ust_aile_marka_idx" ON "public"."katalog_ust_aile" USING "
 
 
 
+CREATE INDEX "kullanici_riza_kullanici_tur_idx" ON "public"."kullanici_riza" USING "btree" ("user_id", "tur", "id" DESC);
+
+
+
 CREATE INDEX "kullanici_rol_kullanici_idx" ON "public"."kullanici_rol" USING "btree" ("kullanici_id");
 
 
@@ -12417,11 +13779,23 @@ CREATE INDEX "returns_webhook_events_return_id_idx" ON "public"."returns_webhook
 
 
 
+CREATE INDEX "satis_talep_imha_gunlugu_kiraci_zaman_idx" ON "public"."satis_talep_imha_gunlugu" USING "btree" ("tenant_id", "kosum_zamani" DESC);
+
+
+
 CREATE INDEX "satis_talep_kiraci_zaman_idx" ON "public"."satis_talep" USING "btree" ("tenant_id", "created_at" DESC);
 
 
 
 CREATE INDEX "satis_talep_kullanici_zaman_idx" ON "public"."satis_talep" USING "btree" ("kullanici_id", "created_at" DESC) WHERE ("kullanici_id" IS NOT NULL);
+
+
+
+CREATE INDEX "satis_talep_saklama_bitis_idx" ON "public"."satis_talep" USING "btree" ("saklama_bitis");
+
+
+
+CREATE INDEX "satis_talep_silme_gunlugu_kiraci_zaman_idx" ON "public"."satis_talep_silme_gunlugu" USING "btree" ("tenant_id", "zaman" DESC);
 
 
 
@@ -12442,6 +13816,18 @@ CREATE UNIQUE INDEX "uq_order_email_events_sent_once" ON "public"."order_email_e
 
 
 CREATE UNIQUE INDEX "uq_products_slug_lower" ON "public"."products" USING "btree" ("lower"("slug"));
+
+
+
+CREATE UNIQUE INDEX "uq_teklif_kabul_belirteci_aktif" ON "public"."teklif_kabul_belirteci" USING "btree" ("quote_id", "revision_no") WHERE ("iptal_at" IS NULL);
+
+
+
+CREATE UNIQUE INDEX "uq_teklif_kabul_belirteci_ozet" ON "public"."teklif_kabul_belirteci" USING "btree" ("belirtec_ozeti");
+
+
+
+CREATE UNIQUE INDEX "uq_teklif_kabul_kaniti_karar" ON "public"."teklif_kabul_kaniti" USING "btree" ("quote_id", "revision_no") WHERE ("eylem" = ANY (ARRAY['kabul'::"text", 'ret'::"text"]));
 
 
 
@@ -13357,6 +14743,14 @@ CREATE OR REPLACE TRIGGER "trg_stamp_quote_published" BEFORE UPDATE ON "public".
 
 
 
+CREATE OR REPLACE TRIGGER "trg_teklif_kabul_kaniti_degismez" BEFORE DELETE OR UPDATE ON "public"."teklif_kabul_kaniti" FOR EACH ROW EXECUTE FUNCTION "public"."teklif_kabul_kaniti_degismez"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_teklif_kabul_kaniti_truncate" BEFORE TRUNCATE ON "public"."teklif_kabul_kaniti" FOR EACH STATEMENT EXECUTE FUNCTION "public"."teklif_kabul_kaniti_degismez"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_user_invoice_profiles_single_default" BEFORE INSERT OR UPDATE ON "public"."user_invoice_profiles" FOR EACH ROW EXECUTE FUNCTION "public"."user_invoice_profiles_ensure_single_default"();
 
 
@@ -14007,6 +15401,11 @@ ALTER TABLE ONLY "public"."katalog_ust_aile"
 
 
 
+ALTER TABLE ONLY "public"."kullanici_riza"
+    ADD CONSTRAINT "kullanici_riza_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id");
+
+
+
 ALTER TABLE ONLY "public"."kullanici_rol"
     ADD CONSTRAINT "kullanici_rol_kullanici_fk" FOREIGN KEY ("kullanici_id") REFERENCES "public"."user_profiles"("id") ON DELETE CASCADE;
 
@@ -14322,6 +15721,16 @@ ALTER TABLE ONLY "public"."role_permissions"
 
 
 
+ALTER TABLE ONLY "public"."satis_talep_imha_gunlugu"
+    ADD CONSTRAINT "satis_talep_imha_gunlugu_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."satis_talep_silme_gunlugu"
+    ADD CONSTRAINT "satis_talep_silme_gunlugu_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id") ON DELETE CASCADE;
+
+
+
 ALTER TABLE ONLY "public"."satis_talep"
     ADD CONSTRAINT "satis_talep_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id");
 
@@ -14359,6 +15768,26 @@ ALTER TABLE ONLY "public"."site_settings"
 
 ALTER TABLE ONLY "public"."suppliers"
     ADD CONSTRAINT "suppliers_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."teklif_kabul_belirteci"
+    ADD CONSTRAINT "teklif_kabul_belirteci_teklif_fk" FOREIGN KEY ("tenant_id", "quote_id") REFERENCES "public"."venthub_quotes"("tenant_id", "id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."teklif_kabul_kaniti"
+    ADD CONSTRAINT "teklif_kabul_kaniti_belirtec_fk" FOREIGN KEY ("belirtec_id", "tenant_id", "quote_id", "revision_no") REFERENCES "public"."teklif_kabul_belirteci"("id", "tenant_id", "quote_id", "revision_no") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."teklif_kabul_kaniti"
+    ADD CONSTRAINT "teklif_kabul_kaniti_teklif_fk" FOREIGN KEY ("tenant_id", "quote_id") REFERENCES "public"."venthub_quotes"("tenant_id", "id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."teklif_kabul_kod"
+    ADD CONSTRAINT "teklif_kabul_kod_belirtec_id_fkey" FOREIGN KEY ("belirtec_id") REFERENCES "public"."teklif_kabul_belirteci"("id") ON DELETE CASCADE;
 
 
 
@@ -14925,6 +16354,9 @@ CASE "alan"
     WHEN 'bildirim'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
     WHEN 'gorunum'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
     WHEN 'genel'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
+    WHEN 'firma'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
+    WHEN 'magaza'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
+    WHEN 'bayi'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
     ELSE false
 END)) WITH CHECK ((("tenant_id" = ( SELECT "public"."erp_kiracim"() AS "erp_kiracim")) AND
 CASE "alan"
@@ -14935,6 +16367,9 @@ CASE "alan"
     WHEN 'bildirim'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
     WHEN 'gorunum'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
     WHEN 'genel'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
+    WHEN 'firma'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
+    WHEN 'magaza'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
+    WHEN 'bayi'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
     ELSE false
 END));
 
@@ -14949,6 +16384,9 @@ CASE "alan"
     WHEN 'bildirim'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
     WHEN 'gorunum'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
     WHEN 'genel'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
+    WHEN 'firma'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
+    WHEN 'magaza'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
+    WHEN 'bayi'::"text" THEN ( SELECT "public"."erp_eylem_k"('firma_ayar'::"text") AS "erp_eylem_k")
     ELSE false
 END));
 
@@ -14963,6 +16401,9 @@ CASE "alan"
     WHEN 'bildirim'::"text" THEN ( SELECT "public"."erp_eylem_k"('gor'::"text") AS "erp_eylem_k")
     WHEN 'gorunum'::"text" THEN true
     WHEN 'genel'::"text" THEN true
+    WHEN 'firma'::"text" THEN ( SELECT "public"."erp_eylem_k"('gor'::"text") AS "erp_eylem_k")
+    WHEN 'magaza'::"text" THEN ( SELECT "public"."erp_eylem_k"('gor'::"text") AS "erp_eylem_k")
+    WHEN 'bayi'::"text" THEN ( SELECT "public"."erp_yetki_k"('cari'::"text", 'gor'::"text") AS "erp_yetki_k")
     ELSE false
 END));
 
@@ -15047,6 +16488,10 @@ CREATE POLICY "katalog_aile_okuma_yayinda" ON "public"."katalog_aile" FOR SELECT
 
 
 
+CREATE POLICY "katalog_aile_okuma_yonetici" ON "public"."katalog_aile" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
+
+
+
 ALTER TABLE "public"."katalog_aile_uygulama" ENABLE ROW LEVEL SECURITY;
 
 
@@ -15059,6 +16504,10 @@ CREATE POLICY "katalog_aile_uygulama_okuma_yayinda" ON "public"."katalog_aile_uy
 
 
 ALTER TABLE "public"."katalog_fiyat_listesi" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "katalog_fiyat_listesi_okuma_yonetici" ON "public"."katalog_fiyat_listesi" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
+
 
 
 ALTER TABLE "public"."katalog_kategori" ENABLE ROW LEVEL SECURITY;
@@ -15106,10 +16555,18 @@ CREATE POLICY "katalog_marka_okuma_yayinda" ON "public"."katalog_marka" FOR SELE
 
 
 
+CREATE POLICY "katalog_marka_okuma_yonetici" ON "public"."katalog_marka" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
+
+
+
 ALTER TABLE "public"."katalog_model" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."katalog_model_fiyat" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "katalog_model_fiyat_okuma_yonetici" ON "public"."katalog_model_fiyat" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
+
 
 
 ALTER TABLE "public"."katalog_model_gorsel" ENABLE ROW LEVEL SECURITY;
@@ -15118,6 +16575,10 @@ ALTER TABLE "public"."katalog_model_gorsel" ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "katalog_model_gorsel_okuma_yayinda" ON "public"."katalog_model_gorsel" FOR SELECT TO "anon", "authenticated" USING ((("tenant_id" = ( SELECT "public"."jwt_tenant_id"() AS "jwt_tenant_id")) AND ("durum" = 'yayinda'::"text") AND (EXISTS ( SELECT 1
    FROM "public"."katalog_model" "p"
   WHERE (("p"."tenant_id" = "katalog_model_gorsel"."tenant_id") AND ("p"."id" = "katalog_model_gorsel"."model_id") AND ("p"."durum" = 'yayinda'::"text"))))));
+
+
+
+CREATE POLICY "katalog_model_gorsel_okuma_yonetici" ON "public"."katalog_model_gorsel" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
 
 
 
@@ -15136,7 +16597,15 @@ CREATE POLICY "katalog_model_okuma_yayinda" ON "public"."katalog_model" FOR SELE
 
 
 
+CREATE POLICY "katalog_model_okuma_yonetici" ON "public"."katalog_model" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
+
+
+
 ALTER TABLE "public"."katalog_model_stok" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "katalog_model_stok_okuma_yonetici" ON "public"."katalog_model_stok" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
+
 
 
 ALTER TABLE "public"."katalog_ozellik" ENABLE ROW LEVEL SECURITY;
@@ -15151,6 +16620,10 @@ CREATE POLICY "katalog_ozellik_deger_okuma_yayinda" ON "public"."katalog_ozellik
 
 
 
+CREATE POLICY "katalog_ozellik_deger_okuma_yonetici" ON "public"."katalog_ozellik_deger" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
+
+
+
 ALTER TABLE "public"."katalog_ozellik_grup" ENABLE ROW LEVEL SECURITY;
 
 
@@ -15158,9 +16631,17 @@ CREATE POLICY "katalog_ozellik_grup_okuma_yayinda" ON "public"."katalog_ozellik_
 
 
 
+CREATE POLICY "katalog_ozellik_grup_okuma_yonetici" ON "public"."katalog_ozellik_grup" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
+
+
+
 CREATE POLICY "katalog_ozellik_okuma_yayinda" ON "public"."katalog_ozellik" FOR SELECT TO "anon", "authenticated" USING ((("tenant_id" = ( SELECT "public"."jwt_tenant_id"() AS "jwt_tenant_id")) AND ("durum" = 'yayinda'::"text") AND (EXISTS ( SELECT 1
    FROM "public"."katalog_ozellik_grup" "p"
   WHERE (("p"."tenant_id" = "katalog_ozellik"."tenant_id") AND ("p"."kod" = "katalog_ozellik"."grup") AND ("p"."durum" = 'yayinda'::"text"))))));
+
+
+
+CREATE POLICY "katalog_ozellik_okuma_yonetici" ON "public"."katalog_ozellik" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
 
 
 
@@ -15174,6 +16655,9 @@ CREATE POLICY "katalog_ust_aile_okuma_yayinda" ON "public"."katalog_ust_aile" FO
    FROM "public"."katalog_marka" "p"
   WHERE (("p"."tenant_id" = "katalog_ust_aile"."tenant_id") AND ("p"."id" = "katalog_ust_aile"."marka_id") AND ("p"."durum" = 'yayinda'::"text"))))));
 
+
+
+ALTER TABLE "public"."kullanici_riza" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."kullanici_rol" ENABLE ROW LEVEL SECURITY;
@@ -15714,6 +17198,44 @@ CREATE POLICY "role_permissions_okuma" ON "public"."role_permissions" FOR SELECT
 ALTER TABLE "public"."satis_talep" ENABLE ROW LEVEL SECURITY;
 
 
+ALTER TABLE "public"."satis_talep_imha_gunlugu" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "satis_talep_imha_gunlugu_yazma_yasak_ekle" ON "public"."satis_talep_imha_gunlugu" AS RESTRICTIVE FOR INSERT TO "anon", "authenticated" WITH CHECK (false);
+
+
+
+CREATE POLICY "satis_talep_imha_gunlugu_yazma_yasak_guncelle" ON "public"."satis_talep_imha_gunlugu" AS RESTRICTIVE FOR UPDATE TO "anon", "authenticated" USING (false) WITH CHECK (false);
+
+
+
+CREATE POLICY "satis_talep_imha_gunlugu_yazma_yasak_sil" ON "public"."satis_talep_imha_gunlugu" AS RESTRICTIVE FOR DELETE TO "anon", "authenticated" USING (false);
+
+
+
+CREATE POLICY "satis_talep_imha_gunlugu_yonetici_okur" ON "public"."satis_talep_imha_gunlugu" FOR SELECT TO "authenticated" USING ((("tenant_id" = ( SELECT "public"."erp_kiracim"() AS "erp_kiracim")) AND ( SELECT "public"."erp_yetki_alan_k"('teklif'::"text", 'gor'::"text") AS "erp_yetki_alan_k")));
+
+
+
+ALTER TABLE "public"."satis_talep_silme_gunlugu" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "satis_talep_silme_gunlugu_yazma_yasak_ekle" ON "public"."satis_talep_silme_gunlugu" AS RESTRICTIVE FOR INSERT TO "anon", "authenticated" WITH CHECK (false);
+
+
+
+CREATE POLICY "satis_talep_silme_gunlugu_yazma_yasak_guncelle" ON "public"."satis_talep_silme_gunlugu" AS RESTRICTIVE FOR UPDATE TO "anon", "authenticated" USING (false) WITH CHECK (false);
+
+
+
+CREATE POLICY "satis_talep_silme_gunlugu_yazma_yasak_sil" ON "public"."satis_talep_silme_gunlugu" AS RESTRICTIVE FOR DELETE TO "anon", "authenticated" USING (false);
+
+
+
+CREATE POLICY "satis_talep_silme_gunlugu_yonetici_okur" ON "public"."satis_talep_silme_gunlugu" FOR SELECT TO "authenticated" USING ((("tenant_id" = ( SELECT "public"."erp_kiracim"() AS "erp_kiracim")) AND ( SELECT "public"."erp_yetki_alan_k"('teklif'::"text", 'gor'::"text") AS "erp_yetki_alan_k")));
+
+
+
 CREATE POLICY "satis_talep_yazma_yasak_ekle" ON "public"."satis_talep" AS RESTRICTIVE FOR INSERT TO "anon", "authenticated" WITH CHECK (false);
 
 
@@ -15845,6 +17367,15 @@ CREATE POLICY "suppliers_admin_select" ON "public"."suppliers" FOR SELECT TO "au
 
 CREATE POLICY "suppliers_admin_update" ON "public"."suppliers" FOR UPDATE TO "authenticated" USING ((("tenant_id" = ( SELECT "public"."jwt_tenant_id"() AS "jwt_tenant_id")) AND ( SELECT "public"."is_admin_user"() AS "is_admin_user"))) WITH CHECK ((("tenant_id" = ( SELECT "public"."jwt_tenant_id"() AS "jwt_tenant_id")) AND ( SELECT "public"."is_admin_user"() AS "is_admin_user")));
 
+
+
+ALTER TABLE "public"."teklif_kabul_belirteci" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."teklif_kabul_kaniti" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."teklif_kabul_kod" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."tenant_modules" ENABLE ROW LEVEL SECURITY;
@@ -16028,6 +17559,10 @@ ALTER TABLE "public"."vitrin_ayari" ENABLE ROW LEVEL SECURITY;
 
 
 CREATE POLICY "vitrin_ayari_okuma_yayinda" ON "public"."vitrin_ayari" FOR SELECT TO "anon", "authenticated" USING ((("tenant_id" = ( SELECT "public"."jwt_tenant_id"() AS "jwt_tenant_id")) AND ("durum" = 'yayinda'::"text")));
+
+
+
+CREATE POLICY "vitrin_ayari_okuma_yonetici" ON "public"."vitrin_ayari" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
 
 
 
@@ -17117,8 +18652,8 @@ GRANT ALL ON FUNCTION "public"."jwt_tenant_id"() TO "anon";
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."products" TO "anon";
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."products" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."products" TO "anon";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."products" TO "authenticated";
 GRANT ALL ON TABLE "public"."products" TO "service_role";
 
 
@@ -17290,9 +18825,7 @@ GRANT ALL ON FUNCTION "public"."enforce_invoice_only_for_paid_order"() TO "servi
 
 
 
-GRANT ALL ON FUNCTION "public"."enforce_quote_status_transition"() TO "anon";
-GRANT ALL ON FUNCTION "public"."enforce_quote_status_transition"() TO "authenticated";
-GRANT ALL ON FUNCTION "public"."enforce_quote_status_transition"() TO "service_role";
+REVOKE ALL ON FUNCTION "public"."enforce_quote_status_transition"() FROM PUBLIC;
 
 
 
@@ -17375,8 +18908,154 @@ GRANT ALL ON FUNCTION "public"."erp_yetkilerim"() TO "authenticated";
 
 
 
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."venthub_orders" TO "authenticated";
+REVOKE ALL ON FUNCTION "public"."firma_ayar_bicim_gecerli"("p_alan" "text", "p_deger" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."firma_ayar_bicim_gecerli"("p_alan" "text", "p_deger" "jsonb") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."firma_ayar_bicim_gecerli"("p_alan" "text", "p_deger" "jsonb") TO "service_role";
+
+
+
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."venthub_orders" TO "authenticated";
 GRANT ALL ON TABLE "public"."venthub_orders" TO "service_role";
+
+
+
+GRANT SELECT("id") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("order_number") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("user_id") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("status") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("total_amount") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("shipping_method") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("shipping_address") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("billing_address") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("invoice_profile") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("payment_method") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("payment_status") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("conversation_id") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("shipping_carrier") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("shipping_tracking_number") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("shipped_at") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("delivered_at") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("created_at") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("updated_at") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("customer_name") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("customer_email") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("carrier") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("tracking_url") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("subtotal_snapshot") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("legal_consents") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("invoice_type") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("invoice_info") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("customer_phone") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("tracking_number") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("coupon_code") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("coupon_discount") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("locale") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("tenant_id") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("paid_at") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("paid_email_sent_at") ON TABLE "public"."venthub_orders" TO "authenticated";
+
+
+
+GRANT SELECT("currency") ON TABLE "public"."venthub_orders" TO "authenticated";
 
 
 
@@ -17549,6 +19228,18 @@ GRANT ALL ON FUNCTION "public"."katalog_onizle"("p_tenant_id" "uuid", "p_tablo" 
 
 
 
+REVOKE ALL ON FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text", "p_durum" "text", "p_kaynak" "text", "p_aile_id" "uuid", "p_fotosuz" boolean, "p_teklif_modu" boolean, "p_sirala" "text", "p_yon" "text", "p_sayfa" integer, "p_boyut" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text", "p_durum" "text", "p_kaynak" "text", "p_aile_id" "uuid", "p_fotosuz" boolean, "p_teklif_modu" boolean, "p_sirala" "text", "p_yon" "text", "p_sayfa" integer, "p_boyut" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text", "p_durum" "text", "p_kaynak" "text", "p_aile_id" "uuid", "p_fotosuz" boolean, "p_teklif_modu" boolean, "p_sirala" "text", "p_yon" "text", "p_sayfa" integer, "p_boyut" integer) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."katalog_panel_model_oku"("p_tenant" "uuid", "p_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."katalog_panel_model_oku"("p_tenant" "uuid", "p_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."katalog_panel_model_oku"("p_tenant" "uuid", "p_id" "uuid") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."katalog_satir_dogrula"("p_tablo" "text", "p_satir" "jsonb", "p_eski" "jsonb") FROM PUBLIC;
 
 
@@ -17618,6 +19309,12 @@ GRANT ALL ON FUNCTION "public"."notify_quote_request_created"() TO "service_role
 
 
 
+REVOKE ALL ON FUNCTION "public"."panel_yonetici_kiracisi"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."panel_yonetici_kiracisi"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."panel_yonetici_kiracisi"() TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."process_goods_receipt"("p_po_id" "uuid", "p_document_no" "text", "p_lines" "jsonb", "p_note" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."process_goods_receipt"("p_po_id" "uuid", "p_document_no" "text", "p_lines" "jsonb", "p_note" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."process_goods_receipt"("p_po_id" "uuid", "p_document_no" "text", "p_lines" "jsonb", "p_note" "text") TO "service_role";
@@ -17666,10 +19363,38 @@ GRANT ALL ON FUNCTION "public"."reverse_inventory_batch"("p_batch_id" "uuid", "p
 
 
 
+REVOKE ALL ON FUNCTION "public"."riza_durumum"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."riza_durumum"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."riza_durumum"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."riza_geri_al"("p_tur" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."riza_geri_al"("p_tur" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."riza_geri_al"("p_tur" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."riza_ver"("p_tur" "text", "p_metin_surumu" "text", "p_metin_hash" "text", "p_kaynak" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."riza_ver"("p_tur" "text", "p_metin_surumu" "text", "p_metin_hash" "text", "p_kaynak" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."riza_ver"("p_tur" "text", "p_metin_surumu" "text", "p_metin_hash" "text", "p_kaynak" "text") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."satis_kipi_oku"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."satis_kipi_oku"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."satis_kipi_oku"() TO "anon";
 GRANT ALL ON FUNCTION "public"."satis_kipi_oku"() TO "authenticated";
+
+
+
+REVOKE ALL ON FUNCTION "public"."satis_talep_imha"("p_parti" integer, "p_azami_parti" integer, "p_butce_sn" numeric) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."satis_talep_imha"("p_parti" integer, "p_azami_parti" integer, "p_butce_sn" numeric) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."satis_talep_sil_iletisim"("p_tenant_id" "uuid", "p_eposta" "text", "p_telefon" "text", "p_silme" boolean, "p_beklenen" integer, "p_basvuru_id" "uuid", "p_yapan" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."satis_talep_sil_iletisim"("p_tenant_id" "uuid", "p_eposta" "text", "p_telefon" "text", "p_silme" boolean, "p_beklenen" integer, "p_basvuru_id" "uuid", "p_yapan" "uuid") TO "service_role";
 
 
 
@@ -17719,6 +19444,42 @@ REVOKE ALL ON FUNCTION "public"."submit_contact_message"("p_name" "text", "p_mes
 GRANT ALL ON FUNCTION "public"."submit_contact_message"("p_name" "text", "p_message" "text", "p_email" "text", "p_phone" "text", "p_company" "text", "p_city" "text", "p_application_area" "text", "p_subject" "text", "p_consent" boolean) TO "anon";
 GRANT ALL ON FUNCTION "public"."submit_contact_message"("p_name" "text", "p_message" "text", "p_email" "text", "p_phone" "text", "p_company" "text", "p_city" "text", "p_application_area" "text", "p_subject" "text", "p_consent" boolean) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."submit_contact_message"("p_name" "text", "p_message" "text", "p_email" "text", "p_phone" "text", "p_company" "text", "p_city" "text", "p_application_area" "text", "p_subject" "text", "p_consent" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."teklif_kabul_belirtec_ver"("p_tenant_id" "uuid", "p_quote_id" "uuid", "p_belirtec_ozeti" "text", "p_son_kullanma" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."teklif_kabul_belirtec_ver"("p_tenant_id" "uuid", "p_quote_id" "uuid", "p_belirtec_ozeti" "text", "p_son_kullanma" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."teklif_kabul_eylem_kaydet"("p_tenant_id" "uuid", "p_eylem" "text", "p_belirtec_ozeti" "text", "p_kod_ozeti" "text", "p_istek_ip" "inet", "p_gorulen_revizyon" integer, "p_gorulen_toplam" numeric, "p_ad" "text", "p_unvan" "text", "p_onaylar" "jsonb", "p_beyan_surumu" "text", "p_beyan_ozeti" "text", "p_metin" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."teklif_kabul_eylem_kaydet"("p_tenant_id" "uuid", "p_eylem" "text", "p_belirtec_ozeti" "text", "p_kod_ozeti" "text", "p_istek_ip" "inet", "p_gorulen_revizyon" integer, "p_gorulen_toplam" numeric, "p_ad" "text", "p_unvan" "text", "p_onaylar" "jsonb", "p_beyan_surumu" "text", "p_beyan_ozeti" "text", "p_metin" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."teklif_kabul_kaniti_degismez"() FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."teklif_kabul_kaniti_maskele"("p_tenant_id" "uuid", "p_quote_id" "uuid", "p_neden" "text", "p_aktor" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."teklif_kabul_kaniti_maskele"("p_tenant_id" "uuid", "p_quote_id" "uuid", "p_neden" "text", "p_aktor" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."teklif_kabul_kod_kontrol"("p_belirtec_id" "uuid", "p_amac" "text", "p_kod_ozeti" "text") FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."teklif_kabul_kod_ver"("p_tenant_id" "uuid", "p_belirtec_ozeti" "text", "p_amac" "text", "p_kod_ozeti" "text", "p_kanal" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."teklif_kabul_kod_ver"("p_tenant_id" "uuid", "p_belirtec_ozeti" "text", "p_amac" "text", "p_kod_ozeti" "text", "p_kanal" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."teklif_kabul_sinir"("p_ad" "text") FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."teklif_suresi_doldu"("p_valid_until" timestamp with time zone) FROM PUBLIC;
 
 
 
@@ -17848,8 +19609,8 @@ GRANT ALL ON TABLE "public"."_migration_ledger" TO "service_role";
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."admin_audit_log" TO "anon";
-GRANT ALL ON TABLE "public"."admin_audit_log" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."admin_audit_log" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."admin_audit_log" TO "authenticated";
 GRANT ALL ON TABLE "public"."admin_audit_log" TO "service_role";
 
 
@@ -18070,14 +19831,14 @@ GRANT INSERT("birincil"),UPDATE("birincil") ON TABLE "public"."cari_yetkili" TO 
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."cart_items" TO "anon";
-GRANT ALL ON TABLE "public"."cart_items" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."cart_items" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."cart_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."cart_items" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."categories" TO "anon";
-GRANT ALL ON TABLE "public"."categories" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."categories" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."categories" TO "authenticated";
 GRANT ALL ON TABLE "public"."categories" TO "service_role";
 
 
@@ -18097,8 +19858,8 @@ GRANT SELECT ON TABLE "public"."contact_messages" TO "authenticated";
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."coupons" TO "anon";
-GRANT ALL ON TABLE "public"."coupons" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."coupons" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."coupons" TO "authenticated";
 GRANT ALL ON TABLE "public"."coupons" TO "service_role";
 
 
@@ -18109,7 +19870,7 @@ GRANT ALL ON TABLE "public"."currency_rates" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."data_subject_requests" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."data_subject_requests" TO "authenticated";
 GRANT ALL ON TABLE "public"."data_subject_requests" TO "service_role";
 
 
@@ -18130,8 +19891,8 @@ GRANT ALL ON TABLE "public"."erp_sayac" TO "service_role";
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."error_groups" TO "anon";
-GRANT ALL ON TABLE "public"."error_groups" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."error_groups" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."error_groups" TO "authenticated";
 GRANT ALL ON TABLE "public"."error_groups" TO "service_role";
 
 
@@ -18153,8 +19914,8 @@ GRANT INSERT("deger"),UPDATE("deger") ON TABLE "public"."firma_ayar" TO "authent
 
 
 
-GRANT ALL ON TABLE "public"."goods_receipts" TO "anon";
-GRANT ALL ON TABLE "public"."goods_receipts" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."goods_receipts" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."goods_receipts" TO "authenticated";
 GRANT ALL ON TABLE "public"."goods_receipts" TO "service_role";
 
 
@@ -18396,8 +20157,8 @@ GRANT ALL ON TABLE "public"."inventory_movements" TO "service_role";
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."inventory_settings" TO "anon";
-GRANT ALL ON TABLE "public"."inventory_settings" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."inventory_settings" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."inventory_settings" TO "authenticated";
 GRANT ALL ON TABLE "public"."inventory_settings" TO "service_role";
 
 
@@ -18581,6 +20342,50 @@ GRANT SELECT("updated_at") ON TABLE "public"."katalog_aile_uygulama" TO "authent
 
 
 GRANT ALL ON TABLE "public"."katalog_fiyat_listesi" TO "service_role";
+
+
+
+GRANT SELECT("id") ON TABLE "public"."katalog_fiyat_listesi" TO "authenticated";
+
+
+
+GRANT SELECT("tenant_id") ON TABLE "public"."katalog_fiyat_listesi" TO "authenticated";
+
+
+
+GRANT SELECT("kod") ON TABLE "public"."katalog_fiyat_listesi" TO "authenticated";
+
+
+
+GRANT SELECT("segment") ON TABLE "public"."katalog_fiyat_listesi" TO "authenticated";
+
+
+
+GRANT SELECT("para_birimi") ON TABLE "public"."katalog_fiyat_listesi" TO "authenticated";
+
+
+
+GRANT SELECT("gecerli_bas") ON TABLE "public"."katalog_fiyat_listesi" TO "authenticated";
+
+
+
+GRANT SELECT("gecerli_bit") ON TABLE "public"."katalog_fiyat_listesi" TO "authenticated";
+
+
+
+GRANT SELECT("aktif") ON TABLE "public"."katalog_fiyat_listesi" TO "authenticated";
+
+
+
+GRANT SELECT("durum") ON TABLE "public"."katalog_fiyat_listesi" TO "authenticated";
+
+
+
+GRANT SELECT("created_at") ON TABLE "public"."katalog_fiyat_listesi" TO "authenticated";
+
+
+
+GRANT SELECT("updated_at") ON TABLE "public"."katalog_fiyat_listesi" TO "authenticated";
 
 
 
@@ -19043,7 +20848,68 @@ GRANT SELECT("isi_egrisi") ON TABLE "public"."katalog_model" TO "authenticated";
 
 
 
+GRANT SELECT("sira") ON TABLE "public"."katalog_model" TO "anon";
+GRANT SELECT("sira") ON TABLE "public"."katalog_model" TO "authenticated";
+
+
+
 GRANT ALL ON TABLE "public"."katalog_model_fiyat" TO "service_role";
+
+
+
+GRANT SELECT("id") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("tenant_id") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("model_id") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("liste_id") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("para_birimi") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("net") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("kdv_orani") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("brut") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("gecerli_bas") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("gecerli_bit") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("turetilmis") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("durum") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("created_at") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
+
+
+
+GRANT SELECT("updated_at") ON TABLE "public"."katalog_model_fiyat" TO "authenticated";
 
 
 
@@ -19226,6 +21092,38 @@ GRANT SELECT("ses_lp_olcut") ON TABLE "public"."katalog_model_kademe" TO "authen
 
 
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,MAINTAIN,UPDATE ON TABLE "public"."katalog_model_stok" TO "service_role";
+
+
+
+GRANT SELECT("model_id") ON TABLE "public"."katalog_model_stok" TO "authenticated";
+
+
+
+GRANT SELECT("tenant_id") ON TABLE "public"."katalog_model_stok" TO "authenticated";
+
+
+
+GRANT SELECT("stok_adedi") ON TABLE "public"."katalog_model_stok" TO "authenticated";
+
+
+
+GRANT SELECT("dusuk_stok_esigi") ON TABLE "public"."katalog_model_stok" TO "authenticated";
+
+
+
+GRANT SELECT("depo_yeri") ON TABLE "public"."katalog_model_stok" TO "authenticated";
+
+
+
+GRANT SELECT("barkod") ON TABLE "public"."katalog_model_stok" TO "authenticated";
+
+
+
+GRANT SELECT("created_at") ON TABLE "public"."katalog_model_stok" TO "authenticated";
+
+
+
+GRANT SELECT("updated_at") ON TABLE "public"."katalog_model_stok" TO "authenticated";
 
 
 
@@ -19468,6 +21366,14 @@ GRANT SELECT("icerik") ON TABLE "public"."katalog_ust_aile" TO "authenticated";
 
 
 
+GRANT SELECT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."kullanici_riza" TO "service_role";
+
+
+
+GRANT ALL ON SEQUENCE "public"."kullanici_riza_id_seq" TO "service_role";
+
+
+
 GRANT ALL ON TABLE "public"."kullanici_rol" TO "service_role";
 GRANT SELECT ON TABLE "public"."kullanici_rol" TO "authenticated";
 
@@ -19504,14 +21410,14 @@ GRANT ALL ON TABLE "public"."order_email_events" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."order_invoices" TO "anon";
-GRANT ALL ON TABLE "public"."order_invoices" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."order_invoices" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."order_invoices" TO "authenticated";
 GRANT ALL ON TABLE "public"."order_invoices" TO "service_role";
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."order_notes" TO "anon";
-GRANT ALL ON TABLE "public"."order_notes" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."order_notes" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."order_notes" TO "authenticated";
 GRANT ALL ON TABLE "public"."order_notes" TO "service_role";
 
 
@@ -19541,14 +21447,14 @@ GRANT ALL ON TABLE "public"."price_lists" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."pricing_policy" TO "anon";
-GRANT ALL ON TABLE "public"."pricing_policy" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."pricing_policy" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."pricing_policy" TO "authenticated";
 GRANT ALL ON TABLE "public"."pricing_policy" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."pricing_rule" TO "anon";
-GRANT ALL ON TABLE "public"."pricing_rule" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."pricing_rule" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."pricing_rule" TO "authenticated";
 GRANT ALL ON TABLE "public"."pricing_rule" TO "service_role";
 
 
@@ -19558,20 +21464,20 @@ GRANT ALL ON TABLE "public"."product_authorities" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."product_families" TO "anon";
-GRANT ALL ON TABLE "public"."product_families" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."product_families" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."product_families" TO "authenticated";
 GRANT ALL ON TABLE "public"."product_families" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."product_images" TO "anon";
-GRANT ALL ON TABLE "public"."product_images" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."product_images" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."product_images" TO "authenticated";
 GRANT ALL ON TABLE "public"."product_images" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."product_prices" TO "anon";
-GRANT ALL ON TABLE "public"."product_prices" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."product_prices" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."product_prices" TO "authenticated";
 GRANT ALL ON TABLE "public"."product_prices" TO "service_role";
 
 
@@ -19632,20 +21538,20 @@ GRANT INSERT("yer_id") ON TABLE "public"."proje_yer" TO "authenticated";
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."project_items" TO "anon";
-GRANT ALL ON TABLE "public"."project_items" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."project_items" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."project_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."project_items" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."purchase_order_items" TO "anon";
-GRANT ALL ON TABLE "public"."purchase_order_items" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."purchase_order_items" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."purchase_order_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."purchase_order_items" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."purchase_orders" TO "anon";
-GRANT ALL ON TABLE "public"."purchase_orders" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."purchase_orders" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."purchase_orders" TO "authenticated";
 GRANT ALL ON TABLE "public"."purchase_orders" TO "service_role";
 
 
@@ -19696,6 +21602,16 @@ GRANT SELECT ON TABLE "public"."satis_talep" TO "authenticated";
 
 
 
+GRANT SELECT ON TABLE "public"."satis_talep_imha_gunlugu" TO "authenticated";
+GRANT SELECT ON TABLE "public"."satis_talep_imha_gunlugu" TO "service_role";
+
+
+
+GRANT SELECT ON TABLE "public"."satis_talep_silme_gunlugu" TO "authenticated";
+GRANT SELECT ON TABLE "public"."satis_talep_silme_gunlugu" TO "service_role";
+
+
+
 GRANT ALL ON TABLE "public"."search_reindex_queue" TO "service_role";
 
 
@@ -19725,21 +21641,25 @@ GRANT ALL ON SEQUENCE "public"."shipping_webhook_events_id_seq" TO "service_role
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."shopping_carts" TO "anon";
-GRANT ALL ON TABLE "public"."shopping_carts" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."shopping_carts" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."shopping_carts" TO "authenticated";
 GRANT ALL ON TABLE "public"."shopping_carts" TO "service_role";
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."site_settings" TO "anon";
-GRANT ALL ON TABLE "public"."site_settings" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."site_settings" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."site_settings" TO "authenticated";
 GRANT ALL ON TABLE "public"."site_settings" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."suppliers" TO "anon";
-GRANT ALL ON TABLE "public"."suppliers" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."suppliers" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."suppliers" TO "authenticated";
 GRANT ALL ON TABLE "public"."suppliers" TO "service_role";
+
+
+
+GRANT SELECT ON TABLE "public"."teklif_kabul_kaniti" TO "service_role";
 
 
 
@@ -19763,20 +21683,20 @@ GRANT ALL ON TABLE "public"."url_takma_adlari" TO "service_role";
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."user_addresses" TO "anon";
-GRANT ALL ON TABLE "public"."user_addresses" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."user_addresses" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."user_addresses" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_addresses" TO "service_role";
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."user_invoice_profiles" TO "anon";
-GRANT ALL ON TABLE "public"."user_invoice_profiles" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."user_invoice_profiles" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."user_invoice_profiles" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_invoice_profiles" TO "service_role";
 
 
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."user_projects" TO "anon";
-GRANT ALL ON TABLE "public"."user_projects" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."user_projects" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."user_projects" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_projects" TO "service_role";
 
 
@@ -20273,20 +22193,60 @@ GRANT INSERT("contact_phone") ON TABLE "public"."venthub_quotes" TO "authenticat
 
 
 
-GRANT UPDATE("accepted_at") ON TABLE "public"."venthub_quotes" TO "authenticated";
-
-
-
-GRANT UPDATE("accept_channel") ON TABLE "public"."venthub_quotes" TO "authenticated";
-
-
-
-GRANT UPDATE("accepted_revision_no") ON TABLE "public"."venthub_quotes" TO "authenticated";
-
-
-
-GRANT ALL ON TABLE "public"."venthub_returns" TO "authenticated";
+GRANT INSERT,DELETE,UPDATE ON TABLE "public"."venthub_returns" TO "authenticated";
 GRANT ALL ON TABLE "public"."venthub_returns" TO "service_role";
+
+
+
+GRANT SELECT("id") ON TABLE "public"."venthub_returns" TO "authenticated";
+
+
+
+GRANT SELECT("user_id") ON TABLE "public"."venthub_returns" TO "authenticated";
+
+
+
+GRANT SELECT("order_id") ON TABLE "public"."venthub_returns" TO "authenticated";
+
+
+
+GRANT SELECT("status") ON TABLE "public"."venthub_returns" TO "authenticated";
+
+
+
+GRANT SELECT("reason") ON TABLE "public"."venthub_returns" TO "authenticated";
+
+
+
+GRANT SELECT("description") ON TABLE "public"."venthub_returns" TO "authenticated";
+
+
+
+GRANT SELECT("requested_at") ON TABLE "public"."venthub_returns" TO "authenticated";
+
+
+
+GRANT SELECT("approved_at") ON TABLE "public"."venthub_returns" TO "authenticated";
+
+
+
+GRANT SELECT("processed_at") ON TABLE "public"."venthub_returns" TO "authenticated";
+
+
+
+GRANT SELECT("completed_at") ON TABLE "public"."venthub_returns" TO "authenticated";
+
+
+
+GRANT SELECT("created_at") ON TABLE "public"."venthub_returns" TO "authenticated";
+
+
+
+GRANT SELECT("updated_at") ON TABLE "public"."venthub_returns" TO "authenticated";
+
+
+
+GRANT SELECT("tenant_id") ON TABLE "public"."venthub_returns" TO "authenticated";
 
 
 
@@ -20422,8 +22382,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUN
 
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "postgres";
-ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "anon";
-ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "authenticated";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO "anon";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
 
 
