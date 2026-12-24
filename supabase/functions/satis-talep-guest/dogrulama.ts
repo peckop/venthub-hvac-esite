@@ -248,7 +248,9 @@ function izinOku(govde: Record<string, unknown>): IzinOkuma {
   if (typeof surum !== 'string' || !YAYIMLANMIS_IZIN_SURUMLERI.includes(surum)) return { ok: false }
   if (typeof dil !== 'string' || !IZIN_DILLERI.includes(dil)) return { ok: false }
   const iletisim = nesneMi(govde.iletisim) ? govde.iletisim : null
-  if (!iletisim || typeof iletisim.eposta !== 'string' || iletisim.eposta.trim() === '') return { ok: false }
+  // Tek kontrol NORMALİZE değere bakar (talepDogrula'nın yazdığı e-postayla aynı okuma): yalnız kontrol karakterinden oluşan
+  // ham dizge normalize edilince boş kalır; o kayda izin yazılmaz (STS-88).
+  if (!iletisim || metinOku(iletisim.eposta, SINIR.eposta).durum !== 'ok') return { ok: false }
   return { ok: true, izin: true, surum, dil: dil as 'tr' | 'en' }
 }
 
