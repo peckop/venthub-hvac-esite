@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const KOK = join(__dirname, '..', '..', '..')
-const AD = '20261224230000_katalog_isle_atlama_m1'
+const AD = '20261224233000_katalog_isle_atlama_m1'
 const MIG = readFileSync(join(KOK, 'supabase', 'migrations', `${AD}.sql`), 'utf8').replace(/\r\n/g, '\n')
 const GERI = readFileSync(join(KOK, 'scripts', 'db', 'geri-alma', `${AD}.geri-al.sql`), 'utf8').replace(/\r\n/g, '\n')
 const SINAMA = readFileSync(join(KOK, 'scripts', 'db', 'alt434-golge-sinama.sql'), 'utf8').replace(/\r\n/g, '\n')

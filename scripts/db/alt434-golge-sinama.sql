@@ -1,7 +1,7 @@
 -- ALT-434 · M1 gölge sınaması (reddeden + geçiren çift). YALNIZ gölge veritabanında koşar (ad "golge" içermeli).
 --
 -- KOŞUM (yerel PG17 kümesi, Docker YOK): gölge = supabase/baselines/00_golge_onsoz.sql + baselines/2026-12-24_public_schema.sql + baz sonrası migration'lar
---   (M0b dahil) + 20261224230000_katalog_isle_atlama_m1.sql; sonra:
+--   (M0b dahil) + 20261224233000_katalog_isle_atlama_m1.sql; sonra:
 --   psql -v ON_ERROR_STOP=1 -d <golge-db> -f scripts/db/alt434-golge-sinama.sql
 -- Plan §2.3 kaynak kuralı test tablosunun gölge karşılığı. Bu bir YETKİ/KURAL DAVRANIŞI sınamasıdır; canlı Auth ve PostgREST ayrıca ölçülmez.
 -- Çıkış: herhangi bir satır FAIL ise en sonda hata.

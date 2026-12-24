@@ -1,4 +1,4 @@
--- ALT-434 geri alma — 20261224230000_katalog_isle_atlama_m1.sql. ELLE, tek işlem.
+-- ALT-434 geri alma — 20261224233000_katalog_isle_atlama_m1.sql. ELLE, tek işlem.
 -- NE GERİ ALINIR: katalog_isle, katalog_satir_dogrula, katalog_dogrulama_tetik eski (2026-12-24 taban) gövdelerine döner; katalog_tablo_kurali(text, jsonb) düşer.
 -- ⚠ÖNKOŞUL: katalog_model'de kaynak='panel' satır varsa bu geri alma DURUR: eski motor panel satırını (ve görsel/kademe alt satırlarını) paket yüklemesinde ezer.
 --   ÇIKIŞ (kaynak devri ve silme KAPALIDIR: yeni doğrulayıcı kaynak değişimini, silme engeli silmeyi reddeder; tetik kapatmak yasak):

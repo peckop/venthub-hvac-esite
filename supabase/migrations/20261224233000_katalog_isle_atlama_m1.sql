@@ -17,7 +17,7 @@
 --   4) katalog_dogrulama_tetik: paket etiketleri panel kaynaklı katalog_model satırına ve onun görsel/kademe satırlarına yazamaz (atlamayı dolanan doğrudan yazıma karşı savunma).
 -- CANLI ÖLÇÜM (24 Aralık): katalog_model 1306 satır, hepsi kaynak='unopim' (1301 yayında, 5 taslak); kaynak NULL izinli, varsayılansız, CHECK yok → NULL = paket sahipli.
 -- ETKİ: bugünkü paket yüklemeleri (panel satırı yok) davranışta DEĞİŞMEZ; rapor şemasına yalnız yeni anahtarlar eklenir (ozet.atlandi, atlanan).
--- GERİ ALMA: scripts/db/geri-alma/20261224230000_katalog_isle_atlama_m1.geri-al.sql (eski gövdeler; panel kaynaklı satır varsa önce DURUR).
+-- GERİ ALMA: scripts/db/geri-alma/20261224233000_katalog_isle_atlama_m1.geri-al.sql (eski gövdeler; panel kaynaklı satır varsa önce DURUR).
 -- ⛔ Kural 13: migration'lı PR yalnız Recep onayıyla birleşir. security-reviewer okuması zorunlu.
 
 set lock_timeout = '5s';
