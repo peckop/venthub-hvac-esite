@@ -4,7 +4,7 @@ import { BOLUMLER, adresCoz, type RotaTuru } from '@/lib/rota'
 import type { KatalogKategoriSayimi, KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { sayfaYolu } from './cozum'
-import { seriKaydiOku } from './seri-kaydi'
+import { seriKaydiOku, seriKisaAdMetni } from './seri-kaydi'
 
 /**
  * Ürünler kökü, kategori ve seri sayfalarının liste içeriği (URN-189 kök + D1 + D2, OPS-754). SAF: DB satırlarını alır,
@@ -34,6 +34,18 @@ export function dilAdi(tr: string | null, en: string | null, dil: Dil): string |
  */
 export function aileKisaAdi(aile: Pick<KatalogAile, 'kisa_ad_tr' | 'kisa_ad_en' | 'seri_kaydi'>, dil: Dil): string | null {
   return dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? seriKaydiOku(aile.seri_kaydi, dil)?.kisaAd ?? null
+}
+
+/**
+ * Serinin görünen adı, TEK çözücü (URN-244; menü, site haritası, yazı seri bağlantıları ve kart/başlık aynı adı gösterir): önce `kisa_ad_*`, sonra
+ * `seri_kaydi.kisaAd` (`kisaAdKaydi`: `{ tr, en }`, tüm kayıt okunmadan), sonra `ad_*`. Hiçbiri yoksa `null` (seri o dilde listeye girmez).
+ */
+export function seriGorunenAdi(
+  seri: { kisa_ad_tr: string | null; kisa_ad_en: string | null; ad_tr: string | null; ad_en: string | null },
+  kisaAdKaydi: unknown,
+  dil: Dil,
+): string | null {
+  return dilAdi(seri.kisa_ad_tr, seri.kisa_ad_en, dil) ?? seriKisaAdMetni(kisaAdKaydi, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)
 }
 
 /**

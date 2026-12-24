@@ -21,6 +21,7 @@ export const SITE_HARITASI_SERI_KOLONLARI = [
   'ad_en',
   'kisa_ad_tr',
   'kisa_ad_en',
+  'kisa_ad_kayit:seri_kaydi->kisaAd',
   'slug_tr',
   'slug_en',
   'katalog_model(id)',
