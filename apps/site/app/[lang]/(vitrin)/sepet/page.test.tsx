@@ -56,13 +56,12 @@ describe('sepet sayfası (URN-353)', () => {
     await expect(SepetRotasi({ params: Promise.resolve({ lang: 'de' }) })).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
-  it('üst veri: arama motoruna girmez, canonical ve hreflang rota tablosundan; başlık kipe göre', async () => {
+  it('üst veri: arama motoruna girmez; noindex sayfada canonical ve hreflang yazılmaz (STS-80); başlık kipe göre', async () => {
     const tr = await generateMetadata({ params: Promise.resolve({ lang: 'tr' }) })
     expect(tr.robots).toEqual({ index: false, follow: false })
-    expect(tr.alternates?.canonical).toBe('/tr/sepet')
-    expect(tr.alternates?.languages).toEqual({ tr: '/tr/sepet', en: '/en/cart' })
+    expect(tr.alternates).toBeUndefined()
     expect(tr.title).toBe('Teklif listesi')
-    expect((await generateMetadata({ params: Promise.resolve({ lang: 'en' }) })).alternates?.canonical).toBe('/en/cart')
+    expect((await generateMetadata({ params: Promise.resolve({ lang: 'en' }) })).alternates).toBeUndefined()
     kip.acik = true
     expect((await generateMetadata({ params: Promise.resolve({ lang: 'tr' }) })).title).toBe('Sepet')
     expect((await generateMetadata({ params: Promise.resolve({ lang: 'en' }) })).title).toBe('Basket')
