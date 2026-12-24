@@ -16,6 +16,86 @@
       },
       "dayanak": "OPS-732 kararı: ödeme öncesinde geçici stok ayırma yapılmaz. Metin ayırma süresinin dolduğunu ve ürünlerin yeniden ayrıldığını söyler; ayırma olmadığı için yanlış vaattir.",
       "kart": "STS-30"
+    },
+    "tx.hak1b": {
+      "kaynak": {
+        "tr": "Seçin",
+        "en": "Select"
+      },
+      "dayanak": "Hakkımızda yeni yazı (Recep kararı 22 Aralık): bu metin sayfadan kalktı; yeni metin site-ek.ts `hak.*` anahtarlarındadır (bilinçli fark).",
+      "kart": "TSR-194"
+    },
+    "tx.hak1m": {
+      "kaynak": {
+        "tr": "Ürün ve model sayfaları, hattınızdaki çalışma noktasını ve hükümü eğri üzerinde gösterir.",
+        "en": "The product and model pages show the operating point and the verdict on the curve for your duct run."
+      },
+      "dayanak": "Hakkımızda yeni yazı (Recep kararı 22 Aralık): bu metin sayfadan kalktı; yeni metin site-ek.ts `hak.*` anahtarlarındadır (bilinçli fark).",
+      "kart": "TSR-194"
+    },
+    "tx.hak2b": {
+      "kaynak": {
+        "tr": "Teklif iste",
+        "en": "Request a quote"
+      },
+      "dayanak": "Hakkımızda yeni yazı (Recep kararı 22 Aralık): bu metin sayfadan kalktı; yeni metin site-ek.ts `hak.*` anahtarlarındadır (bilinçli fark).",
+      "kart": "TSR-194"
+    },
+    "tx.hak2m": {
+      "kaynak": {
+        "tr": "Modelleri teklif listesine ekleyin; üye olmadan talep gönderin.",
+        "en": "Add models to the quote list; send the request without signing up."
+      },
+      "dayanak": "Hakkımızda yeni yazı (Recep kararı 22 Aralık): bu metin sayfadan kalktı; yeni metin site-ek.ts `hak.*` anahtarlarındadır (bilinçli fark).",
+      "kart": "TSR-194"
+    },
+    "tx.hak3b": {
+      "kaynak": {
+        "tr": "Teklif size ulaşır",
+        "en": "The quote reaches you"
+      },
+      "dayanak": "Hakkımızda yeni yazı (Recep kararı 22 Aralık): bu metin sayfadan kalktı; yeni metin site-ek.ts `hak.*` anahtarlarındadır (bilinçli fark).",
+      "kart": "TSR-194"
+    },
+    "tx.hak3m": {
+      "kaynak": {
+        "tr": "Teklif projenize göre hazırlanır.",
+        "en": "The quote is prepared for your project."
+      },
+      "dayanak": "Hakkımızda yeni yazı (Recep kararı 22 Aralık): bu metin sayfadan kalktı; yeni metin site-ek.ts `hak.*` anahtarlarındadır (bilinçli fark).",
+      "kart": "TSR-194"
+    },
+    "tx.hakNasilB": {
+      "kaynak": {
+        "tr": "Nasıl çalışır",
+        "en": "How it works"
+      },
+      "dayanak": "Hakkımızda yeni yazı (Recep kararı 22 Aralık): bu metin sayfadan kalktı; yeni metin site-ek.ts `hak.*` anahtarlarındadır (bilinçli fark).",
+      "kart": "TSR-194"
+    },
+    "tx.hakLead": {
+      "kaynak": {
+        "tr": "VentHub, havalandırma, ısı geri kazanım ve hava perdesi ürünlerinin kataloğu ve teklif talep sitesidir. Fiyat vitrinde yazmaz; teklif talebine proje, hat ve adet bilgisi eklenir.",
+        "en": "VentHub is a catalog and quote-request site for ventilation, heat recovery and air curtain products. Prices are not listed; a quote request carries the project, duct run and quantity."
+      },
+      "dayanak": "Hakkımızda yeni yazı (Recep kararı 22 Aralık): bu metin sayfadan kalktı; yeni metin site-ek.ts `hak.*` anahtarlarındadır (bilinçli fark).",
+      "kart": "TSR-194"
+    },
+    "t.katalog-kaydi": {
+      "kaynak": {
+        "tr": "KATALOG KAYDI",
+        "en": "CATALOG RECORD"
+      },
+      "dayanak": "Hakkımızda yeni yazı (Recep kararı 22 Aralık): bu metin sayfadan kalktı; yeni metin site-ek.ts `hak.*` anahtarlarındadır (bilinçli fark).",
+      "kart": "TSR-194"
+    },
+    "t.sayilar-katalog-kaydindan-okunur-kayitta-olmayan": {
+      "kaynak": {
+        "tr": "Sayılar katalog kaydından okunur; kayıtta olmayan değer yazılmaz.",
+        "en": "Figures are read from the catalog record; a value that is not on record is not written."
+      },
+      "dayanak": "Hakkımızda yeni yazı (Recep kararı 22 Aralık): bu metin sayfadan kalktı; yeni metin site-ek.ts `hak.*` anahtarlarındadır (bilinçli fark).",
+      "kart": "TSR-194"
     }
   }
 }

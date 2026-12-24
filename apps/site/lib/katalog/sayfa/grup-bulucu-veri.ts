@@ -43,8 +43,8 @@ export const TUR_KOSULLARI: Readonly<Record<string, TurKosulu>> = {
   'unheated-air-curtains': { ortam: ['ic'], montaj: ['duvar'], amac: ['perde'] },
 }
 
-/** Model düzeyinde ön süzgeç: `atex` ATEX'li, `atex0` ATEX'siz, `radon` radon serisi, `radon0` radon dışı. Boş: türün bütün modelleri. */
-export type OnSuzgec = 'atex' | 'atex0' | 'radon' | 'radon0' | null
+/** Model düzeyinde ön süzgeç: `atex` ATEX'li, `atex0` ATEX'siz, `radon` radon serisi, `radon0` radon dışı, `seri:<adres parçası>` yalnız o serinin modelleri, `alan:<alan kodu>` serisi o uygulama alanına bağlı modeller (GR-41). Boş: türün bütün modelleri. */
+export type OnSuzgec = 'atex' | 'atex0' | 'radon' | 'radon0' | `seri:${string}` | `alan:${string}` | null
 
 export interface BulucuIsi {
   id: string
@@ -53,7 +53,7 @@ export interface BulucuIsi {
   /** [tür kodu, ön süzgeç]; modeller bu türlerin (ön süzgeçten geçen) modelleridir. */
   hedef: readonly (readonly [string, OnSuzgec])[]
   /**
-   * Süzülemeyen iş (hedef boş): basınca gidilen prototip hedefi ve işin çizileceği sayfa koşulu (`anaTurler` grupta varsa çizilir).
+   * Süzülemeyen iş (hedef boş; hedef doluysa yalnız hedefin modeli sayfada okunmadığında geçerli yedek): basınca gidilen prototip hedefi ve işin çizileceği sayfa koşulu (`anaTurler` grupta varsa çizilir).
    * `anaTurler` TASLAK varsayımdır (prototip seri/alan bölümünden); veri gelince DB'den okunur.
    */
   yonlendir?: { tur: 'kategori' | 'uygulama' | 'aile'; kimlik: string; anaTurler: readonly string[] }
@@ -72,7 +72,9 @@ export const BULUCU_ISLERI: readonly BulucuIsi[] = [
     id: 'mutfak-davlumbaz',
     tr: 'Davlumbaz egzoz fanı',
     en: 'Kitchen hood exhaust fan',
-    hedef: [],
+    // GR-41: prototip `{ kul: 'a' }` yalnız QBK SAL KC Evo ailesidir (KTL-204: katalogda "kullanım sınıfı" alanı yok, harf elle yazılmış etikettir).
+    // Ailenin modeli sayfada okunuyorsa süzer ve sayı veriden gelir; okunmuyorsa `yonlendir` (bugünkü davranış) kalır.
+    hedef: [['centrifugal-fans', 'seri:vortice-vort-qbk-sal-kc-evo']],
     yonlendir: { tur: 'kategori', kimlik: 'centrifugal-fans', anaTurler: ['centrifugal-fans'] },
   },
   { id: 'laboratuvar', tr: 'Laboratuvar, kimya, asit buharı', en: 'Laboratory, chemicals, acid fumes', hedef: [['acid-resistant-fans', null]] },
@@ -88,15 +90,16 @@ export const BULUCU_ISLERI: readonly BulucuIsi[] = [
     id: 'ev-havalandirma',
     tr: 'Ev ve daire havalandırması',
     en: 'Home and apartment ventilation',
-    hedef: [],
-    yonlendir: { tur: 'uygulama', kimlik: 'konut', anaTurler: ['duct-fans'] },
+    // GR-41: prototip `{ alan: 'konut-havalandirmasi', bolum: 'mutfak-kanal' }`; alan kodu "konut" canlıda YOKTUR ("konut-havalandirmasi"), kart bu yüzden hiç çıkmıyordu.
+    hedef: [['duct-fans', 'alan:konut-havalandirmasi/mutfak-kanal']],
   },
   {
     id: 'ofis-havalandirma',
     tr: 'Ofis ve mağaza havalandırması',
     en: 'Office and shop ventilation',
-    hedef: [],
-    yonlendir: { tur: 'uygulama', kimlik: 'ofis-ticari', anaTurler: ['duct-fans'] },
+    // GR-41: canlı alan kaydının kodu "ticari-alan-ofis"dir ("ofis-ticari" yalnız bina/mahal kodudur; yeni.venthub.com.tr ana sayfa verisinde ölçüldü, 22 Aralık).
+    // Prototipte tür kısıtı yok: ofis/kanal bölümü hücreli aspiratörleri de kapsar (yayın ölçümü 23 Aralık: duct-fans 121 + cabinet-fans 43 = 164; prototip 170). Kısıt `*` ile değil türlerin açık listesiyle kaldırıldı: bulucu yalnız bu türlerin bulunduğu grupta çizilir.
+    hedef: [['duct-fans', 'alan:ticari-alan-ofis/kanal'], ['cabinet-fans', 'alan:ticari-alan-ofis/kanal']],
   },
   { id: 'santral-ici', tr: 'Klima santrali ya da plenum içi', en: 'Inside an air handling unit or plenum', hedef: [['plug-fans', null]] },
   { id: 'duvardan-egzoz', tr: 'Duvar açıklığından genel egzoz', en: 'General exhaust through a wall opening', hedef: [['axial-industrial-fans', 'atex0']] },
@@ -107,8 +110,7 @@ export const BULUCU_ISLERI: readonly BulucuIsi[] = [
     id: 'sessiz',
     tr: 'Sessiz çalışması gereken yer',
     en: 'Where it must run quietly',
-    hedef: [],
-    yonlendir: { tur: 'aile', kimlik: 'vortice-lineo-quiet', anaTurler: ['duct-fans'] },
+    hedef: [['duct-fans', 'seri:vortice-lineo-quiet']],
   },
   { id: 'yuksek-basinc', tr: 'Yüksek basınç, uzun kanal hattı', en: 'High pressure, long duct runs', hedef: [['centrifugal-fans', null]] },
   { id: 'baca', tr: 'Şömine ve baca çekişi', en: 'Fireplace and chimney draught', hedef: [['chimney-fans', null]] },
@@ -166,7 +168,7 @@ export const CIP_VERI_ALANLARI = {
   faz: { alan: 'katalog_model.teknik.phase (1 | 3)', taslak: false },
   motor: { alan: 'katalog_model.teknik.motor_type (EC | AC)', taslak: false },
   cap: { alan: 'katalog_model.teknik.diameter_mm', taslak: false },
-  ses: { alan: 'katalog_model.teknik.noise_level_db_a (≤40 | 41-50 | >50)', taslak: false },
+  ses: { alan: 'katalog_model.teknik.noise_lpa_3m_db, yoksa noise_level_db_a (≤40 | 41-50 | >50)', taslak: false },
   kontrol: { alan: 'katalog_model.teknik.has_humidistat | has_timer', taslak: false },
   atex: { alan: 'katalog_model.teknik.atex_zone | atex_marking | seri adı', taslak: false },
   kimya: { alan: 'tür kodu acid-resistant-fans', taslak: false },

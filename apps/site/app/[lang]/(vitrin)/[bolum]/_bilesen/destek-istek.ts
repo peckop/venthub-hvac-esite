@@ -21,6 +21,33 @@ export interface IstekOkuyucu {
   get(ad: string): string | null
 }
 
+/** Bağlam kutusunun adres değerleri (`?siparis=`, `?model=`; prototipte modelden ve siparişten açılış): kısa, düz kimlik karakterleri. */
+export const BAGLAM_EN_UZUN = 40
+const BAGLAM_KALIBI = /^[A-Za-z0-9][A-Za-z0-9._\-/#]*$/
+
+export interface DestekBaglami {
+  /** Sipariş numarası (ham, doğrulanmış) ya da `null`. */
+  siparis: string | null
+  /** Model kodu (SKU; ham, doğrulanmış) ya da `null`. */
+  model: string | null
+}
+
+/** Sipariş numarası yalnız harf, rakam ve tire taşır (metin olarak gösterilir, siparişi sorgulamaz). */
+const SIPARIS_KALIBI = /^[A-Za-z0-9][A-Za-z0-9-]*$/
+
+const baglamDegeri = (ham: string | null | undefined, kalip: RegExp): string | null => {
+  const d = ham?.trim() ?? ''
+  return d !== '' && d.length <= BAGLAM_EN_UZUN && kalip.test(d) ? d : null
+}
+
+/**
+ * "Soruya eklenecek" kutusunun adres kaynağı: `?siparis=` ve `?model=`. Biçimi bozuk, uzun ya da başka karakter taşıyan değer
+ * SESSİZCE atılır (kutuya ham girdi basılmaz); ad çözümü (SKU → ürün adı) çağıranın işidir.
+ */
+export function destekBaglaminiOku(okuyucu: IstekOkuyucu | null | undefined): DestekBaglami {
+  return { siparis: baglamDegeri(okuyucu?.get('siparis'), SIPARIS_KALIBI), model: baglamDegeri(okuyucu?.get('model'), BAGLAM_KALIBI) }
+}
+
 export function destekIstegiOku(okuyucu: IstekOkuyucu | null | undefined, konular: readonly string[], belgeTurleri: readonly string[]): DestekIstegi {
   const hamKonu = okuyucu?.get('konu') ?? null
   const konu = hamKonu !== null && hamKonu.length <= KONU_EN_UZUN && konular.includes(hamKonu) ? hamKonu : null

@@ -5,7 +5,12 @@
 > uyduğu **ortak kural setidir** — ki herkes aynı doğrultuda, **çarpışmadan** çalışsın.
 > **Brief'ler bu kuralları TEKRAR ETMEZ, buraya REFERANS verir.**
 >
-> İlgili: `CLAUDE.md` (VentHub mutlak kuralları) · `docs/DURUM-TAKIP.md` (canlı şerit panosu).
+> İlgili: `CLAUDE.md` (VentHub mutlak kuralları) · ~~`docs/DURUM-TAKIP.md`~~ (EMEKLİ, aşağıdaki güncel hüküm).
+>
+> **Sahibi:** ALTYAPI (`docs/roller/cetvel-sahipligi.md`); aşağıdaki güncel hüküm notunu HARİTA ekledi (HRT-160, OPS emri).
+> **Son doğrulama:** 2026-12-22 (HARİTA; yalnız güncel hüküm notu ve emekli bağlantı işaretleri; gövde Eylül 2026 metnidir, silinmedi).
+>
+> **Güncel hüküm (22 Aralık 2026, HRT-160 bulgu 8):** Bu dosya "iki eş Controller + ortak Antigravity worker" düzenini anlatır. Bugünkü filo departman pencereleri ve OPS'tur; yöneten metin `docs/standards/fleet-mechanism-standard.md`, `docs/standards/filo-tuzugu.md` ve `.claude/rules/filo-ortak.md`. **Geçerli kalan:** §0.5 (K0 worktree ve klasör izolasyonu, K5 merge hijyeni, K6 `board.cjs --sid` zorunlu), §1 bir-iş-bir-dal, §3 deterministik kapı, §8 branch hijyeni. **Emekli:** `docs/DURUM-TAKIP.md` (2026-09-29; canlı durum = Kanban panoları + `board.cjs who`), NotebookLM twin sync ve `CONTEXT.md` üretimi (karar 419), "iki Controller" rol tablosu (yerine departman penceresi + OPS). **Antigravity worker** yalnız `agy-orchestrate` skill'iyle kullanılır (tek koşum, sonucu Claude CodeGraph ile doğrular; `execution-method-standard.md`).
 
 ```
 Recep (Human) — her Controller'ı AYRI denetler, aralarında relay yapar
@@ -357,14 +362,14 @@ silme kararı toplu verilemez — dal başına içerik eşleşmesi ya da açık�
 | Admin **NE** olmalı (yetenek/açık) | `docs/standards/admin-capabilities.md` |
 | Bayi domain / blueprint | `docs/standards/dealer-network-standard.md` · `dealer-module-blueprint.md` |
 | Müşteri-hesap UX (yazılacak) | `docs/standards/customer-account-standard.md` |
-| Canlı durum + **şerit panosu** | `docs/DURUM-TAKIP.md` |
+| Canlı durum + **şerit panosu** | ~~`docs/DURUM-TAKIP.md`~~ EMEKLİ: Kanban panoları + `board.cjs who` |
 | **İşbirliği kuralları (bu dosya)** | `docs/standards/collaboration-protocol.md` |
-| Uçtan-uca kapsamlı referans | `CONTEXT.md` (**NotebookLM üretir — elle yeniden yazma**) |
+| Uçtan-uca kapsamlı referans | ~~`CONTEXT.md`~~ EMEKLİ (2026-09-29): `docs/README.md` haritası |
 
 - **Gereksiz dosya yasak.** Yeni MD açmadan önce: konunun SSOT'u **var mı?** Varsa oraya **bölüm ekle**.
-- İş bitince **`DURUM-TAKIP.md` güncellenir**.
+- ~~İş bitince **`DURUM-TAKIP.md` güncellenir**.~~ EMEKLİ: iş bitince Kanban kartı kanıtla kapanır.
 - Türkçe birincil. Commit mesajı **konvansiyonel + Türkçe** (`docs(...)`, `feat(...)`, `fix(...)`).
-- **NLM twin sync = MILESTONE** (her commit değil): auth DOĞRULA (`notebooklm list`) → sync → `chat_ask` ile **DOĞRULA**. Yeni önemli standart/audit `.cc_docs.yaml` `standalone_files`'a eklenmeli.
+- ~~**NLM twin sync = MILESTONE**~~ EMEKLİ (karar 419; defterler salt okunur arşiv). Eski tarif: (her commit değil): auth DOĞRULA (`notebooklm list`) → sync → `chat_ask` ile **DOĞRULA**. Yeni önemli standart/audit `.cc_docs.yaml` `standalone_files`'a eklenmeli.
 
 ---
 

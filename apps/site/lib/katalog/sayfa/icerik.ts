@@ -4,6 +4,7 @@ import { BOLUMLER, adresCoz, type RotaTuru } from '@/lib/rota'
 import type { KatalogKategoriSayimi, KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { sayfaYolu } from './cozum'
+import { seriKaydiOku } from './seri-kaydi'
 
 /**
  * Ürünler kökü, kategori ve seri sayfalarının liste içeriği (URN-189 kök + D1 + D2, OPS-754). SAF: DB satırlarını alır,
@@ -25,6 +26,14 @@ export function urunlerKokuMu(dil: Dil, bolum: string): boolean {
 export function dilAdi(tr: string | null, en: string | null, dil: Dil): string | null {
   const ad = (dil === 'tr' ? tr : en)?.trim() ?? ''
   return ad === '' ? null : ad
+}
+
+/**
+ * Serinin kısa adı: `katalog_aile.kisa_ad_*`, boşsa `seri_kaydi.kisaAd` (canlıda kolon boş, kısa ad seri kaydında; URN-245/SR-14/20/21). Hiçbiri yoksa
+ * `null` (çağıran tam ada düşer). Her seri kısa adı bu işlevden okunur ki kart, başlık ve kırıntı aynı adı göstersin.
+ */
+export function aileKisaAdi(aile: Pick<KatalogAile, 'kisa_ad_tr' | 'kisa_ad_en' | 'seri_kaydi'>, dil: Dil): string | null {
+  return dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? seriKaydiOku(aile.seri_kaydi, dil)?.kisaAd ?? null
 }
 
 /**
@@ -189,15 +198,38 @@ export function kokGruplari(
       const tur: KokTuru = { slug: slugKolonu(cocuk, dil) ?? cocuk.kod, ad: turAd, modelSayisi: dalToplami(cocuk, dil, sayilar), seriler: turSerileri }
       const href = urunlerAdresi(dil, slugKolonu(cocuk, dil), ['kategori'])
       if (href !== undefined) tur.href = href
-      const foto = gorsel(cocuk.gorsel_yol)
+      // Kendi fotoğrafı yoksa ilk serinin kapağı (URN-203 fotoğraf kusuru: kartlar boş kalmasın).
+      const foto = gorsel(cocuk.gorsel_yol) ?? turSerileri.find((x) => x.foto !== undefined)?.foto
       if (foto !== undefined) tur.foto = foto
       turler.push(tur)
+    }
+    // Yaprak kök (alt kategorisi yok, serileri doğrudan köke bağlı, ör. Jet Fanlar): ağaçta ve kartta tek tür satırı kökün kendisidir (GR-22/23).
+    const dogrudanSeriler: KokSerisi[] = []
+    if (dugum.cocuklar.length === 0) {
+      for (const aile of seriler) {
+        if (aile.kategori_id !== dugum.id || !(aile.model_sayisi > 0)) continue
+        const [kart] = seriKartlari([aile], dil)
+        if (kart === undefined) continue
+        const seri: KokSerisi = { slug: kart.slug, ad: kart.ad, modelSayisi: aile.model_sayisi }
+        const marka = markaAdi.get(aile.marka_id)
+        if (marka !== undefined && marka !== '') seri.marka = marka
+        if (kart.href !== undefined) seri.href = kart.href
+        if (kart.foto !== undefined) seri.foto = kart.foto
+        dogrudanSeriler.push(seri)
+      }
     }
     const grup: KokGrubu = { slug: slugKolonu(dugum, dil) ?? dugum.kod, ad, modelSayisi: dalToplami(dugum, dil, sayilar), turler }
     const href = urunlerAdresi(dil, slugKolonu(dugum, dil), ['kategori'])
     if (href !== undefined) grup.href = href
-    const foto = gorsel(dugum.gorsel_yol)
+    // Kendi fotoğrafı yoksa ilk türün (o da yoksa ilk serinin) fotoğrafı: Ürünler kökü kartı ve menü aynı kaynağı kullanır (KB-40).
+    const foto = gorsel(dugum.gorsel_yol) ?? turler.find((x) => x.foto !== undefined)?.foto ?? dogrudanSeriler.find((x) => x.foto !== undefined)?.foto
     if (foto !== undefined) grup.foto = foto
+    if (dogrudanSeriler.length > 0) {
+      const tur: KokTuru = { slug: grup.slug, ad, modelSayisi: grup.modelSayisi, seriler: dogrudanSeriler }
+      if (grup.href !== undefined) tur.href = grup.href
+      if (foto !== undefined) tur.foto = foto
+      turler.push(tur)
+    }
     gruplar.push(grup)
   }
   return gruplar
@@ -233,7 +265,7 @@ export function seriKartlari(aileler: readonly KatalogAile[], dil: Dil, modelSay
     const kart: SeriKarti = { slug: slugKolonu(aile, dil) ?? aile.kod, ad }
     const sayi = modelSayilari?.get(aile.id)
     if (sayi !== undefined) kart.modelSayisi = sayi
-    const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+    const kisaAd = aileKisaAdi(aile, dil)
     if (kisaAd !== null && kisaAd !== ad) kart.kisaAd = kisaAd
     const href = urunlerAdresi(dil, slugKolonu(aile, dil), ['aile'])
     if (href !== undefined) kart.href = href

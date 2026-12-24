@@ -34,7 +34,10 @@ export function ilgiliTurler(
   const sayilar = modelSayisiHaritasi(sayimlar)
   const cikti: GrupIlgiliTur[] = []
   for (const kod of new Set(baglantilar)) {
-    const kok = agac.find((k) => k.id !== kendiGrupId && k.cocuklar.some((c) => soyunda(c, kod)))
+    const altinda = agac.find((k) => k.id !== kendiGrupId && k.cocuklar.some((c) => soyunda(c, kod)))
+    // GR-53: "grup-tür" kökü (Nem Alma, Duman Egzoz) çocuksuzdur ve kendisi türdür; kök kendi içinde tek türmüş gibi okunur.
+    const kendisi = altinda !== undefined ? undefined : agac.find((k) => k.id !== kendiGrupId && k.kod === kod && k.cocuklar.length === 0)
+    const kok = altinda ?? (kendisi === undefined ? undefined : { ...kendisi, cocuklar: [kendisi] })
     if (kok === undefined) continue
     const [grup] = kokGruplari([kok], dil, sayilar, seriler, markalar)
     if (grup === undefined) continue

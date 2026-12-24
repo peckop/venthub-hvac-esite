@@ -22,7 +22,7 @@ vi.mock('next/navigation', () => ({
 
 const KOKSUZ: BelgeAyari = { pdfKok: null, kapakKok: null }
 const KOKLU: BelgeAyari = { pdfKok: 'https://depo.example/pdf', kapakKok: null }
-const AIR_DOOR_PDF = 'https://depo.example/pdf/katalog/vortice/Doc_Pubblicita_Air_Door_Range_189461.pdf'
+const AIR_DOOR_PDF = 'https://depo.example/pdf/vortice/Doc_Pubblicita_Air_Door_Range_189461.pdf'
 
 const izgara = () => document.querySelector('[data-vh-belge-izgara]') as HTMLElement
 const kartlar = () => Array.from(izgara().children) as HTMLElement[]
@@ -111,7 +111,7 @@ describe('indirme merkezi: PDF kökü varken', () => {
   it('anahtar yolu kodlanır ve `..` ile üst dizine çıkılamaz', () => {
     const ham = [{ aile: 'x', ad: 'Deneme', marka: 'Marka', kapak: 'katalog/a b.jpg', pdf: 'katalog/../üst dizin/Do c.pdf', mb: 1.5 }]
     const [k] = belgeKartlari(ham, 'tr', { pdfKok: 'https://depo.example', kapakKok: '/kapak' })
-    expect(k?.pdf).toBe('https://depo.example/katalog/%C3%BCst%20dizin/Do%20c.pdf')
+    expect(k?.pdf).toBe('https://depo.example/%C3%BCst%20dizin/Do%20c.pdf')
     expect(k?.kapak).toBe('/kapak/katalog/a%20b.jpg')
   })
 })
@@ -280,6 +280,10 @@ describe('boş durum (BL-30..BL-33, BL-42)', () => {
   it('"Belge iste" adresi: konu ön seçimi sabit, istenen türler virgülle eklenir; adres yoksa eklenecek bir şey yoktur', () => {
     expect(belgeIstekAdresi('tr')).toBe('/tr/destek?konu=belge')
     expect(belgeIstekAdresi('en', ['foy', 'cad'])).toBe('/en/support?konu=belge&belge=foy,cad')
+    // Model sayfasından gelen istek modeli taşır (URN-352; prototip `git('destek', null, { konu: 'Belge talebi', model: sku })`); boş kod eklenmez.
+    expect(belgeIstekAdresi('tr', [], 'VRT-17144')).toBe('/tr/destek?konu=belge&model=VRT-17144')
+    expect(belgeIstekAdresi('en', ['foy'], 'VRT-17144')).toBe('/en/support?konu=belge&belge=foy&model=VRT-17144')
+    expect(belgeIstekAdresi('tr', [], '  ')).toBe('/tr/destek?konu=belge')
     expect(istegeBelgeEkle(null, ['foy'])).toBeNull()
     expect(istegeBelgeEkle('/tr/destek?konu=belge', [])).toBe('/tr/destek?konu=belge')
   })
@@ -306,9 +310,10 @@ describe('telefon düzeni (BL-20, BL-45..BL-47)', () => {
   const telefon = () =>
     render(<OlcuBaglam.Provider value>{belgelerGovdesi('tr', { ayar: KOKSUZ })}</OlcuBaglam.Provider>)
 
-  it('yan sütun yok, tek sütun, iki sütunlu kart ızgarası; "Belgeleri süz" düğmesi alttan panel açar', () => {
+  it('yan sütun DOM\'da gizli (BL-45, prototip display:none), tek sütun, iki sütunlu kart ızgarası; "Belgeleri süz" düğmesi alttan panel açar', () => {
     telefon()
-    expect(document.querySelector('aside[data-vh-belge-yan]')).toBeNull()
+    expect((document.querySelector('aside[data-vh-belge-yan]') as HTMLElement).hidden).toBe(true)
+    expect(screen.queryByRole('complementary')).toBeNull()
     expect((document.querySelector('[data-vh-belge-sayfa]') as HTMLElement).style.gridTemplateColumns).toBe('minmax(0,1fr)')
     expect(izgara().style.gridTemplateColumns).toBe('var(--izgara-belge-mobil)')
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -326,7 +331,7 @@ describe('telefon düzeni (BL-20, BL-45..BL-47)', () => {
   it('masaüstünde "Belgeleri süz" düğmesi ve panel yoktur', () => {
     render(belgelerGovdesi('tr', { ayar: KOKSUZ }))
     expect(screen.queryByRole('button', { name: /^Belgeleri süz/ })).toBeNull()
-    expect(document.querySelector('aside[data-vh-belge-yan]')).toBeTruthy()
+    expect((document.querySelector('aside[data-vh-belge-yan]') as HTMLElement).hidden).toBe(false)
     expect((document.querySelector('[data-vh-belge-sayfa]') as HTMLElement).style.gridTemplateColumns).toBe('var(--izgara-belge-sayfa)')
     expect(izgara().style.gridTemplateColumns).toBe('var(--izgara-belge)')
   })

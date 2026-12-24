@@ -16,7 +16,7 @@ const KATEGORI: KatalogKategori = {
 
 function aile(id: string, o: Partial<KatalogAile>): KatalogAile {
   return {
-    id, marka_id: 'm1', kategori_id: 'k1', ust_aile_id: null, kod: id, seri_kodu: null, ad_tr: id, ad_en: id, kisa_ad_tr: null, kisa_ad_en: null,
+    id, marka_id: 'm1', kategori_id: 'k1', ust_aile_id: null, olcu_cizimi: null, seri_kaydi: null, kod: id, seri_kodu: null, ad_tr: id, ad_en: id, kisa_ad_tr: null, kisa_ad_en: null,
     slug_tr: id, slug_en: id, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, sira: 0, ...o,
   }
 }
@@ -70,6 +70,13 @@ describe('turSayfasi', () => {
     expect(v?.fark?.satirlar.find((s) => s.tur === 'model')?.degerler).toEqual(['2', '1'])
   })
 
+  it('URN-317: bu türü hedefleyen iş için uyan SKU kümesi yazılır; hedefi başka tür olan iş yazılmaz (sayfa yalnız teknik tercihleri süzer)', async () => {
+    const v = await turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', yukleyiciler())
+    expect([...(v?.isSkular?.['banyo'] ?? [])].sort()).toEqual(['X1', 'X2', 'Y1'])
+    expect(v?.isSkular?.['duman']).toBeUndefined()
+    expect(v?.isSkular?.['laboratuvar']).toBeUndefined()
+  })
+
   it('EN: adı o dilde boş model listeden düşer ve sayılar yine tutarlıdır (ödünç ad yok)', async () => {
     const v = await turSayfasi('bathroom-fans', '/en/products/bathroom-fans', 'Bathroom Fans', 'en', yukleyiciler())
     expect(v?.modelSayisi).toBe(2)
@@ -110,7 +117,7 @@ describe('turSayfasi', () => {
     const v = await turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', y)
     expect(v?.seriler).toHaveLength(3)
     expect(v?.modelSayisi).toBe(6)
-    expect(v?.seriGruplari.map((g) => [g.ad, g.modelSayisi, g.seriSayisi])).toEqual([['Vortice Punto', 4, 2], ['Ariett', 2, 1]])
+    expect(v?.seriGruplari.map((g) => [g.ad, g.modelSayisi, g.seriSayisi])).toEqual([['Vortice Punto', 4, 2], ['Ariett', 2, 1]]) // kart değeri üyelerinin model toplamı, çoktan aza (URN-339, prototip UrunTuru.dc.html:139-142)
     expect(v?.seriGruplari[0]?.href).toBe('/tr/urunler/vortice-punto-serisi')
     expect(v?.fark?.satirlar[0]).toEqual({ tur: 'seri', degerler: ['2', '1'] })
     expect(v?.fark?.kolonlar.map((k) => k.kisa)).toEqual(['Punto', 'Ariett'])
@@ -124,6 +131,24 @@ describe('turSayfasi', () => {
     expect(v?.seriGruplari.map((g) => g.seriSayisi)).toEqual([1, 1])
     const y = yukleyiciler({ kategoriSerileri: seriler, aileModelleri: vi.fn(async (id: string) => [model(`${id}-1`, id, {})]), ustAile: vi.fn(async () => Promise.reject(new Error('üst aile okunamadı'))) })
     await expect(turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', y)).rejects.toThrow('üst aile okunamadı')
+  })
+
+  it('URN-339: yaprak kök (kademe 1, alt kategori yok, seriler doğrudan köke bağlı) tür gibi okunur; Nem Alma seri kartı adı DB ad_tr, marka öneki atılmaz', async () => {
+    const kok: KatalogKategori = { ...KATEGORI, id: 'k-nem', kademe: 1, kod: 'dehumidifiers', slug_tr: 'nem-alma-cihazlari', slug_en: 'dehumidifiers', ad_tr: 'Nem Alma Cihazları', ad_en: 'Dehumidifiers' }
+    const seriler = vi.fn(async () => [aile('a1', { kategori_id: 'k-nem', marka_id: 'm1', ad_tr: 'Vortice Deumido Nem Alma Cihazları', ad_en: 'Vortice Deumido Dehumidifiers', kisa_ad_tr: 'Deumido' })])
+    const y = yukleyiciler({
+      kategori: vi.fn(async () => kok),
+      kategoriSerileri: seriler,
+      aileModelleri: vi.fn(async (id: string) => [model(`${id}-1`, id, {}), model(`${id}-2`, id, {})]),
+      markalar: vi.fn(async (): Promise<readonly KatalogMarka[]> => [{ id: 'm1', ad: 'Vortice' } as KatalogMarka]),
+    })
+    const v = await turSayfasi('nem-alma-cihazlari', '/tr/urunler/nem-alma-cihazlari', 'Nem Alma Cihazları', 'tr', y)
+    // Seriler kökün KENDİ kimliğiyle okunur (alt kategori aranmaz).
+    expect(seriler).toHaveBeenCalledWith('k-nem')
+    expect(v?.modelSayisi).toBe(2)
+    expect(v?.seriGruplari).toHaveLength(1)
+    expect(v?.seriGruplari[0]?.ad).toBe('Vortice Deumido Nem Alma Cihazları')
+    expect(v?.seriler[0]?.ad).toBe('Vortice Deumido Nem Alma Cihazları')
   })
 
   it('SSS boşsa bölüm verisi boş (DB 21 Aralık: bu türün SSS satırı yok)', async () => {

@@ -2,10 +2,11 @@
 import { notFound } from 'next/navigation'
 import type { AcilisEkraniProps } from '@/components/ds/acilis/AcilisEkrani'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
-import { dilMi, type Dil } from '@/lib/dil'
+import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { menuGruplariYukle } from '@/lib/katalog/menu'
 import { rotaAdresi } from '@/lib/rota'
 import { BANT_ANAHTARLARI, type BantAyari, type BantKimligi } from './bant-menu'
+import aramaSayfaTetikleri from '@/lib/katalog/sayfa/arama-sayfa-tetikleri.json'
 import { BANT_SIMGELERI } from './bant-simge'
 import isaretDosyasi from './varlik/venthub-isaret-lacivert.svg'
 import kilitKoyuDosyasi from './varlik/venthub-kilit-yatay-tamrenk-koyu.svg'
@@ -13,6 +14,10 @@ import kilitDosyasi from './varlik/venthub-kilit-yatay-tamrenk.svg'
 import { CEREZ_ANAHTARLARI } from './cerez-kayit'
 import { grupSimgeleriEkle } from './grup-simge'
 import { KABUK_ANAHTARLARI, PANEL_MODUL_ANAHTARLARI, type KabukAnahtari, type KabukMetni } from './metin'
+
+/** Öneri panelinin "Sayfalar" grubu: satır adı tetik dosyasındaki sözlük anahtarıdır (sunucuda eklenir; istemci modülü JSON içe almaz). */
+const ARAMA_SAYFA_ANAHTARLARI: readonly string[] = aramaSayfaTetikleri.sayfalar.map((s) => s.anahtar)
+
 
 /**
  * Rota düzenleri ile kabuk arasındaki sözlük köprüsü (ALT-261 Dalga 0, TSR-104). SUNUCU tarafıdır.
@@ -41,7 +46,7 @@ function parcaSozluk(dil: Dil, anahtarlar: readonly string[]): Record<string, st
  * anahtar anahtarın kendisi olur; her anahtarın iki dilde dolu olduğunu `bant.test.tsx` ölçer.
  */
 export function bantMetniDilden(dil: Dil): Record<string, string> {
-  return parcaSozluk(dil, BANT_ANAHTARLARI)
+  return parcaSozluk(dil, [...BANT_ANAHTARLARI, ...ARAMA_SAYFA_ANAHTARLARI])
 }
 
 /** Çerez bandının metni: yalnız `CEREZ_ANAHTARLARI`. */
@@ -87,7 +92,8 @@ export function bantAdresleriDilden(dil: Dil): Partial<Record<BantKimligi, strin
     hesapla: rotaAdresi('sabit', 'hesapla', dil),
     belgeler: rotaAdresi('sabit', 'belgeler', dil),
     soru: destek,
-    sss: destek === null ? null : `${destek}#sss`,
+    // DS-46: çapa dile göre (TR #sss, EN #faq; destek.tsx bölüm kimliği ve adres şemasıyla aynı: /en/faq → /en/support#faq).
+    sss: destek === null ? null : `${destek}#${dil === 'en' ? 'faq' : 'sss'}`,
     hakkimizda: rotaAdresi('sabit', 'hakkimizda', dil),
     iletisim: rotaAdresi('sabit', 'iletisim', dil),
     kvkk: rotaAdresi('sabit', 'yasal-kvkk', dil),
@@ -96,6 +102,7 @@ export function bantAdresleriDilden(dil: Dil): Partial<Record<BantKimligi, strin
     kullanim: rotaAdresi('sabit', 'yasal-kullanim', dil),
     hesap: rotaAdresi('sabit', 'hesap', dil),
     teklif: rotaAdresi('sabit', 'teklif-listesi', dil),
+    karsilastir: rotaAdresi('sabit', 'karsilastir', dil),
     'site-haritasi': rotaAdresi('sabit', 'site-haritasi', dil),
   }
   return Object.fromEntries(Object.entries(adaylar).filter(([, adres]) => adres !== null)) as Partial<Record<BantKimligi, string>>
@@ -140,7 +147,7 @@ export function bantAyariDilden(dil: Dil): BantAyari {
 }
 
 async function dilParametreden(params: Promise<{ lang: string }>): Promise<Dil> {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   return lang
 }
@@ -155,7 +162,7 @@ export async function kabukMetniParametreden(params: Promise<{ lang: string }>):
 
 /**
  * Vitrin düzeninin tüm kabuk verisi (kabuk metni, bant, çerez bandı); dil bir kez doğrulanır. Ürün grupları
- * `menuGruplariYukle`den gelir (TSR-144): okuma hatasında fırlatmaz, `[]` verir ve menü "Ürünler" düz bağlantısı olur.
+ * `menuGruplariYukle`den gelir (TSR-144): okuma hatasında FIRLATIR (URN-254: sayfa menüsüz önbelleğe girmesin); ortam kurulu değilken `[]` verir ve menü "Ürünler" düz bağlantısı olur.
  */
 export async function vitrinAyariParametreden(params: Promise<{ lang: string }>) {
   const dil = await dilParametreden(params)

@@ -3,25 +3,24 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ds/button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
-import { CheckboxField, TextField, ilkHata } from '@/components/ds/form'
+import { TextField, ilkHata } from '@/components/ds/form'
 import { adresDogrula, type AdresAlani, type AdresAlanlari } from '@/lib/hesap/form-dogrulama'
 import type { FormSonucu } from '@/lib/hesap/form-islemleri'
 import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
 import { DurumKutusu, eylemiCalistir, hataDurumu, hataMetni, type Durum, type Hatalar } from './ortak'
 
 /**
- * Adres ekleme ve düzenleme formu (STS-27). Alan doğrulaması gönderimden ÖNCE istemcide koşar (`adresDogrula`, sunucu aynı işlevi
+ * Adres ekleme formu (STS-27; prototip F1: varsayılan teslimat/fatura onay kutusu yok, düzenleme yok). Alan doğrulaması gönderimden ÖNCE istemcide koşar (`adresDogrula`, sunucu aynı işlevi
  * yeniden koşar); geçmezse eylem çağrılmaz. Hatalı alana sözlükten çözülen hata yazısı DS `TextField.hata` olarak verilir: DS
  * yazıyı girişin altına çizer, alanı `aria-invalid` yapar ve yazıyı `aria-describedby` ile bağlar (formda elle bağ yok). İlk
- * hatalı alana odak DS `ilkHata` ile gider. Tarayıcının kendi doğrulaması kapalıdır (`noValidate`): hata metni tarayıcıdan
+ * hatalı alana odak DS `ilkHata` ile gider. Zorunlu alanlar prototipteki gibi (HB-30/31/32/33/34): ad soyad, telefon, adres, il, ilçe;
+ * adres TEK satırlı alandır (prototip). Kaydet ana, Vazgeç çerçeveli düğmedir (HB-35); kayıt yazılınca `onKaydedildi` çağrılır (form kapanır, başarı iletisi yok). Tarayıcının kendi doğrulaması kapalıdır (`noValidate`): hata metni tarayıcıdan
  * değil sözlükten gelir. Eylem reddedilirse (ağ yok) form ve değerler korunur.
  */
 
 export interface AdresFormuProps {
   metin: HesapMetni
   baslangic: AdresAlanlari
-  /** Düzenleme (başlık değişir); yeni adreste false. */
-  duzenleme: boolean
   /** Oturum düşerse hata kutusunun yanında çıkan giriş bağlantısı. */
   girisHref?: string
   kaydet: (alanlar: AdresAlanlari) => Promise<FormSonucu>
@@ -29,7 +28,7 @@ export interface AdresFormuProps {
   onVazgec: () => void
 }
 
-export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onKaydedildi, onVazgec }: AdresFormuProps) {
+export function AdresFormu({ metin, baslangic, girisHref, kaydet, onKaydedildi, onVazgec }: AdresFormuProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
   const baslikId = useId()
   const ipucuId = useId()
@@ -85,7 +84,7 @@ export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onK
       onSubmit={gonder}
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}
     >
-      <SectionHeading seviye={3} id={baslikId} baslik={duzenleme ? m('hesap.adres.duzenle') : m('hs.k-adr-ekle')} />
+      <SectionHeading seviye={3} id={baslikId} baslik={m('hs.k-adr-ekle')} />
       <p id={ipucuId} style={{ margin: 0, fontSize: 'var(--size-caption)', lineHeight: 1.45, color: 'hsl(var(--text-body))' }}>
         {m('hs.k-adr-ekle-ac')}
       </p>
@@ -97,12 +96,10 @@ export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onK
         otomatik="off"
         hata={hataYazisi('label')}
       />
-      <TextField etiket={m('ck.ad')} deger={alanlar.full_name} onDeger={(d) => yaz('full_name', d)} otomatik="name" hata={hataYazisi('full_name')} />
-      <TextField etiket={m('ck.tel')} tip="tel" deger={alanlar.phone} onDeger={(d) => yaz('phone', d)} otomatik="tel" hata={hataYazisi('phone')} />
+      <TextField etiket={m('ck.ad')} zorunlu deger={alanlar.full_name} onDeger={(d) => yaz('full_name', d)} otomatik="name" hata={hataYazisi('full_name')} />
+      <TextField etiket={m('ck.tel')} zorunlu tip="tel" deger={alanlar.phone} onDeger={(d) => yaz('phone', d)} otomatik="tel" hata={hataYazisi('phone')} />
       <TextField
         etiket={m('ck.adres-satir')}
-        cokSatir
-        satir={3}
         zorunlu
         deger={alanlar.address_line}
         onDeger={(d) => yaz('address_line', d)}
@@ -125,18 +122,13 @@ export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onK
         otomatik="address-level2"
         hata={hataYazisi('district')}
       />
-      <CheckboxField secili={alanlar.is_default_shipping} onDegis={(s) => yaz('is_default_shipping', s)}>
-        {m('hesap.adres.varsayilan_teslimat')}
-      </CheckboxField>
-      <CheckboxField secili={alanlar.is_default_billing} onDegis={(s) => yaz('is_default_billing', s)}>
-        {m('hesap.adres.varsayilan_fatura')}
-      </CheckboxField>
       <DurumKutusu durum={durum} metin={metin} girisHref={girisHref} />
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12) var(--bosluk-20)' }}>
-        <Button type="submit" tur="cerceveli" disabled={bekliyor} aria-busy={bekliyor}>
+        {/* HB-35, prototip: Kaydet ana düğme, Vazgeç çerçeveli. */}
+        <Button type="submit" tur="ana" disabled={bekliyor} aria-busy={bekliyor}>
           {m('hf.kaydet')}
         </Button>
-        <Button tur="baglanti" onClick={onVazgec}>
+        <Button tur="cerceveli" onClick={onVazgec}>
           {m('t.vazgec')}
         </Button>
       </div>

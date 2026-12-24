@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { filtreMetniDilden } from '@/lib/katalog/sayfa/arama-metin'
 import { FiltrePaneli, type SuzgecCipi } from './filtre-paneli'
 
 const itme = vi.fn()
@@ -63,6 +64,8 @@ describe('FiltrePaneli', () => {
     const { container } = render(<FiltrePaneli turler={TURLER} markalar={MARKALAR} temizleAdresi="/tr/arama?q=fan" sonucSayisi={35} metin={METIN} />)
     const mobil = container.querySelector('[data-arama-filtre-mobil]') as HTMLElement
     expect(mobil.className).toContain('md:hidden')
+    // Tasarım 23 Aralık: yüksekliği 0 olan kap sütunun 24 px aralığını eklemesin (kutu üretmez).
+    expect(mobil.className).toContain('contents')
     const dugme = within(mobil).getByRole('button', { name: /Filtrele/u })
     expect(dugme.textContent).toContain('1')
   })
@@ -86,5 +89,14 @@ describe('FiltrePaneli', () => {
     const mobil = container.querySelector('[data-arama-filtre-mobil]') as HTMLElement
     fireEvent.click(within(mobil).getByRole('button', { name: /Filtrele/u }))
     expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Temizle' })).toBeNull()
+  })
+
+  it('AR-35: gerçek sözlük parçasıyla telefon paneli ham ⟦anahtar⟧ yazmaz; "Vazgeç" düğmesi okunur (t.vazgec filtre anahtarlarında)', () => {
+    const { container } = render(<FiltrePaneli turler={TURLER} markalar={MARKALAR} temizleAdresi="/tr/arama?q=fan" sonucSayisi={35} metin={filtreMetniDilden('tr')} />)
+    const mobil = container.querySelector('[data-arama-filtre-mobil]') as HTMLElement
+    fireEvent.click(within(mobil).getByRole('button', { name: /Filtrele/u }))
+    const pencere = screen.getByRole('dialog')
+    expect(pencere.textContent).not.toContain('⟦')
+    expect(within(pencere).getByRole('button', { name: 'Vazgeç' })).toBeTruthy()
   })
 })

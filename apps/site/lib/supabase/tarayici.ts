@@ -1,6 +1,7 @@
 import { createBrowserClient } from '@supabase/ssr'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
+import { CEREZ_SECENEKLERI } from './cerez-secenekleri'
 import { ortamiOku } from './ortam'
 
 /**
@@ -13,5 +14,10 @@ export function supabaseTarayiciIstemcisi(): SupabaseClient<Database> {
     url: process.env.NEXT_PUBLIC_SUPABASE_URL,
     anahtar: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   })
-  return createBrowserClient<Database>(ortam.url, ortam.anahtar)
+  // Yenileme proxy'dedir (`lib/yetki/oturum-yenile.ts`): tarayıcı SDK'sı kendi başına yenilemez ve adresten oturum almaz
+  // (aksi halde `getSession` ağa çıkıp proxy ile yarışır, ALT-371 plan §3.3). Çerez bayrakları sunucuyla aynı nesne.
+  return createBrowserClient<Database>(ortam.url, ortam.anahtar, {
+    cookieOptions: { ...CEREZ_SECENEKLERI },
+    auth: { autoRefreshToken: false, detectSessionInUrl: false },
+  })
 }

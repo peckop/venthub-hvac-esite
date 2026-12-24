@@ -1,0 +1,304 @@
+{
+ "is": "KTL-215 seri_kaydi düzeltmeleri (SR-82 doğrulayıcı hükmü, OPS-818)",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Lineo 193047 (Mayıs 2026) ve In-Line Fans 191875 (Ocak 2026); kaynak dizini sayfalar.jsonl + sayfa görselleri",
+ "aileler": [
+  {
+   "kod": "vortice-lineo-quiet",
+   "onceki_sha256": "d7b4071c909a38aebc97c3120007c3fbdab47b1b3209efb05fcde04542079b9b",
+   "hedef_sha256": "9396317d0f00dfa994fd4bdffb81189b6bd44bdc6561ad473a7f668966cce232",
+   "ops": [
+    {
+     "yol": [
+      "bloklar",
+      1,
+      "ogeler",
+      2,
+      "b",
+      "tr"
+     ],
+     "eski": "Ortam sıcaklığı",
+     "yeni": "En yüksek sıcaklık (°C max)",
+     "neden": "s.12, s.18: sütun başlığı \"°C max\"; \"ortam\" kelimesi kaynakta yok"
+    },
+    {
+     "yol": [
+      "bloklar",
+      1,
+      "ogeler",
+      2,
+      "b",
+      "en"
+     ],
+     "eski": "Ambient temperature",
+     "yeni": "Maximum temperature (°C max)",
+     "neden": "s.12, s.18: sütun başlığı \"°C max\""
+    },
+    {
+     "yol": [
+      "bloklar",
+      1,
+      "ogeler",
+      2,
+      "t",
+      "tr"
+     ],
+     "eski": "Tablodaki en yüksek sıcaklık modele göre değişir: Quiet ES 100–160’ta 60 °C, ES 200–315’te 50 °C; Quiet AC 100 ve 125’te 45 °C, 150 ve 160’ta 55 °C, 200–315’te 50 °C. Sıcak hava taşıyan hatta model bu satıra göre seçilir.",
+     "yeni": "Tablodaki en yüksek sıcaklık modele göre değişir: Quiet ES 100–160’ta 60 °C, ES 200–315’te 50 °C; Quiet AC 100 ve 125’te 45 °C, 150 ve 160’ta 55 °C, 200–315’te 50 °C.",
+     "neden": "cümle kaynakta yok (yorum)"
+    },
+    {
+     "yol": [
+      "bloklar",
+      1,
+      "ogeler",
+      2,
+      "t",
+      "en"
+     ],
+     "eski": "The maximum temperature in the table depends on the model: 60 °C for Quiet ES 100–160, 50 °C for ES 200–315; 45 °C for Quiet AC 100 and 125, 55 °C for 150 and 160, 50 °C for 200–315. On a run carrying warm air, select the model by this row.",
+     "yeni": "The maximum temperature in the table depends on the model: 60 °C for Quiet ES 100–160, 50 °C for ES 200–315; 45 °C for Quiet AC 100 and 125, 55 °C for 150 and 160, 50 °C for 200–315.",
+     "neden": "cümle kaynakta yok (yorum)"
+    },
+    {
+     "yol": [
+      "bloklar",
+      3,
+      "ogeler",
+      2,
+      "b",
+      "tr"
+     ],
+     "eski": "Giriş ve çıkış lüleleri",
+     "yeni": "Giriş lülesi",
+     "neden": "s.8: yalnız INLET NOZZLE; \"çıkış\" kaynakta yok"
+    },
+    {
+     "yol": [
+      "bloklar",
+      3,
+      "ogeler",
+      2,
+      "b",
+      "en"
+     ],
+     "eski": "Inlet and outlet nozzles",
+     "yeni": "Inlet nozzle",
+     "neden": "s.8: yalnız INLET NOZZLE; \"çıkış\" kaynakta yok"
+    },
+    {
+     "yol": [
+      "bloklar",
+      5,
+      "ogeler",
+      0,
+      "t",
+      "tr"
+     ],
+     "eski": "ErP 327/2011/EU ve 1253/2014/EU yönetmelikleri kapsamındadır.",
+     "yeni": "ErP 327/2011/EU yönetmeliği kapsamındadır.",
+     "neden": "s.3, s.4: yalnız 327/2011/EU; 1253/2014/EU Mayıs 2026 baskısında geçmiyor (eski baskıdan)"
+    },
+    {
+     "yol": [
+      "bloklar",
+      5,
+      "ogeler",
+      0,
+      "t",
+      "en"
+     ],
+     "eski": "It falls under ErP Regulations 327/2011/EU and 1253/2014/EU.",
+     "yeni": "It falls under ErP Regulation 327/2011/EU.",
+     "neden": "s.3, s.4: yalnız 327/2011/EU; 1253/2014/EU Mayıs 2026 baskısında geçmiyor"
+    },
+    {
+     "yol": [
+      "bloklar",
+      3,
+      "kaynak",
+      "tr"
+     ],
+     "eski": "Vortice kataloğu, Mayıs 2026 · s.8–9",
+     "yeni": "Vortice kataloğu, Mayıs 2026 · s.4–5, 8–9",
+     "neden": "ErP seviyesi ve karışık akış s.4–5; yapı s.8–9"
+    },
+    {
+     "yol": [
+      "bloklar",
+      3,
+      "kaynak",
+      "en"
+     ],
+     "eski": "Vortice catalogue, May 2026 · p.8–9",
+     "yeni": "Vortice catalogue, May 2026 · p.4–5, 8–9",
+     "neden": "ErP seviyesi ve karışık akış s.4–5; yapı s.8–9"
+    },
+    {
+     "yol": [
+      "bloklar",
+      5,
+      "kaynak",
+      "tr"
+     ],
+     "eski": "Vortice kataloğu, Mayıs 2026 · s.3–5",
+     "yeni": "Vortice kataloğu, Mayıs 2026 · s.3–5, 12, 15, 18, 21",
+     "neden": "IP sınıfı s.12/18, ErP değerleri s.15/21"
+    },
+    {
+     "yol": [
+      "bloklar",
+      5,
+      "kaynak",
+      "en"
+     ],
+     "eski": "Vortice catalogue, May 2026 · p.3–5",
+     "yeni": "Vortice catalogue, May 2026 · p.3–5, 12, 15, 18, 21",
+     "neden": "IP sınıfı s.12/18, ErP değerleri s.15/21"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-vort-commercial-in-line-circular",
+   "onceki_sha256": "08c2825b54c6aef01dceba6547ada4d6778e53090a1970b142f832422d1a360d",
+   "hedef_sha256": "531fea33e33f239c10a8945fbee3e516c47e2ba749a8dcc684762d7cf243a5ad",
+   "ops": [
+    {
+     "yol": [
+      "bloklar",
+      0,
+      "ogeler",
+      1,
+      "t",
+      "tr"
+     ],
+     "eski": "Yatay, dikey ya da eğimli kurulur; sürekli çalışma sıcaklığı -25 °C ile +50 °C arasıdır. Sıcak ya da soğuk çatı arasında kullanım bu aralıkla sınırlıdır.",
+     "yeni": "Yatay, dikey ya da eğimli kurulur; sürekli çalışma sıcaklığı -25 °C ile +50 °C arasıdır.",
+     "neden": "cümle kaynakta yok (yorum)"
+    },
+    {
+     "yol": [
+      "bloklar",
+      0,
+      "ogeler",
+      1,
+      "t",
+      "en"
+     ],
+     "eski": "Installed horizontally, vertically or sloping; continuous operating temperature is -25 °C to +50 °C. Use in a hot or cold attic is limited to this range.",
+     "yeni": "Installed horizontally, vertically or sloping; continuous operating temperature is -25 °C to +50 °C.",
+     "neden": "cümle kaynakta yok (yorum)"
+    },
+    {
+     "yol": [
+      "bloklar",
+      0,
+      "ogeler",
+      2,
+      "t",
+      "tr"
+     ],
+     "eski": "Geriye eğik pervane yüksek basınç verir: en yüksek hızda 343–706 Pa. Seçim, kanal hattının basınç kaybı gereken debide eğrinin verdiği basınçla karşılaştırılarak yapılır; tablodaki azami basınç sıfır debidedir.",
+     "yeni": "Geriye eğik pervane yüksek basınç verir: en yüksek hızda 343–706 Pa. Seçim, kanal hattının basınç kaybı gereken debide eğrinin verdiği basınçla karşılaştırılarak yapılır.",
+     "neden": "kaynakta yalnız \"Max Pressure\"; sıfır debi ifadesi yok (yorum)"
+    },
+    {
+     "yol": [
+      "bloklar",
+      0,
+      "ogeler",
+      2,
+      "t",
+      "en"
+     ],
+     "eski": "The backward-curved impeller delivers high pressure: 343–706 Pa at maximum speed. Select by comparing the pressure loss of the duct run with the pressure the curve gives at the required airflow; the maximum pressure in the table is at zero airflow.",
+     "yeni": "The backward-curved impeller delivers high pressure: 343–706 Pa at maximum speed. Select by comparing the pressure loss of the duct run with the pressure the curve gives at the required airflow.",
+     "neden": "kaynakta yalnız \"Max Pressure\"; sıfır debi ifadesi yok (yorum)"
+    },
+    {
+     "yol": [
+      "bloklar",
+      0,
+      "kaynak",
+      "tr"
+     ],
+     "eski": "Vortice In-Line Fans kataloğu · s.42–43",
+     "yeni": "Vortice In-Line Fans kataloğu · s.42–44",
+     "neden": "pazar notu AB kodları s.44"
+    },
+    {
+     "yol": [
+      "bloklar",
+      0,
+      "kaynak",
+      "en"
+     ],
+     "eski": "Vortice In-Line Fans catalogue · p.42–43",
+     "yeni": "Vortice In-Line Fans catalogue · p.42–44",
+     "neden": "pazar notu AB kodları s.44"
+    },
+    {
+     "yol": [
+      "bloklar",
+      3,
+      "ogeler",
+      2,
+      "t",
+      "tr"
+     ],
+     "eski": "Bu sürümler 2 hızlıdır; hız Vortice hız ayarlayıcılarıyla ayarlanır.",
+     "yeni": "AB dışı pazar sürümleri 2 hızlıdır; hız Vortice hız ayarlayıcılarıyla ayarlanır.",
+     "neden": "s.43: \"2-speed motors\", yalnız Extra EU pazarı; AB sürümleri s.42 3 hızlı"
+    },
+    {
+     "yol": [
+      "bloklar",
+      3,
+      "ogeler",
+      2,
+      "t",
+      "en"
+     ],
+     "eski": "These versions have 2 speeds; the speed is adjusted with Vortice speed controllers.",
+     "yeni": "Non-EU market versions have 2 speeds; the speed is adjusted with Vortice speed controllers.",
+     "neden": "s.43: \"2-speed motors\", yalnız Extra EU pazarı"
+    },
+    {
+     "yol": [
+      "bloklar",
+      3,
+      "kaynak",
+      "tr"
+     ],
+     "eski": "Vortice In-Line Fans kataloğu · s.42, 49",
+     "yeni": "Vortice In-Line Fans kataloğu · s.42–43, 49",
+     "neden": "2 hız s.43, hız ayarlayıcılar s.49"
+    },
+    {
+     "yol": [
+      "bloklar",
+      3,
+      "kaynak",
+      "en"
+     ],
+     "eski": "Vortice In-Line Fans catalogue · p.42, 49",
+     "yeni": "Vortice In-Line Fans catalogue · p.42–43, 49",
+     "neden": "2 hız s.43, hız ayarlayıcılar s.49"
+    },
+    {
+     "yol": [
+      "bloklar",
+      2,
+      "ogeler",
+      2,
+      "t",
+      "en"
+     ],
+     "eski": "AC motor with thermal overload cut-out on ball bearings; according to Vortice at least 30,000 hours at the maximum rated temperature. Heat-resistant glass-fibre-filled plastic backward-curved impeller.",
+     "yeni": "AC motor with thermal overload cut-out on ball bearings; according to Vortice at least 30,000 hours at the maximum plate temperature. Heat-resistant glass-fibre-filled plastic backward-curved impeller.",
+     "neden": "s.42: \"maximum plate temperature\"; TR zaten \"plaka sıcaklığı\""
+    }
+   ]
+  }
+ ]
+}

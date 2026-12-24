@@ -1,5 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import KatalogSayfasi, { generateMetadata as seriMetadata, generateStaticParams as slugParametreleri } from '@/app/[lang]/(vitrin)/[bolum]/[slug]/page'
 import MarkaKoku, { generateMetadata as kokMetadata, generateStaticParams as kokParametreleri } from '@/app/[lang]/(vitrin)/[bolum]/page'
 import { hamTohum } from '@/lib/rota/ham-tohum'
@@ -28,6 +30,7 @@ vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
 // Bilgi Merkezi yazı yükleyicileri (URN-204) bu testin konusu değil; gerçek bağlama ana sayfa yükleyicisini içe alır.
 vi.mock('@/lib/yazi/yukleyiciler', () => ({ YAZI_YUKLEYICILERI: {} }))
 vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
@@ -174,10 +177,11 @@ describe('marka listesi: /tr/markalar ve /en/brands', () => {
     expect(document.querySelectorAll('main span img')).toHaveLength(0)
   })
 
-  it('MK-6: liste kökü masaüstünde 22 px boşluk sınıfı taşır (kabul ölçümü 30 ↔ 22); başlık ve ızgara aynı kökün çocuğu', async () => {
+  it('MK-6: liste kökü her genişlikte 22 px boşluk sınıfı taşır (1366 ve 375 ölçümü: prototip 22); başlık ve ızgara aynı kökün çocuğu', async () => {
     render(await MarkaKoku(kokOzellik('tr', 'markalar')))
     const kok = document.querySelector('[data-marka-liste-kok]')
-    expect(kok?.className).toContain('md:gap-bosluk-22')
+    expect(kok?.className).toContain('gap-bosluk-22')
+    expect(kok?.className).not.toContain('gap-block')
     expect(kok?.querySelector(':scope > ul[data-liste="marka"]')).not.toBeNull()
     expect(kok?.querySelector('h1')).not.toBeNull()
   })
@@ -213,11 +217,11 @@ describe('marka listesi: /tr/markalar ve /en/brands', () => {
     expect(await kokMetadata(kokOzellik('tr', 'markalar'))).toEqual({
       title: 'Markalar',
       description: 'Her markanın kategorilerdeki ürünleri kendi sayfasında.',
-      alternates: { canonical: '/tr/markalar', languages: { tr: '/tr/markalar', en: '/en/brands' } },
+      alternates: { canonical: '/tr/markalar', languages: { tr: '/tr/markalar', en: '/en/brands', 'x-default': '/tr/markalar' } },
     })
     expect(await kokMetadata(kokOzellik('en', 'brands'))).toMatchObject({
       title: 'Brands',
-      alternates: { canonical: '/en/brands', languages: { tr: '/tr/markalar', en: '/en/brands' } },
+      alternates: { canonical: '/en/brands', languages: { tr: '/tr/markalar', en: '/en/brands', 'x-default': '/tr/markalar' } },
     })
   })
 
@@ -241,8 +245,8 @@ describe('marka sayfası: /tr/markalar/<marka>', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Vortice')
     const govde = document.body.textContent ?? ''
-    // Künye kapalı (KUNYE_ACIK=false): doğrulanmamış menşei/kuruluş değerleri sayfada yok.
-    for (const parca of ['Menşei', 'İtalya', 'Kuruluş', '1954']) expect(govde).not.toContain(parca)
+    // Künye açık (OPS 22 Aralık), değerler KTL-204'ün doğruladığı kayıttan: etiket ve değer sayfada.
+    for (const parca of ['Menşei', 'İtalya', 'Kuruluş', '1954', 'Merkez', 'Tribiano, Milano', 'Grup', 'Vortice Group']) expect(govde).toContain(parca)
     expect(document.querySelector('a[href="https://www.vortice.example/"]')).not.toBeNull()
     expect(govde).toContain('Lineo Quiet')
     expect(govde).not.toContain('SEAT Seri')
@@ -250,10 +254,10 @@ describe('marka sayfası: /tr/markalar/<marka>', () => {
     expect(document.querySelector('[data-marka="urunsuz"]')).toBeNull()
   })
 
-  it('İngilizce: /en/brands/vortice; künye kapalı, seri adı İngilizce, seri bağlantısı /en/products', async () => {
+  it('İngilizce: /en/brands/vortice; künye İngilizce değerlerle, seri adı İngilizce, seri bağlantısı /en/products', async () => {
     render(await KatalogSayfasi(sayfaOzellik('en', 'brands', 'vortice')))
     const govde = document.body.textContent ?? ''
-    for (const parca of ['Origin', 'Italy', 'Founded']) expect(govde).not.toContain(parca)
+    for (const parca of ['Origin', 'Italy', 'Founded', 'Tribiano, Milan']) expect(govde).toContain(parca)
     expect(govde).toContain('Lineo Quiet EN')
     expect([...document.querySelectorAll('main a')].map((a) => a.getAttribute('href'))).toContain(TOHUM_SERI.en.adres)
   })
@@ -293,11 +297,11 @@ describe('marka sayfası: /tr/markalar/<marka>', () => {
     const veri = await seriMetadata(sayfaOzellik('tr', 'markalar', 'vortice'))
     expect(veri).toEqual({
       title: 'Vortice',
-      alternates: { canonical: '/tr/markalar/vortice', languages: { tr: '/tr/markalar/vortice', en: '/en/brands/vortice' } },
+      alternates: { canonical: '/tr/markalar/vortice', languages: { tr: '/tr/markalar/vortice', en: '/en/brands/vortice', 'x-default': '/tr/markalar/vortice' } },
     })
     expect(veri).not.toHaveProperty('robots')
     expect(await seriMetadata(sayfaOzellik('en', 'brands', 'vortice'))).toMatchObject({
-      alternates: { canonical: '/en/brands/vortice', languages: { tr: '/tr/markalar/vortice', en: '/en/brands/vortice' } },
+      alternates: { canonical: '/en/brands/vortice', languages: { tr: '/tr/markalar/vortice', en: '/en/brands/vortice', 'x-default': '/tr/markalar/vortice' } },
     })
   })
 
@@ -306,7 +310,7 @@ describe('marka sayfası: /tr/markalar/<marka>', () => {
     expect(veri).toMatchObject({
       title: 'Flexiva',
       robots: { index: false, follow: true },
-      alternates: { canonical: '/tr/markalar/flexiva', languages: { tr: '/tr/markalar/flexiva', en: '/en/brands/flexiva' } },
+      alternates: { canonical: '/tr/markalar/flexiva', languages: { tr: '/tr/markalar/flexiva', en: '/en/brands/flexiva', 'x-default': '/tr/markalar/flexiva' } },
     })
   })
 
@@ -329,6 +333,195 @@ describe('marka sayfası: /tr/markalar/<marka>', () => {
     vi.unstubAllEnvs()
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '')
     expect(await slugParametreleri({ params: { lang: 'tr' } })).toEqual([])
+  })
+})
+
+function agacDugumu(o: Record<string, unknown>) {
+  return {
+    id: 'k', ust_id: null, kademe: 1, kod: 'kod', baslik: false, slug_tr: null, slug_en: null, ad_tr: 'Ad', ad_en: 'Name', kisa_ad_tr: null, kisa_ad_en: null,
+    ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: null, sira: 0, cocuklar: [], ...o,
+  }
+}
+
+const GRUP_AGACI = [
+  agacDugumu({ id: 'g-konut', kod: 'konut', slug_tr: 'konut', slug_en: 'residential', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation', sira: 1 }),
+  agacDugumu({ id: 'g-ticari', kod: 'ticari-fan', slug_tr: 'ticari-fan', slug_en: 'commercial-fans', ad_tr: 'Ticari ve Endüstriyel Fanlar', ad_en: 'Commercial Fans', sira: 2 }),
+  agacDugumu({ id: 'g-jet', kod: 'jet-fans', slug_tr: 'jet-fanlar', slug_en: 'jet-fans', ad_tr: 'Jet Fanlar', ad_en: 'Jet Fans', sira: 3 }),
+]
+const KONUT_FOTO = 'https://medya.venthub.com.tr/punto.webp'
+const GRUPLU_SERILER = [
+  seriSatiri({ id: 'a-1', kategori_id: 'g-konut', ad_tr: 'Punto Filo', ad_en: 'Punto Filo EN', slug_tr: 'punto-filo', slug_en: 'punto-filo-en', model_sayisi: 21 }),
+  seriSatiri({ id: 'a-2', kategori_id: 'g-konut', ad_tr: 'Punto', ad_en: 'Punto EN', slug_tr: 'punto', slug_en: 'punto-en', model_sayisi: 47, kapak_gorsel_yol: KONUT_FOTO }),
+  seriSatiri({ id: 'a-3', kategori_id: 'g-ticari', ad_tr: 'Ticari Seri', ad_en: 'Commercial EN', slug_tr: 'ticari-seri', slug_en: 'ticari-seri-en', model_sayisi: 38 }),
+  seriSatiri({ id: 'a-4', kategori_id: 'g-jet', ad_tr: 'Jet Seri', ad_en: 'Jet EN', slug_tr: 'jet-seri', slug_en: 'jet-seri-en', model_sayisi: 1 }),
+]
+
+/** Marka sayfasını (isteğe bağlı telefon kipinde: kabuğun `OlcuBaglam`ı) çizer. */
+async function markaSayfasiCiz(dil: 'tr' | 'en', slug: string, mobil = false) {
+  const sayfa: ReactNode = await KatalogSayfasi(sayfaOzellik(dil, dil === 'tr' ? 'markalar' : 'brands', slug))
+  return render(<OlcuBaglam.Provider value={mobil}>{sayfa}</OlcuBaglam.Provider>)
+}
+
+describe('marka sayfası: şartname MRK (URN-202)', () => {
+  beforeEach(() => {
+    sahte.kategoriAgaciYukle.mockResolvedValue(GRUP_AGACI)
+    sahte.markaSerileriYukle.mockResolvedValue(GRUPLU_SERILER)
+  })
+
+  it('MRK-1..3: konum satırı Anasayfa › Markalar › marka adı; ilk ikisi bağlantı, son öğe bağlantısız metin', async () => {
+    await markaSayfasiCiz('tr', 'vortice')
+    const main = document.querySelector('main') as HTMLElement
+    const anasayfa = [...main.querySelectorAll('a')].find((a) => a.textContent === 'Anasayfa')
+    const markalar = [...main.querySelectorAll('a')].find((a) => a.textContent === 'Markalar')
+    expect(anasayfa?.getAttribute('href')).toBe('/tr')
+    expect(markalar?.getAttribute('href')).toBe('/tr/markalar')
+    expect([...main.querySelectorAll('a')].some((a) => a.textContent === 'Vortice' && a.getAttribute('href') !== null && !a.closest('header'))).toBe(false)
+    cleanup()
+    await markaSayfasiCiz('en', 'vortice')
+    expect([...document.querySelectorAll('main a')].find((a) => a.textContent === 'Brands')?.getAttribute('href')).toBe('/en/brands')
+  })
+
+  it('MRK-12..21: kapakta her ürün grubu bir dal, sayfa içi bağlantı #mrk-g-<kök>; grubun fotoğraflı ilk serisinin fotoğrafı', async () => {
+    await markaSayfasiCiz('tr', 'vortice')
+    const dallar = [...document.querySelectorAll('nav[aria-label="Vortice"] a')]
+    expect(dallar.map((a) => a.getAttribute('href'))).toEqual(['#mrk-g-konut', '#mrk-g-ticari-fan', '#mrk-g-jet-fanlar'])
+    expect(dallar.map((a) => a.textContent)).toEqual(['Konut Havalandırma Ürünleri', 'Ticari ve Endüstriyel Fanlar', 'Jet Fanlar'])
+    expect(dallar[0]?.innerHTML).toContain(KONUT_FOTO)
+    expect(dallar[1]?.innerHTML).not.toContain('http')
+  })
+
+  it('MRK-12: üç gruptan azsa kapak dalları ilk seridir (bağlantı rota tablosundan)', async () => {
+    sahte.kategoriAgaciYukle.mockResolvedValue(GRUP_AGACI.slice(0, 2))
+    sahte.markaSerileriYukle.mockResolvedValue(GRUPLU_SERILER.slice(0, 3))
+    await markaSayfasiCiz('tr', 'vortice')
+    const dallar = [...document.querySelectorAll('nav[aria-label="Vortice"] a')]
+    expect(dallar).toHaveLength(3)
+    for (const a of dallar) expect(a.getAttribute('href')?.startsWith('#mrk-g-')).toBe(false)
+  })
+
+  it('MRK-36..48: seriler bölümü #mrk-seriler; h2 "Seriler"; alt satır sayıları veriden; grup başlığı h3 (kimlik mrk-g-<kök>) ve başlıkta "N seri" YOK', async () => {
+    await markaSayfasiCiz('tr', 'vortice')
+    const bolum = document.querySelector('#mrk-seriler') as HTMLElement
+    expect(within(bolum).getByRole('heading', { level: 2 }).textContent).toBe('Seriler')
+    expect(bolum.textContent).toContain('3 grupta 4 seri. Gruba basınca oraya geçer.')
+    const h3 = [...bolum.querySelectorAll('h3')]
+    expect(h3.map((h) => h.textContent)).toEqual(['Konut Havalandırma Ürünleri', 'Ticari ve Endüstriyel Fanlar', 'Jet Fanlar'])
+    expect(h3.map((h) => h.closest('[id]')?.id)).toEqual(['mrk-g-konut', 'mrk-g-ticari-fan', 'mrk-g-jet-fanlar'])
+    expect(h3.map((h) => h.parentElement?.textContent ?? '').join('|')).not.toMatch(/\d+ seri/)
+  })
+
+  it('MRK-49..50: grup başına bir ızgara; grup içinde model sayısı azalan; kartta "N model" serinin gerçek sayısı; kart seri sayfasına bağlanır', async () => {
+    await markaSayfasiCiz('tr', 'vortice')
+    const konut = document.querySelector('#mrk-g-konut')?.parentElement as HTMLElement
+    const kartlar = [...konut.querySelectorAll('ul > li')]
+    expect(kartlar.map((k) => k.textContent)).toEqual([expect.stringContaining('Punto →'), expect.stringContaining('Punto Filo')])
+    expect(kartlar[0]?.textContent).toContain('47 model')
+    expect(kartlar[1]?.textContent).toContain('21 model')
+    expect(document.querySelector('#mrk-g-jet-fanlar')?.parentElement?.textContent).toContain('1 model')
+    expect(konut.querySelector('ul')?.className).toContain('md:grid-cols-4')
+    expect(konut.querySelector('ul')?.className).toContain('grid-cols-2')
+  })
+
+  it('MRK-49: model sayısı koda sabit değil: veri değişince kart değişir', async () => {
+    sahte.markaSerileriYukle.mockResolvedValue(GRUPLU_SERILER.map((s) => (s.id === 'a-3' ? { ...s, model_sayisi: 123 } : s)))
+    await markaSayfasiCiz('tr', 'vortice')
+    expect(document.querySelector('#mrk-g-ticari-fan')?.parentElement?.textContent).toContain('123 model')
+  })
+
+  it('ağaç boşsa seriler başlıksız tek ızgarada (alt satır ve grup başlığı yok), seri kaybolmaz', async () => {
+    sahte.kategoriAgaciYukle.mockResolvedValue([])
+    await markaSayfasiCiz('tr', 'vortice')
+    const bolum = document.querySelector('#mrk-seriler') as HTMLElement
+    expect(bolum.querySelectorAll('h3')).toHaveLength(0)
+    expect(bolum.textContent).not.toContain('grupta')
+    for (const ad of ['Punto Filo', 'Ticari Seri', 'Jet Seri']) expect(bolum.textContent).toContain(ad)
+  })
+
+  it('MRK-22..35: "Kimdir?" bölümü #mrk-tanitim: etiket, "Vortice hakkında", paragraf, kilometre çizgisi, atıflar ve "Kaynaklar · N"; kaynaklar resmî', async () => {
+    await markaSayfasiCiz('tr', 'vortice')
+    const bolum = document.querySelector('#mrk-tanitim') as HTMLElement
+    expect(bolum).not.toBeNull()
+    expect(bolum.textContent).toContain('Kimdir?')
+    expect(within(bolum).getByRole('heading', { level: 2 }).textContent).toBe('Vortice hakkında')
+    expect(bolum.textContent).toContain("merkezi Tribiano'da bulunan çok uluslu bir grup")
+    expect([...bolum.querySelectorAll('time')].map((t) => t.textContent)).toEqual(['1954', '1972', '1974', '1977', '2019'])
+    expect(bolum.textContent).toContain('Kaynaklar · 3')
+    // MRK-31: Kaynaklar kapalı gelir (OPS kararı 22 Aralık).
+    const kaynakDugme = [...bolum.querySelectorAll('button')].find((b) => b.textContent?.includes('Kaynaklar · 3'))
+    expect(kaynakDugme?.getAttribute('aria-expanded')).toBe('false')
+    const adresler = [...bolum.querySelectorAll('li[id^="mrk-tanitim-k"] a')].map((a) => a.getAttribute('href'))
+    expect(adresler).toEqual(['https://www.vortice.com/en/company', 'https://www.vortice.com/en/the_history', 'https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/'])
+    expect(bolum.innerHTML.toLowerCase()).not.toMatch(/wikipedia|isib|tesisatmarket|fondazionefiera/)
+    // Kapak cümlesi tanıtımın ilk paragrafıdır ve bölümde tekrarlanmaz (şartname çürütmesi 4).
+    const kapak = document.querySelector('header[data-vh-marka-kapak]') as HTMLElement
+    expect(kapak.textContent).toContain("1954'te Milano'da Attilio Pagani")
+    expect(bolum.textContent).not.toContain('Attilio Pagani')
+  })
+
+  it('tanıtım: İngilizce sayfada İngilizce başlık ve etiket', async () => {
+    await markaSayfasiCiz('en', 'vortice')
+    const bolum = document.querySelector('#mrk-tanitim') as HTMLElement
+    expect(within(bolum).getByRole('heading', { level: 2 }).textContent).toBe('About Vortice')
+    expect(bolum.textContent).toContain('Who are they?')
+  })
+
+  it('veri yoksa bölüm çizilmez: tanıtım kaydı olmayan marka "Kimdir?" ve kapak cümlesi çizmez, künyesizdir', async () => {
+    sahte.markaListesiYukle.mockResolvedValue([markaSatiri({ id: 'm-x', slug: 'seat', ad: 'SEAT' })])
+    sahte.markaYukle.mockResolvedValue(markaSatiri({ id: 'm-x', slug: 'seat', ad: 'SEAT', kurulus_yili: 1968, mensei_tr: 'Fransa', merkez: 'Verniolle' }))
+    sahte.markaSerileriYukle.mockResolvedValue([])
+    await markaSayfasiCiz('tr', 'seat')
+    const govde = document.body.textContent ?? ''
+    // SEAT: künye yalnız doğrulanmış alanlar; 1968 katalogda olsa da yazılmaz; kilometre taşı yok, paragraf var.
+    expect(govde).toContain('Fransa')
+    expect(govde).toContain('Verniolle')
+    expect(govde).not.toContain('1968')
+    expect(govde).not.toContain('Kuruluş')
+    expect(document.querySelectorAll('#mrk-tanitim time')).toHaveLength(0)
+  })
+
+  it('yasak ifadeler sayfada yok: "Temsil ettiğimiz", klima santrali, Barselona, Waldenburg', async () => {
+    for (const slug of ['vortice', 'casals', 'seat', 'avens', 'nicotra-gebhardt', 'danfoss', 'flexiva']) {
+      sahte.markaYukle.mockResolvedValue(markaSatiri({ id: 'm-x', slug, ad: slug }))
+      for (const mobil of [false, true]) {
+        await markaSayfasiCiz('tr', slug, mobil)
+        const govde = document.body.textContent?.toLocaleLowerCase('tr') ?? ''
+        for (const yasak of ['temsil ettiğimiz', 'klima santral', 'barselona', 'waldenburg', 'yüksek verimli']) expect(govde, `${slug}/${mobil}/${yasak}`).not.toContain(yasak)
+        cleanup()
+      }
+    }
+  })
+
+  it('MRK-4/5/12: telefon kipinde kapak mobil düzendedir (künye 2 sütun, dallar yatay şerit); masaüstünde künye satır içi', async () => {
+    await markaSayfasiCiz('tr', 'vortice', true)
+    const mobilKapak = document.querySelector('header[data-vh-marka-kapak]') as HTMLElement
+    expect(mobilKapak.querySelector('dl')).not.toBeNull()
+    expect((mobilKapak.querySelector('nav') as HTMLElement).style.overflowX).toBe('auto')
+    cleanup()
+    await markaSayfasiCiz('tr', 'vortice', false)
+    const kapak = document.querySelector('header[data-vh-marka-kapak]') as HTMLElement
+    expect(kapak.querySelector('dl')).toBeNull()
+    expect((kapak.querySelector('nav') as HTMLElement).style.overflowX).toBe('')
+  })
+
+  it('MRK-55..57: "Sırada ne var?" yalnız telefonda; "Markalar" kartı alt metinsiz; liste boşken teklif listesi kartı yok; "Başa dön" var', async () => {
+    await markaSayfasiCiz('tr', 'vortice', false)
+    expect(document.querySelector('[data-vh-sonraki]')).toBeNull()
+    cleanup()
+    await markaSayfasiCiz('tr', 'vortice', true)
+    const sirada = document.querySelector('[data-vh-sonraki]') as HTMLElement
+    expect(within(sirada).getByRole('heading', { level: 2 }).textContent).toBe('Sırada ne var?')
+    expect(sirada.textContent).toContain('Başa dön')
+    const kartlar = [...sirada.querySelectorAll('button')].map((b) => b.textContent)
+    expect(kartlar.some((t) => t?.startsWith('Markalar'))).toBe(true)
+    expect(kartlar.some((t) => t?.includes('Teklif listesine git'))).toBe(false)
+    expect(sirada.textContent).not.toContain('Temsil')
+  })
+
+  it('ürünsüz marka akışı bozulmaz: bilgi kutusu ve teklif bağlantısı, seri bölümü yok; telefonda yine "Sırada ne var?"', async () => {
+    await markaSayfasiCiz('tr', 'flexiva', true)
+    expect(document.querySelector('[data-marka="urunsuz"]')).not.toBeNull()
+    expect(document.querySelector('#mrk-seriler')).toBeNull()
+    expect(document.querySelector('#mrk-tanitim')).not.toBeNull()
   })
 })
 

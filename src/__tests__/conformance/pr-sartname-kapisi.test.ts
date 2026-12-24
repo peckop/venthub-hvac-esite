@@ -43,6 +43,23 @@ describe('INV-PR-SARTNAME-1 — mantık', () => {
     }
   })
 
+  it('panel (ERP) ekranları da kapsamda: üretim kodu şartnamesiz kırmızı, şartnameli geçer, test/belge muaf, önek tuzağı kapsam dışı', () => {
+    const PANEL = 'apps/site/app/[lang]/(panel)/hesap/page.tsx'
+    expect(kapi.degerlendir({ govde: 'Kanban: ERP-1', dosyalar: [PANEL] })).toMatchObject({ gecti: false, tur: 'sartname-yok' })
+    expect(kapi.degerlendir({ govde: 'Şartname: ERP-9', dosyalar: [PANEL] })).toMatchObject({ gecti: true, tur: 'sartname' })
+    expect(kapi.degerlendir({ govde: '', dosyalar: ['apps/site/app/[lang]/(panel)/hesap/page.test.tsx', 'apps/site/app/[lang]/(panel)/README.md'] }).gecti).toBe(true)
+    expect(kapi.kapsamdaMi('apps/site/app/[lang]/(panelx)/a.tsx')).toBe(false)
+  })
+
+  it('kabuk ve teklif yolları kapsamda: şartnamesiz kırmızı, "Şartname: TSR-198" geçer, test muaf, önek tuzağı kapsam dışı', () => {
+    for (const d of ['apps/site/components/kabuk/UstBant.tsx', 'apps/site/lib/teklif/sepet.ts']) {
+      expect(kapi.degerlendir({ govde: 'Kanban: STS-51', dosyalar: [d] }), d).toMatchObject({ gecti: false, tur: 'sartname-yok' })
+      expect(kapi.degerlendir({ govde: 'Şartname: TSR-198', dosyalar: [d] }), d).toMatchObject({ gecti: true, tur: 'sartname', kartlar: ['TSR-198'] })
+    }
+    expect(kapi.degerlendir({ govde: '', dosyalar: ['apps/site/components/kabuk/UstBant.test.tsx', 'apps/site/lib/teklif/a.md'] }).gecti).toBe(true)
+    for (const d of ['apps/site/components/kabuk-x/a.tsx', 'apps/site/lib/teklifler/a.ts', 'apps/site/components/ds/a.tsx']) expect(kapi.kapsamdaMi(d), d).toBe(false)
+  })
+
   it('"Şartname: yok", kart numarası olmayan ya da küçük harfli numara geçmez', () => {
     for (const govde of ['Şartname: yok', 'Şartname: sonra yazılacak', 'Şartname: tsr-149', 'Şartname:', 'şartnamesi var: TSR-149']) {
       expect(kapi.degerlendir({ govde, dosyalar: [VITRIN] }).gecti, govde).toBe(false)

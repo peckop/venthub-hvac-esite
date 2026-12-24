@@ -9,7 +9,7 @@ const dugum = (id: string, kod: string, cocuklar: KategoriDugumu[] = []): Katego
   ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: [], sira: 0, cocuklar,
 })
 const aile = (id: string, kategori_id: string, kapak: string | null = 'k.webp'): KatalogAile => ({
-  id, marka_id: '', kategori_id, ust_aile_id: null, kod: id, seri_kodu: null, ad_tr: id, ad_en: id, kisa_ad_tr: null, kisa_ad_en: null,
+  id, marka_id: '', kategori_id, ust_aile_id: null, olcu_cizimi: null, seri_kaydi: null, kod: id, seri_kodu: null, ad_tr: id, ad_en: id, kisa_ad_tr: null, kisa_ad_en: null,
   slug_tr: '', slug_en: '', aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: kapak, sira: 0,
 })
 const modeller = (aileId: string, n: number): KatalogModelOzet[] =>
@@ -43,6 +43,16 @@ describe('bantModelleri', () => {
   it('her gruptan en büyük iki serinin ilk modeli; üçüncü seri ve yedek kategorisi banda girmez', () => {
     // Tur 1: buyuk, mono, yedek(30). Tur 2: kucuk, -, hiz. yedek kategorisi elenir.
     expect([...bantModelleri(girdi())]).toEqual(['buyuk-1', 'mono-1', 'kucuk-1', 'hiz-1'])
+  })
+
+  it('kasa serisi (prototip kart:false) banda girmez, modeli seçilmez', () => {
+    const g = girdi()
+    const kasaAileleri = [...g.aileler, aile('avens-qe-b-kasa', 't1')]
+    const harita = new Map([...g.modeller, ['avens-qe-b-kasa', modeller('avens-qe-b-kasa', 40)]])
+    const fotografli = new Set([...harita.values()].flat().map((m) => m.id))
+    const sonuc = [...bantModelleri({ ...g, aileler: kasaAileleri, modeller: harita, fotografli })]
+    expect(sonuc.some((id) => id.startsWith('avens-qe-b-kasa'))).toBe(false)
+    expect(sonuc).toEqual(['buyuk-1', 'mono-1', 'kucuk-1', 'hiz-1'])
   })
 
   it('ana sayfa bloğundaki seri banda girmez (yerine başka seri alınmaz)', () => {

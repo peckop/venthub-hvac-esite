@@ -9,8 +9,10 @@ import {
   seriEgriKademeleriYukle,
   seriGorselYollariYukle,
   seriSesKademeleriYukle,
+  ustAileIcerikYukle,
   ustAileKimlikleYukle,
   ustAileSerileriYukle,
+  yayindakiSkularYukle,
 } from '@/lib/services/katalog/yukleyici'
 import type { SeriYukleyicileri } from './seri-sayfasi'
 
@@ -31,9 +33,13 @@ export const SERI_YUKLEYICILERI: SeriYukleyicileri = {
   seriler: () => markaSerileriYukle(),
   ustAileSerileri: (id) => ustAileSerileriYukle(id),
   ustAile: (id) => ustAileKimlikleYukle(id),
+  // `katalog_ust_aile.icerik` (KTL-224, URN-333): aile sayfasındaki `icerik` yükleyicisiyle AYNI önbellekli okuma. Kolon boşsa katalog sayfası verisi
+  // yoktur ve "Katalog modu" düğmesi çizilmez; dolu olsa da seri kodu `katalogModu.sayfa` içinde değilse çizilmez (seriSayfasi).
+  ustAileIcerik: (ustAileId) => ustAileIcerikYukle(ustAileId),
   fotografliModeller: () => fotografliModellerYukle(),
   seriGorselYollari: () => seriGorselYollariYukle(),
   modelGorselleri: (id) => modelGorselleriYukle(id),
   seriSesKademeleri: (idler, dil) => seriSesKademeleriYukle(idler, dil),
   seriEgriKademeleri: (idler, dil) => seriEgriKademeleriYukle(idler, dil),
+  yayindakiSkular: (skular) => yayindakiSkularYukle(skular),
 }

@@ -6,8 +6,11 @@
  * Cetvel: docs/standards/yeni-site-sayfa-yapim-standard.md (S10 PR gövdesi satırı, S13 kartta şartname bağı; sahibi TASARIM). Kapı yalnız `Şartname: <kart>` önekini ve kart numarası biçimini ölçer; `· satırlar: n-m` ve "bu PR'da değil" satırları insan/denetçi okumasındadır.
  * Kalıp: scripts/board/pr-kayit-kapisi.cjs (saf mantık burada, CI yalnız girdiyi ortamdan okur; LLM yok, yeni sır yok).
  *
- * KURAL. PR şu iki yoldan birinin altında ÜRETİM kodu değiştiriyorsa gövdede `Şartname: <ÖN EK>-<sayı>` satırı ŞART:
+ * KURAL. PR şu yollardan birinin altında ÜRETİM kodu değiştiriyorsa gövdede `Şartname: <ÖN EK>-<sayı>` satırı ŞART:
  *   - apps/site/app/[lang]/(vitrin)/   (vitrin rotaları)
+ *   - apps/site/app/[lang]/(panel)/    (panel/ERP ekranları; cetvel §7 panel sayfalarını da kapsar)
+ *   - apps/site/components/kabuk/      (site kabuğu: üst bant, menü, alt bilgi)
+ *   - apps/site/lib/teklif/            (teklif akışı)
  *   - apps/site/lib/katalog/sayfa/     (katalog sayfa kütüphanesi)
  * Satırdaki kart numarası Kanban numarası kalıbındadır (ör. `Şartname: TSR-149, satırlar: 1-40`); `Şartname: yok` GEÇMEZ.
  *
@@ -27,7 +30,7 @@ const childProcess = require('node:child_process');
 const { govdeyiTemizle } = require('./pr-kayit-kapisi.cjs');
 
 /** Kapsam öneki; `/` ile biter (`apps/site/app/[lang]/(vitrin)x/` eşleşmez). */
-const KAPSAM_ONEKLERI = Object.freeze(['apps/site/app/[lang]/(vitrin)/', 'apps/site/lib/katalog/sayfa/']);
+const KAPSAM_ONEKLERI = Object.freeze(['apps/site/app/[lang]/(vitrin)/', 'apps/site/app/[lang]/(panel)/', 'apps/site/components/kabuk/', 'apps/site/lib/teklif/', 'apps/site/lib/katalog/sayfa/']);
 // `__tests__/` içindeki üretim yardımcısı (veri.ts) muaf DEĞİL: yalnız test uzantılı dosya, `__snapshots__/` içinde yalnız `.snap`, ve `.md`.
 const TEST_BELGE_DESENLERI = Object.freeze([/\.(?:test|spec)\.[cm]?[jt]sx?$/, /(?:^|\/)__snapshots__\/[^/]+\.snap$/, /\.md$/i]);
 const KANBAN_NO = '[A-Z][A-Z0-9]{1,3}-\\d+';
@@ -86,7 +89,7 @@ function degerlendir({ govde, dosyalar }) {
     gecti: false,
     tur: 'sartname-yok',
     sebep:
-      `PR vitrin/katalog sayfa kodu değiştiriyor (${etkili.length} dosya) ama gövdede \`Şartname: <ÖN EK>-<sayı>\` satırı yok ` +
+      `PR vitrin/panel/katalog sayfa kodu değiştiriyor (${etkili.length} dosya) ama gövdede \`Şartname: <ÖN EK>-<sayı>\` satırı yok ` +
       '(ör. `Şartname: TSR-149, satırlar: 1-40`). Önce şartname kartını yaz (cetvel: docs/standards/yeni-site-sayfa-yapim-standard.md, S10: `Şartname: <kart> · satırlar: n-m`), numarasını gövdeye ekle. ' +
       'Yalnız test ya da belge değişen PR muaftır.',
     kartlar: [],

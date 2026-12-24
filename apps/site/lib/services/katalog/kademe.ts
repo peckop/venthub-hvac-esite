@@ -32,8 +32,8 @@ export async function seriEgriKademeleri(supabase: SupabaseClient<Database>, mod
 
 /**
  * Bir serinin modellerinin Lp değeri DOLU kademeleri TEK sorguda (URN-260, seri sayfası ses tablosu): model başına ayrı okuma (61 modelli
- * seride 61 eşzamanlı sorgu) yerine `model_id in (…)`. Yalnız model, kademe_no, iki dilin etiketi ve `ses_lp_dba`; `ses_lp_dba` boş satır
- * gelmez (tabloya girmez). Sıra `(model_id, kademe_no)`. Boş kimlik listesi sorgu atmadan boş liste verir.
+ * seride 61 eşzamanlı sorgu) yerine `model_id in (…)`. Yalnız model, kademe_no, iki dilin etiketi, `ses_lp_dba` ve Lp'nin ölçüm mesafesi (`ses_lp_mesafe_m`, URN-341;
+ * boş = bilinmiyor); `ses_lp_dba` boş satır gelmez (tabloya girmez). Sıra `(model_id, kademe_no)`. Boş kimlik listesi sorgu atmadan boş liste verir.
  */
 export async function seriSesKademeleri(supabase: SupabaseClient<Database>, modelIdleri: readonly string[]): Promise<KatalogSesKademesi[]> {
   if (modelIdleri.length === 0) return []
@@ -48,6 +48,33 @@ export async function seriSesKademeleri(supabase: SupabaseClient<Database>, mode
       .order('model_id')
       .order('kademe_no'),
   )
+}
+
+/** Toplu kademe okumasının sayfa boyutu: PostgREST 1000'de SESSİZCE keser; `egri_pq`/`egri_pw` ağır JSON olduğu için sayfa 200 (yanıt boyutu). */
+const KADEME_SAYFA_BOYUTU = 200
+
+/**
+ * DERLEME toplu okuması (ALT-361): yayındaki TÜM hız kademeleri, model kimliğine göre gruplu ve her grup `kademe_no` sırasıyla
+ * (`modelKademeleri` ile aynı sıra). Model başına ayrı okuma yerine bir kez, `(model_id, kademe_no)` (tekil) sırasıyla sayfalı okunur: istek
+ * sayısı model sayısıyla artmaz. Hata `KatalogOkumaHatasi` (yarım harita dönmez). Yalnız yükleyicinin derleme kolu çağırır.
+ */
+export async function tumModelKademeleri(supabase: SupabaseClient<Database>): Promise<Map<string, KatalogModelKademe[]>> {
+  const harita = new Map<string, KatalogModelKademe[]>()
+  for (let bas = 0; ; bas += KADEME_SAYFA_BOYUTU) {
+    const sayfa = await listeOku(
+      'katalog_model_kademe',
+      supabase
+        .from('katalog_model_kademe')
+        .select(secim(KADEME_KOLONLARI))
+        .eq('durum', YAYINDA)
+        .order('model_id')
+        .order('kademe_no')
+        .range(bas, bas + KADEME_SAYFA_BOYUTU - 1),
+    )
+    for (const kademe of sayfa) harita.set(kademe.model_id, [...(harita.get(kademe.model_id) ?? []), kademe])
+    if (sayfa.length < KADEME_SAYFA_BOYUTU) break
+  }
+  return harita
 }
 
 /**

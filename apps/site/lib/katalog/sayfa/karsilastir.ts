@@ -4,10 +4,12 @@ import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { OzellikSozlugu } from '@/lib/services/katalog/ozellik'
 import type { KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
+import { modelListeAdlari } from './marka-on-eki'
+import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
+import { kasaBolumAdresi } from './kasa-iliskisi'
 import { kartDegerleri } from './kart-ozellikleri'
-import { KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
-import { egriNoktalari, teknikGruplari, type ModelEtiketleri } from './model-sayfasi'
+import { KARSILASTIR_ADAY_EN_COK, KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
+import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, modelOlcuOzeti, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
 
 /**
  * Karşılaştır sayfasının verisi (URN-270, şartname KS-5, KS-6, KS-7; TSR-165). SAF + DI: okumalar `KarsilastirYukleyicileri` ile gelir
@@ -19,7 +21,7 @@ import { egriNoktalari, teknikGruplari, type ModelEtiketleri } from './model-say
  * değer `null` kalır. Eğri: modelin kayıtlı `teknik.pq_curve` eğrisi, yoksa en yüksek kademenin P-Q eğrisi; hiçbiri yoksa eğri yok.
  */
 
-export { KARSILASTIR_EN_COK, skulerAyikla }
+export { KARSILASTIR_ADAY_EN_COK, KARSILASTIR_EN_COK, skulerAyikla }
 
 export interface KarsilastirYukleyicileri {
   model(sku: string): Promise<KatalogModel | null>
@@ -90,8 +92,8 @@ function teknikEgri(model: KatalogModel, kademeler: readonly KatalogModelKademe[
 }
 
 export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: KarsilastirYukleyicileri, etiketler: ModelEtiketleri): Promise<KarsilastirVerisi> {
-  const istenen = skulerAyikla(skuler.join(','))
-  const bulunan = (await Promise.all(istenen.map((sku) => y.model(sku)))).filter((m): m is KatalogModel => m !== null && dilAdi(m.ad_tr, m.ad_en, dil) !== null)
+  const istenen = skulerAyikla(skuler.join(','), KARSILASTIR_ADAY_EN_COK)
+  const bulunan = (await Promise.all(istenen.map((sku) => y.model(sku)))).filter((m): m is KatalogModel => m !== null)
   const bosVeri: KarsilastirVerisi = { modeller: [], satirlar: [], farkYok: false, egriler: [], oneri: [] }
   if (bulunan.length === 0) return bosVeri
 
@@ -99,9 +101,10 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
   const seriOf = (m: KatalogModel) => seriler.find((s) => s.id === m.aile_id) ?? null
   const kokOf = (m: KatalogModel) => kokKategori(agac, seriOf(m)?.kategori_id ?? null)
 
-  // Aynı ürün grubu (KS-6): ilk modelin kök kategorisi; grubu çözülemeyen model yalnız ilk model olabilir.
+  // KS-6 (prototip Karsilastir.dc.html:52): önce katalogda olmayan kod düştü (bulunan), sonra en çok 4 model; grup süzgeci YOK (farklı gruptan modeller birlikte çizilir).
+  // Kırıntıdaki grup (prototip `k0`) yalnız İLK modelin kök kategorisidir.
   const ilkKok = kokOf(bulunan[0] as KatalogModel)
-  const secilen = bulunan.filter((m, i) => (ilkKok === null ? i === 0 : kokOf(m)?.id === ilkKok.id)).slice(0, KARSILASTIR_EN_COK)
+  const secilen = bulunan.slice(0, KARSILASTIR_EN_COK)
 
   const [gorseller, kademeler] = await Promise.all([
     Promise.all(secilen.map((m) => y.gorseller(m.id))),
@@ -117,21 +120,39 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
   const modeller: KarsilastirModeli[] = []
   const egriler: KarsilastirVerisi['egriler'] = []
   const gruplar: Array<{ kod: string; ad: string; satirlar: Map<string, Array<string | null>> }> = []
+  const satirYaz = (kod: string, grupAd: string, ad: string, i: number, v: string | null | undefined) => {
+    if (v === null || v === undefined || v.trim() === '') return
+    let grup = gruplar.find((x) => x.kod === kod)
+    if (grup === undefined) {
+      grup = { kod, ad: grupAd, satirlar: new Map() }
+      gruplar.push(grup)
+    }
+    let degerler = grup.satirlar.get(ad)
+    if (degerler === undefined) {
+      degerler = secilen.map(() => null)
+      grup.satirlar.set(ad, degerler)
+    }
+    degerler[i] = v.trim()
+  }
   secilen.forEach((m, i) => {
     const seri = seriOf(m)
     const marka = seri === null ? undefined : markalar.find((k) => k.id === seri.marka_id)
-    const ad = adBicim(dilAdi(m.ad_tr, m.ad_en, dil) ?? m.sku, dil)
+    const ad = adBicim(dilAdi(m.ad_tr, m.ad_en, dil) ?? dilAdi(m.ad_tr, m.ad_en, 'tr') ?? m.sku, dil) // KS-7: ad dildeki, yoksa TR, o da yoksa SKU; model listeden düşmez
     const modelFotosu = (gorseller[i] ?? []).find((g) => g.foto_turu !== 'seri' && bos(g.yol) !== '')
     const foto = modelFotosu !== undefined ? bos(modelFotosu.yol) : seri === null ? '' : bos(seri.kapak_gorsel_yol)
     const href = modelBaglantilari([m], dil)[0]?.href
     const adresler = { tr: modelBaglantilari([m], 'tr')[0]?.href ?? null, en: modelBaglantilari([m], 'en')[0]?.href ?? null }
-    const kayit: KarsilastirModeli = { sku: m.sku, ad, adlar: { tr: dilAdi(m.ad_tr, m.ad_en, 'tr'), en: dilAdi(m.ad_tr, m.ad_en, 'en') }, adresler }
+    const kayit: KarsilastirModeli = { sku: m.sku, ad, adlar: modelListeAdlari(m, marka?.ad.trim(), seri?.kod ?? ''), adresler }
     if (marka !== undefined && bos(marka.ad) !== '') kayit.marka = marka.ad.trim()
     if (foto !== '') kayit.foto = foto
     if (href !== undefined) kayit.href = href
     modeller.push(kayit)
 
-    for (const g of teknikGruplari(m, sozluk, dil, etiketler)) {
+    // URN-361: kıyasta sözlüğün bütün alanları gezilir (prototip Karsilastir.dc.html:78-81: türe bakmadan; değeri olan her alan satır olur: Gerilim, Yalıtım, Filtre).
+    // KS-14 (OPS 22 Aralık): ürün sayfasıyla AYNI sözlük ve gruplama (teknik-alanlar.json: Performans, Elektrik, Boyut ve ağırlık, Çalışma koşulu; alan adı ve sıra),
+    // türü sözlükte olmayan model eski veritabanı sözlüğüne düşer (teknikTablosu). Canlı katalog_ozellik etiketleri artık satır adını belirlemez.
+    const kodlar = kategoriZinciri(agac, seri?.kategori_id ?? null).map((d) => d.kod)
+    for (const g of teknikTablosu(m, sozluk, dil, etiketler, null, kodlar, true)) {
       let grup = gruplar.find((x) => x.kod === g.kod)
       if (grup === undefined) {
         grup = { kod: g.kod, ad: g.ad, satirlar: new Map() }
@@ -146,10 +167,25 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
         degerler[i] = s.v
       }
     }
+    // KS-14 (prototip Karsilastir.dc.html:73-79): "Genel" grubu (Marka, Ürün = seri, Ürün türü), boyut grubunda birleşik "Ölçüler" satırı, "Diğer özellikler"
+    // (türün teknik sözlüğünde yeri olmayan, özellik sözlüğünde adı olan alanlar: elektriksel koruma sınıfı, ErP uyumu, Ölçü A/B/C). Değer yoksa satır YOK (uydurma yok).
+    const adlar = etiketler.karsilastirAdlari
+    if (adlar !== undefined) {
+      satirYaz('genel', adlar.genel, adlar.marka, i, marka?.ad)
+      satirYaz('genel', adlar.genel, adlar.urun, i, seri === null ? null : (aileKisaAdi(seri, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)))
+      const turDugumu = kategoriZinciri(agac, seri?.kategori_id ?? null).at(-1)
+      satirYaz('genel', adlar.genel, adlar.tur, i, turDugumu === undefined ? null : dilAdi(turDugumu.ad_tr, turDugumu.ad_en, dil))
+      satirYaz('boyut', gruplar.find((x) => x.kod === 'boyut')?.ad ?? adlar.olculer, adlar.olculer, i, modelOlcuOzeti(m.teknik, seri?.olcu_cizimi, m.sku, dil))
+      for (const s of digerOzellikSatirlari(m, sozluk, dil, etiketler, kodlar, true)) satirYaz('diger', adlar.diger, s.ad, i, s.v)
+    }
     const pq = teknikEgri(m, kademeler[i] ?? [])
     if (pq !== null) egriler.push({ ad, noktalar: pq })
   })
 
+  // Grup sırası prototipteki gibi (`GS`): Genel, sözlük grupları (Performans, Elektrik, Boyut ve ağırlık, Çalışma koşulu), Diğer özellikler.
+  const GRUP_SIRASI = ['genel', 'performans', 'elektrik', 'boyut', 'calisma']
+  const sirala = (kod: string): number => (kod === 'diger' ? GRUP_SIRASI.length + 1 : GRUP_SIRASI.includes(kod) ? GRUP_SIRASI.indexOf(kod) : GRUP_SIRASI.length)
+  gruplar.sort((a, b) => sirala(a.kod) - sirala(b.kod))
   const satirlar: KarsilastirSatiri[] = gruplar.flatMap((g) => [...g.satirlar].map(([ad, degerler]) => ({ grup: g.ad, ad, degerler })))
   const farkYok = modeller.length >= 2 && satirlar.every((s) => s.degerler.every((d) => d === s.degerler[0]))
   const veri: KarsilastirVerisi = { modeller, satirlar, farkYok, egriler, oneri: [] }
@@ -163,9 +199,10 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     const m = secilen[0] as KatalogModel
     const seri = seriOf(m)
     if (seri !== null) {
-      const seriAd = dilAdi(seri.kisa_ad_tr, seri.kisa_ad_en, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)
-      const seriHref = urunlerAdresi(dil, dil === 'tr' ? seri.slug_tr : seri.slug_en, ['aile'])
+      const seriAd = aileKisaAdi(seri, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)
+      const seriHref = kasaBolumAdresi(dil, seri.kod, seriler) ?? urunlerAdresi(dil, dil === 'tr' ? seri.slug_tr : seri.slug_en, ['aile'])
       if (seriAd !== null && seriHref !== undefined) veri.seri = { ad: seriAd, href: seriHref }
+      const seriMarka = markalar.find((k) => k.id === seri.marka_id)?.ad.trim()
       const kardesler = (await y.aileModelleri(seri.id)).filter((k) => k.sku !== m.sku).slice(0, 6)
       for (const k of kardesler) {
         const b = modelBaglantilari([k], dil)[0]
@@ -174,7 +211,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
           .slice(0, 2)
           .map((d) => (d.birim === undefined ? d.v : `${d.v} ${d.birim}`))
           .join(' · ')
-        veri.oneri.push({ sku: k.sku, ad: adBicim(b.ad, dil), ozet, adlar: { tr: dilAdi(k.ad_tr, k.ad_en, 'tr'), en: dilAdi(k.ad_tr, k.ad_en, 'en') } })
+        veri.oneri.push({ sku: k.sku, ad: adBicim(b.ad, dil), ozet, adlar: modelListeAdlari(k, seriMarka, seri.kod) })
       }
     }
   }

@@ -1,21 +1,28 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { hesapMetniDilden } from '@/components/hesap/dilden-metin'
 import { HesapSayfasi } from '@/components/hesap/hesap-sayfasi'
+import { cikisDurumuCoz, sekmeCoz } from '@/components/hesap/sekmeler'
 import { sozluk } from '@/i18n'
-import { dilMi } from '@/lib/dil'
+import { dilMi, dilParams } from '@/lib/dil'
 import { adresleriListele } from '@/lib/hesap/adres'
 import { faturaProfilleriniListele } from '@/lib/hesap/fatura-profili'
+import { iadeleriListele } from '@/lib/hesap/iade'
+import { profilAdiniOku } from '@/lib/hesap/profil'
+import { siparisleriListele } from '@/lib/hesap/siparis'
+import { talepleriListele } from '@/lib/hesap/talepler'
+import { kartMetniDilden } from '@/lib/katalog/sayfa/metin'
+import { oturumKullanicisi } from '@/lib/hesap/ortak'
 import { rotaAdresi } from '@/lib/rota'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import {
   adresKaydetEylemi,
   adresSilEylemi,
-  adresVarsayilanYapEylemi,
   faturaProfiliKaydetEylemi,
   faturaProfiliSilEylemi,
   faturaProfiliVarsayilanYapEylemi,
 } from './eylemler'
+import './hesap.css'
 
 /**
  * Hesabım (STS-27): adres defteri ve fatura bilgisi. Rota grubu (vitrin): müşteri sayfasıdır, SiteShell altında; panel grubu
@@ -26,30 +33,83 @@ import {
  * Oturum çerezden okunur (`cookies()` sayfayı zaten dinamik yapar; vitrinin statik render yolu bu sayfaya ait değildir, plan §2.10)
  * ve sayfa noindex'tir (rota tablosu `noindex: true`).
  *
- * Oturum yoksa 404 DEĞİL, giriş yönlendirmeli mesaj (panel kapısından farkı: müşteri sayfasına gelen ziyaretçiye yol gösterilir).
- * Okuma servisleri DI'lıdır (ilk parametre sunucu istemcisi); iki okuma paralel koşar, her bölüm kendi sonucuyla çizilir.
+ * Oturum yoksa 404 DEĞİL, giriş ekranına yönlendirme (`?next=` ile dönüş; ALT-392). Çıkıştan dönen ziyaretçi (`?cikis=`) mesajı görür.
+ * Okuma servisleri DI'lıdır (ilk parametre sunucu istemcisi); okumalar (adres, fatura profili, ad, iade, sipariş, talep) paralel koşar, her bölüm kendi sonucuyla çizilir.
  */
 export const dynamic = 'force-dynamic'
 
+/**
+ * Sayfanın OKUMA istemcisi. ÖLÇÜM ORTAMI (ALT-392): yerelde, geliştirme sunucusunda ve `VENTHUB_OLCUM_HESAP=dolu|bos` ile örnek hesap açılır
+ * (`lib/hesap-olcum`; kapı ve kilitler orada). Dinamik içe alma `process.env.NODE_ENV !== 'production'` koşulunun İÇİNDEDİR: üretim derlemesinde koşul
+ * sabit yanlıştır ve sahte oturum modülü pakete GİRMEZ (`ortam.test.ts` bu bağı kaynakta kilitler). Eylemler gerçek istemciyi kullanır, bu yola girmez.
+ */
+async function okumaIstemcisi() {
+  if (process.env.NODE_ENV !== 'production') {
+    const { olcumIstemcisi } = await import('@/lib/hesap-olcum/ortam')
+    const olcum = await olcumIstemcisi()
+    if (olcum !== null) return olcum
+  }
+  return supabaseSunucuIstemcisi()
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
   return { title: sozluk(lang)['hs.baslik-giris'], robots: { index: false, follow: false } }
 }
 
-export default async function HesapRotasi({ params }: { params: Promise<{ lang: string }> }) {
-  const { lang } = await params
+export default async function HesapRotasi({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ lang: string }>
+  searchParams?: Promise<{ sekme?: string | string[]; cikis?: string | string[] }>
+}) {
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
-  const supabase = await supabaseSunucuIstemcisi()
-  const [adresler, profiller] = await Promise.all([adresleriListele(supabase), faturaProfilleriniListele(supabase)])
+  const { sekme, cikis } = (await searchParams) ?? {}
+  const supabase = await okumaIstemcisi()
+  const oturum = await oturumKullanicisi(supabase)
+  // Oturum yoksa giriş ekranına (prototipteki gibi, ALT-392); girişten sonra Hesabım'a dönülür. Dönüş adresi `next` yalnız site içi yoldur: giriş ekranı ve
+  // eylemi `guvenliHedef` ile doğrular (dış ya da bozuk değer Hesabım'a düşer). Çıkıştan dönen ziyaretçi (`?cikis=`) iletiyi görsün diye yönlenmez.
+  const girisAdresi = rotaAdresi('sabit', 'giris', lang)
+  const hesapAdresi = rotaAdresi('sabit', 'hesap', lang)
+  if (oturum.tur === 'hata' && oturum.kod === 'oturum_yok' && cikis === undefined && girisAdresi !== null && hesapAdresi !== null) {
+    redirect(`${girisAdresi}?next=${encodeURIComponent(hesapAdresi)}`)
+  }
+  const [adresler, profiller, profil, iadeler, siparisler, talepler] = await Promise.all([
+    adresleriListele(supabase),
+    faturaProfilleriniListele(supabase),
+    profilAdiniOku(supabase),
+    iadeleriListele(supabase),
+    siparisleriListele(supabase),
+    talepleriListele(supabase),
+  ])
   return (
     <HesapSayfasi
       metin={hesapMetniDilden(lang)}
+      sekme={sekmeCoz(sekme)}
+      // Ad kaynağı (HT-2, HB-40): profil adı; profil okunamadıysa ya da adı yoksa null ve ekran e-postaya düşer (ad bir sayı ya da liste değil,
+      // karşılama satırıdır: okuma hatası ekranı bozmaz).
+      kullanici={{ ad: profil.tur === 'tamam' ? profil.ad : null, eposta: oturum.tur === 'tamam' ? oturum.eposta : null }}
       adresler={adresler}
       profiller={profiller}
+      iadeler={iadeler}
+      siparisler={siparisler}
+      talepler={talepler}
+      cikisDurumu={cikisDurumuCoz(cikis)}
+      kartMetni={kartMetniDilden(lang)}
       girisHref={rotaAdresi('sabit', 'giris', lang)}
       hesapHref={rotaAdresi('sabit', 'hesap', lang)}
-      adresEylemleri={{ kaydet: adresKaydetEylemi, sil: adresSilEylemi, varsayilanYap: adresVarsayilanYapEylemi }}
+      // Çıkış (HT-4): POST `/auth/signout` (Altyapı ucu) dilsiz kök yoldur, dil öneki EKLENMEZ; `dil` sorgusu uca hangi dile döneceğini söyler
+      // (verilmezse uç `tr` sayar ve İngilizce kullanıcıyı `/tr`ye gönderir). Rota tablosunda "cikis" kimliği yok, adres sabit.
+      cikisHref={`/auth/signout?dil=${lang}`}
+      anasayfaHref={`/${lang}`}
+      dil={lang}
+      urunlerHref={rotaAdresi('kok', 'urunler', lang)}
+      teklifIsteHref={rotaAdresi('sabit', 'teklif-iste', lang)}
+      destekHref={rotaAdresi('sabit', 'destek', lang)}
+      adresEylemleri={{ kaydet: adresKaydetEylemi, sil: adresSilEylemi }}
       faturaEylemleri={{ kaydet: faturaProfiliKaydetEylemi, sil: faturaProfiliSilEylemi, varsayilanYap: faturaProfiliVarsayilanYapEylemi }}
     />
   )

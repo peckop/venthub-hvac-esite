@@ -11,10 +11,24 @@ import type {
   KatalogModelOzet,
   KatalogUstAile,
 } from '@/lib/services/katalog/tipler'
-import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
+import { modelListeAdlari } from './marka-on-eki'
+import { aileMetni, katalogDosyasiAdi, seriKaydiKatalogModu, type AileIcerik } from './aile-icerik'
+import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
+import { olcuCizimiOku, olcuyuYayindakilereSuz, type OlcuCizimi } from './olcu-cizimi'
+import { seriKaydiOku, type SeriKaydi } from './seri-kaydi'
+import { kasaBolumleri, type KasaBolumu } from './kasa-bolumu'
+import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { enBuyukEgrili } from './seri-egri-oneri'
+import { otekiSeriler, turOzeti, type TurOzeti } from './tur-ozeti'
+import { SES_ANAHTARLARI } from './ses-alani'
+import { mesafeOku, mesafeyeGoreAyir } from './ses-mesafe'
+
+/** Katalog sayfa atıfı "(s.10)" görünmez (prototip `sayfaSil`); veri değişmez, yalnız gösterimde ayıklanır. */
+function tanimAyikla(tanim: string | null): string | null {
+  return tanim === null ? null : sayfaAtfiniAyikla(tanim)
+}
 
 /**
  * Seri sayfası içeriği (TSR-150, şartname SR-1…SR-104'ün URUN payı; URN-221). SAF + DI: okumalar `SeriYukleyicileri` ile gelir (gerçek
@@ -40,6 +54,11 @@ export interface SeriYukleyicileri {
   ustAileSerileri(ustAileId: string): Promise<readonly KatalogAile[]>
   /** Üst aile satırı kimlikle (adı ve adresi için); okuma yoksa `null` (bölüm çizilmez). */
   ustAile(ustAileId: string): Promise<KatalogUstAile | null>
+  /**
+   * Üst ailenin editoryal içeriği (`katalog_ust_aile.icerik`, çözülmüş; aile sayfasındaki `icerik` yükleyicisiyle aynı kaynak). Yalnız "Katalog modu"
+   * düğmesinin var olup olmadığını söyler. Bağlı değilse (kolon migration'la gelir, OPS-825) ya da `null` dönerse katalog sayfası yoktur.
+   */
+  ustAileIcerik?(ustAileId: string): Promise<AileIcerik | null>
   fotografliModeller(): Promise<readonly string[]>
   seriGorselYollari(): Promise<readonly { model_id: string; yol: string }[]>
   modelGorselleri(modelId: string): Promise<readonly KatalogModelGorsel[]>
@@ -53,13 +72,19 @@ export interface SeriYukleyicileri {
    * fırlatılır; eğrisi olmayan model için satır yoktur.
    */
   seriEgriKademeleri(modelIdleri: readonly string[], dil: Dil): Promise<readonly ModelEgriKademesi[]>
+  /**
+   * Verilen SKU'lardan HERHANGİ BİR seride yayında olanlar, TEK toplu okuma (URN-346). Ölçü tablosu başka seride duran kardeş modelleri de taşır
+   * (üretici tablosu ortak); yalnız bu serinin dışında kalan sütun SKU'ları sorulur, hiç yoksa çağrılmaz. Bağlı değilse yalnız bu serinin modelleri
+   * yayındadır. Dönmeyen SKU yayında değildir; okuma hatası fırlatılır.
+   */
+  yayindakiSkular?(skular: readonly string[]): Promise<readonly string[]>
 }
 
 /** Eğri okumasının satırı: kademe alanları (ham `egri_pq` dahil) + hangi modele ait olduğu. */
 export type ModelEgriKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'egri_pq'> & { model_id: string }
 
 /** Ses tablosunun okuduğu kademe alanları. */
-export type SesKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'ses_lp_dba'>
+export type SesKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'ses_lp_dba' | 'ses_lp_mesafe_m'>
 
 /** Toplu okumanın satırı: kademe alanları + hangi modele ait olduğu. */
 export type ModelSesKademesi = SesKademesi & { model_id: string }
@@ -116,13 +141,23 @@ export interface SeriOzeti {
   basinc: string | null
 }
 
-/** Ses tablosu satırı (DS `SoundTable` sözleşmesi): hız kademesi başına katalog ses basıncı (Lp, 3 m). */
+/**
+ * Ses tablosu satırı (DS `SoundTable` sözleşmesi): hız kademesi başına katalog ses basıncı (Lp). `mesafe`: o kademenin ölçüm mesafesi (m, kademe satırındaki
+ * `ses_lp_mesafe_m`; `null` = bilinmiyor). Sabit "3 m" varsayımı yoktur (URN-341); farklı mesafeler aynı tabloya girmez (`seriSesGruplari`).
+ */
 export interface SeriSesModeli {
   sku: string
   ad: string
   foto?: string
   href?: string
-  hizlar: Array<{ ad: string; db: number }>
+  hizlar: Array<{ ad: string; db: number; mesafe: number | null }>
+}
+
+/** Aynı ölçüm mesafesindeki ses satırları: her grup ayrı `SoundTable`dır (kendi ölçeği, "en sessizi" cümlesi, sırası ve mesafe notu). */
+export interface SeriSesGrubu {
+  /** Grubun ortak mesafesi (m); `null` = mesafesi bilinmeyen kademeler (not mesafe iddia etmez). */
+  mesafe: number | null
+  modeller: SeriSesModeli[]
 }
 
 export interface SeriKonumOgesi {
@@ -130,14 +165,8 @@ export interface SeriKonumOgesi {
   href?: string
 }
 
-export interface SeriTuru {
-  ad: string
-  href?: string
-  /** Türdeki (bu seri dahil) yayındaki seri sayısı. */
-  seriSayisi: number
-  /** Aynı türdeki öteki seriler (model sayısı çoktan aza). */
-  otekiler: Array<SeriKarti & { modelSayisi: number }>
-}
+/** Serinin bağlı olduğu tür ve öteki seriler (model sayfasıyla ortak okuyucu: `tur-ozeti.ts`). */
+export type SeriTuru = TurOzeti
 
 export interface SeriSayfasi {
   ad: string
@@ -156,6 +185,13 @@ export interface SeriSayfasi {
   sutunlar: readonly SutunKodu[]
   suzgecler: SeriSuzgecGrubu[]
   ozet: SeriOzeti
+  /**
+   * Kapak alt başlığı (SR, URN-347): üst ailenin `katalog_ust_aile.icerik.iddia` {tr, en} metni (prototipte `aile.iddia`; seriye değil üst aileye aittir, aile kapağındaki
+   * iddiayla aynı alan). Alan boş ya da yoksa (üst aile yok, içerik yok) YOK: kapakta hiçbir şey çizilmez.
+   */
+  iddia?: string
+  /** `ozet`in sayısal hâli (üst aile kapağı alt serilerin sayılarını birleştirir); okuyucu her zaman yazar, fixture'larda yok olabilir. */
+  ozetSayi?: SeriOzetiSayi
   /** 3 hızlı ses tablosu satırları; tablo yalnız en az bir modelde ≥2 hız değeri varsa çizilir (`sesTablosuVar`), yoksa bölüm yer tutucudur. */
   ses: SeriSesModeli[]
   sesTablosuVar: boolean
@@ -164,6 +200,27 @@ export interface SeriSayfasi {
   /** Aynı üst ailedeki öteki seriler (üst aile adı okunduysa). */
   ailedekiler: Array<SeriKarti & { modelSayisi: number }>
   tur: SeriTuru | null
+  /** Ölçü çizimi ve harf tablosu (`katalog_aile.olcu_cizimi`); alan boş ya da bozuksa `null` (bölüm yer tutucu kalır). */
+  olcu: OlcuCizimi | null
+  /** Ayrıntılar, aksesuar ve SSS (`katalog_aile.seri_kaydi`); alan boş ya da bozuksa `null` (bölümler yer tutucu kalır). */
+  kayit: SeriKaydi | null
+  /** "Kasalar ve Valf Grupları" gibi bağlı seri bölümleri (SR-101); ilişki yoksa boş. */
+  kasalar: KasaBolumu[]
+  /**
+   * Katalog modu düğmesi çizilsin mi (SR-30; prototip `Aile.dc.html` 113, KV): üst ailenin `icerik.katalogModu` kataloğu varsa (aile sayfasındaki
+   * `katalogModu` kaynağıyla aynı veri); üst ailesi olmayan tek seride `seri_kaydi.katalogModu` (aynı biçim). Serinin kendi sayfa eşlemesi (`sayfa[<seri kodu>]`) bu koşulun parçası DEĞİLDİR: eşleme yoksa (örn. Lineo ES)
+   * düğme yine çizilir, kip kataloğun ilk sayfasında açılır ve Tablo/Eğri çipleri çizilmez (`katalogSayfalari` yok). Kaynak (`ustAileIcerik`) bağlı
+   * değilse ya da aile kataloğu yoksa `false`/yok: düğme çizilmez.
+   */
+  katalogSayfasiVar?: boolean
+  /** Katalog modunun açılış ve atlama sayfaları (URN-324, KM-4): serinin `[tablo, eğri]` katalog sayfa numaraları; `katalogSayfasiVar` ile aynı kaynak. */
+  katalogSayfalari?: { tablo: number; egri: number | null; sonraki: number | null }
+  /** Katalog modunun veri dosyası adı (`katalogModu.katalog`); `katalogSayfasiVar` ile birlikte. */
+  katalogDosyasi?: string
+  /** Katalog modu başlığı (`katalogModu.baslik`'ın bu dildeki metni); yoksa alan yok. */
+  katalogBasligi?: string
+  /** Serinin kodu (`katalog_aile.kod`); belge dizinindeki `seriler` ile eşleşen anahtar (sayfa sonu katalog adımı, URN-352). Kayıtta yoksa alan yok. */
+  kod?: string
 }
 
 // ---- teknik alanlar ----------------------------------------------------------------------------------------------------------------
@@ -173,7 +230,7 @@ const TEKNIK = {
   koruma: ['ip_rating'],
   debi: ['max_delivery_m3h', 'nominal_delivery_m3h'],
   basinc: ['max_static_pressure_pa', 'nominal_static_pressure_pa', 'max_pressure_pa'],
-  ses: ['noise_level_db_a', 'noise_lpa_3m_db'],
+  ses: SES_ANAHTARLARI,
   motor: ['motor_type'],
 } as const satisfies Record<string, readonly string[]>
 
@@ -209,18 +266,38 @@ const sayiYaz = (n: number, dil: Dil, ondalik: number): string =>
  * (tam sayı). Değeri hiçbir modelde olmayan sayaç `null`. Birim ve etiket çizen tarafta (sözlük).
  */
 export function seriOzeti(modeller: ReadonlyArray<{ olcu: { debi: number | null; basinc: number | null; ses: number | null; cap: number | null } }>, dil: Dil): SeriOzeti {
+  return ozetiYaz(seriOzetiSayi(modeller), dil)
+}
+
+/** Kapak sayaçlarının sayısal hâli (aile kapağı birkaç serinin sayılarını biçimlemeden birleştirir); değeri olmayan alan `null`. */
+export interface SeriOzetiSayi {
+  ses: number | null
+  capAlt: number | null
+  capUst: number | null
+  debi: number | null
+  basinc: number | null
+}
+
+export function seriOzetiSayi(modeller: ReadonlyArray<{ olcu: { debi: number | null; basinc: number | null; ses: number | null; cap: number | null } }>): SeriOzetiSayi {
   const sayilar = (k: 'debi' | 'basinc' | 'ses' | 'cap'): number[] => modeller.flatMap((m) => (m.olcu[k] === null ? [] : [m.olcu[k]]))
-  const ses = sayilar('ses')
+  const en = (d: number[], f: (...n: number[]) => number): number | null => (d.length === 0 ? null : f(...d))
   const cap = sayilar('cap')
-  const debi = sayilar('debi')
-  const basinc = sayilar('basinc')
-  const altCap = Math.min(...cap)
-  const ustCap = Math.max(...cap)
   return {
-    ses: ses.length === 0 ? null : sayiYaz(Math.min(...ses), dil, 1),
-    cap: cap.length === 0 ? null : altCap === ustCap ? `\u00D8${sayiYaz(altCap, dil, 0)}` : `\u00D8${sayiYaz(altCap, dil, 0)}\u2013${sayiYaz(ustCap, dil, 0)}`,
-    debi: debi.length === 0 ? null : sayiYaz(Math.max(...debi), dil, 0),
-    basinc: basinc.length === 0 ? null : sayiYaz(Math.max(...basinc), dil, 0),
+    ses: en(sayilar('ses'), Math.min),
+    capAlt: en(cap, Math.min),
+    capUst: en(cap, Math.max),
+    debi: en(sayilar('debi'), Math.max),
+    basinc: en(sayilar('basinc'), Math.max),
+  }
+}
+
+/** Sayısal özetten hazır yazılmış değerler (SR-24…27 biçimi). */
+export function ozetiYaz(s: SeriOzetiSayi, dil: Dil): SeriOzeti {
+  return {
+    ses: s.ses === null ? null : sayiYaz(s.ses, dil, 1),
+    cap: s.capAlt === null || s.capUst === null ? null : s.capAlt === s.capUst ? `\u00D8${sayiYaz(s.capAlt, dil, 0)}` : `\u00D8${sayiYaz(s.capAlt, dil, 0)}\u2013${sayiYaz(s.capUst, dil, 0)}`,
+    debi: s.debi === null ? null : sayiYaz(s.debi, dil, 0),
+    basinc: s.basinc === null ? null : sayiYaz(s.basinc, dil, 0),
   }
 }
 
@@ -259,7 +336,14 @@ interface OlculuModel {
   teknik: Json
 }
 
-function modelSatiri(model: KatalogModelOzet, sutunlar: readonly SutunKodu[], dil: Dil, foto: { gorseller: string[]; seriGorseli: boolean }): OlculuModel | null {
+function modelSatiri(
+  model: KatalogModelOzet,
+  sutunlar: readonly SutunKodu[],
+  dil: Dil,
+  foto: { gorseller: string[]; seriGorseli: boolean },
+  markaAdi: string | undefined,
+  aileKodu: string,
+): OlculuModel | null {
   const ad = dilAdi(model.ad_tr, model.ad_en, dil)
   if (ad === null) return null
   const baglanti = modelBaglantilari([model], dil)[0]
@@ -279,7 +363,7 @@ function modelSatiri(model: KatalogModelOzet, sutunlar: readonly SutunKodu[], di
     }),
     suz,
     gorseller: foto.gorseller,
-    adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
+    adlar: modelListeAdlari(model, markaAdi, aileKodu),
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
     debi: teknikSayi(model.teknik, TEKNIK.debi),
     egri: [],
@@ -317,7 +401,7 @@ export function seriSesModelleri(
   for (const { model, kademeler } of girdi) {
     const hizlar = [...kademeler]
       .sort((a, b) => a.kademe_no - b.kademe_no)
-      .flatMap((k) => (typeof k.ses_lp_dba === 'number' && Number.isFinite(k.ses_lp_dba) ? [{ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), db: k.ses_lp_dba }] : []))
+      .flatMap((k) => (typeof k.ses_lp_dba === 'number' && Number.isFinite(k.ses_lp_dba) ? [{ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), db: k.ses_lp_dba, mesafe: mesafeOku(k.ses_lp_mesafe_m) }] : []))
     if (hizlar.length === 0) continue
     const satir: SeriSesModeli = { sku: model.sku, ad: model.ad, hizlar }
     const foto = model.gorseller[0]
@@ -329,25 +413,42 @@ export function seriSesModelleri(
 }
 
 /**
+ * Ses satırlarını ölçüm mesafesine göre gruplar (URN-341): her mesafe kendi tablosudur. 2 m'de ölçülen Lp 3 m'dekinden yüksek çıkar; ikisi aynı ölçekte
+ * ve aynı sırada durursa "en sessizi" cümlesi ve sıralama yanlış iddia olur. Mesafesi bilinmeyen kademeler ayrı (en sondaki) gruptur ve not mesafe yazmaz;
+ * bir model birden çok mesafede kademe taşıyorsa her grupta yalnız o mesafenin kademeleriyle görünür. Tablo çizilmeyecek grup (hiçbir modelde ≥2 hız yok) düşer.
+ */
+export function seriSesGruplari(ses: readonly SeriSesModeli[]): SeriSesGrubu[] {
+  const mesafeler = mesafeyeGoreAyir(ses.flatMap((m) => m.hizlar), (h) => h.mesafe).map((g) => g.m)
+  return mesafeler.flatMap((mesafe): SeriSesGrubu[] => {
+    const modeller = ses.flatMap((m): SeriSesModeli[] => {
+      const hizlar = m.hizlar.filter((h) => h.mesafe === mesafe)
+      return hizlar.length === 0 ? [] : [{ ...m, hizlar }]
+    })
+    return modeller.some((m) => m.hizlar.length >= 2) ? [{ mesafe, modeller }] : []
+  })
+}
+
+/**
  * Süzgeç grupları (SR-33, SR-34): kanal çapı ve koruma sınıfı. Seçeneği 2'den az olan grup çizilmez. Değeri olmayan modeller ("—") yalnız
  * grupta en az iki ayrı değer varken ayrı seçenek olur (sayılar toplamda tutar). Sayı ve metin sıralıdır.
  */
-export function seriSuzgecleri(modeller: ReadonlyArray<{ suz: Readonly<Record<string, string | number>> }>, etiket: { cap: string; koruma: string }): SeriSuzgecGrubu[] {
-  const grup = (id: string, baslik: string): SeriSuzgecGrubu => {
-    const harita = new Map<string | number, number>()
-    for (const m of modeller) {
-      const v = m.suz[id]
-      if (v === undefined || v === '') continue
-      harita.set(v, (harita.get(v) ?? 0) + 1)
-    }
-    const secenekler = [...harita.entries()]
-      .sort((a, b) => (typeof a[0] === 'number' && typeof b[0] === 'number' ? a[0] - b[0] : String(a[0]).localeCompare(String(b[0]), 'tr')))
-      .map(([deger, n]) => ({ deger, ad: String(deger), n }))
-    const bos = modeller.length - secenekler.reduce((t, o) => t + o.n, 0)
-    if (secenekler.length > 1 && bos > 0) secenekler.push({ deger: SERI_BELIRTILMEMIS, ad: SERI_BELIRTILMEMIS, n: bos })
-    return { id, baslik, secenekler }
+export function seriSuzgecGrubu(modeller: ReadonlyArray<{ suz: Readonly<Record<string, string | number>> }>, id: string, baslik: string): SeriSuzgecGrubu {
+  const harita = new Map<string | number, number>()
+  for (const m of modeller) {
+    const v = m.suz[id]
+    if (v === undefined || v === '') continue
+    harita.set(v, (harita.get(v) ?? 0) + 1)
   }
-  return [grup(SERI_SUZGEC.cap, etiket.cap), grup(SERI_SUZGEC.koruma, etiket.koruma)].filter((g) => g.secenekler.length > 1)
+  const secenekler = [...harita.entries()]
+    .sort((a, b) => (typeof a[0] === 'number' && typeof b[0] === 'number' ? a[0] - b[0] : String(a[0]).localeCompare(String(b[0]), 'tr')))
+    .map(([deger, n]) => ({ deger, ad: String(deger), n }))
+  const bos = modeller.length - secenekler.reduce((t, o) => t + o.n, 0)
+  if (secenekler.length > 1 && bos > 0) secenekler.push({ deger: SERI_BELIRTILMEMIS, ad: SERI_BELIRTILMEMIS, n: bos })
+  return { id, baslik, secenekler }
+}
+
+export function seriSuzgecleri(modeller: ReadonlyArray<{ suz: Readonly<Record<string, string | number>> }>, etiket: { cap: string; koruma: string }): SeriSuzgecGrubu[] {
+  return [seriSuzgecGrubu(modeller, SERI_SUZGEC.cap, etiket.cap), seriSuzgecGrubu(modeller, SERI_SUZGEC.koruma, etiket.koruma)].filter((g) => g.secenekler.length > 1)
 }
 
 // ---- kırıntı ve kardeşler -----------------------------------------------------------------------------------------------------------
@@ -365,27 +466,37 @@ export function kategoriYolu(agac: readonly KategoriDugumu[], kategoriId: string
   return []
 }
 
-function kardesler(aileler: readonly KatalogAile[], benId: string, sayilar: ReadonlyMap<string, number>, dil: Dil): Array<SeriKarti & { modelSayisi: number }> {
-  const sirali: Array<SeriKarti & { modelSayisi: number }> = []
-  for (const aile of aileler) {
-    if (aile.id === benId) continue
-    const n = sayilar.get(aile.id) ?? 0
-    const kart = seriKartlari([aile], dil, sayilar)[0]
-    if (kart !== undefined && n > 0) sirali.push({ ...kart, modelSayisi: n })
-  }
-  return sirali.map((s, i) => ({ s, i })).sort((a, b) => b.s.modelSayisi - a.s.modelSayisi || a.i - b.i).map((x) => x.s)
-}
-
 const TEMIZ_BOS = (yol: string | null | undefined): string | undefined => (dolu(yol) ? yol.trim() : undefined)
 
 /** Seri sayfasının içeriği. Seri bulunamazsa ya da bu dilde adı boşsa `null`. */
-export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: SeriYukleyicileri, etiket: { cap: string; koruma: string; hiz: (n: number) => string }): Promise<SeriSayfasi | null> {
+/**
+ * "Hangisi bana göre" kartlarından başka bir serinin kodunu taşıyanlar (örn. Quiet ES kartı, `seri: vortice-lineo-quiet-es`) o serinin kendi
+ * sayfasındadır; prototip de ortak kayıttan yalnız bu serinin sürümlerini gösterir (`Aile.dc.html:147`). Süzgeç kayıt kalmazsa kayıt aynen döner.
+ */
+function buSerininKaydi(kayit: SeriKaydi | null, aileKodu: string): SeriKaydi | null {
+  if (kayit === null) return null
+  const hangisi = kayit.hangisi.filter((h) => h.seri === undefined || h.seri === aileKodu)
+  return hangisi.length === kayit.hangisi.length ? kayit : { ...kayit, hangisi }
+}
+
+/**
+ * `secenek.sutunlar`: liste sütun kümesini kategoriden değil çağıranın verdiği kümeden alır. Seri ailesi sayfası (URN-312) kategorileri farklı serileri tek
+ * listede birleştirir; hepsini aynı sütunlarla (debi, basınç, ses) okutur ki değer yanlış başlığın altına düşmesin.
+ */
+export async function seriSayfasi(
+  slug: string,
+  adres: string,
+  dil: Dil,
+  y: SeriYukleyicileri,
+  etiket: { cap: string; koruma: string; hiz: (n: number) => string },
+  secenek?: { sutunlar?: readonly SutunKodu[] },
+): Promise<SeriSayfasi | null> {
   const aile = await y.aile(slug, dil)
   if (aile === null) return null
   const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
   if (ad === null) return null
   const ustId = aile.ust_aile_id ?? null
-  const [modeller, agac, markalar, seriler, fotolu, seriGorselleri, ustAileSatiri] = await Promise.all([
+  const [modeller, agac, markalar, seriler, fotolu, seriGorselleri, ustAileSatiri, ustIcerik] = await Promise.all([
     y.aileModelleri(aile.id),
     y.kategoriAgaci(),
     y.markalar(),
@@ -393,12 +504,13 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     y.fotografliModeller(),
     y.seriGorselYollari(),
     ustId === null ? Promise.resolve(null) : y.ustAile(ustId),
+    ustId === null || y.ustAileIcerik === undefined ? Promise.resolve(null) : y.ustAileIcerik(ustId),
   ])
   // Üst aile satırı okunamadıysa (yok ya da yayında değil) kardeş seriler çizilmez (ad ve adres yok): boşa okuma atılmaz.
   const ustSeriler: readonly KatalogAile[] = ustId === null || ustAileSatiri === null ? [] : await y.ustAileSerileri(ustId)
   const yol = kategoriYolu(agac, aile.kategori_id)
   const hedef = yol[yol.length - 1]
-  const sutunlar = (aile.kategori_id === undefined ? undefined : kategoriSutunlari(agac).get(aile.kategori_id)) ?? sutunSec(hedef?.kod ?? '', yol[0]?.kod ?? '', hedef?.kart_kolonlari ?? [])
+  const sutunlar = secenek?.sutunlar ?? (aile.kategori_id === undefined ? undefined : kategoriSutunlari(agac).get(aile.kategori_id)) ?? sutunSec(hedef?.kod ?? '', yol[0]?.kod ?? '', hedef?.kart_kolonlari ?? [])
 
   const kapak = TEMIZ_BOS(aile.kapak_gorsel_yol) ?? null
   const fotoluKume = new Set(fotolu)
@@ -411,7 +523,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
 
   const cifter: OlculuModel[] = []
   for (const m of modeller) {
-    const satir = modelSatiri(m, sutunlar, dil, seriModelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kapak))
+    const satir = modelSatiri(m, sutunlar, dil, seriModelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kapak), markalar.find((k) => k.id === aile.marka_id)?.ad.trim(), aile.kod)
     if (satir !== null) cifter.push(satir)
   }
   // Ses ve eğri kademeleri: seri başına ikişer TEK toplu okuma (model başına değil), birlikte.
@@ -441,14 +553,24 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
   const ustAile: SeriKonumOgesi | null = ustAileSatiri === null || ustAdi === '' ? null : ustHref === undefined ? { ad: ustAdi } : { ad: ustAdi, href: ustHref }
 
   const turKonumu = kategoriler[kategoriler.length - 1]
-  const turOtekiler = hedef === undefined ? [] : kardesler(seriler.filter((s) => s.kategori_id === hedef.id), aile.id, sayilar, dil)
-  const turSeriSayisi = hedef === undefined ? 0 : seriler.filter((s) => s.kategori_id === hedef.id && s.model_sayisi > 0).length
-  const tur: SeriTuru | null = turKonumu === undefined || turSeriSayisi === 0 ? null : { ad: turKonumu.ad, ...(turKonumu.href === undefined ? {} : { href: turKonumu.href }), seriSayisi: turSeriSayisi, otekiler: turOtekiler }
+  const tur: SeriTuru | null = turOzeti({ tur: turKonumu, kategoriId: hedef?.id, seriler, benId: aile.id, dil })
+
+  // Ölçü tablosu (URN-346): yalnız yayındaki modellerin sütunu. Bu serinin modelleri yayındadır; serinin dışında kalan sütun SKU'ları (başka seride duran
+  // kardeş modeller) için tek toplu okuma, yalnız böyle bir SKU varken.
+  const olcuHam = olcuCizimiOku(aile.olcu_cizimi, dil)
+  const seriSkulari = new Set(sirali.map((m) => m.sku))
+  const disSkular = olcuHam === null ? [] : olcuHam.modeller.map((m) => m.kod).filter((kod) => !seriSkulari.has(kod))
+  const baskaSeridekiler = disSkular.length > 0 && y.yayindakiSkular !== undefined ? await y.yayindakiSkular(disSkular) : []
+  const olcu = olcuyuYayindakilereSuz(olcuHam, new Set([...seriSkulari, ...baskaSeridekiler]))
+
+  // Katalog modu verisi: üst ailenin içeriği; üst ailesi olmayan tek seride `seri_kaydi.katalogModu` (aynı biçim, aynı çözümleyici). Üst aile kazanır.
+  const katalogModu = ustIcerik?.katalogModu ?? seriKaydiKatalogModu(aile.seri_kaydi)
+  const katalogAdi = katalogModu == null ? null : katalogDosyasiAdi(katalogModu, ustAileSatiri?.kod ?? null)
 
   const sonuc: SeriSayfasi = {
     ad,
     adres,
-    tanim: dilAdi(aile.aciklama_tr, aile.aciklama_en, dil),
+    tanim: tanimAyikla(dilAdi(aile.aciklama_tr, aile.aciklama_en, dil)),
     kategoriler,
     ustAile,
     modelSayisi: sirali.length,
@@ -456,21 +578,38 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     sutunlar,
     suzgecler: seriSuzgecleri(sirali, etiket),
     ozet: seriOzeti(cifter.map((c) => ({ olcu: c.olcu })), dil),
+    ozetSayi: seriOzetiSayi(cifter.map((c) => ({ olcu: c.olcu }))),
     ses,
-    sesTablosuVar: ses.some((m) => m.hizlar.length >= 2),
+    sesTablosuVar: seriSesGruplari(ses).length > 0,
     egri:
       egriModeli === undefined
         ? null
         : { sku: egriModeli.sku, ad: egriModeli.ad, ...(egriOlcusu?.cap === null || egriOlcusu?.cap === undefined ? {} : { cap: egriOlcusu.cap }), kademeler: egriModeli.egri },
-    ailedekiler: ustAile === null ? [] : kardesler(ustSeriler, aile.id, sayilar, dil),
+    ailedekiler: ustAile === null ? [] : otekiSeriler(ustSeriler, aile.id, sayilar, dil),
     tur,
+    olcu,
+    kayit: buSerininKaydi(seriKaydiOku(aile.seri_kaydi, dil), aile.kod),
+    kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
+    katalogSayfasiVar: katalogAdi !== null,
   }
+  const katalogAraligi = aile.kod == null ? undefined : katalogModu?.sayfa[aile.kod]
+  if (katalogAraligi !== undefined) {
+    // Eğri eşlemede yoksa görüntüleyici serinin bloğunda (tablo sayfasından bir sonraki serinin başına kadar; prototip Aile.dc.html:128) arar.
+    const sonraki = Object.values(katalogModu?.sayfa ?? {}).map((a) => a[0]).filter((n) => n > katalogAraligi[0]).sort((a, b) => a - b)[0]
+    sonuc.katalogSayfalari = { tablo: katalogAraligi[0], egri: katalogAraligi[1] ?? null, sonraki: sonraki ?? null }
+  }
+  const katalogBasligi = aileMetni(katalogModu?.baslik, dil)?.trim() ?? ''
+  if (katalogBasligi !== '') sonuc.katalogBasligi = katalogBasligi
+  if (katalogAdi !== null) sonuc.katalogDosyasi = katalogAdi
+  if (aile.kod != null && aile.kod.trim() !== '') sonuc.kod = aile.kod.trim()
+  const iddia = aileMetni(ustIcerik?.iddia, dil)?.trim() ?? ''
+  if (iddia !== '') sonuc.iddia = iddia
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }
   // Kapak fotoğrafı (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendi fotoğrafı serinin yedeğinden önce).
   const kapakYedegi = sirali.find((m) => m.gorseller[0] !== undefined && m.seriGorseli !== true)?.gorseller[0] ?? sirali.find((m) => m.gorseller[0] !== undefined)?.gorseller[0]
   if (kapak !== null) sonuc.kapakFoto = kapak
   else if (kapakYedegi !== undefined) sonuc.kapakFoto = kapakYedegi
-  const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+  const kisaAd = aileKisaAdi(aile, dil)
   if (kisaAd !== null && kisaAd !== ad) sonuc.kisaAd = kisaAd
   return sonuc
 }

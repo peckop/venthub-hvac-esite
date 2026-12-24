@@ -414,6 +414,17 @@ describe('ProductFinder', () => {
     expect(container.textContent).not.toMatch(/\b0 model/)
   })
 
+  it("kip 'is' (GR-31): bölmeli çubuk masaüstünde 90 yüksek, telefonda tek sütun; çağıranın `style`ı kökte uygulanır", () => {
+    const { container, rerender } = render(<ProductFinder kip="is" metin={METIN} style={{ marginTop: 'calc(var(--bosluk-16) - var(--sayfa-ara))' }} />)
+    const kok = container.querySelector('section') as HTMLElement
+    expect(kok.style.marginTop).toBe('calc(var(--bosluk-16) - var(--sayfa-ara))')
+    const cubuk = kok.firstElementChild as HTMLElement
+    expect(cubuk.style.minHeight).toBe('90px')
+    expect(cubuk.style.gridTemplateColumns).toContain('auto')
+    rerender(<ProductFinder kip="is" mobil metin={METIN} />)
+    expect(((container.querySelector('section') as HTMLElement).firstElementChild as HTMLElement).style.gridTemplateColumns).toBe('minmax(0,1fr)')
+  })
+
   it("kip 'is': boş veriyle hatasız çizilir (ağ yok, veri boş)", () => {
     const { container } = render(<ProductFinder kip="is" metin={METIN} />)
     expect(container.querySelector('section')).toBeTruthy()

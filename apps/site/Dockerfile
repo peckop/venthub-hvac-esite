@@ -28,8 +28,18 @@ RUN --mount=type=cache,id=pnpm-magaza-site,target=/pnpm/store \
 
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
-ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
-    NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
+# Belge PDF deposu kökü: halka açık adres (sır değil); istemci paketine gömülür, bu yüzden derleme argümanıdır.
+ARG NEXT_PUBLIC_BELGE_PDF_KOKU
+# Belge kapak görselleri kökü (BL-24, ALT-367): aynı gerekçe, halka açık medya adresi.
+ARG NEXT_PUBLIC_BELGE_KAPAK_KOKU
+# Sitenin tam adres kökü (ALT-372): canonical/hreflang tam adres olsun diye `metadataBase`. Önizleme https://yeni.venthub.com.tr,
+# alan adı geçişinde yalnız bu değer https://venthub.com.tr olur (kodda alan adı yok). Verilmezse önizleme adresine düşer.
+ARG NEXT_PUBLIC_SITE_KOKU
+ENV NEXT_PUBLIC_SITE_KOKU=$NEXT_PUBLIC_SITE_KOKU \
+    NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
+    NEXT_PUBLIC_BELGE_PDF_KOKU=$NEXT_PUBLIC_BELGE_PDF_KOKU \
+    NEXT_PUBLIC_BELGE_KAPAK_KOKU=$NEXT_PUBLIC_BELGE_KAPAK_KOKU
 RUN pnpm --filter @venthub/site build
 
 # ── 2) Çalıştırma ─────────────────────────────────────────────────────────────

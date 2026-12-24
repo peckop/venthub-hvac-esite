@@ -3,12 +3,15 @@ import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import type { Json } from '@db/database.types'
+import { modelListeAdlari } from './marka-on-eki'
 import type { GrupBulucuVerisi } from './grup-bulucu-veri'
 import { markasizAd } from './grup-istemci'
 import { ilgiliTurler, type GrupIlgiliTur } from './grup-ilgili'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
+import { kasaSerisiMi } from './kasa-iliskisi'
 import { kartDegerleri, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriNoktalari } from './model-sayfasi'
+import { SES_ANAHTARLARI } from './ses-alani'
 import { teknikSayi } from './tur-sayfasi'
 
 /**
@@ -33,6 +36,8 @@ export interface GrupYukleyicileri {
   sss(kategoriId: string): Promise<readonly KatalogKategoriSss[]>
   /** Ürün bulucu ve "Hangi tür nerede" düzenleme verisi (URN-258); veri yoksa `null` (bölümler çizilmez). Bugün taslak sabitleri. */
   bulucuVerisi(): Promise<GrupBulucuVerisi | null>
+  /** Seri kimliği → bağlı uygulama alanı kodları (`katalog_aile_uygulama`, GR-41 Ev/Ofis süzgeci). Verilmezse ya da bağ yoksa alan süzgeçli iş çizilmez. */
+  aileAlanKodlari?(): Promise<ReadonlyMap<string, ReadonlySet<string>>>
   /** Grup kodunun "ilgili ürün türleri" bağlantıları (başka grubun altındaki tür kodları, GR-52/53); bağlantısı yoksa boş. */
   baglantilar(grupKodu: string): Promise<readonly string[]>
 }
@@ -68,6 +73,8 @@ export interface GrupModeli {
   ad: string
   href?: string
   marka?: string
+  /** Markanın adres anahtarları (kod ve slug, küçük harf): `#marka=<kod>` süzgeci ad yerine koduyla da eşleşir (UK-26). */
+  markaKodlari?: string[]
   kod?: string
   /** Seri adı, markasız ("CA ES"); model satırı ikinci satırında SKU ve motorun yanında yazar. */
   seri: string
@@ -78,10 +85,17 @@ export interface GrupModeli {
   /** Ürün bulucu ön süzgeçleri (URN-258): `teknik` ATEX bölgesi/işareti ya da seri adı/adresi "atex" / "radon" içeriyorsa `true`; yoksa alan yoktur. */
   atex?: true
   radon?: true
+  /** Serinin kanonik adres parçası (GR-41: "Sessiz çalışması gereken yer" gibi seri süzgeçli iş); seri kartı yoksa alan yoktur. */
+  seriKimlik?: string
+  /** Serisinin bağlı olduğu uygulama alanı kodları (GR-41: "Ev ve daire", "Ofis ve mağaza" işleri); bağ yoksa alan yoktur. */
+  alanKodlari?: string[]
   /** Bulucu teknik tercihleri (URN-258), `teknik` alanından, değeri olan modelde: besleme fazı, ses (dB(A)), en yüksek sıcaklık (°C), kontrol. */
   faz?: 1 | 3
+  /** En yüksek debi (m³/h, `teknik.max_delivery_m3h`): "debi ≥ q" koşulu (prototip `debiUyar`); alan yoksa model koşulu karşılamaz. */
+  debi?: number
   ses?: number
   sicak?: number
+  /** Kontrol: nemölçer, zaman rölesi ya da ikisi de yoksa "sade" (alanı olmayan model de sensörsüz sayılır). */
   kontrol?: 'nem' | 'zaman' | 'sade'
   /** En yüksek hız fan eğrisi (`teknik.pq_curve`, [debi m³/h, basınç Pa]); `?ihtD&ihtP` ihtiyaç süzmesi bununla çalışır (HS-143). Geçerli eğrisi (≥2 nokta) olmayan modelde yoktur. */
   egri?: Array<[number, number]>
@@ -187,6 +201,9 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   const [kok] = kokGruplari([dugum], dil, modelSayisiHaritasi(sayimlar), seriler, markalar)
   if (kok === undefined) return null
   const markaAdi = new Map(markalar.map((m) => [m.id, m.ad.trim()]))
+  const markaKodlari = new Map<string, string[]>(
+    markalar.map((m): [string, string[]] => [m.id, [...new Set([m.kod, m.slug].flatMap((k) => (typeof k === 'string' && k.trim() !== '' ? [k.trim().toLocaleLowerCase('en-US')] : [])))]]),
+  )
   const adli = dugum.cocuklar.filter((c) => dilAdi(c.ad_tr, c.ad_en, dil) !== null)
 
   // Her seri tek bir türe (grubun çocuğu ve altı) ya da doğrudan gruba aittir; sıra ağaçtaki sıradır, grubun kendi serileri sonda.
@@ -204,6 +221,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   const turunSerileri = (turId: string): GrupSerisi[] => {
     const liste: GrupSerisi[] = []
     for (const aile of uyeler.filter((s) => seriTuru(s.kategori_id) === turId)) {
+      if (kasaSerisiMi(aile.kod)) continue // prototip `kart:false`: kasa serisi tür kartı çizilmez
       const [kart] = seriKartlari([aile], dil, new Map([[aile.id, aile.model_sayisi]]))
       if (kart === undefined) continue
       const seri: GrupSerisi = { slug: kart.slug, ad: kart.ad, modelSayisi: aile.model_sayisi }
@@ -258,6 +276,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   // Model listesi: türlerin ve doğrudan gruba bağlı serilerin modelleri, tür sırasıyla.
   const sirali = [...new Set([...turler.map((t) => t.id), dugum.id])].flatMap((turId) => uyeler.filter((s) => seriTuru(s.kategori_id) === turId).map((aile) => ({ aile, turId })))
   const okunan = await gruplaOku(sirali, OKUMA_GRUBU, (u) => y.aileModelleri(u.aile.id))
+  const alanBaglari = y.aileAlanKodlari === undefined ? new Map<string, ReadonlySet<string>>() : await y.aileAlanKodlari()
   const modeller: GrupModeli[] = []
   sirali.forEach(({ aile, turId }, i) => {
     const [seriKarti] = seriKartlari([aile], dil)
@@ -278,11 +297,13 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
         tur: turId,
         marka_suz: marka ?? '',
         degerler,
-        adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
+        adlar: modelListeAdlari(model, marka === undefined || marka === '' ? undefined : marka, aile.kod),
         adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
       }
       if (b.href !== undefined) satir.href = b.href
       if (marka !== undefined && marka !== '') satir.marka = marka
+      const kodlar = markaKodlari.get(aile.marka_id) ?? []
+      if (kodlar.length > 0) satir.markaKodlari = kodlar
       // Satırın kodu model kodudur; yoksa SKU (prototip "VRT-16200 · EC · CA ES"; model kodu çoğu satırda boştur).
       const kod = model.model_kodu?.trim() ?? ''
       satir.kod = kod !== '' ? kod : model.sku
@@ -296,15 +317,24 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const seriMetni = `${seriKarti?.slug ?? ''} ${seriKarti?.ad ?? ''}`.toLocaleLowerCase('en-US')
       if (teknikMetni(model.teknik, 'atex_zone') !== null || teknikMetni(model.teknik, 'atex_marking') !== null || seriMetni.includes('atex')) satir.atex = true
       if (seriMetni.includes('radon')) satir.radon = true
-      const faz = teknikSayi(model.teknik, ['phase'])
+      // GR-41: dilden bağımsız kararlı kimlik (seri kodu); adres parçası (`slug_tr`/`slug_en`) dile göre değişir ve `seri:` hedefiyle eşleşmezdi.
+      if (aile.kod !== '') satir.seriKimlik = aile.kod
+      const alanlar = alanBaglari.get(aile.id)
+      if (alanlar !== undefined && alanlar.size > 0) satir.alanKodlari = [...alanlar]
+      // Canlı katalogda faz metin olarak da gelir ("1", "3"; GR-61): sayı ve sayı yazan metin okunur.
+      const fazMetni = teknikMetni(model.teknik, 'phase')
+      const faz = teknikSayi(model.teknik, ['phase']) ?? (fazMetni === null ? null : Number(fazMetni.trim()))
       if (faz === 1 || faz === 3) satir.faz = faz
-      const ses = teknikSayi(model.teknik, ['noise_level_db_a'])
+      const debi = teknikSayi(model.teknik, ['max_delivery_m3h'])
+      if (debi !== null && debi > 0) satir.debi = debi
+      const ses = teknikSayi(model.teknik, SES_ANAHTARLARI)
       if (ses !== null) satir.ses = ses
       const sicak = teknikSayi(model.teknik, ['max_operating_temperature_c', 'max_ambient_temp_c'])
       if (sicak !== null) satir.sicak = sicak
       const nem = teknikMantik(model.teknik, 'has_humidistat')
       const zaman = teknikMantik(model.teknik, 'has_timer')
-      if (nem !== null || zaman !== null) satir.kontrol = nem === true ? 'nem' : zaman === true ? 'zaman' : 'sade'
+      // Alanı hiç olmayan model de "sensörsüz" (sade) sayılır: tür sayfasındaki `bulucuDegerleri` ve prototip (kosul.v2) aynı kural.
+      satir.kontrol = nem === true ? 'nem' : zaman === true ? 'zaman' : 'sade'
       const egri = teknikEgrisi(model.teknik)
       if (egri !== null) satir.egri = egri
       modeller.push(satir)

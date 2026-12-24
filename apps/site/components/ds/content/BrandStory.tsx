@@ -26,6 +26,8 @@ export interface BrandStoryProps {
   /** Markanın bu sitedeki ürün alanları (zengin). */
   alanlar?: Array<{ ad: string; n?: string; href?: string }>
   alanBaslik?: string
+  /** Kaynaklar listesi açık başlar (prototip marka sayfası: varsayılan açık, MRK-31). Varsayılan kapalı. */
+  kaynakAcik?: boolean
   mobil?: boolean
   id?: string
   style?: React.CSSProperties
@@ -33,7 +35,7 @@ export interface BrandStoryProps {
 
 type Numarali<T> = T & { n: number[] }
 
-export function BrandStory({ baslik, paragraf = [], kilometre = [], kaynakBaslik, ad, web, kurulus, gorunum = 'zengin', ust, alanlar = [], alanBaslik, mobil = false, id, style }: BrandStoryProps) {
+export function BrandStory({ baslik, paragraf = [], kilometre = [], kaynakBaslik, ad, web, kurulus, gorunum = 'zengin', ust, alanlar = [], alanBaslik, kaynakAcik = false, mobil = false, id, style }: BrandStoryProps) {
   const P = paragraf.filter((x) => x && x.m && x.k && x.k.length)
   const K = kilometre.filter((x) => x && x.y && x.m && x.k && x.k.length)
   if (!P.length && !K.length) return null
@@ -52,7 +54,7 @@ export function BrandStory({ baslik, paragraf = [], kilometre = [], kaynakBaslik
   /* `<` kaçışlanır: metin script öğesini kapatamaz */
   const ldMetni = <script type="application/ld+json">{JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
   const kaynaklar = (
-    <ExpandRow tur="kucuk" sonSatir="yok" baslik={kaynakBaslik + ' · ' + KY.length}>
+    <ExpandRow tur="kucuk" sonSatir="yok" acik={kaynakAcik} baslik={kaynakBaslik + ' · ' + KY.length}>
       <ol style={{ margin: 0, paddingLeft: 'var(--bosluk-20)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
         {KY.map((u, i) => {
           const adres = guvenliAdres(u)

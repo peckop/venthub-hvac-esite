@@ -144,3 +144,23 @@ Kaynak: Design Venthub New veri dosyaları (`katalog-2026-10-04.json`, `katalog-
 - Kolon eklemek ya da yazıcısını değiştirmek bu dosyada başlar, sonra migration'a gider. Ters sıra kapı testinde
   kırmızı verir.
 - Sahibi: KATALOG (içerik), ALTYAPI (kapı testi ve RPC).
+
+## 8. Veri merkezi ve üçlü kontrol (KTL-189)
+
+- **UnoPIM merkezdir.** İçerik seri tabloları (Design İçerik'in güncel PDF'ten çıkardığı `*-veri-*.json`) UnoPIM'i besler; sitenin değeri
+  UnoPIM'den gelir. Katalog bir değer kopyası tutmaz.
+- **Değer kaynağı yalnız İçerik klasörüdür:** `venthub-pdf-ingestor/icerik-kaynak/` (deponun görünürlüğü ölçülür; herkese açıksa dosyalar
+  git dışında kalır, yalnız `SHA256.json` commit edilir). Klasördeki her dosya `SHA256.json` ile kilitlidir ve salt okunur sayılır; yenisi
+  gelince eskisi silinmez, tarihli adla yanında durur. Eski özet dosyası (`katalog-2026-10-04.json`), veritabanı dökümleri ve 2020 baskıları
+  değer kaynağı olamaz; özet dosya yalnız seri adı ve sıra için kullanılabilir.
+- **Üçlü kontrol:** `scripts/icerik-hatti/icerik-uclu-kontrol.mjs` (çekirdek `icerik-uclu-kurallar.mjs`) İçerik ↔ UnoPIM ↔ canlı karşılaştırır.
+  Alan adı **ve ölçüm noktası** birlikte eşleşir (ses: emiş, gövde, mesafe). Ölçüm noktası İçerik'te yazılı olmayan değer, eski
+  `noise_level_db_a` alanıyla eşit sayılmaz, atlanır ve sayısı raporlanır. Sitenin okuduğu alan (`SITE_SES_SIRASI`) İçerik'in noktasını
+  göstermiyorsa kırmızıdır.
+- **Kırmızı verenler:** İçerik klasörü yok · `SHA256.json` yok ya da boş · bir dosya özetini tutmuyor · İçerik'te olmayıp klasörde olan dosya ·
+  UnoPIM ya da canlı değeri İçerik'ten farklı · site okuma sırası uyumsuz · bozma testi kör (`BOZMA=1`: bir değer eskiye çevrilince kontrol
+  yakalamıyorsa).
+- **Değer önerisi sütunları:** bir değeri yazma ya da düzeltme önerisi şu sütunları taşır: İçerik değeri ve belge sayfası · UnoPIM değeri · canlı
+  değer · sitenin okuduğu alan. Biri eksikse öneri kabul edilmez. Baskısı ölçülmemiş (`kontrol-edilmedi`) belgeden öneri üretilmez
+  (`venthub-pdf-ingestor` `baski_durumu.py ara` bunu satırda uyarır).
+- **Yazım sınırı:** kontrol yalnız okur. UnoPIM'e ve canlıya yazım bu bölümün konusu değildir; §5'teki tek yazıcı kapısı geçerlidir.

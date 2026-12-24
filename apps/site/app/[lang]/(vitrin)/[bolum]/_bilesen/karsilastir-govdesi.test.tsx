@@ -12,6 +12,8 @@ const metin: KarsilastirMetin = {
   alt: 'En çok 4 model, aynı kategoriden',
   geriDon: 'Geri dön',
   secimiTemizle: 'Seçimi temizle',
+  yalnizFark: 'Yalnız farklar ({n})',
+  tumSatir: 'Tüm satırlar ({n})',
   farkYok: 'Seçilen modellerin kayıtlı değerleri aynı',
   birModelDahaSecin: 'Bir model daha seçin',
   modelSecilmedi: 'Karşılaştırılacak model seçilmedi',
@@ -43,6 +45,39 @@ const tablo = {
 }
 
 afterEach(cleanup)
+
+describe('karşılaştır gövdesi: Yalnız farklar / Tüm satırlar seçicisi (KS-12)', () => {
+  const karisik = {
+    kolonlar: tablo.kolonlar,
+    satirlar: [
+      { ad: 'Debi', birim: 'm³/h', degerler: ['260', '310'] },
+      { ad: 'Faz', degerler: ['Mono', 'Mono'] },
+      { ad: 'Ses', birim: 'dB(A)', degerler: ['30', '34'] },
+    ],
+  }
+
+  it('bazı satırlar farklıysa seçici çizilir; varsayılan yalnız farklar (2/3), Tüm satırlar hepsini getirir', () => {
+    render(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={karisik} onTemizle={() => {}} />)
+    expect(screen.getByText('Yalnız farklar (2)')).toBeTruthy()
+    expect(screen.getByText('Tüm satırlar (3)')).toBeTruthy()
+    expect(document.body.textContent).toContain('Debi')
+    expect(document.body.textContent).toContain('Ses')
+    expect(document.body.textContent).not.toContain('Faz')
+    fireEvent.click(screen.getByText('Tüm satırlar (3)'))
+    expect(document.body.textContent).toContain('Faz')
+    fireEvent.click(screen.getByText('Yalnız farklar (2)'))
+    expect(document.body.textContent).not.toContain('Faz')
+  })
+
+  it('hepsi farklıysa ya da hiçbiri farklı değilse seçici yoktur (prototip farkTikVar)', () => {
+    render(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={tablo} />)
+    expect(screen.queryByText(/Yalnız farklar/)).toBeNull()
+    cleanup()
+    render(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={{ kolonlar: tablo.kolonlar, satirlar: [{ ad: 'Faz', degerler: ['Mono', 'Mono'] }] }} farkYok />)
+    expect(screen.queryByText(/Yalnız farklar/)).toBeNull()
+    expect(document.body.textContent).toContain('Faz')
+  })
+})
 
 describe('karşılaştır gövdesi: durumlar', () => {
   it('0 model: bilgi kutusu ve Ürünlere git; tablo, öneri, Seriye dön, Seçimi temizle yok', () => {
@@ -167,5 +202,80 @@ describe('eğri geometrisi', () => {
     expect(g!.yIsaretleri.map((t) => t.yazi)).toEqual(['0', '54', '108'])
     expect(g!.seriler.map((s) => s.cizgi)).toEqual([3, 2])
     expect(g!.seriler.map((s) => s.kesik)).toEqual([undefined, '7 4'])
+  })
+})
+
+describe('karşılaştır gövdesi: telefonda üst boşluk (kabul turu A, +9 px)', () => {
+  const ilkCocuk = (c: HTMLElement) => c.querySelector('main > div')?.firstElementChild ?? null
+
+  it('telefonda çizilmeyen şeridin sarmalayıcısı yok: ilk çocuk bölümün kendisi; masaüstünde sarmalayıcı kalır', () => {
+    const tel = render(<KarsilastirGovdesi {...taban} mobil />)
+    expect(ilkCocuk(tel.container)?.tagName).toBe('SECTION')
+    cleanup()
+    const masa = render(<KarsilastirGovdesi {...taban} />)
+    expect(ilkCocuk(masa.container)?.tagName).toBe('DIV')
+  })
+
+  it('KS-17: "Sırada ne var?" 1200 sütununa girmez, sayfa içeriği kadar tam genişliktedir (prototip x=40, 1286 px)', () => {
+    const sonraki = { baslik: 'Sırada ne var?', durum: 'Durum', basaDon: 'Başa dön', satirBaslik: 'Satırlar', satirlar: [], eylemler: [{ ad: 'Teklif iste', href: '/tr/teklif-iste' }] }
+    const { container } = render(<KarsilastirGovdesi {...taban} sonraki={sonraki} />)
+    const sarmal = container.querySelector('main > div')?.lastElementChild as HTMLElement | null
+    expect(sarmal?.textContent).toContain('Sırada ne var?')
+    expect(sarmal?.style.maxWidth).toBe('')
+    expect(sarmal?.style.width).toBe('100%')
+    const bolum = container.querySelector('main section')
+    expect((bolum as HTMLElement | null)?.style.maxWidth).toBe('1200px')
+  })
+})
+
+describe('karşılaştır gövdesi: panel (katman) kipi (URN-327, KP-8, KP-9, KP-14, KP-19)', () => {
+  const sonraki = { baslik: 'Sırada ne var?', durum: '', basaDon: 'Başa dön', satirBaslik: '', satirlar: [], eylemler: [{ ad: 'Ürünler', href: '/tr/urunler' }] }
+  const karisik = {
+    kolonlar: tablo.kolonlar,
+    satirlar: [
+      { ad: 'Debi', birim: 'm³/h', degerler: ['260', '310'] },
+      { ad: 'Faz', degerler: ['Mono', 'Mono'] },
+    ],
+  }
+
+  it('sayfa kabuğu çizilmez: <main>, konum şeridi, sayfa başlığı ve "Geri dön" yok; tablo ve "Sırada ne var" durur', () => {
+    const { container } = render(<KarsilastirGovdesi {...taban} katman modelSayisi={2} tablo={karisik} sonraki={sonraki} onTemizle={() => {}} />)
+    expect(container.querySelector('main')).toBeNull()
+    expect(container.querySelector('[data-katman]')).not.toBeNull()
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.queryByText('Geri dön')).toBeNull()
+    expect(screen.queryByText('Ana sayfa')).toBeNull()
+    expect(container.textContent).toContain('Debi')
+    expect(container.textContent).toContain('Sırada ne var?')
+  })
+
+  it('açılış sekmesi "Yalnız farklar" (KP-10); masaüstünde "Seçimi temizle" gövdede durur', () => {
+    render(<KarsilastirGovdesi {...taban} katman modelSayisi={2} tablo={karisik} onTemizle={() => {}} />)
+    expect(screen.getByText('Yalnız farklar (1)').closest('[role=tab]')?.getAttribute('aria-selected')).toBe('true')
+    expect(document.body.textContent).not.toContain('Faz')
+    expect(screen.getByText('Seçimi temizle')).toBeTruthy()
+  })
+
+  it('telefonda "Seçimi temizle" gövdede yok (panelin alt çubuğunda "Temizle" vardır, KP-19); sekmeler durur', () => {
+    render(<KarsilastirGovdesi {...taban} katman mobil modelSayisi={2} tablo={karisik} onTemizle={() => {}} />)
+    expect(screen.queryByText('Seçimi temizle')).toBeNull()
+    expect(screen.getByText('Yalnız farklar (1)')).toBeTruthy()
+  })
+
+  it('1 modelde "Bir model daha seçin" + öneri + seriye dön çizilir (KP-13)', () => {
+    const sec = vi.fn()
+    render(
+      <KarsilastirGovdesi
+        {...taban}
+        katman
+        modelSayisi={1}
+        seriyeDon={{ etiket: '← Lineo serisi', href: '/tr/urunler/lineo' }}
+        oneri={{ baslik: 'Lineo A ile aynı seriden bir model seçin:', secenekler: [{ etiket: '+ Lineo B', onClick: sec }] }}
+      />,
+    )
+    expect(screen.getByText('Bir model daha seçin')).toBeTruthy()
+    fireEvent.click(screen.getByText('+ Lineo B'))
+    expect(sec).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('← Lineo serisi').closest('a')?.getAttribute('href')).toBe('/tr/urunler/lineo')
   })
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useRouter } from 'next/navigation'
 import { ModelList, type FiltreGrubu, type ModelListUrun } from '@/components/ds/listing/ModelList'
 import { ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { SeriModeli } from '@/lib/katalog/sayfa/seri-sayfasi'
@@ -24,11 +25,18 @@ export interface SeriModelListesiProps {
   sutunlar: readonly string[]
   suzgecler: readonly FiltreGrubu[]
   metin: Record<string, string>
+  /** Seri sayfasında serinin görünen adı: satır alt satırında kodun ve motorun yanında yazılır (SR-39…50, prototip `ModelRow` seri alanı). Aile sayfasında her modelin serisi `suz.seri`'den gelir. */
+  seriAdi?: string
 }
 
 type Secili = Record<string, Array<string | number>>
 
-export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, metin }: SeriModelListesiProps) {
+const seriAlani = (suzSeri: string | number | undefined, yedek: string | undefined): { seri?: string } => {
+  const seri = typeof suzSeri === 'string' ? suzSeri : yedek
+  return seri === undefined ? {} : { seri }
+}
+
+export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, metin, seriAdi }: SeriModelListesiProps) {
   const mobil = React.useContext(OlcuBaglam)
   // Çalışma noktası (SR-37): "Fan performansı" bölümündeki debi ve basınç; sağlayıcı yoksa süzme yok.
   const baglam = useSeriIhtiyac()
@@ -46,6 +54,12 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
     if (m === undefined) return
     ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.gorseller[0] === undefined ? {} : { foto: m.gorseller[0] }) })
   }
+  // Satır tıklaması ve Enter modelin sayfasına gider (URN-360); adresi olmayan satırda hiçbir şey olmaz. Ctrl/Cmd/orta tık DS satırının gerçek bağlantısında kalır.
+  const router = useRouter()
+  const onAc = (sku: string) => {
+    const href = modeller.find((x) => x.sku === sku)?.href
+    if (href !== undefined && href !== '') router.push(href)
+  }
   const [acik, setAcik] = React.useState(true)
   // SR-29 (prototip Aile.dc.html:194 `modelGor`): kapakta "Modeller ↓" liste kapalıysa önce açar, sonra iner.
   React.useEffect(() => {
@@ -59,6 +73,8 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
   const urunler: ModelListUrun[] = modeller.map((m) => ({
     sku: m.sku,
     ad: m.ad,
+    // Prototip ModelRow: alt satırda seri adı (seri sayfasında serinin kendisi, aile sayfasında modelin serisi).
+    ...seriAlani(m.suz['seri'], seriAdi),
     degerler: m.degerler.map((d) => ({ v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }) })),
     suz: m.suz,
     ...(m.href === undefined ? {} : { href: m.href }),
@@ -89,8 +105,9 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
         onSayfa={setSayfa}
         sayfaBoyutu={24}
         kip="teklif"
-        {...(ihtiyac === undefined ? {} : { ihtiyac })}
-        seriGoster={false}
+        {...(ihtiyac === undefined ? {} : { ihtiyac, onIhtiyacTemizle: () => baglam?.koy({ debi: null, basinc: null }) })}
+        seriGoster
+        onAc={onAc}
         {...(ekle === undefined ? {} : { onEkle })}
         mobil={mobil}
         metin={metin}

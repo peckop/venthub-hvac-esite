@@ -1,0 +1,208 @@
+{
+  "surum": 1,
+  "guncelleme": "2026-12-23",
+  "kural": "URN-202 / KTL-204 bolum 7.1: yalnizca DOGRU ya da DOGRU, resmi hukmu olan cumleler. Her paragraf ve kilometre satiri en az bir kaynak adresi tasir (alan yoksa satir cizilmez). Kunye satirlari katalog_marka'dan degil buradan gelir; dogrulanmamis alan yazilmaz.",
+  "marka": {
+    "vortice": {
+      "kunye": [
+        { "alan": "mensei", "tr": "İtalya", "en": "Italy", "kaynak": "https://www.vortice.com/en/company" },
+        { "alan": "kurulus", "tr": "1954", "en": "1954", "kaynak": "https://www.vortice.com/en/the_history" },
+        { "alan": "merkez", "tr": "Tribiano, Milano", "en": "Tribiano, Milan", "kaynak": "https://www.vortice.com/en/company" },
+        { "alan": "grup", "tr": "Vortice Group", "en": "Vortice Group", "kaynak": "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/" }
+      ],
+      "tr": {
+        "baslik": "Vortice hakkında",
+        "paragraf": [
+          { "m": "Vortice, 1954'te Milano'da Attilio Pagani tarafından kuruldu. Şirkete adını veren ilk ürün, mutfak davlumbazları için geliştirilen bir aspiratördü.", "k": ["https://www.vortice.com/en/the_history"] },
+          { "m": "Bugün merkezi Tribiano'da bulunan çok uluslu bir grup; konut, ticari ve endüstriyel havalandırma ile hava işleme alanlarında faaliyet gösteriyor. Birleşik Krallık, Çin ve Kosta Rika'da birimleri var.", "k": ["https://www.vortice.com/en/company", "https://www.vortice.com/en/the_history"] }
+        ],
+        "kilometre": [
+          { "y": "1954", "m": "Milano'da ilk aspiratör", "k": ["https://www.vortice.com/en/the_history"] },
+          { "y": "1972", "m": "Zoate di Tribiano fabrikası", "k": ["https://www.vortice.com/en/the_history"] },
+          { "y": "1974", "m": "Paris'te şube", "k": ["https://www.vortice.com/en/the_history"] },
+          { "y": "1977", "m": "Birleşik Krallık birimi", "k": ["https://www.vortice.com/en/the_history", "https://www.vortice.com/en/company"] },
+          { "y": "2019", "m": "Casals gruba katıldı", "k": ["https://www.vortice.com/en/the_history", "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/"] }
+        ]
+      },
+      "en": {
+        "baslik": "About Vortice",
+        "paragraf": [
+          { "m": "Vortice was founded in Milan in 1954 by Attilio Pagani. Its first product, which gave the company its name, was an extractor fan developed for kitchen hoods.", "k": ["https://www.vortice.com/en/the_history"] },
+          { "m": "Today it is a multinational group headquartered in Tribiano, working in residential, commercial and industrial ventilation and air handling. It has units in the United Kingdom, China and Costa Rica.", "k": ["https://www.vortice.com/en/company", "https://www.vortice.com/en/the_history"] }
+        ],
+        "kilometre": [
+          { "y": "1954", "m": "First extractor fan in Milan", "k": ["https://www.vortice.com/en/the_history"] },
+          { "y": "1972", "m": "Zoate di Tribiano factory", "k": ["https://www.vortice.com/en/the_history"] },
+          { "y": "1974", "m": "Branch in Paris", "k": ["https://www.vortice.com/en/the_history"] },
+          { "y": "1977", "m": "United Kingdom unit", "k": ["https://www.vortice.com/en/the_history", "https://www.vortice.com/en/company"] },
+          { "y": "2019", "m": "Casals joined the group", "k": ["https://www.vortice.com/en/the_history", "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/"] }
+        ]
+      }
+    },
+    "casals": {
+      "kunye": [
+        { "alan": "mensei", "tr": "İspanya", "en": "Spain", "kaynak": "https://www.casals.com/en/company/history/" },
+        { "alan": "kurulus", "tr": "1881", "en": "1881", "kaynak": "https://www.casals.com/en/company/history/" },
+        { "alan": "merkez", "tr": "Sant Joan de les Abadesses, Girona", "en": "Sant Joan de les Abadesses, Girona", "kaynak": "https://www.casals.com/en/company/" },
+        { "alan": "grup", "tr": "Vortice Group", "en": "Vortice Group", "kaynak": "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/" }
+      ],
+      "tr": {
+        "baslik": "Casals hakkında",
+        "paragraf": [
+          { "m": "Casals'ın geçmişi 1881'e, Francesc Casals Fransoy'un Ripoll'da (Girona) açtığı küçük bir atölyeye uzanıyor. Şirket 1924'te ilk endüstriyel fan modellerini üretmeye başladı.", "k": ["https://www.casals.com/en/company/history/"] },
+          { "m": "Üretim tesisleri ve Ar-Ge merkezi Sant Joan de les Abadesses ve Ripoll'da. Endüstri ve hizmet sektörü için endüstriyel fan üretiyor; 2019'dan beri Vortice Grubu'nun parçası.", "k": ["https://www.casals.com/en/company/history/", "https://www.casals.com/en/company/", "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/"] }
+        ],
+        "kilometre": [
+          { "y": "1881", "m": "Ripoll'da atölye", "k": ["https://www.casals.com/en/company/history/"] },
+          { "y": "1924", "m": "İlk endüstriyel fanlar", "k": ["https://www.casals.com/en/company/history/"] },
+          { "y": "2019", "m": "Vortice Grubu'na katıldı", "k": ["https://www.casals.com/en/company/history/", "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/"] }
+        ]
+      },
+      "en": {
+        "baslik": "About Casals",
+        "paragraf": [
+          { "m": "Casals traces its history to 1881, when Francesc Casals Fransoy opened a small workshop in Ripoll (Girona). The company began producing its first industrial fan models in 1924.", "k": ["https://www.casals.com/en/company/history/"] },
+          { "m": "Its production plants and R&D centre are in Sant Joan de les Abadesses and Ripoll. It makes industrial fans for industry and the service sector and has been part of the Vortice Group since 2019.", "k": ["https://www.casals.com/en/company/history/", "https://www.casals.com/en/company/", "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/"] }
+        ],
+        "kilometre": [
+          { "y": "1881", "m": "Workshop in Ripoll", "k": ["https://www.casals.com/en/company/history/"] },
+          { "y": "1924", "m": "First industrial fans", "k": ["https://www.casals.com/en/company/history/"] },
+          { "y": "2019", "m": "Joined the Vortice Group", "k": ["https://www.casals.com/en/company/history/", "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/"] }
+        ]
+      }
+    },
+    "seat": {
+      "kunye": [
+        { "alan": "mensei", "tr": "Fransa", "en": "France", "kaynak": "https://seat-ventilation.com/" },
+        { "alan": "merkez", "tr": "Verniolle", "en": "Verniolle", "kaynak": "https://seat-ventilation.com/" }
+      ],
+      "tr": {
+        "baslik": "SEAT Ventilation hakkında",
+        "paragraf": [
+          { "m": "SEAT Ventilation polipropilen santrifüj fanlar üretiyor. Fanlar laboratuvar, su arıtma, havuz, kimya ve ilaç tesislerinde korozif ve toksik gazların tahliyesi için tasarlanıyor.", "k": ["https://seat-ventilation.com/products/storm-12"] },
+          { "m": "SEAT'a göre ürünler korozyona dayanıklı, geri dönüştürülebilir ve UV dayanımlı polipropilenden yapılıyor. SEAT, Fransa'nın Verniolle kentinde bulunuyor; ürün gamında STORM ve JET serileri yer alıyor.", "k": ["https://seat-ventilation.com/products/storm-12", "https://seat-ventilation.com/collections/jet-series", "https://seat-ventilation.com/"] }
+        ],
+        "kilometre": []
+      },
+      "en": {
+        "baslik": "About SEAT Ventilation",
+        "paragraf": [
+          { "m": "SEAT Ventilation manufactures polypropylene centrifugal fans. Its fans are designed to extract corrosive and toxic gases in laboratories, water treatment plants, swimming pools, and chemical and pharmaceutical facilities.", "k": ["https://seat-ventilation.com/products/storm-12"] },
+          { "m": "According to SEAT, its products are made of corrosion-resistant, recyclable, UV-resistant polypropylene. SEAT is based in Verniolle, France, and its range includes the STORM and JET series.", "k": ["https://seat-ventilation.com/products/storm-12", "https://seat-ventilation.com/collections/jet-series", "https://seat-ventilation.com/"] }
+        ],
+        "kilometre": []
+      }
+    },
+    "avens": {
+      "kunye": [
+        { "alan": "kurulus", "tr": "2017", "en": "2017", "kaynak": "https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc" }
+      ],
+      "tr": {
+        "baslik": "AVenS hakkında",
+        "paragraf": [
+          { "m": "AVenS Havalandırma, iklimlendirme sektöründe uzun yıllar tecrübe kazanmış mühendisler ve alanında uzman kişiler tarafından Şubat 2017'de İstanbul'da kuruldu.", "k": ["https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc"] },
+          { "m": "Vortice ve Casals'ın Türkiye distribütörü. Hücreli fanlar, ısı geri kazanım cihazları, sığınak havalandırma üniteleri ve dikdörtgen kanal tipi fanlar sunuyor.", "k": ["https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc"] }
+        ],
+        "kilometre": [
+          { "y": "2017", "m": "İstanbul'da kuruluş", "k": ["https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc"] }
+        ]
+      },
+      "en": {
+        "baslik": "About AVenS",
+        "paragraf": [
+          { "m": "AVenS Havalandırma was founded in Istanbul in February 2017 by engineers and specialists with long experience in the HVAC sector.", "k": ["https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc"] },
+          { "m": "It is the Turkish distributor of Vortice and Casals. It offers cabinet fans, heat recovery units, shelter ventilation units and rectangular duct fans.", "k": ["https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc"] }
+        ],
+        "kilometre": [
+          { "y": "2017", "m": "Founded in Istanbul", "k": ["https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc"] }
+        ]
+      }
+    },
+    "nicotra-gebhardt": {
+      "kunye": [
+        { "alan": "mensei", "tr": "Almanya ve İtalya", "en": "Germany and Italy", "kaynak": "https://www.nicotra-gebhardt.com/en/Resources/About-Us" },
+        { "alan": "grup", "tr": "Regal Rexnord", "en": "Regal Rexnord", "kaynak": "https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History" }
+      ],
+      "tr": {
+        "baslik": "Nicotra Gebhardt hakkında",
+        "paragraf": [
+          { "m": "Gebhardt'ın geçmişi 1958'e uzanıyor; Nicotra 2005'te Gebhardt'ı satın aldı. Ürünleri arasında dış rotorlu motorla doğrudan tahrikli santrifüj fanlar yer alıyor.", "k": ["https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History"] },
+          { "m": "Marka 2018'de Regal Beloit bünyesine geçti; 2021'den beri Regal Rexnord'un parçası.", "k": ["https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History"] }
+        ],
+        "kilometre": [
+          { "y": "1958", "m": "Gebhardt'ın başlangıcı", "k": ["https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History"] },
+          { "y": "2005", "m": "Nicotra, Gebhardt'ı satın aldı", "k": ["https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History"] },
+          { "y": "2018", "m": "Regal Beloit bünyesine geçti", "k": ["https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History"] },
+          { "y": "2021", "m": "Regal Rexnord'un parçası", "k": ["https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History"] }
+        ]
+      },
+      "en": {
+        "baslik": "About Nicotra Gebhardt",
+        "paragraf": [
+          { "m": "Gebhardt's history goes back to 1958; Nicotra acquired Gebhardt in 2005. Its products include direct-drive centrifugal fans with external rotor motors.", "k": ["https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History"] },
+          { "m": "The brand became part of Regal Beloit in 2018 and has been part of Regal Rexnord since 2021.", "k": ["https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History"] }
+        ],
+        "kilometre": [
+          { "y": "1958", "m": "The beginning of Gebhardt", "k": ["https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History"] },
+          { "y": "2005", "m": "Nicotra acquired Gebhardt", "k": ["https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History"] },
+          { "y": "2018", "m": "Became part of Regal Beloit", "k": ["https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History"] },
+          { "y": "2021", "m": "Part of Regal Rexnord", "k": ["https://www.nicotra-gebhardt.com/en/Resources/About-Us/Our-History"] }
+        ]
+      }
+    },
+    "danfoss": {
+      "kunye": [
+        { "alan": "mensei", "tr": "Danimarka", "en": "Denmark", "kaynak": "https://www.danfoss.com/en/about-danfoss/company/history/" },
+        { "alan": "kurulus", "tr": "1933", "en": "1933", "kaynak": "https://www.danfoss.com/en/about-danfoss/company/history/" },
+        { "alan": "merkez", "tr": "Nordborg", "en": "Nordborg", "kaynak": "https://www.danfoss.com/en/about-danfoss/company/history/" }
+      ],
+      "tr": {
+        "baslik": "Danfoss hakkında",
+        "paragraf": [
+          { "m": "Danfoss'u 1933'te Mads Clausen, ailesinin Nordborg'daki (Danimarka) çiftlik evinde kurdu; ilk ürünleri arasında termostatik genleşme valfleri vardı. Şirket 1946'da Danfoss adını aldı.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
+          { "m": "Termostatik radyatör vanasının prototipi 1940'larda geliştirildi. Merkezi hâlâ aile çiftliğinin hemen yanında, Nordborg'da.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] }
+        ],
+        "kilometre": [
+          { "y": "1933", "m": "Nordborg'da kuruluş", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
+          { "y": "1940'lar", "m": "Termostatik radyatör vanası prototipi", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
+          { "y": "1946", "m": "Danfoss adı", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] }
+        ]
+      },
+      "en": {
+        "baslik": "About Danfoss",
+        "paragraf": [
+          { "m": "Danfoss was founded in 1933 by Mads Clausen in his parents' farmhouse in Nordborg, Denmark; its first products included thermostatic expansion valves. The company took the name Danfoss in 1946.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
+          { "m": "The prototype of the thermostatic radiator valve was developed in the 1940s. Its headquarters is still right next to the family farm in Nordborg.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] }
+        ],
+        "kilometre": [
+          { "y": "1933", "m": "Founded in Nordborg", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
+          { "y": "1940s", "m": "Thermostatic radiator valve prototype", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
+          { "y": "1946", "m": "The Danfoss name", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] }
+        ]
+      }
+    },
+    "flexiva": {
+      "kunye": [],
+      "tr": {
+        "baslik": "Flexiva hakkında",
+        "paragraf": [
+          { "m": "Flexiva, 1998'de İstanbul'da esnek hava kanalı üreticisi olarak kurulan Işıl Mühendislik'in markası.", "k": ["https://www.flexiva.com.tr/hakkimizda"] },
+          { "m": "Esnek hava kanalları 12.000 m²'lik İstanbul Pendik tesisinde üretiliyor; yaklaşık 50 ülkeye ihracat yapılıyor.", "k": ["https://www.flexiva.com.tr/hakkimizda"] }
+        ],
+        "kilometre": [
+          { "y": "1998", "m": "Işıl Mühendislik, esnek kanal üretimi", "k": ["https://www.flexiva.com.tr/hakkimizda"] }
+        ]
+      },
+      "en": {
+        "baslik": "About Flexiva",
+        "paragraf": [
+          { "m": "Flexiva is the brand of Işıl Mühendislik, founded in Istanbul in 1998 as a manufacturer of flexible air ducts.", "k": ["https://www.flexiva.com.tr/aboutus"] },
+          { "m": "Its flexible air ducts are produced at the 12,000 m² plant in Pendik, Istanbul, and exported to around 50 countries.", "k": ["https://www.flexiva.com.tr/aboutus"] }
+        ],
+        "kilometre": [
+          { "y": "1998", "m": "Işıl Mühendislik, flexible duct production", "k": ["https://www.flexiva.com.tr/aboutus"] }
+        ]
+      }
+    }
+  }
+}

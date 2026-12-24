@@ -9,15 +9,23 @@ import TeklifIsteRotasi, { generateMetadata } from './page'
  * Sözlük, rota tablosu, form durumu, taslak ve çizim GERÇEKTİR. Beklenen metinler düz yazıdır (sözlükten bağımsız): anahtar yanlış
  * bağlanırsa test kırmızı olur. Gönderim kapalı olduğundan "talebiniz alındı" ekranı yoktur ve bu da ölçülür.
  */
+/** Adres sorgusu (`?ihtD=...`): test başına `adresSorgusu.deger` ile kurulur (TK-13). */
+const adresSorgusu = vi.hoisted(() => ({ deger: '' }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
   useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(adresSorgusu.deger),
 }))
+// Kip tek okuma noktasından gelir; bu dosya TEKLİF kipini ölçer (satış kipi: `page.siklik.test.tsx`). Ağ ve ortam okunmaz.
+vi.mock('@/lib/kip/satis-kipi', () => ({ satisKipiYukle: async () => ({ acik: false, damga: null }) }))
 vi.setConfig({ testTimeout: 30_000 })
 
-const ADRES = { tr: { karsilastir: '/tr/karsilastir' }, en: { karsilastir: '/en/compare' } }
+const ADRES = {
+  tr: { karsilastir: '/tr/karsilastir', teklifIste: '/tr/teklif-iste' },
+  en: { karsilastir: '/en/compare', teklifIste: '/en/request-quote' },
+}
 
 async function ciz(lang: 'tr' | 'en') {
   const sayfa = await TeklifIsteRotasi({ params: Promise.resolve({ lang }) })
@@ -27,6 +35,7 @@ async function ciz(lang: 'tr' | 'en') {
 }
 
 beforeEach(() => {
+  adresSorgusu.deger = ''
   window.localStorage.clear()
   window.sessionStorage.clear()
   window.scrollTo = vi.fn()
@@ -45,6 +54,26 @@ describe('teklif iste sayfası (STS-45)', () => {
     expect(tr.alternates?.canonical).toBe('/tr/teklif-iste')
     expect(tr.alternates?.languages).toEqual({ tr: '/tr/teklif-iste', en: '/en/request-quote' })
     expect((await generateMetadata({ params: Promise.resolve({ lang: 'en' }) })).alternates?.canonical).toBe('/en/request-quote')
+  })
+
+  it('iki yol seçeneğinin ikisi de simgeli; B yolu proje simgesi (TK-9)', async () => {
+    const { container } = await ciz('tr')
+    const yollar = container.querySelectorAll('[role="radiogroup"] img')
+    expect(yollar.length).toBe(2)
+    for (const img of Array.from(yollar)) expect(img.getAttribute('src')).toBeTruthy()
+    // vitest svg'yi veri adresi olarak verir: iki yolun simgesi farklı dosyadır (A teklif listesi, B proje)
+    expect(yollar[0]?.getAttribute('src')).not.toBe(yollar[1]?.getAttribute('src'))
+  })
+
+  it('B yolunda 15 sektör düğmesinin hepsi simgeli (TK-43)', async () => {
+    const { container } = await ciz('tr')
+    fireEvent.click(screen.getByText('İhtiyacımı anlatacağım'))
+    await act(async () => {})
+    const grup = container.querySelector('[data-form-alan="sektor"] [role="group"]')
+    expect(grup).not.toBeNull()
+    const dugmeler = Array.from(grup!.querySelectorAll('button'))
+    expect(dugmeler.length).toBe(15)
+    for (const d of dugmeler) expect(d.querySelector('img')?.getAttribute('src'), d.textContent ?? '').toBeTruthy()
   })
 
   it('üç kart, yan sütun ve iki yol seçeneği çizilir (liste boş)', async () => {
@@ -68,6 +97,71 @@ describe('teklif iste sayfası (STS-45)', () => {
     fireEvent.click(screen.getByText('İhtiyacımı anlatacağım'))
     expect(screen.getByLabelText(/İhtiyacınızı kısaca yazın/)).toBeTruthy()
     expect(screen.getByText('İhtiyaç')).toBeTruthy()
+  })
+
+  it('?ihtD ve ?ihtP: ihtiyaç yolu seçili, teknik değerler dolu açılır (TK-13 = HS-144)', async () => {
+    adresSorgusu.deger = 'ihtD=325&ihtP=130'
+    await ciz('tr')
+    await act(async () => {})
+    expect(screen.getByLabelText(/İhtiyacınızı kısaca yazın/)).toBeTruthy()
+    expect((screen.getByLabelText(/Gereken debi/) as HTMLInputElement).value).toBe('325')
+    expect((screen.getByLabelText(/Statik basınç/) as HTMLInputElement).value).toBe('130')
+  })
+
+  it('paylaşılan liste adresi (?liste=KOD:ADET) listeye bir kez alınır; listedeki koda dokunmaz, adresten silinir (TL-20)', async () => {
+    window.localStorage.setItem('vh-liste', JSON.stringify([{ sku: 'VRT-1', adet: 5, ad_tr: 'Kanal Fanı', ad_en: null }]))
+    window.history.replaceState(null, '', '/tr/teklif-iste?liste=VRT-1:2,VRT-2:3&x=1')
+    adresSorgusu.deger = 'liste=VRT-1:2,VRT-2:3&x=1'
+    await ciz('tr')
+    await act(async () => {})
+    const kayit = JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; adet: number }[]
+    expect(kayit.map((k) => `${k.sku}:${k.adet}`)).toEqual(['VRT-1:5', 'VRT-2:3'])
+    expect(window.location.search).toBe('?x=1')
+  })
+
+  it('bozuk paylaşım adresi listeyi değiştirmez', async () => {
+    adresSorgusu.deger = 'liste=<script>:1,a b:2'
+    await ciz('tr')
+    await act(async () => {})
+    expect(window.localStorage.getItem('vh-liste')).toBeNull()
+  })
+
+  it('?ihtD tek başına: debi dolu, basınç boş kalır', async () => {
+    adresSorgusu.deger = 'ihtD=2500'
+    await ciz('tr')
+    await act(async () => {})
+    expect((screen.getByLabelText(/Gereken debi/) as HTMLInputElement).value).toBe('2500')
+    expect((screen.getByLabelText(/Statik basınç/) as HTMLInputElement).value).toBe('')
+  })
+
+  it('geçersiz ya da eksik ihtiyaç sorgusu yok sayılır: yol seçilmez, alan çizilmez', async () => {
+    for (const sorgu of ['ihtD=abc&ihtP=130', 'ihtP=130', 'ihtD=-5', 'ihtD=99999999999', '']) {
+      adresSorgusu.deger = sorgu
+      await ciz('tr')
+      await act(async () => {})
+      expect(screen.queryByLabelText(/Gereken debi/), sorgu).toBeNull()
+      expect(screen.queryByLabelText(/İhtiyacınızı kısaca yazın/), sorgu).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('?ihtD tek başına gelince eski taslağın basıncı BOŞALIR (başka hesabın basıncı yeni debiyle kalmaz)', async () => {
+    window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { yol: 'b', uygulama: 'Otel mutfağı', teknik: 'evet', debi: '999', basinc: '50' } }))
+    adresSorgusu.deger = 'ihtD=325'
+    await ciz('tr')
+    await act(async () => {})
+    expect((screen.getByLabelText(/Gereken debi/) as HTMLInputElement).value).toBe('325')
+    expect((screen.getByLabelText(/Statik basınç/) as HTMLInputElement).value).toBe('')
+  })
+
+  it('adres sorgusu eski taslağı ezer (açık istek kazanır)', async () => {
+    window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { yol: 'b', uygulama: 'Otel mutfağı', teknik: 'evet', debi: '999', basinc: '50' } }))
+    adresSorgusu.deger = 'ihtD=325&ihtP=130'
+    await ciz('tr')
+    await act(async () => {})
+    expect((screen.getByLabelText(/Gereken debi/) as HTMLInputElement).value).toBe('325')
+    expect((screen.getByLabelText(/Statik basınç/) as HTMLInputElement).value).toBe('130')
+    expect((screen.getByLabelText(/İhtiyacınızı kısaca yazın/) as HTMLTextAreaElement).value).toBe('Otel mutfağı')
   })
 
   it('boş formda Gönder eksik listesini gösterir ve talep gitmez', async () => {

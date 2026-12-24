@@ -68,6 +68,9 @@ on:
       - 'scripts/db/geri-alma/20261222100000_sts46_satis_talep.geri-al.sql'
       - 'src/__tests__/conformance/sts48-satis-talep-imha-pg.test.ts'
       - 'scripts/db/geri-alma/20261222140000_sts48_satis_talep_imha.geri-al.sql'
+      - 'src/__tests__/conformance/sts61-teklif-kabul-pg.test.ts'
+      - 'scripts/db/geri-alma/20261223200000_sts61_teklif_kabul_belirtec_kanit.geri-al.sql'
+      - 'supabase/baselines/2026-12-23_public_schema.sql'
       - 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql'
       - 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql'
       - 'scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql'
@@ -93,6 +96,9 @@ on:
       - 'scripts/db/geri-alma/20261222100000_sts46_satis_talep.geri-al.sql'
       - 'src/__tests__/conformance/sts48-satis-talep-imha-pg.test.ts'
       - 'scripts/db/geri-alma/20261222140000_sts48_satis_talep_imha.geri-al.sql'
+      - 'src/__tests__/conformance/sts61-teklif-kabul-pg.test.ts'
+      - 'scripts/db/geri-alma/20261223200000_sts61_teklif_kabul_belirtec_kanit.geri-al.sql'
+      - 'supabase/baselines/2026-12-23_public_schema.sql'
       - 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql'
       - 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql'
       - 'scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql'
@@ -193,3 +199,7 @@ jobs:
       - name: STS-48 satis talep imha davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/sts48-satis-talep-imha-pg.test.ts
+      # STS-61: hesapsiz teklif kabulu (belirtec + kod + degismez kanit; muhatap kilidi kanita bagli; sayac devri; kilit sirasi; maskeleme).
+      - name: STS-61 teklif kabul davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/sts61-teklif-kabul-pg.test.ts

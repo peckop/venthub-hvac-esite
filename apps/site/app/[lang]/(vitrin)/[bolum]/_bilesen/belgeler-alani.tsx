@@ -125,24 +125,24 @@ export function BelgelerAlani({ kartlar, dil, metin, simgeler, istek, ilkQ = '',
       data-vh-belge-sayfa=""
       style={{ display: 'grid', gridTemplateColumns: mobil ? 'minmax(0,1fr)' : 'var(--izgara-belge-sayfa)', gap: 'var(--bosluk-32)', alignItems: 'start' }}
     >
-      {mobil ? null : (
-        <aside
-          data-vh-belge-yan=""
-          aria-label={M('ds.belge-suz')}
-          style={{
-            position: 'sticky',
-            top: 'calc(var(--kabuk-ust, 0px) + var(--rail-boy) + var(--bosluk-16))',
-            transition: 'top var(--hareket-normal) var(--hareket-egri)',
-            maxHeight: 'calc(100vh - var(--kabuk-ust, 0px) - var(--rail-boy) - var(--bosluk-32))',
-            overflowY: 'auto',
-            overflowX: 'hidden',
-            scrollbarWidth: 'thin',
-            paddingRight: 'var(--bosluk-4)',
-          }}
-        >
-          {suzgecler}
-        </aside>
-      )}
+      {/* BL-45: prototip yan sütunu telefonda `display:none` ile DOM'da tutar (hiç çizilmemezlik değil); `hidden` aynı etkiyi verir (inline `display` yok). */}
+      <aside
+        data-vh-belge-yan=""
+        hidden={mobil}
+        aria-label={M('ds.belge-suz')}
+        style={{
+          position: 'sticky',
+          top: 'calc(var(--kabuk-ust, 0px) + var(--rail-boy) + var(--bosluk-16))',
+          transition: 'top var(--hareket-normal) var(--hareket-egri)',
+          maxHeight: 'calc(100vh - var(--kabuk-ust, 0px) - var(--rail-boy) - var(--bosluk-32))',
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          scrollbarWidth: 'thin',
+          paddingRight: 'var(--bosluk-4)',
+        }}
+      >
+        {suzgecler}
+      </aside>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 }}>
         <div
           ref={sonucRef}

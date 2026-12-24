@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GrupGovdesi, type GrupSayfaVerisi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/grup-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { rotaAdresi } from '@/lib/rota'
@@ -7,6 +7,9 @@ import type { GrupIcerigi, GrupModeli } from './grup'
 import { bulucuHesapla, bulucuPaketi, kosulSatirlari } from './grup-bulucu'
 import { TASLAK_BULUCU_VERISI } from './grup-bulucu-veri'
 import { bulucuMetni } from './grup-metin'
+
+/* URN-360: satır tıklaması `useRouter` ister; bu testler gezinmeyi ölçmez, yalnız yönlendirici sağlar. */
+vi.mock('next/navigation', async (orijinal) => ({ ...(await orijinal<typeof import('next/navigation')>()), useRouter: () => ({ push: vi.fn() }) }))
 
 /**
  * Ürün bulucu ve "Hangi tür nerede" (URN-258, GR-31..41, 54..56). Beklenen sayılar ve metinler bağımsız kaynaktan elle yazılmıştır:
@@ -26,8 +29,8 @@ const model = (sku: string, tur: string, ek: Partial<GrupModeli> = {}): GrupMode
 })
 
 const MODELLER: GrupModeli[] = [
-  model('M1', 'k-kanal', { motor: 'EC', cap: 160, koruma: 'IP44', radon: true }),
-  model('M2', 'k-kanal', { motor: 'AC', cap: 200 }),
+  model('M1', 'k-kanal', { motor: 'EC', cap: 160, koruma: 'IP44', radon: true, alanKodlari: ['konut-havalandirmasi/mutfak-kanal'] }),
+  model('M2', 'k-kanal', { motor: 'AC', cap: 200, seriKimlik: 'vortice-lineo-quiet', alanKodlari: ['konut-havalandirmasi/mutfak-kanal', 'ticari-alan-ofis/kanal'] }),
   model('M3', 'k-aksiyel', { atex: true, koruma: 'IP55' }),
   model('M4', 'k-aksiyel', { motor: 'AC', cap: 300 }),
 ]
@@ -92,9 +95,9 @@ describe('bulucuHesapla', () => {
     expect(h.props.sonuc).toBeNull()
     expect(h.turSayilari).toBeNull()
     expect(h.props.adet).toBe(4)
-    expect(h.props.isler?.map((i) => [i.id, i.n])).toEqual([['atex', 1], ['ev-havalandirma', undefined], ['ofis-havalandirma', undefined], ['duvardan-egzoz', 1], ['radon', 1], ['sessiz', undefined]])
-    // Yönlendiren işlerde sayı ölçülmez: "0 model" yazılmaz (n anahtarı hiç yok), süzülen işlerde sayı var.
-    for (const i of h.props.isler ?? []) expect('n' in i, i.id).toBe(!['ev-havalandirma', 'ofis-havalandirma', 'sessiz'].includes(i.id))
+    expect(h.props.isler?.map((i) => [i.id, i.n])).toEqual([['atex', 1], ['ev-havalandirma', 2], ['ofis-havalandirma', 1], ['duvardan-egzoz', 1], ['radon', 1], ['sessiz', 1]])
+    // Süzülen her işte sayı var (GR-41: Ev, Ofis, Sessiz artık süzülür; yalnız Davlumbaz yönlendirir ve bu grupta çizilmez).
+    for (const i of h.props.isler ?? []) expect('n' in i, i.id).toBe(true)
     expect(h.props.hizli?.length).toBe(6)
     expect(h.props.ust).toBe('Fan ne iş yapacak?')
   })
@@ -137,14 +140,88 @@ describe('bulucuHesapla', () => {
   })
 })
 
+describe('alan süzgeçli işler: Ev ve Ofis (GR-41)', () => {
+  it('yalnız serisi o uygulama alanına bağlı modeller sayılır; bağ yoksa iş çizilmez', () => {
+    const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr')
+    if (p === null) throw new Error('paket kurulamadı')
+    expect(p.modeller.filter((m) => m.u !== undefined).map((m) => m.u)).toEqual([['konut-havalandirmasi/mutfak-kanal'], ['konut-havalandirmasi/mutfak-kanal', 'ticari-alan-ofis/kanal']])
+    expect(bulucuHesapla(p, { t: 'is', id: 'ofis-havalandirma' }, METIN).props.sonuc).toEqual({ n: 1, turN: 1 })
+    const bagsiz: GrupIcerigi = { ...ICERIK, modeller: MODELLER.map((m) => { const k = { ...m }; delete k.alanKodlari; return k }) }
+    const ids = bulucuPaketi(bagsiz, TASLAK_BULUCU_VERISI, 'tr')?.isler.map((i) => i.id) ?? []
+    expect(ids).not.toContain('ev-havalandirma')
+    expect(ids).not.toContain('ofis-havalandirma')
+  })
+})
+
+describe('seri süzgeçli iş: Sessiz çalışması gereken yer (GR-41)', () => {
+  it('yalnız o serinin modelleri sayılır; serinin modeli sayfada yoksa iş çizilmez', () => {
+    const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr')
+    if (p === null) throw new Error('paket kurulamadı')
+    expect(p.modeller.filter((m) => m.z !== undefined).map((m) => m.z)).toEqual(['vortice-lineo-quiet'])
+    const h = bulucuHesapla(p, { t: 'is', id: 'sessiz' }, METIN)
+    expect(h.props.sonuc).toEqual({ n: 1, turN: 1 })
+    expect(h.turSayilari).toEqual({ 'k-kanal': 1 })
+    const yok: GrupIcerigi = { ...ICERIK, modeller: MODELLER.map((m) => { const k = { ...m }; delete k.seriKimlik; return k }) }
+    expect(bulucuPaketi(yok, TASLAK_BULUCU_VERISI, 'tr')?.isler.map((i) => i.id)).not.toContain('sessiz')
+  })
+})
+
+describe('Davlumbaz egzoz fanı: QBK SAL KC Evo ailesine göre süzer (GR-41, URN-328)', () => {
+  const QBK = 'vortice-vort-qbk-sal-kc-evo'
+  const radyal = { id: 'k-radyal', kod: 'centrifugal-fans', slug: 'radyal-fanlar', ad: 'Radyal Fanlar', modelSayisi: 3, markalar: '', seriler: [] }
+  const icerik = (qbkKimlik: boolean): GrupIcerigi => ({
+    ...ICERIK,
+    turSayisi: 3,
+    modelSayisi: 7,
+    turler: [...ICERIK.turler, radyal],
+    modeller: [
+      ...MODELLER,
+      model('Q1', 'k-radyal', qbkKimlik ? { seriKimlik: QBK } : {}),
+      model('Q2', 'k-radyal', qbkKimlik ? { seriKimlik: QBK } : {}),
+      model('R3', 'k-radyal', { seriKimlik: 'vortice-vorticent-cms-atex' }),
+    ],
+  })
+  const adres = (tur: string, kimlik: string): string | null => (tur === 'kategori' && kimlik === 'centrifugal-fans' ? '/tr/urunler/radyal-fanlar' : null)
+
+  it('aile sayfada okunuyorsa kart süzer: sayı veriden (yalnız QBK modelleri), yönlendirme ve bağlantı yok', () => {
+    const p = bulucuPaketi(icerik(true), TASLAK_BULUCU_VERISI, 'tr', adres)
+    if (p === null) throw new Error('paket kurulamadı')
+    const is = p.isler.find((i) => i.id === 'mutfak-davlumbaz')
+    expect(is?.yonlendir).toBeUndefined()
+    expect(is?.hedef).toEqual([['centrifugal-fans', `seri:${QBK}`]])
+    const h = bulucuHesapla(p, {}, METIN)
+    const kart = h.props.isler?.find((i) => i.id === 'mutfak-davlumbaz')
+    expect(kart?.n).toBe(2)
+    expect(kart?.href).toBeUndefined()
+    // Seçilince sonuç yalnız QBK modelleridir (R3 başka seri).
+    expect(bulucuHesapla(p, { t: 'is', id: 'mutfak-davlumbaz' }, METIN).uyanlar).toEqual(['Q1', 'Q2'])
+  })
+
+  it('aile sayfada okunmuyorsa bugünkü davranış: sayısız bağlantı kartı', () => {
+    const p = bulucuPaketi(icerik(false), TASLAK_BULUCU_VERISI, 'tr', adres)
+    if (p === null) throw new Error('paket kurulamadı')
+    const is = p.isler.find((i) => i.id === 'mutfak-davlumbaz')
+    expect(is?.hedef).toEqual([])
+    expect(is?.yonlendir).toEqual({ adres: '/tr/urunler/radyal-fanlar' })
+    const kart = bulucuHesapla(p, {}, METIN).props.isler?.find((i) => i.id === 'mutfak-davlumbaz')
+    expect('n' in (kart ?? {})).toBe(false)
+    expect(kart?.href).toBe('/tr/urunler/radyal-fanlar')
+  })
+})
+
 describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () => {
   const adres = (tur: string, kimlik: string): string | null => (tur === 'uygulama' && kimlik === 'konut' ? '/tr/uygulama-alanlari/konut-havalandirmasi' : null)
   const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr', (tur, kimlik) => adres(tur, kimlik))
   if (p === null) throw new Error('paket kurulamadı')
 
   it('hedef adres rota çözücüden gelir; çözülemezse adressiz (düğme bir şey yapmaz)', () => {
-    expect(p.isler.find((i) => i.id === 'ev-havalandirma')?.yonlendir).toEqual({ adres: '/tr/uygulama-alanlari/konut-havalandirmasi' })
-    expect(p.isler.find((i) => i.id === 'sessiz')?.yonlendir).toEqual({})
+    // Ev ve Ofis artık uygulama alanı bağıyla süzülür (GR-41); yönlendirme yalnız Davlumbaz'da kaldı.
+    expect(p.isler.find((i) => i.id === 'ev-havalandirma')?.yonlendir).toBeUndefined()
+    expect(p.isler.find((i) => i.id === 'ev-havalandirma')?.hedef).toEqual([['duct-fans', 'alan:konut-havalandirmasi/mutfak-kanal']])
+    expect(p.isler.find((i) => i.id === 'ofis-havalandirma')?.hedef).toEqual([['duct-fans', 'alan:ticari-alan-ofis/kanal']])
+    // Sessiz iş artık süzülür (GR-41): seri süzgeci, yönlendirme yok.
+    expect(p.isler.find((i) => i.id === 'sessiz')?.yonlendir).toBeUndefined()
+    expect(p.isler.find((i) => i.id === 'sessiz')?.hedef).toEqual([['duct-fans', 'seri:vortice-lineo-quiet']])
   })
 
   it('dört hızlı seçimin hedefi rota tablosunda var (iki dilde); beklenen adresler tohumdan elle yazıldı', () => {
@@ -162,9 +239,6 @@ describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () =>
     const hedefler = TASLAK_BULUCU_VERISI.isler.flatMap((i) => (i.yonlendir === undefined ? [] : [[i.id, i.yonlendir.tur, i.yonlendir.kimlik]]))
     expect(hedefler).toEqual([
       ['mutfak-davlumbaz', 'kategori', 'centrifugal-fans'],
-      ['ev-havalandirma', 'uygulama', 'konut'],
-      ['ofis-havalandirma', 'uygulama', 'ofis-ticari'],
-      ['sessiz', 'aile', 'vortice-lineo-quiet'],
     ])
   })
 
@@ -202,6 +276,23 @@ describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () =>
   })
 })
 
+describe('GR-37: "+ sıcaklık" çipi prototip koşuluyla (en az iki ayrı değer)', () => {
+  const sorular = (modeller: GrupIcerigi['modeller']) => {
+    const pd = bulucuPaketi({ ...ICERIK, modeller }, TASLAK_BULUCU_VERISI, 'tr')
+    if (pd === null) throw new Error('paket kurulamadı')
+    return bulucuHesapla(pd, {}, METIN).props.sorular ?? []
+  }
+  it('alan yalnız bazı modellerde dolu ve hepsi aynı değerdeyse (hepsi 60 °C üstü) çip çizilmez: prototip `ayirir` k.length >= 2 (katalog.js, bulucuIs)', () => {
+    const q = sorular([{ ...MODELLER[0]!, sicak: 80 }, { ...MODELLER[1]!, sicak: 70 }, MODELLER[2]!, MODELLER[3]!])
+    expect(q.find((x) => x.id === 'sicak')).toBeUndefined()
+  })
+  it('aynı grupta iki ayrı değer varsa (60 °C üstü ve altı) çip çizilir, "var" ve "yok" seçenekleri sayımla gelir', () => {
+    const s = sorular([{ ...MODELLER[0]!, sicak: 80 }, { ...MODELLER[1]!, sicak: 50 }, MODELLER[2]!, MODELLER[3]!]).find((x) => x.id === 'sicak')
+    expect(s?.kat).toBe(2)
+    expect(s?.secenekler.map((o) => [o.id, o.n]).sort()).toEqual([['var', 1], ['yok', 1]])
+  })
+})
+
 describe('ticari fan: seçenek sayıları prototiple aynı (GR-36/41)', () => {
   const KODLAR = ['duct-fans', 'axial-industrial-fans', 'centrifugal-fans', 'plug-fans', 'roof-fans', 'cabinet-fans', 'industrial-ceiling-fans']
   const turler = KODLAR.map((kod) => ({ id: `k-${kod}`, kod, slug: kod, ad: kod, modelSayisi: 1, markalar: '', seriler: [] }))
@@ -211,7 +302,7 @@ describe('ticari fan: seçenek sayıları prototiple aynı (GR-36/41)', () => {
     modelSayisi: 7,
     turler,
     turAdlari: Object.fromEntries(turler.map((t) => [t.id, t.ad])),
-    modeller: KODLAR.map((kod, i) => model(`T${i}`, `k-${kod}`, { motor: 'AC', cap: 200 + i * 50, ...(i === 0 ? { radon: true } : {}) })),
+    modeller: KODLAR.map((kod, i) => model(`T${i}`, `k-${kod}`, { motor: 'AC', cap: 200 + i * 50, ...(i === 0 ? { radon: true, seriKimlik: 'vortice-lineo-quiet', alanKodlari: ['konut-havalandirmasi/mutfak-kanal', 'ticari-alan-ofis/kanal'] } : {}) })),
   }
   const pk = bulucuPaketi(icerik, TASLAK_BULUCU_VERISI, 'tr')
   if (pk === null) throw new Error('paket kurulamadı')
@@ -223,8 +314,28 @@ describe('ticari fan: seçenek sayıları prototiple aynı (GR-36/41)', () => {
     expect(h.props.hizli?.length).toBe(10)
   })
 
+  it('GR-41: Ofis ve mağaza ofis/kanal bölümünün hücreli aspiratör modellerini de sayar (prototipte tür kısıtı yok)', () => {
+    const ALAN = ['ticari-alan-ofis/kanal']
+    const ofisli: GrupIcerigi = {
+      ...icerik,
+      modeller: [
+        model('K1', 'k-duct-fans', { alanKodlari: ALAN }),
+        model('K2', 'k-duct-fans', { alanKodlari: ALAN }),
+        model('H1', 'k-cabinet-fans', { alanKodlari: ALAN }),
+        model('H2', 'k-cabinet-fans', { alanKodlari: ALAN }),
+        model('H3', 'k-cabinet-fans', {}),
+        model('R1', 'k-roof-fans', { alanKodlari: ALAN }),
+      ],
+    }
+    const po = bulucuPaketi(ofisli, TASLAK_BULUCU_VERISI, 'tr')
+    if (po === null) throw new Error('paket kurulamadı')
+    const ho = bulucuHesapla(po, {}, METIN)
+    // 2 kanal fanı + 2 hücreli aspiratör; ofis/kanal anahtarı olmayan hücreli ve tür dışı çatı fanı sayılmaz.
+    expect(ho.props.hizli?.find((x) => x.id === 'ofis-havalandirma')?.n).toBe(4)
+  })
+
   it('modeli olmayan sorun atılır, seçimi geçersiz sayılır', () => {
-    const az: GrupIcerigi = { ...icerik, turler: [turler[0]!, turler[1]!], modeller: icerik.modeller.slice(0, 2) }
+    const az: GrupIcerigi = { ...icerik, turler: [turler[1]!, turler[2]!], modeller: icerik.modeller.slice(1, 3) }
     const pa = bulucuPaketi(az, TASLAK_BULUCU_VERISI, 'tr')
     if (pa === null) throw new Error('paket kurulamadı')
     const ha = bulucuHesapla(pa, {}, METIN)
@@ -254,7 +365,7 @@ describe('GrupGovdesi: bulucu ve tablo', () => {
   beforeEach(() => window.localStorage.clear())
   afterEach(cleanup)
 
-  const veri = (bulucu: GrupSayfaVerisi['bulucu']): GrupSayfaVerisi => ({ icerik: ICERIK, agac: { dugumler: [], bulunulan: '' }, bulucu })
+  const veri = (bulucu: GrupSayfaVerisi['bulucu']): GrupSayfaVerisi => ({ icerik: ICERIK, agac: { dugumler: [], bulunulan: '' }, bulucu, adres: '/tr/urunler/fanlar' })
   const ciz = (mobil: boolean, bulucu: GrupSayfaVerisi['bulucu']) =>
     render(
       <OlcuBaglam.Provider value={mobil}>
@@ -277,12 +388,12 @@ describe('GrupGovdesi: bulucu ve tablo', () => {
     expect(screen.getByRole('button', { name: /^1\s*modeli göster/ })).toBeTruthy()
   })
 
-  it('süzülemeyen hızlı seçim (Ev ve daire havalandırması) prototipteki metniyle çizilir, basınca sayıyı süzmez', () => {
+  it('Ev ve daire havalandırması uygulama alanına bağlı serilerin modellerini süzer (GR-41)', () => {
     ciz(false, bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr'))
     const kart = screen.getByRole('option', { name: /Ev ve daire havalandırması/ })
     expect(screen.getByRole('option', { name: /Sessiz çalışması gereken yer/ })).toBeTruthy()
     fireEvent.click(kart)
-    expect(screen.getByRole('button', { name: /^4\s*modeli göster/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^2\s*modeli göster/ })).toBeTruthy()
   })
 
   it('tablo: başlık, açık gelir, üç sütun ve tür satırı; düğme aria-expanded', () => {

@@ -159,7 +159,7 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
       )}
       <TextField
         etiket={bireysel ? m('hf.tckn') : m('hf.vkn')}
-        zorunlu
+        zorunlu={!bireysel}
         sayisal
         deger={alanlar.tax_number}
         onDeger={(d) => yaz('tax_number', d)}
@@ -167,7 +167,7 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
         hata={hataYazisi('tax_number')}
       />
       {bireysel ? null : (
-        <TextField etiket={m('hf.vd')} deger={alanlar.tax_office} onDeger={(d) => yaz('tax_office', d)} otomatik="off" hata={hataYazisi('tax_office')} />
+        <TextField etiket={m('hf.vd')} zorunlu deger={alanlar.tax_office} onDeger={(d) => yaz('tax_office', d)} otomatik="off" hata={hataYazisi('tax_office')} />
       )}
       <TextField
         etiket={m('ck.il')}

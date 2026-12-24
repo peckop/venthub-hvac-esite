@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seciciKur, type SeciciKomsu } from './model-secici'
+import { bulucuDegerleri } from './tur-bulucu'
 
 const ETIKET = { cap: 'Çap (mm)', motor: 'Motor' }
 const k = (sku: string, cap: number, motor?: string, debi?: string): SeciciKomsu => ({ sku, cap, ...(motor === undefined ? {} : { motor }), ...(debi === undefined ? {} : { debi }) })
@@ -35,7 +36,7 @@ describe('seciciKur (MD-16, MD-25)', () => {
     expect(ac?.hedef({ cap: '200', motor: 'EC' }, 'motor')).toBe('EC-150')
   })
 
-  it('motor bilgisi yoksa ya da tek motor varsa eski tek eksen: seçenek başına bir model, aynı çap "Ø100 mm · KOD"', () => {
+  it('motor bilgisi hiç yoksa eski tek eksen: seçenek başına bir model, aynı çap "Ø100 mm · KOD"', () => {
     const motorsuz = [k('A', 100), k('B', 100), k('C', 125)]
     const s = seciciKur(motorsuz, 'B', ETIKET)
     expect(s?.eksenler).toHaveLength(1)
@@ -43,8 +44,35 @@ describe('seciciKur (MD-16, MD-25)', () => {
     expect(s?.etiket).toBe('Ø100 · B')
     expect(s?.secim).toEqual({ cap: 'B' })
     expect(s?.hedef({ cap: 'C' }, 'cap')).toBe('C')
+  })
+
+  it('tek motorlu seri de prototipteki gibi iki eksen çizer: çap + motor (tek seçenek seçili, "AC")', () => {
     const tekMotor = [k('A', 100, 'AC'), k('B', 125, 'AC')]
-    expect(seciciKur(tekMotor, 'A', ETIKET)?.eksenler).toHaveLength(1)
+    const s = seciciKur(tekMotor, 'A', ETIKET)
+    expect(s?.eksenler.map((e) => e.id)).toEqual(['cap', 'motor'])
+    expect(s?.eksenler[1]?.secenekler).toEqual([{ deger: 'AC', ad: 'AC' }])
+    expect(s?.secim).toEqual({ cap: '100', motor: 'AC' })
+    expect(s?.etiket).toBe('Ø100 · AC')
+    expect(s?.hedef({ cap: '125', motor: 'AC' }, 'cap')).toBe('B')
+  })
+
+  it('URN-352: canlıdaki gibi 18 kardeş teknik.motor_type="AC" ile (motor alanı elle verilmez): iki eksen, tek "AC" seçeneği, satır etiketi "Çap · Motor"', () => {
+    const caplar = [100, 125, 150, 160, 200, 250]
+    const kardesler: SeciciKomsu[] = Array.from({ length: 18 }, (_, i) => {
+      const cap = caplar[i % caplar.length] ?? 100
+      const b = bulucuDegerleri({ motor_type: 'AC', diameter_mm: cap })
+      return { sku: `VRT-${17144 + i}`, cap: Number(b.cap), ...(b.motor === undefined ? {} : { motor: b.motor }) }
+    })
+    const s = seciciKur(kardesler, 'VRT-17144', { ...ETIKET, capMotor: 'Çap · Motor' })
+    expect(s?.eksenler.map((e) => e.id)).toEqual(['cap', 'motor'])
+    expect(s?.eksenler[1]?.secenekler).toEqual([{ deger: 'AC', ad: 'AC' }])
+    expect(s?.satirEtiketi).toBe('Çap · Motor')
+    expect(s?.secim).toEqual({ cap: '100', motor: 'AC' })
+  })
+
+  it('satır etiketi yalnız çağıran verdiyse ve iki eksenliyse dolar; motor hiç yoksa tek eksen, etiket yok', () => {
+    expect(seciciKur([k('A', 100, 'AC'), k('B', 125, 'AC')], 'A', ETIKET)?.satirEtiketi).toBeUndefined()
+    expect(seciciKur([k('A', 100), k('B', 125)], 'A', { ...ETIKET, capMotor: 'Çap · Motor' })?.satirEtiketi).toBeUndefined()
   })
 
   it('çaplı model ikiden azsa seçici yok', () => {

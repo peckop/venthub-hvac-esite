@@ -1,17 +1,19 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi, type Dil } from '@/lib/dil'
+import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
-import { kokGruplari, modelSayisiHaritasi, urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
+import { urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
 import { markalarKokuMu } from '@/lib/katalog/sayfa/marka'
 import { BASLIK_ANAHTARLARI } from '@/lib/katalog/sayfa/metin'
 import { UYGULAMA_ALANLARI_BOLUMU } from '@/lib/katalog/sayfa/anasayfa-adres'
 import { uygulamaAlanlariKokuMu } from '@/lib/katalog/sayfa/uygulama-alanlari'
 import { belgeMarkaLogolari } from '@/lib/katalog/sayfa/belgeler-logo'
-import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
+import { KATALOG_HAZIRLIGI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
+import { dilAlternatifleriKur } from '@/lib/katalog/sayfa/dil-alternatifleri'
 import { sayfasizBolumler } from '@/lib/rota/sayfasiz'
+import { sahteOrtamBayragiVarMi } from '@/lib/supabase/derleme-asamasi'
 import { belgelerGovdesi } from './_bilesen/belgeler'
 import { bilgiMerkeziGovdesi, bilgiMerkeziKokuMu, bilgiMerkeziUstVerisi } from './_bilesen/bilgi-merkezi'
 import { hakkimizdaGovdesi } from './_bilesen/hakkimizda'
@@ -22,6 +24,7 @@ import { karsilastirGovdesi } from './_bilesen/karsilastir'
 import { markalarGovdesi } from './_bilesen/markalar-govdesi'
 import { siteHaritasiGovdesi } from './_bilesen/site-haritasi'
 import { uygulamaAlanlariGovdesi } from './_bilesen/uygulama-alanlari'
+import { kokBulucuVerisi, kokGruplariYukle } from './_bilesen/kok-bulucu-veri'
 import { urunlerKokuGovdesi } from './_bilesen/urunler-koku'
 
 /**
@@ -69,24 +72,14 @@ const DESTEK_BOLUMU = rotaAdresi('sabit', 'destek', 'tr')?.split('/').pop()
 
 /** Sabit sayfanın üst verisi: canonical ve hreflang rota tablosundan, karşılıklı; açıklama verilirse eklenir. */
 function sabitUstVerisi(kimlik: string, lang: Dil, title: string, description?: string): Metadata {
-  const languages: Record<string, string> = {}
-  for (const dil of DILLER) {
-    const adres = rotaAdresi('sabit', kimlik, dil)
-    if (adres !== null) languages[dil] = adres
-  }
-  const alternates = { canonical: languages[lang], languages }
+  const alternates = dilAlternatifleriKur((dil) => rotaAdresi('sabit', kimlik, dil), lang)
   return description === undefined ? { title, alternates } : { title, description, alternates }
 }
 
 /** Marka listesinin üst verisi (URN-202): başlık ve açıklama sözlükten, canonical ve hreflang rota tablosundan (karşılıklı). */
 function markalarUstVerisi(lang: Dil): Metadata {
-  const languages: Record<string, string> = {}
-  for (const dil of DILLER) {
-    const adres = rotaAdresi('kok', 'markalar', dil)
-    if (adres !== null) languages[dil] = adres
-  }
   const s = sozluk(lang)
-  return { title: s['tx.markalarB'], description: s['tx.markalarA'], alternates: { canonical: languages[lang], languages } }
+  return { title: s['tx.markalarB'], description: s['tx.markalarA'], alternates: dilAlternatifleriKur((dil) => rotaAdresi('kok', 'markalar', dil), lang) }
 }
 
 /**
@@ -94,17 +87,16 @@ function markalarUstVerisi(lang: Dil): Metadata {
  * Açıklama aday metni `ds.ua-liste-alt`tır (UA-43: karar Ürün/GEO'da; ayrı açıklama metni yazılmadı).
  */
 function uygulamaAlanlariUstVerisi(lang: Dil): Metadata {
-  const languages: Record<string, string> = {}
-  for (const dil of DILLER) {
-    const adres = rotaAdresi('kok', UYGULAMA_ALANLARI_BOLUMU, dil)
-    if (adres !== null) languages[dil] = adres
-  }
   const s = sozluk(lang)
-  return { title: s['ds.uygulama-alanlari'], description: s['ds.ua-liste-alt'], alternates: { canonical: languages[lang], languages } }
+  return { title: s['ds.uygulama-alanlari'], description: s['ds.ua-liste-alt'], alternates: dilAlternatifleriKur((dil) => rotaAdresi('kok', UYGULAMA_ALANLARI_BOLUMU, dil), lang) }
 }
 
-/** Bu rota ilk istekte üretilmez: listede olmayan bölüm adı statik 404 (URN-248; önbellek girdisi açılmasın). */
-export const dynamicParams = false
+/*
+ * `dynamicParams = false` BURADA YOK (ALT-375): telefon varyantı parçası (`trm`, `enm`) `generateStaticParams` listesinde değil
+ * (derlemede üretilmez, ilk istekte üretilip önbelleğe yazılır: ISR); `false` iken proxy'nin içeride yazdığı `/trm/urunler` 404 olurdu
+ * (ana sayfada aynı sorun, bkz. `(vitrin)/page.tsx`). Listede olmayan bölüm adı artık sayfanın içinde `notFound()` alır (bu dosyanın
+ * sonundaki kapı). Bilinmeyen kök adı (`/tr/rastgele`) sayfaya hiç ulaşmaz: proxy `tabloda-yok` kararıyla 404 verir ve önbellek kaydı açılmaz (`kokParcasiBilinirMi`, INV-YENI-SITE-404-KOK-1).
+ */
 
 /**
  * Her dil için o dilin ürünler bölümü, Hakkımızda ve sabit site haritası. Katalog hazır değilse ürünler kökü ve sayıları
@@ -126,7 +118,7 @@ export async function generateStaticParams({ params }: { params: { lang: string 
 }
 
 export async function generateMetadata({ params }: KokParametreleri): Promise<Metadata> {
-  const { lang, bolum } = await params
+  const { lang, bolum } = await dilParams(params)
   if (dilMi(lang) && bolum === HARITA_BOLUMU) return sabitUstVerisi('site-haritasi', lang, sozluk(lang)['f.harita'])
   if (dilMi(lang) && bolum === HAK_BOLUMU) return sabitUstVerisi('hakkimizda', lang, sozluk(lang)['tx.hakB'])
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarUstVerisi(lang)
@@ -140,16 +132,22 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
   if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return sabitUstVerisi('hesapla', lang, sozluk(lang)['t.hesapla'], sozluk(lang)['ds.hesapla-alt'])
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) return {}
   // Adresler rota tablosundan (kural 7: elle adres yazılmaz). Kök kaydı iki dilde de tabloda var (`kok.urunler`).
-  const languages: Record<string, string> = {}
-  for (const dil of DILLER) {
-    const adres = rotaAdresi('kok', 'urunler', dil)
-    if (adres !== null) languages[dil] = adres
-  }
-  return { title: sozluk(lang)[BASLIK_ANAHTARLARI.urunler], alternates: { canonical: languages[lang], languages } }
+  return { title: sozluk(lang)[BASLIK_ANAHTARLARI.urunler], alternates: dilAlternatifleriKur((dil) => rotaAdresi('kok', 'urunler', dil), lang) }
+}
+
+/**
+ * Katalog okuyan kök sayfalar (ürünler, markalar, uygulama alanları, bilgi merkezi, Hakkımızda). `dynamicParams = false` kalkınca bu sayfalar
+ * ilk istekte çizilir; CI'ın tarayıcı işi sunucuyu sahte 127.0.0.1 adresiyle başlatır (`E2E_SAHTE_SUPABASE=1`) ve okuma ağa gidip 500 verirdi.
+ * Eskiden bu ortamda sayfalar önceden üretilmediği için 404 alırdı: bu hâl korunur. Canlıda etkisiz: bayrak YETMEZ, adres de loopback olmalı
+ * (`sahteOrtamBayragiVarMi`); okunamayan gerçek katalog hata verir ve sayfa önbelleğe girmez.
+ */
+function katalogOkuyanKokMu(lang: Dil, bolum: string): boolean {
+  return bolum === HAK_BOLUMU || markalarKokuMu(lang, bolum) || uygulamaAlanlariKokuMu(lang, bolum) || bilgiMerkeziKokuMu(lang, bolum) || urunlerKokuMu(lang, bolum)
 }
 
 export default async function UrunlerKoku({ params }: KokParametreleri) {
-  const { lang, bolum } = await params
+  const { lang, bolum } = await dilParams(params)
+  if (dilMi(lang) && katalogOkuyanKokMu(lang, bolum) && sahteOrtamBayragiVarMi() && !(await katalogHazirMi(KATALOG_HAZIRLIGI))) notFound()
   if (dilMi(lang) && bolum === HARITA_BOLUMU) return siteHaritasiGovdesi(lang)
   if (dilMi(lang) && bolum === HAK_BOLUMU) return hakkimizdaGovdesi(lang)
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarGovdesi(lang)
@@ -162,13 +160,10 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (dilMi(lang) && bolum === ILET_BOLUMU) return iletisimGovdesi(lang)
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return destekGovdesi(lang)
   if (dilMi(lang) && bolum === KARS_BOLUMU) return karsilastirGovdesi(lang)
+  // Tanınmayan bölüm adı: ISR'de `connection()` DYNAMIC_SERVER_USAGE ile 500 verdi (ALT-375 ölçümü); 404 kaydını proxy önler (açık iş, rapora bakın).
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) notFound()
   // Seri kademesi (yan ağaç): marka sayfalarının önbellekli yükleyicileri (modeli olan seriler + marka adları); yeni okuma yok, hata yutulmaz.
-  const [agac, sayimlar, seriler, markalar] = await Promise.all([
-    LISTE_YUKLEYICILERI.kategoriAgaci(),
-    LISTE_YUKLEYICILERI.modelSayilari(),
-    MARKA_YUKLEYICILERI.seriler(),
-    MARKA_YUKLEYICILERI.markalar(),
-  ])
-  return urunlerKokuGovdesi(lang, kokGruplari(agac, lang, modelSayisiHaritasi(sayimlar), seriler, markalar))
+  const gruplar = await kokGruplariYukle(lang)
+  // Ürün bulucu (URN-314): okuma hatası yükselir; veri yoksa (null) bulucu çizilmez, grup kartları aynen kalır.
+  return urunlerKokuGovdesi(lang, gruplar, await kokBulucuVerisi(lang, gruplar))
 }

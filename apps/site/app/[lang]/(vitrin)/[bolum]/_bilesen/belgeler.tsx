@@ -6,7 +6,7 @@ import { belgeAyari, belgeIstekAdresi, belgeKartlari, belgeDizini, type BelgeAya
 import type { Dil } from '@/lib/dil'
 import { BelgelerAlani } from './belgeler-alani'
 import { BelgelerSorgu } from './belgeler-sorgu'
-import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from './liste-bolumleri'
+import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from './liste-bolumleri'
 import { MetinUst } from './metin-ust'
 
 /** İndirme Merkezi alanının gösterdiği sözlük anahtarları (istemciye yalnız bunlar gider). */
@@ -29,6 +29,7 @@ const ANAHTARLAR = [
   'ds.belge-yok',
   'ds.belge-goster',
   't.kapat',
+  't.vazgec',
   ...BELGE_TURLERI.map((t) => t.ad),
 ] as const satisfies readonly SozlukAnahtari[]
 
@@ -53,7 +54,7 @@ export function belgelerGovdesi(dil: Dil, secenek: { ham?: unknown; ayar?: Belge
     markaLogolari: secenek.markaLogolari,
   }
   return (
-    <main id="icerik" data-tur="belgeler" className={SAYFA_KABI_SINIFI}>
+    <main id="icerik" data-tur="belgeler" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-24)', color: 'hsl(var(--text-strong))' }} lang={dil}>
         <MetinUst
           baslik={s['ds.belgeler']}

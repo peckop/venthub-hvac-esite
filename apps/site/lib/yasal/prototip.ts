@@ -193,3 +193,43 @@ export const PROTOTIP_KVKK_FORM = {
   "tr": "Teklif ve destek formlarına yazdığınız ad, e-posta, telefon, şirket ve mesaj bilgileri ile yüklediğiniz dosyalar.",
   "en": "The name, e-mail, phone, company and message you type into the quote and support forms, and the files you upload."
 }
+
+/** Destek grubu sayfaları (TSR-202): `yasal-icerik.json` `icerik.garanti` ve `icerik.teslimat` BİREBİR (başlıksız tek bölüm, iki paragraf). `cta: 1` yalnız garantide: destek düğmesi. */
+export const PROTOTIP_DESTEK_METINLERI: Readonly<Record<'garanti' | 'teslimat', { readonly tr: readonly PrototipBolum[]; readonly en: readonly PrototipBolum[] }>> = {
+  "garanti": {
+    "tr": [
+      {
+        "b": [
+          "Garanti kapsamı üretici/ithalatçı firmaya göre değişiklik gösterebilir. Lütfen garanti belgesi ve kullanım kılavuzunu saklayınız.",
+          "Servis bilgisi veya arıza kaydı için destek ekibimizle iletişime geçin."
+        ]
+      }
+    ],
+    "en": [
+      {
+        "b": [
+          "Warranty coverage may vary by manufacturer/importer. Please keep the warranty card and user manual.",
+          "For service info or malfunction records, contact our support team."
+        ]
+      }
+    ]
+  },
+  "teslimat": {
+    "tr": [
+      {
+        "b": [
+          "Teslim süresi sipariş onayında ürün ve stok durumuna göre bildirilir.",
+          "Kargo ücreti ve firması teklifinizde belirtilir. Takip numarası e-posta ile iletilir."
+        ]
+      }
+    ],
+    "en": [
+      {
+        "b": [
+          "The delivery time is notified at order confirmation, depending on the product and stock status.",
+          "The shipping fee and carrier are stated in your quote. Tracking number will be sent via email."
+        ]
+      }
+    ]
+  }
+}

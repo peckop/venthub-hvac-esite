@@ -1,6 +1,8 @@
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import React from 'react'
+import { ihtiyacOku } from '@/lib/katalog/sayfa/grup-istemci'
 import type { PerformanceOneri } from '@/components/ds/product/Performance'
 import { egriModeliSec, seriBuyuguBul, type SeriEgriAdayi } from '@/lib/katalog/sayfa/seri-egri-oneri'
 import { ModelEgri, type ModelEgriProps } from './model-egri'
@@ -32,7 +34,30 @@ export function SeriIhtiyacSaglayici({ children }: { children: React.ReactNode }
   const [ihtiyac, koy] = React.useState<SeriIhtiyaci>(BOS)
   const [adaylar, adayKaydet] = React.useState<readonly SeriEgriAdayi[]>([])
   const deger = React.useMemo(() => ({ ihtiyac, koy, adaylar, adayKaydet }), [ihtiyac, adaylar])
-  return <SeriIhtiyacBaglam.Provider value={deger}>{children}</SeriIhtiyacBaglam.Provider>
+  return (
+    <SeriIhtiyacBaglam.Provider value={deger}>
+      {/* AL-31: adresten gelen ihtiyaç (`?ihtD=&ihtP=`) yalnız bu uçta okunur ve kendi Suspense'indedir (kural 5); sayfa statik kalır. */}
+      <React.Suspense fallback={null}>
+        <AdresIhtiyaci koy={koy} />
+      </React.Suspense>
+      {children}
+    </SeriIhtiyacBaglam.Provider>
+  )
+}
+
+/**
+ * Adres sorgusundan başlangıç ihtiyacı (AL-31, prototip `Aile?seri=lineo&ihtD=500&ihtP=100`): geçerliyse ortak duruma bir kez yazılır, sonra
+ * kullanıcı girişi ve "Seçimi kaldır" durumu yönetir. Sayı biçimi ve üst sınır `ihtiyacOku`da denetlenir (sorgu dışarıdan gelir); geçersiz sorgu yok sayılır.
+ */
+function AdresIhtiyaci({ koy }: { koy: (v: SeriIhtiyaci) => void }) {
+  const sorgu = useSearchParams()
+  const ihtD = sorgu?.get('ihtD') ?? null
+  const ihtP = sorgu?.get('ihtP') ?? null
+  React.useEffect(() => {
+    const deger = ihtiyacOku(ihtD, ihtP)
+    if (deger !== null) koy({ debi: deger.debi, basinc: deger.basinc })
+  }, [ihtD, ihtP, koy])
+  return null
 }
 
 /** Sağlayıcı yoksa (tek başına çizilen liste) ihtiyaç yoktur ve yazılamaz. */

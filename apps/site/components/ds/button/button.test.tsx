@@ -187,4 +187,17 @@ describe('QuoteRequestButton', () => {
     expect(screen.queryByRole('status')).toBeNull()
     expect(document.body.textContent).not.toContain('✓')
   })
+
+  it('tıklanıp hemen kaldırılınca 1,4 sn zamanlayıcı kalmaz (CI "window is not defined", #3499)', () => {
+    vi.useFakeTimers()
+    try {
+      const { unmount } = render(<QuoteRequestButton metin={METIN} boyut="etiket" />)
+      fireEvent.click(screen.getByRole('button', { name: 'Teklif listesine ekle' }))
+      expect(vi.getTimerCount()).toBeGreaterThan(0)
+      unmount()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

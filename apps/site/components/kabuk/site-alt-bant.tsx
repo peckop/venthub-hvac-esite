@@ -11,6 +11,12 @@ const BAGLANTI_SATIRI = { lineHeight: 1.35 } as const
 const BASLIK_SATIRI = { lineHeight: 1.3 } as const
 /** Prototip marka açıklaması: küçük gövde yazısı, satır 1,55, en çok 30 karakter. */
 const ACIKLAMA_SATIRI = { fontSize: 'var(--size-body-small)', lineHeight: 1.55, maxWidth: '30ch' } as const
+/**
+ * Telefon alt bilgisi satır yükseklikleri (kabul turu D2, 375): prototipte marka satırı 20,8 px (16 px yazı × 1,3), telif satırı 21,8 px
+ * (15 px yazı × 1,45); yeni sitede ikisi de devralınan normal satırdı (20 + 20), alt bilgi toplam 2,6 px kısaydı.
+ */
+const TELEFON_MARKA_SATIRI = { lineHeight: 1.3 } as const
+const TELEFON_TELIF_SATIRI = { lineHeight: 1.45 } as const
 /** Prototip `dilEl`: eşit aralıklı yazı, etkin dilde 1 px alt çizgi. */
 const DIL_BAGLANTI = 'inline-flex min-h-hedef min-w-hedef items-center justify-center border-b px-bosluk-6 font-mono text-caption font-semibold no-underline'
 const DIL_HARF = { letterSpacing: '0.06em' } as const
@@ -19,6 +25,9 @@ const vurus = <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-h
 
 /** Telefonda alt bilgi yuvarlak karttır (prototip); alt boşluk sabit sekme çubuğunun payıdır. */
 const TELEFON_KART = 'mx-bosluk-16 mb-bosluk-96 mt-bosluk-32 rounded-kart md:m-0 md:rounded-none'
+
+/** S8: telefon ya da e-posta verisi yokken görünen yazı (uydurma numara yazılmaz). */
+const DEGER_YOK = '—'
 
 /** Marka adı (özel ad, çevrilmez): logo dosyası verilmediğinde yazıyla. */
 const MARKA = 'VentHub'
@@ -36,16 +45,39 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
   const tel = bant.iletisim?.tel
   const eposta = bant.iletisim?.eposta
   const whatsapp = bant.iletisim?.whatsapp
+  // Prototip (kabul turu A, altbilgi): iletişim satırları YALNIZ telefon yerleşiminde çizilir (1366'da prototipte yok). Değer firma ayarından gelir
+  // (uydurulmaz). S8: değer yokken öğe görünür kalır, değer yerine "—" yazılır (bağlantı adı etiket olur: "Telefon"); WhatsApp'ın görünen yazısı
+  // prototipte de adıdır. Adres yoksa İletişim sayfasına gider; o da yoksa satır çizilmez.
+  const iletisimSayfasi = bantAdresi(bant, 'iletisim')
+  const satir = (gorunen: string | undefined, etiket: string, href: string | undefined, yeni: boolean): { ad: string; etiket: string | undefined; href: string; yeni: boolean }[] => {
+    const hedef = href ?? iletisimSayfasi
+    return hedef ? [{ ad: gorunen ?? DEGER_YOK, etiket: gorunen === undefined ? etiket : undefined, href: hedef, yeni: href !== undefined && yeni }] : []
+  }
   const iletisim = [
-    ...(tel ? [{ ad: tel, href: `tel:${tel.replace(/\s/g, '')}`, yeni: false }] : []),
-    ...(eposta ? [{ ad: eposta, href: `mailto:${eposta}`, yeni: false }] : []),
-    // Recep kararı (21 Aralık): prototipteki WhatsApp satırı numara yoksa da görünür; İletişim sayfasına gider (numara uydurulmaz).
-    ...(whatsapp
-      ? [{ ad: 'WhatsApp', href: `https://wa.me/${whatsapp}`, yeni: true }]
-      : bantAdresi(bant, 'iletisim')
-        ? [{ ad: 'WhatsApp', href: bantAdresi(bant, 'iletisim') as string, yeni: false }]
-        : []),
+    ...satir(tel, m('js.Telefon'), tel ? `tel:${tel.replace(/\s/g, '')}` : undefined, false),
+    ...satir(eposta, m('js.E-posta'), eposta ? `mailto:${eposta}` : undefined, false),
+    ...satir('WhatsApp', 'WhatsApp', whatsapp ? `https://wa.me/${whatsapp}` : undefined, true),
   ]
+  /** İletişim bloğu (yalnız telefon yerleşimi). */
+  const iletisimBlogu = () =>
+    iletisim.length === 0 ? null : (
+      <nav aria-label={m('f.iletisim')} data-alt-iletisim="telefon">
+        <ul className="flex flex-wrap gap-x-bosluk-16">
+          {iletisim.map((b) => (
+            <li key={`${b.etiket ?? b.ad}|${b.href}`}>
+              <a
+                href={b.href}
+                className={TELEFON_BAGLANTI}
+                {...(b.etiket === undefined ? {} : { 'aria-label': b.etiket })}
+                {...(b.yeni ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
+                {b.ad}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )
   const cerez = (gorunum: CerezTetikGorunumu) =>
     bant.cerezTercihi ? (
       <li className="flex">
@@ -77,20 +109,8 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
         ) : (
           <>
             <div data-alt="telefon" className="flex flex-col gap-bosluk-12 px-bosluk-16 py-bosluk-20 md:hidden">
-              <p className="font-baslik text-body font-semibold">{MARKA}</p>
-              {iletisim.length > 0 ? (
-                <nav aria-label={m('f.iletisim')}>
-                  <ul className="flex flex-wrap gap-x-bosluk-16">
-                    {iletisim.map((b) => (
-                      <li key={b.href}>
-                        <a href={b.href} className={TELEFON_BAGLANTI} {...(b.yeni ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                          {b.ad}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
-              ) : null}
+              <p className="font-baslik text-body font-semibold" style={TELEFON_MARKA_SATIRI}>{MARKA}</p>
+              {iletisimBlogu()}
               {/* `nav` değil adlı liste: tam ekran menüde de "Yasal" gezinmesi var (landmark adı tekrar etmesin). */}
               <ul aria-label={m('ds.yasal')} className="flex flex-wrap gap-x-bosluk-16">
                 {yasal.map((b) => (
@@ -102,13 +122,14 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
                 ))}
                 {cerez('telefon')}
               </ul>
-              <p className="text-text-on-dark-muted">{m('f.telif')}</p>
+              <p className="text-text-on-dark-muted" style={TELEFON_TELIF_SATIRI}>{m('f.telif')}</p>
             </div>
             <div data-alt="masaustu" className="hidden md:block">
               <div className="mx-auto flex w-full max-w-icerik flex-col gap-bosluk-24 px-page py-bosluk-34">
-                {/* Marka sütunu dört bağlantı sütunundan 1,4 kat geniştir (prototip 307 / 219). */}
-                <div className="grid gap-bosluk-40" style={{ gridTemplateColumns: '1.4fr repeat(4, minmax(0, 1fr))' }}>
-                  <div className="flex flex-col items-start gap-bosluk-12 pr-bosluk-12">
+                {/* Prototip (bundle.js 51774, 52238-52248): tablette (768–1179) marka bloğu tam genişlikte üstte, dört bağlantı sütunu tek satır
+                    (aralık 24/24); masaüstünde (≥ 1180) marka sütunu dört bağlantı sütunundan 1,4 kat geniştir (prototip 307 / 219), aralık 24/40. */}
+                <div className="grid grid-cols-4 gap-x-bosluk-24 gap-y-bosluk-24 masaustu:grid-cols-alt-bant masaustu:gap-x-bosluk-40">
+                  <div className="col-span-4 flex flex-col items-start gap-bosluk-12 pr-bosluk-12 masaustu:col-auto">
                     {anasayfa ? (
                       <a href={anasayfa} className="relative flex items-center text-text-on-dark no-underline">
                         {vurus}

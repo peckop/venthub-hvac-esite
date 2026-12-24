@@ -8,7 +8,7 @@
 > taramasında 163 bulgunun %56'sı YANLIŞ çıktı, yanlışların çoğu belgelerin kendi tarihçe bantlarından;
 > 09-25'te hafızada yazılı bir ders doğru anda gelmediği için hata tekrarlandı. Hiçbiri kırmızı vermedi.
 > **Sahibi:** HARİTA oturumu (REC-400). Kanca kurulumu/altyapısı ARAÇ'ın; tasarım ve eşikler bu cetvelin.
-> **Son doğrulama:** 2026-12-05 (HARİTA; yalnız hafıza indeksi ölçü satırı, hafiza-indeks-bekcisi sayacına karşı).
+> **Son doğrulama:** 2026-12-22 (HARİTA, HRT-160; CLAUDE.md iki uygulamaya göre yeniden düzenlendi: boy 16.829 B → 14.113 B, mutlak kural sayısı 14 aynı, belge-tazelik testine karşı).
 > **Kayıt:** REC-400. **İlgili cetveller:** `companion-doc-standard.md` (kod yanı belgeler — bu cetvel onlara
 > DOKUNMAZ) · `uretilmis-artefakt-standard.md` (üretilen dosya elle düzenlenmez) · `proje-takip-defteri-standard.md`
 > (defter eşitleme, açılış satırı §5.1) · `hafiza-kancalari-standard.md` (soğuk okuyucu sınavı §3, sage §6,
@@ -57,6 +57,7 @@ gider; 0'a ancak her oturumda gerekiyorsa girer.
    (kurallar, gerekçe cümleleri, kendi "Doküman Haritası" bölümü) kısaltılmaz ve taşınmaz; yalnız harita bölümü
    EKLENİR. Sebep: pencerenin kendiliğinden gördüğü bilgiyi aynı anda azaltan değişikliklerin toplam etkisi
    ölçülmüyordu. `CLAUDE.md` kısaltması ancak o etki ölçülünce ayrı kararla yeniden açılır.
+   **Yeniden açıldı (22 Aralık 2026, sahibin CLAUDE.md'yi toparlama isteği, uygulama HRT-160):** eski site (`src/`) ve yeni site (`apps/site`) ayrımı eklendi, tarihçe ve "niçin" anlatıları `docs/archive/claude-md-2026-12-22.md` dosyasına (önceki tam metin) taşındı; mutlak kural, güvenlik ve migration maddeleri (1-14) korundu. **Etki ölçümü ("etki ölçülünce" şartı):** birleşmeden iki hafta sonra (5 Ocak 2027) kural ihlali ve yanlış yönlenme sayımı yapılır (HRT-160 kartı).
 3. Haritada olmayan belge **ajan için yoktur**. Yeni cetvel, haritaya satırı eklenmeden bitmiş sayılmaz.
 4. Harita yalnız var olan yolu gösterir (§B7 kapısı).
 

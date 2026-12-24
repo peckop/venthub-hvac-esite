@@ -10,6 +10,7 @@ import {
   seriGorselYollariYukle,
   ustAileKimlikleYukle,
 } from '@/lib/services/katalog/yukleyici'
+import { GRUP_YUKLEYICILERI } from './grup-yukleyiciler'
 import type { TurYukleyicileri } from './tur-sayfasi-yukle'
 
 /**
@@ -28,4 +29,6 @@ export const TUR_YUKLEYICILERI: TurYukleyicileri = {
   seriGorselYollari: () => seriGorselYollariYukle(),
   modelGorselleri: (id) => modelGorselleriYukle(id),
   ustAile: (id) => ustAileKimlikleYukle(id),
+  // URN-317: iş süzmesinin `alan:` hedefleri grup sayfasıyla AYNI okumadan gelir.
+  aileAlanKodlari: async () => (await GRUP_YUKLEYICILERI.aileAlanKodlari?.()) ?? new Map(),
 }

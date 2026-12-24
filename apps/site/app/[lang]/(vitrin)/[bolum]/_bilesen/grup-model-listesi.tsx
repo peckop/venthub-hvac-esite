@@ -1,11 +1,12 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import React from 'react'
 import { ModelList, type FiltreGrubu, type ModelListUrun } from '@/components/ds/listing/ModelList'
 import { ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { GrupModeli } from '@/lib/katalog/sayfa/grup'
 import { ekSuzgecGruplari, ihtiyacOku, suzDegerleri } from '@/lib/katalog/sayfa/grup-istemci'
+import { markaSecimi } from '@/lib/katalog/sayfa/marka-adres'
 
 /**
  * Ürün grubu sayfasının "Tüm modeller" listesi (TSR-150, GR-60..70; prototip `UrunGrubu.dc.html` satır 30 ve `liste` değerleri). İstemci
@@ -44,12 +45,31 @@ function secenekler(degerler: readonly string[], adOf: (d: string) => string): F
  * `?marka=<ad>` (markalar sayfasındaki grup çipinin hedefi, MK-10): yalnız bu uçta okunur (`useSearchParams` kendi `Suspense`'inde; yedek
  * aynı listeyi isteksiz çizer, sunucu HTML'i tam gelir). Liste açılır ve marka süzgeci seçili başlar; listede olmayan marka yok sayılır.
  *
+ * K3 (URN-319): ürünler kökünden gelen `#marka=<kod|ad>` adres parçası da aynı süzgeci açar (parça sunucuya gitmez; sunucu HTML'i süzmesizdir, istemci
+ * ilk çizimden sonra okur). `?marka=` varsa o önceliklidir.
+ *
  * `?ihtD=<debi>&ihtP=<basınç>` (Hesapla düğmeleri, HS-143): geçerli debi varsa liste açılır ve DS ihtiyaç süzmesi her modelin kendi fan eğrisiyle
  * (`egri`) çalışır: yetmeyen ve eğrisi olmayan model gizlenir, "Hepsini göster" geri getirir. Basınç yoksa süzme çalışmaz, liste olduğu gibi kalır.
  */
+function hashAbonesi(cb: () => void): () => void {
+  window.addEventListener('hashchange', cb)
+  return () => window.removeEventListener('hashchange', cb)
+}
+
 function MarkaIstegiOku(props: GrupModelListesiProps) {
   const arama = useSearchParams()
-  return <GrupModelListesiIc {...props} markaIstegi={arama?.get('marka') ?? null} ihtiyacIstegi={ihtiyacOku(arama?.get('ihtD') ?? null, arama?.get('ihtP') ?? null)} />
+  const hashParca = React.useSyncExternalStore(
+    hashAbonesi,
+    () => window.location.hash,
+    () => '',
+  )
+  const hashMarka = React.useMemo(() => {
+    const kodlar = new Map(props.modeller.flatMap((m) => (m.markaKodlari === undefined ? [] : [[m.marka_suz, m.markaKodlari] as const])))
+    return markaSecimi(hashParca, props.modeller.map((m) => m.marka_suz), kodlar)[0] ?? null
+  }, [hashParca, props.modeller])
+  const marka = arama?.get('marka') ?? hashMarka
+  // `key`: adres parçası ilk çizimden sonra gelir; liste ilk durumunu (açık, süzgeç) markaya göre yeniden kurar.
+  return <GrupModelListesiIc key={marka ?? ''} {...props} markaIstegi={marka} ihtiyacIstegi={ihtiyacOku(arama?.get('ihtD') ?? null, arama?.get('ihtP') ?? null)} />
 }
 
 export function GrupModelListesi(props: GrupModelListesiProps) {
@@ -63,6 +83,12 @@ export function GrupModelListesi(props: GrupModelListesiProps) {
 function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBasligi, markaBasligi, metin, markaIstegi, ihtiyacIstegi }: GrupModelListesiProps & { markaIstegi: string | null; ihtiyacIstegi: { debi: number; basinc: number | null } | null }) {
   const mobil = React.useContext(OlcuBaglam)
   const ekle = React.useContext(ListeBaglam)?.ekle
+  // Satır tıklaması ve Enter modelin sayfasına gider (URN-360); adresi olmayan satırda hiçbir şey olmaz.
+  const router = useRouter()
+  const onAc = (sku: string) => {
+    const href = modeller.find((x) => x.sku === sku)?.href
+    if (href !== undefined && href !== '') router.push(href)
+  }
   const onEkle = (sku: string, eylem: 'teklif' | 'sepet') => {
     if (eylem !== 'teklif' || ekle === undefined) return
     const m = modeller.find((x) => x.sku === sku)
@@ -91,7 +117,7 @@ function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBas
     { id: 'tur', baslik: turBasligi, secenekler: secenekler(modeller.map((m) => m.tur), (d) => turAdlari[d] ?? d) },
     { id: 'marka', baslik: markaBasligi, secenekler: secenekler(modeller.map((m) => m.marka_suz), (d) => d) },
     // Teknik süzgeçler (GR-61): faz, motor, kanal çapı, koruma sınıfı; tek seçenekli grup çizilmez.
-    ...ekSuzgecGruplari(modeller, { faz: metin['t.faz'] ?? '', tekFaz: metin['t.tek-faz'] ?? '', ucFaz: metin['t.uc-faz'] ?? '', motor: metin['t.motor-3'] ?? '', cap: metin['ds.kanal-capi'] ?? '', koruma: metin['js.Koruma sınıfı'] ?? '', belirtilmedi: metin['tur.belirtilmemis'] ?? '' }),
+    ...ekSuzgecGruplari(modeller, { faz: metin['t.faz'] ?? '', tekFaz: metin['t.tek-faz'] ?? '', ucFaz: metin['t.uc-faz'] ?? '', motor: metin['t.motor-3'] ?? '', cap: `${metin['tur.kanal-capi-agiz'] ?? ''} (mm)`, koruma: metin['js.Koruma sınıfı'] ?? '', belirtilmedi: metin['tur.belirtilmemis'] ?? '' }),
   ].filter((g) => g.secenekler.length > 1)
 
   return (
@@ -118,6 +144,7 @@ function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBas
         {...(ihtiyacIstegi === null ? {} : { ihtiyac: ihtiyacIstegi })}
         {...(ekle === undefined ? {} : { onEkle })}
         seriGoster
+        onAc={onAc}
         mobil={mobil}
         metin={metin}
         dil={dil === 'tr' ? 'TR' : 'EN'}

@@ -365,7 +365,7 @@ describe('yazıcı — kuru koşu önce, FK sırası, parçalama', () => {
     yaz(db)
     const modeller = yukleCagrilari(db).filter((c) => c.tablo === 'katalog_model' && !c.kuru)
     expect(modeller.length).toBeGreaterThanOrEqual(3)
-    expect(modeller.reduce((t, c) => t + JSON.parse(c.yuk).length, 0)).toBe(1306) // 1307 model - aile'siz SEA-61102010 (15 Aralık tohumu)
+    expect(modeller.reduce((t, c) => t + JSON.parse(c.yuk).length, 0)).toBe(1302) // 1303 model - aile'siz SEA-61102010 (15 Aralık tohumu)
     for (const c of yukleCagrilari(db)) {
       expect(JSON.parse(c.yuk).length).toBeLessThanOrEqual(500)
       expect(Buffer.byteLength(c.yuk, 'utf8')).toBeLessThan(4 * 1024 * 1024)
@@ -410,13 +410,13 @@ describe('kuru koşu kapsamı (N1) ve ifadeler (N2)', () => {
     expect(yukleCagrilari(db).every((c) => c.kuru)).toBe(true)
     expect(db.depo.size).toBe(0)
     const k = kapsam(sonuc)
-    // D6 toplamı (15 Aralık tohumu, URN-201): marka 7 + kategori 34 + bağlantı 1 + üst aile 17 + uygulama alanı 6 + seri 105 + seri-uygulama 105 + model 1306 + görsel 1161
-    expect(k.toplam).toBe(2742)
+    // D6 toplamı (15 Aralık tohumu, URN-201): marka 7 + kategori 34 + bağlantı 1 + üst aile 17 + uygulama alanı 6 + seri 105 + seri-uygulama 105 + model 1302 + görsel 1157 (23 Aralık 2026, ALT-386: dört taslak model düştü)
+    expect(k.toplam).toBe(2734)
     expect(k.dogrulanan).toBe(26) // marka 7 + kategori kademe 1 (13) + uygulama alanı 6: ebeveyn atıfı olmayan adımlar
-    expect(k.atlanan).toBe(2716)
+    expect(k.atlanan).toBe(2708)
     expect(k.tam).toBe(false)
     const baslik = baslikSatiri(sonuc)
-    expect(baslik).toMatch(/KURU KOSU KISMI: 26\/2742 satir dogrulandi, 2716 satir ATLANDI/)
+    expect(baslik).toMatch(/KURU KOSU KISMI: 26\/2734 satir dogrulandi, 2708 satir ATLANDI/)
     expect(baslik).not.toMatch(/TAMAM/)
     expect(cikisKodu(sonuc)).toBe(2)
     const aile = sonuc.tablolar.find((x) => x.tablo === 'katalog_aile')
@@ -424,13 +424,13 @@ describe('kuru koşu kapsamı (N1) ve ifadeler (N2)', () => {
     expect(sonuc.tablolar.find((x) => x.tablo === 'katalog_marka')).toMatchObject({ toplam: 7, hata: 0 })
   })
 
-  it('tohum bir kez yazıldıktan sonra kuru koşu TAMDIR: 2742/2742, çıkış 0', () => {
+  it('tohum bir kez yazıldıktan sonra kuru koşu TAMDIR: 2734/2734, çıkış 0', () => {
     const db = sahteVeritabani()
     yaz(db)
     const sonuc = yaz(db, { yaz: false })
     const k = kapsam(sonuc)
-    expect(k).toEqual({ toplam: 2742, dogrulanan: 2742, atlanan: 0, tam: true })
-    expect(baslikSatiri(sonuc)).toBe('KURU KOSU TAMAM: 2742/2742 satir dogrulandi')
+    expect(k).toEqual({ toplam: 2734, dogrulanan: 2734, atlanan: 0, tam: true })
+    expect(baslikSatiri(sonuc)).toBe('KURU KOSU TAMAM: 2734/2734 satir dogrulandi')
     expect(cikisKodu(sonuc)).toBe(0)
   })
 
@@ -464,7 +464,7 @@ describe('TAM AKIŞ: tohumOnKapi -> tohumuGolgeyeYaz (Docker kipi, sahte koşucu
     const db = sahteVeritabani()
     const sonuc = tohumuGolgeyeYaz({ kok: KOK, ...BAGLANTI, kosucu: db.kosucu })
     expect(sonuc.yazildi).toBe(true)
-    expect(kapsam(sonuc)).toEqual({ toplam: 2742, dogrulanan: 2742, atlanan: 0, tam: true })
+    expect(kapsam(sonuc)).toEqual({ toplam: 2734, dogrulanan: 2734, atlanan: 0, tam: true })
     expect(db.depo.get('katalog_marka')?.size).toBe(7)
     expect(db.depo.get('katalog_kategori')?.size).toBe(34)
     expect(db.depo.get('katalog_kategori_baglanti')?.size).toBe(1)
@@ -472,8 +472,8 @@ describe('TAM AKIŞ: tohumOnKapi -> tohumuGolgeyeYaz (Docker kipi, sahte koşucu
     expect(db.depo.get('uygulama_alani')?.size).toBe(6)
     expect(db.depo.get('katalog_aile')?.size).toBe(105)
     expect(db.depo.get('katalog_aile_uygulama')?.size).toBe(105)
-    expect(db.depo.get('katalog_model')?.size).toBe(1306)
-    expect(db.depo.get('katalog_model_gorsel')?.size).toBe(1161)
+    expect(db.depo.get('katalog_model')?.size).toBe(1302)
+    expect(db.depo.get('katalog_model_gorsel')?.size).toBe(1157)
     // Yazılamayanlar: kategori bağlantısı, aile'siz model ve görseli olmayan 145 model (3 eski + 15 Aralık f-VRP53n partisinin 142'si; görsel uydurulmaz).
     // Beklenen küme adres.json'dan türer (üretici çıktısından değil).
     const gorselsiz = Object.entries(adresJsonOku(KOK).model)

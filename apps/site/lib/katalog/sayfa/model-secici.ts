@@ -3,8 +3,8 @@ import type { VariantPickerEksen } from '@/components/ds/product/VariantPicker'
 /**
  * Model sayfasının çap + motor seçicisi (MD-16, MD-25; prototip `Urun.dc.html` "Çap · Motor"): seri modelleri çap × motor tipi (AC/EC) bileşimleridir.
  * Çap seçenekleri benzersiz çaplardır ("Ø100", 6 tane), motor ikinci eksendir (AC/EC); bileşimi olmayan seçenek pasiftir. Seçim, seçilen bileşimin
- * modelinin sayfasına gider. SAF: DS bileşeni ve kabuk içe alınmaz (yalnız tip). Motor bilgisi olmayan seride (ya da tek motorlu seride) eski tek
- * eksen kalır: seçenek başına bir model, aynı çapta iki model "Ø100 · KOD" ile ayrılır.
+ * modelinin sayfasına gider. SAF: DS bileşeni ve kabuk içe alınmaz (yalnız tip). Tek motorlu seride de iki eksen çizilir (prototip `Urun.dc.html` eksenleri her zaman çap + motor;
+ * motor tek seçenektir). Motor bilgisi hiç olmayan seride eski tek eksen kalır: seçenek başına bir model, aynı çapta iki model "Ø100 · KOD" ile ayrılır.
  */
 
 export interface SeciciKomsu {
@@ -21,18 +21,20 @@ export interface SeciciKurulumu {
   secim: Record<string, string>
   /** Telefon alt çubuğundaki çip özeti ("Ø100 · EC"). */
   etiket: string
+  /** Masaüstü tek satırlı seçicinin sol etiketi ("Çap · Motor", prototip); yalnız iki eksenli kurulumda ve çağıran `capMotor` verdiyse dolar. */
+  satirEtiketi?: string
   /** Seçim sonucu gidilecek modelin SKU'su; bileşim yoksa en yakın model, hiçbiri yoksa `undefined`. */
   hedef: (secim: Record<string, string>, degisenEksen: string) => string | undefined
 }
 
 const sayiSirasi = (a: number, b: number): number => a - b
 
-export function seciciKur(komsular: readonly SeciciKomsu[], sku: string, etiket: { cap: string; motor: string }): SeciciKurulumu | null {
+export function seciciKur(komsular: readonly SeciciKomsu[], sku: string, etiket: { cap: string; motor: string; capMotor?: string }): SeciciKurulumu | null {
   const capli = komsular.filter((k) => k.cap !== undefined)
   if (capli.length < 2) return null
   const ben = capli.find((k) => k.sku === sku)
   const motorlar = [...new Set(capli.flatMap((k) => (k.motor === undefined ? [] : [k.motor])))].sort((a, b) => a.localeCompare(b, 'en-US'))
-  if (ben === undefined || ben.cap === undefined || ben.motor === undefined || motorlar.length < 2) return tekEksen(capli, sku, etiket.cap)
+  if (ben === undefined || ben.cap === undefined || ben.motor === undefined || motorlar.length < 1) return tekEksen(capli, sku, etiket.cap)
 
   const caplar = [...new Set(capli.map((k) => k.cap ?? 0))].sort(sayiSirasi)
   const cap = ben.cap
@@ -61,7 +63,13 @@ export function seciciKur(komsular: readonly SeciciKomsu[], sku: string, etiket:
     const uzaklik = (k: SeciciKomsu): number => Math.abs((k.cap ?? 0) - cap)
     return [...aday].sort((a, b) => (degisen === 'motor' ? uzaklik(a) - uzaklik(b) : Number(a.motor !== motor) - Number(b.motor !== motor)))[0]?.sku
   }
-  return { eksenler: [capEksen, motorEksen], secim: { cap: String(cap), motor }, etiket: `\u00D8${cap} \u00B7 ${motor}`, hedef }
+  return {
+    eksenler: [capEksen, motorEksen],
+    secim: { cap: String(cap), motor },
+    etiket: `\u00D8${cap} \u00B7 ${motor}`,
+    ...(etiket.capMotor === undefined || etiket.capMotor === '' ? {} : { satirEtiketi: etiket.capMotor }),
+    hedef,
+  }
 }
 
 /** Eski tek eksen: seçenek başına bir model; aynı çapta birden çok model "Ø100 · KOD" ile ayrışır. Birim çapın hemen arkasındadır ("Ø100 mm · KOD"). */

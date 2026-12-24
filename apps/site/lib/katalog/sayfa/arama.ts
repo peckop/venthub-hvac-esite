@@ -3,11 +3,13 @@ import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
+import { modelListeAdlari } from './marka-on-eki'
 import tetikDosyasi from './arama-sayfa-tetikleri.json'
 import { teknikMetni } from './grup'
+import { markasizAd } from './grup-istemci'
 import { kartDegerleri, kategoriSutunlari, type SutunKodu } from './kart-ozellikleri'
-import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
+import { aileKisaAdi, dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 
 /**
  * Arama sonuç sayfasının verisi (URN-203 D1). Veritabanına sorgu atılmaz: önbellekli katalog okumalarından (kategori ağacı, yayındaki
@@ -40,6 +42,13 @@ export interface AramaYukleyicileri {
   aileModelleri(aileId: string): Promise<readonly KatalogModelOzet[]>
   /** Marka süzgeci çipleri için (URN-203 AR-13); mevcut önbellekli marka listesi, yeni sorgu değil. Verilmezse marka çipi çıkmaz (öneri ucu bu okumayı yapmaz). */
   markalar?(): Promise<readonly KatalogMarka[]>
+  /** Öneri paneli SSS grubu (AR-P2): bütün yayındaki soru-cevaplar, TEK önbellekli okuma (tür başına sorgu yok). Verilmezse SSS grubu çıkmaz. */
+  sss?(): Promise<readonly KatalogKategoriSss[]>
+  /**
+   * Üst aile satırı (kimlikle; AR-2): sorgu üst aile adıyla eşleşince "Doğrudan git" aile sayfasıdır (prototip: "lineo" → Lineo sayfası). Mevcut önbellekli
+   * okuma (`ustAileKimlikleYukle`), yeni sorgu değil. Verilmezse üst aile doğrudanı çıkmaz, davranış değişmez.
+   */
+  ustAile?(ustAileId: string): Promise<KatalogUstAile | null>
 }
 
 /** Süzgeç çipi (AR-12, AR-13): `deger` adres parametresidir (tür = kategori kodu, marka = marka slug'ı), `sayi` çapraz sayımdır. */
@@ -170,6 +179,8 @@ interface Kategori {
   foto?: string
   /** Kendisi ve bütün altları (adı bu dilde boş olanlar dahil: seri o kategoriye bağlıysa sayılır). */
   kimlikler: ReadonlySet<string>
+  /** Ürün grubu (ağacın kökü); değilse ürün türü. */
+  kok: boolean
 }
 
 interface Seri {
@@ -196,7 +207,22 @@ interface Model {
   metinler: readonly string[]
 }
 
+/** Üst aile doğrudanı için en az sorgu uzunluğu (tek/iki harf aile açmaz). */
+const UST_AILE_EN_AZ = 3
+
+/** İkiden çok serisi olan üst aile (aile sayfası; AR-2 doğrudan git hedefi). `kisaAd`: marka ön eksiz ad ("Lineo"). */
+interface UstAile {
+  ad: string
+  /** Marka adı (yoksa boş): marka araması ("vortice") üst aileye doğrudan gitmez, yalnız "marka + ad başı" gider. */
+  marka: string
+  kisaAd: string
+  href?: string
+  /** Üyesi olan serilerin aile kimlikleri. */
+  aileKimlikleri: ReadonlySet<string>
+}
+
 interface Veri {
+  ustAileler: UstAile[]
   kategoriler: Kategori[]
   seriler: Seri[]
   modeller: Model[]
@@ -213,14 +239,14 @@ function kategoriKimlikleri(dugum: KategoriDugumu, hedef: Set<string>): void {
   for (const cocuk of dugum.cocuklar) kategoriKimlikleri(cocuk, hedef)
 }
 
-function kategorileriDuzlestir(agac: readonly KategoriDugumu[], dil: Dil, cikti: Kategori[]): void {
+function kategorileriDuzlestir(agac: readonly KategoriDugumu[], dil: Dil, cikti: Kategori[], kok = true): void {
   for (const dugum of agac) {
     const ad = dilAdi(dugum.ad_tr, dugum.ad_en, dil)
     if (ad !== null) {
       const kimlikler = new Set<string>()
       kategoriKimlikleri(dugum, kimlikler)
       const slug = dil === 'tr' ? dugum.slug_tr : dugum.slug_en
-      const kategori: Kategori = { id: dugum.id, kod: dugum.kod, ad, kimlikler }
+      const kategori: Kategori = { id: dugum.id, kod: dugum.kod, ad, kimlikler, kok }
       const href = urunlerAdresi(dil, slug, ['kategori'])
       if (href !== undefined) kategori.href = href
       const foto = gorselYolu(dugum.gorsel_yol)
@@ -228,17 +254,42 @@ function kategorileriDuzlestir(agac: readonly KategoriDugumu[], dil: Dil, cikti:
       cikti.push(kategori)
     }
     // Adı bu dilde boş düğümün altları kendi adlarıyla aranabilir kalır (menü ve kart kuralıyla aynı değil: orada dal gizlenir; burada yalnız kendisi).
-    kategorileriDuzlestir(dugum.cocuklar, dil, cikti)
+    kategorileriDuzlestir(dugum.cocuklar, dil, cikti, false)
   }
 }
 
 /**
  * Arama model satırının iki değer sütunu (AR-22, prototip: debi ve ses): kategorinin sütunları (tür/grup listeleriyle aynı kural,
- * `kart-ozellikleri.ts`) debi ve sesi içeriyorsa ikisi; içermiyorsa ilk ikisi. Kategori bilinmiyorsa debi + ses.
+ * `kart-ozellikleri.ts`) debi ve sesi içeriyorsa ikisi; debisi olan (hava) kategoride ses sütunu yoksa da debi + ses (prototip: ses yoksa "—", güç ses
+ * yuvasına düşmez, AR-22); debisiz kategoride ilk ikisi. Kategori bilinmiyorsa debi + ses.
  */
 export function aramaSutunlari(sutunlar: readonly SutunKodu[] | undefined): SutunKodu[] {
-  if (sutunlar === undefined || (sutunlar.includes('debi') && sutunlar.includes('ses'))) return ['debi', 'ses']
+  if (sutunlar === undefined || sutunlar.includes('debi')) return ['debi', 'ses']
   return sutunlar.slice(0, 2)
+}
+
+/** Üst aile listesi: yalnız modeli olan en az iki serisi bulunan, bu dilde adı dolu üst aile (aile sayfası böyle bir kümedir). */
+async function ustAileleriKur(seriler: readonly Seri[], markalar: readonly KatalogMarka[], dil: Dil, y: AramaYukleyicileri): Promise<UstAile[]> {
+  if (y.ustAile === undefined) return []
+  const yukle = y.ustAile
+  const uyeler = new Map<string, Set<string>>()
+  for (const s of seriler) {
+    const ustId = s.aile.ust_aile_id
+    if (ustId === null) continue
+    uyeler.set(ustId, (uyeler.get(ustId) ?? new Set<string>()).add(s.aile.id))
+  }
+  const sonuc = await Promise.all(
+    [...uyeler].flatMap(([ustId, kume]) => (kume.size < 2 ? [] : [{ ustId, kume }])).map(async ({ ustId, kume }): Promise<UstAile | null> => {
+      const satir = await yukle(ustId)
+      const ad = satir?.ad.trim() ?? ''
+      if (satir === null || ad === '') return null
+      const marka = markalar.find((m) => m.id === satir.marka_id)?.ad.trim() ?? ''
+      const kisaAd = markasizAd(ad, marka === '' ? undefined : marka)
+      const href = urunlerAdresi(dil, dil === 'tr' ? satir.slug_tr : satir.slug_en, ['aileSayfa'])
+      return { ad: marka === '' ? ad : `${marka} ${kisaAd}`, marka, kisaAd, ...(href === undefined ? {} : { href }), aileKimlikleri: kume }
+    }),
+  )
+  return sonuc.flatMap((u) => (u === null ? [] : [u]))
 }
 
 async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
@@ -268,7 +319,7 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
         aileId: aile.id,
         kategoriId: aile.kategori_id,
         markaId: aile.marka_id,
-        adlar: { tr: dilAdi(satir.ad_tr, satir.ad_en, 'tr'), en: dilAdi(satir.ad_tr, satir.ad_en, 'en') },
+        adlar: modelListeAdlari(satir, markalar.find((k) => k.id === aile.marka_id)?.ad.trim(), aile.kod),
         adresler: { tr: modelBaglantilari([satir], 'tr')[0]?.href ?? null, en: modelBaglantilari([satir], 'en')[0]?.href ?? null },
         metinler: [baglanti.ad, satir.sku, satir.model_kodu ?? ''],
       }
@@ -280,7 +331,7 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
     }
     if (seriModelleri.length === 0) return
     modeller.push(...seriModelleri)
-    const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+    const kisaAd = aileKisaAdi(aile, dil)
     seriler.push({
       aile,
       ad: kart.ad,
@@ -289,7 +340,8 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
       modelSayisi: seriModelleri.length,
     })
   })
-  return { kategoriler, seriler, modeller, markalar }
+  const ustAileler = await ustAileleriKur(seriler, markalar, dil, y)
+  return { ustAileler, kategoriler, seriler, modeller, markalar }
 }
 
 /** Sıralama: puan, sonra kısa ad, sonra alfabe. */
@@ -387,13 +439,23 @@ function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   const sayfalar = sayfaBul(sorgu, dil)
 
   if (dogruKategori !== null) {
-    const seriler = [...dogruKategori.seriler].sort((a, b) => b.modelSayisi - a.modelSayisi)
-    const kimlikler = new Set(seriler.map((s) => s.aile.id))
+    const kategoriSerileri = [...dogruKategori.seriler].sort((a, b) => b.modelSayisi - a.modelSayisi)
+    const kimlikler = new Set(kategoriSerileri.map((s) => s.aile.id))
+    // Prototip katalog.js:173: seri listesi kategoriden bağımsız ad eşleşmesidir; adı sorguyla eşleşen başka kategorideki seri
+    // (örn. "jet" → Jet fanlar türü + SEAT JET serisi) kategorinin serilerinin ardından listede kalır. Doğrudan git sayısı yalnız kategoriyi sayar.
+    const oteki = sirala(
+      veri.seriler.flatMap((oge) => {
+        const puan = kimlikler.has(oge.aile.id) ? null : enIyiPuan(oge.metinler, sorgu)
+        return puan === null ? [] : [{ oge, puan }]
+      }),
+      dil,
+    )
+    const seriler = [...kategoriSerileri, ...oteki]
     const kategoriModelleri = veri.modeller.filter((m) => kimlikler.has(m.aileId))
     const goruldu = new Set(kategoriModelleri.map((m) => m.sku))
     const dogrudan: AramaDogrudan = {
       ad: dogruKategori.kategori.ad,
-      seriSayisi: seriler.length,
+      seriSayisi: kategoriSerileri.length,
       modelSayisi: kategoriModelleri.length,
     }
     if (dogruKategori.kategori.href !== undefined) dogrudan.href = dogruKategori.kategori.href
@@ -404,6 +466,44 @@ function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
       modeller: [...kategoriModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))],
       sayfalar,
     }
+  }
+
+  // AR-2: tür doğrudanı yokken sorgu bir üst ailenin (marka ön eksiz) adıyla tam ya da baştan eşleşirse "Doğrudan git" aile sayfasıdır.
+  // Yalnız marka ön eksiz ada (en az 3 harf) tam/baştan bakılır; markalı adla tam eşleşme ya da "marka + ad başı" kabul edilir. "vortice", "vort", "li" doğrudan gitmez
+  // (marka araması o markanın bir ailesine daraltmaz).
+  // Sorgu bir marka adının tamamı ya da başıysa (en az 3 harf; "vortice", "vort") bu bir marka aramasıdır: kısa adı sorguyla başlayan aile ("Vorticel") doğrudan çıkmaz.
+  // "vorticel" ya da "vortice vorticel" hiçbir marka adının başı olmadığından aileye gider.
+  const markaAramasi = sorgu.length >= UST_AILE_EN_AZ && veri.markalar.some((m) => sade(m.ad).startsWith(sorgu))
+  let dogruUst: { ust: UstAile; puan: number } | null = null
+  for (const ust of veri.ustAileler) {
+    if (sorgu.length < UST_AILE_EN_AZ || markaAramasi) continue
+    const markaOnEki = sade(ust.marka)
+    const markaVar = markaOnEki !== '' && sorgu.startsWith(`${markaOnEki} `)
+    const kalan = markaVar ? sorgu.slice(markaOnEki.length + 1).trim() : ''
+    const adaylar = [puanla(ust.kisaAd, sorgu), puanla(ust.ad, sorgu) === 0 ? 0 : null, kalan === '' ? null : puanla(ust.kisaAd, kalan)]
+    const puan = adaylar.reduce<number | null>((en, p) => (p === null ? en : en === null || p < en ? p : en), null)
+    if (puan === null || puan > 1) continue
+    if (dogruUst === null || puan < dogruUst.puan || (puan === dogruUst.puan && ust.kisaAd.length < dogruUst.ust.kisaAd.length)) dogruUst = { ust, puan }
+  }
+  if (dogruUst !== null) {
+    const ust = dogruUst.ust
+    const ailenin = veri.seriler.filter((s) => ust.aileKimlikleri.has(s.aile.id)).sort((a, b) => b.modelSayisi - a.modelSayisi)
+    // Adı sorguyla eşleşen öteki seriler de listede kalır (ailenin serileri önde); aile doğrudanı sonucu daraltmaz.
+    const oteki = sirala(
+      veri.seriler.flatMap((oge) => {
+        const puan = ust.aileKimlikleri.has(oge.aile.id) ? null : enIyiPuan(oge.metinler, sorgu)
+        return puan === null ? [] : [{ oge, puan }]
+      }),
+      dil,
+    )
+    const seriler = [...ailenin, ...oteki]
+    const ustModelleri = veri.modeller.filter((m) => ust.aileKimlikleri.has(m.aileId))
+    const goruldu = new Set(ustModelleri.map((m) => m.sku))
+    const dogrudan: AramaDogrudan = { ad: ust.ad, seriSayisi: ailenin.length, modelSayisi: ustModelleri.length }
+    if (ust.href !== undefined) dogrudan.href = ust.href
+    const foto = ailenin.find((s) => s.kart.foto !== undefined)?.kart.foto
+    if (foto !== undefined) dogrudan.foto = foto
+    return { dogrudan, seriler, modeller: [...ustModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))], sayfalar }
   }
 
   const eslesenSeriler = sirala(
@@ -649,4 +749,96 @@ export async function aramaYap(girdi: { q: string; sayfa: number; dil: Dil; tur?
     }
   }
   return bos
+}
+
+/** Öneri panelinin ad eşlemeli grupları (prototip `ara()`: markalar 3, ürün grupları 2, ürün türleri 3; aramaKur 256-287). */
+/** Öneri paneli marka satırı (3, logo https ise). */
+export interface OneriMarkaSatiri {
+  ad: string
+  logo?: string
+  href?: string
+}
+
+/** Öneri paneli SSS satırı: soru, alt satırda tür adı, tür sayfasına bağlantı (prototip aramaEk: SSS → tür sayfası). */
+export interface OneriSssSatiri {
+  ad: string
+  alt: string
+  href?: string
+}
+
+export interface OneriEslesmeleri {
+  sss: OneriSssSatiri[]
+  markalar: OneriMarkaSatiri[]
+  gruplar: { ad: string; modelSayisi: number; foto?: string; href?: string }[]
+  turler: { ad: string; modelSayisi: number; foto?: string; href?: string }[]
+}
+
+export const ONERI_MARKA_AZAMI = 3
+export const ONERI_GRUP_AZAMI = 2
+export const ONERI_TUR_AZAMI = 3
+export const ONERI_SSS_AZAMI = 3
+
+/**
+ * Öneri paneli için marka, ürün grubu ve ürün türü adı eşleşmeleri. Aynı `puanla` kuralı (tam, baştan, sözcük başı, içeride; yazım toleransı yok);
+ * sıra puan, sonra kısa ad. Yayında modeli olmayan grup ve tür çıkmaz; logosu olmayan marka logosuz çıkar.
+ */
+export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: AramaYukleyicileri): Promise<OneriEslesmeleri> {
+  const bos: OneriEslesmeleri = { markalar: [], gruplar: [], turler: [], sss: [] }
+  const sorgu = sade(aramaSorgusu(girdi.q))
+  if (sorgu.replace(/ /gu, '').length < ARAMA_EN_AZ) return bos
+  const veri = await veriOku(girdi.dil, y)
+  const sirali = <T extends { ad: string }>(liste: readonly T[]): T[] =>
+    liste
+      .flatMap((oge) => {
+        const puan = puanla(oge.ad, sorgu)
+        return puan === null ? [] : [{ oge, puan }]
+      })
+      .sort((a, b) => a.puan - b.puan || a.oge.ad.length - b.oge.ad.length || a.oge.ad.localeCompare(b.oge.ad, girdi.dil))
+      .map((x) => x.oge)
+  const modelSayisi = (k: Kategori): number => veri.modeller.filter((m) => k.kimlikler.has(m.kategoriId)).length
+  const kategoriSatiri = (k: Kategori) => {
+    const satir: OneriEslesmeleri['gruplar'][number] = { ad: k.ad, modelSayisi: modelSayisi(k) }
+    if (k.foto !== undefined) satir.foto = k.foto
+    if (k.href !== undefined) satir.href = k.href
+    return satir
+  }
+  const markalar = sirali(veri.markalar.map((m) => ({ ad: m.ad.trim(), m })))
+    .slice(0, ONERI_MARKA_AZAMI)
+    .map(({ ad, m }) => {
+      const satir: OneriMarkaSatiri = { ad }
+      const logo = m.logo_yol?.trim() ?? ''
+      if (logo.startsWith('https://')) satir.logo = logo
+      const href = rotaAdresi('marka', m.slug, girdi.dil)
+      if (href !== null) satir.href = href
+      return satir
+    })
+  const kategoriler = veri.kategoriler.filter((k) => veri.seriler.some((s) => k.kimlikler.has(s.aile.kategori_id)))
+  // SSS (AR-P2, prototip aramaEk): yazılan >2 harfli sözcüklerin HEPSİ soru + cevap + tür adında geçiyorsa; en çok 3; satır tür sayfasına gider.
+  const sozler = sorgu.split(' ').filter((x) => x.length > 2)
+  const sss: OneriSssSatiri[] = []
+  if (y.sss !== undefined && sozler.length > 0) {
+    // Hata yalıtımı: SSS okuması düşerse yalnız SSS grubu boş kalır; ürün, model ve diğer gruplar gelir.
+    const tum = await y.sss().catch((): readonly KatalogKategoriSss[] => [])
+    const soruBy = new Map<string, KatalogKategoriSss[]>()
+    for (const o of tum) soruBy.set(o.kategori_id, [...(soruBy.get(o.kategori_id) ?? []), o])
+    for (const k of kategoriler) {
+      const sorular = soruBy.get(k.id) ?? []
+      for (const o of sorular) {
+        const soru = (girdi.dil === 'en' ? o.soru_en : o.soru_tr)?.trim() ?? ''
+        const cevap = (girdi.dil === 'en' ? o.cevap_en : o.cevap_tr)?.trim() ?? ''
+        if (soru === '') continue
+        const yazi = sade(`${soru} ${cevap} ${k.ad}`)
+        if (!sozler.every((x) => yazi.includes(x))) continue
+        const satir: OneriSssSatiri = { ad: soru, alt: k.ad }
+        if (k.href !== undefined) satir.href = k.href
+        sss.push(satir)
+      }
+    }
+  }
+  return {
+    sss: sss.slice(0, ONERI_SSS_AZAMI),
+    markalar,
+    gruplar: sirali(kategoriler.filter((k) => k.kok)).slice(0, ONERI_GRUP_AZAMI).map(kategoriSatiri),
+    turler: sirali(kategoriler.filter((k) => !k.kok)).slice(0, ONERI_TUR_AZAMI).map(kategoriSatiri),
+  }
 }

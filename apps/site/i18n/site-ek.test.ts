@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { KABUK_ANAHTARLARI } from '@/components/kabuk'
+import { SECIM_KAYDI_ANAHTARLARI } from '@/components/ds/product/SecimKaydi'
 import { FORM_HATA_ANAHTARLARI } from '@/lib/hesap/form-dogrulama'
 import { HESAP_HATA_ANAHTARLARI } from '@/lib/hesap/ortak'
 import { RAF_ANAHTARLARI } from '@/lib/katalog/sayfa/anasayfa-metin'
@@ -79,19 +80,23 @@ const TEKLIF_EKTE = [
 ] as const
 const TEKLIF_FORM_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/teklif/form')
 const TEKLIF_SAYFA_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/teklif-iste')
-const TUR_EKTE = ['tur.n-urun-1', 'tur.belirtilmemis'] as const
+const TUR_EKTE = ['tur.n-urun-1', 'tur.belirtilmemis', 'tur.kanal-capi-agiz'] as const
 /** Uygulama alanları liste karosunun tekil sayı satırı (URN-233): `uygulama-alanlari-govdesi.tsx` içinde kullanılır. */
 const UA_EKTE = ['ua.n-model-n-seri-1'] as const
 const UA_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/uygulama-alanlari-govdesi.tsx')
 /** Geri arama panelinin gönderim kapalı metni (TSR-155, IL-25; `components/kabuk/geri-arama.tsx`). */
 const GERI_ARAMA_EKTE = ['geriarama.kapali'] as const
 /** Karşılaştır sayfasının hata metni (URN-270; `app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx`). */
-const KARS_EKTE = ['karsilastir.hata'] as const
+const KARS_EKTE = ['karsilastir.hata', 'karsilastir.diger-ozellikler'] as const
 const KARS_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx')
+/** `karsilastir.diger-ozellikler` (KS-14 "Diğer özellikler" grubu adı) etiket kurucusunda kullanılır, tabloda değil. */
+const KARS_ETIKET_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/karsilastir-etiket.ts')
 /** Model sayfası Ses bölümünün uzaklık söylemeyen katalog notu (URN-260; `lib/katalog/sayfa/model-metin.ts` ve `model-govdesi.tsx` kullanır). */
 const SES_EKTE = ['ses.deger-notu-katalog'] as const
+/** Ses ölçüm mesafesi anahtarları (URN-341): ÜRÜN kodu birleşince `model-metin.ts` okur; o zamana dek yalnız anahtar kümesi sınanır. */
+const SES_MESAFE_EKTE = ['ses.etiket-lp', 'ses.etiket-lp-mesafe', 'ses.hucre-mesafe', 'ses.baslik-mesafe', 'ses.oda-satiri', 'ses.deger-notu-mesafe', 'ses.fark-alt-mesafe'] as const
 /** Model sayfası kabul farkları (URN-281): Ø çipi (MD-14), garanti süresi boş değeri (MD-22), belge isteği bağlantısı (MD-51); `model-govdesi.tsx` kullanır. */
-const MD_EKTE = ['md.cap-cip', 'md.garanti-yok', 'md.belge-iste-ok'] as const
+const MD_EKTE = ['md.cap-cip', 'md.belge-iste-ok'] as const
 const MD_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/model-govdesi.tsx')
 /**
  * Bilgi Merkezi liste sayfasının üç metni (URN-204, BM-196): `bilgi-merkezi-govdesi.tsx` kullanır. `tx.e_destekKisa` ve `tx.e_destekAraPhN` destek ve belgeler
@@ -105,8 +110,40 @@ const TALEP_EKTE = [
   'talep.suzgec-bos', 'talep.t-geri-arama', 'talep.bagli-degil',
 ] as const
 const TALEP_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/satis-talep/metin.ts')
+/** Hakkımızda yeni yazı (TSR-194, Recep kararı 22 Aralık): prototip sözlüğünde karşılığı yok; kullanım yeri `hakkimizda.tsx`. */
+const HAK_EKTE = ['hak.giris', 'hak.bulursunuz-b', 'hak.bulursunuz-m', 'hak.kimler-b', 'hak.kimler-m', 'hak.kaynak-b', 'hak.kaynak-m', 'hak.sayilar-b', 'hak.iletisim-on', 'hak.iletisim-bag'] as const
+/** Müşteri teklif onay ekranı (STS-52, TSR-200): prototipte karşılığı olmayan üç metin; `components/teklif-onay` kullanır. */
+const TEKLIF_ONAY_EKTE = ['teklifOnay.satis-sorumlusu', 'teklifOnay.kalem-1', 'teklifOnay.gonderim-kapali', 'teklifOnay.kdv-haric-toplam', 'teklifOnay.surum-degisti', 'teklifOnay.kabul-beklemede'] as const
+/** Sepet fiyatsız kalem metinleri (URN-353, SE-10; prototipin 22 Aralık sözlük eki, üretilmiş sözlük eski): kullanım yeri `components/sepet` (`components/sepet/metin.test.ts` öksüzlüğü ölçer). */
+const SEPET_EKTE = ['sp.fiyat-sorulur', 'sp.fiyatsiz-1', 'sp.fiyatsiz-n'] as const
+/** DS `SecimKaydi`'nin (TSR-119) siteye özgü üç anahtarı; kullanım yeri DS bileşeninin `SECIM_KAYDI_ANAHTARLARI` listesidir. */
+const SECIM_EKTE = ['secim.yontem-debi', 'secim.hukum-buyuk', 'secim.hukum-yok'] as const
+/** Giriş, kayıt ve şifre yenileme ekranları (STS-57; `app/[lang]/(vitrin)/auth`): ekran kaynağında geçer (öksüz yok, aşağıdaki test). */
+const AUTH_EKTE = [
+  'gr.h-giris',
+  'gr.h-sunucu',
+  'gr.h-cok-deneme',
+  'gr.h-baglanti',
+  'auth.h-ad',
+  'auth.kvkk-onay',
+  'auth.h-kvkk',
+  'auth.h-sifre-kural',
+  'auth.sifre-kural-baslik',
+  'auth.kural-uzunluk',
+  'auth.kural-kucuk',
+  'auth.kural-buyuk',
+  'auth.kural-rakam',
+  'auth.kural-sembol',
+  'auth.kural-eksik',
+  'auth.kayit-gonderildi',
+  'auth.unuttum-ac',
+  'auth.unuttum-gonderildi',
+] as const
+const AUTH_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/auth')
+const TEKLIF_ONAY_DIZINI =path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/teklif-onay')
 const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
-const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'] }
+// `hesap.durum.iade_edildi` (ödeme iadesi, prototip `sy.o-refunded`): TR değeri `es.d-iade` ile aynı, EN karşılığı farklıdır (`es.d-iade` "Returned", bu "Refunded"); adıyla istisna.
+const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'], 'hesap.durum.iade_edildi': ['es.d-iade'] }
 const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
 const GERI_ARAMA_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/geri-arama.tsx')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
@@ -125,14 +162,7 @@ const HESAP_EKTE = [
   'hesap.hata.bulunamadi',
   'hesap.form.duzelt',
   'hesap.form.uzun',
-  'hesap.adres.duzenle',
-  'hesap.adres.varsayilan_teslimat',
-  'hesap.adres.varsayilan_fatura',
-  'hesap.adres.teslimat_yap',
-  'hesap.adres.fatura_yap',
-  'hesap.adres.kaydedildi',
   'hesap.adres.silindi',
-  'hesap.adres.varsayilan_oldu',
   'hesap.fatura.bos',
   'hesap.fatura.ekle',
   'hesap.fatura.duzenle',
@@ -143,9 +173,18 @@ const HESAP_EKTE = [
   'hesap.fatura.hata.ulke',
   'hesap.fatura.hata.tur_ad',
   'hesap.fatura.hata.vkn',
+  'hesap.durum.para_iade',
+  'hesap.durum.odeme_alinamadi',
+  'hesap.durum.iade_edildi',
+  'hesap.durum.kismen_iade',
   'hesap.fatura.varsayilan',
   'hesap.fatura.silindi',
   'hesap.fatura.varsayilan_oldu',
+  'hesap.sayi.okunamadi',
+  'hesap.liste.okunamadi',
+  'hesap.cikis.kullanilamaz',
+  'hesap.cikis.hata',
+  'hesap.cikis.giris',
 ] as const
 const HESAP_BILESEN_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/hesap')
 const SITESHELL_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/ds/shell/SiteShell.tsx')
@@ -214,8 +253,8 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...TALEP_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...TALEP_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE, ...TALEP_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE, ...TALEP_EKTE].sort())
   })
 
   it('talepler sayfası anahtarları metin.ts listesinde, iki dilde dolu ve imha uyarısı 36 saati söyler (STS-47)', () => {
@@ -230,7 +269,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
   })
 
   it('karşılaştır hata anahtarı karsilastir.tsx içinde kullanılır ve iki dilde dolu', () => {
-    const kaynak = readFileSync(KARS_YOLU, 'utf8')
+    const kaynak = readFileSync(KARS_YOLU, 'utf8') + readFileSync(KARS_ETIKET_YOLU, 'utf8')
     for (const anahtar of KARS_EKTE) {
       expect(kaynak.includes(`'${anahtar}'`), `karsilastir ${anahtar}`).toBe(true)
       expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
@@ -259,8 +298,6 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     const kaynak = readFileSync(MD_GOVDE_YOLU, 'utf8')
     for (const anahtar of MD_EKTE) expect(kaynak.includes(`'${anahtar}'`), `model-govdesi ${anahtar}`).toBe(true)
     expect(sozluk('tr')['md.cap-cip']).toBe('Ø {n} mm')
-    expect(sozluk('tr')['md.garanti-yok']).toBe('Garanti süresi: —')
-    expect(sozluk('en')['md.garanti-yok']).toBe('Warranty period: —')
     expect(sozluk('tr')['md.belge-iste-ok']).toBe('Belge iste →')
     expect(sozluk('en')['md.belge-iste-ok']).toBe('Request a document →')
   })
@@ -313,6 +350,42 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     expect(sozluk('en')['hesap.form.uzun']).toBe('This field is too long.')
     expect(sozluk('tr')['hesap.fatura.hata.vkn']).toBe('Vergi no yalnız rakamdan oluşmalı: 10 hane (şahıs firmasında 11 hane).')
     expect(sozluk('en')['hesap.fatura.hata.vkn']).toBe('The tax number must be digits only: 10 digits (11 digits for a sole proprietorship).')
+  })
+
+  it('teklif onay ek anahtarları components/teklif-onay altında gerçekten kullanılır (öksüz yok), iki dilde dolu; SecimKaydi anahtarları DS listesinde (STS-52)', () => {
+    const kaynaklar = readdirSync(TEKLIF_ONAY_DIZINI)
+      .filter((ad) => /\.tsx?$/.test(ad) && !/\.test\.tsx?$/.test(ad) && ad !== 'metin.ts')
+      .map((ad) => readFileSync(path.join(TEKLIF_ONAY_DIZINI, ad), 'utf8'))
+    expect(kaynaklar.length).toBeGreaterThan(0)
+    for (const anahtar of TEKLIF_ONAY_EKTE) {
+      expect(kaynaklar.some((kaynak) => kaynak.includes(`'${anahtar}'`)), `kullanılmıyor: ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
+    for (const anahtar of SECIM_EKTE) {
+      expect((SECIM_KAYDI_ANAHTARLARI as readonly string[]).includes(anahtar), `SecimKaydi listesinde yok: ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
+    expect(sozluk('tr')['teklifOnay.gonderim-kapali']).toBe('Gönderim henüz açık değil')
+    expect(sozluk('en')['teklifOnay.gonderim-kapali']).toBe('Sending is not open yet')
+    expect(sozluk('tr')['teklifOnay.kalem-1']).toBe('1 kalem')
+    expect(sozluk('en')['teklifOnay.kalem-1']).toBe('1 item')
+  })
+
+  it('giriş ekranlarının ek anahtarları auth/ kaynağında gerçekten geçer (öksüz yok) ve iki dilde dolu (STS-57)', () => {
+    const kaynaklar = readdirSync(AUTH_DIZINI, { recursive: true, encoding: 'utf8' })
+      .filter((ad) => /\.tsx?$/.test(ad) && !/\.test\.tsx?$/.test(ad))
+      .map((ad) => readFileSync(path.join(AUTH_DIZINI, ad), 'utf8'))
+    expect(kaynaklar.length).toBeGreaterThan(0)
+    for (const anahtar of AUTH_EKTE) {
+      expect(kaynaklar.some((kaynak) => kaynak.includes(`'${anahtar}'`)), `kullanılmıyor: ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
+    // Giriş hatasında TEK ortak ileti (hesap varlığı sızmaz): metin "hesap yok" ya da "kapalı" demez.
+    expect(sozluk('tr')['gr.h-giris']).toBe('E-posta ya da şifre hatalı.')
+    expect(sozluk('en')['gr.h-giris']).toBe('Email or password is incorrect.')
   })
 
   it('geri arama panelinin ek anahtarı geri-arama.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {

@@ -86,12 +86,12 @@ describe('hesapla sayfası: statik üretim ve üst veri', () => {
     expect(tr.title).toBe('Hesapla')
     expect(tr.description).toBe(sozluk('tr')['ds.hesapla-alt'])
     expect(tr.alternates?.canonical).toBe('/tr/hesapla')
-    expect(tr.alternates?.languages).toEqual({ tr: '/tr/hesapla', en: '/en/calculate' })
+    expect(tr.alternates?.languages).toEqual({ tr: '/tr/hesapla', en: '/en/calculate', 'x-default': '/tr/hesapla' })
     expect(tr.robots).toBeUndefined()
     const en = await generateMetadata(ozellik('en'))
     expect(en.title).toBe('Calculate')
     expect(en.alternates?.canonical).toBe('/en/calculate')
-    expect(en.alternates?.languages).toEqual({ tr: '/tr/hesapla', en: '/en/calculate' })
+    expect(en.alternates?.languages).toEqual({ tr: '/tr/hesapla', en: '/en/calculate', 'x-default': '/tr/hesapla' })
   })
 
   it('hâlâ sayfası olmayan sabit adres 404 verir (teklif listesi)', async () => {

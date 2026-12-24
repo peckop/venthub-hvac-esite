@@ -11,6 +11,7 @@ import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import type { ListeyeEklenecek, QuotePanelUrun } from '@/components/kabuk/liste-saglayici'
 import type { FormYolu } from '@/lib/teklif/form/form-durumu'
 import { SecimAlani, doldur, type BolumOrtak } from './ortak'
+import { OneriBolumu } from './oneri-bolumu'
 import { UrunArama } from './urun-arama'
 
 export interface UrunBolumuGirdisi {
@@ -27,10 +28,12 @@ export interface UrunBolumuGirdisi {
   yolSimgeleri: { a: string | null; b: string | null }
   metin: Record<string, string>
   git: (adres: string) => void
+  /** Satış kipi: ürün ekleri içinde "Sipariş sıklığı" seçimi çizilir (prototip `{{ satis }}`); teklif kipinde çizilmez. */
+  satis?: boolean
 }
 
 /** Kart 01 · Ürünler / İhtiyaç (şartname TK-8..15). */
-export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adresler, yolSimgeleri, metin, git }: UrunBolumuGirdisi) {
+export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adresler, yolSimgeleri, metin, git, satis = false }: UrunBolumuGirdisi) {
   const { f, ayarla, m, hata, dil, mobil } = o
   const baslikAnahtari = yol === 'a' ? 'ds.teklif-a-adim-1' : yol === 'b' ? 'ds.teklif-b-adim-1' : 'tf.b1'
   const listedekiler = new Set(urunler.map((u) => u.sku))
@@ -98,6 +101,14 @@ export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adres
                   />
                   <span style={{ fontSize: 'var(--size-caption)', lineHeight: 1.45, color: 'hsl(var(--text-body))' }}>{m('ds.teklif-muadil-not')}</span>
                 </div>
+                {satis ? (
+                  <SecimAlani
+                    baslik={m('ds.teklif-siklik')}
+                    secenekler={[['tek', m('ds.teklif-siklik-tek')], ['duzenli', m('ds.teklif-siklik-duzenli')]] as const}
+                    deger={f.siklik}
+                    onDeger={(v) => ayarla('siklik', v)}
+                  />
+                ) : null}
                 {urunler.map((u) => (
                   <TextField
                     key={u.sku}
@@ -141,12 +152,8 @@ export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adres
                 deger={f.ses}
                 onDeger={(v) => ayarla('ses', v)}
               />
-              {/* TK-14: öneri veri kaynağı (debi → model) henüz yok; kutu yerinde çizilir, "öneri yok" durumunda (STS-45; TK-14 Ürün'e gitti). */}
-              {f.debi.trim() !== '' ? (
-                <VerdictBox hal="bilgi" etiket={m('ds.teklif-oneri-baslik')} dil={dil}>
-                  {m('ds.teklif-oneri-yok')}
-                </VerdictBox>
-              ) : null}
+              {/* TK-14: B yolu model önerisi (debi → en çok 3 model, en sessizi önde); veri `/api/urun-bulucu`, hesap `lib/katalog/sayfa/oneri.ts`. */}
+              <OneriBolumu dil={dil} debi={f.debi} basinc={f.basinc} listedekiler={listedekiler} ekle={ekle} m={m} metin={metin} mobil={mobil} />
             </div>
           ) : null}
           {f.teknik === 'hayir' && adresler.secici !== null ? (

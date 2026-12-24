@@ -395,7 +395,9 @@ describe('INV-SESSIONSTART-ZAMAN-1 (ARC-302) · açılış ve compact dönüşü
   })
 })
 
-describe('INV-SESSIONSTART-AD-8 · session_title: FARKLI dolu ad EZİLMEZ; boş ya da tablodaki adla AYNI ise kanonik ad YAZILIR', () => {
+// REC-552: bu bloktaki kollar kancayı 6-9 kez ayrı süreç olarak açar; yük altında kol başına 20 sn varsayılanı aşılır (22 Aralık yerelde
+// tek başına koşuda 2 kol zaman aşımı). Süre sınırı gerekçeyle blok düzeyinde 90 sn.
+describe('INV-SESSIONSTART-AD-8 · session_title: FARKLI dolu ad EZİLMEZ; boş ya da tablodaki adla AYNI ise kanonik ad YAZILIR', { timeout: 90_000 }, () => {
   // Belge (SessionStart girdisi): `session_title` = başlık zaten ayarlıysa (--name, /rename) dolu gelir. Ölçüm (Ops): restart/
   // resume'da harness dökümdeki /rename adını geri yüklemiyor, pid kaydına türetilmiş ad yazıyor → aynı değeri yazmak zararsız.
   for (const source of ['startup', 'resume', 'fork']) {

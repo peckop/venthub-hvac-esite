@@ -31,7 +31,7 @@ export const UA_SERIT_ANAHTARLARI: readonly string[] = ['tx.e_konumN', 'ds.konum
  * BİLİNÇLİ FARK (OPS kararı): prototipte `--oluk` tanımsızdı (telefonda 40 px içerik boşluğu); burada yeni değer açılmaz, site kabı kullanılır.
  * `liste-bolumleri.tsx` sözlüğe ulaştığı için sınıf yinelenir (hesapla-govdesi ile aynı); değeri `SAYFA_KABI_SINIFI` ile aynı.
  */
-export const UA_SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page'
+export const UA_SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-0 md:px-page md:pb-bosluk-40'
 
 /** Sayı yazımı: TR "2.121", EN "2,121" (prototip `nf`). */
 export function uaSayi(n: number, dil: 'TR' | 'EN'): string {

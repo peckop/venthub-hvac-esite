@@ -119,6 +119,27 @@ const RECEP_MESAJ_KURALLARI = [
 ].join('\n')
 
 /**
+ * RECEP MESAJ KURALLARI TEK KOPYA (HRT-160, OPS denetimi 22 Aralık bulgu 11): blok 19 kurallar dosyasında ~3 KB kopya idi. Artık tek dosyada
+ * (docs/roller/recep-mesaj-kurallari.md, üretilmiş); her rolün kurallar dosyası aynı başlıkla iki satırlık işaretçi taşır (kart satırı
+ * "Recep'e mesaj kuralları" başlığını gösterir). Metin (RECEP_MESAJ_KURALLARI) değişmedi: hiçbir kural düşmedi.
+ */
+const RECEP_MESAJ_DOSYASI = 'recep-mesaj-kurallari.md'
+const RECEP_MESAJ_ISARETI = [
+  '## Recep\'e mesaj kuralları (tek kopya: `docs/roller/' + RECEP_MESAJ_DOSYASI + '`)',
+  '- Recep\'e yazım biçimi (tek tablo, Durum yedi kelime, değişen yoksa tek cümle, karar sorusu OPS\'a, otomatik compact) tek dosyadadır; her rol aynı metni okur. Yöneten metin `~/.claude/output-styles/recep.md`; ortak özet `.claude/rules/filo-ortak.md` "Recep ile iletişim".',
+].join('\n')
+function recepMesajDosyasi() {
+  return [
+    '# Recep\'e mesaj kuralları (tüm roller)',
+    '',
+    '> Üretilmiştir (`scripts/belge/rol-karti-uret.cjs`); elle düzenleme. Her rolün `<ROL>-kurallar.md` dosyası bu dosyayı gösterir (HRT-160).',
+    '',
+    RECEP_MESAJ_KURALLARI,
+    '',
+  ].join('\n')
+}
+
+/**
  * KART PLANI KURALI (HRT-14, karar 241/243, 2026-10-02): kartın bayt payını yemesin diye kurallar dosyasında durur.
  * Yöneten cetvel: `docs/standards/kart-plani-standard.md`; kapı: `scripts/belge/kart-plan-kapisi.cjs` (INV-KART-PLAN-1).
  * Her rolün kurallar dosyasına AYNEN girer.
@@ -349,6 +370,15 @@ const YENI_SITE_SINIR_KURALI = [
   '- Eski admin ekranları (sipariş, iade, kupon, kullanıcı) yeni panelde yok; K16 kararına göre eski uygulamada `/admin` yolunda yaşar ve eski düzene aittir. Yeni karşılık yazılırsa sipariş, iade ve kupon SATIS\'a, kullanıcı ADMIN\'e gider; K16 kapanışında ayrı kartla açılır.',
   '- Ortak bileşenler (DataTable ve benzerleri) ve kabuk görünüşü TASARIM\'ındır; kabuk kodu URUN\'da, panel kabuğu kodu ADMIN\'de; ADMIN ve SATIS yalnız kullanır.',
 ].join('\n')
+/**
+ * YENİ SİTE SAYFA ŞARTNAMESİ (HRT-160, OPS denetimi 22 Aralık bulgu 3; cetvel yeni-site-sayfa-yapim-standard S13/S1): TASARIM ve SATIS
+ * kuralı rol-is-kurallari.json'da taşır; OPS emri açar, satır yoktu; ADMIN kuralı rol-is-kurallari.json'dadır. Kapı koşusu (panel yolu) ARAÇ işidir.
+ */
+const YENI_SITE_SARTNAME_ROLLERI = ['OPS']
+const YENI_SITE_SARTNAME_KURALI = [
+  '## Yeni site sayfa şartnamesi (HRT-160)',
+  '- `apps/site` sayfası ya da panel ekranı şartnamesiz kodlanmaz (S13): emir açan OPS kartta `Şartname: <kart>` satırı arar, yoksa önce şartname işi açar; kodlayan PR gövdesine `Şartname: <kart> · satırlar: n-m` yazar, kabul ölçümü fark 0 çıkmadan kart kapanmaz. Cetvel: `docs/standards/yeni-site-sayfa-yapim-standard.md`.',
+].join('\n')
 const ICERIK_KURALI = [
   '## İçerik kuralı (HRT-46)',
   '- Sitede kullanıcıya görünen metinde şirket iddiası (firma, kurum, ekip, kuruluş yılı, referans, "biz" dili) ve reklam dili yazılmaz; tek istisna marka adı VentHub\'dır. Cetveller: `docs/standards/rehber-yazisi-standard.md` R4 madde 10, `docs/standards/i18n-localization-standard.md` §4.',
@@ -376,7 +406,7 @@ const UNVAN_OLCUM_KURALI = [
 const OPS_YANIT_KURALI_ROLLERI = ['OPS']
 const OPS_YANIT_KURALI = [
   '## Design yorumuna yanıt (ARC-51)',
-  '- Design\'a iş veren (yeni istek, sorulan soru, bekleyen karar) OPS yanıtının gövdesine "CEVAP BEKLİYOR" yazılır (büyük/küçük harf fark etmez). Yazılmayan OPS yanıtı, Design\'ın hemen önceki yorumuna verilmiş kapanış sayılır ve `--durum` "OPS N yorum yanıtsız" sayacında yanıtsız sayılmaz.',
+  '- Design\'a iş veren (yeni istek, sorulan soru, bekleyen karar) OPS yanıtının gövdesine "CEVAP BEKLİYOR" yazılır (büyük/küçük harf fark etmez). Yazılmayan OPS yanıtı, Design\'ın hemen önceki yorumuna verilmiş kapanış sayılır ve `--durum` "OPS N yorum yanıtsız" sayacında yanıtsız sayılmaz. Durum (22 Aralık 2026, HRT-160 bulgu 10): gözlenen: Design bu tarihte arşiv ve okunur kaynak (prototip Venthub New), düzeltmeler koda yapılıyor; resmî karar teyidi bekleniyor (OPS ya da sahip). Design kanalı anlatımı Design aktifken yazılmıştır, tarihçe olarak durur.',
   '- Okuyucu ve sınır: `scripts/board/linear-yeni-yorum.cjs`. İşaretsiz yazılan iş veren yanıt için sessizlik uyarısı çalmaz; işaret OPS\'un yazım kuralıdır, kod bunu tahmin etmez.',
 ].join('\n')
 
@@ -499,7 +529,7 @@ function kuralDosyasi(ad) {
     ...isKurallariBolumu(ad),
     ...rolKurallari(ad).map(([no, , kisa, ozet]) => `- K${no} ${kisa}: ${ozet}`),
     '',
-    RECEP_MESAJ_KURALLARI,
+    RECEP_MESAJ_ISARETI,
     '',
     KART_PLAN_KURALI,
     '',
@@ -528,6 +558,7 @@ function kuralDosyasi(ad) {
     ...(ERP_KAYDI_ROLLERI.includes(ad) ? [ERP_KAYDI_KURALI, ''] : []),
     ...(YENI_SITE_SINIR_ROLLERI.includes(ad) ? [YENI_SITE_SINIR_KURALI, ''] : []),
     ...(YENI_SITE_DALGA1_ROLLERI.includes(ad) ? [YENI_SITE_DALGA1_KURALI, ''] : []),
+    ...(YENI_SITE_SARTNAME_ROLLERI.includes(ad) ? [YENI_SITE_SARTNAME_KURALI, ''] : []),
     ...(UNVAN_OLCUM_KURALI_ROLLERI.includes(ad) ? [UNVAN_OLCUM_KURALI, ''] : []),
     ...(OPS_YANIT_KURALI_ROLLERI.includes(ad) ? [OPS_YANIT_KURALI, ''] : []),
   ].join('\n')
@@ -541,7 +572,7 @@ const RECEP_KAPILARI = [
   '4. Canlı veritabanına yazım.',
   '5. Para harcatan her şey (ücretli plan, servis, satın alma).',
   '',
-  'Kapılar 1-5 Recep\'te kalır (söz işi koşan pencerede); kanca tasarımı ve departman iyileştirmesi onayı OPS\'tadır (16 Ekim), kapı gevşetme Recep\'e gider. Aktarım yalnız OPS\'tan (karar 224, §17 Kural 4).',
+  'Kapılar 1-5 Recep\'te kalır (söz işi koşan pencerede, kapı 4\'te OPS penceresinde); kanca tasarımı ve departman iyileştirmesi onayı OPS\'tadır, gevşetme Recep\'e gider. Aktarım yalnız OPS\'tan (§17 Kural 4).',
   'CLAUDE.md OPS kapısıdır, Recep\'e OPS götürür; izin, .mcp.json ve hesap Recep sözüyle, kaydı OPS uygular.',
 ].join('\n')
 
@@ -615,7 +646,7 @@ const ROLLER = {
     dosyalar: 'Kod dosyası sahibi değildir. Durum dosyası: memory/ops-cycle-audit-state.md; plan: memory/tek-plan-v3.md.',
     pencereTetik: "Skill'leri Skill aracıyla adıyla çağır: fikir, 'şunu yapsak mı' → office-hours; kart aç, Done, iş durumu → wrongstack-kanban; görev metni, ajan tanımı, skill açıklaması yazarken → prompt-engineering.",
     yetki: 'Recep oturumlu paneldeki sıradan işi (önbellek, yükleme, dışa aktarma) Chrome ile kendisi yapar. Merge ve iş sırası kararı, ayar/belge/hafıza düzeni kararı (Recep\'e yalnız bütün çözüm onaya gider), karar numarası atama. Karar sorusu açarken her sayısal iddianın kaynağı (betik + çıktı + tarih) kararın Kanban kartına ve Kararlar belgesine yazılır; Recep\'in karar tablosunda kaynak sütunu yoktur (kural: karara giden sayı betikten gelir).',
-    yasak: 'Kod yazmaz; tekil düzen kararını Recep\'e sormaz; Recep kapıları yukarıdaki gibi.',
+    yasak: 'Kod yazmaz; tekil düzen kararını Recep\'e sormaz; Recep kapıları yukarıdaki gibi. Şartnamesiz (kartta `Şartname:` yok) yeni site sayfa emri vermez.',
     yetenek: 'Pano (board.cjs), Kanban (WrongStack), SendMessage, workflow orkestrasyonu, plan-challenger.',
     durum: 'Açık.',
   },
@@ -1457,6 +1488,14 @@ function main() {
       console.error(`FARK: docs/roller/${gorevDosyaAdi(ad)}`)
     }
   }
+  const recepMesajMetin = recepMesajDosyasi()
+  const recepMesajYol = path.join(dizin, RECEP_MESAJ_DOSYASI)
+  if (yaz) {
+    fs.writeFileSync(recepMesajYol, recepMesajMetin, 'utf8')
+  } else if (!fs.existsSync(recepMesajYol) || fs.readFileSync(recepMesajYol, 'utf8').replace(/\r\n/g, '\n') !== recepMesajMetin) {
+    fark++
+    console.error(`FARK: docs/roller/${RECEP_MESAJ_DOSYASI}`)
+  }
   const yolKurallari = uretYolKurallari(isKurallariOku(kok))
   const kuralDizini = path.join(kok, YOL_KURALI_DIZINI)
   if (yaz) fs.mkdirSync(kuralDizini, { recursive: true })
@@ -1563,6 +1602,10 @@ module.exports = {
   GOREV_CETVELI,
   AMAC_SINIRI,
   uretKurallar,
+  RECEP_MESAJ_DOSYASI,
+  RECEP_MESAJ_ISARETI,
+  RECEP_MESAJ_KURALLARI,
+  recepMesajDosyasi,
   kuralDosyaAdi,
   kuralDosyasi,
   kuralDosyaSorunlari,

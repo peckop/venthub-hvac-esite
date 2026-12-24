@@ -54,9 +54,10 @@ permissions:
   pull-requests: read
 
 # ALT-161: master PUSH koşuları birbirini iptal etmez (gerekçe ve ölçüm ci.yml concurrency yorumunda).
+# ALT-348: zamanlı ve elle koşu (schedule, workflow_dispatch) run_id grubunda; master'daki aynı ref grubunu paylaşıp birbirini iptal etmesin.
 concurrency:
-  group: e2e-smoke-${{ github.event_name == 'push' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  group: e2e-smoke-${{ github.event_name == 'push' && github.sha || github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   admin-smoke:

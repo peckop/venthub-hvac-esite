@@ -1,9 +1,27 @@
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogKategori, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
+import { teknikMetni } from './grup'
+import { onGecer, type BulucuModeli } from './grup-bulucu'
+import { TASLAK_BULUCU_VERISI } from './grup-bulucu-veri'
 import { seriKartlari } from './icerik'
 import { kategoriSutunlari, sutunSec } from './kart-ozellikleri'
 import { farkTablosu, markaAdi, modelFotosu, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurSayfasi, type TurUstAilesi } from './tur-sayfasi'
+
+/**
+ * URN-317: bu türü hedefleyen her iş için, işin ön süzgecine uyan modellerin SKU'ları (prototip `isUyan(bS, {[türId]:true})`). Hedefi bu tür olmayan iş
+ * yazılmaz (sayfa o işi yok sayar, yalnız teknik tercihleri süzer); hiçbir modele uymayan iş de yazılmaz (boş sayfa üretmez).
+ */
+export function isSkularEkle(turKodu: string, modeller: readonly TurModeli[], bayrak: ReadonlyMap<string, Pick<BulucuModeli, 'a' | 'r' | 'z' | 'u'>>): { isSkular?: Record<string, string[]> } {
+  const sonuc: Record<string, string[]> = {}
+  for (const is of TASLAK_BULUCU_VERISI.isler) {
+    const hedefler = is.hedef.filter(([kod]) => kod === turKodu)
+    if (hedefler.length === 0) continue
+    const skular = modeller.filter((m) => hedefler.some(([, on]) => onGecer(on, bayrak.get(m.sku) ?? {}))).map((m) => m.sku)
+    if (skular.length > 0) sonuc[is.id] = skular
+  }
+  return Object.keys(sonuc).length === 0 ? {} : { isSkular: sonuc }
+}
 
 /** Seri türü galeri satırı (model kimliği + yol): ana sayfa yükleyicisiyle aynı okuma (`seriGorselYollariYukle`). */
 export interface TurSeriGorseli {
@@ -27,6 +45,8 @@ export interface TurYukleyicileri {
   modelGorselleri(modelId: string): Promise<readonly KatalogModelGorsel[]>
   /** Üst aile satırı (kimlikle; URN-281 TR-52/53 seri kartı toplulaştırması). Satır yoksa `null`: seriler tek tek kalır. */
   ustAile(ustAileId: string): Promise<KatalogUstAile | null>
+  /** URN-317: seri → uygulama alanı anahtarları (`grup.ts` ile aynı okuma); yoksa `alan:` hedefli işler süzmez. */
+  aileAlanKodlari?: () => Promise<ReadonlyMap<string, ReadonlySet<string>>>
 }
 
 /**
@@ -53,16 +73,28 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
   const seriYollari = new Map<string, string[]>()
   for (const g of seriGorselleri) seriYollari.set(g.model_id, [...(seriYollari.get(g.model_id) ?? []), g.yol])
 
+  const alanBaglari = y.aileAlanKodlari === undefined ? new Map<string, ReadonlySet<string>>() : await y.aileAlanKodlari()
+  const bayrak = new Map<string, Pick<BulucuModeli, 'a' | 'r' | 'z' | 'u'>>()
   const satirlar: TurModeli[] = []
   for (const { aile, modeller } of modelListeleri) {
     const kart = seriKartlari([aile], dil)[0]
     if (kart === undefined) continue
-    const seri = { slug: kart.slug, ad: kart.kisaAd ?? kart.ad, ...(kart.href === undefined ? {} : { href: kart.href }) }
+    const seri = { slug: kart.slug, kod: aile.kod, ad: kart.kisaAd ?? kart.ad, ...(kart.href === undefined ? {} : { href: kart.href }) }
     const marka = markaAdi(markalar, aile.marka_id)
     for (const m of modeller) {
       const foto = modelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kart.foto ?? null)
       const satir = turModeli(m, seri, sutunlar, dil, marka, foto)
-      if (satir !== null) satirlar.push(satir)
+      if (satir === null) continue
+      satirlar.push(satir)
+      // İş süzmesi bayrakları (`grup.ts` ile aynı kural): ATEX işareti ya da seri adında atex/radon, kararlı seri kodu, uygulama alanı anahtarları.
+      const seriMetni = `${kart.slug} ${kart.ad}`.toLocaleLowerCase('en-US')
+      const b: Pick<BulucuModeli, 'a' | 'r' | 'z' | 'u'> = {}
+      if (teknikMetni(m.teknik, 'atex_zone') !== null || teknikMetni(m.teknik, 'atex_marking') !== null || seriMetni.includes('atex')) b.a = true
+      if (seriMetni.includes('radon')) b.r = true
+      if (aile.kod !== '') b.z = aile.kod
+      const alanlar = alanBaglari.get(aile.id)
+      if (alanlar !== undefined && alanlar.size > 0) b.u = [...alanlar]
+      bayrak.set(m.sku, b)
     }
   }
   const modeller = turSirala(satirlar)
@@ -107,5 +139,6 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
     ozet: turOzeti(modeller, dil),
     kapakFoto: kapak !== '' ? kapak : (seriler.find((s) => s.foto !== undefined)?.foto ?? null),
     sss: turSss(sssSatirlari, dil),
+    ...isSkularEkle(kategori.kod, modeller, bayrak),
   }
 }

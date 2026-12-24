@@ -1,0 +1,188 @@
+{
+  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+  "onay_karti": "OPS-862",
+  "kaynak": {
+    "belge": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "pdf_hash": "45a3f2edd581a3917510b83cc84ce5de33b9d74648f34f7f4b63199a342be6f7",
+    "sayfa": 97,
+    "baski": "Residential Ventilation 2024 Eylül (güncel)",
+    "alinti": "SOUND POWER LwA, WALL MOUNTING: Airflow m3/h 100 / 60 / 35 → dB(A) 50.5 / 43.7 / 33.7 (RECESSED MOUNTING: 50.2 / 42 / 32.7)"
+  },
+  "debi_lw": {
+    "35": 33.7,
+    "60": 43.7,
+    "100": 50.5
+  },
+  "not": "ses_lw yalnız boş alana yazılır; anahtar oda, değer duvar montajı Lw (dB(A)). Gömme montaj Lw: 100→50,2 · 60→42 · 35→32,7 (yazılmaz, bilgi). ses_lp yazılmaz: site ses_lp boşken ses_lp_dba değerini oda satırı çizer. ses_lp_mesafe_m zaten 2. Kademe 1 (Fan eğrisi) boş satır pakete girmez.",
+  "modeller": {
+    "VRT-11523": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 35,
+          "ses_lw_oda": 33.7
+        },
+        "3": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        }
+      }
+    },
+    "VRT-11524": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        },
+        "3": {
+          "debi_m3h": 100,
+          "ses_lw_oda": 50.5
+        }
+      }
+    },
+    "VRT-11525": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 35,
+          "ses_lw_oda": 33.7
+        },
+        "3": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        },
+        "4": {
+          "debi_m3h": 100,
+          "ses_lw_oda": 50.5
+        }
+      }
+    },
+    "VRT-11528": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 35,
+          "ses_lw_oda": 33.7
+        },
+        "3": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        }
+      }
+    },
+    "VRT-11531": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        },
+        "3": {
+          "debi_m3h": 100,
+          "ses_lw_oda": 50.5
+        }
+      }
+    },
+    "VRT-11534": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 35,
+          "ses_lw_oda": 33.7
+        },
+        "3": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        }
+      }
+    },
+    "VRT-11535": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        },
+        "3": {
+          "debi_m3h": 100,
+          "ses_lw_oda": 50.5
+        }
+      }
+    },
+    "VRT-11536": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 35,
+          "ses_lw_oda": 33.7
+        },
+        "3": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        },
+        "4": {
+          "debi_m3h": 100,
+          "ses_lw_oda": 50.5
+        }
+      }
+    },
+    "VRT-11541": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 35,
+          "ses_lw_oda": 33.7
+        },
+        "3": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        }
+      }
+    },
+    "VRT-11542": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        },
+        "3": {
+          "debi_m3h": 100,
+          "ses_lw_oda": 50.5
+        }
+      }
+    },
+    "VRT-11543": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 35,
+          "ses_lw_oda": 33.7
+        },
+        "3": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        },
+        "4": {
+          "debi_m3h": 100,
+          "ses_lw_oda": 50.5
+        }
+      }
+    },
+    "VRT-11546": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 35,
+          "ses_lw_oda": 33.7
+        },
+        "3": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        }
+      }
+    },
+    "VRT-11547": {
+      "kademeler": {
+        "2": {
+          "debi_m3h": 60,
+          "ses_lw_oda": 43.7
+        },
+        "3": {
+          "debi_m3h": 100,
+          "ses_lw_oda": 50.5
+        }
+      }
+    }
+  },
+  "beklenen_satir": 29
+}

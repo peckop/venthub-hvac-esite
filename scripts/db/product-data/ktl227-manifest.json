@@ -1,0 +1,1042 @@
+{
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynaklar": {
+  "cav0": {
+   "belge": "Vortice In-Line Fans kataloğu (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf, Ocak 2026), s.37; ses Lp 3 m; basınç Pa sütunu; Extra EU dipnotlu tabloda (16034, 16044, 16054) yalnız min ve maks",
+   "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454",
+   "ses_mesafe_m": 3
+  },
+  "mono": {
+   "belge": "VORT HRW MONO EVO broşürü (vortice-vort-mono-wifi-189860.pdf), s.17; ses Lp 3 m; güç ve akım yalnız maks hızda, basınç sütunu \"max\" (statik/toplam belirtilmemiş)",
+   "pdf_hash": "3d65110e25c49746872729f3a40641e1cd0156c00d11223880a450c8226b5b83",
+   "ses_mesafe_m": 3
+  },
+  "quadro": {
+   "belge": "Vortice Residential Ventilation kataloğu (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf, Eylül 2024), s.97; ses Lp 2 m duvar montajı (gömme montajda 0,7 ile 1,7 dB düşük); basınç sütunu \"MAX PRESSURE\" (statik/toplam belirtilmemiş, bir debiye bağlı değil)",
+   "pdf_hash": "45a3f2edd581a3917510b83cc84ce5de33b9d74648f34f7f4b63199a342be6f7",
+   "ses_mesafe_m": 2
+  }
+ },
+ "bos_birakilan": [
+  {
+   "sku": "VRT-12431, VRT-12432",
+   "neden": "Min satırı: 10 m3/h debi ile 6,9 l/s kaynakta çelişiyor; modeller pakette yok"
+  },
+  {
+   "sku": "VRT-12437",
+   "neden": "Min satırı: 14 m3/h debi ile 4,2 l/s (=15 m3/h) çelişiyor, kardeşlerde 15; model pakette yok"
+  },
+  {
+   "sku": "VRT-16064, VRT-16090",
+   "neden": "CA V0 tek değerli satır (kademe tablosu yok); pakette yok"
+  },
+  {
+   "sku": "VRT-11521, 11526, 11532, 11537, 11544, 11522, 11527, 11533, 11538, 11545",
+   "neden": "Quadro Evo 60 LL ve 100 LL tek hızlı (tek nokta); pakette yok"
+  },
+  {
+   "sku": "VRT-16041",
+   "neden": "akım Maks 0,54 < Orta 0,57 kaynakta basılı olduğu gibi yazıldı (kaynak tutarsız olabilir)"
+  }
+ ],
+ "modeller": {
+  "VRT-16008": {
+   "kaynak": "cav0",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 14,
+     "akim_a": 0.14,
+     "devir_dk": 1660,
+     "debi_m3h": 85,
+     "basinc_pa": 269,
+     "ses_lp_dba": 51
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Orta",
+     "etiket_en": "Mid",
+     "guc_w": 27,
+     "akim_a": 0.19,
+     "debi_m3h": 156,
+     "basinc_pa": 360
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 50,
+     "akim_a": 0.22,
+     "devir_dk": 2400,
+     "debi_m3h": 251,
+     "basinc_pa": 366,
+     "ses_lp_dba": 56
+    }
+   ]
+  },
+  "VRT-16018": {
+   "kaynak": "cav0",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 14,
+     "akim_a": 0.14,
+     "devir_dk": 1480,
+     "debi_m3h": 107,
+     "basinc_pa": 195,
+     "ses_lp_dba": 45
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Orta",
+     "etiket_en": "Mid",
+     "guc_w": 27,
+     "akim_a": 0.19,
+     "debi_m3h": 200,
+     "basinc_pa": 333
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 52,
+     "akim_a": 0.22,
+     "devir_dk": 2400,
+     "debi_m3h": 300,
+     "basinc_pa": 340,
+     "ses_lp_dba": 56
+    }
+   ]
+  },
+  "VRT-16028": {
+   "kaynak": "cav0",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 14,
+     "akim_a": 0.14,
+     "devir_dk": 1400,
+     "debi_m3h": 150,
+     "basinc_pa": 83,
+     "ses_lp_dba": 44
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Orta",
+     "etiket_en": "Mid",
+     "guc_w": 27,
+     "akim_a": 0.19,
+     "debi_m3h": 275,
+     "basinc_pa": 241
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 52,
+     "akim_a": 0.22,
+     "devir_dk": 2400,
+     "debi_m3h": 460,
+     "basinc_pa": 312,
+     "ses_lp_dba": 56
+    }
+   ]
+  },
+  "VRT-16034": {
+   "kaynak": "cav0",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 65,
+     "akim_a": 0.32,
+     "devir_dk": 1660,
+     "debi_m3h": 150,
+     "basinc_pa": 274,
+     "ses_lp_dba": 51
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 85,
+     "akim_a": 0.38,
+     "devir_dk": 2540,
+     "debi_m3h": 235,
+     "basinc_pa": 392,
+     "ses_lp_dba": 56
+    }
+   ]
+  },
+  "VRT-16035": {
+   "kaynak": "cav0",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 35,
+     "akim_a": 0.35,
+     "debi_m3h": 310,
+     "basinc_pa": 215
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Orta",
+     "etiket_en": "Mid",
+     "guc_w": 48,
+     "akim_a": 0.4,
+     "debi_m3h": 415,
+     "basinc_pa": 351
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 104,
+     "akim_a": 0.45,
+     "devir_dk": 2355,
+     "debi_m3h": 805,
+     "basinc_pa": 438,
+     "ses_lp_dba": 59
+    }
+   ]
+  },
+  "VRT-16038": {
+   "kaynak": "cav0",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 39,
+     "akim_a": 0.35,
+     "devir_dk": 1320,
+     "debi_m3h": 387.1,
+     "basinc_pa": 241.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Orta",
+     "etiket_en": "Mid",
+     "guc_w": 58,
+     "akim_a": 0.4,
+     "devir_dk": 2015,
+     "debi_m3h": 605,
+     "basinc_pa": 392
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 90,
+     "akim_a": 0.4,
+     "devir_dk": 2611,
+     "debi_m3h": 775,
+     "basinc_pa": 413.9,
+     "ses_lp_dba": 50.3
+    }
+   ]
+  },
+  "VRT-16039": {
+   "kaynak": "cav0",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 45,
+     "akim_a": 0.37,
+     "devir_dk": 1600,
+     "debi_m3h": 525,
+     "basinc_pa": 218
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Orta",
+     "etiket_en": "Mid",
+     "guc_w": 62,
+     "akim_a": 0.39,
+     "devir_dk": 2190,
+     "debi_m3h": 730,
+     "basinc_pa": 344
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 90,
+     "akim_a": 0.4,
+     "devir_dk": 2610,
+     "debi_m3h": 855,
+     "basinc_pa": 373.3,
+     "ses_lp_dba": 49.9
+    }
+   ]
+  },
+  "VRT-16041": {
+   "kaynak": "cav0",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 48,
+     "akim_a": 0.48,
+     "devir_dk": 1280,
+     "debi_m3h": 527,
+     "basinc_pa": 270
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Orta",
+     "etiket_en": "Mid",
+     "guc_w": 80,
+     "akim_a": 0.57,
+     "devir_dk": 1970,
+     "debi_m3h": 825,
+     "basinc_pa": 488
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 120,
+     "akim_a": 0.54,
+     "devir_dk": 2640,
+     "debi_m3h": 1100,
+     "basinc_pa": 554.7,
+     "ses_lp_dba": 54
+    }
+   ]
+  },
+  "VRT-16044": {
+   "kaynak": "cav0",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 67,
+     "akim_a": 0.34,
+     "devir_dk": 1480,
+     "debi_m3h": 210,
+     "basinc_pa": 245,
+     "ses_lp_dba": 45
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 85,
+     "akim_a": 0.4,
+     "devir_dk": 2470,
+     "debi_m3h": 360,
+     "basinc_pa": 353,
+     "ses_lp_dba": 56
+    }
+   ]
+  },
+  "VRT-16054": {
+   "kaynak": "cav0",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 70,
+     "akim_a": 0.34,
+     "devir_dk": 1400,
+     "debi_m3h": 280,
+     "basinc_pa": 196,
+     "ses_lp_dba": 44
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 85,
+     "akim_a": 0.41,
+     "devir_dk": 2390,
+     "debi_m3h": 500,
+     "basinc_pa": 333,
+     "ses_lp_dba": 56
+    }
+   ]
+  },
+  "VRT-12434": {
+   "kaynak": "mono",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "debi_m3h": 6,
+     "basinc_pa": 10,
+     "ses_lp_dba": 19.1
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 4,
+     "akim_a": 0.04,
+     "debi_m3h": 38,
+     "basinc_pa": 130,
+     "ses_lp_dba": 49.2
+    }
+   ]
+  },
+  "VRT-12435": {
+   "kaynak": "mono",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "debi_m3h": 15,
+     "basinc_pa": 17,
+     "ses_lp_dba": 19
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 5,
+     "akim_a": 0.05,
+     "debi_m3h": 40,
+     "basinc_pa": 47,
+     "ses_lp_dba": 31.8
+    }
+   ]
+  },
+  "VRT-12436": {
+   "kaynak": "mono",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "debi_m3h": 6,
+     "basinc_pa": 10,
+     "ses_lp_dba": 19.1
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 4,
+     "akim_a": 0.04,
+     "debi_m3h": 38,
+     "basinc_pa": 130,
+     "ses_lp_dba": 49.2
+    }
+   ]
+  },
+  "VRT-12443": {
+   "kaynak": "mono",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "debi_m3h": 6,
+     "basinc_pa": 10,
+     "ses_lp_dba": 19.1
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 4,
+     "akim_a": 0.04,
+     "debi_m3h": 38,
+     "basinc_pa": 130,
+     "ses_lp_dba": 49.2
+    }
+   ]
+  },
+  "VRT-12444": {
+   "kaynak": "mono",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "debi_m3h": 15,
+     "basinc_pa": 17,
+     "ses_lp_dba": 19
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 5,
+     "akim_a": 0.05,
+     "debi_m3h": 40,
+     "basinc_pa": 47,
+     "ses_lp_dba": 31.8
+    }
+   ]
+  },
+  "VRT-11523": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 9,
+     "akim_a": 0.11,
+     "devir_dk": 855,
+     "debi_m3h": 35,
+     "basinc_pa": 98,
+     "ses_lp_dba": 22.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    }
+   ]
+  },
+  "VRT-11528": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 9,
+     "akim_a": 0.11,
+     "devir_dk": 855,
+     "debi_m3h": 35,
+     "basinc_pa": 98,
+     "ses_lp_dba": 22.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    }
+   ]
+  },
+  "VRT-11534": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 9,
+     "akim_a": 0.11,
+     "devir_dk": 855,
+     "debi_m3h": 35,
+     "basinc_pa": 98,
+     "ses_lp_dba": 22.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    }
+   ]
+  },
+  "VRT-11541": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 9,
+     "akim_a": 0.11,
+     "devir_dk": 855,
+     "debi_m3h": 35,
+     "basinc_pa": 98,
+     "ses_lp_dba": 22.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    }
+   ]
+  },
+  "VRT-11546": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 9,
+     "akim_a": 0.11,
+     "devir_dk": 855,
+     "debi_m3h": 35,
+     "basinc_pa": 98,
+     "ses_lp_dba": 22.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    }
+   ]
+  },
+  "VRT-11524": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 26,
+     "akim_a": 0.17,
+     "devir_dk": 1570,
+     "debi_m3h": 100,
+     "basinc_pa": 353,
+     "ses_lp_dba": 39
+    }
+   ]
+  },
+  "VRT-11531": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 26,
+     "akim_a": 0.17,
+     "devir_dk": 1570,
+     "debi_m3h": 100,
+     "basinc_pa": 353,
+     "ses_lp_dba": 39
+    }
+   ]
+  },
+  "VRT-11535": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 26,
+     "akim_a": 0.17,
+     "devir_dk": 1570,
+     "debi_m3h": 100,
+     "basinc_pa": 353,
+     "ses_lp_dba": 39
+    }
+   ]
+  },
+  "VRT-11542": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 26,
+     "akim_a": 0.17,
+     "devir_dk": 1570,
+     "debi_m3h": 100,
+     "basinc_pa": 353,
+     "ses_lp_dba": 39
+    }
+   ]
+  },
+  "VRT-11547": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 26,
+     "akim_a": 0.17,
+     "devir_dk": 1570,
+     "debi_m3h": 100,
+     "basinc_pa": 353,
+     "ses_lp_dba": 39
+    }
+   ]
+  },
+  "VRT-11525": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 9,
+     "akim_a": 0.11,
+     "devir_dk": 855,
+     "debi_m3h": 35,
+     "basinc_pa": 98,
+     "ses_lp_dba": 22.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Orta",
+     "etiket_en": "Mid",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 26,
+     "akim_a": 0.17,
+     "devir_dk": 1570,
+     "debi_m3h": 100,
+     "basinc_pa": 353,
+     "ses_lp_dba": 39
+    }
+   ]
+  },
+  "VRT-11536": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 9,
+     "akim_a": 0.11,
+     "devir_dk": 855,
+     "debi_m3h": 35,
+     "basinc_pa": 98,
+     "ses_lp_dba": 22.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Orta",
+     "etiket_en": "Mid",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 26,
+     "akim_a": 0.17,
+     "devir_dk": 1570,
+     "debi_m3h": 100,
+     "basinc_pa": 353,
+     "ses_lp_dba": 39
+    }
+   ]
+  },
+  "VRT-11543": {
+   "kaynak": "quadro",
+   "egri": "dokunma",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
+   "egri_kanit": "Üreticinin tek eğrisinin hangi hıza ait olduğu kaynak sayfada yazmıyor; kanıtsız taşınmaz, kademe_no 1 eğri satırı olduğu gibi kalır (etiket \"Fan eğrisi\"), ölçülen hızlar kademe_no 2den başlar (ktl217 emsali: VRT-16153, VRT-16155).",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "Min",
+     "etiket_en": "Min",
+     "guc_w": 9,
+     "akim_a": 0.11,
+     "devir_dk": 855,
+     "debi_m3h": 35,
+     "basinc_pa": 98,
+     "ses_lp_dba": 22.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "Orta",
+     "etiket_en": "Mid",
+     "guc_w": 16,
+     "akim_a": 0.14,
+     "devir_dk": 1170,
+     "debi_m3h": 60,
+     "basinc_pa": 343,
+     "ses_lp_dba": 32.2
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "Maks",
+     "etiket_en": "Max",
+     "guc_w": 26,
+     "akim_a": 0.17,
+     "devir_dk": 1570,
+     "debi_m3h": 100,
+     "basinc_pa": 353,
+     "ses_lp_dba": 39
+    }
+   ]
+  }
+ }
+}

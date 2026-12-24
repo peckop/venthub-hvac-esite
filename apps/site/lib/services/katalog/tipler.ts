@@ -67,6 +67,9 @@ export const UST_AILE_KOLONLARI = [
   'sira',
 ] as const satisfies Kolonlar<'katalog_ust_aile'>
 
+/** Üst ailenin sayfa içeriği (KTL-224, URN-333): TEK jsonb kolon, UST_AILE_KOLONLARI'na KATILMAZ (≤ 64 KB). Anon için kolon düzeyi select (icerik) GRANT'i migration'dadır (20261223040000). */
+export const UST_AILE_ICERIK_KOLONLARI = ['icerik'] as const satisfies Kolonlar<'katalog_ust_aile'>
+
 export const AILE_KOLONLARI = [
   'id',
   'marka_id',
@@ -83,6 +86,8 @@ export const AILE_KOLONLARI = [
   'aciklama_tr',
   'aciklama_en',
   'kapak_gorsel_yol',
+  'olcu_cizimi',
+  'seri_kaydi',
   'sira',
 ] as const satisfies Kolonlar<'katalog_aile'>
 
@@ -96,20 +101,40 @@ export const AILE_KOLONLARI = [
  * model); sayım dizi uzunluğuyla yapılır. Bekçi: `guvenlik.test.ts`.
  * Diğer listelerden farkı: `satisfies Kolonlar` yok (gömülü parça bir kolon adı değildir), sonuç tipi `secim()` dizgisinden türer.
  */
-export const AILE_SAYIM_KOLONLARI = ['id', 'kategori_id', 'kapak_gorsel_yol', 'katalog_model(id)'] as const
+export const AILE_SAYIM_KOLONLARI = [
+  'id',
+  'kategori_id',
+  'kod',
+  'ad_tr',
+  'ad_en',
+  'kisa_ad_tr',
+  'kisa_ad_en',
+  'slug_tr',
+  'slug_en',
+  'kapak_gorsel_yol',
+  'tur_sira',
+  'katalog_model(id)',
+] as const
+
+/**
+ * Kategori (tür) sayfasındaki seri okumasının kolonları (KTL-225, URN-337): seri kolonları + `tur_sira` (tür sayfasındaki sıra; 0 = sıra verilmemiş).
+ * `AILE_KOLONLARI`na KATILMAZ: `sira` üst aile ızgarasının ve aile içi sıranın anlamıdır ve her seri okuması `tur_sira` taşımasın.
+ */
+export const AILE_TUR_KOLONLARI = [...AILE_KOLONLARI, 'tur_sira'] as const satisfies Kolonlar<'katalog_aile'>
 
 /**
  * Marka sayfalarının seri okuması (URN-202): seri kolonlarının tamamı ve GÖMÜLÜ yayındaki model kimlikleri (sayıyı dizi uzunluğu verir;
  * `(count)` biçimi anon için 42501 verir, bkz. `AILE_SAYIM_KOLONLARI`). Marka listesi "yalnız ürünü olan markalar" kuralını ve marka sayfası
- * serileri aynı okumadan alır. `satisfies Kolonlar` yok: gömülü parça bir kolon adı değildir.
+ * serileri aynı okumadan alır. `tur_sira` da gelir: seri ve model sayfalarındaki "öteki seriler" tür sayfası sırasıyla dizilir (URN-359; marka ve ana sayfa sırası `sira`, `kod` kalır). `satisfies Kolonlar` yok: gömülü parça bir kolon adı değildir.
  */
-export const MARKA_SERI_KOLONLARI = [...AILE_KOLONLARI, 'katalog_model(id)'] as const
+export const MARKA_SERI_KOLONLARI = [...AILE_TUR_KOLONLARI, 'katalog_model(id)'] as const
 
 /**
  * `markaSerileri` çıktısı: bir seri satırı ve YAYINDAKİ model sayısı (hep 1 ya da daha çok: modeli olmayan seri bu okumada yoktur).
  * Yukarıdaki sayım tipinin kardeşi; gömülü model kimlikleri sızmaz, yalnız sayı kalır.
  */
-export type KatalogMarkaSerisi = KatalogAile & { model_sayisi: number }
+/** `tur_sira`: tür sayfasındaki sıra (`MARKA_SERI_KOLONLARI` ile gelir; 0 ya da yok = sıra verilmemiş). */
+export type KatalogMarkaSerisi = KatalogAile & { model_sayisi: number; tur_sira?: number | null }
 
 /**
  * `kategoriModelSayilari` çıktısı: kategorinin KENDİ serilerindeki yayındaki model sayısı (alt kategoriler toplanmamıştır, kurucu toplar) ve
@@ -120,7 +145,31 @@ export interface KatalogKategoriSayimi {
   kategori_id: string
   model_sayisi: number
   kapak_gorsel_yol: string | null
+  /**
+   * Kategorinin KENDİ yayındaki ve yayında modeli olan serileri, tür sayfasındaki sırayla (URN-244, menünün "Kategoriler" seri kademesi). Servis her
+   * kategoride doldurur; alan tipte isteğe bağlıdır ki yalnız sayı ve kapak taşıyan tüketiciler (liste, grup, ana sayfa) ve fikstürleri değişmesin.
+   */
+  seriler?: readonly KatalogSayimSerisi[]
 }
+
+/** `kategoriModelSayilari` içindeki bir seri: menüdeki seri satırının girdisi (ad iki dilde ham gelir, dil seçimi ve adres kurucudadır). */
+export interface KatalogSayimSerisi {
+  id: string
+  kod: string
+  ad_tr: string | null
+  ad_en: string | null
+  kisa_ad_tr: string | null
+  kisa_ad_en: string | null
+  slug_tr: string | null
+  slug_en: string | null
+  /** Ham kapak (boşluklu olabilir); adres kuralı (https) kurucudadır. */
+  kapak_gorsel_yol: string | null
+  /** Serinin yayındaki model sayısı (hep 1 ya da daha çok: modeli olmayan seri yoktur). */
+  model_sayisi: number
+}
+
+/** Yalnız SKU (URN-346: ölçü tablosundaki kardeş model SKU'larının yayın durumu; durum süzgeci sorguda). */
+export const MODEL_SKU_KOLONLARI = ['sku'] as const satisfies Kolonlar<'katalog_model'>
 
 /** Liste ve kart görünümü: teknik özellikler (kart kolonları için) var, ağır eğriler (hız profili, ısı eğrisi) yok. */
 export const MODEL_OZET_KOLONLARI = [
@@ -146,6 +195,9 @@ export const MODEL_KOLONLARI = [
   'hiz_profili',
   'isi_egrisi',
 ] as const satisfies Kolonlar<'katalog_model'>
+
+/** Site haritası: yalnız adresi kuran kolonlar (SKU ve iki dilin slug'ı; kart ALT-385). Ağır eğri ve teknik yok; `updated_at` anon için okunamaz. */
+export const MODEL_ADRES_KOLONLARI = ['id', 'sku', 'slug_tr', 'slug_en'] as const satisfies Kolonlar<'katalog_model'>
 
 export const MODEL_GORSEL_KOLONLARI = [
   'id',
@@ -280,6 +332,7 @@ export const KADEME_KOLONLARI = [
   'debi_m3h',
   'basinc_pa',
   'ses_lp_dba',
+  'ses_lp_mesafe_m',
   'egri_pq',
   'egri_pw',
   'ses_lw',
@@ -287,8 +340,11 @@ export const KADEME_KOLONLARI = [
   'basinc_turu',
 ] as const satisfies Kolonlar<'katalog_model_kademe'>
 
-/** Seri sayfasının ses tablosu için toplu kademe okuması (URN-260): yalnız model, sıra, iki dilin etiketi ve Lp (eğri ve güç yok). */
-export const SES_KADEME_KOLONLARI = ['model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'ses_lp_dba'] as const satisfies Kolonlar<'katalog_model_kademe'>
+/**
+ * Seri sayfasının ses tablosu için toplu kademe okuması (URN-260): yalnız model, sıra, iki dilin etiketi, Lp ve Lp'nin ölçüm mesafesi (eğri ve güç yok).
+ * `ses_lp_mesafe_m` (URN-341): vitrin mesafeyi sabit "3 m" yazmaz, kademe satırından okur (`null` = bilinmiyor, mesafe yazılmaz).
+ */
+export const SES_KADEME_KOLONLARI = ['model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'ses_lp_dba', 'ses_lp_mesafe_m'] as const satisfies Kolonlar<'katalog_model_kademe'>
 
 /** Seri sayfasının "Fan performansı" bölümü için toplu kademe okuması (URN-278): yalnız model, sıra, iki dilin etiketi ve P-Q eğrisi (ses ve güç yok). */
 export const EGRI_KADEME_KOLONLARI = ['model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'egri_pq'] as const satisfies Kolonlar<'katalog_model_kademe'>
@@ -380,6 +436,7 @@ export const VITRIN_SECIMLERI = {
   ustAile: { tablo: 'katalog_ust_aile', kolonlar: UST_AILE_KOLONLARI },
   aile: { tablo: 'katalog_aile', kolonlar: AILE_KOLONLARI },
   modelOzet: { tablo: 'katalog_model', kolonlar: MODEL_OZET_KOLONLARI },
+  modelAdres: { tablo: 'katalog_model', kolonlar: MODEL_ADRES_KOLONLARI },
   model: { tablo: 'katalog_model', kolonlar: MODEL_KOLONLARI },
   modelGorsel: { tablo: 'katalog_model_gorsel', kolonlar: MODEL_GORSEL_KOLONLARI },
   ozellikGrup: { tablo: 'katalog_ozellik_grup', kolonlar: OZELLIK_GRUP_KOLONLARI },
@@ -410,6 +467,7 @@ export type KatalogMarka = Pick<Satir<'katalog_marka'>, (typeof MARKA_KOLONLARI)
 export type KatalogUstAile = Pick<Satir<'katalog_ust_aile'>, (typeof UST_AILE_KOLONLARI)[number]>
 export type KatalogAile = Pick<Satir<'katalog_aile'>, (typeof AILE_KOLONLARI)[number]>
 export type KatalogModelOzet = Pick<Satir<'katalog_model'>, (typeof MODEL_OZET_KOLONLARI)[number]>
+export type KatalogModelAdresi = Pick<Satir<'katalog_model'>, (typeof MODEL_ADRES_KOLONLARI)[number]>
 export type KatalogModel = Pick<Satir<'katalog_model'>, (typeof MODEL_KOLONLARI)[number]>
 export type KatalogModelGorsel = Pick<Satir<'katalog_model_gorsel'>, (typeof MODEL_GORSEL_KOLONLARI)[number]>
 export type KatalogOzellikGrup = Pick<Satir<'katalog_ozellik_grup'>, (typeof OZELLIK_GRUP_KOLONLARI)[number]>

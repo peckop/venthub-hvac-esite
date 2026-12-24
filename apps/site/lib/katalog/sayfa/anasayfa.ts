@@ -8,6 +8,7 @@ import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { kokAdresi, MARKALAR_BOLUMU } from './anasayfa-adres'
 import { dilAdi, urunlerAdresi } from './icerik'
+import { markaOnEkli } from './marka-on-eki'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
 
 /**
@@ -184,33 +185,6 @@ export interface UrunKartiVerisi {
 }
 
 const doluMu = (yol: string | null): yol is string => yol !== null && yol.trim() !== ''
-
-/** Ad marka adıyla başlıyor mu: marka adı tam sözcük olarak baştadır (ardından boşluk, tire ya da hiçbir şey). Marka adları Latindir: karşılaştırma `en` yereliyle. */
-function markaylaBaslar(ad: string, marka: string): boolean {
-  const a = ad.toLocaleLowerCase('en')
-  const b = marka.toLocaleLowerCase('en')
-  return a.startsWith(b) && !/^[\p{L}\p{N}]/u.test(a.slice(b.length))
-}
-
-/**
- * Başlığa marka ön eki (URN-245): prototip ön eki ad verisinde yazıyorsa gösterir, yeni veride yazmaz; bu yüzden kural kalıcı olarak
- * aile bazında koddadır (ürün verisine yazılmaz) (20 Aralık, 1297 modelde ölçüldü). Vortice ailelerinde var, iki aile hariç; diğer markalarda
- * yalnız dört ailede. Ad markayla başlıyorsa ikinci kez yazılmaz.
- */
-const ON_EKSIZ_VORTICE_AILELERI: ReadonlySet<string> = new Set(['vortice-vort-qbk-sal-kc-evo', 'vortice-vorticent-cms-atex'])
-const ON_EKLI_DIGER_AILELER: ReadonlySet<string> = new Set([
-  'seat-serisi',
-  'avens-hiz-anahtarlari',
-  'avens-dikdortgen-kanal-radyal',
-  'avens-isi-geri-kazanim',
-])
-
-function markaOnEkli(ad: string, marka: string | undefined, aileKodu: string): string {
-  if (marka === undefined || markaylaBaslar(ad, marka)) return ad
-  const onEkli =
-    marka.toLocaleLowerCase('en') === 'vortice' ? !ON_EKSIZ_VORTICE_AILELERI.has(aileKodu) : ON_EKLI_DIGER_AILELER.has(aileKodu)
-  return onEkli ? `${marka} ${ad}` : ad
-}
 
 /**
  * Kartta TEK fotoğraf: modelin ilk fotoğrafı (`foto_turu = 'model'`); yoksa seri fotoğrafı ya da serinin kapağı ve

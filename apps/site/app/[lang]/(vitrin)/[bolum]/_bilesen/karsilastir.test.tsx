@@ -100,7 +100,7 @@ describe('karşılaştır sayfası: rota ve üst veri', () => {
     const tr = await generateMetadata(ozellik('tr'))
     expect(tr.robots).toEqual({ index: false, follow: true })
     expect(tr.alternates?.canonical).toBe('/tr/karsilastir')
-    expect(tr.alternates?.languages).toEqual({ tr: '/tr/karsilastir', en: '/en/compare' })
+    expect(tr.alternates?.languages).toEqual({ tr: '/tr/karsilastir', en: '/en/compare', 'x-default': '/tr/karsilastir' })
     const en = await generateMetadata(ozellik('en'))
     expect(en.alternates?.canonical).toBe('/en/compare')
     expect(en.robots).toEqual({ index: false, follow: true })
@@ -116,14 +116,36 @@ describe('karşılaştır sayfası: model seçimi (KS-5, KS-6)', () => {
     expect(screen.queryByRole('table')).toBeNull()
   })
 
-  it('adreste ?skuler= varsa o kullanılır (depo yok sayılır); 4 modelden fazlası ağa gitmez', async () => {
+  it('URN-336: veri gelene dek yer tutucu en az ekran boyundadır (altbilgi yukarı çıkıp inmez); veri gelince sınıf kalkar', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    let ver: () => void = () => {}
+    const bekle = new Promise<void>((coz) => { ver = coz })
+    agKur(async (url) => { await bekle; return Response.json({ durum: 'ok', veri: yanit(url) }) })
+    render(await Sayfa(ozellik('tr')))
+    const yukleniyor = document.querySelector<HTMLElement>('main[data-tur="karsilastir"]')
+    expect(yukleniyor?.hasAttribute('data-yukleniyor')).toBe(true)
+    expect(yukleniyor?.className).toContain('min-h-screen')
+    ver()
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(document.querySelector('main[data-tur="karsilastir"]')?.className ?? '').not.toContain('min-h-screen')
+  })
+
+  it('adreste ?skuler= varsa o kullanılır (depo yok sayılır); en çok 8 aday ağa gider (KS-6: bilinmeyen düştükten sonra 4 model)', async () => {
     depoyaYaz(['VRT-4'])
     sahte.sorgu.deger = 'skuler=vrt-1,VRT-2,VRT-3,VRT-4,VRT-5,VRT-6'
     agKur()
     render(await Sayfa(ozellik('tr')))
     await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
-    expect(cekilen).toEqual(['/api/karsilastir?skuler=VRT-1%2CVRT-2%2CVRT-3%2CVRT-4&lang=tr'])
+    expect(cekilen).toEqual(['/api/karsilastir?skuler=VRT-1%2CVRT-2%2CVRT-3%2CVRT-4%2CVRT-5%2CVRT-6&lang=tr'])
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('4 modeli karşılaştır')
+  })
+
+  it('KS-6: 9 kod gelirse ağa en çok 8 aday gider', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2,VRT-3,VRT-4,VRT-5,VRT-6,VRT-7,VRT-8,VRT-9'
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(cekilen).toEqual(['/api/karsilastir?skuler=VRT-1%2CVRT-2%2CVRT-3%2CVRT-4%2CVRT-5%2CVRT-6%2CVRT-7%2CVRT-8&lang=tr'])
   })
 
   it('tepsinin ?m= bağlantısı da okunur', async () => {

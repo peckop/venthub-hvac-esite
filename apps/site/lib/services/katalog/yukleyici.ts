@@ -1,10 +1,13 @@
 import { cache } from 'react'
-import type { Json } from '@db/database.types'
+import type { Database, Json } from '@db/database.types'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { DILLER, type Dil } from '@/lib/dil'
 import { modelAdresiniAyir } from '@/lib/katalog/model-adresi'
+import { aileIcerigiCoz } from '@/lib/katalog/sayfa/aile-icerik'
 import { etiket } from '@/lib/tazeleme/etiket'
 import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
 import { supabaseOkumaIstemcisi } from '@/lib/supabase/okuma'
+import { derlemeAsamasiMi } from '@/lib/supabase/derleme-asamasi'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { vitrinFiyatlari, type VitrinFiyati } from './fiyat'
 import {
@@ -20,6 +23,7 @@ import {
   kategoriModelSayilari,
   kategoriSerileri,
   kategoriSss,
+  tumSss,
   mahalListesi,
   mahalParcalari,
   markaGetir,
@@ -29,6 +33,9 @@ import {
   modelGetir,
   modelGorselleri,
   modelKademeleri,
+  tumModelGorselleri,
+  yayindakiSkular,
+  tumModelKademeleri,
   seriEgriKademeleri,
   seriSesKademeleri,
   ozellikSozlugu,
@@ -36,6 +43,7 @@ import {
   rehberAileBaglari,
   rehberler,
   ustAileGetir,
+  ustAileIcerikGetir,
   ustAileKimlikleGetir,
   ustAileSerileri,
   uygulamaAlanlari,
@@ -213,6 +221,19 @@ export const aileModelleriYukle = cache(async (aileId: string) =>
   }),
 )
 
+/** Verilen SKU'lardan yayındakiler (URN-346: seri ölçü tablosundaki kardeş seri modelleri); model listesiyle AYNI etiket (`liste(urun)`). */
+export const yayindakiSkularYukle = cache(async (skular: readonly string[]) => {
+  const sirali = [...new Set(skular)].sort()
+  return katalogOnbellegi({
+    ad: 'yayindaki-skular',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [sirali.join(',')],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
+    oku: () => yayindakiSkular(vitrinOkumaIstemcisi(), sirali),
+  })
+})
+
 /** Üst aile sayfası (URN-190): slug dile göre kolon seçtiği için dil anahtarın parçasıdır. */
 export const ustAileYukle = cache(async (slug: string, dil: Dil) =>
   katalogOnbellegi({
@@ -239,6 +260,26 @@ export const ustAileKimlikleYukle = cache(async (ustAileId: string) =>
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aileSayfa')],
     oku: () => ustAileKimlikleGetir(vitrinOkumaIstemcisi(), ustAileId),
   }),
+)
+
+/**
+ * Üst aile sayfa içeriği KİMLİKLE (URN-333, KTL-224: `katalog_ust_aile.icerik`): aile sayfası ve seri sayfası aynı girdiyi paylaşır. Ham jsonb
+ * burada `aileIcerigiCoz` ile `AileIcerik | null`a çevrilir (kolon null, yayında olmayan üst aile ya da içeriksiz/bozuk biçim `null`; bozuk değer
+ * sayfayı düşürmez, içeriğe bağlı bölümler çizilmez). Etiket `ustAileKimlikleYukle` ile aynıdır: `liste(aileSayfa)` (iki dil); `katalog_ust_aile`
+ * olayı bu etiketi `esleme.ts`'te zaten çeker (listeler: ['aileSayfa']), slug değişmeyen içerik güncellemesi de dahil. Çözülmüş değer düz nesnedir
+ * (`unstable_cache` JSON'a çevirir).
+ */
+export const ustAileIcerikYukle = cache(async (ustAileId: string) =>
+  aileIcerigiCoz(
+    await katalogOnbellegi({
+      ad: 'ust-aile-icerik',
+      kiraciId: VITRIN_KIRACI_ID,
+      diller: DILLER,
+      girdiler: [ustAileId],
+      etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aileSayfa')],
+      oku: () => ustAileIcerikGetir(vitrinOkumaIstemcisi(), ustAileId),
+    }),
+  ),
 )
 
 /** Üst ailenin serileri: seri (`katalog_aile`) satırlarını listeler, `liste(aile)` etiketini taşır. */
@@ -269,7 +310,8 @@ export const kategoriSerileriYukle = cache(async (kategoriId: string) =>
 )
 
 /**
- * Kategori başına yayındaki model sayısı ve seri kapağı (URN-213, mega menü): tek sorguda seri (`katalog_aile`: kategori, kapak) ve gömülü model kimlikleri
+ * Kategori başına yayındaki model sayısı, seri kapağı ve (URN-244, menünün seri kademesi) kategorinin serileri (kimlik, ad, kısa ad, slug, kapak, model sayısı;
+ * AYNI sorgudan, yeni okuma yok; seri adı, kısa adı ve slug'ı `esleme.ts` `MENU_AILE_ALANLARI`nda henüz yoktur, değişimleri 24 saat emniyetine kadar bekler) (URN-213, mega menü): tek sorguda seri (`katalog_aile`: kategori, kapak) ve gömülü model kimlikleri
  * (`katalog_model(id)`, sayıyı dizi uzunluğu verir). Okunan tablolar: `katalog_aile` ve `katalog_model` (yayın durumu sayıma girer: seri ve model olayı
  * sayıyı değiştirir). Etiket YALNIZ `liste(menu)` (iki dil; neden ve tablo eşlemesi dosya başında): `liste(urun)` ve `liste(aile)` taşımaz. Dil bağımsızdır
  * (sayılar dile göre değişmez). Kategori ağacı (ad, adres, sıra, görsel) ayrı okumadır (`menuKategoriAgaciYukle`); menüyü ikisinden kuran `lib/katalog/menu`dur.
@@ -313,6 +355,53 @@ export const modelAdresiyleYukle = cache(async (parca: string, dil: Dil) =>
   }),
 )
 
+/**
+ * DERLEME toplu okuması (ALT-361): `next build` her model sayfası için ayrı galeri ve kademe sorgusu atıyordu (4 saatte ~55 bin istek, canlı
+ * veritabanı zaman aşımına düştü). Derleme aşamasında (`NEXT_PHASE = phase-production-build`) galeri ve kademe TEK sayfalı okumayla bir kez
+ * alınır ve model kimliğine göre bellekten dağıtılır; istek sayısı model sayısıyla ARTMAZ. Çalışma anı değişmez: önbellek etiketleri, anahtar ve
+ * tazeleme aynen kalır (toplu okuma yalnız `oku` işlevinin içindedir, `katalogOnbellegi` sarmalı aynıdır). Okuma hatası yutulmaz ve yarım
+ * harita saklanmaz: reddedilen söz bellekten atılır, sonraki çağrı yeniden dener.
+ */
+const derlemeAsamasi = derlemeAsamasiMi
+
+function birKezOku<T>(oku: (supabase: SupabaseClient<Database>) => Promise<T>): { al: (supabase: SupabaseClient<Database>) => Promise<T>; sifirla: () => void } {
+  let soz: Promise<T> | null = null
+  return {
+    al: (supabase) => {
+      if (soz === null) {
+        const yeni = oku(supabase)
+        soz = yeni
+        yeni.catch(() => {
+          if (soz === yeni) soz = null
+        })
+      }
+      return soz
+    },
+    sifirla: () => {
+      soz = null
+    },
+  }
+}
+
+const derlemeGorselleri = birKezOku(tumModelGorselleri)
+const derlemeKademeleri = birKezOku(tumModelKademeleri)
+
+/** Galeri okuması: derlemede toplu haritadan, çalışma anında model başına (eski davranış). */
+async function gorselleriOku(supabase: SupabaseClient<Database>, modelId: string) {
+  return derlemeAsamasi() ? ((await derlemeGorselleri.al(supabase)).get(modelId) ?? []) : modelGorselleri(supabase, modelId)
+}
+
+/** Kademe okuması: derlemede toplu haritadan, çalışma anında model başına (eski davranış). */
+async function kademeleriOku(supabase: SupabaseClient<Database>, modelId: string) {
+  return derlemeAsamasi() ? ((await derlemeKademeleri.al(supabase)).get(modelId) ?? []) : modelKademeleri(supabase, modelId)
+}
+
+/** Test için: derleme toplu okumasının belleğini boşaltır (üretim kodu çağırmaz). */
+export function derlemeBelleginiSifirla(): void {
+  derlemeGorselleri.sifirla()
+  derlemeKademeleri.sifirla()
+}
+
 /** Çocuk okuma: ebeveyn modelin kimliğiyle etiketlenir; kimliksiz geniş etiket de (UUID olmayan FK geniş etiket çeker). */
 export const modelGorselleriYukle = cache(async (modelId: string) =>
   katalogOnbellegi({
@@ -321,7 +410,7 @@ export const modelGorselleriYukle = cache(async (modelId: string) =>
     diller: DILLER,
     girdiler: [modelId],
     etiketler: (kiraciId, dil) => [etiket.gorsel(kiraciId, dil, modelId), etiket.gorsel(kiraciId, dil)],
-    oku: () => modelGorselleri(vitrinOkumaIstemcisi(), modelId),
+    oku: () => gorselleriOku(vitrinOkumaIstemcisi(), modelId),
   }),
 )
 
@@ -368,7 +457,7 @@ export const modelKademeleriYukle = cache(async (modelId: string) =>
     diller: DILLER,
     girdiler: [modelId],
     etiketler: (kiraciId, dil) => [etiket.kademe(kiraciId, dil, modelId), etiket.kademe(kiraciId, dil)],
-    oku: () => modelKademeleri(vitrinOkumaIstemcisi(), modelId),
+    oku: () => kademeleriOku(vitrinOkumaIstemcisi(), modelId),
   }),
 )
 
@@ -428,6 +517,18 @@ export const kategoriSssYukle = cache(async (kategoriId: string) =>
     girdiler: [kategoriId],
     etiketler: (kiraciId, dil) => [etiket.sss(kiraciId, dil, kategoriId), etiket.sss(kiraciId, dil)],
     oku: () => kategoriSss(vitrinOkumaIstemcisi(), kategoriId),
+  }),
+)
+
+/** Bütün yayındaki SSS, tek önbellekli okuma (arama önerisi, URN-203): kategori başına okuma yerine; kategori liste etiketi her SSS yazımında düşer (esleme.ts: katalog_kategori_sss listeler). */
+export const tumSssYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'tum-sss',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'kategori')],
+    oku: () => tumSss(vitrinOkumaIstemcisi()),
   }),
 )
 

@@ -10,7 +10,7 @@ import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
 export { MODEL_SATIRI_ANAHTARLARI }
 
 /** Süzgeç panelinin yazıları (AR-10..13). */
-export const FILTRE_ANAHTARLARI = ['ds.filtrele', 'ds.urun-turu', 't.marka', 't.temizle', 't.kapat', 't.sonuclari-goster'] as const satisfies readonly SozlukAnahtari[]
+export const FILTRE_ANAHTARLARI = ['ds.filtrele', 'ds.urun-turu', 't.marka', 't.temizle', 't.kapat', 't.vazgec', 't.sonuclari-goster'] as const satisfies readonly SozlukAnahtari[]
 
 function parca<const K extends readonly SozlukAnahtari[]>(dil: Dil, anahtarlar: K): Record<string, string> {
   const kaynak = sozluk(dil)

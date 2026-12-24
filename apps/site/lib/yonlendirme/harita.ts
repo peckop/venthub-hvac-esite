@@ -135,6 +135,7 @@ export const HARITA_SATIRLARI: readonly HaritaSatiri[] = [
   ['/en/products/avens-nimax', '/en/products/casals-nimax', 'urn157'],
   ['/en/products/avens-nimus', '/en/products/casals-nimus', 'urn157'],
   ['/en/products/avens-plug-fanlar', '/en/products/casals-kentalfan-plug', 'urn157'],
+  ['/en/products/avens-qe-b-i-k90-s-2r-bathroom-fan-p-ave-11569', '/en/products/avens-qe-b-i-k90-s-2l-bathroom-fan-p-ave-11569', 'adres'],
   ['/en/products/avens-qe-b-kasa', '/en/products/vortice-vort-quadro-evo', 'urn157'],
   ['/en/products/avens-qe-b-kasa-serisi', '/en/products/vortice-vort-quadro-evo', 'alt263'],
   ['/en/products/avens-siginak-havalandirma-uniteleri', '/en/products/avens-shelter-ventilation-units', 'urn157'],
@@ -450,4 +451,5 @@ export const HARITA_SATIRLARI: readonly HaritaSatiri[] = [
   ['/tr/products/vorticent-cms-atex-35-14-t4-4kw-253490106xn', '/tr/urunler/vortice-vorticent-cms-atex-35-14-t4-3kw-radyal-fan-p-vrt-253490106xn', 'urn157'],
   ['/tr/sss', '/tr/destek', 'adres'],
   ['/tr/urun-secici', '/tr/urunler', 'urn157'],
+  ['/tr/urunler/avens-qe-b-i-k90-s-2r-banyo-aspiratoru-p-ave-11569', '/tr/urunler/avens-qe-b-i-k90-s-2l-banyo-aspiratoru-p-ave-11569', 'adres'],
 ]

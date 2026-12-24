@@ -8,6 +8,14 @@ import type { Dil } from '@/lib/dil'
 import { depoHucresi, tarayiciDepolamasi, type Depolama } from './tarayici-deposu'
 
 export const LISTE_ANAHTARI = 'vh-liste'
+export const SAKLAMA_ANAHTARI = 'vh-sakla'
+/** Proje klasörleri (TL-18/19, prototip Ada 10-27): `vh-projeler` = [{id, ad}], `vh-proje-aktif` = açık projenin kimliği ('' genel liste), proje listesi `vh-liste:<id>`. */
+export const PROJELER_ANAHTARI = 'vh-projeler'
+export const PROJE_AKTIF_ANAHTARI = 'vh-proje-aktif'
+export interface Proje {
+  id: string
+  ad: string
+}
 const EN_COK_ADET = 9999
 
 export interface UrunAdlari {
@@ -36,6 +44,13 @@ export interface ListeKalemi {
 /** Yalnız site içi yol (`/…`): depodaki metin güvenilmez girdidir, başka siteye ya da şemaya götürmez. */
 const siteIciYol = (deger: unknown): string | undefined =>
   typeof deger === 'string' && /^\/(?![\\/])/.test(deger) && !/[\u0000-\u001f]/.test(deger) ? deger : undefined
+
+/**
+ * Fotoğraf adresi de güvenilmez girdidir (`<img src>`'ye gider): site içi yol ya da https; `javascript:`, `data:`, `http:`,
+ * protokol-göreli (`//`) ve denetim karakteri taşıyan değer atılır (katalog görselleri `son-gezilen.ts` ile aynı kuralı izler).
+ */
+const fotoAlani = (deger: unknown): { foto?: string } =>
+  typeof deger === 'string' && (siteIciYol(deger) !== undefined || deger.startsWith('https://')) && !/[\u0000-\u001f]/.test(deger) ? { foto: deger } : {}
 
 /** O dilin adresi; yoksa ürün yine açılabilsin diye diğer dilinki. */
 export function kalemAdresi(kalem: Pick<ListeKalemi, 'adres_tr' | 'adres_en'>, dil: Dil): string | undefined {
@@ -79,22 +94,128 @@ function coz(ham: string | null): ListeKalemi[] {
       ad_tr: metinYaDaNull(ad_tr),
       ad_en: metinYaDaNull(ad_en),
       ...adresAlanlari(adres_tr, adres_en),
-      ...(typeof foto === 'string' && foto ? { foto } : {}),
+      ...fotoAlani(foto),
     })
   }
   return [...kalemler.values()]
 }
 
+function projeleriCoz(ham: string | null): Proje[] {
+  if (!ham) return []
+  try {
+    const veri: unknown = JSON.parse(ham)
+    if (!Array.isArray(veri)) return []
+    return veri.flatMap((p: unknown): Proje[] => {
+      if (typeof p !== 'object' || p === null) return []
+      const { id, ad } = p as Record<string, unknown>
+      return typeof id === 'string' && id !== '' && typeof ad === 'string' && ad.trim() !== '' ? [{ id, ad: ad.trim() }] : []
+    })
+  } catch {
+    return []
+  }
+}
+
 export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi) {
-  const hucre = depoHucresi(LISTE_ANAHTARI, depolama)
-  /* Paneldeki "Geri al" yalnız sku ve adet verir; silinen satırın adı ve fotoğrafı burada bekler. */
-  const silinenler = new Map<string, ListeKalemi>()
+  const projelerHucresi = depoHucresi(PROJELER_ANAHTARI, depolama)
+  const aktifHucresi = depoHucresi(PROJE_AKTIF_ANAHTARI, depolama)
+  const saklamaHucresi = depoHucresi(SAKLAMA_ANAHTARI, depolama)
+  const dinleyenler = new Set<() => void>()
+  const bildir = () => dinleyenler.forEach((d) => d())
+  // Aktif projenin listesi kendi hücresindedir ('' = genel liste). Hücreler anahtar başına bir kez kurulur; hücre aboneliği (window "storage"
+  // dinleyicisi) YALNIZ listede en az bir abone varken bağlıdır: ilk abone() bağlar, son abone ayrılınca bırakır (tekrar-gelen gibi her
+  // çağrıda yeni depo kuran yerlerde dinleyici birikmez). Proje değişince eski hücreye yazılan abonelik yeni hücreyi kaçırmaz.
+  const hucreler = new Map<string, ReturnType<typeof depoHucresi>>()
+  const baglantilar = new Map<string, () => void>()
+  const hucreBagla = (anahtar: string, h: ReturnType<typeof depoHucresi>) => {
+    if (dinleyenler.size > 0 && !baglantilar.has(anahtar)) baglantilar.set(anahtar, h.abone(bildir))
+  }
+  const hucreAl = (anahtar: string) => {
+    let h = hucreler.get(anahtar)
+    if (h === undefined) {
+      h = depoHucresi(anahtar, depolama)
+      hucreler.set(anahtar, h)
+    }
+    hucreBagla(anahtar, h)
+    return h
+  }
+  const sabitler: ReadonlyArray<readonly [string, ReturnType<typeof depoHucresi>]> = [
+    [PROJELER_ANAHTARI, projelerHucresi],
+    [PROJE_AKTIF_ANAHTARI, aktifHucresi],
+    [SAKLAMA_ANAHTARI, saklamaHucresi],
+  ]
+  const bagla = () => {
+    for (const [anahtar, h] of sabitler) hucreBagla(anahtar, h)
+    for (const [anahtar, h] of hucreler) hucreBagla(anahtar, h)
+  }
+  const birak = () => {
+    for (const ayril of baglantilar.values()) ayril()
+    baglantilar.clear()
+  }
+  const projeler = (): Proje[] => projeleriCoz(projelerHucresi.oku())
+  /** Silinmiş ya da bilinmeyen proje kimliği genel listeye düşer (liste kaybolmaz). */
+  const aktifProje = (): string => {
+    const id = aktifHucresi.oku() ?? ''
+    return id !== '' && projeler().some((p) => p.id === id) ? id : ''
+  }
+  const projeAnahtari = (proje: string) => (proje === '' ? LISTE_ANAHTARI : `${LISTE_ANAHTARI}:${proje}`)
+  const hucre = { oku: () => hucreAl(projeAnahtari(aktifProje())).oku(), yaz: (d: string | null) => hucreAl(projeAnahtari(aktifProje())).yaz(d) }
+  /* Paneldeki "Geri al" yalnız sku ve adet verir; silinen satırın adı, fotoğrafı ve HANGİ PROJEDEN silindiği burada bekler:
+     "Geri al"a basmadan başka projeye geçilirse satır açık projeye değil, silindiği listeye döner (kayma yok). */
+  const silinenler = new Map<string, { kalem: ListeKalemi; proje: string }>()
   const al = (): ListeKalemi[] => coz(hucre.oku())
   const yaz = (kalemler: ListeKalemi[]) => hucre.yaz(JSON.stringify(kalemler))
+  const saklananlar = (): ListeKalemi[] => coz(saklamaHucresi.oku())
+  const saklamaYaz = (kalemler: ListeKalemi[]) => saklamaHucresi.yaz(JSON.stringify(kalemler))
 
   return {
     al,
-    abone: hucre.abone,
+    /** Liste, saklananlar ya da proje değişince haber verir. */
+    abone(dinleyen: () => void) {
+      dinleyenler.add(dinleyen)
+      bagla()
+      return () => {
+        dinleyenler.delete(dinleyen)
+        if (dinleyenler.size === 0) birak()
+      }
+    },
+    projeler,
+    aktifProje,
+    /** Proje seç ('' genel liste); bilinmeyen kimlik genel listeye düşer. */
+    projeSec(id: string) {
+      aktifHucresi.yaz(id)
+    },
+    /** Yeni proje ekler ve açar (prototip projeEkle: ad boşsa kimlik ad olur). Dönüş: yeni kimlik. */
+    projeEkle(ad: string): string {
+      const id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+      projelerHucresi.yaz(JSON.stringify([...projeler(), { id, ad: ad.trim() || id }]))
+      aktifHucresi.yaz(id)
+      return id
+    },
+    /** "Sonraya saklananlar": listeden çıkarılıp hatırlanan satırlar (prototip `vh-sakla`). */
+    saklananlar,
+    /** Satır listeden saklananlara taşınır; adedi korunur. Listede olmayan kod yok sayılır. */
+    sakla(skular: string | string[]) {
+      const istenen = new Set(typeof skular === 'string' ? [skular] : skular)
+      const kalemler = al()
+      const giden = kalemler.filter((kalem) => istenen.has(kalem.sku))
+      if (!giden.length) return
+      const kalan = saklananlar().filter((kalem) => !istenen.has(kalem.sku))
+      saklamaYaz([...kalan, ...giden])
+      yaz(kalemler.filter((kalem) => !istenen.has(kalem.sku)))
+    },
+    /** "Listeye al": satır saklananlardan listeye döner; listede zaten varsa adetler toplanır. */
+    saklaGeri(sku: string) {
+      const bekleyen = saklananlar()
+      const kalem = bekleyen.find((k) => k.sku === sku)
+      if (!kalem) return
+      const kalemler = al()
+      const var_ = kalemler.find((k) => k.sku === sku)
+      yaz(var_ ? kalemler.map((k) => (k.sku === sku ? { ...k, adet: adetKirp(k.adet + kalem.adet) } : k)) : [...kalemler, kalem])
+      saklamaYaz(bekleyen.filter((k) => k.sku !== sku))
+    },
+    saklaSil(sku: string) {
+      saklamaYaz(saklananlar().filter((kalem) => kalem.sku !== sku))
+    },
     adet: (sku: string): number => al().find((kalem) => kalem.sku === sku)?.adet ?? 0,
     /** Listede varsa adedini bir artırır, yoksa 1 adetle ekler (prototip davranışı). */
     ekle(urun: ListeUrunu) {
@@ -111,6 +232,17 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
       }
       yaz(var_ ? kalemler.map((kalem) => (kalem.sku === urun.sku ? yeni : kalem)) : [...kalemler, yeni])
     },
+    /**
+     * Paylaşılan adresten gelen liste (STS-51, TL-20): listede olmayan kod eklenir, olanın adedi değişmez (prototip `iceAl`).
+     * Ad ve fotoğraf adreste taşınmaz; kod bu yüzden ad yerine görünür, kayıt ürüne gidilince tamamlanır.
+     */
+    iceAl(ogeler: readonly { sku: string; adet: number }[]) {
+      const kalemler = al()
+      const yeniler = ogeler
+        .filter((oge) => !kalemler.some((kalem) => kalem.sku === oge.sku))
+        .map((oge): ListeKalemi => ({ sku: oge.sku, adet: adetKirp(oge.adet), ad_tr: null, ad_en: null }))
+      if (yeniler.length) yaz([...kalemler, ...yeniler])
+    },
     adetYaz(sku: string, adet: number) {
       yaz(al().map((kalem) => (kalem.sku === sku ? { ...kalem, adet: adetKirp(adet) } : kalem)))
     },
@@ -118,17 +250,20 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
       const kalemler = al()
       const giden = kalemler.find((kalem) => kalem.sku === sku)
       if (!giden) return
-      silinenler.set(sku, giden)
+      silinenler.set(sku, { kalem: giden, proje: aktifProje() })
       yaz(kalemler.filter((kalem) => kalem.sku !== sku))
     },
     geriKoy(sku: string, adet: number) {
-      const kalemler = al()
       const eski = silinenler.get(sku)
-      if (!eski || kalemler.some((kalem) => kalem.sku === sku)) return
-      yaz([...kalemler, { ...eski, adet: adetKirp(adet) }])
+      if (!eski) return
+      const hedef = hucreAl(projeAnahtari(eski.proje))
+      const kalemler = coz(hedef.oku())
+      if (kalemler.some((kalem) => kalem.sku === sku)) return
+      hedef.yaz(JSON.stringify([...kalemler, { ...eski.kalem, adet: adetKirp(adet) }]))
     },
     temizle() {
-      al().forEach((kalem) => silinenler.set(kalem.sku, kalem))
+      const proje = aktifProje()
+      al().forEach((kalem) => silinenler.set(kalem.sku, { kalem, proje }))
       yaz([])
     },
   }

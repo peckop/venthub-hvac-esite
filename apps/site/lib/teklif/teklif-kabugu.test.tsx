@@ -10,7 +10,10 @@ import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 const yonlendir = vi.fn()
 
 /** Sayfa adreslerini sunucu çözer; testte iki dilin gerçek adresleri sabit verilir. */
-const ADRES = { tr: { karsilastir: '/tr/karsilastir' }, en: { karsilastir: '/en/compare' } } as const
+const ADRES = {
+  tr: { karsilastir: '/tr/karsilastir', teklifIste: '/tr/teklif-iste' },
+  en: { karsilastir: '/en/compare', teklifIste: '/en/request-quote' },
+} as const
 function Kabuk(props: Omit<ComponentProps<typeof TeklifKabugu>, 'adresler'>) {
   return <TeklifKabugu adresler={ADRES[props.dil]} {...props} />
 }
@@ -29,7 +32,23 @@ function Gozlem() {
       <button type="button" onClick={() => kabuk?.onAc('VRT-1')}>
         ac
       </button>
+      <button type="button" onClick={() => kabuk?.onSakla?.('VRT-1')}>
+        sakla
+      </button>
+      <button type="button" onClick={() => kabuk?.onSaklaGeri?.('VRT-1')}>
+        geri
+      </button>
       <output>{kabuk?.urunler.map((u) => `${u.ad}:${u.adet}`).join(',') ?? ''}</output>
+      <p data-testid="saklanan">{kabuk?.saklananlar?.map((u) => `${u.ad}:${u.adet}`).join(',') ?? ''}</p>
+      <button type="button" onClick={() => kabuk?.onProjeEkle?.('Okul')}>
+        proje-ekle
+      </button>
+      <button type="button" onClick={() => kabuk?.onProjeSec?.('')}>
+        proje-genel
+      </button>
+      <p data-testid="projeler">{(kabuk?.projeler ?? []).map((p) => p.ad).join(',')}|{kabuk?.aktifProje === '' ? 'genel' : 'proje'}</p>
+      <p data-testid="iller">{kabuk?.iller.length ?? 0}</p>
+      <p data-testid="kapali">{String(kabuk?.gonderimKapali)}</p>
     </>
   )
 }
@@ -124,5 +143,73 @@ describe('TeklifKabugu', () => {
     /* Dış adres saklanmaz; o dilde site içi yol yoksa diğer dilinki açılır. */
     act(() => screen.getByRole('button', { name: 'ac' }).click())
     expect(yonlendir).toHaveBeenCalledExactlyOnceWith('/urun/fan')
+  })
+
+  it('Listeyi paylaş: menü yoksa adresi panoya kopyalar; adres yalnız kod ve adet taşır; boş listede kopyalamaz (TL-20)', async () => {
+    const yaz = vi.fn(async () => {})
+    vi.stubGlobal('navigator', { clipboard: { writeText: yaz } })
+    let sonuc: unknown = 'yok'
+    function Paylas() {
+      const kabuk = useContext(KabukListeBaglam)
+      return (
+        <button type="button" onClick={() => void kabuk?.onPaylas?.().then((s) => (sonuc = s))}>
+          paylas
+        </button>
+      )
+    }
+    render(
+      <Kabuk dil="tr">
+        <Gozlem />
+        <Paylas />
+      </Kabuk>,
+    )
+    await act(async () => screen.getByRole('button', { name: 'paylas' }).click())
+    expect(sonuc).toBeNull()
+    expect(yaz).not.toHaveBeenCalled()
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    await act(async () => screen.getByRole('button', { name: 'paylas' }).click())
+    expect(sonuc).toBe('kopyalandi')
+    expect(yaz).toHaveBeenCalledExactlyOnceWith(`${window.location.origin}/tr/teklif-iste?liste=VRT-1:2`)
+    vi.unstubAllGlobals()
+  })
+
+  it('sonraya saklanan satır saklananlara geçer, yeniden kurulunca kalır, "Listeye al" geri getirir; şehir listesi 81 ildir', () => {
+    const ilk = render(
+      <Kabuk dil="tr">
+        <Gozlem />
+      </Kabuk>,
+    )
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    act(() => screen.getByRole('button', { name: 'sakla' }).click())
+    expect(cizilen()).toBe('')
+    expect(screen.getByTestId('saklanan').textContent).toBe('Kanal Fanı:2')
+    expect(screen.getByTestId('iller').textContent).toBe('81')
+    /* Gönderim kapalıyken panel Gönder'de uyarı verir (lib/teklif/gonderim.ts). */
+    expect(screen.getByTestId('kapali').textContent).toBe('true')
+    ilk.unmount()
+    render(
+      <Kabuk dil="en">
+        <Gozlem />
+      </Kabuk>,
+    )
+    expect(screen.getByTestId('saklanan').textContent).toBe('Duct Fan:2')
+    act(() => screen.getByRole('button', { name: 'geri' }).click())
+    expect(cizilen()).toBe('Duct Fan:2')
+    expect(screen.getByTestId('saklanan').textContent).toBe('')
+  })
+
+  it('proje klasörleri (TL-18/19): yeni proje kabuk listesinde açılır, kendi listesi vardır; Genel liste geri getirir', () => {
+    render(<Kabuk dil="tr"><Gozlem /></Kabuk>)
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    expect(cizilen()).toBe('Kanal Fanı:1')
+    expect(screen.getByTestId('projeler').textContent).toBe('|genel')
+    act(() => screen.getByRole('button', { name: 'proje-ekle' }).click())
+    expect(screen.getByTestId('projeler').textContent).toBe('Okul|proje')
+    expect(cizilen()).toBe('')
+    act(() => screen.getByRole('button', { name: 'proje-genel' }).click())
+    expect(screen.getByTestId('projeler').textContent).toBe('Okul|genel')
+    expect(cizilen()).toBe('Kanal Fanı:1')
   })
 })

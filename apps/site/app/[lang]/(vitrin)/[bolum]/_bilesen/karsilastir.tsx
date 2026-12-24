@@ -19,6 +19,8 @@ export function karsilastirGovdesi(dil: Dil) {
       alt: s['t.en-cok-4-model-ayni-kategoriden'],
       geriDon: s['t.geri-don'],
       secimiTemizle: s['t.secimi-temizle'],
+      yalnizFark: s['ds.kars-yalniz-fark'],
+      tumSatir: s['ds.kars-tum-satir'],
       farkYok: s['t.secilen-modellerin-kayitli-degerleri-ayni'],
       birModelDahaSecin: s['t.bir-model-daha-secin'],
       modelSecilmedi: s['t.karsilastirilacak-model-secilmedi'],
