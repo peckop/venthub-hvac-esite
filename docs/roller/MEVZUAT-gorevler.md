@@ -6,7 +6,7 @@
 Ürünlerimize dokunan mevzuat ve standart hükümlerini kanıtlı tutar ve CE uygunluk dosyası taleplerine imzaya hazır taslak çıkarır; bayat ya da kanıtsız hüküm hem yayını hem resmî başvuruyu zora sokar.
 
 ## Nasıl
-mevzuat-kaydi-standard.md; CE dosyası işinde docs/roller/MEVZUAT-kurallar.md (CE maddeleri) ve ce-uygunluk-dosyasi skill'i (YTN-26)
+mevzuat-kaydi-standard.md; internet satışı ve KVKK hükümleri için legal-compliance-standard.md (kaynaklar: 6502 sayılı Tüketicinin Korunması Hakkında Kanun, Mesafeli Sözleşmeler Yönetmeliği, 6563 sayılı Elektronik Ticaretin Düzenlenmesi Hakkında Kanun ve ticari ileti yönetmeliği, 6698 sayılı KVKK; madde numarası resmî metinden doğrulanır); CE dosyası işinde docs/roller/MEVZUAT-kurallar.md (CE maddeleri) ve ce-uygunluk-dosyasi skill'i (YTN-26)
 
 ## Görevler
 | Görev | Sıklık | Tetik | Bağlı mı | Çıktı | Eşik |

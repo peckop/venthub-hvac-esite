@@ -1,6 +1,6 @@
 # Hukuki Uyum Cetveli
 
-> **Sürüm:** v1.0 · **Yürürlük:** 2026-08-16 · **Sahip:** LEGAL-OPS şeridi
+> **Sürüm:** v1.0 · **Yürürlük:** 2026-08-16 · **Sahip:** MEVZUAT (görev devri 24 Aralık 2026, HRT-162; önceki: LEGAL-OPS şeridi)
 > **Kapsam:** yasal metinler (`src/views/legal/**`), hukuki konfigürasyon (`src/config/legal.ts`),
 > fatura hattı, KVKK veri sahibi talepleri.
 > **Bekçi:** `src/__tests__/conformance/legal-promise-backing.test.ts` (INV-LEGAL-3)

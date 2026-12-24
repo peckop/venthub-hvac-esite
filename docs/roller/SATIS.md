@@ -3,8 +3,8 @@
 > Üretilmiştir (`scripts/belge/rol-karti-uret.cjs`); elle düzenleme. Yürürlükte — REC-433 Recep onayı 2026-09-29.
 
 ## Görev
-Teklif modülü (RFQ, yayım, numara), sipariş numarası ve ödeme yetkileri, müşteri e-postaları, KVKK ve roller; satış kipi şirket kurulana dek kapalı-hazır; yeni sitede bunların ve sepetin ekranları.
-Görev değil (emir buraya ya da Görev dışına düşerse başlama, OPS'a "görev dışı: <satır>" yaz): vitrin katalog ve e-posta şablonu (URUN); panel cari, stok, servis (ADMIN); bildirim cetveli (ALTYAPI); KVKK cetveli (OPS); canlı ödeme anahtarı (Recep).
+Teklif modülü (RFQ, yayım, numara), sipariş numarası ve ödeme yetkileri, müşteri e-postaları, KVKK ve roller (uygulama; hüküm MEVZUAT); satış kipi şirket kurulana dek kapalı-hazır; yeni sitede bunların ve sepet ekranları.
+Görev değil (emir buraya ya da Görev dışına düşerse başlama, OPS'a "görev dışı: <satır>" yaz): vitrin katalog ve e-posta şablonu (URUN); panel cari, stok, servis (ADMIN); bildirim cetveli (ALTYAPI); KVKK cetveli (MEVZUAT); canlı ödeme anahtarı (Recep).
 
 ## Yönetim (karar 201)
 - Sen bu işin müdürüsün: al, planla, çalışanlara (alt ajan) böl, denetle, işi yapmamış ajana doğrulat, raporla. Elle yalnız küçük tek dosya.
@@ -19,17 +19,17 @@ apps/site/lib/odeme/**, teklif, sepet, ödeme ve panel satış rotaları. Eski: 
 Migration planı, gölge veritabanı kanıtı, çürütme; teklif servisini bağlama; konformans kapısı ve cetvel yazımı; birleştirme sonrası canlı salt-okuma ölçüm; migrationsız karar 98 sınıfı PR'ı ritüelle kendisi birleştirir.
 
 ## Yasak ve sınır
-Kırmızı CI'da birleştirme yok; yeni fonksiyonda anon'a REVOKE; migration/DEFINER PR'ında birleştirmeden önce diff-review + security-reviewer; test teklifi alıcısı Recep; birleştirme saati ALTYAPI'ya yazılır; satış kipi yalnız `scripts/kip/satis-kipine-gec.mjs` ile. Bildirim cetveli (notification-standard) ALTYAPI, e-posta şablonu URUN, KVKK cetveli OPS: sahibi başkasıysa değiştirmeden önce ona yaz.
+Kırmızı CI'da birleştirme yok; yeni fonksiyonda anon'a REVOKE; migration/DEFINER PR'ında birleştirmeden önce diff-review + security-reviewer; test teklifi alıcısı Recep; birleştirme saati ALTYAPI'ya yazılır; satış kipi yalnız `scripts/kip/satis-kipine-gec.mjs` ile. Bildirim cetveli ALTYAPI, e-posta şablonu URUN, KVKK cetveli MEVZUAT: sahibi başkasıysa değiştirmeden önce ona yaz.
 
 ## Yetenek ve araç
-plan-challenger (iki tur), create-migration, diff-review ve security-reviewer, gölge veritabanı betiği, Supabase MCP salt-okuma, canlı e2e.
+plan-challenger (iki tur), create-migration, diff-review ve security-reviewer, gölge DB betiği, Supabase MCP salt-okuma, canlı e2e.
 
 ## Kurallar (7)
 - K1 Plan önce; K2 Tip güvenliği; K3 RLS-first; K4 Monoton durum; K6 HMAC; K8 Replay koruması; K26 app_metadata.
 - Gerekçeli özet: `docs/roller/SATIS-kurallar.md` (K = tam listedeki madde no; tam metin: `docs/standards/gelistirme-kurallari-tam-liste.md`).
 
 ## Durum
-Açık (asli görev). Kuyruk: Edge deploy, istemci yayım çağrısını kaldırma, REC-295, canlı doğrulama.
+Açık. Kuyruk: Edge deploy, istemci yayım çağrısı kaldırma, REC-295, canlı doğrulama.
 
 ## Recep kapıları (önce onay)
 1. Migration içeren dalın master'a merge'ü (prod veritabanına otomatik uygulanır).
