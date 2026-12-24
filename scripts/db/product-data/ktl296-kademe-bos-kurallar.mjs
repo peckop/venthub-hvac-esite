@@ -23,7 +23,35 @@ export const ALANLAR = {
 const SAYISAL = Object.keys(ALANLAR)
 const ETIKETLER = ['etiket_tr', 'etiket_en']
 const bos = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
-const ayniDeger = (x, y) => (bos(x) && bos(y)) || (!bos(x) && !bos(y) && (typeof x === 'string' || typeof y === 'string' ? String(x).trim() === String(y).trim() : degerEsit(x, y)))
+const nesneMi = (x) => x !== null && typeof x === 'object'
+const ayniDeger = (x, y) => (bos(x) && bos(y)) || (!bos(x) && !bos(y) && (nesneMi(x) || nesneMi(y) ? JSON.stringify(x) === JSON.stringify(y) : typeof x === 'string' || typeof y === 'string' ? String(x).trim() === String(y).trim() : degerEsit(x, y)))
+export const EGRI_EN_AZ_NOKTA = 8
+
+/**
+ * Eğri biçimi (karar B; birim: debi m³/h, basınç Pa): en az 8 nokta, her nokta [q, p] sonlu sayı çifti, q kesin artan ve 0..500000, p 0..20000.
+ * Biçim ya da nokta sayısı bozuk eğri yazılmaz (KTL-244 ve OPS-882 emsali: eğri dönüşümünde birim ve nokta sayısı denetimi).
+ */
+export function egriBicimiHatalari(pq) {
+  if (!Array.isArray(pq) || pq.length < EGRI_EN_AZ_NOKTA) return [`eğri en az ${EGRI_EN_AZ_NOKTA} nokta olmalı`]
+  if (!pq.every((n) => Array.isArray(n) && n.length === 2 && Number.isFinite(n[0]) && Number.isFinite(n[1]))) return ['eğri noktaları [q, p] sayı çifti olmalı']
+  const h = []
+  for (let i = 1; i < pq.length; i++) if (!(pq[i][0] > pq[i - 1][0])) { h.push(`q artmıyor (nokta ${i})`); break }
+  if (pq.some((n) => n[0] < 0 || n[0] > 500000)) h.push('debi (m³/h) 0..500000 dışında')
+  if (pq.some((n) => n[1] < 0 || n[1] > 20000)) h.push('basınç (Pa) 0..20000 dışında')
+  return h
+}
+
+/**
+ * Monotonluk kapısı (OPS 899, karar B): hız adı düşükten yükseğe giderken güç ya da debi AZALIYORSA o modelin o kolonu hiç yazılmaz, listelenir.
+ * İstisna: hız adları emiş/egzoz yönü olan modeller (hız sırası şiddet değil yöndür; örnek VRT-12416). `seri`: hız sırasıyla değerler (boş olanlar atlanır).
+ */
+export const YON_ADLARI = ['emiş yönü', 'egzoz yönü']
+export const yonModeliMi = (adlar) => adlar.length > 0 && adlar.every((a) => YON_ADLARI.includes(String(a.tr ?? a).trim().toLowerCase()))
+export function monotonIhlali(seri) {
+  const d = seri.filter((v) => typeof v === 'number' && Number.isFinite(v))
+  for (let i = 1; i < d.length; i++) if (d[i] < d[i - 1]) return { sira: i, onceki: d[i - 1], deger: d[i] }
+  return null
+}
 
 export function degerIhlali(alan, deger) {
   if (ETIKETLER.includes(alan)) return typeof deger === 'string' && deger.trim() !== '' && deger.length <= 80 ? null : `etiket boş ya da 80 karakterden uzun (${JSON.stringify(deger)})`
@@ -66,6 +94,7 @@ export function manifestIhlalleri(m) {
   const satirAnahtar = new Set()
   const modelKademeleri = new Map()
   const satirSayim = {}
+  let egriSatir = 0
   for (const s of m?.satirlar ?? []) {
     const ad = `${s?.sku}.satir.k${s?.kademe_no}`
     if (!SKU.test(String(s?.sku))) h.push(`${ad}: sku biçimi`)
@@ -78,8 +107,14 @@ export function manifestIhlalleri(m) {
     if (s?.etiket_en !== undefined) { const enIh = degerIhlali('etiket_en', s.etiket_en); if (enIh) h.push(`${ad}.etiket_en: ${enIh}`) }
     if (s?.kaynak?.tur !== 'prototip' || bos(s?.kaynak?.ref) || String(s.kaynak.ref).length < 10) h.push(`${ad}: kaynak {tur:'prototip', ref} yazılmamış`)
     let dolu = 0
+    if (s?.egri_pq !== undefined) {
+      const eh = egriBicimiHatalari(s.egri_pq)
+      if (eh.length) h.push(`${ad}.egri_pq: ${eh.join('; ')}`)
+      egriSatir++
+      if (s.egri_kaynak !== undefined && (!nesneMi(s.egri_kaynak) || bos(JSON.stringify(s.egri_kaynak)))) h.push(`${ad}.egri_kaynak: nesne olmalı`)
+    }
     for (const a of Object.keys(s ?? {})) {
-      if (['sku', 'kademe_no', 'etiket_tr', 'etiket_en', 'kaynak'].includes(a)) continue
+      if (['sku', 'kademe_no', 'etiket_tr', 'etiket_en', 'kaynak', 'egri_pq', 'egri_kaynak'].includes(a)) continue
       const ih = SAYISAL.includes(a) ? degerIhlali(a, s[a]) : 'yeni satırda yalnız ölçü kolonu olabilir'
       if (ih) h.push(`${ad}.${a}: ${ih}`)
       else dolu++
@@ -87,10 +122,35 @@ export function manifestIhlalleri(m) {
     }
     if (!dolu) h.push(`${ad}: hiç ölçü değeri yok (boş satır yazılmaz)`)
   }
+  // Hız i = kademe i: yeni satırlar + aynı modelin doldurulan (var olan) satırları birlikte 1..n sıralı olmalı (eğri satırı kademe 1'de kalan modellerde yeni satırlar 2'den başlar).
   for (const [sku, no] of modelKademeleri) {
-    const sirali = [...no].sort((x, y) => x - y)
-    if (sirali.some((n, i) => n !== i + 1)) h.push(`${sku}: yeni satırların kademe_no'su 1..n sıralı olmalı (hız i = kademe i)`)
+    const dolduru = (m?.doldur ?? []).filter((d) => d?.sku === sku).map((d) => d.kademe_no)
+    const sirali = [...no, ...dolduru.filter((n) => !no.includes(n))].sort((x, y) => x - y)
+    if (sirali.some((n, i) => n !== i + 1)) h.push(`${sku}: kademe_no'lar (yeni + doldurulan) 1..n sıralı olmalı (hız i = kademe i)`)
   }
+  /* (2b) eğri taşıma: tek canlı eğri hangi hızın eğrisiyse o hızın satırına; kimden satırı yalnız eğrisini bırakır */
+  const tasiAnahtar = new Set()
+  let egriKimden = 0
+  for (const t of m?.egriTasi ?? []) {
+    const ad = `${t?.sku}.egriTasi.k${t?.kimden}>k${t?.kime}`
+    if (tasiAnahtar.has(t?.sku)) h.push(`${ad}: modelde iki taşıma`)
+    tasiAnahtar.add(t?.sku)
+    const hedef = (m?.satirlar ?? []).find((s) => s?.sku === t?.sku && s?.kademe_no === t?.kime)
+    if (!hedef) h.push(`${ad}: kime satırı yeni satırlarda yok`)
+    else if (!Array.isArray(hedef.egri_pq) || !nesneMi(hedef.egri_kaynak)) h.push(`${ad}: kime satırında egri_pq ve egri_kaynak (eski eğri kaynağı) olmalı`)
+    if (!(t?.kimden >= 1) || t.kimden === t.kime) h.push(`${ad}: kimden/kime geçersiz`)
+    if (!(m?.doldur ?? []).some((d) => d?.sku === t?.sku && d?.kademe_no === t?.kimden)) h.push(`${ad}: kimden satırı doldurulan satırlarda yok (eğri gidince satır etiket ve değer alır)`)
+    if (!nesneMi(t?.kaynak) || t?.kaynak?.tur !== 'prototip') h.push(`${ad}: kimden satırının yeni kaynağı {tur:'prototip', ref} olmalı`)
+    if (t?.yeni_egri_pq !== undefined) {
+      const eh = egriBicimiHatalari(t.yeni_egri_pq)
+      if (eh.length) h.push(`${ad}.yeni_egri_pq: ${eh.join('; ')}`)
+      egriKimden++
+    }
+  }
+  if (egriKimden !== (bk?.egri_kimden ?? 0)) h.push(`kimden satırına yeni eğri sayısı ${egriKimden}, onaylı ${bk?.egri_kimden ?? 0}`)
+  for (const s of m?.satirlar ?? []) if (nesneMi(s?.egri_kaynak) && !(m?.egriTasi ?? []).some((t) => t.sku === s.sku && t.kime === s.kademe_no)) h.push(`${s.sku}.satir.k${s.kademe_no}: egri_kaynak var ama taşıma kaydı yok`)
+  if (egriSatir !== (bk?.egri_satir ?? 0)) h.push(`eğrili yeni satır sayısı ${egriSatir}, onaylı ${bk?.egri_satir ?? 0}`)
+  if ((m?.egriTasi ?? []).length !== (bk?.egri_tasi ?? 0)) h.push(`eğri taşıma sayısı ${(m?.egriTasi ?? []).length}, onaylı ${bk?.egri_tasi ?? 0}`)
   if ((m?.satirlar ?? []).length !== (bk?.satir ?? 0)) h.push(`yeni satır sayısı ${(m?.satirlar ?? []).length}, onaylı ${bk?.satir ?? 0}`)
   if (modelKademeleri.size !== (bk?.satir_model ?? 0)) h.push(`yeni satırlı model sayısı ${modelKademeleri.size}, onaylı ${bk?.satir_model ?? 0}`)
   for (const [alan, n] of Object.entries(bk?.satir_alanlari ?? {})) if ((satirSayim[alan] ?? 0) !== n) h.push(`yeni satır ${alan}: ${satirSayim[alan] ?? 0} değer, onaylı sayım ${n}`)
@@ -137,7 +197,7 @@ export function hucreGeriAl(satir, hucre) {
   return { durum: 'geri' }
 }
 
-const satirDegerleri = (s) => [...SAYISAL, ...ETIKETLER].filter((a) => s[a] !== undefined)
+const satirDegerleri = (s) => [...SAYISAL, ...ETIKETLER, 'egri_pq'].filter((a) => s[a] !== undefined)
 
 /**
  * Yeni satır kararı (adlı, satırsız model). `canli`: modelin canlı kademe satırları. Aynı kademe_no'da satır YOKSA 'eklenecek'; VARSA ve manifestle birebir aynıysa 'zaten-yeni'
@@ -175,6 +235,30 @@ export function doldurKarari(satir, d) {
   return { durum: yazilacak.length ? 'yazilacak' : 'zaten-yeni', yazilacak }
 }
 
+/**
+ * Eğri taşıma kararı (tek canlı eğri hangi hızın eğrisiyse o hızın satırına). `kimden`: canlı satır; `t`: manifestteki taşıma; `kimeSatiri`: manifestteki yeni satır (egri_pq + egri_kaynak).
+ * 'tasinacak': kimden satırında eğri manifestteki eğriyle ve kaynağıyla aynı (yazımdan önce); 'zaten-tasindi': kimden'de eğri yok ve kaynağı yeni kaynak (yarım kalmış yazımı yeniden koşmak güvenli);
+ * 'egri-degisti': başka bir durum (eğri sonradan değişmiş, ezilmez: yazım DURUR). Eğrinin eşlik alanları (egri_pw, basinc_turu, kalite) boş olmalıdır: dolu olanı taşımayız.
+ */
+export function egriTasiKarari(kimden, t, kimeSatiri) {
+  if (!kimden) return { durum: 'egri-degisti', neden: 'kimden satırı yok' }
+  if (!bos(kimden.egri_pw) || !bos(kimden.basinc_turu) || !bos(kimden.kalite)) return { durum: 'egri-degisti', neden: 'eğrinin eşlik alanları dolu (egri_pw/basinc_turu/kalite)' }
+  if (ayniDeger(kimden.kaynak, t.kaynak) && (t.yeni_egri_pq ? ayniDeger(kimden.egri_pq, t.yeni_egri_pq) : bos(kimden.egri_pq))) return { durum: 'zaten-tasindi' }
+  if (!ayniDeger(kimden.egri_pq, kimeSatiri.egri_pq)) return { durum: 'egri-degisti', neden: 'canlı eğri manifestteki eğriyle aynı değil' }
+  if (!ayniDeger(kimden.kaynak, kimeSatiri.egri_kaynak)) return { durum: 'egri-degisti', neden: 'canlı eğri kaynağı manifestteki eski kaynakla aynı değil' }
+  return { durum: 'tasinacak' }
+}
+
+/**
+ * Geri alma: kime satırında eğri yedekteki (eski) eğriyle aynıysa ve kimden satırı yazdığımız hâlde duruyorsa (eğri boş ya da manifestin yeni_egri_pq'su) eğri ve kaynak eski yerine döner;
+ * sonradan değişene dokunulmaz.
+ */
+export function egriTasiGeriAl(kimden, kime, yedek, t) {
+  if (!kimden || !kime) return { durum: 'atla' }
+  const kimdenYazdigimiz = t?.yeni_egri_pq ? ayniDeger(kimden.egri_pq, t.yeni_egri_pq) : bos(kimden.egri_pq)
+  return kimdenYazdigimiz && ayniDeger(kime.egri_pq, yedek.egri_pq) ? { durum: 'geri' } : { durum: 'atla' }
+}
+
 /** Geri alma: yazılan alan yerindeyse boşalır. */
 export function doldurGeriAl(satir, d) {
   return Object.keys(d.alanlar).filter((a) => satir && !bos(satir[a]) && ayniDeger(satir[a], d.alanlar[a]))
@@ -204,14 +288,15 @@ export function dilimDenetle(rapor, { toplam, ekle, guncelle }, izinli) {
   return h
 }
 
-const IZLENEN = [...SAYISAL, 'ses_lp_dba', 'etiket_tr', 'etiket_en', 'durum']
+const IZLENEN = [...SAYISAL, 'ses_lp_dba', 'etiket_tr', 'etiket_en', 'durum', 'egri_pq', 'kaynak']
 export const anahtarOf = (r) => `${r.model_id}|${r.kademe_no}`
 
 /**
  * Yazım sonrası denetim: yazımdan ÖNCEKİ her satır duruyor (silinen yok); izlenen kolonlardaki her değişiklik manifestin hedeflediği hücrelerden biri;
  * sayı = önceki + eklenen. `once`/`sonra`: Map(model_id|kademe_no → satır). `hedefHucreler`: Set('model_id|kademe_no|kolon'). `eklenenAnahtarlar`: Set('model_id|kademe_no').
+ * `tasinanlar`: [{ kimden: 'model_id|kademe_no', kime: 'model_id|kademe_no' }]: eğri kimden'de önceki değeriyle bulunmuyor, kime'de AYNEN (ezilmeden, kayıpsız) duruyor.
  */
-export function sonDenetim(once, sonra, hedefHucreler, eklenenAnahtarlar) {
+export function sonDenetim(once, sonra, hedefHucreler, eklenenAnahtarlar, tasinanlar = []) {
   const h = []
   for (const [k, e] of once) {
     const y = sonra.get(k)
@@ -219,6 +304,11 @@ export function sonDenetim(once, sonra, hedefHucreler, eklenenAnahtarlar) {
     for (const a of IZLENEN) {
       if (!ayniDeger(e[a], y[a]) && !hedefHucreler.has(`${k}|${a}`)) h.push(`${k}.${a}: hedef dışı değişiklik (${JSON.stringify(e[a] ?? null)} → ${JSON.stringify(y[a] ?? null)})`)
     }
+  }
+  for (const t of tasinanlar) {
+    const e = once.get(t.kimden)?.egri_pq
+    if (!ayniDeger(sonra.get(t.kime)?.egri_pq, e)) h.push(`${t.kime}: taşınan eğri ${t.kimden} satırındaki eğriyle aynı değil (eğri kaybı ya da ezilme)`)
+    if (!bos(sonra.get(t.kimden)?.egri_pq)) h.push(`${t.kimden}: eğri taşındıktan sonra satırda kaldı`)
   }
   for (const k of sonra.keys()) if (!once.has(k) && !eklenenAnahtarlar.has(k)) h.push(`${k}: beklenmeyen yeni satır`)
   for (const k of eklenenAnahtarlar) if (!sonra.has(k)) h.push(`${k}: eklenmesi beklenen satır yok`)

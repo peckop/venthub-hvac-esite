@@ -4,23 +4,27 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
-  ALANLAR, dilimDenetle, dilimle, doldurGeriAl, doldurKarari, hucreGeriAl, hucreKarari, manifestIhlalleri, satirGeriAl, satirKarari, sonDenetim,
+  ALANLAR, dilimDenetle, dilimle, doldurGeriAl, doldurKarari, egriBicimiHatalari, egriTasiGeriAl, egriTasiKarari, hucreGeriAl, hucreKarari, manifestIhlalleri, monotonIhlali, satirGeriAl, satirKarari, sonDenetim, yonModeliMi,
 } from '../ktl296-kademe-bos-kurallar.mjs'
 import { argumanlar, birimKur, manifestOzeti, yazimOnayi } from '../ktl296-kademe-bos-yaz.mjs'
 import { klasordenOku, onayliDuzeltmeIhlalleri } from '../onayli-duzeltme-kapisi.mjs'
 
 const ALAN_ADLARI = ['guc_w', 'akim_a', 'devir_dk', 'debi_m3h', 'basinc_pa'] as const
 type Hucre = { sku: string; kademe_no: number; alan: string; deger: number; kaynak: string; alinti: string }
-type Satir = { sku: string; kademe_no: number; etiket_tr: string; etiket_en?: string; kaynak: { tur: string; ref: string }; guc_w?: number; akim_a?: number; devir_dk?: number; debi_m3h?: number; basinc_pa?: number }
+type Egri = number[][]
+type Satir = { sku: string; kademe_no: number; etiket_tr: string; etiket_en?: string; kaynak: { tur: string; ref: string }; guc_w?: number; akim_a?: number; devir_dk?: number; debi_m3h?: number; basinc_pa?: number; egri_pq?: Egri; egri_kaynak?: Record<string, unknown> }
 type Doldur = { sku: string; kademe_no: number; kaynak: string; alanlar: Record<string, string | number> }
+type Tasi = { sku: string; kimden: number; kime: number; yeni_egri_pq?: Egri; kaynak: { tur: string; ref: string } }
 type Manifest = {
   kiraci: string
-  beklenen: { alanlar: Record<string, number>; model: number; satir: number; satir_model: number; satir_alanlari: Record<string, number>; doldur: number; doldur_alanlari: Record<string, number> }
+  beklenen: { alanlar: Record<string, number>; model: number; satir: number; satir_model: number; satir_alanlari: Record<string, number>; doldur: number; doldur_alanlari: Record<string, number>; egri_satir: number; egri_tasi: number; egri_kimden: number; egri_model: number }
   kaynak_dosyalar: { yol: string; sha256: string }[]
   hucreler: Hucre[]
   satirlar: Satir[]
   doldur: Doldur[]
+  egriTasi: Tasi[]
 }
+const EGRI_OK: Egri = Array.from({ length: 10 }, (_, i) => [i * 10, 100 - i * 9])
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const MANIFEST_YOLU = join(BURASI, '..', 'ktl296-kademe-bos-manifest.json')
 const manifest = (): Manifest => JSON.parse(readFileSync(MANIFEST_YOLU, 'utf8'))
@@ -41,7 +45,7 @@ describe('KTL-296 kademe tablosu paketi (adlı modeller)', () => {
     const m = manifest()
     for (const h of m.hucreler) expect(Object.keys(ALANLAR)).toContain(h.alan)
     expect(m.hucreler.some((h) => h.alan === 'ses_lp_dba')).toBe(false)
-    for (const s of m.satirlar) expect(Object.keys(s).filter((k) => !['sku', 'kademe_no', 'etiket_tr', 'etiket_en', 'kaynak', ...Object.keys(ALANLAR)].includes(k))).toEqual([])
+    for (const s of m.satirlar) expect(Object.keys(s).filter((k) => !['sku', 'kademe_no', 'etiket_tr', 'etiket_en', 'kaynak', 'egri_pq', 'egri_kaynak', ...Object.keys(ALANLAR)].includes(k))).toEqual([])
     for (const d of m.doldur) expect(Object.keys(d.alanlar).filter((k) => !['etiket_tr', 'etiket_en', ...Object.keys(ALANLAR)].includes(k))).toEqual([])
     const hucreModel = new Set(m.hucreler.map((h) => h.sku))
     expect(m.satirlar.filter((s) => hucreModel.has(s.sku))).toEqual([])
@@ -56,7 +60,11 @@ describe('KTL-296 kademe tablosu paketi (adlı modeller)', () => {
     const m = manifest()
     const por = new Map<string, number[]>()
     for (const s of m.satirlar) { expect(s.etiket_tr.length).toBeGreaterThan(0); por.set(s.sku, [...(por.get(s.sku) ?? []), s.kademe_no]) }
-    for (const no of por.values()) expect([...no].sort((a, b) => a - b)).toEqual(no.map((_, i) => i + 1))
+    // yeni satırlar + aynı modelin doldurulan (var olan) satırları birlikte 1..n (eğri satırı kademe 1'de var olan modellerde yeni satırlar 2'den başlar)
+    for (const [sku, no] of por) {
+      const var_olan = m.doldur.filter((d) => d.sku === sku).map((d) => d.kademe_no).filter((n) => !no.includes(n))
+      expect([...no, ...var_olan].sort((a, b) => a - b)).toEqual([...no, ...var_olan].map((_, i) => i + 1))
+    }
     expect(m.satirlar.some((s) => /^\d+\. hız$/.test(s.etiket_tr))).toBe(false)
     expect(m.satirlar.some((s) => s.etiket_tr === 'Fan eğrisi')).toBe(false)
   })
@@ -156,6 +164,105 @@ describe('KTL-296 kademe tablosu paketi (adlı modeller)', () => {
       ...m.doldur.flatMap((d) => ALAN_ADLARI.flatMap((a) => { const v = d.alanlar[a]; return typeof v === 'number' ? [{ sku: d.sku, alan: a, eski: null, deger: v }] : [] })),
     ]
     expect(onayliDuzeltmeIhlalleri(klasordenOku(), hedefler)).toEqual([])
+  })
+  it('karar B eğri: yazılan her eğri biçim, nokta sayısı ve birim denetiminden geçer (≥8 nokta, debi artan, m³/h ve Pa sınırları)', () => {
+    const m = manifest()
+    const eğriler = [...m.satirlar.flatMap((s) => (s.egri_pq ? [[`${s.sku}#${s.kademe_no}`, s.egri_pq] as const] : [])), ...m.egriTasi.flatMap((t) => (t.yeni_egri_pq ? [[`${t.sku}#${t.kimden}`, t.yeni_egri_pq] as const] : []))]
+    expect(eğriler.length).toBe(m.beklenen.egri_satir + m.beklenen.egri_kimden)
+    for (const [ad, pq] of eğriler) expect({ ad, hata: egriBicimiHatalari(pq) }).toEqual({ ad, hata: [] })
+    expect(egriBicimiHatalari(EGRI_OK)).toEqual([])
+    expect(egriBicimiHatalari(EGRI_OK.slice(0, 7)).join(' ')).toContain('en az 8 nokta')
+    expect(egriBicimiHatalari([...EGRI_OK.slice(0, 8), [20, 5]]).join(' ')).toContain('q artmıyor')
+    expect(egriBicimiHatalari(EGRI_OK.map(([q, p]) => [q, p * 1000])).join(' ')).toContain('basınç (Pa)')
+    expect(egriBicimiHatalari(EGRI_OK.map(([q, p]) => [q * 100000, p])).join(' ')).toContain('debi (m³/h)')
+    expect(egriBicimiHatalari([...EGRI_OK.slice(0, 7), [70, Number.NaN]]).join(' ')).toContain('sayı çifti')
+  })
+  it('karar B taşıma: canlıdaki tek eğri kendi hızının satırına AYNEN taşınır, eski kaynağı kimden satırının dışında kime satırında kalır, kime yeni satırdır', () => {
+    const m = manifest()
+    expect(m.egriTasi).toHaveLength(m.beklenen.egri_tasi)
+    for (const t of m.egriTasi) {
+      const kime = m.satirlar.find((s) => s.sku === t.sku && s.kademe_no === t.kime)
+      expect(kime?.egri_pq, `${t.sku} kime eğrisi`).toBeDefined()
+      expect(kime?.egri_kaynak, `${t.sku} eski eğri kaynağı`).toBeDefined()
+      expect(t.kimden).toBe(1)
+      expect(t.kime).toBeGreaterThan(1)
+      expect(m.doldur.some((d) => d.sku === t.sku && d.kademe_no === t.kimden)).toBe(true)
+      // kimden satırına konan yeni eğri (hız 1'in kendi eğrisi) taşınan eğriyle aynı olamaz: ezilme yok
+      if (t.yeni_egri_pq) expect(JSON.stringify(t.yeni_egri_pq)).not.toBe(JSON.stringify(kime?.egri_pq))
+    }
+    // eğri satırı kademe 1'de kalan modelde (taşıma yok) hiçbir yeni satır egri_kaynak taşımaz
+    const tasiyan = new Set(m.egriTasi.map((t) => t.sku))
+    for (const s of m.satirlar) if (s.egri_kaynak) expect(tasiyan.has(s.sku)).toBe(true)
+    // eğri taşıma sayımları manifestte bozulursa ihlal
+    expect(manifestIhlalleri({ ...m, egriTasi: m.egriTasi.slice(1) }).join(' ')).toContain('eğri taşıma sayısı')
+    expect(manifestIhlalleri({ ...m, satirlar: m.satirlar.map((s) => (s.egri_kaynak ? { ...s, egri_kaynak: undefined } : s)) }).join(' ')).toContain('egri_pq ve egri_kaynak')
+    const t0 = m.egriTasi[0]
+    expect(manifestIhlalleri({ ...m, egriTasi: [{ ...t0, kime: t0.kimden }, ...m.egriTasi.slice(1)] }).join(' ')).toContain('kimden/kime geçersiz')
+  })
+  it('eğri taşıma kararı: canlı eğri ve kaynağı manifestteki gibiyse taşınır, yarım kalmış yazım zaten-tasindi, sonradan değişen eğri durdurur', () => {
+    const kime = { egri_pq: EGRI_OK, egri_kaynak: { tur: 'kitapcik_grafik', ref: 'eski' } }
+    const t = { kimden: 1, kime: 2, kaynak: { tur: 'prototip', ref: 'yeni' } }
+    const canli = { egri_pq: EGRI_OK, egri_pw: null, basinc_turu: null, kalite: null, kaynak: { tur: 'kitapcik_grafik', ref: 'eski' } }
+    expect(egriTasiKarari(canli, t, kime).durum).toBe('tasinacak')
+    expect(egriTasiKarari({ ...canli, egri_pq: null, kaynak: t.kaynak }, t, kime).durum).toBe('zaten-tasindi')
+    expect(egriTasiKarari({ ...canli, egri_pq: EGRI_OK.map(([q, p]) => [q, p + 1]) }, t, kime).durum).toBe('egri-degisti')
+    expect(egriTasiKarari({ ...canli, kaynak: { tur: 'kitapcik_grafik', ref: 'başka' } }, t, kime).durum).toBe('egri-degisti')
+    expect(egriTasiKarari({ ...canli, egri_pw: [[1, 2]] }, t, kime).durum).toBe('egri-degisti')
+    expect(egriTasiKarari(undefined, t, kime).durum).toBe('egri-degisti')
+    // kimden satırına yeni eğri konduysa yarım kalmış yazım yeni eğriyle tanınır
+    const tY = { ...t, yeni_egri_pq: EGRI_OK.map(([q, p]) => [q, p / 2]) }
+    expect(egriTasiKarari({ ...canli, egri_pq: tY.yeni_egri_pq, kaynak: t.kaynak }, tY, kime).durum).toBe('zaten-tasindi')
+  })
+  it('eğri taşıma geri alması: eğri yalnız yazdığımız hâldeyse eski yerine döner, sonradan değişene dokunulmaz', () => {
+    const yedek = { egri_pq: EGRI_OK }
+    expect(egriTasiGeriAl({ egri_pq: null }, { egri_pq: EGRI_OK }, yedek, {}).durum).toBe('geri')
+    expect(egriTasiGeriAl({ egri_pq: [[0, 1]] }, { egri_pq: EGRI_OK }, yedek, {}).durum).toBe('atla')
+    expect(egriTasiGeriAl({ egri_pq: null }, { egri_pq: [[0, 1]] }, yedek, {}).durum).toBe('atla')
+    expect(egriTasiGeriAl({ egri_pq: [[9, 9]] }, { egri_pq: EGRI_OK }, yedek, { yeni_egri_pq: [[9, 9]] }).durum).toBe('geri')
+    expect(egriTasiGeriAl(undefined, { egri_pq: EGRI_OK }, yedek, {}).durum).toBe('atla')
+  })
+  it('son denetim eğri taşımayı ölçer: eğri kime satırında aynen durmalı, kimden satırında kalmamalı; kayıp ya da ezilme yakalanır', () => {
+    const once = new Map<string, Record<string, unknown>>([['m|1', { model_id: 'm', kademe_no: 1, egri_pq: EGRI_OK, kaynak: { ref: 'eski' }, durum: 'yayinda' }]])
+    const hedefH = new Set(['m|1|etiket_tr', 'm|1|egri_pq', 'm|1|kaynak'])
+    const yeni = new Set(['m|2'])
+    const tasi = [{ kimden: 'm|1', kime: 'm|2' }]
+    const iyi = new Map<string, Record<string, unknown>>([
+      ['m|1', { model_id: 'm', kademe_no: 1, egri_pq: null, etiket_tr: 'düşük hız', kaynak: { ref: 'yeni' }, durum: 'yayinda' }],
+      ['m|2', { model_id: 'm', kademe_no: 2, egri_pq: EGRI_OK, durum: 'yayinda' }],
+    ])
+    expect(sonDenetim(once, iyi, hedefH, yeni, tasi)).toEqual([])
+    const kayip = new Map(iyi)
+    kayip.set('m|2', { model_id: 'm', kademe_no: 2, egri_pq: null, durum: 'yayinda' })
+    expect(sonDenetim(once, kayip, hedefH, yeni, tasi).join(' ')).toContain('eğri kaybı')
+    const kaldi = new Map(iyi)
+    kaldi.set('m|1', { model_id: 'm', kademe_no: 1, egri_pq: EGRI_OK, etiket_tr: 'düşük hız', kaynak: { ref: 'yeni' }, durum: 'yayinda' })
+    expect(sonDenetim(once, kaldi, hedefH, yeni, tasi).join(' ')).toContain('satırda kaldı')
+    // izlenmeyen taşıma: hedef dışı eğri değişikliği yakalanır
+    expect(sonDenetim(once, iyi, new Set(['m|1|etiket_tr']), yeni, tasi).join(' ')).toContain('hedef dışı değişiklik')
+  })
+  it('monotonluk kapısı: hız artarken güç ya da debi azalırsa yakalanır; yön adlı (emiş/egzoz) modeller istisna; VRT-45639/45640 güç yazılmaz', () => {
+    expect(monotonIhlali([1100, 180])).toEqual({ sira: 1, onceki: 1100, deger: 180 })
+    expect(monotonIhlali([180, 1100])).toBeNull()
+    expect(monotonIhlali([100, 100, 120])).toBeNull()
+    expect(monotonIhlali([10, null, 5].map((x) => x as number))).toEqual({ sira: 1, onceki: 10, deger: 5 })
+    expect(yonModeliMi([{ tr: 'emiş yönü' }, { tr: 'egzoz yönü' }])).toBe(true)
+    expect(yonModeliMi([{ tr: 'düşük hız' }, { tr: 'yüksek hız' }])).toBe(false)
+    const m = manifest()
+    for (const sku of ['VRT-45639', 'VRT-45640']) {
+      const satirlar = m.satirlar.filter((s) => s.sku === sku)
+      expect(satirlar.length).toBeGreaterThan(0)
+      for (const s of satirlar) expect(s.guc_w, `${sku}#${s.kademe_no} güç`).toBeUndefined()
+      expect(satirlar.some((s) => s.debi_m3h !== undefined)).toBe(true)
+    }
+    // pakete giren hiçbir model hız artarken güç ya da debi düşürmez (yön adlı modeller hariç: hız adı manifestte etiket olarak durur)
+    const por = new Map<string, Satir[]>()
+    for (const s of m.satirlar) por.set(s.sku, [...(por.get(s.sku) ?? []), s])
+    for (const [sku, rows] of por) {
+      if (yonModeliMi(rows.map((r) => ({ tr: r.etiket_tr })))) continue
+      const sirali = [...rows].sort((a, b) => a.kademe_no - b.kademe_no)
+      expect({ sku, guc: monotonIhlali(sirali.map((r) => r.guc_w ?? Number.NaN)) }).toEqual({ sku, guc: null })
+      expect({ sku, debi: monotonIhlali(sirali.map((r) => r.debi_m3h ?? Number.NaN)) }).toEqual({ sku, debi: null })
+    }
   })
   it('yazım kapısı: kuru koşu onay istemez; yazım bayrağı özet ve onay ister', () => {
     expect(() => yazimOnayi(argumanlar(['--cikti', 'x']))).not.toThrow()
