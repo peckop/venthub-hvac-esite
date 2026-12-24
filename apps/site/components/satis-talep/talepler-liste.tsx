@@ -144,6 +144,7 @@ export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0
       suzgecSutunlari={['durum', 'kaynak', 'tur']}
       suzgecTercihi={{ sutun: 'durum', anahtar: 'vh-talep-durum' }}
       aramaMetni={aramaMetni}
+      aramaAdreste={false}
       aramaVurgusu={false}
       bos={M('talep.suzgec-bos')}
       bosSuzgec={M('talep.suzgec-bos')}

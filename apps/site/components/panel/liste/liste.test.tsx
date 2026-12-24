@@ -15,9 +15,9 @@ vi.mock('next/navigation', () => ({
 /** Yeni anahtarlar (liste.*) site-ek'e girene kadar testte sabit; öteki metinler gerçek sözlükten. */
 const metin = {
   ...(sozluk('tr') as Record<string, string>),
-  'liste.excel': 'Excel indir', 'liste.excel-secili': 'Excel (seçili)', 'liste.ozet-tablo': 'Özet tablo', 'liste.ozet-satir': 'Satır', 'liste.ozet-sutun': 'Sütun',
+  'liste.excel': 'Excel indir', 'liste.excel-secili': 'Excel (seçili)', 'liste.ozet-tablo': 'Özet tablo', 'ia.hl-satir': 'Satır', 'liste.ozet-sutun': 'Sütun',
   'liste.ozet-n': 'Kayıt sayısı', 'liste.bos-deger': 'Boş', 'liste.ozet-yok': 'Özet yok', 'liste.yukleniyor': 'Liste yükleniyor…', 'liste.okunamadi': 'Liste okunamadı.',
-  'liste.yetkisiz': 'Bu listeyi görme yetkiniz yok.', 'liste.toplu-kismen': 'Başarılı {ok}, hatalı {hata}.', 'liste.toplu-hata': 'İşlem tamamlanamadı.',
+  'liste.yetkisiz': 'Bu listeyi görme yetkiniz yok.', 'liste.toplu-kismen': 'Başarılı {ok}, hatalı {hata}.', 'tk.h-hedef': 'İşlem tamamlanamadı.',
 }
 
 interface Satir {
@@ -80,6 +80,17 @@ describe('istemci kipi', () => {
     render(<IstemciListe {...ortak} kayitlar={uret(10)} sorgu="lk-s-tur=Klima&lk-o=ad:azalan" />)
     const hucreler = within(screen.getByRole('table')).getAllByText(/^Kayıt \d+$/).map((h) => h.textContent)
     expect(hucreler).toEqual(['Kayıt 009', 'Kayıt 007', 'Kayıt 005', 'Kayıt 003', 'Kayıt 001'])
+  })
+
+  it('aramaAdreste=false: arama metni adrese yazılmaz ve başlangıç sorgusundaki lk-q yok sayılır (kişisel veri URL\'e sızmaz)', async () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} sorgu="lk-q=gizli" aramaAdreste={false} />)
+    expect(screen.getByText('Kayıt 000')).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Kayıt 001' } })
+    await waitFor(() => expect(screen.queryByText('Kayıt 003')).toBeNull())
+    expect(window.location.search).toContain('lk-s-tur=Klima')
+    expect(window.location.search).not.toContain('lk-q')
+    expect(window.location.search).not.toContain('001')
   })
 
   it('başlığa basınca sıralar ve adrese yazar', () => {

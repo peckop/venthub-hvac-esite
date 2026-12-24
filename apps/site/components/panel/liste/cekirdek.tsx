@@ -130,7 +130,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       const hata = sonuclu === undefined ? 0 : sonuclu.hatali.length
       setBildirim(hata === 0 ? null : metinDoldur(M('liste.toplu-kismen'), { ok: sonuclu?.basarili.length ?? 0, hata }))
     } catch {
-      setBildirim(M('liste.toplu-hata'))
+      setBildirim(M('tk.h-hedef'))
     }
   }
 

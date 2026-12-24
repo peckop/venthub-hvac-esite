@@ -7,9 +7,10 @@
 /** Kalıbın kendi kullandığı tek tek anahtarlar. */
 export const LISTE_ANAHTARLARI = [
   // kalıba özgü (site-ek)
-  'liste.excel', 'liste.excel-secili', 'liste.ozet-tablo', 'liste.ozet-satir', 'liste.ozet-sutun', 'liste.ozet-n', 'liste.bos-deger',
-  'liste.ozet-yok', 'liste.yukleniyor', 'liste.okunamadi', 'liste.yetkisiz', 'liste.toplu-kismen', 'liste.toplu-hata',
+  'liste.excel', 'liste.excel-secili', 'liste.ozet-tablo', 'liste.ozet-sutun', 'liste.ozet-n', 'liste.bos-deger',
+  'liste.ozet-yok', 'liste.yukleniyor', 'liste.okunamadi', 'liste.yetkisiz', 'liste.toplu-kismen',
   // mevcut anahtarların yeniden kullanımı
+  'ia.hl-satir', 'tk.h-hedef',
   'ds.tablo', 't.liste', 't.kart', 't.gorunum', 't.grupla', 't.gruplama-yok', 'ds.bk-k-olcu', 'ds.belge-indir', 'kh.csv', 'dt.disa-aktar',
   'tx.tekrar', 'lk.suzgec', 'isv.s-hepsi', 'ms.p-kayit-n', 't.ara-2', 'bl.suzgec-temizle',
   // DS bileşenlerinin kendi anahtarları (Pagination, RecordPeek, Panel)

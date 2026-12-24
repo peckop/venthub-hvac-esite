@@ -28,6 +28,8 @@ export interface IstemciListeProps<T> extends ListeOrtak<T> {
   suzgecTercihi?: { sutun: string; anahtar: string }
   eslesir?: EslesmeFonksiyonu
   aramaMetni?: (kayit: T) => string
+  /** Arama metni adrese yazılır mı (varsayılan evet). Kişisel veri içeren listelerde false: arama yalnız bellekte kalır (URL'e sızmaz). */
+  aramaAdreste?: boolean
 }
 
 const sabitAbone = (): (() => void) => () => undefined
@@ -35,7 +37,10 @@ const sabitAbone = (): (() => void) => () => undefined
 export function IstemciListe<T>(p: IstemciListeProps<T>) {
   const { kayitlar, sutunlar, kimlik, metin, dil, kapat = {}, suzgecTercihi } = p
   const M = (k: string): string => metin[k] ?? ''
-  const [durumHam, setDurum] = useState<ListeDurumu>(() => adresiOku(p.sorgu ?? ''))
+  const [durumHam, setDurum] = useState<ListeDurumu>(() => {
+    const ilk = adresiOku(p.sorgu ?? '')
+    return p.aramaAdreste === false ? { ...ilk, arama: '' } : ilk
+  })
   useEffect(() => {
     const f = (): void => setDurum(adresiOku(window.location.search))
     window.addEventListener('popstate', f)
@@ -74,7 +79,7 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
     }
     setDurum(yeni)
     try {
-      const qs = adresiYaz(window.location.search, yeni)
+      const qs = adresiYaz(window.location.search, p.aramaAdreste === false ? { ...yeni, arama: '' } : yeni)
       window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs === '' ? '' : `?${qs}`}${window.location.hash}`)
     } catch {
       // Adres yazılamıyorsa durum yalnız bellekte kalır.
@@ -148,7 +153,7 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
       const oz = durum.ozet
       ekBloklar.push({
         id: '__satir',
-        baslik: M('liste.ozet-satir'),
+        baslik: M('ia.hl-satir'),
         ogeler: adaylar.map((id) => ({ ad: adAl(id), secili: oz.satir === id, onClick: () => onDurum({ ...durum, ozet: { ...oz, satir: id, sutun: oz.sutun === id ? null : oz.sutun } }) })),
       })
       ekBloklar.push({
