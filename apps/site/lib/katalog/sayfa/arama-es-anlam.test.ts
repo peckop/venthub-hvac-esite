@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
-import { aramaOneriEslesmeleri, aramaYap, esAnlamEslesmeleri, type AramaYukleyicileri } from './arama'
+import { aramaOneriEslesmeleri, aramaYap, esAnlamEslesmeleri, sozlestir, type AramaYukleyicileri } from './arama'
 import esAnlam from './arama-es-anlam.json'
 
 /**
@@ -40,11 +40,11 @@ function yukleyiciler(): AramaYukleyicileri {
 
 describe('eş anlamlı sözlük (URN-371)', () => {
   it('eşleşme: sözcük sorguya tam eşit ya da sorgu sözcük + boşlukla başlar; başka yerde geçmesi eşleşme değil', () => {
-    expect(esAnlamEslesmeleri('kanal fani', 'tr').length).toBeGreaterThan(0)
-    expect(esAnlamEslesmeleri('kanal fani 200', 'tr').length).toBeGreaterThan(0)
-    expect(esAnlamEslesmeleri('sessiz kanal fani x', 'tr').length).toBeGreaterThan(0)
-    expect(esAnlamEslesmeleri('kanal', 'tr').filter((r) => r.s.includes('kanal fanı'))).toEqual([])
-    expect(esAnlamEslesmeleri('zzzz', 'tr')).toEqual([])
+    expect(esAnlamEslesmeleri(sozlestir('kanal fani', 'tr'), 'tr').length).toBeGreaterThan(0)
+    expect(esAnlamEslesmeleri(sozlestir('kanal fani 200', 'tr'), 'tr').length).toBeGreaterThan(0)
+    expect(esAnlamEslesmeleri(sozlestir('sessiz kanal fani x', 'tr'), 'tr').length).toBeGreaterThan(0)
+    expect(esAnlamEslesmeleri(sozlestir('kanal', 'tr'), 'tr').filter((r) => r.s.includes('kanal fanı'))).toEqual([])
+    expect(esAnlamEslesmeleri(sozlestir('zzzz', 'tr'), 'tr')).toEqual([])
   })
 
   it('esit / eski / yazim satırının ilk dal hedefi Doğrudan git (dosyadaki her sorgu, iki dil)', async () => {
@@ -56,7 +56,7 @@ describe('eş anlamlı sözlük (URN-371)', () => {
         if (!['esit', 'eski', 'yazim'].includes(r.tur) || tip !== 'dal') continue
         // Aynı sorguyu başka bir dal satırı da eşleştirebilir; prototip gibi ilk eşleşen satır kazanır.
         const q = r.s[0] ?? ''
-        const ilk = esAnlamEslesmeleri(q.normalize('NFC').toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en').replace(/ı/gu, 'i').replace(/ş/gu, 's').replace(/ğ/gu, 'g').replace(/ç/gu, 'c').replace(/ö/gu, 'o').replace(/ü/gu, 'u'), dil).find((x) => ['esit', 'eski', 'yazim'].includes(x.tur) && (x.hedef[0] ?? '').startsWith('dal:'))
+        const ilk = esAnlamEslesmeleri(sozlestir(q, dil), dil).find((x) => ['esit', 'eski', 'yazim'].includes(x.tur) && (x.hedef[0] ?? '').startsWith('dal:'))
         const beklenen = (ilk?.hedef[0] ?? `dal:${kod}`).slice(4)
         const sonuc = await aramaYap({ q, sayfa: 1, dil }, y)
         expect(sonuc.dogrudan?.ad, `${dil}: ${q}`).toBe(dil === 'tr' ? `Tür ${beklenen}` : `Type ${beklenen}`)
@@ -64,6 +64,28 @@ describe('eş anlamlı sözlük (URN-371)', () => {
       }
     }
     expect(denenen).toBeGreaterThanOrEqual(20)
+  })
+
+  it('çekimli sorgular prototiple aynı: sadeleştirme (ekAt, DOLGU) ve esD (beklenenler prototip katalog.js:158-167 node ile koşturularak alındı)', async () => {
+    // [sorgu, prototip soz() çıktısı, prototip esD (dal kodu) ya da null]
+    const ORNEK: [string, string, string | null][] = [
+      ['kanal fanları', 'kanal fan', 'duct-fans'],
+      ['banyo aspiratörleri', 'banyo aspirator', 'bathroom-toilet-fans'],
+      ['radyal fanlar', 'radyal fan', 'centrifugal-fans'],
+      ['boru fanları', 'bor fan', 'duct-fans'],
+      ['inline fanlar', 'inline fan', 'duct-fans'],
+      ['çatı fanları', 'cat fan', 'roof-fans'],
+      ['duman egzoz fanları', 'duman egzoz fan', 'smoke-exhaust-fans'],
+      ['nem alma cihazları', 'nem alma cihaz', 'dehumidifiers'],
+      ['sessiz kanal fanları 200', 'sessiz kanal fan 200', 'duct-fans'],
+      ['vantilatörler', 'vantilator', null],
+    ]
+    const y = yukleyiciler()
+    for (const [q, soz, dal] of ORNEK) {
+      expect(sozlestir(q, 'tr'), q).toBe(soz)
+      const sonuc = await aramaYap({ q, sayfa: 1, dil: 'tr' }, y)
+      expect(sonuc.dogrudan?.ad ?? null, q).toBe(dal === null ? null : `Tür ${dal}`)
+    }
   })
 
   it('genis ve ihtiyac satırları Doğrudan git vermez ("aspiratör" üst kavramdır)', async () => {
