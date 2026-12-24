@@ -8291,6 +8291,26 @@ export type Database = {
         Args: { p_satirlar: Json; p_tablo: string; p_tenant_id: string }
         Returns: Json
       }
+      katalog_panel_model_liste: {
+        Args: {
+          p_aile_id?: string
+          p_ara?: string
+          p_boyut?: number
+          p_durum?: string
+          p_fotosuz?: boolean
+          p_kaynak?: string
+          p_sayfa?: number
+          p_sirala?: string
+          p_teklif_modu?: boolean
+          p_tenant: string
+          p_yon?: string
+        }
+        Returns: Json
+      }
+      katalog_panel_model_oku: {
+        Args: { p_id: string; p_tenant: string }
+        Returns: Json
+      }
       katalog_satir_dogrula: {
         Args: { p_eski?: Json; p_satir: Json; p_tablo: string }
         Returns: string[]
@@ -8322,6 +8342,10 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: Json
+      }
+      panel_yonetici_kiracisi: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       maliyet_yenile: { Args: { p_satirlar: Json }; Returns: number }
       misafir_kargo_kurus_ayir: {

@@ -57,9 +57,10 @@ export function aileModelleri(
   const capAdli = (g: SeriSuzgecGrubu): SeriSuzgecGrubu => ({ ...g, secenekler: g.secenekler.map((o) => (typeof o.deger === 'number' ? { ...o, ad: `\u00D8${o.deger} mm` } : o)) })
   const gruplar = [
     ...(detay.length > 1 ? [seriSuzgecGrubu(modeller, AILE_SUZGEC.seri, etiket.seri)] : []),
+    // Sıra prototip Aile.dc.html (1366 ölçümü, URN-370): Ürün · Motor · Kanal çapı · Koruma sınıfı.
+    seriSuzgecGrubu(modeller, AILE_SUZGEC.motor, etiket.motor),
     capAdli(seriSuzgecGrubu(modeller, SERI_SUZGEC.cap, etiket.cap)),
     seriSuzgecGrubu(modeller, SERI_SUZGEC.koruma, etiket.koruma),
-    seriSuzgecGrubu(modeller, AILE_SUZGEC.motor, etiket.motor),
   ]
   const suzgecler = gruplar.filter((g) => g.secenekler.length > 1)
   return { modeller, sutunlar, suzgecler }
@@ -125,8 +126,8 @@ export interface AileSesKarti {
 export const sesOrani = (db: number): number => Math.max(4, (db / 80) * 100) / 100
 
 /**
- * "Aynı çap, en yüksek hızda emiş sesi" (AL-37/38): aynı kanal çapında en az iki serinin ses değeri olan çaplar; en çok iki çap (çok serili olan önce, eşitte
- * küçük çap). Bir serinin o çaptaki değeri = o çaptaki modellerinin en yüksek hızdaki (en yüksek) ses değerlerinin en küçüğü; en sessiz seri `enSessiz`.
+ * "Aynı çap, en yüksek hızda emiş sesi" (AL-37/38): aynı kanal çapında en az iki serinin ses değeri olan çaplar; en çok iki çap (prototip kuralı: küçükten sıralı
+ * listenin ilki ve ortancası). Bir serinin o çaptaki değeri = o çaptaki modellerinin en yüksek hızdaki (en yüksek) ses değerlerinin en küçüğü; en sessiz seri `enSessiz`.
  * Ses kademesi verisi (`SeriSayfasi.ses`) olmayan seri çubuğa girmez; uydurma değer yok.
  */
 export function aileSesKartlari(detay: readonly SeriSayfasi[], adlar: readonly string[], dil: Dil, baslik: (cap: string, mesafe: number | null) => string): AileSesKarti[] {
@@ -148,10 +149,12 @@ export function aileSesKartlari(detay: readonly SeriSayfasi[], adlar: readonly s
       }
     }
   })
-  return [...gruplar.values()]
+  // Prototip (Aile.dc.html:187): uygun çaplar küçükten sıralanır; ikiden fazlaysa listenin ilki ve ortancası (kaç serili olduğuna bakılmaz).
+  const uygun = [...gruplar.values()]
     .filter((g) => g.seriler.size >= 2)
-    .sort((a, b) => b.seriler.size - a.seriler.size || a.cap - b.cap || (a.mesafe ?? Number.POSITIVE_INFINITY) - (b.mesafe ?? Number.POSITIVE_INFINITY))
-    .slice(0, 2)
+    .sort((a, b) => a.cap - b.cap || (a.mesafe ?? Number.POSITIVE_INFINITY) - (b.mesafe ?? Number.POSITIVE_INFINITY))
+  const secilen = uygun.length > 2 ? [uygun[0], uygun[Math.floor(uygun.length / 2)]].flatMap((g) => (g === undefined ? [] : [g])) : uygun
+  return secilen
     .map(({ cap, mesafe, seriler }) => {
       const enDusuk = Math.min(...seriler.values())
       return {

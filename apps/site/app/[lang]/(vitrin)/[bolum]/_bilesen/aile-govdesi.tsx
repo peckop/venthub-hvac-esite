@@ -9,6 +9,7 @@ import type { Dil } from '@/lib/dil'
 import { aileFarkSatirlari, aileKiyasSatirlari, aileModelleri, aileSesKartlari, aileVarsayilanEgri, seriKartiKisaMetni, seriMakaleSayilari } from '@/lib/katalog/sayfa/aile-gorunum'
 import { aileMetni, ilkCumle } from '@/lib/katalog/sayfa/aile-icerik'
 import { mesafeYaz } from '@/lib/katalog/sayfa/ses-mesafe'
+import { alanAdi } from '@/lib/katalog/sayfa/teknik-gruplari'
 import { aileSayfasi, type AileSayfasi } from '@/lib/katalog/sayfa/aile-sayfasi'
 import { AILE_YUKLEYICILERI } from '@/lib/katalog/sayfa/aile-sayfasi-yukleyiciler'
 import { seriEgriMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
@@ -93,7 +94,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
   const geri = geriKategori === undefined ? { ad: m.urunler, ...urunlerBag } : geriKategori
 
   // ---- veri kapıları ----
-  const { modeller, sutunlar, suzgecler } = aileModelleri(detay, { seri: s['t.seri'], cap: s['t.cap'], koruma: s['js.Koruma sınıfı'], motor: s['t.motor-3'] }, seriAdlari)
+  const { modeller, sutunlar, suzgecler } = aileModelleri(detay, { seri: s['t.seri'], cap: `${alanAdi('cap', dil) ?? s['t.cap']} (mm)` /* prototip: "Kanal çapı / ağız (mm)" (URN-370) */, koruma: s['js.Koruma sınıfı'], motor: s['t.motor-3'] }, seriAdlari)
   // URN-357: bölüm yalnız en az bir serinin özet METNİ varken çizilir (eleme sonrası yalnız `sinir` kalan aile, örn. MPC, başlık altında boş kart dizisi vermez).
   const ozetVar = icerik !== null && Object.values(icerik.ozet).some((o) => o.metin !== null && o.metin !== undefined)
   const farkSatirlari = aileFarkSatirlari(detay, { cap: s['kol.cap'], debi: s['ds.en-cok-debi'], ses: s['t.ses'], motor: s['t.motor-3'] })
