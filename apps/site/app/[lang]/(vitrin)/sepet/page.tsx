@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { sepetMetniDilden } from '@/components/sepet/dilden-metin'
 import { SepetGovdesi } from '@/components/sepet/sepet-govdesi'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi, dilParams, type Dil } from '@/lib/dil'
+import { dilMi, dilParams } from '@/lib/dil'
 import { satisKipiYukle } from '@/lib/kip/satis-kipi'
 import { rotaAdresi } from '@/lib/rota'
 
@@ -23,20 +23,12 @@ export const revalidate = 86400
 
 type Ozellikler = { params: Promise<{ lang: string }> }
 
-function adresler(dil: Dil): Pick<NonNullable<Metadata['alternates']>, 'canonical' | 'languages'> {
-  const languages: Record<string, string> = {}
-  for (const d of DILLER) {
-    const adres = rotaAdresi('sabit', 'sepet', d)
-    if (adres !== null) languages[d] = adres
-  }
-  return { canonical: languages[dil], languages }
-}
 
 export async function generateMetadata({ params }: Ozellikler): Promise<Metadata> {
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
   const kip = await satisKipiYukle()
-  return { title: sozluk(lang)[kip.acik ? 'sp.baslik' : 'sp.baslik-teklif'], robots: { index: false, follow: false }, alternates: adresler(lang) }
+  return { title: sozluk(lang)[kip.acik ? 'sp.baslik' : 'sp.baslik-teklif'], robots: { index: false, follow: false } }
 }
 
 export default async function SepetRotasi({ params }: Ozellikler) {
