@@ -101,10 +101,17 @@ const TUMU_SATIRI: CSSProperties = { fontWeight: 600 }
 const modelYazisi = (s: Record<SozlukAnahtari, string>, n: number, yerel: string): string =>
   doldur(n === 1 ? s['ds.n-model-1'] : s['ds.n-model'], { n: n.toLocaleString(yerel) })
 
+/**
+ * Modeli olmasa da kartta ve telefon listesinde çizilen tür adresleri: prototip `Urunler.dc.html` Aksesuarlar kartında "Sensörler ve Koruma" bağlantısını çizer ve önizlemede
+ * prototipin çizdiği bağlantı görünür kalır (OPS, 24 Aralık; URN-251'in "modeli olmayan tür çizilmez" kuralı bunu kapsamaz). Yan ağaç ve menü kuralı aynı kalır.
+ */
+const PROTOTIPTE_CIZILEN_BOS_TURLER: ReadonlySet<string> = new Set(['sensorler-ve-koruma', 'sensors-and-protection'])
+export const kartTuruGorunur = (t: Pick<KokTuru, 'slug' | 'modelSayisi'>): boolean => t.modelSayisi > 0 || PROTOTIPTE_CIZILEN_BOS_TURLER.has(t.slug)
+
 /** Tek türlü grupta liste yok: kart doğrudan o türün sayfasını açar (prototip: "kısalma"). */
 function grupKarti(grup: KokGrubu, dil: Dil, metin: Record<string, string>) {
   // Modeli olmayan tür kartta da yok (ağaç ve telefon listesiyle aynı kural).
-  const turler = grup.turler.filter((t) => t.modelSayisi > 0)
+  const turler = grup.turler.filter(kartTuruGorunur)
   const tek = turler.length === 1 ? turler[0] : undefined
   const href = tek === undefined ? grup.href : tek.href
   const altlar = turler.length > 1 ? turler.map((t) => turSatiri(t)) : undefined
@@ -151,7 +158,7 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[], bu
             </ul>
             <div data-vh-dal="telefon" className="md:hidden" style={TELEFON_LISTE}>
               {gruplar.map((grup) => {
-                const turler = grup.turler.filter((t) => t.modelSayisi > 0)
+                const turler = grup.turler.filter(kartTuruGorunur)
                 const alt = turler.length > 1 ? `${modelYazisi(s, grup.modelSayisi, yerel)} · ${doldur(s['ds.n-tur'], { n: turler.length.toLocaleString(yerel) })}` : modelYazisi(s, grup.modelSayisi, yerel)
                 return (
                   <ExpandRow key={grup.slug} tur="liste" baslik={grup.ad} alt={alt} gorsel={grup.foto ?? null} baslikSeviye={3}>

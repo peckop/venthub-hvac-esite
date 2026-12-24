@@ -53,4 +53,28 @@ describe('Ürünler kökü gövdesi (şartname UK)', () => {
     expect(container.querySelector('section[aria-label]')).not.toBeNull()
     expect(container.textContent).toContain('Fanlar')
   })
+  it('URN-359: prototipin çizdiği "Sensörler ve Koruma" bağlantısı modeli olmasa da kartta ve telefon listesinde görünür; başka modeli olmayan tür görünmez', () => {
+    const aksesuar: KokGrubu[] = [
+      {
+        slug: 'aksesuarlar',
+        ad: 'Aksesuarlar',
+        href: '/tr/urunler/aksesuarlar',
+        modelSayisi: 41,
+        turler: [
+          { slug: 'frekans-konvertorleri', ad: 'Frekans Konvertörleri', href: '/tr/urunler/frekans-konvertorleri', modelSayisi: 30, seriler: [] },
+          { slug: 'kontrol-cihazlari', ad: 'Kontrol Cihazları', href: '/tr/urunler/kontrol-cihazlari', modelSayisi: 11, seriler: [] },
+          { slug: 'sensorler-ve-koruma', ad: 'Sensörler ve Koruma', href: '/tr/urunler/sensorler-ve-koruma', modelSayisi: 0, seriler: [] },
+          { slug: 'bos-baska-tur', ad: 'Boş Başka Tür', href: '/tr/urunler/bos-baska-tur', modelSayisi: 0, seriler: [] },
+        ],
+      },
+    ]
+    for (const telefon of [false, true]) {
+      const { container } = render(<OlcuBaglam.Provider value={telefon}>{urunlerKokuGovdesi('tr', aksesuar)}</OlcuBaglam.Provider>)
+      const baglantilar = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+      expect(baglantilar).toContain('/tr/urunler/sensorler-ve-koruma')
+      expect(baglantilar).not.toContain('/tr/urunler/bos-baska-tur')
+      cleanup()
+    }
+  })
+
 })
