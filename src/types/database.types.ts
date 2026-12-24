@@ -5522,12 +5522,12 @@ export type Database = {
       }
       user_invoice_profiles: {
         Row: {
-          address_line: string
-          city: string
+          address_line: string | null
+          city: string | null
           company_name: string | null
           country: string
           created_at: string
-          district: string
+          district: string | null
           first_name: string | null
           id: string
           is_default: boolean
@@ -5542,12 +5542,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          address_line: string
-          city: string
+          address_line: string | null
+          city: string | null
           company_name?: string | null
           country?: string
           created_at?: string
-          district: string
+          district: string | null
           first_name?: string | null
           id?: string
           is_default?: boolean
@@ -5561,12 +5561,12 @@ export type Database = {
           user_id: string
         }
         Update: {
-          address_line?: string
-          city?: string
+          address_line?: string | null
+          city?: string | null
           company_name?: string | null
           country?: string
           created_at?: string
-          district?: string
+          district?: string | null
           first_name?: string | null
           id?: string
           is_default?: boolean
