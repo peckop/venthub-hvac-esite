@@ -130,14 +130,22 @@ describe('karşılaştır sayfası: model seçimi (KS-5, KS-6)', () => {
     expect(document.querySelector('main[data-tur="karsilastir"]')?.className ?? '').not.toContain('min-h-screen')
   })
 
-  it('adreste ?skuler= varsa o kullanılır (depo yok sayılır); 4 modelden fazlası ağa gitmez', async () => {
+  it('adreste ?skuler= varsa o kullanılır (depo yok sayılır); en çok 8 aday ağa gider (KS-6: bilinmeyen düştükten sonra 4 model)', async () => {
     depoyaYaz(['VRT-4'])
     sahte.sorgu.deger = 'skuler=vrt-1,VRT-2,VRT-3,VRT-4,VRT-5,VRT-6'
     agKur()
     render(await Sayfa(ozellik('tr')))
     await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
-    expect(cekilen).toEqual(['/api/karsilastir?skuler=VRT-1%2CVRT-2%2CVRT-3%2CVRT-4&lang=tr'])
+    expect(cekilen).toEqual(['/api/karsilastir?skuler=VRT-1%2CVRT-2%2CVRT-3%2CVRT-4%2CVRT-5%2CVRT-6&lang=tr'])
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('4 modeli karşılaştır')
+  })
+
+  it('KS-6: 9 kod gelirse ağa en çok 8 aday gider', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2,VRT-3,VRT-4,VRT-5,VRT-6,VRT-7,VRT-8,VRT-9'
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(cekilen).toEqual(['/api/karsilastir?skuler=VRT-1%2CVRT-2%2CVRT-3%2CVRT-4%2CVRT-5%2CVRT-6%2CVRT-7%2CVRT-8&lang=tr'])
   })
 
   it('tepsinin ?m= bağlantısı da okunur', async () => {

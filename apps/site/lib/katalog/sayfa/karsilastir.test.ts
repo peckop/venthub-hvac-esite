@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategori, KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe } from '@/lib/services/katalog/tipler'
-import { karsilastirVerisi, skulerAyikla, type KarsilastirYukleyicileri } from './karsilastir'
+import { KARSILASTIR_ADAY_EN_COK, karsilastirVerisi, skulerAyikla, type KarsilastirYukleyicileri } from './karsilastir'
 import type { ModelEtiketleri } from './model-sayfasi'
 
 /**
@@ -81,6 +81,12 @@ describe('skulerAyikla', () => {
     expect(skulerAyikla("VRT-1,<script>,a'b,../x")).toEqual(['VRT-1'])
     expect(skulerAyikla(null)).toEqual([])
     expect(skulerAyikla('')).toEqual([])
+  })
+
+  it('KS-6: aday sınırı verilirse 8 koda kadar alınır (varsayılan 4 değişmez)', () => {
+    const ham = 'a1,a2,a3,a4,a5,a6,a7,a8,a9,a10'
+    expect(skulerAyikla(ham)).toHaveLength(4)
+    expect(skulerAyikla(ham, KARSILASTIR_ADAY_EN_COK)).toHaveLength(8)
   })
 })
 
@@ -198,12 +204,35 @@ describe('karsilastirVerisi', () => {
     expect(en.modeller[0]?.adresler.en ?? undefined).toBe(en.modeller[0]?.href)
   })
 
-  it('KS-6: ikinci modelin grubu farklıysa düşer; bilinmeyen SKU sessizce düşer; en çok 4 model okunur', async () => {
+  it('KS-6 (prototip Karsilastir.dc:52): bilinmeyen kod düşer, SONRA en çok 4 model kalır (YOK + 5 kod → ilk 4 bilinen)', async () => {
+    const dort = model({ id: 'm-6', sku: 'VRT-4', ad_tr: 'Lineo D', ad_en: 'Lineo D EN', slug_tr: 'lineo-d', slug_en: 'lineo-d-en' })
+    const bes = model({ id: 'm-7', sku: 'VRT-5', ad_tr: 'Lineo E', ad_en: 'Lineo E EN', slug_tr: 'lineo-e', slug_en: 'lineo-e-en' })
+    const y = yukleyiciler({ model: async (sku) => [A, B, C, dort, bes].find((m) => m.sku === sku) ?? null })
+    const v = await karsilastirVerisi(['YOK-9', 'VRT-1', 'VRT-2', 'VRT-3', 'VRT-4', 'VRT-5'], 'tr', y, ETIKET)
+    expect(v.modeller.map((m) => m.sku)).toEqual(['VRT-1', 'VRT-2', 'VRT-3', 'VRT-4'])
+  })
+
+  it('KS-6: 9 kod verilirse en çok 8 aday okunur', async () => {
     const model = vi.fn(yukleyiciler().model)
-    const v = await karsilastirVerisi(['VRT-1', 'SEA-1', 'YOK-9', 'VRT-2', 'VRT-3', 'VRT-4', 'VRT-5'], 'tr', yukleyiciler({ model }), ETIKET)
-    // İstek önce 4 SKU'ya kesilir (VRT-1, SEA-1, YOK-9, VRT-2); SEA-1 başka grup, YOK-9 bilinmiyor: ikisi düşer, VRT-3 ve sonrası hiç okunmaz.
-    expect(v.modeller.map((m) => m.sku)).toEqual(['VRT-1', 'VRT-2'])
-    expect(model).toHaveBeenCalledTimes(4)
+    await karsilastirVerisi(['VRT-1', 'VRT-2', 'VRT-3', 'V-4', 'V-5', 'V-6', 'V-7', 'V-8', 'V-9'], 'tr', yukleyiciler({ model }), ETIKET)
+    expect(model).toHaveBeenCalledTimes(KARSILASTIR_ADAY_EN_COK)
+  })
+
+  it('KS-6: iki farklı gruptan model ikisi de çizilir; ortak olmayan satırlar boş değerle; kırıntı grubu ilk modelinki', async () => {
+    const baska = model({ id: 'm-8', sku: 'SEA-2', aile_id: 'a-baska', ad_tr: 'Baska', ad_en: 'Other', slug_tr: 'baska-2', slug_en: 'other-2', teknik: { max_delivery_m3h: 400 } })
+    const y = yukleyiciler({ model: async (sku) => [A, baska].find((m) => m.sku === sku) ?? null })
+    const v = await karsilastirVerisi(['VRT-1', 'SEA-2'], 'tr', y, ETIKET)
+    expect(v.modeller.map((m) => m.sku)).toEqual(['VRT-1', 'SEA-2'])
+    expect(v.satirlar.find((s) => s.ad === 'Güç')?.degerler).toEqual(['27 W', null])
+    expect(v.satirlar.find((s) => s.ad === 'Debi')?.degerler).toEqual(['260 m³/h', '400 m³/h'])
+    expect(v.grup).toEqual({ ad: 'Konut Havalandırma', href: '/tr/urunler/konut-havalandirma-urunleri' })
+  })
+
+  it('KS-6: grubu çözülemeyen (serisi olmayan) model de düşmez', async () => {
+    const yetim = model({ id: 'm-9', sku: 'YTM-1', aile_id: 'a-yok', ad_tr: 'Yetim', ad_en: 'Orphan', slug_tr: 'yetim', slug_en: 'orphan' })
+    const y = yukleyiciler({ model: async (sku) => [A, yetim].find((m) => m.sku === sku) ?? null })
+    const v = await karsilastirVerisi(['VRT-1', 'YTM-1'], 'tr', y, ETIKET)
+    expect(v.modeller.map((m) => m.sku)).toEqual(['VRT-1', 'YTM-1'])
   })
 
   it('KS-7 (URN-279): EN adı boş model listeden düşmez; ad önce TR adına, o da yoksa SKU\'ya düşer', async () => {

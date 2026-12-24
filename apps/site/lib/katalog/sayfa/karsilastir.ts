@@ -8,7 +8,7 @@ import { modelListeAdlari } from './marka-on-eki'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kasaBolumAdresi } from './kasa-iliskisi'
 import { kartDegerleri } from './kart-ozellikleri'
-import { KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
+import { KARSILASTIR_ADAY_EN_COK, KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
 import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, modelOlcuOzeti, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
 
 /**
@@ -21,7 +21,7 @@ import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, modelOlcuOzeti, 
  * değer `null` kalır. Eğri: modelin kayıtlı `teknik.pq_curve` eğrisi, yoksa en yüksek kademenin P-Q eğrisi; hiçbiri yoksa eğri yok.
  */
 
-export { KARSILASTIR_EN_COK, skulerAyikla }
+export { KARSILASTIR_ADAY_EN_COK, KARSILASTIR_EN_COK, skulerAyikla }
 
 export interface KarsilastirYukleyicileri {
   model(sku: string): Promise<KatalogModel | null>
@@ -92,7 +92,7 @@ function teknikEgri(model: KatalogModel, kademeler: readonly KatalogModelKademe[
 }
 
 export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: KarsilastirYukleyicileri, etiketler: ModelEtiketleri): Promise<KarsilastirVerisi> {
-  const istenen = skulerAyikla(skuler.join(','))
+  const istenen = skulerAyikla(skuler.join(','), KARSILASTIR_ADAY_EN_COK)
   const bulunan = (await Promise.all(istenen.map((sku) => y.model(sku)))).filter((m): m is KatalogModel => m !== null)
   const bosVeri: KarsilastirVerisi = { modeller: [], satirlar: [], farkYok: false, egriler: [], oneri: [] }
   if (bulunan.length === 0) return bosVeri
@@ -101,9 +101,10 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
   const seriOf = (m: KatalogModel) => seriler.find((s) => s.id === m.aile_id) ?? null
   const kokOf = (m: KatalogModel) => kokKategori(agac, seriOf(m)?.kategori_id ?? null)
 
-  // Aynı ürün grubu (KS-6): ilk modelin kök kategorisi; grubu çözülemeyen model yalnız ilk model olabilir.
+  // KS-6 (prototip Karsilastir.dc.html:52): önce katalogda olmayan kod düştü (bulunan), sonra en çok 4 model; grup süzgeci YOK (farklı gruptan modeller birlikte çizilir).
+  // Kırıntıdaki grup (prototip `k0`) yalnız İLK modelin kök kategorisidir.
   const ilkKok = kokOf(bulunan[0] as KatalogModel)
-  const secilen = bulunan.filter((m, i) => (ilkKok === null ? i === 0 : kokOf(m)?.id === ilkKok.id)).slice(0, KARSILASTIR_EN_COK)
+  const secilen = bulunan.slice(0, KARSILASTIR_EN_COK)
 
   const [gorseller, kademeler] = await Promise.all([
     Promise.all(secilen.map((m) => y.gorseller(m.id))),
