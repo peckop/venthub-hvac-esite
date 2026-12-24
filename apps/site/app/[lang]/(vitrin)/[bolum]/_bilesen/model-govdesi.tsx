@@ -100,10 +100,10 @@ export function ModelBulunamadi({ dil }: { dil: Dil }) {
 }
 
 /**
- * MD-54: "Sırada ne var?" bandındaki "<Tür>: öteki seriler" satırı ve "türün tüm serileri" kartı; seri sayfasıyla AYNI veri (`veri.tur`) ve aynı
- * kurallar: en çok 4 seri, adresi olmayan düşer, tür kartı yalnız gösterilmeyen seri kaldıysa. Tür yoksa (tek serili ya da seri bilinmiyor) boş.
+ * MD-54: "Sırada ne var?" bandındaki "<Tür>: öteki seriler" satırı; seri sayfasıyla AYNI veri (`veri.tur`): en çok 4 seri, adresi olmayan düşer.
+ * Prototip model sayfasında "türün tüm serileri" eylemi ÇİZMEZ (katalog.js:776-781: yalnız öteki seriler), bu yüzden o kart yoktur. Tür yoksa boş.
  */
-function turSiradaSatiri(dil: Dil, veri: ModelSayfaVerisi): { baslik: string; satirlar: Array<{ ad: string; alt: string; foto?: string; href: string }>; turEylemi?: { ad: string; alt: string; href: string } } {
+function turSiradaSatiri(dil: Dil, veri: ModelSayfaVerisi): { baslik: string; satirlar: Array<{ ad: string; alt: string; foto?: string; href: string }> } {
   const tur = veri.tur
   if (tur === null || tur === undefined) return { baslik: '', satirlar: [] }
   const m = seriSayfaMetni(dil)
@@ -117,9 +117,7 @@ function turSiradaSatiri(dil: Dil, veri: ModelSayfaVerisi): { baslik: string; sa
       ...(o.href === undefined ? {} : { href: o.href }),
     }))
     .filter((o): o is typeof o & { href: string } => o.href !== undefined)
-  const turTum = seriMetniDoldur(m.siradaTurTum, { tur: tur.ad, n: tur.seriSayisi.toLocaleString(yerel) }).replace(/\s*[→↑]\s*$/, '')
-  const turEylemi = tur.href === undefined || tur.seriSayisi - 1 <= oteki.length ? undefined : { ad: turTum, alt: m.siradaAltTur, href: tur.href }
-  return { baslik: seriMetniDoldur(m.siradaOteki, { tur: tur.ad }), satirlar, ...(turEylemi === undefined ? {} : { turEylemi }) }
+  return { baslik: seriMetniDoldur(m.siradaOteki, { tur: tur.ad }), satirlar }
 }
 
 export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }) {
@@ -473,7 +471,6 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         modellerHedefi={bolumKimligi.modeller}
         satirBaslik={siradaOteki.baslik}
         satirlar={siradaOteki.satirlar}
-        {...(siradaOteki.turEylemi === undefined ? {} : { turEylemi: siradaOteki.turEylemi })}
       />
     </SayfaKabi>
   )
