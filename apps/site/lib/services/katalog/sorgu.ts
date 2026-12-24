@@ -152,3 +152,31 @@ export async function listeOku<T>(tablo: string, sorgu: PromiseLike<Yanit<T[]>> 
 export async function tekilOku<T>(tablo: string, sorgu: PromiseLike<Yanit<T>> & SinyalAlabilir, bekle?: Bekle): Promise<T | null> {
   return tekilSonucu(tablo, await dayanikliOku(sorgu, bekle))
 }
+
+/**
+ * Tüm tabloyu sayfa sayfa okumanın sayfa boyutu (ALT-426). PostgREST tek istekte en çok 1000 satır döndürür ve fazlasını SESSİZCE keser (hata
+ * vermez); 500, o sınırın altında kalır, yani "sayfa doluysa devam" kuralı kesilmiş sayfayı tam sanmaz (`aile.ts` sayım okumasıyla aynı sayı).
+ */
+export const TUM_OKUMA_SAYFA_BOYUTU = 500
+
+/**
+ * Tablonun TÜM (süzgeçli) satırlarını sayfa sayfa toplar (ALT-426, derleme anlık görüntüsü). `sayfaOku(bas, son)` verilen aralık için sayfayı OKUR: çağıran
+ * her sayfayı kendi `listeOku` çağrısıyla okur (yeniden deneme, `KatalogOkumaHatasi`; `guvenlik.test.ts` çıplak sorguyu yakalar). Sıra TAM ve benzersiz olmalıdır
+ * (çağıran son anahtar olarak `id` koyar), yoksa eşit anahtarlı satır iki sayfa arasında atlanır ya da tekrarlanır. Bir sayfa düşerse bütün okuma düşer, yarım liste dönmez.
+ * Sayfa boyutundan kısa sayfa sonuncudur. Tam dolu son sayfa bir ek (boş) istek ister: 1000 satır = 3 istek (500+500+0), 1001 satır = 3 istek (500+500+1).
+ * Sınır: sunucu satır sınırı `TUM_OKUMA_SAYFA_BOYUTU`nun altına inerse kısa sayfa sonuncu sanılır (sınır 1000'dir; aynı varsayım `aile.ts` ve
+ * `model.ts` sayfalı okumalarında da vardır). Aynı `id` iki sayfada görünürse (okuma sırasında ekleme) bir kez döner.
+ */
+export async function tumSatirlariOku<T extends { id: string }>(sayfaOku: (bas: number, son: number) => Promise<T[]>): Promise<T[]> {
+  const hepsi: T[] = []
+  const gorulen = new Set<string>()
+  for (let bas = 0; ; bas += TUM_OKUMA_SAYFA_BOYUTU) {
+    const sayfa = await sayfaOku(bas, bas + TUM_OKUMA_SAYFA_BOYUTU - 1)
+    for (const satir of sayfa) {
+      if (gorulen.has(satir.id)) continue
+      gorulen.add(satir.id)
+      hepsi.push(satir)
+    }
+    if (sayfa.length < TUM_OKUMA_SAYFA_BOYUTU) return hepsi
+  }
+}
