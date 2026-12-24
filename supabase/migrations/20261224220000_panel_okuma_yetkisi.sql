@@ -1,4 +1,4 @@
--- ALT-430 · M0b panel okuma yetkisi (TASLAK: STS-86 P1 okuması sonrası damga ve sıra kesinleşir)
+-- ALT-430 · M0b panel okuma yetkisi (damga STS-86 P1'den (20261224210000) sonra; P1 birleşmeden bu migration birleşmez)
 --
 -- ═════════════════════════════════════════════════════════════════════════════
 -- NİÇİN (cetvel: docs/standards/rls-yetki-karari-standard.md, migration-safety-standard.md; plan: docs/plans/admin-panel-ortak-altyapi-2026-12-24.md §7 M0b)
@@ -19,7 +19,12 @@
 --   4) Alış fiyatı bu migration'da YOK (katalog tarafında maliyet tablosu yok; eski product_costs ayrı iş).
 -- KAPSAM DIŞI (kart notu): seri düzeyi stok toplamı ve fiyat aralığı (aile özeti) ayrı RPC; D1a'da model listesi stok ve fiyat sütunları bu RPC'den gelir.
 --
--- GERİ ALMA: scripts/db/geri-alma/20261224220000_panel_okuma_yetkisi.geri-al.sql
+-- BİLİNEN SINIR (rls-yetki-karari-standard.md §9, bayat rol): is_admin_user() rolü jetondan okur; rolü düşürülen yönetici jeton süresi dolana dek
+--   taslak/fiyat/stok satırlarını PostgREST'ten okuyabilir (profil rolü 'user' olursa erp_kiracim() NULL döner ve pencere hemen kapanır). RPC'lerde pencere yok:
+--   katalog_yetki_coz profil rolünü doğrular. Tam kapatma profil rolünü de denetleyen bir DEFINER yardımcı ister (ayrı iş).
+-- FİYAT ARALIĞI (liste RPC'si): min/max süresi dolmuş ve taslak dışı tüm listeleri ve para birimlerini birleştirir; çoklu para biriminde para_birimi NULL döner.
+--   katalog_model_fiyat bugün 0 satır; fiyat motoru (liste/geçerlilik süzgeci) gelince bu alan yeniden tasarlanır.
+-- GERİ ALMA: scripts/db/geri-alma/20261224220000_panel_okuma_yetkisi.geri-al.sql (elle geri alma migration geçmiş kaydını silmez; yeniden uygulama ayrıca ele alınır)
 -- TİP/TABAN: iki yeni RPC tipe girer (supabase:gen); şema tabanı yenilenir (INV-TABAN-TAZE-1).
 -- ⛔ Kural 13: migration'lı PR yalnız Recep onayıyla birleşir (master'a girince prod'a otomatik uygulanır). security-reviewer okuması zorunlu.
 
@@ -29,27 +34,42 @@ set statement_timeout = '60s';
 begin;
 
 -- ─── 1) Yönetici SELECT politikaları (taslak/arşiv dahil) ─────────────────────
-do $$
-declare
-  t text;
-begin
-  foreach t in array array[
-    'katalog_model', 'katalog_aile', 'katalog_marka', 'katalog_ozellik', 'katalog_ozellik_grup', 'katalog_ozellik_deger',
-    'vitrin_ayari', 'katalog_model_gorsel', 'katalog_model_stok', 'katalog_model_fiyat', 'katalog_fiyat_listesi'
-  ] loop
-    execute format('drop policy if exists %I on public.%I', t || '_okuma_yonetici', t);
-    execute format(
-      'create policy %I on public.%I for select to authenticated using (public.is_admin_user() and tenant_id = (select public.erp_kiracim()))',
-      t || '_okuma_yonetici', t
-    );
-  end loop;
-end
-$$;
+-- Açık yazım (DO/format DEĞİL): statik kapılar ve inceleme politikaları görsün. is_admin_user() plpgsql ve VOLATILE: (select …) ile sarılır (initplan, PS-020).
+drop policy if exists katalog_model_okuma_yonetici on public.katalog_model;
+create policy katalog_model_okuma_yonetici on public.katalog_model for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+drop policy if exists katalog_aile_okuma_yonetici on public.katalog_aile;
+create policy katalog_aile_okuma_yonetici on public.katalog_aile for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+drop policy if exists katalog_marka_okuma_yonetici on public.katalog_marka;
+create policy katalog_marka_okuma_yonetici on public.katalog_marka for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+drop policy if exists katalog_ozellik_okuma_yonetici on public.katalog_ozellik;
+create policy katalog_ozellik_okuma_yonetici on public.katalog_ozellik for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+drop policy if exists katalog_ozellik_grup_okuma_yonetici on public.katalog_ozellik_grup;
+create policy katalog_ozellik_grup_okuma_yonetici on public.katalog_ozellik_grup for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+drop policy if exists katalog_ozellik_deger_okuma_yonetici on public.katalog_ozellik_deger;
+create policy katalog_ozellik_deger_okuma_yonetici on public.katalog_ozellik_deger for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+drop policy if exists vitrin_ayari_okuma_yonetici on public.vitrin_ayari;
+create policy vitrin_ayari_okuma_yonetici on public.vitrin_ayari for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+drop policy if exists katalog_model_gorsel_okuma_yonetici on public.katalog_model_gorsel;
+create policy katalog_model_gorsel_okuma_yonetici on public.katalog_model_gorsel for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+drop policy if exists katalog_model_stok_okuma_yonetici on public.katalog_model_stok;
+create policy katalog_model_stok_okuma_yonetici on public.katalog_model_stok for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+drop policy if exists katalog_model_fiyat_okuma_yonetici on public.katalog_model_fiyat;
+create policy katalog_model_fiyat_okuma_yonetici on public.katalog_model_fiyat for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+drop policy if exists katalog_fiyat_listesi_okuma_yonetici on public.katalog_fiyat_listesi;
+create policy katalog_fiyat_listesi_okuma_yonetici on public.katalog_fiyat_listesi for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
 
--- ─── 2) Tablo yetkisi: yalnız fiyat/liste/stok (diğerlerinin kolon yetkisi zaten var) ──
-grant select on table public.katalog_model_fiyat to authenticated;
-grant select on table public.katalog_fiyat_listesi to authenticated;
-grant select on table public.katalog_model_stok to authenticated;
+-- ─── 2) Kolon yetkisi: fiyat/liste/stok (kaynak kolonu HARİÇ: diğer katalog tablolarındaki kolon kapısı düzeni korunur; yeni kolon kendiliğinden açılmaz) ──
+grant select (id, tenant_id, model_id, liste_id, para_birimi, net, kdv_orani, brut, gecerli_bas, gecerli_bit, turetilmis, durum, created_at, updated_at)
+  on table public.katalog_model_fiyat to authenticated;
+grant select (id, tenant_id, kod, segment, para_birimi, gecerli_bas, gecerli_bit, aktif, durum, created_at, updated_at)
+  on table public.katalog_fiyat_listesi to authenticated;
+grant select (model_id, tenant_id, stok_adedi, dusuk_stok_esigi, depo_yeri, barkod, created_at, updated_at)
+  on table public.katalog_model_stok to authenticated;
+
+-- Tablo açıklamaları artık yanlış olurdu ("authenticated için GRANT ve SELECT politikası YOKTUR"); geri almada eski metin döner.
+comment on table public.katalog_fiyat_listesi is 'Fiyat listeleri (standart, bayi, kurumsal). authenticated yalnız yönetici politikasıyla (katalog_fiyat_listesi_okuma_yonetici) ve kaynak kolonu hariç okur; anon için GRANT ve SELECT politikası YOKTUR. ALT-245 M1, ALT-430.';
+comment on table public.katalog_model_fiyat is 'Model fiyatı. net kaynaktır, brut türetilir. authenticated yalnız yönetici politikasıyla (katalog_model_fiyat_okuma_yonetici) ve kaynak kolonu hariç okur; anon için GRANT ve SELECT politikası YOKTUR; görünür fiyatın tek yolu vitrin_fiyat (M2). ALT-245 M1, ALT-430.';
+comment on table public.katalog_model_stok is 'Yalnız yönetici (katalog_model_stok_okuma_yonetici). Vitrin yalnız RPC üzerinden stokta bool görür (M2). ALT-245 M1, ALT-430.';
 
 -- ─── 3) Okuma RPC'leri ───────────────────────────────────────────────────────
 create or replace function public.katalog_panel_model_liste(
@@ -86,8 +106,8 @@ begin
   if p_kaynak is not null and p_kaynak <> all (array['unopim', 'panel']) then
     raise exception 'katalog_panel_model_liste: p_kaynak geçersiz' using errcode = '22023';
   end if;
-  if p_sayfa is null or p_sayfa < 1 or p_boyut is null or p_boyut < 1 or p_boyut > 200 then
-    raise exception 'katalog_panel_model_liste: sayfa/boyut geçersiz (boyut 1-200)' using errcode = '22023';
+  if p_sayfa is null or p_sayfa < 1 or p_sayfa > 100000 or p_boyut is null or p_boyut < 1 or p_boyut > 200 then
+    raise exception 'katalog_panel_model_liste: sayfa/boyut geçersiz (sayfa 1-100000, boyut 1-200)' using errcode = '22023';
   end if;
   if v_ara is not null and length(v_ara) > 100 then
     raise exception 'katalog_panel_model_liste: arama en çok 100 karakter' using errcode = '22023';
@@ -99,7 +119,7 @@ begin
     when 'model_kodu' then 'm.model_kodu'
     when 'durum' then 'm.durum'
     when 'guncelleme' then 'm.updated_at'
-    when 'stok' then 's.stok_adedi'
+    when 'stok' then 'm.stok_adedi'
     else null
   end;
   v_yon := case lower(coalesce(p_yon, 'asc')) when 'asc' then 'asc' when 'desc' then 'desc' else null end;

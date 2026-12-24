@@ -50,26 +50,35 @@ describe('INV-ALT430-PANEL-OKUMA-1 · migration dosyası', () => {
     expect((MIG.match(/^\s*commit;/gm) ?? []).length).toBe(1)
   })
 
-  it('politika listesi hem migration hem geri almada aynı 11 tablo', () => {
+  it('yönetici politikası: 11 tablo, açık drop+create çifti (DO/format DEĞİL), yalnız select, yalnız authenticated, sarmalı is_admin_user + erp_kiracim (jwt_tenant_id KULLANILMAZ)', () => {
+    expect(MIG).not.toMatch(/\bdo \$/) // politikalar DO döngüsüyle değil açık yazılır (güvenlik okuması O2); dinamik SQL yalnız liste RPC'sinde
     for (const t of TABLOLAR) {
-      expect(MIG).toContain(`'${t}'`)
-      expect(GERI).toContain(`'${t}'`)
+      expect(MIG).toContain(`drop policy if exists ${t}_okuma_yonetici on public.${t};`)
+      expect(MIG).toContain(
+        `create policy ${t}_okuma_yonetici on public.${t} for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));`,
+      )
+      expect(GERI).toContain(`drop policy if exists ${t}_okuma_yonetici on public.${t};`)
     }
-  })
-
-  it('yönetici politikası: yalnız select, yalnız authenticated, is_admin_user + erp_kiracim (jwt_tenant_id KULLANILMAZ)', () => {
-    expect(MIG).toMatch(/for select to authenticated using \(public\.is_admin_user\(\) and tenant_id = \(select public\.erp_kiracim\(\)\)\)/)
+    expect((MIG.match(/create policy /g) ?? []).length).toBe(11)
     expect(MIG).not.toMatch(/jwt_tenant_id/)
     expect(MIG).not.toMatch(/for (insert|update|delete|all)\b/)
-    expect(MIG).not.toMatch(/to anon/)
+    expect(MIG).not.toMatch(/\bto anon\b/)
   })
 
-  it('fiyat/liste/stok: yalnız authenticated SELECT; anon ve yazma yetkisi verilmez', () => {
-    for (const t of ['katalog_model_fiyat', 'katalog_fiyat_listesi', 'katalog_model_stok']) {
-      expect(MIG).toContain(`grant select on table public.${t} to authenticated;`)
-      expect(GERI).toContain(`revoke select on table public.${t} from authenticated;`)
+  it('fiyat/liste/stok: kolon yetkisi yalnız authenticated SELECT, kaynak kolonu HARİÇ; tablo düzeyi grant ve yazma yok; geri alma tablo düzeyinde revoke eder', () => {
+    const kolonGrantlari = [...MIG.matchAll(/grant select \(([^)]*)\)\s+on table public\.(\w+) to (\w+);/g)]
+    expect(kolonGrantlari.map((m) => m[2]).sort()).toEqual(['katalog_fiyat_listesi', 'katalog_model_fiyat', 'katalog_model_stok'])
+    for (const m of kolonGrantlari) {
+      expect(m[3]).toBe('authenticated')
+      expect(m[1]).not.toMatch(/\bkaynak\b/)
     }
+    expect(MIG).not.toMatch(/grant select on table/)
     expect(MIG).not.toMatch(/grant (insert|update|delete|all)/)
+    for (const t of ['katalog_model_fiyat', 'katalog_fiyat_listesi', 'katalog_model_stok']) {
+      expect(GERI).toContain(`revoke select on table public.${t} from authenticated;`)
+      expect(MIG).toMatch(new RegExp(`comment on table public\\.${t} is '`))
+      expect(GERI).toMatch(new RegExp(`comment on table public\\.${t} is '`))
+    }
   })
 
   it('RPC güvenliği: SECURITY DEFINER, boş search_path, katalog_yetki_coz kapısı, anon ve PUBLIC yok', () => {
@@ -87,7 +96,9 @@ describe('INV-ALT430-PANEL-OKUMA-1 · migration dosyası', () => {
 
   it('liste RPC: sıralama beyaz liste, arama parametre (sorgu metnine gömülmez), LIKE özel karakterleri kaçırılır', () => {
     expect(MIG).toMatch(/when 'ad' then 'm\.ad_tr'/)
+    expect(MIG).toMatch(/when 'stok' then 'm\.stok_adedi'/) // s.* takma adı yalnız iç CTE'de var (güvenlik okuması E1)
     expect(MIG).toMatch(/else null/)
+    expect(MIG).toMatch(/p_sayfa > 100000/)
     expect(MIG).toContain("replace(replace(replace(v_ara, '\\', '\\\\'), '%', '\\%'), '_', '\\_')")
     expect(MIG).toContain("ilike $2 escape '\\'")
     expect(MIG).not.toMatch(/format\([^)]*p_ara/)
@@ -101,7 +112,6 @@ describe('INV-ALT430-PANEL-OKUMA-1 · migration dosyası', () => {
   it('geri alma: iki fonksiyon, üç grant ve 11 politika düşer; mevcut okuma_yayinda politikalarına dokunulmaz', () => {
     expect(GERI).toContain('drop function if exists public.katalog_panel_model_oku(uuid, uuid);')
     expect(GERI).toContain('drop function if exists public.katalog_panel_model_liste(')
-    expect(GERI).toContain("t || '_okuma_yonetici'")
     expect(GERI).not.toContain('okuma_yayinda')
     expect(MIG).not.toContain('okuma_yayinda')
   })

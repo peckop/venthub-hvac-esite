@@ -38,7 +38,7 @@ delete from public.katalog_model where tenant_id in ('aaaaaaaa-0000-0000-0000-00
 delete from public.katalog_aile where tenant_id in ('aaaaaaaa-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002');
 delete from public.katalog_kategori where tenant_id in ('aaaaaaaa-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002');
 delete from public.katalog_marka where tenant_id in ('aaaaaaaa-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002');
-delete from public.user_profiles where id in ('a1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000002', 'b1000000-0000-0000-0000-000000000001');
+delete from public.user_profiles where id in ('a1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000002', 'a1000000-0000-0000-0000-000000000003', 'b1000000-0000-0000-0000-000000000001');
 
 insert into public.tenants (id, name) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'Kiracı A'),
@@ -46,12 +46,13 @@ insert into public.tenants (id, name) values
 on conflict do nothing;
 
 insert into auth.users (id) values
-  ('a1000000-0000-0000-0000-000000000001'), ('a1000000-0000-0000-0000-000000000002'), ('b1000000-0000-0000-0000-000000000001')
+  ('a1000000-0000-0000-0000-000000000001'), ('a1000000-0000-0000-0000-000000000002'), ('a1000000-0000-0000-0000-000000000003'), ('b1000000-0000-0000-0000-000000000001')
 on conflict do nothing;
 
 insert into public.user_profiles (id, role, tenant_id) values
   ('a1000000-0000-0000-0000-000000000001', 'admin', 'aaaaaaaa-0000-0000-0000-000000000001'),
   ('a1000000-0000-0000-0000-000000000002', 'user',  'aaaaaaaa-0000-0000-0000-000000000001'),
+  ('a1000000-0000-0000-0000-000000000003', 'moderator', 'aaaaaaaa-0000-0000-0000-000000000001'), -- rolü düşürülmüş yönetici: jetonda hâlâ admin
   ('b1000000-0000-0000-0000-000000000001', 'admin', 'bbbbbbbb-0000-0000-0000-000000000002')
 on conflict (id) do update set role = excluded.role, tenant_id = excluded.tenant_id;
 
@@ -73,11 +74,15 @@ insert into public.katalog_model (id, tenant_id, aile_id, sku, model_kodu, ad_tr
   ('f1000000-0000-0000-0000-0000000000b1', 'bbbbbbbb-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-00000000000b', 'SKU-B', 'MD-B', 'Model B', 'Model B', 'model-b', 'model-b', '{}', true, 20, 'taslak', 'unopim');
 
 insert into public.katalog_model_stok (model_id, tenant_id, stok_adedi) values
-  ('f1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 7);
+  ('f1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 7),
+  ('f1000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 3),
+  ('f1000000-0000-0000-0000-0000000000b1', 'bbbbbbbb-0000-0000-0000-000000000002', 99);
 insert into public.katalog_fiyat_listesi (id, tenant_id, kod, para_birimi) values
-  ('71000000-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000001', 'standart', 'TRY');
+  ('71000000-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000001', 'standart', 'TRY'),
+  ('71000000-0000-0000-0000-00000000000b', 'bbbbbbbb-0000-0000-0000-000000000002', 'standart', 'TRY');
 insert into public.katalog_model_fiyat (id, tenant_id, model_id, liste_id, para_birimi, net, kdv_orani, gecerli_bas) values
-  ('81000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', '71000000-0000-0000-0000-00000000000a', 'TRY', 100, 20, now() - interval '1 day');
+  ('81000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', '71000000-0000-0000-0000-00000000000a', 'TRY', 100, 20, now() - interval '1 day'),
+  ('81000000-0000-0000-0000-0000000000b1', 'bbbbbbbb-0000-0000-0000-000000000002', 'f1000000-0000-0000-0000-0000000000b1', '71000000-0000-0000-0000-00000000000b', 'TRY', 500, 20, now() - interval '1 day');
 insert into public.katalog_model_gorsel (id, tenant_id, model_id, yol, foto_turu) values
   ('91000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'https://medya.venthub.com.tr/a/1.webp', 'model');
 commit;
@@ -121,8 +126,18 @@ select pg_temp.dene('R2 müşteri A: yalnız yayındaki 1 model', 'authenticated
 -- G/R: fiyat ve stok: yönetici görür, müşteri 0 satır (tablo yetkisi var ama satır politikası yok)
 select pg_temp.dene('G2 yönetici A: fiyat 1 satır', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
   'select count(*)::text from public.katalog_model_fiyat', '1');
-select pg_temp.dene('G3 yönetici A: stok 1 satır', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
-  'select count(*)::text from public.katalog_model_stok', '1');
+select pg_temp.dene('G3 yönetici A: stok 2 satır (B kiracısının 1 satırı HARİÇ)', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
+  'select count(*)::text from public.katalog_model_stok', '2');
+select pg_temp.dene('G14 yönetici A: fiyat listesi 1 satır (B hariç)', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
+  'select count(*)::text from public.katalog_fiyat_listesi', '1');
+select pg_temp.dene('R23a yönetici A: B kiracısı fiyat 0', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
+  $$select count(*)::text from public.katalog_model_fiyat where tenant_id = 'bbbbbbbb-0000-0000-0000-000000000002'$$, '0');
+select pg_temp.dene('R23b yönetici A: B kiracısı stok 0', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
+  $$select count(*)::text from public.katalog_model_stok where tenant_id = 'bbbbbbbb-0000-0000-0000-000000000002'$$, '0');
+select pg_temp.dene('R23c yönetici A: B kiracısı fiyat listesi 0', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
+  $$select count(*)::text from public.katalog_fiyat_listesi where tenant_id = 'bbbbbbbb-0000-0000-0000-000000000002'$$, '0');
+select pg_temp.dene('R23d fiyat tablosunda kaynak kolonu kapalı (42501)', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
+  'select kaynak from public.katalog_model_fiyat limit 1', 'ERR:42501');
 select pg_temp.dene('R3 müşteri A: fiyat 0 satır', 'authenticated', 'a1000000-0000-0000-0000-000000000002', :'musteriA'::jsonb,
   'select count(*)::text from public.katalog_model_fiyat', '0');
 select pg_temp.dene('R4 müşteri A: stok 0 satır', 'authenticated', 'a1000000-0000-0000-0000-000000000002', :'musteriA'::jsonb,
@@ -177,6 +192,14 @@ select pg_temp.dene('R17 liste: boyut 500 → 22023', 'authenticated', 'a1000000
   $$select public.katalog_panel_model_liste('aaaaaaaa-0000-0000-0000-000000000001', p_boyut => 500)::text$$, 'ERR:22023');
 select pg_temp.dene('R18 liste: sıralama enjeksiyonu → 22023', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
   $$select public.katalog_panel_model_liste('aaaaaaaa-0000-0000-0000-000000000001', p_sirala => 'ad; drop table public.katalog_model')::text$$, 'ERR:22023');
+select pg_temp.dene('G sıralama '||k||' '||y, 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
+  format($$select (public.katalog_panel_model_liste('aaaaaaaa-0000-0000-0000-000000000001', p_sirala => %L, p_yon => %L))->>'toplam'$$, k, y), '3')
+  from unnest(array['ad', 'sku', 'model_kodu', 'durum', 'guncelleme', 'stok']) k cross join unnest(array['asc', 'desc']) y;
+select pg_temp.dene('R24 liste: rolü düşürülmüş yönetici (jeton admin, profil moderator) 42501', 'authenticated', 'a1000000-0000-0000-0000-000000000003',
+  '{"sub":"a1000000-0000-0000-0000-000000000003","role":"authenticated","user_role":"admin","app_metadata":{"tenant_id":"aaaaaaaa-0000-0000-0000-000000000001"}}'::jsonb,
+  $$select public.katalog_panel_model_liste('aaaaaaaa-0000-0000-0000-000000000001')::text$$, 'ERR:42501');
+select pg_temp.dene('R25 liste: sayfa 100001 → 22023', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
+  $$select public.katalog_panel_model_liste('aaaaaaaa-0000-0000-0000-000000000001', p_sayfa => 100001)::text$$, 'ERR:22023');
 select pg_temp.dene('R19 liste: geçersiz durum → 22023', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
   $$select public.katalog_panel_model_liste('aaaaaaaa-0000-0000-0000-000000000001', p_durum => 'silindi')::text$$, 'ERR:22023');
 

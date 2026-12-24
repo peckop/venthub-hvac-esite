@@ -15,17 +15,20 @@ revoke select on table public.katalog_model_fiyat from authenticated;
 revoke select on table public.katalog_fiyat_listesi from authenticated;
 revoke select on table public.katalog_model_stok from authenticated;
 
-do $$
-declare
-  t text;
-begin
-  foreach t in array array[
-    'katalog_model', 'katalog_aile', 'katalog_marka', 'katalog_ozellik', 'katalog_ozellik_grup', 'katalog_ozellik_deger',
-    'vitrin_ayari', 'katalog_model_gorsel', 'katalog_model_stok', 'katalog_model_fiyat', 'katalog_fiyat_listesi'
-  ] loop
-    execute format('drop policy if exists %I on public.%I', t || '_okuma_yonetici', t);
-  end loop;
-end
-$$;
+comment on table public.katalog_fiyat_listesi is 'Fiyat listeleri (standart, bayi, kurumsal). Anon ve authenticated için GRANT ve SELECT politikası YOKTUR. ALT-245 M1.';
+comment on table public.katalog_model_fiyat is 'Model fiyatı. net kaynaktır, brut türetilir. Anon ve authenticated için GRANT ve SELECT politikası YOKTUR; görünür fiyatın tek yolu vitrin_fiyat (M2). ALT-245 M1.';
+comment on table public.katalog_model_stok is 'Yalnız yönetici. Vitrin yalnız RPC üzerinden stokta bool görür (M2). ALT-245 M1.';
+
+drop policy if exists katalog_model_okuma_yonetici on public.katalog_model;
+drop policy if exists katalog_aile_okuma_yonetici on public.katalog_aile;
+drop policy if exists katalog_marka_okuma_yonetici on public.katalog_marka;
+drop policy if exists katalog_ozellik_okuma_yonetici on public.katalog_ozellik;
+drop policy if exists katalog_ozellik_grup_okuma_yonetici on public.katalog_ozellik_grup;
+drop policy if exists katalog_ozellik_deger_okuma_yonetici on public.katalog_ozellik_deger;
+drop policy if exists vitrin_ayari_okuma_yonetici on public.vitrin_ayari;
+drop policy if exists katalog_model_gorsel_okuma_yonetici on public.katalog_model_gorsel;
+drop policy if exists katalog_model_stok_okuma_yonetici on public.katalog_model_stok;
+drop policy if exists katalog_model_fiyat_okuma_yonetici on public.katalog_model_fiyat;
+drop policy if exists katalog_fiyat_listesi_okuma_yonetici on public.katalog_fiyat_listesi;
 
 commit;
