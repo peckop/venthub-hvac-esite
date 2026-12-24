@@ -76,6 +76,7 @@ export function paketIhlalleri(p) {
     if (!t.anahtarBicimi.test(String(s.anahtar ?? ''))) h.push(`${ad}: anahtar biçimi geçersiz`)
     const hc = hucreAyir(s.hucre)
     if (!hc || !t.kolonlar.includes(hc.kolon)) { h.push(`${ad}: hücre bu tabloda yazılamaz (izinli kolonlar: ${t.kolonlar.join(', ')})`); continue }
+    if (hc.alan && TABLOLAR[s.tablo].bilesik) { h.push(`${ad}: ${s.tablo} kolonları bütün olarak yazılır (alt alan "${hc.alan}" yazılamaz)`); continue }
     const kural = kurallar[`${s.tablo}.${s.hucre}`]
     if (!kural) { h.push(`${ad}: alan_kurallari içinde "${s.tablo}.${s.hucre}" kuralı yok`); continue }
     if (!('beklenen_eski' in s)) h.push(`${ad}: beklenen_eski yazılmamış (boş hücre için açıkça null)`)
@@ -148,6 +149,8 @@ export function rpcDenetle(rapor, adet, { izinli }) {
   if (o.toplam !== adet) h.push(`satır sayısı ${o.toplam}, beklenen ${adet}`)
   if (o.sil) h.push(`${o.sil} satır siliniyor`)
   if (o.ekle) h.push(`${o.ekle} satır ekleniyor (yalnız güncelleme beklenir)`)
+  // KTL-306 D1b denetim bulgusu: panel kaynaklı ebeveynin satırı RPC'de sessizce 'atlandi' olur (hata değil); kuru koşu yalancı yeşil vermesin
+  if (o.atlandi) h.push(`${o.atlandi} satır atlanıyor (katalog_yukle yazmayacak: ebeveyn model panel kaynaklı olabilir)`)
   for (const s of rapor?.satirlar ?? []) {
     const fazla = Object.keys(s.fark ?? {}).filter((k) => !izinli.includes(k))
     if (fazla.length) h.push(`satır ${s.sira}: hedef dışı kolon değişiyor: ${fazla.join(', ')}`)

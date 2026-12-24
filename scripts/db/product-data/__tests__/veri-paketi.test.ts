@@ -130,6 +130,16 @@ describe('KTL-306 D1b: katalog_model_kademe.egri_pq (bileşik anahtar, dizi kura
     const p = egriPaket(); p.satirlar[0].hucre = 'debi_m3h'
     expect(paketIhlalleri(p).join(' ')).toMatch(/hücre bu tabloda yazılamaz/)
   })
+  it('alt alanlı hücre (egri_pq.x) bileşik tabloda reddedilir: kolon bütün olarak yazılır', () => {
+    const p = { ...egriPaket(), alan_kurallari: { 'katalog_model_kademe.egri_pq.x': { tur: 'dizi' } }, beklenen_sayim: { 'katalog_model_kademe.egri_pq.x': 1 } }
+    p.satirlar[0].hucre = 'egri_pq.x'
+    expect(paketIhlalleri(p).join(' ')).toMatch(/alt alan "x" yazılamaz/)
+  })
+  it('RPC denetimi: atlanan satır (panel kaynaklı ebeveyn) yalancı yeşil vermez', () => {
+    const atlandi = { ok: true, ozet: { toplam: 1, atlandi: 1, ekle: 0, hata: 0 }, satirlar: [{ sira: 0, fark: {} }] }
+    expect(rpcDenetle(atlandi, 1, { izinli: ['egri_pq'] }).join(' ')).toMatch(/atlanıyor/)
+    expect(rpcDenetle({ ok: true, ozet: { toplam: 1, guncelle: 1 }, satirlar: [{ sira: 0, fark: { egri_pq: 1 } }] }, 1, { izinli: ['egri_pq'] })).toEqual([])
+  })
   it('hücre kararı: boşsa yazar, aynı eğri (sıra/biçimden bağımsız sayı eşitliği) zaten-yeni, farklıysa dolu-farkli; geri alma yalnız yazılan yerindeyse', () => {
     const s = egriPaket().satirlar[0]
     expect(hucreKarari(null, s).durum).toBe('yazilacak')
