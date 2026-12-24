@@ -1,5 +1,5 @@
 // KTL-275 (OPS-891): yangın dayanımı paketi (fire_rating, 37 model, yalnız boş hücre): manifest kuralları, karar, özet bağı, kaynak dosya kapısı, onay.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -18,7 +18,13 @@ describe('KTL-275 yangın dayanımı paketi', () => {
     expect(m.model_teknik).toHaveLength(BEKLENEN_DEGER)
     expect(new Set(m.model_teknik.map((s: Satir) => s.alan))).toEqual(new Set(['fire_rating']))
   })
-  it('kaynak dosya özeti tutuyor (prototip dosyası değişmemiş)', () => {
+  it('manifest kaynak dosyasını sha256 ile bağlıyor', () => {
+    const k = manifest().kaynak_dosyalar
+    expect(k).toHaveLength(1)
+    expect(k[0].sha256).toMatch(/^[0-9a-f]{64}$/)
+  })
+  // Prototip klasörü yalnız yazımı hazırlayan makinede vardır (depoda değil); CI'da yoksa atlanır, yazıcı her koşuda kapıyı zaten çalıştırır.
+  it.skipIf(!existsSync(manifest().kaynak_dosyalar[0].yol))('kaynak dosya özeti tutuyor (prototip dosyası değişmemiş)', () => {
     expect(kaynakDosyaIhlalleri(manifest())).toEqual([])
   })
   it('sabotaj: kötü biçim, ikinci anahtar, kiracı, eksik değer, sözlük satırı reddedilir', () => {
