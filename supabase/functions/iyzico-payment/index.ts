@@ -127,7 +127,8 @@ Deno.serve(async (req: Request) => {
         if (debugEnabled) console.warn('İyzico Payment Request Started');
 
         interface IyzicoPaymentRequestData {
-            amount?: number | string;
+            /** Sonlu pozitif SAYI beklenir; başka her tür 400 `AMOUNT_INVALID` (tip bilerek geniş: doğrulama kodda). */
+            amount?: unknown;
             cartItems?: Array<{ product_id: string; quantity: number; price?: number }>;
             /**
              * YETKİ KAYNAĞI DEĞİL. Sipariş sahibi DAİMA doğrulanmış JWT'den (`caller.user.id`)
@@ -265,7 +266,9 @@ Deno.serve(async (req: Request) => {
             ci = { ...(ci || {}), name: prefix }
         }
 
-        // Validate required fields (relaxed): amount/cartItems optional; we derive authoritative items/total below
+        // Zorunlu alanlar: e-posta ve teslimat adresi. `amount` burada aranmaz; sonlu pozitif sayı olma
+        // koşulu (`AMOUNT_INVALID`) satış kipi kapısından SONRA gelir. `cartItems` istemciden okunmaz,
+        // kalemler ve toplam sunucuda türetilir.
         if (!(ci?.email) || !(shipAddr?.fullAddress)) {
             const missing = [!ci?.email ? 'email' : null, !shipAddr?.fullAddress ? 'shipping.fullAddress' : null].filter(Boolean)
             return new Response(JSON.stringify({
@@ -344,6 +347,10 @@ Deno.serve(async (req: Request) => {
         interface ValidationResponse {
             stock_issues?: StockIssue[];
             mismatches?: unknown[];
+            // Yeni alanlar (STS-87): eski bir `order-validate` bunları HİÇ göndermeyebilir (karışık dağıtım
+            // penceresi); yokluğu "sorun yok" demektir ve `unit_price > 0` kontrolü bunlardan BAĞIMSIZ koşar.
+            price_issues?: { product_id: string }[];
+            missing_products?: { product_id: string }[];
             items?: { product_id: string; quantity: number; unit_price: number; price_list_id: string | null }[];
             totals?: { subtotal: number };
         }
@@ -352,6 +359,48 @@ Deno.serve(async (req: Request) => {
                 status,
                 headers: { ...corsHeaders, 'Content-Type': 'application/json', 'X-Request-Id': requestId }
             });
+
+        // ── GÖVDE KAPILARI (STS-87) ────────────────────────────────────────────────
+        // Satış kipi kapısından SONRA, `order-validate` çağrısından, sipariş yazımından ve sağlayıcıdan
+        // ÖNCE. Sıra bilerek bu: kapalı kipte yanıt 403 `SALES_CLOSED` kalır; gövde retleri yalnız kapıyı
+        // geçen çağrıda (kip açık ya da deneme izni) değerlendirilir.
+
+        // (1) Tutar: sonlu ve pozitif SAYI. Dize, eksik, null, `Infinity`, negatif ve sıfır reddedilir.
+        // Tahsil edilen tutar sunucu toplamıdır; bu kapı istemcinin onayladığı tutarın okunabilir olmasını
+        // zorunlu kılar (aşağıdaki `AMOUNT_MISMATCH` kıyası yalnız sayıyla anlamlıdır).
+        if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
+            return validationFail('AMOUNT_INVALID', 'Tutar geçersiz.', {}, 400);
+        }
+
+        // (2) Kupon (karar a): bu yolda kupon sunucuda tutara uygulanmaz, bu yüzden dolu bir kupon alanı
+        // tahsilattan önce reddedilir. Boş dize/boşluk/null/yok geçer; dize olmayan her dolu değer
+        // (nesne, dizi, sayı) reddedilir. `coupon_code`/`coupon_discount` yazımı ve callback kupon bloğu
+        // bu işte DEĞİŞMEZ.
+        const hamKupon: unknown = requestData?.couponCode;
+        const kuponBos = hamKupon === undefined || hamKupon === null || (typeof hamKupon === 'string' && hamKupon.trim().length === 0);
+        if (!kuponBos) {
+            return validationFail('COUPON_DISABLED', 'Kupon kodu bu ödeme yolunda kullanılamıyor.', {}, 400);
+        }
+
+        // (3) Yasal onay: yalnız ön bilgilendirme ve mesafeli satış sözleşmesi ödeme için zorunludur,
+        // `=== true` ile. KVKK, sipariş onayı ve pazarlama ret sebebi DEĞİLDİR (eski arayüz ilk dördünü
+        // zorunlu tutar; bu fark bilinçli, hukuk teyidi ayrı konudur).
+        const onayVerildi = (anahtar: string): boolean => {
+            const kayit = (legalConsents as Record<string, unknown> | null | undefined)?.[anahtar];
+            return typeof kayit === 'object' && kayit !== null && (kayit as { accepted?: unknown }).accepted === true;
+        };
+        if (!onayVerildi('preInfo') || !onayVerildi('distanceSales')) {
+            return validationFail('LEGAL_CONSENT_MISSING', 'Ön bilgilendirme ve mesafeli satış sözleşmesi onayı gerekli.', {}, 400);
+        }
+        // Sipariş kaydı izinli anahtarlardan YENİDEN kurulur; biçim `{ accepted, ts }` korunur. Zaman damgası
+        // yalnız kabul edilen alanda ve SUNUCU saatidir (istemci saati güvenilir değil); diğerlerinde `null`.
+        const onayZamani = new Date().toISOString();
+        const legalConsentsKaydi = Object.fromEntries(
+            ['kvkk', 'distanceSales', 'preInfo', 'orderConfirm', 'marketing'].map((anahtar) => {
+                const verildi = onayVerildi(anahtar);
+                return [anahtar, { accepted: verildi, ts: verildi ? onayZamani : null }];
+            }),
+        );
 
         let authoritativeItems: Array<{ product_id: string; quantity: number; unit_price: number; price_list_id: string | null }> = []
         let authoritativeTotalNum = 0
@@ -412,6 +461,24 @@ Deno.serve(async (req: Request) => {
             authoritativeItems = Array.isArray(validation.items) ? validation.items : [];
             authoritativeTotalNum = Number(validation.totals?.subtotal ?? 0);
 
+            // Fiyatsız ya da bulunamayan ürün: boş sepet kontrolünden ÖNCE (tek kalemli fiyatsız sepet
+            // "boş sepet" diye yanlış sınıflanmasın). `unit_price` kontrolü `price_issues` alanının varlığından
+            // BAĞIMSIZDIR: eski bir order-validate yeni alanları göndermese de fiyatsız kalem geçmez.
+            const fiyatsizKimlikler = new Set<string>();
+            for (const k of Array.isArray(validation.price_issues) ? validation.price_issues : []) fiyatsizKimlikler.add(String(k?.product_id));
+            for (const k of Array.isArray(validation.missing_products) ? validation.missing_products : []) fiyatsizKimlikler.add(String(k?.product_id));
+            for (const k of authoritativeItems) {
+                if (!(typeof k.unit_price === 'number' && Number.isFinite(k.unit_price) && k.unit_price > 0)) fiyatsizKimlikler.add(String(k.product_id));
+            }
+            if (fiyatsizKimlikler.size > 0) {
+                return validationFail('VALIDATION_PRICE_MISSING', 'Sepetteki bir ürünün fiyatı doğrulanamadı, ödeme başlatılmadı.', { product_ids: [...fiyatsizKimlikler] });
+            }
+            // Miktar tamsayı ve pozitif olmalı (veritabanı da garanti eder; bu ikinci kat).
+            const gecersizMiktar = authoritativeItems.filter((k) => !(typeof k.quantity === 'number' && Number.isInteger(k.quantity) && k.quantity > 0));
+            if (gecersizMiktar.length > 0) {
+                return validationFail('VALIDATION_QUANTITY_INVALID', 'Sepetteki bir ürünün miktarı geçersiz, ödeme başlatılmadı.', { product_ids: gecersizMiktar.map((k) => String(k.product_id)) });
+            }
+
             if (authoritativeItems.length === 0 || !(authoritativeTotalNum > 0)) {
                 // Sunucu sepeti boş/sıfır: istemcinin sepeti sunucuya yazılmamış olabilir
                 // (oturum düşmüş, senkron hatası). Tahsilat yapılamaz — istemci sepeti
@@ -423,7 +490,7 @@ Deno.serve(async (req: Request) => {
             // istemci değiştirilmiştir ya da iki çağrı arasında fiyat değişmiştir; ikisinde
             // de kullanıcının onaylamadığı bir tutarı çekmek YANLIŞ. Sunucu toplamı geri
             // döndürülür ki istemci yeniden doğrulayıp kullanıcıya göstersin.
-            if (typeof amount === 'number' && Math.abs(Number(amount) - authoritativeTotalNum) > 0.01) {
+            if (Math.abs(amount - authoritativeTotalNum) > 0.01) {
                 return validationFail('AMOUNT_MISMATCH', 'Tutar sunucu hesabıyla uyuşmuyor.', {
                     server_total: Number(authoritativeTotalNum.toFixed(2)),
                 });
@@ -513,7 +580,7 @@ Deno.serve(async (req: Request) => {
             status: 'pending',
             invoice_type: invoiceType || null,
             invoice_info: invoiceInfo || null,
-            legal_consents: legalConsents || null,
+            legal_consents: legalConsentsKaydi,
             shipping_method: (typeof shippingMethod === 'string' && shippingMethod) ? shippingMethod : 'standard',
             coupon_code: (requestData?.couponCode && typeof requestData.couponCode === 'string') ? requestData.couponCode : null,
             coupon_discount: 0,
