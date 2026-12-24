@@ -206,9 +206,11 @@ describe('SeriGovdesi', () => {
   it('URN-260: prototipteki her bölüm yerinde ve başlığıyla çizilir; verisi olmayan bölümün gövdesi "—" + "veri yok" yer tutucusudur (SR-54..83)', () => {
     ciz()
     const bolumler = [...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)
-    expect(bolumler).toEqual(['k-modeller', 'k-hangisi', 'k-kesit', 'k-ses', 'k-performans', 'k-olculer', 'k-aksesuar', 'k-ayrinti', 'k-sss', 'k-oteki'])
+    expect(bolumler).toEqual(['k-modeller', 'k-hangisi', 'k-ses', 'k-performans', 'k-olculer', 'k-aksesuar', 'k-ayrinti', 'k-sss', 'k-oteki'])
     const yerTutucular = [...document.querySelectorAll('section[data-yer-tutucu]')]
-    expect(yerTutucular.map((b) => b.id)).toEqual(['k-hangisi', 'k-kesit', 'k-ses', 'k-performans', 'k-olculer', 'k-aksesuar', 'k-ayrinti', 'k-sss'])
+    expect(yerTutucular.map((b) => b.id)).toEqual(['k-hangisi', 'k-ses', 'k-performans', 'k-olculer', 'k-aksesuar', 'k-ayrinti', 'k-sss'])
+    // OPS 24 Aralık: kesit kaydı yoksa "Yapısı ve parçaları" prototipte hiç çizilmez (yer tutucu ve çip yok, önizlemede de).
+    expect(document.getElementById('k-kesit')).toBeNull()
     for (const b of yerTutucular) {
       expect(b.querySelector('h2')).not.toBeNull()
       expect(b.textContent).toContain('veri yok')
@@ -217,7 +219,6 @@ describe('SeriGovdesi', () => {
     }
     const baslik = (id: string) => document.getElementById(id)?.querySelector('h2')?.textContent
     expect(baslik('k-hangisi')).toBe('Hangisi bana göre?')
-    expect(baslik('k-kesit')).toBe('Yapısı ve parçaları')
     expect(baslik('k-ses')).toBe('Aynı çap, en yüksek hızda emiş sesi')
     expect(baslik('k-performans')).toBe('Fan performansı')
     expect(baslik('k-olculer')).toBe('Ölçüler')
@@ -227,7 +228,7 @@ describe('SeriGovdesi', () => {
   })
 
   describe('URN-313: geçiş günü şalteri (VENTHUB_YAYIN=canli) verisiz bölümü gizler', () => {
-    const VERISIZ_BOLUMLER = ['k-hangisi', 'k-kesit', 'k-ses', 'k-performans', 'k-olculer', 'k-aksesuar', 'k-ayrinti', 'k-sss']
+    const VERISIZ_BOLUMLER = ['k-hangisi', 'k-ses', 'k-performans', 'k-olculer', 'k-aksesuar', 'k-ayrinti', 'k-sss']
     afterEach(() => {
       vi.unstubAllEnvs()
     })
@@ -704,7 +705,8 @@ describe('SeriGovdesi', () => {
 
   it('Hangisi bana göre kartları ve Yapısı ve parçaları kesiti seri kaydından çizilir; yokken yer tutucu (SR-17)', () => {
     ciz()
-    for (const id of ['#k-hangisi', '#k-kesit']) expect(document.querySelector(id)?.hasAttribute('data-yer-tutucu')).toBe(true)
+    expect(document.querySelector('#k-hangisi')?.hasAttribute('data-yer-tutucu')).toBe(true)
+    expect(document.querySelector('#k-kesit')).toBeNull()
     cleanup()
     const kayit = seriKaydiOku(
       {

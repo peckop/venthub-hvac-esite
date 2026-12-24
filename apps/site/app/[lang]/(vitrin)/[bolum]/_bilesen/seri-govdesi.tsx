@@ -176,7 +176,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
     verisiYok,
     // SR-28: eğri yoksa "Fan performansı" çipi şalterden BAĞIMSIZ düşer (kapak düğmesiyle aynı veri koşulu; gizlenen bölüme giden bağlantı kalmaz).
     // Bölümün gövdesi ("—" yer tutucusu) şalter davranışında kalır.
-  ).filter((b) => egriVar || b.id !== 'k-performans')
+  ).filter((b) => (egriVar || b.id !== 'k-performans') && (kesitVar || b.id !== 'k-kesit')) // OPS 24 Aralık: kesit kaydı olmayan seride "Yapısı ve parçaları" prototipte hiç çizilmez (V.kesit = L.kesit), önizlemede de yer tutucu ve çip yok
   const yerTutucu = { veriYok: m.veriYok } as const
 
   const sutunlar = veri.sutunlar.map((kod) => s[`kol.${kod}`])
@@ -256,7 +256,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
         <BolumYerTutucu id="k-hangisi" baslik={m.hangisi} {...yerTutucu}>
           {!hangisiVar || veri.kayit === null ? null : <SeriHangisi secimler={veri.kayit.hangisi} />}
         </BolumYerTutucu>
-        <BolumYerTutucu id="k-kesit" baslik={m.yapi} baslikGovdede {...yerTutucu}>
+        <BolumYerTutucu id="k-kesit" baslik={m.yapi} baslikGovdede bosGizle {...yerTutucu}>
           {!kesitVar || veri.kayit?.kesit == null ? null : <SeriKesit kesit={veri.kayit.kesit} metin={seriKesitMetni(dil)} baslikYedek={m.yapi} />}
         </BolumYerTutucu>
         <BolumYerTutucu id="k-ses" etiket={m.ses} baslik={m.sesBaslik} {...yerTutucu}>
