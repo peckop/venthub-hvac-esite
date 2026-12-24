@@ -12,7 +12,7 @@
     "toplamBasinc": { "tr": "Azami toplam basınç", "en": "Max total pressure", "grup": "performans", "db": ["max_total_pressure_pa"], "dbEs": [] },
     "ses": { "tr": "Ses basıncı Lp", "en": "Sound pressure Lp", "grup": "performans", "db": ["noise_lpa_3m_db", "noise_level_db_a"], "dbEs": [] },
     "sesGovde": { "tr": "Ses basıncı Lp (gövde, 3 m)", "en": "Sound pressure Lp (casing, 3 m)", "grup": "performans", "db": ["noise_lpa_3m_casing_db"], "dbEs": [] },
-    "sesLw": { "tr": "Ses gücü LwA", "en": "Sound power LwA", "grup": "performans", "db": [], "dbEs": [] },
+    "sesLw": { "tr": "Ses gücü LwA", "en": "Sound power LwA", "grup": "performans", "db": ["noise_lwa_db"], "dbEs": [] },
     "devir": { "tr": "Devir", "en": "Speed", "grup": "performans", "db": ["rpm_max"], "dbEs": [] },
     "havaHizi": { "tr": "Hava hızı", "en": "Air velocity", "grup": "performans", "db": ["airflow_speed_max_ms"], "dbEs": [] },
     "nemAlma": { "tr": "Nem alma", "en": "Dehumidification", "grup": "performans", "db": ["humidity_removed_l_24h"], "dbEs": [] },
