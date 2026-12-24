@@ -62,13 +62,13 @@ export function argumanlar(argv) {
 }
 
 /** Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez. */
-export function yazimOnayi(a, paket, yol, env = process.env, ozetlerYolu = OZETLER_YOLU) {
+export function yazimOnayi(a, paket, yol, env = process.env, ozetlerYolu = OZETLER_YOLU, onay = onayDurumu) {
   if (!a.apply && !a.rollback) return
   baslikNoKapisi(paket)
   if (!a['beklenen-ozet']) throw new Error('YAZIM ONAYI YOK (--beklenen-ozet <sha256> zorunlu: OPS kartta onaylanan paket özetini verir)')
   const disk = paketOzeti(yol)
   if (a['beklenen-ozet'] !== disk) throw new Error('YAZIM ONAYI YOK (verilen --beklenen-ozet diskteki paket dosyasının özetiyle eşleşmiyor: onaylanan paket değil)')
-  const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], env, undefined, { isNo: String(paket.onay_no) })
+  const d = onay([a.rollback ? '--rollback' : '--apply'], env, undefined, { isNo: String(paket.onay_no) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
   if (a.rollback) {
     // yedek yalnız seçim yapar; geri alınacak değerler PAKETTEN gelir
@@ -85,15 +85,21 @@ export function yazimOnayi(a, paket, yol, env = process.env, ozetlerYolu = OZETL
   if (a.rollback && JSON.parse(readFileSync(a.rollback, 'utf8')).paketSha256 !== kayitli) throw new Error('YAZIM ONAYI YOK (yedek bu paketin yazımından değil)')
 }
 
-export async function calis(a, paket, yol) {
-  yazimOnayi(a, paket, yol)
-  const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
-  const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
+/**
+ * `bag` yalnız testte bağımlılıkları değiştirir (KTL-306 D1a-1: sıra testi, sahte ağ istemcisi); üretimde boş geçilir ve gerçek
+ * `fetch`, `process.env` ve `onayDurumu` kullanılır. Onay, ağa yapılan İLK çağrıdan önce çalışır; reddederse hiçbir istek atılmaz.
+ */
+export async function calis(a, paket, yol, bag = {}) {
+  const env = bag.env ?? process.env
+  const ag = bag.fetch ?? fetch
+  yazimOnayi(a, paket, yol, env, undefined, bag.onay)
+  const url = env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL
+  const anahtar = env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')
   const kiraci = paket.kiraci
   const baslik = { apikey: anahtar, Authorization: `Bearer ${anahtar}`, 'Content-Type': 'application/json' }
   const istek = async (y, secenek = {}) => {
-    const r = await fetch(`${url}/rest/v1/${y}`, { ...secenek, headers: baslik, signal: AbortSignal.timeout(30000) })
+    const r = await ag(`${url}/rest/v1/${y}`, { ...secenek, headers: baslik, signal: AbortSignal.timeout(30000) })
     const g = await r.json().catch(() => null)
     if (!r.ok) throw new Error(`${y.split('?')[0]}: HTTP ${r.status} ${g?.message ?? ''}`)
     return g
