@@ -279,7 +279,7 @@ export async function calis(a, manifest) {
       ekleParca(t.sku, { kademe_no: t.kimden, alanlar: { egri_pq: t.yeni_egri_pq ?? null, kaynak: t.kaynak } })
       hedefHucreler.add(`${m.id}|${t.kimden}|egri_pq`)
       hedefHucreler.add(`${m.id}|${t.kimden}|kaynak`)
-      tasinanlar.push({ kimden: `${m.id}|${t.kimden}`, kime: `${m.id}|${t.kime}` })
+      tasinanlar.push({ kimden: `${m.id}|${t.kimden}`, kime: `${m.id}|${t.kime}`, yeni_egri_pq: t.yeni_egri_pq ?? null })
       yedek.tasi.push({ sku: t.sku, kimden: t.kimden, kime: t.kime, egri_pq: kimden.egri_pq, kaynak: kimden.kaynak })
     }
   }

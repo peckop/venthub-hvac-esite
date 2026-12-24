@@ -244,6 +244,17 @@ describe('KTL-296 kademe tablosu paketi (adlı modeller)', () => {
     const kaldi = new Map(iyi)
     kaldi.set('m|1', { model_id: 'm', kademe_no: 1, egri_pq: EGRI_OK, etiket_tr: 'düşük hız', kaynak: { ref: 'yeni' }, durum: 'yayinda' })
     expect(sonDenetim(once, kaldi, hedefH, yeni, tasi).join(' ')).toContain('satırda kaldı')
+    // kaynak satır kendi yeni eğrisini alırsa (yeni_egri_pq) temizdir; başka eğri ya da eski eğri kalırsa hata
+    const yeniEgri = [[100, 50], [200, 40], [300, 30], [400, 20], [500, 10], [600, 8], [700, 6], [800, 4]]
+    const tasiYeni = [{ kimden: 'm|1', kime: 'm|2', yeni_egri_pq: yeniEgri }]
+    const yeniAlan = new Map(iyi)
+    yeniAlan.set('m|1', { model_id: 'm', kademe_no: 1, egri_pq: yeniEgri, etiket_tr: 'düşük hız', kaynak: { ref: 'yeni' }, durum: 'yayinda' })
+    expect(sonDenetim(once, yeniAlan, hedefH, yeni, tasiYeni)).toEqual([])
+    const eskiKaldi = new Map(iyi)
+    eskiKaldi.set('m|1', { model_id: 'm', kademe_no: 1, egri_pq: EGRI_OK, etiket_tr: 'düşük hız', kaynak: { ref: 'yeni' }, durum: 'yayinda' })
+    expect(sonDenetim(once, eskiKaldi, hedefH, yeni, tasiYeni).join(' ')).toContain('beklenen yeni eğriden başka eğri')
+    const bosKaldi = new Map(iyi)
+    expect(sonDenetim(once, bosKaldi, hedefH, yeni, tasiYeni).join(' ')).toContain('beklenen yeni eğriden başka eğri')
     // izlenmeyen taşıma: hedef dışı eğri değişikliği yakalanır
     expect(sonDenetim(once, iyi, new Set(['m|1|etiket_tr']), yeni, tasi).join(' ')).toContain('hedef dışı değişiklik')
   })
