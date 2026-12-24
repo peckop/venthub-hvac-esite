@@ -55,11 +55,16 @@ describe('INV-ALT430-PANEL-OKUMA-1 · migration dosyası', () => {
     for (const t of TABLOLAR) {
       expect(MIG).toContain(`drop policy if exists ${t}_okuma_yonetici on public.${t};`)
       expect(MIG).toContain(
-        `create policy ${t}_okuma_yonetici on public.${t} for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));`,
+        `create policy ${t}_okuma_yonetici on public.${t} for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.panel_yonetici_kiracisi()));`,
       )
       expect(GERI).toContain(`drop policy if exists ${t}_okuma_yonetici on public.${t};`)
     }
     expect((MIG.match(/create policy /g) ?? []).length).toBe(11)
+    // Bayat rol: kiracı canlı profil rolünden gelir (jeton claim'i tek başına yetmez); erp_kiracim() politikada KULLANILMAZ
+    expect(MIG).not.toMatch(/using \([^;]*erp_kiracim/)
+    expect(MIG).toMatch(/create or replace function public\.panel_yonetici_kiracisi\(\)[\s\S]*?security definer\s+set search_path = ''[\s\S]*?up\.role in \('admin', 'super_admin'\)/)
+    expect(MIG).toContain('revoke all on function public.panel_yonetici_kiracisi() from public, anon;')
+    expect(GERI).toContain('drop function if exists public.panel_yonetici_kiracisi();')
     expect(MIG).not.toMatch(/jwt_tenant_id/)
     expect(MIG).not.toMatch(/for (insert|update|delete|all)\b/)
     expect(MIG).not.toMatch(/\bto anon\b/)

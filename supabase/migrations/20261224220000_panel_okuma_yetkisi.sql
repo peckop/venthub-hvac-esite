@@ -19,9 +19,9 @@
 --   4) Alış fiyatı bu migration'da YOK (katalog tarafında maliyet tablosu yok; eski product_costs ayrı iş).
 -- KAPSAM DIŞI (kart notu): seri düzeyi stok toplamı ve fiyat aralığı (aile özeti) ayrı RPC; D1a'da model listesi stok ve fiyat sütunları bu RPC'den gelir.
 --
--- BİLİNEN SINIR (rls-yetki-karari-standard.md §9, bayat rol): is_admin_user() rolü jetondan okur; rolü düşürülen yönetici jeton süresi dolana dek
---   taslak/fiyat/stok satırlarını PostgREST'ten okuyabilir (profil rolü 'user' olursa erp_kiracim() NULL döner ve pencere hemen kapanır). RPC'lerde pencere yok:
---   katalog_yetki_coz profil rolünü doğrular. Tam kapatma profil rolünü de denetleyen bir DEFINER yardımcı ister (ayrı iş).
+-- BAYAT ROL (rls-yetki-karari-standard.md §9): is_admin_user() rolü jetondan okur; rolü düşürülen yönetici jeton süresi dolana dek okuyabilirdi.
+--   Bu yüzden politikalar kiracıyı `panel_yonetici_kiracisi()` ile alır: user_profiles'tan CANLI rol (admin/super_admin) denetler, değilse NULL (fail-closed).
+--   Politika kapısı ile RPC kapısı (katalog_yetki_coz) aynı canlı profil gerçeğine bağlıdır; pencere yok (security-guidance bulgusu, 24 Aralık).
 -- FİYAT ARALIĞI (liste RPC'si): min/max süresi dolmuş ve taslak dışı tüm listeleri ve para birimlerini birleştirir; çoklu para biriminde para_birimi NULL döner.
 --   katalog_model_fiyat bugün 0 satır; fiyat motoru (liste/geçerlilik süzgeci) gelince bu alan yeniden tasarlanır.
 -- GERİ ALMA: scripts/db/geri-alma/20261224220000_panel_okuma_yetkisi.geri-al.sql (elle geri alma migration geçmiş kaydını silmez; yeniden uygulama ayrıca ele alınır)
@@ -33,30 +33,47 @@ set statement_timeout = '60s';
 
 begin;
 
+-- ─── 0) Canlı profil rolünden kiracı yardımcısı (politika kapısı) ──────────────
+create or replace function public.panel_yonetici_kiracisi()
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select up.tenant_id
+    from public.user_profiles up
+   where up.id = (select auth.uid())
+     and up.role in ('admin', 'super_admin')
+$fn$;
+
+revoke all on function public.panel_yonetici_kiracisi() from public, anon;
+grant execute on function public.panel_yonetici_kiracisi() to authenticated;
+
 -- ─── 1) Yönetici SELECT politikaları (taslak/arşiv dahil) ─────────────────────
 -- Açık yazım (DO/format DEĞİL): statik kapılar ve inceleme politikaları görsün. is_admin_user() plpgsql ve VOLATILE: (select …) ile sarılır (initplan, PS-020).
 drop policy if exists katalog_model_okuma_yonetici on public.katalog_model;
-create policy katalog_model_okuma_yonetici on public.katalog_model for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+create policy katalog_model_okuma_yonetici on public.katalog_model for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.panel_yonetici_kiracisi()));
 drop policy if exists katalog_aile_okuma_yonetici on public.katalog_aile;
-create policy katalog_aile_okuma_yonetici on public.katalog_aile for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+create policy katalog_aile_okuma_yonetici on public.katalog_aile for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.panel_yonetici_kiracisi()));
 drop policy if exists katalog_marka_okuma_yonetici on public.katalog_marka;
-create policy katalog_marka_okuma_yonetici on public.katalog_marka for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+create policy katalog_marka_okuma_yonetici on public.katalog_marka for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.panel_yonetici_kiracisi()));
 drop policy if exists katalog_ozellik_okuma_yonetici on public.katalog_ozellik;
-create policy katalog_ozellik_okuma_yonetici on public.katalog_ozellik for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+create policy katalog_ozellik_okuma_yonetici on public.katalog_ozellik for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.panel_yonetici_kiracisi()));
 drop policy if exists katalog_ozellik_grup_okuma_yonetici on public.katalog_ozellik_grup;
-create policy katalog_ozellik_grup_okuma_yonetici on public.katalog_ozellik_grup for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+create policy katalog_ozellik_grup_okuma_yonetici on public.katalog_ozellik_grup for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.panel_yonetici_kiracisi()));
 drop policy if exists katalog_ozellik_deger_okuma_yonetici on public.katalog_ozellik_deger;
-create policy katalog_ozellik_deger_okuma_yonetici on public.katalog_ozellik_deger for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+create policy katalog_ozellik_deger_okuma_yonetici on public.katalog_ozellik_deger for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.panel_yonetici_kiracisi()));
 drop policy if exists vitrin_ayari_okuma_yonetici on public.vitrin_ayari;
-create policy vitrin_ayari_okuma_yonetici on public.vitrin_ayari for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+create policy vitrin_ayari_okuma_yonetici on public.vitrin_ayari for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.panel_yonetici_kiracisi()));
 drop policy if exists katalog_model_gorsel_okuma_yonetici on public.katalog_model_gorsel;
-create policy katalog_model_gorsel_okuma_yonetici on public.katalog_model_gorsel for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+create policy katalog_model_gorsel_okuma_yonetici on public.katalog_model_gorsel for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.panel_yonetici_kiracisi()));
 drop policy if exists katalog_model_stok_okuma_yonetici on public.katalog_model_stok;
-create policy katalog_model_stok_okuma_yonetici on public.katalog_model_stok for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+create policy katalog_model_stok_okuma_yonetici on public.katalog_model_stok for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.panel_yonetici_kiracisi()));
 drop policy if exists katalog_model_fiyat_okuma_yonetici on public.katalog_model_fiyat;
-create policy katalog_model_fiyat_okuma_yonetici on public.katalog_model_fiyat for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+create policy katalog_model_fiyat_okuma_yonetici on public.katalog_model_fiyat for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.panel_yonetici_kiracisi()));
 drop policy if exists katalog_fiyat_listesi_okuma_yonetici on public.katalog_fiyat_listesi;
-create policy katalog_fiyat_listesi_okuma_yonetici on public.katalog_fiyat_listesi for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.erp_kiracim()));
+create policy katalog_fiyat_listesi_okuma_yonetici on public.katalog_fiyat_listesi for select to authenticated using ((select public.is_admin_user()) and tenant_id = (select public.panel_yonetici_kiracisi()));
 
 -- ─── 2) Kolon yetkisi: fiyat/liste/stok (kaynak kolonu HARİÇ: diğer katalog tablolarındaki kolon kapısı düzeni korunur; yeni kolon kendiliğinden açılmaz) ──
 grant select (id, tenant_id, model_id, liste_id, para_birimi, net, kdv_orani, brut, gecerli_bas, gecerli_bit, turetilmis, durum, created_at, updated_at)

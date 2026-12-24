@@ -211,7 +211,22 @@ select pg_temp.dene('R20 oku: B kiracısının modeli A ile okunamaz (NULL)', 'a
 select pg_temp.dene('R21 oku: müşteri 42501', 'authenticated', 'a1000000-0000-0000-0000-000000000002', :'musteriA'::jsonb,
   $$select public.katalog_panel_model_oku('aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001')::text$$, 'ERR:42501');
 
+-- ═══ Bayat rol: politika yolu (jeton admin, profil moderator) ═════════════════
+\set modA '{"sub":"a1000000-0000-0000-0000-000000000003","role":"authenticated","user_role":"admin","app_metadata":{"tenant_id":"aaaaaaaa-0000-0000-0000-000000000001"}}'
+select pg_temp.dene('R26 politika: rolü düşürülmüş yönetici stok 0 satır', 'authenticated', 'a1000000-0000-0000-0000-000000000003', :'modA'::jsonb,
+  'select count(*)::text from public.katalog_model_stok', '0');
+select pg_temp.dene('R27 politika: rolü düşürülmüş yönetici fiyat 0 satır', 'authenticated', 'a1000000-0000-0000-0000-000000000003', :'modA'::jsonb,
+  'select count(*)::text from public.katalog_model_fiyat', '0');
+select pg_temp.dene('R28 politika: rolü düşürülmüş yönetici fiyat listesi 0 satır', 'authenticated', 'a1000000-0000-0000-0000-000000000003', :'modA'::jsonb,
+  'select count(*)::text from public.katalog_fiyat_listesi', '0');
+select pg_temp.dene('R29 politika: rolü düşürülmüş yönetici taslak model göremez', 'authenticated', 'a1000000-0000-0000-0000-000000000003', :'modA'::jsonb,
+  $$select count(*)::text from public.katalog_model where durum = 'taslak'$$, '0');
+select pg_temp.dene('G15 politika: yönetici A hâlâ stok görür (2, B hariç)', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
+  'select count(*)::text from public.katalog_model_stok', '2');
+
 -- ═══ ACL ═════════════════════════════════════════════════════════════════════
+select pg_temp.dene('R30 ACL: anon panel_yonetici_kiracisi EXECUTE yok', 'postgres', null, '{}'::jsonb,
+  $$select has_function_privilege('anon', 'public.panel_yonetici_kiracisi()', 'execute')::text$$, 'false');
 select pg_temp.dene('R22 ACL: anon liste için EXECUTE yok', 'postgres', null, '{}'::jsonb,
   $$select has_function_privilege('anon', 'public.katalog_panel_model_liste(uuid,text,text,text,uuid,boolean,boolean,text,text,integer,integer)', 'execute')::text$$, 'false');
 select pg_temp.dene('G13 ACL: authenticated EXECUTE var', 'postgres', null, '{}'::jsonb,

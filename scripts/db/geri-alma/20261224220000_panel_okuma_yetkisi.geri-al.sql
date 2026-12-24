@@ -31,4 +31,7 @@ drop policy if exists katalog_model_stok_okuma_yonetici on public.katalog_model_
 drop policy if exists katalog_model_fiyat_okuma_yonetici on public.katalog_model_fiyat;
 drop policy if exists katalog_fiyat_listesi_okuma_yonetici on public.katalog_fiyat_listesi;
 
+-- Politikalar kalkmadan düşmez (bağımlılık): en sonda.
+drop function if exists public.panel_yonetici_kiracisi();
+
 commit;
