@@ -174,9 +174,10 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
       { id: 'k-sss', ad: s['t.sss'] },
     ],
     verisiYok,
+    true, // OPS 24 Aralık: prototipte verisi olmayan bölüm ve çip hiç çizilmez (önizlemede de)
     // SR-28: eğri yoksa "Fan performansı" çipi şalterden BAĞIMSIZ düşer (kapak düğmesiyle aynı veri koşulu; gizlenen bölüme giden bağlantı kalmaz).
     // Bölümün gövdesi ("—" yer tutucusu) şalter davranışında kalır.
-  ).filter((b) => egriVar || b.id !== 'k-performans')
+  ).filter((b) => (egriVar || b.id !== 'k-performans') && (kesitVar || b.id !== 'k-kesit')) // OPS 24 Aralık: kesit kaydı olmayan seride "Yapısı ve parçaları" prototipte hiç çizilmez (V.kesit = L.kesit), önizlemede de yer tutucu ve çip yok
   const yerTutucu = { veriYok: m.veriYok } as const
 
   const sutunlar = veri.sutunlar.map((kod) => s[`kol.${kod}`])
@@ -253,17 +254,17 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
           donAdresi={urunler}
         />
         {/* Prototipin sayfa sırası (SR-16): Modeller, Hangisi, Kesit, Ses, Fan performansı, Ölçüler, Aksesuar, Ayrıntılar, SSS. Veri yoksa yer tutucu. */}
-        <BolumYerTutucu id="k-hangisi" baslik={m.hangisi} {...yerTutucu}>
+        <BolumYerTutucu bosGizle id="k-hangisi" baslik={m.hangisi} {...yerTutucu}>
           {!hangisiVar || veri.kayit === null ? null : <SeriHangisi secimler={veri.kayit.hangisi} />}
         </BolumYerTutucu>
-        <BolumYerTutucu id="k-kesit" baslik={m.yapi} baslikGovdede {...yerTutucu}>
+        <BolumYerTutucu bosGizle id="k-kesit" baslik={m.yapi} baslikGovdede {...yerTutucu}>
           {!kesitVar || veri.kayit?.kesit == null ? null : <SeriKesit kesit={veri.kayit.kesit} metin={seriKesitMetni(dil)} baslikYedek={m.yapi} />}
         </BolumYerTutucu>
-        <BolumYerTutucu id="k-ses" etiket={m.ses} baslik={m.sesBaslik} {...yerTutucu}>
+        <BolumYerTutucu bosGizle id="k-ses" etiket={m.ses} baslik={m.sesBaslik} {...yerTutucu}>
           {sesVar ? <SeriSes dil={dil} gruplar={seriSesGruplari(veri.ses).map((g) => ({ ...g, metin: seriSesMetni(dil, g.mesafe) }))} modeller={veri.modeller} /> : null}
         </BolumYerTutucu>
         {/* Fan performansı (SR-65..70): seri kipinde model seçici yok; varsayılan model sıralı listedeki eğrisi olan ilk modeldir ve adı başlığın altında durur. Eğri yoksa yer tutucu. */}
-        <BolumYerTutucu id="k-performans" baslik={m.performans} {...(veri.egri === null ? {} : { alt: <SeriEgriEtiketi varsayilanAd={veri.egri.ad} /> })} {...yerTutucu}>
+        <BolumYerTutucu bosGizle id="k-performans" baslik={m.performans} {...(veri.egri === null ? {} : { alt: <SeriEgriEtiketi varsayilanAd={veri.egri.ad} /> })} {...yerTutucu}>
           {veri.egri === null ? null : (
             <SeriEgri
               dil={dil}
@@ -274,7 +275,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
             />
           )}
         </BolumYerTutucu>
-        <BolumYerTutucu id="k-olculer" baslik={m.olculer} {...(veri.olcu?.kaynak === undefined ? {} : { alt: veri.olcu.kaynak })} {...yerTutucu}>
+        <BolumYerTutucu bosGizle id="k-olculer" baslik={m.olculer} {...(veri.olcu?.kaynak === undefined ? {} : { alt: veri.olcu.kaynak })} {...yerTutucu}>
           {veri.olcu === null ? null : (
             <SeriOlcu
               olcu={veri.olcu}
@@ -294,14 +295,14 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
             />
           )}
         </BolumYerTutucu>
-        <BolumYerTutucu id="k-aksesuar" baslik={m.aksesuarlar} {...(veri.kayit?.aksesuar?.kaynak === undefined ? {} : { alt: veri.kayit.aksesuar.kaynak })} {...yerTutucu}>
+        <BolumYerTutucu bosGizle id="k-aksesuar" baslik={m.aksesuarlar} {...(veri.kayit?.aksesuar?.kaynak === undefined ? {} : { alt: veri.kayit.aksesuar.kaynak })} {...yerTutucu}>
           {veri.kayit?.aksesuar == null ? null : <SeriAksesuarlari aksesuar={veri.kayit.aksesuar} />}
         </BolumYerTutucu>
-        <BolumYerTutucu id="k-ayrinti" baslik={m.ayrintilar} {...yerTutucu}>
+        <BolumYerTutucu bosGizle id="k-ayrinti" baslik={m.ayrintilar} {...yerTutucu}>
           {!ayrintiVar ? null : <SeriAyrintilari bloklar={ayrintilar} />}
         </BolumYerTutucu>
         {/* SR-83: bölüm başlığı SSS bileşeninin kendisindedir (prototip `Aile.dc.html:37`: kapta yalnız `FAQ`); ikinci "Sık sorulan sorular" başlığı çizilmez. */}
-        <BolumYerTutucu id="k-sss" baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} baslikGovdede {...yerTutucu}>
+        <BolumYerTutucu bosGizle id="k-sss" baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} baslikGovdede {...yerTutucu}>
           {!sssVar || veri.kayit === null ? null : <SeriSss baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} sorular={veri.kayit.sss} dil={dil} />}
         </BolumYerTutucu>
         </BolumSutunu>
