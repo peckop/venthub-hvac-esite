@@ -37,6 +37,7 @@ yazı boyutu ve ağırlığı, öğe sayıları. Ölçüm kuralları:
 - Her ölçümden önce `innerWidth` okunur; pencere kendiliğinden 1024'e düşebilir, o turun sayıları atılır.
 - Tarayıcı emülasyonunda 375 isteği 376 verebilir; sayfa genişliği pencere genişliğine eşitse taşma yoktur.
 - Sayfaya geçici stil eklenirse (örn. `content-visibility: visible`) taşma ve yükseklik **ölçülmez**; ölçüm artefaktı olur (TSR-149 A1: çalışanın eklediği stil sayfayı 392 px gösterdi, yayında 376'ydı).
+- Yükseklik ölçmeden önce sayfa sonuna kadar kaydırılır, görsellerin yüklenmesi (`img.complete`) beklenir ve en üste dönülür: `loading="lazy"` görseller yüklenene dek 0 px sayılır ve bölüm yüzlerce px kısa çıkar (URN-372: Nicotra RDH "Ölçüler" 215 ↔ 1952 px görünüp kaydırınca 1928 px çıktı; kaydırmadan yapılan ölçüm geçersizdir).
 - Çerez şeridi kapatılır; durum bağımlı öğeler (liste tepsisi, bildirim) sabit veriyle ölçülür ya da "durum bağımlı" diye yazılır.
 
 **S5 — Satır içeriği.** Her satır şu sütunları taşır:
