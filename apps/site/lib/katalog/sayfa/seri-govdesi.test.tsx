@@ -436,22 +436,21 @@ describe('SeriGovdesi', () => {
       const liste = () => within(document.getElementById('k-modeller') as HTMLElement)
       expect(liste().queryByText('Lineo 315 Quiet')).toBeNull()
       expect(document.getElementById('k-modeller')?.textContent).toContain('100 m³/h · 50 Pa için 1 model uyuyor')
-      fireEvent.click(liste().getByRole('button', { name: 'Seçimi kaldır' }))
-      expect(liste().queryByText('Lineo 315 Quiet')).not.toBeNull()
+      // TSR-198: prototipin ihtiyaç çubuğunda "Seçimi kaldır" yok (yalnız "Hepsini göster"); temizleme Fan performansı girişlerindendir.
+      expect(liste().queryByRole('button', { name: 'Seçimi kaldır' })).toBeNull()
     })
 
-    it('AL-31: ihtiyaç bandında "Seçimi kaldır" debi ve basıncı temizler, liste tam haline döner; ihtiyaç yokken düğme çizilmez', () => {
+    it('TSR-198: ihtiyaç bandı sayıyı yazar ve "Seçimi kaldır" düğmesi çizilmez; debi ve basınç girişleri boşalınca liste tam haline döner', () => {
       ciz(false, egriliVeri())
       const liste = () => within(document.getElementById('k-modeller') as HTMLElement)
-      expect(liste().queryByRole('button', { name: 'Seçimi kaldır' })).toBeNull()
       const b = within(document.getElementById('k-performans') as HTMLElement)
       fireEvent.change(giris(b, /^Debi/), { target: { value: '100' } })
       fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '50' } })
       expect(liste().queryByText('Lineo 315 Quiet')).toBeNull()
-      fireEvent.click(liste().getByRole('button', { name: 'Seçimi kaldır' }))
-      expect(liste().queryByText('Lineo 315 Quiet')).not.toBeNull()
       expect(liste().queryByRole('button', { name: 'Seçimi kaldır' })).toBeNull()
-      expect((giris(b, /^Debi/) as HTMLInputElement).value).toBe('')
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '' } })
+      expect(liste().queryByText('Lineo 315 Quiet')).not.toBeNull()
     })
 
     it('URN-287: görünen model yetmiyor, serideki büyük model yetiyorsa yanlış "model yok" yazılmaz; seride yeten yoksa "model yok" kalır', () => {
