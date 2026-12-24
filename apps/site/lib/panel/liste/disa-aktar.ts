@@ -11,7 +11,6 @@ import type { MotorSutunu } from './tipler'
  */
 
 /** Tetikleyici baştaki boşluk/kontrol karakterlerinden (\t \r \n \s \u0000-\u001F \uFEFF) sonra da aranır; tam genişlikli varyantlar dahil. */
-// eslint-disable-next-line no-control-regex
 const FORMUL_BASLANGICI = /^[\s\u0000-\u001F\uFEFF]*[=+\-@＝＋－＠]/
 
 /** Baştan sona yalnız işaretli/işaretsiz sayı (birim, boşluk, ek karakter yok). */
