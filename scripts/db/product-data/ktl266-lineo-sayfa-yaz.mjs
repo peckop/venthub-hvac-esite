@@ -8,7 +8,7 @@
  * yalnız OPS penceresinde, Recep "yaz" dedikten sonra, `--beklenen-ozet` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz).
  * Önceki değer kilidi: vortice-lineo canlıda tam [28,32] (ya da zaten [28,30]), vortice-lineo-es yok (ya da zaten [34,36]); başka değerde DUR.
  * Paket özeti yalnız bu paketin ekleyeceklerine bağlıdır (canlıdaki öteki anahtarlar özeti bozmaz; KTL-265 dersi).
- * OPS-ONAY-NO: 0
+ * OPS-ONAY-NO: 883
  * OPS-ONAY-MANIFEST-SHA256: 088a80d872221353d9882a74ab3911ab6329def5c3511b69c8a1dfbe4682a913
  *
  * Kullanım:
