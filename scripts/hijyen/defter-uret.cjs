@@ -12,6 +12,68 @@
  * MODÜL: require('./defter-uret.cjs') → { tazelik, kartlari, envanter }; her biri eski modülün dışa açtığı adların aynısını verir.
  */
 
+// ───────────────────────── ORTAK (HRT-168 devamı; OPS-911 tekrar ölçütü) ─────────────────────────
+// İki gerçek tekrar tek yere iner: (1) docs/defter/manifest.json okuyucusu (tazelik doğrulamalı okuyordu, kartlari ham JSON.parse
+// ediyordu); (2) "bloğu yerinde değiştir, yoksa bölüm başlığının altına ekle" (kartlari ve envanter aynı kodu taşıyordu).
+const ortak = (() => {
+  const fs = require('node:fs')
+  const path = require('node:path')
+
+  const MANIFEST_YOLU = 'docs/defter/manifest.json'
+  const varsayilanOku = (yol) => fs.readFileSync(yol, 'utf8')
+
+  function bozuk(sebep) {
+    return { durum: 'bozuk', sebep, defterler: [] }
+  }
+
+  function yolGuvenli(y) {
+    return typeof y === 'string' && y !== '' && !path.isAbsolute(y) && !/^[a-z]:/i.test(y) && !y.split(/[\\/]/).includes('..')
+  }
+
+  /**
+   * @returns {{durum:'yok'|'tamam'|'bozuk', sebep?:string, defterler:Array<{ad:string,dosya:string,sahip:string,izlenen?:string[],tazelikGun?:number,durum?:string}>}}
+   */
+  function manifestOku(kok, { oku = varsayilanOku } = {}) {
+    let ham
+    try {
+      ham = oku(path.join(kok, ...MANIFEST_YOLU.split('/')))
+    } catch (hata) {
+      if (hata && hata.code === 'ENOENT') return { durum: 'yok', defterler: [] }
+      return bozuk(`okunamadı (${(hata && hata.code) || 'hata'})`)
+    }
+    let j
+    try {
+      j = JSON.parse(ham)
+    } catch {
+      return bozuk('JSON ayrıştırılamadı')
+    }
+    if (!j || !Array.isArray(j.defterler)) return bozuk('"defterler" dizisi yok')
+    // HARİTA şeması (docs/defter/README.md, PR #2440): sema 1. Bilinmeyen sürüm tahmin edilmez; 'ölçülemedi' denir.
+    if (j.sema !== undefined && j.sema !== 1) return bozuk(`bilinmeyen şema sürümü: ${String(j.sema).slice(0, 20)}`)
+    for (let i = 0; i < j.defterler.length; i++) {
+      const d = j.defterler[i]
+      if (!d || typeof d.ad !== 'string' || !d.ad || typeof d.sahip !== 'string' || !d.sahip) return bozuk(`kayıt ${i}: ad/sahip eksik`)
+      if (!yolGuvenli(d.dosya)) return bozuk(`kayıt ${i} (${d.ad}): dosya yolu geçersiz`)
+    }
+    return { durum: 'tamam', defterler: j.defterler }
+  }
+
+  /**
+   * Blok varsa yerinde değiştirir, yoksa baslikRe'ye uyan ilk satırın altına boş satır + blok ekler; başlık yoksa null.
+   * `metin` LF'e çevrilmiş olmalı (CRLF koruması çağıranda); `blokRe` g bayraksız.
+   */
+  function blokYaz(metin, blokRe, baslikRe, yeni) {
+    if (blokRe.test(metin)) return metin.replace(blokRe, () => yeni)
+    const satirlar = metin.split('\n')
+    const i = satirlar.findIndex((s) => baslikRe.test(s))
+    if (i === -1) return null
+    satirlar.splice(i + 1, 0, '', yeni)
+    return satirlar.join('\n')
+  }
+
+  return { MANIFEST_YOLU, varsayilanOku, manifestOku, blokYaz }
+})()
+
 // ───────────────────────── BÖLÜM: tazelik (eski defter-tazelik.cjs) ─────────────────────────
 const tazelik = (() => {
 
@@ -41,7 +103,7 @@ const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 
 const GUN_MS = 86400000
-const MANIFEST_YOLU = 'docs/defter/manifest.json'
+const { MANIFEST_YOLU } = ortak
 const VARSAYILAN_ESIK = 14
 const SATIR_TAVAN_BAYT = 160
 const EN_FAZLA_SATIR = 500
@@ -56,43 +118,8 @@ function rolKatla(s) {
     .trim()
 }
 
-const varsayilanOku = (yol) => fs.readFileSync(yol, 'utf8')
-
-function bozuk(sebep) {
-  return { durum: 'bozuk', sebep, defterler: [] }
-}
-
-function yolGuvenli(y) {
-  return typeof y === 'string' && y !== '' && !path.isAbsolute(y) && !/^[a-z]:/i.test(y) && !y.split(/[\\/]/).includes('..')
-}
-
-/**
- * @returns {{durum:'yok'|'tamam'|'bozuk', sebep?:string, defterler:Array<{ad:string,dosya:string,sahip:string,izlenen?:string[],tazelikGun?:number,durum?:string}>}}
- */
-function manifestOku(kok, { oku = varsayilanOku } = {}) {
-  let ham
-  try {
-    ham = oku(path.join(kok, ...MANIFEST_YOLU.split('/')))
-  } catch (hata) {
-    if (hata && hata.code === 'ENOENT') return { durum: 'yok', defterler: [] }
-    return bozuk(`okunamadı (${(hata && hata.code) || 'hata'})`)
-  }
-  let j
-  try {
-    j = JSON.parse(ham)
-  } catch {
-    return bozuk('JSON ayrıştırılamadı')
-  }
-  if (!j || !Array.isArray(j.defterler)) return bozuk('"defterler" dizisi yok')
-  // HARİTA şeması (docs/defter/README.md, PR #2440): sema 1. Bilinmeyen sürüm tahmin edilmez; 'ölçülemedi' denir.
-  if (j.sema !== undefined && j.sema !== 1) return bozuk(`bilinmeyen şema sürümü: ${String(j.sema).slice(0, 20)}`)
-  for (let i = 0; i < j.defterler.length; i++) {
-    const d = j.defterler[i]
-    if (!d || typeof d.ad !== 'string' || !d.ad || typeof d.sahip !== 'string' || !d.sahip) return bozuk(`kayıt ${i}: ad/sahip eksik`)
-    if (!yolGuvenli(d.dosya)) return bozuk(`kayıt ${i} (${d.ad}): dosya yolu geçersiz`)
-  }
-  return { durum: 'tamam', defterler: j.defterler }
-}
+// MANIFEST_YOLU, varsayilanOku, manifestOku: ORTAK bölümde (kartlari da aynı doğrulamalı okuyucuyu kullanır)
+const { varsayilanOku, manifestOku } = ortak
 
 /** Defterin kendi "Son doğrulama: 2026-11-09" satırı (ilk 6000 karakter). */
 function sonDogrulama(metin) {
@@ -402,16 +429,8 @@ function metniYaz(metin, ad, kartlar, tarih) {
   const eol = metin.includes('\r\n') ? '\r\n' : '\n'
   let cikti = metin.replace(/\r\n/g, '\n')
   for (const kip of Object.keys(BOLUMLER)) {
-    const yeni = blok(kip, ad, kartlar, tarih)
-    if (BLOK_RE(kip).test(cikti)) {
-      cikti = cikti.replace(BLOK_RE(kip), () => yeni)
-      continue
-    }
-    const satirlar = cikti.split('\n')
-    const i = satirlar.findIndex((s) => BOLUMLER[kip].baslik.test(s))
-    if (i === -1) return null
-    satirlar.splice(i + 1, 0, '', yeni)
-    cikti = satirlar.join('\n')
+    cikti = ortak.blokYaz(cikti, BLOK_RE(kip), BOLUMLER[kip].baslik, blok(kip, ad, kartlar, tarih))
+    if (cikti === null) return null
   }
   return cikti.replace(/\n/g, eol)
 }
@@ -456,16 +475,25 @@ function damgaYasi(metin, bugun = new Date()) {
   return Math.floor((bugun.getTime() - Math.min(...t)) / 86400000)
 }
 
-function defterYolu(ad) {
-  const m = JSON.parse(fs.readFileSync(path.join(KOK, 'docs', 'defter', 'manifest.json'), 'utf8'))
-  const d = (m.defterler || []).find((x) => x.ad === ad)
-  return d && typeof d.dosya === 'string' && !path.isAbsolute(d.dosya) && !d.dosya.includes('..') ? path.join(KOK, d.dosya) : null
+/** Manifest (doğrulamalı, ortak okuyucu). Bozuk/yok ise { durum, sebep } ile tek satırlık uyarı çağıranda basılır. */
+function manifestAl() {
+  return ortak.manifestOku(KOK)
+}
+
+function defterYolu(manifest, ad) {
+  const d = manifest.defterler.find((x) => x.ad === ad)
+  return d ? path.join(KOK, d.dosya) : null
 }
 
 function main(argv) {
+  const manifest = manifestAl()
+  if (manifest.durum !== 'tamam') {
+    process.stdout.write(`⚠DEFTER-KANBAN: manifest ${manifest.durum === 'yok' ? 'yok' : 'bozuk (' + manifest.sebep + ')'}; yazılmadı\n`)
+    return
+  }
   const hepsi = argv.includes('--hepsi')
   const adlar = hepsi
-    ? JSON.parse(fs.readFileSync(path.join(KOK, 'docs', 'defter', 'manifest.json'), 'utf8')).defterler.filter((d) => d.durum !== 'emekli').map((d) => d.ad)
+    ? manifest.defterler.filter((d) => d.durum !== 'emekli').map((d) => d.ad)
     : argv.filter((a) => !a.startsWith('--'))
   if (!adlar.length) {
     process.stdout.write('Kullanım: defter-uret.cjs --bolum kartlari <ad>|--hepsi [--yaz|--kontrol]\n')
@@ -473,7 +501,7 @@ function main(argv) {
   }
   const bugun = new Date().toISOString().slice(0, 10)
   for (const ad of adlar) {
-    const yol = defterYolu(ad)
+    const yol = defterYolu(manifest, ad)
     const oku = kartlariOku(ad)
     if (oku.durum !== 'tamam') {
       process.stdout.write(`⚠DEFTER-KANBAN ${ad}: ölçülemedi (${oku.sebep}); dosya yazılmadı\n`)
@@ -732,16 +760,8 @@ function blok(satirlar, tarih) {
 /** Metne bloğu yazar (varsa yerinde, yoksa "## 2 …" başlığının altına); başlık yoksa null. CRLF korunur. */
 function metniYaz(metin, yeni) {
   const eol = metin.includes('\r\n') ? '\r\n' : '\n'
-  let c = metin.replace(/\r\n/g, '\n')
-  if (BLOK_RE.test(c)) c = c.replace(BLOK_RE, () => yeni)
-  else {
-    const s = c.split('\n')
-    const i = s.findIndex((x) => BASLIK.test(x))
-    if (i === -1) return null
-    s.splice(i + 1, 0, '', yeni)
-    c = s.join('\n')
-  }
-  return c.replace(/\n/g, eol)
+  const c = ortak.blokYaz(metin.replace(/\r\n/g, '\n'), BLOK_RE, BASLIK, yeni)
+  return c === null ? null : c.replace(/\n/g, eol)
 }
 
 /** Durum dosyası yoksa {} (ilk koşu); VAR ama çözümlenemiyorsa { __bozuk: true } (sahte "ölçüldü" üretilmez: denetçi U1). */
