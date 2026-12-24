@@ -302,7 +302,7 @@ export const enEk = {
   'talep.bagli-degil': 'This action is not connected yet',
   'pu.henuz-acik-degil': 'Not available yet',
   'pu.d-arsiv': 'Archived',
-  'lk.acilis': 'Opening view',
+  'lk.acilis': 'Default view',
   'bk.alt': 'No records yet. Choose a way to start.',
   'bk.urun-baslik': 'No products yet',
   'bk.k-urun-yeni': 'Add by hand',
