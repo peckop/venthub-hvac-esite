@@ -13,7 +13,7 @@ import { seciliKimlik } from '@/lib/panel/secili'
  * menüde bulunulan sayfa işaretli, bulunulan modül açık olur (TSR-257). Çocuklar sunucu bileşenleridir, olduğu gibi geçer.
  */
 export function PanelGezinmeKabugu({ modul, metin, children }: { modul: PanelModul; metin: KabukMetni; children: ReactNode }) {
-  const adres = usePathname()
+  const adres = usePathname() ?? ''
   return (
     <PanelShell metin={metin} modul={{ ...modul, secili: seciliKimlik(adres, modul.moduller) }}>
       {children}

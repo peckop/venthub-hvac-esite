@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PanelDuzeni from '@/app/[lang]/(panel)/panel/layout'
+import { PanelGezinmeKabugu } from '@/components/panel/panel-gezinme-kabugu'
 import VitrinDuzeni from '@/app/[lang]/(vitrin)/layout'
 import { kabukMetniDilden, kabukMetniParametreden } from './dilden-metin'
 import { KABUK_ANAHTARLARI, PanelShell, SiteShell, type KabukMetni } from './index'
@@ -98,7 +99,7 @@ describe('düzenler: kabuk metni sözlükten gelir', () => {
       expect(Object.values(eleman.props.metin ?? {}).every((deger) => typeof deger === 'string' && deger !== '')).toBe(true)
     }
     expect(vitrin.type).toBe(SiteShell)
-    expect(panel.type).toBe(PanelShell)
+    expect(panel.type).toBe(PanelGezinmeKabugu)
   })
 })
 
