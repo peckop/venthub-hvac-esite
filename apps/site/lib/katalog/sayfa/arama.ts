@@ -425,8 +425,9 @@ function olumsuzAd(ad: string, sorgu: string): boolean {
 
 /** Tek bir sade sorgunun bulguları. */
 function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
-  // Doğrudan git: adı sorguyla tam ya da baştan eşleşen, yayında modeli olan kategori (tür). Prototip katalog.js:191: kesin eşleşme (puan 0) doğrudan gider;
-  // baştan eşleşmede yalnız TEK yakın tür varsa ve adı olumsuz ekli ("…sız") değilse gider. İki tür aynı yakınlıktaysa liste gösterilir (doğrudan git yok).
+  // Doğrudan git: adı sorguyla tam ya da baştan eşleşen, yayında modeli olan kategori (tür). Prototip katalog.js:191: `esD || (yakin(tu[0]) && !olumsuz(tu[0]) && !yakin(tu[1]))`:
+  // tam ya da baştan eşleşen (puan 0-1) YALNIZ TEK tür varsa ve adı olumsuz ekli ("…sız") değilse gider; iki yakın tür varsa (biri tam eşleşse bile) liste gösterilir.
+  // `esD` (eş anlamlı sözlüğü, prototip katalog.js:182) sitede yok; eklenirse ayrı satır olarak buraya girer.
   const adaylar: { kategori: Kategori; puan: number; seriler: Seri[] }[] = []
   for (const kategori of veri.kategoriler) {
     const puan = puanla(kategori.ad, sorgu)
@@ -438,7 +439,7 @@ function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   adaylar.sort((x, y) => x.puan - y.puan || x.kategori.ad.length - y.kategori.ad.length)
   const ilkAday = adaylar[0]
   let dogruKategori: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
-  if (ilkAday !== undefined && (ilkAday.puan === 0 || (adaylar.length === 1 && !olumsuzAd(ilkAday.kategori.ad, sorgu)))) dogruKategori = ilkAday
+  if (ilkAday !== undefined && adaylar.length === 1 && !olumsuzAd(ilkAday.kategori.ad, sorgu)) dogruKategori = ilkAday
 
   const eslesenModeller = sirala(
     veri.modeller.flatMap((oge) => {

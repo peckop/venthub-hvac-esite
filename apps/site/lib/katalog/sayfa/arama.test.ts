@@ -245,7 +245,9 @@ describe('doğrudan git', () => {
     expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcı Tipi A', 'Isıtıcı Tipi B']))).dogrudan).toBeNull()
     expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcısız Fanlar']))).dogrudan).toBeNull()
     expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcı Fanlar']))).dogrudan?.ad).toBe('Isıtıcı Fanlar')
-    expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcı', 'Isıtıcı Tipi B']))).dogrudan?.ad).toBe('Isıtıcı')
+    // Tam eşleşen tür de ikinci yakın tür varken doğrudan gitmez (esD yalnız eş anlamlı sözlüğünden gelir, sitede yok).
+    expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcı', 'Isıtıcı Tipi B']))).dogrudan).toBeNull()
+    expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcı']))).dogrudan?.ad).toBe('Isıtıcı')
   })
 
   it('doğrudan git kategoride kalırken adı eşleşen başka kategorideki seri de listede kalır ("jet": Jet Fanlar türü + SEAT JET serisi)', async () => {
