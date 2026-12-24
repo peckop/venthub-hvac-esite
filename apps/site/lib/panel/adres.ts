@@ -17,6 +17,7 @@ export const PLAN_YOLU = 'plan'
  */
 export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>> = {
   talepler: 'talepler',
+  urunler: 'urunler',
 }
 
 /** `/<dil>/panel[/parça…]`. */

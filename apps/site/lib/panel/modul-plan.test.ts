@@ -4,7 +4,7 @@ import { DILLER } from '@/lib/dil'
 import { MODUL_PLANI, PANEL_MENUSU, PLAN_SAYFALARI } from './modul-plan'
 
 /**
- * Modül planı veri bütünlüğü (TSR-257, şartname PM-1). Beklenen sayılar prototipten (VHModulPlan: 8 modül, SAYFA 58 kimlik)
+ * Modül planı veri bütünlüğü (TSR-257, şartname PM-1). Beklenen sayılar prototipten (VHModulPlan: 8 modül, SAYFA 58 kimlik; TSR-259 ile kurulan `urunler` eklendi = 59)
  * ve şartnamenin D-4 satırından (Satış 8 kart, Ön muhasebe 7 kart) elle alınmıştır; koddan hesaplanmaz.
  */
 const SEKIZ_MODUL = ['satis', 'cari', 'stok', 'satinalma', 'muhasebe', 'katalog', 'servis', 'uretim']
@@ -40,9 +40,9 @@ describe('MODUL_PLANI', () => {
 describe('PLAN_SAYFALARI', () => {
   const kimlikler = Object.keys(PLAN_SAYFALARI)
 
-  it('tam 58 sayfa kimliği, çift yok', () => {
-    expect(kimlikler).toHaveLength(58)
-    expect(new Set(kimlikler).size).toBe(58)
+  it('tam 59 sayfa kimliği, çift yok', () => {
+    expect(kimlikler).toHaveLength(59)
+    expect(new Set(kimlikler).size).toBe(59)
   })
 
   it('her kimliğin modülü planda (ya da Mağaza) ve adı var', () => {
@@ -64,9 +64,9 @@ describe('PLAN_SAYFALARI', () => {
 })
 
 describe('PANEL_MENUSU', () => {
-  it('58 sayfanın her biri menüde tam bir kez', () => {
+  it('59 sayfanın her biri menüde tam bir kez', () => {
     const menudekiler = PANEL_MENUSU.flatMap((m) => m.gruplar.flatMap((g) => g.sayfalar))
-    expect(menudekiler).toHaveLength(58)
+    expect(menudekiler).toHaveLength(59)
     expect([...menudekiler].sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
   })
 

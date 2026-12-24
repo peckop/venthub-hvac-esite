@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
+
 import type { DataTableHucre } from '@/components/ds/data'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
-import type { MotorSutunu, Sira } from '@/lib/panel/liste/tipler'
 import type { TopluSonuc } from '@/lib/panel/liste/secim'
+import type { MotorSutunu, Sira } from '@/lib/panel/liste/tipler'
+
 import type { ListeMetni } from './metin'
 
 /** Süzgeç sütunu olarak çizilen sütunun süzgeç ayarı. */
@@ -28,6 +30,8 @@ export interface ListeSutunu<T> extends MotorSutunu<T> {
   esnek?: boolean
   oncelik?: number
   varsayilanGizli?: boolean
+  /** Kart görünümünde bu sütun yazılmaz (verisiz sütun). Tabloyu etkilemez. */
+  kartGizle?: boolean
 }
 
 export interface ListeEylemi {
@@ -85,6 +89,12 @@ export interface ListeOrtak<T> {
   aramaYerTutucu?: string
   /** false: arama metni satırda vurgulanmaz (varsayılan açık, LK-15). Hücre metnini bölen vurgu istemeyen ekran için. */
   aramaVurgusu?: boolean
+  /** Doluysa arama ya da süzgeç etkinken araç çubuğunun altında tek "temizle" bağlantısı (arama, süzgeçlerin hepsini siler). Metin sözlükten. */
+  temizleAd?: string
+  /** Doluysa tablo ve sol süzgeç sütunu yerine çizilir; araç çubuğu ve sayfalama kalır (ör. boş katalog başlangıç kartları). */
+  tabloYerine?: ReactNode
+  /** Süzgeç düğmelerinin yeri: 'sol' (varsayılan) sol süzgeç sütunu, 'arac' araç çubuğunda düğme (prototip Ürünler, TSR-259 AS-8). Yalnız sunucu kipi. */
+  suzgecYeri?: 'sol' | 'arac'
   bakis?: (kayit: T) => ListeBakisi
   satirEylemleri?: (kayit: T) => ListeEylemi[]
   topluEylemler?: readonly ListeTopluEylemi<T>[]
