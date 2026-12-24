@@ -56,7 +56,7 @@ const KONTROLLER: Record<string, (m: string) => boolean> = {
     /Yazım yalnız uç/.test(m) &&
     /talep satırıyla birlikte saklanır ve silinir/.test(m),
   'yetkiye dokunmaz: RLS, politika, grant, revoke, fonksiyon yok': (m) =>
-    !/(enable row level security|create policy|drop policy|alter policy|\bgrant\b|\brevoke\b|create (or replace )?function|create trigger)/i.test(m),
+    !/((enable|disable|force|no force) row level security|create policy|drop policy|alter policy|\bgrant\b|\brevoke\b|create (or replace )?function|create trigger)/i.test(m),
   'yalnız satis_talep değişir': (m) => !/(alter|drop|create) table (if (not )?exists )?(?!public\.satis_talep\b)/i.test(m),
 }
 

@@ -212,6 +212,8 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-IZIN-PG-1 · satis_talep pazarlama izni 
     expect(await kod(() => olarak('anon', null, () => c.query('select pazarlama_izni from public.satis_talep')))).toBe('42501')
     // dört politika ve tablo düzeyi yetki aynen duruyor
     expect((await c.query("select count(*) as n from pg_policies where tablename = 'satis_talep'")).rows[0].n).toBe('4')
+    // RLS açık kalmalı (politika sayısı RLS kapalıyken de 4 kalır)
+    expect((await c.query("select relrowsecurity from pg_class where oid = 'public.satis_talep'::regclass")).rows[0].relrowsecurity).toBe(true)
     const g = await c.query<{ a: boolean; i: boolean }>(
       "select has_table_privilege('anon', 'public.satis_talep', 'SELECT') as a, has_table_privilege('authenticated', 'public.satis_talep', 'INSERT') as i",
     )
