@@ -184,6 +184,10 @@ select pg_temp.dene('G28 ekstra (dizi) bütün değişir', 'authenticated', :SA,
   $$select (public.katalog_urun_guncelle('aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000002', '{"ekstra":["a","b"]}'::jsonb, public.zz_m2_dm('M2-P')) ->> 'islem')$$, 'guncelle');
 select pg_temp.dene('G28b ekstra sonucu', 'postgres', null, '{}'::jsonb,
   $$select ekstra::text from public.katalog_model where sku = 'M2-P'$$, '["a", "b"]');
+select pg_temp.dene('G28c ekstra KISMİ gönderim eski elemanı SESSİZCE siler (panel sözleşmesi: bütün ya da hiç)', 'authenticated', :SA, :'adminA'::jsonb,
+  $$select (public.katalog_urun_guncelle('aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000002', '{"ekstra":["a"]}'::jsonb, public.zz_m2_dm('M2-P')) ->> 'islem')$$, 'guncelle');
+select pg_temp.dene('G28d ekstra kısmi gönderim sonucu: ["a"] (b kayboldu, işlev uyarmaz)', 'postgres', null, '{}'::jsonb,
+  $$select ekstra::text from public.katalog_model where sku = 'M2-P'$$, '["a"]');
 select pg_temp.dene('G29 ekstra açık null kolonu boşaltır', 'authenticated', :SA, :'adminA'::jsonb,
   $$select (public.katalog_urun_guncelle('aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000002', '{"ekstra":null}'::jsonb, public.zz_m2_dm('M2-P')) ->> 'islem')$$, 'guncelle');
 select pg_temp.dene('G29b ekstra NULL oldu', 'postgres', null, '{}'::jsonb,
