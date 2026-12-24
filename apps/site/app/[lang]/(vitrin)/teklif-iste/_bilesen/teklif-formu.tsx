@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import type { SummaryCardOzet } from '@/components/ds/form/SummaryCard'
 import { Card } from '@/components/ds/surface/Card'
@@ -12,6 +12,8 @@ import { mekanIziOku } from '@/lib/katalog/sayfa/mekan-izi'
 import { mekanBaslangici } from '@/lib/teklif/form/mekan-baslangici'
 import { taslakOku, taslakSil, taslakYaz } from '@/lib/teklif/form/taslak-deposu'
 import { SEKTORLER } from '@/lib/teklif/form/veri'
+import { formdanTalepGirdisi, talepGonder, type TalepIstemcisi } from '@/lib/teklif/misafir-talep'
+import { supabaseTarayiciIstemcisi } from '@/lib/supabase/tarayici'
 import { IhtiyacSorgusu, type IhtiyacSorgusuDegeri } from './ihtiyac-sorgusu'
 import { IletisimBolumu } from './iletisim-bolumu'
 import { ListeSorgusu } from './liste-sorgusu'
@@ -43,16 +45,19 @@ export interface TeklifFormuGirdisi {
   /** Sektör kodu → simge adresi (simge seti yoksa boş). */
   sektorSimgeleri?: Readonly<Record<string, string | null>>
   /**
-   * Gönderim yolu açık mı. KAPALI iken (sunucu ucu şartnamedeki alanları taşımadığı sürece, STS-45) form çizilir, doğrulanır ve
-   * taslağı saklanır; geçerli bir gönder basışında hata metni gösterilir, talep GİTMEZ ve gitmiş gibi gösterilmez.
+   * Gönderim yolu açık mı (`TALEP_GONDERIMI_ACIK`). KAPALI iken form çizilir, doğrulanır ve taslağı saklanır; geçerli bir gönder
+   * basışında hata metni gösterilir, HİÇ ağ çağrısı yapılmaz ve talep gitmiş gibi gösterilmez. Yalnız boolean `true` açar.
+   * AÇIK iken gönderim `satis-talep-guest` ucuna gider (`lib/teklif/misafir-talep.ts`); kapı orada da ayrıca denetlenir.
    */
   gonderimAcik: boolean
   /**
    * Gönderim SONUCUNDAKİ gerçek talep numarası: doluysa formun yerine "Talebiniz alındı" ekranı çizilir (STS-54, TT-1).
-   * Gönderim kapalıyken (`gonderimAcik=false`) hiç verilmez, form çizilir. Numara burada üretilmez; gönderim bağlanınca
-   * sunucudan dönen numara bu durumu doldurur.
+   * Gönderim kapalıyken (`gonderimAcik=false`) hiç verilmez, form çizilir. Numara burada üretilmez; gönderim başarısında uçtan
+   * dönen referans (kimliğin son 8 hanesi) bu durumu doldurur.
    */
   ilkTalepNo?: string | null
+  /** Yalnız testte verilir: gönderimin kullanacağı istemci (sunucu bileşeninden işlev geçemez). Verilmezse tarayıcı istemcisi kurulur. */
+  istemciUret?: () => TalepIstemcisi
   /** Oturum KAPALI mı: hesap önerisi yalnız oturumsuzken çizilir. Bilinmiyorsa verilmez (öneri çizilmez). */
   oturumsuz?: boolean
   /** Satış kipi (prototip `P.kip`): yalnız `satis` iken "Sipariş sıklığı" seçimi çizilir. Verilmezse teklif kipidir (DOM değişmez). */
@@ -67,7 +72,7 @@ function sayfayaGit(adres: string): void {
 }
 
 /** Teklif iste sayfasının formu (STS-45; şartname TK-1..40). Tek sayfa: 01 Ürünler/İhtiyaç, 02 Proje, 03 İletişim, yan sütunda özet ve Gönder. */
-export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeleri = {}, gonderimAcik, ilkTalepNo = null, oturumsuz = false, kip = 'teklif' }: TeklifFormuGirdisi) {
+export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeleri = {}, gonderimAcik, ilkTalepNo = null, istemciUret, oturumsuz = false, kip = 'teklif' }: TeklifFormuGirdisi) {
   const mobil = useContext(OlcuBaglam)
   const liste = useContext(KabukListeBaglam)
   const urunler = useMemo(() => liste?.urunler ?? [], [liste])
@@ -81,9 +86,17 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   const [taslakGeri, setTaslakGeri] = useState(false)
   const [silSor, setSilSor] = useState(false)
   const [gonderimHatasi, setGonderimHatasi] = useState<string | null>(null)
+  const [gonderiliyor, setGonderiliyor] = useState(false)
+  // Bal tuzağı alanı: gerçek kullanıcı görmez ve doldurmaz; boş gider.
+  const [bal, setBal] = useState('')
+  // Art arda tıklamada ikinci istek uçuştayken kurulmasın: durum güncellemesi eşzamansız olduğundan kilit bir ref'tir.
+  const kilit = useRef(false)
   const [sorgu, setSorgu] = useState<IhtiyacSorgusuDegeri | null>(null)
-  // Gönderim sonucu: başarıda sunucunun döndüğü numara. Gönderim kapalıyken hiç dolmaz; bağlanınca yalnız bu durum yazılır.
-  const [talepNo] = useState<string | null>(ilkTalepNo)
+  // Gönderim sonucu: başarıda uçtan dönen numara (`referans`), aynı talebin yeniden gönderiminde (409) numarasız "alındı".
+  // Gönderim kapalıyken hiç dolmaz. `ozetKopya`: liste temizlenince özet kaybolmasın diye başarı anındaki hâl saklanır.
+  const [sonuc, setSonuc] = useState<{ referans: string | null } | null>(ilkTalepNo !== null ? { referans: ilkTalepNo } : null)
+  const [ozetKopya, setOzetKopya] = useState<SummaryCardOzet | null | undefined>(undefined)
+  const talepNo = sonuc?.referans ?? null
   const sorguOku = useCallback((d: IhtiyacSorgusuDegeri) => setSorgu(d), [])
 
   // Taslak yalnız istemcide, ilk çizimden sonra okunur (hidrasyon uyuşmazlığı olmasın); sonra her değişiklikte yazılır.
@@ -110,8 +123,8 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   // Talep alındıysa taslak silinir (prototip: gönderimde taslak gider). Yukarıdaki yazımdan SONRA bildirilmelidir (aynı turda ikisi de koşar,
   // son söz silmedir) ve okuma bittikten sonra çalışır; yoksa e-posta bilgi satırı boş kalır.
   useEffect(() => {
-    if (hazir && talepNo !== null) taslakSil()
-  }, [hazir, talepNo])
+    if (hazir && sonuc !== null) taslakSil()
+  }, [hazir, sonuc])
   // TK-13: adresten gelen ihtiyaç (`?ihtD=&ihtP=`) taslaktan SONRA uygulanır (açık adres sorgusu eski taslağı ezer): teknik ihtiyaç yolu
   // seçili, debi ve basınç dolu. Durum yazımı mikro görevde (react-hooks/set-state-in-effect).
   useEffect(() => {
@@ -142,7 +155,14 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
     kap.querySelector<HTMLElement>('input,select,textarea,button')?.focus({ preventScroll: true })
   }
 
-  const gonder = () => {
+  // Talep alındı ekranının özeti: A yolunda talepteki ürünler (başlık "Talebinizdeki ürünler"), B yolunda dolu ihtiyaç satırları; satır yoksa kart çizilmez.
+  const alindiOzeti = (): SummaryCardOzet | null => {
+    const taslakOzet = ozetKur(o, yol, urunler)
+    return (taslakOzet.satirlar ?? []).length === 0 ? null : { baslik: yol === 'b' ? taslakOzet.baslik : m('ds.teklif-alindi-urunler'), satirlar: taslakOzet.satirlar, toplam: taslakOzet.toplam }
+  }
+
+  const gonder = async () => {
+    if (kilit.current) return
     setHataAcik(true)
     setGonderimHatasi(null)
     const ilk = eksikler[0]
@@ -150,7 +170,33 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
       ilkEksigeKaydir(ilk.id)
       return
     }
-    if (!gonderimAcik) setGonderimHatasi(metin['teklifIste.hata-kapali'] ?? '')
+    // KAPI (form ayağı): yalnız boolean `true` ağa çıkar; istemci kurulmaz, uç çağrılmaz. `talepGonder` kapıyı ayrıca denetler.
+    if (gonderimAcik !== true || yol === null) {
+      setGonderimHatasi(metin['teklifIste.hata-kapali'] ?? '')
+      return
+    }
+    kilit.current = true
+    setGonderiliyor(true)
+    try {
+      const girdi = formdanTalepGirdisi({ form: f, yol, kalemler: urunler.map((u) => ({ sku: u.sku, adet: u.adet })), kvkkOnay: kvkk, satis: kip === 'satis', website: bal })
+      const cevap = await talepGonder((istemciUret ?? supabaseTarayiciIstemcisi)(), gonderimAcik, girdi)
+      if (cevap.tur === 'tamam' || cevap.tur === 'zaten-alindi') {
+        setOzetKopya(alindiOzeti())
+        taslakSil()
+        // A yolunda talep edilen ürünler listeden düşer (şartname TK-36); özet yukarıda saklandı.
+        if (yol === 'a') liste?.onTemizle()
+        setSonuc({ referans: cevap.tur === 'tamam' ? cevap.referans : null })
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        return
+      }
+      setGonderimHatasi(metin[cevap.sozlukAnahtari] ?? metin['teklifIste.hata-genel'] ?? '')
+    } catch {
+      // İstemci kurulamadı (ortam eksik) ya da beklenmeyen hata: ayrıntı (kişisel veri taşıyabilir) okunmaz ve yazılmaz.
+      setGonderimHatasi(metin['teklifIste.hata-genel'] ?? '')
+    } finally {
+      kilit.current = false
+      setGonderiliyor(false)
+    }
   }
 
   const bastanBasla = () => {
@@ -168,13 +214,8 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
 
   const taslakVar = hazir && JSON.stringify(f) !== JSON.stringify(BOS_FORM)
 
-  if (talepNo !== null) {
-    // Özet: A yolunda talepteki ürünler (başlık "Talebinizdeki ürünler"), B yolunda dolu ihtiyaç satırları; satır yoksa kart çizilmez.
-    const taslakOzet = ozetKur(o, yol, urunler)
-    const ozet: SummaryCardOzet | null =
-      (taslakOzet.satirlar ?? []).length === 0
-        ? null
-        : { baslik: yol === 'b' ? taslakOzet.baslik : m('ds.teklif-alindi-urunler'), satirlar: taslakOzet.satirlar, toplam: taslakOzet.toplam }
+  if (sonuc !== null) {
+    const ozet = ozetKopya !== undefined ? ozetKopya : alindiOzeti()
     return (
       <div data-vh-teklif="" data-vh-talep-alindi="" data-mob={mobil ? '1' : '0'} lang={dil.toLowerCase()} style={{ boxSizing: 'border-box', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))' }}>
         <section data-screen-label="Talebiniz alındı" style={{ padding: 'var(--bosluk-12) 0 var(--bosluk-24)' }}>
@@ -203,6 +244,10 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
         <ListeSorgusu />
       </Suspense>
       <section data-screen-label="Teklif formu" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)', minWidth: 0 }}>
+        {/* Bal tuzağı (uçtaki ad `website`): ekranda ve odak sırasında yoktur, ekran okuyucudan gizlidir; otomatik dolduranlar doldurur. */}
+        <div aria-hidden="true" data-tf-bal="" style={{ position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}>
+          <input type="text" name="website" value={bal} onChange={(e) => setBal(e.target.value)} tabIndex={-1} autoComplete="off" />
+        </div>
         <PageTitle mobil={mobil} baslik={m('tx.e_teklifTalebi')} alt={m('tx.e_formNot')} />
         <div data-tf-yerlesim="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-24)', alignItems: 'flex-start' }}>
           <div style={{ flex: 'var(--teklif-ana)', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
@@ -239,8 +284,9 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
             izinDegis={setIzin}
             eksikler={hataAcik ? eksikler : []}
             kalan={eksikler.length}
-            gonder={gonder}
-            gonderiliyor={false}
+            gonder={() => void gonder()}
+            gonderiliyor={gonderiliyor}
+            gonderiliyorMetni={metin['teklifIste.gonderiliyor'] ?? ''}
             gonderimHatasi={gonderimHatasi}
             kvkkAdresi={adresler.kvkk}
             taslakVar={taslakVar}

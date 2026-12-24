@@ -1,0 +1,184 @@
+// @vitest-environment node
+import fs from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+import { ROLLER } from './form/form-durumu'
+import { ILLER, SEKTORLER } from './form/veri'
+import {
+  KVKK_AYDINLATMA_SURUMU,
+  TALEP_EDGE_HATALARI,
+  TALEP_HATA_ANAHTARLARI,
+  TALEP_REFERANS_DESENI,
+  TALEP_UCU,
+  talepGovdesiKur,
+  type TalepGirdisi,
+} from './misafir-talep'
+
+/**
+ * INV-SOZLESME-TALEP-1 (yeni site) · siteden gelen teklif talebi sözleşmesi, İSTEMCİ ayağı (STS-79, plan PR-D).
+ *
+ * UÇ (`supabase/functions/satis-talep-guest`, STS-46 PR-B, PR #3260) MASTER'DA HENÜZ YOK. Bu yüzden iki katman var:
+ *  (1) SABİTLENMİŞ SÖZLEŞME (HER ZAMAN KOŞAR): ucun dogrulama.ts + index.ts dosyalarından STS-46 PR-B dalında (origin/claude/satis-sts46-b)
+ *      okunup aşağıya elle yazılan anahtar, hata kodu ve küme listeleri; istemci çıktısı bunlara karşı sınanır. Beklenen DEĞERLER kodun
+ *      kendi formülünden türetilmez.
+ *  (2) UÇ KAYNAĞINA BAĞ (uç birleşene dek ATLANIR, birleşince kendiliğinden koşar): aynı listeler uç kaynağından okunup (1) ile eşitlenir.
+ *      Dosya yokken atlamanın gerekçesi: PR #3260 birleşmeden bu testin CI'da kırmızı olması, yanlış bir ayrışma değil yalnız eksik dosya
+ *      olurdu. Atlanan test başlığında "[UÇ YOK]" yazar; uç birleşir birleşmez `ucKaynagi` dolar ve test zorunlu olur.
+ */
+
+const UC_KLASORU = new URL('../../../../supabase/functions/satis-talep-guest/', import.meta.url)
+const DOGRULAMA = fileURLToPath(new URL('dogrulama.ts', UC_KLASORU))
+const UC_INDEX = fileURLToPath(new URL('index.ts', UC_KLASORU))
+const ESKI_UC_INDEX = fileURLToPath(new URL('../../../../supabase/functions/quote-request-guest/index.ts', import.meta.url))
+
+const ucKaynagi = fs.existsSync(DOGRULAMA) && fs.existsSync(UC_INDEX) ? { dogrulama: fs.readFileSync(DOGRULAMA, 'utf8'), index: fs.readFileSync(UC_INDEX, 'utf8') } : null
+
+/** Uç gövdesinin ÜST DÜZEY anahtarları (dogrulama.ts `govde.<anahtar>` okumaları + index.ts honeypot ve KVKK). */
+const UST_ANAHTARLAR = ['tur', 'yol', 'iletisim', 'donusKanallari', 'il', 'sektorler', 'projeDurumu', 'zaman', 'projeAdi', 'not', 'muadil', 'montaj', 'siklik', 'ihtiyac', 'teknik', 'urunler', 'kvkkOnay', 'kvkkAydinlatmaSurumu', 'website']
+const ILETISIM_ANAHTARLARI = ['ad', 'eposta', 'telefon', 'firma', 'rol']
+const TEKNIK_ANAHTARLARI = ['debi', 'basinc', 'ses']
+const KALEM_ANAHTARLARI = ['sku', 'adet', 'not', 'secimBaglami']
+
+/** Uç `error` kodlarının tamamı (index.ts + dogrulama.ts), alfabetik. */
+const SABIT_HATA_KODLARI = [
+  'CONFIG_MISSING', 'ad_gecersiz', 'ayar_okunamadi', 'ayni_talep_yeni_gonderildi', 'cok_fazla_istek', 'eposta_gecersiz', 'firma_gecersiz',
+  'govde_cok_buyuk', 'govde_gecersiz', 'hmac_sirri_eksik', 'ihtiyac_gecersiz', 'ihtiyac_gerekli', 'il_gecersiz', 'iletisim_eksik', 'internal_error',
+  'invalid_json', 'kanal_gecersiz', 'katalog_okunamadi', 'kvkk_onay_gerekli', 'kvkk_surum_gecersiz', 'method_not_allowed', 'montaj_gecersiz',
+  'muadil_gecersiz', 'not_gecersiz', 'proje_adi_gecersiz', 'proje_durumu_gecersiz', 'rate_limit_unavailable', 'rol_gecersiz', 'saklama_ayari_eksik',
+  'sektor_gecersiz', 'siklik_gecersiz', 'tablo_yok', 'talep_yazilamadi', 'teknik_gecersiz', 'telefon_gecersiz', 'telefon_gerekli', 'tur_gecersiz',
+  'urun_adet_gecersiz', 'urun_gecersiz', 'urun_gerekli', 'urun_not_gecersiz', 'urun_sayisi_gecersiz', 'urun_sku_gecersiz', 'urunler_cok_buyuk',
+  'yol_gecersiz', 'zaman_gecersiz',
+]
+const SABIT_ROLLER = ['yapi-sahibi-son-kullanici', 'mekanik-muteahhit', 'proje-danismanlik-firmasi', 'bayi-satici', 'tesis-bina-yonetimi', 'diger']
+const SABIT_SEKTORLER = ['konut', 'otel', 'restoran', 'kafe', 'ofis', 'avm-magaza', 'hastane-saglik', 'okul-egitim', 'fabrika-uretim', 'depo-lojistik', 'otopark', 'spor-havuz', 'laboratuvar', 'tarim-hayvancilik', 'diger']
+const SABIT_IL_ADEDI = 81
+const SABIT_KVKK_SURUM_DESENI = /^[A-Za-z0-9._-]{1,40}$/
+
+/** Her isteğe bağlı alanı dolu, ürünlü bir girdi: gövdede çıkabilecek her anahtar görünür. */
+const TAM_GIRDI: TalepGirdisi = {
+  yol: 'a',
+  iletisim: { ad: 'Ali', eposta: 'ali@x.com', telefon: '0532 111 22 33', firma: 'Acme', rol: 'mekanik-muteahhit' },
+  donusKanallari: ['eposta'],
+  il: 'Ankara',
+  sektorler: ['otel'],
+  projeDurumu: 'var',
+  zaman: '1ay',
+  projeAdi: 'P',
+  not: 'N',
+  muadil: 'evet',
+  montaj: 'evet',
+  siklik: 'tek',
+  ihtiyac: 'I',
+  teknik: { debi: '1', basinc: '2', ses: 'normal' },
+  kalemler: [{ sku: 'A-1', adet: 1, not: 'k' }],
+  kvkkOnay: true,
+}
+
+function tamGovde(): Record<string, unknown> {
+  const sonuc = talepGovdesiKur(TAM_GIRDI)
+  if (sonuc.tur !== 'hazir') throw new Error('govde kurulamadi')
+  return { ...sonuc.govde }
+}
+
+function tirnakli(kaynak: string, ifade: RegExp): string[] {
+  return [...new Set([...kaynak.matchAll(ifade)].map((e) => e[1] ?? ''))].sort()
+}
+
+describe('SABİTLENMİŞ SÖZLEŞME (uç kaynağı gerekmez)', () => {
+  it('uç adı', () => {
+    expect(TALEP_UCU).toBe('satis-talep-guest')
+  })
+
+  it('gövde anahtarları: istemci çıktısı uç şemasıyla aynı kümedir, fazla ya da eksik anahtar yok', () => {
+    const govde = tamGovde()
+    expect(Object.keys(govde).sort()).toEqual([...UST_ANAHTARLAR].sort())
+    expect(Object.keys(govde.iletisim as object).sort()).toEqual([...ILETISIM_ANAHTARLARI].sort())
+    expect(Object.keys(govde.teknik as object).sort()).toEqual([...TEKNIK_ANAHTARLARI].sort())
+    const kalem = (govde.urunler as Array<Record<string, unknown>>)[0] ?? {}
+    expect(Object.keys(kalem).sort()).toEqual([...KALEM_ANAHTARLARI].filter((a) => a !== 'secimBaglami').sort())
+  })
+
+  it('sabit değerler: tur "teklif", honeypot boş, KVKK onayı true; ürün ADI gövdede yok', () => {
+    const govde = tamGovde()
+    expect(govde.tur).toBe('teklif')
+    expect(govde.website).toBe('')
+    expect(govde.kvkkOnay).toBe(true)
+    expect(JSON.stringify(govde)).not.toMatch(/productName|urunAdi|"ad":"A-1"/)
+  })
+
+  it('hata kodu kümesi uçtakiyle aynı; her kod eşlenir (mükerrer hariç)', () => {
+    expect([...TALEP_EDGE_HATALARI].sort()).toEqual([...SABIT_HATA_KODLARI].sort())
+    for (const kod of SABIT_HATA_KODLARI.filter((k) => k !== 'ayni_talep_yeni_gonderildi')) {
+      expect(Object.keys(TALEP_HATA_ANAHTARLARI), kod).toContain(kod)
+    }
+  })
+
+  it('kümeler: roller, sektörler, il adedi uç listeleriyle aynı', () => {
+    expect([...ROLLER]).toEqual(SABIT_ROLLER)
+    expect(SEKTORLER.map((s) => s.id)).toEqual(SABIT_SEKTORLER)
+    expect(ILLER.length).toBe(SABIT_IL_ADEDI)
+  })
+
+  it('aydınlatma sürümü: biçim uçtakiyle aynı ve EŞKİ UÇTAKİ (aynı metni gösteren) sabitle eşit', () => {
+    expect(KVKK_AYDINLATMA_SURUMU).toMatch(SABIT_KVKK_SURUM_DESENI)
+    const eski = fs.readFileSync(ESKI_UC_INDEX, 'utf8')
+    const eslesme = /const AYDINLATMA_SURUMU = '([^']+)'/.exec(eski)
+    expect(eslesme?.[1], 'quote-request-guest AYDINLATMA_SURUMU sabiti bulunamadı').toBeDefined()
+    expect(KVKK_AYDINLATMA_SURUMU).toBe(eslesme?.[1])
+  })
+
+  it('referans biçimi: kimliğin son 8 hanesi, büyük harf', () => {
+    const kimlik = '123e4567-e89b-12d3-a456-426614174000'
+    const referans = kimlik.replace(/-/g, '').slice(-8).toUpperCase()
+    expect(referans).toBe('14174000'.toUpperCase())
+    expect(TALEP_REFERANS_DESENI.test(referans)).toBe(true)
+    expect(TALEP_REFERANS_DESENI.test('abc12345')).toBe(false)
+  })
+})
+
+describe('UÇ KAYNAĞINA BAĞ', () => {
+  const uc = it.skipIf(ucKaynagi === null)
+  const ek = ucKaynagi === null ? ' [UÇ YOK: PR #3260 birleşince kendiliğinden koşar]' : ''
+
+  uc(`hata kodları uç kaynağındaki kodlarla birebir${ek}`, () => {
+    const kaynak = ucKaynagi
+    if (kaynak === null) return
+    const kodlar = [...tirnakli(kaynak.dogrulama, /hata: '([A-Za-z_]+)'/g), ...tirnakli(kaynak.index, /error: '([A-Za-z_]+)'/g)]
+    expect([...new Set(kodlar)].sort()).toEqual([...TALEP_EDGE_HATALARI].sort())
+  })
+
+  uc(`gövde anahtarları uç şemasının okuduğu anahtarlarla aynı${ek}`, () => {
+    const kaynak = ucKaynagi
+    if (kaynak === null) return
+    const okunan = tirnakli(kaynak.dogrulama, /govde\.([A-Za-z]+)/g)
+    const ustler = [...new Set([...okunan, 'kvkkOnay', 'website'])].sort()
+    expect(ustler).toEqual([...UST_ANAHTARLAR].sort())
+    expect(tirnakli(kaynak.dogrulama, /\bil\.([A-Za-z]+)/g)).toEqual([...ILETISIM_ANAHTARLARI].sort())
+    expect(tirnakli(kaynak.dogrulama, /govde\.teknik\.([A-Za-z]+)/g)).toEqual([...TEKNIK_ANAHTARLARI].sort())
+    // `ham.replace` telefonBicimle'nin dize parametresidir (kalem alanı değil).
+    expect(tirnakli(kaynak.dogrulama, /\bham\.([A-Za-z]+)/g).filter((a) => a !== 'replace')).toEqual([...KALEM_ANAHTARLARI].sort())
+  })
+
+  uc(`küme değerleri (rol, il, sektör) ve KVKK sürüm deseni uçtakiyle aynı${ek}`, () => {
+    const kaynak = ucKaynagi
+    if (kaynak === null) return
+    const dizi = (ad: string) => {
+      const m = new RegExp(`export const ${ad}: readonly string\\[\\] = \\[([\\s\\S]*?)\\]`).exec(kaynak.dogrulama)
+      return [...(m?.[1] ?? '').matchAll(/'([^']+)'/g)].map((e) => e[1])
+    }
+    expect(dizi('ROLLER')).toEqual([...ROLLER])
+    expect(dizi('SEKTORLER')).toEqual(SEKTORLER.map((s) => s.id))
+    expect(dizi('ILLER')).toEqual([...ILLER])
+    expect(kaynak.dogrulama).toContain(String(SABIT_KVKK_SURUM_DESENI))
+  })
+
+  uc(`referans biçimi ve honeypot adı uçtakiyle aynı${ek}`, () => {
+    const kaynak = ucKaynagi
+    if (kaynak === null) return
+    expect(kaynak.dogrulama).toContain(".replace(/-/g, '').slice(-8).toUpperCase()")
+    expect(kaynak.index).toContain('govde.website')
+    expect(kaynak.index).toContain('govde.kvkkOnay !== true')
+  })
+})

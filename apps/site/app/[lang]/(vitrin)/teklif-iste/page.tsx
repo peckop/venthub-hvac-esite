@@ -21,9 +21,9 @@ import './teklif-iste.css'
  * (statik): sözlük metni ve adresler burada çözülüp düz metin olarak forma geçer (INV-YENI-SITE-SOZLUK-3). Form durumu, liste ve
  * taslak tarayıcıdadır. Arama motoruna girmez (rota tablosu `noindex: true`). Cetvel: rendering-cache-standard.md §1.
  *
- * GÖNDERİM: kapalı (`gonderimAcik={false}`). Mevcut uç (`quote-request-guest`) şartnamedeki alanların çoğunu (il, sektör, proje durumu,
- * zaman, dosya, rol, kanal, firma) taşımıyor ve kalemsiz (B yolu) talebi reddediyor; karar OPS'tadır. Form bu sürümde çizilir, doğrulanır
- * ve taslak saklar; geçerli gönder basışı talebi GÖNDERMEZ ve bunu açıkça söyler.
+ * GÖNDERİM: kapalı (`gonderimAcik={false}`, `TALEP_GONDERIMI_ACIK`). Yeni uç `satis-talep-guest` (STS-46) şartnamedeki alanları ve kalemsiz
+ * (B yolu) talebi taşır; istemci ayağı bağlıdır (`lib/teklif/misafir-talep.ts`, STS-79) ama kapı kapalıyken form çizilir, doğrulanır ve
+ * taslak saklar; geçerli gönder basışı HİÇ ağ çağrısı yapmaz, talebi GÖNDERMEZ ve bunu açıkça söyler. Dosya ekleme uca bağlı değildir.
  */
 export const revalidate = 86400
 

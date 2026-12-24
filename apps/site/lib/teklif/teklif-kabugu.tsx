@@ -97,7 +97,11 @@ export function TeklifKabugu({
           },
         }
       : {}),
-    /* Talep panelde 3 adımda tamamlanır (2. adım ve doğrulama çalışır); gönderim kapalıyken Gönder uyarı verir, `onGonder` çağrılmaz. */
+    /* Talep panelde 3 adımda tamamlanır (2. adım ve doğrulama çalışır); gönderim kapalıyken Gönder uyarı verir, `onGonder` çağrılmaz.
+       GERÇEK UCA BAĞ (STS-79 PR-D) BEKLİYOR: istemci hazır (`lib/teklif/misafir-talep.ts`: `talepGonder` + `panelTalepGirdisi`) ama panelin
+       `onGonder` sözleşmesi EŞZAMANLI (`string | null`); ağ cevabı beklenemez ve cevap gelmeden "Alındı + numara" göstermek yalan olur.
+       Panel (QuotePanel.tsx, Tasarım) `Promise` dönüşünü desteklediğinde bu satır `talepGonder(supabaseTarayiciIstemcisi(), TALEP_GONDERIMI_ACIK, panelTalepGirdisi(bilgi, kalemler))`
+       çağıran asenkron işleve çevrilir. Kapı iki yerde ayrıca denetlenir: burada (`gonderimKapali`) ve `talepGonder`in ilk satırında. */
     onGonder: () => null,
     gonderimKapali: !TALEP_GONDERIMI_ACIK,
     ekle: depo.ekle,

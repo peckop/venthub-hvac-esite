@@ -1,0 +1,243 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import { sozluk } from '@/i18n'
+import { TEKLIF_FORMU_ANAHTARLARI } from '@/lib/teklif/form/anahtarlar'
+import { TASLAK_ANAHTARI, TASLAK_OTURUM_ANAHTARI } from '@/lib/teklif/form/taslak-deposu'
+import { KVKK_AYDINLATMA_SURUMU, TALEP_UCU, type TalepIstemcisi } from '@/lib/teklif/misafir-talep'
+import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
+import { TeklifFormu, type TeklifFormuGirdisi } from './teklif-formu'
+
+/**
+ * STS-79 (plan PR-D): teklif iste formunun gönderimi `satis-talep-guest` ucuna bağlanır. Uç sahte istemciyle (`istemciUret`) sınanır;
+ * liste deposu, taslak, çizim ve sözlük GERÇEKTİR. Kapalıyken HİÇ ağ çağrısı yoktur (istemci bile kurulmaz).
+ */
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(''),
+}))
+vi.setConfig({ testTimeout: 30_000 })
+
+type Yanit = { data: unknown; error: unknown }
+
+function metinKur(): Record<string, string> {
+  const s: Readonly<Record<string, string>> = sozluk('tr')
+  const metin: Record<string, string> = {}
+  for (const anahtar of TEKLIF_FORMU_ANAHTARLARI) metin[anahtar] = s[anahtar] ?? ''
+  for (const anahtar of Object.keys(s)) if (anahtar.startsWith('teklifIste.')) metin[anahtar] = s[anahtar] ?? ''
+  return metin
+}
+
+function girdi(ek: Partial<TeklifFormuGirdisi> = {}): TeklifFormuGirdisi {
+  return {
+    dil: 'TR',
+    metin: metinKur(),
+    adresler: { urunler: '/tr/urunler', secici: '/tr/hesapla', kvkk: '/tr/kvkk', anasayfa: '/tr', hesapOlustur: '/tr/auth/register' },
+    yolSimgeleri: { a: null, b: null },
+    gonderimAcik: true,
+    ...ek,
+  }
+}
+
+/** Geçerli bir A talebi: listede bir ürün, ad + e-posta + telefon oturumdan, şehir taslaktan. KVKK kutusu işaretlenmedi. */
+function gecerliTalebiHazirla(): void {
+  window.localStorage.setItem('vh-liste', JSON.stringify([{ sku: 'VRT-1', adet: 2, ad_tr: 'Kanal Fanı', ad_en: null }]))
+  window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { sehir: 'Ankara' } }))
+  window.sessionStorage.setItem(TASLAK_OTURUM_ANAHTARI, JSON.stringify({ ad: 'Ayşe Yılmaz', eposta: 'ayse@firma.com.tr', tel: '0532 111 22 33' }))
+}
+
+function istemci(yanit: () => Promise<Yanit>) {
+  const invoke = vi.fn<TalepIstemcisi['functions']['invoke']>(async () => yanit())
+  const sahte: TalepIstemcisi = { functions: { invoke } }
+  const uret = vi.fn(() => sahte)
+  return { invoke, uret }
+}
+
+async function ciz(g: TeklifFormuGirdisi) {
+  const sonuc = render(
+    <TeklifKabugu dil="tr" adresler={{ karsilastir: '/tr/karsilastir', teklifIste: '/tr/teklif-iste' }}>
+      <TeklifFormu {...g} />
+    </TeklifKabugu>,
+  )
+  await act(async () => {})
+  await act(async () => {})
+  return sonuc
+}
+
+const kvkkKutusu = () => screen.getByRole('checkbox', { name: /KVKK|aydınlatma/i })
+const gonderDugmesi = () => screen.getByRole('button', { name: /Teklif talebini gönder|Gönderiliyor/ })
+
+async function gonderBas() {
+  fireEvent.click(kvkkKutusu())
+  fireEvent.click(gonderDugmesi())
+  await act(async () => {})
+}
+
+beforeEach(() => {
+  window.localStorage.clear()
+  window.sessionStorage.clear()
+  window.scrollTo = vi.fn()
+  window.HTMLElement.prototype.scrollIntoView = vi.fn()
+  gecerliTalebiHazirla()
+})
+afterEach(() => cleanup())
+
+describe('gönderim kapıyken (TALEP_GONDERIMI_ACIK=false)', () => {
+  it('geçerli talepte hata-kapali metni çıkar, istemci KURULMAZ ve uç çağrılmaz', async () => {
+    const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    await ciz(girdi({ gonderimAcik: false, istemciUret: uret }))
+    await gonderBas()
+    expect(invoke).not.toHaveBeenCalled()
+    expect(uret).not.toHaveBeenCalled()
+    expect(screen.getByText(/Gönderim henüz açık değil/)).toBeTruthy()
+    expect(screen.queryByText('Talebiniz alındı.')).toBeNull()
+    expect(window.localStorage.getItem(TASLAK_ANAHTARI)).not.toBeNull()
+    expect(window.localStorage.getItem('vh-liste')).not.toBeNull()
+  })
+
+  it('bozuk kip değeri de kapalı sayılır', async () => {
+    const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    const g = girdi({ istemciUret: uret })
+    Reflect.set(g, 'gonderimAcik', 'true')
+    await ciz(g)
+    await gonderBas()
+    expect(invoke).not.toHaveBeenCalled()
+    expect(uret).not.toHaveBeenCalled()
+  })
+})
+
+describe('gönderim açıkken', () => {
+  it('başarı: tek istek, doğru gövde; "alındı" ekranı uç referansıyla; taslak ve liste temizlenir, özet kalır', async () => {
+    const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    await ciz(girdi({ istemciUret: uret }))
+    await gonderBas()
+    expect(invoke).toHaveBeenCalledTimes(1)
+    const [ad, secenek] = invoke.mock.calls[0] ?? []
+    expect(ad).toBe(TALEP_UCU)
+    expect(secenek?.body).toMatchObject({
+      tur: 'teklif',
+      yol: 'a',
+      iletisim: { ad: 'Ayşe Yılmaz', eposta: 'ayse@firma.com.tr', telefon: '0532 111 22 33' },
+      il: 'Ankara',
+      urunler: [{ sku: 'VRT-1', adet: 2 }],
+      kvkkOnay: true,
+      kvkkAydinlatmaSurumu: KVKK_AYDINLATMA_SURUMU,
+      website: '',
+    })
+    expect(screen.getByRole('heading', { level: 1, name: 'Talebiniz alındı.' })).toBeTruthy()
+    expect(screen.getByText('A1B2C3D4')).toBeTruthy()
+    expect(screen.getByText('Teklif ayse@firma.com.tr adresine gönderilir.')).toBeTruthy()
+    expect(screen.getByText('Kanal Fanı')).toBeTruthy()
+    expect(window.localStorage.getItem(TASLAK_ANAHTARI)).toBeNull()
+    expect(window.sessionStorage.getItem(TASLAK_OTURUM_ANAHTARI)).toBeNull()
+    expect(JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]')).toEqual([])
+  })
+
+  it('art arda üç tık: ikinci istek uçuştayken kurulmaz, düğme kilitli ve "Gönderiliyor…" yazar', async () => {
+    let bitir: (y: Yanit) => void = () => {}
+    const { invoke, uret } = istemci(() => new Promise<Yanit>((coz) => (bitir = coz)))
+    await ciz(girdi({ istemciUret: uret }))
+    fireEvent.click(kvkkKutusu())
+    fireEvent.click(gonderDugmesi())
+    fireEvent.click(gonderDugmesi())
+    fireEvent.click(gonderDugmesi())
+    await act(async () => {})
+    expect(invoke).toHaveBeenCalledTimes(1)
+    expect(uret).toHaveBeenCalledTimes(1)
+    const dugme = screen.getByRole('button', { name: 'Gönderiliyor…' })
+    expect((dugme as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => bitir({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Talebiniz alındı.' })).toBeTruthy()
+    expect(invoke).toHaveBeenCalledTimes(1)
+  })
+
+  it('409 mükerrer: hata değil "alındı" ekranı, numara kapsülü yok; taslak temizlenir', async () => {
+    const hata = { name: 'FunctionsHttpError', context: { status: 409, json: async () => ({ error: 'ayni_talep_yeni_gonderildi' }) } }
+    const { invoke, uret } = istemci(async () => ({ data: null, error: hata }))
+    await ciz(girdi({ istemciUret: uret }))
+    await gonderBas()
+    expect(invoke).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('heading', { level: 1, name: 'Talebiniz alındı.' })).toBeTruthy()
+    expect(screen.queryByText(/Bu talebi az önce aldık/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Kopyala' })).toBeNull()
+    expect(window.localStorage.getItem(TASLAK_ANAHTARI)).toBeNull()
+  })
+
+  it('ağ hatası: ağ metni, form ve taslak yerinde, düğme yeniden açılır ve ikinci deneme gider', async () => {
+    const { invoke, uret } = istemci(async () => ({ data: null, error: { name: 'FunctionsFetchError', context: {} } }))
+    await ciz(girdi({ istemciUret: uret }))
+    await gonderBas()
+    expect(screen.getByText(/Bağlantı kurulamadı/)).toBeTruthy()
+    expect(screen.queryByText('Talebiniz alındı.')).toBeNull()
+    expect(window.localStorage.getItem(TASLAK_ANAHTARI)).not.toBeNull()
+    expect(JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]')).toHaveLength(1)
+    expect((gonderDugmesi() as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(gonderDugmesi())
+    await act(async () => {})
+    expect(invoke).toHaveBeenCalledTimes(2)
+  })
+
+  it('sunucu reddi ağ hatasından AYRI metin verir (hız sınırı)', async () => {
+    const hata = { name: 'FunctionsHttpError', context: { status: 429, json: async () => ({ error: 'cok_fazla_istek' }) } }
+    const { uret } = istemci(async () => ({ data: null, error: hata }))
+    await ciz(girdi({ istemciUret: uret }))
+    await gonderBas()
+    expect(screen.getByText(/Çok fazla deneme/)).toBeTruthy()
+    expect(screen.queryByText(/Bağlantı kurulamadı/)).toBeNull()
+  })
+
+  it('istemci kurulamazsa (ortam eksik) genel hata gösterilir, form çökmez', async () => {
+    const uret = vi.fn((): TalepIstemcisi => {
+      throw new Error('ortam yok')
+    })
+    await ciz(girdi({ istemciUret: uret }))
+    await gonderBas()
+    expect(screen.getByText(/Talebiniz gönderilemedi/)).toBeTruthy()
+    expect((gonderDugmesi() as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('eksik alan varken uç çağrılmaz (istemci doğrulaması önce)', async () => {
+    window.sessionStorage.clear()
+    const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    await ciz(girdi({ istemciUret: uret }))
+    await gonderBas()
+    expect(invoke).not.toHaveBeenCalled()
+    expect(uret).not.toHaveBeenCalled()
+    expect(screen.getByText('Eksik bilgi')).toBeTruthy()
+  })
+})
+
+describe('bal tuzağı', () => {
+  it('görünmez (aria-hidden, odak sırasında yok) ve boş gönderilir', async () => {
+    const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    const { container } = await ciz(girdi({ istemciUret: uret }))
+    const alan = container.querySelector<HTMLInputElement>('input[name="website"]')
+    expect(alan).not.toBeNull()
+    expect(alan?.value).toBe('')
+    expect(alan?.tabIndex).toBe(-1)
+    expect(alan?.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(screen.queryByRole('textbox', { name: /website/i })).toBeNull()
+    await gonderBas()
+    expect(invoke.mock.calls[0]?.[1].body.website).toBe('')
+  })
+
+  it('bir otomat doldurursa değer aynen gider (uç sahte başarı döner)', async () => {
+    const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    const { container } = await ciz(girdi({ istemciUret: uret }))
+    const alan = container.querySelector<HTMLInputElement>('input[name="website"]')
+    if (alan === null) throw new Error('bal alanı yok')
+    fireEvent.change(alan, { target: { value: 'http://spam' } })
+    await gonderBas()
+    expect(invoke.mock.calls[0]?.[1].body.website).toBe('http://spam')
+  })
+
+  it('axe: bal alanıyla birlikte 0 ihlal', async () => {
+    const { uret } = istemci(async () => ({ data: null, error: null }))
+    const { container } = await ciz(girdi({ istemciUret: uret }))
+    // `heading-order` kapalı: kartlar prototipte h2 olmadan h3'tür (page.siklik.test.tsx ile aynı ayar); öteki kurallar açık.
+    expect((await axe(container, { rules: { 'heading-order': { enabled: false } } })).violations).toEqual([])
+  })
+})

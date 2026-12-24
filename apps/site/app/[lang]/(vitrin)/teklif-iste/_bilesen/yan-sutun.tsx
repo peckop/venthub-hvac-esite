@@ -24,6 +24,8 @@ export interface YanSutunGirdisi {
   kalan: number
   gonder: () => void
   gonderiliyor: boolean
+  /** Gönderim sürerken düğmenin metni ("Gönderiliyor…", `teklifIste.gonderiliyor`). */
+  gonderiliyorMetni: string
   /** Gönderim hatası metni (çevrilmiş); yoksa null. */
   gonderimHatasi: string | null
   kvkkAdresi: string | null
@@ -105,7 +107,7 @@ export function YanSutun(g: YanSutunGirdisi) {
             </VerdictBox>
           ) : null}
           <Button tur="ana" tam onClick={g.gonder} disabled={g.gonderiliyor}>
-            {m('tf.gonder')}
+            {g.gonderiliyor && g.gonderiliyorMetni !== '' ? g.gonderiliyorMetni : m('tf.gonder')}
           </Button>
           <span style={{ fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))', textAlign: 'center' }}>{kalanMetin}</span>
         </div>
