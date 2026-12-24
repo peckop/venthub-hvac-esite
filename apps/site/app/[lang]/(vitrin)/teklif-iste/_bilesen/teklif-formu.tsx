@@ -241,7 +241,8 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
       if (cevap.sozlukAnahtari === 'teklifIste.hata-not-uzun') setAcilacak('kalem-not')
       else if (cevap.sozlukAnahtari === 'teklifIste.hata-proje-adi-uzun' || cevap.sozlukAnahtari === 'teklifIste.hata-proje-notu-uzun') setAcilacak('proje-ek')
       const hamMetin = metin[cevap.sozlukAnahtari] ?? metin['teklifIste.hata-genel'] ?? ''
-      setGonderimHatasi(cevap.ayrinti === undefined ? hamMetin : doldur(hamMetin, { sku: cevap.ayrinti.sku }))
+      const ayrinti = cevap.tur === 'hata' ? cevap.ayrinti : undefined
+      setGonderimHatasi(ayrinti === undefined ? hamMetin : doldur(hamMetin, { sku: ayrinti.sku }))
     } catch {
       // İstemci kurulamadı (ortam eksik) ya da beklenmeyen hata: ayrıntı (kişisel veri taşıyabilir) okunmaz ve yazılmaz.
       setGonderimHatasi(metin['teklifIste.hata-genel'] ?? '')
