@@ -52,10 +52,10 @@ describe('listeDeposu', () => {
     expect(depo.al()[0]?.foto).toBe('/f.webp')
   })
 
-  it('topluEkle: adet en az 1 ve en çok 9999 (bozuk adet 1 sayılır); geçerli öğe yoksa 0 döner ve depoya DOKUNMAZ', () => {
+  it('topluEkle: adet en az 1 ve en çok 999 (yazma tavanı; bozuk adet 1 sayılır); geçerli öğe yoksa 0 döner ve depoya DOKUNMAZ', () => {
     const depo = listeDeposu()
     depo.topluEkle([{ sku: 'A', adlar: { tr: null, en: null }, adet: 0 }, { sku: 'B', adlar: { tr: null, en: null }, adet: 99999 }, { sku: 'C', adlar: { tr: null, en: null }, adet: Number.NaN }])
-    expect(depo.al().map((k) => [k.sku, k.adet])).toEqual([['A', 1], ['B', 9999], ['C', 1]])
+    expect(depo.al().map((k) => [k.sku, k.adet])).toEqual([['A', 1], ['B', 999], ['C', 1]])
     localStorage.clear()
     const yaz = vi.spyOn(Storage.prototype, 'setItem')
     expect(depo.topluEkle([])).toBe(0)
