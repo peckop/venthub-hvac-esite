@@ -1,4 +1,4 @@
-// KTL-272 (OPS-888, seçim B): seri içi model sırası paketi (katalog_model.sira, 94 tam seri, 1017 model): manifest kuralları, yazma/geri alma kararı, özet bağı, onay kapısı.
+// KTL-272 (OPS-888, seçim B): seri içi model sırası paketi (katalog_model.sira, 104 tam seri, 1301 model): manifest kuralları, yazma/geri alma kararı, özet bağı, onay kapısı.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -10,7 +10,7 @@ const manifest = () => JSON.parse(readFileSync(YOL, 'utf8'))
 type Satir = { sku: string; seri: string; sira: number }
 
 describe('manifest', () => {
-  it('onaylı pakette ihlal yok: 94 seri, 1017 model, her seride sıra 1..n ardışık', () => {
+  it('onaylı pakette ihlal yok: 104 seri, 1301 model, her seride sıra 1..n ardışık', () => {
     const m = manifest()
     expect(manifestIhlalleri(m)).toEqual([])
     expect(new Set(m.model_siralari.map((s: Satir) => s.seri)).size).toBe(BEKLENEN_SERI)
@@ -20,9 +20,9 @@ describe('manifest', () => {
     const l = (manifest().model_siralari as Satir[]).filter((s) => s.seri === 'vortice-lineo-quiet').sort((a, b) => a.sira - b.sira).map((s) => s.sku)
     expect(l).toEqual(['VRT-17160', 'VRT-17161', 'VRT-17162', 'VRT-17164', 'VRT-17165', 'VRT-17166', 'VRT-17163', 'VRT-17190', 'VRT-17191', 'VRT-17192', 'VRT-17193', 'VRT-17194'])
   })
-  it('kısmi seriler (yeni modelleri prototip dizisinde olmayanlar) pakette yok', () => {
+  it('güncel prototip kopyasında eski kopyada kısmi olan 9 seri artık tam ve pakette', () => {
     const seriler = new Set((manifest().model_siralari as Satir[]).map((s) => s.seri))
-    for (const k of ['nicotra-gebhardt-dd', 'seat-serisi', 'jet-serisi', 'vortice-heatmaster-f400', 'avens-nimus', 'avens-nimax', 'vortice-lineo', 'nicotra-gebhardt-at', 'vortice-hri-flat']) expect(seriler.has(k)).toBe(false)
+    for (const k of ['nicotra-gebhardt-dd', 'seat-serisi', 'jet-serisi', 'vortice-heatmaster-f400', 'avens-nimus', 'avens-nimax', 'vortice-lineo', 'nicotra-gebhardt-at', 'vortice-hri-flat', 'vortice-ca-we-d']) expect(seriler.has(k)).toBe(true)
   })
   it('sabotaj: boşluklu sıra, sıfır sıra, çift model, kiracı ve eksik model reddedilir', () => {
     const bosluk = manifest(); bosluk.model_siralari[0].sira = 99

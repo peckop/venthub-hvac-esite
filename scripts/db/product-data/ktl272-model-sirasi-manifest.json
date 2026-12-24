@@ -3,9 +3,10 @@
  "kart": "KTL-272",
  "onay": "OPS-888",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
- "kaynak": "Venthub New prototip assets/veri/katalog-2026-10-04.json `aile[seri].urun` dizi sırası (seri içi model sırası); sıra 1'den ardışık, yalnız yayındaki modellere. Kaynak PDF okunmadı.",
- "not": "Yazım yeri katalog_model.sira (yeni kolon, tam sayı; OPS seçimi B, migration ALTYAPI). Yalnız boş (null ya da 0) hücreye yazılır; dolu farklıysa hiçbiri yazılmaz. Yalnız TAM seriler girer: yayındaki her modeli prototip dizisinde olan seri (94 seri). Prototip dizisinde modellerin bir kısmı olmayan 9 seri (142 modelin sırası var, 136 yayındaki modelin yok) pakette DEĞİLDİR: Design İçerik seri veri dosyalarında da bu modeller yok; seri listede, sıra boş kalır ve bugünkü debi sırası sürer. Yayında olmayan model atlanır.",
- "seri_sayisi": 94,
+ "kaynak": "Venthub New prototip güncel kopya C:/tmp/ops653/site/vitrin/assets/veri/katalog-2026-10-04.json (sha256 9a3b3624901dfd5175be25254ca58e87f6a988203678c2ed639b88f4c76c3fbc) `aile[seri].urun` dizi sırası (seri içi model sırası); sıra 1'den ardışık, yalnız yayındaki modellere. Kaynak PDF okunmadı.",
+ "kaynak_dosya_sha256": "9a3b3624901dfd5175be25254ca58e87f6a988203678c2ed639b88f4c76c3fbc",
+ "not": "Yazım yeri katalog_model.sira (yeni kolon, tam sayı; OPS seçimi B, migration ALTYAPI). Yalnız boş (null ya da 0) hücreye yazılır; dolu farklıysa hiçbiri yazılmaz. Yalnız TAM seriler girer: yayındaki her modeli prototip dizisinde olan seri. Güncel prototip kopyasında yayındaki 104 serinin hepsi tamdır (önceki eski kopyada 9 seri kısmiydi). Yayında olmayan model atlanır.",
+ "seri_sayisi": 104,
  "model_siralari": [
   {
    "sku": "AVE-30110",
@@ -216,6 +217,266 @@
    "sku": "AVE-13013",
    "seri": "avens-isi-geri-kazanim",
    "sira": 3
+  },
+  {
+   "sku": "AVE-NX10034250",
+   "seri": "avens-nimax",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-NX313290",
+   "seri": "avens-nimax",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-NX353290",
+   "seri": "avens-nimax",
+   "sira": 3
+  },
+  {
+   "sku": "AVE-NX353471",
+   "seri": "avens-nimax",
+   "sira": 4
+  },
+  {
+   "sku": "AVE-NX4032112",
+   "seri": "avens-nimax",
+   "sira": 5
+  },
+  {
+   "sku": "AVE-NX403480",
+   "seri": "avens-nimax",
+   "sira": 6
+  },
+  {
+   "sku": "AVE-NX4532132",
+   "seri": "avens-nimax",
+   "sira": 7
+  },
+  {
+   "sku": "AVE-NX453490",
+   "seri": "avens-nimax",
+   "sira": 8
+  },
+  {
+   "sku": "AVE-NX5032160",
+   "seri": "avens-nimax",
+   "sira": 9
+  },
+  {
+   "sku": "AVE-NX503490",
+   "seri": "avens-nimax",
+   "sira": 10
+  },
+  {
+   "sku": "AVE-NX5634100",
+   "seri": "avens-nimax",
+   "sira": 11
+  },
+  {
+   "sku": "AVE-NX6334132",
+   "seri": "avens-nimax",
+   "sira": 12
+  },
+  {
+   "sku": "AVE-NX7144160",
+   "seri": "avens-nimax",
+   "sira": 13
+  },
+  {
+   "sku": "AVE-NX8034180",
+   "seri": "avens-nimax",
+   "sira": 14
+  },
+  {
+   "sku": "AVE-NX9034200",
+   "seri": "avens-nimax",
+   "sira": 15
+  },
+  {
+   "sku": "AVE-NX314471",
+   "seri": "avens-nimax",
+   "sira": 16
+  },
+  {
+   "sku": "AVE-NX504680",
+   "seri": "avens-nimax",
+   "sira": 17
+  },
+  {
+   "sku": "AVE-NX564690",
+   "seri": "avens-nimax",
+   "sira": 18
+  },
+  {
+   "sku": "AVE-NX6346112",
+   "seri": "avens-nimax",
+   "sira": 19
+  },
+  {
+   "sku": "AVE-NX7146132",
+   "seri": "avens-nimax",
+   "sira": 20
+  },
+  {
+   "sku": "AVE-NX8046132",
+   "seri": "avens-nimax",
+   "sira": 21
+  },
+  {
+   "sku": "AVE-NX9046160",
+   "seri": "avens-nimax",
+   "sira": 22
+  },
+  {
+   "sku": "AVE-NX10046200",
+   "seri": "avens-nimax",
+   "sira": 23
+  },
+  {
+   "sku": "AVE-NS10014225",
+   "seri": "avens-nimus",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-NS311280",
+   "seri": "avens-nimus",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-NS351290",
+   "seri": "avens-nimus",
+   "sira": 3
+  },
+  {
+   "sku": "AVE-NS351471",
+   "seri": "avens-nimus",
+   "sira": 4
+  },
+  {
+   "sku": "AVE-NS4012100",
+   "seri": "avens-nimus",
+   "sira": 5
+  },
+  {
+   "sku": "AVE-NS401480",
+   "seri": "avens-nimus",
+   "sira": 6
+  },
+  {
+   "sku": "AVE-NS4512132",
+   "seri": "avens-nimus",
+   "sira": 7
+  },
+  {
+   "sku": "AVE-NS451480",
+   "seri": "avens-nimus",
+   "sira": 8
+  },
+  {
+   "sku": "AVE-NS5012160",
+   "seri": "avens-nimus",
+   "sira": 9
+  },
+  {
+   "sku": "AVE-NS501490",
+   "seri": "avens-nimus",
+   "sira": 10
+  },
+  {
+   "sku": "AVE-NS5624100",
+   "seri": "avens-nimus",
+   "sira": 11
+  },
+  {
+   "sku": "AVE-NS6314112",
+   "seri": "avens-nimus",
+   "sira": 12
+  },
+  {
+   "sku": "AVE-NS7114132",
+   "seri": "avens-nimus",
+   "sira": 13
+  },
+  {
+   "sku": "AVE-NS8014160",
+   "seri": "avens-nimus",
+   "sira": 14
+  },
+  {
+   "sku": "AVE-NS9014200",
+   "seri": "avens-nimus",
+   "sira": 15
+  },
+  {
+   "sku": "AVE-NS311471",
+   "seri": "avens-nimus",
+   "sira": 16
+  },
+  {
+   "sku": "AVE-NS501680",
+   "seri": "avens-nimus",
+   "sira": 17
+  },
+  {
+   "sku": "AVE-NS561690",
+   "seri": "avens-nimus",
+   "sira": 18
+  },
+  {
+   "sku": "AVE-NS6316100",
+   "seri": "avens-nimus",
+   "sira": 19
+  },
+  {
+   "sku": "AVE-NS7116112",
+   "seri": "avens-nimus",
+   "sira": 20
+  },
+  {
+   "sku": "AVE-NS8016132",
+   "seri": "avens-nimus",
+   "sira": 21
+  },
+  {
+   "sku": "AVE-NS9016160",
+   "seri": "avens-nimus",
+   "sira": 22
+  },
+  {
+   "sku": "AVE-NS10016180",
+   "seri": "avens-nimus",
+   "sira": 23
+  },
+  {
+   "sku": "AVE-NS501611281",
+   "seri": "avens-nimus",
+   "sira": 24
+  },
+  {
+   "sku": "AVE-NS501611282",
+   "seri": "avens-nimus",
+   "sira": 25
+  },
+  {
+   "sku": "AVE-NS501612586",
+   "seri": "avens-nimus",
+   "sira": 26
+  },
+  {
+   "sku": "AVE-NS501612588",
+   "seri": "avens-nimus",
+   "sira": 27
+  },
+  {
+   "sku": "AVE-NS501614106",
+   "seri": "avens-nimus",
+   "sira": 28
+  },
+  {
+   "sku": "AVE-NS501614107",
+   "seri": "avens-nimus",
+   "sira": 29
   },
   {
    "sku": "AVE-248312106",
@@ -568,6 +829,146 @@
    "sira": 2
   },
   {
+   "sku": "SEA-71201000",
+   "seri": "jet-serisi",
+   "sira": 1
+  },
+  {
+   "sku": "SEA-71201003",
+   "seri": "jet-serisi",
+   "sira": 2
+  },
+  {
+   "sku": "SEA-71202000",
+   "seri": "jet-serisi",
+   "sira": 3
+  },
+  {
+   "sku": "SEA-71202003",
+   "seri": "jet-serisi",
+   "sira": 4
+  },
+  {
+   "sku": "SEA-71202010",
+   "seri": "jet-serisi",
+   "sira": 5
+  },
+  {
+   "sku": "SEA-71203000",
+   "seri": "jet-serisi",
+   "sira": 6
+  },
+  {
+   "sku": "SEA-71203001",
+   "seri": "jet-serisi",
+   "sira": 7
+  },
+  {
+   "sku": "SEA-71203003",
+   "seri": "jet-serisi",
+   "sira": 8
+  },
+  {
+   "sku": "SEA-71203010",
+   "seri": "jet-serisi",
+   "sira": 9
+  },
+  {
+   "sku": "SEA-71251000",
+   "seri": "jet-serisi",
+   "sira": 10
+  },
+  {
+   "sku": "SEA-71251003",
+   "seri": "jet-serisi",
+   "sira": 11
+  },
+  {
+   "sku": "SEA-71252000",
+   "seri": "jet-serisi",
+   "sira": 12
+  },
+  {
+   "sku": "SEA-71252003",
+   "seri": "jet-serisi",
+   "sira": 13
+  },
+  {
+   "sku": "SEA-71252010",
+   "seri": "jet-serisi",
+   "sira": 14
+  },
+  {
+   "sku": "SEA-71252055",
+   "seri": "jet-serisi",
+   "sira": 15
+  },
+  {
+   "sku": "SEA-71253000",
+   "seri": "jet-serisi",
+   "sira": 16
+  },
+  {
+   "sku": "SEA-71253003",
+   "seri": "jet-serisi",
+   "sira": 17
+  },
+  {
+   "sku": "SEA-71301000",
+   "seri": "jet-serisi",
+   "sira": 18
+  },
+  {
+   "sku": "SEA-71302000",
+   "seri": "jet-serisi",
+   "sira": 19
+  },
+  {
+   "sku": "SEA-71302003",
+   "seri": "jet-serisi",
+   "sira": 20
+  },
+  {
+   "sku": "SEA-71302010",
+   "seri": "jet-serisi",
+   "sira": 21
+  },
+  {
+   "sku": "SEA-71203006",
+   "seri": "jet-serisi",
+   "sira": 22
+  },
+  {
+   "sku": "SEA-71203011",
+   "seri": "jet-serisi",
+   "sira": 23
+  },
+  {
+   "sku": "SEA-71253300",
+   "seri": "jet-serisi",
+   "sira": 24
+  },
+  {
+   "sku": "SEA-72202010",
+   "seri": "jet-serisi",
+   "sira": 25
+  },
+  {
+   "sku": "SEA-72203010",
+   "seri": "jet-serisi",
+   "sira": 26
+  },
+  {
+   "sku": "SEA-72252010",
+   "seri": "jet-serisi",
+   "sira": 27
+  },
+  {
+   "sku": "SEA-72302010",
+   "seri": "jet-serisi",
+   "sira": 28
+  },
+  {
    "sku": "NIC-11942",
    "seri": "nicotra-gebhardt-adh",
    "sira": 1
@@ -608,6 +1009,416 @@
    "sira": 8
   },
   {
+   "sku": "NIC-11930",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 1
+  },
+  {
+   "sku": "NIC-11931",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 2
+  },
+  {
+   "sku": "NIC-11932",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 3
+  },
+  {
+   "sku": "NIC-11933",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 4
+  },
+  {
+   "sku": "NIC-11934",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 5
+  },
+  {
+   "sku": "NIC-11935",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 6
+  },
+  {
+   "sku": "NIC-11938",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 7
+  },
+  {
+   "sku": "NIC-11939",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 8
+  },
+  {
+   "sku": "NIC-11936",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 9
+  },
+  {
+   "sku": "NIC-11937",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 10
+  },
+  {
+   "sku": "NIC-11940",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 11
+  },
+  {
+   "sku": "NIC-AT-20-15",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 12
+  },
+  {
+   "sku": "NIC-AT-20-20",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 13
+  },
+  {
+   "sku": "NIC-AT-22-15",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 14
+  },
+  {
+   "sku": "NIC-AT-22-22",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 15
+  },
+  {
+   "sku": "NIC-AT-25-20",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 16
+  },
+  {
+   "sku": "NIC-AT-25-25",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 17
+  },
+  {
+   "sku": "NIC-AT-28-20",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 18
+  },
+  {
+   "sku": "NIC-AT-28-28",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 19
+  },
+  {
+   "sku": "NIC-AT-30-20",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 20
+  },
+  {
+   "sku": "NIC-AT-30-28",
+   "seri": "nicotra-gebhardt-at",
+   "sira": 21
+  },
+  {
+   "sku": "NIC-11901",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 1
+  },
+  {
+   "sku": "NIC-11902",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 2
+  },
+  {
+   "sku": "NIC-11905",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 3
+  },
+  {
+   "sku": "NIC-11907",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 4
+  },
+  {
+   "sku": "NIC-11908",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 5
+  },
+  {
+   "sku": "NIC-11909",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 6
+  },
+  {
+   "sku": "NIC-11910",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 7
+  },
+  {
+   "sku": "NIC-11911",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 8
+  },
+  {
+   "sku": "NIC-11912",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 9
+  },
+  {
+   "sku": "NIC-11913",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 10
+  },
+  {
+   "sku": "NIC-11916",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 11
+  },
+  {
+   "sku": "NIC-11920",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 12
+  },
+  {
+   "sku": "NIC-11921",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 13
+  },
+  {
+   "sku": "NIC-11903",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 14
+  },
+  {
+   "sku": "NIC-610303",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 15
+  },
+  {
+   "sku": "NIC-6106Z6",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 16
+  },
+  {
+   "sku": "NIC-61090R",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 17
+  },
+  {
+   "sku": "NIC-610929",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 18
+  },
+  {
+   "sku": "NIC-61092M",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 19
+  },
+  {
+   "sku": "NIC-610937",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 20
+  },
+  {
+   "sku": "NIC-61096X",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 21
+  },
+  {
+   "sku": "NIC-610974",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 22
+  },
+  {
+   "sku": "NIC-61099N",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 23
+  },
+  {
+   "sku": "NIC-61099Z",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 24
+  },
+  {
+   "sku": "NIC-6109A9",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 25
+  },
+  {
+   "sku": "NIC-6109C7",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 26
+  },
+  {
+   "sku": "NIC-6109CG",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 27
+  },
+  {
+   "sku": "NIC-6109FT",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 28
+  },
+  {
+   "sku": "NIC-6109GH",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 29
+  },
+  {
+   "sku": "NIC-6109GK",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 30
+  },
+  {
+   "sku": "NIC-6109HE",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 31
+  },
+  {
+   "sku": "NIC-6109W2",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 32
+  },
+  {
+   "sku": "NIC-6109Y8",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 33
+  },
+  {
+   "sku": "NIC-6M0306",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 34
+  },
+  {
+   "sku": "NIC-6M0308",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 35
+  },
+  {
+   "sku": "NIC-6M0312",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 36
+  },
+  {
+   "sku": "NIC-6M0314",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 37
+  },
+  {
+   "sku": "NIC-6M0318",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 38
+  },
+  {
+   "sku": "NIC-6M0320",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 39
+  },
+  {
+   "sku": "NIC-6M0648",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 40
+  },
+  {
+   "sku": "NIC-6M0652",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 41
+  },
+  {
+   "sku": "NIC-6M0656",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 42
+  },
+  {
+   "sku": "NIC-6M0662",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 43
+  },
+  {
+   "sku": "NIC-6M0664",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 44
+  },
+  {
+   "sku": "NIC-6M0667",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 45
+  },
+  {
+   "sku": "NIC-6M0677",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 46
+  },
+  {
+   "sku": "NIC-6M0687",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 47
+  },
+  {
+   "sku": "NIC-6M0698",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 48
+  },
+  {
+   "sku": "NIC-6M06A3",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 49
+  },
+  {
+   "sku": "NIC-6M06A6",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 50
+  },
+  {
+   "sku": "NIC-6M06E4",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 51
+  },
+  {
+   "sku": "NIC-6M06G0",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 52
+  },
+  {
+   "sku": "NIC-6M06L2",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 53
+  },
+  {
+   "sku": "NIC-6M06L4",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 54
+  },
+  {
+   "sku": "NIC-6M06Z4",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 55
+  },
+  {
+   "sku": "NIC-6M06Z5",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 56
+  },
+  {
+   "sku": "NIC-6M0961",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 57
+  },
+  {
+   "sku": "NIC-6M09CU",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 58
+  },
+  {
+   "sku": "NIC-6M09HF",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 59
+  },
+  {
+   "sku": "NIC-6M09HG",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 60
+  },
+  {
+   "sku": "NIC-6M09Y3",
+   "seri": "nicotra-gebhardt-dd",
+   "sira": 61
+  },
+  {
    "sku": "NIC-11960",
    "seri": "nicotra-gebhardt-rdh",
    "sira": 1
@@ -636,6 +1447,266 @@
    "sku": "NIC-11969",
    "seri": "nicotra-gebhardt-rdh",
    "sira": 6
+  },
+  {
+   "sku": "SEA-51151000",
+   "seri": "seat-serisi",
+   "sira": 1
+  },
+  {
+   "sku": "SEA-51152000",
+   "seri": "seat-serisi",
+   "sira": 2
+  },
+  {
+   "sku": "SEA-51152003",
+   "seri": "seat-serisi",
+   "sira": 3
+  },
+  {
+   "sku": "SEA-51152010",
+   "seri": "seat-serisi",
+   "sira": 4
+  },
+  {
+   "sku": "SEA-51153000",
+   "seri": "seat-serisi",
+   "sira": 5
+  },
+  {
+   "sku": "SEA-51153003",
+   "seri": "seat-serisi",
+   "sira": 6
+  },
+  {
+   "sku": "SEA-51153010",
+   "seri": "seat-serisi",
+   "sira": 7
+  },
+  {
+   "sku": "SEA-51201000",
+   "seri": "seat-serisi",
+   "sira": 8
+  },
+  {
+   "sku": "SEA-51201003",
+   "seri": "seat-serisi",
+   "sira": 9
+  },
+  {
+   "sku": "SEA-51202000",
+   "seri": "seat-serisi",
+   "sira": 10
+  },
+  {
+   "sku": "SEA-51202003",
+   "seri": "seat-serisi",
+   "sira": 11
+  },
+  {
+   "sku": "SEA-51202010",
+   "seri": "seat-serisi",
+   "sira": 12
+  },
+  {
+   "sku": "SEA-51203000",
+   "seri": "seat-serisi",
+   "sira": 13
+  },
+  {
+   "sku": "SEA-51203001",
+   "seri": "seat-serisi",
+   "sira": 14
+  },
+  {
+   "sku": "SEA-51203003",
+   "seri": "seat-serisi",
+   "sira": 15
+  },
+  {
+   "sku": "SEA-51203010",
+   "seri": "seat-serisi",
+   "sira": 16
+  },
+  {
+   "sku": "SEA-51251000",
+   "seri": "seat-serisi",
+   "sira": 17
+  },
+  {
+   "sku": "SEA-51251003",
+   "seri": "seat-serisi",
+   "sira": 18
+  },
+  {
+   "sku": "SEA-51252000",
+   "seri": "seat-serisi",
+   "sira": 19
+  },
+  {
+   "sku": "SEA-51252003",
+   "seri": "seat-serisi",
+   "sira": 20
+  },
+  {
+   "sku": "SEA-51252010",
+   "seri": "seat-serisi",
+   "sira": 21
+  },
+  {
+   "sku": "SEA-51253000",
+   "seri": "seat-serisi",
+   "sira": 22
+  },
+  {
+   "sku": "SEA-51253001",
+   "seri": "seat-serisi",
+   "sira": 23
+  },
+  {
+   "sku": "SEA-51253003",
+   "seri": "seat-serisi",
+   "sira": 24
+  },
+  {
+   "sku": "SEA-51253300",
+   "seri": "seat-serisi",
+   "sira": 25
+  },
+  {
+   "sku": "SEA-51301000",
+   "seri": "seat-serisi",
+   "sira": 26
+  },
+  {
+   "sku": "SEA-51302000",
+   "seri": "seat-serisi",
+   "sira": 27
+  },
+  {
+   "sku": "SEA-51302003",
+   "seri": "seat-serisi",
+   "sira": 28
+  },
+  {
+   "sku": "SEA-51302010",
+   "seri": "seat-serisi",
+   "sira": 29
+  },
+  {
+   "sku": "SEA-51350000",
+   "seri": "seat-serisi",
+   "sira": 30
+  },
+  {
+   "sku": "SEA-51351000",
+   "seri": "seat-serisi",
+   "sira": 31
+  },
+  {
+   "sku": "SEA-51351003",
+   "seri": "seat-serisi",
+   "sira": 32
+  },
+  {
+   "sku": "SEA-51352000",
+   "seri": "seat-serisi",
+   "sira": 33
+  },
+  {
+   "sku": "SEA-51352001",
+   "seri": "seat-serisi",
+   "sira": 34
+  },
+  {
+   "sku": "SEA-51352003",
+   "seri": "seat-serisi",
+   "sira": 35
+  },
+  {
+   "sku": "SEA-51352004",
+   "seri": "seat-serisi",
+   "sira": 36
+  },
+  {
+   "sku": "SEA-51352400",
+   "seri": "seat-serisi",
+   "sira": 37
+  },
+  {
+   "sku": "SEA-51501000",
+   "seri": "seat-serisi",
+   "sira": 38
+  },
+  {
+   "sku": "SEA-51502000",
+   "seri": "seat-serisi",
+   "sira": 39
+  },
+  {
+   "sku": "SEA-51502003",
+   "seri": "seat-serisi",
+   "sira": 40
+  },
+  {
+   "sku": "SEA-51203006",
+   "seri": "seat-serisi",
+   "sira": 41
+  },
+  {
+   "sku": "SEA-51203011",
+   "seri": "seat-serisi",
+   "sira": 42
+  },
+  {
+   "sku": "SEA-51252055",
+   "seri": "seat-serisi",
+   "sira": 43
+  },
+  {
+   "sku": "SEA-51253007",
+   "seri": "seat-serisi",
+   "sira": 44
+  },
+  {
+   "sku": "SEA-51301003",
+   "seri": "seat-serisi",
+   "sira": 45
+  },
+  {
+   "sku": "SEA-52152000",
+   "seri": "seat-serisi",
+   "sira": 46
+  },
+  {
+   "sku": "SEA-52202000",
+   "seri": "seat-serisi",
+   "sira": 47
+  },
+  {
+   "sku": "SEA-52252000",
+   "seri": "seat-serisi",
+   "sira": 48
+  },
+  {
+   "sku": "SEA-52253000",
+   "seri": "seat-serisi",
+   "sira": 49
+  },
+  {
+   "sku": "SEA-52302000",
+   "seri": "seat-serisi",
+   "sira": 50
+  },
+  {
+   "sku": "SEA-52302010",
+   "seri": "seat-serisi",
+   "sira": 51
+  },
+  {
+   "sku": "SEA-52352000",
+   "seri": "seat-serisi",
+   "sira": 52
   },
   {
    "sku": "SEA-61102000",
@@ -1068,6 +2139,36 @@
    "sira": 8
   },
   {
+   "sku": "VRT-16087",
+   "seri": "vortice-ca-we-d",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-16088",
+   "seri": "vortice-ca-we-d",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-16089",
+   "seri": "vortice-ca-we-d",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-16091",
+   "seri": "vortice-ca-we-d",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-16092",
+   "seri": "vortice-ca-we-d",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-16093",
+   "seri": "vortice-ca-we-d",
+   "sira": 6
+  },
+  {
    "sku": "VRT-26020",
    "seri": "vortice-deumido-range",
    "sira": 1
@@ -1193,6 +2294,216 @@
    "sira": 4
   },
   {
+   "sku": "VRT-15261",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-15262",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-15263",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-15264",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-15265",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-15266",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-15267",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-15301",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-15302",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-15303",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-15260",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-15268",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-15269",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-15270",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-15304",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-15305",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-15306",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-15307",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-15308",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-15309",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-15310",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 21
+  },
+  {
+   "sku": "VRT-15312",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 22
+  },
+  {
+   "sku": "VRT-15313",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 23
+  },
+  {
+   "sku": "VRT-15314",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 24
+  },
+  {
+   "sku": "VRT-15315",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 25
+  },
+  {
+   "sku": "VRT-15316",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 26
+  },
+  {
+   "sku": "VRT-15317",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 27
+  },
+  {
+   "sku": "VRT-15318",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 28
+  },
+  {
+   "sku": "VRT-15319",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 29
+  },
+  {
+   "sku": "VRT-15320",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 30
+  },
+  {
+   "sku": "VRT-15321",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 31
+  },
+  {
+   "sku": "VRT-15322",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 32
+  },
+  {
+   "sku": "VRT-15323",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 33
+  },
+  {
+   "sku": "VRT-15324",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 34
+  },
+  {
+   "sku": "VRT-15325",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 35
+  },
+  {
+   "sku": "VRT-15326",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 36
+  },
+  {
+   "sku": "VRT-15327",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 37
+  },
+  {
+   "sku": "VRT-15328",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 38
+  },
+  {
+   "sku": "VRT-15329",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 39
+  },
+  {
+   "sku": "VRT-15330",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 40
+  },
+  {
+   "sku": "VRT-15331",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 41
+  },
+  {
+   "sku": "VRT-15332",
+   "seri": "vortice-heatmaster-f400",
+   "sira": 42
+  },
+  {
    "sku": "VRT-45091",
    "seri": "vortice-hri-dh",
    "sira": 1
@@ -1210,6 +2521,26 @@
   {
    "sku": "VRT-45094",
    "seri": "vortice-hri-dh",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-11281",
+   "seri": "vortice-hri-flat",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11282",
+   "seri": "vortice-hri-flat",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-10916",
+   "seri": "vortice-hri-flat",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-10920",
+   "seri": "vortice-hri-flat",
    "sira": 4
   },
   {
@@ -1431,6 +2762,96 @@
    "sku": "VRT-10904",
    "seri": "vortice-k-range",
    "sira": 2
+  },
+  {
+   "sku": "VRT-17143",
+   "seri": "vortice-lineo",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-17144",
+   "seri": "vortice-lineo",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-17145",
+   "seri": "vortice-lineo",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-17146",
+   "seri": "vortice-lineo",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-17180",
+   "seri": "vortice-lineo",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-17181",
+   "seri": "vortice-lineo",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-17182",
+   "seri": "vortice-lineo",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-17147",
+   "seri": "vortice-lineo",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-17148",
+   "seri": "vortice-lineo",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-17149",
+   "seri": "vortice-lineo",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-17177",
+   "seri": "vortice-lineo",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-17184",
+   "seri": "vortice-lineo",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-17185",
+   "seri": "vortice-lineo",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-17186",
+   "seri": "vortice-lineo",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-17187",
+   "seri": "vortice-lineo",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-17188",
+   "seri": "vortice-lineo",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-17189",
+   "seri": "vortice-lineo",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-17197",
+   "seri": "vortice-lineo",
+   "sira": 18
   },
   {
    "sku": "VRT-17158",

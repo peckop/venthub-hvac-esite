@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * KTL-272 (OPS-888, seçim B) · Seri içi model sırası: prototip `aile[seri].urun` dizi sırası → canlı `katalog_model.sira` (yeni kolon; tam sayı, seri içinde 1'den; 94 seri, 1017 yayındaki model).
+ * KTL-272 (OPS-888, seçim B) · Seri içi model sırası: prototip `aile[seri].urun` dizi sırası → canlı `katalog_model.sira` (yeni kolon; tam sayı, seri içinde 1'den; 104 seri, 1301 yayındaki model).
  * Kolonu ALTYAPI'nın migration'ı açar; kolon canlıya girmeden kuru koşu yapılamaz (RPC bilinmeyen kolonu reddeder). `ekstra` kolonu nesne taşımaz (katalog_model_ekstra_dizi_ck).
- * Kaynak: Venthub New prototip `assets/veri/katalog-2026-10-04.json` (Design İçerik; kaynak PDF okunmadı). Yalnız TAM seriler girer (yayındaki her modeli prototip dizisinde olan seri);
- * prototip dizisinde modellerin bir kısmı olmayan 9 seri pakette DEĞİLDİR (notlar klasöründe liste). Yayında olmayan model atlanır.
+ * Kaynak: Venthub New prototip GÜNCEL kopya `C:/tmp/ops653/site/vitrin/assets/veri/katalog-2026-10-04.json`, dosya sha256 9a3b3624901dfd5175be25254ca58e87f6a988203678c2ed639b88f4c76c3fbc (Design İçerik; kaynak PDF okunmadı).
+ * Yalnız TAM seriler girer (yayındaki her modeli prototip dizisinde olan seri); güncel kopyada yayındaki 104 serinin hepsi tamdır. Yayında olmayan model atlanır.
  * Yalnız boş (null ya da 0) `sira` hücresine yazılır; dolu farklıysa hiçbiri yazılmaz (ön koşul ihlali: durulur).
  * Tek yazım yolu `katalog_yukle` RPC'si (karar 413). Varsayılan KURU KOŞU; yazım ve geri alma bayrakları yalnız OPS penceresinde,
  * Recep "yaz" dedikten sonra, `--beklenen-ozet <sha256>` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz). UnoPIM'e yazım yok.
  * Veri: `ktl272-model-sirasi-manifest.json`; kurallar (saf, testli): `ktl272-model-sirasi-kurallar.mjs`.
  * Geri alma: yedek her modelin önceki `sira` değeridir (null ya da 0); yazılan sıra yerindeyse önceki değere döner, sonradan değişene dokunulmaz.
  * OPS-ONAY-NO: 888
- * OPS-ONAY-MANIFEST-SHA256: 8e6064e320055f3faf010cfda7ffc9e21b7eb7bb7d527586f7b2658e8bb7e547
+ * OPS-ONAY-MANIFEST-SHA256: 8e9a598ff0609100ba392868a01d03560006ccf61bad7d0b71b126d804f02a12
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl272-model-sirasi-yaz.mjs --cikti <dizin> [yazım bayrağı | geri alma bayrağı <yedek.json>] [--beklenen-ozet <sha256>]

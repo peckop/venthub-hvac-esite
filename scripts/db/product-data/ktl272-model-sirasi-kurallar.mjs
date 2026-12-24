@@ -4,8 +4,8 @@
  * Yalnız boş (null ya da 0) hücreye yazılır; dolu farklıysa durulur; geri alma önceki değere (null ya da 0) döner.
  */
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
-export const BEKLENEN_SERI = 94
-export const BEKLENEN_MODEL = 1017
+export const BEKLENEN_SERI = 104
+export const BEKLENEN_MODEL = 1301
 const bos = (v) => v === undefined || v === null
 
 /** @returns {string[]} ihlaller (boş = geçerli) */
