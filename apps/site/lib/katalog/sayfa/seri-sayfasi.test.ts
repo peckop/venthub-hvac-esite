@@ -87,7 +87,7 @@ describe('seriSayfasi', () => {
     expect(v?.modelSayisi).toBe(4)
   })
 
-  it('URN-286 SR-45: ekstra.sira olan modeller sıra artan önce gelir, sırasızlar debi sırasıyla sonda; sıra okuması boşsa görünüm debi sırasında kalır', async () => {
+  it('URN-286 SR-45: sira olan modeller sıra artan önce gelir, sırasızlar debi sırasıyla sonda; sıra okuması boşsa görünüm debi sırasında kalır', async () => {
     const sirali = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aileModelSiralari: async () => [['id-VRT-17166', 1], ['id-VRT-17160', 2]] }), ETIKET)
     expect(sirali?.modeller.map((m) => m.sku)).toEqual(['VRT-17166', 'VRT-17160', 'VRT-17161', 'VRT-17194'])
     const siralisiz = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aileModelSiralari: async () => [] }), ETIKET)
@@ -532,7 +532,7 @@ describe('saf yardımcılar', () => {
     expect(girdi.map((m) => m.sku)).toEqual(['B', 'Z', 'A', 'C'])
   })
 
-  it('seriModelSirala (URN-286 SR-45): ekstra.sira olan modeller önce ve sıra artan; sırasızlar sonda ve debi sırasında; sıra yokken görünüm aynı', () => {
+  it('seriModelSirala (URN-286 SR-45): sira olan modeller önce ve sıra artan; sırasızlar sonda ve debi sırasında; sıra yokken görünüm aynı', () => {
     const girdi = [
       { sku: 'B', debi: 100 },
       { sku: 'Z', debi: null },

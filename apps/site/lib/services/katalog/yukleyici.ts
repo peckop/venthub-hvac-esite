@@ -222,7 +222,7 @@ export const aileModelleriYukle = cache(async (aileId: string) =>
   }),
 )
 
-/** Serinin model sırası (URN-286, `ekstra->sira`): model listesiyle AYNI etiket (`liste(urun)`; model satırı değişince sıra da tazelenir). */
+/** Serinin model sırası (URN-286, `katalog_model.sira`): model listesiyle AYNI etiket (`liste(urun)`; model satırı değişince sıra da tazelenir). */
 export const aileModelSiralariYukle = cache(async (aileId: string) =>
   katalogOnbellegi({
     ad: 'aile-model-siralari',

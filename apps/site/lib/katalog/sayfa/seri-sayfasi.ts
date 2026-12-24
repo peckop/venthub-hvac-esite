@@ -46,7 +46,7 @@ function tanimAyikla(tanim: string | null): string | null {
 export interface SeriYukleyicileri {
   aile(slug: string, dil: Dil): Promise<KatalogAile | null>
   aileModelleri(aileId: string): Promise<readonly KatalogModelOzet[]>
-  /** Model sırası (URN-286, SR-45; `katalog_model.ekstra->sira`): [model kimliği, sıra] çiftleri. Verilmezse ya da boşsa sıra debi sırasıdır. */
+  /** Model sırası (URN-286, SR-45; `katalog_model.sira`): [model kimliği, sıra] çiftleri. Verilmezse ya da boşsa sıra debi sırasıdır. */
   aileModelSiralari?(aileId: string): Promise<ReadonlyArray<readonly [string, number]>>
   kategoriAgaci(): Promise<readonly KategoriDugumu[]>
   markalar(): Promise<readonly KatalogMarka[]>
@@ -380,7 +380,7 @@ function modelSatiri(
 }
 
 /**
- * Varsayılan sıra: önce `sira` (SKU → `katalog_model.ekstra.sira`, 1'den başlayan tam sayı; prototipte `aile.urun` dizisinin sırası, URN-286 SR-45), sırası olan modeller
+ * Varsayılan sıra: önce `sira` (SKU → `katalog_model.sira`, 1'den başlayan tam sayı; prototipte `aile.urun` dizisinin sırası, URN-286 SR-45), sırası olan modeller
  * sıra artan; sırasız modeller sonda ve kendi aralarında debi artan (değeri olmayan sonda), eşitlikte SKU (kararlı). Hiç sıra yoksa yalnız debi sırası (davranış aynı).
  */
 export function seriModelSirala<M extends { debi: number | null; sku: string }>(modeller: readonly M[], sira: ReadonlyMap<string, number> = new Map()): M[] {
