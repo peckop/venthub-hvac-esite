@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import { modelAdresiniAyir } from '@/lib/katalog/model-adresi'
-import { YAYINDA, listeOku, secim, slugKolonu, tekilOku } from './sorgu'
+import { YAYINDA, listeOku, secim, slugKolonu, tekilOku, tumSatirlariOku } from './sorgu'
 import {
   MODEL_ADRES_KOLONLARI,
   MODEL_GORSEL_KOLONLARI,
@@ -25,6 +25,33 @@ export async function aileModelleri(supabase: SupabaseClient<Database>, aileId: 
   return listeOku(
     'katalog_model',
     supabase.from('katalog_model').select(secim(MODEL_OZET_KOLONLARI)).eq('aile_id', aileId).eq('durum', YAYINDA).order('sku'),
+  )
+}
+
+/**
+ * Yayındaki TÜM modellerin özet satırları (`MODEL_OZET_KOLONLARI`: ağır eğriler yok), `sku, id` sırasıyla ve sayfalı (ALT-426: derleme anlık görüntüsü; canlıda
+ * 16 Aralık ~1300 satır = 3 istek). `sku` sırası `aileModelleri` sorgusunun sırasının üst kümesidir: aileye göre süzülmüş alt dizi onun sırasını aynen korur.
+ * Hata `KatalogOkumaHatasi` (yarım liste dönmez).
+ */
+export async function tumModellerOzet(supabase: SupabaseClient<Database>): Promise<KatalogModelOzet[]> {
+  return tumSatirlariOku((bas, son) =>
+    listeOku(
+      'katalog_model',
+      supabase.from('katalog_model').select(secim(MODEL_OZET_KOLONLARI)).eq('durum', YAYINDA).order('sku').order('id').range(bas, son),
+    ),
+  )
+}
+
+/**
+ * Yayındaki TÜM modellerin ürün sayfası satırları (`MODEL_KOLONLARI`: eğriler dahil, AĞIR) (ALT-426). Yalnız derleme anlık görüntüsünün tembel kolu çağırır
+ * (model sayfası derlemede üretilmez, URN-248; bu okuma ancak biri `modelGetir`/`modelAdresiylaGetir` yükleyicisini derlemede çağırırsa koşar). Hata `KatalogOkumaHatasi`.
+ */
+export async function tumModellerTam(supabase: SupabaseClient<Database>): Promise<KatalogModel[]> {
+  return tumSatirlariOku((bas, son) =>
+    listeOku(
+      'katalog_model',
+      supabase.from('katalog_model').select(secim(MODEL_KOLONLARI)).eq('durum', YAYINDA).order('sku').order('id').range(bas, son),
+    ),
   )
 }
 
