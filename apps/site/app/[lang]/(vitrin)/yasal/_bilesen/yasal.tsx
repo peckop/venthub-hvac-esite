@@ -6,8 +6,9 @@ import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { Chip } from '@/components/ds/surface/Chip'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi, type Dil, dilParams } from '@/lib/dil'
+import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
+import { dilAlternatifleriKur } from '@/lib/katalog/sayfa/dil-alternatifleri'
 import { yasalIcerigi, type YasalBlok, type YasalParca, type YasalSayfa } from '@/lib/yasal/metin'
 import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from '../../[bolum]/_bilesen/liste-bolumleri'
 import { MetinUst } from '../../[bolum]/_bilesen/metin-ust'
@@ -24,12 +25,7 @@ export type YasalParametreleri = { params: Promise<{ lang: string }> }
 export async function yasalUstVerisi(sayfa: YasalSayfa, { params }: YasalParametreleri): Promise<Metadata> {
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
-  const languages: Record<string, string> = {}
-  for (const dil of DILLER) {
-    const adres = rotaAdresi('sabit', `yasal-${sayfa}`, dil)
-    if (adres !== null) languages[dil] = adres
-  }
-  return { title: yasalIcerigi(sayfa, lang).baslik, alternates: { canonical: languages[lang], languages } }
+  return { title: yasalIcerigi(sayfa, lang).baslik, alternates: dilAlternatifleriKur((dil) => rotaAdresi('sabit', `yasal-${sayfa}`, dil), lang) }
 }
 
 const METIN: CSSProperties = { margin: 0, color: 'hsl(var(--text-body))' }

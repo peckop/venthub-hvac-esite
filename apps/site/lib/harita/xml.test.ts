@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { dilAlternatifleri } from '@/lib/katalog/sayfa/dil-alternatifleri'
 import { ADRES_SINIRI, haritaXml, xmlKacis } from './xml'
 
 describe('haritaXml', () => {
@@ -7,10 +8,20 @@ describe('haritaXml', () => {
     const xml = haritaXml([{ url: 'https://x.tr/tr/a', diller: { tr: 'https://x.tr/tr/a', en: 'https://x.tr/en/a' } }])
     expect(xml.match(/<url>/g)).toHaveLength(2)
     expect(xml.match(/<loc>/g)).toHaveLength(2)
-    expect(xml.match(/<xhtml:link /g)).toHaveLength(4)
+    expect(xml.match(/<xhtml:link /g)).toHaveLength(6)
     expect(xml).toContain('<loc>https://x.tr/en/a</loc>')
     expect(xml).toContain('hreflang="en" href="https://x.tr/en/a"')
     expect(xml).toContain('hreflang="tr" href="https://x.tr/tr/a"')
+    expect(xml).toContain('hreflang="x-default" href="https://x.tr/tr/a"')
+  })
+
+  it('INV-HREFLANG-1: sayfa üst verisindeki üçlü (dilAlternatifleri) = haritadaki üçlü', () => {
+    const diller = { tr: 'https://x.tr/tr/a', en: 'https://x.tr/en/a' }
+    const sayfa = dilAlternatifleri(diller)
+    const xml = haritaXml([{ url: diller.tr, diller }])
+    const harita = Object.fromEntries([...xml.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map((m) => [m[1], m[2]]))
+    expect(Object.keys(sayfa).sort()).toEqual(['en', 'tr', 'x-default'])
+    expect(harita).toEqual(sayfa)
   })
 
   it('tek dilli girdi alternate taşımaz; lastmod hiç yoktur', () => {

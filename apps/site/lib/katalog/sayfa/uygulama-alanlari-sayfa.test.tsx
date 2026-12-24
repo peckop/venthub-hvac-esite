@@ -154,8 +154,8 @@ describe('liste sayfası: /tr/uygulama-alanlari, /en/applications (UA-1, UA-141)
     expect(en.title).toBe('Applications')
     expect(tr.description).toBe('İhtiyacınıza göre seçin; her alanda bölümler ve uygun ürünler.')
     expect(en.description).toBe('Choose by need; each application lists its sections and suitable products.')
-    expect(tr.alternates).toEqual({ canonical: '/tr/uygulama-alanlari', languages: { tr: '/tr/uygulama-alanlari', en: '/en/applications' } })
-    expect(en.alternates).toEqual({ canonical: '/en/applications', languages: { tr: '/tr/uygulama-alanlari', en: '/en/applications' } })
+    expect(tr.alternates).toEqual({ canonical: '/tr/uygulama-alanlari', languages: { tr: '/tr/uygulama-alanlari', en: '/en/applications', 'x-default': '/tr/uygulama-alanlari' } })
+    expect(en.alternates).toEqual({ canonical: '/en/applications', languages: { tr: '/tr/uygulama-alanlari', en: '/en/applications', 'x-default': '/tr/uygulama-alanlari' } })
     expect(tr.robots).toBeUndefined()
     expect(en.robots).toBeUndefined()
   })
@@ -196,7 +196,7 @@ describe('mekân sayfası: /tr/uygulama-alanlari/<mekân> (UA-98…UA-108, URN-2
     expect(ust.title).toBe('Car park')
     expect(ust.alternates).toEqual({
       canonical: '/en/applications/car-park-ventilation',
-      languages: { tr: '/tr/uygulama-alanlari/otopark-havalandirmasi', en: '/en/applications/car-park-ventilation' },
+      languages: { tr: '/tr/uygulama-alanlari/otopark-havalandirmasi', en: '/en/applications/car-park-ventilation', 'x-default': '/tr/uygulama-alanlari/otopark-havalandirmasi' },
     })
     expect(ust.robots).toBeUndefined()
     // UA-136: hikâyesi olmayan sayfada description uydurulmaz.

@@ -386,7 +386,7 @@ describe('generateMetadata: başlık ad\'dan, canonical ve hreflang rota modül�
     const ust = await generateMetadata(ozellik(adresler[dil]))
     expect(ust.title).toBe(ad)
     expect(ust.alternates?.canonical).toBe(adresler[dil])
-    expect(ust.alternates?.languages).toEqual({ tr: adresler.tr, en: adresler.en })
+    expect(ust.alternates?.languages).toEqual({ tr: adresler.tr, en: adresler.en, 'x-default': adresler.tr })
   })
 
   it('canonical ve hreflang kendi adresini içerir (self-referencing) ve karşılıklıdır', async () => {

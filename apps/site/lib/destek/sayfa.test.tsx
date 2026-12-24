@@ -114,7 +114,7 @@ describe('destek sayfası', () => {
 
   it('üst veri ve statik üretim', async () => {
     const tr = await generateMetadata(ozellik('tr'))
-    expect(tr.alternates?.languages).toEqual({ tr: '/tr/destek', en: '/en/support' })
+    expect(tr.alternates?.languages).toEqual({ tr: '/tr/destek', en: '/en/support', 'x-default': '/tr/destek' })
     expect((await generateMetadata(ozellik('en'))).alternates?.canonical).toBe('/en/support')
     expect(await generateStaticParams({ params: { lang: 'tr' } })).toContainEqual({ bolum: 'destek' })
   })

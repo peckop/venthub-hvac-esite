@@ -5,6 +5,7 @@ import { AcilisEkrani } from '@/components/ds/acilis/AcilisEkrani'
 import { acilisMetniDilden } from '@/components/kabuk/dilden-metin'
 import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { kokAdresi } from '@/lib/katalog/sayfa/anasayfa-adres'
+import { dilAlternatifleriKur } from '@/lib/katalog/sayfa/dil-alternatifleri'
 import { anaSayfaMetni, urunKartiMetniDilden } from '@/lib/katalog/sayfa/anasayfa-metin'
 import { BOS_ANA_SAYFA, anaSayfaVerisi, type AnaSayfaVerisi } from '@/lib/katalog/sayfa/anasayfa-yukle'
 import { ANASAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/anasayfa-yukleyiciler'
@@ -59,7 +60,8 @@ async function katalogVerisi(dil: Dil): Promise<AnaSayfaVerisi> {
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
-  return { title: anaSayfaMetni(lang).baslik }
+  // URN-356: ana sayfa dizine açık; kendi canonical'ı ve tr/en/x-default hreflang (adres tablosuz kök: `/tr`, `/en`; tam adres `metadataBase`).
+  return { title: anaSayfaMetni(lang).baslik, alternates: dilAlternatifleriKur((dil) => `/${dil}`, lang) }
 }
 
 export default async function AnaSayfa({ params }: { params: Promise<{ lang: string }> }) {

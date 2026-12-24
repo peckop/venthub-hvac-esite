@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi, dilParams } from '@/lib/dil'
+import { dilMi, dilParams } from '@/lib/dil'
+import { dilAlternatifleri } from '@/lib/katalog/sayfa/dil-alternatifleri'
 import { sayfaCoz } from '@/lib/katalog/sayfa/cozum'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { statikParametreler } from '@/lib/katalog/sayfa/statik-parametreler'
@@ -67,12 +68,8 @@ export async function generateMetadata({ params }: SayfaParametreleri): Promise<
   if (yaziAdresiMi(lang, bolum)) return yaziUstVerisi({ dil: lang, bolum, slug })
   const cozum = await sayfaCoz(lang, bolum, slug, SAYFA_YUKLEYICILERI)
   if (cozum.durum !== 'var') return {}
-  // Alternates: sayfası olan her dilin adresi (kendisi dahil, karşılıklı). `x-default` eklenmedi (SEO sahibinin kararı).
-  const languages: Record<string, string> = {}
-  for (const dil of DILLER) {
-    const adres = cozum.adresler[dil]
-    if (adres !== null) languages[dil] = adres
-  }
+  // Alternates: sayfası olan her dilin adresi (kendisi dahil, karşılıklı) + `x-default` (x-default = TR, INV-HREFLANG-1: docs/plans/rec-300-3e-dilim-plani-2026-09-29.md; harita ile aynı üçlü).
+  const languages = dilAlternatifleri(cozum.adresler)
   // Model sekme başlığı (URN-252): marka öneki (ad markayla başlamıyorsa başa eklenir); yalnız başlık.
   const baslik = await modelSekmeBasligi({ dil: lang, slug, ad: cozum.ad, tur: cozum.tur })
   const ustVeri: Metadata = { title: baslik, alternates: { canonical: cozum.adres, languages } }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi, type Dil, dilParams } from '@/lib/dil'
+import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
 import { markalarKokuMu } from '@/lib/katalog/sayfa/marka'
@@ -11,6 +11,7 @@ import { uygulamaAlanlariKokuMu } from '@/lib/katalog/sayfa/uygulama-alanlari'
 import { belgeMarkaLogolari } from '@/lib/katalog/sayfa/belgeler-logo'
 import { KATALOG_HAZIRLIGI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
+import { dilAlternatifleriKur } from '@/lib/katalog/sayfa/dil-alternatifleri'
 import { sayfasizBolumler } from '@/lib/rota/sayfasiz'
 import { sahteOrtamBayragiVarMi } from '@/lib/supabase/derleme-asamasi'
 import { belgelerGovdesi } from './_bilesen/belgeler'
@@ -71,24 +72,14 @@ const DESTEK_BOLUMU = rotaAdresi('sabit', 'destek', 'tr')?.split('/').pop()
 
 /** Sabit sayfanın üst verisi: canonical ve hreflang rota tablosundan, karşılıklı; açıklama verilirse eklenir. */
 function sabitUstVerisi(kimlik: string, lang: Dil, title: string, description?: string): Metadata {
-  const languages: Record<string, string> = {}
-  for (const dil of DILLER) {
-    const adres = rotaAdresi('sabit', kimlik, dil)
-    if (adres !== null) languages[dil] = adres
-  }
-  const alternates = { canonical: languages[lang], languages }
+  const alternates = dilAlternatifleriKur((dil) => rotaAdresi('sabit', kimlik, dil), lang)
   return description === undefined ? { title, alternates } : { title, description, alternates }
 }
 
 /** Marka listesinin üst verisi (URN-202): başlık ve açıklama sözlükten, canonical ve hreflang rota tablosundan (karşılıklı). */
 function markalarUstVerisi(lang: Dil): Metadata {
-  const languages: Record<string, string> = {}
-  for (const dil of DILLER) {
-    const adres = rotaAdresi('kok', 'markalar', dil)
-    if (adres !== null) languages[dil] = adres
-  }
   const s = sozluk(lang)
-  return { title: s['tx.markalarB'], description: s['tx.markalarA'], alternates: { canonical: languages[lang], languages } }
+  return { title: s['tx.markalarB'], description: s['tx.markalarA'], alternates: dilAlternatifleriKur((dil) => rotaAdresi('kok', 'markalar', dil), lang) }
 }
 
 /**
@@ -96,13 +87,8 @@ function markalarUstVerisi(lang: Dil): Metadata {
  * Açıklama aday metni `ds.ua-liste-alt`tır (UA-43: karar Ürün/GEO'da; ayrı açıklama metni yazılmadı).
  */
 function uygulamaAlanlariUstVerisi(lang: Dil): Metadata {
-  const languages: Record<string, string> = {}
-  for (const dil of DILLER) {
-    const adres = rotaAdresi('kok', UYGULAMA_ALANLARI_BOLUMU, dil)
-    if (adres !== null) languages[dil] = adres
-  }
   const s = sozluk(lang)
-  return { title: s['ds.uygulama-alanlari'], description: s['ds.ua-liste-alt'], alternates: { canonical: languages[lang], languages } }
+  return { title: s['ds.uygulama-alanlari'], description: s['ds.ua-liste-alt'], alternates: dilAlternatifleriKur((dil) => rotaAdresi('kok', UYGULAMA_ALANLARI_BOLUMU, dil), lang) }
 }
 
 /*
@@ -146,12 +132,7 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
   if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return sabitUstVerisi('hesapla', lang, sozluk(lang)['t.hesapla'], sozluk(lang)['ds.hesapla-alt'])
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) return {}
   // Adresler rota tablosundan (kural 7: elle adres yazılmaz). Kök kaydı iki dilde de tabloda var (`kok.urunler`).
-  const languages: Record<string, string> = {}
-  for (const dil of DILLER) {
-    const adres = rotaAdresi('kok', 'urunler', dil)
-    if (adres !== null) languages[dil] = adres
-  }
-  return { title: sozluk(lang)[BASLIK_ANAHTARLARI.urunler], alternates: { canonical: languages[lang], languages } }
+  return { title: sozluk(lang)[BASLIK_ANAHTARLARI.urunler], alternates: dilAlternatifleriKur((dil) => rotaAdresi('kok', 'urunler', dil), lang) }
 }
 
 /**

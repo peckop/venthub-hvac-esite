@@ -217,11 +217,11 @@ describe('marka listesi: /tr/markalar ve /en/brands', () => {
     expect(await kokMetadata(kokOzellik('tr', 'markalar'))).toEqual({
       title: 'Markalar',
       description: 'Her markanın kategorilerdeki ürünleri kendi sayfasında.',
-      alternates: { canonical: '/tr/markalar', languages: { tr: '/tr/markalar', en: '/en/brands' } },
+      alternates: { canonical: '/tr/markalar', languages: { tr: '/tr/markalar', en: '/en/brands', 'x-default': '/tr/markalar' } },
     })
     expect(await kokMetadata(kokOzellik('en', 'brands'))).toMatchObject({
       title: 'Brands',
-      alternates: { canonical: '/en/brands', languages: { tr: '/tr/markalar', en: '/en/brands' } },
+      alternates: { canonical: '/en/brands', languages: { tr: '/tr/markalar', en: '/en/brands', 'x-default': '/tr/markalar' } },
     })
   })
 
@@ -297,11 +297,11 @@ describe('marka sayfası: /tr/markalar/<marka>', () => {
     const veri = await seriMetadata(sayfaOzellik('tr', 'markalar', 'vortice'))
     expect(veri).toEqual({
       title: 'Vortice',
-      alternates: { canonical: '/tr/markalar/vortice', languages: { tr: '/tr/markalar/vortice', en: '/en/brands/vortice' } },
+      alternates: { canonical: '/tr/markalar/vortice', languages: { tr: '/tr/markalar/vortice', en: '/en/brands/vortice', 'x-default': '/tr/markalar/vortice' } },
     })
     expect(veri).not.toHaveProperty('robots')
     expect(await seriMetadata(sayfaOzellik('en', 'brands', 'vortice'))).toMatchObject({
-      alternates: { canonical: '/en/brands/vortice', languages: { tr: '/tr/markalar/vortice', en: '/en/brands/vortice' } },
+      alternates: { canonical: '/en/brands/vortice', languages: { tr: '/tr/markalar/vortice', en: '/en/brands/vortice', 'x-default': '/tr/markalar/vortice' } },
     })
   })
 
@@ -310,7 +310,7 @@ describe('marka sayfası: /tr/markalar/<marka>', () => {
     expect(veri).toMatchObject({
       title: 'Flexiva',
       robots: { index: false, follow: true },
-      alternates: { canonical: '/tr/markalar/flexiva', languages: { tr: '/tr/markalar/flexiva', en: '/en/brands/flexiva' } },
+      alternates: { canonical: '/tr/markalar/flexiva', languages: { tr: '/tr/markalar/flexiva', en: '/en/brands/flexiva', 'x-default': '/tr/markalar/flexiva' } },
     })
   })
 
