@@ -17,7 +17,9 @@
  * `context.status` ve cevap gövdesindeki izinli `error` kodu okunur. Ağ hatası ile sunucu reddi ayrı sonuçtur.
  *
  * ÇİFT GÖNDERİM: istemci kilidi ÇAĞIRANIN sözleşmesidir (art arda iki çağrı iki istek üretir). Uç aynı içeriği 10 dakika içinde 409
- * `ayni_talep_yeni_gonderildi` ile geri çevirir; bu sonuç hata değil `zaten-alindi` olur (talep kayıtlıdır, numarası uçtan gelmez).
+ * `ayni_talep_yeni_gonderildi` ile geri çevirir; bu sonuç YALNIZ gövdede bu kod açıkça varsa `zaten-alindi` olur (kodsuz ya da tanınmayan
+ * 409 genel hatadır). `zaten-alindi` "talebiniz alındı" DEĞİLDİR: ilk isteğin yazımı bitmemiş olabilir; çağıran bilgi metni gösterir,
+ * taslağı ve listeyi SİLMEZ.
  *
  * DI (kural 2): ilk parametre `supabase`; modül düzeyinde istemci yok.
  */
@@ -93,59 +95,91 @@ export type TalepEdgeHatasi = (typeof TALEP_EDGE_HATALARI)[number]
 /** Sonuçta HATA olarak görünen kodlar: uç kodları (mükerrer hariç) artı iki istemci kodu (`ag_hatasi`, `bilinmiyor`). */
 export type TalepHataKodu = Exclude<TalepEdgeHatasi, 'ayni_talep_yeni_gonderildi'> | 'ag_hatasi' | 'bilinmiyor'
 
+/**
+ * Uç sınırlarıyla AYNI istemci sınırları (dogrulama.ts `SINIR`; bağ testi: misafir-talep.sozlesme.test.ts). Liste bu sınırlara
+ * uymuyorsa istek uca hiç gitmez ve kullanıcıya görünür söylenir (sessiz kırpma ve düşürme yok).
+ */
+export const TALEP_SINIRLARI = { kalem: 50, kalemNotu: 300, adet: 999, sku: 64 } as const
+
+/** Uç SKU kuralı: büyük harfe çevrildikten sonra `^[A-Z0-9-]+$`, en çok 64 karakter. */
+export const TALEP_SKU_DESENI = /^[A-Z0-9-]+$/
+
+export function skuUygunMu(sku: string): boolean {
+  const kod = sku.trim().toUpperCase()
+  return kod !== '' && kod.length <= TALEP_SINIRLARI.sku && TALEP_SKU_DESENI.test(kod)
+}
+
+/** Listeyi uca gidebilenler ve gidemeyenler (SKU biçimi) diye ayırır; gidemeyenler çağıranda kullanıcıya gösterilir. */
+export function kalemleriAyir<T extends { sku: string }>(kalemler: readonly T[]): { uygun: T[]; atilan: string[] } {
+  const uygun: T[] = []
+  const atilan: string[] = []
+  for (const kalem of kalemler) {
+    if (skuUygunMu(kalem.sku)) uygun.push(kalem)
+    else atilan.push(kalem.sku)
+  }
+  return { uygun, atilan }
+}
+
 const GENEL = 'teklifIste.hata-genel'
 const ILETISIM = 'teklifIste.hata-iletisim'
+const KALICI = 'teklifIste.hata-kalici'
+const LISTE_BUYUK = 'teklifIste.hata-liste-buyuk'
+const ADET_FAZLA = 'teklifIste.hata-adet-fazla'
 
 /**
- * Hata kodu → kullanıcıya gösterilecek metnin SÖZLÜK ANAHTARI (hepsi `site-ek.ts` önek `teklifIste.`; yeni anahtar gerekmez).
- * Kullanıcının YAPABİLECEĞİ ayrımlar ayrıdır: ağ, hız sınırı, iletişim bilgisi; kalan her kod genel hataya iner (ham kod gösterilmez).
+ * Hata kodu → kullanıcıya gösterilecek metnin SÖZLÜK ANAHTARI (hepsi `site-ek.ts` önek `teklifIste.`).
+ * Kullanıcının YAPABİLECEĞİ ayrımlar ayrıdır (ağ, hız sınırı, iletişim, liste büyüklüğü, adet); geçici sunucu hataları "yeniden deneyin",
+ * kalıcı retler ayrı metin söyler. Ham kod kullanıcıya gösterilmez.
  */
 export const TALEP_HATA_ANAHTARLARI: Record<TalepHataKodu, string> = {
-  CONFIG_MISSING: GENEL,
-  ad_gecersiz: ILETISIM,
+  // GEÇİCİ: sunucu ya da hat o an cevap vermedi; aynı talep birazdan yeniden denenebilir.
   ayar_okunamadi: GENEL,
+  internal_error: GENEL,
+  katalog_okunamadi: GENEL,
+  rate_limit_unavailable: GENEL,
+  talep_yazilamadi: GENEL,
+  // Kullanıcının düzeltebileceği ayrımlar.
   cok_fazla_istek: 'teklifIste.hata-cok-istek',
+  ad_gecersiz: ILETISIM,
   eposta_gecersiz: ILETISIM,
   firma_gecersiz: ILETISIM,
-  govde_cok_buyuk: GENEL,
-  govde_gecersiz: GENEL,
-  hmac_sirri_eksik: GENEL,
-  ihtiyac_gecersiz: GENEL,
-  ihtiyac_gerekli: GENEL,
-  il_gecersiz: GENEL,
   iletisim_eksik: ILETISIM,
-  internal_error: GENEL,
-  invalid_json: GENEL,
-  kanal_gecersiz: GENEL,
-  katalog_okunamadi: GENEL,
-  kvkk_onay_gerekli: GENEL,
-  kvkk_surum_gecersiz: GENEL,
-  method_not_allowed: GENEL,
-  montaj_gecersiz: GENEL,
-  muadil_gecersiz: GENEL,
-  not_gecersiz: GENEL,
-  proje_adi_gecersiz: GENEL,
-  proje_durumu_gecersiz: GENEL,
-  rate_limit_unavailable: GENEL,
-  rol_gecersiz: GENEL,
-  saklama_ayari_eksik: GENEL,
-  sektor_gecersiz: GENEL,
-  siklik_gecersiz: GENEL,
-  tablo_yok: GENEL,
-  talep_yazilamadi: GENEL,
-  teknik_gecersiz: GENEL,
   telefon_gecersiz: ILETISIM,
   telefon_gerekli: ILETISIM,
-  tur_gecersiz: GENEL,
-  urun_adet_gecersiz: GENEL,
-  urun_gecersiz: GENEL,
-  urun_gerekli: GENEL,
-  urun_not_gecersiz: GENEL,
-  urun_sayisi_gecersiz: GENEL,
-  urun_sku_gecersiz: GENEL,
-  urunler_cok_buyuk: GENEL,
-  yol_gecersiz: GENEL,
-  zaman_gecersiz: GENEL,
+  urunler_cok_buyuk: LISTE_BUYUK,
+  urun_sayisi_gecersiz: LISTE_BUYUK,
+  urun_adet_gecersiz: ADET_FAZLA,
+  // KALICI ret: aynı istek yeniden denenince de reddedilir; "birkaç dakika sonra" doğru söz olmaz.
+  CONFIG_MISSING: KALICI,
+  govde_cok_buyuk: KALICI,
+  govde_gecersiz: KALICI,
+  hmac_sirri_eksik: KALICI,
+  ihtiyac_gecersiz: KALICI,
+  ihtiyac_gerekli: KALICI,
+  il_gecersiz: KALICI,
+  invalid_json: KALICI,
+  kanal_gecersiz: KALICI,
+  kvkk_onay_gerekli: KALICI,
+  kvkk_surum_gecersiz: KALICI,
+  method_not_allowed: KALICI,
+  montaj_gecersiz: KALICI,
+  muadil_gecersiz: KALICI,
+  not_gecersiz: KALICI,
+  proje_adi_gecersiz: KALICI,
+  proje_durumu_gecersiz: KALICI,
+  rol_gecersiz: KALICI,
+  saklama_ayari_eksik: KALICI,
+  sektor_gecersiz: KALICI,
+  siklik_gecersiz: KALICI,
+  tablo_yok: KALICI,
+  teknik_gecersiz: KALICI,
+  tur_gecersiz: KALICI,
+  urun_gecersiz: KALICI,
+  urun_gerekli: KALICI,
+  urun_not_gecersiz: KALICI,
+  urun_sku_gecersiz: KALICI,
+  yol_gecersiz: KALICI,
+  zaman_gecersiz: KALICI,
   ag_hatasi: 'teklifIste.hata-ag',
   bilinmiyor: GENEL,
 }
@@ -248,6 +282,13 @@ function dolu(metin: string | null | undefined): string | undefined {
 export function talepGovdesiKur(girdi: TalepGirdisi): TalepGovdeSonucu {
   if (girdi.kvkkOnay !== true) return hata('kvkk_onay_gerekli')
   if (girdi.yol === 'a' && girdi.kalemler.length === 0) return hata('urun_gerekli')
+  // Uç sınırları (sessiz kırpma yok): fazlası ağa çıkmadan, kullanıcıya söylenecek koda çevrilir.
+  if (girdi.kalemler.length > TALEP_SINIRLARI.kalem) return hata('urunler_cok_buyuk')
+  for (const kalem of girdi.kalemler) {
+    if (!skuUygunMu(kalem.sku)) return hata('urun_sku_gecersiz')
+    if (!Number.isInteger(kalem.adet) || kalem.adet < 1 || kalem.adet > TALEP_SINIRLARI.adet) return hata('urun_adet_gecersiz')
+    if (typeof kalem.not === 'string' && Array.from(kalem.not.trim()).length > TALEP_SINIRLARI.kalemNotu) return hata('urun_not_gecersiz')
+  }
 
   const iletisim: TalepGovdesi['iletisim'] = { ad: girdi.iletisim.ad.trim() }
   const eposta = dolu(girdi.iletisim.eposta)
@@ -315,12 +356,13 @@ export function formdanTalepGirdisi(girdi: {
     zaman: f.zaman,
     projeAdi: f.projeAd,
     not: f.not,
-    muadil: f.muadil,
+    muadil: girdi.yol === 'a' ? f.muadil : null,
     montaj: f.montaj,
-    siklik: girdi.satis === true ? f.siklik : null,
-    // İhtiyaç metni B yolunda zorunludur; A yolunda "uygulama yeri" olarak aynı alanda taşınır (yoksa gitmez).
-    ihtiyac: f.uygulama,
-    teknik: f.teknik === 'evet' ? { debi: f.debi, basinc: f.basinc, ses: f.ses } : null,
+    siklik: girdi.yol === 'a' && girdi.satis === true ? f.siklik : null,
+    // Yola özgü alanlar yalnız o yolda GÖRÜNÜR: A yolunda ihtiyaç metni ve teknik bilgi, B yolunda muadil ve sıklık eski taslaktan
+    // kalmış olabilir; görünmeyen alan gönderilmez.
+    ihtiyac: girdi.yol === 'b' ? f.uygulama : '',
+    teknik: girdi.yol === 'b' && f.teknik === 'evet' ? { debi: f.debi, basinc: f.basinc, ses: f.ses } : null,
     kalemler: girdi.yol === 'a' ? girdi.kalemler.map((k) => ({ sku: k.sku, adet: k.adet, not: f.satirNotlari[k.sku] ?? null })) : [],
     kvkkOnay: girdi.kvkkOnay,
     ...(girdi.website === undefined ? {} : { website: girdi.website }),
@@ -338,10 +380,10 @@ export interface PanelTalepBilgisi {
 }
 
 /**
- * Panelden talep: ürünler listeden gelir (A yolu), bilgiler panelin 2. adımından. KVKK kutusu panelde işaretlenmeden `onGonder`
- * çağrılmaz; çağıran yine de `kvkkOnay: true` verir ve uç bunu ayrıca denetler.
+ * Panelden talep: ürünler listeden gelir (A yolu), bilgiler panelin 2. adımından. KVKK beyanı ÇAĞIRANIN verdiği değerdir (panelin kutusu);
+ * burada sabit `true` yazılmaz. `true` olmayan değer ağa hiç çıkmaz (`talepGovdesiKur`).
  */
-export function panelTalepGirdisi(bilgi: PanelTalepBilgisi, kalemler: readonly { sku: string; adet: number }[]): TalepGirdisi {
+export function panelTalepGirdisi(bilgi: PanelTalepBilgisi, kalemler: readonly { sku: string; adet: number }[], kvkkOnay: boolean): TalepGirdisi {
   return {
     yol: 'a',
     iletisim: { ad: bilgi.ad, eposta: bilgi.eposta, telefon: bilgi.tel, firma: '', rol: null },
@@ -358,7 +400,7 @@ export function panelTalepGirdisi(bilgi: PanelTalepBilgisi, kalemler: readonly {
     ihtiyac: '',
     teknik: null,
     kalemler: kalemler.map((k) => ({ sku: k.sku, adet: k.adet })),
-    kvkkOnay: true,
+    kvkkOnay,
   }
 }
 
@@ -394,8 +436,8 @@ async function cagriHatasiniSinifla(error: unknown): Promise<CagriHatasi> {
   return { tur: 'reddedildi', kod: await govdeKodunuOku(baglam), durum }
 }
 
+/** Gövdesiz/tanınmayan cevapta durumdan çıkarılabilen kodlar. 409 BİLEREK yok: "zaten alındı" yalnız gövdede açık kodla gelirse sayılır. */
 const DURUM_KODLARI: Readonly<Record<number, TalepEdgeHatasi>> = {
-  409: 'ayni_talep_yeni_gonderildi',
   413: 'govde_cok_buyuk',
   429: 'cok_fazla_istek',
 }

@@ -16,7 +16,24 @@ export interface Proje {
   id: string
   ad: string
 }
-const EN_COK_ADET = 9999
+/**
+ * Bir kalemin yazılabilecek en büyük adedi: `satis-talep-guest` ucunun sınırıyla aynı (999; OPS kararı, uç değişmez; prototipte üst sınır yoktur,
+ * yalnız `Math.max(1, n)`). YAZMA yolları bu sınıra kırpar.
+ */
+export const EN_COK_ADET = 999
+/**
+ * Eskiden (sınır 9999 iken) kaydedilmiş ya da paylaşım adresinden gelen adetler OKUNURKEN bu sınıra kadar KORUNUR: sessizce 999'a kesilmez,
+ * `adetSiniriAsildi` ile görünür kılınır ve kullanıcı düşürene dek talep gitmez.
+ */
+export const ESKI_EN_COK_ADET = 9999
+
+/** Adedi 999'u aşan (eski kayıt ya da paylaşım adresi) kalem var mı: form ve panel bunu görünür söyler, talep gönderilmez. */
+export function adetSiniriAsildi(kalemler: readonly { adet: number }[]): boolean {
+  return kalemler.some((kalem) => kalem.adet > EN_COK_ADET)
+}
+
+const okunanAdet = (adet: unknown): number =>
+  typeof adet === 'number' && Number.isFinite(adet) ? Math.min(ESKI_EN_COK_ADET, Math.max(1, Math.floor(adet))) : 1
 
 export interface UrunAdlari {
   tr: string | null
@@ -90,7 +107,7 @@ function coz(ham: string | null): ListeKalemi[] {
     if (typeof sku !== 'string' || !sku || kalemler.has(sku)) continue
     kalemler.set(sku, {
       sku,
-      adet: adetKirp(adet),
+      adet: okunanAdet(adet),
       ad_tr: metinYaDaNull(ad_tr),
       ad_en: metinYaDaNull(ad_en),
       ...adresAlanlari(adres_tr, adres_en),
@@ -240,7 +257,7 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
       const kalemler = al()
       const yeniler = ogeler
         .filter((oge) => !kalemler.some((kalem) => kalem.sku === oge.sku))
-        .map((oge): ListeKalemi => ({ sku: oge.sku, adet: adetKirp(oge.adet), ad_tr: null, ad_en: null }))
+        .map((oge): ListeKalemi => ({ sku: oge.sku, adet: okunanAdet(oge.adet), ad_tr: null, ad_en: null }))
       if (yeniler.length) yaz([...kalemler, ...yeniler])
     },
     adetYaz(sku: string, adet: number) {

@@ -12,12 +12,14 @@ import { mekanIziOku } from '@/lib/katalog/sayfa/mekan-izi'
 import { mekanBaslangici } from '@/lib/teklif/form/mekan-baslangici'
 import { taslakOku, taslakSil, taslakYaz } from '@/lib/teklif/form/taslak-deposu'
 import { SEKTORLER } from '@/lib/teklif/form/veri'
-import { formdanTalepGirdisi, talepGonder, type TalepIstemcisi } from '@/lib/teklif/misafir-talep'
+import { adetSiniriAsildi } from '@/lib/teklif/liste-deposu'
+import { formdanTalepGirdisi, kalemleriAyir, talepGonder, type TalepIstemcisi } from '@/lib/teklif/misafir-talep'
+import type { QuotePanelUrun } from '@/components/kabuk/liste-saglayici'
 import { supabaseTarayiciIstemcisi } from '@/lib/supabase/tarayici'
 import { IhtiyacSorgusu, type IhtiyacSorgusuDegeri } from './ihtiyac-sorgusu'
 import { IletisimBolumu } from './iletisim-bolumu'
 import { ListeSorgusu } from './liste-sorgusu'
-import type { BolumOrtak } from './ortak'
+import { doldur, type BolumOrtak } from './ortak'
 import { ProjeBolumu } from './proje-bolumu'
 import { TalepAlindi } from './talep-alindi'
 import { UrunBolumu } from './urun-bolumu'
@@ -80,7 +82,10 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   const [f, setF] = useState<FormDegerleri>(BOS_FORM)
   const [hazir, setHazir] = useState(false)
   const [kvkk, setKvkk] = useState(false)
-  const [izin, setIzin] = useState(false)
+  // "Bu talebi az önce aldık" bilgisi (409): hata değil, "alındı" da değil; taslak ve liste yerinde kalır.
+  const [bilgi, setBilgi] = useState<string | null>(null)
+  // Gönderim BAŞLARKEN alınan e-posta kopyası: uçuş sırasında alan değişse de "alındı" ekranı gönderilen adresi yazar.
+  const [epostaKopya, setEpostaKopya] = useState<string | undefined>(undefined)
   const [hataAcik, setHataAcik] = useState(false)
   const [dosyalar, setDosyalar] = useState<string[]>([])
   const [taslakGeri, setTaslakGeri] = useState(false)
@@ -148,6 +153,16 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
 
   const o: BolumOrtak = { f, ayarla, m, hata: hataKumesi ?? (hataAcik ? BOS_EKSIK : null), dil, mobil }
 
+  // Uç sınırları görünür kılınır (sessiz kırpma ve düşürme yok): 999 üstü adet, SKU biçimi uca uymayan kalem, uca gitmeyen dosya.
+  const { uygun: gonderilecek, atilan: atilanSkular } = useMemo(() => kalemleriAyir(urunler), [urunler])
+  const adetAsildi = useMemo(() => adetSiniriAsildi(urunler), [urunler])
+  const skuNotu = atilanSkular.length > 0 ? doldur(metin['teklifIste.uyari-sku'] ?? '', { sku: atilanSkular.join(', ') }) : ''
+  const notlar: string[] = [
+    ...(adetAsildi ? [metin['teklifIste.hata-adet-fazla'] ?? ''] : []),
+    ...(skuNotu !== '' ? [skuNotu] : []),
+    ...(dosyalar.length > 0 ? [metin['teklifIste.dosya-yok'] ?? ''] : []),
+  ]
+
   const ilkEksigeKaydir = (kimlik: EksikAlanKimligi) => {
     const kap = document.querySelector<HTMLElement>(`[data-form-alan="${kimlik}"]`)
     if (kap === null) return
@@ -156,8 +171,8 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   }
 
   // Talep alındı ekranının özeti: A yolunda talepteki ürünler (başlık "Talebinizdeki ürünler"), B yolunda dolu ihtiyaç satırları; satır yoksa kart çizilmez.
-  const alindiOzeti = (): SummaryCardOzet | null => {
-    const taslakOzet = ozetKur(o, yol, urunler)
+  const alindiOzeti = (kalemler: readonly QuotePanelUrun[] = urunler): SummaryCardOzet | null => {
+    const taslakOzet = ozetKur(o, yol, kalemler)
     return (taslakOzet.satirlar ?? []).length === 0 ? null : { baslik: yol === 'b' ? taslakOzet.baslik : m('ds.teklif-alindi-urunler'), satirlar: taslakOzet.satirlar, toplam: taslakOzet.toplam }
   }
 
@@ -175,17 +190,38 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
       setGonderimHatasi(metin['teklifIste.hata-kapali'] ?? '')
       return
     }
+    // Uç sınırları (sessiz kırpma ve düşürme yok): adedi 999'u aşan kalem varken talep gitmez; SKU biçimi uca uymayan kalem gönderilmez ve
+    // yan sütundaki not bunu söyler. Hepsi uymuyorsa gönderilecek bir şey kalmaz.
+    if (adetAsildi) {
+      setGonderimHatasi(metin['teklifIste.hata-adet-fazla'] ?? '')
+      return
+    }
+    if (yol === 'a' && urunler.length > 0 && gonderilecek.length === 0) {
+      setGonderimHatasi(skuNotu)
+      return
+    }
+    // Anlık kopyalar: uçuş sırasında alan değişse ya da listeye ürün eklense de gönderilenle gösterilen aynı kalır.
+    const gonderilenSkular = gonderilecek.map((u) => u.sku)
+    const gonderilenEposta = f.eposta.trim()
+    const gonderilenOzet = alindiOzeti(gonderilecek)
     kilit.current = true
     setGonderiliyor(true)
+    setBilgi(null)
     try {
-      const girdi = formdanTalepGirdisi({ form: f, yol, kalemler: urunler.map((u) => ({ sku: u.sku, adet: u.adet })), kvkkOnay: kvkk, satis: kip === 'satis', website: bal })
+      const girdi = formdanTalepGirdisi({ form: f, yol, kalemler: gonderilecek.map((u) => ({ sku: u.sku, adet: u.adet })), kvkkOnay: kvkk, satis: kip === 'satis', website: bal })
       const cevap = await talepGonder((istemciUret ?? supabaseTarayiciIstemcisi)(), gonderimAcik, girdi)
-      if (cevap.tur === 'tamam' || cevap.tur === 'zaten-alindi') {
-        setOzetKopya(alindiOzeti())
+      if (cevap.tur === 'zaten-alindi') {
+        // "Alındı" DEĞİL: ilk isteğin yazımı bitmemiş olabilir. Taslak ve liste silinmez; kullanıcı bilgilendirilir.
+        setBilgi(metin['teklifIste.hata-tekrar'] ?? '')
+        return
+      }
+      if (cevap.tur === 'tamam') {
+        setOzetKopya(gonderilenOzet)
+        setEpostaKopya(gonderilenEposta)
         taslakSil()
-        // A yolunda talep edilen ürünler listeden düşer (şartname TK-36); özet yukarıda saklandı.
-        if (yol === 'a') liste?.onTemizle()
-        setSonuc({ referans: cevap.tur === 'tamam' ? cevap.referans : null })
+        // Gönderilen ürünler listeden tek tek düşer (şartname TK-36); uçuş sırasında eklenenler ve gönderilmeyenler kalır. Özet yukarıda saklandı.
+        if (yol === 'a') for (const sku of gonderilenSkular) liste?.onSil(sku)
+        setSonuc({ referans: cevap.referans })
         window.scrollTo({ top: 0, behavior: 'smooth' })
         return
       }
@@ -203,10 +239,11 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
     taslakSil()
     setF(BOS_FORM)
     setKvkk(false)
-    setIzin(false)
+    setBal('')
     setDosyalar([])
     setHataAcik(false)
     setGonderimHatasi(null)
+    setBilgi(null)
     setTaslakGeri(false)
     setSilSor(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -224,7 +261,7 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
             mobil={mobil}
             metin={metin}
             talepNo={talepNo}
-            eposta={f.eposta}
+            eposta={epostaKopya ?? f.eposta}
             ozet={ozet}
             adresler={{ urunler: adresler.urunler, anasayfa: adresler.anasayfa ?? null, hesapOlustur: adresler.hesapOlustur ?? null }}
             oturumsuz={oturumsuz}
@@ -244,9 +281,10 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
         <ListeSorgusu />
       </Suspense>
       <section data-screen-label="Teklif formu" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)', minWidth: 0 }}>
-        {/* Bal tuzağı (uçtaki ad `website`): ekranda ve odak sırasında yoktur, ekran okuyucudan gizlidir; otomatik dolduranlar doldurur. */}
+        {/* Bal tuzağı (tel adı `website`, DOM adı farklı): ekranda ve odak sırasında yoktur, ekran okuyucudan gizlidir. DOM adı tarayıcı ve parola
+            yöneticisi otomatik doldurmasının tanımayacağı bir addır (gerçek kullanıcının alanı doldurması beklenmez); 1Password ve LastPass yok sayar. */}
         <div aria-hidden="true" data-tf-bal="" style={{ position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}>
-          <input type="text" name="website" value={bal} onChange={(e) => setBal(e.target.value)} tabIndex={-1} autoComplete="off" />
+          <input type="text" name="vh-bal-q7" value={bal} onChange={(e) => setBal(e.target.value)} tabIndex={-1} autoComplete="off" data-1p-ignore="true" data-lpignore="true" />
         </div>
         <PageTitle mobil={mobil} baslik={m('tx.e_teklifTalebi')} alt={m('tx.e_formNot')} />
         <div data-tf-yerlesim="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-24)', alignItems: 'flex-start' }}>
@@ -280,8 +318,8 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
             urunler={urunler}
             kvkk={kvkk}
             kvkkDegis={setKvkk}
-            izin={izin}
-            izinDegis={setIzin}
+            notlar={notlar}
+            bilgi={bilgi}
             eksikler={hataAcik ? eksikler : []}
             kalan={eksikler.length}
             gonder={() => void gonder()}

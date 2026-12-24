@@ -4,6 +4,8 @@
  * gelir, bu yüzden okurken kod biçimi, adet aralığı ve satır sayısı sınırlanır.
  */
 
+import { EN_COK_ADET, ESKI_EN_COK_ADET } from './liste-deposu'
+
 export interface PaylasimKalemi {
   sku: string
   adet: number
@@ -11,7 +13,6 @@ export interface PaylasimKalemi {
 
 export const PAYLASIM_SORGUSU = 'liste'
 const EN_COK_KALEM = 50
-const EN_COK_ADET = 9999
 /** Ürün kodu: harf, rakam ve `.` `_` `-`; ayraç (`:` `,`) ve boşluk kodda yer alamaz. */
 const KOD_KALIBI = /^[A-Za-z0-9._-]{1,64}$/
 
@@ -32,7 +33,8 @@ export function listeOku(ham: string | null | undefined): PaylasimKalemi[] {
     const [sku = '', ham_adet = ''] = parca.split(':')
     if (!KOD_KALIBI.test(sku) || kalemler.has(sku)) continue
     const adet = Number(ham_adet)
-    kalemler.set(sku, Number.isFinite(adet) ? Math.min(EN_COK_ADET, Math.max(1, Math.floor(adet))) : 1)
+    // Okurken eski sınıra (9999) kadar korunur: 999'u aşan adet sessizce kesilmez, listede görünür uyarı doğurur (`adetSiniriAsildi`).
+    kalemler.set(sku, Number.isFinite(adet) ? Math.min(ESKI_EN_COK_ADET, Math.max(1, Math.floor(adet))) : 1)
   }
   return [...kalemler].map(([sku, adet]) => ({ sku, adet }))
 }

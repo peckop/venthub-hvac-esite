@@ -17,8 +17,10 @@ export interface YanSutunGirdisi {
   urunler: readonly QuotePanelUrun[]
   kvkk: boolean
   kvkkDegis: (v: boolean) => void
-  izin: boolean
-  izinDegis: (v: boolean) => void
+  /** Görünür durum notları (role=status): 999 üstü adet, uca gitmeyen kalem, uca gitmeyen dosya. Boşsa çizilmez. */
+  notlar: readonly string[]
+  /** "Bu talebi az önce aldık" bilgisi (409): hata değil; yoksa null. */
+  bilgi: string | null
   /** Gönder basıldıktan sonra eksik alanlar (boşsa hata kutusu çizilmez). */
   eksikler: readonly EksikAlan[]
   kalan: number
@@ -93,9 +95,18 @@ export function YanSutun(g: YanSutunGirdisi) {
               {m('tx.e_kvkkSon')}
             </CheckboxField>
           </div>
-          <CheckboxField secili={g.izin} onDegis={g.izinDegis}>
-            {m('tf.izin')}
-          </CheckboxField>
+          {/* "Kampanya ve yeni ürünlerden haberdar olmak istiyorum" (tf.izin) kutusu ÇİZİLMEZ: onay `satis-talep-guest` ucunda saklanacak bir alana
+              sahip değil; işaretlenip sessizce düşen bir pazarlama izni kullanıcıyı yanıltır. Uç alan kazanınca geri açılır. */}
+          {g.notlar.map((not) => (
+            <VerdictBox key={not} hal="bilgi" etiket={null} dil={o.dil}>
+              {not}
+            </VerdictBox>
+          ))}
+          {g.bilgi !== null ? (
+            <VerdictBox hal="bilgi" etiket={null} dil={o.dil}>
+              {g.bilgi}
+            </VerdictBox>
+          ) : null}
           {hataGoster ? (
             <VerdictBox hal="yetmez" etiket={m('ds.teklif-eksik-baslik')} dil={dil}>
               {doldur(m('tf.eksik-liste'), { eksik: eksikler.map((e) => m(e.sozlukAnahtari as Parameters<typeof m>[0]).replace(/[?:]\s*$/, '').trim()).join(', ') })}

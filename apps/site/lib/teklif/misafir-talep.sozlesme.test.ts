@@ -6,11 +6,14 @@ import { describe, expect, it } from 'vitest'
 
 import { ROLLER } from './form/form-durumu'
 import { ILLER, SEKTORLER } from './form/veri'
+import { EN_COK_ADET } from './liste-deposu'
 import {
   KVKK_AYDINLATMA_SURUMU,
   TALEP_EDGE_HATALARI,
   TALEP_HATA_ANAHTARLARI,
   TALEP_REFERANS_DESENI,
+  TALEP_SINIRLARI,
+  TALEP_SKU_DESENI,
   TALEP_UCU,
   talepGovdesiKur,
   type TalepGirdisi,
@@ -129,10 +132,17 @@ describe('SABİTLENMİŞ SÖZLEŞME (uç kaynağı gerekmez)', () => {
     expect(KVKK_AYDINLATMA_SURUMU).toBe(eslesme?.[1])
   })
 
+  it('sınırlar: istemci sınırları uç `SINIR` değerleriyle aynı (kalem 50, kalem notu 300, adet 999, sku 64) ve SKU deseni uçtakiyle aynı', () => {
+    expect(TALEP_SINIRLARI).toEqual({ kalem: 50, kalemNotu: 300, adet: 999, sku: 64 })
+    expect(String(TALEP_SKU_DESENI)).toBe('/^[A-Z0-9-]+$/')
+    expect(EN_COK_ADET).toBe(999)
+  })
+
   it('referans biçimi: kimliğin son 8 hanesi, büyük harf', () => {
-    const kimlik = '123e4567-e89b-12d3-a456-426614174000'
+    // Harfli örnek: küçük harf kimlik büyük harfe çevrilir (rakamlı örnek bu kuralı sınamazdı).
+    const kimlik = '123e4567-e89b-12d3-a456-4266141abcde'
     const referans = kimlik.replace(/-/g, '').slice(-8).toUpperCase()
-    expect(referans).toBe('14174000'.toUpperCase())
+    expect(referans).toBe('141ABCDE')
     expect(TALEP_REFERANS_DESENI.test(referans)).toBe(true)
     expect(TALEP_REFERANS_DESENI.test('abc12345')).toBe(false)
   })
@@ -172,6 +182,17 @@ describe('UÇ KAYNAĞINA BAĞ', () => {
     expect(dizi('SEKTORLER')).toEqual(SEKTORLER.map((s) => s.id))
     expect(dizi('ILLER')).toEqual([...ILLER])
     expect(kaynak.dogrulama).toContain(String(SABIT_KVKK_SURUM_DESENI))
+  })
+
+  uc(`sınırlar ve SKU deseni uç kaynağındaki SINIR ile aynı${ek}`, () => {
+    const kaynak = ucKaynagi
+    if (kaynak === null) return
+    const sayi = (ad: string) => Number(new RegExp(`\\b${ad}: (\\d+)`).exec(kaynak.dogrulama)?.[1])
+    expect(sayi('kalem')).toBe(TALEP_SINIRLARI.kalem)
+    expect(sayi('kalemNot')).toBe(TALEP_SINIRLARI.kalemNotu)
+    expect(sayi('adetEn')).toBe(TALEP_SINIRLARI.adet)
+    expect(sayi('sku')).toBe(TALEP_SINIRLARI.sku)
+    expect(kaynak.dogrulama).toContain(`SKU_DESENI = ${String(TALEP_SKU_DESENI)}`)
   })
 
   uc(`referans biçimi ve honeypot adı uçtakiyle aynı${ek}`, () => {

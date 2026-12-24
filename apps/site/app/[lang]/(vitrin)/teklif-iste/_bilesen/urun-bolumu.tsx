@@ -10,6 +10,7 @@ import { ExpandCard } from '@/components/ds/surface/ExpandCard'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import type { ListeyeEklenecek, QuotePanelUrun } from '@/components/kabuk/liste-saglayici'
 import type { FormYolu } from '@/lib/teklif/form/form-durumu'
+import { TALEP_SINIRLARI } from '@/lib/teklif/misafir-talep'
 import { SecimAlani, doldur, type BolumOrtak } from './ortak'
 import { OneriBolumu } from './oneri-bolumu'
 import { UrunArama } from './urun-arama'
@@ -114,7 +115,8 @@ export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adres
                     key={u.sku}
                     etiket={doldur(m('ds.teklif-satir-not'), { ad: u.ad })}
                     deger={f.satirNotlari[u.sku] ?? ''}
-                    onDeger={(v) => ayarla('satirNotlari', { ...f.satirNotlari, [u.sku]: v })}
+                    // Kalem notu uç sınırı (300 karakter): yazarken kesilir, gönderimde kesilen bir şey olmaz.
+                    onDeger={(v) => ayarla('satirNotlari', { ...f.satirNotlari, [u.sku]: Array.from(v).slice(0, TALEP_SINIRLARI.kalemNotu).join('') })}
                     metin={metin}
                   />
                 ))}

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { kalemAdi, kalemAdresi, LISTE_ANAHTARI, listeDeposu } from './liste-deposu'
+import { adetSiniriAsildi, kalemAdi, kalemAdresi, LISTE_ANAHTARI, listeDeposu } from './liste-deposu'
 
 const fan = { sku: 'VRT-1', adlar: { tr: 'Kanal Fanı', en: 'Duct Fan' }, foto: '/f.webp' }
 
@@ -78,11 +78,25 @@ describe('listeDeposu', () => {
     expect(listeDeposu().al()).toEqual([{ sku: 'A', adet: 1, ad_tr: null, ad_en: null }])
   })
 
-  it('adet tavanı 9999; geri koyma yinelenen satır açmaz', () => {
+  it('eski kayıttaki 999 üstü adet okunurken KESİLMEZ ve işaretlenir; yazma tavanı 999', () => {
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'ESKI-1', adet: 5000 }, { sku: 'DEV-1', adet: 70000 }]))
+    const eski = listeDeposu().al()
+    expect(eski.map((k) => k.adet)).toEqual([5000, 9999])
+    expect(adetSiniriAsildi(eski)).toBe(true)
+    expect(adetSiniriAsildi([{ adet: 999 }])).toBe(false)
+    const depo = listeDeposu()
+    depo.adetYaz('ESKI-1', 5000)
+    expect(depo.adet('ESKI-1')).toBe(999)
+    expect(adetSiniriAsildi(depo.al())).toBe(true)
+    depo.adetYaz('DEV-1', 999)
+    expect(adetSiniriAsildi(depo.al())).toBe(false)
+  })
+
+  it('adet tavanı 999; geri koyma yinelenen satır açmaz', () => {
     const depo = listeDeposu()
     depo.ekle(fan)
     depo.adetYaz('VRT-1', 123456)
-    expect(depo.adet('VRT-1')).toBe(9999)
+    expect(depo.adet('VRT-1')).toBe(999)
     depo.sil('VRT-1')
     depo.ekle(fan)
     depo.geriKoy('VRT-1', 5)

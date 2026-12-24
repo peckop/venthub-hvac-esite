@@ -11,7 +11,6 @@ import { KabukKiyasSaglayici, type KabukKiyasi } from '@/components/kabuk/kiyas-
 import { KabukListesiSaglayici, type KabukListesi } from '@/components/kabuk/liste-saglayici'
 import type { Dil } from '@/lib/dil'
 import { ILLER } from '@/lib/teklif/form/veri'
-import { TALEP_GONDERIMI_ACIK } from '@/lib/teklif/gonderim'
 import { adresiPaylas, listeAdresi } from '@/lib/teklif/paylasim'
 import { kiyasDeposu, type KiyasKalemi } from '@/lib/teklif/kiyas-deposu'
 import { kalemAdi, kalemAdresi, listeDeposu, type ListeKalemi, type Proje } from '@/lib/teklif/liste-deposu'
@@ -100,10 +99,12 @@ export function TeklifKabugu({
     /* Talep panelde 3 adımda tamamlanır (2. adım ve doğrulama çalışır); gönderim kapalıyken Gönder uyarı verir, `onGonder` çağrılmaz.
        GERÇEK UCA BAĞ (STS-79 PR-D) BEKLİYOR: istemci hazır (`lib/teklif/misafir-talep.ts`: `talepGonder` + `panelTalepGirdisi`) ama panelin
        `onGonder` sözleşmesi EŞZAMANLI (`string | null`); ağ cevabı beklenemez ve cevap gelmeden "Alındı + numara" göstermek yalan olur.
-       Panel (QuotePanel.tsx, Tasarım) `Promise` dönüşünü desteklediğinde bu satır `talepGonder(supabaseTarayiciIstemcisi(), TALEP_GONDERIMI_ACIK, panelTalepGirdisi(bilgi, kalemler))`
+       Panel (QuotePanel.tsx, Tasarım) `Promise` dönüşünü desteklediğinde bu satır `talepGonder(supabaseTarayiciIstemcisi(), TALEP_GONDERIMI_ACIK, panelTalepGirdisi(bilgi, kalemler, kvkkOnay))`
        çağıran asenkron işleve çevrilir. Kapı iki yerde ayrıca denetlenir: burada (`gonderimKapali`) ve `talepGonder`in ilk satırında. */
     onGonder: () => null,
-    gonderimKapali: !TALEP_GONDERIMI_ACIK,
+    /* SABİT true: panelin `onGonder`'i yukarıdaki nedenle hâlâ ölü (`() => null`). Şalter açılsa bile bu değer `!TALEP_GONDERIMI_ACIK`a bağlanmaz;
+       yoksa panel "Gönder"e basılınca ne uyarı ne gönderim olur (ölü düğme). Panel bağı yapılınca bu satır `!TALEP_GONDERIMI_ACIK`a çevrilir. */
+    gonderimKapali: true,
     ekle: depo.ekle,
     onAdet: depo.adetYaz,
     onSil: depo.sil,

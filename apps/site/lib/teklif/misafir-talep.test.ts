@@ -8,7 +8,9 @@ import {
   TALEP_HATA_ANAHTARLARI,
   TALEP_UCU,
   formdanTalepGirdisi,
+  kalemleriAyir,
   panelTalepGirdisi,
+  skuUygunMu,
   talepGonder,
   talepGovdesiKur,
   type TalepGirdisi,
@@ -188,7 +190,28 @@ describe('formdanTalepGirdisi ve panelTalepGirdisi', () => {
       kvkkOnay: true,
     })
     expect(girdi).toMatchObject({ yol: 'b', ihtiyac: 'Otel egzozu', siklik: null, teknik: { debi: '900', basinc: '120', ses: 'normal' }, kalemler: [] })
-    expect(formdanTalepGirdisi({ form: { ...BOS_FORM, siklik: 'tek' }, yol: 'b', kalemler: [], kvkkOnay: true, satis: true }).siklik).toBe('tek')
+    expect(formdanTalepGirdisi({ form: { ...BOS_FORM, siklik: 'tek' }, yol: 'a', kalemler: [], kvkkOnay: true, satis: true }).siklik).toBe('tek')
+  })
+
+  it('görünmeyen yola özgü alan gönderilmez: A yolunda ihtiyaç ve teknik, B yolunda muadil ve sıklık', () => {
+    const eski = { ...BOS_FORM, uygulama: 'Eski taslak metni', teknik: 'evet' as const, debi: '9', basinc: '8', ses: 'normal' as const, muadil: 'evet' as const, siklik: 'tek' as const }
+    const a = formdanTalepGirdisi({ form: eski, yol: 'a', kalemler: [{ sku: 'A-1', adet: 1 }], kvkkOnay: true, satis: true })
+    expect(a.ihtiyac).toBe('')
+    expect(a.teknik).toBeNull()
+    expect(a.muadil).toBe('evet')
+    const b = formdanTalepGirdisi({ form: eski, yol: 'b', kalemler: [], kvkkOnay: true, satis: true })
+    expect(b.ihtiyac).toBe('Eski taslak metni')
+    expect(b.teknik).toMatchObject({ debi: '9' })
+    expect(b.muadil).toBeNull()
+    expect(b.siklik).toBeNull()
+  })
+
+  it('panel: KVKK beyanı çağıranın verdiği değerdir (sabit true değil); false ağa çıkmaz', async () => {
+    const bilgi = { ad: 'Ali', eposta: 'ali@x.com', tel: '', sehir: 'Bursa', projeAdi: '', not: '' }
+    expect(panelTalepGirdisi(bilgi, [{ sku: 'A-1', adet: 1 }], false).kvkkOnay).toBe(false)
+    const { sahte, invoke } = istemci({ data: { ok: true, referans: 'A1B2C3D4' }, error: null })
+    expect(await talepGonder(sahte, true, panelTalepGirdisi(bilgi, [{ sku: 'A-1', adet: 1 }], false))).toMatchObject({ kod: 'kvkk_onay_gerekli' })
+    expect(invoke).not.toHaveBeenCalled()
   })
 
   it('form: A yolunda liste kalemleri satır notlarıyla; teknik "hayır" ise gitmez', () => {
@@ -209,7 +232,7 @@ describe('formdanTalepGirdisi ve panelTalepGirdisi', () => {
   })
 
   it('panel: bilgiler ve liste A yolu talebine çevrilir', () => {
-    const girdi = panelTalepGirdisi({ ad: 'Ali', eposta: 'ali@x.com', tel: '', sehir: 'Bursa', projeAdi: 'P1', not: '' }, [{ sku: 'A-1', adet: 4 }])
+    const girdi = panelTalepGirdisi({ ad: 'Ali', eposta: 'ali@x.com', tel: '', sehir: 'Bursa', projeAdi: 'P1', not: '' }, [{ sku: 'A-1', adet: 4 }], true)
     expect(talepGovdesiKur(girdi)).toEqual({
       tur: 'hazir',
       govde: {
@@ -256,10 +279,53 @@ describe('talepGonder: cevap ve hata sınıflaması', () => {
     expect(kayit).toMatchObject({ kod: 'talep_yazilamadi', sozlukAnahtari: 'teklifIste.hata-genel' })
   })
 
-  it('409 mükerrer: hata değil "zaten alındı" (gövde kodu ya da yalnız durum)', async () => {
+  it('409: "zaten alındı" YALNIZ gövdede açık ayni_talep_yeni_gonderildi kodu varsa; kodsuz, tanınmayan ya da okunamayan 409 genel hata', async () => {
     expect(await talepGonder(istemci({ data: null, error: httpHatasi(409, { error: 'ayni_talep_yeni_gonderildi' }) }).sahte, true, GIRDI)).toEqual({ tur: 'zaten-alindi' })
     const okunamaz = { name: 'FunctionsHttpError', context: { status: 409, json: () => Promise.reject(new Error('x')) } }
-    expect(await talepGonder(istemci({ data: null, error: okunamaz }).sahte, true, GIRDI)).toEqual({ tur: 'zaten-alindi' })
+    for (const hata of [okunamaz, httpHatasi(409, {}), httpHatasi(409, { error: 'uydurma' }), httpHatasi(409, null), { name: 'FunctionsHttpError', context: { status: 409 } }]) {
+      expect(await talepGonder(istemci({ data: null, error: hata }).sahte, true, GIRDI)).toMatchObject({ tur: 'hata', kod: 'bilinmiyor', sozlukAnahtari: 'teklifIste.hata-genel' })
+    }
+  })
+
+  it('kalıcı retler "birkaç dakika sonra" demez; geçici sunucu hataları der; liste ve adet ayrı metin', async () => {
+    const anahtar = async (kod: string, durum = 400) => {
+      const sonuc = await talepGonder(istemci({ data: null, error: httpHatasi(durum, { error: kod }) }).sahte, true, GIRDI)
+      return sonuc.tur === 'hata' ? sonuc.sozlukAnahtari : sonuc.tur
+    }
+    expect(await anahtar('yol_gecersiz')).toBe('teklifIste.hata-kalici')
+    expect(await anahtar('urun_sku_gecersiz')).toBe('teklifIste.hata-kalici')
+    expect(await anahtar('tablo_yok', 503)).toBe('teklifIste.hata-kalici')
+    expect(await anahtar('katalog_okunamadi', 503)).toBe('teklifIste.hata-genel')
+    expect(await anahtar('talep_yazilamadi', 500)).toBe('teklifIste.hata-genel')
+    expect(await anahtar('urunler_cok_buyuk')).toBe('teklifIste.hata-liste-buyuk')
+    expect(await anahtar('urun_adet_gecersiz')).toBe('teklifIste.hata-adet-fazla')
+    const genel = sozluk('tr')['teklifIste.hata-genel']
+    const kalici = sozluk('tr')['teklifIste.hata-kalici']
+    expect(genel).toContain('birkaç dakika')
+    expect(kalici).not.toContain('birkaç dakika')
+  })
+
+  it('uç sınırları ağa çıkmadan söylenir: 51 kalem, 999 üstü adet, 300 karakter üstü kalem notu, uyumsuz SKU', async () => {
+    const { sahte, invoke } = istemci({ data: { ok: true, referans: 'A1B2C3D4' }, error: null })
+    const elli = Array.from({ length: 50 }, (_, i) => ({ sku: `K-${i}`, adet: 1 }))
+    expect(await talepGonder(sahte, true, { ...GIRDI, kalemler: [...elli, { sku: 'K-50', adet: 1 }] })).toMatchObject({ kod: 'urunler_cok_buyuk', sozlukAnahtari: 'teklifIste.hata-liste-buyuk' })
+    expect(await talepGonder(sahte, true, { ...GIRDI, kalemler: [{ sku: 'A-1', adet: 1000 }] })).toMatchObject({ kod: 'urun_adet_gecersiz', sozlukAnahtari: 'teklifIste.hata-adet-fazla' })
+    expect(await talepGonder(sahte, true, { ...GIRDI, kalemler: [{ sku: 'A-1', adet: 1.5 }] })).toMatchObject({ kod: 'urun_adet_gecersiz' })
+    expect(await talepGonder(sahte, true, { ...GIRDI, kalemler: [{ sku: 'A-1', adet: 1, not: 'x'.repeat(301) }] })).toMatchObject({ kod: 'urun_not_gecersiz' })
+    expect(await talepGonder(sahte, true, { ...GIRDI, kalemler: [{ sku: 'A.1', adet: 1 }] })).toMatchObject({ kod: 'urun_sku_gecersiz' })
+    expect(invoke).not.toHaveBeenCalled()
+    // Sınırın kendisi geçer: 50 kalem, adet 999, 300 karakterlik not.
+    const sinirda = await talepGonder(sahte, true, { ...GIRDI, kalemler: [...elli.slice(0, 49), { sku: 'A-1', adet: 999, not: 'x'.repeat(300) }] })
+    expect(sinirda).toMatchObject({ tur: 'tamam' })
+  })
+
+  it('kalemleriAyir: SKU biçimi uca uymayanları ayırır (küçük harf uyar, nokta ve alt çizgi uymaz); skuUygunMu uç kuralı', () => {
+    expect(skuUygunMu('vrt-16153')).toBe(true)
+    expect(skuUygunMu('VRT.1')).toBe(false)
+    expect(skuUygunMu('A_B')).toBe(false)
+    expect(skuUygunMu('')).toBe(false)
+    expect(skuUygunMu('A'.repeat(65))).toBe(false)
+    expect(kalemleriAyir([{ sku: 'A-1' }, { sku: 'B.2' }, { sku: 'c_3' }, { sku: 'd4' }])).toEqual({ uygun: [{ sku: 'A-1' }, { sku: 'd4' }], atilan: ['B.2', 'c_3'] })
   })
 
   it('gövde okunamaz ya da tanınmaz kod: duruma, o da yoksa bilinmiyor (ham kod sızmaz)', async () => {

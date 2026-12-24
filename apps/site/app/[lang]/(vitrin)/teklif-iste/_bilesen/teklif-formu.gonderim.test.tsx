@@ -154,16 +154,98 @@ describe('gönderim açıkken', () => {
     expect(invoke).toHaveBeenCalledTimes(1)
   })
 
-  it('409 mükerrer: hata değil "alındı" ekranı, numara kapsülü yok; taslak temizlenir', async () => {
+  it('409 mükerrer (açık kodla): "alındı" ekranı DEĞİL; bilgi metni, form, taslak ve liste yerinde', async () => {
     const hata = { name: 'FunctionsHttpError', context: { status: 409, json: async () => ({ error: 'ayni_talep_yeni_gonderildi' }) } }
     const { invoke, uret } = istemci(async () => ({ data: null, error: hata }))
     await ciz(girdi({ istemciUret: uret }))
     await gonderBas()
     expect(invoke).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('heading', { level: 1, name: 'Talebiniz alındı.' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { level: 1, name: 'Talebiniz alındı.' })).toBeNull()
+    expect(screen.getByText(/Bu talebi az önce aldık/)).toBeTruthy()
+    expect(window.localStorage.getItem(TASLAK_ANAHTARI)).not.toBeNull()
+    expect(JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]')).toHaveLength(1)
+    expect((gonderDugmesi() as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('kodsuz 409 genel hatadır ("zaten alındı" değil)', async () => {
+    const hata = { name: 'FunctionsHttpError', context: { status: 409, json: async () => ({}) } }
+    const { uret } = istemci(async () => ({ data: null, error: hata }))
+    await ciz(girdi({ istemciUret: uret }))
+    await gonderBas()
+    expect(screen.getByText(/Talebiniz gönderilemedi/)).toBeTruthy()
     expect(screen.queryByText(/Bu talebi az önce aldık/)).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Kopyala' })).toBeNull()
-    expect(window.localStorage.getItem(TASLAK_ANAHTARI)).toBeNull()
+  })
+
+  it('uçuş sırasında: e-posta anlık kopyadan yazılır; sonradan eklenen ürün silinmez, gönderilen silinir', async () => {
+    let bitir: (y: Yanit) => void = () => {}
+    const { uret } = istemci(() => new Promise<Yanit>((coz) => (bitir = coz)))
+    await ciz(girdi({ istemciUret: uret }))
+    fireEvent.click(kvkkKutusu())
+    fireEvent.click(gonderDugmesi())
+    await act(async () => {})
+    fireEvent.change(screen.getByLabelText(/E-posta/), { target: { value: 'baska@firma.com.tr' } })
+    window.localStorage.setItem('vh-liste', JSON.stringify([{ sku: 'VRT-1', adet: 2, ad_tr: 'Kanal Fanı', ad_en: null }, { sku: 'YENI-9', adet: 1, ad_tr: 'Sonradan', ad_en: null }]))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'vh-liste' }))
+    await act(async () => bitir({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    expect(screen.getByText('Teklif ayse@firma.com.tr adresine gönderilir.')).toBeTruthy()
+    const kalan = (JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as Array<{ sku: string }>).map((k) => k.sku)
+    expect(kalan).toEqual(['YENI-9'])
+  })
+
+  it('999 üstü adet: görünür not (role=status), talep gitmez; düşürülünce gider', async () => {
+    window.localStorage.setItem('vh-liste', JSON.stringify([{ sku: 'VRT-1', adet: 5000, ad_tr: 'Kanal Fanı', ad_en: null }]))
+    const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    await ciz(girdi({ istemciUret: uret }))
+    expect(screen.getAllByRole('status').some((e) => /999/.test(e.textContent ?? ''))).toBe(true)
+    await gonderBas()
+    expect(invoke).not.toHaveBeenCalled()
+    expect(screen.getAllByText(/adedi 999/).length).toBeGreaterThan(0)
+    expect(JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]')[0].adet).toBe(5000)
+  })
+
+  it('SKU biçimi uca uymayan kalem gönderilmez ve görünür söylenir; öteki kalemler gider', async () => {
+    window.localStorage.setItem('vh-liste', JSON.stringify([{ sku: 'VRT-1', adet: 2, ad_tr: 'Kanal Fanı', ad_en: null }, { sku: 'ESKI.7', adet: 1, ad_tr: 'Nokta', ad_en: null }]))
+    const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    await ciz(girdi({ istemciUret: uret }))
+    expect(screen.getAllByRole('status').some((e) => /ESKI\.7/.test(e.textContent ?? ''))).toBe(true)
+    await gonderBas()
+    expect(invoke.mock.calls[0]?.[1].body.urunler).toEqual([{ sku: 'VRT-1', adet: 2 }])
+    expect(JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]').map((k: { sku: string }) => k.sku)).toEqual(['ESKI.7'])
+  })
+
+  it('izin (pazarlama) kutusu çizilmez; seçilen dosya için "gönderilmez" notu görünür', async () => {
+    window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { yol: 'b', uygulama: 'Otel mutfağı', sektor: ['otel'], prj: 'var', sehir: 'Ankara' } }))
+    window.localStorage.removeItem('vh-liste')
+    const { container } = await ciz(girdi())
+    expect(screen.queryByText(/haberdar olmak/)).toBeNull()
+    const dosya = container.querySelector<HTMLInputElement>('input[type="file"]')
+    if (dosya === null) throw new Error('dosya alanı yok')
+    fireEvent.change(dosya, { target: { files: [new File(['x'], 'plan.pdf', { type: 'application/pdf' })] } })
+    await act(async () => {})
+    expect(screen.getAllByRole('status').some((e) => /Dosya yükleme henüz açık değil/.test(e.textContent ?? ''))).toBe(true)
+  })
+
+  it('A yolunda görünmeyen B alanları (ihtiyaç, teknik) taslaktaki eski değerle bile gitmez', async () => {
+    window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { sehir: 'Ankara', uygulama: 'Eski B metni', teknik: 'evet', debi: '9' } }))
+    const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    await ciz(girdi({ istemciUret: uret }))
+    await gonderBas()
+    const govde = invoke.mock.calls[0]?.[1].body ?? {}
+    expect(govde).not.toHaveProperty('ihtiyac')
+    expect(govde).not.toHaveProperty('teknik')
+  })
+
+  it('bal alanı "Baştan başla" ile sıfırlanır', async () => {
+    const { uret } = istemci(async () => ({ data: null, error: null }))
+    const { container } = await ciz(girdi({ istemciUret: uret }))
+    const alan = container.querySelector<HTMLInputElement>('input[name="vh-bal-q7"]')
+    if (alan === null) throw new Error('bal alanı yok')
+    fireEvent.change(alan, { target: { value: 'spam' } })
+    expect(alan.value).toBe('spam')
+    fireEvent.click(screen.getByRole('button', { name: 'Baştan başla' }))
+    fireEvent.click(screen.getByRole('button', { name: /Evet/ }))
+    await act(async () => {})
+    expect(container.querySelector<HTMLInputElement>('input[name="vh-bal-q7"]')?.value).toBe('')
   })
 
   it('ağ hatası: ağ metni, form ve taslak yerinde, düğme yeniden açılır ve ikinci deneme gider', async () => {
@@ -214,7 +296,7 @@ describe('bal tuzağı', () => {
   it('görünmez (aria-hidden, odak sırasında yok) ve boş gönderilir', async () => {
     const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
     const { container } = await ciz(girdi({ istemciUret: uret }))
-    const alan = container.querySelector<HTMLInputElement>('input[name="website"]')
+    const alan = container.querySelector<HTMLInputElement>('input[name="vh-bal-q7"]')
     expect(alan).not.toBeNull()
     expect(alan?.value).toBe('')
     expect(alan?.tabIndex).toBe(-1)
@@ -227,7 +309,7 @@ describe('bal tuzağı', () => {
   it('bir otomat doldurursa değer aynen gider (uç sahte başarı döner)', async () => {
     const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
     const { container } = await ciz(girdi({ istemciUret: uret }))
-    const alan = container.querySelector<HTMLInputElement>('input[name="website"]')
+    const alan = container.querySelector<HTMLInputElement>('input[name="vh-bal-q7"]')
     if (alan === null) throw new Error('bal alanı yok')
     fireEvent.change(alan, { target: { value: 'http://spam' } })
     await gonderBas()

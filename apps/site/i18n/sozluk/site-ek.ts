@@ -83,6 +83,11 @@ export const trEk = {
   'teklifIste.hata-iletisim': 'Ad, e-posta ve telefon bilgilerini kontrol edin.',
   'teklifIste.hata-kapali': 'Gönderim henüz açık değil. Taslağınız bu tarayıcıda saklandı; lütfen bize telefonla ya da e-postayla ulaşın.',
   'teklifIste.dosya-yok': 'Dosya yükleme henüz açık değil; dosyanızı e-postayla iletebilirsiniz.',
+  // STS-79: uç sınırları ve kalıcı retler (lib/teklif/misafir-talep.ts). Kalıcı ret "birkaç dakika sonra deneyin" DEMEZ: aynı istek yine reddedilir.
+  'teklifIste.hata-liste-buyuk': 'Listeniz çok büyük; ürünleri iki talebe bölerek gönderin.',
+  'teklifIste.hata-adet-fazla': 'Bir ürünün adedi 999\u2019u aşıyor. Göndermek için adedi 999 ya da altına düşürün.',
+  'teklifIste.hata-kalici': 'Talebiniz bu hâliyle gönderilemedi. Bilgilerinizi kontrol edin; sorun sürerse bize telefonla ya da e-postayla ulaşın.',
+  'teklifIste.uyari-sku': 'Şu ürünler talebe eklenemiyor ve gönderilmeyecek: {sku}. Bunları e-postayla ayrıca iletebilirsiniz.',
   // Ürün türü ve ürün grubu süzgeçlerinde değeri olmayan modellerin seçeneği (TR-72/74): prototipte `eb.tur-yok` 'Belirtilmedi', canlı ölçümde 'Belirtilmemiş'.
   'tur.belirtilmemis': 'Belirtilmemiş',
   'tur.kanal-capi-agiz': 'Kanal çapı / ağız',
@@ -215,6 +220,10 @@ export const enEk = {
   'teklifIste.hata-iletisim': 'Please check your name, email and phone details.',
   'teklifIste.hata-kapali': 'Sending is not open yet. Your draft is saved in this browser; please contact us by phone or email.',
   'teklifIste.dosya-yok': 'File upload is not available yet; you can send your file by email.',
+  'teklifIste.hata-liste-buyuk': 'Your list is too large; please send it as two requests.',
+  'teklifIste.hata-adet-fazla': 'A product quantity exceeds 999. Lower it to 999 or less to send.',
+  'teklifIste.hata-kalici': 'Your request could not be sent as it is. Please check your details; if the problem continues, contact us by phone or email.',
+  'teklifIste.uyari-sku': 'These products cannot be added to the request and will not be sent: {sku}. You can send them to us by email separately.',
   'tur.belirtilmemis': 'Unspecified',
   'tur.kanal-capi-agiz': 'Duct diameter / spigot',
   'ua.n-model-n-seri-1': '1 series · 1 model',
