@@ -1,0 +1,716 @@
+{
+ "paket": "ktl270-prototip-teknik",
+ "kart": "KTL-270",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Venthub New prototip assets/veri/teknik-degerler-2026-11-03.json (Design İçerik 91 seri veri dosyasındaki föy satırları, Recep 11-03 eşlemesi). Kaynak PDF/kaynak dizini bu pakette OKUNMADI (OPS emri: PDF'ten veri çekilmez); doğrulama bu paketin kapsamı değildir. İç tutarlılık kanıtı: aynı dosyadaki motor ömrü değerleri canlıdaki 30 modelde, SEC değerleri 5 modelde canlı değerle aynıdır.",
+ "not": "Yalnız canlıda BOŞ olan sec_kwh_m2_yil (SEC, 75 model), motor_life_h (18 model) ve mounting_height_text (8 model) anahtarlarına yazılır; üç anahtar da 832c sözlük satırıyla katalog_ozellik'te vardır. Dolu alan ezilmez. UnoPIM'e yazım yok. Diğer eksik değerler (sesLw, ses, sicaklik, debi, güç, filtre, yangın, atex, gerilim, ölçü, faz/ip/yalıtım kaynaksızları) bu pakette DEĞİL: bilerek elenenler listesi notlar klasöründe.",
+ "model_teknik": [
+  {
+   "sku": "VRT-10904",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -1.8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-10904.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-1.8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-10941",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-10941.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-11122",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -2.5,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11122.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-2.5,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11123",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -5.4,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11123.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-5.4,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11124",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8.8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11124.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8.8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11125",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.9,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11125.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.9,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11126",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -2.5,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11126.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-2.5,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11127",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -5.4,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11127.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-5.4,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11128",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8.8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11128.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8.8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11129",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.9,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11129.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.9,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11131",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -5.4,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11131.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-5.4,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11132",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8.8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11132.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8.8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11133",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.9,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11133.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.9,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11135",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -5.4,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11135.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-5.4,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11136",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8.8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11136.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8.8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11137",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.9,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11137.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.9,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11138",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -2.5,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11138.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-2.5,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11139",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -5.4,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11139.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-5.4,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11143",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -2.1,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11143.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-2.1,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11144",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -2.1,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11144.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-2.1,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11145",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -4.1,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11145.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-4.1,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11146",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -4.1,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11146.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-4.1,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11147",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8.9,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11147.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8.9,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11149",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8.8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11149.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8.8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11176",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.9,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11176.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.9,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11185",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -5.4,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11185.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-5.4,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11186",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8.8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11186.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8.8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11187",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.9,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11187.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.9,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11201",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11201.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11202",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11202.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11211",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11211.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11212",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11212.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11221",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11221.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11222",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11222.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11231",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11231.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11232",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11232.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11301",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11301.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11302",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11302.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11311",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11311.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11312",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11312.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11313",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11313.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-11313",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -5.5,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11313.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-5.5,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11314",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11314.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-11321",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11321.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11322",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11322.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11331",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11331.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11332",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11332.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11333",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11333.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-11334",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11334.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-11401",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11401.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11402",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11402.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11411",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11411.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11412",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11412.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11421",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11421.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11422",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11422.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11431",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11431.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11432",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11432.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11616",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11616.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11641",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11641.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11646",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11646.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11681",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11681.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11682",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11682.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11683",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11683.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11684",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -6.6,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11684.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-6.6,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11692",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11692.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11698",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11698.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11741",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11741.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11746",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11746.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11781",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11781.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11782",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11782.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11783",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11783.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11784",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -8,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11784.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-8,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11851",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11851.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11856",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11856.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11881",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11881.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11882",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11882.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11883",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11883.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-11884",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -9.7,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11884.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-9.7,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-12000",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -4.2,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-12000.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-4.2,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-12010",
+   "alan": "sec_kwh_m2_yil",
+   "deger": -5.3,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-12010.sec (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "sec: [-5.3,\"kWh/m²·yıl\"]"
+  },
+  {
+   "sku": "VRT-12103",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-12103.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-16270",
+   "alan": "motor_life_h",
+   "deger": 40000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-16270.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [40000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-16271",
+   "alan": "motor_life_h",
+   "deger": 40000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-16271.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [40000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-16274",
+   "alan": "motor_life_h",
+   "deger": 40000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-16274.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [40000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-16275",
+   "alan": "motor_life_h",
+   "deger": 40000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-16275.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [40000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-16276",
+   "alan": "motor_life_h",
+   "deger": 40000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-16276.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [40000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-17143",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-17143.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-17144",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-17144.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-17145",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-17145.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-17146",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-17146.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-17180",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-17180.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-17181",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-17181.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-17182",
+   "alan": "motor_life_h",
+   "deger": 30000,
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-17182.omur (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "omur: [30000,\"saat\"]"
+  },
+  {
+   "sku": "VRT-65155",
+   "alan": "mounting_height_text",
+   "deger": "2,3 / 4",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-65155.montaj (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "montaj: [\"2,3 / 4\",\"m\"]"
+  },
+  {
+   "sku": "VRT-65156",
+   "alan": "mounting_height_text",
+   "deger": "2,3 / 4",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-65156.montaj (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "montaj: [\"2,3 / 4\",\"m\"]"
+  },
+  {
+   "sku": "VRT-65157",
+   "alan": "mounting_height_text",
+   "deger": "2,3 / 4",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-65157.montaj (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "montaj: [\"2,3 / 4\",\"m\"]"
+  },
+  {
+   "sku": "VRT-65158",
+   "alan": "mounting_height_text",
+   "deger": "2,3 / 4",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-65158.montaj (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "montaj: [\"2,3 / 4\",\"m\"]"
+  },
+  {
+   "sku": "VRT-65195",
+   "alan": "mounting_height_text",
+   "deger": "2,3 / 4",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-65195.montaj (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "montaj: [\"2,3 / 4\",\"m\"]"
+  },
+  {
+   "sku": "VRT-65196",
+   "alan": "mounting_height_text",
+   "deger": "2,3 / 4",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-65196.montaj (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "montaj: [\"2,3 / 4\",\"m\"]"
+  },
+  {
+   "sku": "VRT-65197",
+   "alan": "mounting_height_text",
+   "deger": "2,3 / 4",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-65197.montaj (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "montaj: [\"2,3 / 4\",\"m\"]"
+  },
+  {
+   "sku": "VRT-65198",
+   "alan": "mounting_height_text",
+   "deger": "2,3 / 4",
+   "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-65198.montaj (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
+   "alinti": "montaj: [\"2,3 / 4\",\"m\"]"
+  }
+ ]
+}
