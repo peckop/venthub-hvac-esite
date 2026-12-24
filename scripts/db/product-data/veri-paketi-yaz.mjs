@@ -8,6 +8,9 @@
  * en çok 50 satırlık dilim. UnoPIM'e yazım yok.
  *
  * KAYNAK DOSYA KAPISI (catalog-ingestion-standard.md §6.9): paketin `kaynak_dosyalar` listesindeki prototip dosyaları her koşuda (kuru koşu dahil) diskten okunur; özet farklıysa durur.
+ * OPS-ONAY-NO: 908
+ * (`_ops-onay.mjs` giriş betiğinin ilk 4 KB'ında bu satırı arar. Satır, çalıştırılan paketin `onay_no` değeriyle AYNI olmalıdır; farklıysa program kuru koşuda bile
+ * durur. Yeni bir paket onaylanırken bu satır o paketin numarasına güncellenir; ya da sonraki paketin numarasıyla birlikte aynı PR'da değişir.)
  * ONAY: paketin `onay_no` alanı OPS iş numarasıdır; yazım ve geri alma bayrakları yalnız OPS penceresinde, Recep "yaz" dedikten sonra,
  * `--beklenen-ozet <sha256>` (diskteki paket dosyasının özeti) ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz). Yazılı onay yolunda
  * ayrıca `paketler/onayli-ozetler.json` içinde `onay_no` için kayıtlı özet diskteki dosyayla eşleşmelidir (onaydan sonra veri değişirse yeni onay ister).
@@ -20,7 +23,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { kaynakDosyaKapisi } from './_kaynak-ozeti.mjs'
-import { onayDurumu } from './_ops-onay.mjs'
+import { betikIsNo, onayDurumu } from './_ops-onay.mjs'
 import { PAKET_AD, TABLOLAR, hucreAyir, hucreGeriAl, hucreKarari, paketIhlalleri, rpcDenetle } from './veri-paketi-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
@@ -28,6 +31,15 @@ const PAKET_DIZINI = join(BURASI, 'paketler')
 const OZETLER_YOLU = join(PAKET_DIZINI, 'onayli-ozetler.json')
 const sha = (x) => createHash('sha256').update(x).digest('hex')
 const damga = () => new Date().toISOString().replace(/[:.]/g, '-')
+
+const BETIK = fileURLToPath(import.meta.url)
+
+/** Başlıktaki OPS-ONAY-NO satırı paketin onay_no değeriyle aynı olmalı (onay kapısı bu satırı okur). Farklıysa ya da satır yoksa hata. */
+export function baslikNoKapisi(paket, betik = BETIK) {
+  const baslik = betikIsNo(betik)
+  if (!baslik) throw new Error('BAŞLIK ONAY NO YOK: veri-paketi-yaz.mjs başlığında "OPS-ONAY-NO: <no>" satırı bulunamadı')
+  if (baslik !== String(paket?.onay_no)) throw new Error(`BAŞLIK ONAY NO UYUŞMUYOR: başlıkta ${baslik}, paket onay_no ${paket?.onay_no} (her yeni paket başlıktaki numarayı da günceller)`)
+}
 
 export const paketYolu = (ad) => {
   if (!PAKET_AD.test(ad ?? '')) throw Object.assign(new Error(`--paket adı geçersiz: ${ad}`), { kod: 2 })
@@ -52,6 +64,7 @@ export function argumanlar(argv) {
 /** Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez. */
 export function yazimOnayi(a, paket, yol, env = process.env, ozetlerYolu = OZETLER_YOLU) {
   if (!a.apply && !a.rollback) return
+  baslikNoKapisi(paket)
   if (!a['beklenen-ozet']) throw new Error('YAZIM ONAYI YOK (--beklenen-ozet <sha256> zorunlu: OPS kartta onaylanan paket özetini verir)')
   const disk = paketOzeti(yol)
   if (a['beklenen-ozet'] !== disk) throw new Error('YAZIM ONAYI YOK (verilen --beklenen-ozet diskteki paket dosyasının özetiyle eşleşmiyor: onaylanan paket değil)')
@@ -224,6 +237,7 @@ async function main() {
   const yol = paketYolu(a.paket)
   const paket = JSON.parse(readFileSync(yol, 'utf8'))
   if (paket.paket !== a.paket) throw new Error(`paket dosyasındaki ad (${paket.paket}) dosya adıyla (${a.paket}) aynı değil`)
+  baslikNoKapisi(paket)
   const ihlal = paketIhlalleri(paket)
   if (ihlal.length) { console.error(`⛔ PAKET İHLALİ (${ihlal.length}) — HİÇ YAZILMADI:\n  ${ihlal.join('\n  ')}`); return 3 }
   // §6.9 kaynak dosya özeti kapısı: kuru koşu dahil HER koşuda diskteki prototip dosyaları okunur; değişmişse durur
