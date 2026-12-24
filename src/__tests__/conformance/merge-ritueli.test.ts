@@ -868,6 +868,39 @@ describe('INV-RITUEL-5 · emekli harici kapı (Vercel) + eşdeğer imaj kapısı
       expect(madde(m.degerlendir(g), 4).gecti, 'null tablo + UNSTABLE kabul edildi: kol sabotajı ayırt etmiyor').toBe(true)
     })
 
+    it('ARC-431 madde 3: iptal (cancel) ve BİLİNMEYEN kova DÜŞEN sayılır; emekli Vercel cancel ise yalnız not; pass/skipping etkilemez', () => {
+      for (const bucket of ['cancel', 'foo', 'fail']) {
+        const s = gercek.degerlendir(girdi({ kapilar: tablo({ name: 'x', bucket, workflow: 'CI' }) }))
+        expect(madde(s, 3).gecti, `${bucket} kovalı kapı varken madde 3 yeşil`).toBe(false)
+        expect(madde(s, 3).detay).toMatch(bucket === 'fail' ? /dusen 1 \[x\]/ : new RegExp(`dusen 1 \\[x\\(${bucket}\\)\\]`))
+      }
+      expect(madde(gercek.degerlendir(girdi({ kapilar: tablo({ name: 'x', bucket: 'skipping', workflow: 'CI' }) })), 3).gecti).toBe(true)
+      const emekli = gercek.degerlendir(girdi({ pv: unstable, kapilar: tablo({ name: 'Vercel', bucket: 'cancel', workflow: '' }) }))
+      expect(madde(emekli, 3).gecti).toBe(true)
+      expect(madde(emekli, 3).detay).toMatch(/Vercel\(cancel\)/)
+    })
+
+    it('ARC-431 madde 4: BLOCKED + sorunlu kapı KIRMIZI (3290 olayı: ci, kapi, yeni-site, test-shard iptal); BLOCKED + temiz tablo yeşil ama sebebi yazar', () => {
+      const bloklu = { ...PV_IYI, mergeStateStatus: 'BLOCKED' }
+      const iptal = gercek.degerlendir(girdi({ pv: bloklu, kapilar: [{ name: 'ci', bucket: 'cancel', workflow: 'CI' }, { name: 'kapi', bucket: 'cancel', workflow: 'CI' }] }))
+      expect(madde(iptal, 3).gecti).toBe(false)
+      expect(madde(iptal, 4).gecti).toBe(false)
+      expect(madde(iptal, 4).detay).toMatch(/BLOCKED ve kapi tablosunda sorunlu kapi var: ci\(cancel\), kapi\(cancel\)/)
+      const temiz = gercek.degerlendir(girdi({ pv: bloklu, kapilar: tablo() }))
+      expect(madde(temiz, 4).gecti).toBe(true)
+      expect(madde(temiz, 4).detay).toMatch(/BLOCKED: kapi tablosu temiz ama GitHub dal korumasi/)
+    })
+
+    it('ARC-431 sabotaj: madde 3 yalnız DUSEN_KOVALARI sayarsa ya da BLOCKED denetimi silinirse GERÇEK ile bozuk kopya AYRIŞIR', () => {
+      const g = girdi({ pv: { ...PV_IYI, mergeStateStatus: 'BLOCKED' }, kapilar: tablo({ name: 'x', bucket: 'cancel', workflow: 'CI' }) })
+      const m3 = bozukKopya("kapilar.filter((c) => !['pass', 'skipping', ...BEKLEYEN_KOVALARI].includes(c.bucket))", 'kapilar.filter((c) => DUSEN_KOVALARI.includes(c.bucket))')
+      expect(madde(gercek.degerlendir(g), 3).gecti).toBe(false)
+      expect(madde(m3.degerlendir(g), 3).gecti, 'madde 3 yalnız fail sayıyor ama kırmızı kaldı: kol sabotajı ayırt etmiyor').toBe(true)
+      const m4 = bozukKopya("pv.mergeStateStatus === 'BLOCKED' && kapilar !== null", 'false')
+      expect(madde(gercek.degerlendir(g), 4).gecti).toBe(false)
+      expect(madde(m4.degerlendir(g), 4).gecti, 'BLOCKED denetimi silindi ama kırmızı kaldı: kol sabotajı ayırt etmiyor').toBe(true)
+    })
+
     it('kopya sağlam (hiçbir şey değişmeden) kilidi GEÇER — sabotaj harnessi kendini kanıtlar', () => {
       expect(() => kilit(bozukKopya('const DUSEN_KOVALARI', 'const DUSEN_KOVALARI'))).not.toThrow()
     })

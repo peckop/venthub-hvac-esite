@@ -1,18 +1,23 @@
 import type { CSSProperties } from 'react'
-import { BrandCover } from '@/components/ds/cover/BrandCover'
+import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { LevelIcon } from '@/components/ds/hierarchy/LevelIcon'
+import { SeriesCard } from '@/components/ds/listing/SeriesCard'
 import { Chip } from '@/components/ds/surface/Chip'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
+import type { SeriKarti } from '@/lib/katalog/sayfa/icerik'
 import type { KunyeAlani, MarkaKarti, MarkaSayfasi } from '@/lib/katalog/sayfa/marka'
-import { kartMetniDilden } from '@/lib/katalog/sayfa/metin'
+import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { rotaAdresi } from '@/lib/rota'
-import { SeriIzgarasi } from './liste-bolumleri'
+import { MarkaKapagi } from './marka-kapak'
+import { MarkaSirada } from './marka-sirada'
+import { MarkaTanitimi } from './marka-tanitim'
 import { MetinUst } from './metin-ust'
 
 /**
  * Marka listesi ve marka sayfasının bölümleri (URN-202). SUNUCU bileşenleridir: logo kutusu (`BrandTile`) istemci ucudur ama yalnız düz
- * veri ve bağlantı alır; kapak (`BrandCover`) sunucu bileşenidir. Metinler sözlükten (kural 7), bağlantılar rota tablosundan.
+ * veri ve bağlantı alır; kapak, "Kimdir?" ve telefon bandı ölçü bağlamı için küçük istemci uçlarıdır (`marka-kapak`, `marka-tanitim`,
+ * `marka-sirada`). Metinler sözlükten (kural 7), bağlantılar rota tablosundan.
  * Boş değer çizilmez: logosu olmayan marka ad bağlantısıyla, künyesi olmayan kapak künyesiz çizilir.
  */
 
@@ -150,8 +155,8 @@ export function MarkaListesi({ dil, kartlar }: { dil: Dil; kartlar: readonly Mar
   const s = sozluk(dil)
   const teklif = rotaAdresi('sabit', 'teklif-iste', dil)
   return (
-    /* MK-6: prototip sayfa kökü boşluğu masaüstünde 22 px (kabul ölçümü: 30 ↔ 22); telefonda kök boşluğu aynen (ölçülmedi). Kök yalnız bu sayfada sarılır. */
-    <div className="flex flex-col gap-block md:gap-bosluk-22" data-marka-liste-kok="">
+    /* MK-6: prototip sayfa kökü boşluğu 22 px, iki genişlikte de (1366 ve 375'te ölçüldü: başlık bloğu ↔ ızgara 22; telefonda --space-block 18 −4 veriyordu). Kök yalnız bu sayfada sarılır. */
+    <div className="flex flex-col gap-bosluk-22" data-marka-liste-kok="">
       <MetinUst
         baslik={s['tx.markalarB']}
         alt={s['tx.markalarA']}
@@ -183,23 +188,106 @@ export function MarkaListesi({ dil, kartlar }: { dil: Dil; kartlar: readonly Mar
 }
 
 /**
- * Marka sayfası: kapak (logo başlık yerinde, künye, resmî site, seri dalları) ve seri kartları. Ürünü olmayan markada seri bölümü yerine
- * bilgi cümlesi ve teklif bağlantısı çizilir (prototip: ürünsüz marka bilgi kutusu + teklif; sayfa `noindex`tir).
+ * Marka sayfası bölüm aralığı (MRK-22/36, kabul D3): sayfa kabı çocukları `--space-block` (30 / telefonda 18) ile ayırır, prototipte kapak, tanıtım,
+ * Seriler ve "Sırada ne var?" arası `--sayfa-ara`'dır (56 / telefonda 24; ölçüm 22 Ara: 56 ↔ 30, 375'te 24 ↔ 18). Tek sütun kökü aralığı kökten kurar;
+ * telefon bandının ayrı üst boşluğu (MRK-55/56) bu yüzden kalkar. Boş dönen bölüm (masaüstünde bant) DOM üretmez, ek aralık doğmaz.
+ */
+const SAYFA_ARALIGI: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }
+
+/** Seri kartı ızgarası (MRK-49): 1366'da dört sütun (kart 312,5), telefonda iki sütun; boşluk 12 / 10. */
+const SERI_ZEMIN_SINIFI = 'grid list-none grid-cols-2 gap-bosluk-10 p-0 m-0 md:grid-cols-4 md:gap-bosluk-12'
+
+/** Sayfa içi bağlantı hedefi: yapışkan şeridin altında kalmasın. */
+const BASLIK_PAYI: CSSProperties = { scrollMarginTop: 'var(--bosluk-96)' }
+
+/** Serinin kartı: ad TAM addır (prototip Marka kartı tam ad gösterir, MRK-50…53; kısa ad yalnız prototipte kısa olan yüzeylerde); model sayısı yayındaki sayıdır (`model_sayisi`); sayı yoksa kart sayı yazmaz. */
+function SeriKartlari({ kartlar, dil }: { kartlar: readonly SeriKarti[]; dil: Dil }) {
+  const metin = kartMetniDilden(dil)
+  return (
+    <ul className={SERI_ZEMIN_SINIFI}>
+      {kartlar.map((kart) => (
+        <li key={kart.slug}>
+          <SeriesCard
+            seri={{ slug: kart.slug, ad: kart.ad, foto: kart.foto ?? null, ...(kart.modelSayisi === undefined ? {} : { modelSayisi: kart.modelSayisi }) }}
+            href={kart.href}
+            metin={metin}
+            dil={dil === 'tr' ? 'TR' : 'EN'}
+            yerel={yerelAd(dil)}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** "{g} grupta {n} seri. Gruba basınca oraya geçer." (`ds.marka-seri-alt`); sayılar veriden, koda sabit yazılmaz. */
+function seriAlti(sablon: string, grupSayisi: number, seriSayisi: number): string {
+  return sablon.split('{g}').join(String(grupSayisi)).split('{n}').join(String(seriSayisi))
+}
+
+/**
+ * Seriler bölümü (MRK-36..50): "Seriler" başlığı, alt satır ve ürün grubuna göre gruplanmış seri kartları. Grup başlığı h3 (kapak dalı buraya bağlanır,
+ * kimlik `mrk-g-<kök>`); başlıkta seri sayısı YAZILMAZ (şartname çürütmesi 1). Hiçbir gruba bağlanamayan seri başlıksız ızgarada kalır. Seri yoksa bölüm çizilmez.
+ */
+function MarkaSerileri({ dil, sayfa }: { dil: Dil; sayfa: MarkaSayfasi }) {
+  const s = sozluk(dil)
+  if (sayfa.seriler.length === 0) return null
+  return (
+    <section id="mrk-seriler" aria-label={s['ds.marka-seriler']} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }}>
+      <SectionHeading baslik={s['ds.marka-seriler']} {...(sayfa.gruplar.length === 0 ? {} : { alt: seriAlti(s['ds.marka-seri-alt'], sayfa.gruplar.length, sayfa.seriler.length) })} />
+      {sayfa.gruplar.map((grup) => (
+        <div key={grup.id} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', paddingTop: 'var(--bosluk-14)' }}>
+          <SectionHeading seviye={3} baslik={grup.ad} id={grup.id} style={BASLIK_PAYI} baslikBoy="18px" /* prototip: marka grup başlığı iki kipte de 18; --size-h3 mobilde 16, --size-h2-mobil kökte 20 olduğundan jeton iki kipte 18 vermez */ />
+          <SeriKartlari kartlar={grup.seriler} dil={dil} />
+        </div>
+      ))}
+      {sayfa.grupsuz.length === 0 ? null : <SeriKartlari kartlar={sayfa.grupsuz} dil={dil} />}
+    </section>
+  )
+}
+
+/**
+ * Marka sayfası (URN-202, şartname MRK): konum satırı ve kapak (logo başlık yerinde, tanıtım cümlesi, doğrulanmış künye, resmî site, ürün grubu dalları),
+ * "Kimdir?" bölümü, gruplanmış seri kartları ve telefonda "Sırada ne var?". Veriye bağlı her öğe veri yoksa çizilmez (kaynaksız tanıtım yok, doğrulanmamış
+ * künye yok). Ürünü olmayan markada seri bölümü yerine bilgi cümlesi ve teklif bağlantısı çizilir (prototip: ürünsüz marka bilgi kutusu + teklif;
+ * sayfa `noindex`tir).
  */
 export function MarkaSayfasiGovdesi({ dil, sayfa }: { dil: Dil; sayfa: MarkaSayfasi }) {
   const s = sozluk(dil)
   const teklif = rotaAdresi('sabit', 'teklif-iste', dil)
+  const markalarAdresi = rotaAdresi('kok', 'markalar', dil)
+  const kurulus = sayfa.kunye.find((satir) => satir.alan === 'kurulus')?.deger
   return (
-    <>
-      <BrandCover
+    <div style={SAYFA_ARALIGI} data-marka-sayfa="">
+      <MarkaKapagi
+        konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['tx.markalarB'], ...(markalarAdresi === null ? {} : { href: markalarAdresi }) }, { ad: sayfa.ad }]}
+        konumMetin={{
+          'tx.e_konumN': s['tx.e_konumN'],
+          'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
+          'ds.bolumler': s['ds.bolumler'],
+          'ds.diger-n': s['ds.diger-n'],
+        }}
         ad={sayfa.ad}
-        logo={sayfa.logo}
         kunye={sayfa.kunye.map((satir) => ({ k: s[KUNYE_ETIKETI[satir.alan]], v: satir.deger }))}
-        web={sayfa.web === undefined ? undefined : { href: sayfa.web }}
         dallar={sayfa.dallar}
+        {...(sayfa.logo === undefined ? {} : { logo: sayfa.logo })}
+        {...(sayfa.cumle === undefined ? {} : { cumle: sayfa.cumle })}
+        {...(sayfa.web === undefined ? {} : { web: sayfa.web })}
       />
+      {sayfa.hikaye === undefined ? null : (
+        <MarkaTanitimi
+          baslik={sayfa.hikaye.baslik}
+          ust={s['ds.marka-kimdir']}
+          kaynakBaslik={s['ds.kaynaklar']}
+          ad={sayfa.ad}
+          paragraf={sayfa.hikaye.paragraf}
+          kilometre={sayfa.hikaye.kilometre}
+          {...(sayfa.web === undefined ? {} : { web: sayfa.web })}
+          {...(kurulus === undefined ? {} : { kurulus })}
+        />
+      )}
       {sayfa.urunVar ? (
-        <SeriIzgarasi kartlar={sayfa.seriler} baslik={s['ds.marka-seriler']} dil={dil} metin={kartMetniDilden(dil)} />
+        <MarkaSerileri dil={dil} sayfa={sayfa} />
       ) : (
         <section aria-label={sayfa.ad} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', maxWidth: '68ch' }} data-marka="urunsuz">
           <p style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }}>
@@ -212,6 +300,14 @@ export function MarkaSayfasiGovdesi({ dil, sayfa }: { dil: Dil; sayfa: MarkaSayf
           )}
         </section>
       )}
-    </>
+      <MarkaSirada
+        baslik={s['ss.sirada']}
+        basaDon={s['ss.basa-don']}
+        markalarAd={s['ss.markalar'].replace(/\s*→\s*$/, '')}
+        listeAd={s['ss.listeye-git']}
+        listeAlt={s['ss.alt-teklif']}
+        {...(markalarAdresi === null ? {} : { markalarHref: markalarAdresi })}
+      />
+    </div>
   )
 }

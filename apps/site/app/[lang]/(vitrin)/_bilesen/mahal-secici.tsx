@@ -11,6 +11,7 @@ import type { MahalSayfaVerisi } from '@/lib/katalog/sayfa/anasayfa-mahal'
 import type { UrunSeridiVerisi } from '@/lib/katalog/sayfa/anasayfa-yukle'
 import { gecerliMahal, mahalAbone, mahalAdresi, mahalOku, mahalSec } from '@/lib/katalog/sayfa/mahal-secimi'
 import { mekanIziYaz } from '@/lib/katalog/sayfa/mekan-izi'
+import { SON_GEZ_ON_ISARET_BETIGI, SON_GEZ_YER_OZELLIGI } from '@/lib/katalog/sayfa/son-gez-on-isaret'
 import { SON_GEZILENLER, sonGezilenKarti, sonGezilenleriCoz } from '@/lib/katalog/sayfa/son-gezilen'
 import { tekrarAbone, tekrarOku, tekrarSunucu } from '@/lib/katalog/sayfa/tekrar-gelen'
 import { aramaKutusunaOdaklan } from './kisa-yol-eylemi'
@@ -106,6 +107,11 @@ function satiraIn(id: string): void {
 /** Sunucu ve hidrasyonun ilk geçişinde "son baktıklarınız" kaydı yoktur (kayıt tarayıcıdadır). */
 const SUNUCU_KAYDI = (): string | null => null
 
+/** Hidrasyon bayrağı (URN-336): sunucu çıktısı ve hidrasyonun ilk geçişi `false`, tarayıcı anlığı `true`. İstemci gezintisinde ilk çizimden `true`. */
+const HIDRASYON_ABONE = (): (() => void) => () => {}
+const HIDRE_OLDU = (): boolean => true
+const HIDRE_OLMADI = (): boolean => false
+
 export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, dil, kisaYollar, genel, sonSeritKartli, agacHref, seriGrubu, nasil, markalar }: MahalSeciciProps) {
   const mobil = useContext(OlcuBaglam)
   const listePaneli = useContext(ListePaneliBaglam)
@@ -127,7 +133,7 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, dil, kisaYol
   // Seçim tıklamayla olur: sekme/çip `?mekan=` süzgecine çevrilir, mekân izi oturuma yazılır (prototip `KT.mekanKoy`; Genel izi siler).
   const sec = (kod: string, bina: string, ad: string) => {
     setSonBina(bina)
-    mekanIziYaz(kod, ad)
+    mekanIziYaz(kod, ad, dil)
     mahalSec(kod)
   }
 
@@ -201,6 +207,16 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, dil, kisaYol
     )
   }
   const sonSerit = sonSeridiCiz()
+  // Açılış sıçraması (URN-336): şerit tarayıcı kaydından geldiği için sunucuda yoktur. Geçmişi olan ziyaretçide boyamadan önce çalışan betik
+  // `<html data-vh-son>` yazar ve `globals.css` yer tutucuya şerit yüksekliğini verir; kayıt yoksa yer tutucu `display: none` kalır (yer ayrılmaz).
+  // Yer tutucu ve betik yalnız sunucu çıktısında ve hidrasyonun ilk geçişinde vardır (istemci gezintisinde betik çizilmez); şerit gelince kalkar.
+  const hidreOldu = useSyncExternalStore(HIDRASYON_ABONE, HIDRE_OLDU, HIDRE_OLMADI)
+  const sonYer = hidreOldu ? null : (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: SON_GEZ_ON_ISARET_BETIGI }} />
+      <div {...{ [SON_GEZ_YER_OZELLIGI]: '' }} aria-hidden="true" />
+    </>
+  )
 
   // Genel'in ürün şeritleri. Tekrar gelende son bakılan ürünün grubu başa alınır (prototip `sonG`; en çok 3 şerit, kalanlar sırasıyla). Şerit
   // sayfada hazır olanlardandır: son bakılan grup hazır üç şeritte değilse sıra değişmez (statik sayfada o grubun şeridi yoktur).
@@ -230,6 +246,7 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, dil, kisaYol
   if (veri === null || icerik === undefined) {
     return (
       <>
+        {sonYer}
         {sonSerit}
         {kapak}
         {nasil}
@@ -265,6 +282,7 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, dil, kisaYol
 
   return (
     <>
+      {sonYer}
       {sonSerit}
       {kapak}
       {seritler}

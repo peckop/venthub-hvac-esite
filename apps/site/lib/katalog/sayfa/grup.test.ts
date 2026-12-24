@@ -51,6 +51,7 @@ interface Ayar {
   sss?: KatalogKategoriSss[]
   agac?: KategoriDugumu[]
   baglanti?: readonly string[]
+  alanlar?: Record<string, string[]>
   sayimlar?: Array<{ kategori_id: string; model_sayisi: number; kapak_gorsel_yol: null }>
 }
 
@@ -65,6 +66,7 @@ function yukleyiciler(a: Ayar = {}): GrupYukleyicileri {
     sss: async () => a.sss ?? [],
     bulucuVerisi: async () => null,
     baglantilar: async () => a.baglanti ?? [],
+    ...(a.alanlar === undefined ? {} : { aileAlanKodlari: async () => new Map(Object.entries(a.alanlar ?? {}).map(([id, k]) => [id, new Set(k)])) }),
   }
 }
 
@@ -112,6 +114,38 @@ describe('grupIcerigi', () => {
     expect(g?.turler[0]?.href).toBeUndefined()
     expect(g?.turler[0]?.seriler.map((s) => s.ad)).toEqual(['Jet A'])
     expect(g?.modelSayisi).toBe(2)
+  })
+
+  it('kasa serisi (prototip kart:false) tür kartı olarak çizilmez; modelleri listede ve sayıda kalır', async () => {
+    const kasa = seri({ id: 's-kasa', kategori_id: 'k-banyo', kod: 'avens-qe-b-kasa', ad_tr: 'AVenS QE-B Kasa', ad_en: 'AVenS QE-B Housing', model_sayisi: 1 })
+    const g = await grupIcerigi(
+      'konut-havalandirma-urunleri',
+      'tr',
+      yukleyiciler({ seriler: [...SERILER, kasa], modeller: { ...MODELLER, 's-kasa': [model({ id: 'k-1', sku: 'AVE-11560', ad_tr: 'QE-B K90', ad_en: 'QE-B K90' })] } }),
+    )
+    expect(g?.turler.flatMap((t) => t.seriler.map((s) => s.ad))).not.toContain('AVenS QE-B Kasa')
+    expect(g?.modeller.map((m) => m.sku)).toContain('AVE-11560')
+    expect(g?.modelSayisi).toBe(4)
+  })
+
+  it('GR-41: model satırının seri kimliği seri KODUdur (dilden bağımsız); adres parçası bulucunun seri: hedefiyle eşleşmezdi', async () => {
+    const quiet = seri({ id: 's-quiet', kategori_id: 'k-banyo', kod: 'vortice-lineo-quiet', ad_tr: 'Lineo Quiet', slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: 'vortice-lineo-quiet-silent-duct-fans', model_sayisi: 1 })
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: [quiet], modeller: { 's-quiet': [model({ id: 'q-1', sku: 'Q-1' })] } }))
+    expect(g?.modeller.map((m) => m.seriKimlik)).toEqual(['vortice-lineo-quiet'])
+  })
+
+  it('GR-53: çocuksuz "grup-tür" kökü (Nem Alma) kendisi tür olarak ilgili türlerde çıkar; kartı seri sayfasına gider', async () => {
+    const nem = dugum({ id: 'k-nem', kod: 'dehumidifiers', ad_tr: 'Nem Alma Cihazları', ad_en: 'Dehumidifiers', slug_tr: 'nem-alma-cihazlari', slug_en: 'dehumidifiers', cocuklar: [] })
+    const deumido = seri({ id: 's-deumido', kategori_id: 'k-nem', ad_tr: 'Vortice Deumido', ad_en: 'Vortice Deumido', slug_tr: 'vortice-deumido-nem-alma-cihazlari', slug_en: 'vortice-deumido-dehumidifiers', model_sayisi: 3 })
+    const y = yukleyiciler({
+      agac: [GRUP, nem],
+      seriler: [...SERILER, deumido],
+      modeller: MODELLER,
+      baglanti: ['dehumidifiers'],
+      sayimlar: [{ kategori_id: 'k-banyo', model_sayisi: 2, kapak_gorsel_yol: null }, { kategori_id: 'k-konut', model_sayisi: 1, kapak_gorsel_yol: null }, { kategori_id: 'k-nem', model_sayisi: 3, kapak_gorsel_yol: null }],
+    })
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', y)
+    expect(g?.ilgili).toMatchObject([{ kod: 'dehumidifiers', ad: 'Nem Alma Cihazları', modelSayisi: 3, href: '/tr/urunler/vortice-deumido-nem-alma-cihazlari' }])
   })
 
   it('GR-52/53: ilgili ürün türleri başka grubun türünden gelir; tek serili türün kartı seri sayfasına gider; kendi altındaki, modeli olmayan ve ağaçta olmayan bağlantı çıkmaz', async () => {
@@ -178,6 +212,44 @@ describe('grupIcerigi', () => {
     expect(b?.motor).toBeUndefined()
     expect(b?.cap).toBeUndefined()
     expect(b?.koruma).toBeUndefined()
+  })
+
+  it('GR-41: serisinin bağlı olduğu uygulama alanı kodları modele girer; bağ ya da okuyucu yoksa alan yoktur', async () => {
+    const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 1 })]
+    const modeller = { 's-ca': [model({ id: 'm-a', sku: 'VRT-1', ad_tr: 'A', ad_en: 'A', teknik: {} })] }
+    const bagli = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller, alanlar: { 's-ca': ['konut', 'ofis-ticari'] } }))
+    expect(bagli?.modeller[0]?.alanKodlari).toEqual(['konut', 'ofis-ticari'])
+    const bagsiz = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller, alanlar: {} }))
+    expect(bagsiz?.modeller[0]?.alanKodlari).toBeUndefined()
+    const okuyucusuz = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller }))
+    expect(okuyucusuz?.modeller[0]?.alanKodlari).toBeUndefined()
+  })
+
+  it('GR-61: besleme fazı sayı ya da metin ("1", "3") olarak okunur; başka değer girmez', async () => {
+    const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 4 })]
+    const modeller = {
+      's-ca': [
+        model({ id: 'm-a', sku: 'VRT-1', ad_tr: 'A', ad_en: 'A', teknik: { phase: 3 } }),
+        model({ id: 'm-b', sku: 'VRT-2', ad_tr: 'B', ad_en: 'B', teknik: { phase: '1' } }),
+        model({ id: 'm-c', sku: 'VRT-3', ad_tr: 'C', ad_en: 'C', teknik: { phase: ' 3 ' } }),
+        model({ id: 'm-d', sku: 'VRT-4', ad_tr: 'D', ad_en: 'D', teknik: { phase: 'üç' } }),
+      ],
+    }
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller }))
+    expect(g?.modeller.map((m) => m.faz)).toEqual([3, 1, 3, undefined])
+  })
+
+  it('UK-26: kontrol alanı olmayan model de "sade" (sensörsüz) sayılır; nemölçer ve zaman rölesi kendi değerini taşır', async () => {
+    const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 3 })]
+    const modeller = {
+      's-ca': [
+        model({ id: 'm-a', sku: 'VRT-1', ad_tr: 'A', ad_en: 'A', teknik: {} }),
+        model({ id: 'm-b', sku: 'VRT-2', ad_tr: 'B', ad_en: 'B', teknik: { has_humidistat: true } }),
+        model({ id: 'm-c', sku: 'VRT-3', ad_tr: 'C', ad_en: 'C', teknik: { has_timer: true } }),
+      ],
+    }
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller }))
+    expect(g?.modeller.map((m) => m.kontrol)).toEqual(['sade', 'nem', 'zaman'])
   })
 
   it('HS-143: teknik.pq_curve (en yüksek hız eğrisi) satıra egri olarak girer; bozuk ya da tek noktalı eğri girmez', async () => {

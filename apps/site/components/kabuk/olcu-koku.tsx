@@ -5,7 +5,7 @@ import { OlcuBaglam } from '../ds/shell/KiyasBaglam'
 import { capaKimligi, KAYDIRMA_ESIGI } from './capa-kimligi'
 import { BaslikGizliBaglam, useBaslikBoyu, useBaslikGizli } from './baslik-gizleme'
 import { ListePaneliBaglam } from './liste-saglayici'
-import { useMobil } from './mobil-mi'
+import { IlkMobilBaglam, useMobil } from './mobil-mi'
 
 /**
  * Vitrin kabuğunun kök öğesi (TSR-144): telefonda `data-olcu="mobil"` (ölçü jetonları, `tokens/olcu.css`) ve `OlcuBaglam`
@@ -21,7 +21,16 @@ export const BASLANGIC_BOYU = '[data-kabuk="vitrin"]{--kabuk-tam-ilk:150px}@medi
 /** `--capa-pay` formülü (tokens/olcu.css:19 ile aynı); kabuk kökünde satır içi yeniden tanımlanır (TSR-184). */
 export const CAPA_PAYI = 'calc(var(--kabuk-tam, var(--kabuk-ust, 0px)) + var(--rail-boy) + var(--bosluk-16))'
 
-export function OlcuKoku({ children }: { children: ReactNode }) {
+/** `ilkMobil`: sunucunun ilk çizimde bildiği düzen (ALT-375, telefon varyantı `/trm`); `useMobil` sunucu anlığı olur. */
+export function OlcuKoku({ children, ilkMobil = false }: { children: ReactNode; ilkMobil?: boolean }) {
+  return (
+    <IlkMobilBaglam.Provider value={ilkMobil}>
+      <OlcuKokuIc>{children}</OlcuKokuIc>
+    </IlkMobilBaglam.Provider>
+  )
+}
+
+function OlcuKokuIc({ children }: { children: ReactNode }) {
   const mobil = useMobil()
   const kok = useRef<HTMLDivElement>(null)
   const gizleme = useBaslikGizli()

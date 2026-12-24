@@ -156,6 +156,12 @@ const yapilandirma = {
       'simge-yazi-buyuk': 'var(--size-simge-yazi-buyuk)',
     },
     extend: {
+      /* Prototip ekran eşiği (VHKatalog.ekran, styles/tokens/olcu.css --kirilim-masaustu): tablet 768–1179, masaüstü ≥ 1180. Media sorgusunda
+       * değişken kullanılamaz; değer token ile aynıdır. */
+      screens: { masaustu: '1180px' },
+      /* Vitrin alt bilgi masaüstü ızgarası (prototip bundle.js 52238): marka sütunu + dört bağlantı sütunu. `styles/tokens` üretilmiştir
+       * (elle düzenlenmez, Y15), bu yüzden değer burada yazılıdır. */
+      gridTemplateColumns: { 'alt-bant': 'minmax(220px, 1.4fr) repeat(4, minmax(0, 1fr))' },
       fontWeight: {
         govde: 'var(--weight-govde)',
         baslik: 'var(--weight-baslik)',

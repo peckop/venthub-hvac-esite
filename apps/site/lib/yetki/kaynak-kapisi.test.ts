@@ -31,14 +31,27 @@ describe('kimlik ve istemci kaynağı', () => {
     )
   })
 
+  /** `getSession` yasağının tek istisnası (ALT-371): proxy'deki yenileme yalnız yan etkisi için çağırır; aşağıdaki test sonucun okunmadığını kilitler. */
+  const GETSESSION_ISTISNASI = 'yetki/oturum-yenile.ts'
+
   it.each([
-    ['getSession çağrısı (çerezden okur, güvenilmez)', /getSession\s*\(/],
-    ['kullanıcının yazabildiği meta alanı (user_metadata)', /user_metadata/],
-    ['kullanıcının yazabildiği meta alanı (raw_user_meta_data)', /raw_user_meta_data/],
-    ['service_role ortam değişkeni adı (büyük harf)', /SERVICE_ROLE|SUPABASE_SERVICE_/],
-  ])('hiçbir dosyada geçmez: %s', (_ad, desen) => {
-    const ihlal = dosyalar.filter((d) => desen.test(d.metin)).map((d) => d.ad)
+    ['getSession çağrısı (çerezden okur, güvenilmez)', /getSession\s*\(/, [GETSESSION_ISTISNASI]],
+    ['kullanıcının yazabildiği meta alanı (user_metadata)', /user_metadata/, []],
+    ['kullanıcının yazabildiği meta alanı (raw_user_meta_data)', /raw_user_meta_data/, []],
+    ['service_role ortam değişkeni adı (büyük harf)', /SERVICE_ROLE|SUPABASE_SERVICE_/, []],
+  ])('hiçbir dosyada geçmez: %s', (_ad, desen, muaf) => {
+    const ihlal = dosyalar.filter((d) => !muaf.includes(d.ad) && desen.test(d.metin)).map((d) => d.ad)
     expect(ihlal).toEqual([])
+  })
+
+  it('getSession istisnası dar: oturum yenileme dosyası sonucu OKUMAZ (yalnız `.error` ve yan etki; kimlik/yetki kararı yok)', () => {
+    const d = dosyalar.find((o) => o.ad === GETSESSION_ISTISNASI)
+    expect(d, 'istisna dosyası taranan kümede').toBeDefined()
+    const metin = d?.metin ?? ''
+    expect(metin.match(/getSession\s*\(/g)).toHaveLength(1)
+    // Sonuçtan `error` dışında bir alan okunmaz; kullanıcı/oturum nesnesi yetki kararına girmez.
+    expect(metin).not.toMatch(/\.data\b|session\.user|\.user\b|claims|getUser|getClaims/)
+    expect(metin).toMatch(/sonuc\.error/)
   })
 
   it('service_role sözcüğü yalnız ortam.ts içinde, reddedilen değer olarak geçer', () => {

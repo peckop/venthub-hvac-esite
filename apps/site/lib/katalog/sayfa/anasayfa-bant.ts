@@ -1,6 +1,7 @@
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { torunlar } from './anasayfa'
+import { kasaSerisiMi } from './kasa-iliskisi'
 
 /**
  * Ana sayfa şeritlerinin ortak girdileri (URN-245), SAF. Prototip: `AnaSayfa.dc.html` `one` / `bant` / `seritSec` (`fV`). Sorgu atmaz.
@@ -77,7 +78,7 @@ export function bantModelleri({ agac, aileler, modeller, fotografli, blokAileler
   const gruplar = agac.map((kok) => {
     const kategoriKodu = new Map(torunlar(kok).map((d) => [d.id, d.kod] as const))
     const serileri = aileler
-      .filter((a) => kategoriKodu.has(a.kategori_id) && sayi(a) > 0)
+      .filter((a) => kategoriKodu.has(a.kategori_id) && sayi(a) > 0 && !kasaSerisiMi(a.kod))
       .sort((p, q) => kapakliMi(q) - kapakliMi(p) || sayi(q) - sayi(p))
       .map((aile) => ({ aile, kokKod: kok.kod, kategoriKod: kategoriKodu.get(aile.kategori_id) ?? '' }))
     return serileri

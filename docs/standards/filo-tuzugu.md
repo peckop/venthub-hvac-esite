@@ -46,8 +46,9 @@ verme (her sayısal iddianın kaynağı karar kartında).
   Otomatik güvenlik kontrolü bir işi reddederse ret metni OPS'a yazılır; Recep'e "şu pencereye şunu yaz" denmez, OPS kalıcı
   kuralı (`autoMode.allow`) önerir. Satır her rolün kurallar dosyasındadır (`scripts/belge/rol-karti-uret.cjs`, birleştirme bloğu).
 
-**2.4 Departman müdürü.** Kendi alanındaki yöntem, çalışan açma, kendi PR'ını ritüelle birleştirme (kanca/ayar PR'ında önce OPS
-"okundu, uygun"; OPS'un kendi kanca/ayar PR'ını ARAÇ okur).
+**2.4 Departman müdürü.** Kendi alanındaki yöntem, çalışan açma, kendi PR'ını ritüelle birleştirme (kanca/ayar etkili PR'da değişikliği
+yazmamış bir denetçi alt ajan tam farkı okur, engelleyici bulgu yoksa ARAÇ birleştirir ve hüküm PR'a yazılır; izin, deny, MCP ya da
+defaultMode değiştiren PR OPS üzerinden Recep'e gider; kaynak `.claude/rules/filo-ortak.md`).
 
 **2.5 Kanca.** ARAÇ tasarlar ve kurar; HARİTA yalnız kural ve belge metnini yazar.
 

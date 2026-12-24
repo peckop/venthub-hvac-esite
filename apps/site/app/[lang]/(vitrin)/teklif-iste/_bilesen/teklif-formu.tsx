@@ -1,18 +1,25 @@
 'use client'
 
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
+import type { SummaryCardOzet } from '@/components/ds/form/SummaryCard'
 import { Card } from '@/components/ds/surface/Card'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { KabukListeBaglam } from '@/components/kabuk/liste-saglayici'
 import type { TeklifFormuAnahtari } from '@/lib/teklif/form/anahtarlar'
 import { BOS_FORM, eksikAlanlar, type EksikAlanKimligi, type FormDegerleri, type FormYolu } from '@/lib/teklif/form/form-durumu'
+import { mekanIziOku } from '@/lib/katalog/sayfa/mekan-izi'
+import { mekanBaslangici } from '@/lib/teklif/form/mekan-baslangici'
 import { taslakOku, taslakSil, taslakYaz } from '@/lib/teklif/form/taslak-deposu'
+import { SEKTORLER } from '@/lib/teklif/form/veri'
+import { IhtiyacSorgusu, type IhtiyacSorgusuDegeri } from './ihtiyac-sorgusu'
 import { IletisimBolumu } from './iletisim-bolumu'
+import { ListeSorgusu } from './liste-sorgusu'
 import type { BolumOrtak } from './ortak'
 import { ProjeBolumu } from './proje-bolumu'
+import { TalepAlindi } from './talep-alindi'
 import { UrunBolumu } from './urun-bolumu'
-import { YanSutun } from './yan-sutun'
+import { YanSutun, ozetKur } from './yan-sutun'
 
 export interface TeklifFormuAdresleri {
   /** Ürünler kökü ("Göz at"); yoksa düğme çizilmez. */
@@ -21,6 +28,10 @@ export interface TeklifFormuAdresleri {
   secici: string | null
   /** KVKK aydınlatma metni; yoksa onay metni bağlantısız yazılır. */
   kvkk: string | null
+  /** "Talebiniz alındı" ekranındaki "Ana sayfaya dön"; yoksa düğme çizilmez. Sayfa `rotaAdresi` / dil kökünden verir. */
+  anasayfa?: string | null
+  /** "Talebiniz alındı" ekranındaki hesap önerisinin adresi; yoksa öneri çizilmez. */
+  hesapOlustur?: string | null
 }
 
 export interface TeklifFormuGirdisi {
@@ -36,16 +47,27 @@ export interface TeklifFormuGirdisi {
    * taslağı saklanır; geçerli bir gönder basışında hata metni gösterilir, talep GİTMEZ ve gitmiş gibi gösterilmez.
    */
   gonderimAcik: boolean
+  /**
+   * Gönderim SONUCUNDAKİ gerçek talep numarası: doluysa formun yerine "Talebiniz alındı" ekranı çizilir (STS-54, TT-1).
+   * Gönderim kapalıyken (`gonderimAcik=false`) hiç verilmez, form çizilir. Numara burada üretilmez; gönderim bağlanınca
+   * sunucudan dönen numara bu durumu doldurur.
+   */
+  ilkTalepNo?: string | null
+  /** Oturum KAPALI mı: hesap önerisi yalnız oturumsuzken çizilir. Bilinmiyorsa verilmez (öneri çizilmez). */
+  oturumsuz?: boolean
+  /** Satış kipi (prototip `P.kip`): yalnız `satis` iken "Sipariş sıklığı" seçimi çizilir. Verilmezse teklif kipidir (DOM değişmez). */
+  kip?: 'teklif' | 'satis'
 }
 
 const BOS_EKSIK: ReadonlySet<EksikAlanKimligi> = new Set()
+const SEKTOR_KIMLIKLERI: readonly string[] = SEKTORLER.map((s) => s.id)
 
 function sayfayaGit(adres: string): void {
   window.location.assign(adres)
 }
 
 /** Teklif iste sayfasının formu (STS-45; şartname TK-1..40). Tek sayfa: 01 Ürünler/İhtiyaç, 02 Proje, 03 İletişim, yan sütunda özet ve Gönder. */
-export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeleri = {}, gonderimAcik }: TeklifFormuGirdisi) {
+export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeleri = {}, gonderimAcik, ilkTalepNo = null, oturumsuz = false, kip = 'teklif' }: TeklifFormuGirdisi) {
   const mobil = useContext(OlcuBaglam)
   const liste = useContext(KabukListeBaglam)
   const urunler = useMemo(() => liste?.urunler ?? [], [liste])
@@ -59,6 +81,10 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   const [taslakGeri, setTaslakGeri] = useState(false)
   const [silSor, setSilSor] = useState(false)
   const [gonderimHatasi, setGonderimHatasi] = useState<string | null>(null)
+  const [sorgu, setSorgu] = useState<IhtiyacSorgusuDegeri | null>(null)
+  // Gönderim sonucu: başarıda sunucunun döndüğü numara. Gönderim kapalıyken hiç dolmaz; bağlanınca yalnız bu durum yazılır.
+  const [talepNo] = useState<string | null>(ilkTalepNo)
+  const sorguOku = useCallback((d: IhtiyacSorgusuDegeri) => setSorgu(d), [])
 
   // Taslak yalnız istemcide, ilk çizimden sonra okunur (hidrasyon uyuşmazlığı olmasın); sonra her değişiklikte yazılır.
   useEffect(() => {
@@ -67,10 +93,11 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
     void Promise.resolve().then(() => {
       if (iptal) return
       const kayit = taslakOku(Date.now())
-      if (kayit !== null) {
-        setF(kayit)
-        setTaslakGeri(true)
-      }
+      // URN-351 (prototip TeklifFormu.dc.html 78): başlangıç durumu `vh-mekan` izinden; taslakta sektör varsa onun seçimi kalır. İz yalnız bu ilk okumada
+      // uygulanır (sonra kullanıcının seçimi kalır) ve ilk çizimden SONRA okunur (sessionStorage sunucuda yok: hidrasyon uyuşmazlığı olmasın).
+      const baslangic = mekanBaslangici(kayit ?? BOS_FORM, mekanIziOku(), SEKTOR_KIMLIKLERI)
+      if (kayit !== null || baslangic !== BOS_FORM) setF(baslangic)
+      if (kayit !== null) setTaslakGeri(true)
       setHazir(true)
     })
     return () => {
@@ -80,6 +107,24 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   useEffect(() => {
     if (hazir) taslakYaz(f, Date.now())
   }, [f, hazir])
+  // Talep alındıysa taslak silinir (prototip: gönderimde taslak gider). Yukarıdaki yazımdan SONRA bildirilmelidir (aynı turda ikisi de koşar,
+  // son söz silmedir) ve okuma bittikten sonra çalışır; yoksa e-posta bilgi satırı boş kalır.
+  useEffect(() => {
+    if (hazir && talepNo !== null) taslakSil()
+  }, [hazir, talepNo])
+  // TK-13: adresten gelen ihtiyaç (`?ihtD=&ihtP=`) taslaktan SONRA uygulanır (açık adres sorgusu eski taslağı ezer): teknik ihtiyaç yolu
+  // seçili, debi ve basınç dolu. Durum yazımı mikro görevde (react-hooks/set-state-in-effect).
+  useEffect(() => {
+    if (!hazir || sorgu === null) return
+    let iptal = false
+    void Promise.resolve().then(() => {
+      if (iptal) return
+      setF((onceki) => ({ ...onceki, yol: 'b', teknik: 'evet', debi: String(sorgu.debi), basinc: sorgu.basinc === null ? '' : String(sorgu.basinc) }))
+    })
+    return () => {
+      iptal = true
+    }
+  }, [hazir, sorgu])
 
   const m = useCallback((anahtar: TeklifFormuAnahtari): string => metin[anahtar] ?? '', [metin])
   const ayarla = useCallback(<K extends keyof FormDegerleri>(anahtar: K, deger: FormDegerleri[K]) => setF((onceki) => ({ ...onceki, [anahtar]: deger })), [])
@@ -123,8 +168,40 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
 
   const taslakVar = hazir && JSON.stringify(f) !== JSON.stringify(BOS_FORM)
 
+  if (talepNo !== null) {
+    // Özet: A yolunda talepteki ürünler (başlık "Talebinizdeki ürünler"), B yolunda dolu ihtiyaç satırları; satır yoksa kart çizilmez.
+    const taslakOzet = ozetKur(o, yol, urunler)
+    const ozet: SummaryCardOzet | null =
+      (taslakOzet.satirlar ?? []).length === 0
+        ? null
+        : { baslik: yol === 'b' ? taslakOzet.baslik : m('ds.teklif-alindi-urunler'), satirlar: taslakOzet.satirlar, toplam: taslakOzet.toplam }
+    return (
+      <div data-vh-teklif="" data-vh-talep-alindi="" data-mob={mobil ? '1' : '0'} lang={dil.toLowerCase()} style={{ boxSizing: 'border-box', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))' }}>
+        <section data-screen-label="Talebiniz alındı" style={{ padding: 'var(--bosluk-12) 0 var(--bosluk-24)' }}>
+          <TalepAlindi
+            dil={dil}
+            mobil={mobil}
+            metin={metin}
+            talepNo={talepNo}
+            eposta={f.eposta}
+            ozet={ozet}
+            adresler={{ urunler: adresler.urunler, anasayfa: adresler.anasayfa ?? null, hesapOlustur: adresler.hesapOlustur ?? null }}
+            oturumsuz={oturumsuz}
+            git={sayfayaGit}
+          />
+        </section>
+      </div>
+    )
+  }
+
   return (
     <div data-vh-teklif="" data-mob={mobil ? '1' : '0'} lang={dil.toLowerCase()} style={{ boxSizing: 'border-box', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))' }}>
+      <Suspense fallback={null}>
+        <IhtiyacSorgusu onOku={sorguOku} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <ListeSorgusu />
+      </Suspense>
       <section data-screen-label="Teklif formu" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)', minWidth: 0 }}>
         <PageTitle mobil={mobil} baslik={m('tx.e_teklifTalebi')} alt={m('tx.e_formNot')} />
         <div data-tf-yerlesim="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-24)', alignItems: 'flex-start' }}>
@@ -142,6 +219,7 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
                 yolSimgeleri={yolSimgeleri}
                 metin={metin}
                 git={sayfayaGit}
+                satis={kip === 'satis'}
               />
             </Card>
             <Card dolgu="var(--space-block)">

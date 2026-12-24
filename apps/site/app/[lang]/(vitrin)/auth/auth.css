@@ -1,0 +1,539 @@
+/* Giriş, kayıt ve şifre yenileme ekranları (STS-57; şartname GS-2..GS-15, GS-39). Prototip giris-kalip.css ve hesap-kalip.css; site içi kural (data-site-ici).
+   Ölçü: yazı en az 13 px, basma alanı 44 px (var(--hedef-min)). Devre dışı düğme opaklıkla değil zemin ve yazı rengiyle anlatılır (K22, GB-11).
+   Odak: düğme, bağlantı ve alanda görünür (GS-37 tabanı; `:focus-visible`). */
+.vh-auth {
+  font-family: var(--font-sans);
+  font-size: var(--size-body, 15px);
+  line-height: 1.35;
+  color: hsl(var(--text-body));
+  width: 100%;
+  box-sizing: border-box;
+  /* STS-64 (kabul 23 Aralık, prototip Giris.dc.html: konum şeridi kabukta, içerik kabından önce): sayfa kabı kabuk başlığıyla aynı yan dolguda
+     (`max(--space-page, (100% - --icerik-max) / 2)`, telefonda 16; anasayfa-bolumleri.tsx ile aynı yapı). Konum şeridi bu kabın içinde ama 1100'lük
+     gövdenin DIŞINDA durur: 1366'da şerit x40 (önce x126), telefonda gövde x17 (16 dolgu + 1 çerçeve; önce x1). Üst dolgu yok: şerit y157 (önce 165). */
+  padding-block: 0 var(--bosluk-48);
+  padding-inline: max(var(--space-page), calc((100% - var(--icerik-max)) / 2));
+  /* Ölçüler prototip kabulünden (3f1517bbb, 1366): kabuk 1100×489 (487 + 2 çerçeve), boş girişte kart 310 yüksek ve ortalı (üstten 88,5).
+     Kabuk yüksekliği sabit: adım sayısı (giriş 2, şifre 3) ya da içerik değişince çerçeve oynamaz. */
+  --auth-cerceve-yuk: 487px;
+  --auth-kart-bos-yuk: 310px;
+  --auth-kart-ust: calc((var(--auth-cerceve-yuk) - var(--auth-kart-bos-yuk)) / 2);
+  /* Kayıt kartındaki "Giriş yap · Kayıt ol" bölmeli seçici: prototip her düğme 193×36 (1366), 166×36 (375; kart 344, dolgu ve aralık 4). */
+  --auth-secici-gen: 193px;
+  --auth-secici-yuk: 36px;
+}
+
+.vh-auth .auth-govde {
+  width: 100%;
+  max-width: 1100px;
+  margin: var(--bosluk-28) auto 0;
+}
+
+.vh-auth *,
+.vh-auth *::before,
+.vh-auth *::after {
+  box-sizing: border-box;
+}
+
+.vh-auth .auth-cerceve {
+  display: grid;
+  grid-template-columns: 420px minmax(0, 1fr);
+  border: 1px solid hsl(var(--border-hairline));
+  border-radius: var(--radius-kart, 8px);
+  overflow: hidden;
+  background: hsl(var(--surface-card));
+}
+
+.vh-auth .auth-marka {
+  min-height: var(--auth-cerceve-yuk);
+  background-color: hsl(var(--primary-navy));
+  color: hsl(var(--text-on-dark));
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.vh-auth .auth-marka-ust {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vh-auth .auth-marka-logo {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+.vh-auth .auth-marka-logo img {
+  display: block;
+  height: 36px;
+  width: auto;
+  max-width: 220px;
+}
+
+.vh-auth .auth-marka-alt {
+  font-size: 13px;
+  color: hsl(var(--text-on-dark) / 0.82);
+}
+
+.vh-auth .auth-adimlar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vh-auth .auth-adim {
+  background-color: hsl(var(--text-on-dark) / 0.09);
+  border: 1px solid hsl(var(--text-on-dark) / 0.18);
+  border-radius: 6px;
+  padding: 9px 11px;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+}
+
+.vh-auth .auth-adim[data-aktif='1'] {
+  background-color: hsl(var(--text-on-dark) / 0.16);
+  border-color: hsl(var(--text-on-dark) / 0.4);
+}
+
+.vh-auth .auth-adim-no {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background-color: hsl(var(--action-terracotta-deep));
+  color: hsl(var(--text-on-dark));
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vh-auth .auth-adim-baslik {
+  font-size: 13px;
+  font-weight: 700;
+  color: hsl(var(--text-on-dark));
+}
+
+.vh-auth .auth-adim-aciklama {
+  font-size: 13px;
+  color: hsl(var(--text-on-dark) / 0.86);
+}
+
+.vh-auth .auth-marka-dip {
+  font-size: 13px;
+  color: hsl(var(--text-on-dark) / 0.8);
+  border-top: 1px solid hsl(var(--text-on-dark) / 0.16);
+  padding-top: 10px;
+}
+
+.vh-auth .auth-alan {
+  min-height: var(--auth-cerceve-yuk);
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* STS-64 (OPS kararı 23 Aralık): hata kutusu gelince kart yeniden ortalanıp kaymaz. Kart üstten SABİT durur: boş giriş kartı (310) prototipteki gibi
+   ortada başlar (`--auth-kart-ust`), hata kutusu (~38) kartı yalnız aşağı uzatır; kart, kabuk ve sol sütun yerinde kalır (prototipte form 308→347
+   iken kart yeniden ortalanıyordu; sitede 252→290 ile yukarı kayıyordu). Telefonda zaten üstten başlar (aşağıdaki sorgu). */
+@media (min-width: 861px) {
+  .vh-auth .auth-cerceve .auth-alan {
+    align-items: flex-start;
+    padding-top: var(--auth-kart-ust);
+  }
+}
+
+.vh-auth .auth-alan-tek {
+  min-height: 0;
+  align-items: flex-start;
+}
+
+.vh-auth .auth-kart {
+  width: 100%;
+  max-width: 440px;
+  background-color: hsl(var(--surface-card));
+  border: 1px solid hsl(var(--border-hairline));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.vh-auth .auth-form {
+  padding: 12px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.vh-auth .auth-google {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.vh-auth .auth-baslik-hat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.vh-auth .auth-baslik {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: hsl(var(--text-strong));
+}
+
+.vh-auth .auth-hap {
+  font-size: 13px;
+  font-weight: 700;
+  color: hsl(var(--primary-navy));
+  background-color: hsl(var(--surface-inset));
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.vh-auth .auth-alan-grup {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vh-auth .auth-etiket {
+  font-size: 13px;
+  font-weight: 700;
+  color: hsl(var(--text-body));
+}
+
+.vh-auth .auth-girdi {
+  width: 100%;
+  min-height: var(--hedef-min, 44px);
+  padding: 0 9px;
+  border: 1px solid hsl(var(--border-control));
+  border-radius: 5px;
+  background-color: hsl(var(--surface-subtle));
+  color: hsl(var(--text-strong));
+  font-family: inherit;
+  font-size: max(13px, 1em);
+}
+
+.vh-auth .auth-girdi:focus {
+  outline: 2px solid hsl(var(--primary-navy));
+  outline-offset: -1px;
+  background-color: hsl(var(--surface-card));
+}
+
+.vh-auth .auth-girdi[aria-invalid='true'] {
+  border-color: hsl(var(--status-danger));
+}
+
+.vh-auth .auth-dugme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--hedef-min, 44px);
+  border: 1px solid hsl(var(--action-terracotta-deep));
+  border-radius: 5px;
+  background-color: hsl(var(--action-terracotta-deep));
+  color: hsl(var(--text-on-dark));
+  font-family: inherit;
+  font-size: max(13px, 1em);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.vh-auth .auth-dugme-sade {
+  background-color: hsl(var(--surface-card));
+  border-color: hsl(var(--border-control));
+  color: hsl(var(--text-strong));
+}
+
+.vh-auth .auth-dugme:disabled {
+  background-color: hsl(var(--surface-inset));
+  border-color: hsl(var(--border-hairline));
+  color: hsl(var(--text-muted));
+  cursor: not-allowed;
+}
+
+.vh-auth .auth-dugme:focus-visible,
+.vh-auth .auth-baglanti:focus-visible,
+.vh-auth .auth-secici a:focus-visible {
+  outline: 2px solid hsl(var(--primary-navy));
+  outline-offset: 2px;
+}
+
+.vh-auth .auth-alt-baglantilar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 7px;
+  border-top: 1px solid hsl(var(--border-row));
+  font-size: 13px;
+}
+
+.vh-auth .auth-baglanti {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hedef-min, 44px);
+  color: hsl(var(--primary-navy));
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.vh-auth .auth-hata {
+  border: 1px solid hsl(var(--status-danger) / 0.45);
+  background-color: hsl(var(--status-danger) / 0.08);
+  color: hsl(var(--status-danger));
+  border-radius: 4px;
+  padding: 5px 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vh-auth .auth-not {
+  font-size: 13px;
+  color: hsl(var(--text-muted));
+}
+
+.vh-auth .auth-kural-liste {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+
+.vh-auth .auth-kural-liste li[data-kural='eksik'] {
+  color: hsl(var(--status-danger));
+  font-weight: 700;
+}
+
+.vh-auth .auth-ayrac {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: hsl(var(--text-body));
+}
+
+.vh-auth .auth-ayrac::before,
+.vh-auth .auth-ayrac::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: hsl(var(--border-row));
+}
+
+/* Başlık, Google bloğu ve alan formu aynı kartta alt alta (GS-42: Google başlıktan SONRA); form kendi içinde dolgusuz. */
+.vh-auth .auth-ic-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* GS-41: "Giriş yap · Kayıt ol" bölmeli seçici (DS Segmented 'kip' görünümü: gömme zemin, seçili beyaz kart), adresler arası bağlantı. */
+/* STS-64: ölçü prototipe (193×36, kabul 23 Aralık). Görünür yükseklik 36; basma alanı 44 kalır (`::after` ile dikey genişler, 2.5.8). */
+/* STS-66: genişlik bölmenin TOPLAMI değil her DÜĞMENİN ölçüsüdür: iki sütun en çok 193, kart dar olunca (375: 344) 166'ya kadar daralır; dolgu ve aralık 4
+   (prototip x481 ve x678: 193 + 4). Kap yüksekliği 36 + 2×4 = 44. */
+.vh-auth .auth-secici {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, var(--auth-secici-gen)));
+  gap: 4px;
+  padding: 4px;
+  width: 100%;
+  align-self: flex-start;
+  border-radius: var(--radius-dugme, 8px);
+  background-color: hsl(var(--surface-inset));
+}
+
+.vh-auth .auth-secici-oge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--auth-secici-yuk);
+  border-radius: var(--radius-dugme, 8px);
+  color: hsl(var(--text-body));
+  font-size: var(--size-body-small);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.vh-auth .auth-secici-oge[data-secili='1'] {
+  background-color: hsl(var(--surface-card));
+  color: hsl(var(--text-strong));
+  font-weight: 700;
+}
+
+.vh-auth .auth-secici a.auth-secici-oge::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+/* Kayıt kartı: "Hesap isteğe bağlıdır; …" cümlesi (GS-40, prototip `hs.kayit-ac`). */
+.vh-auth .auth-ac {
+  margin: 0;
+  font-size: var(--size-body-small);
+  line-height: 1.5;
+  color: hsl(var(--text-body));
+}
+
+/* KVKK onay kutusu (GS-47, STS-64): etiket kutuyu sarar, tüm satır basma alanıdır. */
+.vh-auth .auth-onay {
+  display: flex;
+  align-items: center;
+  gap: var(--bosluk-10);
+  min-height: var(--hedef-min, 44px);
+  font-size: var(--size-body-small);
+  line-height: 1.4;
+  color: hsl(var(--text-body));
+  cursor: pointer;
+}
+
+.vh-auth .auth-onay-kutu {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: hsl(var(--primary-navy));
+}
+
+.vh-auth .auth-onay-kutu[aria-invalid='true'] {
+  outline: 2px solid hsl(var(--status-danger));
+  outline-offset: 2px;
+}
+
+.vh-auth .auth-onay-kutu:focus-visible,
+.vh-auth .auth-onay-baglanti:focus-visible {
+  outline: 2px solid hsl(var(--primary-navy));
+  outline-offset: 2px;
+}
+
+.vh-auth .auth-onay-baglanti {
+  color: hsl(var(--primary-navy));
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Şifre kural listesi (GS-57, STS-64): ilk görünümü bozmaz. Kapalıyken çizilmez (düzene girmez); alan odaktayken (betiksiz de) ya da yazılırken
+   (`data-acik="1"`, ekran işaretler) ve sunucu kural hatasında açılır. Açılış kullanıcı eylemiyle olur (CLS sayılmaz). */
+.vh-auth .auth-kural[data-acik='0'] {
+  display: none;
+}
+
+.vh-auth .auth-alan-grup:focus-within + .auth-kural[data-acik='0'] {
+  display: block;
+}
+
+/* Kayıt kartı alt bağlantısı: ortalı (prototip: flex ortalı, --bosluk-4 / --bosluk-20 boşluk). */
+.vh-auth .auth-alt-orta {
+  justify-content: center;
+  gap: var(--bosluk-4) var(--bosluk-20);
+  padding-top: var(--bosluk-4);
+}
+
+/* GS-39: kayıt kartı iç boşluğu --bosluk-16. Kart iç dolgusu 20: prototipte kabul ölçümü alanlar ve düğme 398 geniş (440 - 2 çerçeve - 2×20; önce 28 dolgu, 382). */
+.vh-auth [data-tek='1'] .auth-form {
+  padding: 20px;
+  gap: var(--bosluk-16);
+}
+
+/* STS-66: kayıt başlığı prototipte 398×26 ve segmentin üstünde 12 px daha aşağı (y258; önce 58×22, y246). Başlık satırın tamamını kaplar. */
+.vh-auth [data-tek='1'] .auth-baslik-hat {
+  padding-top: var(--bosluk-12);
+}
+
+.vh-auth [data-tek='1'] .auth-baslik {
+  flex: 1;
+  /* STS-66 (2. tur, ölçüm 23 Aralık): prototip harfi 1366'da 24 px / 800, kutu 26 yüksek kalır; telefonda 18 px, kutu 20. */
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 26px;
+}
+
+/* "Hesap aç" düğmesi 398×48 (prototip kabul ölçümü; giriş düğmesi 44 kalır). */
+.vh-auth [data-tek='1'] .auth-dugme-ana {
+  min-height: var(--bosluk-48);
+}
+
+.vh-auth [data-tek='1'] .auth-ic-form,
+.vh-auth [data-tek='1'] .auth-google {
+  gap: var(--bosluk-16);
+}
+
+@media (max-width: 767px) {
+  .vh-auth {
+    padding-inline: var(--bosluk-16);
+  }
+}
+
+@media (max-width: 860px) {
+  /* Telefon: prototipte içerik kabı üstte --kapak-ust (10) dolgu taşır; panel y107 (önce 97). */
+  .vh-auth {
+    padding-top: calc(var(--bosluk-12) + var(--bosluk-10));
+    padding-bottom: var(--bosluk-24);
+  }
+
+  .vh-auth .auth-govde {
+    margin-top: 0;
+  }
+
+  .vh-auth .auth-cerceve {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vh-auth .auth-marka {
+    min-height: 0;
+    padding: 16px;
+  }
+
+  .vh-auth .auth-adimlar,
+  .vh-auth .auth-marka-dip {
+    display: none;
+  }
+
+  .vh-auth .auth-alan {
+    min-height: 0;
+    align-items: flex-start;
+    padding: 16px;
+  }
+
+  /* STS-66 (kabul 23 Aralık, kayıt 375): prototipte kayıt kartı kabuğa tam (x16) ve alanlar 344, düğme 344×44; sitede alan 270 (alan dolgusu 16 + kart
+     çerçevesi + form dolgusu 20 fazladan). Tek kartlı kabukta kap, çerçeve ve form dolgusu telefonda kalkar; kart çerçevesiz, düğme 44. */
+  .vh-auth .auth-alan-tek {
+    padding: 0;
+  }
+
+  .vh-auth [data-tek='1'] .auth-kart {
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+  }
+
+  .vh-auth [data-tek='1'] .auth-form {
+    padding: 0;
+  }
+
+  .vh-auth [data-tek='1'] .auth-dugme-ana {
+    min-height: var(--hedef-min, 44px);
+  }
+
+  .vh-auth [data-tek='1'] .auth-baslik {
+    font-size: 18px;
+    line-height: 20px;
+  }
+}

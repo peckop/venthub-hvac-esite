@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
-import { seriModelFotosu, seriModelSirala, seriOzeti, seriSayfasi, seriSuzgecleri, kategoriYolu, SERI_BELIRTILMEMIS, type SeriYukleyicileri } from './seri-sayfasi'
+import type { AileIcerik } from './aile-icerik'
+import { seriModelFotosu, seriModelSirala, seriOzeti, seriSayfasi, seriSesGruplari, seriSesModelleri, seriSuzgecleri, kategoriYolu, SERI_BELIRTILMEMIS, type SeriYukleyicileri } from './seri-sayfasi'
 
 /**
  * Seri sayfası içeriği (TSR-150 SR): sahte olan yalnız DB satırları; adres çözümü (rota tablosu), ad biçimi ve sayım GERÇEKTİR. Beklenen
@@ -12,7 +13,7 @@ const ETIKET = { cap: 'Kanal çapı (mm)', koruma: 'Koruma sınıfı', hiz: (n: 
 
 const AILE: KatalogAile = {
   id: 'a-lq', marka_id: 'm-v', kategori_id: 'k-kanal', ust_aile_id: 'u-lineo', kod: 'vortice-lineo-quiet', seri_kodu: 'LINEO',
-  ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', ad_en: 'Vortice Lineo Quiet Inline Duct Fans', kisa_ad_tr: null, kisa_ad_en: null,
+  ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', ad_en: 'Vortice Lineo Quiet Inline Duct Fans', kisa_ad_tr: null, kisa_ad_en: null, olcu_cizimi: null, seri_kaydi: null,
   slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: 'vortice-lineo-quiet-inline-duct-fans',
   aciklama_tr: 'Ses emici kaplaması dış gövdeye tam entegre edilmiş fan.', aciklama_en: 'Ultra-quiet mixed-flow fan.', kapak_gorsel_yol: 'https://medya.venthub.com.tr/urun/kapak.webp', sira: 1,
 }
@@ -115,7 +116,7 @@ describe('seriSayfasi', () => {
   it('teklif listesi için iki dilin adı ve adresi taşınır; adı bu dilde boş model listeye girmez', async () => {
     const tr = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     const ilk = tr?.modeller.find((m) => m.sku === 'VRT-17160')
-    expect(ilk?.adlar).toEqual({ tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet' })
+    expect(ilk?.adlar).toEqual({ tr: 'Vortice Lineo 100 Quiet', en: 'Vortice Lineo 100 Quiet' })
     expect(ilk?.adresler.tr).toBe('/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160')
     expect(ilk?.href).toBe(ilk?.adresler.tr)
     const en = await seriSayfasi(AILE.slug_en ?? '', '/en/products/vortice-lineo-quiet-inline-duct-fans', 'en', yukleyiciler(), ETIKET)
@@ -128,7 +129,7 @@ describe('seriSayfasi', () => {
     expect(v?.kategoriler.map((k) => k.ad)).toEqual(['Ticari ve Endüstriyel Fanlar', 'Kanal Tipi Fanlar'])
     expect(v?.kategoriler[1]?.href).toBe('/tr/urunler/kanal-tipi-fanlar')
     expect(v?.ustAile).toEqual({ ad: 'Lineo', href: '/tr/urunler/vortice-lineo-serisi' })
-    expect(v?.ailedekiler.map((s) => s.slug)).toEqual(['vortice-lineo-kanal-fanlari', 'vortice-lineo-es-kanal-tipi-fanlar'])
+    expect(v?.ailedekiler.map((s) => s.slug)).toEqual(['vortice-lineo-es-kanal-tipi-fanlar', 'vortice-lineo-kanal-fanlari'])
     const yok = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ustAile: () => Promise.resolve(null) }), ETIKET)
     expect(yok?.ustAile).toBeNull()
     expect(yok?.ailedekiler).toEqual([])
@@ -152,12 +153,153 @@ describe('seriSayfasi', () => {
     expect(cagri).toEqual([])
   })
 
-  it('tür: kendisi hariç öteki seriler model sayısı çoktan aza; seri sayısı türdeki yayındaki seri sayısı', async () => {
+  it('URN-347 (SR kapak alt başlığı): iddia üst ailenin icerik.iddia {tr, en} metninden, dile göre; boş, boşluk, içerik null ya da üst aile içeriği yok: alan YOK (yer tutucu çizilmez)', async () => {
+    const icerik = (iddia: { tr: string; en: string } | null): AileIcerik => ({ iddia, kaynak: null, ozet: {}, sss: [], sesNot: null, katalogModu: null })
+    const al = async (dil: 'tr' | 'en', y: SeriYukleyicileri) => (await seriSayfasi(dil === 'tr' ? (AILE.slug_tr ?? '') : (AILE.slug_en ?? ''), ADRES, dil, y, ETIKET))?.iddia
+    const dolu = yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ tr: 'Sessiz çalışan, karma akışlı kanal fanı', en: 'Quiet, mixed-flow duct fan' })) })
+    expect(await al('tr', dolu)).toBe('Sessiz çalışan, karma akışlı kanal fanı')
+    expect(await al('en', dolu)).toBe('Quiet, mixed-flow duct fan')
+    expect(await al('tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ tr: '  ', en: '' })) }))).toBeUndefined()
+    expect(await al('tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik(null)) }))).toBeUndefined()
+    expect(await al('tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(null) }))).toBeUndefined()
+    expect(await al('tr', yukleyiciler())).toBeUndefined()
+  })
+
+  it('URN-324 (KV, Aile.dc.html 113): katalogSayfasiVar üst ailenin kataloğu varken true (seri eşlemesi olmasa da: Lineo ES); katalogSayfalari yalnız eşleme varken; kaynak yok ya da içerik null: false', async () => {
+    const icerik = (sayfa: Record<string, [number, number | null]> | null): AileIcerik => ({
+      iddia: null, kaynak: null, ozet: {}, sss: [], sesNot: null,
+      katalogModu: sayfa === null ? null : { katalog: 'lineo', baslik: { tr: 'Katalog', en: 'Catalogue' }, toplam: 17, sayfa, giris: null, tabloBaslik: null, tabloMetin: null, sutunlar: null, egriBaslik: null, egriMetin: null },
+    })
+    const oku = async (y: SeriYukleyicileri) => (await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', y, ETIKET))?.katalogSayfasiVar
+    expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, 6] })) }))).toBe(true)
+    // Eşlemesi olmayan seri (Lineo ES): düğme yine var, sayfa aralığı yok (ilk sayfa açılır, çip yok).
+    const eslemesiz = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-es': [7, 9] })) }), ETIKET)
+    expect(eslemesiz?.katalogSayfasiVar).toBe(true)
+    expect(eslemesiz?.katalogSayfalari).toBeUndefined()
+    const eslemeli = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, 6] })) }), ETIKET)
+    expect(eslemeli?.katalogSayfalari).toEqual({ tablo: 3, egri: 6, sonraki: null })
+    // Tek elemanlı eşleme (prototip 46/61 seri: [tablo]): çipler düşmez, eğri sayfası görüntüleyicide aranır; sonraki seri başlangıcı bloğu sınırlar.
+    const tek = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, null], 'vortice-lineo-es': [9, null], 'baska': [1, null] })) }), ETIKET)
+    expect(tek?.katalogSayfalari).toEqual({ tablo: 3, egri: null, sonraki: 9 })
+    expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik(null)) }))).toBe(false)
+    expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(null) }))).toBe(false)
+    expect(await oku(yukleyiciler())).toBe(false)
+    // Üst ailesi olmayan seride içerik okuması atılmaz.
+    const cagri: string[] = []
+    const y = yukleyiciler({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null }), ustAileIcerik: (id) => (cagri.push(id), Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, 6] }))) })
+    expect(await oku(y)).toBe(false)
+    expect(cagri).toEqual([])
+    // Eski beklenti (kod yok → false) kalktı: kod olmayan seride de aile kataloğu varsa düğme çizilir.
+  })
+
+  it('URN-354: üst ailesi olmayan tek seride katalog modu seri_kaydi.katalogModu\'ndan okunur (aynı biçim); bozuk ya da yoksa düğme yok; üst aile içeriği varsa o kazanır', async () => {
+    const mod = { katalog: 'ariett', baslik: { tr: 'Ariett · katalog', en: 'Ariett · catalogue' }, toplam: 9, sayfa: { [AILE.kod ?? 'x']: [58, 60] } }
+    const tek = (seriKaydi: KatalogAile['seri_kaydi']) => ({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null, seri_kaydi: seriKaydi }) })
+    const oku = (seriKaydi: KatalogAile['seri_kaydi'], ek: Partial<SeriYukleyicileri> = {}) => seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ...tek(seriKaydi), ...ek }), ETIKET)
+    const var1 = await oku({ katalogModu: mod })
+    expect(var1?.katalogSayfasiVar).toBe(true)
+    expect(var1?.katalogSayfalari).toEqual({ tablo: 58, egri: 60, sonraki: null })
+    expect(var1?.katalogBasligi).toBe('Ariett · katalog')
+    expect((await oku({ katalogModu: { baslik: { tr: 'x', en: '' }, toplam: 9 } }))?.katalogSayfasiVar).toBe(false)
+    expect((await oku({ katalogModu: 'bozuk' }))?.katalogSayfasiVar).toBe(false)
+    expect((await oku(null))?.katalogSayfasiVar).toBe(false)
+  })
+
+  it('URN-354: katalog adı yoksa yalnız üst aile kodu lineo iken lineo; başka üst ailede ya da tek seride düğme yok; yazılı ad kazanır', async () => {
+    const icerik = (katalog?: string): AileIcerik => ({
+      iddia: null, kaynak: null, ozet: {}, sss: [], sesNot: null,
+      katalogModu: { katalog: katalog ?? null, baslik: { tr: 'K', en: 'C' }, toplam: 9, sayfa: {}, giris: null, tabloBaslik: null, tabloMetin: null, sutunlar: null, egriBaslik: null, egriMetin: null },
+    })
+    const oku = (ek: Partial<SeriYukleyicileri>) => seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(ek), ETIKET)
+    const lineoda = await oku({ ustAileIcerik: () => Promise.resolve(icerik()) })
+    expect(lineoda?.katalogSayfasiVar).toBe(true)
+    expect(lineoda?.katalogDosyasi).toBe('lineo')
+    const baskaUst = await oku({ ustAile: () => Promise.resolve({ ...UST, kod: 'ca-md' }), ustAileIcerik: () => Promise.resolve(icerik()) })
+    expect(baskaUst?.katalogSayfasiVar).toBe(false)
+    expect(baskaUst?.katalogDosyasi).toBeUndefined()
+    const adli = await oku({ ustAile: () => Promise.resolve({ ...UST, kod: 'ca-md' }), ustAileIcerik: () => Promise.resolve(icerik('ca-md')) })
+    expect(adli?.katalogDosyasi).toBe('ca-md')
+    const tekAdsiz = await oku({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null, seri_kaydi: { katalogModu: { baslik: { tr: 'K', en: 'C' }, toplam: 9 } } }) })
+    expect(tekAdsiz?.katalogSayfasiVar).toBe(false)
+    const tekAdli = await oku({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null, seri_kaydi: { katalogModu: { katalog: 'ariett', baslik: { tr: 'K', en: 'C' }, toplam: 9 } } }) })
+    expect(tekAdli?.katalogDosyasi).toBe('ariett')
+  })
+
+  it('URN-346: ölçü tablosu yalnız yayındaki modellerin sütununu çizer (taslak SKU düşer, kalanın değeri kaymaz); hiç sütun kalmazsa ve çizim yoksa bölüm null', async () => {
+    const ham = { harf: ['A', 'B'], olcu: { 'VRT-16034': { A: 1, B: 2 }, 'VRT-17160': { A: 156, B: 160 }, 'VRT-17161': { A: 170, B: 175 } }, cizim: [] }
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }) }), ETIKET)
+    expect(v?.olcu?.modeller.map((m) => [m.kod, m.degerler])).toEqual([['VRT-17160', { A: 156, B: 160 }], ['VRT-17161', { A: 170, B: 175 }]])
+    const yalnizTaslak = { harf: ['A'], olcu: { 'VRT-16034': { A: 1 }, 'VRT-16044': { A: 2 } }, cizim: [] }
+    const bos = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: yalnizTaslak }) }), ETIKET)
+    expect(bos?.olcu).toBeNull()
+    const cizimli = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: { ...yalnizTaslak, cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }] } }) }), ETIKET)
+    expect(cizimli?.olcu?.modeller).toEqual([])
+    expect(cizimli?.olcu?.harf).toEqual([])
+    expect(cizimli?.olcu?.cizimler).toHaveLength(1)
+  })
+
+  it('URN-346: serinin dışındaki ama başka seride YAYINDA olan kardeş model sütunu kalır; taslak düşer; sorgu yalnız seri dışı SKU\'larla, tek istek', async () => {
+    const ham = { harf: ['A'], olcu: { 'VRT-16034': { A: 1 }, 'VRT-17160': { A: 156 }, 'VRT-65155': { A: 300 } }, cizim: [] }
+    const yayindakiSkular = vi.fn(async (skular: readonly string[]) => skular.filter((s) => s === 'VRT-65155'))
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }), yayindakiSkular }), ETIKET)
+    expect(v?.olcu?.modeller.map((m) => m.kod)).toEqual(['VRT-17160', 'VRT-65155'])
+    expect(yayindakiSkular).toHaveBeenCalledTimes(1)
+    expect(yayindakiSkular).toHaveBeenCalledWith(['VRT-16034', 'VRT-65155'])
+    const sadece = { harf: ['A'], olcu: { 'VRT-17160': { A: 156 } }, cizim: [] }
+    const yok = vi.fn(async () => [] as string[])
+    await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: sadece }), yayindakiSkular: yok }), ETIKET)
+    expect(yok).not.toHaveBeenCalled()
+  })
+
+  it('olcu_cizimi alanı ayrıştırılır; boş ya da bozuk alan olcu: null verir', async () => {
+    const ham = { harf: ['A'], olcu: { 'VRT-17160': { A: 156 } }, cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }] }
+    const dolu = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }) }), ETIKET)
+    expect(dolu?.olcu?.modeller.map((m) => m.kod)).toEqual(['VRT-17160'])
+    expect(dolu?.olcu?.cizimler).toHaveLength(1)
+    const bos = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(bos?.olcu).toBeNull()
+    const bozuk = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: 'x' }) }), ETIKET)
+    expect(bozuk?.olcu).toBeNull()
+  })
+
+  it('hangisi: başka serinin koduyla işaretli kart bu serinin sayfasında yok (prototip: ortak kayıttan yalnız bu serinin sürümleri)', async () => {
+    const ham = { hangisi: [{ ad: { tr: 'Bu seri', en: 'This' }, ne: { tr: 'a', en: 'a' } }, { ad: { tr: 'Öteki seri', en: 'Other' }, ne: { tr: 'b', en: 'b' }, seri: 'baska-seri-kodu' }, { ad: { tr: 'Aynı seri', en: 'Same' }, ne: { tr: 'c', en: 'c' }, seri: AILE.kod }] }
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, seri_kaydi: ham }) }), ETIKET)
+    expect(v?.kayit?.hangisi.map((h) => h.ad)).toEqual(['Bu seri', 'Aynı seri'])
+  })
+
+  it('seri_kaydi ayrıştırılır; boş alan kayit: null verir', async () => {
+    const ham = { bloklar: [{ baslik: { tr: 'Ses', en: 'Sound' }, ogeler: [{ b: { tr: 'a', en: 'a' }, t: { tr: 'b', en: 'b' } }] }] }
+    const dolu = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, seri_kaydi: ham }) }), ETIKET)
+    expect(dolu?.kayit?.bloklar.map((b) => b.baslik)).toEqual(['Ses'])
+    const bos = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(bos?.kayit).toBeNull()
+  })
+
+  it('SR-101 (geçici sabit eşleme): Quadro Evo sayfasında kasa serisinin ürünleri markasız adla, bağlantıyla gelir; eşleme yoksa boş', async () => {
+    const quadro = { ...AILE, kod: 'vortice-vort-quadro-evo' }
+    const kasa = { ...ES, id: 'a-kasa', kod: 'avens-qe-b-kasa', ad_tr: 'Avens QE B Kasa Serisi', ad_en: 'Avens QE B Housing Series', marka_id: 'm-v' }
+    const kasaModelleri = [model('VRT-17160', 'Vortice Lineo 100 Quiet', {})]
+    const y = yukleyiciler({
+      aile: () => Promise.resolve(quadro),
+      seriler: () => Promise.resolve([...SERILER, { ...kasa, model_sayisi: 1 }]),
+      aileModelleri: (id) => Promise.resolve(id === 'a-kasa' ? kasaModelleri : MODELLER),
+    })
+    const v = await seriSayfasi(quadro.slug_tr ?? '', ADRES, 'tr', y, ETIKET)
+    expect(v?.kasalar).toHaveLength(1)
+    expect(v?.kasalar[0]).toMatchObject({ id: 'kasalar', baslik: 'Kasalar ve Valf Grupları', alt: 'Avens QE B Kasa Serisi' })
+    expect(v?.kasalar[0]?.urunler.map((u) => [u.slug, u.ad])).toEqual([['VRT-17160', 'Lineo 100 Quiet']])
+    expect(v?.kasalar[0]?.urunler[0]?.href).toContain('17160')
+    const diger = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(diger?.kasalar).toEqual([])
+  })
+
+  it('tür: kendisi hariç öteki seriler katalog (aile) sırasında, model sayısına göre dizilmez (SR-92); seri sayısı türdeki yayındaki seri sayısı', async () => {
     const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     expect(v?.tur?.ad).toBe('Kanal Tipi Fanlar')
     expect(v?.tur?.href).toBe('/tr/urunler/kanal-tipi-fanlar')
     expect(v?.tur?.seriSayisi).toBe(3)
-    expect(v?.tur?.otekiler.map((s) => [s.slug, s.modelSayisi])).toEqual([['vortice-lineo-kanal-fanlari', 8], ['vortice-lineo-es-kanal-tipi-fanlar', 5]])
+    expect(v?.tur?.otekiler.map((s) => [s.slug, s.modelSayisi])).toEqual([['vortice-lineo-es-kanal-tipi-fanlar', 5], ['vortice-lineo-kanal-fanlari', 8]])
   })
 
   it('marka logosu ve kapak fotoğrafı; SKU adlı seri fotoğrafı modelin satır görseli olur, yoksa seri kapağı ("Seri görseli")', async () => {
@@ -180,6 +322,14 @@ describe('seriSayfasi', () => {
     expect(yok?.kisaAd).toBeUndefined()
     const ayni = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, kisa_ad_tr: AILE.ad_tr }) }), ETIKET)
     expect(ayni?.kisaAd).toBeUndefined()
+  })
+
+  it('kısa ad yedeği (URN-245): kisa_ad_* boşken seri_kaydi.kisaAd okunur; kolon doluysa kolon kazanır', async () => {
+    const kayitta = { ...AILE, seri_kaydi: { kisaAd: { tr: 'Lineo Quiet', en: 'Lineo Quiet EN' } } }
+    const yedek = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve(kayitta) }), ETIKET)
+    expect(yedek?.kisaAd).toBe('Lineo Quiet')
+    const kolon = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...kayitta, kisa_ad_tr: 'Quiet' }) }), ETIKET)
+    expect(kolon?.kisaAd).toBe('Quiet')
   })
 
   it('kapak fotoğrafı yedeği (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendisi, serinin yedeği değil); kapak varsa o', async () => {
@@ -223,7 +373,7 @@ describe('seriSayfasi', () => {
     const bos = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     expect(bos?.ses).toEqual([])
     expect(bos?.sesTablosuVar).toBe(false)
-    const kademe = (model: string, no: number, db: number | null) => ({ model_id: model, kademe_no: no, etiket_tr: null, etiket_en: null, ses_lp_dba: db })
+    const kademe = (model: string, no: number, db: number | null, mesafe: number | null = null) => ({ model_id: model, kademe_no: no, etiket_tr: null, etiket_en: null, ses_lp_dba: db, ses_lp_mesafe_m: mesafe })
     const dolu = await seriSayfasi(
       AILE.slug_tr ?? '',
       ADRES,
@@ -233,8 +383,8 @@ describe('seriSayfasi', () => {
     )
     // Satır sırası model sırasıdır (debi artan: 260 m³/h, 320 m³/h); kademe sırası kademe numarasıdır; boş (null) kademe satıra girmez.
     expect(dolu?.ses.map((m) => m.sku)).toEqual(['VRT-17160', 'VRT-17161'])
-    expect(dolu?.ses[1]?.hizlar).toEqual([{ ad: '1. hız', db: 21.7 }, { ad: '2. hız', db: 26.6 }, { ad: '3. hız', db: 34.7 }])
-    expect(dolu?.ses[0]?.hizlar).toEqual([{ ad: '1. hız', db: 22.8 }])
+    expect(dolu?.ses[1]?.hizlar).toEqual([{ ad: '1. hız', db: 21.7, mesafe: null }, { ad: '2. hız', db: 26.6, mesafe: null }, { ad: '3. hız', db: 34.7, mesafe: null }])
+    expect(dolu?.ses[0]?.hizlar).toEqual([{ ad: '1. hız', db: 22.8, mesafe: null }])
     expect(dolu?.sesTablosuVar).toBe(true)
     // Yalnız tek hız değeri olan seride tablo çizilmez (DS de kendini çizmez): yer tutucu kalır.
     const tek = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ seriSesKademeleri: () => Promise.resolve([kademe('id-VRT-17160', 1, 22.8)]) }), ETIKET)
@@ -389,5 +539,50 @@ describe('saf yardımcılar', () => {
     expect(seriModelFotosu('S-1', [], ['https://m/baska.webp'], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/baska.webp'], seriGorseli: true })
     expect(seriModelFotosu('S-1', [], [], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/kapak.webp'], seriGorseli: true })
     expect(seriModelFotosu('S-1', [], [], '  ')).toEqual({ gorseller: [], seriGorseli: false })
+  })
+})
+
+/**
+ * Seri ses tablosu ve ölçüm mesafesi (URN-341): mesafe kademe satırından okunur ve her mesafe AYRI tablodur (2 m ile 3 m aynı ölçekte, aynı sırada ve
+ * aynı "en sessizi" cümlesinde kıyaslanmaz). Dört senaryo: 2 m, 3 m, mesafe boş, karışık.
+ */
+describe('seri ses tablosu: ölçüm mesafesi (URN-341)', () => {
+  const model = (sku: string) => ({ sku, ad: sku, href: `/tr/urunler/${sku}`, gorseller: [] })
+  const kademe = (no: number, db: number | null, mesafe: number | null) => ({ kademe_no: no, etiket_tr: null, etiket_en: null, ses_lp_dba: db, ses_lp_mesafe_m: mesafe })
+  const hiz = (n: number) => `${n}. hız`
+  const kur = (kademeler: ReturnType<typeof kademe>[], sku = 'A') => seriSesModelleri([{ model: model(sku), kademeler }], 'tr', hiz)
+
+  it('mesafe kademe satırından okunur (2 m, 3 m); boş ya da geçersiz mesafe bilinmiyor (null) sayılır', () => {
+    expect(kur([kademe(1, 22.2, 2), kademe(2, 32.2, 2)])[0]?.hizlar).toEqual([{ ad: '1. hız', db: 22.2, mesafe: 2 }, { ad: '2. hız', db: 32.2, mesafe: 2 }])
+    expect(kur([kademe(1, 22.2, 3), kademe(2, 32.2, 3)])[0]?.hizlar.map((h) => h.mesafe)).toEqual([3, 3])
+    expect(kur([kademe(1, 22.2, null), kademe(2, 32.2, 0)])[0]?.hizlar.map((h) => h.mesafe)).toEqual([null, null])
+  })
+
+  it('tek mesafe → tek grup; mesafe boş → tek grup (mesafe null); tablo çizilmeyecek grup (hiçbir modelde ≥2 hız yok) düşer', () => {
+    expect(seriSesGruplari(kur([kademe(1, 22.2, 2), kademe(2, 32.2, 2)])).map((g) => g.mesafe)).toEqual([2])
+    expect(seriSesGruplari(kur([kademe(1, 22.2, 3), kademe(2, 32.2, 3)])).map((g) => g.mesafe)).toEqual([3])
+    expect(seriSesGruplari(kur([kademe(1, 22.2, null), kademe(2, 32.2, null)])).map((g) => g.mesafe)).toEqual([null])
+    expect(seriSesGruplari(kur([kademe(1, 22.2, 2)]))).toEqual([])
+  })
+
+  it('2 m ve 3 m modeller AYRI tablolara düşer (küçükten büyüğe, bilinmeyen sonda); hiçbir grupta iki mesafe birleşmez', () => {
+    const ses = [
+      ...kur([kademe(1, 30, 3), kademe(2, 40, 3)], 'UC'),
+      ...kur([kademe(1, 22.2, 2), kademe(2, 32.2, 2)], 'IKI'),
+      ...kur([kademe(1, 28, null), kademe(2, 35, null)], 'BOS'),
+    ]
+    const gruplar = seriSesGruplari(ses)
+    expect(gruplar.map((g) => [g.mesafe, g.modeller.map((m) => m.sku)])).toEqual([[2, ['IKI']], [3, ['UC']], [null, ['BOS']]])
+    for (const g of gruplar) expect(new Set(g.modeller.flatMap((m) => m.hizlar.map((h) => h.mesafe)))).toEqual(new Set([g.mesafe]))
+  })
+
+  it('karışık: bir modelin kademeleri iki mesafedeyse her grupta YALNIZ o mesafenin kademeleriyle görünür (girdi değişmez)', () => {
+    const ses = kur([kademe(1, 22.2, 2), kademe(2, 26, 2), kademe(3, 35, 3), kademe(4, 38, 3)])
+    const once = JSON.stringify(ses)
+    const gruplar = seriSesGruplari(ses)
+    expect(gruplar.map((g) => [g.mesafe, g.modeller[0]?.hizlar.map((h) => h.db)])).toEqual([[2, [22.2, 26]], [3, [35, 38]]])
+    expect(JSON.stringify(ses)).toBe(once)
+    // Bir mesafede tek kademe kalan model, o mesafede ≥2 hızlı başka model yoksa tablo çizmez.
+    expect(seriSesGruplari(kur([kademe(1, 22.2, 2), kademe(2, 26, 2), kademe(3, 35, 3)])).map((g) => g.mesafe)).toEqual([2])
   })
 })

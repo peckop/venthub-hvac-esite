@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogKategoriSayimi } from '@/lib/services/katalog/tipler'
+import type { KatalogKategoriSayimi, KatalogSayimSerisi } from '@/lib/services/katalog/tipler'
 import { menuGruplari } from './menu'
 
 /**
@@ -198,6 +198,150 @@ describe('menuGruplari', () => {
       expect(grup?.turler[0]).toMatchObject({ model: 203, foto: BANYO.gorsel_yol })
       const gorselsiz = kategori({ ...KONUT, cocuklar: [kategori({ ...BANYO, gorsel_yol: null })] })
       expect(menuGruplari([gorselsiz], [sayim('k-banyo', 203), sayim('k-banyo', 500, KAPAK)], 'tr')[0]?.turler[0]).not.toHaveProperty('foto')
+    })
+  })
+
+  describe('seri kademesi (URN-244: MegaMenuTur.seriler, yalnız 2+ serili türde)', () => {
+    const KAPAK_1 = 'https://medya.venthub.com.tr/seri/lineo-quiet.webp'
+    const KAPAK_2 = 'https://medya.venthub.com.tr/seri/lineo.webp'
+    const seri = (o: Partial<KatalogSayimSerisi>): KatalogSayimSerisi => ({
+      id: 'a-x', kod: 'x', ad_tr: 'Seri X', ad_en: 'Series X', kisa_ad_tr: null, kisa_ad_en: null, slug_tr: null, slug_en: null, kapak_gorsel_yol: null, model_sayisi: 1, ...o,
+    })
+    const QUIET = seri({
+      id: 'a-q', kod: 'lineo-quiet', ad_tr: 'Vortice Lineo Quiet', ad_en: 'Vortice Lineo Quiet', kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: 'Lineo Quiet EN',
+      slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: 'vortice-lineo-quiet-inline-duct-fans', kapak_gorsel_yol: KAPAK_1, model_sayisi: 6,
+    })
+    const LINEO = seri({
+      id: 'a-l', kod: 'lineo', ad_tr: 'Vortice Lineo', ad_en: 'Vortice Lineo Series', slug_tr: 'vortice-lineo-kanal-fanlari', slug_en: 'vortice-lineo-inline-duct-fans', kapak_gorsel_yol: KAPAK_2, model_sayisi: 4,
+    })
+    const sayimSeri = (kategori_id: string, seriler: KatalogSayimSerisi[]): KatalogKategoriSayimi => ({
+      kategori_id, model_sayisi: seriler.reduce((t, s) => t + s.model_sayisi, 0), kapak_gorsel_yol: null, seriler,
+    })
+    const banyoTuru = (seriler: KatalogSayimSerisi[], dil: 'tr' | 'en' = 'tr') => menuGruplari([KONUT], [sayimSeri('k-banyo', seriler)], dil)[0]?.turler[0]
+
+    it('2 ya da daha çok seri: ad (kısa ad), kod, model, adres ve kapak verilir; sıra servisin sırasıdır; marka alanı yoktur', () => {
+      const tur = banyoTuru([QUIET, LINEO])
+      expect(tur?.seriler).toEqual([
+        { id: 'lineo-quiet', ad: 'Lineo Quiet', model: 6, href: '/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari', foto: KAPAK_1 },
+        { id: 'lineo', ad: 'Vortice Lineo', model: 4, href: '/tr/urunler/vortice-lineo-kanal-fanlari', foto: KAPAK_2 },
+      ])
+      expect(banyoTuru([LINEO, QUIET])?.seriler?.map((s) => s.id)).toEqual(['lineo', 'lineo-quiet'])
+      for (const s of tur?.seriler ?? []) expect(s).not.toHaveProperty('marka')
+      // Tür sayısı ve öteki alanlar seri kademesinden etkilenmez.
+      expect(tur).toMatchObject({ id: 'bathroom-toilet-fans', model: 10, href: '/tr/urunler/banyo-fanlari' })
+    })
+
+    it('tek seri ya da hiç seri: seriler alanı YOKTUR (tür açılmaz, çıktı seri bilgisi olmayan sayımla aynıdır)', () => {
+      expect(banyoTuru([QUIET])).not.toHaveProperty('seriler')
+      expect(banyoTuru([])).toBeUndefined()
+      expect(menuGruplari([KONUT], [sayim('k-banyo', 10)], 'tr')[0]?.turler[0]).not.toHaveProperty('seriler')
+      const seriliyle = menuGruplari([KONUT], [sayimSeri('k-banyo', [QUIET])], 'tr')
+      const serisiz = menuGruplari([KONUT], [{ kategori_id: 'k-banyo', model_sayisi: 6, kapak_gorsel_yol: null }], 'tr')
+      expect(seriliyle).toEqual(serisiz)
+    })
+
+    it('modeli 0 (ya da sayı olmayan) seri elenir; geriye 2 seri kalmazsa alan verilmez', () => {
+      const sifir = seri({ id: 'a-0', kod: 'sifir', model_sayisi: 0 })
+      const bozuk = seri({ id: 'a-n', kod: 'bozuk', model_sayisi: Number.NaN })
+      // Kategori sayısı serilerden bağımsız verilir (NaN toplamı kategoriyi düşürürdü).
+      const sayimlar = (seriler: KatalogSayimSerisi[]): KatalogKategoriSayimi[] => [{ kategori_id: 'k-banyo', model_sayisi: 10, kapak_gorsel_yol: null, seriler }]
+      const tur = (seriler: KatalogSayimSerisi[]) => menuGruplari([KONUT], sayimlar(seriler), 'tr')[0]?.turler[0]
+      expect(tur([QUIET, sifir, LINEO, bozuk])?.seriler?.map((s) => s.id)).toEqual(['lineo-quiet', 'lineo'])
+      expect(tur([QUIET, sifir, bozuk])).not.toHaveProperty('seriler')
+    })
+
+    it('o dilde adı (kısa ad da, ad da) boş seri düşer; ödünç ad yok', () => {
+      const enAdsiz = seri({ id: 'a-e', kod: 'en-adsiz', ad_tr: 'Yalnız Türkçe', ad_en: ' ', kisa_ad_en: null, model_sayisi: 2 })
+      expect(banyoTuru([QUIET, LINEO, enAdsiz], 'tr')?.seriler?.map((s) => s.id)).toEqual(['lineo-quiet', 'lineo', 'en-adsiz'])
+      expect(banyoTuru([QUIET, LINEO, enAdsiz], 'en')?.seriler?.map((s) => s.id)).toEqual(['lineo-quiet', 'lineo'])
+    })
+
+    it('İngilizce: ad İngilizce kısa ad, yoksa İngilizce ad; adres İngilizce bölümde ve İngilizce slug ile kurulur', () => {
+      expect(banyoTuru([QUIET, LINEO], 'en')?.seriler).toEqual([
+        { id: 'lineo-quiet', ad: 'Lineo Quiet EN', model: 6, href: '/en/products/vortice-lineo-quiet-inline-duct-fans', foto: KAPAK_1 },
+        { id: 'lineo', ad: 'Vortice Lineo Series', model: 4, href: '/en/products/vortice-lineo-inline-duct-fans', foto: KAPAK_2 },
+      ])
+    })
+
+    it('adres rota tablosunda seri (aile) olarak çözülmüyorsa href yok; kapak https değilse foto yok; seri yine listelenir', () => {
+      const tablosuz = seri({ id: 'a-t', kod: 'tablosuz', slug_tr: 'olmayan-seri-xyz', kapak_gorsel_yol: 'http://medya.venthub.com.tr/k.webp', model_sayisi: 3 })
+      const kategoriSlug = seri({ id: 'a-k', kod: 'kategori-slug', slug_tr: 'banyo-fanlari', kapak_gorsel_yol: '  ', model_sayisi: 2 })
+      const [a, b] = banyoTuru([tablosuz, kategoriSlug])?.seriler ?? []
+      expect(a).toEqual({ id: 'tablosuz', ad: 'Seri X', model: 3 })
+      // Kategori adresi seri sayfası değildir: seri türüne çözülmediği için bağlantı verilmez.
+      expect(b).toEqual({ id: 'kategori-slug', ad: 'Seri X', model: 2 })
+    })
+
+    it('kod boşsa seri kimliği kimliğe düşer', () => {
+      expect(banyoTuru([seri({ id: 'a-1', kod: ' ' }), seri({ id: 'a-2', kod: 'iki' })])?.seriler?.map((s) => s.id)).toEqual(['a-1', 'iki'])
+    })
+
+    it('üçüncü kademe: türün serileri = kendi serileri, ardından torunların serileri (ağaç sırası); torun tek başına tek seri olsa da türde toplanır', () => {
+      const torun = kategori({ id: 'k-torun', ust_id: 'k-banyo', kademe: 3, kod: 'torun', ad_tr: 'Torun', ad_en: 'Grandchild' })
+      const banyo = kategori({ ...BANYO, cocuklar: [torun] })
+      const agac = [kategori({ ...KONUT, cocuklar: [banyo] })]
+      const turu = menuGruplari(agac, [sayimSeri('k-banyo', [QUIET]), sayimSeri('k-torun', [LINEO])], 'tr')[0]?.turler[0]
+      expect(turu?.seriler?.map((s) => s.id)).toEqual(['lineo-quiet', 'lineo'])
+      expect(turu?.model).toBe(10)
+      // Sayısı 0 olan torunun serisi (elle kurulmuş) türe karışmaz.
+      const sifirTorun = menuGruplari(agac, [sayimSeri('k-banyo', [QUIET, LINEO]), { kategori_id: 'k-torun', model_sayisi: 0, kapak_gorsel_yol: null, seriler: [seri({ kod: 'hayalet', model_sayisi: 5 })] }], 'tr')[0]?.turler[0]
+      expect(sifirTorun?.seriler?.map((s) => s.id)).toEqual(['lineo-quiet', 'lineo'])
+    })
+
+    it('hem kendi serisi hem alt kategorisi olan kökte: kendi serileri son türün serileridir, alt kategorinin serileri karışmaz', () => {
+      const kok = kategori({ ...KONUT, cocuklar: [BANYO] })
+      const grup = menuGruplari([kok], [sayimSeri('k-banyo', [QUIET, LINEO]), sayimSeri('k-konut', [seri({ id: 'a-k1', kod: 'k1' }), seri({ id: 'a-k2', kod: 'k2' })])], 'tr')[0]
+      expect(grup?.turler[0]?.seriler?.map((s) => s.id)).toEqual(['lineo-quiet', 'lineo'])
+      expect(grup?.turler[1]).toMatchObject({ id: 'konut' })
+      expect(grup?.turler[1]?.seriler?.map((s) => s.id)).toEqual(['k1', 'k2'])
+    })
+
+    it('alt kategorisi olmayan kök (grup-tür) kendi serilerini taşır; grup nesnesinde seriler yoktur', () => {
+      const [jet] = menuGruplari([JET], [sayimSeri('k-jet', [QUIET, LINEO])], 'tr')
+      expect(jet?.turler[0]?.seriler?.map((s) => s.id)).toEqual(['lineo-quiet', 'lineo'])
+      expect(jet).not.toHaveProperty('seriler')
+    })
+
+    it('girdi değişmez ve aynı girdi aynı çıktıyı verir', () => {
+      const sayimlar = [sayimSeri('k-banyo', [QUIET, LINEO])]
+      const once = JSON.stringify([KONUT, sayimlar])
+      const ilk = menuGruplari([KONUT], sayimlar, 'tr')
+      expect(JSON.stringify([KONUT, sayimlar])).toBe(once)
+      expect(menuGruplari([KONUT], sayimlar, 'tr')).toEqual(ilk)
+      // Çıktıdaki seri dizisi girdiyle paylaşılmaz: sonradan değişse girdiyi bozmaz.
+      ilk[0]?.turler[0]?.seriler?.pop()
+      expect(sayimlar[0]?.seriler).toHaveLength(2)
+    })
+  })
+
+  describe('kart görseli kuralı (URN-269): kendi görseli, yoksa ilk serinin kapağı; sıra sabit', () => {
+    const KAPAK_A = 'https://medya.venthub.com.tr/seri/a.webp'
+    const KAPAK_B = 'https://medya.venthub.com.tr/seri/b.webp'
+    const KATEGORI_FOTO = 'https://medya.venthub.com.tr/urun/kategori.webp'
+    const torunlu = (kategoriGorsel: string | null, banyoKapak: string | null, torun1Kapak: string | null, torun2Kapak: string | null) => {
+      const t1 = kategori({ id: 'k-t1', ust_id: 'k-banyo', kademe: 3, kod: 't1', ad_tr: 'T1', ad_en: 'T1' })
+      const t2 = kategori({ id: 'k-t2', ust_id: 'k-banyo', kademe: 3, kod: 't2', ad_tr: 'T2', ad_en: 'T2' })
+      const banyo = kategori({ ...BANYO, gorsel_yol: kategoriGorsel, cocuklar: [t1, t2] })
+      return menuGruplari([kategori({ ...KONUT, cocuklar: [banyo] })], [sayim('k-banyo', 1, banyoKapak), sayim('k-t1', 1, torun1Kapak), sayim('k-t2', 1, torun2Kapak)], 'tr')[0]?.turler[0]
+    }
+
+    it('sıra: kategori görseli, türün KENDİ serisinin kapağı, ağaç sırasındaki ilk torun serisinin kapağı', () => {
+      expect(torunlu(KATEGORI_FOTO, KAPAK_A, KAPAK_B, KAPAK_B)).toMatchObject({ foto: KATEGORI_FOTO })
+      expect(torunlu(null, KAPAK_A, KAPAK_B, KAPAK_B)).toMatchObject({ foto: KAPAK_A })
+      expect(torunlu(null, null, KAPAK_B, KAPAK_A)).toMatchObject({ foto: KAPAK_B })
+      expect(torunlu(null, null, null, KAPAK_A)).toMatchObject({ foto: KAPAK_A })
+      expect(torunlu(null, null, null, null)).not.toHaveProperty('foto')
+    })
+
+    it('geçersiz (https olmayan) aday atlanır: sıradaki geçerli aday kazanır', () => {
+      expect(torunlu('http://x.com/a.webp', 'seri/a.webp', null, KAPAK_B)).toMatchObject({ foto: KAPAK_B })
+      expect(torunlu('javascript:alert(1)', '  ', KAPAK_A, KAPAK_B)).toMatchObject({ foto: KAPAK_A })
+    })
+
+    it('kuralın son basamağı (ilk modelin görseli) menüde YOKTUR: seri kapağı da yoksa foto alanı yok (model görseline inilmez)', () => {
+      expect(menuGruplari([KONUT], [sayim('k-banyo', 5)], 'tr')[0]?.turler[0]).toMatchObject({ foto: BANYO.gorsel_yol })
+      const gorselsiz = kategori({ ...KONUT, cocuklar: [kategori({ ...BANYO, gorsel_yol: null })] })
+      expect(menuGruplari([gorselsiz], [sayim('k-banyo', 5)], 'tr')[0]?.turler[0]).not.toHaveProperty('foto')
     })
   })
 

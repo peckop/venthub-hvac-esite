@@ -35,7 +35,8 @@ export interface YanSutunGirdisi {
   bastanBasla: () => void
 }
 
-function ozetKur(o: BolumOrtak, yol: FormYolu | null, urunler: readonly QuotePanelUrun[]): SummaryCardOzet {
+/** Yan sütun özeti; "Talebiniz alındı" ekranı da aynı satırları kullanır (STS-54). */
+export function ozetKur(o: BolumOrtak, yol: FormYolu | null, urunler: readonly QuotePanelUrun[]): SummaryCardOzet {
   const { f, m } = o
   if (yol === 'b') {
     const sektorler = f.sektor.flatMap((id) => {

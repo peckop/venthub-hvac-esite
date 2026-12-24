@@ -7,6 +7,25 @@ const fan = { sku: 'VRT-1', adlar: { tr: 'Kanal Fanı', en: 'Duct Fan' }, foto: 
 beforeEach(() => window.localStorage.clear())
 
 describe('listeDeposu', () => {
+  it('storage dinleyicisi yalnız abone varken bağlıdır: kurulum bağlamaz, son abone ayrılınca hepsi bırakılır, tekrar kurulan depolar dinleyici biriktirmez', () => {
+    const ekle = vi.spyOn(window, 'addEventListener')
+    const kaldir = vi.spyOn(window, 'removeEventListener')
+    const sayi = (m: typeof ekle) => m.mock.calls.filter((c) => c[0] === 'storage').length
+    for (let i = 0; i < 5; i++) listeDeposu().ekle(fan)
+    expect(sayi(ekle)).toBe(0)
+    const depo = listeDeposu()
+    const a = depo.abone(() => undefined)
+    const b = depo.abone(() => undefined)
+    const baglanan = sayi(ekle)
+    expect(baglanan).toBeGreaterThan(0)
+    a()
+    expect(sayi(kaldir)).toBe(0)
+    b()
+    expect(sayi(kaldir)).toBe(baglanan)
+    ekle.mockRestore()
+    kaldir.mockRestore()
+  })
+
   it('ekler, aynı ürünü ikinci kez eklemek adedi artırır ve yeni depo örneği aynı listeyi okur', () => {
     const depo = listeDeposu()
     depo.ekle(fan)
@@ -93,6 +112,18 @@ describe('listeDeposu', () => {
     }
   })
 
+  it('fotoğraf yalnız site içi yol ya da https adresi olarak okunur (katalog görselleri https); başka şema, protokol-göreli adres ya da denetim karakteri atılır', () => {
+    const oku = (foto: unknown) => {
+      window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'VRT-1', adet: 1, foto }]))
+      return listeDeposu().al()[0]
+    }
+    expect(oku('/f.webp')?.foto).toBe('/f.webp')
+    expect(oku('https://medya.example/f.png')?.foto).toBe('https://medya.example/f.png')
+    for (const kotu of ['http://kotu.example/f.png', 'https://kotu.example/a\nb', '//kotu.example/f.png', '/\\kotu.example', 'javascript:alert(1)', 'data:image/svg+xml,x', '/a\nb', '', 42, null]) {
+      expect(oku(kotu)).not.toHaveProperty('foto')
+    }
+  })
+
   it('kart bir dilde ad ya da yol vermezse kayıtlı olan silinmez', () => {
     const depo = listeDeposu()
     depo.ekle({ ...fan, adresler: { tr: '/urun/fan', en: '/en/product/fan' } })
@@ -123,5 +154,183 @@ describe('listeDeposu', () => {
     depo.ekle(fan)
     depo.ekle(fan)
     expect(depo.adet('VRT-1')).toBe(2)
+  })
+})
+
+describe('listeDeposu — paylaşılan listeyi içe alma', () => {
+  it('olmayan kodu ekler (adı yok, kod görünür); olan kodun adedine ve adına dokunmaz', () => {
+    const depo = listeDeposu()
+    depo.ekle(fan)
+    depo.ekle(fan)
+    depo.iceAl([{ sku: 'VRT-1', adet: 9 }, { sku: 'VRT-2', adet: 3 }])
+    expect(depo.al()).toEqual([
+      { sku: 'VRT-1', adet: 2, ad_tr: 'Kanal Fanı', ad_en: 'Duct Fan', foto: '/f.webp' },
+      { sku: 'VRT-2', adet: 3, ad_tr: null, ad_en: null },
+    ])
+    expect(kalemAdi(depo.al()[1]!, 'tr')).toBe('VRT-2')
+  })
+
+  it('aynı adresi ikinci kez almak listeyi değiştirmez', () => {
+    const depo = listeDeposu()
+    depo.iceAl([{ sku: 'A', adet: 2 }])
+    depo.iceAl([{ sku: 'A', adet: 2 }])
+    expect(depo.al()).toHaveLength(1)
+  })
+})
+
+describe('listeDeposu — sonraya saklananlar', () => {
+  const dolu = () => {
+    const depo = listeDeposu()
+    depo.ekle(fan)
+    depo.ekle(fan)
+    depo.ekle({ sku: 'VRT-2', adlar: { tr: 'Aspiratör', en: 'Extractor' } })
+    return depo
+  }
+
+  it('saklanan satır listeden çıkar, adedi ve adıyla saklananlarda bekler', () => {
+    const depo = dolu()
+    depo.sakla('VRT-1')
+    expect(depo.al().map((k) => k.sku)).toEqual(['VRT-2'])
+    expect(depo.saklananlar()).toEqual([{ sku: 'VRT-1', adet: 2, ad_tr: 'Kanal Fanı', ad_en: 'Duct Fan', foto: '/f.webp' }])
+  })
+
+  it('birden çok kod saklanır; listede olmayan kod yok sayılır', () => {
+    const depo = dolu()
+    depo.sakla(['VRT-1', 'VRT-2', 'yok'])
+    expect(depo.al()).toEqual([])
+    expect(depo.saklananlar().map((k) => k.sku)).toEqual(['VRT-1', 'VRT-2'])
+    depo.sakla('yok')
+    expect(depo.saklananlar()).toHaveLength(2)
+  })
+
+  it('"Listeye al" satırı adediyle geri koyar; listede varsa adetler toplanır', () => {
+    const depo = dolu()
+    depo.sakla('VRT-1')
+    depo.saklaGeri('VRT-1')
+    expect(depo.saklananlar()).toEqual([])
+    expect(depo.adet('VRT-1')).toBe(2)
+    depo.sakla('VRT-1')
+    depo.ekle(fan)
+    depo.saklaGeri('VRT-1')
+    expect(depo.adet('VRT-1')).toBe(3)
+    depo.saklaGeri('yok')
+    expect(depo.saklananlar()).toEqual([])
+  })
+
+  it('"Saklananlardan sil" yalnız o satırı kaldırır; saklanan liste yenilemede kalır ve abone haber alır', () => {
+    const depo = dolu()
+    const dinleyen = vi.fn()
+    depo.abone(dinleyen)
+    depo.sakla(['VRT-1', 'VRT-2'])
+    expect(dinleyen).toHaveBeenCalled()
+    depo.saklaSil('VRT-1')
+    expect(listeDeposu().saklananlar().map((k) => k.sku)).toEqual(['VRT-2'])
+  })
+})
+
+describe('listeDeposu: proje klasörleri (TL-18/19, prototip vh-projeler / vh-proje-aktif / vh-liste:<id>)', () => {
+  it('varsayılan genel liste; yeni proje eklenince açılır ve kendi boş listesi vardır, genel liste dokunulmaz', () => {
+    const depo = listeDeposu()
+    depo.ekle(fan)
+    expect(depo.aktifProje()).toBe('')
+    const id = depo.projeEkle('  Okul projesi ')
+    expect(depo.projeler()).toEqual([{ id, ad: 'Okul projesi' }])
+    expect(depo.aktifProje()).toBe(id)
+    expect(depo.al()).toEqual([])
+    depo.ekle({ ...fan, sku: 'VRT-2' })
+    expect(depo.al().map((k) => k.sku)).toEqual(['VRT-2'])
+    expect(window.localStorage.getItem(`vh-liste:${id}`)).toContain('VRT-2')
+    depo.projeSec('')
+    expect(depo.al().map((k) => k.sku)).toEqual(['VRT-1'])
+    depo.projeSec(id)
+    expect(depo.al().map((k) => k.sku)).toEqual(['VRT-2'])
+  })
+
+  it('proje adı boşsa kimlik ad olur; bozuk ya da bilinmeyen kayıt genel listeye düşer (liste kaybolmaz)', () => {
+    const depo = listeDeposu()
+    const id = depo.projeEkle('   ')
+    expect(depo.projeler()[0]?.ad).toBe(id)
+    window.localStorage.setItem('vh-proje-aktif', 'silinmis')
+    expect(depo.aktifProje()).toBe('')
+    window.localStorage.setItem('vh-projeler', 'bozuk json')
+    expect(depo.projeler()).toEqual([])
+    window.localStorage.setItem('vh-projeler', JSON.stringify([{ id: 'a', ad: 'A' }, { id: '', ad: 'x' }, { ad: 'y' }, 7]))
+    expect(depo.projeler()).toEqual([{ id: 'a', ad: 'A' }])
+  })
+
+  it('proje değişince ve proje listesi yazılınca abone bildirilir (yeni hücre de ortak bildirime bağlı)', () => {
+    const depo = listeDeposu()
+    const dinleyen = vi.fn()
+    const kaldir = depo.abone(dinleyen)
+    const id = depo.projeEkle('Otel')
+    const sayi = dinleyen.mock.calls.length
+    expect(sayi).toBeGreaterThan(0)
+    depo.ekle(fan)
+    expect(dinleyen.mock.calls.length).toBeGreaterThan(sayi)
+    kaldir()
+    const son = dinleyen.mock.calls.length
+    depo.projeSec('')
+    expect(dinleyen.mock.calls.length).toBe(son)
+    expect(id).not.toBe('')
+  })
+
+  it('geçiş (URN-340): proje özelliğinden önce kaydedilmiş liste "Genel liste" olarak aynı anahtarda kalır; proje açılıp kapanınca kaybolmaz', () => {
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'ESKI-1', adet: 4, ad_tr: 'Eski Fan', ad_en: null }]))
+    const depo = listeDeposu()
+    expect(LISTE_ANAHTARI).toBe('vh-liste')
+    expect(depo.projeler()).toEqual([])
+    expect(depo.aktifProje()).toBe('')
+    expect(depo.al().map((k) => `${k.sku}:${k.adet}`)).toEqual(['ESKI-1:4'])
+    const id = depo.projeEkle('Okul')
+    expect(depo.al()).toEqual([])
+    expect(JSON.parse(window.localStorage.getItem(LISTE_ANAHTARI) ?? '[]')).toHaveLength(1)
+    depo.projeSec('')
+    expect(depo.al().map((k) => `${k.sku}:${k.adet}`)).toEqual(['ESKI-1:4'])
+    // Proje silinirse (kayıt gitti) açık kimlik genel listeye düşer; genel liste yerinde durur.
+    window.localStorage.setItem('vh-proje-aktif', id)
+    window.localStorage.removeItem('vh-projeler')
+    expect(depo.aktifProje()).toBe('')
+    expect(depo.al().map((k) => k.sku)).toEqual(['ESKI-1'])
+  })
+
+  it.each([
+    ['erişim hata atıyor', () => { throw new Error('SecurityError') }],
+    ['depo yok', () => null],
+    ['yazma kota hatası veriyor', () => ({ getItem: () => null, removeItem: () => {}, setItem: () => { throw new Error('QuotaExceededError') } })],
+  ])('depo kapalıyken (%s) proje işlemleri hata atmaz, çekmece tek listeyle çalışır', (_ad, depolama) => {
+    const depo = listeDeposu(depolama)
+    expect(() => {
+      expect(depo.projeler()).toEqual([])
+      expect(depo.aktifProje()).toBe('')
+      depo.ekle(fan)
+      depo.projeSec('yok')
+      depo.projeEkle('Otel')
+    }).not.toThrow()
+    // Kapalı depoda kayıt bellektedir: proje açılmış olabilir, ama okuma ve ekleme çalışır.
+    depo.ekle(fan)
+    expect(depo.adet('VRT-1')).toBeGreaterThan(0)
+  })
+
+  it('"Geri al" satırı SİLİNDİĞİ projeye döndürür; araya başka proje girse de açık projenin listesine yazmaz (sil ve temizle)', () => {
+    const depo = listeDeposu()
+    depo.ekle(fan)
+    depo.ekle({ ...fan, sku: 'VRT-2' })
+    depo.sil('VRT-1')
+    depo.temizle()
+    const okul = depo.projeEkle('Okul')
+    depo.ekle({ ...fan, sku: 'VRT-9' })
+    depo.geriKoy('VRT-1', 3)
+    depo.geriKoy('VRT-2', 1)
+    expect(depo.al().map((k) => k.sku)).toEqual(['VRT-9'])
+    expect(JSON.parse(window.localStorage.getItem(LISTE_ANAHTARI) ?? '[]').map((k: { sku: string; adet: number }) => `${k.sku}:${k.adet}`)).toEqual(['VRT-1:3', 'VRT-2:1'])
+    expect(JSON.parse(window.localStorage.getItem(`${LISTE_ANAHTARI}:${okul}`) ?? '[]')).toHaveLength(1)
+    // Aynı satır projede de silinip genel listede zaten yeniden eklenmişse yinelenen satır açılmaz.
+    depo.sil('VRT-9')
+    depo.projeSec('')
+    depo.geriKoy('VRT-1', 5)
+    expect(depo.al().filter((k) => k.sku === 'VRT-1')).toHaveLength(1)
+    depo.projeSec(okul)
+    depo.geriKoy('VRT-9', 2)
+    expect(depo.al().map((k) => `${k.sku}:${k.adet}`)).toEqual(['VRT-9:2'])
   })
 })

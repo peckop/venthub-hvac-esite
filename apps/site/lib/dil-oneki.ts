@@ -1,4 +1,6 @@
-import { type Dil, VARSAYILAN_DIL, dilMi } from './dil'
+import { type Dil, VARSAYILAN_DIL, dilMi, mobilVaryantParcasiMi } from './dil'
+import { sayfaBolumu } from './katalog/sayfa/bolum'
+import { kokParcasiBilinirMi, tabloKaydi } from './katalog/sayfa/tablo-kaydi'
 import { icYazimKarari } from './rota/ic-yazim'
 import { adresKalktiMi, yonlendirmeHedefi } from './yonlendirme'
 
@@ -21,6 +23,9 @@ import { adresKalktiMi, yonlendirmeHedefi } from './yonlendirme'
 
 /** Dilden bağımsız yollar: dil öneki ALMAZ (matcher bunları zaten dışlar; ikinci kat savunma, sağlık ucu bunlardan biri). */
 const MUAF_ILK_PARCALAR: ReadonlySet<string> = new Set(['api', '_next'])
+
+/** Dilden bağımsız auth kök rotaları (ALT-371): YALNIZ bu iki tam yol muaf; başka `/auth/*` yolu dil önekine gider. Matcher dışıdır, bu ikinci savunma. */
+const MUAF_TAM_YOLLAR: ReadonlySet<string> = new Set(['/auth/callback', '/auth/signout'])
 
 /** Harita hedefi için yasak karakterler: sorgu, parça, ters eğik çizgi, boşluk ve denetim karakterleri. */
 const YASAK_HEDEF_KARAKTERI = /[?#\\\u0000- ]/
@@ -98,6 +103,8 @@ export type DilOnekiKarari =
   | { tur: 'gone'; durum: 410 }
   /** Dil önekli yolda sondaki `/` (kök hariç): normalleştirilmiş yola tek sıçrama, kalıcı (sonuç yalnız yola bağlı). */
   | { tur: 'egik-cizgi'; durum: 308; hedefYol: string }
+  /** Rota tablosunda olmayan katalog adresi (`/tr/urunler/<rastgele>`, ALT-375): sayfa çizilmeden 404 (bilinmeyen adres ISR kaydı oluşturmasın). */
+  | { tur: 'tabloda-yok'; durum: 404 }
   /** İç klasör yolu dışarıdan istendi (`/en/hesap`, ALT-320): 404. */
   | { tur: 'ic-kapali'; durum: 404 }
   /** Dil öneksiz: tespit edilen dilin önekiyle tek sıçrama, geçici (hedef istek başlığına bağlı). */
@@ -122,7 +129,10 @@ export interface DilOnekiGirdisi extends DilSecGirdisi {
 export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
   const yol = yoluNormallestir(girdi.yol)
   const ilk = ilkParca(yol)
-  if (MUAF_ILK_PARCALAR.has(ilk)) return { tur: 'gec' }
+  if (MUAF_ILK_PARCALAR.has(ilk) || MUAF_TAM_YOLLAR.has(yol)) return { tur: 'gec' }
+
+  // ALT-375: telefon varyantı dil parçası (`/trm`, `/enm`) yalnız proxy'nin İÇ yeniden yazımıdır; dışarıdan istenirse 404 (tek sayfanın tek adresi, A9).
+  if (mobilVaryantParcasiMi(ilk)) return { tur: 'ic-kapali', durum: 404 }
 
   const eskiHedef = yonlendirmeHedefi(yol, girdi.harita)
   if (eskiHedef !== null && guvenliHedefMi(eskiHedef, yol)) {
@@ -134,8 +144,16 @@ export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
   // `skipTrailingSlashRedirect` açık (next.config.ts): `/tr/x/` artık 200 ikinci kopya olurdu; tek 308 ile kırpılır.
   if (dilMi(ilk)) {
     if (yol !== girdi.yol) return { tur: 'egik-cizgi', durum: 308, hedefYol: yol }
+    // ALT-375: `/<dil>/<ürünler|uygulama-alanları|markalar>/<ad>` adresi rota tablosunda yoksa sayfa DB'ye bakmadan 404 verirdi (`sayfaCoz`), ama 404 yanıtı ISR
+    // önbelleğine adres başına kalıcı kayıt girerdi (canlıda ölçüldü: MISS → HIT). Kararı proxy verir: sayfa çizilmez, kayıt oluşmaz. Gerçek (tablodaki) adres geçer.
+    // İç klasör adı dışarıdan istenirse (/en/hesap) önce bu 404 (düz yanıt); bilinmeyen-ad kararı ondan sonra gelir.
+    if (icYazimKarari(yol).tur === 'kapali') return { tur: 'ic-kapali', durum: 404 }
+    const parcalar = yol.split('/')
+    // /<dil>/<ad>: ilk parça rota tablosunda ve klasörlerde yoksa (/tr/rastgele) sayfa çizilmeden 404; aynı kayıt riski, aynı karar.
+    if (parcalar.length === 3 && !kokParcasiBilinirMi(ilk, parcalar[2] ?? '')) return { tur: 'tabloda-yok', durum: 404 }
+    if (parcalar.length === 4 && sayfaBolumu(ilk, parcalar[2] ?? '') !== null && tabloKaydi(ilk, parcalar[2] ?? '', parcalar[3] ?? '') === null) return { tur: 'tabloda-yok', durum: 404 }
     // Dış adres (`/en/account`) geçer; içeride klasöre yazmak `next.config` `rewrites()` işidir.
-    return icYazimKarari(yol).tur === 'kapali' ? { tur: 'ic-kapali', durum: 404 } : { tur: 'gec' }
+    return { tur: 'gec' }
   }
 
   const dil = dilSec(girdi)

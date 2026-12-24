@@ -73,6 +73,12 @@ export function tekilSonucu<T>(tablo: string, yanit: Yanit<T>): T | null {
 /** PostgreSQL `query_canceled`: anon rolünün `statement_timeout` (3 sn) ile iptal ettiği sorgu. */
 export const ZAMAN_ASIMI_KODU = '57014'
 
+/**
+ * PostgreSQL `in_failed_sql_transaction`: PostgREST havuzunda iptal edilmiş (57014) işlemde kalan bağlantı sonraki isteklere 25P02 verir (23 Aralık
+ * 17:11 TSİ olayı, ALT-381). Bağlantı havuzda yenilenince düzelir; yeniden deneme başka (sağlam) bir bağlantıya düşer.
+ */
+export const YARIM_ISLEM_KODU = '25P02'
+
 /** i. yeniden denemeden ÖNCE beklenecek süre (ms); artar. Dizinin uzunluğu en çok yeniden deneme sayısıdır. */
 export const YENIDEN_DENEME_BEKLEMELERI_MS = [250, 750] as const
 
@@ -82,13 +88,23 @@ export const EN_COK_YENIDEN_DENEME = YENIDEN_DENEME_BEKLEMELERI_MS.length
 /** Bekleme: test için enjekte edilebilir (üretimde gerçek zamanlayıcı). */
 export type Bekle = (ms: number) => Promise<void>
 
-const gercekBekle: Bekle = (ms) => new Promise((coz) => setTimeout(coz, ms))
+/**
+ * Bekleme süresine RASTGELE PAY (ALT-381): aynı anda zaman aşımına düşen çok sayıda istek aynı anda yeniden denerse (ve her denemede
+ * aynı anda yeniden yüklenirse) havuz bir kez daha dolar. Taban süre korunur (`ms` en az), üstüne en çok `RASTGELE_PAY_ORANI` kadar eklenir.
+ */
+export const RASTGELE_PAY_ORANI = 0.4
 
-/** Bu katmanın yeniden denediği hata kodları (KAPALI liste): yalnız statement timeout. */
-const GECICI_KODLAR: readonly string[] = [ZAMAN_ASIMI_KODU]
+export function rastgelePayliBekleme(ms: number, rastgele: () => number = Math.random): number {
+  return ms + Math.round(ms * RASTGELE_PAY_ORANI * rastgele())
+}
+
+const gercekBekle: Bekle = (ms) => new Promise((coz) => setTimeout(coz, rastgelePayliBekleme(ms)))
+
+/** Bu katmanın yeniden denediği hata kodları (KAPALI liste): statement timeout ve yarım işlemde kalmış bağlantı (25P02). */
+const GECICI_KODLAR: readonly string[] = [ZAMAN_ASIMI_KODU, YARIM_ISLEM_KODU]
 
 /**
- * Bu katmanda yeniden denenecek hata mı? Yalnız `57014` (statement timeout). Başka her hata geçici SAYILMAZ: `42501`, `PGRST116`,
+ * Bu katmanda yeniden denenecek hata mı? Yalnız `57014` (statement timeout) ve `25P02` (yarım işlemde kalmış havuz bağlantısı). Başka her hata geçici SAYILMAZ: `42501`, `PGRST116`,
  * kolon ya da RLS hatası kalıcıdır; PGRST000/001/002 (503) ve ağ hataları (`TypeError: fetch failed`) kütüphanenin kendi yeniden
  * denemesindedir (yukarıdaki NEDEN YALNIZ 57014 notu), burada tekrarlanmaz.
  */

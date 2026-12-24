@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import { YAYINDA, listeOku, secim, slugKolonu, tekilOku } from './sorgu'
-import { AILE_KOLONLARI, AILE_SAYIM_KOLONLARI, type KatalogAile, type KatalogKategoriSayimi } from './tipler'
+import { AILE_KOLONLARI, AILE_SAYIM_KOLONLARI, AILE_TUR_KOLONLARI, type KatalogAile, type KatalogKategoriSayimi, type KatalogSayimSerisi } from './tipler'
 
 /**
  * Sayım okumasının sayfa boyutu. PostgREST tek istekte en çok 1000 satır döndürür ve fazlasını SESSİZCE keser (hata vermez); 500, o
@@ -30,10 +30,29 @@ export async function aileGetir(supabase: SupabaseClient<Database>, slug: string
  */
 export async function kategoriSerileri(supabase: SupabaseClient<Database>, kategoriId: string): Promise<KatalogAile[]> {
   if (kategoriId === '') return []
-  return listeOku(
+  const seriler = await listeOku(
     'katalog_aile',
-    supabase.from('katalog_aile').select(secim(AILE_KOLONLARI)).eq('kategori_id', kategoriId).eq('durum', YAYINDA).order('sira').order('kod'),
+    supabase.from('katalog_aile').select(secim(AILE_TUR_KOLONLARI)).eq('kategori_id', kategoriId).eq('durum', YAYINDA).order('sira').order('kod'),
   )
+  return turSirasiylaDiz(seriler)
+}
+
+/**
+ * Tür (kategori) sayfasındaki seri sırası (KTL-225, URN-337): `tur_sira, sira, kod`, ama `tur_sira` 0 olan (sıra verilmemiş) seri sıra verilmişlerin
+ * SONUNA gelir (düz `ORDER BY tur_sira` 0'ı başa düşürürdü). Girdi veritabanından `sira, kod` sırasıyla gelir; dizme kararlıdır (eşit `tur_sira`
+ * anahtarlarında `sira, kod` korunur), yani kolon tümüyle 0 iken çıktı bugünkü `sira, kod` sırasıdır. Eksik değer (null/undefined) 0 sayılır.
+ */
+export function turSirasiylaDiz<T extends { tur_sira?: number | null }>(seriler: readonly T[]): T[] {
+  return [...seriler].sort((a, b) => {
+    const x = turAnahtari(a.tur_sira)
+    const y = turAnahtari(b.tur_sira)
+    return x === y ? 0 : x < y ? -1 : 1
+  })
+}
+
+/** Sıra anahtarı: 1, 2, 3… olduğu gibi; 0, boş ya da eksik değer sonsuz (sıra verilmemiş: verilmişlerin sonunda). */
+function turAnahtari(tur: number | null | undefined): number {
+  return tur === null || tur === undefined || tur === 0 ? Number.POSITIVE_INFINITY : tur
 }
 
 /**
@@ -56,16 +75,21 @@ export async function kategoriSerileri(supabase: SupabaseClient<Database>, kateg
  *
  * SERİ KAPAĞI (menü tür fotoğrafının yedeği, prototipteki `tur()` düşüşü: kategori görseli, yoksa serinin görseli): AYNI sorguda `kapak_gorsel_yol`
  * da gelir (yeni sorgu yok; anon'un `katalog_aile.kapak_gorsel_yol` kolonunda SELECT izni var, 16 Aralık ölçüm). Kategorinin kapağı, serileri arasında
- * kategori sayfasındaki seri sırasıyla (`kategoriSerileri` ile aynı: `sira`, `kod`; eşitlikte `id`) ilk DOLU olandır; seri yayında ve yayında modeli
+ * kategori sayfasındaki seri sırasıyla (`kategoriSerileri` ile aynı: `tur_sira` > 0 önce, 0 sonda; eşitlikte `sira`, `kod`, `id`) ilk DOLU olandır; seri yayında ve yayında modeli
  * olmalıdır (modeli kalmayan seri sayıma girmez, kapağıyla da temsil etmez). Boş ya da yalnız boşluktan oluşan kapak boştur. Model görseline
  * inilmez (ek okuma ister).
  *
- * TAZELEME: kapak seçimi serinin `sira` ve `kod` değerine bağlıdır; `esleme.ts` `MENU_AILE_ALANLARI` bu iki alanı da içerir (ALT-327, #3061), yani
- * yalnız sırası değişen seri de `liste(menu)`yu tazeler.
+ * SERİLER (URN-244, menünün "Kategoriler" seri kademesi): AYNI sorgudan her kategorinin kendi yayındaki ve modeli olan serileri de gelir (kimlik, kod, iki dilin ad ve
+ * kısa adı, iki dilin slug'ı, ham kapak, model sayısı), tür sayfasındaki sırayla (`turSirasiylaDiz`). Yeni sorgu ve yeni kolon izni yok: hepsi `AILE_KOLONLARI`
+ * içindeki kolonlardır; ağır `seri_kaydi` (kısa ad yedeği) ve marka adı (ayrı tablo) menü okumasına ALINMAZ. Dil seçimi ve adres kurucudadır (`lib/katalog/menu`).
+ *
+ * TAZELEME: kapak seçimi serinin `sira`, `tur_sira` (KTL-225, URN-337: tür sayfasındaki sıra; 0 = sıra verilmemiş, sonda) ve `kod` değerine bağlıdır;
+ * `esleme.ts` `MENU_AILE_ALANLARI` bu alanları da içerir (ALT-327, #3061), yani yalnız sırası değişen seri de `liste(menu)`yu tazeler.
  */
 export async function kategoriModelSayilari(supabase: SupabaseClient<Database>): Promise<KatalogKategoriSayimi[]> {
   const sayilar = new Map<string, number>()
-  const kapaklar = new Map<string, string>()
+  const seriler = new Map<string, Array<{ tur_sira: number; seri: KatalogSayimSerisi }>>()
+  const kapaklar = new Map<string, { yol: string; tur: number }>()
   const gorulen = new Set<string>()
   for (let bas = 0; ; bas += SAYIM_SAYFA_BOYUTU) {
     const sayfa = await listeOku(
@@ -86,14 +110,41 @@ export async function kategoriModelSayilari(supabase: SupabaseClient<Database>):
       const model = aile.katalog_model.length
       if (model === 0) continue
       sayilar.set(aile.kategori_id, (sayilar.get(aile.kategori_id) ?? 0) + model)
-      // Sayfalar tek bir tam sıradadır (sira, kod, id): kategoride ilk görülen dolu kapak, o sırayla ilktir.
-      if (!kapaklar.has(aile.kategori_id) && aile.kapak_gorsel_yol !== null && aile.kapak_gorsel_yol.trim() !== '') {
-        kapaklar.set(aile.kategori_id, aile.kapak_gorsel_yol)
+      seriler.set(aile.kategori_id, [
+        ...(seriler.get(aile.kategori_id) ?? []),
+        {
+          tur_sira: aile.tur_sira,
+          seri: {
+            id: aile.id,
+            kod: aile.kod,
+            ad_tr: aile.ad_tr,
+            ad_en: aile.ad_en,
+            kisa_ad_tr: aile.kisa_ad_tr,
+            kisa_ad_en: aile.kisa_ad_en,
+            slug_tr: aile.slug_tr,
+            slug_en: aile.slug_en,
+            kapak_gorsel_yol: aile.kapak_gorsel_yol,
+            model_sayisi: model,
+          },
+        },
+      ])
+      // Sayfalar tek bir tam sıradadır (sira, kod, id); kategoride dolu kapak, tür sayfasındaki seri sırasıyla (`turSirasiylaDiz`: tur_sira > 0 önce, 0 sonda,
+      // eşitlikte bu okuma sırası) ilk olandır: yalnız KESİN daha önde olan aday öncekinin yerini alır.
+      if (aile.kapak_gorsel_yol !== null && aile.kapak_gorsel_yol.trim() !== '') {
+        const tur = turAnahtari(aile.tur_sira)
+        const onceki = kapaklar.get(aile.kategori_id)
+        if (onceki === undefined || tur < onceki.tur) kapaklar.set(aile.kategori_id, { yol: aile.kapak_gorsel_yol, tur })
       }
     }
     if (sayfa.length < SAYIM_SAYFA_BOYUTU) break
   }
   return [...sayilar]
-    .map(([kategori_id, model_sayisi]) => ({ kategori_id, model_sayisi, kapak_gorsel_yol: kapaklar.get(kategori_id) ?? null }))
+    .map(([kategori_id, model_sayisi]) => ({
+      kategori_id,
+      model_sayisi,
+      kapak_gorsel_yol: kapaklar.get(kategori_id)?.yol ?? null,
+      // Tür sayfasındaki seri sırası (`turSirasiylaDiz`): okuma sırası `sira, kod, id`dir, dizme kararlıdır. Sıralama anahtarı çıktıya sızmaz.
+      seriler: turSirasiylaDiz(seriler.get(kategori_id) ?? []).map((x) => x.seri),
+    }))
     .sort((a, b) => (a.kategori_id < b.kategori_id ? -1 : a.kategori_id > b.kategori_id ? 1 : 0))
 }

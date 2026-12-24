@@ -490,6 +490,70 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // STS-61: hesapsız teklif kabulü. Dört işlev yalnız service_role çağırır (public, anon, authenticated KAPALI; service_role son olay GRANT);
+  // iç yardımcılar, sabitler ve tetik fonksiyonları dört role de KAPALI. Gövde ve ACL ayrıntısı sts61-teklif-kabul-pg.test.ts'tedir (gerçek Postgres,
+  // `acl` senaryosu ve REVOKE sabotajı); bu kollar yalnız zincirin SON hâlini sabitler.
+  describe('STS-61 · hesapsız teklif kabulü', () => {
+    const SERVICE_ROLE_ACIK: Array<[string, string[]]> = [
+      ['teklif_kabul_belirtec_ver', ['uuid', 'uuid', 'text', 'timestamptz']],
+      ['teklif_kabul_kod_ver', ['uuid', 'text', 'text', 'text', 'text']],
+      ['teklif_kabul_eylem_kaydet', ['uuid', 'text', 'text', 'text', 'inet', 'int', 'numeric', 'text', 'text', 'jsonb', 'text', 'text', 'text']],
+      ['teklif_kabul_kaniti_maskele', ['uuid', 'uuid', 'text', 'uuid']],
+    ]
+    const HICBIRINE_ACIK_DEGIL: Array<[string, string[]]> = [
+      ['teklif_kabul_sinir', ['text']],
+      ['teklif_suresi_doldu', ['timestamptz']],
+      ['teklif_kabul_kaniti_degismez', []],
+      ['teklif_kabul_kod_kontrol', ['uuid', 'text', 'text']],
+      ['enforce_quote_status_transition', []],
+    ]
+
+    it('BOŞLUK MUHAFIZI — dokuz fonksiyonun tanımı ve ACL olayları zincirde okunuyor', () => {
+      for (const [fonk, imza] of [...SERVICE_ROLE_ACIK, ...HICBIRINE_ACIK_DEGIL]) {
+        expect(sonKip(zincir, fonk), `${fonk} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐dört işlev: SECURITY DEFINER; public, anon, authenticated için son hâl KAPALI; service_role için AÇIK (son olay GRANT)', () => {
+      for (const [fonk, imza] of SERVICE_ROLE_ACIK) {
+        expect(sonKip(zincir, fonk), `${fonk} DEFINER degil`).toBe('definer')
+        for (const rol of ['public', 'anon', 'authenticated']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — hesapsiz kabul kapisi istemciden cagrilabilir`).toBe(true)
+        }
+        const o = olaylar(zincir, fonk, 'service_role', imza)
+        expect(o[o.length - 1], `${fonk} service_role icin son olay grant degil`).toBe('grant')
+      }
+    })
+
+    it('⭐iç yardımcılar ve tetik fonksiyonları: public, anon, authenticated, service_role için son hâl KAPALI', () => {
+      for (const [fonk, imza] of HICBIRINE_ACIK_DEGIL) {
+        for (const rol of ['public', 'anon', 'authenticated', 'service_role']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK`).toBe(true)
+        }
+      }
+      expect(sonKip(zincir, 'enforce_quote_status_transition'), 'kanit tablosunu okuyan kapi DEFINER olmali').toBe('definer')
+    })
+  })
+
+  // ALT-392 (24 Aralık 2026): Hesabım "Gönderdiğim talepler". hesap_taleplerim() SECURITY DEFINER ve parametresizdir: kimlik YALNIZ auth.uid()'dir.
+  // Yeni fonksiyona varsayılan ACL anon dahil EXECUTE verir; migration anon ve PUBLIC'i AÇIKÇA kapatır, authenticated'a AÇIKÇA verir.
+  // anon açılırsa ziyaretçi RPC'yi çağırabilir (kimlik NULL olduğundan satır dönmez, ama yüzey gereksiz açılır); authenticated kapanırsa Hesabım sekmesi sessizce
+  // "okunamadı" der. Gövde, kolon listesi ve davranış `hesap-talepler.test.ts` (metin) ve `hesap-talepler-pg.test.ts` (gerçek Postgres) içindedir.
+  describe('ALT-392 · hesap_taleplerim (Hesabım talepleri)', () => {
+    it('BOŞLUK MUHAFIZI — tanım ve yetki olayları zincirde okunuyor', () => {
+      expect(sonKip(zincir, 'hesap_taleplerim'), 'hesap_taleplerim tanimi zincirde yok — okuyucu kor').toBe('definer')
+      expect(olaylar(zincir, 'hesap_taleplerim', 'anon', []).length, 'hesap_taleplerim icin revoke/grant olayi yok — okuyucu kor').toBeGreaterThan(0)
+    })
+
+    it('⭐hesap_taleplerim: SECURITY DEFINER; public + anon KAPALI; authenticated AÇIK (Hesabım sekmesi bu yolu kullanır)', () => {
+      for (const rol of ['public', 'anon']) {
+        expect(sonHalKapali(zincir, 'hesap_taleplerim', rol, []), `hesap_taleplerim ${rol} icin ACIK — ziyaretci talep RPC'sini cagirabilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'hesap_taleplerim', 'authenticated', []), 'hesap_taleplerim authenticated icin KAPANMIS — Hesabim Gonderdigim talepler sekmesi okunamaz').toBe(false)
+    })
+  })
+
   describe('AYIRT EDİCİLİK — değerlendirici her geri kaçışı reddediyor', () => {
     const taban: Mig[] = [
       { ad: '1.sql', sql: `create function public.${GON}() returns text language sql security definer as $$ select 'x' $$;` },

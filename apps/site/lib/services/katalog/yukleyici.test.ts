@@ -81,7 +81,7 @@ const BOLUM: SatirVerisi = { id: 'bo-1', alan_id: 'u-1', kod: 'banyo', sira: 0, 
 const KALEM: SatirVerisi = { id: 'kl-1', bolum_id: 'bo-1', aile_id: 'a-l', sira: 0, haric: false, ...ICLER }
 const KADEME: SatirVerisi = {
   id: 'kd-1', model_id: 'mo-1', kademe_no: 1, etiket_tr: 'En düşük', etiket_en: 'Lowest', guc_w: 12, akim_a: null, devir_dk: null, debi_m3h: 180, basinc_pa: null,
-  ses_lp_dba: 28, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: 'statik', kalite: 'B', ...ICLER,
+  ses_lp_dba: 28, ses_lp_mesafe_m: 2, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: 'statik', kalite: 'B', ...ICLER,
 }
 /** `React.cache` argümanları kimlikle karşılaştırır: aynı render'da aynı dizi örneği tek okuma sayılır (liste testi bunu ölçer). */
 const SERI_MODEL_KIMLIKLERI: readonly string[] = ['mo-1']
@@ -125,7 +125,7 @@ const kalici = sahteNextOnbellegi()
 afterAll(() => kalici.sok())
 
 /**
- * Bellekli (React.cache) 33 katalog yükleyicisi (URN-202: markaSerileriYukle; URN-212 D4: rehberListesiYukle ve rehberAileBaglariYukle;URN-212 D3: mahalListesiYukle, mahalParcalariYukle, uygulamaBolumleriYukle, bolumKalemleriYukle, aileUygulamaEtiketleriYukle ve yayindakiSerilerYukle; URN-212: fotografliModellerYukle; URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
+ * Bellekli (React.cache) 34 katalog yükleyicisi (URN-202: markaSerileriYukle; URN-212 D4: rehberListesiYukle ve rehberAileBaglariYukle;URN-212 D3: mahalListesiYukle, mahalParcalariYukle, uygulamaBolumleriYukle, bolumKalemleriYukle, aileUygulamaEtiketleriYukle ve yayindakiSerilerYukle; URN-212: fotografliModellerYukle; URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
  * kategoriSssYukle ve vitrinAyariYukle; URN-197: yasalMetniYukle ve yasalMetinleriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
  * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
  * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
@@ -138,8 +138,10 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['markaSerileriYukle', () => yukleyici.markaSerileriYukle()],
   ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
   ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
+  ['yayindakiSkularYukle', () => yukleyici.yayindakiSkularYukle(SERI_MODEL_KIMLIKLERI)],
   ['ustAileYukle', () => yukleyici.ustAileYukle('lineo-serisi', 'tr')],
   ['ustAileKimlikleYukle', () => yukleyici.ustAileKimlikleYukle('ua-l')],
+  ['ustAileIcerikYukle', () => yukleyici.ustAileIcerikYukle('ua-l')],
   ['ustAileSerileriYukle', () => yukleyici.ustAileSerileriYukle('ua-l')],
   ['kategoriSerileriYukle', () => yukleyici.kategoriSerileriYukle('k-fan')],
   ['kategoriModelSayilariYukle', () => yukleyici.kategoriModelSayilariYukle()],
@@ -162,6 +164,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['seriSesKademeleriYukle', () => yukleyici.seriSesKademeleriYukle(SERI_MODEL_KIMLIKLERI, 'tr')],
   ['seriEgriKademeleriYukle', () => yukleyici.seriEgriKademeleriYukle(SERI_MODEL_KIMLIKLERI, 'tr')],
   ['kategoriSssYukle', () => yukleyici.kategoriSssYukle('k-fan')],
+  ['tumSssYukle', () => yukleyici.tumSssYukle()],
   ['vitrinAyariYukle', () => yukleyici.vitrinAyariYukle()],
   ['yasalMetniYukle', () => yukleyici.yasalMetniYukle('kvkk', BUGUN)],
   ['yasalMetinleriYukle', () => yukleyici.yasalMetinleriYukle(BUGUN)],
@@ -251,7 +254,9 @@ describe('yükleyici sarmalı', () => {
 
   it('kategoriModelSayilariYukle: kategori başına yayındaki model sayısı, TEK sorgu (katalog_aile + gömülü model sayımı); argümansız tekrarda sorgu atmaz (URN-213)', async () => {
     const ilk = await yukleyici.kategoriModelSayilariYukle()
-    expect(ilk).toEqual([{ kategori_id: 'k-fan', model_sayisi: 1, kapak_gorsel_yol: null }])
+    expect(ilk).toMatchObject([{ kategori_id: 'k-fan', model_sayisi: 1, kapak_gorsel_yol: null }])
+    // URN-244: aynı tek sorgudan kategorinin seri listesi de gelir (yeni sorgu yok).
+    expect(ilk[0]?.seriler).toHaveLength(1)
     expect(await yukleyici.kategoriModelSayilariYukle()).toBe(ilk)
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_aile'])
     expect(sahte.cagrilar[0]?.gomulu).toEqual(['katalog_model'])
@@ -276,15 +281,16 @@ describe('yükleyici sarmalı', () => {
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
   })
 
-  it('seriSesKademeleriYukle (URN-260): TEK sorgu, yalnız model_id/kademe_no/etiketler/ses_lp_dba; Lp boş satır ve başka model gelmez; boş liste sorgu atmaz', async () => {
+  it('seriSesKademeleriYukle (URN-260, URN-341): TEK sorgu, yalnız model_id/kademe_no/etiketler/ses_lp_dba/ses_lp_mesafe_m; Lp boş satır ve başka model gelmez; boş liste sorgu atmaz', async () => {
     const bos = { ...KADEME, id: 'kd-2', kademe_no: 2, ses_lp_dba: null }
-    const baska = { ...KADEME, id: 'kd-3', model_id: 'mo-2', kademe_no: 1, ses_lp_dba: 31 }
+    const baska = { ...KADEME, id: 'kd-3', model_id: 'mo-2', kademe_no: 1, ses_lp_dba: 31, ses_lp_mesafe_m: null }
     const dis = { ...KADEME, id: 'kd-4', model_id: 'mo-9', kademe_no: 1, ses_lp_dba: 40 }
     sahte = sahteVeritabani({ tablolar: { ...TABLOLAR, katalog_model_kademe: [KADEME, bos, baska, dis] } })
     okumaIstemcisi.mockImplementation(() => sahte.istemci)
     const satirlar = await yukleyici.seriSesKademeleriYukle(['mo-2', 'mo-1'], 'tr')
-    expect(satirlar.map((s) => [s.model_id, s.kademe_no, s.ses_lp_dba])).toEqual([['mo-1', 1, 28], ['mo-2', 1, 31]])
-    expect(Object.keys(satirlar[0] ?? {}).sort()).toEqual(['etiket_en', 'etiket_tr', 'kademe_no', 'model_id', 'ses_lp_dba'])
+    // Ölçüm mesafesi kademe satırından okunur (URN-341): 2 m ve bilinmeyen (null) ayrı gelir, sabit 3 m yok.
+    expect(satirlar.map((s) => [s.model_id, s.kademe_no, s.ses_lp_dba, s.ses_lp_mesafe_m])).toEqual([['mo-1', 1, 28, 2], ['mo-2', 1, 31, null]])
+    expect(Object.keys(satirlar[0] ?? {}).sort()).toEqual(['etiket_en', 'etiket_tr', 'kademe_no', 'model_id', 'ses_lp_dba', 'ses_lp_mesafe_m'])
     // İki model, TEK sorgu (model başına değil).
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_model_kademe'])
     sahte.cagrilar.length = 0

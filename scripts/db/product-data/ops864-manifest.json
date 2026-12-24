@@ -1,0 +1,108 @@
+{
+ "paket": "ops864",
+ "kart": "OPS-864",
+ "onay_karti": "OPS-864",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "OPS-863 taramasının iki doğrulanan bulgusu: (1) Quadro Evo tek hızlı 10 modelde teknik.noise_lpa_3m_db (3 m, Mart 2023 baskısı) boşaltılır, KTL-247 (OPS-861) ile aynı karar; güncel baskı yalnız 2 m değeri verir, dönüşüm hesapla yazılmaz; kademe satırlarındaki 2 m değerleri değişmez. (2) H AD 1500 T (VRT-65158) weight_kg 18,5 → 18,0 (Mayıs 2025 baskısı). Yalnız canlı hedef; UnoPIM bu pakette yok.",
+ "satirlar": [
+  {
+   "hedef": "canli",
+   "sku": "VRT-11521",
+   "alan": "noise_lpa_3m_db",
+   "eski": 25.2,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan DEĞER: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5, güncel olmayan baskı (tek hızlı 60 m³/h modeli)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11522",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan DEĞER: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5, güncel olmayan baskı (tek hızlı 100 m³/h modeli)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11526",
+   "alan": "noise_lpa_3m_db",
+   "eski": 25.2,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan DEĞER: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5, güncel olmayan baskı (tek hızlı 60 m³/h modeli)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11527",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan DEĞER: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5, güncel olmayan baskı (tek hızlı 100 m³/h modeli)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11532",
+   "alan": "noise_lpa_3m_db",
+   "eski": 25.2,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan DEĞER: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5, güncel olmayan baskı (tek hızlı 60 m³/h modeli)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11533",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan DEĞER: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5, güncel olmayan baskı (tek hızlı 100 m³/h modeli)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11537",
+   "alan": "noise_lpa_3m_db",
+   "eski": 25.2,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan DEĞER: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5, güncel olmayan baskı (tek hızlı 60 m³/h modeli)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11538",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan DEĞER: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5, güncel olmayan baskı (tek hızlı 100 m³/h modeli)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11544",
+   "alan": "noise_lpa_3m_db",
+   "eski": 25.2,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan DEĞER: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5, güncel olmayan baskı (tek hızlı 60 m³/h modeli)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-11545",
+   "alan": "noise_lpa_3m_db",
+   "eski": 30.5,
+   "yeni": null,
+   "kaynak": "Residential Ventilation 2024 Eylül (Doc_Pubblicita_Residential_Ventilation2024_186926.pdf) s.97, \"SOUND PRESSURE* Lp dB(A) 2m\", duvar montajı: 100 m³/h 39.0 | 60 m³/h 32.2 | 35 m³/h 22.2 (3 m değeri yok); boşaltılan DEĞER: Vort Quadro Evo kataloğu Mart 2023 (Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf) s.15, \"SOUND PRESSURE* Lp\", duvar montajı, 3 m serbest alan: 100 m³/h 30,5 | 60 m³/h 25,2 | 35 m³/h 20,5, güncel olmayan baskı (tek hızlı 100 m³/h modeli)",
+   "alinti": "2024 s.97: Lp dB(A) 2m ... 39.0 | 32.2 | 22.2 · 2023 s.15: Lp dB(A) ... 30,5 | 25,2 | 20,5 (3 m)"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-65158",
+   "alan": "weight_kg",
+   "eski": 18.5,
+   "yeni": 18,
+   "kaynak": "H AD 1500 T: Air Door Range Mayıs 2025 (Doc_Pubblicita_Air_Door_Range_189461.pdf) s.6, TECHNICAL DATA satırı \"H AD1500 T 65158 380 180 230 10650 18 - 1900 2200 528 611 8.5 9.5 57 59 45 18.0 G\"; eski değer: Air_Conditioning_Air_Door_2.pdf (2015) s.7 \"180/230 6/8/10 1900/2200 57/59 18.5\"",
+   "alinti": "2025 s.6: ... 57 59 45 18.0 G · 2015 s.7: ... 57/59 18.5"
+  }
+ ]
+}

@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import React from 'react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { bantMetniDilden } from '../../kabuk/dilden-metin'
@@ -243,9 +244,62 @@ describe('SectionRail', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('telefonda sayfanın verdiği üst/alt boşluk uygulanır (kısa `margin` ile çakışmaz; kabul 375)', () => {
+    const { container } = render(
+      <SectionRail mobil metin={METIN} bolumler={[{ id: 'b1', ad: 'Genel' }]} style={{ marginTop: '-10px', marginBottom: '-14px' }} />,
+    )
+    const serit = container.querySelector('[data-vh-rail]') as HTMLElement
+    expect(serit.style.marginTop).toBe('-10px')
+    expect(serit.style.marginBottom).toBe('-14px')
+    expect(serit.style.marginLeft).toContain('--space-page-mobile')
+    expect(serit.style.marginRight).toContain('--space-page-mobile')
+  })
+
+  it('masaüstünden telefona geçişte sayfanın üst boşluğu korunur (aynı kap yeniden kullanılırsa `margin` silinirken marginTop da silinirdi; kabul 375)', () => {
+    const stil = { marginTop: '-10px', marginBottom: '-14px' }
+    const bolumler = [{ id: 'b1', ad: 'Genel' }]
+    const { container, rerender } = render(<SectionRail metin={METIN} bolumler={bolumler} style={stil} />)
+    rerender(<SectionRail mobil metin={METIN} bolumler={bolumler} style={stil} />)
+    const serit = container.querySelector('[data-vh-rail]') as HTMLElement
+    expect(serit.style.marginTop).toBe('-10px')
+    expect(serit.style.marginBottom).toBe('-14px')
+  })
+
   it('bölümsüz çizilir (hata yolu: boş veri)', () => {
     const { container } = render(<SectionRail bolumler={[]} />)
     expect(container).toBeTruthy()
+  })
+
+  describe('URN-336: ölçüm bitene kadar tek satır (sunucu çıktısı ikinci satıra inmez)', () => {
+    const bolumler = Array.from({ length: 9 }, (_, i) => ({ id: `b${i}`, ad: `Bölüm ${i}` }))
+    const konum = [{ ad: 'Ana sayfa', href: '/' }, { ad: 'Fanlar' }]
+
+    it('sunucu çıktısı (ölçüm yok): sarma yok, taşan kırpılır, sekme düğmeleri görünmez', () => {
+      const html = renderToString(<SectionRail metin={METIN} konum={konum} bolumler={bolumler} />)
+      const kok = new DOMParser().parseFromString(html, 'text/html').querySelector<HTMLElement>('[data-vh-olcumsuz]')
+      expect(kok, 'ölçümsüz kök işaretli').not.toBeNull()
+      expect(kok?.style.flexWrap).toBe('nowrap')
+      expect(kok?.style.overflow).toBe('hidden')
+      const sekmeNav = kok?.querySelector<HTMLElement>('nav:not([data-vh-konum])')
+      expect(sekmeNav?.querySelectorAll('button').length, 'tüm sekmeler sunucu çıktısında durur (metin korunur)').toBe(9)
+      expect(sekmeNav?.style.visibility).toBe('hidden')
+    })
+
+    it('ölçüm bitince (istemci) sarma ve görünürlük eski haline döner', () => {
+      const { container } = render(<SectionRail metin={METIN} konum={konum} bolumler={bolumler} />)
+      const kok = container.firstElementChild as HTMLElement
+      expect(kok.hasAttribute('data-vh-olcumsuz')).toBe(false)
+      expect(kok.style.flexWrap).toBe('wrap')
+      expect(kok.style.overflow).toBe('')
+      expect([...container.querySelectorAll<HTMLElement>('nav')].every((n) => n.style.visibility === '')).toBe(true)
+    })
+
+    it('`sigan` sayısı verilen şerit (n baştan belli) etkilenmez: sunucu çıktısında da sarma ve görünürlük değişmez', () => {
+      const html = renderToString(<SectionRail metin={METIN} konum={konum} bolumler={bolumler} sigan={3} />)
+      const kok = new DOMParser().parseFromString(html, 'text/html').body.firstElementChild as HTMLElement
+      expect(kok.hasAttribute('data-vh-olcumsuz')).toBe(false)
+      expect(kok.style.flexWrap).toBe('wrap')
+    })
   })
 })
 
@@ -277,6 +331,55 @@ describe('QuotePanel', () => {
   it('boş liste hatasız çizilir', () => {
     render(<QuotePanel acik urunler={[]} metin={METIN} />)
     expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  const nasil = { baslik: 'Nasıl çalışır', adimlar: ['Ürünleri listeye ekleyin', 'Bilgilerinizi yazın', 'Talebiniz alınır'] }
+
+  it('nasil verilmezse hiçbir şey çizilmez', () => {
+    const { container } = render(<QuotePanel acik urunler={urunler} metin={METIN} />)
+    expect(container.ownerDocument.querySelector('[data-qp-nasil]')).toBeNull()
+  })
+
+  it('nasil: boş listede 3 adım açık, dolu listede kapalı açılır kart (aria-expanded)', () => {
+    const { rerender } = render(<QuotePanel acik urunler={[]} nasil={nasil} metin={METIN} />)
+    expect(screen.getByRole('region', { name: 'Nasıl çalışır' })).toBeTruthy()
+    for (const a of nasil.adimlar) expect(screen.getByText(a)).toBeTruthy()
+    expect(screen.getByText('1')).toBeTruthy()
+    expect(screen.getByText('3')).toBeTruthy()
+    rerender(<QuotePanel acik urunler={urunler} nasil={nasil} metin={METIN} />)
+    const dugme = screen.getByRole('button', { name: /Nasıl çalışır/ })
+    expect(dugme.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(dugme)
+    expect(dugme.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Bilgilerinizi yazın')).toBeTruthy()
+  })
+
+  it('nasil.not verilirse adımların altında çizilir', () => {
+    render(<QuotePanel acik urunler={[]} nasil={{ ...nasil, not: 'Teklif hazırlanınca e-postanıza gelir.' }} metin={METIN} />)
+    expect(screen.getByText('Teklif hazırlanınca e-postanıza gelir.')).toBeTruthy()
+  })
+
+  it('gonderimUyari: alanlar tamam, Gönder uyarıyı role=alert ile gösterir; onGonder çağrılmaz, alanlar ve KVKK korunur', () => {
+    const onGonder = vi.fn(() => 'TLP-1')
+    const metin = { ...METIN, 't.talebi-tamamla': 'Talebi tamamla', 'tf.gonder': 'Gönder' }
+    render(<QuotePanel acik urunler={urunler} metin={metin} onGonder={onGonder} iller={['İstanbul']} bilgi={{ ad: 'Ali Veli', eposta: 'ali@ornek.com', sehir: 'İstanbul' }} gonderimUyari="Gönderim şu an kapalı." />)
+    fireEvent.click(screen.getByRole('button', { name: 'Talebi tamamla' }))
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Gönder' }))
+    expect(screen.getByRole('alert').textContent).toContain('Gönderim şu an kapalı.')
+    expect(onGonder).not.toHaveBeenCalled()
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByDisplayValue('Ali Veli') as HTMLInputElement).value).toBe('Ali Veli')
+  })
+
+  it('gonderimUyari verilmezse onGonder çağrılır ve Alındı adımına geçilir (mevcut davranış)', () => {
+    const onGonder = vi.fn(() => 'TLP-1')
+    const metin = { ...METIN, 't.talebi-tamamla': 'Talebi tamamla', 'tf.gonder': 'Gönder' }
+    render(<QuotePanel acik urunler={urunler} metin={metin} onGonder={onGonder} iller={['İstanbul']} bilgi={{ ad: 'Ali Veli', eposta: 'ali@ornek.com', sehir: 'İstanbul' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Talebi tamamla' }))
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Gönder' }))
+    expect(onGonder).toHaveBeenCalledTimes(1)
   })
 })
 

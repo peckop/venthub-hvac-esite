@@ -1,0 +1,435 @@
+{
+  "_kaynak": "prototip assets/veri/kart-dili-veri-2026-10-23.json, seri[].kisa / kisaEn (Design 2026-10-25; dosyanın kendi notu: Recep onayı bekler). Anahtar = katalog_aile.kod.",
+  "_celisen": {
+    "vortice-vort-commercial-in-line-circular": {
+      "kartDili": {
+        "tr": "VORT In-Line Yuvarlak",
+        "en": "VORT In-Line Circular"
+      },
+      "seriKaydi": "CA MD (prototip seri-kaydi-vortice-vort-commercial-in-line-circular.json kisaAd)"
+    }
+  },
+  "seriler": {
+    "avens-bvu-ls": {
+      "tr": "BVU-LS",
+      "en": "BVU-LS"
+    },
+    "avens-dikdortgen-kanal-radyal": {
+      "tr": "Dikdörtgen Kanal Radyal",
+      "en": "Rectangular Duct Centrifugal"
+    },
+    "avens-elektrikli-isiticilar": {
+      "tr": "Elektrikli Kanal Isıtıcı",
+      "en": "Electric Duct Heaters"
+    },
+    "avens-enkelfan-ec-plug": {
+      "tr": "ENKELFAN EC",
+      "en": "ENKELFAN EC"
+    },
+    "avens-hiz-anahtarlari": {
+      "tr": "Hız Anahtarları",
+      "en": "Speed Switches"
+    },
+    "avens-hucreli-aspiratorler": {
+      "tr": "HF/FW",
+      "en": "HF/FW"
+    },
+    "avens-hucreli-hf-s": {
+      "tr": "HF/S",
+      "en": "HF/S"
+    },
+    "avens-isi-geri-kazanim": {
+      "tr": "Isı Geri Kazanım",
+      "en": "Heat Recovery"
+    },
+    "avens-nimax": {
+      "tr": "NIMAX",
+      "en": "NIMAX"
+    },
+    "avens-nimus": {
+      "tr": "NIMUS",
+      "en": "NIMUS"
+    },
+    "avens-plug-fanlar": {
+      "tr": "KENTALFAN",
+      "en": "KENTALFAN"
+    },
+    "avens-qe-b-kasa": {
+      "tr": "QE-B Kasa",
+      "en": "QE-B Housing"
+    },
+    "avens-siginak-havalandirma-uniteleri": {
+      "tr": "BVU",
+      "en": "BVU"
+    },
+    "avens-sulu-batarya": {
+      "tr": "Sulu Batarya",
+      "en": "Water Coils"
+    },
+    "danfoss-fc101": {
+      "tr": "FC 101",
+      "en": "FC 101"
+    },
+    "danfoss-fc102": {
+      "tr": "FC 102",
+      "en": "FC 102"
+    },
+    "danfoss-fc51": {
+      "tr": "FC 51",
+      "en": "FC 51"
+    },
+    "jet-serisi": {
+      "tr": "JET",
+      "en": "JET"
+    },
+    "nicotra-gebhardt-adh": {
+      "tr": "ADH",
+      "en": "ADH"
+    },
+    "nicotra-gebhardt-at": {
+      "tr": "AT",
+      "en": "AT"
+    },
+    "nicotra-gebhardt-dd": {
+      "tr": "DD",
+      "en": "DD"
+    },
+    "nicotra-gebhardt-rdh": {
+      "tr": "RDH",
+      "en": "RDH"
+    },
+    "seat-atex-ptc-sensor": {
+      "tr": "ATEX PTC",
+      "en": "ATEX PTC"
+    },
+    "seat-serisi": {
+      "tr": "SEAT",
+      "en": "SEAT"
+    },
+    "storm-serisi": {
+      "tr": "STORM",
+      "en": "STORM"
+    },
+    "vortice-deumido-range": {
+      "tr": "Deumido",
+      "en": "Deumido"
+    },
+    "vortice-h-ad-elektrikli": {
+      "tr": "H AD",
+      "en": "H AD"
+    },
+    "vortice-hava-perdesi": {
+      "tr": "Air Door",
+      "en": "Air Door"
+    },
+    "vortice-isi-geri-kazanim": {
+      "tr": "VORT HR",
+      "en": "VORT HR"
+    },
+    "vortice-lineo": {
+      "tr": "Lineo",
+      "en": "Lineo"
+    },
+    "vortice-lineo-quiet": {
+      "tr": "Lineo Quiet",
+      "en": "Lineo Quiet"
+    },
+    "vortice-punto-evo-flexo": {
+      "tr": "Punto Evo / Flexo",
+      "en": "Punto Evo / Flexo"
+    },
+    "vortice-radon-range-circular": {
+      "tr": "Radon Kanal",
+      "en": "Radon Duct"
+    },
+    "vortice-radon-range-roof": {
+      "tr": "Radon Çatı",
+      "en": "Radon Roof"
+    },
+    "vortice-vort-commercial-in-line-rectangular": {
+      "tr": "VORT In-Line Dikdörtgen",
+      "en": "VORT In-Line Rectangular"
+    },
+    "vortice-vort-industrial-ventilation-roof": {
+      "tr": "TIRACAMINO",
+      "en": "TIRACAMINO"
+    },
+    "vortice-vort-mono": {
+      "tr": "VORT Mono",
+      "en": "VORT Mono"
+    },
+    "vortice-vort-nordik-hvls": {
+      "tr": "Nordik HVLS Hyperblade",
+      "en": "Nordik HVLS Hyperblade"
+    },
+    "vortice-vort-qbk-sal-kc-evo": {
+      "tr": "VORT QBK SAL KC Evo",
+      "en": "VORT QBK SAL KC Evo"
+    },
+    "vortice-vort-quadro-evo": {
+      "tr": "VORT Quadro Evo",
+      "en": "VORT Quadro Evo"
+    },
+    "vortice-vortice-bravo-s": {
+      "tr": "Bravo S",
+      "en": "Bravo S"
+    },
+    "vortice-vorticent-cms-atex": {
+      "tr": "VORTICENT CMS ATEX",
+      "en": "VORTICENT CMS ATEX"
+    },
+    "vortice-jet-r": {
+      "tr": "Vort JET-R",
+      "en": "Vort JET-R"
+    },
+    "vortice-ca-es": {
+      "tr": "CA ES",
+      "en": "CA ES"
+    },
+    "vortice-ca-in-line-quiet": {
+      "tr": "CA-IN-LINE Quiet",
+      "en": "CA-IN-LINE Quiet"
+    },
+    "vortice-ca-md-e-rf": {
+      "tr": "CA MD E RF",
+      "en": "CA MD E RF"
+    },
+    "vortice-ca-md-e-w": {
+      "tr": "CA MD E W",
+      "en": "CA MD E W"
+    },
+    "vortice-ca-v0": {
+      "tr": "CA V0",
+      "en": "CA V0"
+    },
+    "vortice-hri-dh": {
+      "tr": "Vort HRI DH",
+      "en": "Vort HRI DH"
+    },
+    "vortice-jet-a": {
+      "tr": "Vort JET-A",
+      "en": "Vort JET-A"
+    },
+    "vortice-lineo-es": {
+      "tr": "Lineo ES",
+      "en": "Lineo ES"
+    },
+    "vortice-ariett": {
+      "tr": "Ariett",
+      "en": "Ariett"
+    },
+    "vortice-k-range": {
+      "tr": "K",
+      "en": "K"
+    },
+    "vortice-ca-in-line-quiet-es": {
+      "tr": "CA-IN-LINE Quiet ES",
+      "en": "CA-IN-LINE Quiet ES"
+    },
+    "vortice-heatmaster-f400": {
+      "tr": "Heatmaster F400",
+      "en": "Heatmaster F400"
+    },
+    "vortice-jet-r-f400": {
+      "tr": "Vort JET-R F400",
+      "en": "Vort JET-R F400"
+    },
+    "vortice-ca-in-line": {
+      "tr": "CA-IN-LINE",
+      "en": "CA-IN-LINE"
+    },
+    "vortice-lineo-quiet-es": {
+      "tr": "Lineo Quiet ES",
+      "en": "Lineo Quiet ES"
+    },
+    "vortice-mpc-ed-f400": {
+      "tr": "MPC-ED F400",
+      "en": "MPC-ED F400"
+    },
+    "vortice-mpc-ed": {
+      "tr": "MPC-ED",
+      "en": "MPC-ED"
+    },
+    "vortice-mpc-hp": {
+      "tr": "MPC-HP",
+      "en": "MPC-HP"
+    },
+    "vortice-notus": {
+      "tr": "Notus",
+      "en": "Notus"
+    },
+    "vortice-penta": {
+      "tr": "Penta",
+      "en": "Penta"
+    },
+    "vortice-phantom": {
+      "tr": "Phantom",
+      "en": "Phantom"
+    },
+    "vortice-platt": {
+      "tr": "Platt",
+      "en": "Platt"
+    },
+    "vortice-punto-evo-es": {
+      "tr": "Punto Evo ES",
+      "en": "Punto Evo ES"
+    },
+    "vortice-punto-evo-gold": {
+      "tr": "Punto Evo Gold",
+      "en": "Punto Evo Gold"
+    },
+    "vortice-punto-evo": {
+      "tr": "Punto Evo",
+      "en": "Punto Evo"
+    },
+    "vortice-punto-filo": {
+      "tr": "Punto Filo",
+      "en": "Punto Filo"
+    },
+    "vortice-punto-four": {
+      "tr": "Punto Four",
+      "en": "Punto Four"
+    },
+    "vortice-punto": {
+      "tr": "Punto",
+      "en": "Punto"
+    },
+    "vortice-qbk-he-comfort": {
+      "tr": "Vort QBK HE Comfort",
+      "en": "Vort QBK HE Comfort"
+    },
+    "vortice-c-atex": {
+      "tr": "C-ATEX",
+      "en": "C-ATEX"
+    },
+    "vortice-e-atex": {
+      "tr": "E-ATEX",
+      "en": "E-ATEX"
+    },
+    "vortice-vorticel-mhp": {
+      "tr": "Vorticel MHP",
+      "en": "Vorticel MHP"
+    },
+    "vortice-qbk-he-sal": {
+      "tr": "Vort QBK HE SAL",
+      "en": "Vort QBK HE SAL"
+    },
+    "vortice-slimroof-es": {
+      "tr": "Slimroof ES",
+      "en": "Slimroof ES"
+    },
+    "vortice-torrette-tr-e": {
+      "tr": "Torrette TR-E",
+      "en": "Torrette TR-E"
+    },
+    "vortice-torrette-tr-ed": {
+      "tr": "Torrette TR-ED",
+      "en": "Torrette TR-ED"
+    },
+    "vortice-vario-i": {
+      "tr": "Vario I",
+      "en": "Vario I"
+    },
+    "vortice-vort-quadro-i": {
+      "tr": "Vort Quadro I",
+      "en": "Vort Quadro I"
+    },
+    "vortice-vort-quadro": {
+      "tr": "Vort Quadro",
+      "en": "Vort Quadro"
+    },
+    "vortice-vorticel-a-e-es": {
+      "tr": "Vorticel A-E ES",
+      "en": "Vorticel A-E ES"
+    },
+    "vortice-vorticel-e": {
+      "tr": "Vorticel E",
+      "en": "Vorticel E"
+    },
+    "vortice-vorticel-ehp-es": {
+      "tr": "Vorticel EHP ES",
+      "en": "Vorticel EHP ES"
+    },
+    "vortice-vorticel-ehp": {
+      "tr": "Vorticel EHP",
+      "en": "Vorticel EHP"
+    },
+    "vortice-vorticel-elp": {
+      "tr": "Vorticel ELP",
+      "en": "Vorticel ELP"
+    },
+    "vortice-vorticel-mp": {
+      "tr": "Vorticel MP",
+      "en": "Vorticel MP"
+    },
+    "vortice-vorticel-mpc-e": {
+      "tr": "Vorticel MPC-E",
+      "en": "Vorticel MPC-E"
+    },
+    "vortice-vorticent-c-e": {
+      "tr": "Vorticent C E",
+      "en": "Vorticent C E"
+    },
+    "vortice-vorticent-cms": {
+      "tr": "Vorticent CMS",
+      "en": "Vorticent CMS"
+    },
+    "vortice-vorticent-crc-a": {
+      "tr": "Vorticent CRC-A",
+      "en": "Vorticent CRC-A"
+    },
+    "vortice-vorticent-crc-r": {
+      "tr": "Vorticent CRC-R",
+      "en": "Vorticent CRC-R"
+    },
+    "vortice-hri-flat": {
+      "tr": "Vort HRI Flat",
+      "en": "Vort HRI Flat"
+    },
+    "vortice-jet-a-f400": {
+      "tr": "Vort JET-A F400",
+      "en": "Vort JET-A F400"
+    },
+    "vortice-punto-ghost": {
+      "tr": "Punto Ghost",
+      "en": "Punto Ghost"
+    },
+    "vortice-torrette-rf-eu": {
+      "tr": "Torrette RF-EU",
+      "en": "Torrette RF-EU"
+    },
+    "vortice-torrette-tr-e-v": {
+      "tr": "Torrette TR-E-V",
+      "en": "Torrette TR-E-V"
+    },
+    "vortice-torrette-tr-ed-v": {
+      "tr": "Torrette TR-ED-V",
+      "en": "Torrette TR-ED-V"
+    },
+    "vortice-vario": {
+      "tr": "Vario",
+      "en": "Vario"
+    },
+    "vortice-vort-press": {
+      "tr": "Vort Press",
+      "en": "Vort Press"
+    },
+    "vortice-vorticel-a-e": {
+      "tr": "Vorticel A-E",
+      "en": "Vorticel A-E"
+    },
+    "vortice-sanikit": {
+      "tr": "Sanikit",
+      "en": "Sanikit"
+    },
+    "vortice-ca-we-d": {
+      "tr": "CA WE D",
+      "en": "CA WE D"
+    },
+    "vortice-vort-commercial-in-line-circular": {
+      "tr": "VORT In-Line Yuvarlak",
+      "en": "VORT In-Line Circular"
+    }
+  },
+  "_kaynak2": "KTL-209 KS-11 (OPS-814): eklenen seriler prototip assets/veri/katalog-2026-10-04.json aile[kod].sAd / sAdEn (katalog.js:61 seriAd; sondaki Serisi/Series atılır); vortice-vort-commercial-in-line-circular: kart-dili-veri kısa adı (KTL-194 değeri, OPS kararı). Anahtar = katalog_aile.kod."
+}

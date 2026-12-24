@@ -2,8 +2,11 @@ import type { Metadata } from 'next'
 import { Archivo, Onest, Roboto_Condensed, Schibsted_Grotesk } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { DurumMetniSaglayici } from '@/components/durum/durum-metni'
+import { durumMetniDilden } from '@/components/durum/durum-metni-dilden'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi } from '@/lib/dil'
+import { DILLER, dilMi, dilParams } from '@/lib/dil'
+import { siteKoku } from '@/lib/rota/site-koku'
 import '../globals.css'
 
 /**
@@ -21,13 +24,14 @@ export function generateStaticParams() {
 /**
  * Varsayılan belge başlığı (ALT-273): Next varsayılanında `title` null'dır ve `<title>` basılmaz; axe `document-title`
  * (WCAG 2.4.2) bunu ihlal sayar (INV-YENI-SITE-A11Y-1, ölçüldü). Marka adı sözlükten gelir; sayfa kendi başlığını
- * verdiğinde şablon `<sayfa> · <marka>` üretir. Sayfa başlıklarının metni sayfa sahiplerinindir (Dalga 1).
+ * verdiğinde şablon `<sayfa> | <marka>` üretir (ayraç prototipteki gibi dikey çizgi, URN-252). Sayfa başlıklarının metni sayfa sahiplerinindir (Dalga 1).
  */
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
   const marka = sozluk(lang)['ds.genel-kapak-ust']
-  return { title: { default: marka, template: `%s · ${marka}` } }
+  // `metadataBase` (ALT-372): sayfaların göreli canonical ve hreflang adresleri çıktıda tam adrese çözülür; alan adı tek ortam değerinden.
+  return { metadataBase: new URL(siteKoku()), title: { default: marka, template: `%s | ${marka}` } }
 }
 
 /**
@@ -50,11 +54,14 @@ const archivoKatalog = Archivo({ subsets: ['latin', 'latin-ext'], axes: ['wdth']
 const YAZI_SINIFLARI = [onest.variable, schibsted.variable, archivo.variable, robotoCondensed.variable, archivoKatalog.variable].join(' ')
 
 export default async function KokDuzen({ children, params }: { children: ReactNode; params: Promise<{ lang: string }> }) {
-  const { lang } = await params
+  const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   return (
     <html lang={lang} className={YAZI_SINIFLARI}>
-      <body>{children}</body>
+      <body>
+        {/* Hata ve yükleniyor sayfalarının kısa metni (ALT-370): `error.tsx` ve `loading.tsx` sözlüğe ulaşamaz, bağlamdan okur. */}
+        <DurumMetniSaglayici metin={durumMetniDilden(lang)}>{children}</DurumMetniSaglayici>
+      </body>
     </html>
   )
 }

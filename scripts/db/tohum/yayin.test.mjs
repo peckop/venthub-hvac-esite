@@ -362,8 +362,8 @@ describe('yayına alma — tam akış (paket tohumu -> panel yolundan yayın -> 
     // 15 Aralık tohumu (URN-201): canlı eşi olmayan seri 58 -> 59 (vortice-ca-we-d; modelleri görselsiz olduğundan model sayısı aynı kalır).
     katalog_aile: 59,
     katalog_aile_uygulama: 59,
-    katalog_model: 725,
-    katalog_model_gorsel: 725,
+    katalog_model: 721,
+    katalog_model_gorsel: 721,
   }
   const calistir = (db = sahteGolge()) => {
     paketYaz(db)
@@ -375,13 +375,13 @@ describe('yayına alma — tam akış (paket tohumu -> panel yolundan yayın -> 
     const { db, sonuc } = calistir()
     expect(sonuc.anon.anon).toEqual(beklenenAnon)
     expect(sonuc.anon.sapma).toEqual([])
-    // Yazılan toplam: taslak satırlar yazılı ama vitrin görmüyor (aile 105 -> 59; model 1306 -> 725; kategori 34 -> 33).
-    expect(sonuc.anon.toplam).toMatchObject({ katalog_aile: 105, katalog_model: 1306, katalog_kategori: 34, uygulama_alani: 6, katalog_model_gorsel: 1161 })
+    // Yazılan toplam: taslak satırlar yazılı ama vitrin görmüyor (aile 105 -> 59; model 1302 -> 721; kategori 34 -> 33).
+    expect(sonuc.anon.toplam).toMatchObject({ katalog_aile: 105, katalog_model: 1302, katalog_kategori: 34, uygulama_alani: 6, katalog_model_gorsel: 1157 })
     expect(yayinCikisKodu(sonuc)).toBe(0)
     expect(yayinBaslikSatiri(sonuc)).toMatch(/YAYINA ALINDI/)
     const taslakKategori = db.satirlar('katalog_kategori').filter((k) => k.durum !== 'yayinda')
     expect(taslakKategori.map((k) => k.kod)).toEqual(['tohum-yer-tutucu'])
-    expect(db.satirlar('katalog_model').filter((m) => m.durum !== 'yayinda')).toHaveLength(581) // 1306 - 725
+    expect(db.satirlar('katalog_model').filter((m) => m.durum !== 'yayinda')).toHaveLength(581) // 1302 - 721
     expect(db.satirlar('uygulama_alani').filter((a) => a.durum === 'yayinda').map((a) => a.kod)).toEqual(['tohum-yer-tutucu'])
   })
 

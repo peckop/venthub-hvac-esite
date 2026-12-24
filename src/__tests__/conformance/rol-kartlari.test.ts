@@ -29,6 +29,9 @@ type Uretici = {
   uret: () => Record<string, string>
   uretKurallar: () => Record<string, string>
   kuralDosyaAdi: (ad: string) => string
+  RECEP_MESAJ_DOSYASI: string
+  RECEP_MESAJ_ISARETI: string
+  recepMesajDosyasi: () => string
   kuralDosyaSorunlari: (k: Record<string, string>) => string[]
   sorunlar: (k: Record<string, string>) => string[]
   ROLLER: Record<string, unknown>
@@ -320,6 +323,17 @@ describe('INV-ROL-1 — --ozet (kanca için tek satır, fail-open)', () => {
 describe('INV-ROL-1 — gerçek depoda mandal', () => {
   const uretilen = uretici.uret()
   const kuralMetinleri = uretici.uretKurallar()
+  // HRT-160 (OPS denetimi bulgu 11): Recep mesaj kuralları 19 kopya yerine tek dosyada; her kurallar dosyası işaretçi taşır.
+  const recepMesajKaynaklari = [['recep-mesaj-kurallari.md', uretici.recepMesajDosyasi()]]
+
+  it('HRT-160: Recep mesaj kuralları tek dosyada (diskle bire bir), her rolün kurallar dosyasında yalnız işaretçi vardır', () => {
+    const disk = fs.readFileSync(path.join(KOK, 'docs', 'roller', uretici.RECEP_MESAJ_DOSYASI), 'utf8').replace(/\r\n/g, '\n')
+    expect(disk).toBe(uretici.recepMesajDosyasi())
+    for (const [ad, metin] of Object.entries(kuralMetinleri)) {
+      expect(metin, ad).toContain(uretici.RECEP_MESAJ_ISARETI)
+      expect(metin, ad).not.toContain('| No: Kanban numarası · karar no | İş | Durum | Önerim | Sorumlu | Sırada |')
+    }
+  })
 
   it('beklenen 19 rolün hepsi var, fazlası yok', () => {
     expect(Object.keys(uretilen).sort()).toEqual([...BEKLENEN_ROLLER].sort())
@@ -350,6 +364,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
       ...Object.keys(uretici.uretGorevler()).map((ad) => uretici.gorevDosyaAdi(ad)),
       uretici.SAHIPLIK_BELGESI,
       uretici.HARITA_DOSYASI,
+      uretici.RECEP_MESAJ_DOSYASI,
     ]
     expect(disk.sort()).toEqual(beklenen.sort())
   })
@@ -465,7 +480,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
       expect(metin, ad).toContain('"Recep\'e mesaj kuralları"')
     }
     // Ayrıntı HRT-11'den beri kurallar dosyasındadır (kartın bayt payı için).
-    for (const [ad, metin] of Object.entries(kuralMetinleri)) {
+    for (const [ad, metin] of recepMesajKaynaklari) {
       expect(metin, ad).toContain('| No: Kanban numarası · karar no | İş | Durum | Önerim | Sorumlu | Sırada |')
       expect(metin, ad).toContain('2+ kalem madde işaretli liste olur')
       expect(metin, ad).toContain('Compact otomatiktir (eşik 500k)')
@@ -567,9 +582,9 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
   it('karar 224: her kart canlı dışı onay yolunu (OPS) ve aktarım yetkisinin yalnız OPS\'ta olduğunu taşır; OPS kartı genel müdür', () => {
     for (const [ad, metin] of Object.entries(uretilen)) {
       expect(metin, ad).toContain('Kapılar 1-5 Recep\'te kalır')
-      expect(metin, ad).toContain('Kapılar 1-5 Recep\'te kalır (söz işi koşan pencerede)')
+      expect(metin, ad).toContain('Kapılar 1-5 Recep\'te kalır (söz işi koşan pencerede, kapı 4\'te OPS penceresinde)')
       expect(metin, ad).toContain('kanca tasarımı ve departman iyileştirmesi onayı OPS\'tadır')
-      expect(metin, ad).toContain('kapı gevşetme Recep\'e gider')
+      expect(metin, ad).toContain('gevşetme Recep\'e gider')
       expect(metin, ad).toContain('Aktarım yalnız OPS')
       expect(metin, ad).toContain('§17 Kural 4')
       expect(metin, ad).toContain('izin, .mcp.json ve hesap Recep sözüyle, kaydı OPS uygular')
@@ -589,7 +604,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
       expect(metin, ad).toContain('Recep\'e karar gitmez; kapılar değişmez')
       expect(metin, ad).toContain('(OPS hariç) yalnız KENDİ kartların')
     }
-    for (const [ad, metin] of Object.entries(kuralMetinleri)) {
+    for (const [ad, metin] of recepMesajKaynaklari) {
       expect(metin, ad).toContain('çok elzemse tablo dışında tek cümle hatırlat')
       expect(metin, ad).toContain('Tur sonunda "devam edeyim mi" sorma, sırası belli işe geç; tıkanırsan OPS\'a yaz')
     }
@@ -600,7 +615,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
       expect(metin, ad).toContain('başka pencereden gelen turda cevap o pencereye SendMessage ile gider')
       expect(metin, ad).toContain('değişen yoksa tablo yok')
     }
-    for (const [ad, metin] of Object.entries(kuralMetinleri)) {
+    for (const [ad, metin] of recepMesajKaynaklari) {
       expect(metin, ad).toContain('(OPS hariç) Başka pencereden (OPS dahil) gelen mesajla açılan turda cevap o pencereye SendMessage ile gider')
       expect(metin, ad).toContain('(OPS hariç) Değişen yoksa tablo yok: Recep "devam et" dediğinde')
       expect(metin, ad).toContain("Recep'e görünen metin tek cümle, yalnız kendi kartın (değişen yoksa tablo yok)")
@@ -777,7 +792,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
     const diskMetni = (ad: string): string =>
       fs.readFileSync(path.join(KOK, 'docs', 'roller', uretici.kuralDosyaAdi(ad)), 'utf8').replace(/\r\n/g, '\n')
     const veri = uretici.isKurallariOku(KOK)
-    expect(Object.keys(veri).sort(), 'ilk paketin altı departmanı').toEqual(['ALTYAPI', 'ARAC', 'BLOG', 'GEO-SEO', 'HARITA', 'KATALOG', 'MEVZUAT', 'MUHASEBE', 'SATIS', 'TASARIM', 'URUN', 'YETENEK'])
+    expect(Object.keys(veri).sort(), 'veri dosyasındaki departmanlar (ilk paket + ADMIN, HRT-160)').toEqual(['ADMIN', 'ALTYAPI', 'ARAC', 'BLOG', 'GEO-SEO', 'HARITA', 'KATALOG', 'MEVZUAT', 'MUHASEBE', 'SATIS', 'TASARIM', 'URUN', 'YETENEK'])
     for (const [ad, metin] of Object.entries(kuralMetinleri)) {
       for (const [m, etiket] of [[metin, `${ad} (üretilen)`], [diskMetni(ad), `${ad} (disk)`]] as Array<[string, string]>) {
         if (veri[ad]) {
@@ -808,7 +823,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
 
   it('HRT-71: yol kapsamlı işaretçi kural dosyaları üreticiyle diskte bire bir, paths taşır, 2 KB altında, sahipsiz dosya yok', () => {
     const uretilen = uretici.uretYolKurallari()
-    expect(Object.keys(uretilen).sort(), 'yollar alanı olan on rol').toEqual(['altyapi.md', 'arac.md', 'geo-seo.md', 'harita.md', 'katalog.md', 'mevzuat.md', 'muhasebe.md', 'satis.md', 'tasarim.md', 'urun.md', 'yetenek.md'])
+    expect(Object.keys(uretilen).sort(), 'yollar alanı olan on bir rol').toEqual(['admin.md', 'altyapi.md', 'arac.md', 'geo-seo.md', 'harita.md', 'katalog.md', 'mevzuat.md', 'muhasebe.md', 'satis.md', 'tasarim.md', 'urun.md', 'yetenek.md'])
     const dizin = path.join(KOK, '.claude', 'rules')
     for (const [dosya, metin] of Object.entries(uretilen)) {
       const disk = fs.readFileSync(path.join(dizin, dosya), 'utf8').replace(/\r\n/g, '\n')
@@ -1604,7 +1619,8 @@ describe('INV-ROL-1 — departman açma tek liste (HRT-61, O7)', () => {
     expect(metin).toContain('Doğru sebeple kırmızı')
     const esik = Number(/const YAKIN = ([0-9_]+)/.exec(oku('.claude', 'hooks', 'baglam-doluluk.cjs'))?.[1].replace(/_/g, '')) / 1000
     expect(oku('.claude', 'rules', 'filo-ortak.md')).toContain(`(${esik}k)`)
-    expect(metin).toContain(`(${esik}k)`)
+    // HRT-160: compact uyarı eşiği satırı Recep mesaj kuralları tek dosyasındadır (kurallar dosyalarında işaretçi var).
+    expect(uretici.recepMesajDosyasi()).toContain(`(${esik}k)`)
   })
 
   it('HRT-61: blog-uygulayici, geo-seo-uygulayici ve yetenek-arastirmaci tanımları var ve ilgili pencere tanımı onları anar; tarayıcı kuralı ve durum dosyası adı kurallar dosyalarında', () => {

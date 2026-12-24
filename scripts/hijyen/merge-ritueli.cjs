@@ -485,16 +485,17 @@ function degerlendir(girdi) {
   if (kapilar === null) {
     ekle(3, 'DUSEN 0 VE BEKLEYEN 0', false, 'kapi tablosu OKUNAMADI')
   } else {
-    const sayilacak = (kovalar) => kapilar.filter((c) => kovalar.includes(c.bucket))
-    const dusenHepsi = sayilacak(DUSEN_KOVALARI)
-    const bekleyenHepsi = sayilacak(BEKLEYEN_KOVALARI)
+    // ARC-431: pass, skipping ve BEKLEYEN dışındaki HER kova düşendir (fail, cancel ve BİLİNMEYEN kova dahil). Eskiden yalnız DUSEN_KOVALARI
+    // ('fail') sayılıyordu: 3290'da ci, kapi, yeni-site, test-shard 2-4 "cancel" iken madde 3 "DUSEN 0" ve sonuç YEŞİL dedi.
+    const dusenHepsi = kapilar.filter((c) => !['pass', 'skipping', ...BEKLEYEN_KOVALARI].includes(c.bucket))
+    const bekleyenHepsi = kapilar.filter((c) => BEKLEYEN_KOVALARI.includes(c.bucket))
     const dusen = dusenHepsi.filter((c) => !emekliKapi(c))
     const bekleyen = bekleyenHepsi.filter((c) => !emekliKapi(c))
     const emekliler = [...dusenHepsi, ...bekleyenHepsi].filter((c) => emekliKapi(c))
     const not = emekliNot(emekliler)
     if (dusen.length || bekleyen.length) {
       ekle(3, 'DUSEN 0 VE BEKLEYEN 0', false,
-        'dusen ' + dusen.length + ' [' + dusen.map((c) => c.name).join(',') + '] · bekleyen ' +
+        'dusen ' + dusen.length + ' [' + dusen.map((c) => c.name + (DUSEN_KOVALARI.includes(c.bucket) ? '' : '(' + c.bucket + ')')).join(',') + '] · bekleyen ' +
         bekleyen.length + ' [' + bekleyen.map((c) => c.name).join(',') + ']' + (not ? ' · ' + not : ''))
     } else {
       ekle(3, 'DUSEN 0 VE BEKLEYEN 0', true, 'skipping DUSEN sayilmadi' + (not ? ' · ' + not : ''))
@@ -512,7 +513,14 @@ function degerlendir(girdi) {
     const sorunlu = kapilar.filter((c) => !['pass', 'skipping'].includes(c.bucket))
     unstableEmekliden = sorunlu.length > 0 && sorunlu.every((c) => emekliKapi(c))
   }
-  if (pv.mergeable !== 'MERGEABLE' || (!['CLEAN', 'BLOCKED'].includes(pv.mergeStateStatus) && !unstableEmekliden)) {
+  // ARC-431: BLOCKED + pass/skipping/emekli dışı kapı = açıklanamayan yeşil olamaz (3290: iptal edilmiş kapılar BLOCKED'a düşmüştü).
+  const blockedSorunlu = pv.mergeStateStatus === 'BLOCKED' && kapilar !== null
+    ? kapilar.filter((c) => !['pass', 'skipping'].includes(c.bucket) && !emekliKapi(c))
+    : []
+  if (blockedSorunlu.length) {
+    ekle(4, 'MERGEABLE + hesaplanmis durum', false,
+      'state=BLOCKED ve kapi tablosunda sorunlu kapi var: ' + blockedSorunlu.map((c) => c.name + '(' + c.bucket + ')').join(', '))
+  } else if (pv.mergeable !== 'MERGEABLE' || (!['CLEAN', 'BLOCKED'].includes(pv.mergeStateStatus) && !unstableEmekliden)) {
     ekle(4, 'MERGEABLE + hesaplanmis durum', false,
       'mergeable=' + pv.mergeable + ' state=' + pv.mergeStateStatus +
       (pv.mergeable === 'UNKNOWN' || pv.mergeStateStatus === 'UNKNOWN'
@@ -526,7 +534,8 @@ function degerlendir(girdi) {
   } else {
     ekle(4, 'MERGEABLE + hesaplanmis durum', true,
       'state=' + pv.mergeStateStatus + ', sha ' + String(girdi.uzakSha).slice(0, 8) + ' eslesiyor' +
-      (unstableEmekliden ? ' · UNSTABLE yalniz emekli Vercel\'den (pass/skipping disindaki kapilarin — fail, pending, cancel, bilinmeyen — TAMAMI emekli listesinde)' : ''))
+      (unstableEmekliden ? ' · UNSTABLE yalniz emekli Vercel\'den (pass/skipping disindaki kapilarin — fail, pending, cancel, bilinmeyen — TAMAMI emekli listesinde)' : '') +
+      (pv.mergeStateStatus === 'BLOCKED' ? ' · BLOCKED: kapi tablosu temiz ama GitHub dal korumasi (zorunlu onay ya da kontrol) engelliyor olabilir; merge reddedilirse sebep budur, ritüel bunu OLCEMEZ' : ''))
   }
 
   // 5

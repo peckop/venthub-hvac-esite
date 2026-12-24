@@ -1,0 +1,155 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import { ORNEK } from '@/components/teklif-onay/teklif-onay.fikstur'
+import type { TeklifOkumaSonucu } from '@/lib/teklif/onay/oku'
+import TeklifOnayYok from './not-found'
+import TeklifOnayRotasi, { dynamic, generateMetadata } from './page'
+
+/**
+ * STS-52 (TSR-200): `/tr/teklif/{no}` ve `/en/quote/{no}` (EN adres içeride bu klasöre yazılır, `lib/rota/ic-yazim.ts`).
+ * Sayfa gerçek çağrılır; yalnız `next/navigation` (404 atış olur), satış kipi okuması ve sağlayıcı sınırı sahtedir. GERÇEK
+ * `teklifOku` HER istekte `yok` döner (sağlayıcı bu PR'da bağlı değil): ucu olmayan sayfa canlıda 404 verir; bulunan teklifin
+ * çizimi görünüm testlerinde (`components/teklif-onay`) ve burada sahte sağlayıcı sonucuyla kanıtlanır.
+ */
+const durum = vi.hoisted(() => ({
+  params: { lang: 'tr' } as { lang: string },
+  satisKipiAcik: false,
+  sonuc: null as unknown,
+  gercekOku: true,
+}))
+
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+  useParams: () => durum.params,
+}))
+
+vi.mock('@/lib/kip/satis-kipi', () => ({
+  satisKipiYukle: async () => ({ acik: durum.satisKipiAcik, damga: null }),
+}))
+
+vi.mock('@/lib/teklif/onay/oku', async (aslinda) => {
+  const gercek = await aslinda<typeof import('@/lib/teklif/onay/oku')>()
+  return {
+    ...gercek,
+    teklifOku: vi.fn(async (girdi: Parameters<typeof gercek.teklifOku>[0]) => (durum.gercekOku ? gercek.teklifOku(girdi) : (durum.sonuc as TeklifOkumaSonucu))),
+  }
+})
+
+vi.setConfig({ testTimeout: 30_000 })
+
+beforeEach(() => {
+  durum.params = { lang: 'tr' }
+  durum.satisKipiAcik = false
+  durum.sonuc = null
+  durum.gercekOku = true
+  vi.stubGlobal('fetch', vi.fn())
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const ozellikler = (lang: string, no = 'TK-2026-0001', sorgu: Record<string, string | string[] | undefined> = { k: 'belirtec' }) => ({
+  params: Promise.resolve({ lang, no }),
+  searchParams: Promise.resolve(sorgu),
+})
+
+describe('TO-25: bulunamadı (HTTP 404) — sağlayıcı bağlı değilken sayfa her istekte 404 verir', () => {
+  it('geçerli numara ve belirteçle bile notFound atar (ucu olmayan sayfa canlıda 404)', async () => {
+    await expect(TeklifOnayRotasi(ozellikler('tr'))).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(TeklifOnayRotasi(ozellikler('en'))).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('belirteçsiz, bozuk numaralı ve geçersiz dilli istek de 404; ağ çağrısı yok', async () => {
+    await expect(TeklifOnayRotasi(ozellikler('tr', 'TK-2026-0001', {}))).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(TeklifOnayRotasi(ozellikler('tr', '../x'))).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(TeklifOnayRotasi(ozellikler('de'))).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('kayıtsız bir teklifin sayfası 404 gövdesinde "Teklif bulunamadı" + açıklama + "Destek" düğmesi çizer (TR)', () => {
+    render(<TeklifOnayYok />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Teklif bulunamadı' })).toBeTruthy()
+    expect(screen.getByText('Bağlantı eksik ya da geçersiz olabilir. Teklifi gönderen firmaya sorun.')).toBeTruthy()
+    const destek = screen.getByRole('link', { name: 'Destek' })
+    expect(destek.getAttribute('href')).toBe('/tr/destek')
+  })
+
+  it('EN: "Quotation not found" ve /en/support', () => {
+    durum.params = { lang: 'en' }
+    render(<TeklifOnayYok />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Quotation not found' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Support' }).getAttribute('href')).toBe('/en/support')
+  })
+
+  it('404 gövdesi erişilebilir (axe)', async () => {
+    const { container } = render(<TeklifOnayYok />)
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('sayfa ayarları', () => {
+  it('her istekte çizilir (kişisel, belirteçli) ve arama motoruna girmez', async () => {
+    expect(dynamic).toBe('force-dynamic')
+    const meta = await generateMetadata({ params: Promise.resolve({ lang: 'tr', no: 'TK-1' }) })
+    expect(meta.robots).toEqual({ index: false, follow: false })
+    expect(meta.title).toBe('Teklifiniz')
+    const en = await generateMetadata({ params: Promise.resolve({ lang: 'en', no: 'TK-1' }) })
+    expect(en.title).toBe('Your quotation')
+    expect(await generateMetadata({ params: Promise.resolve({ lang: 'xx', no: 'TK-1' }) })).toEqual({})
+  })
+})
+
+describe('sağlayıcı bağlandığında (sahte sonuçla): sayfa görünümü çizer', () => {
+  beforeEach(() => {
+    durum.gercekOku = false
+  })
+
+  it('bulunan teklif çizilir; satış kipi kapalıyken tüketici onayları çıkmaz (B2B akışı)', async () => {
+    durum.sonuc = { tur: 'bulundu', gorunum: { ...ORNEK, tuketiciMi: true } } satisfies TeklifOkumaSonucu
+    const sayfa = await TeklifOnayRotasi(ozellikler('tr'))
+    render(sayfa)
+    const kutu = document.querySelector('[data-onay-kutu]') as HTMLElement
+    expect(within(kutu).getByRole('button', { name: 'Teklifi kabul et' })).toBeTruthy()
+    expect(document.querySelector('header[data-parca="MusteriPortalBaslik"]')).not.toBeNull()
+    expect(document.querySelector('[data-tuketici-onay]')).toBeNull()
+  })
+
+  it('satış kipi AÇIKKEN tüketici alıcıya iki onay ve yasal bağlantılar (rota tablosundan) çizilir', async () => {
+    durum.satisKipiAcik = true
+    durum.sonuc = { tur: 'bulundu', gorunum: { ...ORNEK, tuketiciMi: true } } satisfies TeklifOkumaSonucu
+    render(await TeklifOnayRotasi(ozellikler('tr')))
+    fireEvent.click(screen.getByRole('button', { name: 'Teklifi kabul et' }))
+    const onay = document.querySelector('[data-tuketici-onay]') as HTMLElement
+    expect(within(onay).getAllByRole('checkbox')).toHaveLength(2)
+    expect(within(onay).getByRole('link', { name: 'Ön bilgilendirme formunu' }).getAttribute('href')).toBe('/tr/yasal/on-bilgilendirme')
+    expect(within(onay).getByRole('link', { name: 'Mesafeli satış sözleşmesini' }).getAttribute('href')).toBe('/tr/yasal/mesafeli-satis')
+  })
+
+  it('EN sayfa: İngilizce metin; bugünün tarihi Türkiye gününden gelir (süre hesabı sayfada)', async () => {
+    durum.sonuc = { tur: 'bulundu', gorunum: { ...ORNEK, gecerlilik: '2999-01-01' } } satisfies TeklifOkumaSonucu
+    render(await TeklifOnayRotasi(ozellikler('en')))
+    expect(screen.getByRole('button', { name: 'Accept quotation' })).toBeTruthy()
+    expect(document.querySelector('[data-onay-kutu] [data-uyari-bandi]')).toBeNull()
+  })
+
+  it('süresi geçmiş teklif sayfada gerçek saatle kapalı görünür (bugün prop değil sayfa hesabıdır)', async () => {
+    durum.sonuc = { tur: 'bulundu', gorunum: { ...ORNEK, gecerlilik: '2000-01-01' } } satisfies TeklifOkumaSonucu
+    render(await TeklifOnayRotasi(ozellikler('tr')))
+    const kutu = document.querySelector('[data-onay-kutu]') as HTMLElement
+    expect(kutu.textContent).toContain('Bu teklif işlem almıyor')
+  })
+
+  it('sayfa uç bayrağını kapalı geçirir ve eylem vermez: kabul formundan kod gönderilirse kapalı uyarısı çıkar', async () => {
+    durum.sonuc = { tur: 'bulundu', gorunum: ORNEK } satisfies TeklifOkumaSonucu
+    render(await TeklifOnayRotasi(ozellikler('tr')))
+    fireEvent.click(screen.getByRole('button', { name: 'Teklifi kabul et' }))
+    fireEvent.change(screen.getByLabelText(/Adınız soyadınız/), { target: { value: 'Ali Veli' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Kod gönder' }))
+    expect(await screen.findByText('Gönderim henüz açık değil')).toBeTruthy()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+})

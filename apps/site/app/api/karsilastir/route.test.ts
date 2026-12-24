@@ -56,15 +56,15 @@ describe('GET /api/karsilastir', () => {
     expect(modelOku).not.toHaveBeenCalled()
   })
 
-  it('en çok 4 model okunur; SKU büyük harfe iner; bilinmeyen SKU düşer; önbellek başlığı kısa', async () => {
+  it('en çok 8 aday okunur, bilinmeyen düşer, sonra en çok 4 model kalır; SKU büyük harfe iner; önbellek başlığı kısa', async () => {
     modelOku.mockClear()
     const yanit = await GET(istek('lang=en&skuler=vrt-1,vrt-2,yok-9,vrt-3,vrt-4,vrt-5'))
     expect(yanit.status).toBe(200)
     expect(yanit.headers.get('Cache-Control')).toBe('public, max-age=60, s-maxage=300')
     const govde = await yanit.json()
     expect(govde.durum).toBe('ok')
-    expect(govde.veri.modeller.map((m: { sku: string }) => m.sku)).toEqual(['VRT-1', 'VRT-2', 'VRT-3'])
-    expect(modelOku.mock.calls.map((c) => c[0])).toEqual(['VRT-1', 'VRT-2', 'YOK-9', 'VRT-3'])
+    expect(govde.veri.modeller.map((m: { sku: string }) => m.sku)).toEqual(['VRT-1', 'VRT-2', 'VRT-3', 'VRT-4'])
+    expect(modelOku.mock.calls.map((c) => c[0])).toEqual(['VRT-1', 'VRT-2', 'YOK-9', 'VRT-3', 'VRT-4', 'VRT-5'])
     expect(govde.veri.modeller[0].ad).toBe('Model VRT-1 EN')
   })
 

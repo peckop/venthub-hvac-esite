@@ -11,7 +11,7 @@ import { istegeBelgeEkle, type BelgeKarti } from './suzgec'
  */
 
 export interface BelgeAyari {
-  /** PDF deposu kökü (`NEXT_PUBLIC_BELGE_PDF_KOKU`); yoksa `null`: 42 kartın hepsi "Belge iste". */
+  /** PDF deposu kökü (`NEXT_PUBLIC_BELGE_PDF_KOKU`, `https://katalog.venthub.com.tr`); yoksa `null`: 42 kartın hepsi "Belge iste". */
   pdfKok: string | null
   /** Kapak görselleri kökü (`NEXT_PUBLIC_BELGE_KAPAK_KOKU`); yoksa `null`. */
   kapakKok: string | null
@@ -53,19 +53,34 @@ function satirOku(r: unknown): { kimlik: string; ad: string; marka: string; kapa
   }
 }
 
-/** Anahtarın yol parçalarını kodlar (`katalog/vortice/Doc x.pdf`), `..` ve boş parçaları atar. */
-function kokluAdres(kok: string, anahtar: string): string | null {
-  const parcalar = anahtar.split('/').filter((p) => p !== '' && p !== '.' && p !== '..')
+/** Anahtarın yol parçalarını kodlar (`katalog/vortice/Doc x.pdf`), `..` ve boş parçaları atar. `onekAt`: baştaki bu parça atılır. */
+function kokluAdres(kok: string, anahtar: string, onekAt?: string): string | null {
+  const temiz = anahtar.split('/').filter((p) => p !== '' && p !== '.' && p !== '..')
+  const parcalar = onekAt !== undefined && temiz[0] === onekAt ? temiz.slice(1) : temiz
   return parcalar.length === 0 ? null : `${kok}/${parcalar.map(encodeURIComponent).join('/')}`
+}
+
+/**
+ * PDF adresi (URN-289): dizindeki anahtar `katalog/<marka>/<dosya>` medya deposundaki yoldur (kapaklar orada, 200); PDF'ler ise AYRI depoda
+ * (`katalog.venthub.com.tr/<marka>/<dosya>`) ve `katalog/` öneki yoktur: önek atılır (22 Aralık ölçümü: 40 PDF'in 40'ı kök `https://katalog.venthub.com.tr`
+ * altında 200, `medya.venthub.com.tr/katalog/...` altında 404). `NEXT_PUBLIC_BELGE_PDF_KOKU` bu yüzden `https://katalog.venthub.com.tr` olmalıdır.
+ */
+export function pdfAdresi(kok: string, anahtar: string): string | null {
+  return kokluAdres(kok, anahtar, 'katalog')
 }
 
 /**
  * "Belge iste" adresi (BL-28, BL-33): destek sayfası, `?konu=belge` ve (istenen belgesiz türler varsa) `&belge=foy,cad`. Parametrelerin
  * destek sayfasında okunması Destek şartnamesinin işidir; burada yalnız adres üretilir. Rota tablosunda destek yoksa `null`.
  */
-export function belgeIstekAdresi(dil: Dil, belgeTurleri: readonly string[] = []): string | null {
+export function belgeIstekAdresi(dil: Dil, belgeTurleri: readonly string[] = [], model?: string): string | null {
   const sayfa = rotaAdresi('sabit', 'destek', dil)
-  return sayfa === null ? null : istegeBelgeEkle(`${sayfa}?konu=belge`, belgeTurleri)
+  if (sayfa === null) return null
+  const adres = istegeBelgeEkle(`${sayfa}?konu=belge`, belgeTurleri)
+  // Model sayfasından gelen istek modeli taşır (prototip Urun.dc.html: `git('destek', null, { konu: 'Belge talebi', model: sku })`); destek sayfası
+  // `?model=` ile "Soruya eklenecek" kutusunu doldurur (URN-352 A14).
+  const kod = model?.trim() ?? ''
+  return kod === '' ? adres : `${adres}&model=${encodeURIComponent(kod)}`
 }
 
 /**
@@ -84,13 +99,61 @@ export function belgeKartlari(ham: unknown, dil: Dil, ayar: BelgeAyari = belgeAy
       tur: 'katalog',
       ad: s.ad,
       marka: s.marka,
-      pdf: ayar.pdfKok !== null && s.pdf !== null ? kokluAdres(ayar.pdfKok, s.pdf) : null,
+      pdf: ayar.pdfKok !== null && s.pdf !== null ? pdfAdresi(ayar.pdfKok, s.pdf) : null,
       boy: s.boy,
       kapak: ayar.kapakKok !== null && s.kapak !== null ? kokluAdres(ayar.kapakKok, s.kapak) : null,
       istek,
     })
   }
   return kartlar.sort((a, b) => `${a.marka}${a.ad}`.localeCompare(`${b.marka}${b.ad}`, 'tr'))
+}
+
+/** Model sayfasının "Belgeler" bölümündeki katalog satırı (URN-352; prototip `katalog.js` `belgeler()` katalog dalı, `Urun.dc.html:73-77`). */
+export interface SeriKatalogu {
+  /** Dizin kimliği (aile). */
+  kimlik: string
+  ad: string
+  /** İndirilecek PDF adresi (`pdfAdresi` kurucusu; ikinci kurucu yoktur). */
+  pdf: string
+  /** PDF boyu, MB. */
+  boy: number | null
+  /** PDF'in sayfa sayısı (dizin `sayfaSayisi`; prototipte `pdfSayfa`, katmanlı sayfa sayısı değil). */
+  sayfa: number | null
+  /** PDF'in dili. */
+  pdfDil: 'tr' | 'en'
+}
+
+/**
+ * PDF dili dizin satırında `pdfDil` olarak gelir; yoksa İngilizce sayılır. Dayanak: prototip dizini (`assets/veri/katalog-dizini.json`)
+ * 40 PDF'in 40'ında `pdfDil = 'en'` der (Lineo'nun katmanı tr+en olsa da PDF'i İngilizce). KATALOG dizine alanı yazınca bu varsayılan düşer.
+ */
+const PDF_DILI_VARSAYILAN = 'en' as const
+
+/**
+ * Serinin kataloğu (prototip `katalogAile(seri)` + `kataloglar().find(aile)`): `seriKodu` satırın `aile` kimliği ya da `seriler` listesinden biri
+ * olan ilk satır. PDF'i olmayan satır, PDF kökü yapılandırılmamış ortam ve eşleşme yok: `null` (çağıran "Kataloglar" türünü eksik sayar, adres uydurulmaz).
+ */
+export function seriKatalogu(ham: unknown, seriKodu: string | undefined, ayar: BelgeAyari = belgeAyari()): SeriKatalogu | null {
+  const kod = seriKodu?.trim() ?? ''
+  if (kod === '' || !Array.isArray(ham) || ayar.pdfKok === null) return null
+  for (const r of ham) {
+    const s = satirOku(r)
+    if (s === null) continue
+    const { aile, seriler, sayfaSayisi, pdfDil } = r as Record<string, unknown>
+    const eslesir = aile === kod || (Array.isArray(seriler) && seriler.includes(kod))
+    if (!eslesir) continue
+    const pdf = s.pdf === null ? null : pdfAdresi(ayar.pdfKok, s.pdf)
+    if (pdf === null) return null
+    return {
+      kimlik: s.kimlik,
+      ad: s.ad,
+      pdf,
+      boy: s.boy,
+      sayfa: typeof sayfaSayisi === 'number' && Number.isInteger(sayfaSayisi) && sayfaSayisi > 0 ? sayfaSayisi : null,
+      pdfDil: pdfDil === 'tr' || pdfDil === 'en' ? pdfDil : PDF_DILI_VARSAYILAN,
+    }
+  }
+  return null
 }
 
 /** Katalog belge dizini (ham, doğrulanmamış; `belgeKartlari` süzer). */

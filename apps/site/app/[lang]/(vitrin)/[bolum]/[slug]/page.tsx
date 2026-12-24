@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi } from '@/lib/dil'
+import { dilMi, dilParams } from '@/lib/dil'
+import { dilAlternatifleri } from '@/lib/katalog/sayfa/dil-alternatifleri'
 import { sayfaCoz } from '@/lib/katalog/sayfa/cozum'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { statikParametreler } from '@/lib/katalog/sayfa/statik-parametreler'
@@ -14,11 +15,12 @@ import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { KategoriIzgarasi, ModelListesi, SayfaKabi, SeriIzgarasi } from '../_bilesen/liste-bolumleri'
 import { agacVerisi, KategoriAgacli } from '../_bilesen/kategori-agacli'
 import { MarkaSayfasiGovdesi } from '../_bilesen/marka-bolumleri'
-import { modelGovdesiVarsa } from '../_bilesen/model-govdesi'
+import { modelGovdesiVarsa, modelSekmeBasligi } from '../_bilesen/model-govdesi'
 import { GrupGovdesi, grupSayfaVerisi } from '../_bilesen/grup-govdesi'
+import { aileGovdesiVarsa } from '../_bilesen/aile-govdesi'
 import { seriGovdesiVarsa } from '../_bilesen/seri-govdesi'
 import { turGovdesiVarsa } from '../_bilesen/tur-govdesi'
-import { uygulamaGovdesiVarsa } from '../_bilesen/uygulama-alanlari'
+import { uygulamaAciklamasi, uygulamaGovdesiVarsa } from '../_bilesen/uygulama-alanlari'
 import { yaziAdresiMi, yaziGovdesi, yaziUstVerisi } from '../_bilesen/yazi-sayfasi'
 import { yaziStatikParametreleri } from '@/lib/yazi/statik'
 
@@ -61,18 +63,19 @@ export async function generateStaticParams({ params }: { params: { lang: string 
 }
 
 export async function generateMetadata({ params }: SayfaParametreleri): Promise<Metadata> {
-  const { lang, bolum, slug } = await params
+  const { lang, bolum, slug } = await dilParams(params)
   if (!dilMi(lang)) return {}
   if (yaziAdresiMi(lang, bolum)) return yaziUstVerisi({ dil: lang, bolum, slug })
   const cozum = await sayfaCoz(lang, bolum, slug, SAYFA_YUKLEYICILERI)
   if (cozum.durum !== 'var') return {}
-  // Alternates: sayfası olan her dilin adresi (kendisi dahil, karşılıklı). `x-default` eklenmedi (SEO sahibinin kararı).
-  const languages: Record<string, string> = {}
-  for (const dil of DILLER) {
-    const adres = cozum.adresler[dil]
-    if (adres !== null) languages[dil] = adres
-  }
-  const ustVeri: Metadata = { title: cozum.ad, alternates: { canonical: cozum.adres, languages } }
+  // Alternates: sayfası olan her dilin adresi (kendisi dahil, karşılıklı) + `x-default` (x-default = TR, INV-HREFLANG-1: docs/plans/rec-300-3e-dilim-plani-2026-09-29.md; harita ile aynı üçlü).
+  const languages = dilAlternatifleri(cozum.adresler)
+  // Model sekme başlığı (URN-252): marka öneki (ad markayla başlamıyorsa başa eklenir); yalnız başlık.
+  const baslik = await modelSekmeBasligi({ dil: lang, slug, ad: cozum.ad, tur: cozum.tur })
+  const ustVeri: Metadata = { title: baslik, alternates: { canonical: cozum.adres, languages } }
+  // Uygulama alanı (UA-136): sayfada çizilen hikâyeden description; hikâyesi yoksa yalnız title.
+  const aciklama = await uygulamaAciklamasi({ dil: lang, adres: cozum.adres, tur: cozum.tur })
+  if (aciklama !== null) return { ...ustVeri, description: aciklama }
   if (!markaTuruMu(cozum.tur)) return ustVeri
   // Marka (URN-202): ürünü olmayan marka sayfası açık kalır ama arama motoruna kapalıdır. Marka yoksa (çözümden sonra kalkmış) üst veri boş.
   const marka = await markaSayfasiIcerigi(slug, lang, MARKA_YUKLEYICILERI)
@@ -82,7 +85,7 @@ export async function generateMetadata({ params }: SayfaParametreleri): Promise<
 }
 
 export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
-  const { lang, bolum, slug } = await params
+  const { lang, bolum, slug } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   // Bilgi Merkezi yazısı (URN-204): bölüm TR `bilgi-merkezi`; slug toplu yazı listesinden çözülür (bilinmeyen slug 404, yazı başına sorgu açılmaz).
   if (yaziAdresiMi(lang, bolum)) return yaziGovdesi({ dil: lang, bolum, slug })
@@ -91,7 +94,7 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
   if (cozum.durum === 'yonlen') permanentRedirect(cozum.adres)
   if (markaTuruMu(cozum.tur)) {
     // Marka sayfası kendi kapağını çizer (URN-202): BrandCover + seri kartları.
-    const marka = await markaSayfasiIcerigi(slug, lang, MARKA_YUKLEYICILERI)
+    const marka = await markaSayfasiIcerigi(slug, lang, MARKA_YUKLEYICILERI, LISTE_YUKLEYICILERI.kategoriAgaci)
     if (marka === null) notFound()
     return (
       <SayfaKabi tur={cozum.tur}>
@@ -111,6 +114,9 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
   if (seriGovdesi !== null) {
     return seriGovdesi
   }
+  // Seri ailesi (üst aile, en az iki seri) kendi gövdesini çizer (URN-312): aile değilse ya da tek serili ise `null`, genel gövdeye düşülür.
+  const aileGovdesi = await aileGovdesiVarsa({ dil: lang, slug, adres: cozum.adres, tur: cozum.tur })
+  if (aileGovdesi !== null) return aileGovdesi
   // Model (ürün) sayfası kendi gövdesini çizer (URN-226/227): model değilse `null`, genel gövdeye düşülür.
   const model = await modelGovdesiVarsa({ dil: lang, slug, tur: cozum.tur })
   if (model !== null) return model

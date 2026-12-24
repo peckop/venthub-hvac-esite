@@ -1,0 +1,216 @@
+{
+ "paket": "ktl246",
+ "kart": "KTL-246",
+ "onay_karti": "OPS-857",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "Lineo 200/250/315 (VRT-17180, 17181, 17182): ölçü A, B, C ve ağırlık güncel baskıya (193047 s.28-29; 191875 s.24-25 aynı) çekilir; UnoPIM ip_rating IP44 → IPX5 (canlıda zaten IPX5). Canlı ve UnoPIM değerleri eski V0 baskısındaki Lineo 200 Q / 250 Q / 315 satırlarıyla aynıydı. Eski değer kilitli; ailenin başka modelinde ölçü ya da ağırlık sapması çıkmadı (tarama kartta).",
+ "satirlar": [
+  {
+   "hedef": "canli",
+   "sku": "VRT-17180",
+   "alan": "size_a_mm",
+   "eski": 234.5,
+   "yeni": 270,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17180; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 200 | 17180 | 270 | 373 | 396 | 194.5 | 195 | 330 | 190 | 120 | 155 | 5.5 | -"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17180",
+   "alan": "size_b_mm",
+   "eski": 260.5,
+   "yeni": 373,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17180; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 200 | 17180 | 270 | 373 | 396 | 194.5 | 195 | 330 | 190 | 120 | 155 | 5.5 | -"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17180",
+   "alan": "size_c_mm",
+   "eski": 300,
+   "yeni": 396,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17180; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 200 | 17180 | 270 | 373 | 396 | 194.5 | 195 | 330 | 190 | 120 | 155 | 5.5 | -"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17180",
+   "alan": "weight_kg",
+   "eski": 4.3,
+   "yeni": 4.9,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.28 satır 17180; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.24 aynı satır",
+   "alinti": "KG :: LINEO | 200 | 17180 ... 220 - 240 | 95 | 0.42 | 2450 | 1025 | 284.7 | 27.3 | 267.7 | IPX5 | 50 | 4,9"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17181",
+   "alan": "size_b_mm",
+   "eski": 317,
+   "yeni": 378,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17181; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 250 | 17181 | 300 | 378 | 322 | 243 | 190 | 329 | 200 | 70 | 170 | 5.5 | 174.5"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17181",
+   "alan": "size_c_mm",
+   "eski": 385,
+   "yeni": 322,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17181; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 250 | 17181 | 300 | 378 | 322 | 243 | 190 | 329 | 200 | 70 | 170 | 5.5 | 174.5"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17181",
+   "alan": "weight_kg",
+   "eski": 5.8,
+   "yeni": 5.3,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.28 satır 17181; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.24 aynı satır",
+   "alinti": "KG :: LINEO | 250 | 17181 | 220 - 240 | 125 | 0.55 | 2240 | 1240 | 344.4 | 31.6 | 309.9 | IPX5 | 50 | 5,3"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17182",
+   "alan": "size_a_mm",
+   "eski": 361.5,
+   "yeni": 373,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17182; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 315 | 17182 | 373 | 446 | 420 | 307 | 224 | 398 | 309 | 110 | 255 | 8.5 | 259.5"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17182",
+   "alan": "size_b_mm",
+   "eski": 392.5,
+   "yeni": 446,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17182; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 315 | 17182 | 373 | 446 | 420 | 307 | 224 | 398 | 309 | 110 | 255 | 8.5 | 259.5"
+  },
+  {
+   "hedef": "canli",
+   "sku": "VRT-17182",
+   "alan": "size_c_mm",
+   "eski": 448,
+   "yeni": 420,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17182; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 315 | 17182 | 373 | 446 | 420 | 307 | 224 | 398 | 309 | 110 | 255 | 8.5 | 259.5"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17180",
+   "alan": "size_a_mm",
+   "eski": 234.5,
+   "yeni": 270,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17180; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 200 | 17180 | 270 | 373 | 396 | 194.5 | 195 | 330 | 190 | 120 | 155 | 5.5 | -"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17180",
+   "alan": "size_b_mm",
+   "eski": 260.5,
+   "yeni": 373,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17180; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 200 | 17180 | 270 | 373 | 396 | 194.5 | 195 | 330 | 190 | 120 | 155 | 5.5 | -"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17180",
+   "alan": "size_c_mm",
+   "eski": 300,
+   "yeni": 396,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17180; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 200 | 17180 | 270 | 373 | 396 | 194.5 | 195 | 330 | 190 | 120 | 155 | 5.5 | -"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17180",
+   "alan": "weight_kg",
+   "eski": 4.3,
+   "yeni": 4.9,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.28 satır 17180; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.24 aynı satır",
+   "alinti": "KG :: LINEO | 200 | 17180 ... 220 - 240 | 95 | 0.42 | 2450 | 1025 | 284.7 | 27.3 | 267.7 | IPX5 | 50 | 4,9"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17181",
+   "alan": "size_b_mm",
+   "eski": 317,
+   "yeni": 378,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17181; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 250 | 17181 | 300 | 378 | 322 | 243 | 190 | 329 | 200 | 70 | 170 | 5.5 | 174.5"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17181",
+   "alan": "size_c_mm",
+   "eski": 385,
+   "yeni": 322,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17181; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 250 | 17181 | 300 | 378 | 322 | 243 | 190 | 329 | 200 | 70 | 170 | 5.5 | 174.5"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17181",
+   "alan": "weight_kg",
+   "eski": 5.8,
+   "yeni": 5.3,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.28 satır 17181; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.24 aynı satır",
+   "alinti": "KG :: LINEO | 250 | 17181 | 220 - 240 | 125 | 0.55 | 2240 | 1240 | 344.4 | 31.6 | 309.9 | IPX5 | 50 | 5,3"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17182",
+   "alan": "size_a_mm",
+   "eski": 361.5,
+   "yeni": 373,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17182; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 315 | 17182 | 373 | 446 | 420 | 307 | 224 | 398 | 309 | 110 | 255 | 8.5 | 259.5"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17182",
+   "alan": "size_b_mm",
+   "eski": 392.5,
+   "yeni": 446,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17182; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 315 | 17182 | 373 | 446 | 420 | 307 | 224 | 398 | 309 | 110 | 255 | 8.5 | 259.5"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17182",
+   "alan": "size_c_mm",
+   "eski": 448,
+   "yeni": 420,
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.29 satır 17182; Doc_Pubblicita_In-Line_Fans_Range_191875.pdf (In-Line Fans Range) s.25 aynı satır",
+   "alinti": "A | B | C :: LINEO | 315 | 17182 | 373 | 446 | 420 | 307 | 224 | 398 | 309 | 110 | 255 | 8.5 | 259.5"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17180",
+   "alan": "ip_rating",
+   "eski": "IP44",
+   "yeni": "IPX5",
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.28 satır 17180 (alt tablo, Protection grade IPX5); Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.24 aynı satır",
+   "alinti": "LINEO | 200 | 17180 ... 220 - 240 | 95 | 0.42 | 2450 | 1025 | 284.7 | 27.3 | 267.7 | IPX5 | 50 | 4,9"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17181",
+   "alan": "ip_rating",
+   "eski": "IP44",
+   "yeni": "IPX5",
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.28 satır 17181 (alt tablo, Protection grade IPX5); Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.24 aynı satır",
+   "alinti": "LINEO | 250 | 17181 | 220 - 240 | 125 | 0.55 | 2240 | 1240 | 344.4 | 31.6 | 309.9 | IPX5 | 50 | 5,3"
+  },
+  {
+   "hedef": "unopim",
+   "sku": "VRT-17182",
+   "alan": "ip_rating",
+   "eski": "IP44",
+   "yeni": "IPX5",
+   "kaynak": "Doc_Pubblicita_Lineo_Range_193047.pdf (Mayıs 2026) s.28 satır 17182 (alt tablo, Protection grade IPX5); Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.24 aynı satır",
+   "alinti": "LINEO | 315 | 17182 | 220 - 240 | 270 | 1.15 | 2370 | 2330 | 647.2 | 44.4 | 435.4 | IPX5 | 50 | 9,5"
+  }
+ ]
+}

@@ -2,6 +2,7 @@ import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategoriSayimi, KatalogMarka, KatalogMarkaSerisi } from '@/lib/services/katalog/tipler'
 import { dilAdi, kokGruplari, modelSayisiHaritasi } from './icerik'
+import { turKartiAdresi } from './tur-karti-adresi'
 
 /**
  * Ürün grubunun "İlgili ürün türleri" kartları (TSR-150, GR-52/53; prototip `UrunGrubu.dc.html` `bagKart`). SAF.
@@ -33,7 +34,10 @@ export function ilgiliTurler(
   const sayilar = modelSayisiHaritasi(sayimlar)
   const cikti: GrupIlgiliTur[] = []
   for (const kod of new Set(baglantilar)) {
-    const kok = agac.find((k) => k.id !== kendiGrupId && k.cocuklar.some((c) => soyunda(c, kod)))
+    const altinda = agac.find((k) => k.id !== kendiGrupId && k.cocuklar.some((c) => soyunda(c, kod)))
+    // GR-53: "grup-tür" kökü (Nem Alma, Duman Egzoz) çocuksuzdur ve kendisi türdür; kök kendi içinde tek türmüş gibi okunur.
+    const kendisi = altinda !== undefined ? undefined : agac.find((k) => k.id !== kendiGrupId && k.kod === kod && k.cocuklar.length === 0)
+    const kok = altinda ?? (kendisi === undefined ? undefined : { ...kendisi, cocuklar: [kendisi] })
     if (kok === undefined) continue
     const [grup] = kokGruplari([kok], dil, sayilar, seriler, markalar)
     if (grup === undefined) continue
@@ -43,8 +47,7 @@ export function ilgiliTurler(
     const tur = i < 0 ? undefined : grup.turler[i]
     if (tur === undefined || !(tur.modelSayisi > 0)) continue
     const kayit: GrupIlgiliTur = { kod, slug: tur.slug, ad: tur.ad, modelSayisi: tur.modelSayisi }
-    const tek = tur.seriler.length === 1 ? tur.seriler[0] : undefined
-    const href = tek?.href ?? tur.href
+    const href = turKartiAdresi(tur)
     if (href !== undefined) kayit.href = href
     if (tur.foto !== undefined) kayit.foto = tur.foto
     cikti.push(kayit)

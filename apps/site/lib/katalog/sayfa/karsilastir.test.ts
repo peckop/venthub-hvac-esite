@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategori, KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe } from '@/lib/services/katalog/tipler'
-import { karsilastirVerisi, skulerAyikla, type KarsilastirYukleyicileri } from './karsilastir'
+import { KARSILASTIR_ADAY_EN_COK, karsilastirVerisi, skulerAyikla, type KarsilastirYukleyicileri } from './karsilastir'
 import type { ModelEtiketleri } from './model-sayfasi'
 
 /**
@@ -36,7 +36,7 @@ const C = model({ id: 'm-3', sku: 'VRT-3', ad_tr: 'Lineo C', ad_en: 'Lineo C EN'
 const DIGER = model({ id: 'm-4', sku: 'SEA-1', aile_id: 'a-baska', ad_tr: 'Baska Grup', ad_en: 'Other Group', slug_tr: 'baska', slug_en: 'other' })
 
 const seri = (id: string, kategori: string, ek: Partial<KatalogMarkaSerisi> = {}): KatalogMarkaSerisi => ({
-  id, marka_id: 'mk-1', kategori_id: kategori, ust_aile_id: null, kod: id, seri_kodu: null, ad_tr: 'Lineo Quiet Serisi', ad_en: 'Lineo Quiet Series',
+  id, marka_id: 'mk-1', kategori_id: kategori, ust_aile_id: null, olcu_cizimi: null, seri_kaydi: null, kod: id, seri_kodu: null, ad_tr: 'Lineo Quiet Serisi', ad_en: 'Lineo Quiet Series',
   kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: 'Lineo Quiet', slug_tr: `${id}-tr`, slug_en: `${id}-en`, aciklama_tr: null, aciklama_en: null,
   kapak_gorsel_yol: 'https://medya.example/seri.webp', sira: 1, model_sayisi: 3, ...ek,
 })
@@ -82,9 +82,104 @@ describe('skulerAyikla', () => {
     expect(skulerAyikla(null)).toEqual([])
     expect(skulerAyikla('')).toEqual([])
   })
+
+  it('KS-6: aday sınırı verilirse 8 koda kadar alınır (varsayılan 4 değişmez)', () => {
+    const ham = 'a1,a2,a3,a4,a5,a6,a7,a8,a9,a10'
+    expect(skulerAyikla(ham)).toHaveLength(4)
+    expect(skulerAyikla(ham, KARSILASTIR_ADAY_EN_COK)).toHaveLength(8)
+  })
 })
 
 describe('karsilastirVerisi', () => {
+  it('KS-14: faz Monofaze/Trifaze, çap Ø100 mm (prototip biçimi); etiket verilmezse ham değer', async () => {
+    const sozluk = {
+      ...SOZLUK,
+      ozellikler: [
+        { id: 'o-3', anahtar: 'phase', etiket_tr: 'Faz', etiket_en: 'Phase', grup: 'elektrik', birim: '', bicim: null, sira: 3 },
+        { id: 'o-4', anahtar: 'diameter_mm', etiket_tr: 'Çap', etiket_en: 'Diameter', grup: 'elektrik', birim: 'mm', bicim: null, sira: 4 },
+      ],
+    }
+    const p1 = model({ teknik: { phase: 1, diameter_mm: 100 } })
+    const p3 = model({ id: 'm-2', sku: 'VRT-2', teknik: { phase: '3', diameter_mm: 125 } })
+    const y = yukleyiciler({ ozellikSozlugu: async () => sozluk, model: async (s) => (s === 'VRT-1' ? p1 : p3) })
+    const etiket: ModelEtiketleri = { ...ETIKET, fazAdlari: { mono: 'Monofaze', tri: 'Trifaze' }, capOnEki: '\u00D8' }
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, etiket)
+    expect(v.satirlar.map((s) => [s.ad, s.degerler])).toEqual([['Faz', ['Monofaze', 'Trifaze']], ['Çap', ['\u00D8100 mm', '\u00D8125 mm']]])
+    const ham = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
+    expect(ham.satirlar.find((s) => s.ad === 'Çap')?.degerler).toEqual(['100 mm', '125 mm'])
+  })
+
+  it('KS-14/KS-12 (OPS 23 Aralık): Genel (Marka, Ürün, Ürün türü) başta, boyut grubunda birleşik Ölçüler, sonda Diğer özellikler (ErP, Ölçü A); değeri olmayan satır YOK', async () => {
+    const agac = AGAC.map((k) => ({ ...k, cocuklar: k.cocuklar.map((c) => (c.id === 'k-kanal' ? { ...c, kod: 'duct-fans' } : c)) }))
+    const sozluk = {
+      gruplar: [{ id: 'g-1', kod: 'elektrik', etiket_tr: 'Elektrik', etiket_en: 'Electrical', sira: 1 }],
+      ozellikler: [
+        { id: 'o-1', anahtar: 'max_delivery_m3h', etiket_tr: 'Debi', etiket_en: 'Airflow', grup: 'elektrik', birim: 'm³/h', bicim: null, sira: 1 },
+        { id: 'o-2', anahtar: 'erp_compliant', etiket_tr: 'ErP uyumu', etiket_en: 'ErP compliant', grup: 'elektrik', birim: '', bicim: null, sira: 2 },
+        { id: 'o-3', anahtar: 'size_a_mm', etiket_tr: 'Ölçü A', etiket_en: 'Dimension A', grup: 'elektrik', birim: 'mm', bicim: null, sira: 3 },
+        { id: 'o-4', anahtar: 'electrical_protection_class', etiket_tr: 'Elektriksel koruma sınıfı', etiket_en: 'Electrical protection class', grup: 'elektrik', birim: '', bicim: null, sira: 4 },
+      ],
+      degerler: [],
+    }
+    const m1 = model({ teknik: { max_delivery_m3h: 260, erp_compliant: true, size_a_mm: 210, size_b_mm: 150 } })
+    const m2 = model({ id: 'm-2', sku: 'VRT-2', teknik: { max_delivery_m3h: 320, erp_compliant: false, size_a_mm: 230, size_b_mm: 150 } })
+    const y = yukleyiciler({ kategoriAgaci: async () => agac, ozellikSozlugu: async () => sozluk, model: async (s) => (s === 'VRT-1' ? m1 : m2) })
+    const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' } }
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, etiket)
+    const grupSirasi = [...new Set(v.satirlar.map((s) => s.grup))]
+    expect(grupSirasi[0]).toBe('Genel')
+    expect(grupSirasi.at(-1)).toBe('Diğer özellikler')
+    expect(v.satirlar.filter((s) => s.grup === 'Genel').map((s) => [s.ad, s.degerler])).toEqual([
+      ['Marka', ['Vortice', 'Vortice']],
+      ['Ürün', ['Lineo Quiet', 'Lineo Quiet']],
+      ['Ürün türü', ['Kanal Tipi Fanlar', 'Kanal Tipi Fanlar']],
+    ])
+    expect(v.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 210 · B 150 mm', 'A 230 · B 150 mm'])
+    // URN-339: ErP uyumu artık türün teknik listesinde (Çalışma koşulu); Diğer özellikler'de yalnız tür listesinde yeri olmayan Ölçü A kalır.
+    expect(v.satirlar.filter((s) => s.grup === 'Diğer özellikler').map((s) => s.ad)).toEqual(['Ölçü A'])
+    expect(v.satirlar.find((s) => s.ad === 'ErP uyumu')).toMatchObject({ grup: 'Çalışma koşulu', degerler: ['Evet', null] })
+    // Elektriksel koruma sınıfı hiçbir modelde yok: satır uydurulmaz.
+    expect(v.satirlar.some((s) => s.ad === 'Elektriksel koruma sınıfı')).toBe(false)
+    // Adlar verilmezse (eski çağıran) yeni satırlar çizilmez.
+    const eski = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
+    expect(eski.satirlar.some((s) => s.grup === 'Genel' || s.ad === 'Ölçüler')).toBe(false)
+  })
+
+  it('URN-338: Karşılaştır aynı teknik tablosunu kullanır; ikinci paket satırları (frekans, iki sıcaklık, SEC, motor ömrü) değeri olan modelde dolu, olmayanda boş', async () => {
+    const agac = AGAC.map((k) => ({ ...k, cocuklar: k.cocuklar.map((c) => (c.id === 'k-kanal' ? { ...c, kod: 'duct-fans' } : c)) }))
+    const sozluk = {
+      gruplar: [{ id: 'g-1', kod: 'elektrik', etiket_tr: 'Elektrik', etiket_en: 'Electrical', sira: 1 }],
+      ozellikler: [{ id: 'o-1', anahtar: 'voltage_v', etiket_tr: 'Gerilim', etiket_en: 'Voltage', grup: 'elektrik', birim: 'V', bicim: null, sira: 1 }],
+      degerler: [],
+    }
+    const m1 = model({ teknik: { voltage_v: 230, frequency_hz: 50, frequency_alt_hz: 60, max_operating_temperature_c: 120, max_ambient_temp_c: 40, sec_kwh_m2_yil: -5.5, motor_life_h: 30000 } })
+    const m2 = model({ id: 'm-2', sku: 'VRT-2', teknik: { voltage_v: 230, frequency_hz: 50 } })
+    const y = yukleyiciler({ kategoriAgaci: async () => agac, ozellikSozlugu: async () => sozluk, model: async (s) => (s === 'VRT-1' ? m1 : m2) })
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
+    const satir = (ad: string) => v.satirlar.find((s) => s.ad === ad)?.degerler
+    expect(satir('Besleme')).toEqual(['230 V · 50/60 Hz', '230 V · 50 Hz'])
+    expect(satir('En yüksek çalışma sıcaklığı')).toEqual(['120 °C', null])
+    expect(satir('Çalışma sıcaklığı')).toEqual(['40 °C', null])
+    expect(satir('SEC (ortalama iklim)')).toEqual(['-5,5 kWh/m²·yıl', null])
+    expect(satir('Motor ömrü')).toEqual(['30.000 saat', null])
+  })
+
+  it('URN-330: teknikte ölçü yoksa Ölçüler satırı serinin ölçü çizimi tablosundan (model sayfasıyla aynı kaynak); tabloda kaydı olmayan modelde null, çizimi olmayan seride satır YOK', async () => {
+    const olcuCizimi = { harf: ['A', 'B', 'C', 'D', 'E'], olcu: { 'VRT-1': { A: 159, B: '160', C: 100, D: 47, E: 99 } }, birim: 'mm' }
+    const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' } }
+    const serilerle = (cizim: unknown) => async () => [seri('a-lq', 'k-kanal', { olcu_cizimi: cizim as KatalogMarkaSerisi['olcu_cizimi'] }), seri('a-baska', 'k-perde')]
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler({ seriler: serilerle(olcuCizimi) }), etiket)
+    expect(v.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 159 · B 160 · C 100 · D 47 · E 99 mm', null])
+    const en = await karsilastirVerisi(['VRT-1'], 'en', yukleyiciler({ seriler: serilerle(olcuCizimi) }), etiket)
+    expect(en.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 159 · B 160 · C 100 · D 47 · E 99 mm'])
+    const yok = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(), etiket)
+    expect(yok.satirlar.some((s) => s.ad === 'Ölçüler')).toBe(false)
+    // Teknikte size_<harf>_mm varsa o kazanır (mevcut davranış bozulmaz).
+    const teknikli = model({ teknik: { size_a_mm: 210 } })
+    const t = await karsilastirVerisi(['VRT-1'], 'tr', yukleyiciler({ seriler: serilerle(olcuCizimi), model: async () => teknikli }), etiket)
+    expect(t.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 210 mm'])
+  })
+
   it('2 model: tablo ürün sayfası biçiminde, ortak satırlar birimli, eğriler kayıtlı pq_curve; ad TR/EN', async () => {
     const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(), ETIKET)
     expect(v.modeller.map((m) => [m.sku, m.ad, m.marka])).toEqual([['VRT-1', 'Lineo A · Quiet', 'Vortice'], ['VRT-2', 'Lineo B', 'Vortice']])
@@ -101,7 +196,7 @@ describe('karsilastirVerisi', () => {
     const en = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'en', yukleyiciler(), ETIKET)
     expect(en.modeller.map((m) => m.ad)).toEqual(['Lineo A EN · Quiet', 'Lineo B EN'])
     expect(en.satirlar[0]).toEqual({ grup: 'Electrical', ad: 'Power', degerler: ['27 W', '35 W'] })
-    expect(en.modeller[0]?.adlar).toEqual({ tr: 'Lineo A · Quiet', en: 'Lineo A EN · Quiet' })
+    expect(en.modeller[0]?.adlar).toEqual({ tr: 'Vortice Lineo A · Quiet', en: 'Vortice Lineo A EN · Quiet' })
     // Teklif listesine "Ekle": iki dilin adresi, sayfa dili ne olursa olsun aynı; sayfa dilinin adresi `href` ile aynı (adres yoksa ikisi de boş).
     // Bu fikstürün SKU'ları rota tohumunda yok: adres çözülemezse `null` kalır, uydurma yol yazılmaz.
     expect(v.modeller[0]?.adresler).toEqual(en.modeller[0]?.adresler)
@@ -109,12 +204,44 @@ describe('karsilastirVerisi', () => {
     expect(en.modeller[0]?.adresler.en ?? undefined).toBe(en.modeller[0]?.href)
   })
 
-  it('KS-6: ikinci modelin grubu farklıysa düşer; bilinmeyen SKU sessizce düşer; en çok 4 model okunur', async () => {
+  it('KS-6 (prototip Karsilastir.dc:52): bilinmeyen kod düşer, SONRA en çok 4 model kalır (YOK + 5 kod → ilk 4 bilinen)', async () => {
+    const dort = model({ id: 'm-6', sku: 'VRT-4', ad_tr: 'Lineo D', ad_en: 'Lineo D EN', slug_tr: 'lineo-d', slug_en: 'lineo-d-en' })
+    const bes = model({ id: 'm-7', sku: 'VRT-5', ad_tr: 'Lineo E', ad_en: 'Lineo E EN', slug_tr: 'lineo-e', slug_en: 'lineo-e-en' })
+    const y = yukleyiciler({ model: async (sku) => [A, B, C, dort, bes].find((m) => m.sku === sku) ?? null })
+    const v = await karsilastirVerisi(['YOK-9', 'VRT-1', 'VRT-2', 'VRT-3', 'VRT-4', 'VRT-5'], 'tr', y, ETIKET)
+    expect(v.modeller.map((m) => m.sku)).toEqual(['VRT-1', 'VRT-2', 'VRT-3', 'VRT-4'])
+  })
+
+  it('KS-6: 9 kod verilirse en çok 8 aday okunur', async () => {
     const model = vi.fn(yukleyiciler().model)
-    const v = await karsilastirVerisi(['VRT-1', 'SEA-1', 'YOK-9', 'VRT-2', 'VRT-3', 'VRT-4', 'VRT-5'], 'tr', yukleyiciler({ model }), ETIKET)
-    // İstek önce 4 SKU'ya kesilir (VRT-1, SEA-1, YOK-9, VRT-2); SEA-1 başka grup, YOK-9 bilinmiyor: ikisi düşer, VRT-3 ve sonrası hiç okunmaz.
-    expect(v.modeller.map((m) => m.sku)).toEqual(['VRT-1', 'VRT-2'])
-    expect(model).toHaveBeenCalledTimes(4)
+    await karsilastirVerisi(['VRT-1', 'VRT-2', 'VRT-3', 'V-4', 'V-5', 'V-6', 'V-7', 'V-8', 'V-9'], 'tr', yukleyiciler({ model }), ETIKET)
+    expect(model).toHaveBeenCalledTimes(KARSILASTIR_ADAY_EN_COK)
+  })
+
+  it('KS-6: iki farklı gruptan model ikisi de çizilir; ortak olmayan satırlar boş değerle; kırıntı grubu ilk modelinki', async () => {
+    const baska = model({ id: 'm-8', sku: 'SEA-2', aile_id: 'a-baska', ad_tr: 'Baska', ad_en: 'Other', slug_tr: 'baska-2', slug_en: 'other-2', teknik: { max_delivery_m3h: 400 } })
+    const y = yukleyiciler({ model: async (sku) => [A, baska].find((m) => m.sku === sku) ?? null })
+    const v = await karsilastirVerisi(['VRT-1', 'SEA-2'], 'tr', y, ETIKET)
+    expect(v.modeller.map((m) => m.sku)).toEqual(['VRT-1', 'SEA-2'])
+    expect(v.satirlar.find((s) => s.ad === 'Güç')?.degerler).toEqual(['27 W', null])
+    expect(v.satirlar.find((s) => s.ad === 'Debi')?.degerler).toEqual(['260 m³/h', '400 m³/h'])
+    expect(v.grup).toEqual({ ad: 'Konut Havalandırma', href: '/tr/urunler/konut-havalandirma-urunleri' })
+  })
+
+  it('KS-6: grubu çözülemeyen (serisi olmayan) model de düşmez', async () => {
+    const yetim = model({ id: 'm-9', sku: 'YTM-1', aile_id: 'a-yok', ad_tr: 'Yetim', ad_en: 'Orphan', slug_tr: 'yetim', slug_en: 'orphan' })
+    const y = yukleyiciler({ model: async (sku) => [A, yetim].find((m) => m.sku === sku) ?? null })
+    const v = await karsilastirVerisi(['VRT-1', 'YTM-1'], 'tr', y, ETIKET)
+    expect(v.modeller.map((m) => m.sku)).toEqual(['VRT-1', 'YTM-1'])
+  })
+
+  it('KS-7 (URN-279): EN adı boş model listeden düşmez; ad önce TR adına, o da yoksa SKU\'ya düşer', async () => {
+    const enBos = model({ id: 'm-7', sku: 'VRT-7', ad_tr: 'Lineo Y', ad_en: '  ', slug_tr: 'lineo-y', slug_en: 'lineo-y-en' })
+    const adsiz = model({ id: 'm-8', sku: 'VRT-8', ad_tr: '', ad_en: null, slug_tr: 'lineo-z', slug_en: 'lineo-z-en' })
+    const y = yukleyiciler({ model: async (s) => (s === 'VRT-7' ? enBos : s === 'VRT-8' ? adsiz : A) })
+    const en = await karsilastirVerisi(['VRT-1', 'VRT-7', 'VRT-8'], 'en', y, ETIKET)
+    expect(en.modeller.map((m) => m.sku)).toEqual(['VRT-1', 'VRT-7', 'VRT-8'])
+    expect(en.modeller.map((m) => m.ad)).toEqual(['Lineo A EN · Quiet', 'Lineo Y', 'VRT-8'])
   })
 
   it('değerleri aynı modellerde farkYok; eksik değer null kalır; eğrisi olmayan model eğri listesine girmez', async () => {
@@ -129,11 +256,21 @@ describe('karsilastirVerisi', () => {
   })
 
   it('kayıtlı eğri yoksa en yüksek kademenin P-Q eğrisi kullanılır; kayıtlı eğri varken kademe okunmaz', async () => {
-    const kademe = (n: number, pq: string): KatalogModelKademe => ({ id: `kd${n}`, model_id: 'm-3', kademe_no: n, etiket_tr: null, etiket_en: null, guc_w: null, akim_a: null, devir_dk: null, debi_m3h: null, basinc_pa: null, ses_lp_dba: null, egri_pq: JSON.parse(pq), egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: null })
+    const kademe = (n: number, pq: string): KatalogModelKademe => ({ id: `kd${n}`, model_id: 'm-3', kademe_no: n, etiket_tr: null, etiket_en: null, guc_w: null, akim_a: null, devir_dk: null, debi_m3h: null, basinc_pa: null, ses_lp_dba: null, ses_lp_mesafe_m: null, egri_pq: JSON.parse(pq), egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: null })
     const kademeler = vi.fn(async () => [kademe(1, '[[0,10],[5,1]]'), kademe(2, '[[0,20],[9,2]]')])
     const v = await karsilastirVerisi(['VRT-1', 'VRT-3'], 'tr', yukleyiciler({ kademeler }), ETIKET)
     expect(v.egriler.map((e) => e.noktalar)).toEqual([[[0, 150], [130, 75], [260, 1]], [[0, 20], [9, 2]]])
     expect(kademeler).toHaveBeenCalledTimes(1)
+  })
+
+  it('ses (URN-341): öneri özeti yalnız teknik noise_lpa_3m_db (3 m) değerini okur; 2 m ölçülü kademe Lp\'si bu yüzeye girmez, yarıştırılmaz', async () => {
+    const iki = (n: number, dba: number): KatalogModelKademe => ({ id: `kd${n}`, model_id: 'm-5', kademe_no: n, etiket_tr: null, etiket_en: null, guc_w: null, akim_a: null, devir_dk: null, debi_m3h: null, basinc_pa: null, ses_lp_dba: dba, ses_lp_mesafe_m: 2, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: null })
+    const kardes = model({ id: 'm-5', sku: 'VRT-5', ad_tr: 'Lineo K', ad_en: 'Lineo K EN', slug_tr: 'lineo-k', slug_en: 'lineo-k-en', teknik: { max_delivery_m3h: 300, noise_lpa_3m_db: 31.5 } })
+    const kademeler = vi.fn(async () => [iki(1, 22.7)])
+    const v = await karsilastirVerisi(['VRT-1'], 'tr', yukleyiciler({ kademeler, aileModelleri: async () => [A, kardes] }), ETIKET)
+    const ozet = v.oneri.find((o) => o.sku === 'VRT-5')?.ozet ?? ''
+    expect(ozet).toContain('31,5')
+    expect(JSON.stringify(v)).not.toMatch(/22[.,]7/)
   })
 
   it('foto: model fotoğrafı, seri türü sayılmaz; hiç yoksa seri kapağı', async () => {

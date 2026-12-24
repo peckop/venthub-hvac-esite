@@ -56,9 +56,10 @@ describe('kartDegerleri', () => {
     expect(kartDegerleri(teknik, ['debi', 'akim'], 'en').map((d) => d.v)).toEqual(['79,400', '2.25'])
   })
 
-  it('anahtar önceliği (ölçülen): güç rated önce (NIC-11901: 147), ses noise_level önce (SEA-61102000: 52,3), basınç statik önce', () => {
+  it('anahtar önceliği (ölçülen): güç rated önce (NIC-11901: 147), ses 3 m alanı önce (OPS-802: VRT-17160 eski 26,1, doğru 35,3), basınç statik önce', () => {
     expect(kartDegerleri({ rated_power_w: 147, max_absorbed_power_w: 456 }, ['guc'], 'tr')[0]?.v).toBe('147')
-    expect(kartDegerleri({ noise_level_db_a: 52.3, noise_lpa_3m_db: 46 }, ['ses'], 'tr')[0]?.v).toBe('52,3')
+    expect(kartDegerleri({ noise_level_db_a: 26.1, noise_lpa_3m_db: 35.3 }, ['ses'], 'tr')[0]?.v).toBe('35,3')
+    expect(kartDegerleri({ noise_level_db_a: 52.3 }, ['ses'], 'tr')[0]?.v).toBe('52,3')
     expect(kartDegerleri({ max_static_pressure_pa: 600, nominal_static_pressure_pa: 79 }, ['basinc'], 'tr')[0]?.v).toBe('600')
   })
 

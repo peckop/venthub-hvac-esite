@@ -57,7 +57,7 @@ export const TEKLIF_FORMU_ANAHTARLARI = [
   'ds.teklif-hesap-b', 'ds.teklif-hesap-olustur', 'ds.teklif-hesap-olustur-not',
   't.talebiniz-alindi', 'ds.teklif-alindi-eposta', 'ds.teklif-liste-ozet',
   'ds.teklif-liste-ozet-1', 'tx.e_talebeEklenecekN', 'ds.teklif-listede',
-  'ds.teklif-ekle', 'ds.teklif-ara-ph', 'ds.teklif-ara-et',
+  'ds.teklif-ekle', 'ds.teklif-ara-ph', 'ds.teklif-ara-et', 'ds.veri-yok',
   'ds.teklif-ara-baska', 'ds.teklif-basinc-turu', 't.adedi-azalt',
   't.adedi-artir', 'tx.e_anasayfa', 't.teklif-iste',
   'ds.teklif-geri-al',

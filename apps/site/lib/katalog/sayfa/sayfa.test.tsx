@@ -29,6 +29,8 @@ const sahte = vi.hoisted(() => ({
   aileModelleriYukle: vi.fn(),
   ustAileSerileriYukle: vi.fn(),
   ustAileKimlikleYukle: vi.fn(),
+  // URN-333: aile ve seri yükleyicileri `katalog_ust_aile.icerik` için bunu çağırır; kolon boş (null) = bugünkü çıktı.
+  ustAileIcerikYukle: vi.fn(async () => null),
   markaYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   markaSerileriYukle: vi.fn(),
@@ -187,10 +189,10 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
     await expect(KatalogSayfasi(ozellik(KATEGORI.tr))).rejects.toThrow('ağaç okuması koptu')
   })
 
-  it('seri sayfası yan ağaç çizmez (ağaçlı yerleşim yalnız kategori türünde)', async () => {
+  it('seri sayfası Kategoriler yan ağacını çizer (TSR-193: prototipte seri sayfasında da ağaçlı yerleşim var)', async () => {
     sahte.aileYukle.mockResolvedValue({ id: 'a-1', ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet EN' })
     render(await KatalogSayfasi(ozellik(SERI.tr)))
-    expect(document.querySelector('[data-vh-agacli]')).toBeNull()
+    expect(document.querySelector('[data-vh-agacli]')).not.toBeNull()
   })
 
   it('kategori sayfasında seri kartı "n model" yazar (URN-220 fark 21); sayımda olmayan seriye sayı uydurulmaz', async () => {
@@ -384,7 +386,7 @@ describe('generateMetadata: başlık ad\'dan, canonical ve hreflang rota modül�
     const ust = await generateMetadata(ozellik(adresler[dil]))
     expect(ust.title).toBe(ad)
     expect(ust.alternates?.canonical).toBe(adresler[dil])
-    expect(ust.alternates?.languages).toEqual({ tr: adresler.tr, en: adresler.en })
+    expect(ust.alternates?.languages).toEqual({ tr: adresler.tr, en: adresler.en, 'x-default': adresler.tr })
   })
 
   it('canonical ve hreflang kendi adresini içerir (self-referencing) ve karşılıklıdır', async () => {

@@ -232,7 +232,7 @@ describe('model satırı verisi (AR-20, AR-24)', () => {
     const sonuc = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'tr' }, yukleyiciler())
     const m = sonuc.modeller[0]
     expect(m?.foto).toBe('https://medya.venthub.com.tr/lineo.webp')
-    expect(m?.adlar).toEqual({ tr: 'Lineo 100 Quiet Kanal Tipi Fan', en: 'Lineo 100 Quiet Inline Duct Fan' })
+    expect(m?.adlar).toEqual({ tr: 'Vortice Lineo 100 Quiet Kanal Tipi Fan', en: 'Vortice Lineo 100 Quiet Inline Duct Fan' })
     expect(m?.adresler).toEqual({
       tr: '/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160',
       en: '/en/products/vortice-lineo-100-quiet-inline-duct-fan-147pa-260m3h-p-vrt-17160',

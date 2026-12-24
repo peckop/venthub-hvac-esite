@@ -24,7 +24,11 @@ describe('bulucuDegerleri (prototip teknik soru kuralları)', () => {
     expect(bulucuDegerleri({ noise_level_db_a: 40.1 }).ses).toBe('b')
     expect(bulucuDegerleri({ noise_level_db_a: 50 }).ses).toBe('b')
     expect(bulucuDegerleri({ noise_level_db_a: 50.5 }).ses).toBe('c')
-    expect(bulucuDegerleri({ noise_lpa_3m_db: 30 }).ses).toBeUndefined()
+    // OPS-802: 3 m alanı önce (kartla aynı değer), eski alan yalnız yedek
+    expect(bulucuDegerleri({ noise_lpa_3m_db: 30 }).ses).toBe('a')
+    expect(bulucuDegerleri({ noise_lpa_3m_db: 35.3, noise_level_db_a: 52 }).ses).toBe('a')
+    expect(bulucuDegerleri({ noise_lpa_3m_db: 45, noise_level_db_a: 26.1 }).ses).toBe('b')
+    expect(bulucuDegerleri({}).ses).toBeUndefined()
   })
 
   it('kontrol: nem sensörü önce, sonra zaman rölesi, hiçbiri yoksa (teknik boş olsa da) sade', () => {

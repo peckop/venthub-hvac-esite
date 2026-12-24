@@ -42,9 +42,12 @@ on:
         type: boolean
         default: false
 
+# ALT-380: yalnız PR'da eski koşu iptal edilir. Master push'ta çalışan imaj derlemesi YARIDA KESİLMEZ (en çok 1 çalışan + 1 bekleyen, bekleyen en yeni
+# sha olur): sık birleşmede her derleme bir sonrakiyle iptal olunca imaj hiç tamamlanmaz, kıyas tabanı (son BAŞARILI koşu) ilerlemez ve her itme
+# tüm ağacı yeniden derlerdi.
 concurrency:
   group: yeni-site-imaj-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Depo PUBLIC: `permissions:` yazılınca varsayılanlar düşer, `contents: read` ZORUNLU.
 permissions:
@@ -56,15 +59,16 @@ jobs:
     name: Yeni site imajı
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # ALT-340 (OPS-780 / ALT-332 düzeltmesi): imaj işi kendi grubundadır; admin-smoke ile ORTAK grup YOK.
-    # `queue: max` kalktı (varsayılan: 1 çalışan + 1 bekleyen). NOT: iş akışı düzeyindeki koşulsuz `cancel-in-progress: true`
-    # (yukarıda, ref başına) master'a gelen her yeni push'ta çalışan imajı da iptal eder; telafi: sonraki koşu tüm ağacı derler
-    # (yayın imajında kıyas tabanı son BAŞARILI koşu, imaj-gerekli-mi.cjs). Bu iş düzeyi grubun işi yalnız smoke ile ayrılmaktır. Böylece
-    # her master birleşmesinin admin-smoke koşusu imaj sırasını uzatmaz. PR ve elle koşumda grup koşuya özeldir (run_id).
-    # Bekçi: INV-CANLI-DB-SIRA-1.
+    # ALT-380 (OPS-846): iki imaj derlemesi (Yeni site imajı + Yayın İmajı) master push'ta ORTAK grupta (canli-db-imaj) ve
+    # `queue: max` ile FIFO sıralanır: canlı veritabanını okuyan iki `next build` üst üste binmez (aynı grupta; PR ve elle koşum kendi grubundadır, orada binebilir) (23 Aralık 13:25, 13:35 ve 14:10
+    # UTC zaman aşımı kümeleri). `queue: max` olmadan GitHub grupta yalnız 1 bekleyen tutar ve sonradan gelen öteki akışın işi bekleyeni DÜŞÜRÜR
+    # (o commit'in imajı hiç üretilmez ve kıyas tabanı ilerlemezdi; yayın bu sırada başka bir commit'ten çıkar, "hiç çıkmaz" değil); `queue: max` en çok 100 bekleyeni FIFO tutar. İş akışı düzeyinde yalnız PR iptal edilir; master push'ta çalışan derleme yarıda kesilmez (en çok 1 çalışan + 1 bekleyen,
+    # bekleyen en yeni sha olur; kıyas tabanı ilerlesin diye). admin-smoke ayrı grupta kalır (ALT-340). PR ve elle koşumda
+    # grup koşuya özeldir (run_id). Bekçi: INV-CANLI-DB-SIRA-1.
     concurrency:
-      group: ${{ github.event_name == 'push' && 'canli-db-imaj-yeni-site' || format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id) }}
+      group: ${{ github.event_name == 'push' && 'canli-db-imaj' || format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id) }}
       cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,8 +105,11 @@ jobs:
           cache-to: type=gha,mode=max,scope=yeni-site
           no-cache: ${{ github.event_name == 'workflow_dispatch' && inputs.onbelleksiz == true }}
           build-args: |
-            NEXT_PUBLIC_SUPABASE_URL=${{ vars.IMAJ_SUPABASE_URL }}
-            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.IMAJ_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_SUPABASE_URL=${{ github.event_name == 'pull_request' && 'http://127.0.0.1:54321' || vars.IMAJ_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ github.event_name == 'pull_request' && 'ci-sahte-anon-anahtar' || vars.IMAJ_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_BELGE_PDF_KOKU=https://katalog.venthub.com.tr
+            NEXT_PUBLIC_BELGE_KAPAK_KOKU=https://medya.venthub.com.tr
+            NEXT_PUBLIC_SITE_KOKU=${{ vars.IMAJ_SITE_KOKU || 'https://yeni.venthub.com.tr' }}
             GIT_SHA=${{ github.sha }}
 
       # Dağıtım: canlı imajla aynı kalıp (OPS-286), ayrı uygulama kimliğiyle. COOLIFY_YENI_SITE_UUID değişkeni

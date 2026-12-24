@@ -1,6 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import { ROTA_TABLOSU, adresCoz, kayitAdresi, type RotaKaydi } from '@/lib/rota'
 import { sayfaBolumu } from './bolum'
+import { kasaBolumCapasi, kasaUstSerisi } from './kasa-iliskisi'
 import { sayfaTuruMu, type SayfaTuru } from './tur'
 
 /** Adı olan her katalog satırı (kategori, seri, model); `KatalogKategori`, `KatalogAile` ve `KatalogModel` bunu karşılar. */
@@ -133,6 +134,16 @@ export async function sayfaCoz(dil: Dil, bolum: string, slug: string, yukleyicil
     const baglanan = KAYIT_DIZINI.get(kayitAnahtari(kayit.yonlenir.tur, kayit.yonlenir.kimlik))
     const adres = baglanan === undefined ? null : kayitAdresi(baglanan, dil)
     return adres === null ? { durum: 'yok' } : { durum: 'yonlen', adres }
+  }
+
+  // Kasa serisi (SR-101, prototip `kart:false` + `ustSeri`): ayrı sayfası yok, adres üst serinin kasalar bölümüne kalıcı yönlenir (DB'ye gidilmez).
+  if (hedef.tur === 'aile') {
+    const ust = kasaUstSerisi(hedef.kimlik)
+    if (ust !== null) {
+      const ustKayit = KAYIT_DIZINI.get(kayitAnahtari('aile', ust.ustKod))
+      const ustAdres = ustKayit === undefined ? null : kayitAdresi(ustKayit, dil)
+      return ustAdres === null ? { durum: 'yok' } : { durum: 'yonlen', adres: `${ustAdres}#${kasaBolumCapasi(ust.bolumId)}` }
+    }
   }
 
   const satir = await satiriYukle(hedef.tur, dil, slug, hedef.kimlik, yukleyiciler)

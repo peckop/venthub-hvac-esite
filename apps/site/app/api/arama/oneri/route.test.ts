@@ -5,7 +5,7 @@ import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tiple
 
 /**
  * URN-203 D3: arama öneri ucu. Sahte olan yalnız yükleyiciler (DB); arama mantığı, oran sınırı ve rota tablosu GERÇEKTİR.
- * Sınanan sözler: sınır (4 ürün, 6 model), kısa/geçersiz girdi, dil doğrulaması, oran sınırı (429 + Retry-After; istemci başlığı
+ * Sınanan sözler: sınır (4 ürün, 4 model), kısa/geçersiz girdi, dil doğrulaması, oran sınırı (429 + Retry-After; istemci başlığı
  * değiştirilince ayrı kova, X-Forwarded-For yok sayılır), hata gövdesinde ayrıntı yok, önbellek başlıkları.
  */
 
@@ -61,16 +61,16 @@ describe('GET /api/arama/oneri', () => {
     expect(dynamic).toBe('force-dynamic')
     const yanit = await GET(istek('q=l&lang=tr'))
     expect(yanit.status).toBe(200)
-    expect(await yanit.json()).toEqual({ durum: 'ok', q: 'l', tur: null, urunler: [], modeller: [] })
+    expect(await yanit.json()).toEqual({ durum: 'ok', q: 'l', tur: null, urunler: [], modeller: [], belgeler: [], markalar: [], gruplar: [], turler: [], sayfalar: [], sss: [], bunuMu: null, gevsek: null })
   })
 
-  it('sonuç: en çok 4 ürün ve 6 model; adresler rota tablosundan, foto yoksa null', async () => {
+  it('sonuç: en çok 4 ürün ve 4 model; adresler rota tablosundan, foto yoksa null', async () => {
     const yanit = await GET(istek('q=lineo&lang=tr'))
     expect(yanit.status).toBe(200)
     const govde = await yanit.json()
     expect(govde.durum).toBe('ok')
     expect(govde.urunler).toHaveLength(4)
-    expect(govde.modeller).toHaveLength(6)
+    expect(govde.modeller).toHaveLength(4)
     expect(govde.urunler[0]).toEqual(expect.objectContaining({ ad: expect.stringContaining('Lineo'), modelSayisi: 3 }))
     for (const u of govde.urunler) expect(u.adres === null || u.adres.startsWith('/tr/')).toBe(true)
     expect(govde.modeller[0]).toEqual({ ad: expect.any(String), kod: expect.stringMatching(/^LNO-/), seriAd: expect.any(String), adres: null })

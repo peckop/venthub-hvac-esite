@@ -9,9 +9,17 @@ import { MobileTree, type MobileTreeDugum } from '@/components/ds/navigation/Mob
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import type { KokGrubu, KokTuru } from '@/lib/katalog/sayfa/icerik'
+import { bulucuMetni, ustMetni } from '@/lib/katalog/sayfa/grup-metin'
+import { turMetniDilden } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
 import { BASLIK_ANAHTARLARI, kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { rotaAdresi } from '@/lib/rota'
+import { koleksiyonVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
 import { SayfaKabi } from './liste-bolumleri'
+import { YapisalVeri } from './yapisal-veri'
+import { KokBulucu } from './kok-bulucu'
+import { KokAltSatir, KokSayimSaglayici } from './kok-sayim'
+import type { KokBulucuSayfaVerisi } from './kok-bulucu-veri'
+import { UrunlerKokuSerit } from './urunler-koku-serit'
 
 /**
  * Ürünler kökü gövdesi (URN-214): prototip `templates/urunler/Urunler.dc.html` ile aynı yapı. SUNUCU bileşenidir; istemci uçları
@@ -89,24 +97,21 @@ const IZGARA: CSSProperties = {
 const BOLUM: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }
 const TELEFON_LISTE: CSSProperties = { borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }
 const TUMU_SATIRI: CSSProperties = { fontWeight: 600 }
-const BULUCU_BAGLANTISI: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  minHeight: 'var(--hedef-min)',
-  fontSize: 'var(--size-body-small)',
-  fontWeight: 600,
-  color: 'hsl(var(--primary-navy))',
-  textDecoration: 'none',
-  whiteSpace: 'nowrap',
-}
 
 const modelYazisi = (s: Record<SozlukAnahtari, string>, n: number, yerel: string): string =>
   doldur(n === 1 ? s['ds.n-model-1'] : s['ds.n-model'], { n: n.toLocaleString(yerel) })
 
+/**
+ * Modeli olmasa da kartta ve telefon listesinde çizilen tür adresleri: prototip `Urunler.dc.html` Aksesuarlar kartında "Sensörler ve Koruma" bağlantısını çizer ve önizlemede
+ * prototipin çizdiği bağlantı görünür kalır (OPS, 24 Aralık; URN-251'in "modeli olmayan tür çizilmez" kuralı bunu kapsamaz). Yan ağaç ve menü kuralı aynı kalır.
+ */
+const PROTOTIPTE_CIZILEN_BOS_TURLER: ReadonlySet<string> = new Set(['sensorler-ve-koruma', 'sensors-and-protection'])
+export const kartTuruGorunur = (t: Pick<KokTuru, 'slug' | 'modelSayisi'>): boolean => t.modelSayisi > 0 || PROTOTIPTE_CIZILEN_BOS_TURLER.has(t.slug)
+
 /** Tek türlü grupta liste yok: kart doğrudan o türün sayfasını açar (prototip: "kısalma"). */
 function grupKarti(grup: KokGrubu, dil: Dil, metin: Record<string, string>) {
   // Modeli olmayan tür kartta da yok (ağaç ve telefon listesiyle aynı kural).
-  const turler = grup.turler.filter((t) => t.modelSayisi > 0)
+  const turler = grup.turler.filter(kartTuruGorunur)
   const tek = turler.length === 1 ? turler[0] : undefined
   const href = tek === undefined ? grup.href : tek.href
   const altlar = turler.length > 1 ? turler.map((t) => turSatiri(t)) : undefined
@@ -128,7 +133,7 @@ const turSatiri = (t: KokTuru) => ({
   ...(t.href === undefined ? {} : { href: t.href }),
 })
 
-export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[]) {
+export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[], bulucuVeri: KokBulucuSayfaVerisi | null = null) {
   // Modeli olmayan grup üç yerde de (ağaç, masaüstü kart, telefon satırı) ve başlık sayımında yok (URN-251, OPS kararı: tek kural).
   // Hiç sayım yoksa (tüm gruplar 0) süzülmez: sayım eksikliği "boş grup" değildir, kartlar yine çizilir.
   const gruplar = tumGruplar.some((g) => g.modelSayisi > 0) ? tumGruplar.filter((g) => g.modelSayisi > 0) : tumGruplar
@@ -136,62 +141,80 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[]) {
   const yerel = yerelAd(dil)
   const baslik = s[BASLIK_ANAHTARLARI.urunler]
   const toplam = gruplar.reduce((t, g) => t + g.modelSayisi, 0)
-  const altSatir = doldur(s['ds.n-grup-model'], { g: gruplar.length.toLocaleString(yerel), n: toplam.toLocaleString(yerel) })
-  const agac = agacDugumleri(gruplar, { ad: baslik, href: rotaAdresi('kok', 'urunler', dil) })
+  const altSatirMetni = doldur(s['ds.n-grup-model'], { g: gruplar.length.toLocaleString(yerel), n: toplam.toLocaleString(yerel) })
+  // URN-317: `#marka=` süzgecinde başlık altı sayım istemcide yeniden hesaplanır (varsayılan sunucu metni; süzgeç yokken aynı).
+  const altSatir = <KokAltSatir varsayilan={altSatirMetni} sablon={s['ds.n-grup-model'] ?? ''} yerel={yerel} />
+  const kokAdresi = rotaAdresi('kok', 'urunler', dil)
+  const agac = agacDugumleri(gruplar, { ad: baslik, href: kokAdresi })
   const kartMetni = kartMetniDilden(dil)
-  // "Uygun ürünü bulun →": prototipteki gibi görünür. Hedef rota tablosundaki `sabit/hesapla` kaydıdır (/tr/hesapla, /en/calculate);
-  // sayfa yeni sitede henüz yoksa 404 verir, hedef sayfa gelince bağlantı çalışır. Adres tabloda yoksa bağlantı çizilmez.
-  const bulucuAdresi = rotaAdresi('sabit', 'hesapla', dil)
-  const bulucu =
-    bulucuAdresi === null ? null : (
-      <a href={bulucuAdresi} data-vh-bulucu="" style={BULUCU_BAGLANTISI}>
-        {s['ds.uygun-urunu-bul']}
-      </a>
+  const grupBolumu =
+    gruplar.length === 0 ? null : (
+          <section aria-label={s['ds.ne-ariyorsunuz']} style={BOLUM}>
+            <SectionHeading baslik={s['ds.ne-ariyorsunuz']} />
+            <ul data-vh-dal="masaustu" className="hidden md:grid" style={IZGARA}>
+              {gruplar.map((grup) => (
+                <li key={grup.slug}>{grupKarti(grup, dil, kartMetni)}</li>
+              ))}
+            </ul>
+            <div data-vh-dal="telefon" className="md:hidden" style={TELEFON_LISTE}>
+              {gruplar.map((grup) => {
+                const turler = grup.turler.filter(kartTuruGorunur)
+                const alt = turler.length > 1 ? `${modelYazisi(s, grup.modelSayisi, yerel)} · ${doldur(s['ds.n-tur'], { n: turler.length.toLocaleString(yerel) })}` : modelYazisi(s, grup.modelSayisi, yerel)
+                return (
+                  <ExpandRow key={grup.slug} tur="liste" baslik={grup.ad} alt={alt} gorsel={grup.foto ?? null} baslikSeviye={3}>
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      {turler.map((t) => (
+                        <LinkRow key={t.slug} ad={t.ad} alt={modelYazisi(s, t.modelSayisi, yerel)} foto={t.foto ?? null} fotoBoy="orta" ok cizgi="alt" {...(t.href === undefined ? {} : { href: t.href })} />
+                      ))}
+                      {grup.href === undefined ? null : <LinkRow ad={`${s['tx.e_tumu']} →`} cizgi="yok" style={TUMU_SATIRI} href={grup.href} />}
+                    </div>
+                  </ExpandRow>
+                )
+              })}
+            </div>
+          </section>
     )
   return (
     <SayfaKabi tur="kok">
+      {/* URN-349: yapısal veri (cetvel §3.2): ürünler kökü = CollectionPage + ItemList (gruplar); konum yolu yok (tek halka). Adres yoksa basılmaz. */}
+      <YapisalVeri
+        dugumler={[
+          kokAdresi === null
+            ? null
+            : koleksiyonVerisi({
+                ad: baslik,
+                adres: kokAdresi,
+                ogeler: gruplar.map((g) => ({ ad: g.ad, ...(g.href === undefined ? {} : { adres: g.href }) })),
+              }),
+        ]}
+      />
+      {/* UK-4 (TSR-204): prototipteki "Anasayfa › Ürünler" konum şeridi ağacın ve başlığın üstünde (masaüstü); önceden yoktu (h1 48 px yukarıda). */}
+      <UrunlerKokuSerit ad={baslik} konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: baslik }]} geri={{ ad: s['tx.e_anasayfa'], href: `/${dil}` }} metin={ustMetni(dil)} />
       <div data-vh-urunler="" className="flex flex-col md:flex-row md:items-start md:gap-bosluk-32">
         {agac === null ? null : (
           <div data-vh-agac="" className="hidden md:block md:flex-none">
+            {/* UK-5 (TSR-204): prototip Urunler.dc ilk-dar=true: kayıtsız (ilk kez gelen) ziyaretçide ağaç DAR başlar (içerik x116, 4 sütun); açık hâl yalnız vh-agac-dar kaydıyla gelir. */}
             <MobileTree yan ilkDar dugumler={agac} bulunulan="urunler" metin={agacMetni(dil)} />
           </div>
         )}
         {/* UK-3 (TSR-154): prototip içerik sütunu boşluğu `--sayfa-ara` (56; telefon 36), `--space-block` (30/18) değil */}
+        <KokSayimSaglayici>
         <div className="flex min-w-0 flex-col md:flex-1" style={{ gap: 'var(--sayfa-ara)' }}>
+          {/* URN-356: sunucu HTML'inde TEK h1 (telefon ve masaüstü kolu CSS ile birlikte çizilir; ikisi de görsel başlık, aria-hidden). Okuyucu ve arama motoru bu h1'i görür; görünüm değişmez (sr-only konum dışı, akışta yer tutmaz). */}
+          <h1 className="sr-only">{baslik}</h1>
           <div data-vh-dal="telefon" className="md:hidden">
-            <PageCover sade seviye="urunler" baslik={baslik} altSatir={altSatir} mobil dil={dil === 'tr' ? 'TR' : 'EN'} {...(bulucu === null ? {} : { eylem: bulucu })} />
+            <PageCover sade seviye="urunler" baslik={baslik} altSatir={altSatir} mobil gorselBaslik dil={dil === 'tr' ? 'TR' : 'EN'} />
           </div>
           <div data-vh-dal="masaustu" className="hidden md:flex md:flex-col md:gap-bosluk-8">
-            <PageTitle baslik={baslik} alt={altSatir} />
-            {bulucu}
+            <PageTitle baslik={baslik} alt={altSatir} gorsel />
           </div>
-          {gruplar.length === 0 ? null : (
-            <section aria-label={s['ds.ne-ariyorsunuz']} style={BOLUM}>
-              <SectionHeading baslik={s['ds.ne-ariyorsunuz']} />
-              <ul data-vh-dal="masaustu" className="hidden md:grid" style={IZGARA}>
-                {gruplar.map((grup) => (
-                  <li key={grup.slug}>{grupKarti(grup, dil, kartMetni)}</li>
-                ))}
-              </ul>
-              <div data-vh-dal="telefon" className="md:hidden" style={TELEFON_LISTE}>
-                {gruplar.map((grup) => {
-                  const turler = grup.turler.filter((t) => t.modelSayisi > 0)
-                  const alt = turler.length > 1 ? `${modelYazisi(s, grup.modelSayisi, yerel)} · ${doldur(s['ds.n-tur'], { n: turler.length.toLocaleString(yerel) })}` : modelYazisi(s, grup.modelSayisi, yerel)
-                  return (
-                    <ExpandRow key={grup.slug} tur="liste" baslik={grup.ad} alt={alt} gorsel={grup.foto ?? null} baslikSeviye={3}>
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        {turler.map((t) => (
-                          <LinkRow key={t.slug} ad={t.ad} alt={modelYazisi(s, t.modelSayisi, yerel)} foto={t.foto ?? null} fotoBoy="orta" ok cizgi="alt" {...(t.href === undefined ? {} : { href: t.href })} />
-                        ))}
-                        {grup.href === undefined ? null : <LinkRow ad={`${s['tx.e_tumu']} →`} cizgi="yok" style={TUMU_SATIRI} href={grup.href} />}
-                      </div>
-                    </ExpandRow>
-                  )
-                })}
-              </div>
-            </section>
+          {bulucuVeri === null ? (
+            grupBolumu
+          ) : (
+            <KokBulucu veri={bulucuVeri} bulucuMetin={bulucuMetni(dil)} kartMetin={{ ...kartMetni, ...turMetniDilden(dil) }} yerel={yerel} markaMetin={{ 'ds.marka-suz': s['ds.marka-suz'], 'ds.marka-suz-kaldir': s['ds.marka-suz-kaldir'] }} durumMetin={{ yukleniyor: s['js.Yükleniyor'], hata: s['hp.oner-veri'], yeniden: s['ck.r-yeniden'] }} varsayilan={grupBolumu} />
           )}
         </div>
+        </KokSayimSaglayici>
       </div>
     </SayfaKabi>
   )

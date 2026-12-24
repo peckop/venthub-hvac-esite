@@ -17,9 +17,9 @@ export interface KabukKiyasi {
   /** Listedeyse çıkarır, değilse ekler. `bilgi` yalnız eklerken ve çağıran biliyorsa gelir. */
   cevir: (sku: string, bilgi?: KiyasBilgi) => void
   temizle: () => void
-  /** Tepsideki "Kıyasla" düğmesi (en az 2 model). Bu ve `panelAdres` verilmezse düğme çizilmez. */
+  /** Tepsideki "Kıyasla" düğmesini (en az 2 model) üstlenir; verilmezse düğme kabuğun kıyas panelini açar (URN-327, `kiyas-paneli.tsx`). */
   onKiyasla?: (skular: string[]) => void
-  /** Karşılaştır sayfasının adresi; verilirse `onKiyasla` yerine oraya gidilir. */
+  /** Karşılaştır SAYFASININ adresi: yalnız model sayfası "Sırada ne var" bandının "Kıyasla (n)" eylemi tam sayfaya gider (model-sirada.tsx). Tepsi bunu kullanmaz. */
   panelAdres?: (skular: string[]) => string
 }
 
