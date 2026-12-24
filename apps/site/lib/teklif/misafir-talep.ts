@@ -41,6 +41,9 @@ export const KVKK_AYDINLATMA_SURUMU = '2026-09-09'
  */
 export const PAZARLAMA_IZNI_METIN_SURUMU = '2026-12-24'
 
+/** İzin metninin dili (uç `pazarlama_izni_dil`: 'tr' | 'en'). */
+export type PazarlamaIzniDili = 'tr' | 'en'
+
 /** Uç `referans` alanı: kimliğin son 8 hanesi, büyük harf (ardışık numara DEĞİL). */
 export const TALEP_REFERANS_DESENI = /^[0-9A-F]{8}$/
 
@@ -73,6 +76,7 @@ export const TALEP_EDGE_HATALARI = [
   'montaj_gecersiz',
   'muadil_gecersiz',
   'not_gecersiz',
+  'pazarlama_izni_gecersiz',
   'proje_adi_gecersiz',
   'proje_durumu_gecersiz',
   'rate_limit_unavailable',
@@ -181,6 +185,7 @@ export const TALEP_HATA_ANAHTARLARI: Record<TalepHataKodu, string> = {
   montaj_gecersiz: KALICI,
   muadil_gecersiz: KALICI,
   not_gecersiz: PROJE_NOTU_UZUN,
+  pazarlama_izni_gecersiz: KALICI,
   proje_adi_gecersiz: PROJE_ADI_UZUN,
   proje_durumu_gecersiz: KALICI,
   rol_gecersiz: KALICI,
@@ -239,6 +244,8 @@ export interface TalepGirdisi {
   kvkkOnay: boolean
   /** Ticari ileti izni. YALNIZ boolean `true` izin sayılır; verilmezse ya da başka değerse `false` gider (alan hep gönderilir). */
   pazarlamaIzni?: boolean
+  /** İzin metninin gösterildiği sayfa dili. Yalnız izin true iken gövdeye girer; izin true ve değer 'tr'/'en' değilse ağa çıkılmaz. */
+  pazarlamaIzniDil?: PazarlamaIzniDili
   /** Bal tuzağı alanının değeri: gerçek kullanıcı görmez ve doldurmaz, boş gider. */
   website?: string
 }
@@ -267,6 +274,8 @@ export interface TalepGovdesi {
   pazarlamaIzni: boolean
   /** Yalnız izin true iken. */
   pazarlamaIzniMetinSurumu?: string
+  /** Yalnız izin true iken (uç 'tr' | 'en' arar). */
+  pazarlamaIzniDil?: PazarlamaIzniDili
   website: string
 }
 
@@ -307,6 +316,9 @@ function dolu(metin: string | null | undefined): string | undefined {
 export function talepGovdesiKur(girdi: TalepGirdisi): TalepGovdeSonucu {
   if (girdi.kvkkOnay !== true) return hata('kvkk_onay_gerekli')
   if (girdi.yol === 'a' && girdi.kalemler.length === 0) return hata('urun_gerekli')
+  // İzin true iken dil 'tr' | 'en' olmak zorunda (uç da ister): dilsiz izin ağa çıkmaz, sessizce false'a da düşmez.
+  const izinDili: PazarlamaIzniDili | null = girdi.pazarlamaIzniDil === 'tr' || girdi.pazarlamaIzniDil === 'en' ? girdi.pazarlamaIzniDil : null
+  if (girdi.pazarlamaIzni === true && izinDili === null) return hata('pazarlama_izni_gecersiz')
   // Uç sınırları (sessiz kırpma yok): fazlası ağa çıkmadan, kullanıcıya söylenecek koda çevrilir.
   if (girdi.kalemler.length > TALEP_SINIRLARI.kalem) return hata('urunler_cok_buyuk')
   for (const kalem of girdi.kalemler) {
@@ -329,7 +341,10 @@ export function talepGovdesiKur(girdi: TalepGirdisi): TalepGovdeSonucu {
   if (girdi.iletisim.rol !== null) iletisim.rol = girdi.iletisim.rol
 
   const govde: TalepGovdesi = { tur: 'teklif', yol: girdi.yol, iletisim, kvkkOnay: true, kvkkAydinlatmaSurumu: KVKK_AYDINLATMA_SURUMU, pazarlamaIzni: girdi.pazarlamaIzni === true, website: girdi.website ?? '' }
-  if (girdi.pazarlamaIzni === true) govde.pazarlamaIzniMetinSurumu = PAZARLAMA_IZNI_METIN_SURUMU
+  if (girdi.pazarlamaIzni === true && izinDili !== null) {
+    govde.pazarlamaIzniMetinSurumu = PAZARLAMA_IZNI_METIN_SURUMU
+    govde.pazarlamaIzniDil = izinDili
+  }
   if (girdi.donusKanallari.length > 0) govde.donusKanallari = [...girdi.donusKanallari]
   if (girdi.il !== null && girdi.il !== '') govde.il = girdi.il
   if (girdi.sektorler.length > 0) govde.sektorler = [...girdi.sektorler]
@@ -373,6 +388,8 @@ export function formdanTalepGirdisi(girdi: {
   kalemler: readonly { sku: string; adet: number }[]
   kvkkOnay: boolean
   pazarlamaIzni?: boolean
+  /** Sayfanın dili (izin metninin gösterildiği dil); yalnız izin true iken girdiye geçer. */
+  dil?: PazarlamaIzniDili
   satis?: boolean
   website?: string
 }): TalepGirdisi {
@@ -397,6 +414,7 @@ export function formdanTalepGirdisi(girdi: {
     kalemler: girdi.yol === 'a' ? girdi.kalemler.map((k) => ({ sku: k.sku, adet: k.adet, not: Object.hasOwn(f.satirNotlari, k.sku) ? (f.satirNotlari[k.sku] ?? null) : null })) : [],
     kvkkOnay: girdi.kvkkOnay,
     pazarlamaIzni: girdi.pazarlamaIzni === true,
+    ...(girdi.pazarlamaIzni === true && girdi.dil !== undefined ? { pazarlamaIzniDil: girdi.dil } : {}),
     ...(girdi.website === undefined ? {} : { website: girdi.website }),
   }
 }
