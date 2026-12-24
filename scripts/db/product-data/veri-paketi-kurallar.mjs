@@ -9,6 +9,15 @@ export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 export const TABLOLAR = {
   katalog_model: { anahtar: 'sku', kolonlar: ['teknik'], yayindaSart: true, anahtarBicimi: /^[A-Z]{3}-[A-Za-z0-9-]+$/ },
   katalog_aile: { anahtar: 'kod', kolonlar: ['olcu_cizimi', 'seri_kaydi'], yayindaSart: false, anahtarBicimi: /^[a-z0-9-]+$/ },
+  // KTL-306 D1b: hız kademesi eğrisi. Anahtar BİLEŞİKTİR: `<sku>#<kademe_no>` (model_id canlıda sku'dan çözülür); satır EKLENMEZ (kademe satırı canlıda yoksa 'canlida-yok'),
+  // yayında şartı ebeveyn modele uygulanır. Eğri birimi m³/h ve Pa'dır (paket `alan_kurallari` açıklamasında ve kaynak alıntısında sabitlenir); yalnız egri_pq (basınç eğrisi).
+  katalog_model_kademe: { anahtar: 'sku', kolonlar: ['egri_pq'], yayindaSart: true, bilesik: true, anahtarBicimi: /^[A-Z]{3}-[A-Za-z0-9-]+#[1-9][0-9]?$/ },
+}
+
+/** Bileşik anahtar `<sku>#<kademe_no>` → { sku, kademe_no } (yalnız `bilesik` tablolar); biçim dışıysa null. */
+export function bilesikAyir(anahtar) {
+  const m = /^([A-Z]{3}-[A-Za-z0-9-]+)#([1-9][0-9]?)$/.exec(String(anahtar ?? ''))
+  return m ? { sku: m[1], kademe_no: Number(m[2]) } : null
 }
 
 export const PAKET_AD = /^[a-z0-9][a-z0-9-]{2,60}$/
@@ -76,6 +85,15 @@ export function paketIhlalleri(p) {
     } else if (kural.tur === 'metin') {
       if (typeof s.yeni !== 'string' || !s.yeni || s.yeni.trim() !== s.yeni) h.push(`${ad}: dolu, kırpılmış metin olmalı`)
       else if (kural.secenek && !kural.secenek.includes(s.yeni)) h.push(`${ad}: izinli değerlerden değil (${kural.secenek.join(', ')})`)
+    } else if (kural.tur === 'dizi') {
+      // KTL-306 D1b: eğri noktaları [x, y]; en az min_nokta (varsayılan 3) nokta, sonlu sayılar, x kesin artan, negatif yok (katalog_yukle yalnız çift ve artan x'i denetler)
+      const en = kural.min_nokta ?? 3
+      const gecerli = Array.isArray(s.yeni) && s.yeni.length >= en && s.yeni.every((n) => Array.isArray(n) && n.length === 2 && n.every((v) => typeof v === 'number' && Number.isFinite(v)))
+      if (!gecerli) h.push(`${ad}: en az ${en} noktalı, [x, y] sayı çiftlerinden oluşan dizi olmalı`)
+      else {
+        if (!s.yeni.every((n, k) => k === 0 || n[0] > s.yeni[k - 1][0])) h.push(`${ad}: x değerleri kesin artan olmalı`)
+        if (s.yeni.some((n) => n[0] < 0 || n[1] < 0)) h.push(`${ad}: negatif değer var`)
+      }
     } else if (kural.tur === 'nesne') {
       if (!s.yeni || typeof s.yeni !== 'object') h.push(`${ad}: nesne olmalı`)
     } else h.push(`${ad}: kural türü bilinmiyor (${kural.tur})`)

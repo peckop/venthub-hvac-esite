@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { paketAdi } from '../_paket-arguman.mjs'
 import { argumanlar, baslikNoKapisi, paketOzeti, paketYolu, yazimOnayi } from '../veri-paketi-yaz.mjs'
-import { hucreAyir, hucreGeriAl, hucreKarari, katalogSayilari, paketIhlalleri, rpcDenetle } from '../veri-paketi-kurallar.mjs'
+import { bilesikAyir, hucreAyir, hucreGeriAl, hucreKarari, katalogSayilari, paketIhlalleri, rpcDenetle } from '../veri-paketi-kurallar.mjs'
 
 const DIZIN = join(__dirname, '..', 'paketler')
 const oku = (ad: string) => JSON.parse(readFileSync(join(DIZIN, `${ad}.json`), 'utf8'))
@@ -92,6 +92,51 @@ describe('paketIhlalleri (sabotaj)', () => {
     expect(paketIhlalleri(ks).join(' ')).toMatch(/sha256 eksik/)
     const z = kopya(); z.satirlar = []; z.beklenen_sayim = {}; z.beklenen_hedef = 0
     expect(paketIhlalleri(z)).toContain('paket boş')
+  })
+})
+
+describe('KTL-306 D1b: katalog_model_kademe.egri_pq (bileşik anahtar, dizi kuralı)', () => {
+  const NOKTALAR = [[0, 300], [100, 200], [200, 0]]
+  const egriPaket = () => ({
+    paket: 'deneme-egri', onay_no: '1', kiraci: 'd3b07384-d113-495f-a558-8c38634e0000', kaynak_dosyalar: [], kaynak_dosyasiz_gerekce: 'yalnız PDF',
+    alan_kurallari: { 'katalog_model_kademe.egri_pq': { tur: 'dizi', min_nokta: 3 } },
+    beklenen_sayim: { 'katalog_model_kademe.egri_pq': 1 }, beklenen_hedef: 1,
+    satirlar: [{ tablo: 'katalog_model_kademe', anahtar: 'SEA-51152000#1', hucre: 'egri_pq', beklenen_eski: null, yeni: structuredClone(NOKTALAR), kaynak: 'Katalog 2026 s.12', alinti: '0/300 100/200 200/0' }],
+  })
+  it('bileşik anahtar ayrıştırma: <sku>#<kademe_no>; biçim dışı null', () => {
+    expect(bilesikAyir('SEA-51152000#3')).toEqual({ sku: 'SEA-51152000', kademe_no: 3 })
+    expect(bilesikAyir('SEA-51152000')).toBeNull()
+    expect(bilesikAyir('SEA-51152000#0')).toBeNull()
+    expect(bilesikAyir('sea-51152000#1')).toBeNull()
+    expect(bilesikAyir('SEA-51152000#100')).toBeNull()
+  })
+  it('geçerli eğri paketi ihlalsiz', () => {
+    expect(paketIhlalleri(egriPaket())).toEqual([])
+  })
+  it('sabotaj: tek nokta, x azalan, negatif, sayı olmayan, üçlü nokta, anahtarda kademe yok', () => {
+    const ihlal = (yeni: unknown, anahtar?: string) => {
+      const p = egriPaket(); p.satirlar[0].yeni = yeni as typeof NOKTALAR; if (anahtar) p.satirlar[0].anahtar = anahtar
+      return paketIhlalleri(p).join(' ')
+    }
+    expect(ihlal([[0, 1], [1, 0]])).toMatch(/en az 3 noktalı/)
+    expect(ihlal([[0, 300], [200, 100], [100, 0]])).toMatch(/kesin artan/)
+    expect(ihlal([[0, 300], [100, -1], [200, 0]])).toMatch(/negatif/)
+    expect(ihlal([[0, 300], [100, '200'], [200, 0]])).toMatch(/\[x, y\] sayı çiftlerinden/)
+    expect(ihlal([[0, 300, 1], [100, 200], [200, 0]])).toMatch(/\[x, y\] sayı çiftlerinden/)
+    expect(ihlal(NOKTALAR, 'SEA-51152000')).toMatch(/anahtar biçimi geçersiz/)
+    expect(ihlal({ a: 1 })).toMatch(/\[x, y\] sayı çiftlerinden/)
+  })
+  it('yalnız egri_pq yazılabilir (öteki kademe kolonları kapalı)', () => {
+    const p = egriPaket(); p.satirlar[0].hucre = 'debi_m3h'
+    expect(paketIhlalleri(p).join(' ')).toMatch(/hücre bu tabloda yazılamaz/)
+  })
+  it('hücre kararı: boşsa yazar, aynı eğri (sıra/biçimden bağımsız sayı eşitliği) zaten-yeni, farklıysa dolu-farkli; geri alma yalnız yazılan yerindeyse', () => {
+    const s = egriPaket().satirlar[0]
+    expect(hucreKarari(null, s).durum).toBe('yazilacak')
+    expect(hucreKarari(structuredClone(NOKTALAR), s).durum).toBe('zaten-yeni')
+    expect(hucreKarari([[0, 300], [100, 201], [200, 0]], s).durum).toBe('dolu-farkli')
+    expect(hucreGeriAl(structuredClone(NOKTALAR), s)).toEqual({ durum: 'geri', yeniKolon: null })
+    expect(hucreGeriAl([[0, 1], [1, 0], [2, 0]], s)).toEqual({ durum: 'atla' })
   })
 })
 

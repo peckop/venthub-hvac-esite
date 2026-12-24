@@ -27,7 +27,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { kaynakDosyaKapisi } from './_kaynak-ozeti.mjs'
 import { betikIsaretiPaket, onayDurumu, paketOnayNo } from './_ops-onay.mjs'
 import { argumanlar } from './_paket-arguman.mjs'
-import { PAKET_AD, TABLOLAR, hucreAyir, hucreGeriAl, hucreKarari, paketIhlalleri, rpcDenetle } from './veri-paketi-kurallar.mjs'
+import { PAKET_AD, TABLOLAR, bilesikAyir, hucreAyir, hucreGeriAl, hucreKarari, paketIhlalleri, rpcDenetle } from './veri-paketi-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const PAKET_DIZINI = join(BURASI, 'paketler')
@@ -112,10 +112,32 @@ export async function calis(a, paket, yol) {
   const k = encodeURIComponent(kiraci)
   const tablolar = [...new Set(paket.satirlar.map((s) => s.tablo))]
   /** tablo → anahtar → canlı satır (anahtar, durum, paketteki kolonlar) */
+  /** sku → { id, durum } (bileşik anahtarlı tablolar için; model_id canlıda sku'dan çözülür) ve tersi */
+  const modeller = new Map()
+  const skuOfId = new Map()
   const oku = async (tablo, anahtarlar) => {
     const t = TABLOLAR[tablo]
     const kolonlar = [...new Set(paket.satirlar.filter((s) => s.tablo === tablo).map((s) => hucreAyir(s.hucre).kolon))]
     const out = new Map()
+    if (t.bilesik) {
+      // KTL-306 D1b: anahtar `<sku>#<kademe_no>`; ebeveyn modelin sku→id/durum çözümü, sonra o modellerin kademe satırları. Kademe satırı yoksa EKLENMEZ (anahtar haritada olmaz → 'canlida-yok').
+      const cozulen = anahtarlar.map((x) => bilesikAyir(x)).filter(Boolean)
+      const skular = [...new Set(cozulen.map((c) => c.sku))]
+      for (let i = 0; i < skular.length; i += 40) {
+        for (const m of await istek(`katalog_model?select=id,sku,durum&tenant_id=eq.${k}&sku=in.(${skular.slice(i, i + 40).map(encodeURIComponent).join(',')})`)) {
+          modeller.set(m.sku, { id: m.id, durum: m.durum })
+          skuOfId.set(m.id, m.sku)
+        }
+      }
+      const idler = skular.map((s) => modeller.get(s)?.id).filter(Boolean)
+      for (let i = 0; i < idler.length; i += 40) {
+        for (const r of await istek(`${tablo}?select=model_id,kademe_no,${kolonlar.join(',')}&tenant_id=eq.${k}&model_id=in.(${idler.slice(i, i + 40).join(',')})&order=model_id,kademe_no`)) {
+          const sku = skuOfId.get(r.model_id)
+          out.set(`${sku}#${r.kademe_no}`, { ...r, durum: modeller.get(sku)?.durum })
+        }
+      }
+      return out
+    }
     for (let i = 0; i < anahtarlar.length; i += 40) {
       for (const m of await istek(`${tablo}?select=${t.anahtar},durum,${kolonlar.join(',')}&tenant_id=eq.${k}&${t.anahtar}=in.(${anahtarlar.slice(i, i + 40).map(encodeURIComponent).join(',')})`)) out.set(m[t.anahtar], m)
     }
@@ -127,7 +149,15 @@ export async function calis(a, paket, yol) {
   const ozet0 = paketOzeti(yol)
 
   /** (tablo, anahtar) için kolon değerlerini biriktirip RPC satırlarına çevirir. */
-  const rpcSatirlari = (tablo, birikim) => [...birikim.entries()].map(([anahtarDegeri, kol]) => ({ [TABLOLAR[tablo].anahtar]: anahtarDegeri, ...kol }))
+  const rpcSatirlari = (tablo, birikim) => [...birikim.entries()].map(([anahtarDegeri, kol]) => {
+    if (!TABLOLAR[tablo].bilesik) return { [TABLOLAR[tablo].anahtar]: anahtarDegeri, ...kol }
+    const b = bilesikAyir(anahtarDegeri)
+    const id = b ? modeller.get(b.sku)?.id : undefined
+    if (!id) throw new Error(`${tablo}/${anahtarDegeri}: model kimliği çözülemedi (kısmi satır gönderilmez)`)
+    return { model_id: id, kademe_no: b.kademe_no, ...kol }
+  })
+  /** RPC satırından paket anahtarı: tekli tabloda anahtar kolonu, bileşikte `<sku>#<kademe_no>` */
+  const rpcAnahtari = (tablo, x) => (TABLOLAR[tablo].bilesik ? `${skuOfId.get(x.model_id)}#${x.kademe_no}` : x[TABLOLAR[tablo].anahtar])
 
   /* GERİ ALMA: yalnız yazılan değer yerindeyse eski hâle döner; sonradan değişene dokunmaz. */
   if (a.rollback) {
@@ -219,8 +249,8 @@ export async function calis(a, paket, yol) {
 
   const yanlis = []
   for (const { tablo, satirlar } of hazir) {
-    const sonra = await oku(tablo, satirlar.map((x) => x[TABLOLAR[tablo].anahtar]))
-    for (const s of paket.satirlar.filter((r) => r.tablo === tablo && satirlar.some((x) => x[TABLOLAR[tablo].anahtar] === r.anahtar))) {
+    const sonra = await oku(tablo, satirlar.map((x) => rpcAnahtari(tablo, x)))
+    for (const s of paket.satirlar.filter((r) => r.tablo === tablo && satirlar.some((x) => rpcAnahtari(tablo, x) === r.anahtar))) {
       if (hucreKarari(sonra.get(s.anahtar)?.[hucreAyir(s.hucre).kolon], s).durum !== 'zaten-yeni') yanlis.push(`${tablo}/${s.anahtar}.${s.hucre}`)
     }
   }
