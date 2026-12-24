@@ -66,6 +66,8 @@ on:
       - 'scripts/db/checks/erp1b_cari_proje.sql'
       - 'src/__tests__/conformance/sts46-satis-talep-pg.test.ts'
       - 'scripts/db/geri-alma/20261222100000_sts46_satis_talep.geri-al.sql'
+      - 'src/__tests__/conformance/sts81-satis-talep-pazarlama-izni-pg.test.ts'
+      - 'scripts/db/geri-alma/20261224150000_sts81_satis_talep_pazarlama_izni.geri-al.sql'
       - 'src/__tests__/conformance/sts48-satis-talep-imha-pg.test.ts'
       - 'scripts/db/geri-alma/20261222140000_sts48_satis_talep_imha.geri-al.sql'
       - 'src/__tests__/conformance/sts61-teklif-kabul-pg.test.ts'
@@ -94,6 +96,8 @@ on:
       - 'scripts/db/checks/erp1b_cari_proje.sql'
       - 'src/__tests__/conformance/sts46-satis-talep-pg.test.ts'
       - 'scripts/db/geri-alma/20261222100000_sts46_satis_talep.geri-al.sql'
+      - 'src/__tests__/conformance/sts81-satis-talep-pazarlama-izni-pg.test.ts'
+      - 'scripts/db/geri-alma/20261224150000_sts81_satis_talep_pazarlama_izni.geri-al.sql'
       - 'src/__tests__/conformance/sts48-satis-talep-imha-pg.test.ts'
       - 'scripts/db/geri-alma/20261222140000_sts48_satis_talep_imha.geri-al.sql'
       - 'src/__tests__/conformance/sts61-teklif-kabul-pg.test.ts'
@@ -194,11 +198,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/sts46-satis-talep-pg.test.ts
 
+      # STS-81: satis_talep pazarlama izni kolonlari (mevcut satir default false, izin-kanit CHECK, surum bicimi, yazma yasagi bozulmadi, geri alma onay kapisi).
+      - name: STS-81 satis talep pazarlama izni davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/sts81-satis-talep-pazarlama-izni-pg.test.ts
+
+
       # STS-48: satis_talep saklama imhasi, iletisimle silme ve imha gunlugu (parti sinirlari, skip locked iki baglanti, kiraci siniri, AND eslesme, kuru kip,
       # ACL, pg_cron guard'i, idempotens, geri alma).
       - name: STS-48 satis talep imha davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/sts48-satis-talep-imha-pg.test.ts
+
       # STS-61: hesapsiz teklif kabulu (belirtec + kod + degismez kanit; muhatap kilidi kanita bagli; sayac devri; kilit sirasi; maskeleme).
       - name: STS-61 teklif kabul davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}

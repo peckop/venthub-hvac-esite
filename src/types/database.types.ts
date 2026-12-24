@@ -2203,6 +2203,7 @@ export type Database = {
           kisa_aciklama_tr: string | null
           kontrol: string | null
           model_kodu: string | null
+          sira: number | null
           sku: string
           slug_en: string | null
           slug_tr: string
@@ -2230,6 +2231,7 @@ export type Database = {
           kisa_aciklama_tr?: string | null
           kontrol?: string | null
           model_kodu?: string | null
+          sira?: number | null
           sku: string
           slug_en?: string | null
           slug_tr: string
@@ -2256,6 +2258,7 @@ export type Database = {
           kisa_aciklama_tr?: string | null
           kontrol?: string | null
           model_kodu?: string | null
+          sira?: number | null
           sku?: string
           slug_en?: string | null
           slug_tr?: string
@@ -4941,6 +4944,11 @@ export type Database = {
           kvkk_onay_zamani: string
           montaj: string | null
           muadil: string | null
+          pazarlama_izni: boolean
+          pazarlama_izni_at: string | null
+          pazarlama_izni_dil: string | null
+          pazarlama_izni_geri_alindi_at: string | null
+          pazarlama_izni_metin_surumu: string | null
           proje_adi: string | null
           proje_durumu: string | null
           red_nedeni: string | null
@@ -4975,6 +4983,11 @@ export type Database = {
           kvkk_onay_zamani: string
           montaj?: string | null
           muadil?: string | null
+          pazarlama_izni?: boolean
+          pazarlama_izni_at?: string | null
+          pazarlama_izni_dil?: string | null
+          pazarlama_izni_geri_alindi_at?: string | null
+          pazarlama_izni_metin_surumu?: string | null
           proje_adi?: string | null
           proje_durumu?: string | null
           red_nedeni?: string | null
@@ -5008,6 +5021,11 @@ export type Database = {
           kvkk_onay_zamani?: string
           montaj?: string | null
           muadil?: string | null
+          pazarlama_izni?: boolean
+          pazarlama_izni_at?: string | null
+          pazarlama_izni_dil?: string | null
+          pazarlama_izni_geri_alindi_at?: string | null
+          pazarlama_izni_metin_surumu?: string | null
           proje_adi?: string | null
           proje_durumu?: string | null
           red_nedeni?: string | null
@@ -7909,6 +7927,10 @@ export type Database = {
           eylem: string
           modul: string
         }[]
+      }
+      firma_ayar_bicim_gecerli: {
+        Args: { p_alan: string; p_deger: Json }
+        Returns: boolean
       }
       fn_admin_get_orders: {
         Args: {

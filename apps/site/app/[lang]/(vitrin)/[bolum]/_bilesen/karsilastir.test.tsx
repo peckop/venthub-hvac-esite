@@ -307,6 +307,17 @@ function listeKur(varOlan: string[] = []) {
   return { ekle, onSil, ayarla, sar }
 }
 
+describe('karşılaştır sayfası: konum şeridi (KS-3, OPS 24 Aralık)', () => {
+  it('veri grup döndürse de konum "Anasayfa › Karşılaştırma"dır; prototip bu modellerde grubu çizmiyor', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    agKur()
+    const l = listeKur()
+    render(l.sar(await Sayfa(ozellik('tr'))))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(screen.queryByText('Konut Havalandırma')).toBeNull()
+  })
+})
+
 describe('karşılaştır sayfası: sayfa sonu "Sırada ne var" bandı (KS-17)', () => {
   it('2+ modelde başlık, "Başa dön", "Ürünler" yol kartı (alt satırıyla) çizilir; Ürünler ürün gruplarına gider', async () => {
     sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
