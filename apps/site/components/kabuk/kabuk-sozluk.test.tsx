@@ -19,6 +19,12 @@ import { PANEL_MODUL_ANAHTARLARI } from './metin'
  */
 const kapi = vi.hoisted(() => ({ panelKapisi: vi.fn(async (): Promise<void> => undefined) }))
 vi.mock('@/lib/yetki', () => kapi)
+/** Panel düzeni artık istemci gezinme kabuğunu (usePathname, useRouter) çizer; testte uygulama yönlendiricisi yok. */
+vi.mock('next/navigation', async (gercek) => ({
+  ...(await gercek<Record<string, unknown>>()),
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/tr/panel',
+}))
 
 /** Olay sırası kaydı: kapı çağrısı ve `params`'ın beklenmesi. */
 const sira: string[] = []
