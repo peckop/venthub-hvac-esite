@@ -540,7 +540,7 @@ describe('model satırı değer sütunları ve motor (AR-21, AR-22)', () => {
     expect(tr.modeller[0]?.degerler).toEqual([{ v: '260', birim: 'm³/h' }, { v: '24,5', birim: 'dB(A)' }])
     expect(tr.modeller[0]?.motor).toBe('EC')
     const en = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'en' }, teknikli(TEKNIK))
-    expect(en.modeller[0]?.degerler).toEqual([{ v: '260', birim: 'm³/h' }, { v: '24.5', birim: 'dB(A)' }])
+    expect(en.modeller[0]?.degerler).toEqual([{ v: '260', birim: 'm³/h', ek: '(153 CFM)' }, { v: '24.5', birim: 'dB(A)' }]) // EN: ABD birimi parantezle (prototip ekBirim)
   })
 
   it('değeri olmayan sütunun v\'si null (satır "—" yazar, "0" yazılmaz); motor yoksa alan yok', async () => {

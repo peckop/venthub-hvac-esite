@@ -195,6 +195,18 @@ describe('modelSayfaVerisi', () => {
     ])
   })
 
+  it('kapak (EN): debi ve basınç kartı ABD birimini parantezle taşır (prototip ekBirim); Türkçede ek yok, güç ve ses değişmez', async () => {
+    const en = await modelSayfaVerisi(PARCA, 'en', yukleyiciler(), ETIKET)
+    expect(en?.kapakDegerleri.map((d) => ({ kod: d.kod, ek: d.ek }))).toEqual([
+      { kod: 'debi', ek: '(153 CFM)' },
+      { kod: 'basinc', ek: '(0.59 in. wg)' },
+      { kod: 'guc', ek: undefined },
+      { kod: 'ses', ek: undefined },
+    ])
+    const tr = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(tr?.kapakDegerleri.some((d) => d.ek !== undefined)).toBe(false)
+  })
+
   it('MD-15: kapak ve Teknik aynı Lp değerini yazar: kademeli modelde aralık, kademesizde tek değer; ses kaydı hiç yoksa kart yok', async () => {
     const sozluk = async () => ({
       gruplar: [{ id: 'g-1', kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1 }],

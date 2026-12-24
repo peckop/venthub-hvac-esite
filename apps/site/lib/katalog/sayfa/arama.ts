@@ -89,7 +89,7 @@ export interface AramaModeli {
   /** Motor tipi (`teknik.motor_type`, "EC"); değeri yoksa alan yoktur (alt yazıda boşluk bırakılmaz, AR-21). */
   motor?: string
   /** Değer sütunları (AR-22): kategorinin sütunlarından debi + ses (ikisi yoksa ilk ikisi); değeri olmayanın `v`si `null` (satır "—" yazar). */
-  degerler: { v: string | null; birim?: string }[]
+  degerler: { v: string | null; birim?: string; ek?: string }[]
   /** Serinin kapak fotoğrafı: modelin kendi görseli bu okumada yok, satır "Seri görseli" olarak yazar (AR-20). */
   foto?: string
   /** Teklif listesine ekleme (AR-24): iki dilin adı ve adresi; dil değişince liste doğru adrese gider. */
@@ -222,7 +222,7 @@ interface Model {
   href?: string
   seriAd: string
   motor?: string
-  degerler: { v: string | null; birim?: string }[]
+  degerler: { v: string | null; birim?: string; ek?: string }[]
   aileId: string
   kategoriId: string
   markaId: string | null
@@ -340,8 +340,8 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
         ad: baglanti.ad,
         seriAd: kart.ad,
         degerler: aramaSutunlari(kategoriSutun.get(aile.kategori_id)).map((k) => {
-          const d = kartDegerleri(satir.teknik, [k], dil)[0]
-          return d === undefined ? { v: null } : d.birim === undefined ? { v: d.v } : { v: d.v, birim: d.birim }
+          const d = kartDegerleri(satir.teknik, [k], dil, true)[0]
+          return d === undefined ? { v: null } : { v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }), ...(d.ek === undefined ? {} : { ek: d.ek }) }
         }),
         aileId: aile.id,
         kategoriId: aile.kategori_id,

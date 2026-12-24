@@ -278,7 +278,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           {...(veri.marka === undefined ? {} : { marka: veri.marka })}
           gorseller={veri.gorseller}
           seriGorseli={veri.seriGorseli}
-          degerler={veri.kapakDegerleri.map((d) => ({ ad: kapakAdi(d), v: d.v, birim: d.birim }))}
+          degerler={veri.kapakDegerleri.map((d) => ({ ad: kapakAdi(d), v: d.v, birim: d.birim, ...(d.ek === undefined ? {} : { ek: d.ek }) }))}
           adlar={veri.adlar}
           adresler={veri.adresler}
           komsular={veri.komsular}

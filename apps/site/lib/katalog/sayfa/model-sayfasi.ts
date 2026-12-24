@@ -21,6 +21,7 @@ import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kasaBolumAdresi } from './kasa-iliskisi'
 import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
 import { degerleriCevir } from './deger-cevirisi'
+import { ekBirimYaz } from './ek-birim'
 import { ikinciPaketDegerleri } from './ikinci-paket'
 import { SES_ALANI_MESAFESI_M, SES_ANAHTARLARI, teknikSesMesafesi } from './ses-alani'
 import { baslikMesafesi, mesafeKumesi, mesafeOku, mesafeyeGoreAyir, type MesafeKumesi } from './ses-mesafe'
@@ -92,6 +93,8 @@ export interface KapakDegeri {
   kod: KapakDegerKodu
   v: string
   birim: string
+  /** Yalnız İngilizce `debi` ve `basinc`: ABD birimi, parantezli ("(453 CFM)"); prototip `ekBirim`. Türkçede yok. */
+  ek?: string
   /**
    * Yalnız `ses`: değer katalog Lp (kademe kayıtlarından) ise `true`; kapak etiketi "Ses · Lp" (+ mesafe bilinirse " 2 m") olur (prototip Karar 7'den BİLİNÇLİ sapma:
    * prototip her modele "3 m" yazar, vitrin kademe satırındaki mesafeyi okur, URN-341). Tek `noise_level_db_a` değeri Lp değildir, etiket yalnız "Ses" kalır.
@@ -774,8 +777,10 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   const debi = teknikSayi(model.teknik, DEBI_ANAHTARLARI)
   const basinc = teknikSayi(model.teknik, BASINC_ANAHTARLARI)
   const guc = teknikSayi(model.teknik, GUC_ANAHTARLARI)
-  if (debi !== null) kapakDegerleri.push({ kod: 'debi', v: sayiYaz(debi, dil), birim: 'm³/h' })
-  if (basinc !== null) kapakDegerleri.push({ kod: 'basinc', v: sayiYaz(basinc, dil), birim: 'Pa' })
+  const debiEk = ekBirimYaz('debi', debi, dil)
+  const basincEk = ekBirimYaz('basinc', basinc, dil)
+  if (debi !== null) kapakDegerleri.push({ kod: 'debi', v: sayiYaz(debi, dil), birim: 'm³/h', ...(debiEk === null ? {} : { ek: debiEk }) })
+  if (basinc !== null) kapakDegerleri.push({ kod: 'basinc', v: sayiYaz(basinc, dil), birim: 'Pa', ...(basincEk === null ? {} : { ek: basincEk }) })
   if (guc !== null) kapakDegerleri.push({ kod: 'guc', v: sayiYaz(guc, dil), birim: 'W' })
   // Lp'nin ölçüm mesafesi kademe satırından gelir (URN-341; sabit "3 m" yazılmaz). Aynı model içinde mesafe karışıksa (2 m ve 3 m, ya da bilinen ve bilinmeyen)
   // min–max tek aralık OLMAZ: farklı mesafeler kıyaslanmaz, her mesafe kendi aralığını ve mesafesini yazar.
