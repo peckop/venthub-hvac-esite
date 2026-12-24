@@ -148,10 +148,11 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     if (href !== undefined) kayit.href = href
     modeller.push(kayit)
 
+    // URN-361: kıyasta sözlüğün bütün alanları gezilir (prototip Karsilastir.dc.html:78-81: türe bakmadan; değeri olan her alan satır olur: Gerilim, Yalıtım, Filtre).
     // KS-14 (OPS 22 Aralık): ürün sayfasıyla AYNI sözlük ve gruplama (teknik-alanlar.json: Performans, Elektrik, Boyut ve ağırlık, Çalışma koşulu; alan adı ve sıra),
     // türü sözlükte olmayan model eski veritabanı sözlüğüne düşer (teknikTablosu). Canlı katalog_ozellik etiketleri artık satır adını belirlemez.
     const kodlar = kategoriZinciri(agac, seri?.kategori_id ?? null).map((d) => d.kod)
-    for (const g of teknikTablosu(m, sozluk, dil, etiketler, null, kodlar)) {
+    for (const g of teknikTablosu(m, sozluk, dil, etiketler, null, kodlar, true)) {
       let grup = gruplar.find((x) => x.kod === g.kod)
       if (grup === undefined) {
         grup = { kod: g.kod, ad: g.ad, satirlar: new Map() }
@@ -175,7 +176,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
       const turDugumu = kategoriZinciri(agac, seri?.kategori_id ?? null).at(-1)
       satirYaz('genel', adlar.genel, adlar.tur, i, turDugumu === undefined ? null : dilAdi(turDugumu.ad_tr, turDugumu.ad_en, dil))
       satirYaz('boyut', gruplar.find((x) => x.kod === 'boyut')?.ad ?? adlar.olculer, adlar.olculer, i, modelOlcuOzeti(m.teknik, seri?.olcu_cizimi, m.sku, dil))
-      for (const s of digerOzellikSatirlari(m, sozluk, dil, etiketler, kodlar)) satirYaz('diger', adlar.diger, s.ad, i, s.v)
+      for (const s of digerOzellikSatirlari(m, sozluk, dil, etiketler, kodlar, true)) satirYaz('diger', adlar.diger, s.ad, i, s.v)
     }
     const pq = teknikEgri(m, kademeler[i] ?? [])
     if (pq !== null) egriler.push({ ad, noktalar: pq })

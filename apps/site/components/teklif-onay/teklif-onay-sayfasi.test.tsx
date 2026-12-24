@@ -469,11 +469,74 @@ describe('TO-15 / TO-16: doğrulama kodu (uçlar AÇIKKEN, sahte eylemlerle); ö
       fireEvent.click(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' }))
     })
     // Belge sürümü ve müşterinin gördüğü toplam çağrıyla gider; alıcı türü istemciden GİTMEZ (sunucu kendisi okur).
-    expect(kabulEt).toHaveBeenCalledWith(expect.objectContaining({ ad: 'Ali Veli', kod: '123456', surum: ORNEK.surum, gorulenToplam: ORNEK.toplamlar.genel }))
+    expect(kabulEt).toHaveBeenCalledWith(expect.objectContaining({ ad: 'Ali Veli', kod: '123456', surum: ORNEK.surum, gorulenToplam: ORNEK.toplamlar.araToplam }))
     expect(Object.keys(cagrilar[0]!)).not.toContain('tuketici')
     expect(within(kutu()).getByText('Teklifi kabul ettiniz')).toBeTruthy()
     expect(within(kutu()).queryByRole('button', { name: 'Teklifi kabul et' })).toBeNull()
     expect(within(kutu()).queryByRole('button', { name: 'Teklifi reddet' })).toBeNull()
+  })
+
+  it('STS-61: kabul formu "KDV hariç toplam" der ve sunucuya KDV hariç toplamı gönderir (genel toplamı değil)', async () => {
+    const cagrilar: KabulGirdisi[] = []
+    const kabulEt = vi.fn(async (girdi: KabulGirdisi) => {
+      cagrilar.push(girdi)
+      return { tur: 'tamam' as const }
+    })
+    await kodAsamasi(eylemSahte({ kabulEt }))
+    expect(kutu().querySelector('[data-kdv-haric-toplam]')?.textContent).toBe('Kabul edeceğiniz tutar: 12.480,48 ₺ (KDV hariç toplam).')
+    fireEvent.change(within(kutu()).getByLabelText(/Doğrulama kodu/), { target: { value: '123456' } })
+    await act(async () => {
+      fireEvent.click(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' }))
+    })
+    expect(cagrilar[0]?.gorulenToplam).toBe(12480.48)
+    expect(cagrilar[0]?.gorulenToplam).not.toBe(ORNEK.toplamlar.genel)
+  })
+
+  it('STS-61: sunucu beklemede derse "kabul ettiniz" YAZILMAZ; bilgi kutusu çıkar, kabul/ret düğmeleri kalkar', async () => {
+    await kodAsamasi(eylemSahte({ kabulEt: async () => ({ tur: 'beklemede' as const }) }))
+    fireEvent.change(within(kutu()).getByLabelText(/Doğrulama kodu/), { target: { value: '123456' } })
+    await act(async () => {
+      fireEvent.click(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' }))
+    })
+    expect(kutu().querySelector('[data-kabul-beklemede]')?.textContent).toContain('Onayınız alındı. Tutar için satıcı teyidi gerekiyor')
+    expect(within(kutu()).queryByText('Teklifi kabul ettiniz')).toBeNull()
+    expect(within(kutu()).queryByRole('button', { name: 'Teklifi kabul et' })).toBeNull()
+    expect(within(kutu()).queryByRole('button', { name: 'Teklifi reddet' })).toBeNull()
+  })
+
+  it('STS-61: sürüm uyuşmazlığı (409) → güncel KDV hariç toplam gösterilir, kabul edilmiş SAYILMAZ, form açık kalır', async () => {
+    await kodAsamasi(eylemSahte({ kabulEt: async () => ({ tur: 'surum_uyusmadi' as const, guncelToplam: 13000 }) }))
+    fireEvent.change(within(kutu()).getByLabelText(/Doğrulama kodu/), { target: { value: '123456' } })
+    await act(async () => {
+      fireEvent.click(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' }))
+    })
+    expect(kutu().querySelector('[data-surum-uyarisi]')?.textContent).toContain('Güncel KDV hariç toplam: 13.000,00 ₺.')
+    expect(within(kutu()).queryByText('Teklifi kabul ettiniz')).toBeNull()
+    expect(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' })).toBeTruthy()
+  })
+
+  it('STS-72 bugünkü şemayla bozulmaz: sunucu yalnız eski sonuçları (tamam, kod_yanlis, kod_sure, hata) döndürürse yeni bant ve bilgi kutusu hiç çıkmaz, kabul eskisi gibi biter', async () => {
+    const kabulEt = vi.fn(async () => ({ tur: 'tamam' as const }))
+    await kodAsamasi(eylemSahte({ kabulEt }))
+    fireEvent.change(within(kutu()).getByLabelText(/Doğrulama kodu/), { target: { value: '123456' } })
+    await act(async () => {
+      fireEvent.click(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' }))
+    })
+    expect(within(kutu()).getByText('Teklifi kabul ettiniz')).toBeTruthy()
+    expect(kutu().querySelector('[data-surum-uyarisi]')).toBeNull()
+    expect(kutu().querySelector('[data-kabul-beklemede]')).toBeNull()
+  })
+
+  it('STS-72 bugünkü şemayla bozulmaz: eski hata sonucu (hata) eski bildirimi verir, yeni bant çıkmaz ve form açık kalır', async () => {
+    await kodAsamasi(eylemSahte({ kabulEt: async () => ({ tur: 'hata' as const }) }))
+    fireEvent.change(within(kutu()).getByLabelText(/Doğrulama kodu/), { target: { value: '123456' } })
+    await act(async () => {
+      fireEvent.click(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' }))
+    })
+    expect(kutu().querySelector('[data-surum-uyarisi]')).toBeNull()
+    expect(kutu().querySelector('[data-kabul-beklemede]')).toBeNull()
+    expect(within(kutu()).queryByText('Teklifi kabul ettiniz')).toBeNull()
+    expect(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' })).toBeTruthy()
   })
 
   it('ağ/eylem hatası (eylem reddedilir) → genel hata metni, ham hata görünmez', async () => {
@@ -689,9 +752,19 @@ describe('TO-21 / TO-22: değişiklik isteği ve ret (uçlar kapalı)', () => {
     await act(async () => {
       fireEvent.click(within(kutu()).getByRole('button', { name: 'Gönder' }))
     })
-    expect(istekGonder).toHaveBeenCalledWith({ metin: 'Adedi 6 yapın', surum: ORNEK.surum, gorulenToplam: ORNEK.toplamlar.genel })
+    expect(istekGonder).toHaveBeenCalledWith({ metin: 'Adedi 6 yapın', surum: ORNEK.surum, gorulenToplam: ORNEK.toplamlar.araToplam })
     expect(within(kutu()).getByText('İsteğiniz firmaya iletildi.').getAttribute('role')).toBe('status')
     expect(within(kutu()).queryByPlaceholderText('Ör. 2. kattaki fanların adedi 6 olsun')).toBeNull()
+  })
+
+  it('STS-61: istek sürüm uyuşmazlığında güncel KDV hariç toplamı gösterir ve "iletildi" DEMEZ', async () => {
+    ciz({}, { ucAcik: true, eylemler: eylemSahte({ istekGonder: async () => ({ tur: 'surum_uyusmadi' as const, guncelToplam: 13000 }) }) })
+    fireEvent.change(istekAlani(), { target: { value: 'Adedi 6 yapın' } })
+    await act(async () => {
+      fireEvent.click(within(kutu()).getByRole('button', { name: 'Gönder' }))
+    })
+    expect(kutu().querySelector('[data-surum-uyarisi]')?.textContent).toContain('13.000,00 ₺')
+    expect(within(kutu()).queryByText('İsteğiniz firmaya iletildi.')).toBeNull()
   })
 
   it('TO-21: kabul edilmiş, kapalı ve süresi dolmuş teklifte istek ve ret bölümü yok', () => {
@@ -720,7 +793,17 @@ describe('TO-21 / TO-22: değişiklik isteği ve ret (uçlar kapalı)', () => {
     await act(async () => {
       fireEvent.click(within(kutu()).getByRole('button', { name: 'Teklifi reddet' }))
     })
-    expect(reddet).toHaveBeenCalledWith({ neden: 'Bütçe uygun değil', surum: ORNEK.surum, gorulenToplam: ORNEK.toplamlar.genel })
+    expect(reddet).toHaveBeenCalledWith({ neden: 'Bütçe uygun değil', surum: ORNEK.surum, gorulenToplam: ORNEK.toplamlar.araToplam })
+  })
+
+  it('STS-72 yeni kol: ret sürüm uyuşmazlığında güncel KDV hariç toplam gösterilir ve ret kapanışı çizilmez', async () => {
+    ciz({}, { ucAcik: true, eylemler: eylemSahte({ reddet: async () => ({ tur: 'surum_uyusmadi' as const, guncelToplam: 13000 }) }) })
+    fireEvent.change(within(kutu()).getByLabelText(/Ret nedeni/), { target: { value: 'Bütçe uygun değil' } })
+    await act(async () => {
+      fireEvent.click(within(kutu()).getByRole('button', { name: 'Teklifi reddet' }))
+    })
+    expect(kutu().querySelector('[data-surum-uyarisi]')?.textContent).toContain('13.000,00 ₺')
+    expect(within(kutu()).getByRole('button', { name: 'Teklifi reddet' })).toBeTruthy()
   })
 })
 

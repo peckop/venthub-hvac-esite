@@ -533,10 +533,10 @@ export function teknikDegerleri(model: KatalogModel, sozluk: OzellikSozlugu, dil
 }
 
 /** Teknik tablo: kategori türü prototip sözlüğünde varsa prototip gruplaması (Performans, Elektrik, Boyut ve ağırlık, Çalışma koşulu), yoksa veritabanı sözlüğü gruplaması. */
-export function teknikTablosu(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri, ses: TeknikSesi | null, kategoriKodlari: readonly string[]): TeknikGrup[] {
+export function teknikTablosu(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri, ses: TeknikSesi | null, kategoriKodlari: readonly string[], tumAlanlar = false): TeknikGrup[] {
   const tur = teknikTuru(kategoriKodlari)
   if (tur === null) return teknikGruplari(model, sozluk, dil, etiketler, ses)
-  return teknikGruplariProtokol(teknikDegerleri(model, sozluk, dil, etiketler, ses), tur, dil)
+  return teknikGruplariProtokol(teknikDegerleri(model, sozluk, dil, etiketler, ses), tur, dil, tumAlanlar)
 }
 
 /** Serinin ölçü çizimini bu modele daraltır; çizim, harf ya da modelin kaydı yoksa `null`. */
@@ -609,12 +609,12 @@ export function modelOlcuOzeti(teknik: Json, olcuCizimi: unknown, sku: string, d
  * (elektriksel koruma sınıfı, ErP uyumu, Ölçü A/B/C...). Sensör alanları (`*_sensor`) ve gerilim aralığı anahtarları (`max/min_voltage_v`) prototipte
  * ayrı ele alınır, burada yoktur. Tür sözlükte yoksa (veritabanı gruplaması) tüm alanlar zaten tabloda olduğundan boş döner.
  */
-export function digerOzellikSatirlari(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri, kategoriKodlari: readonly string[]): TeknikSatir[] {
+export function digerOzellikSatirlari(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri, kategoriKodlari: readonly string[], tumAlanlar = false): TeknikSatir[] {
   const tur = teknikTuru(kategoriKodlari)
   if (tur === null) return []
   const yerel = yerelOf(dil)
   const tum = ozellikleriCoz(model.teknik, sozluk, dil).flatMap((g) => g.ozellikler)
-  const artik = new Set(eslesmeyenAnahtarlar(tum.map((o) => o.anahtar), tur))
+  const artik = new Set(eslesmeyenAnahtarlar(tum.map((o) => o.anahtar), tur, tumAlanlar))
   return tum.flatMap((o) => {
     if (!artik.has(o.anahtar) || /_sensor$/.test(o.anahtar) || o.anahtar === 'max_voltage_v' || o.anahtar === 'min_voltage_v') return []
     const satir = teknikSatiri(o, yerel, etiketler, null)
