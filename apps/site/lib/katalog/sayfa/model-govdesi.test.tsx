@@ -174,11 +174,9 @@ describe('ModelGovdesi', () => {
     expect(screen.getAllByText('SSS').length).toBeGreaterThanOrEqual(1)
     cleanup()
     ciz({ ...VERI, aciklama: null, olculer: [], egri: [], ses: null, sss: [], komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')], teknik: [], kademeTablosu: [] })
-    // Veri bölümü kalmaz; her modelde çizilen Ürün hakkında, Ölçüler, Aksesuarlar, Belgeler ve SSS durur (veri yoksa "—", OPS 22 Aralık: prototipte bölüm her zaman var).
-    expect([...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)).toEqual(['k-hakkinda', 'k-olculer', 'k-aksesuar', 'k-belge', 'k-sss'])
-    expect(document.querySelector('#k-olculer [data-bos]')?.textContent).toBe('—')
-    expect(document.querySelector('#k-hakkinda [data-bos]')?.textContent).toBe('—')
-    expect(document.querySelector('#k-sss [data-bos]')?.textContent).toBe('—')
+    // Verisi olmayan bölüm çizilmez (OPS 24 Aralık: 22 Aralık "—" kararı geçersiz, prototip kuralı); yalnız prototipte açık boş hâli olan Aksesuarlar ve Belgeler durur.
+    expect([...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)).toEqual(['k-aksesuar', 'k-belge'])
+    expect(document.querySelector('#k-olculer, #k-hakkinda, #k-sss')).toBeNull()
     expect(screen.queryByRole('heading', { level: 2, name: 'Fan eğrisi' })).toBeNull()
   })
 
@@ -1104,13 +1102,12 @@ describe('URN-329: geçiş günü şalteri (VENTHUB_YAYIN=canli) model sayfasın
     expect(seritteVar('Ürün hakkında')).toBe(true)
   })
 
-  it('şalter kapalı (önizleme), veri yok: bugünkü "—" yer tutucuları ve üç şerit bağlantısı aynen yerinde', () => {
+  it('şalter kapalı (önizleme) da canlıyla aynı: verisiz üç bölüm ve şerit bağlantıları yok (OPS 24 Aralık, prototip kuralı)', () => {
     vi.stubEnv('VENTHUB_YAYIN', '')
     ciz(VERISIZ)
-    for (const id of BOLUMLER) expect(document.getElementById(id), id).not.toBeNull()
-    expect(bosParagraf()).toBe(3)
-    for (const id of BOLUMLER) expect(document.getElementById(id)?.querySelector('[data-bos]')?.textContent, id).toBe('—')
-    for (const ad of ['Ürün hakkında', 'Ölçüler', 'SSS']) expect(seritteVar(ad), ad).toBe(true)
+    for (const id of BOLUMLER) expect(document.getElementById(id), id).toBeNull()
+    expect(bosParagraf()).toBe(0)
+    for (const ad of ['Ürün hakkında', 'Ölçüler', 'SSS']) expect(seritteVar(ad), ad).toBe(false)
   })
 })
 
