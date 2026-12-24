@@ -14,13 +14,16 @@ import { describe, expect, it } from 'vitest'
  *     başarılı bitmesini önleyen kapanış adımı vardır; iş `actions: write` alır. Sabotaj kolları AYNI ayrıştırıcıyı bozulmuş metne uygular (kapının kendisini dener).
  */
 const KOK = process.cwd()
-const { karar, olc, BEKLEYEN } = createRequire(import.meta.url)(path.join(KOK, 'scripts', 'ci', 'imaj-yeni-kosu-var-mi.cjs'))
+const { karar, olc, BEKLEYEN, ATLAMA_ESIGI_DK, ISTEK_ZAMAN_ASIMI_MS, sonBasariliYas } = createRequire(import.meta.url)(path.join(KOK, 'scripts', 'ci', 'imaj-yeni-kosu-var-mi.cjs'))
 const oku = (yol: string) => fs.readFileSync(path.join(KOK, yol), 'utf8').replace(/\r\n/g, '\n')
 
-type Kosu = { run_number: number; status: string; event: string; head_branch: string; head_sha: string }
+type Kosu = { run_number: number; status: string; event: string; head_branch: string; head_sha: string; conclusion?: string; updated_at?: string }
 const kosu = (no: number, ek: Partial<Kosu> = {}): Kosu => ({ run_number: no, status: 'pending', event: 'push', head_branch: 'master', head_sha: `sha${no}`, ...ek })
+/** `dk` dakika önce biten başarılı master koşusu. */
+const basarili = (dk: number, ek: Partial<Kosu> = {}): Kosu =>
+  kosu(9, { status: 'completed', conclusion: 'success', updated_at: new Date(Date.now() - dk * 60000).toISOString(), ...ek })
 const evet = () => true
-const g = (ek: Record<string, unknown> = {}) => ({ olay: 'push', dal: 'master', kosuNo: 10, kosular: [kosu(11)], soyundan: evet, ...ek })
+const g = (ek: Record<string, unknown> = {}) => ({ olay: 'push', dal: 'master', kosuNo: 10, kosular: [kosu(11)], soyundan: evet, sonBasariliYasDk: 5, ...ek })
 
 describe('INV-IMAJ-YENI-KOSU-1: karar (saf)', () => {
   it('daha yeni bekleyen ve soyundan koşu varsa atlar', () => {
@@ -60,6 +63,28 @@ describe('INV-IMAJ-YENI-KOSU-1: karar (saf)', () => {
     expect(karar(g({ kosular: [null, { run_number: 'x' }] })).atla).toBe(false)
   })
 
+  it('AÇLIK SINIRI: son başarılı koşu eski, yok ya da okunamadıysa atlamaz', () => {
+    expect(ATLAMA_ESIGI_DK).toBe(40)
+    expect(karar(g({ sonBasariliYasDk: ATLAMA_ESIGI_DK })).atla).toBe(true)
+    for (const yas of [ATLAMA_ESIGI_DK + 1, 600, null, undefined, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const s = karar(g({ sonBasariliYasDk: yas }))
+      expect(s.atla, String(yas)).toBe(false)
+      expect(s.neden).toMatch(/açlık önlemi/)
+    }
+  })
+
+  it('sonBasariliYas: yalnız tamamlanmış başarılı master push koşusu sayılır, en yenisi alınır', () => {
+    const simdi = Date.parse('2026-12-24T15:00:00Z')
+    const k = (conclusion: string, updated_at: string, ek: Partial<Kosu> = {}) => kosu(5, { status: 'completed', conclusion, updated_at, ...ek })
+    expect(sonBasariliYas([], simdi)).toBeNull()
+    expect(sonBasariliYas(null, simdi)).toBeNull()
+    expect(sonBasariliYas([k('failure', '2026-12-24T14:59:00Z'), k('cancelled', '2026-12-24T14:58:00Z')], simdi)).toBeNull()
+    expect(sonBasariliYas([k('success', '2026-12-24T14:59:00Z', { event: 'pull_request' }), k('success', '2026-12-24T14:59:00Z', { head_branch: 'x' })], simdi)).toBeNull()
+    expect(sonBasariliYas([kosu(5, { conclusion: 'success', updated_at: '2026-12-24T14:59:00Z' })], simdi)).toBeNull()
+    expect(sonBasariliYas([k('success', '2026-12-24T14:20:00Z'), k('success', '2026-12-24T14:50:00Z')], simdi)).toBe(10)
+    expect(sonBasariliYas([k('success', 'bozuk')], simdi)).toBeNull()
+  })
+
   it('en yeni koşu seçilir: ara koşular değil son koşu soyundan sınanır', () => {
     const sorulan: string[] = []
     karar(g({ kosular: [kosu(11), kosu(13), kosu(12)], soyundan: (s: string) => (sorulan.push(s), true) }))
@@ -79,10 +104,10 @@ describe('INV-IMAJ-YENI-KOSU-1: uç (sahte fetch)', () => {
     IMAJ_IS_AKISI_DOSYASI: 'yeni-site-imaj.yml',
   }
   const yanit = (durum: number, govde: unknown = {}) => ({ ok: durum >= 200 && durum < 300, status: durum, json: async () => govde })
-  function sahte({ kosular = [kosu(11)], compare = 'ahead', iptal = 202, kosuHata = 200, compareHata = 200 }: { kosular?: Kosu[]; compare?: string; iptal?: number; kosuHata?: number; compareHata?: number } = {}) {
-    const cagrilar: Array<{ url: string; yontem: string }> = []
-    const fetchFn = async (url: string, secenek: { method?: string } = {}) => {
-      cagrilar.push({ url, yontem: secenek.method ?? 'GET' })
+  function sahte({ kosular = [kosu(11), basarili(5)], compare = 'ahead', iptal = 202, kosuHata = 200, compareHata = 200 }: { kosular?: Kosu[]; compare?: string; iptal?: number; kosuHata?: number; compareHata?: number } = {}) {
+    const cagrilar: Array<{ url: string; yontem: string; zamanAsimi: boolean }> = []
+    const fetchFn = async (url: string, secenek: { method?: string; signal?: unknown } = {}) => {
+      cagrilar.push({ url, yontem: secenek.method ?? 'GET', zamanAsimi: secenek.signal instanceof AbortSignal })
       if (url.includes('/actions/workflows/')) return yanit(kosuHata, { workflow_runs: kosular })
       if (url.includes('/compare/')) return yanit(compareHata, { status: compare })
       if (url.includes('/cancel')) return yanit(iptal)
@@ -96,8 +121,23 @@ describe('INV-IMAJ-YENI-KOSU-1: uç (sahte fetch)', () => {
     const s = await olc(ortam, fetchFn)
     expect(s.atla).toBe(true)
     expect(cagrilar.find((c) => c.url.includes('/compare/'))?.url).toContain('/compare/abc123...sha11')
-    expect(cagrilar.find((c) => c.url.includes('/cancel'))).toEqual({ url: 'https://api.github.com/repos/peckop/venthub-hvac-esite/actions/runs/555/cancel', yontem: 'POST' })
+    expect(cagrilar.find((c) => c.url.includes('/cancel'))).toEqual({ url: 'https://api.github.com/repos/peckop/venthub-hvac-esite/actions/runs/555/cancel', yontem: 'POST', zamanAsimi: true })
+    // Her API çağrısı zaman aşımı taşır (asılı API ortak sırayı tutmasın) ve iptal yalnız GITHUB_RUN_ID'ye gider.
+    expect(cagrilar.length).toBe(3)
+    expect(cagrilar.every((c) => c.zamanAsimi)).toBe(true)
+    expect(ISTEK_ZAMAN_ASIMI_MS).toBe(15000)
+    expect(cagrilar.filter((c) => c.yontem === 'POST').map((c) => c.url)).toEqual(['https://api.github.com/repos/peckop/venthub-hvac-esite/actions/runs/555/cancel'])
     expect(cagrilar.find((c) => c.url.includes('/actions/workflows/'))?.url).toContain('/workflows/yeni-site-imaj.yml/runs?branch=master&event=push')
+  })
+
+  it('son başarılı koşu 40 dakikadan eskiyse ya da yoksa atlamaz (açlık sınırı); iptal ÇAĞRILMAZ', async () => {
+    for (const kosular of [[kosu(11), basarili(41)], [kosu(11)], [kosu(11), basarili(5, { conclusion: 'failure' })]]) {
+      const { fetchFn, cagrilar } = sahte({ kosular })
+      const s = await olc(ortam, fetchFn)
+      expect(s.atla).toBe(false)
+      expect(s.neden).toMatch(/açlık önlemi/)
+      expect(cagrilar.some((c) => c.url.includes('/cancel'))).toBe(false)
+    }
   })
 
   it('daha yeni koşu yoksa iptal ÇAĞRILMAZ', async () => {

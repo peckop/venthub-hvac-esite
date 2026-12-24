@@ -45,7 +45,7 @@ jobs:
     name: İmaj derle
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # ALT-425: koşu kendini iptal edebilsin diye `actions: write` (yalnız bu iş; fork PR'larında GitHub zaten salt okur verir).
+    # ALT-425: koşu kendini iptal edebilsin diye `actions: write` (yalnız bu iş; ama işin BÜTÜN adımları bu jetonu görebilir, bu yüzden üçüncü taraf action'lar tam SHA'ya sabit; fork PR'larında GitHub zaten salt okur verir).
     permissions:
       contents: read
       actions: write

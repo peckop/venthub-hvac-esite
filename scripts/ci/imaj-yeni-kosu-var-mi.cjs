@@ -4,14 +4,16 @@
  *
  * Niçin: iki imaj iş akışı master push'ta `canli-db-imaj` grubunda `queue: max` ile FIFO sıralanır (ALT-380); her biri canlı veritabanını
  * okuyan bir `next build` koşar. Peş peşe birleşmede her commit'in imajı sırayla derlenirdi: 24 Aralık 13:00-13:05 UTC'de tek bir derleme 794 istek
- * attı ve sıradaki onlarca koşu aynı işi tekrar etti. Daha yeni bir koşu zaten bekliyorsa, bu koşunun imajı o koşununkine GİRER (master doğrusal):
- * derlemek hem boşa yük hem de bir sonraki koşunun yolunu tıkar.
+ * attı. İş akışı düzeyinde en çok 1 çalışan + 1 bekleyen koşu kalır; sırası gelen koşunun arkasında daha yeni bir koşu bekliyorsa bu koşunun imajı o koşununkine
+ * GİRER (master doğrusal): derlemek boşa yüktür ve bekleyenin yolunu tıkar. Kazanç: iş akışı başına, sırası gelen tek ara derleme.
  *
  * ⛔ DEĞİŞMEZLER (bekçi: INV-IMAJ-YENI-KOSU-1):
  *  1. EN YENİ koşu ASLA atlamaz: atlamak için kendisinden daha yeni, hâlâ bekleyen ya da çalışan bir koşu GEREKİR. Sonuç: siteye dokunan son sürüm her zaman derlenir.
  *  2. Yalnız `push` olayı ve `master` dalı atlar; PR, elle koşum ve başka dal her zaman derler.
  *  3. Yeni koşunun commit'i bu koşununkinin SOYUNDAN olmalı (GitHub compare: ahead). Doğrusal olmayan geçmişte (zorla itme) atlanmaz.
- *  4. KAPALI TARAF DERLEMEK: API hatası, eksik girdi, ölçülemeyen her durum `atla=false`.
+ *  4. KAPALI TARAF DERLEMEK: API hatası (15 sn zaman aşımı dahil), eksik girdi, ölçülemeyen her durum `atla=false`.
+ *  4b. AÇLIK SINIRI: son BAŞARILI koşu 40 dakikadan eskiyse (ya da bilinmiyorsa) atlanmaz. Yoksa ortak sırada öteki akışın uzun derlemesi sürerken gelen her yeni push
+ *     bekleyeni iptal ettirir ve hiçbir koşu derlemeyebilirdi. Bilinen bedel: A sağlam, B derlemeyi bozarsa ikisi de yayına çıkmaz (eski sürüm kalır; çare B'yi yeniden koşmak).
  *  5. Atlayan koşu BAŞARILI SAYILMAZ: koşu kendini iptal eder (`cancelled`). Başarılı sayılsaydı (a) `imaj-gerekli-mi.cjs` kıyas tabanı (son BAŞARILI koşu)
  *     derlenmemiş bir commit'e ilerler ve sonraki koşu o commit'in `src/` değişikliğini göremezdi; (b) `yeni-site-canli.yml` `workflow_run: success` ile tetiklenir
  *     ve hiç yayınlanmayacak bir sürümü 15 dakika beklerdi. İptal API'si başarısız olursa `atla=false` döner (derler).
@@ -21,12 +23,18 @@ const fs = require('node:fs')
 /** Hâlâ iş yapacak koşu durumları (completed hariç). */
 const BEKLEYEN = new Set(['queued', 'in_progress', 'waiting', 'requested', 'pending'])
 
+/** Son başarılı koşu bundan eskiyse atlanmaz (açlık sınırı, dakika). */
+const ATLAMA_ESIGI_DK = 40
+
+/** Her API çağrısının zaman aşımı (ms): asılı API ortak sırayı tutmasın; hata derlemeye düşer. */
+const ISTEK_ZAMAN_ASIMI_MS = 15000
+
 /**
  * SAF karar.
  * @param {{olay: string, dal: string, kosuNo: number, kosular: Array<{run_number:number,status:string,event:string,head_branch:string,head_sha:string}>, soyundan: (sha: string) => boolean}} g
  * @returns {{atla: boolean, neden: string, yeni?: {run_number:number, head_sha:string}}}
  */
-function karar({ olay, dal, kosuNo, kosular, soyundan }) {
+function karar({ olay, dal, kosuNo, kosular, soyundan, sonBasariliYasDk = null }) {
   if (olay !== 'push') return { atla: false, neden: `olay ${olay}: her zaman derlenir` }
   if (dal !== 'master') return { atla: false, neden: `dal ${dal}: yalnız master atlar` }
   if (!Number.isInteger(kosuNo) || kosuNo <= 0) return { atla: false, neden: 'koşu numarası okunamadı' }
@@ -35,6 +43,11 @@ function karar({ olay, dal, kosuNo, kosular, soyundan }) {
     .filter((k) => k && k.event === 'push' && k.head_branch === 'master' && BEKLEYEN.has(k.status) && Number.isInteger(k.run_number) && k.run_number > kosuNo)
     .sort((a, b) => b.run_number - a.run_number)
   if (yeniler.length === 0) return { atla: false, neden: 'daha yeni bekleyen koşu yok: bu koşu en yeni, derlenir' }
+  // AÇLIK SINIRI (bağımsız denetim, 24 Aralık): ortak sırada öteki akışın uzun derlemesi sürerken her yeni push bekleyeni iptal ettirirse hiçbir koşu derleyemezdi.
+  // Son BAŞARILI koşu bu süreden eskiyse (ya da hiç yoksa/okunamadıysa) atlanmaz: en kötü durumda yayın bu süre kadar geride kalır.
+  if (!Number.isFinite(sonBasariliYasDk) || sonBasariliYasDk > ATLAMA_ESIGI_DK) {
+    return { atla: false, neden: `son başarılı koşu ${Number.isFinite(sonBasariliYasDk) ? Math.round(sonBasariliYasDk) + ' dk' : 'bilinmiyor'} önce (sınır ${ATLAMA_ESIGI_DK} dk): açlık önlemi, derlenir` }
+  }
   const enYeni = yeniler[0]
   let soy = false
   try {
@@ -50,25 +63,35 @@ const BASLIK = (token) => ({ authorization: `Bearer ${token}`, accept: 'applicat
 
 async function kosulariOku({ repo, token, dosya, fetchFn = fetch }) {
   const url = `https://api.github.com/repos/${repo}/actions/workflows/${dosya}/runs?branch=master&event=push&per_page=100`
-  const yanit = await fetchFn(url, { headers: BASLIK(token) })
+  const yanit = await fetchFn(url, { headers: BASLIK(token), signal: AbortSignal.timeout(ISTEK_ZAMAN_ASIMI_MS) })
   if (!yanit.ok) throw new Error(`koşu listesi okunamadı: HTTP ${yanit.status}`)
   return (await yanit.json()).workflow_runs
 }
 
 /** `taban...yeni` karşılaştırması: yeni, tabanın ilerisindeyse (ya da aynıysa) soyundan sayılır. */
 async function soyundanMi({ repo, token, taban, yeni, fetchFn = fetch }) {
-  const yanit = await fetchFn(`https://api.github.com/repos/${repo}/compare/${taban}...${yeni}`, { headers: BASLIK(token) })
+  const yanit = await fetchFn(`https://api.github.com/repos/${repo}/compare/${taban}...${yeni}`, { headers: BASLIK(token), signal: AbortSignal.timeout(ISTEK_ZAMAN_ASIMI_MS) })
   if (!yanit.ok) throw new Error(`karşılaştırma okunamadı: HTTP ${yanit.status}`)
   const durum = (await yanit.json()).status
   return durum === 'ahead' || durum === 'identical'
 }
 
 async function iptalEt({ repo, token, kosuId, fetchFn = fetch }) {
-  const yanit = await fetchFn(`https://api.github.com/repos/${repo}/actions/runs/${kosuId}/cancel`, { method: 'POST', headers: BASLIK(token) })
+  const yanit = await fetchFn(`https://api.github.com/repos/${repo}/actions/runs/${kosuId}/cancel`, { method: 'POST', headers: BASLIK(token), signal: AbortSignal.timeout(ISTEK_ZAMAN_ASIMI_MS) })
   return yanit.status === 202
 }
 
-async function olc(ortam, fetchFn = fetch) {
+/** Son BAŞARILI (tamamlanmış, conclusion=success) master koşusunun yaşı (dakika); yoksa ya da zaman okunamadıysa null. */
+function sonBasariliYas(kosular, simdi) {
+  const zamanlar = (Array.isArray(kosular) ? kosular : [])
+    .filter((k) => k && k.event === 'push' && k.head_branch === 'master' && k.status === 'completed' && k.conclusion === 'success')
+    .map((k) => Date.parse(k.updated_at))
+    .filter(Number.isFinite)
+  if (zamanlar.length === 0) return null
+  return (simdi - Math.max(...zamanlar)) / 60000
+}
+
+async function olc(ortam, fetchFn = fetch, simdi = Date.now()) {
   const repo = ortam.GITHUB_REPOSITORY
   const token = ortam.GH_TOKEN
   const dosya = ortam.IMAJ_IS_AKISI_DOSYASI
@@ -84,7 +107,7 @@ async function olc(ortam, fetchFn = fetch) {
     .sort((a, b) => b.run_number - a.run_number)[0]
   let soy = false
   if (aday) soy = await soyundanMi({ repo, token, taban: ortam.GITHUB_SHA, yeni: aday.head_sha, fetchFn })
-  const sonuc = karar({ olay, dal, kosuNo, kosular, soyundan: () => soy })
+  const sonuc = karar({ olay, dal, kosuNo, kosular, soyundan: () => soy, sonBasariliYasDk: sonBasariliYas(kosular, simdi) })
   if (!sonuc.atla) return sonuc
   const iptalOldu = await iptalEt({ repo, token, kosuId: ortam.GITHUB_RUN_ID, fetchFn })
   if (!iptalOldu) return { atla: false, neden: `${sonuc.neden}; ama koşu iptal edilemedi, derlenir` }
@@ -102,5 +125,5 @@ async function ana() {
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `atla=${sonuc.atla}\n`)
 }
 
-module.exports = { BEKLEYEN, karar, kosulariOku, soyundanMi, iptalEt, olc }
+module.exports = { BEKLEYEN, ATLAMA_ESIGI_DK, ISTEK_ZAMAN_ASIMI_MS, sonBasariliYas, karar, kosulariOku, soyundanMi, iptalEt, olc }
 if (require.main === module) ana()
