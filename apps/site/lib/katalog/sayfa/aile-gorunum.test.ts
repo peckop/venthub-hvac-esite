@@ -115,6 +115,15 @@ describe('aileSesKartlari (AL-37/38)', () => {
     expect(sesOrani(40)).toBe(0.5)
   })
 
+  it('URN-366: ikiden fazla uygun çap varsa prototipteki gibi küçükten sıralı listenin ilki ve ortancası (Aile.dc.html:187); kaç serili olduğuna bakılmaz', () => {
+    const iki = (cap: number, ad: string, db: number[]) => seri([model(`${ad}${cap}`, cap, 1)], { ses: [{ sku: `${ad}${cap}`, ad: `${ad}${cap}`, hizlar: hiz(db) }] })
+    const x = seri([model('X100', 100, 1), model('X150', 150, 1), model('X200', 200, 1)], { ses: [{ sku: 'X100', ad: 'X100', hizlar: hiz([30]) }, { sku: 'X150', ad: 'X150', hizlar: hiz([31]) }, { sku: 'X200', ad: 'X200', hizlar: hiz([32]) }] })
+    const y = seri([model('Y100', 100, 1), model('Y150', 150, 1), model('Y200', 200, 1)], { ses: [{ sku: 'Y100', ad: 'Y100', hizlar: hiz([28]) }, { sku: 'Y150', ad: 'Y150', hizlar: hiz([29]) }, { sku: 'Y200', ad: 'Y200', hizlar: hiz([30]) }] })
+    const z = iki(200, 'Z', [27])
+    const k = aileSesKartlari([x, y, z], ['X', 'Y', 'Z'], 'tr', (cap) => cap)
+    expect(k.map((c) => c.baslik)).toEqual(['Ø100', 'Ø150'])
+  })
+
   /** Ölçüm mesafesi (URN-341): farklı mesafedeki değerler aynı kartta kıyaslanmaz ("en sessiz" çubuğu yanlış iddia olurdu); başlık mesafeyi veriden yazar. */
   describe('ölçüm mesafesi (URN-341)', () => {
     const baslik = (cap: string, mesafe: number | null) => (mesafe === null ? cap : `${cap} · ${mesafe} m`)
