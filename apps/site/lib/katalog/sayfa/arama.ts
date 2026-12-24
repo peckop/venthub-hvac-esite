@@ -6,6 +6,7 @@ import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
 import { modelListeAdlari } from './marka-on-eki'
 import esAnlamDosyasi from './arama-es-anlam.json'
+import kokDalDosyasi from './arama-kok-dal.json'
 import tetikDosyasi from './arama-sayfa-tetikleri.json'
 import { teknikMetni } from './grup'
 import { markasizAd } from './grup-istemci'
@@ -174,7 +175,8 @@ export function sozlestir(metin: string, dil: Dil): string {
  */
 function puanla(metin: string, sorgu: string, dil: Dil): number | null {
   const n = sozlestir(metin, dil)
-  if (n === '') return null
+  // Prototip `puan`: sorgu sadeleşince boşsa ("ve", "tipi") eşleşme yok; boş sorgu her adı baştan eşler sayılmaz.
+  if (n === '' || sorgu === '') return null
   if (n === sorgu) return 0
   if (n.startsWith(sorgu)) return 1
   const sozler = n.split(' ')
@@ -447,6 +449,22 @@ function olumsuzAd(ad: string, sorgu: string): boolean {
   return w !== undefined && /s[iu]z(?:$|[iu]n|l[ae]r)/.test(w)
 }
 
+/**
+ * `kok:<grup>` eş anlam hedefini sitenin kök kategorilerine çözer: prototipin grup kimliği ("fanlar", "aksesuar") sitenin kök kodu DEĞİLDİR
+ * (site: konut, ticari-fan, kontrol…). Grup, `arama-kok-dal.json`daki (prototip katalog verisi, betikle üretilir) ürün türlerini içerir; o türleri
+ * barındıran her sitenin KÖK kategorisi grubun karşılığıdır. Karşılığı bulunamayan grup boş kalır (testle ölçülür).
+ */
+function kokKodlari(kategoriler: readonly Kategori[], gruplar: ReadonlySet<string>): Set<string> {
+  const kodlar = new Set<string>()
+  const dalKodlari = kokDalDosyasi as Readonly<Record<string, readonly string[]>>
+  for (const grup of gruplar) {
+    // Tür kendisi de kök olabilir (canlıda dehumidifiers, smoke-exhaust-fans kök kategoridir): kök kendi `kimlikler`ini içerir.
+    const turler = kategoriler.filter((k) => (dalKodlari[grup] ?? []).includes(k.kod))
+    for (const kok of kategoriler) if (kok.kok && turler.some((t) => kok.kimlikler.has(t.id))) kodlar.add(kok.kod)
+  }
+  return kodlar
+}
+
 /** Eş anlam satırı (prototip `assets/veri/arama-es-anlam.json`, URN-371): `s` sözcükleri, `tur` esit/eski/yazim/genis/ihtiyac, `hedef` "dal:<kategori kodu>" / "aile:<üst aile>" / "marka:" / "kok:". */
 interface EsAnlamSatiri {
   s: readonly string[]
@@ -487,6 +505,7 @@ function esAileSerileri(veri: Veri, sorgu: string, dil: Dil, b: Bulgu): Bulgu {
 /** Tek bir sade sorgunun bulguları (eş anlam aile hedefleri dahil). */
 function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   const qs = sozlestir(sorgu, dil) // prototip Q.s: dolgu sözcüğü atılmış, çekim eki atılmış
+  if (qs.replace(/ /gu, '').length < ARAMA_EN_AZ) return { dogrudan: null, seriler: [], modeller: [], sayfalar: [] } // yalnız dolgu sözcüğü ("ve", "tipi"): taranmaz
   return esAileSerileri(veri, qs, dil, bulTemel(veri, qs, dil))
 }
 
@@ -879,6 +898,7 @@ export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: A
   const sorgu = sade(aramaSorgusu(girdi.q))
   if (sorgu.replace(/ /gu, '').length < ARAMA_EN_AZ) return bos
   const sorguS = sozlestir(sorgu, girdi.dil)
+  if (sorguS.replace(/ /gu, '').length < ARAMA_EN_AZ) return bos // yalnız dolgu sözcüğü ("ve", "tipi"): katalog okunmaz
   const veri = await veriOku(girdi.dil, y)
   const sirali = <T extends { ad: string }>(liste: readonly T[]): T[] =>
     liste
@@ -940,7 +960,7 @@ export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: A
   return {
     sss: sss.slice(0, ONERI_SSS_AZAMI),
     markalar,
-    gruplar: esOnde(kategoriler.filter((k) => k.kok), esHedef('kok')).slice(0, ONERI_GRUP_AZAMI).map(kategoriSatiri),
+    gruplar: esOnde(kategoriler.filter((k) => k.kok), kokKodlari(veri.kategoriler, esHedef('kok'))).slice(0, ONERI_GRUP_AZAMI).map(kategoriSatiri),
     turler: esOnde(kategoriler.filter((k) => !k.kok), esHedef('dal')).slice(0, ONERI_TUR_AZAMI).map(kategoriSatiri),
   }
 }

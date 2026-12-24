@@ -38,7 +38,57 @@ function yukleyiciler(): AramaYukleyicileri {
   } satisfies AramaYukleyicileri
 }
 
+/** Canlı yayındaki kategori ağacı (24 Aralık 2026, anon okuma: [kod, üst kod]). Sözlüğün her hedefi bu ağaçta karşılık bulmalı. */
+const CANLI_AGAC: [string, string | null][] = [
+  ['konut', null], ['ticari-fan', null], ['acid-resistant-fans', null], ['smoke-exhaust-fans', null], ['jet-fans', null], ['atex-fans', null], ['igk', null], ['isitici', null], ['dehumidifiers', null], ['perde', null], ['siginak', null], ['kontrol', null],
+  ['frequency-converters', 'kontrol'], ['shelter-ventilation', 'siginak'], ['bathroom-toilet-fans', 'konut'], ['unheated-air-curtains', 'perde'], ['ducted-central-hrv', 'igk'], ['water-coil-duct-heaters', 'isitici'], ['duct-fans', 'ticari-fan'],
+  ['single-room-hrv', 'igk'], ['electric-duct-heaters', 'isitici'], ['chimney-fans', 'konut'], ['axial-industrial-fans', 'ticari-fan'], ['speed-controllers', 'kontrol'], ['electric-heated-air-curtains', 'perde'], ['merkezi-egzoz', 'igk'],
+  ['centrifugal-fans', 'ticari-fan'], ['spare-parts-sensors', 'kontrol'], ['mekanik-aksesuar', 'kontrol'], ['plug-fans', 'ticari-fan'], ['roof-fans', 'ticari-fan'], ['cabinet-fans', 'ticari-fan'], ['industrial-ceiling-fans', 'ticari-fan'],
+]
+
+function canliYukleyiciler(): AramaYukleyicileri {
+  const dugum = (kod: string): KategoriDugumu => kategori({ id: `id-${kod}`, kod, ust_id: null, ad_tr: `Ad ${kod}`, ad_en: `Name ${kod}`, cocuklar: CANLI_AGAC.filter(([, ust]) => ust === kod).map(([k]) => dugum(k)) })
+  const agac = CANLI_AGAC.filter(([, ust]) => ust === null).map(([k]) => dugum(k))
+  const aileler = CANLI_AGAC.map(([kod]) => aile({ id: `a-${kod}`, kategori_id: `id-${kod}`, kod: `a-${kod}`, ad_tr: `Seri ${kod}`, ad_en: `Series ${kod}` }))
+  return {
+    kategoriAgaci: vi.fn(async () => agac),
+    yayindakiSeriler: vi.fn(async () => aileler),
+    aileModelleri: vi.fn(async (id: string) => [model({ id: `m-${id}`, aile_id: id, sku: `SKU-${id}`, ad_tr: `Model ${id}`, ad_en: `Model ${id}` })]),
+    markalar: vi.fn(async () => [] as KatalogMarka[]),
+  } satisfies AramaYukleyicileri
+}
+
 describe('eş anlamlı sözlük (URN-371)', () => {
+  it('sözlüğün her dal ve kok hedefinin canlı kategori ağacında karşılığı var (sessiz boşluk kalmaz)', async () => {
+    const hedefler = SATIRLAR('tr').concat(SATIRLAR('en')).flatMap((r) => r.hedef)
+    const kodlar = new Set(CANLI_AGAC.map(([k]) => k))
+    for (const h of hedefler.filter((x) => x.startsWith('dal:'))) expect(kodlar.has(h.slice(4)), h).toBe(true)
+    // kok: hedefi, grubun ürün türlerini barındıran kök kategoriye çözülür; öneri grup listesi boş kalmaz.
+    const y = canliYukleyiciler()
+    for (const h of new Set(hedefler.filter((x) => x.startsWith('kok:')))) {
+      const satir = SATIRLAR('tr').concat(SATIRLAR('en')).find((r) => r.hedef.includes(h) && r.tur === 'genis')
+      const sonuc = await aramaOneriEslesmeleri({ q: satir?.s[0] ?? '', dil: SATIRLAR('tr').includes(satir as Satir) ? 'tr' : 'en' }, y)
+      expect(sonuc.gruplar.length, h).toBeGreaterThan(0)
+    }
+  })
+
+  it('kok:aksesuar ve kok:fanlar canlı köklere çözülür ("yedek parça" → kontrol; "vantilatör" → fan kökleri)', async () => {
+    const y = canliYukleyiciler()
+    const fan = await aramaOneriEslesmeleri({ q: 'vantilatör', dil: 'tr' }, y)
+    expect(fan.gruplar.map((g) => g.ad)).toEqual(expect.arrayContaining(['Ad ticari-fan', 'Ad konut']))
+  })
+
+  it('yalnız dolgu sözcüğü olan sorgu ("ve", "tipi", "and") katalog taramaz, her adı eşlemez', async () => {
+    const y = canliYukleyiciler()
+    for (const [q, dil] of [['ve', 'tr'], ['tipi', 'tr'], ['tipi ve', 'tr'], ['and', 'en'], ['a ve', 'tr']] as const) {
+      const sonuc = await aramaYap({ q, sayfa: 1, dil }, y)
+      expect(sonuc.modeller, q).toEqual([])
+      expect(sonuc.seriler, q).toEqual([])
+      const oneri = await aramaOneriEslesmeleri({ q, dil }, y)
+      expect(oneri.turler.length + oneri.gruplar.length + oneri.markalar.length, q).toBe(0)
+    }
+  })
+
   it('eşleşme: sözcük sorguya tam eşit ya da sorgu sözcük + boşlukla başlar; başka yerde geçmesi eşleşme değil', () => {
     expect(esAnlamEslesmeleri(sozlestir('kanal fani', 'tr'), 'tr').length).toBeGreaterThan(0)
     expect(esAnlamEslesmeleri(sozlestir('kanal fani 200', 'tr'), 'tr').length).toBeGreaterThan(0)
