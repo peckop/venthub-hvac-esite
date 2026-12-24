@@ -217,7 +217,7 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
     setGonderiliyor(true)
     setBilgi(null)
     try {
-      const girdi = formdanTalepGirdisi({ form: f, yol, kalemler: gonderilecek.map((u) => ({ sku: u.sku, adet: u.adet })), kvkkOnay: kvkk, pazarlamaIzni: gonderilenIzin, satis: kip === 'satis', website: bal })
+      const girdi = formdanTalepGirdisi({ form: f, yol, kalemler: gonderilecek.map((u) => ({ sku: u.sku, adet: u.adet })), kvkkOnay: kvkk, pazarlamaIzni: gonderilenIzin, dil: dil === 'EN' ? 'en' : 'tr', satis: kip === 'satis', website: bal })
       const cevap = await talepGonder((istemciUret ?? supabaseTarayiciIstemcisi)(), gonderimAcik, girdi)
       if (cevap.tur === 'zaten-alindi') {
         // "Alındı" DEĞİL: ilk isteğin yazımı bitmemiş olabilir. Taslak ve liste silinmez; kullanıcı bilgilendirilir.
