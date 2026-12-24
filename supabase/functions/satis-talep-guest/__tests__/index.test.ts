@@ -828,6 +828,95 @@ describe('satis-talep-guest · bildirim (yalnız satıcıya, talebi düşürmez)
   })
 })
 
+describe('satis-talep-guest · ticari ileti izni kanıtı (STS-81)', () => {
+  const IZIN = { pazarlamaIzni: true, pazarlamaIzniMetinSurumu: '2026-12-24', pazarlamaIzniDil: 'en' }
+  const KOLONLAR = ['pazarlama_izni', 'pazarlama_izni_at', 'pazarlama_izni_metin_surumu', 'pazarlama_izni_dil', 'pazarlama_izni_geri_alindi_at']
+
+  it('izin true + geçerli sürüm + dil: INSERT dört alanı dolu taşır; zaman sunucu saati ve KVKK onay zamanıyla AYNI an', async () => {
+    const r = await isleyici(gonder(teklifA(IZIN)))
+    expect(r.status).toBe(200)
+    const y = yazimlar()[0].yuk as Satir
+    expect(y.pazarlama_izni).toBe(true)
+    expect(y.pazarlama_izni_metin_surumu).toBe('2026-12-24')
+    expect(y.pazarlama_izni_dil).toBe('en')
+    expect(y.pazarlama_izni_at).toBe(y.kvkk_onay_zamani)
+    expect(Math.abs(Date.now() - Date.parse(String(y.pazarlama_izni_at)))).toBeLessThan(5000)
+    // geri alma kolonu uçtan ASLA yazılmaz
+    expect(Object.hasOwn(y, 'pazarlama_izni_geri_alindi_at')).toBe(false)
+  })
+
+  it('izin yok ya da false: INSERT nesnesinde pazarlama kolonlarının HİÇBİRİ yok (uç migration öncesi de çalışır)', async () => {
+    const ekler: Array<Record<string, unknown>> = [
+      {},
+      { pazarlamaIzni: false },
+      { pazarlamaIzni: false, pazarlamaIzniMetinSurumu: '2026-12-24', pazarlamaIzniDil: 'tr' },
+      { pazarlamaIzniMetinSurumu: '2026-12-24', pazarlamaIzniDil: 'tr' },
+    ]
+    for (const ek of ekler) {
+      sorgular = []
+      sayac.clear()
+      const r = await isleyici(gonder(teklifA(ek)))
+      expect(r.status, JSON.stringify(ek)).toBe(200)
+      const y = yazimlar()[0].yuk as Satir
+      for (const kolon of KOLONLAR) expect(Object.hasOwn(y, kolon), `${kolon} ${JSON.stringify(ek)}`).toBe(false)
+    }
+  })
+
+  it('izin "true" dizgesi ya da 1: izin SAYILMAZ, talep yazılır, kolon yok', async () => {
+    for (const deger of ['true', 1]) {
+      sorgular = []
+      sayac.clear()
+      const r = await isleyici(gonder(teklifA({ ...IZIN, pazarlamaIzni: deger })))
+      expect(r.status, JSON.stringify(deger)).toBe(200)
+      const y = yazimlar()[0].yuk as Satir
+      for (const kolon of KOLONLAR) expect(Object.hasOwn(y, kolon)).toBe(false)
+    }
+  })
+
+  it('izin true + bilinmeyen / eksik sürüm: 400 pazarlama_izni_gecersiz, INSERT çağrısı 0', async () => {
+    for (const ek of [{ ...IZIN, pazarlamaIzniMetinSurumu: '2026-12-23' }, { ...IZIN, pazarlamaIzniMetinSurumu: undefined }, { ...IZIN, pazarlamaIzniMetinSurumu: 20261224 }]) {
+      const r = await isleyici(gonder(teklifA(ek)))
+      expect(r.status).toBe(400)
+      expect(await govde(r)).toEqual({ error: 'pazarlama_izni_gecersiz' })
+    }
+    expect(yazimlar()).toHaveLength(0)
+  })
+
+  it('izin true + dil de / boş / eksik: 400 pazarlama_izni_gecersiz, INSERT çağrısı 0', async () => {
+    for (const ek of [{ ...IZIN, pazarlamaIzniDil: 'de' }, { ...IZIN, pazarlamaIzniDil: '' }, { ...IZIN, pazarlamaIzniDil: undefined }]) {
+      const r = await isleyici(gonder(teklifA(ek)))
+      expect(r.status).toBe(400)
+      expect(await govde(r)).toEqual({ error: 'pazarlama_izni_gecersiz' })
+    }
+    expect(yazimlar()).toHaveLength(0)
+  })
+
+  it('geçersiz izin reddi kiracı bütçesini ve idempotency damgasını tüketmez; düzeltilmiş aynı talep geçer', async () => {
+    expect((await isleyici(gonder(teklifA({ ...IZIN, pazarlamaIzniDil: 'de' })))).status).toBe(400)
+    expect(rpcAnahtarlari).toHaveLength(0)
+    expect((await isleyici(gonder(teklifA(IZIN)))).status).toBe(200)
+  })
+
+  it('istemci zamanı gönderilse de yok sayılır: izin zamanı sunucu saatidir', async () => {
+    const r = await isleyici(gonder(teklifA({ ...IZIN, pazarlamaIzniAt: '1999-01-01T00:00:00.000Z', pazarlama_izni_at: '1999-01-01T00:00:00.000Z', pazarlamaIzniGeriAlindiAt: '1999-01-01T00:00:00.000Z' })))
+    expect(r.status).toBe(200)
+    const y = yazimlar()[0].yuk as Satir
+    expect(String(y.pazarlama_izni_at)).not.toContain('1999')
+    expect(JSON.stringify(y)).not.toContain('1999')
+    expect(Object.hasOwn(y, 'pazarlama_izni_geri_alindi_at')).toBe(false)
+  })
+
+  it('izin değeri ve dili log satırına girmez (yeni log satırı yok)', async () => {
+    insertSonucu = { data: null, error: { code: '23514' } }
+    await isleyici(gonder(teklifA(IZIN)))
+    expect(logSatirlari.length).toBeGreaterThan(0)
+    for (const satir of logSatirlari) {
+      expect(satir).not.toContain('pazarlama')
+      expect(satir).not.toContain('2026-12-24')
+    }
+  })
+})
+
 describe('satis-talep-guest · kişisel veri loglanmaz', () => {
   it('hata yollarında bile ad, e-posta, telefon, serbest metin log satırına girmez', async () => {
     const gizli = ['Gizlisoyad', 'ayse.yilmaz', 'musteri-ornek', '0532 123 45 67', '5321234567', 'Mutfak sirri']

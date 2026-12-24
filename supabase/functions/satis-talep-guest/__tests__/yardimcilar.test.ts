@@ -1,3 +1,6 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { govdeImzasi, hmacHex, ipKabaKovasi56, istemciIp, istemciIp56, sayacAnahtari } from '../anahtar'
@@ -16,6 +19,7 @@ import {
   telefonBicimle,
   telefonOzu,
   urunleriSigdir,
+  YAYIMLANMIS_IZIN_SURUMLERI,
 } from '../dogrulama'
 import type { KayitUrunu } from '../dogrulama'
 
@@ -581,5 +585,78 @@ describe('icBildirimOlustur · serbest metin KAÇIŞLI, müşteri adresi gövded
 
   it('Idempotency anahtarı olayın kimliğidir (talep kimliği), zamanlı/rastgele değil', () => {
     expect(icBildirimOlustur(girdi, kacirSade).idempotencyKey).toBe('satis-talep-ic/0f8fad5b-d9cb-469f-a165-70867728950e')
+  })
+})
+
+describe('talepDogrula · ticari ileti izni (STS-81)', () => {
+  const IZIN = { pazarlamaIzni: true, pazarlamaIzniMetinSurumu: '2026-12-24', pazarlamaIzniDil: 'tr' }
+  const izinli = (ek: Record<string, unknown> = {}) => a({ ...IZIN, ...ek })
+
+  it('izin true + yayımlanmış sürüm + dil: üç alan veriye geçer (tr ve en)', () => {
+    for (const dil of ['tr', 'en']) {
+      const r = talepDogrula(izinli({ pazarlamaIzniDil: dil }))
+      expect(r.ok).toBe(true)
+      if (!r.ok) continue
+      expect(r.veri.pazarlamaIzni).toBe(true)
+      expect(r.veri.pazarlamaIzniMetinSurumu).toBe('2026-12-24')
+      expect(r.veri.pazarlamaIzniDil).toBe(dil)
+    }
+  })
+
+  it('izin yok / false: sürüm ve dil gövdede olsa bile YOK SAYILIR (null), talep düşmez', () => {
+    const ekler = [{}, { pazarlamaIzni: false }, { pazarlamaIzni: false, pazarlamaIzniMetinSurumu: '2026-12-24', pazarlamaIzniDil: 'tr' }, { pazarlamaIzniMetinSurumu: 'çöp', pazarlamaIzniDil: 'de' }]
+    for (const ek of ekler) {
+      const r = talepDogrula(a(ek))
+      expect(r.ok, JSON.stringify(ek)).toBe(true)
+      if (!r.ok) continue
+      expect(r.veri.pazarlamaIzni).toBe(false)
+      expect(r.veri.pazarlamaIzniMetinSurumu).toBeNull()
+      expect(r.veri.pazarlamaIzniDil).toBeNull()
+    }
+  })
+
+  it('yalnız boolean true izindir: "true" dizgesi, 1, null, dizi, nesne izin SAYILMAZ (false, hatasız)', () => {
+    for (const deger of ['true', 1, null, [true], { v: true }, 'evet']) {
+      const r = talepDogrula(a({ pazarlamaIzni: deger, pazarlamaIzniMetinSurumu: '2026-12-24', pazarlamaIzniDil: 'tr' }))
+      expect(r.ok, JSON.stringify(deger)).toBe(true)
+      if (r.ok) expect(r.veri.pazarlamaIzni).toBe(false)
+    }
+  })
+
+  it('izin true ama sürüm geçersiz: RET pazarlama_izni_gecersiz (bilinmeyen, eksik, tür hatalı, biçim bozuk)', () => {
+    for (const surum of ['2026-12-23', '2027-01-01', '', ' 2026-12-24', '2026-12-24 ', '2026-12-24\n', 20261224, null, ['2026-12-24'], undefined]) {
+      expect(hata(izinli({ pazarlamaIzniMetinSurumu: surum })), JSON.stringify(surum)).toBe('pazarlama_izni_gecersiz')
+    }
+  })
+
+  it('izin true ama dil geçersiz: RET pazarlama_izni_gecersiz (de, boş, büyük harf, tür hatalı, eksik)', () => {
+    for (const dil of ['de', '', 'TR', 'En', 'tr ', 1, null, ['tr'], undefined]) {
+      expect(hata(izinli({ pazarlamaIzniDil: dil })), JSON.stringify(dil)).toBe('pazarlama_izni_gecersiz')
+    }
+  })
+
+  it('geri arama gövdesi de aynı kuralı taşır (izin true + geçerli → veri; geçersiz → ret; izinsiz → false)', () => {
+    const geri = (ek: Record<string, unknown>) => ({ tur: 'geri-arama', iletisim: { ad: 'Ali', telefon: '0532 111 22 33' }, ...KVKK, ...ek })
+    const r = talepDogrula(geri(IZIN))
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.veri.pazarlamaIzniDil).toBe('tr')
+    expect(hata(geri({ ...IZIN, pazarlamaIzniDil: 'de' }))).toBe('pazarlama_izni_gecersiz')
+    const yok = talepDogrula(geri({}))
+    expect(yok.ok).toBe(true)
+    if (yok.ok) expect(yok.veri.pazarlamaIzni).toBe(false)
+  })
+
+  it('istemci zamanı alanı veriye girmez: izin zamanını uç atar', () => {
+    const r = talepDogrula(izinli({ pazarlamaIzniAt: '1999-01-01T00:00:00Z', pazarlama_izni_at: '1999-01-01T00:00:00Z' }))
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(JSON.stringify(r.veri)).not.toContain('1999')
+  })
+
+  it('site sabitiyle bağ: sitenin PAZARLAMA_IZNI_METIN_SURUMU değeri uçtaki yayımlanmış listede VAR; liste biçimi tablo desenine uyar', () => {
+    const kaynak = fs.readFileSync(path.resolve(__dirname, '../../../../apps/site/lib/teklif/misafir-talep.ts'), 'utf8')
+    const eslesme = /export const PAZARLAMA_IZNI_METIN_SURUMU = '([^']+)'/.exec(kaynak)
+    expect(eslesme?.[1], 'site sabiti bulunamadı').toBeDefined()
+    expect(YAYIMLANMIS_IZIN_SURUMLERI).toContain(eslesme?.[1])
+    for (const s of YAYIMLANMIS_IZIN_SURUMLERI) expect(s).toMatch(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)
   })
 })

@@ -11,7 +11,8 @@
 //     iletisim: { ad, eposta?, telefon?, firma?, rol? }, donusKanallari?: string[],
 //     il?, sektorler?: string[], projeDurumu?, zaman?, projeAdi?, not?, muadil?, montaj?, siklik?, ihtiyac?,
 //     teknik?: { debi?, basinc?, ses? }, urunler?: [{ sku, adet, not?, secimBaglami? }],
-//     kvkkOnay: true, kvkkAydinlatmaSurumu: string, website?: honeypot }
+//     kvkkOnay: true, kvkkAydinlatmaSurumu: string, website?: honeypot,
+//     pazarlamaIzni?: boolean (yalnız `true` izin sayılır), pazarlamaIzniMetinSurumu?: string, pazarlamaIzniDil?: 'tr'|'en' }
 // Ürün ADI istemciden ALINMAZ (sunucu katalogdan çözer; kimlik avı rölesi bulgusu, quote-request-guest ile aynı gerekçe).
 
 /** apps/site/lib/teklif/form/veri.ts ILLER ile AYNI küme (eşitliği sts46-satis-talep-uc bekçisi ölçer). */
@@ -38,6 +39,14 @@ export const KANALLAR: readonly string[] = ['eposta', 'telefon', 'whatsapp']
 export const EVET_HAYIR: readonly string[] = ['evet', 'hayir']
 export const SES_SINIRLARI: readonly string[] = ['cok-sessiz', 'normal', 'onemsiz', 'bilmiyorum']
 export const SIKLIKLAR: readonly string[] = ['tek', 'duzenli']
+
+/**
+ * Ticari ileti izni metninin YAYIMLANMIŞ sürümleri (YYYY-MM-DD). İzin metni değişince site sabiti (`PAZARLAMA_IZNI_METIN_SURUMU`)
+ * ve buradaki liste birlikte artar; eşitlik site tarafındaki sözleşme testinde ölçülür. Listede olmayan sürümle gelen izin
+ * SESSİZCE düşürülmez, talep reddedilir (`pazarlama_izni_gecersiz`): kanıt tablosuna bilinmeyen metne ait onay yazılmaz.
+ */
+export const YAYIMLANMIS_IZIN_SURUMLERI: readonly string[] = ['2026-12-24']
+export const IZIN_DILLERI: readonly string[] = ['tr', 'en']
 
 export type TalepTuru = 'teklif' | 'geri-arama'
 
@@ -70,6 +79,12 @@ export interface TalepVerisi {
   teknik: { debi?: string; basinc?: string; ses?: string } | null
   urunler: UrunSatiri[]
   kvkkSurum: string
+  /** Ticari ileti izni: yalnız gövdede boolean `true` ise true. */
+  pazarlamaIzni: boolean
+  /** Yalnız izin true iken dolu (yayımlanmış sürüm listesinden); izin yoksa null ve YAZILMAZ. */
+  pazarlamaIzniMetinSurumu: string | null
+  /** Yalnız izin true iken dolu ('tr' | 'en'); izin yoksa null ve YAZILMAZ. */
+  pazarlamaIzniDil: 'tr' | 'en' | null
 }
 
 export type DogrulamaSonucu = { ok: true; veri: TalepVerisi } | { ok: false; hata: string }
@@ -215,6 +230,25 @@ function kumeOku(v: unknown, kume: readonly string[]): string | null | undefined
   return typeof v === 'string' && kume.includes(v) ? v : undefined
 }
 
+type IzinOkuma =
+  | { ok: true; izin: false }
+  | { ok: true; izin: true; surum: string; dil: 'tr' | 'en' }
+  | { ok: false }
+
+/**
+ * Ticari ileti izni: YALNIZ boolean `true` izin sayılır ("true" dizgesi, 1, null, eksik = izin yok; sessiz ve hatasız).
+ * İzin yoksa sürüm ve dil alanları YOK SAYILIR. İzin varsa sürüm yayımlanmış listede, dil 'tr'/'en' olmak zorundadır; değilse
+ * ret (izni sessizce false'a düşürmek, kullanıcının verdiği izni kaydetmeden "alındı" demek olurdu).
+ */
+function izinOku(govde: Record<string, unknown>): IzinOkuma {
+  if (govde.pazarlamaIzni !== true) return { ok: true, izin: false }
+  const surum = govde.pazarlamaIzniMetinSurumu
+  const dil = govde.pazarlamaIzniDil
+  if (typeof surum !== 'string' || !YAYIMLANMIS_IZIN_SURUMLERI.includes(surum)) return { ok: false }
+  if (dil !== 'tr' && dil !== 'en') return { ok: false }
+  return { ok: true, izin: true, surum, dil }
+}
+
 /**
  * Ham gövdeyi doğrular ve tabloya yazılacak biçime çevirir. Honeypot ve KVKK onayı çağıranda (uç) denetlenir,
  * çünkü sahte başarı ve ret ayrı yanıttır. Hata kodları kararlıdır (istemci eşler); kişisel veri içermez.
@@ -228,7 +262,15 @@ export function talepDogrula(govde: unknown): DogrulamaSonucu {
   const surum = typeof govde.kvkkAydinlatmaSurumu === 'string' ? govde.kvkkAydinlatmaSurumu.trim() : ''
   if (!KVKK_SURUM_DESENI.test(surum)) return { ok: false, hata: 'kvkk_surum_gecersiz' }
 
-  const il = nesneMi(govde.iletisim) ? govde.iletisim : null
+  const izinSonucu = izinOku(govde)
+  if (!izinSonucu.ok) return { ok: false, hata: 'pazarlama_izni_gecersiz' }
+  const pazarlama = {
+    pazarlamaIzni: izinSonucu.izin,
+    pazarlamaIzniMetinSurumu: izinSonucu.izin ? izinSonucu.surum : null,
+    pazarlamaIzniDil: izinSonucu.izin ? izinSonucu.dil : null,
+  }
+
+  const il =nesneMi(govde.iletisim) ? govde.iletisim : null
   if (!il) return { ok: false, hata: 'iletisim_eksik' }
 
   const adOku = metinOku(il.ad, SINIR.ad)
@@ -284,6 +326,7 @@ export function talepDogrula(govde: unknown): DogrulamaSonucu {
         teknik: null,
         urunler: [],
         kvkkSurum: surum,
+        ...pazarlama,
       },
     }
   }
@@ -387,6 +430,7 @@ export function talepDogrula(govde: unknown): DogrulamaSonucu {
       teknik,
       urunler,
       kvkkSurum: surum,
+      ...pazarlama,
     },
   }
 }
