@@ -523,6 +523,9 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   // `esD` (eş anlamlı sözlüğü, prototip katalog.js:182) sitede yok; eklenirse ayrı satır olarak buraya girer.
   const adaylar: { kategori: Kategori; puan: number; seriler: Seri[] }[] = []
   for (const kategori of veri.kategoriler) {
+    // Prototip katalog.js:173: tür adayı (`tu`) yalnız `G.turler` (dal) satırlarından kurulur; kök (grup) `gr` listesine girer ve Doğrudan git kartı olmaz
+    // ("air curtain": kök "Air Curtains" kartı prototipte yok; "hava perdesi", "fan" aynı). Tür de kök olabilir (dehumidifiers): yalnız grup kodları (`arama-kok-dal.json` anahtarları) elenir.
+    if (kategori.kok && Object.hasOwn(kokDalDosyasi, kategori.kod)) continue
     const puan = puanla(kategori.ad, sorgu, dil)
     if (puan === null || puan > 1) continue
     const seriler = veri.seriler.filter((s) => kategori.kimlikler.has(s.aile.kategori_id))
@@ -770,7 +773,8 @@ function suzgecUygula(bulgu: Bulgu, g: SuzgecGirdisi): SuzgecSonucu {
   const markaDe = (markaId: string | null): string | null => (markaId === null ? null : (markalar.get(markaId)?.slug.toLowerCase() ?? null))
   const seriOgeleri = bulgu.seriler.map((s) => ({ tur: turDe(s.aile.kategori_id), marka: markaDe(s.aile.marka_id) }))
   const modelOgeleri = bulgu.modeller.map((m) => ({ tur: turDe(m.kategoriId), marka: markaDe(m.markaId) }))
-  const ogeler = [...seriOgeleri, ...modelOgeleri]
+  // Sıra prototip Arama.dc.html:75-76: kimlikler önce modellerde, sonra serilerde ilk görülme sırasıyla; sayıya göre azalan, eşitte bu sıra (alfabetik değil).
+  const ogeler = [...modelOgeleri, ...seriOgeleri]
 
   const turler = new Set<string>()
   const markaKumesi = new Set<string>()
@@ -792,7 +796,7 @@ function suzgecUygula(bulgu: Bulgu, g: SuzgecGirdisi): SuzgecSonucu {
   const cipler = (sayilar: Map<string, number>, adlar: Map<string, string>, secili: string | null): AramaCipi[] =>
     [...sayilar]
       .map(([deger, sayi]) => ({ deger, ad: adlar.get(deger) ?? deger, sayi, secili: deger === secili }))
-      .sort((a, b) => b.sayi - a.sayi || a.ad.localeCompare(b.ad, 'tr'))
+      .sort((a, b) => b.sayi - a.sayi)
 
   const gecer = (o: { tur: string | null; marka: string | null }): boolean => (tur === null || o.tur === tur) && (marka === null || o.marka === marka)
   return {
