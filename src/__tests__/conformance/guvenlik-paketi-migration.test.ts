@@ -66,11 +66,23 @@ describe('INV-GUVENLIK-PAKETI-1', () => {
     const govde = /create or replace function public\.handle_new_user_metadata\(\)[\s\S]*?\$\$;/i.exec(s)?.[0] ?? ''
     expect(govde).not.toBe('')
     expect(/set search_path\s*=\s*''/i.test(govde)).toBe(true)
+    const okumalar = [...govde.matchAll(/raw_user_meta_data\s*->>\s*'tenant_id'/g)].map((m) => m.index ?? -1)
+    expect(okumalar, 'tenant_id tam bir kez okunmalı').toHaveLength(1)
     const ayr = govde.indexOf('if ayricalikli then')
-    const oku = govde.indexOf("raw_user_meta_data ->> 'tenant_id'")
+    const bitis = govde.indexOf('end if;', ayr)
     expect(ayr).toBeGreaterThan(-1)
-    expect(oku).toBeGreaterThan(ayr)
+    // okuma ayrıcalıklı bloğun içinde: ilk `end if;` (iç begin/exception bloğundan sonraki) dahil kapsamda
+    const blokSonu = govde.indexOf('end if;', govde.indexOf('exception when others', ayr))
+    expect(okumalar[0]).toBeGreaterThan(ayr)
+    expect(okumalar[0]).toBeLessThan(blokSonu)
+    expect(bitis).toBeGreaterThan(ayr)
     expect(/revoke all on function public\.handle_new_user_metadata\(\) from public, anon, authenticated;/i.test(s)).toBe(true)
+  })
+
+  it('yeni tablolar için varsayılan ayrıcalıktan anon yazma geri alınır', () => {
+    expect(
+      /alter default privileges for role postgres in schema public revoke insert, update, delete on tables from anon;/i.test(yorumsuz(sql)),
+    ).toBe(true)
   })
 
   it('geri alma dosyası var ve grant\'leri döndürür', () => {

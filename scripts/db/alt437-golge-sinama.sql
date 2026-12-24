@@ -53,6 +53,8 @@ insert into sonuc select 'K1', 'istemci tenant_id yok sayıldı', raw_app_meta_d
   from auth.users where id = 'c0000000-0000-0000-0000-000000000001';
 
 -- K2: service_role + geçerli aktif tenant → o tenant
+-- ⚠ Bu, claim'i elle kurarak yapılan bir taklittir; GoTrue admin API'sinin (createUser) auth.users'a kendi
+-- bağlantısıyla yazarken claim kurup kurmadığını KANITLAMAZ (ölçülmedi). Bugün tek tenant, etki yok.
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 insert into auth.users (id, raw_user_meta_data) values
   ('c0000000-0000-0000-0000-000000000002', '{"tenant_id":"bbbbbbbb-0000-0000-0000-000000000002"}');
@@ -81,12 +83,14 @@ insert into sonuc select 'K6', 'search_path boş', coalesce((select 'search_path
 
 drop trigger zz_alt437 on auth.users;
 
--- P1: politikalar tek sarma (iç içe select yok), anlam davranışla ölçülür
-insert into sonuc select 'P1', 'user_projects politikaları sade', not exists (
-  select 1 from pg_policy where polrelid in ('public.user_projects'::regclass, 'public.project_items'::regclass)
-    and coalesce(pg_get_expr(polqual, polrelid), '') || coalesce(pg_get_expr(polwithcheck, polrelid), '') ~* 'select \( select'), 'iç içe select kalmadı';
+-- D1: yeni tablo anon yazma grant'iyle doğmaz (varsayılan ayrıcalık)
+create table public.zz_alt437_yeni (id int);
+insert into sonuc select 'D1', 'yeni tablo anon yazmasız doğar', not has_table_privilege('anon', 'public.zz_alt437_yeni', 'INSERT')
+  and not has_table_privilege('anon', 'public.zz_alt437_yeni', 'UPDATE') and not has_table_privilege('anon', 'public.zz_alt437_yeni', 'DELETE')
+  and has_table_privilege('anon', 'public.zz_alt437_yeni', 'SELECT'), 'anon yalnız SELECT';
+drop table public.zz_alt437_yeni;
 
--- P2: davranış: sahibi kendi projesini ekler/günceller, başkası yapamaz
+-- P2: politika davranışı değişmedi: sahibi kendi projesini ekler/günceller, başkası yapamaz
 insert into auth.users (id) values ('c0000000-0000-0000-0000-0000000000a1'), ('c0000000-0000-0000-0000-0000000000a2');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"role":"authenticated","sub":"c0000000-0000-0000-0000-0000000000a1"}', true);

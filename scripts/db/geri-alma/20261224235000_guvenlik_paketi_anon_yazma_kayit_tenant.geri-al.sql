@@ -1,6 +1,6 @@
 -- Geri alma: 20261224235000_guvenlik_paketi_anon_yazma_kayit_tenant.sql
 -- Elle koşulur (CI uygulamaz). Güvenlik gevşetir: yalnız Recep onayıyla ve gerekçeyle.
--- Politika sadeleştirmesi (3. bölüm) anlam değiştirmediği için geri alınmaz.
+-- Varsayılan ayrıcalık da eski hâline döner (anon yeni tabloya yeniden arwd alır).
 set lock_timeout = '5s';
 set statement_timeout = '60s';
 
@@ -13,6 +13,8 @@ grant insert, update, delete on table
   public.purchase_orders, public.shopping_carts, public.site_settings, public.suppliers,
   public.user_addresses, public.user_invoice_profiles, public.user_profiles, public.user_projects
 to anon;
+
+alter default privileges for role postgres in schema public grant insert, update, delete on tables to anon;
 
 -- 2) kayıt tetiği işlevini 24 Aralık canlı gövdesine döndür (istemci tenant_id'sine güvenir)
 create or replace function public.handle_new_user_metadata()

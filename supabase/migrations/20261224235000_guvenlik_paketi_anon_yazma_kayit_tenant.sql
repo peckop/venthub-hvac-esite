@@ -1,4 +1,4 @@
--- ALT-437: geçiş öncesi güvenlik paketi, migration kısmı (STS-68 kalanı + ALT-373 + politika sadeleştirme).
+-- ALT-437: geçiş öncesi güvenlik paketi, migration kısmı (STS-68 kalanı + varsayılan ayrıcalık + ALT-373).
 -- KAYNAK/CETVEL: docs/standards/rls-yetki-karari-standard.md, migration-safety-standard.md.
 -- Geri alma: scripts/db/geri-alma/20261224235000_guvenlik_paketi_anon_yazma_kayit_tenant.geri-al.sql
 --
@@ -11,11 +11,17 @@
 --    service role ile çalışır. authenticated ve service_role grant'lerine DOKUNULMAZ.
 -- 2) ALT-373. handle_new_user_metadata() kayıtta tenant'ı istemcinin gönderdiği user_metadata.tenant_id
 --    alanından alıyordu: kayıt olan herkes kendi tenant'ını seçebilirdi. Artık o alan yalnız service_role
---    ya da yönetici çağrısında dikkate alınır (rol alanıyla aynı kural); aksi hâlde varsayılan tenant.
+--    ya da yönetici çağrısında (auth.role() / is_admin_user()) dikkate alınır; aksi hâlde varsayılan tenant.
 --    Yalnız INSERT tetikler (BEFORE INSERT / AFTER INSERT): var olan üyelerin kaydı DEĞİŞMEZ.
---    Çok kiracılı genel kayıt gerektiğinde tenant sunucuda (service role ile) belirlenip gönderilir.
--- 3) project_items ve user_projects politikalarında auth.uid() yüzlerce kez iç içe (select ...) sarılmıştı
---    (tekrarlanan initplan düzeltmesi). Anlam aynı kalır, tek sarmaya indirilir.
+--    ⚠SINIR: GoTrue auth.users'a kendi bağlantısıyla yazar ve çoğu durumda JWT claim'lerini kurmaz; bu
+--    yüzden admin API (createUser) ile bile gönderilen tenant_id bu tetikte dikkate alınmayabilir.
+--    Bugün tek aktif tenant var (canlı ölçüm, 25 Aralık: 1) ve createUser/inviteUser çağrısı yok: etki yok,
+--    yön fail-closed. İkinci tenant açılırken tenant, kayıttan SONRA service_role ile user_profiles.tenant_id
+--    ve app_metadata güncellenerek atanır (ayrı iş, ALT-437 kartında).
+-- 3) Yeni tablo aynı izinle doğmasın: postgres sahipli varsayılan ayrıcalık (public, tablolar) anon'a arwd
+--    veriyordu; yeni her tablo anon yazma grant'iyle doğuyordu. anon'dan INSERT/UPDATE/DELETE geri alınır.
+--    supabase_admin sahipli varsayılan bu migration'ın rolüyle değişmez; migration'larla doğan tablolar
+--    postgres sahiplidir, başka sahiplilerini anon-yazma nöbetçisi yakalar.
 set lock_timeout = '5s';
 set statement_timeout = '60s';
 
@@ -47,6 +53,9 @@ revoke insert, update, delete on table
   public.user_profiles,
   public.user_projects
 from anon;
+
+-- 3) yeni tablolar için varsayılan ayrıcalık
+alter default privileges for role postgres in schema public revoke insert, update, delete on tables from anon;
 
 -- 2) kayıtta tenant sabit kaynaktan
 create or replace function public.handle_new_user_metadata()
@@ -107,34 +116,3 @@ $$;
 
 -- Tetik işlevi: yalnız tetik çağırır; istemci rolleri çağıramaz.
 revoke all on function public.handle_new_user_metadata() from public, anon, authenticated;
-
--- 3) politika sadeleştirme (anlam aynı)
-alter policy "Users can insert their own projects" on public.user_projects
-  with check ((select auth.uid()) = user_id);
-alter policy "Users can update their own projects" on public.user_projects
-  using ((select auth.uid()) = user_id);
-alter policy "Users can delete their own projects" on public.user_projects
-  using ((select auth.uid()) = user_id);
-
-alter policy "Users can view their own projects" on public.user_projects
-  using ((select auth.uid()) = user_id);
-alter policy "Users can view items in their projects" on public.project_items
-  using (exists (
-    select 1 from public.user_projects up
-    where up.id = project_items.project_id and up.user_id = (select auth.uid())
-  ));
-alter policy "Users can insert items in their projects" on public.project_items
-  with check (exists (
-    select 1 from public.user_projects up
-    where up.id = project_items.project_id and up.user_id = (select auth.uid())
-  ));
-alter policy "Users can update items in their projects" on public.project_items
-  using (exists (
-    select 1 from public.user_projects up
-    where up.id = project_items.project_id and up.user_id = (select auth.uid())
-  ));
-alter policy "Users can delete items from their projects" on public.project_items
-  using (exists (
-    select 1 from public.user_projects up
-    where up.id = project_items.project_id and up.user_id = (select auth.uid())
-  ));
