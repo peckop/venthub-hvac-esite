@@ -220,6 +220,9 @@ describe('KTL-296 kademe tablosu paketi (adlı modeller)', () => {
     expect(egriTasiGeriAl({ egri_pq: null }, { egri_pq: [[0, 1]] }, yedek, {}).durum).toBe('atla')
     expect(egriTasiGeriAl({ egri_pq: [[9, 9]] }, { egri_pq: EGRI_OK }, yedek, { yeni_egri_pq: [[9, 9]] }).durum).toBe('geri')
     expect(egriTasiGeriAl(undefined, { egri_pq: EGRI_OK }, yedek, {}).durum).toBe('atla')
+    // kimden satırının kaynağı sonradan değişmişse geri alma onun üstüne yazmaz
+    expect(egriTasiGeriAl({ egri_pq: null, kaynak: { ref: 'sonradan' } }, { egri_pq: EGRI_OK }, yedek, { kaynak: { ref: 'bizim' } }).durum).toBe('atla')
+    expect(egriTasiGeriAl({ egri_pq: null, kaynak: { ref: 'bizim' } }, { egri_pq: EGRI_OK }, yedek, { kaynak: { ref: 'bizim' } }).durum).toBe('geri')
   })
   it('son denetim eğri taşımayı ölçer: eğri kime satırında aynen durmalı, kimden satırında kalmamalı; kayıp ya da ezilme yakalanır', () => {
     const once = new Map<string, Record<string, unknown>>([['m|1', { model_id: 'm', kademe_no: 1, egri_pq: EGRI_OK, kaynak: { ref: 'eski' }, durum: 'yayinda' }]])

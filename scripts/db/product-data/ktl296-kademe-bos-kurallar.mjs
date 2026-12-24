@@ -255,7 +255,7 @@ export function egriTasiKarari(kimden, t, kimeSatiri) {
  */
 export function egriTasiGeriAl(kimden, kime, yedek, t) {
   if (!kimden || !kime) return { durum: 'atla' }
-  const kimdenYazdigimiz = t?.yeni_egri_pq ? ayniDeger(kimden.egri_pq, t.yeni_egri_pq) : bos(kimden.egri_pq)
+  const kimdenYazdigimiz = (t?.yeni_egri_pq ? ayniDeger(kimden.egri_pq, t.yeni_egri_pq) : bos(kimden.egri_pq)) && ayniDeger(kimden.kaynak, t?.kaynak)
   return kimdenYazdigimiz && ayniDeger(kime.egri_pq, yedek.egri_pq) ? { durum: 'geri' } : { durum: 'atla' }
 }
 

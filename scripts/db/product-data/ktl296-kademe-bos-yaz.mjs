@@ -190,9 +190,11 @@ export async function calis(a, manifest) {
     }
     for (const x of y.tasi ?? []) {
       const t = tasiM.find((h) => h.sku === x.sku && h.kimden === x.kimden && h.kime === x.kime)
+      // Geri konacak eğri ve kaynak ONAYLI MANIFESTTEN alınır (yedek dosyasından değil): kime satırının egri_pq ve egri_kaynak'ı eski eğridir
+      const kimeM = satirlarM.find((s) => s.sku === x.sku && s.kademe_no === x.kime)
       const kimden = once.get(`${kimlik(x.sku)}|${x.kimden}`)
       const kime = once.get(`${kimlik(x.sku)}|${x.kime}`)
-      if (t && egriTasiGeriAl(kimden, kime, x, t).durum === 'geri') ekle(x.sku, { kademe_no: x.kimden, alanlar: { egri_pq: x.egri_pq, kaynak: x.kaynak } })
+      if (t && kimeM?.egri_pq && kimeM.egri_kaynak && egriTasiGeriAl(kimden, kime, { egri_pq: kimeM.egri_pq }, t).durum === 'geri') ekle(x.sku, { kademe_no: x.kimden, alanlar: { egri_pq: kimeM.egri_pq, kaynak: kimeM.egri_kaynak } })
       else atlanan.push({ tur: 'tasi', sku: x.sku, kimden: x.kimden, kime: x.kime })
     }
     const birimler = [...birim].map(([sku, parcalar]) => ({ sku, satirlar: birimKur(kimlik(sku), parcalar) }))
