@@ -116,7 +116,7 @@ const BM_EKTE = ['ds.bm-liste-alt', 'ds.bm-ara', 'ds.bm-bos'] as const
 /** Panel Ürünler listesi (TSR-259): görünürlük durumları ve sayfa başlığı. */
 const URUN_LISTE_EKTE = [
   'pu.henuz-acik-degil', 'pu.d-arsiv',
-  'lk.acilis', 'bk.alt', 'bk.urun-baslik', 'bk.k-urun-yeni', 'bk.k-urun-yeni-m', 'bk.k-aktar-stok-m', 'bk.k-fiyatlar', 'bk.k-fiyatlar-m', 'bk.k-fiyatlar-d',
+  'lk.acilis', 'bk.alt', 'bk.urun-baslik', 'bk.k-urun-yeni', 'bk.k-urun-yeni-m', 'bk.k-aktar-stok', 'bk.k-aktar-stok-m', 'bk.k-fiyatlar', 'bk.k-fiyatlar-m', 'bk.k-fiyatlar-d',
 ] as const
 const TALEP_EKTE = [
   'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi',
@@ -159,7 +159,10 @@ const TEKLIF_ONAY_DIZINI =path.join(path.dirname(fileURLToPath(import.meta.url))
 const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
 // `hesap.durum.iade_edildi` (ödeme iadesi, prototip `sy.o-refunded`): TR değeri `es.d-iade` ile aynı, EN karşılığı farklıdır (`es.d-iade` "Returned", bu "Refunded"); adıyla istisna.
 const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'], 'hesap.durum.iade_edildi': ['es.d-iade'] }
-const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
+// `bk.k-aktar-stok` (Ürünler boş katalog kartı, prototip metni): EN değeri "Import from Excel" `pu.ak-baslik` ile aynı, TR değerleri farklıdır
+// ("Excel'den içe aktarın" ≠ "Excel ile içe aktar"); prototip her iki metni de kendi yerinde taşır; adıyla istisna.
+const URUN_AKTAR_EN_YINELEMESI = { 'bk.k-aktar-stok': ['pu.ak-baslik'] }
+const SES_METIN_YOLU =path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
 const GERI_ARAMA_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/geri-arama.tsx')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
 const CEREZ_BANDI_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/cerez-bandi.tsx')
@@ -221,7 +224,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
 
   it('prototipte karşılığı olan metin YİNELENMEZ: ek değerler üretilmiş sözlükte aynı dilde başka anahtarın değeri değil', () => {
     expect(yinelenenler(trEk, tr, 'tr')).toEqual(BM_TR_YINELEMESI)
-    expect(yinelenenler(enEk, en, 'en')).toEqual({})
+    expect(yinelenenler(enEk, en, 'en')).toEqual(URUN_AKTAR_EN_YINELEMESI)
   })
 
   it('yineleme dedektörü gerçekten yakalar (negatif çapa): ilk sürümdeki beş yineleme kırmızı olurdu', () => {
