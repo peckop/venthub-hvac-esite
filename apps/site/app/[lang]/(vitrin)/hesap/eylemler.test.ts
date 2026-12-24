@@ -41,7 +41,16 @@ describe("'use server' kuralları", () => {
     expect(/^\s*(?:\/\*[\s\S]*?\*\/\s*|\/\/[^\n]*\n\s*)*'use server'/.test(kaynak)).toBe(true)
     const adlar = Object.keys(eylemler)
     expect(adlar.sort()).toEqual(
-      ['adresKaydetEylemi', 'adresSilEylemi', 'adresVarsayilanYapEylemi', 'faturaProfiliKaydetEylemi', 'faturaProfiliSilEylemi', 'faturaProfiliVarsayilanYapEylemi'].sort(),
+      [
+        'adresKaydetEylemi',
+        'adresSilEylemi',
+        'adresVarsayilanYapEylemi',
+        'faturaProfiliKaydetEylemi',
+        'faturaProfiliSilEylemi',
+        'faturaProfiliVarsayilanYapEylemi',
+        'izinGeriAlEylemi',
+        'izinVerEylemi',
+      ].sort(),
     )
     for (const ad of adlar) expect(Reflect.get(eylemler, ad).constructor.name, ad).toBe('AsyncFunction')
   })
@@ -64,6 +73,8 @@ describe('ölçüm ortamı açıkken (ALT-392): yazım yolu KAPALI', () => {
     ['faturaProfiliKaydetEylemi', () => eylemler.faturaProfiliKaydetEylemi({ alanlar: profil })],
     ['faturaProfiliSilEylemi', () => eylemler.faturaProfiliSilEylemi(PROFIL_ID)],
     ['faturaProfiliVarsayilanYapEylemi', () => eylemler.faturaProfiliVarsayilanYapEylemi(PROFIL_ID)],
+    ['izinVerEylemi', () => eylemler.izinVerEylemi({ tur: 'sepet_hatirlatma', dil: 'tr' })],
+    ['izinGeriAlEylemi', () => eylemler.izinGeriAlEylemi({ tur: 'sepet_hatirlatma' })],
   ]
 
   it.each(cagrilar)('%s: genel hata döner ve gerçek istemci HİÇ kurulmaz', async (_ad, calistir) => {
@@ -179,5 +190,51 @@ describe('fatura profili eylemleri', () => {
     istemciFabrikasi.mockResolvedValueOnce(varsayilan.istemci)
     expect(await eylemler.faturaProfiliVarsayilanYapEylemi(PROFIL_ID)).toEqual({ tur: 'tamam' })
     expect(varsayilan.cagrilar.filter((k) => k.islem === 'update')).toHaveLength(2)
+  })
+})
+
+describe('iletişim izni eylemleri (ALT-399)', () => {
+  const satir = (verildi: boolean) => [{ tur: 'sepet_hatirlatma', verildi, zaman: '2026-12-24T07:00:00Z', metin_surumu: 'x', kaynak: 'hesap' }]
+
+  it('ver: RPC argümanlarında kullanıcı kimliği ve zaman YOK; kaynak sabit hesap; sürüm ve özet SUNUCUDA sözlükten hesaplanır', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari(satir(true))) })
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    expect(await eylemler.izinVerEylemi({ tur: 'sepet_hatirlatma', dil: 'en' })).toEqual({ tur: 'tamam' })
+    const rpc = bul(db.cagrilar, 'riza_ver', 'rpc')
+    expect(Object.keys(rpc?.yuk as object).sort()).toEqual(['p_kaynak', 'p_metin_hash', 'p_metin_surumu', 'p_tur'])
+    expect(rpc?.yuk).toMatchObject({ p_tur: 'sepet_hatirlatma', p_kaynak: 'hesap', p_metin_surumu: 'sepet-hatirlatma-taslak-1.en' })
+    expect(Reflect.get(rpc?.yuk as object, 'p_metin_hash')).toMatch(/^[0-9a-f]{64}$/)
+    expect(JSON.stringify(rpc?.yuk)).not.toContain('u-1')
+  })
+
+  it('ver: istemci sürüm, özet, kaynak, kimlik ya da zaman yollarsa katı şema reddeder ve ağa çıkılmaz; tanınmayan tür ve dil de', async () => {
+    const db = sahteVeritabani()
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    for (const girdi of [
+      { tur: 'sepet_hatirlatma', dil: 'tr', metinOzeti: 'a'.repeat(64) },
+      { tur: 'sepet_hatirlatma', dil: 'tr', kullanici_id: 'baskasi' },
+      { tur: 'sepet_hatirlatma', dil: 'tr', kaynak: 'odeme' },
+      { tur: 'sepet_hatirlatma', dil: 'tr', zaman: '2020-01-01' },
+      { tur: 'odeme_rizasi', dil: 'tr' }, // ödeme adımı ayrı tür DEĞİL: kapalı tür listesinde yok
+      { tur: 'sepet_hatirlatma', dil: 'de' },
+      { tur: 'sepet_hatirlatma' },
+      null,
+    ]) {
+      expect(await eylemler.izinVerEylemi(girdi as never), JSON.stringify(girdi)).toMatchObject({ tur: 'hata', kod: 'gecersiz_girdi' })
+    }
+    expect(db.cagrilar).toEqual([])
+  })
+
+  it('geri al: yalnız tür gider; fazladan alan reddedilir; oturum yoksa oturum_yok ve RPC çağrılmaz', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari(satir(false))) })
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    expect(await eylemler.izinGeriAlEylemi({ tur: 'sepet_hatirlatma' })).toEqual({ tur: 'tamam' })
+    expect(bul(db.cagrilar, 'riza_geri_al', 'rpc')?.yuk).toEqual({ p_tur: 'sepet_hatirlatma' })
+    expect(await eylemler.izinGeriAlEylemi({ tur: 'sepet_hatirlatma', kullanici_id: 'x' } as never)).toMatchObject({ tur: 'hata', kod: 'gecersiz_girdi' })
+    const oturumsuz = sahteVeritabani({ kullanici: null })
+    istemciFabrikasi.mockResolvedValue(oturumsuz.istemci)
+    expect(await eylemler.izinGeriAlEylemi({ tur: 'sepet_hatirlatma' })).toMatchObject({ tur: 'hata', kod: 'oturum_yok' })
+    expect(await eylemler.izinVerEylemi({ tur: 'sepet_hatirlatma', dil: 'tr' })).toMatchObject({ tur: 'hata', kod: 'oturum_yok' })
+    expect(oturumsuz.cagrilar).toEqual([])
   })
 })
