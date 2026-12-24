@@ -1,6 +1,6 @@
 # REC-321 EK — silme UYGULANDI, canlıda ölçüldü (2026-09-14)
 
-> **Ne bu:** `docs/audits/rec321-olu-migration-secenekleri-2026-09-14.md` dört seçenek
+> **Ne bu:** `docs/archive/rec321-olu-migration-secenekleri-2026-09-14.md` dört seçenek
 > ölçmüştü ve kararı Recep'e bırakmıştı. Recep kendi cümlesiyle onay verdi
 > (*"silme için zaen onay vermedim mi sana?"*). Bu EK, seçilen yolun **uygulandıktan
 > SONRAKİ** durumunu kaydeder.
