@@ -107,7 +107,7 @@ const BM_EKTE = ['ds.bm-liste-alt', 'ds.bm-ara', 'ds.bm-bos'] as const
 /** Hakkımızda yeni yazı (TSR-194, Recep kararı 22 Aralık): prototip sözlüğünde karşılığı yok; kullanım yeri `hakkimizda.tsx`. */
 const HAK_EKTE = ['hak.giris', 'hak.bulursunuz-b', 'hak.bulursunuz-m', 'hak.kimler-b', 'hak.kimler-m', 'hak.kaynak-b', 'hak.kaynak-m', 'hak.sayilar-b', 'hak.iletisim-on', 'hak.iletisim-bag'] as const
 /** Müşteri teklif onay ekranı (STS-52, TSR-200): prototipte karşılığı olmayan üç metin; `components/teklif-onay` kullanır. */
-const TEKLIF_ONAY_EKTE = ['teklifOnay.satis-sorumlusu', 'teklifOnay.kalem-1', 'teklifOnay.gonderim-kapali'] as const
+const TEKLIF_ONAY_EKTE = ['teklifOnay.satis-sorumlusu', 'teklifOnay.kalem-1', 'teklifOnay.gonderim-kapali', 'teklifOnay.kdv-haric-toplam', 'teklifOnay.surum-degisti', 'teklifOnay.kabul-beklemede'] as const
 /** Sepet fiyatsız kalem metinleri (URN-353, SE-10; prototipin 22 Aralık sözlük eki, üretilmiş sözlük eski): kullanım yeri `components/sepet` (`components/sepet/metin.test.ts` öksüzlüğü ölçer). */
 const SEPET_EKTE = ['sp.fiyat-sorulur', 'sp.fiyatsiz-1', 'sp.fiyatsiz-n'] as const
 /** DS `SecimKaydi`'nin (TSR-119) siteye özgü üç anahtarı; kullanım yeri DS bileşeninin `SECIM_KAYDI_ANAHTARLARI` listesidir. */

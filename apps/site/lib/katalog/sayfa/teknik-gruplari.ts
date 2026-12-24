@@ -22,6 +22,8 @@ interface AlanSozlugu {
 const GRUPLAR: Readonly<Record<string, readonly string[]>> = teknikAlanlari.gruplar
 const ALANLAR: Readonly<Record<string, AlanSozlugu>> = teknikAlanlari.alanlar
 const TURLER: Readonly<Record<string, readonly string[]>> = teknikAlanlari.tur
+/** Sözlükteki bütün alanlar, sözlük sırasıyla (kıyas tablosu: prototip Karsilastir.dc.html:78-81 türe bakmadan hepsini gezer). */
+const TUM_ALAN_KODLARI: readonly string[] = Object.keys(teknikAlanlari.alanlar)
 
 /**
  * Prototip sözlüğünde olmayan ama canlıda aynı büyüklüğü taşıyan anahtar (URUN eki, OPS'a bildirildi): `max_pressure_pa` ("Basınç (en çok)", 534 modelde)
@@ -57,8 +59,8 @@ export function teknikTuru(kategoriKodlari: readonly string[]): string | null {
  * @param degerler `teknikDegerleri` çıktısı (anahtar → biçimli değer).
  * @param tur `teknikTuru` sonucu.
  */
-export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tur: string, dil: Dil): TeknikGrup[] {
-  const liste = TURLER[tur] ?? []
+export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tur: string, dil: Dil, tumAlanlar = false): TeknikGrup[] {
+  const liste = tumAlanlar ? TUM_ALAN_KODLARI : (TURLER[tur] ?? [])
   const gruplar: TeknikGrup[] = []
   for (const [kod, adlar] of Object.entries(GRUPLAR)) {
     const satirlar: TeknikSatir[] = []
@@ -82,9 +84,9 @@ export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tu
 }
 
 /** Bu türün sözlüğünde yeri olmayan (tabloya girmeyecek) anahtarlar; ölçü anahtarları (`size_*_mm`) ayrı Ölçüler bölümündedir. */
-export function eslesmeyenAnahtarlar(anahtarlar: Iterable<string>, tur: string): string[] {
+export function eslesmeyenAnahtarlar(anahtarlar: Iterable<string>, tur: string, tumAlanlar = false): string[] {
   const kullanilan = new Set<string>()
-  for (const id of TURLER[tur] ?? []) {
+  for (const id of tumAlanlar ? TUM_ALAN_KODLARI : (TURLER[tur] ?? [])) {
     const alan = ALANLAR[id]
     if (alan === undefined) continue
     for (const k of alan.db) kullanilan.add(k)

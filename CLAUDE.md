@@ -12,7 +12,7 @@ HVAC (iklimlendirme/havalandırma) e-ticaret platformu; birincil dil Türkçe, i
 | Kod | `src/`, `supabase/` | `apps/site` (@venthub/site, pnpm çalışma alanı üyesi) |
 | Yığın | Next 15.5, React 19 (Compiler), Tailwind 3.4, R3F + Drei, Framer Motion; **PPR KULLANILMIYOR** (`next.config.mjs`'te `experimental.ppr` yok) | Next 16.5, React 19.2, Tailwind 3.4 (3D ve Framer yok) |
 | Adres | `venthub.com.tr` (kanonik, www'suz; `www` → apex 308) | önizleme `yeni.venthub.com.tr` (Coolify `venthub-yeni-site`) |
-| Kaynak | mevcut kod | prototip **Venthub New** (Design); canlı site ve eski kod kaynak değildir; ürün verisi: UnoPIM (eski canlı veri ve eski katalog baskısı kaynak değildir) |
+| Kaynak | mevcut kod | prototip **Venthub New** (Design); canlı site ve eski kod görünüş ve ürün verisi için kaynak değildir, vitrin ve panelde iş mantığı oradan uyarlanır (tablo: `yeni-site-standard.md` Y28); ürün verisi: UnoPIM (eski canlı veri ve eski katalog baskısı kaynak değildir) |
 | Cetvel | bu dosya + `docs/standards/` | `docs/standards/yeni-site-standard.md` (ALTYAPI) + `yeni-site-sayfa-yapim-standard.md` (TASARIM) |
 
 Ortak: veritabanı, Edge Functions ve migration'lar (`supabase/`), pnpm, GHCR imajı + DigitalOcean + Coolify barındırma (Vercel yalnız geri dönüş, kırmızısı sorun değil; `docs/plans/tasima-do-coolify-2026-11-15.md`). Eski vitrin kodu geçişten sonra silinir; o zamana dek eski sitede yalnız bugün zarar veren sorun, yeni siteye aynen taşınan iş ve rehber/arama görünürlüğü işi yapılır (karar 412; süreç: `docs/defter/yeni-site-gecis.md`).

@@ -129,6 +129,10 @@ export const trEk = {
   'teklifOnay.satis-sorumlusu': 'Satış sorumlusu',
   'teklifOnay.kalem-1': '1 kalem',
   'teklifOnay.gonderim-kapali': 'Gönderim henüz açık değil',
+  // Kabul kanıtı (STS-61): kayıtlı tutar KDV HARİÇ toplamdır; sürüm uyuşmazlığı ve satıcı teyidi bekleyen kabul.
+  'teklifOnay.kdv-haric-toplam': 'Kabul edeceğiniz tutar: {tutar} (KDV hariç toplam).',
+  'teklifOnay.surum-degisti': 'Teklif siz incelerken güncellendi. Güncel KDV hariç toplam: {tutar}. Lütfen sayfayı yenileyip yeniden inceleyin.',
+  'teklifOnay.kabul-beklemede': 'Onayınız alındı. Tutar için satıcı teyidi gerekiyor; teklif teyide kadar kabul edilmiş sayılmaz ve size e-postayla bildirilir.',
   // DS `SecimKaydi` (TSR-119) üç yeni siteye özgü anahtarı: seçim yöntemi "yalnız debi", hüküm "fazla büyük" (r > 1,3) ve "kesişim yok". Prototipte karşılığı yok.
   'secim.yontem-debi': 'Yalnız debi',
   'secim.hukum-buyuk': 'Fazla büyük',
@@ -243,6 +247,9 @@ export const enEk = {
   'teklifOnay.satis-sorumlusu': 'Sales representative',
   'teklifOnay.kalem-1': '1 item',
   'teklifOnay.gonderim-kapali': 'Sending is not open yet',
+  'teklifOnay.kdv-haric-toplam': 'Amount you are accepting: {tutar} (total excluding VAT).',
+  'teklifOnay.surum-degisti': 'The quotation was updated while you were reviewing it. Current total excluding VAT: {tutar}. Please refresh the page and review it again.',
+  'teklifOnay.kabul-beklemede': 'Your approval has been received. The amount needs seller confirmation; the quotation is not treated as accepted until then, and we will notify you by email.',
   'secim.yontem-debi': 'Airflow only',
   'secim.hukum-buyuk': 'Oversized',
   'secim.hukum-yok': 'No intersection',

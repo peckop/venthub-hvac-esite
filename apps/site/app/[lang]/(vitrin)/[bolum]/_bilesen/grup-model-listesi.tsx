@@ -1,6 +1,6 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import React from 'react'
 import { ModelList, type FiltreGrubu, type ModelListUrun } from '@/components/ds/listing/ModelList'
 import { ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
@@ -83,6 +83,12 @@ export function GrupModelListesi(props: GrupModelListesiProps) {
 function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBasligi, markaBasligi, metin, markaIstegi, ihtiyacIstegi }: GrupModelListesiProps & { markaIstegi: string | null; ihtiyacIstegi: { debi: number; basinc: number | null } | null }) {
   const mobil = React.useContext(OlcuBaglam)
   const ekle = React.useContext(ListeBaglam)?.ekle
+  // Satır tıklaması ve Enter modelin sayfasına gider (URN-360); adresi olmayan satırda hiçbir şey olmaz.
+  const router = useRouter()
+  const onAc = (sku: string) => {
+    const href = modeller.find((x) => x.sku === sku)?.href
+    if (href !== undefined && href !== '') router.push(href)
+  }
   const onEkle = (sku: string, eylem: 'teklif' | 'sepet') => {
     if (eylem !== 'teklif' || ekle === undefined) return
     const m = modeller.find((x) => x.sku === sku)
@@ -138,6 +144,7 @@ function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBas
         {...(ihtiyacIstegi === null ? {} : { ihtiyac: ihtiyacIstegi })}
         {...(ekle === undefined ? {} : { onEkle })}
         seriGoster
+        onAc={onAc}
         mobil={mobil}
         metin={metin}
         dil={dil === 'tr' ? 'TR' : 'EN'}
