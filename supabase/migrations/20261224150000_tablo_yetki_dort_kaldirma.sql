@@ -98,7 +98,7 @@ begin
 
   -- SELECT degismedi: authenticated icin tablo ya da kolon duzeyinde SELECT her tabloda duruyor
   -- (products yalniz kolon duzeyinde: maliyet kolon kilidi ALT-123; tablo duzeyi SELECT VERILMEZ)
-  foreach t in arrayarray['admin_audit_log', 'cart_items', 'categories', 'coupons', 'data_subject_requests', 'error_groups', 'goods_receipts', 'inventory_settings', 'order_invoices', 'order_notes', 'pricing_policy', 'pricing_rule', 'product_families', 'product_images', 'product_prices', 'products', 'project_items', 'purchase_order_items', 'purchase_orders', 'shopping_carts', 'site_settings', 'suppliers', 'user_addresses', 'user_invoice_profiles', 'user_projects', 'venthub_returns'] loop
+  foreach t in array array['admin_audit_log', 'cart_items', 'categories', 'coupons', 'data_subject_requests', 'error_groups', 'goods_receipts', 'inventory_settings', 'order_invoices', 'order_notes', 'pricing_policy', 'pricing_rule', 'product_families', 'product_images', 'product_prices', 'products', 'project_items', 'purchase_order_items', 'purchase_orders', 'shopping_carts', 'site_settings', 'suppliers', 'user_addresses', 'user_invoice_profiles', 'user_projects', 'venthub_returns'] loop
     if not has_any_column_privilege('authenticated', 'public.' || t, 'SELECT') then
       raise exception '% SELECT authenticated icin kayboldu', t;
     end if;

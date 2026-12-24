@@ -44,6 +44,13 @@ describe('INV-TABLO-YETKI-DORT-1', () => {
     expect(revokeSayisi).toBe(HER_ROL_TABLOSU.length + YALNIZ_AUTHENTICATED.length)
   })
 
+  it('söz dizimi: foreach döngüleri "in array array[...]" biçiminde (yapışık "arrayarray" migration\'ı hiç uygulatmazdı)', () => {
+    expect(mig).not.toMatch(/arrayarray/)
+    const dongular = mig.match(/foreach \w+ in [^\n]*/g) ?? []
+    expect(dongular.length).toBeGreaterThanOrEqual(5)
+    for (const d of dongular) expect(d).toMatch(/^foreach \w+ in array array\[/)
+  })
+
   it('SELECT/INSERT/UPDATE/DELETE alınmaz; service_role ve başka şema hedeflenmez', () => {
     const revokeSatirlari = mig.split('\n').filter((s) => /^\s*revoke\s/i.test(s))
     for (const s of revokeSatirlari) {
