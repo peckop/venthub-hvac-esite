@@ -139,24 +139,24 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     expect(durum.olaylar).toEqual([])
   })
 
-  it('paketOnayNo null dönerse (master çifti doğrulanamadı) yazılı yol kapalıdır: isNo verilmez, yalnız anahtar yolu denenir; onay reddederse ağ isteği atılmaz', async () => {
+  it('paketOnayNo null dönerse (master çifti doğrulanamadı) HİÇBİR yazım yapılmaz: anahtar yolu (YOL 1) dahil, onay modülüne bile gidilmez, ağ isteği atılmaz', async () => {
     const s = sahteSupabase()
     vi.stubGlobal('fetch', s.ag)
     durum.paketNo = null
-    durum.onay = { izin: false, sebep: 'anahtar yok' }
-    await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).rejects.toThrow(/YAZIM ONAYI YOK \(anahtar yok\)/)
-    expect(durum.argumanlar).toEqual([{ argv: ['--apply'], isNo: undefined }])
+    durum.onay = { izin: true, sebep: 'anahtar tamam', yol: 'anahtar' }
+    await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).rejects.toThrow(/doğrulanamadı/)
+    expect(durum.argumanlar).toEqual([])
     expect(s.cagrilar).toHaveLength(0)
   })
 
-  it('paketOnayNo paketin onay_no değerinden farklı bir numara dönerse yazılı yol kapalıdır (isNo verilmez)', async () => {
+  it("paketOnayNo paketin onay_no değerinden farklı bir numara dönerse (YOL 1 anahtar geçerli olsa bile) hiçbir yazım yapılmaz", async () => {
     const s = sahteSupabase()
     vi.stubGlobal('fetch', s.ag)
     durum.paketNo = '909'
-    durum.onay = { izin: false, sebep: 'anahtar yok' }
-    await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).rejects.toThrow(/YAZIM ONAYI YOK/)
-    expect(durum.argumanlar).toEqual([{ argv: ['--apply'], isNo: undefined }])
-    expect(s.cagrilar).toHaveLength(0)
+    durum.onay = { izin: true, sebep: 'anahtar tamam', yol: 'anahtar' }
+    await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).rejects.toThrow(/doğrulanamadı/)
+    await expect(calis(arg('--apply', '--beklenen-ozet', ozet), { ...paket, onay_no: '909' }, yol)).resolves.toBe(0) // numara master ile tutuyorsa geçer (olumlu kontrol)
+    expect(s.cagrilar.length).toBeGreaterThan(0)
   })
 
   it('kuru koşu (bayraksız): onay sorulmaz, en az bir okuma ve en az bir p_kuru_kosu:true isteği atılır, yazma (false) isteği yok, canlı değişmez', async () => {
