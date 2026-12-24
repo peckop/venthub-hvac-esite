@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { type ReactNode,useState, useSyncExternalStore } from 'react'
+
 import { Button } from '@/components/ds/button/Button'
 import { DataTable, type DataTableSatir, type DataTableSutun } from '@/components/ds/data/DataTable'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
@@ -9,12 +10,13 @@ import { FilterRail, type FilterRailBlok } from '@/components/ds/listing/FilterR
 import { ListToolbar, type ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { Pagination } from '@/components/ds/listing/Pagination'
 import { ViewToggle } from '@/components/ds/listing/ViewToggle'
+import { seciliKayitlar, secimiKoru, topluSonrasiSecim, type TopluSonuc } from '@/lib/panel/liste/secim'
+import { type GorunumKipi,gorunumOku, gorunumYaz, tarayiciDeposu } from '@/lib/panel/liste/tercih'
+import { type ListeDurumu, SAYFA_BOYUTU, type Sira } from '@/lib/panel/liste/tipler'
+
 import { listeyiIndir } from './indir'
 import { metinDoldur } from './metin'
 import type { ListeBakisi, ListeOrtak } from './tipler'
-import { secimiKoru, seciliKayitlar, topluSonrasiSecim, type TopluSonuc } from '@/lib/panel/liste/secim'
-import { SAYFA_BOYUTU, type ListeDurumu, type Sira } from '@/lib/panel/liste/tipler'
-import { gorunumOku, gorunumYaz, tarayiciDeposu, type GorunumKipi } from '@/lib/panel/liste/tercih'
 
 /**
  * Liste kalıbının çekirdeği (TSR-258): iki kipin (istemci, sunucu) ortak GÖRÜNÜŞ ve ETKİLEŞİMİ. Veriyi çekmez ve süzmez:
@@ -179,6 +181,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     esnek: s.esnek,
     oncelik: s.oncelik,
     varsayilanGizli: s.varsayilanGizli,
+    kartGizle: s.kartGizle,
   }))
 
   const sirala = (id: string): void => {
@@ -224,12 +227,21 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
         }}
         metin={metin}
       />
-      {kapat.gorunum === undefined && !dar && p.ozetGovdesi === undefined ? (
+      {kapat.gorunum === undefined && !dar && p.ozetGovdesi === undefined && p.tabloYerine === undefined ? (
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <ViewToggle deger={gorunum === 'kart' ? 'kart' : 'liste'} onDegisim={gorunumSec} metin={metin} />
         </div>
       ) : null}
-      {p.ozetGovdesi !== undefined ? (
+      {p.temizleAd !== undefined && (durum.arama !== '' || Object.keys(durum.suzgec).length > 0) ? (
+        <div style={{ display: 'flex' }}>
+          <Button tur="baglanti" onClick={suzgecleriTemizle}>
+            {p.temizleAd}
+          </Button>
+        </div>
+      ) : null}
+      {p.tabloYerine !== undefined ? (
+        p.tabloYerine
+      ) : p.ozetGovdesi !== undefined ? (
         <div style={{ display: 'flex', gap: 'var(--bosluk-12)', alignItems: 'flex-start' }}>
           <FilterRail bloklar={[...p.suzgecBloklari, ...(p.ekBloklar ?? [])]} etiket={M('lk.suzgec')} />
           <div style={{ flex: '1 1 0', minWidth: 0 }}>{p.ozetGovdesi}</div>
