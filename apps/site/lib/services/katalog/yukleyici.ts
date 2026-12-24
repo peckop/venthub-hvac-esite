@@ -13,6 +13,7 @@ import { vitrinFiyatlari, type VitrinFiyati } from './fiyat'
 import {
   aileGetir,
   aileModelleri,
+  aileModelSiralari,
   aileUygulamaAlanlari,
   aileUygulamaEtiketleri,
   bolumKalemleri,
@@ -253,6 +254,18 @@ export const aileModelleriYukle = cache(async (aileId: string) =>
     girdiler: [aileId],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
     oku: () => aileModelleriOku(vitrinOkumaIstemcisi(), aileId),
+  }),
+)
+
+/** Serinin model sırası (URN-286, `katalog_model.sira`): model listesiyle AYNI etiket (`liste(urun)`; model satırı değişince sıra da tazelenir). */
+export const aileModelSiralariYukle = cache(async (aileId: string) =>
+  katalogOnbellegi({
+    ad: 'aile-model-siralari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [aileId],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
+    oku: async () => [...(await aileModelSiralari(vitrinOkumaIstemcisi(), aileId))],
   }),
 )
 

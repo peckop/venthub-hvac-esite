@@ -420,16 +420,16 @@ describe('kategoriModelSayilari', () => {
   describe('seriler (URN-244: menünün seri kademesi, aynı sorgudan)', () => {
     it('kategorinin yayındaki ve yayında modeli olan serileri; ad, kısa ad, iki dilin slug\'ı, kapak ve model sayısı ham taşınır', async () => {
       const seri = satir({
-        id: 'a-lq', kod: 'lineo-quiet', kategori_id: 'k-kanal', ad_tr: 'Vortice Lineo Quiet', ad_en: 'Vortice Lineo Quiet EN', kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: null,
+        id: 'a-lq', kod: 'lineo-quiet', kategori_id: 'k-kanal', ad_tr: 'Vortice Lineo Quiet', ad_en: 'Vortice Lineo Quiet EN', kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: null, kisa_ad_kayit: null,
         slug_tr: 'lineo-quiet-kanal-fani', slug_en: 'lineo-quiet-duct-fan', kapak_gorsel_yol: ' https://medya.venthub.com.tr/lq.webp ',
       })
       const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: [seri, ...[A, BOS, TASLAK, ARSIV]], katalog_model: [...MODELLER, model({ id: 'mlq1', aile_id: 'a-lq' }), model({ id: 'mlq2', aile_id: 'a-lq' })] } })
       const kanal = (await kategoriModelSayilari(istemci)).find((s) => s.kategori_id === 'k-kanal')
       // Sıra: tur_sira hepsi 0 → (sira, kod): `a` (kod 'a') önce, `lineo-quiet` sonra. Ham değerler değişmeden taşınır (kırpma ve dil seçimi kurucudadır).
       expect(kanal?.seriler).toEqual([
-        { id: 'a-a', kod: 'a', ad_tr: 'Ad', ad_en: 'Name', kisa_ad_tr: null, kisa_ad_en: null, slug_tr: 'slug-tr', slug_en: 'slug-en', kapak_gorsel_yol: null, model_sayisi: 3 },
+        { id: 'a-a', kod: 'a', ad_tr: 'Ad', ad_en: 'Name', kisa_ad_tr: null, kisa_ad_en: null, kisa_ad_kayit: null, slug_tr: 'slug-tr', slug_en: 'slug-en', kapak_gorsel_yol: null, model_sayisi: 3 },
         {
-          id: 'a-lq', kod: 'lineo-quiet', ad_tr: 'Vortice Lineo Quiet', ad_en: 'Vortice Lineo Quiet EN', kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: null,
+          id: 'a-lq', kod: 'lineo-quiet', ad_tr: 'Vortice Lineo Quiet', ad_en: 'Vortice Lineo Quiet EN', kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: null, kisa_ad_kayit: null,
           slug_tr: 'lineo-quiet-kanal-fani', slug_en: 'lineo-quiet-duct-fan', kapak_gorsel_yol: ' https://medya.venthub.com.tr/lq.webp ', model_sayisi: 2,
         },
       ])

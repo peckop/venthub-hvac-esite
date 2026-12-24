@@ -147,9 +147,10 @@ export function SeriOlcu({ olcu, metin, dil, adlar }: { olcu: OlcuCizimi; metin:
             {olcu.modeller.length === 1 ? (
               <ModelOzellikIzgarasi
                 kod
-                satirlar={gorunenHarf.map((h) => {
+                // Tasarım 24 Aralık / OPS: verisi olmayan harf satırı çizilmez (prototip: değeri olan harf yazılır; "veri yok" satırı yok).
+                satirlar={gorunenHarf.flatMap((h) => {
                   const v = olcu.modeller[0]?.degerler[h]
-                  return { ad: h, v: v === null || v === undefined ? metin.veriYok : typeof v === 'number' ? sayiBicim(v, yerel) : v }
+                  return v === null || v === undefined ? [] : [{ ad: h, v: typeof v === 'number' ? sayiBicim(v, yerel) : v }]
                 })}
               />
             ) : (

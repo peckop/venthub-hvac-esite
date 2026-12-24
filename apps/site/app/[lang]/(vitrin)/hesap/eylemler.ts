@@ -11,6 +11,7 @@ import {
   faturaProfiliVarsayilanYap,
   type FormSonucu,
 } from '@/lib/hesap/form-islemleri'
+import { type IadeEylemSonucu, iadeTalebiIslemi } from '@/lib/hesap/iade-islemleri'
 import { izinGeriAlIslemi, izinVerIslemi } from '@/lib/hesap/izin-islemleri'
 import { rizaMetinKaniti } from '@/lib/hesap/izin-metin'
 import { hata } from '@/lib/hesap/ortak'
@@ -20,7 +21,7 @@ import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
  * Hesabım sunucu eylemleri (STS-27): ince kabuk. Mantık `lib/hesap/form-islemleri.ts`'tedir (DI'lı, DB'siz testli); burada yalnız
  * sunucu istemcisi kurulur ve çağrı devredilir. Kimlik ÇEREZDEKİ OTURUMDAN gelir (servis `auth.getUser` ile doğrular, `user_id`
  * süzgeci ve RLS asıl kapıdır); eylem bu yüzden `unknown` doğrulayan çekirdeğe ham girdiyi aynen verir. Her çağrı kendi istemcisini
- * kurar (modül düzeyinde istemci yok, kural 2). Dışa açık her işlev bir uç noktadır: yalnız bu sekiz işlev dışa açılır (altısı adres ve fatura, ikisi iletişim izni, ALT-399).
+ * kurar (modül düzeyinde istemci yok, kural 2). Dışa açık her işlev bir uç noktadır: yalnız bu dokuz işlev dışa açılır (altısı adres ve fatura, biri iade talebi ALT-409, ikisi iletişim izni, ALT-399).
  *
  * Panel kapısı (`panelKapisi`) BURADA YOK: bunlar müşteri eylemleridir (rol `user` dahil her oturum), panel rotası değil.
  * Ortam eksikliği gibi kurulum hatasında eylem reddedilir; arayüz bunu ağ metnine çevirir (ham hata kullanıcıya gitmez).
@@ -67,6 +68,15 @@ export async function faturaProfiliSilEylemi(id: string): Promise<FormSonucu> {
 export async function faturaProfiliVarsayilanYapEylemi(id: string): Promise<FormSonucu> {
   if (await olcumAcik()) return hata('veri_hatasi')
   return faturaProfiliVarsayilanYap(await supabaseSunucuIstemcisi(), id)
+}
+
+/**
+ * İade talebi (ALT-409, TSR-255): istemci yalnız sipariş, kalem, miktar, neden (altı sabit kod) ve açıklama yollar. Durum, tutar, yönetici notu,
+ * kullanıcı ve tenant yollanamaz (katı şema reddeder); kimlik oturumdan, ürün adı kalemden okunur, miktar ve sahiplik sunucuda yeniden doğrulanır.
+ */
+export async function iadeTalebiEylemi(girdi: unknown): Promise<IadeEylemSonucu> {
+  if (await olcumAcik()) return hata('veri_hatasi')
+  return iadeTalebiIslemi(await supabaseSunucuIstemcisi(), girdi)
 }
 
 /**

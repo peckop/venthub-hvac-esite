@@ -304,6 +304,41 @@ export function bekleyenDosyalar(dosyalar, kayitli) {
   return dosyalar.filter((d) => !kayitli.has(d)).sort()
 }
 
+/**
+ * ⭐GEÇİCİ AĞ HATASINDA YENİDEN DENEME (ALT-421, 24 Aralık 2026). Tip üretimi ve defter sorgusu dış ağa (Supabase API,
+ * Cloudflare) gider; geçici 5xx/ağ kesintisi kapıyı gerçek drift yokken kırmızı yapıyordu (#3608). Yalnız ÜRETİM ve
+ * DEFTER OKUMA adımı yeniden denenir: iki yeniden deneme, 20 ve 60 sn arayla. Üçü de düşerse hata olduğu gibi çıkar
+ * (çıkış 2, fail-closed). ⛔Karşılaştırma sonucu (gerçek şema farkı, çıkış 1) ASLA yeniden denenmez ve yeşile dönmez:
+ * deneme yalnız "ölçemedim"i azaltır, "fark var"ı gizleyemez. 401/403/404 gibi kalıcı hatalar da denenmez.
+ */
+const GECICI_HATA =
+  /ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EPIPE|socket hang up|fetch failed|network|timed? ?out|Cloudflare|Bad Gateway|Service Unavailable|Gateway Time-?out|\b5\d\d\b/i
+const KALICI_HATA = /\b(?:401|403|404)\b|Unauthorized|Forbidden/i
+
+export const YENIDEN_DENEME_BEKLEME_SN = [20, 60]
+
+export function gecicimi(mesaj) {
+  const m = String(mesaj || '')
+  if (KALICI_HATA.test(m)) return false
+  return GECICI_HATA.test(m)
+}
+
+export async function yenidenDene(islev, secenek = {}) {
+  const bekleme = secenek.beklemeSn || YENIDEN_DENEME_BEKLEME_SN
+  const uyu = secenek.uyu || ((ms) => new Promise((r) => setTimeout(r, ms)))
+  const yaz = secenek.yaz || ((t) => console.error(t))
+  for (let i = 0; ; i++) {
+    try {
+      return await islev()
+    } catch (e) {
+      const mesaj = String((e && e.message) || e)
+      if (i >= bekleme.length || !gecicimi(mesaj)) throw e
+      yaz('[tip-drift] gecici ag hatasi, ' + bekleme[i] + ' sn sonra yeniden denenecek (' + (i + 1) + '/' + bekleme.length + '): ' + mesaj.slice(0, 160))
+      await uyu(bekleme[i] * 1000)
+    }
+  }
+}
+
 async function defterOku(proje) {
   // SALT OKUMA: Management API sorgu ucu, yalnız SELECT. Kimlik kapının zaten kullandığı jeton.
   const yanit = await fetch('https://api.supabase.com/v1/projects/' + proje + '/database/query', {
@@ -332,16 +367,18 @@ async function ana() {
     // (`spawnSync npx.cmd EINVAL` — sahada ölçüldü). `shell: true` şart. CI Linux olduğu için
     // orada gerekmiyor; dal yalnız yerel ölçüm içindir. Argümanlar sabit liste + `PROJE`, ve
     // `PROJE` yalnız `[A-Za-z0-9]+` eşleşmesinden geliyor — kabuğa geçen serbest metin yok.
-    uretilen = execFileSync(
-      'npx',
-      ['--yes', 'supabase@latest', 'gen', 'types', 'typescript', '--project-id', PROJE],
-      {
-        encoding: 'utf8',
-        timeout: 300_000,
-        maxBuffer: 64 * 1024 * 1024,
-        stdio: ['ignore', 'pipe', 'pipe'],
-        shell: process.platform === 'win32',
-      },
+    uretilen = await yenidenDene(() =>
+      execFileSync(
+        'npx',
+        ['--yes', 'supabase@latest', 'gen', 'types', 'typescript', '--project-id', PROJE],
+        {
+          encoding: 'utf8',
+          timeout: 300_000,
+          maxBuffer: 64 * 1024 * 1024,
+          stdio: ['ignore', 'pipe', 'pipe'],
+          shell: process.platform === 'win32',
+        },
+      ),
     )
   } catch (e) {
     oldur('tip uretimi basarisiz: ' + String((e && e.message) || e).slice(0, 300))
@@ -367,7 +404,7 @@ async function ana() {
     const dosyalar = fs.readdirSync(migDizin).filter((d) => d.endsWith('.sql'))
     let kayitli
     try {
-      kayitli = await defterOku(PROJE)
+      kayitli = await yenidenDene(() => defterOku(PROJE))
     } catch (e) {
       oldur('tiplerde fazla kalem var ama canli migration defteri okunamadi: ' + String((e && e.message) || e).slice(0, 160))
     }

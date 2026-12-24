@@ -44,10 +44,12 @@ const ucKaynagi = fs.existsSync(DOGRULAMA) && fs.existsSync(UC_INDEX) ? { dogrul
 /** Uç gövdesinin ÜST DÜZEY anahtarları (dogrulama.ts `govde.<anahtar>` okumaları + index.ts honeypot ve KVKK). */
 const UST_ANAHTARLAR = ['tur', 'yol', 'iletisim', 'donusKanallari', 'il', 'sektorler', 'projeDurumu', 'zaman', 'projeAdi', 'not', 'muadil', 'montaj', 'siklik', 'ihtiyac', 'teknik', 'urunler', 'kvkkOnay', 'kvkkAydinlatmaSurumu', 'website']
 /**
- * Ticari ileti izni alanları: uç (PR #3260) bunları HENÜZ OKUMAZ (bilinmeyen alanı yok sayar), bu yüzden `UST_ANAHTARLAR`a girmezler ve
- * uç kaynağına bağlı katmanda pinlenmezler; yalnız istemcinin ürettiği biçim burada sabitlenir.
+ * Ticari ileti izni alanları (STS-81). Genel anahtar ve hata kodu eşitliği `UST_ANAHTARLAR`/`SABIT_HATA_KODLARI` üzerinden uç kaynağıyla
+ * karşılaştırılırken bunlar ayrı tutulur; uç bunları okumaya başlayana dek (uç PR'ı birleşmeden) genel eşitlik kırılmasın diye. Uç kaynağında
+ * `pazarlamaIzniDil` görününce AYRI pin ("UÇ KAYNAĞINA BAĞ", STS-81) bu alanları ve hata kodunu uç kaynağına zorunlu bağlar.
  */
-const PAZARLAMA_ANAHTARLARI = ['pazarlamaIzni', 'pazarlamaIzniMetinSurumu']
+const PAZARLAMA_ANAHTARLARI = ['pazarlamaIzni', 'pazarlamaIzniMetinSurumu', 'pazarlamaIzniDil']
+const PAZARLAMA_HATA_KODU = 'pazarlama_izni_gecersiz'
 /** `tf.izin` TR ve EN metninin özeti (SHA-256, ilk 16 hane). Metin değişince bu özet ve `PAZARLAMA_IZNI_METIN_SURUMU` birlikte güncellenir. */
 const PAZARLAMA_METIN_OZETI = '898dbb98419ca916'
 const ILETISIM_ANAHTARLARI = ['ad', 'eposta', 'telefon', 'firma', 'rol']
@@ -59,7 +61,7 @@ const SABIT_HATA_KODLARI = [
   'CONFIG_MISSING', 'ad_gecersiz', 'ayar_okunamadi', 'ayni_talep_yeni_gonderildi', 'cok_fazla_istek', 'eposta_gecersiz', 'firma_gecersiz',
   'govde_cok_buyuk', 'govde_gecersiz', 'hmac_sirri_eksik', 'ihtiyac_gecersiz', 'ihtiyac_gerekli', 'il_gecersiz', 'iletisim_eksik', 'internal_error',
   'invalid_json', 'kanal_gecersiz', 'katalog_okunamadi', 'kvkk_onay_gerekli', 'kvkk_surum_gecersiz', 'method_not_allowed', 'montaj_gecersiz',
-  'muadil_gecersiz', 'not_gecersiz', 'proje_adi_gecersiz', 'proje_durumu_gecersiz', 'rate_limit_unavailable', 'rol_gecersiz', 'saklama_ayari_eksik',
+  'muadil_gecersiz', 'not_gecersiz', 'pazarlama_izni_gecersiz', 'proje_adi_gecersiz', 'proje_durumu_gecersiz', 'rate_limit_unavailable', 'rol_gecersiz', 'saklama_ayari_eksik',
   'sektor_gecersiz', 'siklik_gecersiz', 'tablo_yok', 'talep_yazilamadi', 'teknik_gecersiz', 'telefon_gecersiz', 'telefon_gerekli', 'tur_gecersiz',
   'urun_adet_gecersiz', 'urun_gecersiz', 'urun_gerekli', 'urun_not_gecersiz', 'urun_sayisi_gecersiz', 'urun_sku_gecersiz', 'urunler_cok_buyuk',
   'yol_gecersiz', 'zaman_gecersiz',
@@ -88,6 +90,7 @@ const TAM_GIRDI: TalepGirdisi = {
   kalemler: [{ sku: 'A-1', adet: 1, not: 'k' }],
   kvkkOnay: true,
   pazarlamaIzni: true,
+  pazarlamaIzniDil: 'tr',
 }
 
 function tamGovde(): Record<string, unknown> {
@@ -127,11 +130,14 @@ describe('SABİTLENMİŞ SÖZLEŞME (uç kaynağı gerekmez)', () => {
     expect(acik.pazarlamaIzni).toBe(true)
     expect(acik.pazarlamaIzniMetinSurumu).toBe(PAZARLAMA_IZNI_METIN_SURUMU)
     expect(PAZARLAMA_IZNI_METIN_SURUMU).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(acik.pazarlamaIzniDil).toBe('tr')
+    // İzin false ya da yok iken dil girdide DOLU olsa bile gövdeye girmez.
     for (const izin of [false, undefined]) {
       const sonuc = talepGovdesiKur({ ...TAM_GIRDI, pazarlamaIzni: izin })
       if (sonuc.tur !== 'hazir') throw new Error('govde kurulamadi')
       expect(sonuc.govde.pazarlamaIzni).toBe(false)
       expect(sonuc.govde).not.toHaveProperty('pazarlamaIzniMetinSurumu')
+      expect(sonuc.govde).not.toHaveProperty('pazarlamaIzniDil')
     }
     // Yalnız boolean true izin sayılır.
     const bozuk: TalepGirdisi = { ...TAM_GIRDI }
@@ -192,14 +198,35 @@ describe('UÇ KAYNAĞINA BAĞ', () => {
   uc(`hata kodları uç kaynağındaki kodlarla birebir${ek}`, () => {
     const kaynak = ucKaynagi
     if (kaynak === null) return
-    const kodlar = [...tirnakli(kaynak.dogrulama, /hata: '([A-Za-z_]+)'/g), ...tirnakli(kaynak.index, /error: '([A-Za-z_]+)'/g)]
-    expect([...new Set(kodlar)].sort()).toEqual([...TALEP_EDGE_HATALARI].sort())
+    const kodlar = [...tirnakli(kaynak.dogrulama, /hata: '([A-Za-z_]+)'/g), ...tirnakli(kaynak.index, /error: '([A-Za-z_]+)'/g)].filter((k) => k !== PAZARLAMA_HATA_KODU)
+    expect([...new Set(kodlar)].sort()).toEqual([...TALEP_EDGE_HATALARI].filter((k) => k !== PAZARLAMA_HATA_KODU).sort())
+  })
+
+  // STS-81 izin alanları ve hata kodu: uç kaynağı `pazarlamaIzniDil` okumaya başlayınca ZORUNLU bağ (uç PR'ı birleşmeden atlanır).
+  const izinUcta = ucKaynagi !== null && ucKaynagi.dogrulama.includes('pazarlamaIzniDil')
+  const izinPin = it.skipIf(!izinUcta)
+  const izinEk = izinUcta ? '' : ' [UÇ HENÜZ İZİN ALANLARINI OKUMUYOR: uç PR\'ı birleşince kendiliğinden koşar]'
+
+  izinPin(`ticari ileti izni: gövde alanları, hata kodu ve yayımlanmış sürüm listesi uç kaynağıyla aynı${izinEk}`, () => {
+    const kaynak = ucKaynagi
+    if (kaynak === null) return
+    const okunan = tirnakli(kaynak.dogrulama, /govde\.(pazarlama[A-Za-z]+)/g)
+    expect(okunan).toEqual([...PAZARLAMA_ANAHTARLARI].sort())
+    const kodlar = [...tirnakli(kaynak.dogrulama, /hata: '([A-Za-z_]+)'/g)]
+    expect(kodlar).toContain(PAZARLAMA_HATA_KODU)
+    expect(TALEP_EDGE_HATALARI).toContain(PAZARLAMA_HATA_KODU)
+    expect(TALEP_HATA_ANAHTARLARI[PAZARLAMA_HATA_KODU]).toBe('teklifIste.hata-kalici')
+    const liste = /export const YAYIMLANMIS_IZIN_SURUMLERI: readonly string\[\] = \[([^\]]*)\]/.exec(kaynak.dogrulama)
+    expect(liste?.[1], 'uçta YAYIMLANMIS_IZIN_SURUMLERI bulunamadı').toBeDefined()
+    expect([...(liste?.[1] ?? '').matchAll(/'([^']+)'/g)].map((e) => e[1])).toContain(PAZARLAMA_IZNI_METIN_SURUMU)
+    const diller = /export const IZIN_DILLERI: readonly string\[\] = \[([^\]]*)\]/.exec(kaynak.dogrulama)
+    expect([...(diller?.[1] ?? '').matchAll(/'([^']+)'/g)].map((e) => e[1])).toEqual(['tr', 'en'])
   })
 
   uc(`gövde anahtarları uç şemasının okuduğu anahtarlarla aynı${ek}`, () => {
     const kaynak = ucKaynagi
     if (kaynak === null) return
-    const okunan = tirnakli(kaynak.dogrulama, /govde\.([A-Za-z]+)/g)
+    const okunan = tirnakli(kaynak.dogrulama, /govde\.([A-Za-z]+)/g).filter((a) => !PAZARLAMA_ANAHTARLARI.includes(a))
     const ustler = [...new Set([...okunan, 'kvkkOnay', 'website'])].sort()
     expect(ustler).toEqual([...UST_ANAHTARLAR].sort())
     expect(tirnakli(kaynak.dogrulama, /\bil\.([A-Za-z]+)/g)).toEqual([...ILETISIM_ANAHTARLARI].sort())

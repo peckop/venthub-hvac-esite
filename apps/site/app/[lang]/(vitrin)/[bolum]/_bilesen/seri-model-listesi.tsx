@@ -190,7 +190,7 @@ function SeriModelListesiIc({ dil, baslik, modeller: tumModeller, sutunlar, suzg
         onSayfa={setSayfa}
         sayfaBoyutu={24}
         kip="teklif"
-        {...(ihtiyac === undefined ? {} : { ihtiyac, onIhtiyacTemizle: () => baglam?.koy({ debi: null, basinc: null }) })}
+        {...(ihtiyac === undefined ? {} : { ihtiyac })} /* TSR-198: prototipin ihtiyaç çubuğunda yalnız "Hepsini göster" var; "Seçimi kaldır" (onIhtiyacTemizle) çizilmez */
         seriGoster
         onAc={onAc}
         {...(ekle === undefined ? {} : { onEkle })}

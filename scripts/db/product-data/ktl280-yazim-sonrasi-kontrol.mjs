@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dosyaOzeti } from './_kaynak-ozeti.mjs'
 import { ALANLAR, ONAYLI_KIRACI, caprazCeliski } from './ktl278-bos-kurallar.mjs'
+import { jsonbOzetSatirlari, seriKaydiHesapla, ustAileHesapla } from './ktl292-jsonb-kontrol.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 export const bos = (v) => v === null || v === undefined || (typeof v === 'string' && v.trim() === '') || (Array.isArray(v) && v.length === 0)
@@ -156,9 +157,28 @@ async function main() {
   let artikSayisi = null
   if (arg('artik-csv')) artikSayisi = readFileSync(arg('artik-csv'), 'utf8').split(/\r?\n/).filter(Boolean).length - 1
   const r = kontrolHesapla({ protoUrun: katalog.urun, protoAile: katalog.aile, egriVarSku, egriC, canli: { modeller, aileler, kademeli }, paketler: { teknik, egriSku, aile }, egriGerekce, artikSayisi })
-  const cikti = { uretim: new Date().toISOString(), kaynak_dosya: { yol: join(PROTO, 'veri', 'katalog-2026-10-04.json'), sha256: dosyaOzeti(join(PROTO, 'veri', 'katalog-2026-10-04.json')) }, canli: { yayindaki_model: modeller.filter((m) => m.durum === 'yayinda').length, yayindaki_aile: aileler.filter((a) => a.durum === 'yayinda').length }, sonuc: r }
+  // KTL-292: iki jsonb sütunu (katalog_ust_aile.icerik, katalog_aile.seri_kaydi); KTL-280 bunlara bakmıyordu
+  const ustSatir = await oku('katalog_ust_aile', 'kod,icerik', 'kod')
+  const seriSatir = await oku('katalog_aile', 'kod,seri_kaydi', 'kod')
+  const aileListe = JSON.parse(readFileSync(join(PROTO, 'icerik', 'aile', '_aileler.json'), 'utf8'))
+  const protoAile = {}
+  for (const u of ustSatir) { try { protoAile[u.kod] = JSON.parse(readFileSync(join(PROTO, 'icerik', 'aile', `${u.kod}.en.json`), 'utf8')) } catch { /* prototipte dosya yok: karşılaştırılmaz */ } }
+  const protoSeri = {}
+  for (const [kod, , , seriler] of aileListe) {
+    if (seriler.length !== 1) continue
+    const [f, id] = seriler[0]
+    const dosya = [`seri-kaydi-${id}.json`, `seri-kaydi-${f}.json`, `seri-kaydi-${f.replace(/^vortice-/, '')}.json`, `seri-kaydi-${kod}.json`].find((x) => { try { readFileSync(join(PROTO, 'icerik', x)); return true } catch { return false } })
+    if (dosya) protoSeri[f] = Object.values(JSON.parse(readFileSync(join(PROTO, 'icerik', dosya), 'utf8')))[0]
+  }
+  const haric = (d) => JSON.parse(readFileSync(join(BURASI, d), 'utf8'))
+  const haricUst = Object.fromEntries(Object.entries(haric('ops880-haric.json').aile).map(([k, v]) => [k, v.oge]))
+  const haricSeri = Object.fromEntries(Object.entries(haric('ops879-haric.json').seri).map(([k, v]) => [k, v.oge]))
+  const jsonbUst = ustAileHesapla({ protoAile, canliUst: Object.fromEntries(ustSatir.map((x) => [x.kod, x.icerik])), haricUst, haricGiris: haric('ops881-haric.json').giris })
+  const jsonbSeri = seriKaydiHesapla({ protoSeri, canliSeri: Object.fromEntries(seriSatir.filter((x) => x.seri_kaydi).map((x) => [x.kod, x.seri_kaydi])), haricSeri })
+  const cikti = { uretim: new Date().toISOString(), kaynak_dosya: { yol: join(PROTO, 'veri', 'katalog-2026-10-04.json'), sha256: dosyaOzeti(join(PROTO, 'veri', 'katalog-2026-10-04.json')) }, canli: { yayindaki_model: modeller.filter((m) => m.durum === 'yayinda').length, yayindaki_aile: aileler.filter((a) => a.durum === 'yayinda').length }, sonuc: r, jsonb: { ust_aile: jsonbUst, seri_kaydi: jsonbSeri } }
   writeFileSync(RAPOR, JSON.stringify(cikti, null, 1))
   for (const s of ozetSatirlari(r)) console.log(s)
+  for (const s of jsonbOzetSatirlari(jsonbUst, jsonbSeri)) console.log(s)
   console.log(`Ayrıntı (model/anahtar listeleri): ${RAPOR}`)
   return r.teknik.alarm.length + r.egri.alarm.length + r.seri_adi.alarm.length ? 1 : 0
 }

@@ -1,0 +1,56 @@
+{
+ "paket": "ktl289-yazi-en",
+ "kart": "KTL-289",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Venthub New prototip İngilizce ana sayfası (Bilgi Merkezi öne çıkan 3 rehber); metin birebir. Kaynak PDF yok (içerik alanı).",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/bilgi-merkezi-one-cikan.json",
+   "sha256": "f786f9adade57f33844726172bc92ad81a17e6801ef5a55b0543f843bed0b875"
+  }
+ ],
+ "yazi_en": [
+  {
+   "kod": "isi-geri-kazanim-cihazi-nedir",
+   "alan": "baslik_en",
+   "deger": "What is a heat recovery unit and how is it selected?",
+   "kaynak": "prototip veri/bilgi-merkezi-one-cikan.json ad.en (İngilizce ana sayfada çizilen metin)",
+   "alinti": "What is a heat recovery unit and how is it selected?"
+  },
+  {
+   "kod": "isi-geri-kazanim-cihazi-nedir",
+   "alan": "kart_ozeti_en",
+   "deger": "Compare the types and selection criteria in this guide before choosing a heat recovery unit.",
+   "kaynak": "prototip veri/bilgi-merkezi-one-cikan.json ozet.en (İngilizce ana sayfada çizilen metin)",
+   "alinti": "Compare the types and selection criteria in this guide before choosing a heat recovery unit."
+  },
+  {
+   "kod": "sessiz-fan-secimi",
+   "alan": "baslik_en",
+   "deger": "How to choose a quiet duct fan: dB(A) and sound power",
+   "kaynak": "prototip veri/bilgi-merkezi-one-cikan.json ad.en (İngilizce ana sayfada çizilen metin)",
+   "alinti": "How to choose a quiet duct fan: dB(A) and sound power"
+  },
+  {
+   "kod": "sessiz-fan-secimi",
+   "alan": "kart_ozeti_en",
+   "deger": "Find out under which condition to read the sound value.",
+   "kaynak": "prototip veri/bilgi-merkezi-one-cikan.json ozet.en (İngilizce ana sayfada çizilen metin)",
+   "alinti": "Find out under which condition to read the sound value."
+  },
+  {
+   "kod": "radyal-aksiyel-fan-secimi",
+   "alan": "baslik_en",
+   "deger": "Centrifugal or axial fan? How to choose a fan",
+   "kaynak": "prototip veri/bilgi-merkezi-one-cikan.json ad.en (İngilizce ana sayfada çizilen metin)",
+   "alinti": "Centrifugal or axial fan? How to choose a fan"
+  },
+  {
+   "kod": "radyal-aksiyel-fan-secimi",
+   "alan": "kart_ozeti_en",
+   "deger": "Find out which fan type suits your application.",
+   "kaynak": "prototip veri/bilgi-merkezi-one-cikan.json ozet.en (İngilizce ana sayfada çizilen metin)",
+   "alinti": "Find out which fan type suits your application."
+  }
+ ]
+}

@@ -8,6 +8,7 @@ import {
   MODEL_GORSEL_KOLONLARI,
   MODEL_KOLONLARI,
   MODEL_OZET_KOLONLARI,
+  MODEL_SIRA_KOLONLARI,
   type KatalogModelAdresi,
   MODEL_SKU_KOLONLARI,
   type KatalogModel,
@@ -52,6 +53,23 @@ export async function tumModellerTam(supabase: SupabaseClient<Database>): Promis
       supabase.from('katalog_model').select(secim(MODEL_KOLONLARI)).eq('durum', YAYINDA).order('sku').order('id').range(bas, son),
     ),
   )
+}
+
+/**
+ * Serinin yayındaki modellerinin SIRA değeri (URN-286, SR-45): `katalog_model.sira` (Katalog yazar; 1'den başlayan tam sayı, `null` = sıra yok). Sırası olmayan ya da geçersiz (tam sayı değil, 1'den küçük) model haritada yoktur; hiç sırası olmayan seride boş harita
+ * döner ve sayfa debi sırasında kalır. Anahtar model kimliğidir.
+ */
+export async function aileModelSiralari(supabase: SupabaseClient<Database>, aileId: string): Promise<ReadonlyMap<string, number>> {
+  const satirlar = await listeOku(
+    'katalog_model',
+    supabase.from('katalog_model').select(secim(MODEL_SIRA_KOLONLARI)).eq('aile_id', aileId).eq('durum', YAYINDA).order('sku'),
+  )
+  const harita = new Map<string, number>()
+  for (const s of satirlar) {
+    const sira: unknown = s.sira
+    if (typeof sira === 'number' && Number.isInteger(sira) && sira >= 1) harita.set(s.id, sira)
+  }
+  return harita
 }
 
 /**

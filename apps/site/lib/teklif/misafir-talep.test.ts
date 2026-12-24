@@ -137,6 +137,7 @@ describe('talepGovdesiKur: tel biçimi', () => {
       kalemler: [],
       kvkkOnay: true,
       pazarlamaIzni: true,
+      pazarlamaIzniDil: 'en',
       website: '',
     })
     expect(sonuc).toEqual({
@@ -161,6 +162,7 @@ describe('talepGovdesiKur: tel biçimi', () => {
         kvkkAydinlatmaSurumu: KVKK_AYDINLATMA_SURUMU,
         pazarlamaIzni: true,
         pazarlamaIzniMetinSurumu: PAZARLAMA_IZNI_METIN_SURUMU,
+        pazarlamaIzniDil: 'en',
         website: '',
       },
     })
@@ -205,6 +207,36 @@ describe('formdanTalepGirdisi ve panelTalepGirdisi', () => {
     expect(formdanTalepGirdisi(temel).pazarlamaIzni).toBe(false)
     const panel = panelTalepGirdisi({ ad: 'Ali', eposta: 'a@x.com', tel: '', sehir: '', projeAdi: '', not: '' }, [{ sku: 'A-1', adet: 1 }], true)
     expect(panel.pazarlamaIzni).toBe(false)
+    expect(panel).not.toHaveProperty('pazarlamaIzniDil')
+  })
+
+  it('izin dili: yalnız izin true iken girdiye geçer; izin false ya da panel iken dil verilse bile gönderilmez', () => {
+    const temel = { form: { ...BOS_FORM }, yol: 'a' as const, kalemler: [{ sku: 'A-1', adet: 1 }], kvkkOnay: true }
+    expect(formdanTalepGirdisi({ ...temel, pazarlamaIzni: true, dil: 'en' })).toMatchObject({ pazarlamaIzni: true, pazarlamaIzniDil: 'en' })
+    expect(formdanTalepGirdisi({ ...temel, pazarlamaIzni: true, dil: 'tr' })).toMatchObject({ pazarlamaIzniDil: 'tr' })
+    expect(formdanTalepGirdisi({ ...temel, pazarlamaIzni: false, dil: 'en' })).not.toHaveProperty('pazarlamaIzniDil')
+    expect(formdanTalepGirdisi({ ...temel, dil: 'en' })).not.toHaveProperty('pazarlamaIzniDil')
+    const govde = talepGovdesiKur(formdanTalepGirdisi({ ...temel, pazarlamaIzni: false, dil: 'en' }))
+    expect(govde.tur === 'hazir' && govde.govde).not.toHaveProperty('pazarlamaIzniDil')
+    const acik = talepGovdesiKur(formdanTalepGirdisi({ ...temel, pazarlamaIzni: true, dil: 'en' }))
+    expect(acik.tur === 'hazir' && acik.govde).toMatchObject({ pazarlamaIzni: true, pazarlamaIzniMetinSurumu: PAZARLAMA_IZNI_METIN_SURUMU, pazarlamaIzniDil: 'en' })
+  })
+
+  it('izin true ama dil yok ya da geçersiz: ağa çıkılmaz, pazarlama_izni_gecersiz (KALICI metin); izin false iken dil sorulmaz', () => {
+    for (const dil of [undefined, 'de', '', 'TR', null, 1]) {
+      const girdi: TalepGirdisi = { ...GIRDI, pazarlamaIzni: true }
+      if (dil !== undefined) Reflect.set(girdi, 'pazarlamaIzniDil', dil)
+      const sonuc = talepGovdesiKur(girdi)
+      expect(sonuc, String(dil)).toEqual({ tur: 'hata', kod: 'pazarlama_izni_gecersiz', sozlukAnahtari: 'teklifIste.hata-kalici' })
+    }
+    expect(talepGovdesiKur({ ...GIRDI, pazarlamaIzni: false }).tur).toBe('hazir')
+  })
+
+  it('uç pazarlama_izni_gecersiz ile reddederse sonuç KALICI metinli hata olur', async () => {
+    const { sahte, invoke } = istemci({ data: { error: 'pazarlama_izni_gecersiz' }, error: null })
+    const sonuc = await talepGonder(sahte, true, { ...GIRDI, pazarlamaIzni: true, pazarlamaIzniDil: 'tr' })
+    expect(sonuc).toEqual({ tur: 'hata', kod: 'pazarlama_izni_gecersiz', sozlukAnahtari: 'teklifIste.hata-kalici' })
+    expect(invoke).toHaveBeenCalledTimes(1)
   })
 
   it('görünmeyen yola özgü alan gönderilmez: A yolunda ihtiyaç ve teknik, B yolunda muadil ve sıklık', () => {

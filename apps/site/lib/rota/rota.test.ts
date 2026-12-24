@@ -4,6 +4,7 @@ import { MODEL_ADRES_AYIRICISI, modelAdresParcasi, modelAdresiniAyir } from '@/l
 import { beklenenAdresler, hamTohum } from './ham-tohum'
 import { adresCoz, rotaAdresi } from './cozucu'
 import { adresUret, markaTumUrunleriAdresi } from './kural'
+import { SITE_EKI_KAYITLARI } from './site-eki'
 import { ROTA_TABLOSU } from './tablo'
 import { tabloUret, tohumSemasi, tohumdanAdresKayitlari, tohumdanTablo } from './tohum'
 import type { AdresKaydi, RotaTuru } from './tipler'
@@ -65,10 +66,13 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
   })
 
   it('ROTA_TABLOSU tür başına tohumla aynı sayıda kayıt taşır', () => {
+    // STS-78: tohum kayıtları + site eki (tohumda olmayan yeni site sayfaları, `site-eki.ts`); tohum sayımı değişmez.
+    const tohumlu = ROTA_TABLOSU.filter((kayit) => !SITE_EKI_KAYITLARI.includes(kayit))
+    expect(ROTA_TABLOSU).toHaveLength(tohumlu.length + SITE_EKI_KAYITLARI.length)
     const sayim: Record<string, number> = {}
-    for (const kayit of ROTA_TABLOSU) sayim[kayit.tur] = (sayim[kayit.tur] ?? 0) + 1
+    for (const kayit of tohumlu) sayim[kayit.tur] = (sayim[kayit.tur] ?? 0) + 1
     expect(sayim).toEqual(SAYIM)
-    expect(ROTA_TABLOSU).toHaveLength(1531)
+    expect(tohumlu).toHaveLength(1531)
   })
 
   it('(tur, kimlik) tabloda tek; tohumdaki her kimlik tabloya girmiş', () => {
@@ -79,6 +83,8 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
       gorulen.add(anahtar)
     }
     const beklenen = new Set(beklenenAdresler(hamTohum()).map((b) => `${b.tur}:${b.kimlik}`))
+    // STS-78: site eki kimlikleri tohumda beklenmez, tabloda ek olarak bulunur.
+    for (const kayit of SITE_EKI_KAYITLARI) beklenen.add(`${kayit.tur}:${kayit.kimlik}`)
     expect(gorulen).toEqual(beklenen)
   })
 
@@ -179,7 +185,7 @@ describe('tohum yükleyici: bozuk girdi sessizce geçmez', () => {
   })
 
   it('geçerli tohum yeniden yüklenince aynı tabloyu verir (belirlenimci)', () => {
-    expect(tohumdanTablo(tohumSemasi.parse(hamTohum()))).toEqual(ROTA_TABLOSU)
+    expect([...tohumdanTablo(tohumSemasi.parse(hamTohum())), ...SITE_EKI_KAYITLARI]).toEqual(ROTA_TABLOSU)
   })
 
   it('tabloUret, slug null olan dil için boş adres yazar', () => {

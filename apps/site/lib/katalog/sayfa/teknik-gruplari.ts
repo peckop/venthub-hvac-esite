@@ -83,6 +83,12 @@ export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tu
   return gruplar
 }
 
+/** Sözlük alanının dildeki adı (`teknik-alanlar.json`); alan yoksa `null`. Karşılaştır tablosu "Diğer özellikler" grubunda iki alanı prototipteki yerinde yazar. */
+export function alanAdi(id: string, dil: Dil): string | null {
+  const alan = ALANLAR[id]
+  return alan === undefined ? null : dil === 'tr' ? alan.tr : alan.en
+}
+
 /** Bu türün sözlüğünde yeri olmayan (tabloya girmeyecek) anahtarlar; ölçü anahtarları (`size_*_mm`) ayrı Ölçüler bölümündedir. */
 export function eslesmeyenAnahtarlar(anahtarlar: Iterable<string>, tur: string, tumAlanlar = false): string[] {
   const kullanilan = new Set<string>()

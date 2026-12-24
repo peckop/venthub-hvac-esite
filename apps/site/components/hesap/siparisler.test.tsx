@@ -143,8 +143,8 @@ describe('Siparişlerim · dolu hâl', () => {
     expect(kart.textContent).toContain('Kargo: Örnek Kargo')
   })
 
-  it('çizilmeyenler: Tekrar sepete ekle, Faturayı indir ve Bu sipariş için destek (bağlanamıyor); yarım düğme yok', () => {
-    ciz([siparis()])
+  it('çizilmeyenler: Faturayı indir ve (adres yoksa) Bu sipariş için destek; kodlu kalem yoksa Tekrar sepete ekle de yok (yarım düğme yok)', () => {
+    ciz([siparis({ kalemler: [{ id: 'k-1', order_id: 'o-1', product_name: 'Kodsuz', product_sku: null, quantity: 2, unit_price: 600 }] })])
     const kart = screen.getByRole('region', { name: 'Siparişlerim' })
     for (const yok of ['hf.tekrar', 'hf.fatura-indir', 'hs.sip-destek']) expect(kart.textContent).not.toContain(T(yok))
     expect(kart.querySelectorAll('button')).toHaveLength(1) // yalnız satırın aç-kapa düğmesi

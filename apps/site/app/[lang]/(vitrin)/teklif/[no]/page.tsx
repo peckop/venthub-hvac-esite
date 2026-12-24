@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { teklifOnayMetniDilden } from '@/components/teklif-onay/dilden-metin'
+import { ORNEK_BUGUN, ORNEK_TEKLIF } from '@/components/teklif-onay/ornek-teklif'
 import { TeklifOnaySayfasi } from '@/components/teklif-onay/teklif-onay-sayfasi'
 import { sozluk } from '@/i18n'
 import { dilMi, dilParams } from '@/lib/dil'
+import { canliYayinMi } from '@/lib/harita/yayin'
 import { satisKipiYukle } from '@/lib/kip/satis-kipi'
 import { rotaAdresi } from '@/lib/rota'
 import { ONAY_UCLARI_ACIK } from '@/lib/teklif/gonderim'
@@ -41,6 +43,22 @@ export default async function TeklifOnayRotasi({ params, searchParams }: Ozellik
   const { lang, no } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   const sorgu = await searchParams
+  // STS-84 (OPS kararı A): ÖNİZLEME ÖRNEĞİ. Yalnız `?ornek=1` ve yalnız canlı olmayan yayında (mevcut tek şalter `canliYayinMi`, yeni bayrak yok);
+  // parametresiz ya da başka değerli istek örneğe girmez. Sağlayıcı ÇAĞRILMAZ, satış kipi okunmaz (veritabanı yok); kabul/ret/istek düğmeleri
+  // uçlar kapalı olduğundan "Gönderim henüz açık değil" der. Canlıda bu dal yoktur: istek aşağıdaki 404 yoluna düşer.
+  if (!canliYayinMi() && sorgu['ornek'] === '1') {
+    return (
+      <TeklifOnaySayfasi
+        gorunum={ORNEK_TEKLIF}
+        metin={teklifOnayMetniDilden(lang)}
+        dil={lang}
+        bugun={ORNEK_BUGUN}
+        satisKipiAcik={false}
+        ucAcik={ONAY_UCLARI_ACIK}
+        adresler={{ onBilgi: rotaAdresi('sabit', 'yasal-onbilgi', lang), mesafeli: rotaAdresi('sabit', 'yasal-mesafeli', lang) }}
+      />
+    )
+  }
   const ham = sorgu['k']
   const belirtec = typeof ham === 'string' && ham !== '' ? ham : null
   // Belirteçsiz açılmaz (rota tablosu notu): numara tek başına teklifi açmaz.
