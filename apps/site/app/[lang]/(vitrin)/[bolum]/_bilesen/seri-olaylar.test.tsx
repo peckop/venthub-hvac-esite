@@ -4,7 +4,7 @@ import { SeriModelListesi } from './seri-model-listesi'
 import { MODELLER_AC_OLAYI, modelleriAcVeGit } from './seri-olaylar'
 import { SeriUst, type SeriUstProps } from './seri-ust'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }), useSearchParams: () => new URLSearchParams('') }))
 
 afterEach(cleanup)
 

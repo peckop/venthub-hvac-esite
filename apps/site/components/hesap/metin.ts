@@ -53,6 +53,13 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'ds.talep-ihtiyac',
   'ds.teklif-ozet-toplam',
   'ds.destek-baslik',
+  // İletişim izinleri (ALT-399, HB-41; prototip A7 satır 4-7): başlık, alt açıklama, onay kutusu cümlesi ve üç durum cümlesi ({t} = tarih)
+  'hs.izin-baslik',
+  'hs.izin-alt',
+  'hs.izin-sepet',
+  'hs.izin-var',
+  'hs.izin-geri',
+  'hs.izin-yok',
   // Siparişlerim boş durumu (HT-17)
   'hs.sip-bos',
   'hs.sip-bos-ac',

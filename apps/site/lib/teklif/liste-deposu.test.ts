@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { kalemAdi, kalemAdresi, LISTE_ANAHTARI, listeDeposu } from './liste-deposu'
+import { adetSiniriAsildi, kalemAdi, kalemAdresi, LISTE_ANAHTARI, listeDeposu } from './liste-deposu'
 
 const fan = { sku: 'VRT-1', adlar: { tr: 'Kanal Fanı', en: 'Duct Fan' }, foto: '/f.webp' }
 
@@ -116,11 +116,67 @@ describe('listeDeposu', () => {
     expect(listeDeposu().al()).toEqual([{ sku: 'A', adet: 1, ad_tr: null, ad_en: null }])
   })
 
-  it('adet tavanı 9999; geri koyma yinelenen satır açmaz', () => {
+  it('eski kayıttaki 999 üstü adet okunurken KESİLMEZ ve işaretlenir; yazma tavanı 999', () => {
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'ESKI-1', adet: 5000 }, { sku: 'DEV-1', adet: 70000 }]))
+    const eski = listeDeposu().al()
+    expect(eski.map((k) => k.adet)).toEqual([5000, 9999])
+    expect(adetSiniriAsildi(eski)).toBe(true)
+    expect(adetSiniriAsildi([{ adet: 999 }])).toBe(false)
+    const depo = listeDeposu()
+    depo.adetYaz('ESKI-1', 5000)
+    expect(depo.adet('ESKI-1')).toBe(999)
+    expect(adetSiniriAsildi(depo.al())).toBe(true)
+    depo.adetYaz('DEV-1', 999)
+    expect(adetSiniriAsildi(depo.al())).toBe(false)
+  })
+
+  it('eski 999 üstü adet üç yolda sessizce 999\'a İNMEZ: geri koyma, ekle (+1) ve saklanandan geri alma', () => {
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'ESKI-1', adet: 5000 }]))
+    const depo = listeDeposu()
+    // (a) sil + geri koy: panel adedi 5000 olarak geri verir.
+    depo.sil('ESKI-1')
+    depo.geriKoy('ESKI-1', 5000)
+    expect(depo.adet('ESKI-1')).toBe(5000)
+    // (b1) ekle: 5000 + 1 → 5001 (999'a düşmez); üst sınır 9999.
+    depo.ekle({ sku: 'ESKI-1', adlar: { tr: null, en: null } })
+    expect(depo.adet('ESKI-1')).toBe(5001)
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'ESKI-1', adet: 9999 }]))
+    depo.ekle({ sku: 'ESKI-1', adlar: { tr: null, en: null } })
+    expect(depo.adet('ESKI-1')).toBe(9999)
+    // (b2) saklaGeri: listede aynı kod 5000 iken saklanan 3 adet eklenince 5003 olur.
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'ESKI-1', adet: 5000 }]))
+    window.localStorage.setItem('vh-sakla', JSON.stringify([{ sku: 'ESKI-1', adet: 3 }]))
+    depo.saklaGeri('ESKI-1')
+    expect(depo.adet('ESKI-1')).toBe(5003)
+    // Normal aralıkta yazma tavanı 999 kalır.
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'N-1', adet: 998 }]))
+    depo.ekle({ sku: 'N-1', adlar: { tr: null, en: null } })
+    depo.ekle({ sku: 'N-1', adlar: { tr: null, en: null } })
+    expect(depo.adet('N-1')).toBe(999)
+  })
+
+  it('silProjede: yalnız verilen projenin hücresinden siler; öbür projenin aynı kodlu satırı kalır; silinmiş proje hiçbir şeye dokunmaz', () => {
+    window.localStorage.setItem('vh-projeler', JSON.stringify([{ id: 'p1', ad: 'P1' }]))
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'A-1', adet: 1 }]))
+    window.localStorage.setItem(`${LISTE_ANAHTARI}:p1`, JSON.stringify([{ sku: 'A-1', adet: 2 }, { sku: 'B-2', adet: 1 }]))
+    const depo = listeDeposu()
+    depo.silProjede('A-1', '')
+    expect(JSON.parse(window.localStorage.getItem(LISTE_ANAHTARI) ?? '[]')).toEqual([])
+    expect(JSON.parse(window.localStorage.getItem(`${LISTE_ANAHTARI}:p1`) ?? '[]')).toHaveLength(2)
+    depo.silProjede('A-1', 'yok-boyle-proje')
+    expect(JSON.parse(window.localStorage.getItem(`${LISTE_ANAHTARI}:p1`) ?? '[]')).toHaveLength(2)
+    depo.silProjede('A-1', 'p1')
+    expect(JSON.parse(window.localStorage.getItem(`${LISTE_ANAHTARI}:p1`) ?? '[]').map((k: { sku: string }) => k.sku)).toEqual(['B-2'])
+    // "Geri al" silindiği projeye döner.
+    depo.geriKoy('A-1', 2)
+    expect(JSON.parse(window.localStorage.getItem(`${LISTE_ANAHTARI}:p1`) ?? '[]')).toHaveLength(2)
+  })
+
+  it('adet tavanı 999; geri koyma yinelenen satır açmaz', () => {
     const depo = listeDeposu()
     depo.ekle(fan)
     depo.adetYaz('VRT-1', 123456)
-    expect(depo.adet('VRT-1')).toBe(9999)
+    expect(depo.adet('VRT-1')).toBe(999)
     depo.sil('VRT-1')
     depo.ekle(fan)
     depo.geriKoy('VRT-1', 5)

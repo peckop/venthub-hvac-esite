@@ -16,7 +16,30 @@ export interface Proje {
   id: string
   ad: string
 }
-const EN_COK_ADET = 9999
+/**
+ * Bir kalemin yazılabilecek en büyük adedi: `satis-talep-guest` ucunun sınırıyla aynı (999; OPS kararı, uç değişmez; prototipte üst sınır yoktur,
+ * yalnız `Math.max(1, n)`). YAZMA yolları bu sınıra kırpar.
+ */
+export const EN_COK_ADET = 999
+/**
+ * Eskiden (sınır 9999 iken) kaydedilmiş ya da paylaşım adresinden gelen adetler OKUNURKEN bu sınıra kadar KORUNUR: sessizce 999'a kesilmez,
+ * `adetSiniriAsildi` ile görünür kılınır ve kullanıcı düşürene dek talep gitmez.
+ */
+export const ESKI_EN_COK_ADET = 9999
+
+/** Adedi 999'u aşan (eski kayıt ya da paylaşım adresi) kalem var mı: form ve panel bunu görünür söyler, talep gönderilmez. */
+export function adetSiniriAsildi(kalemler: readonly { adet: number }[]): boolean {
+  return kalemler.some((kalem) => kalem.adet > EN_COK_ADET)
+}
+
+const okunanAdet = (adet: unknown): number =>
+  typeof adet === 'number' && Number.isFinite(adet) ? Math.min(ESKI_EN_COK_ADET, Math.max(1, Math.floor(adet))) : 1
+
+/**
+ * İki adedin toplamı. Mevcut adet zaten 999'u aşıyorsa (eski kayıt) toplama onu ASLA düşürmez (5000 + 1 → 5001; üst sınır 9999); aksi hâlde
+ * yazma sınırı (999) geçerlidir. Adet düşürmek yalnız `adetYaz` ile kullanıcının açık eylemidir.
+ */
+const adetTopla = (mevcut: number, ek: number): number => (mevcut > EN_COK_ADET ? Math.min(ESKI_EN_COK_ADET, Math.max(mevcut, mevcut + ek)) : Math.min(EN_COK_ADET, Math.max(1, Math.floor(mevcut + ek))))
 
 export interface UrunAdlari {
   tr: string | null
@@ -93,7 +116,7 @@ function coz(ham: string | null): ListeKalemi[] {
     if (typeof sku !== 'string' || !sku || kalemler.has(sku)) continue
     kalemler.set(sku, {
       sku,
-      adet: adetKirp(adet),
+      adet: okunanAdet(adet),
       ad_tr: metinYaDaNull(ad_tr),
       ad_en: metinYaDaNull(ad_en),
       ...adresAlanlari(adres_tr, adres_en),
@@ -122,7 +145,7 @@ function projeleriCoz(ham: string | null): Proje[] {
 function kalemKur(urun: ListeUrunu, var_: ListeKalemi | undefined, eklenecek: number): ListeKalemi {
   return {
     sku: urun.sku,
-    adet: adetKirp((var_?.adet ?? 0) + eklenecek),
+    adet: adetTopla(var_?.adet ?? 0, eklenecek),
     ad_tr: urun.adlar.tr ?? var_?.ad_tr ?? null,
     ad_en: urun.adlar.en ?? var_?.ad_en ?? null,
     ...adresAlanlari(urun.adresler?.tr ?? var_?.adres_tr, urun.adresler?.en ?? var_?.adres_en),
@@ -225,7 +248,7 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
       if (!kalem) return
       const kalemler = al()
       const var_ = kalemler.find((k) => k.sku === sku)
-      yaz(var_ ? kalemler.map((k) => (k.sku === sku ? { ...k, adet: adetKirp(k.adet + kalem.adet) } : k)) : [...kalemler, kalem])
+      yaz(var_ ? kalemler.map((k) => (k.sku === sku ? { ...k, adet: adetTopla(k.adet, kalem.adet) } : k)) : [...kalemler, kalem])
       saklamaYaz(bekleyen.filter((k) => k.sku !== sku))
     },
     saklaSil(sku: string) {
@@ -265,7 +288,7 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
       const kalemler = al()
       const yeniler = ogeler
         .filter((oge) => !kalemler.some((kalem) => kalem.sku === oge.sku))
-        .map((oge): ListeKalemi => ({ sku: oge.sku, adet: adetKirp(oge.adet), ad_tr: null, ad_en: null }))
+        .map((oge): ListeKalemi => ({ sku: oge.sku, adet: okunanAdet(oge.adet), ad_tr: null, ad_en: null }))
       if (yeniler.length) yaz([...kalemler, ...yeniler])
     },
     adetYaz(sku: string, adet: number) {
@@ -284,7 +307,21 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
       const hedef = hucreAl(projeAnahtari(eski.proje))
       const kalemler = coz(hedef.oku())
       if (kalemler.some((kalem) => kalem.sku === sku)) return
-      hedef.yaz(JSON.stringify([...kalemler, { ...eski.kalem, adet: adetKirp(adet) }]))
+      // Silinen satırın adedi (eski kayıtta 999 üstü olabilir) geri koyarken KESİLMEZ: okuma sınırı geçerli.
+      hedef.yaz(JSON.stringify([...kalemler, { ...eski.kalem, adet: okunanAdet(adet) }]))
+    },
+    /**
+     * Belirli PROJENİN listesinden siler (açık projeden değil): gönderim sürerken kullanıcı projeyi değiştirse de gönderilen projenin
+     * kalemleri düşer, öbür projenin aynı kodlu satırı kalır. Proje artık yoksa (silinmiş) hiçbir şeye dokunulmaz; "Geri al" aynı projeye döner.
+     */
+    silProjede(sku: string, proje: string) {
+      if (proje !== '' && !projeler().some((p) => p.id === proje)) return
+      const hedef = hucreAl(projeAnahtari(proje))
+      const kalemler = coz(hedef.oku())
+      const giden = kalemler.find((kalem) => kalem.sku === sku)
+      if (!giden) return
+      silinenler.set(sku, { kalem: giden, proje })
+      hedef.yaz(JSON.stringify(kalemler.filter((kalem) => kalem.sku !== sku)))
     },
     temizle() {
       const proje = aktifProje()

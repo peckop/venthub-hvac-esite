@@ -131,6 +131,8 @@ jobs:
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         env:
           ITME_ONCESI: ${{ github.event.before }}
+          # ALT-416 (OPS-889): PR'da E2E için dar kapsam (migration, veri paketi, kapı betikleri eski siteyi değiştirmez); master itmesi, zamanlı ve elle koşu tam.
+          KAPSAM: e2e
         run: |
           if ! git show HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs > "$RUNNER_TEMP/canli-db-gerekli-mi.cjs" 2>/dev/null; then
             echo "::notice::canlı DB kapıları: KOŞAR — taban kopyası yok (HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs)"

@@ -339,7 +339,7 @@ describe('INV-CIKTI-KODLAMA-1 · G1 e-posta HTML kaçışı', () => {
     expect(sayac.baglam, 'Ayristirici sablon bulamiyor — kapi olcmuyor.').toBeGreaterThan(50)
   })
 
-  it('evren kör değil: yedi e-posta dosyası ölçülüyor', () => {
+  it('evren kör değil: sekiz e-posta dosyası ölçülüyor', () => {
     expect(EPOSTA_EVRENI.map((d) => d.ad).sort()).toEqual([
       'supabase/functions/delivery-notification/index.ts',
       'supabase/functions/notification-service/index.ts',
@@ -347,6 +347,7 @@ describe('INV-CIKTI-KODLAMA-1 · G1 e-posta HTML kaçışı', () => {
       'supabase/functions/quote-notification-webhook/ic_bildirim.ts',
       'supabase/functions/quote-notification-webhook/index.ts',
       'supabase/functions/return-status-notification/index.ts',
+      'supabase/functions/satis-talep-guest/bildirim.ts',
       'supabase/functions/shipping-notification/index.ts',
     ])
   })

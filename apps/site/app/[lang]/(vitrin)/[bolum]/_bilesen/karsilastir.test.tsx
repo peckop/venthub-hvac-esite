@@ -96,13 +96,12 @@ describe('karşılaştır sayfası: rota ve üst veri', () => {
     await waitFor(() => expect(screen.getByText('Karşılaştırılacak model seçilmedi')).toBeTruthy())
   })
 
-  it('KS-1: noindex,follow; canonical ve hreflang rota tablosundan, karşılıklı', async () => {
+  it('KS-1: noindex,follow; noindex sayfada canonical ve hreflang yazılmaz (URN-356)', async () => {
     const tr = await generateMetadata(ozellik('tr'))
     expect(tr.robots).toEqual({ index: false, follow: true })
-    expect(tr.alternates?.canonical).toBe('/tr/karsilastir')
-    expect(tr.alternates?.languages).toEqual({ tr: '/tr/karsilastir', en: '/en/compare', 'x-default': '/tr/karsilastir' })
+    expect(tr.alternates).toBeUndefined()
     const en = await generateMetadata(ozellik('en'))
-    expect(en.alternates?.canonical).toBe('/en/compare')
+    expect(en.alternates).toBeUndefined()
     expect(en.robots).toEqual({ index: false, follow: true })
   })
 })
