@@ -136,7 +136,7 @@ yaptı; 21 Aralık'ta (13:29Z ve ~14:00Z-22:16Z) disk IO bütçesi tükenip veri
 geri kalan her şeyi GÜNDE 1 zamanlı koşu ve elle tetikleme denetler. Karar `scripts/ci/canli-db-gerekli-mi.cjs`'te; betik PR'ın/itmenin kendisinden değil TABANDAN (`git show HEAD^1:`) çıkarılır, taban kopyası
 yoksa ya da herhangi bir hata varsa kapılar KOŞAR. Zorunlu kontrol adları (`ci`, `admin-smoke`, `yeni-site`, `tarayici`) değişmez; `admin-smoke`ta atlama ADIM düzeyindedir (iş ADI yeşil biter ve koşu sayfasına
 "bu koşuda canlı okunmadı" yazar), db-advisor işleri zorunlu kontrol değildir (`gh api .../branches/master/protection` → `required_status_checks.contexts`, 21 Aralık'ta ölçüldü). Dal koruma ayarı DEĞİŞMEZ.
-**Canlıyı ilgilendiren yollar** (bu listedeki bir dosya değişirse kapılar KOŞAR): `supabase/**` (migration, edge fonksiyonu, ayar), `scripts/db/**` (kapı betikleri), `e2e/**`, `src/types/database.types.ts`,
+**Canlıyı ilgilendiren yollar** (bu listedeki bir dosya değişirse kapılar KOŞAR; E2E Smoke için PR'da `supabase/`, `scripts/db/` vb. altı yol bunun DIŞINDADIR, bkz. aşağıdaki ALT-416 notu): `supabase/**` (migration, edge fonksiyonu, ayar), `scripts/db/**` (kapı betikleri), `e2e/**`, `src/types/database.types.ts`,
 `docs/anon-yazma-politika-ilani.json` (anon-yazma nöbetçisinin girdisi), `scripts/katalog/katalog-sayim.mjs` ve `.github/ci-bagimliliklari/**` (kapıların içe aktardığı/çağırdığı dosyalar), `src/lib/rbac.ts`,
 `src/views/admin/**`, `src/lib/admin/**`, `src/components/admin/**` (rls-role-coverage bu üç yüzeyi YEREL tarar), `src/app/admin/**` ve `src/app/**/admin/**` (eski kuralın devamı, ihtiyatlı), `.github/workflows/db-advisor.yml`,
 `.github/workflows/e2e-smoke.yml`, `scripts/ci/canli-db-gerekli-mi.cjs`. ALT-350: admin-smoke'un SINADIĞI giriş ve ödeme hunisi yolları da listededir (`e2e/admin-smoke.e2e.ts` ve `e2e/checkout-smoke.e2e.ts`'in dokunduklarından
@@ -153,7 +153,7 @@ mutlak yol, 1024+ karakter), boş/okunamayan liste ve 2000+ dosya da kapıları 
 | db-advisor › catalog-integrity (arama davranışı, aile-kategori dahil; 8 sn sorgu sınırı, tek sıra) | PR: ATLANIR; master itmesi: KOŞAR (ALT-361) | koşar | koşar |
 | db-advisor › rls-role-coverage (anon-yazma, storage-yazma, webhook-yanıt, maliyet-kolon, RLS-sarma, denetim izi nöbetçileri) | PR: ATLANIR; master itmesi: KOŞAR (ALT-361) | koşar | koşar |
 | db-advisor › tip-drift (Management API, canlı SQL değil) | KOŞAR (daraltılmadı) | koşar | koşar |
-| e2e-smoke › admin-smoke (kurulum, derleme ve test adımları) | adımlar ATLANIR, iş yeşil biter | koşar | koşar (05:00 UTC) |
+| e2e-smoke › admin-smoke (kurulum, derleme ve test adımları) | adımlar ATLANIR, iş yeşil biter | koşar (PR'da `supabase/`, `scripts/db/` vb. hariç, ALT-416; master itmesinde hepsi) | koşar (05:00 UTC) |
 | webhook-nobetcisi (ayrı iş akışı, ALT-353; tek sorgu) | koşmaz (PR tetiği yok) | koşmaz | her 2 saatte (UTC 01:17, 03:17, …, 23:17; günde 12 koşu) ve elle |
 | ci, yeni-site, tarayici | KOŞAR (canlı okumaz) | koşar | yalnız PR/itme |
 
