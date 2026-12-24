@@ -46,13 +46,13 @@ function etiket(soru: BulucuSorusu, deger: string, metin: Record<string, string>
 
 /**
  * Seçim özeti (prototip `isOzet` + `bOzet`): "<iş adı> · <seçili koşullar> · <N> uygun model". Ön parçanın adı sözlükte yoksa (tanınmayan iş) özet yoktur;
- * uydurulmaz.
+ * uydurulmaz. `uygun = null`: sayı yazılmaz (seri sayfasında seçime uyan model yoksa prototip sayıyı eklemez, Aile.dc.html:200).
  */
-export function secimOzeti(on: string, kosul: BulucuKosulu, uygun: number, metin: Record<string, string>, yerel: string): string | null {
+export function secimOzeti(on: string, kosul: BulucuKosulu, uygun: number | null, metin: Record<string, string>, yerel: string): string | null {
   const ad = metin[`ozet.${on}`]
   if (ad === undefined || ad === '') return null
   const kosullar = BULUCU_SORULARI.flatMap((q) => (kosul[q] === undefined ? [] : [etiket(q, kosul[q] ?? '', metin)]))
-  const sayi = (metin['ds.bul-uygun'] ?? '').split('{n}').join(uygun.toLocaleString(yerel))
+  const sayi = uygun === null ? '' : (metin['ds.bul-uygun'] ?? '').split('{n}').join(uygun.toLocaleString(yerel))
   return [ad, ...kosullar, ...(sayi === '' ? [] : [sayi])].join(' \u00B7 ')
 }
 

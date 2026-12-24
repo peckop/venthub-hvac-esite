@@ -1,6 +1,6 @@
 import type { MegaMenuGrup, MegaMenuTur } from '@/components/ds/shell/MegaMenu'
 import type { Dil } from '@/lib/dil'
-import { dilAdi, urunlerAdresi } from '@/lib/katalog/sayfa/icerik'
+import { dilAdi, seriGorunenAdi, urunlerAdresi } from '@/lib/katalog/sayfa/icerik'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategoriSayimi, KatalogSayimSerisi } from '@/lib/services/katalog/tipler'
 
@@ -32,7 +32,7 @@ import type { KatalogKategoriSayimi, KatalogSayimSerisi } from '@/lib/services/k
  *  - SERİ KADEMESİ (URN-244, `MegaMenuTur.seriler`, telefondaki "Kategoriler" ağacı): tür 2 ya da daha çok seri taşıyorsa serileri de verilir; 1 seri ya da hiç yoksa alan
  *    YOKTUR (tür açılmaz, mevcut çıktı aynı kalır). Türün serileri = türün KENDİ serileri, ardından alt kategorilerinin serileri (ağaç sırası); kendi serisi
  *    tek tür olan kökte yalnız kökün kendi serileri. Yalnız yayında modeli olan seriler gelir (servis zaten böyle verir). Her seri: `id` = serinin kodu (dilden
- *    bağımsız), `ad` = o dilin kısa adı, yoksa o dilin adı (boşsa seri DÜŞER, ödünç ad yok; marka ayrı tablodadır ve menü okumasında YOKTUR, bu yüzden `marka`
+ *    bağımsız), `ad` = `seriGorunenAdi` (kısa ad, yoksa `seri_kaydi.kisaAd`, yoksa ad; seri sayfasıyla aynı çözücü; boşsa seri DÜŞER, ödünç ad yok; marka ayrı tablodadır ve menü okumasında YOKTUR, bu yüzden `marka`
  *    verilmez), `model` = serinin yayındaki model sayısı, `href` = seri sayfası (rota tablosunda aile olarak çözülüyorsa), `foto` = seri kapağı (https kuralı).
  *    Sıra servisin sırasıdır: kategorinin kendi serileri tür sayfasındaki sırayla (`tur_sira` > 0 önce, 0 sonda; eşitlikte `sira`, `kod`, `id`).
  *  - KART GÖRSELİ KURALI (URN-269): görseli olmayan tür için görsel kendi görselinden sonra ilk serinin kapağıdır (`kartGorseli`, menüdeki TEK yer); kuralın son basamağı
@@ -113,7 +113,7 @@ function kartGorseli(...adaylar: ReadonlyArray<string | null | undefined>): stri
 
 /** Seri satırı: o dilin kısa adı, yoksa o dilin adı (ikisi de boşsa seri menüye girmez); adres seri sayfasına çözülmüyorsa `href` yok; kapak https değilse `foto` yok. */
 function seriKur(seri: KatalogSayimSerisi, dil: Dil): MenuSerisi[] {
-  const ad = dilAdi(seri.kisa_ad_tr, seri.kisa_ad_en, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)
+  const ad = seriGorunenAdi(seri, seri.kisa_ad_kayit, dil)
   if (ad === null || !Number.isFinite(seri.model_sayisi) || seri.model_sayisi <= 0) return []
   const satir: MenuSerisi = { id: seri.kod.trim() === '' ? seri.id : seri.kod, ad, model: seri.model_sayisi }
   const href = urunlerAdresi(dil, dil === 'tr' ? seri.slug_tr : seri.slug_en, ['aile'])

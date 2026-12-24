@@ -12,6 +12,7 @@ import { mesafeYaz } from '@/lib/katalog/sayfa/ses-mesafe'
 import { aileSayfasi, type AileSayfasi } from '@/lib/katalog/sayfa/aile-sayfasi'
 import { AILE_YUKLEYICILERI } from '@/lib/katalog/sayfa/aile-sayfasi-yukleyiciler'
 import { seriEgriMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
+import { turBulucuMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
 import { terimListesi } from '@/lib/katalog/sayfa/terimler'
 import { rotaAdresi } from '@/lib/rota'
 import { AileSecimBolumu, AileSecimSaglayici, AileSerit, AileTablosu } from './aile-secim'
@@ -220,7 +221,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                 metin={seriUstMetni(dil)}
               />
               <BolumSutunu>
-                  <SeriModelListesi dil={dil} baslik={doldur(m.aileModelleri, { ad: veri.ad })} modeller={modeller} sutunlar={sutunlar.map((k) => s[`kol.${k}`])} suzgecler={suzgecler} metin={seriListeMetni(dil)} />
+                  <SeriModelListesi dil={dil} baslik={doldur(m.aileModelleri, { ad: veri.ad })} modeller={modeller} sutunlar={sutunlar.map((k) => s[`kol.${k}`])} suzgecler={suzgecler} metin={seriListeMetni(dil)} bulucuMetin={turBulucuMetni(dil)} donAdresi={urunler} />
                   {ozetVar ? (
                     <Bolum id="k-ozet" baslik={doldur(s['ds.aile-serileri'], { ad: veri.ad })}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)' }}>

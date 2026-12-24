@@ -37,6 +37,24 @@ describe('doğrulayıcılar (prototip form-kural.js ile aynı)', () => {
   })
 })
 
+describe('telefon: dönüş kanalı telefon ya da WhatsApp ise zorunlu (STS-79, OPS kararı; prototipte bu bağ yok)', () => {
+  it.each([['telefon'], ['whatsapp']] as const)('kanal %s iken telefon boş ya da geçersizse eksik, geçerliyse tamam', (kanal) => {
+    expect(kimlikler(dolu({ yol: 'b', kanal: [kanal], sektor: ['otel'], uygulama: 'Otel mutfağı', prj: 'var' }), 0, true)).toEqual(['tel'])
+    expect(kimlikler(dolu({ yol: 'b', kanal: [kanal], tel: '123', sektor: ['otel'], uygulama: 'Otel mutfağı', prj: 'var' }), 0, true)).toEqual(['tel'])
+    expect(kimlikler(dolu({ yol: 'b', kanal: [kanal], tel: '0532 111 22 33', sektor: ['otel'], uygulama: 'Otel mutfağı', prj: 'var' }), 0, true)).toEqual([])
+  })
+
+  it('yalnız e-posta kanalında ya da kanal seçilmediğinde telefon isteğe bağlıdır; sıra ad, e-posta, telefon, şehir', () => {
+    expect(kimlikler(dolu({ kanal: ['eposta'] }), 1, true)).toEqual([])
+    expect(kimlikler(dolu(), 1, true)).toEqual([])
+    expect(kimlikler({ ...BOS_FORM, kanal: ['telefon'] }, 1, true)).toEqual(['ad', 'eposta', 'tel', 'sehir'])
+  })
+
+  it('eksik alan adı sözlük anahtarına bağlanır', () => {
+    expect(eksikAlanlar({ form: dolu({ kanal: ['telefon'] }), listeAdedi: 1, kvkk: true })).toEqual([{ id: 'tel', sozlukAnahtari: 'tx.e_telefonN' }])
+  })
+})
+
 describe('eksikAlanlar (TK-35: zorunlu alanlar ekran sırasıyla)', () => {
   it('yol seçilmemiş ve liste boşsa yol, iletişim ve KVKK eksiktir', () => {
     expect(kimlikler(BOS_FORM, 0, false)).toEqual(['yol', 'ad', 'eposta', 'sehir', 'kvkk'])
