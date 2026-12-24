@@ -139,6 +139,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
   ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
   ['yayindakiSkularYukle', () => yukleyici.yayindakiSkularYukle(SERI_MODEL_KIMLIKLERI)],
+  ['yayindakiModelAdlariYukle', () => yukleyici.yayindakiModelAdlariYukle(SERI_MODEL_KIMLIKLERI)],
   ['ustAileYukle', () => yukleyici.ustAileYukle('lineo-serisi', 'tr')],
   ['ustAileKimlikleYukle', () => yukleyici.ustAileKimlikleYukle('ua-l')],
   ['ustAileIcerikYukle', () => yukleyici.ustAileIcerikYukle('ua-l')],
@@ -396,7 +397,7 @@ describe('yükleyici sarmalı', () => {
   })
 
   it('her yükleyici React.cache ile sarılıdır (sarmal sayısı = bellekli yükleyici sayısı)', () => {
-    // 29 bellekli yükleyici (`YUKLEYICILER.length`) + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
+    // 30 bellekli yükleyici (`YUKLEYICILER.length`) + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
     // modelOzellikleriYukle sözlüğü bellekli yükleyiciden alan düz işlevdir; yasalMetniYukle ve yasalMetinleriYukle "bugün" varsayılanını
     // sarmalın DIŞINDA çözüp günü argüman olarak bellekli sarmala verir (URN-197), yani her biri tek sarmaldır.
     expect(bellekleyici.depoSayisi()).toBe(YUKLEYICILER.length + 1)

@@ -12,6 +12,7 @@ import {
   ustAileIcerikYukle,
   ustAileKimlikleYukle,
   ustAileSerileriYukle,
+  yayindakiModelAdlariYukle,
   yayindakiSkularYukle,
 } from '@/lib/services/katalog/yukleyici'
 import type { SeriYukleyicileri } from './seri-sayfasi'
@@ -42,4 +43,5 @@ export const SERI_YUKLEYICILERI: SeriYukleyicileri = {
   seriSesKademeleri: (idler, dil) => seriSesKademeleriYukle(idler, dil),
   seriEgriKademeleri: (idler, dil) => seriEgriKademeleriYukle(idler, dil),
   yayindakiSkular: (skular) => yayindakiSkularYukle(skular),
+  yayindakiModelAdlari: (skular) => yayindakiModelAdlariYukle(skular),
 }

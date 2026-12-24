@@ -58,6 +58,7 @@ const VERI: SeriSayfasi = {
     otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/kanal-tipi-fanlar' }],
   },
   olcu: null,
+  olcuAdlari: {},
   kayit: null,
 }
 

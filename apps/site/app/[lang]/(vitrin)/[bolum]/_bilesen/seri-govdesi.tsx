@@ -279,7 +279,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
             <SeriOlcu
               olcu={veri.olcu}
               dil={dil}
-              adlar={Object.fromEntries(veri.modeller.map((x) => [x.sku, x.ad]))}
+              adlar={{ ...veri.olcuAdlari, ...Object.fromEntries(veri.modeller.map((x) => [x.sku, x.ad])) }}
               metin={{
                 ipucu: s['ds.olcu-ipucu'] ?? '',
                 harfSec: s['ds.olcu-harf-sec'] ?? '',
