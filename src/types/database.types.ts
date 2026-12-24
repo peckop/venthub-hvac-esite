@@ -7832,6 +7832,10 @@ export type Database = {
           modul: string
         }[]
       }
+      firma_ayar_bicim_gecerli: {
+        Args: { p_alan: string; p_deger: Json }
+        Returns: boolean
+      }
       fn_admin_get_orders: {
         Args: {
           p_conv?: string
