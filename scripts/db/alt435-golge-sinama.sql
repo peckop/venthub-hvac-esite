@@ -218,10 +218,41 @@ select pg_temp.dene('A1 ACL: anon ekle çağıramaz', 'postgres', null, '{}'::js
   $$select has_function_privilege('anon', 'public.katalog_urun_ekle(uuid,jsonb)', 'execute')::text$$, 'false');
 select pg_temp.dene('A2 ACL: anon güncelle çağıramaz', 'postgres', null, '{}'::jsonb,
   $$select has_function_privilege('anon', 'public.katalog_urun_guncelle(uuid,uuid,jsonb,text)', 'execute')::text$$, 'false');
+select pg_temp.dene('A3b ACL: service_role ikisini çağıramaz (grant yok)', 'postgres', null, '{}'::jsonb,
+  $$select (has_function_privilege('service_role', 'public.katalog_urun_ekle(uuid,jsonb)', 'execute') or has_function_privilege('service_role', 'public.katalog_urun_guncelle(uuid,uuid,jsonb,text)', 'execute'))::text$$, 'false');
 select pg_temp.dene('A3 ACL: authenticated ikisini çağırabilir', 'postgres', null, '{}'::jsonb,
   $$select (has_function_privilege('authenticated', 'public.katalog_urun_ekle(uuid,jsonb)', 'execute') and has_function_privilege('authenticated', 'public.katalog_urun_guncelle(uuid,uuid,jsonb,text)', 'execute'))::text$$, 'true');
 select pg_temp.dene('A4 iki işlev SECURITY DEFINER ve search_path boş', 'postgres', null, '{}'::jsonb,
   $$select string_agg(prosecdef::text || ':' || coalesce(array_to_string(proconfig, ','), ''), '|' order by proname) from pg_proc where proname in ('katalog_urun_ekle', 'katalog_urun_guncelle') and pronamespace = 'public'::regnamespace$$, 'true:search_path=""|true:search_path=""');
+
+
+-- ═══ K5 (security-reviewer) ek ret kolları ═══════════════════════════════════
+\set modA '{"sub":"a1000000-0000-0000-0000-000000000003","role":"authenticated","user_role":"moderator","app_metadata":{"tenant_id":"aaaaaaaa-0000-0000-0000-000000000001"}}'
+\set tokensuz '{"sub":"a1000000-0000-0000-0000-000000000001","role":"authenticated","user_role":"admin","app_metadata":{}}'
+\set SM '\'a1000000-0000-0000-0000-000000000003\''
+insert into auth.users (id) values ('a1000000-0000-0000-0000-000000000003') on conflict do nothing;
+insert into public.user_profiles (id, role, tenant_id) values ('a1000000-0000-0000-0000-000000000003', 'moderator', 'aaaaaaaa-0000-0000-0000-000000000001')
+  on conflict (id) do update set role = excluded.role, tenant_id = excluded.tenant_id;
+select pg_temp.dene('K5a moderator ekleyemez (42501)', 'authenticated', :SM, :'modA'::jsonb,
+  $$select public.katalog_urun_ekle('aaaaaaaa-0000-0000-0000-000000000001', public.zz_m2_satir('M2-MOD', 'Mod'))::text$$, 'ERR:42501');
+select pg_temp.dene('K5b token admin ama profil moderator (bayat jeton): güncelleyemez (42501)', 'authenticated', :SM, ('{"sub":"a1000000-0000-0000-0000-000000000003","role":"authenticated","user_role":"admin","app_metadata":{"tenant_id":"aaaaaaaa-0000-0000-0000-000000000001"}}')::jsonb,
+  $$select public.katalog_urun_guncelle('aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000002', '{"ad_tr":"Bayat"}'::jsonb, public.zz_m2_dm('M2-P'))::text$$, 'ERR:42501');
+select pg_temp.dene('K5c claim tenant_id yok: yazamaz (42501)', 'authenticated', :SA, :'tokensuz'::jsonb,
+  $$select public.katalog_urun_ekle('aaaaaaaa-0000-0000-0000-000000000001', public.zz_m2_satir('M2-TOK', 'Tok'))::text$$, 'ERR:42501');
+select pg_temp.dene('K5d ad_tr null reddedilir (23514)', 'authenticated', :SA, :'adminA'::jsonb,
+  $$select public.katalog_urun_guncelle('aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000002', '{"ad_tr":null}'::jsonb, public.zz_m2_dm('M2-P'))::text$$, 'ERR:23514');
+select pg_temp.dene('K5e durum null reddedilir (23514)', 'authenticated', :SA, :'adminA'::jsonb,
+  $$select public.katalog_urun_guncelle('aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000002', '{"durum":null}'::jsonb, public.zz_m2_dm('M2-P'))::text$$, 'ERR:23514');
+select pg_temp.dene('K5f unopim satırında sira yazılamaz (42501)', 'authenticated', :SA, :'adminA'::jsonb,
+  $$select public.katalog_urun_guncelle('aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000001', '{"sira":5}'::jsonb, public.zz_m2_dm('M2-U'))::text$$, 'ERR:42501');
+select pg_temp.dene('K5g başka kiracının aile_id'' si ile ekleme reddedilir', 'authenticated', :SA, :'adminA'::jsonb,
+  $$select public.katalog_urun_ekle('aaaaaaaa-0000-0000-0000-000000000001', public.zz_m2_satir('M2-AILE', 'Aile', '{"aile_id":"e3000000-0000-0000-0000-0000000000ee"}'))::text$$, 'ERR:23514');
+select pg_temp.dene('K3a damga ofsetsiz metin reddedilir (22023)', 'authenticated', :SA, :'adminA'::jsonb,
+  $$select public.katalog_urun_guncelle('aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000002', '{"ad_tr":"X"}'::jsonb, '2026-12-24 10:00:00')::text$$, 'ERR:22023');
+select pg_temp.dene('K3b damga now reddedilir (22023)', 'authenticated', :SA, :'adminA'::jsonb,
+  $$select public.katalog_urun_guncelle('aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000002', '{"ad_tr":"X"}'::jsonb, 'now')::text$$, 'ERR:22023');
+select pg_temp.dene('K1a 256 KB üstü gövde kilitten önce reddedilir (54000)', 'authenticated', :SA, :'adminA'::jsonb,
+  $$select public.katalog_urun_guncelle('aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000002', jsonb_build_object('kisa_aciklama_tr', repeat('x', 300000)), public.zz_m2_dm('M2-P'))::text$$, 'ERR:54000');
 
 -- ─── Özet ve temizlik ────────────────────────────────────────────────────────
 select sira, durum, ad, beklenen, gercek from pg_temp.sonuc order by sira;

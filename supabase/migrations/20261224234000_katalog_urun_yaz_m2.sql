@@ -26,7 +26,10 @@
 --
 -- GÜVENLİK: SECURITY DEFINER, set search_path = '', kiracı kapısı katalog_yukle içindeki katalog_yetki_coz (panel: oturumlu yönetici + app_metadata.tenant_id eşit +
 -- user_profiles doğrulaması; jwt_tenant_id kullanılmaz). Bu işlevler yetki kararını KENDİSİ almaz, ama hiçbir okuma/ön denetim yetki çözülmeden yapılmasın diye
--- ilk ifade katalog_yetki_coz'dur. ACL: postgres, authenticated, service_role; anon ve PUBLIC yok (service_role 'panel' çağıramaz, yetki_coz reddeder).
+-- ilk ifade katalog_yetki_coz'dur. ACL: postgres, authenticated; anon, PUBLIC ve service_role yok (service_role 'panel' çağıramaz, katalog_yetki_coz reddeder: grant işlevsiz olurdu).
+-- NOT (K2): katalog_yukle authenticated'a açık kalır; iyimser kilit ve SKU-var denetimi yalnız bu sarmalayıcılardadır. Panel kodu katalog_model için
+-- katalog_yukle'yi DOĞRUDAN çağırmaz (yalnız bu iki RPC); doğrudan çağrı kayıp güncellemeye açıktır (kaynak kuralı ve kiracı kapısı yine tutar).
+-- Boyut: p_satir/p_alanlar 256 KB üstü 54000 (kilitten önce).
 -- GERİ ALMA: scripts/db/geri-alma/20261224234000_katalog_urun_yaz_m2.geri-al.sql (iki drop function; veri değişikliği yok).
 
 create or replace function public.katalog_urun_ekle(p_tenant_id uuid, p_satir jsonb)
@@ -49,6 +52,9 @@ begin
 
   if p_satir is null or jsonb_typeof(p_satir) is distinct from 'object' or p_satir = '{}'::jsonb then
     raise exception 'katalog_urun_ekle: p_satir boş ya da nesne değil' using errcode = '22004';
+  end if;
+  if octet_length(p_satir::text) > 262144 then
+    raise exception 'katalog_urun_ekle: p_satir çok büyük (256 KB tavan)' using errcode = '54000';
   end if;
   if nullif(btrim(coalesce(p_satir ->> 'sku', '')), '') is null then
     raise exception 'katalog_urun_ekle: sku zorunlu' using errcode = '22004';
@@ -93,8 +99,6 @@ declare
   v_beklenen timestamptz;
   v_alanlar jsonb;
   v_teknik jsonb;
-  v_k text;
-  v_v jsonb;
   v_rapor jsonb;
   v_islem text;
   v_upd timestamptz;
@@ -108,11 +112,15 @@ begin
   if p_alanlar is null or jsonb_typeof(p_alanlar) is distinct from 'object' or p_alanlar = '{}'::jsonb then
     raise exception 'katalog_urun_guncelle: p_alanlar boş ya da nesne değil' using errcode = '22004';
   end if;
+  if octet_length(p_alanlar::text) > 262144 then
+    raise exception 'katalog_urun_guncelle: p_alanlar çok büyük (256 KB tavan)' using errcode = '54000';
+  end if;
   if nullif(btrim(coalesce(p_beklenen_guncelleme, '')), '') is null then
     raise exception 'katalog_urun_guncelle: p_beklenen_guncelleme boş' using errcode = '22004';
   end if;
-  if not pg_input_is_valid(p_beklenen_guncelleme, 'timestamptz') then
-    raise exception 'katalog_urun_guncelle: p_beklenen_guncelleme geçerli bir zaman damgası değil' using errcode = '22023';
+  -- Yalnız ofsetli ISO biçimi (RPC'nin döndürdüğü ham metin): 'now'/'today'/'infinity' ve ofsetsiz metin (oturum saat dilimine bağlı) reddedilir.
+  if p_beklenen_guncelleme !~ '^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)$' or not pg_input_is_valid(p_beklenen_guncelleme, 'timestamptz') then
+    raise exception 'katalog_urun_guncelle: p_beklenen_guncelleme ofsetli ISO zaman damgası olmalı' using errcode = '22023';
   end if;
   v_beklenen := p_beklenen_guncelleme::timestamptz;
 
@@ -151,14 +159,9 @@ begin
     if jsonb_typeof(v_alanlar -> 'teknik') is distinct from 'object' then
       raise exception 'katalog_urun_guncelle: teknik bir nesne olmalı' using errcode = '22023';
     end if;
-    v_teknik := coalesce(v_eski.teknik, '{}'::jsonb);
-    for v_k, v_v in select e.key, e.value from jsonb_each(v_alanlar -> 'teknik') e loop
-      if jsonb_typeof(v_v) = 'null' then
-        v_teknik := v_teknik - v_k;
-      else
-        v_teknik := v_teknik || jsonb_build_object(v_k, v_v);
-      end if;
-    end loop;
+    v_teknik := (coalesce(v_eski.teknik, '{}'::jsonb)
+                   - array(select e.key from jsonb_each(v_alanlar -> 'teknik') e where jsonb_typeof(e.value) = 'null'))
+                 || coalesce((select jsonb_object_agg(e.key, e.value) from jsonb_each(v_alanlar -> 'teknik') e where jsonb_typeof(e.value) <> 'null'), '{}'::jsonb);
     v_alanlar := jsonb_set(v_alanlar, '{teknik}', v_teknik);
   end if;
 
@@ -172,10 +175,10 @@ begin
 end
 $$;
 
-revoke all on function public.katalog_urun_ekle(uuid, jsonb) from public, anon;
-revoke all on function public.katalog_urun_guncelle(uuid, uuid, jsonb, text) from public, anon;
-grant execute on function public.katalog_urun_ekle(uuid, jsonb) to authenticated, service_role;
-grant execute on function public.katalog_urun_guncelle(uuid, uuid, jsonb, text) to authenticated, service_role;
+revoke all on function public.katalog_urun_ekle(uuid, jsonb) from public, anon, service_role;
+revoke all on function public.katalog_urun_guncelle(uuid, uuid, jsonb, text) from public, anon, service_role;
+grant execute on function public.katalog_urun_ekle(uuid, jsonb) to authenticated;
+grant execute on function public.katalog_urun_guncelle(uuid, uuid, jsonb, text) to authenticated;
 
 comment on function public.katalog_urun_guncelle(uuid, uuid, jsonb, text) is
   'ALT-435 M2: panel ürün güncelleme. Gönderilmeyen alan değişmez; teknik anahtar bazında birleşir (açık null siler); ekstra, hiz_profili, hiz_profili_kaynak, isi_egrisi, isi_egrisi_kaynak BÜTÜN değişir: bu alanlar ya hiç gönderilmez ya da okunan tam değerle gönderilir, eksik gövde eski elemanları sessizce siler. İyimser kilit: p_beklenen_guncelleme = okunan updated_at ham metni (VH409).';
