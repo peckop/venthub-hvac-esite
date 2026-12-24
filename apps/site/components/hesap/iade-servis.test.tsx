@@ -357,7 +357,7 @@ describe('IadeServis · iade formu (IS-16, IS-17, IS-19, IM-4..IM-6)', () => {
   })
 
   it('başarı: eylem YALNIZ sipariş, kalem, miktar, neden (+ açıklama) ile çağrılır (durum, tutar, yönetici notu, kullanıcı YOK); form kapanır, "İade talebiniz alındı: {no}", yeni kayıt seçili, liste yenilenir', async () => {
-    const eylem = vi.fn(async (_g: IadeEylemGirdisi): Promise<IadeEylemSonucu> => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
+    const eylem = vi.fn<(g: IadeEylemGirdisi) => Promise<IadeEylemSonucu>>(async () => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
     const panel = ac({ iadeler: IADELER, iadeEylemi: eylem })
     fireEvent.click(within(screen.getByRole('tablist')).getByRole('tab', { name: T('isv.s-garanti') }))
     doldur(panel, '2')
@@ -374,7 +374,7 @@ describe('IadeServis · iade formu (IS-16, IS-17, IS-19, IM-4..IM-6)', () => {
   })
 
   it('açıklama boşsa yükte description YOK', async () => {
-    const eylem = vi.fn(async (_g: IadeEylemGirdisi): Promise<IadeEylemSonucu> => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
+    const eylem = vi.fn<(g: IadeEylemGirdisi) => Promise<IadeEylemSonucu>>(async () => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
     const panel = ac({ iadeEylemi: eylem })
     doldur(panel, '1')
     fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))
@@ -438,7 +438,7 @@ describe('IadeServis · iade formu (IS-16, IS-17, IS-19, IM-4..IM-6)', () => {
     fireEvent.change(panel.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } })
 
   it('fotoğraf seçilince yanında "Fotoğraf gönderimi henüz açık değil" yazar; seçilmediyse yazmaz; başarı iletisi fotoğrafın gönderilmediğini söyler', async () => {
-    const eylem = vi.fn(async (_g: IadeEylemGirdisi): Promise<IadeEylemSonucu> => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
+    const eylem = vi.fn<(g: IadeEylemGirdisi) => Promise<IadeEylemSonucu>>(async () => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
     const panel = ac({ iadeEylemi: eylem })
     expect(panel.querySelector('[data-foto-kapali]')).toBeNull()
     foto(panel)
@@ -457,7 +457,7 @@ describe('IadeServis · iade formu (IS-16, IS-17, IS-19, IM-4..IM-6)', () => {
   })
 
   it('açıklama 1000 karakteri aşarsa tek satır hata ("Bu alan çok uzun.") ve eylem ÇAĞRILMAZ; tam 1000 kabul edilir', async () => {
-    const eylem = vi.fn(async (_g: IadeEylemGirdisi): Promise<IadeEylemSonucu> => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
+    const eylem = vi.fn<(g: IadeEylemGirdisi) => Promise<IadeEylemSonucu>>(async () => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
     const panel = ac({ iadeEylemi: eylem })
     doldur(panel, '1')
     fireEvent.change(within(panel).getByRole('textbox', { name: new RegExp(T('isv.f-aciklama')) }), { target: { value: 'a'.repeat(1001) } })
@@ -471,7 +471,7 @@ describe('IadeServis · iade formu (IS-16, IS-17, IS-19, IM-4..IM-6)', () => {
   })
 
   it('sunucu "açık talep var" derse: panel AÇIK, mevcut talep numarası gösterilir, sahte başarı yok, liste yenilenir; sonra gönderim yeniden denenebilir', async () => {
-    const eylem = vi.fn(async (_g: IadeEylemGirdisi): Promise<IadeEylemSonucu> => ({ tur: 'acik_talep_var', no: NO('11') }))
+    const eylem = vi.fn<(g: IadeEylemGirdisi) => Promise<IadeEylemSonucu>>(async () => ({ tur: 'acik_talep_var', no: NO('11') }))
     const panel = ac({ iadeEylemi: eylem })
     doldur(panel)
     fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))

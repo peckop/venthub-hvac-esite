@@ -43,8 +43,6 @@ export interface ServisAlanlari {
 export const BOS_IADE: IadeAlanlari = { siparis: null, urun: null, miktar: '', neden: null, aciklama: '', dosyalar: [] }
 export const BOS_SERVIS: ServisAlanlari = { cihaz: null, cihazAdi: '', seri: '', sorun: '', adres: null, adresMetni: '', zaman: null, aciklama: '', dosyalar: [] }
 
-const dolu = (d: string): boolean => d.trim() !== ''
-
 /** Sipariş seçeneğinin yazısı: "no · tarih" (numara yoksa yalnız tarih). */
 export function siparisYazisi(s: IadeSiparisi, dil: Dil): string {
   return [s.no ?? '', siparisTarihi(s.tarih, dil)].filter((p) => p !== '').join(' · ')
