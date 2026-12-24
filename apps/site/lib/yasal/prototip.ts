@@ -5,6 +5,11 @@
  * çizilir (şirket henüz kurulmadı; değer uydurulmaz).
  */
 
+import { SATICI_EPOSTA } from '@/lib/iletisim/veri'
+
+// OPS-905, OPS-906 onayı 24 Aralık: iade sayfasındaki iki cümle (PROTOTIP_IADE) onaylı metindir; prototipteki `yasal-icerik.json` aynı cümlelere
+// çekilir (Tasarım). `‹sellerEmail›` değeri tek sabitten (`SATICI_EPOSTA`) gelir; öteki şirket alanları boş kalır.
+
 /** Paragraf, madde listesi ya da küçük puntolu paragraf. */
 export type PrototipBlok = string | readonly string[] | { readonly s: string }
 
@@ -15,7 +20,8 @@ export interface PrototipBolum {
 
 export const PROTOTIP_DEGERLERI: Readonly<Record<string, string>> = {
   "lastUpdated": "2026-08-15",
-  "websiteUrl": "venthub.com.tr"
+  "websiteUrl": "venthub.com.tr",
+  "sellerEmail": SATICI_EPOSTA
 }
 
 /** `[Türkçe, İngilizce]` alan etiketleri. */
@@ -153,16 +159,16 @@ export const PROTOTIP_IADE: { readonly tr: readonly PrototipBolum[]; readonly en
   "tr": [
     {
       "b": [
-        "14 gün içinde cayma hakkınızı kullanabilirsiniz. Ürün kullanılmamış, faturası ve tüm aksesuarlarıyla birlikte yeniden satılabilir durumda olmalıdır.",
-        "İade talebi için lütfen sipariş numaranızla birlikte destek ekibimize ulaşın. Onay sonrası kargo talimatları paylaşılacaktır."
+        "Ürünü teslim aldığınız tarihten itibaren 14 gün içinde cayma hakkınızı kullanabilirsiniz. Ürünü tüm aksesuarlarıyla birlikte iade ediniz; niteliğine, teknik özelliklerine ve kullanma talimatına uygun kullandıysanız, bundan doğan değişiklik ve bozulmalardan sorumlu olmazsınız.",
+        "Cayma bildiriminizi sipariş numaranızla birlikte ‹sellerEmail› adresine e-postayla ya da örnek cayma formuyla gönderin; hakkınızı kullanmak için onay beklemeniz gerekmez. Kargo talimatları bildiriminizin ardından paylaşılacaktır."
       ]
     }
   ],
   "en": [
     {
       "b": [
-        "You may use your right of withdrawal within 14 days. The product must be unused and resalable with invoice and all accessories included.",
-        "Please contact our support team with your order number for a return request. After approval, shipping instructions will be provided."
+        "You may use your right of withdrawal within 14 days of receiving the product. Please return the product with all its accessories; if you have used it in line with its nature, technical characteristics and instructions for use, you are not liable for changes or deterioration resulting from that use.",
+        "Please send your withdrawal notice with your order number by e-mail to ‹sellerEmail›, or using the sample withdrawal form; you do not need to wait for approval to exercise your right. Shipping instructions will be provided after your notice."
       ]
     }
   ]
