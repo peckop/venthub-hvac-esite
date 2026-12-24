@@ -1,0 +1,2213 @@
+{
+ "paket": "ktl296-kademe-bos",
+ "kart": "KTL-296",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Venthub New prototip assets/veri/icerik/<seri>.json (Design İçerik kademe verisi: D dizileri). UnoPIM'de kademe düzeyi veri yoktur. Yalnız BOŞ hücre; ses_lp_dba pakette YOK (ölçüm mesafesi belirsiz). Kaynak PDF OKUNMADI.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\_dizin.json",
+   "sha256": "1968770f96d7076e8feeb26ae11a7c5ea33044dfbf08be119ac9dc19cf514823"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\avens-bvu-ls.json",
+   "sha256": "64439a3ead4520db1c259da596307476cae9d453f38cfbfef49620d4e1baa817"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\avens-enkelfan-ec-plug.json",
+   "sha256": "6d2432edcfd890f2f988891d613c15b21ee5e07e0cc2f9b28b9702d2df662093"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\avens-isi-geri-kazanim.json",
+   "sha256": "d404b4f6e47424ba789886a7d9aac647910b3b1ea42f9c957160464d1c7e4308"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\avens-nimax.json",
+   "sha256": "6a4e3dad5119a5f242b0b1963cd5108f9ce6810215103870691c8860e0c53d1f"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\avens-nimus.json",
+   "sha256": "66480bbef45ddbd9210374d485c93320fc0a5d9ee1c9aab58fb6f8881ec9495c"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\avens-plug-fanlar.json",
+   "sha256": "e2d6470572d1108b3d6d946c92e9deeaf1beff28d57b2e906bf6c9a312c8f335"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\avens-siginak-havalandirma-uniteleri.json",
+   "sha256": "ef70698f271b7bb9998d2d15b17c0c6604918ba5f0e65df6eb5b64c2140e3cb3"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\danfoss-fc101.json",
+   "sha256": "c6d4ed3dc5c34cb008a5e3a26f7e37850940780bb429d2694bd1d466361fdfbc"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\danfoss-fc102.json",
+   "sha256": "70e7c439bcd2c3109c3f5c57d4a5a14b8164b4e725b1717ebb74349ae8f85200"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\danfoss-fc51.json",
+   "sha256": "7ac52c7e379e76abb36e56f8d57aa26353e6134936dfc153a8117ad73e3ea2f0"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\jet-serisi.json",
+   "sha256": "14e6eec8768e998f5040ed809e9c3c8efe5c30234bd395263236278d52842c05"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\nicotra-gebhardt-adh.json",
+   "sha256": "6acefef703f7f4a0144aebc77431949b69721a7ca42ad0a9a516cb46d27e4196"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\nicotra-gebhardt-at.json",
+   "sha256": "03e23a4f80a678f7dc06c100a80e7a3e127855e58a643bfa761579fd4a6958c1"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\nicotra-gebhardt-dd.json",
+   "sha256": "2b6ae03a84e7bbebb5541e54aa3da7c1e9422a2b77e5dbb57763cfb9df628a67"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\nicotra-gebhardt-rdh.json",
+   "sha256": "6db94c2afa55559f7e11413136c017fafb43c2fefcdc15ef9add1fec6b1c817a"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\seat-serisi.json",
+   "sha256": "267f7a0181f176a42e46b4b576c335a504d117864cbb645805eb978e53b87975"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\storm-serisi.json",
+   "sha256": "df9d5bb0c8dbb8700ec400d694274ccf309277b0511c00eb44d25e5a36cd34fd"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-ariett.json",
+   "sha256": "68e04990fd92febab7551c7be500f4ed2dab02b519838157660435604269bbbc"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-c-atex.json",
+   "sha256": "90516884dcaf29c12d85023bc5465a4f65daa3d34f817b589682419b05e1bc92"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-ca-es.json",
+   "sha256": "849a8effa11d8abee8a85f3d084f96dc85adff21fc67c791bde3bfc700a1d9a8"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-ca-in-line-quiet-es.json",
+   "sha256": "271859ec7509add98a021b0d263d5330ea6d72de019b33945bc783ef21aa8127"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-ca-in-line-quiet.json",
+   "sha256": "b2f45d4289ecf39b5fc6182eca3a256dd2c5b3a41c6454b9cd2347d7c3251187"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-ca-in-line.json",
+   "sha256": "0bbae8cf2544f98f1b5fc520513b8ac16b00c7c67eca85a67f1a93a50223fdd9"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-ca-md-e-rf.json",
+   "sha256": "7f44265227d5d9a99a4112e96ad6f09578eb8605beb21447550916469123e25a"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-ca-md-e-w.json",
+   "sha256": "cd6c2aab99c91ac9c087c7f8c491630b6827f69cd25841574b9b180f1227a845"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-ca-v0.json",
+   "sha256": "fba886a4748dbc039842b3739799d5a25ec1f4e4d4200a4774a58d6331da0bac"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-deumido-range.json",
+   "sha256": "8b2a2027d4216d6b84dbfd9e73f448bb56b6ac7dec23a6d467170608ec705dad"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-e-atex.json",
+   "sha256": "4fb89dca2c6fcfb5a29648e6bd99d0b54b7376d95d222b901c1dadd0f681b908"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-h-ad-elektrikli.json",
+   "sha256": "547b1656893cd1c8b5df23bf96bcb3876ec29485fb6a15f6a4c7cf91ae16f7fe"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-hava-perdesi.json",
+   "sha256": "8c5b699f41a37af0a0406e5707cf315e6d2c1bbf6e61f01a30188d97fcb37740"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-heatmaster-f400.json",
+   "sha256": "a1ffd29075cdea10ad452ac4758de411675d2e8549095eefc105d7130e789121"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-hri-dh.json",
+   "sha256": "547504cc970aff0b16c544bd6656d35a77fcaa8f8ebb2391c6567abae75769ae"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-hri-flat.json",
+   "sha256": "2d19f6757b3dd931ffcbb7a3298819d503a31bed8c0bb83c71db2e5e8e5fce88"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-isi-geri-kazanim.json",
+   "sha256": "fbad233aac41ac9918c9f4acc66df5fa49751c3158fc6269d91926ded9d706e6"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-jet-a-f400.json",
+   "sha256": "4eb94df1a1b02e394c5f9a7a5b58f27d1dcdc5a36ecc853f5e89d4878931760d"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-jet-a.json",
+   "sha256": "39677c73d669ecde04b55d5ecd818bd2d7b802312bf8fd39604713ae700221e7"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-jet-r-f400.json",
+   "sha256": "222ff46dd78dad2f1511df82c6f4a0198baf83e1ab9ad47ca10ff3ef62d11ea0"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-jet-r.json",
+   "sha256": "43313fe044769c2aa99f2ab09b22f8c0b5a714b38963687c68f3f49ca7be39d5"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-k-range.json",
+   "sha256": "706f7948b72b3f78157e55c795d18bb102cfa64a4729759e28b2c1ef901662d8"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-lineo-es.json",
+   "sha256": "f221aee822bbb9c4a472e7a489cb29fe82e08b0b51435a5a8213f4bf37282933"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-lineo-quiet-es.json",
+   "sha256": "ba1155fa77141adfaad4f5da3050610ee5f586cdc8529ad41a179a498450aabd"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-lineo-quiet.json",
+   "sha256": "a47969ee969815928869c4e1bb53cf41f2414a90e1107ba8b276af1a734b1d42"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-lineo.json",
+   "sha256": "6ba38e02e69a1c880ba210b3e5fa6af120c6512318ddff0ab2cf071927b5daba"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-mpc-ed-f400.json",
+   "sha256": "d77ce488f8215110f54bcce620d2dba3c70ac4e3fc3ddf44861cbf6f660c3bfa"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-mpc-ed.json",
+   "sha256": "4914972299fa58039cbdae462b09bbce30f62a421a831440873c1f1d3f64fd69"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-mpc-hp.json",
+   "sha256": "011caa2f7edbba7fcefc1c3031ff8d5d4198b8c70b8f132e173baff8efc279d5"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-notus.json",
+   "sha256": "5ecf4f947ef8776bf863a44ed636e2db39580a7766716fa8640dee38cf9dced1"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-penta.json",
+   "sha256": "a4b7ef29944648a66f0c3ca6dc807e1cb079ac0a45531f54ae9248a4d24d1053"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-phantom.json",
+   "sha256": "57b8af07802db5aaed65c926f231c7983c33cd894930fc8258f90f707573d603"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-platt.json",
+   "sha256": "e6af67366d66fbfd7596d378aea7b8272f5edcc615a113c5d9e2fafa2e32bcc2"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-punto-evo-es.json",
+   "sha256": "91445823076c68f6c9a4ed228c3a63556eba8a5fe393bbd00af5509d9f1faaa4"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-punto-evo-flexo.json",
+   "sha256": "0ad5a02534ee97a51773d5df89f38354f6a9c308a124a300eac0b37e442d6587"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-punto-evo-gold.json",
+   "sha256": "c50f2c9d9b978b9cd94c9b5584c9133f9937c240bec1091e7d7db2205844c290"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-punto-evo.json",
+   "sha256": "55ff7dd74ffb0e5a59d496c9359ed209399882aa637fa6492b4a4929f044e221"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-punto-filo.json",
+   "sha256": "eabf81f79f5026f1aa1c1c6309409480cf20f2706676161585776f6cfefb81d6"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-punto-four.json",
+   "sha256": "5fa0ce902afd628c07279221ce5de4b3a5d2325d419e5695c3498b0c9eb1dcd5"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-punto-ghost.json",
+   "sha256": "8589d25805a519d47e0fb61692053398831f5441637870ea556abf16dabe73b8"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-punto.json",
+   "sha256": "40410fdd0b48160edfb8930a8ac0ec45345758e5c6e78e8d198153a9359b0b90"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-qbk-he-comfort.json",
+   "sha256": "72f4a9ba6be57d23f30b2408841336b733649735f7e72cfa8ae529ea0e1d0ff7"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-qbk-he-sal.json",
+   "sha256": "93dcc13e6f2418f75305937e81beb2ff54fc0b61a3ee13c6bc89e6ebdceb733b"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-radon-range-circular.json",
+   "sha256": "1f8eff4f3b6597b61d4dff872da826ab0df070c61f92db63c84703af2edaa775"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-radon-range-roof.json",
+   "sha256": "e9cb94d22f3860090135f05086ef4206abf4c34f8a74cf7252a036a51c375485"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-slimroof-es.json",
+   "sha256": "17d314e721df32b1c60208aeda14b43b4be364b5a8a6d282ebf1a7e5e6cd67ef"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-torrette-rf-eu.json",
+   "sha256": "a098fd8b79275734da442c1088c41cbb8d49cf2a6e66af31069f4f2ef15b1e45"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-torrette-tr-e-v.json",
+   "sha256": "81f918d853206e189a2c33248c21a84b7c52bb3cc519649b19e3071a03126765"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-torrette-tr-e.json",
+   "sha256": "967628dcb73f1bf7535312d9b79ac7ce245a2939d8a89bdc9ba49609d387f132"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-torrette-tr-ed-v.json",
+   "sha256": "663412a5ff45cda5bbaf36bee231adf62f743dc2de40d4a61a2c7fcb55c308f1"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-torrette-tr-ed.json",
+   "sha256": "4e3633577cc82eec89beafaa2159d55dce0648d5983a4bed57abcbafb60e4cb9"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vario-i.json",
+   "sha256": "517121530079e24b07a8d676e5c83dfe2a8358855ed61607677972c6ac3ee390"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vario.json",
+   "sha256": "611f7c1f003e1bbfa8647a4b400bf28603bbf0caa3b7bf8fa713df4a975de37f"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vort-commercial-in-line-circular.json",
+   "sha256": "417313b8cd7b70d6862bd70b39f50af35dc877d3a3568e66eaaee3ce967f861d"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vort-industrial-ventilation-roof.json",
+   "sha256": "427bdc138adc07e6354a403cb18a603948b8ea5f417907c675d6621116276a00"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vort-mono.json",
+   "sha256": "4a569f92b0cf857e58da2d34b9d5c18ae7425a91aca5ced2bce9b029ee10bb22"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vort-nordik-hvls.json",
+   "sha256": "6289954fdbcbb3c5ca37fa265ec89643142340db0f0c901386b55bd1b07a675d"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vort-press.json",
+   "sha256": "f64fa92e08724f8448ec6fe8362d020492171986547c5e9d12800360c0936582"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vort-qbk-sal-kc-evo.json",
+   "sha256": "14ed7197394e91c954b3893ce9a8ccd37cd896da4b10c22688310d5b1502e7e9"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vort-quadro-evo.json",
+   "sha256": "008d74904068aec590a1d1f00ab07c7bedffdc67bc111fd834639f25640e61aa"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vort-quadro-i.json",
+   "sha256": "b80ac68794328799b63bb3f648d93afd1fafc8fac85749cf30b00ec615d47198"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vort-quadro.json",
+   "sha256": "674171eee54c5ee12f54ad4b48c269d3599bacab84c8338048df0cc40fbb3414"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticel-a-e-es.json",
+   "sha256": "a7e9053638f8321f8081b8ee46295f031483547f29a7ee206480b784c3094d93"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticel-a-e.json",
+   "sha256": "f3629edb51500cb41b6c2d48360c294a238e9ad3a7515ad1630d48c846d44510"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticel-e.json",
+   "sha256": "43966db9d2e2b52a00d73df5005be901abdf1ffaf46eba6effe66a15b6d694da"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticel-ehp-es.json",
+   "sha256": "b2b1d3063ce1749bfc8793ab3d290bcf824e6149aa2d6ab5299c1c9e49a26922"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticel-ehp.json",
+   "sha256": "fb93ed0eeac5d0fac34b56a006f8990905899cdf8be9737b60358d6455e79584"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticel-elp.json",
+   "sha256": "d1bff38e4bc4658fea62fdb09f7705f152af416378f3114046e03c3362ed93ab"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticel-mhp.json",
+   "sha256": "0250486232826c5e1292ff7521d8fd1b04dde9b147b7b75dfac6f0d041b41eca"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticel-mp.json",
+   "sha256": "48fc62cd2a6ce985729f431ddac859f8ba80b265714dcb3512f0cb6ae09980cd"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticel-mpc-e.json",
+   "sha256": "0ab3f9de7f13841a434763a914785741423fd7936a4df17cdbd4a4d4224b510b"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticent-c-e.json",
+   "sha256": "362778b04dfab5ca18a439c0127addb4bad3b02de06a198e1ebc6bf51cb4b0f5"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticent-cms-atex.json",
+   "sha256": "33d16375c954f634967f8bd3fe3210f43e798f295a2f08c3e29be0b6a6a85747"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticent-cms.json",
+   "sha256": "75846c02a0f9556a2d3b923068bc70dc40c2ec05058af35852dc5c19d7861605"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticent-crc-a.json",
+   "sha256": "6783ca13d6ac0f1d1168896e14d3e76b8cf126bc54c28638a4d548ef2b4613b2"
+  },
+  {
+   "yol": "C:\\tmp\\prototip-icerik-2026-12-24\\assets\\veri\\icerik\\vortice-vorticent-crc-r.json",
+   "sha256": "1105d235a0305b54a5c1f237d2cf5dd0bebd678768f4612f20d8161d0f57393e"
+  }
+ ],
+ "not": "Yalnız canlıda BOŞ hücreye yazılır; dolu hücre ezilmez (dolu-farklı çıkarsa HİÇBİRİ yazılmaz). Eğriden değer türetilmedi. Satırı olmayan, yalnız eğri satırı olan ve kademe sayısı farklı modeller pakette yok.",
+ "beklenen": {
+  "alanlar": {
+   "guc_w": 57,
+   "akim_a": 29,
+   "devir_dk": 61,
+   "debi_m3h": 40,
+   "basinc_pa": 40
+  },
+  "model": 37
+ },
+ "hucreler": [
+  {
+   "sku": "AVE-30110",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 545.6,
+   "kaynak": "prototip assets/veri/icerik/avens-bvu-ls.json D[\"30110\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 545.6 · canlı guc_w boş"
+  },
+  {
+   "sku": "AVE-30110",
+   "kademe_no": 1,
+   "alan": "akim_a",
+   "deger": 1.9,
+   "kaynak": "prototip assets/veri/icerik/avens-bvu-ls.json D[\"30110\"].A[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[0] = 1.9 · canlı akim_a boş"
+  },
+  {
+   "sku": "AVE-30110",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1370,
+   "kaynak": "prototip assets/veri/icerik/avens-bvu-ls.json D[\"30110\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1370 · canlı devir_dk boş"
+  },
+  {
+   "sku": "AVE-30110",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 2102,
+   "kaynak": "prototip assets/veri/icerik/avens-bvu-ls.json D[\"30110\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 2102 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "AVE-30110",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 531,
+   "kaynak": "prototip assets/veri/icerik/avens-bvu-ls.json D[\"30110\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 531 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "AVE-30111",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 760.4,
+   "kaynak": "prototip assets/veri/icerik/avens-bvu-ls.json D[\"30111\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 760.4 · canlı guc_w boş"
+  },
+  {
+   "sku": "AVE-30111",
+   "kademe_no": 1,
+   "alan": "akim_a",
+   "deger": 3.1,
+   "kaynak": "prototip assets/veri/icerik/avens-bvu-ls.json D[\"30111\"].A[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[0] = 3.1 · canlı akim_a boş"
+  },
+  {
+   "sku": "AVE-30111",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1410,
+   "kaynak": "prototip assets/veri/icerik/avens-bvu-ls.json D[\"30111\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1410 · canlı devir_dk boş"
+  },
+  {
+   "sku": "AVE-30111",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 2546,
+   "kaynak": "prototip assets/veri/icerik/avens-bvu-ls.json D[\"30111\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 2546 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "AVE-30111",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 674,
+   "kaynak": "prototip assets/veri/icerik/avens-bvu-ls.json D[\"30111\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 674 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "NIC-11901",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 147,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11901\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 147 · canlı guc_w boş"
+  },
+  {
+   "sku": "NIC-11901",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1250,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11901\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1250 · canlı devir_dk boş"
+  },
+  {
+   "sku": "NIC-11902",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 420,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11902\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 420 · canlı guc_w boş"
+  },
+  {
+   "sku": "NIC-11902",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1200,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11902\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1200 · canlı devir_dk boş"
+  },
+  {
+   "sku": "NIC-11907",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 550,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11907\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 550 · canlı guc_w boş"
+  },
+  {
+   "sku": "NIC-11907",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1370,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11907\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1370 · canlı devir_dk boş"
+  },
+  {
+   "sku": "NIC-11911",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 300,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11911\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 300 · canlı guc_w boş"
+  },
+  {
+   "sku": "NIC-11911",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1300,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11911\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1300 · canlı devir_dk boş"
+  },
+  {
+   "sku": "NIC-11912",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 373,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11912\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 373 · canlı guc_w boş"
+  },
+  {
+   "sku": "NIC-11912",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1380,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11912\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1380 · canlı devir_dk boş"
+  },
+  {
+   "sku": "NIC-11913",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 300,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11913\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 300 · canlı guc_w boş"
+  },
+  {
+   "sku": "NIC-11913",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1300,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11913\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1300 · canlı devir_dk boş"
+  },
+  {
+   "sku": "NIC-11916",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 373,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11916\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 373 · canlı guc_w boş"
+  },
+  {
+   "sku": "NIC-11916",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1380,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11916\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1380 · canlı devir_dk boş"
+  },
+  {
+   "sku": "NIC-11920",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 1100,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11920\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 1100 · canlı guc_w boş"
+  },
+  {
+   "sku": "NIC-11920",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 940,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11920\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 940 · canlı devir_dk boş"
+  },
+  {
+   "sku": "NIC-11921",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 1500,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11921\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 1500 · canlı guc_w boş"
+  },
+  {
+   "sku": "NIC-11921",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1300,
+   "kaynak": "prototip assets/veri/icerik/nicotra-gebhardt-dd.json D[\"11921\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1300 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-51151000",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 180,
+   "kaynak": "prototip assets/veri/icerik/seat-serisi.json D[\"51151000\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 180 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-51151000",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 930,
+   "kaynak": "prototip assets/veri/icerik/seat-serisi.json D[\"51151000\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 930 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-51201000",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 180,
+   "kaynak": "prototip assets/veri/icerik/seat-serisi.json D[\"51201000\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 180 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-51201000",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 930,
+   "kaynak": "prototip assets/veri/icerik/seat-serisi.json D[\"51201000\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 930 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-51251000",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 180,
+   "kaynak": "prototip assets/veri/icerik/seat-serisi.json D[\"51251000\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 180 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-51251000",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 930,
+   "kaynak": "prototip assets/veri/icerik/seat-serisi.json D[\"51251000\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 930 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-51251003",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 180,
+   "kaynak": "prototip assets/veri/icerik/seat-serisi.json D[\"51251003\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 180 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-51251003",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 930,
+   "kaynak": "prototip assets/veri/icerik/seat-serisi.json D[\"51251003\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 930 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-51350000",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 1500,
+   "kaynak": "prototip assets/veri/icerik/seat-serisi.json D[\"51350000\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 1500 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-51350000",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 730,
+   "kaynak": "prototip assets/veri/icerik/seat-serisi.json D[\"51350000\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 730 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-51350000",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 3770,
+   "kaynak": "prototip assets/veri/icerik/seat-serisi.json D[\"51350000\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 3770 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "SEA-51350000",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 290,
+   "kaynak": "prototip assets/veri/icerik/seat-serisi.json D[\"51350000\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 290 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "SEA-61123000",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 370,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61123000\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 370 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-61123000",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 2870,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61123000\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 2870 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-61123000",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 346,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61123000\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 346 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "SEA-61123000",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 652,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61123000\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 652 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "SEA-61123003",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 370,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61123003\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 370 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-61123003",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 2870,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61123003\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 2870 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-61123003",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 346,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61123003\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 346 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "SEA-61123003",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 652,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61123003\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 652 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "SEA-61123010",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 370,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61123010\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 370 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-61123010",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 2870,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61123010\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 2870 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-61123010",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 346,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61123010\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 346 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "SEA-61123010",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 652,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61123010\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 652 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "SEA-61183000",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 7500,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61183000\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 7500 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-61183000",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 2870,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61183000\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 2870 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-61183000",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 3073,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61183000\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 3073 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "SEA-61183000",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 3227,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61183000\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 3227 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "SEA-61183003",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 7500,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61183003\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 7500 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-61183003",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 2870,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61183003\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 2870 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-61183003",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 3073,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61183003\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 3073 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "SEA-61183003",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 3227,
+   "kaynak": "prototip assets/veri/icerik/storm-serisi.json D[\"61183003\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 3227 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "SEA-71201000",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 180,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71201000\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 180 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-71201000",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 930,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71201000\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 930 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-71201003",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 180,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71201003\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 180 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-71201003",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 930,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71201003\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 930 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-71251000",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 180,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71251000\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 180 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-71251000",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 930,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71251000\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 930 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-71251003",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 180,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71251003\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 180 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-71251003",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 930,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71251003\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 930 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-71301000",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 550,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71301000\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 550 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-71301000",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 930,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71301000\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 930 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-71301000",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 1006,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71301000\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 1006 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "SEA-71301000",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 185,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71301000\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 185 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "SEA-71302000",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 1100,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71302000\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 1100 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-71302000",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1450,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71302000\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1450 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-71302000",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 1570,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71302000\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 1570 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "SEA-71302000",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 450,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71302000\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 450 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "SEA-71302003",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 1100,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71302003\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 1100 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-71302003",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1450,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71302003\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1450 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-71302003",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 1570,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71302003\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 1570 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "SEA-71302003",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 450,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71302003\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 450 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "SEA-71302010",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 1100,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71302010\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 1100 · canlı guc_w boş"
+  },
+  {
+   "sku": "SEA-71302010",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1450,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71302010\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1450 · canlı devir_dk boş"
+  },
+  {
+   "sku": "SEA-71302010",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 1570,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71302010\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 1570 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "SEA-71302010",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 450,
+   "kaynak": "prototip assets/veri/icerik/jet-serisi.json D[\"71302010\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 450 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 24,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 24 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 1,
+   "alan": "akim_a",
+   "deger": 0.22,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].A[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[0] = 0.22 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1650,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1650 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 425,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 425 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 177,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 177 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 2,
+   "alan": "guc_w",
+   "deger": 65,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].W[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[1] = 65 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 2,
+   "alan": "akim_a",
+   "deger": 0.55,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].A[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[1] = 0.55 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 2,
+   "alan": "devir_dk",
+   "deger": 2405,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].n[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[1] = 2405 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 2,
+   "alan": "debi_m3h",
+   "deger": 630,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].q[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[1] = 630 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 2,
+   "alan": "basinc_pa",
+   "deger": 392,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].p[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[1] = 392 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 3,
+   "alan": "guc_w",
+   "deger": 140,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].W[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[2] = 140 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 3,
+   "alan": "akim_a",
+   "deger": 1,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].A[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[2] = 1 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 3,
+   "alan": "devir_dk",
+   "deger": 3080,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].n[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[2] = 3080 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 3,
+   "alan": "debi_m3h",
+   "deger": 800,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].q[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[2] = 800 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 3,
+   "alan": "basinc_pa",
+   "deger": 677,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].p[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[2] = 677 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 4,
+   "alan": "guc_w",
+   "deger": 160,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].W[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[3] = 160 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 4,
+   "alan": "akim_a",
+   "deger": 1.2,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].A[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[3] = 1.2 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 4,
+   "alan": "devir_dk",
+   "deger": 3220,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].n[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[3] = 3220 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 4,
+   "alan": "debi_m3h",
+   "deger": 840,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].q[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[3] = 840 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16258",
+   "kademe_no": 4,
+   "alan": "basinc_pa",
+   "deger": 1010,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16258\"].p[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[3] = 1010 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 24,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 24 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1615,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1615 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 490,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 490 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 186,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 186 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 2,
+   "alan": "guc_w",
+   "deger": 65,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].W[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[1] = 65 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 2,
+   "alan": "akim_a",
+   "deger": 0.55,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].A[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[1] = 0.55 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 2,
+   "alan": "devir_dk",
+   "deger": 2350,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].n[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[1] = 2350 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 2,
+   "alan": "debi_m3h",
+   "deger": 720,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].q[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[1] = 720 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 2,
+   "alan": "basinc_pa",
+   "deger": 392,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].p[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[1] = 392 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 3,
+   "alan": "guc_w",
+   "deger": 140,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].W[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[2] = 140 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 3,
+   "alan": "akim_a",
+   "deger": 1,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].A[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[2] = 1 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 3,
+   "alan": "devir_dk",
+   "deger": 3070,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].n[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[2] = 3070 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 3,
+   "alan": "debi_m3h",
+   "deger": 945,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].q[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[2] = 945 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 3,
+   "alan": "basinc_pa",
+   "deger": 696,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].p[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[2] = 696 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 4,
+   "alan": "guc_w",
+   "deger": 160,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].W[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[3] = 160 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 4,
+   "alan": "akim_a",
+   "deger": 1.2,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].A[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[3] = 1.2 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 4,
+   "alan": "devir_dk",
+   "deger": 3250,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].n[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[3] = 3250 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 4,
+   "alan": "debi_m3h",
+   "deger": 985,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].q[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[3] = 985 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16259",
+   "kademe_no": 4,
+   "alan": "basinc_pa",
+   "deger": 1040,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-roof.json D[\"16259\"].p[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[3] = 1040 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 11,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 11 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 1,
+   "alan": "akim_a",
+   "deger": 0.12,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].A[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[0] = 0.12 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1670,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1670 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 150,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 150 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 108,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 108 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 2,
+   "alan": "guc_w",
+   "deger": 33,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].W[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[1] = 33 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 2,
+   "alan": "akim_a",
+   "deger": 0.3,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].A[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[1] = 0.3 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 2,
+   "alan": "devir_dk",
+   "deger": 2450,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].n[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[1] = 2450 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 2,
+   "alan": "debi_m3h",
+   "deger": 250,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].q[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[1] = 250 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 2,
+   "alan": "basinc_pa",
+   "deger": 285,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].p[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[1] = 285 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 3,
+   "alan": "guc_w",
+   "deger": 85,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].W[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[2] = 85 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 3,
+   "alan": "akim_a",
+   "deger": 0.7,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].A[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[2] = 0.7 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 3,
+   "alan": "devir_dk",
+   "deger": 3190,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].n[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[2] = 3190 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 3,
+   "alan": "debi_m3h",
+   "deger": 330,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].q[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[2] = 330 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 3,
+   "alan": "basinc_pa",
+   "deger": 559,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].p[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[2] = 559 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 4,
+   "alan": "guc_w",
+   "deger": 90,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].W[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[3] = 90 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 4,
+   "alan": "akim_a",
+   "deger": 0.75,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].A[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[3] = 0.75 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 4,
+   "alan": "devir_dk",
+   "deger": 3335,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].n[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[3] = 3335 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 4,
+   "alan": "debi_m3h",
+   "deger": 350,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].q[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[3] = 350 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16277",
+   "kademe_no": 4,
+   "alan": "basinc_pa",
+   "deger": 589,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16277\"].p[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[3] = 589 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 15,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 15 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 1,
+   "alan": "akim_a",
+   "deger": 0.15,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].A[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[0] = 0.15 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1750,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1750 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 215,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 215 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 98,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 98 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 2,
+   "alan": "guc_w",
+   "deger": 35,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].W[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[1] = 35 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 2,
+   "alan": "akim_a",
+   "deger": 0.35,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].A[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[1] = 0.35 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 2,
+   "alan": "devir_dk",
+   "deger": 2480,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].n[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[1] = 2480 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 2,
+   "alan": "debi_m3h",
+   "deger": 340,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].q[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[1] = 340 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 2,
+   "alan": "basinc_pa",
+   "deger": 274,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].p[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[1] = 274 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 3,
+   "alan": "guc_w",
+   "deger": 85,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].W[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[2] = 85 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 3,
+   "alan": "akim_a",
+   "deger": 0.7,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].A[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[2] = 0.7 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 3,
+   "alan": "devir_dk",
+   "deger": 3210,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].n[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[2] = 3210 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 3,
+   "alan": "debi_m3h",
+   "deger": 490,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].q[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[2] = 490 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 3,
+   "alan": "basinc_pa",
+   "deger": 539,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].p[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[2] = 539 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 4,
+   "alan": "guc_w",
+   "deger": 90,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].W[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[3] = 90 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 4,
+   "alan": "akim_a",
+   "deger": 0.75,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].A[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[3] = 0.75 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 4,
+   "alan": "devir_dk",
+   "deger": 3280,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].n[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[3] = 3280 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 4,
+   "alan": "debi_m3h",
+   "deger": 500,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].q[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[3] = 500 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16278",
+   "kademe_no": 4,
+   "alan": "basinc_pa",
+   "deger": 564,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16278\"].p[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[3] = 564 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 21,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 21 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 1,
+   "alan": "akim_a",
+   "deger": 0.18,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].A[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[0] = 0.18 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1620,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1620 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 455,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 455 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 167,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 167 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 2,
+   "alan": "guc_w",
+   "deger": 55,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].W[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[1] = 55 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 2,
+   "alan": "akim_a",
+   "deger": 0.45,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].A[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[1] = 0.45 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 2,
+   "alan": "devir_dk",
+   "deger": 2340,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].n[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[1] = 2340 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 2,
+   "alan": "debi_m3h",
+   "deger": 600,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].q[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[1] = 600 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 2,
+   "alan": "basinc_pa",
+   "deger": 353,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].p[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[1] = 353 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 3,
+   "alan": "guc_w",
+   "deger": 120,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].W[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[2] = 120 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 3,
+   "alan": "akim_a",
+   "deger": 0.95,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].A[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[2] = 0.95 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 3,
+   "alan": "devir_dk",
+   "deger": 3060,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].n[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[2] = 3060 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 3,
+   "alan": "debi_m3h",
+   "deger": 855,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].q[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[2] = 855 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 3,
+   "alan": "basinc_pa",
+   "deger": 618,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].p[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[2] = 618 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 4,
+   "alan": "guc_w",
+   "deger": 160,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].W[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[3] = 160 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 4,
+   "alan": "akim_a",
+   "deger": 1.25,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].A[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[3] = 1.25 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 4,
+   "alan": "devir_dk",
+   "deger": 3365,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].n[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[3] = 3365 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 4,
+   "alan": "debi_m3h",
+   "deger": 940,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].q[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[3] = 940 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16279",
+   "kademe_no": 4,
+   "alan": "basinc_pa",
+   "deger": 902,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16279\"].p[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[3] = 902 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 21,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 21 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 1,
+   "alan": "akim_a",
+   "deger": 0.18,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].A[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[0] = 0.18 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1560,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1560 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 500,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 500 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 167,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 167 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 2,
+   "alan": "guc_w",
+   "deger": 55,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].W[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[1] = 55 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 2,
+   "alan": "akim_a",
+   "deger": 0.45,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].A[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[1] = 0.45 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 2,
+   "alan": "devir_dk",
+   "deger": 2265,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].n[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[1] = 2265 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 2,
+   "alan": "debi_m3h",
+   "deger": 740,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].q[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[1] = 740 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 2,
+   "alan": "basinc_pa",
+   "deger": 343,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].p[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[1] = 343 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 3,
+   "alan": "guc_w",
+   "deger": 120,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].W[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[2] = 120 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 3,
+   "alan": "akim_a",
+   "deger": 0.95,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].A[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[2] = 0.95 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 3,
+   "alan": "devir_dk",
+   "deger": 2980,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].n[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[2] = 2980 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 3,
+   "alan": "debi_m3h",
+   "deger": 975,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].q[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[2] = 975 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 3,
+   "alan": "basinc_pa",
+   "deger": 608,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].p[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[2] = 608 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 4,
+   "alan": "guc_w",
+   "deger": 160,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].W[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[3] = 160 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 4,
+   "alan": "akim_a",
+   "deger": 1.25,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].A[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[3] = 1.25 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 4,
+   "alan": "devir_dk",
+   "deger": 3280,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].n[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[3] = 3280 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 4,
+   "alan": "debi_m3h",
+   "deger": 1080,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].q[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[3] = 1080 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16280",
+   "kademe_no": 4,
+   "alan": "basinc_pa",
+   "deger": 922,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16280\"].p[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[3] = 922 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 1,
+   "alan": "guc_w",
+   "deger": 24,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].W[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[0] = 24 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 1,
+   "alan": "akim_a",
+   "deger": 0.2,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].A[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[0] = 0.2 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 1660,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 1660 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 1,
+   "alan": "debi_m3h",
+   "deger": 590,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].q[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[0] = 590 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 1,
+   "alan": "basinc_pa",
+   "deger": 186,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].p[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[0] = 186 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 2,
+   "alan": "guc_w",
+   "deger": 60,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].W[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[1] = 60 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 2,
+   "alan": "akim_a",
+   "deger": 0.5,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].A[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[1] = 0.5 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 2,
+   "alan": "devir_dk",
+   "deger": 2430,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].n[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[1] = 2430 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 2,
+   "alan": "debi_m3h",
+   "deger": 885,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].q[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[1] = 885 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 2,
+   "alan": "basinc_pa",
+   "deger": 422,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].p[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[1] = 422 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 3,
+   "alan": "guc_w",
+   "deger": 130,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].W[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[2] = 130 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 3,
+   "alan": "akim_a",
+   "deger": 1,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].A[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[2] = 1 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 3,
+   "alan": "devir_dk",
+   "deger": 3150,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].n[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[2] = 3150 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 3,
+   "alan": "debi_m3h",
+   "deger": 1135,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].q[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[2] = 1135 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 3,
+   "alan": "basinc_pa",
+   "deger": 716,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].p[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[2] = 716 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 4,
+   "alan": "guc_w",
+   "deger": 165,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].W[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip W[3] = 165 · canlı guc_w boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 4,
+   "alan": "akim_a",
+   "deger": 1.3,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].A[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip A[3] = 1.3 · canlı akim_a boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 4,
+   "alan": "devir_dk",
+   "deger": 3380,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].n[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[3] = 3380 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 4,
+   "alan": "debi_m3h",
+   "deger": 1210,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].q[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip q[3] = 1210 · canlı debi_m3h boş"
+  },
+  {
+   "sku": "VRT-16281",
+   "kademe_no": 4,
+   "alan": "basinc_pa",
+   "deger": 1030,
+   "kaynak": "prototip assets/veri/icerik/vortice-radon-range-circular.json D[\"16281\"].p[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip p[3] = 1030 · canlı basinc_pa boş"
+  },
+  {
+   "sku": "VRT-17168",
+   "kademe_no": 1,
+   "alan": "devir_dk",
+   "deger": 2270,
+   "kaynak": "prototip assets/veri/icerik/vortice-lineo-es.json D[\"17168\"].n[0] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[0] = 2270 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-17168",
+   "kademe_no": 2,
+   "alan": "devir_dk",
+   "deger": 1695,
+   "kaynak": "prototip assets/veri/icerik/vortice-lineo-es.json D[\"17168\"].n[1] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[1] = 1695 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-17168",
+   "kademe_no": 3,
+   "alan": "devir_dk",
+   "deger": 1370,
+   "kaynak": "prototip assets/veri/icerik/vortice-lineo-es.json D[\"17168\"].n[2] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[2] = 1370 · canlı devir_dk boş"
+  },
+  {
+   "sku": "VRT-17168",
+   "kademe_no": 4,
+   "alan": "devir_dk",
+   "deger": 2680,
+   "kaynak": "prototip assets/veri/icerik/vortice-lineo-es.json D[\"17168\"].n[3] (Design İçerik kademe verisi; kaynak PDF okunmadı)",
+   "alinti": "prototip n[3] = 2680 · canlı devir_dk boş"
+  }
+ ]
+}
