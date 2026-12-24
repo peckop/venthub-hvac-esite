@@ -1,6 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import { depoHucresi, tarayiciDepolamasi, type Depolama } from '@/lib/teklif/tarayici-deposu'
 import type { UrunKartiVerisi } from './anasayfa'
+import { KART_SUTUN_KODLARI, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
 
 /**
  * "Son baktıklarınız" kaydı (URN-262 AN-38/39/81). Prototip: `localStorage['vh-son-gez']` (ana sayfa, kabuk araması ve menü AYNI kaydı okur).
@@ -30,6 +31,30 @@ export interface SonGezilenUrun {
   /** Kartın tek görseli; seri görseliyse `seriGorseli`. */
   gorsel?: string
   seriGorseli?: boolean
+  /**
+   * Kartın seri adı satırı ve en çok üç özellik satırı (prototip kartı: "VORT In-Line Yuvarlak" + Debi/Basınç/Ses; ana sayfa "Son gezilenler" kartı 462 px,
+   * bunlar olmadan 387 px'ti, URN-331 Tasarım Grup 1). Metinler tek dillidir (sayfanın dilinde yazılır), bu yüzden dil anahtarlıdır: yazılan dilin kaydı
+   * gelir, öbür dilin eski kaydı korunur; o dilde kayıt yoksa kart bu satırlar OLMADAN çizilir (başka dilin metni ödünç alınmaz, kural 7).
+   */
+  seri?: Partial<Record<'tr' | 'en', string>>
+  degerler?: Partial<Record<'tr' | 'en', KartDegeri[]>>
+}
+
+const DIL_ANAHTARLARI = ['tr', 'en'] as const
+
+/** Depodaki özellik satırları güvenilmez girdidir: kod tanınan bir sütun, değer boş olmayan metin; en çok üç satır. */
+function degerSatirlari(ham: unknown): KartDegeri[] {
+  if (!Array.isArray(ham)) return []
+  const satirlar: KartDegeri[] = []
+  for (const s of ham as unknown[]) {
+    if (satirlar.length >= 3 || typeof s !== 'object' || s === null) continue
+    const { k, v, birim } = s as Record<string, unknown>
+    if (typeof k !== 'string' || !(KART_SUTUN_KODLARI as readonly string[]).includes(k) || typeof v !== 'string' || v.trim() === '') continue
+    const satir: KartDegeri = { k: k as SutunKodu, v }
+    if (typeof birim === 'string' && birim.trim() !== '') satir.birim = birim
+    satirlar.push(satir)
+  }
+  return satirlar
 }
 
 /** Yalnız site içi yol (`/…`): depodaki metin güvenilmez girdidir, başka siteye ya da şemaya götürmez. */
@@ -63,7 +88,7 @@ export function sonGezilenleriCoz(ham: string | null): SonGezilenUrun[] {
   for (const satir of veri as unknown[]) {
     if (liste.length >= SON_GEZ_EN_COK) break
     if (typeof satir !== 'object' || satir === null) continue
-    const { sku, adlar, adresler, marka, seriSlug, gorsel, seriGorseli } = satir as Record<string, unknown>
+    const { sku, adlar, adresler, marka, seriSlug, gorsel, seriGorseli, seri, degerler } = satir as Record<string, unknown>
     if (typeof sku !== 'string' || sku === '' || gorulen.has(sku)) continue
     const kayit: SonGezilenUrun = { sku, adlar: ikiDil(adlar, metinYaDaNull), adresler: ikiDil(adresler, siteIciYol) }
     const markaMetni = metinYaDaNull(marka)
@@ -73,6 +98,12 @@ export function sonGezilenleriCoz(ham: string | null): SonGezilenUrun[] {
     const gorselYolu = gorselAdresi(gorsel)
     if (gorselYolu !== undefined) kayit.gorsel = gorselYolu
     if (seriGorseli === true && gorselYolu !== undefined) kayit.seriGorseli = true
+    for (const d of DIL_ANAHTARLARI) {
+      const seriAdi = typeof seri === 'object' && seri !== null ? metinYaDaNull((seri as Record<string, unknown>)[d]) : null
+      if (seriAdi !== null) kayit.seri = { ...kayit.seri, [d]: seriAdi }
+      const satirlar = typeof degerler === 'object' && degerler !== null ? degerSatirlari((degerler as Record<string, unknown>)[d]) : []
+      if (satirlar.length > 0) kayit.degerler = { ...kayit.degerler, [d]: satirlar }
+    }
     gorulen.add(sku)
     liste.push(kayit)
   }
@@ -102,6 +133,10 @@ export function sonGezilenKarti(kayit: SonGezilenUrun, dil: Dil): UrunKartiVeris
   if (kayit.marka !== undefined) urun.marka = kayit.marka
   if (kayit.seriSlug !== undefined) urun.seriSlug = kayit.seriSlug
   if (kayit.seriGorseli === true) urun.seriGorseli = true
+  const seriAdi = kayit.seri?.[dil]
+  if (seriAdi !== undefined) urun.seri = seriAdi
+  const satirlar = kayit.degerler?.[dil]
+  if (satirlar !== undefined && satirlar.length > 0) urun.degerler = satirlar
   return href === undefined ? { urun } : { urun, href }
 }
 
@@ -114,8 +149,14 @@ export function sonGezilenDeposu(depolama: () => Depolama | null = tarayiciDepol
     al: (): SonGezilenUrun[] => sonGezilenleriCoz(hucre.oku()),
     /** Ürüne bakıldı: kayıt başa alınır (varsa eski yeri silinir), en çok `SON_GEZ_EN_COK` kalır. */
     ekle(urun: SonGezilenUrun): void {
-      const onceki = sonGezilenleriCoz(hucre.oku()).filter((kayit) => kayit.sku !== urun.sku)
-      hucre.yaz(JSON.stringify([urun, ...onceki].slice(0, SON_GEZ_EN_COK)))
+      const eskiler = sonGezilenleriCoz(hucre.oku())
+      const onceki = eskiler.filter((kayit) => kayit.sku !== urun.sku)
+      // Aynı ürünün öbür dilde yazılmış seri adı ve özellik satırları korunur (yeni kayıt yalnız kendi dilini yazar).
+      const eski = eskiler.find((kayit) => kayit.sku === urun.sku)
+      const birlesik: SonGezilenUrun = { ...urun }
+      if (eski?.seri !== undefined || urun.seri !== undefined) birlesik.seri = { ...eski?.seri, ...urun.seri }
+      if (eski?.degerler !== undefined || urun.degerler !== undefined) birlesik.degerler = { ...eski?.degerler, ...urun.degerler }
+      hucre.yaz(JSON.stringify([birlesik, ...onceki].slice(0, SON_GEZ_EN_COK)))
     },
     /** "Temizle": prototip depoyu `'[]'` yapar (anahtar durur, liste boştur). */
     temizle(): void {

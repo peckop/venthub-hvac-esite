@@ -54,12 +54,23 @@ describe('modeldenSonGezilen', () => {
   })
 })
 
+describe('modeldenSonGezilen: kart satırları (URN-331)', () => {
+  it('seri adı ve Debi, Basınç, Ses satırları sayfanın dilinin anahtarına yazılır; ses yoksa Güç üçüncü satır olur; en çok üç satır', () => {
+    const k = modeldenSonGezilen(VERI({ seriAdi: 'VORT In-Line', kapakDegerleri: [{ kod: 'debi', v: '770', birim: 'm³/h' }, { kod: 'basinc', v: '530', birim: 'Pa' }, { kod: 'guc', v: '155', birim: 'W' }, { kod: 'ses', v: '48', birim: 'dB(A)' }] }), 'en')
+    expect(k.seri).toEqual({ en: 'VORT In-Line' })
+    expect(k.degerler?.en?.map((x) => x.k)).toEqual(['debi', 'basinc', 'ses'])
+    const sessiz = modeldenSonGezilen(VERI({ kapakDegerleri: [{ kod: 'debi', v: '1', birim: 'm³/h' }, { kod: 'guc', v: '2', birim: 'W' }] }))
+    expect(sessiz.degerler?.tr?.map((x) => x.k)).toEqual(['debi', 'guc'])
+    expect(sessiz.seri).toBeUndefined()
+  })
+})
+
 describe('ModelSonGez', () => {
   beforeEach(() => window.localStorage.clear())
   afterEach(() => window.localStorage.clear())
 
   it('sayfa açılınca kaydı yazar; ana sayfanın okuduğu biçime çözülür ve kart doğru dilde çizilir', () => {
-    render(<ModelSonGez veri={VERI()} />)
+    render(<ModelSonGez veri={VERI()} dil="tr" />)
     const kayitlar = sonGezilenleriCoz(window.localStorage.getItem(SON_GEZ_ANAHTARI))
     expect(kayitlar).toHaveLength(1)
     expect(kayitlar[0]?.sku).toBe('VRT-17160')
@@ -69,9 +80,9 @@ describe('ModelSonGez', () => {
   it('ikinci ürün başa geçer, aynı ürüne tekrar bakmak çift kayıt yapmaz', () => {
     const a = VERI()
     const b = VERI({ sku: 'VRT-17161', adlar: { tr: 'Lineo 125 Quiet', en: null }, adresler: { tr: '/tr/urunler/vrt-17161', en: null } })
-    render(<ModelSonGez veri={a} />)
-    render(<ModelSonGez veri={b} />)
-    render(<ModelSonGez veri={a} />)
+    render(<ModelSonGez veri={a} dil="tr" />)
+    render(<ModelSonGez veri={b} dil="tr" />)
+    render(<ModelSonGez veri={a} dil="tr" />)
     expect(sonGezilenleriCoz(window.localStorage.getItem(SON_GEZ_ANAHTARI)).map((k) => k.sku)).toEqual(['VRT-17160', 'VRT-17161'])
   })
 
@@ -81,7 +92,7 @@ describe('ModelSonGez', () => {
       throw new Error('kota')
     }
     try {
-      expect(() => render(<ModelSonGez veri={VERI()} />)).not.toThrow()
+      expect(() => render(<ModelSonGez veri={VERI()} dil="tr" />)).not.toThrow()
     } finally {
       Storage.prototype.setItem = asil
     }
