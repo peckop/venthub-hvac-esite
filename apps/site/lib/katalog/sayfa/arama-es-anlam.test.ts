@@ -1,0 +1,85 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest'
+import type { KategoriDugumu } from '@/lib/services/katalog'
+import type { KatalogAile, KatalogMarka, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
+import { aramaYap, esAnlamEslesmeleri, type AramaYukleyicileri } from './arama'
+import esAnlam from './arama-es-anlam.json'
+
+/**
+ * URN-371: eş anlamlı sözlük. Veri dosyası prototipin `assets/veri/arama-es-anlam.json` kopyasıdır; test, dosyadaki
+ * esit/eski/yazim satırlarının İLK dal hedefinin her sorguda Doğrudan git olduğunu ve genis/ihtiyac/marka satırlarının
+ * (sitede tür/grup/marka bölümü yok) Doğrudan git üretmediğini ölçer (prototip katalog.js:167-191).
+ */
+
+const kategori = (o: Partial<KategoriDugumu>): KategoriDugumu =>
+  ({ id: 'k', ust_id: null, kademe: 1, kod: 'kod', baslik: false, slug_tr: null, slug_en: null, ad_tr: 'Ad', ad_en: 'Name', kisa_ad_tr: null, kisa_ad_en: null, ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: [], sira: 0, cocuklar: [], ...o }) as KategoriDugumu
+const aile = (o: Partial<KatalogAile>): KatalogAile =>
+  ({ id: 'a', marka_id: null, kategori_id: 'k', ust_aile_id: null, kod: 'kod', seri_kodu: null, ad_tr: 'Seri', ad_en: 'Series', kisa_ad_tr: null, kisa_ad_en: null, slug_tr: null, slug_en: null, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, sira: 0, ...o }) as KatalogAile
+const model = (o: Partial<KatalogModelOzet>): KatalogModelOzet =>
+  ({ id: 'm', aile_id: 'a', sku: 'SKU-1', model_kodu: null, ad_tr: 'Model', ad_en: 'Model EN', kisa_aciklama_tr: null, kisa_aciklama_en: null, slug_tr: '', slug_en: '', teknik: {}, teklif_modu: true, ...o }) as KatalogModelOzet
+
+type Satir = { s: string[]; tur: string; hedef: string[] }
+const SATIRLAR = (dil: 'tr' | 'en'): Satir[] => esAnlam[dil] as Satir[]
+const dalKodlari = [...new Set(SATIRLAR('tr').concat(SATIRLAR('en')).flatMap((r) => r.hedef).filter((h) => h.startsWith('dal:')).map((h) => h.slice(4)))]
+
+/** Sözlükteki her dal kodu için yayında bir kategori, bir seri ve bir model; "Lineo" üst ailesi iki seriyle. */
+function yukleyiciler(): AramaYukleyicileri {
+  const agac = dalKodlari.map((kod, i) => kategori({ id: `k${i}`, kod, ad_tr: `Tür ${kod}`, ad_en: `Type ${kod}` }))
+  const aileler = dalKodlari.map((kod, i) => aile({ id: `a${i}`, kategori_id: `k${i}`, kod: `a-${kod}`, ad_tr: `Seri ${kod}`, ad_en: `Series ${kod}`, slug_tr: `seri-${kod}`, slug_en: `series-${kod}` }))
+  const lineoA = aile({ id: 'l1', kategori_id: 'k0', ust_aile_id: 'u-lineo', kod: 'lineo-a', ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet', slug_tr: 'lineo-quiet', slug_en: 'lineo-quiet-en' })
+  const lineoB = aile({ id: 'l2', kategori_id: 'k0', ust_aile_id: 'u-lineo', kod: 'lineo-b', ad_tr: 'Lineo Classic', ad_en: 'Lineo Classic', slug_tr: 'lineo-classic', slug_en: 'lineo-classic-en' })
+  const ust: KatalogUstAile = { id: 'u-lineo', marka_id: 'm-v', kod: 'lineo', ad: 'Lineo', slug_tr: 'vortice-lineo-serisi', slug_en: 'vortice-lineo-range', sira: 1 }
+  return {
+    kategoriAgaci: vi.fn(async () => agac),
+    yayindakiSeriler: vi.fn(async () => [...aileler, lineoA, lineoB]),
+    aileModelleri: vi.fn(async (id: string) => [model({ id: `m-${id}`, aile_id: id, sku: `SKU-${id}`, ad_tr: `Model ${id}`, ad_en: `Model ${id}` })]),
+    markalar: vi.fn(async () => [{ id: 'm-v', ad: 'Vortice', slug: 'vortice' } as KatalogMarka]),
+    ustAile: vi.fn(async (id: string) => (id === 'u-lineo' ? ust : null)),
+  } satisfies AramaYukleyicileri
+}
+
+describe('eş anlamlı sözlük (URN-371)', () => {
+  it('eşleşme: sözcük sorguya tam eşit ya da sorgu sözcük + boşlukla başlar; başka yerde geçmesi eşleşme değil', () => {
+    expect(esAnlamEslesmeleri('kanal fani', 'tr').length).toBeGreaterThan(0)
+    expect(esAnlamEslesmeleri('kanal fani 200', 'tr').length).toBeGreaterThan(0)
+    expect(esAnlamEslesmeleri('sessiz kanal fani x', 'tr').length).toBeGreaterThan(0)
+    expect(esAnlamEslesmeleri('kanal', 'tr').filter((r) => r.s.includes('kanal fanı'))).toEqual([])
+    expect(esAnlamEslesmeleri('zzzz', 'tr')).toEqual([])
+  })
+
+  it('esit / eski / yazim satırının ilk dal hedefi Doğrudan git (dosyadaki her sorgu, iki dil)', async () => {
+    const y = yukleyiciler()
+    let denenen = 0
+    for (const dil of ['tr', 'en'] as const) {
+      for (const r of SATIRLAR(dil)) {
+        const [tip, kod] = (r.hedef[0] ?? '').split(':')
+        if (!['esit', 'eski', 'yazim'].includes(r.tur) || tip !== 'dal') continue
+        // Aynı sorguyu başka bir dal satırı da eşleştirebilir; prototip gibi ilk eşleşen satır kazanır.
+        const q = r.s[0] ?? ''
+        const ilk = esAnlamEslesmeleri(q.normalize('NFC').toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en').replace(/ı/gu, 'i').replace(/ş/gu, 's').replace(/ğ/gu, 'g').replace(/ç/gu, 'c').replace(/ö/gu, 'o').replace(/ü/gu, 'u'), dil).find((x) => ['esit', 'eski', 'yazim'].includes(x.tur) && (x.hedef[0] ?? '').startsWith('dal:'))
+        const beklenen = (ilk?.hedef[0] ?? `dal:${kod}`).slice(4)
+        const sonuc = await aramaYap({ q, sayfa: 1, dil }, y)
+        expect(sonuc.dogrudan?.ad, `${dil}: ${q}`).toBe(dil === 'tr' ? `Tür ${beklenen}` : `Type ${beklenen}`)
+        denenen += 1
+      }
+    }
+    expect(denenen).toBeGreaterThanOrEqual(20)
+  })
+
+  it('genis ve ihtiyac satırları Doğrudan git vermez ("aspiratör" üst kavramdır)', async () => {
+    const y = yukleyiciler()
+    expect((await aramaYap({ q: 'aspiratör', sayfa: 1, dil: 'tr' }, y)).dogrudan).toBeNull()
+  })
+
+  it('yazim satırı, hedef üst aileyse (lnieo → Lineo) ailenin serileri seri listesinin başına girer', async () => {
+    const y = yukleyiciler()
+    const sonuc = await aramaYap({ q: 'lnieo', sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.dogrudan).toBeNull()
+    expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Lineo Quiet', 'Lineo Classic'])
+  })
+
+  it('hedef kategorinin yayında serisi yoksa eş anlam Doğrudan git vermez', async () => {
+    const y = { ...yukleyiciler(), yayindakiSeriler: vi.fn(async () => []) }
+    expect((await aramaYap({ q: 'kanal fanı', sayfa: 1, dil: 'tr' }, y)).dogrudan).toBeNull()
+  })
+})
