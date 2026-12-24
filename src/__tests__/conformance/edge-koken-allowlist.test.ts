@@ -151,6 +151,35 @@ describe('INV-KOKEN-ALLOWLIST-1 — Edge CORS allowlist genisligi', () => {
     expect(kaynak).toContain('https://www.venthub.com.tr')
   })
 
+  /** ALT-422: yeni site önizlemesi tam eşleşmeyle izinli; benzer ad ve alt alan adı reddedilir (ayırt edici çift). */
+  describe('yeni site: yeni.venthub.com.tr TAM eslesme (ALT-422)', () => {
+    const YEDEK = 'https://venthub-hvac-esite.vercel.app'
+    const acao = (origin: string): string | null =>
+      getCorsHeaders(new Request('https://x/f', { headers: { Origin: origin } }))['Access-Control-Allow-Origin']
+
+    it('izinli: https://yeni.venthub.com.tr yansitilir, kanonik adlar da durur', () => {
+      expect(acao('https://yeni.venthub.com.tr')).toBe('https://yeni.venthub.com.tr')
+      expect(acao('https://venthub.com.tr')).toBe('https://venthub.com.tr')
+      expect(acao('https://www.venthub.com.tr')).toBe('https://www.venthub.com.tr')
+    })
+    it.each([
+      'https://yeni.venthub.com.tr.evil.example',
+      'https://evilyeni.venthub.com.tr',
+      'https://a.yeni.venthub.com.tr',
+      'http://yeni.venthub.com.tr',
+      'https://yeni.venthub.com.tr:8443',
+      'https://yeni2.venthub.com.tr',
+      'https://eski.venthub.com.tr',
+      'https://yeni.venthub.com',
+    ])('izinsiz/benzer ad reddedilir (yedege duser): %s', (koken) => {
+      expect(acao(koken)).toBe(YEDEK)
+    })
+    it('kaynakta yeni site JOKER degil tam dize olarak yazili', () => {
+      expect(kaynak).toContain("'https://yeni.venthub.com.tr'")
+      expect(kaynak).not.toMatch(/\*\.venthub\.com\.tr|endsWith\(['"]\.?venthub\.com\.tr/)
+    })
+  })
+
   /**
    * ALT-156 (2026-11-05): C5'in localhost kısıtı geri alındı — CI admin-smoke localhost'tan barındırılan
    * edge'i çağırıyor. localhost:<port> her çalışma zamanında yansıtılır; kalıp dışı köken yine reddedilir.
