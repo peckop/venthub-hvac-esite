@@ -6515,7 +6515,7 @@ export type Database = {
           price_at_time: number | null
           price_list_id_snapshot: string | null
           product_brand: string | null
-          product_id: string
+          product_id: string | null
           product_image_url: string | null
           product_name: string
           product_name_snapshot: string
@@ -6541,7 +6541,7 @@ export type Database = {
           price_at_time?: number | null
           price_list_id_snapshot?: string | null
           product_brand?: string | null
-          product_id: string
+          product_id?: string | null
           product_image_url?: string | null
           product_name: string
           product_name_snapshot: string
@@ -6566,7 +6566,7 @@ export type Database = {
           price_at_time?: number | null
           price_list_id_snapshot?: string | null
           product_brand?: string | null
-          product_id?: string
+          product_id?: string | null
           product_image_url?: string | null
           product_name?: string
           product_name_snapshot?: string
@@ -6695,7 +6695,7 @@ export type Database = {
           tracking_number: string | null
           tracking_url: string | null
           updated_at: string
-          user_id: string
+          user_id: string | null
           yasal_onay_kaydi: Json | null
         }
         ComputedFields: never
@@ -6746,7 +6746,7 @@ export type Database = {
           tracking_number?: string | null
           tracking_url?: string | null
           updated_at?: string
-          user_id: string
+          user_id?: string | null
           yasal_onay_kaydi?: Json | null
         }
         Update: {
@@ -6796,7 +6796,7 @@ export type Database = {
           tracking_number?: string | null
           tracking_url?: string | null
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
           yasal_onay_kaydi?: Json | null
         }
         Relationships: [
@@ -8069,8 +8069,10 @@ export type Database = {
           p_status?: string
         }
         Returns: {
+          anonimlestirildi_at: string | null
           billing_address: NonNullable<Json>
           carrier: string | null
+          checkout_form_url: string | null
           conversation_id: string | null
           coupon_code: string | null
           coupon_discount: number | null
@@ -8080,12 +8082,20 @@ export type Database = {
           customer_name: string | null
           customer_phone: string | null
           delivered_at: string | null
+          form_acildi_at: string | null
+          form_kilidi_at: string | null
+          form_kilidi_sahibi: string | null
           id: string
           invoice_info: Json | null
           invoice_profile: Json | null
           invoice_type: string | null
+          kargo_tutari: number | null
           legal_consents: Json | null
           locale: string | null
+          misafir: boolean
+          misafir_sepet_id: string | null
+          on_bilgi_kopyasi: string | null
+          onceki_odeme_tokenlari: string[]
           order_number: string
           paid_at: string | null
           paid_email_sent_at: string | null
@@ -8105,7 +8115,8 @@ export type Database = {
           tracking_number: string | null
           tracking_url: string | null
           updated_at: string
-          user_id: string
+          user_id: string | null
+          yasal_onay_kaydi: Json | null
         }[]
         SetofOptions: {
           from: "*"
@@ -8117,8 +8128,10 @@ export type Database = {
       fn_admin_update_order_status: {
         Args: { p_conv?: string; p_id?: string; p_status?: string }
         Returns: {
+          anonimlestirildi_at: string | null
           billing_address: NonNullable<Json>
           carrier: string | null
+          checkout_form_url: string | null
           conversation_id: string | null
           coupon_code: string | null
           coupon_discount: number | null
@@ -8128,12 +8141,20 @@ export type Database = {
           customer_name: string | null
           customer_phone: string | null
           delivered_at: string | null
+          form_acildi_at: string | null
+          form_kilidi_at: string | null
+          form_kilidi_sahibi: string | null
           id: string
           invoice_info: Json | null
           invoice_profile: Json | null
           invoice_type: string | null
+          kargo_tutari: number | null
           legal_consents: Json | null
           locale: string | null
+          misafir: boolean
+          misafir_sepet_id: string | null
+          on_bilgi_kopyasi: string | null
+          onceki_odeme_tokenlari: string[]
           order_number: string
           paid_at: string | null
           paid_email_sent_at: string | null
@@ -8153,7 +8174,8 @@ export type Database = {
           tracking_number: string | null
           tracking_url: string | null
           updated_at: string
-          user_id: string
+          user_id: string | null
+          yasal_onay_kaydi: Json | null
         }
         SetofOptions: {
           from: "*"
@@ -8315,7 +8337,9 @@ export type Database = {
         Args: { p_eski?: Json; p_satir: Json; p_tablo: string }
         Returns: string[]
       }
-      katalog_tablo_kurali: { Args: { p_tablo: string }; Returns: Json }
+      katalog_tablo_kurali:
+        | { Args: { p_tablo: string }; Returns: Json }
+        | { Args: { p_eski: Json; p_tablo: string }; Returns: Json }
       katalog_tablolar: { Args: Record<PropertyKey, never>; Returns: string[] }
       katalog_tazeleme_bosalt: {
         Args: Record<PropertyKey, never>
@@ -8342,10 +8366,6 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: Json
-      }
-      panel_yonetici_kiracisi: {
-        Args: Record<PropertyKey, never>
-        Returns: string
       }
       maliyet_yenile: { Args: { p_satirlar: Json }; Returns: number }
       misafir_kargo_kurus_ayir: {
@@ -8389,6 +8409,10 @@ export type Database = {
           p_yasal_onay_kaydi?: Json
         }
         Returns: Json
+      }
+      panel_yonetici_kiracisi: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       payment_debug_izin_listesi: { Args: { p_debug: Json }; Returns: Json }
       process_goods_receipt: {
@@ -8590,6 +8614,17 @@ export type Database = {
       }
       vitrin_fiyat: {
         Args: { p_model_idleri: string[] }
+        Returns: {
+          brut: number
+          kdv_orani: number
+          liste_id: string
+          model_id: string
+          net: number
+          para_birimi: string
+        }[]
+      }
+      vitrin_fiyat_kiraci: {
+        Args: { p_model_idleri: string[]; p_tenant_id: string }
         Returns: {
           brut: number
           kdv_orani: number
