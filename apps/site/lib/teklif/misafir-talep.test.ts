@@ -4,6 +4,7 @@ import { sozluk } from '@/i18n'
 import { BOS_FORM } from './form/form-durumu'
 import {
   KVKK_AYDINLATMA_SURUMU,
+  PAZARLAMA_IZNI_METIN_SURUMU,
   TALEP_EDGE_HATALARI,
   TALEP_HATA_ANAHTARLARI,
   TALEP_UCU,
@@ -111,6 +112,7 @@ describe('talepGovdesiKur: tel biçimi', () => {
         urunler: [{ sku: 'ES-375', adet: 2 }],
         kvkkOnay: true,
         kvkkAydinlatmaSurumu: KVKK_AYDINLATMA_SURUMU,
+        pazarlamaIzni: false,
         website: '',
       },
     })
@@ -134,6 +136,7 @@ describe('talepGovdesiKur: tel biçimi', () => {
       teknik: { debi: '4500', basinc: '', ses: 'normal' },
       kalemler: [],
       kvkkOnay: true,
+      pazarlamaIzni: true,
       website: '',
     })
     expect(sonuc).toEqual({
@@ -156,6 +159,8 @@ describe('talepGovdesiKur: tel biçimi', () => {
         teknik: { debi: '4500', ses: 'normal' },
         kvkkOnay: true,
         kvkkAydinlatmaSurumu: KVKK_AYDINLATMA_SURUMU,
+        pazarlamaIzni: true,
+        pazarlamaIzniMetinSurumu: PAZARLAMA_IZNI_METIN_SURUMU,
         website: '',
       },
     })
@@ -191,6 +196,15 @@ describe('formdanTalepGirdisi ve panelTalepGirdisi', () => {
     })
     expect(girdi).toMatchObject({ yol: 'b', ihtiyac: 'Otel egzozu', siklik: null, teknik: { debi: '900', basinc: '120', ses: 'normal' }, kalemler: [] })
     expect(formdanTalepGirdisi({ form: { ...BOS_FORM, siklik: 'tek' }, yol: 'a', kalemler: [], kvkkOnay: true, satis: true }).siklik).toBe('tek')
+  })
+
+  it('ticari ileti izni: form işaretliyse true gider, işaretsiz ya da verilmemişse false; panel her zaman false', () => {
+    const temel = { form: { ...BOS_FORM }, yol: 'a' as const, kalemler: [{ sku: 'A-1', adet: 1 }], kvkkOnay: true }
+    expect(formdanTalepGirdisi({ ...temel, pazarlamaIzni: true }).pazarlamaIzni).toBe(true)
+    expect(formdanTalepGirdisi({ ...temel, pazarlamaIzni: false }).pazarlamaIzni).toBe(false)
+    expect(formdanTalepGirdisi(temel).pazarlamaIzni).toBe(false)
+    const panel = panelTalepGirdisi({ ad: 'Ali', eposta: 'a@x.com', tel: '', sehir: '', projeAdi: '', not: '' }, [{ sku: 'A-1', adet: 1 }], true)
+    expect(panel.pazarlamaIzni).toBe(false)
   })
 
   it('görünmeyen yola özgü alan gönderilmez: A yolunda ihtiyaç ve teknik, B yolunda muadil ve sıklık', () => {
@@ -244,6 +258,7 @@ describe('formdanTalepGirdisi ve panelTalepGirdisi', () => {
         urunler: [{ sku: 'A-1', adet: 4 }],
         kvkkOnay: true,
         kvkkAydinlatmaSurumu: KVKK_AYDINLATMA_SURUMU,
+        pazarlamaIzni: false,
         website: '',
       },
     })

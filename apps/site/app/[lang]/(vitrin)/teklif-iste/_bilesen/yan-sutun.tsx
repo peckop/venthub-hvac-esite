@@ -17,6 +17,9 @@ export interface YanSutunGirdisi {
   urunler: readonly QuotePanelUrun[]
   kvkk: boolean
   kvkkDegis: (v: boolean) => void
+  /** Ticari ileti izni (isteğe bağlı kutu). */
+  izin: boolean
+  izinDegis: (v: boolean) => void
   /** Görünür durum notları (role=status): 999 üstü adet, uca gitmeyen kalem, uca gitmeyen dosya. Boşsa çizilmez. */
   notlar: readonly string[]
   /** "Bu talebi az önce aldık" bilgisi (409): hata değil; yoksa null. */
@@ -95,8 +98,10 @@ export function YanSutun(g: YanSutunGirdisi) {
               {m('tx.e_kvkkSon')}
             </CheckboxField>
           </div>
-          {/* "Kampanya ve yeni ürünlerden haberdar olmak istiyorum" (tf.izin) kutusu ÇİZİLMEZ: onay `satis-talep-guest` ucunda saklanacak bir alana
-              sahip değil; işaretlenip sessizce düşen bir pazarlama izni kullanıcıyı yanıltır. Uç alan kazanınca geri açılır. */}
+          {/* Ticari ileti izni (prototip TeklifFormu.dc.html:132, :180): zorunlu değil, taslağa yazılmaz; her gönderimde yeniden verilir. */}
+          <CheckboxField secili={g.izin} onDegis={g.izinDegis}>
+            {m('tf.izin')}
+          </CheckboxField>
           {g.notlar.map((not) => (
             <VerdictBox key={not} hal="bilgi" etiket={null} dil={o.dil}>
               {not}

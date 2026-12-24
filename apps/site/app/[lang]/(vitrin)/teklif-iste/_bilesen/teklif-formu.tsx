@@ -84,6 +84,8 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   const [f, setF] = useState<FormDegerleri>(BOS_FORM)
   const [hazir, setHazir] = useState(false)
   const [kvkk, setKvkk] = useState(false)
+  // Ticari ileti izni: yalnız bellekte (taslağa YAZILMAZ); onay beyanı her gönderimde yeniden verilir.
+  const [izin, setIzin] = useState(false)
   // "Bu talebi az önce aldık" bilgisi (409): hata değil, "alındı" da değil; taslak ve liste yerinde kalır.
   const [bilgi, setBilgi] = useState<string | null>(null)
   // Gönderim BAŞLARKEN alınan e-posta kopyası: uçuş sırasında alan değişse de "alındı" ekranı gönderilen adresi yazar.
@@ -208,13 +210,14 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
     // Anlık kopyalar: uçuş sırasında alan değişse ya da listeye ürün eklense de gönderilenle gösterilen aynı kalır.
     const gonderilenSkular = gonderilecek.map((u) => u.sku)
     const gonderilenProje = liste?.aktifProje ?? ''
+    const gonderilenIzin = izin
     const gonderilenEposta = f.eposta.trim()
     const gonderilenOzet = alindiOzeti(gonderilecek)
     kilit.current = true
     setGonderiliyor(true)
     setBilgi(null)
     try {
-      const girdi = formdanTalepGirdisi({ form: f, yol, kalemler: gonderilecek.map((u) => ({ sku: u.sku, adet: u.adet })), kvkkOnay: kvkk, satis: kip === 'satis', website: bal })
+      const girdi = formdanTalepGirdisi({ form: f, yol, kalemler: gonderilecek.map((u) => ({ sku: u.sku, adet: u.adet })), kvkkOnay: kvkk, pazarlamaIzni: gonderilenIzin, satis: kip === 'satis', website: bal })
       const cevap = await talepGonder((istemciUret ?? supabaseTarayiciIstemcisi)(), gonderimAcik, girdi)
       if (cevap.tur === 'zaten-alindi') {
         // "Alındı" DEĞİL: ilk isteğin yazımı bitmemiş olabilir. Taslak ve liste silinmez; kullanıcı bilgilendirilir.
@@ -256,6 +259,7 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
     taslakSil()
     setF(BOS_FORM)
     setKvkk(false)
+    setIzin(false)
     setBal('')
     setDosyalar([])
     setHataAcik(false)
@@ -337,6 +341,8 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
             urunler={urunler}
             kvkk={kvkk}
             kvkkDegis={setKvkk}
+            izin={izin}
+            izinDegis={setIzin}
             notlar={notlar}
             bilgi={bilgi}
             eksikler={hataAcik ? eksikler : []}

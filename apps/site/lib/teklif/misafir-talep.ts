@@ -35,6 +35,12 @@ export const TALEP_UCU = 'satis-talep-guest'
  */
 export const KVKK_AYDINLATMA_SURUMU = '2026-09-09'
 
+/**
+ * Ticari ileti izni (`tf.izin`, "Kampanya ve yeni ürünlerden ... haberdar olmak istiyorum") metninin sürümü; izin işaretliyken gövdeyle gider.
+ * Metin (TR ya da EN) değişince bu sabit de artırılır: `misafir-talep.sozlesme.test.ts` iki metnin özetini sabitler ve metin değişince kırılır.
+ */
+export const PAZARLAMA_IZNI_METIN_SURUMU = '2026-12-24'
+
 /** Uç `referans` alanı: kimliğin son 8 hanesi, büyük harf (ardışık numara DEĞİL). */
 export const TALEP_REFERANS_DESENI = /^[0-9A-F]{8}$/
 
@@ -231,6 +237,8 @@ export interface TalepGirdisi {
   kalemler: readonly TalepKalemi[]
   /** KVKK aydınlatma beyanı. YALNIZ boolean `true` geçer; başka her değer uca hiç gitmez. */
   kvkkOnay: boolean
+  /** Ticari ileti izni. YALNIZ boolean `true` izin sayılır; verilmezse ya da başka değerse `false` gider (alan hep gönderilir). */
+  pazarlamaIzni?: boolean
   /** Bal tuzağı alanının değeri: gerçek kullanıcı görmez ve doldurmaz, boş gider. */
   website?: string
 }
@@ -255,6 +263,10 @@ export interface TalepGovdesi {
   urunler?: Array<{ sku: string; adet: number; not?: string; secimBaglami?: SecimBaglami }>
   kvkkOnay: true
   kvkkAydinlatmaSurumu: string
+  /** Her zaman gönderilir (işaretsizse false). */
+  pazarlamaIzni: boolean
+  /** Yalnız izin true iken. */
+  pazarlamaIzniMetinSurumu?: string
   website: string
 }
 
@@ -316,7 +328,8 @@ export function talepGovdesiKur(girdi: TalepGirdisi): TalepGovdeSonucu {
   if (firma !== undefined) iletisim.firma = firma
   if (girdi.iletisim.rol !== null) iletisim.rol = girdi.iletisim.rol
 
-  const govde: TalepGovdesi = { tur: 'teklif', yol: girdi.yol, iletisim, kvkkOnay: true, kvkkAydinlatmaSurumu: KVKK_AYDINLATMA_SURUMU, website: girdi.website ?? '' }
+  const govde: TalepGovdesi = { tur: 'teklif', yol: girdi.yol, iletisim, kvkkOnay: true, kvkkAydinlatmaSurumu: KVKK_AYDINLATMA_SURUMU, pazarlamaIzni: girdi.pazarlamaIzni === true, website: girdi.website ?? '' }
+  if (girdi.pazarlamaIzni === true) govde.pazarlamaIzniMetinSurumu = PAZARLAMA_IZNI_METIN_SURUMU
   if (girdi.donusKanallari.length > 0) govde.donusKanallari = [...girdi.donusKanallari]
   if (girdi.il !== null && girdi.il !== '') govde.il = girdi.il
   if (girdi.sektorler.length > 0) govde.sektorler = [...girdi.sektorler]
@@ -359,6 +372,7 @@ export function formdanTalepGirdisi(girdi: {
   yol: FormYolu
   kalemler: readonly { sku: string; adet: number }[]
   kvkkOnay: boolean
+  pazarlamaIzni?: boolean
   satis?: boolean
   website?: string
 }): TalepGirdisi {
@@ -382,6 +396,7 @@ export function formdanTalepGirdisi(girdi: {
     teknik: girdi.yol === 'b' && f.teknik === 'evet' ? { debi: f.debi, basinc: f.basinc, ses: f.ses } : null,
     kalemler: girdi.yol === 'a' ? girdi.kalemler.map((k) => ({ sku: k.sku, adet: k.adet, not: Object.hasOwn(f.satirNotlari, k.sku) ? (f.satirNotlari[k.sku] ?? null) : null })) : [],
     kvkkOnay: girdi.kvkkOnay,
+    pazarlamaIzni: girdi.pazarlamaIzni === true,
     ...(girdi.website === undefined ? {} : { website: girdi.website }),
   }
 }
@@ -418,6 +433,8 @@ export function panelTalepGirdisi(bilgi: PanelTalepBilgisi, kalemler: readonly {
     teknik: null,
     kalemler: kalemler.map((k) => ({ sku: k.sku, adet: k.adet })),
     kvkkOnay,
+    // Panelde izin kutusu yok: açıkça false gider (alan hep gönderilir).
+    pazarlamaIzni: false,
   }
 }
 

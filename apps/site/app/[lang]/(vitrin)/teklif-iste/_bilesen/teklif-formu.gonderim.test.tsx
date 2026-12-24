@@ -4,7 +4,7 @@ import { axe } from 'vitest-axe'
 import { sozluk } from '@/i18n'
 import { TEKLIF_FORMU_ANAHTARLARI } from '@/lib/teklif/form/anahtarlar'
 import { TASLAK_ANAHTARI, TASLAK_OTURUM_ANAHTARI } from '@/lib/teklif/form/taslak-deposu'
-import { KVKK_AYDINLATMA_SURUMU, TALEP_UCU, type TalepIstemcisi } from '@/lib/teklif/misafir-talep'
+import { KVKK_AYDINLATMA_SURUMU, PAZARLAMA_IZNI_METIN_SURUMU, TALEP_UCU, type TalepIstemcisi } from '@/lib/teklif/misafir-talep'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 import { TeklifFormu, type TeklifFormuGirdisi } from './teklif-formu'
 
@@ -254,11 +254,47 @@ describe('gönderim açıkken', () => {
     expect(JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]').map((k: { sku: string }) => k.sku)).toEqual(['ESKI.7'])
   })
 
-  it('izin (pazarlama) kutusu çizilmez; seçilen dosya için "gönderilmez" notu görünür', async () => {
+  it('ticari ileti izni kutusu: görünür, etiketli, varsayılan işaretsiz, zorunlu değil, axe temiz', async () => {
+    const { container } = await ciz(girdi())
+    const kutu = screen.getByRole('checkbox', { name: /haberdar olmak/ })
+    expect(kutu).toBeTruthy()
+    expect((kutu as HTMLInputElement).checked).toBe(false)
+    expect(kutu.getAttribute('aria-required')).toBeNull()
+    expect((await axe(container, { rules: { 'heading-order': { enabled: false } } })).violations).toEqual([])
+  })
+
+  it('izin işaretliyse gövdede pazarlamaIzni true ve metin sürümü; işaretsizse false ve sürüm anahtarı yok; izin taslağa yazılmaz', async () => {
+    const acik = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    await ciz(girdi({ istemciUret: acik.uret }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /haberdar olmak/ }))
+    await act(async () => {})
+    expect(window.localStorage.getItem(TASLAK_ANAHTARI) ?? '').not.toMatch(/izin|pazarlama/i)
+    await gonderBas()
+    expect(acik.invoke.mock.calls[0]?.[1].body).toMatchObject({ pazarlamaIzni: true, pazarlamaIzniMetinSurumu: PAZARLAMA_IZNI_METIN_SURUMU })
+    cleanup()
+    window.localStorage.clear()
+    gecerliTalebiHazirla()
+    const kapali = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    await ciz(girdi({ istemciUret: kapali.uret }))
+    await gonderBas()
+    const govde = kapali.invoke.mock.calls[0]?.[1].body ?? {}
+    expect(govde).toMatchObject({ pazarlamaIzni: false })
+    expect(govde).not.toHaveProperty('pazarlamaIzniMetinSurumu')
+  })
+
+  it('izin işaretli olsa da gönderim kapalıyken ağa çıkılmaz ve istemci kurulmaz', async () => {
+    const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    await ciz(girdi({ gonderimAcik: false, istemciUret: uret }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /haberdar olmak/ }))
+    await gonderBas()
+    expect(invoke).not.toHaveBeenCalled()
+    expect(uret).not.toHaveBeenCalled()
+  })
+
+  it('seçilen dosya için "gönderilmez" notu görünür', async () => {
     window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { yol: 'b', uygulama: 'Otel mutfağı', sektor: ['otel'], prj: 'var', sehir: 'Ankara' } }))
     window.localStorage.removeItem('vh-liste')
     const { container } = await ciz(girdi())
-    expect(screen.queryByText(/haberdar olmak/)).toBeNull()
     const dosya = container.querySelector<HTMLInputElement>('input[type="file"]')
     if (dosya === null) throw new Error('dosya alanı yok')
     fireEvent.change(dosya, { target: { files: [new File(['x'], 'plan.pdf', { type: 'application/pdf' })] } })

@@ -1,14 +1,17 @@
 // @vitest-environment node
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
+import { sozluk } from '@/i18n'
 import { ROLLER } from './form/form-durumu'
 import { ILLER, SEKTORLER } from './form/veri'
 import { EN_COK_ADET } from './liste-deposu'
 import {
   KVKK_AYDINLATMA_SURUMU,
+  PAZARLAMA_IZNI_METIN_SURUMU,
   TALEP_EDGE_HATALARI,
   TALEP_HATA_ANAHTARLARI,
   TALEP_REFERANS_DESENI,
@@ -40,6 +43,13 @@ const ucKaynagi = fs.existsSync(DOGRULAMA) && fs.existsSync(UC_INDEX) ? { dogrul
 
 /** Uç gövdesinin ÜST DÜZEY anahtarları (dogrulama.ts `govde.<anahtar>` okumaları + index.ts honeypot ve KVKK). */
 const UST_ANAHTARLAR = ['tur', 'yol', 'iletisim', 'donusKanallari', 'il', 'sektorler', 'projeDurumu', 'zaman', 'projeAdi', 'not', 'muadil', 'montaj', 'siklik', 'ihtiyac', 'teknik', 'urunler', 'kvkkOnay', 'kvkkAydinlatmaSurumu', 'website']
+/**
+ * Ticari ileti izni alanları: uç (PR #3260) bunları HENÜZ OKUMAZ (bilinmeyen alanı yok sayar), bu yüzden `UST_ANAHTARLAR`a girmezler ve
+ * uç kaynağına bağlı katmanda pinlenmezler; yalnız istemcinin ürettiği biçim burada sabitlenir.
+ */
+const PAZARLAMA_ANAHTARLARI = ['pazarlamaIzni', 'pazarlamaIzniMetinSurumu']
+/** `tf.izin` TR ve EN metninin özeti (SHA-256, ilk 16 hane). Metin değişince bu özet ve `PAZARLAMA_IZNI_METIN_SURUMU` birlikte güncellenir. */
+const PAZARLAMA_METIN_OZETI = '898dbb98419ca916'
 const ILETISIM_ANAHTARLARI = ['ad', 'eposta', 'telefon', 'firma', 'rol']
 const TEKNIK_ANAHTARLARI = ['debi', 'basinc', 'ses']
 const KALEM_ANAHTARLARI = ['sku', 'adet', 'not', 'secimBaglami']
@@ -77,6 +87,7 @@ const TAM_GIRDI: TalepGirdisi = {
   teknik: { debi: '1', basinc: '2', ses: 'normal' },
   kalemler: [{ sku: 'A-1', adet: 1, not: 'k' }],
   kvkkOnay: true,
+  pazarlamaIzni: true,
 }
 
 function tamGovde(): Record<string, unknown> {
@@ -96,7 +107,7 @@ describe('SABİTLENMİŞ SÖZLEŞME (uç kaynağı gerekmez)', () => {
 
   it('gövde anahtarları: istemci çıktısı uç şemasıyla aynı kümedir, fazla ya da eksik anahtar yok', () => {
     const govde = tamGovde()
-    expect(Object.keys(govde).sort()).toEqual([...UST_ANAHTARLAR].sort())
+    expect(Object.keys(govde).sort()).toEqual([...UST_ANAHTARLAR, ...PAZARLAMA_ANAHTARLARI].sort())
     expect(Object.keys(govde.iletisim as object).sort()).toEqual([...ILETISIM_ANAHTARLARI].sort())
     expect(Object.keys(govde.teknik as object).sort()).toEqual([...TEKNIK_ANAHTARLARI].sort())
     const kalem = (govde.urunler as Array<Record<string, unknown>>)[0] ?? {}
@@ -109,6 +120,32 @@ describe('SABİTLENMİŞ SÖZLEŞME (uç kaynağı gerekmez)', () => {
     expect(govde.website).toBe('')
     expect(govde.kvkkOnay).toBe(true)
     expect(JSON.stringify(govde)).not.toMatch(/productName|urunAdi|"ad":"A-1"/)
+  })
+
+  it('ticari ileti izni: alan adları ve biçim (boolean her zaman, sürüm yalnız izin true iken, ISO tarih biçiminde)', () => {
+    const acik = tamGovde()
+    expect(acik.pazarlamaIzni).toBe(true)
+    expect(acik.pazarlamaIzniMetinSurumu).toBe(PAZARLAMA_IZNI_METIN_SURUMU)
+    expect(PAZARLAMA_IZNI_METIN_SURUMU).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    for (const izin of [false, undefined]) {
+      const sonuc = talepGovdesiKur({ ...TAM_GIRDI, pazarlamaIzni: izin })
+      if (sonuc.tur !== 'hazir') throw new Error('govde kurulamadi')
+      expect(sonuc.govde.pazarlamaIzni).toBe(false)
+      expect(sonuc.govde).not.toHaveProperty('pazarlamaIzniMetinSurumu')
+    }
+    // Yalnız boolean true izin sayılır.
+    const bozuk: TalepGirdisi = { ...TAM_GIRDI }
+    Reflect.set(bozuk, 'pazarlamaIzni', 'true')
+    const sonuc = talepGovdesiKur(bozuk)
+    if (sonuc.tur !== 'hazir') throw new Error('govde kurulamadi')
+    expect(sonuc.govde.pazarlamaIzni).toBe(false)
+  })
+
+  it('ticari ileti izni metni (TR ve EN) değişirse sürüm artırılmak zorunda: özet sabit', () => {
+    const normal = (m: string) => m.normalize('NFC').replace(/\s+/g, ' ').trim()
+    const metin = `${normal(sozluk('tr')['tf.izin'] ?? '')}\n${normal(sozluk('en')['tf.izin'] ?? '')}`
+    expect(metin.length).toBeGreaterThan(20)
+    expect(createHash('sha256').update(metin).digest('hex').slice(0, 16)).toBe(PAZARLAMA_METIN_OZETI)
   })
 
   it('hata kodu kümesi uçtakiyle aynı; her kod eşlenir (mükerrer hariç)', () => {
