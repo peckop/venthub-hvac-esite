@@ -2857,6 +2857,51 @@ export type Database = {
           },
         ]
       }
+      kullanici_riza: {
+        Row: {
+          geri_alindi_at: string | null
+          id: number
+          kaynak: string
+          metin_hash: string | null
+          metin_surumu: string | null
+          tenant_id: string
+          tur: string
+          user_id: string
+          verildi_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          geri_alindi_at?: string | null
+          id?: never
+          kaynak: string
+          metin_hash?: string | null
+          metin_surumu?: string | null
+          tenant_id?: string
+          tur: string
+          user_id: string
+          verildi_at?: string | null
+        }
+        Update: {
+          geri_alindi_at?: string | null
+          id?: never
+          kaynak?: string
+          metin_hash?: string | null
+          metin_surumu?: string | null
+          tenant_id?: string
+          tur?: string
+          user_id?: string
+          verildi_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kullanici_riza_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kullanici_rol: {
         Row: {
           created_at: string
@@ -8074,6 +8119,41 @@ export type Database = {
             Args: { p_batch_id: string; p_max_minutes?: number }
             Returns: number
           }
+      riza_durumum: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          kaynak: string
+          metin_surumu: string
+          tur: string
+          verildi: boolean
+          zaman: string
+        }[]
+      }
+      riza_geri_al: {
+        Args: { p_tur: string }
+        Returns: {
+          kaynak: string
+          metin_surumu: string
+          tur: string
+          verildi: boolean
+          zaman: string
+        }[]
+      }
+      riza_ver: {
+        Args: {
+          p_kaynak: string
+          p_metin_hash: string
+          p_metin_surumu: string
+          p_tur: string
+        }
+        Returns: {
+          kaynak: string
+          metin_surumu: string
+          tur: string
+          verildi: boolean
+          zaman: string
+        }[]
+      }
       satis_kipi_oku: { Args: Record<PropertyKey, never>; Returns: Json }
       set_stock:
         | {
