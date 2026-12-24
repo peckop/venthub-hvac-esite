@@ -109,28 +109,18 @@ export function TeklifListem({ metin, dil, urunlerHref, teklifIsteHref, onizleme
     )
 
   if (onizleme) {
-    // Prototip Hesap.dc.html (Genel bakış teklif bloğu): dolu blokta "Teklif formuna geç" (`teklifGit`) her zaman çizilir; "Tümünü gör" YALNIZ liste 3'ten
-    // uzunsa (`teklifSag: LI.length > 3`). Prototip onu başlığın sağına koyar; burada başlık bölümün erişilebilir adıdır (aria-labelledby), içine bağlantı
-    // girerse bölüm adı "Teklif listeniz Tümünü gör" olur, bu yüzden bağlantı listenin altında durur.
-    const tumuGor = kalemler.length > ONIZLEME_SATIRI
+    // Prototip Hesap.dc.html (Genel bakış teklif bloğu): dolu blokta "Teklif formuna geç" (`teklifGit`) her zaman çizilir; "Tümünü gör" başlığın SAĞINDA
+    // ve YALNIZ liste 3'ten uzunsa (`teklifSag: LI.length > 3`). Bölümün adı yalnız başlık METNİNE bağlanır (id metin öğesinde): bağlantı h2'nin dışında kardeş
+    // öğedir ve bölüm adı "Teklif listeniz Tümünü gör" olmaz (DS SectionHeading'in kendi `tumu` yuvası, DS dosyası değişmeden).
     return (
       <section aria-labelledby={baslikId} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
-        <SectionHeading seviye={2} id={baslikId} baslik={m('hs.teklif-liste')} />
+        <SectionHeading
+          seviye={2}
+          baslik={<span id={baslikId}>{m('hs.teklif-liste')}</span>}
+          tumu={kalemler.length > ONIZLEME_SATIRI ? { metin: `${m('hs.tumu')} \u2192`, href: sekmeHref('teklif'), aria: m('hs.tumu') } : undefined}
+        />
         {liste}
-        {teklifIsteHref === null && !tumuGor ? null : (
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12)' }}>
-            {teklifIsteHref === null ? null : (
-              <Button tur="ana" href={teklifIsteHref}>
-                {m('hs.teklif-gonder')}
-              </Button>
-            )}
-            {tumuGor ? (
-              <Button tur="baglanti" href={sekmeHref('teklif')}>
-                {m('hs.tumu')}
-              </Button>
-            ) : null}
-          </div>
-        )}
+        {formDugmesi}
       </section>
     )
   }

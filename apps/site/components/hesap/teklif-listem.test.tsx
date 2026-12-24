@@ -162,11 +162,20 @@ describe('TeklifListem · Genel bakış önizlemesi (HT-9: en çok 3 satır + T�
     expect(within(bolum).getByRole('link', { name: T('hs.teklif-gonder') }).getAttribute('href')).toBe('/tr/teklif-iste')
   })
 
-  it('tam 4 kalemde "Tümünü gör" çıkar (sınır: 3\'ten uzun)', () => {
+  it('tam 4 kalemde "Tümünü gör" çıkar (sınır: 3\'ten uzun): başlığın SAĞINDA, h2\'nin dışında kardeş öğe; bölüm adı yalnız başlık metni', () => {
     const depo = listeDeposu()
     for (const n of [1, 2, 3, 4]) depo.ekle(URUN(`VRT-${n}`, `Model ${n}`))
     render(<TeklifListem {...props({ onizleme: true })} />)
-    expect(within(screen.getByRole('region', { name: T('hs.teklif-liste') })).getByRole('link', { name: T('hs.tumu') })).toBeTruthy()
+    const bolum = screen.getByRole('region', { name: T('hs.teklif-liste') }) // ad tam eşleşir: "Teklif listeniz" (bağlantı metni adın içinde DEĞİL)
+    const baslik = within(bolum).getByRole('heading', { level: 2, name: T('hs.teklif-liste') })
+    const tumu = within(bolum).getByRole('link', { name: T('hs.tumu') })
+    expect(baslik.contains(tumu)).toBe(false)
+    expect(baslik.textContent).toBe(T('hs.teklif-liste'))
+    // Başlık ve bağlantı aynı başlık satırının çocukları; bağlantı başlık bloğundan SONRA gelir (sağda), liste ikisinden sonra.
+    const satir = baslik.parentElement?.parentElement as HTMLElement
+    expect(satir.contains(tumu)).toBe(true)
+    expect(baslik.compareDocumentPosition(tumu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(satir.compareDocumentPosition(bolum.querySelector('ul') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('önizlemede "Teklif formuna geç" adresi yoksa düğme çizilmez; "Tümünü gör" yine yalnız 3\'ten uzunsa', () => {
