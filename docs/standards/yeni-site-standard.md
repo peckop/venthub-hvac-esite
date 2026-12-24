@@ -1,4 +1,4 @@
-# Yeni Site Standardı (`apps/site`) — v1.5
+# Yeni Site Standardı (`apps/site`) — v1.7
 
 > **Ne yönetir:** Yeni sitenin (vitrin + panel/ERP, `apps/site`) KALICI kuralları: kapsam ve dosya sahipliği, mimari (iki kabuk, rota
 > modülü, dil öneki, eski adres 308 haritası, yetki, tazeleme ucu, sözlük), dağıtım ve önizleme, dalga kapısı, dalga başlama şartları,
@@ -49,6 +49,17 @@ geçirip birleştirir. ALTYAPI ortak kalıbı, migration'ları ve kapıyı taş�
 kapı ve migration işi, Katalog veri kartları ve EDGE işi bu sınıra girmez. Bir modülde Vitrin-ERP'nin PR ile yazması deneme olarak ölçülür (modülü OPS seçer);
 o modülde dış yazarın PR'ı `supabase/migrations/**`, `.github/**`, `Dockerfile` ve kök ayar dosyalarına dokunamaz, yazma kimliği ve izin kararı Recep'indir,
 birleştirmeyi modülün sahibi departman yapar.
+
+**Y28 — Referans haritası (24 Aralık 2026, kaynak OPS emri; ALT-404).** Yeni sitede **görünüş her yerde prototiptir**. İş mantığının kaynağı bölüme göre değişir:
+
+| Bölüm | Görünüş | İş mantığı (ödeme, iade, hesap, sipariş, kupon, durum makinesi) |
+|---|---|---|
+| Vitrin | prototip | **canlı sitenin kodu** (`src/`; DI ve yetki kuralları yeni sitenin: `apps/site` kalıbı) |
+| Panel (yönetim) | prototip | **canlı sitenin kodu** (`src/views/admin`) |
+| ERP (satış, cari, stok, servis) | prototip | **tamamen prototip**; canlıdaki küçük ERP kodları kaynak değildir |
+| Ürün verisi | prototip | UnoPIM + prototip (değişmedi) |
+
+Prototipin doğrusu claude.ai tarafındaki Vitrin-ERP kopyasıdır; makinedeki kopya (vitrin, panel, satış, cari, stok, servis klasörleri) ondan üretilir, fark çıkarsa claude.ai kazanır. Canlı sitenin kodu **iş mantığı için uyarlanır**, yeniden yazılmaz; arayüzü, metni ve yerleşimi kaynak sayılmaz. Uyarlamada eski kodda karşılığı olmayan alan için yeni şema/migration yazılır; işin kartına "eski sitede var / uyarlanır / yok, yazılır" tablosu konur. Her sayfa şartnamesi hangi dosyalardan çıktığını başlıkta yazar (`yeni-site-sayfa-yapim-standard.md` S3b).
 
 ---
 
@@ -427,6 +438,7 @@ tazelenmez (vitrin henüz katalog okumuyor). (5) Hiçbir kapı sabotajsız doğr
 
 ## Değişiklik kaydı
 
+- **v1.7 (2026-12-24, ALT-404):** Y28 referans haritası eklendi (görünüş prototip; iş mantığı vitrin ve panelde canlı site kodundan uyarlanır, ERP ve ürün verisi prototip/UnoPIM). Yalnız bu parça doğrulandı; "Son doğrulama" satırı değişmedi.
 - **v1.6 (2026-12-22, ALT-371):** Y27 proxy'de oturum yenileme eklendi (kural 12 farkı: yalnız sınırlı Auth HTTP çağrısı; eşik 120 sn > SDK payı 90 sn; oran sınırı; kesin retlerde silme; `/auth/callback` ve `/auth/signout` matcher muafiyeti).
 - **v1.5 (2026-12-20, ALT-320):** Y26 eklendi (dile göre adı farklı sabit sayfa: tek klasör, `rewrites()` iç yazımı, iç yol 404).
 - **v1.4 (2026-12-20, ALT-328):** Y14 sözlük prototipten tazelendi (10020 → 11090 yaprak); K12 sınıflı oldu: kayıtlı 10 vitrin anahtarında vitrin değeri kazanır, gerisinde panel kalır. Yalnız bu parça doğrulandı.
