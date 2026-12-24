@@ -69,7 +69,7 @@
 - **Dal koşulu:** `sepet_belirteci` gövdede varsa sepet yolu (§2 kimlik tablosu). Ayrı dosya `misafir.ts`; mevcut JWT işleyicisi DEĞİŞMEZ. `verify_jwt=false` yapılırsa JWT zorunluluğu belirteçsiz istek için gövdede kodla yeniden kurulur (belirteçsiz + geçerli kullanıcı JWT'si yoksa 401); `config.toml` değişikliği tüm fonksiyonları yeniden dağıtır, PR'da yazılır. **Kimlik ayrımı** için misafir dalında ayrı kimlik okuması kullanılır (`caller.ts` `_shared` değişmez): başlık yok veya değer bilinen anon/publishable anahtar → misafir; `service_role` → 401; diğer değer `getUser`, başarısızsa 401, ağ hatası 503.
 - **Sertleştirmeler (yalnız sepet yoluna):** (a) tutar string/eksik/NaN/negatif → `AMOUNT_INVALID`; (b) doğrulama cevabında uyarı/`STOK_YETERSIZ`/`URUN_SATILAMAZ` kalemi varsa ödeme yok; (c) fiyatsız/0 satır ödeme yok; (d) kupon kodu `COUPON_DISABLED`; (e) yasal onay kapısı. Oturumlu ve misafir aynı sertleştirmeden geçer.
 - **Tutar:** `price = paidPrice = genel_toplam_kurus/100`; kargo İyzico sepetine YALNIZ > 0 iken ve SON kalem olarak eklenir (kısmi iade ilk kalemi kullanır); kalemler toplamı = price = `total_amount` = `genel_toplam` (kargolu/kargosuz/eşik üstü testleri).
-- **Yasal onay:** zorunlu küme MEVZUAT ile kesinleşir (form iki onay topluyor; ya form eşitlenir ya küme daraltılır); sürüm ve zaman damgası sunucuda atanır; istemci `ts`'si yazılmaz.
+- **Yasal onay (KARAR, OPS hüküm tablosu 24 Aralık; hukukçu teyidi YOK, satış açılışından önce iki soru sorulacak):** prototipin iki kutusu kalır, dört kutuya dönülmez. Sunucu kapısı (tüketici ve şirket aynı küme): `onBilgi` (tel: `preInfo`) ve `mesafeli` (tel: `distanceSales`) ZORUNLU, biri yoksa 400 `LEGAL_CONSENT_MISSING`; `kvkk`, `orderConfirm` ve pazarlama izni ret sebebi DEĞİLDİR. KVKK kutusuz bağlantıdır (aydınlatma onay değil bilgilendirme). Kayıt: sunucu saati, metin sürümü/özeti, siparişe özgü ön bilgi kopyası (`on_bilgi_kopyasi`, `yasal_onay_kaydi`, P1 kolonları); istemci `ts`'si yazılmaz. Düğmenin hemen üstünde ödeme yükümlülüğünü bildiren cümle gerekir (MSY m.8): prototipte karşılığı BULUNAMADI, metin OPS'ta. Satış açılışından önce kapanacak açıklar STS-91.
 - **Ödemeyi sürdür durum tablosu (N1, B1-B4):** sipariş `status` + `payment_status` + token üçlüsüyle:
 
 | `status` | `payment_status` | `payment_token` | Cevap |
@@ -121,6 +121,6 @@ Sıra: migration PR (Recep onayı) → uygulanma doğrulaması → Edge PR (Rece
 3. **Kupon:** kapalı.
 4. **Eski JWT yolu sertleştirmesi:** STS-87. **Katalog kalemli siparişte envanter düşümü:** STS-89. **Sandbox deneme yolu (O3):** STS-90 (`vitrin_fiyat` imzası değişmez).
 5. **Altyapı ile P1:** migration (kalem şeması, `vitrin_fiyat`) Altyapı ile birlikte; ortak `_shared` fiyat işlevi artık gerekmez.
-6. **Yasal onay kümesi:** MEVZUAT'a soruldu (canlı eski site dört onay, yeni form iki); cevap P2 ön koşulu, P1'i bekletmez.
+6. **Yasal onay kümesi:** KARAR verildi (§5 "Yasal onay"); STS-91 satış açılışı öncesi açıkları kapatır.
 7. **Bayi sepet yolu:** bu pakette kapalı; ayrı karar.
 8. **O-d notu:** ikinci tur raporunda "O-d" etiketiyle bildirilen madde metinde ayrı etiketle bulunamadı; içeriği (CHECK/anonimleştirme) §4'e `anonimlestirildi_at` ile işlendi; çürütücü teyit etsin.
