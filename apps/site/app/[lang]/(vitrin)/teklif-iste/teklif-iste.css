@@ -7,6 +7,11 @@
   outline-offset: 4px;
 }
 
+/* TK-30/TK-35 (STS-85): "Gönder" sonrası ilk eksik alana kaydırılınca alan yapışkan başlığın altında kalmaz (kabuk çapa payı). */
+[data-vh-teklif] [data-form-alan] {
+  scroll-margin-top: var(--capa-pay);
+}
+
 /* TK-38: telefonda başlık mobil boyda, yan sütun statik ve tam genişlik. */
 [data-vh-teklif][data-mob='1'] h1 {
   font-size: var(--size-h1-mobil) !important;
