@@ -27,6 +27,11 @@ export function AileSecimSaglayici({ varsayilan, children }: { varsayilan: numbe
   return <SecimBaglam.Provider value={deger}>{children}</SecimBaglam.Provider>
 }
 
+/** Seçili serinin dizini (aile sayfasında); sağlayıcının dışındaysa `null`. Katalog modu açılış sayfasını seçili seriden alır (prototip Aile.dc.html:127). */
+export function useAileSecili(): number | null {
+  return React.useContext(SecimBaglam)?.secili ?? null
+}
+
 /** Seçili serinin düğümünü çizer; seçili seride düğüm yoksa (`null`) hiçbir şey çizmez. */
 export function AileSecimGoster({ dugumler }: { dugumler: ReadonlyArray<React.ReactNode> }) {
   const baglam = React.useContext(SecimBaglam)

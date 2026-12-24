@@ -7,6 +7,7 @@ import { CatalogMode } from '@/components/ds/family/CatalogMode'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { Dil } from '@/lib/dil'
 import { katalogModuHazirMi, katalogModuSayfalari, type KatalogModuVerisi } from '@/lib/katalog/icerik/katalog-modu'
+import { useAileSecili } from './aile-secim'
 import { katalogEgriSayfasi, katalogModeliBul, katalogYazisiniEsle, type KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
 
 /**
@@ -32,6 +33,11 @@ export interface KatalogKipiKabiProps {
   modeller: readonly KatalogKipiModeli[]
   /** Seri sayfasında "Tablo" ve "Eğri" sayfaları: açılış sayfası tablodur, atlama çipleri bunlardır. Ailede yok. */
   seriSayfalari?: { tablo: number; egri: number | null; sonraki: number | null; tabloAd: string; egriAd: string }
+  /**
+   * Aile sayfasında seçili serinin katalog sayfaları (prototip Aile.dc.html:127-128): görüntüleyici SEÇİLİ serinin tablo sayfasıyla açılır ve Tablo/Eğri
+   * atlama şeridi çizilir. `sayfalar` seri dizinine göre; eşlemesi olmayan seri `null`: kataloğun ilk sayfası, şeritsiz. `seriSayfalari` (seri sayfası) varsa o kazanır.
+   */
+  seriSecimi?: { sayfalar: ReadonlyArray<{ tablo: number; egri: number | null; sonraki: number | null } | null>; tabloAd: string; egriAd: string }
   /** DS `CatalogMode` arayüz sözcükleri (sözlük anahtarı → yazı). */
   metin: Record<string, string>
   children: React.ReactNode
@@ -49,7 +55,13 @@ const KipBaglam = React.createContext<KipBaglami | null>(null)
 
 const ODAKLANABILIR = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
-export function KatalogKipiKabi({ dil, katalog, hata, baslik, modeller, seriSayfalari, metin, children }: KatalogKipiKabiProps) {
+export function KatalogKipiKabi({ dil, katalog, hata, baslik, modeller, seriSayfalari: sabitSeriSayfalari, seriSecimi, metin, children }: KatalogKipiKabiProps) {
+  const aileSecili = useAileSecili()
+  const secilenSayfalar = seriSecimi === undefined || aileSecili === null ? null : (seriSecimi.sayfalar[aileSecili] ?? null)
+  const seriSayfalari = React.useMemo(
+    () => sabitSeriSayfalari ?? (seriSecimi === undefined || secilenSayfalar === null ? undefined : { ...secilenSayfalar, tabloAd: seriSecimi.tabloAd, egriAd: seriSecimi.egriAd }),
+    [sabitSeriSayfalari, seriSecimi, secilenSayfalar],
+  )
   const router = useRouter()
   const mobil = React.useContext(OlcuBaglam)
   const liste = React.useContext(ListeBaglam)
