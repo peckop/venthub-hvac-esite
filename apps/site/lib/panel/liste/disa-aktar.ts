@@ -10,7 +10,9 @@ import type { MotorSutunu } from './tipler'
  * Bu dosyada DOM, `Blob` ya da indirme yoktur; indirme `components/panel/liste/indir.ts`'dedir.
  */
 
-const FORMUL_BASLANGICI = /^[=+\-@]/
+/** Tetikleyici baştaki boşluk/kontrol karakterlerinden (\t \r \n \s \u0000-\u001F \uFEFF) sonra da aranır; tam genişlikli varyantlar dahil. */
+// eslint-disable-next-line no-control-regex
+const FORMUL_BASLANGICI = /^[\s\u0000-\u001F\uFEFF]*[=+\-@＝＋－＠]/
 
 /** Sağa yaslı sütunda gerçekten sayı olan hücre (birimi `=A` gibi bir formül parçası olmayan). Metin hücresi sayılmaz. */
 function sayiHucresiMi(metin: string, hiza: 'sol' | 'sag' | undefined, dil: ListeDili): boolean {

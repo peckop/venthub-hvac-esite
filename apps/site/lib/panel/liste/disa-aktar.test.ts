@@ -59,6 +59,8 @@ describe('CRC32 ve ZIP (LB-5)', () => {
 describe('formül koruması (LK-9)', () => {
   it('=, +, -, @ ile başlayan metne \' öneki; sayı hücresi ve normal metin etkilenmez', () => {
     for (const m of ['=1+1', '+90 555', '-cmd', '@SUM(A1)']) expect(formulKoru(m)).toBe(`'${m}`)
+    for (const m of ['\t=1+1', '\r=1+1', ' =1+1', '＝1+1', '＋1', '－1', '＠a', '\u0001@x']) expect(formulKoru(m), JSON.stringify(m)).toBe(`'${m}`)
+    expect(formulKoru('Fan = x')).toBe('Fan = x')
     expect(formulKoru('Fan')).toBe('Fan')
     expect(formulKoru('-5', true)).toBe('-5')
     expect(formulKoru('')).toBe('')
