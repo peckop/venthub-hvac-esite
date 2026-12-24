@@ -1,0 +1,5096 @@
+{
+ "paket": "ktl272-model-sirasi",
+ "kart": "KTL-272",
+ "onay": "OPS-888",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Venthub New prototip assets/veri/katalog-2026-10-04.json `aile[seri].urun` dizi sırası (seri içi model sırası); sıra 1'den ardışık, yalnız yayındaki modellere. Kaynak PDF okunmadı.",
+ "not": "Yazım yeri katalog_model.sira (yeni kolon, tam sayı; OPS seçimi B, migration ALTYAPI). Yalnız boş (null ya da 0) hücreye yazılır; dolu farklıysa hiçbiri yazılmaz. Yalnız TAM seriler girer: yayındaki her modeli prototip dizisinde olan seri (94 seri). Prototip dizisinde modellerin bir kısmı olmayan 9 seri (142 modelin sırası var, 136 yayındaki modelin yok) pakette DEĞİLDİR: Design İçerik seri veri dosyalarında da bu modeller yok; seri listede, sıra boş kalır ve bugünkü debi sırası sürer. Yayında olmayan model atlanır.",
+ "seri_sayisi": 94,
+ "model_siralari": [
+  {
+   "sku": "AVE-30110",
+   "seri": "avens-bvu-ls",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-30111",
+   "seri": "avens-bvu-ls",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-1200",
+   "seri": "avens-dikdortgen-kanal-radyal",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-1250",
+   "seri": "avens-dikdortgen-kanal-radyal",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-1316",
+   "seri": "avens-dikdortgen-kanal-radyal",
+   "sira": 3
+  },
+  {
+   "sku": "AVE-1317",
+   "seri": "avens-dikdortgen-kanal-radyal",
+   "sira": 4
+  },
+  {
+   "sku": "AVE-1355",
+   "seri": "avens-dikdortgen-kanal-radyal",
+   "sira": 5
+  },
+  {
+   "sku": "AVE-1360",
+   "seri": "avens-dikdortgen-kanal-radyal",
+   "sira": 6
+  },
+  {
+   "sku": "AVE-1410",
+   "seri": "avens-dikdortgen-kanal-radyal",
+   "sira": 7
+  },
+  {
+   "sku": "AVE-13032",
+   "seri": "avens-elektrikli-isiticilar",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-13033",
+   "seri": "avens-elektrikli-isiticilar",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-13034",
+   "seri": "avens-elektrikli-isiticilar",
+   "sira": 3
+  },
+  {
+   "sku": "AVE-13037",
+   "seri": "avens-elektrikli-isiticilar",
+   "sira": 4
+  },
+  {
+   "sku": "AVE-13038",
+   "seri": "avens-elektrikli-isiticilar",
+   "sira": 5
+  },
+  {
+   "sku": "AVE-13039",
+   "seri": "avens-elektrikli-isiticilar",
+   "sira": 6
+  },
+  {
+   "sku": "AVE-ENKEC155",
+   "seri": "avens-enkelfan-ec-plug",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-ENKEC190",
+   "seri": "avens-enkelfan-ec-plug",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-ENKEC250",
+   "seri": "avens-enkelfan-ec-plug",
+   "sira": 3
+  },
+  {
+   "sku": "AVE-ENKEC310",
+   "seri": "avens-enkelfan-ec-plug",
+   "sira": 4
+  },
+  {
+   "sku": "AVE-ENKEC355",
+   "seri": "avens-enkelfan-ec-plug",
+   "sira": 5
+  },
+  {
+   "sku": "AVE-ENKEC450",
+   "seri": "avens-enkelfan-ec-plug",
+   "sira": 6
+  },
+  {
+   "sku": "AVE-ENKEC500",
+   "seri": "avens-enkelfan-ec-plug",
+   "sira": 7
+  },
+  {
+   "sku": "AVE-ENKEC560",
+   "seri": "avens-enkelfan-ec-plug",
+   "sira": 8
+  },
+  {
+   "sku": "AVE-ENKEC630",
+   "seri": "avens-enkelfan-ec-plug",
+   "sira": 9
+  },
+  {
+   "sku": "AVE-01801",
+   "seri": "avens-hiz-anahtarlari",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-60006",
+   "seri": "avens-hiz-anahtarlari",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-20100",
+   "seri": "avens-hucreli-aspiratorler",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-20110",
+   "seri": "avens-hucreli-aspiratorler",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-20120",
+   "seri": "avens-hucreli-aspiratorler",
+   "sira": 3
+  },
+  {
+   "sku": "AVE-20130",
+   "seri": "avens-hucreli-aspiratorler",
+   "sira": 4
+  },
+  {
+   "sku": "AVE-20140",
+   "seri": "avens-hucreli-aspiratorler",
+   "sira": 5
+  },
+  {
+   "sku": "AVE-20150",
+   "seri": "avens-hucreli-aspiratorler",
+   "sira": 6
+  },
+  {
+   "sku": "AVE-20200",
+   "seri": "avens-hucreli-hf-s",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-20210",
+   "seri": "avens-hucreli-hf-s",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-20220",
+   "seri": "avens-hucreli-hf-s",
+   "sira": 3
+  },
+  {
+   "sku": "AVE-20230",
+   "seri": "avens-hucreli-hf-s",
+   "sira": 4
+  },
+  {
+   "sku": "AVE-20240",
+   "seri": "avens-hucreli-hf-s",
+   "sira": 5
+  },
+  {
+   "sku": "AVE-20250",
+   "seri": "avens-hucreli-hf-s",
+   "sira": 6
+  },
+  {
+   "sku": "AVE-20260",
+   "seri": "avens-hucreli-hf-s",
+   "sira": 7
+  },
+  {
+   "sku": "AVE-13010",
+   "seri": "avens-isi-geri-kazanim",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-13011",
+   "seri": "avens-isi-geri-kazanim",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-13013",
+   "seri": "avens-isi-geri-kazanim",
+   "sira": 3
+  },
+  {
+   "sku": "AVE-248312106",
+   "seri": "avens-plug-fanlar",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-248314103",
+   "seri": "avens-plug-fanlar",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-248314106",
+   "seri": "avens-plug-fanlar",
+   "sira": 3
+  },
+  {
+   "sku": "AVE-248354103",
+   "seri": "avens-plug-fanlar",
+   "sira": 4
+  },
+  {
+   "sku": "AVE-248354106",
+   "seri": "avens-plug-fanlar",
+   "sira": 5
+  },
+  {
+   "sku": "AVE-248404103",
+   "seri": "avens-plug-fanlar",
+   "sira": 6
+  },
+  {
+   "sku": "AVE-248404106",
+   "seri": "avens-plug-fanlar",
+   "sira": 7
+  },
+  {
+   "sku": "AVE-248454106",
+   "seri": "avens-plug-fanlar",
+   "sira": 8
+  },
+  {
+   "sku": "AVE-248504106",
+   "seri": "avens-plug-fanlar",
+   "sira": 9
+  },
+  {
+   "sku": "AVE-248506106",
+   "seri": "avens-plug-fanlar",
+   "sira": 10
+  },
+  {
+   "sku": "AVE-248564106",
+   "seri": "avens-plug-fanlar",
+   "sira": 11
+  },
+  {
+   "sku": "AVE-248566106",
+   "seri": "avens-plug-fanlar",
+   "sira": 12
+  },
+  {
+   "sku": "AVE-248634106",
+   "seri": "avens-plug-fanlar",
+   "sira": 13
+  },
+  {
+   "sku": "AVE-248636106",
+   "seri": "avens-plug-fanlar",
+   "sira": 14
+  },
+  {
+   "sku": "AVE-11560",
+   "seri": "avens-qe-b-kasa",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-11561",
+   "seri": "avens-qe-b-kasa",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-11562",
+   "seri": "avens-qe-b-kasa",
+   "sira": 3
+  },
+  {
+   "sku": "AVE-11563",
+   "seri": "avens-qe-b-kasa",
+   "sira": 4
+  },
+  {
+   "sku": "AVE-11564",
+   "seri": "avens-qe-b-kasa",
+   "sira": 5
+  },
+  {
+   "sku": "AVE-11565",
+   "seri": "avens-qe-b-kasa",
+   "sira": 6
+  },
+  {
+   "sku": "AVE-11566",
+   "seri": "avens-qe-b-kasa",
+   "sira": 7
+  },
+  {
+   "sku": "AVE-11567",
+   "seri": "avens-qe-b-kasa",
+   "sira": 8
+  },
+  {
+   "sku": "AVE-11568",
+   "seri": "avens-qe-b-kasa",
+   "sira": 9
+  },
+  {
+   "sku": "AVE-11569",
+   "seri": "avens-qe-b-kasa",
+   "sira": 10
+  },
+  {
+   "sku": "AVE-30100",
+   "seri": "avens-siginak-havalandirma-uniteleri",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-30101",
+   "seri": "avens-siginak-havalandirma-uniteleri",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-30102",
+   "seri": "avens-siginak-havalandirma-uniteleri",
+   "sira": 3
+  },
+  {
+   "sku": "AVE-13050",
+   "seri": "avens-sulu-batarya",
+   "sira": 1
+  },
+  {
+   "sku": "AVE-13051",
+   "seri": "avens-sulu-batarya",
+   "sira": 2
+  },
+  {
+   "sku": "AVE-13052",
+   "seri": "avens-sulu-batarya",
+   "sira": 3
+  },
+  {
+   "sku": "AVE-13053",
+   "seri": "avens-sulu-batarya",
+   "sira": 4
+  },
+  {
+   "sku": "AVE-13054",
+   "seri": "avens-sulu-batarya",
+   "sira": 5
+  },
+  {
+   "sku": "AVE-13055",
+   "seri": "avens-sulu-batarya",
+   "sira": 6
+  },
+  {
+   "sku": "AVE-13056",
+   "seri": "avens-sulu-batarya",
+   "sira": 7
+  },
+  {
+   "sku": "AVE-13057",
+   "seri": "avens-sulu-batarya",
+   "sira": 8
+  },
+  {
+   "sku": "DAN-80102",
+   "seri": "danfoss-fc101",
+   "sira": 1
+  },
+  {
+   "sku": "DAN-80103",
+   "seri": "danfoss-fc101",
+   "sira": 2
+  },
+  {
+   "sku": "DAN-80104",
+   "seri": "danfoss-fc101",
+   "sira": 3
+  },
+  {
+   "sku": "DAN-80105",
+   "seri": "danfoss-fc101",
+   "sira": 4
+  },
+  {
+   "sku": "DAN-80106",
+   "seri": "danfoss-fc101",
+   "sira": 5
+  },
+  {
+   "sku": "DAN-80107",
+   "seri": "danfoss-fc101",
+   "sira": 6
+  },
+  {
+   "sku": "DAN-80108",
+   "seri": "danfoss-fc101",
+   "sira": 7
+  },
+  {
+   "sku": "DAN-80109",
+   "seri": "danfoss-fc101",
+   "sira": 8
+  },
+  {
+   "sku": "DAN-80110",
+   "seri": "danfoss-fc101",
+   "sira": 9
+  },
+  {
+   "sku": "DAN-80111",
+   "seri": "danfoss-fc101",
+   "sira": 10
+  },
+  {
+   "sku": "DAN-80112",
+   "seri": "danfoss-fc101",
+   "sira": 11
+  },
+  {
+   "sku": "DAN-80113",
+   "seri": "danfoss-fc101",
+   "sira": 12
+  },
+  {
+   "sku": "DAN-80114",
+   "seri": "danfoss-fc101",
+   "sira": 13
+  },
+  {
+   "sku": "DAN-80115",
+   "seri": "danfoss-fc101",
+   "sira": 14
+  },
+  {
+   "sku": "DAN-80116",
+   "seri": "danfoss-fc101",
+   "sira": 15
+  },
+  {
+   "sku": "DAN-80117",
+   "seri": "danfoss-fc101",
+   "sira": 16
+  },
+  {
+   "sku": "DAN-80120",
+   "seri": "danfoss-fc102",
+   "sira": 1
+  },
+  {
+   "sku": "DAN-80121",
+   "seri": "danfoss-fc102",
+   "sira": 2
+  },
+  {
+   "sku": "DAN-80122",
+   "seri": "danfoss-fc102",
+   "sira": 3
+  },
+  {
+   "sku": "DAN-80123",
+   "seri": "danfoss-fc102",
+   "sira": 4
+  },
+  {
+   "sku": "DAN-80124",
+   "seri": "danfoss-fc102",
+   "sira": 5
+  },
+  {
+   "sku": "DAN-80125",
+   "seri": "danfoss-fc102",
+   "sira": 6
+  },
+  {
+   "sku": "DAN-80126",
+   "seri": "danfoss-fc102",
+   "sira": 7
+  },
+  {
+   "sku": "DAN-80127",
+   "seri": "danfoss-fc102",
+   "sira": 8
+  },
+  {
+   "sku": "DAN-80128",
+   "seri": "danfoss-fc102",
+   "sira": 9
+  },
+  {
+   "sku": "DAN-80129",
+   "seri": "danfoss-fc102",
+   "sira": 10
+  },
+  {
+   "sku": "DAN-80130",
+   "seri": "danfoss-fc102",
+   "sira": 11
+  },
+  {
+   "sku": "DAN-80131",
+   "seri": "danfoss-fc102",
+   "sira": 12
+  },
+  {
+   "sku": "DAN-80132",
+   "seri": "danfoss-fc102",
+   "sira": 13
+  },
+  {
+   "sku": "DAN-80133",
+   "seri": "danfoss-fc102",
+   "sira": 14
+  },
+  {
+   "sku": "DAN-80134",
+   "seri": "danfoss-fc102",
+   "sira": 15
+  },
+  {
+   "sku": "DAN-80135",
+   "seri": "danfoss-fc102",
+   "sira": 16
+  },
+  {
+   "sku": "DAN-80136",
+   "seri": "danfoss-fc102",
+   "sira": 17
+  },
+  {
+   "sku": "AVE-80141",
+   "seri": "danfoss-fc51",
+   "sira": 1
+  },
+  {
+   "sku": "DAN-80101",
+   "seri": "danfoss-fc51",
+   "sira": 2
+  },
+  {
+   "sku": "NIC-11942",
+   "seri": "nicotra-gebhardt-adh",
+   "sira": 1
+  },
+  {
+   "sku": "NIC-11943",
+   "seri": "nicotra-gebhardt-adh",
+   "sira": 2
+  },
+  {
+   "sku": "NIC-11947",
+   "seri": "nicotra-gebhardt-adh",
+   "sira": 3
+  },
+  {
+   "sku": "NIC-11948",
+   "seri": "nicotra-gebhardt-adh",
+   "sira": 4
+  },
+  {
+   "sku": "NIC-11949",
+   "seri": "nicotra-gebhardt-adh",
+   "sira": 5
+  },
+  {
+   "sku": "NIC-11950",
+   "seri": "nicotra-gebhardt-adh",
+   "sira": 6
+  },
+  {
+   "sku": "NIC-11951",
+   "seri": "nicotra-gebhardt-adh",
+   "sira": 7
+  },
+  {
+   "sku": "NIC-11956",
+   "seri": "nicotra-gebhardt-adh",
+   "sira": 8
+  },
+  {
+   "sku": "NIC-11960",
+   "seri": "nicotra-gebhardt-rdh",
+   "sira": 1
+  },
+  {
+   "sku": "NIC-11961",
+   "seri": "nicotra-gebhardt-rdh",
+   "sira": 2
+  },
+  {
+   "sku": "NIC-11962",
+   "seri": "nicotra-gebhardt-rdh",
+   "sira": 3
+  },
+  {
+   "sku": "NIC-11963",
+   "seri": "nicotra-gebhardt-rdh",
+   "sira": 4
+  },
+  {
+   "sku": "NIC-11964",
+   "seri": "nicotra-gebhardt-rdh",
+   "sira": 5
+  },
+  {
+   "sku": "NIC-11969",
+   "seri": "nicotra-gebhardt-rdh",
+   "sira": 6
+  },
+  {
+   "sku": "SEA-61102000",
+   "seri": "storm-serisi",
+   "sira": 1
+  },
+  {
+   "sku": "SEA-61102003",
+   "seri": "storm-serisi",
+   "sira": 2
+  },
+  {
+   "sku": "SEA-61103000",
+   "seri": "storm-serisi",
+   "sira": 3
+  },
+  {
+   "sku": "SEA-61103003",
+   "seri": "storm-serisi",
+   "sira": 4
+  },
+  {
+   "sku": "SEA-61103010",
+   "seri": "storm-serisi",
+   "sira": 5
+  },
+  {
+   "sku": "SEA-61103110",
+   "seri": "storm-serisi",
+   "sira": 6
+  },
+  {
+   "sku": "SEA-61122000",
+   "seri": "storm-serisi",
+   "sira": 7
+  },
+  {
+   "sku": "SEA-61122003",
+   "seri": "storm-serisi",
+   "sira": 8
+  },
+  {
+   "sku": "SEA-61122010",
+   "seri": "storm-serisi",
+   "sira": 9
+  },
+  {
+   "sku": "SEA-61123000",
+   "seri": "storm-serisi",
+   "sira": 10
+  },
+  {
+   "sku": "SEA-61123003",
+   "seri": "storm-serisi",
+   "sira": 11
+  },
+  {
+   "sku": "SEA-61123010",
+   "seri": "storm-serisi",
+   "sira": 12
+  },
+  {
+   "sku": "SEA-61143000",
+   "seri": "storm-serisi",
+   "sira": 13
+  },
+  {
+   "sku": "SEA-61143003",
+   "seri": "storm-serisi",
+   "sira": 14
+  },
+  {
+   "sku": "SEA-61143010",
+   "seri": "storm-serisi",
+   "sira": 15
+  },
+  {
+   "sku": "SEA-61163000",
+   "seri": "storm-serisi",
+   "sira": 16
+  },
+  {
+   "sku": "SEA-61163003",
+   "seri": "storm-serisi",
+   "sira": 17
+  },
+  {
+   "sku": "SEA-61183000",
+   "seri": "storm-serisi",
+   "sira": 18
+  },
+  {
+   "sku": "SEA-61183003",
+   "seri": "storm-serisi",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-11966",
+   "seri": "vortice-ariett",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-12000",
+   "seri": "vortice-ariett",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-12001",
+   "seri": "vortice-ariett",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-12010",
+   "seri": "vortice-ariett",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-12011",
+   "seri": "vortice-ariett",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-30301",
+   "seri": "vortice-c-atex",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-30304",
+   "seri": "vortice-c-atex",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-30305",
+   "seri": "vortice-c-atex",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-30306",
+   "seri": "vortice-c-atex",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-30307",
+   "seri": "vortice-c-atex",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-30308",
+   "seri": "vortice-c-atex",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-30309",
+   "seri": "vortice-c-atex",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-30310",
+   "seri": "vortice-c-atex",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-30311",
+   "seri": "vortice-c-atex",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-16200",
+   "seri": "vortice-ca-es",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-16201",
+   "seri": "vortice-ca-es",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-16202",
+   "seri": "vortice-ca-es",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-16203",
+   "seri": "vortice-ca-es",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-16204",
+   "seri": "vortice-ca-es",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-16205",
+   "seri": "vortice-ca-es",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-16206",
+   "seri": "vortice-ca-es",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-16207",
+   "seri": "vortice-ca-es",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-16250",
+   "seri": "vortice-ca-in-line",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-16251",
+   "seri": "vortice-ca-in-line",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-16252",
+   "seri": "vortice-ca-in-line",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-16253",
+   "seri": "vortice-ca-in-line",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-16254",
+   "seri": "vortice-ca-in-line",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-16255",
+   "seri": "vortice-ca-in-line",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-16256",
+   "seri": "vortice-ca-in-line",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-16260",
+   "seri": "vortice-ca-in-line-quiet",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-16261",
+   "seri": "vortice-ca-in-line-quiet",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-16262",
+   "seri": "vortice-ca-in-line-quiet",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-16263",
+   "seri": "vortice-ca-in-line-quiet",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-16264",
+   "seri": "vortice-ca-in-line-quiet",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-16265",
+   "seri": "vortice-ca-in-line-quiet",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-16266",
+   "seri": "vortice-ca-in-line-quiet",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-16270",
+   "seri": "vortice-ca-in-line-quiet-es",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-16271",
+   "seri": "vortice-ca-in-line-quiet-es",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-16274",
+   "seri": "vortice-ca-in-line-quiet-es",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-16275",
+   "seri": "vortice-ca-in-line-quiet-es",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-16276",
+   "seri": "vortice-ca-in-line-quiet-es",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-16098",
+   "seri": "vortice-ca-md-e-rf",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-16140",
+   "seri": "vortice-ca-md-e-rf",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-16141",
+   "seri": "vortice-ca-md-e-rf",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-16142",
+   "seri": "vortice-ca-md-e-rf",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-16183",
+   "seri": "vortice-ca-md-e-rf",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-16184",
+   "seri": "vortice-ca-md-e-rf",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-16185",
+   "seri": "vortice-ca-md-e-rf",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-16186",
+   "seri": "vortice-ca-md-e-rf",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-16187",
+   "seri": "vortice-ca-md-e-rf",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-16099",
+   "seri": "vortice-ca-md-e-w",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-16120",
+   "seri": "vortice-ca-md-e-w",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-16121",
+   "seri": "vortice-ca-md-e-w",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-16122",
+   "seri": "vortice-ca-md-e-w",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-16133",
+   "seri": "vortice-ca-md-e-w",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-16134",
+   "seri": "vortice-ca-md-e-w",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-16135",
+   "seri": "vortice-ca-md-e-w",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-16136",
+   "seri": "vortice-ca-md-e-w",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-16137",
+   "seri": "vortice-ca-md-e-w",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-16008",
+   "seri": "vortice-ca-v0",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-16018",
+   "seri": "vortice-ca-v0",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-16028",
+   "seri": "vortice-ca-v0",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-16035",
+   "seri": "vortice-ca-v0",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-16038",
+   "seri": "vortice-ca-v0",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-16039",
+   "seri": "vortice-ca-v0",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-16041",
+   "seri": "vortice-ca-v0",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-16090",
+   "seri": "vortice-ca-v0",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-26020",
+   "seri": "vortice-deumido-range",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-26021",
+   "seri": "vortice-deumido-range",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-26022",
+   "seri": "vortice-deumido-range",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-40320",
+   "seri": "vortice-e-atex",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-40321",
+   "seri": "vortice-e-atex",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-40322",
+   "seri": "vortice-e-atex",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-40323",
+   "seri": "vortice-e-atex",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-40324",
+   "seri": "vortice-e-atex",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-40325",
+   "seri": "vortice-e-atex",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-40326",
+   "seri": "vortice-e-atex",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-40327",
+   "seri": "vortice-e-atex",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-40328",
+   "seri": "vortice-e-atex",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-40329",
+   "seri": "vortice-e-atex",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-40330",
+   "seri": "vortice-e-atex",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-40331",
+   "seri": "vortice-e-atex",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-40332",
+   "seri": "vortice-e-atex",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-40333",
+   "seri": "vortice-e-atex",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-65155",
+   "seri": "vortice-h-ad-elektrikli",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-65156",
+   "seri": "vortice-h-ad-elektrikli",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-65157",
+   "seri": "vortice-h-ad-elektrikli",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-65158",
+   "seri": "vortice-h-ad-elektrikli",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-65195",
+   "seri": "vortice-hava-perdesi",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-65196",
+   "seri": "vortice-hava-perdesi",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-65197",
+   "seri": "vortice-hava-perdesi",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-65198",
+   "seri": "vortice-hava-perdesi",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-45091",
+   "seri": "vortice-hri-dh",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-45092",
+   "seri": "vortice-hri-dh",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-45093",
+   "seri": "vortice-hri-dh",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-45094",
+   "seri": "vortice-hri-dh",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-10911",
+   "seri": "vortice-isi-geri-kazanim",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-10930",
+   "seri": "vortice-isi-geri-kazanim",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-12101",
+   "seri": "vortice-isi-geri-kazanim",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-12106",
+   "seri": "vortice-isi-geri-kazanim",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-12219",
+   "seri": "vortice-isi-geri-kazanim",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-45641",
+   "seri": "vortice-jet-a",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-45643",
+   "seri": "vortice-jet-a",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-45645",
+   "seri": "vortice-jet-a",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-45647",
+   "seri": "vortice-jet-a",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-45649",
+   "seri": "vortice-jet-a",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-45651",
+   "seri": "vortice-jet-a",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-45653",
+   "seri": "vortice-jet-a",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-45655",
+   "seri": "vortice-jet-a",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-45612",
+   "seri": "vortice-jet-a-f400",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-45613",
+   "seri": "vortice-jet-a-f400",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-45614",
+   "seri": "vortice-jet-a-f400",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-45615",
+   "seri": "vortice-jet-a-f400",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-45616",
+   "seri": "vortice-jet-a-f400",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-45617",
+   "seri": "vortice-jet-a-f400",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-45618",
+   "seri": "vortice-jet-a-f400",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-45619",
+   "seri": "vortice-jet-a-f400",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-45633",
+   "seri": "vortice-jet-a-f400",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-45634",
+   "seri": "vortice-jet-a-f400",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-45635",
+   "seri": "vortice-jet-a-f400",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-45636",
+   "seri": "vortice-jet-a-f400",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-45637",
+   "seri": "vortice-jet-a-f400",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-45638",
+   "seri": "vortice-jet-a-f400",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-45639",
+   "seri": "vortice-jet-a-f400",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-45640",
+   "seri": "vortice-jet-a-f400",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-45642",
+   "seri": "vortice-jet-a-f400",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-45644",
+   "seri": "vortice-jet-a-f400",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-45646",
+   "seri": "vortice-jet-a-f400",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-45648",
+   "seri": "vortice-jet-a-f400",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-45650",
+   "seri": "vortice-jet-a-f400",
+   "sira": 21
+  },
+  {
+   "sku": "VRT-45652",
+   "seri": "vortice-jet-a-f400",
+   "sira": 22
+  },
+  {
+   "sku": "VRT-45654",
+   "seri": "vortice-jet-a-f400",
+   "sira": 23
+  },
+  {
+   "sku": "VRT-45656",
+   "seri": "vortice-jet-a-f400",
+   "sira": 24
+  },
+  {
+   "sku": "VRT-45657",
+   "seri": "vortice-jet-r",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-45659",
+   "seri": "vortice-jet-r",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-45717",
+   "seri": "vortice-jet-r-f400",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-45718",
+   "seri": "vortice-jet-r-f400",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-45719",
+   "seri": "vortice-jet-r-f400",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-10204",
+   "seri": "vortice-k-range",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-10904",
+   "seri": "vortice-k-range",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-17158",
+   "seri": "vortice-lineo-es",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-17159",
+   "seri": "vortice-lineo-es",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-17178",
+   "seri": "vortice-lineo-es",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-17179",
+   "seri": "vortice-lineo-es",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-17183",
+   "seri": "vortice-lineo-es",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-17167",
+   "seri": "vortice-lineo-es",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-17168",
+   "seri": "vortice-lineo-es",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-17169",
+   "seri": "vortice-lineo-es",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-17160",
+   "seri": "vortice-lineo-quiet",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-17161",
+   "seri": "vortice-lineo-quiet",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-17162",
+   "seri": "vortice-lineo-quiet",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-17164",
+   "seri": "vortice-lineo-quiet",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-17165",
+   "seri": "vortice-lineo-quiet",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-17166",
+   "seri": "vortice-lineo-quiet",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-17163",
+   "seri": "vortice-lineo-quiet",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-17190",
+   "seri": "vortice-lineo-quiet",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-17191",
+   "seri": "vortice-lineo-quiet",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-17192",
+   "seri": "vortice-lineo-quiet",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-17193",
+   "seri": "vortice-lineo-quiet",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-17194",
+   "seri": "vortice-lineo-quiet",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-17170",
+   "seri": "vortice-lineo-quiet-es",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-17171",
+   "seri": "vortice-lineo-quiet-es",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-17172",
+   "seri": "vortice-lineo-quiet-es",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-17174",
+   "seri": "vortice-lineo-quiet-es",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-17175",
+   "seri": "vortice-lineo-quiet-es",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-17176",
+   "seri": "vortice-lineo-quiet-es",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-17173",
+   "seri": "vortice-lineo-quiet-es",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-ED-400",
+   "seri": "vortice-mpc-ed",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-ED-500",
+   "seri": "vortice-mpc-ed",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-ED-560",
+   "seri": "vortice-mpc-ed",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-ED-630",
+   "seri": "vortice-mpc-ed",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-ED-710",
+   "seri": "vortice-mpc-ed",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-ED-800",
+   "seri": "vortice-mpc-ed",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-ED-900",
+   "seri": "vortice-mpc-ed",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-ED-1000",
+   "seri": "vortice-mpc-ed",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-ED-1120",
+   "seri": "vortice-mpc-ed",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-ED-1250",
+   "seri": "vortice-mpc-ed",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-ED-1400",
+   "seri": "vortice-mpc-ed",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-ED-400-D",
+   "seri": "vortice-mpc-ed",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-ED-500-D",
+   "seri": "vortice-mpc-ed",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-ED-560-D",
+   "seri": "vortice-mpc-ed",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-ED-630-D",
+   "seri": "vortice-mpc-ed",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-ED-710-D",
+   "seri": "vortice-mpc-ed",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-ED-800-D",
+   "seri": "vortice-mpc-ed",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-ED-900-D",
+   "seri": "vortice-mpc-ed",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-ED-1000-D",
+   "seri": "vortice-mpc-ed",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-ED-1120-D",
+   "seri": "vortice-mpc-ed",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-ED-1250-D",
+   "seri": "vortice-mpc-ed",
+   "sira": 21
+  },
+  {
+   "sku": "VRT-ED-1400-D",
+   "seri": "vortice-mpc-ed",
+   "sira": 22
+  },
+  {
+   "sku": "VRT-EDF-450",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-EDF-500",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-EDF-560",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-EDF-630",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-EDF-710",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-EDF-800",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-EDF-900",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-EDF-1000",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-EDF-1120",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-EDF-1250",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-EDF-450-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-EDF-500-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-EDF-560-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-EDF-630-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-EDF-710-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-EDF-800-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-EDF-900-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-EDF-1000-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-EDF-1120-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-EDF-1250-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-EDF-450-SC",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 21
+  },
+  {
+   "sku": "VRT-EDF-500-SC",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 22
+  },
+  {
+   "sku": "VRT-EDF-560-SC",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 23
+  },
+  {
+   "sku": "VRT-EDF-630-SC",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 24
+  },
+  {
+   "sku": "VRT-EDF-710-SC",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 25
+  },
+  {
+   "sku": "VRT-EDF-800-SC",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 26
+  },
+  {
+   "sku": "VRT-EDF-900-SC",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 27
+  },
+  {
+   "sku": "VRT-EDF-1000-SC",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 28
+  },
+  {
+   "sku": "VRT-EDF-1120-SC",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 29
+  },
+  {
+   "sku": "VRT-EDF-1250-SC",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 30
+  },
+  {
+   "sku": "VRT-EDF-450-SC-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 31
+  },
+  {
+   "sku": "VRT-EDF-500-SC-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 32
+  },
+  {
+   "sku": "VRT-EDF-560-SC-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 33
+  },
+  {
+   "sku": "VRT-EDF-630-SC-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 34
+  },
+  {
+   "sku": "VRT-EDF-710-SC-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 35
+  },
+  {
+   "sku": "VRT-EDF-800-SC-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 36
+  },
+  {
+   "sku": "VRT-EDF-900-SC-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 37
+  },
+  {
+   "sku": "VRT-EDF-1000-SC-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 38
+  },
+  {
+   "sku": "VRT-EDF-1120-SC-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 39
+  },
+  {
+   "sku": "VRT-EDF-1250-SC-D",
+   "seri": "vortice-mpc-ed-f400",
+   "sira": 40
+  },
+  {
+   "sku": "VRT-HP-400",
+   "seri": "vortice-mpc-hp",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-HP-450",
+   "seri": "vortice-mpc-hp",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-HP-500",
+   "seri": "vortice-mpc-hp",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-HP-560",
+   "seri": "vortice-mpc-hp",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-HP-630",
+   "seri": "vortice-mpc-hp",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-HP-710",
+   "seri": "vortice-mpc-hp",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-HP-800",
+   "seri": "vortice-mpc-hp",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-HP-900",
+   "seri": "vortice-mpc-hp",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-HP-1000",
+   "seri": "vortice-mpc-hp",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-HP-1120",
+   "seri": "vortice-mpc-hp",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-HP-1250",
+   "seri": "vortice-mpc-hp",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-HP-1400",
+   "seri": "vortice-mpc-hp",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-HP-400-D",
+   "seri": "vortice-mpc-hp",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-HP-450-D",
+   "seri": "vortice-mpc-hp",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-HP-500-D",
+   "seri": "vortice-mpc-hp",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-HP-560-D",
+   "seri": "vortice-mpc-hp",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-HP-630-D",
+   "seri": "vortice-mpc-hp",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-HP-710-D",
+   "seri": "vortice-mpc-hp",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-HP-800-D",
+   "seri": "vortice-mpc-hp",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-HP-900-D",
+   "seri": "vortice-mpc-hp",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-HP-1000-D",
+   "seri": "vortice-mpc-hp",
+   "sira": 21
+  },
+  {
+   "sku": "VRT-HP-1120-D",
+   "seri": "vortice-mpc-hp",
+   "sira": 22
+  },
+  {
+   "sku": "VRT-HP-1250-D",
+   "seri": "vortice-mpc-hp",
+   "sira": 23
+  },
+  {
+   "sku": "VRT-HP-1400-D",
+   "seri": "vortice-mpc-hp",
+   "sira": 24
+  },
+  {
+   "sku": "VRT-11177",
+   "seri": "vortice-notus",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11903",
+   "seri": "vortice-notus",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-12103",
+   "seri": "vortice-penta",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-10914",
+   "seri": "vortice-phantom",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-10925",
+   "seri": "vortice-phantom",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-10926",
+   "seri": "vortice-phantom",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-10927",
+   "seri": "vortice-phantom",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-11291",
+   "seri": "vortice-phantom",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-11293",
+   "seri": "vortice-phantom",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-12108",
+   "seri": "vortice-platt",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11201",
+   "seri": "vortice-punto",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11202",
+   "seri": "vortice-punto",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-11203",
+   "seri": "vortice-punto",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-11211",
+   "seri": "vortice-punto",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-11212",
+   "seri": "vortice-punto",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-11221",
+   "seri": "vortice-punto",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-11222",
+   "seri": "vortice-punto",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-11223",
+   "seri": "vortice-punto",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-11231",
+   "seri": "vortice-punto",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-11232",
+   "seri": "vortice-punto",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-11301",
+   "seri": "vortice-punto",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-11302",
+   "seri": "vortice-punto",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-11311",
+   "seri": "vortice-punto",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-11312",
+   "seri": "vortice-punto",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-11321",
+   "seri": "vortice-punto",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-11322",
+   "seri": "vortice-punto",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-11331",
+   "seri": "vortice-punto",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-11332",
+   "seri": "vortice-punto",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-11401",
+   "seri": "vortice-punto",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-11402",
+   "seri": "vortice-punto",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-11411",
+   "seri": "vortice-punto",
+   "sira": 21
+  },
+  {
+   "sku": "VRT-11412",
+   "seri": "vortice-punto",
+   "sira": 22
+  },
+  {
+   "sku": "VRT-11421",
+   "seri": "vortice-punto",
+   "sira": 23
+  },
+  {
+   "sku": "VRT-11422",
+   "seri": "vortice-punto",
+   "sira": 24
+  },
+  {
+   "sku": "VRT-11431",
+   "seri": "vortice-punto",
+   "sira": 25
+  },
+  {
+   "sku": "VRT-11432",
+   "seri": "vortice-punto",
+   "sira": 26
+  },
+  {
+   "sku": "VRT-11616",
+   "seri": "vortice-punto",
+   "sira": 27
+  },
+  {
+   "sku": "VRT-11641",
+   "seri": "vortice-punto",
+   "sira": 28
+  },
+  {
+   "sku": "VRT-11646",
+   "seri": "vortice-punto",
+   "sira": 29
+  },
+  {
+   "sku": "VRT-11681",
+   "seri": "vortice-punto",
+   "sira": 30
+  },
+  {
+   "sku": "VRT-11682",
+   "seri": "vortice-punto",
+   "sira": 31
+  },
+  {
+   "sku": "VRT-11683",
+   "seri": "vortice-punto",
+   "sira": 32
+  },
+  {
+   "sku": "VRT-11684",
+   "seri": "vortice-punto",
+   "sira": 33
+  },
+  {
+   "sku": "VRT-11692",
+   "seri": "vortice-punto",
+   "sira": 34
+  },
+  {
+   "sku": "VRT-11698",
+   "seri": "vortice-punto",
+   "sira": 35
+  },
+  {
+   "sku": "VRT-11741",
+   "seri": "vortice-punto",
+   "sira": 36
+  },
+  {
+   "sku": "VRT-11746",
+   "seri": "vortice-punto",
+   "sira": 37
+  },
+  {
+   "sku": "VRT-11781",
+   "seri": "vortice-punto",
+   "sira": 38
+  },
+  {
+   "sku": "VRT-11782",
+   "seri": "vortice-punto",
+   "sira": 39
+  },
+  {
+   "sku": "VRT-11783",
+   "seri": "vortice-punto",
+   "sira": 40
+  },
+  {
+   "sku": "VRT-11784",
+   "seri": "vortice-punto",
+   "sira": 41
+  },
+  {
+   "sku": "VRT-11851",
+   "seri": "vortice-punto",
+   "sira": 42
+  },
+  {
+   "sku": "VRT-11856",
+   "seri": "vortice-punto",
+   "sira": 43
+  },
+  {
+   "sku": "VRT-11881",
+   "seri": "vortice-punto",
+   "sira": 44
+  },
+  {
+   "sku": "VRT-11882",
+   "seri": "vortice-punto",
+   "sira": 45
+  },
+  {
+   "sku": "VRT-11883",
+   "seri": "vortice-punto",
+   "sira": 46
+  },
+  {
+   "sku": "VRT-11884",
+   "seri": "vortice-punto",
+   "sira": 47
+  },
+  {
+   "sku": "VRT-11260",
+   "seri": "vortice-punto-evo",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11261",
+   "seri": "vortice-punto-evo",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-11262",
+   "seri": "vortice-punto-evo",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-11263",
+   "seri": "vortice-punto-evo",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-11264",
+   "seri": "vortice-punto-evo",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-11270",
+   "seri": "vortice-punto-evo",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-11271",
+   "seri": "vortice-punto-evo",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-11272",
+   "seri": "vortice-punto-evo",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-11273",
+   "seri": "vortice-punto-evo",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-11274",
+   "seri": "vortice-punto-evo",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-11268",
+   "seri": "vortice-punto-evo-es",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11269",
+   "seri": "vortice-punto-evo-es",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-11314",
+   "seri": "vortice-punto-evo-flexo",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11333",
+   "seri": "vortice-punto-evo-flexo",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-11334",
+   "seri": "vortice-punto-evo-flexo",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-10941",
+   "seri": "vortice-punto-evo-flexo",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-10961",
+   "seri": "vortice-punto-evo-flexo",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-11313",
+   "seri": "vortice-punto-evo-flexo",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-11306",
+   "seri": "vortice-punto-evo-gold",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11307",
+   "seri": "vortice-punto-evo-gold",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-11308",
+   "seri": "vortice-punto-evo-gold",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-11309",
+   "seri": "vortice-punto-evo-gold",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-11316",
+   "seri": "vortice-punto-evo-gold",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-11317",
+   "seri": "vortice-punto-evo-gold",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-11318",
+   "seri": "vortice-punto-evo-gold",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-11319",
+   "seri": "vortice-punto-evo-gold",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-11122",
+   "seri": "vortice-punto-filo",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11123",
+   "seri": "vortice-punto-filo",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-11124",
+   "seri": "vortice-punto-filo",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-11125",
+   "seri": "vortice-punto-filo",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-11126",
+   "seri": "vortice-punto-filo",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-11127",
+   "seri": "vortice-punto-filo",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-11128",
+   "seri": "vortice-punto-filo",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-11129",
+   "seri": "vortice-punto-filo",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-11131",
+   "seri": "vortice-punto-filo",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-11132",
+   "seri": "vortice-punto-filo",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-11133",
+   "seri": "vortice-punto-filo",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-11135",
+   "seri": "vortice-punto-filo",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-11136",
+   "seri": "vortice-punto-filo",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-11137",
+   "seri": "vortice-punto-filo",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-11138",
+   "seri": "vortice-punto-filo",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-11139",
+   "seri": "vortice-punto-filo",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-11149",
+   "seri": "vortice-punto-filo",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-11176",
+   "seri": "vortice-punto-filo",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-11185",
+   "seri": "vortice-punto-filo",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-11186",
+   "seri": "vortice-punto-filo",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-11187",
+   "seri": "vortice-punto-filo",
+   "sira": 21
+  },
+  {
+   "sku": "VRT-11143",
+   "seri": "vortice-punto-four",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11144",
+   "seri": "vortice-punto-four",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-11145",
+   "seri": "vortice-punto-four",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-11146",
+   "seri": "vortice-punto-four",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-11147",
+   "seri": "vortice-punto-four",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-11148",
+   "seri": "vortice-punto-four",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-11100",
+   "seri": "vortice-punto-ghost",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11101",
+   "seri": "vortice-punto-ghost",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-11102",
+   "seri": "vortice-punto-ghost",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-11103",
+   "seri": "vortice-punto-ghost",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-11104",
+   "seri": "vortice-punto-ghost",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-11105",
+   "seri": "vortice-punto-ghost",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-11106",
+   "seri": "vortice-punto-ghost",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-11110",
+   "seri": "vortice-punto-ghost",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-11111",
+   "seri": "vortice-punto-ghost",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-11116",
+   "seri": "vortice-punto-ghost",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-11117",
+   "seri": "vortice-punto-ghost",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-45780",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-45781",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-45782",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-45783",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-45784",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-45785",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-45786",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-45787",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-45788",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-45789",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-45790",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-45791",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-45792",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-45793",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-45794",
+   "seri": "vortice-qbk-he-comfort",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-45765",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-45766",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-45767",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-45768",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-45769",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-45770",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-45771",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-45772",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-45773",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-45774",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-45775",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-45776",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-45777",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-45778",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-45779",
+   "seri": "vortice-qbk-he-sal",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-16277",
+   "seri": "vortice-radon-range-circular",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-16278",
+   "seri": "vortice-radon-range-circular",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-16279",
+   "seri": "vortice-radon-range-circular",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-16280",
+   "seri": "vortice-radon-range-circular",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-16281",
+   "seri": "vortice-radon-range-circular",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-16257",
+   "seri": "vortice-radon-range-roof",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-16258",
+   "seri": "vortice-radon-range-roof",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-16259",
+   "seri": "vortice-radon-range-roof",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-25095",
+   "seri": "vortice-sanikit",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-25096",
+   "seri": "vortice-sanikit",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-15271",
+   "seri": "vortice-slimroof-es",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-15272",
+   "seri": "vortice-slimroof-es",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-15273",
+   "seri": "vortice-slimroof-es",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-15274",
+   "seri": "vortice-slimroof-es",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-15275",
+   "seri": "vortice-slimroof-es",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-15276",
+   "seri": "vortice-slimroof-es",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-15277",
+   "seri": "vortice-slimroof-es",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-15278",
+   "seri": "vortice-slimroof-es",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-15279",
+   "seri": "vortice-slimroof-es",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-15311",
+   "seri": "vortice-slimroof-es",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-15121",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-15122",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-15123",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-15125",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-15126",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-15127",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-15128",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-15129",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-15130",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-15131",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-15132",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-15133",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-15134",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-15135",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-15136",
+   "seri": "vortice-torrette-rf-eu",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-15070",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-15071",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-15072",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-15073",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-15074",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-15075",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-15076",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-15077",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-15078",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-15079",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-15115",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-15155",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-15205",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-15215",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-15216",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-15255",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-15355",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-15356",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-15555",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-15556",
+   "seri": "vortice-torrette-tr-e",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-15180",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-15181",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-15182",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-15183",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-15184",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-15185",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-15186",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-15187",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-15188",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-15189",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-15190",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-15191",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-15192",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-15193",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-15194",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-15195",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-15196",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-15197",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-15198",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-15199",
+   "seri": "vortice-torrette-tr-e-v",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-15039",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-15040",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-15041",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-15042",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-15043",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-15045",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-15046",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-15047",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-15048",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-15049",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-15080",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-15081",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-15082",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-15083",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-15084",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-15085",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-15086",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-15087",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-15919",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-15920",
+   "seri": "vortice-torrette-tr-ed",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-15160",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-15161",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-15162",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-15163",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-15164",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-15165",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-15166",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-15167",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-15168",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-15169",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-15170",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-15171",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-15172",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-15173",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-15174",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-15175",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-15176",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-15177",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-15178",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-15179",
+   "seri": "vortice-torrette-tr-ed-v",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-12412",
+   "seri": "vortice-vario",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-12415",
+   "seri": "vortice-vario",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-12451",
+   "seri": "vortice-vario",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-12452",
+   "seri": "vortice-vario",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-12454",
+   "seri": "vortice-vario",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-12455",
+   "seri": "vortice-vario",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-12611",
+   "seri": "vortice-vario",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-12612",
+   "seri": "vortice-vario",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-12614",
+   "seri": "vortice-vario",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-12615",
+   "seri": "vortice-vario",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-12413",
+   "seri": "vortice-vario-i",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-12416",
+   "seri": "vortice-vario-i",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-12453",
+   "seri": "vortice-vario-i",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-12456",
+   "seri": "vortice-vario-i",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-12613",
+   "seri": "vortice-vario-i",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-12616",
+   "seri": "vortice-vario-i",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-16107",
+   "seri": "vortice-vort-commercial-in-line-circular",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-16108",
+   "seri": "vortice-vort-commercial-in-line-circular",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-16109",
+   "seri": "vortice-vort-commercial-in-line-circular",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-16153",
+   "seri": "vortice-vort-commercial-in-line-circular",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-16155",
+   "seri": "vortice-vort-commercial-in-line-circular",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-16156",
+   "seri": "vortice-vort-commercial-in-line-circular",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-16157",
+   "seri": "vortice-vort-commercial-in-line-circular",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-CA-IL-4020-ES-RECT",
+   "seri": "vortice-vort-commercial-in-line-rectangular",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-CA-IL-5035-ES-RECT",
+   "seri": "vortice-vort-commercial-in-line-rectangular",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-CA-IL-6040-ES-RECT",
+   "seri": "vortice-vort-commercial-in-line-rectangular",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-CA-IL-7050-ES-RECT",
+   "seri": "vortice-vort-commercial-in-line-rectangular",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-CA-IL-8060-ES-RECT",
+   "seri": "vortice-vort-commercial-in-line-rectangular",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-15000",
+   "seri": "vortice-vort-industrial-ventilation-roof",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-12431",
+   "seri": "vortice-vort-mono",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-12432",
+   "seri": "vortice-vort-mono",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-12434",
+   "seri": "vortice-vort-mono",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-12435",
+   "seri": "vortice-vort-mono",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-12436",
+   "seri": "vortice-vort-mono",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-12437",
+   "seri": "vortice-vort-mono",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-12443",
+   "seri": "vortice-vort-mono",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-12444",
+   "seri": "vortice-vort-mono",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-61181",
+   "seri": "vortice-vort-nordik-hvls",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-61182",
+   "seri": "vortice-vort-nordik-hvls",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-61186",
+   "seri": "vortice-vort-nordik-hvls",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-61187",
+   "seri": "vortice-vort-nordik-hvls",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-61188",
+   "seri": "vortice-vort-nordik-hvls",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-61189",
+   "seri": "vortice-vort-nordik-hvls",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-61190",
+   "seri": "vortice-vort-nordik-hvls",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-11967",
+   "seri": "vortice-vort-press",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11968",
+   "seri": "vortice-vort-press",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-11971",
+   "seri": "vortice-vort-press",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-11972",
+   "seri": "vortice-vort-press",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-11977",
+   "seri": "vortice-vort-press",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-11978",
+   "seri": "vortice-vort-press",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-11995",
+   "seri": "vortice-vort-press",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-11996",
+   "seri": "vortice-vort-press",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-12002",
+   "seri": "vortice-vort-press",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-12004",
+   "seri": "vortice-vort-press",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-43151",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-43152",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-43153",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-43154",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-43155",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-43156",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-43157",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-43158",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-43159",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-43160",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-43161",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-43162",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-43163",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-43164",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-43165",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-43166",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-43167",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-43168",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-43169",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-43170",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-43171",
+   "seri": "vortice-vort-qbk-sal-kc-evo",
+   "sira": 21
+  },
+  {
+   "sku": "VRT-11638",
+   "seri": "vortice-vort-quadro",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11648",
+   "seri": "vortice-vort-quadro",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-11936",
+   "seri": "vortice-vort-quadro",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-11940",
+   "seri": "vortice-vort-quadro",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-11944",
+   "seri": "vortice-vort-quadro",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-11945",
+   "seri": "vortice-vort-quadro",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-11946",
+   "seri": "vortice-vort-quadro",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-11952",
+   "seri": "vortice-vort-quadro",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-11954",
+   "seri": "vortice-vort-quadro",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-11975",
+   "seri": "vortice-vort-quadro",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-11989",
+   "seri": "vortice-vort-quadro",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-11521",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-11522",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-11523",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-11524",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-11525",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-11526",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-11527",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-11528",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-11531",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-11532",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-11533",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-11534",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-11535",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-11536",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-11537",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-11538",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-11541",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-11542",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-11543",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-11544",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-11545",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 21
+  },
+  {
+   "sku": "VRT-11546",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 22
+  },
+  {
+   "sku": "VRT-11547",
+   "seri": "vortice-vort-quadro-evo",
+   "sira": 23
+  },
+  {
+   "sku": "VRT-12017",
+   "seri": "vortice-vort-quadro-i",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-12018",
+   "seri": "vortice-vort-quadro-i",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-12020",
+   "seri": "vortice-vort-quadro-i",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-12021",
+   "seri": "vortice-vort-quadro-i",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-12023",
+   "seri": "vortice-vort-quadro-i",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-12024",
+   "seri": "vortice-vort-quadro-i",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-12065",
+   "seri": "vortice-vort-quadro-i",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-12066",
+   "seri": "vortice-vort-quadro-i",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-12067",
+   "seri": "vortice-vort-quadro-i",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-13147",
+   "seri": "vortice-vortice-bravo-s",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-13148",
+   "seri": "vortice-vortice-bravo-s",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-13149",
+   "seri": "vortice-vortice-bravo-s",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-13150",
+   "seri": "vortice-vortice-bravo-s",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-42259",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-42308",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-42327",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-42336",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-42207",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-42208",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-42216",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-42227",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-42258",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-42260",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-42261",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-42307",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-42316",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-42337",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-42346",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-42347",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-42356",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-42357",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-42366",
+   "seri": "vortice-vorticel-a-e",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-41220",
+   "seri": "vortice-vorticel-a-e-es",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-41221",
+   "seri": "vortice-vorticel-a-e-es",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-41222",
+   "seri": "vortice-vorticel-a-e-es",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-41223",
+   "seri": "vortice-vorticel-a-e-es",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-41224",
+   "seri": "vortice-vorticel-a-e-es",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-41225",
+   "seri": "vortice-vorticel-a-e-es",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-41226",
+   "seri": "vortice-vorticel-a-e-es",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-41227",
+   "seri": "vortice-vorticel-a-e-es",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-41228",
+   "seri": "vortice-vorticel-a-e-es",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-41229",
+   "seri": "vortice-vorticel-a-e-es",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-41230",
+   "seri": "vortice-vorticel-a-e-es",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-41231",
+   "seri": "vortice-vorticel-a-e-es",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-40703",
+   "seri": "vortice-vorticel-e",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-40903",
+   "seri": "vortice-vorticel-e",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-41219",
+   "seri": "vortice-vorticel-e",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-41459",
+   "seri": "vortice-vorticel-e",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-40203",
+   "seri": "vortice-vorticel-e",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-40303",
+   "seri": "vortice-vorticel-e",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-40356",
+   "seri": "vortice-vorticel-e",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-40403",
+   "seri": "vortice-vorticel-e",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-40456",
+   "seri": "vortice-vorticel-e",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-40503",
+   "seri": "vortice-vorticel-e",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-40556",
+   "seri": "vortice-vorticel-e",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-40756",
+   "seri": "vortice-vorticel-e",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-40956",
+   "seri": "vortice-vorticel-e",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-41153",
+   "seri": "vortice-vorticel-e",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-41154",
+   "seri": "vortice-vorticel-e",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-41206",
+   "seri": "vortice-vorticel-e",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-41457",
+   "seri": "vortice-vorticel-e",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-41506",
+   "seri": "vortice-vorticel-e",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-40604",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-40605",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-40606",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-40607",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-40608",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-40609",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-40610",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-40611",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-40612",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-40613",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-40614",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-40615",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-40616",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-40617",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-40618",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-40619",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-40620",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-40621",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-40622",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-40623",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-40624",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 21
+  },
+  {
+   "sku": "VRT-40625",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 22
+  },
+  {
+   "sku": "VRT-40626",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 23
+  },
+  {
+   "sku": "VRT-40627",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 24
+  },
+  {
+   "sku": "VRT-40628",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 25
+  },
+  {
+   "sku": "VRT-40629",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 26
+  },
+  {
+   "sku": "VRT-40630",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 27
+  },
+  {
+   "sku": "VRT-40631",
+   "seri": "vortice-vorticel-ehp",
+   "sira": 28
+  },
+  {
+   "sku": "VRT-40632",
+   "seri": "vortice-vorticel-ehp-es",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-40633",
+   "seri": "vortice-vorticel-ehp-es",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-40634",
+   "seri": "vortice-vorticel-ehp-es",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-40635",
+   "seri": "vortice-vorticel-ehp-es",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-40600",
+   "seri": "vortice-vorticel-elp",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-40601",
+   "seri": "vortice-vorticel-elp",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-40602",
+   "seri": "vortice-vorticel-elp",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-40603",
+   "seri": "vortice-vorticel-elp",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-42100",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-42101",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-42102",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-42103",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-42104",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-42105",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-42106",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-42107",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-42108",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-42109",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-42110",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-42111",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-42112",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-42113",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-42114",
+   "seri": "vortice-vorticel-mhp",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-42302",
+   "seri": "vortice-vorticel-mp",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-42304",
+   "seri": "vortice-vorticel-mp",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-42314",
+   "seri": "vortice-vorticel-mp",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-42324",
+   "seri": "vortice-vorticel-mp",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-42334",
+   "seri": "vortice-vorticel-mp",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-42335",
+   "seri": "vortice-vorticel-mp",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-42344",
+   "seri": "vortice-vorticel-mp",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-42374",
+   "seri": "vortice-vorticel-mp",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-42202",
+   "seri": "vortice-vorticel-mp",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-42204",
+   "seri": "vortice-vorticel-mp",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-42214",
+   "seri": "vortice-vorticel-mp",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-42224",
+   "seri": "vortice-vorticel-mp",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-42252",
+   "seri": "vortice-vorticel-mp",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-42254",
+   "seri": "vortice-vorticel-mp",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-42354",
+   "seri": "vortice-vorticel-mp",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-42364",
+   "seri": "vortice-vorticel-mp",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-42209",
+   "seri": "vortice-vorticel-mpc-e",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-42210",
+   "seri": "vortice-vorticel-mpc-e",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-42217",
+   "seri": "vortice-vorticel-mpc-e",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-42228",
+   "seri": "vortice-vorticel-mpc-e",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-42263",
+   "seri": "vortice-vorticel-mpc-e",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-42309",
+   "seri": "vortice-vorticel-mpc-e",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-42310",
+   "seri": "vortice-vorticel-mpc-e",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-42317",
+   "seri": "vortice-vorticel-mpc-e",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-42328",
+   "seri": "vortice-vorticel-mpc-e",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-42359",
+   "seri": "vortice-vorticel-mpc-e",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-30302",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-30321",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-30322",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-30323",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-30324",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-30325",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-30326",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-30327",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-30328",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-30329",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-30330",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-30331",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-30332",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-30333",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-30334",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-30335",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-30336",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-30337",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-30351",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-30902",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-30951",
+   "seri": "vortice-vorticent-c-e",
+   "sira": 21
+  },
+  {
+   "sku": "VRT-30134",
+   "seri": "vortice-vorticent-cms",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-30135",
+   "seri": "vortice-vorticent-cms",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-30136",
+   "seri": "vortice-vorticent-cms",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-30138",
+   "seri": "vortice-vorticent-cms",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-30139",
+   "seri": "vortice-vorticent-cms",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-30140",
+   "seri": "vortice-vorticent-cms",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-30141",
+   "seri": "vortice-vorticent-cms",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-30142",
+   "seri": "vortice-vorticent-cms",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-30143",
+   "seri": "vortice-vorticent-cms",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-30144",
+   "seri": "vortice-vorticent-cms",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-30146",
+   "seri": "vortice-vorticent-cms",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-30147",
+   "seri": "vortice-vorticent-cms",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-30148",
+   "seri": "vortice-vorticent-cms",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-30149",
+   "seri": "vortice-vorticent-cms",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-30150",
+   "seri": "vortice-vorticent-cms",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-30151",
+   "seri": "vortice-vorticent-cms",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-30152",
+   "seri": "vortice-vorticent-cms",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-30153",
+   "seri": "vortice-vorticent-cms",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-30154",
+   "seri": "vortice-vorticent-cms",
+   "sira": 19
+  },
+  {
+   "sku": "VRT-30155",
+   "seri": "vortice-vorticent-cms",
+   "sira": 20
+  },
+  {
+   "sku": "VRT-30156",
+   "seri": "vortice-vorticent-cms",
+   "sira": 21
+  },
+  {
+   "sku": "VRT-30157",
+   "seri": "vortice-vorticent-cms",
+   "sira": 22
+  },
+  {
+   "sku": "VRT-30158",
+   "seri": "vortice-vorticent-cms",
+   "sira": 23
+  },
+  {
+   "sku": "VRT-30159",
+   "seri": "vortice-vorticent-cms",
+   "sira": 24
+  },
+  {
+   "sku": "VRT-30160",
+   "seri": "vortice-vorticent-cms",
+   "sira": 25
+  },
+  {
+   "sku": "VRT-30161",
+   "seri": "vortice-vorticent-cms",
+   "sira": 26
+  },
+  {
+   "sku": "VRT-30162",
+   "seri": "vortice-vorticent-cms",
+   "sira": 27
+  },
+  {
+   "sku": "VRT-30163",
+   "seri": "vortice-vorticent-cms",
+   "sira": 28
+  },
+  {
+   "sku": "VRT-30164",
+   "seri": "vortice-vorticent-cms",
+   "sira": 29
+  },
+  {
+   "sku": "VRT-30165",
+   "seri": "vortice-vorticent-cms",
+   "sira": 30
+  },
+  {
+   "sku": "VRT-30166",
+   "seri": "vortice-vorticent-cms",
+   "sira": 31
+  },
+  {
+   "sku": "VRT-30167",
+   "seri": "vortice-vorticent-cms",
+   "sira": 32
+  },
+  {
+   "sku": "VRT-30168",
+   "seri": "vortice-vorticent-cms",
+   "sira": 33
+  },
+  {
+   "sku": "VRT-30185",
+   "seri": "vortice-vorticent-cms",
+   "sira": 34
+  },
+  {
+   "sku": "VRT-30186",
+   "seri": "vortice-vorticent-cms",
+   "sira": 35
+  },
+  {
+   "sku": "VRT-30187",
+   "seri": "vortice-vorticent-cms",
+   "sira": 36
+  },
+  {
+   "sku": "VRT-30188",
+   "seri": "vortice-vorticent-cms",
+   "sira": 37
+  },
+  {
+   "sku": "VRT-30189",
+   "seri": "vortice-vorticent-cms",
+   "sira": 38
+  },
+  {
+   "sku": "VRT-30190",
+   "seri": "vortice-vorticent-cms",
+   "sira": 39
+  },
+  {
+   "sku": "VRT-253080106XN",
+   "seri": "vortice-vorticent-cms-atex",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-253090106XE",
+   "seri": "vortice-vorticent-cms-atex",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-253100106XN",
+   "seri": "vortice-vorticent-cms-atex",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-253110106XN",
+   "seri": "vortice-vorticent-cms-atex",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-253260106XN",
+   "seri": "vortice-vorticent-cms-atex",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-253320106XN",
+   "seri": "vortice-vorticent-cms-atex",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-253410106XN",
+   "seri": "vortice-vorticent-cms-atex",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-253420106XN",
+   "seri": "vortice-vorticent-cms-atex",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-253490106XN",
+   "seri": "vortice-vorticent-cms-atex",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-253510106XN",
+   "seri": "vortice-vorticent-cms-atex",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-253530121XN",
+   "seri": "vortice-vorticent-cms-atex",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-30100",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-30101",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-30102",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-30103",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-30104",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-30105",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-30106",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-30107",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-30108",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-30109",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-30110",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-30111",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-30112",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-30113",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-30114",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-30115",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 16
+  },
+  {
+   "sku": "VRT-30116",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 17
+  },
+  {
+   "sku": "VRT-30117",
+   "seri": "vortice-vorticent-crc-a",
+   "sira": 18
+  },
+  {
+   "sku": "VRT-30118",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 1
+  },
+  {
+   "sku": "VRT-30119",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 2
+  },
+  {
+   "sku": "VRT-30120",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 3
+  },
+  {
+   "sku": "VRT-30121",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 4
+  },
+  {
+   "sku": "VRT-30122",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 5
+  },
+  {
+   "sku": "VRT-30123",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 6
+  },
+  {
+   "sku": "VRT-30124",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 7
+  },
+  {
+   "sku": "VRT-30125",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 8
+  },
+  {
+   "sku": "VRT-30126",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 9
+  },
+  {
+   "sku": "VRT-30127",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 10
+  },
+  {
+   "sku": "VRT-30128",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 11
+  },
+  {
+   "sku": "VRT-30129",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 12
+  },
+  {
+   "sku": "VRT-30130",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 13
+  },
+  {
+   "sku": "VRT-30131",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 14
+  },
+  {
+   "sku": "VRT-30132",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 15
+  },
+  {
+   "sku": "VRT-30133",
+   "seri": "vortice-vorticent-crc-r",
+   "sira": 16
+  }
+ ]
+}
