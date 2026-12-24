@@ -1,5 +1,5 @@
 import type { ProductFinderProps, ProductFinderSecim, ProductFinderSoru } from '@/components/ds/navigation/ProductFinder'
-import { ALAN_ISE_YER_TUTUCU, AMAC_SIRASI, HIZLI_DISI, type CipKimligi, type GrupBulucuVerisi, type OnSuzgec, type TurKosulu } from './grup-bulucu-veri'
+import { ALAN_ISE_YER_TUTUCU, AMAC_SIRASI, GRUP_CIP_DISI, HIZLI_DISI, type CipKimligi, type GrupBulucuVerisi, type OnSuzgec, type TurKosulu } from './grup-bulucu-veri'
 import type { GrupIcerigi, GrupModeli } from './grup'
 
 /**
@@ -56,6 +56,8 @@ export interface BulucuSorunKaydi {
 
 export interface GrupBulucuPaketi {
   grupId: string
+  /** Grubun kök kategori kodu (`ticari-fan`, `konut`, `igk`): gruba özgü çip kümesi için. */
+  grupKod: string
   grupAd: string
   grupModelSayisi: number
   /** Erişilebilir ad anahtarı: ticari fanda "Fan ne iş yapacak?", diğerlerinde "Ne için arıyorsunuz?". */
@@ -173,6 +175,7 @@ export function bulucuPaketi(
     .filter((s) => s.isler.length > 0)
   return {
     grupId: g.id,
+    grupKod: g.kod,
     grupAd: g.ad,
     grupModelSayisi: g.modelSayisi,
     ustAnahtari: g.kod === 'ticari-fan' ? 'ds.bul-fan-b' : 'ds.bul-is-b',
@@ -262,7 +265,9 @@ export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, me
   const etiket = (q: SoruTanimi, v: string): string => (q.id === 'cap' ? `\u00D8${v} mm` : (q.kat === 1 ? M(`ds.kosul-${q.id}-${v}`) : M(`ds.bul-${q.id}-${v}`)) ?? v)
 
   const sorular: ProductFinderSoru[] = []
+  const grupDisi: readonly string[] = GRUP_CIP_DISI[p.grupKod] ?? []
   for (const q of SORULAR) {
+    if (grupDisi.includes(q.id) && c[q.id] == null) continue
     const sayim: Record<string, number> = {}
     for (const m of uyan(aday, q.id)) for (const v of q.f(m, p.kosullar)) sayim[v] = (sayim[v] ?? 0) + 1
     const kl = Object.keys(sayim)

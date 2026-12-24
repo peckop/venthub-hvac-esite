@@ -23,6 +23,7 @@ import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { enBuyukEgrili } from './seri-egri-oneri'
 import { otekiSeriler, turOzeti, type TurOzeti } from './tur-ozeti'
 import { SES_ANAHTARLARI } from './ses-alani'
+import { bulucuDegerleri, type BulucuDegerleri } from './tur-bulucu'
 import { mesafeOku, mesafeyeGoreAyir } from './ses-mesafe'
 
 /** Katalog sayfa atıfı "(s.10)" görünmez (prototip `sayfaSil`); veri değişmez, yalnız gösterimde ayıklanır. */
@@ -110,6 +111,8 @@ export interface SeriModeli {
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
   debi: number | null
+  /** Bulucu (`?b=`) süzmesi için teknik tercih değerleri (SR-102, `bulucuDegerleri`); fixture'larda yok olabilir (boş sayılır). */
+  bul?: BulucuDegerleri
   /**
    * Modelin fan eğrisi kademeleri (URN-278): "Fan performansı" ihtiyaç süzmesi her modeli kendi eğrisiyle değerlendirir (DS `ModelList`
    * `kademeler`). Eğrisi olmayan modelde boş dizi; süzmede elenir.
@@ -366,6 +369,7 @@ function modelSatiri(
     adlar: modelListeAdlari(model, markaAdi, aileKodu),
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
     debi: teknikSayi(model.teknik, TEKNIK.debi),
+    bul: bulucuDegerleri(model.teknik),
     egri: [],
   }
   if (baglanti?.href !== undefined) satir.href = baglanti.href
