@@ -548,3 +548,14 @@ describe('ödeme: ödeme reddedildi (OD-33)', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 })
+
+describe('ödeme gövdesi: sayfa kabı (STS-71, prototip 1366)', () => {
+  it('içerik sütunu 1200 px sabitlenmez: kap --icerik-max tokenına bağlıdır (teklif ve satış kipi)', async () => {
+    for (const kip of ['teklif', 'satis'] as const) {
+      const { container, unmount } = await ciz('tr', kip, listeKur([FIYATLI]))
+      const kap = container.querySelector<HTMLElement>('[data-vh-odeme]')
+      expect(kap?.style.maxWidth, `${kip} kapı`).toBe('var(--icerik-max)')
+      unmount()
+    }
+  })
+})
