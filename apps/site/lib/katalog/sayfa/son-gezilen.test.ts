@@ -114,4 +114,21 @@ describe('kart dönüşümü', () => {
     expect(en.href).toBe('/tr/urunler/x-p-x-9')
     expect(sonGezilenKarti(urun('Y', { adresler: { tr: null, en: null } }), 'tr').href).toBeUndefined()
   })
+  it('seri adı ve özellik satırları kayda dil anahtarıyla yazılır; yazılan dilin kartında çıkar, öbür dilde ödünç alınmaz; öbür dilin eski kaydı korunur (URN-331)', () => {
+    const depo = bellekDeposu()
+    const d = sonGezilenDeposu(() => depo)
+    d.ekle(urun('S-1', { seri: { tr: 'VORT In-Line Yuvarlak' }, degerler: { tr: [{ k: 'debi', v: '770', birim: 'm³/h' }, { k: 'basinc', v: '530', birim: 'Pa' }] } }))
+    d.ekle(urun('S-1', { seri: { en: 'VORT In-Line Round' }, degerler: { en: [{ k: 'debi', v: '770', birim: 'm³/h' }] } }))
+    const kayit = d.al()[0]
+    expect(kayit?.seri).toEqual({ tr: 'VORT In-Line Yuvarlak', en: 'VORT In-Line Round' })
+    expect(kayit?.degerler?.tr).toHaveLength(2)
+    if (kayit === undefined) throw new Error('kayıt yok')
+    const tr = sonGezilenKarti(kayit, 'tr').urun
+    expect(tr.seri).toBe('VORT In-Line Yuvarlak')
+    expect(tr.degerler?.map((x) => x.k)).toEqual(['debi', 'basinc'])
+    expect(sonGezilenKarti(urun('S-2', { seri: { tr: 'Yalnız TR' } }), 'en').urun.seri).toBeUndefined()
+    // Güvenilmez girdi: tanınmayan sütun kodu, boş değer ve dördüncü satır atılır.
+    const ham = JSON.stringify([{ ...urun('S-3'), degerler: { tr: [{ k: 'debi', v: '1' }, { k: 'yok', v: '2' }, { k: 'basinc', v: ' ' }, { k: 'ses', v: '3' }, { k: 'guc', v: '4' }, { k: 'debi', v: '5' }] } }])
+    expect(sonGezilenleriCoz(ham)[0]?.degerler?.tr?.map((x) => x.v)).toEqual(['1', '3', '4'])
+  })
 })
