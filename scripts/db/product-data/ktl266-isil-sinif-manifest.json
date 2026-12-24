@@ -1,0 +1,24 @@
+{
+ "paket": "ktl266-isil-sinif",
+ "kart": "KTL-266",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Katalog kaynak dizini (venthub-pdf-ingestor/kaynak-dizini/sayfalar.jsonl): Heatmaster F400 için Doc_Pubblicita_Roof_Fans_189882.pdf s.5 (seri geneli); hava perdesi için Doc_Pubblicita_Air_Door_Range_189461.pdf s.6 MOTOR CLASS kolonu (model satırı). İkinci kaynak: Venthub New prototip (ısıl sınıf F).",
+ "not": "Yalnız canlıda BOŞ insulation_class'a 'Class F' yazılır. Pakette olmayanlar: NIC-11909 (model satırı eşlemesi makale no ile doğrulanamadı, seri içinde B satırları var), VRT-65155..65158 (prototipte 'Motor sınıfı G', IEC ısıl harfi değil), 10 çelişkili model (VRT-15271..15279, 15311: UnoPIM ve canlı F, dokunulmaz), UnoPIM'deki 82 Class I/II değeri (elektriksel koruma sınıfı; UnoPIM'e yazım yok). UnoPIM'de bu 15 modelde insulation_class boş (hava perdesinde yanlış alanda Class I).",
+ "model_teknik": [
+  { "sku": "VRT-15260", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Roof_Fans_189882.pdf s.5 (Heatmaster F400, seri geneli)", "alinti": "IP55, the insulation class F" },
+  { "sku": "VRT-15268", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Roof_Fans_189882.pdf s.5 (Heatmaster F400, seri geneli)", "alinti": "IP55, the insulation class F" },
+  { "sku": "VRT-15269", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Roof_Fans_189882.pdf s.5 (Heatmaster F400, seri geneli)", "alinti": "IP55, the insulation class F" },
+  { "sku": "VRT-15270", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Roof_Fans_189882.pdf s.5 (Heatmaster F400, seri geneli)", "alinti": "IP55, the insulation class F" },
+  { "sku": "VRT-15304", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Roof_Fans_189882.pdf s.5 (Heatmaster F400, seri geneli)", "alinti": "IP55, the insulation class F" },
+  { "sku": "VRT-15305", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Roof_Fans_189882.pdf s.5 (Heatmaster F400, seri geneli)", "alinti": "IP55, the insulation class F" },
+  { "sku": "VRT-15306", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Roof_Fans_189882.pdf s.5 (Heatmaster F400, seri geneli)", "alinti": "IP55, the insulation class F" },
+  { "sku": "VRT-15307", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Roof_Fans_189882.pdf s.5 (Heatmaster F400, seri geneli)", "alinti": "IP55, the insulation class F" },
+  { "sku": "VRT-15308", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Roof_Fans_189882.pdf s.5 (Heatmaster F400, seri geneli)", "alinti": "IP55, the insulation class F" },
+  { "sku": "VRT-15309", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Roof_Fans_189882.pdf s.5 (Heatmaster F400, seri geneli)", "alinti": "IP55, the insulation class F" },
+  { "sku": "VRT-15310", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Roof_Fans_189882.pdf s.5 (Heatmaster F400, seri geneli)", "alinti": "IP55, the insulation class F" },
+  { "sku": "VRT-65195", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Air_Door_Range_189461.pdf s.6 (MOTOR CLASS kolonu, model satırı)", "alinti": "AD900 65195 ... 10.0 F" },
+  { "sku": "VRT-65196", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Air_Door_Range_189461.pdf s.6 (MOTOR CLASS kolonu, model satırı)", "alinti": "AD1200 65196 ... 12.5 F" },
+  { "sku": "VRT-65197", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Air_Door_Range_189461.pdf s.6 (MOTOR CLASS kolonu, model satırı)", "alinti": "AD1500 65197 ... 15.5 F" },
+  { "sku": "VRT-65198", "alan": "insulation_class", "deger": "Class F", "kaynak": "Doc_Pubblicita_Air_Door_Range_189461.pdf s.6 (MOTOR CLASS kolonu, model satırı)", "alinti": "AD2000 65198 ... 20.5 F" }
+ ]
+}
