@@ -43,8 +43,14 @@ export interface KiraciIletisimi {
  */
 export function kiraciIletisimi(): KiraciIletisimi {
   const whatsapp = (process.env.NEXT_PUBLIC_SHOP_WHATSAPP ?? '').replace(/\D/g, '')
-  return whatsapp.length >= 10 ? { whatsapp } : {}
+  return whatsapp.length >= 10 ? { whatsapp, eposta: SATICI_EPOSTA } : { eposta: SATICI_EPOSTA }
 }
+
+/**
+ * Satıcı e-postası (OPS-906, 24 Aralık). TEK kaynak: İletişim sayfasının e-posta kanalı (`kiraciIletisimi`) ve yasal metinlerdeki `‹sellerEmail›`
+ * alanı (`PROTOTIP_DEGERLERI`) buradan okur. Telefon, ünvan, adres ve saat için kaynak yok; uydurulmaz.
+ */
+export const SATICI_EPOSTA = 'info@venthub.com.tr'
 
 export interface DogrudanKanal {
   id: 'whatsapp' | 'eposta'
