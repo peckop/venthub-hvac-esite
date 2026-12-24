@@ -16,7 +16,7 @@
 | `*-motor.mjs` | 10 |
 | `*-kurallar.mjs` / veri dosyası (manifest json) | 55 / 65 |
 | `--apply` taşıyıp adı `-yaz` olmayan yazıcı | 10 (`airdoor-akim-fix`, `content-write`, `family-description-write`, `identity-fix`, `katalog-kisa-ad`, `lineo-quiet-ses-fix`, `radon-ca-rm-fix`, `seat-content-write`, `seat-net-agirlik-fix`, `t138-model-split`) |
-| **kaldırma planının evreni** | **68** (58 + 10), ad deseni değil "canlıya yazma bayrağı taşıyan betik" ölçütüyle |
+| **kaldırma planının evreni** | **78** (58 `-yaz` + 10 `-yaz` dışı yazıcı + 10 `-motor`; 2. tur ölçümü B9, ilk sürümde 68) |
 | elle eklenen canlı ürün | **0**: `katalog_model.kaynak` 1306 modelin hepsinde `unopim`; `katalog_*` yazımlarında panel kaynaklı kayıt 0 (çürütmede ölçüldü) |
 
 OPS-911 yazım programını veri dosyasına indirdi. Kalan boşluk: veri dosyasını kim, hangi kaynaktan, hangi güvenceyle üretiyor?
@@ -182,6 +182,26 @@ Bağımsız red-team raporu: `docs/plans/ktl306-plan-red-team-2026-12-24.md` (h�
 2. §4 sınıfları (A1 toplu / A2-B-C-D dokunulmaz ya da satır satır): **kabul**. §8 kabul ölçütü: kabul.
 3. §8 kaldırma düzeni: KAL → pencere → OLU-ADAY (14 gün) → ikinci göz → karantina → Recep'in silme onayı. Kabul; **ek sütun:** her betik için "canlı artık daha ileri" (canlıdaki değer paketten yeni, eski betik yazarsa geri alır) işareti; işaretli betik D6'dan önce **yazım bayrağında durdurulur** (örnek: `katalog-olcu-cizimi.mjs`, PR 3702).
 4. D5 kartının hemen açılması; D1a'nın OPS-911 birleşince açılması. Fark üretici (D2/D3) 908 bitince başlar.
+
+## 10b · 2. tur çürütme (sürüm 3, 25 Aralık; hüküm ÇEKİNCELİ, bağımsız çürütücü, salt okuma)
+
+Önceki turun 9 bulgusundan K2, Y1, Y3, Y4, Y5 kapandı; K1, K3, Y6 kısmen. Yeni bulgular ve işlenişi (**B1-B4 ve B7 çözülmeden D1a ve D3a kodlanmaz; D5 hemen başlar**). Bu bölüm bağlayıcıdır; §3-§8'deki "dört sütun", "kaynak dizininde doğrulanmış", "İçerik değeri+sayfa", "D2" ve §11 ifadeleri **tarihçedir**, K1 diliyle okunur (A1 = prototip ile UnoPIM aynı ya da yalnız biri dolu, çelişen yok, sitenin okuduğu alan belli; PDF sayfası yalnız çelişkide).
+
+| # | bulgu | karar |
+|---|---|---|
+| B1 | "Prototip" üç ayrı kaynak: `ktl280` `katalog-2026-10-04.json` `urun[sku].t` okuyor (cetvelde yasak), `icerik-uclu-kontrol` `icerik-kaynak/` klasörü, §6.9 `C:/tmp/prototip-icerik-2026-12-24/assets`; üçünün aynı veri olduğu **ölçülmedi** | D3a'dan önce tek kaynak tanımı: "A1 değer kaynağı = prototip `assets/veri/icerik/*.json` (kaynak_dosyalar özetiyle) + UnoPIM anlık görüntüsü". `katalog-2026-10-04.json` yasağı korunur; `ktl280` çekirdeği bu dosyayı okuyorsa adaptörde prototip dosyasına çevrilir. `icerik-uclu-kontrol.mjs` başlığı ve varsayılan klasörü K1'e hizalanır (D3a içinde). Örtüşme ölçümü D5'e eklendi. **OPS'a soru (kaynak klasörü)** |
+| B2 | E sınıfı (bilerek boş) `icerik-uclu-kabul` ile tutulamaz: `kabulBul` yalnız kırmızıda çağrılıyor, `canli_bos` kırmızı değil; test `icerik !== unopim` şartı koyuyor; listede 34 kayıt var, planın saydığı 9 grubun hiçbiri yok | "Biçimi genişletilir" yetmez: D3a'ya açık iş: A1'i susturan mantık dalı + test değişikliği; 9 grubun SKU × kolon sayısı D3a girdisi (ölçülecek). VRT-41154 kayıtları akım değil debi/basınç, plan düzeltildi |
+| B3 | Zorunlu girdi 137 hücre + ops881'den küçük: OPS-873'ün elenen 3 hücresi, ktl270 artığı, KTL-305'in dışarıda bıraktığı ses/sıcaklık/faz, ktl280'in gerekçeli kümeleri (alias, ses, `caprazCeliski`) K1 ile A1'e dönebilir; `admin_audit_log` saklama süresi ölçülmedi | Zorunlu girdi ve regresyon kolu bu dört kümeyi de kapsar (A1 = 0 şartı). Denetim izi okuması bu pencerede yapılmaz (kısıt) |
+| B4 | "Aynı" iki araçta farklı: üçlü kontrol ±%0,5 tolerans, yazıcı tam eşitlik; metin (`insulation_class`, 137'nin 78'i) karşılaştırılamıyor | Tek tanım: sayıda tam eşitlik ya da belgelenmiş birim toleransı (paket satırında yazılı), metinde kırpılmış harf eşitliği; D3a'nın ilk testi |
+| B5 | UnoPIM'den gelen değerin anlık görüntü özeti yok | UnoPIM kaynaklı A1 satırı çekim zamanı + anlık görüntü özeti taşır (paket alanı) |
+| B6 | `paketIhlalleri` `unopim.durum` ve site alanı aramıyor; `kaynak` ≥10 karakter şartı UnoPIM-only değerde "sayfa" ister | D1a: `unopim.durum ∈ {ayni, yok, celisiyor}` ve `site_alani` zorunlu; `celisiyor` satırı reddedilir; `kaynak` alanı UnoPIM-only için belge/sayfadan ayrılır |
+| B7 | Yazıcı başlığındaki `OPS-ONAY-NO` her paketle yazıcıyı değiştirtir, iki paket aynı anda onaylanamaz, eski paketin geri alınması başlığı geri çevirmeyi ister | **Tasarım borcu, bana ait:** onay numarası başlıktan çıkıp komut satırından (`--onay-no`) okunur; paket dosyasının `onay_no` alanıyla eşleşme zorunluluğu kalır. `_ops-onay.mjs` ALTYAPI'nındır; sahibine sorulacak. **OPS'a soru** |
+| B8 | §3-§8'de K1 öncesi ifadeler | yukarıdaki okuma kuralıyla tarihçe işaretlendi; "D2" dilim tablosunda yoktur (D3a/D3b kastedilmişti) |
+| B9 | Evren 68 değil 78: 10 `-motor` dosyası da `--apply` ayrıştırıp yazım koşturuyor | D5 evreni **78** (58 + 10 + 10) + `_ops-onay.mjs` kapı; motorlar ayrı satır |
+| B10 | Geri alınamaz adım: yedek konumu ölçülmedi, yeni yazıcı eski yedek şemasını okuyamaz, ortak kural taşınıp çağıran silinirse ara durum kırılır | D6 ön şartları: (a) yedek dosyaları listelenir, depo dışı kalıcı yere kopyalanır ve özetlenir; (b) her kaldırma PR'ında eski programın kuru koşusu ve `--geri-al` kuru koşusu silmeden önce koşar, çıktısı PR gövdesine girir |
+| B11 | Dilimlerin (D5, D1a-c, D7, D6, Araç kartı) kart numarası yok | Kart açan numarayı raporda yazar; D5 ilk |
+
+**D1d, 26 Aralık güncellemesi:** Araç ARC-444 kapısını (yeni scripts/** betiği: ad kalıbı, yazım bayrağı, benzerlik) kodlamadı; kuralları veri dosyası (dizin deseni + yazım bayrağı regex'i + muaf liste) olarak tutacak. D1d ayrı test olmaz: ARC-444 birleşince `scripts/db/product-data` + yazım bayrağı tek kural satırı, muaf liste 78 betik (D5 tablosu).
 
 ## 11 · Bu plandan KTL-305 paketine düşen (PR 3691)
 
