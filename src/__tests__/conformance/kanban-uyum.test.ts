@@ -181,6 +181,9 @@ describe('INV-KANBAN-UYUM-1 · gerçek süreç (geçici sqlite, salt-okuma, UTF-
 
   it('--metin tablo başlığı verir; --pano süzer; --gun pencereyi daraltır', () => {
     expect(kos(['--metin']).stdout).toMatch(/^pano \| açılan \| KAYNAK/)
+    // ARC-443 madde 4: satır gh olsa da olmasa da çıkar (sayı ya da "ölçülmedi"); kablolama burada ölçülür.
+    expect(kos(['--metin']).stdout.trimEnd().split('\n').pop()).toMatch(/^birleşmiş PR'li açık kart: /)
+    expect(typeof (JSON.parse(kos([]).stdout) as { birlesmisSatiri: unknown }).birlesmisSatiri).toBe('string')
     expect((JSON.parse(kos(['--pano', 'yok-boyle']).stdout) as { panolar: unknown[] }).panolar).toEqual([])
   })
 
@@ -193,6 +196,30 @@ describe('INV-KANBAN-UYUM-1 · gerçek süreç (geçici sqlite, salt-okuma, UTF-
     const r = kos([], { VENTHUB_KANBAN_DB: path.join(dizin, 'yok.sqlite') })
     expect(r.status).toBe(1)
     expect(JSON.parse(r.stdout)).toEqual({ hata: 'pano dosyası yok' })
+  })
+})
+
+describe('INV-KANBAN-UYUM · birleşmiş PR satırı (ARC-443 madde 4)', () => {
+  const k = createRequire(import.meta.url)('../../../scripts/board/kanban-uyum.cjs') as {
+    birlesmisSatiri: (p: unknown[]) => string
+  }
+  it('pano başına tek/çok sayıları toplanır; tek satır', () => {
+    const s = k.birlesmisSatiri([
+      { birlesmisPrliAcik: { tek: ['ARC-1', 'ARC-2'], cok: ['ARC-3'] } },
+      { birlesmisPrliAcik: { tek: ['OPS-4'], cok: [] } },
+    ])
+    expect(s).toContain(': 3 (tek')
+    expect(s).toContain('· 1 (çok')
+    expect(s).not.toContain('\n')
+  })
+  it('ölçülmediyse (gh/ağ yok) sayı uydurulmaz', () => {
+    expect(k.birlesmisSatiri([{ birlesmisPrliAcik: null }, {}])).toContain('ölçülmedi')
+    expect(k.birlesmisSatiri([])).toContain('ölçülmedi')
+  })
+  it('sıfır ölçülmüş sayı "ölçülmedi" değildir', () => {
+    const s = k.birlesmisSatiri([{ birlesmisPrliAcik: { tek: [], cok: [] } }])
+    expect(s).toContain(': 0 (tek')
+    expect(s).not.toContain('ölçülmedi')
   })
 })
 

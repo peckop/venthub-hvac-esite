@@ -19,8 +19,7 @@
       "yolFiltresi": [
         ".cc_docs.yaml",
         ".companion-tasiyici.json",
-        "scripts/hijyen/companion-sayim.cjs",
-        "scripts/hijyen/tasiyici-anahtari.cjs",
+        "scripts/hijyen/companion.cjs",
         "src/__tests__/conformance/companion-parity-coverage-dunya.test.ts",
         "src/__tests__/conformance/companion-parity-coverage.yardimci.ts"
       ],
