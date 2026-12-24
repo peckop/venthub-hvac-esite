@@ -58,7 +58,7 @@ DEFTER="$REPO_ROOT/.githooks/lib/companion-defter.cjs"
 # ⚠OKUNAMAZSA "ACIK" VARSAYILIR — kapılarla AYNI yön, tek kural: *anahtar okunamıyorsa
 # sistem uyanık davranır.* Üretim çalışır (eski davranış) ve kapılar bloklar; yani hata
 # gürültülü olur. Ters yön sessizce üretimi durdurup kimseye söylemezdi.
-ANAHTAR_MODUL="$REPO_ROOT/scripts/hijyen/tasiyici-anahtari.cjs"
+ANAHTAR_MODUL="$REPO_ROOT/scripts/hijyen/companion.cjs"
 TASIYICI_DURUM="ACIK"
 if [ -f "$ANAHTAR_MODUL" ]; then
     TASIYICI_DURUM=$(node -e "process.stdout.write(require(process.argv[1]).oku(process.argv[2]).durum)" "$ANAHTAR_MODUL" "$REPO_ROOT" 2>/dev/null || echo "ACIK")

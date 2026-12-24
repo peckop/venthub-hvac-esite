@@ -20,7 +20,7 @@ import {
 /**
  * INV-DOC-2 · DÜNYA KOLU — companion kapsam paritesinin TAM sayımı ve takvime bağlı kolları.
  *
- * TETİK: .companion-tasiyici.json, scripts/hijyen/tasiyici-anahtari.cjs, scripts/hijyen/companion-sayim.cjs, .cc_docs.yaml, src/__tests__/conformance/companion-parity-coverage.yardimci.ts
+ * TETİK: .companion-tasiyici.json, scripts/hijyen/companion.cjs, .cc_docs.yaml, src/__tests__/conformance/companion-parity-coverage.yardimci.ts
  * YER: zamanlı
  *
  * ⭐NİÇİN BU DOSYA AYRI (ALT-38i parça 2, OPS hükmü 2026-10-09): `companion-parity-coverage.test.ts` bölündü.
@@ -40,7 +40,7 @@ import {
  * iki kolun ortak yardımcısı).
  *
  * ⭐YOL SÜZGECİ: kayıt `yolFiltresi` taşır. Taşıyıcıyı açıp kapatan (`.companion-tasiyici.json`), onu okuyan
- * (`scripts/hijyen/tasiyici-anahtari.cjs`), sayaç modülünü ya da kapsamı (`.cc_docs.yaml`) değiştiren PR'da bu dosya
+ * (`scripts/hijyen/companion.cjs`), sayaç modülünü ya da kapsamı (`.cc_docs.yaml`) değiştiren PR'da bu dosya
  * PR kapısında KALIR: o PR, TAM kolların hükmünü değiştirebilir (örnek: taşıyıcıyı AÇAN PR, borç ödenmeden tam
  * blokla karşılaşmalıdır) ve bunu kendi kapısında görmelidir. Süzgeç tabandan okunur (PR kendi süzgecini genişletemez).
  *
