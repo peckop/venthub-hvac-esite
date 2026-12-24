@@ -51,5 +51,7 @@ describe('TurBulucuPaneli: seçim özeti (URN-328, TR-32)', () => {
   it('ihtiyaç ve sorun ön parçalarının adı da özette', () => {
     expect(secimOzeti('ihtiyac.egzoz', {}, 3, turBulucuMetni('tr'), 'tr')).toBe('Egzoz \u00B7 3 uygun model')
     expect(secimOzeti('sorun.nem', {}, 3, turBulucuMetni('tr'), 'tr')).toBe('Nem ve küf \u00B7 3 uygun model')
+    // SR-102: uygun = null sayı yazmaz (seri sayfasında seçime uyan model yoksa).
+    expect(secimOzeti('sorun.nem', {}, null, turBulucuMetni('tr'), 'tr')).toBe('Nem ve küf')
   })
 })

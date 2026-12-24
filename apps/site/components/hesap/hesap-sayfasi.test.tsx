@@ -58,6 +58,7 @@ const eylem = vi.fn(async () => ({ tur: 'tamam' as const }))
 const EYLEMLER = {
   adresEylemleri: { kaydet: eylem, sil: eylem },
   faturaEylemleri: { kaydet: eylem, sil: eylem, varsayilanYap: eylem },
+  izinEylemleri: { ver: eylem, geriAl: eylem },
 }
 
 function props(ek: Partial<HesapSayfasiProps> = {}): HesapSayfasiProps {
@@ -399,12 +400,59 @@ describe('HesapSayfasi · Teklif listem sekmesi (HT-9)', () => {
   })
 })
 
+describe('HesapSayfasi · iletişim izinleri (ALT-399)', () => {
+  const IZIN_YOK = { tur: 'tamam' as const, izinler: [{ tur: 'sepet_hatirlatma' as const, durum: 'yok' as const, zaman: null }] }
+
+  it('Bilgilerim: kimlik kartı, İLETİŞİM İZİNLERİ, fatura bilgisi bu sırada (prototip A7); izin okuması verilince çizilir', () => {
+    render(<HesapSayfasi {...props({ sekme: 'bilgiler', izinler: IZIN_YOK })} />)
+    const kart = document.querySelector('[aria-label="' + T('hs.bilgilerim') + '"]') as HTMLElement
+    const izin = screen.getByRole('region', { name: T('hs.izin-baslik') })
+    const fatura = screen.getByRole('region', { name: T('hf.fatura-b') })
+    expect(kart.compareDocumentPosition(izin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(izin.compareDocumentPosition(fatura) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect((within(izin).getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('izin okuması verilmediyse (null: başka sekme ya da okunmadı) bölüm çizilmez; okunamadıysa bölüm hata der ve kutu yok', () => {
+    const { unmount } = render(<HesapSayfasi {...props({ sekme: 'bilgiler', izinler: null })} />)
+    expect(screen.queryByRole('region', { name: T('hs.izin-baslik') })).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    unmount()
+    render(<HesapSayfasi {...props({ sekme: 'bilgiler', izinler: hataSonucu('ag_hatasi') })} />)
+    const izin = screen.getByRole('region', { name: T('hs.izin-baslik') })
+    expect(within(izin).getByText(T('hesap.hata.ag'))).toBeTruthy()
+    expect(within(izin).queryByRole('checkbox')).toBeNull()
+    expect(within(izin).queryByText(T('hs.izin-yok'))).toBeNull()
+    // fatura bölümü etkilenmez
+    expect(screen.getByRole('region', { name: T('hf.fatura-b') })).toBeTruthy()
+  })
+
+  it('oturumda e-posta yoksa bölüm çizilmez (prototip HB-41 koşulu: hatırlatma e-postaya gider)', () => {
+    render(<HesapSayfasi {...props({ sekme: 'bilgiler', izinler: IZIN_YOK, kullanici: { ad: 'Ayşe', eposta: null } })} />)
+    expect(screen.queryByRole('region', { name: T('hs.izin-baslik') })).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('izin eylemleri verilmediyse bölüm çizilmez (ölü kutu konmaz)', () => {
+    const eksik: Partial<HesapSayfasiProps> = props({ sekme: 'bilgiler', izinler: IZIN_YOK })
+    delete eksik.izinEylemleri
+    render(<HesapSayfasi {...(eksik as HesapSayfasiProps)} />)
+    expect(screen.queryByRole('region', { name: T('hs.izin-baslik') })).toBeNull()
+  })
+
+  it('axe: Bilgilerim sekmesi izin bölümüyle ihlal yok', async () => {
+    const { container } = render(<HesapSayfasi {...props({ sekme: 'bilgiler', izinler: IZIN_YOK })} />)
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
 describe('HesapSayfasi · oturum yok', () => {
   it.each([
     ['adres okuması oturum_yok', { adresler: hataSonucu('oturum_yok') }],
     ['fatura okuması oturum_yok', { profiller: hataSonucu('oturum_yok') }],
     ['iade okuması oturum_yok', { iadeler: hataSonucu('oturum_yok') }],
     ['talep okuması oturum_yok', { talepler: hataSonucu('oturum_yok') }],
+    ['izin okuması oturum_yok (ALT-399)', { sekme: 'bilgiler' as const, izinler: hataSonucu('oturum_yok') }],
     ['ikisi de oturum_yok', { adresler: hataSonucu('oturum_yok'), profiller: hataSonucu('oturum_yok') }],
   ])('%s: tek mesaj ve giriş bağlantısı; menü, bölüm, form ve liste YOK', (_ad, ek) => {
     render(<HesapSayfasi {...props(ek)} />)

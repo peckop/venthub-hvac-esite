@@ -1,5 +1,6 @@
 'use server'
 
+import type { Dil } from '@/lib/dil'
 import type { AdresAlanlari, FaturaProfiliAlanlari } from '@/lib/hesap/form-dogrulama'
 import {
   adresFormuKaydet,
@@ -10,6 +11,8 @@ import {
   faturaProfiliVarsayilanYap,
   type FormSonucu,
 } from '@/lib/hesap/form-islemleri'
+import { izinGeriAlIslemi, izinVerIslemi } from '@/lib/hesap/izin-islemleri'
+import { rizaMetinKaniti } from '@/lib/hesap/izin-metin'
 import { hata } from '@/lib/hesap/ortak'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 
@@ -17,7 +20,7 @@ import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
  * Hesabım sunucu eylemleri (STS-27): ince kabuk. Mantık `lib/hesap/form-islemleri.ts`'tedir (DI'lı, DB'siz testli); burada yalnız
  * sunucu istemcisi kurulur ve çağrı devredilir. Kimlik ÇEREZDEKİ OTURUMDAN gelir (servis `auth.getUser` ile doğrular, `user_id`
  * süzgeci ve RLS asıl kapıdır); eylem bu yüzden `unknown` doğrulayan çekirdeğe ham girdiyi aynen verir. Her çağrı kendi istemcisini
- * kurar (modül düzeyinde istemci yok, kural 2). Dışa açık her işlev bir uç noktadır: yalnız bu altı işlev dışa açılır.
+ * kurar (modül düzeyinde istemci yok, kural 2). Dışa açık her işlev bir uç noktadır: yalnız bu sekiz işlev dışa açılır (altısı adres ve fatura, ikisi iletişim izni, ALT-399).
  *
  * Panel kapısı (`panelKapisi`) BURADA YOK: bunlar müşteri eylemleridir (rol `user` dahil her oturum), panel rotası değil.
  * Ortam eksikliği gibi kurulum hatasında eylem reddedilir; arayüz bunu ağ metnine çevirir (ham hata kullanıcıya gitmez).
@@ -64,4 +67,18 @@ export async function faturaProfiliSilEylemi(id: string): Promise<FormSonucu> {
 export async function faturaProfiliVarsayilanYapEylemi(id: string): Promise<FormSonucu> {
   if (await olcumAcik()) return hata('veri_hatasi')
   return faturaProfiliVarsayilanYap(await supabaseSunucuIstemcisi(), id)
+}
+
+/**
+ * İletişim izni (ALT-399): istemci yalnız `tur` (ve vermede `dil`) yollar; kullanıcı kimliği DB'de `auth.uid()`, zaman `now()`, kaynak sabit `hesap`, metin sürümü ve özeti
+ * SUNUCUDA sözlükten hesaplanır (`izin-islemleri.ts`). Fazladan alan reddedilir.
+ */
+export async function izinVerEylemi(girdi: { tur: 'sepet_hatirlatma'; dil: Dil }): Promise<FormSonucu> {
+  if (await olcumAcik()) return hata('veri_hatasi')
+  return izinVerIslemi(await supabaseSunucuIstemcisi(), girdi, rizaMetinKaniti)
+}
+
+export async function izinGeriAlEylemi(girdi: { tur: 'sepet_hatirlatma' }): Promise<FormSonucu> {
+  if (await olcumAcik()) return hata('veri_hatasi')
+  return izinGeriAlIslemi(await supabaseSunucuIstemcisi(), girdi)
 }
