@@ -1,4 +1,4 @@
--- ALT-408 GERİ ALMA — 20261224150000_tablo_yetki_dort_kaldirma.sql'i geri alır (elle, tek işlem).
+-- ALT-408 GERİ ALMA — 20261224190000_tablo_yetki_dort_kaldirma.sql'i geri alır (elle, tek işlem).
 -- YALNIZ ACİL GERİ DÖNÜŞ: kaldırılan dört yetkiyi ölçülen kümeyle yeniden verir ve postgres rolünün varsayılan tablo yetkisine geri koyar.
 -- Önceki küme (24 Aralık ölçümü): 24 tabloda anon ve authenticated, data_subject_requests ve venthub_returns'te yalnız authenticated; hepsinde
 -- TRUNCATE, TRIGGER, REFERENCES, MAINTAIN. SELECT/INSERT/UPDATE/DELETE migration tarafından değiştirilmediği için burada yazılmaz.

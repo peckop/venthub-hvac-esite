@@ -8,7 +8,7 @@
 -- ÖLÇÜM (canlı, 24 Aralık, yalnız SELECT): bu 26 tabloda iki rol için dört yetkinin hepsi vardı (has_table_privilege); public şemasındaki
 --   hiçbir işlev gövdesinde TRUNCATE yok; kolon düzeyi grant yalnız products (SELECT, maliyet kolon kilidi) ve data_subject_requests (INSERT) üzerinde var, kaldırılan dört yetkiden hiçbiri kolon düzeyinde değil. Ayrıntı ve gerekçe kartta (ALT-408).
 -- SÜRÜM: MAINTAIN yetkisi PostgreSQL 17'de vardır (canlı 17.6); 16 ve altında bu dosya uygulanmaz (STS-67 ile aynı).
--- GERİ ALMA (yalnız acil geri dönüş): scripts/db/geri-alma/20261224150000_tablo_yetki_dort_kaldirma.geri-al.sql
+-- GERİ ALMA (yalnız acil geri dönüş): scripts/db/geri-alma/20261224190000_tablo_yetki_dort_kaldirma.geri-al.sql
 -- ⛔ Kural 13: migration'lı PR yalnız Recep onayıyla birleşir (master'a girince prod'a otomatik uygulanır).
 
 set lock_timeout = '5s';

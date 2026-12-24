@@ -13,8 +13,8 @@ import { describe, expect, it } from 'vitest'
  */
 
 const KOK = path.resolve(__dirname, '../../..')
-const MIGRATION = 'supabase/migrations/20261224150000_tablo_yetki_dort_kaldirma.sql'
-const GERI_AL = 'scripts/db/geri-alma/20261224150000_tablo_yetki_dort_kaldirma.geri-al.sql'
+const MIGRATION = 'supabase/migrations/20261224190000_tablo_yetki_dort_kaldirma.sql'
+const GERI_AL = 'scripts/db/geri-alma/20261224190000_tablo_yetki_dort_kaldirma.geri-al.sql'
 const oku = (g: string) => fs.readFileSync(path.join(KOK, g), 'utf8').replace(/\r\n/g, '\n')
 
 /** SQL yorumlarını atar. */
