@@ -208,6 +208,19 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
   })
 })
 
+describe('AileGovdesi: yalnız sınırı kalan özet (URN-357, eleme sonrası paket)', () => {
+  it('hiçbir serinin özet METNİ yoksa (yalnız sinir) "Seri özetleri" bölümü ve makaleleri çizilmez; en az bir metin varsa çizilir', () => {
+    const sinirsiz = aileIcerigiCoz({ ozet: { 'vortice-lineo': { sinir: { tr: 'Sınır', en: 'Limit' } }, 'vortice-lineo-quiet': { sinir: { tr: 'Sınır 2', en: 'Limit 2' } } }, sss: [{ s: { tr: 'Soru?', en: 'Question?' }, c: { tr: 'Cevap.', en: 'Answer.' } }] })
+    ciz(aile(sinirsiz))
+    expect(document.getElementById('k-ozet')).toBeNull()
+    expect(document.querySelector('[data-al-seri]')).toBeNull()
+    cleanup()
+    const metinli = aileIcerigiCoz({ ozet: { 'vortice-lineo': { metin: { tr: 'Kısa özet.', en: 'Short summary.' }, sinir: { tr: 'Sınır', en: 'Limit' } } } })
+    ciz(aile(metinli))
+    expect(document.getElementById('k-ozet')).not.toBeNull()
+  })
+})
+
 describe('AileGovdesi: içerik null (içeriğe bağlı bölümler çizilmez)', () => {
   it('iddia, seri makaleleri, kaynak, SSS, fan performansı, katalog modu yok; kapak seri kartları doğrudan seri sayfasına gider; boş <p> yok', () => {
     ciz(aile(null, { tanim: null }))
