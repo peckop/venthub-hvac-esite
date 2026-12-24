@@ -172,7 +172,9 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   const ilkEksigeKaydir = (kimlik: EksikAlanKimligi) => {
     const kap = document.querySelector<HTMLElement>(`[data-form-alan="${kimlik}"]`)
     if (kap === null) return
-    kap.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    // STS-85: alan üstten hizalanır (prototip: ilk eksik alan başlığın altında durur, ortalanmaz); yapışkan başlığın altında kalmasın diye
+    // kaydırma payı teklif-iste.css'te (`scroll-margin-top: var(--capa-pay)`).
+    kap.scrollIntoView({ behavior: 'smooth', block: 'start' })
     kap.querySelector<HTMLElement>('input,select,textarea,button')?.focus({ preventScroll: true })
   }
 
