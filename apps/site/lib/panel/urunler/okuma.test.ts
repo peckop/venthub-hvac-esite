@@ -61,7 +61,7 @@ describe('urunleriOku (UL-50, UL-55, UL-56)', () => {
     expect(s.durum).toBe('tamam')
     expect(cagrilar[0]).toEqual({
       ad: 'katalog_panel_model_liste',
-      arg: { p_tenant: KIRACI, p_ara: 'lineo', p_durum: null, p_kaynak: null, p_aile_id: null, p_fotosuz: true, p_teklif_modu: null, p_sirala: 'ad', p_yon: 'asc', p_sayfa: 1, p_boyut: 50 },
+      arg: { p_tenant: KIRACI, p_ara: 'lineo', p_fotosuz: true, p_sirala: 'ad', p_yon: 'asc', p_sayfa: 1, p_boyut: 50 },
     })
   })
 

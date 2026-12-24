@@ -1,25 +1,33 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
-import { urunDurumuMu, urunSuzgecVar, type UrunRpcParametreleri } from './esleme'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+import { urunDurumuMu, type UrunRpcParametreleri,urunSuzgecVar } from './esleme'
 import type { SeriOkuma, SeriSecenegi, UrunFiyati, UrunOkuma, UrunSatiri } from './tipler'
 
 /**
  * Ürünler okuma katmanı (UL-48..UL-57, UL-56). Servis kalıbı: ilk parametre oturumlu istemci (kural 2); yönetici anahtarı yok.
- * `katalog_panel_model_liste` üretilmiş veritabanı tiplerinde YOK (migration 20261224220000; `supabase:gen` bekliyor): RPC bu dosyada
- * kendi açık arayüzüyle sarılır ve dönüşü çalışma zamanında doğrulanır (`any` yok). Tipler yenilenince `RpcIstemcisi` kalkar.
+ * `katalog_panel_model_liste` üretilmiş veritabanı tiplerindedir (`Database['public']['Functions']`): argümanlar tipli verilir, tip
+ * iddiası (`as`) yoktur. Dönüş `Json` olduğundan şekli çalışma zamanında doğrulanır (`any` yok). Boş (null) süzgeç parametreleri
+ * GÖNDERİLMEZ: üretilmiş tipte isteğe bağlı alanlar `null` kabul etmez ve RPC'nin varsayılanı zaten null'dır.
  * Hata ayrıntısı (mesaj) log'a YAZILMAZ; çağırana yalnız `yetkisiz` (42501) ya da `olculemedi` gider. "Kayıt yok" ile "okunamadı" ayrıdır.
  */
 
-interface RpcSonucu {
-  data: unknown
-  error: { code?: string } | null
-}
-interface RpcIstemcisi {
-  rpc(ad: string, argumanlar: Record<string, unknown>): PromiseLike<RpcSonucu>
-}
+type ListeArgumanlari = Database['public']['Functions']['katalog_panel_model_liste']['Args']
 
-/** Tek sarmalama noktası: üretilmiş tipler henüz RPC adını bilmiyor. */
-const rpcIstemcisi = (supabase: SupabaseClient<Database>): RpcIstemcisi => supabase as unknown as RpcIstemcisi
+/** RPC argümanları: kiracı, sıralama, sayfa ve yalnız dolu süzgeçler. */
+export function rpcArgumanlari(kiraciId: string, p: UrunRpcParametreleri, sayfa: number): ListeArgumanlari {
+  return {
+    p_tenant: kiraciId,
+    p_sirala: p.p_sirala,
+    p_yon: p.p_yon,
+    p_sayfa: sayfa,
+    p_boyut: p.p_boyut,
+    ...(p.p_ara === null ? {} : { p_ara: p.p_ara }),
+    ...(p.p_durum === null ? {} : { p_durum: p.p_durum }),
+    ...(p.p_aile_id === null ? {} : { p_aile_id: p.p_aile_id }),
+    ...(p.p_fotosuz === null ? {} : { p_fotosuz: p.p_fotosuz }),
+  }
+}
 
 const nesneMi = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 const metinMi = (x: unknown): x is string => typeof x === 'string'
@@ -88,7 +96,7 @@ type Cagri = { durum: 'tamam'; sayfa: CozulenSayfa } | { durum: 'yetkisiz' } | {
 
 async function sayfaOku(supabase: SupabaseClient<Database>, kiraciId: string, p: UrunRpcParametreleri, sayfa: number): Promise<Cagri> {
   try {
-    const { data, error } = await rpcIstemcisi(supabase).rpc('katalog_panel_model_liste', { p_tenant: kiraciId, ...p, p_sayfa: sayfa })
+    const { data, error } = await supabase.rpc('katalog_panel_model_liste', rpcArgumanlari(kiraciId, p, sayfa))
     if (error !== null) return error.code === '42501' ? { durum: 'yetkisiz' } : { durum: 'olculemedi' }
     const cozulen = sayfaCoz(data)
     return cozulen === null ? { durum: 'olculemedi' } : { durum: 'tamam', sayfa: cozulen }
