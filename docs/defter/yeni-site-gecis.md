@@ -50,7 +50,7 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 
 ## 1 Ne yaptık
 
-<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs yeni-site-gecis --yaz · Üretildi: 2026-12-10 -->
+<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-uret.cjs --bolum kartlari yeni-site-gecis --yaz · Üretildi: 2026-12-10 -->
 | Kapanış | Kart | İş | Sahip |
 |---|---|---|---|
 | 2026-12-10 | OPS-683 | Teklif modülü devir paketi | OPS |
@@ -92,7 +92,7 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 
 ## 2 Envanter
 
-<!-- DEFTER-OLCUM:envanter BASLA — kaynak izi değişince ölçülür, değişmediyse bayat sayılmaz; node scripts/hijyen/defter-envanter.cjs yeni-site-gecis --yaz · Üretildi: 2026-11-10 -->
+<!-- DEFTER-OLCUM:envanter BASLA — kaynak izi değişince ölçülür, değişmediyse bayat sayılmaz; node scripts/hijyen/defter-uret.cjs --bolum envanter yeni-site-gecis --yaz · Üretildi: 2026-11-10 -->
 | Ölçüm | Son sonuç | Ölçüm tarihi | Kaynak izi |
 |---|---|---|---|
 | Design ↔ UnoPIM fark | 1165 üründe fark 0; teknik değer: 4130 kontrol, 0 fark | 2026-11-10 | kaynak değişmedi — son ölçüm 2026-11-10 |
@@ -135,7 +135,7 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 
 ## 3 Sırada ve yapılabilecekler
 
-<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs yeni-site-gecis --yaz · Üretildi: 2026-12-10 -->
+<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-uret.cjs --bolum kartlari yeni-site-gecis --yaz · Üretildi: 2026-12-10 -->
 | Kart | İş | Durum | Sahip |
 |---|---|---|---|
 | ALT-177 | Yeni site geçişi | In Progress | ALTYAPI |
