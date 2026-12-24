@@ -233,7 +233,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                             <SeriesArticle
                               key={x.kod}
                               id={`seri-${x.kod}`}
-                              no={String(i + 1).padStart(2, '0')}
+                              no={`${String(i + 1).padStart(2, '0')} / ${String(veri.seriler.length).padStart(2, '0')}`}
                               ad={seriAdlari[i] ?? x.ad}
                               {...(metin === null ? {} : { ozet: <TermText metin={metin} terimler={terimler} dil={dil === 'tr' ? 'TR' : 'EN'} as="span" /> })}
                               sayilar={d === undefined ? [] : seriMakaleSayilari(d, dil, { debi: s['kol.debi'], basinc: s['ds.basinc'], ses: s['t.ses'] })}
