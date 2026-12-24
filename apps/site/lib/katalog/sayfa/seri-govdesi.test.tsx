@@ -582,7 +582,7 @@ describe('SeriGovdesi', () => {
     })
 
     it('katalog sayfası var: "Katalog modu" düğmesi çizilir (iki dilde sözlükten)', () => {
-      const katalogluVeri: SeriSayfasi = { ...VERI, katalogSayfasiVar: true, katalogDosyasi: 'lineo', katalogBasligi: 'Lineo kataloğu', katalogSayfalari: { tablo: 5, egri: 6 } }
+      const katalogluVeri: SeriSayfasi = { ...VERI, katalogSayfasiVar: true, katalogDosyasi: 'lineo', katalogBasligi: 'Lineo kataloğu', katalogSayfalari: { tablo: 5, egri: 6, sonraki: null } }
       ciz(false, katalogluVeri)
       expect(katalogDugmesiVar()).toBe(true)
       cleanup()

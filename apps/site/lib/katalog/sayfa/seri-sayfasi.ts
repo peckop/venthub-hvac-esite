@@ -214,7 +214,7 @@ export interface SeriSayfasi {
    */
   katalogSayfasiVar?: boolean
   /** Katalog modunun açılış ve atlama sayfaları (URN-324, KM-4): serinin `[tablo, eğri]` katalog sayfa numaraları; `katalogSayfasiVar` ile aynı kaynak. */
-  katalogSayfalari?: { tablo: number; egri: number }
+  katalogSayfalari?: { tablo: number; egri: number | null; sonraki: number | null }
   /** Katalog modunun veri dosyası adı (`katalogModu.katalog`); `katalogSayfasiVar` ile birlikte. */
   katalogDosyasi?: string
   /** Katalog modu başlığı (`katalogModu.baslik`'ın bu dildeki metni); yoksa alan yok. */
@@ -593,7 +593,11 @@ export async function seriSayfasi(
     katalogSayfasiVar: katalogAdi !== null,
   }
   const katalogAraligi = aile.kod == null ? undefined : katalogModu?.sayfa[aile.kod]
-  if (katalogAraligi !== undefined) sonuc.katalogSayfalari = { tablo: katalogAraligi[0], egri: katalogAraligi[1] }
+  if (katalogAraligi !== undefined) {
+    // Eğri eşlemede yoksa görüntüleyici serinin bloğunda (tablo sayfasından bir sonraki serinin başına kadar; prototip Aile.dc.html:128) arar.
+    const sonraki = Object.values(katalogModu?.sayfa ?? {}).map((a) => a[0]).filter((n) => n > katalogAraligi[0]).sort((a, b) => a - b)[0]
+    sonuc.katalogSayfalari = { tablo: katalogAraligi[0], egri: katalogAraligi[1] ?? null, sonraki: sonraki ?? null }
+  }
   const katalogBasligi = aileMetni(katalogModu?.baslik, dil)?.trim() ?? ''
   if (katalogBasligi !== '') sonuc.katalogBasligi = katalogBasligi
   if (katalogAdi !== null) sonuc.katalogDosyasi = katalogAdi

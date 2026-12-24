@@ -31,7 +31,7 @@ const SAYFALAR: KatalogModuVerisi = {
 const metin = katalogKipiMetni('tr')
 const donus = metin['ds.siteye-don'] ?? ''
 
-function ciz(seri = false) {
+function ciz(seri: boolean | 'tekEleman' = false) {
   return render(
     <div>
       <header>Üst menü</header>
@@ -42,7 +42,7 @@ function ciz(seri = false) {
           hata="Dosya okunamadı."
           baslik="Lineo kataloğu"
           modeller={[]}
-          {...(seri ? { seriSayfalari: { tablo: 2, egri: 3, tabloAd: 'Tablo', egriAd: 'Eğri' } } : {})}
+          {...(seri === 'tekEleman' ? { seriSayfalari: { tablo: 1, egri: null, sonraki: null, tabloAd: 'Tablo', egriAd: 'Eğri' } } : seri ? { seriSayfalari: { tablo: 2, egri: 3, sonraki: null, tabloAd: 'Tablo', egriAd: 'Eğri' } } : {})}
           metin={metin}
         >
           <KatalogKipiDugmesi dugme="Katalog modu" />
@@ -109,6 +109,21 @@ describe('KatalogKipi', () => {
     expect(screen.queryAllByRole('button', { name: 'Eğri · s.3' }).length).toBeGreaterThan(0)
     cleanup()
     ciz(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Katalog modu' }))
+    await screen.findByRole('region', { name: 'Lineo kataloğu' })
+    expect(screen.queryAllByRole('button', { name: /Eğri · s\./ })).toHaveLength(0)
+  })
+
+  it('tek elemanlı eşleme ([tablo]): Tablo çipi var; eğri sayfası katman yazısından bulunur, bulunamazsa Eğri çipi çizilmez (sayfa uydurulmaz)', async () => {
+    yukle.veri = { ...SAYFALAR, sayfalar: SAYFALAR.sayfalar.map((p) => (p.no === 3 ? { ...p, katman: [[0, 0, 1, 'PERFORMANS EĞRİLERİ', 1, '', 1] as [number, number, number, string, number, string, number]] } : p)) }
+    ciz('tekEleman')
+    fireEvent.click(screen.getByRole('button', { name: 'Katalog modu' }))
+    await screen.findByRole('region', { name: 'Lineo kataloğu' })
+    expect(screen.queryAllByRole('button', { name: 'Tablo · s.1' }).length).toBeGreaterThan(0)
+    expect(screen.queryAllByRole('button', { name: 'Eğri · s.3' }).length).toBeGreaterThan(0)
+    cleanup()
+    yukle.veri = SAYFALAR
+    ciz('tekEleman')
     fireEvent.click(screen.getByRole('button', { name: 'Katalog modu' }))
     await screen.findByRole('region', { name: 'Lineo kataloğu' })
     expect(screen.queryAllByRole('button', { name: /Eğri · s\./ })).toHaveLength(0)

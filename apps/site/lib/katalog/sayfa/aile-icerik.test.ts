@@ -43,6 +43,9 @@ describe('aileIcerigiCoz (KTL-224 biçimi)', () => {
     expect(c?.sss).toHaveLength(1)
     expect(c?.katalogModu?.toplam).toBe(40)
     expect(c?.katalogModu?.sayfa['vortice-lineo']).toEqual([28, 30])
+    // Tek elemanlı eşleme geçerli ([tablo, null]); üç elemanlı ya da sayı olmayan düşer.
+    const tekEl = aileIcerigiCoz({ ...TAM, katalogModu: { ...TAM.katalogModu, sayfa: { a: [5], b: [1, 2, 3], c: ['x'], d: [7, 9] } } })
+    expect(tekEl?.katalogModu?.sayfa).toEqual({ a: [5, null], d: [7, 9] })
     expect(c?.katalogModu?.giris?.metin.tr).toEqual(['a', 'b'])
   })
 

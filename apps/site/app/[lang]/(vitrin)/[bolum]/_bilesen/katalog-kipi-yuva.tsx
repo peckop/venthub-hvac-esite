@@ -48,7 +48,7 @@ export interface KatalogKipiYuvaGirdisi {
   /** Eşleme havuzu (model + görünür özet). */
   modeller: readonly KatalogKipiModeli[]
   /** Seri sayfasında serinin `[tablo, eğri]` sayfaları; ailede yok. */
-  seriSayfalari?: { tablo: number; egri: number }
+  seriSayfalari?: { tablo: number; egri: number | null; sonraki: number | null }
 }
 
 export interface KatalogKipiYuvasi {
