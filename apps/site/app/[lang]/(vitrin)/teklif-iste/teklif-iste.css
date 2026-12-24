@@ -16,6 +16,13 @@
   max-width: none !important;
 }
 
+/* STS-83 (şartname TT-29, Tasarım 375 ölçümü): talep alındı ekranında telefonda hesap önerisi dahil her düğme en az 44 px;
+   DS sade düğme mobil kabukta 40 px çiziliyordu (--dugme-boy-sade), basma alanı değil görünen boy 44'e çıkar. */
+[data-vh-talep-alindi][data-mob='1'] button,
+[data-vh-talep-alindi][data-mob='1'] a[role='button'] {
+  min-height: var(--hedef-min);
+}
+
 /* TK-5: 1180 altında yan sütun ana sütunun altına düşer. */
 @media (max-width: 1179px) {
   [data-vh-teklif] [data-tf-yan] {
