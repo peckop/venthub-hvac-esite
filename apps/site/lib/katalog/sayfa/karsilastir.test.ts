@@ -338,6 +338,10 @@ describe('karsilastirVerisi', () => {
     const o = en.oneri.find((x) => x.sku === 'VRT-7')
     expect(o?.ad).toBe('CA 100 MD')
     expect(o?.ozet).not.toMatch(/Pa/)
+    // Doğrulayıcı uyarısı: marka ile tire/ayraç ayrılmışsa baştaki ayraç kalmaz.
+    const tireli = model({ id: 'm-8', sku: 'VRT-8', ad_tr: 'CA 125 MD', ad_en: 'Vortice - CA 125 MD', slug_tr: 'ca-125-md', slug_en: 'ca-125-md-en', teknik: { max_delivery_m3h: 450 } })
+    const t = await karsilastirVerisi(['VRT-1'], 'en', yukleyiciler({ aileModelleri: async () => [A, tireli] }), ETIKET)
+    expect(t.oneri.find((x) => x.sku === 'VRT-8')?.ad).toBe('CA 125 MD')
   })
 
   it('birimAyir (prototip: hücrede yalnız sayı, birim satır adının altında): yalnız hepsi "sayı birim" ve birim aynıysa ayrılır; bileşik, aralık, karışık birim ve boş satır olduğu gibi kalır', () => {

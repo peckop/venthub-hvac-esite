@@ -243,7 +243,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
           .map((d) => (d.birim === undefined ? d.v : `${d.v} ${d.birim}`))
           .join(' · ')
         const ham = adBicim(b.ad, dil)
-        const adMarkasiz = seriMarka !== undefined && seriMarka !== '' && markaylaBaslar(ham, seriMarka) ? ham.slice(seriMarka.length).trim() : ham
+        const adMarkasiz = seriMarka !== undefined && seriMarka !== '' && markaylaBaslar(ham, seriMarka) ? ham.slice(seriMarka.length).replace(/^[\s\-–—,.:]+/u, '') : ham
         veri.oneri.push({ sku: k.sku, ad: adMarkasiz === '' ? ham : adMarkasiz, ozet, adlar: modelListeAdlari(k, seriMarka, seri.kod) })
       }
     }
