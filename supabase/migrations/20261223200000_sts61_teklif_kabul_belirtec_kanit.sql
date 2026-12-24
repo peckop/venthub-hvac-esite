@@ -12,13 +12,15 @@
 --  1) venthub_quotes: UNIQUE (tenant_id, id) (bileşik FK ön şartı); buyer_kind (NULLABLE, CHECK'li); accept_channel kümesine 'link_code';
 --     authenticated'tan accepted_at, accept_channel, accepted_revision_no kolon UPDATE yetkisi alınır (kabul kolonlarını yalnız sunucu yazar).
 --  2) teklif_kabul_belirteci: belirteç ÖZETİ (düz hâli saklanmaz), (teklif, revizyon) başına tek aktif belirteç, son kullanma, kümülatif
---     yanlış deneme ve gönderim sayaçları (yeni kod sayaçları sıfırlamaz).
+--     yanlış deneme / gönderim / yenileme sayaçları (yeni kod ve yeni belirteç sayaçları sıfırlamaz; eşikte revizyon 'kilitli' kalır).
 --  3) teklif_kabul_kod: amaca bağlı (kabul/ret/istek) kod ÖZETİ; kullanılınca satır silinir. Bir amaç için verilen kod başka amaçta geçmez.
 --  4) teklif_kabul_kaniti: DEĞİŞMEZ kanıt (UPDATE/DELETE/TRUNCATE tetikle reddedilir; tek istisna kişisel alanları maskeleyen DEFINER
---     fonksiyonu). service_role yalnız SELECT + INSERT.
---  5) enforce_quote_status_transition: geçiş haritası AYNEN; muhatap kilidi hesapsız 'accepted' için KANIT satırına bağlanır; yeni süre/sürüm
---     kapısı her çağıran için (admin dahil).
---  6) SQL fonksiyonları (yalnız service_role EXECUTE): belirtec_ver, kod_ver, eylem_kaydet, kaniti_maskele; iç yardımcılar kimseye açık değil.
+--     fonksiyonu). service_role yalnız SELECT; yazım teklif_kabul_eylem_kaydet (DEFINER) üzerinden. Kanıt belirtece bileşik bağlıdır.
+--  5) enforce_quote_status_transition: geçiş haritası AYNEN; muhatap kilidi user_id'nin şimdiki değerine bakmaz: 'accepted' önce ya da sonra
+--     user_id boş olan ya da kanalı 'link_code' olan her teklifte KANIT satırı ister; dolu user_id boşaltılamaz; ek teyit user_id'den bağımsız;
+--     yeni süre/sürüm kapısı her çağıran için (admin dahil).
+--  6) SQL fonksiyonları (yalnız service_role EXECUTE): belirtec_ver, kod_ver, eylem_kaydet (üçü de kiracı alır), kaniti_maskele (neden + aktör,
+--     denetim izi yazar); iç yardımcılar kimseye açık değil. Kilit sırası her yolda: önce teklif, sonra belirteç.
 --  7) quote_email_events.event CHECK genişler (kod gönderimi ve kabul kaydı olayları).
 --
 -- KARARLAR VE SINIRLAR (adıyla)
@@ -93,6 +95,7 @@ as $f$
     when 'yanlis_esik' then 5            -- belirteç başına KÜMÜLATİF yanlış kod sayısı; eşikte belirteç iptal
     when 'gonderim_en_cok' then 5        -- belirteç başına en çok kod gönderimi
     when 'gonderim_aralik_sn' then 60    -- iki gönderim arası en az süre
+    when 'belirtec_en_cok' then 5        -- (teklif, revizyon) başına en çok belirteç (ilk + yenilemeler); sayaçlar devredilir
   end
 $f$;
 
@@ -118,17 +121,19 @@ create table if not exists public.teklif_kabul_belirteci (
   gonderim_sayisi integer not null default 0 check (gonderim_sayisi >= 0),
   son_gonderim timestamptz,
   yanlis_deneme integer not null default 0 check (yanlis_deneme >= 0),
+  yenileme_sayisi integer not null default 0 check (yenileme_sayisi >= 0),
   iptal_at timestamptz,
   iptal_neden text check (iptal_neden is null or iptal_neden in ('yenilendi', 'deneme_siniri', 'kullanildi', 'teklif_degisti')),
   constraint teklif_kabul_belirteci_teklif_fk foreign key (tenant_id, quote_id)
     references public.venthub_quotes (tenant_id, id) on delete cascade,
-  constraint teklif_kabul_belirteci_iptal_ck check ((iptal_at is null) = (iptal_neden is null))
+  constraint teklif_kabul_belirteci_iptal_ck check ((iptal_at is null) = (iptal_neden is null)),
+  constraint teklif_kabul_belirteci_bilesik_uq unique (id, tenant_id, quote_id, revision_no)
 );
 create unique index if not exists uq_teklif_kabul_belirteci_ozet on public.teklif_kabul_belirteci (belirtec_ozeti);
 create unique index if not exists uq_teklif_kabul_belirteci_aktif on public.teklif_kabul_belirteci (quote_id, revision_no) where iptal_at is null;
 create index if not exists idx_teklif_kabul_belirteci_teklif on public.teklif_kabul_belirteci (tenant_id, quote_id);
 comment on table public.teklif_kabul_belirteci is
-  'STS-61: hesapsız kabul bağlantı belirteci (yalnız HMAC özeti). Yalnız teklif_kabul_* DEFINER fonksiyonları yazar; istemci rollerinin yetkisi yok.';
+  'STS-61: hesapsız kabul bağlantı belirteci (yalnız HMAC özeti). Yalnız teklif_kabul_* DEFINER fonksiyonları yazar; istemci rollerinin yetkisi yok. Sayaçlar (teklif, revizyon) boyunca yeni belirtece DEVREDİLİR.';
 
 create table if not exists public.teklif_kabul_kod (
   id uuid primary key default gen_random_uuid(),
@@ -151,7 +156,7 @@ create table if not exists public.teklif_kabul_kaniti (
   quote_id uuid not null,
   revision_no integer not null check (revision_no >= 1),
   eylem text not null check (eylem in ('kabul', 'ret', 'istek')),
-  belirtec_id uuid not null references public.teklif_kabul_belirteci (id) on delete restrict,
+  belirtec_id uuid not null,
   sunucu_damgasi timestamptz not null default clock_timestamp(),
   istek_ip inet,
   kod_ozeti text not null check (kod_ozeti ~ '^[0-9a-f]{64}$'),
@@ -160,22 +165,26 @@ create table if not exists public.teklif_kabul_kaniti (
   ad text,
   unvan text,
   metin text check (metin is null or char_length(metin) <= 4000),
-  onaylar jsonb check (onaylar is null or jsonb_typeof(onaylar) = 'object'),
-  beyan_surumu text,
-  beyan_ozeti text,
+  onaylar jsonb check (onaylar is null or (jsonb_typeof(onaylar) = 'object' and octet_length(onaylar::text) <= 2000)),
+  beyan_surumu text check (beyan_surumu is null or char_length(beyan_surumu) between 1 and 64),
+  beyan_ozeti text check (beyan_ozeti is null or beyan_ozeti ~ '^[0-9a-f]{64}$'),
   kalem_ozeti text not null check (kalem_ozeti ~ '^[0-9a-f]{64}$'),
   toplam_kdv_haric numeric(12, 2) not null,
   para_birimi char(3) not null check (para_birimi ~ '^[A-Z]{3}$'),
   buyer_kind text check (buyer_kind is null or buyer_kind in ('tuketici', 'ticari')),
   teyit_gerekli boolean not null default false,
   maske_at timestamptz,
+  -- belirteç + kiracı + teklif + revizyon bileşik bağ: kanıt, kendi belirtecinin teklifinden başka teklife yazılamaz
+  constraint teklif_kabul_kaniti_belirtec_fk foreign key (belirtec_id, tenant_id, quote_id, revision_no)
+    references public.teklif_kabul_belirteci (id, tenant_id, quote_id, revision_no) on delete restrict,
   constraint teklif_kabul_kaniti_teklif_fk foreign key (tenant_id, quote_id)
     references public.venthub_quotes (tenant_id, id) on delete restrict,
   constraint teklif_kabul_kaniti_kisisel_ck check (maske_at is not null or (istek_ip is not null and gonderilen_adres is not null)),
   constraint teklif_kabul_kaniti_kabul_ck check (
     eylem <> 'kabul'
     or (buyer_kind is not null and onaylar is not null and beyan_surumu is not null and beyan_ozeti is not null
-        and (maske_at is not null or (ad is not null and btrim(ad) <> '')))
+        and (maske_at is not null or (ad is not null and btrim(ad) <> ''))
+        and (buyer_kind <> 'tuketici' or coalesce((onaylar -> 'onBilgi') = 'true'::jsonb and (onaylar -> 'mesafeli') = 'true'::jsonb, false)))
   )
 );
 -- Bir revizyon için tek karar (kabul ya da ret): yarışta ikinci yazım çakışır. İstek (değişiklik isteği) çoğul olabilir.
@@ -183,7 +192,7 @@ create unique index if not exists uq_teklif_kabul_kaniti_karar on public.teklif_
 create index if not exists idx_teklif_kabul_kaniti_teklif on public.teklif_kabul_kaniti (tenant_id, quote_id);
 create index if not exists idx_teklif_kabul_kaniti_belirtec on public.teklif_kabul_kaniti (belirtec_id);
 comment on table public.teklif_kabul_kaniti is
-  'STS-61: hesapsız kabul/ret/istek KANITI. Değişmez: UPDATE/DELETE/TRUNCATE reddedilir; tek istisna teklif_kabul_kaniti_maskele (kişisel alan maskesi). toplam_kdv_haric = KDV hariç toplam.';
+  'STS-61: hesapsız kabul/ret/istek KANITI. Değişmez: UPDATE/DELETE/TRUNCATE reddedilir; tek istisna teklif_kabul_kaniti_maskele (kişisel alan maskesi). toplam_kdv_haric = KDV hariç toplam. Yazımı yalnız teklif_kabul_eylem_kaydet yapar.';
 
 alter table public.teklif_kabul_belirteci enable row level security;
 alter table public.teklif_kabul_kod enable row level security;
@@ -192,7 +201,8 @@ alter table public.teklif_kabul_kaniti enable row level security;
 revoke all on public.teklif_kabul_belirteci from public, anon, authenticated, service_role;
 revoke all on public.teklif_kabul_kod from public, anon, authenticated, service_role;
 revoke all on public.teklif_kabul_kaniti from public, anon, authenticated, service_role;
-grant select, insert on public.teklif_kabul_kaniti to service_role;
+-- service_role kanıtı yalnız OKUR; yazım teklif_kabul_eylem_kaydet (DEFINER) üzerindendir, doğrudan INSERT yetkisi yoktur.
+grant select on public.teklif_kabul_kaniti to service_role;
 
 -- ───────── 4) kanıt değişmezliği ─────────
 
@@ -205,7 +215,7 @@ declare
   v_sahip name;
 begin
   if tg_op = 'UPDATE' then
-    select pg_get_userbyid(proowner) into v_sahip from pg_proc where oid = 'public.teklif_kabul_kaniti_maskele(uuid, uuid)'::regprocedure;
+    select pg_get_userbyid(proowner) into v_sahip from pg_proc where oid = 'public.teklif_kabul_kaniti_maskele(uuid, uuid, text, uuid)'::regprocedure;
     -- [KAPI:degismez] yalnız maskeleme fonksiyonu (bayrak + işlevin sahibi), yalnız kişisel alanlar, yalnız bir kez
     if coalesce(current_setting('venthub.kanit_maske', true), '') = 'on'
        and current_user = v_sahip
@@ -224,6 +234,7 @@ begin
     using errcode = 'P0001';
 end
 $f$;
+alter function public.teklif_kabul_kaniti_degismez() owner to postgres;
 
 drop trigger if exists trg_teklif_kabul_kaniti_degismez on public.teklif_kabul_kaniti;
 create trigger trg_teklif_kabul_kaniti_degismez
@@ -258,6 +269,18 @@ begin
     return new;
   end if;
 
+  -- MUHATAP KİLİDİ ÖN KORUMALARI (durum değişmese de çalışır): muhatap kanıtı user_id boşluğuna dayanır, o yüzden
+  -- (1) dolu user_id boşaltılamaz, (2) kabul/dönüşüm yazılırken user_id aynı güncellemede değiştirilemez.
+  if old.user_id is not null and new.user_id is null then  -- [KAPI:user_bosalt]
+    raise exception 'muhatap kilidi: dolu user_id bosaltilamaz (cetvel §2.5)'
+      using errcode = 'P0001';
+  end if;
+  if new.status in ('accepted', 'converted') and old.status is distinct from new.status
+     and old.user_id is distinct from new.user_id then  -- [KAPI:user_ayni_update]
+    raise exception 'muhatap kilidi: durum ve user_id ayni guncellemede degisemez (cetvel §2.5)'
+      using errcode = 'P0001';
+  end if;
+
   if old.status = new.status then
     return new;
   end if;
@@ -281,11 +304,12 @@ begin
       using errcode = 'P0001';
   end if;
 
-  -- ⭐ MUHATAP KİLİDİ (§2.5 / §15 R15) — hesapsız belge ONAY yönüne yürüyemez; TEK İSTİSNA bağlantı + kod kanıtıdır (§2.5.1).
-  -- 'converted' hesapsız için kapalı kalır (kapsam dışı). 'accepted' için kapı kanal adına değil KANIT SATIRINA bağlıdır:
-  -- eylem = 'kabul', aynı teklif + kiracı + kabul edilen revizyon; tutar, para birimi ve alıcı türü kanıtla aynı; teyit gerekliyse teyit damgalı.
-  -- Karşılaştırmalar `is distinct from` ile: NULL accepted_revision_no ya da NULL alan kapıyı geçirmez.
-  if new.status in ('accepted', 'converted') and new.user_id is null then
+  -- ⭐ MUHATAP KİLİDİ (§2.5 / §15 R15): hesapsız belge ONAY yönüne yürüyemez; TEK İSTİSNA bağlantı + kod kanıtıdır (§2.5.1).
+  -- Kapsam user_id'nin ŞİMDİKİ değerine bağlı DEĞİLDİR: önce ya da sonra boş olan ya da kanalı 'link_code' olan her kabul kanıt ister.
+  -- 'converted' bu yoldaki kabullerde kapalı kalır (kapsam dışı). Kapı kanal adına değil KANIT SATIRINA bağlıdır: eylem = 'kabul', aynı teklif
+  -- + kiracı + kabul edilen revizyon; tutar, para birimi ve alıcı türü kanıtla aynı. Karşılaştırmalar `is distinct from` ile (NULL geçirmez).
+  if new.status in ('accepted', 'converted')
+     and (old.user_id is null or new.user_id is null or new.accept_channel is not distinct from 'link_code') then
     if new.status = 'converted'
        or new.buyer_kind is null
        or new.accept_channel is distinct from 'link_code'
@@ -302,11 +326,26 @@ begin
             and k.para_birimi is not distinct from new.currency
             and k.buyer_kind is not distinct from new.buyer_kind
             and k.maske_at is null
-            and (k.teyit_gerekli = false or new.accept_confirmed_at is not null)
        ) then
       raise exception 'muhatap kilidi: hesapsiz teklif % durumuna gecemez (cetvel §2.5)', new.status
         using errcode = 'P0001';
     end if;
+  end if;
+
+  -- EK TEYİT: kanıt teyit istiyorsa kabul, satıcı teyidi (damga + teyit eden) kanıttan SONRA yazılmadıkça geçmez; user_id'den bağımsızdır.
+  if new.status = 'accepted' and exists (
+       select 1
+         from public.teklif_kabul_kaniti k
+        where k.eylem = 'kabul'  -- [KAPI:teyit]
+          and k.quote_id = new.id
+          and k.tenant_id = new.tenant_id
+          and k.revision_no is not distinct from new.accepted_revision_no
+          and k.teyit_gerekli
+          and not (new.accept_confirmed_at is not null and new.accept_confirmed_by is not null
+                   and new.accept_confirmed_at >= k.sunucu_damgasi)
+     ) then
+    raise exception 'muhatap kilidi: bu kabul ek satici teyidi ister (cetvel §2.5.1)'
+      using errcode = 'P0001';
   end if;
 
   -- SÜRE VE SÜRÜM KAPISI (§6 kapı 2, §5/3, §7.2) — 'accepted' yazan HER çağıran için (admin ve service_role dahil).
@@ -369,6 +408,9 @@ $f$;
 alter function public.teklif_kabul_kod_kontrol(uuid, text, text) owner to postgres;
 
 -- Belirteç üretimi: (teklif, revizyon) başına tek aktif belirteç; öncekiler iptal olur. Özeti Edge hesaplar (HMAC), düz değer buraya gelmez.
+-- Sayaçlar (yanlış deneme, gönderim, son gönderim, yenileme sayısı) (teklif, revizyon) üzerinden DEVREDİLİR: yenileme sayacı sıfırlamaz.
+-- Eşikte kilitlenen revizyon otomatik yeni belirteç ALAMAZ ('kilitli'); açma yolu ayrı karttır.
+-- Kilit sırası her yolda aynı: önce teklif satırı, sonra belirteç satırları.
 create or replace function public.teklif_kabul_belirtec_ver(p_tenant_id uuid, p_quote_id uuid, p_belirtec_ozeti text, p_son_kullanma timestamptz)
 returns text
 language plpgsql
@@ -377,6 +419,11 @@ set search_path = pg_catalog, public, pg_temp
 as $f$
 declare
   q public.venthub_quotes%rowtype;
+  v_onceki integer;
+  v_yanlis integer;
+  v_gonderim integer;
+  v_son timestamptz;
+  v_kilit boolean;
 begin
   if p_tenant_id is null or p_quote_id is null or p_belirtec_ozeti is null or p_belirtec_ozeti !~ '^[0-9a-f]{64}$'
      or p_son_kullanma is null or p_son_kullanma <= now() then
@@ -386,21 +433,37 @@ begin
   if not found then
     return 'teklif_yok';
   end if;
+  if exists (select 1 from public.teklif_kabul_kaniti k
+              where k.quote_id = q.id and k.tenant_id = q.tenant_id and k.revision_no = q.revision_no and k.eylem in ('kabul', 'ret')) then
+    return 'karar_verilmis';
+  end if;
   if q.status <> 'quoted' or q.superseded_by is not null or public.teklif_suresi_doldu(q.valid_until) or p_son_kullanma > q.valid_until then
     return 'teklif_kapali';
+  end if;
+  select count(*), coalesce(max(b.yanlis_deneme), 0), coalesce(max(b.gonderim_sayisi), 0), max(b.son_gonderim),
+         coalesce(bool_or(b.iptal_neden = 'deneme_siniri'), false)
+    into v_onceki, v_yanlis, v_gonderim, v_son, v_kilit
+    from public.teklif_kabul_belirteci b
+   where b.quote_id = q.id and b.tenant_id = q.tenant_id and b.revision_no = q.revision_no;
+  if v_kilit or v_yanlis >= public.teklif_kabul_sinir('yanlis_esik') then  -- [KAPI:kilitli]
+    return 'kilitli';
+  end if;
+  if v_onceki >= public.teklif_kabul_sinir('belirtec_en_cok') then
+    return 'sinir';
   end if;
   update public.teklif_kabul_belirteci
      set iptal_at = clock_timestamp(), iptal_neden = 'yenilendi'
    where quote_id = q.id and revision_no = q.revision_no and iptal_at is null;
-  insert into public.teklif_kabul_belirteci (tenant_id, quote_id, revision_no, belirtec_ozeti, son_kullanma)
-  values (q.tenant_id, q.id, q.revision_no, p_belirtec_ozeti, p_son_kullanma);
+  insert into public.teklif_kabul_belirteci (tenant_id, quote_id, revision_no, belirtec_ozeti, son_kullanma, yanlis_deneme, gonderim_sayisi, son_gonderim, yenileme_sayisi)
+  values (q.tenant_id, q.id, q.revision_no, p_belirtec_ozeti, p_son_kullanma, v_yanlis, v_gonderim, v_son, v_onceki);  -- [KAPI:devir]
   return 'tamam';
 end
 $f$;
 alter function public.teklif_kabul_belirtec_ver(uuid, uuid, text, timestamptz) owner to postgres;
 
 -- Kod gönderimi: adres teklif kaydından okunur (çağıran adres veremez). Eski kod aynı amaçta DEĞİŞİR; yanlış deneme sayacı SIFIRLANMAZ.
-create or replace function public.teklif_kabul_kod_ver(p_belirtec_ozeti text, p_amac text, p_kod_ozeti text, p_kanal text)
+-- Kanal bugün yalnız 'eposta'. Kiracı çağıran tarafından verilir ve belirtecin kiracısıyla eşleşmezse belirteç yok sayılır.
+create or replace function public.teklif_kabul_kod_ver(p_tenant_id uuid, p_belirtec_ozeti text, p_amac text, p_kod_ozeti text, p_kanal text)
 returns table (sonuc text, adres text)
 language plpgsql
 security definer
@@ -411,23 +474,38 @@ declare
   q public.venthub_quotes%rowtype;
   v_adres text;
 begin
-  if p_belirtec_ozeti is null or p_belirtec_ozeti !~ '^[0-9a-f]{64}$' or p_kod_ozeti is null or p_kod_ozeti !~ '^[0-9a-f]{64}$'
-     or p_amac is null or p_amac not in ('kabul', 'ret', 'istek') or p_kanal is null or p_kanal not in ('eposta', 'sms') then
+  if p_tenant_id is null or p_belirtec_ozeti is null or p_belirtec_ozeti !~ '^[0-9a-f]{64}$' or p_kod_ozeti is null or p_kod_ozeti !~ '^[0-9a-f]{64}$'
+     or p_amac is null or p_amac not in ('kabul', 'ret', 'istek') or p_kanal is distinct from 'eposta' then
     return query select 'girdi_gecersiz'::text, null::text;
     return;
   end if;
-  select * into b from public.teklif_kabul_belirteci where belirtec_ozeti = p_belirtec_ozeti for update;
+  select * into b from public.teklif_kabul_belirteci where belirtec_ozeti = p_belirtec_ozeti;
+  if not found or b.tenant_id is distinct from p_tenant_id then
+    return query select 'belirtec_yok'::text, null::text;
+    return;
+  end if;
+  -- kilit sırası: önce teklif, sonra belirteç
+  select * into q from public.venthub_quotes where id = b.quote_id and tenant_id = b.tenant_id for update;
+  select * into b from public.teklif_kabul_belirteci where id = b.id for update;
   if not found or b.iptal_at is not null or b.son_kullanma <= now() then
     return query select 'belirtec_yok'::text, null::text;
     return;
   end if;
-  select * into q from public.venthub_quotes where id = b.quote_id and tenant_id = b.tenant_id;
-  if not found or q.status <> 'quoted' or q.superseded_by is not null or q.revision_no is distinct from b.revision_no
+  if q.id is null then
+    return query select 'teklif_kapali'::text, null::text;
+    return;
+  end if;
+  if exists (select 1 from public.teklif_kabul_kaniti k
+              where k.quote_id = q.id and k.tenant_id = q.tenant_id and k.revision_no = b.revision_no and k.eylem in ('kabul', 'ret')) then
+    return query select 'karar_verilmis'::text, null::text;
+    return;
+  end if;
+  if q.status <> 'quoted' or q.superseded_by is not null or q.revision_no is distinct from b.revision_no
      or public.teklif_suresi_doldu(q.valid_until) then
     return query select 'teklif_kapali'::text, null::text;
     return;
   end if;
-  v_adres := case p_kanal when 'eposta' then q.contact_email else q.contact_phone end;
+  v_adres := q.contact_email;
   if v_adres is null or btrim(v_adres) = '' then
     return query select 'adres_yok'::text, null::text;
     return;
@@ -449,14 +527,14 @@ begin
   return query select 'tamam'::text, v_adres;
 end
 $f$;
-alter function public.teklif_kabul_kod_ver(text, text, text, text) owner to postgres;
+alter function public.teklif_kabul_kod_ver(uuid, text, text, text, text) owner to postgres;
 
 -- Eylem kaydı (kabul / ret / istek): belirteç + kod + sürüm doğrulanır, kanıt YAZILIR, ancak sonra teklif durumu değişir.
 -- Dönüş: sonuc ∈ tamam | beklemede | belirtec_yok | kod_yanlis | kod_sure | kod_yok | surum_uyusmadi | teklif_kapali | girdi_gecersiz | ip_gecersiz
 --   | alici_turu_yok | karar_verilmis. Hiçbir iş sonucu RAISE ile dönmez (yanlış deneme sayacı ve kod tüketimi geri sarılmasın).
 -- guncel_toplam/para_birimi yalnız surum_uyusmadi için dolu (müşteriye güncel KDV hariç toplam gösterilir).
 create or replace function public.teklif_kabul_eylem_kaydet(
-  p_eylem text, p_belirtec_ozeti text, p_kod_ozeti text, p_istek_ip inet,
+  p_tenant_id uuid, p_eylem text, p_belirtec_ozeti text, p_kod_ozeti text, p_istek_ip inet,
   p_gorulen_revizyon integer, p_gorulen_toplam numeric,
   p_ad text default null, p_unvan text default null, p_onaylar jsonb default null,
   p_beyan_surumu text default null, p_beyan_ozeti text default null, p_metin text default null
@@ -479,7 +557,7 @@ declare
   v_kanit uuid;
   v_damga timestamptz := clock_timestamp();
 begin
-  if p_eylem is null or p_eylem not in ('kabul', 'ret', 'istek') or p_belirtec_ozeti is null or p_belirtec_ozeti !~ '^[0-9a-f]{64}$'
+  if p_tenant_id is null or p_eylem is null or p_eylem not in ('kabul', 'ret', 'istek') or p_belirtec_ozeti is null or p_belirtec_ozeti !~ '^[0-9a-f]{64}$'
      or p_kod_ozeti is null or p_kod_ozeti !~ '^[0-9a-f]{64}$' or p_gorulen_revizyon is null or p_gorulen_toplam is null then
     return query select 'girdi_gecersiz'::text, null::numeric, null::text;
     return;
@@ -494,8 +572,9 @@ begin
     return;
   end if;
   if p_eylem = 'kabul' and (p_ad is null or btrim(p_ad) = '' or char_length(p_ad) > 200 or char_length(coalesce(p_unvan, '')) > 200
-       or p_onaylar is null or jsonb_typeof(p_onaylar) <> 'object'
-       or p_beyan_surumu is null or btrim(p_beyan_surumu) = '' or p_beyan_ozeti is null or btrim(p_beyan_ozeti) = '') then
+       or p_onaylar is null or jsonb_typeof(p_onaylar) <> 'object' or octet_length(p_onaylar::text) > 2000
+       or p_beyan_surumu is null or btrim(p_beyan_surumu) = '' or char_length(p_beyan_surumu) > 64
+       or p_beyan_ozeti is null or p_beyan_ozeti !~ '^[0-9a-f]{64}$') then
     return query select 'girdi_gecersiz'::text, null::numeric, null::text;
     return;
   end if;
@@ -504,15 +583,27 @@ begin
     return;
   end if;
 
-  select * into b from public.teklif_kabul_belirteci where belirtec_ozeti = p_belirtec_ozeti for update;
+  select * into b from public.teklif_kabul_belirteci where belirtec_ozeti = p_belirtec_ozeti;
+  if not found or b.tenant_id is distinct from p_tenant_id then
+    return query select 'belirtec_yok'::text, null::numeric, null::text;
+    return;
+  end if;
+  -- kilit sırası: önce teklif, sonra belirteç
+  select * into q from public.venthub_quotes where id = b.quote_id and tenant_id = b.tenant_id for update;
+  select * into b from public.teklif_kabul_belirteci where id = b.id for update;
   if not found or b.iptal_at is not null or b.son_kullanma <= now() then
     return query select 'belirtec_yok'::text, null::numeric, null::text;
     return;
   end if;
-  select * into q from public.venthub_quotes where id = b.quote_id and tenant_id = b.tenant_id for update;
-  if not found or q.status <> 'quoted' or q.superseded_by is not null or public.teklif_suresi_doldu(q.valid_until)
+  if q.id is null or q.status <> 'quoted' or q.superseded_by is not null or public.teklif_suresi_doldu(q.valid_until)
      or q.revision_no is distinct from b.revision_no then
     return query select 'teklif_kapali'::text, null::numeric, null::text;
+    return;
+  end if;
+  if p_eylem in ('kabul', 'ret') and exists (
+       select 1 from public.teklif_kabul_kaniti x
+        where x.quote_id = q.id and x.tenant_id = q.tenant_id and x.revision_no = q.revision_no and x.eylem in ('kabul', 'ret')) then
+    return query select 'karar_verilmis'::text, null::numeric, null::text;
     return;
   end if;
 
@@ -529,6 +620,13 @@ begin
   end if;
   if p_eylem = 'kabul' and q.buyer_kind is null then
     return query select 'alici_turu_yok'::text, null::numeric, null::text;
+    return;
+  end if;
+  -- Tüketicide ön bilgilendirme ve mesafeli satış onayı ikisi de açık true olmadan kabul yazılmaz (kanıt tablosu CHECK'i aynı kuralı taşır).
+  -- coalesce şart: eksik anahtar NULL üretir, NULL ne `not` ne CHECK tarafından reddedilir.
+  if p_eylem = 'kabul' and q.buyer_kind = 'tuketici'
+     and not coalesce((p_onaylar -> 'onBilgi') = 'true'::jsonb and (p_onaylar -> 'mesafeli') = 'true'::jsonb, false) then
+    return query select 'girdi_gecersiz'::text, null::numeric, null::text;
     return;
   end if;
 
@@ -585,19 +683,35 @@ begin
   return query select 'tamam'::text, null::numeric, null::text;
 end
 $f$;
-alter function public.teklif_kabul_eylem_kaydet(text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text) owner to postgres;
+alter function public.teklif_kabul_eylem_kaydet(uuid, text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text) owner to postgres;
 
--- Kanıt çıkış yolu: kişisel alanları maskeler, satırı SİLMEZ ve başka alana dokunmaz (tetik bunu doğrular). Saklama süresi kararı bekliyor;
--- ne zaman çağrılacağını bu fonksiyon belirlemez.
-create or replace function public.teklif_kabul_kaniti_maskele(p_tenant_id uuid, p_quote_id uuid)
-returns integer
+-- Kanıt çıkış yolu: kişisel alanları maskeler, kanıt satırını SİLMEZ ve başka kanıt alanına dokunmaz (tetik bunu doğrular). Aynı işlemde
+-- (a) teklif_kabul_kod satırları silinir, (b) kabul hesapsız yoldan geldiyse venthub_quotes.accept_ip temizlenir, (c) admin_audit_log'a
+-- neden + aktör + sayılarla (kişisel veri YOK) tek satır yazılır. Teklif 'quoted' iken çalışmaz ('maske_reddedildi'): açık karar bekleyen
+-- belgenin kanıtı maskelenmez. Saklama süresi kararı bekliyor; ne zaman çağrılacağını bu fonksiyon belirlemez.
+-- İletişim alanları (contact_*) bu fonksiyonun kapsamı DIŞINDADIR (ayrı kart).
+create or replace function public.teklif_kabul_kaniti_maskele(p_tenant_id uuid, p_quote_id uuid, p_neden text, p_aktor uuid)
+returns text
 language plpgsql
 security definer
 set search_path = pg_catalog, public, pg_temp
 as $f$
 declare
+  q public.venthub_quotes%rowtype;
   v_say integer;
+  v_kod integer;
+  v_ip boolean := false;
 begin
+  if p_tenant_id is null or p_quote_id is null or p_aktor is null or p_neden is null or char_length(btrim(p_neden)) not between 3 and 500 then
+    return 'girdi_gecersiz';
+  end if;
+  select * into q from public.venthub_quotes where id = p_quote_id and tenant_id = p_tenant_id for update;
+  if not found then
+    return 'teklif_yok';
+  end if;
+  if q.status = 'quoted' then  -- [KAPI:maske_durum]
+    return 'maske_reddedildi';
+  end if;
   perform set_config('venthub.kanit_maske', 'on', true);
   update public.teklif_kabul_kaniti
      set istek_ip = null, gonderilen_adres = null, ad = case when ad is null then null else 'maskelendi' end, unvan = null, metin = null,
@@ -605,10 +719,24 @@ begin
    where tenant_id = p_tenant_id and quote_id = p_quote_id and maske_at is null;
   get diagnostics v_say = row_count;
   perform set_config('venthub.kanit_maske', 'off', true);
-  return v_say;
+  if v_say = 0 then
+    return 'maske_yok';
+  end if;
+  delete from public.teklif_kabul_kod c
+   using public.teklif_kabul_belirteci b
+   where c.belirtec_id = b.id and b.tenant_id = p_tenant_id and b.quote_id = p_quote_id;
+  get diagnostics v_kod = row_count;
+  if q.accept_channel = 'link_code' and q.accept_ip is not null then
+    update public.venthub_quotes set accept_ip = null where id = q.id and tenant_id = q.tenant_id;
+    v_ip := true;
+  end if;
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values (p_aktor, 'teklif_kabul_kaniti', p_quote_id::text, 'UPDATE', null,
+          jsonb_build_object('maskelenen_kanit', v_say, 'silinen_kod', v_kod, 'accept_ip_temizlendi', v_ip), btrim(p_neden), p_tenant_id);
+  return 'tamam';
 end
 $f$;
-alter function public.teklif_kabul_kaniti_maskele(uuid, uuid) owner to postgres;
+alter function public.teklif_kabul_kaniti_maskele(uuid, uuid, text, uuid) owner to postgres;
 
 -- ───────── 7) yetkiler: açık ADLARLA ─────────
 -- İç yardımcılar, tetik fonksiyonları ve sabitler kimseye açık değil; istemciye dönük 4 fonksiyon yalnız service_role.
@@ -621,12 +749,12 @@ revoke all on function public.teklif_kabul_kod_kontrol(uuid, text, text) from pu
 
 revoke all on function public.teklif_kabul_belirtec_ver(uuid, uuid, text, timestamptz) from public, anon, authenticated;
 grant execute on function public.teklif_kabul_belirtec_ver(uuid, uuid, text, timestamptz) to service_role;
-revoke all on function public.teklif_kabul_kod_ver(text, text, text, text) from public, anon, authenticated;
-grant execute on function public.teklif_kabul_kod_ver(text, text, text, text) to service_role;
-revoke all on function public.teklif_kabul_eylem_kaydet(text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text) from public, anon, authenticated;
-grant execute on function public.teklif_kabul_eylem_kaydet(text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text) to service_role;
-revoke all on function public.teklif_kabul_kaniti_maskele(uuid, uuid) from public, anon, authenticated;
-grant execute on function public.teklif_kabul_kaniti_maskele(uuid, uuid) to service_role;
+revoke all on function public.teklif_kabul_kod_ver(uuid, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.teklif_kabul_kod_ver(uuid, text, text, text, text) to service_role;
+revoke all on function public.teklif_kabul_eylem_kaydet(uuid, text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text) from public, anon, authenticated;
+grant execute on function public.teklif_kabul_eylem_kaydet(uuid, text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text) to service_role;
+revoke all on function public.teklif_kabul_kaniti_maskele(uuid, uuid, text, uuid) from public, anon, authenticated;
+grant execute on function public.teklif_kabul_kaniti_maskele(uuid, uuid, text, uuid) to service_role;
 
 -- ───────── 8) e-posta defteri olayları ─────────
 do $f$
@@ -658,19 +786,18 @@ begin
       end loop;
     end loop;
   end loop;
-  foreach p in array array['UPDATE', 'DELETE', 'TRUNCATE', 'TRIGGER', 'REFERENCES'] loop
+  foreach p in array array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'TRIGGER', 'REFERENCES'] loop
     if has_table_privilege('service_role', 'public.teklif_kabul_kaniti', p) then
       raise exception 'STS-61: service_role kanit tablosunda % yapabiliyor', p;
     end if;
   end loop;
-  if not has_table_privilege('service_role', 'public.teklif_kabul_kaniti', 'SELECT')
-     or not has_table_privilege('service_role', 'public.teklif_kabul_kaniti', 'INSERT') then
-    raise exception 'STS-61: service_role kanit SELECT/INSERT yetkisi eksik';
+  if not has_table_privilege('service_role', 'public.teklif_kabul_kaniti', 'SELECT') then
+    raise exception 'STS-61: service_role kanit SELECT yetkisi eksik';
   end if;
   foreach f in array array[
-    'public.teklif_kabul_belirtec_ver(uuid, uuid, text, timestamptz)', 'public.teklif_kabul_kod_ver(text, text, text, text)',
-    'public.teklif_kabul_eylem_kaydet(text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text)',
-    'public.teklif_kabul_kaniti_maskele(uuid, uuid)'
+    'public.teklif_kabul_belirtec_ver(uuid, uuid, text, timestamptz)', 'public.teklif_kabul_kod_ver(uuid, text, text, text, text)',
+    'public.teklif_kabul_eylem_kaydet(uuid, text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text)',
+    'public.teklif_kabul_kaniti_maskele(uuid, uuid, text, uuid)'
   ] loop
     foreach r in array array['public', 'anon', 'authenticated'] loop
       if has_function_privilege(r, f, 'EXECUTE') then
@@ -705,6 +832,20 @@ begin
   if (select count(*) from pg_trigger where tgrelid = 'public.teklif_kabul_kaniti'::regclass and not tgisinternal) <> 2 then
     raise exception 'STS-61: kanit degismezlik tetikleri eksik';
   end if;
+  if not exists (select 1 from pg_constraint where conname = 'teklif_kabul_kaniti_belirtec_fk' and conrelid = 'public.teklif_kabul_kaniti'::regclass and contype = 'f') then
+    raise exception 'STS-61: kanit -> belirtec bilesik baglantisi eksik';
+  end if;
+  foreach f in array array[
+    'public.teklif_kabul_sinir(text)', 'public.teklif_suresi_doldu(timestamptz)', 'public.teklif_kabul_kaniti_degismez()',
+    'public.enforce_quote_status_transition()', 'public.teklif_kabul_kod_kontrol(uuid, text, text)',
+    'public.teklif_kabul_belirtec_ver(uuid, uuid, text, timestamptz)', 'public.teklif_kabul_kod_ver(uuid, text, text, text, text)',
+    'public.teklif_kabul_eylem_kaydet(uuid, text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text)',
+    'public.teklif_kabul_kaniti_maskele(uuid, uuid, text, uuid)'
+  ] loop
+    if (select pg_get_userbyid(proowner) from pg_proc where oid = f::regprocedure) <> 'postgres' then
+      raise exception 'STS-61: % sahibi postgres degil', f;
+    end if;
+  end loop;
 end
 $f$;
 

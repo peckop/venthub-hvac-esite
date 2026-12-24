@@ -25,9 +25,9 @@ const KOD = bosluksuz(kodMetni(MIG))
 
 const SERVICE_ROLE_FONKSIYONLARI = [
   'teklif_kabul_belirtec_ver(uuid, uuid, text, timestamptz)',
-  'teklif_kabul_kod_ver(text, text, text, text)',
-  'teklif_kabul_eylem_kaydet(text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text)',
-  'teklif_kabul_kaniti_maskele(uuid, uuid)',
+  'teklif_kabul_kod_ver(uuid, text, text, text, text)',
+  'teklif_kabul_eylem_kaydet(uuid, text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text)',
+  'teklif_kabul_kaniti_maskele(uuid, uuid, text, uuid)',
 ]
 const KAPALI_FONKSIYONLAR = [
   'teklif_kabul_sinir(text)',
@@ -95,12 +95,12 @@ describe('INV-TEKLIF-KABUL-MIGRATION-1 · migration metni', () => {
     }
   })
 
-  it('⭐tablolar: RLS açık, istemci rollerine ADIYLA REVOKE; kanıtta service_role yalnız SELECT + INSERT', () => {
+  it('⭐tablolar: RLS açık, istemci rollerine ADIYLA REVOKE; kanıtta service_role yalnız SELECT (yazım DEFINER fonksiyondan)', () => {
     for (const tablo of ['teklif_kabul_belirteci', 'teklif_kabul_kod', 'teklif_kabul_kaniti']) {
       expect(KOD, tablo).toContain(`alter table public.${tablo} enable row level security;`)
       expect(KOD, tablo).toContain(`revoke all on public.${tablo} from public, anon, authenticated, service_role;`)
     }
-    expect(KOD.match(/grant [a-z, ]+ on public\.teklif_kabul_\w+ to \w+/g)).toEqual(['grant select, insert on public.teklif_kabul_kaniti to service_role'])
+    expect(KOD.match(/grant [a-z, ]+ on public\.teklif_kabul_\w+ to \w+/g)).toEqual(['grant select on public.teklif_kabul_kaniti to service_role'])
     expect(KOD).not.toMatch(/create policy/)
   })
 
@@ -183,8 +183,68 @@ describe('INV-TEKLIF-KABUL-MIGRATION-1 · migration metni', () => {
     expect(KOD).not.toMatch(/service_role_key|sk_live|secret\s*=/i)
   })
 
-  it('geri alma: onaysız veri silmez, link_code satırı varken reddeder, eski tetiği ve grant\'i geri verir', () => {
+  it('muhatap kilidi user_id\'nin şimdiki değerine bakmaz; dolu user_id boşaltılamaz; ek teyit user_id\'den bağımsız ve onaylayanı ister', () => {
+    expect(KOD).toContain('old.user_id is null or new.user_id is null or new.accept_channel is not distinct from \'link_code\'')
+    expect(KOD).toContain('if old.user_id is not null and new.user_id is null then')
+    expect(KOD).toContain('old.user_id is distinct from new.user_id')
+    const teyit = KOD.slice(KOD.indexOf('and k.teyit_gerekli') - 300, KOD.indexOf('and k.teyit_gerekli') + 300)
+    expect(teyit).toContain("k.eylem = 'kabul'")
+    expect(teyit).toContain('new.accept_confirmed_at is not null and new.accept_confirmed_by is not null')
+    expect(teyit).toContain('new.accept_confirmed_at >= k.sunucu_damgasi')
+    expect(teyit).not.toContain('user_id')
+  })
+
+  it('kanıt belirtece (belirteç, kiracı, teklif, revizyon) bileşik bağlıdır; belirteçte aynı dörtlü UNIQUE; service_role kanıta INSERT almaz', () => {
+    expect(KOD).toContain('foreign key (belirtec_id, tenant_id, quote_id, revision_no) references public.teklif_kabul_belirteci (id, tenant_id, quote_id, revision_no) on delete restrict')
+    expect(KOD).toContain('constraint teklif_kabul_belirteci_bilesik_uq unique (id, tenant_id, quote_id, revision_no)')
+    expect(KOD).not.toMatch(/grant [^;]*insert[^;]* on public\.teklif_kabul_kaniti/)
+  })
+
+  it('sayaçlar belirteç yenilenince devredilir; eşikte revizyon kilitli; karar kanıtı varsa belirteç ve kod verilmez', () => {
+    const ver = KOD.slice(KOD.indexOf('create or replace function public.teklif_kabul_belirtec_ver'), KOD.indexOf('alter function public.teklif_kabul_belirtec_ver'))
+    expect(ver).toContain("return 'kilitli'")
+    expect(ver).toContain("return 'karar_verilmis'")
+    expect(ver).toContain("return 'sinir'")
+    expect(ver).toContain('v_yanlis, v_gonderim, v_son, v_onceki')
+    const kod = KOD.slice(KOD.indexOf('create or replace function public.teklif_kabul_kod_ver'), KOD.indexOf('alter function public.teklif_kabul_kod_ver'))
+    expect(kod).toContain("'karar_verilmis'")
+    expect(kod).toContain("p_kanal is distinct from 'eposta'")
+    expect(KOD).not.toMatch(/p_zorla/)
+  })
+
+  it('kod_ver ve eylem_kaydet kiracı alır ve belirtecin kiracısıyla karşılaştırır; kilit sırası önce teklif sonra belirteç', () => {
+    for (const ad of ['teklif_kabul_kod_ver', 'teklif_kabul_eylem_kaydet']) {
+      const govde = KOD.slice(KOD.indexOf(`create or replace function public.${ad}`), KOD.indexOf(`alter function public.${ad}`))
+      expect(govde, ad).toContain('p_tenant_id uuid')
+      expect(govde, ad).toContain('b.tenant_id is distinct from p_tenant_id')
+      const teklifKilidi = govde.indexOf('from public.venthub_quotes where id = b.quote_id and tenant_id = b.tenant_id for update')
+      const belirtecKilidi = govde.indexOf('from public.teklif_kabul_belirteci where id = b.id for update')
+      expect(teklifKilidi, ad).toBeGreaterThan(0)
+      expect(belirtecKilidi, ad).toBeGreaterThan(teklifKilidi)
+    }
+  })
+
+  it('tüketicide onBilgi + mesafeli ikisi de true şart (fonksiyon ve tablo CHECK\'i); onaylar boyutu ve beyan özeti sınırlı', () => {
+    expect(KOD).toContain("buyer_kind <> 'tuketici' or coalesce((onaylar -> 'onBilgi') = 'true'::jsonb and (onaylar -> 'mesafeli') = 'true'::jsonb, false)")
+    expect(KOD).toContain("and not coalesce((p_onaylar -> 'onBilgi') = 'true'::jsonb and (p_onaylar -> 'mesafeli') = 'true'::jsonb, false)")
+    expect(KOD).toContain('octet_length(onaylar::text) <= 2000')
+    expect(KOD).toContain("beyan_ozeti ~ '^[0-9a-f]{64}$'")
+  })
+
+  it('maskele: neden + aktör, denetim izi aynı işlemde, quoted iken reddeder, kod satırı ve accept_ip temizlenir', () => {
+    const m = KOD.slice(KOD.indexOf('create or replace function public.teklif_kabul_kaniti_maskele'), KOD.indexOf('alter function public.teklif_kabul_kaniti_maskele'))
+    expect(m).toContain('p_neden text, p_aktor uuid')
+    expect(m).toContain("if q.status = 'quoted' then")
+    expect(m).toContain("return 'maske_reddedildi'")
+    expect(m).toContain('insert into public.admin_audit_log')
+    expect(m).toContain('delete from public.teklif_kabul_kod')
+    expect(m).toContain('update public.venthub_quotes set accept_ip = null')
+    expect(m).not.toMatch(/contact_/)
+  })
+
+  it('geri alma: onaysız veri silmez, link_code satırı varken reddeder, kanıt satırı varken onayla bile reddeder, eski tetiği ve grant\'i geri verir', () => {
     const g = bosluksuz(kodMetni(lf(GERI_ALMA)))
+    expect(g).toContain('kanit onayla bile silinmez')
     expect(g).toContain("sts61.geri_alma_veri_silme_onayi")
     expect(g).toContain("accept_channel = 'link_code'")
     expect(g).toContain('grant update (accepted_at, accept_channel, accepted_revision_no) on public.venthub_quotes to authenticated;')

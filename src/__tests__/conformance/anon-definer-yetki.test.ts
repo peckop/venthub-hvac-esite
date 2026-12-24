@@ -496,9 +496,9 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
   describe('STS-61 · hesapsız teklif kabulü', () => {
     const SERVICE_ROLE_ACIK: Array<[string, string[]]> = [
       ['teklif_kabul_belirtec_ver', ['uuid', 'uuid', 'text', 'timestamptz']],
-      ['teklif_kabul_kod_ver', ['text', 'text', 'text', 'text']],
-      ['teklif_kabul_eylem_kaydet', ['text', 'text', 'text', 'inet', 'int', 'numeric', 'text', 'text', 'jsonb', 'text', 'text', 'text']],
-      ['teklif_kabul_kaniti_maskele', ['uuid', 'uuid']],
+      ['teklif_kabul_kod_ver', ['uuid', 'text', 'text', 'text', 'text']],
+      ['teklif_kabul_eylem_kaydet', ['uuid', 'text', 'text', 'text', 'inet', 'int', 'numeric', 'text', 'text', 'jsonb', 'text', 'text', 'text']],
+      ['teklif_kabul_kaniti_maskele', ['uuid', 'uuid', 'text', 'uuid']],
     ]
     const HICBIRINE_ACIK_DEGIL: Array<[string, string[]]> = [
       ['teklif_kabul_sinir', ['text']],

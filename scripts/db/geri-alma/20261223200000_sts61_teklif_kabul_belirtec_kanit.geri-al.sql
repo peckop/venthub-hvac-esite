@@ -4,6 +4,8 @@
 -- VERİ: teklif_kabul_kaniti KANIT ve KİŞİSEL VERİ içerir (depo herkese açıktır). Tablo doluysa önce depo DIŞINDA dışa aktarın; ardından onay:
 --   select set_config('sts61.geri_alma_veri_silme_onayi', 'evet', true);   -- `begin;`ten SONRA, aynı oturumda
 -- Onay yoksa ve kanıt/belirteç/kod ya da buyer_kind verisi varsa bu dosya HİÇBİR ŞEY yapmadan reddeder (atomik).
+-- KANIT SATIRI VARKEN ONAYLA BİLE REDDEDER: kanıt silinerek geri alınmaz (değişmez kayıt; saklama süresi kararı bekliyor). Kanıtlı ortamda
+-- geri alma yerine ileri düzeltme migration'ı yazılır; kanıt tablosu ancak ayrıca kararlaştırılan, depo DIŞI bir arşivlemeden sonra boşaltılır.
 -- accept_channel = 'link_code' ya da yeni e-posta olayı taşıyan satır varsa onayla bile REDDEDER (eski CHECK onları taşıyamaz): önce o
 -- satırların kaderi ayrıca kararlaştırılır.
 -- Geri dönen: eski enforce_quote_status_transition (20260826233000 gövdesi, SECURITY INVOKER, hesapsız 'accepted' yeniden kapalı),
@@ -23,6 +25,9 @@ begin
   if to_regclass('public.teklif_kabul_kaniti') is not null then
     execute 'lock table public.teklif_kabul_kaniti, public.teklif_kabul_belirteci, public.teklif_kabul_kod in access exclusive mode';
     execute 'select count(*) from public.teklif_kabul_kaniti' into v_n;  v_say := v_say + v_n;
+    if v_n > 0 then
+      raise exception 'STS-61 geri alma: kanit tablosunda % satir var; kanit onayla bile silinmez (ileri duzeltme migration''i yazin)', v_n;
+    end if;
     execute 'select count(*) from public.teklif_kabul_belirteci' into v_n;  v_say := v_say + v_n;
     execute 'select count(*) from public.teklif_kabul_kod' into v_n;  v_say := v_say + v_n;
   end if;
@@ -43,9 +48,9 @@ $g$;
 
 drop trigger if exists trg_teklif_kabul_kaniti_degismez on public.teklif_kabul_kaniti;
 drop trigger if exists trg_teklif_kabul_kaniti_truncate on public.teklif_kabul_kaniti;
-drop function if exists public.teklif_kabul_kaniti_maskele(uuid, uuid);
-drop function if exists public.teklif_kabul_eylem_kaydet(text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text);
-drop function if exists public.teklif_kabul_kod_ver(text, text, text, text);
+drop function if exists public.teklif_kabul_kaniti_maskele(uuid, uuid, text, uuid);
+drop function if exists public.teklif_kabul_eylem_kaydet(uuid, text, text, text, inet, integer, numeric, text, text, jsonb, text, text, text);
+drop function if exists public.teklif_kabul_kod_ver(uuid, text, text, text, text);
 drop function if exists public.teklif_kabul_belirtec_ver(uuid, uuid, text, timestamptz);
 drop function if exists public.teklif_kabul_kod_kontrol(uuid, text, text);
 drop function if exists public.teklif_kabul_kaniti_degismez();
@@ -138,7 +143,7 @@ begin
   if to_regclass('public.teklif_kabul_kaniti') is not null or to_regclass('public.teklif_kabul_belirteci') is not null then
     raise exception 'STS-61 geri alma: tablolar kaldi';
   end if;
-  if to_regprocedure('public.teklif_kabul_eylem_kaydet(text,text,text,inet,integer,numeric,text,text,jsonb,text,text,text)') is not null then
+  if to_regprocedure('public.teklif_kabul_eylem_kaydet(uuid,text,text,text,inet,integer,numeric,text,text,jsonb,text,text,text)') is not null then
     raise exception 'STS-61 geri alma: fonksiyonlar kaldi';
   end if;
   if (select prosecdef from pg_proc where oid = 'public.enforce_quote_status_transition()'::regprocedure) then

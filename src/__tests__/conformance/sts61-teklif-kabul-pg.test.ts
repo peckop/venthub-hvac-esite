@@ -72,6 +72,8 @@ function kurulumSql(): string {
     tablo('venthub_quotes'),
     tablo('venthub_quote_items'),
     tablo('quote_email_events'),
+    tablo('admin_audit_log'),
+    ifade('ALTER TABLE ONLY "public"."admin_audit_log"\n    ADD CONSTRAINT "admin_audit_log_pkey"'),
     ifade('ALTER TABLE ONLY "public"."tenants"\n    ADD CONSTRAINT "tenants_pkey"'),
     ifade('ALTER TABLE ONLY "public"."firma_ayar"\n    ADD CONSTRAINT "firma_ayar_pkey"'),
     ifade('ALTER TABLE ONLY "public"."venthub_quotes"\n    ADD CONSTRAINT "venthub_quotes_pkey"'),
@@ -94,6 +96,15 @@ function kurulumSql(): string {
 function degistir(sql: string, bul: string, yerine: string): string {
   if (!sql.includes(bul)) throw new Error(`sabotaj kalibi bulunamadi: ${bul.slice(0, 60)}`)
   return sql.replace(bul, () => yerine)
+}
+/** `bul` metninin n'inci (1'den) geçişini değiştirir. */
+function degistirN(sql: string, bul: string, yerine: string, n: number): string {
+  let i = -1
+  for (let k = 0; k < n; k += 1) {
+    i = sql.indexOf(bul, i + 1)
+    if (i < 0) throw new Error(`sabotaj kalibi ${n}. kez bulunamadi: ${bul.slice(0, 60)}`)
+  }
+  return sql.slice(0, i) + yerine + sql.slice(i + bul.length)
 }
 /** Migration'ın kendi işlem içi doğrulama bloğunu çıkarır (ACL/tetik sabotajları kendi bekçisine takılıp uygulanamaz olmasın). */
 function dogrulamasiz(sql: string): string {
@@ -125,7 +136,7 @@ const SABOTAJLAR: Sabotaj[] = [
     ad: 'service_role fonksiyonunda REVOKE silinir',
     hedef: 'acl',
     yama: (s) =>
-      dogrulamasiz(degistir(s, 'revoke all on function public.teklif_kabul_kod_ver(text, text, text, text) from public, anon, authenticated;', '')),
+      dogrulamasiz(degistir(s, 'revoke all on function public.teklif_kabul_kod_ver(uuid, text, text, text, text) from public, anon, authenticated;', '')),
   },
   {
     ad: 'authenticated accepted_at kolon yetkisi geri konur',
@@ -189,6 +200,142 @@ const SABOTAJLAR: Sabotaj[] = [
     ad: 'onceki belirtec iptal edilmez (tek aktif belirtec bozulur)',
     hedef: 'tek_aktif_belirtec',
     yama: (s) => degistir(s, "set iptal_at = clock_timestamp(), iptal_neden = 'yenilendi'", "set iptal_at = null, iptal_neden = null"),
+  },
+  {
+    ad: 'kol 1: user_id dolu iken kanal link_code kanit istemez',
+    hedef: 'muhatap_kilidi_kollari',
+    yama: (s) =>
+      degistir(
+        s,
+        "or new.user_id is null or new.accept_channel is not distinct from 'link_code') then",
+        'or new.user_id is null) then',
+      ),
+  },
+  {
+    ad: 'kol 2: dolu user_id bosaltilabilir',
+    hedef: 'muhatap_kilidi_kollari',
+    yama: (s) => degistir(s, 'if old.user_id is not null and new.user_id is null then  -- [KAPI:user_bosalt]', 'if false then  -- [KAPI:user_bosalt]'),
+  },
+  {
+    ad: 'kol 3: durum ve user_id ayni guncellemede degisebilir',
+    hedef: 'muhatap_kilidi_kollari',
+    yama: (s) => degistir(s, 'and old.user_id is distinct from new.user_id then  -- [KAPI:user_ayni_update]', 'and false then  -- [KAPI:user_ayni_update]'),
+  },
+  {
+    ad: 'ek teyit blogu kalkar',
+    hedef: 'teyit_user_bagimsiz',
+    yama: (s) => degistir(s, "if new.status = 'accepted' and exists (\n       select 1\n         from public.teklif_kabul_kaniti k\n        where k.eylem = 'kabul'  -- [KAPI:teyit]", "if false and exists (\n       select 1\n         from public.teklif_kabul_kaniti k\n        where k.eylem = 'kabul'  -- [KAPI:teyit]"),
+  },
+  {
+    ad: 'ek teyitte teyit eden aranmaz',
+    hedef: 'teyit_user_bagimsiz',
+    yama: (s) => degistir(s, 'and not (new.accept_confirmed_at is not null and new.accept_confirmed_by is not null', 'and not (new.accept_confirmed_at is not null'),
+  },
+  {
+    ad: 'ek teyitte damga kanittan once olabilir',
+    hedef: 'teyit_user_bagimsiz',
+    yama: (s) => degistir(s, 'and new.accept_confirmed_at >= k.sunucu_damgasi)', 'and true)'),
+  },
+  {
+    ad: 'belirtec yenilenince sayaclar sifirlanir',
+    hedef: 'belirtec_sayaclar_devreder',
+    yama: (s) => degistir(s, 'v_yanlis, v_gonderim, v_son, v_onceki);  -- [KAPI:devir]', '0, 0, null, v_onceki);  -- [KAPI:devir]'),
+  },
+  {
+    ad: 'kilitli revizyon yeni belirtec alir',
+    hedef: 'belirtec_sayaclar_devreder',
+    yama: (s) => degistir(s, "if v_kilit or v_yanlis >= public.teklif_kabul_sinir('yanlis_esik') then  -- [KAPI:kilitli]", 'if false then  -- [KAPI:kilitli]'),
+  },
+  {
+    ad: 'belirtec ver: karar kanitina bakmaz',
+    hedef: 'karar_verilmis_kapilari',
+    yama: (s) => degistir(s, "k.revision_no = q.revision_no and k.eylem in ('kabul', 'ret')) then\n    return 'karar_verilmis';", "k.revision_no = q.revision_no and k.eylem in ('kabul', 'ret')) then\n    null;"),
+  },
+  {
+    ad: 'kod ver: karar kanitina bakmaz',
+    hedef: 'karar_verilmis_kapilari',
+    yama: (s) => degistir(s, 'k.revision_no = b.revision_no and k.eylem in', 'k.revision_no = -1 and k.eylem in'),
+  },
+  {
+    ad: 'kod ver: kiraci karsilastirilmaz',
+    hedef: 'kiraci_ve_kanal',
+    yama: (s) => degistirN(s, 'if not found or b.tenant_id is distinct from p_tenant_id then', 'if not found then', 1),
+  },
+  {
+    ad: 'eylem kaydet: kiraci karsilastirilmaz',
+    hedef: 'kiraci_ve_kanal',
+    yama: (s) => degistirN(s, 'if not found or b.tenant_id is distinct from p_tenant_id then', 'if not found then', 2),
+  },
+  {
+    ad: 'kod ver: sms kanali gecer',
+    hedef: 'kiraci_ve_kanal',
+    yama: (s) => degistir(s, "or p_kanal is distinct from 'eposta' then", 'or p_kanal is null then'),
+  },
+  {
+    ad: 'tuketici onayi fonksiyonda aranmaz (tablo CHECK da kalkar)',
+    hedef: 'tuketici_onaylari',
+    yama: (s) =>
+      degistir(
+        degistir(s, "and not coalesce((p_onaylar -> 'onBilgi') = 'true'::jsonb and (p_onaylar -> 'mesafeli') = 'true'::jsonb, false) then", 'and false then'),
+        "and (buyer_kind <> 'tuketici' or coalesce((onaylar -> 'onBilgi') = 'true'::jsonb and (onaylar -> 'mesafeli') = 'true'::jsonb, false))",
+        '',
+      ),
+  },
+  {
+    ad: 'tuketici onayi tabloda aranmaz (fonksiyon kontrolu durur)',
+    hedef: 'tuketici_onaylari',
+    yama: (s) =>
+      degistir(s, "and (buyer_kind <> 'tuketici' or coalesce((onaylar -> 'onBilgi') = 'true'::jsonb and (onaylar -> 'mesafeli') = 'true'::jsonb, false))", ''),
+  },
+  {
+    ad: 'kanit belirtece yalniz belirtec kimligiyle baglanir',
+    hedef: 'kanit_baglanti_bilesik',
+    yama: (s) =>
+      degistir(
+        s,
+        '  constraint teklif_kabul_kaniti_belirtec_fk foreign key (belirtec_id, tenant_id, quote_id, revision_no)\n    references public.teklif_kabul_belirteci (id, tenant_id, quote_id, revision_no) on delete restrict,',
+        '  constraint teklif_kabul_kaniti_belirtec_fk foreign key (belirtec_id) references public.teklif_kabul_belirteci (id) on delete restrict,',
+      ),
+  },
+  {
+    ad: 'service_role kanita INSERT alir',
+    hedef: 'acl',
+    yama: (s) => dogrulamasiz(degistir(s, 'grant select on public.teklif_kabul_kaniti to service_role;', 'grant select, insert on public.teklif_kabul_kaniti to service_role;')),
+  },
+  {
+    ad: 'maskele: quoted teklifte de calisir',
+    hedef: 'maskele_kurallari',
+    yama: (s) => degistir(s, "if q.status = 'quoted' then  -- [KAPI:maske_durum]", 'if false then  -- [KAPI:maske_durum]'),
+  },
+  {
+    ad: 'maskele: denetim izi yazilmaz',
+    hedef: 'maskele_kurallari',
+    yama: (s) =>
+      degistir(
+        s,
+        '  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)\n  values (p_aktor,',
+        '  create temp table if not exists yok_log (actor uuid, table_name text, row_pk text, action text, before jsonb, after jsonb, comment text, tenant_id uuid) on commit drop;\n  insert into yok_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)\n  values (p_aktor,',
+      ),
+  },
+  {
+    ad: 'maskele: kod satirlari silinmez',
+    hedef: 'maskele_kurallari',
+    yama: (s) => degistir(s, 'where c.belirtec_id = b.id and b.tenant_id = p_tenant_id', 'where false and c.belirtec_id = b.id and b.tenant_id = p_tenant_id'),
+  },
+  {
+    ad: 'maskele: accept_ip temizlenmez',
+    hedef: 'maskele_kurallari',
+    yama: (s) => degistir(s, "if q.accept_channel = 'link_code' and q.accept_ip is not null then", 'if false then'),
+  },
+  {
+    ad: 'kod ver: belirteci once kilitler (kilit sirasi ters)',
+    hedef: 'kilit_sirasi',
+    yama: (s) =>
+      degistir(
+        s,
+        "select * into b from public.teklif_kabul_belirteci where belirtec_ozeti = p_belirtec_ozeti;\n  if not found or b.tenant_id is distinct from p_tenant_id then\n    return query select 'belirtec_yok'::text, null::text;",
+        "select * into b from public.teklif_kabul_belirteci where belirtec_ozeti = p_belirtec_ozeti for update;\n  if not found or b.tenant_id is distinct from p_tenant_id then\n    return query select 'belirtec_yok'::text, null::text;",
+      ),
   },
 ]
 
@@ -258,23 +405,40 @@ async function teklifAc(c: Client, o: { user?: string | null; buyer?: 'tuketici'
 const belirtecVer = async (c: Client, t: Teklif, tenant = T1): Promise<string> =>
   (await servis<{ s: string }>(c, "select public.teklif_kabul_belirtec_ver($1, $2, $3, now() + interval '5 days') as s", [tenant, t.id, t.belirtec]))[0].s
 
-const kodVer = async (c: Client, t: Teklif, amac: string, kod: string): Promise<{ sonuc: string; adres: string | null }> =>
-  (await servis<{ sonuc: string; adres: string | null }>(c, 'select * from public.teklif_kabul_kod_ver($1, $2, $3, $4)', [t.belirtec, amac, sha(`kod:${kod}`), 'eposta']))[0]
+const kodVer = async (c: Client, t: Teklif, amac: string, kod: string, o: { tenant?: string; kanal?: string } = {}): Promise<{ sonuc: string; adres: string | null }> =>
+  (
+    await servis<{ sonuc: string; adres: string | null }>(c, 'select * from public.teklif_kabul_kod_ver($1, $2, $3, $4, $5)', [
+      o.tenant ?? T1, t.belirtec, amac, sha(`kod:${kod}`), o.kanal ?? 'eposta',
+    ])
+  )[0]
 
-interface EylemGirdi { eylem: string; kod: string; ip?: string | null; revizyon?: number; toplam?: number; metin?: string | null }
+interface EylemGirdi {
+  eylem: string
+  kod: string
+  tenant?: string
+  ip?: string | null
+  revizyon?: number
+  toplam?: number
+  metin?: string | null
+  onaylar?: Record<string, unknown>
+  beyanOzeti?: string
+}
 const eylem = async (c: Client, t: Teklif, g: EylemGirdi): Promise<Eylem> =>
   (
     await servis<Eylem & Record<string, unknown>>(
       c,
-      'select * from public.teklif_kabul_eylem_kaydet($1, $2, $3, $4::inet, $5::int, $6::numeric, $7, $8, $9::jsonb, $10, $11, $12)',
+      'select * from public.teklif_kabul_eylem_kaydet($1, $2, $3, $4, $5::inet, $6::int, $7::numeric, $8, $9, $10::jsonb, $11, $12, $13)',
       [
-        g.eylem, t.belirtec, sha(`kod:${g.kod}`), g.ip === undefined ? IP : g.ip, g.revizyon ?? 1, g.toplam ?? 1000,
+        g.tenant ?? T1, g.eylem, t.belirtec, sha(`kod:${g.kod}`), g.ip === undefined ? IP : g.ip, g.revizyon ?? 1, g.toplam ?? 1000,
         g.eylem === 'kabul' ? 'Test Kisi' : null, g.eylem === 'kabul' ? 'Test Sirketi' : null,
-        g.eylem === 'kabul' ? JSON.stringify({ onBilgi: true, mesafeli: true }) : null,
-        g.eylem === 'kabul' ? 'beyan-test-1' : null, g.eylem === 'kabul' ? sha('beyan metni') : null, g.metin === undefined ? null : g.metin,
+        g.eylem === 'kabul' ? JSON.stringify(g.onaylar ?? { onBilgi: true, mesafeli: true }) : null,
+        g.eylem === 'kabul' ? 'beyan-test-1' : null, g.eylem === 'kabul' ? (g.beyanOzeti ?? sha('beyan metni')) : null, g.metin === undefined ? null : g.metin,
       ],
     )
   )[0]
+
+const bekle = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+const hataKodu = (e: unknown): string | undefined => (e as { code?: string }).code
 
 const KABULE_YAZ = `update public.venthub_quotes set status = 'accepted', accepted_at = now(), accept_channel = 'link_code', accepted_revision_no = $2 where id = $1`
 
@@ -468,7 +632,10 @@ const SENARYO: Record<string, Senaryo> = {
     expect(k).toEqual([{ teyit_gerekli: true }])
     // satıcı teyidi olmadan kabul yazılamaz; teyitle yazılır
     expect((await hata(() => c.query(KABULE_YAZ, [t.id, 1])))?.kod).toBe('P0001')
-    await c.query(`update public.venthub_quotes set status = 'accepted', accepted_at = now(), accept_channel = 'link_code', accepted_revision_no = 1, accept_confirmed_at = now() where id = $1`, [t.id])
+    await c.query(
+      `update public.venthub_quotes set status = 'accepted', accepted_at = now(), accept_channel = 'link_code', accepted_revision_no = 1, accept_confirmed_at = now(), accept_confirmed_by = $2 where id = $1`,
+      [t.id, crypto.randomUUID()],
+    )
     expect((await durum(c, t.id)).status).toBe('accepted')
     // eşik tanımsız: FAIL-CLOSED (küçük tutar da beklemede)
     await c.query("delete from public.firma_ayar where tenant_id = $1 and alan = 'teklif'", [T1])
@@ -517,7 +684,7 @@ const SENARYO: Record<string, Senaryo> = {
     expect((await hata(() => c.query('delete from public.teklif_kabul_kaniti where quote_id = $1', [t.id])))?.kod).toBe('P0001')
     expect((await hata(() => c.query('truncate public.teklif_kabul_kaniti')))?.kod).toBe('P0001')
     expect((await c.query('select count(*)::int as n from public.teklif_kabul_kaniti where quote_id = $1', [t.id])).rows[0].n).toBe(1)
-    // service_role yalnız SELECT + INSERT: UPDATE/DELETE yetki hatası verir
+    // service_role yalnız SELECT: INSERT/UPDATE/DELETE yetki hatası verir
     expect((await hata(() => servis(c, 'update public.teklif_kabul_kaniti set ad = $1', ['x'])))?.kod).toBe('42501')
     expect((await hata(() => servis(c, 'delete from public.teklif_kabul_kaniti')))?.kod).toBe('42501')
   },
@@ -526,8 +693,8 @@ const SENARYO: Record<string, Senaryo> = {
     const t = await hazir(c, {}, '909090')
     expect((await eylem(c, t, { eylem: 'kabul', kod: '909090' })).sonuc).toBe('tamam')
     const once = (await c.query('select * from public.teklif_kabul_kaniti where quote_id = $1', [t.id])).rows[0]
-    const n = (await servis<{ n: number }>(c, 'select public.teklif_kabul_kaniti_maskele($1, $2) as n', [T1, t.id]))[0].n
-    expect(n).toBe(1)
+    const s1 = (await servis<{ s: string }>(c, 'select public.teklif_kabul_kaniti_maskele($1, $2, $3, $4) as s', [T1, t.id, 'saklama suresi doldu', crypto.randomUUID()]))[0].s
+    expect(s1).toBe('tamam')
     const sonra = (await c.query('select * from public.teklif_kabul_kaniti where quote_id = $1', [t.id])).rows[0]
     expect(sonra).toMatchObject({ ad: 'maskelendi', unvan: null, istek_ip: null, gonderilen_adres: null, metin: null })
     expect(sonra.maske_at).toBeInstanceOf(Date)
@@ -535,7 +702,7 @@ const SENARYO: Record<string, Senaryo> = {
       expect(sonra[kolon], kolon).toEqual(once[kolon])
     }
     // ikinci maskeleme satır bulmaz; bayrak elle kurulsa bile maskelenmiş satır geri alınamaz (maske_at yalnız null -> dolu geçer)
-    expect((await servis<{ n: number }>(c, 'select public.teklif_kabul_kaniti_maskele($1, $2) as n', [T1, t.id]))[0].n).toBe(0)
+    expect((await servis<{ s: string }>(c, 'select public.teklif_kabul_kaniti_maskele($1, $2, $3, $4) as s', [T1, t.id, 'ikinci deneme', crypto.randomUUID()]))[0].s).toBe('maske_yok')
     await c.query('begin')
     await c.query("select set_config('venthub.kanit_maske', 'on', true)")
     const e = await hata(() => c.query("update public.teklif_kabul_kaniti set maske_at = null where quote_id = $1", [t.id]))
@@ -547,8 +714,8 @@ const SENARYO: Record<string, Senaryo> = {
     const t = await teklifAc(c)
     for (const rol of ['anon', 'authenticated'] as const) {
       expect((await hata(() => rolOlarak(c, rol, "select public.teklif_kabul_belirtec_ver($1, $2, $3, now() + interval '1 day')", [T1, t.id, sha('x')])))?.kod, rol).toBe('42501')
-      expect((await hata(() => rolOlarak(c, rol, 'select * from public.teklif_kabul_kod_ver($1, $2, $3, $4)', [sha('a'), 'kabul', sha('b'), 'eposta'])))?.kod, rol).toBe('42501')
-      expect((await hata(() => rolOlarak(c, rol, 'select * from public.teklif_kabul_kaniti_maskele($1, $2)', [T1, t.id])))?.kod, rol).toBe('42501')
+      expect((await hata(() => rolOlarak(c, rol, 'select * from public.teklif_kabul_kod_ver($1, $2, $3, $4, $5)', [T1, sha('a'), 'kabul', sha('b'), 'eposta'])))?.kod, rol).toBe('42501')
+      expect((await hata(() => rolOlarak(c, rol, 'select * from public.teklif_kabul_kaniti_maskele($1, $2, $3, $4)', [T1, t.id, 'deneme neden', crypto.randomUUID()])))?.kod, rol).toBe('42501')
       for (const tablo of ['teklif_kabul_belirteci', 'teklif_kabul_kod', 'teklif_kabul_kaniti']) {
         expect((await hata(() => rolOlarak(c, rol, `select * from public.${tablo}`)))?.kod, `${rol} ${tablo}`).toBe('42501')
       }
@@ -556,7 +723,20 @@ const SENARYO: Record<string, Senaryo> = {
     const ac = await c.query<{ r: string; p: string; v: boolean }>(
       `select r, p, has_table_privilege('service_role', 'public.teklif_kabul_kaniti', p) as v from (values ('service_role')) a(r), unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','TRIGGER','REFERENCES']) p`,
     )
-    expect(Object.fromEntries(ac.rows.map((x) => [x.p, x.v]))).toEqual({ SELECT: true, INSERT: true, UPDATE: false, DELETE: false, TRUNCATE: false, TRIGGER: false, REFERENCES: false })
+    expect(Object.fromEntries(ac.rows.map((x) => [x.p, x.v]))).toEqual({ SELECT: true, INSERT: false, UPDATE: false, DELETE: false, TRUNCATE: false, TRIGGER: false, REFERENCES: false })
+    // service_role kanıt tablosuna doğrudan yazamaz (yazım yalnız teklif_kabul_eylem_kaydet üzerinden)
+    expect(
+      (
+        await hata(() =>
+          servis(
+            c,
+            `insert into public.teklif_kabul_kaniti (tenant_id, quote_id, revision_no, eylem, belirtec_id, istek_ip, kod_ozeti, kod_kanali, gonderilen_adres, kalem_ozeti, toplam_kdv_haric, para_birimi)
+             values ($1, $2, 1, 'istek', $3, '203.0.113.9', $4, 'eposta', 'a@example.invalid', $4, 1, 'TRY')`,
+            [T1, t.id, crypto.randomUUID(), sha('x')],
+          ),
+        )
+      )?.kod,
+    ).toBe('42501')
     // iç yardımcılar service_role için bile kapalı
     expect((await hata(() => rolOlarak(c, 'service_role', "select public.teklif_kabul_kod_kontrol($1, 'kabul', $2)", [crypto.randomUUID(), sha('x')])))?.kod).toBe('42501')
     // service_role çağırabilir
@@ -572,6 +752,237 @@ const SENARYO: Record<string, Senaryo> = {
     expect((await c.query("select has_column_privilege('authenticated', 'public.venthub_quotes', 'status', 'UPDATE') as v")).rows[0].v).toBe(true)
   },
 
+  async muhatap_kilidi_kollari({ c }) {
+    const kabul = (id: string, kanal: string, ek = ''): Promise<unknown> =>
+      c.query(`update public.venthub_quotes set status = 'accepted', accepted_at = now(), accept_channel = '${kanal}', accepted_revision_no = 1${ek} where id = $1`, [id])
+    const reddedildi = async (f: () => Promise<unknown>, parca: string): Promise<void> => {
+      const e = await hata(f)
+      expect(e?.kod).toBe('P0001')
+      expect(e?.mesaj).toContain(parca)
+    }
+    // kol 1: user_id DOLU iken kanal link_code ise de kanit satiri aranir (kanitsiz kabul yok)
+    const t1 = await teklifAc(c, { user: crypto.randomUUID() })
+    await reddedildi(() => kabul(t1.id, 'link_code'), 'muhatap kilidi')
+    expect((await durum(c, t1.id)).status).toBe('quoted')
+    // hesapli, kanalsiz-link_code olagan yol (login'li kullanici) acik kalir
+    await kabul(t1.id, 'site')
+    expect((await durum(c, t1.id)).status).toBe('accepted')
+    // kol 2: dolu user_id bosaltilamaz (kabul sonrasi da, once de)
+    await reddedildi(() => c.query('update public.venthub_quotes set user_id = null where id = $1', [t1.id]), 'user_id bosaltilamaz')
+    const t2 = await teklifAc(c, { user: crypto.randomUUID() })
+    await reddedildi(() => c.query('update public.venthub_quotes set user_id = null where id = $1', [t2.id]), 'user_id bosaltilamaz')
+    // kol 3: hesapsiz teklifte durum ve user_id AYNI guncellemede degisemez (kanal ne olursa olsun)
+    const t3 = await teklifAc(c)
+    await reddedildi(() => kabul(t3.id, 'site', `, user_id = '${crypto.randomUUID()}'`), 'ayni guncellemede')
+    await reddedildi(() => kabul(t3.id, 'link_code', `, user_id = '${crypto.randomUUID()}'`), 'ayni guncellemede')
+    expect((await durum(c, t3.id)).status).toBe('quoted')
+    // iki adimli yol: user_id once yazilir (durum ayni), sonra kabul acik yolla gecer; ama user_id geri bosaltilamaz
+    const t4 = await teklifAc(c)
+    await c.query('update public.venthub_quotes set user_id = $2 where id = $1', [t4.id, crypto.randomUUID()])
+    await kabul(t4.id, 'site')
+    await reddedildi(() => c.query('update public.venthub_quotes set user_id = null where id = $1', [t4.id]), 'user_id bosaltilamaz')
+    expect((await durum(c, t4.id)).status).toBe('accepted')
+  },
+
+  async teyit_user_bagimsiz({ c }) {
+    const t = await hazir(c, { toplam: 200000 }, '212121')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '212121', toplam: 200000 })).sonuc).toBe('beklemede')
+    // teklife sonradan user_id yazilir (durum ayni): teyit kapisi user_id'den bagimsiz kalmali
+    await c.query('update public.venthub_quotes set user_id = $2 where id = $1', [t.id, crypto.randomUUID()])
+    const yaz = (ek: string): Promise<unknown> =>
+      c.query(`update public.venthub_quotes set status = 'accepted', accepted_at = now(), accept_channel = 'link_code', accepted_revision_no = 1${ek} where id = $1`, [t.id])
+    const e0 = await hata(() => yaz(''))
+    expect(e0?.kod).toBe('P0001')
+    expect(e0?.mesaj).toContain('teyidi')
+    // teyit eden yoksa gecmez
+    expect((await hata(() => yaz(', accept_confirmed_at = now()')))?.kod).toBe('P0001')
+    // damga kanittan once ise gecmez
+    expect((await hata(() => yaz(`, accept_confirmed_at = now() - interval '1 day', accept_confirmed_by = '${crypto.randomUUID()}'`)))?.kod).toBe('P0001')
+    expect((await durum(c, t.id)).status).toBe('quoted')
+    // damga + teyit eden + kanittan sonra: gecer
+    await yaz(`, accept_confirmed_at = now(), accept_confirmed_by = '${crypto.randomUUID()}'`)
+    expect((await durum(c, t.id)).status).toBe('accepted')
+  },
+
+  async belirtec_sayaclar_devreder({ c }) {
+    const t = await hazir(c, {}, '111222')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '000001' })).sonuc).toBe('kod_yanlis')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '000002' })).sonuc).toBe('kod_yanlis')
+    const ikinci: Teklif = { ...t, belirtec: sha(`belirtec-b:${t.id}`) }
+    expect(await belirtecVer(c, ikinci)).toBe('tamam')
+    const b2 = (await c.query('select yanlis_deneme, gonderim_sayisi, yenileme_sayisi, son_gonderim from public.teklif_kabul_belirteci where belirtec_ozeti = $1', [ikinci.belirtec])).rows[0]
+    expect(b2).toMatchObject({ yanlis_deneme: 2, gonderim_sayisi: 1, yenileme_sayisi: 1 })
+    expect(b2.son_gonderim).toBeInstanceOf(Date)
+    // gönderim aralığı yenilemeyle sıfırlanmaz
+    expect((await kodVer(c, ikinci, 'kabul', '222333')).sonuc).toBe('cok_sik')
+    await c.query("update public.teklif_kabul_belirteci set son_gonderim = now() - interval '5 minutes' where belirtec_ozeti = $1", [ikinci.belirtec])
+    expect((await kodVer(c, ikinci, 'kabul', '222333')).sonuc).toBe('tamam')
+    // kümülatif eşik: 2 + 3 = 5 → belirteç iptal, revizyon kilitli
+    for (const k of ['000003', '000004', '000005']) expect((await eylem(c, ikinci, { eylem: 'kabul', kod: k })).sonuc).toBe('kod_yanlis')
+    expect((await c.query('select iptal_neden from public.teklif_kabul_belirteci where belirtec_ozeti = $1', [ikinci.belirtec])).rows[0].iptal_neden).toBe('deneme_siniri')
+    expect(await belirtecVer(c, { ...t, belirtec: sha(`belirtec-c:${t.id}`) })).toBe('kilitli')
+    expect((await c.query('select count(*)::int as n from public.teklif_kabul_belirteci where quote_id = $1 and iptal_at is null', [t.id])).rows[0].n).toBe(0)
+    // yenileme üst sınırı: beşinci belirteçten sonra reddedilir
+    const u = await teklifAc(c)
+    for (let i = 0; i < 5; i += 1) expect(await belirtecVer(c, { ...u, belirtec: sha(`dongu-${i}:${u.id}`) })).toBe('tamam')
+    expect(await belirtecVer(c, { ...u, belirtec: sha(`dongu-5:${u.id}`) })).toBe('sinir')
+  },
+
+  async karar_verilmis_kapilari({ c }) {
+    const t = await hazir(c, {}, '232323')
+    const bid = (await c.query<{ id: string }>('select id from public.teklif_kabul_belirteci where belirtec_ozeti = $1', [t.belirtec])).rows[0].id
+    // karar kanıtı (ret) var ama teklif hâlâ quoted ve belirteç canlı: belirteç ve kod verilmez, eylem karar_verilmis döner
+    await c.query(
+      `insert into public.teklif_kabul_kaniti (tenant_id, quote_id, revision_no, eylem, belirtec_id, istek_ip, kod_ozeti, kod_kanali, gonderilen_adres, kalem_ozeti, toplam_kdv_haric, para_birimi)
+       values ($1, $2, 1, 'ret', $3, $4, $5, 'eposta', 'a@example.invalid', $5, 1000, 'TRY')`,
+      [T1, t.id, bid, IP, sha('k')],
+    )
+    expect(await belirtecVer(c, { ...t, belirtec: sha(`yeni:${t.id}`) })).toBe('karar_verilmis')
+    expect((await kodVer(c, t, 'kabul', '242424')).sonuc).toBe('karar_verilmis')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '232323' })).sonuc).toBe('karar_verilmis')
+    expect((await durum(c, t.id)).status).toBe('quoted')
+  },
+
+  async kiraci_ve_kanal({ c }) {
+    const t = await hazir(c, {}, '252525')
+    await c.query("update public.teklif_kabul_belirteci set son_gonderim = now() - interval '5 minutes' where belirtec_ozeti = $1", [t.belirtec])
+    expect((await kodVer(c, t, 'kabul', '262626', { tenant: T2 })).sonuc).toBe('belirtec_yok')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '252525', tenant: T2 })).sonuc).toBe('belirtec_yok')
+    // yalnız e-posta kanalı
+    expect((await kodVer(c, t, 'kabul', '262626', { kanal: 'sms' })).sonuc).toBe('girdi_gecersiz')
+    expect((await kodVer(c, t, 'kabul', '262626', { kanal: 'whatsapp' })).sonuc).toBe('girdi_gecersiz')
+    // doğru kiracı ve kanalda çalışır ve kabul tamamlanır
+    expect((await kodVer(c, t, 'kabul', '262626')).sonuc).toBe('tamam')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '262626' })).sonuc).toBe('tamam')
+  },
+
+  async tuketici_onaylari({ c }) {
+    const t = await hazir(c, { buyer: 'tuketici' }, '272727')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '272727', onaylar: { onBilgi: true } })).sonuc).toBe('girdi_gecersiz')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '272727', onaylar: { onBilgi: true, mesafeli: false } })).sonuc).toBe('girdi_gecersiz')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '272727', onaylar: { onBilgi: 'true', mesafeli: 'true' } })).sonuc).toBe('girdi_gecersiz')
+    expect((await durum(c, t.id)).status).toBe('quoted')
+    // reddedilen denemeler kodu tüketmedi
+    expect((await c.query('select count(*)::int as n from public.teklif_kabul_kod where kod_ozeti = $1', [sha('kod:272727')])).rows[0].n).toBe(1)
+    // tablo CHECK'i aynı kuralı taşır (fonksiyonun dışından yazan da geçemez)
+    const bid = (await c.query<{ id: string }>('select id from public.teklif_kabul_belirteci where belirtec_ozeti = $1', [t.belirtec])).rows[0].id
+    const dogrudan = await hata(() =>
+      c.query(
+        `insert into public.teklif_kabul_kaniti (tenant_id, quote_id, revision_no, eylem, belirtec_id, istek_ip, kod_ozeti, kod_kanali, gonderilen_adres, ad, onaylar, beyan_surumu, beyan_ozeti, kalem_ozeti, toplam_kdv_haric, para_birimi, buyer_kind)
+         values ($1, $2, 1, 'kabul', $3, $4, $5, 'eposta', 'a@example.invalid', 'Ad', '{"onBilgi": true}'::jsonb, 'v1', $5, $5, 1000, 'TRY', 'tuketici')`,
+        [T1, t.id, bid, IP, sha('z')],
+      ),
+    )
+    expect(dogrudan?.kod).toBe('23514')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '272727' })).sonuc).toBe('tamam')
+    // boyut ve biçim sınırları
+    const u = await hazir(c, {}, '282828')
+    expect((await eylem(c, u, { eylem: 'kabul', kod: '282828', onaylar: { onBilgi: true, uzun: 'x'.repeat(2100) } })).sonuc).toBe('girdi_gecersiz')
+    expect((await eylem(c, u, { eylem: 'kabul', kod: '282828', beyanOzeti: 'xyz' })).sonuc).toBe('girdi_gecersiz')
+    expect((await eylem(c, u, { eylem: 'kabul', kod: '282828' })).sonuc).toBe('tamam')
+  },
+
+  async kanit_baglanti_bilesik({ c }) {
+    const a = await hazir(c, {}, '292929')
+    const b = await hazir(c, {}, '303030')
+    const bidA = (await c.query<{ id: string }>('select id from public.teklif_kabul_belirteci where belirtec_ozeti = $1', [a.belirtec])).rows[0].id
+    const ekle = (quote: string, belirtecId: string): Promise<unknown> =>
+      c.query(
+        `insert into public.teklif_kabul_kaniti (tenant_id, quote_id, revision_no, eylem, belirtec_id, istek_ip, kod_ozeti, kod_kanali, gonderilen_adres, metin, kalem_ozeti, toplam_kdv_haric, para_birimi)
+         values ($1, $2, 1, 'istek', $3, $4, $5, 'eposta', 'a@example.invalid', 'not', $5, 1000, 'TRY')`,
+        [T1, quote, belirtecId, IP, sha('q')],
+      )
+    // başka teklifin belirteciyle kanıt yazılamaz
+    expect((await hata(() => ekle(b.id, bidA)))?.kod).toBe('23503')
+    // kendi belirteciyle yazılır
+    await ekle(a.id, bidA)
+    // başka kiracı kimliğiyle de yazılamaz
+    const e = await hata(() =>
+      c.query(
+        `insert into public.teklif_kabul_kaniti (tenant_id, quote_id, revision_no, eylem, belirtec_id, istek_ip, kod_ozeti, kod_kanali, gonderilen_adres, metin, kalem_ozeti, toplam_kdv_haric, para_birimi)
+         values ($1, $2, 1, 'istek', $3, $4, $5, 'eposta', 'a@example.invalid', 'not', $5, 1000, 'TRY')`,
+        [T2, a.id, bidA, IP, sha('q')],
+      ),
+    )
+    expect(e?.kod).toBe('23503')
+  },
+
+  async maskele_kurallari({ c }) {
+    const maskele = async (tenant: string, quote: string, neden: string | null, aktor: string | null): Promise<string> =>
+      (await servis<{ s: string }>(c, 'select public.teklif_kabul_kaniti_maskele($1, $2, $3, $4) as s', [tenant, quote, neden, aktor]))[0].s
+    const aktor = crypto.randomUUID()
+    // quoted (kabul beklemede) teklifte kanıt maskelenmez
+    const q = await hazir(c, { toplam: 200000 }, '313131')
+    expect((await eylem(c, q, { eylem: 'kabul', kod: '313131', toplam: 200000 })).sonuc).toBe('beklemede')
+    expect(await maskele(T1, q.id, 'saklama suresi doldu', aktor)).toBe('maske_reddedildi')
+    expect((await c.query('select count(*)::int as n from public.teklif_kabul_kaniti where quote_id = $1 and maske_at is null', [q.id])).rows[0].n).toBe(1)
+    // kabul edilmiş teklif
+    const t = await hazir(c, {}, '323232')
+    expect((await eylem(c, t, { eylem: 'kabul', kod: '323232' })).sonuc).toBe('tamam')
+    const bid = (await c.query<{ id: string }>('select id from public.teklif_kabul_belirteci where belirtec_ozeti = $1', [t.belirtec])).rows[0].id
+    await c.query(
+      `insert into public.teklif_kabul_kod (tenant_id, belirtec_id, amac, kod_ozeti, kanal, gonderilen_adres, son_kullanma) values ($1, $2, 'ret', $3, 'eposta', 'a@example.invalid', now() + interval '1 hour')`,
+      [T1, bid, sha('r')],
+    )
+    expect((await c.query('select accept_ip from public.venthub_quotes where id = $1', [t.id])).rows[0].accept_ip).toBe(IP)
+    // geçersiz girdi ve yanlış kiracı
+    expect(await maskele(T1, t.id, 'x', aktor)).toBe('girdi_gecersiz')
+    expect(await maskele(T1, t.id, 'gecerli neden', null)).toBe('girdi_gecersiz')
+    expect(await maskele(T2, t.id, 'gecerli neden', aktor)).toBe('teklif_yok')
+    expect(await maskele(T1, t.id, 'saklama suresi doldu', aktor)).toBe('tamam')
+    const k = (await c.query('select ad, istek_ip, gonderilen_adres, maske_at from public.teklif_kabul_kaniti where quote_id = $1', [t.id])).rows[0]
+    expect(k).toMatchObject({ ad: 'maskelendi', istek_ip: null, gonderilen_adres: null })
+    expect(k.maske_at).toBeInstanceOf(Date)
+    expect((await c.query('select count(*)::int as n from public.teklif_kabul_kod where belirtec_id = $1', [bid])).rows[0].n).toBe(0)
+    expect((await c.query('select accept_ip from public.venthub_quotes where id = $1', [t.id])).rows[0].accept_ip).toBeNull()
+    const iz = (await c.query('select actor, comment, after, tenant_id from public.admin_audit_log where table_name = $1 and row_pk = $2', ['teklif_kabul_kaniti', t.id])).rows
+    expect(iz).toHaveLength(1)
+    expect(iz[0]).toMatchObject({ actor: aktor, comment: 'saklama suresi doldu', tenant_id: T1 })
+    expect(iz[0].after).toEqual({ maskelenen_kanit: 1, silinen_kod: 1, accept_ip_temizlendi: true })
+    // ikinci çağrı iz yazmaz
+    expect(await maskele(T1, t.id, 'saklama suresi doldu', aktor)).toBe('maske_yok')
+    expect((await c.query('select count(*)::int as n from public.admin_audit_log where row_pk = $1', [t.id])).rows[0].n).toBe(1)
+  },
+
+  async kilit_sirasi({ c, yeni }) {
+    const t = await hazir(c, {}, '343535')
+    await c.query("update public.teklif_kabul_belirteci set son_gonderim = now() - interval '5 minutes' where belirtec_ozeti = $1", [t.belirtec])
+    const bid = (await c.query<{ id: string }>('select id from public.teklif_kabul_belirteci where belirtec_ozeti = $1', [t.belirtec])).rows[0].id
+    const a = await yeni()
+    const b = await yeni()
+    try {
+      // A teklif satırını tutar; B kod gönderir (teklifi bekler); A sonra belirteç satırına yazar. Doğru sırada (önce teklif) kilitlenme olmaz.
+      await a.query('begin')
+      await a.query('select 1 from public.venthub_quotes where id = $1 for update', [t.id])
+      const bIs = (async (): Promise<string | undefined> => {
+        try {
+          await b.query('begin')
+          await b.query('set local role service_role')
+          await b.query('select * from public.teklif_kabul_kod_ver($1, $2, $3, $4, $5)', [T1, t.belirtec, 'kabul', sha('kod:363636'), 'eposta'])
+          await b.query('commit')
+          return undefined
+        } catch (e) {
+          await b.query('rollback').catch(() => undefined)
+          return hataKodu(e) ?? 'bilinmiyor'
+        }
+      })()
+      await bekle(500)
+      let aHata: string | undefined
+      try {
+        await a.query('update public.teklif_kabul_belirteci set olusturuldu = olusturuldu where id = $1', [bid])
+        await a.query('commit')
+      } catch (e) {
+        aHata = hataKodu(e) ?? 'bilinmiyor'
+        await a.query('rollback').catch(() => undefined)
+      }
+      const bHata = await bIs
+      expect({ a: aHata, b: bHata }).toEqual({ a: undefined, b: undefined })
+    } finally {
+      await a.end().catch(() => undefined)
+      await b.end().catch(() => undefined)
+    }
+  },
+
   async yaris_iki_oturum({ c, yeni }) {
     const t = await hazir(c, {}, '131313')
     const c2 = await yeni()
@@ -579,16 +990,16 @@ const SENARYO: Record<string, Senaryo> = {
       await c.query('begin')
       await c.query('set local role service_role')
       const ilk = (
-        await c.query<Eylem>('select * from public.teklif_kabul_eylem_kaydet($1, $2, $3, $4::inet, $5::int, $6::numeric, $7, $8, $9::jsonb, $10, $11, $12)', [
-          'kabul', t.belirtec, sha('kod:131313'), IP, 1, 1000, 'Test Kisi', null, '{"onBilgi":true}', 'beyan-test-1', sha('b'), null,
+        await c.query<Eylem>('select * from public.teklif_kabul_eylem_kaydet($1, $2, $3, $4, $5::inet, $6::int, $7::numeric, $8, $9, $10::jsonb, $11, $12, $13)', [
+          T1, 'kabul', t.belirtec, sha('kod:131313'), IP, 1, 1000, 'Test Kisi', null, '{"onBilgi":true}', 'beyan-test-1', sha('b'), null,
         ])
       ).rows[0]
       // ikinci oturum aynı belirteçle başlar ve ilk işlem bitene dek BEKLER
       const ikinci = (async () => {
         await c2.query('begin')
         await c2.query('set local role service_role')
-        const r = await c2.query<Eylem>('select * from public.teklif_kabul_eylem_kaydet($1, $2, $3, $4::inet, $5::int, $6::numeric, $7, $8, $9::jsonb, $10, $11, $12)', [
-          'kabul', t.belirtec, sha('kod:131313'), IP, 1, 1000, 'Baska Kisi', null, '{"onBilgi":true}', 'beyan-test-1', sha('b'), null,
+        const r = await c2.query<Eylem>('select * from public.teklif_kabul_eylem_kaydet($1, $2, $3, $4, $5::inet, $6::int, $7::numeric, $8, $9, $10::jsonb, $11, $12, $13)', [
+          T1, 'kabul', t.belirtec, sha('kod:131313'), IP, 1, 1000, 'Baska Kisi', null, '{"onBilgi":true}', 'beyan-test-1', sha('b'), null,
         ])
         await c2.query('commit')
         return r.rows[0]
@@ -687,9 +1098,18 @@ describe.skipIf(!URL_)('INV-TEKLIF-KABUL-PG-1 · hesapsız teklif kabulü gerçe
       expect((await eylem(x.c, t, { eylem: 'kabul', kod: '246810' })).sonuc).toBe('tamam')
       expect((await hata(() => x.c.query(lf(YOL.geri))))?.kod).toBe('P0001')
       await x.c.query('rollback').catch(() => undefined)
-      // link_code satırı varken onayla bile reddeder
+      // kanıt satırı varken onayla bile reddeder
+      const onayli = lf(YOL.geri).replace(/^begin;/m, '').replace(/^commit;\s*$/m, '')
       await x.c.query(`begin; select set_config('sts61.geri_alma_veri_silme_onayi', 'evet', true);`)
-      const e = await hata(() => x.c.query(lf(YOL.geri).replace(/^begin;/m, '').replace(/^commit;\s*$/m, '')))
+      const k = await hata(() => x.c.query(onayli))
+      await x.c.query('rollback').catch(() => undefined)
+      expect(k?.mesaj).toContain('kanit tablosunda')
+      // kanıt boşaltılınca (depo dışı arşivden sonra, değişmezlik tetikleri bilerek devre dışı) link_code satırı varken onayla bile reddeder
+      await x.c.query('alter table public.teklif_kabul_kaniti disable trigger user')
+      await x.c.query('delete from public.teklif_kabul_kaniti')
+      await x.c.query('alter table public.teklif_kabul_kaniti enable trigger user')
+      await x.c.query(`begin; select set_config('sts61.geri_alma_veri_silme_onayi', 'evet', true);`)
+      const e = await hata(() => x.c.query(onayli))
       await x.c.query('rollback').catch(() => undefined)
       expect(e?.mesaj).toContain('link_code')
       await x.c.query("update public.venthub_quotes set accept_channel = null where id = $1", [t.id]).catch(async () => {

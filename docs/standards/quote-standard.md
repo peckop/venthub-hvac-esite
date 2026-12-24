@@ -157,19 +157,28 @@ sonra **yalnız bağlantı + kod yolu dışında** geçerlidir. Değişmezler (p
 
 - **Muhatap kilidi kanal adına değil KANIT SATIRINA bağlıdır.** Hesapsız `accepted` yalnız şu satır varken geçer: `teklif_kabul_kaniti`'nde
   `eylem = 'kabul'`, aynı `quote_id` + `tenant_id` + `revision_no = accepted_revision_no`, kanıttaki KDV hariç toplam, para birimi ve alıcı türü
-  teklifle aynı, kanıt maskelenmemiş, `accept_channel = 'link_code'`, `accepted_at` dolu, `buyer_kind` dolu; teyit gerekliyse
-  `accept_confirmed_at` dolu. Bir amaç için verilen kod başka amaçta geçmez: **istek ya da ret kodu kabul kilidini açmaz**. Karşılaştırmalar
-  `is distinct from` ile yazılır (NULL `accepted_revision_no` ya da NULL alan kapıyı geçirmez). `converted` hesapsız için kapalı kalır.
+  teklifle aynı, kanıt maskelenmemiş, `accept_channel = 'link_code'`, `accepted_at` dolu, `buyer_kind` dolu. Bir amaç için verilen kod başka
+  amaçta geçmez: **istek ya da ret kodu kabul kilidini açmaz**. Karşılaştırmalar `is distinct from` ile yazılır (NULL `accepted_revision_no`
+  ya da NULL alan kapıyı geçirmez). `converted` bu yoldaki kabullerde kapalı kalır.
+- **Kapı `user_id`'nin şimdiki değerine bakmaz.** Kanıt şartı `old.user_id is null` **ya da** `new.user_id is null` **ya da** kanal `link_code`
+  iken aranır; dolu `user_id` boşaltılamaz; kabul/dönüşüm yazılırken `user_id` aynı güncellemede değiştirilemez. Ek teyit gerekiyorsa
+  (`teyit_gerekli`) kabul, `accept_confirmed_at` (kanıt damgasından sonra) VE `accept_confirmed_by` dolu olmadıkça `user_id`'den bağımsız geçmez.
 - **Süre/sürüm kapısı her çağıran için** (admin ve `service_role` dahil): `accepted` yazımında `superseded_by is null`,
   `valid_until >= now()` (tek yerde: `teklif_suresi_doldu`) ve `accepted_revision_no = revision_no` (NULL reddedilir).
-- **Kanıt değişmezdir:** UPDATE/DELETE/TRUNCATE tetikle reddedilir; `service_role` kanıt tablosunda yalnız SELECT + INSERT. Tek çıkış yolu
-  `teklif_kabul_kaniti_maskele` (kişisel alanları maskeler, satırı silmez). Bir revizyon için tek karar (kabul ya da ret) kısmi tekil dizinle
-  kapanır; değişiklik isteği çoğul olabilir.
+- **Kanıt değişmezdir:** UPDATE/DELETE/TRUNCATE tetikle reddedilir; `service_role` kanıt tablosunda yalnız SELECT (yazım yalnız
+  `teklif_kabul_eylem_kaydet` DEFINER fonksiyonundan). Kanıt, belirtecine (belirteç, kiracı, teklif, revizyon) bileşik bağlıdır. Tek çıkış yolu
+  `teklif_kabul_kaniti_maskele(kiracı, teklif, neden, aktör)`: kişisel alanları maskeler, satırı silmez, aynı işlemde kod satırlarını siler,
+  hesapsız kabulde `accept_ip`'yi temizler ve `admin_audit_log`'a yazar; teklif `quoted` iken reddeder. İletişim alanları (`contact_*`) kapsam
+  dışıdır (ayrı kart). Bir revizyon için tek karar (kabul ya da ret) kısmi tekil dizinle kapanır; değişiklik isteği çoğul olabilir.
 - **Kanıt alanları:** istek IP'si (sunucu verir; geçersizse kabul reddedilir, yedek değer yok), sunucu damgası, kabul edilen `revision_no`, kod
   özeti, kod gönderilen adres ve kanal, kabul eden ad/unvan, işaretlenen onaylar, ön bilgilendirme/beyan sürümü + özeti, kalem + toplam özeti
   (sunucu hesaplar), KDV hariç toplam + para birimi, alıcı türü anlık görüntüsü.
 - **Belirteç ve kod:** yalnız sunucu sırrıyla HMAC özetleri saklanır (düz değer ve sır veritabanına girmez); (teklif, revizyon) başına tek aktif
-  belirteç; belirteç başına KÜMÜLATİF yanlış deneme (yeni kod sayacı sıfırlamaz) ve eşikte belirteç iptali; gönderim sayısı ve aralığı sınırlı;
+  belirteç; belirteç başına KÜMÜLATİF yanlış deneme (yeni kod sayacı sıfırlamaz) ve eşikte belirteç iptali; yanlış deneme, gönderim sayısı ve
+  son gönderim zamanı yeni belirtece DEVREDİLİR (yenileme sayacı sıfırlamaz), (teklif, revizyon) başına en çok 5 belirteç, eşikte kilitlenen
+  revizyon otomatik yeni belirteç ALAMAZ (`kilitli`; açma yolu ayrı karttır); revizyonda karar kanıtı (kabul/ret) varsa belirteç ve kod
+  verilmez (`karar_verilmis`); kod yalnız e-posta kanalıyla gider; kod/eylem fonksiyonları kiracıyı alır ve belirtecin kiracısıyla karşılaştırır;
+  kilit sırası her yolda önce teklif, sonra belirteç; gönderim sayısı ve aralığı sınırlı;
   doğrulama fonksiyonu yanlış kodda hata fırlatmaz (RAISE sayacı geri sarardı), sonuç döner. Kullanılan kod satırı silinir. Sayısal sınırlar
   (kod ömrü 10 dk, yanlış eşiği 5, gönderim en çok 5, aralık 60 sn) `teklif_kabul_sinir` içindedir ve **öneridir**; resmi dayanağı yoktur.
 - **Tutar KDV HARİÇtir:** `total_amount` KDV hariç toplamdır (`stamp_quote_published`). Ekran ve kanıt "KDV hariç toplam" der; 409 bu tutarla
@@ -380,8 +389,8 @@ SOĞURUCU TERMİNALLER
   (converted yalnız sipariş iptalinin geri sarmasıyla açılır; elle çıkış yoktur)
 ```
 
-**Muhatap kilidi (STS-61 taslağı, §2.5.1):** `user_id` boşken `quoted → accepted` yalnız bağlantı + kod KANIT satırıyla geçer; `converted` hesapsız
-için kapalıdır. `accepted` yazan her çağıran için ayrıca `superseded_by is null`, `valid_until >= now()` ve `accepted_revision_no = revision_no`
+**Muhatap kilidi (STS-61 taslağı, §2.5.1):** `user_id` boşken (önce ya da sonra) ya da kanal `link_code` iken `quoted → accepted` yalnız bağlantı + kod
+KANIT satırıyla geçer; `converted` bu yoldaki kabullerde kapalıdır; dolu `user_id` boşaltılamaz. `accepted` yazan her çağıran için ayrıca `superseded_by is null`, `valid_until >= now()` ve `accepted_revision_no = revision_no`
 şartları aranır.
 
 ### 4.1) İç onay ve kısmi dönüşüm (2026-12-15, STS-38)
@@ -532,7 +541,8 @@ Kabul **tek bir kavramdır**; değişen yalnız kanaldır ve her kanal kendi kan
 | **e-posta beyanı** | Admin işler | `accept_evidence_ref` (ekli dosya/mesaj referansı) + `accept_recorded_by` |
 | **telefon** | Admin işler | `accept_evidence_ref` (not/kayıt referansı) + `accept_recorded_by` |
 
-**⭐ Üç kanalın ortak ön şartı: `user_id` DOLU olmalıdır (§2.5).** E-posta ve telefon
+**⭐ E-posta ve telefon kanallarının ön şartı: `user_id` DOLU olmalıdır (§2.5).** Bağlantı + kod kanalı hesapsızdır (§2.5.1); onun
+ön şartı `user_id` değil KANIT satırıdır ve kapı `user_id`'nin değerine bakmaz. E-posta ve telefon
 kanallarında kabulü admin işler, ama **kimin adına** işlediği hesaplı bir muhataba bağlanır;
 hesapsız muhatabın kabulü hiçbir kanaldan kaydedilemez. Admin bu durumda önce muhatabı
 hesaba bağlar (aynı e-posta ile davet), sonra kabulü işler. Bu, kanal sayısını değil
@@ -893,7 +903,7 @@ biz de icat etmiyoruz.**
 |---|---|---|
 | Süre değeri | CONFIG (global varsayılan + teklif başına override) | §6 |
 | Süre dolunca davranış | OTONOM (cron) + OTONOM (erişim/kabul anı kapısı) | §6 |
-| Kabul kimlik seviyesi | Taban OTONOM (login zorunlu) · eşik üstü CONFIG | §7 |
+| Kabul kimlik seviyesi | Taban OTONOM (login zorunlu; tek istisna bağlantı + kod, §2.5.1) · eşik üstü CONFIG | §7 |
 | Kabul kanıt seti | OTONOM (her kabulde otomatik yazılır) | §7.1 |
 | Onay eşiği | Mekanizma OTONOM, değer CONFIG + müşteri-bazlı override | §7.3 |
 | Revizyon modeli | OTONOM (amend zinciri; yalnız güncel kabul edilebilir) | §5 |
@@ -939,9 +949,9 @@ terminaller, sahiplik+tenant, fiyat kolonlarına müşteri yazamaz, rota↔sayfa
 | R13 | Kabul gerçekleştiğinde bildirim ucu **çağrılır** | §12 — Dolibarr #20204 sınıfı |
 | R14 | Müşteri yüzü sorgularında `sales_project_id` üzerinden **başka muhatabın** teklifi görünmez | §2/3 — çoklu-taraf izolasyonu; ihlali ticari felaket |
 
-| R15 | `user_id IS NULL` iken `converted` yönüne geçiş **DB tarafından** reddedilir; `accepted` yalnız bağlantı + kod KANIT satırıyla (`eylem = 'kabul'`, aynı teklif, kiracı, revizyon; `is distinct from`) geçer, başka her yol reddedilir | §2.5, §2.5.1 — muhatap kilidi; ekran kapısı sayılmaz. Ayırt edici kol zorunlu: kanıt var → geçmeli, yalnız kanal/damga var → reddedilmeli, istek kanıtı var → reddedilmeli (`sts61-teklif-kabul-pg.test.ts`) |
+| R15 | `user_id` boşken (önce ya da sonra) ya da kanal `link_code` iken `converted` **DB tarafından** reddedilir; `accepted` yalnız bağlantı + kod KANIT satırıyla (`eylem = 'kabul'`, aynı teklif, kiracı, revizyon; `is distinct from`) geçer, başka her yol reddedilir; dolu `user_id` boşaltılamaz, durum ve `user_id` aynı güncellemede değişmez; ek teyit gerekiyorsa teyit damgası + teyit eden `user_id`'den bağımsız aranır | §2.5, §2.5.1 — muhatap kilidi; ekran kapısı sayılmaz. Ayırt edici kol zorunlu: kanıt var → geçmeli, yalnız kanal/damga var → reddedilmeli, istek kanıtı var → reddedilmeli, `user_id` doldurulup sonra boşaltılan yol reddedilmeli (`sts61-teklif-kabul-pg.test.ts`) |
 | R18 | `accepted` yazan HER çağıran için `superseded_by is null`, süresi geçmemiş ve `accepted_revision_no = revision_no` (NULL reddedilir) | §5/3, §6 kapı 2, §7.2 — süre/sürüm kapısı tetiktedir |
-| R19 | Kabul kanıtı değişmez (UPDATE/DELETE/TRUNCATE reddi); `service_role` yalnız SELECT + INSERT; kod/belirteç fonksiyonları yalnız `service_role` EXECUTE | §2.5.1 — kanıt değişmezliği; ACL adıyla REVOKE |
+| R19 | Kabul kanıtı değişmez (UPDATE/DELETE/TRUNCATE reddi); `service_role` kanıtta yalnız SELECT (yazım DEFINER fonksiyondan); belirteç, kod, eylem ve maske fonksiyonları yalnız `service_role` EXECUTE; kanıt belirtecine bileşik bağlı | §2.5.1 — kanıt değişmezliği; ACL adıyla REVOKE |
 | R16 | `contact_name`/`contact_email`/`contact_phone` NOT NULL; kimliksiz teklif satırı oluşamaz | §2.5 — kimlik ekseni |
 | R17 | Hesapsız teklif hiçbir müşteri SELECT politikasından dönmez | §3.3 — sahiplik yüklemi NULL ile eşleşmemeli |
 
