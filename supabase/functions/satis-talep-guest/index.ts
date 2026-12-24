@@ -10,7 +10,7 @@
 // ⚠ FAIL-CLOSED ve CANLIDA KAPALI DOĞAR: DEFAULT_TENANT_ID, SATIS_TALEP_HMAC_SIRRI tanımlı olana kadar uç iş yapmaz (500/503).
 // Canlıda DEFAULT_TENANT_ID tanımlı DEĞİL (plan); bu bilinçlidir ve sırlar Recep kapısıdır (deploy ve sır girişi bu PR'ın dışında).
 //
-// ⚠ DOĞRULANMADI (çağrı yolu ölçülecek): istemci IP'si `cf-connecting-ip` → `x-forwarded-for` SON öğe sırasıyla alınır
+// ⚠ KISMEN ÖLÇÜLDÜ (24 Aralık 2026; kapsam ve boşluklar `_shared/istemci_ip.ts` başlığında, site sunucusu yolu ölçülmedi): istemci IP'si `cf-connecting-ip` → `x-forwarded-for` SON öğe sırasıyla alınır
 // (`x-real-ip` kullanılmaz). İstemci Edge'e doğrudan mi gidiyor, site sunucusu (Coolify) üzerinden mi? Sunucu üzerinden giderse Edge
 // her ziyaretçiyi TEK IP görür ve IP kovası (saatte 10) bütün siteyi kapatır. Ayrıntı: anahtar.ts başlığı, plan §3 (ALT-333 tarifi).
 //

@@ -7,10 +7,15 @@
 // onlardan türerse her istekte farklı değer göndermek sınırı etkisiz bırakır. Aracı sunucular zinciri SONA ekler, bu yüzden son
 // öğe istemcinin elinde değildir.
 //
-// IP KAYNAĞI — DOĞRULANMADI (çağrı yolu ölçülecek): kenar başlığı canlıda ÖLÇÜLMEDİ; sıra, Cloudflare'in yazdığı başlığı önceler.
-// İstemci doğrudan Edge'e mi gidiyor, araya site sunucusu (Coolify) mu giriyor bu depoda doğrulanmadı; araya sunucu giriyorsa Edge
-// her ziyaretçiyi tek IP görebilir. Başlık yoksa ya da değer IP değilse kova 'bilinmeyen' olur: o kovayı başlıksız/bozuk gelen
-// herkes paylaşır (ret yönünde hata; bilinçli). Ölçüm gelene dek bu satır beyandır.
+// IP KAYNAĞI — KISMEN ÖLÇÜLDÜ (24 Aralık 2026, Supabase günlüğü, `function_edge_logs`, son 24 saat; yalnız başlığın VAR/YOK ve
+// istemciye göre DEĞİŞİP DEĞİŞMEDİĞİ okundu, adres değerleri yazılmadı): 156 istekte `cf-connecting-ip` 156'sında dolu ve `x-real-ip`
+// ile eşitti; istemciye göre değişiyordu (tarayıcıdan doğrudan Edge'e giden `admin-update-shipping` çağrılarında 72 farklı değer).
+// ÖLÇÜLMEYEN: (a) `iyzico-payment` ve `apply-coupon` o pencerede HİÇ istek almadı, yani bu iki uç için ölçüm yok; (b) araya site
+// sunucusu (Coolify) girerek Edge'e ulaşan bir yol ölçülmedi (`satis-talep-guest` 7 istek tek adresten, `quote-request-guest` 2 istek:
+// örnek çok küçük, hangi yoldan geldikleri ayırt edilemedi); (c) `x-forwarded-for` günlükte yok, son öğesinin ne olduğu ölçülemedi;
+// (d) istemci kendi `cf-connecting-ip` başlığını gönderirse kenarın onu ezip ezmediği ölçülmedi. Sıra, Cloudflare'in yazdığı başlığı önceler.
+// Araya sunucu giriyorsa Edge her ziyaretçiyi tek IP görebilir. Başlık yoksa ya da değer IP değilse kova 'bilinmeyen' olur: o kovayı
+// başlıksız/bozuk gelen herkes paylaşır (ret yönünde hata; bilinçli). Ödeme ucu gerçek trafik almaya başlayınca (a) yeniden ölçülmelidir.
 //
 // İKİ İŞLEV: sayaç anahtarı için `istemciIpKova` (IPv6 /64'e indirgenir; tek bir /64 bloğu istemciye verilir ve her istekte ayrı
 // adres üretmek sınırı atlatırdı); ödeme sağlayıcısına giden adres için `istemciIpHam` (doğrulanmış, indirgenMEZ; geçersizse '').

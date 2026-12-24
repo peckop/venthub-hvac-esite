@@ -6,7 +6,7 @@
 // çevrilir. Sunucu sırrıyla HMAC-SHA256 sırsız çözülemez. Sır `SATIS_TALEP_HMAC_SIRRI` (Edge sırrı); yoksa uç 503 ile reddeder
 // (fail-closed), anahtarsız ya da düz özetli sayaca DÜŞMEZ.
 //
-// IP KAYNAĞI — DOĞRULANMADI (çağrı yolu ölçülecek): ayrıştırma, kova ve başlık sırası (cf-connecting-ip → x-forwarded-for SON öğe;
+// IP KAYNAĞI — KISMEN ÖLÇÜLDÜ (24 Aralık 2026; ölçüm kapsamı ve boşlukları `_shared/istemci_ip.ts` başlığında): ayrıştırma, kova ve başlık sırası (cf-connecting-ip → x-forwarded-for SON öğe;
 // x-real-ip KULLANILMAZ) artık `_shared/istemci_ip.ts` içindedir (STS-59); bu dosya yalnız ince sarmalayıcı bırakır. Gerekçe ve ölçülmemiş
 // varsayım orada. IP başlığı hiç yoksa anahtar 'bilinmiyor' olur: o kovayı İSTEK ALAN HERKES paylaşır (ret yönünde hata; fail-closed bilinçli).
 
