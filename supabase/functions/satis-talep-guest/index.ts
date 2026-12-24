@@ -14,6 +14,11 @@
 // (`x-real-ip` kullanılmaz). İstemci Edge'e doğrudan mi gidiyor, site sunucusu (Coolify) üzerinden mi? Sunucu üzerinden giderse Edge
 // her ziyaretçiyi TEK IP görür ve IP kovası (saatte 10) bütün siteyi kapatır. Ayrıntı: anahtar.ts başlığı, plan §3 (ALT-333 tarifi).
 //
+// DAĞITIM SIRASI (STS-81): ticari ileti izni kanıtı `satis_talep.pazarlama_izni*` kolonlarına yazılır (migration
+// 20261224150000_sts81_satis_talep_pazarlama_izni). Uç migration'dan ÖNCE dağıtılırsa izin VERMEYEN talepler eskisi gibi çalışır
+// (INSERT nesnesine bu kolonlar hiç girmez); yalnız izin=true talepler kolon bulunana dek INSERT hatasıyla 500 `talep_yazilamadi`
+// verir. Güvenli sıra: migration, sonra uç.
+//
 // KİŞİSEL VERİ LOGLANMAZ: ad, e-posta, telefon ve serbest metin hiçbir log/Sentry satırına girmez; hata günlüğü yalnız kod taşır.
 //
 // BİLİNEN SINIRLAR (kapsam dışı, ayrı işlere bağlı; gizlenmiyor):
@@ -359,6 +364,16 @@ Deno.serve(async (req: Request) => {
         // Onay zamanı İSTEMCİDEN okunmaz; uçta atanır ve saklama bitişi AYNI andan türetilir (tablo saklama_ck).
         kvkk_onay_zamani: simdi.toISOString(),
         saklama_bitis: ayEkle(simdi, saklamaAy).toISOString(),
+        // Ticari ileti izni kanıtı: YALNIZ izin true iken dört kolon birlikte yazılır; izin yoksa HİÇBİRİ nesneye girmez
+        // (kolon varsayılanları geçerli kalır). Zaman istemciden okunmaz: KVKK onay zamanıyla AYNI sunucu anı.
+        ...(veri.pazarlamaIzni
+          ? {
+              pazarlama_izni: true,
+              pazarlama_izni_at: simdi.toISOString(),
+              pazarlama_izni_metin_surumu: veri.pazarlamaIzniMetinSurumu,
+              pazarlama_izni_dil: veri.pazarlamaIzniDil,
+            }
+          : {}),
       })
       .select('id')
       .single()
