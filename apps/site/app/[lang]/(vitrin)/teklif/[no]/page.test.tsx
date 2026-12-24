@@ -27,7 +27,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('@/lib/kip/satis-kipi', () => ({
-  satisKipiYukle: async () => ({ acik: durum.satisKipiAcik, damga: null }),
+  satisKipiYukle: vi.fn(async () => ({ acik: durum.satisKipiAcik, damga: null })),
 }))
 
 vi.mock('@/lib/teklif/onay/oku', async (aslinda) => {
@@ -164,13 +164,32 @@ describe('STS-84: önizleme örneği (?ornek=1), yalnız canlı olmayan yayında
   it('önizlemede ?ornek=1 prototipin örnek teklifini çizer; sağlayıcı ÇAĞRILMAZ, ağ çağrısı yok, satış kipi okunmaz', async () => {
     vi.stubEnv('VENTHUB_YAYIN', '')
     const { teklifOku } = await import('@/lib/teklif/onay/oku')
+    const { satisKipiYukle } = await import('@/lib/kip/satis-kipi')
     vi.mocked(teklifOku).mockClear()
+    vi.mocked(satisKipiYukle).mockClear()
     render(await TeklifOnayRotasi(ozellikler('tr', 'TK20260002', ornekSorgu)))
     expect(screen.getAllByText(/TK20260002/).length).toBeGreaterThan(0)
     expect(screen.getAllByText('14.976,58 ₺').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/14 gün/).length).toBeGreaterThan(0)
     expect(teklifOku).not.toHaveBeenCalled()
+    expect(satisKipiYukle).not.toHaveBeenCalled()
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('adresteki {no} örnekte YANSIMAZ: farklı numara aynı örnek çıktıyı verir (numara varlığı sızmaz)', async () => {
+    vi.stubEnv('VENTHUB_YAYIN', '')
+    render(await TeklifOnayRotasi(ozellikler('tr', 'BASKA-NO-77', ornekSorgu)))
+    expect(document.body.textContent).not.toContain('BASKA-NO-77')
+    expect(screen.getAllByText(/TK20260002/).length).toBeGreaterThan(0)
+  })
+
+  it('EN örnek: İngilizce metinle çizilir; sağlayıcı çağrılmaz', async () => {
+    vi.stubEnv('VENTHUB_YAYIN', '')
+    const { teklifOku } = await import('@/lib/teklif/onay/oku')
+    vi.mocked(teklifOku).mockClear()
+    render(await TeklifOnayRotasi(ozellikler('en', 'TK20260002', ornekSorgu)))
+    expect(screen.getByRole('button', { name: 'Accept quotation' })).toBeTruthy()
+    expect(teklifOku).not.toHaveBeenCalled()
   })
 
   it('örnekte kabul düğmesi "Gönderim henüz açık değil" der; sahte başarı yok', async () => {
@@ -184,12 +203,15 @@ describe('STS-84: önizleme örneği (?ornek=1), yalnız canlı olmayan yayında
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('CANLI yayında ?ornek=1 de 404 verir ve sağlayıcıya hiç gidilmez', async () => {
+  it('CANLI yayında ?ornek=1 de 404 verir: belirteç yokken sağlayıcıya hiç gidilmez, belirteç varken bile örnek çizilmez', async () => {
     vi.stubEnv('VENTHUB_YAYIN', 'canli')
     const { teklifOku } = await import('@/lib/teklif/onay/oku')
     vi.mocked(teklifOku).mockClear()
     await expect(TeklifOnayRotasi(ozellikler('tr', 'TK20260002', ornekSorgu))).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(teklifOku).toHaveBeenCalledTimes(0)
+    // Belirteç verilirse gerçek akış işler (sağlayıcı bağlı değil: 404); örnek dalı yine devreye GİRMEZ.
     await expect(TeklifOnayRotasi(ozellikler('tr', 'TK20260002', { ornek: '1', k: 'belirtec' }))).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(teklifOku).toHaveBeenCalledTimes(1)
     expect(fetch).not.toHaveBeenCalled()
   })
 
