@@ -13,7 +13,7 @@
  * Geri alma: hücre ve eğri etiketi yazılan değerdeyse boşalır; eklenen satır `durum = arsiv` olur (fiziksel silme DB tarafından engelli; okuyucu yalnız yayındakini görür); sonradan değişene dokunulmaz.
  * Veri: `ktl296-kademe-bos-manifest.json`; kurallar: `ktl296-kademe-bos-kurallar.mjs`; üretici: `ktl296-kademe-bos-manifest-uret.mjs`. UnoPIM'e yazım yok.
  * OPS-ONAY-NO: 899
- * OPS-ONAY-MANIFEST-SHA256: 18fe1f734344eb8b114548e339cf90f3b6d20fa735975d11d24613d7b3122ac1
+ * OPS-ONAY-MANIFEST-SHA256: 8f20da6f4387aa1aa5a6963dd77c242fc2c180760d86ff6c87f79cb5665e0d69
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl296-kademe-bos-yaz.mjs --cikti <dizin> [yazım bayrağı | geri alma bayrağı <yedek.json>] [--beklenen-ozet <sha256>] [--bekle-ms <ms>]
@@ -169,6 +169,18 @@ export async function calis(a, manifest) {
     const atlanan = []
     const ekle = (sku, parca) => { (birim.get(sku) ?? birim.set(sku, []).get(sku)).push(parca) }
     const kimlik = (sku) => modeller.get(sku)?.id
+    // Eğri taşıma geri alması MODEL BAŞINA bütündür: eğri geri konamıyorsa o modelin kime satırı arşivlenmez ve kimden satırının alanları boşaltılmaz (eğri ortada kalmasın, kayıp olmasın).
+    // Geri konacak eğri ve kaynak ONAYLI MANIFESTTEN alınır (yedek dosyasından değil): kime satırının egri_pq ve egri_kaynak'ı eski eğridir.
+    const korunanKime = new Set()
+    const korunanKimden = new Set()
+    for (const x of y.tasi ?? []) {
+      const t = tasiM.find((h) => h.sku === x.sku && h.kimden === x.kimden && h.kime === x.kime)
+      const kimeM = satirlarM.find((s) => s.sku === x.sku && s.kademe_no === x.kime)
+      const kimden = once.get(`${kimlik(x.sku)}|${x.kimden}`)
+      const kime = once.get(`${kimlik(x.sku)}|${x.kime}`)
+      if (t && kimeM?.egri_pq && kimeM.egri_kaynak && egriTasiGeriAl(kimden, kime, { egri_pq: kimeM.egri_pq }, t).durum === 'geri') ekle(x.sku, { kademe_no: x.kimden, alanlar: { egri_pq: kimeM.egri_pq, kaynak: kimeM.egri_kaynak } })
+      else { atlanan.push({ tur: 'tasi', sku: x.sku, kimden: x.kimden, kime: x.kime }); korunanKime.add(`${x.sku}|${x.kime}`); korunanKimden.add(`${x.sku}|${x.kimden}`) }
+    }
     for (const x of y.hucreler ?? []) {
       const s = hucreler.find((h) => h.sku === x.sku && h.kademe_no === x.kademe_no && h.alan === x.alan)
       const satir = once.get(`${kimlik(x.sku)}|${x.kademe_no}`)
@@ -178,24 +190,17 @@ export async function calis(a, manifest) {
     for (const x of y.satirlar ?? []) {
       const s = satirlarM.find((h) => h.sku === x.sku && h.kademe_no === x.kademe_no)
       const satir = once.get(`${kimlik(x.sku)}|${x.kademe_no}`)
-      if (s && satirGeriAl(satir, s).durum === 'geri') ekle(x.sku, { kademe_no: x.kademe_no, alanlar: { durum: 'arsiv' } })
+      if (korunanKime.has(`${x.sku}|${x.kademe_no}`)) atlanan.push({ tur: 'satir', sku: x.sku, kademe_no: x.kademe_no, neden: 'eğri geri konamadı, satır korunuyor' })
+      else if (s && satirGeriAl(satir, s).durum === 'geri') ekle(x.sku, { kademe_no: x.kademe_no, alanlar: { durum: 'arsiv' } })
       else atlanan.push({ tur: 'satir', sku: x.sku, kademe_no: x.kademe_no })
     }
     for (const x of y.doldur ?? []) {
       const s = doldurM.find((h) => h.sku === x.sku && h.kademe_no === x.kademe_no)
       const satir = once.get(`${kimlik(x.sku)}|${x.kademe_no}`)
       const geriAlinacak = s ? doldurGeriAl(satir, s).filter((a) => (x.yazilan ?? Object.keys(s.alanlar)).includes(a)) : []
-      if (geriAlinacak.length) ekle(x.sku, { kademe_no: x.kademe_no, alanlar: Object.fromEntries(geriAlinacak.map((a) => [a, null])) })
+      if (korunanKimden.has(`${x.sku}|${x.kademe_no}`)) atlanan.push({ tur: 'doldur', sku: x.sku, kademe_no: x.kademe_no, neden: 'eğri geri konamadı, satır korunuyor' })
+      else if (geriAlinacak.length) ekle(x.sku, { kademe_no: x.kademe_no, alanlar: Object.fromEntries(geriAlinacak.map((a) => [a, null])) })
       else atlanan.push({ tur: 'doldur', sku: x.sku, kademe_no: x.kademe_no })
-    }
-    for (const x of y.tasi ?? []) {
-      const t = tasiM.find((h) => h.sku === x.sku && h.kimden === x.kimden && h.kime === x.kime)
-      // Geri konacak eğri ve kaynak ONAYLI MANIFESTTEN alınır (yedek dosyasından değil): kime satırının egri_pq ve egri_kaynak'ı eski eğridir
-      const kimeM = satirlarM.find((s) => s.sku === x.sku && s.kademe_no === x.kime)
-      const kimden = once.get(`${kimlik(x.sku)}|${x.kimden}`)
-      const kime = once.get(`${kimlik(x.sku)}|${x.kime}`)
-      if (t && kimeM?.egri_pq && kimeM.egri_kaynak && egriTasiGeriAl(kimden, kime, { egri_pq: kimeM.egri_pq }, t).durum === 'geri') ekle(x.sku, { kademe_no: x.kimden, alanlar: { egri_pq: kimeM.egri_pq, kaynak: kimeM.egri_kaynak } })
-      else atlanan.push({ tur: 'tasi', sku: x.sku, kimden: x.kimden, kime: x.kime })
     }
     const birimler = [...birim].map(([sku, parcalar]) => ({ sku, satirlar: birimKur(kimlik(sku), parcalar) }))
     const toplam = birimler.reduce((t, b) => t + b.satirlar.length, 0)
@@ -207,7 +212,9 @@ export async function calis(a, manifest) {
       console.log(`GERİ ALMA yazıldı (${son.dilimSayisi} dilim, ${son.toplamMs} ms)`)
     }
     writeFileSync(join(a.cikti, `geri-alma-ktl296-${damga()}.json`), JSON.stringify({ atlanan }, null, 1))
+    const tasiAtlanan = atlanan.filter((x) => x.tur === 'tasi')
     console.log(`GERİ ALMA TAMAM · satır ${toplam} · atlanan ${atlanan.length}`)
+    if (tasiAtlanan.length) { console.error(`⛔ ${tasiAtlanan.length} eğri taşıma GERİ ALINAMADI (eğri ya da kaynak sonradan değişmiş); bu modellerin satırları korundu: ${tasiAtlanan.map((x) => x.sku).join(', ')}`); return 1 }
     return 0
   }
 

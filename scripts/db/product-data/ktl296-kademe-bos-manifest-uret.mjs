@@ -59,7 +59,7 @@ const doldur = []
 const egriTasi = []
 const yazan = new Set() // pakete en az bir değer/satır yazdıran modeller (monotonluk listesi yalnız bunlar için sayılır)
 const monotonTum = []
-const kapsamDisi = { adsiz: 0, protoda_yok: 0, ters_yon: [], uzunluk_uyumsuz: [], bos_hiz: [], deger_ihlali: [], sayi_farkli: [], egri_esitsiz: [], garip_satir: [], eklenen_satirsiz: [], doldurulan_egri_satiri: [], etiket_doldurulan_olcu_satiri: 0, monoton_ihlali: [], egri_baglanamadi: [], egri_bicim: [], egri_sira: [], egri_sinama: [], egri_hiz_eslenen: [] }
+const kapsamDisi = { adsiz: 0, protoda_yok: 0, ters_yon: [], uzunluk_uyumsuz: [], bos_hiz: [], deger_ihlali: [], sayi_farkli: [], egri_esitsiz: [], garip_satir: [], eklenen_satirsiz: [], doldurulan_egri_satiri: [], etiket_doldurulan_olcu_satiri: 0, monoton_ihlali: [], egri_baglanamadi: [], egri_bicim: [], egri_sira: [], egri_sinama: [], egri_yazilmayan: [], egri_hiz_eslenen: [] }
 let dolu = 0
 
 /** Prototip hız adları: `ses.kademe` (tek dilli metin) öncelikli, yoksa `D.kademeAd` ({tr,en}); EN yalnız prototipte gerçekten varsa yazılır (uydurma yok). */
@@ -146,10 +146,18 @@ for (const m of modeller) {
       const ihE2 = tumHizlar.flatMap((i) => ihlalMi(i).map((x) => `hız ${i + 1}: ${x}`))
       if (ihE2.length) { kapsamDisi.deger_ihlali.push({ sku: m.sku, neden: ihE2 }); continue }
       // eğri biçimi (en az 8 nokta, artan debi, birimler) yazılacak her eğri için
-      const yazilacakEgri = (i) => (i === hizLive ? canliEgri.egri_pq : hizEgri[i] >= 0 ? E[hizEgri[i]].pq : null)
-      const biEh = tumHizlar.flatMap((i) => (yazilacakEgri(i) ? egriBicimiHatalari(yazilacakEgri(i)).map((x) => `hız ${i + 1}: ${x}`) : []))
+      const adayEgri = (i) => (i === hizLive ? canliEgri.egri_pq : hizEgri[i] >= 0 ? E[hizEgri[i]].pq : null)
+      const biEh = tumHizlar.flatMap((i) => (adayEgri(i) ? egriBicimiHatalari(adayEgri(i)).map((x) => `hız ${i + 1}: ${x}`) : []))
       if (biEh.length) { dis('egri_bicim', { neden: biEh }); continue }
       const kayitSinama = tumHizlar.flatMap((i) => (i === hizLive || hizEgri[i] < 0 ? [] : [{ hiz: i + 1, karar: sinamaKarari(E[hizEgri[i]].pq, D.q?.[i], D.p?.[i]) }]))
+      // OPS kararı (899, karar B son): tablo sınamasından kalan ('kaldi') ya da ölçülemeyen yeni eğri YAZILMAZ (satırın eğrisi boş kalır); hız satırı, adı ve tablo değerleri pakette kalır.
+      // Canlıdaki eğri sınamaya girmez: kendi hızının satırına taşınır. 'gecti' ve 'gecti-okuma-payi' yazılır.
+      const yazilmaz = (i) => i !== hizLive && !['gecti', 'gecti-okuma-payi'].includes(kayitSinama.find((k) => k.hiz === i + 1)?.karar)
+      const yazilacakEgri = (i) => (adayEgri(i) && !yazilmaz(i) ? adayEgri(i) : null)
+      for (const i of tumHizlar) if (hizEgri[i] >= 0 && yazilmaz(i)) {
+        const q = E[hizEgri[i]].pq
+        kapsamDisi.egri_yazilmayan.push({ sku: m.sku, hiz: i + 1, hizAdi: adlar[i].tr, karar: kayitSinama.find((k) => k.hiz === i + 1)?.karar, tablo_debi: D.q?.[i] ?? null, tablo_basinc: D.p?.[i] ?? null, egri_son_debi: q.at(-1)[0], egri_ilk_basinc: q[0][1], egri_basinc_turu: E[hizEgri[i]].basinc_turu ?? null, egri_ref: `assets/veri/icerik/${e[0]}.json egri["${e[1]}"][${hizEgri[i]}]` })
+      }
       // İsteğe bağlı sıkı mod (varsayılan KAPALI, OPS karar B: sayfa prototip gibi olacak): KTL-244 tablo sınaması geçmeyen eğrisi olan model dışarıda kalır.
       if (argv.includes('--sinama-kapisi') && kayitSinama.some((k) => k.karar === 'kaldi')) { dis('egri_sinama', { neden: 'eğri tablo sınamasını geçmedi (KTL-244 kuralı)', sinama: kayitSinama }); continue }
       const kaynakProto = (i) => ({ tur: 'prototip', ref: ref(i), not: 'Design İçerik kademe verisi (hız adı + değer + eğri); kaynak PDF okunmadı' })
@@ -158,7 +166,7 @@ for (const m of modeller) {
       // kademe 1 (canlıda var olan satır): etiket + değer BOŞ hücrelere; eğri satırı ya yerinde kalır (hız 1'in eğrisi) ya hız 1'in kendi eğrisiyle/boş kalır ve canlı eğri kendi hızına taşınır
       doldur.push({ sku: m.sku, kademe_no: 1, alanlar: { ...etiket(0), ...deger(0) }, kaynak: `prototip ${ref(0)} (hız adı + değer; kaynak PDF okunmadı)` })
       if (hizLive !== 0) {
-        const yeni = hizEgri[0] >= 0 ? E[hizEgri[0]].pq : null
+        const yeni = yazilacakEgri(0)
         egriTasi.push({ sku: m.sku, kimden: 1, kime: hizLive + 1, ...(yeni ? { yeni_egri_pq: yeni, yeni_egri_ref: egriRef(0) } : {}), kaynak: kaynakProto(0) })
       }
       for (const i of tumHizlar.slice(1)) {
@@ -167,7 +175,7 @@ for (const m of modeller) {
         if (i === hizLive) s.egri_kaynak = canliEgri.kaynak
         yeniSatirlar.push(s)
       }
-      kapsamDisi.egri_hiz_eslenen.push({ sku: m.sku, hiz: nD, egri: E.length, canli_egri_hizi: hizLive + 1, eslesme: hizEgri.map((k) => (k >= 0 ? E[k].ad?.tr : null)), sinama: kayitSinama, tasi: hizLive !== 0, hiz1_yeni_egri: hizLive !== 0 && hizEgri[0] >= 0 })
+      kapsamDisi.egri_hiz_eslenen.push({ sku: m.sku, hiz: nD, egri: E.length, canli_egri_hizi: hizLive + 1, eslesme: hizEgri.map((k) => (k >= 0 ? E[k].ad?.tr : null)), sinama: kayitSinama, tasi: hizLive !== 0, hiz1_yeni_egri: hizLive !== 0 && !!yazilacakEgri(0) })
       continue
     }
     const bosHiz = tumHizlar.filter((i) => !Object.keys(deger(i)).length)

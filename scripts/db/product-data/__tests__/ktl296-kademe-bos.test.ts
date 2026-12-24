@@ -65,7 +65,8 @@ describe('KTL-296 kademe tablosu paketi (adlı modeller)', () => {
       const var_olan = m.doldur.filter((d) => d.sku === sku).map((d) => d.kademe_no).filter((n) => !no.includes(n))
       expect([...no, ...var_olan].sort((a, b) => a - b)).toEqual([...no, ...var_olan].map((_, i) => i + 1))
     }
-    expect(m.satirlar.some((s) => /^\d+\. hız$/.test(s.etiket_tr))).toBe(false)
+    // "n. hız" etiketini biz üretmeyiz; yalnız prototipin kendi adı olan modellerde görünür (VRT-12431/12432/12437: hız adları "1. hız" ve "5. hız")
+    expect([...new Set(m.satirlar.filter((s) => /^\d+\. hız$/.test(s.etiket_tr)).map((s) => s.sku))].sort()).toEqual(['VRT-12431', 'VRT-12432', 'VRT-12437'])
     expect(m.satirlar.some((s) => s.etiket_tr === 'Fan eğrisi')).toBe(false)
   })
   it('manifest bozulursa ihlal: yanlış kiracı, sınır dışı değer, sayım sapması, boş satır, boş etiket, sıra bozuk, çift yazım', () => {
@@ -220,6 +221,9 @@ describe('KTL-296 kademe tablosu paketi (adlı modeller)', () => {
     expect(egriTasiGeriAl({ egri_pq: null }, { egri_pq: [[0, 1]] }, yedek, {}).durum).toBe('atla')
     expect(egriTasiGeriAl({ egri_pq: [[9, 9]] }, { egri_pq: EGRI_OK }, yedek, { yeni_egri_pq: [[9, 9]] }).durum).toBe('geri')
     expect(egriTasiGeriAl(undefined, { egri_pq: EGRI_OK }, yedek, {}).durum).toBe('atla')
+    // nesne anahtar sırası farklı olsa da (jsonb okuma sırayı değiştirir) aynı kaynak aynı sayılır
+    expect(egriTasiGeriAl({ egri_pq: null, kaynak: { tur: 'prototip', ref: 'r', not: 'n' } }, { egri_pq: EGRI_OK }, yedek, { kaynak: { not: 'n', ref: 'r', tur: 'prototip' } }).durum).toBe('geri')
+    expect(egriTasiKarari({ egri_pq: EGRI_OK, egri_pw: null, basinc_turu: null, kalite: null, kaynak: { ref: 'eski', tur: 'kitapcik_grafik' } }, { kimden: 1, kime: 2, kaynak: { tur: 'prototip', ref: 'y' } }, { egri_pq: EGRI_OK, egri_kaynak: { tur: 'kitapcik_grafik', ref: 'eski' } }).durum).toBe('tasinacak')
     // kimden satırının kaynağı sonradan değişmişse geri alma onun üstüne yazmaz
     expect(egriTasiGeriAl({ egri_pq: null, kaynak: { ref: 'sonradan' } }, { egri_pq: EGRI_OK }, yedek, { kaynak: { ref: 'bizim' } }).durum).toBe('atla')
     expect(egriTasiGeriAl({ egri_pq: null, kaynak: { ref: 'bizim' } }, { egri_pq: EGRI_OK }, yedek, { kaynak: { ref: 'bizim' } }).durum).toBe('geri')

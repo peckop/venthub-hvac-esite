@@ -7,6 +7,7 @@
  *       ölçü satırlarında boş etiket.
  * Adsız modele satır, değer ya da etiket yazılmaz. Eğriden değer türetilmez. Geri alma: yazılan değer yerindeyse boşalır; eklenen satır arşive çekilir.
  */
+import { isDeepStrictEqual } from 'node:util'
 import { degerEsit, rpcDenetle } from './ktl238-kurallar.mjs'
 
 export { degerEsit, rpcDenetle }
@@ -24,7 +25,9 @@ const SAYISAL = Object.keys(ALANLAR)
 const ETIKETLER = ['etiket_tr', 'etiket_en']
 const bos = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
 const nesneMi = (x) => x !== null && typeof x === 'object'
-const ayniDeger = (x, y) => (bos(x) && bos(y)) || (!bos(x) && !bos(y) && (nesneMi(x) || nesneMi(y) ? JSON.stringify(x) === JSON.stringify(y) : typeof x === 'string' || typeof y === 'string' ? String(x).trim() === String(y).trim() : degerEsit(x, y)))
+// Nesne anahtar SIRASINDAN bağımsız (jsonb okumada anahtar sırası değişir), dizi sırası korunur
+const derinEsit = (x, y) => isDeepStrictEqual(x, y)
+const ayniDeger = (x, y) => (bos(x) && bos(y)) || (!bos(x) && !bos(y) && (nesneMi(x) || nesneMi(y) ? derinEsit(x, y) : typeof x === 'string' || typeof y === 'string' ? String(x).trim() === String(y).trim() : degerEsit(x, y)))
 export const EGRI_EN_AZ_NOKTA = 8
 
 /**
