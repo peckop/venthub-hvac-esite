@@ -29,7 +29,7 @@ EMC ve alçak gerilim, makine emniyeti, yangın ve duman tahliyesi, F-gaz, yapı
 - Hukuki ticaret metinlerinin kendisi (KVKK, mesafeli satış, e-ticaret): bu kayda girmez; `legal-compliance-standard.md`'nin
   alanıdır ve o cetvelin sahibi MEVZUAT'tır (HRT-162, 24 Aralık 2026): tüketici kanunu, Mesafeli Sözleşmeler Yönetmeliği (cayma hakkı,
   süresi, bedel iadesi), e-ticaret ve ticari ileti izni, KVKK hükümleri; sitedeki yasal metinlerin ve ödeme adımı onaylarının denetimi.
-  Hüküm maddesiyle o cetvelde verilir. Yasal metni yazıp sayfaya koymak URUN'de; hukukçu teyidi ve dış yazışma Recep'te; KVKK veri
+  Hüküm maddesiyle o cetvelde verilir; kanıt dosyaları `docs/mevzuat/kanit/` altında TR-TUK-*, TR-KVKK-* adıyla tutulabilir. Yasal metni yazıp sayfaya koymak URUN'de; hukukçu teyidi ve dış yazışma Recep'te; KVKK veri
   işleme envanteri OPS'ta.
 - Fatura, vergi ve muhasebe mevzuatı (hesap planı, belge düzeni, KDV, kanunen kabul edilmeyen
   gider, e-fatura/e-defter): MUHASEBE departmanının alanıdır (`docs/roller/MUHASEBE.md`,

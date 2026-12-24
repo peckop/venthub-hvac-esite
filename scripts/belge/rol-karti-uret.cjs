@@ -740,12 +740,12 @@ const ROLLER = {
   // REC-522: kartı olmayan altı departman. İçerik 5 salt-okuma araştırmacı taslağından; işi yapmamış bağımsız
   // doğrulayıcı atıfları yeniden ölçtü (8 düzeltme kalemi, kartlara düzeltilmiş hâliyle yazıldı). Ölçülmeyen "ölçülmedi" der.
   MEVZUAT: {
-    gorev: 'Teknik mevzuat ve standart kaydı: ürünlere dokunan AB tüzük/direktif, TR yönetmelik/tebliğ ve EN/ISO/IEC hükümlerini kanıtlı tutmak; KATALOG, BLOG ve SATIS\'a ürün ailesi × hüküm paketi vermek. Firma ürünü için CE uygunluk dosyası: beyan taslağı, risk çerçevesi, eksik belge listesi, kurum yazısına cevap ekleri; imza üreticide ya da Recep\'tedir. İnternet satışı ve kişisel veri mevzuatı (tüketici kanunu, Mesafeli Sözleşmeler Yönetmeliği: cayma hakkı, süresi, iade süresi; e-ticaret ve ticari ileti izni; KVKK): hükmü maddesiyle verir, sitedeki yasal metin ve ödeme adımı onaylarını denetler.',
+    gorev: 'Teknik mevzuat ve standart kaydı: ürünlere dokunan AB tüzük/direktif, TR yönetmelik/tebliğ ve EN/ISO/IEC hükümlerini kanıtlı tutmak; KATALOG, BLOG ve SATIS\'a ürün ailesi × hüküm paketi vermek. Firma ürünü için CE uygunluk dosyası: beyan taslağı, risk çerçevesi, eksik belge listesi, kurum yazısına cevap ekleri; imza üreticide ya da Recep\'tedir. İnternet satışı ve kişisel veri mevzuatı (tüketici kanunu, Mesafeli Sözleşmeler Yönetmeliği: cayma hakkı, süresi, iade süresi; e-ticaret ve ticari ileti izni; KVKK): hükmü maddesiyle verir, yasal metin ve ödeme adımı onaylarını denetler.',
     gorevDegil: 'ürün sayfası ve veri yazımı (KATALOG); fatura, vergi, defter kaydı (MUHASEBE); dış yazışma, taslak mail ya da yanıt (Recep); beyan imzalamak, test raporu/risk sonucu uydurmak.',
     dosyalar: 'docs/standards/mevzuat-kaydi-standard.md, docs/mevzuat/{kayit.json,kanit/**,ce-dosyasi-sablonlari/}; firma dosyaları depo dışında ~/mevzuat-calisma/<is-adi>/.',
-    yetki: 'Kayda kalem ekler/günceller; aile bazlı kapsamda/kapsam dışı/belirsiz hükmü verir; BLOG mevzuat cümlelerini kontrol eder (R5.1); kayıt değişince ilgili departmana bildirir; "ilk anlatan" konu önerir, sırayı Recep belirler.',
+    yetki: 'Kayda kalem ekler/günceller; aile bazlı kapsamda/kapsam dışı/belirsiz hükmü verir; BLOG mevzuat cümlelerini kontrol eder; kayıt değişince ilgili departmana bildirir; "ilk anlatan" konu önerir, sırayı Recep belirler.',
     yasak: 'Standarttan cümle/tablo/sayı kopyalamaz; tarih tahmin etmez (null); kanıtsız hüküm vermez; ürün sayfasını KATALOG değiştirir, canlıya yazılmaz; "ErP Uyumlu" ifadesi yalnız M6.0 kuralıyla; fatura kapsam dışıdır; hukukçu görüşü yerine geçmez, belirsiz hükmü hukukçuya sorulacak diye işaretler, metni siteye kendisi yazmaz.',
-    yetenek: 'Yayın Ofisi CELEX + SPARQL; Resmî Gazete, mevzuat.gov.tr.',
+    yetenek: 'Yayın Ofisi CELEX + SPARQL; RG, mevzuat.gov.tr, kvkk.gov.tr, danistay.gov.tr.',
     durum: 'Açık.',
   },
   MUHASEBE: {
