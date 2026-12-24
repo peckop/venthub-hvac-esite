@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { aileModelleri, fotografliModeller, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
+import { aileModelSiralari, aileModelleri, fotografliModeller, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
 
 /** Tablo satırı: fiyat ailesinden `kdv_orani` ve iç kaynak kolonları da vardır; servis bunları sızdırmamalı. */
@@ -85,6 +85,38 @@ describe('aileModelleri', () => {
     const { istemci, istekler } = sahteVeritabani({ tablolar, hatalar: { katalog_model: { message: 'izin yok', code: '42501' } } })
     await expect(aileModelleri(istemci, 'a-lineo')).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_model', kod: '42501' })
     expect(istekler).toHaveLength(1)
+  })
+})
+
+describe('aileModelSiralari (URN-286, SR-45)', () => {
+  const sira = (id: string, sku: string, ekstra: SatirVerisi[string], ek: SatirVerisi = {}): SatirVerisi => model({ id, sku, ekstra, ...ek })
+  const tablolar = {
+    katalog_model: [
+      sira('m-1', 'VRT-1', { sira: 2 }),
+      sira('m-2', 'VRT-2', { sira: 1, baska: 'x' }),
+      sira('m-3', 'VRT-3', null),
+      sira('m-4', 'VRT-4', { sira: 0 }),
+      sira('m-5', 'VRT-5', { sira: 1.5 }),
+      sira('m-6', 'VRT-6', { sira: '3' }),
+      sira('m-7', 'VRT-7', [{ etiket: { tr: 'Not' }, deger: 'x' }]),
+      sira('m-taslak', 'VRT-8', { sira: 1 }, { durum: 'taslak' }),
+      sira('m-baska', 'ZZZ-1', { sira: 1 }, { aile_id: 'a-baska' }),
+    ],
+  }
+
+  it('yalnız ekstra->sira JSON yolu okunur (ekstra gövdesi gelmez); yalnız geçerli tam sayı (>=1), yayındaki ve o serinin modelleri haritaya girer', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar })
+    const harita = await aileModelSiralari(istemci, 'a-lineo')
+    expect([...harita.entries()].sort()).toEqual([
+      ['m-1', 2],
+      ['m-2', 1],
+    ])
+    expect(cagrilar[0]?.secim).toBe('id,model_sira:ekstra->sira')
+  })
+
+  it('hiç sırası olmayan ya da bilinmeyen seri: boş harita', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect((await aileModelSiralari(istemci, 'a-yok')).size).toBe(0)
   })
 })
 

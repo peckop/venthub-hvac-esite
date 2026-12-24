@@ -187,6 +187,12 @@ export const MODEL_OZET_KOLONLARI = [
   'teklif_modu',
 ] as const satisfies Kolonlar<'katalog_model'>
 
+/**
+ * Seri sayfasının model sırası (URN-286, SR-45): YALNIZ `ekstra->sira` JSON yolu (`ekstra` gövdesi özet sorgusuna alınmaz); anahtar `model_sira`.
+ * Değer 1'den başlayan tam sayıdır (Katalog yazar); okuyan `aileModelSiralari` geçersiz değeri sıra saymaz. `satisfies Kolonlar` yok: gömülü yol kolon adı değildir.
+ */
+export const MODEL_SIRA_KOLONLARI = ['id', 'model_sira:ekstra->sira'] as const
+
 /** Ürün sayfası: özetin üst kümesi. Eğri kaynakları (`*_kaynak`) iç kolondur ve yoktur. */
 export const MODEL_KOLONLARI = [
   ...MODEL_OZET_KOLONLARI,
