@@ -3,8 +3,13 @@
  * KTL-262 · OPS-881: 42 kataloğun katalog modu zemin görsellerini (470 sayfa, z<no>.jpg) R2'ye yükleme hazırlığı.
  * `katalog-modu-zemin-r2-yukle.mjs` (OPS-858, yalnız Lineo) düzeniyle aynı: varsayılan KURU KOŞU (hiçbir şey yazmaz), `--yaz` yalnız OPS koşar (Recep onayı).
  * OPS-ONAY-NO: 881
+ * OPS-ONAY-MANIFEST-SHA256: 21b93407d90b8a7c586c66cc2ef45416e690b3485f29a7b393b819a896d28c6f
  *
  * Güvenceler:
+ *  - Yazım kapısı OPS-879/880 ile aynı: `_ops-onay.mjs` (onayDurumu + betikIsNo) ve başlıktaki liste özeti denetlenir; yalnız liste özeti yetmez.
+ *  - Yarıda kesilmeye dayanıklı: plan ve geri alma listesi ilk yüklemeden ÖNCE `--cikti` dosyasına yazılır, her yüklenen anahtar eklenince yeniden yazılır;
+ *    yeniden koşu kalan yerden sürer (var olan atlanır) ve önceki koşunun yüklediği anahtarlar geri alma listesinde kalır.
+ *  - 4 eşzamanlı yükleme, her dosya için en çok 2 yeniden deneme; yüklenemeyen dosyalar çıktıda listelenir.
  *  - Liste `veri/katalog-modu-gorseller.tsv` (adres, katalog, sayfa, bayt, sha256); özeti satır sonundan bağımsız (CRLF/LF) hesaplanır, `--yaz` için `--beklenen-ozet` listeyle eşit olmalı.
  *  - Yerel dosya (`<kaynak>/<katalog>/z<sayfa>.jpg`) bayt ve sha256 olarak listeyle birebir eşit olmalı; tek uyuşmazlıkta HİÇ yüklenmez.
  *  - Var olan nesnenin üstüne YAZILMAZ (HEAD 200 → atlanır; Lineo'nun yayındaki sayfaları böyle atlanır). Yalnız eksik olan yüklenir.
@@ -15,10 +20,14 @@
  *   node scripts/icerik-hatti/katalog-modu-gorsel-r2-yukle.mjs --kaynak <.../assets/ornek/katalog> --cikti <plan.json> [--yaz --beklenen-ozet <sha256>]
  */
 import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
+import { betikIsNo, onayDurumu } from '../db/product-data/_ops-onay.mjs'
+
+const execFileAsync = promisify(execFile)
 
 export const KOVA = 'venthub-gorsel'
 export const TABAN = 'https://medya.venthub.com.tr/'
@@ -66,12 +75,49 @@ export function planKur(satirlar, kaynakDizin, var_mi = existsSync, oku = (y) =>
   return { plan, sorun }
 }
 
-/** Yazım onayı: --yaz için --beklenen-ozet listenin özetine eşit olmalı. */
+/** Yazım onayı (liste özeti): --yaz için --beklenen-ozet listenin özetine eşit olmalı. */
 export function yazimOnayi(yaz, beklenen, ozet) {
   if (!yaz) return null
   if (!beklenen) return '--yaz için --beklenen-ozet zorunlu'
   if (beklenen !== ozet) return `liste özeti beklenenle eşleşmiyor (liste ${ozet}, beklenen ${beklenen})`
   return null
+}
+
+const baslikDegeri = (ad, yol) => new RegExp(`^[ \\t]*\\*[ \\t]*${ad}:[ \\t]*([0-9a-f]{64})[ \\t]*\\r?$`, 'm').exec(readFileSync(yol, 'utf8'))?.[1]
+
+/** Yazım izni (OPS-879/880 ile aynı kapı): OPS onayı (_ops-onay) ve başlıktaki liste özeti. Yoksa fırlatır. */
+export function yazimIzni(yaz, ozet, env = process.env, betikYolu = fileURLToPath(import.meta.url)) {
+  if (!yaz) return
+  const d = onayDurumu(['--apply'], env, undefined, { isNo: betikIsNo(betikYolu) })
+  if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): yükleme yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
+  if (d.yol === 'anahtar') return
+  if (baslikDegeri('OPS-ONAY-MANIFEST-SHA256', betikYolu) !== ozet) throw new Error('YAZIM ONAYI YOK (başlıktaki OPS-ONAY-MANIFEST-SHA256 liste özetiyle eşleşmiyor)')
+}
+
+/** Önceki koşunun çıktı dosyası aynı listeye aitse yüklediği anahtarları döndürür (geri alma listesi kaybolmasın). */
+export function oncekiYuklenen(metin, ozet) {
+  if (!metin) return []
+  let j
+  try { j = JSON.parse(metin) } catch { throw new Error('önceki çıktı dosyası okunamıyor (elle bakın; üzerine yazılmadı)') }
+  if (j.listeOzeti !== ozet) throw new Error('çıktı dosyası başka bir listeye ait (farklı --cikti verin; üzerine yazılmadı)')
+  return Array.isArray(j.yuklenen) ? j.yuklenen.map((x) => x.anahtar) : []
+}
+
+/** Sınırlı eşzamanlılıkla işle; her öğe için en çok `deneme` yeniden deneme. Hata veren öğeler döner, diğerleri sürer. */
+export async function sinirliYukle(oge, eszamanli, yenidenDeneme, is, beklemeMs = 1500) {
+  const hatalar = []
+  let i = 0
+  await Promise.all(Array.from({ length: Math.min(eszamanli, oge.length) }, async () => {
+    while (i < oge.length) {
+      const o = oge[i++]
+      let son
+      for (let d = 0; d <= yenidenDeneme; d++) {
+        try { await is(o); son = null; break } catch (e) { son = e; if (d < yenidenDeneme && beklemeMs) await new Promise((r) => setTimeout(r, beklemeMs)) }
+      }
+      if (son) hatalar.push({ oge: o, hata: son.message })
+    }
+  }))
+  return hatalar
 }
 
 /** HEAD: 200 var, 404 yok, başka durum hata. */
@@ -112,32 +158,48 @@ async function main() {
   const satirlar = listeOku(metin)
   const { plan, sorun } = planKur(satirlar, kaynak)
   if (sorun.length) throw new Error(`HİÇ YÜKLENMEDİ — yerel dosya listeyle uyuşmuyor:\n  ${sorun.join('\n  ')}`)
+  yazimIzni(yaz, ozet)
   const var_ = await sinirliHaritala(plan, 8, (p) => nesneVarMi(p.adres))
   const yuklenecek = plan.filter((_, i) => !var_[i])
   const zatenVar = plan.filter((_, i) => var_[i])
-  if (yaz) {
-    for (const p of yuklenecek) execFileSync('npx', ['--yes', 'wrangler@4', 'r2', 'object', 'put', `${KOVA}/${p.anahtar}`, '--file', `"${p.yerel}"`, '--remote', '--content-type', 'image/jpeg'], { stdio: 'inherit', shell: true })
-  }
+  // Önceki koşunun yüklediği anahtarlar geri alma listesinden düşmez (yeniden koşuda HEAD 200 → "zaten var" görünürler).
+  const onceki = oncekiYuklenen(existsSync(cikti) ? readFileSync(cikti, 'utf8') : null, ozet)
+  const planMap = new Map(plan.map((p) => [p.anahtar, p]))
+  const yuklenen = onceki.filter((k) => planMap.has(k)).map((k) => ({ anahtar: k, bayt: planMap.get(k).bayt, sha256: planMap.get(k).sha256 }))
+  const hatalar = []
   const dogrulanan = []
   const farkliVarOlan = []
+  const kaydet = () => writeFileSync(cikti, JSON.stringify({
+    onayNo: 881, kova: KOVA, yazildi: yaz, listeOzeti: ozet, adres: plan.length,
+    yuklenecek: yuklenecek.map((p) => p.anahtar),
+    yuklenen,
+    varOlduguIcinAtlanan: zatenVar.map((p) => p.anahtar).filter((k) => !yuklenen.some((y) => y.anahtar === k)),
+    hatalar: hatalar.map((h) => ({ anahtar: h.oge.anahtar, hata: h.hata })),
+    adresleDogrulanan: dogrulanan, listedenFarkliOlanVarOlan: farkliVarOlan,
+    geriAlma: yuklenen.map((y) => `wrangler r2 object delete ${KOVA}/${y.anahtar} --remote`),
+  }, null, 1))
+  kaydet() // plan ve geri alma listesi İLK yüklemeden önce yazılır; her yüklenen anahtar eklenince yeniden yazılır
   if (yaz) {
-    const yuklenenAnahtar = new Set(yuklenecek.map((p) => p.anahtar))
+    const kalan = yuklenecek.filter((p) => !yuklenen.some((y) => y.anahtar === p.anahtar))
+    const h = await sinirliYukle(kalan, 4, 2, async (p) => {
+      await execFileAsync('npx', ['--yes', 'wrangler@4', 'r2', 'object', 'put', `${KOVA}/${p.anahtar}`, '--file', `"${p.yerel}"`, '--remote', '--content-type', 'image/jpeg'], { shell: true })
+      yuklenen.push({ anahtar: p.anahtar, bayt: p.bayt, sha256: p.sha256 })
+      kaydet()
+    })
+    hatalar.push(...h)
+    kaydet()
+    if (hatalar.length) throw new Error(`${hatalar.length} dosya yüklenemedi (çıktı dosyasında); aynı komutla yeniden koşun, kalan yerden sürer. İlk hata: ${hatalar[0].oge.anahtar}: ${hatalar[0].hata}`)
+    const yuklenenAnahtar = new Set(yuklenen.map((y) => y.anahtar))
     const s = await sinirliHaritala(plan, 6, async (p) => ({ p, s: await adrestenSha(p.adres) }))
     for (const { p, s: gelen } of s) {
       if (gelen === p.sha256) { dogrulanan.push(p.anahtar); continue }
-      if (yuklenenAnahtar.has(p.anahtar)) throw new Error(`YÜKLENDİ ama doğrulama başarısız: ${p.adres} sha256 ${gelen}, beklenen ${p.sha256}`)
+      if (yuklenenAnahtar.has(p.anahtar)) { kaydet(); throw new Error(`YÜKLENDİ ama doğrulama başarısız: ${p.adres} sha256 ${gelen}, beklenen ${p.sha256}`) }
       farkliVarOlan.push(p.anahtar)
     }
+    kaydet()
   }
   const toplamBayt = yuklenecek.reduce((t, p) => t + p.bayt, 0)
-  writeFileSync(cikti, JSON.stringify({
-    onayNo: 881, kova: KOVA, yazildi: yaz, listeOzeti: ozet, adres: plan.length,
-    yuklenecekVeyaYuklenen: yuklenecek.map((p) => ({ anahtar: p.anahtar, bayt: p.bayt, sha256: p.sha256 })),
-    varOlduguIcinAtlanan: zatenVar.map((p) => p.anahtar),
-    adresleDogrulanan: dogrulanan, listedenFarkliOlanVarOlan: farkliVarOlan,
-    geriAlma: yuklenecek.map((p) => `wrangler r2 object delete ${KOVA}/${p.anahtar} --remote`),
-  }, null, 1))
-  console.log(`${yaz ? 'YAZILDI' : 'KURU KOŞU'}: liste özeti ${ozet} · ${plan.length} adres, yüklenecek ${yuklenecek.length} (${(toplamBayt / 1048576).toFixed(1)} MB), zaten var ${zatenVar.length}${yaz ? `, adresle sha256 doğrulanan ${dogrulanan.length}, listeden farklı var olan ${farkliVarOlan.length}` : ''}`)
+  console.log(`${yaz ? 'YAZILDI' : 'KURU KOŞU'}: liste özeti ${ozet} · ${plan.length} adres, yüklenecek ${yuklenecek.length} (${(toplamBayt / 1048576).toFixed(1)} MB), zaten var ${zatenVar.length}${yaz ? `, bu ve önceki koşularda yüklenen ${yuklenen.length}, adresle sha256 doğrulanan ${dogrulanan.length}, listeden farklı var olan ${farkliVarOlan.length}` : ''}`)
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch((e) => { console.error(e.message); process.exit(1) })

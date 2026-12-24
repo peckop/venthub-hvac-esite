@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { LISTE_YOLU, listeOku, listeOzeti, planKur, yazimOnayi } from '../katalog-modu-gorsel-r2-yukle.mjs'
+import { LISTE_YOLU, listeOku, listeOzeti, oncekiYuklenen, planKur, sinirliYukle, yazimIzni, yazimOnayi } from '../katalog-modu-gorsel-r2-yukle.mjs'
 
 const metin = readFileSync(LISTE_YOLU, 'utf8')
 const satirlar = listeOku(metin)
@@ -52,6 +52,36 @@ describe('yükleme planı', () => {
   })
 })
 
+describe('yarıda kesilme ve eşzamanlı yükleme', () => {
+  it('önceki çıktı aynı listeye aitse yüklenenleri döndürür; başka listeye ya da bozuksa üzerine yazmayı reddeder', () => {
+    const o = listeOzeti(metin)
+    expect(oncekiYuklenen(null, o)).toEqual([])
+    expect(oncekiYuklenen(JSON.stringify({ listeOzeti: o, yuklenen: [{ anahtar: 'katalog/a/z1.jpg' }, { anahtar: 'katalog/a/z2.jpg' }] }), o)).toEqual(['katalog/a/z1.jpg', 'katalog/a/z2.jpg'])
+    expect(oncekiYuklenen(JSON.stringify({ listeOzeti: o }), o)).toEqual([])
+    expect(() => oncekiYuklenen(JSON.stringify({ listeOzeti: 'baska', yuklenen: [] }), o)).toThrow(/başka bir listeye/)
+    expect(() => oncekiYuklenen('{bozuk', o)).toThrow(/okunamıyor/)
+  })
+  it('en çok 4 eşzamanlı; hata veren dosya en çok 2 kez yeniden denenir, diğerleri sürer, hata listelenir', async () => {
+    let anlik = 0, enCok = 0
+    const deneme = new Map<number, number>()
+    const hatalar = await sinirliYukle(Array.from({ length: 12 }, (_, i) => i), 4, 2, async (i: number) => {
+      anlik++; enCok = Math.max(enCok, anlik)
+      await new Promise((r) => setTimeout(r, 3))
+      deneme.set(i, (deneme.get(i) ?? 0) + 1)
+      anlik--
+      if (i === 5) throw new Error('sürekli düşer')
+      if (i === 7 && deneme.get(i) === 1) throw new Error('bir kez düşer')
+    }, 0)
+    expect(enCok).toBeLessThanOrEqual(4)
+    expect(deneme.get(5)).toBe(3)
+    expect(deneme.get(7)).toBe(2)
+    expect(hatalar).toHaveLength(1)
+    expect(hatalar[0].oge).toBe(5)
+    expect(hatalar[0].hata).toBe('sürekli düşer')
+    expect(deneme.size).toBe(12)
+  })
+})
+
 describe('yazım onayı ve başlık', () => {
   it('--yaz özetsiz ya da yanlış özetle reddedilir; kuru koşu onay istemez', () => {
     const o = listeOzeti(metin)
@@ -59,6 +89,14 @@ describe('yazım onayı ve başlık', () => {
     expect(yazimOnayi(true, null, o)).toMatch(/zorunlu/)
     expect(yazimOnayi(true, 'a'.repeat(64), o)).toMatch(/eşleşmiyor/)
     expect(yazimOnayi(true, o, o)).toBeNull()
+  })
+  it('yazım izni: bayraksız koşuda denetim yok; yazımda OPS onayı ve başlıktaki liste özeti aranır (ops879/880 ile aynı kapı)', () => {
+    expect(() => yazimIzni(false, 'x'.repeat(64))).not.toThrow()
+    expect(() => yazimIzni(true, 'a'.repeat(64), {} as NodeJS.ProcessEnv)).toThrow(/YAZIM ONAYI YOK/)
+  })
+  it('betik başlığında onay numarası 881 ve liste özeti (manifest) yazılı, listenin özetiyle aynı', () => {
+    const b = readFileSync(join(__dirname, '..', 'katalog-modu-gorsel-r2-yukle.mjs'), 'utf8')
+    expect(b).toContain(`OPS-ONAY-MANIFEST-SHA256: ${listeOzeti(metin)}`)
   })
   it('betik başlığında onay numarası 881 yazılı', () => {
     expect(/OPS-ONAY-NO: 881\b/.test(readFileSync(join(__dirname, '..', 'katalog-modu-gorsel-r2-yukle.mjs'), 'utf8'))).toBe(true)
