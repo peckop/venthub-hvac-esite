@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * KTL-296 · Kademe tablosu paketi (TEK paket, onay 899): (1) var olan kademe satırlarının BOŞ guc_w, akim_a, devir_dk, debi_m3h, basinc_pa hücreleri; (2) kademe satırı olmayan ya da
- * yalnız eğri satırı (kademe_no 1) olan modellere YENİ ölçü satırları (kademe_no 2'den; 1 eğriye ayrılır, KTL-217 kalıbı); (3) eğri satırının BOŞ etiketi "Fan eğrisi / Fan curve".
+ * KTL-296 · Kademe tablosu paketi (TEK paket, onay 899), YALNIZ prototipte HIZ ADI olan modeller (prototip kuralı: tablo sütunları hız adlarından gelir): (1) var olan ölçü satırlarının
+ * BOŞ guc_w, akim_a, devir_dk, debi_m3h, basinc_pa hücreleri; (2) kademe satırı olmayan adlı modellere yeni satırlar (hız i = kademe i, etiket = prototip hız adı); (3) eğri satırı sayısı hız
+ * sayısına eşit yalnız-eğri modelde kademe i satırına ad + değer (ayrı satır açılmaz) ve sayısı eşit ölçü satırında boş etiket. Adsız modele hiçbir şey yazılmaz.
  * Dolu değer ezilmez, satır silinmez, ses_lp_dba ve ses nesneleri pakette yok. Kaynak dosya özeti kapısı (§6.9). Onaylı düzeltme kapısı manifest üretiminde koşar.
  * Tek yazım yolu `katalog_yukle` RPC'si (karar 413; p_tablo katalog_model_kademe, anahtar model_id + kademe_no). Varsayılan KURU KOŞU; yazım ve geri alma bayrakları yalnız
  * OPS penceresinde, Recep "yaz" dedikten sonra, `--beklenen-ozet <sha256>` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz).
@@ -10,7 +11,7 @@
  * Geri alma: hücre ve eğri etiketi yazılan değerdeyse boşalır; eklenen satır `durum = arsiv` olur (fiziksel silme DB tarafından engelli; okuyucu yalnız yayındakini görür); sonradan değişene dokunulmaz.
  * Veri: `ktl296-kademe-bos-manifest.json`; kurallar: `ktl296-kademe-bos-kurallar.mjs`; üretici: `ktl296-kademe-bos-manifest-uret.mjs`. UnoPIM'e yazım yok.
  * OPS-ONAY-NO: 899
- * OPS-ONAY-MANIFEST-SHA256: b90d95ff9aac933cbd7d1dc193f275ce302176a9d92e74155062a8fa684a3dd0
+ * OPS-ONAY-MANIFEST-SHA256: 22ee10431d5a14530730eaa2087f60c382e4f30a6af3efb11c71ea3e6d68f760
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl296-kademe-bos-yaz.mjs --cikti <dizin> [yazım bayrağı | geri alma bayrağı <yedek.json>] [--beklenen-ozet <sha256>] [--bekle-ms <ms>]
@@ -21,7 +22,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { betikIsNo, onayDurumu } from './_ops-onay.mjs'
 import { kaynakDosyaKapisi } from './_kaynak-ozeti.mjs'
-import { ALANLAR, TABLO, anahtarOf, dilimDenetle, dilimle, egriEtiketGeriAl, egriEtiketKarari, hucreGeriAl, hucreKarari, manifestIhlalleri, satirGeriAl, satirKarari, sonDenetim } from './ktl296-kademe-bos-kurallar.mjs'
+import { ALANLAR, TABLO, anahtarOf, dilimDenetle, dilimle, doldurGeriAl, doldurKarari, hucreGeriAl, hucreKarari, manifestIhlalleri, satirGeriAl, satirKarari, sonDenetim } from './ktl296-kademe-bos-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const BETIK = fileURLToPath(import.meta.url)
@@ -64,7 +65,7 @@ export function yazimOnayi(a, env = process.env, manifestYolu = MANIFEST_YOLU) {
     const ihlal = [
       ...(y.hucreler ?? []).filter((x) => !m.hucreler?.some((s) => s.sku === x.sku && s.kademe_no === x.kademe_no && s.alan === x.alan)).map((x) => `${x.sku}.k${x.kademe_no}.${x.alan}`),
       ...(y.satirlar ?? []).filter((x) => !m.satirlar?.some((s) => s.sku === x.sku && s.kademe_no === x.kademe_no)).map((x) => `${x.sku}.satir.k${x.kademe_no}`),
-      ...(y.egri_etiketleri ?? []).filter((x) => !m.egri_etiketleri?.some((s) => s.sku === x.sku)).map((x) => `${x.sku}.egri-etiket`),
+      ...(y.doldur ?? []).filter((x) => !m.doldur?.some((s) => s.sku === x.sku && s.kademe_no === x.kademe_no)).map((x) => `${x.sku}.doldur.k${x.kademe_no}`),
     ]
     if (ihlal.length) throw new Error(`YAZIM ONAYI YOK (yedek manifestle uyuşmuyor: ${ihlal.slice(0, 10).join(', ')})`)
   }
@@ -130,7 +131,7 @@ export async function calis(a, manifest) {
   mkdirSync(a.cikti, { recursive: true })
   const hucreler = manifest.hucreler
   const satirlarM = manifest.satirlar ?? []
-  const etiketlerM = manifest.egri_etiketleri ?? []
+  const doldurM = manifest.doldur ?? []
   const modeller = await modelleriOku()
   const once = await kademeleriOku()
   const modelBazli = new Map()
@@ -176,11 +177,12 @@ export async function calis(a, manifest) {
       if (s && satirGeriAl(satir, s).durum === 'geri') ekle(x.sku, { kademe_no: x.kademe_no, alanlar: { durum: 'arsiv' } })
       else atlanan.push({ tur: 'satir', sku: x.sku, kademe_no: x.kademe_no })
     }
-    for (const x of y.egri_etiketleri ?? []) {
-      const s = etiketlerM.find((h) => h.sku === x.sku)
-      const satir = once.get(`${kimlik(x.sku)}|1`)
-      if (s && egriEtiketGeriAl(satir, s).durum === 'geri') ekle(x.sku, { kademe_no: 1, alanlar: { etiket_tr: null, etiket_en: null } })
-      else atlanan.push({ tur: 'egri-etiket', sku: x.sku })
+    for (const x of y.doldur ?? []) {
+      const s = doldurM.find((h) => h.sku === x.sku && h.kademe_no === x.kademe_no)
+      const satir = once.get(`${kimlik(x.sku)}|${x.kademe_no}`)
+      const geriAlinacak = s ? doldurGeriAl(satir, s).filter((a) => (x.yazilan ?? Object.keys(s.alanlar)).includes(a)) : []
+      if (geriAlinacak.length) ekle(x.sku, { kademe_no: x.kademe_no, alanlar: Object.fromEntries(geriAlinacak.map((a) => [a, null])) })
+      else atlanan.push({ tur: 'doldur', sku: x.sku, kademe_no: x.kademe_no })
     }
     const birimler = [...birim].map(([sku, parcalar]) => ({ sku, satirlar: birimKur(kimlik(sku), parcalar) }))
     const toplam = birimler.reduce((t, b) => t + b.satirlar.length, 0)
@@ -202,7 +204,7 @@ export async function calis(a, manifest) {
   const ekleParca = (sku, parca) => { (birim.get(sku) ?? birim.set(sku, []).get(sku)).push(parca) }
   const hedefHucreler = new Set()
   const eklenenAnahtarlar = new Set()
-  const yedek = { hucreler: [], satirlar: [], egri_etiketleri: [] }
+  const yedek = { hucreler: [], satirlar: [], doldur: [] }
   for (const h of hucreler) {
     const m = modeller.get(h.sku)
     if (!m) { rapor.push({ tur: 'hucre', sku: h.sku, kademe_no: h.kademe_no, alan: h.alan, durum: 'canlida-yok' }); continue }
@@ -229,17 +231,16 @@ export async function calis(a, manifest) {
       yedek.satirlar.push({ sku: s.sku, kademe_no: s.kademe_no })
     }
   }
-  for (const e of etiketlerM) {
-    const m = modeller.get(e.sku)
-    if (!m) { rapor.push({ tur: 'egri-etiket', sku: e.sku, durum: 'canlida-yok' }); continue }
-    if (m.durum !== 'yayinda') { rapor.push({ tur: 'egri-etiket', sku: e.sku, durum: 'yayinda-degil' }); continue }
-    const kr = egriEtiketKarari(once.get(`${m.id}|1`), e)
-    rapor.push({ tur: 'egri-etiket', sku: e.sku, durum: kr.durum, onceki: kr.onceki })
+  for (const d of doldurM) {
+    const m = modeller.get(d.sku)
+    if (!m) { rapor.push({ tur: 'doldur', sku: d.sku, kademe_no: d.kademe_no, durum: 'canlida-yok' }); continue }
+    if (m.durum !== 'yayinda') { rapor.push({ tur: 'doldur', sku: d.sku, kademe_no: d.kademe_no, durum: 'yayinda-degil' }); continue }
+    const kr = doldurKarari(once.get(`${m.id}|${d.kademe_no}`), d)
+    rapor.push({ tur: 'doldur', sku: d.sku, kademe_no: d.kademe_no, durum: kr.durum, alan: kr.alan, onceki: kr.onceki })
     if (kr.durum === 'yazilacak') {
-      ekleParca(e.sku, { kademe_no: 1, alanlar: { etiket_tr: e.etiket_tr, etiket_en: e.etiket_en } })
-      hedefHucreler.add(`${m.id}|1|etiket_tr`)
-      hedefHucreler.add(`${m.id}|1|etiket_en`)
-      yedek.egri_etiketleri.push({ sku: e.sku, kademe_no: 1, onceki: null })
+      ekleParca(d.sku, { kademe_no: d.kademe_no, alanlar: Object.fromEntries(kr.yazilacak.map((a) => [a, d.alanlar[a]])) })
+      for (const a of kr.yazilacak) hedefHucreler.add(`${m.id}|${d.kademe_no}|${a}`)
+      yedek.doldur.push({ sku: d.sku, kademe_no: d.kademe_no, yazilan: kr.yazilacak, onceki: null })
     }
   }
   const birimler = [...birim].sort(([x], [y]) => (x < y ? -1 : 1)).map(([sku, parcalar]) => {

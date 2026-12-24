@@ -1,23 +1,18 @@
 /**
- * KTL-296 (onay 899) · Kademe tablosu paketi (TEK paket): SAF kurallar (ağ ve dosya yok; testli). Üç iş, hepsi yalnız EKLEME ya da BOŞ hücre doldurma:
- *   (1) hücreler: `katalog_model_kademe` satırı var olan ve prototip kademe sayısıyla eşleşen modellerde yalnız BOŞ guc_w, akim_a, devir_dk, debi_m3h, basinc_pa;
- *   (2) satirlar: kademe satırı HİÇ olmayan ya da yalnız eğri satırı (kademe_no 1) olan modellere yeni ölçü satırları; kademe_no 1 eğri için AYRILIR (KTL-217 kalıbı), ölçü satırları 2'den başlar;
- *   (3) egri_etiketleri: yalnız eğri satırının BOŞ etiketi "Fan eğrisi / Fan curve" olur (ölçü satırlarının "1. hız"ıyla çakışmasın).
- * Kaynak: Design İçerik veri dosyası `veri/icerik/<seri>.json` `D[kod]` dizileri (W, A, n, q, p; dizin sırası = kademe sırası). Eğriden değer türetilmez.
- * YAZILMAYAN: ses_lp_dba (ölçüm mesafesi yok: KTL-227 kuralı "mesafesiz ses yazılmaz"), dolu hücre (ezilmez), satırı olmayan model, satır sayısı farklı model.
- * Hücre kararı: canlı BOŞ → 'yazilacak'; canlı = hedef → 'zaten-yeni'; canlı başka bir değerle dolu → 'dolu-farkli' (HİÇBİRİ yazılmaz, yazım durur).
- * Geri alma: yazılan değer yerindeyse hücre tekrar boşalır (önceden boştu); sonradan değişene dokunulmaz.
+ * KTL-296 (onay 899) · Kademe tablosu paketi (TEK paket): SAF kurallar (ağ ve dosya yok; testli). Yalnız EKLEME ya da BOŞ alan doldurma; kapsam: prototipte HIZ ADI olan modeller.
+ * Prototip kuralı (Urun.dc.html kadAd/kolK/dolu): tablo sütunları hız ADLARINDAN gelir (önce `ses[kod].kademe`, yoksa `D[kod].kademeAd`); ad yoksa sütun boş kalır ve tablo çizilmez.
+ *   (1) hucreler: kademe satırı var olan, kademe sayısı prototiple eşit ve prototipte adı olan modelde yalnız BOŞ guc_w, akim_a, devir_dk, debi_m3h, basinc_pa hücreleri;
+ *   (2) satirlar: kademe satırı HİÇ olmayan adlı modele yeni satırlar (kademe_no i = prototip hız i; etiket = prototip hız adı);
+ *   (3) doldur: var olan satırın BOŞ alanları (etiket ve ölçü): eğri satırı sayısı hız sayısına eşit olan yalnız-eğri modelde kademe i satırı ↔ hız i (ayrı satır açılmaz); kademe sayısı eşit
+ *       ölçü satırlarında boş etiket.
+ * Adsız modele satır, değer ya da etiket yazılmaz. Eğriden değer türetilmez. Geri alma: yazılan değer yerindeyse boşalır; eklenen satır arşive çekilir.
  */
 import { degerEsit, rpcDenetle } from './ktl238-kurallar.mjs'
 
 export { degerEsit, rpcDenetle }
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 export const TABLO = 'katalog_model_kademe'
-export const EGRI_ETIKET = { tr: 'Fan eğrisi', en: 'Fan curve' }
-/** Ölçü satırı etiketi: sıra numarası prototip dizisindeki konumdur (1'den); kademe_no ise sıra + 1 (kademe_no 1 eğri satırına ayrılır). */
-export const hizEtiketi = (sira) => ({ tr: `${sira}. hız`, en: `Speed ${sira}` })
-export const ILK_OLCU_KADEME_NO = 2
-/** Yazılabilen kolonlar ve sınırları (sayı, kademe değeri). */
+/** Yazılabilen ölçü kolonları ve sınırları (sayı, kademe değeri). */
 export const ALANLAR = {
   guc_w: { min: 1, max: 500000 },
   akim_a: { min: 0.001, max: 2000 },
@@ -25,28 +20,36 @@ export const ALANLAR = {
   debi_m3h: { min: 1, max: 500000 },
   basinc_pa: { min: 0, max: 20000 },
 }
+const SAYISAL = Object.keys(ALANLAR)
+const ETIKETLER = ['etiket_tr', 'etiket_en']
 const bos = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
+const ayniDeger = (x, y) => (bos(x) && bos(y)) || (!bos(x) && !bos(y) && (typeof x === 'string' || typeof y === 'string' ? String(x).trim() === String(y).trim() : degerEsit(x, y)))
 
 export function degerIhlali(alan, deger) {
+  if (ETIKETLER.includes(alan)) return typeof deger === 'string' && deger.trim() !== '' && deger.length <= 80 ? null : `etiket boş ya da 80 karakterden uzun (${JSON.stringify(deger)})`
   const k = ALANLAR[alan]
   if (!k) return 'bu pakette yazılabilen kolon değil'
   if (typeof deger !== 'number' || !Number.isFinite(deger)) return `sayı olmalı (${JSON.stringify(deger)})`
   return deger < k.min || deger > k.max ? `${deger} izinli aralık [${k.min}, ${k.max}] dışında` : null
 }
 
-/** Beklenen sayımlar manifestle birlikte sabitlenir: `m.beklenen = { alanlar: {kolon: adet}, model: n }`. */
+const SKU = /^[A-Z]{3}-[A-Za-z0-9-]+$/
+
+/** Beklenen sayımlar manifestle birlikte sabitlenir (`m.beklenen`). */
 export function manifestIhlalleri(m) {
   const h = []
   if (m?.kiraci !== ONAYLI_KIRACI) h.push(`kiracı ${m?.kiraci} onaylı kiracı değil`)
-  if (!m?.beklenen?.alanlar || !Number.isInteger(m?.beklenen?.model)) h.push('manifestte beklenen sayım yok')
+  const bk = m?.beklenen
+  if (!bk?.alanlar || !Number.isInteger(bk?.model)) h.push('manifestte beklenen sayım yok')
+  /* (1) hücreler */
   const gorulen = new Set()
   const sayim = {}
   const modeller = new Set()
   for (const s of m?.hucreler ?? []) {
     const ad = `${s?.sku}.k${s?.kademe_no}.${s?.alan}`
-    const ih = degerIhlali(s?.alan, s?.deger)
+    const ih = SAYISAL.includes(s?.alan) ? degerIhlali(s?.alan, s?.deger) : 'hücre yalnız ölçü kolonu olabilir'
     if (ih) h.push(`${ad}: ${ih}`)
-    if (!/^[A-Z]{3}-[A-Za-z0-9-]+$/.test(String(s?.sku))) h.push(`${ad}: sku biçimi`)
+    if (!SKU.test(String(s?.sku))) h.push(`${ad}: sku biçimi`)
     if (!Number.isInteger(s?.kademe_no) || s.kademe_no < 1) h.push(`${ad}: kademe_no geçersiz`)
     if (bos(s?.kaynak) || String(s.kaynak).length < 10) h.push(`${ad}: kaynak yazılmamış`)
     if (bos(s?.alinti)) h.push(`${ad}: alıntı (prototip ham değeri) yok`)
@@ -55,50 +58,67 @@ export function manifestIhlalleri(m) {
     sayim[s?.alan] = (sayim[s?.alan] ?? 0) + 1
     modeller.add(s?.sku)
   }
-  for (const [alan, n] of Object.entries(m?.beklenen?.alanlar ?? {})) if ((sayim[alan] ?? 0) !== n) h.push(`${alan}: ${sayim[alan] ?? 0} değer, onaylı sayım ${n}`)
-  for (const alan of Object.keys(sayim)) if (!(alan in (m?.beklenen?.alanlar ?? {}))) h.push(`${alan}: onaylı sayımda yok`)
-  if (modeller.size !== m?.beklenen?.model) h.push(`model sayısı ${modeller.size}, onaylı ${m?.beklenen?.model}`)
-  /* (2) yeni ölçü satırları */
+  for (const [alan, n] of Object.entries(bk?.alanlar ?? {})) if ((sayim[alan] ?? 0) !== n) h.push(`${alan}: ${sayim[alan] ?? 0} değer, onaylı sayım ${n}`)
+  for (const alan of Object.keys(sayim)) if (!(alan in (bk?.alanlar ?? {}))) h.push(`${alan}: onaylı sayımda yok`)
+  if (modeller.size !== bk?.model) h.push(`model sayısı ${modeller.size}, onaylı ${bk?.model}`)
+
+  /* (2) yeni satırlar: adlı, satırsız modelin hız i = kademe_no i */
   const satirAnahtar = new Set()
-  const satirModel = new Set()
+  const modelKademeleri = new Map()
   const satirSayim = {}
   for (const s of m?.satirlar ?? []) {
     const ad = `${s?.sku}.satir.k${s?.kademe_no}`
-    if (!/^[A-Z]{3}-[A-Za-z0-9-]+$/.test(String(s?.sku))) h.push(`${ad}: sku biçimi`)
-    if (!Number.isInteger(s?.kademe_no) || s.kademe_no < ILK_OLCU_KADEME_NO) h.push(`${ad}: kademe_no ${ILK_OLCU_KADEME_NO}'den küçük (1 eğri satırına ayrılır)`)
+    if (!SKU.test(String(s?.sku))) h.push(`${ad}: sku biçimi`)
+    if (!Number.isInteger(s?.kademe_no) || s.kademe_no < 1) h.push(`${ad}: kademe_no geçersiz`)
     if (satirAnahtar.has(ad)) h.push(`${ad}: iki kez`)
     satirAnahtar.add(ad)
-    satirModel.add(s?.sku)
-    const beklenenEtiket = Number.isInteger(s?.kademe_no) ? hizEtiketi(s.kademe_no - 1) : null
-    if (!beklenenEtiket || s?.etiket_tr !== beklenenEtiket.tr || s?.etiket_en !== beklenenEtiket.en) h.push(`${ad}: etiket sıra numarasıyla uyuşmuyor`)
+    ;(modelKademeleri.get(s?.sku) ?? modelKademeleri.set(s?.sku, []).get(s?.sku)).push(s?.kademe_no)
+    const trIh = degerIhlali('etiket_tr', s?.etiket_tr)
+    if (trIh) h.push(`${ad}.etiket_tr: ${trIh}`)
+    if (s?.etiket_en !== undefined) { const enIh = degerIhlali('etiket_en', s.etiket_en); if (enIh) h.push(`${ad}.etiket_en: ${enIh}`) }
     if (s?.kaynak?.tur !== 'prototip' || bos(s?.kaynak?.ref) || String(s.kaynak.ref).length < 10) h.push(`${ad}: kaynak {tur:'prototip', ref} yazılmamış`)
     let dolu = 0
     for (const a of Object.keys(s ?? {})) {
       if (['sku', 'kademe_no', 'etiket_tr', 'etiket_en', 'kaynak'].includes(a)) continue
-      const ih = degerIhlali(a, s[a])
+      const ih = SAYISAL.includes(a) ? degerIhlali(a, s[a]) : 'yeni satırda yalnız ölçü kolonu olabilir'
       if (ih) h.push(`${ad}.${a}: ${ih}`)
       else dolu++
       satirSayim[a] = (satirSayim[a] ?? 0) + 1
     }
     if (!dolu) h.push(`${ad}: hiç ölçü değeri yok (boş satır yazılmaz)`)
   }
-  const bk = m?.beklenen ?? {}
-  if ((m?.satirlar ?? []).length !== (bk.satir ?? 0)) h.push(`yeni satır sayısı ${(m?.satirlar ?? []).length}, onaylı ${bk.satir ?? 0}`)
-  if (satirModel.size !== (bk.satir_model ?? 0)) h.push(`yeni satırlı model sayısı ${satirModel.size}, onaylı ${bk.satir_model ?? 0}`)
-  for (const [alan, n] of Object.entries(bk.satir_alanlari ?? {})) if ((satirSayim[alan] ?? 0) !== n) h.push(`yeni satır ${alan}: ${satirSayim[alan] ?? 0} değer, onaylı sayım ${n}`)
-  for (const alan of Object.keys(satirSayim)) if (!(alan in (bk.satir_alanlari ?? {}))) h.push(`yeni satır ${alan}: onaylı sayımda yok`)
-  /* (3) eğri satırı etiketi */
-  const etiketSku = new Set()
-  for (const e of m?.egri_etiketleri ?? []) {
-    const ad = `${e?.sku}.egri-etiket`
-    if (e?.kademe_no !== 1) h.push(`${ad}: kademe_no 1 olmalı`)
-    if (e?.etiket_tr !== EGRI_ETIKET.tr || e?.etiket_en !== EGRI_ETIKET.en) h.push(`${ad}: etiket "${EGRI_ETIKET.tr}" / "${EGRI_ETIKET.en}" olmalı`)
-    if (etiketSku.has(e?.sku)) h.push(`${ad}: iki kez`)
-    etiketSku.add(e?.sku)
-    if (!satirModel.has(e?.sku)) h.push(`${ad}: ölçü satırı eklenmeyen modelin eğri etiketi yazılmaz`)
+  for (const [sku, no] of modelKademeleri) {
+    const sirali = [...no].sort((x, y) => x - y)
+    if (sirali.some((n, i) => n !== i + 1)) h.push(`${sku}: yeni satırların kademe_no'su 1..n sıralı olmalı (hız i = kademe i)`)
   }
-  if ((m?.egri_etiketleri ?? []).length !== (bk.egri_etiket ?? 0)) h.push(`eğri etiketi sayısı ${(m?.egri_etiketleri ?? []).length}, onaylı ${bk.egri_etiket ?? 0}`)
-  if (!gorulen.size && !(m?.satirlar ?? []).length) h.push('paket boş')
+  if ((m?.satirlar ?? []).length !== (bk?.satir ?? 0)) h.push(`yeni satır sayısı ${(m?.satirlar ?? []).length}, onaylı ${bk?.satir ?? 0}`)
+  if (modelKademeleri.size !== (bk?.satir_model ?? 0)) h.push(`yeni satırlı model sayısı ${modelKademeleri.size}, onaylı ${bk?.satir_model ?? 0}`)
+  for (const [alan, n] of Object.entries(bk?.satir_alanlari ?? {})) if ((satirSayim[alan] ?? 0) !== n) h.push(`yeni satır ${alan}: ${satirSayim[alan] ?? 0} değer, onaylı sayım ${n}`)
+  for (const alan of Object.keys(satirSayim)) if (!(alan in (bk?.satir_alanlari ?? {}))) h.push(`yeni satır ${alan}: onaylı sayımda yok`)
+
+  /* (3) var olan satırın boş alanları */
+  const doldurAnahtar = new Set()
+  const doldurSayim = {}
+  for (const d of m?.doldur ?? []) {
+    const ad = `${d?.sku}.doldur.k${d?.kademe_no}`
+    if (!SKU.test(String(d?.sku))) h.push(`${ad}: sku biçimi`)
+    if (!Number.isInteger(d?.kademe_no) || d.kademe_no < 1) h.push(`${ad}: kademe_no geçersiz`)
+    if (doldurAnahtar.has(ad)) h.push(`${ad}: iki kez`)
+    doldurAnahtar.add(ad)
+    if (bos(d?.kaynak) || String(d.kaynak).length < 10) h.push(`${ad}: kaynak yazılmamış`)
+    const alanlar = Object.keys(d?.alanlar ?? {})
+    if (!alanlar.length) h.push(`${ad}: doldurulacak alan yok`)
+    for (const a of alanlar) {
+      const ih = degerIhlali(a, d.alanlar[a])
+      if (ih) h.push(`${ad}.${a}: ${ih}`)
+      if (gorulen.has(`${d?.sku}.k${d?.kademe_no}.${a}`)) h.push(`${ad}.${a}: hücreler listesinde de var (çift yazım)`)
+      doldurSayim[a] = (doldurSayim[a] ?? 0) + 1
+    }
+  }
+  if ((m?.doldur ?? []).length !== (bk?.doldur ?? 0)) h.push(`doldurulacak satır sayısı ${(m?.doldur ?? []).length}, onaylı ${bk?.doldur ?? 0}`)
+  for (const [alan, n] of Object.entries(bk?.doldur_alanlari ?? {})) if ((doldurSayim[alan] ?? 0) !== n) h.push(`doldur ${alan}: ${doldurSayim[alan] ?? 0} değer, onaylı sayım ${n}`)
+  for (const alan of Object.keys(doldurSayim)) if (!(alan in (bk?.doldur_alanlari ?? {}))) h.push(`doldur ${alan}: onaylı sayımda yok`)
+  if (!gorulen.size && !(m?.satirlar ?? []).length && !(m?.doldur ?? []).length) h.push('paket boş')
   return h
 }
 
@@ -107,54 +127,57 @@ export function hucreKarari(satir, hucre) {
   if (!satir) return { durum: 'satir-yok', onceki: null }
   const onceki = satir[hucre.alan]
   if (bos(onceki)) return { durum: 'yazilacak', onceki: null }
-  if (degerEsit(onceki, hucre.deger)) return { durum: 'zaten-yeni', onceki }
+  if (ayniDeger(onceki, hucre.deger)) return { durum: 'zaten-yeni', onceki }
   return { durum: 'dolu-farkli', onceki }
 }
 
 /** Geri alma: yazılan değer yerindeyse hücre boşalır. */
 export function hucreGeriAl(satir, hucre) {
-  if (!satir || !degerEsit(satir[hucre.alan], hucre.deger)) return { durum: 'atla' }
+  if (!satir || !ayniDeger(satir[hucre.alan], hucre.deger)) return { durum: 'atla' }
   return { durum: 'geri' }
 }
 
-const SAYISAL = Object.keys(ALANLAR)
-const satirDegerleri = (s) => SAYISAL.filter((a) => s[a] !== undefined)
+const satirDegerleri = (s) => [...SAYISAL, ...ETIKETLER].filter((a) => s[a] !== undefined)
 
 /**
- * Yeni ölçü satırı kararı. `canli`: modelin canlı kademe satırları. Aynı kademe_no'da satır YOKSA 'eklenecek'; VARSA ve manifestle birebir aynıysa 'zaten-yeni'
- * (yarım kalmış yazımı yeniden koşmak güvenlidir); başka değerle varsa 'dolu-satir' (yazım DURUR). Modelde kademe_no 1 dışında bu paketin olmayan bir satır varsa
- * 'sinif-degisti': kapsam ölçümü bayatlamıştır, yazım DURUR. `paketSatirlari`: aynı modelin manifestteki satırları.
+ * Yeni satır kararı (adlı, satırsız model). `canli`: modelin canlı kademe satırları. Aynı kademe_no'da satır YOKSA 'eklenecek'; VARSA ve manifestle birebir aynıysa 'zaten-yeni'
+ * (yarım kalmış yazımı yeniden koşmak güvenlidir); başka değerle varsa 'dolu-satir' (yazım DURUR). Modelde bu paketin olmayan başka bir satır varsa 'sinif-degisti': kapsam ölçümü
+ * bayatlamıştır, yazım DURUR. `paketSatirlari`: aynı modelin manifestteki satırları.
  */
 export function satirKarari(canli, satir, paketSatirlari = []) {
   const ayni = (canli ?? []).find((r) => r.kademe_no === satir.kademe_no)
   if (ayni) {
-    const esit = satirDegerleri(satir).every((a) => degerEsit(ayni[a], satir[a])) && ayni.etiket_tr === satir.etiket_tr && ayni.etiket_en === satir.etiket_en
+    const esit = satirDegerleri(satir).every((a) => ayniDeger(ayni[a], satir[a]))
     return esit ? { durum: 'zaten-yeni' } : { durum: 'dolu-satir', onceki: ayni }
   }
-  const yabanci = (canli ?? []).filter((r) => r.kademe_no !== 1 && !paketSatirlari.some((x) => x.kademe_no === r.kademe_no))
+  const yabanci = (canli ?? []).filter((r) => !paketSatirlari.some((x) => x.kademe_no === r.kademe_no))
   if (yabanci.length) return { durum: 'sinif-degisti', onceki: yabanci[0] }
   return { durum: 'eklenecek' }
-}
-
-/** Eğri satırı etiketi kararı: satır yok → 'satir-yok'; satırda ölçü değeri varsa → 'sinif-degisti'; iki etiket de boş → 'yazilacak'; aynı → 'zaten-yeni'; başka dolu → 'dolu-farkli'. */
-export function egriEtiketKarari(satir, e) {
-  if (!satir) return { durum: 'satir-yok' }
-  if (SAYISAL.some((a) => !bos(satir[a])) || !bos(satir.ses_lp_dba)) return { durum: 'sinif-degisti' }
-  if (satir.etiket_tr === e.etiket_tr && satir.etiket_en === e.etiket_en) return { durum: 'zaten-yeni' }
-  if (bos(satir.etiket_tr) && bos(satir.etiket_en)) return { durum: 'yazilacak' }
-  return { durum: 'dolu-farkli', onceki: { etiket_tr: satir.etiket_tr, etiket_en: satir.etiket_en } }
 }
 
 /** Geri alma: eklenen satır yerindeyse ve değerleri aynıysa 'geri' (arşive çekilir: fiziksel silme engelli, okuyucu yalnız yayındakini görür); değişmişse atlanır. */
 export function satirGeriAl(satir, hedef) {
   if (!satir || satir.durum === 'arsiv') return { durum: 'atla' }
-  const esit = satirDegerleri(hedef).every((a) => degerEsit(satir[a], hedef[a])) && satir.etiket_tr === hedef.etiket_tr && satir.etiket_en === hedef.etiket_en
-  return esit ? { durum: 'geri' } : { durum: 'atla' }
+  return satirDegerleri(hedef).every((a) => ayniDeger(satir[a], hedef[a])) ? { durum: 'geri' } : { durum: 'atla' }
 }
 
-/** Geri alma: eğri satırı etiketi yazılan değerdeyse boşalır. */
-export function egriEtiketGeriAl(satir, e) {
-  return satir && satir.etiket_tr === e.etiket_tr && satir.etiket_en === e.etiket_en ? { durum: 'geri' } : { durum: 'atla' }
+/**
+ * Var olan satırın boş alanlarını doldurma kararı (`d.alanlar`): satır yok → 'satir-yok'; her alan canlıda boş ya da zaten aynı → 'yazilacak' (en az biri boşsa) / 'zaten-yeni'; herhangi
+ * bir alan başka değerle doluysa → 'dolu-farkli' (yazım DURUR). Yazılacak alanlar `yazilacak` listesindedir.
+ */
+export function doldurKarari(satir, d) {
+  if (!satir) return { durum: 'satir-yok', yazilacak: [] }
+  const yazilacak = []
+  for (const [a, v] of Object.entries(d.alanlar)) {
+    if (bos(satir[a])) yazilacak.push(a)
+    else if (!ayniDeger(satir[a], v)) return { durum: 'dolu-farkli', alan: a, onceki: satir[a], yazilacak: [] }
+  }
+  return { durum: yazilacak.length ? 'yazilacak' : 'zaten-yeni', yazilacak }
+}
+
+/** Geri alma: yazılan alan yerindeyse boşalır. */
+export function doldurGeriAl(satir, d) {
+  return Object.keys(d.alanlar).filter((a) => satir && !bos(satir[a]) && ayniDeger(satir[a], d.alanlar[a]))
 }
 
 /**
@@ -181,8 +204,6 @@ export function dilimDenetle(rapor, { toplam, ekle, guncelle }, izinli) {
   return h
 }
 
-/** İki boş (null/undefined) eşittir; biri boşsa eşit değildir; ikisi doluysa sayısal/metin eşitliği. */
-const ayniDeger = (x, y) => (bos(x) && bos(y)) || (!bos(x) && !bos(y) && degerEsit(x, y))
 const IZLENEN = [...SAYISAL, 'ses_lp_dba', 'etiket_tr', 'etiket_en', 'durum']
 export const anahtarOf = (r) => `${r.model_id}|${r.kademe_no}`
 
