@@ -136,6 +136,16 @@ describe('seriKaydiOku: kısa ad', () => {
   })
 })
 
+describe('seriKaydiOku: alt başlık (SR-21)', () => {
+  it('altBaslik bu dilin metniyle okunur; boş ya da yoksa null; tek başına kayıt sayılır', () => {
+    const alt = { tr: 'Sessiz karma akışlı kanal fanı', en: 'Quiet mixed-flow duct fan' }
+    expect(seriKaydiOku({ altBaslik: alt }, 'tr')?.altBaslik).toBe('Sessiz karma akışlı kanal fanı')
+    expect(seriKaydiOku({ altBaslik: alt }, 'en')?.altBaslik).toBe('Quiet mixed-flow duct fan')
+    expect(seriKaydiOku({ altBaslik: { tr: '  ', en: '' } }, 'tr')).toBeNull()
+    expect(seriKaydiOku({ kisaAd: { tr: 'A', en: 'A' } }, 'tr')?.altBaslik).toBeNull()
+  })
+})
+
 describe('seriKaydiOku: ozetMetin ve çap süzgeci', () => {
   const OZET = { metin: { tr: 'Gövdede ses emici kaplama vardır. Ø100’de Quiet ES 639 mm uzundur (Ø100). Ø150’de 31 W çeker (Ø150). Ø100–150 iki hızlıdır.', en: 'It has a lining.' }, sinir: { tr: 'Yer dar ve ses ikincilse Lineo yeterli.', en: '' } }
 

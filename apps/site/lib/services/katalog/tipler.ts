@@ -109,6 +109,7 @@ export const AILE_SAYIM_KOLONLARI = [
   'ad_en',
   'kisa_ad_tr',
   'kisa_ad_en',
+  'kisa_ad_kayit:seri_kaydi->kisaAd',
   'slug_tr',
   'slug_en',
   'kapak_gorsel_yol',
@@ -160,6 +161,8 @@ export interface KatalogSayimSerisi {
   ad_en: string | null
   kisa_ad_tr: string | null
   kisa_ad_en: string | null
+  /** `seri_kaydi.kisaAd` (`{ tr, en }`, ham): kısa ad kolonları boşken yedek; tüm kayıt okunmaz (JSON yolu). Çözücü: `seriGorunenAdi`. */
+  kisa_ad_kayit: unknown
   slug_tr: string | null
   slug_en: string | null
   /** Ham kapak (boşluklu olabilir); adres kuralı (https) kurucudadır. */

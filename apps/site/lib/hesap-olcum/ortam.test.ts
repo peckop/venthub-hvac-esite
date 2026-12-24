@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { adresleriListele } from '@/lib/hesap/adres'
 import { faturaProfilleriniListele } from '@/lib/hesap/fatura-profili'
 import { iadeleriListele } from '@/lib/hesap/iade'
+import { izinleriOku, RIZA_OKUNAN_KOLONLAR } from '@/lib/hesap/izin'
 import { oturumKullanicisi } from '@/lib/hesap/ortak'
 import { profilAdiniOku } from '@/lib/hesap/profil'
 import { siparisleriListele } from '@/lib/hesap/siparis'
@@ -155,6 +156,16 @@ describe('sahte istemci: salt okunur, Hesabım servisleriyle çalışır', () =>
     expect(bilinmeyen.data).toEqual([])
     // Örnek RPC satırları sözleşmedeki kolonlarla birebir aynı kümededir (kişisel alan eklenemez).
     for (const satir of OLCUM_HESAPLARI.dolu.rpcler.hesap_taleplerim ?? []) expect(Object.keys(satir).sort()).toEqual([...TALEP_OKUNAN_KOLONLAR].sort())
+  })
+
+  it('izinler (ALT-399): DOLU hesapta sepet hatırlatma rızası VERİLMİŞ, BOŞ hesapta kayıt yok ("izin verilmedi", hata değil); örnek RPC satırları sözleşme kolonlarıyla birebir', async () => {
+    const dolu = await izinleriOku(sahteOlcumIstemcisi(OLCUM_HESAPLARI.dolu))
+    expect(dolu.tur === 'tamam' && dolu.izinler.map((i) => [i.tur, i.durum, i.zaman])).toEqual([
+      ['sepet_hatirlatma', 'verildi', '2026-12-22T08:00:00Z'],
+    ])
+    const bos = await izinleriOku(sahteOlcumIstemcisi(OLCUM_HESAPLARI.bos))
+    expect(bos.tur === 'tamam' && bos.izinler.map((i) => i.durum)).toEqual(['yok'])
+    for (const satir of OLCUM_HESAPLARI.dolu.rpcler.riza_durumum ?? []) expect(Object.keys(satir).sort()).toEqual([...RIZA_OKUNAN_KOLONLAR].sort())
   })
 
   it('örnek veride gerçek kişi ya da gerçek alan adı yok (.test alan adı, uydurma ad)', () => {

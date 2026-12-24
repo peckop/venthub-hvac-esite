@@ -23,6 +23,7 @@ import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { enBuyukEgrili } from './seri-egri-oneri'
 import { otekiSeriler, turOzeti, type TurOzeti } from './tur-ozeti'
 import { SES_ANAHTARLARI } from './ses-alani'
+import { bulucuDegerleri, type BulucuDegerleri } from './tur-bulucu'
 import { mesafeOku, mesafeyeGoreAyir } from './ses-mesafe'
 
 /** Katalog sayfa atıfı "(s.10)" görünmez (prototip `sayfaSil`); veri değişmez, yalnız gösterimde ayıklanır. */
@@ -110,6 +111,8 @@ export interface SeriModeli {
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
   debi: number | null
+  /** Bulucu (`?b=`) süzmesi için teknik tercih değerleri (SR-102, `bulucuDegerleri`); fixture'larda yok olabilir (boş sayılır). */
+  bul?: BulucuDegerleri
   /**
    * Modelin fan eğrisi kademeleri (URN-278): "Fan performansı" ihtiyaç süzmesi her modeli kendi eğrisiyle değerlendirir (DS `ModelList`
    * `kademeler`). Eğrisi olmayan modelde boş dizi; süzmede elenir.
@@ -190,6 +193,11 @@ export interface SeriSayfasi {
    * iddiayla aynı alan). Alan boş ya da yoksa (üst aile yok, içerik yok) YOK: kapakta hiçbir şey çizilmez.
    */
   iddia?: string
+  /**
+   * Serinin üst ailesinin içerik kaydı (`katalog_ust_aile.icerik`) var mı (prototip `ICV = !!L` ve `L.aile`)? Kapaktaki "Fan performansı ↓" düğmesi YALNIZ içerik dosyası olan ailede çizilir
+   * (Aile.dc.html `perfVar: kadVar`, AL-24); yoksa (örn. CA ES) yok.
+   */
+  ustIcerikVar?: true
   /** `ozet`in sayısal hâli (üst aile kapağı alt serilerin sayılarını birleştirir); okuyucu her zaman yazar, fixture'larda yok olabilir. */
   ozetSayi?: SeriOzetiSayi
   /** 3 hızlı ses tablosu satırları; tablo yalnız en az bir modelde ≥2 hız değeri varsa çizilir (`sesTablosuVar`), yoksa bölüm yer tutucudur. */
@@ -366,6 +374,7 @@ function modelSatiri(
     adlar: modelListeAdlari(model, markaAdi, aileKodu),
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
     debi: teknikSayi(model.teknik, TEKNIK.debi),
+    bul: bulucuDegerleri(model.teknik),
     egri: [],
   }
   if (baglanti?.href !== undefined) satir.href = baglanti.href
@@ -602,8 +611,10 @@ export async function seriSayfasi(
   if (katalogBasligi !== '') sonuc.katalogBasligi = katalogBasligi
   if (katalogAdi !== null) sonuc.katalogDosyasi = katalogAdi
   if (aile.kod != null && aile.kod.trim() !== '') sonuc.kod = aile.kod.trim()
-  const iddia = aileMetni(ustIcerik?.iddia, dil)?.trim() ?? ''
+  // SR-21: alt başlık önce serinin kendi kaydından (`seri_kaydi.altBaslik`), yoksa üst ailenin iddiası (URN-347); ikisi de boşsa satır çizilmez.
+  const iddia = seriKaydiOku(aile.seri_kaydi, dil)?.altBaslik?.trim() ?? aileMetni(ustIcerik?.iddia, dil)?.trim() ?? ''
   if (iddia !== '') sonuc.iddia = iddia
+  if (ustIcerik !== null && ustIcerik !== undefined) sonuc.ustIcerikVar = true
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }
   // Kapak fotoğrafı (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendi fotoğrafı serinin yedeğinden önce).
   const kapakYedegi = sirali.find((m) => m.gorseller[0] !== undefined && m.seriGorseli !== true)?.gorseller[0] ?? sirali.find((m) => m.gorseller[0] !== undefined)?.gorseller[0]

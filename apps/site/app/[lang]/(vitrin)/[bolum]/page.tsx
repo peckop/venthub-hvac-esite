@@ -128,7 +128,8 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
   if (dilMi(lang) && bolum === ILET_BOLUMU) return sabitUstVerisi('iletisim', lang, sozluk(lang)['tx.e_iletisim'])
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return sabitUstVerisi('destek', lang, sozluk(lang)['ds.destek-baslik'])
   // KS-1: arama sonucu olmayan, sorguya bağlı sayfa; dizine girmez, bağlantılar izlenir.
-  if (dilMi(lang) && bolum === KARS_BOLUMU) return { ...sabitUstVerisi('karsilastir', lang, sozluk(lang)['t.karsilastirma']), robots: { index: false, follow: true } }
+  // URN-356 (OPS kararı 24 Aralık): noindex sayfada canonical ve hreflang yazılmaz.
+  if (dilMi(lang) && bolum === KARS_BOLUMU) return { title: sozluk(lang)['t.karsilastirma'], robots: { index: false, follow: true } }
   if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return sabitUstVerisi('hesapla', lang, sozluk(lang)['t.hesapla'], sozluk(lang)['ds.hesapla-alt'])
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) return {}
   // Adresler rota tablosundan (kural 7: elle adres yazılmaz). Kök kaydı iki dilde de tabloda var (`kok.urunler`).

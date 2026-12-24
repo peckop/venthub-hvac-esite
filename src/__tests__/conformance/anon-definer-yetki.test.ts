@@ -585,6 +585,34 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // ALT-399 (24 Aralık 2026): Hesabım iletişim izinleri. riza_ver / riza_geri_al / riza_durumum SECURITY DEFINER'dır ve kimlik YALNIZ auth.uid()'dir.
+  // Yeni fonksiyona varsayılan ACL anon dahil EXECUTE verir; migration anon ve PUBLIC'i AÇIKÇA kapatır, authenticated'a AÇIKÇA verir. anon açılırsa ziyaretçi rıza
+  // defterine yazma yolunu çağırabilir; authenticated kapanırsa Hesabım izinleri bölümü sessizce "okunamadı" der. Gövde ve davranış `kullanici-riza.test.ts`
+  // (metin) ve `kullanici-riza-pg.test.ts` (gerçek Postgres) içindedir.
+  describe('ALT-399 · riza_ver / riza_geri_al / riza_durumum (Hesabım iletişim izinleri)', () => {
+    const RIZA_ISLEVLERI: ReadonlyArray<readonly [string, string[]]> = [
+      ['riza_ver', ['text', 'text', 'text', 'text']],
+      ['riza_geri_al', ['text']],
+      ['riza_durumum', []],
+    ]
+
+    it('BOŞLUK MUHAFIZI — tanım ve yetki olayları zincirde okunuyor', () => {
+      for (const [ad, imza] of RIZA_ISLEVLERI) {
+        expect(sonKip(zincir, ad), `${ad} tanimi zincirde yok — okuyucu kor`).toBe('definer')
+        expect(olaylar(zincir, ad, 'anon', imza).length, `${ad} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐riza işlevleri: SECURITY DEFINER; public + anon KAPALI; authenticated AÇIK (Hesabım izinleri bu yolu kullanır)', () => {
+      for (const [ad, imza] of RIZA_ISLEVLERI) {
+        for (const rol of ['public', 'anon']) {
+          expect(sonHalKapali(zincir, ad, rol, imza), `${ad} ${rol} icin ACIK — ziyaretci riza defterine ulasabilir`).toBe(true)
+        }
+        expect(sonHalKapali(zincir, ad, 'authenticated', imza), `${ad} authenticated icin KAPANMIS — Hesabim iletisim izinleri calismaz`).toBe(false)
+      }
+    })
+  })
+
   describe('AYIRT EDİCİLİK — değerlendirici her geri kaçışı reddediyor', () => {
     const taban: Mig[] = [
       { ad: '1.sql', sql: `create function public.${GON}() returns text language sql security definer as $$ select 'x' $$;` },

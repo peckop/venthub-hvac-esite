@@ -17,13 +17,20 @@ export interface YanSutunGirdisi {
   urunler: readonly QuotePanelUrun[]
   kvkk: boolean
   kvkkDegis: (v: boolean) => void
+  /** Ticari ileti izni (isteğe bağlı kutu). */
   izin: boolean
   izinDegis: (v: boolean) => void
+  /** Görünür durum notları (role=status): 999 üstü adet, uca gitmeyen kalem, uca gitmeyen dosya. Boşsa çizilmez. */
+  notlar: readonly string[]
+  /** "Bu talebi az önce aldık" bilgisi (409): hata değil; yoksa null. */
+  bilgi: string | null
   /** Gönder basıldıktan sonra eksik alanlar (boşsa hata kutusu çizilmez). */
   eksikler: readonly EksikAlan[]
   kalan: number
   gonder: () => void
   gonderiliyor: boolean
+  /** Gönderim sürerken düğmenin metni ("Gönderiliyor…", `teklifIste.gonderiliyor`). */
+  gonderiliyorMetni: string
   /** Gönderim hatası metni (çevrilmiş); yoksa null. */
   gonderimHatasi: string | null
   kvkkAdresi: string | null
@@ -91,9 +98,20 @@ export function YanSutun(g: YanSutunGirdisi) {
               {m('tx.e_kvkkSon')}
             </CheckboxField>
           </div>
+          {/* Ticari ileti izni (prototip TeklifFormu.dc.html:132, :180): zorunlu değil, taslağa yazılmaz; her gönderimde yeniden verilir. */}
           <CheckboxField secili={g.izin} onDegis={g.izinDegis}>
             {m('tf.izin')}
           </CheckboxField>
+          {g.notlar.map((not) => (
+            <VerdictBox key={not} hal="bilgi" etiket={null} dil={o.dil}>
+              {not}
+            </VerdictBox>
+          ))}
+          {g.bilgi !== null ? (
+            <VerdictBox hal="bilgi" etiket={null} dil={o.dil}>
+              {g.bilgi}
+            </VerdictBox>
+          ) : null}
           {hataGoster ? (
             <VerdictBox hal="yetmez" etiket={m('ds.teklif-eksik-baslik')} dil={dil}>
               {doldur(m('tf.eksik-liste'), { eksik: eksikler.map((e) => m(e.sozlukAnahtari as Parameters<typeof m>[0]).replace(/[?:]\s*$/, '').trim()).join(', ') })}
@@ -105,7 +123,7 @@ export function YanSutun(g: YanSutunGirdisi) {
             </VerdictBox>
           ) : null}
           <Button tur="ana" tam onClick={g.gonder} disabled={g.gonderiliyor}>
-            {m('tf.gonder')}
+            {g.gonderiliyor && g.gonderiliyorMetni !== '' ? g.gonderiliyorMetni : m('tf.gonder')}
           </Button>
           <span style={{ fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))', textAlign: 'center' }}>{kalanMetin}</span>
         </div>

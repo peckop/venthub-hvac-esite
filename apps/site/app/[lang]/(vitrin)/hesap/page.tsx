@@ -8,6 +8,7 @@ import { dilMi, dilParams } from '@/lib/dil'
 import { adresleriListele } from '@/lib/hesap/adres'
 import { faturaProfilleriniListele } from '@/lib/hesap/fatura-profili'
 import { iadeleriListele } from '@/lib/hesap/iade'
+import { izinleriOku } from '@/lib/hesap/izin'
 import { profilAdiniOku } from '@/lib/hesap/profil'
 import { siparisleriListele } from '@/lib/hesap/siparis'
 import { talepleriListele } from '@/lib/hesap/talepler'
@@ -21,6 +22,8 @@ import {
   faturaProfiliKaydetEylemi,
   faturaProfiliSilEylemi,
   faturaProfiliVarsayilanYapEylemi,
+  izinGeriAlEylemi,
+  izinVerEylemi,
 } from './eylemler'
 import './hesap.css'
 
@@ -77,18 +80,21 @@ export default async function HesapRotasi({
   if (oturum.tur === 'hata' && oturum.kod === 'oturum_yok' && cikis === undefined && girisAdresi !== null && hesapAdresi !== null) {
     redirect(`${girisAdresi}?next=${encodeURIComponent(hesapAdresi)}`)
   }
-  const [adresler, profiller, profil, iadeler, siparisler, talepler] = await Promise.all([
+  const sekmeKodu = sekmeCoz(sekme)
+  const [adresler, profiller, profil, iadeler, siparisler, talepler, izinler] = await Promise.all([
     adresleriListele(supabase),
     faturaProfilleriniListele(supabase),
     profilAdiniOku(supabase),
     iadeleriListele(supabase),
     siparisleriListele(supabase),
     talepleriListele(supabase),
+    // İletişim izinleri yalnız Bilgilerim sekmesinde görünür: öteki sekmelerde gereksiz bir RPC çağrılmaz (ALT-399).
+    sekmeKodu === 'bilgiler' ? izinleriOku(supabase) : Promise.resolve(null),
   ])
   return (
     <HesapSayfasi
       metin={hesapMetniDilden(lang)}
-      sekme={sekmeCoz(sekme)}
+      sekme={sekmeKodu}
       // Ad kaynağı (HT-2, HB-40): profil adı; profil okunamadıysa ya da adı yoksa null ve ekran e-postaya düşer (ad bir sayı ya da liste değil,
       // karşılama satırıdır: okuma hatası ekranı bozmaz).
       kullanici={{ ad: profil.tur === 'tamam' ? profil.ad : null, eposta: oturum.tur === 'tamam' ? oturum.eposta : null }}
@@ -97,6 +103,7 @@ export default async function HesapRotasi({
       iadeler={iadeler}
       siparisler={siparisler}
       talepler={talepler}
+      izinler={izinler}
       cikisDurumu={cikisDurumuCoz(cikis)}
       kartMetni={kartMetniDilden(lang)}
       girisHref={rotaAdresi('sabit', 'giris', lang)}
@@ -111,6 +118,7 @@ export default async function HesapRotasi({
       destekHref={rotaAdresi('sabit', 'destek', lang)}
       adresEylemleri={{ kaydet: adresKaydetEylemi, sil: adresSilEylemi }}
       faturaEylemleri={{ kaydet: faturaProfiliKaydetEylemi, sil: faturaProfiliSilEylemi, varsayilanYap: faturaProfiliVarsayilanYapEylemi }}
+      izinEylemleri={{ ver: izinVerEylemi, geriAl: izinGeriAlEylemi }}
     />
   )
 }

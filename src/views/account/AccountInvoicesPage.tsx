@@ -70,9 +70,9 @@ export default function AccountInvoicesPage() {
     setCompanyName(p.company_name || '')
     setTaxNumber(p.tax_number || '')
     setTaxOffice(p.tax_office || '')
-    setCity(p.city)
-    setDistrict(p.district)
-    setAddressLine(p.address_line)
+    setCity(p.city ?? '')
+    setDistrict(p.district ?? '')
+    setAddressLine(p.address_line ?? '')
     setIsDefault(p.is_default)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }

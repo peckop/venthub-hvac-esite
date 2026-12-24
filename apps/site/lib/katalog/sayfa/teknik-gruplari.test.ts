@@ -3,6 +3,11 @@ import { eslesmeyenAnahtarlar, teknikGruplariProtokol, teknikTuru } from './tekn
 import teknikAlanlari from './teknik-alanlar.json'
 
 describe('teknik tablo prototip gruplaması', () => {
+  it('Ses gücü LwA satırı noise_lwa_db anahtarına bağlıdır (Katalog sözlük anahtarı); Lp satırından ayrıdır', () => {
+    const satirlar = teknikGruplariProtokol(new Map([['noise_lwa_db', '48 dB(A)'], ['noise_lpa_3m_db', '31 dB(A)']]), 'duct-fans', 'tr')[0]?.satirlar
+    expect(satirlar).toEqual([{ ad: 'Ses basıncı Lp', v: '31 dB(A)' }, { ad: 'Ses gücü LwA', v: '48 dB(A)' }])
+  })
+
   it('tür: zincirdeki en derin kategori kodu sözlükte varsa o; yoksa null', () => {
     expect(teknikTuru(['konut', 'duct-fans'])).toBe('duct-fans')
     expect(teknikTuru(['duct-fans', 'bilinmeyen'])).toBe('duct-fans')
