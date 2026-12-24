@@ -138,6 +138,17 @@ export const trEk = {
   // Panel Ürünler listesi (TSR-259; Tasarım isteği, anahtarlar şerit gereği burada).
   'pu.henuz-acik-degil': 'Henüz açık değil',
   'pu.d-arsiv': 'Arşiv',
+  // Panel Ürünler listesi boş durumu ve açılış görünümü (TSR-259, ikinci parça). "Ürün ekle", "İçe aktar" ve "Excel ile içe aktar" üretilmiş sözlükte
+  // zaten var (tk.hizli, pu.ice, pu.ak-baslik); yinelenmez.
+  'lk.acilis': 'Açılış görünümü',
+  'bk.alt': 'Kayıt yok. Başlamak için bir yol seçin.',
+  'bk.urun-baslik': 'Henüz ürün yok',
+  'bk.k-urun-yeni': 'Elle ekleyin',
+  'bk.k-urun-yeni-m': 'Ürün kodunu, adını, birimini ve fiyatını girin.',
+  'bk.k-aktar-stok-m': 'Ürün listesini kod, ad, birim ve fiyatla bir kerede yükleyin.',
+  'bk.k-fiyatlar': 'Fiyat listesinden',
+  'bk.k-fiyatlar-m': 'Fiyat listesini yükleyin; ürünler fiyatlarıyla açılır.',
+  'bk.k-fiyatlar-d': 'Fiyatlara git',
   // Panel ortak liste kalıbı (TSR-258; components/panel/liste/metin.ts): sahibi Tasarım, anahtarlar şerit gereği burada.
   'liste.excel': 'Excel indir',
   'liste.excel-secili': 'Excel (seçili)',
@@ -290,6 +301,15 @@ export const enEk = {
   'talep.bagli-degil': 'This action is not connected yet',
   'pu.henuz-acik-degil': 'Not available yet',
   'pu.d-arsiv': 'Archived',
+  'lk.acilis': 'Opening view',
+  'bk.alt': 'No records yet. Choose a way to start.',
+  'bk.urun-baslik': 'No products yet',
+  'bk.k-urun-yeni': 'Add by hand',
+  'bk.k-urun-yeni-m': 'Enter the product code, name, unit and price.',
+  'bk.k-aktar-stok-m': 'Load the product list with code, name, unit and price at once.',
+  'bk.k-fiyatlar': 'From a price list',
+  'bk.k-fiyatlar-m': 'Load a price list; products open with their prices.',
+  'bk.k-fiyatlar-d': 'Go to prices',
   'liste.excel': 'Download Excel',
   'liste.excel-secili': 'Excel (selected)',
   'liste.ozet-tablo': 'Summary table',
