@@ -4891,6 +4891,7 @@ export type Database = {
           ihtiyac: string | null
           il: string | null
           kaynak: string
+          kullanici_id: string | null
           kvkk_aydinlatma_surumu: string
           kvkk_onay_zamani: string
           montaj: string | null
@@ -4924,6 +4925,7 @@ export type Database = {
           ihtiyac?: string | null
           il?: string | null
           kaynak?: string
+          kullanici_id?: string | null
           kvkk_aydinlatma_surumu: string
           kvkk_onay_zamani: string
           montaj?: string | null
@@ -4956,6 +4958,7 @@ export type Database = {
           ihtiyac?: string | null
           il?: string | null
           kaynak?: string
+          kullanici_id?: string | null
           kvkk_aydinlatma_surumu?: string
           kvkk_onay_zamani?: string
           montaj?: string | null
@@ -7773,6 +7776,18 @@ export type Database = {
         }[]
       }
       get_user_role: { Args: { user_id: string }; Returns: string }
+      hesap_taleplerim: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          durum: string
+          id: string
+          toplam: number
+          tur: string
+          urun_adedi: number
+          urun_sayisi: number
+        }[]
+      }
       increment_coupon_usage: { Args: { p_code: string }; Returns: undefined }
       increment_error_group_count: {
         Args: { p_group_id: string }

@@ -490,6 +490,24 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // ALT-392 (24 Aralık 2026): Hesabım "Gönderdiğim talepler". hesap_taleplerim() SECURITY DEFINER ve parametresizdir: kimlik YALNIZ auth.uid()'dir.
+  // Yeni fonksiyona varsayılan ACL anon dahil EXECUTE verir; migration anon ve PUBLIC'i AÇIKÇA kapatır, authenticated'a AÇIKÇA verir.
+  // anon açılırsa ziyaretçi RPC'yi çağırabilir (kimlik NULL olduğundan satır dönmez, ama yüzey gereksiz açılır); authenticated kapanırsa Hesabım sekmesi sessizce
+  // "okunamadı" der. Gövde, kolon listesi ve davranış `hesap-talepler.test.ts` (metin) ve `hesap-talepler-pg.test.ts` (gerçek Postgres) içindedir.
+  describe('ALT-392 · hesap_taleplerim (Hesabım talepleri)', () => {
+    it('BOŞLUK MUHAFIZI — tanım ve yetki olayları zincirde okunuyor', () => {
+      expect(sonKip(zincir, 'hesap_taleplerim'), 'hesap_taleplerim tanimi zincirde yok — okuyucu kor').toBe('definer')
+      expect(olaylar(zincir, 'hesap_taleplerim', 'anon', []).length, 'hesap_taleplerim icin revoke/grant olayi yok — okuyucu kor').toBeGreaterThan(0)
+    })
+
+    it('⭐hesap_taleplerim: SECURITY DEFINER; public + anon KAPALI; authenticated AÇIK (Hesabım sekmesi bu yolu kullanır)', () => {
+      for (const rol of ['public', 'anon']) {
+        expect(sonHalKapali(zincir, 'hesap_taleplerim', rol, []), `hesap_taleplerim ${rol} icin ACIK — ziyaretci talep RPC'sini cagirabilir`).toBe(true)
+      }
+      expect(sonHalKapali(zincir, 'hesap_taleplerim', 'authenticated', []), 'hesap_taleplerim authenticated icin KAPANMIS — Hesabim Gonderdigim talepler sekmesi okunamaz').toBe(false)
+    })
+  })
+
   describe('AYIRT EDİCİLİK — değerlendirici her geri kaçışı reddediyor', () => {
     const taban: Mig[] = [
       { ad: '1.sql', sql: `create function public.${GON}() returns text language sql security definer as $$ select 'x' $$;` },

@@ -7,11 +7,11 @@ import type { HesapFaturaProfili } from '@/lib/hesap/fatura-profili'
 import type { HesapIade } from '@/lib/hesap/iade'
 import type { HesapSonucu } from '@/lib/hesap/ortak'
 import type { HesapSiparisi } from '@/lib/hesap/siparis'
+import type { HesapTalebi } from '@/lib/hesap/talepler'
 
 import { AdresDefteri, type AdresEylemleri } from './adres-defteri'
 import { Belgelerim, HesapDurumu, HizliSiparis, Kisiler } from './bayi-ekranlari'
 import { bayiSekmeleri, type FirmaKapisi } from './bayi-kapi'
-import { BosDurum } from './bos-durum'
 import { type FaturaProfiliEylemleri,FaturaProfilleri } from './fatura-profilleri'
 import { GenelBakis } from './genel-bakis'
 import { HesapMenusu } from './hesap-menusu'
@@ -21,6 +21,7 @@ import { type HesapAnahtari, type HesapMetni,hesapMetni } from './metin'
 import { type CikisDurumu, type HesapSekmesi,kimlikAdi, menuSirasi, sadeEtiket, SEKME_ALT_ANAHTARLARI, SEKME_BASLIK_ANAHTARLARI, sekmeHref } from './sekmeler'
 import { Siparisler } from './siparisler'
 import { SonBaktiklariniz } from './son-baktiklariniz'
+import { Talepler } from './talepler'
 import { TeklifListem } from './teklif-listem'
 
 /**
@@ -50,6 +51,8 @@ export interface HesapSayfasiProps {
   iadeler: HesapSonucu<{ iadeler: HesapIade[] }>
   /** Siparişler (Siparişlerim sekmesi, menü rozeti, Genel bakış sayısı ve "Son siparişiniz"): okunamadıysa sayı "0" değil "–" olur, sekme "okunamadı" der (ALT-392 PR3, K1). */
   siparisler: HesapSonucu<{ siparisler: HesapSiparisi[]; toplam: number | null }>
+  /** Gönderdiğim talepler (sekme ve menü rozeti): `hesap_taleplerim()` sonucu; okunamadıysa rozet "0" değil "–" olur, sekme "okunamadı" der (ALT-392). */
+  talepler: HesapSonucu<{ talepler: HesapTalebi[]; toplam: number }>
   /** `?cikis=` geri dönüş iletisi (HT-4): çıkış ucu hata verdi ya da oturumu kapattı; yoksa null. */
   cikisDurumu?: CikisDurumu | null
   /** `ProductCard` sözcükleri (Son baktıklarınız, HB-13); sunucuda `kartMetniDilden`. */
@@ -98,6 +101,7 @@ export function HesapSayfasi({
   profiller,
   iadeler,
   siparisler,
+  talepler,
   cikisDurumu = null,
   kartMetni = {},
   girisHref,
@@ -121,7 +125,7 @@ export function HesapSayfasi({
       </VerdictBox>
     )
 
-  if (oturumYokMu(adresler) || oturumYokMu(profiller) || oturumYokMu(iadeler) || oturumYokMu(siparisler)) {
+  if (oturumYokMu(adresler) || oturumYokMu(profiller) || oturumYokMu(iadeler) || oturumYokMu(siparisler) || oturumYokMu(talepler)) {
     return (
       <main id="icerik" style={KAP_STILI}>
         <PageTitle baslik={m('hs.baslik-giris')} />
@@ -151,6 +155,8 @@ export function HesapSayfasi({
   // Sayı GERÇEK toplamdır (liste en çok 100 satır çizer, sayı 100'de takılmaz). Sipariş okunamadıysa ya da sayı gelmediyse null ("–" ve okunamadı ipucu), kayıt yoksa 0 (ayrı durum); "Son siparişiniz" yalnız sipariş varsa (en yeni: liste en yeni önce).
   const siparisSayisi = siparisler.tur === 'tamam' ? siparisler.toplam : null
   const sonSiparis = siparisler.tur === 'tamam' ? (siparisler.siparisler[0] ?? null) : null
+  // Talep sayısı da GERÇEK toplamdır; okunamadıysa null ("–"), hesaba bağlı talep yoksa 0 (ayrı durum).
+  const talepSayisi = talepler.tur === 'tamam' ? talepler.toplam : null
   // Prototip (ALT-392, A1/A3/A4): Genel bakış, Gönderdiğim talepler ve İade ve servis h1'i karşılamadır ("Merhaba, {ad}"); öteki sekmelerde sekme adı.
   const karsilama = ad !== '' ? m('hs.merhaba').replace('{ad}', () => ad) : m('hs.baslik-giris')
   const baslik = gorunen === 'genel' || gorunen === 'talepler' || gorunen === 'iade-servis' ? karsilama : sadeEtiket(m(SEKME_BASLIK_ANAHTARLARI[gorunen] as HesapAnahtari))
@@ -169,7 +175,7 @@ export function HesapSayfasi({
           sekmeler={sirali}
           ad={kullanici.ad?.trim() ?? ''}
           eposta={kullanici.eposta}
-          sayilar={{ talepler: 0, iadeServis: iadeOzet === null ? null : iadeOzet.toplam, siparisler: siparisSayisi, adresler: adresSayisi }}
+          sayilar={{ talepler: talepSayisi, iadeServis: iadeOzet === null ? null : iadeOzet.toplam, siparisler: siparisSayisi, adresler: adresSayisi }}
           cikisHref={cikisHref}
         />
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-block)' }}>
@@ -199,9 +205,9 @@ export function HesapSayfasi({
           ) : null}
           {gorunen === 'teklif' ? <TeklifListem metin={metin} dil={dil} urunlerHref={urunlerHref} teklifIsteHref={teklifIsteHref} onizleme={false} /> : null}
           {gorunen === 'talepler' ? (
-            // Müşterinin kendi talepleri okunamaz: `satis_talep` tablosunda user_id yok ve okuma politikası yalnız yönetici (ölçüldü).
-            // Veri yolu ayrı kart (migration, Recep kapısı); o gelene dek boş durum çizilir, gizlenmez (onaylı karar 6).
-            <BosDurum baslik={m('hs.tal-bos')} aciklama={m('hs.tal-bos-ac')} eylemAdi={m('ds.destek-baslik')} eylemHref={destekHref} />
+            // Müşterinin kendi talepleri `hesap_taleplerim()` RPC'sinden gelir (kimlik oturumdan; `satis_talep.kullanici_id`). Kullanıcı kimliğini yazan uç yayına girene dek
+            // ve geçmiş kayıtlar için liste boş döner: boş durum çizilir, gizlenmez (onaylı karar 6) ama "talebiniz yok" demez (`talepler.tsx`).
+            <Talepler metin={metin} dil={dil} talepler={talepler} destekHref={destekHref} yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('talepler')}`} />
           ) : null}
           {gorunen === 'siparisler' ? (
             <Siparisler metin={metin} dil={dil} siparisler={siparisler} urunlerHref={urunlerHref} destekHref={destekHref} yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('siparisler')}`} />

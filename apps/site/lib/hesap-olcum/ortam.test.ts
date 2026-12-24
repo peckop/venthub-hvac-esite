@@ -8,6 +8,7 @@ import { iadeleriListele } from '@/lib/hesap/iade'
 import { oturumKullanicisi } from '@/lib/hesap/ortak'
 import { profilAdiniOku } from '@/lib/hesap/profil'
 import { siparisleriListele } from '@/lib/hesap/siparis'
+import { TALEP_OKUNAN_KOLONLAR, talepleriListele } from '@/lib/hesap/talepler'
 import { olcumHesabiniCoz, yerelHostMu } from './ortam'
 import { OLCUM_HESAPLARI } from './ornek-veri'
 import { sahteOlcumIstemcisi } from './sahte-istemci'
@@ -138,6 +139,22 @@ describe('sahte istemci: salt okunur, Hesabım servisleriyle çalışır', () =>
     // Başka kullanıcının kimliğiyle açılan istemci DOLU hesabın siparişini görmez (süzgeç user_id'dir).
     const baska = sahteOlcumIstemcisi({ ...OLCUM_HESAPLARI.dolu, kullanici: { id: OLCUM_HESAPLARI.bos.kullanici.id, eposta: 'x@venthub.test' } })
     expect(await siparisleriListele(baska)).toEqual({ tur: 'tamam', siparisler: [], toplam: 0 })
+  })
+
+  it('talepler (ALT-392): DOLU hesapta üç örnek talep RPC kolonlarıyla (kişisel alan yok), BOŞ hesapta yok (hata değil); RPC kaydı olmayan ad boş liste', async () => {
+    const dolu = await talepleriListele(sahteOlcumIstemcisi(OLCUM_HESAPLARI.dolu))
+    expect(dolu.tur === 'tamam' && dolu.talepler.map((t) => [t.tur, t.durum, t.urun_sayisi, t.urun_adedi])).toEqual([
+      ['geri-arama', 'alindi', 0, 0],
+      ['teklif', 'teklif_gonderildi', 3, 7],
+      ['teklif', 'alindi', 0, 0],
+    ])
+    expect(dolu.tur === 'tamam' && dolu.toplam).toBe(3)
+    expect(await talepleriListele(sahteOlcumIstemcisi(OLCUM_HESAPLARI.bos))).toEqual({ tur: 'tamam', talepler: [], toplam: 0 })
+    // Sahte RPC'yi taklit eder, `auth.uid()` izolasyonunu taklit ETMEZ (o gerçek Postgres'te ölçülür: hesap-talepler-pg.test.ts); örnek hesaplar zaten yalnız kendi satırını taşır.
+    const bilinmeyen = await sahteOlcumIstemcisi(OLCUM_HESAPLARI.dolu).rpc('olmayan_islev' as never)
+    expect(bilinmeyen.data).toEqual([])
+    // Örnek RPC satırları sözleşmedeki kolonlarla birebir aynı kümededir (kişisel alan eklenemez).
+    for (const satir of OLCUM_HESAPLARI.dolu.rpcler.hesap_taleplerim ?? []) expect(Object.keys(satir).sort()).toEqual([...TALEP_OKUNAN_KOLONLAR].sort())
   })
 
   it('örnek veride gerçek kişi ya da gerçek alan adı yok (.test alan adı, uydurma ad)', () => {

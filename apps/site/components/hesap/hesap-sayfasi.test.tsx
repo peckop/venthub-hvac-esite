@@ -69,6 +69,7 @@ function props(ek: Partial<HesapSayfasiProps> = {}): HesapSayfasiProps {
     profiller: { tur: 'tamam', profiller: [PROFIL] },
     iadeler: { tur: 'tamam', iadeler: [] },
     siparisler: { tur: 'tamam', siparisler: [], toplam: 0 },
+    talepler: { tur: 'tamam', talepler: [], toplam: 0 },
     girisHref: '/tr/auth/login',
     hesapHref: '/tr/hesap',
     cikisHref: null,
@@ -337,8 +338,8 @@ describe('HesapSayfasi · Adreslerim ve Bilgilerim', () => {
   })
 })
 
-describe('HesapSayfasi · Gönderdiğim talepler ve Siparişlerim: uçsuz boş durum (HT-12, HT-17)', () => {
-  it('talepler: boş kart gizlenmez, çizilir; "Teknik destek" destek sayfasına gider', () => {
+describe('HesapSayfasi · Gönderdiğim talepler ve Siparişlerim: boş durum (HT-12, HT-17)', () => {
+  it('talepler: boş kart gizlenmez, çizilir; "Teknik destek" destek sayfasına gider; metin prototipin hs.tal-bos metnidir (OPS kararı)', () => {
     render(<HesapSayfasi {...props({ sekme: 'talepler' })} />)
     expect(screen.getByRole('heading', { level: 2, name: T('hs.tal-bos') })).toBeTruthy()
     expect(screen.getByText(T('hs.tal-bos-ac'))).toBeTruthy()
@@ -363,7 +364,7 @@ describe('HesapSayfasi · Gönderdiğim talepler ve Siparişlerim: uçsuz boş d
     expect(screen.queryByRole('link', { name: T('hs.gruplara') })).toBeNull()
   })
 
-  it('iki sekme de ağ çağrısı yapmaz (kayıt okuması bu dilimde yok)', () => {
+  it('iki sekme de ağ çağrısı yapmaz (okuma sunucuda yapılır, bileşen yalnız verilen sonucu çizer)', () => {
     const fetchSahte = vi.fn()
     vi.stubGlobal('fetch', fetchSahte)
     try {
@@ -403,6 +404,7 @@ describe('HesapSayfasi · oturum yok', () => {
     ['adres okuması oturum_yok', { adresler: hataSonucu('oturum_yok') }],
     ['fatura okuması oturum_yok', { profiller: hataSonucu('oturum_yok') }],
     ['iade okuması oturum_yok', { iadeler: hataSonucu('oturum_yok') }],
+    ['talep okuması oturum_yok', { talepler: hataSonucu('oturum_yok') }],
     ['ikisi de oturum_yok', { adresler: hataSonucu('oturum_yok'), profiller: hataSonucu('oturum_yok') }],
   ])('%s: tek mesaj ve giriş bağlantısı; menü, bölüm, form ve liste YOK', (_ad, ek) => {
     render(<HesapSayfasi {...props(ek)} />)
