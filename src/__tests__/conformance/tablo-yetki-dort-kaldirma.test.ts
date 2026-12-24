@@ -61,7 +61,10 @@ describe('INV-TABLO-YETKI-DORT-1', () => {
   })
 
   it('doğrulama bloğu: tüm public tablolarda dört yetki kalmadığını ve SELECT\'in durduğunu ölçer; işlem bloğu ve zaman aşımı var', () => {
-    expect(mig).toContain("c.relkind in ('r', 'p')")
+    expect(mig).toContain("c.relkind in ('r', 'p', 'v', 'm', 'f')")
+    // products'ta authenticated yalnız KOLON düzeyinde SELECT'e sahip (ALT-123 maliyet kilidi): tablo düzeyi sınama bu migration'ı canlıda geri sarardı.
+    expect(mig).toContain("has_any_column_privilege('authenticated', 'public.' || t, 'SELECT')")
+    expect(mig).not.toContain("has_table_privilege('authenticated', 'public.' || t, 'SELECT')")
     expect(mig).toContain("raise exception 'public tablolarinda anon/authenticated icin dort yetkiden biri hala acik'")
     expect(mig).toContain("'SELECT'")
     expect(mig).toMatch(/set lock_timeout = '5s';\nset statement_timeout = '60s';\n\nbegin;/)

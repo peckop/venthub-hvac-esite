@@ -6,7 +6,7 @@
 -- DEĞİŞMEYEN: service_role, postgres, diğer roller, fonksiyon ve dizi yetkileri, supabase_admin'in varsayılan yetkisi (bu rol adına
 --   varsayılan yetki değişikliği migration rolünün üyeliğine bağlıdır, burada denenmez; kapı yeni migration dosyalarını ayrıca zorlar).
 -- ÖLÇÜM (canlı, 24 Aralık, yalnız SELECT): bu 26 tabloda iki rol için dört yetkinin hepsi vardı (has_table_privilege); public şemasındaki
---   hiçbir işlev gövdesinde TRUNCATE yok; kolon düzeyi grant yok. Ayrıntı ve gerekçe kartta (ALT-408).
+--   hiçbir işlev gövdesinde TRUNCATE yok; kolon düzeyi grant yalnız products (SELECT, maliyet kolon kilidi) ve data_subject_requests (INSERT) üzerinde var, kaldırılan dört yetkiden hiçbiri kolon düzeyinde değil. Ayrıntı ve gerekçe kartta (ALT-408).
 -- SÜRÜM: MAINTAIN yetkisi PostgreSQL 17'de vardır (canlı 17.6); 16 ve altında bu dosya uygulanmaz (STS-67 ile aynı).
 -- GERİ ALMA (yalnız acil geri dönüş): scripts/db/geri-alma/20261224150000_tablo_yetki_dort_kaldirma.geri-al.sql
 -- ⛔ Kural 13: migration'lı PR yalnız Recep onayıyla birleşir (master'a girince prod'a otomatik uygulanır).
@@ -76,7 +76,7 @@ begin
     cross join (values ('anon'), ('authenticated')) r(rol)
     cross join (values ('TRUNCATE'), ('TRIGGER'), ('REFERENCES'), ('MAINTAIN')) q(p)
     where c.relnamespace = 'public'::regnamespace
-      and c.relkind in ('r', 'p')
+      and c.relkind in ('r', 'p', 'v', 'm', 'f')
       and has_table_privilege(r.rol, c.oid, q.p)
   ) then
     raise exception 'public tablolarinda anon/authenticated icin dort yetkiden biri hala acik';
@@ -96,9 +96,10 @@ begin
     raise exception 'varsayilan yetkide anon/authenticated icin dort yetkiden biri hala var';
   end if;
 
-  -- SELECT, INSERT, UPDATE, DELETE degismedi: ornek olarak authenticated SELECT her tabloda duruyor
-  foreach t in array array['admin_audit_log', 'cart_items', 'categories', 'coupons', 'data_subject_requests', 'error_groups', 'goods_receipts', 'inventory_settings', 'order_invoices', 'order_notes', 'pricing_policy', 'pricing_rule', 'product_families', 'product_images', 'product_prices', 'products', 'project_items', 'purchase_order_items', 'purchase_orders', 'shopping_carts', 'site_settings', 'suppliers', 'user_addresses', 'user_invoice_profiles', 'user_projects', 'venthub_returns'] loop
-    if not has_table_privilege('authenticated', 'public.' || t, 'SELECT') then
+  -- SELECT degismedi: authenticated icin tablo ya da kolon duzeyinde SELECT her tabloda duruyor
+  -- (products yalniz kolon duzeyinde: maliyet kolon kilidi ALT-123; tablo duzeyi SELECT VERILMEZ)
+  foreach t in arrayarray['admin_audit_log', 'cart_items', 'categories', 'coupons', 'data_subject_requests', 'error_groups', 'goods_receipts', 'inventory_settings', 'order_invoices', 'order_notes', 'pricing_policy', 'pricing_rule', 'product_families', 'product_images', 'product_prices', 'products', 'project_items', 'purchase_order_items', 'purchase_orders', 'shopping_carts', 'site_settings', 'suppliers', 'user_addresses', 'user_invoice_profiles', 'user_projects', 'venthub_returns'] loop
+    if not has_any_column_privilege('authenticated', 'public.' || t, 'SELECT') then
       raise exception '% SELECT authenticated icin kayboldu', t;
     end if;
   end loop;
