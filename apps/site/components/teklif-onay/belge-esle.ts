@@ -1,6 +1,7 @@
+import { eksikKunye } from '@/components/ds/belge/BelgeKabugu'
 import { belgeToplami } from '@/components/ds/belge/hesap'
 import type { TeklifVeri } from '@/components/ds/belge/TeklifV3'
-import type { Kosul } from '@/components/ds/belge/tipler'
+import type { BelgeSaticisi, Kosul } from '@/components/ds/belge/tipler'
 import { KOSUL_ANAHTARLARI, type KosulAnahtari, type TeklifOnayGorunumu } from '@/lib/teklif/onay/gorunum'
 
 /**
@@ -11,11 +12,15 @@ import { KOSUL_ANAHTARLARI, type KosulAnahtari, type TeklifOnayGorunumu } from '
  * yeniden hesaplar; ekrandaki genel toplamla TUTMUYORSA (kuruş farkı kalem sayısını aşıyorsa ya da sayı bozuksa) `null` döner:
  * müşteri aynı sayfada iki ayrı toplam görmez, belge yerine "henüz açık değil" yazılır. Sürüm 4 (`TeklifV4`) aynı veri tipini
  * genişletir (`TeklifV4Veri = TeklifVeri + dogrulamaKodu`); model doğrulama kodu taşımadığı için v3 kullanılır (OPS kararı: sürüm 3).
- * Satıcı künyesi (adres, VKN, banka) ve alıcı adresi modelde yoktur: belgede o alanlar boş kalır, uydurulmaz.
+ * Satıcı künyesi (adres, VKN, vergi dairesi, MERSİS/sicil) modelde yoktur ve UYDURULMAZ: veri sağlayıcı `kunye` verip künye
+ * TAM olana kadar belge çizilmez (`null`; ekran "Henüz açık değil" der), müşteri yüzünde "Künye eksik · gönderilmez" uyarısı
+ * hiçbir hâlde görünmez. Künye dolunca belge kendiliğinden açılır (koşul künyenin doluluğudur, elle şalter yok).
  */
 const YASAL_KDV = [0, 1, 10, 20] as const
 
-export function teklifBelgeVerisi(g: TeklifOnayGorunumu, kosulEtiketi: (anahtar: KosulAnahtari) => string, suresiDoldu = false): TeklifVeri | null {
+export function teklifBelgeVerisi(g: TeklifOnayGorunumu, kosulEtiketi: (anahtar: KosulAnahtari) => string, suresiDoldu = false, kunye?: BelgeSaticisi): TeklifVeri | null {
+  const satici: BelgeSaticisi = { ...kunye, unvan: g.firma ?? kunye?.unvan ?? '' }
+  if (eksikKunye(satici).length > 0) return null
   const { araToplam, kdv, genel } = g.toplamlar
   if (g.kalemler.length === 0 || ![araToplam, kdv, genel].every(Number.isFinite)) return null
   const oran = araToplam > 0 ? Math.round((kdv / araToplam) * 10000) / 100 : 0
@@ -37,7 +42,7 @@ export function teklifBelgeVerisi(g: TeklifOnayGorunumu, kosulEtiketi: (anahtar:
     tarih: g.tarih ?? '',
     gecerlilik: g.gecerlilik ?? '',
     para: g.para,
-    satici: { unvan: g.firma ?? '' },
+    satici,
     alici: { unvan: g.musteri ?? '' },
     kalemler: g.kalemler.map((k) => ({
       ad: k.ad,

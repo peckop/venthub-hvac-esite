@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { BelgeOnizle } from '@/components/ds/belge/BelgeOnizle'
 import type { BelgeMetni } from '@/components/ds/belge/metin'
+import type { BelgeSaticisi } from '@/components/ds/belge/tipler'
 import { SecimKaydi } from '@/components/ds/product/SecimKaydi'
 import type { Dil } from '@/lib/dil'
 import { ONAY_UCLARI_ACIK } from '@/lib/teklif/gonderim'
@@ -38,6 +39,8 @@ export interface TeklifOnaySayfasiProps {
   eylemler?: TeklifOnayEylemleri | undefined
   /** A4 belge önizlemesinin metni (sayfa `belgeMetniDilden` ile hazırlar). Verilmezse önizleme alanı "Henüz açık değil" der. */
   belgeMetin?: BelgeMetni | undefined
+  /** Satıcı künyesi (veri sağlayıcıdan). Tam gelmedikçe belge çizilmez; bugün hiçbir çağıran vermez. */
+  kunye?: BelgeSaticisi | undefined
   adresler: { onBilgi: string | null; mesafeli: string | null }
 }
 
@@ -70,7 +73,7 @@ function numara(ham: string | null): { rakam: string; arti: boolean } | null {
 
 const EPOSTA = /^[^\s@?&#]+@[^\s@?&#]+$/
 
-export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik, ucAcik = ONAY_UCLARI_ACIK, eylemler, belgeMetin, adresler }: TeklifOnaySayfasiProps) {
+export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik, ucAcik = ONAY_UCLARI_ACIK, eylemler, belgeMetin, kunye, adresler }: TeklifOnaySayfasiProps) {
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => teklifOnayMetni(metin, anahtar, degerler)
   const dsDil = dil === 'en' ? 'EN' : 'TR'
   const para = (tutar: number) => paraYaz(tutar, g.para)
@@ -113,7 +116,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
   ]
 
   // A4 belge (sürüm 3). Metin verilmemişse ya da sayılar ekrandaki toplamla tutmuyorsa belge ÇİZİLMEZ (`belge-esle.ts`).
-  const belge = belgeMetin === undefined ? null : teklifBelgeVerisi(g, (k) => M(KOSUL_ETIKETLERI[k]), d.bitti)
+  const belge = belgeMetin === undefined ? null : teklifBelgeVerisi(g, (k) => M(KOSUL_ETIKETLERI[k]), d.bitti, kunye)
 
   const hucre = (etiket: string, deger: string, uyari = false) => (
     <div data-ozet-hucre="" {...(uyari ? { 'data-uyari': '' } : {})}>

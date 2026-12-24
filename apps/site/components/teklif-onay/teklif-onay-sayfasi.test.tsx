@@ -46,7 +46,12 @@ interface CizSecenegi {
   bugun?: string
   /** STS-92: belge önizleme metni verilirse A4 belge çizilir; verilmezse "Henüz açık değil". */
   belge?: boolean
+  /** Satıcı künyesi verilmesin (veri sağlayıcı bağlı değil): belge çizilmez. */
+  kunyesiz?: boolean
 }
+
+/** SINAMA künyesi (gerçek firma değil): belge ancak künye tamamken çizilir. */
+const TAM_KUNYE = { unvan: 'Örnek Firma', adres: 'Örnek Mah. 1, İstanbul', vergiDairesi: 'Örnek VD', vkn: '0000000000', mersis: '0000000000000000' }
 
 function ciz(gorunum: Partial<TeklifOnayGorunumu> = {}, secenek: CizSecenegi = {}) {
   const dil = secenek.dil ?? 'tr'
@@ -60,6 +65,7 @@ function ciz(gorunum: Partial<TeklifOnayGorunumu> = {}, secenek: CizSecenegi = {
       ucAcik={secenek.ucAcik ?? false}
       eylemler={secenek.eylemler}
       {...(secenek.belge === true ? { belgeMetin: belgeMetniDilden(dil) } : {})}
+      {...(secenek.belge === true && secenek.kunyesiz !== true ? { kunye: TAM_KUNYE } : {})}
       adresler={adresler}
     />,
   )
@@ -921,6 +927,13 @@ describe('STS-92 (FARK 1): A4 belge önizlemesi sağ sütunda, karar kutusunun �
     expect(onizleme().querySelector('.vh-bc-onizle')).toBeNull()
     expect(within(onizleme()).getByText('Henüz açık değil').hasAttribute('data-belge-yok')).toBe(true)
     expect(within(kutu()).getByRole('button', { name: 'Teklifi kabul et' })).toBeTruthy()
+  })
+
+  it('KÜNYE yokken belge çizilmez: "Henüz açık değil" yazar, "Künye eksik" uyarısı müşteri yüzünde HİÇBİR hâlde görünmez', () => {
+    ciz({ kalemler: IKI_KALEM }, { belge: true, kunyesiz: true })
+    expect(onizleme().querySelector('.vh-bc-onizle')).toBeNull()
+    expect(within(onizleme()).getByText('Henüz açık değil')).toBeTruthy()
+    expect(document.body.textContent ?? '').not.toMatch(/Künye eksik|gönderilmez/)
   })
 
   it('HATA YOLU: fiyatı bilinmeyen kalem varsa belge çizilmez (0 fiyatla yazılmaz), "Henüz açık değil" yazar', () => {
