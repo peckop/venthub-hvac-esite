@@ -74,6 +74,20 @@ describe('veri-paketi-yaz.mjs · onay sırası (sahte ağ istemcisi)', () => {
     expect(olaylar).toEqual([])
   })
 
+  it('sahte onay + gerçek fetch: ilk satırda reddedilir, hiçbir istek atılmaz (onaysız canlı yazım yolu yok)', async () => {
+    const gercek = globalThis.fetch
+    const istekler: string[] = []
+    globalThis.fetch = (async (url: string) => { istekler.push(String(url)); throw new Error('ağ kapalı') }) as typeof fetch
+    try {
+      await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol, { env: ENV, onay: izin })).rejects.toThrow(/ENJEKSİYON REDDEDİLDİ/)
+      await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol, { onay: izin, fetch: globalThis.fetch })).rejects.toThrow(/ENJEKSİYON REDDEDİLDİ/)
+      await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol, { env: ENV })).rejects.toThrow(/ENJEKSİYON REDDEDİLDİ/)
+    } finally {
+      globalThis.fetch = gercek
+    }
+    expect(istekler).toEqual([])
+  })
+
   it('OLUMLU KONTROL: onay verilince ağ isteği atılır ve onay İLK olaydır (test boş geçmiyor)', async () => {
     const olaylar: string[] = []
     const { ag, cagrilar } = sahteAg(olaylar)

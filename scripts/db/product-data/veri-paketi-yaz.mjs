@@ -90,6 +90,11 @@ export function yazimOnayi(a, paket, yol, env = process.env, ozetlerYolu = OZETL
  * `fetch`, `process.env` ve `onayDurumu` kullanılır. Onay, ağa yapılan İLK çağrıdan önce çalışır; reddederse hiçbir istek atılmaz.
  */
 export async function calis(a, paket, yol, bag = {}) {
+  // Enjeksiyon yalnız bütünüyle sahte bir ağ istemcisiyle birlikte kabul edilir: sahte onay + gerçek fetch (ya da sahte env + gerçek fetch)
+  // başka bir betiğin onaysız canlıya yazmasının yolu olurdu (OPS, #3716 okuması). Aksi hâlde ilk satırda hata, sıfır istek.
+  if ((bag.onay !== undefined || bag.env !== undefined) && (typeof bag.fetch !== 'function' || bag.fetch === globalThis.fetch)) {
+    throw new Error('ENJEKSİYON REDDEDİLDİ: bag.onay ya da bag.env verildiyse bag.fetch de verilmeli ve gerçek fetch olmamalı (onay/ortam enjeksiyonu yalnız sahte ağ istemcisiyle kabul edilir)')
+  }
   const env = bag.env ?? process.env
   const ag = bag.fetch ?? fetch
   yazimOnayi(a, paket, yol, env, undefined, bag.onay)
