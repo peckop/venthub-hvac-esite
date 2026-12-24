@@ -815,6 +815,131 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
     })
   })
 
+  // ═════════════ ANONIM: KVKK ═════════════
+  const PII_KOLONLARI = ['customer_name', 'customer_email', 'customer_phone', 'shipping_address', 'billing_address', 'invoice_info', 'invoice_profile', 'on_bilgi_kopyasi', 'yasal_onay_kaydi', 'checkout_form_url', 'onceki_odeme_tokenlari'] as const
+
+  /** Dolu kişisel veriyle sipariş yazar, yaşını yıl olarak geriye çeker. */
+  async function yasliSiparis(yil: number, ek: Partial<Record<string, unknown>> = {}): Promise<string> {
+    const id = await sepetYaz(c, [K2])
+    const r = await siparisVer(c, id, { yasal: { onBilgi: { accepted: true } }, onBilgi: 'Ön bilgi kopyası', ...ek })
+    await c.query('set local session_replication_role = replica')
+    await c.query(
+      `update public.venthub_orders
+          set created_at = now() - make_interval(years => $2::int, days => 1), invoice_profile = '{"vergi_no":"123"}'::jsonb,
+              checkout_form_url = 'https://odeme.invalid/form/x', onceki_odeme_tokenlari = array['tok-1','tok-2']
+        where id = $1`,
+      [r.siparis_id, yil],
+    )
+    await c.query('set local session_replication_role = origin')
+    return r.siparis_id as string
+  }
+
+  async function piiTemiz(id: string): Promise<boolean> {
+    const o = (await c.query<Record<string, unknown>>(`select ${PII_KOLONLARI.join(', ')}, anonimlestirildi_at from public.venthub_orders where id = $1`, [id])).rows[0]
+    return (
+      o.customer_name === '[ANONİMLEŞTİRİLDİ]' &&
+      o.customer_email === null && o.customer_phone === null && o.invoice_profile === null && o.on_bilgi_kopyasi === null &&
+      o.yasal_onay_kaydi === null && o.checkout_form_url === null &&
+      JSON.stringify(o.onceki_odeme_tokenlari) === '[]' &&
+      JSON.stringify(o.shipping_address) === '{"anonim":true}' && JSON.stringify(o.billing_address) === '{"anonim":true}' &&
+      JSON.stringify(o.invoice_info) === '{"anonim":true}' && o.anonimlestirildi_at !== null
+    )
+  }
+
+  it('ANONIM: misafir_siparis_anonimlestir yalnız süresi dolan misafir siparişi temizler; kuru kip yazmaz; kiracı süzgeçli; süre sınırları 22023', async () => {
+    await tx(async () => {
+      const eski = await yasliSiparis(11)
+      const orta = await yasliSiparis(5, { eposta: 'orta@golge.invalid' })
+      const yeni = await yasliSiparis(0, { eposta: 'yeni@golge.invalid' })
+      const hepsi = [eski, orta, yeni]
+      const cagri = (a: string, b: string) => `select public.misafir_siparis_anonimlestir(${a}, ${b}) as r`
+      const sc = async <R>(f: () => Promise<R>): Promise<R> => olarak('service_role', null, f)
+      // kuru kip (varsayılan): hiçbir şey yazılmaz
+      const kuru = await sc(async () => (await c.query<{ r: Record<string, unknown> }>(cagri(`'${T1}'`, `'${eski}'`))).rows[0].r)
+      expect(kuru).toMatchObject({ dry_run: true, eslesen: 1, saklama_suresi_dolan: 1, saklanan: 0, anonimlestirilen: 0, saklama_yil: 10 })
+      for (const id of hepsi) expect(await piiTemiz(id)).toBe(false)
+      // ölçüt yok / ikisi birden / süre sınırı / silme talebi olmadan kısaltma → 22023
+      const hata = async (sql: string) =>
+        (await dene(c, async () => {
+          await c.query('set local role service_role')
+          await c.query(sql)
+        }))?.kod
+      expect(await hata(`select public.misafir_siparis_anonimlestir('${T1}')`)).toBe('22023')
+      expect(await hata(`select public.misafir_siparis_anonimlestir('${T1}', '${eski}', 'a@b.c')`)).toBe('22023')
+      expect(await hata(`select public.misafir_siparis_anonimlestir('${T1}', '${eski}', null, true, 2)`)).toBe('22023')
+      expect(await hata(`select public.misafir_siparis_anonimlestir('${T1}', '${eski}', null, true, 11)`)).toBe('22023')
+      expect(await hata(`select public.misafir_siparis_anonimlestir('${T1}', '${eski}', null, false, 5, false)`)).toBe('22023')
+      expect(await hata(`select public.misafir_siparis_anonimlestir(null, '${eski}')`)).toBe('22023')
+      // başka kiracı eşleşmez
+      const t2 = await sc(async () => (await c.query<{ r: Record<string, unknown> }>(`select public.misafir_siparis_anonimlestir('${T2}', '${eski}', null, false, 10, false) as r`)).rows[0].r)
+      expect(t2).toMatchObject({ eslesen: 0, anonimlestirilen: 0 })
+      expect(await piiTemiz(eski)).toBe(false)
+      // yazma: 10 yıl, yalnız en eski
+      const yaz = await sc(async () => (await c.query<{ r: Record<string, unknown> }>(`select public.misafir_siparis_anonimlestir('${T1}', '${eski}', null, false, 10, false) as r`)).rows[0].r)
+      expect(yaz).toMatchObject({ dry_run: false, eslesen: 1, anonimlestirilen: 1 })
+      expect(await piiTemiz(eski)).toBe(true)
+      expect(await piiTemiz(orta)).toBe(false)
+      expect(await piiTemiz(yeni)).toBe(false)
+      // ikinci koşu: zaten anonim, eşleşme yok
+      const iki = await sc(async () => (await c.query<{ r: Record<string, unknown> }>(`select public.misafir_siparis_anonimlestir('${T1}', '${eski}', null, false, 10, false) as r`)).rows[0].r)
+      expect(iki).toMatchObject({ eslesen: 0, anonimlestirilen: 0 })
+      // e-posta ölçütü + silme talebi + 3 yıl: 5 yıllık temizlenir, yeni (0 yıl) saklanır ve sayılır
+      const ep = await sc(async () => (await c.query<{ r: Record<string, unknown> }>(`select public.misafir_siparis_anonimlestir('${T1}', null, '  ORTA@golge.invalid ', true, 3, false) as r`)).rows[0].r)
+      expect(ep).toMatchObject({ eslesen: 1, anonimlestirilen: 1, saklama_yil: 3 })
+      expect(await piiTemiz(orta)).toBe(true)
+      const yeniRapor = await sc(async () => (await c.query<{ r: Record<string, unknown> }>(`select public.misafir_siparis_anonimlestir('${T1}', '${yeni}', null, true, 3, false) as r`)).rows[0].r)
+      expect(yeniRapor).toMatchObject({ eslesen: 1, saklama_suresi_dolan: 0, saklanan: 1, anonimlestirilen: 0 })
+      expect(await piiTemiz(yeni)).toBe(false)
+      // denetim izi var, kişisel veri taşımaz
+      const log = (await c.query<{ after: Record<string, unknown>; comment: string }>("select after, comment from public.admin_audit_log where table_name = 'venthub_orders' and action = 'anonymize'")).rows
+      expect(log.length).toBe(2)
+      expect(JSON.stringify(log)).not.toMatch(/golge\.invalid|Ali Veli|tok-1/)
+    })
+  })
+
+  it('ANONIM: misafir_siparis_anonimlestir yalnız service_role (anon ve authenticated EXECUTE yok); oturumlu siparişe dokunmaz', async () => {
+    await tx(async () => {
+      const f = "public.misafir_siparis_anonimlestir(uuid, uuid, text, boolean, integer, boolean)"
+      const acl = (await c.query<{ a: boolean; u: boolean; s: boolean }>(
+        `select has_function_privilege('anon', '${f}', 'execute') a, has_function_privilege('authenticated', '${f}', 'execute') u, has_function_privilege('service_role', '${f}', 'execute') s`,
+      )).rows[0]
+      expect(acl).toEqual({ a: false, u: false, s: true })
+      const id = await sepetYaz(c, [K2])
+      const r = await siparisVer(c, id, { user: KULLANICI, eposta: null })
+      await c.query('set local session_replication_role = replica')
+      await c.query("update public.venthub_orders set created_at = now() - interval '12 years' where id = $1", [r.siparis_id])
+      await c.query('set local session_replication_role = origin')
+      const out = await olarak('service_role', null, async () =>
+        (await c.query<{ r: Record<string, unknown> }>(`select public.misafir_siparis_anonimlestir('${T1}', '${r.siparis_id}', null, false, 10, false) as r`)).rows[0].r)
+      expect(out).toMatchObject({ eslesen: 0, anonimlestirilen: 0 })
+      expect((await c.query('select anonimlestirildi_at from public.venthub_orders where id = $1', [r.siparis_id])).rows[0].anonimlestirildi_at).toBeNull()
+    })
+  })
+
+  it('ANONIM: anonymize_user_personal_data süresi dolmuş oturumlu siparişte yeni kişisel veri kolonlarını da temizler; süresi dolmamışa dokunmaz; imza ve ACL korunur', async () => {
+    await tx(async () => {
+      const f = 'public.anonymize_user_personal_data(uuid, uuid, boolean)'
+      const acl = (await c.query<{ a: boolean; u: boolean; s: boolean }>(
+        `select has_function_privilege('anon', '${f}', 'execute') a, has_function_privilege('authenticated', '${f}', 'execute') u, has_function_privilege('service_role', '${f}', 'execute') s`,
+      )).rows[0]
+      expect(acl).toEqual({ a: false, u: false, s: true })
+      const eski = await yasliSiparis(11, { user: KULLANICI, eposta: null })
+      const yeni = await yasliSiparis(1, { user: KULLANICI, eposta: null })
+      const h = await dene(c, async () => {
+        await c.query('set local role service_role')
+        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: 'service_role', ...kiraciClaim(T1) })])
+        const r = (await c.query<{ r: Record<string, unknown> }>(`select public.anonymize_user_personal_data('${KULLANICI}', null, false) as r`)).rows[0].r
+        expect(r.uygulandi).toBe(true)
+        await c.query('reset role')
+      })
+      expect(h).toBeNull()
+      expect(await piiTemiz(eski)).toBe(true)
+      expect(await piiTemiz(yeni)).toBe(false)
+      const yn = (await c.query('select on_bilgi_kopyasi, yasal_onay_kaydi is not null as y from public.venthub_orders where id = $1', [yeni])).rows[0]
+      expect(yn).toEqual({ on_bilgi_kopyasi: 'Ön bilgi kopyası', y: true })
+    })
+  })
+
   // ═════════════ Y4: ret yolları, atomiklik ═════════════
   it('Y4: önce NULL/eksik satır (URUN_SATILAMAZ), sonra IS DISTINCT FROM (FIYAT_DEGISTI); her ret RAISE, sipariş ve kalem YOK, sepet hazir kalır', async () => {
     const hazirKal = async (id: string): Promise<void> => {
@@ -1109,6 +1234,13 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
       expect((await c.query("select to_regprocedure('public.vitrin_fiyat(uuid[])')::text as t")).rows[0].t).toBeNull()
       expect((await c.query<{ d: string }>("select pg_get_functiondef('public.process_order_stock_reduction(text)'::regprocedure) as d")).rows[0].d).not.toContain('CATALOG_ITEM')
       expect((await c.query<{ v: boolean }>("select has_function_privilege('anon', 'public.process_order_stock_reduction(text)', 'execute') as v")).rows[0].v).toBe(false)
+      // KVKK: yeni işlev gider, anonymize eski gövdesine döner (STS-86 kolonlarına değmez), ACL korunur
+      expect((await c.query("select to_regprocedure('public.misafir_siparis_anonimlestir(uuid,uuid,text,boolean,integer,boolean)')::text as t")).rows[0].t).toBeNull()
+      const an = (await c.query<{ d: string }>("select pg_get_functiondef('public.anonymize_user_personal_data(uuid,uuid,boolean)'::regprocedure) as d")).rows[0].d
+      expect(an).not.toContain('anonimlestirildi_at')
+      expect(an).not.toContain('on_bilgi_kopyasi')
+      expect(an).toContain('invoice_info')
+      expect((await c.query<{ a: boolean; s: boolean }>("select has_function_privilege('anon', 'public.anonymize_user_personal_data(uuid,uuid,boolean)', 'execute') a, has_function_privilege('service_role', 'public.anonymize_user_personal_data(uuid,uuid,boolean)', 'execute') s")).rows[0]).toEqual({ a: false, s: true })
       // yeniden uygulanır
       expect(await dene(c, () => c.query(migBetik()))).toBeNull()
       expect((await c.query("select to_regclass('public.misafir_sepet')::text as t")).rows[0].t).toBe('misafir_sepet')

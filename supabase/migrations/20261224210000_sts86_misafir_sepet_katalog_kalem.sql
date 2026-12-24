@@ -27,6 +27,9 @@
 --     yeniden ölçer, sipariş + kalemleri yazar, sepeti tüketir. HER ret RAISE (tüm işlem geri alınır).
 --  7) public.misafir_kurus(numeric) ve public.misafir_kargo_kurus_ayir(bigint, numeric): saf yardımcılar (tek yuvarlama kuralı, kargo brüt -> net + KDV).
 --  8) public.misafir_sepet_temizle() + günlük pg_cron 'misafir-sepet-temizle' (satis_talep_imha kalıbı).
+--  9) KVKK: anonymize_user_personal_data (imza ve ACL aynı, gövde tabanla aynı) süresi dolmuş siparişte STS-86 kişisel veri kolonlarını da temizler ve
+--     anonimlestirildi_at yazar; misafir_siparis_anonimlestir (kiracı süzgeçli, yalnız service_role, varsayılan kuru kip) misafir siparişleri için aynı işi
+--     yapar. SAKLAMA: sipariş kaydı ispat için en az 3 yıl, ticari kayıt 10 yıl (MSY m.20, TTK m.82); işlev süresi dolmamış kayda dokunmaz (ayrıntı 7b başlığında).
 --
 -- ═════════════════════════════════════════════════════════════════════════════
 -- KARARLAR VE SINIRLAR (adıyla)
@@ -450,6 +453,284 @@ $f$;
 -- imza değişmedi: mevcut ACL (service_role) korunur; yine de açıkça yazılır (anon/authenticated açılmasın)
 revoke all on function public.process_order_stock_reduction(text) from public, anon, authenticated;
 grant execute on function public.process_order_stock_reduction(text) to service_role;
+
+-- ───────── 7b) KVKK: anonymize_user_personal_data (imza ve ACL DEĞİŞMEZ) + misafir siparişi anonimleştirme ─────────
+-- Gövde 2026-12-24 tabanındaki (ALT-355 kiracı kapılı) sürümle AYNIDIR; TEK fark: süresi dolmuş siparişin UPDATE'ine STS-86 kolonları eklenir
+-- (invoice_profile, on_bilgi_kopyasi, yasal_onay_kaydi, checkout_form_url, onceki_odeme_tokenlari temizlenir; anonimlestirildi_at = now()).
+-- Saklama kararı DEĞİŞMEDİ: 10 yıldan genç siparişe dokunulmaz.
+create or replace function public.anonymize_user_personal_data(p_user_id uuid, p_request_id uuid DEFAULT NULL::uuid, p_dry_run boolean DEFAULT true) returns jsonb
+language plpgsql
+security definer
+set search_path to 'public'
+as $f$
+declare
+  v_retention_years int := 10;   -- VUK/TTK · legal.ts retentionOrders ile aynı olmalı
+  v_cutoff timestamptz := now() - make_interval(years => v_retention_years);
+  v_email text;
+  v_rapor jsonb;
+  v_saklanan int;
+  v_anonim_siparis int;
+  v_adres int; v_fatura_profil int; v_sepet int; v_proje int; v_sihirbaz int; v_iletisim int;
+  v_erp jsonb;                   -- ALT-307 ERP-1b: erp_kvkk_temizle sayıları
+  v_hedef_kiraci uuid;           -- ALT-355: hedef kullanıcının profil kiracısı (profil yoksa null)
+  v_cagiran_kiraci uuid := public.jwt_tenant_id();   -- ALT-355: çağıranın kiracısı (service_role ve claim yoksa varsayılan kiracı)
+begin
+  if p_user_id is null then
+    raise exception 'p_user_id zorunlu';
+  end if;
+
+  -- Yetki: bu fonksiyon SECURITY DEFINER'dır, kapı gövdededir.
+  if not public.is_admin_user() then
+    raise exception 'forbidden: yalnız yönetici anonimleştirebilir';
+  end if;
+
+  -- ALT-355 (1) KİRACI KAPISI: hedef kullanıcı başka kiracıya aitse ya da başka kiracıda verisi varsa DUR (silme geri alınamaz).
+  -- Profil satırı kilitlenir (for update): kapıdan silmeye kadar profil kiracısı değişemez, cari/kullanici_tercih için yeni bağ eklenemez.
+  -- Profil yoksa (v_hedef_kiraci null) kapı geçmez: tenant_id taşıyan tablolarda başka kiracıdaki satır aranır.
+  -- user_projects'te tenant_id YOK: kiracısı yalnız profilden bilinir; profilsiz kullanıcının projesi varsa kiracısı bilinemez, DUR.
+  select tenant_id into v_hedef_kiraci from public.user_profiles where id = p_user_id for update;
+  if (v_hedef_kiraci is not null and v_hedef_kiraci is distinct from v_cagiran_kiraci)
+     or (v_hedef_kiraci is null and exists (select 1 from public.user_projects where user_id = p_user_id))
+     or exists (select 1 from public.venthub_orders        where user_id = p_user_id and tenant_id is distinct from v_cagiran_kiraci)
+     or exists (select 1 from public.data_subject_requests where user_id = p_user_id and tenant_id is distinct from v_cagiran_kiraci)
+     or exists (select 1 from public.user_addresses        where user_id = p_user_id and tenant_id is distinct from v_cagiran_kiraci)
+     or exists (select 1 from public.user_invoice_profiles where user_id = p_user_id and tenant_id is distinct from v_cagiran_kiraci)
+     or exists (select 1 from public.shopping_carts        where user_id = p_user_id and tenant_id is distinct from v_cagiran_kiraci)
+     or exists (select 1 from public.wizard_selections     where user_id = p_user_id and tenant_id is distinct from v_cagiran_kiraci)
+     or exists (select 1 from public.cari                  where kullanici_id = p_user_id and tenant_id is distinct from v_cagiran_kiraci)
+     or exists (select 1 from public.kullanici_tercih      where kullanici_id = p_user_id and tenant_id is distinct from v_cagiran_kiraci)
+  then
+    raise exception 'forbidden: hedef kullanıcı başka kiracıya ait, başka kiracıda verisi var ya da kiracısı bilinemiyor';
+  end if;
+
+  -- ALT-355 (2) TALEP EŞLEŞME KAPISI: p_request_id doluysa o talep bu kullanıcıya ve bu kiracıya ait olmalı.
+  if p_request_id is not null and not exists (
+    select 1 from public.data_subject_requests r
+     where r.id = p_request_id and r.user_id = p_user_id and r.tenant_id = v_cagiran_kiraci
+  ) then
+    raise exception 'forbidden: p_request_id bu kullanıcıya/kiracıya ait değil';
+  end if;
+
+  select email into v_email from auth.users where id = p_user_id;
+
+  -- Saklama yükümlülüğü ALTINDAKİ siparişler: ELLENMEZ.
+  select count(*) into v_saklanan
+  from public.venthub_orders
+  where user_id = p_user_id and created_at >= v_cutoff and tenant_id = v_cagiran_kiraci;
+
+  -- Saklama süresi DOLMUŞ siparişler: kişisel alanlar anonimleştirilir; tutar, tarih ve
+  -- kalemler KORUNUR — muhasebe gerçeği silinmez, yalnız kişiyle bağı koparılır.
+  select count(*) into v_anonim_siparis
+  from public.venthub_orders
+  where user_id = p_user_id and created_at < v_cutoff and tenant_id = v_cagiran_kiraci;
+
+  select count(*) into v_adres from public.user_addresses where user_id = p_user_id and tenant_id = v_cagiran_kiraci;
+  select count(*) into v_fatura_profil from public.user_invoice_profiles where user_id = p_user_id and tenant_id = v_cagiran_kiraci;
+  select count(*) into v_sepet from public.shopping_carts where user_id = p_user_id and tenant_id = v_cagiran_kiraci;
+  select count(*) into v_proje from public.user_projects where user_id = p_user_id;
+  select count(*) into v_sihirbaz from public.wizard_selections where user_id = p_user_id and tenant_id = v_cagiran_kiraci;
+  select count(*) into v_iletisim from public.contact_messages
+   where v_email is not null and lower(email) = lower(v_email)
+     and tenant_id = v_cagiran_kiraci;   -- ALT-355 (3): yalnız çağıran kiracının iletişim mesajları
+  -- ALT-307 ERP-1b: ERP kullanıcı bağları (cari.kullanici_id, kullanici_tercih). Yalnız sayar, yazmaz.
+  v_erp := public.erp_kvkk_temizle(p_user_id, true);
+
+  v_rapor := jsonb_build_object(
+    'user_id', p_user_id,
+    'dry_run', p_dry_run,
+    'silinen', jsonb_build_object(
+      'user_addresses', v_adres,
+      'user_invoice_profiles', v_fatura_profil,
+      'shopping_carts', v_sepet,
+      'user_projects', v_proje,
+      'wizard_selections', v_sihirbaz
+    ),
+    'anonimlestirilen', jsonb_build_object(
+      'user_profiles', 1,
+      'contact_messages', v_iletisim,
+      'venthub_orders', v_anonim_siparis
+    ),
+    'saklanan', jsonb_build_object(
+      'venthub_orders', v_saklanan,
+      'sebep', format('VUK/TTK saklama yükümlülüğü — %s yıl', v_retention_years),
+      'cutoff', v_cutoff
+    )
+  );
+  -- ALT-307 ERP-1b: rapor eki. cari ticari kayıttır (silinmez): kullanici_id bağı koparılır, anonimleştirme değil.
+  v_rapor := jsonb_set(v_rapor, '{silinen,kullanici_tercih}', to_jsonb((v_erp ->> 'kullanici_tercih')::int));
+  v_rapor := v_rapor || jsonb_build_object('bag_koparilan', jsonb_build_object('cari_kullanici_id', (v_erp ->> 'cari_kullanici_id')::int));
+
+  if p_dry_run then
+    return v_rapor || jsonb_build_object('uygulandi', false);
+  end if;
+
+  -- ── Saklama yükümlülüğü OLMAYAN veri: silinir ────────────────────────────
+  delete from public.user_addresses where user_id = p_user_id and tenant_id = v_cagiran_kiraci;
+  delete from public.user_invoice_profiles where user_id = p_user_id and tenant_id = v_cagiran_kiraci;
+  delete from public.shopping_carts where user_id = p_user_id and tenant_id = v_cagiran_kiraci;  -- cart_items CASCADE
+  delete from public.user_projects where user_id = p_user_id;
+  delete from public.wizard_selections where user_id = p_user_id and tenant_id = v_cagiran_kiraci;
+  -- ALT-307 ERP-1b: ERP kullanıcı bağları (aynı işlem; bir ifade düşerse hepsi geri alınır).
+  perform public.erp_kvkk_temizle(p_user_id, false);
+
+  -- ── Kalması gereken kayıtlarda kişisel alanlar ────────────────────────────
+  update public.user_profiles
+     set full_name = null, phone = null, updated_at = now()
+   where id = p_user_id and tenant_id = v_cagiran_kiraci;
+
+  if v_email is not null then
+    -- `email` ve `name` NOT NULL (2026-08-16'da prod şemasından doğrulandı) — NULL'a
+    -- ÇEKİLEMEZ. İlk yazımı `email = null` idi ve migration temiz uygulanırdı; hata
+    -- ancak ilk gerçek KVKK talebinde ortaya çıkardı. Bu yüzden kimliksizleştirici
+    -- sabit bir değer yazılıyor; satır kimliği ekleniyor ki farklı kişilerin mesajları
+    -- aynı adreste birleşip "tek kişi" gibi görünmesin.
+    update public.contact_messages
+       set name = '[ANONİMLEŞTİRİLDİ]',
+           email = 'anonim+' || id::text || '@kvkk.local',
+           phone = null,
+           ip_address = null
+     where lower(email) = lower(v_email)
+       and tenant_id = v_cagiran_kiraci;   -- ALT-355 (3)
+  end if;
+
+  -- ── Saklama süresi DOLMUŞ siparişler ──────────────────────────────────────
+  update public.venthub_orders
+     set customer_name  = '[ANONİMLEŞTİRİLDİ]',
+         customer_email = null,
+         customer_phone = null,
+         shipping_address = jsonb_build_object('anonim', true),
+         billing_address  = jsonb_build_object('anonim', true),
+         invoice_info     = jsonb_build_object('anonim', true),
+         -- STS-86: sipariş satırına eklenen kişisel veri kolonları da temizlenir (ANONIM kapısı: yeni PII kolonu kapsam dışı kalırsa test kırmızı)
+         invoice_profile        = null,
+         on_bilgi_kopyasi       = null,
+         yasal_onay_kaydi       = null,
+         checkout_form_url      = null,
+         onceki_odeme_tokenlari = '{}',
+         anonimlestirildi_at    = now(),
+         updated_at = now()
+   where user_id = p_user_id and created_at < v_cutoff and tenant_id = v_cagiran_kiraci;
+
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, after, comment, tenant_id)
+  values (
+    auth.uid(), 'data_subject_requests', coalesce(p_request_id::text, p_user_id::text),
+    'anonymize', v_rapor,
+    'KVKK anonimleştirme — saklama yükümlülüğü altındaki siparişler korundu',
+    v_cagiran_kiraci   -- ALT-355: denetim izi çağıran kiracının
+  );
+
+  if p_request_id is not null then
+    update public.data_subject_requests
+       set status = 'completed',
+           completed_at = now(),
+           handled_by = auth.uid(),
+           retained_data_note = case
+             when v_saklanan > 0 then format(
+               '%s adet sipariş/fatura kaydı, VUK/TTK %s yıllık saklama yükümlülüğü nedeniyle '
+               || 'silinmemiştir. Süre dolduğunda anonimleştirilir.', v_saklanan, v_retention_years)
+             else null end,
+           updated_at = now()
+     where id = p_request_id and user_id = p_user_id and tenant_id = v_cagiran_kiraci;
+  end if;
+
+  return v_rapor || jsonb_build_object('uygulandi', true);
+end;
+$f$;
+
+revoke all on function public.anonymize_user_personal_data(uuid, uuid, boolean) from public, anon, authenticated;
+grant execute on function public.anonymize_user_personal_data(uuid, uuid, boolean) to service_role;
+
+-- Misafir (misafir = true, user_id NULL) siparişleri için kiracı süzgeçli anonimleştirme.
+-- SAKLAMA (adıyla): sipariş kaydı ispat için EN AZ 3 YIL, ticari kayıt 10 YIL (MSY m.20, TTK m.82) saklanır. Bu işlev saklama süresi dolmadan
+-- e-posta/ad/telefon silmeye ZORLAMAZ ve süresi dolmamış kayda HİÇBİR koşulda dokunmaz:
+--   · varsayılan ve silme talebi olmadan: yalnız 10 yılı dolmuş siparişler (p_saklama_yil 10 dışında verilirse 22023);
+--   · p_silme_talebi = true (yönetici, ziyaretçinin silme/KVKK başvurusunu işliyor): çağıran p_saklama_yil'i 3..10 arasında düşürebilir; hangi sürenin
+--     (ispat 3 yıl mı, ticari kayıt 10 yıl mı) bu siparişe uygulanacağı kararı MEVZUAT'tadır, bu işlev karar vermez, yalnız 3 yıl ALT SINIRINI zorlar;
+--   · süresi dolmamış eşleşen siparişler SAYILIR ve 'saklanan' olarak raporlanır (silinmez).
+-- Varsayılan KURU KİP (p_dry_run = true): hiçbir şey yazmaz. Ölçüt TAM biri: p_siparis_id ya da p_eposta (lower(btrim)). Her sorgu tenant_id = p_tenant_id.
+create or replace function public.misafir_siparis_anonimlestir(
+  p_tenant_id uuid,
+  p_siparis_id uuid default null,
+  p_eposta text default null,
+  p_silme_talebi boolean default false,
+  p_saklama_yil integer default 10,
+  p_dry_run boolean default true
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $f$
+declare
+  v_eposta   text := nullif(lower(btrim(coalesce(p_eposta, ''))), '');
+  v_kesim    timestamptz;
+  v_eslesen  integer;
+  v_dolan    integer;
+  v_yapilan  integer := 0;
+begin
+  if p_tenant_id is null then
+    raise exception 'misafir_siparis_anonimlestir: p_tenant_id zorunlu' using errcode = '22023';
+  end if;
+  if (p_siparis_id is null) = (v_eposta is null) then
+    raise exception 'misafir_siparis_anonimlestir: p_siparis_id ya da p_eposta (tam biri) verilmeli' using errcode = '22023';
+  end if;
+  if p_saklama_yil is null or p_saklama_yil < 3 or p_saklama_yil > 10 then
+    raise exception 'misafir_siparis_anonimlestir: p_saklama_yil 3..10 olmali (3 yil ispat alt siniri; verilen: %)', p_saklama_yil using errcode = '22023';
+  end if;
+  if p_saklama_yil <> 10 and p_silme_talebi is not true then
+    raise exception 'misafir_siparis_anonimlestir: sure 10 yildan kisaltilamaz (silme talebi yok)' using errcode = '22023';
+  end if;
+  v_kesim := now() - make_interval(years => p_saklama_yil);
+
+  select count(*), count(*) filter (where o.created_at < v_kesim)
+    into v_eslesen, v_dolan
+    from public.venthub_orders o
+   where o.tenant_id = p_tenant_id and o.misafir and o.user_id is null and o.anonimlestirildi_at is null
+     and ((p_siparis_id is not null and o.id = p_siparis_id) or (v_eposta is not null and lower(btrim(o.customer_email)) = v_eposta));
+
+  if p_dry_run is not true then
+    update public.venthub_orders o
+       set customer_name          = '[ANONİMLEŞTİRİLDİ]',
+           customer_email         = null,
+           customer_phone         = null,
+           shipping_address       = jsonb_build_object('anonim', true),
+           billing_address        = jsonb_build_object('anonim', true),
+           invoice_info           = jsonb_build_object('anonim', true),
+           invoice_profile        = null,
+           on_bilgi_kopyasi       = null,
+           yasal_onay_kaydi       = null,
+           checkout_form_url      = null,
+           onceki_odeme_tokenlari = '{}',
+           anonimlestirildi_at    = now(),
+           updated_at             = now()
+     where o.tenant_id = p_tenant_id and o.misafir and o.user_id is null and o.anonimlestirildi_at is null
+       and o.created_at < v_kesim
+       and ((p_siparis_id is not null and o.id = p_siparis_id) or (v_eposta is not null and lower(btrim(o.customer_email)) = v_eposta));
+    get diagnostics v_yapilan = row_count;
+    if v_yapilan > 0 then
+      insert into public.admin_audit_log (actor, table_name, row_pk, action, after, comment, tenant_id)
+      values (null, 'venthub_orders', coalesce(p_siparis_id::text, 'eposta-eslesmesi'), 'anonymize',
+              jsonb_build_object('anonimlestirilen', v_yapilan, 'saklanan', v_eslesen - v_dolan, 'saklama_yil', p_saklama_yil, 'silme_talebi', p_silme_talebi is true),
+              'STS-86 misafir sipariş anonimleştirme (kişisel veri günlüğe yazılmaz)', p_tenant_id);
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'dry_run', p_dry_run is not false,
+    'eslesen', v_eslesen,
+    'saklama_suresi_dolan', v_dolan,
+    'saklanan', v_eslesen - v_dolan,
+    'anonimlestirilen', v_yapilan,
+    'saklama_yil', p_saklama_yil
+  );
+end;
+$f$;
+
+comment on function public.misafir_siparis_anonimlestir(uuid, uuid, text, boolean, integer, boolean) is
+  'Misafir (user_id NULL) siparişlerin kişisel verisini anonimleştirir; yalnız saklama süresi (varsayılan 10 yıl ticari kayıt, alt sınır 3 yıl ispat) dolmuş kayıtlarda; silme talebinde süre 3..10 arasında düşürülebilir (karar MEVZUAT). Kiracı süzgeçli, varsayılan kuru kip, yalnız service_role. STS-86.';
+
+revoke all on function public.misafir_siparis_anonimlestir(uuid, uuid, text, boolean, integer, boolean) from public, anon, authenticated;
+grant execute on function public.misafir_siparis_anonimlestir(uuid, uuid, text, boolean, integer, boolean) to service_role;
 
 -- ───────── 8) misafir_siparis_olustur ─────────
 create or replace function public.misafir_siparis_olustur(

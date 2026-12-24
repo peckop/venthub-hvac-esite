@@ -62,6 +62,7 @@ const YENI_ISLEVLER = [
   'vitrin_fiyat',
   'misafir_siparis_olustur',
   'misafir_sepet_temizle',
+  'misafir_siparis_anonimlestir',
 ] as const
 
 describe('INV-STS86-P1-MIGRATION-1 · dosya, işlem ve genel kurallar (metin)', () => {
@@ -120,7 +121,7 @@ describe('INV-STS86-P1-MIGRATION-1 · dosya, işlem ve genel kurallar (metin)', 
       expect(govde, `${ad} search_path`).toMatch(/set search_path\s*=\s*''/)
     }
     // yeni DEFINER işlevler
-    for (const ad of ['vitrin_fiyat_kiraci', 'vitrin_fiyat', 'misafir_siparis_olustur', 'misafir_sepet_temizle'] as const) {
+    for (const ad of ['vitrin_fiyat_kiraci', 'vitrin_fiyat', 'misafir_siparis_olustur', 'misafir_sepet_temizle', 'misafir_siparis_anonimlestir'] as const) {
       expect(islevGovdesi(SQL, ad).toLowerCase(), `${ad} security definer`).toContain('security definer')
     }
   })
@@ -128,7 +129,7 @@ describe('INV-STS86-P1-MIGRATION-1 · dosya, işlem ve genel kurallar (metin)', 
   it('grant yüzeyi: yalnız vitrin_fiyat anon a açık (kasıtlı, gerekçeli); oturumlu RPC ler authenticated e AÇILMAZ', () => {
     expect(SQL_KUCUK).toMatch(/grant execute on function public\.vitrin_fiyat\(uuid\[\]\) to anon, authenticated, service_role;/)
     expect(HAM).toMatch(/KASITLI: vitrin okuması/)
-    for (const ad of ['misafir_siparis_olustur', 'misafir_sepet_temizle', 'misafir_kurus', 'misafir_kargo_kurus_ayir']) {
+    for (const ad of ['misafir_siparis_olustur', 'misafir_sepet_temizle', 'misafir_kurus', 'misafir_kargo_kurus_ayir', 'misafir_siparis_anonimlestir']) {
       const g = new RegExp(`grant execute on function public\\.${ad}\\([^)]*\\) to ([a-z_, ]+);`).exec(SQL_KUCUK)
       expect(g, `${ad} grant`).not.toBeNull()
       expect(g![1].trim(), `${ad} yalnız service_role`).toBe('service_role')
@@ -320,6 +321,49 @@ describe('INV-STS86-P1-MIGRATION-1 · plan şartları Y1-Y5, M5, ONAY (metin)', 
     expect(govde).toMatch(/on_bilgi_kopyasi, yasal_onay_kaydi\s*\) values/)
     expect(govde).toContain('p_on_bilgi_kopyasi, v_yasal')
     expect(HAM).toMatch(/Eski legal_consents'e DOKUNULMAZ/)
+  })
+
+  it('ANONIM: yeni PII kolonu kapsam dışı kalırsa kırmızı: venthub_orders her kolonu ya anonimleştirmede ya da gerekçeli PII-DEĞİL listesinde; iki işlev de aynı kolonları temizler (metin)', () => {
+    const tablo = /CREATE TABLE IF NOT EXISTS "public"\."venthub_orders" \(([\s\S]*?)\n\);/.exec(TABAN)![1]
+    const tabanKolon = [...tablo.matchAll(/^\s{4}"([a-z_]+)" /gm)].map((m) => m[1])
+    const eklenen = [...SQL.matchAll(/alter table public\.venthub_orders add column if not exists ([a-z_]+)/gi)].map((m) => m[1].toLowerCase())
+    const tumu = [...new Set([...tabanKolon, ...eklenen])]
+    expect(tumu.length).toBeGreaterThanOrEqual(45)
+    // kişisel veri taşıyanlar: İKİ işlevin UPDATE'inde de temizlenir
+    const PII = ['customer_name', 'customer_email', 'customer_phone', 'shipping_address', 'billing_address', 'invoice_info', 'invoice_profile', 'on_bilgi_kopyasi', 'yasal_onay_kaydi', 'checkout_form_url', 'onceki_odeme_tokenlari'] as const
+    // kişisel veri DEĞİL (gerekçe): kimlik/durum/tutar/zaman/teknik alanlar. Yeni kolon buraya KONMADAN geçemez.
+    // AÇIK (ölçülmedi): legal_consents ve payment_debug kişisel veri içerebilir mi; payment_token ödeme sağlayıcı belirteci.
+    const PII_DEGIL = new Set([
+      'id', 'order_number', 'user_id', 'status', 'total_amount', 'shipping_method', 'payment_method', 'payment_status', 'conversation_id', 'shipping_carrier',
+      'shipping_tracking_number', 'shipped_at', 'delivered_at', 'created_at', 'updated_at', 'carrier', 'tracking_url', 'subtotal_snapshot', 'legal_consents',
+      'invoice_type', 'payment_token', 'tracking_number', 'payment_debug', 'coupon_code', 'coupon_discount', 'locale', 'tenant_id', 'paid_at', 'paid_email_sent_at',
+      'currency', 'misafir', 'misafir_sepet_id', 'kargo_tutari', 'anonimlestirildi_at', 'form_acildi_at', 'form_kilidi_at', 'form_kilidi_sahibi',
+    ])
+    const bilinmeyen = tumu.filter((k) => !(PII as readonly string[]).includes(k) && !PII_DEGIL.has(k))
+    expect(bilinmeyen, `venthub_orders kolonu ne PII listesinde ne PII-DEĞİL listesinde: ${bilinmeyen.join(', ')} (kişisel veri ise anonimleştirmeye ekle)`).toEqual([])
+    for (const k of PII) expect(tumu, `PII kolonu tabloda yok: ${k}`).toContain(k)
+    // iki işlevin sipariş UPDATE gövdesi
+    const guncelleme = (govde: string): string => {
+      const m = /update public\.venthub_orders[^;]*?set([\s\S]*?)\bwhere\b/i.exec(govde)
+      expect(m, 'sipariş UPDATE').not.toBeNull()
+      return m![1]
+    }
+    for (const ad of ['anonymize_user_personal_data', 'misafir_siparis_anonimlestir'] as const) {
+      const set = guncelleme(islevGovdesi(SQL, ad))
+      for (const k of PII) expect(set, `${ad} ${k} temizlemiyor`).toMatch(new RegExp(`\\b${k}\\s*=`))
+      expect(set, `${ad} anonimlestirildi_at`).toMatch(/anonimlestirildi_at\s*=\s*now\(\)/)
+    }
+    // anonymize_user_personal_data: imza ve ACL değişmedi
+    expect(SQL_KUCUK).toContain('create or replace function public.anonymize_user_personal_data(p_user_id uuid, p_request_id uuid default null::uuid, p_dry_run boolean default true) returns jsonb')
+    expect(SQL_KUCUK).toContain('revoke all on function public.anonymize_user_personal_data(uuid, uuid, boolean) from public, anon, authenticated;')
+    expect(SQL_KUCUK).toContain('grant execute on function public.anonymize_user_personal_data(uuid, uuid, boolean) to service_role;')
+    // misafir işlevi: kiracı süzgeci, kuru kip varsayılanı, yalnız service_role, saklama ayrımı yorumda
+    const mg = islevGovdesi(SQL, 'misafir_siparis_anonimlestir').toLowerCase().replace(/\s+/g, ' ')
+    expect(mg).toContain('p_dry_run boolean default true')
+    expect(mg).toContain('o.tenant_id = p_tenant_id and o.misafir and o.user_id is null')
+    expect(mg).toContain('p_saklama_yil < 3')
+    expect(HAM).toMatch(/MSY m\.20, TTK m\.82/)
+    expect(HAM).toMatch(/EN AZ 3 YIL/)
   })
 
   it('kargo: kargo_kdv_kurus DEFAULT 0 var, kargo_kdv_orani YOK; kuruş ayırma saf işlev ve ±2 araması (metin)', () => {

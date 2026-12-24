@@ -8335,6 +8335,17 @@ export type Database = {
         Args: { p_azami_parti?: number; p_parti?: number }
         Returns: Json
       }
+      misafir_siparis_anonimlestir: {
+        Args: {
+          p_dry_run?: boolean
+          p_eposta?: string
+          p_saklama_yil?: number
+          p_silme_talebi?: boolean
+          p_siparis_id?: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
       misafir_siparis_olustur: {
         Args: {
           p_conversation_id?: string
