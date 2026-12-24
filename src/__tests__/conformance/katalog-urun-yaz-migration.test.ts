@@ -74,18 +74,26 @@ describe('INV-KATALOG-URUN-YAZ-1 · M2 panel ürün yazma sarmalayıcıları', (
 
   it('gönderilmeyen alan eski satırdan DOLDURULMAZ; teknik anahtar bazında birleşir, açık null siler', () => {
     expect(GUNCELLE).not.toMatch(/to_jsonb\(v_eski\)\s*\|\|/)
-    expect(GUNCELLE).toMatch(/v_teknik := v_teknik - v_k/)
-    expect(GUNCELLE).toMatch(/v_teknik := v_teknik \|\| jsonb_build_object\(v_k, v_v\)/)
+    expect(GUNCELLE).toMatch(/jsonb_typeof\(e\.value\) = 'null'/)
+    expect(GUNCELLE).toMatch(/jsonb_object_agg\(e\.key, e\.value\)/)
   })
 
-  it('ACL: public + anon KAPALI, authenticated + service_role AÇIK; geri alma iki işlevi düşürür, veriye dokunmaz', () => {
-    expect(KOD).toMatch(/revoke all on function public\.katalog_urun_ekle\(uuid, jsonb\) from public, anon;/)
-    expect(KOD).toMatch(/revoke all on function public\.katalog_urun_guncelle\(uuid, uuid, jsonb, text\) from public, anon;/)
-    expect(KOD).toMatch(/grant execute on function public\.katalog_urun_ekle\(uuid, jsonb\) to authenticated, service_role;/)
-    expect(KOD).toMatch(/grant execute on function public\.katalog_urun_guncelle\(uuid, uuid, jsonb, text\) to authenticated, service_role;/)
+  it('ACL: public + anon + service_role KAPALI (service_role panel çağıramaz), authenticated AÇIK; geri alma iki işlevi düşürür, veriye dokunmaz', () => {
+    expect(KOD).toMatch(/revoke all on function public\.katalog_urun_ekle\(uuid, jsonb\) from public, anon, service_role;/)
+    expect(KOD).toMatch(/revoke all on function public\.katalog_urun_guncelle\(uuid, uuid, jsonb, text\) from public, anon, service_role;/)
+    expect(KOD).toMatch(/grant execute on function public\.katalog_urun_ekle\(uuid, jsonb\) to authenticated;/)
+    expect(KOD).toMatch(/grant execute on function public\.katalog_urun_guncelle\(uuid, uuid, jsonb, text\) to authenticated;/)
     expect(GERI).toMatch(/drop function if exists public\.katalog_urun_ekle\(uuid, jsonb\);/)
     expect(GERI).toMatch(/drop function if exists public\.katalog_urun_guncelle\(uuid, uuid, jsonb, text\);/)
     expect(GERI).not.toMatch(/\b(delete|truncate|update)\b/i)
+  })
+
+  it('boyut tavanı kilitten önce; damga biçimi ofsetli ISO ile sınırlı', () => {
+    for (const g of [EKLE, GUNCELLE]) {
+      expect(g).toMatch(/octet_length\((p_satir|p_alanlar)::text\) > 262144/)
+      expect(g.indexOf('octet_length')).toBeLessThan(g.indexOf('pg_advisory_xact_lock'))
+    }
+    expect(GUNCELLE).toMatch(/p_beklenen_guncelleme !~ '\^\\d\{4\}/)
   })
 
   it('gölge sınama: reddeden ve geçiren çiftler (kaynak kuralı, VH409, teknik birleşim, kiracı) ve gölge adı kapısı', () => {
