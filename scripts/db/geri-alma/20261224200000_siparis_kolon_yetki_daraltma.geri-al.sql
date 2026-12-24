@@ -9,6 +9,20 @@ set statement_timeout = '60s';
 
 begin;
 
+-- DUR KAPISI (STS-86 sırası): bu geri alma tablo düzeyi SELECT'i geri verir. STS-86 kolonları (iç ödeme alanları) tabloda duruyorsa müşteri kendi
+-- satırında onları okurdu. Önce STS-86 geri alması koşulur (20261224210000_*.geri-al.sql), sonra bu dosya.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+     where table_schema = 'public' and table_name = 'venthub_orders'
+       and column_name in ('checkout_form_url', 'onceki_odeme_tokenlari', 'form_kilidi_sahibi')
+  ) then
+    raise exception 'ALT-419 geri alma DURDU: STS-86 kolonları (checkout_form_url, onceki_odeme_tokenlari, form_kilidi_sahibi) tabloda; önce STS-86 geri almasını koş'
+      using errcode = '55000';
+  end if;
+end $$;
+
 grant select on table public.venthub_orders to authenticated;
 revoke select (
   id, order_number, user_id, status, total_amount, shipping_method, shipping_address, billing_address, invoice_profile, payment_method, payment_status,

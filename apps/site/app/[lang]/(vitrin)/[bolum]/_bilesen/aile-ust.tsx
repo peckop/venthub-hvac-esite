@@ -67,7 +67,8 @@ export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, saya
     </>
   )
   return (
-    <>
+    // Kapak + seri kartları TEK kap: sayfa akışının bölüm boşluğu (`--sayfa-ara`, 56) kapakla kartlar arasına girmez; kartlar kapaktan 16 px aşağıdadır (URN-370, prototip Aile.dc.html:21).
+    <div data-aile-ust="" style={{ minWidth: 0 }}>
     <PageCover
       kutulu
       fotoCerceve={false}
@@ -142,6 +143,6 @@ export function AileUst({ dil, etiket, ad, iddia, tanim, fotolar, anaIndis, saya
           ))}
         </ul>
       )}
-    </>
+    </div>
   )
 }
