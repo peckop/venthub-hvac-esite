@@ -125,9 +125,9 @@ export const AILE_TUR_KOLONLARI = [...AILE_KOLONLARI, 'tur_sira'] as const satis
 /**
  * Marka sayfalarının seri okuması (URN-202): seri kolonlarının tamamı ve GÖMÜLÜ yayındaki model kimlikleri (sayıyı dizi uzunluğu verir;
  * `(count)` biçimi anon için 42501 verir, bkz. `AILE_SAYIM_KOLONLARI`). Marka listesi "yalnız ürünü olan markalar" kuralını ve marka sayfası
- * serileri aynı okumadan alır. `satisfies Kolonlar` yok: gömülü parça bir kolon adı değildir.
+ * serileri aynı okumadan alır. `tur_sira` da gelir: seri ve model sayfalarındaki "öteki seriler" tür sayfası sırasıyla dizilir (URN-359; marka ve ana sayfa sırası `sira`, `kod` kalır). `satisfies Kolonlar` yok: gömülü parça bir kolon adı değildir.
  */
-export const MARKA_SERI_KOLONLARI = [...AILE_KOLONLARI, 'katalog_model(id)'] as const
+export const MARKA_SERI_KOLONLARI = [...AILE_TUR_KOLONLARI, 'katalog_model(id)'] as const
 
 /**
  * `markaSerileri` çıktısı: bir seri satırı ve YAYINDAKİ model sayısı (hep 1 ya da daha çok: modeli olmayan seri bu okumada yoktur).
