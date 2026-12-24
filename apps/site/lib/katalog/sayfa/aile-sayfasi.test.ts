@@ -45,6 +45,7 @@ function seri(ad: string, ek: Partial<SeriSayfasi> = {}): SeriSayfasi {
     ailedekiler: [],
     tur: null,
     olcu: null,
+    olcuAdlari: {},
     kayit: null,
     kasalar: [],
     ...ek,
