@@ -1,0 +1,78 @@
+# KTL-306 · B7 · Genel yazıcıda onay numarasının paketten okunması: tasarım taslağı (24 Aralık 2026)
+
+> **Kayıt:** Kanban KTL-306 (B7) · **Durum:** TASLAK (kod yok; OPS onayı, Altyapı okuması ve bağımsız denetçi hükmü bekliyor) · **Yöneten cetvel:** `docs/plans/ktl306-urun-verisi-tek-adim-guncelleme-plani-2026-12-24.md` §10b B7 · `docs/standards/catalog-ingestion-standard.md` · kapının sahibi `scripts/db/product-data/_ops-onay.mjs` (ALTYAPI/OPS-181; **bu belge o dosyayı değiştiren bir öneri içerir, sahibi okumadan uygulanmaz**).
+> **Kural:** bu tasarım kapıyı GEVŞETMEZ. Gevşeten tek bir durum bulunursa Recep'e OPS götürür. **YÖNTEM:** önce tasarım → Altyapı okuması → bağımsız denetçi ("gevşeme yok") → kod (908 bittiği için başlayabilir).
+> **ÖNCEKİ ÇALIŞMA:** OPS-181/ARC-181 (kapı), OPS-804 (yazılı onay yolu), OPS-911 (genel yazıcı), PR 3691 (`baslikNoKapisi`), #3710 (kapsam kolu), HRT-169 tekrar tablosu A ve E satırları (notlar klasörü), plan §10b.
+
+## 1 · Sorun (ölçüldü)
+
+`veri-paketi-yaz.mjs` her pakette dosya başlığındaki `OPS-ONAY-NO: <no>` satırının paketin `onay_no` değeriyle aynı olmasını ister (`baslikNoKapisi`). Sonuçları: her yeni paket PR'ı yazıcının kendisini düzenler (OPS-911'in "yeni paket yalnız yeni veri dosyasıdır" sözü tutmaz); iki paket aynı anda onaylanamaz; eski bir paketi geri almak başlığı eski numaraya çevirtir. Başlık numarası ayrıca modül düzeyindeki kontrolün (`_ops-onay.mjs` son satırlar) hangi iş için "yazılı onay" arayacağını belirler.
+
+## 2 · Bugün kapı neyi, nerede ölçüyor (ölçüldü: `_ops-onay.mjs` ve `veri-paketi-yaz.mjs`, master)
+
+| # | ölçüm | yer | numara nereden |
+|---|---|---|---|
+| M1 | yazım bayrağı yoksa serbest; bayrak varsa YOL 1: `VENTHUB_OPS_YAZIM_ONAYI` ortam değişkeni = OPS'un anahtar dosyası (sabit yol, ortamla değişmez) | `onayDurumu` / `anahtarKarari` | numara gerekmez |
+| M2 | YOL 1 olmazsa YOL 2: Recep'in OPS penceresinde yazılı "<no> evet" onayı (defter + OPS transkripti, 24 saat, geri alma yok, sesli/sistem bloğu sayılmaz) | `yaziliOnayVar` | **giriş betiğinin başlığı** (`betikIsNo(process.argv[1])`), modül düzeyinde bayrak varken hemen koşar; reddederse `process.exit(1)` |
+| M3 | başlıktaki numara = paketin `onay_no` değeri | `baslikNoKapisi` (`yazimOnayi` içinde) | başlık ve paket |
+| M4 | `--beklenen-ozet` = diskteki paket dosyasının SHA-256'sı (CRLF→LF) | `yazimOnayi` | paket dosyası |
+| M5 | işlev düzeyinde ikinci onay: `onayDurumu(..., { isNo: paket.onay_no })` | `yazimOnayi` | **paketin `onay_no` alanı** |
+| M6 | YOL 2 ise `paketler/onayli-ozetler.json[onay_no]` = diskteki özet (YOL 1'de aranmaz) | `yazimOnayi` | paket + özet kaydı |
+| M7 | `paketIhlalleri(paket)` ve geri almada yedeğin `paketSha256` ile `hucreler` uyumu | `yazimOnayi` | paket |
+
+Yani bugün numara iki yerden geliyor ve kod bunları M3 ile eşitlemeye mecbur: modül düzeyi (M2) başlıktan, işlev düzeyi (M5) paketten.
+
+## 3 · Yeni tasarım
+
+1. **Başlıkta sayı yerine sabit işaret:** `OPS-ONAY-NO: paket`. `betikIsNo` bugün yalnız 1-4 haneli sayı döndürüyor; işaret satırı sayı olarak tanınmaz (null döner). Yazıcı başlığı BİR KEZ değişir, paketle değişmez; `baslikNoKapisi` kalkar, yerine "başlıkta tam olarak `OPS-ONAY-NO: paket` var" denetimi gelir (başka bir sayı yazılırsa dur: numara kanalı paketten başka yerden açılamasın).
+2. **Tek çözücü işlev, `_ops-onay.mjs` içinde:** `paketOnayNo(argv)`: argv'de `--paket <ad>` varsa (`PAKET_AD` biçimi, yalnız `paketler/` altı) paketi okur ve şunların HEPSİ tutarsa `onay_no` döndürür, aksi hâlde `null`:
+   - `onay_no` 1-4 haneli sayı dizgesi,
+   - `paketler/onayli-ozetler.json[onay_no]` mevcut,
+   - bu kayıt, diskteki paket dosyasının SHA-256'sına (CRLF→LF) eşit.
+   `null` dönerse yazılı onay yolu (YOL 2) o koşuda KAPALIDIR, yalnız anahtar yolu (YOL 1) kalır. Böylece "numarayı koşan seçer" kanalı yoktur: numara paket dosyasından, özetiyle birlikte master'a OPS'un birleştirdiği çiftten gelir.
+3. **Modül düzeyi (M2)** başlık işareti `paket` ise isNo olarak `paketOnayNo(argv)` kullanır; işlev düzeyi (M5) aynı işlevi çağırır. İkisi aynı kaynaktan beslendiği için M3 (eşitleme) gereksiz kalır; sapma imkânsızdır.
+4. **Geri alma:** `--rollback <yedek>` ile birlikte yine `--paket <ad>` gerekir; numara paketten gelir, başlık eski numaraya çevrilmez. M7 aynen kalır.
+5. **Değişmeyenler:** M1 (YOL 1), M4, M6 (özet çifti), M7, 24 saat süre, "sesli/sistem bloğu sayılmaz", geri alma kuralları, `onaysiz` örnek reddi. `_ops-onay.mjs`'in sihirli bölümüne (yazılı onayın metin kuralları) DOKUNULMAZ.
+
+## 4 · Gevşeme çözümlemesi (denetçinin sınayacağı sorular)
+
+| soru | cevap |
+|---|---|
+| Bugün reddedilen ama yeni tasarımda geçen bir koşul var mı? | Aranan olumlu durum: YOL 2'de bugün başlık numarası H, paket numarası N, H=N zorunlu; yeni tasarımda H yok, N var. N için aranan koşullar bugünküyle aynı artı bir tane: `onayli-ozetler.json` çifti **modül düzeyinde de** aranıyor (bugün yalnız işlevde). Yani YOL 2 daha sıkı. Geçen yeni durum bulunamadı; denetçiden özellikle aranması istenir |
+| Numara, koşan kişi tarafından seçilebilir mi? | Hayır: komut satırı bayrağı yok; numara paket dosyasından, özet çiftiyle doğrulanarak okunur. Dosyayı düzenlemek bugün de (başlık + paket) mümkündü; yazılı onay hâlâ Recep'in o numara için yazdığı "evet"e bağlı, özet çifti onaylı paketten sapmayı yakalar |
+| "Master'daki paket" nasıl garanti? | Betik git'e bakmaz (çevrimdışı); OPS'un birleştirdiği PR'da paket dosyası ve `onayli-ozetler.json` çifti birlikte gelir; eşleşmeyen yerel değişiklik özet kapısında durur. Sınır: hem paketi hem özet kaydını yerelde birlikte değiştiren biri çifti tutturabilir; bu bugünkü kapıda da (başlık + paket + özet kaydı) mümkündü ve Recep'in yazılı onayı o numara için ayrıca aranır |
+| YOL 1 (anahtar) etkilenir mi? | Hayır |
+| `--paket` verilmezse? | `paketOnayNo` null, YOL 2 kapalı; ayrıca işlev düzeyinde `--paket` zaten zorunlu |
+| Başka yazıcılar? | Başlıkta sayı taşıyan betikler (`ops803-yaz` vb.) aynen çalışır; işaret `paket` yalnız genel yazıcıda. `betikIsNo` sayı kalıbı değişmez, yeni `betikIsaretiPaket(dosya)` ayrı işlev |
+
+## 5 · Sabotaj testleri (kod aşamasında yazılacak, hepsi KIRMIZI beklenir)
+
+S1 başlıkta `paket` yerine başka sayı → durur · S2 başlık `paket` ama pakette `onay_no` yok/biçimsiz → YOL 2 kapalı · S3 `onayli-ozetler.json`'da kayıt yok → YOL 2 kapalı · S4 kayıtlı özet ≠ disk → YOL 2 kapalı · S5 `--paket` yok → YOL 2 kapalı · S6 paket adı yol kaçırıyor (`../x`) → reddedilir · S7 geri almada başka paketin yedeği → durur (M7) · S8 numara komut satırından verilmeye çalışılır (`--onay-no`) → bilinmeyen argüman · S9 YOL 1 anahtarı doğru + özet çifti bozuk → mevcut davranış korunur (anahtar yeterli; bugünle aynı) · S10 başlık işareti yoksa eski sayı biçimi de kabul edilmez (genel yazıcıda).
+
+## 6 · Sıra testi (OPS girdisi 1): "onay reddederse hiçbir yazma çağrısı yapılmaz"
+
+Genel yazıcıda ağ ve onay bağımlılıkları enjekte edilir; gerçek betik koşmaz, ağa çıkmaz:
+- `calis(a, paket, yol, bag = { fetch: globalThis.fetch, onay: onayDurumu, env: process.env })`: `yazimOnayi` ve tüm ağ çağrıları `bag` üzerinden gider (yazıcı davranışı varsayılanlarla aynı kalır).
+- Testler (vitest, sahte `fetch` çağrıları sayar): T1 onay reddeder → `calis` hata verir, **sahte `fetch` 0 kez çağrıldı**; T2 `--beklenen-ozet` yok/yanlış → 0 çağrı; T3 `paketIhlalleri` var → 0 çağrı; T4 geri almada yedek uyuşmaz → 0 çağrı; T5 **olumlu kontrol:** onay izin verir → sahte `fetch` çağrılır (test boş geçmesin); T6 kuru koşu (bayraksız) → yalnız okuma çağrıları, hiçbir yazma (RPC `p_kuru_kosu: false`) çağrısı yok.
+- Bu test, #3710'daki `INV-OPS-YAZIM-ONAYI-1` kapsam kolunun ölçemediği "çağrı sırası"nı kalıcı yazıcı için kanıtlar. Eski tek seferlik yazıcılar için aranmaz: kalkacaklar (D6).
+
+## 7 · Ortak işleve inecek olanlar (OPS girdisi 2, HRT-169 A ve E)
+
+Tek seferlik yazıcılar ortak işleve İNMEZ; genel yazıcı işi alınca kalkar. Genel yazıcıda tek yerde olacaklar:
+
+| iş | bugünkü tekrar (HRT-169) | genel yazıcıda tek yer |
+|---|---|---|
+| `.env` okuma | A4/A8: bayt-aynı 3 satır, 6 dosya (kategori-en-yaz, urun-ad-en-yaz, gorsel-alt-yaz, kategori-metni-yaz, kayip-urun-aktar, kayip-urun-aile-bagla); A10: env yolu satırı 4 dosya | `calis` içinde `ortamOku()` (bugün `process.env`; `.env` dosyası okunacaksa YALNIZ burada, anahtar değerleri günlüğe yazılmaz) |
+| yazım onayı | A1: `argumanlar` (12 satır) + `yazimOnayi` (11 satır) ip-lineo ≈ koruma-sinifi ≈ heatmaster ≈ seat50 BAYT-AYNI | `yazimOnayi` (§3'teki tek çözücüyle); A1 ailesi D6'da emekli |
+| sayfalama | A10/A11/E3: `tumSatirlar` (`icerik-hatti/_veri.mjs`) varken 4+ kopya | canlı okuma sayfalaması `tumSatirlar` benzeri tek işleve (`istek` sarmalayıcısı) iner; `_veri.mjs` ALTYAPI/ICERIK ortak dosyasıdır, dokunulmaz, çağrılır |
+| R2 yükleme, UnoPIM HTTP yazımı, eğri aktarımı (A5, A7), `politeFetch` indirme koşucuları (E1), manifest doldurma (E2) | bayt-aynı çağrılar ama **veri yazıcı değil** | AYRI İŞ (D7 `veri-dosyasi-yukle`); E1/E2 emekli adayı; UnoPIM'e yazım zaten kapsam dışı |
+
+## 8 · Dilimler ve sıra
+
+1. **D1a-1 (kod, düşük risk):** `calis(..., bag)` enjeksiyonu + §6 sıra testi; kapıya dokunmaz. Önce bu.
+2. **D1a-2 (kapı, Altyapı okur):** §3 işaret + `paketOnayNo` + §5 sabotaj testleri; `_ops-onay.mjs` ve `veri-paketi-yaz.mjs` değişir. Yalnız OPS onayı + Altyapı okuması + bağımsız denetçi ("gevşeme yok") sonrası birleşir.
+3. **D1a-3:** yeni bir paketin başlık değiştirmeden geçtiğinin kanıtı (iki paket üst üste, ikisi de başlığa dokunmadan).
+
+## 9 · Kabul ölçütü
+
+Bağımsız denetçi §4 tablosundaki her soruya "gevşeme yok" der ya da somut bir "eski kırmızı / yeni yeşil" örneği verir; örnek çıkarsa tasarım düzeltilir, düzeltilmeden kod başlamaz. Altyapı `_ops-onay.mjs` değişikliğini okur. Kapıyı gevşeten bir durum kalırsa karar Recep'e OPS üzerinden gider.
