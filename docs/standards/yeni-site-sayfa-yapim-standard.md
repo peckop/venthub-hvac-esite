@@ -27,6 +27,7 @@ tek cümleyle OPS üzerinden sorulur.
 **S3 — Çıktı:** Sayfa başına **tek kart**, kartta tek not: satır numaralı tablo. Kart numarası sayfanın adına bağlıdır (örnek: "TSR-150 · seri, model,
 grup, tür"). Şartname bitmeden sayfaya kod işi verilmez (S13).
 **S3a — Şablon adı ilk satırdır:** Her şartname dökümünün ilk satırı, prototip rota tablosundaki şablon adıdır (`surec/bolme-plani.json` hedefi; dosya depoda değil, Venthub New projesinde; kanıt yoluyla); başka şablondan çıkarılan döküm geçersizdir. Olay: 22 Aralık 2026'da teklif onay ekranının dökümü eski şablondan (TeklifOnay) çıkarıldı, rota tablosu TeklifOnayYeni'yi gösteriyordu; onay geri alındı.
+**S3b — Kaynak satırları başlıkta zorunlu (24 Aralık 2026, ALT-404):** Şartname başlığı iki satır daha taşır: `görünüş: <prototip dosyası>` ve `mantık: <canlı sitedeki dosya ya da yok>`. Mantık kaynağı bölüme göre `yeni-site-standard.md` Y28 tablosundadır (vitrin ve panelde canlı sitenin kodu uyarlanır; ERP'de prototip, "mantık: yok" yazılır). Satırı olmayan şartname eksik sayılır.
 **Geçiş (21 Aralık 2026):** şartname biçiminde olmayan mevcut döküm (örn. TSR-149 markalar ve arama özet tablosu, URN-202'nin prototip DOM dökümü) TASARIM tarafından bu cetvelin
 biçimine (S5) çevrilir; çevrilene kadar o sayfaya yeni kod işi verilmez, düzeltme küçükse (tek satır, hata) sahibi satır numarasını sonradan bağlar.
 
@@ -98,7 +99,7 @@ Satır satır sonuç `XX-1 · eşit` biçiminde kalır; karta ayrıca **tek sat�
 
 ## 6. Ek A — Şartname şablonu
 
-Kart notu başlığı: `ŞARTNAME <sayfa> · prototip <dosya> · ölçüm <tarih> · 1366×900 ve 375×812 · sabit veri: <ne>`
+Kart notu başlığı: `ŞARTNAME <sayfa> · prototip <dosya> · ölçüm <tarih> · 1366×900 ve 375×812 · sabit veri: <ne>` ve hemen altında (S3b) `görünüş: <dosya>` · `mantık: <dosya ya da yok>`
 
 ```
 | No | Bölüm | Öğe | Hedef / davranış | 1366 | 375 | Durumlar | Veri alanı ve kaynağı | Sahip | Bilinçli fark (kaynak) | Canlı kıyas |
