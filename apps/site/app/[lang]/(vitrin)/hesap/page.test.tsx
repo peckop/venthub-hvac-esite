@@ -239,7 +239,7 @@ describe('hesap rotası · başarı', () => {
       expect(db.cagrilar.find((k) => k.tablo === 'venthub_order_items')?.suzgecler).toContainEqual({ tur: 'in', kolon: 'order_id', deger: ['o-1'] })
     })
 
-    it('Siparişlerim sekmesi dolu: satır başlığı "no tarih · durum · toplam"; kalem, adres, kargo ve "Kargoyu izle"; "Bu sipariş için destek" sipariş no ile; fatura ve tekrar düğmesi YOK', async () => {
+    it('Siparişlerim sekmesi dolu: satır başlığı "no tarih · durum · toplam"; kalem, adres, kargo ve "Kargoyu izle"; "Bu sipariş için destek" sipariş no ile; fatura düğmesi YOK, tekrar düğmesi VAR (ALT-400 madde 4)', async () => {
       istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], [], { siparisler: [SIPARIS], kalemler: [KALEM] }) }).istemci)
       await ciz('tr', 'siparisler')
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Siparişlerim')
@@ -260,7 +260,8 @@ describe('hesap rotası · başarı', () => {
       // "Bu sipariş için destek" (prototip hs.sip-destek): destek sayfasına, kullanıcıya görünen sipariş no ve ilk kalemin koduyla; veritabanı kimliği adreste YOK.
       const destek = within(kart).getByRole('link', { name: T('hs.sip-destek') })
       expect(destek.getAttribute('href')).toBe('/tr/destek?model=SKU-1&siparis=W-1001')
-      for (const yok of ['hf.fatura-indir', 'hf.tekrar']) expect(kart.textContent).not.toContain(T(yok))
+      expect(kart.textContent).not.toContain(T('hf.fatura-indir'))
+      expect(kart.textContent).toContain(T('hf.tekrar'))
     })
 
     it('sipariş yok: sayı 0, "Son siparişiniz" çizilmez, sekme boş durum der', async () => {

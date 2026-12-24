@@ -68,6 +68,9 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'hf.son',
   'hf.kargo',
   'hf.kargo-izle',
+  // Tekrar sepete ekle (ALT-400): düğme ve sonuç metni prototipten.
+  'hf.tekrar',
+  'hf.tekrar-oldu',
   'hs.sip-destek',
   'ck.d-odeme',
   'ck.d-hazir',
