@@ -23,7 +23,7 @@ import { MetinUst } from './metin-ust'
  * yerlerinde çizilir; kutu `?siparis=`, `?model=` ve tarayıcıdaki teklif listesinden dolar, satır yoksa çizilmez. "Hattınız" satırının
  * (prototip `hesapOzet`) sitede kaynağı yok, çizilmez.
  *
- * Prototipten BİLİNÇLİ fark: acil kartın yanıt süresi cümlesi (`ds.destek-sure`: kaynaksız beyan) yazılmaz; gerçek olunca sözlük metnine dönülür.
+ * Acil kartın yanıt süresi cümlesi (`ds.destek-sure`) prototipteki gibi çizilir (OPS kararı 24 Aralık, URN-362); WhatsApp numarası yoksa düğme yerine "—" (menü bandı ile aynı).
  */
 export function destekGovdesi(dil: Dil) {
   const s = sozluk(dil)
@@ -107,10 +107,10 @@ export function destekGovdesi(dil: Dil) {
             />
           </div>
           <div className="flex flex-col gap-bosluk-12" style={{ flex: '1 1 320px', minWidth: 0 }}>
-            {/* DS-36/37/38: prototipteki her öğe görünür; WhatsApp numarası yoksa düğme yerine "—" (numara uydurulmaz), süre cümlesi yok (kaynaksız beyan). */}
+            {/* DS-36/37/38: prototipteki her öğe görünür; WhatsApp numarası yoksa düğme yerine "—" (numara uydurulmaz), süre cümlesi prototipteki gibi (URN-362). */}
             <Card dolgu="var(--bosluk-20)" data-destek="acil">
               <div className="flex flex-col gap-bosluk-12">
-                <SectionHeading seviye={3} baslik={s['ds.destek-acil']} />
+                <SectionHeading seviye={3} baslik={s['ds.destek-acil']} alt={s['ds.destek-sure']} />
                 {wa === undefined ? (
                   <span data-destek="acil-yok" style={{ color: 'hsl(var(--text-body))' }}>
                     —
