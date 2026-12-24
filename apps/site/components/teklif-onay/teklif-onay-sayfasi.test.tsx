@@ -885,10 +885,12 @@ describe('TO-24: iletişim', () => {
 })
 
 describe('STS-92 (FARK 1): A4 belge önizlemesi sağ sütunda, karar kutusunun ÜSTÜNDE', () => {
+  /* Örnek teklifin 3. kalemi fiyatsızdır → belge çizilmez; belgeli yollar iki fiyatlı kalemle sınanır (toplamlar aynı). */
+  const IKI_KALEM = ORNEK.kalemler.slice(0, 2)
   const onizleme = () => document.querySelector<HTMLElement>('[data-belge-onizleme]') as HTMLElement
 
   it('önizleme alanı sağ sütundaki aynı yapışkan sarmalayıcıda, karar kutusundan ÖNCE gelir; sol sütunda değil', () => {
-    ciz({ sorumlu: 'Ayşe Yılmaz' }, { belge: true })
+    ciz({ kalemler: IKI_KALEM, sorumlu: 'Ayşe Yılmaz' }, { belge: true })
     const yapiskan = document.querySelector('[data-sag-yapiskan]') as HTMLElement
     expect(onizleme()).not.toBeNull()
     expect(yapiskan.contains(onizleme())).toBe(true)
@@ -898,7 +900,7 @@ describe('STS-92 (FARK 1): A4 belge önizlemesi sağ sütunda, karar kutusunun �
   })
 
   it('belge doğrudan gömülüdür (iframe yok): A4 teklif belgesi ekrandaki numara ve genel toplamla çizilir', () => {
-    ciz({}, { belge: true })
+    ciz({ kalemler: IKI_KALEM }, { belge: true })
     expect(onizleme().querySelector('iframe')).toBeNull()
     expect(onizleme().querySelector('.vh-bc-onizle')).not.toBeNull()
     const metin = (onizleme().textContent ?? '').replace(/\s+/g, ' ')
@@ -909,7 +911,7 @@ describe('STS-92 (FARK 1): A4 belge önizlemesi sağ sütunda, karar kutusunun �
   })
 
   it('EN: belge İngilizce çizilir', () => {
-    ciz({}, { belge: true, dil: 'en' })
+    ciz({ kalemler: IKI_KALEM }, { belge: true, dil: 'en' })
     expect((onizleme().textContent ?? '')).toMatch(/Quotation|Quote/)
     expect(onizleme().getAttribute('aria-label')).toBe('Quotation document')
   })
@@ -921,6 +923,12 @@ describe('STS-92 (FARK 1): A4 belge önizlemesi sağ sütunda, karar kutusunun �
     expect(within(kutu()).getByRole('button', { name: 'Teklifi kabul et' })).toBeTruthy()
   })
 
+  it('HATA YOLU: fiyatı bilinmeyen kalem varsa belge çizilmez (0 fiyatla yazılmaz), "Henüz açık değil" yazar', () => {
+    ciz({}, { belge: true })
+    expect(onizleme().querySelector('.vh-bc-onizle')).toBeNull()
+    expect(within(onizleme()).getByText('Henüz açık değil')).toBeTruthy()
+  })
+
   it('HATA YOLU: belge sayıları ekrandaki toplamla tutmuyorsa belge çizilmez ("Henüz açık değil"); sahte belge yok', () => {
     ciz({ toplamlar: { araToplam: 12480.48, kdv: 2496.1, genel: 99999 } }, { belge: true })
     expect(onizleme().querySelector('.vh-bc-onizle')).toBeNull()
@@ -928,7 +936,7 @@ describe('STS-92 (FARK 1): A4 belge önizlemesi sağ sütunda, karar kutusunun �
   })
 
   it('belge müşteri yüzüdür: sorumlu adı ve koşullar görünür, iç alan yok; kapalı teklifte de belge durur', () => {
-    ciz({ sorumlu: 'Ayşe Yılmaz', kosullar: { odeme: '%50 peşin' }, durum: 'taslak' }, { belge: true })
+    ciz({ kalemler: IKI_KALEM, sorumlu: 'Ayşe Yılmaz', kosullar: { odeme: '%50 peşin' }, durum: 'taslak' }, { belge: true })
     const metin = onizleme().textContent ?? ''
     expect(metin).toContain('%50 peşin')
     expect(metin).toContain('Ayşe Yılmaz')

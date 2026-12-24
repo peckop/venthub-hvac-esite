@@ -18,6 +18,8 @@ export function teklifBelgeVerisi(g: TeklifOnayGorunumu, kosulEtiketi: (anahtar:
   if (g.kalemler.length === 0 || ![araToplam, kdv, genel].every(Number.isFinite)) return null
   const oran = araToplam > 0 ? Math.round((kdv / araToplam) * 10000) / 100 : 0
   if (!Number.isFinite(oran) || oran < 0 || oran > 100) return null
+  /* Fiyatı bilinmeyen kalem belgede 0 fiyatla yazılmaz: belge hiç çizilmez (ekran "Henüz açık değil" der). */
+  if (g.kalemler.some((k) => k.fiyat === null)) return null
 
   const kosullar: Kosul[] = KOSUL_ANAHTARLARI.flatMap((k) => {
     const metin = (g.kosullar[k] ?? '').trim()
