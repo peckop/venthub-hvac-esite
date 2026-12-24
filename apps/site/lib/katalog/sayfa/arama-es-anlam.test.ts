@@ -23,10 +23,18 @@ const SATIRLAR = (dil: 'tr' | 'en'): Satir[] => esAnlam[dil] as Satir[]
 const dalKodlari = [...new Set(SATIRLAR('tr').concat(SATIRLAR('en')).flatMap((r) => r.hedef).filter((h) => h.startsWith('dal:')).map((h) => h.slice(4)))]
 
 /** Sözlükteki her dal kodu için yayında bir kategori, bir seri ve bir model; "Lineo" üst ailesi iki seriyle. */
-function yukleyiciler(): AramaYukleyicileri {
-  const agac = dalKodlari.map((kod, i) => kategori({ id: `k${i}`, kod, ad_tr: `Tür ${kod}`, ad_en: `Type ${kod}` }))
+/**
+ * `gercekAdlar`: canlıdaki gibi dehumidifiers "Nem Alma Cihazları" / bathroom-toilet-fans "Banyo Fanları" adını taşır (adı "nem" ile baştan eşleşir);
+ * `lineoSeriKodu`: Lineo serisinin kodu (canlıda `vortice-lineo`); eş anlam hedefi "aile:vortice-lineo" önce bu seriyi arar, bulamazsa üst aileye düşer.
+ */
+function yukleyiciler(secenek: { gercekAdlar?: boolean; lineoSeriKodu?: string } = {}): AramaYukleyicileri {
+  const GERCEK: Record<string, [string, string]> = { dehumidifiers: ['Nem Alma Cihazları', 'Dehumidifiers'], 'bathroom-toilet-fans': ['Banyo Fanları', 'Bathroom Fans'] }
+  const agac = dalKodlari.map((kod, i) => {
+    const g = secenek.gercekAdlar === true ? GERCEK[kod] : undefined
+    return kategori({ id: `k${i}`, kod, ad_tr: g?.[0] ?? `Tür ${kod}`, ad_en: g?.[1] ?? `Type ${kod}` })
+  })
   const aileler = dalKodlari.map((kod, i) => aile({ id: `a${i}`, kategori_id: `k${i}`, kod: `a-${kod}`, ad_tr: `Seri ${kod}`, ad_en: `Series ${kod}`, slug_tr: `seri-${kod}`, slug_en: `series-${kod}` }))
-  const lineoA = aile({ id: 'l1', kategori_id: 'k0', ust_aile_id: 'u-lineo', kod: 'lineo-a', ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet', slug_tr: 'lineo-quiet', slug_en: 'lineo-quiet-en' })
+  const lineoA = aile({ id: 'l1', kategori_id: 'k0', ust_aile_id: 'u-lineo', kod: secenek.lineoSeriKodu ?? 'lineo-a', ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet', slug_tr: 'lineo-quiet', slug_en: 'lineo-quiet-en' })
   const lineoB = aile({ id: 'l2', kategori_id: 'k0', ust_aile_id: 'u-lineo', kod: 'lineo-b', ad_tr: 'Lineo Classic', ad_en: 'Lineo Classic', slug_tr: 'lineo-classic', slug_en: 'lineo-classic-en' })
   const ust: KatalogUstAile = { id: 'u-lineo', marka_id: 'm-v', kod: 'lineo', ad: 'Lineo', slug_tr: 'vortice-lineo-serisi', slug_en: 'vortice-lineo-range', sira: 1 }
   return {
@@ -148,6 +156,54 @@ describe('eş anlamlı sözlük (URN-371)', () => {
     const sonuc = await aramaYap({ q: 'lnieo', sayfa: 1, dil: 'tr' }, y)
     expect(sonuc.dogrudan).toBeNull()
     expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Lineo Quiet', 'Lineo Classic'])
+  })
+
+  it('yazim satırı hedefi bir SERİ koduyla eşleşirse yalnız o seri öne girer (lineoo → vortice-lineo; prototip se.unshift tek seri)', async () => {
+    const y = yukleyiciler({ lineoSeriKodu: 'vortice-lineo' })
+    for (const q of ['lineoo', 'lnieo']) {
+      const sonuc = await aramaYap({ q, sayfa: 1, dil: 'tr' }, y)
+      expect(sonuc.dogrudan, q).toBeNull()
+      expect(sonuc.seriler.map((s) => s.ad), q).toEqual(['Lineo Quiet'])
+    }
+  })
+
+  it('"nem" (ihtiyac: banyo fanı + nem alma) iki yakın tür verir: Doğrudan git yok, iki türün modelleri listede (prototip: 193 + 4)', async () => {
+    const y = yukleyiciler({ gercekAdlar: true })
+    const sonuc = await aramaYap({ q: 'nem', sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.dogrudan).toBeNull()
+    const skular = sonuc.modeller.map((m) => m.sku)
+    expect(skular).toContain(`SKU-a${dalKodlari.indexOf('bathroom-toilet-fans')}`)
+    expect(skular).toContain(`SKU-a${dalKodlari.indexOf('dehumidifiers')}`)
+    // EN karşılığı: aynı ihtiyac satırı ("damp").
+    const en = await aramaYap({ q: 'damp', sayfa: 1, dil: 'en' }, y)
+    expect(en.dogrudan).toBeNull()
+    expect(en.modeller.map((m) => m.sku)).toEqual(expect.arrayContaining([`SKU-a${dalKodlari.indexOf('bathroom-toilet-fans')}`, `SKU-a${dalKodlari.indexOf('dehumidifiers')}`]))
+  })
+
+  it('esD olmayan satırın tek dal hedefi (genis/ihtiyac) kategori adı eşleşmesini tek adaydan ikiye çıkarmaz: yalnız adı eşleşen tür kalırsa yine Doğrudan git', async () => {
+    // "dehumidifiers" esit satırı: ilk dal hedefi esD → Doğrudan git; ihtiyac kuralı bunu bozmaz.
+    const y = yukleyiciler({ gercekAdlar: true })
+    const sonuc = await aramaYap({ q: 'nem alma cihazları', sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.dogrudan?.ad).toBe('Nem Alma Cihazları')
+  })
+
+  it('tek dal hedefli genis/ihtiyac satırı tek −1 aday olur ve Doğrudan git VERMEZ, türün modelleri listeye girer (prototip katalog.js:189-191: yakin p 0..1)', async () => {
+    const y = yukleyiciler()
+    let denenen = 0
+    for (const dil of ['tr', 'en'] as const) {
+      for (const r of SATIRLAR(dil)) {
+        const [tip, kod] = (r.hedef[0] ?? '').split(':')
+        if (!['genis', 'ihtiyac'].includes(r.tur) || r.hedef.length !== 1 || tip !== 'dal' || kod === undefined) continue
+        const q = r.s[0] ?? ''
+        const ilk = esAnlamEslesmeleri(sozlestir(q, dil), dil).find((x) => ['esit', 'eski', 'yazim'].includes(x.tur))
+        if (ilk !== undefined) continue // aynı sorguyu bir esit satırı da eşleştiriyorsa esD kazanır
+        const sonuc = await aramaYap({ q, sayfa: 1, dil }, y)
+        expect(sonuc.dogrudan, `${dil}: ${q}`).toBeNull()
+        expect(sonuc.modeller.map((m) => m.sku), `${dil}: ${q}`).toContain(`SKU-a${dalKodlari.indexOf(kod)}`)
+        denenen += 1
+      }
+    }
+    expect(denenen).toBeGreaterThanOrEqual(5)
   })
 
   it('genis satırın dal hedefleri türün modellerini listeye alır (Arama.dc.html:68), ayrı kart yok', async () => {

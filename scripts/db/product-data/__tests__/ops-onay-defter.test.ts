@@ -445,7 +445,7 @@ describe('OPS-804 · saf metin kuralları ve betik bildirimi', () => {
   })
   it('betik iş numarasını kendi başlığında bildirir: ops803-yaz 803; bildirimsiz betik null', () => {
     expect(betikIsNo(path.join(KLASOR, 'ops803-yaz.mjs'))).toBe('803')
-    expect(betikIsNo(path.join(KLASOR, 'identity-fix.mjs'))).toBeNull()
+    expect(betikIsNo(path.join(KLASOR, 'ops875-motor.mjs'))).toBeNull()
     expect(betikIsNo(path.join(kok, 'yok.mjs'))).toBeNull()
   })
   it('yollar sabit: ortam değişkeni söz defterini ya da proje dizinini değiştiremez', () => {
