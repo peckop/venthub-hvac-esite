@@ -47,6 +47,8 @@ export type OdemeAdaptorHataKodu =
   | 'ODEME_ISTEGI_BASARISIZ'
   | 'PAYMENT_RESPONSE_INVALID'
   | 'ODEME_AG_HATASI'
+  | 'OTURUM_YOK'
+  | 'TUTAR_DEGISTI'
 
 /** Adaptör hata kodu → sözlük ANAHTARI. Metin burada yazılmaz. `CART_EMPTY` odeme-istegi.ts anahtarını paylaşır. */
 export const ODEME_ADAPTOR_HATA_ANAHTARLARI: Record<OdemeAdaptorHataKodu, string> = {
@@ -61,7 +63,13 @@ export const ODEME_ADAPTOR_HATA_ANAHTARLARI: Record<OdemeAdaptorHataKodu, string
   ODEME_ISTEGI_BASARISIZ: 'odeme.hata.istek_basarisiz',
   PAYMENT_RESPONSE_INVALID: 'odeme.hata.odeme_yaniti_gecersiz',
   ODEME_AG_HATASI: 'odeme.hata.ag',
+  OTURUM_YOK: 'odeme.hata.oturum_yok',
+  TUTAR_DEGISTI: 'odeme.hata.tutar_degisti',
 }
+
+/** Sunucu hata gövdesinden YALNIZ bu kodlar okunur (iyzico-payment `validationFail` kodları); mesaj ve ayrıntı hiç okunmaz. */
+export const IZINLI_SUNUCU_KODLARI = ['AMOUNT_MISMATCH', 'VALIDATION_STOCK', 'VALIDATION_EMPTY_CART', 'VALIDATION_UNAVAILABLE'] as const
+export type SunucuKodu = (typeof IZINLI_SUNUCU_KODLARI)[number]
 
 export type OdemeKapaliSonucu =
   | { tur: 'kapali'; neden: 'anahtar-kapali' }
@@ -73,6 +81,14 @@ export interface OdemeAdaptorHatasi {
   sozlukAnahtari: string
   /** PRICE_MISMATCH ve STOCK_ISSUE için etkilenen ürünler. */
   urunIdleri?: string[]
+  /** true: istek sunucuya ulaşmış olabilir, sonuç BELİRSİZ (ödeme kaydı oluşmuş olabilir; körlemesine yeniden gönderilmez). */
+  belirsiz?: true
+  /** Sunucunun döndürdüğü HTTP durumu (varsa). */
+  httpDurum?: number
+  /** Yalnız IZINLI_SUNUCU_KODLARI listesinden bir kod. */
+  sunucuKodu?: SunucuKodu
+  /** TUTAR_DEGISTI: sunucunun güncel genel toplamı (kullanıcıya yeniden onaylatılır). */
+  yeniToplam?: number
 }
 
 /** Doğrulamaya girecek istemci sepeti: fiyat YOK (fiyat yalnız sunucudan gelir). */
@@ -105,14 +121,29 @@ export interface DogrulanmisSepet {
 export type SepetDogrulamaSonucu = OdemeKapaliSonucu | OdemeAdaptorHatasi | DogrulanmisSepet
 
 /** `odemeGonder` girdisi: `odemeIstegiKur` girdisinden kip, tutar ve fiyatlı kalemler çıkar; fiyatsız sepet girer. */
-export type OdemeGonderGirdisi = Omit<OdemeIstegiGirdisi, 'kip' | 'tutar' | 'kalemler'> & { kalemler: SepetKalemi[] }
+export type OdemeGonderGirdisi = Omit<OdemeIstegiGirdisi, 'kip' | 'tutar' | 'kalemler'> & {
+  kalemler: SepetKalemi[]
+  /**
+   * Kullanıcının ekranda GÖRÜP onayladığı genel toplam (yalnız karşılaştırma için; tahsil edilen tutar DEĞİL). Sunucu toplamı
+   * bundan 0,01'den fazla saparsa TUTAR_DEGISTI döner ve ödeme başlatılmaz.
+   */
+  gorulenToplam: number
+}
 
+/**
+ * ÇİFT GÖNDERİM KİLİDİ ÇAĞIRANIN SÖZLEŞMESİDİR: adaptör tekilleştirme ya da idempotency anahtarı taşımaz; art arda iki `odemeGonder`
+ * çağrısı iki ayrı ödeme isteği üretir. Çağıran düğmeyi/akışı kilitler; `belirsiz: true` hatadan sonra körlemesine yeniden denemez.
+ */
 export interface OdemeBaslatildi {
   tur: 'tamam'
   orderId: string
+  /** Yalnız https ve kullanıcı bilgisiz adres. İzinli host listesi Edge ve CSP işidir; burada host denetlenmez. */
   paymentPageUrl: string | null
+  /** SAĞLAYICININ ham HTML'i: temizlenmez; yalnız ödeme sağlayıcı yüzeyine (yalıtılmış çerçeve) verilir, sayfa DOM'una basılmaz. */
   checkoutFormContent: string | null
   token: string | null
+  /** Sunucunun doğruladığı ve ödemeye gönderilen genel toplam (TL). */
+  amount: number
 }
 
 export type OdemeGonderSonucu =
@@ -121,9 +152,8 @@ export type OdemeGonderSonucu =
   | Extract<OdemeIstegiSonucu, { tur: 'hata' }>
   | OdemeBaslatildi
 
-function hata(kod: OdemeAdaptorHataKodu, urunIdleri?: string[]): OdemeAdaptorHatasi {
-  const temel: OdemeAdaptorHatasi = { tur: 'hata', kod, sozlukAnahtari: ODEME_ADAPTOR_HATA_ANAHTARLARI[kod] }
-  return urunIdleri === undefined ? temel : { ...temel, urunIdleri }
+function hata(kod: OdemeAdaptorHataKodu, ekler: Omit<OdemeAdaptorHatasi, 'tur' | 'kod' | 'sozlukAnahtari'> = {}): OdemeAdaptorHatasi {
+  return { tur: 'hata', kod, sozlukAnahtari: ODEME_ADAPTOR_HATA_ANAHTARLARI[kod], ...ekler }
 }
 
 /** Kip kapalıysa kapalı sonuç, açıksa null. YALNIZ boolean `true` açar; bozuk/eksik girdi KAPALI (fail-closed). */
@@ -143,17 +173,50 @@ function sonluSayiMi(deger: unknown): deger is number {
   return typeof deger === 'number' && Number.isFinite(deger)
 }
 
-type Cagri = { tur: 'tamam'; data: unknown } | { tur: 'ag' } | { tur: 'reddedildi' }
+type CagriHatasi =
+  | { tur: 'ag' }
+  | { tur: 'oturum' }
+  | { tur: 'reddedildi'; durum?: number; sunucuKodu?: SunucuKodu }
+type Cagri = { tur: 'tamam'; data: unknown } | CagriHatasi
 
-/** `invoke` çağrısı: fırlatma = ağ; dönen `error` = reddedildi. Hata nesnesi içeriği HİÇ okunmaz (kişisel veri sızmasın). */
+/**
+ * `invoke` dönen `error` değerini sınıflar. supabase-js ağ hatasında FIRLATMAZ, `{ data: null, error }` döner:
+ * `FunctionsFetchError` = ağ/belirsiz; `FunctionsHttpError` = sunucu non-2xx (durum `error.context.status`); 401 = oturum yok.
+ * Yalnız `name`, `context.status` ve izin listesindeki `code` okunur; `message` ve `details` HİÇ okunmaz (kişisel veri sızmasın).
+ */
+function cagriHatasiniSinifla(error: unknown): CagriHatasi {
+  if (!kayitMi(error)) return { tur: 'reddedildi' }
+  if (error.name === 'FunctionsFetchError') return { tur: 'ag' }
+  if (error.name !== 'FunctionsHttpError') return { tur: 'reddedildi' }
+  const durum = kayitMi(error.context) && sonluSayiMi(error.context.status) ? error.context.status : undefined
+  if (durum === 401) return { tur: 'oturum' }
+  const sunucuKodu = IZINLI_SUNUCU_KODLARI.find((kod) => kod === error.code)
+  return {
+    tur: 'reddedildi',
+    ...(durum === undefined ? {} : { durum }),
+    ...(sunucuKodu === undefined ? {} : { sunucuKodu }),
+  }
+}
+
+/** `invoke` çağrısı: fırlatma = ağ; dönen `error` sınıflanır (bkz. cagriHatasiniSinifla). */
 async function cagir(supabase: OdemeIstemcisi, ad: string, body: Record<string, unknown>): Promise<Cagri> {
   try {
     const { data, error } = await supabase.functions.invoke(ad, { body })
-    if (error !== null && error !== undefined) return { tur: 'reddedildi' }
+    if (error !== null && error !== undefined) return cagriHatasiniSinifla(error)
     return { tur: 'tamam', data }
   } catch {
     return { tur: 'ag' }
   }
+}
+
+/** Çağrı hatasını sonuca çevirir. `belirsiz`: istek sunucuya ulaşmış olabilecek yazan çağrıda (ödeme) ağ hatası sonucu belirsizdir. */
+function cagriHatasiSonucu(cagri: CagriHatasi, redKodu: OdemeAdaptorHataKodu, belirsiz: boolean): OdemeAdaptorHatasi {
+  if (cagri.tur === 'ag') return hata('ODEME_AG_HATASI', belirsiz ? { belirsiz: true } : {})
+  if (cagri.tur === 'oturum') return hata('OTURUM_YOK', { httpDurum: 401 })
+  return hata(redKodu, {
+    ...(cagri.durum === undefined ? {} : { httpDurum: cagri.durum }),
+    ...(cagri.sunucuKodu === undefined ? {} : { sunucuKodu: cagri.sunucuKodu }),
+  })
 }
 
 interface HamKalem {
@@ -207,8 +270,7 @@ export async function sunucuSepetiDogrula(
   if (kapali) return kapali
 
   const cagri = await cagir(supabase, 'order-validate', {})
-  if (cagri.tur === 'ag') return hata('ODEME_AG_HATASI')
-  if (cagri.tur === 'reddedildi') return hata('SEPET_DOGRULAMA_BASARISIZ')
+  if (cagri.tur !== 'tamam') return cagriHatasiSonucu(cagri, 'SEPET_DOGRULAMA_BASARISIZ', false)
 
   const { data } = cagri
   if (!kayitMi(data) || !Array.isArray(data.items)) return hata('ORDER_VALIDATE_EMPTY_RESPONSE')
@@ -220,12 +282,20 @@ export async function sunucuSepetiDogrula(
   if (sunucuKalemleri === null || uyusmazliklar === null || stokSorunlari === null || !kayitMi(toplamlar) || !sonluSayiMi(toplamlar.subtotal)) {
     return hata('ORDER_VALIDATE_INVALID_RESPONSE')
   }
+  // `ok` yalnız iki liste de boşken anlamlıdır: ok !== true iken açıklayan bir sorun listesi yoksa cevap tutarsızdır.
+  if (data.ok !== true && uyusmazliklar.length === 0 && stokSorunlari.length === 0) return hata('ORDER_VALIDATE_INVALID_RESPONSE')
   if (sunucuKalemleri.length === 0) return hata('CART_EMPTY')
 
+  // Sunucu stok yetmeyince kalem adedini `available`a DÜŞÜRÜR (order-validate); stok sorunlu ürünün adedi bu yüzden eşitlikten
+  // hariçtir ve STOCK_ISSUE olarak raporlanır (CART_SERVER_MISMATCH'e dönüşmez).
+  const stoklu = new Set(stokSorunlari.map((s) => s.urunId))
   const istemciKalemleri = new Map(kalemler.map((k) => [k.urunId, k]))
   const kimlikliMi =
     sunucuKalemleri.length === kalemler.length &&
-    sunucuKalemleri.every((s) => istemciKalemleri.get(s.urunId)?.adet === s.adet)
+    sunucuKalemleri.every((s) => {
+      const istemci = istemciKalemleri.get(s.urunId)
+      return istemci !== undefined && (stoklu.has(s.urunId) || istemci.adet === s.adet)
+    })
   if (!kimlikliMi) return hata('CART_SERVER_MISMATCH')
 
   const fiyatli: OdemeKalemi[] = []
@@ -240,19 +310,32 @@ export async function sunucuSepetiDogrula(
     tur: 'tamam',
     kalemler: fiyatli,
     altToplam: toplamlar.subtotal,
-    genelToplam: sonluSayiMi(genel) ? genel : null,
+    // Yalnız sonlu ve POZİTİF sayı geçer (dize, null, 0, negatif = alan yok sayılır; tahsilat tutarı olamaz).
+    genelToplam: sonluSayiMi(genel) && genel > 0 ? genel : null,
     uyusmazliklar,
     stokSorunlari,
   }
 }
 
+/** Yok, null ve BOŞ dize null sayılır (boş dize "alan var" demek değildir); dize olmayan değer geçersizdir (undefined). */
 function dizgeyiCoz(deger: unknown): string | null | undefined {
-  if (deger === undefined || deger === null) return null
+  if (deger === undefined || deger === null || deger === '') return null
   return typeof deger === 'string' ? deger : undefined
 }
 
+/** Yalnız https ve kullanıcı bilgisiz (username/password boş) adres geçer; host denetimi Edge ve CSP işidir, burada yapılmaz. */
+function guvenliHttpsAdresi(adres: string): boolean {
+  let ayrilmis: URL
+  try {
+    ayrilmis = new URL(adres)
+  } catch {
+    return false
+  }
+  return ayrilmis.protocol === 'https:' && ayrilmis.username === '' && ayrilmis.password === ''
+}
+
 /** `iyzico-payment` başarı cevabı: `{ data: { status: 'success', orderId, paymentPageUrl?, checkoutFormContent?, token? } }`. */
-function odemeYanitiniCoz(ham: unknown): OdemeBaslatildi | null {
+function odemeYanitiniCoz(ham: unknown, amount: number): OdemeBaslatildi | null {
   if (!kayitMi(ham) || !kayitMi(ham.data)) return null
   const { status, orderId } = ham.data
   if (status !== 'success' || typeof orderId !== 'string' || orderId === '') return null
@@ -260,10 +343,9 @@ function odemeYanitiniCoz(ham: unknown): OdemeBaslatildi | null {
   const checkoutFormContent = dizgeyiCoz(ham.data.checkoutFormContent)
   const token = dizgeyiCoz(ham.data.token)
   if (paymentPageUrl === undefined || checkoutFormContent === undefined || token === undefined) return null
-  // Yönlendirme adresi yalnız https olabilir (açık yönlendirme ve şemasız adres reddedilir).
-  if (paymentPageUrl !== null && !/^https:\/\//.test(paymentPageUrl)) return null
+  if (paymentPageUrl !== null && !guvenliHttpsAdresi(paymentPageUrl)) return null
   if (paymentPageUrl === null && checkoutFormContent === null && token === null) return null
-  return { tur: 'tamam', orderId, paymentPageUrl, checkoutFormContent, token }
+  return { tur: 'tamam', orderId, paymentPageUrl, checkoutFormContent, token, amount }
 }
 
 /**
@@ -281,16 +363,20 @@ export async function odemeGonder(
   const sepet = await sunucuSepetiDogrula(supabase, kip, girdi.kalemler)
   if (sepet.tur !== 'tamam') return sepet
 
-  if (sepet.uyusmazliklar.length > 0) return hata('PRICE_MISMATCH', sepet.uyusmazliklar.map((u) => u.urunId))
-  if (sepet.stokSorunlari.length > 0) return hata('STOCK_ISSUE', sepet.stokSorunlari.map((s) => s.urunId))
+  if (sepet.uyusmazliklar.length > 0) return hata('PRICE_MISMATCH', { urunIdleri: sepet.uyusmazliklar.map((u) => u.urunId) })
+  if (sepet.stokSorunlari.length > 0) return hata('STOCK_ISSUE', { urunIdleri: sepet.stokSorunlari.map((s) => s.urunId) })
   if (sepet.genelToplam === null) return hata('SERVER_GRAND_TOTAL_MISSING')
 
-  const istek = odemeIstegiKur({ ...girdi, kip, tutar: sepet.genelToplam, kalemler: sepet.kalemler })
+  // Kullanıcının onayladığı toplam ile sunucunun güncel toplamı ayrışmışsa tahsilat başlamaz; yeni toplam yeniden onaya taşınır.
+  // `!(<=)` biçimi NaN ve sonsuz girdiyi de uyuşmazlık sayar.
+  const genelToplam = sepet.genelToplam
+  if (!(Math.abs(girdi.gorulenToplam - genelToplam) <= 0.01)) return hata('TUTAR_DEGISTI', { yeniToplam: genelToplam })
+
+  const istek = odemeIstegiKur({ ...girdi, kip, tutar: genelToplam, kalemler: sepet.kalemler })
   if (istek.tur !== 'hazir') return istek
 
   const cagri = await cagir(supabase, 'iyzico-payment', istek.govde)
-  if (cagri.tur === 'ag') return hata('ODEME_AG_HATASI')
-  if (cagri.tur === 'reddedildi') return hata('ODEME_ISTEGI_BASARISIZ')
+  if (cagri.tur !== 'tamam') return cagriHatasiSonucu(cagri, 'ODEME_ISTEGI_BASARISIZ', true)
 
-  return odemeYanitiniCoz(cagri.data) ?? hata('PAYMENT_RESPONSE_INVALID')
+  return odemeYanitiniCoz(cagri.data, genelToplam) ?? hata('PAYMENT_RESPONSE_INVALID', { belirsiz: true })
 }

@@ -71,6 +71,7 @@ function odemeYaniti(degisiklik: Record<string, unknown> = {}): unknown {
 
 const GIRDI: OdemeGonderGirdisi = {
   kalemler: KALEMLER,
+  gorulenToplam: 320,
   musteri: { tamAd: 'Ali', eposta: 'ali@example.com', telefon: '+905000000000' },
   teslimatAdresi: { tamAdres: 'A', sehir: 'İstanbul', ilce: 'Kadıköy', postaKodu: '34000' },
   faturaAdresi: null,
@@ -129,10 +130,11 @@ describe('satış kipi kapısı (fail-closed): kapalıyken HİÇ ağ çağrısı
 })
 
 describe('sunucuSepetiDogrula: order-validate cevabını lib kalemlerine eşler', () => {
-  it('kullanıcı JWT’li invoke ile order-validate çağırır ve tel kalemlerini eşler', async () => {
+  it('order-validate boş gövdeyle çağrılır (sepet sunucuda oturumdan bulunur) ve tel kalemleri eşlenir', async () => {
     const s = TAMAM_ISTEMCI()
     const sonuc = await sunucuSepetiDogrula(s.istemci, ACIK, KALEMLER)
     expect(s.cagrilar).toEqual(['order-validate'])
+    expect(s.govdeler).toEqual([{}])
     expect(sonuc).toEqual({
       tur: 'tamam',
       kalemler: [{ urunId: 'p1', ad: 'Ürün', adet: 2, birimFiyat: 150, gorselUrl: null }],
@@ -149,6 +151,47 @@ describe('sunucuSepetiDogrula: order-validate cevabını lib kalemlerine eşler'
     })
     const sonuc = await sunucuSepetiDogrula(s.istemci, ACIK, KALEMLER)
     expect(sonuc).toMatchObject({ tur: 'tamam', altToplam: 300, genelToplam: null })
+  })
+
+  it.each([
+    ['dize', '320'],
+    ['null', null],
+    ['sıfır', 0],
+    ['negatif', -5],
+    ['sonsuz', Infinity],
+  ])('grand_total %s ise genelToplam null (geçerli tahsilat tutarı sayılmaz)', async (_ad, deger) => {
+    const s = sahteIstemci({
+      'order-validate': async () => ({ data: dogrulamaYaniti({ totals: { subtotal: 300, grand_total: deger } }), error: null }),
+    })
+    expect(await sunucuSepetiDogrula(s.istemci, ACIK, KALEMLER)).toMatchObject({ tur: 'tamam', genelToplam: null })
+  })
+
+  it('gerçek stok biçimi: istenen 2, stokta 1, sunucu adedi 1e düşürdü: STOCK_ISSUE verisi taşınır, CART_SERVER_MISMATCH DEĞİL', async () => {
+    const s = sahteIstemci({
+      'order-validate': async () => ({
+        data: dogrulamaYaniti({
+          ok: false,
+          items: [{ product_id: 'p1', quantity: 1, unit_price: 150, price_list_id: 'pl1' }],
+          stock_issues: [{ product_id: 'p1', requested: 2, available: 1 }],
+          totals: { subtotal: 150, subtotal_cents: 15000, grand_total: 170 },
+        }),
+        error: null,
+      }),
+    })
+    expect(await sunucuSepetiDogrula(s.istemci, ACIK, KALEMLER)).toMatchObject({
+      tur: 'tamam',
+      stokSorunlari: [{ urunId: 'p1', istenen: 2, mevcut: 1 }],
+    })
+  })
+
+  it('ok true değil ve iki liste de boş: tutarsız cevap, ORDER_VALIDATE_INVALID_RESPONSE', async () => {
+    const s = sahteIstemci({ 'order-validate': async () => ({ data: dogrulamaYaniti({ ok: false }), error: null }) })
+    expect(await sunucuSepetiDogrula(s.istemci, ACIK, KALEMLER)).toMatchObject({ tur: 'hata', kod: 'ORDER_VALIDATE_INVALID_RESPONSE' })
+  })
+
+  it('ok alanı hiç yoksa ve listeler boşsa da INVALID (ok yalnız true iken güvenilir)', async () => {
+    const s = sahteIstemci({ 'order-validate': async () => ({ data: dogrulamaYaniti({ ok: undefined }), error: null }) })
+    expect(await sunucuSepetiDogrula(s.istemci, ACIK, KALEMLER)).toMatchObject({ tur: 'hata', kod: 'ORDER_VALIDATE_INVALID_RESPONSE' })
   })
 
   it('mismatches ve stock_issues tel biçiminden eşlenir', async () => {
@@ -218,16 +261,50 @@ describe('sunucuSepetiDogrula: order-validate cevabını lib kalemlerine eşler'
     expect(await sunucuSepetiDogrula(s.istemci, ACIK, KALEMLER)).toMatchObject({ tur: 'hata', kod: 'CART_SERVER_MISMATCH' })
   })
 
-  it('invoke hata döndürürse SEPET_DOGRULAMA_BASARISIZ; hata ayrıntısı sonuca girmez', async () => {
+  // supabase-js ağ hatasında FIRLATMAZ: `{ data: null, error }` döner (FunctionsFetchError / FunctionsHttpError).
+  it('FunctionsFetchError (ağ) ODEME_AG_HATASI; belirsiz işareti yok (order-validate salt okur); mesaj sızmaz', async () => {
     const s = sahteIstemci({
-      'order-validate': async () => ({ data: null, error: { message: 'ali@example.com 401', name: 'FunctionsHttpError' } }),
+      'order-validate': async () => ({ data: null, error: { name: 'FunctionsFetchError', message: 'ali@example.com' } }),
     })
     const sonuc = await sunucuSepetiDogrula(s.istemci, ACIK, KALEMLER)
-    expect(sonuc).toEqual({ tur: 'hata', kod: 'SEPET_DOGRULAMA_BASARISIZ', sozlukAnahtari: 'odeme.hata.sepet_dogrulama_basarisiz' })
+    expect(sonuc).toEqual({ tur: 'hata', kod: 'ODEME_AG_HATASI', sozlukAnahtari: 'odeme.hata.ag' })
+  })
+
+  it('FunctionsHttpError 500: SEPET_DOGRULAMA_BASARISIZ + httpDurum; message/details sızmaz', async () => {
+    const s = sahteIstemci({
+      'order-validate': async () => ({
+        data: null,
+        error: { name: 'FunctionsHttpError', message: 'ali@example.com', details: 'ali@example.com', context: { status: 500 } },
+      }),
+    })
+    const sonuc = await sunucuSepetiDogrula(s.istemci, ACIK, KALEMLER)
+    expect(sonuc).toEqual({
+      tur: 'hata',
+      kod: 'SEPET_DOGRULAMA_BASARISIZ',
+      sozlukAnahtari: 'odeme.hata.sepet_dogrulama_basarisiz',
+      httpDurum: 500,
+    })
     expect(JSON.stringify(sonuc)).not.toContain('ali@example.com')
   })
 
-  it('invoke fırlatırsa (ağ yok) ODEME_AG_HATASI; mesaj sızmaz', async () => {
+  it('FunctionsHttpError 401: ayrı kod OTURUM_YOK', async () => {
+    const s = sahteIstemci({
+      'order-validate': async () => ({ data: null, error: { name: 'FunctionsHttpError', context: { status: 401 } } }),
+    })
+    expect(await sunucuSepetiDogrula(s.istemci, ACIK, KALEMLER)).toEqual({
+      tur: 'hata',
+      kod: 'OTURUM_YOK',
+      sozlukAnahtari: 'odeme.hata.oturum_yok',
+      httpDurum: 401,
+    })
+  })
+
+  it('tanınmayan hata nesnesi (ad yok) genel red sayılır', async () => {
+    const s = sahteIstemci({ 'order-validate': async () => ({ data: null, error: 'bozuk' }) })
+    expect(await sunucuSepetiDogrula(s.istemci, ACIK, KALEMLER)).toMatchObject({ tur: 'hata', kod: 'SEPET_DOGRULAMA_BASARISIZ' })
+  })
+
+  it('invoke fırlatırsa (ek senaryo: sahte fırlatır) ODEME_AG_HATASI; mesaj sızmaz', async () => {
     const s = sahteIstemci({
       'order-validate': async () => {
         throw new Error('fetch failed ali@example.com')
@@ -249,6 +326,7 @@ describe('odemeGonder: sıra, tutar otoritesi ve yanıt çözümü', () => {
       paymentPageUrl: 'https://pay.example.com/x',
       checkoutFormContent: '<div>form</div>',
       token: 'tok1',
+      amount: 320,
     })
     const govde = s.govdeler[1]
     expect(govde?.amount).toBe(320)
@@ -270,7 +348,7 @@ describe('odemeGonder: sıra, tutar otoritesi ve yanıt çözümü', () => {
   it('mismatches doluysa iyzico-payment çağrılmaz', async () => {
     const s = sahteIstemci({
       'order-validate': async () => ({
-        data: dogrulamaYaniti({ mismatches: [{ product_id: 'p1', had: 140, expected: 150, price_list_id: null }] }),
+        data: dogrulamaYaniti({ ok: false, mismatches: [{ product_id: 'p1', had: 140, expected: 150, price_list_id: null }] }),
         error: null,
       }),
       'iyzico-payment': async () => ({ data: odemeYaniti(), error: null }),
@@ -280,10 +358,15 @@ describe('odemeGonder: sıra, tutar otoritesi ve yanıt çözümü', () => {
     expect(s.cagrilar).toEqual(['order-validate'])
   })
 
-  it('stock_issues doluysa iyzico-payment çağrılmaz', async () => {
+  it('stock_issues doluysa (gerçek biçim: istenen 2, stokta 1, sunucu adedi 1e düşürür) STOCK_ISSUE, iyzico-payment çağrılmaz', async () => {
     const s = sahteIstemci({
       'order-validate': async () => ({
-        data: dogrulamaYaniti({ stock_issues: [{ product_id: 'p1', requested: 2, available: 0 }] }),
+        data: dogrulamaYaniti({
+          ok: false,
+          items: [{ product_id: 'p1', quantity: 1, unit_price: 150, price_list_id: 'pl1' }],
+          stock_issues: [{ product_id: 'p1', requested: 2, available: 1 }],
+          totals: { subtotal: 150, subtotal_cents: 15000, grand_total: 170 },
+        }),
         error: null,
       }),
       'iyzico-payment': async () => ({ data: odemeYaniti(), error: null }),
@@ -309,23 +392,125 @@ describe('odemeGonder: sıra, tutar otoritesi ve yanıt çözümü', () => {
     expect(s.cagrilar).toEqual(['order-validate'])
   })
 
-  it('iyzico-payment invoke hatası: ODEME_ISTEGI_BASARISIZ, ayrıntı sızmaz', async () => {
+  it('FunctionsHttpError 400 + izinli kod: ODEME_ISTEGI_BASARISIZ, httpDurum ve sunucuKodu taşınır; message/details sızmaz', async () => {
     const s = sahteIstemci({
       'order-validate': async () => ({ data: dogrulamaYaniti(), error: null }),
-      'iyzico-payment': async () => ({ data: null, error: { message: 'AMOUNT_MISMATCH ali@example.com' } }),
+      'iyzico-payment': async () => ({
+        data: null,
+        error: { name: 'FunctionsHttpError', message: 'ali@example.com', details: 'ali@example.com', code: 'AMOUNT_MISMATCH', context: { status: 400 } },
+      }),
     })
     const sonuc = await odemeGonder(s.istemci, ACIK, GIRDI)
-    expect(sonuc).toEqual({ tur: 'hata', kod: 'ODEME_ISTEGI_BASARISIZ', sozlukAnahtari: 'odeme.hata.istek_basarisiz' })
+    expect(sonuc).toEqual({
+      tur: 'hata',
+      kod: 'ODEME_ISTEGI_BASARISIZ',
+      sozlukAnahtari: 'odeme.hata.istek_basarisiz',
+      httpDurum: 400,
+      sunucuKodu: 'AMOUNT_MISMATCH',
+    })
+    expect(JSON.stringify(sonuc)).not.toContain('ali@example.com')
   })
 
-  it('iyzico-payment fırlatırsa (ağ yok) ODEME_AG_HATASI', async () => {
+  it('izin listesinde olmayan error.code okunmaz', async () => {
+    const s = sahteIstemci({
+      'order-validate': async () => ({ data: dogrulamaYaniti(), error: null }),
+      'iyzico-payment': async () => ({
+        data: null,
+        error: { name: 'FunctionsHttpError', code: 'ali@example.com', context: { status: 500 } },
+      }),
+    })
+    const sonuc = await odemeGonder(s.istemci, ACIK, GIRDI)
+    expect(sonuc).toEqual({
+      tur: 'hata',
+      kod: 'ODEME_ISTEGI_BASARISIZ',
+      sozlukAnahtari: 'odeme.hata.istek_basarisiz',
+      httpDurum: 500,
+    })
+  })
+
+  it('iyzico-payment 401: OTURUM_YOK', async () => {
+    const s = sahteIstemci({
+      'order-validate': async () => ({ data: dogrulamaYaniti(), error: null }),
+      'iyzico-payment': async () => ({ data: null, error: { name: 'FunctionsHttpError', context: { status: 401 } } }),
+    })
+    expect(await odemeGonder(s.istemci, ACIK, GIRDI)).toMatchObject({ tur: 'hata', kod: 'OTURUM_YOK' })
+  })
+
+  it('iyzico-payment FunctionsFetchError (ağ): ODEME_AG_HATASI ve sonuç BELİRSİZ işaretli', async () => {
+    const s = sahteIstemci({
+      'order-validate': async () => ({ data: dogrulamaYaniti(), error: null }),
+      'iyzico-payment': async () => ({ data: null, error: { name: 'FunctionsFetchError', message: 'x' } }),
+    })
+    expect(await odemeGonder(s.istemci, ACIK, GIRDI)).toEqual({
+      tur: 'hata',
+      kod: 'ODEME_AG_HATASI',
+      sozlukAnahtari: 'odeme.hata.ag',
+      belirsiz: true,
+    })
+  })
+
+  it('iyzico-payment fırlatırsa (ek senaryo) ODEME_AG_HATASI ve belirsiz', async () => {
     const s = sahteIstemci({
       'order-validate': async () => ({ data: dogrulamaYaniti(), error: null }),
       'iyzico-payment': async () => {
         throw new Error('fetch failed')
       },
     })
-    expect(await odemeGonder(s.istemci, ACIK, GIRDI)).toMatchObject({ tur: 'hata', kod: 'ODEME_AG_HATASI' })
+    expect(await odemeGonder(s.istemci, ACIK, GIRDI)).toMatchObject({ tur: 'hata', kod: 'ODEME_AG_HATASI', belirsiz: true })
+  })
+
+  describe('gorulenToplam: kullanıcının onayladığı toplam ile sunucu toplamı', () => {
+    it('0,01e kadar sapma kabul (320,01), ödeme gider', async () => {
+      const s = TAMAM_ISTEMCI()
+      expect((await odemeGonder(s.istemci, ACIK, { ...GIRDI, gorulenToplam: 320.01 })).tur).toBe('tamam')
+    })
+
+    it('0,01den fazla sapmada TUTAR_DEGISTI + yeni toplam; iyzico-payment çağrılmaz', async () => {
+      const s = TAMAM_ISTEMCI()
+      const sonuc = await odemeGonder(s.istemci, ACIK, { ...GIRDI, gorulenToplam: 300 })
+      expect(sonuc).toEqual({ tur: 'hata', kod: 'TUTAR_DEGISTI', sozlukAnahtari: 'odeme.hata.tutar_degisti', yeniToplam: 320 })
+      expect(s.cagrilar).toEqual(['order-validate'])
+    })
+
+    it.each([
+      ['NaN', Number.NaN],
+      ['sonsuz', Infinity],
+    ])('gorulenToplam %s ise TUTAR_DEGISTI (bozuk girdi uyuşmuş sayılmaz)', async (_ad, deger) => {
+      const s = TAMAM_ISTEMCI()
+      expect(await odemeGonder(s.istemci, ACIK, { ...GIRDI, gorulenToplam: deger })).toMatchObject({ tur: 'hata', kod: 'TUTAR_DEGISTI' })
+      expect(s.cagrilar).toEqual(['order-validate'])
+    })
+  })
+
+  it.each([
+    ['dize', '320'],
+    ['null', null],
+    ['sıfır', 0],
+    ['negatif', -5],
+  ])('grand_total %s: SERVER_GRAND_TOTAL_MISSING, iyzico-payment çağrılmaz', async (_ad, deger) => {
+    const s = sahteIstemci({
+      'order-validate': async () => ({ data: dogrulamaYaniti({ totals: { subtotal: 300, grand_total: deger } }), error: null }),
+      'iyzico-payment': async () => ({ data: odemeYaniti(), error: null }),
+    })
+    expect(await odemeGonder(s.istemci, ACIK, GIRDI)).toMatchObject({ tur: 'hata', kod: 'SERVER_GRAND_TOTAL_MISSING' })
+    expect(s.cagrilar).toEqual(['order-validate'])
+  })
+
+  it('grand_total kalem toplamının altında (250 < 300): istek kurulmaz (PAYMENT_AMOUNT_MISMATCH), iyzico-payment çağrılmaz', async () => {
+    const s = sahteIstemci({
+      'order-validate': async () => ({ data: dogrulamaYaniti({ totals: { subtotal: 300, grand_total: 250 } }), error: null }),
+      'iyzico-payment': async () => ({ data: odemeYaniti(), error: null }),
+    })
+    const sonuc = await odemeGonder(s.istemci, ACIK, { ...GIRDI, gorulenToplam: 250 })
+    expect(sonuc).toMatchObject({ tur: 'hata', kod: 'PAYMENT_AMOUNT_MISMATCH' })
+    expect(s.cagrilar).toEqual(['order-validate'])
+  })
+
+  it('art arda iki odemeGonder iki ayrı ödeme isteği üretir: çift gönderim kilidi adaptörde YOK, çağıranın sözleşmesi', async () => {
+    const s = TAMAM_ISTEMCI()
+    await odemeGonder(s.istemci, ACIK, GIRDI)
+    await odemeGonder(s.istemci, ACIK, GIRDI)
+    expect(s.cagrilar).toEqual(['order-validate', 'iyzico-payment', 'order-validate', 'iyzico-payment'])
   })
 
   it.each([
@@ -336,6 +521,11 @@ describe('odemeGonder: sıra, tutar otoritesi ve yanıt çözümü', () => {
     ['orderId boş', odemeYaniti({ orderId: '' })],
     ['hiçbir yönlendirme alanı yok', odemeYaniti({ checkoutFormContent: undefined, paymentPageUrl: undefined, token: undefined })],
     ['paymentPageUrl http (https değil)', odemeYaniti({ paymentPageUrl: 'http://pay.example.com/x' })],
+    ['paymentPageUrl kullanıcı bilgili', odemeYaniti({ paymentPageUrl: 'https://kullanici:parola@pay.example.com/x' })],
+    ['paymentPageUrl yalnız kullanıcı adlı', odemeYaniti({ paymentPageUrl: 'https://kullanici@pay.example.com/x' })],
+    ['paymentPageUrl ayrıştırılamaz', odemeYaniti({ paymentPageUrl: 'https://' })],
+    ['paymentPageUrl şemasız', odemeYaniti({ paymentPageUrl: '//pay.example.com/x' })],
+    ['yalnız boş dizeler (hiçbir yönlendirme yok)', odemeYaniti({ checkoutFormContent: '', paymentPageUrl: '', token: '' })],
     ['paymentPageUrl dize değil', odemeYaniti({ paymentPageUrl: 5 })],
     ['token dize değil', odemeYaniti({ token: 7 })],
   ])('bozuk ödeme yanıtı (%s): PAYMENT_RESPONSE_INVALID', async (_ad, yanit) => {
@@ -347,7 +537,24 @@ describe('odemeGonder: sıra, tutar otoritesi ve yanıt çözümü', () => {
       tur: 'hata',
       kod: 'PAYMENT_RESPONSE_INVALID',
       sozlukAnahtari: 'odeme.hata.odeme_yaniti_gecersiz',
+      belirsiz: true,
     })
+  })
+
+  it('izinli host listesi adaptörün işi değil: yabancı hostlu https adresi geçer (host denetimi Edge/CSP)', async () => {
+    const s = sahteIstemci({
+      'order-validate': async () => ({ data: dogrulamaYaniti(), error: null }),
+      'iyzico-payment': async () => ({ data: odemeYaniti({ paymentPageUrl: 'https://baska-host.example.org/odeme' }), error: null }),
+    })
+    expect(await odemeGonder(s.istemci, ACIK, GIRDI)).toMatchObject({ tur: 'tamam', paymentPageUrl: 'https://baska-host.example.org/odeme' })
+  })
+
+  it('boş dize alanları null sayılır; kalan alan yeterliyse başarı', async () => {
+    const s = sahteIstemci({
+      'order-validate': async () => ({ data: dogrulamaYaniti(), error: null }),
+      'iyzico-payment': async () => ({ data: odemeYaniti({ checkoutFormContent: '', paymentPageUrl: '' }), error: null }),
+    })
+    expect(await odemeGonder(s.istemci, ACIK, GIRDI)).toMatchObject({ tur: 'tamam', paymentPageUrl: null, checkoutFormContent: null, token: 'tok1' })
   })
 
   it('yalnız token yeterli bir yönlendirme alanıdır; eksik alanlar null döner', async () => {
@@ -361,6 +568,7 @@ describe('odemeGonder: sıra, tutar otoritesi ve yanıt çözümü', () => {
       paymentPageUrl: null,
       checkoutFormContent: null,
       token: 'tok1',
+      amount: 320,
     })
   })
 })
