@@ -162,7 +162,7 @@ const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': 
 // `bk.k-aktar-stok` (Ürünler boş katalog kartı, prototip metni): EN değeri "Import from Excel" `pu.ak-baslik` ile aynı, TR değerleri farklıdır
 // ("Excel'den içe aktarın" ≠ "Excel ile içe aktar"); prototip her iki metni de kendi yerinde taşır; adıyla istisna.
 const URUN_AKTAR_EN_YINELEMESI = { 'bk.k-aktar-stok': ['pu.ak-baslik'] }
-const SES_METIN_YOLU =path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
+const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
 const GERI_ARAMA_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/geri-arama.tsx')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
 const CEREZ_BANDI_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/cerez-bandi.tsx')
