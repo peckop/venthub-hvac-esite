@@ -27,7 +27,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { kaynakDosyaKapisi } from './_kaynak-ozeti.mjs'
 import { betikIsaretiPaket, onayDurumu, paketOnayNo } from './_ops-onay.mjs'
 import { argumanlar } from './_paket-arguman.mjs'
-import { PAKET_AD, TABLOLAR, bilesikAyir, hucreAyir, hucreGeriAl, hucreKarari, paketIhlalleri, rpcDenetle } from './veri-paketi-kurallar.mjs'
+import { PAKET_AD, TABLOLAR, bilesikAyir, hucreAyir, hucreGeriAl, hucreKarari, kademeKapilari, paketIhlalleri, rpcDenetle } from './veri-paketi-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const PAKET_DIZINI = join(BURASI, 'paketler')
@@ -131,7 +131,9 @@ export async function calis(a, paket, yol) {
       }
       const idler = skular.map((s) => modeller.get(s)?.id).filter(Boolean)
       for (let i = 0; i < idler.length; i += 40) {
-        for (const r of await istek(`${tablo}?select=model_id,kademe_no,${kolonlar.join(',')}&tenant_id=eq.${k}&model_id=in.(${idler.slice(i, i + 40).join(',')})&order=model_id,kademe_no`)) {
+        // KTL-306 D1c-a: kademe kapıları (ses-yok, monotonluk) için pakette olmayan kolonlar da okunur
+        const okunacak = [...new Set([...kolonlar, 'etiket_tr', 'guc_w', 'debi_m3h', 'ses_lp_dba', 'ses_lp'])]
+        for (const r of await istek(`${tablo}?select=model_id,kademe_no,${okunacak.join(',')}&tenant_id=eq.${k}&model_id=in.(${idler.slice(i, i + 40).join(',')})&order=model_id,kademe_no`)) {
           const sku = skuOfId.get(r.model_id)
           out.set(`${sku}#${r.kademe_no}`, { ...r, durum: modeller.get(sku)?.durum })
         }
@@ -220,14 +222,18 @@ export async function calis(a, paket, yol) {
       }
     }
     yazilacak.set(tablo, birikim)
+    // KTL-306 D1c-a: kademe tablosunda canlı satırlara bağlı iki kapı (ses değeri olmadan mesafe yok; hız sırasında azalan güç/debi yok)
+    if (TABLOLAR[tablo].bilesik) {
+      for (const g of kademeKapilari(mevcut, birikim)) rapor.push({ tablo, anahtar: g.anahtar, hucre: '(kapı)', durum: g.durum, ayrinti: g.ayrinti })
+    }
   }
   const sha1 = sha(JSON.stringify(rapor))
   writeFileSync(join(a.cikti, `plan-${ad}.json`), JSON.stringify({ uretim: new Date().toISOString(), paketSha256: ozet0, planSha256: sha1, satirlar: rapor }, null, 1))
   const say = rapor.reduce((m, r) => ({ ...m, [r.durum]: (m[r.durum] ?? 0) + 1 }), {})
   console.log(`PLAN ${[...yazilacak.entries()].map(([t, b]) => `${t} ${b.size} satır`).join(' · ')} / ${paket.satirlar.length} hücre`)
   console.log(`SAYIM ${JSON.stringify(say)}\nPARMAK İZİ paket ${ozet0} · plan ${sha1}`)
-  const durdur = rapor.filter((r) => ['canlida-yok', 'yayinda-degil', 'dolu-farkli'].includes(r.durum))
-  if (durdur.length) { console.error(`⛔ ÖN KOŞUL İHLALİ (${durdur.length}) — HİÇ YAZILMADI: ${durdur.map((r) => `${r.anahtar}.${r.hucre}(${r.durum})`).join(', ')}`); return 3 }
+  const durdur = rapor.filter((r) => ['canlida-yok', 'yayinda-degil', 'dolu-farkli', 'ses-yok', 'monoton-ihlali'].includes(r.durum))
+  if (durdur.length) { console.error(`⛔ ÖN KOŞUL İHLALİ (${durdur.length}) — HİÇ YAZILMADI: ${durdur.map((r) => `${r.anahtar}.${r.hucre}(${r.durum}${r.ayrinti ? `: ${r.ayrinti}` : ''})`).join(', ')}`); return 3 }
   if (![...yazilacak.values()].some((b) => b.size)) { console.log('Yazılacak satır yok (hepsi zaten yeni hâlde).'); return 0 }
 
   const hazir = []
