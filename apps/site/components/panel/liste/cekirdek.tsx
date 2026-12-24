@@ -1,0 +1,290 @@
+'use client'
+
+import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Button } from '@/components/ds/button/Button'
+import { DataTable, type DataTableSatir, type DataTableSutun } from '@/components/ds/data/DataTable'
+import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
+import { RecordPeek } from '@/components/ds/erp/RecordPeek'
+import { FilterRail, type FilterRailBlok } from '@/components/ds/listing/FilterRail'
+import { ListToolbar } from '@/components/ds/listing/ListToolbar'
+import { Pagination } from '@/components/ds/listing/Pagination'
+import { ViewToggle } from '@/components/ds/listing/ViewToggle'
+import { listeyiIndir } from './indir'
+import { metinDoldur } from './metin'
+import type { ListeBakisi, ListeOrtak } from './tipler'
+import { secimiKoru, seciliKayitlar, topluSonrasiSecim, type TopluSonuc } from '@/lib/panel/liste/secim'
+import { SAYFA_BOYUTU, type ListeDurumu, type Sira } from '@/lib/panel/liste/tipler'
+import { gorunumOku, gorunumYaz, tarayiciDeposu, type GorunumKipi } from '@/lib/panel/liste/tercih'
+
+/**
+ * Liste kalıbının çekirdeği (TSR-258): iki kipin (istemci, sunucu) ortak GÖRÜNÜŞ ve ETKİLEŞİMİ. Veriyi çekmez ve süzmez:
+ * çağıran sayfa verisini, toplamı, süzgeç bloklarını ve durumu verir; çekirdek araç çubuğunu, tabloyu/kartı, seçimi, toplu çubuğu,
+ * hızlı bakışı, sayfalamayı ve hata hâllerini çizer. DS bileşenleri çağrılır (DataTable, ListToolbar, FilterRail, RecordPeek, Pagination).
+ * Seçim kuralı (LK-10, D-6): sayfa değişince KALIR, süzgeç ya da arama değişince TEMİZLENİR (`secimiKoru`).
+ */
+
+export interface ListeCekirdegiProps<T> extends ListeOrtak<T> {
+  /** Görünen (sayfa) satırlar. */
+  satirlar: readonly T[]
+  /** Süzgeç ve aramadan sonra TÜM sayfalardaki satır sayısı. */
+  toplam: number
+  sayfa: number
+  durum: ListeDurumu
+  /** Tam yeni durum; çağıran adrese/depoya yazar (sunucu kipinde gezinir). */
+  onDurum: (yeni: ListeDurumu) => void
+  suzgecBloklari: FilterRailBlok[]
+  /** Gruplama/özet/indir blokları (yalnız istemci kipi). */
+  ekBloklar?: FilterRailBlok[]
+  /** İstemci kipi: süzülmüş ve sıralı bütün kayıtlar (süzülmüş tümünü seç). */
+  tumKayitlar?: readonly T[]
+  gruplu?: { gruplar: ReadonlyArray<{ deger: string; kayitlar: readonly T[]; toplamlar: Record<string, string> }> }
+  /** Özet tablo açıkken tablonun yerine çizilir. */
+  ozetGovdesi?: ReactNode
+  /** true: sayfalama yok (gruplu liste, özet). */
+  tumu?: boolean
+}
+
+const darAbone = (f: () => void): (() => void) => {
+  window.addEventListener('resize', f)
+  return () => window.removeEventListener('resize', f)
+}
+const darOku = (): boolean => window.innerWidth < 768
+const darSunucu = (): boolean => false
+
+const gorunumAbone = (): (() => void) => () => undefined
+
+const varsayilanBakis = <T,>(k: T, sutunlar: ListeOrtak<T>['sutunlar']): ListeBakisi => {
+  const [ilk, ...oteki] = sutunlar.filter((s) => s.eylem !== true)
+  return {
+    baslik: ilk === undefined ? '' : ilk.metin(k),
+    ozet: oteki.map((s): [string, string] => [s.ad, s.metin(k)]).filter(([, d]) => d !== ''),
+  }
+}
+
+export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
+  const { metin, durum, onDurum, kapat = {}, sutunlar, kimlik, satirlar } = p
+  const M = (k: string): string => metin[k] ?? ''
+  const dar = useSyncExternalStore(darAbone, darOku, darSunucu)
+  const sakliGorunum = useSyncExternalStore(gorunumAbone, () => gorunumOku(tarayiciDeposu('local'), p.ad), () => 'tablo' as GorunumKipi)
+  const [gorunumSecim, setGorunumSecim] = useState<GorunumKipi | undefined>(undefined)
+  const gorunum = kapat.gorunum === undefined ? (gorunumSecim ?? sakliGorunum) : 'tablo'
+  const [secili, setSecili] = useState<string[]>([])
+  const [seciliHarita, setSeciliHarita] = useState<ReadonlyMap<string, T>>(new Map())
+  const [bakilan, setBakilan] = useState<string | null>(null)
+  const [bildirim, setBildirim] = useState<string | null>(null)
+  /** Arama kutusu kendi yerel değerini tutar; temizlemede yeniden kurulsun diye anahtar artar. */
+  const [temizSayac, setTemizSayac] = useState(0)
+
+  // Seçim kuralı (LK-10, D-6), KAYNAĞI NE OLURSA OLSUN (araç çubuğu, süzgeç sütunu, geri tuşu, sunucu gezinmesi): arama ya da süzgeç
+  // değişince seçim temizlenir; sayfa ve sıralama değişince kalır. Render sırasında durumdan türetilir (efekt yok).
+  const [oncekiDurum, setOncekiDurum] = useState(durum)
+  if (oncekiDurum.arama !== durum.arama || JSON.stringify(oncekiDurum.suzgec) !== JSON.stringify(durum.suzgec)) {
+    setOncekiDurum(durum)
+    const kalan = secimiKoru(oncekiDurum, durum, secili)
+    setSecili(kalan)
+    setSeciliHarita(seciliKayitlar(kalan, satirlar, kimlik, seciliHarita))
+  }
+
+  if (p.yuklenme === 'yukleniyor') return <LoadingSkeleton etiket={M('liste.yukleniyor')} />
+  if (p.yuklenme === 'yetkisiz') return <p role="alert">{M('liste.yetkisiz')}</p>
+  if (p.yuklenme === 'hata') {
+    return (
+      <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12)' }}>
+        <p style={{ margin: 0 }}>{M('liste.okunamadi')}</p>
+        {p.onYenidenDene === undefined ? null : (
+          <Button tur="cerceveli" onClick={p.onYenidenDene}>
+            {M('tx.tekrar')}
+          </Button>
+        )}
+      </div>
+    )
+  }
+
+  const gorunurSutunlar = sutunlar.filter((s) => s.yalnizSuzgec !== true)
+  const secimAcik = kapat.secim === undefined
+  const disaAktarAcik = kapat.disaAktar === undefined
+  const bakisAcik = kapat.bakis === undefined
+  const kayitBul = (id: string): T | undefined => satirlar.find((k) => kimlik(k) === id) ?? p.tumKayitlar?.find((k) => kimlik(k) === id)
+  const siraEtkin: Sira | null = durum.sira ?? p.varsayilanSira ?? null
+
+  const degistir = (sonraki: ListeDurumu): void => onDurum(sonraki)
+
+  const suzgecleriTemizle = (): void => {
+    degistir({ ...durum, arama: '', suzgec: {}, sayfa: 1 })
+    setTemizSayac((n) => n + 1)
+  }
+
+  const seciliSecimi = (ids: string[]): void => {
+    setSecili(ids)
+    setSeciliHarita(seciliKayitlar(ids, satirlar, kimlik, seciliHarita))
+  }
+
+  const seciliKayitDizisi = (ids: readonly string[]): T[] => ids.map((id) => seciliHarita.get(id)).filter((k): k is T => k !== undefined)
+
+  const topluCalistir = async (e: { onClick: (k: T[]) => void | TopluSonuc | Promise<void | TopluSonuc>; tehlike?: boolean }, ids: string[]): Promise<void> => {
+    try {
+      const sonuc = await e.onClick(seciliKayitDizisi(ids))
+      const sonuclu = sonuc === undefined ? undefined : sonuc
+      const kalan = e.tehlike === true && sonuclu === undefined ? [] : topluSonrasiSecim(ids, sonuclu)
+      seciliSecimi(kalan)
+      const hata = sonuclu === undefined ? 0 : sonuclu.hatali.length
+      setBildirim(hata === 0 ? null : metinDoldur(M('liste.toplu-kismen'), { ok: sonuclu?.basarili.length ?? 0, hata }))
+    } catch {
+      setBildirim(M('tk.h-hedef'))
+    }
+  }
+
+  const toplu = [
+    ...(disaAktarAcik
+      ? [
+          { ad: M('dt.disa-aktar'), onClick: (ids: string[]) => listeyiIndir('csv', p.ad, sutunlar, seciliKayitDizisi(ids), p.dil) },
+          { ad: M('liste.excel-secili'), onClick: (ids: string[]) => listeyiIndir('xlsx', p.ad, sutunlar, seciliKayitDizisi(ids), p.dil) },
+        ]
+      : []),
+    ...(p.topluEylemler ?? [])
+      .filter((e) => e.tehlike !== true)
+      .map((e) => ({ ad: e.ad, disabled: e.disabled, onay: e.onay, onClick: (ids: string[]) => void topluCalistir(e, ids) })),
+    ...(p.topluEylemler ?? [])
+      .filter((e) => e.tehlike === true)
+      .map((e) => ({ ad: e.ad, disabled: e.disabled, onay: e.onay, tehlike: true, onClick: (ids: string[]) => void topluCalistir(e, ids) })),
+  ]
+
+  const gruplarMap = new Map<string, string>()
+  const gruplar =
+    p.gruplu === undefined
+      ? undefined
+      : p.gruplu.gruplar.map((g, i) => {
+          const id = `g${i}`
+          for (const k of g.kayitlar) gruplarMap.set(kimlik(k), id)
+          const sagSutun: Record<string, ReactNode> = g.toplamlar
+          return { id, ad: g.deger === '' ? M('liste.bos-deger') : g.deger, sagSutun }
+        })
+
+  const tabloSatirlari: DataTableSatir[] = satirlar.map((k) => {
+    const hucreler: DataTableSatir['hucreler'] = {}
+    for (const s of gorunurSutunlar) hucreler[s.id] = s.hucre(k)
+    const d = p.satirDurumu?.(k)
+    const id = kimlik(k)
+    return { id, hucreler, soluk: d?.soluk, vurgu: d?.vurgu, grup: gruplarMap.get(id) }
+  })
+
+  const tabloSutunlari: DataTableSutun[] = gorunurSutunlar.map((s) => ({
+    id: s.id,
+    ad: s.ad,
+    hiza: s.hiza,
+    siralanir: s.siralanir ?? s.eylem !== true,
+    genislik: s.genislik,
+    esnek: s.esnek,
+    oncelik: s.oncelik,
+    varsayilanGizli: s.varsayilanGizli,
+  }))
+
+  const sirala = (id: string): void => {
+    const yeni: Sira = siraEtkin !== null && siraEtkin.id === id ? { id, yon: siraEtkin.yon === 'artan' ? 'azalan' : 'artan' } : { id, yon: p.ilkYon ?? 'artan' }
+    degistir({ ...durum, sira: yeni, sayfa: 1 })
+  }
+
+  const acik = bakilan === null ? undefined : kayitBul(bakilan)
+  const bakisVerisi: ListeBakisi | null = acik === undefined || !bakisAcik ? null : (p.bakis?.(acik) ?? varsayilanBakis(acik, gorunurSutunlar))
+
+  const onBak = bakisAcik ? (id: string): void => setBakilan(id) : p.onSatir === undefined ? undefined : (id: string): void => { const k = kayitBul(id); if (k !== undefined) p.onSatir?.(k) }
+  const onSatir = p.onSatir === undefined ? undefined : (id: string): void => { const k = kayitBul(id); if (k !== undefined) p.onSatir?.(k) }
+
+  const gorunumSec = (v: 'liste' | 'kart'): void => {
+    const kip: GorunumKipi = v === 'kart' ? 'kart' : 'tablo'
+    setGorunumSecim(kip)
+    gorunumYaz(tarayiciDeposu('local'), p.ad, kip)
+  }
+
+  const sayfaBoyutu = SAYFA_BOYUTU
+  const tumunuSec =
+    secimAcik && p.tumKayitlar !== undefined && p.toplam > satirlar.length
+      ? { n: p.toplam, onClick: () => seciliSecimi((p.tumKayitlar ?? []).map(kimlik)) }
+      : undefined
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+      {p.ust}
+      {bildirim === null ? null : <p role="alert">{bildirim}</p>}
+      <ListToolbar
+        key={temizSayac}
+        kip="panel"
+        sayi={p.toplam}
+        sayiMetin={metinDoldur(M('ms.p-kayit-n'), { n: p.toplam })}
+        gorunumYanda
+        sutunDugme={p.ozetGovdesi === undefined}
+        aramaKutu={{
+          deger: durum.arama,
+          onDeger: (v) => degistir({ ...durum, arama: v, sayfa: 1 }),
+          yerTutucu: p.aramaYerTutucu ?? M('t.ara-2'),
+          etiket: p.aramaYerTutucu ?? M('t.ara-2'),
+        }}
+        metin={metin}
+      />
+      {kapat.gorunum === undefined && !dar && p.ozetGovdesi === undefined ? (
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <ViewToggle deger={gorunum === 'kart' ? 'kart' : 'liste'} onDegisim={gorunumSec} metin={metin} />
+        </div>
+      ) : null}
+      {p.ozetGovdesi !== undefined ? (
+        <div style={{ display: 'flex', gap: 'var(--bosluk-12)', alignItems: 'flex-start' }}>
+          <FilterRail bloklar={[...p.suzgecBloklari, ...(p.ekBloklar ?? [])]} etiket={M('lk.suzgec')} />
+          <div style={{ flex: '1 1 0', minWidth: 0 }}>{p.ozetGovdesi}</div>
+        </div>
+      ) : (
+        <DataTable
+          etiket={p.etiket}
+          sutunAnahtar={p.sutunAnahtar ?? `vh-liste-sutun-${p.ad}`}
+          sutunDisarda
+          kip={gorunum === 'kart' ? 'kart' : 'tablo'}
+          mobil={dar}
+          sutunlar={tabloSutunlari}
+          satirlar={tabloSatirlari}
+          grupla={gruplar === undefined ? undefined : { gruplar }}
+          secili={secimAcik ? secili : undefined}
+          onSecili={secimAcik ? seciliSecimi : undefined}
+          toplu={secimAcik ? toplu : undefined}
+          tumunuSec={tumunuSec}
+          siralama={siraEtkin ?? undefined}
+          onSirala={sirala}
+          onBak={onBak}
+          onSatir={onSatir}
+          bakilan={bakilan}
+          eylemler={p.satirEylemleri === undefined || kapat.menu !== undefined ? undefined : (id) => { const k = kayitBul(id); return k === undefined ? [] : (p.satirEylemleri?.(k) ?? []) }}
+          bos={Object.keys(durum.suzgec).length > 0 || durum.arama !== '' ? (p.bosSuzgec ?? p.bos) : p.bos}
+          aramaVurgu={durum.arama === '' || p.aramaVurgusu === false ? undefined : durum.arama}
+          bosEylem={
+            Object.keys(durum.suzgec).length > 0 || durum.arama !== ''
+              ? { ad: M('bl.suzgec-temizle'), onClick: suzgecleriTemizle, tur: 'cerceveli' }
+              : p.bosEylem
+          }
+          icerikGore={p.tabloKalip !== undefined}
+          toplam={p.tabloKalip?.toplam !== undefined && satirlar.length > 0 ? p.tabloKalip.toplam : undefined}
+          solPanel={<FilterRail bloklar={[...p.suzgecBloklari, ...(p.ekBloklar ?? [])]} etiket={M('lk.suzgec')} />}
+          sayfaBoyutu={sayfaBoyutu}
+          metin={metin}
+          dil={p.dil === 'en' ? 'EN' : 'TR'}
+        />
+      )}
+      {p.tumu === true ? null : (
+        <Pagination toplam={p.toplam} boyut={sayfaBoyutu} sayfa={p.sayfa} onSayfa={(s) => degistir({ ...durum, sayfa: s })} kisa={dar} metin={metin} />
+      )}
+      {bakisAcik ? (
+        <RecordPeek
+          acik={bakisVerisi !== null}
+          onKapat={() => setBakilan(null)}
+          baslik={bakisVerisi?.baslik}
+          alt={bakisVerisi?.alt}
+          uyari={bakisVerisi?.uyari}
+          rozet={bakisVerisi?.rozet}
+          eylemler={bakisVerisi?.eylemler}
+          onAc={bakisVerisi?.onAc}
+          metin={metin}
+          ozet={bakisVerisi?.ozet ?? []}
+        >
+          {bakisVerisi?.govde ?? null}
+        </RecordPeek>
+      ) : null}
+    </div>
+  )
+}

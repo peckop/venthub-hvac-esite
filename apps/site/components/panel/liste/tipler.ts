@@ -1,0 +1,100 @@
+import type { ReactNode } from 'react'
+import type { DataTableHucre } from '@/components/ds/data'
+import type { ListeDili } from '@/lib/panel/liste/sayi'
+import type { MotorSutunu, Sira } from '@/lib/panel/liste/tipler'
+import type { TopluSonuc } from '@/lib/panel/liste/secim'
+import type { ListeMetni } from './metin'
+
+/** Süzgeç sütunu olarak çizilen sütunun süzgeç ayarı. */
+export interface ListeSuzgecAyari {
+  /** Süzgeç bloğunun başlığı (varsayılan sütun adı). */
+  baslik?: string
+  /** Kod → görünen ad (sözlük). Verilmezse değerin kendisi. */
+  etiket?: (deger: string) => string
+  /** Her zaman görünen kodlar (0 sayılı da), bu sırada (örn. durum kümesi). */
+  degerler?: readonly string[]
+}
+
+/** Kalıbın sütun tanımı: motorun bildiği (düz metin, sıralama, süzgeç kodu) + DataTable'ın çizdiği hücre. */
+export interface ListeSutunu<T> extends MotorSutunu<T> {
+  hucre: (kayit: T) => DataTableHucre
+  /** Yalnız süzgeç bloğu için var olan sütun: tabloda, sütun panelinde ve hızlı bakışta çizilmez. */
+  yalnizSuzgec?: boolean
+  /** Süzgeç sütunu: tanımlıysa süzgeç bloğu çizilir. */
+  suzgec?: ListeSuzgecAyari
+  /** Başlığa basınca sıralanır (varsayılan: eylem olmayan her sütun). */
+  siralanir?: boolean
+  genislik?: string
+  esnek?: boolean
+  oncelik?: number
+  varsayilanGizli?: boolean
+}
+
+export interface ListeEylemi {
+  ad: string
+  onClick?: () => void
+  tehlike?: boolean
+  disabled?: boolean
+  onay?: boolean | { baslik?: string; metin?: string; evet?: string }
+}
+
+export interface ListeTopluEylemi<T> {
+  ad: string
+  /** Seçili kayıtlarla çağrılır. Kısmi başarısızlıkta `TopluSonuc` döner (LK-19): seçim hatalı satırlarla kalır. */
+  onClick: (kayitlar: T[]) => void | TopluSonuc | Promise<void | TopluSonuc>
+  tehlike?: boolean
+  disabled?: boolean
+  onay?: boolean | { baslik?: string; metin?: string; evet?: string }
+}
+
+export interface ListeBakisi {
+  baslik?: string
+  alt?: string
+  rozet?: ReactNode
+  uyari?: ReactNode
+  ozet?: Array<[string, ReactNode]>
+  eylemler?: Array<{ ad: string; onClick?: () => void; ana?: boolean; disabled?: boolean }>
+  govde?: ReactNode
+  onAc?: () => void
+}
+
+/** LK-1: varsayılan açık temel özellikler; kapatan ekran GEREKÇESİNİ yazar (boş gerekçe geçersiz). */
+export type KapatilanOzellik = 'secim' | 'disaAktar' | 'gruplama' | 'ozet' | 'gorunum' | 'bakis' | 'menu'
+export type ListeKapat = Partial<Record<KapatilanOzellik, string>>
+
+export type ListeYuklenme = 'hazir' | 'yukleniyor' | 'hata' | 'yetkisiz'
+
+/** İki kipin ortak ekran sözleşmesi. */
+export interface ListeOrtak<T> {
+  /** Liste adı: dosya adı, sıra kaydı ve görünüm tercihi anahtarı. */
+  ad: string
+  etiket: string
+  sutunlar: readonly ListeSutunu<T>[]
+  kimlik: (kayit: T) => string
+  metin: ListeMetni
+  dil: ListeDili
+  varsayilanSira?: Sira
+  /** Yeni sütuna ilk basışta yön (LK-12 varsayılan artan). */
+  ilkYon?: 'artan' | 'azalan'
+  /** DataTable sütun düzeni anahtarı (varsayılan `vh-liste-sutun-<ad>`). */
+  sutunAnahtar?: string
+  /** LK-18: kayıt hiç yoksa / süzgeç sonucu boşsa metinler. */
+  bos?: string
+  bosSuzgec?: string
+  bosEylem?: { ad: string; onClick: () => void; tur?: 'ana' | 'cerceveli' | 'sade' }
+  aramaYerTutucu?: string
+  /** false: arama metni satırda vurgulanmaz (varsayılan açık, LK-15). Hücre metnini bölen vurgu istemeyen ekran için. */
+  aramaVurgusu?: boolean
+  bakis?: (kayit: T) => ListeBakisi
+  satirEylemleri?: (kayit: T) => ListeEylemi[]
+  topluEylemler?: readonly ListeTopluEylemi<T>[]
+  satirDurumu?: (kayit: T) => { soluk?: boolean; vurgu?: 'uyari' | 'gecikti' }
+  onSatir?: (kayit: T) => void
+  /** LK-21 belge listesi tablo kalıbı: içeriğe göre genişlik ve toplam satırı (satır varsa). */
+  tabloKalip?: { toplam?: Record<string, string | number | null> }
+  kapat?: ListeKapat
+  yuklenme?: ListeYuklenme
+  onYenidenDene?: () => void
+  /** Listenin üstünde (araç çubuğundan önce) çizilen ekran bildirimi. */
+  ust?: ReactNode
+}
