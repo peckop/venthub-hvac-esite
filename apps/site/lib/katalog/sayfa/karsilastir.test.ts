@@ -145,6 +145,32 @@ describe('karsilastirVerisi', () => {
     expect(eski.satirlar.some((s) => s.grup === 'Genel' || s.ad === 'Ölçüler')).toBe(false)
   })
 
+  it('KS-14 (prototip Karsilastir.dc.html:86): Diğer özellikler grubunda "Sensörler" satırı; sensör adları sonek atılıp virgülle birleşir, false olan sensör sayılmaz, sensörü olmayan modelde hücre boş, hiçbir modelde yoksa satır YOK', async () => {
+    const agac = AGAC.map((k) => ({ ...k, cocuklar: k.cocuklar.map((c) => (c.id === 'k-kanal' ? { ...c, kod: 'duct-fans' } : c)) }))
+    const sozluk = {
+      gruplar: [{ id: 'g-1', kod: 'diger', etiket_tr: 'Diğer', etiket_en: 'Other', sira: 1 }],
+      ozellikler: [
+        { id: 'o-1', anahtar: 'co2_sensor', etiket_tr: 'CO₂ sensörü', etiket_en: 'CO₂ sensor', grup: 'diger', birim: '', bicim: 'evet', sira: 1 },
+        { id: 'o-2', anahtar: 'temp_sensor', etiket_tr: 'Sıcaklık sensörü', etiket_en: 'Temperature sensor', grup: 'diger', birim: '', bicim: 'evet', sira: 2 },
+        { id: 'o-3', anahtar: 'voc_sensor', etiket_tr: 'VOC sensörü', etiket_en: 'VOC sensor', grup: 'diger', birim: '', bicim: 'evet', sira: 3 },
+      ],
+      degerler: [],
+    }
+    const m1 = model({ teknik: { co2_sensor: true, temp_sensor: true, voc_sensor: false } })
+    const m2 = model({ id: 'm-2', sku: 'VRT-2', teknik: { max_delivery_m3h: 320 } })
+    const y = yukleyiciler({ kategoriAgaci: async () => agac, ozellikSozlugu: async () => sozluk, model: async (s) => (s === 'VRT-1' ? m1 : m2) })
+    const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler', sensorler: 'Sensörler' } }
+    const tr = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, etiket)
+    expect(tr.satirlar.find((s) => s.ad === 'Sensörler')).toEqual({ grup: 'Diğer özellikler', ad: 'Sensörler', degerler: ['CO₂, Sıcaklık', null] })
+    const en = await karsilastirVerisi(['VRT-1'], 'en', y, { ...etiket, karsilastirAdlari: { ...etiket.karsilastirAdlari!, sensorler: 'Sensors' } })
+    expect(en.satirlar.find((s) => s.ad === 'Sensors')?.degerler).toEqual(['CO₂, Temperature'])
+    const yok = await karsilastirVerisi(['VRT-2'], 'tr', y, etiket)
+    expect(yok.satirlar.some((s) => s.ad === 'Sensörler')).toBe(false)
+    // Adı verilmeyen eski çağıranda satır çizilmez.
+    const eski = await karsilastirVerisi(['VRT-1'], 'tr', y, { ...etiket, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' } })
+    expect(eski.satirlar.some((s) => s.ad === 'Sensörler')).toBe(false)
+  })
+
   it('URN-338: Karşılaştır aynı teknik tablosunu kullanır; ikinci paket satırları (frekans, iki sıcaklık, SEC, motor ömrü) değeri olan modelde dolu, olmayanda boş', async () => {
     const agac = AGAC.map((k) => ({ ...k, cocuklar: k.cocuklar.map((c) => (c.id === 'k-kanal' ? { ...c, kod: 'duct-fans' } : c)) }))
     const sozluk = {

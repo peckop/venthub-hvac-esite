@@ -381,6 +381,47 @@ describe('QuotePanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Gönder' }))
     expect(onGonder).toHaveBeenCalledTimes(1)
   })
+
+  describe('TSR-248: eşzamansız onGonder', () => {
+    const metin = { ...METIN, 't.talebi-tamamla': 'Talebi tamamla', 'tf.gonder': 'Gönder', 'teklifIste.gonderiliyor': 'Gönderiliyor…', 'qp.adim-alindi': 'Alındı', 'tx.e_alindi': 'Talebiniz alındı' }
+    const hazirla = (onGonder: () => Promise<{ no: string } | { hata: string } | null>) => {
+      render(<QuotePanel acik urunler={urunler} metin={metin} onGonder={onGonder} iller={['İstanbul']} bilgi={{ ad: 'Ali Veli', eposta: 'ali@ornek.com', sehir: 'İstanbul' }} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Talebi tamamla' }))
+      fireEvent.click(screen.getByRole('checkbox'))
+    }
+
+    it('cevap gelmeden Alındı yok, düğme kilitli ve "Gönderiliyor…"; çift tık tek çağrı; {no} gelince Alındı', async () => {
+      let coz: (v: { no: string }) => void = () => {}
+      const onGonder = vi.fn(() => new Promise<{ no: string }>((r) => { coz = r }))
+      hazirla(onGonder)
+      fireEvent.click(screen.getByRole('button', { name: 'Gönder' }))
+      const bekleyen = screen.getByRole('button', { name: 'Gönderiliyor…' }) as HTMLButtonElement
+      expect(bekleyen.disabled).toBe(true)
+      fireEvent.click(bekleyen)
+      expect(onGonder).toHaveBeenCalledTimes(1)
+      expect(screen.queryByText('TLP-9')).toBeNull()
+      coz({ no: 'TLP-9' })
+      expect(await screen.findByText('TLP-9')).toBeTruthy()
+    })
+
+    it('{hata}: uyarı çıkar, alanlar ve KVKK korunur, düğme yeniden açılır', async () => {
+      const onGonder = vi.fn(async () => ({ hata: 'Sunucu cevap vermedi.' }))
+      hazirla(onGonder)
+      fireEvent.click(screen.getByRole('button', { name: 'Gönder' }))
+      expect((await screen.findByRole('alert')).textContent).toContain('Sunucu cevap vermedi.')
+      expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true)
+      expect((screen.getByDisplayValue('Ali Veli') as HTMLInputElement).value).toBe('Ali Veli')
+      expect((screen.getByRole('button', { name: 'Gönder' }) as HTMLButtonElement).disabled).toBe(false)
+    })
+
+    it('Promise reddedilirse de hata yolu çalışır ve düğme yeniden açılır', async () => {
+      const onGonder = vi.fn(() => Promise.reject(new Error('Bağlantı koptu.')))
+      hazirla(onGonder)
+      fireEvent.click(screen.getByRole('button', { name: 'Gönder' }))
+      expect((await screen.findByRole('alert')).textContent).toContain('Bağlantı koptu.')
+      expect((screen.getByRole('button', { name: 'Gönder' }) as HTMLButtonElement).disabled).toBe(false)
+    })
+  })
 })
 
 describe('PanelShell', () => {

@@ -248,7 +248,6 @@ function KarsilastirCekirdegi({ dil, metin, adres, anasayfaHref, urunlereGit, li
       dil={dilB}
       modelSayisi={n}
       anasayfaHref={anasayfaHref}
-      {...(veri?.grup === undefined ? {} : { grup: veri.grup })}
       metin={metin.govde}
       sonraki={sonraki}
       {...(katman === undefined ? {} : { katman: true, mobil: katman.mobil })}

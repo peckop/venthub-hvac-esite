@@ -268,7 +268,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
     <SayfaKabi tur="urun">
       {/* URN-349: yalnız BreadcrumbList; Product/Offer yok (sepet kapalı, cetvel §2, URN-138). */}
       <YapisalVeri dugumler={[konumYoluVerisi(yapisalKonum, veri.adresler[dil] ?? '')]} />
-      <ModelSonGez veri={veri} />
+      <ModelSonGez veri={veri} dil={dil} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
         <ModelKapagi
           dil={dil}

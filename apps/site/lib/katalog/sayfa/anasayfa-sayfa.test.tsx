@@ -529,7 +529,7 @@ describe('ana sayfa: telefonda kapak karoları ve marka karosu', () => {
   it('telefonda dört karo: kısa ad, erişilebilir ad, rota tablosundan adres ve simge', async () => {
     await kabukta('tr', true)
     expect(karolar().map((a) => [a.textContent, a.getAttribute('aria-label'), a.getAttribute('href')])).toEqual([
-      ['Teklif', 'Teklif listem', '/tr/teklif-listesi'],
+      ['Teklif', 'Teklif listem', '/tr/teklif-iste'],
       // DS karosu, kısa ad tam adda geçmiyorsa ikisini birleştirir (erişilebilir ad görünen adı içerir).
       ['Model ara', 'Model ara, Model koduyla ara', '/tr/arama'],
       ['Belgeler', 'Katalog ve belgeler', '/tr/belgeler'],
@@ -546,7 +546,7 @@ describe('ana sayfa: telefonda kapak karoları ve marka karosu', () => {
   it('İngilizce: kısa adlar ve adresler İngilizce', async () => {
     await kabukta('en', true)
     expect(karolar().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Quote', '/en/quote-list'],
+      ['Quote', '/en/request-quote'],
       ['Find model', '/en/search'],
       ['Documents', '/en/documents'],
       ['Calculate', '/en/calculate'],
