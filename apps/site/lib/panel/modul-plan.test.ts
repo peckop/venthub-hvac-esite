@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest'
+import { sozluk } from '@/i18n'
+import { DILLER } from '@/lib/dil'
+import { MODUL_PLANI, PANEL_MENUSU, PLAN_SAYFALARI } from './modul-plan'
+
+/**
+ * Modül planı veri bütünlüğü (TSR-257, şartname PM-1). Beklenen sayılar prototipten (VHModulPlan: 8 modül, SAYFA 58 kimlik)
+ * ve şartnamenin D-4 satırından (Satış 8 kart, Ön muhasebe 7 kart) elle alınmıştır; koddan hesaplanmaz.
+ */
+const SEKIZ_MODUL = ['satis', 'cari', 'stok', 'satinalma', 'muhasebe', 'katalog', 'servis', 'uretim']
+
+describe('MODUL_PLANI', () => {
+  it('tam sekiz modül', () => {
+    expect(Object.keys(MODUL_PLANI).sort()).toEqual([...SEKIZ_MODUL].sort())
+    expect(Object.values(MODUL_PLANI).map((m) => m.ad)).toEqual(['Satış', 'Cari', 'Stok', 'Satınalma', 'Ön muhasebe', 'Katalog', 'Servis', 'Üretim'])
+  })
+
+  it('her modülde ad, özet, bağ, adım dolu; kart sayıları şartnameyle aynı', () => {
+    for (const [kimlik, m] of Object.entries(MODUL_PLANI)) {
+      for (const alan of [m.ad, m.ozet, m.bag, m.adim]) expect(alan.trim(), kimlik).not.toBe('')
+      expect(m.kartlar.length, kimlik).toBeGreaterThan(0)
+    }
+    expect(MODUL_PLANI.satis.kartlar).toHaveLength(8)
+    expect(MODUL_PLANI.muhasebe.kartlar).toHaveLength(7)
+    expect(MODUL_PLANI.satis.ozet).toBe('Talepten siparişe. Proje, teklif, revizyon, onay, sipariş.')
+  })
+
+  it('kart başlığı ve madde modül içinde tekrarlanmaz, maddesiz kart yok (anahtar çakışması olmasın)', () => {
+    for (const [kimlik, m] of Object.entries(MODUL_PLANI)) {
+      const basliklar = m.kartlar.map((k) => k.baslik)
+      expect(new Set(basliklar).size, kimlik).toBe(basliklar.length)
+      for (const kart of m.kartlar) {
+        expect(kart.maddeler.length, `${kimlik}/${kart.baslik}`).toBeGreaterThan(0)
+        expect(new Set(kart.maddeler).size, `${kimlik}/${kart.baslik}`).toBe(kart.maddeler.length)
+      }
+    }
+  })
+})
+
+describe('PLAN_SAYFALARI', () => {
+  const kimlikler = Object.keys(PLAN_SAYFALARI)
+
+  it('tam 58 sayfa kimliği, çift yok', () => {
+    expect(kimlikler).toHaveLength(58)
+    expect(new Set(kimlikler).size).toBe(58)
+  })
+
+  it('her kimliğin modülü planda (ya da Mağaza) ve adı var', () => {
+    for (const kimlik of kimlikler) {
+      const sayfa = PLAN_SAYFALARI[kimlik as keyof typeof PLAN_SAYFALARI]
+      expect([...SEKIZ_MODUL, 'magaza'], kimlik).toContain(sayfa.modul)
+      expect(sayfa.ad.trim(), kimlik).not.toBe('')
+    }
+    // Planı olmayan tek modül: Mağaza, tek sayfa.
+    expect(kimlikler.filter((k) => PLAN_SAYFALARI[k as keyof typeof PLAN_SAYFALARI].modul === 'magaza')).toEqual(['site-siparisler'])
+  })
+
+  it('her kimlik için iki dilde sayfa adı sözlükte dolu', () => {
+    for (const dil of DILLER) {
+      const s: Readonly<Record<string, string>> = sozluk(dil)
+      for (const kimlik of kimlikler) expect((s[`pn.${kimlik}`] ?? '').trim(), `${dil}/${kimlik}`).not.toBe('')
+    }
+  })
+})
+
+describe('PANEL_MENUSU', () => {
+  it('58 sayfanın her biri menüde tam bir kez', () => {
+    const menudekiler = PANEL_MENUSU.flatMap((m) => m.gruplar.flatMap((g) => g.sayfalar))
+    expect(menudekiler).toHaveLength(58)
+    expect([...menudekiler].sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
+  })
+
+  it('modül ve ara başlık adları iki dilde sözlükte dolu; grup boş değil', () => {
+    for (const dil of DILLER) {
+      const s: Readonly<Record<string, string>> = sozluk(dil)
+      for (const modul of PANEL_MENUSU) {
+        expect((s[modul.ad] ?? '').trim(), `${dil}/${modul.ad}`).not.toBe('')
+        for (const grup of modul.gruplar) {
+          expect(grup.sayfalar.length, grup.baslik).toBeGreaterThan(0)
+          expect((s[grup.baslik] ?? '').trim(), `${dil}/${grup.baslik}`).not.toBe('')
+        }
+      }
+    }
+  })
+
+  it('iskelet sözlük anahtarları (ik.*) iki dilde dolu', () => {
+    for (const dil of DILLER) {
+      const s: Readonly<Record<string, string>> = sozluk(dil)
+      for (const anahtar of ['ik.adim', 'ik.alt', 'ik.bag', 'ik.baslik-yok', 'ik.kapsam', 'ik.kapsam-alt', 'ik.kapsam-modul', 'tx.e_konumN', 'go.konum-a']) {
+        expect((s[anahtar] ?? '').trim(), `${dil}/${anahtar}`).not.toBe('')
+      }
+    }
+  })
+})
