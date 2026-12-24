@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { katalogModuCoz } from '@/lib/katalog/icerik/katalog-modu'
 import lineoTr from '@/lib/katalog/icerik/katalog-modu/lineo.tr.json'
-import { katalogAnahtariniEsle, katalogModeliBul, katalogOzeti, katalogYazisiniEsle, type KatalogKipiModeli } from './katalog-kipi'
+import { katalogAnahtariniEsle, katalogModeliBul, katalogOzeti, katalogSeriSayfalari, katalogYazisiniEsle, type KatalogKipiModeli } from './katalog-kipi'
 
 // Canlı Lineo ailesinin 44 modeli (sku, ad): 23 Aralık 2026 ölçümü.
 const AD_LISTESI: ReadonlyArray<[string, string]> = [
@@ -125,5 +125,22 @@ describe('katalogOzeti: kart özeti yalnız değeri olan alanlardan', () => {
     expect(katalogOzeti(sutunlar, [{ v: '300', birim: 'm³/h' }, { v: null }, { v: null }])).toBe('300 m³/h')
     expect(katalogOzeti(sutunlar, [{ v: null }, { v: '243' }, { v: '' }])).toBeUndefined()
     expect(katalogOzeti(['basinc'], [{ v: '243' }])).toBeUndefined()
+  })
+})
+
+describe('katalogSeriSayfalari: aile sayfasında seri dizinine göre katalog sayfaları (prototip Aile.dc.html:127-128)', () => {
+  const modu = { sayfa: { a: [5, 6] as [number, number | null], b: [18, null] as [number, number | null], c: [30, 31] as [number, number | null] } }
+  it('eşlemesi olan seri [tablo, eğri] + sonraki seri sayfası; eşlemesiz ya da kodsuz seri null', () => {
+    expect(katalogSeriSayfalari(modu, ['a', 'b', 'c', 'x', null])).toEqual([
+      { tablo: 5, egri: 6, sonraki: 18 },
+      { tablo: 18, egri: null, sonraki: 30 },
+      { tablo: 30, egri: 31, sonraki: null },
+      null,
+      null,
+    ])
+  })
+  it('katalog modu yoksa her seri null (kataloğun ilk sayfası, şeritsiz)', () => {
+    expect(katalogSeriSayfalari(null, ['a', 'b'])).toEqual([null, null])
+    expect(katalogSeriSayfalari(undefined, [])).toEqual([])
   })
 })

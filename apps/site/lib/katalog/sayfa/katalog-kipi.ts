@@ -122,3 +122,22 @@ export function katalogEgriSayfasi(sayfalar: ReadonlyArray<{ no: number; katman:
   const p = sayfalar.find((s) => s.no >= tablo && s.no < bitis && s.katman.map((o) => String(o[3] ?? '')).join(' ').match(EGRI_BASLIGI) !== null)
   return p === undefined ? null : p.no
 }
+
+/**
+ * Aile sayfasında seri dizinine göre katalog sayfaları (prototip Aile.dc.html:127-128): seçili serinin eşlemesi `KS[s]` = [tablo, eğri] ise görüntüleyici tablo
+ * sayfasıyla açılır ve Tablo/Eğri şeridi çizilir; eşlemesi olmayan seri `null` (kataloğun ilk sayfası, şeritsiz). `sonraki`: tablo sayfasından sonra başlayan
+ * en yakın seri sayfası (eğri sayfasını katman metninden ararken bloğun sınırı; seri sayfasındaki kuralla aynı).
+ */
+export function katalogSeriSayfalari(
+  modu: { sayfa: Record<string, [number, number | null]> } | null | undefined,
+  kodlar: ReadonlyArray<string | null | undefined>,
+): Array<{ tablo: number; egri: number | null; sonraki: number | null } | null> {
+  if (modu === null || modu === undefined) return kodlar.map(() => null)
+  const tablolar = Object.values(modu.sayfa).map((a) => a[0])
+  return kodlar.map((kod) => {
+    const aralik = kod === null || kod === undefined ? undefined : modu.sayfa[kod]
+    if (aralik === undefined) return null
+    const sonraki = tablolar.filter((n) => n > aralik[0]).sort((a, b) => a - b)[0]
+    return { tablo: aralik[0], egri: aralik[1], sonraki: sonraki ?? null }
+  })
+}

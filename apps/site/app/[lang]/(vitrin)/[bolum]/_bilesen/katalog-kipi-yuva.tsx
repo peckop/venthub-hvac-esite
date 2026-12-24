@@ -55,6 +55,8 @@ export interface KatalogKipiYuvaGirdisi {
   modeller: readonly KatalogKipiModeli[]
   /** Seri sayfasında serinin `[tablo, eğri]` sayfaları; ailede yok. */
   seriSayfalari?: { tablo: number; egri: number | null; sonraki: number | null }
+  /** Aile sayfasında seri dizinine göre serilerin `[tablo, eğri]` sayfaları (seçili seriye göre açılış ve şerit; eşlemesi olmayan seri `null`). */
+  seriSecimi?: ReadonlyArray<{ tablo: number; egri: number | null; sonraki: number | null } | null>
 }
 
 export interface KatalogKipiYuvasi {
@@ -64,7 +66,7 @@ export interface KatalogKipiYuvasi {
   dugme: ReactElement
 }
 
-export function katalogKipiHazirla({ dil, hazir, katalog, baslik, modeller, seriSayfalari }: KatalogKipiYuvaGirdisi): KatalogKipiYuvasi | null {
+export function katalogKipiHazirla({ dil, hazir, katalog, baslik, modeller, seriSayfalari, seriSecimi }: KatalogKipiYuvaGirdisi): KatalogKipiYuvasi | null {
   if (!hazir || baslik === undefined || baslik === '') return null
   const e = katalogKipiEtiketleri(dil)
   return {
@@ -75,6 +77,7 @@ export function katalogKipiHazirla({ dil, hazir, katalog, baslik, modeller, seri
       baslik,
       modeller,
       ...(seriSayfalari === undefined ? {} : { seriSayfalari: { ...seriSayfalari, tabloAd: e.tablo, egriAd: e.egri } }),
+      ...(seriSecimi === undefined ? {} : { seriSecimi: { sayfalar: seriSecimi, tabloAd: e.tablo, egriAd: e.egri } }),
       metin: katalogKipiMetni(dil),
     },
     dugme: <KatalogKipiDugmesi dugme={e.dugme} />,
