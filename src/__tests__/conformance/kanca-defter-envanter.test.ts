@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
  */
 const req = createRequire(import.meta.url)
 const KOK = path.resolve(__dirname, '..', '..', '..')
-const E = req(path.join(KOK, 'scripts/hijyen/defter-envanter.cjs')) as {
+const E = req(path.join(KOK, 'scripts/hijyen/defter-uret.cjs')).envanter as {
   degerlendir: (k: unknown, onceki: unknown, simdi?: string) => { durum: string; ozet: string; tarih: string; yeniKayit: unknown }
   blok: (s: { ad: string; ozet: string; tarih: string; durum: string }[], t: string) => string
   metniYaz: (m: string, y: string) => string | null

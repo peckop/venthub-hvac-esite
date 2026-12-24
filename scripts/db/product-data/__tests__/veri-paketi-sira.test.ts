@@ -1,0 +1,173 @@
+/**
+ * KTL-306 D1a-1: genel yazıcıda ONAY SIRASI ve yazma davranışı. Üretim dosyasında enjeksiyon parametresi YOKTUR (OPS kararı, 24 Aralık):
+ * onay modülü vitest modül taklidiyle, ağ `vi.stubGlobal('fetch', …)` ile değiştirilir; sahte onay yalnız test koşucusunda vardır.
+ * Sahte Supabase durumludur (RPC yazınca "canlı" değişir); gerçek ağa, gerçek canlıya ve UnoPIM'e çıkmaz.
+ * Kanıtlanan: onay reddederse (ya da özet/yedek/başlık kapıları tutmazsa) hiçbir ağ isteği atılmaz; onay verilirse önce kuru koşu RPC'si
+ * (p_kuru_kosu: true), sonra yazma RPC'si (false) gelir; geri alma yazılan değer yerindeyse eski hâle çevirir, sonradan değişene dokunmaz.
+ */
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { argumanlar, calis, paketOzeti, paketYolu } from '../veri-paketi-yaz.mjs'
+
+interface Onay { izin: boolean; sebep: string; yol?: string }
+interface Cagri { url: string; yontem: string; govde: string }
+interface Satir { tablo: string; anahtar: string; hucre: string; yeni: unknown; beklenen_eski: unknown }
+interface Paket { paket: string; onay_no: string; kiraci: string; satirlar: Satir[] }
+interface Yukleme { p_satirlar: Array<Record<string, unknown>>; p_kuru_kosu: boolean }
+
+const durum = vi.hoisted(() => ({ onay: { izin: true, sebep: 'sahte izin', yol: 'anahtar' } as { izin: boolean; sebep: string; yol?: string }, olaylar: [] as string[], argumanlar: [] as Array<{ argv: string[]; isNo: string | undefined }> }))
+vi.mock('../_ops-onay.mjs', () => ({
+  betikIsNo: () => '908',
+  onayDurumu: (argv: string[], _env: unknown, _dosya: unknown, secenek?: { isNo?: string }): Onay => {
+    durum.olaylar.push('onay')
+    durum.argumanlar.push({ argv, isNo: secenek?.isNo })
+    return durum.onay
+  },
+}))
+
+const yol = paketYolu('ktl305-guc-akim-besleme')
+const paket = JSON.parse(readFileSync(yol, 'utf8')) as Paket
+const ozet = paketOzeti(yol)
+const alan = (hucre: string) => hucre.split('.')[1] ?? ''
+
+/** Durumlu sahte Supabase: katalog_model satırları (yayında, teknik boş), sözlük ve katalog_yukle RPC'si. */
+function sahteSupabase() {
+  const cagrilar: Cagri[] = []
+  const canli = new Map<string, Record<string, unknown>>()
+  for (const s of paket.satirlar) if (!canli.has(s.anahtar)) canli.set(s.anahtar, {})
+  const anahtarlar = [...new Set(paket.satirlar.map((s) => alan(s.hucre)))]
+  const yanit = (g: unknown) => ({ ok: true, status: 200, json: async () => g })
+  const ag = async (girdi: string | URL | Request, secenek?: RequestInit) => {
+    const url = String(girdi)
+    const yontem = secenek?.method ?? 'GET'
+    const govde = typeof secenek?.body === 'string' ? secenek.body : ''
+    durum.olaylar.push('ag')
+    cagrilar.push({ url, yontem, govde })
+    if (url.includes('/rpc/katalog_yukle')) {
+      const y = JSON.parse(govde) as Yukleme
+      if (!y.p_kuru_kosu) for (const r of y.p_satirlar) canli.set(String(r.sku), { ...(r.teknik as Record<string, unknown>) })
+      return yanit({ ok: true, ozet: { toplam: y.p_satirlar.length }, satirlar: [] })
+    }
+    if (url.includes('/rest/v1/katalog_ozellik')) return yanit(anahtarlar.map((anahtar) => ({ anahtar })))
+    if (url.includes('/rest/v1/katalog_model')) {
+      const liste = decodeURIComponent(url.split('sku=in.(')[1]?.split(')')[0] ?? '').split(',')
+      return yanit(liste.filter((s) => canli.has(s)).map((sku) => ({ sku, durum: 'yayinda', teknik: canli.get(sku) })))
+    }
+    return yanit([])
+  }
+  return { ag, cagrilar, canli }
+}
+const yazmalar = (c: Cagri[], kuru: boolean) => c.filter((x) => x.yontem === 'POST' && (JSON.parse(x.govde) as Yukleme).p_kuru_kosu === kuru)
+const sonYedek = (dizin: string) => readdirSync(dizin).filter((f: string) => f.startsWith('yedek-ktl305-guc-akim-besleme-')).sort().at(-1)
+
+describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + sahte ağ)', () => {
+  let gecici = ''
+  beforeAll(() => {
+    gecici = mkdtempSync(join(tmpdir(), 'vp-sira-'))
+  })
+  afterAll(() => {
+    rmSync(gecici, { recursive: true, force: true })
+  })
+  beforeEach(() => {
+    vi.stubEnv('SUPABASE_URL', 'http://sahte.test')
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'sahte-anahtar')
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    durum.onay = { izin: true, sebep: 'sahte izin', yol: 'anahtar' }
+    durum.olaylar.length = 0
+    durum.argumanlar.length = 0
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+  const arg = (...ek: string[]) => argumanlar(['--paket', 'x', '--cikti', gecici, ...ek])
+
+  it('onay reddeder: hata verir, HİÇ ağ isteği atılmaz', async () => {
+    const s = sahteSupabase()
+    vi.stubGlobal('fetch', s.ag)
+    durum.onay = { izin: false, sebep: 'sahte red' }
+    await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).rejects.toThrow(/YAZIM ONAYI YOK \(sahte red\)/)
+    expect(s.cagrilar).toHaveLength(0)
+    expect(durum.olaylar).toEqual(['onay'])
+  })
+
+  it('--beklenen-ozet yok: onay izin verse bile hiçbir ağ isteği atılmaz', async () => {
+    const s = sahteSupabase()
+    vi.stubGlobal('fetch', s.ag)
+    await expect(calis(arg('--apply'), paket, yol)).rejects.toThrow(/beklenen-ozet/)
+    expect(s.cagrilar).toHaveLength(0)
+  })
+
+  it('--beklenen-ozet yanlış: hiçbir ağ isteği atılmaz', async () => {
+    const s = sahteSupabase()
+    vi.stubGlobal('fetch', s.ag)
+    await expect(calis(arg('--apply', '--beklenen-ozet', 'a'.repeat(64)), paket, yol)).rejects.toThrow(/eşleşmiyor/)
+    expect(s.cagrilar).toHaveLength(0)
+  })
+
+  it('geri alma: yedek paketle uyuşmuyorsa hiçbir ağ isteği atılmaz', async () => {
+    const s = sahteSupabase()
+    vi.stubGlobal('fetch', s.ag)
+    const yedek = join(gecici, 'yedek-uyumsuz.json')
+    writeFileSync(yedek, JSON.stringify({ hucreler: [{ tablo: 'katalog_model', anahtar: 'PAKETTE-YOK', hucre: 'teknik.rated_power_w' }] }))
+    await expect(calis(arg('--rollback', yedek, '--beklenen-ozet', ozet), paket, yol)).rejects.toThrow(/yedek paketle uyuşmuyor/)
+    expect(s.cagrilar).toHaveLength(0)
+  })
+
+  it('başlık numarası paketle uyuşmuyorsa onay çağrılmadan durur, ağ isteği atılmaz', async () => {
+    const s = sahteSupabase()
+    vi.stubGlobal('fetch', s.ag)
+    await expect(calis(arg('--apply', '--beklenen-ozet', ozet), { ...paket, onay_no: '909' }, yol)).rejects.toThrow(/UYUŞMUYOR/)
+    expect(s.cagrilar).toHaveLength(0)
+    expect(durum.olaylar).toEqual([])
+  })
+
+  it('kuru koşu (bayraksız): onay sorulmaz, en az bir okuma ve en az bir p_kuru_kosu:true isteği atılır, yazma (false) isteği yok, canlı değişmez', async () => {
+    const s = sahteSupabase()
+    vi.stubGlobal('fetch', s.ag)
+    expect(await calis(arg(), paket, yol)).toBe(0)
+    expect(durum.olaylar).not.toContain('onay')
+    expect(s.cagrilar.length).toBeGreaterThan(0)
+    expect(yazmalar(s.cagrilar, true).length).toBeGreaterThan(0)
+    expect(yazmalar(s.cagrilar, false)).toEqual([])
+    expect([...s.canli.values()].every((t) => Object.keys(t).length === 0)).toBe(true)
+  })
+
+  it("yazım: onay İLK olay, yazma RPC'sinden önce yalnız kuru koşular gelir, canlıya paket değerleri yazılır; geri alma yazılan değeri eski hâle (boş) çevirir", async () => {
+    const s = sahteSupabase()
+    vi.stubGlobal('fetch', s.ag)
+    expect(await calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).toBe(0)
+    expect(durum.olaylar[0]).toBe('onay')
+    expect(durum.argumanlar).toEqual([{ argv: ['--apply'], isNo: '908' }])
+    const postlar = s.cagrilar.filter((c) => c.yontem === 'POST').map((c) => (JSON.parse(c.govde) as Yukleme).p_kuru_kosu)
+    expect(postlar).toContain(true)
+    expect(postlar).toContain(false)
+    expect(postlar.slice(0, postlar.indexOf(false)).every((k) => k)).toBe(true)
+    for (const sat of paket.satirlar) expect(s.canli.get(sat.anahtar)?.[alan(sat.hucre)]).toEqual(sat.yeni)
+
+    const yedek = sonYedek(gecici)
+    expect(yedek).toBeTruthy()
+    s.cagrilar.length = 0
+    durum.olaylar.length = 0
+    durum.argumanlar.length = 0
+    expect(await calis(arg('--rollback', join(gecici, String(yedek)), '--beklenen-ozet', ozet), paket, yol)).toBe(0)
+    expect(durum.olaylar[0]).toBe('onay')
+    expect(durum.argumanlar).toEqual([{ argv: ['--rollback'], isNo: '908' }])
+    expect(yazmalar(s.cagrilar, false).length).toBeGreaterThan(0)
+    expect([...s.canli.values()].every((t) => Object.keys(t).length === 0)).toBe(true)
+  })
+
+  it('geri alma: yazıldıktan sonra canlıda değişen hücreye dokunulmaz', async () => {
+    const s = sahteSupabase()
+    vi.stubGlobal('fetch', s.ag)
+    expect(await calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).toBe(0)
+    const ilk = paket.satirlar[0]
+    s.canli.set(ilk.anahtar, { ...s.canli.get(ilk.anahtar), [alan(ilk.hucre)]: 'SONRADAN-DEGISTI' })
+    expect(await calis(arg('--rollback', join(gecici, String(sonYedek(gecici))), '--beklenen-ozet', ozet), paket, yol)).toBe(0)
+    expect(s.canli.get(ilk.anahtar)?.[alan(ilk.hucre)]).toBe('SONRADAN-DEGISTI')
+  })
+})
