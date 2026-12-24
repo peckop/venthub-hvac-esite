@@ -97,12 +97,10 @@ describe('INV-ALT419-SIPARIS-KOLON-1 · migration', () => {
     const eksik = tablo.filter((k) => !kullanilan.includes(k)).sort()
     expect(eksik).toEqual(['currency', 'paid_at', 'paid_email_sent_at', 'payment_debug', 'payment_token'].sort())
     const tip = rowKolonlari('view_admin_orders')
-    // Tipler migration canlıya inene dek eski hâlde kalır (tip-drift kapısı "canlıda var, tiplerde yok" yönünde bekleyen migration istisnası tanımaz);
-    // birleşince `pnpm supabase:gen` tipleri iki kolonsuz üretir. Bu yüzden Row tipi İKİ HÂLDEN biri olabilir: iç kolonlu (inmeden önce) ya da iç kolonsuz.
+    // Migration canlıya indi (ALT-419, #3667) ve tipler yeniden üretildi: Row tipi iç ödeme kolonlarını TAŞIMAZ (eski iki hâllik gevşeklik kaldırıldı).
+    for (const ic of IC_KOLONLAR) expect(tip, `${ic} view_admin_orders Row tipinde kaldı`).not.toContain(ic)
     expect(tip).toEqual(expect.arrayContaining(['id_text', 'conversation_id_text', 'search_text', ...kullanilan]))
-    const icSayisi = IC_KOLONLAR.filter((ic) => tip.includes(ic)).length
-    expect([0, IC_KOLONLAR.length], 'iç kolonların yalnız biri tipte: tipler yarım güncellenmiş').toContain(icSayisi)
-    expect(tip.length).toBe(kullanilan.length + 3 + icSayisi)
+    expect(tip.length).toBe(kullanilan.length + 3)
   })
 
   it('görünüm yetkisi: CREATE sonrası hepsi kaldırılır, sonra yalnız authenticated ve service_role SELECT; anon ve PUBLIC yok', () => {
