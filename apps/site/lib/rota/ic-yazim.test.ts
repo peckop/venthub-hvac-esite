@@ -7,6 +7,7 @@ import { dilYaniti as proxy } from '@/lib/proxy-dil'
 import yapilandirma from '../../next.config'
 import { icEslemeleri, icYazimKarari, icYazimKurallari } from './ic-yazim'
 import { hamTohum } from './ham-tohum'
+import { SITE_EKI_KAYITLARI } from './site-eki'
 import { ROTA_TABLOSU } from './tablo'
 
 /**
@@ -15,7 +16,9 @@ import { ROTA_TABLOSU } from './tablo'
  */
 const ham = hamTohum()
 const somut = (adres: string) => adres.replace(/\{[^}]+\}/g, 'X-1')
-const sabit = Object.values(ham.sabit).map((u) => ({ tr: somut(u.tr), en: somut(u.en as string) }))
+// STS-78: site eki kayıtları da tablodadır (tohumda yok); iç yazım kuralları onlar için de üretilir.
+const siteEki = SITE_EKI_KAYITLARI.map((k) => ({ tr: somut(k.adres.tr), en: somut(k.adres.en) }))
+const sabit = [...Object.values(ham.sabit).map((u) => ({ tr: somut(u.tr), en: somut(u.en as string) })), ...siteEki]
 const farkli = sabit.filter((u) => u.tr.slice(3) !== u.en.slice(3))
 
 describe('INV-YENI-SITE-ICYAZIM-1 · karar', () => {
