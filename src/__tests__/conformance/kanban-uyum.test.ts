@@ -181,6 +181,9 @@ describe('INV-KANBAN-UYUM-1 · gerçek süreç (geçici sqlite, salt-okuma, UTF-
 
   it('--metin tablo başlığı verir; --pano süzer; --gun pencereyi daraltır', () => {
     expect(kos(['--metin']).stdout).toMatch(/^pano \| açılan \| KAYNAK/)
+    // ARC-443 madde 4: satır gh olsa da olmasa da çıkar (sayı ya da "ölçülmedi"); kablolama burada ölçülür.
+    expect(kos(['--metin']).stdout.trimEnd().split('\n').pop()).toMatch(/^birleşmiş PR'li açık kart: /)
+    expect(typeof (JSON.parse(kos([]).stdout) as { birlesmisSatiri: unknown }).birlesmisSatiri).toBe('string')
     expect((JSON.parse(kos(['--pano', 'yok-boyle']).stdout) as { panolar: unknown[] }).panolar).toEqual([])
   })
 
