@@ -1,6 +1,6 @@
 # KTL-306 · Ürün verisi değişince siteyi tek adımda güncelleme planı (OPS-910) — sürüm 2
 
-> **Kayıt:** Kanban KTL-306 · OPS-910 · **Tarih:** 2026-12-24 · **Durum:** PLAN (kod yok; kabul bekliyor) · **Sürüm 2:** bağımsız çürütmenin (`ktl306-plan-red-team-2026-12-24.md`, hüküm KOŞULLU, 3 kritik 6 yüksek) bulguları işlendi.
+> **Kayıt:** Kanban KTL-306 · OPS-910 · **Tarih:** 2026-12-24 · **Durum:** PLAN (kod yok; OPS 25 Aralık kabul etti, K1 kararı işlendi) · **Sürüm 2:** bağımsız çürütmenin (`ktl306-plan-red-team-2026-12-24.md`, hüküm KOŞULLU, 3 kritik 6 yüksek) bulguları işlendi.
 > **Yöneten cetveller:** `docs/standards/pim-hatti-standard.md` (§8 değer kaynağı ve üçlü kontrol; **sürüm 1 bunu atlamıştı**), `docs/standards/catalog-ingestion-standard.md` (§6.3 kaynak dizini, §6.9 kaynak dosya özeti kapısı), `docs/standards/csv-import-export-standard.md`, `docs/standards/arac-envanteri-standard.md` (AXIOM 3).
 > **Öncül:** OPS-911 genel yazıcı `scripts/db/product-data/veri-paketi-yaz.mjs` (PR 3691, ilk paket KTL-305).
 > **YÖNTEM:** önce plan → çürütme → düzeltme → yeniden çürütme → dilim kartları.
@@ -33,7 +33,11 @@ veri-paketi-yaz.mjs --paket <ad>   (OPS-911; yazım yalnız OPS penceresinde, do
 
 **Sarmalayıcı yok** (sürüm 1'in `veri-guncelle.mjs`'i çıkarıldı): yazımda üretim adımlarını yeniden koşmak onaylı özeti bozar ya da işi boşa çıkarır. Yazım her zaman onaylı, donmuş paket dosyasıyla doğrudan `veri-paketi-yaz.mjs` üzerinden yapılır.
 
-## 3 · Değer kaynağı: iki cetvel çelişiyor, tek karar gerekir (OPS'a)
+## 3 · Değer kaynağı: KARAR VERİLDİ (K1, Recep 23 Aralık; OPS 25 Aralık: "yeniden sorulmaz")
+
+> **Karar K1:** yeni sitenin ürün verisi **UnoPIM + prototip**tir. PDF zorunlu doğrulama değildir; yalnız çelişki incelemesinde okunur. İkisi aynıysa ya da yalnız birinde değer varsa yazılabilir; **çelişirse satır yazılmaz**, çelişki listesine girer ve Recep'e gider. `pim-hatti-standard.md` §8 bu kurala göre bu PR'da düzeltildi. Aşağıdaki karşılaştırma ve "önerim" paragrafı tarihçe olarak kalır; **A1 şartı artık budur: (a) prototip ile UnoPIM aynı ya da yalnız biri dolu, (b) çelişen yok, (c) sitenin okuduğu alan belli; PDF sayfası şart değildir.**
+
+(Tarihçe, sürüm 2'deki ilk hâl:)
 
 | cetvel | ne diyor |
 |---|---|
@@ -98,7 +102,7 @@ Sürüm 1'in yeni `istisnalar.json` önerisi geri çekildi (çürütme K3): mevc
 | dilim | iş | bağımlılık |
 |---|---|---|
 | **D5** | **68 betiğin akıbet tablosu (hemen başlar):** yazıldı mı (yedek dosyası, kart, canlı doğrulama), yazım tarihi, bekleyen mi; "kim içe aktarıyor" ve "kim dosya olarak okuyor" ayrı sütun (ktl280 manifestleri ve hariç dosyaları diskten okur); 65 veri dosyası ve `yedek-denetim-kurallari`, `ktl236/238/239-kurallar`, `ktl247-motor`, `yayin-paketi-yaz` ortak bağımlılıkları; **yedek dosyalarının gerçek konumu** (ölçülmedi); `scripts/icerik-hatti` yazıcı sayımı | bağımsız |
-| **K1 kararı** | §3 çelişkisi (OPS→Recep) | D2, D3'ü bekletir |
+| ~~K1 kararı~~ **verildi** | §3 (Recep 23 Aralık: UnoPIM + prototip) | D2/D3 yalnız 908 bitişini bekler |
 | **D7** | R2/Storage dosya yükleme için tek genel program (`veri-dosyasi-yukle`, esası `katalog-modu-gorsel-r2-yukle.mjs`); ayrı plan | bağımsız, D5 sonrası |
 | **D1d (kapı)** | `scripts/db/product-data` altına yeni `*-yaz`/`*-motor` eklenmesini engelleyen uyumluluk testi | D1a ile birlikte |
 | **D1a** | düz kolonlar (matris) + son denetime `fark.eski` karşılaştırması (RPC `teknik` kolonunu bütün olarak değiştirir, eski değer koşulu yok: eşzamanlı yazım sessizce ezilir; yarım kalan dilimde çok yedekli geri alma tanımı) | OPS-911 birleşmiş |
@@ -174,10 +178,10 @@ Bağımsız red-team raporu: `docs/plans/ktl306-plan-red-team-2026-12-24.md` (h�
 
 ## 10 · Kabul ettirilecekler
 
-1. **Tek karar (yapısal):** değer kaynağı kuralı (§3): prototip aday mıdır, kaynak mıdır? Önerim aday.
-2. §4 sınıfları (A1 toplu / A2-B-C-D dokunulmaz ya da satır satır) ve §8 kabul ölçütü.
-3. §8 kaldırma düzeni: KAL → pencere → OLU-ADAY (14 gün) → ikinci göz → karantina → Recep'in silme onayı.
-4. D5 kartının hemen açılması; D1a'nın OPS-911 birleşince açılması.
+1. ~~Değer kaynağı kuralı~~ **karar verildi (K1, §3); OPS 25 Aralık planı bu düzeltmeyle kabul etti:** A1, A2, B sınıfları, dört sütun ve 68 betiğin aşamalı kaldırılması doğru.
+2. §4 sınıfları (A1 toplu / A2-B-C-D dokunulmaz ya da satır satır): **kabul**. §8 kabul ölçütü: kabul.
+3. §8 kaldırma düzeni: KAL → pencere → OLU-ADAY (14 gün) → ikinci göz → karantina → Recep'in silme onayı. Kabul; **ek sütun:** her betik için "canlı artık daha ileri" (canlıdaki değer paketten yeni, eski betik yazarsa geri alır) işareti; işaretli betik D6'dan önce **yazım bayrağında durdurulur** (örnek: `katalog-olcu-cizimi.mjs`, PR 3702).
+4. D5 kartının hemen açılması; D1a'nın OPS-911 birleşince açılması. Fark üretici (D2/D3) 908 bitince başlar.
 
 ## 11 · Bu plandan KTL-305 paketine düşen (PR 3691)
 
