@@ -2,7 +2,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi, type Dil, dilParams } from '@/lib/dil'
+import { dilMi, type Dil, dilParams } from '@/lib/dil'
 import { satisKipiYukle } from '@/lib/kip/satis-kipi'
 import { alanSimgesi } from '@/components/ds/varlik/alan-simge'
 import { rotaAdresi } from '@/lib/rota'
@@ -37,19 +37,11 @@ const SEKTOR_SIMGELERI: Readonly<Record<string, string | null>> = Object.fromEnt
   SEKTORLER.map((s) => [s.id, alanSimgesi(s.alanKimligi)]),
 )
 
-function adresler(dil: Dil): Pick<NonNullable<Metadata['alternates']>, 'canonical' | 'languages'> {
-  const languages: Record<string, string> = {}
-  for (const d of DILLER) {
-    const adres = rotaAdresi('sabit', 'teklif-iste', d)
-    if (adres !== null) languages[d] = adres
-  }
-  return { canonical: languages[dil], languages }
-}
 
 export async function generateMetadata({ params }: Ozellikler): Promise<Metadata> {
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) return {}
-  return { title: sozluk(lang)['tx.e_teklifTalebi'], robots: { index: false, follow: false }, alternates: adresler(lang) }
+  return { title: sozluk(lang)['tx.e_teklifTalebi'], robots: { index: false, follow: false } }
 }
 
 /** Forma geçen metin: liste anahtarları ve (varsa) sayfaya özel `teklifIste.*` gönderim metinleri. */
