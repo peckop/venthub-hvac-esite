@@ -8,6 +8,7 @@
  * Doğruluk kapısı: `ops880-haric.json` öğe düzeyinde eleme (`ozet.<seri>.metin`, `ozet.<seri>.sinir`, `sss[i]`, `sesNot`, `kaynak`); yalnız icerik'i boş ailelere yazılır.
  */
 import { createHash } from 'node:crypto'
+import { jsonbEsit } from '../../icerik-hatti/jsonb-esit.mjs'
 
 export const AILELER = ['air-door', 'ca-in-line', 'ca-md', 'punto', 'radon', 'torrette', 'vario', 'vort-hri', 'vort-jet', 'vort-mpc', 'vort-qbk-he', 'vort-quadro', 'vorticel', 'vorticel-novita', 'vorticent-c', 'vorticent-crc']
 export const KOLON = 'icerik'
@@ -153,5 +154,6 @@ export function yedekDenetle(yedek, kiraci) {
 /** Geri alma kilidi: canlı icerik yazılan değer ya da yedek (null) olmalı; üçüncü değer → DUR. */
 export function geriAlmaKarari(canli, yazilan) {
   if (canli === null || canli === undefined) return 'is-yok'
-  return JSON.stringify(canli) === JSON.stringify(yazilan) ? 'geri-al' : 'dur'
+  // jsonb anahtar sırasını değiştirir; kıyas sıradan bağımsız olmalı (JSON.stringify kıyası geri almayı hiç çalıştırmazdı)
+  return jsonbEsit(canli, yazilan) ? 'geri-al' : 'dur'
 }

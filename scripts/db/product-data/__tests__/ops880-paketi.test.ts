@@ -112,6 +112,9 @@ describe('ops880 denetimler', () => {
     expect(geriAlmaKarari(null, { a: 1 })).toBe('is-yok')
     expect(geriAlmaKarari({ a: 1 }, { a: 1 })).toBe('geri-al')
     expect(geriAlmaKarari({ a: 2 }, { a: 1 })).toBe('dur')
+    // jsonb anahtar sırasını değiştirir: aynı içerik farklı sırayla dönünce de geri alınır
+    expect(geriAlmaKarari({ kaynak: { tr: 'a', en: 'b' }, ozet: { x: { sinir: 1, metin: 2 } } }, { ozet: { x: { metin: 2, sinir: 1 } }, kaynak: { en: 'b', tr: 'a' } })).toBe('geri-al')
+    expect(geriAlmaKarari({ s: [1, 2] }, { s: [2, 1] })).toBe('dur')
   })
   it('paket özeti sıradan bağımsız ve her girdiye duyarlı', () => {
     const h1 = [{ kod: 'a', icerik: { x: 1 } }, { kod: 'b', icerik: { x: 2 } }]
