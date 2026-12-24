@@ -11,7 +11,8 @@
  * NE YAPAR: gönderen OPS ise (mesaj "OPS" ile başlar) ve metin bir EMİR gibi okunuyorsa (emir fiili ya da "emri")
  * ama bir pano kart numarası (URN-/ALT-/SEO-… ya da REC-nn) yoksa modele TEK satırlık uyarı verir. Onay, hüküm ve
  * bilgi mesajları (uygun, okundu, kabul, not …) emir sayılmaz. v1: yalnız UYARI; çıkış her zaman 0, mesaj gider.
- * v2 (durdur) ayrı karardır, bu dosyada YOK.
+ * Kartsız emir uyarısı yalnız UYARIDIR. Tek istisna ARC-443 madde 3: `YÖNTEM:`/`KAYNAK/CETVEL:` satırlı iş emri içerikli
+ * `ÖNCEKİ ÇALIŞMA:` satırı taşımıyorsa gönderim DURDURULUR (deny); `oncekiCalismaEksik`.
  *
  * SINIFLAMA bir sezgisel kuraldır, hüküm değildir: sınırı `siniflandir` testle sabitlenir (emir/onay/bilgi/kartlı).
  * Yanlış alarm pahalı değil (bir satır), kaçırılan emir de bloklanmaz; bu yüzden eşik cömert değil dardır.
@@ -102,19 +103,23 @@ function emirFiiliVar(metin) {
 // dolu bir `ÖNCEKİ ÇALIŞMA:` satırı taşımıyorsa gönderim durur. Cevap/onay/hüküm mesajı bu satırları taşımadığından etkilenmez.
 const IS_EMRI_ISARETI = /^[ \t>*-]*(?:YÖNTEM|YONTEM|KAYNAK\/CETVEL)[ \t]*:/im
 // `i` bayrağı İ/i ve ı/I'yı eşlemez; Türkçe harfler sınıfla yazıldı. ASCII yazım da kabul.
-const ONCEKI_CALISMA = /^[ \t>*-]*[ÖOöo]NCEK[İIiı][ \t]+[ÇCçc]AL[Iıİi][ŞSşs]MA[ \t]*:[ \t]*\S/im
+const ONCEKI_CALISMA = /^[ \t>*-]*[ÖOöo]NCEK[İIiı][ \t]+[ÇCçc]AL[Iıİi][ŞSşs]MA[ \t]*:[ \t]*(\S[^\r\n]*)/im
+// Değerin TAMAMI içeriksizse ("yok", "bulunamadı", "bakmadım", "-") satır yok sayılır; "yok, 5 yer arandı: ..." geçer.
+const ICERIKSIZ = /^(?:yok|bulunamad[ıi]|bakmad[ıi]m|bakmad[ıi]k|n\/a|none|[-–—.…\s]*)[\s.!]*$/i
 
-/** "OPS" ile başlayan, `YÖNTEM:`/`KAYNAK/CETVEL:` satırlı iş emri; dolu `ÖNCEKİ ÇALIŞMA:` satırı yoksa true. */
+/** "OPS" ile başlayan, `YÖNTEM:`/`KAYNAK/CETVEL:` satırlı iş emri; dolu (içerikli) `ÖNCEKİ ÇALIŞMA:` satırı yoksa true. */
 function oncekiCalismaEksik(metin) {
   if (typeof metin !== 'string' || !OPS_BASI.test(metin)) return false
   if (!IS_EMRI_ISARETI.test(metin)) return false
-  return !ONCEKI_CALISMA.test(metin)
+  const m = ONCEKI_CALISMA.exec(metin)
+  return !m || ICERIKSIZ.test(m[1].trim())
 }
 
 const DUR_MESAJI =
   'ÖNCEKİ ÇALIŞMA EKSİK (ARC-443): bu mesaj YÖNTEM/KAYNAK satırlı bir iş emri ama dolu bir `ÖNCEKİ ÇALIŞMA:` satırı yok. ' +
   'Beş yeri ara (Kanban, git geçmişi, docs/plans ve docs/audits, sage, Linear arşivi), bulguyu ya da aranan yerleri ' +
-  '`ÖNCEKİ ÇALIŞMA: ...` satırına yaz ve yeniden gönder. İfadesiz "yok" yazma. Bu bir cevap/onay mesajıysa YÖNTEM ve ' +
+  '`ÖNCEKİ ÇALIŞMA: ...` satırına yaz ve yeniden gönder. Tek başına "yok", "bulunamadı", "bakmadım" ya da "-" kabul edilmez; ' +
+  'aranan yerleri yaz ("yok, 5 yer arandı: ..."). Bu bir cevap/onay mesajıysa YÖNTEM ve ' +
   'KAYNAK/CETVEL satırlarını çıkar.'
 
 const UYARI =

@@ -123,6 +123,18 @@ describe('INV-KANCA-ONCEKI-CALISMA-1 · iş emrinde ÖNCEKİ ÇALIŞMA satırı'
     expect(eksik(EMIR_ETIKETLI + '\n- ÖNCEKİ ÇALIŞMA: ARC-9')).toBe(false)
   })
 
+  it('içeriksiz değer ("yok", "bulunamadı", "bakmadım", "-") eksik sayılır; içerikli "yok, 5 yer arandı" geçer', () => {
+    for (const v of ['yok', 'Yok.', 'YOK', 'bulunamadı', 'bulunamadi!', 'bakmadım', 'bakmadim', '-', '—', '...', 'n/a', 'none']) {
+      expect(eksik(EMIR_ETIKETLI + '\nÖNCEKİ ÇALIŞMA: ' + v), v).toBe(true)
+    }
+    for (const v of ['yok, 5 yer arandı: Kanban, git, docs, sage, arşiv', 'ARC-25 (Kanban)', 'bulunamadı; aranan: Kanban ve git log -S', 'bakmadım değil, 5 yer arandı']) {
+      expect(eksik(EMIR_ETIKETLI + '\nÖNCEKİ ÇALIŞMA: ' + v), v).toBe(false)
+    }
+    // CRLF satır sonu değeri bozmaz
+    expect(eksik(EMIR_ETIKETLI + '\r\nÖNCEKİ ÇALIŞMA: yok\r\n')).toBe(true)
+    expect(eksik(EMIR_ETIKETLI + '\r\nÖNCEKİ ÇALIŞMA: yok, 5 yer arandı\r\n')).toBe(false)
+  })
+
   it('cevap, onay, hüküm ve emir işaretsiz mesajlar etkilenmez; OPS dışı gönderen etkilenmez', () => {
     expect(eksik(ONAY)).toBe(false)
     expect(eksik('OPS → ARAÇ: ARC-444 planı onay; kırmızı yalnız ritüelde olsun.')).toBe(false)
