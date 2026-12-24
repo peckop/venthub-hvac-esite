@@ -88,6 +88,11 @@ describe('INV-MIGRATION-DAMGA-ACIK-PR-1 · açık PR lar arası damga çakışma
     expect(YAML).not.toMatch(/pull-requests: write/)
   })
 
+  it('güvenlik: yalnız aynı depodan açılmış PR lar kapıyı kırar (fork PR ı kilitleyemez); squawk bu adımın sonucundan bağımsız koşar', () => {
+    expect(YAML).toMatch(/select\(\.head\.repo\.full_name == \\"\$DEPO\\"\)/)
+    expect(YAML).toMatch(/- name: squawk tara \(degisen dosyalar\)\n {8}if: \$\{\{ !cancelled\(\) && steps\.degisen\.outputs\.sayi != '0' \}\}/)
+  })
+
   it('KIRMIZI: başka açık PR aynı damgayı (farklı dosya adıyla) ekliyor', () => {
     const r = kos({ benimDosya: M, prNo: '10', acik: { '10': [M], '11': [M_BASKA_AD] } })
     expect(r.kod, r.cikti).toBe(1)

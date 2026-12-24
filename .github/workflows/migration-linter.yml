@@ -112,7 +112,8 @@ jobs:
           set -uo pipefail
           sed -E 's#^supabase/migrations/([0-9]{14})_.*#\1#' degisen.txt | grep -E '^[0-9]{14}$' | sort -u > benim-damgalar.txt || true
           if [ ! -s benim-damgalar.txt ]; then echo "Damga taranacak migration yok."; exit 0; fi
-          if ! gh api "repos/$DEPO/pulls?state=open&per_page=100" --paginate --jq '.[].number' > acik-prler.txt 2> api-hata.txt; then
+          # Yalnız AYNI DEPODAN açılmış PR'lar kapıyı kırabilir (fork PR'ı aynı damgayı ekleyip başkalarının kapısını kilitleyemesin; güvenlik incelemesi).
+          if ! gh api "repos/$DEPO/pulls?state=open&per_page=100" --paginate --jq ".[] | select(.head.repo.full_name == \"$DEPO\") | .number" > acik-prler.txt 2> api-hata.txt; then
             echo "::warning title=ALT-436::Acik PR listesi okunamadi: damga cakismasi OLCULEMEDI."
             echo "### Damga cakismasi: OLCULEMEDI (acik PR listesi okunamadi)" >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -145,7 +146,7 @@ jobs:
           echo "- Sonuc: gecti (cakisma yok)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: squawk tara (degisen dosyalar)
-        if: steps.degisen.outputs.sayi != '0'
+        if: ${{ !cancelled() && steps.degisen.outputs.sayi != '0' }}
         run: |
           set -euo pipefail
           SAYI=$(wc -l < degisen.txt | tr -d ' ')
