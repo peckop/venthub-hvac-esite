@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * KTL-270 (OPS-887) · Prototip teknik değerleri: canlı `katalog_model.teknik` içinde BOŞ olan hücrelere değer (29 anahtar, 1510 değer, 700 model; anahtar başına sayım kurallar dosyasında).
+ * KTL-270 (OPS-887) · Prototip teknik değerleri: canlı `katalog_model.teknik` içinde BOŞ olan hücrelere değer (28 anahtar, 1475 değer, 665 model; anahtar başına sayım kurallar dosyasında).
  * Kaynak: Venthub New prototip `assets/veri/teknik-degerler-2026-11-03.json` (Design İçerik föy satırları; yeni site ürün verisinin iki kaynağından biri). Kaynak PDF'i OKUNMADI; paketin doğruluğu
  * prototip dosyasına dayanır, onay kararı bunu bilerek verilir (manifestteki "kaynak", "not" ve "donusum_kurallari" alanları aynısını yazar). Dolu hücreye dokunulmaz; yazılmayan değerler
  * gerekçesiyle ayrı listededir (notlar klasörü).
@@ -13,7 +13,7 @@
  * Geri alma: model değerleri geri alma bayrağıyla (yedek yerindeyse alanı çıkarır); sözlük satırı için SQL (OPS koşar), önce hiçbir modelde noise_lwa_db kalmamalı:
  *   delete from katalog_ozellik where tenant_id = 'd3b07384-d113-495f-a558-8c38634e0000' and anahtar = 'noise_lwa_db' and kaynak = 'design-ozellik-sozlugu';
  * OPS-ONAY-NO: 887
- * OPS-ONAY-MANIFEST-SHA256: f3fa276311759d5cb435cd7298c1523572963d5aad57bb9775d45d62c6a9c313
+ * OPS-ONAY-MANIFEST-SHA256: 4d1d68e16091b51f2bad6a75dec03d2c2a5365eb7d424d2f2810c1547cc439e2
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl270-prototip-teknik-yaz.mjs --cikti <dizin> [yazım bayrağı | geri alma bayrağı <yedek.json>] [--beklenen-ozet <sha256>]

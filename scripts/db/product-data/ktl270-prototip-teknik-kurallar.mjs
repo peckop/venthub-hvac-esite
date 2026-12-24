@@ -26,7 +26,8 @@ export const ALANLAR = {
   diameter_mm: sayi(50, 2000),
   absorbed_current_a: sayi(0.01, 500),
   thermal_efficiency_pct: sayi(20, 100),
-  voltage_v: sayi(1, 1000),
+  // OPS düzeltmesi: tek sayı gerilim ("3 V", "200 V") kopmuş ifadeydi; alt sınır 12 V. Pakette voltage_v değeri yok (BEKLENEN_SAYIM 0), kural ileriye dönük bekçidir.
+  voltage_v: sayi(12, 1000),
   voltage_alt_v: sayi(100, 1000),
   min_voltage_v: sayi(100, 1000),
   max_voltage_v: sayi(100, 1000),
@@ -47,11 +48,11 @@ export const ALANLAR = {
 export const BEKLENEN_SAYIM = {
   sec_kwh_m2_yil: 75, motor_life_h: 18, mounting_height_text: 8, noise_lwa_db: 127, phase: 181, ip_rating: 12, insulation_class: 1,
   electrical_protection_class: 71, weight_kg: 18, blade_diameter_mm: 64, diameter_mm: 4, absorbed_current_a: 1, thermal_efficiency_pct: 4,
-  voltage_v: 35, voltage_alt_v: 40, min_voltage_v: 67, max_voltage_v: 67, frequency_hz: 19, max_operating_temperature_c: 235,
+  voltage_v: 0, voltage_alt_v: 40, min_voltage_v: 67, max_voltage_v: 67, frequency_hz: 19, max_operating_temperature_c: 235,
   min_operating_temperature_c: 49, max_delivery_m3h: 2, filter_classes: 26, atex_marking: 9, rpm_max: 1, motor_poles: 1,
   size_a_mm: 107, size_b_mm: 100, size_c_mm: 107, size_d_mm: 61,
 }
-export const BEKLENEN_MODEL = 700
+export const BEKLENEN_MODEL = 665
 /** Sözlüğe eklenecek anahtar (bu pakette tek): satır alanları ve değerleri sabittir. */
 export const SOZLUK_ALANLARI = ['anahtar', 'etiket_tr', 'etiket_en', 'grup', 'birim', 'sira', 'bicim', 'durum', 'kaynak']
 export const SOZLUK_BEKLENEN = { anahtar: 'noise_lwa_db', etiket_tr: 'Ses gücü LwA', etiket_en: 'Sound power LwA', grup: 'performans', birim: 'dB(A)', bicim: 'say1', durum: 'yayinda', kaynak: 'design-ozellik-sozlugu' }

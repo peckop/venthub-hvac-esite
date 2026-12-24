@@ -1,4 +1,4 @@
-// KTL-270 (OPS-887): prototip teknik değerleri paketi (29 anahtar, 1510 değer, 700 model, yalnız boş hücreye): manifest kuralları, sözlük satırı, özet bağı, onay kapısı, karar.
+// KTL-270 (OPS-887): prototip teknik değerleri paketi (28 anahtar, 1475 değer, 665 model, yalnız boş hücreye): manifest kuralları, sözlük satırı, özet bağı, onay kapısı, karar.
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -11,10 +11,10 @@ const manifest = () => JSON.parse(readFileSync(YOL, 'utf8'))
 type Satir = { sku: string; alan: string; deger: number | string; kaynak: string; alinti: string }
 
 describe('manifest', () => {
-  it('onaylı pakette ihlal yok: 1510 değer, 700 model, anahtar başına onaylı sayım', () => {
+  it('onaylı pakette ihlal yok: 1475 değer, 665 model, anahtar başına onaylı sayım', () => {
     const m = manifest()
     expect(manifestIhlalleri(m)).toEqual([])
-    expect(m.model_teknik).toHaveLength(1510)
+    expect(m.model_teknik).toHaveLength(1475)
     expect(new Set(m.model_teknik.map((t: Satir) => t.sku)).size).toBe(BEKLENEN_MODEL)
     for (const [alan, n] of Object.entries(BEKLENEN_SAYIM)) expect(m.model_teknik.filter((t: Satir) => t.alan === alan)).toHaveLength(n)
     expect(Object.keys(BEKLENEN_SAYIM).sort()).toEqual(Object.keys(ALANLAR).sort())
@@ -29,6 +29,14 @@ describe('manifest', () => {
   it('dönüşüm kuralları manifestte yazılı (her alan ailesi için bir kural)', () => {
     const k = manifest().donusum_kurallari
     for (const a of ['faz', 'yalitim', 'besleme', 'sicaklik', 'debi', 'olcu', 'sesLw', 'akim']) expect(typeof k[a]).toBe('string')
+  })
+  it('kopmuş gerilim ifadesi paket dışı: voltage_v değeri yok; "3 V" ve "200 V" reddedilir (alt sınır 12 V)', () => {
+    const m = manifest()
+    expect(m.model_teknik.some((t: Satir) => t.alan === 'voltage_v')).toBe(false)
+    for (const sku of ['DAN-80102', 'DAN-80105', 'DAN-80101', 'AVE-80141']) expect(m.model_teknik.some((t: Satir) => t.sku === sku && t.alan === 'voltage_v')).toBe(false)
+    const uc = manifest(); uc.model_teknik.push({ sku: 'DAN-80102', alan: 'voltage_v', deger: 3, kaynak: 'prototip dosyası, PDF okunmadı', alinti: 'gerilim: [3,"V"]' })
+    expect(manifestIhlalleri(uc).join(' ')).toMatch(/DAN-80102\.voltage_v: 3 izinli aralık \[12, 1000\] dışında/)
+    expect(ALANLAR.voltage_v.min).toBe(12)
   })
   it('hariç tutulanlar paket dışı: VRT-41228..41231 ve duman tahliye sıcaklığı satırı yok', () => {
     const m = manifest().model_teknik as Satir[]
