@@ -142,14 +142,51 @@ describe('TeklifListem · dolu liste (HT-9, HT-10)', () => {
 })
 
 describe('TeklifListem · Genel bakış önizlemesi (HT-9: en çok 3 satır + Tümünü gör)', () => {
-  it('3 kalemden fazlası kesilir; "Tümünü gör" teklif sekmesine gider; form düğmesi çizilmez', () => {
+  it('3 kalemden fazlası kesilir; "Tümünü gör" teklif sekmesine gider ve "Teklif formuna geç" teklif-iste adresine gider (prototip: dolu blokta düğme her zaman)', () => {
     const depo = listeDeposu()
     for (const n of [1, 2, 3, 4, 5]) depo.ekle(URUN(`VRT-${n}`, `Model ${n}`))
     render(<TeklifListem {...props({ onizleme: true })} />)
     const bolum = screen.getByRole('region', { name: T('hs.teklif-liste') })
     expect(within(bolum).getAllByRole('listitem')).toHaveLength(3)
     expect(within(bolum).getByRole('link', { name: T('hs.tumu') }).getAttribute('href')).toBe('?sekme=teklif')
-    expect(within(bolum).queryByRole('link', { name: T('hs.teklif-gonder') })).toBeNull()
+    expect(within(bolum).getByRole('link', { name: T('hs.teklif-gonder') }).getAttribute('href')).toBe('/tr/teklif-iste')
+  })
+
+  it.each([1, 2, 3])('liste %i kalemse "Tümünü gör" ÇİZİLMEZ (yalnız 3\'ten uzunsa), "Teklif formuna geç" çizilir', (n) => {
+    const depo = listeDeposu()
+    for (let i = 1; i <= n; i++) depo.ekle(URUN(`VRT-${i}`, `Model ${i}`))
+    render(<TeklifListem {...props({ onizleme: true })} />)
+    const bolum = screen.getByRole('region', { name: T('hs.teklif-liste') })
+    expect(within(bolum).getAllByRole('listitem')).toHaveLength(n)
+    expect(within(bolum).queryByRole('link', { name: T('hs.tumu') })).toBeNull()
+    expect(within(bolum).getByRole('link', { name: T('hs.teklif-gonder') }).getAttribute('href')).toBe('/tr/teklif-iste')
+  })
+
+  it('tam 4 kalemde "Tümünü gör" çıkar (sınır: 3\'ten uzun)', () => {
+    const depo = listeDeposu()
+    for (const n of [1, 2, 3, 4]) depo.ekle(URUN(`VRT-${n}`, `Model ${n}`))
+    render(<TeklifListem {...props({ onizleme: true })} />)
+    expect(within(screen.getByRole('region', { name: T('hs.teklif-liste') })).getByRole('link', { name: T('hs.tumu') })).toBeTruthy()
+  })
+
+  it('önizlemede "Teklif formuna geç" adresi yoksa düğme çizilmez; "Tümünü gör" yine yalnız 3\'ten uzunsa', () => {
+    const depo = listeDeposu()
+    for (const n of [1, 2]) depo.ekle(URUN(`VRT-${n}`, `Model ${n}`))
+    render(<TeklifListem {...props({ onizleme: true, teklifIsteHref: null })} />)
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('önizlemede açıklama (hs.teklif-bos-ac) dolu listede tekrar çizilmez (prototip A1: yalnız boşta)', () => {
+    listeDeposu().ekle(URUN('VRT-1', 'Model 1'))
+    render(<TeklifListem {...props({ onizleme: true })} />)
+    expect(screen.queryByText(T('hs.teklif-bos-ac'))).toBeNull()
+  })
+
+  it('axe: önizleme (dolu, 4 kalem) ihlal yok', async () => {
+    const depo = listeDeposu()
+    for (const n of [1, 2, 3, 4]) depo.ekle(URUN(`VRT-${n}`, `Model ${n}`))
+    const { container } = render(<TeklifListem {...props({ onizleme: true })} />)
+    expect((await axe(container)).violations).toEqual([])
   })
 
   it('liste boşsa önizleme de h2 "Teklif listeniz" + h3 boş başlık + açıklama + "Ürün gruplarına git" çizer (prototip A1 satır 6-9); "Tümünü gör" yok', () => {

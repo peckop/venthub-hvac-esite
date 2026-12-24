@@ -17,7 +17,7 @@ import { useTeklifKalemleri } from './teklif-kalemleri'
  * Hesabım "Teklif listem" (TSR-199, HT-9, HT-10). Liste tarayıcıdadır (`vh-liste`); bu uç onu okur ve çizer, sunucuya hiçbir şey göndermez.
  *  - Boş: "Teklif listeniz boş" kartı ve "Ürün gruplarına git" (adres rota tablosundan, yoksa bağlantı çizilmez).
  *  - Dolu: kalem satırları (görsel, ad, "N adet"; ürün adresi olan satır ürün sayfasına bağlanır) ve "Teklif formuna geç".
- *  - `onizleme` (Genel bakış): en çok üç satır + "Tümünü gör" (teklif sekmesine); liste boşsa h2 "Teklif listeniz" altında aynı boş durum bloğu (prototip A1).
+ *  - `onizleme` (Genel bakış): en çok üç satır, "Teklif formuna geç" ve "Tümünü gör" (teklif sekmesine; YALNIZ liste 3'ten uzunsa, ALT-400); liste boşsa h2 "Teklif listeniz" altında aynı boş durum bloğu (prototip A1).
  * Ad ve adres kalemin kendi dilindedir (`kalemAdi`/`kalemAdresi`): başka dilden ad ödünç alınmaz (kural 7). Liste henüz okunmadıysa
  * (sunucu çizimi, hidrasyon) hiçbir şey çizilmez: boş kartı bir an göstermek yanlış bilgidir.
  */
@@ -99,16 +99,38 @@ export function TeklifListem({ metin, dil, urunlerHref, teklifIsteHref, onizleme
     </ul>
   )
 
+  const formDugmesi =
+    teklifIsteHref === null ? null : (
+      <div>
+        <Button tur="ana" href={teklifIsteHref}>
+          {m('hs.teklif-gonder')}
+        </Button>
+      </div>
+    )
+
   if (onizleme) {
+    // Prototip Hesap.dc.html (Genel bakış teklif bloğu): dolu blokta "Teklif formuna geç" (`teklifGit`) her zaman çizilir; "Tümünü gör" YALNIZ liste 3'ten
+    // uzunsa (`teklifSag: LI.length > 3`). Prototip onu başlığın sağına koyar; burada başlık bölümün erişilebilir adıdır (aria-labelledby), içine bağlantı
+    // girerse bölüm adı "Teklif listeniz Tümünü gör" olur, bu yüzden bağlantı listenin altında durur.
+    const tumuGor = kalemler.length > ONIZLEME_SATIRI
     return (
       <section aria-labelledby={baslikId} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
         <SectionHeading seviye={2} id={baslikId} baslik={m('hs.teklif-liste')} />
         {liste}
-        <div>
-          <Button tur="baglanti" href={sekmeHref('teklif')}>
-            {m('hs.tumu')}
-          </Button>
-        </div>
+        {teklifIsteHref === null && !tumuGor ? null : (
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12)' }}>
+            {teklifIsteHref === null ? null : (
+              <Button tur="ana" href={teklifIsteHref}>
+                {m('hs.teklif-gonder')}
+              </Button>
+            )}
+            {tumuGor ? (
+              <Button tur="baglanti" href={sekmeHref('teklif')}>
+                {m('hs.tumu')}
+              </Button>
+            ) : null}
+          </div>
+        )}
       </section>
     )
   }
@@ -116,13 +138,7 @@ export function TeklifListem({ metin, dil, urunlerHref, teklifIsteHref, onizleme
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-grid)' }}>
       {liste}
-      {teklifIsteHref === null ? null : (
-        <div>
-          <Button tur="ana" href={teklifIsteHref}>
-            {m('hs.teklif-gonder')}
-          </Button>
-        </div>
-      )}
+      {formDugmesi}
     </div>
   )
 }
