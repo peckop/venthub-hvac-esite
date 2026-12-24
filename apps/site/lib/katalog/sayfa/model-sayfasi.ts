@@ -78,7 +78,7 @@ export interface ModelEtiketleri {
   fazAdlari?: { mono: string; tri: string }
   capOnEki?: string
   /** Karşılaştır tablosunun prototip satır ve grup adları (KS-14, `t.genel`, `js.Marka`, `t.seri`, `ds.urun-turu`, `ds.olculer`, `karsilastir.diger-ozellikler`); verilmezse Genel ve Diğer satırları çizilmez. */
-  karsilastirAdlari?: { genel: string; marka: string; urun: string; tur: string; olculer: string; diger: string }
+  karsilastirAdlari?: { genel: string; marka: string; urun: string; tur: string; olculer: string; diger: string; sensorler?: string }
 }
 
 export interface KonumOgesi {
@@ -620,6 +620,20 @@ export function digerOzellikSatirlari(model: KatalogModel, sozluk: OzellikSozlug
     const satir = teknikSatiri(o, yerel, etiketler, null)
     return satir === null ? [] : [satir]
   })
+}
+
+/**
+ * "Sensörler" satırı (karşılaştır, KS-14; prototip `Karsilastir.dc.html:86`, "Diğer özellikler" grubunda): modelin `*_sensor` alanlarından değeri olanların adları,
+ * adlardaki " sensörü" / " sensor" soneki atılıp virgülle birleşir ("CO₂, VOC, Sıcaklık"). Değeri `false` olan sensör YOK sayılır (prototip anahtar varlığına bakar,
+ * sitede `false` "yok" demektir; uydurma satır çizilmez). Sensörü olmayan modelde `null`.
+ */
+export function sensorOzeti(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil): string | null {
+  const adlar = ozellikleriCoz(model.teknik, sozluk, dil)
+    .flatMap((g) => g.ozellikler)
+    .filter((o) => /_sensor$/.test(o.anahtar) && o.deger !== false)
+    .map((o) => o.etiket.replace(/ sensörü| sensor/i, '').trim())
+    .filter((a) => a !== '')
+  return adlar.length === 0 ? null : adlar.join(', ')
 }
 
 export function kategoriZinciri(agac: readonly KategoriDugumu[], kategoriId: string | null): KategoriDugumu[] {
