@@ -80,11 +80,10 @@ describe('BilgiMerkeziGovdesi (liste)', () => {
     expect(container.textContent).toContain('12 dk okuma')
     expect(container.textContent?.match(/dk okuma/g)).toHaveLength(3)
   })
-  it('yeni sözlük anahtarı varsa eskisinin önüne geçer (EN yanlış cümleye düşmez)', () => {
+  it('alt başlık prototipteki gibi tx.e_destekKisa; ds.bm-ara varsa yer tutucu onu alır', () => {
     const metin = { ...hazir.metin, 'ds.bm-liste-alt': 'Yeni alt satır', 'ds.bm-ara': 'Yazılarda ara (yeni)' }
     const { container } = render(<BilgiMerkeziGovdesi {...hazir} metin={metin} />)
-    expect(container.textContent).toContain('Yeni alt satır')
-    expect(container.textContent).not.toContain('Havalandırma ürünlerini seçerken')
+    expect(container.textContent).not.toContain('Yeni alt satır')
     expect(container.querySelector('input')?.getAttribute('placeholder')).toBe('Yazılarda ara (yeni)')
   })
   it('konu çipleri: Tümü + ilk görünme sırası; seçim süzer, yeniden basınca kalkar; aria-pressed', () => {

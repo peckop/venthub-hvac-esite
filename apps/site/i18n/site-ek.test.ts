@@ -270,8 +270,11 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
 
   it('Bilgi Merkezi liste anahtarları bilgi-merkezi-govdesi.tsx içinde kullanılır, iki dilde dolu; EN karşılıkları destek sayfası cümlesi değildir (BM-196)', () => {
     const kaynak = readFileSync(BM_YOLU, 'utf8')
+    // 24 Aralık (OPS): görünen alt başlık prototipteki `tx.e_destekKisa`; `ds.bm-liste-alt` yalnız bilgi-merkezi.tsx'te meta açıklamadadır.
+    const ustKaynak = readFileSync(BM_YOLU.replace('bilgi-merkezi-govdesi.tsx', 'bilgi-merkezi.tsx'), 'utf8')
     for (const anahtar of BM_EKTE) {
-      expect(kaynak.includes(`'${anahtar}'`), `bilgi-merkezi-govdesi ${anahtar}`).toBe(true)
+      const yer = anahtar === 'ds.bm-liste-alt' ? ustKaynak : kaynak
+      expect(yer.includes(`'${anahtar}'`), `bilgi-merkezi ${anahtar}`).toBe(true)
       expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
       expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
     }
