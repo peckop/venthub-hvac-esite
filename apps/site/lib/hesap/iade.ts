@@ -84,7 +84,9 @@ export async function iadeTalebiOlustur(supabase: SupabaseClient<Database>, gird
   if (siparis.tur === 'hata') return siparis
   if (siparis.data === null) return hata('gecersiz_girdi')
   // Kalem o siparişe ait mi ve adet yeter mi?
-  const kalem = await sorgula(supabase.from('venthub_order_items').select(KALEM_SECIM).eq('id', girdi.kalem_id).eq('order_id', girdi.order_id).maybeSingle())
+  // Sorgu önce değişkene alınır: `sorgula(...)` içinde satır içi kurulunca sonuç tipi `never`e düşüyor (tsc ölçtü).
+  const kalemSorgusu = supabase.from('venthub_order_items').select(KALEM_SECIM).eq('id', girdi.kalem_id).eq('order_id', girdi.order_id).maybeSingle()
+  const kalem = await sorgula(kalemSorgusu)
   if (kalem.tur === 'hata') return kalem
   if (kalem.data === null) return hata('gecersiz_girdi')
   if (!Number.isInteger(kalem.data.quantity) || girdi.miktar > kalem.data.quantity) return hata('gecersiz_girdi')
