@@ -703,6 +703,18 @@ library ve Price lists bölümleri açılmadı. Arama ayrıca tek kanallıydı: 
 **Dürüst sınır:** kapı basamakların *doldurulduğunu* ölçer, denenen adresin gerçekten açıldığını ölçmez;
 adres doğruluğu yazanın ve incelemecinin işidir.
 
+## 6.9 ⛔PROTOTİPTEN OKUYAN PAKET — kaynak dosya özeti kapısı (KTL-274, OPS hükmü 24 Aralık 2026)
+
+**Niçin:** 24 Aralık'ta paketler Venthub New prototipinin ESKİ bir kopyasından (5 Aralık dışa aktarımı) üretildi; güncel kopya (10 Aralık) başka bir klasördeydi. Paket betikleri hangi dosyadan okuduğunu hiçbir yerde kanıtlamıyordu; fark ancak bir insan uyardığında görüldü. Dosya yolu aynı kalıp içerik değişince betik sessizce yanlış veriyi paketler.
+
+**Kural:** Prototipten (Design dışa aktarımı: `katalog-*.json`, `teknik-degerler-*.json`, `seri-kaydi-*.json`, `aile/*.json` vb.) okuyan her paket manifestte `kaynak_dosyalar: [{ yol, sha256 }]` taşır. Yazıcı betik, kuru koşu dahil HER koşuda diskteki dosyayı okur; dosya yoksa ya da özet farklıysa **durur** (`KAYNAK DOSYA KAPISI`). Onarım tek: paketi doğru kopyadan yeniden üret, yeni özet, yeni OPS onayı.
+
+- Ortak yardımcı: `scripts/db/product-data/_kaynak-ozeti.mjs` (`kaynakDosyaKapisi(manifest)`, `dosyaOzeti(yol)`); özet CRLF → LF çevrilerek alınır.
+- Dizinle okuyan paketler (879-881 emsali) dizin özetini başlıkta (`KAYNAK-DIZIN-SHA256`) taşımaya devam eder; bu madde tek dosyadan okuyan paketlerin açığını kapatır.
+- Tek kaynak klasörü: `C:/tmp/prototip-icerik-2026-12-24/assets` (24 Aralık 14:02'de ops653 ile eşitlendi, fark 0; eski dışa aktarım `_eski-5aralik` kullanılmaz). Başka klasör kaynak gösterilmez; klasör değişirse OPS yeni yolu emirle bildirir ve bu madde güncellenir.
+- Kapsam: kapı OPS onay no 890'dan başlayarak YENİ paketlerde zorunludur; 270/271/272 gibi önceki paketlere geriye dönük uygulanmaz (özetleri değişmesin).
+- Sınır (dürüst): kapı dosyanın DEĞİŞMEDİĞİNİ kanıtlar, doğru kopya olduğunu değil; doğru kopya seçimi OPS'un emriyle ve manifestteki `kaynak` alanındaki yolla belgelenir.
+
 ---
 
 ## 7. Provenance / ilişki
