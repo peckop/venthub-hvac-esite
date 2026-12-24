@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * KTL-270 (OPS-887) · Prototip teknik değerleri: canlı `katalog_model.teknik` içinde BOŞ olan hücrelere değer (28 anahtar, 1475 değer, 665 model; anahtar başına sayım kurallar dosyasında).
- * Kaynak: Venthub New prototip `assets/veri/teknik-degerler-2026-11-03.json` (Design İçerik föy satırları; yeni site ürün verisinin iki kaynağından biri). Kaynak PDF'i OKUNMADI; paketin doğruluğu
+ * Kaynak: Venthub New prototip GÜNCEL kopya `C:/tmp/ops653/site/vitrin/assets/veri/teknik-degerler-2026-11-03.json`, dosya sha256 5fa9d852e01436da86d21ecd5b7fae83fbadca393ec3da1f47f7590b4fcb830d (Design İçerik föy satırları; yeni site ürün verisinin iki kaynağından biri). Kaynak PDF'i OKUNMADI; paketin doğruluğu
  * prototip dosyasına dayanır, onay kararı bunu bilerek verilir (manifestteki "kaynak", "not" ve "donusum_kurallari" alanları aynısını yazar). Dolu hücreye dokunulmaz; yazılmayan değerler
  * gerekçesiyle ayrı listededir (notlar klasörü).
  * Sözlük: `noise_lwa_db` ("Ses gücü LwA", dB(A)) `katalog_ozellik`te yoktur; manifestin `ozellik_sozluk` satırı yazım sırasında ÖNCE eklenir (yeni satır; geri alma: SQL, aşağıda), ardından model değerleri.
@@ -13,7 +13,7 @@
  * Geri alma: model değerleri geri alma bayrağıyla (yedek yerindeyse alanı çıkarır); sözlük satırı için SQL (OPS koşar), önce hiçbir modelde noise_lwa_db kalmamalı:
  *   delete from katalog_ozellik where tenant_id = 'd3b07384-d113-495f-a558-8c38634e0000' and anahtar = 'noise_lwa_db' and kaynak = 'design-ozellik-sozlugu';
  * OPS-ONAY-NO: 887
- * OPS-ONAY-MANIFEST-SHA256: 4d1d68e16091b51f2bad6a75dec03d2c2a5365eb7d424d2f2810c1547cc439e2
+ * OPS-ONAY-MANIFEST-SHA256: 559f059030e3b2c1acf623f3e46616d0594e0b368d772ca247d01c9e1a57f8b9
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl270-prototip-teknik-yaz.mjs --cikti <dizin> [yazım bayrağı | geri alma bayrağı <yedek.json>] [--beklenen-ozet <sha256>]

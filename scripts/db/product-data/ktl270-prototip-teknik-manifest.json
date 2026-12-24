@@ -3,7 +3,7 @@
  "kart": "KTL-270",
  "onay": "OPS-887",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
- "kaynak": "Venthub New prototip assets/veri/teknik-degerler-2026-11-03.json (Design İçerik 91 seri veri dosyasındaki föy satırları; yeni site ürün verisinin iki kaynağı UnoPIM ve prototiptir). Kaynak PDF/kaynak dizini bu pakette OKUNMADI (OPS emri: PDF'ten veri çekilmez); resmî yayınla eşleştirme bu paketin kapsamı değildir.",
+ "kaynak": "Venthub New prototip GÜNCEL kopya C:/tmp/ops653/site/vitrin/assets/veri/teknik-degerler-2026-11-03.json (dosya sha256 5fa9d852e01436da86d21ecd5b7fae83fbadca393ec3da1f47f7590b4fcb830d) (Design İçerik 91 seri veri dosyasındaki föy satırları; yeni site ürün verisinin iki kaynağı UnoPIM ve prototiptir). Kaynak PDF/kaynak dizini bu pakette OKUNMADI (OPS emri: PDF'ten veri çekilmez); resmî yayınla eşleştirme bu paketin kapsamı değildir.",
  "not": "Yalnız canlıda BOŞ olan hücreye yazılır; dolu hücre ezilmez. Dolu-farklı hücrelere DOKUNULMAZ (ayrı listede). Yazılmayan değerler gerekçesiyle listelenir. UnoPIM'e yazım yok. noise_lwa_db anahtarı sözlükte yoktur: ozellik_sozluk satırı yazım sırasında önce eklenir.",
  "donusum_kurallari": {
   "faz": "\"1~\" → phase \"1\"; \"3~\" → phase \"3\"",
@@ -2829,10 +2829,10 @@
   {
    "sku": "VRT-11313",
    "alan": "max_operating_temperature_c",
-   "deger": 40,
+   "deger": 50,
    "kural": "sicaklik",
    "kaynak": "prototip assets/veri/teknik-degerler-2026-11-03.json d.VRT-11313.sicaklik (Design İçerik föy satırı; kaynak PDF'i okunmadı)",
-   "alinti": "sicaklik: [\"40\",\"°C\"]"
+   "alinti": "sicaklik: [\"50\",\"°C\"]"
   },
   {
    "sku": "VRT-11313",
