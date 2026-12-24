@@ -52,6 +52,16 @@ export function yazimOnayi(a, env = process.env, manifestYolu = MANIFEST_YOLU) {
   if (a['beklenen-ozet'] !== disk) throw new Error('YAZIM ONAYI YOK (verilen --beklenen-ozet diskteki manifestin özetiyle eşleşmiyor: onaylanan paket değil)')
   const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], env, undefined, { isNo: betikIsNo(BETIK) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
+  if (a.rollback) {
+    /* Yedek her onay yolunda (anahtar dahil) doğrulanır: bu manifestin yazımından olmalı; geri alma yalnız yazımdan önceki boş hâle döner. */
+    const y = JSON.parse(readFileSync(a.rollback, 'utf8'))
+    const m = JSON.parse(readFileSync(manifestYolu, 'utf8'))
+    if (y.manifestSha256 !== disk) throw new Error('YAZIM ONAYI YOK (yedek bu manifestin yazımından değil)')
+    const o = y.ozet?.onceki
+    if (o !== null && o !== undefined && (o?.tr || o?.en)) throw new Error('YAZIM ONAYI YOK (yedekte özet için boş olmayan önceki değer var: geri alma yalnız boş hâle döner)')
+    const yabanci = (y.model ?? []).filter((x) => !m.model_kisa_en?.some((s) => s.sku === x.sku) || (x.onceki !== null && x.onceki !== undefined && String(x.onceki).trim() !== '')).map((x) => x.sku)
+    if (yabanci.length) throw new Error(`YAZIM ONAYI YOK (yedek manifestle uyuşmuyor ya da önceki değer boş değil: ${yabanci.join(', ')})`)
+  }
   if (d.yol === 'anahtar') return
   const beklenen = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(readFileSync(BETIK, 'utf8'))?.[1]
   if (!beklenen || beklenen !== disk) throw new Error('YAZIM ONAYI YOK (manifest onaylı pakette değil: diskteki ktl292-en-bosluk-manifest.json özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile eşleşmiyor ya da başlıkta yok; yeni içerik yeni onay ister)')
