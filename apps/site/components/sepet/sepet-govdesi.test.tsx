@@ -258,3 +258,22 @@ describe('sepet gövdesi: erişilebilirlik (axe)', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 })
+
+describe('sepet gövdesi: sayfa kabı ve liste başlığı (STS-71, prototip 1366)', () => {
+  it('içerik sütunu 1200 px sabitlenmez: kap --icerik-max tokenına bağlıdır; boş, dolu teklif ve dolu satış kipinde aynı', async () => {
+    for (const [kip, liste] of [['teklif', listeKur([])], ['teklif', listeKur([FIYATLI, FIYATSIZ])], ['satis', listeKur([FIYATLI, FIYATSIZ])]] as const) {
+      const { container, unmount } = await ciz('tr', kip, liste)
+      const kap = container.querySelector<HTMLElement>('[data-vh-sepet]')
+      expect(kap?.style.maxWidth, `${kip} kapı`).toBe('var(--icerik-max)')
+      unmount()
+    }
+  })
+
+  it('teklif kipinde satırların üstünde GÖRÜNÜR ikinci bir "Teklif listesi" başlığı yoktur (prototip Sepet.dc.html:42); liste adı yalnız ekran okuyucuya (sr-only h2)', async () => {
+    const { container } = await ciz('tr', 'teklif', listeKur([FIYATLI, FIYATSIZ]))
+    const h2ler = Array.from(container.querySelectorAll('h2')).filter((h) => h.textContent === 'Teklif listesi')
+    expect(h2ler.length).toBe(1)
+    expect(h2ler[0]?.className).toContain('sr-only')
+    expect(container.querySelector('[data-sepet-teklif]')).toBeNull()
+  })
+})
