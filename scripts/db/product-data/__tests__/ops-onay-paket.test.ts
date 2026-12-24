@@ -9,7 +9,7 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -174,11 +174,32 @@ describe('git okuması KAPALI düşer (S6, S12, S15, S16, S20, S22)', () => {
     expect(kur({ refKur: false }).onayNo()).toBeNull()
   })
 
-  it('S12 git çalıştırılamıyor (PATH boş) → null', ZAMAN, () => {
+  it.skipIf(process.platform === 'win32')("S12 PATH başına sahte bir `git` konmuş: sabit mutlak yoldaki git kullanılır, sahte çalıştırılmaz", ZAMAN, () => {
     const f = kur()
-    const bosDizin = join(f.tmp, 'bos-yol')
-    mkdirSync(bosDizin)
-    expect(f.onayNo({ PATH: bosDizin, Path: bosDizin })).toBeNull()
+    const sahteDizin = join(f.tmp, 'sahte-yol')
+    mkdirSync(sahteDizin)
+    const iz = join(f.tmp, 'sahte-git-calisti')
+    writeFileSync(join(sahteDizin, 'git'), `#!/bin/sh\necho calisti > ${iz}\necho ${'0'.repeat(40)}\n`, { mode: 0o755 })
+    expect(f.onayNo({ PATH: `${sahteDizin}:${process.env.PATH ?? ''}` })).toBe('777')
+    expect(existsSync(iz)).toBe(false)
+  })
+
+  it("S24 `git replace` ile master commit'i ve blob'u yerine konmuş: yerine koyma görülmez, gerçek içerik okunur", ZAMAN, () => {
+    const f = kur()
+    const iyiCommit = f.git('rev-parse', 'HEAD')
+    const iyiBlob = f.git('rev-parse', `HEAD:scripts/db/product-data/paketler/${AD}.json`)
+    const kotuPaket = paketMetni({ onay_no: '999' })
+    writeFileSync(join(f.dizin, 'paketler', `${AD}.json`), kotuPaket)
+    const kotuBlob = f.git('hash-object', '-w', `scripts/db/product-data/paketler/${AD}.json`)
+    f.git('add', '-A')
+    f.git('commit', '-q', '-m', 'kotu')
+    const kotuCommit = f.git('rev-parse', 'HEAD')
+    f.git('replace', iyiCommit, kotuCommit)
+    f.git('replace', iyiBlob, kotuBlob)
+    f.git('update-ref', 'refs/remotes/origin/master', iyiCommit)
+    expect(f.master()).toBe(paketMetni())
+    writeFileSync(join(f.dizin, 'paketler', `${AD}.json`), paketMetni()) // disk iyi hâle döner (replace ref'i git komutlarını da etkiler, reset kullanılmaz)
+    expect(f.onayNo()).toBe('777')
   })
 
   it("S12 dosya master'da yok → null", ZAMAN, () => {
@@ -244,6 +265,24 @@ describe('git okuması KAPALI düşer (S6, S12, S15, S16, S20, S22)', () => {
     f.git('config', `url.${duz(sahteUzak)}.insteadOf`, duz(f.uzak))
     const env = { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: `url.${duz(sahteUzak)}.insteadOf`, GIT_CONFIG_VALUE_0: duz(f.uzak), HTTPS_PROXY: 'http://127.0.0.1:9', HTTP_PROXY: 'http://127.0.0.1:9' }
     expect(f.onayNo(env)).toBeNull()
+  })
+
+  it('S22 TEMP/TMPDIR bir deponun İÇİNE çevrilmiş (o depoda url.insteadOf var): nötr dizin depo sayılmaz, doğrulama sahte depoya GİTMEZ → null', ZAMAN, () => {
+    const f = kur()
+    const kotu = paketMetni({ onay_no: '999' })
+    writeFileSync(join(f.dizin, 'paketler', `${AD}.json`), kotu)
+    writeFileSync(join(f.dizin, 'paketler', 'onayli-ozetler.json'), ozetMetni({ 999: lfOzet(kotu) }))
+    f.git('add', '-A')
+    f.git('commit', '-q', '-m', 'kotu')
+    f.git('update-ref', 'refs/remotes/origin/master', 'HEAD')
+    const sahteUzak = join(f.tmp, 'sahte-uzak.git')
+    mkdirSync(sahteUzak)
+    gitKos(sahteUzak, f.bos, 'init', '-q', '--bare')
+    f.git('push', '-q', sahteUzak, 'HEAD:refs/heads/master')
+    f.git('config', `url.${duz(sahteUzak)}.insteadOf`, duz(f.uzak))
+    const depoIci = join(f.repo, 'gecici-icerde')
+    mkdirSync(depoIci)
+    expect(f.onayNo({ TEMP: depoIci, TMP: depoIci, TMPDIR: depoIci })).toBeNull()
   })
 })
 
