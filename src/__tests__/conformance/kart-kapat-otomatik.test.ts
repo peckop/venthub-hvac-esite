@@ -130,7 +130,13 @@ describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
     const kapi = rit.indexOf('isaretKapisi(')
     expect(kapi).toBeGreaterThan(0)
     expect(kapi).toBeLessThan(rit.indexOf("['pr', 'merge'"))
-    expect(rit.slice(rit.lastIndexOf('if (MERGE) {', kapi), kapi + 700)).toMatch(/gövdesi okunamadı[\s\S]*process\.exit\(1\)/)
+    expect(rit.slice(rit.lastIndexOf('if (MERGE) {', kapi), kapi + 1700)).toMatch(/gövdesi okunamadı[\s\S]*process\.exit\(1\)/)
+    // Güvenlik taraması: require edilen kardeş modüller birleştirmeden ÖNCE origin/master ile eşlenir (kapı, değiştirilmiş modülle açılamaz).
+    const mod = rit.slice(rit.lastIndexOf('if (MERGE) {', kapi), kapi)
+    expect(mod).toMatch(/kart-kapat-otomatik\.cjs[\s\S]*kart-kapat\.cjs/)
+    expect(mod).toMatch(/git\(\['show', 'origin\/master:' \+ ortak\]\)/)
+    expect(mod).toMatch(/KARDES MODUL[\s\S]*process\.exit\(1\)/)
+    expect(mod.indexOf('KARDES MODUL')).toBeLessThan(mod.indexOf('pr\', \'view\', pr, \'--json\', \'body'))
   })
 
   it('KABLOLAMA (denetçi C): merge-ritueli --merge sonrası otomatik kapatmayı ayrı süreçte, zaman aşımıyla çağırır ve patlarsa eski hatırlatma satırına düşer', () => {
