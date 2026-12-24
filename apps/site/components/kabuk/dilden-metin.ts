@@ -101,7 +101,7 @@ export function bantAdresleriDilden(dil: Dil): Partial<Record<BantKimligi, strin
     cerez: rotaAdresi('sabit', 'yasal-cerez', dil),
     kullanim: rotaAdresi('sabit', 'yasal-kullanim', dil),
     hesap: rotaAdresi('sabit', 'hesap', dil),
-    teklif: rotaAdresi('sabit', 'teklif-listesi', dil),
+    teklif: rotaAdresi('sabit', 'teklif-iste', dil),
     karsilastir: rotaAdresi('sabit', 'karsilastir', dil),
     'site-haritasi': rotaAdresi('sabit', 'site-haritasi', dil),
   }
