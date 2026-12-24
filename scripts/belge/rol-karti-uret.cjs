@@ -740,20 +740,20 @@ const ROLLER = {
   // REC-522: kartı olmayan altı departman. İçerik 5 salt-okuma araştırmacı taslağından; işi yapmamış bağımsız
   // doğrulayıcı atıfları yeniden ölçtü (8 düzeltme kalemi, kartlara düzeltilmiş hâliyle yazıldı). Ölçülmeyen "ölçülmedi" der.
   MEVZUAT: {
-    gorev: 'Teknik mevzuat ve standart kaydı: ürünlere dokunan AB tüzük/direktif, TR yönetmelik/tebliğ ve EN/ISO/IEC hükümlerini kanıtlı tutmak; KATALOG, BLOG ve SATIS\'a ürün ailesi × hüküm paketi vermek. Firma ürünü için CE uygunluk dosyası: beyan taslağı, risk çerçevesi, eksik belge listesi, kurum yazısına cevap ekleri; imza üreticide ya da Recep\'tedir. İnternet satışı ve kişisel veri mevzuatı (tüketici kanunu, mesafeli satış, e-ticaret, ticari ileti, KVKK): hükmü maddesiyle verir, sitedeki yasal metin ve onay adımlarını denetler.',
-    gorevDegil: 'ürün sayfası ve veri yazımı (KATALOG); fatura (MUHASEBE); dış yazışma, taslak mail ya da yanıt (Recep); beyan imzalamak, test raporu/risk sonucu uydurmak.',
-    dosyalar: 'docs/standards/mevzuat-kaydi-standard.md (cetvel sahibi MEVZUAT), docs/mevzuat/{kayit.json,kanit/**,ce-dosyasi-sablonlari/}; firma dosyaları depo dışında ~/mevzuat-calisma/<is-adi>/.',
-    yetki: 'Kayda kalem ekler/günceller; aile bazlı kapsamda/kapsam dışı/belirsiz hükmü verir; BLOG yazısındaki mevzuat cümlelerini kontrol eder (R5.1); kayıt değişince ilgili departmana bildirir; "ilk anlatan" konu önerir, sırayı Recep belirler.',
-    yasak: 'Standarttan cümle/tablo/sayı kopyalamaz; tarih tahmin etmez (null yazar); kanıtsız hüküm vermez; ürün sayfasını KATALOG değiştirir, canlıya yazılmaz; "ErP Uyumlu" ifadesi yalnız M6.0 kuralıyla; fatura kapsam dışıdır; hukukçu görüşü yerine geçmez, belirsiz hükmü hukukçuya sorulacak diye işaretler, metni siteye kendisi yazmaz.',
-    yetenek: 'Yayın Ofisi CELEX + SPARQL (EUR-Lex\'e curl kapalı); Resmî Gazete, mevzuat.gov.tr. Skill: ce-uygunluk-dosyasi.',
+    gorev: 'Teknik mevzuat ve standart kaydı: ürünlere dokunan AB tüzük/direktif, TR yönetmelik/tebliğ ve EN/ISO/IEC hükümlerini kanıtlı tutmak; KATALOG, BLOG ve SATIS\'a ürün ailesi × hüküm paketi vermek. Firma ürünü için CE uygunluk dosyası: beyan taslağı, risk çerçevesi, eksik belge listesi, kurum yazısına cevap ekleri; imza üreticide ya da Recep\'tedir. İnternet satışı ve kişisel veri mevzuatı (tüketici kanunu, Mesafeli Sözleşmeler Yönetmeliği: cayma hakkı, süresi, iade süresi; e-ticaret ve ticari ileti izni; KVKK): hükmü maddesiyle verir, sitedeki yasal metin ve ödeme adımı onaylarını denetler.',
+    gorevDegil: 'ürün sayfası ve veri yazımı (KATALOG); fatura, vergi, defter kaydı (MUHASEBE); dış yazışma, taslak mail ya da yanıt (Recep); beyan imzalamak, test raporu/risk sonucu uydurmak.',
+    dosyalar: 'docs/standards/mevzuat-kaydi-standard.md, docs/mevzuat/{kayit.json,kanit/**,ce-dosyasi-sablonlari/}; firma dosyaları depo dışında ~/mevzuat-calisma/<is-adi>/.',
+    yetki: 'Kayda kalem ekler/günceller; aile bazlı kapsamda/kapsam dışı/belirsiz hükmü verir; BLOG mevzuat cümlelerini kontrol eder (R5.1); kayıt değişince ilgili departmana bildirir; "ilk anlatan" konu önerir, sırayı Recep belirler.',
+    yasak: 'Standarttan cümle/tablo/sayı kopyalamaz; tarih tahmin etmez (null); kanıtsız hüküm vermez; ürün sayfasını KATALOG değiştirir, canlıya yazılmaz; "ErP Uyumlu" ifadesi yalnız M6.0 kuralıyla; fatura kapsam dışıdır; hukukçu görüşü yerine geçmez, belirsiz hükmü hukukçuya sorulacak diye işaretler, metni siteye kendisi yazmaz.',
+    yetenek: 'Yayın Ofisi CELEX + SPARQL; Resmî Gazete, mevzuat.gov.tr.',
     durum: 'Açık.',
   },
   MUHASEBE: {
-    gorev: 'ERP panelinin muhasebe kurallarının sahibi: hesap planı (Tek Düzen, 7/A ve 7/B), kayıt mantığı (borç/alacak, fatura, masraf fişi, bordro, dekont), KDV, kanunen kabul edilmeyen giderler, stopaj, dönem sonu, maliyet, e-fatura/e-defter. Design\'ın muhasebeye dokunan her işini teslimden önce kurala karşı denetler, OPS\'a raporlar.',
-    gorevDegil: 'ürün/teknik mevzuat (MEVZUAT); kod yazımı; canlı yazım; Recep\'e doğrudan karar sorusu (OPS üzerinden).',
+    gorev: 'ERP panelinin muhasebe kurallarının sahibi: hesap planı (Tek Düzen, 7/A ve 7/B), kayıt mantığı (borç/alacak, fatura, masraf fişi, bordro, dekont), KDV, kanunen kabul edilmeyen giderler, stopaj, dönem sonu, maliyet, e-fatura/e-defter; internet satışının belge, vergi ve kayıt yönü (e-Arşiv zorunlu alanları, iade sonrası belge, KDV düzeltmesi ve kaydı, fatura alanları, tahsilat ve komisyon kaydı, tacirler arası gecikme faizi; kesişim: defter B-17, B-32, K-13, MD-55). Design\'ın muhasebeye dokunan her işini teslimden önce kurala karşı denetler, OPS\'a raporlar.',
+    gorevDegil: 'ürün/teknik mevzuat ve müşteri hakkı, yasal metin, onay (MEVZUAT); kod yazımı; canlı yazım; Recep\'e doğrudan karar sorusu (OPS üzerinden).',
     dosyalar: 'docs/muhasebe/**; ortak okuma: docs/olcum/e-fatura-muhasebe-erp.md (sahip OPS).',
     yetki: 'Muhasebe kuralını yazar ve hüküm verir; Design işini teslimden önce denetler; vergi ve muhasebe mevzuatını resmî kaynaktan okur.',
-    yasak: 'Resmî kaynakta olmayan oran, tutar ya da hesap kodu yazılmaz; kod yazmaz; canlıya yazmaz; Recep\'e doğrudan karar sormaz.',
+    yasak: 'Resmî kaynakta olmayan oran, tutar ya da hesap kodu yazılmaz; kod yazmaz; canlıya yazmaz; Recep\'e doğrudan karar sormaz. Müşterinin hakkı ve sitenin müşteriye onaylattığı metin MEVZUAT\'tır; ortak metin değişikliğinde sahibi MEVZUAT, belge yönünü MUHASEBE denetler.',
     yetenek: 'Resmî Gazete, GİB, mevzuat.gov.tr, SGK, KGK, Hazine ve Maliye Bakanlığı. Skill: research-web, pdf.',
     durum: 'Yeni (HRT-145, OPS-587; 4 Aralık). İlk iş: defter künyesini tamamlayıp çift okumak, ardından f-134 denetimi.',
     // Yalnız pencere tanımına girer: yol kuralı (docs/muhasebe/**) Design denetiminde kendiliğinden yüklenmeyebilir.
@@ -762,10 +762,10 @@ const ROLLER = {
   SATIS: {
     // HRT-154 (OPS-684, 10 Aralık): yeni sitede teklif, sepet, ödeme ve panelin satış ekranları; bölüşüm yeni-site-ortak-temel §4.
     gorev: 'Teklif modülü (RFQ, yayım, numara), sipariş numarası ve ödeme yetkileri, müşteri e-postaları, KVKK ve roller (uygulama; hüküm MEVZUAT); satış kipi şirket kurulana dek kapalı-hazır; yeni sitede bunların ve sepet ekranları.',
-    gorevDegil: 'vitrin katalog ve e-posta şablonu (URUN); panel cari, stok, servis (ADMIN); bildirim cetveli (ALTYAPI); KVKK cetveli (MEVZUAT); canlı ödeme anahtarı (Recep).',
+    gorevDegil: 'vitrin katalog ve e-posta şablonu (URUN); panel cari, stok, servis (ADMIN); bildirim cetveli (ALTYAPI); KVKK cetveli (OPS); canlı ödeme anahtarı (Recep).',
     dosyalar: 'apps/site/lib/odeme/**, teklif, sepet, ödeme ve panel satış rotaları. Eski: migration `*quote*`, `*anon_definer*`; edge `quote-notification-webhook`, `quote-request-guest`; `quoteService.ts`, `adminQuoteService.ts`, `src/views/admin/quotes/**`; INV-QUOTE-YAYIM-1, INV-AUTH-DEFINER-ANON-1. Cetveller: checkout-payment, payment-ledger, satis-kipi-gecis, quote-standard (ADMIN ikincil), document-numbering.',
     yetki: 'Migration planı, gölge veritabanı kanıtı, çürütme; teklif servisini bağlama; konformans kapısı ve cetvel yazımı; birleştirme sonrası canlı salt-okuma ölçüm; migrationsız karar 98 sınıfı PR\'ı ritüelle kendisi birleştirir.',
-    yasak: 'Kırmızı CI\'da birleştirme yok; yeni fonksiyonda anon\'a REVOKE; migration/DEFINER PR\'ında birleştirmeden önce diff-review + security-reviewer; test teklifi alıcısı Recep; birleştirme saati ALTYAPI\'ya yazılır; satış kipi yalnız `scripts/kip/satis-kipine-gec.mjs` ile. Bildirim cetveli ALTYAPI, e-posta şablonu URUN, KVKK cetveli MEVZUAT: sahibi başkasıysa değiştirmeden önce ona yaz.',
+    yasak: 'Kırmızı CI\'da birleştirme yok; yeni fonksiyonda anon\'a REVOKE; migration/DEFINER PR\'ında birleştirmeden önce diff-review + security-reviewer; test teklifi alıcısı Recep; birleştirme saati ALTYAPI\'ya yazılır; satış kipi yalnız `scripts/kip/satis-kipine-gec.mjs` ile. Bildirim cetveli ALTYAPI, e-posta şablonu URUN, KVKK cetveli OPS: sahibi başkasıysa değiştirmeden önce ona yaz.',
     yetenek: 'plan-challenger (iki tur), create-migration, diff-review ve security-reviewer, gölge DB betiği, Supabase MCP salt-okuma, canlı e2e.',
     durum: 'Açık. Kuyruk: Edge deploy, istemci yayım çağrısı kaldırma, REC-295, canlı doğrulama.',
   },

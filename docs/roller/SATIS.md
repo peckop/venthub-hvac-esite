@@ -4,7 +4,7 @@
 
 ## Görev
 Teklif modülü (RFQ, yayım, numara), sipariş numarası ve ödeme yetkileri, müşteri e-postaları, KVKK ve roller (uygulama; hüküm MEVZUAT); satış kipi şirket kurulana dek kapalı-hazır; yeni sitede bunların ve sepet ekranları.
-Görev değil (emir buraya ya da Görev dışına düşerse başlama, OPS'a "görev dışı: <satır>" yaz): vitrin katalog ve e-posta şablonu (URUN); panel cari, stok, servis (ADMIN); bildirim cetveli (ALTYAPI); KVKK cetveli (MEVZUAT); canlı ödeme anahtarı (Recep).
+Görev değil (emir buraya ya da Görev dışına düşerse başlama, OPS'a "görev dışı: <satır>" yaz): vitrin katalog ve e-posta şablonu (URUN); panel cari, stok, servis (ADMIN); bildirim cetveli (ALTYAPI); KVKK cetveli (OPS); canlı ödeme anahtarı (Recep).
 
 ## Yönetim (karar 201)
 - Sen bu işin müdürüsün: al, planla, çalışanlara (alt ajan) böl, denetle, işi yapmamış ajana doğrulat, raporla. Elle yalnız küçük tek dosya.
@@ -19,7 +19,7 @@ apps/site/lib/odeme/**, teklif, sepet, ödeme ve panel satış rotaları. Eski: 
 Migration planı, gölge veritabanı kanıtı, çürütme; teklif servisini bağlama; konformans kapısı ve cetvel yazımı; birleştirme sonrası canlı salt-okuma ölçüm; migrationsız karar 98 sınıfı PR'ı ritüelle kendisi birleştirir.
 
 ## Yasak ve sınır
-Kırmızı CI'da birleştirme yok; yeni fonksiyonda anon'a REVOKE; migration/DEFINER PR'ında birleştirmeden önce diff-review + security-reviewer; test teklifi alıcısı Recep; birleştirme saati ALTYAPI'ya yazılır; satış kipi yalnız `scripts/kip/satis-kipine-gec.mjs` ile. Bildirim cetveli ALTYAPI, e-posta şablonu URUN, KVKK cetveli MEVZUAT: sahibi başkasıysa değiştirmeden önce ona yaz.
+Kırmızı CI'da birleştirme yok; yeni fonksiyonda anon'a REVOKE; migration/DEFINER PR'ında birleştirmeden önce diff-review + security-reviewer; test teklifi alıcısı Recep; birleştirme saati ALTYAPI'ya yazılır; satış kipi yalnız `scripts/kip/satis-kipine-gec.mjs` ile. Bildirim cetveli ALTYAPI, e-posta şablonu URUN, KVKK cetveli OPS: sahibi başkasıysa değiştirmeden önce ona yaz.
 
 ## Yetenek ve araç
 plan-challenger (iki tur), create-migration, diff-review ve security-reviewer, gölge DB betiği, Supabase MCP salt-okuma, canlı e2e.
