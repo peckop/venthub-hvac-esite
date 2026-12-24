@@ -99,8 +99,12 @@ const ONEK = 'Ürün: '
  * (çağıran doğrular; burada yazılan sayı dizesidir).
  */
 export function iadeUrunSatiri(ad: string, miktar: number): string {
-  const tek = ad.replace(/\s+/g, ' ').trim().slice(0, IADE_URUN_AD_UST_SINIRI).trim()
-  return `${ONEK}${tek}${AYIRAC}${miktar}`
+  return `${ONEK}${iadeUrunAdi(ad)}${AYIRAC}${miktar}`
+}
+
+/** Ürün satırına yazılan ad (tek satır, kırpılmış). Açık talep denetimi kalem eşlemesini bu adla yapar (kalem kimliği kolonu yok, ALT-410). */
+export function iadeUrunAdi(ad: string): string {
+  return ad.replace(/\s+/g, ' ').trim().slice(0, IADE_URUN_AD_UST_SINIRI).trim()
 }
 
 /** Kaydedilecek açıklama: ürün satırı, boş satır, kullanıcının açıklaması; kullanıcı açıklaması boşsa yalnız ürün satırı. */

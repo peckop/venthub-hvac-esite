@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useId, useState, useSyncExternalStore } from 'react'
+import { useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ds/button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { Panel } from '@/components/ds/surface/Panel'
@@ -9,7 +9,7 @@ import type { Dil } from '@/lib/dil'
 import type { HesapIade } from '@/lib/hesap/iade'
 import type { IadeEylemGirdisi, IadeEylemSonucu } from '@/lib/hesap/iade-islemleri'
 import { IADE_GRUPLARI } from '@/lib/hesap/iade-ortak'
-import { BOS_IADE, BOS_SERVIS, IadeFormu, type IadeAlanlari, iadeDogrula, ServisFormu, type ServisAdresi, type ServisAlanlari } from './iade-servis-form'
+import { BOS_IADE, BOS_SERVIS, fotoKapaliMetni, IadeFormu, type IadeAlanlari, iadeDogrula, ServisFormu, type ServisAdresi, type ServisAlanlari } from './iade-servis-form'
 import { IadeDetay } from './iade-servis-detay'
 import { IadeListesi } from './iade-servis-liste'
 import { iadeOzeti, iadeSatiri, iadeSecilebilirSiparisler, type IadeSiparisi } from './iade-servis-ortak'
@@ -89,6 +89,7 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
   const [kapali, setKapali] = useState(false)
   const [hata, setHata] = useState<string | null>(null)
   const [gonderiyor, setGonderiyor] = useState(false)
+  const gonderKilidi = useRef(false)
   const [iade, setIade] = useState<IadeAlanlari>(BOS_IADE)
   const [servis, setServis] = useState<ServisAlanlari>(BOS_SERVIS)
 
@@ -109,6 +110,7 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
     setKapali(false)
     setHata(null)
     setBildirim(null)
+    gonderKilidi.current = false
     setIade(BOS_IADE)
     setServis(BOS_SERVIS)
     setPanel(hedef)
@@ -116,7 +118,9 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
   const kapat = () => setPanel(null)
 
   const gonder = async () => {
-    if (gonderiyor) return
+    // Kilit ref'tedir: aynı turda ikinci tık (state henüz güncellenmemişken) ve başarıdan sonra aynı formu yeniden göndermek engellenir; panel yeniden
+    // açılınca (`ac`) kilit kalkar. Asıl kapı sunucudur (aynı sipariş ve ürün için açık talep varsa reddeder).
+    if (gonderKilidi.current) return
     // Servis: çizilir, gönderilmez (IS-18/IS-19 A): doğrulama yok, ağ yok, mesaj ekleme yok.
     if (panel === 'servis' || (panel === 'iade' && iadeEylemi === undefined)) {
       setHata(null)
@@ -126,11 +130,12 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
     const dogru = iadeDogrula(iade, secilebilir)
     if (dogru.tur === 'hata') {
       setKapali(false)
-      setHata(dogru.kod === 'miktar' ? m('isv.h-miktar').replace('{n}', String(dogru.adet)) : m('isv.h-iade'))
+      setHata(dogru.kod === 'miktar' ? m('isv.h-miktar').replace('{n}', String(dogru.adet)) : dogru.kod === 'uzun' ? m('hesap.form.uzun') : m('isv.h-iade'))
       return
     }
     if (iadeEylemi === undefined) return
     setHata(null)
+    gonderKilidi.current = true
     setGonderiyor(true)
     let sonuc: IadeEylemSonucu | null
     try {
@@ -146,19 +151,25 @@ export function IadeServis({ metin, karsilama, dil, adresler, iadeler, siparisle
       sonuc = null
     }
     setGonderiyor(false)
-    if (sonuc === null) {
-      setHata(m('hesap.hata.ag'))
+    if (sonuc === null || sonuc.tur === 'hata') {
+      gonderKilidi.current = false
+      setHata(sonuc === null ? m('hesap.hata.ag') : m(sonuc.sozlukAnahtari as HesapAnahtari))
       return
     }
-    if (sonuc.tur === 'hata') {
-      setHata(m(sonuc.sozlukAnahtari as HesapAnahtari))
+    if (sonuc.tur === 'acik_talep_var') {
+      // Aynı sipariş ve ürün için açık talep zaten var (ör. önceki gönderimin yanıtı kayboldu): mevcut talebin numarası gösterilir, liste yenilenir.
+      // Metin GEÇİCİ olarak mevcut anahtarlardan kurulur ("Açık talepler: {no}"); ayrı ileti anahtarı I18N'de bekliyor (raporda).
+      gonderKilidi.current = false
+      setHata(`${m('isv.g-acik')}: ${sonuc.no}`)
+      router.refresh()
       return
     }
-    // Başarı: form kapanır, yeni kayıt seçilir ve süzgeç "Hepsi" olur; liste sunucudan yeniden okunur.
+    // Başarı: form kapanır, yeni kayıt seçilir ve süzgeç "Hepsi" olur; liste sunucudan yeniden okunur. Fotoğraf seçildiyse gönderilmediği söylenir (yükleme yok).
     setPanel(null)
     setSuzgec('hepsi')
     setSecili(sonuc.id)
-    setBildirim(m('isv.ok-iade').replace('{no}', sonuc.no))
+    const ok = m('isv.ok-iade').replace('{no}', sonuc.no)
+    setBildirim(iade.dosyalar.length > 0 ? `${ok} ${fotoKapaliMetni(m)}` : ok)
     router.refresh()
   }
 

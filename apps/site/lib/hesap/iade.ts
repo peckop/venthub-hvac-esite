@@ -16,7 +16,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Tables, TablesInsert } from '@db/database.types'
-import { IADE_ACIKLAMA_UST_SINIRI, iadeAciklamasi, iadeUrunSatiri } from './iade-ortak'
+import { IADE_ACIKLAMA_UST_SINIRI, iadeAciklamasi, iadeAciklamasiniCoz, iadeGrubu, iadeTalepNo, iadeUrunAdi, iadeUrunSatiri } from './iade-ortak'
 import { hata, LISTE_UST_SINIRI, oturumKullanicisi, secim, sorgula, type HesapSonucu } from './ortak'
 
 export const IADE_OKUNAN_KOLONLAR = ['id', 'order_id', 'reason', 'description', 'status', 'created_at'] as const
@@ -39,6 +39,9 @@ export interface IadeTalebiGirdisi {
   /** İade edilecek adet: tam sayı, 1 ile kalemin adedi arasında. */
   miktar: number
 }
+
+/** Talep açma sonucu: servis birleşimi ya da "bu ürün için açık talep var" (mevcut talebin gösterim numarasıyla; `gecersiz_girdi` DEĞİL). */
+export type IadeTalebiSonucu = HesapSonucu<{ iade: HesapIade }> | { tur: 'acik_talep_var'; no: string }
 
 /**
  * Servisin kalem doğrulaması için okuduğu kolonlar (`venthub_order_items`): `siparis.ts` `SIPARIS_KALEM_OKUNAN_KOLONLAR` listesinin ALT KÜMESİ
@@ -72,7 +75,7 @@ export async function iadeleriListele(supabase: SupabaseClient<Database>): Promi
  * çıkılmaz. Yük yalnız `user_id`, `order_id`, `reason`, `description`; açıklamanın başına "Ürün: <ad> × <miktar>" satırı yazılır (ad kalemden gelir,
  * istemcinin yolladığı ürün adına güvenilmez).
  */
-export async function iadeTalebiOlustur(supabase: SupabaseClient<Database>, girdi: IadeTalebiGirdisi): Promise<HesapSonucu<{ iade: HesapIade }>> {
+export async function iadeTalebiOlustur(supabase: SupabaseClient<Database>, girdi: IadeTalebiGirdisi): Promise<IadeTalebiSonucu> {
   if (girdi.order_id.trim() === '' || girdi.reason.trim() === '' || girdi.kalem_id.trim() === '') return hata('gecersiz_girdi')
   if (!Number.isInteger(girdi.miktar) || girdi.miktar < 1) return hata('gecersiz_girdi')
   const kullaniciAciklamasi = girdi.description !== undefined && girdi.description !== null ? girdi.description.trim() : ''
@@ -90,6 +93,16 @@ export async function iadeTalebiOlustur(supabase: SupabaseClient<Database>, gird
   if (kalem.tur === 'hata') return kalem
   if (kalem.data === null) return hata('gecersiz_girdi')
   if (!Number.isInteger(kalem.data.quantity) || girdi.miktar > kalem.data.quantity) return hata('gecersiz_girdi')
+  // Aynı sipariş ve aynı ürün için AÇIK talep varsa ikinci talep açılmaz (yanıt kaybolup tekrar basma, çift sekme). Kalem kimliği kolonu yok (ALT-410):
+  // eşleme açıklamanın "Ürün: ad × n" satırındaki ADLA yapılır. Açık = requested, approved, in_transit, received (ve bilinmeyen kod: "kalanı Açık");
+  // refunded, rejected ve cancelled sonrası yeniden açılabilir. Bu denetim ASIL kapıdır; ekran yalnız düğmeyi kilitler. Not: denetim ile ekleme
+  // arasında kilit yoktur (iki eşzamanlı istek ikisi de geçebilir); kesin çözüm DB tarafında kalem kolonu ve kısmi tekil indeks ister (ALT-410).
+  const acikSorgusu = supabase.from('venthub_returns').select(SECIM).eq('user_id', oturum.kullaniciId).eq('order_id', girdi.order_id).limit(LISTE_UST_SINIRI)
+  const mevcut = await sorgula(acikSorgusu)
+  if (mevcut.tur === 'hata') return mevcut
+  const ad = iadeUrunAdi(kalem.data.product_name)
+  const acik = (mevcut.data ?? []).find((i) => iadeGrubu(i.status) === 'acik' && iadeAciklamasiniCoz(i.description).urun === ad)
+  if (acik !== undefined) return { tur: 'acik_talep_var', no: iadeTalepNo(acik.id, acik.created_at) }
   const yuk: TablesInsert<'venthub_returns'> = {
     user_id: oturum.kullaniciId,
     order_id: girdi.order_id,

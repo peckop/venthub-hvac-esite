@@ -214,12 +214,20 @@ describe('iade talebi eylemi (ALT-409)', () => {
   })
 
   it('geçerli girdi: yük yalnız user_id, order_id, reason, description; durum yazılmaz; sonuç kimlik ve gösterim numarası', async () => {
-    const db = sahteVeritabani({ yanit: sirali(basari({ id: SIPARIS_ID }), basari({ id: KALEM_ID, order_id: SIPARIS_ID, product_name: 'Fan', quantity: 3 }), basari(IADE_SATIRI)) })
+    const db = sahteVeritabani({ yanit: sirali(basari({ id: SIPARIS_ID }), basari({ id: KALEM_ID, order_id: SIPARIS_ID, product_name: 'Fan', quantity: 3 }), basari([]), basari(IADE_SATIRI)) })
     istemciFabrikasi.mockResolvedValue(db.istemci)
     expect(await eylemler.iadeTalebiEylemi({ ...GIRDI, description: 'Kanat kırık' })).toEqual({ tur: 'tamam', id: IADE_SATIRI.id, no: 'TL20266789AB' })
     const yuk = bul(db.cagrilar, 'venthub_returns', 'insert')?.yuk as Record<string, unknown>
     expect(Object.keys(yuk).sort()).toEqual(['description', 'order_id', 'reason', 'user_id'])
     expect(yuk.description).toBe('Ürün: Fan × 2\n\nKanat kırık')
+  })
+
+  it('aynı sipariş ve ürün için açık talep varsa ayrı sonuç döner ve INSERT yapılmaz', async () => {
+    const mevcut = { ...IADE_SATIRI, id: 'bbbbbbbb-0000-4000-8000-000000abcdef', description: 'Ürün: Fan × 1', status: 'approved' }
+    const db = sahteVeritabani({ yanit: sirali(basari({ id: SIPARIS_ID }), basari({ id: KALEM_ID, order_id: SIPARIS_ID, product_name: 'Fan', quantity: 3 }), basari([mevcut])) })
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    expect(await eylemler.iadeTalebiEylemi(GIRDI)).toEqual({ tur: 'acik_talep_var', no: 'TL2026ABCDEF' })
+    expect(bul(db.cagrilar, 'venthub_returns', 'insert')).toBeUndefined()
   })
 
   it('oturum yok → oturum_yok ve tabloya dokunulmaz', async () => {

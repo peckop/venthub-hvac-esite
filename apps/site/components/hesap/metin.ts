@@ -148,6 +148,7 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'isv.b-neden',
   'isv.talep',
   'isv.yazisma',
+  'isv.fotolar',
   'isv.siz',
   'isv.yanit-yaz',
   'isv.f-foto-kaldir',

@@ -434,6 +434,72 @@ describe('IadeServis · iade formu (IS-16, IS-17, IS-19, IM-4..IM-6)', () => {
     expect(fetchSahte).not.toHaveBeenCalled()
   })
 
+  const foto = (panel: HTMLElement) =>
+    fireEvent.change(panel.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } })
+
+  it('fotoğraf seçilince yanında "Fotoğraf gönderimi henüz açık değil" yazar; seçilmediyse yazmaz; başarı iletisi fotoğrafın gönderilmediğini söyler', async () => {
+    const eylem = vi.fn(async (_g: IadeEylemGirdisi): Promise<IadeEylemSonucu> => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
+    const panel = ac({ iadeEylemi: eylem })
+    expect(panel.querySelector('[data-foto-kapali]')).toBeNull()
+    foto(panel)
+    expect(panel.querySelector('[data-foto-kapali]')?.textContent).toBe(`${T('isv.fotolar')}: ${T('geriarama.kapali')}`)
+    doldur(panel, '1')
+    fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('status').textContent).toBe(`İade talebiniz alındı: ${NO('12')} ${T('isv.fotolar')}: ${T('geriarama.kapali')}`)
+    // Fotoğraf seçilmeden gönderilen iadede ileti yalnız "alındı" der.
+    fireEvent.click(screen.getByRole('button', { name: T('isv.iade-baslat') }))
+    const panel2 = screen.getByRole('dialog')
+    doldur(panel2, '1')
+    fireEvent.click(within(panel2).getByRole('button', { name: T('isv.gonder') }))
+    await waitFor(() => expect(eylem).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(`İade talebiniz alındı: ${NO('12')}`))
+  })
+
+  it('açıklama 1000 karakteri aşarsa tek satır hata ("Bu alan çok uzun.") ve eylem ÇAĞRILMAZ; tam 1000 kabul edilir', async () => {
+    const eylem = vi.fn(async (_g: IadeEylemGirdisi): Promise<IadeEylemSonucu> => ({ tur: 'tamam', id: kimlik('12'), no: NO('12') }))
+    const panel = ac({ iadeEylemi: eylem })
+    doldur(panel, '1')
+    fireEvent.change(within(panel).getByRole('textbox', { name: new RegExp(T('isv.f-aciklama')) }), { target: { value: 'a'.repeat(1001) } })
+    fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))
+    expect(within(panel).getAllByRole('alert')).toHaveLength(1)
+    expect(within(panel).getAllByRole('alert')[0]?.textContent).toBe(T('hesap.form.uzun'))
+    expect(eylem).not.toHaveBeenCalled()
+    fireEvent.change(within(panel).getByRole('textbox', { name: new RegExp(T('isv.f-aciklama')) }), { target: { value: `${'a'.repeat(1000)}  ` } })
+    fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))
+    await waitFor(() => expect(eylem).toHaveBeenCalledTimes(1))
+  })
+
+  it('sunucu "açık talep var" derse: panel AÇIK, mevcut talep numarası gösterilir, sahte başarı yok, liste yenilenir; sonra gönderim yeniden denenebilir', async () => {
+    const eylem = vi.fn(async (_g: IadeEylemGirdisi): Promise<IadeEylemSonucu> => ({ tur: 'acik_talep_var', no: NO('11') }))
+    const panel = ac({ iadeEylemi: eylem })
+    doldur(panel)
+    fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))
+    await waitFor(() => expect(within(screen.getByRole('dialog')).getAllByRole('alert')[0]?.textContent).toBe(`${T('isv.g-acik')}: ${NO('11')}`))
+    expect(screen.queryByText(/İade talebiniz alındı/)).toBeNull()
+    expect(yenile).toHaveBeenCalledTimes(1)
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: T('isv.gonder') }))
+    await waitFor(() => expect(eylem).toHaveBeenCalledTimes(2))
+  })
+
+  it('gönderim sürerken düğme pasif ve ikinci tık eylemi tekrar çağırmaz; başarıdan sonra form kapanır ve yeniden açılınca boş', async () => {
+    let bitir: (s: IadeEylemSonucu) => void = () => undefined
+    const eylem = vi.fn(() => new Promise<IadeEylemSonucu>((coz) => (bitir = coz)))
+    const panel = ac({ iadeEylemi: eylem })
+    doldur(panel)
+    const dugme = () => within(screen.getByRole('dialog')).getByRole('button', { name: T('isv.gonder') }) as HTMLButtonElement
+    fireEvent.click(dugme())
+    fireEvent.click(dugme())
+    fireEvent.click(dugme())
+    expect(eylem).toHaveBeenCalledTimes(1)
+    expect(dugme().disabled).toBe(true)
+    bitir({ tur: 'tamam', id: kimlik('12'), no: NO('12') })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(eylem).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: T('isv.iade-baslat') }))
+    expect((within(screen.getByRole('dialog')).getByRole('combobox', { name: T('isv.f-siparis') }) as HTMLSelectElement).value).toBe('')
+  })
+
   it('Vazgeç paneli kapatır; her açılışta boş form ve temiz ileti', () => {
     const panel = ac({ iadeEylemi: vi.fn() })
     fireEvent.click(within(panel).getByRole('button', { name: T('isv.gonder') }))

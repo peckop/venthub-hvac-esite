@@ -50,7 +50,7 @@ const GIRDI: IadeTalebiGirdisi = { order_id: 'o-1', reason: 'hasarli', descripti
 const SIPARIS_SATIRI = { id: 'o-1' }
 const KALEM = { id: 'k-1', order_id: 'o-1', product_name: 'Fan', quantity: 3 }
 /** Doğrulama okumaları (sipariş, kalem) ve ekleme yanıtı sırayla. */
-const TAM_YANIT = () => sirali(basari(SIPARIS_SATIRI), basari(KALEM), basari(IADE))
+const TAM_YANIT = () => sirali(basari(SIPARIS_SATIRI), basari(KALEM), basari([]), basari(IADE))
 const HATA = (kod: keyof typeof HESAP_HATA_ANAHTARLARI) => ({ tur: 'hata', kod, sozlukAnahtari: HESAP_HATA_ANAHTARLARI[kod] })
 
 describe('INV-SOZLESME-HESABIM-2 (yeni site) · iade: kolon listeleri ortak şemaya birebir uyar', () => {
@@ -143,7 +143,7 @@ describe('iadeTalebiOlustur', () => {
 
   it('ürün adı tek satıra iner ve kırpılır: satır sonu ve uzun ad ürün satırını bozmaz', async () => {
     const uzun = `Fan\nSatır ${'x'.repeat(300)}`
-    const db = sahteVeritabani({ yanit: sirali(basari(SIPARIS_SATIRI), basari({ ...KALEM, product_name: uzun }), basari(IADE)) })
+    const db = sahteVeritabani({ yanit: sirali(basari(SIPARIS_SATIRI), basari({ ...KALEM, product_name: uzun }), basari([]), basari(IADE)) })
     await iadeTalebiOlustur(db.istemci, { ...GIRDI, description: null })
     const aciklama = String(yukDegeri(bul(db.cagrilar, 'venthub_returns', 'insert'), 'description'))
     expect(aciklama.includes('\n')).toBe(false)
@@ -191,6 +191,49 @@ describe('iadeTalebiOlustur', () => {
     ])
   })
 
+  describe('aynı sipariş ve aynı ürün için AÇIK talep varken ikinci talep açılmaz (ALT-409)', () => {
+    const MEVCUT = { id: 'aaaaaaaa-0000-4000-8000-0000000000a1', order_id: 'o-1', reason: 'hasarli', description: 'Ürün: Fan × 1', created_at: '2026-12-10T09:00:00Z' }
+    const denemeDurumu = async (status: string, ek: Partial<typeof MEVCUT> = {}) => {
+      const db = sahteVeritabani({ yanit: sirali(basari(SIPARIS_SATIRI), basari(KALEM), basari([{ ...MEVCUT, ...ek, status }]), basari(IADE)) })
+      return { db, sonuc: await iadeTalebiOlustur(db.istemci, GIRDI) }
+    }
+
+    it.each(['requested', 'approved', 'in_transit', 'received', 'yeni_durum'])('mevcut talep %s (Açık): ayrı sonuç `acik_talep_var` (gecersiz_girdi DEĞİL), mevcut talebin numarasıyla; INSERT yok', async (durum) => {
+      const { db, sonuc } = await denemeDurumu(durum)
+      expect(sonuc).toEqual({ tur: 'acik_talep_var', no: 'TL20260000A1' })
+      expect(bul(db.cagrilar, 'venthub_returns', 'insert')).toBeUndefined()
+    })
+
+    it.each(['refunded', 'rejected', 'cancelled'])('mevcut talep %s (sonuçlanmış): yeniden açılabilir, INSERT yapılır', async (durum) => {
+      const { db, sonuc } = await denemeDurumu(durum)
+      expect(sonuc).toEqual({ tur: 'tamam', iade: IADE })
+      expect(bul(db.cagrilar, 'venthub_returns', 'insert')).toBeDefined()
+    })
+
+    it('başka ürünün açık talebi engellemez; ürün satırı olmayan eski kayıt engellemez; aynı ürün adı satır sonu ve boşluktan bağımsız eşleşir', async () => {
+      expect((await denemeDurumu('requested', { description: 'Ürün: Kanal × 1' })).sonuc).toEqual({ tur: 'tamam', iade: IADE })
+      expect((await denemeDurumu('requested', { description: 'Fan kanadı kırık' })).sonuc).toEqual({ tur: 'tamam', iade: IADE })
+      const bosluklu = sahteVeritabani({ yanit: sirali(basari(SIPARIS_SATIRI), basari({ ...KALEM, product_name: 'Fan\n  ' }), basari([{ ...MEVCUT, status: 'approved' }]), basari(IADE)) })
+      expect(await iadeTalebiOlustur(bosluklu.istemci, GIRDI)).toMatchObject({ tur: 'acik_talep_var' })
+    })
+
+    it('denetim yalnız oturum kullanıcısının kayıtlarını ve yalnız bu siparişi sorar (user_id ve order_id süzgeci)', async () => {
+      const { db } = await denemeDurumu('refunded')
+      const okuma = db.cagrilar.find((k) => k.tablo === 'venthub_returns' && k.islem === 'select')
+      expect(okuma?.suzgecler).toEqual([
+        { tur: 'eq', kolon: 'user_id', deger: KULLANICI },
+        { tur: 'eq', kolon: 'order_id', deger: 'o-1' },
+      ])
+      expect(semaIhlalleri(db.cagrilar, YUZEYLER, KULLANICI)).toEqual([])
+    })
+
+    it('denetim okuması başarısız olursa (ağ) talep açılmaz', async () => {
+      const db = sahteVeritabani({ yanit: sirali(basari(SIPARIS_SATIRI), basari(KALEM), agYaniti()) })
+      expect(await iadeTalebiOlustur(db.istemci, GIRDI)).toEqual(HATA('ag_hatasi'))
+      expect(bul(db.cagrilar, 'venthub_returns', 'insert')).toBeUndefined()
+    })
+  })
+
   it('kalem okuması sözleşmedeki kalem kolonlarının alt kümesidir; kullanıcı açıklaması sınırı aşarsa ağa çıkılmaz', async () => {
     const db = sahteVeritabani({ yanit: TAM_YANIT() })
     await iadeTalebiOlustur(db.istemci, GIRDI)
@@ -217,7 +260,7 @@ describe('iadeTalebiOlustur', () => {
     const a = sahteVeritabani({ kullanici: null })
     expect(await iadeTalebiOlustur(a.istemci, GIRDI)).toEqual(HATA('oturum_yok'))
     expect(a.cagrilar).toHaveLength(0)
-    const oncesi = [basari(SIPARIS_SATIRI), basari(KALEM)]
+    const oncesi = [basari(SIPARIS_SATIRI), basari(KALEM), basari([])]
     expect(await iadeTalebiOlustur(sahteVeritabani({ yanit: sirali(...oncesi, dbHatasi('42501', 403)) }).istemci, GIRDI)).toEqual(HATA('yetki_yok'))
     expect(await iadeTalebiOlustur(sahteVeritabani({ yanit: sirali(...oncesi, basari(null)) }).istemci, GIRDI)).toEqual(HATA('veri_hatasi'))
     expect(await iadeTalebiOlustur(sahteVeritabani({ yanit: sirali(...oncesi, agYaniti()) }).istemci, GIRDI)).toEqual(HATA('ag_hatasi'))
@@ -233,7 +276,7 @@ describe('iade.ts · durum istemcide yazılmaz: yüzey yalnız okuma ve talep a�
   })
 
   it('her işlevi koştuktan sonra kayıtlı çağrılar yalnız select ve insert: UPDATE/DELETE yok', async () => {
-    const db = sahteVeritabani({ yanit: sirali(basari([IADE]), basari(SIPARIS_SATIRI), basari(KALEM), basari(IADE)) })
+    const db = sahteVeritabani({ yanit: sirali(basari([IADE]), basari(SIPARIS_SATIRI), basari(KALEM), basari([]), basari(IADE)) })
     await iadeleriListele(db.istemci)
     await iadeTalebiOlustur(db.istemci, GIRDI)
     expect([...new Set(db.cagrilar.map((k) => k.islem))].sort()).toEqual(['insert', 'select'])

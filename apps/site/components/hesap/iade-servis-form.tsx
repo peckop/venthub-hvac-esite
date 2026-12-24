@@ -2,6 +2,7 @@ import { Button } from '@/components/ds/button'
 import { FileField, SelectField, TextField } from '@/components/ds/form'
 import type { HesapAdresi } from '@/lib/hesap/adres'
 import type { Dil } from '@/lib/dil'
+import { IADE_ACIKLAMA_UST_SINIRI } from '@/lib/hesap/iade-ortak'
 import { EN_COK_FOTO, IADE_NEDENLERI, type IadeSiparisi, SERVIS_ZAMANLARI } from './iade-servis-ortak'
 import type { HesapAnahtari } from './metin'
 import { siparisTarihi } from './siparis-ortak'
@@ -49,7 +50,7 @@ export function siparisYazisi(s: IadeSiparisi, dil: Dil): string {
   return [s.no ?? '', siparisTarihi(s.tarih, dil)].filter((p) => p !== '').join(' · ')
 }
 
-export type IadeDogrulama = { tur: 'tamam'; kalemId: string; siparisId: string; miktar: number; neden: string } | { tur: 'hata'; kod: 'eksik' } | { tur: 'hata'; kod: 'miktar'; adet: number }
+export type IadeDogrulama = { tur: 'tamam'; kalemId: string; siparisId: string; miktar: number; neden: string } | { tur: 'hata'; kod: 'eksik' | 'uzun' } | { tur: 'hata'; kod: 'miktar'; adet: number }
 
 /**
  * İade formunun İSTEMCİ doğrulaması (IS-19, IM-5): sipariş, ürün, miktar ve neden gerekli; miktar tam sayı ≥ 1 ve siparişteki adetten fazla olamaz.
@@ -63,11 +64,18 @@ export function iadeDogrula(d: IadeAlanlari, siparisler: readonly IadeSiparisi[]
   if (siparis === undefined || kalem === undefined || d.neden === null || !/^\d+$/.test(metin) || Number(metin) < 1) return { tur: 'hata', kod: 'eksik' }
   const miktar = Number(metin)
   if (miktar > kalem.adet) return { tur: 'hata', kod: 'miktar', adet: kalem.adet }
+  // Açıklama sınırı sunucuyla aynıdır (kırpılmış uzunluk, `IADE_ACIKLAMA_UST_SINIRI`): aşarsa tek satır hata ve ağa çıkılmaz.
+  if (d.aciklama.trim().length > IADE_ACIKLAMA_UST_SINIRI) return { tur: 'hata', kod: 'uzun' }
   return { tur: 'tamam', siparisId: siparis.id, kalemId: kalem.id, miktar, neden: d.neden }
 }
 
 /** Seçilen dosya adlarını gösterir; her ad yanında 44 px "Fotoğrafı kaldır" düğmesi vardır. Dosyalar yüklenmez (A). */
-function FotoAlani({ m, dosyalar, onSec }: { m: M; dosyalar: readonly string[]; onSec: (adlar: string[]) => void }) {
+/** "Fotoğraf gönderimi henüz açık değil": ayrı sözlük anahtarı yok; mevcut "Fotoğraflar" ve "Gönderim henüz açık değil" anahtarlarından kurulur (GEÇİCİ, raporda). */
+export function fotoKapaliMetni(m: M): string {
+  return `${m('isv.fotolar')}: ${m('geriarama.kapali')}`
+}
+
+function FotoAlani({ m, dosyalar, onSec, kapaliNotu = false }: { m: M; dosyalar: readonly string[]; onSec: (adlar: string[]) => void; kapaliNotu?: boolean }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
       <FileField
@@ -75,6 +83,11 @@ function FotoAlani({ m, dosyalar, onSec }: { m: M; dosyalar: readonly string[]; 
         dugme={m('pk.gorsel-dugme')}
         onSec={(secilen) => onSec([...dosyalar, ...secilen.map((d) => d.name)].slice(0, EN_COK_FOTO))}
       />
+      {kapaliNotu && dosyalar.length > 0 ? (
+        <p data-foto-kapali="" style={{ margin: 0, fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>
+          {fotoKapaliMetni(m)}
+        </p>
+      ) : null}
       {dosyalar.length === 0 ? null : (
         <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
           {dosyalar.map((ad, sira) => (
@@ -141,7 +154,7 @@ export function IadeFormu({
         yerTutucu={m('isv.f-sec')}
       />
       <TextField etiket={m('isv.f-aciklama')} deger={d.aciklama} onDeger={(aciklama) => g({ aciklama })} cokSatir />
-      <FotoAlani m={m} dosyalar={d.dosyalar} onSec={(dosyalar) => g({ dosyalar })} />
+      <FotoAlani m={m} dosyalar={d.dosyalar} onSec={(dosyalar) => g({ dosyalar })} kapaliNotu />
     </div>
   )
 }
