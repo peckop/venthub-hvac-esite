@@ -5,6 +5,7 @@ import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
 import { modelListeAdlari } from './marka-on-eki'
+import esAnlamDosyasi from './arama-es-anlam.json'
 import tetikDosyasi from './arama-sayfa-tetikleri.json'
 import { teknikMetni } from './grup'
 import { markasizAd } from './grup-istemci'
@@ -216,6 +217,8 @@ interface UstAile {
   /** Marka adı (yoksa boş): marka araması ("vortice") üst aileye doğrudan gitmez, yalnız "marka + ad başı" gider. */
   marka: string
   kisaAd: string
+  /** Türkçe adres parçası (`slug_tr`, "vortice-lineo-serisi"): eş anlam hedefi "aile:vortice-lineo" bununla eşleşir. */
+  slug: string
   href?: string
   /** Üyesi olan serilerin aile kimlikleri. */
   aileKimlikleri: ReadonlySet<string>
@@ -286,7 +289,7 @@ async function ustAileleriKur(seriler: readonly Seri[], markalar: readonly Katal
       const marka = markalar.find((m) => m.id === satir.marka_id)?.ad.trim() ?? ''
       const kisaAd = markasizAd(ad, marka === '' ? undefined : marka)
       const href = urunlerAdresi(dil, dil === 'tr' ? satir.slug_tr : satir.slug_en, ['aileSayfa'])
-      return { ad: marka === '' ? ad : `${marka} ${kisaAd}`, marka, kisaAd, ...(href === undefined ? {} : { href }), aileKimlikleri: kume }
+      return { ad: marka === '' ? ad : `${marka} ${kisaAd}`, marka, kisaAd, slug: satir.slug_tr, ...(href === undefined ? {} : { href }), aileKimlikleri: kume }
     }),
   )
   return sonuc.flatMap((u) => (u === null ? [] : [u]))
@@ -423,8 +426,49 @@ function olumsuzAd(ad: string, sorgu: string): boolean {
   return w !== undefined && /s[iu]z(?:$|[iu]n|l[ae]r)/.test(w)
 }
 
-/** Tek bir sade sorgunun bulguları. */
+/** Eş anlam satırı (prototip `assets/veri/arama-es-anlam.json`, URN-371): `s` sözcükleri, `tur` esit/eski/yazim/genis/ihtiyac, `hedef` "dal:<kategori kodu>" / "aile:<üst aile>" / "marka:" / "kok:". */
+interface EsAnlamSatiri {
+  s: readonly string[]
+  tur: string
+  hedef: readonly string[]
+}
+
+/**
+ * Prototip `esBul` (katalog.js:167): satırın sözcüklerinden biri sorguya tam eşitse ya da sorgu o sözcük + boşlukla başlıyorsa eşleşir.
+ * Veri dosyası prototipten kopyadır (elle liste yok); dil `tr` / `en`.
+ */
+export function esAnlamEslesmeleri(sorgu: string, dil: Dil): EsAnlamSatiri[] {
+  const satirlar: readonly EsAnlamSatiri[] = (dil === 'tr' ? esAnlamDosyasi.tr : esAnlamDosyasi.en) as readonly EsAnlamSatiri[]
+  return satirlar.filter((r) =>
+    r.s.some((w) => {
+      const n = sade(w)
+      return n !== '' && (n === sorgu || sorgu.startsWith(`${n} `))
+    }),
+  )
+}
+
+/** Prototip `tip === 'aile'` (katalog.js:185): eş anlam hedefi üst aileyse ailenin serileri seri listesinin BAŞINA girer (Doğrudan git değildir). */
+function esAileSerileri(veri: Veri, sorgu: string, dil: Dil, b: Bulgu): Bulgu {
+  const onde: Seri[] = []
+  for (const r of esAnlamEslesmeleri(sorgu, dil)) {
+    for (const h of r.hedef) {
+      const [tip, kod] = h.split(':')
+      if (tip !== 'aile' || kod === undefined) continue
+      const ust = veri.ustAileler.find((u) => u.slug === kod || u.slug === `${kod}-serisi`)
+      if (ust === undefined) continue
+      for (const s of veri.seriler) if (ust.aileKimlikleri.has(s.aile.id) && !onde.includes(s)) onde.push(s)
+    }
+  }
+  if (onde.length === 0) return b
+  return { ...b, seriler: [...onde.sort((x, y) => y.modelSayisi - x.modelSayisi), ...b.seriler.filter((s) => !onde.includes(s))] }
+}
+
+/** Tek bir sade sorgunun bulguları (eş anlam aile hedefleri dahil). */
 function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
+  return esAileSerileri(veri, sorgu, dil, bulTemel(veri, sorgu, dil))
+}
+
+function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   // Doğrudan git: adı sorguyla tam ya da baştan eşleşen, yayında modeli olan kategori (tür). Prototip katalog.js:191: `esD || (yakin(tu[0]) && !olumsuz(tu[0]) && !yakin(tu[1]))`:
   // tam ya da baştan eşleşen (puan 0-1) YALNIZ TEK tür varsa ve adı olumsuz ekli ("…sız") değilse gider; iki yakın tür varsa (biri tam eşleşse bile) liste gösterilir.
   // `esD` (eş anlamlı sözlüğü, prototip katalog.js:182) sitede yok; eklenirse ayrı satır olarak buraya girer.
@@ -440,6 +484,17 @@ function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   const ilkAday = adaylar[0]
   let dogruKategori: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
   if (ilkAday !== undefined && adaylar.length === 1 && !olumsuzAd(ilkAday.kategori.ad, sorgu)) dogruKategori = ilkAday
+  // esD (prototip katalog.js:182): eş anlam satırının (esit / eski / yazim) İLK dal hedefi Doğrudan git'tir; kategori kodu hedefle eşleşir ve yayında serisi olmalı.
+  for (const r of esAnlamEslesmeleri(sorgu, dil)) {
+    if (r.tur !== 'esit' && r.tur !== 'eski' && r.tur !== 'yazim') continue
+    const [tip, kod] = (r.hedef[0] ?? '').split(':')
+    if (tip !== 'dal' || kod === undefined) continue
+    const kategori = veri.kategoriler.find((k) => k.kod === kod)
+    const seriler = kategori === undefined ? [] : veri.seriler.filter((s) => kategori.kimlikler.has(s.aile.kategori_id))
+    if (kategori === undefined || seriler.length === 0) continue
+    dogruKategori = { kategori, puan: 0, seriler }
+    break
+  }
 
   const eslesenModeller = sirala(
     veri.modeller.flatMap((oge) => {
