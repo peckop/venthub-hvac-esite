@@ -270,7 +270,7 @@ describe('gönderim açıkken', () => {
     await act(async () => {})
     expect(window.localStorage.getItem(TASLAK_ANAHTARI) ?? '').not.toMatch(/izin|pazarlama/i)
     await gonderBas()
-    expect(acik.invoke.mock.calls[0]?.[1].body).toMatchObject({ pazarlamaIzni: true, pazarlamaIzniMetinSurumu: PAZARLAMA_IZNI_METIN_SURUMU })
+    expect(acik.invoke.mock.calls[0]?.[1].body).toMatchObject({ pazarlamaIzni: true, pazarlamaIzniMetinSurumu: PAZARLAMA_IZNI_METIN_SURUMU, pazarlamaIzniDil: 'tr' })
     cleanup()
     window.localStorage.clear()
     gecerliTalebiHazirla()
@@ -280,6 +280,15 @@ describe('gönderim açıkken', () => {
     const govde = kapali.invoke.mock.calls[0]?.[1].body ?? {}
     expect(govde).toMatchObject({ pazarlamaIzni: false })
     expect(govde).not.toHaveProperty('pazarlamaIzniMetinSurumu')
+    expect(govde).not.toHaveProperty('pazarlamaIzniDil')
+  })
+
+  it('İngilizce sayfada izin işaretliyse gövdede pazarlamaIzniDil "en" gider', async () => {
+    const acik = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    await ciz(girdi({ dil: 'EN', istemciUret: acik.uret }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /haberdar olmak/ }))
+    await gonderBas()
+    expect(acik.invoke.mock.calls[0]?.[1].body).toMatchObject({ pazarlamaIzni: true, pazarlamaIzniMetinSurumu: PAZARLAMA_IZNI_METIN_SURUMU, pazarlamaIzniDil: 'en' })
   })
 
   it('izin işaretli olsa da gönderim kapalıyken ağa çıkılmaz ve istemci kurulmaz', async () => {
