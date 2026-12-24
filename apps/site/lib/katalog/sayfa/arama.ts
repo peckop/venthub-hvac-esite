@@ -416,18 +416,30 @@ const bulguBosMu = (b: Bulgu): boolean => b.dogrudan === null && b.seriler.lengt
 /** AR-18: doğrudan git yokken modelleri listeye tümüyle giren, adı sorguyla eşleşen kategori (tür) sayısı (prototip `tur.slice(0, 3)`). */
 export const TUR_MODEL_TAVANI = 3
 
+/** Prototip katalog.js:190 `olumsuz`: adın sorguyla başlayan (ona eşit olmayan) sözcüğü "…sız/…suz" ekliyse ("ısıtıcı" → "Isıtıcısız") doğrudan git olmaz. */
+function olumsuzAd(ad: string, sorgu: string): boolean {
+  const kelimeler = sorgu.split(' ')
+  const w = sade(ad).split(' ').find((x) => kelimeler.some((q) => x.startsWith(q) && x !== q))
+  return w !== undefined && /s[iu]z(?:$|[iu]n|l[ae]r)/.test(w)
+}
+
 /** Tek bir sade sorgunun bulguları. */
 function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
-  // Doğrudan git: adı sorguyla tam ya da baştan eşleşen, yayında modeli olan en iyi kategori (tür).
-  let dogruKategori: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
+  // Doğrudan git: adı sorguyla tam ya da baştan eşleşen, yayında modeli olan kategori (tür). Prototip katalog.js:191: `esD || (yakin(tu[0]) && !olumsuz(tu[0]) && !yakin(tu[1]))`:
+  // tam ya da baştan eşleşen (puan 0-1) YALNIZ TEK tür varsa ve adı olumsuz ekli ("…sız") değilse gider; iki yakın tür varsa (biri tam eşleşse bile) liste gösterilir.
+  // `esD` (eş anlamlı sözlüğü, prototip katalog.js:182) sitede yok; eklenirse ayrı satır olarak buraya girer.
+  const adaylar: { kategori: Kategori; puan: number; seriler: Seri[] }[] = []
   for (const kategori of veri.kategoriler) {
     const puan = puanla(kategori.ad, sorgu)
     if (puan === null || puan > 1) continue
     const seriler = veri.seriler.filter((s) => kategori.kimlikler.has(s.aile.kategori_id))
     if (seriler.length === 0) continue
-    const onde = dogruKategori === null || puan < dogruKategori.puan || (puan === dogruKategori.puan && kategori.ad.length < dogruKategori.kategori.ad.length)
-    if (onde) dogruKategori = { kategori, puan, seriler }
+    adaylar.push({ kategori, puan, seriler })
   }
+  adaylar.sort((x, y) => x.puan - y.puan || x.kategori.ad.length - y.kategori.ad.length)
+  const ilkAday = adaylar[0]
+  let dogruKategori: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
+  if (ilkAday !== undefined && adaylar.length === 1 && !olumsuzAd(ilkAday.kategori.ad, sorgu)) dogruKategori = ilkAday
 
   const eslesenModeller = sirala(
     veri.modeller.flatMap((oge) => {

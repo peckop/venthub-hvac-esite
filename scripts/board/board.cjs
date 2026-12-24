@@ -988,9 +988,9 @@ function yoklama(now = Date.now()) {
     // ⭐ANAHTAR SATIRI ONCE: sayiyi okuyan once "bu sayi bloklar mi" sorusunun cevabini
     // gorsun. Once bu bilgi yoklamada HIC yoktu; borc gorunuyordu ama bloklayip
     // bloklamadigi gorunmuyordu ve okuyan kendi varsayimini uyduruyordu (REC-142).
-    const anahtar = require('../hijyen/tasiyici-anahtari.cjs')
+    const anahtar = require('../hijyen/companion.cjs')
     if (kokDizin) altlar.push('  ' + anahtar.durumSatiri(kokDizin))
-    const sayac = require('../hijyen/companion-sayim.cjs')
+    const sayac = anahtar
     altlar.push('  ' + sayac.ozetSatiri(sayac.olc({ kok: kokDizin })))
   } catch (e) {
     altlar.push(
