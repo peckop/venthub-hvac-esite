@@ -1,5 +1,6 @@
 import {
   aileModelleriYukle,
+  aileModelSiralariYukle,
   aileYukle,
   fotografliModellerYukle,
   kategoriAgaciYukle,
@@ -29,6 +30,7 @@ import type { SeriYukleyicileri } from './seri-sayfasi'
 export const SERI_YUKLEYICILERI: SeriYukleyicileri = {
   aile: (slug, dil) => aileYukle(slug, dil),
   aileModelleri: (id) => aileModelleriYukle(id),
+  aileModelSiralari: (id) => aileModelSiralariYukle(id),
   kategoriAgaci: () => kategoriAgaciYukle(),
   markalar: () => markaListesiYukle(),
   seriler: () => markaSerileriYukle(),

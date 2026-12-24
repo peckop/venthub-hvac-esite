@@ -1,0 +1,14 @@
+import { TALEP_ANAHTARLARI, TALEP_ONEKLERI, type TalepMetni } from '@/components/satis-talep/metin'
+import { sozluk } from '@/i18n'
+import type { Dil } from '@/lib/dil'
+
+/** SUNUCU: istemciye giden sözlük parçası yalnız talepler anahtarları ve DS önekleridir, tam sözlük değil (kural 4). */
+export function talepMetniDilden(dil: Dil): TalepMetni {
+  const kaynak: Readonly<Record<string, string>> = sozluk(dil)
+  const metin: Record<string, string> = {}
+  for (const anahtar of TALEP_ANAHTARLARI) metin[anahtar] = kaynak[anahtar] ?? ''
+  for (const [anahtar, deger] of Object.entries(kaynak)) {
+    if (TALEP_ONEKLERI.some((onek) => anahtar.startsWith(onek))) metin[anahtar] = deger
+  }
+  return metin
+}

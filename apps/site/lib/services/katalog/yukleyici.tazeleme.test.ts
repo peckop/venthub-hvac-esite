@@ -216,6 +216,14 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    // URN-286. Serinin model sırası (`katalog_model.sira`): model listesiyle AYNI etiket ve olay (model satırı değişince sıra da tazelenir).
+    ad: 'aileModelSiralariYukle',
+    cagir: () => yukleyici.aileModelSiralariYukle(uuid(4)),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'urun')]),
+    olaylar: [{ tablo: 'katalog_model', kayit: MODEL }],
+    diller: DILLER,
+  },
+  {
     // URN-346. Seri ölçü tablosundaki kardeş model SKU'larından yayındakiler: model listesiyle AYNI etiket ve olay (model değişince liste(urun) tazelenir).
     ad: 'yayindakiModelAdlariYukle',
     cagir: () => yukleyici.yayindakiModelAdlariYukle(['VRT-65155']),

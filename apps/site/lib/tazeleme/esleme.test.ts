@@ -106,6 +106,13 @@ describe('sayfa sahibi satır: yeni ve eski adres (U12 karşılığı)', () => {
     expect(e.some((x) => etiketCoz(x)?.dil === 'en' && etiketCoz(x)?.alan === 'sayfa')).toBe(false)
   })
 
+  it('(URN-286) model sira değişti: seri sayfasının model ve sıra okuması (liste:urun) tazelenir', () => {
+    const eski = model({ sira: 3 })
+    const yeni = { ...eski, sira: 1 }
+    expect(etiketler(olay('katalog_model', 'UPDATE', yeni, eski))).toContain(etiket.liste(KIRACI, 'tr', 'urun'))
+    expect(etiketler(olay('katalog_model', 'UPDATE', yeni, eski))).toContain(etiket.liste(KIRACI, 'en', 'urun'))
+  })
+
   it('model başka seriye taşındı: ebeveyn (seri) sayfaları liste:urun üzerinden tazelenir', () => {
     const eski = model()
     const yeni = { ...eski, aile_id: randomUUID() }

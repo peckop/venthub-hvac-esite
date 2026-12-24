@@ -22,6 +22,7 @@ import {
   faturaProfiliKaydetEylemi,
   faturaProfiliSilEylemi,
   faturaProfiliVarsayilanYapEylemi,
+  iadeTalebiEylemi,
   izinGeriAlEylemi,
   izinVerEylemi,
 } from './eylemler'
@@ -119,6 +120,7 @@ export default async function HesapRotasi({
       adresEylemleri={{ kaydet: adresKaydetEylemi, sil: adresSilEylemi }}
       faturaEylemleri={{ kaydet: faturaProfiliKaydetEylemi, sil: faturaProfiliSilEylemi, varsayilanYap: faturaProfiliVarsayilanYapEylemi }}
       izinEylemleri={{ ver: izinVerEylemi, geriAl: izinGeriAlEylemi }}
+      iadeEylemleri={{ talepAc: iadeTalebiEylemi }}
     />
   )
 }

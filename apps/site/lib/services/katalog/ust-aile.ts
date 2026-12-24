@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Json } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
-import { YAYINDA, listeOku, secim, slugKolonu, tekilOku } from './sorgu'
+import { YAYINDA, listeOku, secim, slugKolonu, tekilOku, tumSatirlariOku } from './sorgu'
 import { AILE_KOLONLARI, UST_AILE_ICERIK_KOLONLARI, UST_AILE_KOLONLARI, type KatalogAile, type KatalogUstAile } from './tipler'
 
 /**
@@ -37,6 +37,19 @@ export async function ustAileListesi(supabase: SupabaseClient<Database>): Promis
     }
     bas += sayfa.length
   }
+}
+
+/**
+ * Yayındaki TÜM üst aileler, `kod, id` sırasıyla ve sayfalı (ALT-426: derleme anlık görüntüsü; `icerik` jsonb kolonu DAHİL DEĞİLDİR, ≤ 64 KB, ayrı okumadır).
+ * `ustAileListesi` ile aynı kolonlar ve süzgeç; fark: sayfa kuralı (kısa sayfa son sayfadır, boş sayfa isteği yok). Hata `KatalogOkumaHatasi`.
+ */
+export async function tumUstAileler(supabase: SupabaseClient<Database>): Promise<KatalogUstAile[]> {
+  return tumSatirlariOku((bas, son) =>
+    listeOku(
+      'katalog_ust_aile',
+      supabase.from('katalog_ust_aile').select(secim(UST_AILE_KOLONLARI)).eq('durum', YAYINDA).order('kod').order('id').range(bas, son),
+    ),
+  )
 }
 
 /**

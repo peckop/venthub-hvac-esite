@@ -112,6 +112,12 @@ const MD_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '.
  * kuralının BU iki anahtar için TR'de adıyla istisnası vardır (`BM_TR_YINELEMESI`); başka yineleme hâlâ kırmızıdır.
  */
 const BM_EKTE = ['ds.bm-liste-alt', 'ds.bm-ara', 'ds.bm-bos'] as const
+/** Panel › Müşteri talepleri (STS-47): `components/satis-talep/metin.ts` listesi bu anahtarları taşır; sayfa ve liste kullanır. */
+const TALEP_EKTE = [
+  'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi',
+  'talep.suzgec-bos', 'talep.t-geri-arama', 'talep.bagli-degil',
+] as const
+const TALEP_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/satis-talep/metin.ts')
 /** Hakkımızda yeni yazı (TSR-194, Recep kararı 22 Aralık): prototip sözlüğünde karşılığı yok; kullanım yeri `hakkimizda.tsx`. */
 const HAK_EKTE = ['hak.giris', 'hak.bulursunuz-b', 'hak.bulursunuz-m', 'hak.kimler-b', 'hak.kimler-m', 'hak.kaynak-b', 'hak.kaynak-m', 'hak.sayilar-b', 'hak.iletisim-on', 'hak.iletisim-bag'] as const
 /** Müşteri teklif onay ekranı (STS-52, TSR-200): prototipte karşılığı olmayan üç metin; `components/teklif-onay` kullanır. */
@@ -255,8 +261,19 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE, ...TALEP_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE, ...TALEP_EKTE].sort())
+  })
+
+  it('talepler sayfası anahtarları metin.ts listesinde, iki dilde dolu ve imha uyarısı 36 saati söyler (STS-47)', () => {
+    const kaynak = readFileSync(TALEP_METIN_YOLU, 'utf8')
+    for (const anahtar of TALEP_EKTE) {
+      expect(kaynak.includes("'" + anahtar + "'"), 'metin.ts ' + anahtar).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), 'tr ' + anahtar).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), 'en ' + anahtar).toBeTruthy()
+    }
+    expect(sozluk('tr')['talep.imha.gecikti']).toContain('36 saat')
+    expect(sozluk('en')['talep.imha.gecikti']).toContain('36 hours')
   })
 
   it('karşılaştır hata anahtarı karsilastir.tsx içinde kullanılır ve iki dilde dolu', () => {
@@ -270,8 +287,11 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
 
   it('Bilgi Merkezi liste anahtarları bilgi-merkezi-govdesi.tsx içinde kullanılır, iki dilde dolu; EN karşılıkları destek sayfası cümlesi değildir (BM-196)', () => {
     const kaynak = readFileSync(BM_YOLU, 'utf8')
+    // 24 Aralık (OPS): görünen alt başlık prototipteki `tx.e_destekKisa`; `ds.bm-liste-alt` yalnız bilgi-merkezi.tsx'te meta açıklamadadır.
+    const ustKaynak = readFileSync(BM_YOLU.replace('bilgi-merkezi-govdesi.tsx', 'bilgi-merkezi.tsx'), 'utf8')
     for (const anahtar of BM_EKTE) {
-      expect(kaynak.includes(`'${anahtar}'`), `bilgi-merkezi-govdesi ${anahtar}`).toBe(true)
+      const yer = anahtar === 'ds.bm-liste-alt' ? ustKaynak : kaynak
+      expect(yer.includes(`'${anahtar}'`), `bilgi-merkezi ${anahtar}`).toBe(true)
       expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
       expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
     }

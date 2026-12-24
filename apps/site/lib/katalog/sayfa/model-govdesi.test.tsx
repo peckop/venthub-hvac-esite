@@ -196,6 +196,19 @@ describe('ModelGovdesi', () => {
     expect(screen.getByText('Sessiz mi çalışır?')).toBeTruthy()
   })
 
+  it('Tasarım 24 Aralık: değeri olmayan ölçü harfi için "veri yok" satırı çizilmez (yalnız değeri olan harf yazılır)', () => {
+    const olcu = {
+      harf: ['A', 'B', 'M'],
+      birim: 'mm',
+      modeller: [{ kod: 'VRT-17160', degerler: { A: 252, B: 23 } }],
+      cizimler: [{ src: 'https://medya.example/olcu/a.png', modeller: ['VRT-17160'] }],
+    }
+    ciz({ ...VERI, olcu })
+    const bolum = document.querySelector('#k-olculer')
+    expect(bolum?.textContent).toContain('252')
+    expect(bolum?.textContent).not.toContain('veri yok')
+  })
+
   it('MD-31/32: serinin ölçü çizimi varsa çizim, harf çipleri ve bu modelin değerleri çizilir (çizimli iki dil); çizimsizde bugünkü satırlar', () => {
     const olcu = {
       harf: ['A', 'B', 'C'],

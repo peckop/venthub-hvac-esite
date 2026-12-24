@@ -138,6 +138,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['markaSerileriYukle', () => yukleyici.markaSerileriYukle()],
   ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
   ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
+  ['aileModelSiralariYukle', () => yukleyici.aileModelSiralariYukle('a-l')],
   ['yayindakiSkularYukle', () => yukleyici.yayindakiSkularYukle(SERI_MODEL_KIMLIKLERI)],
   ['yayindakiModelAdlariYukle', () => yukleyici.yayindakiModelAdlariYukle(SERI_MODEL_KIMLIKLERI)],
   ['ustAileYukle', () => yukleyici.ustAileYukle('lineo-serisi', 'tr')],
@@ -579,7 +580,8 @@ describe('yukleyici.ts kaynağı', () => {
   })
 
   it('kalıcı önbellekteki her okuma çerezsiz istemciyi kullanır; çerezli fabrika yalnız fiyat sarmalındadır', () => {
-    const okumalar = kod.match(/oku: \(\) => \w+\((\w+)\(\)/g) ?? []
+    // İki biçim: doğrudan `oku: () => servis(vitrinOkumaIstemcisi()…` ve Map sonucunu diziye çeviren `oku: async () => [...(await servis(vitrinOkumaIstemcisi()…` (aileModelSiralariYukle).
+    const okumalar = kod.match(/oku: (?:async )?\(\) => (?:\[\.\.\.\(await )?\w+\((\w+)\(\)/g) ?? []
     expect(okumalar).toHaveLength(YUKLEYICILER.length)
     for (const okuma of okumalar) expect(okuma).toContain('(vitrinOkumaIstemcisi()')
     expect(kod.match(/fiyatOkumaIstemcisi/g) ?? []).toHaveLength(2)

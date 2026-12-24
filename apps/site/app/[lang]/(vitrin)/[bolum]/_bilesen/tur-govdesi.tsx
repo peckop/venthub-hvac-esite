@@ -207,6 +207,8 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
         metin={ustMetni(dil)}
       />
       {/* TR-21…29 (TSR-179): ürün türünde ağaç kayıtsız ziyaretçide AÇIK başlar (prototip `MobileTree yan` ilkDar vermez); grup sayfasıyla aynı kural (GR-20). */}
+      {/* A6 (Tasarım 24 Aralık): SSS ile "Sırada ne var?" arası prototipte sayfa aralığı (--sayfa-ara); seri sayfasındaki gibi ağaç ve sıradaki adım tek sütunda. */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
       <KategoriAgacli dil={dil} veri={agac} ilkDar={false} bolumAraligi="dar">
         <TurKapak ad={veri.ad} altSatir={altSatir} seriAlt={seriAlt} ozet={ozet} kapakFoto={veri.kapakFoto} dil={dsDil(dil)} metin={kapakMetin} />
         {veri.seriler.length === 0 ? null : (
@@ -254,6 +256,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           eylemler={grup.href === undefined || yaprak ? [] : [{ ad: doldur(m.siradaGrup, { grup: grup.ad }).replace(/\s*[→↑]\s*$/, ''), alt: m.siradaGrupAlt, href: grup.href }]}
         />
       ) : null}
+      </div>
     </SayfaKabi>
   )
 }

@@ -34,6 +34,8 @@ export const SEKME_ALT_ANAHTARLARI: Readonly<Partial<Record<HesapSekmesi, string
   'hesap-durumu': 'hb.hesap-durumu-alt',
   belgelerim: 'hb.belgelerim-alt',
   kisiler: 'hb.kisiler-alt',
+  // Prototip Hesap.dc `BAS.tek`: sekme başlığının altındaki açıklama liste boş ya da dolu fark etmeden çizilir (ALT-400); boş kartın kendi açıklaması ayrıca durur.
+  teklif: 'hs.teklif-bos-ac',
 }
 
 /** Menü sırası (HB-3..6): bayi sekmeleri Genel bakış'ın altında, Kişiler Adreslerim ile Bilgilerim arasında. */

@@ -1,0 +1,35 @@
+{
+ "paket": "ktl292-en-bosluk",
+ "kart": "KTL-292",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Prototip icerik/aile/lineo.tr.json + lineo.en.json (ozet.lineo-es.metin) ve UnoPIM tam dökümü (AVE-30110/30111 en_US short_description); metin birebir, çevrilmez. Kaynak PDF yok (içerik alanı).",
+ "kaynak_dosyalar": [
+  { "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/icerik/aile/lineo.en.json", "sha256": "b0ceafd66ac5f5122c5cdadd05930ed05d2ddc9ba565152ef53d73ca98d5a18f" },
+  { "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/icerik/aile/lineo.tr.json", "sha256": "ff8516868a2d94a1d816cbde339147088a3850441651573b6979d6468f955836" },
+  { "yol": "C:/tmp/unopim-tam-dokum-2026-12-23.json", "sha256": "5dec90c72abcd5ca37f01f8e9171bc2a8b6cc1ea2b878eb77f7bd67c28e1fcb5" }
+ ],
+ "ozet": [
+  {
+   "ust_aile": "lineo",
+   "anahtar": "vortice-lineo-es",
+   "alan": "metin",
+   "tr": "Yuvarlak kanala seri bağlanan karışık akışlı (mixed flow) kanal fanı; konut, ticari ve endüstriyel mekânların havalandırması için yatay ya da dikey kurulur. LINEO ES, serinin fırçasız EC motorlu sürümüdür.",
+   "en": "Mixed-flow in-line fan connected in series with round ducting, installed horizontally or vertically for ventilation of residential, commercial and industrial premises. LINEO ES is the brushless EC motor version of the range.",
+   "kaynak": "prototip icerik/aile/lineo.tr.json ve lineo.en.json ozet.lineo-es.metin; KTL-261 hariç listesinde yok (ops880-haric.json'da lineo yok)"
+  }
+ ],
+ "model_kisa_en": [
+  {
+   "sku": "AVE-30110",
+   "deger": "Bullet separator for BVU shelter units; compatible unit: BVU 1000.",
+   "tr_canli": "BVU sığınak ünitesi için kurşun seperatör; uyumlu cihaz: BVU 1000.",
+   "kaynak": "UnoPIM AVE-30110 channel_locale_specific.default.en_US.short_description (etiketsiz metin)"
+  },
+  {
+   "sku": "AVE-30111",
+   "deger": "Bullet separator for BVU shelter units; compatible unit: BVU 2000/3000.",
+   "tr_canli": "BVU sığınak ünitesi için kurşun seperatör; uyumlu cihaz: BVU 2000/3000.",
+   "kaynak": "UnoPIM AVE-30111 channel_locale_specific.default.en_US.short_description (etiketsiz metin)"
+  }
+ ]
+}

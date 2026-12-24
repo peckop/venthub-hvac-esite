@@ -1,0 +1,269 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TALEP_ANAHTARLARI } from '@/components/satis-talep/metin'
+import TaleplerSayfasi from './page'
+import { talepMetniDilden } from './metin-dilden'
+
+/** STS-47: panel › Müşteri talepleri. Ağ yok: Supabase sahte; kapı sahte. */
+const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
+const istemciFabrikasi = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
+vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+}))
+
+type Sonuc = { data: unknown; error: unknown }
+
+function sahteIstemci(talep: Sonuc, gunluk: Sonuc, yetki: unknown) {
+  return {
+    rpc: () => Promise.resolve({ data: yetki, error: null }),
+    from: (tablo: string) => {
+      const sonuc = tablo === 'satis_talep' ? talep : gunluk
+      const zincir: Record<string, unknown> = {}
+      for (const ad of ['select', 'eq', 'order']) zincir[ad] = () => zincir
+      zincir.limit = () => Promise.resolve(sonuc)
+      return zincir
+    },
+  }
+}
+
+const GIZLI_AD = 'Gizli Kişi Adı'
+const GIZLI_EPOSTA = 'gizli.kisi@ornek.test'
+function satir(ek: Record<string, unknown> = {}) {
+  return {
+    ad: GIZLI_AD, bildirim_durumu: 'beklemede', created_at: '2026-12-20T10:00:00Z', donus_kanallari: ['eposta'], durum: 'alindi', ek_not: 'Acil lazım',
+    eposta: GIZLI_EPOSTA, firma: 'Örnek Mekanik', id: '11111111-2222-3333-4444-5555aabbccdd', ihtiyac: 'Depo havalandırması', il: 'Kocaeli', kaynak: 'site',
+    kvkk_aydinlatma_surumu: 'v1', kvkk_onay_zamani: '2026-12-20T10:00:00Z', montaj: null, muadil: null, proje_adi: null, proje_durumu: 'var',
+    red_nedeni: null, rol: 'mekanik-muteahhit', saklama_bitis: '2027-12-20T10:00:00Z', sektorler: [], siklik: null, teknik: { debi: 500, basinc: 120, ses: 'normal' },
+    telefon: '+90 555 000 00 00', tenant_id: 't', tur: 'teklif', urunler: [{ sku: 'FAN-1', ad: 'Aksiyel Fan', adet: 2 }], yol: 'a', zaman: 'hemen', ...ek,
+  }
+}
+const taze = (): Sonuc => ({ data: [{ kosum_id: 'k', kosum_zamani: new Date().toISOString(), silinen: 0, kalan: 0, parti_sayisi: 0, tenant_id: 't' }], error: null })
+
+async function ac(talep: Sonuc, gunluk: Sonuc = taze(), lang = 'tr', yetki: unknown = true) {
+  istemciFabrikasi.mockResolvedValue(sahteIstemci(talep, gunluk, yetki))
+  const el = await TaleplerSayfasi({ params: Promise.resolve({ lang }) })
+  return render(el)
+}
+
+beforeEach(() => {
+  kapi.mockReset()
+  kapi.mockResolvedValue(undefined)
+  istemciFabrikasi.mockReset()
+  localStorage.clear()
+})
+afterEach(() => cleanup())
+
+describe('talepler sayfası', () => {
+  it('kapı geçmezse sayfa çizilmez, istemci kurulmaz, dil okunmaz', async () => {
+    kapi.mockRejectedValue(new Error('NEXT_NOT_FOUND'))
+    const params = Promise.resolve({ lang: 'tr' })
+    const izle = vi.spyOn(params, 'then')
+    await expect(TaleplerSayfasi({ params })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(izle).not.toHaveBeenCalled()
+    expect(istemciFabrikasi).not.toHaveBeenCalled()
+  })
+
+  it('geçersiz dil 404', async () => {
+    await expect(ac({ data: [], error: null }, taze(), 'de')).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('dolu: başlık, alt yazı, beş sütun, referans; "Talep ekle" devre dışı ve işlevsiz', async () => {
+    await ac({ data: [satir()], error: null })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Müşteri talepleri')
+    expect(screen.getByText(/Siteden ve telefon/)).toBeTruthy()
+    const tablo = screen.getByRole('table')
+    const basliklar = within(tablo).getAllByRole('columnheader').map((h) => h.textContent ?? '')
+    expect(basliklar).toHaveLength(5)
+    ;['Talep eden', 'Kaynak', 'Ürün', 'Durum', 'Tarih'].forEach((baslik, i) => expect(basliklar[i]).toContain(baslik))
+    expect(within(tablo).getByText(GIZLI_AD)).toBeTruthy()
+    expect(within(tablo).getByText(/AABBCCDD/)).toBeTruthy()
+    const ekle = screen.getByRole('button', { name: 'Talep ekle' })
+    expect((ekle as HTMLButtonElement).disabled).toBe(true)
+    expect(ekle.getAttribute('aria-disabled')).toBe('true')
+    expect(ekle.getAttribute('title')).toBe('Bu işlem henüz bağlı değil')
+    fireEvent.click(ekle)
+    expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
+  })
+
+  it('imha uyarısı yoksa (taze günlük) uyarı satırı çizilmez', async () => {
+    await ac({ data: [satir()], error: null })
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it.each([
+    ['hiç kayıt', { data: [], error: null }, 'Talep imhası hiç çalışmadı'],
+    ['eski kayıt', { data: [{ kosum_id: 'k', kosum_zamani: '2020-01-01T00:00:00Z', silinen: 0, kalan: 0, parti_sayisi: 0, tenant_id: 't' }], error: null }, 'Son talep imhası 36 saatten eski'],
+    ['okuma hatası', { data: null, error: { code: '42P01' } }, 'ölçülemedi'],
+  ])('imha uyarısı tek satır: %s', async (_ad, gunluk, parca) => {
+    await ac({ data: [satir()], error: null }, gunluk)
+    const durum = screen.getAllByRole('status')
+    expect(durum).toHaveLength(1)
+    expect(durum[0]!.textContent).toContain(parca)
+  })
+
+  it('hiç kayıt yok: başlangıç metni (tl.bos-yeni), tablo yok, hata satırı yok', async () => {
+    await ac({ data: [], error: null })
+    expect(screen.getByText(/Yeni talep yok/)).toBeTruthy()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('okunamadı: ayrı hata metni; "kayıt yok" metni ve tablo YOK', async () => {
+    await ac({ data: null, error: { message: GIZLI_EPOSTA } })
+    expect(screen.getByRole('alert').textContent).toContain('okunamadı')
+    expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(document.body.textContent).not.toContain(GIZLI_EPOSTA)
+  })
+
+  it('satıra basınca çekmece: başlık, alanlar, ürünler; Teklife çevir ve Reddet devre dışı ve işlevsiz', async () => {
+    await ac({ data: [satir()], error: null })
+    fireEvent.click(within(screen.getByRole('table')).getByText(GIZLI_AD))
+    await screen.findByText(/Talep AABBCCDD/)
+    expect(screen.getByText(/Aksiyel Fan · FAN-1/)).toBeTruthy()
+    expect(screen.getByText('×2')).toBeTruthy()
+    expect(screen.getByText(/500 m³\/h · 120 Pa · Normal/)).toBeTruthy()
+    for (const ad of ['Teklife çevir', 'Reddet']) {
+      const dugme = screen.getByRole('button', { name: ad })
+      expect((dugme as HTMLButtonElement).disabled).toBe(true)
+      expect(dugme.getAttribute('aria-disabled')).toBe('true')
+      expect(dugme.getAttribute('title')).toBe('Bu işlem henüz bağlı değil')
+      fireEvent.click(dugme)
+    }
+    expect(screen.getByText(/Talep AABBCCDD/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Dışa aktar/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Teklifi aç/ })).toBeNull()
+  })
+
+  it('reddedilmiş talepte işlem düğmesi çizilmez; ürünsüz talepte tl.urun-yok', async () => {
+    await ac({ data: [satir({ durum: 'reddedildi', red_nedeni: 'fiyat', urunler: [], yol: 'b' })], error: null })
+    fireEvent.click(within(screen.getByRole('table')).getByText(GIZLI_AD))
+    await screen.findByText(/Talep AABBCCDD/)
+    expect(screen.queryByRole('button', { name: 'Teklife çevir' })).toBeNull()
+    expect(screen.getByText(/Ürün seçilmemiş/)).toBeTruthy()
+    expect(screen.getByText('Fiyat beklentisi uymuyor')).toBeTruthy()
+  })
+
+  it('durum süzgeci satırları süzer ve yalnız durum kodunu localStorage\'a yazar (kişisel veri değil)', async () => {
+    await ac({ data: [satir(), satir({ id: '99999999-0000-0000-0000-00000000dddd', ad: 'İkinci Kişi', durum: 'reddedildi', red_nedeni: 'diger', urunler: [] })], error: null })
+    expect(screen.getByText(GIZLI_AD)).toBeTruthy()
+    expect(screen.getByText('İkinci Kişi')).toBeTruthy()
+    const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
+    fireEvent.click(within(rail).getByRole('button', { name: /Reddedildi/ }))
+    expect(screen.queryByText(GIZLI_AD)).toBeNull()
+    expect(screen.getByText('İkinci Kişi')).toBeTruthy()
+    expect(localStorage.getItem('vh-talep-durum')).toBe('reddedildi')
+  })
+
+  it('arama büyük-küçük harf duyarsız satır süzer', async () => {
+    await ac({ data: [satir(), satir({ id: '99999999-0000-0000-0000-00000000dddd', ad: 'İkinci Kişi', firma: null })], error: null })
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Ara' }), { target: { value: 'ikinci' } })
+    // Arama kutusu 150 ms bekleyip süzer (ListToolbar).
+    await waitFor(() => expect(screen.queryByText(GIZLI_AD)).toBeNull())
+    expect(screen.getByText('İkinci Kişi')).toBeTruthy()
+  })
+
+  it('kişisel veri console\'a yazılmaz (dolu, çekmece, hata)', async () => {
+    const izler = (['log', 'info', 'warn', 'error', 'debug'] as const).map((k) => vi.spyOn(console, k).mockImplementation(() => undefined))
+    await ac({ data: [satir()], error: null })
+    fireEvent.click(within(screen.getByRole('table')).getByText(GIZLI_AD))
+    await screen.findByText(/Talep AABBCCDD/)
+    cleanup()
+    await ac({ data: null, error: { message: GIZLI_EPOSTA } })
+    for (const iz of izler) {
+      for (const cagri of iz.mock.calls) expect(JSON.stringify(cagri)).not.toMatch(/Gizli|gizli\.kisi/)
+      iz.mockRestore()
+    }
+  })
+
+  it('yetki yok (RLS 0 satır + RPC false): ayrı yetki metni; "kayıt yok" ve "hiç koşmadı" DENMEZ', async () => {
+    await ac({ data: [], error: null }, { data: [], error: null }, 'tr', false)
+    expect(screen.getByRole('alert').textContent).toContain('yetkiniz yok')
+    expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
+    expect(screen.queryByText(/hiç çalışmadı/)).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('yetki sorusu hata verirse: okunamadı (yetki yok ya da kayıt yok değil)', async () => {
+    await ac({ data: [], error: null }, taze(), 'tr', 'beklenmeyen')
+    expect(screen.getByRole('alert').textContent).toContain('okunamadı')
+    expect(screen.queryByText(/yetkiniz yok/)).toBeNull()
+  })
+
+  it('imha: son koşum kalan > 0 bıraktıysa "silemedi" uyarısı', async () => {
+    const gunluk = { data: [{ kosum_id: 'k', kosum_zamani: new Date().toISOString(), silinen: 2, kalan: 3, parti_sayisi: 1, tenant_id: 't' }], error: null }
+    await ac({ data: [satir()], error: null }, gunluk)
+    expect(screen.getByRole('status').textContent).toContain('bir kısmını silemedi')
+  })
+
+  it('201 satır gelirse 200 gösterilir ve "En yeni 200 talep" uyarısı çıkar; 200 satırda uyarı yok', async () => {
+    const cok = (n: number) => Array.from({ length: n }, (_, i) => satir({ id: `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`, ad: `Kişi ${i}` }))
+    await ac({ data: cok(201), error: null })
+    expect(screen.getByRole('status').textContent).toContain('En yeni 200 talep gösteriliyor')
+    expect(screen.getByText(/200 kayıt/)).toBeTruthy()
+    cleanup()
+    await ac({ data: cok(200), error: null })
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('süzgeç sonucu boşken "Süzgece uyan kayıt yok" ve temizleme düğmesi; "Yeni talep yok" DEĞİL', async () => {
+    await ac({ data: [satir()], error: null })
+    const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
+    fireEvent.click(within(rail).getByRole('button', { name: /Reddedildi/ }))
+    expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy()
+    expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Süzgeci temizle' }))
+    expect(screen.getByText(GIZLI_AD)).toBeTruthy()
+    expect(localStorage.getItem('vh-talep-durum')).toBeNull()
+  })
+
+  it('bilinmeyen kod ham değer olarak görünür (boş çizilmez; prototip adı da kod sayılır)', async () => {
+    await ac({ data: [satir({ kaynak: 'toString' })], error: null })
+    expect(within(screen.getByRole('table')).getByText('toString')).toBeTruthy()
+  })
+
+  it('İngilizce: EN sözlükten çizer', async () => {
+    await ac({ data: [satir()], error: null }, taze(), 'en')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Customer requests')
+  })
+})
+
+describe('talepler metni', () => {
+  it('her anahtar iki dilde dolu; tam sözlük istemciye gitmez', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const metin = talepMetniDilden(dil)
+      for (const anahtar of TALEP_ANAHTARLARI) expect(metin[anahtar]?.trim(), `${dil} ${anahtar}`).toBeTruthy()
+      expect(Object.keys(metin).length).toBeLessThan(400)
+      expect(metin['dt.sutunlar']).toBeTruthy()
+    }
+  })
+})
+
+describe('kaynak taraması', () => {
+  const kok = path.dirname(fileURLToPath(import.meta.url))
+  const site = path.join(kok, '../../../../..')
+  const dosyalar = [
+    path.join(kok, 'page.tsx'),
+    path.join(kok, 'metin-dilden.ts'),
+    path.join(site, 'components/satis-talep/talepler-liste.tsx'),
+    path.join(site, 'lib/satis-talep/okuma.ts'),
+    path.join(site, 'lib/satis-talep/liste.ts'),
+  ]
+  const kaynak = dosyalar.map((d) => readFileSync(d, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1'))
+  it('service_role, console ve dışa aktarma yok; sayfa ilk satırda kapıyı çağırır', () => {
+    for (const k of kaynak) {
+      expect(k).not.toMatch(/service_role|SERVICE_ROLE/)
+      expect(k).not.toMatch(/console\./)
+    }
+    expect(kaynak.join('\n')).not.toMatch(/\.csv|Blob\(|createObjectURL/i)
+    expect(kaynak[0]).toMatch(/export default async function TaleplerSayfasi\([^)]*\)[^{]*\{\s*await panelKapisi\(\)/)
+  })
+})

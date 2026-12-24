@@ -9,6 +9,7 @@ describe('katalog servis girişi', () => {
       [
         'KatalogOkumaHatasi',
         'aileGetir',
+        'aileModelSiralari',
         'aileModelleri',
         'aileUygulamaAlanlari',
         'aileUygulamaEtiketleri',

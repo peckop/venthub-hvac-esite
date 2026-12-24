@@ -13,6 +13,7 @@ import { vitrinFiyatlari, type VitrinFiyati } from './fiyat'
 import {
   aileGetir,
   aileModelleri,
+  aileModelSiralari,
   aileUygulamaAlanlari,
   aileUygulamaEtiketleri,
   bolumKalemleri,
@@ -58,6 +59,7 @@ import {
   type KatalogYasalMetin,
   type KatalogYasalOzet,
 } from './index'
+import { birKezOku, derlemeKatalogu, type KatalogOkuyucu } from './derleme-okuma'
 import { katalogOnbellegi, sayfaAdresi } from './onbellek'
 import { EGRI_KADEME_KOLONLARI, SES_KADEME_KOLONLARI, type KatalogModelKademe } from './tipler'
 import { bugunTarihi, isoTarihGecerliMi, yasalKoduGecerliMi } from './yasal'
@@ -121,6 +123,39 @@ const vitrinOkumaIstemcisi = () => supabaseOkumaIstemcisi()
  */
 const fiyatOkumaIstemcisi = () => supabaseSunucuIstemcisi()
 
+/**
+ * KATALOG SATIRI OKUYUCUSU (ALT-426, Dilim A): kategori, seri (aile), üst aile ve model satırlarının tek satır ve küçük liste okumaları. Çalışma anında
+ * doğrudan servis işlevidir (eski davranış, aynen); derlemede (`NEXT_PHASE = phase-production-build`) `derleme-okuma.ts` anlık görüntüsüdür (tablo başına sayfalı
+ * tek okuma; istek sayısı sayfa ve model sayısından bağımsız). İki kol AYNI `KatalogOkuyucu` sözleşmesidir; seçim her okumada yapılır, önbellek anahtarı ve etiketleri
+ * yolu bilmez (`oku` işlevinin içindedir, `katalogOnbellegi` sarmalı aynıdır).
+ */
+const dogrudanOkuyucu: KatalogOkuyucu = {
+  aileGetir,
+  kategoriGetir,
+  kategoriSerileri,
+  ustAileGetir,
+  ustAileKimlikleGetir,
+  ustAileSerileri,
+  aileModelleri,
+  yayindakiSkular,
+  modelGetir,
+  modelAdresiylaGetir,
+}
+
+const okuyucu = (): KatalogOkuyucu => (derlemeAsamasiMi() ? derlemeKatalogu : dogrudanOkuyucu)
+
+// Yükleyici gövdeleri `oku: () => <ad>(vitrinOkumaIstemcisi(), ...)` biçimini korur (yukleyici.test.ts kaynak bekçisi bu biçimi sayar); yol seçimi çağrı anındadır.
+const aileOku: KatalogOkuyucu['aileGetir'] = (...argumanlar) => okuyucu().aileGetir(...argumanlar)
+const kategoriOku: KatalogOkuyucu['kategoriGetir'] = (...argumanlar) => okuyucu().kategoriGetir(...argumanlar)
+const kategoriSerileriOku: KatalogOkuyucu['kategoriSerileri'] = (...argumanlar) => okuyucu().kategoriSerileri(...argumanlar)
+const ustAileOku: KatalogOkuyucu['ustAileGetir'] = (...argumanlar) => okuyucu().ustAileGetir(...argumanlar)
+const ustAileKimlikleOku: KatalogOkuyucu['ustAileKimlikleGetir'] = (...argumanlar) => okuyucu().ustAileKimlikleGetir(...argumanlar)
+const ustAileSerileriOku: KatalogOkuyucu['ustAileSerileri'] = (...argumanlar) => okuyucu().ustAileSerileri(...argumanlar)
+const aileModelleriOku: KatalogOkuyucu['aileModelleri'] = (...argumanlar) => okuyucu().aileModelleri(...argumanlar)
+const yayindakiSkularOku: KatalogOkuyucu['yayindakiSkular'] = (...argumanlar) => okuyucu().yayindakiSkular(...argumanlar)
+const modelOku: KatalogOkuyucu['modelGetir'] = (...argumanlar) => okuyucu().modelGetir(...argumanlar)
+const modelAdresiylaOku: KatalogOkuyucu['modelAdresiylaGetir'] = (...argumanlar) => okuyucu().modelAdresiylaGetir(...argumanlar)
+
 export const kategoriAgaciYukle = cache(async () =>
   katalogOnbellegi({
     ad: 'kategori-agaci',
@@ -156,7 +191,7 @@ export const kategoriYukle = cache(async (slug: string, dil: Dil) =>
     diller: [dil],
     girdiler: [slug],
     etiketler: (kiraciId, d) => [etiket.sayfa(kiraciId, d, sayfaAdresi('kategori', slug, slug, d))],
-    oku: () => kategoriGetir(vitrinOkumaIstemcisi(), slug, dil),
+    oku: () => kategoriOku(vitrinOkumaIstemcisi(), slug, dil),
   }),
 )
 
@@ -207,7 +242,7 @@ export const aileYukle = cache(async (slug: string, dil: Dil) =>
     diller: [dil],
     girdiler: [slug],
     etiketler: (kiraciId, d) => [etiket.sayfa(kiraciId, d, sayfaAdresi('aile', slug, slug, d))],
-    oku: () => aileGetir(vitrinOkumaIstemcisi(), slug, dil),
+    oku: () => aileOku(vitrinOkumaIstemcisi(), slug, dil),
   }),
 )
 
@@ -219,7 +254,19 @@ export const aileModelleriYukle = cache(async (aileId: string) =>
     diller: DILLER,
     girdiler: [aileId],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
-    oku: () => aileModelleri(vitrinOkumaIstemcisi(), aileId),
+    oku: () => aileModelleriOku(vitrinOkumaIstemcisi(), aileId),
+  }),
+)
+
+/** Serinin model sırası (URN-286, `katalog_model.sira`): model listesiyle AYNI etiket (`liste(urun)`; model satırı değişince sıra da tazelenir). */
+export const aileModelSiralariYukle = cache(async (aileId: string) =>
+  katalogOnbellegi({
+    ad: 'aile-model-siralari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [aileId],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
+    oku: async () => [...(await aileModelSiralari(vitrinOkumaIstemcisi(), aileId))],
   }),
 )
 
@@ -232,7 +279,7 @@ export const yayindakiSkularYukle = cache(async (skular: readonly string[]) => {
     diller: DILLER,
     girdiler: [sirali.join(',')],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
-    oku: () => yayindakiSkular(vitrinOkumaIstemcisi(), sirali),
+    oku: () => yayindakiSkularOku(vitrinOkumaIstemcisi(), sirali),
   })
 })
 
@@ -257,7 +304,7 @@ export const ustAileYukle = cache(async (slug: string, dil: Dil) =>
     diller: [dil],
     girdiler: [slug],
     etiketler: (kiraciId, d) => [etiket.sayfa(kiraciId, d, sayfaAdresi('aileSayfa', slug, slug, d))],
-    oku: () => ustAileGetir(vitrinOkumaIstemcisi(), slug, dil),
+    oku: () => ustAileOku(vitrinOkumaIstemcisi(), slug, dil),
   }),
 )
 
@@ -273,7 +320,7 @@ export const ustAileKimlikleYukle = cache(async (ustAileId: string) =>
     diller: DILLER,
     girdiler: [ustAileId],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aileSayfa')],
-    oku: () => ustAileKimlikleGetir(vitrinOkumaIstemcisi(), ustAileId),
+    oku: () => ustAileKimlikleOku(vitrinOkumaIstemcisi(), ustAileId),
   }),
 )
 
@@ -305,7 +352,7 @@ export const ustAileSerileriYukle = cache(async (ustAileId: string) =>
     diller: DILLER,
     girdiler: [ustAileId],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile')],
-    oku: () => ustAileSerileri(vitrinOkumaIstemcisi(), ustAileId),
+    oku: () => ustAileSerileriOku(vitrinOkumaIstemcisi(), ustAileId),
   }),
 )
 
@@ -320,7 +367,7 @@ export const kategoriSerileriYukle = cache(async (kategoriId: string) =>
     diller: DILLER,
     girdiler: [kategoriId],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile')],
-    oku: () => kategoriSerileri(vitrinOkumaIstemcisi(), kategoriId),
+    oku: () => kategoriSerileriOku(vitrinOkumaIstemcisi(), kategoriId),
   }),
 )
 
@@ -350,7 +397,7 @@ export const modelYukle = cache(async (sku: string) =>
     diller: DILLER,
     girdiler: [sku],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
-    oku: () => modelGetir(vitrinOkumaIstemcisi(), sku),
+    oku: () => modelOku(vitrinOkumaIstemcisi(), sku),
   }),
 )
 
@@ -366,7 +413,7 @@ export const modelAdresiyleYukle = cache(async (parca: string, dil: Dil) =>
       if (ayrik === null) throw new Error('kanonik olmayan model adresi')
       return [etiket.sayfa(kiraciId, d, sayfaAdresi('urun', ayrik.sku, parca, d))]
     },
-    oku: () => modelAdresiylaGetir(vitrinOkumaIstemcisi(), parca, dil),
+    oku: () => modelAdresiylaOku(vitrinOkumaIstemcisi(), parca, dil),
   }),
 )
 
@@ -378,25 +425,6 @@ export const modelAdresiyleYukle = cache(async (parca: string, dil: Dil) =>
  * harita saklanmaz: reddedilen söz bellekten atılır, sonraki çağrı yeniden dener.
  */
 const derlemeAsamasi = derlemeAsamasiMi
-
-function birKezOku<T>(oku: (supabase: SupabaseClient<Database>) => Promise<T>): { al: (supabase: SupabaseClient<Database>) => Promise<T>; sifirla: () => void } {
-  let soz: Promise<T> | null = null
-  return {
-    al: (supabase) => {
-      if (soz === null) {
-        const yeni = oku(supabase)
-        soz = yeni
-        yeni.catch(() => {
-          if (soz === yeni) soz = null
-        })
-      }
-      return soz
-    },
-    sifirla: () => {
-      soz = null
-    },
-  }
-}
 
 const derlemeGorselleri = birKezOku(tumModelGorselleri)
 const derlemeKademeleri = birKezOku(tumModelKademeleri)
@@ -452,6 +480,7 @@ function seriKademeleriSuz<K extends keyof KatalogModelKademe>(
 export function derlemeBelleginiSifirla(): void {
   derlemeGorselleri.sifirla()
   derlemeKademeleri.sifirla()
+  derlemeKatalogu.sifirla()
 }
 
 /** Çocuk okuma: ebeveyn modelin kimliğiyle etiketlenir; kimliksiz geniş etiket de (UUID olmayan FK geniş etiket çeker). */

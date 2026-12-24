@@ -4,7 +4,7 @@ import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { TextField } from '@/components/ds/form/TextField'
 import { telefonOk, type DonusKanali, type Rol } from '@/lib/teklif/form/form-durumu'
 import { KANAL_ANAHTARLARI, ROL_ANAHTARLARI } from '@/lib/teklif/form/veri'
-import { ChipSatiri, type BolumOrtak } from './ortak'
+import { ChipSatiri, doldur, type BolumOrtak } from './ortak'
 
 const ROLLER: readonly Rol[] = ['yapi-sahibi-son-kullanici', 'mekanik-muteahhit', 'proje-danismanlik-firmasi', 'bayi-satici', 'tesis-bina-yonetimi', 'diger']
 const KANALLAR: readonly DonusKanali[] = ['eposta', 'telefon', 'whatsapp']
@@ -14,6 +14,10 @@ export function IletisimBolumu({ o, metin }: { o: BolumOrtak; metin: Record<stri
   const { f, ayarla, m, hata } = o
   const istege = m('ds.teklif-istege-bagli')
   const epostaYanlis = hata !== null && f.eposta.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.eposta.trim())
+  // TK-44 (STS-85): boş zorunlu alanın altında "{alan} alanını doldurun." satırı (prototip); dolu ama hatalı e-posta zaten açıklama satırında.
+  const bosMesaj = (alan: string): string => doldur(m('ds.form-alan-bos'), { alan })
+  const adHata = hata?.has('ad') === true ? bosMesaj(m('tx.e_adSoyadN')) : false
+  const epostaHata = hata?.has('eposta') === true && f.eposta.trim() === '' ? bosMesaj(m('tx.e_epostaKN')) : hata?.has('eposta') === true
   const telYanlis = f.tel.trim() !== '' && !telefonOk(f.tel)
   // Dönüş kanalı telefon ya da WhatsApp ise telefon zorunludur (uç `telefon_gerekli`); aksi hâlde isteğe bağlı.
   const telZorunlu = f.kanal.includes('telefon') || f.kanal.includes('whatsapp')
@@ -22,7 +26,7 @@ export function IletisimBolumu({ o, metin }: { o: BolumOrtak; metin: Record<stri
       <SectionHeading seviye={3} etiket="03" baslik={m('tf.b3')} alt={m('tf.b3-alt')} />
       <div style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-form)', gap: 'var(--form-aralik) var(--bosluk-16)' }}>
         <div data-form-alan="ad">
-          <TextField etiket={m('tx.e_adSoyadN')} zorunlu otomatik="name" hata={hata?.has('ad') === true} deger={f.ad} onDeger={(v) => ayarla('ad', v)} metin={metin} />
+          <TextField etiket={m('tx.e_adSoyadN')} zorunlu otomatik="name" hata={adHata} deger={f.ad} onDeger={(v) => ayarla('ad', v)} metin={metin} />
         </div>
         <TextField etiket={m('ds.teklif-firma')} otomatik="organization" deger={f.firma} onDeger={(v) => ayarla('firma', v)} metin={metin} />
         <div data-form-alan="eposta">
@@ -33,7 +37,7 @@ export function IletisimBolumu({ o, metin }: { o: BolumOrtak; metin: Record<stri
             otomatik="email"
             yerTutucu={m('tx.e_epostaPhN')}
             aciklama={epostaYanlis ? m('ds.teklif-eposta-hata') : m('ds.teklif-eposta-not')}
-            hata={hata?.has('eposta') === true}
+            hata={epostaHata}
             deger={f.eposta}
             onDeger={(v) => ayarla('eposta', v)}
             metin={metin}

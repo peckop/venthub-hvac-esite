@@ -54,6 +54,9 @@ export interface ListeUrunu {
   foto?: string
 }
 
+/** Toplu eklemenin satırı: ürün bilgisi ve eklenecek adet. */
+export type TopluOge = ListeUrunu & { adet: number }
+
 export interface ListeKalemi {
   sku: string
   adet: number
@@ -135,6 +138,18 @@ function projeleriCoz(ham: string | null): Proje[] {
     })
   } catch {
     return []
+  }
+}
+
+/** Satıra `eklenecek` adet ekler (satır yoksa yeni kurar); kart bir dilde ad ya da yol vermediyse kayıtlı olan silinmez. */
+function kalemKur(urun: ListeUrunu, var_: ListeKalemi | undefined, eklenecek: number): ListeKalemi {
+  return {
+    sku: urun.sku,
+    adet: adetTopla(var_?.adet ?? 0, eklenecek),
+    ad_tr: urun.adlar.tr ?? var_?.ad_tr ?? null,
+    ad_en: urun.adlar.en ?? var_?.ad_en ?? null,
+    ...adresAlanlari(urun.adresler?.tr ?? var_?.adres_tr, urun.adresler?.en ?? var_?.adres_en),
+    ...(urun.foto ?? var_?.foto ? { foto: urun.foto ?? var_?.foto } : {}),
   }
 }
 
@@ -244,16 +259,26 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
     ekle(urun: ListeUrunu) {
       const kalemler = al()
       const var_ = kalemler.find((kalem) => kalem.sku === urun.sku)
-      const yeni: ListeKalemi = {
-        sku: urun.sku,
-        adet: adetTopla(var_?.adet ?? 0, 1),
-        /* Kart bir dilde ad ya da yol vermediyse kayıtlı olan silinmez. */
-        ad_tr: urun.adlar.tr ?? var_?.ad_tr ?? null,
-        ad_en: urun.adlar.en ?? var_?.ad_en ?? null,
-        ...adresAlanlari(urun.adresler?.tr ?? var_?.adres_tr, urun.adresler?.en ?? var_?.adres_en),
-        ...(urun.foto ?? var_?.foto ? { foto: urun.foto ?? var_?.foto } : {}),
-      }
+      const yeni = kalemKur(urun, var_, 1)
       yaz(var_ ? kalemler.map((kalem) => (kalem.sku === urun.sku ? yeni : kalem)) : [...kalemler, yeni])
+    },
+    /**
+     * Adetli toplu ekleme (ALT-400, prototip `KT.liste.topluEkle`, katalog.js: var olan satırın adedine EKLER; stok ya da satış kontrolü yoktur).
+     * Tek yazımla biter (yarım liste kalmaz, dinleyiciler bir kez haberdar olur). Kodu boş öğe atlanır; aynı kod birden çok geçerse adetler toplanır.
+     * Dönüş: yazılan satır (benzersiz kod) sayısı; hiçbiri geçerli değilse 0 ve depoya DOKUNULMAZ.
+     */
+    topluEkle(ogeler: readonly TopluOge[]): number {
+      const toplanan = new Map<string, { urun: ListeUrunu; adet: number }>()
+      for (const oge of ogeler) {
+        if (typeof oge.sku !== 'string' || oge.sku === '') continue
+        const onceki = toplanan.get(oge.sku)
+        toplanan.set(oge.sku, { urun: onceki?.urun ?? oge, adet: (onceki?.adet ?? 0) + adetKirp(oge.adet) })
+      }
+      if (toplanan.size === 0) return 0
+      const sonuc = new Map(al().map((kalem) => [kalem.sku, kalem]))
+      for (const { urun, adet } of toplanan.values()) sonuc.set(urun.sku, kalemKur(urun, sonuc.get(urun.sku), adet))
+      yaz([...sonuc.values()])
+      return toplanan.size
     },
     /**
      * Paylaşılan adresten gelen liste (STS-51, TL-20): listede olmayan kod eklenir, olanın adedi değişmez (prototip `iceAl`).
