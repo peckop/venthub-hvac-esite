@@ -120,7 +120,12 @@ export function ModelSeriListesi({ dil, baslik, altBaslik, cekmeceAlt, tumu, ser
           onSayfa={setSayfa}
           sayfaBoyutu={24}
           kip="teklif"
-          onAc={() => setCekmece(false)}
+          onAc={(sku) => {
+            // Satır tıklaması çekmeceyi kapatır ve modelin sayfasına gider (URN-360); adresi olmayan satır yalnız kapatır.
+            const href = modeller.find((x) => x.sku === sku)?.href
+            setCekmece(false)
+            if (href !== undefined && href !== '') router.push(href)
+          }}
           {...(ekle === undefined ? {} : { onEkle })}
           mobil={mobil}
           metin={metin}
