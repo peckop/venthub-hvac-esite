@@ -230,7 +230,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
           {...(veri.kapakFoto === undefined ? {} : { kapakFoto: veri.kapakFoto })}
           kapakAlt={veri.ad}
           degerler={degerler}
-          perfDugmesi={egriVar ? `${s['ds.fan-performansi']} ↓` : null}
+          perfDugmesi={egriVar && veri.ustIcerikVar === true ? `${s['ds.fan-performansi']} ↓` : null}
           perfHedefi="k-performans"
           modellerDugmesi={`${m.modeller} ↓`}
           modellerHedefi="k-modeller"

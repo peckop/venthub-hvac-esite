@@ -33,7 +33,7 @@ afterEach(() => {
 })
 
 describe('iletişim sayfası', () => {
-  it('Türkçe: başlık, açıklama, konum ve prototipteki dört konu satırı; veri yokken kanal ve firma kartı "—" ile çizilir (IL-9)', async () => {
+  it('Türkçe: başlık, açıklama, konum ve prototipteki dört konu satırı; veri yokken kanal kartları "—" ile çizilir (IL-9), firma kartı çizilmez', async () => {
     render(await Sayfa(ozellik('tr')))
     expect(screen.getByRole('heading', { level: 1, name: 'İletişim' })).toBeTruthy()
     expect(screen.getByText('Hemen ulaşın ya da ne yapmak istediğinizi seçin; ilgili sayfa açılır.', { selector: 'p' })).toBeTruthy()
@@ -57,9 +57,8 @@ describe('iletişim sayfası', () => {
     expect(kartlar[0]?.getAttribute('target')).toBeNull()
     expect(kartlar.every((k) => k.querySelector('img')?.getAttribute('width') === '24')).toBe(true)
     expect(document.querySelector('section#il-konu')).toBeTruthy()
-    const firma = document.querySelector('[data-il="firma"]') as HTMLElement
-    expect(within(firma).getAllByText('—')).toHaveLength(4)
-    expect(within(firma).getByText('Ticari unvan')).toBeTruthy()
+    // OPS 24 Aralık (prototip Iletisim.dc.html:31, :122): firma kartı yalnız ünvan ya da adres doluysa çizilir; veri yokken "—" satırlı kart YOK.
+    expect(document.querySelector('[data-il="firma"]')).toBeNull()
   })
 
   it('İngilizce: sözlük İngilizce, satırlar kendi dilinin adresine gider', async () => {

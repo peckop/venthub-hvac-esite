@@ -165,6 +165,16 @@ describe('seriSayfasi', () => {
     expect(await al('tr', yukleyiciler())).toBeUndefined()
   })
 
+  it('SR-21: alt başlık önce seri_kaydi.altBaslik {tr, en}; yoksa üst aile iddiası; ikisi de yoksa alan YOK', async () => {
+    const al = async (dil: 'tr' | 'en', seriKaydi: KatalogAile['seri_kaydi'], y: SeriYukleyicileri) => (await seriSayfasi(dil === 'tr' ? (AILE.slug_tr ?? '') : (AILE.slug_en ?? ''), ADRES, dil, { ...y, aile: () => Promise.resolve({ ...AILE, seri_kaydi: seriKaydi }) }, ETIKET))?.iddia
+    const kayit = { altBaslik: { tr: 'Seri alt başlığı', en: 'Series subtitle' } }
+    const ust = yukleyiciler({ ustAileIcerik: () => Promise.resolve({ iddia: { tr: 'Üst aile iddiası', en: 'Parent claim' }, kaynak: null, ozet: {}, sss: [], sesNot: null, katalogModu: null }) })
+    expect(await al('tr', kayit, ust)).toBe('Seri alt başlığı')
+    expect(await al('en', kayit, ust)).toBe('Series subtitle')
+    expect(await al('tr', null, ust)).toBe('Üst aile iddiası')
+    expect(await al('tr', null, yukleyiciler())).toBeUndefined()
+  })
+
   it('URN-324 (KV, Aile.dc.html 113): katalogSayfasiVar üst ailenin kataloğu varken true (seri eşlemesi olmasa da: Lineo ES); katalogSayfalari yalnız eşleme varken; kaynak yok ya da içerik null: false', async () => {
     const icerik = (sayfa: Record<string, [number, number | null]> | null): AileIcerik => ({
       iddia: null, kaynak: null, ozet: {}, sss: [], sesNot: null,
