@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { paketAdi } from '../_paket-arguman.mjs'
 import { argumanlar, baslikNoKapisi, paketOzeti, paketYolu, yazimOnayi } from '../veri-paketi-yaz.mjs'
-import { bilesikAyir, hucreAyir, hucreGeriAl, hucreKarari, katalogSayilari, paketIhlalleri, rpcDenetle } from '../veri-paketi-kurallar.mjs'
+import { bilesikAyir, hucreAyir, hucreGeriAl, hucreKarari, kademeKapilari, katalogSayilari, paketIhlalleri, rpcDenetle } from '../veri-paketi-kurallar.mjs'
 
 const DIZIN = join(__dirname, '..', 'paketler')
 const oku = (ad: string) => JSON.parse(readFileSync(join(DIZIN, `${ad}.json`), 'utf8'))
@@ -126,9 +126,11 @@ describe('KTL-306 D1b: katalog_model_kademe.egri_pq (bileşik anahtar, dizi kura
     expect(ihlal(NOKTALAR, 'SEA-51152000')).toMatch(/anahtar biçimi geçersiz/)
     expect(ihlal({ a: 1 })).toMatch(/\[x, y\] sayı çiftlerinden/)
   })
-  it('yalnız egri_pq yazılabilir (öteki kademe kolonları kapalı)', () => {
-    const p = egriPaket(); p.satirlar[0].hucre = 'debi_m3h'
-    expect(paketIhlalleri(p).join(' ')).toMatch(/hücre bu tabloda yazılamaz/)
+  it('yalnız D1c-a kolonları yazılabilir (ses_lp_dba, eğri_pw, kaynak, durum kapalı)', () => {
+    for (const kolon of ['ses_lp_dba', 'egri_pw', 'kaynak', 'durum', 'basinc_turu', 'ses_lp']) {
+      const p = egriPaket(); p.satirlar[0].hucre = kolon
+      expect(paketIhlalleri(p).join(' ')).toMatch(/hücre bu tabloda yazılamaz/)
+    }
   })
   it('alt alanlı hücre (egri_pq.x) bileşik tabloda reddedilir: kolon bütün olarak yazılır', () => {
     const p = { ...egriPaket(), alan_kurallari: { 'katalog_model_kademe.egri_pq.x': { tur: 'dizi' } }, beklenen_sayim: { 'katalog_model_kademe.egri_pq.x': 1 } }
@@ -147,6 +149,112 @@ describe('KTL-306 D1b: katalog_model_kademe.egri_pq (bileşik anahtar, dizi kura
     expect(hucreKarari([[0, 300], [100, 201], [200, 0]], s).durum).toBe('dolu-farkli')
     expect(hucreGeriAl(structuredClone(NOKTALAR), s)).toEqual({ durum: 'geri', yeniKolon: null })
     expect(hucreGeriAl([[0, 1], [1, 0], [2, 0]], s)).toEqual({ durum: 'atla' })
+  })
+})
+
+describe('KTL-306 D1c-a: kademe satırında boş hücre doldurma (ölçü, ses_lw, etiket, mesafe)', () => {
+  type Kurallar = Record<string, Record<string, unknown>>
+  const KURALLAR: Kurallar = {
+    'katalog_model_kademe.guc_w': { tur: 'sayi' }, 'katalog_model_kademe.akim_a': { tur: 'sayi' }, 'katalog_model_kademe.devir_dk': { tur: 'sayi' },
+    'katalog_model_kademe.debi_m3h': { tur: 'sayi' }, 'katalog_model_kademe.basinc_pa': { tur: 'sayi' }, 'katalog_model_kademe.ses_lp_mesafe_m': { tur: 'sayi' },
+    'katalog_model_kademe.ses_lw': { tur: 'ses-nesnesi' }, 'katalog_model_kademe.etiket_tr': { tur: 'metin' },
+  }
+  const satir = (hucre: string, yeni: unknown, anahtar = 'VRT-17158#4'): Record<string, unknown> => ({ tablo: 'katalog_model_kademe', anahtar, hucre, beklenen_eski: null, yeni, kaynak: 'Lineo Range 193047 s.34', alinti: 'ham değer' })
+  const paket = (satirlar: Record<string, unknown>[]) => {
+    const sayim: Record<string, number> = {}
+    for (const s of satirlar) sayim[`katalog_model_kademe.${s.hucre}`] = (sayim[`katalog_model_kademe.${s.hucre}`] ?? 0) + 1
+    return {
+      paket: 'deneme-kademe', onay_no: '1', kiraci: 'd3b07384-d113-495f-a558-8c38634e0000', kaynak_dosyalar: [], kaynak_dosyasiz_gerekce: 'yalnız PDF',
+      alan_kurallari: KURALLAR as Kurallar, beklenen_sayim: sayim, beklenen_hedef: new Set(satirlar.map((s) => s.anahtar)).size, satirlar,
+    }
+  }
+  const ihlal = (satirlar: Record<string, unknown>[]) => paketIhlalleri(paket(satirlar)).join(' | ')
+  it('geçerli ölçü, ses_lw, etiket ve mesafe paketi ihlalsiz', () => {
+    expect(paketIhlalleri(paket([
+      satir('guc_w', 20), satir('akim_a', 0.2), satir('devir_dk', 3435), satir('debi_m3h', 260), satir('basinc_pa', 154), satir('ses_lp_mesafe_m', 3),
+      satir('ses_lw', { emis: 85.7, govde: 56.6, ufleme: 85.7 }), satir('etiket_tr', '10 V'),
+    ]))).toEqual([])
+  })
+  it('KTL-296 sınırları: güç, akım, devir, debi, basınç dışına çıkan değer reddedilir; paket kuralı sınırı genişletemez', () => {
+    expect(ihlal([satir('guc_w', 0)])).toMatch(/izinli aralık/)
+    expect(ihlal([satir('guc_w', 500001)])).toMatch(/izinli aralık/)
+    expect(ihlal([satir('akim_a', 0.0001)])).toMatch(/izinli aralık/)
+    expect(ihlal([satir('akim_a', 2001)])).toMatch(/izinli aralık/)
+    expect(ihlal([satir('devir_dk', 99)])).toMatch(/izinli aralık/)
+    expect(ihlal([satir('devir_dk', 3435.5)])).toMatch(/tam sayı/)
+    expect(ihlal([satir('debi_m3h', 0.5)])).toMatch(/izinli aralık/)
+    expect(ihlal([satir('basinc_pa', -1)])).toMatch(/izinli aralık/)
+    expect(ihlal([satir('basinc_pa', 20001)])).toMatch(/izinli aralık/)
+    const gevsek = paket([satir('guc_w', 600000)])
+    gevsek.alan_kurallari = { ...KURALLAR, 'katalog_model_kademe.guc_w': { tur: 'sayi', min: 0, max: 10000000 } }
+    expect(paketIhlalleri(gevsek).join(' ')).toMatch(/izinli aralık \[1, 500000\]/)
+  })
+  it('ses_lp_mesafe_m: >0, en çok 99,9 ve bir ondalık (numeric(3,1))', () => {
+    expect(ihlal([satir('ses_lp_mesafe_m', 0)])).toMatch(/izinli aralık/)
+    expect(ihlal([satir('ses_lp_mesafe_m', 100)])).toMatch(/izinli aralık/)
+    expect(ihlal([satir('ses_lp_mesafe_m', 1.25)])).toMatch(/bir ondalık/)
+    expect(ihlal([satir('ses_lp_mesafe_m', 1.5)])).toBe('')
+  })
+  it('ses_lw şema denetimi: nesne, izinli anahtarlar, 0..200 sonlu sayı', () => {
+    expect(ihlal([satir('ses_lw', [85.7])])).toMatch(/nesne olmalı/)
+    expect(ihlal([satir('ses_lw', {})])).toMatch(/boş nesne/)
+    expect(ihlal([satir('ses_lw', { emis: 80, gurultu: 70 })])).toMatch(/izinli anahtar değil: gurultu/)
+    expect(ihlal([satir('ses_lw', { emis: '80' })])).toMatch(/0\.\.200 arası sonlu sayı olmalı: emis/)
+    expect(ihlal([satir('ses_lw', { emis: 201 })])).toMatch(/0\.\.200/)
+    expect(ihlal([satir('ses_lw', { oda: 45 })])).toBe('')
+  })
+  it('etiket: dolu, kırpılmış, en çok 80 karakter', () => {
+    expect(ihlal([satir('etiket_tr', ' 10 V')])).toMatch(/kırpılmış/)
+    expect(ihlal([satir('etiket_tr', 'x'.repeat(81))])).toMatch(/80 karakterden uzun/)
+  })
+  it('yalnız boş hücre: beklenen_eski null olmayan satır (değiştirme kipi) reddedilir', () => {
+    const s = satir('guc_w', 20); s.beklenen_eski = 18
+    expect(ihlal([s])).toMatch(/yalnız boş alana yazılır/)
+  })
+  it('kolon türü sabit: sayı kolonuna "metin" kuralı yazılamaz', () => {
+    const p = paket([satir('guc_w', 20)]); p.alan_kurallari = { 'katalog_model_kademe.guc_w': { tur: 'metin' } }
+    expect(paketIhlalleri(p).join(' ')).toMatch(/kural türü "sayi" olmalı/)
+  })
+  it('ses-nesnesi türü yalnız kademe tablosunda geçerli', () => {
+    const p = { ...paket([satir('guc_w', 20)]) }
+    p.satirlar = [{ tablo: 'katalog_model', anahtar: 'VRT-17158', hucre: 'teknik.x', beklenen_eski: null, yeni: 1, kaynak: 'Lineo Range 193047 s.34', alinti: 'a' }]
+    p.alan_kurallari = { 'katalog_model.teknik.x': { tur: 'ses-nesnesi' } }
+    p.beklenen_sayim = { 'katalog_model.teknik.x': 1 }
+    expect(paketIhlalleri(p).join(' ')).toMatch(/ses-nesnesi türü bu tabloda kullanılamaz/)
+  })
+  describe('kademe kapıları (canlı satırlara bağlı)', () => {
+    const canli = (satirlar: Record<string, Record<string, unknown>>) => new Map(Object.entries(satirlar))
+    it('ses_lp_mesafe_m: aynı satırda ses basıncı yoksa ses-yok; ses_lp_dba ya da dolu ses_lp varsa geçer', () => {
+      const birikim = new Map([['VRT-17158#4', { ses_lp_mesafe_m: 3 }]])
+      expect(kademeKapilari(canli({ 'VRT-17158#4': { ses_lp_dba: null, ses_lp: null } }), birikim)).toEqual([{ anahtar: 'VRT-17158#4', durum: 'ses-yok', ayrinti: expect.stringMatching(/ses basıncı/) }])
+      expect(kademeKapilari(canli({ 'VRT-17158#4': { ses_lp_dba: 68.2 } }), birikim)).toEqual([])
+      expect(kademeKapilari(canli({ 'VRT-17158#4': { ses_lp_dba: null, ses_lp: { emis: 68.2 } } }), birikim)).toEqual([])
+      // ses gücü (ses_lw) mesafeyi haklı çıkarmaz: mesafe basınç içindir
+      expect(kademeKapilari(canli({ 'VRT-17158#4': { ses_lp_dba: null, ses_lw: { emis: 85.7 } } }), birikim).map((x) => x.durum)).toEqual(['ses-yok'])
+      // kolon yazılmıyorsa kapı çalışmaz
+      expect(kademeKapilari(canli({ 'VRT-17158#4': {} }), new Map([['VRT-17158#4', { guc_w: 20 }]]))).toEqual([])
+    })
+    it('monotonluk: hız sırasında azalan güç/debi modeli reddedilir; artan ya da yön adlı model geçer', () => {
+      const m = canli({ 'VRT-1#1': { etiket_tr: '4 V', guc_w: 5 }, 'VRT-1#2': { etiket_tr: '6 V', guc_w: 8 }, 'VRT-1#3': { etiket_tr: '8 V', guc_w: null } })
+      expect(kademeKapilari(m, new Map([['VRT-1#3', { guc_w: 16 }]]))).toEqual([])
+      const sonuc = kademeKapilari(m, new Map([['VRT-1#3', { guc_w: 6 }]]))
+      expect(sonuc).toHaveLength(1)
+      expect(sonuc[0]).toMatchObject({ durum: 'monoton-ihlali' })
+      expect(sonuc[0].ayrinti).toMatch(/guc_w: hız sırasında azalıyor \(8 → 6/)
+      const yon = canli({ 'VRT-2#1': { etiket_tr: 'Emiş yönü', debi_m3h: 300 }, 'VRT-2#2': { etiket_tr: 'Egzoz yönü', debi_m3h: null } })
+      expect(kademeKapilari(yon, new Map([['VRT-2#2', { debi_m3h: 250 }]]))).toEqual([])
+      // yazılmayan kolon kapıya girmez: canlıda zaten azalan debi, pakette yalnız etiket yazılıyorsa bu işin konusu değil
+      const eski = canli({ 'VRT-3#1': { debi_m3h: 300 }, 'VRT-3#2': { debi_m3h: 200 } })
+      expect(kademeKapilari(eski, new Map([['VRT-3#2', { etiket_tr: '6 V' }]]))).toEqual([])
+    })
+  })
+  it('hücre kararı: boş ölçü hücresi yazılır, dolu farklıysa dokunulmaz, aynıysa zaten-yeni; ses_lw nesnesi anahtar sırasından bağımsız', () => {
+    const s = { ...satir('guc_w', 20), hucre: 'guc_w' } as Parameters<typeof hucreKarari>[1]
+    expect(hucreKarari(null, s).durum).toBe('yazilacak')
+    expect(hucreKarari('20.00', s).durum).toBe('zaten-yeni')
+    expect(hucreKarari(25, s).durum).toBe('dolu-farkli')
+    const lw = { ...satir('ses_lw', { emis: 85.7, govde: 56.6 }), hucre: 'ses_lw' } as Parameters<typeof hucreKarari>[1]
+    expect(hucreKarari({ govde: 56.6, emis: 85.7 }, lw).durum).toBe('zaten-yeni')
   })
 })
 
