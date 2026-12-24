@@ -51,6 +51,8 @@ export interface MotorSutunu<T> {
   eylem?: boolean
   /** Hücrenin düz metni (LM-1): arama, süzgeç, sıralama, gruplama ve dışa aktarma bunu kullanır. */
   metin: (kayit: T) => string
+  /** Süzgeç değeri (kod): verilmezse `metin`. Görünen metin kodlardan farklıysa (sözlükten etiket) süzgeç kodla çalışır, adrese ve depoya kod yazılır. */
+  suzgecDeger?: (kayit: T) => string
   /** Sıralama anahtarı (LK-12 `siraAnahtar`): sayı ya da metin; verilmezse düz metin, Türkçe, sayısal doğal sıra. */
   siraAnahtar?: (kayit: T) => number | string | null
 }

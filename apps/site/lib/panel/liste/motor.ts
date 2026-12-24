@@ -39,12 +39,12 @@ export function suzgecUygula<T>(
     .map(([id, deger]) => ({ sutun: sutunlar.find((s) => s.id === id), deger }))
     .filter((k): k is { sutun: MotorSutunu<T>; deger: string } => k.sutun !== undefined)
   if (kosullar.length === 0) return [...kayitlar]
-  return kayitlar.filter((k) => kosullar.every((c) => c.sutun.metin(k) === c.deger))
+  return kayitlar.filter((k) => kosullar.every((c) => (c.sutun.suzgecDeger ?? c.sutun.metin)(k) === c.deger))
 }
 
-export function aramaUygula<T>(kayitlar: readonly T[], sutunlar: readonly MotorSutunu<T>[], q: string, eslesir: EslesmeFonksiyonu = varsayilanEslesme): T[] {
+export function aramaUygula<T>(kayitlar: readonly T[], sutunlar: readonly MotorSutunu<T>[], q: string, eslesir: EslesmeFonksiyonu = varsayilanEslesme, metinFn?: (kayit: T) => string): T[] {
   if (q.trim() === '') return [...kayitlar]
-  return kayitlar.filter((k) => eslesir(aramaMetni(k, sutunlar), q))
+  return kayitlar.filter((k) => eslesir(metinFn === undefined ? aramaMetni(k, sutunlar) : metinFn(k), q))
 }
 
 /** Türkçe (EN dilde en-GB) karşılaştırma, sayısal doğal sıra (LK-12, LM-6). */
@@ -105,22 +105,30 @@ export function suzgecSayilari<T>(
   suzgecSutunlari: readonly string[],
   dil: ListeDili,
   eslesir: EslesmeFonksiyonu = varsayilanEslesme,
+  tohumlar: Readonly<Record<string, readonly string[]>> = {},
+  aramaMetniFn?: (kayit: T) => string,
 ): Record<string, SuzgecDegeri[]> {
   const kars = karsilastirici(dil)
   const sonuc: Record<string, SuzgecDegeri[]> = {}
   for (const id of suzgecSutunlari) {
     const sutun = sutunlar.find((s) => s.id === id)
     if (sutun === undefined) continue
-    const kume = aramaUygula(suzgecUygula(kayitlar, sutunlar, durum.suzgec, id), sutunlar, durum.arama, eslesir)
+    const kume = aramaUygula(suzgecUygula(kayitlar, sutunlar, durum.suzgec, id), sutunlar, durum.arama, eslesir, aramaMetniFn)
     const sayac = new Map<string, number>()
+    // Tohum değerler 0 sayılı da görünür ve verilen SIRADA kalır (örn. durum kodları).
+    const tohum = tohumlar[id] ?? []
+    for (const t of tohum) sayac.set(t, 0)
+    const degerOku = sutun.suzgecDeger ?? sutun.metin
     for (const k of kume) {
-      const m = sutun.metin(k)
+      const m = degerOku(k)
       if (m !== '') sayac.set(m, (sayac.get(m) ?? 0) + 1)
     }
     // Seçili değer kümede 0 satırla kalmış olabilir; blokta görünmeye devam eder (tekrar basınca kalksın diye).
     const secili = durum.suzgec[id]
     if (secili !== undefined && secili !== '' && !sayac.has(secili)) sayac.set(secili, 0)
-    sonuc[id] = [...sayac.entries()].sort((a, b) => kars(a[0], b[0])).map(([deger, n]) => ({ deger, n }))
+    const girdiler = [...sayac.entries()]
+    const sirali = [...girdiler.filter(([d]) => tohum.includes(d)).sort((a, b) => tohum.indexOf(a[0]) - tohum.indexOf(b[0])), ...girdiler.filter(([d]) => !tohum.includes(d)).sort((a, b) => kars(a[0], b[0]))]
+    sonuc[id] = sirali.map(([deger, n]) => ({ deger, n }))
   }
   return sonuc
 }
@@ -149,6 +157,8 @@ export interface MotorGirdisi<T> {
   dil: ListeDili
   boyut?: number
   eslesir?: EslesmeFonksiyonu
+  /** Arama metnini ekran belirler (örn. e-posta ve ürün adları sütun olmasa da aranır); verilmezse eylem dışı sütunların metni. */
+  aramaMetni?: (kayit: T) => string
   /** true: sayfalama yok, süzülmüş bütün kayıtlar (gruplu liste, özet tablo; LK-7, LB-11). */
   tumu?: boolean
 }
@@ -169,7 +179,7 @@ export interface MotorSonucu<T> {
 export function motor<T>(g: MotorGirdisi<T>): MotorSonucu<T> {
   const boyut = g.boyut ?? SAYFA_BOYUTU
   const suzulenHam = suzgecUygula(g.kayitlar, g.sutunlar, g.durum.suzgec)
-  const arandi = aramaUygula(suzulenHam, g.sutunlar, g.durum.arama, g.eslesir)
+  const arandi = aramaUygula(suzulenHam, g.sutunlar, g.durum.arama, g.eslesir, g.aramaMetni)
   const suzulen = siralaKayit(arandi, g.sutunlar, g.durum.sira, g.dil)
   const ids = suzulen.map(g.kimlik)
   if (g.tumu === true) return { suzulen, ids, n: suzulen.length, sayfa: 1, sayfaSayisi: 1, boyut, gorunen: suzulen }

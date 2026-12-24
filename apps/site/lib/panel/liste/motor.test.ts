@@ -167,3 +167,18 @@ describe('özet tablo (LK-8, LM-5, LB-8)', () => {
     expect(ozetOlculeri(S.map((k) => ({ ...k, tutar: 'abc xyz uzun' })), SUTUN, 'tr')).toEqual(['sayi'])
   })
 })
+
+describe('süzgeç kodu ve tohum değerler', () => {
+  const kodlu: MotorSutunu<{ d: string; e: string }>[] = [
+    { id: 'durum', ad: 'Durum', metin: (k) => k.e, suzgecDeger: (k) => k.d },
+  ]
+  const veri = [{ d: 'b', e: 'Beta' }, { d: 'b', e: 'Beta' }, { d: 'a', e: 'Alfa' }]
+  it('süzgeç koda göre uygulanır, etiket metinden ayrıdır', () => {
+    expect(suzgecUygula(veri, kodlu, { durum: 'b' })).toHaveLength(2)
+    expect(suzgecUygula(veri, kodlu, { durum: 'Beta' })).toHaveLength(0)
+  })
+  it('tohum kodlar 0 sayılı görünür ve verilen sırada kalır; fazlalar sonra', () => {
+    const s = suzgecSayilari(veri, kodlu, BOS_DURUM, ['durum'], 'tr', undefined, { durum: ['z', 'b', 'c'] })
+    expect(s.durum).toEqual([{ deger: 'z', n: 0 }, { deger: 'b', n: 2 }, { deger: 'c', n: 0 }, { deger: 'a', n: 1 }])
+  })
+})
