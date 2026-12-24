@@ -101,8 +101,9 @@ function ogeler(v: unknown, dil: Dil): SeriKaydiOgesi[] {
  * (EN "Accessories") olan bloktur. Üst anahtar yoksa o blok aksesuar bölümüne alınır ve blok listesinden çıkarılır (iki kez çizilmez);
  * ikisi de varsa üst anahtar kazanır, blok olduğu gibi blok kalır.
  */
-const AKSESUAR_BASLIKLARI = new Set(['aksesuarlar', 'accessories'])
-const aksesuarBasligiMi = (b: Record<string, unknown>): boolean => (['tr', 'en'] as const).some((d) => AKSESUAR_BASLIKLARI.has(metin(b.baslik, d)?.toLocaleLowerCase('en-US') ?? ''))
+// Prototip kuralı (Aile.dc.html:173): başlıkta "aksesuar" ya da "accessor" geçen ilk blok (örn. "Kumanda ve aksesuarlar"); tam başlık eşlemesi değil.
+const AKSESUAR_BASLIGI = /aksesuar|accessor/i
+const aksesuarBasligiMi = (b: Record<string, unknown>): boolean => (['tr', 'en'] as const).some((d) => AKSESUAR_BASLIGI.test(metin(b.baslik, d) ?? ''))
 
 export function seriKaydiOku(ham: unknown, dil: Dil): SeriKaydi | null {
   if (!kayit(ham)) return null

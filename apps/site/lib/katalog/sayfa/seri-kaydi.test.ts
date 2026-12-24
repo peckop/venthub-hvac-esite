@@ -44,6 +44,12 @@ describe('seriKaydiOku', () => {
     expect(en?.bloklar.map((x) => x.baslik)).toEqual(['Noise'])
   })
 
+  it('başlıkta "aksesuar" geçen blok da aksesuar bölümü olur (prototip /aksesuar|accessor/i; Nordik HVLS "Kumanda ve aksesuarlar")', () => {
+    const k = seriKaydiOku({ bloklar: [{ baslik: { tr: 'Kumanda ve aksesuarlar', en: 'Controls and accessories' }, ogeler: [{ b: { tr: 'VORT T', en: 'VORT T' }, t: { tr: 'b', en: 'b1' } }] }] }, 'tr')
+    expect(k?.aksesuar?.ogeler).toHaveLength(1)
+    expect(k?.bloklar).toHaveLength(0)
+  })
+
   it('URN-354: TR başlığı "Yapı" ile başlayan blok yapi bayrağı taşır (prototip /^Yapı/), EN okumada da', () => {
     const ham = {
       bloklar: [

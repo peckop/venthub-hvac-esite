@@ -146,5 +146,22 @@ export function aileIcerigiCoz(ham: unknown): AileIcerik | null {
   return bos ? null : sonuc
 }
 
+/**
+ * Üst ailesi olmayan tek serinin katalog modu (OPS kararı 24 Aralık): `katalog_aile.seri_kaydi.katalogModu`, biçimi `katalog_ust_aile.icerik.katalogModu` ile
+ * BİREBİR aynı ve aynı çözümleyiciden geçer. Bozuk ya da eksik ise `null` (düğme çizilmez).
+ */
+export function seriKaydiKatalogModu(seriKaydi: unknown): AileKatalogModu | null {
+  return kayitMi(seriKaydi) ? katalogModuCoz(seriKaydi['katalogModu']) : null
+}
+
+/**
+ * Aile sayfasında seri anlatımı tek cümledir (prototip Aile.dc.html:151: `search(/[.!?](\s|$)/)`; sınır ve ayrıntı seri sayfasında).
+ * İlk cümle sonu yoksa ya da metnin başındaysa metin olduğu gibi döner.
+ */
+export function ilkCumle(metin: string): string {
+  const n = metin.search(/[.!?](\s|$)/)
+  return n > 0 ? metin.slice(0, n + 1) : metin
+}
+
 /** Dile göre metin. */
 export const aileMetni = (m: AileMetni | null | undefined, dil: Dil): string | null => (m === null || m === undefined ? null : dil === 'tr' ? m.tr : m.en)

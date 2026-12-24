@@ -7,7 +7,7 @@ import { SoundCompare } from '@/components/ds/product/SoundCompare'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { aileFarkSatirlari, aileKiyasSatirlari, aileModelleri, aileSesKartlari, aileVarsayilanEgri, seriKartiKisaMetni, seriMakaleSayilari } from '@/lib/katalog/sayfa/aile-gorunum'
-import { aileMetni } from '@/lib/katalog/sayfa/aile-icerik'
+import { aileMetni, ilkCumle } from '@/lib/katalog/sayfa/aile-icerik'
 import { mesafeYaz } from '@/lib/katalog/sayfa/ses-mesafe'
 import { aileSayfasi, type AileSayfasi } from '@/lib/katalog/sayfa/aile-sayfasi'
 import { AILE_YUKLEYICILERI } from '@/lib/katalog/sayfa/aile-sayfasi-yukleyiciler'
@@ -226,7 +226,8 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                         {veri.seriler.map((x, i) => {
                           const d = detay[i]
                           const o = icerik?.ozet[x.kod]
-                          const metin = aileMetni(o?.metin, dil)
+                          const tam = aileMetni(o?.metin, dil)
+                          const metin = tam === null ? null : ilkCumle(tam)
                           return (
                             <SeriesArticle
                               key={x.kod}
@@ -253,7 +254,6 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
                   {sesKartlari.length === 0 ? null : (
                     <Bolum id="k-ses" etiket={m.ses} baslik={m.sesBaslik}>
                       <SoundCompare kartlar={sesKartlari} />
-                      {icerik?.sesNot == null ? null : <p style={{ margin: 0, fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{aileMetni(icerik.sesNot, dil)}</p>}
                     </Bolum>
                   )}
                   {egri === null ? null : (

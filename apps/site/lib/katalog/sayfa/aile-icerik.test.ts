@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { aileIcerigiCoz, aileMetni } from './aile-icerik'
+import { aileIcerigiCoz, aileMetni, ilkCumle } from './aile-icerik'
+
+describe('ilkCumle (prototip Aile.dc.html:151)', () => {
+  it('ilk cümlede keser; sonu ya da tek cümle varsa olduğu gibi bırakır', () => {
+    expect(ilkCumle('Birinci cümle. İkinci cümle.')).toBe('Birinci cümle.')
+    expect(ilkCumle('Soru mu? Evet.')).toBe('Soru mu?')
+    expect(ilkCumle('Tek cümle')).toBe('Tek cümle')
+    expect(ilkCumle('Tek cümle.')).toBe('Tek cümle.')
+    expect(ilkCumle('Ø100–150 iki, Ø200 üç hızlı; s.58 sayfası. Sonra.')).toBe('Ø100–150 iki, Ø200 üç hızlı; s.58 sayfası.')
+  })
+})
 
 /** Katalog paketinin (KTL-224) bildirdiği biçim: düz yazılmış örnek; bağımsız kaynak = Katalog'un mesajı. */
 const TAM = {
