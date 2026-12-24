@@ -63,7 +63,7 @@ function hesapla(girdi, kaynaklar = {}) {
   // ARC-288: manifestteki departman defterleri (yoksa/bozuksa boş: aday üretilmez, "yok" iddiası da yapılmaz).
   let defterler = []
   try {
-    const d = (kaynaklar.defterler || (() => require(path.join(KOK, 'scripts', 'hijyen', 'defter-tazelik.cjs')).defterIcerikleri(KOK)))()
+    const d = (kaynaklar.defterler || (() => require(path.join(KOK, 'scripts', 'hijyen', 'defter-uret.cjs')).tazelik.defterIcerikleri(KOK)))()
     if (d && d.durum === 'tamam') defterler = d.defterler
   } catch {
     // defter okunamadı: fail-open

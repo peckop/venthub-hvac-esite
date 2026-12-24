@@ -217,7 +217,7 @@ async function defterKaynagi(sorgu, baglar) {
   if (m.durum === 'yok') return atlandi('defter manifesti yok')
   if (m.durum === 'bozuk') return olculemedi(`manifest bozuk: ${m.sebep}`)
   if (m.durum === 'olculemedi') return olculemedi(m.sebep)
-  const { aranacakSatirlar } = require('../hijyen/defter-tazelik.cjs')
+  const { aranacakSatirlar } = require('../hijyen/defter-uret.cjs').tazelik
   const bulgular = []
   for (const d of m.defterler) {
     let en = null
@@ -632,7 +632,7 @@ function gercekBaglar({ repo = REPO, ortam = process.env } = {}) {
       }
     },
     // ARC-288: departman defterleri (manifest docs/defter/manifest.json); yerel, ağ yok.
-    defterler: async () => require('../hijyen/defter-tazelik.cjs').defterIcerikleri(repo),
+    defterler: async () => require('../hijyen/defter-uret.cjs').tazelik.defterIcerikleri(repo),
     linearAnahtar: ortam.LINEAR_API_KEY || '',
     linearGetir: async (terim, ms) => {
       const cevap = await fetch('https://api.linear.app/graphql', {
