@@ -585,9 +585,12 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   // Doğrudan git olmayan sorguda (ad kategoriyle baştan değil içeriden eşleşir: "fan" → "Banyo Fanları", "Plug Fanlar") yalnız modelin
   // KENDİ adı sorguyu içeriyorsa sayılırdı; çoğu modelin adında sorgu geçmediği için canlıda "fan" 24 model veriyordu (prototip 217).
   // En çok `TUR_MODEL_TAVANI` kategori: puan, sonra kısa ad, sonra alfabe (`sirala`).
+  // URN-371 (prototip katalog.js:182): eş anlam satırının `dal:` hedefleri (genis, ihtiyac ve esit/eski/yazim'in sonraki hedefleri) türler listesinin BAŞINA girer
+  // (`p: -1`); tür kendi adıyla da eşleşiyorsa puanı -1'e iner. Türün modelleri listeye bu yolla girer (Arama.dc.html:68), ayrı kart çizilmez.
+  const esTurKodlari = new Set(esAnlamEslesmeleri(sorgu, dil).flatMap((r) => r.hedef.flatMap((h) => (h.startsWith('dal:') ? [h.slice(4)] : []))))
   const turler = sirala(
     veri.kategoriler.flatMap((kategori) => {
-      const puan = puanla(kategori.ad, sorgu)
+      const puan = esTurKodlari.has(kategori.kod) ? -1 : puanla(kategori.ad, sorgu)
       if (puan === null || !veri.seriler.some((s) => kategori.kimlikler.has(s.aile.kategori_id))) return []
       return [{ oge: kategori, puan }]
     }),
@@ -862,6 +865,7 @@ export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: A
       })
       .sort((a, b) => a.puan - b.puan || a.oge.ad.length - b.oge.ad.length || a.oge.ad.localeCompare(b.oge.ad, girdi.dil))
       .map((x) => x.oge)
+  const esOnde = (liste: readonly Kategori[], kodlar: ReadonlySet<string>): Kategori[] => [...liste.filter((k) => kodlar.has(k.kod)), ...sirali(liste.filter((k) => !kodlar.has(k.kod)))]
   const modelSayisi = (k: Kategori): number => veri.modeller.filter((m) => k.kimlikler.has(m.kategoriId)).length
   const kategoriSatiri = (k: Kategori) => {
     const satir: OneriEslesmeleri['gruplar'][number] = { ad: k.ad, modelSayisi: modelSayisi(k) }
@@ -869,7 +873,15 @@ export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: A
     if (k.href !== undefined) satir.href = k.href
     return satir
   }
-  const markalar = sirali(veri.markalar.map((m) => ({ ad: m.ad.trim(), m })))
+  // URN-371 (prototip katalog.js:180-186, :264-272): eş anlam hedefleri öneri listesinde grup ve tür listesinin BAŞINA (`p: -1`), marka adı eşleşmelerinin ARDINA girer.
+  // Doğrudan git olacak satır (esit/eski/yazim'in ilk dal hedefi) varsa prototip öteki grupları çizmez; burada da eş anlam hedefi eklenmez.
+  const esSatirlari = esAnlamEslesmeleri(sorgu, girdi.dil)
+  const esDogrudan = esSatirlari.some((r) => ['esit', 'eski', 'yazim'].includes(r.tur) && (r.hedef[0] ?? '').startsWith('dal:'))
+  const esHedef = (tip: string): Set<string> => new Set(esDogrudan ? [] : esSatirlari.flatMap((r) => r.hedef.flatMap((h) => (h.startsWith(`${tip}:`) ? [h.slice(tip.length + 1)] : []))))
+  const esMarka = esHedef('marka')
+  const eslesenMarkalar = sirali(veri.markalar.map((m) => ({ ad: m.ad.trim(), m })))
+  const markaAdaylari = [...eslesenMarkalar, ...veri.markalar.filter((m) => esMarka.has(m.slug) && !eslesenMarkalar.some((e) => e.m === m)).map((m) => ({ ad: m.ad.trim(), m }))]
+  const markalar = markaAdaylari
     .slice(0, ONERI_MARKA_AZAMI)
     .map(({ ad, m }) => {
       const satir: OneriMarkaSatiri = { ad }
@@ -905,7 +917,7 @@ export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: A
   return {
     sss: sss.slice(0, ONERI_SSS_AZAMI),
     markalar,
-    gruplar: sirali(kategoriler.filter((k) => k.kok)).slice(0, ONERI_GRUP_AZAMI).map(kategoriSatiri),
-    turler: sirali(kategoriler.filter((k) => !k.kok)).slice(0, ONERI_TUR_AZAMI).map(kategoriSatiri),
+    gruplar: esOnde(kategoriler.filter((k) => k.kok), esHedef('kok')).slice(0, ONERI_GRUP_AZAMI).map(kategoriSatiri),
+    turler: esOnde(kategoriler.filter((k) => !k.kok), esHedef('dal')).slice(0, ONERI_TUR_AZAMI).map(kategoriSatiri),
   }
 }

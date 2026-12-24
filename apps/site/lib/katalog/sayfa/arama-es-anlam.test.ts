@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
-import { aramaYap, esAnlamEslesmeleri, type AramaYukleyicileri } from './arama'
+import { aramaOneriEslesmeleri, aramaYap, esAnlamEslesmeleri, type AramaYukleyicileri } from './arama'
 import esAnlam from './arama-es-anlam.json'
 
 /**
@@ -76,6 +76,25 @@ describe('eş anlamlı sözlük (URN-371)', () => {
     const sonuc = await aramaYap({ q: 'lnieo', sayfa: 1, dil: 'tr' }, y)
     expect(sonuc.dogrudan).toBeNull()
     expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Lineo Quiet', 'Lineo Classic'])
+  })
+
+  it('genis satırın dal hedefleri türün modellerini listeye alır (Arama.dc.html:68), ayrı kart yok', async () => {
+    const y = yukleyiciler()
+    const genis = SATIRLAR('tr').find((r) => r.tur === 'genis' && r.hedef.some((h) => h.startsWith('dal:')))
+    expect(genis).toBeDefined()
+    const q = genis?.s[0] ?? ''
+    const dal = (genis?.hedef.find((h) => h.startsWith('dal:')) ?? '').slice(4)
+    const sonuc = await aramaYap({ q: q.toLocaleLowerCase('tr-TR').replace(/ı/gu, 'i').replace(/ş/gu, 's').replace(/ğ/gu, 'g').replace(/ç/gu, 'c').replace(/ö/gu, 'o').replace(/ü/gu, 'u'), sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.dogrudan).toBeNull()
+    const kod = dalKodlari.indexOf(dal)
+    expect(sonuc.modeller.map((m) => m.sku)).toContain(`SKU-a${kod}`)
+  })
+
+  it('öneri listesi: yazım satırının marka hedefi (nikotra → Nicotra Gebhardt) marka listesine girer', async () => {
+    const y = yukleyiciler()
+    const markalar = [{ id: 'm-v', ad: 'Vortice', slug: 'vortice' }, { id: 'm-n', ad: 'Nicotra Gebhardt', slug: 'nicotra-gebhardt' }] as KatalogMarka[]
+    const sonuc = await aramaOneriEslesmeleri({ q: 'nikotra', dil: 'tr' }, { ...y, markalar: vi.fn(async () => markalar) })
+    expect(sonuc.markalar.map((m) => m.ad)).toEqual(['Nicotra Gebhardt'])
   })
 
   it('hedef kategorinin yayında serisi yoksa eş anlam Doğrudan git vermez', async () => {
