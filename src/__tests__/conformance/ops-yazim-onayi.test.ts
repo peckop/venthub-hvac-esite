@@ -111,8 +111,8 @@ const ONAY_CAGRISI = /(?<!function\s)\b(?:onayDurumu|yazimOnayi)\(/
 function yazanBetikler(klasor: string): string[] {
   return fs
     .readdirSync(klasor)
-    .filter((f) => f.endsWith('.mjs') && f !== '_ops-onay.mjs')
-    .filter((f) => /-(yaz|motor)\.mjs$/.test(f) || YAZIM_BAYRAGI.test(fs.readFileSync(path.join(klasor, f), 'utf8')))
+    .filter((f: string) => f.endsWith('.mjs') && f !== '_ops-onay.mjs')
+    .filter((f: string) => /-(yaz|motor)\.mjs$/.test(f) || YAZIM_BAYRAGI.test(fs.readFileSync(path.join(klasor, f), 'utf8')))
 }
 
 function onayaDogrudan(metin: string): boolean {
