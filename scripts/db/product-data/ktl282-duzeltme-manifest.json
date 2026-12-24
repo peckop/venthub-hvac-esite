@@ -1,0 +1,147 @@
+{
+ "paket": "ktl282-duzeltme",
+ "kart": "KTL-282",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynak": "Venthub New prototip katalog-2026-10-04.json + UnoPIM tam dökümü (24 Aralık 2026). Yeni site ürün verisinin iki kaynağı UnoPIM ve prototiptir; ikisi aynı değeri taşıyor, canlı katalog_model.teknik farklı dolu. Kaynak PDF OKUNMADI (PDF'ten veri çekilmez).",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/katalog-2026-10-04.json",
+   "sha256": "9a3b3624901dfd5175be25254ca58e87f6a988203678c2ed639b88f4c76c3fbc"
+  },
+  {
+   "yol": "C:/tmp/unopim-tam-dokum-2026-12-23.json",
+   "sha256": "5dec90c72abcd5ca37f01f8e9171bc2a8b6cc1ea2b878eb77f7bd67c28e1fcb5"
+  }
+ ],
+ "not": "ESKİ DEĞER KİLİDİ: yalnız canlı değer `eski` ise `deger` yazılır; canlı eski de yeni de değilse hücre \"beklenmeyen\"dir ve HİÇBİRİ yazılmaz. Boş hücreye yazılmaz (bu paket boş doldurmaz).",
+ "model_teknik": [
+  {
+   "sku": "VRT-17160",
+   "alan": "ip_rating",
+   "eski": "IP45",
+   "deger": "IP44",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip \"IP44\" · UnoPIM \"IP44\" · canlı \"IP45\""
+  },
+  {
+   "sku": "VRT-17161",
+   "alan": "ip_rating",
+   "eski": "IP45",
+   "deger": "IP44",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip \"IP44\" · UnoPIM \"IP44\" · canlı \"IP45\""
+  },
+  {
+   "sku": "VRT-17162",
+   "alan": "ip_rating",
+   "eski": "IP45",
+   "deger": "IP44",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip \"IP44\" · UnoPIM \"IP44\" · canlı \"IP45\""
+  },
+  {
+   "sku": "VRT-17164",
+   "alan": "ip_rating",
+   "eski": "IPX5",
+   "deger": "IP44",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip \"IP44\" · UnoPIM \"IP44\" · canlı \"IPX5\""
+  },
+  {
+   "sku": "VRT-17165",
+   "alan": "ip_rating",
+   "eski": "IPX5",
+   "deger": "IP44",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip \"IP44\" · UnoPIM \"IP44\" · canlı \"IPX5\""
+  },
+  {
+   "sku": "VRT-17166",
+   "alan": "ip_rating",
+   "eski": "IPX5",
+   "deger": "IP44",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip \"IP44\" · UnoPIM \"IP44\" · canlı \"IPX5\""
+  },
+  {
+   "sku": "VRT-17170",
+   "alan": "ip_rating",
+   "eski": "IP45",
+   "deger": "IP44",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip \"IP44\" · UnoPIM \"IP44\" · canlı \"IP45\""
+  },
+  {
+   "sku": "VRT-17171",
+   "alan": "ip_rating",
+   "eski": "IP45",
+   "deger": "IP44",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip \"IP44\" · UnoPIM \"IP44\" · canlı \"IP45\""
+  },
+  {
+   "sku": "VRT-17172",
+   "alan": "ip_rating",
+   "eski": "IP45",
+   "deger": "IP44",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip \"IP44\" · UnoPIM \"IP44\" · canlı \"IP45\""
+  },
+  {
+   "sku": "VRT-17174",
+   "alan": "ip_rating",
+   "eski": "IP45",
+   "deger": "IP44",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip \"IP44\" · UnoPIM \"IP44\" · canlı \"IP45\""
+  },
+  {
+   "sku": "VRT-17175",
+   "alan": "ip_rating",
+   "eski": "IP45",
+   "deger": "IP44",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip \"IP44\" · UnoPIM \"IP44\" · canlı \"IP45\""
+  },
+  {
+   "sku": "VRT-17176",
+   "alan": "ip_rating",
+   "eski": "IP45",
+   "deger": "IP44",
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip \"IP44\" · UnoPIM \"IP44\" · canlı \"IP45\""
+  },
+  {
+   "sku": "VRT-65156",
+   "alan": "voltage_v",
+   "eski": 380,
+   "deger": 400,
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip 400 · UnoPIM \"400.0000\" · canlı \"380\""
+  },
+  {
+   "sku": "VRT-65157",
+   "alan": "voltage_v",
+   "eski": 380,
+   "deger": 400,
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip 400 · UnoPIM \"400.0000\" · canlı \"380\""
+  },
+  {
+   "sku": "VRT-65158",
+   "alan": "voltage_v",
+   "eski": 380,
+   "deger": 400,
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip 400 · UnoPIM \"400.0000\" · canlı \"380\""
+  },
+  {
+   "sku": "VRT-65158",
+   "alan": "weight_kg",
+   "eski": 18,
+   "deger": 18.5,
+   "kaynak": "prototip assets/veri/katalog-2026-10-04.json urun.t ve UnoPIM dökümü (ikisi aynı değeri taşıyor; KTL-281 sınıf a)",
+   "alinti": "prototip 18.5 · UnoPIM \"18.5000\" · canlı \"18\""
+  }
+ ]
+}
