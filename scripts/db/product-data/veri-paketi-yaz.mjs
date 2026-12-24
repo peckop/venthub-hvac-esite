@@ -7,6 +7,7 @@
  * yazımdan önce yedek, yazımdan sonra geri okuma, geri alma yalnız yazılan değer yerindeyse. Tek yazım yolu `katalog_yukle` RPC'si (karar 413),
  * en çok 50 satırlık dilim. UnoPIM'e yazım yok.
  *
+ * KAYNAK DOSYA KAPISI (catalog-ingestion-standard.md §6.9): paketin `kaynak_dosyalar` listesindeki prototip dosyaları her koşuda (kuru koşu dahil) diskten okunur; özet farklıysa durur.
  * ONAY: paketin `onay_no` alanı OPS iş numarasıdır; yazım ve geri alma bayrakları yalnız OPS penceresinde, Recep "yaz" dedikten sonra,
  * `--beklenen-ozet <sha256>` (diskteki paket dosyasının özeti) ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz). Yazılı onay yolunda
  * ayrıca `paketler/onayli-ozetler.json` içinde `onay_no` için kayıtlı özet diskteki dosyayla eşleşmelidir (onaydan sonra veri değişirse yeni onay ister).
@@ -18,6 +19,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { kaynakDosyaKapisi } from './_kaynak-ozeti.mjs'
 import { onayDurumu } from './_ops-onay.mjs'
 import { PAKET_AD, TABLOLAR, hucreAyir, hucreGeriAl, hucreKarari, paketIhlalleri, rpcDenetle } from './veri-paketi-kurallar.mjs'
 
@@ -224,7 +226,9 @@ async function main() {
   if (paket.paket !== a.paket) throw new Error(`paket dosyasındaki ad (${paket.paket}) dosya adıyla (${a.paket}) aynı değil`)
   const ihlal = paketIhlalleri(paket)
   if (ihlal.length) { console.error(`⛔ PAKET İHLALİ (${ihlal.length}) — HİÇ YAZILMADI:\n  ${ihlal.join('\n  ')}`); return 3 }
-  console.log(`PAKET ${yol} · temiz · onay_no ${paket.onay_no}`)
+  // §6.9 kaynak dosya özeti kapısı: kuru koşu dahil HER koşuda diskteki prototip dosyaları okunur; değişmişse durur
+  if (paket.kaynak_dosyalar.length) kaynakDosyaKapisi(paket)
+  console.log(`PAKET ${yol} · temiz · onay_no ${paket.onay_no} · kaynak dosya ${paket.kaynak_dosyalar.length}`)
   return calis(a, paket, yol)
 }
 

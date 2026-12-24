@@ -80,6 +80,12 @@ describe('paketIhlalleri (sabotaj)', () => {
     expect(paketIhlalleri(e).join(' ')).toMatch(/onaylı sayım/)
     const h = kopya(); h.beklenen_hedef = 51
     expect(paketIhlalleri(h).join(' ')).toMatch(/hedef/)
+    const kd = kopya(); delete kd.kaynak_dosyalar
+    expect(paketIhlalleri(kd).join(' ')).toMatch(/kaynak_dosyalar yok/)
+    const kb = kopya(); kb.kaynak_dosyalar = []
+    expect(paketIhlalleri(kb).join(' ')).toMatch(/kaynak_dosyasiz_gerekce/)
+    const ks = kopya(); ks.kaynak_dosyalar[0].sha256 = 'abc'
+    expect(paketIhlalleri(ks).join(' ')).toMatch(/sha256 eksik/)
     const z = kopya(); z.satirlar = []; z.beklenen_sayim = {}; z.beklenen_hedef = 0
     expect(paketIhlalleri(z)).toContain('paket boş')
   })

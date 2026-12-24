@@ -51,6 +51,11 @@ export function paketIhlalleri(p) {
   if (!PAKET_AD.test(p?.paket ?? '')) h.push('paket adı geçersiz')
   if (!/^\d{1,4}$/.test(String(p?.onay_no ?? ''))) h.push('onay_no (OPS iş numarası) yok ya da geçersiz')
   if (p?.kiraci !== ONAYLI_KIRACI) h.push(`kiracı ${p?.kiraci} onaylı kiracı değil`)
+  // §6.9: prototipten okuyan paket kaynak dosya özetini taşır; taşımıyorsa nedenini yazar (örn. yalnız PDF'ten okunan değer)
+  const kd = p?.kaynak_dosyalar
+  if (!Array.isArray(kd)) h.push('kaynak_dosyalar yok (liste zorunlu; prototipten okumuyorsa boş liste + kaynak_dosyasiz_gerekce)')
+  else if (kd.length === 0 && bos(p?.kaynak_dosyasiz_gerekce)) h.push('kaynak_dosyalar boş: kaynak_dosyasiz_gerekce yazılmamış')
+  else for (const [i, k] of kd.entries()) if (typeof k?.yol !== 'string' || !/^[0-9a-f]{64}$/.test(k?.sha256 ?? '')) h.push(`kaynak_dosyalar[${i}]: yol ya da 64 haneli sha256 eksik`)
   const kurallar = p?.alan_kurallari ?? {}
   const gorulen = new Set()
   const sayim = {}

@@ -3,6 +3,32 @@
  "onay_no": "908",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
  "aciklama": "KTL-305: prototipte görünüp canlıda BOŞ olan güç (rated_power_w), akım (absorbed_current_a), besleme (voltage_v, frequency_hz) teknik hücreleri. Kaynak: prototip assets/veri/icerik; JET-A frekansı Industrial Ventilation s.46 başlığı V~50HZ. Pakete girmeyenler: SEA-51253300, NIC-11909, VRT-41154 akımı (kod katalogda iki satırda basılı: E 454 T ve E 504 T; canlı 504 T, prototip 454 T), ses, sıcaklık, faz.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/avens-enkelfan-ec-plug.json",
+   "sha256": "6d2432edcfd890f2f988891d613c15b21ee5e07e0cc2f9b28b9702d2df662093"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/nicotra-gebhardt-adh.json",
+   "sha256": "6acefef703f7f4a0144aebc77431949b69721a7ca42ad0a9a516cb46d27e4196"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/nicotra-gebhardt-rdh.json",
+   "sha256": "6db94c2afa55559f7e11413136c017fafb43c2fefcdc15ef9add1fec6b1c817a"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/storm-serisi.json",
+   "sha256": "df9d5bb0c8dbb8700ec400d694274ccf309277b0511c00eb44d25e5a36cd34fd"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/vortice-vorticel-e.json",
+   "sha256": "43966db9d2e2b52a00d73df5005be901abdf1ffaf46eba6effe66a15b6d694da"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-2026-12-24/assets/veri/icerik/_dizin.json",
+   "sha256": "1968770f96d7076e8feeb26ae11a7c5ea33044dfbf08be119ac9dc19cf514823"
+  }
+ ],
  "alan_kurallari": {
   "katalog_model.teknik.rated_power_w": {
    "tur": "sayi",
