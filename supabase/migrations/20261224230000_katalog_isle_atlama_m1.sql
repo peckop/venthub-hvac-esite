@@ -5,13 +5,16 @@
 --   bugünkü motor kaynak ayrımı yapmaz, panelin elle eklediği satırı ezerdi. Doğrulayıcıda "atla" yapılamaz (çağıranı bilmez, tek hata partiyi 23514 ile düşürür),
 --   bu yüzden atlama katalog_isle'de.
 -- NE DEĞİŞİR (hepsi create or replace, imza aynı; ACL korunur)
---   1) katalog_isle: paket sınıfı (p) ve eski satırın kaynağı 'panel' ise satır ATLANIR: yazılmaz, doğrulanmaz, partiyi bloklamaz. Rapor: ozet.atlandi sayacı,
---      üst düzey 'atlanan' listesi ("elle eklenmiş, atlandı"), satır işlemi 'atlandi'. Karar eski satırın kaynağına göre; gelen değere göre DEĞİL.
+--   1) katalog_isle: paket sınıfı (p) ve eski satırın kaynağı 'panel' ise satır ATLANIR: iş kurallarıyla doğrulanmaz, yazılmaz, partiyi bloklamaz (kolon ve anahtar
+--      denetimleri atlamadan ÖNCE koşar: bilinmeyen kolonlu satır atlanmaz, hata olur). Rapor: ozet.atlandi sayacı, üst düzey 'atlanan' listesi
+--      ("elle eklenmiş, atlandı"), satır işlemi 'atlandi'. Karar eski satırın kaynağına göre; gelen değere göre DEĞİL.
+--      Alt satırlar sahibini izler: katalog_model_gorsel ve katalog_model_kademe'de ebeveyn model kaynak='panel' ise paket satırı da atlanır (yeni ya da var olan).
+--      Paket, var olmayan SKU'yu kaynak='panel' ile ekleyemez (satır hatası; kuru koşu ile yazım ayrışmaz).
 --      Panel sınıfı (y) katalog_model'de yazıcı kümeyi satıra göre alır (madde 2).
 --   2) katalog_tablo_kurali(text, jsonb) YENİ aşırı yükleme: yeni satırda panel p ∪ y, eski kaynak 'panel' ise (p - kaynak) ∪ y, aksi hâlde yalnız y.
 --      Tek parametreli sürüm DEĞİŞMEZ (tetik ve sayım bekçileri onu kullanır).
 --   3) katalog_satir_dogrula: kaynak sahipliği değişmez (panel↔paket sahiplenme reddedilir).
---   4) katalog_dogrulama_tetik: paket etiketleri panel kaynaklı katalog_model satırına yazamaz (atlamayı dolanan doğrudan yazıma karşı savunma).
+--   4) katalog_dogrulama_tetik: paket etiketleri panel kaynaklı katalog_model satırına ve onun görsel/kademe satırlarına yazamaz (atlamayı dolanan doğrudan yazıma karşı savunma).
 -- CANLI ÖLÇÜM (24 Aralık): katalog_model 1306 satır, hepsi kaynak='unopim' (1301 yayında, 5 taslak); kaynak NULL izinli, varsayılansız, CHECK yok → NULL = paket sahipli.
 -- ETKİ: bugünkü paket yüklemeleri (panel satırı yok) davranışta DEĞİŞMEZ; rapor şemasına yalnız yeni anahtarlar eklenir (ozet.atlandi, atlanan).
 -- GERİ ALMA: scripts/db/geri-alma/20261224230000_katalog_isle_atlama_m1.geri-al.sql (eski gövdeler; panel kaynaklı satır varsa önce DURUR).
@@ -44,6 +47,12 @@ begin
   if tg_table_name = 'katalog_model' and v_tag in ('katalog_betigi', 'unopim_paketi')
      and ((to_jsonb(new) ->> 'kaynak') = 'panel' or (tg_op = 'UPDATE' and (to_jsonb(old) ->> 'kaynak') = 'panel')) then
     raise exception 'katalog: panel kaynaklı model satırını paket yazamaz (M1)' using errcode = '42501';
+  end if;
+  -- Alt satırlar da aynı sahibi izler: panel kaynaklı modelin görsel ve kademe satırlarını paket yazamaz (güvenlik okuması Ö2).
+  if tg_table_name in ('katalog_model_gorsel', 'katalog_model_kademe') and v_tag in ('katalog_betigi', 'unopim_paketi')
+     and exists (select 1 from public.katalog_model m
+                  where m.tenant_id = v_t and m.id = nullif(to_jsonb(new) ->> 'model_id', '')::uuid and m.kaynak = 'panel') then
+    raise exception 'katalog: panel kaynaklı modelin alt satırını paket yazamaz (M1)' using errcode = '42501';
   end if;
   -- K19 (ALT-301): `stok_hareket` etiketi YALNIZ katalog_model_stok.stok_adedi içindir. Her tabloda (kural kapsamı dışındakiler dahil) başka tablo ya da
   -- başka kolon 42501. UPDATE: stok_adedi ve updated_at (updated_at BEFORE tetiğiyle kendiliğinden değişir) dışındaki her kolon eskisiyle aynı kalmalı.
@@ -486,9 +495,12 @@ begin
 
         -- M1 (ALT-434): panel kaynaklı satır paketle ezilmez. Karar ESKİ satırın kaynağına göredir, gelen satırın değerine göre DEĞİL:
         -- paket her yüklemede kaynak='unopim' ve slug gönderir; gelen değere bakmak çakışan SKU'da paketin panel satırını sahiplenmesine yol açardı.
-        -- NULL kaynak paket sahipli sayılır (canlıda 1306 satırın hepsi 'unopim'; NULL yok). Atlanan satır doğrulanmaz, yazılmaz, partiyi bloklamaz.
+        -- NULL kaynak paket sahipli sayılır (canlıda 1306 satırın hepsi 'unopim'; NULL yok). Atlanan satır iş kurallarıyla doğrulanmaz, yazılmaz, partiyi bloklamaz.
+        -- Kolon ve anahtar denetimleri (yukarıda) atlamadan ÖNCE koşar: bilinmeyen kolonlu panel SKU'su atlanmaz, satır hatası olur.
         if cardinality(v_h) = 0 and p_tablo = 'katalog_model' then
-          if p_sinif = 'p' and v_eski is not null and (v_eski ->> 'kaynak') = 'panel' then
+          if p_sinif = 'p' and v_eski is null and (v_satir ->> 'kaynak') = 'panel' then
+            v_h := v_h || 'paket kaynak=panel yazamaz: panel kaynaklı satırı yalnız panel ekler'::text;
+          elsif p_sinif = 'p' and v_eski is not null and (v_eski ->> 'kaynak') = 'panel' then
             v_islem := 'atlandi';
           elsif p_sinif = 'y' then
             v_ks := public.katalog_tablo_kurali(p_tablo, v_eski);
@@ -503,6 +515,14 @@ begin
               v_h := v_h || 'panel yeni satırda kaynak=panel yazmalı'::text;
             end if;
           end if;
+        end if;
+
+        -- Alt satırlar sahibini izler (güvenlik okuması Ö2): paket, panel kaynaklı modelin görsel ve kademe satırını yazmaz (yeni ya da var olan; atlanır).
+        if cardinality(v_h) = 0 and p_sinif = 'p' and p_tablo in ('katalog_model_gorsel', 'katalog_model_kademe')
+           and pg_input_is_valid(v_satir ->> 'model_id', 'uuid')
+           and exists (select 1 from public.katalog_model m
+                        where m.tenant_id = p_tenant_id and m.id = (v_satir ->> 'model_id')::uuid and m.kaynak = 'panel') then
+          v_islem := 'atlandi';
         end if;
 
         if cardinality(v_h) = 0 and v_islem is distinct from 'atlandi' then

@@ -1,16 +1,28 @@
 -- ALT-434 geri alma — 20261224230000_katalog_isle_atlama_m1.sql. ELLE, tek işlem.
 -- NE GERİ ALINIR: katalog_isle, katalog_satir_dogrula, katalog_dogrulama_tetik eski (2026-12-24 taban) gövdelerine döner; katalog_tablo_kurali(text, jsonb) düşer.
--- ⚠ÖNKOŞUL: katalog_model'de kaynak='panel' satır varsa bu geri alma DURUR: eski motor panel satırını paket yüklemesinde ezer ve panel yazımı kapanır.
---   Önce o satırları ayrı kararla ele al (arşivle ya da kaynak devri); sonra geri al.
+-- ⚠ÖNKOŞUL: katalog_model'de kaynak='panel' satır varsa bu geri alma DURUR: eski motor panel satırını (ve görsel/kademe alt satırlarını) paket yüklemesinde ezer.
+--   ÇIKIŞ (kaynak devri ve silme KAPALIDIR: yeni doğrulayıcı kaynak değişimini, silme engeli silmeyi reddeder; tetik kapatmak yasak):
+--   (a) panel ürünlerini yayından kaldırmak yeterliyse önce arşivle (panel yazımı: durum='arsiv'); bu geri almayı yine DURDURUR, çünkü eski motor arşivli
+--       panel satırını da paket yüklemesinde ezer. (b) Ezilme riskini bilinçli kabul edeceksen AYNI oturumda
+--         set alt434.geri_onay = 'evet';   -- (oturum ayarı; satır sayısı bildirimde yazılır)
+--       ve ardından bu dosyayı koştur. (c) Paket yüklemesi geri alma süresince durdurulmuş olmalı (kilit aşağıda yazımları serileştirir).
 set lock_timeout = '5s';
 set statement_timeout = '60s';
 
 begin;
 
+-- Denetimle yazım arasında panel satırı eklenemesin: tablo kilidi (ekleme ve güncellemeyi bekletir, okumayı değil).
+lock table public.katalog_model in share row exclusive mode;
+
 do $$
+declare
+  v_adet int;
 begin
-  if exists (select 1 from public.katalog_model where kaynak = 'panel') then
-    raise exception 'ALT-434 geri alma DURDU: katalog_model''de kaynak=panel satır var; eski motor bunları paketle ezer' using errcode = '55000';
+  select count(*) into v_adet from public.katalog_model where kaynak = 'panel';
+  if v_adet > 0 and coalesce(current_setting('alt434.geri_onay', true), '') <> 'evet' then
+    raise exception 'ALT-434 geri alma DURDU: katalog_model''de % satır kaynak=panel; eski motor bunları paketle ezer (çıkış: dosya başındaki yönerge, set alt434.geri_onay = ''evet'')', v_adet using errcode = '55000';
+  elsif v_adet > 0 then
+    raise warning 'ALT-434 geri alma: % panel kaynaklı satır bilinçli onayla (alt434.geri_onay) eski motora bırakılıyor', v_adet;
   end if;
 end $$;
 

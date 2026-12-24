@@ -40,6 +40,7 @@ end $$;
 -- ─── Kurulum (superuser; tetikler kapalı) ────────────────────────────────────
 begin;
 set local session_replication_role = replica;
+delete from public.katalog_model_gorsel where model_id in ('f2000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'f2000000-0000-0000-0000-000000000003');
 delete from public.katalog_model where tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001' and sku like 'M1-%';
 delete from public.katalog_aile where id = 'e2000000-0000-0000-0000-00000000000a';
 delete from public.katalog_kategori where id = 'd2000000-0000-0000-0000-00000000000a';
@@ -117,8 +118,10 @@ select pg_temp.dene('T10 NULL kaynaklı satır: paket günceller (atlanmaz)', 's
 -- R: paket kaynak sahipliğini çeviremez
 select pg_temp.dene('T11 paket unopim satırını kaynak=panel yapamaz (23514)', 'service_role', null, :'servis'::jsonb,
   $$select public.katalog_yukle('aaaaaaaa-0000-0000-0000-000000000001', 'katalog_model', jsonb_build_array(public.zz_m1_satir('M1-U', 'Sahiplen', 'panel')), 'unopim_paketi', false)::text$$, 'ERR:23514');
-select pg_temp.dene('T12 paket yeni satırı kaynak=panel ile ekleyemez (tetik 42501)', 'service_role', null, :'servis'::jsonb,
-  $$select public.katalog_yukle('aaaaaaaa-0000-0000-0000-000000000001', 'katalog_model', jsonb_build_array(public.zz_m1_satir('M1-SAHTE', 'Sahte', 'panel')), 'unopim_paketi', false)::text$$, 'ERR:42501');
+select pg_temp.dene('T12 paket yeni satırı kaynak=panel ile ekleyemez (satır hatası → 23514)', 'service_role', null, :'servis'::jsonb,
+  $$select public.katalog_yukle('aaaaaaaa-0000-0000-0000-000000000001', 'katalog_model', jsonb_build_array(public.zz_m1_satir('M1-SAHTE', 'Sahte', 'panel')), 'unopim_paketi', false)::text$$, 'ERR:23514');
+select pg_temp.dene('T12b tetik savunması: paket etiketiyle doğrudan INSERT kaynak=panel (42501)', 'postgres', null, '{}'::jsonb,
+  $$select public.zz_m1_etiketli('unopim_paketi', $q$insert into public.katalog_model (tenant_id, aile_id, sku, model_kodu, ad_tr, ad_en, slug_tr, slug_en, teknik, durum, kaynak) values ('aaaaaaaa-0000-0000-0000-000000000001', 'e2000000-0000-0000-0000-00000000000a', 'M1-DOGRUDAN', 'MD-D', 'D', 'D', 'm1-dogrudan-tr', 'm1-dogrudan-en', '{}', 'taslak', 'panel')$q$)$$, 'ERR:42501');
 
 -- ═══ PANEL (oturumlu yönetici, panel) ═══════════════════════════════════════
 -- G: yeni satır kaynak=panel ile eklenir
@@ -158,6 +161,25 @@ select pg_temp.dene('T26 paket etiketiyle unopim satırına doğrudan UPDATE ge�
   $$select public.zz_m1_etiketli('unopim_paketi', $q$update public.katalog_model set ad_tr = 'doğrudan' where sku = 'M1-U'$q$)$$, '1');
 select pg_temp.dene('T27 panel etiketiyle panel satırına doğrudan UPDATE geçer', 'postgres', null, '{}'::jsonb,
   $$select public.zz_m1_etiketli('panel', $q$update public.katalog_model set ad_tr = 'panel doğrudan' where sku = 'M1-P'$q$)$$, '1');
+
+-- ═══ DÜZELTMELER (güvenlik okuması: K1, Ö2, NULL kaynak) ═══════════════════════
+-- K1: paket var olmayan SKU'yu kaynak=panel ile ekleyemez; kuru koşu ile yazım AYRIŞMAZ (ikisi de satır hatası)
+select pg_temp.dene('T36 K1 kuru koşu: paket yeni SKU kaynak=panel → hata=1 (yazım kapısıyla aynı)', 'service_role', null, :'servis'::jsonb,
+  $$select (public.katalog_yukle('aaaaaaaa-0000-0000-0000-000000000001', 'katalog_model', jsonb_build_array(public.zz_m1_satir('M1-SAHTE2', 'Sahte', 'panel')), 'unopim_paketi', true)) -> 'ozet' ->> 'hata'$$, '1');
+-- NULL kaynaklı satırda panel yazımı bugünkü kümeyle birebir (yalnız y)
+select pg_temp.dene('T37 panel NULL kaynaklı satırda ad değiştiremez (23514)', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
+  $$select public.katalog_yukle('aaaaaaaa-0000-0000-0000-000000000001', 'katalog_model', jsonb_build_array(jsonb_build_object('sku', 'M1-N', 'ad_tr', 'İzinsiz')), 'panel', false)::text$$, 'ERR:23514');
+select pg_temp.dene('T38 panel NULL kaynaklı satırda kdv_orani değiştirir: guncelle=1', 'authenticated', 'a1000000-0000-0000-0000-000000000001', :'adminA'::jsonb,
+  $$select (public.katalog_yukle('aaaaaaaa-0000-0000-0000-000000000001', 'katalog_model', jsonb_build_array(jsonb_build_object('sku', 'M1-N', 'kdv_orani', 18)), 'panel', false)) -> 'ozet' ->> 'guncelle'$$, '1');
+-- Ö2: alt satırlar (görsel) sahibini izler
+select pg_temp.dene('T39 Ö2 paket panel modelinin görselini yazamaz: atlandi=1', 'service_role', null, :'servis'::jsonb,
+  $$select (public.katalog_yukle('aaaaaaaa-0000-0000-0000-000000000001', 'katalog_model_gorsel', jsonb_build_array(jsonb_build_object('model_id', 'f2000000-0000-0000-0000-000000000002', 'yol', 'https://medya.venthub.com.tr/m1/p.webp', 'foto_turu', 'model', 'kaynak', 'unopim', 'durum', 'taslak')), 'unopim_paketi', false)) -> 'ozet' ->> 'atlandi'$$, '1');
+select pg_temp.dene('T40 Ö2 panel modelinin görseli DB''ye yazılmadı', 'postgres', null, '{}'::jsonb,
+  $$select count(*)::text from public.katalog_model_gorsel where model_id = 'f2000000-0000-0000-0000-000000000002'$$, '0');
+select pg_temp.dene('T41 Ö2 paket unopim modelinin görselini yazar: ekle=1', 'service_role', null, :'servis'::jsonb,
+  $$select (public.katalog_yukle('aaaaaaaa-0000-0000-0000-000000000001', 'katalog_model_gorsel', jsonb_build_array(jsonb_build_object('model_id', 'f2000000-0000-0000-0000-000000000001', 'yol', 'https://medya.venthub.com.tr/m1/u.webp', 'foto_turu', 'model', 'kaynak', 'unopim', 'durum', 'taslak')), 'unopim_paketi', false)) -> 'ozet' ->> 'ekle'$$, '1');
+select pg_temp.dene('T42 Ö2 tetik: paket etiketiyle panel modelinin görseline doğrudan INSERT (42501)', 'postgres', null, '{}'::jsonb,
+  $$select public.zz_m1_etiketli('unopim_paketi', $q$insert into public.katalog_model_gorsel (tenant_id, model_id, yol, foto_turu) values ('aaaaaaaa-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'https://medya.venthub.com.tr/m1/p2.webp', 'model')$q$)$$, 'ERR:42501');
 
 -- ═══ KURAL İŞLEVİ VE ACL ═════════════════════════════════════════════════════
 select pg_temp.dene('T28 tek parametreli kural DEĞİŞMEDİ: y = teklif_modu, kdv_orani, durum', 'postgres', null, '{}'::jsonb,
