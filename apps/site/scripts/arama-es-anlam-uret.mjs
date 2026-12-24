@@ -17,4 +17,4 @@ const katalog = JSON.parse(readFileSync(join(kok, 'assets', 'veri', 'katalog-202
 const grup = {}
 for (const g of katalog.kok) grup[g.id] = [...g.dal]
 writeFileSync(join(hedef, 'arama-kok-dal.json'), `${JSON.stringify(grup, null, 1)}\n`)
-console.log(`es anlam kopyalandı; ${Object.keys(grup).length} grup yazıldı`)
+process.stdout.write(`es anlam kopyalandı; ${Object.keys(grup).length} grup yazıldı\n`)
