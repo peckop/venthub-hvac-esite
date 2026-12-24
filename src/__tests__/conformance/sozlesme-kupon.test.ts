@@ -68,7 +68,7 @@ async function sahteFetch(girdi: RequestInfo | URL, secenek?: RequestInit): Prom
 
 /**
  * Edge kaynağını geçici dizine yazar; yalnız İKİ içe aktarma belirteci yerel dosyaya çevrilir
- * (esm.sh supabase-js → depodaki paket, `../_shared/rate_limit.ts` → depodaki dosya). Gövde
+ * (esm.sh supabase-js → depodaki paket, `../_shared/rate_limit.ts` ve `../_shared/istemci_ip.ts` → depodaki dosya). Gövde
  * BAYT BAYT aynıdır. Niçin kopya: dinamik içe aktarmada vitest dönüşümü devreye girmiyor, modül
  * Node'a (tip ayıklamalı yerel TS) gidiyor ve https belirtecini çözemiyor — ilk yazışta ölçüldü.
  */
@@ -76,9 +76,11 @@ function nodeKopyasi(ad: string, metin: string): string {
   if (!tmp) tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kupon-sozlesme-'))
   const supabaseJs = pathToFileURL(createRequire(path.join(KOK, 'package.json')).resolve('@supabase/supabase-js')).href
   const rateLimit = pathToFileURL(path.join(KOK, 'supabase/functions/_shared/rate_limit.ts')).href
+  const istemciIp = pathToFileURL(path.join(KOK, 'supabase/functions/_shared/istemci_ip.ts')).href
   const cevrilmis = metin
     .replace(/'https:\/\/esm\.sh\/@supabase\/supabase-js@[\d.]+'/, `'${supabaseJs}'`)
     .replace("'../_shared/rate_limit.ts'", `'${rateLimit}'`)
+    .replace("'../_shared/istemci_ip.ts'", `'${istemciIp}'`)
   if (cevrilmis.includes('esm.sh') || cevrilmis.includes("'../_shared/")) {
     throw new Error('apply-coupon yeni bir uzak/göreli içe aktarma eklemiş: nodeKopyasi güncellenmeli')
   }

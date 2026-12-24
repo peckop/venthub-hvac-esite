@@ -576,6 +576,10 @@ test, allowlist `() => true` yapılsa da yeşil kalır.
 Uygulama: `supabase/functions/_shared/cors.ts` · kapı: `INV-KOKEN-ALLOWLIST-1`
 (bağlanma testi: `src/__tests__/conformance/edge-koken-allowlist.test.ts`) · kayıt: REC-296.
 
+### 3.14 İstemci IP'si tek kaynaktan — `x-real-ip` ve `x-forwarded-for` ilk öğesi yasak
+
+Hız sınırı anahtarı ya da kayıtlı IP olarak kullanılan istemci adresi YALNIZ `_shared/istemci_ip.ts`'ten (`istemciIp(req.headers)`) alınır; uçlarda `x-real-ip` okumak ve `x-forwarded-for` ilk öğesini (`split(',')[0]`) almak yasaktır, çünkü ikisi de istemcinin yazabildiği değerlerdir. Sıra `cf-connecting-ip`, sonra `x-forwarded-for` son öğe; kenar başlığı canlıda ÖLÇÜLMEDİ (yardımcının başlık yorumu). Hız sınırı sayacının RPC yanıtı boş ya da bozuksa `checkRateLimit` `rate_limit_rpc_empty` fırlatır (uydurma `allowed: true` yok); fail-open ya da fail-closed kararı çağıranın `catch` dalındadır ve görünür olmalıdır. Kilit: `_shared/__tests__/istemci_ip*.test.ts`, `rate_limit.test.ts` (STS-59, STS-60).
+
 ## 4. Doğrulama — kaynağa bakarak değil, **ÇAĞIRARAK**
 
 **KURAL.** Bir fonksiyonun güvenli olduğu, kodunu okuyarak değil **prod'a istek atarak** kanıtlanır.

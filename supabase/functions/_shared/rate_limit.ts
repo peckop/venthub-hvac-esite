@@ -27,8 +27,11 @@ export async function checkRateLimit(key: string, fetchBase: string, serviceRole
     body: JSON.stringify(body)
   })
   if (!resp.ok) throw new Error(`rate_limit_rpc_failed:${resp.status}`)
-  const data = await resp.json().catch(()=> []) as Array<{ allowed: boolean; remaining: number; reset_at: string }>
-  const row = Array.isArray(data) && data[0] ? data[0] : { allowed: true, remaining: limit-1, reset_at: new Date(Date.now()+windowSec*1000).toISOString() }
+  const data = await resp.json().catch(()=> null) as unknown
+  const row = (Array.isArray(data) ? data[0] : undefined) as { allowed?: unknown; remaining?: number; reset_at?: string } | null | undefined
+  // STS-60: boş ya da bozuk yanıtta `allowed: true` UYDURULMAZ (eskiden sayaç ölçülemediği hâlde istek geçerdi).
+  // Satır yoksa ya da `allowed` boolean değilse fırlatır; çağıranın catch dalı fail-open/closed kararını verir.
+  if (!row || typeof row !== 'object' || typeof row.allowed !== 'boolean') throw new Error('rate_limit_rpc_empty')
   const result: RateLimitResult = { allowed: !!row.allowed, remaining: Number(row.remaining||0), resetAt: String(row.reset_at) }
   return { result, limit, windowSec }
 }

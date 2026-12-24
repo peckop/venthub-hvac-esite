@@ -1,5 +1,6 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4'
+import { istemciIp } from '../_shared/istemci_ip.ts'
 
 function buildCors(req: Request) {
   const origin = req.headers.get('origin') || ''
@@ -73,8 +74,7 @@ Deno.serve(async (req: Request) => {
 
     // Basic per-IP + route rate _limit
     try {
-      const forwarded = req.headers.get('x-forwarded-for') || ''
-      const ip = req.headers.get('x-real-ip') || req.headers.get('cf-connecting-ip') || (forwarded.split(',')[0]?.trim() || '') || 'unknown'
+      const ip = istemciIp(req.headers)
       const key = `coupon:${ip}`
       const { checkRateLimit, rateLimitHeaders } = await import('../_shared/rate_limit.ts')
       const { result } = await checkRateLimit(key, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { limit: Number(Deno.env.get('COUPON_RATE_LIMIT_PER_MINUTE') || 60), windowSec: Number(Deno.env.get('COUPON_RATE_LIMIT_WINDOW_SEC') || 60) })
@@ -82,7 +82,10 @@ Deno.serve(async (req: Request) => {
         const rl = rateLimitHeaders(Number(Deno.env.get('COUPON_RATE_LIMIT_PER_MINUTE') || 60), result.remaining, result.resetAt)
         return new Response(JSON.stringify({ error: 'rate_limited' }), { status: 429, headers: { 'Content-Type': 'application/json', ...cors.headers, 'X-Request-Id': requestId, ...rl } })
       }
-    } catch {}
+    } catch (e) {
+      // Davranış AYNI (sayaç ölçülemezse istek geçer, fail-open); değişen tek şey görünürlük: sessiz geçmez.
+      console.error('apply-coupon: rate_limit olculemedi (fail-open)', String(e))
+    }
 
     const body = (await req.json().catch(()=>({}))) as ApplyCouponReq
     const code = String(body?.code || '').trim()

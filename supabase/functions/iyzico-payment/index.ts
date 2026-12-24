@@ -9,6 +9,7 @@
 // Artık kimlik `resolveCaller` içindeki TEK `auth.getUser(<jwt>)` çağrısından gelir; tenant
 // de aynı doğrulanmış kimliğin `user_profiles` satırından türetilir (cetvel §3.9 · plan §4).
 import { getCorsHeaders } from '../_shared/cors.ts'
+import { istemciIp } from '../_shared/istemci_ip.ts'
 import Iyzipay from "npm:iyzipay";
 import {
     type CallerContext,
@@ -96,8 +97,7 @@ Deno.serve(async (req: Request) => {
                 console.error('rate_limit DEVRE DISI: SUPABASE_URL / SERVICE_ROLE_KEY eksik — odeme ucu sinirsiz calisiyor')
             }
             if (supabaseUrl && serviceRoleKey) {
-                const forwarded = req.headers.get('x-forwarded-for') || ''
-                const ip = req.headers.get('x-real-ip') || req.headers.get('cf-connecting-ip') || (forwarded.split(',')[0]?.trim() || '') || 'unknown'
+                const ip = istemciIp(req.headers)
                 const key = `iyzico:${ip}`
                 const { checkRateLimit, rateLimitHeaders } = await import('../_shared/rate_limit.ts')
                 const { result } = await checkRateLimit(key, supabaseUrl, serviceRoleKey, { limit: Number(Deno.env.get('PAYMENT_RATE_LIMIT_PER_MINUTE') || 30), windowSec: Number(Deno.env.get('PAYMENT_RATE_LIMIT_WINDOW_SEC') || 60) })
@@ -482,8 +482,9 @@ Deno.serve(async (req: Request) => {
         const clientOrigin = pickRedirectOrigin(allowlist, req.headers.get('origin')) ?? '';
 
         // Resolve client IP from headers
-        const forwarded = req.headers.get('x-forwarded-for') || '';
-        const realIp = req.headers.get('x-real-ip') || req.headers.get('cf-connecting-ip') || (forwarded.split(',')[0]?.trim() || '');
+        // Başlık yoksa eski davranış gibi boş dize ('bilinmeyen' İyzico'ya IP olarak gitmez).
+        const istemciIpDegeri = istemciIp(req.headers);
+        const realIp = istemciIpDegeri === 'bilinmeyen' ? '' : istemciIpDegeri;
 
         if (debugEnabled) console.warn('Order ID:', orderId);
 

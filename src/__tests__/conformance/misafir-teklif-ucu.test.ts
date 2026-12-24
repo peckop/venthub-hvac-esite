@@ -177,11 +177,17 @@ describe('misafir teklif ucu — kimliksiz yazan uç çivilenir', () => {
       'Sayaç düştüğünde reddeden dal YOK — hız limiti fail-OPEN olur',
     ).toBe(true)
 
-    // ⭐IP KAYNAĞI: `x-forwarded-for`un İLK öğesi İSTEMCİ TARAFINDAN YAZILABİLİR.
-    // Kenar sunucusunun yazdığı başlıklar önce gelmeli.
+    // ⭐IP KAYNAĞI (STS-59): `x-forwarded-for`un İLK öğesi ve `x-real-ip` İSTEMCİ TARAFINDAN YAZILABİLİR.
+    // Uç IP'yi ortak yardımcıdan alır; yardımcı `cf-connecting-ip` önce, `x-forwarded-for` SON öğe,
+    // `x-real-ip` okunmaz (ayrıntılı kilit: `_shared/__tests__/istemci_ip*.test.ts`).
     expect(
-      /cf-connecting-ip/.test(kaynak) && /x-real-ip/.test(kaynak),
-      'IP kaynağı yalnız `x-forwarded-for` — ilk öğe saldırgan kontrolündedir, limit yok hükmünde olur',
+      /istemciIp\(\s*req\.headers\s*\)/.test(kaynak) && !/x-real-ip/i.test(kaynak),
+      'IP kaynağı ortak yardımcıdan (`_shared/istemci_ip.ts`) gelmiyor ya da `x-real-ip` okunuyor',
+    ).toBe(true)
+    const yardimci = readFileSync(join(KOK, 'supabase', 'functions', '_shared', 'istemci_ip.ts'), 'utf8')
+    expect(
+      yardimci.indexOf("get('cf-connecting-ip')") > -1 && yardimci.indexOf("get('cf-connecting-ip')") < yardimci.indexOf("get('x-forwarded-for')"),
+      'Yardımcıda cf-connecting-ip, x-forwarded-for öncesinde okunmuyor',
     ).toBe(true)
   })
 
