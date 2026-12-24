@@ -21,6 +21,10 @@ export const URUN_ANAHTARLARI = [
   't.grupla', 'liste.ozet-tablo', 'ds.belge-indir',
   // arka ucu olmayan her öğe için tek anahtar
   'pu.henuz-acik-degil',
+  // dışa aktarma kimliği, maliyet sütunu, sol blok başlıkları, yükleniyor
+  'st.c-urun-kod', 'tt.maliyet', 'lt.gorunum-kaydet', 'lk.acilis', 'pu.yukleniyor',
+  // boş katalog başlangıç kartları (prototip UR-15; sözlükte henüz yok: Satış ekler)
+  'bk.urun-baslik', 'bk.alt', 'bk.k-urun-yeni', 'bk.k-urun-yeni-m', 'bk.k-urun-yeni-d', 'bk.k-aktar-stok', 'bk.k-aktar-stok-m', 'bk.k-aktar-stok-d', 'bk.k-fiyatlar', 'bk.k-fiyatlar-m', 'bk.k-fiyatlar-d',
 ] as const
 
 export const URUN_ONEKLERI = [...LISTE_ONEKLERI] as const

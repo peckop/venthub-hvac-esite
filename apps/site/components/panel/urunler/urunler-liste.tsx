@@ -1,23 +1,26 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode,useState } from 'react'
+
 import { Button } from '@/components/ds/button/Button'
 import type { DataTableHucre } from '@/components/ds/data/DataTable'
-import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { Segmented } from '@/components/ds/form/Segmented'
-import { SunucuListe, type ListeBakisi, type ListeEylemi, type ListeSutunu } from '@/components/panel/liste'
+import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
+import { type ListeBakisi, type ListeEylemi, type ListeSutunu,SunucuListe } from '@/components/panel/liste'
 import { fiyatYaz, kdvYaz, stokYaz } from '@/lib/panel/urunler/bicim'
 import { URUN_FOTOSUZ, URUN_SIRA_AD, URUN_SUZGEC_DURUM, URUN_SUZGEC_SERI } from '@/lib/panel/urunler/esleme'
 import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
+
 import type { UrunMetni } from './metin'
 
 /**
  * Panel › Ürünler listesi (TSR-259, D1a okuma; şartname UL-1..UL-92). Ortak panel liste kalıbının SUNUCU kipiyle çizilir
  * (`components/panel/liste`): arama, süzgeç, sıralama ve sayfa adrestedir (`lk-` parametreleri), veri sayfa başına RPC'den gelir.
  * HİÇBİR yazma yolu yoktur: arka ucu olmayan her öğe prototipteki yerinde devre dışı ve "Henüz açık değil" (`pu.henuz-acik-degil`) çizilir.
- * Verisi olmayan alanda uydurma değer yoktur: Tür, Birim, Barkod, Kritik stok ve Teslim süresi sütunları RPC'de olmadığı için soluk
- * "Henüz açık değil" hücresidir; Maliyet sütunu hiç çizilmez (UL-18).
+ * Verisi olmayan alanda uydurma değer yoktur: Tür, Birim, Barkod, Kritik stok, Teslim süresi ve Maliyet sütunları RPC'de olmadığı için
+ * soluk "Henüz açık değil" (Maliyet: "—") hücresidir ve kart görünümünde hiç yazılmaz (`kartGizle`). Küçük resim kutusu (UL-10) görsel
+ * adresi RPC'den gelene dek boş çizilir. "Mağazanın" ve "Üst gizli/Gizli" rozetleri (UL-30, UL-31) veri gelene dek ÇİZİLMEZ.
  */
 
 export type UrunListeDurumu = 'tamam' | 'bos' | 'yetkisiz' | 'olculemedi'
@@ -31,6 +34,8 @@ export interface UrunlerListeProps {
   /** Sayfanın searchParams'ından üretilmiş `lk-` sorgusu. */
   sorgu: string
   seriler: readonly SeriSecenegi[]
+  /** `olculemedi`: seri okuması hata verdi; Seri süzgeç düğmesi kaybolmaz, "Henüz açık değil" seçeneğiyle kalır. */
+  seriDurumu: 'tamam' | 'olculemedi'
   dil: 'tr' | 'en'
   metin: UrunMetni
 }
@@ -40,6 +45,9 @@ const DURUM_ADI: Readonly<Record<UrunSatiri['durum'], string>> = { yayinda: 'pu.
 type Rozet = { ad: string; sinif?: 'nesnel' | 'hukum' | 'soluk' | 'tehlike' }
 
 const adiYaz = (k: UrunSatiri, dil: 'tr' | 'en'): string => (dil === 'en' ? (k.adEn ?? k.adTr) : k.adTr)
+
+/** Boş katalog başlangıç kartları (UL-88, UR-15): prototip `bk.k-<kart>` anahtarları. */
+const BASLANGIC_KARTLARI = ['urun-yeni', 'aktar-stok', 'fiyatlar'] as const
 
 export function UrunlerListe(p: UrunlerListeProps) {
   const router = useRouter()
@@ -67,10 +75,11 @@ export function UrunlerListe(p: UrunlerListeProps) {
       esnek: true,
       siralanir: true,
       metin: (k) => adiYaz(k, dil),
-      hucre: (k) => ({ ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku }),
+      // UL-10: küçük resim kutusu prototipteki yerinde; RPC görsel adresi döndürmez, kutu boş çizilir.
+      hucre: (k) => ({ ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku, gorselKutu: true }),
     },
     { id: 'seri', ad: M('pu.seri'), siralanir: false, metin: (k) => k.aileAdTr ?? '', hucre: (k) => k.aileAdTr },
-    { id: 'tur', ad: M('pu.tur'), siralanir: false, metin: () => '', hucre: () => verisiz },
+    { id: 'tur', ad: M('pu.tur'), siralanir: false, kartGizle: true, metin: () => '', hucre: () => verisiz },
     ...(durumSutunuVar
       ? [
           {
@@ -102,9 +111,9 @@ export function UrunlerListe(p: UrunlerListeProps) {
       metin: (k) => stokYaz(k.stokAdedi, dil) ?? '',
       hucre: (k) => yoksa(stokYaz(k.stokAdedi, dil)),
     },
-    { id: 'birim', ad: M('tu.c-birim'), siralanir: false, varsayilanGizli: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
-    { id: 'barkod', ad: M('lc.barkod'), siralanir: false, varsayilanGizli: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
-    { id: 'kritik', ad: M('st.c-kritik'), hiza: 'sag', siralanir: false, varsayilanGizli: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
+    { id: 'birim', ad: M('tu.c-birim'), siralanir: false, varsayilanGizli: true, kartGizle: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
+    { id: 'barkod', ad: M('lc.barkod'), siralanir: false, varsayilanGizli: true, kartGizle: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
+    { id: 'kritik', ad: M('st.c-kritik'), hiza: 'sag', siralanir: false, varsayilanGizli: true, kartGizle: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
     {
       id: 'kdv',
       ad: M('lc.kdv'),
@@ -115,7 +124,12 @@ export function UrunlerListe(p: UrunlerListeProps) {
       metin: (k) => kdvYaz(k.kdvOrani, dil) ?? '',
       hucre: (k) => yoksa(kdvYaz(k.kdvOrani, dil)),
     },
-    { id: 'teslim', ad: M('lc.teslim-gun'), hiza: 'sag', siralanir: false, varsayilanGizli: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
+    { id: 'teslim', ad: M('lc.teslim-gun'), hiza: 'sag', siralanir: false, varsayilanGizli: true, kartGizle: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
+    // UL-18: prototipte yalnız maliyet yetkisinde çıkan sütun seçeneği; yeni sitede ne maliyet verisi ne yetki kaynağı var (RPC'de yok).
+    // Sütun seçeneği prototipteki yerinde (varsayılan gizli), hücre "—"; hiçbir koşulda değer uydurulmaz.
+    { id: 'maliyet', ad: M('tt.maliyet'), hiza: 'sag', siralanir: false, varsayilanGizli: true, kartGizle: true, oncelik: 9, metin: () => '', hucre: () => ({ tanimsiz: true }) },
+    // Dışa aktarmada satırın kimliği (SKU) olsun diye: varsayılan gizli, tabloda sütun panelinden açılır.
+    { id: 'sku', ad: M('st.c-urun-kod'), siralanir: false, varsayilanGizli: true, oncelik: 9, kartGizle: true, metin: (k) => k.sku, hucre: (k) => k.sku },
   ]
 
   const bakis = (k: UrunSatiri): ListeBakisi => {
@@ -132,7 +146,11 @@ export function UrunlerListe(p: UrunlerListeProps) {
         [M('pk.stok'), stok ?? HAD],
         [M('pu.sitede'), M(DURUM_ADI[k.durum])],
       ],
-      eylemler: [{ ad: `${M('pu.teklife')} · ${HAD}`, disabled: true }],
+      // UL-73: "Teklife" ve "Aç" prototipteki yerinde, ikisi de devre dışı (ürün kartı ve teklif ekleme yok).
+      eylemler: [
+        { ad: `${M('pu.teklife')} · ${HAD}`, disabled: true },
+        { ad: `${M('pn.ac')} · ${HAD}`, disabled: true },
+      ],
     }
   }
 
@@ -142,9 +160,11 @@ export function UrunlerListe(p: UrunlerListeProps) {
     { ad: `${M(k.durum === 'yayinda' ? 'pu.sitede-gizle' : 'pu.sitede-goster')} · ${HAD}`, disabled: true },
   ]
 
-  /** Sol sütunda başlığı olan ama verisi/arka ucu olmayan bloklar (UL-39..41, UL-60). */
-  const yokBlok = (baslik: string): FilterRailBlok => ({ baslik, ogeler: [{ ad: HAD }] })
+  /** Sol sütunda başlığı olan ama verisi/arka ucu olmayan bloklar (UL-39..41, UL-47, UL-60, UL-61): öğe gerçekten devre dışı. */
+  const yokBlok = (baslik: string): FilterRailBlok => ({ baslik, ogeler: [{ ad: HAD, disabled: true }] })
   const ekBloklar: FilterRailBlok[] = [
+    yokBlok(M('lt.gorunum-kaydet')),
+    yokBlok(M('lk.acilis')),
     yokBlok(M('pu.grup')),
     yokBlok(M('pu.tur')),
     yokBlok(M('pu.marka')),
@@ -162,7 +182,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
       { deger: URUN_FOTOSUZ, ad: M('pu.fotosuz') },
       { deger: 'arsiv', ad: M('pu.d-arsiv') },
     ],
-    [URUN_SUZGEC_SERI]: p.seriler.map((s) => ({ deger: s.deger, ad: s.ad })),
+    // Seri okunamadıysa (ya da seri yoksa) düğme kaybolmaz: tek seçenek "Henüz açık değil", seçince süzgeç temizlenir (değer boş).
+    [URUN_SUZGEC_SERI]: p.seriler.length > 0 && p.seriDurumu === 'tamam' ? p.seriler.map((s) => ({ deger: s.deger, ad: s.ad })) : [{ deger: '', ad: HAD }],
   }
 
   const seviye: ReactNode = (
@@ -184,28 +205,27 @@ export function UrunlerListe(p: UrunlerListeProps) {
     </div>
   )
 
-  if (p.durum === 'bos') {
-    const kartlar: Array<{ id: string; ad: string }> = [
-      { id: 'yeni', ad: M('pu.ekle') },
-      { id: 'ice', ad: M('pu.ice') },
-      { id: 'fiyat', ad: M('pu.c-fiyat-kisa') },
-    ]
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-        {seviye}
-        <section data-baslangic="" aria-label={M('pu.baslik')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-12)' }}>
-          {kartlar.map((k) => (
-            <div key={k.id} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-16)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)' }}>
-              <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-                {k.ad}
-              </Button>
-              <span>{HAD}</span>
-            </div>
-          ))}
-        </section>
+  /** Boş katalog (UL-88): tablo ve sol sütun yerine başlık + üç başlangıç kartı; seviye seçici, arama ve sayfalama yerinde kalır. */
+  const baslangic: ReactNode = (
+    <section data-baslangic="" aria-label={M('bk.urun-baslik')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
+        <h2 style={{ margin: 0 }}>{M('bk.urun-baslik')}</h2>
+        <span>{M('bk.alt')}</span>
       </div>
-    )
-  }
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-12)' }}>
+        {BASLANGIC_KARTLARI.map((kart) => (
+          <div key={kart} data-baslangic-kart={kart} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-16)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)' }}>
+            <b>{M(`bk.k-${kart}`)}</b>
+            <span>{M(`bk.k-${kart}-m`)}</span>
+            <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+              {M(`bk.k-${kart}-d`)}
+            </Button>
+            <span>{HAD}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
@@ -225,6 +245,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
         aramaYerTutucu={M('pu.ara-model')}
         bos={M('pu.bos')}
         bosSuzgec={M('pu.bos')}
+        temizleAd={M('pu.temizle')}
+        tabloYerine={p.durum === 'bos' ? baslangic : undefined}
         suzgecYeri="arac"
         suzgecSecenekleri={suzgecSecenekleri}
         suzgecBasliklari={{ [URUN_SUZGEC_DURUM]: M('pu.durum'), [URUN_SUZGEC_SERI]: M('pu.seri') }}

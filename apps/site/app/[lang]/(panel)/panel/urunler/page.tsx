@@ -1,6 +1,12 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@db/database.types'
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
 import { Button } from '@/components/ds/button/Button'
+import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
+import type { UrunMetni } from '@/components/panel/urunler/metin'
 import { UrunlerListe, type UrunListeDurumu } from '@/components/panel/urunler/urunler-liste'
+import type { Dil } from '@/lib/dil'
 import { dilMi } from '@/lib/dil'
 import { adresiOku } from '@/lib/panel/liste/adres'
 import { URUN_BOYUT, urunSorgusu } from '@/lib/panel/urunler/esleme'
@@ -27,12 +33,8 @@ export default async function UrunlerSayfasi({ params, searchParams }: { params:
   if (!dilMi(lang)) notFound()
   const supabase = await supabaseSunucuIstemcisi()
   const sorgu = listeSorgusu(await searchParams)
-  const rpc = urunSorgusu(adresiOku(sorgu))
-  const [kiraci, seriler] = await Promise.all([kiraciKimligiOku(supabase), serileriOku(supabase)])
-  const okuma = await urunleriOku(supabase, kiraci, rpc)
   const metin = urunMetniDilden(lang)
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
-  const durum: UrunListeDurumu = okuma.durum
 
   return (
     <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
@@ -58,17 +60,39 @@ export default async function UrunlerSayfasi({ params, searchParams }: { params:
           </Button>
         </div>
       </header>
-      <UrunlerListe
-        durum={durum}
-        satirlar={okuma.durum === 'tamam' ? okuma.sayfa.satirlar : []}
-        toplam={okuma.durum === 'tamam' ? okuma.sayfa.toplam : 0}
-        sayfa={okuma.durum === 'tamam' ? okuma.sayfa.sayfa : 1}
-        boyut={okuma.durum === 'tamam' ? okuma.sayfa.boyut : URUN_BOYUT}
-        sorgu={sorgu}
-        seriler={seriler.durum === 'tamam' ? seriler.seriler : []}
-        dil={lang}
-        metin={metin}
-      />
+      {/* Yükleniyor (UL-85): yalnız veri bölümü akar; başlık ve eylemler hemen gelir (kural 5: sınır uç bileşeni sarar, sayfa kökünü değil). */}
+      <Suspense fallback={<LoadingSkeleton tur="kart" adet={6} etiket={metin['pu.yukleniyor']} />}>
+        <UrunlerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} />
+      </Suspense>
     </main>
+  )
+}
+
+interface UrunlerVerisiProps {
+  supabase: SupabaseClient<Database>
+  sorgu: string
+  dil: Dil
+  metin: UrunMetni
+}
+
+/** Veriyi okuyan sunucu bileşeni (Suspense içinde). Okuma hataları durum olarak döner, fırlatmaz. */
+async function UrunlerVerisi({ supabase, sorgu, dil, metin }: UrunlerVerisiProps) {
+  const rpc = urunSorgusu(adresiOku(sorgu))
+  const [kiraci, seriler] = await Promise.all([kiraciKimligiOku(supabase), serileriOku(supabase)])
+  const okuma = await urunleriOku(supabase, kiraci, rpc)
+  const durum: UrunListeDurumu = okuma.durum
+  return (
+    <UrunlerListe
+      durum={durum}
+      satirlar={okuma.durum === 'tamam' ? okuma.sayfa.satirlar : []}
+      toplam={okuma.durum === 'tamam' ? okuma.sayfa.toplam : 0}
+      sayfa={okuma.durum === 'tamam' ? okuma.sayfa.sayfa : 1}
+      boyut={okuma.durum === 'tamam' ? okuma.sayfa.boyut : URUN_BOYUT}
+      sorgu={sorgu}
+      seriler={seriler.durum === 'tamam' ? seriler.seriler : []}
+      seriDurumu={seriler.durum}
+      dil={dil}
+      metin={metin}
+    />
   )
 }
