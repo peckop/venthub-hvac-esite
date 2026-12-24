@@ -19,7 +19,8 @@ function satir(ek: Partial<SatisTalepSatiri> = {}): SatisTalepSatiri {
   return {
     ad: 'Ayşe Yılmaz', bildirim_durumu: 'beklemede', created_at: '2026-12-20T10:00:00Z', donus_kanallari: [], durum: 'alindi', ek_not: null,
     eposta: 'ayse@ornek.test', firma: 'Örnek Mekanik', id: '11111111-2222-3333-4444-555555555555', ihtiyac: null, il: null, kaynak: 'site', kullanici_id: null,
-    kvkk_aydinlatma_surumu: 'v1', kvkk_onay_zamani: '2026-12-20T10:00:00Z', montaj: null, muadil: null, proje_adi: null, proje_durumu: null,
+    kvkk_aydinlatma_surumu: 'v1', kvkk_onay_zamani: '2026-12-20T10:00:00Z', montaj: null, muadil: null,
+    pazarlama_izni: false, pazarlama_izni_at: null, pazarlama_izni_dil: null, pazarlama_izni_geri_alindi_at: null, pazarlama_izni_metin_surumu: null, proje_adi: null, proje_durumu: null,
     red_nedeni: null, rol: null, saklama_bitis: '2027-12-20T10:00:00Z', sektorler: [], siklik: null, teknik: null, telefon: null, tenant_id: 't',
     tur: 'teklif', urunler: [], yol: 'a', zaman: null, ...ek,
   }
