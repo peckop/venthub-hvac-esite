@@ -39,7 +39,7 @@ interface RpcYaniti {
 }
 
 function sahteIstemci(yanit: RpcYaniti, opsiyon: { kiraci?: string | null; seriler?: unknown[] } = {}) {
-  const rpc = vi.fn(async (_ad: string, _arguman?: Record<string, unknown>) => ({ data: yanit.data ?? null, error: yanit.error ?? null }))
+  const rpc = vi.fn<(ad: string, arguman?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>>(async () => ({ data: yanit.data ?? null, error: yanit.error ?? null }))
   const kiraci = opsiyon.kiraci === undefined ? KIRACI : opsiyon.kiraci
   const istemci = {
     auth: {
