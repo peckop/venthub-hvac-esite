@@ -22,7 +22,13 @@ export async function katalogKipiHazirMi(katalog: string, dil: Dil): Promise<boo
  * gezer, başka serinin sayfasındaki "LINEO 100" yazısı o serinin modeline gitmeli, bu serinin "en az fazla sözcüklü" modeline değil. Alt seri sayfaları
  * aile sayfasıyla AYNI önbellekli yükleyicilerden gelir. Aile okunamazsa `undefined`: çağıran serinin kendi modellerine düşer.
  */
-export async function katalogSeriHavuzu(dil: Dil, veri: SeriSayfasi): Promise<KatalogKipiModeli[] | undefined> {
+export async function katalogSeriHavuzu(dil: Dil, veri: Pick<SeriSayfasi, 'ustAile' | 'modeller' | 'sutunlar'>): Promise<KatalogKipiModeli[] | undefined> {
+  // Üst ailesi olmayan tek seri (katalog modu `seri_kaydi.katalogModu`'dan gelir, OPS kararı 24 Aralık): havuz serinin kendi modelleridir; ailesi
+  // olmadığı için "ailenin bütün serileri" yoktur ve görüntüleyicinin atlayacağı başka seri sayfası da yoktur.
+  if (veri.ustAile === null) {
+    const kendi = katalogKipiModelleri(veri.modeller, veri.sutunlar)
+    return kendi.length === 0 ? undefined : kendi
+  }
   const adres = veri.ustAile?.href
   const slug = adres?.split('/').filter((p) => p !== '').pop()
   if (adres === undefined || slug === undefined) return undefined
