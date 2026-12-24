@@ -2,7 +2,7 @@
  * INV-KATALOG-URUN-YAZ-1 (ALT-435, panel ortak altyapı M2): katalog_urun_ekle / katalog_urun_guncelle sarmalayıcıları.
  *
  * Bu test YALNIZ metin eşlemesidir (migration, geri alma ve gölge sınama dosyasının birbirine uyduğunu ve güvenlik değişmezlerinin yerinde olduğunu sabitler).
- * Davranış kanıtı PG17 gölge sınamasıdır (scripts/db/alt435-golge-sinama.sql, 60 satır; ileri → geri → ikinci ileri; iki bağlantılı VH409 elle ölçüldü).
+ * Davranış kanıtı PG17 gölge sınamasıdır (scripts/db/alt435-golge-sinama.sql, 62 satır; ileri → geri → ikinci ileri; iki bağlantılı VH409 elle ölçüldü).
  * Plan: docs/plans/admin-panel-ortak-altyapi-2026-12-24.md §2.2-§2.3.
  */
 import { readFileSync } from 'node:fs'

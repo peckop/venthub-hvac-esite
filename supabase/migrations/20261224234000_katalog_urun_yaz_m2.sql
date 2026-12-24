@@ -19,6 +19,8 @@
 --       katalog_satir_dogrula (katalog_ozellik sözlüğü) reddeder (23514). Birleşik sonuç bütün olarak doğrulanır.
 --     · ekstra, hiz_profili, isi_egrisi (dizi) ve hiz_profili_kaynak, isi_egrisi_kaynak (nesne/dizi): BÜTÜN DEĞİŞTİRİLİR (anahtar birleşimi tanımsız); null = kolonu boşalt.
 --       hiz_profili/isi_egrisi dolu olunca kendi _kaynak kolonu da dolu olmalıdır (tablo CHECK'i), istemci ikisini birlikte gönderir.
+--       ⚠VERİ KAYBI RİSKİ (panel sözleşmesi): bu alanlar bütün değiştiği için eksik gövde gönderen istemci eski elemanları SESSİZCE siler (ekstra [a,b] iken [a] gönderilirse sonuç [a]).
+--       SÖZLEŞME: bu alanlar ya HİÇ gönderilmez ya da okunan tam değerle (düzenlenmiş hâliyle bütün) gönderilir; kısmi gönderim yoktur.
 --   Hata sözleşmesi (SQLSTATE): 22004 boş/eksik, 22023 geçersiz alan, 23505 SKU var, VH409 eski sürüm, 42501 yetki ya da kaynak kuralı, 23514 doğrulama
 --   (katalog_yukle'den aynen), P0002 satır yok.
 --
@@ -174,3 +176,8 @@ revoke all on function public.katalog_urun_ekle(uuid, jsonb) from public, anon;
 revoke all on function public.katalog_urun_guncelle(uuid, uuid, jsonb, text) from public, anon;
 grant execute on function public.katalog_urun_ekle(uuid, jsonb) to authenticated, service_role;
 grant execute on function public.katalog_urun_guncelle(uuid, uuid, jsonb, text) to authenticated, service_role;
+
+comment on function public.katalog_urun_guncelle(uuid, uuid, jsonb, text) is
+  'ALT-435 M2: panel ürün güncelleme. Gönderilmeyen alan değişmez; teknik anahtar bazında birleşir (açık null siler); ekstra, hiz_profili, hiz_profili_kaynak, isi_egrisi, isi_egrisi_kaynak BÜTÜN değişir: bu alanlar ya hiç gönderilmez ya da okunan tam değerle gönderilir, eksik gövde eski elemanları sessizce siler. İyimser kilit: p_beklenen_guncelleme = okunan updated_at ham metni (VH409).';
+comment on function public.katalog_urun_ekle(uuid, jsonb) is
+  'ALT-435 M2: panel ürün ekleme. kaynak sabit panel; sku zorunlu, var olan sku 23505; kaynak/tenant_id/id/created_at/updated_at gönderilemez.';
