@@ -314,7 +314,9 @@ export function sonDenetim(once, sonra, hedefHucreler, eklenenAnahtarlar, tasina
     // Kaynak satır taşımadan sonra ya boş ya da kendi yeni eğrisini (yeni_egri_pq) taşır; eski eğrinin kalması hatadır.
     const beklenen = t.yeni_egri_pq ?? null
     const kalan = sonra.get(t.kimden)?.egri_pq
-    if (beklenen === null ? !bos(kalan) : !ayniDeger(kalan, beklenen)) h.push(`${t.kimden}: eğri taşındıktan sonra satırda ${beklenen === null ? 'eğri' : 'beklenen yeni eğriden başka eğri'} kaldı`)
+    if (beklenen === null) {
+      if (!bos(kalan)) h.push(`${t.kimden}: eğri taşındıktan sonra satırda kaldı`)
+    } else if (!ayniDeger(kalan, beklenen)) h.push(`${t.kimden}: eğri taşındıktan sonra satırda beklenen yeni eğriden başka eğri kaldı`)
   }
   for (const k of sonra.keys()) if (!once.has(k) && !eklenenAnahtarlar.has(k)) h.push(`${k}: beklenmeyen yeni satır`)
   for (const k of eklenenAnahtarlar) if (!sonra.has(k)) h.push(`${k}: eklenmesi beklenen satır yok`)
