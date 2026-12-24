@@ -81,6 +81,11 @@ export interface SeriYukleyicileri {
    * yayındadır. Dönmeyen SKU yayında değildir; okuma hatası fırlatılır.
    */
   yayindakiSkular?(skular: readonly string[]): Promise<readonly string[]>
+  /**
+   * `yayindakiSkular` ile aynı süzgeç, adlarıyla (ölçü tablosu sütun başlığı: başka seride duran kardeş model kodla değil adla yazılır, prototip). Bağlıysa o kullanılır;
+   * bağlı değilse kod yazılır.
+   */
+  yayindakiModelAdlari?(skular: readonly string[]): Promise<ReadonlyArray<{ sku: string; ad_tr: string | null; ad_en: string | null }>>
 }
 
 /** Eğri okumasının satırı: kademe alanları (ham `egri_pq` dahil) + hangi modele ait olduğu. */
@@ -212,6 +217,8 @@ export interface SeriSayfasi {
   tur: SeriTuru | null
   /** Ölçü çizimi ve harf tablosu (`katalog_aile.olcu_cizimi`); alan boş ya da bozuksa `null` (bölüm yer tutucu kalır). */
   olcu: OlcuCizimi | null
+  /** Ölçü tablosunda bu serinin dışında duran kardeş modellerin SKU → görünen adı (serinin kendi modelleri `modeller`dedir). */
+  olcuAdlari: Record<string, string>
   /** Ayrıntılar, aksesuar ve SSS (`katalog_aile.seri_kaydi`); alan boş ya da bozuksa `null` (bölümler yer tutucu kalır). */
   kayit: SeriKaydi | null
   /** "Kasalar ve Valf Grupları" gibi bağlı seri bölümleri (SR-101); ilişki yoksa boş. */
@@ -581,8 +588,15 @@ export async function seriSayfasi(
   const olcuHam = olcuCizimiOku(aile.olcu_cizimi, dil)
   const seriSkulari = new Set(sirali.map((m) => m.sku))
   const disSkular = olcuHam === null ? [] : olcuHam.modeller.map((m) => m.kod).filter((kod) => !seriSkulari.has(kod))
-  const baskaSeridekiler = disSkular.length > 0 && y.yayindakiSkular !== undefined ? await y.yayindakiSkular(disSkular) : []
+  const baskaAdli = disSkular.length > 0 && y.yayindakiModelAdlari !== undefined ? await y.yayindakiModelAdlari(disSkular) : []
+  const baskaSeridekiler = baskaAdli.length > 0 ? baskaAdli.map((m) => m.sku) : disSkular.length > 0 && y.yayindakiSkular !== undefined ? await y.yayindakiSkular(disSkular) : []
   const olcu = olcuyuYayindakilereSuz(olcuHam, new Set([...seriSkulari, ...baskaSeridekiler]))
+  // Başka seride duran kardeş modelin sütun başlığı ADDIR (prototip); adı olmayan kodla kalır.
+  const olcuAdlari: Record<string, string> = {}
+  for (const m of baskaAdli) {
+    const mAd = dilAdi(m.ad_tr, m.ad_en, dil)
+    if (mAd !== null) olcuAdlari[m.sku] = adBicim(mAd, dil)
+  }
 
   // Katalog modu verisi: üst ailenin içeriği; üst ailesi olmayan tek seride `seri_kaydi.katalogModu` (aynı biçim, aynı çözümleyici). Üst aile kazanır.
   const katalogModu = ustIcerik?.katalogModu ?? seriKaydiKatalogModu(aile.seri_kaydi)
@@ -609,6 +623,7 @@ export async function seriSayfasi(
     ailedekiler: ustAile === null ? [] : otekiSeriler(ustSeriler, aile.id, sayilar, dil),
     tur,
     olcu,
+    olcuAdlari,
     kayit: buSerininKaydi(seriKaydiOku(aile.seri_kaydi, dil), aile.kod),
     kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
     katalogSayfasiVar: katalogAdi !== null,

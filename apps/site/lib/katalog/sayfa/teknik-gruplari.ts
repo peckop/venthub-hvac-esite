@@ -55,6 +55,13 @@ export function teknikTuru(kategoriKodlari: readonly string[]): string | null {
   return null
 }
 
+function sicaklikDegeri(degerler: ReadonlyMap<string, string>, id: string): string | undefined {
+  const alan = ALANLAR[id]
+  if (alan === undefined) return undefined
+  const v = degerler.get([...alan.db, ...(EK_ANAHTAR[id] ?? [])].find((k) => degerler.has(k)) ?? '')
+  return v === undefined || v === '' ? undefined : v
+}
+
 /**
  * @param degerler `teknikDegerleri` çıktısı (anahtar → biçimli değer).
  * @param tur `teknikTuru` sonucu.
@@ -73,7 +80,16 @@ export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tu
       const aralik = degerler.get(SICAKLIK_ARALIGI_ANAHTARI)
       if (aralik !== undefined && id === 'enDusukCalisma') continue
       const aralikSatiri = aralik !== undefined && id === 'enyuksek_calisma_sicakligi'
-      const v = aralikSatiri ? aralik : id === 'besleme' ? beslemeDegeri(degerler) : degerler.get([...alan.db, ...(EK_ANAHTAR[id] ?? [])].find((k) => degerler.has(k)) ?? '')
+      let v = aralikSatiri ? aralik : id === 'besleme' ? beslemeDegeri(degerler) : degerler.get([...alan.db, ...(EK_ANAHTAR[id] ?? [])].find((k) => degerler.has(k)) ?? '')
+      // URN-365: ortam ve en yüksek çalışma sıcaklığı aynı etikette tek satır; farklıysa nitelik parantezle sonda (prototip kuralı 4), eşitse tek değer.
+      if (aralik === undefined && (id === 'sicaklik' || id === 'enyuksek_calisma_sicakligi') && liste.includes('sicaklik') && liste.includes('enyuksek_calisma_sicakligi')) {
+        const ortam = sicaklikDegeri(degerler, 'sicaklik')
+        const enYuksek = sicaklikDegeri(degerler, 'enyuksek_calisma_sicakligi')
+        if (ortam !== undefined && enYuksek !== undefined) {
+          if (id === 'enyuksek_calisma_sicakligi') continue
+          if (ortam !== enYuksek) v = `${ortam} (${dil === 'tr' ? 'en yüksek' : 'max'} ${enYuksek})`
+        }
+      }
       if (v === undefined || v === '') continue
       const ad = aralikSatiri ? (ALANLAR.sicaklik ?? alan) : alan
       satirlar.push({ ad: dil === 'tr' ? ad.tr : ad.en, v })

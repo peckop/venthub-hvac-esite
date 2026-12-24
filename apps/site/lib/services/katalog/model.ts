@@ -11,6 +11,8 @@ import {
   MODEL_SIRA_KOLONLARI,
   type KatalogModelAdresi,
   MODEL_SKU_KOLONLARI,
+  MODEL_AD_KOLONLARI,
+  type KatalogModelAdi,
   type KatalogModel,
   type KatalogModelGorsel,
   type KatalogModelOzet,
@@ -80,6 +82,15 @@ export async function yayindakiSkular(supabase: SupabaseClient<Database>, skular
   if (skular.length === 0) return []
   const satirlar = await listeOku('katalog_model', supabase.from('katalog_model').select(secim(MODEL_SKU_KOLONLARI)).in('sku', [...skular]).eq('durum', YAYINDA))
   return satirlar.map((s) => s.sku)
+}
+
+/**
+ * Verilen SKU'lardan yayında olanlar, adlarıyla, TEK toplu okuma (seri ölçü tablosunun başka seride duran kardeş modelleri: sütun başlığı ad olur, kod değil).
+ * Dönmeyen SKU yayında değildir. Boş girdi sorgu atmaz. `yayindakiSkular` ile aynı süzgeç, ek olarak yalnız ad kolonları.
+ */
+export async function yayindakiModelAdlari(supabase: SupabaseClient<Database>, skular: readonly string[]): Promise<KatalogModelAdi[]> {
+  if (skular.length === 0) return []
+  return listeOku('katalog_model', supabase.from('katalog_model').select(secim(MODEL_AD_KOLONLARI)).in('sku', [...skular]).eq('durum', YAYINDA).order('sku'))
 }
 
 /** SKU (kanonik, büyük harf) ile model; ürün sayfası alanlarının tamamı. Boş SKU sorgu atmaz. */

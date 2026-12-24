@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { aileModelSiralari, aileModelleri, fotografliModeller, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
+import { aileModelSiralari, aileModelleri, fotografliModeller, modelAdresiylaGetir, modelGetir, modelGorselleri, yayindakiModelAdlari } from './model'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
 
 /** Tablo satırı: fiyat ailesinden `kdv_orani` ve iç kaynak kolonları da vardır; servis bunları sızdırmamalı. */
@@ -310,5 +310,27 @@ describe('fotografliModeller', () => {
     expect(cagrilar[0]?.secim).not.toMatch(/tenant_id|kaynak|created_at|updated_at/)
     expect(cagrilar[0]?.suzgecler).toEqual(expect.arrayContaining([{ tur: 'eq', kolon: 'durum', deger: 'yayinda' }, { tur: 'eq', kolon: 'foto_turu', deger: 'model' }]))
     expect(cagrilar[0]?.siralar).toEqual([{ kolon: 'id', artan: true }])
+  })
+})
+
+describe('yayindakiModelAdlari (seri ölçü tablosu: başka seride duran kardeş modelin adı)', () => {
+  const H1 = model({ id: 'h1', sku: 'VRT-65155', ad_tr: 'Air Door H AD 900 M', ad_en: 'Vortice Air Door H AD 900 M' })
+  const H2 = model({ id: 'h2', sku: 'VRT-65156', ad_tr: 'Air Door H AD 900 T', ad_en: null })
+  const TASLAK_H = model({ id: 'h3', sku: 'VRT-65157', durum: 'taslak' })
+  const DIGER = model({ id: 'x', sku: 'VRT-1' })
+
+  it('yalnız istenen ve yayındaki SKU, yalnız sku ve iki dilin adı döner; taslak düşer; ağır alan sızmaz', async () => {
+    const { istemci } = sahteVeritabani({ tablolar: { katalog_model: [H2, H1, TASLAK_H, DIGER] } })
+    const adlar = await yayindakiModelAdlari(istemci, ['VRT-65155', 'VRT-65156', 'VRT-65157'])
+    expect(adlar).toEqual([
+      { sku: 'VRT-65155', ad_tr: 'Air Door H AD 900 M', ad_en: 'Vortice Air Door H AD 900 M' },
+      { sku: 'VRT-65156', ad_tr: 'Air Door H AD 900 T', ad_en: null },
+    ])
+  })
+
+  it('boş SKU listesi sorgu atmaz', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_model: [H1] } })
+    expect(await yayindakiModelAdlari(istemci, [])).toEqual([])
+    expect(cagrilar).toEqual([])
   })
 })

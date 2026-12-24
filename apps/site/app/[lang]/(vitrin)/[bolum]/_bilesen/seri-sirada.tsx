@@ -70,6 +70,7 @@ export function SeriSirada({ baslik, durum, basaDon, satirBaslik, satirlar, eyle
       : [
           {
             ad: katalog.ad,
+            alt: katalog.alt,
             onClick:
               katalog.tur === 'ac'
                 ? () => kipAc?.()

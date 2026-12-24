@@ -268,6 +268,20 @@ describe('seriSayfasi', () => {
     expect(yok).not.toHaveBeenCalled()
   })
 
+  it('OPS 24 Aralık: başka seride duran kardeş modelin ölçü sütunu kodla değil ADIYLA yazılır (Air Door VRT-65155..65158); ad yoksa kod kalır', async () => {
+    const ham = { harf: ['A'], olcu: { 'VRT-65155': { A: 950 }, 'VRT-65156': { A: 950 } }, cizim: [] }
+    const yayindakiModelAdlari = vi.fn(async () => [
+      { sku: 'VRT-65155', ad_tr: 'Air Door H AD 900 M', ad_en: 'Vortice Air Door H AD 900 M' },
+      { sku: 'VRT-65156', ad_tr: null, ad_en: null },
+    ])
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }), yayindakiModelAdlari }), ETIKET)
+    expect(yayindakiModelAdlari).toHaveBeenCalledTimes(1)
+    expect(v?.olcuAdlari).toEqual({ 'VRT-65155': 'Air Door H AD 900 M' })
+    expect(v?.olcu?.modeller.map((m) => m.kod)).toEqual(['VRT-65155', 'VRT-65156'])
+    const en = await seriSayfasi(AILE.slug_en ?? '', ADRES, 'en', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }), yayindakiModelAdlari }), ETIKET)
+    expect(en?.olcuAdlari['VRT-65155']).toBe('Vortice Air Door H AD 900 M')
+  })
+
   it('olcu_cizimi alanı ayrıştırılır; boş ya da bozuk alan olcu: null verir', async () => {
     const ham = { harf: ['A'], olcu: { 'VRT-17160': { A: 156 } }, cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }] }
     const dolu = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }) }), ETIKET)

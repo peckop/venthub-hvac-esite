@@ -213,8 +213,8 @@ describe('karsilastirVerisi', () => {
     const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
     const satir = (ad: string) => v.satirlar.find((s) => s.ad === ad)?.degerler
     expect(satir('Besleme')).toEqual(['230 V · 50/60 Hz', '230 V · 50 Hz'])
-    expect(satir('En yüksek çalışma sıcaklığı')).toEqual(['120 °C', null])
-    expect(satir('Çalışma sıcaklığı')).toEqual(['40 °C', null])
+    expect(satir('En yüksek çalışma sıcaklığı')).toBeUndefined()
+    expect(satir('Çalışma sıcaklığı')).toEqual(['40 °C (en yüksek 120 °C)', null])
     expect(satir('SEC (ortalama iklim)')).toEqual(['-5,5 kWh/m²·yıl', null])
     expect(satir('Motor ömrü')).toEqual(['30.000 saat', null])
   })

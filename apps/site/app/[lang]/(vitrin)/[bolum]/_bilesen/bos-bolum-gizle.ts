@@ -1,18 +1,11 @@
 /**
- * URN-313: geçiş günü (G) verisi olmayan seri bölümünü canlıda gizleme şalteri. TEK şalter vardır: dizine açma şalteri
- * `VENTHUB_YAYIN=canli` (next.config.ts). İkinci bir bayrak yok; G gününde unutulacak ayrı bir adım doğmaz.
- *
- * Önizlemede (şalter kapalı) davranış bugünküdür: verisi olmayan bölüm "—" + "veri yok" yer tutucusuyla yerinde durur (S3 önizleme kuralı).
- * Canlıda (şalter açık) verisi olmayan bölüm hiç çizilmez: kimlik, başlık ve DOM yok; bölüm şeridinde bağlantısı da çıkmaz.
- *
- * Değer derlemede sabitlenir: next.config.ts `env` bu değişkeni pakete gömer (ISR yeniden üretimi çalışma anında koşar, orada
- * ortam değişkeni verilmemiştir). Okuma yalnız sunucu bileşenlerinde yapılır; `'use client'` dosyaları bu modülü içe almaz.
+ * Verisi olmayan bölüm çizilmez (OPS 24 Aralık: prototip kuralı, önizleme ve canlıda AYNI; 22 Aralık "—" yer tutucu kararı geçersiz). Gövde (`BolumYerTutucu`
+ * `bosGizle`) ve bölüm şeridi (`bosBolumleriSuz`) aynı "verisi yok" kümesinden okunur: gizlenen bölüme giden bağlantı kalmaz. Eskiden URN-313 geçiş günü şalteri
+ * (`VENTHUB_YAYIN=canli`) önizlemede yer tutucuyu bırakıyordu; şalter bu iş için kaldırıldı (dizine açma şalteri `next.config.ts`te başka işler için durur).
+ * Prototip bir bölümün boş hâlini açıkça çiziyorsa o bölüm kümeye GİRMEZ (örn. model sayfasında Aksesuarlar ve Belgeler boş durum metniyle durur).
  */
-export function bosBolumGizleAcik(): boolean {
-  return process.env.VENTHUB_YAYIN === 'canli'
-}
 
-/** Şerit çiplerini aynı kurala göre süzer: şalter açıkken verisi olmayan bölümlerin bağlantısı düşer, kalan sıra korunur. */
-export function bosBolumleriSuz<T extends { id: string }>(bolumler: readonly T[], verisiYok: ReadonlySet<string>, gizle: boolean = bosBolumGizleAcik()): T[] {
+/** Şerit çiplerini aynı kurala göre süzer: `gizle` açıkken verisi olmayan bölümlerin bağlantısı düşer, kalan sıra korunur; kapalıyken liste aynen kalır. */
+export function bosBolumleriSuz<T extends { id: string }>(bolumler: readonly T[], verisiYok: ReadonlySet<string>, gizle: boolean): T[] {
   return gizle ? bolumler.filter((b) => !verisiYok.has(b.id)) : [...bolumler]
 }

@@ -60,8 +60,12 @@ describe('INV-YAYIN-IMAJI-ATLA-1', () => {
     const parcalar = yml.split('        run: node scripts/ci/imaj-gerekli-mi.cjs')
     expect(parcalar.length).toBe(2)
     const sonraki = parcalar[1].split(/\n {6}(?:# [^\n]*\n {6})*- name: /).slice(1)
+    // ALT-425: son adım atlanan koşuyu BAŞARISIZ bitiren kapanış adımıdır (derle kapısına bağlı değil; bekçi: imaj-yeni-kosu-atla.test.ts).
+    const kapanis = sonraki.pop()!
+    expect(kapanis.startsWith('Atlanan koşu başarılı bitmesin')).toBe(true)
     expect(sonraki.length).toBe(5)
-    for (const adim of sonraki) expect(adim).toContain("if: ${{ steps.karar.outputs.derle != 'false'")
+    // ALT-425: derle kapısı AYNEN durur; önüne `atla != 'true'` eklenmiştir (atlanan koşuda `karar` hiç koşmaz, `derle` boş kalır ve `!= 'false'` doğru çıkardı).
+    for (const adim of sonraki) expect(adim).toContain("if: ${{ steps.yeni.outputs.atla != 'true' && steps.karar.outputs.derle != 'false'")
     const itme = yml.slice(yml.indexOf('\n  push:'), yml.indexOf('\n  workflow_dispatch:'))
     expect(itme).not.toMatch(/paths/)
   })

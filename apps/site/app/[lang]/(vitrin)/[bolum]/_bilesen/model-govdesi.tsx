@@ -24,7 +24,7 @@ import { ModelEgri } from './model-egri'
 import { SeriOlcu } from './seri-olcu'
 import { ModelKapagi } from './model-kapak'
 import { BolumSutunu } from './bolum-sutunu'
-import { bosBolumGizleAcik, bosBolumleriSuz } from './bos-bolum-gizle'
+import { bosBolumleriSuz } from './bos-bolum-gizle'
 import { ModelSecimSeridi } from './model-secim-seridi'
 import { ModelSes } from './model-ses'
 import { ModelSirada } from './model-sirada'
@@ -153,9 +153,9 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
     { id: bolumKimligi.belge, ad: s['t.belgeler'] },
     { id: bolumKimligi.sss, ad: s['t.sss'] },
   ]
-  // URN-329: geçiş günü şalteri (tek şalter VENTHUB_YAYIN=canli, URN-313) model sayfasında da verisi olmayan üç bölümü kaldırır. Gövde koşulu ve
-  // bölüm şeridi aynı değerden okur (seri sayfasıyla aynı kalıp): "var mı" burada bir kez hesaplanır; şalter kapalıyken (önizleme) yer tutucu kalır.
-  const bosGizle = bosBolumGizleAcik()
+  // Verisi olmayan bölüm HER kipte çizilmez (OPS 24 Aralık: prototip kuralı; 22 Aralık "—" kararı geçersiz): ne gövdesi ne şerit bağlantısı. Prototip aynı durumda
+  // açık boş hâl çiziyorsa o çizilir (Aksesuarlar ve Belgeler boş durum metniyle, MD-5, MD-50, MD-51). Önizleme şalteri (URN-313) seri sayfasında kalır.
+  const bosGizle = true
   const hakkindaVar = veri.aciklama !== null || veri.sinir !== null
   const olcuVar = veri.olcu !== undefined || veri.olculer.length > 0
   const sssVar = veri.sss.length > 0
