@@ -31,12 +31,16 @@ export async function checkRateLimit(key: string, fetchBase: string, serviceRole
   const row = (Array.isArray(data) ? data[0] : undefined) as { allowed?: unknown; remaining?: number; reset_at?: string } | null | undefined
   // STS-60: boş ya da bozuk yanıtta `allowed: true` UYDURULMAZ (eskiden sayaç ölçülemediği hâlde istek geçerdi).
   // Satır yoksa ya da `allowed` boolean değilse fırlatır; çağıranın catch dalı fail-open/closed kararını verir.
-  // `reset_at` eksik ya da geçersiz tarihse de bozuk sayılır: Retry/RateLimit-Reset başlığı "undefined"dan hesaplanmasın.
-  if (
-    !row || typeof row !== 'object' || typeof row.allowed !== 'boolean' ||
-    typeof row.reset_at !== 'string' || Number.isNaN(new Date(row.reset_at).getTime())
-  ) throw new Error('rate_limit_rpc_empty')
-  const result: RateLimitResult = { allowed: !!row.allowed, remaining: Number(row.remaining||0), resetAt: String(row.reset_at) }
+  if (!row || typeof row !== 'object' || typeof row.allowed !== 'boolean') throw new Error('rate_limit_rpc_empty')
+  const resetGecerli = typeof row.reset_at === 'string' && !Number.isNaN(new Date(row.reset_at).getTime())
+  if (row.allowed === false) {
+    // RET kararı reset_at bozuk olsa da KORUNUR (ret, ölçülmüş bir sonuçtur; fırlatmak onu fail-open çağıranda geçişe çevirirdi).
+    const resetAt = resetGecerli ? String(row.reset_at) : new Date(Date.now() + windowSec * 1000).toISOString()
+    return { result: { allowed: false, remaining: Number(row.remaining || 0), resetAt } as RateLimitResult, limit, windowSec }
+  }
+  // İZİN kararında reset_at eksik ya da geçersiz tarihse yanıt bozuk sayılır: RateLimit-Reset "undefined"dan hesaplanmasın.
+  if (!resetGecerli) throw new Error('rate_limit_rpc_empty')
+  const result: RateLimitResult = { allowed: row.allowed, remaining: Number(row.remaining||0), resetAt: String(row.reset_at) }
   return { result, limit, windowSec }
 }
 

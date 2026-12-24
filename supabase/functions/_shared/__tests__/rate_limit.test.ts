@@ -60,9 +60,28 @@ describe('checkRateLimit', () => {
     ['satır null', [null]],
     ['reset_at yok', [{ allowed: true, remaining: 1 }]],
     ['reset_at geçersiz tarih', [{ allowed: true, remaining: 1, reset_at: 'dun' }]],
-    ['reset_at metin değil', [{ allowed: false, remaining: 0, reset_at: 123 }]],
+    ['reset_at metin değil (allowed true)', [{ allowed: true, remaining: 0, reset_at: 123 }]],
   ])('bozuk satır (allowed boolean değil ya da reset_at geçersiz): %s', async (_ad, gövde) => {
     fetchTaklit(JSON.stringify(gövde))
+    await expect(checkRateLimit('k', 'https://x.test', 'srk')).rejects.toThrow('rate_limit_rpc_empty')
+  })
+
+  it.each([
+    ['reset_at yok', { allowed: false, remaining: 0 }],
+    ['reset_at geçersiz tarih', { allowed: false, remaining: 0, reset_at: 'dun' }],
+    ['reset_at metin değil', { allowed: false, remaining: 0, reset_at: 123 }],
+  ])('allowed:false iken %s: RET korunur (fırlatmaz), resetAt şimdi + windowSec', async (_ad, satir) => {
+    fetchTaklit(JSON.stringify([satir]))
+    const once = Date.now()
+    const { result } = await checkRateLimit('k', 'https://x.test', 'srk', { limit: 5, windowSec: 120 })
+    expect(result.allowed).toBe(false)
+    const reset = new Date(result.resetAt).getTime()
+    expect(reset).toBeGreaterThanOrEqual(once + 120_000)
+    expect(reset).toBeLessThanOrEqual(Date.now() + 120_000)
+  })
+
+  it('allowed:true iken reset_at eksik: fırlatır (izin kararı bozuk yanıttan verilmez)', async () => {
+    fetchTaklit(JSON.stringify([{ allowed: true, remaining: 3 }]))
     await expect(checkRateLimit('k', 'https://x.test', 'srk')).rejects.toThrow('rate_limit_rpc_empty')
   })
 

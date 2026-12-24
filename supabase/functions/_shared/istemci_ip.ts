@@ -28,14 +28,20 @@ function ipAyristir(ham: string): Ayristirilan {
   if (bolge >= 0) ip = ip.slice(0, bolge)
   const portlu = /^(\d{1,3}(?:\.\d{1,3}){3}):\d{1,5}$/.exec(ip)
   if (portlu) ip = portlu[1]
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return ip.split('.').every((p) => Number(p) <= 255) ? { tur: 'v4', adres: ip } : null
+  // IPv4 okteti ONDALIK okunur ve normalleşir (`01.2.3.4`, `001.2.3.4` -> `1.2.3.4`); baştaki sıfır sekizlik DEĞİLDİR (`010` = 10).
+  // Aksi hâlde aynı adresin farklı yazımları farklı sayaç kovası/kayıt değeri üretirdi.
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) {
+    const o = ip.split('.').map(Number)
+    return o.every((x) => x <= 255) ? { tur: 'v4', adres: o.join('.') } : null
+  }
   if (!ip.includes(':') || /[^0-9a-f:.]/.test(ip)) return null
-  const temiz = ip
+  let temiz = ip
   // sondaki noktalı IPv4 kuyruğu iki on altılık gruba çevrilir
   const kuyruk = /^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip)
   if (kuyruk) {
     const o = [kuyruk[2], kuyruk[3], kuyruk[4], kuyruk[5]].map(Number)
     if (o.some((x) => x > 255)) return null
+    temiz = `${kuyruk[1]}${o.join('.')}`
     ip = `${kuyruk[1]}${((o[0] << 8) | o[1]).toString(16)}:${((o[2] << 8) | o[3]).toString(16)}`
   }
   const parcalar = ip.split('::')

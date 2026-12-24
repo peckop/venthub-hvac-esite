@@ -26,7 +26,7 @@
 //    (talep yine kayıtlıdır, bildirim_durumu='hata'). Gönderim kapısı: STS-47/STS-49 (bildirim tekrar deneme).
 //  - Başkası adına kova tüketme: saldırgan bir kişinin e-posta/telefonunu girerek onun kovasını (saatte 5) doldurabilir. Tasarım
 //    bedeli: kimliksiz ucta sayaç anahtarı girdiden türer.
-//  - `_shared/rate_limit.ts` yanıt gövdesi okunamazsa `allowed: true` varsayar (ortak yardımcının fail-open'ı); ayrı kart.
+//  - `_shared/rate_limit.ts` yanıt gövdesi boş/bozuksa artık `rate_limit_rpc_empty` fırlatır (STS-60); bu uçta catch 503 döner (fail-closed).
 //  - Aydınlatma sürümü istemciden gelir ve yalnız biçim doğrulanır; tek sabit + site↔Edge bağ testi STS-48'dedir.
 //  - Saklama süresi dolan kayıtların imhası (pg_cron) bu PR'da yok; STS-48.
 //  - Bildirim yazım sonrası, istek içinde ve eşzamanlı beklenir (Resend 8 sn zaman aşımı); kuyruk/yeniden deneme STS-49.

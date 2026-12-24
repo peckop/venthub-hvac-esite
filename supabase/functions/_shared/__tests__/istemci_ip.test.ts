@@ -59,6 +59,16 @@ describe('istemciIpKova · kova indirgeme', () => {
     expect(k('[2001:db8:1:2::1]:443')).toBe('2001:db8:1:2::/64')
   })
 
+  it('IPv4 baştaki sıfırlar normalleşir (ondalık; sekizlik YOK): aynı adres aynı kova', () => {
+    expect(k('01.2.3.4')).toBe('1.2.3.4')
+    expect(k('001.002.003.004')).toBe('1.2.3.4')
+    expect(k('010.0.0.1')).toBe('10.0.0.1')
+    expect(k('::ffff:001.2.3.4')).toBe('1.2.3.4')
+    expect(k('01.2.3.4:80')).toBe('1.2.3.4')
+    expect(k('256.1.1.1')).toBe('bilinmeyen')
+    expect(k('001.2.3.256')).toBe('bilinmeyen')
+  })
+
   it('geçersiz değerler ORTAK bilinmeyen kovaya düşer (anahtar şişmez)', () => {
     for (const v of ['gecersiz', '1.2.3.999', '::ffff:1.2.3.999', 'a'.repeat(200), '1.2.3', '1:2:3']) expect(k(v), v).toBe('bilinmeyen')
   })
@@ -98,6 +108,15 @@ describe('istemciIpHam · ödeme kaydı adresi', () => {
 
   it('IPv4-eşlenmiş IPv6 IPv4 olarak döner', () => {
     expect(h('::ffff:1.2.3.4')).toBe('1.2.3.4')
+  })
+
+  it('IPv4 baştaki sıfırlar normalleşir, kova ile tutarlı (ham = kova)', () => {
+    expect(h('01.2.3.4')).toBe('1.2.3.4')
+    expect(h('001.2.3.4')).toBe('1.2.3.4')
+    expect(h('010.0.0.1')).toBe('10.0.0.1')
+    expect(h('::ffff:001.2.3.4')).toBe('1.2.3.4')
+    expect(h('01.2.3.4')).toBe(istemciIpKova(b({ 'cf-connecting-ip': '01.2.3.4' })))
+    expect(h('2001:db8::001.2.3.4')).toBe('2001:db8::1.2.3.4')
   })
 
   it('geçersiz ya da başlıksız istekte boş dize', () => {

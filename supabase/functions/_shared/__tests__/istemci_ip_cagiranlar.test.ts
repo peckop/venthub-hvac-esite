@@ -4,8 +4,10 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * STS-59 / STS-60 STATİK KİLİT: istemci IP'si yalnız `_shared/istemci_ip.ts`'ten gelir. Taranan küme SABİT LİSTE DEĞİL: `supabase/functions`
- * altında `checkRateLimit(` çağıran her dosya türetilir (yeni çağıran otomatik kapsama girer). Davranış kilitleri ayrıdır
+ * STS-59 / STS-60 STATİK KİLİT: istemci IP'si yalnız `_shared/istemci_ip.ts`'ten gelir. `x-forwarded-for` / `x-real-ip` / diğer istemci IP
+ * başlığı taraması TÜM `supabase/functions` kaynaklarındadır (yeni dosya otomatik kapsanır). Çağıran kümesi `checkRateLimit(` geçen dosyalardan
+ * TÜRETİLİR; ama anahtarın yardımcıya bağlılığı `BAGLAMALAR` sabit listesindedir: türetilen her çağıran `BAGLAMALAR`da ya da gerekçeli
+ * `MUAF`ta değilse test KIRMIZI verir (yeni uç bilinçli bağlanmak/muaf yazılmak zorundadır). Davranış kilitleri ayrıdır
  * (`istemci_ip.test.ts`, `rate_limit.test.ts`, `quote-request-guest/__tests__/rate_limit.test.ts`, `satis-talep-guest/__tests__/index.test.ts`).
  * Yorumlar sıyrılır (CRLF güvenli, dizgeler korunur): yorumda geçen başlık adı sayılmaz, koddaki sayılır.
  */
@@ -91,6 +93,12 @@ describe('istemci IP başlıkları yalnız ortak yardımcıda okunur', () => {
     expect(ihlal).toEqual([])
   })
 
+  it('diğer istemci IP başlıkları da okunmaz (true-client-ip, x-client-ip, x-cluster-client-ip, `forwarded`), ortak yardımcı dahil', () => {
+    const KALIP = /['"`](?:true-client-ip|x-client-ip|x-cluster-client-ip|forwarded)['"`]/i
+    const ihlal = HEPSI.filter((f) => KALIP.test(yorumsuz(oku(f))))
+    expect(ihlal).toEqual([])
+  })
+
   it('`cf-connecting-ip` okuması yalnız ortak yardımcıda ve belgelenmiş istisnada', () => {
     const okuyanlar = HEPSI.filter((f) => /cf-connecting-ip/i.test(yorumsuz(oku(f))))
     expect(okuyanlar.sort()).toEqual([ORTAK_IP, ...CF_ISTISNALARI].sort())
@@ -128,6 +136,24 @@ describe('sayaç anahtarı gerçekten yardımcıya bağlı', () => {
     ['iyzico-payment/index.ts', 'iyzico'],
     ['quote-request-guest/index.ts', 'quote-guest-ip'],
   ]
+
+  /** Anahtarı IP'den türemeyen çağıranlar (gerekçeli). satis-talep-guest ayrı teste bağlıdır (aşağıda); listede olması kapsamı belirtir. */
+  const MUAF: Record<string, string> = {
+    'quote-notification-webhook/index.ts': 'sayaç anahtarı oturumlu kullanıcı kimliğinden (`quote-notify-user:${quote.user_id}`), IP değil',
+    'satis-talep-guest/index.ts': 'IP kovası anahtar.ts sarmalayıcısından; ayrı test aşağıda (HMAC anahtarlı)',
+  }
+
+  it('türetilen her çağıran BAGLAMALAR ya da gerekçeli MUAF listesinde (yeni çağıran KIRMIZI verir); MUAF bayat değil', () => {
+    const bilinen = new Set([...BAGLAMALAR.map(([d]) => d), ...Object.keys(MUAF)])
+    expect(CAGIRANLAR.filter((c) => !bilinen.has(c))).toEqual([])
+    for (const m of Object.keys(MUAF)) expect(CAGIRANLAR, `MUAF bayat: ${m} artık checkRateLimit çağırmıyor`).toContain(m)
+    for (const [d] of BAGLAMALAR) expect(CAGIRANLAR, `BAGLAMALAR bayat: ${d}`).toContain(d)
+    for (const [, gerekce] of Object.entries(MUAF)) expect(gerekce.length).toBeGreaterThan(10)
+  })
+
+  it('MUAF çağıranlar IP başlığı okumaz (anahtar IP değilse ham IP de sayaca girmez)', () => {
+    for (const m of ['quote-notification-webhook/index.ts']) expect(yorumsuz(oku(m)), m).not.toMatch(/cf-connecting-ip|istemciIp/i)
+  })
 
   for (const [dosya, onek] of BAGLAMALAR) {
     it(`${dosya}: \`${onek}:\${…}\` anahtarı istemciIpKova(req.headers) değerinden türer`, () => {
@@ -169,7 +195,8 @@ describe('rate_limit.ts: boş/bozuk RPC yanıtında allowed uydurulmaz', () => {
     expect(kod).toContain('rate_limit_rpc_empty')
     expect(kod).not.toMatch(/allowed:\s*true/)
     expect(kod).toMatch(/typeof row\.allowed !== 'boolean'/)
-    expect(kod).toMatch(/typeof row\.reset_at !== 'string'/)
+    expect(kod).toMatch(/typeof row\.reset_at === 'string'/)
+    expect(kod).toMatch(/row\.allowed === false/)
   })
 })
 
