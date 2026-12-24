@@ -294,8 +294,8 @@ Kurallar:
 6. **SEO kapisi:** her model sayfasinin OZGUN aciklamasi olmali; varyant ayri sayfa degil
    (`?sku=` + canonical = model sayfasi, INV-CANONICAL-2).
 
-Veri gecisi: `scripts/db/product-data/t138-model-split.mjs` (dry-run varsayilan, envanterli,
-geri alinabilir) + plan `docs/plans/t138-model-katmani-plani-2026-08-21.md`.
+Veri gecisi: `t138-model-split.mjs` (eski site `products`; KTL-306 dalga 1 ile depodan kaldirildi, gecmis: git, yazim kaydi D5 belgesi:
+`docs/audits/ktl306-d5-betik-akibet-2026-12-24.md`) + plan `docs/plans/t138-model-katmani-plani-2026-08-21.md`.
 
 ### 11.5.1 Seri kodu etikettir, anahtar değildir (KTL-113, OPS hükmü 14 Eylül 2026)
 
