@@ -45,6 +45,11 @@ jobs:
     name: İmaj derle
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # ALT-425: koşu kendini iptal edebilsin diye `actions: write` (yalnız bu iş; ama işin BÜTÜN adımları bu jetonu görebilir, bu yüzden üçüncü taraf action'lar tam SHA'ya sabit; fork PR'larında GitHub zaten salt okur verir).
+    permissions:
+      contents: read
+      actions: write
+      packages: write
     # ALT-380 (OPS-846): iki imaj derlemesi (Yeni site imajı + Yayın İmajı) master push'ta ORTAK grupta (canli-db-imaj) ve
     # `queue: max` ile FIFO sıralanır: canlı veritabanını okuyan iki `next build` üst üste binmez (aynı grupta; PR ve elle koşum kendi grubundadır, orada binebilir) (23 Aralık 13:25, 13:35 ve 14:10
     # UTC zaman aşımı kümeleri). `queue: max` olmadan GitHub grupta yalnız 1 bekleyen tutar ve sonradan gelen öteki akışın işi bekleyeni DÜŞÜRÜR
@@ -61,18 +66,28 @@ jobs:
         with:
           persist-credentials: false
 
+      # ALT-425: sırası gelen koşu, AYNI iş akışının daha yeni bir master koşusu hâlâ bekliyorsa (bu commit'i içerir) derlemez ve kendini İPTAL eder
+      # (başarılı sayılmaz: `imaj-gerekli-mi.cjs` kıyas tabanı derlenmemiş commit'e ilerlemesin). En yeni koşu hiçbir zaman atlamaz. Bekçi: INV-IMAJ-YENI-KOSU-1.
+      - name: Daha yeni koşu var mı (atlama)
+        id: yeni
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAJ_IS_AKISI_DOSYASI: yayin-imaji.yml
+        run: node scripts/ci/imaj-yeni-kosu-var-mi.cjs
+
       - name: Derleme gerekli mi
         id: karar
+        if: ${{ steps.yeni.outputs.atla != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/imaj-gerekli-mi.cjs
 
       - name: Docker Buildx
-        if: ${{ steps.karar.outputs.derle != 'false' }}
+        if: ${{ steps.yeni.outputs.atla != 'true' && steps.karar.outputs.derle != 'false' }}
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: GHCR girişi
-        if: ${{ steps.karar.outputs.derle != 'false' && github.event_name != 'pull_request' }}
+        if: ${{ steps.yeni.outputs.atla != 'true' && steps.karar.outputs.derle != 'false' && github.event_name != 'pull_request' }}
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -81,13 +96,13 @@ jobs:
 
       - name: İmaj adı (küçük harf)
         id: ad
-        if: ${{ steps.karar.outputs.derle != 'false' }}
+        if: ${{ steps.yeni.outputs.atla != 'true' && steps.karar.outputs.derle != 'false' }}
         run: |
           echo "imaj=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
           echo "kisa=${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
 
       - name: Derle ve (PR değilse) it
-        if: ${{ steps.karar.outputs.derle != 'false' }}
+        if: ${{ steps.yeni.outputs.atla != 'true' && steps.karar.outputs.derle != 'false' }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -109,7 +124,7 @@ jobs:
       # Yalnız master'a itmede ve elle tetiklemede çalışır (PR'da imaj itilmez, dağıtım olmaz). Sır yalnız bu adıma girer.
       # Coolify API'si panelin https adresindedir (:8000 dışarıya kapalı). Dağıtım hata verirse iş akışı kırmızı olur.
       - name: Coolify'a dağıt
-        if: ${{ steps.karar.outputs.derle != 'false' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+        if: ${{ steps.yeni.outputs.atla != 'true' && steps.karar.outputs.derle != 'false' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
         env:
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           COOLIFY_UYGULAMA_UUID: ${{ vars.COOLIFY_UYGULAMA_UUID }}
@@ -124,3 +139,11 @@ jobs:
             "https://coolify.venthub.com.tr/api/v1/deploy?uuid=${COOLIFY_UYGULAMA_UUID}&force=true")
           echo "Coolify yanıt kodu: ${kod}"
           [ "${kod}" = "200" ]
+
+      # İptal isteği gitti ama koşu henüz durmadıysa iş BAŞARILI bitemez (atlanan koşu başarılı sayılmamalı, bkz. scripts/ci/imaj-yeni-kosu-var-mi.cjs).
+      - name: Atlanan koşu başarılı bitmesin
+        if: ${{ steps.yeni.outputs.atla == 'true' }}
+        run: |
+          sleep 300
+          echo "::error::atlanan koşu iptal edilemedi" >&2
+          exit 1
