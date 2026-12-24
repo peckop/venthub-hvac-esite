@@ -1253,8 +1253,19 @@ if (require.main === module) {
       // ARC-235: PR birleşince kartı kapatmayı tetikleyen adım yoktu. Satır YALNIZ hatırlatır (otomatik Done yok);
       // ayrı try: bu blok patlarsa "gh pr merge BASARISIZ" demesin, merge zaten yapıldı.
       try {
-        const govde = JSON.parse(gh(['pr', 'view', pr, '--repo', depo, '--json', 'body'])).body
-        for (const s of require(path.join(__dirname, '..', 'board', 'kart-kapat.cjs')).kartKapatSatirlari(pr, govde, depo)) yaz(s)
+        // ARC-443: hatırlatma yetmedi (196 kart birleşmiş PR'la açık kaldı); tek kartlı PR'ın kartı burada KAPANIR.
+        // Ayrı süreç + zaman aşımı: Kanban sunucusu takılırsa birleşme çıktısı bozulmaz; patlarsa eski hatırlatma satırına düşer.
+        let otomatik = ''
+        try {
+          otomatik = execFileSync(process.execPath, [path.join(__dirname, '..', 'board', 'kart-kapat-otomatik.cjs'), pr, depo],
+            { encoding: 'utf8', timeout: 150000, cwd: AGAC, windowsHide: true })
+        } catch { otomatik = '' }
+        if (otomatik.trim()) {
+          for (const s of otomatik.trim().split('\n')) yaz(s)
+        } else {
+          const govde = JSON.parse(gh(['pr', 'view', pr, '--repo', depo, '--json', 'body'])).body
+          for (const s of require(path.join(__dirname, '..', 'board', 'kart-kapat.cjs')).kartKapatSatirlari(pr, govde, depo)) yaz(s)
+        }
       } catch (e) {
         yaz('KART KAPAT: OLCEMEDI — ' + String(e.message).split('\n')[0].slice(0, 120) + ' (PR govdesindeki Kanban: satirina elle bak)')
       }

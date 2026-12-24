@@ -1,0 +1,118 @@
+import fs from 'node:fs'
+import { createRequire } from 'node:module'
+import os from 'node:os'
+import path from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+/** INV-KART-KAPAT-OTOMATIK-1 (ARC-443): birleşen PR'ın kartı ritüelce kapanır; şüphede kapanmaz, hata birleşmeyi bozmaz. */
+const MODUL = path.resolve(__dirname, '../../../scripts/board/kart-kapat-otomatik.cjs')
+const { kapat, suruyorMu, mcpIstemci } = createRequire(import.meta.url)(MODUL) as {
+  kapat: (g: { pr: string; govde: string; depo: string; istemci: Istemci; bekleyen?: string }) => Promise<string[]>
+  suruyorMu: (g: string, no: string) => boolean
+  mcpIstemci: (o: { cfg: { command: string; args: string[] }; zamanAsimi?: number }) => Istemci & { kapat: () => void }
+}
+type Istemci = { cagir: (arac: string, girdi: Record<string, unknown>) => Promise<Record<string, unknown>> }
+
+const DEPO = 'peckop/venthub-hvac-esite'
+const KART = { id: 'k1', title: 'ARC-9 · deneme', columnId: 'backlog', status: 'pending', successCriteria: [] as Array<Record<string, unknown>> }
+
+function sahte(kart: Record<string, unknown> | null, verdict = 'passed') {
+  const cagrilar: string[] = []
+  const istemci: Istemci = {
+    async cagir(arac, girdi) {
+      cagrilar.push(`${arac}:${String(girdi.action)}`)
+      if (girdi.action === 'search_tasks') return { tasks: kart ? [{ board: { id: 'p1' }, task: kart }] : [] }
+      if (girdi.action === 'verify_completion') return { verdict }
+      return { ok: true }
+    },
+  }
+  return { istemci, cagrilar }
+}
+const bekleyenDosya = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kk-')), 'b.jsonl')
+
+describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
+  it('tek kartlı PR: add_check → verify_completion → move_task, satır OTOMATİK kapatıldı', async () => {
+    const { istemci, cagrilar } = sahte(KART)
+    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci })
+    expect(cagrilar).toEqual(['kanban_read:search_tasks', 'kanban_manage:add_check', 'kanban_manage:verify_completion', 'kanban_manage:move_task'])
+    expect(s.join('\n')).toContain('ARC-9 OTOMATİK kapatıldı')
+  })
+
+  it('kartta PR dışında açık ölçüt varsa TAŞIMAZ ve ölçüt adını yazar', async () => {
+    const { istemci, cagrilar } = sahte({ ...KART, successCriteria: [{ description: 'canlı ölçüm yapıldı', status: 'pending', notes: '' }] })
+    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci })
+    expect(cagrilar).toEqual(['kanban_read:search_tasks'])
+    expect(s.join('\n')).toContain('canlı ölçüm yapıldı')
+  })
+
+  it('aynı PR için daha önce eklenmiş ölçüt (pending) engel sayılmaz', async () => {
+    const { istemci, cagrilar } = sahte({ ...KART, successCriteria: [{ description: 'PR 10', status: 'pending', notes: `gh api repos/${DEPO}/pulls/10/merge` }] })
+    await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci })
+    expect(cagrilar).toContain('kanban_manage:move_task')
+  })
+
+  it('(sürüyor) yazılıysa Kanban\'a hiç dokunmaz', async () => {
+    const { istemci, cagrilar } = sahte(KART)
+    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9 (sürüyor)', depo: DEPO, istemci })
+    expect(cagrilar).toEqual([])
+    expect(s.join('\n')).toContain('sürüyor')
+    expect(suruyorMu('Kanban: ARC-9 (suruyor)', 'ARC-9')).toBe(true)
+    expect(suruyorMu('Kanban: ARC-9', 'ARC-9')).toBe(false)
+    expect(suruyorMu('Kanban: ARC-8 (sürüyor)', 'ARC-9')).toBe(false)
+  })
+
+  it('birden çok kart / kartsız PR: karar verilmez, eski satır, Kanban\'a dokunulmaz', async () => {
+    const { istemci, cagrilar } = sahte(KART)
+    expect((await kapat({ pr: '10', govde: 'Kanban: ARC-9, ARC-10', depo: DEPO, istemci })).join('\n')).toContain('BIRDEN COK')
+    expect((await kapat({ pr: '10', govde: 'gövde', depo: DEPO, istemci })).join('\n')).toContain('bulunamadi')
+    expect(cagrilar).toEqual([])
+  })
+
+  it('zaten Done kart: dokunmaz', async () => {
+    const { istemci, cagrilar } = sahte({ ...KART, columnId: 'done', status: 'completed' })
+    expect((await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci })).join('\n')).toContain('zaten Done')
+    expect(cagrilar).toEqual(['kanban_read:search_tasks'])
+  })
+
+  it('HATA YOLLARI: kart yok, istemci patlar, verify passed değil → taşımaz, bekleyen listesine yazar, atmaz', async () => {
+    for (const [kart, verdict, istemciHata] of [[null, 'passed', false], [KART, 'failed', false], [KART, 'passed', true]] as const) {
+      const f = bekleyenDosya()
+      const { istemci, cagrilar } = sahte(kart, verdict)
+      const kir: Istemci = istemciHata ? { cagir: async () => { throw new Error('Kanban erişilemedi') } } : istemci
+      const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci: kir, bekleyen: f })
+      expect(s.join('\n')).toContain('OTOMATİK KAPANMADI')
+      expect(cagrilar).not.toContain('kanban_manage:move_task')
+      expect(fs.readFileSync(f, 'utf8')).toContain('"kart":"ARC-9"')
+    }
+  })
+
+  it('vana VENTHUB_KART_KAPAT_OTOMATIK_KAPAT=1: eski hatırlatma satırı, Kanban\'a dokunulmaz', async () => {
+    const { istemci, cagrilar } = sahte(KART)
+    process.env.VENTHUB_KART_KAPAT_OTOMATIK_KAPAT = '1'
+    try {
+      const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci })
+      expect(s.join('\n')).toContain('birlesti. Kartin BITIS maddesi')
+      expect(cagrilar).toEqual([])
+    } finally {
+      delete process.env.VENTHUB_KART_KAPAT_OTOMATIK_KAPAT
+    }
+  })
+
+  it('stdio istemcisi: initialize + tools/call JSON-RPC, sonuç metni JSON olarak çözülür', async () => {
+    const sunucu = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kk-srv-')), 'srv.cjs')
+    fs.writeFileSync(sunucu, `
+      let t = ''
+      process.stdin.on('data', (d) => { t += d; let i; while ((i = t.indexOf('\\n')) >= 0) { const m = JSON.parse(t.slice(0, i)); t = t.slice(i + 1)
+        if (m.id === undefined) continue
+        const sonuc = m.method === 'initialize' ? { protocolVersion: '2024-11-05' } : { content: [{ type: 'text', text: JSON.stringify({ ok: true, echo: m.params.arguments }) }] }
+        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: sonuc }) + '\\n') } })
+    `)
+    const ist = mcpIstemci({ cfg: { command: process.execPath, args: [sunucu] }, zamanAsimi: 10000 })
+    try {
+      expect(await ist.cagir('kanban_read', { action: 'x' })).toEqual({ ok: true, echo: { action: 'x' } })
+    } finally {
+      ist.kapat()
+    }
+  })
+})

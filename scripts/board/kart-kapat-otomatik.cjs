@@ -1,0 +1,145 @@
+'use strict'
+/**
+ * KART KAPAT OTOMATİK (ARC-443, OPS-907): birleşen PR'ın kartını ritüel KENDİSİ kapatır; hatırlatma değil.
+ *
+ * NİÇİN: ARC-235 (hatırlatma satırı) ve ARC-402 (bayatlık uyarısı) var, yine de ~1.290 açık kartın en az 196'sı birleşmiş PR'la
+ * açık kaldı (24 Aralık ölçümü): kapatmayı insan hatırlamasına bırakan yol iki kez yetmedi.
+ *
+ * NE YAPAR (merge-ritueli.cjs --merge başarılı olduktan sonra, yalnız TEK kartlı PR'da):
+ *   1. PR gövdesindeki `Kanban: <no>` kartını Kanban'da bulur (WrongStack kanban MCP, stdio; kapıyı gevşetmez:
+ *      add_check(command=gh api pulls/<N>/merge) → verify_completion → move_task done, aynı kanıt yolu).
+ *   2. Kart zaten Done ise dokunmaz. Kartta PR'dan BAŞKA açık (passed olmayan) kabul ölçütü varsa TAŞIMAZ ve adını yazar.
+ *   3. `Kanban: <no> (sürüyor)` yazılıysa (kartın birden çok PR'ı var) kapatmaz.
+ *   4. Birden çok kartlı PR'da karar vermez (eski satır). Kanban erişilemezse ya da adım düşerse birleşmeyi BOZMAZ:
+ *      satır basar ve bekleyen listesine yazar (hata yutulmaz, görünür).
+ * Vana: VENTHUB_KART_KAPAT_OTOMATIK_KAPAT=1 → yalnız eski hatırlatma satırı.
+ *
+ * İSTEMCİ: `istemci.cagir(arac, girdi)` → ayrıştırılmış JSON. Gerçeği `mcpIstemci()` (stdio JSON-RPC); test sahtesini enjekte eder.
+ */
+
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+const { spawn } = require('node:child_process')
+
+const KOK = path.resolve(__dirname, '..', '..')
+const VANA = 'VENTHUB_KART_KAPAT_OTOMATIK_KAPAT'
+const BEKLEYEN = path.join(os.homedir(), '.claude', 'kart-kapat-bekleyen.jsonl')
+const KANBAN = 'wrongstack-kanban'
+
+/** `Kanban: ARC-1 (sürüyor)` satırında bu kart "sürüyor" işaretli mi? */
+function suruyorMu(govde, no) {
+  const kacis = no.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const bicim = '^[ \\t>*-]*Kanban:[^\\n]*\\b' + kacis + '\\b[\\s`*_]*\\(\\s*s[üu]r[üu]yor\\s*\\)'
+  return new RegExp(bicim, 'im').test(String(govde || ''))
+}
+
+function bekleyeneYaz(kayit, dosya = BEKLEYEN) {
+  try {
+    fs.mkdirSync(path.dirname(dosya), { recursive: true })
+    fs.appendFileSync(dosya, JSON.stringify({ zaman: new Date().toISOString(), ...kayit }) + '\n')
+  } catch {
+    // bekleyen listesi yazılamadıysa satır yine basılır (görünürlük kaybolmaz)
+  }
+}
+
+/**
+ * @param {{ pr: string|number, govde: string, depo: string, istemci: { cagir: Function }, bekleyen?: string }} g
+ * @returns {Promise<string[]>} pencereye basılacak satırlar
+ */
+async function kapat({ pr, govde, depo, istemci, bekleyen }) {
+  const kk = require('./kart-kapat.cjs')
+  const nolar = kk.kanbanNumaralari(govde)
+  if (process.env[VANA] === '1' || nolar.length !== 1) return kk.kartKapatSatirlari(pr, govde, depo)
+  const no = nolar[0]
+  if (suruyorMu(govde, no)) return [`KART KAPAT: ${no} (sürüyor) — PR #${pr} birleşti, kartın başka PR'ı var; kapatılmadı, karta "PR #${pr} birleşti" notu düş.`]
+  const komut = `gh api repos/${depo}/pulls/${pr}/merge`
+  try {
+    const ara = await istemci.cagir('kanban_read', { action: 'search_tasks', query: no, limit: 5 })
+    const kart = (ara.tasks || []).map((t) => ({ pano: t.board && t.board.id, ...t.task })).find((t) => new RegExp(`^\\s*${no}(?![\\p{L}\\d])`, 'iu').test(String(t.title || '')))
+    if (!kart) throw new Error(`${no} Kanban'da bulunamadı`)
+    if (kart.columnId === 'done' || kart.status === 'completed') return [`KART KAPAT: ${no} zaten Done.`]
+    const acik = (kart.successCriteria || []).filter((c) => c.status !== 'passed' && !(c.notes === komut))
+    if (acik.length) {
+      return [`KART KAPAT: ${no} KAPATILMADI — PR #${pr} birleşti ama kartta başka açık ölçüt var: ${acik.map((c) => `"${String(c.description).slice(0, 60)}"`).join('; ')}. Hepsi bitince kapat.`]
+    }
+    const ortak = { boardId: kart.pano, taskId: kart.id }
+    await istemci.cagir('kanban_manage', { action: 'add_check', ...ortak, checkType: 'command', checkDescription: `PR ${pr} master'a birleşti`, checkNotes: komut })
+    const dogrulama = await istemci.cagir('kanban_manage', { action: 'verify_completion', ...ortak })
+    if (dogrulama.verdict !== 'passed') throw new Error(`verify_completion ${dogrulama.verdict || 'sonuçsuz'}`)
+    await istemci.cagir('kanban_manage', { action: 'move_task', ...ortak, targetColumnId: 'done' })
+    return [`KART KAPAT: ${no} OTOMATİK kapatıldı (kanıt: ${komut}).`]
+  } catch (e) {
+    const sebep = String((e && e.message) || e).split('\n')[0].slice(0, 160)
+    bekleyeneYaz({ pr: String(pr), kart: no, sebep }, bekleyen)
+    return [`KART KAPAT: ${no} OTOMATİK KAPANMADI — ${sebep}; bekleyen listesine yazıldı (${BEKLEYEN}); elle: add_check (${komut}) → verify_completion → move_task done.`]
+  }
+}
+
+/** Gerçek istemci: .mcp.json'daki kanban sunucusunu stdio ile açar; tek oturum, en çok 90 sn. */
+function mcpIstemci({ zamanAsimi = 90000, cfg = JSON.parse(fs.readFileSync(path.join(KOK, '.mcp.json'), 'utf8')).mcpServers[KANBAN] } = {}) {
+  const cocuk = spawn(cfg.command, cfg.args, { cwd: KOK, env: { ...process.env, ...(cfg.env || {}) }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true })
+  const bekleyenler = new Map()
+  let tampon = ''
+  let sayac = 0
+  let kapali = null
+  cocuk.on('error', (e) => { kapali = e })
+  cocuk.on('close', () => { kapali = kapali || new Error('Kanban sunucusu kapandı'); for (const [, b] of bekleyenler) b.red(kapali) })
+  cocuk.stdout.on('data', (d) => {
+    tampon += d
+    let i
+    while ((i = tampon.indexOf('\n')) >= 0) {
+      const satir = tampon.slice(0, i).trim()
+      tampon = tampon.slice(i + 1)
+      if (!satir) continue
+      let m
+      try { m = JSON.parse(satir) } catch { continue }
+      const b = bekleyenler.get(m.id)
+      if (!b) continue
+      bekleyenler.delete(m.id)
+      if (m.error) b.red(new Error(String(m.error.message || m.error)))
+      else b.coz(m.result)
+    }
+  })
+  const rpc = (yontem, params) => new Promise((coz, red) => {
+    if (kapali) return red(kapali)
+    const id = ++sayac
+    const zaman = setTimeout(() => { bekleyenler.delete(id); red(new Error(`Kanban ${yontem} zaman aşımı`)) }, zamanAsimi)
+    bekleyenler.set(id, { coz: (v) => { clearTimeout(zaman); coz(v) }, red: (e) => { clearTimeout(zaman); red(e) } })
+    cocuk.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: yontem, params }) + '\n')
+  })
+  let hazir = null
+  const baslat = () => hazir || (hazir = rpc('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'kart-kapat-otomatik', version: '1' } })
+    .then(() => cocuk.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n')))
+  return {
+    async cagir(arac, girdi) {
+      await baslat()
+      const sonuc = await rpc('tools/call', { name: arac, arguments: girdi })
+      const metin = (sonuc.content || []).map((c) => c.text || '').join('')
+      if (sonuc.isError) throw new Error(metin.slice(0, 200) || 'araç hatası')
+      try { return JSON.parse(metin) } catch { throw new Error('Kanban cevabı çözülemedi') }
+    },
+    kapat() { try { cocuk.kill() } catch { /* zaten kapalı */ } },
+  }
+}
+
+module.exports = { kapat, suruyorMu, mcpIstemci, BEKLEYEN, VANA }
+
+// CLI (merge-ritueli.cjs senkron çağırır): node kart-kapat-otomatik.cjs <pr> <sahip/depo>  → satırlar stdout'a.
+if (require.main === module) {
+  ;(async () => {
+    const [pr, depo] = process.argv.slice(2)
+    let istemci = null
+    try {
+      const { execFileSync } = require('node:child_process')
+      const govde = JSON.parse(execFileSync('gh', ['pr', 'view', pr, '--repo', depo, '--json', 'body'], { encoding: 'utf8', timeout: 30000, cwd: os.tmpdir() })).body
+      istemci = process.env[VANA] === '1' ? null : mcpIstemci()
+      for (const s of await kapat({ pr, govde, depo, istemci })) console.log(s)
+    } catch (e) {
+      console.log(`KART KAPAT: OLCEMEDI — ${String((e && e.message) || e).split('\n')[0].slice(0, 120)} (PR govdesindeki Kanban: satirina elle bak)`)
+    } finally {
+      if (istemci) istemci.kapat()
+      process.exit(0)
+    }
+  })()
+}
