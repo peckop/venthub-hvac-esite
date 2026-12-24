@@ -17,11 +17,12 @@ interface Satir { tablo: string; anahtar: string; hucre: string; yeni: unknown; 
 interface Paket { paket: string; onay_no: string; kiraci: string; satirlar: Satir[] }
 interface Yukleme { p_satirlar: Array<Record<string, unknown>>; p_kuru_kosu: boolean }
 
-const durum = vi.hoisted(() => ({ onay: { izin: true, sebep: 'sahte izin', yol: 'anahtar' } as { izin: boolean; sebep: string; yol?: string }, olaylar: [] as string[] }))
+const durum = vi.hoisted(() => ({ onay: { izin: true, sebep: 'sahte izin', yol: 'anahtar' } as { izin: boolean; sebep: string; yol?: string }, olaylar: [] as string[], argumanlar: [] as Array<{ argv: string[]; isNo: string | undefined }> }))
 vi.mock('../_ops-onay.mjs', () => ({
   betikIsNo: () => '908',
-  onayDurumu: (): Onay => {
+  onayDurumu: (argv: string[], _env: unknown, _dosya: unknown, secenek?: { isNo?: string }): Onay => {
     durum.olaylar.push('onay')
+    durum.argumanlar.push({ argv, isNo: secenek?.isNo })
     return durum.onay
   },
 }))
@@ -76,6 +77,7 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     durum.onay = { izin: true, sebep: 'sahte izin', yol: 'anahtar' }
     durum.olaylar.length = 0
+    durum.argumanlar.length = 0
   })
   afterEach(() => {
     vi.unstubAllEnvs()
@@ -140,6 +142,7 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     vi.stubGlobal('fetch', s.ag)
     expect(await calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).toBe(0)
     expect(durum.olaylar[0]).toBe('onay')
+    expect(durum.argumanlar).toEqual([{ argv: ['--apply'], isNo: '908' }])
     const postlar = s.cagrilar.filter((c) => c.yontem === 'POST').map((c) => (JSON.parse(c.govde) as Yukleme).p_kuru_kosu)
     expect(postlar).toContain(true)
     expect(postlar).toContain(false)
@@ -150,8 +153,10 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     expect(yedek).toBeTruthy()
     s.cagrilar.length = 0
     durum.olaylar.length = 0
+    durum.argumanlar.length = 0
     expect(await calis(arg('--rollback', join(gecici, String(yedek)), '--beklenen-ozet', ozet), paket, yol)).toBe(0)
     expect(durum.olaylar[0]).toBe('onay')
+    expect(durum.argumanlar).toEqual([{ argv: ['--rollback'], isNo: '908' }])
     expect(yazmalar(s.cagrilar, false).length).toBeGreaterThan(0)
     expect([...s.canli.values()].every((t) => Object.keys(t).length === 0)).toBe(true)
   })
