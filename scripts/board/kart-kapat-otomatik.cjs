@@ -94,10 +94,17 @@ async function kapat({ pr, govde, depo, istemci, bekleyen, kapi = kapiReddi }) {
   if (process.env[VANA] === '1' || nolar.length !== 1) return kk.kartKapatSatirlari(pr, govde, depo)
   const no = nolar[0]
   if (suruyorMu(govde, no)) return [`KART KAPAT: ${no} (sürüyor) — PR #${pr} birleşti, kartın başka PR'ı var; kapatılmadı, karta "PR #${pr} birleşti" notu düş.`]
+  if (!/^\d+$/.test(String(pr))) return kk.kartKapatSatirlari(pr, govde, depo) // D1: sayısal olmayan PR (URL/dal) için komut kurulmaz
   const komut = `gh api repos/${depo}/pulls/${pr}/merge`
+  let verifyYazildi = false
   try {
-    const ara = await istemci.cagir('kanban_read', { action: 'search_tasks', query: no, limit: 5 })
-    const kart = (ara.tasks || []).map((t) => ({ pano: t.board && t.board.id, ...t.task })).find((t) => new RegExp(`^\\s*${no}(?![\\p{L}\\d])`, 'iu').test(String(t.title || '')))
+    // O1: arama sırası numara eşleşmesine göre değil; 5 sonuç eski kartı kaçırıyordu (URN-82, 9. sırada). 50'ye çıkar, başlık önekiyle süz.
+    const ara = await istemci.cagir('kanban_read', { action: 'search_tasks', query: no, limit: 50 })
+    const onek = new RegExp(`^\\s*${no}(?![\\p{L}\\d])`, 'iu')
+    const adaylar = (ara.tasks || []).map((t) => ({ pano: t.board && t.board.id, ...t.task })).filter((t) => onek.test(String(t.title || '')))
+    // O2: aynı numaralı iki kart (başka pano) varsa hangisi olduğu bilinmez; taşıma.
+    if (adaylar.length > 1) throw new Error(`${no} birden çok kartla eşleşti (${adaylar.length}); otomatik karar yok`)
+    const kart = adaylar[0]
     if (!kart) throw new Error(`${no} Kanban'da bulunamadı`)
     if (kart.columnId === 'done' || kart.status === 'completed') return [`KART KAPAT: ${no} zaten Done.`]
     const acik = (kart.successCriteria || []).filter((c) => c.status !== 'passed' && !(c.notes === komut))
@@ -107,6 +114,7 @@ async function kapat({ pr, govde, depo, istemci, bekleyen, kapi = kapiReddi }) {
     const ortak = { boardId: kart.pano, taskId: kart.id }
     await istemci.cagir('kanban_manage', { action: 'add_check', ...ortak, checkType: 'command', checkDescription: `PR ${pr} master'a birleşti`, checkNotes: komut })
     const dogrulama = await istemci.cagir('kanban_manage', { action: 'verify_completion', ...ortak })
+    verifyYazildi = true
     if (dogrulama.verdict !== 'passed') throw new Error(`verify_completion ${dogrulama.verdict || 'sonuçsuz'}`)
     const tasima = { action: 'move_task', ...ortak, targetColumnId: 'done' }
     const red = kapi(tasima)
@@ -114,7 +122,8 @@ async function kapat({ pr, govde, depo, istemci, bekleyen, kapi = kapiReddi }) {
     await istemci.cagir('kanban_manage', tasima)
     return [`KART KAPAT: ${no} OTOMATİK kapatıldı (kanıt: ${komut}).`]
   } catch (e) {
-    const sebep = String((e && e.message) || e).split('\n')[0].slice(0, 160)
+    // O3: kapı move_task'tan önce, add_check/verify'dan SONRA koşabilir; reddedilirse kartta passed rapor kalmış olur, bekleyen satırı bunu söyler.
+    const sebep = String((e && e.message) || e).split('\n')[0].slice(0, 160) + (verifyYazildi ? ' [kartta PR ölçütü ve verify raporu yazıldı, kart taşınmadı]' : '')
     bekleyeneYaz({ pr: String(pr), kart: no, sebep }, bekleyen)
     return [`KART KAPAT: ${no} OTOMATİK KAPANMADI — ${sebep}; bekleyen listesine yazıldı (${BEKLEYEN}); elle: add_check (${komut}) → verify_completion → move_task done.`]
   }

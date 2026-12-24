@@ -78,6 +78,38 @@ describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
     expect(cagrilar).toEqual(['kanban_read:search_tasks'])
   })
 
+  it('denetçi O1/O2/D1: arama 50 sonuç ister; aynı numaralı iki kart taşınmaz; sayısal olmayan PR eski satıra düşer; kapı reddinde bekleyen satırı verify yazıldığını söyler', async () => {
+    const istekler: Array<Record<string, unknown>> = []
+    const iki: Istemci = {
+      async cagir(arac, girdi) {
+        istekler.push(girdi)
+        if (girdi.action === 'search_tasks') return { tasks: [{ board: { id: 'p1' }, task: KART }, { board: { id: 'p2' }, task: { ...KART, id: 'k2' } }] }
+        return { ok: true }
+      },
+    }
+    const f = bekleyenDosya()
+    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci: iki, bekleyen: f })
+    expect(istekler[0].limit).toBe(50)
+    expect(s.join('\n')).toContain('birden çok kartla eşleşti')
+    expect(istekler.map((i) => i.action)).toEqual(['search_tasks'])
+    expect((await kapat({ pr: 'https://x/pull/10', govde: 'Kanban: ARC-9', depo: DEPO, istemci: iki })).join('\n')).toContain('birlesti. Kartin BITIS maddesi')
+    const g = bekleyenDosya()
+    const { istemci } = sahte(KART)
+    await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci, bekleyen: g, kapi: () => 'kapı reddetti' })
+    expect(fs.readFileSync(g, 'utf8')).toContain('verify raporu yazıldı')
+  })
+
+  it('KABLOLAMA (denetçi C): merge-ritueli --merge sonrası otomatik kapatmayı ayrı süreçte, zaman aşımıyla çağırır ve patlarsa eski hatırlatma satırına düşer', () => {
+    const rit = fs.readFileSync(path.resolve(__dirname, '../../../scripts/hijyen/merge-ritueli.cjs'), 'utf8')
+    const merge = rit.indexOf('MERGE YAPILDI (bu betik')
+    const bolum = rit.slice(merge, rit.indexOf('ANA AĞAÇ İLERİ SARMA', merge))
+    expect(bolum).toMatch(/kart-kapat-otomatik\.cjs/)
+    expect(bolum).toMatch(/execFileSync\(process\.execPath[\s\S]*?timeout:\s*150000/)
+    expect(bolum).toMatch(/catch \{ otomatik = '' \}/)
+    expect(bolum).toMatch(/kartKapatSatirlari\(pr, govde, depo\)/)
+    expect(bolum.indexOf('kart-kapat-otomatik.cjs')).toBeLessThan(bolum.indexOf('kartKapatSatirlari'))
+  })
+
   it('HATA YOLLARI: kart yok, istemci patlar, verify passed değil → taşımaz, bekleyen listesine yazar, atmaz', async () => {
     for (const [kart, verdict, istemciHata] of [[null, 'passed', false], [KART, 'failed', false], [KART, 'passed', true]] as const) {
       const f = bekleyenDosya()
