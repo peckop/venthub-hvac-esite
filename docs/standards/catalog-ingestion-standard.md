@@ -713,7 +713,8 @@ adres doğruluğu yazanın ve incelemecinin işidir.
 
 - Ortak yardımcı: `scripts/db/product-data/_kaynak-ozeti.mjs` (`kaynakDosyaKapisi(manifest)`, `dosyaOzeti(yol)`); özet CRLF → LF çevrilerek alınır.
 - Dizinle okuyan paketler (879-881 emsali) dizin özetini başlıkta (`KAYNAK-DIZIN-SHA256`) taşımaya devam eder; bu madde tek dosyadan okuyan paketlerin açığını kapatır.
-- Geçerli kaynak: aynı dosya iki kopyada varsa `ops653/site/vitrin` (güncel dışa aktarım) kazanır; kopya klasörü yalnız orada olmayan dosya için. Karar OPS'tadır; yol manifestteki yoldur.
+- Tek kaynak klasörü: `C:/tmp/prototip-icerik-2026-12-24/assets` (24 Aralık 14:02'de ops653 ile eşitlendi, fark 0; eski dışa aktarım `_eski-5aralik` kullanılmaz). Başka klasör kaynak gösterilmez; klasör değişirse OPS yeni yolu emirle bildirir ve bu madde güncellenir.
+- Kapsam: kapı OPS onay no 890'dan başlayarak YENİ paketlerde zorunludur; 270/271/272 gibi önceki paketlere geriye dönük uygulanmaz (özetleri değişmesin).
 - Sınır (dürüst): kapı dosyanın DEĞİŞMEDİĞİNİ kanıtlar, doğru kopya olduğunu değil; doğru kopya seçimi OPS'un emriyle ve manifestteki `kaynak` alanındaki yolla belgelenir.
 
 ---
