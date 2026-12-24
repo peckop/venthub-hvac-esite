@@ -8,13 +8,15 @@ import type { SeriKatalogu } from '@/lib/belgeler/veri'
  *  (c) ikisi de yoksa adım HİÇ çizilmez (`null`).
  * Karar tek yerdedir; iki sayfa da bunu çağırır.
  */
-export type KatalogAdimi = { tur: 'ac'; ad: string } | { tur: 'indir'; ad: string; href: string }
+export type KatalogAdimi = { tur: 'ac'; ad: string; alt: string } | { tur: 'indir'; ad: string; alt: string; href: string }
 
 export interface KatalogAdimiMetni {
   /** `ss.katalog-ac`. */
   ac: string
   /** `ss.katalog-indir` ("… (PDF · {n} sayfa)"). */
   indir: string
+  /** `ss.alt-katalog` (kartın alt satırı: "Üreticinin kataloğu, sayfa sayfa; model tablosu ve ölçüler."; prototip `katalog.js` `O()`: her eylem `ss.alt-<hedef>`). */
+  alt: string
 }
 
 /**
@@ -22,8 +24,8 @@ export interface KatalogAdimiMetni {
  * yoksa `null`. Sayfa sayısı dizinde yoksa şablondaki sayfa parçası atılır ("Kataloğu indirin (PDF)"); boş ya da uydurma sayı yazılmaz.
  */
 export function katalogAdimi(kipVar: boolean, katalog: Pick<SeriKatalogu, 'pdf' | 'sayfa'> | null, metin: KatalogAdimiMetni): KatalogAdimi | null {
-  if (kipVar) return { tur: 'ac', ad: metin.ac }
+  if (kipVar) return { tur: 'ac', ad: metin.ac, alt: metin.alt }
   if (katalog === null || katalog.pdf.trim() === '') return null
   const ad = katalog.sayfa === null ? metin.indir.replace(/\s*·\s*\{n\}[^)]*/, '') : metin.indir.split('{n}').join(String(katalog.sayfa))
-  return { tur: 'indir', ad, href: katalog.pdf }
+  return { tur: 'indir', ad, alt: metin.alt, href: katalog.pdf }
 }

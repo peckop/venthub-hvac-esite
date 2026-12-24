@@ -263,6 +263,7 @@ describe('katalog servis kaynakları', () => {
     // sss 2 (kategori başına ve toplu: arama önerisi), vitrin ayarı 1 (URN-195), yasal metin 2 (URN-197: tek metin ve liste), mahal 6 (URN-212 D3: mahal, parça, bölüm, kalem, seri etiketi, tüm seriler), rehber 4 (URN-212 D4: yazı ve seri bağı; URN-204: yazı özetleri toplu ve kodla tek yazı) = 43.
     // kart ALT-385 (site haritası): model +1 (yayındaki tüm model adresleri), üst aile +1 (yayındaki tüm üst aileler); master 45 (#3521, #3527) + 2; model +1 (URN-286: serinin model sırası, katalog_model.sira) = 48.
     // ALT-426 (derleme anlık görüntüsü, tabloyu sayfa sayfa okuyan 5 zincir): kategori +1 (tumKategoriler), aile +1 (tumAileler), üst aile +1 (tumUstAileler), model +2 (tumModellerOzet, tumModellerTam) = 53.
-    expect(zincir).toBe(53)
+    // URN-331: model +1 (seri ölçü tablosundaki kardeş modelin adı, yayındaki SKU okumasıyla aynı süzgeç) = 54.
+    expect(zincir).toBe(54)
   })
 })

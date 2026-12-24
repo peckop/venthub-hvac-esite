@@ -36,7 +36,7 @@ function detay(ad: string, adres: string, modeller: SeriModeli[], ses: number, e
     ozetSayi: { ses, capAlt: 100, capUst: 200, debi: 2590, basinc: 559 },
     ses: [{ sku: modeller[0]?.sku ?? '', ad: modeller[0]?.ad ?? '', hizlar: [{ ad: '1', db: ses, mesafe: null }, { ad: '3', db: ses + 8, mesafe: null }] }],
     sesTablosuVar: true, egri: null, ailedekiler: [], tur: { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', seriSayisi: 6, otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/ca-es' }] },
-    olcu: null, kayit: null, kasalar: [], ...ek,
+    olcu: null, olcuAdlari: {}, kayit: null, kasalar: [], ...ek,
   }
 }
 
@@ -265,6 +265,8 @@ describe('AileGovdesi: sayfa sonu katalog adımı (URN-352; seri sayfasıyla ayn
     expect(dugme(/Kataloğu açın/)).toBeNull()
     const d = dugme(/Kataloğu indirin/)
     expect(d?.textContent).toContain('Kataloğu indirin (PDF · 40 sayfa)')
+    // Prototip `katalog.js` O(): kartın alt satırı `ss.alt-katalog` (OPS 24 Aralık, Tasarım ölçümü).
+    expect(d?.textContent).toContain('Üreticinin kataloğu, sayfa sayfa; model tablosu ve ölçüler.')
     fireEvent.click(d as HTMLElement)
     expect(acilan).toHaveBeenCalledWith('https://katalog.venthub.com.tr/vortice/Doc_Pubblicita_Lineo_Range_193047.pdf', '_blank', 'noopener,noreferrer')
     expect(itme.push).not.toHaveBeenCalled()

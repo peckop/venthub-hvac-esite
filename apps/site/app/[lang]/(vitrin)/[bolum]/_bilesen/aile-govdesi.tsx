@@ -118,7 +118,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
   const katalogYuvasi = katalogKipiHazirla({ dil, katalog: veri.katalogDosyasi ?? '', hazir: katalogHazir && katalogVar, baslik: aileMetni(icerik?.katalogModu?.baslik, dil) ?? undefined, modeller: katalogKipiModelleri(modeller, sutunlar), seriSecimi: katalogSeriSayfalari(icerik?.katalogModu, veri.seriler.map((x) => x.kod)) })
   // Sayfa sonu katalog adımı (URN-352): mod varsa modu açar; yoksa alt serilerden ilkinin katalog PDF'ini indirir; ikisi de yoksa adım çizilmez.
   const aileKatalogu = veri.seriler.map((x) => seriKatalogu(belgeDizini(), x.kod)).find((k) => k !== null) ?? null
-  const katalogAdimiKarti = katalogAdimi(katalogYuvasi !== null, aileKatalogu, { ac: m.siradaKatalogAc, indir: m.siradaKatalogIndir })
+  const katalogAdimiKarti = katalogAdimi(katalogYuvasi !== null, aileKatalogu, { ac: m.siradaKatalogAc, indir: m.siradaKatalogIndir, alt: m.siradaAltKatalog })
 
   // ---- kapak ----
   const kapakEtiketi = doldur(s['ds.aile-etiket'], { ad: veri.ad, n: String(veri.seriler.length) })

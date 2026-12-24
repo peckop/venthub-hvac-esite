@@ -13,7 +13,7 @@ function model(sku: string, cap: number, debi: number | null, ek: Partial<SeriMo
 function seri(modeller: SeriModeli[], ek: Partial<SeriSayfasi> = {}): SeriSayfasi {
   return {
     ad: 'Seri', adres: '/tr/urunler/x', tanim: null, kategoriler: [], ustAile: null, modelSayisi: modeller.length, modeller, sutunlar: ['debi'], suzgecler: [],
-    ozet: { ses: null, cap: null, debi: null, basinc: null }, ses: [], sesTablosuVar: false, egri: null, ailedekiler: [], tur: null, olcu: null, kayit: null, kasalar: [], ...ek,
+    ozet: { ses: null, cap: null, debi: null, basinc: null }, ses: [], sesTablosuVar: false, egri: null, ailedekiler: [], tur: null, olcu: null, olcuAdlari: {}, kayit: null, kasalar: [], ...ek,
   }
 }
 

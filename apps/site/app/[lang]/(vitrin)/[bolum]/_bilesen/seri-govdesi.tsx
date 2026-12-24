@@ -195,7 +195,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
     ...(veri.katalogSayfalari === undefined ? {} : { seriSayfalari: veri.katalogSayfalari }),
   })
   // Sayfa sonu katalog adımı (URN-352): mod varsa modu açar; yoksa serinin katalog PDF'ini indirir; ikisi de yoksa adım çizilmez.
-  const katalogAdimiKarti = katalogAdimi(katalogYuvasi !== null, seriKatalogu(belgeDizini(), veri.kod), { ac: m.siradaKatalogAc, indir: m.siradaKatalogIndir })
+  const katalogAdimiKarti = katalogAdimi(katalogYuvasi !== null, seriKatalogu(belgeDizini(), veri.kod), { ac: m.siradaKatalogAc, indir: m.siradaKatalogIndir, alt: m.siradaAltKatalog })
 
   return (
     <SayfaKabi tur="aile" telefonBitisik>
@@ -280,7 +280,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
             <SeriOlcu
               olcu={veri.olcu}
               dil={dil}
-              adlar={Object.fromEntries(veri.modeller.map((x) => [x.sku, x.ad]))}
+              adlar={{ ...veri.olcuAdlari, ...Object.fromEntries(veri.modeller.map((x) => [x.sku, x.ad])) }}
               metin={{
                 ipucu: s['ds.olcu-ipucu'] ?? '',
                 harfSec: s['ds.olcu-harf-sec'] ?? '',

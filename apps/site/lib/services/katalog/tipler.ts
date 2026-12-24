@@ -174,6 +174,9 @@ export interface KatalogSayimSerisi {
 /** Yalnız SKU (URN-346: ölçü tablosundaki kardeş model SKU'larının yayın durumu; durum süzgeci sorguda). */
 export const MODEL_SKU_KOLONLARI = ['sku'] as const satisfies Kolonlar<'katalog_model'>
 
+/** SKU ve iki dilin adı (seri ölçü tablosunda başka seride duran kardeş modelin sütun başlığı; prototip kodu değil adı yazar). */
+export const MODEL_AD_KOLONLARI = ['sku', 'ad_tr', 'ad_en'] as const satisfies Kolonlar<'katalog_model'>
+
 /** Liste ve kart görünümü: teknik özellikler (kart kolonları için) var, ağır eğriler (hız profili, ısı eğrisi) yok. */
 export const MODEL_OZET_KOLONLARI = [
   'id',
@@ -473,6 +476,7 @@ export type KatalogRehberAile = Pick<Satir<'icerik_yazi_aile'>, (typeof REHBER_A
 
 export type KatalogKategori = Pick<Satir<'katalog_kategori'>, (typeof KATEGORI_KOLONLARI)[number]>
 export type KatalogMarka = Pick<Satir<'katalog_marka'>, (typeof MARKA_KOLONLARI)[number]>
+export type KatalogModelAdi = Pick<Satir<'katalog_model'>, (typeof MODEL_AD_KOLONLARI)[number]>
 export type KatalogUstAile = Pick<Satir<'katalog_ust_aile'>, (typeof UST_AILE_KOLONLARI)[number]>
 export type KatalogAile = Pick<Satir<'katalog_aile'>, (typeof AILE_KOLONLARI)[number]>
 export type KatalogModelOzet = Pick<Satir<'katalog_model'>, (typeof MODEL_OZET_KOLONLARI)[number]>

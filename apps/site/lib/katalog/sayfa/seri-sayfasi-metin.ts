@@ -111,6 +111,7 @@ export const SERI_SAYFA_ANAHTARLARI = {
   seriKutuAd: 'ds.seri-kutu-ad',
   siradaListeyeGit: 'ss.listeye-git',
   siradaAltTeklif: 'ss.alt-teklif',
+  siradaAltKatalog: 'ss.alt-katalog',
   siradaKatalogAc: 'ss.katalog-ac',
   siradaKatalogIndir: 'ss.katalog-indir',
 } as const satisfies Record<string, SozlukAnahtari>
