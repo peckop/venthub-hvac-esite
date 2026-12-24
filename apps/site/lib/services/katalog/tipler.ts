@@ -133,7 +133,8 @@ export const MARKA_SERI_KOLONLARI = [...AILE_TUR_KOLONLARI, 'katalog_model(id)']
  * `markaSerileri` çıktısı: bir seri satırı ve YAYINDAKİ model sayısı (hep 1 ya da daha çok: modeli olmayan seri bu okumada yoktur).
  * Yukarıdaki sayım tipinin kardeşi; gömülü model kimlikleri sızmaz, yalnız sayı kalır.
  */
-export type KatalogMarkaSerisi = KatalogAile & { model_sayisi: number }
+/** `tur_sira`: tür sayfasındaki sıra (`MARKA_SERI_KOLONLARI` ile gelir; 0 ya da yok = sıra verilmemiş). */
+export type KatalogMarkaSerisi = KatalogAile & { model_sayisi: number; tur_sira?: number | null }
 
 /**
  * `kategoriModelSayilari` çıktısı: kategorinin KENDİ serilerindeki yayındaki model sayısı (alt kategoriler toplanmamıştır, kurucu toplar) ve
