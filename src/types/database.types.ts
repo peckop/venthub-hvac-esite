@@ -7463,8 +7463,10 @@ export type Database = {
           legal_consents: Json | null
           locale: string | null
           order_number: string | null
+          payment_debug: Json | null
           payment_method: string | null
           payment_status: string | null
+          payment_token: string | null
           search_text: string | null
           shipped_at: string | null
           shipping_address: Json | null
