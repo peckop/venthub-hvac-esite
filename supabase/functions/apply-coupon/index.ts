@@ -1,6 +1,17 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4'
+
 import { istemciIpKova } from '../_shared/istemci_ip.ts'
+import { metniMaskele } from '../_shared/maske.ts'
+import { DEFAULT_TENANT_ID } from '../_shared/tenant.ts'
+
+const UUID_DESENI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Tek canlı kiracı: `DEFAULT_TENANT_ID` ortamı geçerli UUID ise o, değilse `_shared/tenant.ts` sabiti. İstekten ALINMAZ. */
+function kiraciKimligi(): string {
+  const ortam = (Deno.env.get('DEFAULT_TENANT_ID') || '').trim()
+  return UUID_DESENI.test(ortam) ? ortam : DEFAULT_TENANT_ID
+}
 
 function buildCors(req: Request) {
   const origin = req.headers.get('origin') || ''
@@ -37,7 +48,21 @@ type ApplyCouponResp = {
   discount_amount?: number
   final_total?: number
   normalized_code?: string
-  details?: string
+}
+
+/**
+ * Kupon "uygulanamaz" yanıtının TEK tanımı (STS-19 madde 1): var olmayan, başka kiracının, pasif, süresi dolmuş,
+ * limiti dolmuş, alt sınırın altında kalan ve sıfır indirimli kupon dışarıdan AYNI görünür (aynı durum + aynı gövde).
+ * Yanıtın ayrı nedenleri kodun varlığını dışarı sızdırırdı.
+ */
+function tekRed(corsBasliklari: Record<string, string>, requestId: string): Response {
+  return new Response(JSON.stringify({ valid: false, reason: 'invalid_code' } satisfies ApplyCouponResp), { status: 200, headers: { 'Content-Type': 'application/json', ...corsBasliklari, 'X-Request-Id': requestId } })
+}
+
+/** Günlüğe ham istisna/hata nesnesi yazılmaz: yalnız `code` + maskelenmiş `message`. */
+function hataOzeti(e: unknown): { code: string | null; message: string } {
+  const nesne = (typeof e === 'object' && e !== null ? e : {}) as { code?: unknown; message?: unknown }
+  return { code: typeof nesne.code === 'string' ? nesne.code : null, message: metniMaskele(typeof e === 'string' ? e : (nesne.message ?? ''), 300) }
 }
 
 Deno.serve(async (req: Request) => {
@@ -83,8 +108,10 @@ Deno.serve(async (req: Request) => {
         return new Response(JSON.stringify({ error: 'rate_limited' }), { status: 429, headers: { 'Content-Type': 'application/json', ...cors.headers, 'X-Request-Id': requestId, ...rl } })
       }
     } catch (e) {
-      // Davranış AYNI (sayaç ölçülemezse istek geçer, fail-open); değişen tek şey görünürlük: sessiz geçmez.
-      console.error('apply-coupon: rate_limit olculemedi (fail-open)', String(e))
+      // FAIL-CLOSED (STS-87, OPS kararı): sayaç ölçülemezse kupon sorgusuna GEÇİLMEZ; kod tahmini korumasız kalmasın.
+      // Gövde eski istemcinin okuduğu biçimde ({ valid:false, reason }); `error` anahtarı kullanıcıya ham basılırdı.
+      console.error('apply-coupon: rate_limit olculemedi (fail-closed)', hataOzeti(e))
+      return new Response(JSON.stringify({ valid: false, reason: 'internal' } satisfies ApplyCouponResp), { status: 503, headers: { 'Content-Type': 'application/json', ...cors.headers, 'X-Request-Id': requestId } })
     }
 
     const body = (await req.json().catch(()=>({}))) as ApplyCouponReq
@@ -101,15 +128,16 @@ Deno.serve(async (req: Request) => {
       .from('coupons')
       .select('code,discount_type,discount_value,minimum_order_amount,valid_from,valid_until,is_active,usage_limit,used_count')
       .eq('code', code)
+      // Kiracı süzgeci (STS-19 madde 3, kural 12): kupon başka kiracının satırıysa görünmez. Kaynak sunucu ortamıdır
+      // (emsal quote-request-guest), istek gövdesi ve başlıkları DEĞİL.
+      .eq('tenant_id', kiraciKimligi())
       .maybeSingle()
 
     if (error) {
       return new Response(JSON.stringify({ valid: false, reason: 'db_error' }), { status: 500, headers: { 'Content-Type': 'application/json', ...cors.headers, 'X-Request-Id': requestId } })
     }
     const row = data as CouponRow | null
-    if (!row) {
-      return new Response(JSON.stringify({ valid: false, reason: 'not_found' }), { status: 404, headers: { 'Content-Type': 'application/json', ...cors.headers, 'X-Request-Id': requestId } })
-    }
+    if (!row) return tekRed(cors.headers, requestId)
 
     const now = Date.now()
     const startsOk = !row.valid_from || new Date(row.valid_from).getTime() <= now
@@ -119,7 +147,7 @@ Deno.serve(async (req: Request) => {
     const minOk = row.minimum_order_amount == null || subtotal >= Number(row.minimum_order_amount)
 
     if (!(startsOk && endsOk && activeOk && limitOk && minOk)) {
-      return new Response(JSON.stringify({ valid: false, reason: 'not_applicable' } satisfies ApplyCouponResp), { status: 200, headers: { 'Content-Type': 'application/json', ...cors.headers, 'X-Request-Id': requestId } })
+      return tekRed(cors.headers, requestId)
     }
 
     let discount = 0
@@ -129,7 +157,7 @@ Deno.serve(async (req: Request) => {
       discount = Number(row.discount_value)
     }
     if (!Number.isFinite(discount) || discount <= 0) {
-      return new Response(JSON.stringify({ valid: false, reason: 'zero_discount' } satisfies ApplyCouponResp), { status: 200, headers: { 'Content-Type': 'application/json', ...cors.headers, 'X-Request-Id': requestId } })
+      return tekRed(cors.headers, requestId)
     }
     if (discount > subtotal) discount = subtotal
     const finalTotal = Number((subtotal - discount).toFixed(2))
@@ -137,7 +165,8 @@ Deno.serve(async (req: Request) => {
     const resp: ApplyCouponResp = { valid: true, discount_amount: Number(discount.toFixed(2)), final_total: finalTotal, normalized_code: row.code }
     return new Response(JSON.stringify(resp), { status: 200, headers: { 'Content-Type': 'application/json', ...cors.headers, 'X-Request-Id': requestId } })
   } catch (_e) {
-    const msg = _e instanceof Error ? _e.message : String(_e)
-    return new Response(JSON.stringify({ valid: false, reason: 'internal', details: msg } satisfies ApplyCouponResp), { status: 500, headers: { 'Content-Type': 'application/json', ...cors.headers, 'X-Request-Id': requestId } })
+    // İç hata metni istemciye DÖNMEZ (STS-19 madde 1); yalnız maskeli özet günlüğe gider.
+    console.error('apply-coupon: ic hata', hataOzeti(_e))
+    return new Response(JSON.stringify({ valid: false, reason: 'internal' } satisfies ApplyCouponResp), { status: 500, headers: { 'Content-Type': 'application/json', ...cors.headers, 'X-Request-Id': requestId } })
   }
 })

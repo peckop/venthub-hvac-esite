@@ -43,10 +43,37 @@ const KUPONLAR: Record<string, KuponSatiri> = {
     code: 'ESKI10', discount_type: 'percentage', discount_value: 10, minimum_order_amount: null,
     valid_from: null, valid_until: new Date(Date.now() - GUN).toISOString(), is_active: true, usage_limit: null, used_count: 0,
   },
+  // STS-87 PR-2: tek yanıt kolları. Her biri ayrı bir "uygulanamaz" nedeni; dışarıdan hepsi AYNI görünmeli.
+  PASIF10: {
+    code: 'PASIF10', discount_type: 'percentage', discount_value: 10, minimum_order_amount: null,
+    valid_from: null, valid_until: null, is_active: false, usage_limit: null, used_count: 0,
+  },
+  LIMIT10: {
+    code: 'LIMIT10', discount_type: 'percentage', discount_value: 10, minimum_order_amount: null,
+    valid_from: null, valid_until: null, is_active: true, usage_limit: 5, used_count: 5,
+  },
+  ALTSINIR: {
+    code: 'ALTSINIR', discount_type: 'percentage', discount_value: 10, minimum_order_amount: 5000,
+    valid_from: null, valid_until: null, is_active: true, usage_limit: null, used_count: 0,
+  },
+  SIFIR: {
+    code: 'SIFIR', discount_type: 'fixed_amount', discount_value: 0, minimum_order_amount: null,
+    valid_from: null, valid_until: null, is_active: true, usage_limit: null, used_count: 0,
+  },
+  // Başka kiracının kuponu: kiracı süzgeci yoksa bu kod da geçerli görünür.
+  BASKA10: {
+    code: 'BASKA10', discount_type: 'percentage', discount_value: 10, minimum_order_amount: null,
+    valid_from: null, valid_until: null, is_active: true, usage_limit: null, used_count: 0,
+    tenant_id: '00000000-0000-4000-8000-000000000002',
+  },
 }
+const KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
+
+/** Kuponlar tablosuna giden isteklerin `tenant_id` süzgeçleri (STS-87: kiracı süzgeci). */
+let kuponSuzgecleri: Array<string | null> = []
 
 /** Hız limiti RPC taklidi: normal / `allowed:false` / 200 + boş dizi (STS-60). RPC'ye giden `p_key`ler kaydedilir (STS-59). */
-let rpcModu: 'ok' | 'ret' | 'bos' = 'ok'
+let rpcModu: 'ok' | 'ret' | 'bos' | 'hata' | 'firlat' = 'ok'
 let rpcAnahtarlari: string[] = []
 
 /** PostgREST + hız limiti RPC taklidi. Yalnız apply-coupon'un çağırdığı iki adres cevaplanır. */
@@ -55,12 +82,19 @@ async function sahteFetch(girdi: RequestInfo | URL, secenek?: RequestInit): Prom
   if (url.pathname.endsWith('/rpc/bump_rate_limit')) {
     rpcAnahtarlari.push((JSON.parse(String(secenek?.body)) as { p_key: string }).p_key)
     if (rpcModu === 'bos') return Response.json([])
+    if (rpcModu === 'hata') return new Response('x', { status: 500 })
+    if (rpcModu === 'firlat') throw new Error('fetch failed ayse.gizli@example.com')
     const reset_at = new Date(Date.now() + 60_000).toISOString()
     return Response.json([rpcModu === 'ret' ? { allowed: false, remaining: 0, reset_at } : { allowed: true, remaining: 59, reset_at }])
   }
   if (url.pathname.endsWith('/rest/v1/coupons')) {
     const kod = (url.searchParams.get('code') ?? '').replace(/^eq\./, '')
-    const satir = KUPONLAR[kod]
+    const suzgec = url.searchParams.get('tenant_id')
+    kuponSuzgecleri.push(suzgec)
+    const aday = KUPONLAR[kod]
+    // Gerçek PostgREST gibi: süzgeç VARSA yalnız o kiracının satırı döner; yoksa kiracıya bakılmaz.
+    const adayKiraci = (aday?.tenant_id as string | undefined) ?? KIRACI
+    const satir = aday && (suzgec === null || suzgec === `eq.${adayKiraci}`) ? aday : undefined
     const basliklar = new Headers(secenek?.headers ?? (girdi instanceof Request ? girdi.headers : undefined))
     const tekNesne = (basliklar.get('accept') ?? '').includes('vnd.pgrst.object')
     if (tekNesne) {
@@ -82,12 +116,11 @@ async function sahteFetch(girdi: RequestInfo | URL, secenek?: RequestInit): Prom
 function nodeKopyasi(ad: string, metin: string): string {
   if (!tmp) tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kupon-sozlesme-'))
   const supabaseJs = pathToFileURL(createRequire(path.join(KOK, 'package.json')).resolve('@supabase/supabase-js')).href
-  const rateLimit = pathToFileURL(path.join(KOK, 'supabase/functions/_shared/rate_limit.ts')).href
-  const istemciIp = pathToFileURL(path.join(KOK, 'supabase/functions/_shared/istemci_ip.ts')).href
+  const paylasilan = pathToFileURL(path.join(KOK, 'supabase/functions/_shared')).href
   const cevrilmis = metin
     .replace(/'https:\/\/esm\.sh\/@supabase\/supabase-js@[\d.]+'/, `'${supabaseJs}'`)
-    .replace("'../_shared/rate_limit.ts'", `'${rateLimit}'`)
-    .replace("'../_shared/istemci_ip.ts'", `'${istemciIp}'`)
+    // Ortak yardımcılar (rate_limit, istemci_ip, maske, cors, origins ...) depodaki dosyaya çevrilir.
+    .replace(/(['"])\.\.\/_shared\/([\w.]+)\1/g, `'${paylasilan}/$2'`)
   if (cevrilmis.includes('esm.sh') || cevrilmis.includes("'../_shared/")) {
     throw new Error('apply-coupon yeni bir uzak/göreli içe aktarma eklemiş: nodeKopyasi güncellenmeli')
   }
@@ -96,16 +129,21 @@ function nodeKopyasi(ad: string, metin: string): string {
   return yol
 }
 
-async function isleyiciYukle(dosya: string): Promise<Isleyici> {
+/** Edge ortam değişkenleri taklidi (işleyici ortamı İSTEK anında okur: sınanan kol için kurulup sonra varsayılana dönülür). */
+const VARSAYILAN_ORTAM: Record<string, string> = {
+  SUPABASE_URL: 'https://ornek.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY: 'test-anahtari',
+  ALLOWED_ORIGINS: '',
+}
+function ortamKur(ortam: Record<string, string> = {}, serve?: (f: Isleyici) => void) {
+  const tam = { ...VARSAYILAN_ORTAM, ...ortam }
+  vi.stubGlobal('Deno', { serve: serve ?? (() => {}), env: { get: (k: string) => tam[k] } })
+}
+
+async function isleyiciYukle(dosya: string, ortam: Record<string, string> = {}): Promise<Isleyici> {
   let yakalanan: Isleyici | null = null
-  vi.stubGlobal('Deno', {
-    serve: (f: Isleyici) => {
-      yakalanan = f
-    },
-    env: {
-      get: (k: string) =>
-        ({ SUPABASE_URL: 'https://ornek.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'test-anahtari', ALLOWED_ORIGINS: '' })[k],
-    },
+  ortamKur(ortam, (f) => {
+    yakalanan = f
   })
   await import(/* @vite-ignore */ pathToFileURL(dosya).href)
   if (!yakalanan) throw new Error('Deno.serve çağrılmadı')
@@ -123,6 +161,13 @@ async function sor(isleyici: Isleyici, govde: unknown, ekBasliklar: Record<strin
   const r = await isleyici(istek(govde, ekBasliklar))
   return { durum: r.status, govde: (await r.json()) as Record<string, unknown> }
 }
+
+/** Günlük çağrılarını metne çevirir; `JSON.stringify(Error)` `{}` verir (kör nokta), bu yüzden mesaj ve yığın açıkça eklenir. */
+const gunlukMetni = (cagrilar: unknown[][]): string =>
+  cagrilar
+    .flat()
+    .map((a) => (a instanceof Error ? `${a.name}: ${a.message}\n${a.stack ?? ''}` : typeof a === 'string' ? a : JSON.stringify(a)))
+    .join('\n')
 
 const literaller = (kaynak: string, alan: string) =>
   [...new Set([...kaynak.matchAll(new RegExp(`${alan}:\\s*'(\\w+)'`, 'g'))].map((m) => m[1]))]
@@ -161,16 +206,16 @@ describe('INV-SOZLESME-KUPON-1 · apply-coupon davranışı ortak şemaya uyar',
     expect(anahtarFarki(Object.keys(govde), KUPON_YANITI_ALANLARI).fazla).toEqual([])
   })
 
-  it('süresi dolmuş kupon: 200, valid=false, reason=not_applicable (indirim alanı YOK)', async () => {
+  it('süresi dolmuş kupon: TEK yanıt (200, valid=false, reason=invalid_code; indirim alanı YOK)', async () => {
     const { durum, govde } = await sor(gercek, { code: 'ESKI10', subtotal: 1000 })
     expect(durum).toBe(200)
-    expect(govde).toEqual({ valid: false, reason: 'not_applicable' })
+    expect(govde).toEqual({ valid: false, reason: 'invalid_code' })
   })
 
-  it('bulunamayan kupon: 404, reason=not_found', async () => {
+  it('bulunamayan kupon: süresi dolmuşla AYNI tek yanıt', async () => {
     const { durum, govde } = await sor(gercek, { code: 'YOKBOYLE', subtotal: 1000 })
-    expect(durum).toBe(404)
-    expect(govde).toEqual({ valid: false, reason: 'not_found' })
+    expect(durum).toBe(200)
+    expect(govde).toEqual({ valid: false, reason: 'invalid_code' })
   })
 
   it('biçimsiz kod ve geçersiz ara toplam: 400, şemadaki sebeplerle', async () => {
@@ -200,13 +245,28 @@ describe('INV-SOZLESME-KUPON-3 · hız sınırı kolu (STS-59/60)', () => {
     expect(govde).toEqual({ error: 'rate_limited' })
   })
 
-  it('RPC 200 + boş dizi: sayaç ölçülemedi, kayıt DÜŞER (konsola yazılır), istek geçer (fail-open, bilinen politika)', async () => {
-    rpcModu = 'bos'
+  it.each([
+    ['RPC 200 + boş dizi', 'bos'],
+    ['RPC 500', 'hata'],
+  ] as const)('%s: sayaç ölçülemedi → 503 + {valid:false, reason} (fail-closed, OPS kararı), kupon sorgusuna GEÇİLMEZ, konsola yazılır', async (_ad, mod) => {
+    rpcModu = mod
+    kuponSuzgecleri = []
     const hata = vi.spyOn(console, 'error').mockImplementation(() => {})
     const { durum, govde } = await sor(gercek, { code: 'YUZDE10', subtotal: 1000 })
-    expect(durum).toBe(200)
-    expect(govde.valid).toBe(true)
+    expect(durum).toBe(503)
+    expect(govde).toEqual({ valid: false, reason: 'internal' })
+    expect(kuponSuzgecleri).toEqual([])
     expect(hata.mock.calls.some((c) => String(c[0]).includes('rate_limit'))).toBe(true)
+  })
+
+  it('sayaç çağrısı istisna fırlatınca: 503 ve günlükte HAM e-posta yok (maskeli özet)', async () => {
+    rpcModu = 'firlat'
+    const hata = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { durum } = await sor(gercek, { code: 'YUZDE10', subtotal: 1000 })
+    expect(durum).toBe(503)
+    const gunluk = gunlukMetni(hata.mock.calls)
+    expect(gunluk).toContain('rate_limit')
+    expect(gunluk).not.toContain('ayse.gizli@example.com')
   })
 
   it('p_key istemcinin yazabildiği başlıklardan bağımsız: cf sabitken x-real-ip ve XFF ilk öğesi değişse de AYNI', async () => {
@@ -225,6 +285,74 @@ describe('INV-SOZLESME-KUPON-3 · hız sınırı kolu (STS-59/60)', () => {
     expect(await anahtar({ 'x-forwarded-for': '2.2.2.2, 192.0.2.9' })).toBe(a)
     // IPv6: aynı /64 aynı kova
     expect(await anahtar({ 'cf-connecting-ip': '2001:db8:1:2::1' })).toBe(await anahtar({ 'cf-connecting-ip': '2001:db8:1:2:ffff::9' }))
+  })
+})
+
+describe('INV-SOZLESME-KUPON-4 · tek yanıt ve kiracı süzgeci (STS-87 PR-2)', () => {
+  beforeEach(() => {
+    rpcModu = 'ok'
+    kuponSuzgecleri = []
+  })
+
+  it.each([
+    ['var olmayan kod', 'YOKBOYLE', 1000],
+    ['süresi dolmuş', 'ESKI10', 1000],
+    ['pasif', 'PASIF10', 1000],
+    ['kullanım limiti dolmuş', 'LIMIT10', 1000],
+    ['alt sınırın altında', 'ALTSINIR', 1000],
+    ['sıfır indirim', 'SIFIR', 1000],
+    ['başka kiracının kuponu', 'BASKA10', 1000],
+  ] as const)('%s: dışarıdan AYNI durum ve AYNI gövde (kodun varlığı sızmaz)', async (_ad, kod, araToplam) => {
+    const { durum, govde } = await sor(gercek, { code: kod, subtotal: araToplam })
+    expect({ durum, govde }).toEqual({ durum: 200, govde: { valid: false, reason: 'invalid_code' } })
+  })
+
+  it('alt sınırın ÜSTÜNDE aynı kupon geçerlidir (tek yanıt yalnız reddi örter)', async () => {
+    const { durum, govde } = await sor(gercek, { code: 'ALTSINIR', subtotal: 6000 })
+    expect(durum).toBe(200)
+    expect(govde).toMatchObject({ valid: true, normalized_code: 'ALTSINIR' })
+  })
+
+  it('kupon sorgusu kiracı süzgeciyle gider: tenant_id=eq.<varsayılan kiracı> (gövdeden/başlıktan ALINMAZ)', async () => {
+    await sor(gercek, { code: 'YUZDE10', subtotal: 1000, tenant_id: '00000000-0000-4000-8000-000000000002' }, { 'x-tenant-id': 'baska' })
+    expect(kuponSuzgecleri).toEqual([`eq.${KIRACI}`])
+  })
+
+  it('kiracı kaynağı sunucu ortamıdır (emsal: quote-request-guest): DEFAULT_TENANT_ID geçerli UUID ise o, değilse depodaki sabit', async () => {
+    const DIGER = '00000000-0000-4000-8000-000000000002'
+    try {
+      ortamKur({ DEFAULT_TENANT_ID: DIGER })
+      await sor(gercek, { code: 'YUZDE10', subtotal: 1000 })
+      ortamKur({ DEFAULT_TENANT_ID: 'uuid-degil' })
+      await sor(gercek, { code: 'YUZDE10', subtotal: 1000 })
+      expect(kuponSuzgecleri).toEqual([`eq.${DIGER}`, `eq.${KIRACI}`])
+    } finally {
+      ortamKur()
+    }
+  })
+
+  it('iç hata (kurulum istisnası): gövdede ham istisna metni (details) YOK; günlüğe maskeli düşer', async () => {
+    const hata = vi.spyOn(console, 'error').mockImplementation(() => {})
+    // Kiracı okuması istisna fırlatır ve mesajı kişisel veri taşır: dış catch'e düşer.
+    vi.stubGlobal('Deno', {
+      serve: () => {},
+      env: {
+        get: (k: string) => {
+          if (k === 'DEFAULT_TENANT_ID') throw new Error('erisim reddedildi: ayse.gizli@example.com')
+          return VARSAYILAN_ORTAM[k]
+        },
+      },
+    })
+    try {
+      const { durum, govde } = await sor(gercek, { code: 'YUZDE10', subtotal: 1000 })
+      expect(durum).toBe(500)
+      expect(govde).toEqual({ valid: false, reason: 'internal' })
+      expect(gunlukMetni(hata.mock.calls)).not.toContain('ayse.gizli@example.com')
+      expect(hata.mock.calls.length).toBeGreaterThan(0)
+    } finally {
+      ortamKur()
+      hata.mockRestore()
+    }
   })
 })
 
@@ -257,7 +385,7 @@ describe('INV-SOZLESME-KUPON · sabotaj: bağ kopunca ölçüt KIRMIZI', () => {
   })
 
   it('Edge yeni bir red sebebi üretirse (şemada yok) statik kol kırmızı', () => {
-    expect(edgeStatikFarklar(boz("reason: 'not_found'", "reason: 'yok'")).redSebepleri).toEqual({ eksik: ['not_found'], fazla: ['yok'] })
+    expect(edgeStatikFarklar(boz("reason: 'invalid_subtotal'", "reason: 'yok'")).redSebepleri).toEqual({ eksik: ['invalid_subtotal'], fazla: ['yok'] })
   })
 
   it('Edge gövdeden şemada olmayan alan okursa kırmızı', () => {
