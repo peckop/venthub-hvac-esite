@@ -50,6 +50,19 @@ describe('seriKaydiOku', () => {
     expect(k?.bloklar).toHaveLength(0)
   })
 
+  it('URN-354: TR başlığı "Yapı" ile başlayan blok yapi bayrağı taşır (prototip /^Yapı/), EN okumada da', () => {
+    const ham = {
+      bloklar: [
+        { baslik: { tr: 'Yapı ve bileşenler', en: 'Structure and components' }, ogeler: [{ b: { tr: 'Motor', en: 'Motor' }, t: { tr: 'x', en: 'x' } }] },
+        { baslik: { tr: 'Montaj ve bakım', en: 'Installation' }, ogeler: [{ b: { tr: 'a', en: 'a' }, t: { tr: 'b', en: 'b' } }] },
+      ],
+    }
+    for (const dil of ['tr', 'en'] as const) {
+      const k = seriKaydiOku(ham, dil)
+      expect(k?.bloklar.map((b) => b.yapi === true)).toEqual([true, false])
+    }
+  })
+
   it('üst anahtar doluysa o kazanır, Aksesuarlar bloğu blok olarak kalır; hiçbiri yoksa ve blok boşsa aksesuar null', () => {
     const blok = { baslik: { tr: 'Aksesuarlar', en: 'Accessories' }, ogeler: [{ b: { tr: 'a', en: 'a' }, t: { tr: 'b', en: 'b' } }] }
     const k = seriKaydiOku({ bloklar: [blok], aksesuar: { ogeler: [{ b: { tr: 'Üst', en: 'Top' }, t: { tr: 'u', en: 'u' } }] } }, 'tr')
