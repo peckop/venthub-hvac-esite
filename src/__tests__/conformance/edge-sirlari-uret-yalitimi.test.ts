@@ -35,7 +35,7 @@ describe('INV-EDGE-SIR-URET-1 · Edge sırları iş akışı', () => {
 
   it('onay kilidi birebir ve yalnız master; contents: read korunur', () => {
     expect(yml).toContain('"$ONAY" != "edge-sirlari-yaz"')
-    expect(yml).toContain('"${GITHUB_REF_NAME}" != "master"')
+    expect(yml).toContain('"${GITHUB_REF}" != "refs/heads/master"')
     expect(yml).toMatch(/permissions:\n {2}contents: read\n/)
   })
 
@@ -48,7 +48,9 @@ describe('INV-EDGE-SIR-URET-1 · Edge sırları iş akışı', () => {
       expect(s).toMatch(/add-mask|printf '%s\\n'|printf 'SATIS_TALEP_HMAC_SIRRI=%s\\n'/)
       expect(s).not.toMatch(/\becho\b(?!.*add-mask)/)
     }
-    expect(yml).not.toMatch(/set -x|set -o xtrace/)
+    expect(yml).not.toMatch(/set\s+-[A-Za-z]*x|set -o xtrace/)
+    expect(yml).not.toContain('actions/checkout') // depo dosyası kullanılmaz; gereksiz kimlik bilgisi yüzeyi
+    expect(yml).toContain('--output json') // kısa -o bayrağı bu CLI sürümünde ölçülemedi
     expect(yml).toContain('chmod 600')
     expect(yml).toContain("trap 'rm -f \"$dosya\"' EXIT")
   })
