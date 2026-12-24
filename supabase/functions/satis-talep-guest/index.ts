@@ -10,7 +10,7 @@
 // ⚠ FAIL-CLOSED ve CANLIDA KAPALI DOĞAR: DEFAULT_TENANT_ID, SATIS_TALEP_HMAC_SIRRI tanımlı olana kadar uç iş yapmaz (500/503).
 // Canlıda DEFAULT_TENANT_ID tanımlı DEĞİL (plan); bu bilinçlidir ve sırlar Recep kapısıdır (deploy ve sır girişi bu PR'ın dışında).
 //
-// ⚠ DOĞRULANMADI (çağrı yolu ölçülecek): istemci IP'si `cf-connecting-ip` → `x-forwarded-for` SON öğe sırasıyla alınır
+// ⚠ KISMEN ÖLÇÜLDÜ (24 Aralık 2026; kapsam ve boşluklar `_shared/istemci_ip.ts` başlığında, site sunucusu yolu ölçülmedi): istemci IP'si `cf-connecting-ip` → `x-forwarded-for` SON öğe sırasıyla alınır
 // (`x-real-ip` kullanılmaz). İstemci Edge'e doğrudan mi gidiyor, site sunucusu (Coolify) üzerinden mi? Sunucu üzerinden giderse Edge
 // her ziyaretçiyi TEK IP görür ve IP kovası (saatte 10) bütün siteyi kapatır. Ayrıntı: anahtar.ts başlığı, plan §3 (ALT-333 tarifi).
 //
@@ -26,7 +26,7 @@
 //    (talep yine kayıtlıdır, bildirim_durumu='hata'). Gönderim kapısı: STS-47/STS-49 (bildirim tekrar deneme).
 //  - Başkası adına kova tüketme: saldırgan bir kişinin e-posta/telefonunu girerek onun kovasını (saatte 5) doldurabilir. Tasarım
 //    bedeli: kimliksiz ucta sayaç anahtarı girdiden türer.
-//  - `_shared/rate_limit.ts` yanıt gövdesi okunamazsa `allowed: true` varsayar (ortak yardımcının fail-open'ı); ayrı kart.
+//  - `_shared/rate_limit.ts` yanıt gövdesi boş/bozuksa artık `rate_limit_rpc_empty` fırlatır (STS-60); bu uçta catch 503 döner (fail-closed).
 //  - Aydınlatma sürümü istemciden gelir ve yalnız biçim doğrulanır; tek sabit + site↔Edge bağ testi STS-48'dedir.
 //  - Saklama süresi dolan kayıtların imhası (pg_cron) bu PR'da yok; STS-48.
 //  - Bildirim yazım sonrası, istek içinde ve eşzamanlı beklenir (Resend 8 sn zaman aşımı); kuyruk/yeniden deneme STS-49.
@@ -265,6 +265,8 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'ayni_talep_yeni_gonderildi' }, 409, cors)
     }
   } catch {
+    // BİLİNEN SINIR: damga RPC içinde yazılıp yanıt bozuk/boş gelirse (`rate_limit_rpc_empty`) damga GERİ ALINMAZ (`damgaVar` yalnız
+    // yanıtı okunan çağrıda true olur), çünkü eşzamanlı ilk isteğe ait olabilir; kullanıcı IDEM_PENCERE_SN boyunca aynı talepte 409 görebilir.
     console.error('satis-talep-guest: idempotency olculemedi')
     return json({ error: 'rate_limit_unavailable' }, 503, cors)
   }
