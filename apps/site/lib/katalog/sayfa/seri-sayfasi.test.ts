@@ -87,6 +87,13 @@ describe('seriSayfasi', () => {
     expect(v?.modelSayisi).toBe(4)
   })
 
+  it('URN-286 SR-45: sira olan modeller sıra artan önce gelir, sırasızlar debi sırasıyla sonda; sıra okuması boşsa görünüm debi sırasında kalır', async () => {
+    const sirali = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aileModelSiralari: async () => [['id-VRT-17166', 1], ['id-VRT-17160', 2]] }), ETIKET)
+    expect(sirali?.modeller.map((m) => m.sku)).toEqual(['VRT-17166', 'VRT-17160', 'VRT-17161', 'VRT-17194'])
+    const siralisiz = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aileModelSiralari: async () => [] }), ETIKET)
+    expect(siralisiz?.modeller.map((m) => m.sku)).toEqual(['VRT-17160', 'VRT-17161', 'VRT-17194', 'VRT-17166'])
+  })
+
   it('kapak sayaçları model teknik alanlarından: en düşük ses, çap aralığı, en yüksek debi ve basınç (SR-24..27)', async () => {
     const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     expect(v?.ozet).toEqual({ ses: '25,0', cap: 'Ø100–315', debi: '2.890', basinc: '526' })
@@ -533,6 +540,24 @@ describe('saf yardımcılar', () => {
     ]
     expect(seriModelSirala(girdi).map((m) => m.sku)).toEqual(['C', 'A', 'B', 'Z'])
     expect(girdi.map((m) => m.sku)).toEqual(['B', 'Z', 'A', 'C'])
+  })
+
+  it('seriModelSirala (URN-286 SR-45): sira olan modeller önce ve sıra artan; sırasızlar sonda ve debi sırasında; sıra yokken görünüm aynı', () => {
+    const girdi = [
+      { sku: 'B', debi: 100 },
+      { sku: 'Z', debi: null },
+      { sku: 'A', debi: 100 },
+      { sku: 'C', debi: 50 },
+      { sku: 'D', debi: 900 },
+    ]
+    const sira = new Map([
+      ['D', 1],
+      ['B', 2],
+    ])
+    expect(seriModelSirala(girdi, sira).map((m) => m.sku)).toEqual(['D', 'B', 'C', 'A', 'Z'])
+    expect(seriModelSirala(girdi, new Map()).map((m) => m.sku)).toEqual(seriModelSirala(girdi).map((m) => m.sku))
+    // Aynı sıra değeri: kararlı (debi, sonra SKU).
+    expect(seriModelSirala(girdi, new Map([['B', 1], ['A', 1]])).map((m) => m.sku)).toEqual(['A', 'B', 'C', 'D', 'Z'])
   })
 
   it('kategoriYolu: kökten hedefe; hedef yoksa ya da kimlik boşsa boş', () => {

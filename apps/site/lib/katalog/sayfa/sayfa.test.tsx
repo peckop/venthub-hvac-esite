@@ -27,6 +27,7 @@ const sahte = vi.hoisted(() => ({
   kategoriSerileriYukle: vi.fn(),
   kategoriSssYukle: vi.fn(),
   aileModelleriYukle: vi.fn(),
+  aileModelSiralariYukle: vi.fn(),
   ustAileSerileriYukle: vi.fn(),
   ustAileKimlikleYukle: vi.fn(),
   // URN-333: aile ve seri yükleyicileri `katalog_ust_aile.icerik` için bunu çağırır; kolon boş (null) = bugünkü çıktı.
@@ -120,6 +121,7 @@ beforeEach(() => {
   sahte.kategoriSssYukle.mockResolvedValue([])
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.aileModelleriYukle.mockResolvedValue([])
+  sahte.aileModelSiralariYukle.mockResolvedValue([])
   sahte.ustAileSerileriYukle.mockResolvedValue([])
   sahte.ustAileKimlikleYukle.mockResolvedValue(null)
   // Ağaçlı sayfa (grup, tür) ağaç verisini ürünler kökünün okumalarından alır (URN-219/220).

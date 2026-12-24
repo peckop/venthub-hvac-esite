@@ -39,6 +39,7 @@ export const revalidate = 86400
 
 /** Genel kapak görseli: prototipin sahne verisindeki ilk ürün fotoğrafı (assets/sahne/grup-fan.png, WebP). Test ortamında içe aktarma düz metindir. */
 const KAPAK_GORSELI = typeof kapakDosyasi === 'string' ? kapakDosyasi : kapakDosyasi.src
+const KAPAK_OLCU = typeof kapakDosyasi === 'string' ? undefined : { g: kapakDosyasi.width, y: kapakDosyasi.height }
 
 /**
  * Derleme anında katalog okunamıyorsa (ortam yok ya da CI'nin sahte adresi: okuma 'fetch failed' ile düşer) sayfa katalogsuz
@@ -92,6 +93,7 @@ export default async function AnaSayfa({ params }: { params: Promise<{ lang: str
             baslik: metin.baslik,
             alt: metin.kimlikAlt(veri.markalar.length, veri.modelSayisi, yerel),
             gorsel: KAPAK_GORSELI,
+            ...(KAPAK_OLCU === undefined ? {} : { gorselOlcu: KAPAK_OLCU }),
             agac: metin.agac,
             sonBaktiklariniz: metin.son.baslik,
             sonAlt: metin.son.alt,

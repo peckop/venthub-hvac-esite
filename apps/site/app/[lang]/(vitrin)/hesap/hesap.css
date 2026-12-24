@@ -19,6 +19,27 @@
   }
 }
 
+/* İade ve servis (ALT-409, TSR-255 IS-9): liste ve seçili talep paneli yan yana (panel 340 px); 560 px ve altında alt alta, panel listenin altında tam genişlik.
+   Kayıt yokken (data-isv-ikili="tek") liste tam genişliktir. 560 px ve altında tablonun Gör., Açılış ve Durum sütunları gizlenir: ürün ve aşama önceliklidir. */
+[data-isv-ikili] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--bosluk-8);
+  align-items: start;
+}
+
+@media (min-width: 561px) {
+  [data-isv-ikili='detayli'] {
+    grid-template-columns: minmax(0, 1fr) 21.25rem;
+  }
+}
+
+@media (max-width: 560px) {
+  [data-isv-dar] {
+    display: none;
+  }
+}
+
 @media (min-width: 768px) {
   [data-hesap-yerlesim] {
     grid-template-columns: minmax(0, 16.25rem) minmax(0, 1fr);

@@ -743,6 +743,19 @@ describe('modelSayfaVerisi: Ürün hakkında, SSS ve teknik gruplama (OPS 22 Ara
     expect(yokSatir).not.toContain('SEC (ortalama iklim)')
     expect(yokSatir).not.toContain('En yüksek çalışma sıcaklığı')
   })
+
+  it('Tasarım 24 Aralık: Teknik özellikler tablosunda faz prototip değeri "1~" / "3~" yazılır (ham "1" / "3" değil)', async () => {
+    const sozluk = async () => ({
+      gruplar: [{ id: 'g-2', kod: 'elektrik', etiket_tr: 'Elektrik', etiket_en: 'Electrical', sira: 2 }],
+      ozellikler: [{ id: 'o-8', anahtar: 'phase', etiket_tr: 'Faz', etiket_en: 'Phase', grup: 'elektrik', birim: null, bicim: null, sira: 1 }],
+      degerler: [],
+    })
+    for (const [faz, beklenen] of [[1, '1~'], [3, '3~']] as const) {
+      const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kategoriAgaci: async () => TUR_AGACI, ozellikSozlugu: sozluk, model: async () => ({ ...MODEL, teknik: { ...TEKNIK, phase: faz } }) }), ETIKET)
+      const satir = Object.fromEntries((v?.teknik ?? []).flatMap((g) => g.satirlar.map((s) => [s.ad, s.v])))
+      expect(satir['Faz']).toBe(beklenen)
+    }
+  })
 })
 
 /**

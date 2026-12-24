@@ -376,6 +376,15 @@ describe('gönderim açıkken', () => {
     expect(uret).not.toHaveBeenCalled()
     expect(screen.getByText('Eksik bilgi')).toBeTruthy()
   })
+
+  it('boş Gönder: ad soyad ve e-postanın altında "{alan} alanını doldurun." satırı çıkar (TK-44, STS-85)', async () => {
+    window.sessionStorage.clear()
+    await ciz(girdi({ istemciUret: istemci(async () => ({ data: { ok: true }, error: null })).uret }))
+    expect(screen.queryByText('Ad soyad alanını doldurun.')).toBeNull()
+    await gonderBas()
+    expect(screen.getByText('Ad soyad alanını doldurun.')).toBeTruthy()
+    expect(screen.getByText('E-posta alanını doldurun.')).toBeTruthy()
+  })
 })
 
 describe('bal tuzağı', () => {

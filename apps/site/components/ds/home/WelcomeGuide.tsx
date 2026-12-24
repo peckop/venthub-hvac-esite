@@ -42,6 +42,8 @@ export interface WelcomeGuideProps {
   alt?: string
   rolEtiket?: string
   gorsel?: string
+  /** `gorsel`in doğal ölçüsü (piksel): <img> width/height alır, ayrılan yer görsel gelmeden bellidir (kural 10, CLS). Yoksa ölçü yazılmaz. */
+  gorselOlcu?: { g: number; y: number }
   /** Bandın arka plan fotoğrafı; verilince sağdaki ürün fotoğrafı çizilmez. */
   arkaPlan?: string
   /** gorsel beyaz zeminli katalog fotoğrafıysa: beyaz ürün kartında çizilir. */
@@ -103,7 +105,7 @@ function Secenek({ o, stil, sekme, onSecildi, children }: { o: WelcomeGuideSecen
     : <button {...ortak} type="button" aria-pressed={!!o.secili}>{children}</button>
 }
 
-export function WelcomeGuide({ ust, baslik, alt, rolEtiket, roller = [], kisaYollar = [], sabitYol = false, gorsel, gorselKart = false, arkaPlan, mahaller, mahalEtiket, mekanlar, hikaye, atlaBicim = 'liste', atla, urunler, mobil = false, style }: WelcomeGuideProps) {
+export function WelcomeGuide({ ust, baslik, alt, rolEtiket, roller = [], kisaYollar = [], sabitYol = false, gorsel, gorselOlcu, gorselKart = false, arkaPlan, mahaller, mahalEtiket, mekanlar, hikaye, atlaBicim = 'liste', atla, urunler, mobil = false, style }: WelcomeGuideProps) {
   const [hv, setHv] = React.useState<string | null>(null)
   const kokR = React.useRef<HTMLElement>(null)
   const [dar, setDar] = React.useState(false)
@@ -351,7 +353,7 @@ export function WelcomeGuide({ ust, baslik, alt, rolEtiket, roller = [], kisaYol
                 <span style={{ position: 'relative', width: '78%', maxHeight: '100%', aspectRatio: '1', borderRadius: 'var(--radius-kart-buyuk)', background: 'hsl(var(--surface-card))', boxShadow: '0 24px 48px hsl(var(--surface-deep) / 0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                   <MedyaImg src={urunFoto} alt="" style={{ width: '82%', height: '82%', objectFit: 'contain' }} />
                 </span>
-              ) : <MedyaImg src={urunFoto} alt="" style={{ position: 'relative', maxWidth: '86%', maxHeight: '100%', objectFit: 'contain', filter: 'drop-shadow(0 24px 32px hsl(var(--surface-deep) / 0.6))' }} />}
+              ) : <MedyaImg src={urunFoto} alt="" fetchPriority="high" {...(gorselOlcu === undefined ? {} : { width: gorselOlcu.g, height: gorselOlcu.y })} style={{ position: 'relative', maxWidth: '86%', maxHeight: '100%', ...(gorselOlcu === undefined ? {} : { height: 'auto' }), objectFit: 'contain', filter: 'drop-shadow(0 24px 32px hsl(var(--surface-deep) / 0.6))' }} />}
             </div>
           ) : null}
         </div>

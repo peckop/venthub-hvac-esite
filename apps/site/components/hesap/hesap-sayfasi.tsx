@@ -5,6 +5,7 @@ import type { Dil } from '@/lib/dil'
 import type { HesapAdresi } from '@/lib/hesap/adres'
 import type { HesapFaturaProfili } from '@/lib/hesap/fatura-profili'
 import type { HesapIade } from '@/lib/hesap/iade'
+import type { IadeEylemGirdisi, IadeEylemSonucu } from '@/lib/hesap/iade-islemleri'
 import type { RizaDurumu } from '@/lib/hesap/izin'
 import type { HesapSonucu } from '@/lib/hesap/ortak'
 import type { HesapSiparisi } from '@/lib/hesap/siparis'
@@ -17,7 +18,7 @@ import { type FaturaProfiliEylemleri,FaturaProfilleri } from './fatura-profiller
 import { GenelBakis } from './genel-bakis'
 import { HesapMenusu } from './hesap-menusu'
 import { IadeServis } from './iade-servis'
-import { iadeOzeti } from './iade-servis-ortak'
+import { iadeOzeti, iadeSiparisleri } from './iade-servis-ortak'
 import { type IzinEylemleri, Izinler } from './izinler'
 import { type HesapAnahtari, type HesapMetni,hesapMetni } from './metin'
 import { type CikisDurumu, type HesapSekmesi,kimlikAdi, menuSirasi, sadeEtiket, SEKME_ALT_ANAHTARLARI, SEKME_BASLIK_ANAHTARLARI, sekmeHref } from './sekmeler'
@@ -80,6 +81,13 @@ export interface HesapSayfasiProps {
   faturaEylemleri: FaturaProfiliEylemleri
   /** İletişim izni yazma eylemleri (sunucu eylemi); yoksa izin bölümü çizilmez. */
   izinEylemleri?: IzinEylemleri
+  /** İade talebi eylemi (sunucu eylemi); yoksa "İade başlat" gönderemez ve "henüz açık değil" der (ALT-409). */
+  iadeEylemleri?: IadeEylemleri
+}
+
+/** İade ve servis ekranının sunucu eylemleri. Servis talebi yoktur (kaynak açılana dek servis formu gönderilmez). */
+export interface IadeEylemleri {
+  talepAc: (girdi: IadeEylemGirdisi) => Promise<IadeEylemSonucu>
 }
 
 const KAP_STILI = {
@@ -122,6 +130,7 @@ export function HesapSayfasi({
   adresEylemleri,
   faturaEylemleri,
   izinEylemleri,
+  iadeEylemleri,
 }: HesapSayfasiProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
 
@@ -190,12 +199,16 @@ export function HesapSayfasi({
           {cikisKutusu(true)}
           {gorunen === 'iade-servis' ? (
             // h1 karşılamadır; "İade ve Servis" kart başlığıdır ve iki başlatma düğmesi onunla aynı satırdadır (HT-18, prototip A4): ekranın kendisi çizer, durum (açık panel) orada yaşar.
+            // Tarayıcıya yalnız gerekli alanlar gider: iade kayıtları (admin_notes ve refund_amount zaten okunmaz), sipariş seçicinin id, no, tarih ve kalem (id, ad, adet) alanları.
             <IadeServis
               metin={metin}
               karsilama={karsilama}
+              dil={dil}
               adresler={adresler.tur === 'tamam' ? adresler.adresler.map(({ id, label, district, city }) => ({ id, label, district, city })) : []}
-              ozet={iadeOzet}
+              iadeler={iadeler.tur === 'tamam' ? iadeler.iadeler : null}
+              siparisler={siparisler.tur === 'tamam' ? iadeSiparisleri(siparisler.siparisler) : null}
               yenileHref={hesapHref === null ? undefined : `${hesapHref}${sekmeHref('iade-servis')}`}
+              iadeEylemi={iadeEylemleri?.talepAc}
             />
           ) : (
             <PageTitle baslik={baslik} alt={altAnahtari === undefined ? undefined : m(altAnahtari as HesapAnahtari)} />
