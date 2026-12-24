@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { CerezBandi } from '@/components/kabuk'
 import { bantAyariDilden, cerezMetniDilden } from '@/components/kabuk/dilden-metin'
-import { IlkMobilBaglam } from '@/components/kabuk/mobil-mi'
+import { MobilSaglayici } from '@/components/teklif-onay/mobil-saglayici'
 import { dilMi, dilParams } from '@/lib/dil'
 
 /**
@@ -19,9 +19,9 @@ export default async function TeklifOnayDuzeni({ children, params }: { children:
   if (!dilMi(lang)) notFound()
   const politikaHref = bantAyariDilden(lang).adresler?.cerez
   return (
-    <IlkMobilBaglam.Provider value={mobil}>
+    <MobilSaglayici mobil={mobil}>
       {children}
       <CerezBandi metin={cerezMetniDilden(lang)} {...(politikaHref !== undefined ? { politikaHref } : {})} />
-    </IlkMobilBaglam.Provider>
+    </MobilSaglayici>
   )
 }

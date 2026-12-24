@@ -13,11 +13,15 @@ import { KOSUL_ANAHTARLARI, type KosulAnahtari, type TeklifOnayGorunumu } from '
  * genişletir (`TeklifV4Veri = TeklifVeri + dogrulamaKodu`); model doğrulama kodu taşımadığı için v3 kullanılır (OPS kararı: sürüm 3).
  * Satıcı künyesi (adres, VKN, banka) ve alıcı adresi modelde yoktur: belgede o alanlar boş kalır, uydurulmaz.
  */
-export function teklifBelgeVerisi(g: TeklifOnayGorunumu, kosulEtiketi: (anahtar: KosulAnahtari) => string): TeklifVeri | null {
+const YASAL_KDV = [0, 1, 10, 20] as const
+
+export function teklifBelgeVerisi(g: TeklifOnayGorunumu, kosulEtiketi: (anahtar: KosulAnahtari) => string, suresiDoldu = false): TeklifVeri | null {
   const { araToplam, kdv, genel } = g.toplamlar
   if (g.kalemler.length === 0 || ![araToplam, kdv, genel].every(Number.isFinite)) return null
   const oran = araToplam > 0 ? Math.round((kdv / araToplam) * 10000) / 100 : 0
   if (!Number.isFinite(oran) || oran < 0 || oran > 100) return null
+  /* Modelde kalem başına KDV oranı yok: türetilen tek oran bilinen bir yasal orana oturmuyorsa (karışık oranlı teklif) belge çizilmez. */
+  if (!YASAL_KDV.some((y) => Math.abs(oran - y) <= 0.05)) return null
   /* Fiyatı bilinmeyen kalem belgede 0 fiyatla yazılmaz: belge hiç çizilmez (ekran "Henüz açık değil" der). */
   if (g.kalemler.some((k) => k.fiyat === null)) return null
 
@@ -28,7 +32,8 @@ export function teklifBelgeVerisi(g: TeklifOnayGorunumu, kosulEtiketi: (anahtar:
 
   const veri: TeklifVeri = {
     no: g.no,
-    durum: g.durum,
+    /* Ekran süreyi tarihten hesaplar; belge de aynısını söylemeli ("geçerlilik süresi içinde" yazıp imza istemez). */
+    durum: suresiDoldu && g.durum === 'gonderildi' ? 'suresi_doldu' : g.durum,
     tarih: g.tarih ?? '',
     gecerlilik: g.gecerlilik ?? '',
     para: g.para,

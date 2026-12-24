@@ -61,6 +61,26 @@ describe('teklifBelgeVerisi: görünüm modeli → belge', () => {
     expect(teklifBelgeVerisi({ ...ORNEK, kalemler: [{ ...ORNEK.kalemler[0]!, miktar: Number.NaN }] }, etiket)).toBeNull()
   })
 
+  it('süresi dolmuş teklif: belge "süresi doldu" durumunu taşır (gönderildi yazıp imza istemez); kabul edilmişte durum değişmez', () => {
+    expect(teklifBelgeVerisi(FIYATLI, etiket, true)?.durum).toBe('suresi_doldu')
+    expect(teklifBelgeVerisi({ ...FIYATLI, durum: 'kabul' }, etiket, true)?.durum).toBe('kabul')
+    expect(teklifBelgeVerisi(FIYATLI, etiket, false)?.durum).toBe('gonderildi')
+  })
+
+  it('HATA YOLU: karışık KDV (türetilen oran yasal orana oturmuyor, ör. %10 + %20 → %16,67) → null; yanlış oran yazılmaz', () => {
+    const k = (fiyat: number) => ({ ...FIYATLI.kalemler[0]!, miktar: 1, fiyat, iskontolar: [], tutar: fiyat })
+    const karisik = { ...FIYATLI, kalemler: [k(100), k(200)], toplamlar: { araToplam: 300, kdv: 50, genel: 350 } }
+    expect(teklifBelgeVerisi(karisik, etiket)).toBeNull()
+    expect(teklifBelgeVerisi({ ...karisik, toplamlar: { araToplam: 300, kdv: 60, genel: 360 } }, etiket)).not.toBeNull()
+  })
+
+  it('toplam toleransı: kalem sayısı kadar kuruş geçer, bir fazlası geçmez (belge ekranla aynı toplamı gösterir)', () => {
+    const genel = FIYATLI.toplamlar.genel
+    const n = FIYATLI.kalemler.length
+    expect(teklifBelgeVerisi({ ...FIYATLI, toplamlar: { ...FIYATLI.toplamlar, genel: genel + n / 100 } }, etiket)).not.toBeNull()
+    expect(teklifBelgeVerisi({ ...FIYATLI, toplamlar: { ...FIYATLI.toplamlar, genel: genel + (n + 1) / 100 } }, etiket)).toBeNull()
+  })
+
   it('tarihsiz teklif: tarih ve geçerlilik boş metin (belge "—" yazar), çökmez', () => {
     const v = teklifBelgeVerisi({ ...FIYATLI, tarih: null, gecerlilik: null }, etiket)
     expect(v?.tarih).toBe('')
