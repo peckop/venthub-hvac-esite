@@ -84,6 +84,16 @@ function metin(v: unknown, dil: Dil): string | null {
   return t === '' ? null : t
 }
 
+/** `seri_kaydi.kisaAd` (`{ tr, en }`) değerinin bu dildeki kırpılmış metni; tüm kaydı ayrıştırmadan (menü, site haritası, yazı seri bağlantıları). */
+export function seriKisaAdMetni(kisaAd: unknown, dil: Dil): string | null {
+  return metin(kisaAd, dil)
+}
+
+/** Ham `seri_kaydi` değerinden yalnız `kisaAd` alanı; kayıt nesne değilse `null`. */
+export function seriKaydindanKisaAd(ham: unknown): unknown {
+  return kayit(ham) ? (ham.kisaAd ?? null) : null
+}
+
 function ogeler(v: unknown, dil: Dil): SeriKaydiOgesi[] {
   if (!Array.isArray(v)) return []
   const sonuc: SeriKaydiOgesi[] = []
