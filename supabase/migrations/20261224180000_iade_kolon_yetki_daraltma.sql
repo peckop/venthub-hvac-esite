@@ -17,6 +17,9 @@
 --        · security_barrier = true (kullanıcı süzgeçleri/işlevleri bu iki koşuldan ÖNCE çalıştırılmaz),
 --        · siparişle birleşim kiracı eşleşmesiyle: o.tenant_id = r.tenant_id,
 --        · anon ve PUBLIC için hiçbir yetki yok; authenticated ve service_role yalnız SELECT (db-view-grant-hygiene kalıbı).
+--      Not: service_role JWT'sinde kiracı iddiası yoksa jwt_tenant_id() sabit varsayılan kiracıya düşer; görünüm service_role için artık YALNIZ o kiracıyı gösterir
+--      (daralma; görünümü service_role ile okuyan kod yoktur, Edge fonksiyonları tabloyu doğrudan okur).
+--      Görünümü sonradan yeniden tanımlayan her migration kiracı + is_admin_user() + security_barrier'ı TAŞIMALIDIR (bekçi: INV-ALT409-IADE-KOLON-1 son tanım kolu).
 --   3) Eski canlı site: müşteri iade sayfası (AccountReturnsPage) ve yönetici panosu (ReturnsTableBody, komut paleti, inboxCounts, orderStatusService) tabloyu
 --      yalnız açık kolon listesiyle okur (id, order_id, reason, description, status, created_at; status; id); `select *` yoktur. Yönetici listesi ve arama
 --      görünümü kullanır. Hiçbiri yönetici alanını doğrudan tablodan istemez; migration ile aynı anda kırılacak sorgu YOKTUR (ölçüm: ALT-409 kartı).

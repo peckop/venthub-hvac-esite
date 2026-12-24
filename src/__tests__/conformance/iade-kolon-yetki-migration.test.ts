@@ -80,6 +80,18 @@ describe('INV-ALT409-IADE-KOLON-1 · migration', () => {
     expect(KOD).not.toMatch(/\bgrant\s+(insert|update|delete)\b/i)
     expect(KOD).not.toMatch(/create (or replace )?function/i)
   })
+
+  it('görünümü tanımlayan SON migration bu dosyadır (sonradan WHERE\'siz yeniden yazılırsa kiracı ve yönetici kapısı düşer: kapı artık yalnız görünümün WHERE\'idir)', () => {
+    const dizin = path.join(KOK, 'supabase/migrations')
+    const tanimlayanlar = fs
+      .readdirSync(dizin)
+      .filter((a) => a.endsWith('.sql'))
+      .filter((a) => /create\s+(or\s+replace\s+)?view\s+(public\.)?view_admin_returns\b/i.test(kodMetni(lf(path.join(dizin, a)))))
+      .sort()
+    expect(tanimlayanlar.length).toBeGreaterThan(0)
+    const son = tanimlayanlar[tanimlayanlar.length - 1]
+    expect(son, 'view_admin_returns daha sonra yeniden tanımlandı: yeni tanım kiracı + is_admin_user() + security_barrier korumalı ve bu bekçi o dosyaya güncellenmeli').toBe(`${AD}.sql`)
+  })
 })
 
 describe('INV-ALT409-IADE-KOLON-1 · geri alma', () => {
