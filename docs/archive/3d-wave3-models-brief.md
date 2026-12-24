@@ -8,7 +8,7 @@
 > **Bu brief kuralları TEKRAR ETMEZ — REFERANS verir:**
 > - Cetvel (otorite + eşik): `docs/standards/3d-webgl-standard.md` (§2 A/B/C kuralları, §6 kod desenleri)
 > - Per-dosya ihlal envanteri: `docs/audits/3d-surfaces-audit-2026-06-16.md` (§2 tablo)
-> - Göç sınıfları + bağlam: `docs/plans/3d-migration-waves-2026-06-17.md`
+> - Göç sınıfları + bağlam: `docs/archive/3d-migration-waves-2026-06-17.md`
 > - İşbirliği yöntemi (dal/kapı/izolasyon): `docs/standards/collaboration-protocol.md` (§1, §2, §3)
 > - Mutlak proje kuralları: `CLAUDE.md` (#3 no-any, #4 RSC, #9 R3F+Drei/gölge `percentage`)
 
