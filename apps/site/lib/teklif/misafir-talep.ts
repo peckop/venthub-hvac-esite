@@ -99,7 +99,12 @@ export type TalepHataKodu = Exclude<TalepEdgeHatasi, 'ayni_talep_yeni_gonderildi
  * Uç sınırlarıyla AYNI istemci sınırları (dogrulama.ts `SINIR`; bağ testi: misafir-talep.sozlesme.test.ts). Liste bu sınırlara
  * uymuyorsa istek uca hiç gitmez ve kullanıcıya görünür söylenir (sessiz kırpma ve düşürme yok).
  */
-export const TALEP_SINIRLARI = { kalem: 50, kalemNotu: 300, adet: 999, sku: 64 } as const
+export const TALEP_SINIRLARI = { kalem: 50, kalemNotu: 300, adet: 999, sku: 64, projeAdi: 200, projeNotu: 4000, ihtiyac: 4000 } as const
+
+/** Kod noktası sayısı (uç da karakter sayar; yüzey çifti tek karakterdir). */
+function uzunluk(metin: string): number {
+  return Array.from(metin.trim()).length
+}
 
 /** Uç SKU kuralı: büyük harfe çevrildikten sonra `^[A-Z0-9-]+$`, en çok 64 karakter. */
 export const TALEP_SKU_DESENI = /^[A-Z0-9-]+$/
@@ -125,6 +130,11 @@ const ILETISIM = 'teklifIste.hata-iletisim'
 const KALICI = 'teklifIste.hata-kalici'
 const LISTE_BUYUK = 'teklifIste.hata-liste-buyuk'
 const ADET_FAZLA = 'teklifIste.hata-adet-fazla'
+/** Alan adını söyleyen sınır metinleri. `NOT_UZUN` ürün kodunu `{sku}` ile taşır; kod yoksa (uçtan gelen ret) `KALICI`ya düşer. */
+const NOT_UZUN = 'teklifIste.hata-not-uzun'
+const PROJE_ADI_UZUN = 'teklifIste.hata-proje-adi-uzun'
+const PROJE_NOTU_UZUN = 'teklifIste.hata-proje-notu-uzun'
+const IHTIYAC_UZUN = 'teklifIste.hata-ihtiyac-uzun'
 
 /**
  * Hata kodu → kullanıcıya gösterilecek metnin SÖZLÜK ANAHTARI (hepsi `site-ek.ts` önek `teklifIste.`).
@@ -154,7 +164,7 @@ export const TALEP_HATA_ANAHTARLARI: Record<TalepHataKodu, string> = {
   govde_cok_buyuk: KALICI,
   govde_gecersiz: KALICI,
   hmac_sirri_eksik: KALICI,
-  ihtiyac_gecersiz: KALICI,
+  ihtiyac_gecersiz: IHTIYAC_UZUN,
   ihtiyac_gerekli: KALICI,
   il_gecersiz: KALICI,
   invalid_json: KALICI,
@@ -164,8 +174,8 @@ export const TALEP_HATA_ANAHTARLARI: Record<TalepHataKodu, string> = {
   method_not_allowed: KALICI,
   montaj_gecersiz: KALICI,
   muadil_gecersiz: KALICI,
-  not_gecersiz: KALICI,
-  proje_adi_gecersiz: KALICI,
+  not_gecersiz: PROJE_NOTU_UZUN,
+  proje_adi_gecersiz: PROJE_ADI_UZUN,
   proje_durumu_gecersiz: KALICI,
   rol_gecersiz: KALICI,
   saklama_ayari_eksik: KALICI,
@@ -176,7 +186,7 @@ export const TALEP_HATA_ANAHTARLARI: Record<TalepHataKodu, string> = {
   tur_gecersiz: KALICI,
   urun_gecersiz: KALICI,
   urun_gerekli: KALICI,
-  urun_not_gecersiz: KALICI,
+  urun_not_gecersiz: NOT_UZUN,
   urun_sku_gecersiz: KALICI,
   yol_gecersiz: KALICI,
   zaman_gecersiz: KALICI,
@@ -248,7 +258,7 @@ export interface TalepGovdesi {
   website: string
 }
 
-export type TalepHatasi = { tur: 'hata'; kod: TalepHataKodu; sozlukAnahtari: string }
+export type TalepHatasi = { tur: 'hata'; kod: TalepHataKodu; sozlukAnahtari: string; ayrinti?: { sku: string } }
 export type TalepKapali = { tur: 'kapali'; sozlukAnahtari: string }
 export type TalepGovdeSonucu = { tur: 'hazir'; govde: TalepGovdesi } | TalepHatasi
 /**
@@ -257,8 +267,11 @@ export type TalepGovdeSonucu = { tur: 'hazir'; govde: TalepGovdesi } | TalepHata
  */
 export type TalepSonucu = { tur: 'tamam'; referans: string } | { tur: 'zaten-alindi' } | TalepKapali | TalepHatasi
 
-function hata(kod: TalepHataKodu): TalepHatasi {
-  return { tur: 'hata', kod, sozlukAnahtari: TALEP_HATA_ANAHTARLARI[kod] }
+function hata(kod: TalepHataKodu, ayrinti?: { sku: string }): TalepHatasi {
+  // Kalem notu metni ürün kodunu söyler; kod bilinmiyorsa (uçtan gelen ret) genel kalıcı ret metni kalır.
+  const anahtar = TALEP_HATA_ANAHTARLARI[kod]
+  if (anahtar === NOT_UZUN && ayrinti === undefined) return { tur: 'hata', kod, sozlukAnahtari: KALICI }
+  return ayrinti === undefined ? { tur: 'hata', kod, sozlukAnahtari: anahtar } : { tur: 'hata', kod, sozlukAnahtari: anahtar, ayrinti }
 }
 
 function kayitMi(deger: unknown): deger is Record<string, unknown> {
@@ -287,8 +300,12 @@ export function talepGovdesiKur(girdi: TalepGirdisi): TalepGovdeSonucu {
   for (const kalem of girdi.kalemler) {
     if (!skuUygunMu(kalem.sku)) return hata('urun_sku_gecersiz')
     if (!Number.isInteger(kalem.adet) || kalem.adet < 1 || kalem.adet > TALEP_SINIRLARI.adet) return hata('urun_adet_gecersiz')
-    if (typeof kalem.not === 'string' && Array.from(kalem.not.trim()).length > TALEP_SINIRLARI.kalemNotu) return hata('urun_not_gecersiz')
+    if (typeof kalem.not === 'string' && uzunluk(kalem.not) > TALEP_SINIRLARI.kalemNotu) return hata('urun_not_gecersiz', { sku: kalem.sku })
   }
+  // Alan sınırları (sessiz kırpma yok): hangi alanın aşıldığı kodla döner, metin alanı söyler.
+  if (typeof girdi.projeAdi === 'string' && uzunluk(girdi.projeAdi) > TALEP_SINIRLARI.projeAdi) return hata('proje_adi_gecersiz')
+  if (typeof girdi.not === 'string' && uzunluk(girdi.not) > TALEP_SINIRLARI.projeNotu) return hata('not_gecersiz')
+  if (typeof girdi.ihtiyac === 'string' && uzunluk(girdi.ihtiyac) > TALEP_SINIRLARI.ihtiyac) return hata('ihtiyac_gecersiz')
 
   const iletisim: TalepGovdesi['iletisim'] = { ad: girdi.iletisim.ad.trim() }
   const eposta = dolu(girdi.iletisim.eposta)
@@ -363,7 +380,7 @@ export function formdanTalepGirdisi(girdi: {
     // kalmış olabilir; görünmeyen alan gönderilmez.
     ihtiyac: girdi.yol === 'b' ? f.uygulama : '',
     teknik: girdi.yol === 'b' && f.teknik === 'evet' ? { debi: f.debi, basinc: f.basinc, ses: f.ses } : null,
-    kalemler: girdi.yol === 'a' ? girdi.kalemler.map((k) => ({ sku: k.sku, adet: k.adet, not: f.satirNotlari[k.sku] ?? null })) : [],
+    kalemler: girdi.yol === 'a' ? girdi.kalemler.map((k) => ({ sku: k.sku, adet: k.adet, not: Object.hasOwn(f.satirNotlari, k.sku) ? (f.satirNotlari[k.sku] ?? null) : null })) : [],
     kvkkOnay: girdi.kvkkOnay,
     ...(girdi.website === undefined ? {} : { website: girdi.website }),
   }

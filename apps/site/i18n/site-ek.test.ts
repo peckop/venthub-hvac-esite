@@ -81,6 +81,10 @@ const TEKLIF_EKTE = [
   'teklifIste.hata-adet-fazla',
   'teklifIste.hata-kalici',
   'teklifIste.uyari-sku',
+  'teklifIste.hata-not-uzun',
+  'teklifIste.hata-proje-adi-uzun',
+  'teklifIste.hata-proje-notu-uzun',
+  'teklifIste.hata-ihtiyac-uzun',
 ] as const
 const TEKLIF_FORM_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/teklif/form')
 const TEKLIF_SAYFA_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/teklif-iste')

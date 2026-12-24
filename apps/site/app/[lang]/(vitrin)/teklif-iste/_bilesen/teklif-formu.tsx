@@ -7,6 +7,7 @@ import { Card } from '@/components/ds/surface/Card'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { KabukListeBaglam } from '@/components/kabuk/liste-saglayici'
 import type { TeklifFormuAnahtari } from '@/lib/teklif/form/anahtarlar'
+import { ProjedenSilBaglam } from '@/lib/teklif/form/proje-sil-baglami'
 import { BOS_FORM, eksikAlanlar, type EksikAlanKimligi, type FormDegerleri, type FormYolu } from '@/lib/teklif/form/form-durumu'
 import { mekanIziOku } from '@/lib/katalog/sayfa/mekan-izi'
 import { mekanBaslangici } from '@/lib/teklif/form/mekan-baslangici'
@@ -77,6 +78,7 @@ function sayfayaGit(adres: string): void {
 export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeleri = {}, gonderimAcik, ilkTalepNo = null, istemciUret, oturumsuz = false, kip = 'teklif' }: TeklifFormuGirdisi) {
   const mobil = useContext(OlcuBaglam)
   const liste = useContext(KabukListeBaglam)
+  const projedenSil = useContext(ProjedenSilBaglam)
   const urunler = useMemo(() => liste?.urunler ?? [], [liste])
 
   const [f, setF] = useState<FormDegerleri>(BOS_FORM)
@@ -92,6 +94,8 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   const [silSor, setSilSor] = useState(false)
   const [gonderimHatasi, setGonderimHatasi] = useState<string | null>(null)
   const [gonderiliyor, setGonderiliyor] = useState(false)
+  // Alan sınırı hatasında açılması gereken katlı bölüm (kalem notları ya da proje ek bilgileri).
+  const [acilacak, setAcilacak] = useState<'kalem-not' | 'proje-ek' | null>(null)
   // Bal tuzağı alanı: gerçek kullanıcı görmez ve doldurmaz; boş gider.
   const [bal, setBal] = useState('')
   // Art arda tıklamada ikinci istek uçuştayken kurulmasın: durum güncellemesi eşzamansız olduğundan kilit bir ref'tir.
@@ -180,6 +184,7 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
     if (kilit.current) return
     setHataAcik(true)
     setGonderimHatasi(null)
+    setAcilacak(null)
     const ilk = eksikler[0]
     if (ilk !== undefined) {
       ilkEksigeKaydir(ilk.id)
@@ -202,6 +207,7 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
     }
     // Anlık kopyalar: uçuş sırasında alan değişse ya da listeye ürün eklense de gönderilenle gösterilen aynı kalır.
     const gonderilenSkular = gonderilecek.map((u) => u.sku)
+    const gonderilenProje = liste?.aktifProje ?? ''
     const gonderilenEposta = f.eposta.trim()
     const gonderilenOzet = alindiOzeti(gonderilecek)
     kilit.current = true
@@ -220,12 +226,22 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
         setEpostaKopya(gonderilenEposta)
         taslakSil()
         // Gönderilen ürünler listeden tek tek düşer (şartname TK-36); uçuş sırasında eklenenler ve gönderilmeyenler kalır. Özet yukarıda saklandı.
-        if (yol === 'a') for (const sku of gonderilenSkular) liste?.onSil(sku)
+        // Silme GÖNDERİM BAŞINDAKİ projeye uygulanır: uçuş sırasında proje değişmiş olabilir.
+        if (yol === 'a') {
+          for (const sku of gonderilenSkular) {
+            if (projedenSil) projedenSil(sku, gonderilenProje)
+            else liste?.onSil(sku)
+          }
+        }
         setSonuc({ referans: cevap.referans })
         window.scrollTo({ top: 0, behavior: 'smooth' })
         return
       }
-      setGonderimHatasi(metin[cevap.sozlukAnahtari] ?? metin['teklifIste.hata-genel'] ?? '')
+      // Alan sınırı hatası: hatalı alanın durduğu katlı bölüm açılır (kullanıcı neyi kısaltacağını görür); ürün kodu metne yazılır.
+      if (cevap.sozlukAnahtari === 'teklifIste.hata-not-uzun') setAcilacak('kalem-not')
+      else if (cevap.sozlukAnahtari === 'teklifIste.hata-proje-adi-uzun' || cevap.sozlukAnahtari === 'teklifIste.hata-proje-notu-uzun') setAcilacak('proje-ek')
+      const hamMetin = metin[cevap.sozlukAnahtari] ?? metin['teklifIste.hata-genel'] ?? ''
+      setGonderimHatasi(cevap.ayrinti === undefined ? hamMetin : doldur(hamMetin, { sku: cevap.ayrinti.sku }))
     } catch {
       // İstemci kurulamadı (ortam eksik) ya da beklenmeyen hata: ayrıntı (kişisel veri taşıyabilir) okunmaz ve yazılmaz.
       setGonderimHatasi(metin['teklifIste.hata-genel'] ?? '')
@@ -243,6 +259,7 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
     setDosyalar([])
     setHataAcik(false)
     setGonderimHatasi(null)
+    setAcilacak(null)
     setBilgi(null)
     setTaslakGeri(false)
     setSilSor(false)
@@ -303,10 +320,11 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
                 metin={metin}
                 git={sayfayaGit}
                 satis={kip === 'satis'}
+                notAcZorla={acilacak === 'kalem-not'}
               />
             </Card>
             <Card dolgu="var(--space-block)">
-              <ProjeBolumu o={o} yol={yol} dosyalar={dosyalar} dosyaSec={setDosyalar} metin={metin} simgeler={sektorSimgeleri} />
+              <ProjeBolumu o={o} yol={yol} dosyalar={dosyalar} dosyaSec={setDosyalar} metin={metin} simgeler={sektorSimgeleri} acZorla={acilacak === 'proje-ek'} />
             </Card>
             <Card dolgu="var(--space-block)">
               <IletisimBolumu o={o} metin={metin} />

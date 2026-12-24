@@ -17,6 +17,10 @@ export const GONDERIM_ANAHTARLARI = [
   'teklifIste.hata-adet-fazla',
   'teklifIste.hata-kalici',
   'teklifIste.uyari-sku',
+  'teklifIste.hata-not-uzun',
+  'teklifIste.hata-proje-adi-uzun',
+  'teklifIste.hata-proje-notu-uzun',
+  'teklifIste.hata-ihtiyac-uzun',
 ] as const
 
 export type GonderimAnahtari = (typeof GONDERIM_ANAHTARLARI)[number]

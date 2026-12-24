@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { QuantityStepper } from '@/components/ds/data/QuantityStepper'
 import { ChoiceRow } from '@/components/ds/form/ChoiceRow'
@@ -31,11 +32,14 @@ export interface UrunBolumuGirdisi {
   git: (adres: string) => void
   /** Satış kipi: ürün ekleri içinde "Sipariş sıklığı" seçimi çizilir (prototip `{{ satis }}`); teklif kipinde çizilmez. */
   satis?: boolean
+  /** Kalem notu sınırı aşıldığında katlı "ürün ekleri" bölümü açılır; kullanıcı hatalı notu görür. */
+  notAcZorla?: boolean
 }
 
 /** Kart 01 · Ürünler / İhtiyaç (şartname TK-8..15). */
-export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adresler, yolSimgeleri, metin, git, satis = false }: UrunBolumuGirdisi) {
+export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adresler, yolSimgeleri, metin, git, satis = false, notAcZorla = false }: UrunBolumuGirdisi) {
   const { f, ayarla, m, hata, dil, mobil } = o
+  const [ekAcik, setEkAcik] = useState(false)
   const baslikAnahtari = yol === 'a' ? 'ds.teklif-a-adim-1' : yol === 'b' ? 'ds.teklif-b-adim-1' : 'tf.b1'
   const listedekiler = new Set(urunler.map((u) => u.sku))
   const listeHata = hata?.has('liste') === true || hata?.has('yol') === true
@@ -91,7 +95,7 @@ export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adres
           </div>
 
           {urunler.length > 0 ? (
-            <ExpandCard tur="cizgi" baslik={m('tf.urun-ek')} alt={istege}>
+            <ExpandCard tur="cizgi" baslik={m('tf.urun-ek')} alt={istege} acik={ekAcik || notAcZorla === true} onAcik={setEkAcik}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', padding: 'var(--bosluk-8) 0 var(--form-aralik)' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' }}>
                   <SecimAlani
@@ -114,7 +118,7 @@ export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adres
                   <TextField
                     key={u.sku}
                     etiket={doldur(m('ds.teklif-satir-not'), { ad: u.ad })}
-                    deger={f.satirNotlari[u.sku] ?? ''}
+                    deger={Object.hasOwn(f.satirNotlari, u.sku) ? (f.satirNotlari[u.sku] ?? '') : ''}
                     // Kalem notu uç sınırı (300 karakter): yazarken kesilir, gönderimde kesilen bir şey olmaz.
                     onDeger={(v) => ayarla('satirNotlari', { ...f.satirNotlari, [u.sku]: Array.from(v).slice(0, TALEP_SINIRLARI.kalemNotu).join('') })}
                     metin={metin}

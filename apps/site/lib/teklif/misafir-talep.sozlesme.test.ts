@@ -133,7 +133,7 @@ describe('SABİTLENMİŞ SÖZLEŞME (uç kaynağı gerekmez)', () => {
   })
 
   it('sınırlar: istemci sınırları uç `SINIR` değerleriyle aynı (kalem 50, kalem notu 300, adet 999, sku 64) ve SKU deseni uçtakiyle aynı', () => {
-    expect(TALEP_SINIRLARI).toEqual({ kalem: 50, kalemNotu: 300, adet: 999, sku: 64 })
+    expect(TALEP_SINIRLARI).toEqual({ kalem: 50, kalemNotu: 300, adet: 999, sku: 64, projeAdi: 200, projeNotu: 4000, ihtiyac: 4000 })
     expect(String(TALEP_SKU_DESENI)).toBe('/^[A-Z0-9-]+$/')
     expect(EN_COK_ADET).toBe(999)
   })
@@ -192,6 +192,9 @@ describe('UÇ KAYNAĞINA BAĞ', () => {
     expect(sayi('kalemNot')).toBe(TALEP_SINIRLARI.kalemNotu)
     expect(sayi('adetEn')).toBe(TALEP_SINIRLARI.adet)
     expect(sayi('sku')).toBe(TALEP_SINIRLARI.sku)
+    expect(sayi('projeAdi')).toBe(TALEP_SINIRLARI.projeAdi)
+    expect(sayi('ekNot')).toBe(TALEP_SINIRLARI.projeNotu)
+    expect(sayi('ihtiyac')).toBe(TALEP_SINIRLARI.ihtiyac)
     expect(kaynak.dogrulama).toContain(`SKU_DESENI = ${String(TALEP_SKU_DESENI)}`)
   })
 

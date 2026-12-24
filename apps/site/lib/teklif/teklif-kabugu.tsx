@@ -10,6 +10,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { KabukKiyasSaglayici, type KabukKiyasi } from '@/components/kabuk/kiyas-saglayici'
 import { KabukListesiSaglayici, type KabukListesi } from '@/components/kabuk/liste-saglayici'
 import type { Dil } from '@/lib/dil'
+import { ProjedenSilBaglam } from '@/lib/teklif/form/proje-sil-baglami'
 import { ILLER } from '@/lib/teklif/form/veri'
 import { adresiPaylas, listeAdresi } from '@/lib/teklif/paylasim'
 import { kiyasDeposu, type KiyasKalemi } from '@/lib/teklif/kiyas-deposu'
@@ -134,7 +135,9 @@ export function TeklifKabugu({
 
   return (
     <KabukListesiSaglayici liste={liste}>
-      <KabukKiyasSaglayici kiyas={kiyas}>{children}</KabukKiyasSaglayici>
+      <ProjedenSilBaglam.Provider value={depo.silProjede}>
+        <KabukKiyasSaglayici kiyas={kiyas}>{children}</KabukKiyasSaglayici>
+      </ProjedenSilBaglam.Provider>
     </KabukListesiSaglayici>
   )
 }

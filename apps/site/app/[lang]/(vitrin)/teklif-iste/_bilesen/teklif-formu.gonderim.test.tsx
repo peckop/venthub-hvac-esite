@@ -161,7 +161,7 @@ describe('gönderim açıkken', () => {
     await gonderBas()
     expect(invoke).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('heading', { level: 1, name: 'Talebiniz alındı.' })).toBeNull()
-    expect(screen.getByText(/Bu talebi az önce aldık/)).toBeTruthy()
+    expect(screen.getByText(/Aynı talep az önce gönderilmiş görünüyor/)).toBeTruthy()
     expect(window.localStorage.getItem(TASLAK_ANAHTARI)).not.toBeNull()
     expect(JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]')).toHaveLength(1)
     expect((gonderDugmesi() as HTMLButtonElement).disabled).toBe(false)
@@ -173,7 +173,7 @@ describe('gönderim açıkken', () => {
     await ciz(girdi({ istemciUret: uret }))
     await gonderBas()
     expect(screen.getByText(/Talebiniz gönderilemedi/)).toBeTruthy()
-    expect(screen.queryByText(/Bu talebi az önce aldık/)).toBeNull()
+    expect(screen.queryByText(/Aynı talep az önce gönderilmiş görünüyor/)).toBeNull()
   })
 
   it('uçuş sırasında: e-posta anlık kopyadan yazılır; sonradan eklenen ürün silinmez, gönderilen silinir', async () => {
@@ -190,6 +190,47 @@ describe('gönderim açıkken', () => {
     expect(screen.getByText('Teklif ayse@firma.com.tr adresine gönderilir.')).toBeTruthy()
     const kalan = (JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as Array<{ sku: string }>).map((k) => k.sku)
     expect(kalan).toEqual(['YENI-9'])
+  })
+
+  it('gönderim sürerken proje değişir: silme GÖNDERİLEN projenin hücresine uygulanır, öbür projenin aynı kodlu kalemi kalır', async () => {
+    window.localStorage.setItem('vh-projeler', JSON.stringify([{ id: 'p1', ad: 'Proje 1' }]))
+    window.localStorage.setItem('vh-liste:p1', JSON.stringify([{ sku: 'VRT-1', adet: 7, ad_tr: 'Kanal Fanı', ad_en: null }]))
+    let bitir: (y: Yanit) => void = () => {}
+    const { uret } = istemci(() => new Promise<Yanit>((coz) => (bitir = coz)))
+    await ciz(girdi({ istemciUret: uret }))
+    fireEvent.click(kvkkKutusu())
+    fireEvent.click(gonderDugmesi())
+    await act(async () => {})
+    // Uçuştayken kullanıcı projeyi değiştirir (genel liste -> p1).
+    window.localStorage.setItem('vh-proje-aktif', 'p1')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'vh-proje-aktif' }))
+    await act(async () => bitir({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Talebiniz alındı.' })).toBeTruthy()
+    expect(JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]')).toEqual([])
+    expect(JSON.parse(window.localStorage.getItem('vh-liste:p1') ?? '[]')).toEqual([{ sku: 'VRT-1', adet: 7, ad_tr: 'Kanal Fanı', ad_en: null }])
+  })
+
+  it('300 karakterden uzun kalem notu (taslaktan yüklenmiş): talep gitmez, ürün kodunu söyleyen metin çıkar, ürün ekleri bölümü açılır, not kırpılmaz', async () => {
+    const uzun = 'n'.repeat(301)
+    window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { sehir: 'Ankara', satirNotlari: { 'VRT-1': uzun } } }))
+    const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    await ciz(girdi({ istemciUret: uret }))
+    await gonderBas()
+    expect(invoke).not.toHaveBeenCalled()
+    expect(screen.getByText('VRT-1 ürününün notu 300 karakterden uzun; kısaltıp yeniden gönderin.')).toBeTruthy()
+    const alan = screen.getByDisplayValue(uzun)
+    expect((alan as HTMLTextAreaElement | HTMLInputElement).value).toHaveLength(301)
+  })
+
+  it('proje adı 200 karakterden uzun (taslaktan yüklenmiş): talep gitmez, alan adını söyleyen metin çıkar, ek bilgiler açılır', async () => {
+    window.localStorage.setItem('vh-liste', '[]')
+    window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { sehir: 'Ankara', yol: 'b', uygulama: 'Atölye havalandırması', projeAd: 'p'.repeat(201), sektor: ['konut'], prj: 'var' } }))
+    const { invoke, uret } = istemci(async () => ({ data: { ok: true, referans: 'A1B2C3D4' }, error: null }))
+    await ciz(girdi({ istemciUret: uret }))
+    await gonderBas()
+    expect(invoke).not.toHaveBeenCalled()
+    expect(screen.getByText('Proje adı 200 karakterden uzun; kısaltıp yeniden gönderin.')).toBeTruthy()
+    expect(screen.getByDisplayValue('p'.repeat(201))).toBeTruthy()
   })
 
   it('999 üstü adet: görünür not (role=status), talep gitmez; düşürülünce gider', async () => {

@@ -319,6 +319,37 @@ describe('talepGonder: cevap ve hata sınıflaması', () => {
     expect(sinirda).toMatchObject({ tur: 'tamam' })
   })
 
+  it('alan sınırı hataları alanı söyler: kalem notu ürün kodunu taşır, proje adı 200, proje notu ve ihtiyaç 4000; sınırın kendisi geçer', async () => {
+    const { sahte, invoke } = istemci({ data: { ok: true, referans: 'A1B2C3D4' }, error: null })
+    expect(await talepGonder(sahte, true, { ...GIRDI, kalemler: [{ sku: 'A-1', adet: 1, not: 'x'.repeat(301) }] })).toMatchObject({
+      kod: 'urun_not_gecersiz',
+      sozlukAnahtari: 'teklifIste.hata-not-uzun',
+      ayrinti: { sku: 'A-1' },
+    })
+    expect(await talepGonder(sahte, true, { ...GIRDI, projeAdi: 'p'.repeat(201) })).toMatchObject({ kod: 'proje_adi_gecersiz', sozlukAnahtari: 'teklifIste.hata-proje-adi-uzun' })
+    expect(await talepGonder(sahte, true, { ...GIRDI, not: 'n'.repeat(4001) })).toMatchObject({ kod: 'not_gecersiz', sozlukAnahtari: 'teklifIste.hata-proje-notu-uzun' })
+    expect(await talepGonder(sahte, true, { ...GIRDI, ihtiyac: 'i'.repeat(4001) })).toMatchObject({ kod: 'ihtiyac_gecersiz', sozlukAnahtari: 'teklifIste.hata-ihtiyac-uzun' })
+    expect(invoke).not.toHaveBeenCalled()
+    const sinirda = await talepGonder(sahte, true, { ...GIRDI, projeAdi: 'p'.repeat(200), not: 'n'.repeat(4000), ihtiyac: 'i'.repeat(4000) })
+    expect(sinirda).toMatchObject({ tur: 'tamam' })
+    // Uçtan gelen kalem notu reddi ürün kodunu bilmez: metin ürün kodsuz kalmasın diye genel kalıcı metne düşer.
+    const ucReddi = await talepGonder(istemci({ data: null, error: httpHatasi(400, { error: 'urun_not_gecersiz' }) }).sahte, true, GIRDI)
+    expect(ucReddi).toMatchObject({ tur: 'hata', kod: 'urun_not_gecersiz', sozlukAnahtari: 'teklifIste.hata-kalici' })
+  })
+
+  it('satirNotlari düz nesne: __proto__ ve constructor adlı SKU kalem notu sızdırmaz, notu olmayan kalem null gider', () => {
+    const f = { ...BOS_FORM, satirNotlari: { 'A-1': 'not bir' } }
+    const girdi = formdanTalepGirdisi({
+      form: f,
+      yol: 'a',
+      kalemler: [{ sku: 'A-1', adet: 1 }, { sku: '__proto__', adet: 1 }, { sku: 'constructor', adet: 1 }],
+      kvkkOnay: true,
+    })
+    expect(girdi.kalemler.map((k) => k.not)).toEqual(['not bir', null, null])
+    const govde = talepGovdesiKur({ ...girdi, kalemler: girdi.kalemler.filter((k) => k.sku === 'A-1') })
+    expect(govde).toMatchObject({ tur: 'hazir', govde: { urunler: [{ sku: 'A-1', adet: 1, not: 'not bir' }] } })
+  })
+
   it('kalemleriAyir: SKU biçimi uca uymayanları ayırır (küçük harf uyar, nokta ve alt çizgi uymaz); skuUygunMu uç kuralı', () => {
     expect(skuUygunMu('vrt-16153')).toBe(true)
     expect(skuUygunMu('VRT.1')).toBe(false)

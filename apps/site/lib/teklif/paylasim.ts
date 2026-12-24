@@ -4,7 +4,7 @@
  * gelir, bu yüzden okurken kod biçimi, adet aralığı ve satır sayısı sınırlanır.
  */
 
-import { EN_COK_ADET, ESKI_EN_COK_ADET } from './liste-deposu'
+import { ESKI_EN_COK_ADET } from './liste-deposu'
 
 export interface PaylasimKalemi {
   sku: string
@@ -20,7 +20,7 @@ const KOD_KALIBI = /^[A-Za-z0-9._-]{1,64}$/
 export function listeAdresi(taban: string, kalemler: readonly PaylasimKalemi[]): string | null {
   const gecerli = kalemler.filter((kalem) => KOD_KALIBI.test(kalem.sku)).slice(0, EN_COK_KALEM)
   if (!gecerli.length) return null
-  const sorgu = gecerli.map((kalem) => `${kalem.sku}:${Math.min(EN_COK_ADET, Math.max(1, Math.floor(kalem.adet) || 1))}`).join(',')
+  const sorgu = gecerli.map((kalem) => `${kalem.sku}:${Math.min(ESKI_EN_COK_ADET, Math.max(1, Math.floor(kalem.adet) || 1))}`).join(',')
   return `${taban}?${PAYLASIM_SORGUSU}=${encodeURIComponent(sorgu).replace(/%3A/gi, ':').replace(/%2C/gi, ',')}`
 }
 
