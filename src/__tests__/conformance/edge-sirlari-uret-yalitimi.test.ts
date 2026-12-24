@@ -66,9 +66,22 @@ describe('INV-EDGE-SIR-URET-1 · Edge sırları iş akışı', () => {
     for (const s of listeSatirlari) expect(s).toContain('| node -e')
   })
 
-  it('kiracı uuid biçimi doğrulanır ve girdi yalnız env üzerinden kullanılır', () => {
-    expect(yml).toContain("grep -Eq '^[0-9a-fA-F]{8}-")
+  it('kiracı uuid biçimi bash regex ile TÜM dizide doğrulanır (gömülü satır sonu env-dosyasına değişken sokamaz) ve yazım adımında tekrarlanır', () => {
+    expect(yml).not.toMatch(/grep -Eq '\^\[0-9a-fA-F\]/)
+    expect(yml.match(/\[\[ "\$\{TENANT_ID\}" =~ \$uuid_re \]\]/g)?.length).toBeGreaterThanOrEqual(2)
     const girdiKullanan = yml.split('\n').filter((s) => s.includes('${{ inputs.tenant_id }}'))
     for (const s of girdiKullanan) expect(s).toMatch(/^\s+TENANT_ID: /)
+    // Gerçek bash: tek satırlık geçerli uuid geçer; ikinci satıra değişken gömülmüş değer REDDEDİLİR.
+    const re = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
+    const gecerli = '123e4567-e89b-12d3-a456-426614174000'
+    expect(re.test(gecerli)).toBe(true)
+    expect(re.test(`${gecerli}\nEVIL=1`)).toBe(false)
+  })
+
+  it('"ad var mı" denetimi borusuz saf bash eşleşmesidir (grep -q + pipefail erken kapanışta "yok" sanılıp üzerine yazılırdı) ve boş liste yazımı durdurur', () => {
+    const kod = yml.split('\n').filter((s) => !s.trim().startsWith('#')).join('\n')
+    expect(kod).not.toMatch(/\|\s*grep -[A-Za-z]*q/)
+    expect(yml).toContain(`var_mi() { [[ $'\\n'"$mevcut"$'\\n' == *$'\\n'"$1"$'\\n'* ]]; }`)
+    expect(yml).toContain('if [ -z "$mevcut" ]; then')
   })
 })

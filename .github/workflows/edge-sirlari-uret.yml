@@ -64,7 +64,9 @@ jobs:
         env:
           TENANT_ID: ${{ inputs.tenant_id }}
         run: |
-          if [ -n "${TENANT_ID}" ] && ! printf '%s' "${TENANT_ID}" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'; then
+          # Bash eslesmesi TUM diziyi sabitler (grep satir satir bakar: gomulu satir sonu env-dosyasina ikinci degisken sokardi).
+          uuid_re='^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+          if [ -n "${TENANT_ID}" ] && ! [[ "${TENANT_ID}" =~ $uuid_re ]]; then
             echo "::error::tenant_id uuid bicimine uymuyor - hicbir sey yazilmadi."
             exit 1
           fi
@@ -85,7 +87,13 @@ jobs:
           set +x
           # `secrets list` ciktisi deger ozetleri tasir: ekrana BASILMAZ, yalniz adlar ayiklanir.
           mevcut="$(supabase secrets list --project-ref "$SUPABASE_PROJECT_REF" -o json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const i=Math.min(...['[','{'].map(c=>s.indexOf(c)).filter(k=>k>=0));const j=JSON.parse(s.slice(i));const a=Array.isArray(j)?j:j.secrets;process.stdout.write(a.map(x=>x.name).join(String.fromCharCode(10)))})")"
-          var_mi() { printf '%s\n' "$mevcut" | grep -Fxq "$1"; }
+          # Borusuz: `printf | grep -q` + pipefail, grep erken kapaninca 141 doner ve "yok" sanilirdi (uzerine yazma). Saf bash eslesmesi.
+          var_mi() { [[ $'\n'"$mevcut"$'\n' == *$'\n'"$1"$'\n'* ]]; }
+          # Liste bos donerse (CLI/ag hatasi) hicbir sey yazilmaz: bos liste "hicbiri yok" demek degil, olcum yok demektir.
+          if [ -z "$mevcut" ]; then
+            echo "::error::secrets list bos dondu - ad olcumu yapilamadi, hicbir sey yazilmadi."
+            exit 1
+          fi
 
           dosya="$(mktemp "${RUNNER_TEMP}/edge-sir.XXXXXX")"
           chmod 600 "$dosya"
@@ -107,6 +115,8 @@ jobs:
           elif var_mi DEFAULT_TENANT_ID; then
             echo "DEFAULT_TENANT_ID: zaten tanimli, DOKUNULMADI."
           else
+            uuid_re='^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+            [[ "${TENANT_ID}" =~ $uuid_re ]] || { echo "::error::tenant_id uuid degil - yazilmadi."; exit 1; }
             printf 'DEFAULT_TENANT_ID=%s\n' "$TENANT_ID" >> "$dosya"
             yazilacak=1
             echo "DEFAULT_TENANT_ID: yazilacak."
