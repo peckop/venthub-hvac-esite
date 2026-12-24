@@ -78,7 +78,7 @@ export interface ModelEtiketleri {
   fazAdlari?: { mono: string; tri: string }
   capOnEki?: string
   /** Karşılaştır tablosunun prototip satır ve grup adları (KS-14, `t.genel`, `js.Marka`, `t.seri`, `ds.urun-turu`, `ds.olculer`, `karsilastir.diger-ozellikler`); verilmezse Genel ve Diğer satırları çizilmez. */
-  karsilastirAdlari?: { genel: string; marka: string; urun: string; tur: string; olculer: string; diger: string }
+  karsilastirAdlari?: { genel: string; marka: string; urun: string; tur: string; olculer: string; diger: string; sensorler?: string }
 }
 
 export interface KonumOgesi {
@@ -622,6 +622,20 @@ export function digerOzellikSatirlari(model: KatalogModel, sozluk: OzellikSozlug
   })
 }
 
+/**
+ * "Sensörler" satırı (karşılaştır, KS-14; prototip `Karsilastir.dc.html:86`, "Diğer özellikler" grubunda): modelin `*_sensor` alanlarından değeri olanların adları,
+ * adlardaki " sensörü" / " sensor" soneki atılıp virgülle birleşir ("CO₂, VOC, Sıcaklık"). Değeri `false` olan sensör YOK sayılır (prototip anahtar varlığına bakar,
+ * sitede `false` "yok" demektir; uydurma satır çizilmez). Sensörü olmayan modelde `null`.
+ */
+export function sensorOzeti(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil): string | null {
+  const adlar = ozellikleriCoz(model.teknik, sozluk, dil)
+    .flatMap((g) => g.ozellikler)
+    .filter((o) => /_sensor$/.test(o.anahtar) && o.deger !== false)
+    .map((o) => o.etiket.replace(/ sensörü| sensor/i, '').trim())
+    .filter((a) => a !== '')
+  return adlar.length === 0 ? null : adlar.join(', ')
+}
+
 export function kategoriZinciri(agac: readonly KategoriDugumu[], kategoriId: string | null): KategoriDugumu[] {
   if (kategoriId === null) return []
   const yol = (liste: readonly KategoriDugumu[], onceki: KategoriDugumu[]): KategoriDugumu[] | null => {
@@ -672,8 +686,10 @@ function komsuOlustur(
   const satir: ModelKomsusu = {
     sku: model.sku,
     ad: adBicim(b.ad, dil),
-    // Komşunun ses hücresi `noise_lpa_3m_db`dir (mesafe 3 m); yedek alandan (`noise_level_db_a`) gelirse mesafe bilinmez (URN-341).
-    tablo: { debi: tabloDegeri('debi'), basinc: tabloDegeri('basinc'), guc: tabloDegeri('guc'), ses: tabloDegeri('ses'), sesMesafe: teknikSesMesafesi(model.teknik) },
+    // Komşunun ses hücresi `noise_lpa_3m_db`dir (mesafe 3 m). Yedek alandan (`noise_level_db_a`) gelen, mesafesi bilinmeyen değer bu tabloya GİRMEZ
+    // (OPS 24 Aralık, prototip `Urun.dc.html:138`: Ses satırı yalnız katalog Lp ses tablosu olan modelde çizilir; URN-341 bu tabloda geri alındı,
+    // Teknik özellikler tablosu aynı değeri yine gösterir).
+    tablo: { debi: tabloDegeri('debi'), basinc: tabloDegeri('basinc'), guc: tabloDegeri('guc'), ses: teknikSesMesafesi(model.teknik) === null ? null : tabloDegeri('ses'), sesMesafe: teknikSesMesafesi(model.teknik) },
     degerler,
     adlar: modelListeAdlari(model, markaAdi, aileKodu),
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
@@ -800,9 +816,12 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   }
   // Komşu tablosunda bu modelin sütunu kapakla aynı Lp'yi gösterir: en yüksek kademe (MD-46 "Değerler en yüksek kademede"), kendi mesafesiyle.
   const kendisi = komsular.find((k) => k.sku === model.sku)
-  if (kendisi !== undefined && enYuksekSes !== null) {
+  if (kendisi !== undefined && enYuksekSes !== null && (lpKayitlari.length > 0 || enYuksekSes.m !== null)) {
     kendisi.tablo.ses = sayiYaz(enYuksekSes.db, dil)
     kendisi.tablo.sesMesafe = enYuksekSes.m
+  } else if (kendisi !== undefined) {
+    // Kademe Lp'si yok ve değer mesafesiz yedek alandan: komşu tablosunda hücre boş (yukarıdaki not).
+    kendisi.tablo.ses = null
   }
 
   const siraliKademe = [...kademeler].sort((a, b) => a.kademe_no - b.kademe_no)

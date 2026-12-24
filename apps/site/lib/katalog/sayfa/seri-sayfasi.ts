@@ -611,7 +611,8 @@ export async function seriSayfasi(
   if (katalogBasligi !== '') sonuc.katalogBasligi = katalogBasligi
   if (katalogAdi !== null) sonuc.katalogDosyasi = katalogAdi
   if (aile.kod != null && aile.kod.trim() !== '') sonuc.kod = aile.kod.trim()
-  const iddia = aileMetni(ustIcerik?.iddia, dil)?.trim() ?? ''
+  // SR-21: alt başlık önce serinin kendi kaydından (`seri_kaydi.altBaslik`), yoksa üst ailenin iddiası (URN-347); ikisi de boşsa satır çizilmez.
+  const iddia = seriKaydiOku(aile.seri_kaydi, dil)?.altBaslik?.trim() ?? aileMetni(ustIcerik?.iddia, dil)?.trim() ?? ''
   if (iddia !== '') sonuc.iddia = iddia
   if (ustIcerik !== null && ustIcerik !== undefined) sonuc.ustIcerikVar = true
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }

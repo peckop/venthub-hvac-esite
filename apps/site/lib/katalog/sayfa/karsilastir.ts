@@ -9,7 +9,7 @@ import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kasaBolumAdresi } from './kasa-iliskisi'
 import { kartDegerleri } from './kart-ozellikleri'
 import { KARSILASTIR_ADAY_EN_COK, KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
-import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, modelOlcuOzeti, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
+import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, modelOlcuOzeti, sensorOzeti, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
 
 /**
  * Karşılaştır sayfasının verisi (URN-270, şartname KS-5, KS-6, KS-7; TSR-165). SAF + DI: okumalar `KarsilastirYukleyicileri` ile gelir
@@ -176,6 +176,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
       const turDugumu = kategoriZinciri(agac, seri?.kategori_id ?? null).at(-1)
       satirYaz('genel', adlar.genel, adlar.tur, i, turDugumu === undefined ? null : dilAdi(turDugumu.ad_tr, turDugumu.ad_en, dil))
       satirYaz('boyut', gruplar.find((x) => x.kod === 'boyut')?.ad ?? adlar.olculer, adlar.olculer, i, modelOlcuOzeti(m.teknik, seri?.olcu_cizimi, m.sku, dil))
+      if (adlar.sensorler !== undefined) satirYaz('diger', adlar.diger, adlar.sensorler, i, sensorOzeti(m, sozluk, dil))
       for (const s of digerOzellikSatirlari(m, sozluk, dil, etiketler, kodlar, true)) satirYaz('diger', adlar.diger, s.ad, i, s.v)
     }
     const pq = teknikEgri(m, kademeler[i] ?? [])
