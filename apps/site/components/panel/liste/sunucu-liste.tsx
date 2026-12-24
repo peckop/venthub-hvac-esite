@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { startTransition, useState } from 'react'
 
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
+import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
 import type { ListeDurumu, SunucuSayfasi } from '@/lib/panel/liste/tipler'
 
@@ -64,6 +65,28 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
     ]
   })
 
+  // Araç çubuğu kipi (AS-8): aynı seçenekler araç çubuğunda süzgeç düğmesi olur; sol blok çizilmez.
+  const aracSuzgecleri: ListToolbarSuzgec[] | undefined =
+    p.suzgecYeri !== 'arac'
+      ? undefined
+      : Object.entries(p.suzgecSecenekleri ?? {}).flatMap(([id, secenekler]): ListToolbarSuzgec[] => {
+          if (secenekler.length === 0) return []
+          const secili = durum.suzgec[id]
+          return [
+            {
+              baslik: p.suzgecBasliklari?.[id] ?? p.sutunlar.find((s) => s.id === id)?.ad ?? id,
+              secenekler: [{ deger: '', ad: M('isv.s-hepsi') }, ...secenekler.map((o) => ({ deger: o.deger, ad: o.ad ?? o.deger }))],
+              secili: secili ?? '',
+              onSec: (v: string) => {
+                const yeni: Record<string, string> = { ...durum.suzgec }
+                if (v === '') delete yeni[id]
+                else yeni[id] = v
+                onDurum({ ...durum, suzgec: yeni, sayfa: 1 })
+              },
+            },
+          ]
+        })
+
   return (
     <ListeCekirdegi
       {...p}
@@ -73,7 +96,8 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
       satirlar={p.sayfaVerisi.satirlar}
       toplam={p.sayfaVerisi.toplam}
       sayfa={p.sayfaVerisi.sayfa}
-      suzgecBloklari={suzgecBloklari}
+      suzgecBloklari={p.suzgecYeri === 'arac' ? [] : suzgecBloklari}
+      aracSuzgecleri={aracSuzgecleri}
     />
   )
 }

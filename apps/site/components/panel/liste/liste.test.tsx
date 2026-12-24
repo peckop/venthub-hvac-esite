@@ -245,6 +245,20 @@ describe('sunucu kipi', () => {
     render(<SunucuListe {...ortak} sayfaVerisi={{ satirlar: [], toplam: 0, sayfa: 1, boyut: 50 }} sorgu="" yuklenme="hata" />)
     expect(screen.getByRole('alert').textContent).toContain('okunamadı')
   })
+
+  it('suzgecYeri="arac": süzgeç düğmesi araç çubuğunda, sol blokta değil; seçince adrese yazılır', () => {
+    render(<SunucuListe {...ortak} suzgecYeri="arac" suzgecBasliklari={{ tur: 'Türler' }} sayfaVerisi={sayfa} sorgu="" suzgecSecenekleri={secenek} />)
+    const dugme = screen.getByRole('button', { name: /^Türler/ })
+    expect(screen.queryByRole('button', { name: /Klima/ })).toBeNull()
+    fireEvent.click(dugme)
+    fireEvent.click(screen.getByRole('menuitem', { name: /Klima/ }))
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/deneme?lk-s-tur=Klima', { scroll: false })
+  })
+
+  it('suzgecYeri varsayılanı sol: süzgeç düğmesi araç çubuğunda çizilmez (talepler kalıbı bozulmaz)', () => {
+    render(<SunucuListe {...ortak} suzgecBasliklari={{ tur: 'Türler' }} sayfaVerisi={sayfa} sorgu="" suzgecSecenekleri={secenek} />)
+    expect(screen.queryByRole('button', { name: /^Türler/, expanded: undefined })?.getAttribute('aria-haspopup')).not.toBe('menu')
+  })
 })
 
 describe('gruplama, özet ve dışa aktarma (istemci)', () => {

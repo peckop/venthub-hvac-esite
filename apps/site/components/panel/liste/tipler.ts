@@ -85,6 +85,8 @@ export interface ListeOrtak<T> {
   aramaYerTutucu?: string
   /** false: arama metni satırda vurgulanmaz (varsayılan açık, LK-15). Hücre metnini bölen vurgu istemeyen ekran için. */
   aramaVurgusu?: boolean
+  /** Süzgeç düğmelerinin yeri: 'sol' (varsayılan) sol süzgeç sütunu, 'arac' araç çubuğunda düğme (prototip Ürünler, TSR-259 AS-8). Yalnız sunucu kipi. */
+  suzgecYeri?: 'sol' | 'arac'
   bakis?: (kayit: T) => ListeBakisi
   satirEylemleri?: (kayit: T) => ListeEylemi[]
   topluEylemler?: readonly ListeTopluEylemi<T>[]

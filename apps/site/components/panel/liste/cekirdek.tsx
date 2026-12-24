@@ -6,7 +6,7 @@ import { DataTable, type DataTableSatir, type DataTableSutun } from '@/component
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { RecordPeek } from '@/components/ds/erp/RecordPeek'
 import { FilterRail, type FilterRailBlok } from '@/components/ds/listing/FilterRail'
-import { ListToolbar } from '@/components/ds/listing/ListToolbar'
+import { ListToolbar, type ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { Pagination } from '@/components/ds/listing/Pagination'
 import { ViewToggle } from '@/components/ds/listing/ViewToggle'
 import { listeyiIndir } from './indir'
@@ -33,6 +33,8 @@ export interface ListeCekirdegiProps<T> extends ListeOrtak<T> {
   /** Tam yeni durum; çağıran adrese/depoya yazar (sunucu kipinde gezinir). */
   onDurum: (yeni: ListeDurumu) => void
   suzgecBloklari: FilterRailBlok[]
+  /** Araç çubuğundaki süzgeç düğmeleri (`suzgecYeri = 'arac'`); sol blok yerine çizilir. */
+  aracSuzgecleri?: ListToolbarSuzgec[]
   /** Gruplama/özet/indir blokları (yalnız istemci kipi). */
   ekBloklar?: FilterRailBlok[]
   /** İstemci kipi: süzülmüş ve sıralı bütün kayıtlar (süzülmüş tümünü seç). */
@@ -212,6 +214,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
         sayi={p.toplam}
         sayiMetin={metinDoldur(M('ms.p-kayit-n'), { n: p.toplam })}
         gorunumYanda
+        suzgecler={p.aracSuzgecleri}
         sutunDugme={p.ozetGovdesi === undefined}
         aramaKutu={{
           deger: durum.arama,
