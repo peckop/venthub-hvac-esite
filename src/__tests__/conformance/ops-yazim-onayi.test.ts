@@ -95,18 +95,72 @@ describe('INV-OPS-YAZIM-ONAYI-1 · uçtan uca (gerçek sabit yol)', () => {
   })
 })
 
-describe('INV-OPS-YAZIM-ONAYI-1 · kapsam', () => {
-  const yazanlar = fs
-    .readdirSync(KLASOR)
-    .filter((f) => f.endsWith('.mjs') && f !== '_ops-onay.mjs')
-    .filter((f) => /has\('apply'\)|arg\('rollback'\)/.test(fs.readFileSync(path.join(KLASOR, f), 'utf8')))
+/**
+ * Kapsam (KTL-306 dalga 1, OPS kararı D): yazım bayrağını OKUYAN ya da adı -yaz / -motor olan HER product-data betiği onay modülüne
+ * ulaşmalıdır. Üç yol kabul: (1) ilk içe aktarma `import './_ops-onay.mjs'` (eski kalıp, içe aktarma onayı kendiliğinden koşar),
+ * (2) `onayDurumu` / `yazimOnayi` ADLI içe aktarma + dosyada bir ÇAĞRI, (3) o kalıplardan birini taşıyan yerel bir modülü içe aktarma
+ * (tek sıçrama: sarmalayıcı → motor). Ulaşamayan betik için istisna listesi YOKTUR; kırmızı kalır.
+ * SINIR (ölçüldü): "yazımdan ÖNCE çağrılıyor" sırası metin sırasıyla ölçülemez (işlevler çağrıdan önce tanımlanır; 56 betikte 54'ü yanlış
+ * kırmızı verdi). Sıra denetimi insan/denetçi okumasıdır; bu test yalnız erişim ve çağrı varlığını ölçer.
+ */
+const YAZIM_BAYRAGI = /has\('apply'\)|arg\('rollback'\)|['"]--apply['"]|argv\.includes\(['"]--apply|\bapply\b\s*[:=]|opts\.apply|args\.apply|['"]apply['"]|['"]--rollback['"]/
+const ILK_IMPORT = /^import .*$/m
+const ONAY_ADLI_IMPORT = /import\s*\{[^}]*\}\s*from\s*['"]\.\/_ops-onay\.mjs['"]/
+const ONAY_CAGRISI = /(?<!function\s)\b(?:onayDurumu|yazimOnayi)\(/
 
-  it('en az dokuz yazan betik bulunur (tarama kör değil)', () => {
-    expect(yazanlar.length).toBeGreaterThanOrEqual(9)
+function yazanBetikler(klasor: string): string[] {
+  return fs
+    .readdirSync(klasor)
+    .filter((f) => f.endsWith('.mjs') && f !== '_ops-onay.mjs')
+    .filter((f) => /-(yaz|motor)\.mjs$/.test(f) || YAZIM_BAYRAGI.test(fs.readFileSync(path.join(klasor, f), 'utf8')))
+}
+
+function onayaDogrudan(metin: string): boolean {
+  const ilk = ILK_IMPORT.exec(metin)?.[0].trim()
+  if (ilk === "import './_ops-onay.mjs'") return true
+  return ONAY_ADLI_IMPORT.test(metin) && ONAY_CAGRISI.test(metin.replace(/^import .*$/gm, ''))
+}
+
+function onayaUlasamayanlar(klasor: string): string[] {
+  const okunan = new Map<string, string>()
+  const oku = (f: string): string => {
+    const onceki = okunan.get(f)
+    if (onceki !== undefined) return onceki
+    const yol = path.join(klasor, f)
+    const m = fs.existsSync(yol) ? fs.readFileSync(yol, 'utf8') : ''
+    okunan.set(f, m)
+    return m
+  }
+  return yazanBetikler(klasor).filter((f) => {
+    const m = oku(f)
+    if (onayaDogrudan(m)) return false
+    const yerel = [...m.matchAll(/from ['"]\.\/([\w.-]+\.mjs)['"]/g)].map((x) => x[1])
+    return !yerel.some((h) => h !== '_ops-onay.mjs' && onayaDogrudan(oku(h)))
+  })
+}
+
+describe('INV-OPS-YAZIM-ONAYI-1 · kapsam (erişim ve çağrı)', () => {
+  const yazanlar = yazanBetikler(KLASOR)
+
+  it('tarama genel yazıcıyı ve dolaylı giden betikleri görür (kör değil, ad ile)', () => {
+    for (const ad of ['veri-paketi-yaz.mjs', 'yayin-paketi-yaz.mjs', 'ktl300-egri-yaz.mjs', 'ktl240-yaz.mjs', 'yayin-sanikit-yaz.mjs']) {
+      expect(yazanlar, ad).toContain(ad)
+    }
   })
 
-  it.each(yazanlar)('%s: ilk içe aktarma _ops-onay.mjs', (dosya) => {
-    const ilk = /^import .*$/m.exec(fs.readFileSync(path.join(KLASOR, dosya), 'utf8'))
-    expect(ilk?.[0].trim()).toBe("import './_ops-onay.mjs'")
+  it('her yazıcı betik onay modülüne ulaşır ve onu çağırır (istisna listesi yok)', () => {
+    expect(onayaUlasamayanlar(KLASOR)).toEqual([])
+  })
+
+  it('onaysız örnek betik KIRMIZI verir (kapı çalışıyor)', () => {
+    const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'onaysiz-'))
+    try {
+      fs.writeFileSync(path.join(kok, 'ornek-yaz.mjs'), `const uygula = process.argv.includes('${APPLY}')\nif (uygula) console.log('yazar')\n`)
+      fs.writeFileSync(path.join(kok, 'onayli-yaz.mjs'), `import { onayDurumu } from './_ops-onay.mjs'\nonayDurumu(process.argv)\nconst uygula = process.argv.includes('${APPLY}')\n`)
+      fs.writeFileSync(path.join(kok, 'sarmalayici-yaz.mjs'), `import { calis } from './onayli-yaz.mjs'\nconsole.log(calis, '${APPLY}')\n`)
+      expect(onayaUlasamayanlar(kok)).toEqual(['ornek-yaz.mjs'])
+    } finally {
+      fs.rmSync(kok, { recursive: true, force: true })
+    }
   })
 })
