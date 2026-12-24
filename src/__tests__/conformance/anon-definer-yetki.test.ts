@@ -490,6 +490,37 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // STS-48 (22 Aralık 2026): siteden gelen talebin saklama imhası ve yönetici silmesi. İki fonksiyon SECURITY DEFINER'dır ve kişisel veri
+  // taşıyan satis_talep'i siler: açık kalırsa istemci herhangi bir kiracının talep kayıtlarını (ya da süresi dolmamış veriyi imha ettirerek
+  // kanıtı) yok edebilir. EXECUTE YALNIZ service_role'dedir (pg_cron postgres rolüyle koşar, Edge ve yönetici betiği service_role ile çağırır);
+  // public, anon, authenticated KAPALI. ALT-313 bloğundan farkı: service_role AÇIK (çağıran var). Gövde ayrıntısı sts48-satis-talep-imha.test.ts'te
+  // (metin) ve sts48-satis-talep-imha-pg.test.ts'tedir (gerçek Postgres, has_function_privilege); bu kollar zincirin SON hâlini sabitler.
+  describe('STS-48 · satis_talep imha ve iletişimle silme', () => {
+    const SADECE_SERVICE_ROLE: Array<[string, string[], 'definer' | 'invoker']> = [
+      ['satis_talep_imha', ['int', 'int', 'numeric'], 'definer'],
+      ['satis_talep_sil_iletisim', ['uuid', 'text', 'text', 'bool', 'int', 'uuid', 'uuid'], 'definer'],
+    ]
+
+    it('BOŞLUK MUHAFIZI — iki fonksiyonun tanımı ve yetki olayları zincirde okunuyor', () => {
+      expect(SADECE_SERVICE_ROLE).toHaveLength(2)
+      for (const [fonk, imza] of SADECE_SERVICE_ROLE) {
+        expect(sonKip(zincir, fonk), `${fonk} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+        expect(olaylar(zincir, fonk, 'service_role', imza).length, `${fonk} icin service_role grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐iki fonksiyon: SECURITY DEFINER; public, anon, authenticated için son hâl KAPALI; service_role AÇIK', () => {
+      for (const [fonk, imza, kip] of SADECE_SERVICE_ROLE) {
+        expect(sonKip(zincir, fonk), `${fonk} guvenlik kipi beklenenden farkli`).toBe(kip)
+        for (const rol of ['public', 'anon', 'authenticated']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — istemci kisisel veri iceren talep kayitlarini sildirebilir`).toBe(true)
+        }
+        expect(sonHalKapali(zincir, fonk, 'service_role', imza), `${fonk} service_role icin KAPANMIS — imha cron'u ve yonetici silmesi calismaz`).toBe(false)
+      }
+    })
+  })
+
   // STS-61: hesapsız teklif kabulü. Dört işlev yalnız service_role çağırır (public, anon, authenticated KAPALI; service_role son olay GRANT);
   // iç yardımcılar, sabitler ve tetik fonksiyonları dört role de KAPALI. Gövde ve ACL ayrıntısı sts61-teklif-kabul-pg.test.ts'tedir (gerçek Postgres,
   // `acl` senaryosu ve REVOKE sabotajı); bu kollar yalnız zincirin SON hâlini sabitler.
