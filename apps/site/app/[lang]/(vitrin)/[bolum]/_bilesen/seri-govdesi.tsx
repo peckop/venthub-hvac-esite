@@ -6,6 +6,7 @@ import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { seriSayfasi, seriSesGruplari, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
 import { seriEgriMetni, seriKartMetni, seriListeMetni, seriKesitMetni, seriMetniDoldur, seriSayfaMetni, seriSuzgecEtiketleri, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
+import { turBulucuMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
 import { koleksiyonVerisi, konumYoluVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
 import { terimListesi } from '@/lib/katalog/sayfa/terimler'
@@ -248,6 +249,8 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
           suzgecler={veri.suzgecler}
           metin={seriListeMetni(dil)}
           seriAdi={gorunenAd}
+          bulucuMetin={turBulucuMetni(dil)}
+          donAdresi={urunler}
         />
         {/* Prototipin sayfa sırası (SR-16): Modeller, Hangisi, Kesit, Ses, Fan performansı, Ölçüler, Aksesuar, Ayrıntılar, SSS. Veri yoksa yer tutucu. */}
         <BolumYerTutucu id="k-hangisi" baslik={m.hangisi} {...yerTutucu}>

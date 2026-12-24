@@ -134,3 +134,62 @@ describe('derleme toplu okuması (ALT-361)', () => {
     expect(sahte.cagrilar.every((c) => c.suzgecler.some((s) => s.kolon === 'model_id'))).toBe(true)
   })
 })
+
+describe('derleme seri kademe okuması (ALT-364)', () => {
+  const ozel = (modelNo: number, no: number, ek: Partial<SatirVerisi>): SatirVerisi => ({ ...kademe(modelNo, no), ...ek })
+  const veri = (): SatirVerisi[] => [
+    ozel(1, 2, { ses_lp_dba: 41, ses_lp_mesafe_m: 3, etiket_tr: 'orta', etiket_en: 'mid', egri_pq: [[0, 100]] }),
+    ozel(1, 1, { ses_lp_dba: 35, ses_lp_mesafe_m: null, etiket_tr: 'düşük', etiket_en: 'low' }),
+    ozel(1, 3, {}),
+    ozel(2, 1, { ses_lp_dba: 50, ses_lp_mesafe_m: 1, egri_pq: [[0, 200]], etiket_tr: 'tek' }),
+    ozel(3, 1, { ses_lp_dba: 60, egri_pq: [[0, 300]] }),
+  ]
+  const seri = ['mo-2', 'mo-1']
+
+  it('derlemede ses ve eğri okuması ek istek atmaz: seri sayısından bağımsız TEK toplu kademe okuması; alan, süzgeç ve sıra çalışma anı sorgusuyla aynı', async () => {
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+    kur([], veri())
+    const ses = await yukleyici.seriSesKademeleriYukle(seri, 'tr')
+    const egri = await yukleyici.seriEgriKademeleriYukle(seri, 'tr')
+    const ses2 = await yukleyici.seriSesKademeleriYukle(['mo-3'], 'tr')
+    const egri2 = await yukleyici.seriEgriKademeleriYukle(['mo-3'], 'en')
+    expect(sahte.istekler.filter((t) => t === 'katalog_model_kademe')).toHaveLength(1)
+    const derlemeSonucu = { ses, egri, ses2, egri2 }
+
+    // Aynı veri çalışma anı yolundan (derleme dışı) okununca sonuç BİREBİR aynıdır.
+    vi.unstubAllEnvs()
+    bellekleyici.temizle()
+    kalici.temizle()
+    yukleyici.derlemeBelleginiSifirla()
+    kur([], veri())
+    const calisma = {
+      ses: await yukleyici.seriSesKademeleriYukle(seri, 'tr'),
+      egri: await yukleyici.seriEgriKademeleriYukle(seri, 'tr'),
+      ses2: await yukleyici.seriSesKademeleriYukle(['mo-3'], 'tr'),
+      egri2: await yukleyici.seriEgriKademeleriYukle(['mo-3'], 'en'),
+    }
+    expect(derlemeSonucu).toEqual(calisma)
+    // içerik: model_id sonra kademe_no sırası, yalnız Lp dolu / eğrisi dolu satırlar, yalnız istenen alanlar
+    expect(ses.map((k) => [k.model_id, k.kademe_no])).toEqual([['mo-1', 1], ['mo-1', 2], ['mo-2', 1]])
+    expect(Object.keys(ses[0] ?? {}).sort()).toEqual(['etiket_en', 'etiket_tr', 'kademe_no', 'model_id', 'ses_lp_dba', 'ses_lp_mesafe_m'])
+    expect(egri.map((k) => [k.model_id, k.kademe_no])).toEqual([['mo-1', 2], ['mo-2', 1]])
+    expect(Object.keys(egri[0] ?? {}).sort()).toEqual(['egri_pq', 'etiket_en', 'etiket_tr', 'kademe_no', 'model_id'])
+  })
+
+  it('derlemede boş kimlik listesi toplu okumayı bile tetiklemez; okuma hatası yutulmaz', async () => {
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+    kur([], veri(), { katalog_model_kademe: { message: 'timeout', code: '57014' } })
+    expect(await yukleyici.seriSesKademeleriYukle([], 'tr')).toEqual([])
+    expect(await yukleyici.seriEgriKademeleriYukle([], 'tr')).toEqual([])
+    expect(sahte.istekler).toEqual([])
+    await expect(yukleyici.seriSesKademeleriYukle(seri, 'tr')).rejects.toThrow()
+  })
+
+  it('derleme DIŞINDA seri okuması eski davranış: her çağrı kendi sorgusu (model_id süzgeçli), toplu harita yok', async () => {
+    kur([], veri())
+    await yukleyici.seriSesKademeleriYukle(seri, 'tr')
+    await yukleyici.seriEgriKademeleriYukle(seri, 'tr')
+    expect(sahte.istekler).toEqual(['katalog_model_kademe', 'katalog_model_kademe'])
+    expect(sahte.cagrilar.every((c) => c.suzgecler.some((s) => s.kolon === 'model_id'))).toBe(true)
+  })
+})
