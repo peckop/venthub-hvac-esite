@@ -154,7 +154,7 @@ export function genelYaziciMi(dosyaYolu) {
 }
 
 /**
- * KTL-306 (B7): `paketler/<ad>.json` için YAZILI onayın aranacağı iş numarası; hiçbir şey verilmezse ya da herhangi bir kontrol tutmazsa null (yazılı yol KAPALI, yalnız anahtar yolu kalır).
+ * KTL-306 (B7): `paketler/<ad>.json` için YAZILI onayın aranacağı iş numarası; hiçbir şey verilmezse ya da herhangi bir kontrol tutmazsa null (modül düzeyi kapıda yazılı yol KAPALI; `veri-paketi-yaz.mjs` yazımda null'ı İKİ YOLDA DA ret sayar, anahtar yolu dahil hiçbir yazım yapılmaz).
  * Numarayı koşan seçemez: komut satırı bayrağı yok; numara pakette durur ve ŞUNLARIN HEPSİ tutmalıdır:
  *   · diskteki paket dosyasının (CRLF→LF) SHA-256'sı = `origin/master`'daki (GitHub master ile doğrulanmış, bkz. `_git-oku.mjs`) paketin SHA-256'sı,
  *   · master'daki `paketler/onayli-ozetler.json[onay_no]` = aynı özet,
