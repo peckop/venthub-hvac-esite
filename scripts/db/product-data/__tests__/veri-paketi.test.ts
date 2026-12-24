@@ -8,7 +8,7 @@ import { hucreAyir, hucreGeriAl, hucreKarari, katalogSayilari, paketIhlalleri, r
 const DIZIN = join(__dirname, '..', 'paketler')
 const oku = (ad: string) => JSON.parse(readFileSync(join(DIZIN, `${ad}.json`), 'utf8'))
 const paket305 = () => oku('ktl305-guc-akim-besleme')
-type Satir = { tablo: string; anahtar: string; hucre: string; yeni: unknown; beklenen_eski: unknown; katalog_metni?: string }
+type Satir = { tablo: string; anahtar: string; hucre: string; yeni: unknown; beklenen_eski: unknown; katalog_metni?: string; unopim?: { durum: string } }
 
 describe('paketler/*.json', () => {
   const adlar = readdirSync(DIZIN).filter((f) => f.endsWith('.json') && f !== 'onayli-ozetler.json').map((f) => f.replace(/\.json$/, ''))
@@ -25,17 +25,19 @@ describe('paketler/*.json', () => {
 })
 
 describe('KTL-305 paketi (onay 908)', () => {
-  it('72 hücre, 52 model; hücre başına onaylı sayım', () => {
+  it('71 hücre, 51 model; hücre başına onaylı sayım', () => {
     const p = paket305()
     const s = p.satirlar as Satir[]
-    expect(s).toHaveLength(72)
-    expect(new Set(s.map((x) => x.anahtar)).size).toBe(52)
+    expect(s).toHaveLength(71)
+    expect(new Set(s.map((x) => x.anahtar)).size).toBe(51)
     for (const [hucre, n] of Object.entries(p.beklenen_sayim)) expect(s.filter((x) => `${x.tablo}.${x.hucre}` === hucre)).toHaveLength(n as number)
     expect(s.every((x) => x.beklenen_eski === null)).toBe(true)
   })
   it('pakete girmeyenler yok: NIC-11909, SEA-51253300, VRT-41154 akımı, DAN ve AVE-80141', () => {
     const s = paket305().satirlar as Satir[]
-    expect(s.some((x) => ['NIC-11909', 'SEA-51253300'].includes(x.anahtar))).toBe(false)
+    expect(s.some((x) => ['NIC-11909', 'SEA-51253300', 'SEA-61103110'].includes(x.anahtar))).toBe(false)
+    // her satır UnoPIM karşılığıyla kıyaslanmış: çelişen satır pakette olamaz (K1: çelişki yazılmaz, listeye girer)
+    expect(s.every((x) => ['ayni', 'yok'].includes(x.unopim?.durum ?? ''))).toBe(true)
     expect(s.some((x) => x.anahtar === 'VRT-41154' && x.hucre === 'teknik.absorbed_current_a')).toBe(false)
     expect(s.some((x) => /^DAN-|^AVE-80141$/.test(x.anahtar))).toBe(false)
   })
@@ -46,7 +48,7 @@ describe('KTL-305 paketi (onay 908)', () => {
   })
   it('akım değerleri katalog metnindeki sayılardan biri', () => {
     const akim = (paket305().satirlar as Satir[]).filter((x) => x.hucre === 'teknik.absorbed_current_a')
-    expect(akim).toHaveLength(14)
+    expect(akim).toHaveLength(13)
     for (const x of akim) expect(katalogSayilari(x.katalog_metni)).toContain(x.yeni)
   })
 })
@@ -78,7 +80,7 @@ describe('paketIhlalleri (sabotaj)', () => {
     expect(paketIhlalleri(b).join(' ')).toMatch(/beklenen_eski/)
     const e = kopya(); e.satirlar.pop()
     expect(paketIhlalleri(e).join(' ')).toMatch(/onaylı sayım/)
-    const h = kopya(); h.beklenen_hedef = 51
+    const h = kopya(); h.beklenen_hedef = 50
     expect(paketIhlalleri(h).join(' ')).toMatch(/hedef/)
     const kd = kopya(); delete kd.kaynak_dosyalar
     expect(paketIhlalleri(kd).join(' ')).toMatch(/kaynak_dosyalar yok/)
