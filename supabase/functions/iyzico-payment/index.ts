@@ -8,20 +8,21 @@
 // oluşturabiliyordu (cetvel §3.2: "gövdeden gelen user_id asla yetki kaynağı olamaz").
 // Artık kimlik `resolveCaller` içindeki TEK `auth.getUser(<jwt>)` çağrısından gelir; tenant
 // de aynı doğrulanmış kimliğin `user_profiles` satırından türetilir (cetvel §3.9 · plan §4).
-import { getCorsHeaders } from '../_shared/cors.ts'
-import { istemciIpHam, istemciIpKova } from '../_shared/istemci_ip.ts'
 import Iyzipay from "npm:iyzipay";
+
 import {
-    type CallerContext,
     CallerConfigError,
+    type CallerContext,
     CallerLookupError,
     resolveCaller,
     TenantMismatchError,
 } from '../_shared/caller.ts'
-import { buildAllowedOrigins, isOriginAccepted, pickRedirectOrigin } from '../_shared/origins.ts'
+import { resolveIyzicoBase } from '../_shared/config_audit.ts'
+import { getCorsHeaders } from '../_shared/cors.ts'
+import { istemciIpHam, istemciIpKova } from '../_shared/istemci_ip.ts'
 // Maske + hata ayıklama bayrağı tek yerde (güvenlik karnesi 2026-11 S1).
 import { hataAyiklamaAcik, maskAd, maskEposta, maskTelefon, metniMaskele, nesneyiMaskele, sirDurumu } from '../_shared/maske.ts'
-import { resolveIyzicoBase } from '../_shared/config_audit.ts'
+import { buildAllowedOrigins, isOriginAccepted, pickRedirectOrigin } from '../_shared/origins.ts'
 import { raiseRevenueAlarm } from '../_shared/revenue_alarm.ts'
 import { denemeSiparisiKaydet, satisKipiKarari } from '../_shared/satis_kipi.ts'
 

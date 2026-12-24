@@ -13,7 +13,8 @@
  * boş sepet, tutar uyuşmazlığı, sipariş yazımı, sağlayıcı.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setupDenoRuntime, DenoRuntimeSimulator } from '../../../../tests/e2e/helpers/denoRuntime'
+
+import { DenoRuntimeSimulator,setupDenoRuntime } from '../../../../tests/e2e/helpers/denoRuntime'
 import { iyzipaySayac } from './iyzipay.sahte'
 
 const SUPABASE_URL = 'https://ornek-proje.supabase.co'

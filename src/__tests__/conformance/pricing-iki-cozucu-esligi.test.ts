@@ -1,10 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DenoRuntimeSimulator, setupDenoRuntime } from '../../../tests/e2e/helpers/denoRuntime'
 import { getEffectivePriceInfo } from '../../lib/services/pricing.service'
 import type { Database } from '../../types/database.types'
 import type { Product } from '../../types/ui-models'
-import { setupDenoRuntime, DenoRuntimeSimulator } from '../../../tests/e2e/helpers/denoRuntime'
 
 /**
  * INV-PRICE-2 eşlik · iki fiyat çözücü AYNI satır kuralını uygular (STS-87).
