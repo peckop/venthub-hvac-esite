@@ -187,15 +187,15 @@ export interface UrunKartiVerisi {
 const doluMu = (yol: string | null): yol is string => yol !== null && yol.trim() !== ''
 
 /**
- * Kartta TEK fotoğraf: modelin ilk fotoğrafı (`foto_turu = 'model'`); yoksa seri fotoğrafı ya da serinin kapağı ve
- * `seriGorseli` işareti ("Seri görseli" etiketi: model fotoğrafı gibi sunulmaz). Hiçbiri yoksa boş liste. Prototipte ana sayfa
+ * Kartta TEK fotoğraf: modelin ilk fotoğrafı (`foto_turu = 'model'`); yoksa seri fotoğrafı ya da serinin kapağı. Hiçbiri yoksa boş liste.
+ * "Seri görseli" rozeti ana sayfa kartında ÇİZİLMEZ (OPS hükmü 24 Aralık, Tasarım ölçümü: prototipte yok, AnaSayfa.dc.html kart), bu yüzden `seriGorseli` işareti yazılmaz. Prototipte ana sayfa
  * kartında galeri yoktur (model başına tek görsel: nokta ve üstüne gelince değişme çizilmez).
  */
-function kartGorselleri(aile: KatalogAile, gorseller: readonly KatalogModelGorsel[]): { gorseller: string[]; seriGorseli: boolean } {
+function kartGorselleri(aile: KatalogAile, gorseller: readonly KatalogModelGorsel[]): { gorseller: string[] } {
   const modelFotosu = gorseller.find((g) => g.foto_turu === 'model' && doluMu(g.yol))?.yol.trim()
-  if (modelFotosu !== undefined) return { gorseller: [modelFotosu], seriGorseli: false }
+  if (modelFotosu !== undefined) return { gorseller: [modelFotosu] }
   const seriFotosu = gorseller.find((g) => g.foto_turu === 'seri' && doluMu(g.yol))?.yol.trim() ?? (doluMu(aile.kapak_gorsel_yol) ? aile.kapak_gorsel_yol.trim() : null)
-  return seriFotosu === null ? { gorseller: [], seriGorseli: false } : { gorseller: [seriFotosu], seriGorseli: true }
+  return seriFotosu === null ? { gorseller: [] } : { gorseller: [seriFotosu] }
 }
 
 export interface UrunKartiBaglami {
@@ -240,7 +240,7 @@ export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, kategor
   // Prototipten bilinçli fark: Recep kararı 20 Ara.
   const uzunAd = dilAdi(aile.ad_tr, aile.ad_en, dil)
   const seriAdi = uzunAd !== null && kategoriAdi !== undefined && !turYaziyor(uzunAd, dil) ? `${uzunAd} · ${kategoriAdi.replace(/\s*\([^)]*\)/g, '')}` : uzunAd
-  const { gorseller: fotolar, seriGorseli } = kartGorselleri(aile, gorseller)
+  const { gorseller: fotolar } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,
     ad: kartAdi(model, dil, markaAdi, aile.kod) ?? adBicim(markaOnEkli(model.sku, markaAdi, aile.kod), dil),
@@ -251,7 +251,6 @@ export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, kategor
   }
   if (seriAdi !== null) urun.seri = seriAdi
   if (markaAdi !== undefined) urun.marka = markaAdi
-  if (seriGorseli) urun.seriGorseli = true
   const degerler = kartDegerleri(model.teknik, sutunlar, dil)
   if (degerler.length > 0) urun.degerler = degerler
 

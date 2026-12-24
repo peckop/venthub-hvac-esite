@@ -193,6 +193,11 @@ export interface SeriSayfasi {
    * iddiayla aynı alan). Alan boş ya da yoksa (üst aile yok, içerik yok) YOK: kapakta hiçbir şey çizilmez.
    */
   iddia?: string
+  /**
+   * Serinin üst ailesinin içerik kaydı (`katalog_ust_aile.icerik`) var mı (prototip `ICV = !!L` ve `L.aile`)? Kapaktaki "Fan performansı ↓" düğmesi YALNIZ içerik dosyası olan ailede çizilir
+   * (Aile.dc.html `perfVar: kadVar`, AL-24); yoksa (örn. CA ES) yok.
+   */
+  ustIcerikVar?: true
   /** `ozet`in sayısal hâli (üst aile kapağı alt serilerin sayılarını birleştirir); okuyucu her zaman yazar, fixture'larda yok olabilir. */
   ozetSayi?: SeriOzetiSayi
   /** 3 hızlı ses tablosu satırları; tablo yalnız en az bir modelde ≥2 hız değeri varsa çizilir (`sesTablosuVar`), yoksa bölüm yer tutucudur. */
@@ -608,6 +613,7 @@ export async function seriSayfasi(
   if (aile.kod != null && aile.kod.trim() !== '') sonuc.kod = aile.kod.trim()
   const iddia = aileMetni(ustIcerik?.iddia, dil)?.trim() ?? ''
   if (iddia !== '') sonuc.iddia = iddia
+  if (ustIcerik !== null && ustIcerik !== undefined) sonuc.ustIcerikVar = true
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }
   // Kapak fotoğrafı (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendi fotoğrafı serinin yedeğinden önce).
   const kapakYedegi = sirali.find((m) => m.gorseller[0] !== undefined && m.seriGorseli !== true)?.gorseller[0] ?? sirali.find((m) => m.gorseller[0] !== undefined)?.gorseller[0]
