@@ -47,6 +47,11 @@ begin
     if v_say > 0 then
       raise exception 'STS-86 geri alma DURDU: % siparis misafir_sepet_id tasiyor; tam geri alma imkansiz, tablo ve kolonlar KALIR', v_say;
     end if;
+    -- B6: ödeme/KVKK iz kolonları dolu satır varsa kolonlarla birlikte SİLİNİRDİ: DUR
+    execute 'select count(*) from public.venthub_orders where cardinality(onceki_odeme_tokenlari) > 0 or checkout_form_url is not null or anonimlestirildi_at is not null' into v_say;
+    if v_say > 0 then
+      raise exception 'STS-86 geri alma DURDU: % siparis onceki_odeme_tokenlari / checkout_form_url / anonimlestirildi_at tasiyor (kolonla birlikte silinirdi); tablo ve kolonlar KALIR', v_say;
+    end if;
     execute 'select count(*) from public.venthub_orders where on_bilgi_kopyasi is not null or yasal_onay_kaydi is not null' into v_say;
     if v_say > 0 then
       raise exception 'STS-86 geri alma DURDU: % siparis yasal onay kaydi / on bilgi kopyasi tasiyor (kolonla birlikte silinirdi); tablo ve kolonlar KALIR', v_say;

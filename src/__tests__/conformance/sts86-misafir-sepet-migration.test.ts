@@ -429,6 +429,29 @@ describe('INV-STS86-P1-MIGRATION-1 · plan şartları Y1-Y5, M5, ONAY (metin)', 
     expect(mg).toContain("'yapan', v_yapan, 'talep_id', v_talep")
   })
 
+  it('TUR 4 (metin): B1 kargo e-posta olayları, B3 skaler/öğe izin listesi, B4 PSP sonucu + serbest metin kararı, B6 geri alma sayımı, B8 sipariş bağlı sepet', () => {
+    for (const ad of ['anonymize_user_personal_data', 'misafir_siparis_anonimlestir'] as const) {
+      const g = islevGovdesi(SQL, ad).toLowerCase().replace(/\s+/g, ' ')
+      expect(g, `${ad} shipping_email_events`).toContain("update public.shipping_email_events se set email_to = 'anonim+' || se.order_id::text || '@kvkk.local'")
+      expect(g, `${ad} kargo olayı kiracı süzgeci`).toMatch(/se\.order_id = a\.id and se\.tenant_id = (p_tenant_id|v_cagiran_kiraci)/)
+      expect(g, `${ad} psp_result`).toContain("psp_result = public.payment_debug_izin_listesi(jsonb_build_object('raw', ra.psp_result)) -> 'raw'")
+      expect(g, `${ad} reason`).toContain("reason = case when ra.reason is null then null else 'anonimlestirildi' end")
+      expect(g, `${ad} note`).toContain("update public.order_notes n set note = 'anonimlestirildi'")
+      expect(g, `${ad} iade/not kiracı`).toMatch(/ra\.order_id = a\.id and ra\.tenant_id = (p_tenant_id|v_cagiran_kiraci)/)
+    }
+    // B4 kararı başlık yorumunda adıyla yazılı (temizlenenler ve gerekçeyle kalanlar)
+    for (const parca of ['shipping_email_events.email_to', 'refund_attempts.psp_result', 'refund_attempts.reason', 'order_notes.note', 'BİLEREK KALIR', 'tracking_number', 'conversation_id']) expect(HAM, parca).toContain(parca)
+    // B3
+    const pd = islevGovdesi(SQL, 'payment_debug_izin_listesi').toLowerCase().replace(/\s+/g, ' ')
+    expect(pd).toContain("k.key in ('amount', 'at', 'payment_transaction_id')")
+    expect(pd).toContain("jsonb_typeof(e.value) not in ('object', 'array')")
+    expect(pd).toContain("d.key in ('refunds', 'partial_refunds') and jsonb_typeof(d.value) = 'array'")
+    // B6
+    expect(GERI).toMatch(/cardinality\(onceki_odeme_tokenlari\) > 0 or checkout_form_url is not null or anonimlestirildi_at is not null/)
+    // B8
+    expect(islevGovdesi(SQL, 'misafir_sepet_temizle').replace(/\s+/g, ' ')).toContain('and not exists (select 1 from public.venthub_orders o where o.misafir_sepet_id = s.id)')
+  })
+
   it('kargo: kargo_kdv_kurus DEFAULT 0 var, kargo_kdv_orani YOK; kuruş ayırma saf işlev ve ±2 araması (metin)', () => {
     expect(SQL_KUCUK).not.toMatch(/add column[^;]*kargo_kdv_orani/)
     expect(SQL_KUCUK).not.toMatch(/\bkargo_kdv_orani\s+(numeric|integer|text)/)

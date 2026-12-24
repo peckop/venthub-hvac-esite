@@ -474,10 +474,20 @@ grant execute on function public.process_order_stock_reduction(text) to service_
 --       order_email_events.email_to ('anonim+<order_id>@kvkk.local') ve error alanı, misafir_sepet.istemci_ozeti kimliksizleşir;
 --   (3) O1: p_dry_run NULL ise 22023 (eskiden NULL'da YAZIYORDU: bilinçli davranış genişlemesi);
 --   (4) D4: hedef kullanıcının profil kiracısı çağıranın kiracısıyla uyuşmazsa ZATEN reddedilir (aşağıdaki ALT-355 kiracı kapısı, `forbidden`); test eklendi.
+--   (5) B1/B4: EŞLİK EDEN TABLOLARIN KARARI (anonimleştirilen siparişin order_id'siyle, kiracı süzgeçli):
+--       TEMİZLENİR  · shipping_email_events.email_to -> 'anonim+<order_id>@kvkk.local' (NOT NULL; order_email_events ile aynı kalıp);
+--                   · refund_attempts.psp_result (ham İyzico cevabı) -> payment_debug_izin_listesi'nin raw kolu (paymentId, tutar alanları, itemTransactions muhasebe alanları);
+--                   · refund_attempts.reason ve order_notes.note (SERBEST METİN; ad/telefon/adres içerebilir, ayıklanamaz) -> 'anonimlestirildi' sabiti (NULL değil: satır
+--                     "not vardı" bilgisini korur); order_notes.user_id yönetici kimliğidir, kişi verisi değildir, kalır.
+--       BİLEREK KALIR (gerekçe): shipping_email_events.tracking_number/carrier, venthub_orders.tracking_number/shipping_tracking_number/tracking_url/carrier: kargo
+--                   takip kaydı (teslimat ispatı, kargo firması uyuşmazlığı, iade); alıcıyı tek başına tanımlamaz (kişi bağı e-posta/ad/adres anonimleşince kopar);
+--                   venthub_orders.conversation_id: ödeme sağlayıcı korelasyon kimliği (iç, kişi değil), iade/mutabakat için gerekir;
+--                   refund_attempts.psp_reference, failure_code, amount, state, actor_user_id: para hareketi defteri (ticari kayıt, 10 yıl); actor yönetici kimliği.
 -- Saklama kararı DEĞİŞMEDİ: 10 yıldan genç siparişe dokunulmaz.
 --
 -- payment_debug İZİN LİSTESİ (anahtarlar; geri kalan HER ŞEY silinir):
---   üst düzey: paymentStatus, mdStatus, errorCode, paymentId, stock_processed, stock_processed_at, refunded_total, partial_refunds, refunds (iade defteri);
+--   üst düzey (YALNIZ skaler değer; nesne/dizi düşer): paymentStatus, mdStatus, errorCode, paymentId, stock_processed, stock_processed_at, refunded_total;
+--   iade defterleri refunds ve partial_refunds (B3): dizi olmalı, öğe başına YALNIZ amount, at, payment_transaction_id (skaler); öğedeki ip, buyer, e-posta düşer;
 --   raw içinde yalnız: paymentId, price, paidPrice, currency, installment, itemTransactions;
 --   itemTransactions[] içinde yalnız: itemId, paymentTransactionId, transactionStatus, price, paidPrice, merchantCommissionRate, merchantCommissionRateAmount,
 --   iyziCommissionRateAmount, iyziCommissionFee, blockageRate, blockageRateAmountMerchant, merchantPayoutAmount.
@@ -492,19 +502,31 @@ as $f$
   select case
     when p_debug is null or jsonb_typeof(p_debug) <> 'object' then null
     else
+      -- B3: tekil izinli alanlarda YALNIZ skaler kabul (nesne/dizi değer düşer)
       coalesce((select jsonb_object_agg(e.key, e.value) from jsonb_each(p_debug) e
-                 where e.key in ('paymentStatus', 'mdStatus', 'errorCode', 'paymentId', 'stock_processed', 'stock_processed_at', 'refunded_total', 'partial_refunds', 'refunds')),
+                 where e.key in ('paymentStatus', 'mdStatus', 'errorCode', 'paymentId', 'stock_processed', 'stock_processed_at', 'refunded_total')
+                   and jsonb_typeof(e.value) not in ('object', 'array')),
                '{}'::jsonb)
+      -- B3: iade defterleri (refunds, partial_refunds) DİZİ olmalı; öğe başına YALNIZ amount, at, payment_transaction_id (skaler); öğedeki ip/buyer/e-posta düşer
+      || coalesce((select jsonb_object_agg(d.key, coalesce((
+                     select jsonb_agg((select coalesce(jsonb_object_agg(k.key, k.value), '{}'::jsonb) from jsonb_each(it.value) k
+                                        where k.key in ('amount', 'at', 'payment_transaction_id') and jsonb_typeof(k.value) not in ('object', 'array'))
+                                      order by it.ord)
+                       from jsonb_array_elements(d.value) with ordinality as it (value, ord)
+                      where jsonb_typeof(it.value) = 'object'), '[]'::jsonb))
+                    from jsonb_each(p_debug) d
+                   where d.key in ('refunds', 'partial_refunds') and jsonb_typeof(d.value) = 'array'), '{}'::jsonb)
       || case when jsonb_typeof(p_debug -> 'raw') = 'object' then
            jsonb_build_object('raw',
              coalesce((select jsonb_object_agg(r.key, r.value) from jsonb_each(p_debug -> 'raw') r
-                        where r.key in ('paymentId', 'price', 'paidPrice', 'currency', 'installment')), '{}'::jsonb)
+                        where r.key in ('paymentId', 'price', 'paidPrice', 'currency', 'installment') and jsonb_typeof(r.value) not in ('object', 'array')), '{}'::jsonb)
              || case when jsonb_typeof(p_debug -> 'raw' -> 'itemTransactions') = 'array' then
                   jsonb_build_object('itemTransactions',
                     coalesce((select jsonb_agg(
                                 (select coalesce(jsonb_object_agg(k.key, k.value), '{}'::jsonb) from jsonb_each(it.value) k
                                   where k.key in ('itemId', 'paymentTransactionId', 'transactionStatus', 'price', 'paidPrice', 'merchantCommissionRate', 'merchantCommissionRateAmount',
-                                                  'iyziCommissionRateAmount', 'iyziCommissionFee', 'blockageRate', 'blockageRateAmountMerchant', 'merchantPayoutAmount'))
+                                                  'iyziCommissionRateAmount', 'iyziCommissionFee', 'blockageRate', 'blockageRateAmountMerchant', 'merchantPayoutAmount')
+                                    and jsonb_typeof(k.value) not in ('object', 'array'))
                                 order by it.ord)
                                 from jsonb_array_elements(p_debug -> 'raw' -> 'itemTransactions') with ordinality as it (value, ord)
                                where jsonb_typeof(it.value) = 'object'), '[]'::jsonb))
@@ -682,11 +704,23 @@ begin
      where user_id = p_user_id and created_at < v_cutoff and tenant_id = v_cagiran_kiraci
     returning id
   ), s as (
-    update public.misafir_sepet m set istemci_ozeti = null from a where m.siparis_id = a.id returning 1
+    update public.misafir_sepet m set istemci_ozeti = null from a where m.siparis_id = a.id and m.tenant_id = v_cagiran_kiraci returning 1
   ), e as (
     update public.order_email_events oe
        set email_to = 'anonim+' || oe.order_id::text || '@kvkk.local', error = null
       from a where oe.order_id = a.id returning 1
+  ), h as (
+    update public.shipping_email_events se
+       set email_to = 'anonim+' || se.order_id::text || '@kvkk.local'
+      from a where se.order_id = a.id and se.tenant_id = v_cagiran_kiraci returning 1
+  ), rn as (
+    update public.refund_attempts ra
+       set psp_result = public.payment_debug_izin_listesi(jsonb_build_object('raw', ra.psp_result)) -> 'raw',
+           reason = case when ra.reason is null then null else 'anonimlestirildi' end
+      from a where ra.order_id = a.id and ra.tenant_id = v_cagiran_kiraci returning 1
+  ), nt as (
+    update public.order_notes n set note = 'anonimlestirildi'
+      from a where n.order_id = a.id and n.tenant_id = v_cagiran_kiraci returning 1
   )
   select count(*) into v_anonim_yazilan from a;
 
@@ -810,6 +844,18 @@ begin
       update public.order_email_events oe
          set email_to = 'anonim+' || oe.order_id::text || '@kvkk.local', error = null
         from a where oe.order_id = a.id returning 1
+    ), h as (
+      update public.shipping_email_events se
+         set email_to = 'anonim+' || se.order_id::text || '@kvkk.local'
+        from a where se.order_id = a.id and se.tenant_id = p_tenant_id returning 1
+    ), rn as (
+      update public.refund_attempts ra
+         set psp_result = public.payment_debug_izin_listesi(jsonb_build_object('raw', ra.psp_result)) -> 'raw',
+             reason = case when ra.reason is null then null else 'anonimlestirildi' end
+        from a where ra.order_id = a.id and ra.tenant_id = p_tenant_id returning 1
+    ), nt as (
+      update public.order_notes n set note = 'anonimlestirildi'
+        from a where n.order_id = a.id and n.tenant_id = p_tenant_id returning 1
     )
     select count(*) into v_yapilan from a;
     if v_yapilan > 0 then
@@ -1115,6 +1161,7 @@ begin
      where id = any (array(
        select s.id from public.misafir_sepet s
         where s.durum in ('hazir', 'iptal') and s.son_kullanma < now() - interval '24 hours'
+          and not exists (select 1 from public.venthub_orders o where o.misafir_sepet_id = s.id)   -- B8: siparişe bağlı sepet silinmez (FK RESTRICT 23503 günlük işi düşürürdü)
         order by s.son_kullanma
         limit p_parti
           for update skip locked
@@ -1124,7 +1171,8 @@ begin
     v_silinen := v_silinen + v_n;
     v_parti := v_parti + 1;
   end loop;
-  select count(*) into v_kalan from public.misafir_sepet s where s.durum in ('hazir', 'iptal') and s.son_kullanma < now() - interval '24 hours';
+  select count(*) into v_kalan from public.misafir_sepet s where s.durum in ('hazir', 'iptal') and s.son_kullanma < now() - interval '24 hours'
+     and not exists (select 1 from public.venthub_orders o where o.misafir_sepet_id = s.id);
   return jsonb_build_object('silinen', v_silinen, 'kalan', v_kalan, 'parti_sayisi', v_parti);
 end;
 $f$;

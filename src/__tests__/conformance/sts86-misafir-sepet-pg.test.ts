@@ -884,6 +884,14 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
     )
     await c.query("update public.misafir_sepet set istemci_ozeti = $2 where id = $1", [id, 'a'.repeat(64)])
     await c.query("insert into public.order_email_events (order_id, email_to, subject, error) values ($1, 'kisi@golge.invalid', 'Siparis', 'smtp kisi@golge.invalid reddetti')", [r.siparis_id])
+    // B1/B4: kargo e-posta olayı (T1) + AYNI siparişe başka kiracı satırı (dokunulmamalı), iade denemesi (ham PSP cevabı, serbest metin neden), sipariş notu
+    await c.query("insert into public.shipping_email_events (order_id, email_to, subject, carrier, tracking_number, tenant_id) values ($1, 'kisi@golge.invalid', 'Kargo', 'Yurtici', 'TRK-1', $2)", [r.siparis_id, T1])
+    await c.query("insert into public.shipping_email_events (order_id, email_to, subject, carrier, tracking_number, tenant_id) values ($1, 'baska@golge.invalid', 'Kargo', 'Yurtici', 'TRK-2', $2)", [r.siparis_id, T2])
+    await c.query(
+      "insert into public.refund_attempts (order_id, idempotency_key, kind, amount, state, psp_reference, psp_result, reason, tenant_id) values ($1, 'k1', 'refund', 10, 'succeeded', 'ref-1', $2::jsonb, 'Ali Veli aradi 5551112233', $3)",
+      [r.siparis_id, JSON.stringify(ODEME_KAYDI.raw), T1],
+    )
+    await c.query("insert into public.order_notes (order_id, note, is_internal, tenant_id) values ($1, 'musteri Ali 5551112233 istedi', true, $2)", [r.siparis_id, T1])
     await c.query('set local session_replication_role = origin')
     return r.siparis_id as string
   }
@@ -892,7 +900,18 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
   async function eslikTemiz(id: string): Promise<boolean> {
     const e = (await c.query<{ email_to: string; error: string | null }>('select email_to, error from public.order_email_events where order_id = $1', [id])).rows[0]
     const s = (await c.query<{ istemci_ozeti: string | null }>('select s.istemci_ozeti from public.misafir_sepet s where s.siparis_id = $1', [id])).rows[0]
-    return e.email_to === `anonim+${id}@kvkk.local` && e.error === null && (s === undefined || s.istemci_ozeti === null)
+    const sh = (await c.query<{ email_to: string; tracking_number: string; tenant_id: string }>('select email_to, tracking_number, tenant_id from public.shipping_email_events where order_id = $1 order by tenant_id', [id])).rows
+    const ra = (await c.query<{ psp_result: unknown; reason: string | null; psp_reference: string }>('select psp_result, reason, psp_reference from public.refund_attempts where order_id = $1', [id])).rows[0]
+    const nt = (await c.query<{ note: string }>('select note from public.order_notes where order_id = $1', [id])).rows[0]
+    const baskaKiraci = sh.find((x) => x.tenant_id === T2)
+    return (
+      e.email_to === `anonim+${id}@kvkk.local` && e.error === null && (s === undefined || s.istemci_ozeti === null) &&
+      // B1: T1 satırı kimliksiz (takip no KALIR, gerekçe migration başlığında), T2 satırına DOKUNULMADI
+      sh.find((x) => x.tenant_id === T1)?.email_to === `anonim+${id}@kvkk.local` && sh.find((x) => x.tenant_id === T1)?.tracking_number === 'TRK-1' &&
+      baskaKiraci?.email_to === 'baska@golge.invalid' &&
+      // B4: ham PSP cevabı izin listesine iner, serbest metin sabitlenir, psp_reference kalır
+      isDeepStrictEqual(ra.psp_result, ODEME_KAYDI_IZINLI.raw) && ra.reason === 'anonimlestirildi' && ra.psp_reference === 'ref-1' && nt.note === 'anonimlestirildi'
+    )
   }
 
   async function piiTemiz(id: string): Promise<boolean> {
@@ -1191,6 +1210,39 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
     await tx(async () => {
       expect((await dene(c, () => sepetYaz(c, [K1], { sonKullanma: new Date(Date.now() + 61 * 60_000).toISOString() })))?.kod).toBe('23514')
       expect(await dene(c, () => sepetYaz(c, [K1], { sonKullanma: new Date(Date.now() + 59 * 60_000).toISOString() }))).toBeNull()
+    })
+  })
+
+  it('B3: izin listesinde refunds/partial_refunds öğe başına yalnız amount, at, payment_transaction_id; tekil alanlarda nesne/dizi değer düşer; dizi olmayan defter düşer', async () => {
+    const f = async (j: unknown): Promise<unknown> => (await c.query<{ r: unknown }>('select public.payment_debug_izin_listesi($1::jsonb) as r', [JSON.stringify(j)])).rows[0].r
+    expect(
+      await f({
+        refunds: [{ amount: 5, at: 't', payment_transaction_id: 'tx', ip: '1.2.3.4', buyer: { email: 'a@b.invalid' }, note: 'x', meta: { a: 1 } }, 'metin', [1], { amount: { toplam: 5 } }],
+        partial_refunds: [{ amount: 1, at: 't2', email: 'k@golge.invalid' }],
+      }),
+    ).toEqual({ refunds: [{ amount: 5, at: 't', payment_transaction_id: 'tx' }, {}], partial_refunds: [{ amount: 1, at: 't2' }] })
+    expect(await f({ refunds: { amount: 5 }, partial_refunds: 'x' })).toEqual({})
+    // tekil alanlar: yalnız skaler
+    expect(await f({ paymentId: { email: 'a@b.invalid' }, paymentStatus: ['x'], mdStatus: '1', errorCode: null, refunded_total: 7, stock_processed: true })).toEqual({
+      mdStatus: '1', errorCode: null, refunded_total: 7, stock_processed: true,
+    })
+    expect(await f({ raw: { paymentId: { x: 1 }, price: 5, itemTransactions: [{ itemId: 'a', price: { x: 1 }, paidPrice: 3 }] } })).toEqual({ raw: { price: 5, itemTransactions: [{ itemId: 'a', paidPrice: 3 }] } })
+  })
+
+  it('B8: iptal ve süresi dolmuş AMA siparişe bağlı sepet silinmez (günlük iş 23503 ile düşmez); bağsız iptal silinir', async () => {
+    await tx(async () => {
+      const bagli = await sepetYaz(c, [K2])
+      await siparisVer(c, bagli)
+      await c.query("update public.misafir_sepet set durum = 'iptal', son_kullanma = now() - interval '48 hours', kullanildi_at = null, siparis_id = null where id = $1", [bagli])
+      const bagsiz = await sepetYaz(c, [K1], { sonKullanma: new Date(Date.now() - 30 * 3600_000).toISOString(), durum: 'iptal' })
+      const hata = await dene(c, async () => {
+        const r = (await c.query<{ r: { silinen: number; kalan: number } }>('select public.misafir_sepet_temizle(10, 5) as r')).rows[0].r
+        expect(r).toMatchObject({ silinen: 1, kalan: 0 })
+      })
+      expect(hata).toBeNull()
+      const kalan = (await c.query<{ id: string }>('select id from public.misafir_sepet')).rows.map((s) => s.id)
+      expect(kalan).toContain(bagli)
+      expect(kalan).not.toContain(bagsiz)
     })
   })
 
@@ -1548,6 +1600,29 @@ describe.skipIf(!URL_)("INV-STS86-P1-PG-1 · misafir sepet ve katalog kalemi ger
       const h2 = await dene(c, () => c.query(geriBetik()))
       expect(h2?.mesaj).toMatch(/yasal onay kaydi/)
     })
+  })
+
+  it('B6: onceki_odeme_tokenlari, checkout_form_url ya da anonimlestirildi_at dolu sipariş de geri almayı DURDURUR (kolonla birlikte silinirdi)', async () => {
+    const kolonlar: Array<[string, string]> = [
+      ["onceki_odeme_tokenlari = array['t1']", 'onceki_odeme_tokenlari'],
+      ["checkout_form_url = 'https://odeme.invalid/f'", 'checkout_form_url'],
+      ['anonimlestirildi_at = now()', 'anonimlestirildi_at'],
+    ]
+    for (const [set, ad] of kolonlar) {
+      await tx(async () => {
+        const sip = (
+          await c.query<{ id: string }>(
+            `insert into public.venthub_orders (order_number, status, total_amount, shipping_address, billing_address, tenant_id, user_id)
+             values ('B6-' || gen_random_uuid(), 'pending', 1, '{}', '{}', '${T1}', '${KULLANICI}') returning id`,
+          )
+        ).rows[0].id
+        expect(await dene(c, () => c.query(geriBetik())), `${ad} yokken geri alma çalışır`).toBeNull()
+        await c.query(migBetik())
+        await c.query(`update public.venthub_orders set ${set} where id = $1`, [sip])
+        const h = await dene(c, () => c.query(geriBetik()))
+        expect(h?.mesaj, ad).toMatch(/onceki_odeme_tokenlari \/ checkout_form_url \/ anonimlestirildi_at/)
+      })
+    }
   })
 })
 
