@@ -313,13 +313,12 @@ describe('güvenlik ve hata yolları', () => {
 describe('üst veri', () => {
   const uretim = (lang: string, sorgu: Sorgu = {}) => generateMetadata({ params: Promise.resolve({ lang }), searchParams: Promise.resolve(sorgu) })
 
-  it('noindex, canonical sorgusuz ve rota tablosundan, hreflang iki dilde', async () => {
+  it('noindex; noindex sayfada canonical ve hreflang yazılmaz (URN-356)', async () => {
     const ust = await uretim('tr', { q: 'lineo' })
     expect(ust.robots).toEqual({ index: false, follow: false })
-    expect(ust.alternates?.canonical).toBe('/tr/arama')
-    expect(ust.alternates?.languages).toEqual({ tr: '/tr/arama', en: '/en/search' })
+    expect(ust.alternates).toBeUndefined()
     const en = await uretim('en', { q: 'lineo' })
-    expect(en.alternates?.canonical).toBe('/en/search')
+    expect(en.alternates).toBeUndefined()
   })
 
   it('başlık sorguyu taşır; sorgusuzken "Ne arıyorsunuz?"', async () => {
