@@ -1,0 +1,327 @@
+{
+  "_not": "KTL-260 doğruluk kapısı: öğe düzeyinde elenenler (satılmayan model, gerçek çelişki, kaynak sayfada doğrulanamayan iddia).",
+  "seri": {
+    "jet-serisi": {
+      "oge": [
+        "ozet[0]",
+        "ozet[1]",
+        "hangisi[0]"
+      ]
+    },
+    "storm-serisi": {
+      "oge": [
+        "ozet[0]",
+        "ozet[1]",
+        "hangisi[1]",
+        "bloklar[0].ogeler[1]",
+        "sss[0]"
+      ]
+    },
+    "vortice-ca-v0": {
+      "oge": [
+        "ozet[0]",
+        "hangisi[0]",
+        "hangisi[1]",
+        "sss[0]"
+      ]
+    },
+    "vortice-h-ad-elektrikli": {
+      "oge": [
+        "bloklar[0].ogeler[3]"
+      ]
+    },
+    "vortice-jet-a": {
+      "oge": [
+        "ozet[0]",
+        "bloklar[0].ogeler[1]"
+      ]
+    },
+    "vortice-jet-r-f400": {
+      "oge": [
+        "ozet[0]",
+        "bloklar[0].ogeler[1]"
+      ]
+    },
+    "vortice-mpc-ed": {
+      "oge": [
+        "ozet[0]",
+        "ozet[1]",
+        "bloklar[0].ogeler[1]",
+        "hangisi[0]",
+        "sss[0]"
+      ]
+    },
+    "vortice-vorticel-e": {
+      "oge": [
+        "ozet[1]",
+        "bloklar[0].ogeler[1]",
+        "bloklar[4].ogeler[0]"
+      ]
+    },
+    "vortice-vorticel-mpc-e": {
+      "oge": [
+        "ozet[1]",
+        "bloklar[0].ogeler[1]"
+      ]
+    },
+    "nicotra-gebhardt-adh": {
+      "oge": [
+        "bloklar[0].ogeler[1]"
+      ]
+    },
+    "nicotra-gebhardt-rdh": {
+      "oge": [
+        "bloklar[0].ogeler[1]"
+      ]
+    },
+    "vortice-hava-perdesi": {
+      "oge": [
+        "hangisi[0]"
+      ]
+    },
+    "vortice-jet-a-f400": {
+      "oge": [
+        "ozet[0]",
+        "bloklar[0].ogeler[1]",
+        "bloklar[0].ogeler[2]"
+      ]
+    },
+    "vortice-mpc-ed-f400": {
+      "oge": [
+        "ozet[0]",
+        "ozet[1]",
+        "bloklar[0].ogeler[1]",
+        "sss[1]"
+      ]
+    },
+    "vortice-punto-evo-flexo": {
+      "oge": [
+        "bloklar[4].ogeler[1]",
+        "bloklar[2].ogeler[1]",
+        "bloklar[4].ogeler[0]"
+      ]
+    },
+    "nicotra-gebhardt-at": {
+      "oge": [
+        "ozet[0]",
+        "bloklar[0].ogeler[1]",
+        "bloklar[0].ogeler[2]",
+        "ozet[1]"
+      ]
+    },
+    "seat-serisi": {
+      "oge": [
+        "ozet[0]",
+        "ozet[1]",
+        "bloklar[0].ogeler[1]",
+        "bloklar[0].ogeler[3]",
+        "hangisi[1]"
+      ]
+    },
+    "vortice-heatmaster-f400": {
+      "oge": [
+        "bloklar[1].ogeler[3]",
+        "bloklar[0].ogeler[1]"
+      ]
+    },
+    "vortice-isi-geri-kazanim": {
+      "oge": [
+        "hangisi[3]",
+        "hangisi[0]",
+        "bloklar[4].ogeler[1]"
+      ]
+    },
+    "vortice-jet-r": {
+      "oge": [
+        "ozet[0]",
+        "bloklar[0].ogeler[1]"
+      ]
+    },
+    "vortice-mpc-hp": {
+      "oge": [
+        "ozet[0]",
+        "ozet[1]",
+        "bloklar[0].ogeler[1]"
+      ]
+    },
+    "vortice-punto-evo": {
+      "oge": [
+        "bloklar[0].ogeler[2]"
+      ]
+    },
+    "vortice-punto-evo-gold": {
+      "oge": [
+        "bloklar[0].ogeler[2]"
+      ]
+    },
+    "vortice-torrette-tr-e-v": {
+      "oge": [
+        "sss[0]"
+      ]
+    },
+    "vortice-vort-mono": {
+      "oge": [
+        "bloklar[0].ogeler[4]"
+      ]
+    },
+    "vortice-vort-qbk-sal-kc-evo": {
+      "oge": [
+        "hangisi[1]",
+        "hangisi[2]"
+      ]
+    },
+    "vortice-vort-quadro-i": {
+      "oge": [
+        "hangisi[0]"
+      ]
+    },
+    "vortice-vorticel-mp": {
+      "oge": [
+        "ozet[1]",
+        "bloklar[0].ogeler[1]"
+      ]
+    },
+    "vortice-vorticent-cms": {
+      "oge": [
+        "ozet[2]",
+        "bloklar[0].ogeler[1]",
+        "sss[0]"
+      ]
+    },
+    "vortice-ca-in-line-quiet-es": {
+      "oge": [
+        "bloklar[4].ogeler[1]"
+      ]
+    },
+    "vortice-lineo-es": {
+      "oge": [
+        "bloklar[4].ogeler[2]"
+      ]
+    },
+    "vortice-platt": {
+      "oge": [
+        "sss[0]"
+      ]
+    },
+    "vortice-radon-range-roof": {
+      "oge": [
+        "bloklar[1].ogeler[1]"
+      ]
+    },
+    "vortice-torrette-rf-eu": {
+      "oge": [
+        "bloklar[0].ogeler[2]",
+        "bloklar[3].ogeler[0]"
+      ]
+    },
+    "vortice-torrette-tr-ed": {
+      "oge": [
+        "sss[0]"
+      ]
+    },
+    "vortice-vario-i": {
+      "oge": [
+        "bloklar[4].ogeler[0]"
+      ]
+    },
+    "vortice-vort-quadro": {
+      "oge": [
+        "hangisi[0]"
+      ]
+    },
+    "vortice-vorticent-cms-atex": {
+      "oge": [
+        "sss[0]"
+      ]
+    },
+    "vortice-lineo-quiet": {
+      "oge": [
+        "bloklar[3].ogeler[0]",
+        "bloklar[5].ogeler[0]",
+        "bloklar[5].ogeler[3]",
+        "bloklar[5].ogeler[4]",
+        "bloklar[5].ogeler[5]"
+      ]
+    },
+    "vortice-penta": {
+      "oge": [
+        "bloklar[2].ogeler[1]"
+      ]
+    },
+    "vortice-sanikit": {
+      "oge": [
+        "ozet[2]",
+        "sss[1]"
+      ]
+    },
+    "vortice-torrette-tr-ed-v": {
+      "oge": [
+        "sss[0]"
+      ]
+    },
+    "vortice-vort-quadro-evo": {
+      "oge": [
+        "sss[0]"
+      ]
+    },
+    "vortice-c-atex": {
+      "oge": [
+        "bloklar[4].ogeler[0]"
+      ]
+    },
+    "vortice-lineo-quiet-es": {
+      "oge": [
+        "bloklar[5].ogeler[3]",
+        "bloklar[5].ogeler[4]",
+        "bloklar[3].ogeler[0]",
+        "bloklar[1].ogeler[2]",
+        "bloklar[2].ogeler[0]",
+        "bloklar[2].ogeler[1]",
+        "bloklar[2].ogeler[2]",
+        "bloklar[2].ogeler[3]",
+        "bloklar[5].ogeler[5]",
+        "sss[2]"
+      ]
+    },
+    "vortice-phantom": {
+      "oge": [
+        "bloklar[0].ogeler[3]",
+        "bloklar[4].ogeler[1]"
+      ]
+    },
+    "vortice-radon-range-circular": {
+      "oge": [
+        "sss[0]"
+      ]
+    },
+    "vortice-vario": {
+      "oge": [
+        "bloklar[4].ogeler[0]"
+      ]
+    },
+    "vortice-vorticel-a-e-es": {
+      "oge": [
+        "bloklar[4].ogeler[1]"
+      ]
+    },
+    "avens-nimax": {
+      "oge": [
+        "ozet[1]",
+        "ozet[2]"
+      ]
+    },
+    "avens-nimus": {
+      "oge": [
+        "ozet[0]",
+        "ozet[1]",
+        "ozet[2]"
+      ]
+    },
+    "nicotra-gebhardt-dd": {
+      "oge": [
+        "ozet[0]",
+        "ozet[1]"
+      ]
+    }
+  }
+}
