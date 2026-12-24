@@ -515,7 +515,7 @@ describe('TO-15 / TO-16: doğrulama kodu (uçlar AÇIKKEN, sahte eylemlerle); ö
     expect(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' })).toBeTruthy()
   })
 
-  it('STS-72 bugünkü şemayla bozulmaz: sunucu yalnız eski sonuçları (tamam, kod_yanlis, kod_sure, ag, hata) döndürürse yeni bant ve bilgi kutusu hiç çıkmaz, kabul eskisi gibi biter', async () => {
+  it('STS-72 bugünkü şemayla bozulmaz: sunucu yalnız eski sonuçları (tamam, kod_yanlis, kod_sure, hata) döndürürse yeni bant ve bilgi kutusu hiç çıkmaz, kabul eskisi gibi biter', async () => {
     const kabulEt = vi.fn(async () => ({ tur: 'tamam' as const }))
     await kodAsamasi(eylemSahte({ kabulEt }))
     fireEvent.change(within(kutu()).getByLabelText(/Doğrulama kodu/), { target: { value: '123456' } })
@@ -527,8 +527,8 @@ describe('TO-15 / TO-16: doğrulama kodu (uçlar AÇIKKEN, sahte eylemlerle); ö
     expect(kutu().querySelector('[data-kabul-beklemede]')).toBeNull()
   })
 
-  it('STS-72 bugünkü şemayla bozulmaz: eski hata sonucu (ag) eski bildirimi verir, yeni bant çıkmaz ve form açık kalır', async () => {
-    await kodAsamasi(eylemSahte({ kabulEt: async () => ({ tur: 'ag' as const }) }))
+  it('STS-72 bugünkü şemayla bozulmaz: eski hata sonucu (hata) eski bildirimi verir, yeni bant çıkmaz ve form açık kalır', async () => {
+    await kodAsamasi(eylemSahte({ kabulEt: async () => ({ tur: 'hata' as const }) }))
     fireEvent.change(within(kutu()).getByLabelText(/Doğrulama kodu/), { target: { value: '123456' } })
     await act(async () => {
       fireEvent.click(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' }))
