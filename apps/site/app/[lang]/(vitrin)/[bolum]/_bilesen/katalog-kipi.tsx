@@ -7,7 +7,7 @@ import { CatalogMode } from '@/components/ds/family/CatalogMode'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { Dil } from '@/lib/dil'
 import { katalogModuHazirMi, katalogModuSayfalari, type KatalogModuVerisi } from '@/lib/katalog/icerik/katalog-modu'
-import { katalogModeliBul, katalogYazisiniEsle, type KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
+import { katalogEgriSayfasi, katalogModeliBul, katalogYazisiniEsle, type KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
 
 /**
  * Katalog modu: kapaktaki giriş düğmesi + sayfa gövdesinin yerini alan görüntüleyici (URN-324; şartname KM-1…KM-11, prototip `Aile.dc.html` 14-15:
@@ -31,7 +31,7 @@ export interface KatalogKipiKabiProps {
   /** Eşleme havuzu: aile sayfasında tüm alt seriler, seri sayfasında da ailenin bütün serileri (prototip `T = concat(Object.values(S))`). */
   modeller: readonly KatalogKipiModeli[]
   /** Seri sayfasında "Tablo" ve "Eğri" sayfaları: açılış sayfası tablodur, atlama çipleri bunlardır. Ailede yok. */
-  seriSayfalari?: { tablo: number; egri: number; tabloAd: string; egriAd: string }
+  seriSayfalari?: { tablo: number; egri: number | null; sonraki: number | null; tabloAd: string; egriAd: string }
   /** DS `CatalogMode` arayüz sözcükleri (sözlük anahtarı → yazı). */
   metin: Record<string, string>
   children: React.ReactNode
@@ -105,7 +105,8 @@ export function KatalogKipiKabi({ dil, katalog, hata, baslik, modeller, seriSayf
   const modelOku = (sku: string): KatalogKipiModeli | undefined => modeller.find((m) => m.sku === sku)
   const ekle = liste?.ekle
   const cevir = kiyas?.cevir
-  const atlamalar = seriSayfalari === undefined ? [] : [{ ad: seriSayfalari.tabloAd, no: seriSayfalari.tablo }, { ad: seriSayfalari.egriAd, no: seriSayfalari.egri }]
+  const egriNo = seriSayfalari === undefined ? null : (seriSayfalari.egri ?? (veri === null ? null : katalogEgriSayfasi(veri.sayfalar, seriSayfalari.tablo, seriSayfalari.sonraki)))
+  const atlamalar = seriSayfalari === undefined ? [] : [{ ad: seriSayfalari.tabloAd, no: seriSayfalari.tablo }, ...(egriNo === null ? [] : [{ ad: seriSayfalari.egriAd, no: egriNo }])]
 
   const baglam = React.useMemo<KipBaglami>(() => ({ durum, hata, ac }), [durum, hata, ac])
 

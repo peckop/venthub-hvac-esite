@@ -109,3 +109,16 @@ export function katalogKipiModelleri(
     }
   })
 }
+
+const EGRI_BASLIGI = /PERFORMANS EĞRİ|EĞRİLER|PERFORMANCE CURVE|\bCURVE|q \[m³\/h\]/i
+
+/**
+ * Eşlemede eğri sayfası olmayan seride (`katalog.sayfa[seri] = [tablo]`) eğri sayfası: serinin bloğunda (tablo sayfasından bir sonraki serinin başına,
+ * o da yoksa tablo + 6'ya kadar) katman yazısında eğri başlığı geçen ilk sayfa. Bulunamazsa `null`: Eğri çipi çizilmez, sayfa uydurulmaz
+ * (prototip Aile.dc.html:128).
+ */
+export function katalogEgriSayfasi(sayfalar: ReadonlyArray<{ no: number; katman: ReadonlyArray<ReadonlyArray<unknown>> }>, tablo: number, sonraki: number | null): number | null {
+  const bitis = sonraki ?? tablo + 6
+  const p = sayfalar.find((s) => s.no >= tablo && s.no < bitis && s.katman.map((o) => String(o[3] ?? '')).join(' ').match(EGRI_BASLIGI) !== null)
+  return p === undefined ? null : p.no
+}

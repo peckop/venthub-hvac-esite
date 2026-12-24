@@ -166,7 +166,7 @@ describe('seriSayfasi', () => {
   })
 
   it('URN-324 (KV, Aile.dc.html 113): katalogSayfasiVar üst ailenin kataloğu varken true (seri eşlemesi olmasa da: Lineo ES); katalogSayfalari yalnız eşleme varken; kaynak yok ya da içerik null: false', async () => {
-    const icerik = (sayfa: Record<string, [number, number]> | null): AileIcerik => ({
+    const icerik = (sayfa: Record<string, [number, number | null]> | null): AileIcerik => ({
       iddia: null, kaynak: null, ozet: {}, sss: [], sesNot: null,
       katalogModu: sayfa === null ? null : { katalog: 'lineo', baslik: { tr: 'Katalog', en: 'Catalogue' }, toplam: 17, sayfa, giris: null, tabloBaslik: null, tabloMetin: null, sutunlar: null, egriBaslik: null, egriMetin: null },
     })
@@ -177,7 +177,10 @@ describe('seriSayfasi', () => {
     expect(eslemesiz?.katalogSayfasiVar).toBe(true)
     expect(eslemesiz?.katalogSayfalari).toBeUndefined()
     const eslemeli = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, 6] })) }), ETIKET)
-    expect(eslemeli?.katalogSayfalari).toEqual({ tablo: 3, egri: 6 })
+    expect(eslemeli?.katalogSayfalari).toEqual({ tablo: 3, egri: 6, sonraki: null })
+    // Tek elemanlı eşleme (prototip 46/61 seri: [tablo]): çipler düşmez, eğri sayfası görüntüleyicide aranır; sonraki seri başlangıcı bloğu sınırlar.
+    const tek = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik({ 'vortice-lineo-quiet': [3, null], 'vortice-lineo-es': [9, null], 'baska': [1, null] })) }), ETIKET)
+    expect(tek?.katalogSayfalari).toEqual({ tablo: 3, egri: null, sonraki: 9 })
     expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(icerik(null)) }))).toBe(false)
     expect(await oku(yukleyiciler({ ustAileIcerik: () => Promise.resolve(null) }))).toBe(false)
     expect(await oku(yukleyiciler())).toBe(false)
@@ -195,7 +198,7 @@ describe('seriSayfasi', () => {
     const oku = (seriKaydi: KatalogAile['seri_kaydi'], ek: Partial<SeriYukleyicileri> = {}) => seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ...tek(seriKaydi), ...ek }), ETIKET)
     const var1 = await oku({ katalogModu: mod })
     expect(var1?.katalogSayfasiVar).toBe(true)
-    expect(var1?.katalogSayfalari).toEqual({ tablo: 58, egri: 60 })
+    expect(var1?.katalogSayfalari).toEqual({ tablo: 58, egri: 60, sonraki: null })
     expect(var1?.katalogBasligi).toBe('Ariett · katalog')
     expect((await oku({ katalogModu: { baslik: { tr: 'x', en: '' }, toplam: 9 } }))?.katalogSayfasiVar).toBe(false)
     expect((await oku({ katalogModu: 'bozuk' }))?.katalogSayfasiVar).toBe(false)

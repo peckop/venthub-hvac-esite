@@ -38,8 +38,8 @@ export interface AileKatalogModu {
   katalog: string | null
   baslik: AileMetni
   toplam: number
-  /** Seri koduna göre katalog sayfa aralığı [ilk, son]. */
-  sayfa: Record<string, [number, number]>
+  /** Seri koduna göre katalog sayfaları [tablo, eğri]; eğri sayfası eşlemede yoksa `null` (görüntüleyici katman metninden arar). */
+  sayfa: Record<string, [number, number | null]>
   giris: AileKatalogGirisi | null
   tabloBaslik: AileMetni | null
   tabloMetin: AileMetni | null
@@ -88,11 +88,14 @@ function katalogModuCoz(v: unknown): AileKatalogModu | null {
   const baslik = metinCoz(v['baslik'])
   const toplam = v['toplam']
   if (baslik === null || typeof toplam !== 'number' || !Number.isFinite(toplam) || toplam <= 0) return null
-  const sayfa: Record<string, [number, number]> = {}
+  const sayfa: Record<string, [number, number | null]> = {}
   const ham = v['sayfa']
   if (kayitMi(ham)) {
     for (const [kod, aralik] of Object.entries(ham)) {
-      if (Array.isArray(aralik) && aralik.length === 2 && typeof aralik[0] === 'number' && typeof aralik[1] === 'number') sayfa[kod] = [aralik[0], aralik[1]]
+      // Prototip (Aile.dc.html:127): `KS[s][0]` tablo, `KS[s][1] != null` ise eğri; tek elemanlı eşleme ([tablo]) geçerlidir, eğri sayfası katman metninden bulunur.
+      if (!Array.isArray(aralik) || (aralik.length !== 1 && aralik.length !== 2) || typeof aralik[0] !== 'number') continue
+      const son = aralik[1]
+      sayfa[kod] = [aralik[0], typeof son === 'number' ? son : null]
     }
   }
   let giris: AileKatalogGirisi | null = null
