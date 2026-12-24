@@ -1,7 +1,7 @@
 import { Card } from '@/components/ds/surface/Card'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { kanalSimgesi, type KanalSimgeKimligi } from '@/components/ds/varlik/kanal-simge'
-import { sozluk, type SozlukAnahtari } from '@/i18n'
+import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { dogrudanKanallar, firmaSatirlari, ILETISIM_KONULARI, kiraciIletisimi, type KiraciIletisimi } from '@/lib/iletisim/veri'
 import { rotaAdresi } from '@/lib/rota'
@@ -24,8 +24,9 @@ interface KanalKarti {
 
 /**
  * İletişim (URN-240): `/tr/iletisim`, `/en/contact`. Prototip `templates/iletisim/Iletisim.dc.html` (sihirbaz hariç: prototipte
- * yalnız ayar anahtarıyla açılıyor, sayfada açan bir denetim yok). Konu satırları ilgili sayfaya gider. Doğrudan kanallar ve firma
- * kartı veri yokken de çizilir (IL-9, OPS 22 Aralık): değer "—", numara/adres uydurulmaz, kanal kartı dokununca konu bölümüne iner.
+ * yalnız ayar anahtarıyla açılıyor, sayfada açan bir denetim yok). Konu satırları ilgili sayfaya gider. Doğrudan kanallar
+ * veri yokken de çizilir (IL-9, OPS 22 Aralık): değer "—", numara uydurulmaz, kanal kartı dokununca konu bölümüne iner. Firma kartı
+ * yalnız ünvan ya da adres varsa çizilir (OPS 24 Aralık, prototip).
  * SUNUCU bileşenidir; yalnız konu satırları istemcidir.
  */
 export function iletisimGovdesi(dil: Dil, kiraci: KiraciIletisimi = kiraciIletisimi()) {
@@ -47,14 +48,8 @@ export function iletisimGovdesi(dil: Dil, kiraci: KiraciIletisimi = kiraciIletis
     { id: 'telefon', ad: s['ds.beni-arayin'], not: s['ds.beni-arayin-alt'], href: KONU_ADRESI, dis: false },
     { id: 'eposta', ad: s['ds.ulas-eposta'], not: epostaMetin, href: eposta?.href ?? KONU_ADRESI, dis: false },
   ]
-  const doluFirma = firmaSatirlari(kiraci)
-  const bosFirma: { etiket: SozlukAnahtari; deger: string }[] = [
-    { etiket: 'ds.il-unvan', deger: '—' },
-    { etiket: 'ds.il-adres', deger: '—' },
-    { etiket: 'ds.il-telefon', deger: '—' },
-    { etiket: 'ds.il-saat', deger: '—' },
-  ]
-  const firma = doluFirma.length > 0 ? doluFirma : bosFirma
+  // Prototip Iletisim.dc.html:31, :122: firma kartı yalnız ünvan ya da adres doluysa, satırlar yalnız değeri olanlarla çizilir (OPS 24 Aralık).
+  const firma = firmaSatirlari(kiraci)
   return (
     <main id="icerik" data-tur="iletisim" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
       {/* IL-2 (TSR-154): prototip bölüm boşluğu masaüstünde 40, telefonda 26 */}
@@ -99,20 +94,22 @@ export function iletisimGovdesi(dil: Dil, kiraci: KiraciIletisimi = kiraciIletis
           <SectionHeading baslik={s['ds.il-konu']} alt={s['ds.il-konu-alt']} />
           <IletisimKonulari baslik={s['ds.il-konu']} konular={konular} />
         </section>
-        <Card data-il="firma">
-          <SectionHeading seviye={3} baslik={s['ds.il-firma']} />
-          <dl
-            className="m-0"
-            style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-yazi-etiket)', gap: 'var(--bosluk-8) var(--bosluk-16)', fontSize: 'var(--size-body-small)', lineHeight: 1.5 }}
-          >
-            {firma.map((f) => (
-              <div key={f.etiket} style={{ display: 'contents' }}>
-                <dt style={{ color: 'hsl(var(--text-body))' }}>{s[f.etiket]}</dt>
-                <dd className="m-0">{f.deger}</dd>
-              </div>
-            ))}
-          </dl>
-        </Card>
+        {firma.length === 0 ? null : (
+          <Card data-il="firma">
+            <SectionHeading seviye={3} baslik={s['ds.il-firma']} />
+            <dl
+              className="m-0"
+              style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-yazi-etiket)', gap: 'var(--bosluk-8) var(--bosluk-16)', fontSize: 'var(--size-body-small)', lineHeight: 1.5 }}
+            >
+              {firma.map((f) => (
+                <div key={f.etiket} style={{ display: 'contents' }}>
+                  <dt style={{ color: 'hsl(var(--text-body))' }}>{s[f.etiket]}</dt>
+                  <dd className="m-0">{f.deger}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+        )}
       </div>
     </main>
   )

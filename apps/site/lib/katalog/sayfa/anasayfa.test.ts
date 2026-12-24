@@ -404,16 +404,16 @@ describe('urunKarti', () => {
     expect(kart.urun.seriGorseli).toBeFalsy()
   })
 
-  it('model fotoğrafı yoksa seri fotoğrafı, "seri görseli" işaretiyle', () => {
+  it('model fotoğrafı yoksa seri fotoğrafı; "seri görseli" rozeti yazılmaz (prototipte yok)', () => {
     const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', gorseller: [gorsel({ foto_turu: 'seri', yol: 'https://medya.venthub.com.tr/seri.webp' })] })
     expect(kart.urun.gorseller).toEqual(['https://medya.venthub.com.tr/seri.webp'])
-    expect(kart.urun.seriGorseli).toBe(true)
+    expect(kart.urun.seriGorseli).toBeFalsy()
   })
 
   it('hiç fotoğraf yoksa serinin kapağı; kapak da yoksa boş liste ve işaret yok', () => {
     const kapakli = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', gorseller: [] })
     expect(kapakli.urun.gorseller).toEqual(['https://medya.venthub.com.tr/seri-kapak.webp'])
-    expect(kapakli.urun.seriGorseli).toBe(true)
+    expect(kapakli.urun.seriGorseli).toBeFalsy()
     const kapaksiz = urunKarti({ aile: aile({ ...AILE, kapak_gorsel_yol: null }), model: MODEL }, { dil: 'tr', gorseller: [] })
     expect(kapaksiz.urun.gorseller).toEqual([])
     expect(kapaksiz.urun.seriGorseli).toBeFalsy()

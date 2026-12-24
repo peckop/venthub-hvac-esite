@@ -205,7 +205,7 @@ describe('menuGruplari', () => {
     const KAPAK_1 = 'https://medya.venthub.com.tr/seri/lineo-quiet.webp'
     const KAPAK_2 = 'https://medya.venthub.com.tr/seri/lineo.webp'
     const seri = (o: Partial<KatalogSayimSerisi>): KatalogSayimSerisi => ({
-      id: 'a-x', kod: 'x', ad_tr: 'Seri X', ad_en: 'Series X', kisa_ad_tr: null, kisa_ad_en: null, slug_tr: null, slug_en: null, kapak_gorsel_yol: null, model_sayisi: 1, ...o,
+      id: 'a-x', kod: 'x', ad_tr: 'Seri X', ad_en: 'Series X', kisa_ad_tr: null, kisa_ad_en: null, kisa_ad_kayit: null, slug_tr: null, slug_en: null, kapak_gorsel_yol: null, model_sayisi: 1, ...o,
     })
     const QUIET = seri({
       id: 'a-q', kod: 'lineo-quiet', ad_tr: 'Vortice Lineo Quiet', ad_en: 'Vortice Lineo Quiet', kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: 'Lineo Quiet EN',
@@ -229,6 +229,15 @@ describe('menuGruplari', () => {
       for (const s of tur?.seriler ?? []) expect(s).not.toHaveProperty('marka')
       // Tür sayısı ve öteki alanlar seri kademesinden etkilenmez.
       expect(tur).toMatchObject({ id: 'bathroom-toilet-fans', model: 10, href: '/tr/urunler/banyo-fanlari' })
+    })
+
+    it('kısa ad kolonları boşsa seri_kaydi.kisaAd (seri sayfasıyla aynı çözücü), o da yoksa ad; kolon kısa adı kayıttan önce gelir', () => {
+      const markali = seri({ id: 'a-a', kod: 'ariett', ad_tr: 'Vortice Ariett', ad_en: 'Vortice Ariett', kisa_ad_kayit: { tr: 'ARIETT', en: 'ARIETT EN' }, slug_tr: 'vortice-ariett-x', model_sayisi: 5 })
+      const kayitsiz = seri({ id: 'a-k', kod: 'k', ad_tr: 'Vortice K', ad_en: 'Vortice K', kisa_ad_kayit: null, model_sayisi: 2 })
+      const ikisi = seri({ id: 'a-i', kod: 'ikisi', ad_tr: 'Vortice İki', ad_en: 'Vortice Two', kisa_ad_tr: 'İki', kisa_ad_en: 'Two', kisa_ad_kayit: { tr: 'KAYIT', en: 'RECORD' }, model_sayisi: 2 })
+      const bozuk = seri({ id: 'a-b', kod: 'bozuk', ad_tr: 'Vortice Bozuk', ad_en: 'Vortice Bozuk', kisa_ad_kayit: { tr: ' ', en: 7 }, model_sayisi: 2 })
+      expect(banyoTuru([markali, kayitsiz, ikisi, bozuk], 'tr')?.seriler?.map((s) => s.ad)).toEqual(['ARIETT', 'Vortice K', 'İki', 'Vortice Bozuk'])
+      expect(banyoTuru([markali, kayitsiz, ikisi, bozuk], 'en')?.seriler?.map((s) => s.ad)).toEqual(['ARIETT EN', 'Vortice K', 'Two', 'Vortice Bozuk'])
     })
 
     it('tek seri ya da hiç seri: seriler alanı YOKTUR (tür açılmaz, çıktı seri bilgisi olmayan sayımla aynıdır)', () => {
