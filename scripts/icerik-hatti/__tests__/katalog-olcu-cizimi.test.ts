@@ -218,7 +218,7 @@ describe('katalog-olcu-cizimi (KTL-178)', () => {
   })
 
   it('KTL-306: yazım bayrağı durur (canlı paketten ileride); kuru koşu ve geri alma çalışır', () => {
-    expect(() => yazimDurdur(argumanlar(['--kiraci', 'k', '--cikti', 'c', '--yaz']))).toThrow(/YAZIM DURDURULDU.*genel yazıcı/)
+    expect(() => yazimDurdur(argumanlar(['--kiraci', 'k', '--cikti', 'c', '--yaz']))).toThrow(/YAZIM DURDURULDU.*Genel yazıcıyı kullan/)
     expect(() => yazimDurdur(argumanlar(['--kiraci', 'k', '--cikti', 'c']))).not.toThrow()
     expect(() => yazimDurdur(argumanlar(['--kiraci', 'k', '--cikti', 'c', '--sadece-paket']))).not.toThrow()
     expect(() => yazimDurdur(argumanlar(['--kiraci', 'k', '--cikti', 'c', '--geri-al', 'yedek.json']))).not.toThrow()
