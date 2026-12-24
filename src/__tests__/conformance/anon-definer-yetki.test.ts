@@ -220,6 +220,7 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
       ['katalog_dogrulama_tetik', []],
       ['katalog_silme_engeli', []],
       ['katalog_tablo_kurali', ['text']],
+      ['katalog_tablo_kurali', ['text', 'jsonb']], // ALT-434 M1: satıra bağlı aşırı yükleme, açıkça kapalı
       ['katalog_tablolar', []],
       ['katalog_ic_kolon', ['text', 'text']],
       ['admin_audit_log_cagiran_kapisi', []],

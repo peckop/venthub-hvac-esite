@@ -62,7 +62,7 @@ export function repoKoku(): string {
  * bloklamaya döner — kimsenin hatırlaması gerekmez, tek çevirme yeter.
  */
 export const tasiyici = createRequire(import.meta.url)(
-  `${repoKoku()}/scripts/hijyen/tasiyici-anahtari.cjs`,
+  `${repoKoku()}/scripts/hijyen/companion.cjs`,
 ) as {
   oku: (kok: string) => { durum: 'ACIK' | 'KAPALI'; yol: string; okundu: boolean; sebep: string }
   durumSatiri: (kok: string) => string
@@ -241,7 +241,7 @@ export const KENDI_GIRDILERI: readonly string[] = [
   'src/__tests__/conformance/_ortak/pr-kapsami.ts',
   'scripts/ci/dunya-durumu.cjs',
   'scripts/hijyen/artefakt-bayatlik-sayim.cjs',
-  'scripts/hijyen/tasiyici-anahtari.cjs',
+  'scripts/hijyen/companion.cjs',
   '.companion-tasiyici.json',
 ]
 

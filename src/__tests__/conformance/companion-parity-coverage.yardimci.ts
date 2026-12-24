@@ -57,7 +57,7 @@ interface AnahtarModulu {
 }
 
 const require_ = createRequire(import.meta.url)
-const SAYAC_YOLU = resolve(process.cwd(), 'scripts/hijyen/companion-sayim.cjs')
+const SAYAC_YOLU = resolve(process.cwd(), 'scripts/hijyen/companion.cjs')
 export const sayac = require_(SAYAC_YOLU) as SayimModulu
 
 /** DEĞER modülden gelir (tek kaynak); gerekçe metni `companion-parity-coverage.test.ts` başlığında durur. */
@@ -131,7 +131,7 @@ export const C5_TABAN = 0
  * Kalan biçim: SAY, ADLARIYLA RAPORLA, BLOKLAMA — "bilinen ve kabul edilmiş eksik".
  */
 export const anahtar = require_(
-  resolve(process.cwd(), 'scripts/hijyen/tasiyici-anahtari.cjs'),
+  resolve(process.cwd(), 'scripts/hijyen/companion.cjs'),
 ) as AnahtarModulu
 export const TASIYICI = anahtar.oku(process.cwd())
 export const UYKUDA = TASIYICI.durum === 'KAPALI'
