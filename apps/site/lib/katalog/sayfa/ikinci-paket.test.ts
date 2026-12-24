@@ -85,8 +85,8 @@ describe('teknik tablosu: ikinci paket satırları', () => {
   it('değeri olan modelde satırlar var (TR), olmayanda yok', () => {
     const s = satirlar({ voltage_v: 230, frequency_hz: 50, frequency_alt_hz: 60, max_operating_temperature_c: 120, max_ambient_temp_c: 40, sec_kwh_m2_yil: -5.5, motor_life_h: 40000 }, 'duct-fans')
     expect(s['Besleme']).toBe('230 V · 50/60 Hz')
-    expect(s['En yüksek çalışma sıcaklığı']).toBe('120 °C')
-    expect(s['Çalışma sıcaklığı']).toBe('40 °C')
+    expect(s['En yüksek çalışma sıcaklığı']).toBeUndefined()
+    expect(s['Çalışma sıcaklığı']).toBe('40 °C (en yüksek 120 °C)')
     expect(s['SEC (ortalama iklim)']).toBe('-5,5 kWh/m²·yıl')
     expect(s['Motor ömrü']).toBe('40.000 saat')
     const bos = satirlar({ voltage_v: 230 }, 'duct-fans')
