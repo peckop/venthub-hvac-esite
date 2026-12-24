@@ -145,14 +145,35 @@ export function aramaSayfasi(ham: string | readonly string[] | undefined): numbe
 /** Karşılaştırma biçimi: `aramaNorm` + harf ve rakam dışı her şey tek boşluk ("VRT-17160" = "vrt 17160"). */
 const sade = (s: string): string => aramaNorm(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
+/** Prototip katalog.js:158 `EKLER`: çekim ekleri (uzundan kısaya); ek atıldıktan sonra sözcük en az 3 harf kalmalı. */
+const EKLER = ['larinin', 'lerinin', 'larini', 'lerini', 'lari', 'leri', 'lar', 'ler', 'inin', 'unun', 'nin', 'nun', 'si', 'su', 'i', 'u'] as const
+/** Prototip katalog.js:161 `DOLGU`: ad içindeki dolgu sözcükleri eşleşmede yok sayılır ("kanal fanı" = "Kanal Tipi Fanlar"). */
+const DOLGU: Record<Dil, readonly string[]> = { tr: ['tipi', 've', 'ile'], en: ['type', 'and', 'with'] }
+
 /**
- * Bir metnin sorguya puanı (düşük iyi) ya da eşleşmiyorsa `null`. `sorgu` = `sade(ham sorgu)`.
+ * Prototip `soz` (katalog.js:162): `sade` + dolgu sözcüklerini at + her sözcükten çekim ekini at (TR: `ekAt`; EN: çoğul "s"/"es", yalnız 4 harften uzun sözcükte).
+ * Hem ad hem sorgu bu biçimde karşılaştırılır ("kanal fanları" = "kanal fanı" = "Kanal Tipi Fanlar").
+ */
+export function sozlestir(metin: string, dil: Dil): string {
+  return sade(metin)
+    .split(' ')
+    .filter((w) => w !== '' && !DOLGU[dil].includes(w))
+    .map((w) => {
+      if (dil === 'en') return w.replace(/(s|es)$/u, (m) => (w.length > 4 ? '' : m))
+      const ek = EKLER.find((e) => w.length - e.length >= 3 && w.endsWith(e))
+      return ek === undefined ? w : w.slice(0, -ek.length)
+    })
+    .join(' ')
+}
+
+/**
+ * Bir metnin sorguya puanı (düşük iyi) ya da eşleşmiyorsa `null`. `sorgu` = `sozlestir(ham sorgu)` (ad da aynı biçimde karşılaştırılır).
  * AR-9: eşleme yazım toleransı TAŞIMAZ (prototip `puan`: 0..3, ardından `null`). Yanlış yazılmış sorgu liste vermez; sonuç boşsa
  * "Bunu mu demek istediniz" önerisi çıkar (`duzelt`). Toleranslı eşleme listeyi dolduruyordu ve öneriyi hiç çıkarmıyordu
  * ("kanall fan" 8 sonuç döndü, öneri yoktu).
  */
-function puanla(metin: string, sorgu: string): number | null {
-  const n = sade(metin)
+function puanla(metin: string, sorgu: string, dil: Dil): number | null {
+  const n = sozlestir(metin, dil)
   if (n === '') return null
   if (n === sorgu) return 0
   if (n.startsWith(sorgu)) return 1
@@ -162,10 +183,10 @@ function puanla(metin: string, sorgu: string): number | null {
   return null
 }
 
-function enIyiPuan(metinler: readonly string[], sorgu: string): number | null {
+function enIyiPuan(metinler: readonly string[], sorgu: string, dil: Dil): number | null {
   let en: number | null = null
   for (const m of metinler) {
-    const p = puanla(m, sorgu)
+    const p = puanla(m, sorgu, dil)
     if (p !== null && (en === null || p < en)) en = p
   }
   return en
@@ -441,7 +462,7 @@ export function esAnlamEslesmeleri(sorgu: string, dil: Dil): EsAnlamSatiri[] {
   const satirlar: readonly EsAnlamSatiri[] = (dil === 'tr' ? esAnlamDosyasi.tr : esAnlamDosyasi.en) as readonly EsAnlamSatiri[]
   return satirlar.filter((r) =>
     r.s.some((w) => {
-      const n = sade(w)
+      const n = sozlestir(w, dil)
       return n !== '' && (n === sorgu || sorgu.startsWith(`${n} `))
     }),
   )
@@ -465,7 +486,8 @@ function esAileSerileri(veri: Veri, sorgu: string, dil: Dil, b: Bulgu): Bulgu {
 
 /** Tek bir sade sorgunun bulguları (eş anlam aile hedefleri dahil). */
 function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
-  return esAileSerileri(veri, sorgu, dil, bulTemel(veri, sorgu, dil))
+  const qs = sozlestir(sorgu, dil) // prototip Q.s: dolgu sözcüğü atılmış, çekim eki atılmış
+  return esAileSerileri(veri, qs, dil, bulTemel(veri, qs, dil))
 }
 
 function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
@@ -474,7 +496,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   // `esD` (eş anlamlı sözlüğü, prototip katalog.js:182) sitede yok; eklenirse ayrı satır olarak buraya girer.
   const adaylar: { kategori: Kategori; puan: number; seriler: Seri[] }[] = []
   for (const kategori of veri.kategoriler) {
-    const puan = puanla(kategori.ad, sorgu)
+    const puan = puanla(kategori.ad, sorgu, dil)
     if (puan === null || puan > 1) continue
     const seriler = veri.seriler.filter((s) => kategori.kimlikler.has(s.aile.kategori_id))
     if (seriler.length === 0) continue
@@ -498,7 +520,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
 
   const eslesenModeller = sirala(
     veri.modeller.flatMap((oge) => {
-      const puan = enIyiPuan(oge.metinler, sorgu)
+      const puan = enIyiPuan(oge.metinler, sorgu, dil)
       return puan === null ? [] : [{ oge, puan }]
     }),
     dil,
@@ -512,7 +534,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     // (örn. "jet" → Jet fanlar türü + SEAT JET serisi) kategorinin serilerinin ardından listede kalır. Doğrudan git sayısı yalnız kategoriyi sayar.
     const oteki = sirala(
       veri.seriler.flatMap((oge) => {
-        const puan = kimlikler.has(oge.aile.id) ? null : enIyiPuan(oge.metinler, sorgu)
+        const puan = kimlikler.has(oge.aile.id) ? null : enIyiPuan(oge.metinler, sorgu, dil)
         return puan === null ? [] : [{ oge, puan }]
       }),
       dil,
@@ -547,7 +569,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     const markaOnEki = sade(ust.marka)
     const markaVar = markaOnEki !== '' && sorgu.startsWith(`${markaOnEki} `)
     const kalan = markaVar ? sorgu.slice(markaOnEki.length + 1).trim() : ''
-    const adaylar = [puanla(ust.kisaAd, sorgu), puanla(ust.ad, sorgu) === 0 ? 0 : null, kalan === '' ? null : puanla(ust.kisaAd, kalan)]
+    const adaylar = [puanla(ust.kisaAd, sorgu, dil), puanla(ust.ad, sorgu, dil) === 0 ? 0 : null, kalan === '' ? null : puanla(ust.kisaAd, kalan, dil)]
     const puan = adaylar.reduce<number | null>((en, p) => (p === null ? en : en === null || p < en ? p : en), null)
     if (puan === null || puan > 1) continue
     if (dogruUst === null || puan < dogruUst.puan || (puan === dogruUst.puan && ust.kisaAd.length < dogruUst.ust.kisaAd.length)) dogruUst = { ust, puan }
@@ -558,7 +580,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     // Adı sorguyla eşleşen öteki seriler de listede kalır (ailenin serileri önde); aile doğrudanı sonucu daraltmaz.
     const oteki = sirala(
       veri.seriler.flatMap((oge) => {
-        const puan = ust.aileKimlikleri.has(oge.aile.id) ? null : enIyiPuan(oge.metinler, sorgu)
+        const puan = ust.aileKimlikleri.has(oge.aile.id) ? null : enIyiPuan(oge.metinler, sorgu, dil)
         return puan === null ? [] : [{ oge, puan }]
       }),
       dil,
@@ -575,7 +597,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
 
   const eslesenSeriler = sirala(
     veri.seriler.flatMap((oge) => {
-      const puan = enIyiPuan(oge.metinler, sorgu)
+      const puan = enIyiPuan(oge.metinler, sorgu, dil)
       return puan === null ? [] : [{ oge, puan }]
     }),
     dil,
@@ -590,7 +612,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   const esTurKodlari = new Set(esAnlamEslesmeleri(sorgu, dil).flatMap((r) => r.hedef.flatMap((h) => (h.startsWith('dal:') ? [h.slice(4)] : []))))
   const turler = sirala(
     veri.kategoriler.flatMap((kategori) => {
-      const puan = esTurKodlari.has(kategori.kod) ? -1 : puanla(kategori.ad, sorgu)
+      const puan = esTurKodlari.has(kategori.kod) ? -1 : puanla(kategori.ad, sorgu, dil)
       if (puan === null || !veri.seriler.some((s) => kategori.kimlikler.has(s.aile.kategori_id))) return []
       return [{ oge: kategori, puan }]
     }),
@@ -856,11 +878,12 @@ export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: A
   const bos: OneriEslesmeleri = { markalar: [], gruplar: [], turler: [], sss: [] }
   const sorgu = sade(aramaSorgusu(girdi.q))
   if (sorgu.replace(/ /gu, '').length < ARAMA_EN_AZ) return bos
+  const sorguS = sozlestir(sorgu, girdi.dil)
   const veri = await veriOku(girdi.dil, y)
   const sirali = <T extends { ad: string }>(liste: readonly T[]): T[] =>
     liste
       .flatMap((oge) => {
-        const puan = puanla(oge.ad, sorgu)
+        const puan = puanla(oge.ad, sorguS, girdi.dil)
         return puan === null ? [] : [{ oge, puan }]
       })
       .sort((a, b) => a.puan - b.puan || a.oge.ad.length - b.oge.ad.length || a.oge.ad.localeCompare(b.oge.ad, girdi.dil))
@@ -875,7 +898,7 @@ export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: A
   }
   // URN-371 (prototip katalog.js:180-186, :264-272): eş anlam hedefleri öneri listesinde grup ve tür listesinin BAŞINA (`p: -1`), marka adı eşleşmelerinin ARDINA girer.
   // Doğrudan git olacak satır (esit/eski/yazim'in ilk dal hedefi) varsa prototip öteki grupları çizmez; burada da eş anlam hedefi eklenmez.
-  const esSatirlari = esAnlamEslesmeleri(sorgu, girdi.dil)
+  const esSatirlari = esAnlamEslesmeleri(sorguS, girdi.dil)
   const esDogrudan = esSatirlari.some((r) => ['esit', 'eski', 'yazim'].includes(r.tur) && (r.hedef[0] ?? '').startsWith('dal:'))
   const esHedef = (tip: string): Set<string> => new Set(esDogrudan ? [] : esSatirlari.flatMap((r) => r.hedef.flatMap((h) => (h.startsWith(`${tip}:`) ? [h.slice(tip.length + 1)] : []))))
   const esMarka = esHedef('marka')
