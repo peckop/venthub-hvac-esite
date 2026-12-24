@@ -218,6 +218,23 @@ describe('eş anlamlı sözlük (URN-371)', () => {
     expect(sonuc.modeller.map((m) => m.sku)).toContain(`SKU-a${kod}`)
   })
 
+  it('tür bloğu modelleri prototipteki mekân sırasıyla gelir: "aspiratör" → Comfort, Sal, AVenS aspiratörler, HF/S (veri sırası AVenS önce olsa da; Arama.dc.html:64-70)', async () => {
+    const taban = yukleyiciler({ gercekAdlar: true })
+    const kategoriId = `k${dalKodlari.indexOf('bathroom-toilet-fans')}`
+    const veriSirasi = ['avens-hucreli-hf-s', 'avens-hucreli-aspiratorler', 'vortice-qbk-he-sal', 'vortice-qbk-he-comfort']
+    const ek = veriSirasi.map((kod, i) => aile({ id: `asp${i}`, kategori_id: kategoriId, kod, ad_tr: `Asp ${kod}`, ad_en: `Asp ${kod}`, slug_tr: `asp-${kod}`, slug_en: `asp-${kod}-en` }))
+    // "aspiratör" kok:fanlar hedefidir (dal değil); türün modelleri kategori ADI sorguyla eşleştiği için listeye girer: adı "Aspiratörler" yapılır.
+    const y: AramaYukleyicileri = {
+      ...taban,
+      kategoriAgaci: vi.fn(async () => (await taban.kategoriAgaci()).map((k) => (k.id === kategoriId ? { ...k, ad_tr: 'Banyo Aspiratörleri' } : k))),
+      yayindakiSeriler: vi.fn(async () => [...ek, ...(await taban.yayindakiSeriler())]),
+    }
+    const sonuc = await aramaYap({ q: 'aspiratör', sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.dogrudan).toBeNull()
+    const asp = sonuc.modeller.map((m) => m.sku).filter((s) => s.startsWith('SKU-asp'))
+    expect(asp).toEqual(['SKU-asp3', 'SKU-asp2', 'SKU-asp1', 'SKU-asp0'])
+  })
+
   it('öneri listesi: yazım satırının marka hedefi (nikotra → Nicotra Gebhardt) marka listesine girer', async () => {
     const y = yukleyiciler()
     const markalar = [{ id: 'm-v', ad: 'Vortice', slug: 'vortice' }, { id: 'm-n', ad: 'Nicotra Gebhardt', slug: 'nicotra-gebhardt' }] as KatalogMarka[]

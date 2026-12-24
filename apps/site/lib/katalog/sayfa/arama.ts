@@ -1,5 +1,6 @@
 import { aramaNorm } from '@/components/ds/listing/arama'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
+import { MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
 import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
@@ -669,9 +670,14 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   if (turler.length === 0) return { dogrudan: null, seriler: eslesenSeriler, modeller: eslesenModeller, sayfalar }
   const goruldu = new Set<string>()
   const turModelleri: Model[] = []
+  // Prototip Arama.dc.html:64-70 (`KT.modeller(tür)`): türün modelleri katalog `dal.<tür>.aile` (mekân) sırasıyla dizilir, veri sırasıyla değil
+  // ("aspiratör": Comfort, Sal, AVenS aspiratörler, HF/S); sitede aynı kural `MEKAN_SERI_SIRASI` (tur-sayfasi.ts:460, mahal.ts:134). Aynı sıra numarasında veri sırası korunur (kararlı).
+  const aileKodu = new Map(veri.seriler.map((s) => [s.aile.id, s.aile.kod]))
   for (const tur of turler) {
-    for (const m of veri.modeller) {
-      if (!tur.kimlikler.has(m.kategoriId) || goruldu.has(m.sku)) continue
+    const turunku = veri.modeller.filter((m) => tur.kimlikler.has(m.kategoriId) && !goruldu.has(m.sku))
+    turunku.sort((a, b) => siraNo(MEKAN_SERI_SIRASI, aileKodu.get(a.aileId) ?? '') - siraNo(MEKAN_SERI_SIRASI, aileKodu.get(b.aileId) ?? ''))
+    for (const m of turunku) {
+      if (goruldu.has(m.sku)) continue // aynı SKU iki ailede ya da iki türde gelirse bir kez (eski döngüyle aynı)
       goruldu.add(m.sku)
       turModelleri.push(m)
     }
