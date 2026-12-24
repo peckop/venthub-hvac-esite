@@ -5334,6 +5334,202 @@ export type Database = {
           },
         ]
       }
+      teklif_kabul_belirteci: {
+        Row: {
+          belirtec_ozeti: string
+          gonderim_sayisi: number
+          id: string
+          iptal_at: string | null
+          iptal_neden: string | null
+          olusturuldu: string
+          quote_id: string
+          revision_no: number
+          son_gonderim: string | null
+          son_kullanma: string
+          tenant_id: string
+          yanlis_deneme: number
+          yenileme_sayisi: number
+        }
+        ComputedFields: never
+        Insert: {
+          belirtec_ozeti: string
+          gonderim_sayisi?: number
+          id?: string
+          iptal_at?: string | null
+          iptal_neden?: string | null
+          olusturuldu?: string
+          quote_id: string
+          revision_no: number
+          son_gonderim?: string | null
+          son_kullanma: string
+          tenant_id: string
+          yanlis_deneme?: number
+          yenileme_sayisi?: number
+        }
+        Update: {
+          belirtec_ozeti?: string
+          gonderim_sayisi?: number
+          id?: string
+          iptal_at?: string | null
+          iptal_neden?: string | null
+          olusturuldu?: string
+          quote_id?: string
+          revision_no?: number
+          son_gonderim?: string | null
+          son_kullanma?: string
+          tenant_id?: string
+          yanlis_deneme?: number
+          yenileme_sayisi?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teklif_kabul_belirteci_teklif_fk"
+            columns: ["tenant_id", "quote_id"]
+            isOneToOne: false
+            referencedRelation: "venthub_quotes"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      teklif_kabul_kaniti: {
+        Row: {
+          ad: string | null
+          belirtec_id: string
+          beyan_ozeti: string | null
+          beyan_surumu: string | null
+          buyer_kind: string | null
+          eylem: string
+          gonderilen_adres: string | null
+          id: string
+          istek_ip: unknown
+          kalem_ozeti: string
+          kod_kanali: string
+          kod_ozeti: string
+          maske_at: string | null
+          metin: string | null
+          onaylar: Json | null
+          para_birimi: string
+          quote_id: string
+          revision_no: number
+          sunucu_damgasi: string
+          tenant_id: string
+          teyit_gerekli: boolean
+          toplam_kdv_haric: number
+          unvan: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ad?: string | null
+          belirtec_id: string
+          beyan_ozeti?: string | null
+          beyan_surumu?: string | null
+          buyer_kind?: string | null
+          eylem: string
+          gonderilen_adres?: string | null
+          id?: string
+          istek_ip?: unknown
+          kalem_ozeti: string
+          kod_kanali: string
+          kod_ozeti: string
+          maske_at?: string | null
+          metin?: string | null
+          onaylar?: Json | null
+          para_birimi: string
+          quote_id: string
+          revision_no: number
+          sunucu_damgasi?: string
+          tenant_id: string
+          teyit_gerekli?: boolean
+          toplam_kdv_haric: number
+          unvan?: string | null
+        }
+        Update: {
+          ad?: string | null
+          belirtec_id?: string
+          beyan_ozeti?: string | null
+          beyan_surumu?: string | null
+          buyer_kind?: string | null
+          eylem?: string
+          gonderilen_adres?: string | null
+          id?: string
+          istek_ip?: unknown
+          kalem_ozeti?: string
+          kod_kanali?: string
+          kod_ozeti?: string
+          maske_at?: string | null
+          metin?: string | null
+          onaylar?: Json | null
+          para_birimi?: string
+          quote_id?: string
+          revision_no?: number
+          sunucu_damgasi?: string
+          tenant_id?: string
+          teyit_gerekli?: boolean
+          toplam_kdv_haric?: number
+          unvan?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teklif_kabul_kaniti_belirtec_fk"
+            columns: ["belirtec_id", "tenant_id", "quote_id", "revision_no"]
+            isOneToOne: false
+            referencedRelation: "teklif_kabul_belirteci"
+            referencedColumns: ["id", "tenant_id", "quote_id", "revision_no"]
+          },
+          {
+            foreignKeyName: "teklif_kabul_kaniti_teklif_fk"
+            columns: ["tenant_id", "quote_id"]
+            isOneToOne: false
+            referencedRelation: "venthub_quotes"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      teklif_kabul_kod: {
+        Row: {
+          amac: string
+          belirtec_id: string
+          gonderilen_adres: string
+          id: string
+          kanal: string
+          kod_ozeti: string
+          olusturuldu: string
+          son_kullanma: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amac: string
+          belirtec_id: string
+          gonderilen_adres: string
+          id?: string
+          kanal: string
+          kod_ozeti: string
+          olusturuldu?: string
+          son_kullanma: string
+          tenant_id: string
+        }
+        Update: {
+          amac?: string
+          belirtec_id?: string
+          gonderilen_adres?: string
+          id?: string
+          kanal?: string
+          kod_ozeti?: string
+          olusturuldu?: string
+          son_kullanma?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teklif_kabul_kod_belirtec_id_fkey"
+            columns: ["belirtec_id"]
+            isOneToOne: false
+            referencedRelation: "teklif_kabul_belirteci"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_modules: {
         Row: {
           created_at: string
@@ -6512,6 +6708,7 @@ export type Database = {
           accepted_at: string | null
           accepted_revision_no: number | null
           amended_from: string | null
+          buyer_kind: string | null
           cancel_reason: string | null
           cancelled_at: string | null
           contact_email: string
@@ -6551,6 +6748,7 @@ export type Database = {
           accepted_at?: string | null
           accepted_revision_no?: number | null
           amended_from?: string | null
+          buyer_kind?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           contact_email: string
@@ -6589,6 +6787,7 @@ export type Database = {
           accepted_at?: string | null
           accepted_revision_no?: number | null
           amended_from?: string | null
+          buyer_kind?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           contact_email?: string
@@ -7992,6 +8191,65 @@ export type Database = {
         }
         Returns: string
       }
+      teklif_kabul_belirtec_ver: {
+        Args: {
+          p_belirtec_ozeti: string
+          p_quote_id: string
+          p_son_kullanma: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
+      teklif_kabul_eylem_kaydet: {
+        Args: {
+          p_ad?: string
+          p_belirtec_ozeti: string
+          p_beyan_ozeti?: string
+          p_beyan_surumu?: string
+          p_eylem: string
+          p_gorulen_revizyon: number
+          p_gorulen_toplam: number
+          p_istek_ip: unknown
+          p_kod_ozeti: string
+          p_metin?: string
+          p_onaylar?: Json
+          p_tenant_id: string
+          p_unvan?: string
+        }
+        Returns: {
+          guncel_toplam: number
+          para_birimi: string
+          sonuc: string
+        }[]
+      }
+      teklif_kabul_kaniti_maskele: {
+        Args: {
+          p_aktor: string
+          p_neden: string
+          p_quote_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
+      teklif_kabul_kod_kontrol: {
+        Args: { p_amac: string; p_belirtec_id: string; p_kod_ozeti: string }
+        Returns: string
+      }
+      teklif_kabul_kod_ver: {
+        Args: {
+          p_amac: string
+          p_belirtec_ozeti: string
+          p_kanal: string
+          p_kod_ozeti: string
+          p_tenant_id: string
+        }
+        Returns: {
+          adres: string
+          sonuc: string
+        }[]
+      }
+      teklif_kabul_sinir: { Args: { p_ad: string }; Returns: number }
+      teklif_suresi_doldu: { Args: { p_valid_until: string }; Returns: boolean }
       update_inventory_settings: {
         Args: { p_default_low_stock_threshold: number }
         Returns: undefined
