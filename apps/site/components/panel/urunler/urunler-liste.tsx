@@ -49,7 +49,7 @@ const adiYaz = (k: UrunSatiri, dil: 'tr' | 'en'): string => (dil === 'en' ? (k.a
 /** Boş katalog başlangıç kartları (UL-88, UR-15): başlık, açıklama ve düğme anahtarları (çakışan prototip anahtarları mevcut adlara bağlıdır). */
 const BASLANGIC_KARTLARI = [
   { kart: 'urun-yeni', baslik: 'bk.k-urun-yeni', alt: 'bk.k-urun-yeni-m', dugme: 'tk.hizli' },
-  { kart: 'aktar-stok', baslik: 'pu.ak-baslik', alt: 'bk.k-aktar-stok-m', dugme: 'pu.ice' },
+  { kart: 'aktar-stok', baslik: 'bk.k-aktar-stok', alt: 'bk.k-aktar-stok-m', dugme: 'pu.ice' },
   { kart: 'fiyatlar', baslik: 'bk.k-fiyatlar', alt: 'bk.k-fiyatlar-m', dugme: 'bk.k-fiyatlar-d' },
 ] as const
 
