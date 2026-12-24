@@ -17,6 +17,8 @@ export interface SeriKaydiBlogu {
   baslik: string
   kaynak?: string
   ogeler: readonly SeriKaydiOgesi[]
+  /** Prototip `seriKaydi`: TR başlığı "Yapı" ile başlayan blok (kesit varken seri sayfası bu bloğu çizmez, `Aile.dc.html:144`). Dilden bağımsız, TR başlıktan okunur. */
+  yapi?: true
 }
 
 export interface SeriKaydiAksesuari {
@@ -117,7 +119,7 @@ export function seriKaydiOku(ham: unknown, dil: Dil): SeriKaydi | null {
       const kaynak = metin(b.kaynak, dil)
       // Prototip (Aile.dc.html:173 + :147 `bloklar` süzmesi yalnız kesit): şeride alınan blok Ayrıntılar'da da KALIR (OPS 24 Aralık; blok listesinden çıkarılmaz).
       if (!ustAksesuarVar && yedekAksesuar === null && aksesuarBasligiMi(b)) yedekAksesuar = { ogeler: liste, ...(kaynak === null ? {} : { kaynak }) }
-      bloklar.push({ baslik, ogeler: liste, ...(kaynak === null ? {} : { kaynak }) })
+      bloklar.push({ baslik, ogeler: liste, ...(kaynak === null ? {} : { kaynak }), ...(/^Yapı/.test(metin(b.baslik, 'tr') ?? '') ? { yapi: true as const } : {}) })
     }
   }
   let aksesuar: SeriKaydiAksesuari | null = yedekAksesuar

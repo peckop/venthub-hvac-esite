@@ -143,7 +143,9 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
   const egriVar = veri.egri !== null
   const olcuVar = veri.olcu !== null
   const aksesuarVar = veri.kayit?.aksesuar != null
-  const ayrintiVar = veri.kayit !== null && veri.kayit.bloklar.length > 0
+  // Prototip `Aile.dc.html:144`: kesit çiziliyorsa "Yapı…" bloğu Ayrıntılar'da tekrarlanmaz.
+  const ayrintilar = (veri.kayit?.bloklar ?? []).filter((b) => !(b.yapi === true && kesitVar))
+  const ayrintiVar = ayrintilar.length > 0
   const sssVar = veri.kayit !== null && veri.kayit.sss.length > 0
   const verisiYok = new Set(
     [
@@ -293,7 +295,7 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
           {veri.kayit?.aksesuar == null ? null : <SeriAksesuarlari aksesuar={veri.kayit.aksesuar} />}
         </BolumYerTutucu>
         <BolumYerTutucu id="k-ayrinti" baslik={m.ayrintilar} {...yerTutucu}>
-          {!ayrintiVar || veri.kayit === null ? null : <SeriAyrintilari bloklar={veri.kayit.bloklar} />}
+          {!ayrintiVar ? null : <SeriAyrintilari bloklar={ayrintilar} />}
         </BolumYerTutucu>
         {/* SR-83: bölüm başlığı SSS bileşeninin kendisindedir (prototip `Aile.dc.html:37`: kapta yalnız `FAQ`); ikinci "Sık sorulan sorular" başlığı çizilmez. */}
         <BolumYerTutucu id="k-sss" baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} baslikGovdede {...yerTutucu}>
