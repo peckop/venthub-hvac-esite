@@ -63,6 +63,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import { fileURLToPath } from 'node:url'
+import { masterdanOku } from './_git-oku.mjs'
+import { paketAdi } from './_paket-arguman.mjs'
+import { PAKET_AD } from './veri-paketi-kurallar.mjs'
 
 const YAZIM_BAYRAGI = /^--(apply|rollback)(=|$)/
 
@@ -106,6 +110,78 @@ export function betikIsNo(dosyaYolu) {
   } catch {
     return null
   }
+}
+
+const BURASI = path.dirname(fileURLToPath(import.meta.url))
+/** KTL-306: yazılı onay yolunda genel yazıcının TEK izinli giriş betiği (gerçek yol karşılaştırılır; başka dizindeki aynı adlı kopya ya da başka betiğe giden bağlantı eşleşmez). */
+const GENEL_YAZICI = path.join(BURASI, 'veri-paketi-yaz.mjs')
+const GIT_PAKET_DIZINI = 'scripts/db/product-data/paketler'
+const BASLIK_BAYT = 4096
+const gercekYol = (p) => {
+  try { return fs.realpathSync.native(p) } catch { return null }
+}
+const lfOzet = (metin) => crypto.createHash('sha256').update(metin.replace(/\r\n/g, '\n')).digest('hex')
+
+function betikBasligi(dosyaYolu) {
+  try {
+    const fd = fs.openSync(dosyaYolu, 'r')
+    try {
+      const b = Buffer.alloc(BASLIK_BAYT)
+      const n = fs.readSync(fd, b, 0, b.length, 0)
+      return b.toString('utf8', 0, n)
+    } finally {
+      fs.closeSync(fd)
+    }
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * KTL-306: başlıkta TAM BİR `OPS-ONAY-NO:` satırı var ve değeri sabit işaret `paket` mi? (Sayı biçimi `betikIsNo`dadır; iki satır varsa belirsizlik: false.)
+ * Bu işaret numarayı betiğin başlığından değil, onaylı paket dosyasından okumayı söyler (`paketOnayNo`); yalnız `genelYaziciMi` betik için geçerlidir.
+ */
+export function betikIsaretiPaket(dosyaYolu) {
+  const satirlar = [...betikBasligi(dosyaYolu).matchAll(/^[ \t]*\*?[ \t]*OPS-ONAY-NO:[ \t]*(.*?)[ \t]*\r?$/gm)]
+  return satirlar.length === 1 && satirlar[0][1] === 'paket'
+}
+
+/** KTL-306: dosya, gerçek yoluyla `scripts/db/product-data/veri-paketi-yaz.mjs` mi? */
+export function genelYaziciMi(dosyaYolu) {
+  const a = gercekYol(dosyaYolu)
+  const b = gercekYol(GENEL_YAZICI)
+  return a !== null && a === b
+}
+
+/**
+ * KTL-306 (B7): `paketler/<ad>.json` için YAZILI onayın aranacağı iş numarası; hiçbir şey verilmezse ya da herhangi bir kontrol tutmazsa null (yazılı yol KAPALI, yalnız anahtar yolu kalır).
+ * Numarayı koşan seçemez: komut satırı bayrağı yok; numara pakette durur ve ŞUNLARIN HEPSİ tutmalıdır:
+ *   · diskteki paket dosyasının (CRLF→LF) SHA-256'sı = `origin/master`'daki (GitHub master ile doğrulanmış, bkz. `_git-oku.mjs`) paketin SHA-256'sı,
+ *   · master'daki `paketler/onayli-ozetler.json[onay_no]` = aynı özet,
+ *   · `onay_no` 1-4 haneli, başı sıfırsız sayı DİZGESİ; `paket` alanı dosya adıyla aynı.
+ * Yani onay, paketle birlikte OPS'un master'a birleştirdiği çifte bağlıdır; yerelde paketi ve özet kaydını birlikte değiştirmek master ile eşleşmez.
+ * Üretim imzasında enjeksiyon parametresi YOKTUR; sınama modül taklidiyle yapılır.
+ */
+export function paketOnayNo(ad) {
+  if (typeof ad !== 'string' || !PAKET_AD.test(ad)) return null
+  let disk
+  try { disk = fs.readFileSync(path.join(BURASI, 'paketler', `${ad}.json`), 'utf8') } catch { return null }
+  const diskOzet = lfOzet(disk)
+  const masterPaket = masterdanOku(`${GIT_PAKET_DIZINI}/${ad}.json`)
+  if (typeof masterPaket !== 'string' || lfOzet(masterPaket) !== diskOzet) return null
+  let no
+  try {
+    const p = JSON.parse(masterPaket)
+    if (p?.paket !== ad) return null
+    no = p.onay_no
+  } catch { return null }
+  if (typeof no !== 'string' || !/^[1-9]\d{0,3}$/.test(no)) return null
+  const masterOzetler = masterdanOku(`${GIT_PAKET_DIZINI}/onayli-ozetler.json`)
+  if (typeof masterOzetler !== 'string') return null
+  try {
+    const kayitlar = JSON.parse(masterOzetler)
+    return kayitlar && typeof kayitlar === 'object' && Object.hasOwn(kayitlar, no) && kayitlar[no] === diskOzet ? no : null
+  } catch { return null }
 }
 
 /** Mesaj metninden sistem hatırlatma bloklarını atar (doğrusal tarama; sınırsız lazy regex yok). */
@@ -449,9 +525,30 @@ function anahtarKarari(ortam, dosya) {
   return crypto.timingSafeEqual(a, b) ? { izin: true, sebep: 'onay eşleşti', yol: 'anahtar' } : { izin: false, sebep: 'onay değeri eşleşmiyor' }
 }
 
-// Modül düzeyi kontrol: giriş betiğinin (process.argv[1]) kendi OPS-ONAY-NO bildirimi varsa YOL 2 de denenir.
+/**
+ * KTL-306: modül düzeyi kapının giriş betiği için verdiği karar. Genel yazıcıda numara başlıktan değil PAKETTEN gelir (başlıkta sabit işaret `paket`);
+ * işaret başka hiçbir betikte geçerli DEĞİLDİR (red). Genel yazıcıda başlık işareti yoksa ya da yazım bayrağı yoksa numara verilmez (yazılı yol kapalı).
+ * @returns {{ red: string | null, isNo: string | null }}
+ */
+export function girisKarari(girisBetigi, komutArgumanlari) {
+  if (!girisBetigi) return { red: null, isNo: null }
+  const genelYazici = genelYaziciMi(girisBetigi)
+  const paketIsareti = betikIsaretiPaket(girisBetigi)
+  if (paketIsareti && !genelYazici) return { red: 'başlıktaki paket işareti yalnız scripts/db/product-data/veri-paketi-yaz.mjs için geçerlidir', isNo: null }
+  if (!genelYazici) return { red: null, isNo: betikIsNo(girisBetigi) }
+  if (!paketIsareti || !yazimIsteniyor(komutArgumanlari)) return { red: null, isNo: null }
+  try { return { red: null, isNo: paketOnayNo(paketAdi(komutArgumanlari)) } } catch { return { red: null, isNo: null } }
+}
+
+// Modül düzeyi kontrol: giriş betiğinin (process.argv[1]) kendi bildirimi varsa YOL 2 de denenir.
 const girisBetigi = process.argv[1] ? path.resolve(process.argv[1]) : ''
-const durum = onayDurumu(process.argv.slice(2), process.env, ANAHTAR_DOSYASI, { isNo: girisBetigi ? betikIsNo(girisBetigi) : null })
+const komutArgumanlari = process.argv.slice(2)
+const giris = girisKarari(girisBetigi, komutArgumanlari)
+if (giris.red) {
+  console.error(`[ops-onay] ${giris.red}; bu betik DURDURULDU.`)
+  process.exit(1)
+}
+const durum = onayDurumu(komutArgumanlari, process.env, ANAHTAR_DOSYASI, { isNo: giris.isNo })
 if (!durum.izin) {
   console.error(`[ops-onay] canlı yazım (--apply/--rollback) DURDURULDU: ${durum.sebep}.`)
   console.error('Canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur. Kuru koşum (bayraksız) serbest.')

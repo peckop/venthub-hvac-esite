@@ -17,9 +17,19 @@ interface Satir { tablo: string; anahtar: string; hucre: string; yeni: unknown; 
 interface Paket { paket: string; onay_no: string; kiraci: string; satirlar: Satir[] }
 interface Yukleme { p_satirlar: Array<Record<string, unknown>>; p_kuru_kosu: boolean }
 
-const durum = vi.hoisted(() => ({ onay: { izin: true, sebep: 'sahte izin', yol: 'anahtar' } as { izin: boolean; sebep: string; yol?: string }, olaylar: [] as string[], argumanlar: [] as Array<{ argv: string[]; isNo: string | undefined }> }))
+const durum = vi.hoisted(() => ({
+  onay: { izin: true, sebep: 'sahte izin', yol: 'anahtar' } as { izin: boolean; sebep: string; yol?: string },
+  isaret: true,
+  paketNo: '908' as string | null,
+  olaylar: [] as string[],
+  argumanlar: [] as Array<{ argv: string[]; isNo: string | undefined }>,
+}))
 vi.mock('../_ops-onay.mjs', () => ({
-  betikIsNo: () => '908',
+  betikIsaretiPaket: () => durum.isaret,
+  paketOnayNo: (ad: string | undefined) => {
+    durum.olaylar.push(`paketOnayNo:${ad}`)
+    return durum.paketNo
+  },
   onayDurumu: (argv: string[], _env: unknown, _dosya: unknown, secenek?: { isNo?: string }): Onay => {
     durum.olaylar.push('onay')
     durum.argumanlar.push({ argv, isNo: secenek?.isNo })
@@ -76,6 +86,8 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     vi.spyOn(console, 'log').mockImplementation(() => undefined)
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     durum.onay = { izin: true, sebep: 'sahte izin', yol: 'anahtar' }
+    durum.isaret = true
+    durum.paketNo = '908'
     durum.olaylar.length = 0
     durum.argumanlar.length = 0
   })
@@ -84,7 +96,7 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
-  const arg = (...ek: string[]) => argumanlar(['--paket', 'x', '--cikti', gecici, ...ek])
+  const arg = (...ek: string[]) => argumanlar(['--paket', 'ktl305-guc-akim-besleme', '--cikti', gecici, ...ek])
 
   it('onay reddeder: hata verir, HİÇ ağ isteği atılmaz', async () => {
     const s = sahteSupabase()
@@ -92,7 +104,7 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     durum.onay = { izin: false, sebep: 'sahte red' }
     await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).rejects.toThrow(/YAZIM ONAYI YOK \(sahte red\)/)
     expect(s.cagrilar).toHaveLength(0)
-    expect(durum.olaylar).toEqual(['onay'])
+    expect(durum.olaylar).toEqual(['paketOnayNo:ktl305-guc-akim-besleme', 'onay'])
   })
 
   it('--beklenen-ozet yok: onay izin verse bile hiçbir ağ isteği atılmaz', async () => {
@@ -118,12 +130,33 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     expect(s.cagrilar).toHaveLength(0)
   })
 
-  it('başlık numarası paketle uyuşmuyorsa onay çağrılmadan durur, ağ isteği atılmaz', async () => {
+  it('başlıkta `OPS-ONAY-NO: paket` işareti yoksa numara sorulmadan ve onay çağrılmadan durur, ağ isteği atılmaz', async () => {
     const s = sahteSupabase()
     vi.stubGlobal('fetch', s.ag)
-    await expect(calis(arg('--apply', '--beklenen-ozet', ozet), { ...paket, onay_no: '909' }, yol)).rejects.toThrow(/UYUŞMUYOR/)
+    durum.isaret = false
+    await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).rejects.toThrow(/BAŞLIK İŞARETİ YOK/)
     expect(s.cagrilar).toHaveLength(0)
     expect(durum.olaylar).toEqual([])
+  })
+
+  it('paketOnayNo null dönerse (master çifti doğrulanamadı) yazılı yol kapalıdır: isNo verilmez, yalnız anahtar yolu denenir; onay reddederse ağ isteği atılmaz', async () => {
+    const s = sahteSupabase()
+    vi.stubGlobal('fetch', s.ag)
+    durum.paketNo = null
+    durum.onay = { izin: false, sebep: 'anahtar yok' }
+    await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).rejects.toThrow(/YAZIM ONAYI YOK \(anahtar yok\)/)
+    expect(durum.argumanlar).toEqual([{ argv: ['--apply'], isNo: undefined }])
+    expect(s.cagrilar).toHaveLength(0)
+  })
+
+  it('paketOnayNo paketin onay_no değerinden farklı bir numara dönerse yazılı yol kapalıdır (isNo verilmez)', async () => {
+    const s = sahteSupabase()
+    vi.stubGlobal('fetch', s.ag)
+    durum.paketNo = '909'
+    durum.onay = { izin: false, sebep: 'anahtar yok' }
+    await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).rejects.toThrow(/YAZIM ONAYI YOK/)
+    expect(durum.argumanlar).toEqual([{ argv: ['--apply'], isNo: undefined }])
+    expect(s.cagrilar).toHaveLength(0)
   })
 
   it('kuru koşu (bayraksız): onay sorulmaz, en az bir okuma ve en az bir p_kuru_kosu:true isteği atılır, yazma (false) isteği yok, canlı değişmez', async () => {
@@ -141,7 +174,8 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     const s = sahteSupabase()
     vi.stubGlobal('fetch', s.ag)
     expect(await calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).toBe(0)
-    expect(durum.olaylar[0]).toBe('onay')
+    expect(durum.olaylar.slice(0, 2)).toEqual(['paketOnayNo:ktl305-guc-akim-besleme', 'onay'])
+    expect(durum.olaylar.indexOf('onay')).toBeLessThan(durum.olaylar.indexOf('ag'))
     expect(durum.argumanlar).toEqual([{ argv: ['--apply'], isNo: '908' }])
     const postlar = s.cagrilar.filter((c) => c.yontem === 'POST').map((c) => (JSON.parse(c.govde) as Yukleme).p_kuru_kosu)
     expect(postlar).toContain(true)
@@ -155,7 +189,8 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     durum.olaylar.length = 0
     durum.argumanlar.length = 0
     expect(await calis(arg('--rollback', join(gecici, String(yedek)), '--beklenen-ozet', ozet), paket, yol)).toBe(0)
-    expect(durum.olaylar[0]).toBe('onay')
+    expect(durum.olaylar.slice(0, 2)).toEqual(['paketOnayNo:ktl305-guc-akim-besleme', 'onay'])
+    expect(durum.olaylar.indexOf('onay')).toBeLessThan(durum.olaylar.indexOf('ag'))
     expect(durum.argumanlar).toEqual([{ argv: ['--rollback'], isNo: '908' }])
     expect(yazmalar(s.cagrilar, false).length).toBeGreaterThan(0)
     expect([...s.canli.values()].every((t) => Object.keys(t).length === 0)).toBe(true)
