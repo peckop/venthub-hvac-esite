@@ -525,6 +525,9 @@ describe('HMAC anahtarları', () => {
     expect(govdeImzasi(t, { ...taban, eposta: 'a@b.co', donusKanallari: ['eposta', 'telefon'], sektorler: ['konut', 'otel'], urunler: [...taban.urunler].reverse() })).toBe(imza)
     expect(govdeImzasi(t, { ...taban, urunler: [{ sku: 'A', adet: 1, not: null }, { sku: 'B', adet: 3, not: null }] })).not.toBe(imza)
     expect(govdeImzasi('22222222-2222-4222-8222-222222222222', taban)).not.toBe(imza)
+    // ticari ileti izni imzaya girer: aynı içerik izinsiz ve izinli farklı imza verir; izin yok/false aynıdır
+    expect(govdeImzasi(t, { ...taban, pazarlamaIzni: true })).not.toBe(imza)
+    expect(govdeImzasi(t, { ...taban, pazarlamaIzni: false })).toBe(imza)
   })
 })
 

@@ -270,7 +270,7 @@ export function talepDogrula(govde: unknown): DogrulamaSonucu {
     pazarlamaIzniDil: izinSonucu.izin ? izinSonucu.dil : null,
   }
 
-  const il =nesneMi(govde.iletisim) ? govde.iletisim : null
+  const il = nesneMi(govde.iletisim) ? govde.iletisim : null
   if (!il) return { ok: false, hata: 'iletisim_eksik' }
 
   const adOku = metinOku(il.ad, SINIR.ad)
