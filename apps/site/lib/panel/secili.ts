@@ -20,7 +20,8 @@ function ogeBul(ogeler: readonly PanelMenuOge[], yol: string): string | undefine
  * Geçerli adresin menü kimliği (`ModuleShell` `secili`): Masa, bir menü sayfası ya da hiçbiri (`undefined`; kabuk ilk modülü açar).
  * Düzen sunucuda adresi bilmez; istemci sarmalayıcı `usePathname` ile bunu çağırır.
  */
-export function seciliKimlik(adres: string, moduller: readonly PanelModulKaydi[]): string | undefined {
+export function seciliKimlik(adres: string | null | undefined, moduller: readonly PanelModulKaydi[]): string | undefined {
+  if (typeof adres !== 'string') return undefined
   const yol = panelYolu(adres)
   for (const modul of moduller) {
     if (modul.href !== undefined && panelYolu(modul.href) === yol) return modul.id
