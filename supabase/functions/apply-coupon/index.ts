@@ -148,6 +148,7 @@ Deno.serve(async (req: Request) => {
       .maybeSingle()
 
     if (error) {
+      console.error('apply-coupon: kupon sorgusu', hataOzeti(error))
       return new Response(JSON.stringify({ valid: false, reason: 'db_error' }), { status: 500, headers: { 'Content-Type': 'application/json', ...cors.headers, 'X-Request-Id': requestId } })
     }
     const row = data as CouponRow | null
