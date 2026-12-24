@@ -181,7 +181,7 @@ describe('misafir teklif ucu — kimliksiz yazan uç çivilenir', () => {
     // Uç IP'yi ortak yardımcıdan alır; yardımcı `cf-connecting-ip` önce, `x-forwarded-for` SON öğe,
     // `x-real-ip` okunmaz (ayrıntılı kilit: `_shared/__tests__/istemci_ip*.test.ts`).
     expect(
-      /istemciIp\(\s*req\.headers\s*\)/.test(kaynak) && !/x-real-ip/i.test(kaynak),
+      /istemciIpKova\(\s*req\.headers\s*\)/.test(kaynak) && !/x-real-ip/i.test(kaynak),
       'IP kaynağı ortak yardımcıdan (`_shared/istemci_ip.ts`) gelmiyor ya da `x-real-ip` okunuyor',
     ).toBe(true)
     const yardimci = readFileSync(join(KOK, 'supabase', 'functions', '_shared', 'istemci_ip.ts'), 'utf8')

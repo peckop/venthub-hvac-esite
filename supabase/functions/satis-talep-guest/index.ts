@@ -265,6 +265,8 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'ayni_talep_yeni_gonderildi' }, 409, cors)
     }
   } catch {
+    // BİLİNEN SINIR: damga RPC içinde yazılıp yanıt bozuk/boş gelirse (`rate_limit_rpc_empty`) damga GERİ ALINMAZ (`damgaVar` yalnız
+    // yanıtı okunan çağrıda true olur), çünkü eşzamanlı ilk isteğe ait olabilir; kullanıcı IDEM_PENCERE_SN boyunca aynı talepte 409 görebilir.
     console.error('satis-talep-guest: idempotency olculemedi')
     return json({ error: 'rate_limit_unavailable' }, 503, cors)
   }

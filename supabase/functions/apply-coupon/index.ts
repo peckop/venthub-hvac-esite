@@ -1,6 +1,6 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4'
-import { istemciIp } from '../_shared/istemci_ip.ts'
+import { istemciIpKova } from '../_shared/istemci_ip.ts'
 
 function buildCors(req: Request) {
   const origin = req.headers.get('origin') || ''
@@ -74,7 +74,7 @@ Deno.serve(async (req: Request) => {
 
     // Basic per-IP + route rate _limit
     try {
-      const ip = istemciIp(req.headers)
+      const ip = istemciIpKova(req.headers)
       const key = `coupon:${ip}`
       const { checkRateLimit, rateLimitHeaders } = await import('../_shared/rate_limit.ts')
       const { result } = await checkRateLimit(key, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { limit: Number(Deno.env.get('COUPON_RATE_LIMIT_PER_MINUTE') || 60), windowSec: Number(Deno.env.get('COUPON_RATE_LIMIT_WINDOW_SEC') || 60) })

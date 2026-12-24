@@ -54,7 +54,9 @@ interface Kaynaklar {
 function yukle(): Kaynaklar {
   return {
     index: oku(path.join(UC, 'index.ts')),
-    anahtar: oku(path.join(UC, 'anahtar.ts')),
+    // IP ayrıştırma/kova/başlık sırası STS-59'dan beri `_shared/istemci_ip.ts`'te: IP kuralları anahtar.ts + ortak dosyanın birleşimine uygulanır
+    // (yalnız ayrıştırılır, tip denetimi yok; `const`/içe aktarma çakışması sorun değildir).
+    anahtar: oku(path.join(UC, 'anahtar.ts')) + '\n' + oku(path.join(KOK, 'supabase/functions/_shared/istemci_ip.ts')),
     bildirim: oku(path.join(UC, 'bildirim.ts')),
     dogrulama: oku(path.join(UC, 'dogrulama.ts')),
     sentry: oku(path.join(UC, 'sentry_sinirli.ts')),

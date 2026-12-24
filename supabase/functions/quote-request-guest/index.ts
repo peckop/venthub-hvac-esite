@@ -17,7 +17,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4'
 
 import { getCorsHeaders } from '../_shared/cors.ts'
-import { istemciIp } from '../_shared/istemci_ip.ts'
+import { istemciIpKova } from '../_shared/istemci_ip.ts'
 import { checkRateLimit, rateLimitHeaders } from '../_shared/rate_limit.ts'
 
 /**
@@ -196,7 +196,7 @@ Deno.serve(async (req: Request) => {
   // Deno izolatları arasında paylaşılmadığı için koruma DEĞİLDİR — ölçülmüş bir sınır.
   // IP kaynağı ortak yardımcıdan (`_shared/istemci_ip.ts`): istemcinin yazabildiği başlıklara
   // güvenilmez; sıra ve gerekçe orada. Sonuç 64 karakterle sınırlıdır (sayaç tablosu şişmesin).
-  const ip = istemciIp(req.headers)
+  const ip = istemciIpKova(req.headers)
 
   try {
     const { result: ipSonuc, limit } = await checkRateLimit(
@@ -266,6 +266,8 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'ayni_talep_yeni_gonderildi' }, 409, cors)
     }
   } catch (e) {
+    // BİLİNEN SINIR: damga RPC içinde yazılıp yanıt bozuk/boş gelirse (`rate_limit_rpc_empty`) damga GERİ ALINMAZ, çünkü eşzamanlı
+    // ilk isteğe ait olabilir; kullanıcı pencere (IDEM_PENCERE_SN) boyunca aynı talepte 409 görebilir. Yanlış silmek çift gönderimi açar.
     console.error('quote-request-guest: idempotency olculemedi', e)
     return json({ error: 'rate_limit_unavailable' }, 503, cors)
   }

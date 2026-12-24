@@ -58,7 +58,10 @@ describe('checkRateLimit', () => {
     ['allowed metin', [{ allowed: 'true', remaining: 1, reset_at: '2026-12-24T10:00:00.000Z' }]],
     ['allowed yok', [{ remaining: 1, reset_at: '2026-12-24T10:00:00.000Z' }]],
     ['satır null', [null]],
-  ])('allowed boolean olmayan satır bozuk sayılır: %s', async (_ad, gövde) => {
+    ['reset_at yok', [{ allowed: true, remaining: 1 }]],
+    ['reset_at geçersiz tarih', [{ allowed: true, remaining: 1, reset_at: 'dun' }]],
+    ['reset_at metin değil', [{ allowed: false, remaining: 0, reset_at: 123 }]],
+  ])('bozuk satır (allowed boolean değil ya da reset_at geçersiz): %s', async (_ad, gövde) => {
     fetchTaklit(JSON.stringify(gövde))
     await expect(checkRateLimit('k', 'https://x.test', 'srk')).rejects.toThrow('rate_limit_rpc_empty')
   })
