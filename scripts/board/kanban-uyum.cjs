@@ -175,6 +175,18 @@ function metinTablosu(panolar) {
   return sat.join('\n')
 }
 
+/**
+ * ARC-443 madde 4: haftalık filo raporunun tek satırı = "PR birleşti, kart açık" sayısı (tüm panolar).
+ * `birlesmisPrliAcik` null ise (gh yok / ağ yok) sayı UYDURULMAZ: "ölçülmedi" yazılır.
+ */
+function birlesmisSatiri(panolar) {
+  const olculen = panolar.filter((p) => p.birlesmisPrliAcik)
+  if (olculen.length === 0) return 'birleşmiş PR\'li açık kart: ölçülmedi (gh ya da ağ yok)'
+  const tek = olculen.reduce((n, p) => n + p.birlesmisPrliAcik.tek.length, 0)
+  const cok = olculen.reduce((n, p) => n + p.birlesmisPrliAcik.cok.length, 0)
+  return `birleşmiş PR'li açık kart: ${tek} (tek PR'li, kapatılmalı) · ${cok} (çok PR'li, sürüyor olabilir)`
+}
+
 function argumanlar(argv) {
   const a = { metin: false, pano: null, gun: 7, db: null }
   for (let i = 0; i < argv.length; i++) {
@@ -211,10 +223,10 @@ function main() {
   }
   let sonuc = uyumHesapla(panolar, Date.now(), { gun: a.gun, prler: birlesmisPrleriOku() })
   if (a.pano) sonuc = sonuc.filter((p) => p.ad.toLowerCase().includes(a.pano))
-  if (a.metin) process.stdout.write(metinTablosu(sonuc) + '\n')
-  else process.stdout.write(JSON.stringify({ uretildi: new Date().toISOString(), gun: a.gun, panolar: sonuc }) + '\n')
+  if (a.metin) process.stdout.write(metinTablosu(sonuc) + '\n' + birlesmisSatiri(sonuc) + '\n')
+  else process.stdout.write(JSON.stringify({ uretildi: new Date().toISOString(), gun: a.gun, birlesmisSatiri: birlesmisSatiri(sonuc), panolar: sonuc }) + '\n')
 }
 
 if (require.main === module) main()
 
-module.exports = { birlesmisPrleriOku, uyumHesapla, esikler, departmanAnahtari, satirVarMi, kanitKomutuVarMi, metinTablosu, ESIK_VARSAYILAN, ESIK_DEPARTMAN, EN_AZ_ORNEK, HAREKETSIZ_GUN }
+module.exports = { birlesmisSatiri, birlesmisPrleriOku, uyumHesapla, esikler, departmanAnahtari, satirVarMi, kanitKomutuVarMi, metinTablosu, ESIK_VARSAYILAN, ESIK_DEPARTMAN, EN_AZ_ORNEK, HAREKETSIZ_GUN }

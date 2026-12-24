@@ -526,7 +526,7 @@ Recep'in şartı: *"üretime dönüldüğünde kaldığımız yerden sorunsuz de
 
 ### C9.6 Değişiklik kaydı
 
-- **2026-09-05** — C9 eklendi; `.companion-tasiyici.json` + `scripts/hijyen/tasiyici-anahtari.cjs`
+- **2026-09-05** — C9 eklendi; `.companion-tasiyici.json` + `scripts/hijyen/companion.cjs`
   kuruldu; C4/C5/INV-DOC-4b/tazelik/yoklama anahtara bağlandı; `post-commit`/`post-merge`
   uykuda üretmiyor. Ayırt edicilik kanıtı: anahtar AÇIK fixture'ında C5 kolu KIRMIZI,
   KAPALI iken yeşil + borç listesi. Karar kaydı: Linear "Kararlar — Altyapı" K9 (09-05).

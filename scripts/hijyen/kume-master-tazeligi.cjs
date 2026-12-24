@@ -43,7 +43,7 @@ function git(args, kok) {
  * `.cc_docs.yaml`'ın `extra_masters` bloğunu + ana master'ı okur.
  *
  * NİÇİN YAML AYRIŞTIRICISI YOK: bu depoda aynı dosyayı okuyan iki bekçi zaten var
- * (`doc-scope.cjs`, `companion-sayim.cjs`) ve ikisi de bağımlılık eklemeden satır
+ * (`doc-scope.cjs`, `companion.cjs`) ve ikisi de bağımlılık eklemeden satır
  * tarıyor. Üçüncü bir ayrıştırma BİÇİMİ eklemek, "aynı ölçüt iki uygulama" ailesini
  * büyütürdü — bu depoda ölçülmüş bir hata sınıfı (dört ajan, aynı ölçüt, dört ayrı kusur).
  *

@@ -55,7 +55,7 @@ describe('yasal sayfalar', () => {
     expect(h2ler()[0]).toBe('1) Hizmet Sağlayıcı ve Kabul')
     expect(h2ler()[10]).toBe('11) Değişiklikler')
     const bosluklar = [...document.querySelectorAll('[data-bos-alan]')].map((e) => e.textContent)
-    expect(bosluklar.slice(0, 7)).toEqual(['Ticari unvan', 'Adres', 'E-posta', 'Telefon', 'MERSİS no', 'Ticaret sicil no', 'ETBİS no'])
+    expect(bosluklar.slice(0, 6)).toEqual(['Ticari unvan', 'Adres', 'Telefon', 'MERSİS no', 'Ticaret sicil no', 'ETBİS no'])
     // Ham işaret kalmaz (konum satırının `›` ayracı ayrı karakterdir).
     expect(document.body.textContent).not.toMatch(/‹|\*\*/)
     expect([...document.querySelectorAll('main strong')].map((e) => e.textContent)).toEqual(
@@ -107,6 +107,27 @@ describe('yasal sayfalar', () => {
     expect(h2ler()).toEqual([])
     expect(document.querySelectorAll('main p')).toHaveLength(2)
     expect(screen.getByRole('link', { name: /Destek iste/ })).toBeTruthy()
+  })
+
+  it('iade (OPS-905, OPS-906 onayı 24 Aralık): onaylı cayma cümleleri TR ve EN, bildirim adresi görünür, eski cümleler yok', async () => {
+    await ciz(Iade, 'tr')
+    const tr = document.querySelector('main')?.textContent ?? ''
+    expect(tr).toContain('Ürünü teslim aldığınız tarihten itibaren 14 gün içinde cayma hakkınızı kullanabilirsiniz.')
+    expect(tr).toContain('bundan doğan değişiklik ve bozulmalardan sorumlu olmazsınız')
+    expect(tr).toContain('Cayma bildiriminizi sipariş numaranızla birlikte info@venthub.com.tr adresine e-postayla ya da örnek cayma formuyla gönderin; hakkınızı kullanmak için onay beklemeniz gerekmez.')
+    expect(tr).toContain('Kargo talimatları bildiriminizin ardından paylaşılacaktır.')
+    for (const eski of ['kullanılmamış', 'faturası', 'Onay sonrası']) expect(tr).not.toContain(eski)
+    cleanup()
+    await ciz(Iade, 'en')
+    const en = document.querySelector('main')?.textContent ?? ''
+    expect(en).toContain('within 14 days of receiving the product')
+    expect(en).toContain('by e-mail to info@venthub.com.tr')
+    for (const eski of ['unused', 'invoice', 'After approval']) expect(en).not.toContain(eski)
+  })
+
+  it('OPS-906: ‹sellerEmail› alanı yasal metinlerde etiketli boşluk değil, satıcı e-postasıdır', async () => {
+    await ciz(Kullanim, 'tr')
+    expect(document.querySelector('main')?.textContent).toContain('info@venthub.com.tr')
   })
 
   it('satış kipine özgü belgeler sekmelerde yok', async () => {
