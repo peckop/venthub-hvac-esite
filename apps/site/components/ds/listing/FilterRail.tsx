@@ -1,11 +1,12 @@
 'use client'
 
 import React from 'react'
+
 import { basHarf } from '../shell/KiyasBaglam'
 
 /* FilterRail · Süzgeç sütunu (11-30 d-8, görsel 10 tablo kalıbı). Listenin solunda bloklar: başlık + sayılı satırlar (renk noktası data-durum, sorumlu dairesi) ya da haplar (Tarih).
  * Yalnız gösterir; seçim çağıranın süzgecidir (adreste). Stil styles/tokens/tablo.css (vh-rail-*). */
-export interface FilterRailOge { id?: string; ad: string; n?: number | string; secili?: boolean; nokta?: string; kisi?: { ad: string; ben?: boolean }; ipucu?: string; onClick?: () => void; /** 11-30 d-9: satırın sağında × (kayıtlı görünümü sil). */ sil?: { etiket: string; onClick: () => void } }
+export interface FilterRailOge { id?: string; ad: string; n?: number | string; secili?: boolean; nokta?: string; kisi?: { ad: string; ben?: boolean }; ipucu?: string; /** Arka ucu olmayan öğe: gerçekten devre dışı düğme (odaklanmaz, basılmaz, aria-disabled). Varsayılan: etkin. */ disabled?: boolean; onClick?: () => void; /** 11-30 d-9: satırın sağında × (kayıtlı görünümü sil). */ sil?: { etiket: string; onClick: () => void } }
 export interface FilterRailBlok { id?: string; baslik: string; ogeler?: FilterRailOge[]; haplar?: Array<{ id?: string; ad: string; secili?: boolean; onClick?: () => void }> }
 export interface FilterRailProps {
   bloklar: FilterRailBlok[]
@@ -66,7 +67,7 @@ export function FilterRail({ bloklar = [], etiket, yatay = false, metin }: Filte
         <section key={b.id || bi} className="vh-rail-blok" aria-label={b.baslik}>
           <h3 className="vh-rail-baslik">{b.baslik}</h3>
           {b.ogeler && b.ogeler.length ? <div className="vh-rail-liste">{b.ogeler.map((o, i) => (
-            <div key={o.id != null ? o.id : i} className="vh-rail-sat"><button type="button" className="vh-rail-oge" aria-pressed={o.secili ? 'true' : 'false'} onClick={o.onClick} title={o.ipucu || undefined}>
+            <div key={o.id != null ? o.id : i} className="vh-rail-sat"><button type="button" className="vh-rail-oge" aria-pressed={o.secili ? 'true' : 'false'} onClick={o.disabled ? undefined : o.onClick} disabled={o.disabled || undefined} aria-disabled={o.disabled ? 'true' : undefined} title={o.ipucu || undefined}>
               <span className="vh-rail-sol">{o.nokta ? <span className="vh-rail-nokta" data-durum={o.nokta} aria-hidden="true"></span> : null}{o.kisi ? <span className="vh-pano-kisi" data-ben={o.kisi.ben ? '' : undefined} aria-hidden="true">{basHarf(o.kisi.ad)}</span> : null}<span className="vh-rail-ad">{o.ad}</span></span>
               {o.n != null ? <span className="vh-rail-n">{o.n}</span> : null}
             </button>{o.sil ? <button type="button" className="vh-rail-sil" data-vh-kapat="" aria-label={o.sil.etiket} title={o.sil.etiket} onClick={o.sil.onClick}>×</button> : null}</div>))}</div> : null /* 11-30 d-9: sil → kayıtlı görünümü kaldır (ListToolbar'daki × ile aynı iş) */}

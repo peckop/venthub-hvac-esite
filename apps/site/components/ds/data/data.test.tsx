@@ -1,9 +1,15 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type React from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+
+import { FiyatNot } from '../product/FiyatNot'
+import { VariantPicker } from '../product/VariantPicker'
+import { formatNumber, formatPrice } from './bicim'
+import type { DataTableSatir, DataTableSutun } from './DataTable'
 import {
   BarChart,
   CompareTable,
@@ -12,10 +18,10 @@ import {
   FanEgrisi,
   LoadingSkeleton,
   OrderRow,
-  PARCA_ZETA,
   PanoGorunum,
   PanoKart,
   PanoOzet,
+  PARCA_ZETA,
   PressureLoss,
   QuantityStepper,
   RowMenu,
@@ -23,10 +29,6 @@ import {
   ZincirDugmeleri,
   ZincirNoktalari,
 } from './index'
-import { VariantPicker } from '../product/VariantPicker'
-import { FiyatNot } from '../product/FiyatNot'
-import type { DataTableSatir, DataTableSutun } from './DataTable'
-import { formatNumber, formatPrice } from './bicim'
 import { onayla } from './onay'
 
 /**
@@ -540,6 +542,33 @@ describe('DataTable', () => {
       <DataTable etiket="Pano" kip="pano" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} metin={METIN_DT} pano={{ sutunlar: [{ id: 'taslak', ad: 'Taslak' }, { id: 'kabul', ad: 'Kabul' }] }} />,
     )
     expect(container.querySelector('[data-dt-pano]')).toBeTruthy()
+  })
+
+  it('kartGizle: işaretli sütun kartta (mobil ve kart kipi) yazılmaz, tabloda çizilir; işaret yoksa davranış aynı', () => {
+    const sut = [
+      { id: 'no', ad: 'No' },
+      { id: 'a', ad: 'Alan A', hiza: 'sag' as const },
+      { id: 'b', ad: 'Alan B', hiza: 'sag' as const, kartGizle: true },
+    ]
+    const sat = [{ id: 'r1', hucreler: { no: 'X-1', a: 'AAA', b: 'BBB' } }]
+    const { container, rerender } = render(<DataTable etiket="T" mobil sutunlar={sut} satirlar={sat} metin={METIN_DT} />)
+    expect(container.textContent).toContain('AAA')
+    expect(container.textContent).not.toContain('BBB')
+    rerender(<DataTable etiket="T" kip="kart" sutunlar={sut} satirlar={sat} metin={METIN_DT} />)
+    expect(container.textContent).not.toContain('BBB')
+    rerender(<DataTable etiket="T" sutunlar={sut} satirlar={sat} metin={METIN_DT} />)
+    expect(within(screen.getByRole('table')).getByText('BBB')).toBeTruthy()
+    rerender(<DataTable etiket="T" mobil sutunlar={sut.map((s) => ({ ...s, kartGizle: undefined }))} satirlar={sat} metin={METIN_DT} />)
+    expect(container.textContent).toContain('BBB')
+  })
+
+  it('gorselKutu: adres yokken boş görsel kutusu çizilir; gorselKutu yoksa kutu çizilmez (varsayılan değişmez)', () => {
+    const sut = [{ id: 'ad', ad: 'Model' }]
+    const { container, rerender } = render(<DataTable etiket="T" sutunlar={sut} satirlar={[{ id: 'r', hucreler: { ad: { ana: 'Fan', alt: 'K1', gorselKutu: true } } }]} metin={METIN_DT} />)
+    expect(container.querySelector('[data-dt-gorsel-kutu]')).toBeTruthy()
+    expect(screen.getByText('Fan')).toBeTruthy()
+    rerender(<DataTable etiket="T" sutunlar={sut} satirlar={[{ id: 'r', hucreler: { ad: { ana: 'Fan', alt: 'K1' } } }]} metin={METIN_DT} />)
+    expect(container.querySelector('[data-dt-gorsel-kutu]')).toBeNull()
   })
 
   it('toplam satırı yalnız satır varken çizilir; sütun yoksa gizlenen yazısı çıkmaz', () => {
