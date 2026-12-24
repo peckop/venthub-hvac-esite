@@ -138,6 +138,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['markaSerileriYukle', () => yukleyici.markaSerileriYukle()],
   ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
   ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
+  ['aileModelSiralariYukle', () => yukleyici.aileModelSiralariYukle('a-l')],
   ['yayindakiSkularYukle', () => yukleyici.yayindakiSkularYukle(SERI_MODEL_KIMLIKLERI)],
   ['ustAileYukle', () => yukleyici.ustAileYukle('lineo-serisi', 'tr')],
   ['ustAileKimlikleYukle', () => yukleyici.ustAileKimlikleYukle('ua-l')],
@@ -396,7 +397,7 @@ describe('yükleyici sarmalı', () => {
   })
 
   it('her yükleyici React.cache ile sarılıdır (sarmal sayısı = bellekli yükleyici sayısı)', () => {
-    // 29 bellekli yükleyici (`YUKLEYICILER.length`) + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
+    // 30 bellekli yükleyici (`YUKLEYICILER.length`) + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
     // modelOzellikleriYukle sözlüğü bellekli yükleyiciden alan düz işlevdir; yasalMetniYukle ve yasalMetinleriYukle "bugün" varsayılanını
     // sarmalın DIŞINDA çözüp günü argüman olarak bellekli sarmala verir (URN-197), yani her biri tek sarmaldır.
     expect(bellekleyici.depoSayisi()).toBe(YUKLEYICILER.length + 1)
@@ -578,7 +579,8 @@ describe('yukleyici.ts kaynağı', () => {
   })
 
   it('kalıcı önbellekteki her okuma çerezsiz istemciyi kullanır; çerezli fabrika yalnız fiyat sarmalındadır', () => {
-    const okumalar = kod.match(/oku: \(\) => \w+\((\w+)\(\)/g) ?? []
+    // İki biçim: doğrudan `oku: () => servis(vitrinOkumaIstemcisi()…` ve Map sonucunu diziye çeviren `oku: async () => [...(await servis(vitrinOkumaIstemcisi()…` (aileModelSiralariYukle).
+    const okumalar = kod.match(/oku: (?:async )?\(\) => (?:\[\.\.\.\(await )?\w+\((\w+)\(\)/g) ?? []
     expect(okumalar).toHaveLength(YUKLEYICILER.length)
     for (const okuma of okumalar) expect(okuma).toContain('(vitrinOkumaIstemcisi()')
     expect(kod.match(/fiyatOkumaIstemcisi/g) ?? []).toHaveLength(2)
