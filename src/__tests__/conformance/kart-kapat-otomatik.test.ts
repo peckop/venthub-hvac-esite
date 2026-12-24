@@ -7,13 +7,16 @@ import { describe, expect, it } from 'vitest'
 
 /** INV-KART-KAPAT-OTOMATIK-1 (ARC-443): birleşen PR'ın kartı ritüelce kapanır; şüphede kapanmaz, hata birleşmeyi bozmaz. */
 const MODUL = path.resolve(__dirname, '../../../scripts/board/kart-kapat-otomatik.cjs')
-const { kapat, suruyorMu, mcpIstemci } = createRequire(import.meta.url)(MODUL) as {
-  kapat: (g: { pr: string; govde: string; depo: string; istemci: Istemci; bekleyen?: string }) => Promise<string[]>
+const { kapat: kapatGercek, kapiReddi, suruyorMu, mcpIstemci } = createRequire(import.meta.url)(MODUL) as {
+  kapat: (g: { pr: string; govde: string; depo: string; istemci: Istemci; bekleyen?: string; kapi?: (y: unknown) => string | null }) => Promise<string[]>
+  kapiReddi: (y: unknown, o: { kok: string }) => string | null
   suruyorMu: (g: string, no: string) => boolean
   mcpIstemci: (o: { cfg: { command: string; args: string[] }; zamanAsimi?: number }) => Istemci & { kapat: () => void }
 }
 type Istemci = { cagir: (arac: string, girdi: Record<string, unknown>) => Promise<Record<string, unknown>> }
 
+// Varsayılan sahte kapı geçirir: gerçek kancalar gerçek Kanban veritabanını okur, testte koşmaz (kapiReddi ayrı sınanır).
+const kapat = (g: Parameters<typeof kapatGercek>[0]) => kapatGercek({ kapi: () => null, ...g })
 const DEPO = 'peckop/venthub-hvac-esite'
 const KART = { id: 'k1', title: 'ARC-9 · deneme', columnId: 'backlog', status: 'pending', successCriteria: [] as Array<Record<string, unknown>> }
 
@@ -85,6 +88,45 @@ describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
       expect(cagrilar).not.toContain('kanban_manage:move_task')
       expect(fs.readFileSync(f, 'utf8')).toContain('"kart":"ARC-9"')
     }
+  })
+
+  it('KAPI PARİTESİ: Done kapısı reddederse move_task çağrılmaz, bekleyen listesine yazılır', async () => {
+    const f = bekleyenDosya()
+    const { istemci, cagrilar } = sahte(KART)
+    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci, bekleyen: f, kapi: () => 'done-kanit-kapisi.cjs reddetti: kanıt yok' })
+    expect(cagrilar).not.toContain('kanban_manage:move_task')
+    expect(s.join('\n')).toContain('Done kapısı geçirmedi')
+    expect(fs.readFileSync(f, 'utf8')).toContain('kanıt yok')
+  })
+
+  it('kapiReddi: settings\'teki move_task kancalarını aynı yükle koşar; deny, çıkış 2, çökme ve zaman aşımı reddeder; temiz kanca geçirir', () => {
+    const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'kk-kok-'))
+    fs.mkdirSync(path.join(kok, '.claude', 'hooks'), { recursive: true })
+    const kanca = (ad: string, kod: string) => fs.writeFileSync(path.join(kok, '.claude', 'hooks', ad), `// move_task\n${kod}`)
+    const ayar = (adlar: string[], matcher = 'mcp__wrongstack-kanban__kanban_manage') =>
+      fs.writeFileSync(path.join(kok, '.claude', 'settings.json'), JSON.stringify({ hooks: { PreToolUse: [{ matcher, hooks: adlar.map((a) => ({ type: 'command', command: `node "\${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/${a}"` })) }] } }))
+    const yuk = { action: 'move_task', boardId: 'p', taskId: 't', targetColumnId: 'done' }
+    kanca('temiz.cjs', 'process.exit(0)')
+    kanca('deny.cjs', "console.log(JSON.stringify({hookSpecificOutput:{permissionDecision:'deny',permissionDecisionReason:'kanıt yok'}}))")
+    kanca('iki.cjs', 'process.exit(2)')
+    kanca('coker.cjs', 'process.exit(1)')
+    kanca('yukle.cjs', "let t='';process.stdin.on('data',d=>t+=d).on('end',()=>{const g=JSON.parse(t);process.exit(g.tool_input.action==='move_task'&&g.tool_name==='mcp__wrongstack-kanban__kanban_manage'?0:1)})")
+    ayar(['temiz.cjs', 'yukle.cjs'])
+    expect(kapiReddi(yuk, { kok })).toBeNull()
+    ayar(['temiz.cjs', 'deny.cjs'])
+    expect(kapiReddi(yuk, { kok })).toContain('kanıt yok')
+    ayar(['iki.cjs'])
+    expect(kapiReddi(yuk, { kok })).toContain('iki.cjs reddetti')
+    ayar(['coker.cjs'])
+    expect(kapiReddi(yuk, { kok })).toContain('kapalı düşüldü')
+    ayar(['deny.cjs'], 'Bash')
+    expect(kapiReddi(yuk, { kok })).toBeNull()
+    fs.writeFileSync(path.join(kok, '.claude', 'hooks', 'baska.cjs'), "console.log(JSON.stringify({hookSpecificOutput:{permissionDecision:'deny'}}))")
+    ayar(['baska.cjs'])
+    expect(kapiReddi(yuk, { kok })).toBeNull() // move_task'a bakmayan kanca (ör. add_task kapısı) taşıma kapısı sayılmaz
+    fs.writeFileSync(path.join(kok, '.claude', 'hooks', 'vitrin.cjs'), "// doneIstegiMi ortak tanıyıcı\nconsole.log(JSON.stringify({hookSpecificOutput:{permissionDecision:'deny',permissionDecisionReason:'vitrin'}}))")
+    ayar(['vitrin.cjs'])
+    expect(kapiReddi(yuk, { kok })).toContain('vitrin') // vitrin-teslim-kapisi gibi doneIstegiMi kullanan kapı da koşar
   })
 
   it('vana VENTHUB_KART_KAPAT_OTOMATIK_KAPAT=1: eski hatırlatma satırı, Kanban\'a dokunulmaz', async () => {

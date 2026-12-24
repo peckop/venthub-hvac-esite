@@ -43,11 +43,52 @@ function bekleyeneYaz(kayit, dosya = BEKLEYEN) {
   }
 }
 
+const ARAC_ADI = 'mcp__' + KANBAN + '__kanban_manage'
+
 /**
- * @param {{ pr: string|number, govde: string, depo: string, istemci: { cagir: Function }, bekleyen?: string }} g
+ * KAPI PARİTESİ (güvenlik taraması, ARC-443): Done kapıları (done-kanit-kapisi, vitrin-teslim-kapisi …) Claude oturumunun
+ * move_task çağrısına bağlı PreToolUse kancalarıdır; bu betik MCP'ye doğrudan konuştuğu için onlardan GEÇMEZ. Burada aynı kancalar
+ * aynı yük ile koşulur ve herhangi biri DENY derse kart TAŞINMAZ. Kancalar settings.json'dan okunur (yeni kapı otomatik gelir):
+ * matcher'ı kanban aracına uyan ve betiği `move_task` geçen her kanca. Kanca çökerse/zaman aşarsa taşınmaz (kapalı düşer).
+ * @returns {string|null} ret gerekçesi ya da null (geçti)
+ */
+function kapiReddi(yuk, { kok = KOK } = {}) {
+  const { spawnSync } = require('node:child_process')
+  const ayar = JSON.parse(fs.readFileSync(path.join(kok, '.claude', 'settings.json'), 'utf8'))
+  const komutlar = new Set()
+  for (const g of (ayar.hooks && ayar.hooks.PreToolUse) || []) {
+    let uyar = false
+    try { uyar = new RegExp('^(?:' + (g.matcher || '') + ')$').test(ARAC_ADI) } catch { uyar = false }
+    if (!uyar) continue
+    for (const h of g.hooks || []) {
+      const m = /\.claude\/hooks\/([\w.-]+\.cjs)/.exec(String(h.command || ''))
+      if (!m) continue
+      let kaynak = ''
+      try { kaynak = fs.readFileSync(path.join(kok, '.claude', 'hooks', m[1]), 'utf8') } catch { continue }
+      // Done kapısı = betik `move_task` ya da done-kanit-kapisi'nin ortak `doneIstegiMi` tanıyıcısını kullanır (vitrin-teslim-kapisi gibi).
+      if (kaynak.includes('move_task') || kaynak.includes('doneIstegiMi')) komutlar.add(m[1])
+    }
+  }
+  for (const betik of komutlar) {
+    const r = spawnSync(process.execPath, [path.join(kok, '.claude', 'hooks', betik)], {
+      input: JSON.stringify({ tool_name: ARAC_ADI, tool_input: yuk, session_id: 'kart-kapat-otomatik' }),
+      encoding: 'utf8', timeout: 20000, windowsHide: true, env: { ...process.env, CLAUDE_PROJECT_DIR: kok },
+    })
+    if (r.error || (r.status !== 0 && r.status !== 2)) return `${betik} çalışmadı (${(r.error && r.error.message) || 'çıkış ' + r.status}); kapalı düşüldü`
+    if (r.status === 2) return `${betik} reddetti: ${String(r.stderr || '').slice(0, 200)}`
+    let j = null
+    try { j = JSON.parse(String(r.stdout || '').trim().split('\n').pop() || 'null') } catch { j = null }
+    const o = j && j.hookSpecificOutput
+    if (o && o.permissionDecision === 'deny') return `${betik} reddetti: ${String(o.permissionDecisionReason || '').replace(/\s+/g, ' ').slice(0, 200)}`
+  }
+  return null
+}
+
+/**
+ * @param {{ pr: string|number, govde: string, depo: string, istemci: { cagir: Function }, bekleyen?: string, kapi?: Function }} g
  * @returns {Promise<string[]>} pencereye basılacak satırlar
  */
-async function kapat({ pr, govde, depo, istemci, bekleyen }) {
+async function kapat({ pr, govde, depo, istemci, bekleyen, kapi = kapiReddi }) {
   const kk = require('./kart-kapat.cjs')
   const nolar = kk.kanbanNumaralari(govde)
   if (process.env[VANA] === '1' || nolar.length !== 1) return kk.kartKapatSatirlari(pr, govde, depo)
@@ -67,7 +108,10 @@ async function kapat({ pr, govde, depo, istemci, bekleyen }) {
     await istemci.cagir('kanban_manage', { action: 'add_check', ...ortak, checkType: 'command', checkDescription: `PR ${pr} master'a birleşti`, checkNotes: komut })
     const dogrulama = await istemci.cagir('kanban_manage', { action: 'verify_completion', ...ortak })
     if (dogrulama.verdict !== 'passed') throw new Error(`verify_completion ${dogrulama.verdict || 'sonuçsuz'}`)
-    await istemci.cagir('kanban_manage', { action: 'move_task', ...ortak, targetColumnId: 'done' })
+    const tasima = { action: 'move_task', ...ortak, targetColumnId: 'done' }
+    const red = kapi(tasima)
+    if (red) throw new Error(`Done kapısı geçirmedi: ${red}`)
+    await istemci.cagir('kanban_manage', tasima)
     return [`KART KAPAT: ${no} OTOMATİK kapatıldı (kanıt: ${komut}).`]
   } catch (e) {
     const sebep = String((e && e.message) || e).split('\n')[0].slice(0, 160)
@@ -123,7 +167,7 @@ function mcpIstemci({ zamanAsimi = 90000, cfg = JSON.parse(fs.readFileSync(path.
   }
 }
 
-module.exports = { kapat, suruyorMu, mcpIstemci, BEKLEYEN, VANA }
+module.exports = { kapat, kapiReddi, suruyorMu, mcpIstemci, BEKLEYEN, VANA }
 
 // CLI (merge-ritueli.cjs senkron çağırır): node kart-kapat-otomatik.cjs <pr> <sahip/depo>  → satırlar stdout'a.
 if (require.main === module) {
