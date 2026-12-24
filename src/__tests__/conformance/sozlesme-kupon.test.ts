@@ -356,6 +356,66 @@ describe('INV-SOZLESME-KUPON-4 · tek yanıt ve kiracı süzgeci (STS-87 PR-2)',
   })
 })
 
+describe('INV-SOZLESME-KUPON-5 · köken denetimi liste boşken de KAPALI (STS-87 PR-2, STS-19 madde 4)', () => {
+  const kokenIle = async (koken: string | null, ortam: Record<string, string> = {}, yontem = 'POST') => {
+    ortamKur(ortam)
+    try {
+      const basliklar: Record<string, string> = { 'content-type': 'application/json' }
+      if (koken !== null) basliklar.origin = koken
+      const r = await gercek(
+        new Request('https://ornek.supabase.co/functions/v1/apply-coupon', {
+          method: yontem,
+          headers: basliklar,
+          body: yontem === 'POST' ? JSON.stringify({ code: 'YUZDE10', subtotal: 1000 }) : undefined,
+        }),
+      )
+      return { durum: r.status, acao: r.headers.get('access-control-allow-origin'), metotlar: r.headers.get('access-control-allow-methods') }
+    } finally {
+      ortamKur()
+    }
+  }
+
+  it.each([
+    'https://evil.example',
+    'https://venthub.com.tr.evil.example',
+    'https://venthub-hvac-esite.evil.example',
+    'https://x.yeni.venthub.com.tr',
+    'null',
+  ])('ALLOWED_ORIGINS boş + yabancı köken %s: 403, izin başlığı o kökeni YANSITMAZ', async (koken) => {
+    const s = await kokenIle(koken)
+    expect(s.durum).toBe(403)
+    expect(s.acao).toBe('null')
+  })
+
+  it('köken başlığı hiç yoksa (liste boş): 403', async () => {
+    expect((await kokenIle(null)).durum).toBe(403)
+  })
+
+  it.each([
+    'https://venthub.com.tr',
+    'https://www.venthub.com.tr',
+    'https://yeni.venthub.com.tr',
+    'https://venthub-hvac-esite.vercel.app',
+  ])('ALLOWED_ORIGINS boş + kanonik/bilinen köken %s: kabul, izin başlığı o kökeni yansıtır', async (koken) => {
+    const s = await kokenIle(koken)
+    expect(s.durum).toBe(200)
+    expect(s.acao).toBe(koken)
+  })
+
+  it('ortamdaki liste ve site adresi değişkenleri kabul edilir; listede olmayan hâlâ reddedilir', async () => {
+    expect((await kokenIle('https://ozel.example', { ALLOWED_ORIGINS: 'https://ozel.example, https://baska.example' })).durum).toBe(200)
+    expect((await kokenIle('https://site.example', { PUBLIC_SITE_URL: 'https://site.example' })).durum).toBe(200)
+    expect((await kokenIle('https://evil.example', { ALLOWED_ORIGINS: 'https://ozel.example' })).durum).toBe(403)
+  })
+
+  it('preflight (OPTIONS): yabancı kökene izin başlığı verilmez; izinli kökene verilir; yöntem listesi POST, OPTIONS kalır', async () => {
+    const kotu = await kokenIle('https://evil.example', {}, 'OPTIONS')
+    expect(kotu.acao).toBe('null')
+    const iyi = await kokenIle('https://venthub.com.tr', {}, 'OPTIONS')
+    expect(iyi).toMatchObject({ durum: 204, acao: 'https://venthub.com.tr', metotlar: 'POST, OPTIONS' })
+  })
+})
+
 describe('INV-SOZLESME-KUPON-2 · istemci (useCheckoutCoupon) şemaya uyar', () => {
   it('gönderdiği gövde = {code, subtotal}', () => {
     const m = HOOK.match(/body:\s*JSON\.stringify\(\{([^}]*)\}\)/)

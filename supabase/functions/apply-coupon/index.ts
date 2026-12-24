@@ -1,8 +1,10 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4'
 
+import { getCorsHeaders } from '../_shared/cors.ts'
 import { istemciIpKova } from '../_shared/istemci_ip.ts'
 import { metniMaskele } from '../_shared/maske.ts'
+import { buildAllowedOrigins, isAllowedRedirectTarget } from '../_shared/origins.ts'
 import { DEFAULT_TENANT_ID } from '../_shared/tenant.ts'
 
 const UUID_DESENI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -13,15 +15,27 @@ function kiraciKimligi(): string {
   return UUID_DESENI.test(ortam) ? ortam : DEFAULT_TENANT_ID
 }
 
+/**
+ * Köken denetimi FAIL-CLOSED (STS-87, STS-19 madde 4): `ALLOWED_ORIGINS` boş olsa da her köken kabul edilmez ve
+ * köken başlığı yoksa istek geçmez. Kabul = ortak liste (`_shared/cors.ts`: kanonik alan adları, yeni site, üretim
+ * takma adı, ekip önizlemeleri) VEYA ortamdaki liste (`ALLOWED_ORIGINS` + site adresi değişkenleri, `_shared/origins.ts`).
+ * Başlık kurulumu ortak yardımcıdadır; burada yalnız karar ve yöntem listesi.
+ */
 function buildCors(req: Request) {
   const origin = req.headers.get('origin') || ''
-  const allowed = (Deno.env.get('ALLOWED_ORIGINS') || '').split(',').map(s=>s.trim()).filter(Boolean)
-  const ok = allowed.length === 0 || (origin && allowed.includes(origin))
-  const headers = {
-    'Access-Control-Allow-Origin': ok ? (origin || 'https://venthub-hvac-esite.vercel.app') : 'null',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS'
-  } as Record<string,string>
+  const ortak = getCorsHeaders(req)
+  const liste = buildAllowedOrigins({
+    ALLOWED_ORIGINS: Deno.env.get('ALLOWED_ORIGINS') ?? undefined,
+    PUBLIC_SITE_URL: Deno.env.get('PUBLIC_SITE_URL') ?? undefined,
+    FRONTEND_URL: Deno.env.get('FRONTEND_URL') ?? undefined,
+    SITE_URL: Deno.env.get('SITE_URL') ?? undefined,
+  })
+  const ok = origin !== '' && (ortak['Access-Control-Allow-Origin'] === origin || isAllowedRedirectTarget(liste, origin))
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Origin': ok ? origin : 'null',
+    'Access-Control-Allow-Headers': ortak['Access-Control-Allow-Headers'],
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  }
   return { headers, ok }
 }
 
