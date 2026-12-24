@@ -32,6 +32,9 @@
 -- Boyut: p_satir/p_alanlar 256 KB üstü 54000 (kilitten önce).
 -- GERİ ALMA: scripts/db/geri-alma/20261224234000_katalog_urun_yaz_m2.geri-al.sql (iki drop function; veri değişikliği yok).
 
+set lock_timeout = '5s';
+set statement_timeout = '60s';
+
 create or replace function public.katalog_urun_ekle(p_tenant_id uuid, p_satir jsonb)
 returns jsonb
 language plpgsql
