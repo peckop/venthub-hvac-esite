@@ -57,9 +57,10 @@ export function aileModelleri(
   const capAdli = (g: SeriSuzgecGrubu): SeriSuzgecGrubu => ({ ...g, secenekler: g.secenekler.map((o) => (typeof o.deger === 'number' ? { ...o, ad: `\u00D8${o.deger} mm` } : o)) })
   const gruplar = [
     ...(detay.length > 1 ? [seriSuzgecGrubu(modeller, AILE_SUZGEC.seri, etiket.seri)] : []),
+    // Sıra prototip Aile.dc.html (1366 ölçümü, URN-370): Ürün · Motor · Kanal çapı · Koruma sınıfı.
+    seriSuzgecGrubu(modeller, AILE_SUZGEC.motor, etiket.motor),
     capAdli(seriSuzgecGrubu(modeller, SERI_SUZGEC.cap, etiket.cap)),
     seriSuzgecGrubu(modeller, SERI_SUZGEC.koruma, etiket.koruma),
-    seriSuzgecGrubu(modeller, AILE_SUZGEC.motor, etiket.motor),
   ]
   const suzgecler = gruplar.filter((g) => g.secenekler.length > 1)
   return { modeller, sutunlar, suzgecler }
