@@ -187,6 +187,9 @@ export const OLCUM_HESAPLARI: Readonly<Record<OlcumHesabi, OlcumHesapVerisi>> = 
         { id: '8b2d4e10-0000-4000-8000-000000000002', tur: 'teklif', durum: 'teklif_gonderildi', created_at: '2026-12-21T14:00:00Z', urun_sayisi: 3, urun_adedi: 7, toplam: 3 },
         { id: 'c7e15a30-0000-4000-8000-000000000001', tur: 'teklif', durum: 'alindi', created_at: '2026-12-18T10:15:00Z', urun_sayisi: 0, urun_adedi: 0, toplam: 3 },
       ],
+      // İletişim izinleri (ALT-399, HB-41): DOLU hesapta sepet hatırlatma rızası VERİLMİŞ ("İzin verildi: {tarih}" hâli); BOŞ hesapta kayıt yok ("İzin verilmedi", prototip A7).
+      // `riza_durumum()` çıktı kolonları; metin özeti ve kiracı çıktıda yoktur.
+      riza_durumum: [{ tur: 'sepet_hatirlatma', verildi: true, zaman: '2026-12-22T08:00:00Z', metin_surumu: 'sepet-hatirlatma-taslak-1.tr', kaynak: 'hesap' }],
     },
   },
   bos: {
@@ -199,6 +202,6 @@ export const OLCUM_HESAPLARI: Readonly<Record<OlcumHesabi, OlcumHesapVerisi>> = 
       venthub_order_items: [],
       venthub_returns: [],
     },
-    rpcler: { hesap_taleplerim: [] },
+    rpcler: { hesap_taleplerim: [], riza_durumum: [] },
   },
 }
