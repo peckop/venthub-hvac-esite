@@ -7,10 +7,11 @@ import { describe, expect, it } from 'vitest'
 
 /** INV-KART-KAPAT-OTOMATIK-1 (ARC-443): birleşen PR'ın kartı ritüelce kapanır; şüphede kapanmaz, hata birleşmeyi bozmaz. */
 const MODUL = path.resolve(__dirname, '../../../scripts/board/kart-kapat-otomatik.cjs')
-const { kapat: kapatGercek, kapiReddi, suruyorMu, mcpIstemci } = createRequire(import.meta.url)(MODUL) as {
+const { kapat: kapatGercek, kapiReddi, suruyorMu, isaretKapisi, mcpIstemci } = createRequire(import.meta.url)(MODUL) as {
   kapat: (g: { pr: string; govde: string; depo: string; istemci: Istemci; bekleyen?: string; kapi?: (y: unknown) => string | null }) => Promise<string[]>
   kapiReddi: (y: unknown, o: { kok: string }) => string | null
   suruyorMu: (g: string, no: string) => boolean
+  isaretKapisi: unknown
   mcpIstemci: (o: { cfg: { command: string; args: string[] }; zamanAsimi?: number }) => Istemci & { kapat: () => void }
 }
 type Istemci = { cagir: (arac: string, girdi: Record<string, unknown>) => Promise<Record<string, unknown>> }
@@ -37,21 +38,21 @@ const bekleyenDosya = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kk-
 describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
   it('tek kartlı PR: add_check → verify_completion → move_task, satır OTOMATİK kapatıldı', async () => {
     const { istemci, cagrilar } = sahte(KART)
-    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci })
+    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci })
     expect(cagrilar).toEqual(['kanban_read:search_tasks', 'kanban_manage:add_check', 'kanban_manage:verify_completion', 'kanban_manage:move_task'])
     expect(s.join('\n')).toContain('ARC-9 OTOMATİK kapatıldı')
   })
 
   it('kartta PR dışında açık ölçüt varsa TAŞIMAZ ve ölçüt adını yazar', async () => {
     const { istemci, cagrilar } = sahte({ ...KART, successCriteria: [{ description: 'canlı ölçüm yapıldı', status: 'pending', notes: '' }] })
-    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci })
+    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci })
     expect(cagrilar).toEqual(['kanban_read:search_tasks'])
     expect(s.join('\n')).toContain('canlı ölçüm yapıldı')
   })
 
   it('aynı PR için daha önce eklenmiş ölçüt (pending) engel sayılmaz', async () => {
     const { istemci, cagrilar } = sahte({ ...KART, successCriteria: [{ description: 'PR 10', status: 'pending', notes: `gh api repos/${DEPO}/pulls/10/merge` }] })
-    await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci })
+    await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci })
     expect(cagrilar).toContain('kanban_manage:move_task')
   })
 
@@ -74,7 +75,7 @@ describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
 
   it('zaten Done kart: dokunmaz', async () => {
     const { istemci, cagrilar } = sahte({ ...KART, columnId: 'done', status: 'completed' })
-    expect((await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci })).join('\n')).toContain('zaten Done')
+    expect((await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci })).join('\n')).toContain('zaten Done')
     expect(cagrilar).toEqual(['kanban_read:search_tasks'])
   })
 
@@ -88,15 +89,48 @@ describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
       },
     }
     const f = bekleyenDosya()
-    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci: iki, bekleyen: f })
+    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci: iki, bekleyen: f })
     expect(istekler[0].limit).toBe(50)
     expect(s.join('\n')).toContain('birden çok kartla eşleşti')
     expect(istekler.map((i) => i.action)).toEqual(['search_tasks'])
-    expect((await kapat({ pr: 'https://x/pull/10', govde: 'Kanban: ARC-9', depo: DEPO, istemci: iki })).join('\n')).toContain('birlesti. Kartin BITIS maddesi')
+    expect((await kapat({ pr: 'https://x/pull/10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci: iki })).join('\n')).toContain('birlesti. Kartin BITIS maddesi')
     const g = bekleyenDosya()
     const { istemci } = sahte(KART)
-    await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci, bekleyen: g, kapi: () => 'kapı reddetti' })
+    await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci, bekleyen: g, kapi: () => 'kapı reddetti' })
     expect(fs.readFileSync(g, 'utf8')).toContain('verify raporu yazıldı')
+  })
+
+  it('OPS kararı B: işaretsiz ya da çift işaretli PR kartı KAPATMAZ (eski hatırlatma satırı, Kanban\'a dokunulmaz)', async () => {
+    for (const govde of ['Kanban: ARC-9', 'Kanban: ARC-9 (kapatır) (sürüyor)']) {
+      const { istemci, cagrilar } = sahte(KART)
+      const s = await kapat({ pr: '10', govde, depo: DEPO, istemci })
+      expect(cagrilar, govde).toEqual([])
+      expect(s.join('\n'), govde).toContain('birlesti. Kartin BITIS maddesi')
+    }
+  })
+
+  it('isaretKapisi: tek kartlı PR işaretsizse DUR (iki seçeneği söyler); (kapatır)/(kapatir)/(sürüyor) geçer; kartsız, çok kartlı, dependabot bugünkü davranışta', () => {
+    const k = (g: string, yazar = 'peckop', dal = 'arac/x') => (isaretKapisi as (a: string, b: string, c: string) => { dur: boolean; mesaj?: string })(g, yazar, dal)
+    const dur = k('Kanban: ARC-9')
+    expect(dur.dur).toBe(true)
+    expect(dur.mesaj).toContain('(kapatır)')
+    expect(dur.mesaj).toContain('(sürüyor)')
+    expect(k('Kanban: ARC-9 (kapatır) (sürüyor)').dur).toBe(true)
+    for (const g of ['Kanban: ARC-9 (kapatır)', 'Kanban: ARC-9 (kapatir)', '> Kanban: `ARC-9` (Kapatır)', 'Kanban: ARC-9 (sürüyor)', 'Kanban: ARC-9 (suruyor)']) expect(k(g).dur, g).toBe(false)
+    expect(k('gövde, kart yok').dur).toBe(false)
+    expect(k('Kanban: ARC-9, ARC-10').dur).toBe(false)
+    expect(k('Kanban: ARC-9', 'app/dependabot').dur).toBe(false)
+    expect(k('Kanban: ARC-9', 'peckop', 'dependabot/npm_and_yarn/x').dur).toBe(false)
+    expect(k('Kanban: ARC-1 (kapatır)\nKanban: ARC-9').dur).toBe(false) // iki kart: bugünkü davranış
+    expect(k('Kanban: ARC-9 (kapatır)').dur).toBe(false)
+  })
+
+  it('merge-ritueli: işaret kapısı --merge dalında, gh pr merge\'den ÖNCE ve kapalı düşer (gövde okunamazsa dur)', () => {
+    const rit = fs.readFileSync(path.resolve(__dirname, '../../../scripts/hijyen/merge-ritueli.cjs'), 'utf8')
+    const kapi = rit.indexOf('isaretKapisi(')
+    expect(kapi).toBeGreaterThan(0)
+    expect(kapi).toBeLessThan(rit.indexOf("['pr', 'merge'"))
+    expect(rit.slice(rit.lastIndexOf('if (MERGE) {', kapi), kapi + 700)).toMatch(/gövdesi okunamadı[\s\S]*process\.exit\(1\)/)
   })
 
   it('KABLOLAMA (denetçi C): merge-ritueli --merge sonrası otomatik kapatmayı ayrı süreçte, zaman aşımıyla çağırır ve patlarsa eski hatırlatma satırına düşer', () => {
@@ -115,7 +149,7 @@ describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
       const f = bekleyenDosya()
       const { istemci, cagrilar } = sahte(kart, verdict)
       const kir: Istemci = istemciHata ? { cagir: async () => { throw new Error('Kanban erişilemedi') } } : istemci
-      const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci: kir, bekleyen: f })
+      const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci: kir, bekleyen: f })
       expect(s.join('\n')).toContain('OTOMATİK KAPANMADI')
       expect(cagrilar).not.toContain('kanban_manage:move_task')
       expect(fs.readFileSync(f, 'utf8')).toContain('"kart":"ARC-9"')
@@ -125,7 +159,7 @@ describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
   it('KAPI PARİTESİ: Done kapısı reddederse move_task çağrılmaz, bekleyen listesine yazılır', async () => {
     const f = bekleyenDosya()
     const { istemci, cagrilar } = sahte(KART)
-    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci, bekleyen: f, kapi: () => 'done-kanit-kapisi.cjs reddetti: kanıt yok' })
+    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci, bekleyen: f, kapi: () => 'done-kanit-kapisi.cjs reddetti: kanıt yok' })
     expect(cagrilar).not.toContain('kanban_manage:move_task')
     expect(s.join('\n')).toContain('Done kapısı geçirmedi')
     expect(fs.readFileSync(f, 'utf8')).toContain('kanıt yok')
@@ -165,7 +199,7 @@ describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
     const { istemci, cagrilar } = sahte(KART)
     process.env.VENTHUB_KART_KAPAT_OTOMATIK_KAPAT = '1'
     try {
-      const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9', depo: DEPO, istemci })
+      const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci })
       expect(s.join('\n')).toContain('birlesti. Kartin BITIS maddesi')
       expect(cagrilar).toEqual([])
     } finally {

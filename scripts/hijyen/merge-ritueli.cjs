@@ -1064,6 +1064,22 @@ if (require.main === module) {
     }
   }
 
+  // ARC-443 (OPS kararı B + zorunlu işaret): tek kartlı PR'da "Kanban: <no> (kapatır)" ya da "(sürüyor)" yoksa BİRLEŞTİRMEDEN dur;
+  // kartsız, çok kartlı ve dependabot PR'ı bugünkü davranışta. Gövde okunamazsa kapalı düşer (ölçülemeyen kapı açılmış sayılmaz).
+  if (MERGE) {
+    let on = null
+    try { on = JSON.parse(gh(['pr', 'view', pr, '--json', 'body,author,headRefName'])) } catch { on = null }
+    let karar = { dur: true, mesaj: 'PR gövdesi okunamadı (gh pr view); kart işareti ölçülemedi.' }
+    if (on) {
+      try { karar = require(path.join(__dirname, '..', 'board', 'kart-kapat-otomatik.cjs')).isaretKapisi(on.body, on.author && on.author.login, on.headRefName) } catch (e) { karar = { dur: true, mesaj: 'işaret kapısı çalışmadı: ' + String(e.message).slice(0, 100) } }
+    }
+    if (karar.dur) {
+      yaz('  KIRMIZI KART ISARETI (ARC-443): ' + karar.mesaj)
+      yaz('SONUC: KIRMIZI — --merge verildi ama MERGE YAPILMADI.')
+      process.exit(1)
+    }
+  }
+
   let pv = null
   let pvHata
   try {

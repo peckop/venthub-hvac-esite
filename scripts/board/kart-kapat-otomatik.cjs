@@ -30,8 +30,44 @@ const KANBAN = 'wrongstack-kanban'
 /** `Kanban: ARC-1 (sürüyor)` satırında bu kart "sürüyor" işaretli mi? */
 function suruyorMu(govde, no) {
   const kacis = no.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const bicim = '^[ \\t>*-]*Kanban:[^\\n]*\\b' + kacis + '\\b[\\s`*_]*\\(\\s*s[üu]r[üu]yor\\s*\\)'
+  const bicim = '^[ \\t>*-]*Kanban:[^\\n]*\\b' + kacis + '\\b[^\\n]*\\(\\s*s[üu]r[üu]yor\\s*\\)'
   return new RegExp(bicim, 'im').test(String(govde || ''))
+}
+
+/** `Kanban: ARC-1 (kapatır)` / `(kapatir)`: bu PR kartın SON işi, birleşince kart kapanır. */
+function kapatirMi(govde, no) {
+  const kacis = no.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const bicim = '^[ \\t>*-]*Kanban:[^\\n]*\\b' + kacis + '\\b[^\\n]*\\(\\s*kapat[ıi]r\\s*\\)'
+  return new RegExp(bicim, 'im').test(String(govde || ''))
+}
+
+/** 'kapatir' | 'suruyor' | 'ikisi' | null (işaret yok). */
+function isaret(govde, no) {
+  const k = kapatirMi(govde, no)
+  const s = suruyorMu(govde, no)
+  return k && s ? 'ikisi' : k ? 'kapatir' : s ? 'suruyor' : null
+}
+
+/**
+ * ARC-443 (OPS kararı B + zorunlu işaret): TEK kartlı PR'da ne "(kapatır)" ne "(sürüyor)" varsa merge-ritueli BİRLEŞTİRMEDEN durur.
+ * Kartsız, çok kartlı ve dependabot PR'ları bugünkü davranışta kalır (dur=false). SAF.
+ * @returns {{ dur: boolean, mesaj?: string }}
+ */
+function isaretKapisi(govde, yazar, dal) {
+  if (/dependabot/i.test(String(yazar || '')) || /^dependabot\//i.test(String(dal || ''))) return { dur: false }
+  const nolar = require('./kart-kapat.cjs').kanbanNumaralari(govde)
+  if (nolar.length !== 1) return { dur: false }
+  const no = nolar[0]
+  const i = isaret(govde, no)
+  if (i === 'kapatir' || i === 'suruyor') return { dur: false }
+  return {
+    dur: true,
+    mesaj: (i === 'ikisi'
+      ? `PR gövdesinde ${no} için HEM "(kapatır)" HEM "(sürüyor)" yazıyor; birini bırak. `
+      : `PR gövdesinde ${no} kartı için işaret yok. `) +
+      `Kartı aç, bu PR kartın SON işiyse "Kanban: ${no} (kapatır)", kartın başka PR'ı/işi varsa "Kanban: ${no} (sürüyor)" yaz ` +
+      '(gh api -X PATCH repos/<depo>/pulls/<N> -F body=@dosya), ritüeli yeniden koş.',
+  }
 }
 
 function bekleyeneYaz(kayit, dosya = BEKLEYEN) {
@@ -93,7 +129,10 @@ async function kapat({ pr, govde, depo, istemci, bekleyen, kapi = kapiReddi }) {
   const nolar = kk.kanbanNumaralari(govde)
   if (process.env[VANA] === '1' || nolar.length !== 1) return kk.kartKapatSatirlari(pr, govde, depo)
   const no = nolar[0]
-  if (suruyorMu(govde, no)) return [`KART KAPAT: ${no} (sürüyor) — PR #${pr} birleşti, kartın başka PR'ı var; kapatılmadı, karta "PR #${pr} birleşti" notu düş.`]
+  const is = isaret(govde, no)
+  if (is === 'suruyor') return [`KART KAPAT: ${no} (sürüyor) — PR #${pr} birleşti, kartın başka PR'ı var; kapatılmadı, karta "PR #${pr} birleşti" notu düş.`]
+  // OPS kararı B: yalnız açık "(kapatır)" işareti kapatır; işaretsiz (ritüel dışı birleşme, çift işaret) eski hatırlatma satırı.
+  if (is !== 'kapatir') return kk.kartKapatSatirlari(pr, govde, depo)
   if (!/^\d+$/.test(String(pr))) return kk.kartKapatSatirlari(pr, govde, depo) // D1: sayısal olmayan PR (URL/dal) için komut kurulmaz
   const komut = `gh api repos/${depo}/pulls/${pr}/merge`
   let verifyYazildi = false
@@ -176,7 +215,7 @@ function mcpIstemci({ zamanAsimi = 90000, cfg = JSON.parse(fs.readFileSync(path.
   }
 }
 
-module.exports = { kapat, kapiReddi, suruyorMu, mcpIstemci, BEKLEYEN, VANA }
+module.exports = { kapat, kapiReddi, suruyorMu, kapatirMi, isaret, isaretKapisi, mcpIstemci, BEKLEYEN, VANA }
 
 // CLI (merge-ritueli.cjs senkron çağırır): node kart-kapat-otomatik.cjs <pr> <sahip/depo>  → satırlar stdout'a.
 if (require.main === module) {
