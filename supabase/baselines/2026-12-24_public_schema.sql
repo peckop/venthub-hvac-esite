@@ -657,6 +657,7 @@ declare
   v_rapor jsonb;
   v_saklanan int;
   v_anonim_siparis int;
+  v_anonim_yazilan bigint;
   v_adres int; v_fatura_profil int; v_sepet int; v_proje int; v_sihirbaz int; v_iletisim int;
   v_erp jsonb;                   -- ALT-307 ERP-1b: erp_kvkk_temizle sayıları
   v_hedef_kiraci uuid;           -- ALT-355: hedef kullanıcının profil kiracısı (profil yoksa null)
@@ -664,6 +665,10 @@ declare
 begin
   if p_user_id is null then
     raise exception 'p_user_id zorunlu';
+  end if;
+  -- O1: NULL p_dry_run ESKİDEN YAZIYORDU (`if p_dry_run then return` NULL'da düşer). Davranış genişlemesi BİLEREK: NULL artık 22023 ile reddedilir, yazmaz.
+  if p_dry_run is null then
+    raise exception 'anonymize_user_personal_data: p_dry_run NULL olamaz (true ya da false verin)' using errcode = '22023';
   end if;
 
   -- Yetki: bu fonksiyon SECURITY DEFINER'dır, kapı gövdededir.
@@ -781,15 +786,49 @@ begin
   end if;
 
   -- ── Saklama süresi DOLMUŞ siparişler ──────────────────────────────────────
-  update public.venthub_orders
-     set customer_name  = '[ANONİMLEŞTİRİLDİ]',
-         customer_email = null,
-         customer_phone = null,
-         shipping_address = jsonb_build_object('anonim', true),
-         billing_address  = jsonb_build_object('anonim', true),
-         invoice_info     = jsonb_build_object('anonim', true),
-         updated_at = now()
-   where user_id = p_user_id and created_at < v_cutoff and tenant_id = v_cagiran_kiraci;
+  -- Tek ifade: sipariş UPDATE'i + (O4) eşlik eden kayıtlar aynı kimliklerle kimliksizleşir (veri değiştiren CTE'ler her durumda çalışır).
+  with a as (
+    update public.venthub_orders
+       set customer_name  = '[ANONİMLEŞTİRİLDİ]',
+           customer_email = null,
+           customer_phone = null,
+           shipping_address = jsonb_build_object('anonim', true),
+           billing_address  = jsonb_build_object('anonim', true),
+           invoice_info     = jsonb_build_object('anonim', true),
+           -- STS-86: sipariş satırına eklenen kişisel veri kolonları da temizlenir (ANONIM kapısı: yeni PII kolonu kapsam dışı kalırsa test kırmızı)
+           invoice_profile        = null,
+           on_bilgi_kopyasi       = null,
+           yasal_onay_kaydi       = null,
+           checkout_form_url      = null,
+           onceki_odeme_tokenlari = '{}',
+           -- O4: payment_token silinir; payment_debug İZİN LİSTESİNE iner (iade için gereken kalır); legal_consents istemcinin serbest JSON'u olduğu için silinir
+           payment_token          = null,
+           payment_debug          = public.payment_debug_izin_listesi(payment_debug),
+           legal_consents         = null,
+           anonimlestirildi_at    = now(),
+           updated_at = now()
+     where user_id = p_user_id and created_at < v_cutoff and tenant_id = v_cagiran_kiraci
+    returning id
+  ), s as (
+    update public.misafir_sepet m set istemci_ozeti = null from a where m.siparis_id = a.id and m.tenant_id = v_cagiran_kiraci returning 1
+  ), e as (
+    update public.order_email_events oe
+       set email_to = 'anonim+' || oe.order_id::text || '@kvkk.local', error = null
+      from a where oe.order_id = a.id returning 1
+  ), h as (
+    update public.shipping_email_events se
+       set email_to = 'anonim+' || se.order_id::text || '@kvkk.local'
+      from a where se.order_id = a.id and se.tenant_id = v_cagiran_kiraci returning 1
+  ), rn as (
+    update public.refund_attempts ra
+       set psp_result = public.payment_debug_izin_listesi(jsonb_build_object('raw', ra.psp_result)) -> 'raw',
+           reason = case when ra.reason is null then null else 'anonimlestirildi' end
+      from a where ra.order_id = a.id and ra.tenant_id = v_cagiran_kiraci returning 1
+  ), nt as (
+    update public.order_notes n set note = 'anonimlestirildi'
+      from a where n.order_id = a.id and n.tenant_id = v_cagiran_kiraci returning 1
+  )
+  select count(*) into v_anonim_yazilan from a;
 
   insert into public.admin_audit_log (actor, table_name, row_pk, action, after, comment, tenant_id)
   values (
@@ -3593,7 +3632,7 @@ COMMENT ON FUNCTION "public"."firma_ayar_bicim_gecerli"("p_alan" "text", "p_dege
 CREATE TABLE IF NOT EXISTS "public"."venthub_orders" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "order_number" "text" NOT NULL,
-    "user_id" "uuid" NOT NULL,
+    "user_id" "uuid",
     "status" "text" DEFAULT 'pending'::"text" NOT NULL,
     "total_amount" numeric(10,2) DEFAULT 0.00 NOT NULL,
     "shipping_method" "text" DEFAULT 'standard'::"text",
@@ -3628,9 +3667,23 @@ CREATE TABLE IF NOT EXISTS "public"."venthub_orders" (
     "paid_at" timestamp with time zone,
     "paid_email_sent_at" timestamp with time zone,
     "currency" "text" DEFAULT 'TRY'::"text" NOT NULL,
+    "misafir" boolean DEFAULT false NOT NULL,
+    "misafir_sepet_id" "uuid",
+    "kargo_tutari" numeric(10,2),
+    "anonimlestirildi_at" timestamp with time zone,
+    "checkout_form_url" "text",
+    "form_acildi_at" timestamp with time zone,
+    "form_kilidi_at" timestamp with time zone,
+    "form_kilidi_sahibi" "uuid",
+    "onceki_odeme_tokenlari" "text"[] DEFAULT '{}'::"text"[] NOT NULL,
+    "on_bilgi_kopyasi" "text",
+    "yasal_onay_kaydi" "jsonb",
     CONSTRAINT "venthub_orders_coupon_discount_check" CHECK (("coupon_discount" >= (0)::numeric)),
+    CONSTRAINT "venthub_orders_kargo_tutari_ck" CHECK ((("kargo_tutari" IS NULL) OR ("kargo_tutari" >= (0)::numeric))),
     CONSTRAINT "venthub_orders_payment_status_check" CHECK (("payment_status" = ANY (ARRAY['pending'::"text", 'paid'::"text", 'failed'::"text", 'refunded'::"text", 'partial_refunded'::"text"]))),
-    CONSTRAINT "venthub_orders_status_check" CHECK (("status" = ANY (ARRAY['pending'::"text", 'confirmed'::"text", 'processing'::"text", 'shipped'::"text", 'delivered'::"text", 'cancelled'::"text"])))
+    CONSTRAINT "venthub_orders_sahip_ck" CHECK ((("user_id" IS NOT NULL) OR ("anonimlestirildi_at" IS NOT NULL) OR ("misafir" AND ("customer_email" IS NOT NULL)))),
+    CONSTRAINT "venthub_orders_status_check" CHECK (("status" = ANY (ARRAY['pending'::"text", 'confirmed'::"text", 'processing'::"text", 'shipped'::"text", 'delivered'::"text", 'cancelled'::"text"]))),
+    CONSTRAINT "venthub_orders_yasal_onay_kaydi_ck" CHECK ((("yasal_onay_kaydi" IS NULL) OR ("jsonb_typeof"("yasal_onay_kaydi") = 'object'::"text")))
 );
 
 
@@ -3658,6 +3711,50 @@ COMMENT ON COLUMN "public"."venthub_orders"."paid_email_sent_at" IS 'IDEMPOTANS 
 
 
 COMMENT ON COLUMN "public"."venthub_orders"."currency" IS 'Siparisin islem para birimi (ISO 4217). ADIM-1de DEFAULT TRY tasir; ADIM-2de varsayilan dusurulur ve yazici acikca gonderir. Cetvel: docs/standards/payment-ledger-standard.md';
+
+
+
+COMMENT ON COLUMN "public"."venthub_orders"."misafir" IS 'Üyeliksiz (misafir) sipariş. true ise customer_email zorunludur (venthub_orders_sahip_ck). STS-86.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_orders"."misafir_sepet_id" IS 'Siparişi doğuran misafir_sepet satırı; UNIQUE: bir sepet bir kez tüketilir. FK RESTRICT. STS-86.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_orders"."kargo_tutari" IS 'Kargo brüt (KDV dahil) tutarı; yalnız > 0 iken yazılır, aksi NULL. total_amount bunu İÇERİR; subtotal_snapshot içermez. STS-86.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_orders"."anonimlestirildi_at" IS 'Kişisel verinin anonimleştirildiği an; doluysa user_id NULL olabilir. STS-86.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_orders"."checkout_form_url" IS 'İyzico ödeme formu adresi (sürdürme için saklanır). STS-86 P2 yazar.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_orders"."form_acildi_at" IS 'Ödeme formunun açıldığı an; order-housekeeping süreyi buradan sayar. STS-86 P2 yazar.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_orders"."form_kilidi_at" IS 'Form açma sahiplenme kilidinin alındığı an. STS-86 P2 yazar.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_orders"."form_kilidi_sahibi" IS 'Form açma kilidini alan süreç kimliği; token yazımı bu değere koşulludur. STS-86 P2 yazar.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_orders"."onceki_odeme_tokenlari" IS 'Yeni token yazılırken eskisinin taşındığı dizi (geç callback eşleşmesi). STS-86 P2 yazar.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_orders"."on_bilgi_kopyasi" IS 'Siparişe özgü ön bilgilendirme metninin kopyası (nullable). Eski legal_consents''e dokunulmaz. STS-86.';
+
+
+
+COMMENT ON COLUMN "public"."venthub_orders"."yasal_onay_kaydi" IS 'Yasal onay kaydı (jsonb nesne): sunucu saati (sunucu_zamani), metin sürümü/özeti, onaylanan anahtarlar (onBilgi, mesafeli). İstemci ts''si yazılmaz. Eski legal_consents''e dokunulmaz. STS-86.';
 
 
 
@@ -4590,6 +4687,18 @@ begin
       raise exception 'katalog: % tablosuna doğrudan yazım yasak; tek yol katalog_yukle (karar 413)', tg_table_name using errcode = '42501';
     end if;
   end if;
+  -- M1 (ALT-434) savunma katmanı: panel kaynaklı katalog_model satırını paket etiketleri (katalog_betigi, unopim_paketi) ne ekleyebilir ne değiştirebilir.
+  -- Asıl kapı katalog_isle'deki atlamadır; bu, atlamayı dolanan doğrudan yazımı düşürür.
+  if tg_table_name = 'katalog_model' and v_tag in ('katalog_betigi', 'unopim_paketi')
+     and ((to_jsonb(new) ->> 'kaynak') = 'panel' or (tg_op = 'UPDATE' and (to_jsonb(old) ->> 'kaynak') = 'panel')) then
+    raise exception 'katalog: panel kaynaklı model satırını paket yazamaz (M1)' using errcode = '42501';
+  end if;
+  -- Alt satırlar da aynı sahibi izler: panel kaynaklı modelin görsel ve kademe satırlarını paket yazamaz (güvenlik okuması Ö2).
+  if tg_table_name in ('katalog_model_gorsel', 'katalog_model_kademe') and v_tag in ('katalog_betigi', 'unopim_paketi')
+     and exists (select 1 from public.katalog_model m
+                  where m.tenant_id = v_t and m.id = nullif(to_jsonb(new) ->> 'model_id', '')::uuid and m.kaynak = 'panel') then
+    raise exception 'katalog: panel kaynaklı modelin alt satırını paket yazamaz (M1)' using errcode = '42501';
+  end if;
   -- K19 (ALT-301): `stok_hareket` etiketi YALNIZ katalog_model_stok.stok_adedi içindir. Her tabloda (kural kapsamı dışındakiler dahil) başka tablo ya da
   -- başka kolon 42501. UPDATE: stok_adedi ve updated_at (updated_at BEFORE tetiğiyle kendiliğinden değişir) dışındaki her kolon eskisiyle aynı kalmalı.
   -- INSERT: özet satırının anahtarı (model_id, tenant_id), stok_adedi ve varsayılan zaman damgaları dışındaki her kolon NULL olmalı (yeni kolonlar da
@@ -4659,6 +4768,7 @@ declare
   v_ekle int := 0; v_guncelle int := 0; v_degismez int := 0; v_hata int := 0; v_uyari int := 0;
   r record; u jsonb; w jsonb; v_cols text; v_db text[]; v_gelen text[];
   v_tavan int;
+  v_atlandi int := 0; v_atlanan jsonb := '[]'::jsonb; v_w_orj text[]; v_w_gen text[]; v_ks jsonb; v_w_satir text[];
   v_sil uuid[] := '{}'::uuid[]; v_silinecek jsonb := '[]'::jsonb; v_silinen int := 0; v_haric text := '';
 begin
   if v_kural is null or v_rel is null then
@@ -4683,6 +4793,10 @@ begin
   v_y := array(select jsonb_array_elements_text(v_kural -> 'y'));
   v_k := array(select jsonb_array_elements_text(v_kural -> 'anahtar'));
   v_w := case p_sinif when 'p' then v_p else v_y end;
+  v_w_orj := v_w;
+  -- M1: panel + katalog_model'de yazılabilir küme SATIRA bağlıdır (eski satırın kaynağı). Satır bulunana dek kolon denetimi üst kümeyle (p ∪ y) yapılır,
+  -- sonra satır bulununca katalog_tablo_kurali(p_tablo, p_eski) kümesine daraltılır (aşağıda).
+  v_w_gen := case when p_tablo = 'katalog_model' and p_sinif = 'y' then array(select distinct x from unnest(v_p || v_y) x) else v_w end;
   if cardinality(v_w) = 0 then
     raise exception 'katalog: % tablosu bu kaynağın yazabildiği bir tablo değil', p_tablo using errcode = '42501';
   end if;
@@ -4736,6 +4850,7 @@ begin
   for v_i in 0 .. v_toplam - 1 loop
     v_satir := p_satirlar -> v_i;
     v_h := '{}'::text[]; v_u := '{}'::text[]; v_islem := null; v_fark := '{}'::jsonb; v_anahtar := '{}'::jsonb; v_eski := null; v_norm := null; v_payload := '{}'::jsonb;
+    v_w := v_w_orj;
     begin
       if jsonb_typeof(v_satir) <> 'object' then
         v_h := array['satır bir JSON nesnesi olmalı'];
@@ -4754,7 +4869,7 @@ begin
             v_h := v_h || 'satis_kipi hiçbir kaynaktan yazılamaz (OPS hükmü; tek kaynak satis-kipi-gecis-standard)'::text;
           elsif not (v_kolon = any (v_kolonlar)) then
             v_h := v_h || ('bilinmeyen ya da yazılamayan kolon: ' || v_kolon);
-          elsif v_kolon = any (v_w) or v_kolon = any (v_k) then
+          elsif v_kolon = any (v_w_gen) or v_kolon = any (v_k) then
             null;  -- yazıcı kümesinde ya da arama anahtarı
           else
             v_h := v_h || ('kolon bu kaynağın yazıcı kümesinde değil: ' || v_kolon
@@ -4785,7 +4900,39 @@ begin
           end if;
         end if;
 
-        if cardinality(v_h) = 0 then
+        -- M1 (ALT-434): panel kaynaklı satır paketle ezilmez. Karar ESKİ satırın kaynağına göredir, gelen satırın değerine göre DEĞİL:
+        -- paket her yüklemede kaynak='unopim' ve slug gönderir; gelen değere bakmak çakışan SKU'da paketin panel satırını sahiplenmesine yol açardı.
+        -- NULL kaynak paket sahipli sayılır (canlıda 1306 satırın hepsi 'unopim'; NULL yok). Atlanan satır iş kurallarıyla doğrulanmaz, yazılmaz, partiyi bloklamaz.
+        -- Kolon ve anahtar denetimleri (yukarıda) atlamadan ÖNCE koşar: bilinmeyen kolonlu panel SKU'su atlanmaz, satır hatası olur.
+        if cardinality(v_h) = 0 and p_tablo = 'katalog_model' then
+          if p_sinif = 'p' and v_eski is null and (v_satir ->> 'kaynak') = 'panel' then
+            v_h := v_h || 'paket kaynak=panel yazamaz: panel kaynaklı satırı yalnız panel ekler'::text;
+          elsif p_sinif = 'p' and v_eski is not null and (v_eski ->> 'kaynak') = 'panel' then
+            v_islem := 'atlandi';
+          elsif p_sinif = 'y' then
+            v_ks := public.katalog_tablo_kurali(p_tablo, v_eski);
+            v_w_satir := array(select jsonb_array_elements_text(v_ks -> 'y'));
+            v_w := v_w_satir;
+            foreach v_kolon in array array(select jsonb_object_keys(v_satir)) loop
+              if v_kolon <> 'tenant_id' and not (v_kolon = any (v_w_satir)) and not (v_kolon = any (v_k)) then
+                v_h := v_h || ('kolon bu satırın kaynağında panel tarafından yazılamaz: ' || v_kolon);
+              end if;
+            end loop;
+            if v_eski is null and (v_satir ->> 'kaynak') is distinct from 'panel' then
+              v_h := v_h || 'panel yeni satırda kaynak=panel yazmalı'::text;
+            end if;
+          end if;
+        end if;
+
+        -- Alt satırlar sahibini izler (güvenlik okuması Ö2): paket, panel kaynaklı modelin görsel ve kademe satırını yazmaz (yeni ya da var olan; atlanır).
+        if cardinality(v_h) = 0 and p_sinif = 'p' and p_tablo in ('katalog_model_gorsel', 'katalog_model_kademe')
+           and pg_input_is_valid(v_satir ->> 'model_id', 'uuid')
+           and exists (select 1 from public.katalog_model m
+                        where m.tenant_id = p_tenant_id and m.id = (v_satir ->> 'model_id')::uuid and m.kaynak = 'panel') then
+          v_islem := 'atlandi';
+        end if;
+
+        if cardinality(v_h) = 0 and v_islem is distinct from 'atlandi' then
           v_payload := coalesce((select jsonb_object_agg(e.key, e.value) from jsonb_each(v_satir) e where e.key = any (v_kolonlar) and e.key <> 'tenant_id'), '{}'::jsonb);
           if v_eski is null then
             -- Yeni satır: bütün kolonlar yazıcı kümesinde olmalı (arama anahtarı yalnız küme boşsa kabul: panel P tablosunda satır yaratamaz).
@@ -4881,6 +5028,9 @@ begin
 
     if cardinality(v_h) > 0 then
       v_hata := v_hata + 1;
+    elsif v_islem = 'atlandi' then
+      v_atlandi := v_atlandi + 1;
+      v_atlanan := v_atlanan || jsonb_build_array(jsonb_build_object('sira', v_i + 1, 'anahtar', v_anahtar, 'neden', 'elle eklenmiş, atlandı'));
     elsif v_islem = 'ekle' then v_ekle := v_ekle + 1;
     elsif v_islem = 'guncelle' then v_guncelle := v_guncelle + 1;
     else v_degismez := v_degismez + 1;
@@ -4922,7 +5072,8 @@ begin
   return jsonb_build_object(
     'tablo', p_tablo, 'tenant_id', p_tenant_id, 'sinif', p_sinif, 'kuru_kosu', not p_yaz,
     'ok', v_hata = 0, 'yazildi', p_yaz and v_hata = 0,
-    'ozet', jsonb_build_object('toplam', v_toplam, 'ekle', v_ekle, 'guncelle', v_guncelle, 'degismez', v_degismez, 'hata', v_hata, 'uyari', v_uyari, 'sil', v_silinen),
+    'ozet', jsonb_build_object('toplam', v_toplam, 'ekle', v_ekle, 'guncelle', v_guncelle, 'degismez', v_degismez, 'hata', v_hata, 'uyari', v_uyari, 'sil', v_silinen, 'atlandi', v_atlandi),
+    'atlanan', v_atlanan,
     'silinecek_kategoriler', v_silinecek,
     'satirlar', v_satirlar);
 end
@@ -5219,6 +5370,11 @@ begin
     end if;
 
   elsif p_tablo = 'katalog_model' then
+    -- M1 (ALT-434): kaynak sahipliği değişmez. Panel satırı paketle, paket (ya da NULL kaynaklı) satır panelle sahiplenilemez.
+    if p_eski is not null
+       and coalesce((p_eski ->> 'kaynak') = 'panel', false) is distinct from coalesce((p_satir ->> 'kaynak') = 'panel', false) then
+      v_h := v_h || 'kaynak değiştirilemez: panel kaynaklı satır paketle, paket kaynaklı satır panelle sahiplenilemez'::text;
+    end if;
     select array_agg(x order by x) into v_liste
       from jsonb_object_keys(coalesce(p_satir -> 'teknik', '{}'::jsonb)) x
      where not exists (select 1 from public.katalog_ozellik o where o.tenant_id = v_t and o.anahtar = x);
@@ -5379,6 +5535,28 @@ $$;
 
 
 ALTER FUNCTION "public"."katalog_tablo_kurali"("p_tablo" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."katalog_tablo_kurali"("p_tablo" "text", "p_eski" "jsonb") RETURNS "jsonb"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  -- M1 (ALT-434): satıra bağlı yazıcı kümesi. Yalnız katalog_model'de değişir:
+  --   p_eski NULL (yeni satır)        → panel hem p hem y kolonlarını yazar (kaynak='panel' çağıranda zorunlu kılınır);
+  --   p_eski.kaynak = 'panel'         → panel p'nin kaynak HARİÇ tamamını ve y'yi yazar (elle eklenen ürün düzenlenir);
+  --   diğer (unopim, NULL, ...)       → yalnız y (bugünkü kural).
+  select case
+           when p_tablo = 'katalog_model' and (p_eski is null or (p_eski ->> 'kaynak') = 'panel') then
+             jsonb_set(k.kural, '{y}', to_jsonb(array(
+               select distinct x from jsonb_array_elements_text((k.kural -> 'p') || (k.kural -> 'y')) x
+                where p_eski is null or x <> 'kaynak')))
+           else k.kural
+         end
+    from (select public.katalog_tablo_kurali(p_tablo) as kural) k
+$$;
+
+
+ALTER FUNCTION "public"."katalog_tablo_kurali"("p_tablo" "text", "p_eski" "jsonb") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."katalog_tablolar"() RETURNS "text"[]
@@ -6043,6 +6221,462 @@ COMMENT ON FUNCTION "public"."maliyet_yenile"("p_satirlar" "jsonb") IS 'REC-412 
 
 
 
+CREATE OR REPLACE FUNCTION "public"."misafir_kargo_kurus_ayir"("p_brut_kurus" bigint, "p_kdv_orani" numeric) RETURNS "jsonb"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_aday   bigint;
+  v_net    bigint;
+  v_kdv    bigint;
+  v_sapma  integer;
+  v_tam    boolean := false;
+begin
+  if p_brut_kurus is null or p_brut_kurus < 0 then
+    raise exception 'misafir_kargo_kurus_ayir: brut kurus >= 0 olmali (verilen: %)', p_brut_kurus using errcode = '22023';
+  end if;
+  if p_kdv_orani is null or p_kdv_orani < 0 or p_kdv_orani > 100 then
+    raise exception 'misafir_kargo_kurus_ayir: kdv orani 0..100 olmali (verilen: %)', p_kdv_orani using errcode = '22023';
+  end if;
+  v_aday := round(p_brut_kurus / (1 + p_kdv_orani / 100))::bigint;
+  v_net := v_aday;
+  v_kdv := p_brut_kurus - v_net;
+  -- ±2 kuruş araması: önce 0, sonra -1, +1, -2, +2. Aranan: net + round(net * oran / 100) = brüt (KDV, netten yuvarlanarak da tutsun).
+  foreach v_sapma in array array[0, -1, 1, -2, 2] loop
+    if v_aday + v_sapma between 0 and p_brut_kurus
+       and (v_aday + v_sapma) + round((v_aday + v_sapma) * p_kdv_orani / 100)::bigint = p_brut_kurus then
+      v_net := v_aday + v_sapma;
+      v_kdv := p_brut_kurus - v_net;
+      v_tam := true;
+      exit;
+    end if;
+  end loop;
+  -- Tam eşleşme yoksa (bazı brütler hiçbir netin yuvarlanmış KDV'siyle üretilemez) net = yuvarlanmış aday, KDV = kalan: net + KDV YİNE tam brüttür.
+  return jsonb_build_object('net_kurus', v_net, 'kdv_kurus', v_kdv, 'tam_eslesme', v_tam);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."misafir_kargo_kurus_ayir"("p_brut_kurus" bigint, "p_kdv_orani" numeric) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."misafir_kargo_kurus_ayir"("p_brut_kurus" bigint, "p_kdv_orani" numeric) IS 'Kargo ücreti KDV DAHİLDİR: brüt kuruş -> {net_kurus, kdv_kurus, tam_eslesme}. net = round(brüt/(1+oran/100)), ±2 kuruş aranır ki net + round(net*oran/100) = brüt olsun; bulunamazsa KDV = brüt − net. net + kdv HER ZAMAN brüttür. STS-86.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."misafir_kurus"("p_tutar" numeric) RETURNS bigint
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select round(p_tutar * 100)::bigint;
+$$;
+
+
+ALTER FUNCTION "public"."misafir_kurus"("p_tutar" numeric) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."misafir_kurus"("p_tutar" numeric) IS 'Tek kuruş yuvarlama kuralı: round(tutar * 100) (numeric, yarım yukarı), bigint. net ve brüt AYRI yuvarlanır. STS-86.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."misafir_sepet_temizle"("p_parti" integer DEFAULT 1000, "p_azami_parti" integer DEFAULT 20) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_n      integer;
+  v_silinen integer := 0;
+  v_parti  integer := 0;
+  v_kalan  integer;
+begin
+  if p_parti is null or p_parti not between 1 and 5000 then
+    raise exception 'misafir_sepet_temizle: p_parti 1..5000 olmali (verilen: %)', p_parti using errcode = '22023';
+  end if;
+  if p_azami_parti is null or p_azami_parti not between 1 and 100 then
+    raise exception 'misafir_sepet_temizle: p_azami_parti 1..100 olmali (verilen: %)', p_azami_parti using errcode = '22023';
+  end if;
+  loop
+    exit when v_parti >= p_azami_parti;
+    -- O4: hazir ve iptal kayıtlar süresi 24 saatten önce dolmuşsa silinir (iptal sepet bir siparişe bağlanmaz, birikmesin); kullanildi kayıtlar SİLİNMEZ (siparişin kaynağıdır)
+    delete from public.misafir_sepet
+     where id = any (array(
+       select s.id from public.misafir_sepet s
+        where s.durum in ('hazir', 'iptal') and s.son_kullanma < now() - interval '24 hours'
+          and not exists (select 1 from public.venthub_orders o where o.misafir_sepet_id = s.id)   -- B8: siparişe bağlı sepet silinmez (FK RESTRICT 23503 günlük işi düşürürdü)
+        order by s.son_kullanma
+        limit p_parti
+          for update skip locked
+     ));
+    get diagnostics v_n = row_count;
+    exit when v_n = 0;
+    v_silinen := v_silinen + v_n;
+    v_parti := v_parti + 1;
+  end loop;
+  select count(*) into v_kalan from public.misafir_sepet s where s.durum in ('hazir', 'iptal') and s.son_kullanma < now() - interval '24 hours'
+     and not exists (select 1 from public.venthub_orders o where o.misafir_sepet_id = s.id);
+  return jsonb_build_object('silinen', v_silinen, 'kalan', v_kalan, 'parti_sayisi', v_parti);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."misafir_sepet_temizle"("p_parti" integer, "p_azami_parti" integer) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."misafir_sepet_temizle"("p_parti" integer, "p_azami_parti" integer) IS 'hazir ve iptal durumundaki, süresi 24 saatten önce dolmuş misafir_sepet kayıtlarını parti parti siler (kullanildi silinmez). Döner {silinen, kalan, parti_sayisi}. Yalnız service_role ve pg_cron. STS-86.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."misafir_siparis_anonimlestir"("p_tenant_id" "uuid", "p_siparis_id" "uuid" DEFAULT NULL::"uuid", "p_eposta" "text" DEFAULT NULL::"text", "p_silme_talebi" boolean DEFAULT false, "p_saklama_yil" integer DEFAULT 10, "p_dry_run" boolean DEFAULT true, "p_yapan" "text" DEFAULT NULL::"text", "p_talep_id" "text" DEFAULT NULL::"text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_eposta   text := nullif(lower(btrim(coalesce(p_eposta, ''))), '');
+  v_yapan    text := nullif(btrim(coalesce(p_yapan, '')), '');
+  v_talep    text := nullif(btrim(coalesce(p_talep_id, '')), '');
+  v_kesim    timestamptz;
+  v_eslesen  integer;
+  v_dolan    integer;
+  v_yapilan  bigint := 0;
+begin
+  if p_tenant_id is null then
+    raise exception 'misafir_siparis_anonimlestir: p_tenant_id zorunlu' using errcode = '22023';
+  end if;
+  -- O1: yazma YALNIZ p_dry_run = false iken; NULL belirsizdir ve reddedilir (eski kalıp `is not true` NULL'da YAZARDI)
+  if p_dry_run is null then
+    raise exception 'misafir_siparis_anonimlestir: p_dry_run NULL olamaz (true ya da false verin)' using errcode = '22023';
+  end if;
+  if (p_siparis_id is null) = (v_eposta is null) then
+    raise exception 'misafir_siparis_anonimlestir: p_siparis_id ya da p_eposta (tam biri) verilmeli' using errcode = '22023';
+  end if;
+  if p_saklama_yil is null or p_saklama_yil < 3 or p_saklama_yil > 10 then
+    raise exception 'misafir_siparis_anonimlestir: p_saklama_yil 3..10 olmali (3 yil ispat alt siniri; verilen: %)', p_saklama_yil using errcode = '22023';
+  end if;
+  if p_saklama_yil <> 10 and p_silme_talebi is not true then
+    raise exception 'misafir_siparis_anonimlestir: sure 10 yildan kisaltilamaz (silme talebi yok)' using errcode = '22023';
+  end if;
+  -- D6: süre kısaltan silme talebi İZLENEBİLİR olmalı: kimin (p_yapan) ve hangi talep (p_talep_id) adına; ikisi de zorunlu, denetim satırına yazılır.
+  -- p_yapan yönetici kimliğidir (kişisel veri/e-posta DEĞİL; kullanıcı kimliği ya da kullanıcı adı).
+  if p_saklama_yil < 10 and (v_yapan is null or v_talep is null) then
+    raise exception 'misafir_siparis_anonimlestir: sure kisaltan silme talebinde p_yapan ve p_talep_id zorunlu' using errcode = '22023';
+  end if;
+  v_kesim := now() - make_interval(years => p_saklama_yil);
+
+  select count(*), count(*) filter (where o.created_at < v_kesim)
+    into v_eslesen, v_dolan
+    from public.venthub_orders o
+   where o.tenant_id = p_tenant_id and o.misafir and o.user_id is null and o.anonimlestirildi_at is null
+     and ((p_siparis_id is not null and o.id = p_siparis_id) or (v_eposta is not null and lower(btrim(o.customer_email)) = v_eposta));
+
+  if p_dry_run is false then
+    -- Tek ifade: sipariş UPDATE'i + (O4) eşlik eden kayıtlar aynı kimliklerle kimliksizleşir
+    with a as (
+      update public.venthub_orders o
+         set customer_name          = '[ANONİMLEŞTİRİLDİ]',
+             customer_email         = null,
+             customer_phone         = null,
+             shipping_address       = jsonb_build_object('anonim', true),
+             billing_address        = jsonb_build_object('anonim', true),
+             invoice_info           = jsonb_build_object('anonim', true),
+             invoice_profile        = null,
+             on_bilgi_kopyasi       = null,
+             yasal_onay_kaydi       = null,
+             checkout_form_url      = null,
+             onceki_odeme_tokenlari = '{}',
+             payment_token          = null,
+             payment_debug          = public.payment_debug_izin_listesi(o.payment_debug),
+             legal_consents         = null,
+             anonimlestirildi_at    = now(),
+             updated_at             = now()
+       where o.tenant_id = p_tenant_id and o.misafir and o.user_id is null and o.anonimlestirildi_at is null
+         and o.created_at < v_kesim
+         and ((p_siparis_id is not null and o.id = p_siparis_id) or (v_eposta is not null and lower(btrim(o.customer_email)) = v_eposta))
+      returning o.id
+    ), s as (
+      update public.misafir_sepet m set istemci_ozeti = null from a where m.siparis_id = a.id and m.tenant_id = p_tenant_id returning 1
+    ), e as (
+      update public.order_email_events oe
+         set email_to = 'anonim+' || oe.order_id::text || '@kvkk.local', error = null
+        from a where oe.order_id = a.id returning 1
+    ), h as (
+      update public.shipping_email_events se
+         set email_to = 'anonim+' || se.order_id::text || '@kvkk.local'
+        from a where se.order_id = a.id and se.tenant_id = p_tenant_id returning 1
+    ), rn as (
+      update public.refund_attempts ra
+         set psp_result = public.payment_debug_izin_listesi(jsonb_build_object('raw', ra.psp_result)) -> 'raw',
+             reason = case when ra.reason is null then null else 'anonimlestirildi' end
+        from a where ra.order_id = a.id and ra.tenant_id = p_tenant_id returning 1
+    ), nt as (
+      update public.order_notes n set note = 'anonimlestirildi'
+        from a where n.order_id = a.id and n.tenant_id = p_tenant_id returning 1
+    )
+    select count(*) into v_yapilan from a;
+    if v_yapilan > 0 then
+      insert into public.admin_audit_log (actor, table_name, row_pk, action, after, comment, tenant_id)
+      values (null, 'venthub_orders', coalesce(p_siparis_id::text, 'eposta-eslesmesi'), 'anonymize',
+              jsonb_build_object('anonimlestirilen', v_yapilan, 'saklanan', v_eslesen - v_dolan, 'saklama_yil', p_saklama_yil, 'silme_talebi', p_silme_talebi is true,
+                                 'yapan', v_yapan, 'talep_id', v_talep),
+              'STS-86 misafir sipariş anonimleştirme (kişisel veri günlüğe yazılmaz)', p_tenant_id);
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'dry_run', p_dry_run is not false,
+    'eslesen', v_eslesen,
+    'saklama_suresi_dolan', v_dolan,
+    'saklanan', v_eslesen - v_dolan,
+    'anonimlestirilen', v_yapilan,
+    'saklama_yil', p_saklama_yil
+  );
+end;
+$$;
+
+
+ALTER FUNCTION "public"."misafir_siparis_anonimlestir"("p_tenant_id" "uuid", "p_siparis_id" "uuid", "p_eposta" "text", "p_silme_talebi" boolean, "p_saklama_yil" integer, "p_dry_run" boolean, "p_yapan" "text", "p_talep_id" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."misafir_siparis_anonimlestir"("p_tenant_id" "uuid", "p_siparis_id" "uuid", "p_eposta" "text", "p_silme_talebi" boolean, "p_saklama_yil" integer, "p_dry_run" boolean, "p_yapan" "text", "p_talep_id" "text") IS 'Misafir (user_id NULL) siparişlerin kişisel verisini anonimleştirir; yalnız saklama süresi (varsayılan 10 yıl ticari kayıt, alt sınır 3 yıl ispat) dolmuş kayıtlarda; silme talebinde süre 3..10 arasında düşürülebilir (karar MEVZUAT). Kiracı süzgeçli, varsayılan kuru kip, yalnız service_role. STS-86.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."misafir_siparis_olustur"("p_sepet_id" "uuid", "p_tenant_id" "uuid", "p_belirtec_ozeti" "text", "p_user_id" "uuid", "p_musteri_adi" "text", "p_eposta" "text", "p_telefon" "text", "p_teslimat_adresi" "jsonb", "p_fatura_adresi" "jsonb", "p_fatura_bilgisi" "jsonb", "p_fatura_tipi" "text", "p_yasal_onay_kaydi" "jsonb" DEFAULT NULL::"jsonb", "p_on_bilgi_kopyasi" "text" DEFAULT NULL::"text", "p_conversation_id" "text" DEFAULT NULL::"text", "p_dil" "text" DEFAULT 'tr'::"text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_sepet        public.misafir_sepet%rowtype;
+  v_taze         jsonb;
+  v_adet         integer;
+  v_say          bigint;
+  v_benzersiz    bigint;
+  v_gecerli      boolean;
+  v_ara_net      bigint;
+  v_kdv          bigint;
+  v_brut_toplam  bigint;
+  v_siparis_id   uuid;
+  v_siparis_no   text;
+  v_kargo_brut   bigint;
+  v_dil          text := case when p_dil in ('tr', 'en') then p_dil else 'tr' end;
+  v_eposta       text := nullif(btrim(coalesce(p_eposta, '')), '');
+  v_yasal        jsonb;
+  v_kisit        text;
+  v_sku          text;
+begin
+  -- (0) girdi (çağıran kapısı ACL'dir: yalnız service_role EXECUTE alır)
+  if p_sepet_id is null or p_tenant_id is null then
+    raise exception 'SEPET_BULUNAMADI' using errcode = 'PT404';
+  end if;
+
+  -- (1) sepet satırı kilitlenir; koşullar doğrulanır (durum, süre, kiracı). Kiracı uyuşmazlığı "yok" gibi görünür (varlık sızıntısı yok).
+  -- D5: kilit KİRACI süzgeçli (başka kiracının satırı kilitlenmez/okunmaz). D3: belirteç özeti (HMAC hex) sepetle eşleşmeli; eşleşmeyen ya da NULL
+  -- özet "sepet yok" gibi görünür (varlık sızıntısı yok); sepet bu durumda kilitlendiği için hazir kalır.
+  select * into v_sepet from public.misafir_sepet where id = p_sepet_id and tenant_id = p_tenant_id for update;
+  if not found or v_sepet.belirtec_ozeti is distinct from p_belirtec_ozeti then
+    raise exception 'SEPET_BULUNAMADI' using errcode = 'PT404';
+  end if;
+  if v_sepet.durum = 'kullanildi' then
+    raise exception 'SEPET_KULLANILDI' using errcode = 'PT409';
+  end if;
+  if v_sepet.durum = 'iptal' then
+    raise exception 'SEPET_IPTAL' using errcode = 'PT409';
+  end if;
+  if v_sepet.son_kullanma <= now() then
+    raise exception 'SEPET_SURESI_DOLDU' using errcode = 'PT409';
+  end if;
+  if v_sepet.para_birimi <> 'TRY' then
+    raise exception 'KALEM_BOZUK' using errcode = 'PT422', detail = 'para birimi TRY degil';
+  end if;
+
+  -- müşteri / adres: oturumlu ise user_id, aksi halde misafir (e-posta zorunlu)
+  if p_user_id is null and v_eposta is null then
+    raise exception 'MUSTERI_EPOSTA_YOK' using errcode = 'PT422';
+  end if;
+  if p_teslimat_adresi is null or jsonb_typeof(p_teslimat_adresi) <> 'object' then
+    raise exception 'ADRES_YOK' using errcode = 'PT422';
+  end if;
+
+  -- kalem biçimi
+  begin
+    select count(*), count(distinct x.katalog_model_id),
+           bool_and(x.katalog_model_id is not null and x.sku is not null and x.ad is not null and coalesce(x.adet, 0) >= 1)
+      into v_say, v_benzersiz, v_gecerli
+      from jsonb_to_recordset(v_sepet.kalemler) as x (katalog_model_id uuid, sku text, model_kodu text, ad text, adet integer,
+                                                      birim_brut_kurus bigint, birim_net_kurus bigint, kdv_orani numeric, fiyat_listesi_id uuid);
+  exception when invalid_text_representation or numeric_value_out_of_range or invalid_parameter_value or datatype_mismatch then
+    raise exception 'KALEM_BOZUK' using errcode = 'PT422';
+  end;
+  if v_say not between 1 and 50 or v_benzersiz <> v_say or v_gecerli is not true then
+    raise exception 'KALEM_BOZUK' using errcode = 'PT422';
+  end if;
+
+  -- net ve brüt BİRLİKTE dolu olmalı (aksi FIYAT_YOK); toplamlar sepet satırıyla tutmalı
+  if exists (
+    select 1 from jsonb_to_recordset(v_sepet.kalemler) as x (birim_brut_kurus bigint, birim_net_kurus bigint, kdv_orani numeric)
+     where x.birim_brut_kurus is null or x.birim_net_kurus is null or x.kdv_orani is null
+        or x.birim_net_kurus <= 0 or x.birim_brut_kurus <= 0 or x.birim_brut_kurus < x.birim_net_kurus   -- D2: kuruşa yuvarlanınca 0 olan fiyat satılamaz
+  ) then
+    raise exception 'FIYAT_YOK' using errcode = 'PT422';
+  end if;
+  select sum(x.birim_net_kurus * x.adet), sum((x.birim_brut_kurus - x.birim_net_kurus) * x.adet), sum(x.birim_brut_kurus * x.adet)
+    into v_ara_net, v_kdv, v_brut_toplam
+    from jsonb_to_recordset(v_sepet.kalemler) as x (adet integer, birim_brut_kurus bigint, birim_net_kurus bigint);
+  if v_ara_net <> v_sepet.ara_toplam_net_kurus
+     or v_kdv + v_sepet.kargo_kdv_kurus <> v_sepet.kdv_kurus
+     or v_sepet.genel_toplam_kurus <> v_brut_toplam + v_sepet.kargo_kurus + v_sepet.kargo_kdv_kurus then
+    raise exception 'SEPET_TUTAR_TUTARSIZ' using errcode = 'PT422';
+  end if;
+  v_kargo_brut := v_sepet.kargo_kurus + v_sepet.kargo_kdv_kurus;
+
+  -- (2) fiyat yeniden okunur (sepetin KENDİ kiracısıyla; claim'e bağlı değil). Önce NULL/eksik satır, sonra IS DISTINCT FROM.
+  select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) into v_taze
+    from public.vitrin_fiyat_kiraci(
+           v_sepet.tenant_id,
+           (select array_agg(x.katalog_model_id) from jsonb_to_recordset(v_sepet.kalemler) as x (katalog_model_id uuid))
+         ) t;
+
+  select k.sku into v_sku
+    from jsonb_to_recordset(v_sepet.kalemler) as k (katalog_model_id uuid, sku text)
+    left join jsonb_to_recordset(v_taze) as t (model_id uuid, net numeric, brut numeric, para_birimi text, kdv_orani numeric, liste_id uuid)
+      on t.model_id = k.katalog_model_id
+   where t.model_id is null or t.net is null or t.brut is null or t.para_birimi <> 'TRY'
+   limit 1;
+  if found then
+    raise exception 'URUN_SATILAMAZ' using errcode = 'PT422', detail = 'sku=' || v_sku;
+  end if;
+
+  -- D2: taze fiyat kuruşa yuvarlanınca 0 ise (örn. net 0.004) satılamaz: FIYAT_YOK (FIYAT_DEGISTI'den ÖNCE)
+  select k.sku into v_sku
+    from jsonb_to_recordset(v_sepet.kalemler) as k (katalog_model_id uuid, sku text)
+    join jsonb_to_recordset(v_taze) as t (model_id uuid, net numeric, brut numeric)
+      on t.model_id = k.katalog_model_id
+   where public.misafir_kurus(t.net) <= 0 or public.misafir_kurus(t.brut) <= 0
+   limit 1;
+  if found then
+    raise exception 'FIYAT_YOK' using errcode = 'PT422', detail = 'sku=' || v_sku;
+  end if;
+
+  select k.sku into v_sku
+    from jsonb_to_recordset(v_sepet.kalemler) as k (katalog_model_id uuid, sku text, birim_brut_kurus bigint, birim_net_kurus bigint, kdv_orani numeric)
+    join jsonb_to_recordset(v_taze) as t (model_id uuid, net numeric, brut numeric, para_birimi text, kdv_orani numeric, liste_id uuid)
+      on t.model_id = k.katalog_model_id
+   where public.misafir_kurus(t.net) is distinct from k.birim_net_kurus
+      or public.misafir_kurus(t.brut) is distinct from k.birim_brut_kurus
+      or t.kdv_orani is distinct from k.kdv_orani
+   limit 1;
+  if found then
+    raise exception 'FIYAT_DEGISTI' using errcode = 'PT409', detail = 'sku=' || v_sku;
+  end if;
+
+  -- stok yeniden ölçülür (düşülmez, kilitlenmez; satırı olmayan model = STOK_YETERSIZ)
+  select k.sku into v_sku
+    from jsonb_to_recordset(v_sepet.kalemler) as k (katalog_model_id uuid, sku text, adet integer)
+    left join public.katalog_model_stok s on s.model_id = k.katalog_model_id and s.tenant_id = v_sepet.tenant_id
+   where s.model_id is null or s.stok_adedi < k.adet
+   limit 1;
+  if found then
+    raise exception 'STOK_YETERSIZ' using errcode = 'PT409', detail = 'sku=' || v_sku;
+  end if;
+
+  -- yasal onay kaydı: sunucu saati DB'den, istemci ts'si atılır; boşsa NULL (zorunluluk kapısı Edge'dedir, P2)
+  if p_yasal_onay_kaydi is not null then
+    if jsonb_typeof(p_yasal_onay_kaydi) <> 'object' then
+      raise exception 'KALEM_BOZUK' using errcode = 'PT422', detail = 'yasal_onay_kaydi nesne olmali';
+    end if;
+    -- D1: istemci nesnesi TAŞINMAZ; izinli anahtarlardan (onBilgi, mesafeli) yeni nesne kurulur: anahtar başına yalnız accepted (boolean, değilse false)
+    -- ve metinSurumu (metin, en çok 64 karakter). İç içe ts/ip/özet/bilinmeyen alanlar ve üst düzey ts düşer; sunucu_zamani DB saatidir.
+    v_yasal := jsonb_build_object('sunucu_zamani', now())
+      || coalesce((
+           select jsonb_object_agg(k.anahtar, jsonb_strip_nulls(jsonb_build_object(
+                    'accepted', case when jsonb_typeof(p_yasal_onay_kaydi -> k.anahtar -> 'accepted') = 'boolean' then p_yasal_onay_kaydi -> k.anahtar -> 'accepted' else 'false'::jsonb end,
+                    'metinSurumu', case when jsonb_typeof(p_yasal_onay_kaydi -> k.anahtar -> 'metinSurumu') = 'string'
+                                        then to_jsonb(left(p_yasal_onay_kaydi -> k.anahtar ->> 'metinSurumu', 64)) else null end)))
+             from unnest(array['onBilgi', 'mesafeli']) as k (anahtar)
+            where jsonb_typeof(p_yasal_onay_kaydi -> k.anahtar) = 'object'
+         ), '{}'::jsonb);
+  end if;
+
+  -- (3) sipariş + kalemler
+  begin
+    insert into public.venthub_orders (
+      order_number, user_id, status, total_amount, shipping_method, shipping_address, billing_address, invoice_profile,
+      conversation_id, customer_name, customer_email, customer_phone, subtotal_snapshot, invoice_type, invoice_info,
+      locale, tenant_id, currency, misafir, misafir_sepet_id, kargo_tutari, on_bilgi_kopyasi, yasal_onay_kaydi
+    ) values (
+      public.generate_order_number(), p_user_id, 'pending', v_sepet.genel_toplam_kurus / 100.0, v_sepet.teslim_yontemi,
+      p_teslimat_adresi, coalesce(p_fatura_adresi, p_teslimat_adresi), null,
+      p_conversation_id, nullif(btrim(coalesce(p_musteri_adi, '')), ''), v_eposta, nullif(btrim(coalesce(p_telefon, '')), ''),
+      v_brut_toplam / 100.0, p_fatura_tipi, p_fatura_bilgisi,
+      v_dil, v_sepet.tenant_id, 'TRY', p_user_id is null, v_sepet.id,
+      case when v_kargo_brut > 0 then v_kargo_brut / 100.0 else null end, p_on_bilgi_kopyasi, v_yasal
+    ) returning id, order_number into v_siparis_id, v_siparis_no;
+  exception when unique_violation then
+    get stacked diagnostics v_kisit = constraint_name;
+    if v_kisit = 'venthub_orders_misafir_sepet_id_uq' then
+      raise exception 'SEPET_KULLANILDI' using errcode = 'PT409';
+    end if;
+    raise;
+  end;
+
+  insert into public.venthub_order_items (
+    order_id, tenant_id, product_id, katalog_model_id, product_name, product_sku, product_brand, unit_price, quantity, total_price,
+    product_snapshot, price_at_time, product_image_url, unit_price_snapshot, price_list_id_snapshot, product_name_snapshot,
+    product_sku_snapshot, tax_rate_snapshot, display_currency, display_rate, rate_effective_date
+  )
+  select v_siparis_id, v_sepet.tenant_id, null, k.katalog_model_id, k.ad, m.sku, mk.ad,
+         k.birim_brut_kurus / 100.0, k.adet, (k.birim_brut_kurus * k.adet) / 100.0,
+         jsonb_build_object(
+           'sku', m.sku, 'model_kodu', m.model_kodu,
+           'ad_tr', m.ad_tr, 'ad_en', m.ad_en,
+           'aile', jsonb_build_object('kod', a.kod, 'ad_tr', a.ad_tr, 'ad_en', a.ad_en),
+           'marka', jsonb_build_object('kod', mk.kod, 'ad', mk.ad),
+           'gorsel_yol', g.yol, 'teknik', m.teknik,
+           'liste_id', t.liste_id, 'net_kurus', k.birim_net_kurus, 'brut_kurus', k.birim_brut_kurus,
+           'kdv_orani', t.kdv_orani, 'para_birimi', t.para_birimi
+         ),
+         k.birim_brut_kurus / 100.0, null, k.birim_brut_kurus / 100.0, t.liste_id, k.ad, m.sku, t.kdv_orani, 'TRY', 1, current_date
+    from rows from (jsonb_to_recordset(v_sepet.kalemler) as (katalog_model_id uuid, sku text, model_kodu text, ad text, adet integer,
+                                                             birim_brut_kurus bigint, birim_net_kurus bigint, kdv_orani numeric,
+                                                             fiyat_listesi_id uuid)) with ordinality as k
+    join jsonb_to_recordset(v_taze) as t (model_id uuid, net numeric, brut numeric, para_birimi text, kdv_orani numeric, liste_id uuid)
+      on t.model_id = k.katalog_model_id
+    join public.katalog_model m on m.id = k.katalog_model_id and m.tenant_id = v_sepet.tenant_id
+    join public.katalog_aile a on a.id = m.aile_id and a.tenant_id = m.tenant_id
+    join public.katalog_marka mk on mk.id = a.marka_id and mk.tenant_id = a.tenant_id
+    left join lateral (
+      select gg.yol from public.katalog_model_gorsel gg
+       where gg.model_id = m.id and gg.tenant_id = m.tenant_id and gg.durum = 'yayinda'   -- D8: taslak görsel anlık görüntüye girmez
+       order by gg.sira, gg.id limit 1
+    ) g on true
+   order by k.ordinality;
+  get diagnostics v_adet = row_count;
+  if v_adet <> (select jsonb_array_length(v_sepet.kalemler)) then
+    raise exception 'KALEM_BOZUK' using errcode = 'PT422', detail = 'kalem yazimi eksik';
+  end if;
+
+  -- (4) sepet tüketilir
+  update public.misafir_sepet
+     set durum = 'kullanildi', siparis_id = v_siparis_id, kullanildi_at = now()
+   where id = v_sepet.id;
+
+  return jsonb_build_object(
+    'siparis_id', v_siparis_id,
+    'siparis_no', v_siparis_no,
+    'genel_toplam_kurus', v_sepet.genel_toplam_kurus,
+    'kalem_sayisi', v_adet,
+    'misafir', p_user_id is null
+  );
+end;
+$$;
+
+
+ALTER FUNCTION "public"."misafir_siparis_olustur"("p_sepet_id" "uuid", "p_tenant_id" "uuid", "p_belirtec_ozeti" "text", "p_user_id" "uuid", "p_musteri_adi" "text", "p_eposta" "text", "p_telefon" "text", "p_teslimat_adresi" "jsonb", "p_fatura_adresi" "jsonb", "p_fatura_bilgisi" "jsonb", "p_fatura_tipi" "text", "p_yasal_onay_kaydi" "jsonb", "p_on_bilgi_kopyasi" "text", "p_conversation_id" "text", "p_dil" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."misafir_siparis_olustur"("p_sepet_id" "uuid", "p_tenant_id" "uuid", "p_belirtec_ozeti" "text", "p_user_id" "uuid", "p_musteri_adi" "text", "p_eposta" "text", "p_telefon" "text", "p_teslimat_adresi" "jsonb", "p_fatura_adresi" "jsonb", "p_fatura_bilgisi" "jsonb", "p_fatura_tipi" "text", "p_yasal_onay_kaydi" "jsonb", "p_on_bilgi_kopyasi" "text", "p_conversation_id" "text", "p_dil" "text") IS 'Dondurulmuş sepeti siparişe çevirir (STS-86). Sıra: sepeti FOR UPDATE kilitle ve doğrula -> fiyat/stok yeniden ölç -> sipariş+kalem yaz -> sepeti kullanildi yap. HER ret RAISE (işlem geri alınır, sahipsiz sipariş yok). p_yasal_onay_kaydi/p_on_bilgi_kopyasi boşsa NULL (zorunluluk Edge''de). Yalnız service_role.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."normalize_product_threshold_overrides"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public', 'pg_temp'
@@ -6207,6 +6841,54 @@ $$;
 
 
 ALTER FUNCTION "public"."panel_yonetici_kiracisi"() OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."payment_debug_izin_listesi"("p_debug" "jsonb") RETURNS "jsonb"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select case
+    when p_debug is null or jsonb_typeof(p_debug) <> 'object' then null
+    else
+      -- B3: tekil izinli alanlarda YALNIZ skaler kabul (nesne/dizi değer düşer)
+      coalesce((select jsonb_object_agg(e.key, e.value) from jsonb_each(p_debug) e
+                 where e.key in ('paymentStatus', 'mdStatus', 'errorCode', 'paymentId', 'stock_processed', 'stock_processed_at', 'refunded_total')
+                   and jsonb_typeof(e.value) not in ('object', 'array')),
+               '{}'::jsonb)
+      -- B3: iade defterleri (refunds, partial_refunds) DİZİ olmalı; öğe başına YALNIZ amount, at, payment_transaction_id (skaler); öğedeki ip/buyer/e-posta düşer
+      || coalesce((select jsonb_object_agg(d.key, coalesce((
+                     select jsonb_agg((select coalesce(jsonb_object_agg(k.key, k.value), '{}'::jsonb) from jsonb_each(it.value) k
+                                        where k.key in ('amount', 'at', 'payment_transaction_id') and jsonb_typeof(k.value) not in ('object', 'array'))
+                                      order by it.ord)
+                       from jsonb_array_elements(d.value) with ordinality as it (value, ord)
+                      where jsonb_typeof(it.value) = 'object'), '[]'::jsonb))
+                    from jsonb_each(p_debug) d
+                   where d.key in ('refunds', 'partial_refunds') and jsonb_typeof(d.value) = 'array'), '{}'::jsonb)
+      || case when jsonb_typeof(p_debug -> 'raw') = 'object' then
+           jsonb_build_object('raw',
+             coalesce((select jsonb_object_agg(r.key, r.value) from jsonb_each(p_debug -> 'raw') r
+                        where r.key in ('paymentId', 'price', 'paidPrice', 'currency', 'installment') and jsonb_typeof(r.value) not in ('object', 'array')), '{}'::jsonb)
+             || case when jsonb_typeof(p_debug -> 'raw' -> 'itemTransactions') = 'array' then
+                  jsonb_build_object('itemTransactions',
+                    coalesce((select jsonb_agg(
+                                (select coalesce(jsonb_object_agg(k.key, k.value), '{}'::jsonb) from jsonb_each(it.value) k
+                                  where k.key in ('itemId', 'paymentTransactionId', 'transactionStatus', 'price', 'paidPrice', 'merchantCommissionRate', 'merchantCommissionRateAmount',
+                                                  'iyziCommissionRateAmount', 'iyziCommissionFee', 'blockageRate', 'blockageRateAmountMerchant', 'merchantPayoutAmount')
+                                    and jsonb_typeof(k.value) not in ('object', 'array'))
+                                order by it.ord)
+                                from jsonb_array_elements(p_debug -> 'raw' -> 'itemTransactions') with ordinality as it (value, ord)
+                               where jsonb_typeof(it.value) = 'object'), '[]'::jsonb))
+                else '{}'::jsonb end)
+         else '{}'::jsonb end
+  end;
+$$;
+
+
+ALTER FUNCTION "public"."payment_debug_izin_listesi"("p_debug" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."payment_debug_izin_listesi"("p_debug" "jsonb") IS 'KVKK: payment_debug jsonb''unu İZİN LİSTESİNE indirir (iade için paymentId, itemTransactions muhasebe alanları, iade defteri kalır; kart/kişi/ham yanıt silinir). Saf; yalnız anonimleştirme işlevleri çağırır. STS-86.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."process_goods_receipt"("p_po_id" "uuid", "p_document_no" "text", "p_lines" "jsonb", "p_note" "text" DEFAULT NULL::"text") RETURNS "jsonb"
@@ -6395,6 +7077,7 @@ declare
   v_order_exists boolean := false;
   v_processed_count int := 0;
   v_failed_products text[] := '{}';
+  v_katalog_kalemleri text[] := '{}';
   v_item record;
   v_current_stock int;
 begin
@@ -6421,12 +7104,30 @@ begin
     );
   end if;
 
+  -- Y1 (STS-86): product_id NULL (katalog) kalem bu fonksiyonun stok kaynağı (products) DEĞİLDİR. Eskiden `join products` onu SESSİZCE düşürüyordu
+  -- ve sonuç success=true çıkıyordu (callback "stok düştü" damgası vururdu). Artık kalem failed_products'a yazılır, success=false döner.
+  -- Katalog stokunu gerçekten düşürmek ERP-2 (stok_hareket) işidir. Eski sipariş (hiç NULL kalem yok) sonucu BİREBİR aynıdır.
+  select coalesce(array_agg(oi.product_name || ' (CATALOG_ITEM: stock not deducted)' order by oi.created_at, oi.id), '{}')
+    into v_katalog_kalemleri
+    from public.venthub_order_items oi
+   where oi.order_id = v_order_uuid
+     and oi.product_id is null;
+
   -- Idempotenslik: bu siparis icin zaten `order_sale` hareketi varsa tekrar dusme.
   if exists(
     select 1 from public.inventory_movements
     where (order_id = v_order_uuid or batch_id = v_order_uuid)
       and reason = 'order_sale'
   ) then
+    if cardinality(v_katalog_kalemleri) > 0 then
+      return jsonb_build_object(
+        'success', false,
+        'message', 'Stock already reduced for the product items; catalog items are not deducted',
+        'processed_count', 0,
+        'failed_products', v_katalog_kalemleri,
+        'order_id', p_order_id
+      );
+    end if;
     return jsonb_build_object(
       'success', true,
       'message', 'Stock already reduced for this order',
@@ -6434,6 +7135,8 @@ begin
       'order_id', p_order_id
     );
   end if;
+
+  v_failed_products := v_katalog_kalemleri;
 
   for v_item in
     select oi.product_id, oi.quantity, p.name as product_name, p.stock_qty
@@ -8301,6 +9004,86 @@ COMMENT ON FUNCTION "public"."venthub_orders_monoton_durum"() IS 'ALT-131: venth
 
 
 
+CREATE OR REPLACE FUNCTION "public"."vitrin_fiyat"("p_model_idleri" "uuid"[]) RETURNS TABLE("model_id" "uuid", "net" numeric, "brut" numeric, "para_birimi" "text", "kdv_orani" numeric, "liste_id" "uuid")
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+  -- KİRACI: jwt_tenant_id() oturum claim'i yoksa (service_role çağrısı dahil) GÖMÜLÜ VARSAYILAN kiracıya düşer; bu bilerek böyledir.
+  -- Dönen satır yalnız o kiracının modelidir; sunucu başka kiracıdaysa satır dönmez (çağıran bunu URUN_SATILAMAZ sayar).
+  -- organizations.tier_level -> liste eşlemesi kararlaşmadığı için oturumlu dal da STANDART liste döner (anon ile aynı).
+  return query select * from public.vitrin_fiyat_kiraci(public.jwt_tenant_id(), p_model_idleri);
+end;
+$$;
+
+
+ALTER FUNCTION "public"."vitrin_fiyat"("p_model_idleri" "uuid"[]) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."vitrin_fiyat"("p_model_idleri" "uuid"[]) IS 'Görünür fiyatın TEK yolu (taslak §2). Parametre p_model_idleri (en çok 100). Model başına EN ÇOK BİR satır {model_id, net, brut, para_birimi, kdv_orani, liste_id}; yalnız TRY + standart liste + aktif/geçerli; satış kipi satis_kipi_oku(); teklif modu, yayında olmayan, kip kapalı, fiyatsız model için SATIR DÖNMEZ. Kiracı jwt_tenant_id() (claim yoksa gömülü varsayılan). anon/authenticated/service_role EXECUTE: KASITLI (vitrin okuması). STS-86 Y2.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."vitrin_fiyat_kiraci"("p_tenant_id" "uuid", "p_model_idleri" "uuid"[]) RETURNS TABLE("model_id" "uuid", "net" numeric, "brut" numeric, "para_birimi" "text", "kdv_orani" numeric, "liste_id" "uuid")
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+#variable_conflict use_column
+begin
+  if p_tenant_id is null then
+    raise exception 'vitrin_fiyat_kiraci: kiraci zorunlu' using errcode = '22023';
+  end if;
+  if p_model_idleri is null or cardinality(p_model_idleri) = 0 then
+    return;
+  end if;
+  if cardinality(p_model_idleri) > 100 then
+    raise exception 'vitrin_fiyat: en cok 100 model kimligi istenebilir (istenen: %)', cardinality(p_model_idleri) using errcode = '22023';
+  end if;
+  -- Satış kipi kapalıysa hiçbir model için fiyat dönmez.
+  if coalesce((public.satis_kipi_oku() ->> 'acik')::boolean, false) is not true then
+    return;
+  end if;
+  return query
+    select s.mid, s.net, s.brut, s.para, s.kdv, s.lid
+      from (
+        select distinct on (m.id) m.id as mid, f.net, f.brut, f.para_birimi as para, f.kdv_orani as kdv, l.id as lid
+          from unnest(p_model_idleri) as u (id)
+          join public.katalog_model m on m.id = u.id and m.tenant_id = p_tenant_id
+          -- O2: seri zinciri RLS modeliyle (katalog_aile_okuma_yayinda, katalog_model_okuma_yayinda) AYNI okunur: aile, kategori, marka ve (varsa) üst aile yayında
+          join public.katalog_aile a on a.id = m.aile_id and a.tenant_id = m.tenant_id and a.durum = 'yayinda'
+          join public.katalog_kategori kt on kt.id = a.kategori_id and kt.tenant_id = a.tenant_id and kt.durum = 'yayinda'
+          join public.katalog_marka mk on mk.id = a.marka_id and mk.tenant_id = a.tenant_id and mk.durum = 'yayinda'
+          join public.katalog_model_fiyat f on f.model_id = m.id and f.tenant_id = m.tenant_id
+          join public.katalog_fiyat_listesi l on l.id = f.liste_id and l.tenant_id = m.tenant_id
+         where m.durum = 'yayinda'
+           and (a.ust_aile_id is null or exists (
+                 select 1 from public.katalog_ust_aile ua
+                  where ua.tenant_id = a.tenant_id and ua.marka_id = a.marka_id and ua.id = a.ust_aile_id and ua.durum = 'yayinda'))
+           and m.teklif_modu = false
+           and f.durum = 'yayinda'
+           and f.para_birimi = 'TRY'
+           and f.net > 0
+           and f.gecerli_bas <= now()
+           and (f.gecerli_bit is null or f.gecerli_bit > now())
+           and l.kod = 'standart'
+           and l.aktif
+           and l.durum = 'yayinda'
+           and l.para_birimi = 'TRY'
+           and (l.gecerli_bas is null or l.gecerli_bas <= now())
+           and (l.gecerli_bit is null or l.gecerli_bit > now())
+         order by m.id, f.gecerli_bas desc, f.id
+      ) s;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."vitrin_fiyat_kiraci"("p_tenant_id" "uuid", "p_model_idleri" "uuid"[]) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."vitrin_fiyat_kiraci"("p_tenant_id" "uuid", "p_model_idleri" "uuid"[]) IS 'vitrin_fiyat çekirdeği: kiracı AÇIK parametredir (claim okumaz). Yalnız iç çağrı (misafir_siparis_olustur ve vitrin_fiyat); hiçbir istemci rolüne EXECUTE yok. STS-86 Y2.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."webhook_olay_tuket"("p_zaman" "text", "p_govde" "text", "p_imza" "text") RETURNS "text"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'pg_catalog', 'public', 'vault'
@@ -9376,7 +10159,7 @@ ALTER VIEW "public"."inventory_summary" OWNER TO "postgres";
 CREATE TABLE IF NOT EXISTS "public"."venthub_order_items" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "order_id" "uuid" NOT NULL,
-    "product_id" "uuid" NOT NULL,
+    "product_id" "uuid",
     "product_name" "text" NOT NULL,
     "product_sku" "text",
     "product_brand" "text",
@@ -9396,6 +10179,8 @@ CREATE TABLE IF NOT EXISTS "public"."venthub_order_items" (
     "display_currency" character(3) DEFAULT 'TRY'::"bpchar" NOT NULL,
     "display_rate" numeric DEFAULT 1 NOT NULL,
     "rate_effective_date" "date" DEFAULT CURRENT_DATE NOT NULL,
+    "katalog_model_id" "uuid",
+    CONSTRAINT "venthub_order_items_kaynak_ck" CHECK ((("product_id" IS NOT NULL) <> ("katalog_model_id" IS NOT NULL))),
     CONSTRAINT "venthub_order_items_snapshot_sane" CHECK ((("unit_price_snapshot" >= (0)::numeric) AND ("tax_rate_snapshot" >= (0)::numeric) AND ("tax_rate_snapshot" <= (100)::numeric) AND ("display_rate" > (0)::numeric) AND ("char_length"("display_currency") = 3)))
 );
 
@@ -9408,6 +10193,10 @@ COMMENT ON TABLE "public"."venthub_order_items" IS 'Order items schema fixed on 
 
 
 COMMENT ON COLUMN "public"."venthub_order_items"."total_price" IS 'unit_price * quantity - calculated field';
+
+
+
+COMMENT ON COLUMN "public"."venthub_order_items"."katalog_model_id" IS 'Katalog modeli (kiracılı bileşik FK (tenant_id, katalog_model_id) -> katalog_model(tenant_id, id), RESTRICT). product_id ile ARASINDA TAM BİRİ dolu (venthub_order_items_kaynak_ck). STS-86.';
 
 
 
@@ -10115,6 +10904,70 @@ ALTER TABLE "public"."kullanici_tercih" OWNER TO "postgres";
 
 
 COMMENT ON TABLE "public"."kullanici_tercih" IS 'Kullanıcı tercihi: anahtar/değer kabı (alanlar prototipte yok, uydurulmaz). Yalnız satır sahibi (panel kullanıcısı) okur ve yazar. KVKK: kullanıcı silinince satırlar düşer; anonymize_user_personal_data ERP-1b''de kapsar. ALT-276 ERP-1a.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."misafir_sepet" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "tenant_id" "uuid" NOT NULL,
+    "belirtec_ozeti" "text" NOT NULL,
+    "sir_surumu" integer NOT NULL,
+    "istek_anahtari" "uuid" NOT NULL,
+    "govde_ozeti" "text" NOT NULL,
+    "durum" "text" DEFAULT 'hazir'::"text" NOT NULL,
+    "son_kullanma" timestamp with time zone NOT NULL,
+    "kalemler" "jsonb" NOT NULL,
+    "ara_toplam_net_kurus" bigint NOT NULL,
+    "kdv_kurus" bigint NOT NULL,
+    "kargo_kurus" bigint DEFAULT 0 NOT NULL,
+    "kargo_kdv_kurus" bigint DEFAULT 0 NOT NULL,
+    "genel_toplam_kurus" bigint NOT NULL,
+    "para_birimi" "text" DEFAULT 'TRY'::"text" NOT NULL,
+    "teslim_yontemi" "text" NOT NULL,
+    "istemci_ozeti" "text",
+    "siparis_id" "uuid",
+    "kullanildi_at" timestamp with time zone,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "misafir_sepet_belirtec_ozeti_ck" CHECK (("belirtec_ozeti" ~ '^[0-9a-f]{64}$'::"text")),
+    CONSTRAINT "misafir_sepet_durum_ck" CHECK (("durum" = ANY (ARRAY['hazir'::"text", 'kullanildi'::"text", 'iptal'::"text"]))),
+    CONSTRAINT "misafir_sepet_govde_ozeti_ck" CHECK (("govde_ozeti" ~ '^[0-9a-f]{64}$'::"text")),
+    CONSTRAINT "misafir_sepet_istemci_ozeti_ck" CHECK ((("istemci_ozeti" IS NULL) OR ("istemci_ozeti" ~ '^[0-9a-f]{64}$'::"text"))),
+    CONSTRAINT "misafir_sepet_kalemler_ck" CHECK ((("jsonb_typeof"("kalemler") = 'array'::"text") AND (("jsonb_array_length"("kalemler") >= 1) AND ("jsonb_array_length"("kalemler") <= 50)))),
+    CONSTRAINT "misafir_sepet_kullanildi_ck" CHECK ((("durum" <> 'kullanildi'::"text") OR (("kullanildi_at" IS NOT NULL) AND ("siparis_id" IS NOT NULL)))),
+    CONSTRAINT "misafir_sepet_para_birimi_ck" CHECK (("para_birimi" ~ '^[A-Z]{3}$'::"text")),
+    CONSTRAINT "misafir_sepet_sir_surumu_ck" CHECK (("sir_surumu" >= 1)),
+    CONSTRAINT "misafir_sepet_son_kullanma_ck" CHECK (("son_kullanma" <= ("created_at" + '01:00:00'::interval))),
+    CONSTRAINT "misafir_sepet_teslim_yontemi_ck" CHECK (("teslim_yontemi" ~ '^[a-z_]{1,32}$'::"text")),
+    CONSTRAINT "misafir_sepet_toplam_ck" CHECK (("genel_toplam_kurus" = (("ara_toplam_net_kurus" + "kdv_kurus") + "kargo_kurus"))),
+    CONSTRAINT "misafir_sepet_tutarlar_ck" CHECK ((("ara_toplam_net_kurus" >= 0) AND ("kdv_kurus" >= 0) AND ("kargo_kurus" >= 0) AND ("kargo_kdv_kurus" >= 0) AND ("genel_toplam_kurus" >= 0)))
+);
+
+
+ALTER TABLE "public"."misafir_sepet" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."misafir_sepet" IS 'Sunucuda dondurulmuş misafir/oturumlu sepet (STS-86). Tutarlar kuruş. Belirteç ham SAKLANMAZ: yalnız HMAC-SHA256 özeti. RLS açık, politika yok, anon/authenticated hak yok; yalnız service_role. hazir ve iptal kayıtlar süresi 24 saat önce dolmuşsa misafir_sepet_temizle ile silinir; kullanildi kayıtlar silinmez (istemci_ozeti sipariş anonimleştirilince NULL olur).';
+
+
+
+COMMENT ON COLUMN "public"."misafir_sepet"."kalemler" IS 'Dondurulmuş kalemler (jsonb dizi, 1-50): katalog_model_id, sku, model_kodu, ad, adet, birim_brut_kurus, birim_net_kurus, kdv_orani, fiyat_listesi_id. net ve brüt BİRLİKTE dolu olmalı; net brütten türetilmez.';
+
+
+
+COMMENT ON COLUMN "public"."misafir_sepet"."kargo_kurus" IS 'Kargo NET tutarı (kuruş). Toplamda net olarak girer; KDV kargo_kdv_kurus''ta.';
+
+
+
+COMMENT ON COLUMN "public"."misafir_sepet"."kargo_kdv_kurus" IS 'Kargo KDV tutarı (kuruş), varsayılan 0. kdv_kurus bunu İÇERİR. kargo_kdv_orani anahtarı yoktur (plan §5).';
+
+
+
+COMMENT ON COLUMN "public"."misafir_sepet"."istemci_ozeti" IS 'İstemci IP''sinin HMAC özeti (hex64); ham IP saklanmaz.';
+
+
+
+COMMENT ON COLUMN "public"."misafir_sepet"."siparis_id" IS 'Tüketen siparişin kimliği; FK YOKTUR (sipariş silinse de kayıt tüketilmiş kalır; ters yönde venthub_orders.misafir_sepet_id FK vardır).';
 
 
 
@@ -12465,6 +13318,26 @@ ALTER TABLE ONLY "public"."kullanici_tercih"
 
 
 
+ALTER TABLE ONLY "public"."misafir_sepet"
+    ADD CONSTRAINT "misafir_sepet_belirtec_ozeti_uq" UNIQUE ("tenant_id", "belirtec_ozeti");
+
+
+
+ALTER TABLE ONLY "public"."misafir_sepet"
+    ADD CONSTRAINT "misafir_sepet_istek_anahtari_uq" UNIQUE ("tenant_id", "istek_anahtari");
+
+
+
+ALTER TABLE ONLY "public"."misafir_sepet"
+    ADD CONSTRAINT "misafir_sepet_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."misafir_sepet"
+    ADD CONSTRAINT "misafir_sepet_tenant_id_id_uq" UNIQUE ("tenant_id", "id");
+
+
+
 ALTER TABLE ONLY "public"."order_attachments"
     ADD CONSTRAINT "order_attachments_pkey" PRIMARY KEY ("id");
 
@@ -13619,6 +14492,10 @@ CREATE INDEX "kullanici_tercih_kullanici_idx" ON "public"."kullanici_tercih" USI
 
 
 
+CREATE INDEX "misafir_sepet_temizlenebilir_son_kullanma_idx" ON "public"."misafir_sepet" USING "btree" ("son_kullanma") WHERE ("durum" = ANY (ARRAY['hazir'::"text", 'iptal'::"text"]));
+
+
+
 CREATE UNIQUE INDEX "order_invoices_invoice_no_uniq" ON "public"."order_invoices" USING "btree" ("lower"("btrim"("invoice_no")));
 
 
@@ -13872,6 +14749,14 @@ CREATE INDEX "uygulama_mahal_parca_bolum_idx" ON "public"."uygulama_mahal_parca"
 
 
 CREATE INDEX "uygulama_mahal_parca_mahal_idx" ON "public"."uygulama_mahal_parca" USING "btree" ("tenant_id", "mahal_id", "sira");
+
+
+
+CREATE INDEX "venthub_order_items_katalog_model_idx" ON "public"."venthub_order_items" USING "btree" ("tenant_id", "katalog_model_id") WHERE ("katalog_model_id" IS NOT NULL);
+
+
+
+CREATE UNIQUE INDEX "venthub_orders_misafir_sepet_id_uq" ON "public"."venthub_orders" USING "btree" ("misafir_sepet_id");
 
 
 
@@ -14560,6 +15445,10 @@ CREATE OR REPLACE TRIGGER "kullanici_rol_updated_at_tg" BEFORE UPDATE ON "public
 
 
 CREATE OR REPLACE TRIGGER "kullanici_tercih_updated_at_tg" BEFORE UPDATE ON "public"."kullanici_tercih" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "misafir_sepet_set_updated_at" BEFORE UPDATE ON "public"."misafir_sepet" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
 
 
 
@@ -15431,6 +16320,11 @@ ALTER TABLE ONLY "public"."kullanici_tercih"
 
 
 
+ALTER TABLE ONLY "public"."misafir_sepet"
+    ADD CONSTRAINT "misafir_sepet_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id");
+
+
+
 ALTER TABLE ONLY "public"."order_attachments"
     ADD CONSTRAINT "order_attachments_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id");
 
@@ -15897,6 +16791,11 @@ ALTER TABLE ONLY "public"."uygulama_mahal"
 
 
 ALTER TABLE ONLY "public"."venthub_order_items"
+    ADD CONSTRAINT "venthub_order_items_katalog_model_fk" FOREIGN KEY ("tenant_id", "katalog_model_id") REFERENCES "public"."katalog_model"("tenant_id", "id") ON DELETE RESTRICT;
+
+
+
+ALTER TABLE ONLY "public"."venthub_order_items"
     ADD CONSTRAINT "venthub_order_items_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "public"."venthub_orders"("id") ON DELETE CASCADE;
 
 
@@ -15908,6 +16807,11 @@ ALTER TABLE ONLY "public"."venthub_order_items"
 
 ALTER TABLE ONLY "public"."venthub_order_items"
     ADD CONSTRAINT "venthub_order_items_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."venthub_orders"
+    ADD CONSTRAINT "venthub_orders_misafir_sepet_fk" FOREIGN KEY ("tenant_id", "misafir_sepet_id") REFERENCES "public"."misafir_sepet"("tenant_id", "id") ON DELETE RESTRICT;
 
 
 
@@ -16692,6 +17596,9 @@ CREATE POLICY "merged_payment_transactions_service_role_select" ON "public"."pay
 
 CREATE POLICY "merged_shopping_carts_service_role_select" ON "public"."shopping_carts" FOR SELECT TO "service_role" USING ((true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true OR true));
 
+
+
+ALTER TABLE "public"."misafir_sepet" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."order_attachments" ENABLE ROW LEVEL SECURITY;
@@ -19252,6 +20159,10 @@ REVOKE ALL ON FUNCTION "public"."katalog_tablo_kurali"("p_tablo" "text") FROM PU
 
 
 
+REVOKE ALL ON FUNCTION "public"."katalog_tablo_kurali"("p_tablo" "text", "p_eski" "jsonb") FROM PUBLIC;
+
+
+
 REVOKE ALL ON FUNCTION "public"."katalog_tablolar"() FROM PUBLIC;
 
 
@@ -19288,6 +20199,31 @@ GRANT ALL ON FUNCTION "public"."maliyet_yenile"("p_satirlar" "jsonb") TO "servic
 
 
 
+REVOKE ALL ON FUNCTION "public"."misafir_kargo_kurus_ayir"("p_brut_kurus" bigint, "p_kdv_orani" numeric) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."misafir_kargo_kurus_ayir"("p_brut_kurus" bigint, "p_kdv_orani" numeric) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."misafir_kurus"("p_tutar" numeric) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."misafir_kurus"("p_tutar" numeric) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."misafir_sepet_temizle"("p_parti" integer, "p_azami_parti" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."misafir_sepet_temizle"("p_parti" integer, "p_azami_parti" integer) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."misafir_siparis_anonimlestir"("p_tenant_id" "uuid", "p_siparis_id" "uuid", "p_eposta" "text", "p_silme_talebi" boolean, "p_saklama_yil" integer, "p_dry_run" boolean, "p_yapan" "text", "p_talep_id" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."misafir_siparis_anonimlestir"("p_tenant_id" "uuid", "p_siparis_id" "uuid", "p_eposta" "text", "p_silme_talebi" boolean, "p_saklama_yil" integer, "p_dry_run" boolean, "p_yapan" "text", "p_talep_id" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."misafir_siparis_olustur"("p_sepet_id" "uuid", "p_tenant_id" "uuid", "p_belirtec_ozeti" "text", "p_user_id" "uuid", "p_musteri_adi" "text", "p_eposta" "text", "p_telefon" "text", "p_teslimat_adresi" "jsonb", "p_fatura_adresi" "jsonb", "p_fatura_bilgisi" "jsonb", "p_fatura_tipi" "text", "p_yasal_onay_kaydi" "jsonb", "p_on_bilgi_kopyasi" "text", "p_conversation_id" "text", "p_dil" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."misafir_siparis_olustur"("p_sepet_id" "uuid", "p_tenant_id" "uuid", "p_belirtec_ozeti" "text", "p_user_id" "uuid", "p_musteri_adi" "text", "p_eposta" "text", "p_telefon" "text", "p_teslimat_adresi" "jsonb", "p_fatura_adresi" "jsonb", "p_fatura_bilgisi" "jsonb", "p_fatura_tipi" "text", "p_yasal_onay_kaydi" "jsonb", "p_on_bilgi_kopyasi" "text", "p_conversation_id" "text", "p_dil" "text") TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."normalize_product_threshold_overrides"() TO "anon";
 GRANT ALL ON FUNCTION "public"."normalize_product_threshold_overrides"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."normalize_product_threshold_overrides"() TO "service_role";
@@ -19312,6 +20248,10 @@ GRANT ALL ON FUNCTION "public"."notify_quote_request_created"() TO "service_role
 REVOKE ALL ON FUNCTION "public"."panel_yonetici_kiracisi"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."panel_yonetici_kiracisi"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."panel_yonetici_kiracisi"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."payment_debug_izin_listesi"("p_debug" "jsonb") FROM PUBLIC;
 
 
 
@@ -19569,6 +20509,17 @@ GRANT ALL ON FUNCTION "public"."user_invoice_profiles_ensure_single_default"() T
 
 REVOKE ALL ON FUNCTION "public"."venthub_orders_monoton_durum"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."venthub_orders_monoton_durum"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."vitrin_fiyat"("p_model_idleri" "uuid"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."vitrin_fiyat"("p_model_idleri" "uuid"[]) TO "service_role";
+GRANT ALL ON FUNCTION "public"."vitrin_fiyat"("p_model_idleri" "uuid"[]) TO "anon";
+GRANT ALL ON FUNCTION "public"."vitrin_fiyat"("p_model_idleri" "uuid"[]) TO "authenticated";
+
+
+
+REVOKE ALL ON FUNCTION "public"."vitrin_fiyat_kiraci"("p_tenant_id" "uuid", "p_model_idleri" "uuid"[]) FROM PUBLIC;
 
 
 
@@ -21397,6 +22348,10 @@ GRANT INSERT("anahtar") ON TABLE "public"."kullanici_tercih" TO "authenticated";
 
 
 GRANT INSERT("deger"),UPDATE("deger") ON TABLE "public"."kullanici_tercih" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."misafir_sepet" TO "service_role";
 
 
 
