@@ -6,7 +6,7 @@ import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { CheckboxField, FieldLabel, FileField, TextField } from '@/components/ds/form'
 import { VerdictBox } from '@/components/ds/surface'
 import type { Dil } from '@/lib/dil'
-import { bugunIso, tarihYaz } from '@/lib/teklif/onay/bicim'
+import { bugunIso, paraYaz, tarihYaz, type TeklifParaBirimi } from '@/lib/teklif/onay/bicim'
 import type { EylemSonucu, TeklifOnayEylemleri } from '@/lib/teklif/onay/eylemler'
 import { teklifOnayMetni, type TeklifOnayMetni } from './metin'
 
@@ -29,9 +29,13 @@ export interface KararKutusuProps {
   genelAd: string
   /** Biçimlenmiş genel toplam. */
   genel: string
-  /** Müşterinin gördüğü belge sürüm damgası ve genel toplam: kabul, istek ve ret çağrısıyla sunucuya gider (eylemler.ts). */
+  /** Müşterinin gördüğü belge sürüm damgası ve KDV HARİÇ toplam: kabul, istek ve ret çağrısıyla sunucuya gider (eylemler.ts). */
   surum: string
   gorulenToplam: number
+  /** Biçimlenmiş KDV hariç toplam; kabul formunda "KDV hariç toplam" olarak gösterilir (kanıtta yazılan tutar budur). */
+  haricToplam: string
+  /** Belge para birimi (sunucudan gelen güncel toplam uyarısı bu birimle yazılır). */
+  paraBirimi: TeklifParaBirimi
   /** Geçerlilik metni; boş ise satır çizilmez (kabul edilmiş ya da tarih yok). */
   gecerlilik: string
   /** Süre uyarısı: bant çıkar. */
@@ -111,6 +115,10 @@ export function KararKutusu(p: KararKutusuProps) {
   const [retHata, setRetHata] = useState<RetHatasi>(null)
   const [bildirim, setBildirim] = useState<Bildirim>(null)
   const [kabulYerel, setKabulYerel] = useState<string | null>(null)
+  /** Kabul kaydı alındı ama satıcı teyidi bekleniyor (yüksek tutar / eşik tanımsız): "kabul ettiniz" DENMEZ. */
+  const [beklemede, setBeklemede] = useState(false)
+  /** Sunucu 409 verdi: belge siz bakarken değişti; güncel KDV hariç toplam. */
+  const [guncelToplam, setGuncelToplam] = useState<number | null>(null)
   const [reddedildi, setReddedildi] = useState(false)
   const [yukluAd, setYukluAd] = useState<string | null>(null)
   const [bekliyor, setBekliyor] = useState(false)
@@ -118,7 +126,7 @@ export function KararKutusu(p: KararKutusuProps) {
   const kabulOzeti = p.kabulOzeti ?? kabulYerel
   const kabulOldu = kabulOzeti !== null
   const kapali = reddedildi && !kabulOldu ? { baslik: M('mo.kapali'), alt: M('mo.kapali-alt', { d: M('bl.d-kayip') }) } : kabulOldu ? null : p.kapali
-  const islemVar = p.islem && !kabulOldu && !reddedildi
+  const islemVar = p.islem && !kabulOldu && !reddedildi && !beklemede
   const imzaliAd = yukluAd ?? p.imzaliDosyaAdi
 
   const bildirimKutusu = (yer: 'kabul' | 'istek' | 'dosya') => {
@@ -131,11 +139,17 @@ export function KararKutusu(p: KararKutusuProps) {
     )
   }
 
-  /** Eylem sonucu `ag` ya da `hata` ise ilgili yerde bildirim gösterir; başarıysa true. */
-  const basariliMi = (sonuc: { tur: string }, yer: 'kabul' | 'istek' | 'dosya'): boolean => {
+  /** Eylem sonucu `ag` ya da `hata` ise ilgili yerde bildirim gösterir; başarıysa true. `surum_uyusmadi` ayrı bantta gösterilir. */
+  const basariliMi = (sonuc: { tur: string; guncelToplam?: number }, yer: 'kabul' | 'istek' | 'dosya'): boolean => {
     if (sonuc.tur === 'tamam') {
       setBildirim(null)
+      setGuncelToplam(null)
       return true
+    }
+    if (sonuc.tur === 'surum_uyusmadi' && typeof sonuc.guncelToplam === 'number') {
+      setBildirim(null)
+      setGuncelToplam(sonuc.guncelToplam)
+      return false
     }
     setBildirim({ yer, tur: sonuc.tur === 'ag' ? 'ag' : 'genel' })
     return false
@@ -191,6 +205,12 @@ export function KararKutusu(p: KararKutusuProps) {
     setBekliyor(false)
     if (sonuc.tur === 'kod_yanlis') return setKodHata('yanlis')
     if (sonuc.tur === 'kod_sure') return setKodHata('sure')
+    if (sonuc.tur === 'beklemede') {
+      // Kayıt alındı ama teklif kabul edilmiş SAYILMAZ: "kabul ettiniz" yazılmaz, form kapanır, bilgi kutusu çıkar.
+      setBeklemede(true)
+      setGuncelToplam(null)
+      return kabulKapat()
+    }
     if (!basariliMi(sonuc, 'kabul')) return
     const kimOldu = [ad.trim(), unvan.trim()].filter((x) => x !== '').join(' · ')
     setKabulYerel([M('mo.kabul-alt', { ad: kimOldu, tarih: tarihYaz(bugunIso(new Date())) }), M(p.tuketiciOnayi ? 'mo.kopya-tuketici' : 'mo.kopya')].join(' '))
@@ -270,8 +290,23 @@ export function KararKutusu(p: KararKutusuProps) {
           </div>
         ) : null}
 
+        {guncelToplam !== null ? (
+          <VerdictBox hal="sinirda" etiket={null} dil={dil === 'en' ? 'EN' : 'TR'} data-surum-uyarisi="">
+            {M('teklifOnay.surum-degisti', { tutar: paraYaz(guncelToplam, p.paraBirimi) })}
+          </VerdictBox>
+        ) : null}
+
+        {beklemede ? (
+          <VerdictBox hal="bilgi" etiket={null} dil={dil === 'en' ? 'EN' : 'TR'} data-kabul-beklemede="">
+            {M('teklifOnay.kabul-beklemede')}
+          </VerdictBox>
+        ) : null}
+
         {islemVar && kabulAcik ? (
           <div style={BLOK_STILI} data-kabul-formu="">
+            <p className="to-not" data-kdv-haric-toplam="">
+              {M('teklifOnay.kdv-haric-toplam', { tutar: p.haricToplam })}
+            </p>
             <TextField
               etiket={M('mo.ad')}
               zorunlu
