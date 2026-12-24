@@ -379,6 +379,7 @@ describe('SeriGovdesi', () => {
         ...VERI,
         modeller: [{ ...ilk, egri: [{ ad: '1. hız', pq: EGRI }] }, ikinci],
         egri: { sku: 'VRT-17160', ad: 'Lineo 100 Quiet', cap: 100, kademeler: [{ ad: '1. hız', pq: EGRI }] },
+        ustIcerikVar: true,
       }
     }
 
@@ -534,6 +535,7 @@ describe('SeriGovdesi', () => {
         ...VERI,
         modeller: [{ ...ilk, egri: [{ ad: '1. hız', pq: EGRI }] }, ikinci],
         egri: { sku: 'VRT-17160', ad: 'Lineo 100 Quiet', cap: 100, kademeler: [{ ad: '1. hız', pq: EGRI }] },
+        ustIcerikVar: true,
       }
     }
     /** Şerit çipi: bölüm gövdesinin dışında, tam bölüm adını taşıyan öğe (kapak düğmesi "↓" ekli olduğundan eşleşmez). */
@@ -562,6 +564,12 @@ describe('SeriGovdesi', () => {
         expect(perfCipiVar(), yayin).toBe(true)
         cleanup()
       }
+    })
+
+    it('AL-24: eğri var ama üst ailenin içerik kaydı yok (örn. CA ES): "Fan performansı ↓" düğmesi çizilmez (prototip perfVar = içerik dosyası olan aile)', () => {
+      ciz(false, { ...egriliVeri(), ustIcerikVar: undefined })
+      expect(perfDugmesiVar()).toBe(false)
+      expect(screen.queryByRole('button', { name: 'Modeller ↓' })).not.toBeNull()
     })
 
     it('eğri yokken kapakta ya da şeritte k-performans bölümüne giden bağlantı kalmaz (önizlemede de); tek kalan hedef bölümün kendisidir', () => {
