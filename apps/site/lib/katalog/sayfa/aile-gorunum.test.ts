@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { aileFarkSatirlari, aileModelleri, aileSesKartlari, aileVarsayilanEgri, seriKartiKisaMetni, seriMakaleSayilari, sesOrani } from './aile-gorunum'
 import type { EgriKademesi } from './model-sayfasi'
-import type { SeriModeli, SeriSayfasi } from './seri-sayfasi'
+import { SERI_SUZGEC, type SeriModeli, type SeriSayfasi } from './seri-sayfasi'
 import { seriSuzgecEtiketleri } from './seri-sayfasi-metin'
 
 /** Beklenen değerler düz yazıdır (bağımsız kaynak: şartname AL-26, AL-29, AL-38; canlı Lineo ölçümü). */
@@ -23,6 +23,14 @@ const ETIKET = { seri: 'Ürün', cap: 'Çap', koruma: 'Koruma sınıfı', motor:
 const v = (d: string) => ({ v: d })
 
 describe('aileModelleri', () => {
+  it('URN-370: filtre çipi sırası prototipteki gibi Ürün · Motor · Çap · Koruma sınıfı (Aile.dc.html, 1366 ölçümü)', () => {
+    const m = (sku: string, cap: number, koruma: string, motor: string) => model(sku, cap, 1, { suz: { cap, [SERI_SUZGEC.koruma]: koruma }, motor })
+    const a = seri([m('A1', 100, 'IPX4', 'AC'), m('A2', 150, 'IP44', 'EC')])
+    const b = seri([m('B1', 100, 'IPX4', 'AC'), m('B2', 150, 'IP44', 'EC')])
+    const r = aileModelleri([a, b], ETIKET, ['A', 'B'])
+    expect(r.suzgecler.map((g) => g.baslik)).toEqual(['Ürün', 'Motor', 'Çap', 'Koruma sınıfı'])
+  })
+
   it('karışık kategorili aile: tek sütun kümesi, her değer kendi başlığının altında (E1)', () => {
     // A serisi: debi + ses; B serisi: debi + basınç. Ortak sütun yalnız debi; "ses" sütunundaki 30 basınç başlığı altına düşmemeli.
     const a = seri([model('A', 100, 200, { degerler: [v('200'), v('30')] })], { sutunlar: ['debi', 'ses'] })
@@ -45,7 +53,7 @@ describe('aileModelleri', () => {
     const a = seri([model('A', 100, 200, { suz: { cap: 100, koruma: 'IPX7' }, motor: 'AC' })])
     const b = seri([model('B', 150, 300, { suz: { cap: 150, koruma: 'IP45' }, motor: 'EC' })])
     const r = aileModelleri([a, b], ETIKET, ['A', 'B'])
-    expect(r.suzgecler.map((g) => [g.id, g.baslik])).toEqual([['seri', 'Ürün'], ['cap', 'Çap'], ['koruma', 'Koruma sınıfı'], ['motor', 'Motor']])
+    expect(r.suzgecler.map((g) => [g.id, g.baslik])).toEqual([['seri', 'Ürün'], ['motor', 'Motor'], ['cap', 'Çap'], ['koruma', 'Koruma sınıfı']])
     expect(r.suzgecler.find((g) => g.id === 'koruma')?.secenekler.map((o) => o.deger).sort()).toEqual(['IP45', 'IPX7'])
     expect(r.suzgecler.find((g) => g.id === 'cap')?.secenekler.map((o) => o.ad)).toEqual(['\u00D8100 mm', '\u00D8150 mm'])
     expect(r.suzgecler.find((g) => g.id === 'seri')?.secenekler).toEqual([{ deger: 'A', ad: 'A', n: 1 }, { deger: 'B', ad: 'B', n: 1 }])

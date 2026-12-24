@@ -26,6 +26,16 @@ const TEMEL: AileUstProps = {
   metin: METIN,
 }
 
+describe('AileUst: kapak ile seri kartları tek kap (URN-370)', () => {
+  it('seri bağlantı kartları kapakla AYNI kabın içinde: sayfa akışının bölüm boşluğu (56) kapak ile kartlar arasına girmez, kartlar kapaktan 16 px aşağıdadır (prototip Aile.dc.html:21)', () => {
+    const { container } = render(<AileUst {...TEMEL} seriler={[{ href: '/tr/x', ad: 'Lineo', kisa: null }]} />)
+    expect(container.children).toHaveLength(1)
+    const kap = container.firstElementChild as HTMLElement
+    expect(kap.querySelector('[data-aile-seri-kartlari]')).not.toBeNull()
+    expect(kap.querySelector('header')).not.toBeNull()
+  })
+})
+
 describe('AileUst: kapak (URN-339 madde 9 ve 10, TSR-217)', () => {
   it('madde 9: değeri boş sayaç çizilmez, dolu olanlar kalır; ızgara auto-fit', () => {
     const { container } = render(
