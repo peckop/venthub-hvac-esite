@@ -22,6 +22,25 @@ const TIPLER = path.join(KOK, 'src/types/database.types.ts')
 
 const IC_KOLONLAR = ['payment_token', 'payment_debug'] as const
 
+/**
+ * BİLEREK kolon-SELECT listesinin DIŞINDA tutulan sonradan eklenmiş kolonlar (gerekçeli izin listesi). Bu kolonlar authenticated için OKUNAMAZ kalır:
+ * hiçbiri müşteri/yönetici ekranının okuduğu alan değildir ya da ödeme/hukuk iç alanıdır. Yeni kolon buraya ya da listeye girmeden bu bekçi kırmızıdır.
+ * Kaynak: 20261224230000_sts86_misafir_sepet_katalog_kalem.sql (STS-86 P1) §10b; o migration'ın guard bloğu aynı 11 kolonun okunamadığını ölçer.
+ */
+const BILEREK_DISARIDA: Record<string, string> = {
+  checkout_form_url: 'ödeme formu adresi (ödeme sağlayıcı iç alanı; sürdürme için sunucu okur)',
+  onceki_odeme_tokenlari: 'önceki ödeme belirteçleri (iç alan; payment_token ile aynı sınıf)',
+  form_kilidi_sahibi: 'form açma kilidinin sahibi (süreç kimliği, iç)',
+  form_kilidi_at: 'form açma kilidi zamanı (iç)',
+  form_acildi_at: 'ödeme formunun açıldığı an (iç, order-housekeeping okur)',
+  misafir_sepet_id: 'sipariş kaynağı sepet kimliği (iç bağ)',
+  on_bilgi_kopyasi: 'ön bilgilendirme kopyası (hukuk iç kaydı; müşteri ekranı P2 gerekirse ayrı GRANT)',
+  yasal_onay_kaydi: 'yasal onay kaydı (hukuk iç kaydı; müşteri ekranı P2 gerekirse ayrı GRANT)',
+  misafir: 'misafir bayrağı (müşteri ekranı P2 gerekirse ayrı kolon GRANT)',
+  kargo_tutari: 'kargo tutarı (müşteri ekranı P2 gerekirse ayrı kolon GRANT)',
+  anonimlestirildi_at: 'anonimleştirme zamanı (iç)',
+}
+
 const lf = (yol: string): string => fs.readFileSync(yol, 'utf8').replace(/\r/g, '')
 const kodMetni = (sql: string): string => sql.replace(/--[^\n]*/g, '')
 const bosluksuz = (s: string): string => s.replace(/\s+/g, ' ')
@@ -76,7 +95,17 @@ describe('INV-ALT419-SIPARIS-KOLON-1 · migration', () => {
     const tablo = rowKolonlari('venthub_orders')
     expect(tablo.length).toBeGreaterThan(30)
     for (const ic of IC_KOLONLAR) expect(tablo, `${ic} tabloda yok: bekçi bayat`).toContain(ic)
-    expect(grantKolonlari(KOD).sort()).toEqual(tablo.filter((k) => !(IC_KOLONLAR as readonly string[]).includes(k)).sort())
+    const disarida = Object.keys(BILEREK_DISARIDA)
+    for (const k of disarida) expect(tablo, `${k} tabloda yok: izin listesi bayat`).toContain(k)
+    for (const k of disarida) expect(grantKolonlari(KOD), `${k} listeye GİRMEMELİ (bilerek dışarıda)`).not.toContain(k)
+    expect(grantKolonlari(KOD).sort()).toEqual(tablo.filter((k) => !(IC_KOLONLAR as readonly string[]).includes(k) && !disarida.includes(k)).sort())
+  })
+
+  it('STS-86 migration\'ı bu kolonları toptan GRANT ETMEZ ve açıkça okunamadıklarını ölçer (has_column_privilege = false doğrulaması)', () => {
+    const sts86 = kodMetni(lf(path.join(KOK, 'supabase/migrations/20261224230000_sts86_misafir_sepet_katalog_kalem.sql')))
+    expect(sts86).not.toMatch(/grant\s+select[^;]*on\s+(table\s+)?public\.venthub_orders/i)
+    for (const k of Object.keys(BILEREK_DISARIDA)) expect(sts86, `${k} guard`).toContain(`'${k}'`)
+    expect(sts86).toContain("has_column_privilege('authenticated', 'public.venthub_orders', v_kolon, 'select')")
   })
 
   it('görünüm: DROP + CREATE, security_invoker=true korunur, iç ödeme kolonları görünümde YOK', () => {
@@ -95,7 +124,7 @@ describe('INV-ALT419-SIPARIS-KOLON-1 · migration', () => {
     const kullanilan = [...new Set([...govde.matchAll(/\bo\.([a-z_0-9]+)/g)].map((m) => m[1]))]
     for (const k of kullanilan) expect(tablo, `görünüm tabloda olmayan kolon kullanıyor: ${k}`).toContain(k)
     const eksik = tablo.filter((k) => !kullanilan.includes(k)).sort()
-    expect(eksik).toEqual(['currency', 'paid_at', 'paid_email_sent_at', 'payment_debug', 'payment_token'].sort())
+    expect(eksik).toEqual(['currency', 'paid_at', 'paid_email_sent_at', 'payment_debug', 'payment_token', ...Object.keys(BILEREK_DISARIDA)].sort())
     const tip = rowKolonlari('view_admin_orders')
     // Migration canlıya indi (ALT-419, #3667) ve tipler yeniden üretildi: Row tipi iç ödeme kolonlarını TAŞIMAZ (eski iki hâllik gevşeklik kaldırıldı).
     for (const ic of IC_KOLONLAR) expect(tip, `${ic} view_admin_orders Row tipinde kaldı`).not.toContain(ic)

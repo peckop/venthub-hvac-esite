@@ -2995,6 +2995,87 @@ export type Database = {
           },
         ]
       }
+      misafir_sepet: {
+        Row: {
+          ara_toplam_net_kurus: number
+          belirtec_ozeti: string
+          created_at: string
+          durum: string
+          genel_toplam_kurus: number
+          govde_ozeti: string
+          id: string
+          istek_anahtari: string
+          istemci_ozeti: string | null
+          kalemler: NonNullable<Json>
+          kargo_kdv_kurus: number
+          kargo_kurus: number
+          kdv_kurus: number
+          kullanildi_at: string | null
+          para_birimi: string
+          siparis_id: string | null
+          sir_surumu: number
+          son_kullanma: string
+          teslim_yontemi: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ara_toplam_net_kurus: number
+          belirtec_ozeti: string
+          created_at?: string
+          durum?: string
+          genel_toplam_kurus: number
+          govde_ozeti: string
+          id?: string
+          istek_anahtari: string
+          istemci_ozeti?: string | null
+          kalemler: NonNullable<Json>
+          kargo_kdv_kurus?: number
+          kargo_kurus?: number
+          kdv_kurus: number
+          kullanildi_at?: string | null
+          para_birimi?: string
+          siparis_id?: string | null
+          sir_surumu: number
+          son_kullanma: string
+          teslim_yontemi: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          ara_toplam_net_kurus?: number
+          belirtec_ozeti?: string
+          created_at?: string
+          durum?: string
+          genel_toplam_kurus?: number
+          govde_ozeti?: string
+          id?: string
+          istek_anahtari?: string
+          istemci_ozeti?: string | null
+          kalemler?: NonNullable<Json>
+          kargo_kdv_kurus?: number
+          kargo_kurus?: number
+          kdv_kurus?: number
+          kullanildi_at?: string | null
+          para_birimi?: string
+          siparis_id?: string | null
+          sir_surumu?: number
+          son_kullanma?: string
+          teslim_yontemi?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "misafir_sepet_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_attachments: {
         Row: {
           created_at: string | null
@@ -6429,6 +6510,7 @@ export type Database = {
           display_currency: string
           display_rate: number
           id: string
+          katalog_model_id: string | null
           order_id: string
           price_at_time: number | null
           price_list_id_snapshot: string | null
@@ -6454,6 +6536,7 @@ export type Database = {
           display_currency?: string
           display_rate?: number
           id?: string
+          katalog_model_id?: string | null
           order_id: string
           price_at_time?: number | null
           price_list_id_snapshot?: string | null
@@ -6478,6 +6561,7 @@ export type Database = {
           display_currency?: string
           display_rate?: number
           id?: string
+          katalog_model_id?: string | null
           order_id?: string
           price_at_time?: number | null
           price_list_id_snapshot?: string | null
@@ -6498,6 +6582,13 @@ export type Database = {
           unit_price_snapshot?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "venthub_order_items_katalog_model_fk"
+            columns: ["tenant_id", "katalog_model_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_model"
+            referencedColumns: ["tenant_id", "id"]
+          },
           {
             foreignKeyName: "venthub_order_items_order_id_fkey"
             columns: ["order_id"]
@@ -6558,8 +6649,10 @@ export type Database = {
       }
       venthub_orders: {
         Row: {
+          anonimlestirildi_at: string | null
           billing_address: NonNullable<Json>
           carrier: string | null
+          checkout_form_url: string | null
           conversation_id: string | null
           coupon_code: string | null
           coupon_discount: number | null
@@ -6569,12 +6662,20 @@ export type Database = {
           customer_name: string | null
           customer_phone: string | null
           delivered_at: string | null
+          form_acildi_at: string | null
+          form_kilidi_at: string | null
+          form_kilidi_sahibi: string | null
           id: string
           invoice_info: Json | null
           invoice_profile: Json | null
           invoice_type: string | null
+          kargo_tutari: number | null
           legal_consents: Json | null
           locale: string | null
+          misafir: boolean
+          misafir_sepet_id: string | null
+          on_bilgi_kopyasi: string | null
+          onceki_odeme_tokenlari: string[]
           order_number: string
           paid_at: string | null
           paid_email_sent_at: string | null
@@ -6595,11 +6696,14 @@ export type Database = {
           tracking_url: string | null
           updated_at: string
           user_id: string
+          yasal_onay_kaydi: Json | null
         }
         ComputedFields: never
         Insert: {
+          anonimlestirildi_at?: string | null
           billing_address: NonNullable<Json>
           carrier?: string | null
+          checkout_form_url?: string | null
           conversation_id?: string | null
           coupon_code?: string | null
           coupon_discount?: number | null
@@ -6609,12 +6713,20 @@ export type Database = {
           customer_name?: string | null
           customer_phone?: string | null
           delivered_at?: string | null
+          form_acildi_at?: string | null
+          form_kilidi_at?: string | null
+          form_kilidi_sahibi?: string | null
           id?: string
           invoice_info?: Json | null
           invoice_profile?: Json | null
           invoice_type?: string | null
+          kargo_tutari?: number | null
           legal_consents?: Json | null
           locale?: string | null
+          misafir?: boolean
+          misafir_sepet_id?: string | null
+          on_bilgi_kopyasi?: string | null
+          onceki_odeme_tokenlari?: string[]
           order_number: string
           paid_at?: string | null
           paid_email_sent_at?: string | null
@@ -6635,10 +6747,13 @@ export type Database = {
           tracking_url?: string | null
           updated_at?: string
           user_id: string
+          yasal_onay_kaydi?: Json | null
         }
         Update: {
+          anonimlestirildi_at?: string | null
           billing_address?: NonNullable<Json>
           carrier?: string | null
+          checkout_form_url?: string | null
           conversation_id?: string | null
           coupon_code?: string | null
           coupon_discount?: number | null
@@ -6648,12 +6763,20 @@ export type Database = {
           customer_name?: string | null
           customer_phone?: string | null
           delivered_at?: string | null
+          form_acildi_at?: string | null
+          form_kilidi_at?: string | null
+          form_kilidi_sahibi?: string | null
           id?: string
           invoice_info?: Json | null
           invoice_profile?: Json | null
           invoice_type?: string | null
+          kargo_tutari?: number | null
           legal_consents?: Json | null
           locale?: string | null
+          misafir?: boolean
+          misafir_sepet_id?: string | null
+          on_bilgi_kopyasi?: string | null
+          onceki_odeme_tokenlari?: string[]
           order_number?: string
           paid_at?: string | null
           paid_email_sent_at?: string | null
@@ -6674,8 +6797,16 @@ export type Database = {
           tracking_url?: string | null
           updated_at?: string
           user_id?: string
+          yasal_onay_kaydi?: Json | null
         }
         Relationships: [
+          {
+            foreignKeyName: "venthub_orders_misafir_sepet_fk"
+            columns: ["tenant_id", "misafir_sepet_id"]
+            isOneToOne: false
+            referencedRelation: "misafir_sepet"
+            referencedColumns: ["tenant_id", "id"]
+          },
           {
             foreignKeyName: "venthub_orders_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -8160,6 +8291,26 @@ export type Database = {
         Args: { p_satirlar: Json; p_tablo: string; p_tenant_id: string }
         Returns: Json
       }
+      katalog_panel_model_liste: {
+        Args: {
+          p_aile_id?: string
+          p_ara?: string
+          p_boyut?: number
+          p_durum?: string
+          p_fotosuz?: boolean
+          p_kaynak?: string
+          p_sayfa?: number
+          p_sirala?: string
+          p_teklif_modu?: boolean
+          p_tenant: string
+          p_yon?: string
+        }
+        Returns: Json
+      }
+      katalog_panel_model_oku: {
+        Args: { p_id: string; p_tenant: string }
+        Returns: Json
+      }
       katalog_satir_dogrula: {
         Args: { p_eski?: Json; p_satir: Json; p_tablo: string }
         Returns: string[]
@@ -8192,7 +8343,54 @@ export type Database = {
         }
         Returns: Json
       }
+      panel_yonetici_kiracisi: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       maliyet_yenile: { Args: { p_satirlar: Json }; Returns: number }
+      misafir_kargo_kurus_ayir: {
+        Args: { p_brut_kurus: number; p_kdv_orani: number }
+        Returns: Json
+      }
+      misafir_kurus: { Args: { p_tutar: number }; Returns: number }
+      misafir_sepet_temizle: {
+        Args: { p_azami_parti?: number; p_parti?: number }
+        Returns: Json
+      }
+      misafir_siparis_anonimlestir: {
+        Args: {
+          p_dry_run?: boolean
+          p_eposta?: string
+          p_saklama_yil?: number
+          p_silme_talebi?: boolean
+          p_siparis_id?: string
+          p_talep_id?: string
+          p_tenant_id: string
+          p_yapan?: string
+        }
+        Returns: Json
+      }
+      misafir_siparis_olustur: {
+        Args: {
+          p_belirtec_ozeti: string
+          p_conversation_id?: string
+          p_dil?: string
+          p_eposta: string
+          p_fatura_adresi: Json
+          p_fatura_bilgisi: Json
+          p_fatura_tipi: string
+          p_musteri_adi: string
+          p_on_bilgi_kopyasi?: string
+          p_sepet_id: string
+          p_telefon: string
+          p_tenant_id: string
+          p_teslimat_adresi: Json
+          p_user_id: string
+          p_yasal_onay_kaydi?: Json
+        }
+        Returns: Json
+      }
+      payment_debug_izin_listesi: { Args: { p_debug: Json }; Returns: Json }
       process_goods_receipt: {
         Args: {
           p_document_no: string
@@ -8388,6 +8586,17 @@ export type Database = {
           hedef_id: string
           tenant_id: string
           tur: string
+        }[]
+      }
+      vitrin_fiyat: {
+        Args: { p_model_idleri: string[] }
+        Returns: {
+          brut: number
+          kdv_orani: number
+          liste_id: string
+          model_id: string
+          net: number
+          para_birimi: string
         }[]
       }
       webhook_olay_tuket: {

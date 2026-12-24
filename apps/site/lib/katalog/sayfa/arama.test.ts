@@ -235,6 +235,21 @@ describe('doğrudan git', () => {
     expect(sonuc.dogrudan).toBeNull()
   })
 
+  it('prototip katalog.js:191: baştan eşleşen iki tür aynı yakınlıktaysa doğrudan git yok; olumsuz ekli ("…sız") tek tür de doğrudan gitmez; kesin eşleşme gider', async () => {
+    const kur = (adlar: string[]) => {
+      const agac = adlar.map((ad, i) => kategori({ id: `k${i}`, kod: `k${i}`, ad_tr: ad, ad_en: ad }))
+      const aileler = adlar.map((_, i) => aile({ id: `a${i}`, kategori_id: `k${i}`, kod: `a-${i}`, ad_tr: `Seri ${i}`, ad_en: `Series ${i}` }))
+      const modeller = (id: string) => [model({ id: `m-${id}`, aile_id: id, sku: `SKU-${id}`, ad_tr: `Model ${id}`, ad_en: `Model ${id}` })]
+      return yukleyiciler({ kategoriAgaci: vi.fn(async () => agac), yayindakiSeriler: vi.fn(async () => aileler), aileModelleri: vi.fn(async (id: string) => modeller(id)) })
+    }
+    expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcı Tipi A', 'Isıtıcı Tipi B']))).dogrudan).toBeNull()
+    expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcısız Fanlar']))).dogrudan).toBeNull()
+    expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcı Fanlar']))).dogrudan?.ad).toBe('Isıtıcı Fanlar')
+    // Tam eşleşen tür de ikinci yakın tür varken doğrudan gitmez (esD yalnız eş anlamlı sözlüğünden gelir, sitede yok).
+    expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcı', 'Isıtıcı Tipi B']))).dogrudan).toBeNull()
+    expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcı']))).dogrudan?.ad).toBe('Isıtıcı')
+  })
+
   it('doğrudan git kategoride kalırken adı eşleşen başka kategorideki seri de listede kalır ("jet": Jet Fanlar türü + SEAT JET serisi)', async () => {
     const agac = [kategori({ id: 'k-jet', kod: 'jet', ad_tr: 'Jet Fanlar', ad_en: 'Jet Fans' }), kategori({ id: 'k-koroz', kod: 'koroz', ad_tr: 'Korozyona Dayanıklı Fanlar', ad_en: 'Corrosion Resistant Fans' })]
     const vjet = aile({ id: 'a-vjet', kategori_id: 'k-jet', kod: 'vortice-jet-a', ad_tr: 'Vortice Vort JET-A', ad_en: 'Vortice Vort JET-A' })
