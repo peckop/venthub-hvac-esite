@@ -211,6 +211,9 @@ export const trEk = {
   'sp.fiyat-sorulur': 'Fiyat sorulur',
   'sp.fiyatsiz-1': 'Fiyatsız {n} kalem toplama dahil değildir.',
   'sp.fiyatsiz-n': 'Fiyatsız {n} kalem toplama dahil değildir.',
+  // Vitrin için tek "henüz açık değil" anahtarı (STS-76, A-18): arka ucu olmayan öğe çizilir, pasiftir ve yanında bu yazı kalıcı durur.
+  // Panelin `pu.henuz-acik-degil`i panel yüzeyinindir; vitrin ve ödeme bunu kullanır.
+  'odeme.henuz-acik-degil': 'Henüz açık değil',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -363,4 +366,5 @@ export const enEk = {
   'sp.fiyat-sorulur': 'Price on request',
   'sp.fiyatsiz-1': '1 item without a price is not included in the total.',
   'sp.fiyatsiz-n': '{n} items without a price are not included in the total.',
+  'odeme.henuz-acik-degil': 'Not available yet',
 } as const satisfies Readonly<Record<string, string>>

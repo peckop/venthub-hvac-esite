@@ -39,7 +39,7 @@ describe('sepet metin anahtarları', () => {
   })
 
   it('site-ek sp.* anahtarları kaynakta gerçekten kullanılır (öksüz yok)', () => {
-    for (const anahtar of ['sp.fiyat-sorulur', 'sp.fiyatsiz-1', 'sp.fiyatsiz-n']) expect(KAYNAKLAR, anahtar).toContain(`'${anahtar}'`)
+    for (const anahtar of ['sp.fiyat-sorulur', 'sp.fiyatsiz-1', 'sp.fiyatsiz-n', 'odeme.henuz-acik-degil']) expect(KAYNAKLAR, anahtar).toContain(`'${anahtar}'`)
   })
 
   it('eksik ya da boş anahtar ⟦anahtar⟧ yazar (sessiz boş metin yok); yer tutucu doldurulur', () => {

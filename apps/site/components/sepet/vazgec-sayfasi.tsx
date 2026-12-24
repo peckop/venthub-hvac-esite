@@ -13,15 +13,15 @@ import { sepetMetni, seritMetni, type SepetMetni } from './metin'
  * SEPETTEN VAZGEÇ sayfası (URN-353, şartname SV-1..SV-11; prototip `templates/sepet/SepetVazgec.dc.html`). Bir vazgeç diyaloğu değil: yarım kalan
  * sepet hatırlatma e-postasındaki `?t=<belirteç>` bağlantısının açtığı sayfadır; giriş istemez, açılınca belirteçle sepet hatırlatma rızası geri çekilir.
  *
- * Dört durum (`data-vazgec-durum`): `bekliyor` (ilk çizim), `tamam`, `zaten`, `yok`. Belirteç YOKSA ya da rıza geri çekme ucu (`geriCek`) bağlı DEĞİLSE
- * durum `yok`tur: "Bağlantı geçersiz" + izni Hesabım › Bilgilerim'den kaldırma yolu. Bu bilinçli bir güvenli düşüştür: sunucu doğrulaması
+ * Dört durum (`data-vazgec-durum`): `bekliyor` (ilk çizim), `tamam`, `zaten`, `yok`. Belirteç YOKSA durum `yok`tur ("Bağlantı geçersiz" + izni Hesabım › Bilgilerim'den kaldırma yolu);
+ * belirteç VAR ama rıza geri çekme ucu (`geriCek`) bağlı DEĞİLSE durum `henuz`dur ve yalnız "Henüz açık değil" yazar (SV-12, OPS 25 Aralık: geçerli bağlantıya "geçersiz" demek de yanlış beyan). Bu bilinçli bir güvenli düşüştür: sunucu doğrulaması
  * (belirteç ↔ üye) olmadan "hatırlatma e-postalarından çıkarıldınız" YAZILMAZ (yanlış beyan; KVKK rıza kaydı). Uç ve rıza metni MEVZUAT/ALTYAPI işidir (SV-5, SV-8, SV-9, SV-11).
  *
  * `useSearchParams` yalnız `VazgecUcu`dadır ve kendi `Suspense`'iyle sarılıdır (kural 5); sayfa statiktir, belirteç sunucuda okunmaz.
  */
-export type VazgecDurumu = 'bekliyor' | 'tamam' | 'zaten' | 'yok'
-/** Rıza geri çekme ucunun cevabı: belirteç geçerliyse `tamam` (bu çağrı geri çekti) ya da `zaten` (önceden geri çekilmişti), değilse `yok`. */
-export type RizaGeriCek = (belirtec: string) => Promise<Exclude<VazgecDurumu, 'bekliyor'>>
+export type VazgecDurumu = 'bekliyor' | 'tamam' | 'zaten' | 'yok' | 'henuz'
+/** Rıza geri çekme ucunun cevabı: belirteç geçerliyse `tamam` (bu çağrı geri çekti) ya da `zaten` (önceden geri çekilmişti), değilse `yok`. `henuz` ucun değil sayfanın durumudur. */
+export type RizaGeriCek = (belirtec: string) => Promise<Exclude<VazgecDurumu, 'bekliyor' | 'henuz'>>
 
 export interface VazgecAdresleri {
   anasayfa: string
@@ -61,8 +61,11 @@ export function VazgecGovdesi({ dil, metin, adresler, durum }: Omit<VazgecSayfas
           <PageTitle mobil={mobil} baslik={M('svz.baslik')} alt={M('svz.alt')} />
           <Card dolgu="var(--space-block)">
             <div role="status" data-vazgec-durum={durum} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-12)' }}>
-              <b style={{ fontSize: 'var(--size-h3)' }}>{M(`svz.s-${durum}`)}</b>
-              <span style={{ fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }}>{M(`svz.a-${durum}`)}</span>
+              {/* SV-12 (A-9): belirteç var, uç yok: "geçersiz" de "çıkarıldınız" da yanlış beyan olur; yalnız "Henüz açık değil" yazılır, açıklama yok. */}
+              <b style={{ fontSize: 'var(--size-h3)' }}>{durum === 'henuz' ? M('odeme.henuz-acik-degil') : M(`svz.s-${durum}`)}</b>
+              {durum === 'henuz' ? null : (
+                <span style={{ fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }}>{M(`svz.a-${durum}`)}</span>
+              )}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-12)' }}>
                 <Button tur="cerceveli" href={adresler.anasayfa}>
                   {M('svz.magaza')}
@@ -86,7 +89,7 @@ function VazgecUcu({ dil, metin, adresler, geriCek }: VazgecSayfasiProps) {
   const [sonuc, setSonuc] = useState<{ belirtec: string; durum: VazgecDurumu } | null>(null)
 
   useEffect(() => {
-    if (belirtec === '' || geriCek === undefined) return
+    if (belirtec === '' || geriCek === undefined) return // belirteç yok: "yok"; uç yok: "henuz" (aşağıda)
     let iptal = false
     let soz = sozler.current.get(belirtec)
     if (soz === undefined) {
@@ -101,7 +104,7 @@ function VazgecUcu({ dil, metin, adresler, geriCek }: VazgecSayfasiProps) {
     }
   }, [belirtec, geriCek])
 
-  const durum: VazgecDurumu = belirtec === '' || geriCek === undefined ? 'yok' : sonuc?.belirtec === belirtec ? sonuc.durum : 'bekliyor'
+  const durum: VazgecDurumu = belirtec === '' ? 'yok' : geriCek === undefined ? 'henuz' : sonuc?.belirtec === belirtec ? sonuc.durum : 'bekliyor'
   return <VazgecGovdesi dil={dil} metin={metin} adresler={adresler} durum={durum} />
 }
 
