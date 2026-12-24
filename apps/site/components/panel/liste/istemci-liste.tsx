@@ -1,17 +1,19 @@
 'use client'
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
+
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
+import { csvUret, dosyaAdi,excelUret } from '@/lib/panel/liste/disa-aktar'
 import { ADAY_KAYIT_SINIRI, grupAdaylari, grupla, ozetle, ozetOlculeri } from '@/lib/panel/liste/grup-ozet'
-import { motor, otoSuzgecSutunlari, suzgecSayilari, type EslesmeFonksiyonu } from '@/lib/panel/liste/motor'
-import { OLCU_KAYIT_SAYISI, SAYFA_BOYUTU, type ListeDurumu } from '@/lib/panel/liste/tipler'
+import { type EslesmeFonksiyonu,motor, otoSuzgecSutunlari, suzgecSayilari } from '@/lib/panel/liste/motor'
 import { saklananOku, saklananYaz, siraKaydiYaz, tarayiciDeposu } from '@/lib/panel/liste/tercih'
+import { type ListeDurumu,OLCU_KAYIT_SAYISI, SAYFA_BOYUTU } from '@/lib/panel/liste/tipler'
+
 import { ListeCekirdegi } from './cekirdek'
 import { dosyaIndir, listeyiIndir } from './indir'
-import { OzetTablosu, ozetIndirimi } from './ozet-tablosu'
+import { ozetIndirimi,OzetTablosu } from './ozet-tablosu'
 import type { ListeOrtak } from './tipler'
-import { excelUret, csvUret, dosyaAdi } from '@/lib/panel/liste/disa-aktar'
 
 /**
  * İSTEMCİ kipi (şartname D-2): veri dizisi (≤2000 kayıt) bellekte süzülür, aranır, sıralanır ve sayfalanır. Durum adreste `lk-` parametreleridir
@@ -41,11 +43,13 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
     const ilk = adresiOku(p.sorgu ?? '')
     return p.aramaAdreste === false ? { ...ilk, arama: '' } : ilk
   })
+  const aramaAdreste = p.aramaAdreste !== false
   useEffect(() => {
-    const f = (): void => setDurum(adresiOku(window.location.search))
+    // aramaAdreste=false iken arama adresten OKUNMAZ (kişisel veri URL'den girmesin): geri/ileri tuşunda aramayı bellekteki değer korur.
+    const f = (): void => setDurum((onceki) => (aramaAdreste ? adresiOku(window.location.search) : { ...adresiOku(window.location.search), arama: onceki.arama }))
     window.addEventListener('popstate', f)
     return () => window.removeEventListener('popstate', f)
-  }, [])
+  }, [aramaAdreste])
 
   const tercihSutunu = suzgecTercihi === undefined ? undefined : sutunlar.find((s) => s.id === suzgecTercihi.sutun)
   const gecerliKodlar = tercihSutunu?.suzgec?.degerler ?? []
@@ -79,7 +83,11 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
     }
     setDurum(yeni)
     try {
-      const qs = adresiYaz(window.location.search, p.aramaAdreste === false ? { ...yeni, arama: '' } : yeni)
+      // Varsayılan sıralama adrese yazılmaz (adres yalnız kullanıcının seçtiği durumu taşır; arama yazınca adres kımıldamaz).
+      const v = p.varsayilanSira
+      const sira = yeni.sira !== null && v !== undefined && yeni.sira.id === v.id && yeni.sira.yon === v.yon ? null : yeni.sira
+      const yazilacak: ListeDurumu = { ...yeni, sira }
+      const qs = adresiYaz(window.location.search, p.aramaAdreste === false ? { ...yazilacak, arama: '' } : yazilacak)
       window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs === '' ? '' : `?${qs}`}${window.location.hash}`)
     } catch {
       // Adres yazılamıyorsa durum yalnız bellekte kalır.

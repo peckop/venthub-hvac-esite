@@ -1,10 +1,12 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import { startTransition } from 'react'
+import { startTransition, useState } from 'react'
+
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
 import type { ListeDurumu, SunucuSayfasi } from '@/lib/panel/liste/tipler'
+
 import { ListeCekirdegi } from './cekirdek'
 import type { ListeOrtak } from './tipler'
 
@@ -28,10 +30,16 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
   const router = useRouter()
   const yol = usePathname()
   const M = (k: string): string => p.metin[k] ?? ''
-  const durum: ListeDurumu = { ...adresiOku(p.sorgu), grup: null, ozet: null }
+  // Bekleyen sorgu: `router.replace` sunucudan yanıt gelene dek `p.sorgu` eski kalır. Yanıt gelmeden ikinci bir değişiklik eski
+  // sorgudan kurulursa ilkini silerdi; bu yüzden gönderilmiş ama henüz yanıtlanmamış sorgu durumda tutulur ve sonraki değişiklik
+  // onun ÜSTÜNE uygulanır (son durum kazanır, ilk değişiklik kaybolmaz). Yanıt gelip `p.sorgu` değişince bekleyen düşer.
+  const [bekleyen, setBekleyen] = useState<{ from: string; sorgu: string } | null>(null)
+  const etkinSorgu = bekleyen !== null && bekleyen.from === p.sorgu ? bekleyen.sorgu : p.sorgu
+  const durum: ListeDurumu = { ...adresiOku(etkinSorgu), grup: null, ozet: null }
 
   const onDurum = (yeni: ListeDurumu): void => {
-    const qs = adresiYaz(p.sorgu, { ...yeni, grup: null, ozet: null })
+    const qs = adresiYaz(etkinSorgu, { ...yeni, grup: null, ozet: null })
+    setBekleyen({ from: p.sorgu, sorgu: qs })
     startTransition(() => router.replace(qs === '' ? yol : `${yol}?${qs}`, { scroll: false }))
   }
 

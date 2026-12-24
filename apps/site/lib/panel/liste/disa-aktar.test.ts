@@ -87,6 +87,19 @@ describe('CSV (LK-9)', () => {
   })
 })
 
+describe('formül öneki ve sayı istisnası (sağa yaslı sütun)', () => {
+  const sutun: Array<{ id: string; ad: string; hiza: 'sag'; metin: (k: { v: string }) => string }> = [{ id: 'v', ad: 'Değer', hiza: 'sag', metin: (k) => k.v }]
+  const satir = (v: string): string => csvUret(sutun, [{ v }]).split('\r\n')[1] ?? ''
+
+  it('YALNIZ tam sayı önek almaz: -2, +2,5, -1.234,5', () => {
+    for (const v of ['-2', '+2,5', '-1.234,5']) expect(satir(v), v).toBe(`"${v}"`)
+  })
+
+  it('sayı olmayan her şey önek alır: -2+x, -2 kW, =1+1, @a, tab/CR başlangıçlı', () => {
+    for (const v of ['-2+x', '-2 kW', '+2x', '=1+1', '@a', '\t-2', '\r+1']) expect(satir(v), JSON.stringify(v)).toBe(`"'${v}"`)
+  })
+})
+
 describe('XLSX (LK-9, LB-5)', () => {
   const veri: Satir[] = [
     { ad: 'Alfa & <Beta>', tutar: '1.250,50 ₺', not: '=1+1' },

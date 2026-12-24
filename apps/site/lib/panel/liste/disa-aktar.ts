@@ -14,11 +14,17 @@ import type { MotorSutunu } from './tipler'
 // eslint-disable-next-line no-control-regex
 const FORMUL_BASLANGICI = /^[\s\u0000-\u001F\uFEFF]*[=+\-@＝＋－＠]/
 
+/** Baştan sona yalnız işaretli/işaretsiz sayı (birim, boşluk, ek karakter yok). */
+const TAM_SAYI = /^[-+]?\d[\d.,]*$/
+
 /** Sağa yaslı sütunda gerçekten sayı olan hücre (birimi `=A` gibi bir formül parçası olmayan). Metin hücresi sayılmaz. */
 function sayiHucresiMi(metin: string, hiza: 'sol' | 'sag' | undefined, dil: ListeDili): boolean {
   if (hiza !== 'sag') return false
   const s = sayiCoz(metin, dil)
   if (s === null) return false
+  // Tetikleyiciyle (=, +, -, @, tab, CR…) başlayan hücre YALNIZ tam bir sayıysa ("-2", "+2,5", "-1.234,5") sayı sayılır; "-2+x" gibi
+  // sayı + artık olan her şey metindir ve önek alır (sayiCoz sondaki "+x"i birim sayardı).
+  if (FORMUL_BASLANGICI.test(metin)) return TAM_SAYI.test(metin) && s.birim === ''
   return !(s.birimOnde && FORMUL_BASLANGICI.test(s.birim))
 }
 

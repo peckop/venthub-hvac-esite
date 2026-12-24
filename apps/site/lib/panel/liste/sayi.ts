@@ -23,7 +23,16 @@ export function bosHucreMi(metin: string): boolean {
   return t === '' || t === '-' || t === '–' || t === '—'
 }
 
-/** TR: nokta binlik, virgül ondalık; EN: tersi. Belirsiz tek ayraç ("1.250") dilin binlik ayracı sayılır. */
+/**
+ * TR: nokta binlik, virgül ondalık; EN: tersi. Yalnız dilin BİNLİK ayracı varsa (ondalık ayraç yok) kural:
+ *  - ayraçtan sonra hep tam 3 hane gelen gruplar (`1.234`, `12.345.678`) → binlik (`1.234` = 1234);
+ *  - tek ayraç ve ardından 1-2 hane (`2.5`, `2.50`; ör. "2.5 kW") → ondalık (2,5);
+ *  - başka her biçim (`1.2345`, `1.2.3`, `12.34.567`) belirsizdir → sayı değil (`null`), toplam yazılmaz ve Excel'e sayı gitmez.
+ * Her iki ayraç da varsa ondalık ayraç son ayraçtır (`1.234,5` = 1234,5).
+ */
+const binlikGruplu = (s: string, binlik: string): boolean => new RegExp(`^\\d{1,3}(?:\\${binlik}\\d{3})+$`).test(s)
+const binlikOndalik = (s: string, binlik: string): boolean => new RegExp(`^\\d+\\${binlik}\\d{1,2}$`).test(s)
+
 function ayristir(parca: string, dil: ListeDili): number | null {
   const binlik = dil === 'tr' ? '.' : ','
   const ondalik = dil === 'tr' ? ',' : '.'
@@ -33,6 +42,12 @@ function ayristir(parca: string, dil: ListeDili): number | null {
   if (s.endsWith(binlik) || s.endsWith(ondalik)) s = s.slice(0, -1)
   const ondalikSayisi = s.split(ondalik).length - 1
   if (ondalikSayisi > 1) return null
+  if (ondalikSayisi === 0 && s.includes(binlik)) {
+    if (binlikGruplu(s, binlik)) return isaret * Number(s.split(binlik).join(''))
+    if (binlikOndalik(s, binlik)) return isaret * Number(s.replace(binlik, '.'))
+    return null
+  }
+  if (ondalikSayisi === 1 && s.includes(binlik) && !binlikGruplu(s.slice(0, s.indexOf(ondalik)), binlik)) return null
   const [tam = '', kesir = ''] = s.split(ondalik)
   const tamTemiz = tam.split(binlik).join('')
   if (!/^\d+$/.test(tamTemiz) || (kesir !== '' && !/^\d+$/.test(kesir))) return null

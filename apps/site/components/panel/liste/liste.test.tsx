@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { sozluk } from '@/i18n'
+
 import { IstemciListe } from './istemci-liste'
 import { LISTE_ANAHTARLARI } from './metin'
 import { SunucuListe } from './sunucu-liste'
@@ -91,6 +93,22 @@ describe('istemci kipi', () => {
     expect(window.location.search).toContain('lk-s-tur=Klima')
     expect(window.location.search).not.toContain('lk-q')
     expect(window.location.search).not.toContain('001')
+  })
+
+  it('aramaAdreste=false: popstate (geri/ileri) adresteki lk-q\'yu arama alanına OKUMAZ', async () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} aramaAdreste={false} />)
+    window.history.replaceState(null, '', '/tr/panel/deneme?lk-q=gizli')
+    fireEvent(window, new PopStateEvent('popstate'))
+    await waitFor(() => expect(screen.getByText('Kayıt 000')).toBeTruthy())
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('')
+    expect(screen.queryByText('Süzgece uyan kayıt yok.')).toBeNull()
+  })
+
+  it('aramaAdreste varsayılan (true): popstate adresteki lk-q\'yu okur', async () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(10)} />)
+    window.history.replaceState(null, '', '/tr/panel/deneme?lk-q=yokboylebirsey')
+    fireEvent(window, new PopStateEvent('popstate'))
+    await waitFor(() => expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy())
   })
 
   it('başlığa basınca sıralar ve adrese yazar', () => {
@@ -198,6 +216,21 @@ describe('sunucu kipi', () => {
     expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/deneme?x=1&lk-s-tur=Klima', { scroll: false })
     // Bellekte süzülmedi: sunucu yeni sayfa verene kadar aynı satırlar durur.
     expect(screen.getByText('Kayıt 000')).toBeTruthy()
+    // Yanıt (yeni `sorgu`) gelmeden ikinci değişiklik: ilk değişiklik silinmez, ikincisi onun ÜSTÜNE uygulanır (TSR-258 okuma düzeltmesi).
+    fireEvent.click(screen.getByRole('button', { name: /Sonraki sayfa/ }))
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/deneme?x=1&lk-s-tur=Klima&lk-p=2', { scroll: false })
+  })
+
+  it('yanıt gelmeden art arda değişiklikler (arama, süzgeç, sıralama) birikir; yanıt gelince bekleyen düşer', () => {
+    const { rerender } = render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="x=1" suzgecSecenekleri={secenek} />)
+    fireEvent.click(within(screen.getByRole('complementary', { name: /Süzgeç/ })).getByRole('button', { name: /Klima/ }))
+    fireEvent.click(within(screen.getByRole('table')).getByRole('columnheader', { name: /Ad/ }).querySelector('button') ?? within(screen.getByRole('table')).getByText('Ad'))
+    const son = yonlendir.replace.mock.calls.at(-1)?.[0] as string
+    expect(son).toContain('lk-s-tur=Klima')
+    expect(son).toContain('lk-o=')
+    expect(son).toContain('x=1')
+    // Sunucu yanıtı: yeni sorgu gelir, bekleyen düşer ve durum yanıttan okunur (Klima yanıtta yok → sonraki değişiklikte yok).
+    rerender(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="x=1&lk-p=3" suzgecSecenekleri={secenek} />)
     fireEvent.click(screen.getByRole('button', { name: /Sonraki sayfa/ }))
     expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/deneme?x=1&lk-p=2', { scroll: false })
   })
