@@ -6,7 +6,7 @@
  * Recep "yaz" dedikten sonra, `--beklenen-ozet <sha256>` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz).
  * Veri: `ktl266-isil-sinif-manifest.json`; kurallar (saf, testli): `ktl266-isil-sinif-kurallar.mjs` (yazma/geri alma kararı KTL-238 kuralları).
  * Yöntem `ktl238-yaz.mjs`'in model_teknik bölümüdür. UnoPIM'e yazım yok.
- * OPS-ONAY-NO: 0
+ * OPS-ONAY-NO: 884
  * OPS-ONAY-MANIFEST-SHA256: b882947225a2c2eb2dd90f25d35232e26b939f647f9b318a9bc00ed02e404e82
  *
  * Kullanım:
