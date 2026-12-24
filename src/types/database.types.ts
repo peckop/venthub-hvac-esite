@@ -4943,6 +4943,8 @@ export type Database = {
           muadil: string | null
           pazarlama_izni: boolean
           pazarlama_izni_at: string | null
+          pazarlama_izni_dil: string | null
+          pazarlama_izni_geri_alindi_at: string | null
           pazarlama_izni_metin_surumu: string | null
           proje_adi: string | null
           proje_durumu: string | null
@@ -4980,6 +4982,8 @@ export type Database = {
           muadil?: string | null
           pazarlama_izni?: boolean
           pazarlama_izni_at?: string | null
+          pazarlama_izni_dil?: string | null
+          pazarlama_izni_geri_alindi_at?: string | null
           pazarlama_izni_metin_surumu?: string | null
           proje_adi?: string | null
           proje_durumu?: string | null
@@ -5016,6 +5020,8 @@ export type Database = {
           muadil?: string | null
           pazarlama_izni?: boolean
           pazarlama_izni_at?: string | null
+          pazarlama_izni_dil?: string | null
+          pazarlama_izni_geri_alindi_at?: string | null
           pazarlama_izni_metin_surumu?: string | null
           proje_adi?: string | null
           proje_durumu?: string | null
