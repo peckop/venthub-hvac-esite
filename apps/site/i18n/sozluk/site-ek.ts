@@ -135,6 +135,9 @@ export const trEk = {
   'talep.suzgec-bos': 'Süzgece uyan kayıt yok.',
   'talep.t-geri-arama': 'Geri arama',
   'talep.bagli-degil': 'Bu işlem henüz bağlı değil',
+  // Panel Ürünler listesi (TSR-259; Tasarım isteği, anahtarlar şerit gereği burada).
+  'pu.henuz-acik-degil': 'Henüz açık değil',
+  'pu.d-arsiv': 'Arşiv',
   // Panel ortak liste kalıbı (TSR-258; components/panel/liste/metin.ts): sahibi Tasarım, anahtarlar şerit gereği burada.
   'liste.excel': 'Excel indir',
   'liste.excel-secili': 'Excel (seçili)',
@@ -285,6 +288,8 @@ export const enEk = {
   'talep.suzgec-bos': 'No records match the filter.',
   'talep.t-geri-arama': 'Callback request',
   'talep.bagli-degil': 'This action is not connected yet',
+  'pu.henuz-acik-degil': 'Not available yet',
+  'pu.d-arsiv': 'Archived',
   'liste.excel': 'Download Excel',
   'liste.excel-secili': 'Excel (selected)',
   'liste.ozet-tablo': 'Summary table',

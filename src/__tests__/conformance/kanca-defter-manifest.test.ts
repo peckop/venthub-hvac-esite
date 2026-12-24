@@ -1,7 +1,7 @@
 /**
  * INV-KANCA-DEFTER-TAZELIK-1 — departman defteri tazelik satırı ve defter kaynağı (ARC-288, OPS-258 adım 4).
  *
- * Çekirdek: scripts/hijyen/defter-tazelik.cjs · kanca: .claude/hooks/gorev-tazelik-satiri.cjs (⚠DEFTER) · susturma: uyari-susturma.cjs
+ * Çekirdek: scripts/hijyen/defter-uret.cjs (tazelik bölümü) · kanca: .claude/hooks/gorev-tazelik-satiri.cjs (⚠DEFTER) · susturma: uyari-susturma.cjs
  * Tüketiciler: scripts/arac/onceki-calisma.cjs (defter kaynağı), scripts/board/onceki-calisma-adaylari.cjs (defter adayı).
  * Manifest şeması: docs/plans/departman-defter-duzeni-2026-11-09.md §4.1 (HARİTA). Manifest depoda yokken şemaya karşı fixture.
  *
@@ -47,7 +47,7 @@ interface Modul {
   defterIcerikleri: (kok: string, o?: { oku?: (y: string) => string }) => { durum: string; sebep?: string; defterler: { ad: string; metin: string }[] }
   rolKatla: (s: string) => string
 }
-const z = gerek(path.join(KOK, 'scripts', 'hijyen', 'defter-tazelik.cjs')) as Modul
+const z = gerek(path.join(KOK, 'scripts', 'hijyen', 'defter-uret.cjs')).tazelik as Modul
 const susturma = gerek(path.join(KOK, '.claude', 'hooks', 'uyari-susturma.cjs')) as { suz: (m: string, sid: string, pano: string, simdi: number, ad: string) => string }
 
 const GUN = 86400000
@@ -293,7 +293,7 @@ describe('INV-KANCA-DEFTER-TAZELIK-1d: susturma (ARC-220) ve kanca', () => {
         '.claude/hooks/gorev-tazelik-satiri.cjs',
         '.claude/hooks/uyari-susturma.cjs',
         'scripts/hijyen/gorev-tazelik.cjs',
-        'scripts/hijyen/defter-tazelik.cjs',
+        'scripts/hijyen/defter-uret.cjs',
         'scripts/board/pencere-kimligi.cjs',
         'scripts/board/pano-dizini.cjs',
       ]) {

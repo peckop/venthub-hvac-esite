@@ -113,6 +113,8 @@ const MD_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '.
  */
 const BM_EKTE = ['ds.bm-liste-alt', 'ds.bm-ara', 'ds.bm-bos'] as const
 /** Panel › Müşteri talepleri (STS-47): `components/satis-talep/metin.ts` listesi bu anahtarları taşır; sayfa ve liste kullanır. */
+/** Panel Ürünler listesi (TSR-259): görünürlük durumları ve sayfa başlığı. */
+const URUN_LISTE_EKTE = ['pu.henuz-acik-degil', 'pu.d-arsiv'] as const
 const TALEP_EKTE = [
   'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi',
   'talep.suzgec-bos', 'talep.t-geri-arama', 'talep.bagli-degil',
@@ -263,8 +265,8 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE, ...TALEP_EKTE, ...LISTE_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE, ...TALEP_EKTE, ...LISTE_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE, ...TALEP_EKTE, ...LISTE_EKTE, ...URUN_LISTE_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE, ...TALEP_EKTE, ...LISTE_EKTE, ...URUN_LISTE_EKTE].sort())
   })
 
   it('talepler sayfası anahtarları metin.ts listesinde, iki dilde dolu ve imha uyarısı 36 saati söyler (STS-47)', () => {

@@ -1,7 +1,9 @@
 // OPS-911: genel veri paketi yazıcısı (veri-paketi-yaz.mjs) ve kuralları; ilk paket KTL-305 (OPS-908). Ağa çıkmaz.
-import { readdirSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { paketAdi } from '../_paket-arguman.mjs'
 import { argumanlar, baslikNoKapisi, paketOzeti, paketYolu, yazimOnayi } from '../veri-paketi-yaz.mjs'
 import { hucreAyir, hucreGeriAl, hucreKarari, katalogSayilari, paketIhlalleri, rpcDenetle } from '../veri-paketi-kurallar.mjs'
 
@@ -147,12 +149,31 @@ describe('onay kapısı', () => {
     expect(paketOzeti(yol)).toMatch(/^[0-9a-f]{64}$/)
     expect(() => yazimOnayi(argumanlar(['--paket', 'x', '--cikti', 'x', '--apply', '--beklenen-ozet', 'a'.repeat(64)]), p, yol, {} as NodeJS.ProcessEnv)).toThrow(/eşleşmiyor/)
   })
-  it('başlıktaki OPS-ONAY-NO satırı paketin onay_no değeriyle aynı olmalı (_ops-onay.mjs bu satırı okur)', () => {
+  it('başlıkta numara değil sabit işaret `OPS-ONAY-NO: paket` olmalı (KTL-306 B7: numara paketten okunur; başlık paketle değişmez)', () => {
     const baslik = readFileSync(join(__dirname, '..', 'veri-paketi-yaz.mjs'), 'utf8').slice(0, 4096)
-    expect(/^[ \t]*\*?[ \t]*OPS-ONAY-NO:[ \t]*(\d{1,4})[ \t]*\r?$/m.exec(baslik)?.[1]).toBe(String(p.onay_no))
-    expect(() => baslikNoKapisi(p)).not.toThrow()
-    expect(() => baslikNoKapisi({ ...p, onay_no: '909' })).toThrow(/BAŞLIK ONAY NO UYUŞMUYOR/)
-    expect(() => yazimOnayi(argumanlar(['--paket', 'x', '--cikti', 'x', '--apply', '--beklenen-ozet', paketOzeti(yol)]), { ...p, onay_no: '909' }, yol, {} as NodeJS.ProcessEnv)).toThrow(/UYUŞMUYOR/)
+    const satirlar = [...baslik.matchAll(/^[ \t]*\*?[ \t]*OPS-ONAY-NO:[ \t]*(.*?)[ \t]*\r?$/gm)].map((m) => m[1])
+    expect(satirlar).toEqual(['paket'])
+    expect(() => baslikNoKapisi()).not.toThrow()
+    const gecici = mkdtempSync(join(tmpdir(), 'vp-baslik-'))
+    try {
+      const sayili = join(gecici, 'sayili.mjs')
+      writeFileSync(sayili, '/**\n * OPS-ONAY-NO: 908\n */\n')
+      expect(() => baslikNoKapisi(sayili)).toThrow(/BAŞLIK İŞARETİ YOK/)
+      const cift = join(gecici, 'cift.mjs')
+      writeFileSync(cift, '/**\n * OPS-ONAY-NO: paket\n * OPS-ONAY-NO: 908\n */\n')
+      expect(() => baslikNoKapisi(cift)).toThrow(/BAŞLIK İŞARETİ YOK/)
+      expect(() => baslikNoKapisi(join(gecici, 'yok.mjs'))).toThrow(/BAŞLIK İŞARETİ YOK/)
+    } finally {
+      rmSync(gecici, { recursive: true, force: true })
+    }
+  })
+  it('--paket yalnız bir kez verilebilir; adın biçimi kapı ve yazıcıda aynı işlevle denetlenir', () => {
+    expect(() => argumanlar(['--paket', 'aaa', '--paket', 'bbb'])).toThrow(/yalnız bir kez/)
+    expect(() => argumanlar(['--paket=aaa'])).toThrow(/bilinmeyen argüman/)
+    expect(paketAdi(['--paket', 'ktl305-guc-akim-besleme', '--cikti', 'x'])).toBe('ktl305-guc-akim-besleme')
+    expect(paketAdi(['--cikti', 'x'])).toBeNull()
+    expect(() => paketAdi(['--paket', '../x'])).toThrow(/geçersiz/)
+    expect(() => paketAdi(['--paket', 'a b'])).toThrow(/geçersiz/)
   })
   it('paket adı ve bilinmeyen argüman denetlenir', () => {
     expect(() => paketYolu('../etc/passwd')).toThrow(/geçersiz/)
