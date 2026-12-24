@@ -151,7 +151,8 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
     // Aksesuarlar ve Belgeler her modelde çizilir (MD-5, MD-50, MD-51): kayıt yoksa boş durum metniyle.
     { id: bolumKimligi.aksesuar, ad: s['ds.aksesuarlar'] },
     { id: bolumKimligi.belge, ad: s['t.belgeler'] },
-    { id: bolumKimligi.sss, ad: s['t.sss'] },
+    // Prototip Urun.dc.html:56,86: model sayfası şeridinde "Sık sorulan sorular" (kısa "SSS" yalnız Aile.dc.html:176 seri/aile şeridinde); kayıtlı "SSS" kararı yok (25 Aralık arandı).
+    { id: bolumKimligi.sss, ad: s['t.sik-sorulan-sorular'] },
   ]
   // Verisi olmayan bölüm HER kipte çizilmez (OPS 24 Aralık: prototip kuralı; 22 Aralık "—" kararı geçersiz): ne gövdesi ne şerit bağlantısı. Prototip aynı durumda
   // açık boş hâl çiziyorsa o çizilir (Aksesuarlar ve Belgeler boş durum metniyle, MD-5, MD-50, MD-51). Önizleme şalteri (URN-313) seri sayfasında kalır.
