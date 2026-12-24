@@ -136,8 +136,10 @@ describe('INV-ALT417-FIRMA-AYAR-1 · migration dosyası', () => {
       const yeni = politika(KOD, ad)
       const eski = politika(GERI_KOD, ad)
       for (const kol of ['cari', 'teklif', 'stok', 'donem', 'bildirim', 'gorunum', 'genel']) {
-        const re = new RegExp(`when '${kol}' then [^w]*?(?= when | else )`)
-        expect(re.exec(yeni)?.[0], `${ad}/${kol}`).toBe(re.exec(eski)?.[0])
+        const re = new RegExp(`when '${kol}' then [^w]*?(?= when | else )`, 'g')
+        const tum = (p: string): string[] => [...p.matchAll(re)].map((m) => m[0])
+        expect(tum(yeni).length, `${ad}/${kol} kol sayısı`).toBeGreaterThanOrEqual(1)
+        expect(tum(yeni), `${ad}/${kol}`).toEqual(tum(eski))
       }
     }
   })

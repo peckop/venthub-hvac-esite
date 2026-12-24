@@ -14,7 +14,7 @@
 --      Doğrulamalar şartname MM-3: VKN 10 hane, T.C. kimlik 11 hane, MERSİS 16 hane, GİB etiketi `urn:mail:<ad>@<alan.uzantı>` ve posta etiketi gönderici etiketinden FARKLI.
 --      Yardımcı SECURITY INVOKER ve IMMUTABLE; yalnız authenticated ve service_role çalıştırabilir (anon/public yok; anonun bu tabloya yazma yolu yoktur).
 --   3) YETKİ. YAZMA (ekle ve değiştir): üç alanda da modülsüz `firma_ayar` eylemi (yalnız super_admin ve admin; bildirim, gorunum, genel ile aynı). Gerekçe: künye,
---      banka seçimi, satış kipi ve bayi iskontosu firma genelini bağlayan kararlardır. OKUMA: firma ve magaza için panel kapısı + herhangi bir modülde `gor`
+--      banka seçimi, satış kipi ve bayi iskontosu firma genelini bağlayan kararlardır. OKUMA: firma ve magaza için panel kapısı + modülsüz `gor` eylemi (viewer dahil; bildirim alanıyla aynı davranış, modül paketi kapısı yok)
 --      (bildirim alanıyla aynı kalıp: belge basan satış/muhasebe kullanıcısı künyeyi okuyabilmeli); bayi için cari modülünde `gor` (iskonto, vade ve risk limiti ticari koşuldur).
 --      Site ve vitrin okuması müşteri oturumuyla yapılmaz: sunucu tarafında service_role ile okunur (RLS atlar). Silme politikası YOK (kalıp aynı).
 --   4) MM-9: satış kipi `site_settings.satis_kipi` kaydına DOKUNULMAZ ve bu migration o tabloya HİÇ yazmaz. magaza.satis_kipi yalnız panelin istek kaydıdır;
@@ -31,9 +31,10 @@
 --            havale_acik, iban, alici_adi, kargo_modeli (sabit|esik|agirlik), kargo_ucreti, ucretsiz_kargo_siniri, kargo_kg_basi, kargo_taban, teslim_suresi_yazisi,
 --            kargo_agirlik_siniri, teslimat_kargo, teslimat_magaza, teslimat_nakliye, kisa_tanitim, site_basligi, arama_aciklamasi
 --   bayi   : basvuru_acik, pesin_iskonto (0-100), vade_gun (0-365), risk_asimi (uyar|onaya_dus), min_siparis_tutari
+--   Bilinen sınırlar (okuyucu kartlarına şart): (a) değerler kaçışsız basılmaz (HTML, JSON-LD, e-posta başlığı); (b) belge_banka_hesaplari öğeleri doğrulanmamış kimliktir, okuyucu tenant_id ile süzer; (c) firma/magaza/bayi için denetim izi tetiği ayrı kartta (ALT-418).
 --   Boş başlar: kayıt yoksa ya da anahtar yoksa okuyucu şartname MM-1 / bayi varsayılanını uygular (varsayılan DB'de DEĞİL, okuyucudadır).
 --
--- GERİ ALMA: scripts/db/geri-alma/20261224170000_firma_ayar_firma_magaza_bayi.geri-al.sql (elle, tek işlem; yeni alanlarda satır varsa SİLER: önce yedek).
+-- GERİ ALMA: scripts/db/geri-alma/20261224170000_firma_ayar_firma_magaza_bayi.geri-al.sql (elle, tek işlem; yeni alanlarda satır varsa DURUR, veriyi silmez: önce yedekle ve sil).
 -- TİP/TABAN: firma_ayar.alan düz text; Row/Insert/Update tipleri DEĞİŞMEZ. Fonksiyon eklendiği için Functions tipi değişir: INV-TIP-DRIFT-1 için tip PR'ı ve şema tabanı aynı gün.
 
 set lock_timeout = '5s';
@@ -52,11 +53,11 @@ declare
   v_tablo constant jsonb := $j${
     "firma": {
       "firma_adi": "S~200", "telefon": "S~40", "whatsapp": "S~40", "eposta": "S~200", "calisma_saatleri": "S~200", "adres": "S~500",
-      "instagram": "S~200", "linkedin": "S~200", "firma_turu": "E~sirket|sahis", "ticaret_unvani": "S~300",
+      "instagram": "R~^https://[^[:space:]<>\"]{1,200}$", "linkedin": "R~^https://[^[:space:]<>\"]{1,200}$", "firma_turu": "E~sirket|sahis", "ticaret_unvani": "S~300",
       "vkn": "R~^[0-9]{10}$", "tckn": "R~^[0-9]{11}$", "vergi_dairesi": "S~120", "mersis_no": "R~^[0-9]{16}$", "ticaret_sicil_no": "S~60",
       "e_belge_mukellefiyet": "E~efatura|earsiv|kagit", "ozel_entegrator": "S~120",
-      "gb_etiketi": "R~^urn:mail:[^@[:space:]]+@[^@[:space:].]+(\\.[^@[:space:].]+)+$",
-      "pk_etiketi": "R~^urn:mail:[^@[:space:]]+@[^@[:space:].]+(\\.[^@[:space:].]+)+$",
+      "gb_etiketi": "R~^urn:mail:[^@[:space:]<>\"]{1,100}@[^@[:space:].<>\"]{1,100}(\\.[^@[:space:].<>\"]{1,100}){1,5}$",
+      "pk_etiketi": "R~^urn:mail:[^@[:space:]<>\"]{1,100}@[^@[:space:].<>\"]{1,100}(\\.[^@[:space:].<>\"]{1,100}){1,5}$",
       "belge_banka_hesaplari": "L~20", "mali_yil_basi": "I~1~12"
     },
     "magaza": {
@@ -104,7 +105,7 @@ begin
     elsif v_tur = 'E' then
       if jsonb_typeof(v_v) <> 'string' or not ((v_v #>> '{}') = any (string_to_array(v_arg, '|'))) then return false; end if;
     elsif v_tur = 'R' then
-      if jsonb_typeof(v_v) <> 'string' or (v_v #>> '{}') !~ v_arg then return false; end if;
+      if jsonb_typeof(v_v) <> 'string' or char_length(v_v #>> '{}') > 200 or (v_v #>> '{}') !~ v_arg then return false; end if;
     elsif v_tur = 'B' then
       if jsonb_typeof(v_v) <> 'boolean' then return false; end if;
     elsif v_tur = 'V' then
@@ -115,7 +116,7 @@ begin
       v_b := split_part(v_arg, '~', 2);
       v_say := (v_v #>> '{}')::numeric;
       if v_say < v_a::numeric or v_say > v_b::numeric then return false; end if;
-      if v_tur = 'I' and v_say <> trunc(v_say) then return false; end if;
+      if v_tur = 'I' and (v_v #>> '{}') !~ '^-?[0-9]+$' then return false; end if;
     elsif v_tur = 'L' then
       if jsonb_typeof(v_v) <> 'array' or jsonb_array_length(v_v) > v_arg::int then return false; end if;
       v_ogeler := v_v;
@@ -138,6 +139,8 @@ $f$;
 comment on function public.firma_ayar_bicim_gecerli(text, jsonb) is 'firma_ayar_deger_bicim_ck yardımcısı (ALT-417): firma, magaza ve bayi alanlarının anahtar tablosu ve tür/sınır doğrulaması. IMMUTABLE, SECURITY INVOKER.';
 revoke all on function public.firma_ayar_bicim_gecerli(text, jsonb) from public, anon;
 grant execute on function public.firma_ayar_bicim_gecerli(text, jsonb) to authenticated, service_role;
+
+comment on table public.firma_ayar is 'Firma ayarı: alan başına bir jsonb nesnesi (cari, donem, teklif, stok, bildirim, gorunum, genel, firma, magaza, bayi). Okuma panel kapısı + ilgili modülde gor (bildirim, firma, magaza: modülsüz gor eylemi; bayi: cari gor; gorunum ve genel: yalnız panel kapısı); yazma cari, teklif, stok ve donem için ilgili modülde ayar; bildirim, gorunum, genel, firma, magaza ve bayi için modülsüz firma_ayar eylemi (yalnız super_admin ve admin). gorunum ve genel anahtarları firma_ayar_deger_bicim_ck ile, firma, magaza ve bayi firma_ayar_bicim_gecerli ile sınırlı. ALT-276 ERP-1a, ALT-417.';
 
 -- ─── 2) Kısıtlar ────────────────────────────────────────────────────────────
 alter table public.firma_ayar drop constraint if exists firma_ayar_alan_ck;
