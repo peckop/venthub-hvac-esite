@@ -177,7 +177,7 @@ create table if not exists public.teklif_kabul_kaniti (
   beyan_ozeti text check (beyan_ozeti is null or beyan_ozeti ~ '^[0-9a-f]{64}$'),
   kalem_ozeti text not null check (kalem_ozeti ~ '^[0-9a-f]{64}$'),
   toplam_kdv_haric numeric(12, 2) not null,
-  para_birimi varchar(3) not null check (para_birimi ~ '^[A-Z]{3}$'),
+  para_birimi text not null check (para_birimi ~ '^[A-Z]{3}$'),
   buyer_kind text check (buyer_kind is null or buyer_kind in ('tuketici', 'ticari')),
   teyit_gerekli boolean not null default false,
   maske_at timestamptz,
