@@ -344,6 +344,116 @@ $$;
 ALTER FUNCTION "public"."admin_audit_log_cagiran_kapisi"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."admin_iade_detay"("p_id" "uuid") RETURNS TABLE("id" "uuid", "user_id" "uuid", "order_id" "uuid", "status" "text", "reason" "text", "description" "text", "refund_amount" numeric, "admin_notes" "text", "requested_at" timestamp with time zone, "approved_at" timestamp with time zone, "processed_at" timestamp with time zone, "completed_at" timestamp with time zone, "created_at" timestamp with time zone, "updated_at" timestamp with time zone)
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_kiraci uuid := public.panel_yonetici_kiracisi();
+begin
+  if v_kiraci is null then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  return query
+    select r.id, r.user_id, r.order_id, r.status, r.reason, r.description, r.refund_amount, r.admin_notes,
+           r.requested_at, r.approved_at, r.processed_at, r.completed_at, r.created_at, r.updated_at
+      from public.venthub_returns r
+     where r.id = p_id and r.tenant_id = v_kiraci;
+end
+$$;
+
+
+ALTER FUNCTION "public"."admin_iade_detay"("p_id" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."admin_iade_detay"("p_id" "uuid") IS 'ALT-442 A1: yönetici iade detayı (tutar ve yönetici notu dahil); başka kiracının kaydı boş döner.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."admin_iade_listesi"("p_durum" "text" DEFAULT NULL::"text", "p_limit" integer DEFAULT 50, "p_offset" integer DEFAULT 0) RETURNS TABLE("id" "uuid", "user_id" "uuid", "order_id" "uuid", "status" "text", "reason" "text", "description" "text", "refund_amount" numeric, "admin_notes" "text", "requested_at" timestamp with time zone, "approved_at" timestamp with time zone, "processed_at" timestamp with time zone, "completed_at" timestamp with time zone, "created_at" timestamp with time zone, "updated_at" timestamp with time zone, "toplam" bigint)
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_kiraci uuid := public.panel_yonetici_kiracisi();
+begin
+  if v_kiraci is null then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  if p_durum is not null and p_durum not in ('requested', 'approved', 'rejected', 'in_transit', 'received', 'refunded', 'cancelled') then
+    raise exception 'gecersiz_durum' using errcode = '22023';
+  end if;
+  return query
+    select r.id, r.user_id, r.order_id, r.status, r.reason, r.description, r.refund_amount, r.admin_notes,
+           r.requested_at, r.approved_at, r.processed_at, r.completed_at, r.created_at, r.updated_at,
+           count(*) over () as toplam
+      from public.venthub_returns r
+     where r.tenant_id = v_kiraci
+       and (p_durum is null or r.status = p_durum)
+     order by r.requested_at desc, r.id
+     limit least(greatest(coalesce(p_limit, 50), 1), 200)
+    offset greatest(coalesce(p_offset, 0), 0);
+end
+$$;
+
+
+ALTER FUNCTION "public"."admin_iade_listesi"("p_durum" "text", "p_limit" integer, "p_offset" integer) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."admin_iade_listesi"("p_durum" "text", "p_limit" integer, "p_offset" integer) IS 'ALT-442 A1: yönetici (admin/super_admin) iade listesi; refund_amount ve admin_notes dahil. Kiracı canlı profil rolünden. Kolon izni AÇILMAZ (müşteri kendi iadesinin iç notunu okurdu).';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."admin_kupon_gecmisi"("p_kupon_kodu" "text" DEFAULT NULL::"text", "p_limit" integer DEFAULT 50, "p_offset" integer DEFAULT 0) RETURNS TABLE("id" "uuid", "at" timestamp with time zone, "actor" "uuid", "row_pk" "text", "action" "text", "before" "jsonb", "after" "jsonb", "comment" "text", "toplam" bigint)
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_kiraci uuid := public.panel_yonetici_kiracisi();
+  v_id text;
+  -- Panelin gerçekten yazdığı anahtarlar (CouponsTableBody): oluşturma {code,type,value}; aç/kapat {is_active}; toplu {is_active,ids}.
+  -- Başka anahtar ekrana DÖNMEZ (ileride denetim tetiği tam satır yazarsa created_by/tenant_id sızmasın).
+  v_izinli constant text[] := array['code', 'type', 'value', 'is_active', 'ids'];
+begin
+  if v_kiraci is null then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  -- Kupon koduyla süzme: gerçek denetim satırları kodu taşımaz (tekil aç/kapat row_pk = kupon id, toplu aç/kapat after.ids), bu yüzden
+  -- kod ÖNCE kendi kiracısının kuponundan id'ye çözülür.
+  if p_kupon_kodu is not null then
+    select c.id::text into v_id from public.coupons c where c.tenant_id = v_kiraci and c.code = p_kupon_kodu limit 1;
+  end if;
+  return query
+    select a.id, a.at, a.actor, a.row_pk, a.action,
+           case when jsonb_typeof(a.before) = 'object'
+                then (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(a.before) e where e.key = any (v_izinli)) end,
+           case when jsonb_typeof(a.after) = 'object'
+                then (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(a.after) e where e.key = any (v_izinli)) end,
+           a.comment,
+           count(*) over () as toplam
+      from public.admin_audit_log a
+     where a.tenant_id = v_kiraci
+       and a.table_name = 'coupons'
+       and (p_kupon_kodu is null
+            or a.row_pk = p_kupon_kodu
+            or (v_id is not null and a.row_pk = v_id)
+            or a.after ->> 'code' = p_kupon_kodu
+            or a.before ->> 'code' = p_kupon_kodu
+            or (v_id is not null and jsonb_typeof(a.after -> 'ids') = 'array' and (a.after -> 'ids') ? v_id))
+     order by a.at desc, a.id
+     limit least(greatest(coalesce(p_limit, 50), 1), 200)
+    offset greatest(coalesce(p_offset, 0), 0);
+end
+$$;
+
+
+ALTER FUNCTION "public"."admin_kupon_gecmisi"("p_kupon_kodu" "text", "p_limit" integer, "p_offset" integer) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."admin_kupon_gecmisi"("p_kupon_kodu" "text", "p_limit" integer, "p_offset" integer) IS 'ALT-442 A1: kupon değişiklik geçmişi (admin_audit_log, yalnız table_name=coupons). Yeni tablo yok; yönetici kapılı, kiracı canlı profilden.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."admin_list_all_users"() RETURNS TABLE("id" "uuid", "email" "text", "full_name" "text", "phone" "text", "role" "text", "created_at" timestamp with time zone, "updated_at" timestamp with time zone)
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
@@ -3630,6 +3740,147 @@ COMMENT ON FUNCTION "public"."firma_ayar_bicim_gecerli"("p_alan" "text", "p_dege
 
 
 
+CREATE OR REPLACE FUNCTION "public"."firma_ayar_denetim_maskele"("p_alan" "text", "p_deger" "jsonb") RETURNS "jsonb"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare
+  v jsonb := p_deger;
+  k text;
+begin
+  if v is null or jsonb_typeof(v) <> 'object' then
+    return v;
+  end if;
+  if p_alan in ('gorunum', 'genel') then
+    return v;
+  end if;
+  if p_alan not in ('firma', 'magaza', 'bayi') then
+    -- Tanınmayan/denetimsiz alan: değerler gizli, anahtarlar görünür.
+    for k in select jsonb_object_keys(v) loop
+      v := jsonb_set(v, array[k], '"***"'::jsonb);
+    end loop;
+    return v;
+  end if;
+  if v ? 'tckn' then
+    v := jsonb_set(v, '{tckn}', case when jsonb_typeof(v -> 'tckn') = 'string'
+      then to_jsonb(public.erp_maske_son4(v ->> 'tckn')) else '"***"'::jsonb end);
+  end if;
+  if v ? 'vkn' then
+    v := jsonb_set(v, '{vkn}', case when jsonb_typeof(v -> 'vkn') = 'string'
+      then to_jsonb(public.erp_maske_son4(v ->> 'vkn')) else '"***"'::jsonb end);
+  end if;
+  if v ? 'iban' then
+    v := jsonb_set(v, '{iban}', case when jsonb_typeof(v -> 'iban') = 'string'
+      then to_jsonb(public.erp_maske_ilk4_son4(v ->> 'iban')) else '"***"'::jsonb end);
+  end if;
+  if v ? 'belge_banka_hesaplari' then
+    v := jsonb_set(v, '{belge_banka_hesaplari}', case when jsonb_typeof(v -> 'belge_banka_hesaplari') = 'array'
+      then coalesce((
+        select jsonb_agg(case when jsonb_typeof(e.value) = 'string' and char_length(e.value #>> '{}') >= 15
+                              then to_jsonb(public.erp_maske_ilk4_son4(e.value #>> '{}')) else '"***"'::jsonb end order by e.ord)
+          from jsonb_array_elements(v -> 'belge_banka_hesaplari') with ordinality as e(value, ord)
+      ), '[]'::jsonb)
+      else '"***"'::jsonb end);
+  end if;
+  return v;
+end
+$$;
+
+
+ALTER FUNCTION "public"."firma_ayar_denetim_maskele"("p_alan" "text", "p_deger" "jsonb") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."firma_ayar_denetim_maskele"("p_alan" "text", "p_deger" "jsonb") IS 'Saf yardımcı (denetim izi için): firma/magaza/bayi alanında tckn, vkn (son 4), iban ve belge_banka_hesaplari (ilk 4 + son 4; kısa öğe "***") maskelenir; gorunum/genel olduğu gibi; diğer her alanda bütün değerler "***". Yalnız firma_ayar_denetim_yaz çağırır. ALT-441.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."firma_ayar_denetim_yaz"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_eski jsonb;
+  v_yeni jsonb;
+  v_eski_m jsonb;
+  v_yeni_m jsonb;
+  v_before jsonb;
+  v_after jsonb;
+  v_a text;
+  v_hdr text;
+  v_yontem text;
+  v_oturum text;
+  v_ek text;
+  v_tenant uuid;
+  v_pk text;
+begin
+  v_hdr := nullif(current_setting('request.headers', true), '');
+  if v_hdr is not null and pg_catalog.pg_input_is_valid(v_hdr, 'jsonb') then
+    v_yontem := (v_hdr::jsonb) ->> 'x-degisiklik-yontemi';
+    v_oturum := (v_hdr::jsonb) ->> 'x-degisiklik-oturumu';
+  end if;
+  if v_yontem is not null and v_yontem not in ('panel', 'liste', 'csv', 'yeniden_hesap', 'maliyet_yenileme', 'sistem') then
+    v_yontem := null;
+  end if;
+  if v_oturum is not null and v_oturum !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    v_oturum := null;
+  end if;
+  -- yontem ve oturum İSTEMCİ BEYANIDIR, kanıt değildir (actor auth.uid()'den gelir).
+  v_ek := case when v_yontem is not null then ' | yontem=' || v_yontem else '' end
+       || case when v_oturum is not null then ' | oturum=' || v_oturum else '' end;
+
+  v_eski := case when tg_op in ('UPDATE', 'DELETE') then old.deger end;
+  v_yeni := case when tg_op in ('INSERT', 'UPDATE') then new.deger end;
+  v_pk := coalesce(case when tg_op = 'DELETE' then old.alan else new.alan end, '');
+  v_tenant := case when tg_op = 'DELETE' then old.tenant_id else new.tenant_id end;
+  v_eski_m := public.firma_ayar_denetim_maskele(case when tg_op in ('UPDATE', 'DELETE') then old.alan end, v_eski);
+  v_yeni_m := public.firma_ayar_denetim_maskele(case when tg_op in ('INSERT', 'UPDATE') then new.alan end, v_yeni);
+
+  if tg_op = 'UPDATE' then
+    -- Yalnız deger ya da satır kimliği (tenant_id, alan) değiştiyse yaz (updated_at tek başına yazılmaz); fark ham değerde, yazılan maskeli.
+    if v_eski is not distinct from v_yeni and old.tenant_id = new.tenant_id and old.alan = new.alan then
+      return new;
+    end if;
+    v_before := '{}'::jsonb;
+    v_after := '{}'::jsonb;
+    if old.tenant_id <> new.tenant_id or old.alan <> new.alan then
+      v_before := jsonb_build_object('_satir_kimligi', jsonb_build_object('tenant_id', old.tenant_id, 'alan', old.alan));
+      v_after := jsonb_build_object('_satir_kimligi', jsonb_build_object('tenant_id', new.tenant_id, 'alan', new.alan));
+    end if;
+    for v_a in select k from (select jsonb_object_keys(v_yeni) as k union select jsonb_object_keys(v_eski)) s
+    loop
+      if (v_yeni -> v_a) is distinct from (v_eski -> v_a) then
+        v_before := v_before || jsonb_build_object(v_a, coalesce(v_eski_m -> v_a, 'null'::jsonb));
+        v_after := v_after || jsonb_build_object(v_a, coalesce(v_yeni_m -> v_a, 'null'::jsonb));
+        if (v_eski_m -> v_a) is not distinct from (v_yeni_m -> v_a) then
+          v_after := v_after || jsonb_build_object(v_a || '_degisti', true);
+        end if;
+      end if;
+    end loop;
+  else
+    v_before := v_eski_m;
+    v_after := v_yeni_m;
+  end if;
+
+  -- Hata yakalayıcı YOK: fail-closed, kasıtlı (denetim yazılamazsa asıl yazım da düşer).
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values (
+    auth.uid(), tg_table_name, v_pk, tg_op, v_before, v_after,
+    'ALT-441 firma_ayar denetim izi. actor NULL ise BILINMIYOR demektir, sistem DEMEZ. session_user=' || session_user || v_ek,
+    v_tenant
+  );
+
+  return case when tg_op = 'DELETE' then old else new end;
+end;
+$_$;
+
+
+ALTER FUNCTION "public"."firma_ayar_denetim_yaz"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."firma_ayar_denetim_yaz"() IS 'ALT-441: firma_ayar denetim izi tetiği. row_pk = alan; deger alan bazlı maskeli (firma_ayar_denetim_maskele); UPDATE yalnız deger ya da satır kimliği değişince; maske eşit ama ham farklıysa <anahtar>_degisti. FAIL-CLOSED (denetim yazılamazsa yazım düşer).';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."venthub_orders" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "order_number" "text" NOT NULL,
@@ -4245,64 +4496,56 @@ COMMENT ON FUNCTION "public"."get_user_role"("user_id" "uuid") IS 'Kullanıcın�
 
 CREATE OR REPLACE FUNCTION "public"."handle_new_user_metadata"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public', 'pg_catalog'
+    SET "search_path" TO ''
     AS $$
-DECLARE
+declare
   tenant_id_raw text;
   resolved_tenant_id uuid;
   role_val text;
-BEGIN
-  -- Extract tenant_id from raw_user_meta_data
-  tenant_id_raw := new.raw_user_meta_data ->> 'tenant_id';
-  
-  -- Safe block to parse and check tenant_id validity in the tenants table
-  BEGIN
-    IF tenant_id_raw IS NOT NULL THEN
-      SELECT id INTO resolved_tenant_id FROM public.tenants WHERE id = tenant_id_raw::uuid AND is_active = true;
-    END IF;
-  EXCEPTION WHEN OTHERS THEN
-    resolved_tenant_id := NULL;
-  END;
+  ayricalikli boolean;
+begin
+  ayricalikli := coalesce(auth.role(), '') = 'service_role' or public.is_admin_user();
 
-  -- Default to 'd3b07384-d113-495f-a558-8c38634e0000' if not found or invalid
-  IF resolved_tenant_id IS NULL THEN
+  -- İstemcinin gönderdiği tenant_id yalnız ayrıcalıklı çağrıda dikkate alınır.
+  if ayricalikli then
+    tenant_id_raw := new.raw_user_meta_data ->> 'tenant_id';
+    begin
+      if tenant_id_raw is not null then
+        select id into resolved_tenant_id
+        from public.tenants
+        where id = tenant_id_raw::uuid and is_active = true;
+      end if;
+    exception when others then
+      resolved_tenant_id := null;
+    end;
+  end if;
+
+  -- Bulunamadı ya da ayrıcalıksız: varsayılan tenant.
+  if resolved_tenant_id is null then
     resolved_tenant_id := 'd3b07384-d113-495f-a558-8c38634e0000'::uuid;
-  END IF;
+  end if;
 
-  -- Extract role from metadata, default to 'user'
-  role_val := COALESCE(new.raw_user_meta_data ->> 'role', 'user');
-
-  -- Prevent role self-elevation using COALESCE for null-safety
-  IF NOT (COALESCE(auth.role(), '') = 'service_role' OR public.is_admin_user()) THEN
+  role_val := coalesce(new.raw_user_meta_data ->> 'role', 'user');
+  if not ayricalikli then
     role_val := 'user';
-  END IF;
+  end if;
 
-  -- Inject tenant_id and user_role into raw_app_meta_data so they are included in JWT claims
   new.raw_app_meta_data := jsonb_set(
-    COALESCE(new.raw_app_meta_data, '{}'::jsonb),
+    coalesce(new.raw_app_meta_data, '{}'::jsonb),
     '{tenant_id}',
     to_jsonb(resolved_tenant_id::text)
   );
-  new.raw_app_meta_data := jsonb_set(
-    new.raw_app_meta_data,
-    '{user_role}',
-    to_jsonb(role_val)
-  );
+  new.raw_app_meta_data := jsonb_set(new.raw_app_meta_data, '{user_role}', to_jsonb(role_val));
 
-  -- Also set tenant_id and user_role in raw_user_meta_data
   new.raw_user_meta_data := jsonb_set(
-    COALESCE(new.raw_user_meta_data, '{}'::jsonb),
+    coalesce(new.raw_user_meta_data, '{}'::jsonb),
     '{tenant_id}',
     to_jsonb(resolved_tenant_id::text)
   );
-  new.raw_user_meta_data := jsonb_set(
-    new.raw_user_meta_data,
-    '{role}',
-    to_jsonb(role_val)
-  );
+  new.raw_user_meta_data := jsonb_set(new.raw_user_meta_data, '{role}', to_jsonb(role_val));
 
-  RETURN new;
-END;
+  return new;
+end;
 $$;
 
 
@@ -15036,6 +15279,10 @@ CREATE OR REPLACE TRIGGER "denetim_izi_currency_rates_upd" AFTER DELETE OR UPDAT
 
 
 
+CREATE OR REPLACE TRIGGER "denetim_izi_firma_ayar" AFTER INSERT OR DELETE OR UPDATE ON "public"."firma_ayar" FOR EACH ROW EXECUTE FUNCTION "public"."firma_ayar_denetim_yaz"();
+
+
+
 CREATE OR REPLACE TRIGGER "denetim_izi_icerik_yasal" AFTER INSERT OR DELETE OR UPDATE ON "public"."icerik_yasal" FOR EACH ROW EXECUTE FUNCTION "public"."denetim_izi_yaz"();
 
 
@@ -17362,10 +17609,6 @@ CREATE POLICY "coupons_admin_update" ON "public"."coupons" FOR UPDATE TO "authen
 
 
 
-CREATE POLICY "coupons_select_anon" ON "public"."coupons" FOR SELECT TO "anon" USING ((("tenant_id" = ( SELECT "public"."jwt_tenant_id"() AS "jwt_tenant_id")) AND ("is_active" = true) AND (("valid_until" IS NULL) OR ("valid_until" > "now"()))));
-
-
-
 CREATE POLICY "coupons_select_authenticated" ON "public"."coupons" FOR SELECT TO "authenticated" USING ((("tenant_id" = ( SELECT "public"."jwt_tenant_id"() AS "jwt_tenant_id")) AND (( SELECT "public"."is_user_admin"(( SELECT "auth"."uid"() AS "uid")) AS "is_user_admin") OR (("is_active" = true) AND (("valid_until" IS NULL) OR ("valid_until" > "now"()))))));
 
 
@@ -19484,6 +19727,24 @@ REVOKE ALL ON FUNCTION "public"."admin_audit_log_cagiran_kapisi"() FROM PUBLIC;
 
 
 
+REVOKE ALL ON FUNCTION "public"."admin_iade_detay"("p_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."admin_iade_detay"("p_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."admin_iade_detay"("p_id" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."admin_iade_listesi"("p_durum" "text", "p_limit" integer, "p_offset" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."admin_iade_listesi"("p_durum" "text", "p_limit" integer, "p_offset" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."admin_iade_listesi"("p_durum" "text", "p_limit" integer, "p_offset" integer) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."admin_kupon_gecmisi"("p_kupon_kodu" "text", "p_limit" integer, "p_offset" integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."admin_kupon_gecmisi"("p_kupon_kodu" "text", "p_limit" integer, "p_offset" integer) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."admin_kupon_gecmisi"("p_kupon_kodu" "text", "p_limit" integer, "p_offset" integer) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."admin_list_all_users"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."admin_list_all_users"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."admin_list_all_users"() TO "authenticated";
@@ -19715,7 +19976,6 @@ GRANT ALL ON FUNCTION "public"."jwt_tenant_id"() TO "anon";
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."products" TO "anon";
 GRANT INSERT,DELETE,UPDATE ON TABLE "public"."products" TO "authenticated";
 GRANT ALL ON TABLE "public"."products" TO "service_role";
 
@@ -19974,6 +20234,14 @@ GRANT ALL ON FUNCTION "public"."erp_yetkilerim"() TO "authenticated";
 REVOKE ALL ON FUNCTION "public"."firma_ayar_bicim_gecerli"("p_alan" "text", "p_deger" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."firma_ayar_bicim_gecerli"("p_alan" "text", "p_deger" "jsonb") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."firma_ayar_bicim_gecerli"("p_alan" "text", "p_deger" "jsonb") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."firma_ayar_denetim_maskele"("p_alan" "text", "p_deger" "jsonb") FROM PUBLIC;
+
+
+
+REVOKE ALL ON FUNCTION "public"."firma_ayar_denetim_yaz"() FROM PUBLIC;
 
 
 
@@ -20726,13 +20994,11 @@ GRANT ALL ON TABLE "public"."_migration_ledger" TO "service_role";
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."admin_audit_log" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."admin_audit_log" TO "authenticated";
 GRANT ALL ON TABLE "public"."admin_audit_log" TO "service_role";
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."user_profiles" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."user_profiles" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_profiles" TO "service_role";
 GRANT SELECT ON TABLE "public"."user_profiles" TO "supabase_auth_admin";
@@ -20948,13 +21214,12 @@ GRANT INSERT("birincil"),UPDATE("birincil") ON TABLE "public"."cari_yetkili" TO 
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."cart_items" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."cart_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."cart_items" TO "service_role";
 
 
 
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."categories" TO "anon";
+GRANT SELECT ON TABLE "public"."categories" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."categories" TO "authenticated";
 GRANT ALL ON TABLE "public"."categories" TO "service_role";
 
@@ -20975,7 +21240,6 @@ GRANT SELECT ON TABLE "public"."contact_messages" TO "authenticated";
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."coupons" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."coupons" TO "authenticated";
 GRANT ALL ON TABLE "public"."coupons" TO "service_role";
 
@@ -21008,7 +21272,6 @@ GRANT ALL ON TABLE "public"."erp_sayac" TO "service_role";
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."error_groups" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."error_groups" TO "authenticated";
 GRANT ALL ON TABLE "public"."error_groups" TO "service_role";
 
@@ -21031,7 +21294,7 @@ GRANT INSERT("deger"),UPDATE("deger") ON TABLE "public"."firma_ayar" TO "authent
 
 
 
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."goods_receipts" TO "anon";
+GRANT SELECT ON TABLE "public"."goods_receipts" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."goods_receipts" TO "authenticated";
 GRANT ALL ON TABLE "public"."goods_receipts" TO "service_role";
 
@@ -21274,7 +21537,6 @@ GRANT ALL ON TABLE "public"."inventory_movements" TO "service_role";
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."inventory_settings" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."inventory_settings" TO "authenticated";
 GRANT ALL ON TABLE "public"."inventory_settings" TO "service_role";
 
@@ -22531,13 +22793,12 @@ GRANT ALL ON TABLE "public"."order_email_events" TO "service_role";
 
 
 
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."order_invoices" TO "anon";
+GRANT SELECT ON TABLE "public"."order_invoices" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."order_invoices" TO "authenticated";
 GRANT ALL ON TABLE "public"."order_invoices" TO "service_role";
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."order_notes" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."order_notes" TO "authenticated";
 GRANT ALL ON TABLE "public"."order_notes" TO "service_role";
 
@@ -22568,13 +22829,13 @@ GRANT ALL ON TABLE "public"."price_lists" TO "service_role";
 
 
 
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."pricing_policy" TO "anon";
+GRANT SELECT ON TABLE "public"."pricing_policy" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."pricing_policy" TO "authenticated";
 GRANT ALL ON TABLE "public"."pricing_policy" TO "service_role";
 
 
 
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."pricing_rule" TO "anon";
+GRANT SELECT ON TABLE "public"."pricing_rule" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."pricing_rule" TO "authenticated";
 GRANT ALL ON TABLE "public"."pricing_rule" TO "service_role";
 
@@ -22585,19 +22846,19 @@ GRANT ALL ON TABLE "public"."product_authorities" TO "service_role";
 
 
 
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."product_families" TO "anon";
+GRANT SELECT ON TABLE "public"."product_families" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."product_families" TO "authenticated";
 GRANT ALL ON TABLE "public"."product_families" TO "service_role";
 
 
 
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."product_images" TO "anon";
+GRANT SELECT ON TABLE "public"."product_images" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."product_images" TO "authenticated";
 GRANT ALL ON TABLE "public"."product_images" TO "service_role";
 
 
 
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."product_prices" TO "anon";
+GRANT SELECT ON TABLE "public"."product_prices" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."product_prices" TO "authenticated";
 GRANT ALL ON TABLE "public"."product_prices" TO "service_role";
 
@@ -22659,19 +22920,18 @@ GRANT INSERT("yer_id") ON TABLE "public"."proje_yer" TO "authenticated";
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."project_items" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."project_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."project_items" TO "service_role";
 
 
 
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."purchase_order_items" TO "anon";
+GRANT SELECT ON TABLE "public"."purchase_order_items" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."purchase_order_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."purchase_order_items" TO "service_role";
 
 
 
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."purchase_orders" TO "anon";
+GRANT SELECT ON TABLE "public"."purchase_orders" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."purchase_orders" TO "authenticated";
 GRANT ALL ON TABLE "public"."purchase_orders" TO "service_role";
 
@@ -22762,19 +23022,17 @@ GRANT ALL ON SEQUENCE "public"."shipping_webhook_events_id_seq" TO "service_role
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."shopping_carts" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."shopping_carts" TO "authenticated";
 GRANT ALL ON TABLE "public"."shopping_carts" TO "service_role";
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."site_settings" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."site_settings" TO "authenticated";
 GRANT ALL ON TABLE "public"."site_settings" TO "service_role";
 
 
 
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."suppliers" TO "anon";
+GRANT SELECT ON TABLE "public"."suppliers" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."suppliers" TO "authenticated";
 GRANT ALL ON TABLE "public"."suppliers" TO "service_role";
 
@@ -22804,19 +23062,16 @@ GRANT ALL ON TABLE "public"."url_takma_adlari" TO "service_role";
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."user_addresses" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."user_addresses" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_addresses" TO "service_role";
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."user_invoice_profiles" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."user_invoice_profiles" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_invoice_profiles" TO "service_role";
 
 
 
-GRANT INSERT,DELETE,UPDATE ON TABLE "public"."user_projects" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."user_projects" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_projects" TO "service_role";
 
@@ -23503,7 +23758,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUN
 
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "postgres";
-ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO "anon";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT ON TABLES TO "anon";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
 
