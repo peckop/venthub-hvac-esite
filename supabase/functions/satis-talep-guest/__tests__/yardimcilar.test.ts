@@ -654,6 +654,14 @@ describe('talepDogrula · ticari ileti izni (STS-81)', () => {
     }
   })
 
+  it('izin true + 200 karakteri aşan ya da metin olmayan e-posta: eposta_gecersiz (düzeltilebilir hata kodu), izin yazılmaz (STS-88)', () => {
+    const uzun = `${'x'.repeat(200)}@example.com`
+    for (const eposta of [uzun, 42]) {
+      const govde = a({ ...IZIN, iletisim: { ad: 'Ali', telefon: '0532 111 22 33', eposta } })
+      expect(hata(govde), String(eposta).slice(0, 20)).toBe('eposta_gecersiz')
+    }
+  })
+
   it('geri arama gövdesi de aynı kuralı taşır (izin true + geçerli → veri; geçersiz → ret; izinsiz → false)', () => {
     const geri = (ek: Record<string, unknown>, eposta?: string) => ({
       tur: 'geri-arama',

@@ -250,7 +250,8 @@ function izinOku(govde: Record<string, unknown>): IzinOkuma {
   const iletisim = nesneMi(govde.iletisim) ? govde.iletisim : null
   // Tek kontrol NORMALİZE değere bakar (talepDogrula'nın yazdığı e-postayla aynı okuma): yalnız kontrol karakterinden oluşan
   // ham dizge normalize edilince boş kalır; o kayda izin yazılmaz (STS-88).
-  if (!iletisim || metinOku(iletisim.eposta, SINIR.eposta).durum !== 'ok') return { ok: false }
+  // Yalnız BOŞ (yok) hâl reddedilir; geçersiz (metin değil ya da çok uzun) hâl aşağıda `eposta_gecersiz` ile düşer, izin yine yazılamaz.
+  if (!iletisim || metinOku(iletisim.eposta, SINIR.eposta).durum === 'yok') return { ok: false }
   return { ok: true, izin: true, surum, dil: dil as 'tr' | 'en' }
 }
 
