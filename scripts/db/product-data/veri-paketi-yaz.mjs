@@ -27,7 +27,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { kaynakDosyaKapisi } from './_kaynak-ozeti.mjs'
 import { betikIsaretiPaket, onayDurumu, paketOnayNo } from './_ops-onay.mjs'
 import { argumanlar } from './_paket-arguman.mjs'
-import { PAKET_AD, TABLOLAR, bilesikAyir, eskiSapmalari, hucreAyir, hucreGeriAl, hucreKarari, kademeKapilari, paketIhlalleri, rpcDenetle } from './veri-paketi-kurallar.mjs'
+import { PAKET_AD, TABLOLAR, YENI_SATIR_TABLO, bilesikAyir, degerEsit, eskiSapmalari, hucreAyir, hucreGeriAl, hucreKarari, jsonbEsit, kademeKapilari, modelDegeriKapisi, paketIhlalleri, rpcDenetle, yeniSatirGeriAl, yeniSatirKarari, yeniSatirRpc } from './veri-paketi-kurallar.mjs'
 
 const sapmaMetni = (sapma) => sapma.map((x) => `${x.anahtar}.${x.hucre} (RPC eski=${JSON.stringify(x.eski)}, beklenen=${JSON.stringify(x.beklenen)})`).join(', ')
 
@@ -75,6 +75,9 @@ export function yazimOnayi(a, paket, yol, env = process.env, ozetlerYolu = OZETL
     const y = JSON.parse(readFileSync(a.rollback, 'utf8'))
     const ihlal = (y.hucreler ?? []).filter((x) => !paket.satirlar?.some((s) => s.tablo === x.tablo && s.anahtar === x.anahtar && s.hucre === x.hucre)).map((x) => `${x.tablo}/${x.anahtar}.${x.hucre}`)
     if (ihlal.length) throw new Error(`YAZIM ONAYI YOK (yedek paketle uyuşmuyor: ${ihlal.join(', ')})`)
+    // KTL-310: yedekteki eklenen satırlar paketin yeni_satirlar listesinde olmalı (yedek yalnız seçim yapar)
+    const eklenenIhlal = (y.eklenen ?? []).filter((x) => !paket.yeni_satirlar?.some((s) => s.anahtar === x.anahtar)).map((x) => x.anahtar)
+    if (eklenenIhlal.length) throw new Error(`YAZIM ONAYI YOK (yedekteki eklenen satırlar paketle uyuşmuyor: ${eklenenIhlal.join(', ')})`)
   }
   if (d.yol === 'anahtar') return
   let kayitli
@@ -112,32 +115,33 @@ export async function calis(a, paket, yol) {
     return { ok: parcalar.every((r) => r.ok), ozet, satirlar: parcalar.flatMap((r) => r.satirlar ?? []) }
   }
   const k = encodeURIComponent(kiraci)
-  const tablolar = [...new Set(paket.satirlar.map((s) => s.tablo))]
+  const yeniSatirlar = paket.yeni_satirlar ?? []
+  const tablolar = [...new Set([...paket.satirlar.map((s) => s.tablo), ...(yeniSatirlar.length ? [YENI_SATIR_TABLO] : [])])]
   /** tablo → anahtar → canlı satır (anahtar, durum, paketteki kolonlar) */
   /** sku → { id, durum } (bileşik anahtarlı tablolar için; model_id canlıda sku'dan çözülür) ve tersi */
   const modeller = new Map()
   const skuOfId = new Map()
   const oku = async (tablo, anahtarlar) => {
     const t = TABLOLAR[tablo]
-    const kolonlar = [...new Set(paket.satirlar.filter((s) => s.tablo === tablo).map((s) => hucreAyir(s.hucre).kolon))]
+    const kolonlar = [...new Set([...paket.satirlar.filter((s) => s.tablo === tablo).map((s) => hucreAyir(s.hucre).kolon), ...(tablo === YENI_SATIR_TABLO ? yeniSatirlar.flatMap((s) => Object.keys(s.kolonlar)) : [])])]
     const out = new Map()
     if (t.bilesik) {
       // KTL-306 D1b: anahtar `<sku>#<kademe_no>`; ebeveyn modelin sku→id/durum çözümü, sonra o modellerin kademe satırları. Kademe satırı yoksa EKLENMEZ (anahtar haritada olmaz → 'canlida-yok').
       const cozulen = anahtarlar.map((x) => bilesikAyir(x)).filter(Boolean)
       const skular = [...new Set(cozulen.map((c) => c.sku))]
       for (let i = 0; i < skular.length; i += 40) {
-        for (const m of await istek(`katalog_model?select=id,sku,durum&tenant_id=eq.${k}&sku=in.(${skular.slice(i, i + 40).map(encodeURIComponent).join(',')})`)) {
-          modeller.set(m.sku, { id: m.id, durum: m.durum })
+        for (const m of await istek(`katalog_model?select=id,sku,durum,ses:teknik->>noise_lpa_3m_db&tenant_id=eq.${k}&sku=in.(${skular.slice(i, i + 40).map(encodeURIComponent).join(',')})`)) {
+          modeller.set(m.sku, { id: m.id, durum: m.durum, ses: m.ses ?? null })
           skuOfId.set(m.id, m.sku)
         }
       }
       const idler = skular.map((s) => modeller.get(s)?.id).filter(Boolean)
       for (let i = 0; i < idler.length; i += 40) {
         // KTL-306 D1c-a: kademe kapıları (ses-yok, monotonluk) için pakette olmayan kolonlar da okunur
-        const okunacak = [...new Set([...kolonlar, 'etiket_tr', 'guc_w', 'debi_m3h', 'ses_lp_dba', 'ses_lp'])]
+        const okunacak = [...new Set([...kolonlar, 'etiket_tr', 'guc_w', 'debi_m3h', 'ses_lp_dba', 'ses_lp', 'durum'])]
         for (const r of await istek(`${tablo}?select=model_id,kademe_no,${okunacak.join(',')}&tenant_id=eq.${k}&model_id=in.(${idler.slice(i, i + 40).join(',')})&order=model_id,kademe_no`)) {
           const sku = skuOfId.get(r.model_id)
-          out.set(`${sku}#${r.kademe_no}`, { ...r, durum: modeller.get(sku)?.durum })
+          out.set(`${sku}#${r.kademe_no}`, { ...r, satir_durum: r.durum, durum: modeller.get(sku)?.durum })
         }
       }
       return out
@@ -147,7 +151,7 @@ export async function calis(a, paket, yol) {
     }
     return out
   }
-  const anahtarlariOf = (tablo) => [...new Set(paket.satirlar.filter((s) => s.tablo === tablo).map((s) => s.anahtar))]
+  const anahtarlariOf = (tablo) => [...new Set([...paket.satirlar.filter((s) => s.tablo === tablo).map((s) => s.anahtar), ...(tablo === YENI_SATIR_TABLO ? yeniSatirlar.map((s) => s.anahtar) : [])])]
   mkdirSync(a.cikti, { recursive: true })
   const ad = paket.paket
   const ozet0 = paketOzeti(yol)
@@ -192,6 +196,23 @@ export async function calis(a, paket, yol) {
         toplam += satirlar.length
       }
     }
+    // KTL-310: eklenen satırlar silinmez (DB fiziksel silmeyi engeller); yazılan değerler yerindeyse `arsiv` olur, değişmiş satıra dokunulmaz
+    const eklenenSecili = (y.eklenen ?? []).map((x) => yeniSatirlar.find((s) => s.anahtar === x.anahtar)).filter(Boolean)
+    if (eklenenSecili.length) {
+      const simdi = await oku(YENI_SATIR_TABLO, eklenenSecili.map((s) => s.anahtar))
+      const arsivle = []
+      for (const s of eklenenSecili) {
+        const g = yeniSatirGeriAl(simdi.get(s.anahtar), s)
+        if (g.durum === 'geri') arsivle.push({ model_id: modeller.get(bilesikAyir(s.anahtar).sku).id, kademe_no: bilesikAyir(s.anahtar).kademe_no, durum: 'arsiv' })
+        else atlanan.push({ tablo: YENI_SATIR_TABLO, anahtar: s.anahtar, hucre: '(satir)', neden: g.durum === 'yok' ? 'satır canlıda yok' : g.durum === 'zaten-arsiv' ? 'satır zaten arşivde' : 'canlı satır yazılan değerlerden farklı' })
+      }
+      if (arsivle.length) {
+        const sorun = rpcDenetle(await yukle(YENI_SATIR_TABLO, arsivle, true), arsivle.length, { izinli: ['durum'] })
+        if (sorun.length) throw new Error(`GERİ ALMA KURU KOŞUSU REDDEDİLDİ (${YENI_SATIR_TABLO} satır arşivleme)\n  ${sorun.join('\n  ')}`)
+        await yukle(YENI_SATIR_TABLO, arsivle, false)
+        toplam += arsivle.length
+      }
+    }
     writeFileSync(join(a.cikti, `geri-alma-${ad}-${damga()}.json`), JSON.stringify({ atlanan }, null, 1))
     console.log(`GERİ ALMA TAMAM · satır ${toplam} · atlanan ${atlanan.length}`)
     return 0
@@ -212,6 +233,7 @@ export async function calis(a, paket, yol) {
   // KTL-309: eski değer denetimi için plan anındaki bütün kolon değerleri ve yalnız YAZILACAK hücreler (tablo → ...)
   const anlik = new Map() // tablo → Map(anahtar → { kolon: planDaOkunanHamDeğer })
   const yazilacakHucreler = new Map() // tablo → paket satırları (durum 'yazilacak')
+  const eklenecekSatirlar = [] // KTL-310: RPC satırları (yeni kademe satırı)
   for (const tablo of tablolar) {
     const mevcut = await oku(tablo, anahtarlariOf(tablo))
     const birikim = new Map()
@@ -240,15 +262,34 @@ export async function calis(a, paket, yol) {
     if (TABLOLAR[tablo].bilesik) {
       for (const g of kademeKapilari(mevcut, birikim)) rapor.push({ tablo, anahtar: g.anahtar, hucre: '(kapı)', durum: g.durum, ayrinti: g.ayrinti })
     }
+    // KTL-310: satır ekleme planı. Model canlıda yoksa/yayında değilse, modelin canlıda herhangi bir kademe satırı varsa (aynı numara dahil) kırmızı; en yüksek kademe model değeriyle aynı olmalı.
+    if (tablo === YENI_SATIR_TABLO && yeniSatirlar.length) {
+      const modelBazli = new Map()
+      for (const s of yeniSatirlar) {
+        const b = bilesikAyir(s.anahtar)
+        ;(modelBazli.get(b.sku) ?? modelBazli.set(b.sku, []).get(b.sku)).push({ no: b.kademe_no, kol: s.kolonlar, s })
+      }
+      for (const [sku, parcalar] of modelBazli) {
+        const model = modeller.get(sku)
+        const canliSatirlar = [...mevcut.entries()].filter(([an]) => bilesikAyir(an)?.sku === sku).map(([, r]) => r)
+        const kararlar = parcalar.map((p) => ({ p, kr: yeniSatirKarari(model, canliSatirlar, p.no) }))
+        const kapi = kararlar.every((x) => x.kr.durum === 'eklenecek') ? modelDegeriKapisi(parcalar, model?.ses) : { durum: 'tamam' }
+        for (const { p, kr } of kararlar) {
+          const durum = kr.durum === 'eklenecek' && kapi.durum !== 'tamam' ? kapi.durum : kr.durum
+          rapor.push({ tablo, anahtar: p.s.anahtar, hucre: '(satir)', durum, ...(durum === kapi.durum && kapi.ayrinti ? { ayrinti: kapi.ayrinti } : {}) })
+          if (durum === 'eklenecek') eklenecekSatirlar.push(yeniSatirRpc(model.id, p.no, p.s))
+        }
+      }
+    }
   }
   const sha1 = sha(JSON.stringify(rapor))
   writeFileSync(join(a.cikti, `plan-${ad}.json`), JSON.stringify({ uretim: new Date().toISOString(), paketSha256: ozet0, planSha256: sha1, satirlar: rapor }, null, 1))
   const say = rapor.reduce((m, r) => ({ ...m, [r.durum]: (m[r.durum] ?? 0) + 1 }), {})
   console.log(`PLAN ${[...yazilacak.entries()].map(([t, b]) => `${t} ${b.size} satır`).join(' · ')} / ${paket.satirlar.length} hücre`)
   console.log(`SAYIM ${JSON.stringify(say)}\nPARMAK İZİ paket ${ozet0} · plan ${sha1}`)
-  const durdur = rapor.filter((r) => ['canlida-yok', 'yayinda-degil', 'dolu-farkli', 'ses-yok', 'monoton-ihlali'].includes(r.durum))
+  const durdur = rapor.filter((r) => ['canlida-yok', 'yayinda-degil', 'dolu-farkli', 'ses-yok', 'monoton-ihlali', 'satir-var', 'model-kademeli', 'model-degeri-yok', 'model-degeri-farkli'].includes(r.durum))
   if (durdur.length) { console.error(`⛔ ÖN KOŞUL İHLALİ (${durdur.length}) — HİÇ YAZILMADI: ${durdur.map((r) => `${r.anahtar}.${r.hucre}(${r.durum}${r.ayrinti ? `: ${r.ayrinti}` : ''})`).join(', ')}`); return 3 }
-  if (![...yazilacak.values()].some((b) => b.size)) { console.log('Yazılacak satır yok (hepsi zaten yeni hâlde).'); return 0 }
+  if (![...yazilacak.values()].some((b) => b.size) && !eklenecekSatirlar.length) { console.log('Yazılacak satır yok (hepsi zaten yeni hâlde).'); return 0 }
 
   const hazir = []
   for (const [tablo, birikim] of yazilacak) {
@@ -263,20 +304,30 @@ export async function calis(a, paket, yol) {
     if (sapma.length) { console.error(`⛔ EKSİK ÖN KOŞUL: plan okumasından sonra hücre değişmiş (${tablo}) — HİÇ YAZILMADI\n  ${sapmaMetni(sapma)}`); return 3 }
     hazir.push({ tablo, satirlar, izinli: [...new Set([...birikim.values()].flatMap((o) => Object.keys(o)))] })
   }
+  if (eklenecekSatirlar.length) {
+    // KTL-310: eklenen satırlar ayrı denetlenir: RPC'nin bildirdiği ekleme sayısı = paketin bildirdiği tavan, güncelleme 0; eski değer denetimi uygulanmaz (eski satır yok)
+    // eklenen satırın RPC raporunda anahtar kolonlar (model_id, kademe_no) da `fark` içinde görünür; yazılan kolonlar dışında bir şey değişmemeli
+    const izinli = [...new Set(eklenecekSatirlar.flatMap((x) => Object.keys(x)))]
+    const kuru = await yukle(YENI_SATIR_TABLO, eklenecekSatirlar, true)
+    console.log(`RPC kuru koşu ${YENI_SATIR_TABLO} (satır ekleme): ${JSON.stringify(kuru.ozet)}`)
+    const sorun = rpcDenetle(kuru, eklenecekSatirlar.length, { izinli, ekleBeklenen: eklenecekSatirlar.length })
+    if (sorun.length) { console.error(`⛔ KURU KOŞU REDDEDİLDİ (${YENI_SATIR_TABLO} satır ekleme)\n  ${sorun.join('\n  ')}`); return 3 }
+    hazir.push({ tablo: YENI_SATIR_TABLO, satirlar: eklenecekSatirlar, izinli, ekle: eklenecekSatirlar.length })
+  }
   if (!a.apply) { console.log('KURU KOŞU temiz; hiçbir şey yazılmadı.'); return 0 }
 
   const yedek = join(a.cikti, `yedek-${ad}-${damga()}.json`)
-  writeFileSync(yedek, JSON.stringify({ kiraci, paket: ad, paketSha256: ozet0, planSha256: sha1, hucreler: onceki }, null, 1))
+  writeFileSync(yedek, JSON.stringify({ kiraci, paket: ad, paketSha256: ozet0, planSha256: sha1, hucreler: onceki, eklenen: eklenecekSatirlar.map((x) => ({ anahtar: `${skuOfId.get(x.model_id)}#${x.kademe_no}` })) }, null, 1))
   console.log(`Yedek (yazımdan önce): ${yedek}`)
   // KTL-309: gerçek yazımdan hemen önce kuru koşu YENİDEN koşulur (yedek ve onay sonrası pencereyi milisaniyelere indirir); koşullu güncelleme RPC'de yoktur
-  for (const { tablo, satirlar, izinli } of hazir) {
+  for (const { tablo, satirlar, izinli, ekle } of hazir) {
     const yeniden = await yukle(tablo, satirlar, true)
-    const sorun = rpcDenetle(yeniden, satirlar.length, { izinli })
-    const sapma = eskiDenetimi(tablo, yeniden, satirlar)
+    const sorun = rpcDenetle(yeniden, satirlar.length, { izinli, ekleBeklenen: ekle ?? 0 })
+    const sapma = ekle ? [] : eskiDenetimi(tablo, yeniden, satirlar)
     if (sorun.length || sapma.length) { console.error(`⛔ YAZIM ÖNCESİ KURU KOŞU REDDEDİLDİ (${tablo}) — HİÇ YAZILMADI\n  ${[...sorun, ...(sapma.length ? [sapmaMetni(sapma)] : [])].join('\n  ')}`); return 3 }
   }
   const yazilanTablolar = []
-  for (const { tablo, satirlar } of hazir) {
+  for (const { tablo, satirlar, ekle } of hazir) {
     const yazim = await yukle(tablo, satirlar, false)
     yazilanTablolar.push(tablo)
     const kalan = hazir.map((h) => h.tablo).filter((t) => !yazilanTablolar.includes(t))
@@ -285,7 +336,8 @@ export async function calis(a, paket, yol) {
     // yazımın kendi raporu eski değeri bildirir: son pencerede araya giren yazım ezildiyse değerler dosyaya alınır (geri yükleme için), işlem hata ile biter
     let ezilen
     try {
-      ezilen = eskiDenetimi(tablo, yazim, satirlar)
+      ezilen = ekle ? [] : eskiDenetimi(tablo, yazim, satirlar)
+      if (ekle && yazim.ozet?.ekle !== ekle) throw new Error(`RPC ${yazim.ozet?.ekle ?? 0} satır eklediğini bildirdi, paket ${ekle}`)
     } catch (e) {
       console.error(`⛔ YAZILDI ama rapor doğrulanamadı (${tablo}): ${e.message} · ${durumMetni} · yedek: ${yedek}`)
       return 1
@@ -303,6 +355,15 @@ export async function calis(a, paket, yol) {
     const sonra = await oku(tablo, satirlar.map((x) => rpcAnahtari(tablo, x)))
     for (const s of paket.satirlar.filter((r) => r.tablo === tablo && satirlar.some((x) => rpcAnahtari(tablo, x) === r.anahtar))) {
       if (hucreKarari(sonra.get(s.anahtar)?.[hucreAyir(s.hucre).kolon], s).durum !== 'zaten-yeni') yanlis.push(`${tablo}/${s.anahtar}.${s.hucre}`)
+    }
+  }
+  // KTL-310: eklenen satırlar geri okunur; her yazılan kolon canlıda yazılan değerde olmalı
+  if (yeniSatirlar.length && eklenecekSatirlar.length) {
+    const sonra = await oku(YENI_SATIR_TABLO, yeniSatirlar.map((s) => s.anahtar))
+    for (const s of yeniSatirlar) {
+      const c = sonra.get(s.anahtar)
+      const uyar = c && c.satir_durum === 'yayinda' && Object.entries(s.kolonlar).every(([kol, v]) => (kol === 'kaynak' ? jsonbEsit(c[kol], v) : degerEsit(c[kol], v)))
+      if (!uyar) yanlis.push(`${YENI_SATIR_TABLO}/${s.anahtar}.(satir)`)
     }
   }
   if (yanlis.length) { console.error(`⛔ YAZILDI ama beklenen hâlde değil: ${yanlis.join(', ')} · geri al: yedek ${yedek}`); return 1 }

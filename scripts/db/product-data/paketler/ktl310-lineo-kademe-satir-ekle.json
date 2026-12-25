@@ -1,0 +1,366 @@
+{
+ "paket": "ktl310-lineo-kademe-satir-ekle",
+ "onay_no": "917",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-310: canlıda HİÇ kademe satırı olmayan 11 Lineo modelinin (VRT-17147, 17148, 17149, 17177, 17184-17189, 17197) hız kademesi satırları. Kaynak prototip lineo-ses-kademe.json (Lp 3 m, hıza göre); debi, basınç, güç, devir prototipte bu 11 model için YOK, hücreler boş kalır. En yüksek kademe canlı model değeriyle (noise_lpa_3m_db) aynıdır (yazıcı kapısı). Onay numarası geçici (917): OPS gerçek numarayı ve onaylı özet kaydını işler.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-guncel/vitrin/assets/veri/lineo-ses-kademe.json",
+   "sha256": "58ad5ee5ee0140bd35cb3aaa694de29ffea243b6c749afb163daa5966aed9273"
+  }
+ ],
+ "alan_kurallari": {},
+ "beklenen_sayim": {
+  "katalog_model_kademe.(yeni_satir)": 23
+ },
+ "beklenen_hedef": 23,
+ "satirlar": [],
+ "yeni_satir_tavani": 23,
+ "yeni_satirlar": [
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17147#1",
+   "alinti": "LINEO 160: lp[0] = 41.4, h[0] = \"en düşük hız\"",
+   "kolonlar": {
+    "etiket_tr": "en düşük hız",
+    "etiket_en": "minimum speed",
+    "ses_lp_dba": 41.4,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17147#2",
+   "alinti": "LINEO 160: lp[1] = 50.5, h[1] = \"en yüksek hız\"",
+   "kolonlar": {
+    "etiket_tr": "en yüksek hız",
+    "etiket_en": "maximum speed",
+    "ses_lp_dba": 50.5,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17148#1",
+   "alinti": "LINEO 200 Q: lp[0] = 39.6, h[0] = \"en düşük hız\"",
+   "kolonlar": {
+    "etiket_tr": "en düşük hız",
+    "etiket_en": "minimum speed",
+    "ses_lp_dba": 39.6,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17148#2",
+   "alinti": "LINEO 200 Q: lp[1] = 49, h[1] = \"en yüksek hız\"",
+   "kolonlar": {
+    "etiket_tr": "en yüksek hız",
+    "etiket_en": "maximum speed",
+    "ses_lp_dba": 49,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17149#1",
+   "alinti": "LINEO 250 Q: lp[0] = 49.1, h[0] = \"en düşük hız\"",
+   "kolonlar": {
+    "etiket_tr": "en düşük hız",
+    "etiket_en": "minimum speed",
+    "ses_lp_dba": 49.1,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17149#2",
+   "alinti": "LINEO 250 Q: lp[1] = 56.2, h[1] = \"en yüksek hız\"",
+   "kolonlar": {
+    "etiket_tr": "en yüksek hız",
+    "etiket_en": "maximum speed",
+    "ses_lp_dba": 56.2,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17177#1",
+   "alinti": "LINEO 200 T: lp[0] = 47.4, h[0] = \"en düşük hız\"",
+   "kolonlar": {
+    "etiket_tr": "en düşük hız",
+    "etiket_en": "minimum speed",
+    "ses_lp_dba": 47.4,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17177#2",
+   "alinti": "LINEO 200 T: lp[1] = 52, h[1] = \"orta hız\"",
+   "kolonlar": {
+    "etiket_tr": "orta hız",
+    "etiket_en": "medium speed",
+    "ses_lp_dba": 52,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17177#3",
+   "alinti": "LINEO 200 T: lp[2] = 55.4, h[2] = \"en yüksek hız\"",
+   "kolonlar": {
+    "etiket_tr": "en yüksek hız",
+    "etiket_en": "maximum speed",
+    "ses_lp_dba": 55.4,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17184#1",
+   "alinti": "LINEO 100 Q T: lp[0] = 29.4, h[0] = \"en düşük hız\"",
+   "kolonlar": {
+    "etiket_tr": "en düşük hız",
+    "etiket_en": "minimum speed",
+    "ses_lp_dba": 29.4,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17184#2",
+   "alinti": "LINEO 100 Q T: lp[1] = 37.9, h[1] = \"en yüksek hız\"",
+   "kolonlar": {
+    "etiket_tr": "en yüksek hız",
+    "etiket_en": "maximum speed",
+    "ses_lp_dba": 37.9,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17185#1",
+   "alinti": "LINEO 100 T: lp[0] = 30.7, h[0] = \"en düşük hız\"",
+   "kolonlar": {
+    "etiket_tr": "en düşük hız",
+    "etiket_en": "minimum speed",
+    "ses_lp_dba": 30.7,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17185#2",
+   "alinti": "LINEO 100 T: lp[1] = 39.4, h[1] = \"en yüksek hız\"",
+   "kolonlar": {
+    "etiket_tr": "en yüksek hız",
+    "etiket_en": "maximum speed",
+    "ses_lp_dba": 39.4,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17186#1",
+   "alinti": "LINEO 125 T: lp[0] = 33.9, h[0] = \"en düşük hız\"",
+   "kolonlar": {
+    "etiket_tr": "en düşük hız",
+    "etiket_en": "minimum speed",
+    "ses_lp_dba": 33.9,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17186#2",
+   "alinti": "LINEO 125 T: lp[1] = 43, h[1] = \"en yüksek hız\"",
+   "kolonlar": {
+    "etiket_tr": "en yüksek hız",
+    "etiket_en": "maximum speed",
+    "ses_lp_dba": 43,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17187#1",
+   "alinti": "LINEO 150 T: lp[0] = 41.4, h[0] = \"en düşük hız\"",
+   "kolonlar": {
+    "etiket_tr": "en düşük hız",
+    "etiket_en": "minimum speed",
+    "ses_lp_dba": 41.4,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17187#2",
+   "alinti": "LINEO 150 T: lp[1] = 50.5, h[1] = \"en yüksek hız\"",
+   "kolonlar": {
+    "etiket_tr": "en yüksek hız",
+    "etiket_en": "maximum speed",
+    "ses_lp_dba": 50.5,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17188#1",
+   "alinti": "LINEO 160 T: lp[0] = 41.4, h[0] = \"en düşük hız\"",
+   "kolonlar": {
+    "etiket_tr": "en düşük hız",
+    "etiket_en": "minimum speed",
+    "ses_lp_dba": 41.4,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17188#2",
+   "alinti": "LINEO 160 T: lp[1] = 50.5, h[1] = \"en yüksek hız\"",
+   "kolonlar": {
+    "etiket_tr": "en yüksek hız",
+    "etiket_en": "maximum speed",
+    "ses_lp_dba": 50.5,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17189#1",
+   "alinti": "LINEO 200 Q T: lp[0] = 39.6, h[0] = \"en düşük hız\"",
+   "kolonlar": {
+    "etiket_tr": "en düşük hız",
+    "etiket_en": "minimum speed",
+    "ses_lp_dba": 39.6,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17189#2",
+   "alinti": "LINEO 200 Q T: lp[1] = 49, h[1] = \"en yüksek hız\"",
+   "kolonlar": {
+    "etiket_tr": "en yüksek hız",
+    "etiket_en": "maximum speed",
+    "ses_lp_dba": 49,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17197#1",
+   "alinti": "LINEO 250 Q T: lp[0] = 49.1, h[0] = \"en düşük hız\"",
+   "kolonlar": {
+    "etiket_tr": "en düşük hız",
+    "etiket_en": "minimum speed",
+    "ses_lp_dba": 49.1,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  },
+  {
+   "tablo": "katalog_model_kademe",
+   "anahtar": "VRT-17197#2",
+   "alinti": "LINEO 250 Q T: lp[1] = 56.2, h[1] = \"en yüksek hız\"",
+   "kolonlar": {
+    "etiket_tr": "en yüksek hız",
+    "etiket_en": "maximum speed",
+    "ses_lp_dba": 56.2,
+    "ses_lp_mesafe_m": 3,
+    "kaynak": {
+     "ref": "Prototip lineo-ses-kademe.json (içerik 7ac1dcef lineo-sayfa/lineo-veri.js MODELLER k,lp,h; Vortice LINEO kataloğu Mayıs 2026; ses basıncı Lp 3 m, hız kademesine göre)",
+     "tur": "prototip"
+    }
+   }
+  }
+ ]
+}
