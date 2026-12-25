@@ -128,7 +128,9 @@ function Tablo({ k, satirBaglari, vhAdres }: { k: ArticleBlok; satirBaglari?: Re
                 {r.map((c, i) => {
                   const adres = !i && satirBaglari && Object.hasOwn(satirBaglari, c) ? guvenliAdres(satirBaglari[c]) : undefined
                   return (
-                    <td key={i} style={{ verticalAlign: 'top', padding: adres ? '0 var(--bosluk-12)' : 'var(--bosluk-10) var(--bosluk-12)', minWidth: i ? '140px' : '110px', fontWeight: i ? 400 : 600, color: i ? 'hsl(var(--text-body))' : 'hsl(var(--text-strong))', borderTop: j ? 'var(--cizgi-ince) solid hsl(var(--border-row))' : 0, position: i ? undefined : 'sticky', left: 0, background: 'hsl(var(--surface-card))' }}>
+                    // `boxSizing: 'content-box'`: prototipte (Tailwind preflight yok) minWidth 110/140 İÇERİK genişliğidir, yatay padding eklenir (134/164 px); sitede global border-box
+                    // bu iki sütunu 24 px dar bırakıyordu (375 px'te tablo 420,2 ↔ 468,2 px; bundle.js:29736-29800 ile satır satır aynı, tek fark kutu modeli).
+                    <td key={i} style={{ boxSizing: 'content-box', verticalAlign: 'top', padding: adres ? '0 var(--bosluk-12)' : 'var(--bosluk-10) var(--bosluk-12)', minWidth: i ? '140px' : '110px', fontWeight: i ? 400 : 600, color: i ? 'hsl(var(--text-body))' : 'hsl(var(--text-strong))', borderTop: j ? 'var(--cizgi-ince) solid hsl(var(--border-row))' : 0, position: i ? undefined : 'sticky', left: 0, background: 'hsl(var(--surface-card))' }}>
                       {adres ? (
                         <a href={adres} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--bosluk-4)', minHeight: 'var(--hedef-min)', color: 'hsl(var(--primary-navy))', textDecoration: 'underline', textUnderlineOffset: '3px' }}>
                           <Ref x={c} />
