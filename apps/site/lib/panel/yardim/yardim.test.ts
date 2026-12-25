@@ -5,12 +5,13 @@ import enYardimJson from '@/i18n/sozluk/panel-yardim.en.json'
 import trYardimJson from '@/i18n/sozluk/panel-yardim.tr.json'
 import { sozluk } from '@/i18n'
 import { DILLER, type Dil } from '@/lib/dil'
-import { KURULU_SAYFALAR } from '@/lib/panel/adres'
+import { KURULU_SAYFALAR, PANEL_OLCUM_KOKU } from '@/lib/panel/adres'
 import { panelModulleri } from '@/lib/panel/menu'
 import { yardimKurucu } from '@/components/kabuk/panel-ust-serit'
 import { ozetle } from '../../../scripts/sozluk-birlestir.mjs'
 import { acikEkranKimlikleri, bolumleriDoldur, cozulemeyenYerTutucular, yardimIcerigi, yardimSayfasi, yerTutucuDoldur } from './coz'
 import { YARDIM_ESLESMESI } from './eslesme'
+import { yardimiKur } from './olustur'
 import type { YardimSozlugu } from './tipler'
 
 const tr = trYardimJson as YardimSozlugu
@@ -138,5 +139,26 @@ describe('menü kimliği ↔ yardım sayfası eşlemesi', () => {
     // Planlanan (menüde "plan" etiketli) ekranların yardımı listeye girmez: Teklifler yardımı sözlükte var ama ekran açık değil.
     expect(Object.hasOwn(tr, 'panel-teklifler')).toBe(true)
     expect(icerik.tum.some((k) => k.id.startsWith('panel-teklif'))).toBe(false)
+  })
+})
+
+describe('yardım eylemleri: kapı ayrımı (TSR-279)', () => {
+  const kok = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../../..')
+
+  it('yardimiKur ölçüm kökünde de aynı bölümleri kurar; bilinmeyen dil ve kimlik yalnız boş bölüm verir', () => {
+    const uretim = yardimiKur('tr', 'urunler')
+    const olcum = yardimiKur('tr', 'urunler', PANEL_OLCUM_KOKU)
+    expect(olcum.bolumler).toEqual(uretim.bolumler)
+    expect(uretim.bolumler.length).toBeGreaterThan(0)
+    expect(yardimiKur('xx', 'olmayan-kimlik').bolumler).toEqual([])
+    expect(yardimiKur('tr', 'constructor').bolumler).toEqual([])
+  })
+
+  it('ölçüm eylemi üretim yetki kapısını içe almaz ve ölçüm kapısıyla başlar; üretim eylemi panelKapisi ile başlar', () => {
+    const olcum = readFileSync(path.join(kok, 'lib/panel-olcum/yardim-eylem.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(olcum).not.toMatch(/panelKapisi|lib\/yetki/)
+    expect(olcum).toMatch(/export async function panelOlcumYardimiGetir[^\n]*\{\n\s*await panelOlcumKapisi\(\)/)
+    const uretim = readFileSync(path.join(kok, 'lib/panel/yardim/eylem.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(uretim).toMatch(/export async function panelYardimiGetir[^\n]*\{\n\s*await panelKapisi\(\)/)
   })
 })
