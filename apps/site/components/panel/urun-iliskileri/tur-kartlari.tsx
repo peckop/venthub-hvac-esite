@@ -6,7 +6,8 @@ import type { IliskiSayimlari } from '@/lib/panel/urun-iliskileri/sorgu'
 
 /**
  * Panel › Ürün ilişkileri tür kartları (URN-383; UI-2, UI-6, IM-5). SALT OKUNUR, etkileşimsiz: beş kart, her birinde tür adı, sağda sayı ve altında etki metni.
- * `sayimlar` null ise (okuma henüz bağlı değil ya da okunamadı) sayı yerine "Henüz açık değil" yazılır; uydurma 0 çizilmez. Telefonda tablonun altına inme
+ * `sayimlar` null ise (okuma okunamadı ya da yetkisiz) sayı yerine "Henüz açık değil" yazılır; bilinmeyen sayı 0 diye çizilmez. Tablo okunduysa ve kayıt yoksa
+ * sayımlar gerçek 0'dır (beş tür de "0 ilişki"). Telefonda tablonun altına inme
  * sırası `IliskiYerlesimi`'ndedir (burası yalnız kartları çizer). Sunucu bileşeni: etkileşim yok.
  */
 export function TurKartlari({ sayimlar, metin }: { sayimlar: IliskiSayimlari | null; metin: IliskiMetni }) {

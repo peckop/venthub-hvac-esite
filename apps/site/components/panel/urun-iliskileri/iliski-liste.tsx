@@ -11,7 +11,7 @@ import { ILISKI_TURLERI, type IliskiTuru } from '@/lib/panel/urun-iliskileri/tip
  * Panel › Ürün ilişkileri tablosu (URN-383; UI-3, UI-4, UI-5, UI-8). SALT OKUNUR: yazma yolu yoktur (ilişki ürün kartı › İlişkiler sekmesinde yazılır).
  * Ortak liste kalıbının SUNUCU kipiyle çizilir: arama, İlişki ve Ürün süzgeçleri, sıralama ve sayfa (50) adrestedir (`lk-` parametreleri); sayfa satırlarını sunucu
  * bileşeni verir. Sütunlar: Ürün (kaynak; altında kod), İlişkili ürün (altında kod), İlişki (tür adı). Tek tık hızlı bakışı açar; çift tık ya da Enter kaynak ürünün
- * kartını İlişkiler sekmesiyle açar (menü: aynı iki kart). Kaynak ürün adının hücre içi bağlantısı DS hücre tipinde yok (`DataTableHucre` bağlantı taşımaz): ayrı iş.
+ * kartını İlişkiler sekmesiyle açar (menü: aynı iki kart). Kaynak ürün adı hücre içi bağlantıdır (UI-5; DS `baglanti` hücresi, satırı açmaz: tıklama kartı İlişkiler sekmesiyle açar). Bağlantı hücresi yalnız adı taşır; kod hızlı bakışta ve aramada vardır.
  */
 
 export type IliskiListeDurumu = 'tamam' | 'bos' | 'yetkisiz' | 'olculemedi'
@@ -42,7 +42,7 @@ export function IliskiListe(p: IliskiListeProps) {
   const hedefKartiniAc = (s: IliskiListeSatiri): void => router.push(s.hedefAdresi)
 
   const sutunlar: ListeSutunu<IliskiListeSatiri>[] = [
-    { id: SIRA_URUN, ad: M('pi.c-urun'), esnek: true, siralanir: true, metin: kaynakAdi, hucre: (s) => ({ ana: kaynakAdi(s), alt: s.kaynakKodu }) },
+    { id: SIRA_URUN, ad: M('pi.c-urun'), esnek: true, siralanir: true, metin: (s) => `${kaynakAdi(s)} ${s.kaynakKodu}`, hucre: (s) => ({ baglanti: { ad: kaynakAdi(s), onClick: () => kaynakKartiniAc(s), ipucu: M('pi.urun-ac') } }) },
     { id: SIRA_ILISKILI, ad: M('pi.c-hedef'), esnek: true, siralanir: true, oncelik: 3, metin: hedefAdi, hucre: (s) => ({ ana: hedefAdi(s), alt: s.hedefKodu }) },
     { id: SIRA_ILISKI, ad: M('pk.il-tur'), siralanir: true, oncelik: 2, metin: (s) => turAdi(s.tur), hucre: (s) => turAdi(s.tur) },
   ]

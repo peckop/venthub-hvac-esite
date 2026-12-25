@@ -4,11 +4,13 @@ import path from 'node:path'
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode, Suspense } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { diziyiKes, GIZLI_AYRINTI, iliskiSatiriHam, type KayitliIstek, modelSatiri, sahteIstemci, type YanitSaglayici } from '@/lib/panel/urun-iliskileri/test-destek'
+
 import UrunIliskileriSayfasi from './page'
 
 /**
- * URN-383: panel › Ürün ilişkileri (salt okunur). Ağ yok: kapı, kiracı, Supabase istemcisi ve yönlendirme sahte. Tablo (`katalog_model_iliski`) bu turda yoktur:
- * sayfa okuma yapmaz, bu yüzden istemcinin `from` çağrısı hiç beklenmez; sayfa "kayıt yok" durumunu çizer ve sayılar yerine "Henüz açık değil" yazar.
+ * URN-383: panel › Ürün ilişkileri (salt okunur). Ağ yok: kapı, kiracı ve yönlendirme sahte; Supabase istemcisi GERÇEK istemcidir, `fetch` sahte PostgREST'e yönlenir
+ * (`lib/panel/urun-iliskileri/test-destek.ts`). Okuma gerçek `iliskileriOku`dur: kayıt yok / tamam / okunamadı / yetkisiz ayrı durumlar çizilir.
  */
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const istemciFabrikasi = vi.hoisted(() => vi.fn())
@@ -26,7 +28,12 @@ vi.mock('next/navigation', () => ({
 }))
 
 const KIRACI = '11111111-1111-4111-8111-111111111111'
-const from = vi.fn()
+let istekler: KayitliIstek[] = []
+
+const MODELLER = [modelSatiri(1, { sku: 'FAN-1', ad_tr: 'Fan bir', ad_en: 'Fan one' }), modelSatiri(2, { sku: 'KLAPE-2', ad_tr: 'Klape iki', ad_en: null }), modelSatiri(3, { sku: 'KUMANDA-3', ad_tr: 'Kumanda üç', ad_en: 'Control three' })]
+const ILISKILER = [iliskiSatiriHam(1, 2, 'aksesuar'), iliskiSatiriHam(1, 3, 'zorunlu'), iliskiSatiriHam(2, 1, 'alternatif')]
+const veriVar: YanitSaglayici = (istek) => (istek.kaynak === 'iliski' ? diziyiKes(ILISKILER, istek) : istek.kaynak === 'model' ? diziyiKes(MODELLER, istek) : undefined)
+const veriYok: YanitSaglayici = (istek) => (istek.kaynak === 'iliski' ? diziyiKes([], istek) : undefined)
 
 /** Sunucu (async) bileşenleri ağaçta çözer: Suspense içindeki veri bileşeni de bekletilir, sonra tek ağaç çizilir. */
 async function coz(dugum: ReactNode): Promise<ReactNode> {
@@ -45,8 +52,8 @@ function suspenseleriBul(dugum: ReactNode, bulunan: Array<ReactElement<{ fallbac
   return bulunan
 }
 
-async function ac(sorgu: Record<string, string> = {}, lang = 'tr', kiraci: string | null = KIRACI) {
-  istemciFabrikasi.mockResolvedValue({ from })
+async function ac(sorgu: Record<string, string> = {}, lang = 'tr', kiraci: string | null = KIRACI, saglayici: YanitSaglayici = veriYok) {
+  istemciFabrikasi.mockResolvedValue(sahteIstemci(saglayici, istekler))
   kiraciOku.mockResolvedValue(kiraci)
   const el = await UrunIliskileriSayfasi({ params: Promise.resolve({ lang }), searchParams: Promise.resolve(sorgu) })
   render(await coz(el))
@@ -57,7 +64,7 @@ beforeEach(() => {
   kapi.mockResolvedValue(undefined)
   istemciFabrikasi.mockReset()
   kiraciOku.mockReset()
-  from.mockReset()
+  istekler = []
 })
 afterEach(() => cleanup())
 
@@ -84,7 +91,7 @@ describe('Ürün ilişkileri sayfası: kapı ve dil', () => {
   })
 
   it('yükleniyor: tek Suspense sınırı yalnız veri bölümünü sarar; yedek etiketli iskelettir', async () => {
-    istemciFabrikasi.mockResolvedValue({ from })
+    istemciFabrikasi.mockResolvedValue(sahteIstemci(veriYok, istekler))
     const el = await UrunIliskileriSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({}) })
     const sinirlar = suspenseleriBul(el)
     expect(sinirlar).toHaveLength(1)
@@ -97,21 +104,53 @@ describe('Ürün ilişkileri sayfası: durumlar', () => {
   it('kiracı yoksa "yetkisiz" gösterilir; hiçbir sorgu atılmaz', async () => {
     await ac({}, 'tr', null)
     expect(screen.getByText('Bu listeyi görme yetkiniz yok.')).toBeTruthy()
-    expect(from).not.toHaveBeenCalled()
+    expect(istekler).toHaveLength(0)
     expect(screen.queryByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeNull()
   })
 
-  it('kiracı varken: başlık, alt metin, boş hâl; okuma bağlı olmadığından sorgu atılmaz ve durum satırı çizilmez', async () => {
+  it('kiracı varken ve kayıt yokken: başlık, alt metin, boş hâl; yalnız ilişki tablosu sorgulanır, durum satırı çizilmez', async () => {
     await ac()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ürün ilişkileri')
     expect(screen.getByText(/Ürünler arasındaki aksesuar, zorunlu aksesuar, alternatif, yedek parça ve uyumsuzluk ilişkileri/)).toBeTruthy()
     expect(screen.getByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeTruthy()
-    expect(from).not.toHaveBeenCalled()
+    expect(istekler.length).toBeGreaterThan(0)
+    expect(istekler.every((i) => i.kaynak === 'iliski' && i.yontem === 'GET')).toBe(true)
     expect(document.querySelector('[data-iliski-durum]')).toBeNull()
-    expect(document.body.textContent ?? '').not.toMatch(/\d+ ilişki/)
   })
 
-  it('UI-2/UI-6: "İlişki türleri" bölümünde beş tür kartı, sırayla; her birinde ad, sayı yerine "Henüz açık değil" ve etki metni', async () => {
+  it('kayıt yokken tür kartları gerçek 0 gösterir ("Henüz açık değil" değil)', async () => {
+    await ac()
+    const sayilar = Array.from(document.querySelectorAll('[data-iliski-sayi]')).map((e) => e.textContent)
+    expect(sayilar).toEqual(['0 ilişki', '0 ilişki', '0 ilişki', '0 ilişki', '0 ilişki'])
+    expect(document.body.textContent ?? '').not.toContain('Henüz açık değil')
+  })
+
+  it('kayıt varken: durum satırı, tür kartı sayıları ve tablo satırları (kaynak adı ve kodu) gerçek veriden gelir; her sorgu kiracı süzgeçli', async () => {
+    await ac({}, 'tr', KIRACI, veriVar)
+    expect(document.querySelector('[data-iliski-durum]')?.textContent).toBe('3 ilişki · 2 ürün')
+    const sayi = (tur: string): string | null | undefined => document.querySelector(`[data-iliski-tur="${tur}"] [data-iliski-sayi]`)?.textContent
+    expect([sayi('aksesuar'), sayi('zorunlu'), sayi('alternatif'), sayi('yedek'), sayi('uyumsuz')]).toEqual(['1 ilişki', '1 ilişki', '1 ilişki', '0 ilişki', '0 ilişki'])
+    expect(screen.getAllByText('Fan bir').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('FAN-1').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeNull()
+    for (const i of istekler) expect(i.adres.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
+  })
+
+  it('okunamadı: "Liste okunamadı."; ayrıntı yazılmaz, kartlarda sayı yerine "Henüz açık değil", "kayıt yok" yazılmaz', async () => {
+    await ac({}, 'tr', KIRACI, () => ({ kod: '57014' }))
+    expect(screen.getByRole('alert').textContent).toContain('Liste okunamadı.')
+    expect(document.body.textContent ?? '').not.toContain(GIZLI_AYRINTI)
+    expect(screen.queryByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeNull()
+    expect(Array.from(document.querySelectorAll('[data-iliski-sayi]')).map((e) => e.textContent)).toEqual(Array(5).fill('Henüz açık değil'))
+  })
+
+  it('yetkisiz (42501): "Bu listeyi görme yetkiniz yok."; ayrıntı yazılmaz', async () => {
+    await ac({}, 'tr', KIRACI, () => ({ kod: '42501' }))
+    expect(screen.getByText('Bu listeyi görme yetkiniz yok.')).toBeTruthy()
+    expect(document.body.textContent ?? '').not.toContain(GIZLI_AYRINTI)
+  })
+
+  it('UI-2/UI-6: "İlişki türleri" bölümünde beş tür kartı, sırayla; her birinde ad, sayı ve etki metni', async () => {
     await ac()
     const bolum = within(document.querySelector('[data-iliski-turler]') as HTMLElement)
     expect(bolum.getByRole('heading', { level: 2 }).textContent).toBe('İlişki türleri')
@@ -129,7 +168,7 @@ describe('Ürün ilişkileri sayfası: durumlar', () => {
       const kart = within(k as HTMLElement)
       expect(kart.getByText(ad)).toBeTruthy()
       expect(kart.getByText(etki)).toBeTruthy()
-      expect(k.querySelector('[data-iliski-sayi]')?.textContent).toBe('Henüz açık değil')
+      expect(k.querySelector('[data-iliski-sayi]')?.textContent).toBe('0 ilişki')
     }
   })
 
@@ -145,7 +184,7 @@ describe('Ürün ilişkileri sayfası: durumlar', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Product relations')
     expect(screen.getByText('Required accessory')).toBeTruthy()
     expect(screen.getByText('Shown on the product card as a spare part, with stock and price.')).toBeTruthy()
-    expect(screen.getAllByText('Not available yet').length).toBe(5)
+    expect(Array.from(document.querySelectorAll('[data-iliski-sayi]')).map((e) => e.textContent)).toEqual(Array(5).fill('0 relations'))
   })
 
   it('UI-8: yazma yok; ilişki ekleyen, değiştiren ya da silen hiçbir düğme çizilmez', async () => {

@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { LISTE_ANAHTARLARI, LISTE_ONEKLERI } from '@/components/panel/liste/metin'
 import { sozluk } from '@/i18n'
-import { EKSIK_ANAHTARLAR, ILISKI_ANAHTARLARI, YEDEK_METIN } from '@/lib/panel/urun-iliskileri/metin'
+import { ILISKI_ANAHTARLARI } from '@/lib/panel/urun-iliskileri/metin'
 import { adresliSatirlar, iliskiSayimlari, type IliskiListeSatiri, urunSecenekleri } from '@/lib/panel/urun-iliskileri/sorgu'
 import type { IliskiSatiri, IliskiTuru } from '@/lib/panel/urun-iliskileri/tipler'
 
 import { IliskiListe, type IliskiListeDurumu } from './iliski-liste'
 
-/** URN-383: ilişki tablosu bileşeni (UI-3..UI-5, UI-8). Gerçek sözlük + yedek metin; yönlendirici sahte. */
+/** URN-383: ilişki tablosu bileşeni (UI-3..UI-5, UI-8). Gerçek sözlük; yönlendirici sahte. */
 const yonlendir = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => yonlendir, usePathname: () => '/tr/panel/urun-iliskileri' }))
 
@@ -18,7 +18,6 @@ function metin(dil: 'tr' | 'en' = 'tr'): Record<string, string> {
   const m: Record<string, string> = {}
   for (const k of [...LISTE_ANAHTARLARI, ...ILISKI_ANAHTARLARI]) m[k] = s[k] ?? ''
   for (const [k, v] of Object.entries(s)) if (LISTE_ONEKLERI.some((o) => k.startsWith(o))) m[k] = v
-  for (const k of EKSIK_ANAHTARLAR) m[k] = YEDEK_METIN[dil][k]
   return m
 }
 
@@ -118,6 +117,19 @@ describe('IliskiListe', () => {
     expect(yonlendir.push).not.toHaveBeenCalled()
     fireEvent.doubleClick(satir as HTMLElement)
     expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/FAN-1?sekme=iliski')
+  })
+
+  it('UI-5: kaynak ürün adı hücre içi bağlantıdır; basınca kartı İlişkiler sekmesiyle açar, satırı açmaz (çift tık tetiklenmez)', () => {
+    ac()
+    const baglanti = document.querySelector('[data-dt-baglanti] button') as HTMLButtonElement
+    expect(baglanti.textContent).toBe('Ad FAN-1')
+    expect(baglanti.getAttribute('title')).toBe("Ürün kartında İlişkiler'i aç")
+    fireEvent.click(baglanti)
+    expect(yonlendir.push).toHaveBeenCalledTimes(1)
+    expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/FAN-1?sekme=iliski')
+    yonlendir.push.mockReset()
+    fireEvent.doubleClick(baglanti)
+    expect(yonlendir.push).not.toHaveBeenCalled()
   })
 
   it('UI-5: satır menüsü iki eylem: kaynak ürün kartında İlişkiler, ilişkili ürünün kartı (varsayılan sekme); ikisi de açık', () => {

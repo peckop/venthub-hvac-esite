@@ -1,16 +1,25 @@
-import { iliskiTuruMu, type IliskiSatiri } from './tipler'
+import type { Database } from '@db/database.types'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+import { type IliskiOkuma, iliskiTuruMu, type IliskiSatiri } from './tipler'
 
 /**
- * Panel › Ürün ilişkileri okuma katmanı, SAF kısım (URN-383; IM-2, IM-3). Bu turda tablo (`katalog_model_iliski`, ALTYAPI B1) ve DB tipi master'da yok:
- * gerçek sorgu YAZILMADI. Burada yalnız ham satırların ekran satırına eşlemesi vardır; ağ ve istemci yok.
- *
- * BAĞLANMA NOKTASI (tip gelince eklenecek, aynı dosya): `iliskileriOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<IliskiOkuma>`
- *  - kiracı yoksa sorgu atılmaz, `yetkisiz`; her sorguda `.eq('tenant_id', kiraciId)`; yalnız oturumlu istemci, yazma yok (UI-8);
+ * Panel › Ürün ilişkileri okuma katmanı (URN-383; IM-2, IM-3). Servis kalıbı: ilk parametre oturumlu istemci (kural 2), yönetici anahtarı yok, YALNIZ GET (select).
+ * `iliskileriOku`:
+ *  - kiracı yoksa sorgu atılmaz, `yetkisiz`; her sorguda `.eq('tenant_id', kiraciId)` (yazma yok, UI-8);
  *  - `katalog_model_iliski` (`kaynak_model_id, hedef_model_id, tur, sira`) ve `katalog_model` (`id, sku, ad_tr, ad_en`) 500'lük `.range` ile id sırasıyla taranır
- *    (PostgREST 1000'de sessiz keser; sayfa düşerse okuma `olculemedi`, yarım liste dönmez);
- *  - 42501 → `yetkisiz`, başka hata ve `iliskiSatirlariniCoz` null → `olculemedi` (hata ayrıntısı log'a ve ekrana yazılmaz); ham satırlar buradaki işleve verilir;
- *  - boş sonuç → `{ durum: 'bos' }`.
+ *    (PostgREST 1000'de sessiz keser; sayfa düşerse ya da toplanan satır bildirilen toplama ulaşmazsa okuma `olculemedi`, yarım liste dönmez);
+ *  - 42501 → `yetkisiz`, başka hata ve `iliskiSatirlariniCoz` null → `olculemedi` (hata ayrıntısı log'a ve ekrana yazılmaz);
+ *  - boş sonuç → `{ durum: 'bos' }` (ilişki yoksa model taraması atılmaz).
+ * `iliskiSatirlariniCoz` ham satırların ekran satırına SAF eşlemesidir (ağ yok).
  */
+
+/** Tek taramada istenen sayfa boyu ve en çok sayfa sayısı (60.000 satır); tavana varılırsa okuma `olculemedi`dir. */
+export const ILISKI_TARAMA_BOYU = 500
+export const ILISKI_TARAMA_TAVANI = 120
+
+const ILISKI_SECIM = 'kaynak_model_id, hedef_model_id, tur, sira'
+const MODEL_SECIM = 'id, sku, ad_tr, ad_en'
 
 const nesneMi = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 const metinMi = (x: unknown): x is string => typeof x === 'string'
@@ -64,4 +73,53 @@ export function iliskiSatirlariniCoz(iliskiHam: unknown, modelHam: unknown): rea
     })
   }
   return sonuc
+}
+
+interface TaramaYaniti {
+  data: unknown
+  error: unknown
+  count: number | null
+}
+type TaramaSonucu = { durum: 'tamam'; ham: unknown[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
+
+/** Bir tabloyu sayfa sayfa tarar; her çağrı tek `await`. Her sayfa toplanan satır sayısından başlar: sunucu sayfayı kesse de satır atlanmaz. */
+async function sayfaliTara(cagri: (bas: number, son: number) => PromiseLike<TaramaYaniti>): Promise<TaramaSonucu> {
+  const ham: unknown[] = []
+  for (let s = 0; s < ILISKI_TARAMA_TAVANI; s += 1) {
+    const bas = ham.length
+    const { data, error, count } = await cagri(bas, bas + ILISKI_TARAMA_BOYU - 1)
+    if (error) return nesneMi(error) && error.code === '42501' ? { durum: 'yetkisiz' } : { durum: 'olculemedi' }
+    if (!Array.isArray(data) || typeof count !== 'number') return { durum: 'olculemedi' }
+    const sayfa: unknown[] = data
+    ham.push(...sayfa)
+    if (ham.length >= count) return { durum: 'tamam', ham }
+    if (sayfa.length === 0) return { durum: 'olculemedi' }
+  }
+  return { durum: 'olculemedi' }
+}
+
+/**
+ * Kiracının BÜTÜN ürün ilişkileri (ad ve kodlarla). `kiraciId` null ise (belirteçte kiracı yok) hiçbir sorgu atılmaz, `yetkisiz` döner.
+ * Hata ayrıntısı hiçbir yere yazılmaz; "kayıt yok" (`bos`), "okunamadı" (`olculemedi`) ve "yetkisiz" ayrıdır.
+ */
+export async function iliskileriOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<IliskiOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
+  try {
+    const iliskiler = await sayfaliTara((bas, son) =>
+      supabase.from('katalog_model_iliski').select(ILISKI_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId).order('id', { ascending: true }).range(bas, son),
+    )
+    if (iliskiler.durum !== 'tamam') return iliskiler
+    if (iliskiler.ham.length === 0) return { durum: 'bos' }
+    const modeller = await sayfaliTara((bas, son) =>
+      supabase.from('katalog_model').select(MODEL_SECIM, { count: 'exact' }).eq('tenant_id', kiraciId).order('id', { ascending: true }).range(bas, son),
+    )
+    if (modeller.durum !== 'tamam') return modeller
+    const satirlar = iliskiSatirlariniCoz(iliskiler.ham, modeller.ham)
+    if (satirlar === null) return { durum: 'olculemedi' }
+    // Kayıtlar vardı ama hiçbirinin iki ucu da çözülemedi (IM-2: modeli olmayan kayıt listelenmez): "kayıt yok" denmez, okunamadı sayılır.
+    if (satirlar.length === 0) return { durum: 'olculemedi' }
+    return { durum: 'tamam', satirlar }
+  } catch {
+    return { durum: 'olculemedi' }
+  }
 }
