@@ -33,7 +33,7 @@ const DEPARTMAN_BASLIGI = /^\s*[A-Za-zÇĞİÖŞÜçğıöşü][A-Za-zÇĞİÖŞ
 const KURAL = Object.freeze({
   bitenBekliyor: 'Biten kartta «bekliyor» etiketi duruyor',
   numarasiz: 'Başlığında departman kodu olmayan kart',
-  haftasiz: 'Hafta etiketi olmadığı için ekranda görünmeyen biten kart',
+  haftasiz: 'Etiketi de bitiş tarihi de olmadığı için haftası belirsiz biten kart',
   kararAcik: "Karar verilmiş ama Backlog'da duran kart",
   // ARC-102 kapı 2: üçü de YALNIZ RAPOR (plan() onarmaz; karar insanda).
   kanitsizDone: 'Son 14 günde Done olmuş ama kanıt (kabul ölçütü) kaydı olmayan kart',
@@ -133,6 +133,8 @@ function bitmisMi(t) {
   return t.status === 'completed' || t.columnId === 'done'
 }
 
+const tarihVar = (s) => typeof s === 'string' && Number.isFinite(Date.parse(s))
+
 /** Kartın ihlal ettiği kurallar (kokpit `tutarsizlariBul` ile aynı tanım). Arşivli/başlıksız kart sayılmaz. */
 function ihlaller(t, simdi = new Date(), baglam = {}) {
   if (!t || typeof t.title !== 'string' || t.status === 'archived') return []
@@ -141,7 +143,8 @@ function ihlaller(t, simdi = new Date(), baglam = {}) {
   const o = []
   if (bitmis && (e.includes('recep-bekliyor') || e.includes('karar-bekliyor'))) o.push('bitenBekliyor')
   if (!DEPARTMAN_BASLIGI.test(t.title)) o.push('numarasiz')
-  if (bitmis && !e.some((x) => /^hafta-\d+$/.test(x))) o.push('haftasiz')
+  // ARC-445: hafta etiketi şart DEĞİL; hafta bitiş tarihinden (completedAt; kokpit `tutarsizlariBul` ile aynı tanım) hesaplanır. Yalnız o okunamazsa ihlal.
+  if (bitmis && !e.some((x) => /^hafta-\d+$/.test(x)) && !tarihVar(t.completedAt)) o.push('haftasiz')
   // ARC-141 (15 Ekim): yalnız SÜTUNA bakar. Eskiden `|| status === 'pending'` de sayılıyordu; To Do kartları da pending
   // olduğundan onarımdan sonra bile 9 kart tutarsız görünüyordu (To Do'daki karar-verildi kart zaten sıradadır).
   if (!bitmis && e.includes('karar-verildi') && t.columnId === 'backlog') o.push('kararAcik')

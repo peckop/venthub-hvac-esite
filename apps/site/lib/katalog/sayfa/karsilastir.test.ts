@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategori, KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe } from '@/lib/services/katalog/tipler'
-import { KARSILASTIR_ADAY_EN_COK, birimAyir, karsilastirVerisi, skulerAyikla, type KarsilastirYukleyicileri } from './karsilastir'
+import { KARSILASTIR_ADAY_EN_COK, birimAyir, sonBirimAyir, karsilastirVerisi, skulerAyikla, type KarsilastirYukleyicileri } from './karsilastir'
 import type { ModelEtiketleri } from './model-sayfasi'
 
 /**
@@ -136,7 +136,8 @@ describe('karsilastirVerisi', () => {
       ['Ürün', ['Vortice Lineo Quiet', 'Vortice Lineo Quiet']], // URN-387: prototip konumAd (marka + kısa ad)
       ['Ürün türü', ['Kanal Tipi Fanlar', 'Kanal Tipi Fanlar']],
     ])
-    expect(v.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 210 · B 150 mm', 'A 230 · B 150 mm'])
+    // URN-391 K-c (prototip Karsilastir.dc.html:92 `birim: r.birim`): birim satır adının altında, değerde yalnız harfler.
+    expect(v.satirlar.find((s) => s.ad === 'Ölçüler')).toMatchObject({ degerler: ['A 210 · B 150', 'A 230 · B 150'], birim: 'mm' })
     // URN-339: ErP uyumu artık türün teknik listesinde (Çalışma koşulu); Diğer özellikler'de yalnız tür listesinde yeri olmayan Ölçü A kalır.
     expect(v.satirlar.filter((s) => s.grup === 'Diğer özellikler').map((s) => s.ad)).toEqual(['Ölçü A'])
     expect(v.satirlar.find((s) => s.ad === 'ErP uyumu')).toMatchObject({ grup: 'Çalışma koşulu', degerler: ['Evet', null] })
@@ -226,15 +227,15 @@ describe('karsilastirVerisi', () => {
     const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' } }
     const serilerle = (cizim: unknown) => async () => [seri('a-lq', 'k-kanal', { olcu_cizimi: cizim as KatalogMarkaSerisi['olcu_cizimi'] }), seri('a-baska', 'k-perde')]
     const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler({ seriler: serilerle(olcuCizimi) }), etiket)
-    expect(v.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 159 · B 160 · C 100 · D 47 · E 99 mm', null])
+    expect(v.satirlar.find((s) => s.ad === 'Ölçüler')).toMatchObject({ degerler: ['A 159 · B 160 · C 100 · D 47 · E 99', null], birim: 'mm' })
     const en = await karsilastirVerisi(['VRT-1'], 'en', yukleyiciler({ seriler: serilerle(olcuCizimi) }), etiket)
-    expect(en.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 159 · B 160 · C 100 · D 47 · E 99 mm'])
+    expect(en.satirlar.find((s) => s.ad === 'Ölçüler')).toMatchObject({ degerler: ['A 159 · B 160 · C 100 · D 47 · E 99'], birim: 'mm' })
     const yok = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(), etiket)
     expect(yok.satirlar.some((s) => s.ad === 'Ölçüler')).toBe(false)
     // Teknikte size_<harf>_mm varsa aynı harfte o kazanır; çizimdeki kalan harfler yine yazılır (URN-387 K4: prototip bütün harfleri yazar).
     const teknikli = model({ teknik: { size_a_mm: 210 } })
     const t = await karsilastirVerisi(['VRT-1'], 'tr', yukleyiciler({ seriler: serilerle(olcuCizimi), model: async () => teknikli }), etiket)
-    expect(t.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 210 · B 160 · C 100 · D 47 · E 99 mm'])
+    expect(t.satirlar.find((s) => s.ad === 'Ölçüler')).toMatchObject({ degerler: ['A 210 · B 160 · C 100 · D 47 · E 99'], birim: 'mm' })
   })
 
   it('URN-387 K3: boyut grubunda Ölçüler satırı Kanal çapı ve Pervane çapından sonra, Ağırlık\'tan ÖNCE durur (prototip sözlük sırası); Ağırlık yoksa sonda', async () => {
@@ -365,6 +366,15 @@ describe('karsilastirVerisi', () => {
     const tireli = model({ id: 'm-8', sku: 'VRT-8', ad_tr: 'CA 125 MD', ad_en: 'Vortice - CA 125 MD', slug_tr: 'ca-125-md', slug_en: 'ca-125-md-en', teknik: { max_delivery_m3h: 450 } })
     const t = await karsilastirVerisi(['VRT-1'], 'en', yukleyiciler({ aileModelleri: async () => [A, tireli] }), ETIKET)
     expect(t.oneri.find((x) => x.sku === 'VRT-8')?.ad).toBe('CA 125 MD')
+  })
+
+  it('sonBirimAyir (URN-391 K-c): ortak son sözcük birim olur; birimler farklıysa ya da tek sözcükse satır değişmez', () => {
+    const s = { grup: 'G', ad: 'Ölçüler', degerler: ['A 1 · B 2 mm', null, 'A 3 mm'] }
+    expect(sonBirimAyir(s)).toEqual({ grup: 'G', ad: 'Ölçüler', birim: 'mm', degerler: ['A 1 · B 2', null, 'A 3'] })
+    const karisik = { grup: 'G', ad: 'Ölçüler', degerler: ['A 1 mm', 'A 3 cm'] }
+    expect(sonBirimAyir(karisik)).toBe(karisik)
+    const tek = { grup: 'G', ad: 'Ölçüler', degerler: ['mm'] }
+    expect(sonBirimAyir(tek)).toBe(tek)
   })
 
   it('birimAyir (prototip: hücrede yalnız sayı, birim satır adının altında): yalnız hepsi "sayı birim" ve birim aynıysa ayrılır; bileşik, aralık, karışık birim ve boş satır olduğu gibi kalır', () => {

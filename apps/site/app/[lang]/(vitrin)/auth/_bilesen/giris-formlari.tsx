@@ -19,7 +19,7 @@ import { Alan, Ayrac, BaslikSatiri, HataKutusu, OnayKutusu, Secici, SifreKuralla
 /**
  * Giriş, kayıt ve şifremi unuttum formları (STS-57, STS-64). Hepsi `useActionState` + sunucu eylemidir: `action={eylem}` ile gönderilir,
  * JS kapalıyken de POST olur (GET'e düşüp şifreyi adrese yazmaz). Hata KODU eylemden gelir, metin sözlükten seçilir; giriş hatasında
- * tek ortak ileti vardır (`gr.h-giris`, hesap varlığı sızmaz). Kilit ve hız sınırı sunucudadır: istemci depolamada sayaç YOKTUR.
+ * tek ortak ileti vardır (`gr.h-hatali`, hesap varlığı sızmaz). Kilit ve hız sınırı sunucudadır: istemci depolamada sayaç YOKTUR.
  * E-posta ve ad kontrollüdür (hata sonrası form sıfırlanınca kaybolmasın); şifre alanları gönderimden sonra boşalır. Bir alan
  * değişince görünen hata kalkar (GS-10).
  *
@@ -30,7 +30,7 @@ import { Alan, Ayrac, BaslikSatiri, HataKutusu, OnayKutusu, Secici, SifreKuralla
 const GIRIS_HATA: Readonly<Record<GirisHataKodu, AuthAnahtari>> = {
   bos: 'gr.h-bos',
   eposta: 'gr.h-eposta',
-  giris: 'gr.h-giris',
+  giris: 'gr.h-hatali',
   'cok-deneme': 'gr.h-cok-deneme',
   sunucu: 'gr.h-sunucu',
 }
@@ -46,7 +46,7 @@ const KAYIT_HATA: Readonly<Record<KayitHataKodu, AuthAnahtari>> = {
 /** Yalnız istemcide doğan kayıt hataları (sunucu sözleşmesinde kodu yoktur). */
 const KAYIT_ISTEMCI_HATA: Readonly<Record<KayitIstemciHatasi, AuthAnahtari>> = {
   kayit: 'hs.h-kayit',
-  onay: 'auth.h-kvkk',
+  onay: 'hs.h-kvkk',
 }
 
 const UNUTTUM_HATA: Readonly<Record<SifremiUnuttumHataKodu, AuthAnahtari>> = {

@@ -3,13 +3,14 @@
  * Bozma testi: kontrol gerçekten yakalıyor mu? Temiz fixture'da tamam, her bozma ilgili durumu üretir.
  */
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { bozmaUygula, icerikDegerleri, klasorKontrol, ozetle, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from '../veri-farki-kurallar.mjs'
+import { bozmaUygula, gosterilenKume, icerikDegerleri, klasorKontrol, ozetle, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from '../veri-farki-kurallar.mjs'
 
 const BETIK = join(__dirname, '..', 'veri-farki-uret.mjs')
 
@@ -138,6 +139,34 @@ describe('KTL-320 sınıflama (A1/A2/B/C/D/E)', () => {
     expect(sinifOf(r, 'basinc')).toBe('A2')
     expect(r.satirlar.find((x) => x.kural === 'basinc')?.sebep).toContain('başka adla dolu')
   })
+  it('A2: sitenin okuduğu nominal_* alanları da alias sayılır (SEAT/JET/Storm: 109 hücre sayfada zaten görünür, A1 değil)', () => {
+    const { max_pressure_pa: _p, max_delivery_m3h: _d, ...eksik } = dogru
+    const r = sinifla1(dogru, { ...eksik, nominal_static_pressure_pa: 300, nominal_delivery_m3h: 1000 })
+    expect(sinifOf(r, 'basinc')).toBe('A2')
+    expect(sinifOf(r, 'debi')).toBe('A2')
+    expect(r.satirlar.find((x) => x.kural === 'basinc')?.sebep).not.toContain('SİTE BU ALANI OKUMAZ')
+  })
+  it('A2: max_total_pressure_pa dolu ama site bu alanı okumaz; sebepte ayrıca yazar (sayfada görünmez)', () => {
+    const { max_pressure_pa: _p, ...eksik } = dogru
+    const r = sinifla1(dogru, { ...eksik, max_total_pressure_pa: 300 })
+    expect(sinifOf(r, 'basinc')).toBe('A2')
+    expect(r.satirlar.find((x) => x.kural === 'basinc')?.sebep).toContain('SİTE BU ALANI OKUMAZ')
+  })
+  it('GOSTERILMIYOR: prototip föy/kart-dili satırında yoksa A1 değil, yazılmaz; gösteriyorsa A1 kalır', () => {
+    const { max_delivery_m3h: _d, ...eksik } = dogru
+    const gosterilmeyen = sinifla1(dogru, eksik, { elenmis: elenmisYok, gosterilen: new Set(['BASKA|debi']) } as never)
+    expect(sinifOf(gosterilmeyen, 'debi')).toBe('GOSTERILMIYOR')
+    expect(gosterilmeyen.sayim.A1).toBe(0)
+    const gosterilen = sinifla1(dogru, eksik, { elenmis: elenmisYok, gosterilen: new Set(['VRT-17158|debi']) } as never)
+    expect(sinifOf(gosterilen, 'debi')).toBe('A1')
+  })
+  it('gosterilenKume: föy (teknik-degerler) ve kart-dili satırı gösterim kaynağıdır, başka bir şey değil', () => {
+    const k = gosterilenKume(
+      { d: { 'AAA-1': { debi: [100, 'm³/h'], agirlik: [5, 'kg'] } } },
+      { dal: { grup: { seri: [['ad', 'BBB-2', '', 1, null, null, null, '', null, { basinc: [50, 'Pa'], guc: [10, 'W'] }]] } } },
+    )
+    expect([...k].sort()).toEqual(['AAA-1|debi', 'BBB-2|basinc'])
+  })
   it('B: canlı dolu ve farklıysa dokunulmaz', () => {
     expect(sinifOf(sinifla1(dogru, { ...dogru, rpm_max: 1 }), 'devir')).toBe('B')
   })
@@ -203,6 +232,9 @@ describe('CLI', () => {
       // 30110 canlıda boş (A1), 30111 canlıda dolu ve farklı (B)
       writeFileSync(join(d, 'canli.json'), JSON.stringify([{ sku: 'VRT-30110', teknik: {} }, { sku: 'VRT-30111', teknik: { max_delivery_m3h: 5, rpm_max: 1000, max_pressure_pa: 100 } }]))
       writeFileSync(join(d, 'elenmis.json'), JSON.stringify({ hucreler: ['VRT-30110.max_pressure_pa'] }))
+      // prototip gösterim kaynakları (föy + kart-dili): 30110 debi, devir ve basınç gösterilir
+      writeFileSync(join(d, 'p', 'veri', 'teknik-degerler-2026-11-03.json'), JSON.stringify({ d: { 'VRT-30110': { debi: [2102, 'm³/h'], devir: [1370, 'd/dk'], basinc: [531, 'Pa'] } } }))
+      writeFileSync(join(d, 'p', 'veri', 'kart-dili-modeller-2026-10-23.json'), JSON.stringify({ dal: {} }))
       return d
     }
     const kos = (d: string, ek: string[], env: Record<string, string> = {}) => {
@@ -220,7 +252,7 @@ describe('CLI', () => {
       expect(j.ozet.sayim.A1).toBe(0)
       expect(j.ozet.sayim.A2).toBe(3)
       expect(j.ozet.sayim.B).toBe(1)
-      expect(Object.keys(j.kaynak.kaynak_dosyalar)).toEqual(['veri/icerik/seri-a.json'])
+      expect(Object.keys(j.kaynak.kaynak_dosyalar).sort()).toEqual(['veri/icerik/seri-a.json', 'veri/kart-dili-modeller-2026-10-23.json', 'veri/teknik-degerler-2026-11-03.json'])
       expect(j.unopim.sha256).toMatch(/^[0-9a-f]{64}$/)
       expect(j.unopim.cekim).toBeTruthy()
       expect(j.elenmis).toBeNull()
@@ -239,6 +271,23 @@ describe('CLI', () => {
       expect(kos(d, ['--elenmis', join(d, 'elenmis.json'), '--siki']).kod).toBe(1)
       writeFileSync(join(d, 'bozuk.json'), JSON.stringify({ hucreler: ['boşluklu hücre'] }))
       expect(kos(d, ['--elenmis', join(d, 'bozuk.json')]).kod).toBe(2)
+    })
+    it('dondurulmuş elenmiş dosyanın özeti tutmazsa çıkış 2; tutarsa kabul edilir', () => {
+      const d = kur()
+      const hucreler = ['VRT-30110.max_pressure_pa']
+      writeFileSync(join(d, 'dondur.json'), JSON.stringify({ hucreler, sha256: createHash('sha256').update(JSON.stringify(hucreler)).digest('hex') }))
+      expect(kos(d, ['--elenmis', join(d, 'dondur.json')]).kod).toBe(0)
+      writeFileSync(join(d, 'oynanmis.json'), JSON.stringify({ hucreler: [...hucreler, 'VRT-30110.rpm_max'], sha256: createHash('sha256').update(JSON.stringify(hucreler)).digest('hex') }))
+      const r = kos(d, ['--elenmis', join(d, 'oynanmis.json')])
+      expect(r.kod).toBe(2)
+      expect(r.hata).toContain('özeti tutmuyor')
+    })
+    it('KTL-321: depodaki dondurulmuş elenmiş küme kendi özetiyle tutar ve biçimi geçerlidir', () => {
+      const j = JSON.parse(readFileSync(join(__dirname, '..', 'veri', 'elenmis-kume-2026-12-25.json'), 'utf8'))
+      expect(createHash('sha256').update(JSON.stringify(j.hucreler)).digest('hex')).toBe(j.sha256)
+      expect(j.hucreler.length).toBeGreaterThan(100)
+      expect(j.hucreler.every((x: string) => /^[A-Za-z0-9-]+\.[a-z0-9_]+$/.test(x))).toBe(true)
+      expect(new Set(j.hucreler).size).toBe(j.hucreler.length)
     })
     it('BOZMA=1: sınıf sayımı değişir, kör değil (çıkış 0)', () => {
       const d = kur()

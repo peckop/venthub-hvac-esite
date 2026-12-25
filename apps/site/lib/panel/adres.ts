@@ -11,9 +11,9 @@ export const PANEL_KOKU = 'panel'
 export const PLAN_YOLU = 'plan'
 
 /**
- * Gerçek sayfası kurulmuş plan kimlikleri: kimlik → `/panel/` altındaki yol parçası. PM-3: iskelet ile kurulu sayfa aynı
- * kimlikte birlikte yaşamaz; kurulu kimliğin iskelet adresi gerçek sayfaya yönlenir. Yeni panel sayfası kurulunca satırı buraya
- * eklenir ve `modul-plan.ts` içindeki `PLAN_SAYFALARI` satırı SİLİNİR (ikisi aynı işte).
+ * Gerçek sayfası kurulmuş plan kimlikleri: kimlik → `/panel/` altındaki yol parçası. PM-3: kurulu kimliğin iskelet adresi
+ * (`/panel/plan/<kimlik>`) gerçek sayfaya yönlenir; kimlik plan (`modul-plan.ts` `PLAN_SAYFALARI`, menü sırası ve adı) ile bu tabloda BİRLİKTE
+ * yaşar, plan satırı silinmez. Yeni panel sayfası kurulunca yalnız satırı buraya eklenir.
  */
 export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>> = {
   talepler: 'talepler',
@@ -37,6 +37,8 @@ export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>
   'site-satis': 'ayarlar/odeme-kargo',
   'site-yasal': 'ayarlar/yasal',
   'site-bilgi': 'ayarlar/site-bilgileri',
+  'site-seo': 'arama-motoru',
+  'site-yonlendirme': 'arama-motoru?bolum=yonlendirme',
 }
 
 /**
@@ -97,6 +99,7 @@ export const OLCUM_SAYFALARI: ReadonlySet<PlanSayfaKimligi> = new Set<PlanSayfaK
   'site-satis',
   'site-yasal',
   'site-bilgi',
+  'talepler',
 ])
 
 /**

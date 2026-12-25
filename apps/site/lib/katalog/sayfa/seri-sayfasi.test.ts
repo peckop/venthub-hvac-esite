@@ -634,6 +634,16 @@ describe('seri ses tablosu: ölçüm mesafesi (URN-341)', () => {
     expect(kur([kademe(1, 22.2, null), kademe(2, 32.2, 0)])[0]?.hizlar.map((h) => h.mesafe)).toEqual([null, null])
   })
 
+  it('URN-391: DB kademe etiketi Min/Orta/Maks ise kademe sırası ("1", "2", "3") yazılır (prototip sesKademe: h boşsa String(i + 1), katalog.js:218); öteki etiketler ve karışık dizi aynen kalır', () => {
+    const etiketli = (no: number, db: number, tr: string | null) => ({ kademe_no: no, etiket_tr: tr, etiket_en: tr, ses_lp_dba: db, ses_lp_mesafe_m: 3 })
+    expect(seriSesModelleri([{ model: model('Q'), kademeler: [etiketli(1, 20, 'Min'), etiketli(2, 25, 'Orta'), etiketli(3, 30, 'Maks')] }], 'tr', hiz)[0]?.hizlar.map((h) => h.ad)).toEqual(['1', '2', '3'])
+    expect(seriSesModelleri([{ model: model('E'), kademeler: [etiketli(1, 20, '4 V'), etiketli(2, 25, '6 V')] }], 'tr', hiz)[0]?.hizlar.map((h) => h.ad)).toEqual(['4 V', '6 V'])
+    expect(seriSesModelleri([{ model: model('L'), kademeler: [etiketli(1, 20, 'en düşük hız'), etiketli(2, 25, 'en yüksek hız')] }], 'tr', hiz)[0]?.hizlar.map((h) => h.ad)).toEqual(['en düşük hız', 'en yüksek hız'])
+    expect(seriSesModelleri([{ model: model('K'), kademeler: [etiketli(1, 20, 'Min'), etiketli(2, 25, '6 V')] }], 'tr', hiz)[0]?.hizlar.map((h) => h.ad)).toEqual(['Min', '6 V'])
+    // tek kademeli model: yalnız "Maks" varsa "1" diye yazılmaz (en az iki kademe şart)
+    expect(seriSesModelleri([{ model: model('T'), kademeler: [etiketli(1, 30, 'Maks')] }], 'tr', hiz)[0]?.hizlar.map((h) => h.ad)).toEqual(['Maks'])
+  })
+
   it('tek mesafe → tek grup; mesafe boş → tek grup (mesafe null); tablo çizilmeyecek grup (hiçbir modelde ≥2 hız yok) düşer', () => {
     expect(seriSesGruplari(kur([kademe(1, 22.2, 2), kademe(2, 32.2, 2)])).map((g) => g.mesafe)).toEqual([2])
     expect(seriSesGruplari(kur([kademe(1, 22.2, 3), kademe(2, 32.2, 3)])).map((g) => g.mesafe)).toEqual([3])

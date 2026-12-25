@@ -117,11 +117,11 @@ describe('INV-YENI-SITE-SOZLUK-1: üretilmiş birleşik sözlük', () => {
     expect(trMetin.includes('\r')).toBe(false)
   })
 
-  it('K12: çakışan satırda çıktı, sınıfının değerini taşır: vitrin listesindeki 10 anahtar VİTRİN, gerisi PANEL (TR 31, EN 40)', () => {
+  it('K12: çakışan satırda çıktı, sınıfının değerini taşır: vitrin listesindeki 13 anahtar VİTRİN, gerisi PANEL (TR 34, EN 43)', () => {
     expect(ozet.cakisma.karar).toBe('sinif')
-    expect(ozet.cakisma.tr).toHaveLength(31)
-    expect(ozet.cakisma.en).toHaveLength(40)
-    expect(k12.vitrin).toHaveLength(10)
+    expect(ozet.cakisma.tr).toHaveLength(34)
+    expect(ozet.cakisma.en).toHaveLength(43)
+    expect(k12.vitrin).toHaveLength(13)
     for (const [dil, sozlugu] of [['tr', tr], ['en', en]] as const) {
       for (const satir of ozet.cakisma[dil]) {
         const vitrinMi = k12.vitrin.includes(satir.anahtar)

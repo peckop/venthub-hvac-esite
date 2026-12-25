@@ -25,6 +25,8 @@ export interface FirmaKapisi {
   /** Cari bayi bayrağı taşıyor (yalnız `firma` iken anlamlıdır). */
   bayi: boolean
   rol: FirmaRolu
+  /** Firma (cari) unvanı: verilirse Teklif listem başlığının altında "{unvan} · {rol}" çizilir (prototip Hesap.dc 184/196, STS-82). Kaynak henüz yok: kapı null. */
+  unvan?: string
 }
 
 /** Menüye eklenen sekmeler (HB-3..6). */

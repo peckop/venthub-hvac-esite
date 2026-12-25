@@ -436,6 +436,9 @@ export function seriModelSirala<M extends { debi: number | null; sku: string }>(
   })
 }
 
+/** DB'deki genel kademe etiketleri (iki dil): gösterimde sıra numarasına eşlenir (URN-391). */
+const GENEL_KADEME_ETIKETLERI: ReadonlySet<string> = new Set(['Min', 'Orta', 'Maks', 'Mid', 'Max'])
+
 /**
  * 3 hızlı ses tablosu satırları (SR-60..64): modelin yayındaki kademelerinin `ses_lp_dba` değerleri, kademe sırasıyla. Değeri olmayan kademe
  * (boş, sayı değil) satıra girmez; hiç değeri olmayan model tabloya girmez. Kademe adı kayıttan (iki dil), yoksa "n. hız" etiketi. Uydurma ya da
@@ -456,6 +459,10 @@ export function seriSesModelleri(
         return [{ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), db, mesafe: mesafeOku(k.ses_lp_mesafe_m) }]
       })
     if (hizlar.length === 0) continue
+    // URN-391: prototip `sesKademe` (katalog.js:218) etiket vermeyen kademeyi sırasıyla "1", "2", "3" yazar; DB'de aynı kademeler Min/Orta/Maks diye durur.
+    // Modelin en az iki kademesi var ve hepsinin etiketi genel kümedeyse (Min/Orta/Maks, Mid, Max) gösterimde sıra numarasına eşlenir;
+    // karışık etiket ve tek kademeli model (yalnız "Maks") aynen kalır; veri değişmez.
+    if (hizlar.length >= 2 && hizlar.every((h) => GENEL_KADEME_ETIKETLERI.has(h.ad))) hizlar.forEach((h, i) => { h.ad = String(i + 1) })
     const satir: SeriSesModeli = { sku: model.sku, ad: model.ad, hizlar }
     const foto = model.gorseller[0]
     if (foto !== undefined) satir.foto = foto
