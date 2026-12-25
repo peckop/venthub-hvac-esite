@@ -262,7 +262,7 @@ function BosDurum({
           </div>
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center" style={{ gap: 'var(--bosluk-8) var(--bosluk-24)' }}>
+      <div className="flex flex-wrap items-center" style={{ gap: 'var(--bosluk-8) var(--bosluk-24)', minHeight: 'var(--hedef-min)' }}>
         {tek && seriyeDon !== undefined ? (
           <Button tur="cerceveli" href={seriyeDon.href}>
             {seriyeDon.etiket}
