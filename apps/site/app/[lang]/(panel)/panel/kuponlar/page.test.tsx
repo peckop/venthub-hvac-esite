@@ -343,6 +343,25 @@ describe('kupon geçmişi (admin_kupon_gecmisi)', () => {
     expect(within(kart('3')).queryByText(T['sy.gecmis-yok'])).toBeNull()
   })
 
+  it('eski panel denetim satırı (type percent / fixed, değer metin) "Yüzde" ve "Sabit tutar" olarak çizilir; tür tutmayan alan çizilmez', async () => {
+    await ac(
+      KUPONLAR,
+      'tr',
+      'hepsi',
+      '3',
+      [
+        GSATIR('g1', { action: 'INSERT', before: null, after: { code: 'X', type: 'percent', value: '15' } }),
+        GSATIR('g2', { action: 'UPDATE', before: { type: 'percent' }, after: { type: 'fixed' } }),
+        GSATIR('g3', { action: 'UPDATE', before: null, after: { is_active: 'HAM-DEGER', type: 'bogo' } }),
+      ],
+    )
+    const [g1, g2, g3] = [...gecmisSatirlari('3')].map((p) => p.textContent ?? '')
+    expect(g1).toContain('İndirim türü: Yüzde')
+    expect(g1).toContain('İndirim değeri: 15')
+    expect(g2).toContain('İndirim türü: Yüzde → Sabit tutar')
+    expect(g3).not.toMatch(/HAM-DEGER|bogo/)
+  })
+
   it('görünmeyen (süzgeçle elenen) ya da bilinmeyen kupon seçilirse geçmiş okunmaz', async () => {
     const govdeler: unknown[] = []
     await ac(KUPONLAR, 'tr', undefined, '2', [GSATIR('g1')], govdeler)

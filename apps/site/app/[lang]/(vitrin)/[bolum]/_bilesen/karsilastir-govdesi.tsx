@@ -268,7 +268,9 @@ function BosDurum({
             {seriyeDon.etiket}
           </Button>
         ) : null}
-        <Button tur="baglanti" href={urunlereGit.href}>
+        {/* K-B1 (URN-387 ek): prototipte düz bağlantı 174x14 (kutu 44 değil). Dokunma alanı görünmez katmandır (≥ 44 px, `Button`ın `hit` kalıbı); kutu boyu yazı kadar. */}
+        <Button tur="baglanti" href={urunlereGit.href} style={{ minHeight: 0, minWidth: 0, position: 'relative' }}>
+          <span data-karsilastir="urunlere-git-dokunma" aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 'var(--hedef-min)', transform: 'translateY(-50%)' }} />
           {urunlereGit.etiket}
         </Button>
       </div>

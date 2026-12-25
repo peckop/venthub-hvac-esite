@@ -90,6 +90,16 @@ describe('karşılaştır gövdesi: durumlar', () => {
     expect(screen.queryByRole('table')).toBeNull()
   })
 
+  it('K-B1: "Ürün gruplarına göz atın" düz bağlantıdır (kutu 44 px değil), dokunma alanı görünmez katmanda ≥ 44', () => {
+    render(<KarsilastirGovdesi {...taban} />)
+    const baglanti = screen.getByRole('link', { name: 'Ürün gruplarına göz atın →' })
+    expect(baglanti.style.minHeight).toBe('0px')
+    expect(baglanti.style.textDecoration).toBe('underline')
+    const dokunma = baglanti.querySelector<HTMLElement>('[data-karsilastir="urunlere-git-dokunma"]')!
+    expect(dokunma.getAttribute('aria-hidden')).toBe('true')
+    expect(dokunma.style.height).toBe('var(--hedef-min)')
+  })
+
   it('1 model: Bir model daha seçin, öneri düğmesi tıklanınca çağrılır, Seriye dön ve Ürünlere git yan yana', () => {
     const ekle = vi.fn()
     render(

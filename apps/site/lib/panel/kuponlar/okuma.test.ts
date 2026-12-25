@@ -205,6 +205,31 @@ describe('degisenAlanlar: yalnız bilinen güvenli alanlar, yalnız değişenler
   })
 })
 
+describe('degisenAlanlar: değer türü denetimi', () => {
+  it('tür tutmayan değer alanı düşürür (ham değer çıkmaz); sayıya çevrilebilir metin sayı olur', () => {
+    expect(
+      degisenAlanlar(null, { is_active: 'evet', discount_type: 'bogo', discount_value: 'abc', usage_limit: {}, minimum_order_amount: [1], valid_from: 'dün', valid_until: 5 }),
+    ).toEqual([])
+    expect(degisenAlanlar(null, { value: '15', usage_limit: '3', minimum_order_amount: ' 200 ', valid_from: '2026-12-01T00:00:00Z' })).toEqual([
+      { alan: 'discount_value', once: undefined, sonra: 15 },
+      { alan: 'usage_limit', once: undefined, sonra: 3 },
+      { alan: 'minimum_order_amount', once: undefined, sonra: 200 },
+      { alan: 'valid_from', once: undefined, sonra: '2026-12-01T00:00:00Z' },
+    ])
+    expect(degisenAlanlar({ discount_value: '' }, { discount_value: null })).toEqual([])
+  })
+
+  it('eski panel türü percent / fixed kanonik türe eşlenir; null yalnız sınır ve tarihte geçerli', () => {
+    expect(degisenAlanlar({ type: 'percent' }, { type: 'fixed' })).toEqual([{ alan: 'discount_type', once: 'percentage', sonra: 'fixed_amount' }])
+    expect(degisenAlanlar({ usage_limit: 5, valid_until: '2026-12-31T00:00:00Z' }, { usage_limit: null, valid_until: null })).toHaveLength(2)
+  })
+
+  it('neden 500 karakterle kırpılır', () => {
+    const [g] = gecmisiCoz([GSATIR('1', { comment: 'a'.repeat(900) })]) ?? []
+    expect(g?.neden).toHaveLength(500)
+  })
+})
+
 describe('geçmiş görünüm kuralları', () => {
   it('işlem kodu etikete eşlenir (büyük-küçük harf fark etmez); tanınmayan kod genel etikete düşer', () => {
     expect(islemAnahtari('INSERT')).toBe('sy.k-a-insert')

@@ -86,7 +86,8 @@ export async function kuponlariOku(supabase: SupabaseClient<Database>): Promise<
  * Kupon işlem geçmişi (şartname E-4): yönetici okuma işlevi `admin_kupon_gecmisi` (SECURITY DEFINER; kiracıyı canlı profilden alır, yönetici değilse 42501;
  * yalnız `coupons` denetim satırları). İşlev `before`/`after` içinden yalnız beş anahtar bırakır (code, type, value, is_active, ids); bu katman ayrıca
  * kendi beyaz listesini uygular (savunma katmanı): kod, kimlik listesi ve tanınmayan anahtarlar ELENİR. `actor` (kişi kimliği) işlevden gelir ama
- * çözülürken ATILIR: ad çözümü yok, kişisel veri, ekrana ve istemciye gitmez. `row_pk` ve `toplam` da atılır.
+ * çözülürken ATILIR: ad çözümü yok, kişisel veri, ekrana ve istemciye gitmez. `row_pk` ve `toplam` da atılır. Her alanın DEĞER türü ayrıca denetlenir
+ * (tür tutmazsa o alan satırı çizilmez). `comment` yalnız yönetici tarafından yazılan serbest metindir; beyaz liste onu KAPSAMAZ, 500 karakterle kırpılır.
  */
 export const GECMIS_SINIRI = 20
 export const GECMIS_RPC = 'admin_kupon_gecmisi'
@@ -127,7 +128,36 @@ export interface GecmisSatiri {
 
 export type GecmisOkuma = { durum: 'tamam'; satirlar: readonly GecmisSatiri[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
 
-const degerMi = (x: unknown): x is GecmisDegeri => x === null || metinMi(x) || sayiMi(x) || typeof x === 'boolean'
+const TUR_ESLEME: Readonly<Record<string, string>> = { percentage: 'percentage', percent: 'percentage', fixed_amount: 'fixed_amount', fixed: 'fixed_amount' }
+
+/** Sayı ya da sayıya çevrilebilir metin; olmazsa `undefined`. */
+function sayiyaCevir(x: unknown): number | undefined {
+  if (sayiMi(x)) return x
+  if (metinMi(x) && x.trim() !== '' && Number.isFinite(Number(x))) return Number(x)
+  return undefined
+}
+
+/**
+ * Alan başına DEĞER türü denetimi. Tür tutmazsa `undefined` döner ve o alan satırı çizilmez (ham değer ekrana çıkmaz).
+ * `null` yalnız anlamlı olduğu yerde geçerlidir: sınırsız kullanım, en az tutar yok, tarih yok.
+ * Eski panel denetim satırı `type` için `percent` / `fixed` yazar: `percentage` / `fixed_amount` olarak eşlenir.
+ */
+function degerNormalle(alan: GecmisAlani, x: unknown): GecmisDegeri | undefined {
+  switch (alan) {
+    case 'is_active':
+      return typeof x === 'boolean' ? x : undefined
+    case 'discount_type':
+      return metinMi(x) && Object.hasOwn(TUR_ESLEME, x) ? TUR_ESLEME[x] : undefined
+    case 'discount_value':
+      return sayiyaCevir(x)
+    case 'usage_limit':
+    case 'minimum_order_amount':
+      return x === null ? null : sayiyaCevir(x)
+    case 'valid_from':
+    case 'valid_until':
+      return x === null ? null : metinMi(x) && !Number.isNaN(Date.parse(x)) ? x : undefined
+  }
+}
 
 /** `before`/`after` nesnesini beyaz listeye süzer: tanınan alan → değer (ilkel olmayan değer atılır). Nesne değilse boş. */
 function guvenliAlanlar(ham: unknown): Map<GecmisAlani, GecmisDegeri> {
@@ -135,7 +165,9 @@ function guvenliAlanlar(ham: unknown): Map<GecmisAlani, GecmisDegeri> {
   if (!nesneMi(ham)) return sonuc
   for (const [anahtar, deger] of Object.entries(ham)) {
     const alan = Object.hasOwn(ALAN_ESLEME, anahtar) ? ALAN_ESLEME[anahtar] : undefined
-    if (alan !== undefined && !sonuc.has(alan) && degerMi(deger)) sonuc.set(alan, deger)
+    if (alan === undefined || sonuc.has(alan)) continue
+    const temiz = degerNormalle(alan, deger)
+    if (temiz !== undefined) sonuc.set(alan, temiz)
   }
   return sonuc
 }
@@ -153,7 +185,10 @@ export function degisenAlanlar(once: unknown, sonra: unknown): readonly GecmisDe
   return sonuc
 }
 
-/** Bozuk satır bütün sonucu `null` yapar (yarım geçmiş göstermeyiz). */
+export const NEDEN_EN_COK = 500
+const nedenKirp = (x: string | null): string | null => (x === null ? null : [...x].slice(0, NEDEN_EN_COK).join(''))
+
+/** Bozuk satır bütün sonucu `null` yapar (yarım geçmiş göstermeyiz). `comment` yalnız yönetici tarafından yazılan SERBEST metindir; beyaz liste onu kapsamaz, 500 karakterle kırpılır. */
 export function gecmisiCoz(ham: unknown): readonly GecmisSatiri[] | null {
   if (!Array.isArray(ham)) return null
   const sonuc: GecmisSatiri[] = []
@@ -161,7 +196,7 @@ export function gecmisiCoz(ham: unknown): readonly GecmisSatiri[] | null {
     if (!nesneMi(r)) return null
     const neden = r.comment === undefined ? null : r.comment
     if (!bosDegil(r.id) || !bosDegil(r.at) || !bosDegil(r.action) || !metinYaDaNull(neden)) return null
-    sonuc.push({ id: r.id, tarih: r.at, islem: r.action, degisiklikler: degisenAlanlar(r.before, r.after), neden: aday(neden) })
+    sonuc.push({ id: r.id, tarih: r.at, islem: r.action, degisiklikler: degisenAlanlar(r.before, r.after), neden: nedenKirp(aday(neden)) })
   }
   return sonuc
 }

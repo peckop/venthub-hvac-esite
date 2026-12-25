@@ -142,6 +142,8 @@ const FB_EKTE = ['fb.okunamadi', 'fb.yetkisiz', 'fb.gecersiz', 'fb.eski', 'fb.ka
 const MA_EKTE = ['ma.kip-istek', 'ma.satis-simdi', 'ma.satis-not', 'ma.satis-okunamadi', 'fb.magaza-okunamadi', 'fb.magaza-yetkisiz'] as const
 /** Panel › Sayfalar liste notu (TSR-261): app/[lang]/(panel)/panel/sayfalar kullanır. */
 const SY_EKTE = ['sy.kodda-sayfalar'] as const
+/** Ortak yazma parçaları (STS-115; `components/panel/yazma-ortak`): neden alanı, geçiş düğmesi, hata kodu iletileri; ekranlar `sy.` önekini atıp metin olarak verir. */
+const YAZMA_EKTE = ['sy.neden', 'sy.neden-yardim', 'sy.neden-sayac', 'sy.neden-zorunlu', 'sy.neden-gecersiz', 'sy.henuz-acik', 'sy.onayla', 'sy.hata-eski', 'sy.hata-yok', 'sy.hata-yetkisiz', 'sy.hata-gecis', 'sy.hata-ag', 'sy.hata-kayit', 'sy.hata-dogrulama'] as const
 /** Panel › Yazılar liste kipi (TSR-262): app/[lang]/(panel)/panel/yazilar (metin-dilden.ts) kullanır. */
 const YZ_EKTE = ['yz.d-arsiv', 'yz.yalniz-yayinda', 'yz.liste-bos', 'yz.hic-yok'] as const
 /** Panel › Fiyatlar kur kartı bayatlık uyarısı (URN-376; kullanım yeri `app/[lang]/(panel)/panel/fiyatlar/bolumler.tsx`, `metin.ts` listesi). */
@@ -327,6 +329,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...TUR_EKTE,
       ...UA_EKTE,
       ...URUN_LISTE_EKTE,
+      ...YAZMA_EKTE,
       ...YZ_EKTE,
     ].sort()
     expect(Object.keys(trEk).sort()).toEqual(BUTUN_EKTE)
