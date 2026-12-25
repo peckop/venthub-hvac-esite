@@ -63,12 +63,11 @@ export function TeknikListe({ turler, dil, metin }: { turler: readonly TurGorunu
         return (
           <section key={g.kod} style={SUTUN} data-grup={g.kod}>
             <h2 style={{ margin: 0 }}>
-              <button type="button" aria-expanded={acik} aria-controls={govdeKimligi} onClick={() => katla(g.kod)} style={{ all: 'unset', cursor: 'pointer' }}>
+              <button type="button" aria-expanded={acik} aria-controls={govdeKimligi} onClick={() => katla(g.kod)} style={{ background: 'none', border: 0, padding: 0, margin: 0, font: 'inherit', color: 'inherit', textAlign: 'start', cursor: 'pointer' }}>
                 {ad(g.etiketTr, g.etiketEn, dil)}
               </button>
             </h2>
-            {acik ? (
-              <table id={govdeKimligi} aria-label={ad(g.etiketTr, g.etiketEn, dil)} style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'start' }}>
+            <table id={govdeKimligi} hidden={!acik} aria-label={ad(g.etiketTr, g.etiketEn, dil)} style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'start' }}>
                 <thead>
                   <tr>
                     <th scope="col" style={{ textAlign: 'start' }}>{metin['pt.alan']}</th>
@@ -94,7 +93,6 @@ export function TeknikListe({ turler, dil, metin }: { turler: readonly TurGorunu
                   ))}
                 </tbody>
               </table>
-            ) : null}
           </section>
         )
       })}

@@ -16,6 +16,6 @@ export async function TeknikVerisi({ supabase, dil, metin }: { supabase: Supabas
   const okuma = await teknikAlanlariOku(supabase)
   if (okuma.durum !== 'tamam') return <p role="alert">{okuma.durum === 'yetkisiz' ? metin['liste.yetkisiz'] : metin['liste.okunamadi']}</p>
   const turler = teknikAlanlariBirlestir(okuma.veri, dil)
-  if (turler.length === 0) return <p data-teknik-yok="">{metin['pt.bos'] || metin['pf.g-bos']}</p>
+  if (turler.length === 0) return <p data-teknik-yok="">{metin['pt.bos']}</p>
   return <TeknikListe turler={turler} dil={dil} metin={metin} />
 }

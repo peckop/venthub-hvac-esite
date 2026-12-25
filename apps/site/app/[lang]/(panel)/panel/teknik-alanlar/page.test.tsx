@@ -132,9 +132,9 @@ describe('teknik alanlar sayfası: dolu veri', () => {
     expect(baslik.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(baslik)
     expect(screen.getByRole('button', { name: 'Elektrik' }).getAttribute('aria-expanded')).toBe('false')
-    expect(document.querySelector('[data-alan="voltage_v"]')).toBeNull()
+    expect((document.querySelector('[data-alan="voltage_v"]') as HTMLElement).closest('table')?.hidden).toBe(true)
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'jet-fans' } })
-    expect(document.querySelector('[data-alan="voltage_v"]')).toBeNull()
+    expect((document.querySelector('[data-alan="voltage_v"]') as HTMLElement).closest('table')?.hidden).toBe(true)
     expect(document.querySelector('[data-alan="weight_kg"]')).toBeTruthy()
   })
 

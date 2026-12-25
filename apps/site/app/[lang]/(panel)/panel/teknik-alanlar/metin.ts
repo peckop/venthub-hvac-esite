@@ -7,14 +7,14 @@
  */
 export const TEKNIK_ANAHTARLARI = [
   // başlık, eylem, durumlar
-  'pn.teknik', 'pt.alt', 'pt.talep', 'pu.henuz-acik-degil', 'pu.yukleniyor', 'liste.okunamadi', 'liste.yetkisiz', 'pf.g-bos', 'pt.bos',
+  'pn.teknik', 'pt.alt', 'pt.talep', 'pu.henuz-acik-degil', 'pu.yukleniyor', 'liste.okunamadi', 'liste.yetkisiz', 'pt.bos',
   // tür seçici, tablo
   'pu.tur', 'pt.alan', 'pt.birim', 'pt.kullanim', 'pk.listede',
   // devre dışı satır menüsü, toplu eylemler, talep paneli
   'pt.guncelle-iste', 'pt.kodlari-kopyala', 'pt.talep-liste', 'pt.talep-alt', 'pt.alan-ad', 'pt.not', 'pt.not-ac', 'pt.gonder', 'isv.vazgec',
 ] as const
 
-/** Sözlükte bugün bulunmayan, bu ekranın istediği anahtarlar (ölçüldü: i18n/sozluk/{tr,en,site-ek}.ts). Test bunu doğrular; sözlüğe girince test kırılır ve satır silinir. */
-export const EKSIK_ANAHTARLAR: readonly string[] = ['pt.bos']
+/** Sözlükte bugün bulunmayan, bu ekranın istediği anahtarlar; şu an yok (pt.bos site-ek.ts'te). Test bunu doğrular. */
+export const EKSIK_ANAHTARLAR: readonly string[] = []
 
 export type TeknikMetni = Readonly<Record<string, string>>
