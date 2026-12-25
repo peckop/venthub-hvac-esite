@@ -127,7 +127,8 @@ export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, to
   const rolAdiBul = (kod: string): string => secenekler.find((s) => s.deger === kod)?.ad ?? kod
   const adBul = (id: string): string => {
     const s = satirlar.find((x) => x.id === id)
-    return s === undefined ? id : (s.ad ?? s.eposta ?? '—')
+    // Listede olmayan satır (arada silinmiş ya da müşteri rolüne düşmüş): kimlik ekrana yazılmaz.
+    return s === undefined ? '—' : (s.ad ?? s.eposta ?? '—')
   }
 
   const uygula = async () => {
