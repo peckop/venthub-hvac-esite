@@ -16,7 +16,10 @@ import { type YaziGorunumu, yazilariSuz } from '@/lib/panel/yazilar/suzgec'
 export interface YaziListesiMetni {
   ara: string
   yeni: string
+  /** Arama sonuçsuz. */
   bos: string
+  /** Hiç yazı okunamadı/yok (arama boşken). */
+  hicYok: string
   acikDegil: string
   baslik: string
 }
@@ -35,7 +38,7 @@ export function YaziListesi({ satirlar, dil, metin }: { satirlar: readonly YaziG
         </Button>
       </div>
       {gorunen.length === 0 ? (
-        <p>{metin.bos}</p>
+        <p>{satirlar.length === 0 ? metin.hicYok : metin.bos}</p>
       ) : (
         <ul aria-label={metin.baslik} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', margin: 0, padding: 0, listStyle: 'none' }}>
           {gorunen.map((y) => (

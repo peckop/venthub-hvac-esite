@@ -17,6 +17,7 @@ export const YAZI_ANAHTARLARI = [
   'ic.en-eksik',
   'yz.yalniz-yayinda',
   'yz.liste-bos',
+  'yz.hic-yok',
   'pu.henuz-acik-degil',
   'pu.yukleniyor',
   'liste.okunamadi',

@@ -20,12 +20,23 @@ interface Yanit {
   error: { code?: string } | null
 }
 
+const istekler = vi.hoisted(() => ({ araliklar: [] as string[] }))
+
+/** `yanit.data` dizi ise range'e göre dilimlenir (sayfalı tarama); hata varsa her sayfa o hatayı alır. */
 function sahteIstemci(yanit: Yanit) {
   return {
     from: (tablo: string) => ({
       select: (kolonlar: string) => {
         secilenKolonlar.deger = `${tablo}:${kolonlar}`
-        return { order: async () => yanit }
+        return {
+          order: () => ({
+            range: async (bas: number, son: number) => {
+              istekler.araliklar.push(`${bas}-${son}`)
+              if (yanit.error !== null || !Array.isArray(yanit.data)) return yanit
+              return { data: yanit.data.slice(bas, son + 1), error: null }
+            },
+          }),
+        }
       },
     }),
   }
@@ -74,6 +85,7 @@ beforeEach(() => {
   kapi.mockResolvedValue(undefined)
   istemciFabrikasi.mockReset()
   secilenKolonlar.deger = ''
+  istekler.araliklar = []
 })
 afterEach(() => cleanup())
 
@@ -144,6 +156,45 @@ describe('yazılar sayfası', () => {
     expect(document.querySelector('[data-yazi="b-yazi"]')).not.toBeNull()
     fireEvent.change(kutu, { target: { value: 'yok-boyle-bir-sey' } })
     expect(screen.getByText('Aramanıza uyan yazı yok.')).toBeTruthy()
+  })
+
+  it('sayfalı tarama: 500\'den çok yazı eksiksiz gelir (1000 satır sessiz kesme yok)', async () => {
+    const hepsi = Array.from({ length: 1203 }, (_, i) => Y(`yazi-${String(i).padStart(4, '0')}`, `Yazı ${i}`))
+    await ac({ data: hepsi, error: null })
+    expect(istekler.araliklar).toEqual(['0-499', '500-999', '1000-1499'])
+    expect(document.querySelectorAll('[data-yazi]')).toHaveLength(1203)
+  })
+
+  it('tam 500 satır: sonraki sayfa boş gelince biter, satır kaybı yok', async () => {
+    await ac({ data: Array.from({ length: 500 }, (_, i) => Y(`yazi-${i}`, `Yazı ${i}`)), error: null })
+    expect(istekler.araliklar).toEqual(['0-499', '500-999'])
+    expect(document.querySelectorAll('[data-yazi]')).toHaveLength(500)
+  })
+
+  it('bir sayfa hata verirse yarım liste çizilmez: liste okunamadı', async () => {
+    istemciFabrikasi.mockResolvedValue({
+      from: () => ({
+        select: () => ({
+          order: () => ({
+            range: async (bas: number) => (bas === 0 ? { data: Array.from({ length: 500 }, (_, i) => Y(`y-${i}`, `Y ${i}`)), error: null } : { data: null, error: { code: 'XX000' } }),
+          }),
+        }),
+      }),
+    })
+    render(await coz(await YazilarSayfasi({ params: Promise.resolve({ lang: 'tr' }) })))
+    expect(screen.getByRole('alert').textContent).toBe('Liste okunamadı.')
+    expect(document.querySelector('[data-yazi]')).toBeNull()
+  })
+
+  it('hiç yazı yoksa ayrı metin; arama sonuçsuzsa farklı metin', async () => {
+    await ac({ data: [], error: null })
+    expect(screen.getByText('Yayında yazı yok.')).toBeTruthy()
+    expect(screen.queryByText('Aramanıza uyan yazı yok.')).toBeNull()
+    cleanup()
+    await ac({ data: [Y('a-yazi', 'Alfa')], error: null })
+    fireEvent.change(screen.getByLabelText('Başlık ya da kod'), { target: { value: 'zzz' } })
+    expect(screen.getByText('Aramanıza uyan yazı yok.')).toBeTruthy()
+    expect(screen.queryByText('Yayında yazı yok.')).toBeNull()
   })
 
   it('EN: başlık, durum ve konu adı İngilizce', async () => {

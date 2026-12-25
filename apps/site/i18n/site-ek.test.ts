@@ -141,7 +141,7 @@ const FB_EKTE = ['fb.okunamadi', 'fb.yetkisiz', 'fb.gecersiz', 'fb.eski', 'fb.ka
 /** Panel › Sayfalar liste notu (TSR-261): app/[lang]/(panel)/panel/sayfalar kullanır. */
 const SY_EKTE = ['sy.kodda-sayfalar'] as const
 /** Panel › Yazılar liste kipi (TSR-262): app/[lang]/(panel)/panel/yazilar (metin-dilden.ts) kullanır. */
-const YZ_EKTE = ['yz.d-arsiv', 'yz.yalniz-yayinda', 'yz.liste-bos'] as const
+const YZ_EKTE = ['yz.d-arsiv', 'yz.yalniz-yayinda', 'yz.liste-bos', 'yz.hic-yok'] as const
 /** Panel › Fiyatlar kur kartı bayatlık uyarısı (URN-376; kullanım yeri `app/[lang]/(panel)/panel/fiyatlar/bolumler.tsx`, `metin.ts` listesi). */
 const FIYAT_EKTE = ['pf.kur-bayat'] as const
 const TEKNIK_EKTE = ['pt.bos'] as const

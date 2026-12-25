@@ -71,15 +71,38 @@ export function tarihiYaz(tarih: string): string {
   return m === null ? '' : `${m[3]}.${m[2]}.${m[1]}`
 }
 
-export async function yazilariOku(supabase: SupabaseClient<Database>): Promise<YaziOkuma> {
-  try {
+const SAYFA_BOYUTU = 500
+/** Kaçak döngü koruması: bu kadar sayfadan sonra okuma olculemedi olur (10 000 yazı gerçek dışıdır). */
+const EN_COK_SAYFA = 20
+
+type Tarama = { durum: 'tamam'; satirlar: readonly unknown[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
+
+/**
+ * PostgREST tek yanıtta 1000 satırda SESSİZCE keser: yazılar 500'lük sayfalarla, benzersiz anahtar (id) sırasıyla taranır; bir sayfa düşerse okuma
+ * düşer (yarım liste dönmez; eksik satır "yazı yok" gibi görünürdü).
+ */
+async function yazilariTara(supabase: SupabaseClient<Database>): Promise<Tarama> {
+  const hepsi: unknown[] = []
+  for (let sayfa = 0; sayfa < EN_COK_SAYFA; sayfa++) {
+    const bas = sayfa * SAYFA_BOYUTU
     const yanit = await supabase
       .from('icerik_yazi')
       .select('id, kod, baslik_tr, baslik_en, slug_en, durum, raf, guncelleme_tarihi, yayin_tarihi')
-      .order('kod', { ascending: true })
+      .order('id', { ascending: true })
+      .range(bas, bas + SAYFA_BOYUTU - 1)
     if (yetkisizMi(yanit.error)) return { durum: 'yetkisiz' }
-    if (yanit.error) return { durum: 'olculemedi' }
-    const yazilar = yazilariCoz(yanit.data)
+    if (yanit.error || !Array.isArray(yanit.data)) return { durum: 'olculemedi' }
+    hepsi.push(...(yanit.data as unknown[]))
+    if (yanit.data.length < SAYFA_BOYUTU) return { durum: 'tamam', satirlar: hepsi }
+  }
+  return { durum: 'olculemedi' }
+}
+
+export async function yazilariOku(supabase: SupabaseClient<Database>): Promise<YaziOkuma> {
+  try {
+    const tarama = await yazilariTara(supabase)
+    if (tarama.durum !== 'tamam') return { durum: tarama.durum }
+    const yazilar = yazilariCoz(tarama.satirlar)
     return yazilar === null ? { durum: 'olculemedi' } : { durum: 'tamam', yazilar }
   } catch {
     return { durum: 'olculemedi' }

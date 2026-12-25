@@ -77,6 +77,7 @@ async function YazilarVerisi({ supabase, dil, metin }: { supabase: SupabaseClien
         ara: metin['ic.ara'] ?? '',
         yeni: metin['ic.yeni'] ?? '',
         bos: metin['yz.liste-bos'] ?? '',
+        hicYok: metin['yz.hic-yok'] ?? '',
         acikDegil: metin['pu.henuz-acik-degil'] ?? '',
         baslik: metin['ic.sitede'] ?? '',
       }}
