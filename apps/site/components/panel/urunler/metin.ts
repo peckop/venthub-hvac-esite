@@ -7,7 +7,7 @@ import { LISTE_ANAHTARLARI, LISTE_ONEKLERI } from '@/components/panel/liste/meti
  */
 export const URUN_ANAHTARLARI = [
   // başlık, sütunlar, süzgeç
-  'pu.baslik', 'pu.alt-katalog', 'pn.urunler', 'pu.model', 'pu.seri', 'pu.tur', 'pu.durum', 'pu.c-marka', 'pu.c-fiyat-kd', 'pu.c-fiyat-kisa', 'pu.c-stok',
+  'pu.baslik', 'pn.urunler', 'pu.model', 'pu.seri', 'pu.tur', 'pu.durum', 'pu.c-marka', 'pu.c-fiyat-kd', 'pu.c-fiyat-kisa', 'pu.c-stok',
   'tu.c-birim', 'lc.barkod', 'st.c-kritik', 'lc.kdv', 'lc.teslim-gun', 'pu.marka', 'pu.grup', 'pu.f-fiyat', 'pu.f-stok', 'pu.seviye',
   // rozetler, durum adları
   'pu.fotosuz', 't.yalniz-teklif', 'pu.d-gorunur', 'pu.d-gizli', 'pu.d-arsiv', 'pu.sitede',
@@ -28,7 +28,7 @@ export const URUN_ANAHTARLARI = [
   // Seri seviyesi (URN-380): başlık, arama yer tutucusu, model sayısı sütunu, "Modelleri" eylemi, Taslak ve Yayında durum adları (süzgeç)
   'pn.seriler', 'pu.seri-yok', 'pu.ara-seri', 'pu.model-n', 'pu.modelleri', 'ic.d-taslak', 'ic.d-yayinda',
   // Site kipi (URN-384, `?kip=site`): başlık, alt başlık, satır menüsü "Gizle" / "Göster"
-  'pn.site-urunler', 'pu.alt-site', 'pu.gizle', 'pu.goster',
+  'pn.site-urunler', 'pu.gizle', 'pu.goster',
   // Grup, Tür, Marka ve Stok süzgeç blokları (ALT-442 A2/A3, URN-388): "Hepsi" satırları ve Stok seçenekleri (sözlükte TR ve EN dolu)
   'pu.tum-gruplar', 'pu.tum-turler', 'pu.tum-markalar', 'pu.f-stok-hep', 'pu.f-stok-var', 'pu.f-stok-yok',
 ] as const

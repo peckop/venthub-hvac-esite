@@ -17,7 +17,6 @@ import { siteKipiMi } from '@/lib/panel/urunler/seri-esleme'
 import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
 
 import type { UrunMetni } from './metin'
-import { SeviyeSecici } from './seviye-secici'
 import { suzgecBloklari } from './suzgec-bloklari'
 
 /**
@@ -221,14 +220,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
       p.seriDurumu === 'olculemedi' ? [{ deger: URUN_SERI_OKUNAMADI, ad: HAD }] : p.seriler.map((s) => ({ deger: s.deger, ad: s.ad })),
   }
 
-  // Seviye seçici (UR-4, URN-380): Seri artık gerçek; geçiş adreste (`seviyeGecisi`), ayrı rota yok.
-  const seviye: ReactNode = (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-      <SeviyeSecici secili="model" sorgu={p.sorgu} metin={metin} />
-    </div>
-  )
-
-  /** Boş katalog (UL-88): tablo ve sol sütun yerine başlık + üç başlangıç kartı; seviye seçici, arama ve sayfalama yerinde kalır. */
+  /** Boş katalog (UL-88): tablo ve sol sütun yerine başlık + üç başlangıç kartı; arama ve sayfalama yerinde kalır (Seri · Model hap süzgeci sayfa gövdesindedir, `govde.tsx`). */
   const baslangic: ReactNode = (
     <section data-baslangic="" aria-label={M('bk.urun-baslik')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
@@ -252,7 +244,6 @@ export function UrunlerListe(p: UrunlerListeProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-      {seviye}
       <SunucuListe<UrunSatiri>
         ad="urunler"
         etiket={M('pn.urunler')}
@@ -278,6 +269,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
         satirDurumu={(k) => ({ soluk: k.durum !== 'yayinda' })}
         bakis={bakis}
         satirEylemleri={satirEylemleri}
+        // UR-10, UL-72: çift tık ve Enter ürün kartını açar; tek tık hızlı bakıştır.
+        onSatir={(k) => router.push(urunKartiAdresi(dil, k.sku))}
         yuklenme={p.durum === 'yetkisiz' ? 'yetkisiz' : p.durum === 'olculemedi' ? 'hata' : 'hazir'}
         onYenidenDene={() => router.refresh()}
       />

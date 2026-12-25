@@ -5,6 +5,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { aileSatiri, kategoriSatiri, type KayitliIstek, markaSatiri, sahteIstemci as seriSahteIstemci, type YanitSaglayici } from '@/lib/panel/urunler/seri-test-destek'
+import { PANEL_OLCUM_VERISI } from '@/lib/panel-olcum/ornek-veri'
+import { sahtePanelIstemcisi } from '@/lib/panel-olcum/sahte-istemci'
+import { UrunlerGovdesi } from './govde'
 import UrunlerSayfasi from './page'
 
 /** TSR-259: panel › Ürünler (D1a okuma). Ağ yok: Supabase, kapı ve yönlendirme sahte. */
@@ -139,7 +142,8 @@ describe('ürünler sayfası', () => {
   it('dolu: başlık, alt metin, varsayılan sütunlar, rozetler, Model hücresi; maliyet sütunu YOK (UL-2, 9-21, 26-27)', async () => {
     const rpc = await ac(sayfa([satir(1), satir(2, { durum: 'taslak', gorsel_sayisi: 0, teklif_modu: false, fiyat: { min: 1250, max: 1250, para_birimi: 'TRY' } })]))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ürünler')
-    expect(screen.getByText(/Bütün ürün kayıtları/)).toBeTruthy()
+    // Prototipte bu ekranda alt metin yoktur (Tasarım ölçümü, fark 7): sayfa kalıbı yalnız H1 yazar.
+    expect(screen.queryByText(/Bütün ürün kayıtları/)).toBeNull()
     const tablo = screen.getByRole('table')
     const basliklar = within(tablo).getAllByRole('columnheader').map((h) => h.textContent ?? '')
     for (const ad of ['Model', 'Seri', 'Tür', 'Durum', 'Fiyat (KDV dahil)']) expect(basliklar.some((b) => b.includes(ad)), ad).toBe(true)
@@ -162,9 +166,15 @@ describe('ürünler sayfası', () => {
     for (const ad of ['p_ara', 'p_durum', 'p_kaynak', 'p_aile_id', 'p_fotosuz', 'p_teklif_modu']) expect(Object.hasOwn(arg, ad), ad).toBe(false)
   })
 
-  it('üst eylemler ve kayıt çubuğu devre dışı ve işlevsiz; Kayıtlı yazar; dolu kiremit düğme yok (UL-8, 74-76)', async () => {
+  it('ana düğme "Yeni ürün" etkin ve basılınca "Henüz açık değil" der; İçe/Dışa aktar ve kayıt çubuğu devre dışı; Kayıtlı yazar (UL-8, 74-76, TSR-277)', async () => {
     await ac(sayfa([satir(1)]))
-    for (const ad of ['Yeni ürün', 'İçe aktar', 'Dışa aktar', 'Kaydet']) {
+    const yeni = screen.getByRole('button', { name: 'Yeni ürün' }) as HTMLButtonElement
+    expect(yeni.disabled).toBe(false)
+    expect(screen.queryByText('Henüz açık değil', { selector: '[role="status"]' })).toBeNull()
+    fireEvent.click(yeni)
+    expect(screen.getByText('Henüz açık değil', { selector: '[role="status"]' })).toBeTruthy()
+    expect(yonlendir.push).not.toHaveBeenCalled()
+    for (const ad of ['İçe aktar', 'Dışa aktar', 'Kaydet']) {
       const dugme = screen.getByRole('button', { name: ad })
       expect((dugme as HTMLButtonElement).disabled, ad).toBe(true)
       expect(dugme.getAttribute('aria-disabled'), ad).toBe('true')
@@ -187,22 +197,22 @@ describe('ürünler sayfası', () => {
     expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?lk-s-durum=fotosuz', { scroll: false })
   })
 
-  it('seviye seçici: Model seçili; Seri\'ye basınca adres seviye=seri olur (geçmişe yazılmaz); ortak süzgeç (arama, durum) taşınır, model süzgeci düşer (UL-6, UR-4)', async () => {
+  it('seviye hap süzgeci (sayfa kalıbı): Model seçili; Seri\'ye basınca adres seviye=seri olur (kalıp geçiş adresine gider: push); ortak süzgeç (arama, durum) taşınır, model süzgeci düşer (UL-6, UR-4)', async () => {
     await ac(sayfa([satir(1)]))
     expect(screen.getByRole('tab', { name: 'Model' }).getAttribute('aria-selected')).toBe('true')
     fireEvent.click(screen.getByRole('tab', { name: 'Seri' }))
-    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri', { scroll: false })
-    expect(yonlendir.push).not.toHaveBeenCalled()
+    expect(yonlendir.push).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri')
+    expect(yonlendir.replace).not.toHaveBeenCalled()
     // Model durumunda süzgeçler varsa: arama + durum (yayinda) geçer; seri süzgeci ve sıralama düşer.
     cleanup()
     await ac(sayfa([satir(1)]), {}, { 'lk-q': 'lineo', 'lk-s-durum': 'taslak', 'lk-s-seri': SERI_ID, 'lk-o': 'ad:azalan', 'lk-p': '2' })
     fireEvent.click(screen.getByRole('tab', { name: 'Seri' }))
-    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri&lk-q=lineo&lk-s-durum=taslak', { scroll: false })
+    expect(yonlendir.push).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri&lk-q=lineo&lk-s-durum=taslak')
     cleanup()
     // Fotoğrafsız yalnız modeldir: Seri'ye geçerken adreste KALMAZ.
     await ac(sayfa([satir(1)]), {}, { 'lk-s-durum': 'fotosuz' })
     fireEvent.click(screen.getByRole('tab', { name: 'Seri' }))
-    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri', { scroll: false })
+    expect(yonlendir.push).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri')
     expect(screen.queryByText('Henüz açık değil', { selector: '[role="status"]' })).toBeNull()
   })
 
@@ -261,7 +271,8 @@ describe('ürünler sayfası', () => {
 
   it('satır tıklaması hızlı bakış açar; özet Tür/Marka/Fiyat/Stok/Sitede; boş alan "Henüz açık değil"; Teklife ve Aç devre dışı (UL-62..68, 73)', async () => {
     await ac(sayfa([satir(1)]))
-    fireEvent.click(within(screen.getByRole('table')).getByText('Fan 1'))
+    // Ad hücresi kaydı AÇAR (UR-10); tek tık hızlı bakışı başka hücre (Seri) açar.
+    fireEvent.click(within(screen.getByRole('table')).getByText('Lineo'))
     const bakis = await screen.findByRole('dialog', {}, { timeout: 2000 })
     const metin = bakis.textContent ?? ''
     for (const parca of ['Tür', 'Marka', 'Vortice', 'Fiyat', 'Stok', 'Sitede', 'Görünür', 'Henüz açık değil']) expect(metin, parca).toContain(parca)
@@ -274,6 +285,20 @@ describe('ürünler sayfası', () => {
     expect(acDugme.textContent).not.toContain('Henüz açık değil')
     fireEvent.click(acDugme)
     expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/SKU-1')
+  })
+
+  it('ölçüm yolunda (taban panel-olcum) hap süzgeç geçişi ölçüm adresinde kalır; kip=site taşınır', async () => {
+    render(await coz(UrunlerGovdesi({ supabase: sahtePanelIstemcisi(PANEL_OLCUM_VERISI), lang: 'tr', sorgu: 'kip=site', taban: 'panel-olcum' })))
+    fireEvent.click(screen.getByRole('tab', { name: 'Seri' }))
+    expect(yonlendir.push).toHaveBeenLastCalledWith('/tr/panel-olcum/urunler?kip=site&seviye=seri')
+  })
+
+  it('Model hücresindeki ad ürün kartına giden düğmedir; tek tık hızlı bakış açmaz (UR-10, UL-72)', async () => {
+    await ac(sayfa([satir(1)]))
+    fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: /Fan 1/ }))
+    expect(yonlendir.push).toHaveBeenCalledTimes(1)
+    expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/SKU-1')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('arama ya da süzgeç etkinken tek "Süzgeçleri temizle" bağlantısı; etkin değilse çizilmez (UL-45)', async () => {
@@ -454,7 +479,7 @@ describe('seri seviyesi (URN-380)', () => {
     expect(Object.fromEntries(kalan)).toMatchObject({ seviye: 'model', gelis: 'seri', 'lk-s-seri': SERI_1, 'lk-s-durum': 'arsiv' })
     // Seri'ye dönüş: lk-s-seri, gelis ve sıralama kalmaz (sunucudan gelen adres lk-q ve durum taşımıyordu).
     fireEvent.click(screen.getByRole('tab', { name: 'Seri' }))
-    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri', { scroll: false })
+    expect(yonlendir.push).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri')
   })
 
   it('satır menüsü ve hızlı bakış: Modelleri etkin; Tür yoksa "Henüz açık değil"; Sitede gizle/Öne çıkar satırları yok', async () => {
@@ -539,10 +564,10 @@ describe('seri seviyesi (URN-380)', () => {
 describe('site kipi (URN-384)', () => {
   const UST_EYLEMLER = ['Yeni ürün', 'İçe aktar', 'Dışa aktar'] as const
 
-  it('Model seviyesi: başlık Sitede ürünler, alt metin site metni; Ekle/İçe/Dışa aktar çizilmez; Kayıt çubuğu yerinde (TR)', async () => {
+  it('Model seviyesi: başlık Sitede ürünler, alt metin yok; Ekle/İçe/Dışa aktar çizilmez; Kayıt çubuğu yerinde (TR)', async () => {
     const rpc = await ac(sayfa([satir(1)]), {}, { kip: 'site' })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sitede ürünler')
-    expect(screen.getByText(/Sitede hangi ürünlerin görüneceği/)).toBeTruthy()
+    expect(screen.queryByText(/Sitede hangi ürünlerin görüneceği/)).toBeNull()
     expect(screen.queryByText(/Bütün ürün kayıtları/)).toBeNull()
     for (const ad of UST_EYLEMLER) expect(screen.queryByRole('button', { name: ad }), ad).toBeNull()
     expect(screen.getByRole('button', { name: 'Kaydet' })).toBeTruthy()
@@ -589,7 +614,7 @@ describe('site kipi (URN-384)', () => {
   it('kip seviye geçişinde korunur: Model → Seri → Model; süzgeç yazımında da adreste kalır', async () => {
     await ac(sayfa([satir(1)]), {}, { kip: 'site' })
     fireEvent.click(screen.getByRole('tab', { name: 'Seri' }))
-    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?kip=site&seviye=seri', { scroll: false })
+    expect(yonlendir.push).toHaveBeenLastCalledWith('/tr/panel/urunler?kip=site&seviye=seri')
     cleanup()
     await ac(sayfa([satir(1)]), {}, { kip: 'site', 'lk-q': 'lineo' })
     fireEvent.click(screen.getByRole('button', { name: /^Durum/ }))
@@ -599,7 +624,7 @@ describe('site kipi (URN-384)', () => {
     // Seri → Model: kip korunur.
     await acSeri(seriSaglayici(), { kip: 'site', seviye: 'seri' })
     fireEvent.click(screen.getByRole('tab', { name: 'Model' }))
-    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?kip=site', { scroll: false })
+    expect(yonlendir.push).toHaveBeenLastCalledWith('/tr/panel/urunler?kip=site')
   })
 
   it('Seri seviyesi: başlık Sitede ürünler (kip önceliklidir), üst eylem yok; süzgeç yazımında ve satır açmada (modelleri aç) kip korunur', async () => {
@@ -627,7 +652,7 @@ describe('site kipi (URN-384)', () => {
     await ac(sayfa([satir(1)]), {}, { kip: 'site' }, 'en')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Products on site')
     expect(screen.queryByRole('button', { name: /^(New product|Import|Export)$/ })).toBeNull()
-    expect(screen.getByText(/Which products show and are featured on the site/)).toBeTruthy()
+    expect(screen.queryByText(/Which products show and are featured on the site/)).toBeNull()
   })
 })
 

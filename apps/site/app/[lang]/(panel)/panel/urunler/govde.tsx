@@ -3,16 +3,18 @@ import type { Database } from '@db/database.types'
 import { Suspense } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
+import { ListeSayfasi, ListeSuzgecSatiri } from '@/components/panel/liste'
 import type { UrunMetni } from '@/components/panel/urunler/metin'
 import { SeriListe, type SeriListeDurumu } from '@/components/panel/urunler/seri-liste'
 import { UrunlerListe, type UrunListeDurumu } from '@/components/panel/urunler/urunler-liste'
 import type { Dil } from '@/lib/dil'
+import { KURULU_SAYFALAR, PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { adresiOku } from '@/lib/panel/liste/adres'
 import { URUN_BOYUT, urunSorgusu } from '@/lib/panel/urunler/esleme'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { agaciOku, serileriOku, urunleriOku } from '@/lib/panel/urunler/okuma'
 import { serileriListele } from '@/lib/panel/urunler/seri-okuma'
-import { seriSorgusu, seviyeOku, siteKipiMi } from '@/lib/panel/urunler/seri-esleme'
+import { seriSorgusu, seviyeGecisi, seviyeOku, siteKipiMi, type UrunSeviyesi } from '@/lib/panel/urunler/seri-esleme'
 
 import { urunMetniDilden } from './metin-dilden'
 
@@ -21,42 +23,55 @@ import { urunMetniDilden } from './metin-dilden'
  * İstemci ve temiz `sorgu` (sayfanın `urunSorgusuUret`ten geçirdiği adres sorgusu) PARAMETREDİR; seri adresinin yönlendirmesi çağıran sayfadadır.
  * Bu dosya kapı çağırmaz, istemci kurmaz ve ortam bayrağı okumaz.
  */
-export function UrunlerGovdesi({ supabase, lang, sorgu }: { supabase: SupabaseClient<Database>; lang: Dil; sorgu: string }) {
+export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { supabase: SupabaseClient<Database>; lang: Dil; sorgu: string; taban?: string }) {
   const seviye = seviyeOku(sorgu)
   const metin = urunMetniDilden(lang)
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
   // Site kipi (URN-384, `?kip=site`): yalnız görünüş; başlık "Sitede ürünler", Ekle/İçe/Dışa aktar ve başlangıç kartları yok (prototip urunler-mantik.js:97, :121).
   const siteKipi = siteKipiMi(sorgu)
+  // Seri · Model hap süzgeci (UR-4): geçiş adreste (`seviyeGecisi`); adres tabanı çağıranındır (üretimde `/<dil>/panel`, ölçüm yolunda `/<dil>/panel-olcum`).
+  const yol = tabanAdresi(taban, lang, KURULU_SAYFALAR.urunler ?? 'urunler')
+  const seviyeAdresi = (hedef: UrunSeviyesi): string => {
+    const qs = seviyeGecisi(sorgu, hedef)
+    return qs === '' ? yol : `${yol}?${qs}`
+  }
 
   return (
-    <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
-      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)' }}>
-        <div>
-          <h1 style={{ margin: 0 }}>{siteKipi ? metin['pn.site-urunler'] : seviye === 'seri' ? metin['pn.seriler'] : metin['pu.baslik']}</h1>
-          <p style={{ margin: 0 }}>{siteKipi ? metin['pu.alt-site'] : metin['pu.alt-katalog']}</p>
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-          {/* Üst eylemler (UL-74..76): yazma/aktarma arka ucu yok; prototipteki yerinde, devre dışı. K5: sayfada dolu kiremit düğme yok. Site kipinde hiç çizilmez. */}
-          {(siteKipi ? [] : (['pu.ekle', 'pu.ice', 'pu.disa'] as const)).map((anahtar) => (
-            <Button key={anahtar} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-              {metin[anahtar]}
-            </Button>
-          ))}
-          {/* Kayıt çubuğu (UL-8): taslak değişiklik üreten eylem olmadığından durum hep "Kayıtlı". */}
-          <span role="status">{metin['ma.kayitli']}</span>
-          <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-            {metin['ma.kaydet']}
+    // Ortak liste sayfası kalıbı (TSR-277): H1 + yan boşluk 24 `ListeSayfasi`, hap süzgeç + ana düğme `ListeSuzgecSatiri`. Prototipte bu ekranda alt metin yoktur.
+    <ListeSayfasi baslik={siteKipi ? metin['pn.site-urunler'] ?? '' : seviye === 'seri' ? metin['pn.seriler'] ?? '' : metin['pu.baslik'] ?? ''}>
+      {/* İçe/Dışa aktar (UL-75, UL-76) ve kayıt çubuğu (UL-8): yazma/aktarma arka ucu yok; prototipteki yerinde, devre dışı. Site kipinde İçe/Dışa çizilmez. */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-8)' }}>
+        {(siteKipi ? [] : (['pu.ice', 'pu.disa'] as const)).map((anahtar) => (
+          <Button key={anahtar} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+            {metin[anahtar]}
           </Button>
-          <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-            {metin['tm.vazgec']}
-          </Button>
-        </div>
-      </header>
+        ))}
+        {/* Kayıt çubuğu (UL-8): taslak değişiklik üreten eylem olmadığından durum hep "Kayıtlı". */}
+        <span role="status">{metin['ma.kayitli']}</span>
+        <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+          {metin['ma.kaydet']}
+        </Button>
+        <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+          {metin['tm.vazgec']}
+        </Button>
+      </div>
+      {/* Ana düğme (UL-74): kayıt kipinde "Yeni ürün"; yeni ürün kabuğu bağlanana dek basılınca "Henüz açık değil" der. Site kipinde yok. */}
+      <ListeSuzgecSatiri
+        secenekler={[
+          { id: 'seri', ad: metin['pu.seri'] ?? '' },
+          { id: 'model', ad: metin['pu.model'] ?? '' },
+        ]}
+        secili={seviye}
+        adresler={{ seri: seviyeAdresi('seri'), model: seviyeAdresi('model') }}
+        etiket={metin['pu.seviye'] ?? ''}
+        eylem={siteKipi ? undefined : { ad: metin['pu.ekle'] ?? '' }}
+        henuzAcik={HAD}
+      />
       {/* Yükleniyor (UL-85): yalnız veri bölümü akar; başlık ve eylemler hemen gelir (kural 5: sınır uç bileşeni sarar, sayfa kökünü değil). */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={6} etiket={metin['pu.yukleniyor']} />}>
         {seviye === 'seri' ? <SerilerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} /> : <UrunlerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} />}
       </Suspense>
-    </main>
+    </ListeSayfasi>
   )
 }
 
