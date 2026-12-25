@@ -19,6 +19,7 @@ export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>
   talepler: 'talepler',
   urunler: 'urunler',
   seriler: 'urunler?seviye=seri',
+  'site-urunler': 'urunler?kip=site',
   markalar: 'markalar',
   fiyatlar: 'fiyatlar',
   sayfalar: 'sayfalar',
