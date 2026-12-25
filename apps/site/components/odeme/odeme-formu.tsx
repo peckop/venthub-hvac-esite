@@ -37,7 +37,9 @@ import { OdemeReddiKarti } from './odeme-reddi'
  * ⛔ GERÇEK PARA/SİPARİŞ YOK. Bu bileşen ödeme isteği, sipariş kaydı, kupon denetimi ya da herhangi bir ağ çağrısı ÜRETMEZ; `lib/odeme/*` içe alınmaz.
  * Girilen değerler yalnız bu bileşenin bellek durumundadır: depoya yazılmaz, günlüğe düşmez, adrese konmaz. Kart numarası/CVV/son kullanma alanı
  * YOKTUR (OD-17: kesikli kutuda "kart bilgileri ödeme kuruluşunun güvenli formunda girilir" yazar; kart alanı ödeme kuruluşunundur).
- * Son adımın eylemi ancak üst bileşen `onGonder` verirse çizilir (gönderim ucu); verilmezse (bugün) adım "Gönderim henüz açık değil" der, düğme çizilmez.
+ * Son adımın eylemi (OD-31) HER ZAMAN çizilir: ancak üst bileşen `onGonder` verirse ve kapılar açıksa etkindir; verilmezse (bugün) düğme PASİF çizilir ve
+ * yanında kalıcı "Henüz açık değil" (`odeme.henuz-acik-degil`) yazar. Gönderim sürerken de pasiftir (çift gönderim yok). Kupon alanı (OD-25) ve kart
+ * yeri (OD-17) aynı kalıpla HAD yüzeyidir: arka ucu (kuponun tahsile yansıması, kart formu) olmayan öğe çizilir, pasiftir, yanında yazı durur.
  *
  * Fiyatsız kalem (OD-26, TASARIM + OPS kararı): satır tutarı "Fiyat sorulur", toplamın altına "Fiyatsız n kalem toplama dahil değildir."; ayrıca
  * fiyatsız kalem varken gönderim AÇILMAZ (sipariş engeli ödeme kuralıdır; fail-closed).
@@ -213,10 +215,13 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
   }
 
   const ileriAd = adim === 4 ? M(durum.odeme === 'kart' ? 'ck.ode' : 'ck.ver') : M('ck.ileri')
-  const ileri =
-    adim === 4 && (!gonderimAcik || gonderiliyor)
-      ? undefined
-      : { ad: ileriAd, son: adim === 4, ...(gosterilen !== null ? { kalan: M('ck.kalan', { n: E.length }) } : {}), onClick: ileriTikla }
+  const ileri = {
+    ad: ileriAd,
+    son: adim === 4,
+    ...(gosterilen !== null ? { kalan: M('ck.kalan', { n: E.length }) } : {}),
+    ...(adim === 4 && (!gonderimAcik || gonderiliyor) ? { disabled: true } : {}),
+    onClick: ileriTikla,
+  }
 
   const teslimAlani = (alan: keyof TeslimatAdresi, anahtar: string, tip: 'text' | 'tel', otomatik: string, zorunlu: boolean) => (
     <TextField
@@ -256,7 +261,7 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
       adimlarEtiket={M('ck.adimlar')}
       ozet={ozetKarti}
       {...(adim > 1 ? { geri: { ad: M('ck.geri'), onClick: () => adimaGit((adim - 1) as Adim) } } : {})}
-      {...(ileri === undefined ? {} : { ileri })}
+      ileri={ileri}
       hata={gosterilen !== null ? { baslik: M('ck.h-baslik'), metin: gosterilen.map((k) => M(k)).join(' ') } : null}
       mobil={mobil}
       dil={dil === 'en' ? 'EN' : 'TR'}
@@ -422,15 +427,22 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
                   color: 'hsl(var(--text-body))',
                 }}
               >
-                {M('ck.kart-yer')}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+                  <span>{M('ck.kart-yer')}</span>
+                  {/* OD-17: kart formu (ödeme kuruluşunun güvenli formu) bu sayfaya bağlı değil: kalıcı "Henüz açık değil". */}
+                  <span data-odeme-kart-henuz="" style={{ fontWeight: 600, color: 'hsl(var(--text-strong))' }}>
+                    {M('odeme.henuz-acik-degil')}
+                  </span>
+                </div>
               </div>
             ) : null}
-            {durum.odeme === 'havale' && ayar.havale !== undefined ? (
+            {durum.odeme === 'havale' ? (
+              // OD-21 (S8): veriye bağlı öğe değer yokken de çizilir; ayar yoksa değerler "—" (alıcı unvanı ve IBAN uydurulmaz).
               <SpecGrid
                 mobil={mobil}
                 satirlar={[
-                  { ad: M('ck.alici'), v: t(ayar.havale.alici) || null },
-                  { ad: M('ck.iban'), v: t(ayar.havale.iban) || null },
+                  { ad: M('ck.alici'), v: t(ayar.havale?.alici ?? '') || '—' },
+                  { ad: M('ck.iban'), v: t(ayar.havale?.iban ?? '') || '—' },
                 ]}
               />
             ) : null}
@@ -448,6 +460,17 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
                 { ad: M('ck.a3'), v: odemeOzet || null },
               ]}
             />
+            {/* OD-25: kupon HAD yüzeyi. Edge `apply-coupon` indirimi istemcinin ara toplamından hesaplıyor ve tahsile yansıtılmıyor (`coupon_discount: 0`):
+                uygulanmış gibi görünen indirim tahsil edilmezdi. Alan ve "Uygula" pasif, yanında kalıcı "Henüz açık değil"; ağ çağrısı yok. */}
+            <div data-odeme-kupon="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--bosluk-8) var(--bosluk-12)' }}>
+              <div style={{ flex: 'var(--yazi-esnek)', minWidth: 0 }}>
+                <TextField etiket={M('ck.kupon')} id="odeme-kupon" disabled deger="" />
+              </div>
+              <Button tur="cerceveli" disabled>
+                {M('ck.kupon-uygula')}
+              </Button>
+              <span style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{M('odeme.henuz-acik-degil')}</span>
+            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
               {onayAlani('onBilgi', 'ck.ob', adresler.onBilgi)}
               {onayAlani('mesafeli', 'ck.ms', adresler.mesafeli)}
@@ -455,7 +478,7 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
             <p style={{ margin: 0, fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{M('mo.cayma')}</p>
             {!gonderimAcik ? (
               <p data-odeme-gonderim-kapali="" role="status" style={{ margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 600, lineHeight: 1.5 }}>
-                {M('teklifOnay.gonderim-kapali')}
+                {M('odeme.henuz-acik-degil')}
               </p>
             ) : null}
           </div>

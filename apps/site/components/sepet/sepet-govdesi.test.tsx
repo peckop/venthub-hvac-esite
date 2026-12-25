@@ -219,6 +219,31 @@ describe('sepet gövdesi: satış kipi (yalnız şalter AÇIKKEN çizilir, SE-1,
     expect(screen.getByText('Not available yet')).toBeTruthy()
   })
 
+  it('önizleme karşılaştırması: aynı dolu sepet (fiyatsız kalem) üç hâlde: teklif kipi, satış kipi + ödeme adresi yok, satış kipi + adres var', async () => {
+    const liste = () => listeKur([FIYATSIZ])
+    // 1) Teklif kipi (bugün): "Teklif listesi", "Teklif iste" bağlantısı, "Fiyat sorulur", HAD yok.
+    const teklif = await ciz('tr', 'teklif', liste())
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Teklif listesi')
+    expect(screen.getByRole('link', { name: 'Teklif iste' }).getAttribute('href')).toBe('/tr/teklif-iste')
+    expect(screen.getByText('Fiyat sorulur')).toBeTruthy()
+    expect(screen.queryByText('Henüz açık değil')).toBeNull()
+    expect(screen.queryByText(/Siparişi tamamla/)).toBeNull()
+    teklif.unmount()
+    // 2) Satış kipi, ödeme sayfası adresi yok: "Sepet", pasif "Siparişi tamamla →" + kalıcı "Henüz açık değil", "Fiyat sorulur", ara toplam ₺0,00 + uyarı.
+    const adressiz = await ciz('tr', 'satis', liste(), { adresler: { ...ADRES.tr, odeme: null } })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sepet')
+    expect((screen.getByRole('button', { name: 'Siparişi tamamla →' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Henüz açık değil')).toBeTruthy()
+    expect(screen.getByText('Fiyat sorulur')).toBeTruthy()
+    expect(adressiz.container.querySelector('[data-sepet-ara]')?.textContent).toBe('₺0,00')
+    expect(screen.getByText('Fiyatsız 1 kalem toplama dahil değildir.')).toBeTruthy()
+    adressiz.unmount()
+    // 3) Satış kipi, adres var: etkin bağlantı, HAD yok.
+    await ciz('tr', 'satis', liste())
+    expect(screen.getByRole('link', { name: 'Siparişi tamamla →' }).getAttribute('href')).toBe('/tr/odeme')
+    expect(screen.queryByText('Henüz açık değil')).toBeNull()
+  })
+
   it('ödeme adresi varken ve teklif kipinde "Henüz açık değil" YAZILMAZ', async () => {
     await ciz('tr', 'satis', listeKur([FIYATLI]))
     expect(screen.queryByText('Henüz açık değil')).toBeNull()

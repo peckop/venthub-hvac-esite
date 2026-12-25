@@ -7,9 +7,10 @@
  *
  * Kaynak: `ck.*`, `hf.*`, `hs.*`, `mo.*`, `tx.*` üretilmiş (prototip) sözlükte hazırdır, yeniden yazılmaz. `sp.fiyat-sorulur`,
  * `sp.fiyatsiz-1`, `sp.fiyatsiz-n` prototipin 22 Aralık sözlük ekidir (TASARIM kararı, OD-26); `i18n/sozluk/site-ek.ts`'te durur.
- * `teklifOnay.gonderim-kapali` gönderim ucu bağlı olmadığında gösterilen "Gönderim henüz açık değil" cümlesidir (teklif onay ekranıyla ORTAK).
+ * `odeme.henuz-acik-degil` vitrinin tek "Henüz açık değil" anahtarıdır (site-ek; STS-76 A-18): gönderim düğmesi, kart yeri ve kupon alanı (HAD yüzeyleri).
+ * Kupon yalnız HAD yüzeyidir (`ck.kupon`, `ck.kupon-uygula`: alan ve düğme pasif); sonuç notları (`ck.kupon-*`) ulaşılamaz olduğundan listede YOK.
  *
- * Bilerek yok (kapsam dışı, bkz. `odeme-govdesi.tsx` başı): kupon (`ck.kupon*`), stok uyarısı (`ck.stok-yetmez*`), bayi/cari (`ck.o-cari*`,
+ * Bilerek yok (kapsam dışı, bkz. `odeme-govdesi.tsx` başı): kupon sonuç notları, stok uyarısı (`ck.stok-yetmez*`), bayi/cari (`ck.o-cari*`,
  * `ck.limit*`, `ck.en-az`, `ck.bk`), oturumlu adres, hatırlatma rızası (`hs.izin-sepet`, `ck.rz-*`), sipariş sonucu (`ck.oldu*`, `ck.d-*`).
  */
 
@@ -96,7 +97,9 @@ export const ODEME_ANAHTARLARI = [
   'sp.fiyatsiz-1',
   'sp.fiyatsiz-n',
   'tx.e_adetKN',
-  'teklifOnay.gonderim-kapali',
+  'odeme.henuz-acik-degil',
+  'ck.kupon',
+  'ck.kupon-uygula',
   'tx.e_anasayfa',
   'tx.e_konumN',
   'ds.konum-gizli-seviyeler',
@@ -110,11 +113,6 @@ export const RED_ANAHTARLARI = [
   'ck.baslik',
   'ck.alt',
   ...RED_KARTI_ANAHTARLARI,
-  'tx.e_anasayfa',
-  'tx.e_konumN',
-  'ds.konum-gizli-seviyeler',
-  'ds.bolumler',
-  'ds.diger-n',
 ] as const
 
 /** Sunucunun hazırladığı düz metin: anahtar → değer. Tam sözlük istemciye gitmez. */
