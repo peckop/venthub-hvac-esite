@@ -36,40 +36,15 @@ export const KART_ANAHTARLARI = [
   'pn.degisti-cik',
   // sözlüğe girdi (#3741): kod değiştirme, firma notu, ham anahtar notu, okuma hatası, yetki
   'pk.kod-degistir', 'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz',
+  // sözlüğe girdi (STS-99 ek): kayıt hataları, eski sürüm, değişikliklerim, açıklamalar
+  'pk.h-gecersiz', 'pk.h-genel', 'pk.kayit-yapilamadi', 'pk.kayit-ag', 'pk.eski-surum', 'pk.degisikliklerim', 'pk.degisikliklerim-not', 'pk.yok-artik',
+  'pk.seri-yok', 'pk.kod-ac', 'pk.madde-ac', 'pk.kaydediliyor', 'pk.teknik-salt',
 ] as const
 
 /** Prototipte karşılığı olmayan anahtarlar (sözlüğe girene dek). TR ve EN anahtar kümeleri eşittir (test). */
 export const KART_YENI_METIN: { readonly tr: Readonly<Record<string, string>>; readonly en: Readonly<Record<string, string>> } = {
-  tr: {
-    'pk.h-gecersiz': 'Değer geçerli değil.',
-    'pk.h-genel': 'Girilen değerler kabul edilmedi. Alanları kontrol edin.',
-    'pk.kayit-yapilamadi': 'Kayıt yapılamadı.',
-    'pk.kayit-ag': 'Kayıt yapılamadı, bağlantıyı kontrol edin. Girdileriniz korundu.',
-    'pk.eski-surum': 'Bu ürün siz çalışırken değişti. Yenileyin; girdileriniz Değişikliklerimi göster altında saklanır.',
-    'pk.degisikliklerim': 'Değişikliklerimi göster',
-    'pk.degisikliklerim-not': 'Yenilemeden önce girdiğiniz değerler (kaydedilmedi):',
-    'pk.yok-artik': 'Bu ürün artık yok.',
-    'pk.seri-yok': 'Seri listesi okunamadı ya da boş; yeni seri ekleme henüz açık değil. Ürün eklenemez.',
-    'pk.kod-ac': 'Satırda görünecek kod: büyük harf, rakam ve tire.',
-    'pk.madde-ac': 'Her satıra bir madde yazın.',
-    'pk.kaydediliyor': 'Kaydediliyor…',
-    'pk.teknik-salt': 'Bu değer burada düzenlenemez.',
-  },
-  en: {
-    'pk.h-gecersiz': 'This value is not valid.',
-    'pk.h-genel': 'The values were not accepted. Check the fields.',
-    'pk.kayit-yapilamadi': 'The record could not be saved.',
-    'pk.kayit-ag': 'Could not save, check your connection. Your input is kept.',
-    'pk.eski-surum': 'This product changed while you were working. Refresh; your input is kept under Show my changes.',
-    'pk.degisikliklerim': 'Show my changes',
-    'pk.degisikliklerim-not': 'Values you entered before refreshing (not saved):',
-    'pk.yok-artik': 'This product no longer exists.',
-    'pk.seri-yok': 'The series list could not be read or is empty; adding a new series is not available yet. A product cannot be added.',
-    'pk.kod-ac': 'The code shown on the row: capital letters, digits and hyphens.',
-    'pk.madde-ac': 'Write one item per line.',
-    'pk.kaydediliyor': 'Saving…',
-    'pk.teknik-salt': 'This value cannot be edited here.',
-  },
+  tr: {},
+  en: {},
 }
 
 export type KartYeniAnahtar = string
