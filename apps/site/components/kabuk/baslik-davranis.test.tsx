@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bantAyariDilden } from './dilden-metin'
-import { ustSayfayiYaz } from './geri-kaydi'
+import { katalogKipiniYaz, ustSayfayiYaz } from './geri-kaydi'
 import { SiteShell } from './site-shell'
 
 /**
@@ -99,6 +99,31 @@ describe('telefon geri oku', () => {
     expect(geriDon).not.toHaveBeenCalled()
     act(() => ustSayfayiYaz(null))
     expect(screen.queryByRole('link', { name: 'Geri · Ürünler' })).toBeNull()
+  })
+
+  it('URN-398: katalog kipi açıkken ‹ üst sayfa adını taşımaz: "Geri · Anasayfa", önceki sayfa aynı kaynaktansa geri (prototip bundle.js:51946-51952); kip kapanınca üst sayfa döner', () => {
+    yol.deger = '/tr/urunler/vortice-lineo-serisi'
+    vi.spyOn(document, 'referrer', 'get').mockReturnValue(`${window.location.origin}/tr`)
+    vi.spyOn(window.history, 'length', 'get').mockReturnValue(2)
+    const geriDon = vi.spyOn(window.history, 'back').mockImplementation(() => {})
+    const assign = vi.fn()
+    vi.stubGlobal('location', { origin: window.location.origin, assign })
+    ciz()
+    act(() => ustSayfayiYaz({ ad: 'Lineo serisi', href: '/tr/urunler/lineo' }))
+    expect(screen.getByRole('link', { name: 'Geri · Lineo serisi' })).toBeTruthy()
+    act(() => katalogKipiniYaz(true))
+    expect(screen.queryByRole('link', { name: 'Geri · Lineo serisi' })).toBeNull()
+    const geri = screen.getByRole('link', GERI)
+    fireEvent.click(geri)
+    expect(geriDon).toHaveBeenCalledOnce()
+    expect(assign).not.toHaveBeenCalled()
+    // Doğrudan açılışta (önceki sayfa yok) aynı ad, tıklama ana sayfaya.
+    vi.spyOn(document, 'referrer', 'get').mockReturnValue('')
+    fireEvent.click(screen.getByRole('link', GERI))
+    expect(assign).toHaveBeenCalledWith('/tr')
+    act(() => katalogKipiniYaz(false))
+    expect(screen.getByRole('link', { name: 'Geri · Lineo serisi' })).toBeTruthy()
+    act(() => ustSayfayiYaz(null))
   })
 })
 

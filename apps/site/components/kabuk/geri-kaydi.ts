@@ -30,3 +30,20 @@ export function ustSayfayaAbone(f: () => void): () => void {
 export function ustSayfayiOku(): UstSayfa | null {
   return kayit
 }
+
+/**
+ * Katalog kipi açık mı (URN-398; prototip bundle.js:51946-51952 `geriB` ve `CatalogMode` bundle.js:37987): kip `SiteShell`in içinde çizilir ve
+ * `serit.geri` taşımaz; telefon başlığındaki ‹ bu sırada üst sayfaya DEĞİL, önceki sayfaya (aynı kaynaktan geldiyse) ya da ana sayfaya gider, adı "Anasayfa"dır.
+ * Kayıt (`ustSayfayiYaz`) bozulmaz: kip kapanınca üst sayfa geri gelir.
+ */
+let katalogKipiAcik = false
+
+export function katalogKipiniYaz(acik: boolean): void {
+  if (katalogKipiAcik === acik) return
+  katalogKipiAcik = acik
+  dinleyiciler.forEach((f) => f())
+}
+
+export function katalogKipiniOku(): boolean {
+  return katalogKipiAcik
+}
