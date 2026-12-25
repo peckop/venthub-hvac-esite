@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { Children, Suspense, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import IadelerSayfasi from './page'
@@ -126,13 +126,14 @@ describe('iadeler sayfası', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(T['pn.site-iadeler'])
   })
 
-  it('başlık, alt metin ve devre dışı "+ Yeni iade" düğmesi', async () => {
+  it('başlık, alt metin ve "+ Yeni iade" düğmesi: etkin görünür (TSR-277), arka ucu yok: basılınca "Henüz açık değil" iletisi, yazma çağrısı yok', async () => {
     await ac(TUM)
     expect(screen.getByText(T['sy.alt-iade'])).toBeTruthy()
     const yeni = screen.getByRole('button', { name: T['sy.yeni-iade'] })
-    expect(yeni.hasAttribute('disabled')).toBe(true)
-    expect(yeni.getAttribute('aria-disabled')).toBe('true')
-    expect(yeni.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+    expect(yeni.hasAttribute('disabled')).toBe(false)
+    expect(screen.queryByText(T['pu.henuz-acik-degil'] ?? '', { selector: '[role="status"]' })).toBeNull()
+    fireEvent.click(yeni)
+    expect(screen.getByText(T['pu.henuz-acik-degil'] ?? '', { selector: '[role="status"]' })).toBeTruthy()
   })
 
   it('üç süzgeç sayaçlıdır; varsayılan Açık: talep, onay, yolda, teslim alındı; yeni → eski', async () => {

@@ -1,0 +1,112 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { ListeBosKart, ListeKartBasligi, ListeKartlari } from './liste-parcalari'
+import { ListeSayfasi, ListeSuzgecSatiri } from './liste-sayfasi'
+
+const itici = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: itici.push }) }))
+afterEach(() => {
+  cleanup()
+  itici.push.mockReset()
+})
+
+const SEKMELER = [
+  { id: 'acik', ad: 'Açık · 3' },
+  { id: 'kapanan', ad: 'Kapanan · 0' },
+  { id: 'hepsi', ad: 'Hepsi · 3' },
+]
+const ADRESLER = { acik: '/tr/panel-olcum/x?s=acik', kapanan: '/tr/panel-olcum/x?s=kapanan', hepsi: '/tr/panel-olcum/x?s=hepsi' }
+const HAD = 'Henüz açık değil'
+
+const satir = (eylem?: { ad: string; onClick?: () => void }) => (
+  <ListeSuzgecSatiri secenekler={SEKMELER} secili="acik" adresler={ADRESLER} etiket="Süzgeç" eylem={eylem} henuzAcik={HAD} />
+)
+
+describe('ListeSayfasi', () => {
+  it('H1 ve alt yazıyı çizer, kırıntı çizmez, gövdeyi içerir', () => {
+    render(
+      <ListeSayfasi baslik="İadeler" alt="Alt yazı">
+        <p>gövde</p>
+      </ListeSayfasi>,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'İadeler' })).toBeTruthy()
+    expect(screen.getByText('Alt yazı')).toBeTruthy()
+    expect(screen.getByText('gövde')).toBeTruthy()
+    expect(screen.queryByRole('navigation')).toBeNull()
+  })
+
+  it('yan boşluk 24 (token), üst-alt 16', () => {
+    render(<ListeSayfasi baslik="İadeler">x</ListeSayfasi>)
+    expect(screen.getByRole('main').style.padding).toBe('var(--bosluk-16) var(--bosluk-24)')
+  })
+})
+
+describe('ListeSuzgecSatiri', () => {
+  it('seçili sekme verilen (ilk) sekmedir; etiketler "<ad> · <sayı>" kalır', () => {
+    render(satir())
+    const sekmeler = screen.getAllByRole('tab')
+    expect(sekmeler.map((s) => s.textContent)).toEqual(['Açık · 3', 'Kapanan · 0', 'Hepsi · 3'])
+    expect(sekmeler[0]?.getAttribute('aria-selected')).toBe('true')
+    expect(sekmeler[2]?.getAttribute('aria-selected')).toBe('false')
+  })
+
+  it('sekme tıklaması verilen adrese gider (ölçüm kökünde kalır)', () => {
+    render(satir())
+    fireEvent.click(screen.getByRole('tab', { name: 'Hepsi · 3' }))
+    expect(itici.push).toHaveBeenCalledWith('/tr/panel-olcum/x?s=hepsi')
+  })
+
+  it('eylemsiz ana düğme çizilmez', () => {
+    render(satir())
+    expect(screen.queryByRole('button', { name: '+ Yeni' })).toBeNull()
+  })
+
+  it('eylem verilmezse düğme ETKİN görünür; basılınca "Henüz açık değil" iletisi çıkar (role=status, aria-live)', () => {
+    render(satir({ ad: '+ Yeni' }))
+    const dugme = screen.getByRole('button', { name: '+ Yeni' }) as HTMLButtonElement
+    expect(dugme.disabled).toBe(false)
+    expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.click(dugme)
+    const durum = screen.getByRole('status')
+    expect(durum.textContent).toBe(HAD)
+    expect(durum.getAttribute('aria-live')).toBe('polite')
+  })
+
+  it('eylem.onClick verilirse o çağrılır ve ileti çıkmaz', () => {
+    const tikla = vi.fn()
+    render(satir({ ad: '+ Yeni', onClick: tikla }))
+    fireEvent.click(screen.getByRole('button', { name: '+ Yeni' }))
+    expect(tikla).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+describe('liste parçaları', () => {
+  it('boş hâl kart içinde: başlık ve açıklama', () => {
+    const { container } = render(<ListeBosKart baslik="Bu süzgeçte iade yok." aciklama="Açıklama" />)
+    expect(screen.getByText('Bu süzgeçte iade yok.')).toBeTruthy()
+    expect(screen.getByText('Açıklama')).toBeTruthy()
+    // Kartsız düz metin değil: DS Card sarmalayıcısı vardır.
+    expect(container.firstElementChild?.tagName).toBe('DIV')
+    expect(container.querySelector('p')?.parentElement?.parentElement).toBe(container.firstElementChild)
+  })
+
+  it('boş hâlde açıklama yoksa yalnız başlık çizilir', () => {
+    const { container } = render(<ListeBosKart baslik="Boş" />)
+    expect(container.querySelectorAll('p')).toHaveLength(1)
+  })
+
+  it('kart yığını kartlar arası 16 (token) boşlukla etiketli liste çizer', () => {
+    render(
+      <ListeKartlari etiket="İadeler">
+        <li>
+          <ListeKartBasligi>IA1</ListeKartBasligi>
+        </li>
+      </ListeKartlari>,
+    )
+    const liste = screen.getByRole('list', { name: 'İadeler' })
+    expect(liste.style.gap).toBe('var(--bosluk-16)')
+    expect(screen.getByText('IA1').style.textDecoration).toBe('underline')
+  })
+})

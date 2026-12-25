@@ -38,6 +38,33 @@ describe('IadelerGovdesi', () => {
     expect(rpc.mock.calls.map((c) => c[0])).toEqual(['admin_iade_listesi'])
   })
 
+  it('sayfa kalıbı: varsayılan sekme ilk sekme (Açık), süzgeç kısa hap grubu, "+ Yeni iade" etkin ve basılınca "Henüz açık değil" der', async () => {
+    render(await coz(IadelerGovdesi({ supabase: sahtePanelIstemcisi(PANEL_OLCUM_VERISI), lang: 'tr', suzgec: 'acik' })))
+    await screen.findAllByText(/ORNEK-2026-001/)
+    const sekmeler = screen.getAllByRole('tab')
+    expect(sekmeler[0]?.getAttribute('aria-selected')).toBe('true')
+    expect(sekmeler[0]?.textContent).toMatch(/^Açık/)
+    const yeni = screen.getByRole('button', { name: T['sy.yeni-iade'] }) as HTMLButtonElement
+    expect(yeni.disabled).toBe(false)
+    fireEvent.click(yeni)
+    expect(screen.getByText(T['pu.henuz-acik-degil'] ?? '', { selector: '[role="status"]' })).toBeTruthy()
+  })
+
+  it('kapalı kartta tarih GG.AA.YYYY biçimindedir (tek tarih işlevi)', async () => {
+    render(await coz(IadelerGovdesi({ supabase: sahtePanelIstemcisi(PANEL_OLCUM_VERISI), lang: 'tr', suzgec: 'hepsi' })))
+    await screen.findAllByText(/ORNEK-2026-001/)
+    expect(screen.getAllByText('21.12.2026').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/\d{1,2} Ara 2026/)).toBeNull()
+  })
+
+  it('süzgeçte kayıt yoksa boş hâl kart içindedir: başlık ve açıklama', async () => {
+    const { container } = render(await coz(IadelerGovdesi({ supabase: sahtePanelIstemcisi(PANEL_OLCUM_VERISI), lang: 'tr', suzgec: 'kapanan' })))
+    const baslik = await screen.findByText(T['sy.bos-iade'] ?? '')
+    expect(screen.getByText(T['sy.bos-ac-iade'] ?? '')).toBeTruthy()
+    expect(baslik.closest('section, [data-kart], div[style*="border"]')).not.toBeNull()
+    expect(container.querySelectorAll('[data-iade]')).toHaveLength(0)
+  })
+
   it('eylem verilince onay çalışır: iade kimliği, hedef, kırpılmış neden ve okunan damga aynen gider', async () => {
     const eylem = vi.fn(async (): Promise<IslemSonucu> => ({ ok: true, guncelleme: DAMGA }))
     render(await coz(IadelerGovdesi({ supabase: sahtePanelIstemcisi(PANEL_OLCUM_VERISI), lang: 'tr', suzgec: 'hepsi', eylem })))
