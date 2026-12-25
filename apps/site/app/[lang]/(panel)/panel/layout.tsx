@@ -6,6 +6,7 @@ import { panelSimgeleri } from '@/components/kabuk/panel-simge'
 import { dilMi, dilParams } from '@/lib/dil'
 import { panelKullanicisi } from '@/lib/panel/kullanici'
 import { panelModulleri } from '@/lib/panel/menu'
+import { panelYardimiGetir } from '@/lib/panel/yardim/eylem'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
@@ -39,6 +40,8 @@ export default async function PanelDuzeni({
         kullaniciAd: kullanici?.ad,
         siteHref: `/${lang}`,
         simgeler: panelSimgeleri(),
+        // Sunucu eylemi: yardım sözlüğü yalnız sunucuda okunur; istemci kabuk onu içe almaz, prop olarak alır (TSR-279).
+        yardimGetir: panelYardimiGetir,
       }}
     >
       {children}

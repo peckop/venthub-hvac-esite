@@ -62,4 +62,6 @@ export const PANEL_MODUL_ANAHTARLARI = [
   'pn.uyg-degistir',
   // TSR-268 (prototip ölçüt): hesap menüsü (Ayarlar, Tablolar ferah ↔ sık, Yardım), Ctrl K "Eylemler" grubu, hesap menüsünden açılan bütün yardım konuları.
   'pn.ayarlar', 'pn.tablo-ferah', 'pn.tablo-sik', 'pn.yardim', 'cp.g-eylem', 'yd.tum', 'yd.tum-alt', 'yd.tum-ara', 'yd.bu-sayfa',
+  // TSR-279: bildirimin satış sürümü türleri (12 tür; adlar site-ek sözlüğünde, listede yoksa tür çizilmez) ve "Bütün konular" boş hâli.
+  'bd.k-gorev', 'bd.k-izlenen', 'bd.k-bekleyen', 'yd.tum-bos',
 ] as const

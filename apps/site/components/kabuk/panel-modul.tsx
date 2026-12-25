@@ -1,10 +1,11 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ModuleShell, type ModuleShellItem, type ModuleShellModule, type ModuleShellProps } from '../ds/erp/ModuleShell'
 import { OlcuBaglam, ToastBaglam } from '../ds/shell/KiyasBaglam'
 import { dilMi, VARSAYILAN_DIL, type Dil } from '@/lib/dil'
+import type { YardimIcerigi } from '@/lib/panel/yardim/tipler'
 import { KabukTost } from './kabuk-tost'
 import { useMobil } from './mobil-mi'
 import { bildirimKurucu, girisAdresi, hesapKurucu, islerKurucu, tekKutuKurucu, uygulamaBelirle, uygulamaKurucu, uygulamaSuz, yardimKurucu } from './panel-ust-serit'
@@ -42,6 +43,11 @@ export interface PanelModul {
    * kurulup verilir: istemci kabuk SVG dosyası içe almaz. Verilmezse kabuk adın ilk harfini çizer.
    */
   simgeler?: Readonly<Record<string, string>>
+  /**
+   * Yardım içeriği sunucu eylemi (TSR-279). Rota düzeni SUNUCUDA `panelYardimiGetir`i prop olarak verir; kabuk onu içe almaz, çünkü eylem
+   * dosyası sözlüğü okur ve istemci içe alma kapanışı sözlüğe ulaşamaz (INV-YENI-SITE-SOZLUK-3). Verilmezse yardım paneli `yd.bos` der.
+   */
+  yardimGetir?: (dil: string, secili: string) => Promise<YardimIcerigi>
 }
 
 /**
@@ -100,6 +106,8 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
   const router = useRouter()
   const henuz = useHenuz(modul.metin)
   const dil: Dil = modul.dil ?? hrefDili(modul.moduller)
+  const yardimAnahtari = `${dil}|${modul.secili ?? ''}`
+  const [yardimVeri, setYardimVeri] = useState<{ anahtar: string; icerik: YardimIcerigi } | null>(null)
 
   useEffect(() => {
     const kok = document.documentElement
@@ -146,7 +154,17 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
   // Arka ucu olmayan yüzeyler "Henüz açık değil" diye işaretli; sayı ve sonuç uydurulmaz (panel-ust-serit.ts).
   const tekKutu = tekKutuKurucu(gorunen, modul.metin, (adres) => router.push(adres), dil, henuz)
   const bildirim = bildirimKurucu(modul.metin, modul.simgeler?.bildirim)
-  const yardim = yardimKurucu(modul.metin)
+  // Yardım (TSR-279): yalnız panel AÇILINCA, yalnız bu sayfanın bölümleri sunucu eyleminden gelir; yardım sözlüğü istemci paketinde değildir.
+  // Hata (ağ yok, yetki yok) ya da yardımsız sayfa: bölüm boş kalır ve `yd.bos` görünür; sonraki açılışta yeniden denenir.
+  const yardimAc = () => {
+    if (!modul.yardimGetir || yardimVeri?.anahtar === yardimAnahtari) return
+    // Yanıt kendi anahtarıyla saklanır: sayfa değişmişse eski yanıt yeni sayfada görünmez (anahtar eşleşmez).
+    modul.yardimGetir(dil, modul.secili ?? '').then(
+      (icerik) => setYardimVeri({ anahtar: yardimAnahtari, icerik }),
+      () => undefined,
+    )
+  }
+  const yardim = yardimKurucu(modul.metin, yardimVeri?.anahtar === yardimAnahtari ? yardimVeri.icerik : undefined, yardimAc)
   const uygulama = uygulamaKurucu({ moduller: modul.moduller, secili: modul.secili, metin: modul.metin, git: (adres) => router.push(adres), tercih, sec: uygulamaTercihiYaz })
   const hesap = hesapKurucu({
     dil,

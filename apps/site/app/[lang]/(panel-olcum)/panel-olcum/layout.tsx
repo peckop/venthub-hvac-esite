@@ -19,6 +19,8 @@ export default async function PanelOlcumDuzeni({ children, params }: { children:
   if (process.env.NODE_ENV === 'production') notFound()
   const { panelOlcumKapisi } = await import('@/lib/panel-olcum/ortam')
   await panelOlcumKapisi()
+  // Yardım eylemi de kapıdan sonra dinamik içe alınır (üretim paketine koşulla girer).
+  const { panelOlcumYardimiGetir } = await import('@/lib/panel-olcum/yardim-eylem')
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   return (
@@ -28,6 +30,8 @@ export default async function PanelOlcumDuzeni({ children, params }: { children:
         moduller: panelModulleri(lang, PANEL_OLCUM_KOKU),
         metin: modulMetniDilden(lang),
         simgeler: panelSimgeleri(),
+        // Sunucu eylemi (kabuk içe almaz, prop alır; sözlük istemci kapanışına girmez): oturumsuz, ölçüm kilitleri arkasında.
+        yardimGetir: panelOlcumYardimiGetir,
         // Ölçüm yolunda oturum yok: avatar ve hesap menüsü örnek kimlikle çizilir (sahte kişisel veri yok).
         kullaniciHarf: 'ÖK',
         kullaniciAd: 'ornek.kullanici@venthub.test',
