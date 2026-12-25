@@ -350,6 +350,10 @@ describe('yazılı onay yolu (OPS-804): paket başına ince giriş betiği, 809 
     k.modeller[0].gorseller[0].alt_tr = 'VORT SANIKIT 250 hava sanitasyon kiti'
     expect(manifestIhlalleri(k, 'sanikit').join(' ')).toContain('sağlık beyanı')
   })
+  it('YASAK_SOZCUK (KTL-334): "arit" kelime içinde yanlış ret üretmez, arıtma çekimleri yine yakalanır', () => {
+    for (const t of ['Harita', 'Haritası', 'Clarity', 'Parity', 'Maritime', 'Charity', 'Arithmetic', 'Karıştırma', 'Kapasite']) expect(yasakMi(t), t).toBe(false)
+    for (const t of ['arıtma', 'Hava arıtıcı', 'arıtılması', 'arıtılır', 'havayı arıtır', 'arıtan cihaz', 'ARITMA', 'arıtım', 'arıtımı', 'arıtıp', 'arıtacak', 'arıtsın', 'hava-arıtıcı', 'hava\u00A0arıtıcı', 'hava\u2011arıtma']) expect(yasakMi(t), t).toBe(true)
+  })
   it('YASAK_SOZCUK (tur 3): antimikrobiyal, germicidal, tireli ve NBSP\'li yazım yakalanır; olcu_cizimi metin yaprakları da taranır', () => {
     for (const t of ['antimicrobial', 'antimikrobiyal', 'germicidal', 'vi-rus', 'viru\u00A0s', 'bak\u2011teri']) expect(yasakMi(t)).toBe(true)
     const k = klon(oku('sanikit'))
