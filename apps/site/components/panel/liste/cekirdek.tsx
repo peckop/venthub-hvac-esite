@@ -265,7 +265,15 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           onBak={onBak}
           onSatir={onSatir}
           bakilan={bakilan}
-          eylemler={p.satirEylemleri === undefined || kapat.menu !== undefined ? undefined : (id) => { const k = kayitBul(id); return k === undefined ? [] : (p.satirEylemleri?.(k) ?? []) }}
+          eylemler={
+            p.satirEylemleri === undefined || kapat.menu !== undefined
+              ? undefined
+              : (id) => {
+                  const k = kayitBul(id)
+                  // `bakisAc` eylemi çekirdeğin çekmecesini açar (durum burada); DataTable'a yalnız ad ve onClick gider.
+                  return k === undefined ? [] : (p.satirEylemleri?.(k) ?? []).map(({ bakisAc, ...e }) => (bakisAc === true && bakisAcik ? { ...e, onClick: () => setBakilan(id) } : e))
+                }
+          }
           bos={Object.keys(durum.suzgec).length > 0 || durum.arama !== '' ? (p.bosSuzgec ?? p.bos) : p.bos}
           aramaVurgu={durum.arama === '' || p.aramaVurgusu === false ? undefined : durum.arama}
           bosEylem={

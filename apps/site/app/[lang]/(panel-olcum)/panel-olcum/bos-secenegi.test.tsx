@@ -1,0 +1,143 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sozluk } from '@/i18n'
+import { olcumSorgusu } from '@/lib/panel-olcum/sorgu'
+import PanelOlcumIadeler from './iadeler/page'
+import PanelOlcumKuponlar from './kuponlar/page'
+import PanelOlcumSiteSiparisleri from './site-siparisleri/page'
+import PanelOlcumTalepler from './talepler/page'
+import PanelOlcumUyeler from './uyeler/page'
+
+/**
+ * Ölçüm yolu `?bos=1` ve `?s=` seçenekleri (STS-125): Tasarım gerçek boş hâli ve süzgeç-sonucu-yok hâlini ölçebilsin. Yalnız ölçüm yolu sayfaları okur;
+ * üretim sayfaları (`(panel)`) bu seçenekleri BİLMEZ (aşağıda kaynak taraması). Ağ yok: sahte istemci; sekmeler ölçüm yolunda kalır.
+ */
+const durum = vi.hoisted(() => ({ host: 'localhost:3000' as string | null, itilen: [] as string[] }))
+vi.mock('next/headers', () => ({
+  headers: async () => ({ get: (ad: string) => (ad === 'host' ? durum.host : null) }),
+}))
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+  useRouter: () => ({ push: (adres: string) => durum.itilen.push(adres), refresh: () => undefined }),
+}))
+
+const T = sozluk('tr')
+const params = (lang = 'tr') => Promise.resolve({ lang })
+const sorgu = (s: Record<string, string>) => Promise.resolve(s)
+
+beforeEach(() => {
+  durum.host = 'localhost:3000'
+  durum.itilen = []
+  vi.stubEnv('NODE_ENV', 'development')
+  vi.stubEnv('VENTHUB_OLCUM_PANEL', '1')
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllEnvs()
+})
+
+async function coz(dugum: ReactNode): Promise<ReactNode> {
+  if (!isValidElement(dugum)) return dugum
+  const el = dugum as ReactElement<{ children?: ReactNode }>
+  if (typeof el.type === 'function' && el.type.constructor.name === 'AsyncFunction') return coz(await (el.type as (p: unknown) => Promise<ReactNode>)(el.props))
+  const cocuklar = await Promise.all(Children.toArray(el.props.children).map(coz))
+  return cloneElement(el, undefined, ...cocuklar)
+}
+
+type Giris = (s: Record<string, string>) => Promise<unknown>
+interface Ekran {
+  ad: string
+  ac: Giris
+  /** Örnek veride görünen metin (yalnız dolu hâlde). */
+  ornek: string
+  /** Boş okuma sonucunda çizilen başlık metni (sözlük anahtarı). */
+  bos: string
+  /** Sekme bağlantısının beklenen ölçüm adresi parçası (sekme çubuğu olmayan ekranda `null`). */
+  yol: string | null
+}
+
+const EKRANLAR: readonly Ekran[] = [
+  { ad: 'iadeler', ac: (s) => PanelOlcumIadeler({ params: params(), searchParams: sorgu(s) }), ornek: 'ORNEK-2026-001', bos: 'sy.bos-iade', yol: '/tr/panel-olcum/iadeler' },
+  { ad: 'site-siparisleri', ac: (s) => PanelOlcumSiteSiparisleri({ params: params(), searchParams: sorgu(s) }), ornek: 'ORNEK-2026-001', bos: 'sy.bos-siparis', yol: '/tr/panel-olcum/site-siparisleri' },
+  { ad: 'kuponlar', ac: (s) => PanelOlcumKuponlar({ params: params(), searchParams: sorgu(s) }), ornek: 'ORNEK10', bos: 'sy.bos-kupon', yol: '/tr/panel-olcum/kuponlar' },
+  { ad: 'uyeler', ac: (s) => PanelOlcumUyeler({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Yönetici', bos: 'sy.bos-uye', yol: '/tr/panel-olcum/uyeler' },
+  { ad: 'talepler', ac: (s) => PanelOlcumTalepler({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Kişi Bir', bos: 'tl.bos-yeni', yol: null },
+]
+
+describe('olcumSorgusu', () => {
+  it('yalnız bos=1 boş okumadır; öteki değerler, çift değer ve yokluk örnek veri demektir', () => {
+    expect(olcumSorgusu({ bos: '1' }).bos).toBe(true)
+    expect(olcumSorgusu({ bos: ['1', '0'] }).bos).toBe(true)
+    for (const ham of [{}, undefined, { bos: '0' }, { bos: 'true' }, { bos: '' }, { bos: ['0', '1'] }, { bos1: '1' }]) expect(olcumSorgusu(ham).bos, JSON.stringify(ham)).toBe(false)
+  })
+
+  it('s süzgeç değeri ilk değeriyle gelir; yoksa tanımsız', () => {
+    expect(olcumSorgusu({ s: 'acik' }).suzgec).toBe('acik')
+    expect(olcumSorgusu({ s: ['kapanan', 'acik'] }).suzgec).toBe('kapanan')
+    expect(olcumSorgusu({}).suzgec).toBeUndefined()
+  })
+})
+
+describe.each(EKRANLAR)('ölçüm yolu $ad', ({ ac, ornek, bos, yol }) => {
+  it('?bos yokken örnek veri çizilir (varsayılan değişmez); "bos=0" ve "bos=true" da örnek veridir', async () => {
+    for (const s of [{}, { bos: '0' }, { bos: 'true' }]) {
+      render((await coz(await ac(s))) as ReactElement)
+      expect((await screen.findAllByText(new RegExp(ornek))).length, JSON.stringify(s)).toBeGreaterThan(0)
+      expect(screen.queryByText(T[bos] ?? 'yok')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('?bos=1: örnek kayıt YOK, gerçek boş hâl çizilir; hata ya da yetkisiz DEĞİL', async () => {
+    render((await coz(await ac({ bos: '1', s: 'hepsi' }))) as ReactElement)
+    expect(await screen.findByText(T[bos] ?? 'yok')).toBeTruthy()
+    expect(screen.queryByText(new RegExp(ornek))).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')
+  })
+
+  it('?bos=1 kapı kapalıyken yine 404 (seçenek kapıyı açmaz)', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    await expect(ac({ bos: '1' })).rejects.toThrow('NEXT_NOT_FOUND')
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('VENTHUB_OLCUM_PANEL', '0')
+    await expect(ac({ bos: '1' })).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  if (yol !== null) {
+    it('süzgeç sekmeleri ölçüm yolunda kalır: seçince /panel-olcum/<ekran>?s=<kod>, gerçek /panel adresine gitmez', async () => {
+      render((await coz(await ac({ bos: '1', s: 'hepsi' }))) as ReactElement)
+      const sekmeler = await screen.findAllByRole('tab')
+      for (const sekme of sekmeler) fireEvent.click(sekme)
+      expect(durum.itilen.length).toBeGreaterThan(0)
+      for (const adres of durum.itilen) {
+        expect(adres.startsWith(`${yol}?s=`), adres).toBe(true)
+        expect(adres).not.toMatch(/^\/tr\/panel\//)
+      }
+    })
+  }
+})
+
+describe('?s= süzgeç sekmesi (ölçüm yolu)', () => {
+  it('iadeler: ?s=kapanan örnek (hepsi açık) iadeleri süzer, süzgeç-sonucu-yok hâli çizilir; ?s verilmezse Hepsi kalır', async () => {
+    render((await coz(await PanelOlcumIadeler({ params: params(), searchParams: sorgu({ s: 'kapanan' }) }))) as ReactElement)
+    expect(await screen.findByText(T['sy.bos-iade'] ?? 'yok')).toBeTruthy()
+    expect(screen.queryByText(/ORNEK-2026-001/)).toBeNull()
+    cleanup()
+    render((await coz(await PanelOlcumIadeler({ params: params(), searchParams: sorgu({}) }))) as ReactElement)
+    expect((await screen.findAllByText(/ORNEK-2026-001/)).length).toBeGreaterThan(0)
+  })
+
+  it('uyeler: ?s=personel yalnız personel kartlarını gösterir; tanınmayan ?s=yok varsayılan sekmeye düşer', async () => {
+    render((await coz(await PanelOlcumUyeler({ params: params(), searchParams: sorgu({ s: 'personel' }) }))) as ReactElement)
+    expect(await screen.findByText('Örnek Yönetici')).toBeTruthy()
+    expect(screen.queryByText('Örnek Müşteri')).toBeNull()
+    cleanup()
+    render((await coz(await PanelOlcumUyeler({ params: params(), searchParams: sorgu({ s: 'yok' }) }))) as ReactElement)
+    expect(await screen.findByText('Örnek Müşteri')).toBeTruthy()
+    expect(within(screen.getByRole('main')).queryByText('Örnek Yönetici')).toBeNull()
+  })
+})

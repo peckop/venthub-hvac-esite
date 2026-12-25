@@ -1,4 +1,4 @@
-import { IADE_OLCUM_RPCLERI } from '@/app/[lang]/(panel)/panel/iadeler/olcum-ornek'
+import { IADE_OLCUM_BOS_RPCLERI, IADE_OLCUM_RPCLERI } from '@/app/[lang]/(panel)/panel/iadeler/olcum-ornek'
 import type { PanelOlcumVerisi, PanelSatir } from './sahte-istemci'
 
 /**
@@ -292,4 +292,15 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
     satis_kipi_oku: { acik: false, damga: '2026-12-20T09:00:00Z' },
     katalog_panel_model_liste: modelListesi,
   },
+}
+
+/**
+ * `?bos=1` (STS-125): Satış ekranlarının (Müşteri talepleri, Site siparişleri, İadeler, Kuponlar, Site kullanıcıları) BOŞ okuma verisi. Tablolar ve iade okuma işlevi boş döner;
+ * hata DEĞİL gerçek "kayıt yok" hâli çizilsin diye talep okumasının yetki sorusu (`erp_yetki_alan_k`) "var" yanıtlar (yoksa boş liste "okunamadı" sayılırdı). Öteki ekranların verisi
+ * değişmez (imha günlüğü dahil: taze koşum, uyarı çizilmez). Yalnız `lib/panel-olcum/istemci.ts` seçer.
+ */
+export const PANEL_OLCUM_BOS_VERISI: PanelOlcumVerisi = {
+  ...PANEL_OLCUM_VERISI,
+  tablolar: { ...PANEL_OLCUM_VERISI.tablolar, venthub_orders: [], venthub_order_items: [], coupons: [], user_profiles: [], satis_talep: [] },
+  rpcler: { ...PANEL_OLCUM_VERISI.rpcler, ...IADE_OLCUM_BOS_RPCLERI, erp_yetki_alan_k: true },
 }

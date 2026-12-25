@@ -50,6 +50,7 @@ const SABIT_ANAHTARLAR = [
   'bl.d-tamamlandi',
   'sy.f-iade-tutar',
   'sy.i-tutar',
+  'sy.iade-tutar-v',
   'sy.f-not',
   'sy.not-yok',
   'sy.f-takip',

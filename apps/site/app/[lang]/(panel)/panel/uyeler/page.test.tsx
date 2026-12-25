@@ -174,8 +174,45 @@ describe('üyeler sayfası', () => {
     expect(rozet('2').textContent).toBe('Yönetici')
     const adsiz = kart('4')
     expect(rozet('4').textContent).toBe('Süper yönetici')
-    expect(within(adsiz).getByText('—')).toBeTruthy()
+    expect(adsiz.querySelector('summary strong')?.textContent).toBe('—')
     expect(adsiz.textContent).not.toContain('4,')
+  })
+
+  it('durum rozeti satırı çizilir (prototip PanelSite.dc.html:137) ama durum verisi yok: nötr "—" rozeti; Etkin/Askıda uydurulmaz', async () => {
+    await ac(UYELER, 'tr', 'hepsi')
+    for (const id of ['1', '2', '4']) {
+      const durum = kart(id).querySelector('summary [data-durum-yok]') as HTMLElement
+      expect(durum, id).not.toBeNull()
+      expect(durum.textContent).toBe('—')
+      expect(durum.getAttribute('data-rozet')).toBe('nesnel')
+      // Rol rozeti ile durum rozeti yan yana, aynı satırda (prototip: rozetler dizisi).
+      expect(durum.parentElement).toBe(rozet(id).parentElement)
+      expect(kart(id).textContent).not.toMatch(/Etkin|Askıda|Active|Suspended/)
+    }
+  })
+
+  it('açık kart düzeni (prototip PanelSite.dc.html:140-142): Rol seçici ile Neden alanı aynı ızgarada yan yana; Rolü kaydet ve Askıya al tek düğme satırında', async () => {
+    await ac(UYELER, 'tr', 'hepsi')
+    const k = kart('2')
+    const izgara = k.querySelector('[data-uye-izgara]') as HTMLElement
+    expect(izgara).not.toBeNull()
+    expect(izgara.style.gridTemplateColumns).toBe('var(--izgara-form)')
+    expect(within(izgara).getByRole('combobox')).toBeTruthy()
+    expect(izgara.querySelectorAll('input, textarea')).toHaveLength(1)
+    const satir = k.querySelector('[data-uye-dugmeler]') as HTMLElement
+    expect(within(satir).getAllByRole('button').map((b) => b.textContent)).toEqual([T['sy.rol-kaydet'], T['sy.askiya-al']])
+    expect(izgara.contains(satir)).toBe(false)
+  })
+
+  it('açık kart düzeni firma sahibinde de aynı: seçici + Neden ızgarada, Rolü kaydet + Askıya al tek satırda', async () => {
+    oturumRol.mockResolvedValue('super_admin')
+    await ac(UYELER, 'tr', 'hepsi')
+    const k = kart('2')
+    const izgara = k.querySelector('[data-uye-izgara]') as HTMLElement
+    expect(within(izgara).getByRole('combobox')).toBeTruthy()
+    expect(izgara.querySelectorAll('input, textarea')).toHaveLength(1)
+    const satir = k.querySelector('[data-uye-dugmeler]') as HTMLElement
+    expect(within(satir).getAllByRole('button').map((b) => b.textContent)).toEqual([T['sy.rol-kaydet'], T['sy.askiya-al']])
   })
 
   it('rozet sınıfı: müşteri nesnel, personel hüküm; bilinmeyen rol kodu ham ve nötr', async () => {
@@ -186,7 +223,7 @@ describe('üyeler sayfası', () => {
     expect(rozet('3').getAttribute('data-rozet')).toBe('nesnel')
   })
 
-  it('verisi olmayan bölüm çizilmez: e-posta, durum rozeti, geçmiş, "Henüz veri yok" yok; kimlik ve telefon sızmaz', async () => {
+  it('verisi olmayan bölüm çizilmez: e-posta, Etkin/Askıda metni, geçmiş, "Henüz veri yok" yok; kimlik ve telefon sızmaz', async () => {
     await ac([UYE('1', { phone: '0555 000 00 00', organization_id: 'org-gizli', tenant_id: 'ten-gizli' })], 'tr', 'hepsi')
     const m = kart('1').textContent ?? ''
     expect(m.match(/Etkin|Askıda|geçmiş|Henüz veri yok|0555|gizli/i)).toBeNull()

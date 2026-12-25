@@ -31,7 +31,7 @@ export async function TaleplerGovdesi({ supabase, lang, sorgu }: { supabase: Sup
           <h1 style={{ margin: 0 }}>{metin['pn.talepler']}</h1>
           <p style={{ margin: 0 }}>{metin['tl.alt']}</p>
         </div>
-        <Button tur="cerceveli" disabled aria-disabled="true" title={metin['talep.bagli-degil']}>
+        <Button tur="cerceveli" disabled aria-disabled="true" title={metin['pu.henuz-acik-degil']}>
           {metin['tl.ekle']}
         </Button>
       </header>

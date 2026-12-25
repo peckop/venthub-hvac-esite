@@ -27,6 +27,9 @@ const iade = (n: number, siparisNo: number, durum: string, ek: Record<string, Hu
   ...ek,
 })
 
+/** Ölçüm yolu `?bos=1` (STS-125): aynı okuma işlevinin BOŞ yanıtı (hata değil, gerçek "iade yok"). */
+export const IADE_OLCUM_BOS_RPCLERI: Readonly<Record<string, unknown>> = { [IADE_RPC]: [] }
+
 /** Okuma işlevi adı → örnek yanıt (`PanelOlcumVerisi.rpcler` biçimi). */
 export const IADE_OLCUM_RPCLERI: Readonly<Record<string, unknown>> = {
   [IADE_RPC]: [iade(1, 1, 'requested'), iade(2, 2, 'approved', { approved_at: '2026-12-22T09:00:00Z' }), iade(3, 3, 'received', { approved_at: '2026-12-22T09:00:00Z', refund_amount: 1250, admin_notes: 'Örnek not' })],

@@ -2,7 +2,7 @@ import { TextField } from '@/components/ds/form/TextField'
 import { Badge } from '@/components/ds/surface/Badge'
 import { Card } from '@/components/ds/surface/Card'
 import type { Dil } from '@/lib/dil'
-import { panelAdresi } from '@/lib/panel/adres'
+import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { GecisAlani } from '@/components/panel/yazma-ortak/gecis-alani'
 import { IADE_KAPALI_HEDEFLER, IADE_SONRAKI, rozetSinifi, sonrakiDurumlar } from '@/lib/panel/iadeler/gorunum'
 import type { IadeKaydi } from '@/lib/panel/iadeler/okuma'
@@ -26,12 +26,17 @@ const bolumSatir = { margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(
  * (boşsa "Not yok.") yönetici okuma işlevinden gelir; iç not müşteriye gitmez.
  * Durum değiştiren her düğme ve alan çizilir ama devre dışıdır ("Henüz açık değil"); "Siparişe git" gerçek bağlantıdır.
  */
-export function IadeKarti({ i, dil, metin, eylem, mobil = false }: { i: IadeKaydi; dil: Dil; metin: IadeMetni; eylem?: IadeEylemi; mobil?: boolean }) {
+export function IadeKarti({ i, dil, metin, eylem, mobil = false, taban = PANEL_KOKU }: { i: IadeKaydi; dil: Dil; metin: IadeMetni; eylem?: IadeEylemi; mobil?: boolean; taban?: string }) {
   const HAD = metin['pu.henuz-acik-degil']
   const sonraki = sonrakiDurumlar(i.durum)
   const secenekler = gecisSecenekleri(i.durum, IADE_SONRAKI, IADE_KAPALI_HEDEFLER)
   const baslik = i.siparisNo === null ? metin['sy.iade-sip-okunamadi'] : doldur(metin['sy.iade-sip'], { s: i.siparisNo })
-  const bilgi = [i.siparisOkunamadi || i.siparisNo === null ? null : (i.eposta ?? metin['sy.misafir']), tarihYaz(dil, i.talepTarihi, false)].filter((x): x is string => x !== null && x !== '')
+  // Prototip PanelSite.dc.html:88: bilgi satırı e-posta, "İade tutarı t", tarih sırasıyla; tutar belirlenmemişse (null) o parça yazılmaz.
+  const bilgi = [
+    i.siparisOkunamadi || i.siparisNo === null ? null : (i.eposta ?? metin['sy.misafir']),
+    i.tutar === null ? null : doldur(metin['sy.iade-tutar-v'], { t: paraYaz(dil, i.tutar, PARA_BIRIMI) }),
+    tarihYaz(dil, i.talepTarihi, false),
+  ].filter((x): x is string => x !== null && x !== '')
   const tarihler = [
     { ad: metin['sy.d-requested'], t: i.talepTarihi },
     { ad: metin['mt.d-onaylandi'], t: i.onayTarihi },
@@ -97,7 +102,7 @@ export function IadeKarti({ i, dil, metin, eylem, mobil = false }: { i: IadeKayd
               </div>
             ) : null}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-              <a href={panelAdresi(dil, 'site-siparisleri')}>{metin['sy.sip-git']}</a>
+              <a href={tabanAdresi(taban, dil, 'site-siparisleri')}>{metin['sy.sip-git']}</a>
             </div>
             {sonraki.length === 0 && Object.hasOwn(DURUM_ANAHTARI, i.durum) ? <p style={bolumSatir}>{metin['sy.son-durum']}</p> : null}
           </div>

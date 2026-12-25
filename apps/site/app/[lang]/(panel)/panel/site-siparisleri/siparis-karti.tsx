@@ -57,8 +57,11 @@ export function SiparisKarti({ s, dil, metin, eylem, mobil = false }: { s: Sipar
   const sonraki = sonrakiDurumlar(s.durum)
   const secenekler = gecisSecenekleri(s.durum, SIPARIS_SONRAKI, kapaliGecisler(s))
   const sonDurum = sonraki.length === 0
-  const kargoBilgisi = [s.tasiyici, s.takipNo].filter((x): x is string => x !== null).join(' · ')
-  const kupon = s.kuponKodu === null ? null : [s.kuponKodu, s.kuponIndirimi === null ? null : paraYaz(dil, s.kuponIndirimi, s.paraBirimi)].filter((x) => x !== null).join(' · ')
+  // Prototip PanelSite.dc.html:74: "{taşıyıcı} · takip {no}" ve "Kupon {kod} · − {tutar}". Parçalardan biri yoksa o parça yazılmaz (eksik kısmı uydurmayız).
+  const kargoBilgisi =
+    s.tasiyici !== null && s.takipNo !== null ? doldur(metin['sy.kargo-v'], { k: s.tasiyici, n: s.takipNo }) : [s.tasiyici, s.takipNo].filter((x): x is string => x !== null).join(' · ')
+  const kupon =
+    s.kuponKodu === null ? null : s.kuponIndirimi === null ? s.kuponKodu : doldur(metin['sy.kupon-v'], { k: s.kuponKodu, t: paraYaz(dil, s.kuponIndirimi, s.paraBirimi) })
   const bilgi = [
     s.eposta ?? metin['sy.misafir'],
     paraYaz(dil, s.toplam, s.paraBirimi),

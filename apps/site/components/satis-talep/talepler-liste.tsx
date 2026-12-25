@@ -25,12 +25,17 @@ import type { TalepMetni } from './metin'
  * Talepler listesi (STS-47, TSR-258): SALT OKUNUR. Ortak panel liste kalıbının İSTEMCİ kipiyle çizilir (`components/panel/liste`);
  * süzgeç, arama, sıralama, sayfalama ve satır çekmecesi istemcidedir, veri sunucudan dar kayıt olarak gelir. Hiçbir düğme veri yazmaz:
  * arkasında işlem olmayan düğmeler (Teklife çevir, Reddet) devre dışıdır ve nedeni başlıkta yazar.
- * KVKK: seçim, dışa aktarma (CSV/Excel), gruplama, özet tablo ve Kart görünümü bu listede KAPALIDIR (kalıbın `kapat` seçeneği, gerekçeleri aşağıda);
+ * STS-125 (prototip PanelTalepler.dc.html): satır onay kutusu ve "⋯" menüsü ("Talebi aç") çizilir, araç satırında Bölüm ▾ ve Tür ▾ açılırları vardır. Onay kutusu yalnız
+ * ekran içi seçimdir: seçili satırlarla yapılabilecek işlem (dışa aktarma, toplu eylem) SUNULMAZ.
+ * KVKK: dışa aktarma (CSV/Excel), gruplama, özet tablo ve Kart görünümü bu listede KAPALIDIR (kalıbın `kapat` seçeneği, gerekçeleri aşağıda);
  * kişisel veri dosyaya, log'a ya da depoya yazılmaz. Tarayıcıda yalnız durum süzgecinin KODU saklanır.
  * SINIR: DS araç çubuğunun "Görünümü kaydet" düğmesi kullanıcı isterse o anki arama metnini adla tarayıcı depolamasına yazar; bu düğmeyi
  * kapatan bir prop DS'te yok. Arama kutusuna kişisel veri yazılırsa görünüm adıyla saklanabilir. Kalıp ayrıca süzülmüş KİMLİK listesini
  * (kişisel veri değil) oturum deposuna yazar (LK-13 sıra kaydı).
  */
+
+/** Bölüm süzgecinin tek değeri: bu tablo (`satis_talep`) Satış bölümünün kuyruğudur. */
+const BOLUM_SATIS = 'satis'
 
 const KAPAT_GEREKCESI = 'Talepler ziyaretçi kişisel verisi taşır; bugünkü liste salt okunur ve yalnız tablodur (STS-47), şartname bu özelliği istemiyor.'
 
@@ -69,6 +74,8 @@ export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0
     // Bilinmeyen kod (ya da "constructor" gibi prototip adı) ham değer olarak görünür; boş çizilmez.
     return Object.hasOwn(harita, kod) ? M(harita[kod]!) : kod
   }
+
+  const doldur = (sablon: string, n: number): string => sablon.split('{n}').join(String(n))
 
   const sutunlar: ListeSutunu<TalepKaydi>[] = [
     {
@@ -118,6 +125,17 @@ export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0
       hucre: (k) => tarihYaz(k.olusturma, dil),
     },
     {
+      // Bölüm (prototip :91 `(t.bolum || 'satis')`): `satis_talep` Satış'ın tablosudur ve bölüm kolonu yoktur; her talep Satış bölümündedir. Servis ve Müşteri hizmetleri
+      // seçenekleri prototipte yalnız sayısı sıfırdan büyükse çizilir; bu tabloda onlar hiç olmadığı için çizilmez (sayı uydurulmaz).
+      id: 'bolum',
+      ad: M('tl.o-bolum'),
+      yalnizSuzgec: true,
+      metin: () => BOLUM_SATIS,
+      suzgecDeger: () => BOLUM_SATIS,
+      suzgec: { baslik: M('tl.o-bolum'), etiket: () => M('pn.g-satis'), degerler: [BOLUM_SATIS] },
+      hucre: () => M('pn.g-satis'),
+    },
+    {
       id: 'tur',
       ad: M('tl.o-tur'),
       yalnizSuzgec: true,
@@ -142,6 +160,12 @@ export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0
       varsayilanSira={{ id: 'tarih', yon: 'azalan' }}
       ilkYon="azalan"
       suzgecSutunlari={['durum', 'kaynak', 'tur']}
+      aracSuzgecAyarlari={[
+        { sutun: 'bolum', baslik: M('tl.o-bolum'), hepsi: (n) => doldur(M('tkp.hepsi'), n), oge: (ad, n) => `${ad} ${n}` },
+        // Prototip :93 "toplam sayı yalnız ilk satırda": Tür'ün "Hepsi" seçeneğinde sayı yok.
+        { sutun: 'tur', baslik: M('tl.o-tur'), hepsi: () => M('pf.g-hepsi'), oge: (ad, n) => `${ad} ${n}` },
+      ]}
+      satirEylemleri={() => [{ ad: M('tl.e-ac'), bakisAc: true }]}
       suzgecTercihi={{ sutun: 'durum', anahtar: 'vh-talep-durum' }}
       aramaMetni={aramaMetni}
       aramaAdreste={false}
@@ -149,7 +173,7 @@ export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0
       bos={M('talep.suzgec-bos')}
       bosSuzgec={M('talep.suzgec-bos')}
       satirDurumu={(k) => ({ soluk: k.durum === 'reddedildi' })}
-      kapat={{ secim: KAPAT_GEREKCESI, disaAktar: KAPAT_GEREKCESI, gruplama: KAPAT_GEREKCESI, ozet: KAPAT_GEREKCESI, gorunum: KAPAT_GEREKCESI }}
+      kapat={{ disaAktar: KAPAT_GEREKCESI, gruplama: KAPAT_GEREKCESI, ozet: KAPAT_GEREKCESI, gorunum: KAPAT_GEREKCESI }}
       ust={kesildi ? <p role="status">{M('talep.kesildi').split('{n}').join(String(sinir))}</p> : undefined}
       bakis={(k) => ({
         baslik: M('tl.baslik-talep').split('{no}').join(k.no),
@@ -203,8 +227,8 @@ function Ayrinti({ kayit, M }: { kayit: TalepKaydi; M: (a: string) => string }) 
       </section>
       {ceviriyor ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-          <Button tur="ana" disabled aria-disabled="true" title={M('talep.bagli-degil')}>{M('tl.cevir')}</Button>
-          <Button tur="sade" disabled aria-disabled="true" title={M('talep.bagli-degil')}>{M('tl.reddet')}</Button>
+          <Button tur="ana" disabled aria-disabled="true" title={M('pu.henuz-acik-degil')}>{M('tl.cevir')}</Button>
+          <Button tur="sade" disabled aria-disabled="true" title={M('pu.henuz-acik-degil')}>{M('tl.reddet')}</Button>
         </div>
       ) : null}
     </div>

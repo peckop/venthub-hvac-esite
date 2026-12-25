@@ -224,13 +224,33 @@ describe('iadeler sayfası', () => {
     }, 'tr', 'hepsi')
     const k = kart('1')
     expect(within(k).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([T['es.f-neden'], T['sy.iade-tarihler'], T['sy.i-tutar'], T['sy.f-not']])
-    expect(within(k).getByText(/1\.250,50/)).toBeTruthy()
+    expect(within(k).getAllByText(/1\.250,50/)).toHaveLength(2)
+    expect(within(k.querySelector('details > div') as HTMLElement).getByText(/1\.250,50/)).toBeTruthy()
     expect(within(k).getByText('Kargo hasar raporu ekli')).toBeTruthy()
     expect(within(k).queryByText(T['sy.not-yok'])).toBeNull()
     expect(within(kart('2')).getByText(T['sy.i-tutar'])).toBeTruthy()
-    expect(within(kart('2')).getByText(/0,00/)).toBeTruthy()
+    expect(within(kart('2').querySelector('details > div') as HTMLElement).getByText(/0,00/)).toBeTruthy()
     expect(within(kart('3')).queryByText(T['sy.i-tutar'])).toBeNull()
     expect(within(kart('3')).getByText(T['sy.not-yok'])).toBeTruthy()
+  })
+
+  it('kapalı kart özeti: belirlenmiş iade tutarı "İade tutarı <tutar>" olarak e-posta ile tarih arasında durur (prototip PanelSite.dc.html:88); tutar yoksa satır çizilmez', async () => {
+    await ac({
+      admin_iade_listesi: [IADE('1', 'received', { refund_amount: 1250, requested_at: '2026-12-23T10:00:00Z' }), IADE('2', 'requested')],
+      venthub_orders: SIPARISLER,
+    }, 'tr', 'hepsi')
+    const ozet1 = (kart('1').querySelector('summary') as HTMLElement).textContent ?? ''
+    expect(ozet1).toContain('İade tutarı ₺1.250,00')
+    expect(ozet1.indexOf('m1@example.com')).toBeLessThan(ozet1.indexOf('İade tutarı'))
+    expect(ozet1.indexOf('İade tutarı')).toBeLessThan(ozet1.indexOf('2026'))
+    expect((kart('2').querySelector('summary') as HTMLElement).textContent).not.toContain(T['sy.iade-tutar-v'].split('{t}')[0] ?? 'yok')
+    // Tutar yalnız kapalı kartın özetinde ikinci kez yazılmaz: açık bölümdeki "Geri ödenecek tutar" ayrıdır.
+    expect(within(kart('1')).getAllByText(/1\.250,00/).length).toBe(2)
+  })
+
+  it('EN dilinde özet satırı İngilizce ("Return value")', async () => {
+    await ac({ admin_iade_listesi: [IADE('1', 'received', { refund_amount: 1250 })], venthub_orders: SIPARISLER }, 'en', 'hepsi')
+    expect((kart('1').querySelector('summary') as HTMLElement).textContent).toContain('Return value')
   })
 
   it('boş metin ve yalnız boşluk iç not da "Not yok." sayılır (null ile ayrılmaz)', async () => {
@@ -241,7 +261,7 @@ describe('iadeler sayfası', () => {
 
   it('EN dilinde tutar İngilizce biçimli, iç not başlığı İngilizce', async () => {
     await ac({ admin_iade_listesi: [IADE('1', 'refunded', { refund_amount: 1250.5, admin_notes: 'x' })], venthub_orders: SIPARISLER }, 'en', 'hepsi')
-    expect(within(kart('1')).getByText(/1,250\.50/)).toBeTruthy()
+    expect(within(kart('1').querySelector('details > div') as HTMLElement).getByText(/1,250\.50/)).toBeTruthy()
     expect(within(kart('1')).getByText('Internal note (not shown to the customer)')).toBeTruthy()
   })
 

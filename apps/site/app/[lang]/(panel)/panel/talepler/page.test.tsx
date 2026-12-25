@@ -83,14 +83,15 @@ describe('talepler sayfası', () => {
     expect(screen.getByText(/Siteden ve telefon/)).toBeTruthy()
     const tablo = screen.getByRole('table')
     const basliklar = within(tablo).getAllByRole('columnheader').map((h) => h.textContent ?? '')
-    expect(basliklar).toHaveLength(5)
-    ;['Talep eden', 'Kaynak', 'Ürün', 'Durum', 'Tarih'].forEach((baslik, i) => expect(basliklar[i]).toContain(baslik))
+    // Beş veri sütunu + onay kutusu sütunu + satır menüsü (⋯) sütunu (STS-125, prototip).
+    expect(basliklar).toHaveLength(7)
+    ;['Talep eden', 'Kaynak', 'Ürün', 'Durum', 'Tarih'].forEach((baslik, i) => expect(basliklar[i + 1]).toContain(baslik))
     expect(within(tablo).getByText(GIZLI_AD)).toBeTruthy()
     expect(within(tablo).getByText(/AABBCCDD/)).toBeTruthy()
     const ekle = screen.getByRole('button', { name: 'Talep ekle' })
     expect((ekle as HTMLButtonElement).disabled).toBe(true)
     expect(ekle.getAttribute('aria-disabled')).toBe('true')
-    expect(ekle.getAttribute('title')).toBe('Bu işlem henüz bağlı değil')
+    expect(ekle.getAttribute('title')).toBe('Henüz açık değil')
     fireEvent.click(ekle)
     expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
   })
@@ -137,7 +138,7 @@ describe('talepler sayfası', () => {
       const dugme = screen.getByRole('button', { name: ad })
       expect((dugme as HTMLButtonElement).disabled).toBe(true)
       expect(dugme.getAttribute('aria-disabled')).toBe('true')
-      expect(dugme.getAttribute('title')).toBe('Bu işlem henüz bağlı değil')
+      expect(dugme.getAttribute('title')).toBe('Henüz açık değil')
       fireEvent.click(dugme)
     }
     expect(screen.getByText(/Talep AABBCCDD/)).toBeTruthy()
@@ -173,7 +174,47 @@ describe('talepler sayfası', () => {
     expect(screen.getByText('İkinci Kişi')).toBeTruthy()
   })
 
-  it('KVKK: arama adrese yazılmaz; seçim onay kutusu yok; CSV/Excel indirme metni yok', async () => {
+  it('araç satırında Bölüm ve Tür açılırları (prototip PanelTalepler.dc.html:95): Bölüm "Satış n", Tür "Teklif talebi n" / "Geri arama n"; Tür seçince satırlar süzülür, Hepsi geri getirir', async () => {
+    await ac({ data: [satir(), satir({ id: '99999999-0000-0000-0000-00000000dddd', ad: 'İkinci Kişi', tur: 'geri-arama' })], error: null })
+    fireEvent.click(screen.getByRole('button', { name: /^Bölüm/ }))
+    expect(screen.getAllByRole('menuitem').map((o) => o.textContent)).toEqual(['✓ Hepsi 2', 'Satış 2'])
+    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: /^Tür/ }))
+    expect(screen.getAllByRole('menuitem').map((o) => o.textContent)).toEqual(['✓ Hepsi', 'Teklif talebi 1', 'Geri arama 1'])
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Geri arama 1' }))
+    await waitFor(() => expect(screen.queryByText(GIZLI_AD)).toBeNull())
+    expect(screen.getByText('İkinci Kişi')).toBeTruthy()
+    // Seçili Tür düğmesinde "Tür: …" yazar ve × ile temizlenir.
+    fireEvent.click(screen.getByRole('button', { name: /· Tür$/ }))
+    await screen.findByText(GIZLI_AD)
+  })
+
+  it('Bölüm seçimi: tek bölüm (Satış) seçilince tüm talepler kalır; adres lk-f-bolum yazar, kişisel veri yazmaz', async () => {
+    window.history.replaceState(null, '', '/tr/panel/talepler')
+    await ac({ data: [satir()], error: null })
+    fireEvent.click(screen.getByRole('button', { name: /^Bölüm/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Satış 1' }))
+    expect(await screen.findByText(GIZLI_AD)).toBeTruthy()
+    expect(window.location.search).toContain('bolum=satis')
+    expect(window.location.search).not.toContain('gizli')
+  })
+
+  it('satır menüsü: her satırda "⋯" ve "Talebi aç"; seçince çekmece (hızlı bakış) açılır', async () => {
+    await ac({ data: [satir()], error: null })
+    fireEvent.click(screen.getByRole('button', { name: 'Eylemler' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Talebi aç' }))
+    await screen.findByText(/Talep AABBCCDD/)
+  })
+
+  it('satır onay kutusu: her satırda ve başlıkta onay kutusu çizilir (prototip); seçim yalnız ekran içidir: dışa aktarma ya da toplu işlem sunulmaz', async () => {
+    await ac({ data: [satir(), satir({ id: '99999999-0000-0000-0000-00000000dddd', ad: 'İkinci Kişi' })], error: null })
+    const kutular = screen.getAllByRole('checkbox')
+    expect(kutular.length).toBeGreaterThanOrEqual(3)
+    fireEvent.click(kutular[1]!)
+    expect(screen.queryByRole('button', { name: /CSV|Excel|Dışa aktar/i })).toBeNull()
+  })
+
+  it('KVKK: arama adrese yazılmaz; CSV/Excel indirme metni yok', async () => {
     window.history.replaceState(null, '', '/tr/panel/talepler')
     await ac({ data: [satir(), satir({ id: '99999999-0000-0000-0000-00000000dddd', ad: 'İkinci Kişi', firma: null })], error: null })
     const once = window.location.search
@@ -181,7 +222,6 @@ describe('talepler sayfası', () => {
     await waitFor(() => expect(screen.queryByText(GIZLI_AD)).toBeNull())
     expect(window.location.search).toBe(once)
     expect(window.location.search).not.toContain('ikinci')
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
     expect(screen.queryByText(/CSV indir/i)).toBeNull()
     expect(screen.queryByText(/Excel indir/i)).toBeNull()
     expect(screen.queryByRole('button', { name: /CSV|Excel/i })).toBeNull()

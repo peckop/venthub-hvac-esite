@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { SelectField } from '@/components/ds/form/SelectField'
@@ -40,6 +40,10 @@ export interface RolFormuProps {
   eylem: (uyeId: string, yeniRol: string) => Promise<RolSonucu>
   /** Panel (onay penceresi) mobil kipi; varsayılan masaüstü. */
   mobil?: boolean
+  /** Rol seçicinin yanında, AYNI ızgarada çizilecek alan (prototip PanelSite.dc.html:140: rol seçici ve Neden yan yana). Yalnız yerleşimdir, işlev değildir. */
+  yanAlan?: ReactNode
+  /** "Rolü kaydet"in yanında, AYNI düğme satırında çizilecek düğme (prototip :142: Rolü kaydet ve Askıya al tek satırda). */
+  yanDugme?: ReactNode
 }
 
 /** Hata kodu → görünen metin; sunucunun bilmediği/ilgisiz kodlar genel "kayıt yapılamadı"ya düşer. */
@@ -67,7 +71,7 @@ export function onayGerekirMi(mevcut: string, secilen: string): boolean {
   return mevcut !== secilen && (mevcut === 'super_admin' || secilen === 'super_admin')
 }
 
-export function RolFormu({ uyeId, mevcutRol, secenekler, metin, eylem, mobil = false }: RolFormuProps) {
+export function RolFormu({ uyeId, mevcutRol, secenekler, metin, eylem, mobil = false, yanAlan, yanDugme }: RolFormuProps) {
   const router = useRouter()
   const [secilen, setSecilen] = useState(mevcutRol)
   const [bekliyor, setBekliyor] = useState(false)
@@ -122,20 +126,24 @@ export function RolFormu({ uyeId, mevcutRol, secenekler, metin, eylem, mobil = f
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-      <SelectField
-        baslik={metin.baslik}
-        secenekler={secenekler.map((s) => ({ deger: s.deger, ad: s.ad }))}
-        secili={secilen}
-        onSec={(deger) => {
-          setSecilen(deger)
-          setBasari(false)
-          setHata(null)
-        }}
-      />
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
+      <div data-uye-izgara="" style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-form)', gap: 'var(--form-aralik) var(--bosluk-16)', alignItems: 'end' }}>
+        <SelectField
+          baslik={metin.baslik}
+          secenekler={secenekler.map((s) => ({ deger: s.deger, ad: s.ad }))}
+          secili={secilen}
+          onSec={(deger) => {
+            setSecilen(deger)
+            setBasari(false)
+            setHata(null)
+          }}
+        />
+        {yanAlan}
+      </div>
+      <div data-uye-dugmeler="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
         <Button tur="ana" disabled={bekliyor || secilen === mevcutRol} onClick={kaydetTikla}>
           {metin.kaydet}
         </Button>
+        {yanDugme}
       </div>
       {hataYazisi !== undefined && !onayAcik ? <p role="alert" style={{ margin: 0 }}>{hataYazisi}</p> : null}
       {basari ? <p role="status" style={{ margin: 0 }}>{metin.kaydedildi}</p> : null}

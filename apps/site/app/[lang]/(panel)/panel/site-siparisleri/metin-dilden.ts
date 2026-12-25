@@ -73,6 +73,8 @@ const SABIT_ANAHTARLAR = [
   'sy.son-durum',
   'sy.goruntuleme-yok',
   'sy.siparis-kesildi',
+  'sy.kupon-v',
+  'sy.kargo-v',
   // Durum geçişi yazma (STS-115): geri bildirim; ortak neden alanı ve hata iletileri `YAZMA_ANAHTARLARI`ndadır.
   'sy.oldu-islem',
 ] as const
