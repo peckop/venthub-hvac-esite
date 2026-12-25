@@ -33,12 +33,12 @@ export const KART_ANAHTARLARI = [
 ] as const
 
 /** Prototipte karşılığı olmayan anahtarlar (sözlüğe girene dek). TR ve EN anahtar kümeleri eşittir (test). */
-export const KART_YENI_METIN = {
+export const KART_YENI_METIN: { readonly tr: Readonly<Record<string, string>>; readonly en: Readonly<Record<string, string>> } = {
   tr: {},
   en: {},
-} as const
+}
 
-export type KartYeniAnahtar = keyof (typeof KART_YENI_METIN)['tr']
+export type KartYeniAnahtar = string
 
 export const KART_YENI_ANAHTARLAR = Object.keys(KART_YENI_METIN.tr) as KartYeniAnahtar[]
 
