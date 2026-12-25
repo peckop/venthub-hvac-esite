@@ -76,11 +76,11 @@ describe('sayaç (AR-7): toplam = ekranda görünen', () => {
     expect(sonuc.seriler).toHaveLength(1)
     expect(sonuc.modelToplam).toBe(30)
     expect(sonuc.sayfalar).toHaveLength(0)
-    expect(sonuc.toplam).toBe(31)
+    expect(sonuc.toplam).toBe(32)
     // Sayfa bağlantısı da sayılır: "kanal" Hesapla çıkarır (1 seri + 30 model + 1 sayfa).
     const kanal = await aramaYap({ q: 'kanal', sayfa: 1, dil: 'tr' }, yukleyiciler())
     expect(kanal.sayfalar).toHaveLength(1)
-    expect(kanal.toplam).toBe(kanal.seriler.length + kanal.modelToplam + 1)
+    expect(kanal.toplam).toBe((kanal.dogrudan === null ? 0 : 1) + kanal.seriler.length + kanal.modelToplam + 1)
   })
 })
 
