@@ -90,15 +90,12 @@ describe('karşılaştır gövdesi: durumlar', () => {
     expect(screen.queryByRole('table')).toBeNull()
   })
 
-  it('K-B1: "Ürün gruplarına göz atın" düz bağlantıdır (kutu 44 px değil), dokunma alanı görünmez katmanda ≥ 44', () => {
+  it('URN-396: "Ürün gruplarına göz atın" kutusu dokunma hedefidir (min yükseklik 44 px, DS Button baglanti), görünmez katman yok', () => {
     render(<KarsilastirGovdesi {...taban} />)
     const baglanti = screen.getByRole('link', { name: 'Ürün gruplarına göz atın →' })
-    expect(baglanti.style.minHeight).toBe('0px')
+    expect(baglanti.style.minHeight).toBe('var(--hedef-min)')
     expect(baglanti.style.textDecoration).toBe('underline')
-    const dokunma = baglanti.querySelector<HTMLElement>('[data-karsilastir="urunlere-git-dokunma"]')!
-    expect(dokunma.getAttribute('aria-hidden')).toBe('true')
-    expect(dokunma.style.height).toBe('var(--hedef-min)')
-    // Satır 44 px yüksekliktedir, bağlantı dikey ortadadır (prototipte yazı 406'da, kutu 14 px: üstte değil ortada).
+    expect(baglanti.querySelector('[data-karsilastir="urunlere-git-dokunma"]')).toBeNull()
     expect(baglanti.parentElement!.style.minHeight).toBe('var(--hedef-min)')
   })
 

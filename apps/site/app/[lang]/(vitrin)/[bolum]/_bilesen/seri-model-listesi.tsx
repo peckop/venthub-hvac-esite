@@ -150,7 +150,7 @@ function SeriModelListesiIc({ dil, baslik, modeller: tumModeller, sutunlar, suzg
     ad: m.ad,
     // Prototip ModelRow: alt satırda seri adı (seri sayfasında serinin kendisi, aile sayfasında modelin serisi).
     ...seriAlani(m.suz['seri'], seriAdi),
-    degerler: m.degerler.map((d) => ({ v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }) })),
+    degerler: m.degerler.map((d) => ({ v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }), ...(d.ek === undefined ? {} : { ek: d.ek }) })),
     suz: m.suz,
     ...(m.href === undefined ? {} : { href: m.href }),
     ...(m.kod === undefined ? {} : { kod: m.kod }),

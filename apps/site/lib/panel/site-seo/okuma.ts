@@ -10,8 +10,8 @@ import type { SeoOkuma, SeoSayfasi } from './tipler'
 /**
  * Panel › Arama motoru okuma katmanı (URN-390; şartname SS-8). Servis kalıbı: ilk parametre oturumlu istemci (kural 2), yönetici anahtarı yok, YAZMA YOK.
  * Veri kaynağı mevcut katalog servisleridir (`kategoriAgaci`, `tumAileler`: yalnız yayındaki satırlar, kolon izinli seçim, 500'lük sayfalar) ve Bilgi Merkezi yazı
- * başlığı/özeti (`icerik_yazi`, aynı yayın süzgeci). Kiracı süzgeci sorguda yoktur: katalog tablolarının okuma politikaları kiracıyı kapsar (kural 12; panel
- * okuma katmanlarıyla aynı). Bir okuma düşerse bütün okuma düşer (yarım liste yok: eksik seri bir sayfayı "yok" gösterirdi). Hata ayrıntısı (mesaj, tablo) çağırana
+ * başlığı/özeti (`icerik_yazi`, aynı yayın süzgeci). Kiracı süzgeci: `icerik_yazi` sorgusu `tenant_id` ile açıkça süzülür (kural 12; URN-397, RLS tek koruma
+ * olmasın); katalog servisleri (`kategoriAgaci`, `tumAileler`) kiracı sütunu taşımayan ortak katalog tablolarını okur. Bir okuma düşerse bütün okuma düşer (yarım liste yok: eksik seri bir sayfayı "yok" gösterirdi). Hata ayrıntısı (mesaj, tablo) çağırana
  * ve log'a GİTMEZ: yalnız `yetkisiz` (42501) ya da `olculemedi`.
  */
 
@@ -20,13 +20,14 @@ const SAYFA_BOYUTU = 500
 const EN_COK_SAYFA = 20
 
 /** Yayındaki Bilgi Merkezi yazılarının başlık, adres parçası ve meta açıklaması (`ozet_tr`); `kod` sırasıyla, sayfalı. */
-async function yazilariOku(supabase: SupabaseClient<Database>): Promise<YaziSatiri[]> {
+async function yazilariOku(supabase: SupabaseClient<Database>, kiraciId: string): Promise<YaziSatiri[]> {
   const hepsi: YaziSatiri[] = []
   for (let sayfa = 0; sayfa < EN_COK_SAYFA; sayfa++) {
     const bas = sayfa * SAYFA_BOYUTU
     const yanit = await supabase
       .from('icerik_yazi')
       .select('kod, slug_tr, baslik_tr, ozet_tr')
+      .eq('tenant_id', kiraciId)
       .eq('durum', 'yayinda')
       .eq('tur', 'rehber')
       .order('kod')
@@ -47,11 +48,13 @@ export function envanterdenOkuma(sayfalar: readonly SeoSayfasi[]): SeoOkuma {
   return sayfalar.length === 0 ? { durum: 'bos' } : { durum: 'tamam', sayfalar }
 }
 
-export async function seoSayfalariOku(supabase: SupabaseClient<Database>): Promise<SeoOkuma> {
+/** `kiraciId` oturum belirtecinden gelir (`kiraciKimligiOku`); yoksa (`null`) hiçbir sorgu atılmaz, durum `yetkisiz` olur (kural 12, URN-382 kalıbı). */
+export async function seoSayfalariOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<SeoOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const agac = await kategoriAgaci(supabase)
     const seriler = await tumAileler(supabase)
-    const yazilar = await yazilariOku(supabase)
+    const yazilar = await yazilariOku(supabase, kiraciId)
     return envanterdenOkuma(seoEnvanteri({ agac, seriler, yazilar }))
   } catch (hata) {
     return yetkisizMi(hata) ? { durum: 'yetkisiz' } : { durum: 'olculemedi' }

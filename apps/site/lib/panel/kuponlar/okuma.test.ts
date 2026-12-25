@@ -38,8 +38,9 @@ const KUPON = (id: string, ek: Record<string, unknown> = {}): Record<string, unk
 
 describe('seçilen kolonlar', () => {
   it('gösterilmeyen kolon yok, joker yok, dizge sabit', () => {
-    for (const yasak of ['*', 'created_by', 'tenant_id', 'description', 'updated_at']) expect(KUPON_KOLONLARI.includes(yasak), yasak).toBe(false)
-    expect(KUPON_KOLONLARI).toBe('id, code, discount_type, discount_value, minimum_order_amount, usage_limit, used_count, is_active, valid_from, valid_until, created_at')
+    for (const yasak of ['*', 'created_by', 'tenant_id', 'description']) expect(KUPON_KOLONLARI.includes(yasak), yasak).toBe(false)
+    // `updated_at` yazmanın iyimser kilididir (STS-115): ekran HAM metni p_beklenen_guncelleme olarak gönderir.
+    expect(KUPON_KOLONLARI).toBe('id, code, discount_type, discount_value, minimum_order_amount, usage_limit, used_count, is_active, valid_from, valid_until, created_at, updated_at')
   })
 
   it('okuma ağa bu dizgeyle gider (joker yok), sınır +1 ve en yeni üstte', async () => {

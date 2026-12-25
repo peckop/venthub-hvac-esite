@@ -24,7 +24,10 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  workers: 1,
+  // İki işçi (ALT-457): dosyalar işçilere dağılır (aynı dosyanın testleri aynı işçide, sırayla); yayındaki siteyi ölçen
+  // yeni-site-canli işi tek işçiyle 10 dakikalık adım sınırının dibindeydi (128 test 10:00'da kesildi, yeşil koşu 9:38).
+  // Testler ağa bağlıdır (CPU'ya değil); ölçümler zamanlama değil kayma/kontrast eşiği taşır. Başka sayı için E2E_ISCI.
+  workers: Number.parseInt(process.env.E2E_ISCI ?? '2', 10),
   timeout: 60_000,
   expect: { timeout: 20_000 },
   reporter: [['list']],

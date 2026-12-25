@@ -65,8 +65,9 @@ describe('sahte panel istemcisi: zincir', () => {
 describe('sahte panel istemcisi: gerçek okuma katmanlarıyla uyum', () => {
   it('Markalar, Teknik alanlar, Katalog içeriği, Yazılar okuması tamam döner', async () => {
     const db = istemci()
-    expect((await markalariOku(db)).durum).toBe('tamam')
-    expect((await teknikAlanlariOku(db)).durum).toBe('tamam')
+    expect((await markalariOku(db, OLCUM_KIRACI_ID)).durum).toBe('tamam')
+    const teknik = await teknikAlanlariOku(db, OLCUM_KIRACI_ID)
+    expect(teknik.durum === 'tamam' ? teknik.veri.ozellikler.length : -1).toBeGreaterThan(0) // kiracı süzgeci örnek satırları eler mi (URN-382)
     // URN-397: kiracı süzgeci örnek satırları elemiyor (boş liste "tamam" sayılırdı, bu yüzden uzunluk da ölçülür).
     const sekmeler = await sekmeleriOku(db, OLCUM_KIRACI_ID)
     expect(sekmeler.durum === 'tamam' ? sekmeler.sekmeler.length : -1).toBeGreaterThan(0)
@@ -105,9 +106,11 @@ describe('sahte panel istemcisi: gerçek okuma katmanlarıyla uyum', () => {
     expect(fotosuz.durum === 'tamam' ? fotosuz.sayfa.satirlar.every((s) => s.gorselSayisi === 0) : false).toBe(true)
     const sayfa2 = await urunleriOku(db, OLCUM_KIRACI_ID, rpc({ p_boyut: 4, p_sayfa: 2 }))
     expect(sayfa2.durum === 'tamam' ? [sayfa2.sayfa.satirlar.length, sayfa2.sayfa.toplam] : []).toEqual([2, 6])
-    expect((await modelFiyatlariniOku(db, ['md-1', 'md-3'])).durum).toBe('tamam')
-    expect((await listeleriOku(db)).durum).toBe('tamam')
-    const kur = await kurlariOku(db, istanbulGunu(new Date()))
+    const fiyat = await modelFiyatlariniOku(db, OLCUM_KIRACI_ID, ['md-1', 'md-3'])
+    expect(fiyat.durum === 'tamam' ? fiyat.fiyatlar.length : -1).toBeGreaterThan(0)
+    const listeler = await listeleriOku(db, OLCUM_KIRACI_ID)
+    expect(listeler.durum === 'tamam' ? listeler.listeler.length : -1).toBeGreaterThan(0)
+    const kur = await kurlariOku(db, OLCUM_KIRACI_ID, istanbulGunu(new Date()))
     expect(kur.durum === 'tamam' ? kur.kurlar.length : -1).toBe(2)
   })
 

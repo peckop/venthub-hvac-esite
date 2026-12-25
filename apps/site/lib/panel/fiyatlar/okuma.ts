@@ -6,8 +6,9 @@ import { type FiyatListesi, type FiyatOkuma, KUR_PARALARI, type KurOkuma, type L
 
 /**
  * Panel › Fiyatlar okuma katmanı (URN-376). Servis kalıbı: ilk parametre oturumlu istemci (kural 2), yönetici anahtarı yok, YAZMA YOK.
- * Kiracı süzgeci politikadadır (RLS): `katalog_model_fiyat` ve `katalog_fiyat_listesi` yönetici okuma politikaları
- * `20261224220000_panel_okuma_yetkisi.sql`'dedir, `currency_rates` kiracı okuma politikalıdır; sorgularda kiracı kimliği geçmez.
+ * Kiracı süzgeci hem politikada (RLS) hem sorguda açıktır (URN-382): `katalog_model_fiyat` ve `katalog_fiyat_listesi` yönetici okuma politikaları
+ * `20261224220000_panel_okuma_yetkisi.sql`'dedir, `currency_rates` kiracı okuma politikalıdır; her okuma `tenant_id` süzgeciyle gider.
+ * Kiracı kimliği `kiraciKimligiOku`'dan gelir; `null` ise hiçbir sorgu atılmaz ve `yetkisiz` döner (varsayılan kiracıya düşülmez).
  * Hata ayrıntısı (mesaj) log'a YAZILMAZ; çağırana yalnız `yetkisiz` (42501) ya da `olculemedi` gider: "kayıt yok" (boş dizi),
  * "okunamadı" ve "yetkisiz" ayrı durumlardır.
  */
@@ -56,13 +57,15 @@ export function fiyatlariCoz(ham: unknown): readonly ModelFiyati[] | null {
  * Kur kartı verisi: her yabancı para (USD, EUR) için en yeni birkaç `currency_rates` satırı; en yeni seçimi `kurlariCoz`'dedir.
  * `bugun`: İstanbul takvim günü (YYYY-MM-DD), bayatlık hesabı için çağıran verir (saf test edilebilsin).
  */
-export async function kurlariOku(supabase: SupabaseClient<Database>, bugun: string): Promise<KurOkuma> {
+export async function kurlariOku(supabase: SupabaseClient<Database>, kiraciId: string | null, bugun: string): Promise<KurOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const yanitlar = await Promise.all(
       KUR_PARALARI.map((para) =>
         supabase
           .from('currency_rates')
           .select('base_ccy, quote_ccy, rate, spread_pct, source, effective_date, fetched_at')
+          .eq('tenant_id', kiraciId)
           .eq('base_ccy', 'TRY')
           .eq('quote_ccy', para)
           .order('effective_date', { ascending: false })
@@ -83,9 +86,11 @@ export async function kurlariOku(supabase: SupabaseClient<Database>, bugun: stri
 }
 
 /** Fiyat listesi başlıkları (kod sırasıyla). Liste yoksa `tamam` ve boş dizi. */
-export async function listeleriOku(supabase: SupabaseClient<Database>): Promise<ListeOkuma> {
+export async function listeleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<ListeOkuma> {
+  // URN-382: kiracı yoksa sorgu atılmaz (varsayılan kiracıya düşülmez); `tenant_id` süzgeci RLS'in yanında açık ikinci kapıdır.
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
-    const { data, error } = await supabase.from('katalog_fiyat_listesi').select('id, kod, segment, para_birimi, gecerli_bas, gecerli_bit, aktif, durum').order('kod', { ascending: true }).limit(FIYAT_SAYFA_SINIRI)
+    const { data, error } = await supabase.from('katalog_fiyat_listesi').select('id, kod, segment, para_birimi, gecerli_bas, gecerli_bit, aktif, durum').eq('tenant_id', kiraciId).order('kod', { ascending: true }).limit(FIYAT_SAYFA_SINIRI)
     if (yetkisizMi(error)) return { durum: 'yetkisiz' }
     if (error) return { durum: 'olculemedi' }
     const listeler = listeleriCoz(data)
@@ -100,12 +105,14 @@ export async function listeleriOku(supabase: SupabaseClient<Database>): Promise<
  * Verilen modellerin BÜTÜN fiyat kayıtları (çoklu liste, çoklu para birimi). Model kimliği yoksa sorgu atılmaz. Tutarlar olduğu gibi gelir;
  * geçerlilik tarihine göre eleme ya da hesap yapılmaz.
  */
-export async function modelFiyatlariniOku(supabase: SupabaseClient<Database>, modelKimlikleri: readonly string[]): Promise<FiyatOkuma> {
+export async function modelFiyatlariniOku(supabase: SupabaseClient<Database>, kiraciId: string | null, modelKimlikleri: readonly string[]): Promise<FiyatOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   if (modelKimlikleri.length === 0) return { durum: 'tamam', fiyatlar: [] }
   try {
     const { data, error } = await supabase
       .from('katalog_model_fiyat')
       .select('id, model_id, liste_id, para_birimi, net, kdv_orani, brut, gecerli_bas, gecerli_bit, turetilmis, durum')
+      .eq('tenant_id', kiraciId)
       .in('model_id', [...modelKimlikleri])
       .order('model_id', { ascending: true })
       .order('gecerli_bas', { ascending: false })

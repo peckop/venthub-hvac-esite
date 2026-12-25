@@ -4,7 +4,9 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { ModuleShell, type ModuleShellItem, type ModuleShellModule, type ModuleShellProps } from '../ds/erp/ModuleShell'
 import { OlcuBaglam } from '../ds/shell/KiyasBaglam'
+import { dilMi, VARSAYILAN_DIL, type Dil } from '@/lib/dil'
 import { useMobil } from './mobil-mi'
+import { bildirimKurucu, hesapKurucu, tekKutuKurucu, yardimKurucu } from './panel-ust-serit'
 
 /** Menü satırı: işlev taşımaz (sunucu düzeninden istemciye geçirilebilir), gezinme `href` ile. */
 export type PanelMenuOge = Omit<ModuleShellItem, 'onClick' | 'alti'> & { alti?: PanelMenuOge[] }
@@ -18,7 +20,7 @@ export type PanelModulKaydi = Omit<ModuleShellModule, 'onClick' | 'ac' | 'menu' 
 /**
  * `ModuleShell` prop'larının Dalga 1 alt kümesi. Modül listesi SUNUCUDA hesaplanıp verilir (rol ∩ abonelik, Dalga 2);
  * kabuk listeyi süzmez ve kendi listesini taşımaz. İşlev gerektiren yüzeyler (tek kutu, bildirim, hesap, belge
- * sekmeleri, yardım) Dalga 2'de eklenir.
+ * sekmeleri, yardım) istemcide `panel-ust-serit.ts` ile kurulur (TSR-268); sunucudan işlev geçmez.
  */
 export interface PanelModul {
   moduller: PanelModulKaydi[]
@@ -29,6 +31,8 @@ export interface PanelModul {
   kullaniciHarf?: string
   kullaniciAd?: string
   siteHref?: string
+  /** Verilmezse menü adreslerinin dil önekinden okunur. */
+  dil?: Dil
   isler?: Omit<NonNullable<ModuleShellProps['isler']>, 'onClick'>
 }
 
@@ -43,6 +47,27 @@ export interface PanelModul {
  */
 const bosAbone = () => () => {}
 
+/** Dil verilmediyse menü adreslerinin dil önekinden (`/<dil>/panel/...`); bulunamazsa varsayılan dil. */
+function hrefDili(moduller: readonly PanelModulKaydi[]): Dil {
+  const adresler: string[] = []
+  const topla = (ogeler: readonly PanelMenuOge[] | null | undefined) => {
+    for (const o of ogeler ?? []) {
+      if (o.href) adresler.push(o.href)
+      topla(o.alti)
+    }
+  }
+  for (const m of moduller) {
+    if (m.href) adresler.push(m.href)
+    topla(m.menu)
+    topla(m.alti)
+  }
+  for (const a of adresler) {
+    const ilk = a.split('/')[1]
+    if (ilk !== undefined && dilMi(ilk)) return ilk
+  }
+  return VARSAYILAN_DIL
+}
+
 /** Sunucuda ve ilk istemci çiziminde false, hemen ardından true. */
 const useHazir = () => useSyncExternalStore(bosAbone, () => true, () => false)
 
@@ -50,6 +75,7 @@ export function PanelModulKabugu({ modul, children }: { modul: PanelModul; child
   const mobil = useMobil()
   const hazir = useHazir()
   const router = useRouter()
+  const dil: Dil = modul.dil ?? hrefDili(modul.moduller)
 
   useEffect(() => {
     const kok = document.documentElement
@@ -70,6 +96,12 @@ export function PanelModulKabugu({ modul, children }: { modul: PanelModul; child
   const anaHref = modul.moduller.find((m) => m.ana)?.href
   const isler = modul.isler?.href ? { ...modul.isler, onClick: git(modul.isler.href) } : modul.isler
 
+  // Arka ucu olmayan yüzeyler "Henüz açık değil" diye işaretli; sayı ve sonuç uydurulmaz (panel-ust-serit.ts).
+  const tekKutu = tekKutuKurucu(modul.moduller, modul.metin, (adres) => router.push(adres))
+  const bildirim = bildirimKurucu(modul.metin)
+  const yardim = yardimKurucu(modul.metin)
+  const hesap = hesapKurucu({ dil, metin: modul.metin, kullaniciAd: modul.kullaniciAd, siteHref: modul.siteHref, git: (adres) => router.push(adres) })
+
   return (
     <OlcuBaglam.Provider value={mobil}>
       <div data-panel-shell="" data-olcu={mobil ? 'mobil' : 'panel'} data-gorsel="2" className={hazir ? 'flex flex-1 flex-col' : 'flex flex-1 flex-col max-md:invisible'}>
@@ -85,6 +117,11 @@ export function PanelModulKabugu({ modul, children }: { modul: PanelModul; child
           siteHref={modul.siteHref}
           isler={isler}
           metin={modul.metin}
+          belgeler={[]}
+          tekKutu={tekKutu}
+          bildirim={bildirim}
+          yardim={yardim}
+          hesap={hesap}
         >
           {children}
         </ModuleShell>

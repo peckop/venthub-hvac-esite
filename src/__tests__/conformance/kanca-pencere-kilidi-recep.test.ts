@@ -386,7 +386,7 @@ describe('INV-KANCA-PENCERE-KILIDI-2 · gerçek süreçler (uçtan uca)', () => 
 
 describe('INV-KANCA-PENCERE-KILIDI-2 · SABOTAJ', () => {
   function kopyaKur(hedef: string, degistir: (dosya: string, s: string) => string) {
-    for (const g of ['scripts/board/pencere-kilidi.cjs', 'scripts/board/istem-sinifi.cjs', 'scripts/board/pencere-kimligi.cjs', 'scripts/board/pencere-adlari.cjs', '.claude/hooks/pencere-kilidi-kapisi.cjs', '.claude/hooks/pencere-kilidi-recep.cjs', '.claude/hooks/kartsiz-emir-uyarisi.cjs']) {
+    for (const g of ['scripts/board/pencere-kilidi.cjs', 'scripts/board/istem-sinifi.cjs', 'scripts/board/pencere-kimligi.cjs', 'scripts/board/pencere-adlari.cjs', 'scripts/board/kart-no.cjs', '.claude/hooks/pencere-kilidi-kapisi.cjs', '.claude/hooks/pencere-kilidi-recep.cjs', '.claude/hooks/kartsiz-emir-uyarisi.cjs']) {
       const f = path.join(hedef, g)
       fs.mkdirSync(path.dirname(f), { recursive: true })
       const kaynak = fs.readFileSync(path.join(KOK, g), 'utf8')
