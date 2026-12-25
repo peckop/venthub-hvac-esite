@@ -44,3 +44,33 @@ export type GecerlilikGorunumu = { tur: 'suresiz' } | { tur: 'aralik'; baslangic
 export function gecerlilik(k: Pick<KuponKaydi, 'baslangic' | 'bitis'>): GecerlilikGorunumu {
   return k.baslangic === null && k.bitis === null ? { tur: 'suresiz' } : { tur: 'aralik', baslangic: k.baslangic, bitis: k.bitis }
 }
+
+export type IslemAnahtari = 'sy.k-a-insert' | 'sy.k-a-update' | 'sy.k-a-delete' | 'sy.k-a-diger'
+
+/** Denetim işlem kodu → etiket anahtarı. Tanınmayan kod ham gösterilmez, genel etikete düşer. */
+export function islemAnahtari(kod: string): IslemAnahtari {
+  const k = kod.trim().toUpperCase()
+  return k === 'INSERT' ? 'sy.k-a-insert' : k === 'UPDATE' ? 'sy.k-a-update' : k === 'DELETE' ? 'sy.k-a-delete' : 'sy.k-a-diger'
+}
+
+/** Geçmiş satırında görünen alanın etiket anahtarı (kanonik alan adına göre). */
+export const ALAN_ETIKETI = {
+  is_active: 'sy.k-f-durum',
+  discount_type: 'sy.f-tur',
+  discount_value: 'sy.f-deger',
+  usage_limit: 'sy.k-f-sinir',
+  minimum_order_amount: 'sy.f-enaz',
+  valid_from: 'sy.f-baslangic',
+  valid_until: 'sy.f-bitis',
+} as const
+
+/** Geçmiş bağlantısı: seçili kuponun geçmişi `?k=<id>` ile açılır (süzgeç korunur). */
+export function gecmisAdresi(taban: string, suzgec: Suzgec, kuponId: string): string {
+  return `${taban}?s=${suzgec}&k=${encodeURIComponent(kuponId)}`
+}
+
+/** `?k=` değeri: dizi ise ilki, boş ise `null`. */
+export function seciliCoz(ham: string | string[] | undefined): string | null {
+  const v = Array.isArray(ham) ? ham[0] : ham
+  return v === undefined || v === '' ? null : v
+}

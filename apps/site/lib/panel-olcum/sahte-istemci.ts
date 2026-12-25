@@ -16,7 +16,10 @@ export interface PanelOlcumVerisi {
   /** Doğrulanmış oturum: `sub` ve belirteçteki `app_metadata` (kiracı kimliği buradan okunur, kural 12). */
   readonly kullanici: { readonly id: string; readonly eposta: string; readonly kiraciId: string }
   readonly tablolar: Readonly<Record<string, readonly PanelSatir[]>>
-  /** RPC yanıtları: fonksiyon adı → olduğu gibi döner (jsonb nesne, dizi ya da değer). Argüman yok sayılır. Kayıtsız ad hata verir. */
+  /**
+   * RPC yanıtları: fonksiyon adı → olduğu gibi döner (jsonb nesne, dizi ya da değer). Değer bir FONKSİYON ise argüman nesnesiyle çağrılır ve dönüşü yanıt olur
+   * (arama, süzgeç, sayfalama gibi argümana bağlı RPC'ler için); değilse argüman yok sayılır. Kayıtsız ad hata verir.
+   */
   readonly rpcler: Readonly<Record<string, unknown>>
 }
 
@@ -233,9 +236,10 @@ export function sahtePanelIstemcisi(veri: PanelOlcumVerisi): SupabaseClient<Data
     },
     from: (tablo: string) => new SahteSorgu(veri.tablolar[tablo] ?? []),
     // RPC: kayıtlı yanıt olduğu gibi döner (argüman yok sayılır). Kayıtsız ad görünür hata verir, boş liste varsayılmaz.
-    rpc: (ad: string) => {
+    rpc: (ad: string, argumanlar: Record<string, unknown> = {}) => {
+      const kayit = Object.hasOwn(veri.rpcler, ad) ? veri.rpcler[ad] : undefined
       const yanit: SahteSonuc = Object.hasOwn(veri.rpcler, ad)
-        ? { data: veri.rpcler[ad], error: null, status: 200 }
+        ? { data: typeof kayit === 'function' ? (kayit as (a: Record<string, unknown>) => unknown)(argumanlar) : kayit, error: null, status: 200 }
         : { data: null, error: { message: `ölçüm örnek verisinde rpc yok: ${ad}`, code: 'OLCUM_RPC_YOK' }, status: 404 }
       const sonuc: PromiseLike<SahteSonuc> & { abortSignal: () => unknown } = {
         // Gerçek istemcide zaman aşımı sinyali zincire eklenir; sahte yanıt anlıktır, sinyal yok sayılır.

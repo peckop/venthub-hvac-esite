@@ -40,6 +40,9 @@ export interface BirlestirGirdisi {
   panelEn: readonly HamSozluk[]
   vitrinTr: readonly HamSozluk[]
   vitrinEn: readonly HamSozluk[]
+  /** TSR-265: stok ek kümesi (önekle süzülmüş); yoksa boş. */
+  stokTr?: readonly HamSozluk[]
+  stokEn?: readonly HamSozluk[]
 }
 
 export interface BirlestirSonucu {
@@ -47,6 +50,7 @@ export interface BirlestirSonucu {
   en: ReadonlyMap<string, string>
   cakisma: CakismaKumesi
   vitrineOzgu: { tr: string[]; en: string[] }
+  stokEk: { tr: string[]; en: string[] }
   sayim: { panelTr: number; panelEn: number; vitrinTr: number; vitrinEn: number }
 }
 
@@ -68,6 +72,7 @@ export interface KaynakOzeti {
     vitrinTr: number
     vitrinEn: number
     vitrineOzgu: number
+    stokEk: number
     cikarilan: number
     cikti: number
     cakismaTr: number
@@ -76,6 +81,8 @@ export interface KaynakOzeti {
   }
   cakisma: { karar: 'sinif' } & CakismaKumesi
   vitrineOzgu: string[]
+  stokOnekleri: string[]
+  stokEk: string[]
   cikarilan: string[]
   bosDeger: { olcumNotu: string; tr: string[]; en: string[] }
   cikti: Record<'tr.ts' | 'en.ts', { sha256: string; yaprak: number }>
@@ -92,6 +99,8 @@ export interface UretimSonucu {
 }
 
 export const KAYNAK_DOSYALARI: Readonly<Record<string, string>>
+export const STOK_ONEKLERI: readonly string[]
+export function onekFiltrele(nesne: HamSozluk, onekler: readonly string[]): HamSozluk
 export const CIKTI_KLASORU: string
 export const K12_DOSYASI: string
 export const CIKARILAN_DOSYASI: string

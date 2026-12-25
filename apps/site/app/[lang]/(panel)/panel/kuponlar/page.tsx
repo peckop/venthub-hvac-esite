@@ -6,8 +6,8 @@ import { Button } from '@/components/ds/button/Button'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { dilMi, type Dil } from '@/lib/dil'
 import { panelAdresi } from '@/lib/panel/adres'
-import { sayaclar, SUZGEC_KIMLIKLERI, suzgecCoz, suzgecUyar, yeniyiUsteAl, type Suzgec } from '@/lib/panel/kuponlar/gorunum'
-import { KUPON_SAYFA_SINIRI, kuponlariOku } from '@/lib/panel/kuponlar/okuma'
+import { gecmisAdresi, sayaclar, seciliCoz, SUZGEC_KIMLIKLERI, suzgecCoz, suzgecUyar, yeniyiUsteAl, type Suzgec } from '@/lib/panel/kuponlar/gorunum'
+import { KUPON_SAYFA_SINIRI, kuponGecmisiOku, kuponlariOku } from '@/lib/panel/kuponlar/okuma'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 import { doldur } from '../site-siparisleri/metin-dilden'
@@ -39,7 +39,9 @@ export default async function KuponlarSayfasi({
   await panelKapisi()
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  const suzgec = suzgecCoz((await searchParams)?.s)
+  const sorgu = await searchParams
+  const suzgec = suzgecCoz(sorgu?.s)
+  const secili = seciliCoz(sorgu?.k)
   const supabase = await supabaseSunucuIstemcisi()
   const metin = kuponMetniDilden(lang)
 
@@ -56,13 +58,13 @@ export default async function KuponlarSayfasi({
       </header>
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
-        <KuponlarVerisi supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} />
+        <KuponlarVerisi supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} secili={secili} />
       </Suspense>
     </main>
   )
 }
 
-async function KuponlarVerisi({ supabase, metin, lang, suzgec }: { supabase: SupabaseClient<Database>; metin: KuponMetni; lang: Dil; suzgec: Suzgec }) {
+async function KuponlarVerisi({ supabase, metin, lang, suzgec, secili }: { supabase: SupabaseClient<Database>; metin: KuponMetni; lang: Dil; suzgec: Suzgec; secili: string | null }) {
   const okuma = await kuponlariOku(supabase)
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
@@ -70,6 +72,9 @@ async function KuponlarVerisi({ supabase, metin, lang, suzgec }: { supabase: Sup
   const secenekler = SUZGEC_KIMLIKLERI.map((k) => ({ id: k, ad: doldur(metin[SUZGEC_ADI[k]], { n: sayi[k] }) }))
   const adresler = Object.fromEntries(SUZGEC_KIMLIKLERI.map((k) => [k, `${panelAdresi(lang, YOL)}?s=${k}`]))
   const gorunen = yeniyiUsteAl(okuma.kuponlar.filter((k) => suzgecUyar(suzgec, k.aktif)))
+  // Geçmiş yalnız seçili (görünen) kupon için okunur: kart başına ayrı okuma yok. Okuma hatası boş geçmiş sayılmaz (kartta ayrı metin).
+  const seciliKupon = secili === null ? undefined : gorunen.find((k) => k.id === secili)
+  const gecmis = seciliKupon === undefined ? undefined : await kuponGecmisiOku(supabase, seciliKupon.kod)
   return (
     <>
       <SiparisSuzgeci secenekler={secenekler} secili={suzgec} adresler={adresler} etiket={metin['pn.site-kuponlar']} />
@@ -83,7 +88,7 @@ async function KuponlarVerisi({ supabase, metin, lang, suzgec }: { supabase: Sup
         <ul aria-label={metin['pn.site-kuponlar']} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', margin: 0, padding: 0, listStyle: 'none' }}>
           {gorunen.map((k) => (
             <li key={k.id}>
-              <KuponKarti k={k} dil={lang} metin={metin} />
+              <KuponKarti k={k} dil={lang} metin={metin} gecmis={k.id === seciliKupon?.id ? gecmis : undefined} gecmisAdresi={gecmisAdresi(panelAdresi(lang, YOL), suzgec, k.id)} />
             </li>
           ))}
         </ul>

@@ -1,6 +1,6 @@
 {
   "aciklama": "apps/site/scripts/sozluk-birlestir.mjs tarafından üretilir; elle düzenlenmez. CI kaynak klasörünü görmez, kapı testi bu özete ve çıktı dosyalarına bakar.",
-  "kural": "Panel sözlüğü esas, yalnız vitrinde olan anahtarlar eklenir, iki tarafta farklı değerde panel değeri kalır; k12-kararlar.json vitrin listesindeki anahtarlarda vitrin değeri kazanır (K12, ALT-328). Alt çizgi önekli kaynak damgaları atılır.",
+  "kural": "Panel sözlüğü esas, yalnız vitrinde olan anahtarlar eklenir, iki tarafta farklı değerde panel değeri kalır; k12-kararlar.json vitrin listesindeki anahtarlarda vitrin değeri kazanır (K12, ALT-328). Alt çizgi önekli kaynak damgaları atılır. TSR-265: stok/ klasöründen yalnız stokOnekleri alınır; başka kaynakla metni farklı çıkan anahtarda betik durur.",
   "kaynaklar": {
     "panel.tr.s5": {
       "dosya": "panel/assets/ornek/sozluk-s5.tr.json",
@@ -68,6 +68,27 @@
       "meta": [
         "_not.kat"
       ]
+    },
+    "stok.tr.ek": {
+      "dosya": "stok/assets/ornek/sozluk-ek.tr.json",
+      "sha256": "37f355f5e94a73b104924d09212ffdf83b730c5f7963cd613d1d5a3ea756453e",
+      "ustAnahtar": 10107,
+      "yaprak": 10106,
+      "meta": [
+        "_not.kat"
+      ]
+    },
+    "stok.en": {
+      "dosya": "stok/assets/ornek/sozluk.en.json",
+      "sha256": "f98aea69c0d58197955ebfebee359d3f32b5513a28aea00116e49433df8db1d1",
+      "ustAnahtar": 12102,
+      "yaprak": 12098,
+      "meta": [
+        "_damga",
+        "_eksik",
+        "_not",
+        "_not.kat"
+      ]
     }
   },
   "sayim": {
@@ -76,8 +97,9 @@
     "vitrinTr": 10759,
     "vitrinEn": 10759,
     "vitrineOzgu": 1136,
+    "stokEk": 98,
     "cikarilan": 12,
-    "cikti": 11080,
+    "cikti": 11178,
     "cakismaTr": 31,
     "cakismaEn": 40,
     "trEsitEn": 138
@@ -1653,6 +1675,110 @@
     "tz.yon-giris",
     "tz.yon-hepsi"
   ],
+  "stokOnekleri": [
+    "pi.",
+    "ol."
+  ],
+  "stokEk": [
+    "ol.alt",
+    "ol.baslik",
+    "ol.birim",
+    "ol.birim-ac",
+    "ol.bos",
+    "ol.c-ad",
+    "ol.c-kod",
+    "ol.eklenen",
+    "ol.git",
+    "ol.git-liste",
+    "ol.h-ol-kod",
+    "ol.h-ol-kullanimda",
+    "ol.h-ol-sabit",
+    "ol.h-ol-var",
+    "ol.h-ol-yerel",
+    "ol.h-tur",
+    "ol.h-yok",
+    "ol.kisa-birim",
+    "ol.kullanilmiyor",
+    "ol.kullanimda-n",
+    "ol.kural",
+    "ol.m-eklendi",
+    "ol.m-etkin",
+    "ol.m-geri",
+    "ol.m-pasif",
+    "ol.m-silindi",
+    "ol.odeme",
+    "ol.odeme-ac",
+    "ol.para",
+    "ol.para-ac",
+    "ol.pasif",
+    "ol.proje",
+    "ol.proje-ac",
+    "ol.sabit",
+    "ol.sil",
+    "ol.teslim",
+    "ol.teslim-ac",
+    "ol.yd-ac",
+    "ol.yd-baslik",
+    "ol.yd-c-ad",
+    "ol.yd-c-durum",
+    "ol.yd-c-simdi",
+    "ol.yd-c-yedek",
+    "ol.yd-d-ayni",
+    "ol.yd-d-farkli",
+    "ol.yd-d-sayac-geri",
+    "ol.yd-d-sayac-ileri",
+    "ol.yd-d-yedekte-yok",
+    "ol.yd-d-yeni",
+    "ol.yd-dosya",
+    "ol.yd-dosya-ac",
+    "ol.yd-h-indir",
+    "ol.yd-indir",
+    "ol.yd-k-ayar",
+    "ol.yd-k-magaza",
+    "ol.yd-k-numara",
+    "ol.yd-k-ozellik",
+    "ol.yd-k-rol-esik",
+    "ol.yd-k-roller",
+    "ol.yd-k-tema",
+    "ol.yd-m-indi",
+    "ol.yd-m-okundu",
+    "ol.yd-m-yazildi",
+    "ol.yd-okunamadi",
+    "ol.yd-sec",
+    "ol.yd-sec-n",
+    "ol.yd-tarih",
+    "ol.yd-tur",
+    "ol.yd-yaz",
+    "ol.yd-yetki",
+    "ol.yeni-ad",
+    "ol.yeni-kod",
+    "ol.yer-ad-birim",
+    "ol.yer-ad-odeme",
+    "ol.yer-ad-para",
+    "ol.yer-ad-proje",
+    "ol.yer-ad-teslim",
+    "ol.yer-odeme",
+    "ol.yer-para",
+    "ol.yer-proje",
+    "ol.yer-teslim",
+    "ol.yerel",
+    "pi.alt",
+    "pi.ara-ipucu",
+    "pi.bos",
+    "pi.bos-ara",
+    "pi.c-hedef",
+    "pi.c-urun",
+    "pi.durum",
+    "pi.e-aksesuar",
+    "pi.e-alternatif",
+    "pi.e-uyumsuz",
+    "pi.e-yedek",
+    "pi.e-zorunlu",
+    "pi.hedef-ac",
+    "pi.n",
+    "pi.turler",
+    "pi.urun-ac"
+  ],
   "cikarilan": [
     "ck.tut",
     "ck.tut-bitti",
@@ -1690,12 +1816,12 @@
   },
   "cikti": {
     "tr.ts": {
-      "sha256": "82e3eb5c9c85ca6f10bc9aeca7287887c361b599208a566a732c7513582f4f90",
-      "yaprak": 11080
+      "sha256": "9b63046a77430e4d287de27b06547ecb9f7d14928a4391e972727f68718cf64f",
+      "yaprak": 11178
     },
     "en.ts": {
-      "sha256": "5c5327326b65ff89a81338a1a4bed38a24ae32d0293097c788b626b2312839f7",
-      "yaprak": 11080
+      "sha256": "6da31e334c7c59f0a54a6dc9d77146c39a800571aba01846ce63746bcf59080b",
+      "yaprak": 11178
     }
   }
 }

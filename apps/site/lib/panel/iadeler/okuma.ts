@@ -6,8 +6,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  * ilk parametre oturumlu istemci (kural 2), yönetici anahtarı yok, yazma yok. Okuma RLS ile kiracı + (sahip VEYA yönetici) sınırlıdır.
  *
  * `authenticated` rolünde `venthub_returns` için TABLO düzeyi SELECT yoktur, yalnız KOLON düzeyi vardır ve iki kolon OKUNAMAZ
- * (canlı şemadan ölçüldü, has_column_privilege, 25 Aralık 2026): `refund_amount` ve `admin_notes`. Bu yüzden `select('*')` YASAK, kolon
- * listesi açıktır; iade tutarı ve iç not bu ekranda yoktur (kolon yetkisi ayrı, Recep onaylı bir iştir). `user_id` seçilmez ve gösterilmez.
+ * (canlı şemadan ölçüldü, has_column_privilege, 25 Aralık 2026): `refund_amount` ve `admin_notes`. Kolon izni AÇILMAZ (müşteri de
+ * `authenticated`tır; kendi iadesinin iç notunu okurdu). Liste bu yüzden yönetici okuma işleviyle (`admin_iade_listesi`, SECURITY DEFINER,
+ * kiracıyı canlı profilden alır, yönetici değilse 42501) okunur: tutar ve yönetici notu YALNIZ bu dosyadan geçer (ic-not-sizinti.test.ts
+ * müşteri tarafı dizinlerde bu adların geçmediğini ölçer). `user_id` işlevden gelir ama çözülürken ATILIR, ekrana ve istemciye gitmez.
  *
  * Hata ayrıntısı (mesaj, satır içeriği) log'a YAZILMAZ; çağırana yalnız `yetkisiz` (42501) ya da `olculemedi` gider. Sipariş (no, e-posta)
  * yardımcı kaynaktır: okunamazsa iade listesi yine gelir ve yalnız o iadelerin sipariş bilgisi `siparisOkunamadi` olur.
@@ -17,8 +19,12 @@ export const IADE_SAYFA_SINIRI = 200
 /** `.in()` adresi uzamasın diye sipariş kimlikleri bu boyda gruplanır. */
 const GRUP = 50
 
-/** Seçilen kolonlar: yalnız ekranın gösterdikleri; `refund_amount`/`admin_notes` okunamaz, `user_id` gösterilmez. Test bu dizgeyi sabitler. */
-export const IADE_KOLONLARI = 'id, order_id, status, reason, description, requested_at, approved_at, processed_at, completed_at'
+/**
+ * İşlev en çok 200 satır döndürür (sunucu sınırı); `toplam` pencere sayımıdır, bu yüzden 201. satırı istemeye gerek yok: `toplam > 200` kesildi demektir.
+ * Durum süzgeci (`p_durum`) verilmez: ekran süzgeci ve sayaçları listenin tamamından hesaplar.
+ */
+export const IADE_RPC = 'admin_iade_listesi'
+export const IADE_RPC_ARGUMANLARI = { p_limit: IADE_SAYFA_SINIRI, p_offset: 0 } as const
 export const SIPARIS_KOLONLARI = 'id, order_number, customer_email'
 
 export interface IadeKaydi {
@@ -31,6 +37,10 @@ export interface IadeKaydi {
   onayTarihi: string | null
   islemTarihi: string | null
   tamamTarihi: string | null
+  /** İade tutarı (`refund_amount`); henüz belirlenmemişse `null`. Yalnız yönetici okuma işlevinden gelir. */
+  tutar: number | null
+  /** Yönetici notu (`admin_notes`); boş metin ve `null` ikisi de `null` olur (ikisi de "not yok"). Müşteri tarafına GİTMEZ. */
+  yoneticiNotu: string | null
   /** Siparişin numarası; sipariş okunamadıysa ya da bulunamadıysa `null`. */
   siparisNo: string | null
   eposta: string | null
@@ -48,8 +58,9 @@ const bosDegil = (x: unknown): x is string => metinMi(x) && x !== ''
 const metinYaDaNull = (x: unknown): x is string | null | undefined => x === null || x === undefined || metinMi(x)
 const yetkisizMi = (hata: unknown): boolean => nesneMi(hata) && hata.code === '42501'
 const aday = (x: unknown): string | null => (metinMi(x) && x.trim() !== '' ? x.trim() : null)
+const sayiMi = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
 
-/** Bozuk iade satırı bütün sonucu `null` yapar (yarım liste göstermeyiz). */
+/** Bozuk iade satırı bütün sonucu `null` yapar (yarım liste göstermeyiz). `user_id` ve `toplam` buradan çıkmaz (`toplamCoz`). */
 export function iadeleriCoz(ham: unknown): readonly Cozulen[] | null {
   if (!Array.isArray(ham)) return null
   const sonuc: Cozulen[] = []
@@ -58,6 +69,7 @@ export function iadeleriCoz(ham: unknown): readonly Cozulen[] | null {
     if (!bosDegil(r.id) || !bosDegil(r.order_id) || !bosDegil(r.status) || !bosDegil(r.requested_at)) return null
     if (!metinMi(r.reason) || !metinYaDaNull(r.description)) return null
     if (!metinYaDaNull(r.approved_at) || !metinYaDaNull(r.processed_at) || !metinYaDaNull(r.completed_at)) return null
+    if (!(r.refund_amount === null || r.refund_amount === undefined || sayiMi(r.refund_amount)) || !metinYaDaNull(r.admin_notes)) return null
     sonuc.push({
       id: r.id,
       siparisId: r.order_id,
@@ -68,9 +80,19 @@ export function iadeleriCoz(ham: unknown): readonly Cozulen[] | null {
       onayTarihi: aday(r.approved_at),
       islemTarihi: aday(r.processed_at),
       tamamTarihi: aday(r.completed_at),
+      tutar: sayiMi(r.refund_amount) ? r.refund_amount : null,
+      yoneticiNotu: aday(r.admin_notes),
     })
   }
   return sonuc
+}
+
+/** İşlevin pencere sayımı (`count(*) over ()`): ilk satırdan okunur; satır yoksa 0, bozuksa `null`. */
+export function toplamCoz(ham: unknown): number | null {
+  if (!Array.isArray(ham)) return null
+  if (ham.length === 0) return 0
+  const ilk: unknown = ham[0]
+  return nesneMi(ilk) && sayiMi(ilk.toplam) && ilk.toplam >= ham.length ? ilk.toplam : null
 }
 
 export interface SiparisBilgisi {
@@ -107,13 +129,13 @@ async function siparisleriOku(supabase: SupabaseClient<Database>, kimlikler: rea
 
 export async function iadeleriOku(supabase: SupabaseClient<Database>): Promise<IadeOkuma> {
   try {
-    const ana = await supabase.from('venthub_returns').select(IADE_KOLONLARI).order('requested_at', { ascending: false }).limit(IADE_SAYFA_SINIRI + 1)
+    const ana = await supabase.rpc(IADE_RPC, { ...IADE_RPC_ARGUMANLARI })
     if (yetkisizMi(ana.error)) return { durum: 'yetkisiz' }
     if (ana.error) return { durum: 'olculemedi' }
-    const tum = iadeleriCoz(ana.data)
-    if (tum === null) return { durum: 'olculemedi' }
-    const kesildi = tum.length > IADE_SAYFA_SINIRI
-    const iadeler = tum.slice(0, IADE_SAYFA_SINIRI)
+    const iadeler = iadeleriCoz(ana.data)
+    const toplam = toplamCoz(ana.data)
+    if (iadeler === null || toplam === null) return { durum: 'olculemedi' }
+    const kesildi = toplam > IADE_SAYFA_SINIRI
     if (iadeler.length === 0) return { durum: 'tamam', iadeler: [], kesildi: false }
 
     const siparisler = await siparisleriOku(supabase, [...new Set(iadeler.map((i) => i.siparisId))])

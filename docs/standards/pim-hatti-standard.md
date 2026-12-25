@@ -156,7 +156,7 @@ Kaynak: Design Venthub New veri dosyaları (`katalog-2026-10-04.json`, `katalog-
   yenisi gelince eskisi silinmez, tarihli adla yanında durur. Eski özet dosyası (`katalog-2026-10-04.json`), canlı veritabanı dökümleri ve
   eski katalog baskıları (ör. 2020) değer kaynağı olamaz; özet dosya yalnız seri adı ve sıra için kullanılabilir. (Önceki metin "değer
   kaynağı yalnız İçerik klasörü" diyordu; UnoPIM'i dışarıda bırakıyordu, eskidi.)
-- **Üçlü kontrol:** `scripts/icerik-hatti/icerik-uclu-kontrol.mjs` (çekirdek `icerik-uclu-kurallar.mjs`) İçerik ↔ UnoPIM ↔ canlı karşılaştırır.
+- **Üçlü kontrol:** `scripts/icerik-hatti/veri-farki-uret.mjs` (çekirdek `veri-farki-kurallar.mjs`, istisna tablosu `veri-farki-istisna.mjs`; KTL-320: eski üçlü kontrol ve kabul listesi tek araçta) İçerik/prototip ↔ UnoPIM ↔ canlı karşılaştırır ve hücreleri A1/A2/B/C/D/E sınıflar; salt okurdur, paket yazmaz.
   Alan adı **ve ölçüm noktası** birlikte eşleşir (ses: emiş, gövde, mesafe). Ölçüm noktası İçerik'te yazılı olmayan değer, eski
   `noise_level_db_a` alanıyla eşit sayılmaz, atlanır ve sayısı raporlanır. Sitenin okuduğu alan (`SITE_SES_SIRASI`) İçerik'in noktasını
   göstermiyorsa kırmızıdır.
