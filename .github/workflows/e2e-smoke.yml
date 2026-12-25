@@ -178,6 +178,36 @@ jobs:
         if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         run: pnpm install --prefer-offline --config.allow-scripts true
 
+      # ── ALT-460 madde 4 · ANON KATALOG OKUMASI GÜNDE BİR KAYDEDİLİR, DİĞER KOŞULAR KAYITTAN ÇALIŞIR ─────────────────────────────────────────
+      # Sorun: bu iş her koşuda `next build` (statik üretim) ve `next start` ile anon katalog tablolarını (`/rest/v1/`) canlı Supabase'ten baştan okur
+      # (24 Aralık sayımı: Supabase çıkış verisinin en büyük tek kalemi; cetvel ci-runner-install-standard.md §2.10). Çözüm: günün ilk koşusu (ya da zamanlı
+      # ve elle koşu) bu okumaların yanıtlarını `scripts/ci/e2e-kayit.cjs` ile diske yazar ve Actions önbelleğine koyar; kayıt taze (≤ 36 saat) olduğu sürece
+      # sonraki koşular AYNI anon GET'leri kayıttan alır. KAPI GEVŞEMEZ: testler, beklentiler ve derleme aynıdır; yalnız yetkisiz (anon) katalog GET'inin
+      # yanıt kaynağı değişir. Admin girişi, sepet, ödeme ve her yazma isteği (kullanıcı jetonlu ya da POST) HİÇ kayda girmez, hep canlıdır.
+      # Kayıt yok, bayat ya da bozuksa canlıya sessizce düşülmez: `kaydet` kipi AÇIKÇA seçilir (günlükte ::notice), koşu bugünkü gibi canlıdan okur ve
+      # yeşil bitince yeni kaydı üretir. Kayıtta olmayan bir sorgu (PR sorguyu değiştirdiyse) canlıya gider ve özette sayılır. Bekçi: INV-E2E-KAYIT-1.
+      - name: E2E anon kaydı günü
+        id: kayit-gun
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
+        run: echo "gun=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: E2E anon kaydı (önbellekten getir)
+        id: kayit-getir
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/e2e-kayit
+          key: e2e-anon-kayit-v1-${{ steps.kayit-gun.outputs.gun }}
+          restore-keys: |
+            e2e-anon-kayit-v1-
+
+      - name: E2E anon kaydı kararı (kaydet ya da oynat)
+        id: kayit
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
+        env:
+          E2E_KAYIT_ZORLA: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
+        run: node scripts/ci/e2e-kayit.cjs karar "$RUNNER_TEMP/e2e-kayit" 36
+
       # ══════════════════════════════════════════════════════════════════════
       # KURULUM ADIMI SINIRLANDI (2026-08-19, üç bağımsız koşumla ölçüldü)
       #
@@ -260,6 +290,10 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.E2E_SUPABASE_ANON_KEY }}
           VENTHUB_E2E_TIP_LINT_ATLA: '1'
+          # ALT-460 m4: build:ci NODE_OPTIONS'u `cross-env` ile kendi değerine ayarlar; bu yüzden ön yükleme `${E2E_KAYIT_NODE}` ile içeri girer.
+          E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}
+          E2E_KAYIT_DIZIN: ${{ runner.temp }}/e2e-kayit
+          E2E_KAYIT_NODE: --require=${{ github.workspace }}/scripts/ci/e2e-kayit.cjs
 
       # Paralel başlayan apt'nin sonucu burada toplanır (en çok `baslat`tan 240 sn sonrasına kadar). Süreç sonuç yazmadan ölmüşse komut ÖN PLANDA
       # yeniden koşar (eski sıralı davranışa düşer). Adım işi DÜŞÜRMEZ; kapıyı aşağıdaki prob verir. `RETRY_APT_TEMIZLE` yedek koşu için burada da şart.
@@ -314,6 +348,33 @@ jobs:
           # Buradaki değer efemer CI sunucusunun çerezlerini şifreler — üretim sırrı DEĞİL.
           # Repo/organizasyonda gerçek bir secret tanımlıysa o kullanılır.
           JWT_CLAIMS_COOKIE_SECRET: ${{ secrets.JWT_CLAIMS_COOKIE_SECRET || 'e2e-ephemeral-ci-claims-key-not-a-production-secret' }}
+          # ALT-460 m4: Playwright'ın başlattığı `next start` bu ön yüklemeyi miras alır (anon katalog GET'i; kullanıcı jetonlu ve yazma istekleri geçer).
+          E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}
+          E2E_KAYIT_DIZIN: ${{ runner.temp }}/e2e-kayit
+          NODE_OPTIONS: --require=${{ github.workspace }}/scripts/ci/e2e-kayit.cjs
+
+      # Bu üç adım yalnız duman testi YEŞİL bittiyse koşar (örtük success()): kırmızı koşu kayıt üretmez. Koşul INV-CI-SINIF-1 gereği her adımda AYNI;
+      # kip ayrımı betiktedir: `damgala` yalnız `kaydet` kipinde manifest yazar. Önbelleğe yazma oynat kipinde de koşar: anahtar bugün için varsa
+      # eylem "zaten var" uyarısıyla geçer, yoksa (eski günün kaydı geri yüklendiyse) AYNI manifestle bugünün anahtarına kopyalar.
+      - name: E2E anon kaydı damgala
+        id: kayit-muhur
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
+        env:
+          E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}
+        run: node scripts/ci/e2e-kayit.cjs muhur "$RUNNER_TEMP/e2e-kayit"
+
+      - name: E2E anon kaydı (önbelleğe yaz)
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/e2e-kayit
+          key: e2e-anon-kayit-v1-${{ steps.kayit-gun.outputs.gun }}
+
+      # Ölçüm: kaç anon okuma kayıttan, kaç tanesi canlıdan gitti (yeşil koşuda; işi düşürmez).
+      - name: E2E anon kaydı özeti
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
+        continue-on-error: true
+        run: node scripts/ci/e2e-kayit.cjs ozet "$RUNNER_TEMP/e2e-kayit"
 
       # Rapor artefaktı YÜKLENMEZ (ALT-226, INV-E2E-CIKTI-1): kimlik bilgisi taşıyabilecek test çıktısı
       # herkese açık depoda paylaşılmaz. Teşhis iş kaydındaki `list` raporundan yapılır.
