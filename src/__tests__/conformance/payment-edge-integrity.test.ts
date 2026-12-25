@@ -202,6 +202,19 @@ describe('INV-PAY-2 · ödeme yolu (edge)', () => {
     ).toBe(false)
   })
 
+  it('ALT-448 · ödeme jetonu YALNIZ bekleyen siparişe yazılıyor; sıfır satırda form dönülmüyor', () => {
+    const src = kod(SOURCES[PAYMENT])
+    // Jeton PATCH'i status=eq.pending ile koşullu: iptalden sonra yazılan jeton iptalli siparişe ödeme açardı.
+    expect(src).toMatch(/venthub_orders\?id=eq\.\$\{encodeURIComponent\(dbOrderId\)\}&tenant_id=eq\.\$\{encodeURIComponent\(tenantId\)\}&status=eq\.pending&select=id/)
+    expect(src).toMatch(/'Prefer': 'return=representation'/)
+    // Sıfır satır güncellendiyse 409 ORDER_NOT_PAYABLE döner, ödeme formu ya da jeton döndürülmez.
+    expect(src).toMatch(/satirlar\.length === 0 \? 'bekleyen-degil' : 'yazildi'/)
+    expect(src).toMatch(/jetonSonucu === 'bekleyen-degil'\) \{[\s\S]{0,200}code: 'ORDER_NOT_PAYABLE'[\s\S]{0,200}status: 409/)
+    // Belirsiz sonuç (ağ/HTTP hatası) iki denemeden sonra fail-closed: form dönülmez, 503.
+    expect(src).toMatch(/deneme < 2 && jetonSonucu === 'belirsiz'/)
+    expect(src).toMatch(/jetonSonucu === 'belirsiz'\) \{[\s\S]{0,200}code: 'PAYMENT_TOKEN_STORE_FAILED'[\s\S]{0,200}status: 503/)
+  })
+
   it('kendi kendini doğrular: yorum ayıklayıcı gerekçe bloklarını ELİYOR', () => {
     // Bu dosyaların başlıkları hatalı kalıbı bilerek alıntılıyor. Ayıklayıcı bozulursa
     // kurallar kendi belgemiz yüzünden kırmızı yanar ve kimse sebebini anlamaz.

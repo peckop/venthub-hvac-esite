@@ -7,7 +7,7 @@ const UUID = '3f2b8c1e-6a4d-4e7b-9c10-2d5e8f7a1b34'
 describe('urunSorgusu (UL-48..UL-55)', () => {
   it('boş adres: varsayılanlar (ad artan, sayfa 1, boyut 50), süzgeçsiz', () => {
     const p = urunSorgusu(adresiOku(''))
-    expect(p).toEqual({ p_ara: null, p_durum: null, p_kaynak: null, p_aile_id: null, p_fotosuz: null, p_teklif_modu: null, p_sirala: 'ad', p_yon: 'asc', p_sayfa: 1, p_boyut: 50 })
+    expect(p).toEqual({ p_ara: null, p_durum: null, p_kaynak: null, p_aile_id: null, p_fotosuz: null, p_teklif_modu: null, p_grup: null, p_tur: null, p_marka: null, p_stok: null, p_sirala: 'ad', p_yon: 'asc', p_sayfa: 1, p_boyut: 50 })
     expect(urunSuzgecVar(p)).toBe(false)
   })
 

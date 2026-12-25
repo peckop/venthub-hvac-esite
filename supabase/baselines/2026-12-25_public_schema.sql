@@ -411,9 +411,9 @@ CREATE OR REPLACE FUNCTION "public"."admin_kupon_gecmisi"("p_kupon_kodu" "text" 
 declare
   v_kiraci uuid := public.panel_yonetici_kiracisi();
   v_id text;
-  -- Panelin gerçekten yazdığı anahtarlar (CouponsTableBody): oluşturma {code,type,value}; aç/kapat {is_active}; toplu {is_active,ids}.
+  -- Panelin yazdığı anahtarlar (CouponsTableBody + ALT-444 D1 işlevleri): oluşturma {code,type,value}; aç/kapat {is_active}; toplu {is_active,ids}.
   -- Başka anahtar ekrana DÖNMEZ (ileride denetim tetiği tam satır yazarsa created_by/tenant_id sızmasın).
-  v_izinli constant text[] := array['code', 'type', 'value', 'is_active', 'ids'];
+  v_izinli constant text[] := array['code', 'type', 'value', 'is_active', 'ids', 'valid_from', 'valid_until', 'usage_limit', 'minimum_order_amount'];
 begin
   if v_kiraci is null then
     raise exception 'yetkisiz' using errcode = '42501';
@@ -4684,6 +4684,72 @@ COMMENT ON FUNCTION "public"."hesap_taleplerim"() IS 'Hesabım > Gönderdiğim t
 
 
 
+CREATE OR REPLACE FUNCTION "public"."iade_gecis"("p_id" "uuid", "p_hedef" "text", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_kiraci uuid := public.panel_yonetici_kiracisi();
+  v_neden text := btrim(coalesce(p_neden, ''));
+  v_izin constant jsonb := '{
+    "requested":  ["approved", "rejected", "cancelled"],
+    "approved":   ["in_transit", "cancelled"],
+    "in_transit": ["received", "cancelled"],
+    "received":   [],
+    "rejected":   [],
+    "refunded":   [],
+    "cancelled":  []
+  }'::jsonb;
+  v_eski public.venthub_returns%rowtype;
+  v_yeni public.venthub_returns%rowtype;
+begin
+  if v_kiraci is null then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  if v_neden = '' then
+    raise exception 'iade_gecis: neden zorunlu' using errcode = '22023';
+  end if;
+  if p_id is null or p_beklenen_guncelleme is null or p_hedef is null or not (v_izin ? p_hedef) then
+    raise exception 'iade_gecis: gecersiz girdi' using errcode = '22023';
+  end if;
+
+  select * into v_eski from public.venthub_returns r where r.id = p_id and r.tenant_id = v_kiraci for update;
+  if not found then
+    raise exception 'iade bulunamadi' using errcode = 'P0002';
+  end if;
+  if v_eski.updated_at is distinct from p_beklenen_guncelleme then
+    raise exception 'iade baska biri tarafindan degistirildi' using errcode = 'P0409';
+  end if;
+  if not coalesce((v_izin -> v_eski.status) ? p_hedef, false) then
+    raise exception 'iade gecisi yasak: % -> %', v_eski.status, p_hedef using errcode = 'P0422';
+  end if;
+
+  update public.venthub_returns r
+     set status = p_hedef,
+         approved_at = case when p_hedef = 'approved' then coalesce(r.approved_at, now()) else r.approved_at end,
+         processed_at = case when p_hedef = 'received' then coalesce(r.processed_at, now()) else r.processed_at end
+   where r.id = v_eski.id and r.tenant_id = v_kiraci
+  returning * into v_yeni;
+
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values ((select auth.uid()), 'venthub_returns', v_yeni.id::text, 'status_change',
+          jsonb_build_object('status', v_eski.status, 'approved_at', v_eski.approved_at, 'processed_at', v_eski.processed_at),
+          jsonb_build_object('status', v_yeni.status, 'approved_at', v_yeni.approved_at, 'processed_at', v_yeni.processed_at),
+          v_neden, v_kiraci);
+
+  return jsonb_build_object('id', v_yeni.id, 'order_id', v_yeni.order_id, 'status', v_yeni.status,
+                            'approved_at', v_yeni.approved_at, 'processed_at', v_yeni.processed_at, 'updated_at', v_yeni.updated_at);
+end
+$$;
+
+
+ALTER FUNCTION "public"."iade_gecis"("p_id" "uuid", "p_hedef" "text", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."iade_gecis"("p_id" "uuid", "p_hedef" "text", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) IS 'ALT-444 D3: iade durumunu yalniz ileri tasir (received->refunded yok, completed_at degismez). Iyimser kilit P0409, gecersiz gecis P0422; denetim satiri ayni islemde.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."iade_istemci_kayit_bekcisi"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public', 'pg_temp'
@@ -6625,6 +6691,226 @@ $$;
 ALTER FUNCTION "public"."katalog_yukle"("p_tenant_id" "uuid", "p_tablo" "text", "p_satirlar" "jsonb", "p_kaynak" "text", "p_kuru_kosu" boolean) OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."kupon_durdur"("p_id" "uuid", "p_etkin" boolean, "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_kiraci uuid := public.panel_yonetici_kiracisi();
+  v_neden text := btrim(coalesce(p_neden, ''));
+  v_eski public.coupons%rowtype;
+  v_yeni public.coupons%rowtype;
+begin
+  if v_kiraci is null then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  if v_neden = '' then
+    raise exception 'kupon_durdur: neden zorunlu' using errcode = '22023';
+  end if;
+  if p_etkin is null or p_beklenen_guncelleme is null then
+    raise exception 'kupon_durdur: etkin ve beklenen_guncelleme zorunlu' using errcode = '22023';
+  end if;
+
+  select * into v_eski from public.coupons c where c.id = p_id and c.tenant_id = v_kiraci for update;
+  if not found then
+    raise exception 'kupon bulunamadı' using errcode = 'P0002';
+  end if;
+  if v_eski.updated_at is distinct from p_beklenen_guncelleme then
+    raise exception 'kupon başka biri tarafından değiştirildi' using errcode = 'P0409';
+  end if;
+
+  update public.coupons c set is_active = p_etkin where c.id = v_eski.id and c.tenant_id = v_kiraci returning * into v_yeni;
+
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values ((select auth.uid()), 'coupons', v_yeni.id::text, 'set_active',
+          jsonb_build_object('is_active', v_eski.is_active), jsonb_build_object('is_active', v_yeni.is_active), v_neden, v_kiraci);
+
+  return jsonb_build_object('id', v_yeni.id, 'code', v_yeni.code, 'discount_type', v_yeni.discount_type, 'discount_value', v_yeni.discount_value,
+                            'is_active', v_yeni.is_active, 'valid_from', v_yeni.valid_from, 'valid_until', v_yeni.valid_until,
+                            'usage_limit', v_yeni.usage_limit, 'used_count', v_yeni.used_count, 'minimum_order_amount', v_yeni.minimum_order_amount,
+                            'created_at', v_yeni.created_at, 'updated_at', v_yeni.updated_at);
+end
+$$;
+
+
+ALTER FUNCTION "public"."kupon_durdur"("p_id" "uuid", "p_etkin" boolean, "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."kupon_durdur"("p_id" "uuid", "p_etkin" boolean, "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) IS 'ALT-444 D1: kuponu aç/kapat (silme yok). İyimser kilit P0409; denetim satırı aynı işlemde.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."kupon_guncelle"("p_id" "uuid", "p_alanlar" "jsonb", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_kiraci uuid := public.panel_yonetici_kiracisi();
+  v_neden text := btrim(coalesce(p_neden, ''));
+  v_izinli constant text[] := array['valid_from', 'valid_until', 'usage_limit', 'minimum_order_amount'];
+  v_anahtar text;
+  v_eski public.coupons%rowtype;
+  v_yeni public.coupons%rowtype;
+  v_baslangic timestamptz;
+  v_bitis timestamptz;
+  v_sinir integer;
+  v_enaz numeric;
+  v_before jsonb := '{}'::jsonb;
+  v_after jsonb := '{}'::jsonb;
+begin
+  if v_kiraci is null then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  if v_neden = '' then
+    raise exception 'kupon_guncelle: neden zorunlu' using errcode = '22023';
+  end if;
+  if p_beklenen_guncelleme is null or p_alanlar is null or jsonb_typeof(p_alanlar) <> 'object' or p_alanlar = '{}'::jsonb then
+    raise exception 'kupon_guncelle: alanlar nesne ve dolu, beklenen_guncelleme zorunlu' using errcode = '22023';
+  end if;
+  for v_anahtar in select jsonb_object_keys(p_alanlar) loop
+    if v_anahtar <> all (v_izinli) then
+      raise exception 'kupon_guncelle: değiştirilemeyen alan %', v_anahtar using errcode = '22023';
+    end if;
+  end loop;
+
+  select * into v_eski from public.coupons c where c.id = p_id and c.tenant_id = v_kiraci for update;
+  if not found then
+    raise exception 'kupon bulunamadı' using errcode = 'P0002';
+  end if;
+  if v_eski.updated_at is distinct from p_beklenen_guncelleme then
+    raise exception 'kupon başka biri tarafından değiştirildi' using errcode = 'P0409';
+  end if;
+
+  v_baslangic := v_eski.valid_from;
+  v_bitis := v_eski.valid_until;
+  v_sinir := v_eski.usage_limit;
+  v_enaz := v_eski.minimum_order_amount;
+  begin
+    if p_alanlar ? 'valid_from' then
+      v_baslangic := case when jsonb_typeof(p_alanlar -> 'valid_from') = 'null' then null else (p_alanlar ->> 'valid_from')::timestamptz end;
+    end if;
+    if p_alanlar ? 'valid_until' then
+      v_bitis := case when jsonb_typeof(p_alanlar -> 'valid_until') = 'null' then null else (p_alanlar ->> 'valid_until')::timestamptz end;
+    end if;
+    if p_alanlar ? 'usage_limit' then
+      v_sinir := case when jsonb_typeof(p_alanlar -> 'usage_limit') = 'null' then null else (p_alanlar ->> 'usage_limit')::integer end;
+    end if;
+    if p_alanlar ? 'minimum_order_amount' then
+      v_enaz := (p_alanlar ->> 'minimum_order_amount')::numeric;
+    end if;
+  exception when invalid_text_representation or datetime_field_overflow or numeric_value_out_of_range or invalid_datetime_format then
+    raise exception 'kupon_guncelle: alan değeri biçimi geçersiz' using errcode = '22023';
+  end;
+
+  if v_sinir is not null and (v_sinir <= 0 or v_sinir < coalesce(v_eski.used_count, 0)) then
+    raise exception 'kupon_guncelle: kullanım sınırı kullanılan adetten az olamaz' using errcode = '22023';
+  end if;
+  if v_enaz is null or v_enaz = 'NaN'::numeric or v_enaz < 0 then
+    raise exception 'kupon_guncelle: asgari tutar negatif olamaz' using errcode = '22023';
+  end if;
+  if v_bitis is not null and v_baslangic is not null and v_bitis <= v_baslangic then
+    raise exception 'kupon_guncelle: bitiş başlangıçtan sonra olmalı' using errcode = '22023';
+  end if;
+
+  update public.coupons c
+     set valid_from = v_baslangic, valid_until = v_bitis, usage_limit = v_sinir, minimum_order_amount = v_enaz
+   where c.id = v_eski.id and c.tenant_id = v_kiraci
+  returning * into v_yeni;
+
+  -- Yalnız GERÇEKTEN değişen izinli alanlar before/after'a girer.
+  if v_eski.valid_from is distinct from v_yeni.valid_from then
+    v_before := v_before || jsonb_build_object('valid_from', v_eski.valid_from); v_after := v_after || jsonb_build_object('valid_from', v_yeni.valid_from);
+  end if;
+  if v_eski.valid_until is distinct from v_yeni.valid_until then
+    v_before := v_before || jsonb_build_object('valid_until', v_eski.valid_until); v_after := v_after || jsonb_build_object('valid_until', v_yeni.valid_until);
+  end if;
+  if v_eski.usage_limit is distinct from v_yeni.usage_limit then
+    v_before := v_before || jsonb_build_object('usage_limit', v_eski.usage_limit); v_after := v_after || jsonb_build_object('usage_limit', v_yeni.usage_limit);
+  end if;
+  if v_eski.minimum_order_amount is distinct from v_yeni.minimum_order_amount then
+    v_before := v_before || jsonb_build_object('minimum_order_amount', v_eski.minimum_order_amount); v_after := v_after || jsonb_build_object('minimum_order_amount', v_yeni.minimum_order_amount);
+  end if;
+
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values ((select auth.uid()), 'coupons', v_yeni.id::text, 'update', v_before, v_after, v_neden, v_kiraci);
+
+  return jsonb_build_object('id', v_yeni.id, 'code', v_yeni.code, 'discount_type', v_yeni.discount_type, 'discount_value', v_yeni.discount_value,
+                            'is_active', v_yeni.is_active, 'valid_from', v_yeni.valid_from, 'valid_until', v_yeni.valid_until,
+                            'usage_limit', v_yeni.usage_limit, 'used_count', v_yeni.used_count, 'minimum_order_amount', v_yeni.minimum_order_amount,
+                            'created_at', v_yeni.created_at, 'updated_at', v_yeni.updated_at);
+end
+$$;
+
+
+ALTER FUNCTION "public"."kupon_guncelle"("p_id" "uuid", "p_alanlar" "jsonb", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."kupon_guncelle"("p_id" "uuid", "p_alanlar" "jsonb", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) IS 'ALT-444 D1: kupon tarih/kullanım sınırı/asgari tutar güncelleme (kod, tür, değer DEĞİŞMEZ). İyimser kilit P0409; denetim satırı aynı işlemde.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."kupon_olustur"("p_kod" "text", "p_tur" "text", "p_deger" numeric, "p_neden" "text", "p_baslangic" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_bitis" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_sinir" integer DEFAULT NULL::integer, "p_enaz" numeric DEFAULT 0) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_kiraci uuid := public.panel_yonetici_kiracisi();
+  v_kod text := btrim(coalesce(p_kod, ''));
+  v_neden text := btrim(coalesce(p_neden, ''));
+  v_baslangic timestamptz := coalesce(p_baslangic, now());
+  v_satir public.coupons%rowtype;
+begin
+  if v_kiraci is null then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  if v_neden = '' then
+    raise exception 'kupon_olustur: neden zorunlu' using errcode = '22023';
+  end if;
+  if char_length(v_kod) < 3 or char_length(v_kod) > 50 then
+    raise exception 'kupon_olustur: kod 3-50 karakter olmalı' using errcode = '22023';
+  end if;
+  if p_tur is null or p_tur not in ('percentage', 'fixed_amount') then
+    raise exception 'kupon_olustur: tür percentage ya da fixed_amount olmalı' using errcode = '22023';
+  end if;
+  if p_deger is null or p_deger = 'NaN'::numeric or round(p_deger, 2) <= 0 or (p_tur = 'percentage' and p_deger > 100) then
+    raise exception 'kupon_olustur: değer geçersiz (yüzde 0-100 arası, tutar sıfırdan büyük)' using errcode = '22023';
+  end if;
+  if p_sinir is not null and p_sinir <= 0 then
+    raise exception 'kupon_olustur: kullanım sınırı sıfırdan büyük olmalı' using errcode = '22023';
+  end if;
+  if coalesce(p_enaz, 0) < 0 or p_enaz = 'NaN'::numeric then
+    raise exception 'kupon_olustur: asgari tutar negatif olamaz' using errcode = '22023';
+  end if;
+  if p_bitis is not null and p_bitis <= v_baslangic then
+    raise exception 'kupon_olustur: bitiş başlangıçtan sonra olmalı' using errcode = '22023';
+  end if;
+
+  insert into public.coupons (tenant_id, code, discount_type, discount_value, valid_from, valid_until, usage_limit, minimum_order_amount, is_active, used_count, created_by)
+  values (v_kiraci, v_kod, p_tur, p_deger, v_baslangic, p_bitis, p_sinir, coalesce(p_enaz, 0), true, 0, (select auth.uid()))
+  returning * into v_satir;
+
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values ((select auth.uid()), 'coupons', v_satir.id::text, 'create', null,
+          jsonb_build_object('code', v_satir.code, 'type', v_satir.discount_type, 'value', v_satir.discount_value, 'is_active', v_satir.is_active,
+                             'valid_from', v_satir.valid_from, 'valid_until', v_satir.valid_until, 'usage_limit', v_satir.usage_limit,
+                             'minimum_order_amount', v_satir.minimum_order_amount),
+          v_neden, v_kiraci);
+
+  return jsonb_build_object('id', v_satir.id, 'code', v_satir.code, 'discount_type', v_satir.discount_type, 'discount_value', v_satir.discount_value,
+                            'is_active', v_satir.is_active, 'valid_from', v_satir.valid_from, 'valid_until', v_satir.valid_until,
+                            'usage_limit', v_satir.usage_limit, 'used_count', v_satir.used_count, 'minimum_order_amount', v_satir.minimum_order_amount,
+                            'created_at', v_satir.created_at, 'updated_at', v_satir.updated_at);
+end
+$$;
+
+
+ALTER FUNCTION "public"."kupon_olustur"("p_kod" "text", "p_tur" "text", "p_deger" numeric, "p_neden" "text", "p_baslangic" timestamp with time zone, "p_bitis" timestamp with time zone, "p_sinir" integer, "p_enaz" numeric) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."kupon_olustur"("p_kod" "text", "p_tur" "text", "p_deger" numeric, "p_neden" "text", "p_baslangic" timestamp with time zone, "p_bitis" timestamp with time zone, "p_sinir" integer, "p_enaz" numeric) IS 'ALT-444 D1: yönetici kupon oluşturma. Denetim satırı aynı işlemde (fail-closed). Kiracı canlı profilden; para/e-posta yok.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."maliyet_yenile"("p_satirlar" "jsonb") RETURNS integer
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public', 'pg_temp'
@@ -8531,6 +8817,169 @@ $$;
 
 
 ALTER FUNCTION "public"."set_user_role"("user_id" "uuid", "new_role" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."siparis_hazirlaniyor"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_kiraci uuid := public.panel_yonetici_kiracisi();
+  v_neden text := btrim(coalesce(p_neden, ''));
+  v_eski public.venthub_orders%rowtype;
+  v_yeni public.venthub_orders%rowtype;
+begin
+  if v_kiraci is null then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  if v_neden = '' then
+    raise exception 'siparis_hazirlaniyor: neden zorunlu' using errcode = '22023';
+  end if;
+  if p_order_id is null or p_beklenen_guncelleme is null then
+    raise exception 'siparis_hazirlaniyor: siparis ve beklenen_guncelleme zorunlu' using errcode = '22023';
+  end if;
+
+  select * into v_eski from public.venthub_orders o where o.id = p_order_id and o.tenant_id = v_kiraci for update;
+  if not found then
+    raise exception 'siparis bulunamadi' using errcode = 'P0002';
+  end if;
+  if v_eski.updated_at is distinct from p_beklenen_guncelleme then
+    raise exception 'siparis baska biri tarafindan degistirildi' using errcode = 'P0409';
+  end if;
+  if v_eski.status is distinct from 'confirmed' or v_eski.payment_status is distinct from 'paid' then
+    raise exception 'siparis hazirlaniyora alinamaz: onayli ve odenmis olmali' using errcode = 'P0422';
+  end if;
+
+  update public.venthub_orders o set status = 'processing' where o.id = v_eski.id and o.tenant_id = v_kiraci returning * into v_yeni;
+
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values ((select auth.uid()), 'venthub_orders', v_yeni.id::text, 'mark_processing',
+          jsonb_build_object('status', v_eski.status), jsonb_build_object('status', v_yeni.status), v_neden, v_kiraci);
+
+  return jsonb_build_object('id', v_yeni.id, 'order_number', v_yeni.order_number, 'status', v_yeni.status,
+                            'payment_status', v_yeni.payment_status, 'delivered_at', v_yeni.delivered_at, 'updated_at', v_yeni.updated_at);
+end
+$$;
+
+
+ALTER FUNCTION "public"."siparis_hazirlaniyor"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."siparis_hazirlaniyor"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) IS 'ALT-444 D2: onayli ve odenmis siparisi hazirlaniyora alir. Iyimser kilit P0409, on kosul P0422; denetim satiri ayni islemde.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."siparis_iptal_odenmemis"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_kiraci uuid := public.panel_yonetici_kiracisi();
+  v_neden text := btrim(coalesce(p_neden, ''));
+  v_eski public.venthub_orders%rowtype;
+  v_yeni public.venthub_orders%rowtype;
+begin
+  if v_kiraci is null then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  if v_neden = '' then
+    raise exception 'siparis_iptal_odenmemis: neden zorunlu' using errcode = '22023';
+  end if;
+  if p_order_id is null or p_beklenen_guncelleme is null then
+    raise exception 'siparis_iptal_odenmemis: siparis ve beklenen_guncelleme zorunlu' using errcode = '22023';
+  end if;
+
+  select * into v_eski from public.venthub_orders o where o.id = p_order_id and o.tenant_id = v_kiraci for update;
+  if not found then
+    raise exception 'siparis bulunamadi' using errcode = 'P0002';
+  end if;
+  if v_eski.updated_at is distinct from p_beklenen_guncelleme then
+    raise exception 'siparis baska biri tarafindan degistirildi' using errcode = 'P0409';
+  end if;
+  -- Taze sipariş (30 dk'dan genç) müşterinin ödeme akışında olabilir: jeton henüz yazılmamış olsa da iptal edilmez (jeton yazımı iptalden sonra gelip iptalli siparişe ödeme açardı).
+  -- Ödeme eşleşmeyen sipariş (iyzico-callback PAYMENT_ORDER_MISMATCH kaydı): para hareket etmiş olabilir; yalnız inceleme yoluyla çözülür, panel iptali değil.
+  -- Ödeme jetonu olan sipariş ödeme akışına girmiştir (tahsilat sürüyor olabilir): bu yoldan ASLA iptal edilmez.
+  if v_eski.status is distinct from 'pending'
+     or coalesce(v_eski.payment_status, 'pending') not in ('pending', 'failed')
+     or v_eski.payment_token is not null
+     or v_eski.created_at > now() - interval '30 minutes'
+     or exists (select 1 from public.client_errors e where e.env = 'edge' and e.extra ->> 'fn' = 'iyzico-callback' and e.extra ->> 'code' = 'PAYMENT_ORDER_MISMATCH' and e.extra ->> 'order_id' = v_eski.id::text) then
+    raise exception 'siparis odenmemis olarak iptal edilemez: bekleyen, odemesiz, odeme jetonsuz, 30 dakikadan eski ve odeme eslesmesi sorunsuz olmali' using errcode = 'P0422';
+  end if;
+
+  update public.venthub_orders o set status = 'cancelled', payment_status = 'failed'
+   where o.id = v_eski.id and o.tenant_id = v_kiraci returning * into v_yeni;
+
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values ((select auth.uid()), 'venthub_orders', v_yeni.id::text, 'cancel_unpaid',
+          jsonb_build_object('status', v_eski.status, 'payment_status', v_eski.payment_status),
+          jsonb_build_object('status', v_yeni.status, 'payment_status', v_yeni.payment_status), v_neden, v_kiraci);
+
+  return jsonb_build_object('id', v_yeni.id, 'order_number', v_yeni.order_number, 'status', v_yeni.status,
+                            'payment_status', v_yeni.payment_status, 'delivered_at', v_yeni.delivered_at, 'updated_at', v_yeni.updated_at);
+end
+$$;
+
+
+ALTER FUNCTION "public"."siparis_iptal_odenmemis"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."siparis_iptal_odenmemis"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) IS 'ALT-444 D2: odenmemis, odeme jetonsuz bekleyen siparisi iptal eder (cancelled + failed). Jetonlu siparise dokunmaz (P0422). Denetim satiri ayni islemde.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."siparis_teslim_edildi"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_kiraci uuid := public.panel_yonetici_kiracisi();
+  v_neden text := btrim(coalesce(p_neden, ''));
+  v_eski public.venthub_orders%rowtype;
+  v_yeni public.venthub_orders%rowtype;
+begin
+  if v_kiraci is null then
+    raise exception 'yetkisiz' using errcode = '42501';
+  end if;
+  if v_neden = '' then
+    raise exception 'siparis_teslim_edildi: neden zorunlu' using errcode = '22023';
+  end if;
+  if p_order_id is null or p_beklenen_guncelleme is null then
+    raise exception 'siparis_teslim_edildi: siparis ve beklenen_guncelleme zorunlu' using errcode = '22023';
+  end if;
+
+  select * into v_eski from public.venthub_orders o where o.id = p_order_id and o.tenant_id = v_kiraci for update;
+  if not found then
+    raise exception 'siparis bulunamadi' using errcode = 'P0002';
+  end if;
+  if v_eski.updated_at is distinct from p_beklenen_guncelleme then
+    raise exception 'siparis baska biri tarafindan degistirildi' using errcode = 'P0409';
+  end if;
+  if v_eski.status is distinct from 'shipped'
+     or btrim(coalesce(nullif(v_eski.shipping_tracking_number, ''), v_eski.tracking_number, '')) = ''
+     or btrim(coalesce(nullif(v_eski.shipping_carrier, ''), v_eski.carrier, '')) = '' then
+    raise exception 'siparis teslim edildi yapilamaz: kargoda olmali, takip numarasi ve tasiyici dolu olmali' using errcode = 'P0422';
+  end if;
+
+  update public.venthub_orders o set status = 'delivered', delivered_at = coalesce(o.delivered_at, now())
+   where o.id = v_eski.id and o.tenant_id = v_kiraci returning * into v_yeni;
+
+  insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, tenant_id)
+  values ((select auth.uid()), 'venthub_orders', v_yeni.id::text, 'mark_delivered',
+          jsonb_build_object('status', v_eski.status, 'delivered_at', v_eski.delivered_at),
+          jsonb_build_object('status', v_yeni.status, 'delivered_at', v_yeni.delivered_at), v_neden, v_kiraci);
+
+  return jsonb_build_object('id', v_yeni.id, 'order_number', v_yeni.order_number, 'status', v_yeni.status,
+                            'payment_status', v_yeni.payment_status, 'delivered_at', v_yeni.delivered_at, 'updated_at', v_yeni.updated_at);
+end
+$$;
+
+
+ALTER FUNCTION "public"."siparis_teslim_edildi"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."siparis_teslim_edildi"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) IS 'ALT-444 D2: kargodaki (takip no + tasiyici dolu) siparisi teslim edildi yapar. Iyimser kilit P0409, on kosul P0422; denetim satiri ayni islemde.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."stamp_order_paid_at"() RETURNS "trigger"
@@ -20739,6 +21188,12 @@ GRANT ALL ON FUNCTION "public"."hesap_taleplerim"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."iade_gecis"("p_id" "uuid", "p_hedef" "text", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."iade_gecis"("p_id" "uuid", "p_hedef" "text", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."iade_gecis"("p_id" "uuid", "p_hedef" "text", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."iade_istemci_kayit_bekcisi"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."iade_istemci_kayit_bekcisi"() TO "service_role";
 
@@ -20890,6 +21345,24 @@ REVOKE ALL ON FUNCTION "public"."katalog_yetki_coz"("p_tenant_id" "uuid", "p_kay
 REVOKE ALL ON FUNCTION "public"."katalog_yukle"("p_tenant_id" "uuid", "p_tablo" "text", "p_satirlar" "jsonb", "p_kaynak" "text", "p_kuru_kosu" boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."katalog_yukle"("p_tenant_id" "uuid", "p_tablo" "text", "p_satirlar" "jsonb", "p_kaynak" "text", "p_kuru_kosu" boolean) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."katalog_yukle"("p_tenant_id" "uuid", "p_tablo" "text", "p_satirlar" "jsonb", "p_kaynak" "text", "p_kuru_kosu" boolean) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."kupon_durdur"("p_id" "uuid", "p_etkin" boolean, "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."kupon_durdur"("p_id" "uuid", "p_etkin" boolean, "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."kupon_durdur"("p_id" "uuid", "p_etkin" boolean, "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."kupon_guncelle"("p_id" "uuid", "p_alanlar" "jsonb", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."kupon_guncelle"("p_id" "uuid", "p_alanlar" "jsonb", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."kupon_guncelle"("p_id" "uuid", "p_alanlar" "jsonb", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."kupon_olustur"("p_kod" "text", "p_tur" "text", "p_deger" numeric, "p_neden" "text", "p_baslangic" timestamp with time zone, "p_bitis" timestamp with time zone, "p_sinir" integer, "p_enaz" numeric) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."kupon_olustur"("p_kod" "text", "p_tur" "text", "p_deger" numeric, "p_neden" "text", "p_baslangic" timestamp with time zone, "p_bitis" timestamp with time zone, "p_sinir" integer, "p_enaz" numeric) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."kupon_olustur"("p_kod" "text", "p_tur" "text", "p_deger" numeric, "p_neden" "text", "p_baslangic" timestamp with time zone, "p_bitis" timestamp with time zone, "p_sinir" integer, "p_enaz" numeric) TO "service_role";
 
 
 
@@ -21067,6 +21540,24 @@ GRANT ALL ON FUNCTION "public"."set_user_admin_role"("user_id" "uuid", "new_role
 
 REVOKE ALL ON FUNCTION "public"."set_user_role"("user_id" "uuid", "new_role" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."set_user_role"("user_id" "uuid", "new_role" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."siparis_hazirlaniyor"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."siparis_hazirlaniyor"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."siparis_hazirlaniyor"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."siparis_iptal_odenmemis"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."siparis_iptal_odenmemis"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."siparis_iptal_odenmemis"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."siparis_teslim_edildi"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."siparis_teslim_edildi"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."siparis_teslim_edildi"("p_order_id" "uuid", "p_neden" "text", "p_beklenen_guncelleme" timestamp with time zone) TO "service_role";
 
 
 

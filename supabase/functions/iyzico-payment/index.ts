@@ -974,22 +974,42 @@ Deno.serve(async (req: Request) => {
             if (debugEnabled) console.warn('✅ İyzico checkout form created successfully');
 
             // Minimal token saklama: reconcile için yeterli.
-            try {
-                if (iyzicoResult.token) {
-                    await fetch(`${supabaseUrl}/rest/v1/venthub_orders?id=eq.${encodeURIComponent(dbOrderId)}&tenant_id=eq.${encodeURIComponent(tenantId)}`, {
+            // YALNIZ bekleyen siparişe yazılır (status=eq.pending): form oluşturulurken sipariş iptal edildiyse (panel iptali ya da süre aşımı)
+            // jeton iptalli siparişe yazılmaz ve form DÖNÜLMEZ; yoksa iptalli siparişe ödeme açılırdı (ALT-448).
+            // Sonuç üç hâlli: 'yazildi' (tek satır güncellendi), 'bekleyen-degil' (sıfır satır: sipariş iptal edilmiş), 'belirsiz' (ağ/HTTP/yanıt hatası).
+            // Belirsizlikte bir kez daha denenir; yine belirsizse form DÖNÜLMEZ (503): jetonsuz açılmış form iptalli ya da eşleşmeyen siparişe ödeme yazdırabilir.
+            let jetonSonucu: 'yazildi' | 'bekleyen-degil' | 'belirsiz' = iyzicoResult.token ? 'belirsiz' : 'yazildi'
+            for (let deneme = 0; deneme < 2 && jetonSonucu === 'belirsiz'; deneme++) {
+                try {
+                    const jetonYaniti = await fetch(`${supabaseUrl}/rest/v1/venthub_orders?id=eq.${encodeURIComponent(dbOrderId)}&tenant_id=eq.${encodeURIComponent(tenantId)}&status=eq.pending&select=id`, {
                         method: 'PATCH',
                         headers: {
                             'Authorization': `Bearer ${serviceRoleKey}`,
                             'apikey': serviceRoleKey,
                             'Content-Type': 'application/json',
-                            'Prefer': 'return=minimal'
+                            'Prefer': 'return=representation'
                         },
                         body: JSON.stringify({ payment_token: iyzicoResult.token })
                     })
+                    if (jetonYaniti.ok) {
+                        const satirlar: unknown = await jetonYaniti.json().catch(() => null)
+                        if (Array.isArray(satirlar)) jetonSonucu = satirlar.length === 0 ? 'bekleyen-degil' : 'yazildi'
+                    }
+                } catch (_e) {
+                    const msg = _e instanceof Error ? _e.message : String(_e ?? '')
+                    console.warn('payment_data token patch hatasi:', msg)
                 }
-            } catch (_e) {
-                const msg = _e instanceof Error ? _e.message : String(_e ?? '')
-                console.warn('payment_data token patch skipped:', msg)
+            }
+
+            if (jetonSonucu === 'bekleyen-degil') {
+                return new Response(JSON.stringify({
+                    error: { code: 'ORDER_NOT_PAYABLE', message: 'Sipariş artık ödemeye açık değil' }
+                }), { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+            }
+            if (jetonSonucu === 'belirsiz') {
+                return new Response(JSON.stringify({
+                    error: { code: 'PAYMENT_TOKEN_STORE_FAILED', message: 'Ödeme başlatılamadı, lütfen tekrar deneyin' }
+                }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
             }
 
             return new Response(JSON.stringify({

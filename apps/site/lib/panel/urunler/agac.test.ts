@@ -43,6 +43,18 @@ describe('agacCoz', () => {
     expect(a?.gruplar[0]?.turler).toEqual([])
   })
 
+  it('adı boş (ad_tr null/boş) grup ve tür yalnız atlanır, ağaç düşmez; kimliği de bozuksa yine null', () => {
+    const a = agacCoz({
+      gruplar: [
+        { id: G1, ad_tr: null, model_sayisi: 1, markalar: [] },
+        tur(G2, 'G2', 2, [], { turler: [{ id: T1, ad_tr: null, model_sayisi: 1 }, tur(T2, 'T2', 1, [])] }),
+      ],
+    })
+    expect(a?.gruplar.map((g) => g.id)).toEqual([G2])
+    expect(a?.gruplar[0]?.turler.map((t) => t.id)).toEqual([T2])
+    expect(agacCoz({ gruplar: [{ id: '', ad_tr: null }] })).toBeNull()
+  })
+
   it('bozuk şekil bütün ağacı null yapar (yarım ağaç yok)', () => {
     expect(agacCoz(null)).toBeNull()
     expect(agacCoz({})).toBeNull()
