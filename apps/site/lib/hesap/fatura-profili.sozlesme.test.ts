@@ -268,10 +268,24 @@ describe('faturaProfiliOlustur', () => {
     expect(semaIhlalleri(db.cagrilar, YUZEYLER, KULLANICI)).toEqual([])
   })
 
+  it('STS-82: adres alanları İSTEĞE BAĞLIDIR: verilmeyen ya da boş city, district, address_line null yazılır, ülke TR kalır; INSERT anahtarları yine şemayla birebir', async () => {
+    for (const adres of [{}, { city: '', district: ' ', address_line: null }]) {
+      const db = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
+      const girdi = { profile_type: 'individual' as const, first_name: 'Ayşe', last_name: 'Kaya', tax_number: null, ...adres }
+      expect(await faturaProfiliOlustur(db.istemci, girdi)).toEqual({ tur: 'tamam', profil: BIREYSEL })
+      const insert = bul(db.cagrilar, 'user_invoice_profiles', 'insert')
+      expect(insert?.yuk).toMatchObject({ city: null, district: null, address_line: null, country: 'TR', is_default: false, tax_number: null })
+      expect(anahtarFarki(yukAnahtarlari(insert), HESAP_FATURA_PROFILI_YAZILAN_KOLONLAR)).toEqual(TEMIZ)
+    }
+  })
+
+  it('STS-82: verilen adres alanları kırpılarak yazılır', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
+    await faturaProfiliOlustur(db.istemci, { ...GIRDI_BIREYSEL, city: ' Ankara ', district: ' Çankaya', address_line: 'Yeni Sk. 2 ' })
+    expect(bul(db.cagrilar, 'user_invoice_profiles', 'insert')?.yuk).toMatchObject({ city: 'Ankara', district: 'Çankaya', address_line: 'Yeni Sk. 2' })
+  })
+
   it.each([
-    ['şehir boş', { city: '' }],
-    ['ilçe boş', { district: ' ' }],
-    ['adres satırı boş', { address_line: '' }],
     ['bireyselde ad boş', { first_name: '' }],
     ['bireyselde soyad yok', { last_name: null }],
   ])('bireysel zorunlu alan (%s): gecersiz_girdi; ağa ve oturuma çıkılmaz', async (_ad, ek) => {
@@ -484,13 +498,21 @@ describe('faturaProfiliGuncelle', () => {
   it.each([
     ['boş yama', {}],
     ['vergi no boşaltılıyor', { tax_number: ' ' }],
-    ['şehir boşaltılıyor', { city: '' }],
-    ['ilçe boşaltılıyor', { district: '' }],
-    ['adres satırı boşaltılıyor', { address_line: ' ' }],
   ])('%s: gecersiz_girdi; ağa çıkılmaz', async (_ad, yama) => {
     const db = sahteVeritabani()
     expect(await faturaProfiliGuncelle(db.istemci, 'p-1', yama)).toEqual(HATA('gecersiz_girdi'))
     expect(db.cagrilar).toHaveLength(0)
+  })
+
+  it('STS-82: adres alanı yamada VERİLMEZSE dokunulmaz (kayıtlı adres korunur); boş ya da null verilirse null yazılır', async () => {
+    const adressiz = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
+    await faturaProfiliGuncelle(adressiz.istemci, 'p-1', { profile_type: 'individual', first_name: 'Ayşe', last_name: 'Kaya', tax_number: null })
+    const yuk = bul(adressiz.cagrilar, 'user_invoice_profiles', 'update')?.yuk ?? {}
+    for (const kolon of ['city', 'district', 'address_line', 'country', 'is_default']) expect(Object.keys(yuk), kolon).not.toContain(kolon)
+
+    const bos = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
+    await faturaProfiliGuncelle(bos.istemci, 'p-1', { city: '', district: ' ', address_line: null })
+    expect(bul(bos.cagrilar, 'user_invoice_profiles', 'update')?.yuk).toEqual({ city: null, district: null, address_line: null })
   })
 
   it('boş id, oturum yok, ağ ve yetki hataları', async () => {

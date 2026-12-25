@@ -41,15 +41,38 @@ export function markalariCoz(markaHam: unknown, aileHam: unknown): readonly Mark
   return sonuc
 }
 
+const SAYFA_BOYUTU = 500
+/** Kaçak döngü koruması: bu kadar sayfadan sonra okuma olculemedi olur (10 000 seri gerçek dışıdır). */
+const EN_COK_SAYFA = 20
+
+type Tarama = { durum: 'tamam'; satirlar: readonly unknown[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
+
+/**
+ * PostgREST tek yanıtta 1000 satırda SESSİZCE keser: seri satırları 500'lük sayfalarla, benzersiz son anahtar (id) dahil tam sırayla taranır;
+ * bir sayfa düşerse okuma düşer (yarım liste dönmez; eksik seri bir markayı "serisiz" gösterip çipini düşürürdü).
+ */
+async function aileMarkalariTara(supabase: SupabaseClient<Database>): Promise<Tarama> {
+  const hepsi: unknown[] = []
+  for (let sayfa = 0; sayfa < EN_COK_SAYFA; sayfa++) {
+    const bas = sayfa * SAYFA_BOYUTU
+    const yanit = await supabase.from('katalog_aile').select('id, marka_id').order('id', { ascending: true }).range(bas, bas + SAYFA_BOYUTU - 1)
+    if (yetkisizMi(yanit.error)) return { durum: 'yetkisiz' }
+    if (yanit.error || !Array.isArray(yanit.data)) return { durum: 'olculemedi' }
+    hepsi.push(...(yanit.data as unknown[]))
+    if (yanit.data.length < SAYFA_BOYUTU) return { durum: 'tamam', satirlar: hepsi }
+  }
+  return { durum: 'olculemedi' }
+}
+
 export async function markalariOku(supabase: SupabaseClient<Database>): Promise<MarkaOkuma> {
   try {
     const [marka, aile] = await Promise.all([
       supabase.from('katalog_marka').select('id, ad, durum').order('sira', { ascending: true }).order('ad', { ascending: true }),
-      supabase.from('katalog_aile').select('marka_id'),
+      aileMarkalariTara(supabase),
     ])
-    if (yetkisizMi(marka.error) || yetkisizMi(aile.error)) return { durum: 'yetkisiz' }
-    if (marka.error || aile.error) return { durum: 'olculemedi' }
-    const markalar = markalariCoz(marka.data, aile.data)
+    if (yetkisizMi(marka.error) || aile.durum === 'yetkisiz') return { durum: 'yetkisiz' }
+    if (marka.error || aile.durum === 'olculemedi') return { durum: 'olculemedi' }
+    const markalar = markalariCoz(marka.data, aile.satirlar)
     return markalar === null ? { durum: 'olculemedi' } : { durum: 'tamam', markalar }
   } catch {
     return { durum: 'olculemedi' }
