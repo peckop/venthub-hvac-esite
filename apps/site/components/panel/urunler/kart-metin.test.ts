@@ -20,7 +20,7 @@ describe('Ürün kartı: istenen her anahtar iki dilde dolu', () => {
       expect(var_, 'sözlüğe girmiş anahtar kart-metin.ts tablosundan silinmeli').toEqual([])
       const degerler = new Set(Object.values(s).map((v) => (v ?? '').trim().toLocaleLowerCase(dil)))
       for (const k of KART_YENI_ANAHTARLAR) {
-        const d = KART_YENI_METIN[dil][k]
+        const d = KART_YENI_METIN[dil][k] ?? ''
         expect(d.trim(), k).not.toBe('')
         expect(degerler.has(d.trim().toLocaleLowerCase(dil)), `${k} sözlükteki bir değerin yinelemesi`).toBe(false)
       }

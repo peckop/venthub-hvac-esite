@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { paketAdi } from '../_paket-arguman.mjs'
 import { argumanlar, baslikNoKapisi, calis, paketOzeti, paketYolu, yazimOnayi } from '../veri-paketi-yaz.mjs'
-import { bilesikAyir, hucreAyir, hucreGeriAl, hucreKarari, kademeKapilari, katalogSayilari, paketIhlalleri, rpcDenetle } from '../veri-paketi-kurallar.mjs'
+import { bilesikAyir, eskiSapmalari, hucreAyir, hucreGeriAl, hucreKarari, kademeKapilari, katalogSayilari, paketIhlalleri, rpcDenetle } from '../veri-paketi-kurallar.mjs'
 
 const DIZIN = join(__dirname, '..', 'paketler')
 const oku = (ad: string) => JSON.parse(readFileSync(join(DIZIN, `${ad}.json`), 'utf8'))
@@ -275,7 +275,7 @@ describe('KTL-306 D1c-a: kademe satırında boş hücre doldurma (ölçü, ses_l
   })
   describe('yazıcı bağlantısı (calis, sahte ağ, kuru koşu): kapılar gerçekten durdurur (denetim B5)', () => {
     const K = (no: number, ek: Record<string, unknown> = {}) => ({ model_id: 'M1', kademe_no: no, etiket_tr: null, guc_w: null, debi_m3h: null, ses_lp_dba: null, ses_lp: null, ...ek })
-    const kos = async (satirlar: Record<string, unknown>[], canliKademe: Record<string, unknown>[]) => {
+    const kos = async (satirlar: Record<string, unknown>[], canliKademe: Record<string, unknown>[], rpcEski?: unknown) => {
       const rpc: unknown[] = []
       vi.stubEnv('SUPABASE_URL', 'http://sahte.test')
       vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'x')
@@ -286,7 +286,7 @@ describe('KTL-306 D1c-a: kademe satırında boş hücre doldurma (ölçü, ses_l
         if (String(u).includes('/rest/v1/rpc/katalog_yukle')) {
           const b = JSON.parse(o.body ?? '{}') as { p_satirlar: Record<string, unknown>[] }
           rpc.push(b)
-          return yanit({ ok: true, ozet: { toplam: b.p_satirlar.length, guncelle: b.p_satirlar.length }, satirlar: b.p_satirlar.map((x, i) => ({ sira: i, fark: Object.fromEntries(Object.keys(x).filter((k) => k !== 'model_id' && k !== 'kademe_no').map((k) => [k, 1])) })) })
+          return yanit({ ok: true, ozet: { toplam: b.p_satirlar.length, guncelle: b.p_satirlar.length }, satirlar: b.p_satirlar.map((x, i) => ({ sira: i, fark: Object.fromEntries(Object.keys(x).filter((k) => k !== 'model_id' && k !== 'kademe_no').map((k) => [k, { eski: rpcEski ?? null, yeni: x[k] }])) })) })
         }
         throw new Error(`beklenmeyen istek ${u}`)
       })
@@ -302,6 +302,13 @@ describe('KTL-306 D1c-a: kademe satırında boş hücre doldurma (ölçü, ses_l
       expect(r.kod).toBe(0)
       expect((r.rpc[0] as { p_satirlar: unknown[]; p_kuru_kosu: boolean }).p_kuru_kosu).toBe(true)
       expect((r.rpc[0] as { p_satirlar: unknown[] }).p_satirlar).toEqual([{ model_id: 'M1', kademe_no: 2, guc_w: 8 }])
+    })
+    it('KTL-309 yarış: plan okumasından sonra hücre dolmuş (RPC kuru koşusu eski değeri dolu bildirir): çıkış 3', async () => {
+      const r = await kos([satir('guc_w', 8, 'VRT-17158#2')], [K(2)], 9) // plan boş görür, RPC dolu (9) görür
+      expect(r.kod).toBe(3)
+    })
+    it('KTL-309: RPC eski değeri boş bildirirse (yarış yok) kuru koşu temiz', async () => {
+      expect((await kos([satir('guc_w', 8, 'VRT-17158#2')], [K(2)], null)).kod).toBe(0)
     })
     it('ses değeri olmayan satıra mesafe: çıkış 3, RPC çağrılmaz', async () => {
       const r = await kos([satir('ses_lp_mesafe_m', 3, 'VRT-17158#4')], [K(4)])
@@ -327,6 +334,53 @@ describe('KTL-306 D1c-a: kademe satırında boş hücre doldurma (ölçü, ses_l
     expect(hucreKarari(25, s).durum).toBe('dolu-farkli')
     const lw = { ...satir('ses_lw', { emis: 85.7, govde: 56.6 }), hucre: 'ses_lw' } as Parameters<typeof hucreKarari>[1]
     expect(hucreKarari({ govde: 56.6, emis: 85.7 }, lw).durum).toBe('zaten-yeni')
+  })
+})
+
+describe('KTL-309: eskiSapmalari (RPC raporundaki eski değer ↔ paketin beklenen_eski)', () => {
+  const hucre = (anahtar: string, h: string, beklenen: unknown) => ({ tablo: 'katalog_model', anahtar, hucre: h, beklenen_eski: beklenen, yeni: 5 })
+  const anahtarFn = (x: { sku?: string }) => String(x.sku)
+  it('boş beklenirken dolu bildirilen hücre sapmadır; boş ya da rapor yok sapma değildir', () => {
+    const satirlar = [{ sku: 'VRT-1' }, { sku: 'VRT-2' }]
+    const hucreler = [hucre('VRT-1', 'teknik.a', null), hucre('VRT-2', 'teknik.a', null)]
+    const rapor = { satirlar: [{ fark: { teknik: { eski: { a: 7 }, yeni: { a: 5 } } } }, { fark: { teknik: { eski: {}, yeni: { a: 5 } } } }] }
+    expect(eskiSapmalari(rapor, satirlar, hucreler, anahtarFn)).toEqual([{ anahtar: 'VRT-1', hucre: 'teknik.a', eski: 7, beklenen: null, kolonEski: { a: 7 } }])
+    expect(eskiSapmalari({ satirlar: [{ fark: {} }, { fark: {} }] }, satirlar, hucreler, anahtarFn)).toEqual([])
+  })
+  it('F5: rapor satır sayısı gönderilenle aynı değilse (eksik dilim, rapor yok) sessiz geçmez, fırlatır', () => {
+    const satirlar = [{ sku: 'VRT-1' }, { sku: 'VRT-2' }]
+    expect(() => eskiSapmalari({ satirlar: [] }, satirlar, [], anahtarFn)).toThrow(/eski değer denetimi yapılamaz/)
+    expect(() => eskiSapmalari({ satirlar: [{ fark: {} }] }, satirlar, [], anahtarFn)).toThrow(/1 satır var, gönderilen 2/)
+    expect(() => eskiSapmalari(undefined as never, satirlar, [], anahtarFn)).toThrow()
+  })
+  it('F1: paketin yazmadığı BAŞKA alana gelen yazım (bütün kolon planla uyuşmaz) sapmadır; kolon aynıysa sapma yok', () => {
+    const rpc = [{ sku: 'S' }]
+    const hucreler = [hucre('S', 'teknik.a', null)]
+    const baskaAlan = { satirlar: [{ fark: { teknik: { eski: { c: 99 }, yeni: { a: 5, c: 99 } } } }] }
+    // alan düzeyi bakış (anlık görüntü yok) bunu göremez; plan anlığı verilince kolon düzeyinde yakalanır
+    expect(eskiSapmalari(baskaAlan, rpc, hucreler, anahtarFn)).toEqual([])
+    const anlik = new Map([['S', { teknik: null }]])
+    const sonuc = eskiSapmalari(baskaAlan, rpc, hucreler, anahtarFn, anlik)
+    expect(sonuc).toEqual([{ anahtar: 'S', hucre: 'teknik', kolon: 'teknik', eski: { c: 99 }, beklenen: null, kolonEski: { c: 99 } }])
+    // plan anında teknik = {c: 99} idiyse (değişmemiş) sapma yok; boş nesne ile null eşdeğer
+    expect(eskiSapmalari(baskaAlan, rpc, hucreler, anahtarFn, new Map([['S', { teknik: { c: 99 } }]]))).toEqual([])
+    expect(eskiSapmalari({ satirlar: [{ fark: { teknik: { eski: {}, yeni: { a: 5 } } } }] }, rpc, hucreler, anahtarFn, anlik)).toEqual([])
+    expect(eskiSapmalari({ satirlar: [{ fark: { teknik: { eski: null, yeni: { a: 5 } } } }] }, rpc, hucreler, anahtarFn, new Map([['S', { teknik: {} }]]))).toEqual([])
+  })
+  it('F2: zaten-yeni hücre sapma sayılmaz (yalnız yazılacak hücreler verilir); kolonun gerçek eski hâli planla aynıysa kapı sessiz', () => {
+    const rpc = [{ sku: 'S' }]
+    const yazilacak = [hucre('S', 'teknik.b', null)] // teknik.a zaten yeni değerde olduğu için paket yazılacak listesine girmez
+    const rapor = { satirlar: [{ fark: { teknik: { eski: { a: 7 }, yeni: { a: 7, b: 5 } } } }] }
+    expect(eskiSapmalari(rapor, rpc, yazilacak, anahtarFn, new Map([['S', { teknik: { a: 7 } }]]))).toEqual([])
+    // eski yöntemle (bütün paket hücreleri verilirse) yanlış alarm çıkardı: davranışı sabitliyoruz
+    expect(eskiSapmalari(rapor, rpc, [hucre('S', 'teknik.a', null), ...yazilacak], anahtarFn)).toHaveLength(1)
+  })
+  it('beklenen değer verilmişse yalnız o değer geçer; bütün kolon hücresinde jsonb eşitliği', () => {
+    const hucreler = [hucre('VRT-1', 'teknik.a', 3), hucre('VRT-1', 'olcu_cizimi', null)]
+    const ok = { satirlar: [{ fark: { teknik: { eski: { a: 3 } }, olcu_cizimi: { eski: null } } }] }
+    expect(eskiSapmalari(ok, [{ sku: 'VRT-1' }], hucreler, anahtarFn)).toEqual([])
+    const kotu = { satirlar: [{ fark: { teknik: { eski: { a: 4 } }, olcu_cizimi: { eski: { x: 1 } } } }] }
+    expect(eskiSapmalari(kotu, [{ sku: 'VRT-1' }], hucreler, anahtarFn).map((x) => x.hucre)).toEqual(['teknik.a', 'olcu_cizimi'])
   })
 })
 

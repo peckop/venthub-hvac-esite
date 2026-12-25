@@ -2,11 +2,11 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { Segmented } from '@/components/ds/form/Segmented'
-import type { VhPencere } from '@/components/ds/shell/vh-global'
+import { useCikisUyarisi } from '@/components/panel/cikis-uyarisi'
 import type { Dil } from '@/lib/dil'
 import { panelAdresi, urunKartiAdresi } from '@/lib/panel/adres'
 import { degistiMi, eklemeHesabi, type FormDegeri, guncellemeHesabi, type Hatalar, tabanDegeri } from '@/lib/panel/urunler/kart-form'
@@ -155,38 +155,8 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const seriVar = form.seriDurumu === 'tamam' && form.seriler.length > 0
 
   // HL-11: değişiklik varken çıkış uyarısı (kabuğun kendi penceresi `__vhDegisti` + `__vhSor` ile, tarayıcı kapatma/yenileme `beforeunload` ile).
-  useEffect(() => {
-    const w = window as VhPencere
-    w.__vhDegisti = kirli
-    return () => {
-      w.__vhDegisti = false
-    }
-  }, [kirli])
-  useEffect(() => {
-    if (!kirli) return
-    const uyar = (e: BeforeUnloadEvent): void => e.preventDefault()
-    window.addEventListener('beforeunload', uyar)
-    return () => window.removeEventListener('beforeunload', uyar)
-  }, [kirli])
-  // HL-11 (uygulama içi çıkış): kabuk `__vhDegisti` bayrağını okumuyor; kirliyken aynı-origin bağlantı tıklaması onay sorar (menü, kırıntı, "Ürünler").
-  const cikisSorusu = metin['pn.degisti-cik'] ?? ''
-  useEffect(() => {
-    if (!kirli) return
-    const tikla = (e: MouseEvent): void => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-      const hedef = e.target instanceof Element ? e.target.closest('a[href]') : null
-      if (!hedef || hedef.getAttribute('target') === '_blank' || hedef.hasAttribute('download')) return
-      const adres = new URL((hedef as HTMLAnchorElement).href, window.location.href)
-      if (adres.origin !== window.location.origin) return
-      if (adres.pathname === window.location.pathname && adres.search === window.location.search) return
-      if (!window.confirm(cikisSorusu)) {
-        e.preventDefault()
-        e.stopPropagation()
-      }
-    }
-    document.addEventListener('click', tikla, true)
-    return () => document.removeEventListener('click', tikla, true)
-  }, [kirli, cikisSorusu])
+  // Ortak kanca (components/panel/cikis-uyarisi): bayrak + beforeunload + uygulama içi bağlantı onayı.
+  useCikisUyarisi(kirli, metin['pn.degisti-cik'] ?? '')
 
   const isaretle = (b: boolean): void => {
     setKaydedildi(b)

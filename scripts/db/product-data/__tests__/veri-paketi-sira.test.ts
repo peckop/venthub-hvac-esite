@@ -43,7 +43,8 @@ const ozet = paketOzeti(yol)
 const alan = (hucre: string) => hucre.split('.')[1] ?? ''
 
 /** Durumlu sahte Supabase: katalog_model satırları (yayında, teknik boş), sözlük ve katalog_yukle RPC'si. */
-function sahteSupabase() {
+function sahteSupabase(eskiDolu?: (cagriNo: number, kuru: boolean) => boolean | 'baska-alan') {
+  let rpcNo = 0
   const cagrilar: Cagri[] = []
   const canli = new Map<string, Record<string, unknown>>()
   for (const s of paket.satirlar) if (!canli.has(s.anahtar)) canli.set(s.anahtar, {})
@@ -57,8 +58,18 @@ function sahteSupabase() {
     cagrilar.push({ url, yontem, govde })
     if (url.includes('/rpc/katalog_yukle')) {
       const y = JSON.parse(govde) as Yukleme
+      // gerçek RPC her giriş satırı için bir rapor satırı döner ve fark.eski bütün kolonu (yazımdan ÖNCEKİ değer) bildirir
+      const onceki = new Map(y.p_satirlar.map((r) => [String(r.sku), { ...canli.get(String(r.sku)) }]))
       if (!y.p_kuru_kosu) for (const r of y.p_satirlar) canli.set(String(r.sku), { ...(r.teknik as Record<string, unknown>) })
-      return yanit({ ok: true, ozet: { toplam: y.p_satirlar.length }, satirlar: [] })
+      rpcNo += 1
+      const dolu = eskiDolu?.(rpcNo, y.p_kuru_kosu)
+      const satirlar = y.p_satirlar.map((r, sira) => {
+        const eski = onceki.get(String(r.sku)) ?? {}
+        if (dolu === true) Object.assign(eski, Object.fromEntries(paket.satirlar.filter((s) => s.anahtar === r.sku).map((s) => [alan(s.hucre), 1])))
+        if (dolu === 'baska-alan') Object.assign(eski, { paket_disi_alan: 99 })
+        return { sira: sira + 1, fark: { teknik: { eski, yeni: r.teknik } } }
+      })
+      return yanit({ ok: true, ozet: { toplam: y.p_satirlar.length }, satirlar })
     }
     if (url.includes('/rest/v1/katalog_ozellik')) return yanit(anahtarlar.map((anahtar) => ({ anahtar })))
     if (url.includes('/rest/v1/katalog_model')) {
@@ -194,6 +205,62 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     expect(durum.argumanlar).toEqual([{ argv: ['--rollback'], isNo: '908' }])
     expect(yazmalar(s.cagrilar, false).length).toBeGreaterThan(0)
     expect([...s.canli.values()].every((t) => Object.keys(t).length === 0)).toBe(true)
+  })
+
+  it('KTL-309 yarış 1: ilk kuru koşu temiz, onaydan ve yedekten sonra yazım öncesi kuru koşuda hücre dolmuş → yazma RPC hiç çağrılmaz, çıkış 3', async () => {
+    const s = sahteSupabase((no, kuru) => kuru && no >= 3) // 51 model = 2 dilim: çağrı 1-2 plan kuru koşusu (temiz), 3-4 yazım öncesi yeniden kuru koşu (dolu)
+    vi.stubGlobal('fetch', s.ag)
+    expect(await calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).toBe(3)
+    expect(yazmalar(s.cagrilar, false)).toEqual([])
+    expect([...s.canli.values()].every((t) => Object.keys(t).length === 0)).toBe(true)
+  })
+
+  it('KTL-309 yarış 2: kuru koşular temiz, yazımın kendi raporu dolu eski değer bildirir (son pencerede ezme) → çıkış 1 ve ezilen değerler dosyaya yazılır', async () => {
+    const s = sahteSupabase((no, kuru) => !kuru && no === 5)
+    vi.stubGlobal('fetch', s.ag)
+    for (const f of readdirSync(gecici)) if (f.startsWith('ezilen-ktl305-guc-akim-besleme-')) rmSync(join(gecici, f))
+    expect(await calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).toBe(1)
+    const ezilen = readdirSync(gecici).filter((f: string) => f.startsWith('ezilen-ktl305-guc-akim-besleme-'))
+    expect(ezilen.length).toBeGreaterThan(0)
+    // dosya içeriği: bütün kolonun ezilen eski hâli ve hangi hücre (denetçi F3/F6)
+    const icerik = JSON.parse(readFileSync(join(gecici, String(ezilen.at(-1))), 'utf8')) as { tablo: string; ezilen: Array<{ anahtar: string; kolonEski: Record<string, unknown> }> }
+    expect(icerik.tablo).toBe('katalog_model')
+    expect(icerik.ezilen.length).toBeGreaterThan(0)
+    expect(icerik.ezilen.every((e) => e.kolonEski !== null && typeof e.kolonEski === 'object' && Object.values(e.kolonEski).includes(1))).toBe(true)
+    const hata = vi.mocked(console.error).mock.calls.map((c: unknown[]) => String(c[0])).join('\n')
+    expect(hata).toMatch(/yazılan tablolar: katalog_model · YAZILMAYAN: yok/)
+  })
+
+  it('KTL-309 F1: paketin yazmadığı BAŞKA alana gelen yazım (bütün kolon değişmiş) plan kuru koşusunda yakalanır → çıkış 3, hiçbir şey yazılmaz', async () => {
+    const s = sahteSupabase((no, kuru) => kuru && no === 1 ? 'baska-alan' : false)
+    vi.stubGlobal('fetch', s.ag)
+    expect(await calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).toBe(3)
+    expect(yazmalar(s.cagrilar, false)).toEqual([])
+    expect([...s.canli.values()].every((t) => Object.keys(t).length === 0)).toBe(true)
+  })
+
+  it('KTL-309 F2: satırın bir hücresi zaten yeni hâlde (önceki kısmi koşu) ve ötekisi yazılacaksa yanlış alarm yok; yeniden koşu temiz biter', async () => {
+    const s = sahteSupabase()
+    vi.stubGlobal('fetch', s.ag)
+    const cokHucreli = paket.satirlar.find((x) => paket.satirlar.filter((y) => y.anahtar === x.anahtar).length > 1)
+    expect(cokHucreli).toBeTruthy()
+    if (!cokHucreli) return
+    s.canli.set(cokHucreli.anahtar, { [alan(cokHucreli.hucre)]: cokHucreli.yeni }) // bu hücre zaten yeni
+    expect(await calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).toBe(0)
+    for (const sat of paket.satirlar) expect(s.canli.get(sat.anahtar)?.[alan(sat.hucre)]).toEqual(sat.yeni)
+  })
+
+  it('KTL-309 F5: RPC raporu gönderilenden az satır dönerse (eksik dilim) eski değer denetimi sessiz geçmez', async () => {
+    const s = sahteSupabase()
+    const gercek = s.ag
+    vi.stubGlobal('fetch', async (g: string | URL | Request, o?: RequestInit) => {
+      const r = await gercek(g, o)
+      if (!String(g).includes('/rpc/katalog_yukle')) return r
+      const govde = (await r.json()) as { satirlar: unknown[] }
+      return { ok: true, status: 200, json: async () => ({ ...govde, satirlar: govde.satirlar.slice(1) }) }
+    })
+    await expect(calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).rejects.toThrow()
+    expect(yazmalar(s.cagrilar, false)).toEqual([])
   })
 
   it('geri alma: yazıldıktan sonra canlıda değişen hücreye dokunulmaz', async () => {

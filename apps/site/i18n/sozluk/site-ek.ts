@@ -211,6 +211,12 @@ export const trEk = {
   'sp.fiyat-sorulur': 'Fiyat sorulur',
   'sp.fiyatsiz-1': 'Fiyatsız {n} kalem toplama dahil değildir.',
   'sp.fiyatsiz-n': 'Fiyatsız {n} kalem toplama dahil değildir.',
+  'pk.kod-degistir': 'Kodu değiştir',
+  'pk.unopim-firma': 'Durum, teklif modu ve KDV oranı firmaya aittir; bu üçü değiştirilebilir.',
+  'pk.teknik-ham-not': 'Özellik adları ham anahtar olarak gösterilir; alan sözlüğü henüz açık değil.',
+  'pk.okunamadi': 'Ürün okunamadı. Kayıt yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
+  'pk.yetkisiz': 'Bu ürünü görme yetkiniz yok.',
+  'pk.yeni-henuz': 'Yeni ürün ekleme henüz açık değil; form yalnız yerini gösterir.',
   // Vitrin için tek "henüz açık değil" anahtarı (STS-76, A-18): arka ucu olmayan öğe çizilir, pasiftir ve yanında bu yazı kalıcı durur.
   // Panelin `pu.henuz-acik-degil`i panel yüzeyinindir; vitrin ve ödeme bunu kullanır.
   'odeme.henuz-acik-degil': 'Henüz açık değil',
@@ -366,5 +372,11 @@ export const enEk = {
   'sp.fiyat-sorulur': 'Price on request',
   'sp.fiyatsiz-1': '1 item without a price is not included in the total.',
   'sp.fiyatsiz-n': '{n} items without a price are not included in the total.',
+  'pk.kod-degistir': 'Change code',
+  'pk.unopim-firma': 'Status, quote mode and VAT rate belong to your company; these three can be changed.',
+  'pk.teknik-ham-not': 'Property names are shown as raw keys; the field dictionary is not available yet.',
+  'pk.okunamadi': 'The product could not be read. This does not mean it is missing; the read failed, try again shortly.',
+  'pk.yetkisiz': 'You do not have access to this product.',
+  'pk.yeni-henuz': 'Adding a new product is not available yet; the form only shows where it will be.',
   'odeme.henuz-acik-degil': 'Not available yet',
 } as const satisfies Readonly<Record<string, string>>

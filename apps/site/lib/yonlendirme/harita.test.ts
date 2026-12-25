@@ -95,7 +95,8 @@ function vitrinDisiKokleriDizindenBul(dizin: string = LANG_DIZINI): string[] {
   for (const girdi of readdirSync(dizin, { withFileTypes: true })) {
     if (!girdi.isDirectory() || girdi.name.startsWith('[') || girdi.name.startsWith('_')) continue
     if (!girdi.name.startsWith('(')) kokler.push(girdi.name)
-    else if (girdi.name !== '(vitrin)') kokler.push(...vitrinDisiKokleriDizindenBul(path.join(dizin, girdi.name)))
+    /* `(teklif-onay)` (STS-92) kabuksuz VİTRİN rota grubudur (`/tr/teklif/{no}`): adres vitrin adresidir, vitrin dışı kök değil. */
+    else if (girdi.name !== '(vitrin)' && girdi.name !== '(teklif-onay)') kokler.push(...vitrinDisiKokleriDizindenBul(path.join(dizin, girdi.name)))
   }
   return [...new Set(kokler)].sort()
 }

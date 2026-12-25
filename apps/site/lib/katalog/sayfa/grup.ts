@@ -6,7 +6,7 @@ import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, Katalo
 import type { Json } from '@db/database.types'
 import { modelListeAdlari } from './marka-on-eki'
 import type { GrupBulucuVerisi } from './grup-bulucu-veri'
-import { markasizAd } from './grup-istemci'
+import { markasizAd, modelSatirAdi } from './grup-istemci'
 import { ilgiliTurler, type GrupIlgiliTur } from './grup-ilgili'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
 import { kasaSerisiMi } from './kasa-iliskisi'
@@ -296,7 +296,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       })
       const satir: GrupModeli = {
         sku: model.sku,
-        ad: adBicim(b.ad, dil),
+        ad: adBicim(modelSatirAdi(b.ad, marka), dil),
         seri: seriAdi,
         tur: turId,
         marka_suz: marka ?? '',

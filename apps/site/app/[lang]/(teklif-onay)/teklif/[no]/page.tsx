@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { belgeMetniDilden } from '@/components/teklif-onay/belge-dilden'
 import { teklifOnayMetniDilden } from '@/components/teklif-onay/dilden-metin'
 import { ORNEK_BUGUN, ORNEK_TEKLIF } from '@/components/teklif-onay/ornek-teklif'
 import { TeklifOnaySayfasi } from '@/components/teklif-onay/teklif-onay-sayfasi'
@@ -51,6 +52,7 @@ export default async function TeklifOnayRotasi({ params, searchParams }: Ozellik
       <TeklifOnaySayfasi
         gorunum={ORNEK_TEKLIF}
         metin={teklifOnayMetniDilden(lang)}
+        belgeMetin={belgeMetniDilden(lang)}
         dil={lang}
         bugun={ORNEK_BUGUN}
         satisKipiAcik={false}
@@ -72,6 +74,7 @@ export default async function TeklifOnayRotasi({ params, searchParams }: Ozellik
     <TeklifOnaySayfasi
       gorunum={sonuc.gorunum}
       metin={teklifOnayMetniDilden(lang)}
+      belgeMetin={belgeMetniDilden(lang)}
       dil={lang}
       bugun={bugunIso(new Date())}
       satisKipiAcik={kip.acik}

@@ -2,7 +2,7 @@ import type { Json } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { modelListeAdlari } from './marka-on-eki'
-import { markasizAd } from './grup-istemci'
+import { markasizAd, modelSatirAdi } from './grup-istemci'
 import { MEKAN_SERI_SIRASI, SIRA_YOK, siraNo } from '@/lib/katalog/prototip-sira'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kasaSerisiMi } from './kasa-iliskisi'
@@ -222,7 +222,7 @@ export function turModeli(
   const kod = model.model_kodu?.trim() ?? ''
   const satir: TurModeli = {
     sku: model.sku,
-    ad,
+    ad: modelSatirAdi(ad, markaAdi), // prototip tür listesi satırı markasız (katalog.js:423 r[0])
     seri: seri.ad,
     adlar: modelListeAdlari(model, markaAdi, seri.kod ?? ''),
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
