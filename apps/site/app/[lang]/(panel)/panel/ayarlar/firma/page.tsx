@@ -5,8 +5,7 @@ import { Suspense } from 'react'
 
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { AyarDurumu } from '@/components/panel/ayar/ayar-durumu'
-import { AyarKabugu } from '@/components/panel/ayar/ayar-kabugu'
-import { FirmaFormu } from '@/components/panel/ayar/firma-formu'
+import { FirmaEkrani } from '@/components/panel/ayar/firma-ekrani'
 import type { FirmaMetni } from '@/components/panel/ayar/firma-metin'
 import type { Dil } from '@/lib/dil'
 import { dilMi } from '@/lib/dil'
@@ -15,6 +14,7 @@ import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
+import { kaydetFirma } from './eylemler'
 import { firmaMetniDilden } from './metin-dilden'
 
 export const dynamic = 'force-dynamic'
@@ -53,8 +53,15 @@ async function FirmaVerisi({ supabase, dil, metin }: { supabase: SupabaseClient<
   const okuma = await firmaAyariniOku(supabase, kiraci)
   if (okuma.durum !== 'tamam') return <AyarDurumu durum={okuma.durum} metin={metin} sayfa={SAYFA} />
   return (
-    <AyarKabugu baslik={metin['pn.firma'] ?? ''} alt={metin['ma.alt-firma'] ?? ''} sayfa={SAYFA} metin={metin}>
-      <FirmaFormu ayar={okuma.ayar} dil={dil} metin={metin} />
-    </AyarKabugu>
+    <FirmaEkrani
+      baslik={metin['pn.firma'] ?? ''}
+      alt={metin['ma.alt-firma'] ?? ''}
+      sayfa={SAYFA}
+      ayar={okuma.ayar}
+      damga={okuma.damga}
+      dil={dil}
+      metin={metin}
+      kaydet={kaydetFirma}
+    />
   )
 }
