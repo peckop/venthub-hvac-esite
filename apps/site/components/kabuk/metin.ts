@@ -60,4 +60,6 @@ export const PANEL_MODUL_ANAHTARLARI = [
   'bd.alt', 'bd.k-onay', 'bd.k-onay-sa', 'bd.k-gecen', 'bd.k-borc', 'bd.k-dolacak', 'bd.k-servis', 'bd.k-sevk', 'bd.k-kritik',
   'bd.k-butce', 'pn.kisayollar', 'yd.ara', 'pn.app-erp', 'pn.app-erp-a', 'pn.app-magaza', 'pn.app-magaza-a', 'pn.uygulamalar',
   'pn.uyg-degistir',
+  // TSR-279: bildirimin satış sürümü türleri (12 tür); adlar site-ek sözlüğünde (STS-125), listede yoksa tür çizilmez.
+  'bd.k-gorev', 'bd.k-izlenen', 'bd.k-bekleyen',
 ] as const

@@ -87,13 +87,14 @@ describe('panel üst şeridi: işlev yüzeyleri (masaüstü)', () => {
     const kurulan = bildirimKurucu(metin)
     expect(kurulan.n).toBeUndefined()
     const satirlar = kurulan.satirlar ?? []
-    // Sözlükte adı olan tür çizilir (bd.k-* yok olanlar atlanır: anahtar adı görünmez).
-    expect(satirlar.map((s) => s.id)).toEqual(['onay', 'onay-sa', 'gecen', 'borc', 'dolacak', 'servis', 'sevk', 'kritik', 'butce'])
+    // 12 tür (prototip 9 + satış sürümü görev, izlenen, bekleyen); kabuk anahtar listesinde olan ve sözlükte adı bulunan çizilir.
+    expect(satirlar.map((s) => s.id)).toEqual(['onay', 'onay-sa', 'gecen', 'borc', 'dolacak', 'servis', 'sevk', 'kritik', 'butce', 'gorev', 'izlenen', 'bekleyen'])
     expect(satirlar.map((s) => s.ad)).toContain('Teklif onayı')
     expect(satirlar.every((s) => s.alt === HENUZ)).toBe(true)
     expect(satirlar.some((s) => /\{|⟦|bd\./.test(s.ad))).toBe(false)
-    // Sözlükte olmayan tür çizilmez.
-    expect(bildirimKurucu({ ...metin, 'bd.k-gorev': 'Gecikmiş görevler' }).satirlar?.map((s) => s.id)).toContain('gorev')
+    // Sözlükte adı olmayan tür çizilmez (anahtar adı görünmez).
+    const eksik = Object.fromEntries(Object.entries(metin).filter(([anahtar]) => anahtar !== 'bd.k-gorev'))
+    expect(bildirimKurucu(eksik).satirlar?.map((s) => s.id)).not.toContain('gorev')
   })
 
   it('yardım paneli: Klavye kısayolları ve Ara ekleri var, tuşları gönderir; sayfa adımları yazılana dek boş hâl', () => {
