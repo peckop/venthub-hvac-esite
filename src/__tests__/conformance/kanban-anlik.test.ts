@@ -191,6 +191,32 @@ describe('INV-KANBAN-ANLIK-4 · --acik Done sütununu atlar, --label büyük/kü
   })
 })
 
+describe('INV-KANBAN-ANLIK-4b · ARC-447: --label hafta-NN etiketsiz biten kartı bitiş tarihinden bulur', () => {
+  it('etiketsiz + completedAt haftası eşleşir; etiketli kart etiketinin haftasındadır; tarihsiz/bozuk etiketsiz kart hiçbir haftada değil', () => {
+    const d2 = join(klasor, 'hafta.sqlite')
+    interface V { exec(sql: string): void; prepare(sql: string): { run(...a: unknown[]): unknown }; close(): void }
+    const { DatabaseSync } = require_('node:sqlite') as { DatabaseSync: new (yol: string) => V }
+    const x = new DatabaseSync(d2)
+    x.exec('create table kanban_boards (id text primary key, payload text, revision integer, updated_at text)')
+    const k = (id: string, labels: string[], completedAt?: string): Kart => ({ id, title: 'ARC-1: ' + id, columnId: 'done', status: 'completed', priority: 'low', labels, ...(completedAt === undefined ? {} : { completedAt }) })
+    const tasks = [
+      k('t41', [], '2026-10-07T12:00:00.000Z'), // 41. hafta, etiketsiz
+      k('t42', [], '2026-10-14T12:00:00.000Z'), // 42. hafta, etiketsiz
+      k('e42', ['hafta-42'], '2026-10-07T12:00:00.000Z'), // etiketi 42 (tarih 41): etiket kazanır
+      k('yok', []),
+      k('bozuk', [], 'bozuk'),
+    ]
+    x.prepare('insert into kanban_boards values (?,?,?,?)').run('p2', JSON.stringify({ id: 'p2', title: 'P2', columns: [{ id: 'done', title: 'Done' }], tasks }), 1, 'x')
+    x.close()
+    const kos2 = (...a: string[]) => {
+      const r = spawnSync(process.execPath, [BETIK, '--db', d2, ...a], { encoding: 'utf8', timeout: 20000 })
+      return idler(JSON.parse(r.stdout.trim().split('\n').pop() ?? '{}') as Yanit)
+    }
+    expect(kos2('--label', 'hafta-41')).toEqual(['t41'])
+    expect(kos2('--label', 'hafta-42')).toEqual(['e42', 't42'])
+  })
+})
+
 describe('INV-KANBAN-ANLIK-5 · hata yolları: çıkış 0, ok:false, kısa sebep', () => {
   it('pano dosyası yoksa', () => {
     const r = spawnSync(process.execPath, [BETIK, '--db', join(klasor, 'yok.sqlite')], { encoding: 'utf8', timeout: 20000 })
