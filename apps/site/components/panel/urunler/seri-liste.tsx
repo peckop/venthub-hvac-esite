@@ -64,9 +64,11 @@ export function SeriListe(p: SeriListeProps) {
       esnek: true,
       siralanir: true,
       metin: (k) => adiYaz(k, dil),
-      hucre: (k) => ({ ana: adiYaz(k, dil), alt: k.seriKodu ?? k.kod }),
+      // Prototip UR-8 (Seri kipi): ana = seri adı, alt = marka (marka yoksa alt satır yok; uydurma kod yazılmaz).
+      hucre: (k) => (k.markaAd === null ? { ana: adiYaz(k, dil) } : { ana: adiYaz(k, dil), alt: k.markaAd }),
     },
-    { id: 'marka', ad: M('pu.c-marka'), siralanir: false, oncelik: 6, metin: (k) => k.markaAd ?? '', hucre: (k) => yoksa(k.markaAd) },
+    // UR-8: Marka sütunu varsayılan GİZLİ; "Sütunlar" panelinden eklenir.
+    { id: 'marka', ad: M('pu.c-marka'), siralanir: false, varsayilanGizli: true, oncelik: 9, metin: (k) => k.markaAd ?? '', hucre: (k) => yoksa(k.markaAd) },
     { id: 'tur', ad: M('pu.tur'), siralanir: false, oncelik: 5, metin: (k) => turYaz(k, dil) ?? '', hucre: (k) => yoksa(turYaz(k, dil)) },
     { id: 'model-sayisi', ad: M('pu.model-n'), hiza: 'sag', siralanir: false, oncelik: 3, metin: (k) => String(k.modelSayisi), hucre: (k) => String(k.modelSayisi) },
     ...(durumSutunuVar

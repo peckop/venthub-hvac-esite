@@ -378,10 +378,10 @@ describe('seri seviyesi (URN-380)', () => {
     expect(screen.getByRole('tab', { name: 'Seri' }).getAttribute('aria-selected')).toBe('true')
     const tablo = screen.getByRole('table')
     const basliklar = within(tablo).getAllByRole('columnheader').map((h) => (h.textContent ?? '').replace(/[↑↓▲▼]/g, '').trim())
-    expect(basliklar.filter((b) => b !== '' && b !== 'Eylemler')).toEqual(['Seri', 'Marka', 'Tür', 'Model', 'Durum'])
+    // UR-8: Marka sütunu varsayılan gizli (Sütunlar panelinden açılır); marka seri adının alt satırında.
+    expect(basliklar.filter((b) => b !== '' && b !== 'Eylemler')).toEqual(['Seri', 'Tür', 'Model', 'Durum'])
     expect(within(tablo).getByText('Seri 1')).toBeTruthy()
-    expect(within(tablo).getByText('S1')).toBeTruthy() // alt satır: seri kodu
-    expect(within(tablo).getByText('Vortice')).toBeTruthy()
+    expect(within(tablo).getAllByText('Vortice').length).toBeGreaterThanOrEqual(1)
     expect(within(tablo).getByText('Jet fan')).toBeTruthy()
     expect(within(tablo).getByText('3')).toBeTruthy()
     // Yayındaki seride rozet yok; taslak seride durumun kendisi; "Gizli" hiçbir yerde yazılmaz.
@@ -449,7 +449,10 @@ describe('seri seviyesi (URN-380)', () => {
 
   it('satır menüsü ve hızlı bakış: Modelleri etkin; Tür yoksa "Henüz açık değil"; Sitede gizle/Öne çıkar satırları yok', async () => {
     await acSeri(seriSaglayici())
-    fireEvent.click(within(screen.getByRole('table')).getByText('Soler'))
+    // Satırın ad bağlantısına değil, satırın kendisine tıklanır (ad bağlantısı kaydı açar; tek tık hızlı bakış).
+    const satir = within(screen.getByRole('table')).getByText('Seri 2').closest('tr')
+    if (satir === null) throw new Error('Seri 2 satırı yok')
+    fireEvent.click(within(satir).getAllByRole('cell')[1] ?? satir)
     const bakis = await screen.findByRole('dialog', {}, { timeout: 2000 })
     const metin = bakis.textContent ?? ''
     for (const parca of ['Seri 2', 'Soler', 'Tür', 'Henüz açık değil', 'Model', '1']) expect(metin, parca).toContain(parca)
