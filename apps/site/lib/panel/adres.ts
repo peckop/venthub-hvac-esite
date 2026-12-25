@@ -19,6 +19,7 @@ export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>
   talepler: 'talepler',
   urunler: 'urunler',
   markalar: 'markalar',
+  fiyatlar: 'fiyatlar',
 }
 
 /** `/<dil>/panel[/parça…]`. */
@@ -34,7 +35,7 @@ export function urunKartiAdresi(dil: Dil, kod: string): string {
   return panelAdresi(dil, KURULU_SAYFALAR.urunler ?? 'urunler', encodeURIComponent(kod))
 }
 
-/** Ayarlar sayfalarının yol parçası (`/<dil>/panel/ayarlar/<sekme>`). Menü satırı değildir: menü yeri karar bekliyor, adres tek fonksiyonda durur. */
+/** Ayarlar sayfalarının yol parçası (`/<dil>/panel/ayarlar/<sekme>`). Menüde tek "Ayarlar" satırı ilk ayar sayfasına (Firma bilgileri) gider; adres tek fonksiyonda durur. */
 export const AYAR_YOLU = 'ayarlar'
 
 /** Ayar ekranları (TSR-256): şimdilik yalnız Firma bilgileri; sonraki dilimler sekme ekler. */

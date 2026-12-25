@@ -35,24 +35,24 @@ describe('adresler', () => {
   })
 
   it('kurulu sayfa gerçek rotaya, diğeri iskelete gider', () => {
-    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler', urunler: 'urunler', markalar: 'markalar' })
+    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler', urunler: 'urunler', markalar: 'markalar', fiyatlar: 'fiyatlar' })
     expect(sayfaAdresi('tr', 'talepler')).toBe('/tr/panel/talepler')
     expect(sayfaAdresi('en', 'urunler')).toBe('/en/panel/urunler')
     expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
   })
 })
 
-describe('panelModulleri: modül menüsü 60 sayfanın hepsini gösterir', () => {
-  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü + Ayarlar satırı, 60 yaprak', (dil) => {
+describe('panelModulleri: modül menüsü 61 sayfanın hepsini gösterir', () => {
+  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü + Ayarlar satırı, 61 yaprak', (dil) => {
     const moduller = panelModulleri(dil)
     expect(moduller[0]).toMatchObject({ id: 'masa', ana: true, href: `/${dil}/panel` })
     expect(moduller.slice(1).map((m) => m.id)).toEqual(['satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog', 'ayarlar'])
     const sayfalar = yapraklar(moduller)
-    expect(sayfalar).toHaveLength(60)
+    expect(sayfalar).toHaveLength(61)
     expect(sayfalar.map((o) => o.id).sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
   })
 
-  it('talepler, urunler ve markalar gerçek rotaya gider ve plan etiketi taşımaz; öteki 57 satır plan etiketli ve iskelet adreslidir', () => {
+  it('talepler, urunler, markalar ve fiyatlar gerçek rotaya gider ve plan etiketi taşımaz; öteki 57 satır plan etiketli ve iskelet adreslidir', () => {
     const sayfalar = yapraklar(panelModulleri('tr'))
     const talepler = sayfalar.find((o) => o.id === 'talepler')
     expect(talepler?.href).toBe('/tr/panel/talepler')
@@ -60,7 +60,7 @@ describe('panelModulleri: modül menüsü 60 sayfanın hepsini gösterir', () =>
     const urunler = sayfalar.find((o) => o.id === 'urunler')
     expect(urunler?.href).toBe('/tr/panel/urunler')
     expect(urunler?.plan).toBeUndefined()
-    const plan = sayfalar.filter((o) => !['talepler', 'urunler', 'markalar'].includes(o.id))
+    const plan = sayfalar.filter((o) => !['talepler', 'urunler', 'markalar', 'fiyatlar'].includes(o.id))
     expect(plan).toHaveLength(57)
     for (const oge of plan) {
       expect(oge.plan, oge.id).toBe(true)

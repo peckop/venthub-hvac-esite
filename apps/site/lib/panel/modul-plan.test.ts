@@ -40,9 +40,9 @@ describe('MODUL_PLANI', () => {
 describe('PLAN_SAYFALARI', () => {
   const kimlikler = Object.keys(PLAN_SAYFALARI)
 
-  it('tam 60 sayfa kimliği, çift yok', () => {
-    expect(kimlikler).toHaveLength(60)
-    expect(new Set(kimlikler).size).toBe(60)
+  it('tam 61 sayfa kimliği, çift yok', () => {
+    expect(kimlikler).toHaveLength(61)
+    expect(new Set(kimlikler).size).toBe(61)
   })
 
   it('her kimliğin modülü planda (ya da Mağaza) ve adı var', () => {
@@ -64,9 +64,9 @@ describe('PLAN_SAYFALARI', () => {
 })
 
 describe('PANEL_MENUSU', () => {
-  it('60 sayfanın her biri menüde tam bir kez', () => {
+  it('61 sayfanın her biri menüde tam bir kez', () => {
     const menudekiler = PANEL_MENUSU.flatMap((m) => m.gruplar.flatMap((g) => g.sayfalar))
-    expect(menudekiler).toHaveLength(60)
+    expect(menudekiler).toHaveLength(61)
     expect([...menudekiler].sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
   })
 
