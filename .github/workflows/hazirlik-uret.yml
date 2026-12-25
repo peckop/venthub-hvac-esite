@@ -199,20 +199,13 @@ jobs:
 
       - name: Haritayi tazele (--bayat; yalniz bayat ve kayitsiz testler yeniden olculur)
         if: ${{ fromJSON(steps.olc.outputs.toplam) > fromJSON(env.UYARI_ESIGI) }}
-        run: node scripts/ci/test-haritasi-uret.cjs --bayat --isci 2
+        run: node scripts/ci/test-haritasi-uret.cjs --bayat --isci 2 --kopya cikti/harita.json
 
       - name: Tazelenmis harita dogru mu (kontrol)
         if: ${{ fromJSON(steps.olc.outputs.toplam) > fromJSON(env.UYARI_ESIGI) }}
         run: node scripts/ci/test-haritasi-uret.cjs --kontrol --esik 190
 
-      # Artefakt üretilen BAŞKA adla yüklenir (INV-CI-SECIM-1: seçiciye ait dosya adı öteki iş akışlarında geçmez); hazirlik-al yerine koyar.
-      - name: Harita artefakt kopyasi
-        if: ${{ fromJSON(steps.olc.outputs.toplam) > fromJSON(env.UYARI_ESIGI) }}
-        run: |
-          set -euo pipefail
-          mkdir -p cikti
-          cp scripts/ci/test-hari*.json cikti/harita.json
-
+      # Artefakt üretici tarafından yazılan BAŞKA adlı kopyadır (--kopya; INV-CI-SECIM-1: seçiciye ait dosya adı bu iş akışında geçmez); hazirlik-al yerine koyar.
       - name: Artefakt yukle
         if: ${{ fromJSON(steps.olc.outputs.toplam) > fromJSON(env.UYARI_ESIGI) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
