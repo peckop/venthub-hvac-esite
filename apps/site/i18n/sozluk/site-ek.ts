@@ -64,6 +64,10 @@ export const trEk = {
   'hesap.cikis.giris': 'Oturumunuz kapatıldı. Yeniden giriş yapmak için giriş bağlantısını kullanın.',
   // Ürün türü sayfası (URN-220): "n ürün" sayacının tekili; prototipte yalnız çoğul anahtar (`ds.n-seri`) var, EN'de "1 products" çıkıyordu.
   'tur.n-urun-1': '1 ürün',
+  // Ürün kartı seri satırı "<seri adı> · <kısa tekil tür>" (URN-403, Recep kararı 25 Ara). Anahtar kategorinin kanonik kodudur; yalnız adı doğrulanan türler.
+  'tur.tekil.bathroom-toilet-fans': 'Banyo Fanı',
+  'tur.tekil.axial-industrial-fans': 'Aksiyel Fan',
+  'tur.tekil.centrifugal-fans': 'Radyal Fan',
   // Teklif iste formu gönderim durumları (STS-45; lib/teklif/form/gonderim-metinleri.ts): prototipte karşılığı olmayan metinler.
   'teklifIste.gonderiliyor': 'Gönderiliyor…',
   'teklifIste.hata-genel': 'Talebiniz gönderilemedi. Lütfen birkaç dakika sonra yeniden deneyin.',
@@ -426,6 +430,9 @@ export const enEk = {
   'hesap.cikis.hata': 'Could not sign out; try again.',
   'hesap.cikis.giris': 'You have been signed out. Use the sign-in link to sign in again.',
   'tur.n-urun-1': '1 product',
+  'tur.tekil.bathroom-toilet-fans': 'Bathroom Fan',
+  'tur.tekil.axial-industrial-fans': 'Axial Fan',
+  'tur.tekil.centrifugal-fans': 'Centrifugal Fan',
   'teklifIste.gonderiliyor': 'Sending…',
   'teklifIste.hata-genel': 'We could not send your request. Please try again in a few minutes.',
   'teklifIste.hata-ag': 'Could not connect. Check your internet connection and try again.',

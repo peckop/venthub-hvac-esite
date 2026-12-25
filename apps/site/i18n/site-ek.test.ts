@@ -8,6 +8,7 @@ import { SECIM_KAYDI_ANAHTARLARI } from '@/components/ds/product/SecimKaydi'
 import { FORM_HATA_ANAHTARLARI } from '@/lib/hesap/form-dogrulama'
 import { HESAP_HATA_ANAHTARLARI } from '@/lib/hesap/ortak'
 import { RAF_ANAHTARLARI } from '@/lib/katalog/sayfa/anasayfa-metin'
+import { TUR_TEKIL_ANAHTARLARI } from '@/lib/katalog/tur-sozcukleri'
 import { metaMi } from '../scripts/sozluk-birlestir.mjs'
 import { SITE_EK_CAKISMASI, SITE_EK_PARITESI, sozluk, type SozlukAnahtari } from './index'
 import { DUZELTMELER } from './sozluk/duzeltme'
@@ -90,6 +91,8 @@ const TEKLIF_EKTE = [
 const TEKLIF_FORM_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/teklif/form')
 const TEKLIF_SAYFA_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/teklif-iste')
 const TUR_EKTE = ['tur.n-urun-1', 'tur.belirtilmemis', 'tur.kanal-capi-agiz'] as const
+/** Ürün kartı seri satırının kısa tekil tür adları (URN-403): `lib/katalog/tur-sozcukleri.ts` `TUR_TEKIL_ANAHTARLARI` ile birebir aynı küme. */
+const TUR_TEKIL_EKTE = Object.values(TUR_TEKIL_ANAHTARLARI).filter((a) => a.startsWith('tur.tekil.'))
 /** Uygulama alanları liste karosunun tekil sayı satırı (URN-233): `uygulama-alanlari-govdesi.tsx` içinde kullanılır. */
 const UA_EKTE = ['ua.n-model-n-seri-1'] as const
 const UA_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/uygulama-alanlari-govdesi.tsx')
@@ -342,6 +345,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...TEKLIF_ONAY_EKTE,
       ...TEKNIK_EKTE,
       ...TUR_EKTE,
+      ...TUR_TEKIL_EKTE,
       ...UA_EKTE,
       ...URUN_LISTE_EKTE,
       ...YAZMA_EKTE,
@@ -420,6 +424,15 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     // TR-72/74: süzgeçte değeri olmayan modellerin seçeneği "Belirtilmemiş" (prototipteki `eb.tur-yok` "Belirtilmedi" değildir).
     expect(sozluk('tr')['tur.belirtilmemis']).toBe('Belirtilmemiş')
     expect(sozluk('en')['tur.belirtilmemis']).toBe('Unspecified')
+  })
+
+  it('kart seri satırının kısa tekil tür adları iki dilde dolu, tek sözcük öbeği ve çoğul "Fanlar/Fans" değil (URN-403)', () => {
+    for (const anahtar of TUR_TEKIL_EKTE) {
+      expect(sozluk('tr')[anahtar].trim(), `tr ${anahtar}`).not.toBe('')
+      expect(sozluk('en')[anahtar].trim(), `en ${anahtar}`).not.toBe('')
+      expect(sozluk('tr')[anahtar], `tr ${anahtar}`).not.toMatch(/lar$|ler$/)
+      expect(sozluk('en')[anahtar], `en ${anahtar}`).not.toMatch(/s$/)
+    }
   })
 
   it('uygulama alanları karosunun tekil sayı anahtarı govdede kullanılır ve iki dilde doğru tekildir (EN: 1 series · 1 model)', () => {

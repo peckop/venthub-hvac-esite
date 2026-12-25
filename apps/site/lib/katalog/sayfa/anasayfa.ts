@@ -1,6 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import { adBicim } from '@/lib/katalog/ad-bicim'
-import { turYaziyor } from '@/lib/katalog/tur-sozcukleri'
+import { sozluk } from '@/i18n'
+import { seriSatiri, TUR_TEKIL_ANAHTARLARI } from '@/lib/katalog/tur-sozcukleri'
 import { modelAdresParcasi } from '@/lib/katalog/model-adresi'
 import { GENEL_SERI_SIRASI, MODEL_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
 import { rotaAdresi } from '@/lib/rota'
@@ -202,8 +203,8 @@ export interface UrunKartiBaglami {
   dil: Dil
   /** Serinin markasının adı (marka listesinden); bilinmiyorsa kartta marka yok. */
   markaAdi?: string
-  /** Serinin kategorisinin bu dildeki adı (`kategoriAdlari`); seri adı türü söylemiyorsa satıra eklenir. */
-  kategoriAdi?: string
+  /** Serinin kategorisinin bu dildeki kısa tekil tür adı (`turTekilAdlari`); seri adı türü söylemiyorsa satıra eklenir. */
+  turAdi?: string
   /** Modelin galerisi (`katalog_model_gorsel`, okuma sırasıyla). */
   gorseller: readonly KatalogModelGorsel[]
   /** Serinin kategorisinin kart sütunları (`kategoriSutunlari`); yoksa özellik satırı yok. */
@@ -216,6 +217,20 @@ export function kategoriAdlari(agac: readonly KategoriDugumu[], dil: Dil): Map<s
   const gez = (dugum: KategoriDugumu): void => {
     const ad = dilAdi(dugum.ad_tr, dugum.ad_en, dil)
     if (ad !== null) harita.set(dugum.id, ad)
+    dugum.cocuklar.forEach(gez)
+  }
+  agac.forEach(gez)
+  return harita
+}
+
+/** Kategori kimliğinden bu dildeki kısa tekil tür adına (sözlük, kategorinin kanonik koduyla); adı doğrulanmamış kategori girmez. */
+export function turTekilAdlari(agac: readonly KategoriDugumu[], dil: Dil): Map<string, string> {
+  const s = sozluk(dil)
+  const harita = new Map<string, string>()
+  const gez = (dugum: KategoriDugumu): void => {
+    const anahtar = Object.entries(TUR_TEKIL_ANAHTARLARI).find(([kod]) => kod === dugum.kod)?.[1]
+    const ad = anahtar === undefined ? '' : s[anahtar].trim()
+    if (ad !== '') harita.set(dugum.id, ad)
     dugum.cocuklar.forEach(gez)
   }
   agac.forEach(gez)
@@ -235,11 +250,9 @@ function modelYolu(model: SecilenUrun['model'], dil: Dil): string | null {
 }
 
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
-export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, kategoriAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
-  // Seri satırı serinin uzun adıdır, katalogda nasılsa öyle (marka dâhil); adı türü söylemiyorsa kategori adı eklenir.
-  // Prototipten bilinçli fark: Recep kararı 20 Ara.
-  const uzunAd = dilAdi(aile.ad_tr, aile.ad_en, dil)
-  const seriAdi = uzunAd !== null && kategoriAdi !== undefined && !turYaziyor(uzunAd, dil) ? `${uzunAd} · ${kategoriAdi.replace(/\s*\([^)]*\)/g, '')}` : uzunAd
+export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, turAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
+  // Seri satırı "<uzun seri adı> · <kısa tekil tür>" (URN-403, Recep kararı 25 Ara; önceki: kategori adı, 20 Ara). Uzun ad seri sayfasında aynen kalır.
+  const seriAdi = seriSatiri(dilAdi(aile.ad_tr, aile.ad_en, dil), turAdi, markaAdi, dil)
   const { gorseller: fotolar } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,
