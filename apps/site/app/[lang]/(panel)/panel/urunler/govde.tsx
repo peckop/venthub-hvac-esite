@@ -10,7 +10,7 @@ import type { Dil } from '@/lib/dil'
 import { adresiOku } from '@/lib/panel/liste/adres'
 import { URUN_BOYUT, urunSorgusu } from '@/lib/panel/urunler/esleme'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
-import { serileriOku, urunleriOku } from '@/lib/panel/urunler/okuma'
+import { agaciOku, serileriOku, urunleriOku } from '@/lib/panel/urunler/okuma'
 import { serileriListele } from '@/lib/panel/urunler/seri-okuma'
 import { seriSorgusu, seviyeOku, siteKipiMi } from '@/lib/panel/urunler/seri-esleme'
 
@@ -90,7 +90,7 @@ async function SerilerVerisi({ supabase, sorgu, dil, metin }: UrunlerVerisiProps
 async function UrunlerVerisi({ supabase, sorgu, dil, metin }: UrunlerVerisiProps) {
   const rpc = urunSorgusu(adresiOku(sorgu))
   const [kiraci, seriler] = await Promise.all([kiraciKimligiOku(supabase), serileriOku(supabase)])
-  const okuma = await urunleriOku(supabase, kiraci, rpc)
+  const [okuma, agac] = await Promise.all([urunleriOku(supabase, kiraci, rpc), agaciOku(supabase, kiraci)])
   const durum: UrunListeDurumu = okuma.durum
   return (
     <UrunlerListe
@@ -102,6 +102,7 @@ async function UrunlerVerisi({ supabase, sorgu, dil, metin }: UrunlerVerisiProps
       sorgu={sorgu}
       seriler={seriler.durum === 'tamam' ? seriler.seriler : []}
       seriDurumu={seriler.durum}
+      agac={agac}
       dil={dil}
       metin={metin}
     />

@@ -1,6 +1,7 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { agacCoz, type KategoriAgaci } from './agac'
 import { SUZGEC_RPC_HAZIR, urunDurumuMu, type UrunRpcParametreleri, urunSuzgecVar } from './esleme'
 import type { SeriOkuma, SeriSecenegi, UrunFiyati, UrunOkuma, UrunSatiri } from './tipler'
 
@@ -19,12 +20,13 @@ type ListeArgumanlari = Database['public']['Functions']['katalog_panel_model_lis
  * açıkken ve dolu ise girer: bugünkü canlı imza onları tanımaz (PGRST202). Üretilmiş tip #3807 sonrası yenilenince bu satır tipli olur.
  */
 export function rpcArgumanlari(kiraciId: string, p: UrunRpcParametreleri, sayfa: number, rpcHazir: boolean = SUZGEC_RPC_HAZIR): ListeArgumanlari {
+  const { p_grup: grup, p_tur: tur, p_marka: marka, p_stok: stok } = p
   const yeni = rpcHazir
     ? {
-        ...(p.p_grup == null ? {} : { p_grup: p.p_grup }),
-        ...(p.p_tur == null ? {} : { p_tur: p.p_tur }),
-        ...(p.p_marka == null ? {} : { p_marka: p.p_marka }),
-        ...(p.p_stok == null ? {} : { p_stok: p.p_stok }),
+        ...(grup === undefined || grup === null ? {} : { p_grup: grup }),
+        ...(tur === undefined || tur === null ? {} : { p_tur: tur }),
+        ...(marka === undefined || marka === null ? {} : { p_marka: marka }),
+        ...(stok === undefined || stok === null ? {} : { p_stok: stok }),
       }
     : {}
   return {
@@ -185,5 +187,20 @@ export async function serileriOku(supabase: SupabaseClient<Database>): Promise<S
     return { durum: 'tamam', seriler }
   } catch {
     return { durum: 'olculemedi' }
+  }
+}
+
+/**
+ * Süzgeç ağacı (ALT-442 A3, UR-5): `katalog_panel_kategori_agaci(p_tenant)` tek çağrı. Kiracı yoksa, hata olursa ya da şekil bozuksa `null` döner:
+ * Grup, Tür, Marka ve Stok blokları bugünkü "Henüz açık değil" gövdesinde kalır, ürün listesi bozulmaz. Hata ayrıntısı sızmaz.
+ */
+export async function agaciOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<KategoriAgaci | null> {
+  if (kiraciId === null) return null
+  try {
+    const { data, error } = await supabase.rpc('katalog_panel_kategori_agaci', { p_tenant: kiraciId })
+    if (error !== null) return null
+    return agacCoz(data)
+  } catch {
+    return null
   }
 }
