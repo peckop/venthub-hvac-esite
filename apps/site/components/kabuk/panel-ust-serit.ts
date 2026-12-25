@@ -115,8 +115,9 @@ export function hesapKurucu(args: {
   kullaniciAd?: string
   siteHref?: string
   git: (adres: string) => void
+  cikis?: () => void
 }): NonNullable<ModuleShellProps['hesap']> {
-  const { dil, metin, kullaniciAd, siteHref, git } = args
+  const { dil, metin, kullaniciAd, siteHref, git, cikis } = args
   const henuz = m(metin, 'pu.henuz-acik-degil')
   const firma = ayarAdresi(dil, 'firma')
   const pasif = (id: string, anahtar: string, grup: string) => ({ id, ad: m(metin, anahtar), alt: henuz, yakinda: true, grup })
@@ -128,7 +129,9 @@ export function hesapKurucu(args: {
       pasif('kullanicilar', 'pn.kullanicilar', 'hesap'),
       pasif('abonelik', 'pn.abonelik', 'hesap'),
       ...(siteHref ? [{ id: 'site', ad: m(metin, 'pn.siteyi-gor'), href: siteHref, yeniSekme: true, grup: 'diger' }] : []),
-      pasif('cikis', 'pn.cikis', 'oturum'),
+      cikis
+        ? { id: 'cikis', ad: m(metin, 'pn.cikis'), grup: 'oturum', onClick: (e: { preventDefault: () => void }) => { e.preventDefault(); cikis() } }
+        : pasif('cikis', 'pn.cikis', 'oturum'),
     ],
   }
 }
