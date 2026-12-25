@@ -135,40 +135,36 @@ export const sesOrani = (db: number): number => Math.max(4, (db / 80) * 100) / 1
  * listenin ilki ve ortancası). Bir serinin o çaptaki değeri = o çaptaki modellerinin en yüksek hızdaki (en yüksek) ses değerlerinin en büyüğü (prototip Aile.dc.html:186); en sessiz seri `enSessiz`.
  * Ses kademesi verisi (`SeriSayfasi.ses`) olmayan seri çubuğa girmez; uydurma değer yok.
  */
-export function aileSesKartlari(detay: readonly SeriSayfasi[], adlar: readonly string[], dil: Dil, baslik: (cap: string, mesafe: number | null, olcut: string | null) => string): AileSesKarti[] {
+export function aileSesKartlari(detay: readonly SeriSayfasi[], adlar: readonly string[], dil: Dil, baslik: (cap: string, mesafe: number | null, seriSiralari: readonly number[]) => string): AileSesKarti[] {
   // (çap, ölçüm mesafesi) -> seri sırası -> değer. Farklı mesafedeki değerler (2 m ve 3 m) aynı kartta kıyaslanmaz ("en sessiz" çubuğu yanlış iddia olurdu, URN-341):
   // her mesafe kendi kartıdır; mesafesi bilinmeyen kademeler ayrı karttır ve başlık mesafe yazmaz.
-  const gruplar = new Map<string, { cap: number; mesafe: number | null; olcut: string | null; seriler: Map<number, number> }>()
+  const gruplar = new Map<string, { cap: number; mesafe: number | null; seriler: Map<number, number> }>()
   detay.forEach((d, i) => {
     for (const s of d.ses) {
       const model = d.modeller.find((m) => m.sku === s.sku)
       const cap = model?.suz[SERI_SUZGEC.cap]
       if (typeof cap !== 'number' || s.hizlar.length === 0) continue
       for (const mesafeGrubu of mesafeyeGoreAyir(s.hizlar, (h) => h.mesafe)) {
-        // URN-377 A3: ölçüm ortamı (`ses_lp_olcut`) da kart anahtarıdır; farklı ortamdaki değerler aynı kartta kıyaslanmaz. Ortam yoksa anahtar bugünkü gibidir.
-        const ortamlar = new Map<string, number[]>()
-        for (const h of mesafeGrubu.kayitlar) ortamlar.set(h.olcut ?? '', [...(ortamlar.get(h.olcut ?? '') ?? []), h.db])
-        for (const [olcut, dbler] of ortamlar) {
-          const enYuksek = Math.max(...dbler)
-          const anahtar = `${cap}|${mesafeGrubu.m ?? ''}|${olcut}`
-          const grup = gruplar.get(anahtar) ?? { cap, mesafe: mesafeGrubu.m, olcut: olcut === '' ? null : olcut, seriler: new Map<number, number>() }
-          const onceki = grup.seriler.get(i)
-          grup.seriler.set(i, onceki === undefined ? enYuksek : Math.max(onceki, enYuksek))
-          gruplar.set(anahtar, grup)
-        }
+        const enYuksek = Math.max(...mesafeGrubu.kayitlar.map((h) => h.db))
+        const anahtar = `${cap}|${mesafeGrubu.m ?? ''}`
+        const grup = gruplar.get(anahtar) ?? { cap, mesafe: mesafeGrubu.m, seriler: new Map<number, number>() }
+        const onceki = grup.seriler.get(i)
+        grup.seriler.set(i, onceki === undefined ? enYuksek : Math.max(onceki, enYuksek))
+        gruplar.set(anahtar, grup)
       }
     }
   })
   // Prototip (Aile.dc.html:187): uygun çaplar küçükten sıralanır; ikiden fazlaysa listenin ilki ve ortancası (kaç serili olduğuna bakılmaz).
   const uygun = [...gruplar.values()]
     .filter((g) => g.seriler.size >= 2)
-    .sort((a, b) => a.cap - b.cap || (a.mesafe ?? Number.POSITIVE_INFINITY) - (b.mesafe ?? Number.POSITIVE_INFINITY) || (a.olcut ?? '').localeCompare(b.olcut ?? '', 'en-US'))
+    .sort((a, b) => a.cap - b.cap || (a.mesafe ?? Number.POSITIVE_INFINITY) - (b.mesafe ?? Number.POSITIVE_INFINITY))
   const secilen = uygun.length > 2 ? [uygun[0], uygun[Math.floor(uygun.length / 2)]].flatMap((g) => (g === undefined ? [] : [g])) : uygun
   return secilen
-    .map(({ cap, mesafe, olcut, seriler }) => {
+    .map(({ cap, mesafe, seriler }) => {
       const enDusuk = Math.min(...seriler.values())
       return {
-        baslik: baslik(`Ø${cap}`, mesafe, olcut),
+        // Üçüncü argüman kartı oluşturan serilerin sırasıdır: altyazı "serbest alan" iddiasını yalnız TÜM serilerin kaynağı doğrulanmışsa yazar.
+        baslik: baslik(`Ø${cap}`, mesafe, [...seriler.keys()].sort((a, b) => a - b)),
         satirlar: [...seriler.entries()]
           .sort((a, b) => a[0] - b[0])
           .map(([i, db]) => ({ ad: adlar[i] ?? '', deger: `${ondalik(db, dil)} dB(A)`, oran: sesOrani(db), enSessiz: db === enDusuk })),

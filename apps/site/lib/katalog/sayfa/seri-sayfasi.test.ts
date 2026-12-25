@@ -678,10 +678,4 @@ describe('seri ses tablosu: emiş değeri (URN-377 KTL-314)', () => {
   it('ses_lp_dba boş kademe, emişi olsa da satıra girmez (sorgu da bu satırı getirmez; mevcut kural)', () => {
     expect(kur([kademe(1, null, { emis: 38.1 })])).toEqual([])
   })
-
-  it('ses_lp_olcut: yalnız ölçüm ORTAMI metni taşınır; kaynak sözlüğü (olculen|hesaplanan|turetilen) ve boş değer taşınmaz', () => {
-    const olcutlu = (olcut: string | null) => ({ ...kademe(1, 30, null), ses_lp_olcut: olcut })
-    expect(kur([olcutlu('serbest alan')])[0]?.hizlar[0]?.olcut).toBe('serbest alan')
-    for (const k of ['olculen', 'hesaplanan', 'turetilen', '', '  ', null]) expect(kur([olcutlu(k)])[0]?.hizlar[0]).not.toHaveProperty('olcut')
-  })
 })

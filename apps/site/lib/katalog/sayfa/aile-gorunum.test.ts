@@ -122,15 +122,13 @@ describe('aileSesKartlari (AL-37/38)', () => {
     const k = aileSesKartlari([lineo, b], ['Lineo', 'Quiet'], 'tr', (cap) => cap)
     expect(k[0]?.satirlar[0]).toEqual({ ad: 'Lineo', deger: '39,0 dB(A)', oran: 39 / 80, enSessiz: false })
   })
-  it('URN-377 A3: ölçüm ortamı (olcut) kademeden gelir; başlık üreticisine üçüncü argüman olarak verilir ve farklı ortamlar ayrı kart olur; boşken kart bugünkü gibi', () => {
-    const o = (db: number[], olcut?: string) => db.map((d, i) => ({ ad: `${i + 1}`, db: d, mesafe: 3, ...(olcut === undefined ? {} : { olcut }) }))
-    const x = seri([model('X', 100, 1)], { ses: [{ sku: 'X', ad: 'X', hizlar: o([30], 'serbest alan') }] })
-    const y = seri([model('Y', 100, 1)], { ses: [{ sku: 'Y', ad: 'Y', hizlar: o([28], 'serbest alan') }] })
-    const k = aileSesKartlari([x, y], ['X', 'Y'], 'tr', (cap, m, olcut) => `${cap}|${m}|${olcut ?? '-'}`)
-    expect(k.map((c) => c.baslik)).toEqual(['Ø100|3|serbest alan'])
-    const bos = aileSesKartlari([seri([model('X', 100, 1)], { ses: [{ sku: 'X', ad: 'X', hizlar: o([30]) }] }), seri([model('Y', 100, 1)], { ses: [{ sku: 'Y', ad: 'Y', hizlar: o([28], 'serbest alan') }] })], ['X', 'Y'], 'tr', (cap, m, olcut) => `${cap}|${m}|${olcut ?? '-'}`)
-    expect(bos).toEqual([]) // ortamı farklı iki değer aynı kartta kıyaslanmaz (tek seride kalan kart düşer)
-    expect(aileSesKartlari([x, y], ['X', 'Y'], 'tr', (cap) => cap)[0]?.baslik).toBe('Ø100')
+  it('URN-377 A3: başlık üreticisine kartı oluşturan serilerin sırası verilir (kaynak doğrulaması için)', () => {
+    const c = (sku: string, db: number) => seri([model(sku, 100, 1)], { ses: [{ sku, ad: sku, hizlar: hiz([db], 3) }] })
+    const k = aileSesKartlari([c('X', 30), c('Z', 20), c('Y', 28)], ['X', 'Z', 'Y'], 'tr', (cap, m, siralar) => `${cap}|${m}|${siralar.join(',')}`)
+    expect(k.map((x) => x.baslik)).toEqual(['Ø100|3|0,1,2'])
+    // yalnız ikisinde ses verisi olan çap: üçüncü seri kartta yok
+    const k2 = aileSesKartlari([c('X', 30), seri([model('Q', 100, 1)]), c('Y', 28)], ['X', 'Q', 'Y'], 'tr', (cap, m, siralar) => `${cap}|${m}|${siralar.join(',')}`)
+    expect(k2.map((x) => x.baslik)).toEqual(['Ø100|3|0,2'])
   })
 
   it('ses verisi yoksa kart yok; oran en az 0,04', () => {

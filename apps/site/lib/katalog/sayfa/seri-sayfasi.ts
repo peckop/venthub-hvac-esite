@@ -91,10 +91,9 @@ export interface SeriYukleyicileri {
 export type ModelEgriKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'egri_pq'> & { model_id: string }
 
 /**
- * Ses tablosunun okuduğu kademe alanları. `ses_lp` (emiş Lp'nin kaynağı, KTL-314) ve `ses_lp_olcut` (ölçüm ortamı metni) İSTEĞE BAĞLIDIR: yoksa ya da
- * boşsa bugünkü davranış (`ses_lp_dba`, ortam yazılmaz).
+ * Ses tablosunun okuduğu kademe alanları. `ses_lp` (emiş Lp'nin kaynağı, KTL-314) İSTEĞE BAĞLIDIR: yoksa bugünkü davranış (`ses_lp_dba`).
  */
-export type SesKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'ses_lp_dba' | 'ses_lp_mesafe_m'> & Partial<Pick<KatalogModelKademe, 'ses_lp' | 'ses_lp_olcut'>>
+export type SesKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'ses_lp_dba' | 'ses_lp_mesafe_m'> & Partial<Pick<KatalogModelKademe, 'ses_lp'>>
 
 /** Eğri kademelerini sıradan adlandırır (girdi değişmez); ad üreticisi yoksa aynı dizi döner. */
 export function hizAdlandir<T extends { ad: string }>(egri: readonly T[], hizAdi: ((n: number) => string) | undefined): T[] {
@@ -114,13 +113,6 @@ export function kademeLpDegeri(k: Pick<SesKademesi, 'ses_lp_dba' | 'ses_lp'>): n
   return typeof k.ses_lp_dba === 'number' && Number.isFinite(k.ses_lp_dba) ? k.ses_lp_dba : null
 }
 
-/** `ses_lp_olcut` değerleri DEĞERİN KAYNAĞIDIR (ALT-356 CHECK), ölçüm ortamı değil: altyazıya girmez. Başka dolu metin ortam sayılır (örn. "serbest alan"). */
-const OLCUT_KAYNAK_KODLARI: ReadonlySet<string> = new Set(['olculen', 'hesaplanan', 'turetilen'])
-
-export function olcumOrtami(ham: string | null | undefined): string | null {
-  const t = typeof ham === 'string' ? ham.trim() : ''
-  return t === '' || OLCUT_KAYNAK_KODLARI.has(t.toLocaleLowerCase('en-US')) ? null : t
-}
 
 /** Toplu okumanın satırı: kademe alanları + hangi modele ait olduğu. */
 export type ModelSesKademesi = SesKademesi & { model_id: string }
@@ -188,8 +180,7 @@ export interface SeriSesModeli {
   ad: string
   foto?: string
   href?: string
-  /** `olcut`: ölçüm ortamı metni (`ses_lp_olcut`, örn. "serbest alan"); yoksa anahtar yoktur. */
-  hizlar: Array<{ ad: string; db: number; mesafe: number | null; olcut?: string }>
+  hizlar: Array<{ ad: string; db: number; mesafe: number | null }>
 }
 
 /** Aynı ölçüm mesafesindeki ses satırları: her grup ayrı `SoundTable`dır (kendi ölçeği, "en sessizi" cümlesi, sırası ve mesafe notu). */
@@ -460,8 +451,7 @@ export function seriSesModelleri(
       .flatMap((k) => {
         const db = kademeLpDegeri(k)
         if (db === null || typeof k.ses_lp_dba !== 'number' || !Number.isFinite(k.ses_lp_dba)) return [] // `ses_lp_dba` boş kademe tabloya girmez (okuma da getirmez)
-        const olcut = olcumOrtami(k.ses_lp_olcut)
-        return [{ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), db, mesafe: mesafeOku(k.ses_lp_mesafe_m), ...(olcut === null ? {} : { olcut }) }]
+        return [{ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), db, mesafe: mesafeOku(k.ses_lp_mesafe_m) }]
       })
     if (hizlar.length === 0) continue
     const satir: SeriSesModeli = { sku: model.sku, ad: model.ad, hizlar }
