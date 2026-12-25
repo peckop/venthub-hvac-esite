@@ -13,8 +13,8 @@ export const PAKETLER = {
 }
 export const AILE_ALANLARI = ['kapak_gorsel_yol', 'aciklama_tr', 'aciklama_en', 'olcu_cizimi']
 export const MODEL_ALANLARI = ['kisa_aciklama_tr', 'kisa_aciklama_en']
-/** Katalogdaki sağlık beyanları metne konmaz (OPS kararı 22 Aralık). */
-export const YASAK_SOZCUK = /virus|bakteri|bacteri|covid|pathogen|patojen|alerjen|allergen|alerji|allerg|mikrop|steril|dezenfek|disinfect|hijyen|hygien|enfeksiyon|infection|mikroorganizma|microorganism|sanitasy|sanitis|sanitiz|arit|purif|antimikrob|antimicrob|germicid|microb|mikrob/
+/** Katalogdaki sağlık beyanları metne konmaz (OPS kararı 22 Aralık). KTL-334: "arit" yalnız arıtma kökü eklerinden önce eşleşir (arıtma, arıtıcı, arıtılır); Harita, Clarity, Parity, Maritime, Charity, Arithmetic takılmaz. */
+export const YASAK_SOZCUK = /virus|bakteri|bacteri|covid|pathogen|patojen|alerjen|allergen|alerji|allerg|mikrop|steril|dezenfek|disinfect|hijyen|hygien|enfeksiyon|infection|mikroorganizma|microorganism|sanitasy|sanitis|sanitiz|arit(?=ma|mak|ici|il|ir|an|ar|ti)|purif|antimikrob|antimicrob|germicid|microb|mikrob/
 /** Yazılı onay yolu (OPS-804): paket başına ayrı OPS iş numarası; bir paketin onayı ötekini açamaz. */
 export const OPS_ONAY_NO = { sanikit: '809', 'ca-we-d': '810' }
 /** Büyük İ, ü ve birleşik (NFD) karakterlerle atlatılmaz: aksan ve birleşik işaretler soyulur, küçük harfe çevrilir, sonra aranır. */
