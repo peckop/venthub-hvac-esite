@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { KatalogModuVerisi } from '@/lib/katalog/icerik/katalog-modu'
 import { katalogKipiMetni } from '@/lib/katalog/sayfa/katalog-kipi-metin'
+import { katalogKipiniOku } from '@/components/kabuk/geri-kaydi'
 import { AileSecimSaglayici } from './aile-secim'
 import { KatalogKipiDugmesi, KatalogKipiKabi } from './katalog-kipi'
 
@@ -85,6 +86,16 @@ describe('KatalogKipi', () => {
     expect(document.querySelector<HTMLElement>('[data-katalog-govde]')?.style.display).toBe('none')
     expect(document.querySelector('[aria-modal]')).toBeNull()
     expect(document.body.style.overflow).toBe('')
+  })
+
+  it('URN-398: kip açılınca kabuğa bildirilir (telefon Geri "Anasayfa" kuralına geçer), "Siteye dön" ile kapanınca geri alınır', async () => {
+    ciz()
+    expect(katalogKipiniOku()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Katalog modu' }))
+    await screen.findByRole('region', { name: 'Lineo kataloğu' })
+    expect(katalogKipiniOku()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(donus) }))
+    await waitFor(() => expect(katalogKipiniOku()).toBe(false))
   })
 
   it('Esc kipi kapatmaz (prototip); "Siteye dön" kapatır, gövde geri gelir ve odak açan düğmeye döner', async () => {
