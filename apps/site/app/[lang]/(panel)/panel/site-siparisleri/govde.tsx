@@ -7,6 +7,7 @@ import type { Dil } from '@/lib/dil'
 import { panelAdresi } from '@/lib/panel/adres'
 import { sayaclar, SUZGEC_KIMLIKLERI, suzgecUyar, yeniyiUsteAl, type Suzgec } from '@/lib/panel/site-siparisleri/gorunum'
 import { SIPARIS_SAYFA_SINIRI, siparisleriOku } from '@/lib/panel/site-siparisleri/okuma'
+import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { doldur, type SiparisMetni, siparisMetniDilden } from './metin-dilden'
 import { SiparisKarti, type SiparisEylemi } from './siparis-karti'
 import { SiparisSuzgeci } from './suzgec'
@@ -47,7 +48,7 @@ export function SiparislerGovdesi({ supabase, lang, suzgec, eylem }: { supabase:
 }
 
 async function SiparislerVerisi({ supabase, metin, lang, suzgec, eylem }: { supabase: SupabaseClient<Database>; metin: SiparisMetni; lang: Dil; suzgec: Suzgec; eylem?: SiparisEylemi }) {
-  const okuma = await siparisleriOku(supabase)
+  const okuma = await siparisleriOku(supabase, await kiraciKimligiOku(supabase))
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
   const sayi = sayaclar(okuma.siparisler)

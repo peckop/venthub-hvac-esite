@@ -226,9 +226,14 @@ async function grupluOku(kimlikler: readonly string[], oku: (grup: string[]) => 
   return { data: toplam }
 }
 
-export async function siparisleriOku(supabase: SupabaseClient<Database>): Promise<SiparisOkuma> {
+/**
+ * Kiracı kimliği doğrulanmış belirteçten gelir (`kiraciKimligiOku`). Beş tablonun HEPSİNDE `tenant_id` kolonu vardır (şema tipi, 25 Aralık 2026); her sorguda AÇIKÇA
+ * `.eq('tenant_id', kiraciId)` bulunur (STS-124; RLS ikinci kat, tek kat değil). Alt kayıtlar ayrıca süzülmüş sipariş kimliklerine (`.in`) bağlıdır. Kiracı yoksa sorgu ATILMAZ, `yetkisiz` döner.
+ */
+export async function siparisleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<SiparisOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
-    const ana = await supabase.from('venthub_orders').select(SIPARIS_KOLONLARI).order('created_at', { ascending: false }).limit(SIPARIS_SAYFA_SINIRI + 1)
+    const ana = await supabase.from('venthub_orders').select(SIPARIS_KOLONLARI).eq('tenant_id', kiraciId).order('created_at', { ascending: false }).limit(SIPARIS_SAYFA_SINIRI + 1)
     if (yetkisizMi(ana.error)) return { durum: 'yetkisiz' }
     if (ana.error) return { durum: 'olculemedi' }
     const tum = siparisleriCoz(ana.data)
@@ -239,10 +244,10 @@ export async function siparisleriOku(supabase: SupabaseClient<Database>): Promis
     const kimlikler = siparisler.map((s) => s.id)
 
     const [kalem, not, iade, denetim] = await Promise.all([
-      grupluOku(kimlikler, (g) => supabase.from('venthub_order_items').select(KALEM_KOLONLARI).in('order_id', g)),
-      grupluOku(kimlikler, (g) => supabase.from('order_notes').select(NOT_KOLONLARI).in('order_id', g)),
-      grupluOku(kimlikler, (g) => supabase.from('order_refund_events').select(IADE_KOLONLARI).in('order_id', g)),
-      grupluOku(kimlikler, (g) => supabase.from('admin_audit_log').select(DENETIM_KOLONLARI).eq('table_name', 'venthub_orders').in('row_pk', g)),
+      grupluOku(kimlikler, (g) => supabase.from('venthub_order_items').select(KALEM_KOLONLARI).eq('tenant_id', kiraciId).in('order_id', g)),
+      grupluOku(kimlikler, (g) => supabase.from('order_notes').select(NOT_KOLONLARI).eq('tenant_id', kiraciId).in('order_id', g)),
+      grupluOku(kimlikler, (g) => supabase.from('order_refund_events').select(IADE_KOLONLARI).eq('tenant_id', kiraciId).in('order_id', g)),
+      grupluOku(kimlikler, (g) => supabase.from('admin_audit_log').select(DENETIM_KOLONLARI).eq('tenant_id', kiraciId).eq('table_name', 'venthub_orders').in('row_pk', g)),
     ])
     for (const k of [kalem, not]) if ('error' in k && yetkisizMi(k.error)) return { durum: 'yetkisiz' }
     if ('error' in kalem) return { durum: 'olculemedi' }

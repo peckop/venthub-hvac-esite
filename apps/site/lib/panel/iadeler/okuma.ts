@@ -120,8 +120,8 @@ function gruplar(kimlikler: readonly string[]): string[][] {
   return sonuc
 }
 
-async function siparisleriOku(supabase: SupabaseClient<Database>, kimlikler: readonly string[]): Promise<ReadonlyMap<string, SiparisBilgisi> | null> {
-  const yanitlar = await Promise.all(gruplar(kimlikler).map((g) => supabase.from('venthub_orders').select(SIPARIS_KOLONLARI).in('id', g)))
+async function siparisleriOku(supabase: SupabaseClient<Database>, kiraciId: string, kimlikler: readonly string[]): Promise<ReadonlyMap<string, SiparisBilgisi> | null> {
+  const yanitlar = await Promise.all(gruplar(kimlikler).map((g) => supabase.from('venthub_orders').select(SIPARIS_KOLONLARI).eq('tenant_id', kiraciId).in('id', g)))
   const toplam: unknown[] = []
   for (const y of yanitlar) {
     if (y.error || !Array.isArray(y.data)) return null
@@ -130,7 +130,12 @@ async function siparisleriOku(supabase: SupabaseClient<Database>, kimlikler: rea
   return siparisleriCoz(toplam)
 }
 
-export async function iadeleriOku(supabase: SupabaseClient<Database>): Promise<IadeOkuma> {
+/**
+ * Kiracı kimliği doğrulanmış belirteçten gelir (`kiraciKimligiOku`). İade listesi RPC'den gelir (kiracıyı sunucu canlı profilden alır; işlevin kiracı parametresi YOK,
+ * imza değişmez); yardımcı sipariş okuması AÇIKÇA `.eq('tenant_id', kiraciId)` ile süzülür (STS-124). Kiracı yoksa HİÇBİR sorgu (RPC dahil) atılmaz ve `yetkisiz` döner.
+ */
+export async function iadeleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<IadeOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const ana = await supabase.rpc(IADE_RPC, { ...IADE_RPC_ARGUMANLARI })
     if (yetkisizMi(ana.error)) return { durum: 'yetkisiz' }
@@ -141,7 +146,7 @@ export async function iadeleriOku(supabase: SupabaseClient<Database>): Promise<I
     const kesildi = toplam > IADE_SAYFA_SINIRI
     if (iadeler.length === 0) return { durum: 'tamam', iadeler: [], kesildi: false }
 
-    const siparisler = await siparisleriOku(supabase, [...new Set(iadeler.map((i) => i.siparisId))])
+    const siparisler = await siparisleriOku(supabase, kiraciId, [...new Set(iadeler.map((i) => i.siparisId))])
     return {
       durum: 'tamam',
       kesildi,

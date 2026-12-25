@@ -21,6 +21,8 @@ function istemci(yanit: Yanit, sorgular: URL[] = [], firlat = false, govdeler: u
   return createClient<Database>('http://127.0.0.1:1', 'anahtar', { global: { fetch: sahteFetch }, auth: { persistSession: false, autoRefreshToken: false } })
 }
 
+const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
+
 const KUPON = (id: string, ek: Record<string, unknown> = {}): Record<string, unknown> => ({
   id,
   code: `KOD${id}`,
@@ -45,11 +47,12 @@ describe('seçilen kolonlar', () => {
 
   it('okuma ağa bu dizgeyle gider (joker yok), sınır +1 ve en yeni üstte', async () => {
     const sorgular: URL[] = []
-    await kuponlariOku(istemci([KUPON('1')], sorgular))
+    await kuponlariOku(istemci([KUPON('1')], sorgular), KIRACI)
     const u = sorgular[0]
     expect((u?.searchParams.get('select') ?? '').replace(/\s+/g, '')).toBe(KUPON_KOLONLARI.replace(/\s+/g, ''))
     expect(u?.searchParams.get('limit')).toBe(String(KUPON_SAYFA_SINIRI + 1))
     expect(u?.searchParams.get('order')).toBe('created_at.desc')
+    expect(u?.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`) // STS-124: kiracı süzgeci sorguda AÇIK
   })
 })
 
@@ -73,8 +76,14 @@ describe('kuponlariCoz', () => {
 })
 
 describe('kuponlariOku', () => {
+  it('kiracı yoksa (null) hiçbir sorgu atılmaz ve yetkisiz döner (STS-124)', async () => {
+    const sorgular: URL[] = []
+    expect(await kuponlariOku(istemci([KUPON('1')], sorgular), null)).toEqual({ durum: 'yetkisiz' })
+    expect(sorgular).toEqual([])
+  })
+
   it('tamam: liste ve kesilmedi', async () => {
-    const s = await kuponlariOku(istemci([KUPON('1'), KUPON('2', { is_active: false })]))
+    const s = await kuponlariOku(istemci([KUPON('1'), KUPON('2', { is_active: false })]), KIRACI)
     expect(s.durum).toBe('tamam')
     if (s.durum === 'tamam') {
       expect(s.kuponlar).toHaveLength(2)
@@ -83,26 +92,26 @@ describe('kuponlariOku', () => {
   })
 
   it('boş tablo tamam ve boş (olculemedi değil)', async () => {
-    expect(await kuponlariOku(istemci([]))).toEqual({ durum: 'tamam', kuponlar: [], kesildi: false })
+    expect(await kuponlariOku(istemci([]), KIRACI)).toEqual({ durum: 'tamam', kuponlar: [], kesildi: false })
   })
 
   it('sınırı aşınca kesildi ve en çok sınır kadar kupon', async () => {
     const cok = Array.from({ length: KUPON_SAYFA_SINIRI + 1 }, (_, i) => KUPON(String(i + 1)))
-    const s = await kuponlariOku(istemci(cok))
+    const s = await kuponlariOku(istemci(cok), KIRACI)
     expect(s.durum === 'tamam' && s.kesildi && s.kuponlar.length === KUPON_SAYFA_SINIRI).toBe(true)
   })
 
   it('42501 yetkisiz; başka hata olculemedi', async () => {
-    expect(await kuponlariOku(istemci({ kod: '42501' }))).toEqual({ durum: 'yetkisiz' })
-    expect(await kuponlariOku(istemci({ kod: 'XX000' }))).toEqual({ durum: 'olculemedi' })
+    expect(await kuponlariOku(istemci({ kod: '42501' }), KIRACI)).toEqual({ durum: 'yetkisiz' })
+    expect(await kuponlariOku(istemci({ kod: 'XX000' }), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('bozuk satır olculemedi', async () => {
-    expect(await kuponlariOku(istemci([KUPON('1', { discount_value: 'x' })]))).toEqual({ durum: 'olculemedi' })
+    expect(await kuponlariOku(istemci([KUPON('1', { discount_value: 'x' })]), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('ağ hatası olculemedi olur', { timeout: 30_000 }, async () => {
-    expect(await kuponlariOku(istemci([], [], true))).toEqual({ durum: 'olculemedi' })
+    expect(await kuponlariOku(istemci([], [], true), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 })
 

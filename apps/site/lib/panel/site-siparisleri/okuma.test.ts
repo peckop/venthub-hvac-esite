@@ -23,10 +23,11 @@ import {
 type Yanit = unknown[] | { kod: string } | ((adres: URL) => unknown[])
 type Yanitlar = Partial<Record<string, Yanit>>
 
-function istemci(yanitlar: Yanitlar, secimler: Record<string, string[]> = {}, firlat = false) {
+function istemci(yanitlar: Yanitlar, secimler: Record<string, string[]> = {}, firlat = false, sorgular: URL[] = []) {
   const sahteFetch = async (girdi: RequestInfo | URL): Promise<Response> => {
     if (firlat) throw new Error('ag yok')
     const adres = new URL(typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url)
+    sorgular.push(adres)
     const tablo = adres.pathname.split('/').pop() ?? ''
     ;(secimler[tablo] ??= []).push(adres.searchParams.get('select') ?? '')
     const ham = yanitlar[tablo] ?? []
@@ -36,6 +37,8 @@ function istemci(yanitlar: Yanitlar, secimler: Record<string, string[]> = {}, fi
   }
   return createClient<Database>('http://127.0.0.1:1', 'anahtar', { global: { fetch: sahteFetch }, auth: { persistSession: false, autoRefreshToken: false } })
 }
+
+const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
 
 const SIP = (id: string, ek: Record<string, unknown> = {}): Record<string, unknown> => ({
   id,
@@ -77,7 +80,7 @@ describe('seçilen kolonlar', () => {
 
   it('okuma ağa bu dizgelerle gider (joker yok)', async () => {
     const secimler: Record<string, string[]> = {}
-    await siparisleriOku(istemci({ venthub_orders: [SIP('1')] }, secimler))
+    await siparisleriOku(istemci({ venthub_orders: [SIP('1')] }, secimler), KIRACI)
     const sade = (l: string | undefined) => (l ?? '').replace(/\s+/g, '')
     expect(sade(secimler.venthub_orders?.[0])).toBe(sade(SIPARIS_KOLONLARI))
     expect(sade(secimler.venthub_order_items?.[0])).toBe(sade(KALEM_KOLONLARI))
@@ -145,6 +148,20 @@ describe('kalem, not ve geçmiş çözümü', () => {
 })
 
 describe('siparisleriOku', () => {
+  it('beş tablonun her sorgusu kiracıyla süzülür (STS-124)', async () => {
+    const sorgular: URL[] = []
+    await siparisleriOku(istemci({ venthub_orders: [SIP('1')] }, {}, false, sorgular), KIRACI)
+    const tablolar = new Set(sorgular.map((u) => u.pathname.split('/').pop()))
+    expect([...tablolar].sort()).toEqual(['admin_audit_log', 'order_notes', 'order_refund_events', 'venthub_order_items', 'venthub_orders'])
+    for (const u of sorgular) expect(u.searchParams.get('tenant_id'), u.pathname).toBe(`eq.${KIRACI}`)
+  })
+
+  it('kiracı yoksa (null) hiçbir sorgu atılmaz ve yetkisiz döner (STS-124)', async () => {
+    const sorgular: URL[] = []
+    expect(await siparisleriOku(istemci({ venthub_orders: [SIP('1')] }, {}, false, sorgular), null)).toEqual({ durum: 'yetkisiz' })
+    expect(sorgular).toEqual([])
+  })
+
   it('tamam: kalem, not ve geçmiş siparişe bağlanır', async () => {
     const s = await siparisleriOku(
       istemci({
@@ -162,25 +179,25 @@ describe('siparisleriOku', () => {
   })
 
   it('sipariş yok: tamam ve boş (okunamadıdan ayrı)', async () => {
-    expect(await siparisleriOku(istemci({ venthub_orders: [] }))).toEqual({ durum: 'tamam', siparisler: [], kesildi: false })
+    expect(await siparisleriOku(istemci({ venthub_orders: [] }), KIRACI)).toEqual({ durum: 'tamam', siparisler: [], kesildi: false })
   })
 
   it('42501: yetkisiz; başka hata ya da bozuk satır: olculemedi', async () => {
-    expect(await siparisleriOku(istemci({ venthub_orders: { kod: '42501' } }))).toEqual({ durum: 'yetkisiz' })
-    expect(await siparisleriOku(istemci({ venthub_orders: { kod: 'XX000' } }))).toEqual({ durum: 'olculemedi' })
-    expect(await siparisleriOku(istemci({ venthub_orders: [SIP('1', { status: 3 })] }))).toEqual({ durum: 'olculemedi' })
+    expect(await siparisleriOku(istemci({ venthub_orders: { kod: '42501' } }), KIRACI)).toEqual({ durum: 'yetkisiz' })
+    expect(await siparisleriOku(istemci({ venthub_orders: { kod: 'XX000' } }), KIRACI)).toEqual({ durum: 'olculemedi' })
+    expect(await siparisleriOku(istemci({ venthub_orders: [SIP('1', { status: 3 })] }), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('kalem okunamazsa olculemedi, not yetkisizse yetkisiz', async () => {
     const ana = { venthub_orders: [SIP('1')] }
-    expect(await siparisleriOku(istemci({ ...ana, venthub_order_items: { kod: 'XX000' } }))).toEqual({ durum: 'olculemedi' })
-    expect(await siparisleriOku(istemci({ ...ana, order_notes: { kod: '42501' } }))).toEqual({ durum: 'yetkisiz' })
+    expect(await siparisleriOku(istemci({ ...ana, venthub_order_items: { kod: 'XX000' } }), KIRACI)).toEqual({ durum: 'olculemedi' })
+    expect(await siparisleriOku(istemci({ ...ana, order_notes: { kod: '42501' } }), KIRACI)).toEqual({ durum: 'yetkisiz' })
   })
 
   it('not okunamaz ya da bozuk satır içerirse yalnız notlar null olur; sipariş ve kalemler görünür', async () => {
     const ana = { venthub_orders: [SIP('1')], venthub_order_items: [{ order_id: '1', product_name: 'Fan', quantity: 1, unit_price: 5 }] }
     for (const notlar of [{ kod: 'XX000' }, [{ order_id: '1', note: 3, is_internal: true, created_at: '2026-12-01T00:00:00Z' }]]) {
-      const s = await siparisleriOku(istemci({ ...ana, order_notes: notlar }))
+      const s = await siparisleriOku(istemci({ ...ana, order_notes: notlar }), KIRACI)
       expect(s.durum).toBe('tamam')
       if (s.durum !== 'tamam') return
       expect(s.siparisler[0]?.notlar).toBeNull()
@@ -195,7 +212,7 @@ describe('siparisleriOku', () => {
       const kimlikler = (adres.searchParams.get('order_id') ?? '').replace(/^in\.\(|\)$/g, '').split(',').map((k) => k.replace(/"/g, ''))
       return kimlikler.flatMap((id) => Array.from({ length: 20 }, (_, j) => ({ order_id: id, product_name: `K${j}`, quantity: 1, unit_price: 1 })))
     }
-    const s = await siparisleriOku(istemci({ venthub_orders: siparisler, venthub_order_items: kalemler }))
+    const s = await siparisleriOku(istemci({ venthub_orders: siparisler, venthub_order_items: kalemler }), KIRACI)
     expect(s.durum).toBe('tamam')
     if (s.durum !== 'tamam') return
     expect(s.siparisler.every((x) => x.kalemler.length === 20)).toBe(true)
@@ -206,22 +223,22 @@ describe('siparisleriOku', () => {
       const id = (adres.searchParams.get('order_id') ?? '').replace(/^in\.\(|\)$/g, '').replace(/"/g, '').split(',')[0] ?? ''
       return Array.from({ length: YANIT_SATIR_SINIRI }, (_, j) => ({ order_id: id, product_name: `K${j}`, quantity: 1, unit_price: 1 }))
     }
-    expect(await siparisleriOku(istemci({ venthub_orders: [SIP('1')], venthub_order_items: kalemler }))).toEqual({ durum: 'olculemedi' })
+    expect(await siparisleriOku(istemci({ venthub_orders: [SIP('1')], venthub_order_items: kalemler }), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('geçmiş okunamazsa siparişler yine gelir ve gecmis null olur', async () => {
-    const s = await siparisleriOku(istemci({ venthub_orders: [SIP('1')], admin_audit_log: { kod: '42501' } }))
+    const s = await siparisleriOku(istemci({ venthub_orders: [SIP('1')], admin_audit_log: { kod: '42501' } }), KIRACI)
     expect(s.durum === 'tamam' && s.siparisler[0]?.gecmis).toBeNull()
   })
 
   it(`sınır: ${SIPARIS_SAYFA_SINIRI + 1}. kayıt gelirse kesildi`, async () => {
     const hepsi = Array.from({ length: SIPARIS_SAYFA_SINIRI + 1 }, (_, i) => SIP(String(i)))
-    const s = await siparisleriOku(istemci({ venthub_orders: hepsi }))
+    const s = await siparisleriOku(istemci({ venthub_orders: hepsi }), KIRACI)
     expect(s.durum === 'tamam' && s.kesildi && s.siparisler.length).toBe(SIPARIS_SAYFA_SINIRI)
   })
 
   // postgrest-js ağ hatasında GET isteğini geri çekilerek yeniden dener (toplam ~7 sn); CI'ın 5 sn varsayılanı bunu kesiyordu.
   it('ağ hatası olculemedi olur', { timeout: 30_000 }, async () => {
-    expect(await siparisleriOku(istemci({}, {}, true))).toEqual({ durum: 'olculemedi' })
+    expect(await siparisleriOku(istemci({}, {}, true), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 })

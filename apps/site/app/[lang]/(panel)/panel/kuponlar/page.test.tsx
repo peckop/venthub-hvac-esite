@@ -12,6 +12,10 @@ const istemciFabrikasi = vi.hoisted(() => vi.fn())
 const yonlendir = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
+/** STS-124: kiracı doğrulanmış belirteçten gelir; testte oturum sahte. Varsayılan: kiracı var; `null` yapılınca okuma sorgu atmaz ve ekran yetkisiz der. */
+const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
+const kiraci = vi.hoisted(() => vi.fn<() => Promise<string | null>>())
+vi.mock('@/lib/panel/urunler/kiraci', () => ({ kiraciKimligiOku: kiraci }))
 /** Okuma katmanı gerçektir; yalnız "kesildi" uyarısı testi sonucu elle verir (201 kartı çizmek 9 sn sürüyordu, STS-121). 201 satırın kesilmesi `okuma.test.ts`te ölçülür. */
 const okumaSonucu = vi.hoisted(() => ({ gecersiz: null as unknown }))
 vi.mock('@/lib/panel/kuponlar/okuma', async (orijinal) => {
@@ -86,6 +90,8 @@ beforeEach(() => {
   kapi.mockReset()
   kapi.mockResolvedValue(undefined)
   istemciFabrikasi.mockReset()
+  kiraci.mockReset()
+  kiraci.mockResolvedValue(KIRACI)
   yonlendir.mockReset()
   okumaSonucu.gecersiz = null
 })
@@ -103,6 +109,12 @@ describe('kuponlar sayfası', () => {
     await expect(KuponlarSayfasi({ params })).rejects.toThrow('NEXT_NOT_FOUND')
     expect(izle).not.toHaveBeenCalled()
     expect(istemciFabrikasi).not.toHaveBeenCalled()
+  })
+
+  it('kiracı belirteçten okunamazsa sorgu atılmaz ve ekran yetkisiz der; boş liste gibi görünmez (STS-124)', async () => {
+    kiraci.mockResolvedValue(null)
+    await ac([])
+    expect(screen.getByRole('alert').textContent).toBe(T['sy.goruntuleme-yok'])
   })
 
   it('geçersiz dil 404', async () => {

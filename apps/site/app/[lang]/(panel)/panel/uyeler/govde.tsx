@@ -8,6 +8,7 @@ import { panelAdresi } from '@/lib/panel/adres'
 import { adaGoreSirala, sayaclar, SUZGEC_KIMLIKLERI, suzgecUyar, type Suzgec } from '@/lib/panel/uyeler/gorunum'
 import { UYE_SAYFA_SINIRI, uyeleriOku } from '@/lib/panel/uyeler/okuma'
 import { oturumRolu } from '@/lib/panel/uyeler/oturum-rolu'
+import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { ROL_YAZAN } from '@/lib/panel/uyeler/rol-yazma'
 import { doldur } from '../site-siparisleri/metin-dilden'
 import { SiparisSuzgeci } from '../site-siparisleri/suzgec'
@@ -48,7 +49,7 @@ export function UyelerGovdesi({ supabase, lang, suzgec, rolEylemi }: { supabase:
 }
 
 async function UyelerVerisi({ supabase, metin, lang, suzgec, rolEylemi }: { supabase: SupabaseClient<Database>; metin: UyeMetni; lang: Dil; suzgec: Suzgec; rolEylemi?: RolEylemi }) {
-  const [okuma, rol] = await Promise.all([uyeleriOku(supabase), oturumRolu(supabase)])
+  const [okuma, rol] = await Promise.all([kiraciKimligiOku(supabase).then((kiraci) => uyeleriOku(supabase, kiraci)), oturumRolu(supabase)])
   // Yazma yüzeyi yalnız firma sahibine açılır; bu yalnız GÖSTERİMDİR, asıl kapı sunucu eylemi ve veritabanıdır.
   const yazabilir = rol === ROL_YAZAN
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>

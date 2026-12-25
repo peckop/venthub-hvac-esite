@@ -6,7 +6,11 @@ import type { IslemSonucu } from '@/lib/panel/yazma-ortak/yazma-tipleri'
 import { KuponKarti } from './kupon-karti'
 import { kuponMetniDilden } from './metin-dilden'
 
-/** Kayıp güncelleme regresyonu: sunucu kaydı (updated_at) değişince düzenleme formu YENİ kayıttan kurulur, eski girdi ve açık onay penceresi kalmaz. */
+/**
+ * Sunucu kaydı (updated_at) değişince düzenleme formu: bileşen YENİDEN KURULMAZ (üstte `key` yok), böylece başarı iletisi ve yazılan girdi kalır;
+ * kullanıcının dokunmadığı alan yeni kaydı alır, dokunduğu alan korunur; açık onay penceresi kayıt damgası değişince kapanır; kayıp güncelleme olmaz
+ * (yalnız dokunulan alan, YENİ damgayla gider).
+ */
 const yenileme = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: yenileme }) }))
 beforeEach(() => yenileme.mockReset())
@@ -31,40 +35,76 @@ const KUPON = (ek: Partial<KuponKaydi> = {}): KuponKaydi => ({
   guncelleme: D1,
   ...ek,
 })
-const kart = (k: KuponKaydi, guncelle: (id: string, a: Record<string, string>, n: string, b: string) => Promise<IslemSonucu>) => (
-  <KuponKarti k={k} dil="tr" metin={METIN} gecmisAdresi="/tr/panel/kuponlar?k=kupon-1" eylemler={{ guncelle }} />
-)
-const enaz = () => screen.getByLabelText(new RegExp('^' + (T['sy.f-enaz'] ?? ''))) as HTMLInputElement
-const neden = () => screen.getByLabelText(new RegExp('^' + (T['sy.neden'] ?? ''))) as HTMLInputElement
+type Guncelle = (id: string, a: Record<string, string>, n: string, b: string) => Promise<IslemSonucu>
+const kart = (k: KuponKaydi, guncelle: Guncelle) => <KuponKarti k={k} dil="tr" metin={METIN} gecmisAdresi="/tr/panel/kuponlar?k=kupon-1" eylemler={{ guncelle }} />
+const kacis = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const etiketli = (anahtar: 'sy.f-enaz' | 'sy.f-sinir' | 'sy.neden') => screen.getByLabelText(new RegExp('^' + kacis(T[anahtar] ?? ''))) as HTMLInputElement
+const enaz = () => etiketli('sy.f-enaz')
+const sinir = () => etiketli('sy.f-sinir')
+const neden = () => etiketli('sy.neden')
 const kaydet = () => screen.getAllByRole('button', { name: T['es.kaydet'] })[0] as HTMLButtonElement
+const onaylaDugmesi = () => screen.getByRole('button', { name: T['sy.onayla'] })
 
 describe('KuponKarti: sunucu kaydı değişince düzenleme formu', () => {
-  it('farklı damgalı yeni kayıtla yeniden çizilince alanlar YENİ kayıttan gelir, eski girilen değer kaybolur', () => {
+  it('kullanıcı dokunmadıysa yeni kayıtla yeniden çizilince alanlar YENİ kayıttan gelir', () => {
     const guncelle = vi.fn(async (): Promise<IslemSonucu> => ({ ok: true, guncelleme: D2 }))
     const { rerender } = render(kart(KUPON(), guncelle))
-    fireEvent.change(enaz(), { target: { value: '99' } })
-    expect(enaz().value).toBe('99')
+    expect(enaz().value).toBe('')
     rerender(kart(KUPON({ guncelleme: D2, enAzTutar: 500 }), guncelle))
     expect(enaz().value).toBe('500')
     expect(guncelle).not.toHaveBeenCalled()
   })
 
-  it('"eski" hatası sonrası onay penceresi açıkken kayıt yenilenirse pencere kapanır, form yeni değeri gösterir; yeni değeri görmeden onaylanamaz', async () => {
-    const guncelle = vi.fn(async (): Promise<IslemSonucu> => ({ ok: false, hata: { kod: 'eski' } }))
+  it('dokunulan alan korunur, dokunulmayan alan yeni ilk değeri alır (girdi silinmez, başkasının değişikliği görünür)', () => {
+    const guncelle = vi.fn(async (): Promise<IslemSonucu> => ({ ok: true, guncelleme: D2 }))
+    const { rerender } = render(kart(KUPON(), guncelle))
+    fireEvent.change(enaz(), { target: { value: '99' } })
+    rerender(kart(KUPON({ guncelleme: D2, enAzTutar: 500, kullanimSiniri: 7 }), guncelle))
+    expect(enaz().value).toBe('99')
+    expect(sinir().value).toBe('7')
+    expect(guncelle).not.toHaveBeenCalled()
+  })
+
+  it('"eski" hatası, Yenile ve yeni kayıt: pencere kapanır, yazılan girdi KALIR; onaylanınca yalnız dokunulan alan YENİ damgayla gider', async () => {
+    const guncelle = vi.fn<Guncelle>(async (_id, _a, _n, baz) => (baz === D1 ? { ok: false, hata: { kod: 'eski' } } : { ok: true, guncelleme: '2026-12-22T09:00:00Z' }))
     const { rerender } = render(kart(KUPON(), guncelle))
     fireEvent.change(enaz(), { target: { value: '99' } })
     fireEvent.click(kaydet())
     await screen.findByRole('dialog')
     fireEvent.change(neden(), { target: { value: 'Kampanya' } })
-    fireEvent.click(screen.getByRole('button', { name: T['sy.onayla'] }))
+    fireEvent.click(onaylaDugmesi())
     await waitFor(() => expect(screen.getByText(T['sy.hata-eski'] ?? '')).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: T['sy.yenile'] }))
     expect(yenileme).toHaveBeenCalledTimes(1)
-    rerender(kart(KUPON({ guncelleme: D2, enAzTutar: 500 }), guncelle))
+    rerender(kart(KUPON({ guncelleme: D2, kullanimSiniri: 7 }), guncelle))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(enaz().value).toBe('500')
-    // Yeni kayıtta değişiklik yok: Kaydet devre dışı, eski girdiyle (99) yeni kayda yazılamaz.
-    expect(kaydet().disabled).toBe(true)
+    expect(enaz().value).toBe('99')
+    expect(sinir().value).toBe('7')
+    // Eski damgayla yazılamaz: yeni onay yeni kayıt görüldükten sonra, yeni damgayla ve yalnız dokunulan alanla gider.
+    expect(kaydet().disabled).toBe(false)
     expect(guncelle).toHaveBeenCalledTimes(1)
+    fireEvent.click(kaydet())
+    await screen.findByRole('dialog')
+    fireEvent.change(neden(), { target: { value: 'Kampanya 2' } })
+    fireEvent.click(onaylaDugmesi())
+    await waitFor(() => expect(guncelle).toHaveBeenCalledTimes(2))
+    expect(guncelle).toHaveBeenLastCalledWith('kupon-1', { enaz: '99' }, 'Kampanya 2', D2)
+  })
+
+  it('kayıttan sonra sayfa yenilenip yeni kayıt gelse de "Değişiklik kaydedildi" iletisi kaybolmaz', async () => {
+    const guncelle = vi.fn(async (): Promise<IslemSonucu> => ({ ok: true, guncelleme: D2 }))
+    const { rerender } = render(kart(KUPON(), guncelle))
+    fireEvent.change(enaz(), { target: { value: '99' } })
+    fireEvent.click(kaydet())
+    await screen.findByRole('dialog')
+    fireEvent.change(neden(), { target: { value: 'Kampanya' } })
+    fireEvent.click(onaylaDugmesi())
+    await waitFor(() => expect(screen.getAllByText(METIN['sy.oldu-islem']).length).toBeGreaterThan(0))
+    expect(yenileme).toHaveBeenCalledTimes(1)
+    // Sunucu değeri normalleştirmiş olabilir ('99' -> '99.0' gibi): kaydedilen alan dokunulmuş sayılmaz, yeni ilk değeri alır; değişiklik kalmaz.
+    rerender(kart(KUPON({ guncelleme: D2, enAzTutar: 99.5 }), guncelle))
+    expect(screen.getAllByText(METIN['sy.oldu-islem']).length).toBeGreaterThan(0)
+    expect(enaz().value).toBe('99.5')
+    expect(kaydet().disabled).toBe(true)
   })
 })

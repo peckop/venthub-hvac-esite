@@ -153,6 +153,7 @@ const GUNCELLEME = '2026-12-20T09:00:00.123456+00:00'
 /** Site siparişi örneği (STS-115): her durum birer geçişi gösterir. `updated_at` doludur (geçiş düğmeleri çizilir; ölçüm yolunda eylem yok, hiçbiri çalışmaz). */
 const siparis = (n: number, ek: Record<string, string | number | null>): PanelSatir => ({
   id: SIPARIS_ID(n),
+  tenant_id: OLCUM_KIRACI_ID,
   order_number: `ORNEK-2026-00${n}`,
   currency: 'TRY',
   payment_method: 'havale',
@@ -169,10 +170,11 @@ const siparis = (n: number, ek: Record<string, string | number | null>): PanelSa
   ...ek,
 })
 
-const kalem = (siparisNo: number, ad: string, adet: number, fiyat: number): PanelSatir => ({ order_id: SIPARIS_ID(siparisNo), product_name: ad, quantity: adet, unit_price: fiyat })
+const kalem = (siparisNo: number, ad: string, adet: number, fiyat: number): PanelSatir => ({ tenant_id: OLCUM_KIRACI_ID, order_id: SIPARIS_ID(siparisNo), product_name: ad, quantity: adet, unit_price: fiyat })
 
 const kupon = (n: number, kod: string, ek: Record<string, string | number | boolean | null> = {}): PanelSatir => ({
   id: `00000000-0000-4000-8000-0000000007${String(n).padStart(2, '0')}`,
+  tenant_id: OLCUM_KIRACI_ID,
   code: kod,
   discount_type: 'percentage',
   discount_value: 10,
@@ -187,7 +189,7 @@ const kupon = (n: number, kod: string, ek: Record<string, string | number | bool
   ...ek,
 })
 
-const uye = (n: number, rol: string, ad: string | null): PanelSatir => ({ id: `00000000-0000-4000-8000-0000000008${String(n).padStart(2, '0')}`, role: rol, full_name: ad, created_at: `2026-11-0${n}T10:00:00Z` })
+const uye = (n: number, rol: string, ad: string | null): PanelSatir => ({ id: `00000000-0000-4000-8000-0000000008${String(n).padStart(2, '0')}`, tenant_id: OLCUM_KIRACI_ID, role: rol, full_name: ad, created_at: `2026-11-0${n}T10:00:00Z` })
 
 export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
   kullanici: { id: KULLANICI_ID, eposta: 'ornek.yonetici@venthub.test', kiraciId: T },
