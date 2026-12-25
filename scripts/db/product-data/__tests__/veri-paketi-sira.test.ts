@@ -263,13 +263,14 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     expect(yazmalar(s.cagrilar, false)).toEqual([])
   })
 
-  it('geri alma: yazıldıktan sonra canlıda değişen hücreye dokunulmaz', async () => {
+  it('geri alma: yazıldıktan sonra canlıda değişen hücreye dokunulmaz, atlanan olduğu için çıkış 1 (KTL-334)', async () => {
     const s = sahteSupabase()
     vi.stubGlobal('fetch', s.ag)
     expect(await calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).toBe(0)
     const ilk = paket.satirlar[0]
     s.canli.set(ilk.anahtar, { ...s.canli.get(ilk.anahtar), [alan(ilk.hucre)]: 'SONRADAN-DEGISTI' })
-    expect(await calis(arg('--rollback', join(gecici, String(sonYedek(gecici))), '--beklenen-ozet', ozet), paket, yol)).toBe(0)
+    expect(await calis(arg('--rollback', join(gecici, String(sonYedek(gecici))), '--beklenen-ozet', ozet), paket, yol)).toBe(1)
     expect(s.canli.get(ilk.anahtar)?.[alan(ilk.hucre)]).toBe('SONRADAN-DEGISTI')
+    expect(vi.mocked(console.error).mock.calls.map((c: unknown[]) => String(c[0])).join('\n')).toMatch(/GERİ ALMA KISMİ: 1 satır atlandı/)
   })
 })
