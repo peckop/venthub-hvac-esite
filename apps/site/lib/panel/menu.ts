@@ -1,7 +1,8 @@
 import type { PanelMenuOge, PanelModulKaydi } from '@/components/kabuk'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
-import { KURULU_SAYFALAR, ayarAdresi, panelAdresi, sayfaAdresi } from './adres'
+
+import { ayarAdresi, KURULU_SAYFALAR, panelAdresi, sayfaAdresi } from './adres'
 import { PANEL_MENUSU, type PlanSayfaKimligi } from './modul-plan'
 
 /** Masa (panel girişi) modül kimliği: `secili` bu kimlikle gelir (`seciliKimlik`). */
