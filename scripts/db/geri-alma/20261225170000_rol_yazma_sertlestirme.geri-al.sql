@@ -238,41 +238,40 @@ CREATE OR REPLACE FUNCTION public.is_admin_claim()
  LANGUAGE plpgsql
  STABLE
  SET search_path TO 'public', 'pg_temp'
-AS $function$
-DECLARE
-  claims jsonb;
-  user_role text;
-BEGIN
-  -- service_role tüm kontrolleri atlar (is_admin_user ile aynı davranış).
-  IF auth.role() = 'service_role' THEN
-    RETURN TRUE;
-  END IF;
-
-  claims := nullif(current_setting('request.jwt.claims', true), '')::jsonb;
-  IF claims IS NULL THEN
-    -- JWT yok (tetik/betik bağlamı): claim-only okuyucu TABLOYA DÜŞMEZ — düşerse döngü geri gelir.
-    -- Bu bağlamda yetki kararı zaten `is_admin_user()`ın işi, o değişmedi.
-    RETURN FALSE;
-  END IF;
-
-  -- YALNIZ hook kaynaklı dallar. `user_metadata` BİLEREK YOK — kullanıcı yazabilir
-  -- (CLAUDE.md kural 12). Bu satırı eklemek INV-AUTH-ROLE R1'i kırar.
-  user_role := COALESCE(
-    claims ->> 'user_role',
-    claims -> 'app_metadata' ->> 'user_role'
-  );
-
-  -- ⚠COALESCE ŞART: `NULL IN (...)` NULL döner. Claim varken `user_role` yoksa fonksiyon NULL
-  -- döndürüyordu (2026-09-18 gölgede ölçüldü). Politika bağlamında NULL "izin yok" gibi davranır,
-  -- yani zararsız görünür; ama fonksiyon üçlü mantık döndürdüğü an her yeni çağıran yerde
-  -- "false mı null mı" sorusu yeniden doğar. Karar mercii üç değerli olmaz.
-  RETURN COALESCE(user_role IN ('admin', 'super_admin'), FALSE);
-END;
+AS $function$
+DECLARE
+  claims jsonb;
+  user_role text;
+BEGIN
+  -- service_role tüm kontrolleri atlar (is_admin_user ile aynı davranış).
+  IF auth.role() = 'service_role' THEN
+    RETURN TRUE;
+  END IF;
+
+  claims := nullif(current_setting('request.jwt.claims', true), '')::jsonb;
+  IF claims IS NULL THEN
+    -- JWT yok (tetik/betik bağlamı): claim-only okuyucu TABLOYA DÜŞMEZ — düşerse döngü geri gelir.
+    -- Bu bağlamda yetki kararı zaten `is_admin_user()`ın işi, o değişmedi.
+    RETURN FALSE;
+  END IF;
+
+  -- YALNIZ hook kaynaklı dallar. `user_metadata` BİLEREK YOK — kullanıcı yazabilir
+  -- (CLAUDE.md kural 12). Bu satırı eklemek INV-AUTH-ROLE R1'i kırar.
+  user_role := COALESCE(
+    claims ->> 'user_role',
+    claims -> 'app_metadata' ->> 'user_role'
+  );
+
+  -- ⚠COALESCE ŞART: `NULL IN (...)` NULL döner. Claim varken `user_role` yoksa fonksiyon NULL
+  -- döndürüyordu (2026-09-18 gölgede ölçüldü). Politika bağlamında NULL "izin yok" gibi davranır,
+  -- yani zararsız görünür; ama fonksiyon üçlü mantık döndürdüğü an her yeni çağıran yerde
+  -- "false mı null mı" sorusu yeniden doğar. Karar mercii üç değerli olmaz.
+  RETURN COALESCE(user_role IN ('admin', 'super_admin'), FALSE);
+END;
 $function$
 ;
 drop trigger if exists trg_user_profiles_silme_korumasi on public.user_profiles;
 drop function if exists public.user_profiles_silme_korumasi();
 grant insert, update, delete on public.user_profiles to authenticated;
-grant insert, update, delete on public.user_profiles to anon;
 grant truncate on public.user_profiles to service_role;
 commit;
