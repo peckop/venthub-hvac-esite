@@ -6,10 +6,11 @@ import { rotaAdresi } from '@/lib/rota'
  * `POST /auth/signout` ucu çağrılır (çerezleri silen tek yer orası). Uç yönlendirme döner; fetch yönlendirmeyi
  * izler, son adrese bakılır:
  * - `cikis=hata` ya da `cikis=giris` içeren adres: çıkış tamamlanmadı, o adrese gidilir (Hesap sayfası iletiyi gösterir).
- * - başka her adres (ana sayfa): çıkış oldu, giriş sayfasına dönülür.
+ * - yönlendirme olmuş, yanıt ok, adreste `cikis=` yok (ana sayfa): çıkış oldu, giriş sayfasına dönülür.
+ * - yönlendirmesiz yanıt (403, 500): çıkış olmadı sayılır, Hesap `?cikis=hata`.
  * - ağ hatası: çıkış yapılamadı sayılır, Hesap sayfasına `?cikis=hata` ile gidilir.
  */
-export type CikisFetcher = (adres: string, init: RequestInit) => Promise<Pick<Response, 'url'>>
+export type CikisFetcher = (adres: string, init: RequestInit) => Promise<Pick<Response, 'url' | 'ok' | 'redirected'>>
 
 export async function panelCikisi(args: {
   dil: Dil
@@ -28,7 +29,13 @@ export async function panelCikisi(args: {
       git(`${hesap}${sorgu}`)
       return
     }
-    git(giris)
+    // Başarı yalnız yönlendirme gerçekleştiyse, yanıt ok ise ve adreste `cikis=` yoksa sayılır;
+    // yönlendirmesiz 403/500 çıkış değildir (çerezler durur).
+    if (yanit.redirected && yanit.ok && !/[?&]cikis=/.test(son) && !son.includes('/auth/signout')) {
+      git(giris)
+      return
+    }
+    git(`${hesap}?cikis=hata`)
   } catch {
     git(`${hesap}?cikis=hata`)
   }

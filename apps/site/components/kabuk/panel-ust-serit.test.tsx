@@ -147,12 +147,19 @@ describe('çıkış', () => {
     const giris = rotaAdresi('sabit', 'giris', 'tr')
     const hesap = rotaAdresi('sabit', 'hesap', 'tr')
     const git = vi.fn()
-    const f = vi.fn().mockResolvedValue({ url: 'https://x.test/tr' })
+    const f = vi.fn().mockResolvedValue({ url: 'https://x.test/tr', ok: true, redirected: true })
     await panelCikisi({ dil: 'tr', git, fetcher: f })
     expect(f).toHaveBeenCalledWith('/auth/signout?dil=tr', { method: 'POST', credentials: 'same-origin' })
     expect(git).toHaveBeenLastCalledWith(giris)
-    await panelCikisi({ dil: 'tr', git, fetcher: async () => ({ url: 'https://x.test/tr/hesap?cikis=hata' }) })
+    await panelCikisi({ dil: 'tr', git, fetcher: async () => ({ url: 'https://x.test/tr/hesap?cikis=hata', ok: true, redirected: true }) })
     expect(git).toHaveBeenLastCalledWith(`${hesap}?cikis=hata`)
+    // Yönlendirmesiz 403 (Origin reddi) ve 500: çıkış sayılmaz.
+    for (const durum of [403, 500]) {
+      git.mockClear()
+      await panelCikisi({ dil: 'tr', git, fetcher: async () => ({ url: 'https://x.test/auth/signout?dil=tr', ok: false, redirected: false }) })
+      expect(git, String(durum)).toHaveBeenCalledTimes(1)
+      expect(git).toHaveBeenLastCalledWith(`${hesap}?cikis=hata`)
+    }
     await panelCikisi({ dil: 'tr', git, fetcher: async () => { throw new Error('ağ') } })
     expect(git).toHaveBeenLastCalledWith(`${hesap}?cikis=hata`)
   })
