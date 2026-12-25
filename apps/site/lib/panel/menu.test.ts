@@ -39,7 +39,8 @@ describe('adresler', () => {
     // Elle sayı yok (her panel PR'ında çakışırdı): her kurulu kimlik planda olmalı ve gerçek rotaya gitmeli, kurulu olmayan plan iskeletine düşmeli.
     for (const [kimlik, yol] of Object.entries(KURULU_SAYFALAR)) {
       expect(Object.hasOwn(PLAN_SAYFALARI, kimlik), `${kimlik} planda yok`).toBe(true)
-      expect(yol, kimlik).toMatch(/^[a-z0-9-]+(\/[a-z0-9-]+)*$/)
+      // Yol parçaları ve isteğe bağlı tek sorgu (`urunler?seviye=seri`).
+      expect(yol, kimlik).toMatch(/^[a-z0-9-]+(\/[a-z0-9-]+)*(\?[a-z0-9-]+=[a-z0-9-]+)?$/)
       expect(sayfaAdresi('tr', kimlik as PlanSayfaKimligi), kimlik).toBe(`/tr/panel/${yol}`)
     }
     for (const kimlik of Object.keys(PLAN_SAYFALARI) as PlanSayfaKimligi[]) {
@@ -112,6 +113,43 @@ describe('seciliKimlik', () => {
   it('menüde olmayan adres için undefined', () => {
     expect(seciliKimlik('/tr/panel/belge-onizle', moduller)).toBeUndefined()
     expect(seciliKimlik('/tr/panel/plan/yok', moduller)).toBeUndefined()
+  })
+
+  it('aynı yolu paylaşan satırlar sorguya göre ayrılır: Ürünler sorgusuz, Seriler ?seviye=seri (TSR-264)', () => {
+    expect(seciliKimlik('/tr/panel/urunler', moduller)).toBe('urunler')
+    expect(seciliKimlik('/tr/panel/urunler', moduller, '')).toBe('urunler')
+    expect(seciliKimlik('/tr/panel/urunler', moduller, 'seviye=seri')).toBe('seriler')
+    expect(seciliKimlik('/en/panel/urunler', moduller, new URLSearchParams('seviye=seri&sayfa=2'))).toBe('seriler')
+    // Seriler'in sorgusu yok ya da başka değerdeyse Seriler seçilmez, Ürünler kalır; ilgisiz sorgu (arama, sayfa) Ürünler'i bozmaz.
+    expect(seciliKimlik('/tr/panel/urunler', moduller, 'seviye=model')).toBe('urunler')
+    expect(seciliKimlik('/tr/panel/urunler', moduller, 'lk-ara=fan&sayfa=2')).toBe('urunler')
+    // Alt sayfa (ürün kartı) sorgudan bağımsız Ürünler'dir.
+    expect(seciliKimlik('/tr/panel/urunler/AVE-13034', moduller, 'seviye=seri')).toBe('urunler')
+  })
+
+  it('sorgulu satır en özgül eşleşmedir; eşit puanda menü sırasındaki ilk satır kazanır (sentetik menü)', () => {
+    const sentetik = [
+      {
+        id: 'mag',
+        ad: 'Mağaza',
+        menu: [
+          { id: 'a', ad: 'A', href: '/tr/panel/x' },
+          { id: 'b', ad: 'B', href: '/tr/panel/x?kip=site' },
+          { id: 'c', ad: 'C', href: '/tr/panel/x?kip=site&dil=en' },
+        ],
+      },
+    ] as unknown as Parameters<typeof seciliKimlik>[1]
+    expect(seciliKimlik('/tr/panel/x', sentetik)).toBe('a')
+    expect(seciliKimlik('/tr/panel/x', sentetik, 'kip=site')).toBe('b')
+    expect(seciliKimlik('/tr/panel/x', sentetik, 'kip=site&dil=en')).toBe('c')
+    expect(seciliKimlik('/tr/panel/x', sentetik, 'kip=baska')).toBe('a')
+  })
+
+  it('gerçek menü: Ürünler, Seriler ve Sitede ürünler aynı yolu paylaşır, her biri yalnız kendi adresinde seçilir', () => {
+    const moduller = panelModulleri('tr')
+    expect(seciliKimlik('/tr/panel/urunler', moduller)).toBe('urunler')
+    expect(seciliKimlik('/tr/panel/urunler', moduller, 'seviye=seri')).toBe('seriler')
+    expect(seciliKimlik('/tr/panel/urunler', moduller, 'kip=site')).toBe('site-urunler')
   })
 })
 

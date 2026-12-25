@@ -463,13 +463,13 @@ describe('seri seviyesi (URN-380)', () => {
     expect(screen.queryByText(/Sitede gizle|Öne çıkar/)).toBeNull()
   })
 
-  it('sıfır seri: satır yok, "Henüz açık değil" yok, başlangıç kartları yok; yedek metin pu.bos (pu.seri-yok sözlükte henüz yok)', async () => {
+  it('sıfır seri: satır yok, "Henüz açık değil" yok, başlangıç kartları yok; metin pu.seri-yok', async () => {
     await acSeri(seriSaglayici({ aile: () => ({ veri: [], toplam: 0 }) }))
     expect(within(screen.getByRole('table')).queryByText('Seri 1')).toBeNull()
     expect(screen.queryByText('Henüz açık değil')).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(document.querySelector('[data-baslangic]')).toBeNull()
-    expect(screen.getByText('Süzgece uyan satır yok.')).toBeTruthy()
+    expect(screen.getByText('Henüz seri kaydı yok.')).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Seri' }).getAttribute('aria-selected')).toBe('true')
   })
 
