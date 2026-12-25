@@ -28,6 +28,20 @@ export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>
   rehberler: 'katalog-icerigi/bilgi-merkezi',
   teknik: 'teknik-alanlar',
   'site-siparisler': 'site-siparisleri',
+  'site-satis': 'ayarlar/odeme-kargo',
+  'site-yasal': 'ayarlar/yasal',
+  'site-bilgi': 'ayarlar/site-bilgileri',
+}
+
+/**
+ * Panel ÖLÇÜM yolunun kökü (TSR-257 ek): `/<dil>/panel-olcum`. Gerçek panel adresi DEĞİLDİR; kapı `lib/panel-olcum` (yerel, örnek veri, oturumsuz).
+ * Menü bu tabanla kurulunca bağlantılar bu köke gider.
+ */
+export const PANEL_OLCUM_KOKU = 'panel-olcum'
+
+/** `/<dil>/<taban>[/parça…]`; taban `PANEL_KOKU` ya da `PANEL_OLCUM_KOKU`. */
+export function tabanAdresi(taban: string, dil: Dil, ...parcalar: string[]): string {
+  return ['', dil, taban, ...parcalar].join('/')
 }
 
 /**
