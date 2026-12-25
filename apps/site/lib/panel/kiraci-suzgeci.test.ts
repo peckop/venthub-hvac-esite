@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
  * `.eq` yerine `.match({tenant_id})` ya da `.filter` kabul edilmez. `.rpc(...)` çağrılarında kiracı sunucudadır: RPC ADI aşağıda gerekçesiyle sayılır,
  * yeni bir RPC eklenirse bu testin RPC tablosuna açık gerekçe yazılmadan geçmez.
  *
- * KAPSAM: her `lib/panel/**\/okuma.ts` ve `*-okuma.ts` dosyasının dizini ya KAPSAM'dadır (süzgeç ZORUNLU) ya BEKLEYEN'dedir (bilinen açık, gerekçesiyle).
+ * KAPSAM: her `lib/panel/<dizin>/okuma.ts` ve `<dizin>/*-okuma.ts` dosyasının (yalnız bir dizin derinliği) dizini ya KAPSAM'dadır (süzgeç ZORUNLU) ya BEKLEYEN'dedir (bilinen açık, gerekçesiyle).
  * Listede olmayan yeni bir okuma dizini testi kırar. BEKLEYEN bayat kalamaz: bir dizin artık ihlalsizse test "KAPSAM'a al" diyerek kırılır.
  * Bekçi sahte kaynakla da sınanır (pozitif ve negatif çapa).
  */
@@ -27,13 +27,12 @@ const KAPSAM: readonly string[] = ['iadeler', 'site-siparisleri', 'kuponlar', 'u
 
 /**
  * Bilinen AÇIK dizinler (bu iş kapsamı dışı). Süzgeç eklenince dizin KAPSAM'a taşınır (bayatlık testi hatırlatır).
- *  - katalog-icerigi, yazilar: URN-397 (Ürün) süzgeç ekleyecek; birleşince bu satırlar KAPSAM'a geçer.
- *  - site-seo: ölçüldü, süzgeçsiz sorgu var; sahibi ayrı kartta açılmalı (STS-124 raporunda).
+ *  - katalog-icerigi, yazilar, site-seo: URN-397 (Ürün, #3856) süzgeç ekleyecek; birleşince bu satırlar KAPSAM'a geçer.
  */
 const BEKLEYEN: Readonly<Record<string, string>> = {
   'katalog-icerigi': 'URN-397',
   yazilar: 'URN-397',
-  'site-seo': 'STS-124 raporu: ayrı kayıt',
+  'site-seo': 'URN-397',
 }
 
 /** `.rpc(...)` çağrıları: kiracı sunucuda. Her ad gerekçelidir; yeni ad buraya yazılmadan test kırılır. */
@@ -145,7 +144,7 @@ describe('INV-YENI-SITE-KIRACI-SUZGECI-1: panel okumaları kiracıyı açıkça 
     expect(ihlal).toEqual([])
   })
 
-  it('KAPSAM tarama kapsamı: dört iş alanı dosyası taranır ve kolonlu tablolara en az 10 sorgu bulunur', () => {
+  it('KAPSAM tarama kapsamı: dört iş alanı dosyası taranır ve kolonlu tablolara en az 8 sorgu bulunur', () => {
     for (const g of ['iadeler/okuma.ts', 'site-siparisleri/okuma.ts', 'kuponlar/okuma.ts', 'uyeler/okuma.ts']) expect(dosyalar.includes(g), g).toBe(true)
     const sorgu = (metin: string): number => (metin.match(/\.from\(/g) ?? []).length
     const toplam = ['iadeler', 'site-siparisleri', 'kuponlar', 'uyeler'].flatMap((d) => dosyalar.filter((g) => g.startsWith(`${d}/`))).reduce((n, g) => n + sorgu(readFileSync(path.join(PANEL, g), 'utf8')), 0)
