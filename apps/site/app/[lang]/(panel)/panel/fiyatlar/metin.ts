@@ -26,7 +26,7 @@ export const FIYAT_ANAHTARLARI = [
 ] as const
 
 /** Sözlükte bugün bulunmayan, bu ekranın istediği anahtarlar (ölçüldü: i18n/sozluk/{tr,en,site-ek}.ts). Test bunu doğrular; sözlüğe girince test kırılır ve satır silinir. */
-export const EKSIK_ANAHTARLAR = ['pf.kur-bayat'] as const
+export const EKSIK_ANAHTARLAR: readonly string[] = []
 
 export const FIYAT_ONEKLERI = [...LISTE_ONEKLERI] as const
 export const FIYAT_TUM_ANAHTARLAR: readonly string[] = [...LISTE_ANAHTARLARI, ...FIYAT_ANAHTARLARI]
