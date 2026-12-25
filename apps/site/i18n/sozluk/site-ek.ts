@@ -296,6 +296,21 @@ export const trEk = {
   'sy.rol-kaydet': 'Rolü kaydet',
   'sy.askiya-al': 'Askıya al',
   'sy.uye-kesildi': 'En yeni {n} üye gösteriliyor; eski üyeler bu ekranda yok.',
+  // Panel › Site › İadeler okuma ekranı: prototip sozluk-ek anahtarları AYNI adla; `iade-sip`, `iade-sip-okunamadi`, `iade-kesildi`, `iade-tarihler`, `t-isleme` prototipte yok.
+  'sy.alt-iade': 'Site siparişlerinin iade talepleri: onay, kargo, teslim alma ve para iadesi.',
+  'sy.bos-iade': 'Bu süzgeçte iade yok.',
+  'sy.bos-ac-iade': 'İade, kargolanmış ya da teslim edilmiş bir siparişten açılır: + Yeni iade.',
+  'sy.d-requested': 'Talep edildi',
+  'sy.d-received': 'Teslim alındı',
+  'sy.e-refunded': 'Parayı iade et',
+  'sy.yeni-iade': '+ Yeni iade',
+  'sy.sip-git': 'Siparişe git',
+  'sy.f-iade-tutar': 'İade edilecek tutar',
+  'sy.iade-sip': 'Sipariş {s}',
+  'sy.iade-sip-okunamadi': 'Sipariş bilgisi okunamadı',
+  'sy.iade-kesildi': 'En yeni {n} iade gösteriliyor; eski iadeler bu ekranda yok.',
+  'sy.iade-tarihler': 'Tarihler',
+  'sy.t-isleme': 'İşleme alındı',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -529,4 +544,19 @@ export const enEk = {
   'sy.rol-kaydet': 'Save role',
   'sy.askiya-al': 'Suspend',
   'sy.uye-kesildi': 'Showing the newest {n} members; older members are not on this screen.',
+  'sy.alt-iade': 'Return requests for site orders: approval, shipping, receipt and refund.',
+  'sy.bos-iade': 'No returns in this filter.',
+  'sy.bos-ac-iade': 'A return is opened from a shipped or delivered order: + New return.',
+  'sy.d-requested': 'Requested',
+  // `Received` üretilmiş sözlükte başka anahtarın İngilizce değeri (TR'leri farklı); ek yinelemesin diye iade bağlamı eklenir.
+  'sy.d-received': 'Return received',
+  'sy.e-refunded': 'Refund',
+  'sy.yeni-iade': '+ New return',
+  'sy.sip-git': 'Go to order',
+  'sy.f-iade-tutar': 'Amount to refund',
+  'sy.iade-sip': 'Order {s}',
+  'sy.iade-sip-okunamadi': 'Order details could not be read',
+  'sy.iade-kesildi': 'Showing the newest {n} returns; older returns are not on this screen.',
+  'sy.iade-tarihler': 'Dates',
+  'sy.t-isleme': 'Processed',
 } as const satisfies Readonly<Record<string, string>>

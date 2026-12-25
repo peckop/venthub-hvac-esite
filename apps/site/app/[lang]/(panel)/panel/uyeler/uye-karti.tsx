@@ -16,7 +16,7 @@ export function rolAdi(metin: UyeMetni, rol: string): string {
 }
 
 /**
- * Tek üye kartı (şartname UY-3, UY-4; prototip PanelSite.dc.html 137-142): `<details>` ile aç/kapa. Başlık ad (boşsa "—": kimlik gösterilmez), rol rozeti
+ * Tek üye kartı (şartname UY-3, UY-4; prototip PanelSite.dc.html 137-142): `<details>` ile aç/kapa. Başlık ad (boşsa "—": kimlik görünen metinde gösterilmez; yalnız sınama işareti olarak `data-uye` özniteliğinde durur), rol rozeti
  * (müşteri nesnel, bilinen personel rolü hüküm), "Kayıt <tarih>". OPS kararı: verisi olmayan bölüm ÇİZİLMEZ: e-posta, durum rozeti (Etkin/Askıda) ve işlem
  * geçmişi bu tabloda yoktur. Rol seçici, Neden, "Rolü kaydet" ve "Askıya al" çizilir ama hepsi devre dışıdır ("Henüz açık değil"; yazma yok).
  */
