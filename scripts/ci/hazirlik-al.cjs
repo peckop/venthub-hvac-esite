@@ -81,7 +81,7 @@ function yerlestir(klasor, kok, { harita, tarih }) {
   return yazilan
 }
 
-const IZINLI_OLAYLAR = ['workflow_run', 'schedule', 'workflow_dispatch']
+const IZINLI_OLAYLAR = ['workflow_run', 'workflow_dispatch']
 
 /** Koşu kaydı (REST `actions/runs`) güvenilir mi? Ret sebepleri listesi döner (boşsa güvenilir). */
 function guvenilirKosu(r) {
@@ -123,7 +123,12 @@ function main() {
   let bulunan = null
   if (kosu === null) {
     const yanit = JSON.parse(gh(['api', `repos/{owner}/{repo}/actions/workflows/${ISAKISI}/runs?branch=master&status=success&per_page=10`]))
-    bulunan = (yanit.workflow_runs || []).find((r) => guvenilirKosu(r).length === 0) || null
+    // Yalnız İSTENEN artefaktı taşıyan ve süresi dolmamış koşu seçilir (tip-taban koşusu atlandıysa ya da harita yüklenmediyse eskisine bakılır).
+    const artefaktVar = (r) => {
+      const a = JSON.parse(gh(['api', `repos/{owner}/{repo}/actions/runs/${r.id}/artifacts`]))
+      return (a.artifacts || []).some((x) => x.name === artefakt && x.expired === false)
+    }
+    bulunan = (yanit.workflow_runs || []).find((r) => guvenilirKosu(r).length === 0 && artefaktVar(r)) || null
     if (bulunan === null) {
       process.stderr.write('[hazirlik-al] güvenilir başarılı koşu yok (workflow henüz koşmadı, hepsi kırmızı ya da kaynak doğrulaması düştü)\n')
       process.exit(1)

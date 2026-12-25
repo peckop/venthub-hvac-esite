@@ -37,9 +37,19 @@ function ihlaller(metin: string): string[] {
   if (/continue-on-error:\s*true/.test(m)) out.push('continue-on-error: true — kırmızı sessizleşir')
   for (const k of m.matchAll(/uses:\s*(\S+)/g)) if (!/@[0-9a-f]{40}$/.test(k[1])) out.push(`aksiyon sabit commit değil: ${k[1]}`)
   if (!/node scripts\/security\/dokum-sir-taramasi\.cjs cikti\/public_schema\.sql/.test(m)) out.push('sır taraması yok')
-  const taramaSira = m.indexOf('dokum-sir-taramasi.cjs')
-  const yuklemeSira = m.indexOf('upload-artifact', taramaSira)
-  if (taramaSira < 0 || yuklemeSira < 0) out.push('artefakt yükleme sır taramasından SONRA gelmeli')
+  // tip-taban işi: İLK artefakt yüklemesi sır taramasından SONRA gelmeli (harita işinin yüklemesi sayılmaz) ve tarama tip dosyasını da kapsamalı.
+  const tipTaban = m.slice(m.indexOf('\n  tip-taban:'), m.indexOf('\n  harita:'))
+  const taramaSira = tipTaban.indexOf('dokum-sir-taramasi.cjs')
+  const ilkYukleme = tipTaban.indexOf('upload-artifact')
+  if (taramaSira < 0 || ilkYukleme < 0 || ilkYukleme < taramaSira) out.push('artefakt yükleme sır taramasından SONRA gelmeli')
+  if (!/dokum-sir-taramasi\.cjs cikti\/public_schema\.sql cikti\/database\.types\.ts/.test(tipTaban)) out.push('sır taraması tip dosyasını da kapsamalı')
+  if (/^\s{4}env:/m.test(tipTaban)) out.push('sırlar iş düzeyinde env ile verilmemeli (yalnız kullanan adımlarda)')
+  // harita işi: sır ve iş düzeyi izin yok (ayrı kapı açmaz).
+  const harita = m.slice(m.indexOf('\n  harita:'))
+  if (/secrets\./.test(harita)) out.push('harita işi sır içermemeli')
+  if (/^\s{4}permissions:/m.test(harita)) out.push('harita işi iş düzeyi permissions içermemeli')
+  if (/^\s+schedule:|^\s+- cron:/m.test(m)) out.push('zamanlayıcı yok (karar 53: yeni zamanlı iş Recep onayı ister)')
+  if (!/if: github\.event_name == 'workflow_dispatch' && inputs\.ne != 'tip-taban'/.test(harita)) out.push('harita işi yalnız elle tetiklenmeli')
   for (const [ad, esik] of [['T', 50], ['P', 40], ['I', 100], ['R', 80], ['L', 100]] as const) {
     const re = new RegExp(`\\[ "\\$${ad}" -ge (\\d+)\\s*\\]`)
     const bul = re.exec(m)
@@ -71,7 +81,13 @@ describe('INV-HAZIRLIK-URET-1 · hazirlik-uret.yml', () => {
 
   const SABOTAJ: ReadonlyArray<{ ad: string; eski: string | RegExp; yeni: string; beklenen: RegExp }> = [
     { ad: 'izin genişler', eski: 'permissions:\n  contents: read\n', yeni: 'permissions:\n  contents: write\n', beklenen: /izin/ },
-    { ad: 'PR tetiği eklenir', eski: '  schedule:\n', yeni: '  pull_request:\n  schedule:\n', beklenen: /tetik: PR/ },
+    { ad: 'PR tetiği eklenir', eski: '  workflow_dispatch:\n', yeni: '  pull_request:\n  workflow_dispatch:\n', beklenen: /tetik: PR/ },
+    { ad: 'zamanlayıcı eklenir', eski: '  workflow_dispatch:\n', yeni: "  schedule:\n    - cron: '50 6 * * 1'\n  workflow_dispatch:\n", beklenen: /zamanlayıcı yok/ },
+    { ad: 'yükleme taramadan önce gelir', eski: '      - name: SIR TARAMASI', yeni: '      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9\n        with:\n          path: cikti/public_schema.sql\n          if-no-files-found: error\n      - name: SIR TARAMASI', beklenen: /SONRA gelmeli/ },
+    { ad: 'tarama tip dosyasını bırakır', eski: 'cikti/public_schema.sql cikti/database.types.ts canli-sayilar.txt', yeni: 'cikti/public_schema.sql canli-sayilar.txt', beklenen: /tip dosyasını da/ },
+    { ad: 'harita işine sır girer', eski: "      UYARI_ESIGI: '100'\n    steps:", yeni: "      UYARI_ESIGI: '100'\n      X: ${{ secrets.SUPABASE_DB_URL }}\n    steps:", beklenen: /harita işi sır/ },
+    { ad: 'harita işine izin girer', eski: '    timeout-minutes: 40\n', yeni: '    timeout-minutes: 40\n    permissions:\n      contents: read\n', beklenen: /harita işi iş düzeyi/ },
+    { ad: 'sırlar iş düzeyine taşınır', eski: '    # Sırlar iş düzeyinde DEĞİL', yeni: '    env:\n      A: b\n    # Sırlar iş düzeyinde DEĞİL', beklenen: /iş düzeyinde env/ },
     { ad: 'workflow_run koşulu dalı bırakır', eski: "github.event.workflow_run.head_branch == 'master'", yeni: "github.event.workflow_run.head_branch != ''", beklenen: /yalnız başarılı master/ },
     { ad: 'dal itme eklenir', eski: 'supabase db dump', yeni: 'git push origin HEAD\n          supabase db dump', beklenen: /teslim/ },
     { ad: 'sır taraması silinir', eski: 'node scripts/security/dokum-sir-taramasi.cjs cikti/public_schema.sql', yeni: 'echo yok', beklenen: /sır taraması/ },
@@ -128,6 +144,7 @@ describe('INV-HAZIRLIK-URET-1 · artefakt kaynak doğrulaması (fail-closed)', (
   })
   const BOZUK: ReadonlyArray<[string, (r: ReturnType<typeof iyiKosu>) => object, RegExp]> = [
     ['başka iş akışı', (r) => ({ ...r, path: '.github/workflows/ci.yml' }), /iş akışı/],
+    ['zamanlı olay (zamanlayıcı yok)', (r) => ({ ...r, event: 'schedule' }), /olay/],
     ['pull_request olayı', (r) => ({ ...r, event: 'pull_request' }), /olay/],
     ['master dışı dal', (r) => ({ ...r, head_branch: 'evil' }), /dal master/],
     ['kırmızı koşu', (r) => ({ ...r, conclusion: 'failure' }), /sonuç/],

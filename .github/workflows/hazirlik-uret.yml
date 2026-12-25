@@ -23,9 +23,7 @@ on:
     workflows: ['Supabase Migrate']
     types: [completed]
     branches: [master]
-  schedule:
-    # Haftalık, pazartesi 06:50 UTC (harita-nobetci 06:20, katalog-sayim 06:10, ssr-duman 06:40 ile çakışmaz).
-    - cron: '50 6 * * 1'
+  # ZAMANLAYICI YOK (karar 53: yeni zamanlı iş Recep onayı ister); haftalık uyarıyı harita-nobetci verir, tazeleme elle tetiklenir.
   workflow_dispatch:
     inputs:
       ne:
@@ -50,9 +48,7 @@ jobs:
       || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.ne != 'harita')
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    # Sırlar iş düzeyinde DEĞİL, yalnız kullanan adımlarda (aksiyon adımları görmez).
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,6 +57,9 @@ jobs:
 
       # SIR VARLIĞI UZUNLUKLA ÖLÇÜLÜR, DEĞERİYLE DEĞİL (2026-09-04 olayı: değer günlüğe dökülmüştü).
       - name: Sirlar var mi (FAIL-CLOSED, deger basilmaz)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           if [ "${#DB_URL}" -eq 0 ]; then echo "::error::SUPABASE_DB_URL sirri bos ya da tanimsiz."; exit 1; fi
           if [ "${#SUPABASE_ACCESS_TOKEN}" -eq 0 ]; then echo "::error::SUPABASE_ACCESS_TOKEN sirri bos ya da tanimsiz."; exit 1; fi
@@ -78,6 +77,8 @@ jobs:
 
       # Tip dosyası: proje kimliği package.json'daki `supabase:gen` komutundan okunur (tip-drift kapısıyla AYNI kaynak).
       - name: Tip dosyasi uret (Management API, salt-okuma)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p cikti
@@ -89,6 +90,8 @@ jobs:
           echo "tip dosyasi satir sayisi: $SATIR"
 
       - name: Canli sema sayilari (salt-okuma, karsilastirma icin)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -tA -c "
@@ -101,6 +104,8 @@ jobs:
           " | tee canli-sayilar.txt
 
       - name: Sema dokumu al (--schema-only, VERI YOK)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
           supabase db dump --db-url "$DB_URL" -f cikti/public_schema.sql
@@ -125,7 +130,7 @@ jobs:
 
       # Depo PUBLIC: artefakt da herkese açık ve döküm sonra PR ile depoya girer; bulgu varsa yükleme DURUR.
       - name: SIR TARAMASI (fail-closed; bulgu varsa artefakt yuklenmez)
-        run: node scripts/security/dokum-sir-taramasi.cjs cikti/public_schema.sql canli-sayilar.txt
+        run: node scripts/security/dokum-sir-taramasi.cjs cikti/public_schema.sql cikti/database.types.ts canli-sayilar.txt
 
       # Depodaki dosyalarla fark: bilgi amaçlı, kırmızı DEĞİL (fark = tazeleme gerekir demektir).
       - name: Depodaki dosyalarla fark (bilgi)
@@ -150,10 +155,9 @@ jobs:
           if-no-files-found: error
 
   harita:
-    # Zamanlı ve elle; ölçüm bayat + kayıtsız uyarı eşiğini (100) aşmıyorsa üretim ATLANIR (boşuna 8 dk koşmaz).
-    if: >-
-      github.event_name == 'schedule'
-      || (github.event_name == 'workflow_dispatch' && inputs.ne != 'tip-taban')
+    # Yalnız elle; ölçüm bayat + kayıtsız uyarı eşiğini (100) aşmıyorsa üretim ATLANIR (boşuna 8 dk koşmaz).
+    # Bu iş sır ve iş düzeyi izin İÇERMEZ (bekçi testi sınar).
+    if: github.event_name == 'workflow_dispatch' && inputs.ne != 'tip-taban'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
