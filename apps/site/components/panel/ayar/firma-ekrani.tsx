@@ -82,14 +82,20 @@ export function FirmaEkrani({ baslik, alt, sayfa, ayar, damga, dil, metin, kayde
     setKaydediliyor(true)
     let sonuc
     try {
-      sonuc = await kaydet(beklenen, deger)
+      // `okunanParaBirimi`: formun bildiği kayıtlı para birimi; sunucu yalnız kullanıcı değiştirdiyse ve arada başkası değiştirmediyse yazar.
+      sonuc = await kaydet(beklenen, { ...deger, okunanParaBirimi: taban.paraBirimi })
     } catch {
       // Ağ kopması ya da sunucu eylemi hatası: girdi korunur, aynı beklenen damgayla yeniden denenir.
       sonuc = { ok: false as const, hata: { kod: 'ag' as const } }
     }
     setKaydediliyor(false)
     if (!sonuc.ok) {
-      if (sonuc.guncelleme !== undefined) setBeklenen(sonuc.guncelleme === '' ? null : sonuc.guncelleme)
+      if (sonuc.guncelleme !== undefined) {
+        // Kısmi yazma: `firma` kaydedildi, para birimi kaydedilemedi. Kayıtlı taban gönderilen değerlere çekilir (para birimi eski kalır); aksi hâlde
+        // Vazgeç eski değerleri "kayıtlı" gösterir ve sonraki kayıt onları geri yazardı.
+        setBeklenen(sonuc.guncelleme === '' ? null : sonuc.guncelleme)
+        setTaban({ ...yerel.girdi, paraBirimi: taban.paraBirimi })
+      }
       if (sonuc.hata.kod === 'dogrulama') setHatalar(sonuc.hata.alanlar)
       setGenel(sonuc.hata.kod)
       return

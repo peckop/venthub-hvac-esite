@@ -14,6 +14,8 @@ interface Satir {
 interface Sahte {
   satirlar: Map<string, Satir>
   /** Her yazma çağrısı (tür, alan, değer). */
+  /** Gönderilen insert/update gövdelerinin anahtarları (kolon izni: insert tenant_id, alan, deger; update deger). */
+  govdeler: string[][]
   yazmalar: Array<{ tur: 'ekle' | 'guncelle'; alan: string; deger: Record<string, unknown> }>
   hata?: { code: string }
   /** Güncelleme koşulu tutmasın (satır arada değişmiş gibi): 0 satır döner. */
@@ -45,7 +47,7 @@ function istemci(durum: Sahte): SupabaseClient<Database> {
         }
         return zincir
       },
-      insert: (v: { alan: string; deger: Record<string, unknown> }) => ({
+      insert: (v: { alan: string; deger: Record<string, unknown> }) => (durum.govdeler.push(Object.keys(v).sort()), {
         select: () => ({
           single: () => {
             if (durum.hata !== undefined) return Promise.resolve({ data: null, error: durum.hata })
@@ -59,6 +61,7 @@ function istemci(durum: Sahte): SupabaseClient<Database> {
         }),
       }),
       update: (v: { deger: Record<string, unknown> }) => {
+        durum.govdeler.push(Object.keys(v).sort())
         const sorgu: Record<string, string> = {}
         const zincir = {
           eq: (k: string, w: string) => {
@@ -84,7 +87,7 @@ function istemci(durum: Sahte): SupabaseClient<Database> {
   return sahte as unknown as SupabaseClient<Database>
 }
 
-const yeniDurum = (satirlar: Array<[string, Satir]> = []): Sahte => ({ satirlar: new Map(satirlar), yazmalar: [] })
+const yeniDurum = (satirlar: Array<[string, Satir]> = []): Sahte => ({ satirlar: new Map(satirlar), govdeler: [], yazmalar: [] })
 const KIRACI = 'k-1'
 const ESKI = '2026-12-24T09:00:00+00:00'
 
@@ -159,7 +162,7 @@ describe('firmaAyariniYaz', () => {
 
   it('satır yokken ekler (beklenen null); genel yalnız para birimi TRY dışıysa yazılır', async () => {
     const d = yeniDurum()
-    const s = await firmaAyariniYaz(istemci(d), KIRACI, null, girdi({ firmaAdi: 'Acme', paraBirimi: 'EUR' }))
+    const s = await firmaAyariniYaz(istemci(d), KIRACI, null, { ...girdi({ firmaAdi: 'Acme', paraBirimi: 'EUR' }), okunanParaBirimi: 'TRY' })
     expect(s.ok).toBe(true)
     expect(d.yazmalar.map((y) => `${y.tur}:${y.alan}`)).toEqual(['ekle:firma', 'ekle:genel'])
     expect(d.satirlar.get('genel')?.deger).toEqual({ para_birimi: 'EUR' })
@@ -214,7 +217,7 @@ describe('firmaAyariniYaz', () => {
   it('genel yazılamazsa firma yazılmıştır: hata yeni firma damgasını taşır (yeniden deneme eski çıkmaz)', async () => {
     const d = yeniDurum([['firma', { deger: {}, updated_at: ESKI }]])
     d.genelHata = true
-    const s = await firmaAyariniYaz(istemci(d), KIRACI, ESKI, girdi({ telefon: '9', paraBirimi: 'USD' }))
+    const s = await firmaAyariniYaz(istemci(d), KIRACI, ESKI, { ...girdi({ telefon: '9', paraBirimi: 'USD' }), okunanParaBirimi: 'TRY' })
     expect(s).toMatchObject({ ok: false, hata: { kod: 'ag' } })
     expect(!s.ok && s.guncelleme).toBe(d.satirlar.get('firma')?.updated_at)
     expect(d.yazmalar.map((y) => y.alan)).toEqual(['firma'])
@@ -230,5 +233,56 @@ describe('firmaAyariniYaz', () => {
 
   it('geçersiz beklenen damga biçimi kayıt yapılamadı', async () => {
     expect(await firmaAyariniYaz(istemci(yeniDurum()), KIRACI, '', girdi())).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+  })
+})
+
+describe('güvenlik incelemesi düzeltmeleri (TSR-256 PR2)', () => {
+  it('gövdede updated_at YOK: insert yalnız tenant_id, alan, deger; update yalnız deger (kolon izni)', async () => {
+    const d = yeniDurum()
+    await firmaAyariniYaz(istemci(d), KIRACI, null, { ...girdi({ firmaAdi: 'Acme', paraBirimi: 'EUR' }), okunanParaBirimi: 'TRY' })
+    const d2 = yeniDurum([['firma', { deger: {}, updated_at: ESKI }]])
+    await firmaAyariniYaz(istemci(d2), KIRACI, ESKI, girdi({ telefon: '2' }))
+    expect(d.govdeler).toEqual([['alan', 'deger', 'tenant_id'], ['alan', 'deger', 'tenant_id']])
+    expect(d2.govdeler).toEqual([['deger']])
+  })
+
+  it('para birimi kilidi: kullanıcı değiştirdi ve sunucudaki değer arada başkasınca değişmişse "eski", hiçbir şey yazılmaz', async () => {
+    const d = yeniDurum([
+      ['firma', { deger: {}, updated_at: ESKI }],
+      ['genel', { deger: { para_birimi: 'USD' }, updated_at: ESKI }],
+    ])
+    const s = await firmaAyariniYaz(istemci(d), KIRACI, ESKI, { ...girdi({ telefon: '2', paraBirimi: 'EUR' }), okunanParaBirimi: 'TRY' })
+    expect(s).toEqual({ ok: false, hata: { kod: 'eski' } })
+    expect(d.yazmalar).toEqual([])
+  })
+
+  it('para birimini DEĞİŞTİRMEYEN kullanıcı başkasının değişikliğini ezmez: genel yazılmaz', async () => {
+    const d = yeniDurum([
+      ['firma', { deger: {}, updated_at: ESKI }],
+      ['genel', { deger: { para_birimi: 'USD' }, updated_at: ESKI }],
+    ])
+    const s = await firmaAyariniYaz(istemci(d), KIRACI, ESKI, { ...girdi({ telefon: '2' }), okunanParaBirimi: 'TRY' })
+    expect(s.ok).toBe(true)
+    expect(d.satirlar.get('genel')?.deger).toEqual({ para_birimi: 'USD' })
+    expect(d.yazmalar.map((y) => y.alan)).toEqual(['firma'])
+  })
+
+  it('kontrol ve yön değiştirme karakterleri reddedilir; satır sonu yalnız adreste serbest', () => {
+    const kotu = firmaGirdisiniDogrula(girdi({ ticaretUnvani: 'A\nB', firmaAdi: 'x\u202eyz', telefon: 'a\tb' }))
+    expect(kotu.ok).toBe(false)
+    if (!kotu.ok) expect(Object.keys(kotu.alanlar).sort()).toEqual(['firmaAdi', 'telefon', 'ticaretUnvani'])
+    expect(firmaGirdisiniDogrula(girdi({ adres: 'Satır1\nSatır2' })).ok).toBe(true)
+    expect(firmaGirdisiniDogrula(girdi({ adres: 'x\u0000y' })).ok).toBe(false)
+  })
+
+  it('aşırı uzun girdi regex koşmadan reddedilir', () => {
+    const uzun = firmaGirdisiniDogrula(girdi({ eposta: `a@${'.'.repeat(200000)}@` }))
+    expect(uzun).toEqual({ ok: false, alanlar: { eposta: 'gecersiz' } })
+  })
+
+  it('satır arada silindiyse (güncelleme 0 satır, yeniden okuma boş) "eski"', async () => {
+    const d = yeniDurum([['firma', { deger: {}, updated_at: ESKI }]])
+    d.guncellemeOncesi = () => void d.satirlar.delete('firma')
+    expect(await firmaAyariniYaz(istemci(d), KIRACI, ESKI, girdi({ telefon: '2' }))).toEqual({ ok: false, hata: { kod: 'eski' } })
   })
 })

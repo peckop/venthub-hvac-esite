@@ -1,7 +1,7 @@
 import type { Database, Json } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { E_BELGE_TURLERI, FIRMA_TURLERI, type FirmaAyari, PARA_BIRIMLERI } from './firma-okuma'
+import { E_BELGE_TURLERI, FIRMA_TURLERI, type FirmaAyari, PARA_BIRIMLERI, type ParaBirimi } from './firma-okuma'
 
 /**
  * Panel › Ayarlar › Firma bilgileri yazma katmanı (TSR-256 PR2; şartname MA-3..MA-8, MM-2, MM-3). Servis kalıbı: ilk parametre oturumlu istemci
@@ -135,7 +135,13 @@ const METIN_ALANLARI = [
   'pkEtiketi',
 ] as const
 
-export type FirmaDogrulama = { ok: true; girdi: FirmaYazilan } | { ok: false; alanlar: Readonly<Record<string, FirmaAlanHatasi>> }
+/** Her metin alanı için ortak üst sınır: regex'lerden ÖNCE uygulanır (aşırı büyük girdide regex hiç koşmaz). */
+const HAM_TAVAN = 600
+// Kontrol karakterleri ve yön değiştirme (bidi) karakterleri hiçbir alanda kabul edilmez (belge ve ileti başlığı güvenliği); satır sonu ve sekme yalnız adreste.
+const YASAK_KARAKTER = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/
+const SATIR_SONU = /[\r\n\t]/
+
+export type FirmaDogrulama = { ok: true; girdi: FirmaYazilan; /** İstemcinin formu açtığı andaki para birimi (iyimser kilit). */ okunanPara: ParaBirimi } | { ok: false; alanlar: Readonly<Record<string, FirmaAlanHatasi>> }
 
 /**
  * Ham girdiyi (istemciden gelen herhangi bir değer) doğrular. Metinler kırpılır. Boş değer "alanı sil" demektir (veritabanı boş metni reddeder,
@@ -152,7 +158,13 @@ export function firmaGirdisiniDogrula(ham: unknown): FirmaDogrulama {
       alanlar[ad] = 'gecersiz'
       continue
     }
-    metinler[ad] = deger.trim()
+    const kirpilmis = deger.trim()
+    if (kirpilmis.length > HAM_TAVAN || YASAK_KARAKTER.test(kirpilmis) || (ad !== 'adres' && SATIR_SONU.test(kirpilmis))) {
+      alanlar[ad] = 'gecersiz'
+      metinler[ad] = ''
+      continue
+    }
+    metinler[ad] = kirpilmis
   }
   const sinir = (ad: string, kural: (d: string) => boolean): void => {
     const d = metinler[ad]
@@ -178,13 +190,17 @@ export function firmaGirdisiniDogrula(ham: unknown): FirmaDogrulama {
   if (eBelge === undefined) alanlar.eBelgeMukellefiyet = 'gecersiz'
   const para = PARA_BIRIMLERI.find((p) => p === ham.paraBirimi)
   if (para === undefined) alanlar.paraBirimi = 'gecersiz'
+  const okunanHam = ham.okunanParaBirimi
+  const okunan = okunanHam === undefined ? para : PARA_BIRIMLERI.find((p) => p === okunanHam)
+  if (okunan === undefined && okunanHam !== undefined) alanlar.okunanParaBirimi = 'gecersiz'
   const yil = ham.maliYilBasi
   if (typeof yil !== 'number' || !Number.isInteger(yil) || yil < 1 || yil > 12) alanlar.maliYilBasi = 'gecersiz'
 
-  if (Object.keys(alanlar).length > 0 || firmaTuru === undefined || eBelge === undefined || para === undefined || typeof yil !== 'number') return { ok: false, alanlar }
+  if (Object.keys(alanlar).length > 0 || firmaTuru === undefined || eBelge === undefined || para === undefined || okunan === undefined || typeof yil !== 'number') return { ok: false, alanlar }
   const m = (ad: (typeof METIN_ALANLARI)[number]): string => metinler[ad] ?? ''
   return {
     ok: true,
+    okunanPara: okunan,
     girdi: {
       firmaAdi: m('firmaAdi'),
       telefon: m('telefon'),
@@ -288,16 +304,17 @@ async function satirYaz(
   deger: Ham,
   onceki: SatirOkuma | null,
 ): Promise<{ ok: true; damga: string } | { ok: false; hata: FirmaYazmaHatasi }> {
-  const simdi = new Date().toISOString()
+  // `updated_at` GÖNDERİLMEZ: `authenticated` rolünün o kolona yazma izni yoktur (insert: tenant_id, alan, deger; update: deger). Damgayı insert'te varsayılan
+  // `now()`, update'te `firma_ayar_updated_at_tg` tetiği basar; istemci saatine yazma hakkı verilmez (kilit zayıflar). Dönen damga yoksa hata sayılır.
   try {
     if (onceki === null) {
-      const { data, error } = await supabase.from('firma_ayar').insert({ tenant_id: kiraciId, alan, deger: jsonCevir(deger), updated_at: simdi }).select('updated_at').single()
+      const { data, error } = await supabase.from('firma_ayar').insert({ tenant_id: kiraciId, alan, deger: jsonCevir(deger) }).select('updated_at').single()
       if (error !== null) return { ok: false, hata: firmaHatasiniEsle(error.code) }
-      return { ok: true, damga: typeof data.updated_at === 'string' ? data.updated_at : simdi }
+      return typeof data.updated_at === 'string' && data.updated_at !== '' ? { ok: true, damga: data.updated_at } : { ok: false, hata: { kod: 'ag' } }
     }
     const { data, error } = await supabase
       .from('firma_ayar')
-      .update({ deger: jsonCevir(deger), updated_at: simdi })
+      .update({ deger: jsonCevir(deger) })
       .eq('tenant_id', kiraciId)
       .eq('alan', alan)
       .eq('updated_at', onceki.damga)
@@ -307,10 +324,11 @@ async function satirYaz(
       // Satır değişmiş (eski) ya da güncelleme politikası reddetti: ikisi PostgREST'te aynı görünür; yeniden okuyup ayırırız.
       const yeni = await satirOku(supabase, kiraciId, alan)
       if (yeni.durum === 'hata') return { ok: false, hata: yeni.hata }
-      return { ok: false, hata: yeni.satir !== null && yeni.satir.damga !== onceki.damga ? { kod: 'eski' } : { kod: 'yetkisiz' } }
+      // Satır arada silindiyse de sürüm değişmiştir (eski); yalnız satır duruyor ve damgası aynıysa politika reddetmiştir.
+      return { ok: false, hata: yeni.satir === null || yeni.satir.damga !== onceki.damga ? { kod: 'eski' } : { kod: 'yetkisiz' } }
     }
     const damga = data[0]?.updated_at
-    return { ok: true, damga: typeof damga === 'string' ? damga : simdi }
+    return typeof damga === 'string' && damga !== '' ? { ok: true, damga } : { ok: false, hata: { kod: 'ag' } }
   } catch {
     return { ok: false, hata: { kod: 'ag' } }
   }
@@ -338,8 +356,14 @@ export async function firmaAyariniYaz(supabase: SupabaseClient<Database>, kiraci
 
   const yeniFirma = yazilacakFirma(mevcutFirma?.deger ?? {}, dogru.girdi)
   const firmaDegisti = mevcutFirma === null ? Object.keys(yeniFirma).length > 0 : JSON.stringify(sirala(yeniFirma)) !== JSON.stringify(sirala(mevcutFirma.deger))
+  // Para birimi (`genel` satırı) kendi damgasını taşımaz: kullanıcı DEĞİŞTİRDİYSE (form açıldığındaki değerden farklı) ve sunucudaki değer o arada
+  // başkasınca değiştiyse `eski` döner (sessiz üzerine yazma yok); değiştirmediyse `genel` hiç yazılmaz (başkasının değişikliği ezilmez).
+  // Hiç `genel` satırı yokken geçerli para birimi varsayılan TRY'dir. Bu denetim `firma` yazılmadan ÖNCE yapılır (kısmi yazma olmasın).
+  const sunucuPara = PARA_BIRIMLERI.find((p) => p === mevcutGenel?.deger.para_birimi) ?? 'TRY'
+  const kullaniciParayiDegistirdi = dogru.girdi.paraBirimi !== dogru.okunanPara
+  if (kullaniciParayiDegistirdi && sunucuPara !== dogru.okunanPara) return hata({ kod: 'eski' })
   const yeniGenel: Ham = { ...(mevcutGenel?.deger ?? {}), para_birimi: dogru.girdi.paraBirimi }
-  const genelDegisti = mevcutGenel === null ? dogru.girdi.paraBirimi !== 'TRY' : mevcutGenel.deger.para_birimi !== dogru.girdi.paraBirimi
+  const genelDegisti = kullaniciParayiDegistirdi && sunucuPara !== dogru.girdi.paraBirimi
 
   let damga = mevcutFirma?.damga ?? ''
   if (firmaDegisti) {

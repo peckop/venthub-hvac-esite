@@ -239,6 +239,7 @@ describe('Firma bilgileri: düzenleme ve kayıt (MA-1, MM-2, MM-3)', () => {
     yaz('Firma adı', 'Yeni ad')
     fireEvent.click(kaydetDugmesi())
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
+    yaz('Firma adı', 'Yeni ad 2')
     fireEvent.click(kaydetDugmesi())
     await waitFor(() => expect(kaydet).toHaveBeenCalledTimes(2))
     expect(kaydet.mock.calls[1]?.[0]).toBe('2026-12-25T11:00:00+00:00')
