@@ -60,6 +60,7 @@ const SABIT_ANAHTARLAR = [
   'sy.kalem',
   'sy.notlar',
   'sy.not-yok',
+  'sy.notlar-okunamadi',
   'sy.gecmis',
   'sy.gecmis-yok',
   'sy.gecmis-okunamadi',
