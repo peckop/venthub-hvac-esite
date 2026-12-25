@@ -119,9 +119,12 @@ function bilgiSatiri(d) {
 /** PR gövdesinde `Benzer: <dosya> · neden geliştirilmedi: <gerekçe>`; dosya ilk üç adaydan biri, gerekçe içerikli olmalı. */
 function benzerSatiriGecerli(govde, d) {
   if (typeof govde !== 'string') return false
-  const re = /^[ \t>*-]*Benzer[ \t]*:[ \t]*([^\n·|]+?)[ \t]*[·|][ \t]*neden[ \t]+geli[sş]tirilmedi[ \t]*:[ \t]*([^\n]*)$/gim
-  let m
-  while ((m = re.exec(govde.replace(/\r/g, ''))) !== null) {
+  // Satır başına, uzunluk tavanıyla (iç içe niceleyici geri izleme riski yok: uzun satır geçersiz).
+  const re = /^[ \t>*-]*Benzer[ \t]*:[ \t]*([^\n·|]+?)[ \t]*[·|][ \t]*neden[ \t]+geli[sş]tirilmedi[ \t]*:[ \t]*([^\n]*)$/i
+  for (const satir of govde.split(/\r?\n/)) {
+    if (satir.length > 500) continue
+    const m = re.exec(satir)
+    if (!m) continue
     const dosya = m[1].trim().replace(/^`|`$/g, '')
     const gerekce = m[2].trim()
     if (gerekce.length < 8 || /^(?:yok|-|\.+|n\/a|none)$/i.test(gerekce)) continue
@@ -203,15 +206,22 @@ function prKontrol(argv) {
   const adaylar = adaylariOku(taban)
   const kurallar = yasakKurallari()
   for (const f of eklenen) {
-    const icerik = JSON.parse(gh(['api', `repos/${depo}/contents/${f}?ref=${head}`]))
-    const metin = Buffer.from(icerik.content || '', 'base64').toString('utf8')
-    const yeni = { yol: f, metin }
-    for (const ihlal of yasakKontrol(yeni, kurallar)) { satirlar.push(ihlal); kirmizi = true }
-    const d = degerlendir(yeni, adaylar)
-    if (d.kirmizi) {
-      if (benzerSatiriGecerli(govde, d)) satirlar.push(`[benzer-betik] ${f}: benzerlik ${yuzde(d.en[0].icerik)} (${d.en[0].yol}); PR gövdesinde geçerli "Benzer:" satırı var, geçiyor.`)
-      else { satirlar.push(kirmiziMesaji(d)); kirmizi = true }
-    } else satirlar.push(bilgiSatiri(d))
+    // Dosya başına hata kurulmuş kırmızıyı silmez; ölçülemeyen dosya yeşil sayılmaz ama satır olarak görünür.
+    try {
+      const yol = f.split('/').map(encodeURIComponent).join('/')
+      const icerik = JSON.parse(gh(['api', `repos/${depo}/contents/${yol}?ref=${encodeURIComponent(head)}`]))
+      if (icerik.encoding !== 'base64' || (!icerik.content && icerik.size > 0)) throw new Error('içerik okunamadı (encoding/boş content)')
+      const metin = Buffer.from(icerik.content || '', 'base64').toString('utf8')
+      const yeni = { yol: f, metin }
+      for (const ihlal of yasakKontrol(yeni, kurallar)) { satirlar.push(ihlal); kirmizi = true }
+      const d = degerlendir(yeni, adaylar)
+      if (d.kirmizi) {
+        if (benzerSatiriGecerli(govde, d)) satirlar.push(`[benzer-betik] ${f}: benzerlik ${yuzde(d.en[0].icerik)} (${d.en[0].yol}); PR gövdesinde geçerli "Benzer:" satırı var, geçiyor.`)
+        else { satirlar.push(kirmiziMesaji(d)); kirmizi = true }
+      } else satirlar.push(bilgiSatiri(d))
+    } catch (e) {
+      satirlar.push(`[benzer-betik] ÖLÇÜLEMEDİ ${f}: ${e instanceof Error ? e.message : String(e)} (yeşil sayılmaz)`)
+    }
   }
   return { satirlar, kirmizi }
 }

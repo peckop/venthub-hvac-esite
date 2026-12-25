@@ -100,6 +100,11 @@ describe('INV-ARAC-BENZER-BETIK-1 · "Benzer:" geçiş satırı', () => {
     expect(m.benzerSatiriGecerli('- Benzer: ktl236-yaz.mjs | neden geliştirilmedi: farklı tablo ve karar mantığı', d)).toBe(true)
     expect(m.benzerSatiriGecerli('metin\r\nBenzer: `scripts/a/ikinci.mjs` · neden geliştirilmedi: yalnız okur, ayrı iş\r\n', d)).toBe(true)
   })
+  it('çok uzun satır hızlı geçersiz sayılır (geri izleme tavanı)', () => {
+    const t0 = Date.now()
+    expect(m.benzerSatiriGecerli('Benzer: ' + 'a '.repeat(100_000) + 'x', d)).toBe(false)
+    expect(Date.now() - t0).toBeLessThan(2000)
+  })
   it('gerekçe boş/içeriksiz, dosya adayda yok ya da satır yoksa geçersiz', () => {
     for (const g of ['yok', '-', '...', 'kısa', '']) {
       expect(m.benzerSatiriGecerli(`Benzer: ktl236-yaz.mjs · neden geliştirilmedi: ${g}`, d), g).toBe(false)

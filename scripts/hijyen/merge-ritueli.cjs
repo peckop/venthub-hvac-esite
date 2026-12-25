@@ -1091,8 +1091,22 @@ if (require.main === module) {
       yaz('SONUC: KIRMIZI — --merge verildi ama MERGE YAPILMADI.')
       process.exit(1)
     }
+    // ARC-444: benzer betik kapisi kardes modulleri de master ile birebir olmali (ARC-443 ile ayni ilke); master'da yoksa kapi henuz canli degil, atlanir.
+    let benzerHazir = true
+    for (const ortak of ['scripts/hijyen/benzer-betik.cjs', 'scripts/hijyen/benzer-betik-kurallari.json']) {
+      let masterOrtak = null
+      try { masterOrtak = git(['show', 'origin/master:' + ortak]) } catch { benzerHazir = false; break }
+      let yerelOrtak = null
+      try { yerelOrtak = fs.readFileSync(path.join(__dirname, '..', '..', ortak), 'utf8') } catch { /* fail-closed */ }
+      if (yerelOrtak === null || masterOrtak.replace(/\r\n/g, '\n').trim() !== yerelOrtak.replace(/\r\n/g, '\n').trim()) {
+        yaz('  KIRMIZI KARDES MODUL (ARC-444): ' + ortak + ' origin/master ile ayni degil ya da okunamadi; ritueli master ile ayni agactan kos.')
+        yaz('SONUC: KIRMIZI — --merge verildi ama MERGE YAPILMADI.')
+        process.exit(1)
+      }
+    }
     // ARC-444: benzer betik kapisi. Ayri surec (bagimsiz modul); kirmizi = cikis 1, olculemezse yesil sayilmaz ama durdurmaz (fail-open).
     try {
+      if (!benzerHazir) throw new Error('kapi master\'da henuz yok')
       const b = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'benzer-betik.cjs'), '--pr', pr], { encoding: 'utf8', timeout: 120000, windowsHide: true })
       const cikti = String(b.stdout || '').trim()
       if (cikti) yaz('  ' + cikti.split('\n').join('\n  '))
