@@ -1,0 +1,99 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { firmaAyariniOku } from '@/lib/panel/ayar/firma-okuma'
+import { magazaAyariniOku, satisAcikMiOku } from '@/lib/panel/ayar/magaza-okuma'
+import { sekmeleriOku, yazilariOku as rehberleriOku } from '@/lib/panel/katalog-icerigi/okuma'
+import { markalariOku } from '@/lib/panel/markalar/okuma'
+import { teknikAlanlariOku } from '@/lib/panel/teknik-alanlar/okuma'
+import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
+import { serileriListele } from '@/lib/panel/urunler/seri-okuma'
+import { yazilariOku } from '@/lib/panel/yazilar/okuma'
+import { OLCUM_KIRACI_ID, PANEL_OLCUM_VERISI } from './ornek-veri'
+import { sahtePanelIstemcisi } from './sahte-istemci'
+
+const istemci = () => sahtePanelIstemcisi(PANEL_OLCUM_VERISI)
+
+function kaynakDosyalari(klasor: string): string[] {
+  return readdirSync(klasor, { withFileTypes: true }).flatMap((d) => {
+    const yol = path.join(klasor, d.name)
+    return d.isDirectory() ? kaynakDosyalari(yol) : /\.tsx?$/.test(d.name) ? [yol] : []
+  })
+}
+
+describe('sahte panel istemcisi: zincir', () => {
+  it('eq, in, ilike, or, order, range ve sayım gerçek PostgREST gibi çalışır', async () => {
+    const db = istemci()
+    const a = await db.from('katalog_aile').select('id, ad_tr', { count: 'exact' }).eq('tenant_id', OLCUM_KIRACI_ID).order('id', { ascending: false }).range(0, 1)
+    expect(a.count).toBe(3)
+    expect((a.data as Array<{ id: string }>).map((s) => s.id)).toEqual(['a-3', 'a-2'])
+    const i = await db.from('katalog_marka').select('id').ilike('ad', '%marka b%')
+    expect((i.data as unknown[]).length).toBe(1)
+    const o = await db.from('katalog_aile').select('id').or('ad_tr.ilike."%seri a1%",marka_id.in.(m-2),id.is.null')
+    expect((o.data as Array<{ id: string }>).map((s) => s.id).sort()).toEqual(['a-1', 'a-3'])
+  })
+
+  it('sayfa sınırını aşan aralık PGRST103 verir (ilk sayfa hariç)', async () => {
+    const db = istemci()
+    expect((await db.from('katalog_aile').select('id').range(10, 19)).error?.code).toBe('PGRST103')
+    expect((await db.from('katalog_marka').select('id').range(0, 9)).error).toBeNull()
+  })
+
+  it('desteklenmeyen süzgeç sessizce yok sayılmaz, yazma reddedilir', async () => {
+    const db = istemci()
+    expect((await db.from('katalog_aile').select('id').or('ad_tr.cs.{x}')).error?.code).toBe('OLCUM_DESTEKLENMEYEN')
+    const yazma = (db.from('katalog_aile') as unknown as { insert: (v: unknown) => PromiseLike<{ error: { code: string } | null }> }).insert({ ad_tr: 'x' })
+    expect((await yazma).error?.code).toBe('OLCUM_SALT_OKUNUR')
+  })
+
+  it('rpc: kayıtlı yanıt olduğu gibi, kayıtsız ad görünür hata', async () => {
+    const db = istemci()
+    expect((await db.rpc('satis_kipi_oku')).data).toEqual({ acik: false, damga: '2026-12-20T09:00:00Z' })
+    const kayitsiz = (db as unknown as { rpc: (ad: string) => PromiseLike<{ error: { code: string } | null }> }).rpc('olmayan_rpc')
+    expect((await kayitsiz).error?.code).toBe('OLCUM_RPC_YOK')
+  })
+
+  it('oturum: kimlik ve kiracı belirteçten gelir', async () => {
+    expect(await kiraciKimligiOku(istemci() as never)).toBe(OLCUM_KIRACI_ID)
+  })
+})
+
+describe('sahte panel istemcisi: gerçek okuma katmanlarıyla uyum', () => {
+  it('Markalar, Teknik alanlar, Katalog içeriği, Yazılar okuması tamam döner', async () => {
+    const db = istemci()
+    expect((await markalariOku(db)).durum).toBe('tamam')
+    expect((await teknikAlanlariOku(db)).durum).toBe('tamam')
+    expect((await sekmeleriOku(db)).durum).toBe('tamam')
+    expect((await rehberleriOku(db)).durum).toBe('tamam')
+    expect((await yazilariOku(db)).durum).toBe('tamam')
+  })
+
+  it('Seri listesi: arama ve sayfalama örnek veriyle çalışır', async () => {
+    const db = istemci()
+    const sonuc = await serileriListele(db, OLCUM_KIRACI_ID, { sayfa: 1, sayfaBoyu: 25, ara: 'örnek', durum: null, yon: 'asc', dil: 'tr' } as never)
+    expect(sonuc.durum).toBe('tamam')
+  })
+
+  it('Firma ve Mağaza ayarı: kayıt var, satış kipi RPC ile okunur', async () => {
+    const db = istemci()
+    const firma = await firmaAyariniOku(db, OLCUM_KIRACI_ID)
+    expect(firma.durum).toBe('tamam')
+    const magaza = await magazaAyariniOku(db, OLCUM_KIRACI_ID)
+    expect(magaza.durum).toBe('tamam')
+    expect((await satisAcikMiOku(db)).durum).toBe('tamam')
+  })
+
+  it('üretim yolu sahte istemciyi, örnek veriyi ya da ölçüm istemcisini İÇE ALMAZ (üretimde sahte dal yok)', () => {
+    const kok = path.resolve(__dirname, '../..')
+    const dosyalar = ['app/[lang]/(panel)', 'app/[lang]/(vitrin)', 'lib/panel', 'lib/yetki', 'lib/supabase', 'components/panel'].flatMap((d) => kaynakDosyalari(path.join(kok, d)))
+    expect(dosyalar.length).toBeGreaterThan(50)
+    const ihlal = dosyalar.filter((f) => !/\.test\.tsx?$/.test(f) && /panel-olcum\/(istemci|sahte-istemci|ornek-veri)/.test(readFileSync(f, 'utf8')))
+    expect(ihlal).toEqual([])
+  })
+
+  it('örnek veride gerçek işletme verisi yok: IBAN sıfırlı, e-posta .test', () => {
+    const metin = JSON.stringify(PANEL_OLCUM_VERISI)
+    expect(metin).not.toMatch(/TR(?!00)\d{2}[ \d]{20,}/)
+    expect(PANEL_OLCUM_VERISI.kullanici.eposta.endsWith('.test')).toBe(true)
+  })
+})
