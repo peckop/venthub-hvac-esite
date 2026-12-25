@@ -53,6 +53,12 @@ describe('Ürünler kökü gövdesi (şartname UK)', () => {
     expect(container.querySelector('section[aria-label]')).not.toBeNull()
     expect(container.textContent).toContain('Fanlar')
   })
+  it('URN-372 (prototip Urunler.dc.html): telefon liste alt satırı her grupta "N model · N tür"; tek türlü grupta da "1 tür"', () => {
+    const tek: KokGrubu[] = [{ slug: 'g', ad: 'Grup', href: '/tr/urunler/g', modelSayisi: 99, turler: [{ slug: 't', ad: 'Tür', href: '/tr/urunler/t', modelSayisi: 99, seriler: [] }] }]
+    const { container } = render(<OlcuBaglam.Provider value={true}>{urunlerKokuGovdesi('tr', tek)}</OlcuBaglam.Provider>)
+    expect(container.textContent).toContain('99 model · 1 tür')
+  })
+
   it('URN-359: prototipin çizdiği "Sensörler ve Koruma" bağlantısı modeli olmasa da kartta ve telefon listesinde görünür; başka modeli olmayan tür görünmez', () => {
     const aksesuar: KokGrubu[] = [
       {

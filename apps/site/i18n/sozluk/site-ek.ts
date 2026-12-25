@@ -230,9 +230,9 @@ export const trEk = {
   'pk.madde-ac': 'Her satıra bir madde yazın.',
   'pk.kaydediliyor': 'Kaydediliyor…',
   'pk.teknik-salt': 'Bu değer burada düzenlenemez.',
+  'pf.kur-bayat': 'Kur {n} gündür güncellenmedi',
   // Vitrin için tek "henüz açık değil" anahtarı (STS-76, A-18): arka ucu olmayan öğe çizilir, pasiftir ve yanında bu yazı kalıcı durur.
   // Panelin `pu.henuz-acik-degil`i panel yüzeyinindir; vitrin ve ödeme bunu kullanır.
-  'pf.kur-bayat': 'Kur {n} gündür güncellenmedi',
   'odeme.henuz-acik-degil': 'Henüz açık değil',
   'odeme.gonderim-hata-baslik': 'Sipariş gönderilemedi',
   'odeme.gonderim-hata': 'Bir sorun oluştu, siparişiniz alınmadı ve ödeme yapılmadı. Girdileriniz korundu; yeniden deneyin.',

@@ -78,6 +78,8 @@ export interface AramaDogrudan {
 /** Seri kartı + serinin (bu dilde adı dolu) model sayısı ("n model"). */
 export interface AramaSerisi extends SeriKarti {
   modelSayisi: number
+  /** Serinin ürün türünün adı (öneri satırı alt yazısı "Kanal Tipi Fanlar · 42 model", prototip satS); türü bulunamazsa yok. */
+  turAd?: string
 }
 
 export interface AramaModeli {
@@ -212,6 +214,7 @@ interface Seri {
   aile: KatalogAile
   ad: string
   kart: SeriKarti
+  turAd?: string
   metinler: readonly string[]
   modelSayisi: number
 }
@@ -365,10 +368,19 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
       kart,
       metinler: [kart.ad, kisaAd ?? '', aile.seri_kodu ?? ''],
       modelSayisi: seriModelleri.length,
+      ...(turAdi(kategoriler, aile.kategori_id) === undefined ? {} : { turAd: turAdi(kategoriler, aile.kategori_id) as string }),
     })
   })
   const ustAileler = await ustAileleriKur(seriler, markalar, dil, y)
   return { ustAileler, kategoriler, seriler, modeller, markalar }
+}
+
+/** Serinin ürün türü: kökü olmayan (tür) kategorilerden, serinin kategorisini içeren en dar olanı; yoksa tanımsız. */
+function turAdi(kategoriler: readonly Kategori[], kategoriId: string | null): string | undefined {
+  if (kategoriId === null) return undefined
+  const adaylar = kategoriler.filter((k) => !k.kok && k.kimlikler.has(kategoriId))
+  adaylar.sort((a, b) => a.kimlikler.size - b.kimlikler.size)
+  return adaylar[0]?.ad
 }
 
 /** Sıralama: puan, sonra kısa ad, sonra alfabe. */
@@ -822,7 +834,7 @@ const BOS_SUZGEC: AramaSuzgeci = { turler: [], markalar: [] }
 function sonucKur(bulguHam: Bulgu, q: string, sayfaIstegi: number, g?: SuzgecGirdisi): AramaSonucu {
   const suz = g === undefined ? null : suzgecUygula(bulguHam, g)
   const bulgu = suz === null ? bulguHam : suz.bulgu
-  const kartlar: AramaSerisi[] = bulgu.seriler.map((s) => ({ ...s.kart, modelSayisi: s.modelSayisi }))
+  const kartlar: AramaSerisi[] = bulgu.seriler.map((s) => ({ ...s.kart, modelSayisi: s.modelSayisi, ...(s.turAd === undefined ? {} : { turAd: s.turAd }) }))
   const modelToplam = bulgu.modeller.length
   const sayfaSayisi = Math.max(1, Math.ceil(modelToplam / ARAMA_SAYFA_BOYUTU))
   const sayfa = Math.min(sayfaSayisi, Math.max(1, Math.trunc(sayfaIstegi) || 1))
