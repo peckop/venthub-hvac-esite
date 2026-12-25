@@ -14,6 +14,8 @@ const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const istemciFabrikasi = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
+/** URN-382: kiracı doğrulanmış belirteçten gelir; bu testte oturum sahte (kiracı var). */
+vi.mock('@/lib/panel/urunler/kiraci', () => ({ kiraciKimligiOku: async () => '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30' }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')

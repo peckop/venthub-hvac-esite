@@ -4,6 +4,7 @@ import { ANON_ANAHTAR, fiyatSatiri, type KayitliIstek, kurSatiri, listeSatiri, s
 
 /** URN-376: Fiyatlar okuma katmanı. Ağ yok: gerçek Supabase istemcisi + sahte PostgREST (test-destek.ts). */
 const BUGUN = '2026-12-25'
+const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
 
 describe('kurlariOku', () => {
   it('tamam: iki para için ayrı sorgu, anon anahtarla, base_ccy=TRY süzgeciyle; en yeni gün seçilir', async () => {
@@ -46,7 +47,7 @@ describe('kurlariOku', () => {
 describe('listeleriOku / listeleriCoz', () => {
   it('tamam: liste başlıkları; yazma ya da başka tablo isteği yok', async () => {
     const istekler: KayitliIstek[] = []
-    const sonuc = await listeleriOku(sahteIstemci({ liste: { veri: [listeSatiri('l1', 'PERAKENDE', { segment: 'son-kullanici' }), listeSatiri('l2', 'BAYI', { para_birimi: 'EUR', aktif: false, gecerli_bit: '2026-12-31' })] } }, istekler))
+    const sonuc = await listeleriOku(sahteIstemci({ liste: { veri: [listeSatiri('l1', 'PERAKENDE', { segment: 'son-kullanici' }), listeSatiri('l2', 'BAYI', { para_birimi: 'EUR', aktif: false, gecerli_bit: '2026-12-31' })] } }, istekler), KIRACI)
     expect(sonuc).toEqual({
       durum: 'tamam',
       listeler: [
@@ -57,15 +58,23 @@ describe('listeleriOku / listeleriCoz', () => {
     expect(istekler.map((i) => [i.kaynak, i.yontem])).toEqual([['liste', 'GET']])
     // Kolon yetkisi (20261224220000_panel_okuma_yetkisi.sql): `kaynak` kolonu HARİÇ; seçim ona dokunursa PostgREST 42501 verir.
     expect(istekler[0]?.adres.searchParams.get('select')?.split(',').map((k) => k.trim())).not.toContain('kaynak')
+    // URN-382: kiracı süzgeci sorguda açıktır.
+    expect(istekler[0]?.adres.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
+  })
+
+  it('kiracı yoksa (null) hiçbir sorgu atılmaz ve yetkisiz döner; varsayılan kiracıya düşülmez (URN-382)', async () => {
+    const istekler: KayitliIstek[] = []
+    expect(await listeleriOku(sahteIstemci({ liste: { veri: [listeSatiri('l1', 'PERAKENDE')] } }, istekler), null)).toEqual({ durum: 'yetkisiz' })
+    expect(istekler).toEqual([])
   })
 
   it('liste yok: tamam ve boş; 42501 yetkisiz; hata ve bozuk satır olculemedi; sınıra dayanan okuma kesilmiş sayılır', async () => {
-    expect(await listeleriOku(sahteIstemci({ liste: { veri: [] } }))).toEqual({ durum: 'tamam', listeler: [] })
-    expect(await listeleriOku(sahteIstemci({ liste: { kod: '42501' } }))).toEqual({ durum: 'yetkisiz' })
-    expect(await listeleriOku(sahteIstemci({ liste: { kod: 'XX000' } }))).toEqual({ durum: 'olculemedi' })
-    expect(await listeleriOku(sahteIstemci({ liste: { veri: [listeSatiri('', 'X')] } }))).toEqual({ durum: 'olculemedi' })
+    expect(await listeleriOku(sahteIstemci({ liste: { veri: [] } }), KIRACI)).toEqual({ durum: 'tamam', listeler: [] })
+    expect(await listeleriOku(sahteIstemci({ liste: { kod: '42501' } }), KIRACI)).toEqual({ durum: 'yetkisiz' })
+    expect(await listeleriOku(sahteIstemci({ liste: { kod: 'XX000' } }), KIRACI)).toEqual({ durum: 'olculemedi' })
+    expect(await listeleriOku(sahteIstemci({ liste: { veri: [listeSatiri('', 'X')] } }), KIRACI)).toEqual({ durum: 'olculemedi' })
     const dolu = Array.from({ length: FIYAT_SAYFA_SINIRI }, (_, i) => listeSatiri(`l${i}`, `K${i}`))
-    expect(await listeleriOku(sahteIstemci({ liste: { veri: dolu } }))).toEqual({ durum: 'olculemedi' })
+    expect(await listeleriOku(sahteIstemci({ liste: { veri: dolu } }), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('listeleriCoz: aktif mantıksal olmalı', () => {

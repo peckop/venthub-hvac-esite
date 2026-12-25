@@ -83,9 +83,11 @@ export async function kurlariOku(supabase: SupabaseClient<Database>, bugun: stri
 }
 
 /** Fiyat listesi başlıkları (kod sırasıyla). Liste yoksa `tamam` ve boş dizi. */
-export async function listeleriOku(supabase: SupabaseClient<Database>): Promise<ListeOkuma> {
+export async function listeleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<ListeOkuma> {
+  // URN-382: kiracı yoksa sorgu atılmaz (varsayılan kiracıya düşülmez); `tenant_id` süzgeci RLS'in yanında açık ikinci kapıdır.
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
-    const { data, error } = await supabase.from('katalog_fiyat_listesi').select('id, kod, segment, para_birimi, gecerli_bas, gecerli_bit, aktif, durum').order('kod', { ascending: true }).limit(FIYAT_SAYFA_SINIRI)
+    const { data, error } = await supabase.from('katalog_fiyat_listesi').select('id, kod, segment, para_birimi, gecerli_bas, gecerli_bit, aktif, durum').eq('tenant_id', kiraciId).order('kod', { ascending: true }).limit(FIYAT_SAYFA_SINIRI)
     if (yetkisizMi(error)) return { durum: 'yetkisiz' }
     if (error) return { durum: 'olculemedi' }
     const listeler = listeleriCoz(data)

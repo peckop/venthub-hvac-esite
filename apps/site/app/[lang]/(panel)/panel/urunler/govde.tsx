@@ -89,8 +89,9 @@ async function SerilerVerisi({ supabase, sorgu, dil, metin }: UrunlerVerisiProps
 /** Veriyi okuyan sunucu bileşeni (Suspense içinde). Okuma hataları durum olarak döner, fırlatmaz. */
 async function UrunlerVerisi({ supabase, sorgu, dil, metin }: UrunlerVerisiProps) {
   const rpc = urunSorgusu(adresiOku(sorgu))
-  const [kiraci, seriler] = await Promise.all([kiraciKimligiOku(supabase), serileriOku(supabase)])
-  const [okuma, agac] = await Promise.all([urunleriOku(supabase, kiraci, rpc), agaciOku(supabase, kiraci)])
+  // Kiracı önce: seri okuması da kiracı süzgeciyle gider (URN-382); kiracı yoksa hiçbir okuma sorgu atmaz.
+  const kiraci = await kiraciKimligiOku(supabase)
+  const [seriler, okuma, agac] = await Promise.all([serileriOku(supabase, kiraci), urunleriOku(supabase, kiraci, rpc), agaciOku(supabase, kiraci)])
   const durum: UrunListeDurumu = okuma.durum
   return (
     <UrunlerListe
