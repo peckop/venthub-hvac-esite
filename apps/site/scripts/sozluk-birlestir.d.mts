@@ -43,7 +43,7 @@ export interface BirlestirGirdisi {
   /** TSR-265: stok ek kümesi (önekle süzülmüş); yoksa boş. */
   stokTr?: readonly HamSozluk[]
   stokEn?: readonly HamSozluk[]
-  /** ALT-463: servis ek kümesi (adlı yedi anahtar); yoksa boş. */
+  /** ALT-463: servis ek kümesi (adlı sekiz anahtar); yoksa boş. */
   servisTr?: readonly HamSozluk[]
   servisEn?: readonly HamSozluk[]
 }

@@ -4996,6 +4996,7 @@ export const en = {
   "ma.whatsapp": "WhatsApp",
   "ma.yasal": "Legal and search",
   "ma.yeni-kayitsiz": "New record · not saved",
+  "ma.yetki-firma-not": "Only a Super admin or an Admin can change the company settings on this page (currency, logo, colours, notifications, site). You can view them; saving is off.",
   "mak.alt": "Monthly export to the accounting program: journal draft and lists. Official books stay with your accountant.",
   "mak.ay": "Month",
   "mak.bos": "No issued invoices or moves this month.",

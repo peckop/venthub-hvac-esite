@@ -119,9 +119,9 @@
     "vitrinEn": 10769,
     "vitrineOzgu": 1146,
     "stokEk": 152,
-    "servisEk": 7,
+    "servisEk": 8,
     "cikarilan": 12,
-    "cikti": 11249,
+    "cikti": 11250,
     "cakismaTr": 34,
     "cakismaEn": 43,
     "trEsitEn": 138
@@ -1910,12 +1910,14 @@
     "pn.ay-ortak",
     "ik.dizin-baslik",
     "ik.dizin-alt",
-    "ik.dizin-not"
+    "ik.dizin-not",
+    "ma.yetki-firma-not"
   ],
   "servisEk": [
     "ik.dizin-alt",
     "ik.dizin-baslik",
     "ik.dizin-not",
+    "ma.yetki-firma-not",
     "pn.ay-eposta",
     "pn.ay-onay-kural",
     "pn.ay-ortak",
@@ -1958,12 +1960,12 @@
   },
   "cikti": {
     "tr.ts": {
-      "sha256": "73b6dfb189d0d7e0385de55da11b5ce86d04eb891c0c65473f6b5075d9293bd7",
-      "yaprak": 11249
+      "sha256": "ee62899124c7c8c8c82147871e67703a41d319f22047b41ddb096d53c17d7d39",
+      "yaprak": 11250
     },
     "en.ts": {
-      "sha256": "cfe53b3b42176f77891ea1b03260f9b255624e20db6aaee51d5d71eca01864a4",
-      "yaprak": 11249
+      "sha256": "60b411f39182a3c0bee01023b0029371a087cfa0e939b869c73dedca7c155b8b",
+      "yaprak": 11250
     }
   }
 }

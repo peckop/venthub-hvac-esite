@@ -64,6 +64,7 @@ export const SERVIS_ANAHTARLARI = Object.freeze([
   'ik.dizin-baslik',
   'ik.dizin-alt',
   'ik.dizin-not',
+  'ma.yetki-firma-not',
 ])
 
 /** Ham kaynak nesnesinden yalnız verilen ADLI anahtarları alır; adlı anahtar kaynakta yoksa hata verir (yeni nesne döner). */

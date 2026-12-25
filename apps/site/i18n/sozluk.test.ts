@@ -272,8 +272,8 @@ describe('INV-YENI-SITE-SOZLUK-1: birleştirme çekirdeği (gerçek veriden kü�
     expect(() => birlestir({ ...girdi, stokTr: [{ 'pi.x': 'x' }], stokEn: [] }, [])).toThrow(/eşit değil/)
   })
 
-  it('servis ek kümesi (ALT-463): yalnız adlı yedi anahtar girer, eksik adlı anahtar hata verir, farklı metinde durur', () => {
-    expect(SERVIS_ANAHTARLARI).toHaveLength(7)
+  it('servis ek kümesi (ALT-463): yalnız adlı sekiz anahtar girer, eksik adlı anahtar hata verir, farklı metinde durur', () => {
+    expect(SERVIS_ANAHTARLARI).toHaveLength(8)
     const kaynak = { _damga: 'x', 'pn.firsatlar': 'Fırsatlar', 'ik.dizin-baslik': 'Planlanan sayfalar', 'tk.baska': 'girmez' }
     expect(anahtarSec(kaynak, ['pn.firsatlar', 'ik.dizin-baslik'], 'servis TR')).toEqual({ 'pn.firsatlar': 'Fırsatlar', 'ik.dizin-baslik': 'Planlanan sayfalar' })
     // adlı anahtar kaynakta yoksa sessizce atlanmaz

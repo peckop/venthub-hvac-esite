@@ -4996,6 +4996,7 @@ export const tr = {
   "ma.whatsapp": "WhatsApp",
   "ma.yasal": "Yasal ve arama motoru",
   "ma.yeni-kayitsiz": "Yeni kayıt · kaydedilmedi",
+  "ma.yetki-firma-not": "Bu sayfadaki firma ayarlarını (para birimi, logo, renkler, bildirim, site) yalnız Süper yönetici ve Yönetici değiştirebilir. Siz görebilirsiniz; kaydetme kapalı.",
   "mak.alt": "Muhasebe programına ay ay aktarım: fiş taslağı ve listeler. Resmî kayıt mali müşavirde.",
   "mak.ay": "Ay",
   "mak.bos": "Bu ayda kesilmiş fatura ya da hareket yok.",
