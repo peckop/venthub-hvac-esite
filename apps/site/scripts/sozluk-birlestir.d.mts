@@ -43,6 +43,9 @@ export interface BirlestirGirdisi {
   /** TSR-265: stok ek kümesi (önekle süzülmüş); yoksa boş. */
   stokTr?: readonly HamSozluk[]
   stokEn?: readonly HamSozluk[]
+  /** ALT-463: servis ek kümesi (adlı yedi anahtar); yoksa boş. */
+  servisTr?: readonly HamSozluk[]
+  servisEn?: readonly HamSozluk[]
 }
 
 export interface BirlestirSonucu {
@@ -51,6 +54,7 @@ export interface BirlestirSonucu {
   cakisma: CakismaKumesi
   vitrineOzgu: { tr: string[]; en: string[] }
   stokEk: { tr: string[]; en: string[] }
+  servisEk: { tr: string[]; en: string[] }
   sayim: { panelTr: number; panelEn: number; vitrinTr: number; vitrinEn: number }
 }
 
@@ -73,6 +77,7 @@ export interface KaynakOzeti {
     vitrinEn: number
     vitrineOzgu: number
     stokEk: number
+    servisEk: number
     cikarilan: number
     cikti: number
     cakismaTr: number
@@ -83,6 +88,8 @@ export interface KaynakOzeti {
   vitrineOzgu: string[]
   stokOnekleri: string[]
   stokEk: string[]
+  servisAnahtarlari: string[]
+  servisEk: string[]
   cikarilan: string[]
   bosDeger: { olcumNotu: string; tr: string[]; en: string[] }
   cikti: Record<'tr.ts' | 'en.ts', { sha256: string; yaprak: number }>
@@ -100,6 +107,8 @@ export interface UretimSonucu {
 
 export const KAYNAK_DOSYALARI: Readonly<Record<string, string>>
 export const STOK_ONEKLERI: readonly string[]
+export const SERVIS_ANAHTARLARI: readonly string[]
+export function anahtarSec(nesne: HamSozluk, adlar: readonly string[], etiket: string): HamSozluk
 export function onekFiltrele(nesne: HamSozluk, onekler: readonly string[]): HamSozluk
 export const CIKTI_KLASORU: string
 export const K12_DOSYASI: string
