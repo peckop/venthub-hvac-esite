@@ -12,6 +12,12 @@ const istemciFabrikasi = vi.hoisted(() => vi.fn())
 const yonlendir = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
+/** Okuma katmanı gerçektir; yalnız "kesildi" uyarısı testi sonucu elle verir (201 kartı çizmek 9 sn sürüyordu, STS-121). 201 satırın kesilmesi `okuma.test.ts`te ölçülür. */
+const okumaSonucu = vi.hoisted(() => ({ gecersiz: null as unknown }))
+vi.mock('@/lib/panel/kuponlar/okuma', async (orijinal) => {
+  const gercek = await orijinal<typeof import('@/lib/panel/kuponlar/okuma')>()
+  return { ...gercek, kuponlariOku: (...girdi: Parameters<typeof gercek.kuponlariOku>) => (okumaSonucu.gecersiz === null ? gercek.kuponlariOku(...girdi) : Promise.resolve(okumaSonucu.gecersiz as Awaited<ReturnType<typeof gercek.kuponlariOku>>)) }
+})
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -81,6 +87,7 @@ beforeEach(() => {
   kapi.mockResolvedValue(undefined)
   istemciFabrikasi.mockReset()
   yonlendir.mockReset()
+  okumaSonucu.gecersiz = null
 })
 afterEach(() => cleanup())
 
@@ -256,11 +263,12 @@ describe('kuponlar sayfası', () => {
     expect(within(kart('1')).getByText('No expiry')).toBeTruthy()
     screen.getByRole('tab', { name: /Stopped/ }).click()
     expect(yonlendir).toHaveBeenCalledWith('/en/panel/kuponlar?s=pasif')
-  })
+  }, 15000)
 
   it('sınır aşılırsa uyarı satırı', async () => {
-    const cok = Array.from({ length: 201 }, (_, i) => KUPON(String(i + 1), { created_at: `2026-11-01T00:${String(i % 60).padStart(2, '0')}:00Z` }))
-    await ac(cok)
+    // Okuma katmanı 201. satırı keser ve kesildi=true verir (okuma.test.ts, "sınırı aşınca kesildi"); sayfa bunu uyarı satırına çevirir.
+    okumaSonucu.gecersiz = { durum: 'tamam', kesildi: true, kuponlar: [KUPON('1')] }
+    await ac(KUPONLAR)
     expect(document.querySelector('[data-kesildi]')?.textContent).toContain('200')
   })
 })

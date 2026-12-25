@@ -27,11 +27,10 @@ export type UrunStokDegeri = (typeof URUN_STOK_DEGERLERI)[number]
 
 /**
  * ALT-442 A2/A3 RPC'si (#3807: `katalog_panel_model_liste` yeni parametreleri `p_grup`, `p_tur`, `p_marka`, `p_stok`) canlıda mı.
- * KAPALIYKEN adres okunur ve ayrıştırılır (`yeniSuzgecleriOku`) ama RPC çağrısına HİÇBİR yeni parametre girmez: bugünkü canlı imza yeni
- * parametreyi tanımaz (PGRST202). Birleşip migration canlıya uygulanınca tek satırla `true` yapılır; ayrıca `okuma.ts` rpcArgumanlari'ndaki
- * tip (üretilmiş veritabanı tipi yenilenince) ve sayfanın ağaç okuması (`katalog_panel_kategori_agaci`) bağlanır.
+ * #3807 canlıda ve tipler yenilendi (#3819): açık. KAPALIYKEN adres okunur ve ayrıştırılır (`yeniSuzgecleriOku`) ama RPC çağrısına
+ * HİÇBİR yeni parametre girmez (eski imza yeni parametreyi tanımaz, PGRST202); testlerde kapalı hâl `rpcHazir` argümanıyla sınanır.
  */
-export const SUZGEC_RPC_HAZIR = false
+export const SUZGEC_RPC_HAZIR = true
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

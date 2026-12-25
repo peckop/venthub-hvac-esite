@@ -98,6 +98,8 @@ describe('karşılaştır gövdesi: durumlar', () => {
     const dokunma = baglanti.querySelector<HTMLElement>('[data-karsilastir="urunlere-git-dokunma"]')!
     expect(dokunma.getAttribute('aria-hidden')).toBe('true')
     expect(dokunma.style.height).toBe('var(--hedef-min)')
+    // Satır 44 px yüksekliktedir, bağlantı dikey ortadadır (prototipte yazı 406'da, kutu 14 px: üstte değil ortada).
+    expect(baglanti.parentElement!.style.minHeight).toBe('var(--hedef-min)')
   })
 
   it('1 model: Bir model daha seçin, öneri düğmesi tıklanınca çağrılır, Seriye dön ve Ürünlere git yan yana', () => {
