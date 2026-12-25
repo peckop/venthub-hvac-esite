@@ -279,8 +279,40 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE, ...FIYAT_EKTE, ...TEKNIK_EKTE, ...TALEP_EKTE, ...LISTE_EKTE, ...URUN_LISTE_EKTE, ...PK_EKTE, ...FB_EKTE, ...SY_EKTE, ...SIPARIS_EKTE, ...YZ_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE, ...FIYAT_EKTE, ...TEKNIK_EKTE, ...TALEP_EKTE, ...LISTE_EKTE, ...URUN_LISTE_EKTE, ...PK_EKTE, ...FB_EKTE, ...SY_EKTE, ...SIPARIS_EKTE, ...YZ_EKTE].sort())
+    // Her bölüm sabiti kendi satırında ve alfabetik; farklı PR'lar farklı satıra eklenir, git çakışmaz.
+    const BUTUN_EKTE = [
+      ...AUTH_EKTE,
+      ...BM_EKTE,
+      ...CEREZ_EKTE,
+      ...DS_SHELL_EKTE,
+      ...FB_EKTE,
+      ...FIYAT_EKTE,
+      ...GERI_ARAMA_EKTE,
+      ...HAK_EKTE,
+      ...HESAP_EKTE,
+      ...KABUK_EKTE,
+      ...KARS_EKTE,
+      ...LISTE_EKTE,
+      ...MD_EKTE,
+      ...PK_EKTE,
+      ...RAF_EKTE,
+      ...SECIM_EKTE,
+      ...SEPET_EKTE,
+      ...SES_EKTE,
+      ...SES_MESAFE_EKTE,
+      ...SIPARIS_EKTE,
+      ...SY_EKTE,
+      ...TALEP_EKTE,
+      ...TEKLIF_EKTE,
+      ...TEKLIF_ONAY_EKTE,
+      ...TEKNIK_EKTE,
+      ...TUR_EKTE,
+      ...UA_EKTE,
+      ...URUN_LISTE_EKTE,
+      ...YZ_EKTE,
+    ].sort()
+    expect(Object.keys(trEk).sort()).toEqual(BUTUN_EKTE)
+    expect(Object.keys(enEk).sort()).toEqual(BUTUN_EKTE)
   })
 
   it('talepler sayfası anahtarları metin.ts listesinde, iki dilde dolu ve imha uyarısı 36 saati söyler (STS-47)', () => {
