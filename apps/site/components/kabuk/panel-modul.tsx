@@ -1,12 +1,13 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { ModuleShell, type ModuleShellItem, type ModuleShellModule, type ModuleShellProps } from '../ds/erp/ModuleShell'
-import { OlcuBaglam } from '../ds/shell/KiyasBaglam'
+import { OlcuBaglam, ToastBaglam } from '../ds/shell/KiyasBaglam'
 import { dilMi, VARSAYILAN_DIL, type Dil } from '@/lib/dil'
+import { KabukTost } from './kabuk-tost'
 import { useMobil } from './mobil-mi'
-import { bildirimKurucu, hesapKurucu, tekKutuKurucu, yardimKurucu } from './panel-ust-serit'
+import { bildirimKurucu, hesapKurucu, islerKurucu, tekKutuKurucu, uygulamaKurucu, yardimKurucu } from './panel-ust-serit'
 import { panelCikisi } from './panel-cikis'
 
 /** Menü satırı: işlev taşımaz (sunucu düzeninden istemciye geçirilebilir), gezinme `href` ile. */
@@ -35,6 +36,11 @@ export interface PanelModul {
   /** Verilmezse menü adreslerinin dil önekinden okunur. */
   dil?: Dil
   isler?: Omit<NonNullable<ModuleShellProps['isler']>, 'onClick'>
+  /**
+   * Simge adresleri (modül kimliği → .svg adresi; `isler` ve `bildirim` anahtarları telefon alt çubuğu içindir). SUNUCUDA `panelSimgeleri()` ile
+   * kurulup verilir: istemci kabuk SVG dosyası içe almaz. Verilmezse kabuk adın ilk harfini çizer.
+   */
+  simgeler?: Readonly<Record<string, string>>
 }
 
 /**
@@ -72,10 +78,26 @@ function hrefDili(moduller: readonly PanelModulKaydi[]): Dil {
 /** Sunucuda ve ilk istemci çiziminde false, hemen ardından true. */
 const useHazir = () => useSyncExternalStore(bosAbone, () => true, () => false)
 
+/** "Henüz açık değil" bildirimi (+ Yeni satırları): `KabukTost` bağlamı üstünden kısa tost. */
+function useHenuz(metin: Record<string, string>): () => void {
+  const tost = useContext(ToastBaglam)
+  const yazi = metin['pu.henuz-acik-degil'] ?? ''
+  return () => tost?.goster({ metin: yazi })
+}
+
 export function PanelModulKabugu({ modul, children }: { modul: PanelModul; children: ReactNode }) {
+  return (
+    <KabukTost metin={modul.metin}>
+      <PanelModulIc modul={modul}>{children}</PanelModulIc>
+    </KabukTost>
+  )
+}
+
+function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactNode }) {
   const mobil = useMobil()
   const hazir = useHazir()
   const router = useRouter()
+  const henuz = useHenuz(modul.metin)
   const dil: Dil = modul.dil ?? hrefDili(modul.moduller)
 
   useEffect(() => {
@@ -91,16 +113,22 @@ export function PanelModulKabugu({ modul, children }: { modul: PanelModul; child
   const git = (adres: string) => () => router.push(adres)
   // ModuleShell menüsüz modüle tıklayınca bağlantıyı engelleyip `onClick` çağırır; işlev burada (istemcide) verilir.
   // Menülü modül yalnız menüsünü açar, menü satırları `href` ile gider.
-  const moduller: ModuleShellModule[] = modul.moduller.map((m) =>
-    !m.menu?.length && m.href ? { ...m, onClick: git(m.href) } : m,
-  )
+  // Simge: prototip modül simgeleri (panel-simge.ts); Masa'nın ev simgesi üst menüde ve alt çubukta harf "M" yerine çizilir.
+  const moduller: ModuleShellModule[] = modul.moduller.map((m) => {
+    const simge = m.simge ?? modul.simgeler?.[m.id]
+    const kayit = simge ? { ...m, simge } : m
+    return !m.menu?.length && m.href ? { ...kayit, onClick: git(m.href) } : kayit
+  })
   const anaHref = modul.moduller.find((m) => m.ana)?.href
-  const isler = modul.isler?.href ? { ...modul.isler, onClick: git(modul.isler.href) } : modul.isler
+  // İşler sekmesi (telefon alt çubuğu): düzen vermediyse menüdeki İş takibi satırından (prototip `bundle.js:47564`).
+  const islerKaynagi: Omit<NonNullable<ModuleShellProps['isler']>, 'onClick'> | undefined = modul.isler ?? islerKurucu(modul.moduller)
+  const isler = islerKaynagi?.href ? { ...islerKaynagi, simge: islerKaynagi.simge ?? modul.simgeler?.isler, onClick: git(islerKaynagi.href) } : islerKaynagi
 
   // Arka ucu olmayan yüzeyler "Henüz açık değil" diye işaretli; sayı ve sonuç uydurulmaz (panel-ust-serit.ts).
-  const tekKutu = tekKutuKurucu(modul.moduller, modul.metin, (adres) => router.push(adres), dil)
-  const bildirim = bildirimKurucu(modul.metin)
+  const tekKutu = tekKutuKurucu(modul.moduller, modul.metin, (adres) => router.push(adres), dil, henuz)
+  const bildirim = bildirimKurucu(modul.metin, modul.simgeler?.bildirim)
   const yardim = yardimKurucu(modul.metin)
+  const uygulama = uygulamaKurucu({ moduller: modul.moduller, secili: modul.secili, metin: modul.metin, git: (adres) => router.push(adres) })
   const hesap = hesapKurucu({ dil, metin: modul.metin, kullaniciAd: modul.kullaniciAd, siteHref: modul.siteHref, git: (adres) => router.push(adres), cikis: () => { void panelCikisi({ dil, git: (adres) => window.location.assign(adres) }) } })
 
   return (
@@ -117,6 +145,7 @@ export function PanelModulKabugu({ modul, children }: { modul: PanelModul; child
           kullaniciAd={modul.kullaniciAd}
           siteHref={modul.siteHref}
           isler={isler}
+          uygulama={uygulama}
           metin={modul.metin}
           belgeler={[]}
           tekKutu={tekKutu}
