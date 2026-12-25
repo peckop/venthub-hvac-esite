@@ -29,15 +29,15 @@ export async function TaleplerGovdesi({ supabase, lang, sorgu }: { supabase: Sup
 
   return (
     // Ortak liste sayfası kalıbı (TSR-277/278): H1 + alt yazı + yan boşluk 24 `ListeSayfasi`; ana düğme dolu kiremit. Tablo ve süzgeçler `TaleplerListe`'dedir.
-    <ListeSayfasi baslik={metin['pn.talepler'] ?? ''} alt={metin['tl.alt'] ?? ''}>
-      <TalepEkleDugmesi ad={metin['tl.ekle'] ?? ''} henuzAcik={metin['pu.henuz-acik-degil'] ?? ''} />
+    <ListeSayfasi baslik={metin['pn.talepler']} alt={metin['tl.alt']}>
+      <TalepEkleDugmesi ad={metin['tl.ekle']} henuzAcik={metin['pu.henuz-acik-degil']} />
       {uyari === 'tamam' || uyari === 'yetkisiz' ? null : <p role="status">{metin[UYARI_ANAHTARLARI[uyari]]}</p>}
       {talepler.durum === 'olculemedi' ? (
         <p role="alert">{metin['talep.okunamadi']}</p>
       ) : talepler.durum === 'yetkisiz' ? (
         <p role="alert">{metin['talep.yetkisiz']}</p>
       ) : talepler.durum === 'bos' ? (
-        <ListeBosKart baslik={metin['tl.bos-yeni'] ?? ''} />
+        <ListeBosKart baslik={metin['tl.bos-yeni']} />
       ) : (
         <TaleplerListe kayitlar={talepler.satirlar.map(talepKaydi)} dil={lang} metin={metin} kesildi={talepler.kesildi} sinir={TALEP_SAYFA_SINIRI} sorgu={sorgu} />
       )}

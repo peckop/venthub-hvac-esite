@@ -161,7 +161,7 @@ const KULLANICI_EKTE = ['sy.ku-yalniz-sahip', 'sy.ku-s-rol', 'sy.ku-kesildi', 's
 /** Panel › Site › Kuponlar okuma ekranı (STS-112; `app/[lang]/(panel)/panel/kuponlar/metin-dilden.ts`) ve 42501 "görüntüleme yetkisi yok" metni (kuponlar + site-siparisleri). */
 const KUPON_EKTE = ['sy.goruntuleme-yok', 'sy.alt-kupon', 'sy.s-aktif', 'sy.s-pasif', 'sy.pasif', 'sy.bos-kupon', 'sy.bos-ac-kupon', 'sy.yeni-kupon', 'sy.tur-percent', 'sy.tur-fixed', 'sy.yuzde-v', 'sy.tutar-v', 'sy.gecerlilik-v', 'sy.kullanim-v', 'sy.enaz-v', 'sy.dene', 'sy.dene-ac', 'sy.dene-ok', 'sy.dene-not_applicable', 'sy.dene-zero_discount', 'sy.dene-gecersiz', 'sy.f-tur', 'sy.f-deger', 'sy.f-baslangic', 'sy.f-bitis', 'sy.f-sinir', 'sy.f-enaz', 'sy.f-dene', 'sy.kupon-kesildi'] as const
 /** Panel › Site › İadeler okuma ekranı (`app/[lang]/(panel)/panel/iadeler/metin-dilden.ts`). */
-const IADE_EKTE = ['sy.alt-iade', 'sy.bos-iade', 'sy.bos-ac-iade', 'sy.d-requested', 'sy.d-received', 'sy.e-refunded', 'sy.yeni-iade', 'sy.sip-git', 'sy.f-iade-tutar', 'sy.iade-sip', 'sy.iade-sip-okunamadi', 'sy.iade-kesildi', 'sy.iade-tarihler', 'sy.t-isleme'] as const
+const IADE_EKTE = ['sy.alt-iade', 'sy.bos-iade', 'sy.bos-ac-iade', 'sy.d-requested', 'sy.d-received', 'sy.e-refunded', 'sy.yeni-iade', 'sy.sip-git', 'sy.f-iade-tutar', 'sy.iade-sip', 'sy.iade-baslik', 'sy.iade-sip-okunamadi', 'sy.iade-kesildi', 'sy.iade-tarihler', 'sy.t-isleme'] as const
 /** Panel › Site › İadeler tutar ve iç not bağlaması (STS-111); iç not başlığı ve boş hâli SIPARIS_EKTE'de (sy.f-not, sy.not-yok). */
 const IADE_BAGLAMA_EKTE = ['sy.i-tutar'] as const
 /** Kart özet satırı metinleri (STS-125; prototip PanelSite.dc.html:74 ve :88): kapalı iade kartında tutar, sipariş kartında kupon ve kargo. */

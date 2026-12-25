@@ -85,6 +85,17 @@ describe('iadeleriCoz ve siparisleriCoz', () => {
     }
   })
 
+  it('iade numarası (ALT-458) metin olarak taşınır; eksik, undefined, boş ve yalnız boşluk null olur', () => {
+    const [dolu, yok, tanimsiz, bos, bosluk] = iadeleriCoz([IADE('1', { iade_no: ' IA00003 ' }), IADE('2', { iade_no: null }), IADE('3', { iade_no: undefined }), IADE('4', { iade_no: '' }), IADE('5', { iade_no: '   ' })]) ?? []
+    expect(dolu?.iadeNo).toBe('IA00003')
+    for (const i of [yok, tanimsiz, bos, bosluk]) expect(i?.iadeNo).toBeNull()
+    expect(iadeleriCoz([IADE('6')])?.[0]?.iadeNo).toBeNull()
+  })
+
+  it('iade numarası metin değilse bütün sonuç null', () => {
+    expect(iadeleriCoz([IADE('1', { iade_no: 3 })])).toBeNull()
+  })
+
   it('tutar sayı değilse ya da not metin değilse bütün sonuç null', () => {
     expect(iadeleriCoz([IADE('1', { refund_amount: '12' })])).toBeNull()
     expect(iadeleriCoz([IADE('1', { admin_notes: 5 })])).toBeNull()

@@ -43,6 +43,7 @@ const SABIT_ANAHTARLAR = [
   'sy.yeni-iade',
   'sy.sip-git',
   'sy.iade-sip',
+  'sy.iade-baslik',
   'sy.iade-sip-okunamadi',
   'sy.iade-kesildi',
   'sy.iade-tarihler',
