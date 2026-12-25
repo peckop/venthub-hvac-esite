@@ -5,7 +5,7 @@
  "aciklama": "OPS-943 paketi (KTL-330): besleme. Prototipte 50/60 Hz ya da gerilim aralığı yazan, canlıda frequency_alt_hz, frequency_hz, min-max gerilim BOŞ olan modeller; değer kaynağı prototip (OPS-936), üretici PDF seri düzeyinde doğrular (sütun başlığı; sayfa görseli açılmadı). Prototipte olmayıp yalnız PDF te bulunan model pakete girmez. Pakette OLMAYAN: VRT-16140 ve 16120 (iki üretici belgesi çelişiyor), VRT-10930, vorticel-a-e-es 41228..41231 (OPS-832 emri), qbk-sal-kc-evo ve vorticel-e gerilim metinleri. Yalnız boş hücreye yazılır; UnoPIM e yazım yok.",
  "kaynak_dosyalar": [
   {
-   "yol": "C:/Users/alize/venthub-pdf-ingestor/icerik-kaynak/prototip/veri/teknik-degerler-2026-11-03.json",
+   "yol": "C:/tmp/prototip-kaynak-3857/teknik-degerler-2026-11-03.json",
    "sha256": "5fa9d852e01436da86d21ecd5b7fae83fbadca393ec3da1f47f7590b4fcb830d"
   }
  ],

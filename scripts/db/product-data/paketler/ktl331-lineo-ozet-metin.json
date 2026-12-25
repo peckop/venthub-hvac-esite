@@ -5,11 +5,11 @@
  "aciklama": "KTL-331 kuru paket: dört Lineo ailesinin seri_kaydi.ozetMetin (metin tr/en; sinir yalnız doğrulanan cümleler). Canlıda bu dört ailede ozetMetin yok, yalnız ozet var (OPS ölçümü 25 Aralık 18:12). Kaynak prototip lineo.tr.json ve lineo.en.json ozet; sayfa atıfı metne konmaz. Pakette OLMAYAN: vortice-lineo sinir (iki cümle canlıyla çelişiyor ya da doğrulanamadı) ve vortice-lineo-es sinir (prototipte yok). Yalnız boş hücreye yazılır.",
  "kaynak_dosyalar": [
   {
-   "yol": "C:/Users/alize/venthub-pdf-ingestor/icerik-kaynak/prototip/icerik/aile/lineo.tr.json",
+   "yol": "C:/tmp/prototip-kaynak-3857/lineo.tr.json",
    "sha256": "ff8516868a2d94a1d816cbde339147088a3850441651573b6979d6468f955836"
   },
   {
-   "yol": "C:/Users/alize/venthub-pdf-ingestor/icerik-kaynak/prototip/icerik/aile/lineo.en.json",
+   "yol": "C:/tmp/prototip-kaynak-3857/lineo.en.json",
    "sha256": "b0ceafd66ac5f5122c5cdadd05930ed05d2ddc9ba565152ef53d73ca98d5a18f"
   }
  ],
