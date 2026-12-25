@@ -37,7 +37,7 @@ describe('adresler', () => {
   })
 
   it('kurulu sayfa gerçek rotaya, diğeri iskelete gider', () => {
-    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler', urunler: 'urunler', markalar: 'markalar', fiyatlar: 'fiyatlar', teknik: 'teknik-alanlar' })
+    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler', urunler: 'urunler', markalar: 'markalar', fiyatlar: 'fiyatlar', teknik: 'teknik-alanlar', 'site-siparisler': 'site-siparisleri' })
     expect(sayfaAdresi('tr', 'talepler')).toBe('/tr/panel/talepler')
     expect(sayfaAdresi('en', 'urunler')).toBe('/en/panel/urunler')
     expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
@@ -54,7 +54,7 @@ describe('panelModulleri: modül menüsü 62 sayfanın hepsini gösterir', () =>
     expect(sayfalar.map((o) => o.id).sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
   })
 
-  it('talepler, urunler, markalar, fiyatlar ve teknik gerçek rotaya gider ve plan etiketi taşımaz; öteki 57 satır plan etiketli ve iskelet adreslidir', () => {
+  it('talepler, urunler, markalar, fiyatlar, teknik ve site siparişleri gerçek rotaya gider ve plan etiketi taşımaz; öteki 56 satır plan etiketli ve iskelet adreslidir', () => {
     const sayfalar = yapraklar(panelModulleri('tr'))
     const talepler = sayfalar.find((o) => o.id === 'talepler')
     expect(talepler?.href).toBe('/tr/panel/talepler')
@@ -62,8 +62,8 @@ describe('panelModulleri: modül menüsü 62 sayfanın hepsini gösterir', () =>
     const urunler = sayfalar.find((o) => o.id === 'urunler')
     expect(urunler?.href).toBe('/tr/panel/urunler')
     expect(urunler?.plan).toBeUndefined()
-    const plan = sayfalar.filter((o) => !['talepler', 'urunler', 'markalar', 'fiyatlar', 'teknik'].includes(o.id))
-    expect(plan).toHaveLength(57)
+    const plan = sayfalar.filter((o) => !['talepler', 'urunler', 'markalar', 'fiyatlar', 'teknik', 'site-siparisler'].includes(o.id))
+    expect(plan).toHaveLength(56)
     for (const oge of plan) {
       expect(oge.plan, oge.id).toBe(true)
       expect(oge.href, oge.id).toBe(`/tr/panel/plan/${oge.id}`)
