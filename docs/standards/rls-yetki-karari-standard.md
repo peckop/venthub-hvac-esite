@@ -1,6 +1,6 @@
 # RLS Yetki Kararı Cetveli — bir politika "bu kullanıcı yönetici mi" sorusunu nereden okur
 
-**Sürüm 1.1 · 2026-09-14 (§10 eklendi 2026-12-15) · Şerit: ALTYAPI · Kaynak: REC-322 (REC-321 adım 1 ölçümünden çıktı); §10: ALT-307**
+**Sürüm 1.1 · 2026-09-14 (§10 eklendi 2026-12-15; §1.1 ve §9 güncellendi 2026-12-25) · Şerit: ALTYAPI · Kaynak: REC-322 (REC-321 adım 1 ölçümünden çıktı); §10: ALT-307; §1.1/§9: ALT-445**
 
 Bu cetvel tek bir soruya cevap verir: **bir RLS politikası ya da yetki yardımcısı,
 uygulama rolünü (admin / moderator / user) hangi JWT talebinden okur.** Cetvel
@@ -9,8 +9,8 @@ yerden okuyordu ve hangisinin doğru olduğu yalnız birinin kod yorumunda yazı
 
 ## 1 · KURAL (tek satır)
 
-> **Uygulama rolü kararı yalnız `public.is_admin_user()` üzerinden verilir** — tek istisna
-> `public.user_profiles` politikalarıdır; onlar **`public.is_admin_claim()`** kullanır.
+> **Uygulama rolü kararı yalnız `public.is_admin_user()` üzerinden verilir** — `user_profiles`
+> politikalarının `public.is_admin_claim()` istisnası ALT-445 ile kalkar (§1.1: artık aynı canlı karar).
 > `request.jwt.claims ->> 'role'` **Postgres rolüdür** (`anon` / `authenticated` /
 > `service_role`) ve **yetki kararı için okunmaz.**
 
@@ -45,6 +45,14 @@ dalının okuduğu politika artık onu çağırmadığı için o dal da döngüs
 `user_profiles` üzerinde artık yönetici sayılmaz — yalnız kendi satırını görür, silme reddedilir.
 Karşılığında claim'siz normal kullanıcı hata almaz. Hook biçimli jetonlarda (bugünkü normal akış)
 davranış birebir aynıdır.
+
+**ALT-445 güncellemesi (25 Aralık 2026, migration `20261225170000_rol_yazma_sertlestirme.sql`, Recep onayıyla birleşince geçerli):** yukarıdaki
+takas ve `is_admin_claim()` ayrımı **kalkar.** `is_admin_user()` jeton claim'ine bakmaz; karar canlı profilden verilir
+(`panel_yonetici_kiracisi() = jwt_tenant_id()`, service_role TRUE, oturumsuz FALSE). Okuma `SECURITY DEFINER` olan
+`panel_yonetici_kiracisi()` ile yapıldığı için `user_profiles` politikaları da aynı kararı çağırır ve özyineleme (54001) doğmaz;
+`is_admin_claim()` bu kararın takma adıdır (ikinci karar mercii kalmaz). Hook biçimli ve claim'siz jetonlar artık aynı sonucu verir.
+Davranış kanıtı: `scripts/db/alt445-golge-sinama.sql` (30 sınama) `src/__tests__/conformance/rol-yazma-pg.test.ts` içinde, CI'da
+`siparis-tetik-pg.yml` zorunlu kipinde koşar.
 
 **Kapılar:** `INV-AUTH-YETKI-DONGUSU-1` (migration metni + bu cetvel) · migration içindeki
 `DO $guard$` bloğu · `scripts/db/checks/arama-davranisi.mjs` `authenticated-iddiasiz` kolu.
@@ -269,7 +277,13 @@ bir `GRANT` ya da `CREATE OR REPLACE` ile ACL sıfırlanırsa kapı gövdede yok
   Kalan sınır: `service_role` çağrısında kiracı her zaman varsayılan kiracıdır (claim yok); çok kiracılı service_role için çağıran sunucu kodu kiracıyı
   açıkça doğrulamalıdır (Faz 2, ayrı kayıt). `user_projects`'te `tenant_id` kolonu yok.
 
-⚠Bu bölüm **ölçüm ve hüküm**dür; hiçbir fonksiyon değiştirilmedi. Değişiklik gerektiren seçenekler (C ve üç fonksiyonun
+**ALT-445 (25 Aralık 2026, `20261225170000_rol_yazma_sertlestirme.sql`, Recep onayıyla birleşince geçerli):** yukarıdaki bayat pencere
+seçenek C ile kapanır: `is_admin_user()` token claim'i yerine canlı profili okur, rol düşürülen hesap bir sonraki sorguda yönetici sayılmaz
+(oturum iptali gerekmez). Aynı migration `user_profiles` doğrudan yazma yetkisini `anon` ve `authenticated`'dan alır (yazma yalnız
+`SECURITY DEFINER` işlevler ve service_role), `enforce_role_change` aktörün canlı rolünü denetler, son super_admin'in silinmesini
+engelleyen tetik ekler ve `set_user_admin_role`'u tek denetim satırına indirir. Geri alma: `scripts/db/geri-alma/20261225170000_rol_yazma_sertlestirme.geri-al.sql`.
+
+⚠Bu bölüm **ölçüm ve hüküm**dür; 12 Ekim ölçümü sırasında hiçbir fonksiyon değiştirilmedi (değişiklik ALT-445'te, yukarıda). Değişiklik gerektiren seçenekler (C ve üç fonksiyonun
 rol listesi/kiracı süzgeci) migration olduğundan kural 13 ve karar sahibi Recep/ADMIN'dir.
 
 ## 10 · RPC HATA KODLARI — istemcinin ayırt edebileceği yedi SQLSTATE (ALT-307 ERP-1b, 2026-12-15)

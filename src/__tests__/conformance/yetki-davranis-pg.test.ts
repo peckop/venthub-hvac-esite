@@ -21,6 +21,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
  * migration'da da tanımlı; geçerli olan SONUNCUSUDUR (alt136, kiracı süzgeçli). Tek dosya uygulansaydı test, prod'da
  * artık geçerli olmayan gövdeyi ölçerdi. 'son tanım alt136' bir test ile ayrıca kilitli (profilsiz satır listelenmez).
  *
+ * ⚠SON TANIMIN SONRASI: `enforce_role_change` ve `is_admin_user` işlevlerinin EN SON tanımı (20261225170000_rol_yazma_sertlestirme.sql) bu
+ * zincirde DEĞİL, `rol-yazma-pg.test.ts` dosyasında ölçülür; bu dosyanın Y4/Y5b/K5 ölçümleri Kasım zincirini ölçer. Zincir kapısı o migration'ı
+ * `BASKA_TESTTE_OLCULEN` eşlemesiyle kabul eder (eşlenen test dosyası yoksa ya da migration'ı uygulamıyorsa kapı yine kırmızı verir).
+ *
  * ⭐ÖLÇÜ DUYARLILIĞI (before-proof): aynı sondalar TABAN (2026-11-03, migration ÖNCESİ) üzerinde de koşar ve taban AÇIK
  * çıkar (moderator listeler, actor sahteciliği geçer, oturumlu rol değişikliği iz bırakmaz). Böylece testin açığı
  * gerçekten GÖREBİLDİĞİ bu dosyanın içinde kanıtlıdır; "yeşil" bir şeyi ölçmemekten gelmiyor.
@@ -61,6 +65,23 @@ const ALT136 = '20261104110000_alt136_definer_kiraci_kapisi.sql'
 const ZINCIR = [ALT145, ALT136]
 /** enforce_role_change gövdesinin tabana girdiği son migration (alt135) — bundan sonrakiler 'taban sonrası' sayılır. */
 const TABAN_SON_DAMGA = '20261103140000'
+/**
+ * Bu zincirin tabanı (2026-11-03) üstünde UYGULANAMAYAN, ama bu nesnelerden birini yeniden tanımlayan migration'lar: ölçüm başka test dosyasındadır.
+ * Kapı yalnız o test dosyası VARSA ve migration'ın dosya adını içeriyorsa eşlemeyi kabul eder (kapı gevşemez: eşlemesiz migration yine kırmızı verir).
+ * `enforce_role_change`, `is_admin_user`, `is_admin_claim` ve `set_user_admin_role` işlevlerinin SON tanımı `rol-yazma-pg.test.ts`'te ölçülür (ALT-445):
+ * migration yeni tabloları ve `panel_yonetici_kiracisi` işlevini ister, Kasım tabanında uygulanamaz.
+ */
+const BASKA_TESTTE_OLCULEN: Record<string, string> = {
+  '20261225170000_rol_yazma_sertlestirme.sql': 'rol-yazma-pg.test.ts',
+}
+
+/** Eşleme geçerli mi: eşlenen test dosyası var ve migration'ı adıyla uyguluyor (yoksa eşleme kapıyı geçirmez). */
+function baskaTestteOlculuyor(migrasyon: string): boolean {
+  const test = BASKA_TESTTE_OLCULEN[migrasyon]
+  if (test === undefined) return false
+  const yol = path.join(__dirname, test)
+  return fs.existsSync(yol) && fs.readFileSync(yol, 'utf8').includes(migrasyon)
+}
 
 const URL_ = (process.env.VENTHUB_TEST_PG_URL ?? '').trim()
 const ZORUNLU = process.env.VENTHUB_TEST_PG_ZORUNLU === '1'
@@ -254,6 +275,14 @@ describe('INV-YETKI-PG-1 · koşum koşulu', () => {
     expect(govde).not.toMatch(/\b(?:insert|update|delete|drop|alter|create|truncate|grant|revoke|copy|vacuum|call|do|set|reset|execute|lock|refresh|reindex|notify|listen|comment|merge|into)\b/i)
   })
 
+  it('başka testte ölçülen migration eşlemesi: dosya VAR, zincirde DEĞİL ve eşlenen test onu uyguluyor', () => {
+    for (const [migrasyon, test] of Object.entries(BASKA_TESTTE_OLCULEN)) {
+      expect(fs.existsSync(path.join(MIGRASYONLAR, migrasyon)), `${migrasyon} tasindi ya da silindi`).toBe(true)
+      expect(ZINCIR.includes(migrasyon), `${migrasyon} hem zincirde hem eslemede`).toBe(false)
+      expect(baskaTestteOlculuyor(migrasyon), `${test} yok ya da ${migrasyon} dosyasini uygulamiyor`).toBe(true)
+    }
+  })
+
   it('zincir kapısı: bu nesneleri yeniden tanımlayan, zincire EKLENMEMİŞ daha yeni migration yok', () => {
     // Niçin: 'zincirdeki SON tanım' iddiası, sonradan eklenen bir migration admin_list_all_users / enforce_role_change /
     // admin_audit_log_insert_v2'yi yeniden tanımlarsa sessizce bayatlar (test eski gövdeyi ölçerdi). #2217 vakası tam
@@ -266,6 +295,7 @@ describe('INV-YETKI-PG-1 · koşum koşulu', () => {
     const ihlal: string[] = []
     for (const ad of fs.readdirSync(MIGRASYONLAR).sort()) {
       if (!ad.endsWith('.sql') || ad.slice(0, 14) <= TABAN_SON_DAMGA || ZINCIR.includes(ad)) continue
+      if (baskaTestteOlculuyor(ad)) continue
       const metin = fs.readFileSync(path.join(MIGRASYONLAR, ad), 'utf8').replace(/\r/g, '')
       for (const [desen, etiket] of desenler) if (desen.test(metin)) ihlal.push(`${ad}: ${etiket}`)
     }
