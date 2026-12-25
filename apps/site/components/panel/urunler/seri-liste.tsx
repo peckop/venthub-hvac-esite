@@ -119,7 +119,7 @@ export function SeriListe(p: SeriListeProps) {
         varsayilanSira={{ id: URUN_SIRA_AD, yon: 'artan' }}
         ilkYon="artan"
         aramaYerTutucu={M('pu.ara-seri')}
-        // `pu.seri-yok` sözlükte henüz yok (metin.ts EKSIK_ANAHTARLAR): geçici yedek `pu.bos`.
+        // `pu.seri-yok` sözlükte (site-ek.ts); sözlük boş dönerse yedek `pu.bos`.
         bos={M('pu.seri-yok') !== '' ? M('pu.seri-yok') : M('pu.bos')}
         bosSuzgec={M('pu.bos')}
         temizleAd={M('pu.temizle')}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sozluk } from '@/i18n'
 import { DILLER } from '@/lib/dil'
+import { KURULU_SAYFALAR } from './adres'
 import { MODUL_PLANI, PANEL_MENUSU, PLAN_SAYFALARI } from './modul-plan'
 
 /**
@@ -52,7 +53,18 @@ describe('PLAN_SAYFALARI', () => {
       expect(sayfa.ad.trim(), kimlik).not.toBe('')
     }
     // Planı olmayan tek modül: Mağaza, tek sayfa.
-    expect(kimlikler.filter((k) => PLAN_SAYFALARI[k as keyof typeof PLAN_SAYFALARI].modul === 'magaza')).toEqual(['site-siparisler', 'markalar', 'yazilar', 'gorseller', 'sayfalar', 'menuler', 'anasayfa', 'rehberler', 'site-bilgi', 'site-yonlendirme'])
+    // Mağaza menüsü prototipteki (satis/templates/_kart/moduller.js:30) dört grup ve sıradadır; her satır ya plan iskeletindedir ya kuruludur.
+    const magazaMenusu = PANEL_MENUSU.find((m) => m.kimlik === 'magaza')
+    expect(magazaMenusu?.gruplar.map((g) => [g.baslik, g.sayfalar])).toEqual([
+      ['pn.g-icerik', ['yazilar', 'gorseller', 'sayfalar', 'menuler', 'anasayfa', 'rehberler', 'site-bilgi', 'site-yonlendirme']],
+      ['pn.g-site-icerik', ['gorunum', 'markalar', 'site-urunler']],
+      ['pn.g-site-satis', ['site-siparisler', 'site-siparis-durum', 'site-iadeler', 'site-kuponlar', 'site-kullanicilar', 'site-sepetler']],
+      ['pn.g-ayar-m', ['site-satis', 'site-yasal', 'site-bayi', 'site-seo']],
+    ])
+    const magazaPlani = kimlikler.filter((k) => PLAN_SAYFALARI[k as keyof typeof PLAN_SAYFALARI].modul === 'magaza')
+    for (const k of magazaMenusu?.gruplar.flatMap((g) => g.sayfalar) ?? []) {
+      expect(magazaPlani.includes(k) || Object.hasOwn(KURULU_SAYFALAR, k), k).toBe(true)
+    }
   })
 
   it('her kimlik için iki dilde sayfa adı sözlükte dolu', () => {

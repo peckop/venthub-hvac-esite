@@ -5,11 +5,12 @@ import { panelModulleri } from '@/lib/panel/menu'
 import { PanelGezinmeKabugu } from './panel-gezinme-kabugu'
 
 /** TSR-257: panel düzeninin modül menüsü, bulunulan adrese göre seçili satırla. */
-const gezinme = vi.hoisted(() => ({ adres: '/tr/panel/plan/s-rapor', push: vi.fn() }))
+const gezinme = vi.hoisted(() => ({ adres: '/tr/panel/plan/s-rapor', sorgu: '', push: vi.fn() }))
 vi.mock('next/navigation', async (gercek) => ({
   ...(await gercek<Record<string, unknown>>()),
   useRouter: () => ({ push: gezinme.push }),
   usePathname: () => gezinme.adres,
+  useSearchParams: () => new URLSearchParams(gezinme.sorgu),
 }))
 
 function genislik(px: number) {
@@ -51,6 +52,20 @@ describe('PanelGezinmeKabugu', () => {
     const secili = container.querySelector('a[href="/tr/panel/plan/s-rapor"]')
     expect(secili?.getAttribute('role')).toBe('menuitem')
     expect(secili?.getAttribute('aria-current')).toBe('page')
+  })
+
+  it('aynı yolu paylaşan Ürünler ve Seriler satırları sorguya göre işaretlenir (TSR-264)', () => {
+    gezinme.adres = '/tr/panel/urunler'
+    gezinme.sorgu = ''
+    const bir = goster()
+    expect(bir.container.querySelector('a[href="/tr/panel/urunler"]')?.getAttribute('aria-current')).toBe('page')
+    expect(bir.container.querySelector('a[href="/tr/panel/urunler?seviye=seri"]')?.getAttribute('aria-current')).not.toBe('page')
+    cleanup()
+    gezinme.sorgu = 'seviye=seri'
+    const iki = goster()
+    expect(iki.container.querySelector('a[href="/tr/panel/urunler?seviye=seri"]')?.getAttribute('aria-current')).toBe('page')
+    expect(iki.container.querySelector('a[href="/tr/panel/urunler"]')?.getAttribute('aria-current')).not.toBe('page')
+    gezinme.sorgu = ''
   })
 
   it('başka modülün sayfasında o modülün menüsü açılır (Ön muhasebe › Kasa); Satış satırları çizilmez', () => {
