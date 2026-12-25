@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PanelMenuOge, PanelModulKaydi } from '@/components/kabuk'
-import { KURULU_SAYFALAR, panelAdresi, planSayfasiMi, sayfaAdresi } from './adres'
+import { KURULU_SAYFALAR, panelAdresi, planSayfasiMi, sayfaAdresi, urunKartiAdresi } from './adres'
 import { panelModulleri } from './menu'
 import { PLAN_SAYFALARI } from './modul-plan'
 import { seciliKimlik } from './secili'
@@ -19,6 +19,19 @@ describe('adresler', () => {
   it('kimlik doğrulaması: nesne adları ve bilinmeyen kimlik sayılmaz', () => {
     expect(planSayfasiMi('s-rapor')).toBe(true)
     for (const kotu of ['', 'constructor', '__proto__', 'toString', 'olmayan', 'S-RAPOR']) expect(planSayfasiMi(kotu), kotu).toBe(false)
+  })
+
+  it('ürün kartı adresi: dil öneki Dil değerinden, kod kodlanır; menüde ayrı satırı yoktur (TSR-260)', () => {
+    expect(urunKartiAdresi('tr', 'AVE-13034')).toBe('/tr/panel/urunler/AVE-13034')
+    expect(urunKartiAdresi('en', 'yeni')).toBe('/en/panel/urunler/yeni')
+    expect(urunKartiAdresi('tr', 'A B/C?d#e')).toBe('/tr/panel/urunler/A%20B%2FC%3Fd%23e')
+    const href = new Set(
+      panelModulleri('tr')
+        .flatMap((m) => m.menu ?? [])
+        .flatMap((g) => g.alti ?? [])
+        .map((o) => o.href),
+    )
+    expect(href.has(urunKartiAdresi('tr', 'AVE-13034'))).toBe(false)
   })
 
   it('kurulu sayfa gerçek rotaya, diğeri iskelete gider', () => {
@@ -74,6 +87,12 @@ describe('seciliKimlik', () => {
     expect(seciliKimlik('/tr/panel/plan/s-rapor', moduller)).toBe('s-rapor')
     expect(seciliKimlik('/tr/panel/talepler', moduller)).toBe('talepler')
     expect(seciliKimlik('/en/panel/plan/mu-kasa/', moduller)).toBe('mu-kasa')
+  })
+
+  it('alt sayfa (ürün kartı) üst menü satırını seçili gösterir; kök Masa alt sayfa sahiplenmez', () => {
+    expect(seciliKimlik('/tr/panel/urunler/AVE-13034', moduller)).toBe(seciliKimlik('/tr/panel/urunler', moduller))
+    expect(seciliKimlik('/tr/panel/urunler/AVE-13034', moduller)).toBeDefined()
+    expect(seciliKimlik('/tr/panel/belge-onizle/x', moduller)).toBeUndefined()
   })
 
   it('menüde olmayan adres için undefined', () => {

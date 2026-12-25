@@ -9,7 +9,7 @@ import UrunlerSayfasi from './page'
 /** TSR-259: panel › Ürünler (D1a okuma). Ağ yok: Supabase, kapı ve yönlendirme sahte. */
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const istemciFabrikasi = vi.hoisted(() => vi.fn())
-const yonlendir = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }))
+const yonlendir = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }))
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
 vi.mock('next/navigation', () => ({
@@ -240,12 +240,15 @@ describe('ürünler sayfası', () => {
     const bakis = await screen.findByRole('dialog', {}, { timeout: 2000 })
     const metin = bakis.textContent ?? ''
     for (const parca of ['Tür', 'Marka', 'Vortice', 'Fiyat', 'Stok', 'Sitede', 'Görünür', 'Henüz açık değil']) expect(metin, parca).toContain(parca)
-    // Sahte yeşili önlemek için düğmeler ADIYLA aranır (sayı 0 olsa geçmez): "Teklife" ve "Aç" ikisi de var ve devre dışı.
-    for (const ad of [/^Teklife/, /^Aç/]) {
-      const dugme = within(bakis).getByRole('button', { name: ad }) as HTMLButtonElement
-      expect(dugme.disabled, String(ad)).toBe(true)
-      expect(dugme.textContent, String(ad)).toContain('Henüz açık değil')
-    }
+    // Sahte yeşili önlemek için düğmeler ADIYLA aranır: "Teklife" devre dışı; "Aç" etkin ve ürün kartına gider (TSR-260).
+    const teklife = within(bakis).getByRole('button', { name: /^Teklife/ }) as HTMLButtonElement
+    expect(teklife.disabled).toBe(true)
+    expect(teklife.textContent).toContain('Henüz açık değil')
+    const acDugme = within(bakis).getByRole('button', { name: /^Aç/ }) as HTMLButtonElement
+    expect(acDugme.disabled).toBe(false)
+    expect(acDugme.textContent).not.toContain('Henüz açık değil')
+    fireEvent.click(acDugme)
+    expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/SKU-1')
   })
 
   it('arama ya da süzgeç etkinken tek "Süzgeçleri temizle" bağlantısı; etkin değilse çizilmez (UL-45)', async () => {
