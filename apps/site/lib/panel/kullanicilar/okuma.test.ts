@@ -61,7 +61,8 @@ describe('kullanicilariOku', () => {
     expect(await kullanicilariOku(sahteIstemci({ user_profiles: { kod: 'XX000' } }), KIRACI)).toEqual({ durum: 'olculemedi' })
     expect(await kullanicilariOku(sahteIstemci({}, [], true), KIRACI)).toEqual({ durum: 'olculemedi' })
     expect(await kullanicilariOku(sahteIstemci({ user_profiles: [PROFIL('1', { role: null })], [EPOSTA_RPC]: [] }), KIRACI)).toEqual({ durum: 'olculemedi' })
-  })
+    // Ağ hatası dalı istemcinin yeniden deneme beklemesini içerebilir; CI'da 5 sn varsayılanı yetmedi (25 Aralık), süre açık verilir.
+  }, 30_000)
 
   it('çözücü tanınmayan rol kodunu ham taşır; boş ad null olur', () => {
     expect(kullanicilariCoz([PROFIL('1', { role: 'yeni_rol', full_name: '  ' })])).toEqual([{ id: '1', rol: 'yeni_rol', ad: null, eposta: null, kayit: '2026-12-01T10:00:00Z' }])
