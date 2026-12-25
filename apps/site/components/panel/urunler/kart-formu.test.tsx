@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
 import { urunKartiMetniDilden } from '@/app/[lang]/(panel)/panel/urunler/[kod]/metin-dilden'
 import type { UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
-import type { YazmaSonucu } from '@/lib/panel/urunler/yazma-tipleri'
+import type { EkleEylemi, KaydetEylemi, YazmaSonucu } from '@/lib/panel/urunler/yazma-tipleri'
 
 import { KartKabugu, type KartKabuguProps } from './kart-kabugu'
 
@@ -26,9 +26,9 @@ const kart = (ek: Partial<UrunKarti> = {}): UrunKarti => ({
 
 const tamam = (islem: 'guncelle' | 'degismez' | 'ekle' = 'guncelle', sku = 'FAN-1', guncelleme = YENI_DAMGA): YazmaSonucu => ({ ok: true, islem, sku, guncelleme })
 
-function ciz(k: UrunKarti | null, o: { kaydet?: ReturnType<typeof vi.fn>; ekle?: ReturnType<typeof vi.fn>; seriler?: KartKabuguProps['form']['seriler']; seriDurumu?: 'tamam' | 'olculemedi' } = {}) {
-  const kaydet = o.kaydet ?? vi.fn(async () => tamam())
-  const ekle = o.ekle ?? vi.fn(async () => tamam('ekle', 'FAN-9'))
+function ciz(k: UrunKarti | null, o: { kaydet?: Mock<KaydetEylemi>; ekle?: Mock<EkleEylemi>; seriler?: KartKabuguProps['form']['seriler']; seriDurumu?: 'tamam' | 'olculemedi' } = {}) {
+  const kaydet = o.kaydet ?? vi.fn<KaydetEylemi>(async () => tamam())
+  const ekle = o.ekle ?? vi.fn<EkleEylemi>(async () => tamam('ekle', 'FAN-9'))
   const props: KartKabuguProps = {
     baslik: k?.adTr ?? 'Yeni ürün', alt: 'alt', konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: k?.adTr ?? 'Yeni ürün' }], yeni: k === null, eylemler: [], metin, ilkSekme: 'genel',
     form: { kart: k, kaynak: k?.kaynak ?? 'panel', dil: 'tr', seriler: o.seriler ?? [{ deger: SERI, ad: 'Lineo' }], seriDurumu: o.seriDurumu ?? 'tamam', kaydet, ekle },
