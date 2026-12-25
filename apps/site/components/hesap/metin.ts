@@ -71,6 +71,8 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   // Tekrar sepete ekle (ALT-400): düğme ve sonuç metni prototipten.
   'hf.tekrar',
   'hf.tekrar-oldu',
+  'hf.fatura-indir',
+  'odeme.henuz-acik-degil',
   'hs.sip-destek',
   'ck.d-odeme',
   'ck.d-hazir',
