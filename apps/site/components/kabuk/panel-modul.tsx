@@ -98,7 +98,7 @@ export function PanelModulKabugu({ modul, children }: { modul: PanelModul; child
   const isler = modul.isler?.href ? { ...modul.isler, onClick: git(modul.isler.href) } : modul.isler
 
   // Arka ucu olmayan yüzeyler "Henüz açık değil" diye işaretli; sayı ve sonuç uydurulmaz (panel-ust-serit.ts).
-  const tekKutu = tekKutuKurucu(modul.moduller, modul.metin, (adres) => router.push(adres))
+  const tekKutu = tekKutuKurucu(modul.moduller, modul.metin, (adres) => router.push(adres), dil)
   const bildirim = bildirimKurucu(modul.metin)
   const yardim = yardimKurucu(modul.metin)
   const hesap = hesapKurucu({ dil, metin: modul.metin, kullaniciAd: modul.kullaniciAd, siteHref: modul.siteHref, git: (adres) => router.push(adres), cikis: () => { void panelCikisi({ dil, git: (adres) => window.location.assign(adres) }) } })

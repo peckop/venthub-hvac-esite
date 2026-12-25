@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { modulMetniDilden } from './dilden-metin'
 import { PanelShell, type PanelModul, type PanelModulKaydi } from './index'
 import { panelCikisi } from './panel-cikis'
-import { aramaKurucu, aramaSayfalari, hesapKurucu, normalle } from './panel-ust-serit'
+import { aramaKurucu, aramaSayfalari, hesapKurucu, normalle, yeniGruplari } from './panel-ust-serit'
 import { rotaAdresi } from '@/lib/rota'
 
 const gezinme = vi.hoisted(() => ({ push: vi.fn() }))
@@ -130,6 +130,20 @@ describe('tek kutu araması (saf)', () => {
   it('normalle noktalı ve noktasız i ile aksanı eşitler', () => {
     expect(normalle('İŞLER')).toBe(normalle('isler'))
     expect(normalle('Iğdır')).toBe('igdir')
+  })
+})
+
+describe('+ Yeni listesi', () => {
+  it('Ürün satırı yeni ürün ekranına gider; teklif, sipariş, cari pasif kalır', () => {
+    const git = vi.fn()
+    const satirlar = yeniGruplari(metin, { dil: 'tr', git })[0]?.satirlar ?? []
+    const urun = satirlar.find((s) => s.id === 'urun')
+    expect(urun?.yakinda).toBeFalsy()
+    urun?.onSec?.()
+    expect(git).toHaveBeenCalledWith('/tr/panel/urunler/yeni')
+    expect(satirlar.filter((s) => s.yakinda).map((s) => s.id)).toEqual(['teklif', 'siparis', 'cari'])
+    // Dil verilmezse (eski çağrı) Ürün de pasif.
+    expect(yeniGruplari(metin)[0]?.satirlar.find((s) => s.id === 'urun')?.yakinda).toBe(true)
   })
 })
 

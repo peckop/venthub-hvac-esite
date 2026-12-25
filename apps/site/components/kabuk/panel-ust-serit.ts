@@ -1,6 +1,7 @@
 import type { CommandPaletteGroup } from '../ds/erp/CommandPalette'
 import type { ModuleShellProps } from '../ds/erp/ModuleShell'
-import { ayarAdresi } from '@/lib/panel/adres'
+import { ayarAdresi, urunKartiAdresi } from '@/lib/panel/adres'
+import { YENI_URUN_KODU } from '@/lib/panel/urunler/kart-tipleri'
 import type { Dil } from '@/lib/dil'
 import type { PanelMenuOge, PanelModulKaydi } from './panel-modul'
 
@@ -76,14 +77,18 @@ export function aramaKurucu(
 }
 
 /** "+ Yeni" listesi: arka ucu olmayan her madde pasif ve "Henüz açık değil". */
-export function yeniGruplari(metin: Metin): CommandPaletteGroup[] {
+export function yeniGruplari(metin: Metin, ac?: { dil: Dil; git: (adres: string) => void }): CommandPaletteGroup[] {
   const henuz = m(metin, 'pu.henuz-acik-degil')
   const satir = (id: string, anahtar: string) => ({ id, ad: m(metin, anahtar), alt: henuz, yakinda: true, eylem: true })
+  // Yeni ürün ekranı kurulu (TSR-260): o satır gerçek adrese gider; teklif, sipariş, cari sayfaları yok, pasif kalır.
+  const urun = ac
+    ? { id: 'urun', ad: m(metin, 'cp.y-urun'), eylem: true, onSec: () => ac.git(urunKartiAdresi(ac.dil, YENI_URUN_KODU)) }
+    : satir('urun', 'cp.y-urun')
   return [
     {
       id: 'olustur',
       ad: m(metin, 'cp.g-olustur'),
-      satirlar: [satir('teklif', 'cp.y-teklif'), satir('siparis', 'cp.y-siparis'), satir('cari', 'cp.y-cari'), satir('urun', 'cp.y-urun')],
+      satirlar: [satir('teklif', 'cp.y-teklif'), satir('siparis', 'cp.y-siparis'), satir('cari', 'cp.y-cari'), urun],
     },
   ]
 }
@@ -92,11 +97,12 @@ export function tekKutuKurucu(
   moduller: readonly PanelModulKaydi[],
   metin: Metin,
   git: (adres: string) => void,
+  dil?: Dil,
 ): NonNullable<ModuleShellProps['tekKutu']> {
   return {
     ara: aramaKurucu(moduller, metin, git),
     bos: [],
-    yeni: yeniGruplari(metin),
+    yeni: yeniGruplari(metin, dil ? { dil, git } : undefined),
     yerTutucu: m(metin, 'cp.kutu'),
   }
 }
