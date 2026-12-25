@@ -69,18 +69,19 @@ export function GecisDugmesi<T extends string>({ secenekler, etiket, nedenZorunl
     try {
       const sonuc = await onay(hedef, dogru.neden)
       if (sonuc.ok) {
-        surer.current = false
         setHedef(null)
-        return
+      } else {
+        setHata(sonuc.hata)
+        if (sonuc.hata.kod === 'dogrulama') setNedenHata(sonuc.hata.alanlar['neden'] ?? null)
       }
-      setHata(sonuc.hata)
-      if (sonuc.hata.kod === 'dogrulama') setNedenHata(sonuc.hata.alanlar['neden'] ?? null)
     } catch {
       // Eylem fırlatmamalı; fırlatırsa ağ hatası sayılır (girdi korunur, yeniden denenir). Ayrıntı gösterilmez.
       setHata({ kod: 'ag' })
+    } finally {
+      // Başarıda da sıfırlanır: bileşen sökülmezse (pencere kapanır, düğmeler yerinde kalır) düğmeler kilitli kalmasın.
+      surer.current = false
+      setBekliyor(false)
     }
-    surer.current = false
-    setBekliyor(false)
   }
 
   return (

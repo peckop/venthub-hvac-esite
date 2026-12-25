@@ -84,6 +84,18 @@ describe('GecisDugmesi: onay akışı', () => {
     expect(onay).toHaveBeenCalledWith('cancelled', 'musteri istedi')
   })
 
+  it('başarıdan sonra bileşen sökülmez: düğmeler yeniden etkin ve ikinci geçiş açılır', async () => {
+    const onay = vi.fn(async () => BASARI)
+    kur(onay)
+    await aciVeYaz('ilk gecis nedeni')
+    fireEvent.click(dugme('Onayla'))
+    await waitFor(() => expect(pencere()).toBeNull())
+    await waitFor(() => expect(dugme('İptal et').disabled).toBe(false))
+    await aciVeYaz('ikinci gecis nedeni')
+    fireEvent.click(dugme('Onayla'))
+    await waitFor(() => expect(onay).toHaveBeenCalledTimes(2))
+  })
+
   it('neden zorunlu değilken boş onayda neden null gider', async () => {
     const onay = vi.fn(async () => BASARI)
     kur(onay, false)
