@@ -15,6 +15,9 @@ const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const istemciFabrikasi = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
+const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
+const kiraci = vi.hoisted(() => vi.fn<() => Promise<string | null>>())
+vi.mock('@/lib/panel/urunler/kiraci', () => ({ kiraciKimligiOku: kiraci }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -59,6 +62,8 @@ beforeEach(() => {
   kapi.mockReset()
   kapi.mockResolvedValue(undefined)
   istemciFabrikasi.mockReset()
+  kiraci.mockReset()
+  kiraci.mockResolvedValue(KIRACI)
   localStorage.clear()
 })
 afterEach(() => cleanup())

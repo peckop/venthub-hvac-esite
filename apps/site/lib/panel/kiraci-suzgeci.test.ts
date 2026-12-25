@@ -23,7 +23,7 @@ const kok = path.dirname(fileURLToPath(import.meta.url))
 const TIP_DOSYASI = path.resolve(kok, '../../../../src/types/database.types.ts')
 
 /** Süzgeci ZORUNLU dizinler (köke göre `lib/panel/<dizin>`). */
-const KAPSAM: readonly string[] = ['iadeler', 'site-siparisleri', 'kuponlar', 'uyeler', 'gorseller', 'olcu-birimleri', 'urun-iliskileri', 'ayar', 'menuler', 'sayfalar', 'fiyatlar', 'markalar', 'teknik-alanlar', 'urunler', 'katalog-icerigi', 'yazilar', 'site-seo']
+const KAPSAM: readonly string[] = ['iadeler', 'site-siparisleri', 'kuponlar', 'uyeler', 'gorseller', 'olcu-birimleri', 'urun-iliskileri', 'ayar', 'menuler', 'sayfalar', 'fiyatlar', 'markalar', 'teknik-alanlar', 'urunler', 'katalog-icerigi', 'yazilar', 'site-seo', 'satis-talep']
 
 /**
  * Bilinen AÇIK dizinler: şu an BOŞ (bütün okuma dizinleri süzgeçli; URN-397 #3856 son üçünü KAPSAM'a getirdi). Yeni bir okuma dizini süzgeçsiz
@@ -35,6 +35,7 @@ const BEKLEYEN: Readonly<Record<string, string>> = {}
 const RPC_GEREKCESI: Readonly<Record<string, string>> = {
   admin_iade_listesi: 'SECURITY DEFINER; kiracıyı canlı profilden alır, yönetici değilse 42501; işlevin kiracı parametresi yok',
   admin_kupon_gecmisi: 'SECURITY DEFINER; kiracıyı canlı profilden alır, yönetici değilse 42501; yalnız coupons denetim satırları',
+  erp_yetki_alan_k: 'yalnız evet/hayır yetki kararı döner (satır ya da kiracı verisi yok); kararı çağıranın oturumu belirler, boş sonucun nedenini ayırt etmek için sorulur',
   katalog_panel_model_liste: 'kiracı p_tenant olarak belirteçten verilir, işlev belirteçle karşılaştırır (42501)',
   katalog_panel_model_oku: 'kiracı p_tenant olarak belirteçten verilir, işlev belirteçle karşılaştırır (42501)',
   katalog_panel_kategori_agaci: 'kiracı p_tenant olarak belirteçten verilir, işlev belirteçle karşılaştırır (42501)',
@@ -119,8 +120,10 @@ function okumaDosyalari(): string[] {
 }
 
 const kolonlu = kolonluTablolar(readFileSync(TIP_DOSYASI, 'utf8'))
-const dosyalar = okumaDosyalari()
-const sonuclar = dosyalar.map((g) => ({ goreli: g, dizin: g.split('/')[0] ?? '', ...tara(readFileSync(path.join(PANEL, g), 'utf8'), kolonlu, g) }))
+/** `lib/panel` dışındaki panel okuma dosyaları (STS-127): `lib/panel`e göreli yol, KAPSAM adı. Süzgeç kuralı aynıdır. */
+const DIS_OKUMALAR: Readonly<Record<string, string>> = { '../satis-talep/okuma.ts': 'satis-talep' }
+const dosyalar = [...okumaDosyalari(), ...Object.keys(DIS_OKUMALAR)]
+const sonuclar = dosyalar.map((g) => ({ goreli: g, dizin: DIS_OKUMALAR[g] ?? g.split('/')[0] ?? '', ...tara(readFileSync(path.join(PANEL, g), 'utf8'), kolonlu, g) }))
 
 describe('INV-YENI-SITE-KIRACI-SUZGECI-1: panel okumaları kiracıyı açıkça süzer', () => {
   it('şema tipinden okunan kolonlu tablolar bu işin tablolarını içerir (okuyucu kör değil)', () => {
@@ -141,7 +144,9 @@ describe('INV-YENI-SITE-KIRACI-SUZGECI-1: panel okumaları kiracıyı açıkça 
   })
 
   it('KAPSAM tarama kapsamı: dört iş alanı dosyası taranır ve kolonlu tablolara en az 8 sorgu bulunur', () => {
-    for (const g of ['iadeler/okuma.ts', 'site-siparisleri/okuma.ts', 'kuponlar/okuma.ts', 'uyeler/okuma.ts']) expect(dosyalar.includes(g), g).toBe(true)
+    for (const g of ['iadeler/okuma.ts', 'site-siparisleri/okuma.ts', 'kuponlar/okuma.ts', 'uyeler/okuma.ts', '../satis-talep/okuma.ts']) expect(dosyalar.includes(g), g).toBe(true)
+    // lib/satis-talep/okuma.ts kolonlu iki tabloyu okur (satis_talep, satis_talep_imha_gunlugu): okuyucu bu dosyada kör değil.
+    for (const t of ['satis_talep', 'satis_talep_imha_gunlugu']) expect(kolonlu.has(t), t).toBe(true)
     const sorgu = (metin: string): number => (metin.match(/\.from\(/g) ?? []).length
     const toplam = ['iadeler', 'site-siparisleri', 'kuponlar', 'uyeler'].flatMap((d) => dosyalar.filter((g) => g.startsWith(`${d}/`))).reduce((n, g) => n + sorgu(readFileSync(path.join(PANEL, g), 'utf8')), 0)
     expect(toplam).toBeGreaterThanOrEqual(8)
