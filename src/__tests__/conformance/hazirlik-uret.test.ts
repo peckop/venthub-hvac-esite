@@ -1,0 +1,137 @@
+// @vitest-environment node
+/**
+ * INV-HAZIRLIK-URET-1 · `hazirlik-uret.yml` (ALT-451) ÜRETİR, TESLİM ETMEZ; ve `hazirlik-al.cjs` bozuk artefaktı yerine koymaz.
+ *
+ * NİÇİN: bu iş akışı prod'a bağlanan iki sır taşır (SUPABASE_DB_URL, SUPABASE_ACCESS_TOKEN) ve depo PUBLIC. Sessizce yazma izni
+ * kazanırsa (dal itme, PR açma), PR kodunu çalıştırır hale gelirse ya da boş dökümü kabul ederse sorun yeşil görünür. Kural her
+ * bağı metinden ölçer; sabotaj kolu her bağ koparıldığında kuralın KIRMIZI verdiğini gösterir.
+ */
+import fs from 'node:fs'
+import { createRequire } from 'node:module'
+import os from 'node:os'
+import path from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+const KOK = path.resolve(__dirname, '../../..')
+const YOL = path.join(KOK, '.github/workflows/hazirlik-uret.yml')
+const kaynak = (): string => fs.readFileSync(YOL, 'utf8').replace(/\r\n/g, '\n')
+const calisan = (m: string): string =>
+  m
+    .split('\n')
+    .filter((s) => !/^\s*#/.test(s))
+    .join('\n')
+
+function ihlaller(metin: string): string[] {
+  const m = calisan(metin)
+  const out: string[] = []
+  if (!/^permissions:\s*\n\s+contents: read\s*\n/m.test(m)) out.push('izin: yalnız contents: read olmalı')
+  if (/(contents|pull-requests|issues|actions|checks|statuses|deployments|packages|id-token): write/.test(m)) out.push('izin: yazma izni var')
+  if (/pull_request|pull_request_target|issue_comment/.test(m)) out.push('tetik: PR tetiği olmamalı (sırlı iş, depo PUBLIC)')
+  if (!/workflow_run:\s*\n\s+workflows: \['Supabase Migrate'\]/.test(m)) out.push('tetik: Supabase Migrate workflow_run yok')
+  if (!/github\.event\.workflow_run\.head_branch == 'master'/.test(m) || !/github\.event\.workflow_run\.conclusion == 'success'/.test(m) || !/github\.event\.workflow_run\.event == 'push'/.test(m)) {
+    out.push('tetik: workflow_run yalnız başarılı master itmesinde koşmalı')
+  }
+  if (/git push|gh pr create|gh issue|git commit/.test(m)) out.push('teslim: iş akışı dal itmez, PR/issue açmaz')
+  if (/self-hosted/.test(m)) out.push('self-hosted yasak (depo PUBLIC)')
+  if (/continue-on-error:\s*true/.test(m)) out.push('continue-on-error: true — kırmızı sessizleşir')
+  for (const k of m.matchAll(/uses:\s*(\S+)/g)) if (!/@[0-9a-f]{40}$/.test(k[1])) out.push(`aksiyon sabit commit değil: ${k[1]}`)
+  if (!/node scripts\/security\/dokum-sir-taramasi\.cjs cikti\/public_schema\.sql/.test(m)) out.push('sır taraması yok')
+  const taramaSira = m.indexOf('dokum-sir-taramasi.cjs')
+  const yuklemeSira = m.indexOf('upload-artifact', taramaSira)
+  if (taramaSira < 0 || yuklemeSira < 0) out.push('artefakt yükleme sır taramasından SONRA gelmeli')
+  for (const [ad, esik] of [['T', 50], ['P', 40], ['I', 100], ['R', 80], ['L', 100]] as const) {
+    const re = new RegExp(`\\[ "\\$${ad}" -ge (\\d+)\\s*\\]`)
+    const bul = re.exec(m)
+    if (!bul || Number(bul[1]) < esik) out.push(`döküm doluluk eşiği ${ad} < ${esik} (kapı gevşemez)`)
+  }
+  if (!/\$\{#DB_URL\}/.test(m) || /echo[^\n]*\$DB_URL|echo[^\n]*\$SUPABASE_ACCESS_TOKEN/.test(m)) out.push('sır değeri basılıyor ya da varlık uzunlukla ölçülmüyor')
+  if (!/UYARI_ESIGI: '100'/.test(m)) out.push('harita uyarı eşiği 100 olmalı')
+  if (!/test-haritasi-uret\.cjs --kontrol --esik 190/.test(m)) out.push('harita: tazelemeden sonra kapı kontrolü (190) yok')
+  return out
+}
+
+describe('INV-HAZIRLIK-URET-1 · hazirlik-uret.yml', () => {
+  it('gerçek iş akışı tüm kuralları sağlar', () => {
+    expect(ihlaller(kaynak())).toEqual([])
+  })
+
+  const SABOTAJ: ReadonlyArray<{ ad: string; eski: string | RegExp; yeni: string; beklenen: RegExp }> = [
+    { ad: 'izin genişler', eski: 'permissions:\n  contents: read\n', yeni: 'permissions:\n  contents: write\n', beklenen: /izin/ },
+    { ad: 'PR tetiği eklenir', eski: '  schedule:\n', yeni: '  pull_request:\n  schedule:\n', beklenen: /tetik: PR/ },
+    { ad: 'workflow_run koşulu dalı bırakır', eski: "github.event.workflow_run.head_branch == 'master'", yeni: "github.event.workflow_run.head_branch != ''", beklenen: /yalnız başarılı master/ },
+    { ad: 'dal itme eklenir', eski: 'supabase db dump', yeni: 'git push origin HEAD\n          supabase db dump', beklenen: /teslim/ },
+    { ad: 'sır taraması silinir', eski: 'node scripts/security/dokum-sir-taramasi.cjs cikti/public_schema.sql', yeni: 'echo yok', beklenen: /sır taraması/ },
+    { ad: 'döküm eşiği gevşer', eski: '[ "$T" -ge 50  ]', yeni: '[ "$T" -ge 5  ]', beklenen: /eşiği T/ },
+    { ad: 'aksiyon sabitlenmez', eski: /actions\/checkout@[0-9a-f]{40}/, yeni: 'actions/checkout@v4', beklenen: /sabit commit/ },
+    { ad: 'harita uyarı eşiği değişir', eski: "UYARI_ESIGI: '100'", yeni: "UYARI_ESIGI: '300'", beklenen: /harita uyarı/ },
+    { ad: 'hata sessizleşir', eski: 'timeout-minutes: 15\n', yeni: 'timeout-minutes: 15\n    continue-on-error: true\n', beklenen: /continue-on-error/ },
+  ]
+  for (const s of SABOTAJ) {
+    it(`sabotaj: ${s.ad} → kural düşer`, () => {
+      const g = kaynak()
+      const bozuk = g.replace(s.eski, s.yeni)
+      expect(bozuk).not.toBe(g)
+      expect(ihlaller(bozuk).join('\n')).toMatch(s.beklenen)
+    })
+  }
+})
+
+const req = createRequire(import.meta.url)
+const al = req(path.join(KOK, 'scripts/ci/hazirlik-al.cjs')) as {
+  dogrula: (k: string, harita: boolean) => string[]
+  yerlestir: (k: string, kok: string, o: { harita: boolean; tarih: string }) => string[]
+  argumanlar: (a: string[]) => { harita: boolean; kuru: boolean; calisma: string | null }
+}
+
+function gecici(): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'hazirlik-test-'))
+}
+
+function gecerliTipTaban(k: string): void {
+  fs.writeFileSync(path.join(k, 'database.types.ts'), `export type Database = {}\n${'// x\n'.repeat(1100)}`)
+  const dokum = `${'create table t;\n'.repeat(60)}${'create policy p;\n'.repeat(110)}${'x references y\n'.repeat(90)}`
+  fs.writeFileSync(path.join(k, 'public_schema.sql'), dokum)
+}
+
+describe('INV-HAZIRLIK-URET-1 · hazirlik-al.cjs', () => {
+  it('geçerli tip + taban artefaktı doğrulanır ve doğru yollara yazılır', () => {
+    const k = gecici()
+    const kok = gecici()
+    gecerliTipTaban(k)
+    expect(al.dogrula(k, false)).toEqual([])
+    const yazilan = al.yerlestir(k, kok, { harita: false, tarih: '2026-12-26' })
+    expect(yazilan).toEqual(['src/types/database.types.ts', 'supabase/baselines/2026-12-26_public_schema.sql'])
+    for (const y of yazilan) expect(fs.existsSync(path.join(kok, y))).toBe(true)
+  })
+
+  it('boş ya da bozuk artefakt reddedilir (fail-closed)', () => {
+    const k = gecici()
+    fs.writeFileSync(path.join(k, 'database.types.ts'), '')
+    fs.writeFileSync(path.join(k, 'public_schema.sql'), '')
+    const sorun = al.dogrula(k, false).join('\n')
+    expect(sorun).toMatch(/Database tipi/)
+    expect(sorun).toMatch(/CREATE TABLE/)
+  })
+
+  it('eksik dosya reddedilir', () => {
+    expect(al.dogrula(gecici(), false).join('\n')).toMatch(/database\.types\.ts yok/)
+    expect(al.dogrula(gecici(), true).join('\n')).toMatch(/test-haritasi\.json yok/)
+  })
+
+  it('harita artefaktı JSON olmalı ve harita yoluna yazılır', () => {
+    const k = gecici()
+    const kok = gecici()
+    fs.writeFileSync(path.join(k, 'test-haritasi.json'), 'bozuk{')
+    expect(al.dogrula(k, true).join('\n')).toMatch(/JSON/)
+    fs.writeFileSync(path.join(k, 'test-haritasi.json'), '{"surum":1}')
+    expect(al.dogrula(k, true)).toEqual([])
+    expect(al.yerlestir(k, kok, { harita: true, tarih: '2026-12-26' })).toEqual(['scripts/ci/test-haritasi.json'])
+  })
+
+  it('bilinmeyen seçenek ve sayısal olmayan koşu kimliği reddedilir', () => {
+    expect(() => al.argumanlar(['--sil'])).toThrow(/bilinmeyen/)
+    expect(() => al.argumanlar(['--calisma', 'abc'])).toThrow(/sayısal/)
+    expect(al.argumanlar(['--harita', '--kuru', '--calisma', '42'])).toEqual({ harita: true, kuru: true, calisma: '42' })
+  })
+})
