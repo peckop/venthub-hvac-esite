@@ -53,4 +53,11 @@ export const PANEL_MODUL_ANAHTARLARI = [
   'ks.ipucu-yeni', 'pn.alt-bildirim', 'pn.alt-yeni', 'pn.belgeler', 'pn.sekme-degisti', 'pn.sekme-diger', 'pn.sekme-gec',
   'pn.sekme-hepsi', 'pn.sekme-kapat', 'pn.sekme-oteki', 'pn.sekme-yan', 'pn.sekme-yok', 'pn.bildirim', 'pn.firma',
   'pn.abonelik', 'pn.kullanicilar', 'pn.cikis', 'bd.baslik', 'yd.baslik', 'yd.alt', 'yd.bos', 'pu.henuz-acik-degil',
+  // TSR-268 kalan farklar: + Yeni listesinin 14 satırı (başlık ve açıklama), bildirim türleri, yardım ekleri, ERP ↔ Mağaza.
+  'cp.g-kaydet', 'cp.y-satinalma', 'cp.y-stok-hareket', 'cp.y-servis', 'cp.y-gorusme', 'cp.y-not', 'cp.y-gorev', 'cp.y-fatura',
+  'cp.y-alis', 'cp.y-tahsilat', 'cp.y-odeme', 'cp.a-teklif', 'cp.a-siparis', 'cp.a-satinalma', 'cp.a-stok-hareket', 'cp.a-servis',
+  'cp.a-gorusme', 'cp.a-not', 'cp.a-gorev', 'cp.a-cari', 'cp.a-urun', 'cp.a-fatura', 'cp.a-alis', 'cp.a-tahsilat', 'cp.a-odeme',
+  'bd.alt', 'bd.k-onay', 'bd.k-onay-sa', 'bd.k-gecen', 'bd.k-borc', 'bd.k-dolacak', 'bd.k-servis', 'bd.k-sevk', 'bd.k-kritik',
+  'bd.k-butce', 'pn.kisayollar', 'yd.ara', 'pn.app-erp', 'pn.app-erp-a', 'pn.app-magaza', 'pn.app-magaza-a', 'pn.uygulamalar',
+  'pn.uyg-degistir',
 ] as const

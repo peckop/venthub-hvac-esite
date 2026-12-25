@@ -113,8 +113,8 @@ describe('düzenler: kabuk metni sözlükten gelir', () => {
     }
     expect(vitrin.type).toBe(SiteShell)
     expect(panel.type).toBe(PanelGezinmeKabugu)
-    // Modül menüsü yuvası menü verisi, modül metni ve avatar/hesap menüsü alanları (kullaniciHarf, kullaniciAd, siteHref; TSR-268) taşır; modül metni tam sözlük değil, PANEL_MODUL_ANAHTARLARI (+ pn.kapat) kadardır.
-    expect(Object.keys(panel.props.modul).sort()).toEqual(['kullaniciAd', 'kullaniciHarf', 'metin', 'moduller', 'siteHref'])
+    // Modül menüsü yuvası menü verisi, modül metni ve avatar/hesap menüsü alanları (kullaniciHarf, kullaniciAd, siteHref; TSR-268) ve simge adresleri (simgeler; sunucuda kurulur, istemci SVG içe almaz) taşır; modül metni tam sözlük değil, PANEL_MODUL_ANAHTARLARI (+ pn.kapat) kadardır.
+    expect(Object.keys(panel.props.modul).sort()).toEqual(['kullaniciAd', 'kullaniciHarf', 'metin', 'moduller', 'simgeler', 'siteHref'])
     expect(Object.keys(panel.props.modul.metin).sort()).toEqual([...new Set([...PANEL_MODUL_ANAHTARLARI, 'pn.kapat'])].sort())
   })
 })

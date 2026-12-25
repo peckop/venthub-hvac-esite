@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import { PanelGezinmeKabugu } from '@/components/panel/panel-gezinme-kabugu'
 import { kabukMetniDilden, modulMetniDilden } from '@/components/kabuk/dilden-metin'
+import { panelSimgeleri } from '@/components/kabuk/panel-simge'
 import { dilMi, dilParams } from '@/lib/dil'
 import { PANEL_OLCUM_KOKU } from '@/lib/panel/adres'
 import { panelModulleri } from '@/lib/panel/menu'
@@ -26,6 +27,7 @@ export default async function PanelOlcumDuzeni({ children, params }: { children:
       modul={{
         moduller: panelModulleri(lang, PANEL_OLCUM_KOKU),
         metin: modulMetniDilden(lang),
+        simgeler: panelSimgeleri(),
         // Ölçüm yolunda oturum yok: avatar ve hesap menüsü örnek kimlikle çizilir (sahte kişisel veri yok).
         kullaniciHarf: 'ÖK',
         kullaniciAd: 'ornek.kullanici@venthub.test',

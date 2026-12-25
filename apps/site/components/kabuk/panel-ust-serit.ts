@@ -76,21 +76,49 @@ export function aramaKurucu(
   }
 }
 
-/** "+ Yeni" listesi: arka ucu olmayan her madde pasif ve "Henüz açık değil". */
-export function yeniGruplari(metin: Metin, ac?: { dil: Dil; git: (adres: string) => void }): CommandPaletteGroup[] {
+/**
+ * "+ Yeni" listesinin 14 satırı: prototip `templates/_kart/moduller.js` modüllerin `yeni` listelerinin birleşimi (modül sırası
+ * `SIRA` = mh, satis, satinalma, stok, uretim, servis, cari, katalog, muhasebe; satır numaraları rapordadır). Grup
+ * `olustur` "Yeni kayıt", `kaydet` "Kayda ekle" (`katalog.js:757`); `tus` prototipteki `alt` kısayol ipucudur.
+ */
+const YENI_SATIRLARI: ReadonlyArray<{ id: string; kisim: string; grup: 'olustur' | 'kaydet'; tus?: string }> = [
+  { id: 'teklif', kisim: 'teklif', grup: 'olustur' },
+  { id: 'siparis', kisim: 'siparis', grup: 'olustur' },
+  { id: 'satinalma', kisim: 'satinalma', grup: 'olustur' },
+  { id: 'stok-hareket', kisim: 'stok-hareket', grup: 'olustur' },
+  { id: 'servis', kisim: 'servis', grup: 'olustur' },
+  { id: 'gorusme', kisim: 'gorusme', grup: 'kaydet', tus: 'G' },
+  { id: 'not', kisim: 'not', grup: 'kaydet', tus: 'N' },
+  { id: 'gorev', kisim: 'gorev', grup: 'kaydet', tus: 'V' },
+  { id: 'cari', kisim: 'cari', grup: 'olustur' },
+  { id: 'urun', kisim: 'urun', grup: 'olustur' },
+  { id: 'fatura', kisim: 'fatura', grup: 'olustur' },
+  { id: 'alis', kisim: 'alis', grup: 'olustur' },
+  { id: 'tahsilat', kisim: 'tahsilat', grup: 'olustur' },
+  { id: 'odeme', kisim: 'odeme', grup: 'olustur' },
+]
+
+/**
+ * "+ Yeni" listesi. Yeni ürün ekranı kurulu (TSR-260): o satır gerçek adrese gider. Öteki 13 satırın ekranı ya da arka ucu yok:
+ * `henuz` verilirse satır etkin görünür, seçilince "Henüz açık değil" der; verilmezse (ya da `ac` yoksa) satır pasif ve "Henüz açık değil".
+ */
+export function yeniGruplari(
+  metin: Metin,
+  ac?: { dil: Dil; git: (adres: string) => void; henuz?: () => void },
+): CommandPaletteGroup[] {
   const henuz = m(metin, 'pu.henuz-acik-degil')
-  const satir = (id: string, anahtar: string) => ({ id, ad: m(metin, anahtar), alt: henuz, yakinda: true, eylem: true })
-  // Yeni ürün ekranı kurulu (TSR-260): o satır gerçek adrese gider; teklif, sipariş, cari sayfaları yok, pasif kalır.
-  const urun = ac
-    ? { id: 'urun', ad: m(metin, 'cp.y-urun'), eylem: true, onSec: () => ac.git(urunKartiAdresi(ac.dil, YENI_URUN_KODU)) }
-    : satir('urun', 'cp.y-urun')
-  return [
-    {
-      id: 'olustur',
-      ad: m(metin, 'cp.g-olustur'),
-      satirlar: [satir('teklif', 'cp.y-teklif'), satir('siparis', 'cp.y-siparis'), satir('cari', 'cp.y-cari'), urun],
-    },
-  ]
+  const satir = (s: (typeof YENI_SATIRLARI)[number]) => {
+    const ortak = { id: s.id, ad: m(metin, `cp.y-${s.kisim}`), aciklama: m(metin, `cp.a-${s.kisim}`), ...(s.tus ? { alt: s.tus } : {}), eylem: true }
+    if (s.id === 'urun' && ac) return { ...ortak, onSec: () => ac.git(urunKartiAdresi(ac.dil, YENI_URUN_KODU)) }
+    if (ac?.henuz) return { ...ortak, onSec: ac.henuz }
+    return { ...ortak, alt: henuz, yakinda: true }
+  }
+  const grup = (id: 'olustur' | 'kaydet') => ({
+    id,
+    ad: m(metin, `cp.g-${id}`),
+    satirlar: YENI_SATIRLARI.filter((s) => s.grup === id).map(satir),
+  })
+  return [grup('olustur'), grup('kaydet')]
 }
 
 export function tekKutuKurucu(
@@ -98,21 +126,98 @@ export function tekKutuKurucu(
   metin: Metin,
   git: (adres: string) => void,
   dil?: Dil,
+  henuz?: () => void,
 ): NonNullable<ModuleShellProps['tekKutu']> {
   return {
     ara: aramaKurucu(moduller, metin, git),
     bos: [],
-    yeni: yeniGruplari(metin, dil ? { dil, git } : undefined),
+    yeni: yeniGruplari(metin, dil ? { dil, git, henuz } : undefined),
     yerTutucu: m(metin, 'cp.kutu'),
   }
 }
 
-export function bildirimKurucu(metin: Metin): NonNullable<ModuleShellProps['bildirim']> {
-  return { baslik: m(metin, 'bd.baslik'), bos: m(metin, 'pu.henuz-acik-degil'), satirlar: [] }
+/**
+ * Bildirim türleri, prototip `BILDIRIM_TUR` sırası + satış sürümü (`gorev`, `izlenen`) + `bekleyen` (12 tür; onizleme `satis/` sözlüğü).
+ * Sayı ve sonuç kaynağı henüz yok: her tür adıyla ve "Henüz açık değil" ile listelenir, sayı rozeti çizilmez. Adı (`bd.k-<tür>`)
+ * sözlükte olmayan tür çizilmez (anahtar adı görünmesin).
+ */
+export const BILDIRIM_TURLERI = ['onay', 'onay-sa', 'gecen', 'borc', 'dolacak', 'servis', 'sevk', 'kritik', 'butce', 'gorev', 'izlenen', 'bekleyen'] as const
+
+export function bildirimKurucu(metin: Metin, simge?: string): NonNullable<ModuleShellProps['bildirim']> {
+  const henuz = m(metin, 'pu.henuz-acik-degil')
+  return {
+    baslik: m(metin, 'bd.baslik'),
+    alt: metin['bd.alt'],
+    bos: henuz,
+    simge,
+    satirlar: BILDIRIM_TURLERI.filter((t) => metin[`bd.k-${t}`] !== undefined).map((t) => ({ id: t, ad: m(metin, `bd.k-${t}`), alt: henuz })),
+  }
 }
 
+/** Klavye olayını sayfaya yollar (kısayol paneli `?`, tek kutu Ctrl K: `ModuleShell` pencere dinleyicisi). */
+function tusYolla(baslatici: KeyboardEventInit): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new KeyboardEvent('keydown', baslatici))
+}
+
+/**
+ * Yardım paneli: sayfa adımları (prototip `panel-yardim.json`) sayfa başına metin ister; sözlükte sayfa yardımı anahtarları açılana kadar
+ * bölüm listesi boş ve `yd.bos` görünür. Altındaki iki ek satır (Klavye kısayolları `?`, Ara `Ctrl K`) her sayfada vardır (`katalog.js:718`).
+ */
 export function yardimKurucu(metin: Metin): NonNullable<ModuleShellProps['yardim']> {
-  return { baslik: m(metin, 'yd.baslik'), alt: m(metin, 'yd.alt'), bos: m(metin, 'yd.bos'), bolumler: [] }
+  return {
+    baslik: m(metin, 'yd.baslik'),
+    alt: m(metin, 'yd.alt'),
+    bos: m(metin, 'yd.bos'),
+    bolumler: [],
+    ekler: [
+      { ad: m(metin, 'pn.kisayollar'), tus: '?', onClick: () => tusYolla({ key: '?' }) },
+      { ad: m(metin, 'yd.ara'), tus: 'Ctrl K', onClick: () => tusYolla({ key: 'k', ctrlKey: true }) },
+    ],
+  }
+}
+
+function yaprakBul(ogeler: readonly PanelMenuOge[] | null | undefined, kimlik: string): PanelMenuOge | undefined {
+  for (const oge of ogeler ?? []) {
+    if (oge.id === kimlik && oge.href) return oge
+    const alt = yaprakBul(oge.alti, kimlik)
+    if (alt) return alt
+  }
+  return undefined
+}
+
+/** Telefon alt çubuğunun "İşler" sekmesi: prototipte İş takibi satırı (`takip`, `bundle.js:47564`); satır yoksa sekme yok (Ara kalır). */
+export function islerKurucu(moduller: readonly PanelModulKaydi[]): { id: string; href: string } | undefined {
+  for (const mod of moduller) {
+    const takip = yaprakBul(mod.menu, 'takip')
+    if (takip?.href && !takip.yakinda) return { id: takip.id, href: takip.href }
+  }
+  return undefined
+}
+
+/**
+ * ERP ↔ Mağaza uygulama değiştirici (prototip `moduller.js` `uygulama`): Mağaza modülü varsa iki uygulama listelenir; bulunulan sayfa Mağaza
+ * modülündeyse seçili Mağaza, aksi ERP. Mağaza seçilince modülün ilk sayfasına, ERP seçilince Masa'ya gidilir. Mağaza modülü yoksa liste boş (▾ çizilmez).
+ */
+export function uygulamaKurucu(args: {
+  moduller: readonly PanelModulKaydi[]
+  secili?: string
+  metin: Metin
+  git: (adres: string) => void
+}): NonNullable<ModuleShellProps['uygulama']> {
+  const { moduller, secili, metin, git } = args
+  const magaza = moduller.find((x) => x.id === 'magaza')
+  const magazaHedef = magaza?.menu?.flatMap((g) => (g.alti?.length ? g.alti : [g])).find((o) => o.href)?.href
+  const erpHedef = moduller.find((x) => x.ana)?.href
+  const magazadaMi = !!magaza && !!secili && (magaza.id === secili || yaprakBul(magaza.menu, secili) !== undefined)
+  const uyg = magazadaMi ? 'magaza' : 'erp'
+  const liste =
+    magazaHedef && erpHedef
+      ? [
+          { id: 'erp', ad: m(metin, 'pn.app-erp'), aciklama: m(metin, 'pn.app-erp-a'), secili: uyg === 'erp', onSec: () => git(erpHedef) },
+          { id: 'magaza', ad: m(metin, 'pn.app-magaza'), aciklama: m(metin, 'pn.app-magaza-a'), secili: uyg === 'magaza', onSec: () => git(magazaHedef) },
+        ]
+      : []
+  return { secili: uyg, ad: m(metin, `pn.app-${uyg}`), baslik: m(metin, 'pn.uygulamalar'), degistir: m(metin, 'pn.uyg-degistir'), liste }
 }
 
 export function hesapKurucu(args: {

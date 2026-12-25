@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import { PanelGezinmeKabugu } from '@/components/panel/panel-gezinme-kabugu'
 import { kabukMetniDilden, modulMetniDilden } from '@/components/kabuk/dilden-metin'
+import { panelSimgeleri } from '@/components/kabuk/panel-simge'
 import { dilMi, dilParams } from '@/lib/dil'
 import { panelKullanicisi } from '@/lib/panel/kullanici'
 import { panelModulleri } from '@/lib/panel/menu'
@@ -37,6 +38,7 @@ export default async function PanelDuzeni({
         kullaniciHarf: kullanici?.harf,
         kullaniciAd: kullanici?.ad,
         siteHref: `/${lang}`,
+        simgeler: panelSimgeleri(),
       }}
     >
       {children}
