@@ -18,6 +18,8 @@ export const PLAN_YOLU = 'plan'
 export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>> = {
   talepler: 'talepler',
   urunler: 'urunler',
+  seriler: 'urunler?seviye=seri',
+  'site-urunler': 'urunler?kip=site',
   markalar: 'markalar',
   fiyatlar: 'fiyatlar',
   sayfalar: 'sayfalar',
@@ -44,8 +46,8 @@ export function urunKartiAdresi(dil: Dil, kod: string): string {
 /** Ayarlar sayfalarının yol parçası (`/<dil>/panel/ayarlar/<sekme>`). Menüde tek "Ayarlar" satırı ilk ayar sayfasına (Firma bilgileri) gider; adres tek fonksiyonda durur. */
 export const AYAR_YOLU = 'ayarlar'
 
-/** Ayar ekranları (TSR-256): şimdilik yalnız Firma bilgileri; sonraki dilimler sekme ekler. */
-export type AyarSekmesi = 'firma'
+/** Ayar ekranları: Firma bilgileri (TSR-256) ve Mağaza ayarlarının üç sekmesi (TSR-263: Ödeme ve kargo, Yasal ve arama motoru, Site bilgileri). */
+export type AyarSekmesi = 'firma' | 'odeme-kargo' | 'yasal' | 'site-bilgileri'
 
 /** Ayar ekranının adresi: `/<dil>/panel/ayarlar/<sekme>`. */
 export function ayarAdresi(dil: Dil, sekme: AyarSekmesi): string {

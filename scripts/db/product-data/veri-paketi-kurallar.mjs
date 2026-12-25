@@ -210,7 +210,13 @@ export function paketIhlalleri(p) {
     sayim[`${s.tablo}.${s.hucre}`] = (sayim[`${s.tablo}.${s.hucre}`] ?? 0) + 1
     hedefler.add(`${s.tablo}/${s.anahtar}`)
   }
-  if (!gorulen.size) h.push('paket boş')
+  // KTL-310: satır ekleme (yeni_satirlar) onaylı sayıma ve hedef sayısına katılır
+  h.push(...yeniSatirIhlalleri(p))
+  if (Array.isArray(p?.yeni_satirlar)) {
+    sayim[`${YENI_SATIR_TABLO}.(yeni_satir)`] = p.yeni_satirlar.length
+    for (const y of p.yeni_satirlar) hedefler.add(`${y?.tablo}/${y?.anahtar}`)
+  }
+  if (!gorulen.size && !(Array.isArray(p?.yeni_satirlar) && p.yeni_satirlar.length)) h.push('paket boş')
   const bs = p?.beklenen_sayim
   if (!bs || typeof bs !== 'object') h.push('beklenen_sayim yok (onaylı hücre sayımı zorunlu)')
   else {
@@ -295,7 +301,7 @@ function kolonEsit(a, b) {
 }
 
 /** Kuru koşu RPC yanıtı denetimi (yalnız güncelleme, yalnız izinli kolon). */
-export function rpcDenetle(rapor, adet, { izinli }) {
+export function rpcDenetle(rapor, adet, { izinli, ekleBeklenen = 0 }) {
   const h = []
   const o = rapor?.ozet ?? {}
   if (!rapor?.ok || o.hata) {
@@ -304,7 +310,9 @@ export function rpcDenetle(rapor, adet, { izinli }) {
   }
   if (o.toplam !== adet) h.push(`satır sayısı ${o.toplam}, beklenen ${adet}`)
   if (o.sil) h.push(`${o.sil} satır siliniyor`)
-  if (o.ekle) h.push(`${o.ekle} satır ekleniyor (yalnız güncelleme beklenir)`)
+  // KTL-310: satır ekleme paketinde (ekleBeklenen > 0) RPC'nin bildirdiği ekleme sayısı paketin bildirdiğiyle AYNI olmalı, güncelleme 0 olmalı; öteki paketlerde ekleme yasak
+  if ((o.ekle ?? 0) !== ekleBeklenen) h.push(ekleBeklenen ? `${o.ekle ?? 0} satır ekleniyor, paket ${ekleBeklenen} bildirmiş` : `${o.ekle} satır ekleniyor (yalnız güncelleme beklenir)`)
+  if (ekleBeklenen && o.guncelle) h.push(`${o.guncelle} satır güncelleniyor (satır ekleme paketi var olan satıra dokunmaz)`)
   // KTL-306 D1b denetim bulgusu: panel kaynaklı ebeveynin satırı RPC'de sessizce 'atlandi' olur (hata değil); kuru koşu yalancı yeşil vermesin
   if (o.atlandi) h.push(`${o.atlandi} satır atlanıyor (katalog_yukle yazmayacak: ebeveyn model panel kaynaklı olabilir)`)
   for (const s of rapor?.satirlar ?? []) {
@@ -313,3 +321,105 @@ export function rpcDenetle(rapor, adet, { izinli }) {
   }
   return h
 }
+
+/**
+ * KTL-310 · SATIR EKLEME (yalnız katalog_model_kademe): paketin `yeni_satirlar` listesi canlıda HİÇ kademe satırı olmayan modele kademe satırı ekler.
+ * Var olan satıra dokunmaz (modelin canlıda herhangi bir kademe satırı varsa kırmızı), aynı model + kademe_no varsa kırmızı, tavan paketin bildirdiği `yeni_satir_tavani`dır.
+ * Geri alma satırı SİLMEZ (DB fiziksel silmeyi engeller): eklenen satır `durum = 'arsiv'` olur (okuyucu yalnız yayındakini görür), yalnız yazılan değerler yerindeyse.
+ */
+export const YENI_SATIR_TABLO = 'katalog_model_kademe'
+export const YENI_SATIR_KOLONLARI = ['etiket_tr', 'etiket_en', 'guc_w', 'akim_a', 'devir_dk', 'debi_m3h', 'basinc_pa', 'ses_lp_dba', 'ses_lp_mesafe_m', 'kaynak']
+/** ses_lp_dba kolonu (numeric): hücre yazımına KAPALIDIR (yalnız satır eklemede yazılır). */
+export const SES_LP_DBA = { tur: 'sayi', min: 0.1, max: 200, ondalik: 1 }
+const yeniSatirAlani = (kolon) => (kolon === 'ses_lp_dba' ? SES_LP_DBA : KADEME_ALANLARI[kolon])
+
+function sayiHatasi(ad, kolon, v, sabit) {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return `${ad}.${kolon}: sayı olmalı (${JSON.stringify(v)})`
+  if (v < sabit.min || v > sabit.max) return `${ad}.${kolon}: ${v} izinli aralık [${sabit.min}, ${sabit.max}] dışında`
+  if (sabit.tam && !Number.isInteger(v)) return `${ad}.${kolon}: tam sayı olmalı`
+  if (sabit.ondalik != null && Math.abs(v * 10 ** sabit.ondalik - Math.round(v * 10 ** sabit.ondalik)) > 1e-6) return `${ad}.${kolon}: en çok ${sabit.ondalik} ondalık haneli olmalı`
+  return null
+}
+
+/** @returns {string[]} yeni_satirlar ihlalleri (alan yoksa boş) */
+export function yeniSatirIhlalleri(p) {
+  const h = []
+  if (p?.yeni_satirlar === undefined) return h
+  const liste = p.yeni_satirlar
+  if (!Array.isArray(liste) || !liste.length) return ['yeni_satirlar boş olmayan dizi olmalı']
+  if (!Number.isInteger(p.yeni_satir_tavani) || p.yeni_satir_tavani !== liste.length) h.push(`yeni_satir_tavani ${p.yeni_satir_tavani}, yeni_satirlar ${liste.length} (tavan paketin bildirdiği satır sayısıdır)`)
+  const gorulen = new Set()
+  const modelBazli = new Map()
+  const normalHucreler = new Set((p.satirlar ?? []).map((s) => `${s.tablo}/${s.anahtar}`))
+  if ((p.satirlar ?? []).some((s) => s.tablo === YENI_SATIR_TABLO)) h.push(`${YENI_SATIR_TABLO} için hem hücre doldurma (satirlar) hem satır ekleme (yeni_satirlar) aynı pakette olamaz (ayrı paket)`)
+  for (const [i, s] of liste.entries()) {
+    const ad = `yeni_satirlar[${i}] ${s?.anahtar}`
+    if (s?.tablo !== YENI_SATIR_TABLO) { h.push(`${ad}: satır ekleme yalnız ${YENI_SATIR_TABLO} için (tablo "${s?.tablo}")`); continue }
+    const b = bilesikAyir(s.anahtar)
+    if (!b || !TABLOLAR[YENI_SATIR_TABLO].anahtarBicimi.test(String(s.anahtar))) { h.push(`${ad}: anahtar biçimi geçersiz (<sku>#<kademe_no>)`); continue }
+    if (gorulen.has(s.anahtar)) h.push(`${ad}: iki kez`)
+    gorulen.add(s.anahtar)
+    if (normalHucreler.has(`${s.tablo}/${s.anahtar}`)) h.push(`${ad}: hem satırlar hem yeni_satirlar içinde (var olan satıra dokunulmaz)`)
+    const kol = s.kolonlar
+    if (!kol || typeof kol !== 'object' || Array.isArray(kol)) { h.push(`${ad}: kolonlar nesne olmalı`); continue }
+    const fazla = Object.keys(kol).filter((k) => !YENI_SATIR_KOLONLARI.includes(k))
+    if (fazla.length) h.push(`${ad}: yazılamaz kolon: ${fazla.join(', ')} (izinli: ${YENI_SATIR_KOLONLARI.join(', ')})`)
+    if (typeof kol.etiket_tr !== 'string' || !kol.etiket_tr || kol.etiket_tr.trim() !== kol.etiket_tr || kol.etiket_tr.length > 80) h.push(`${ad}: etiket_tr dolu, kırpılmış, en çok 80 karakter olmalı`)
+    if (kol.etiket_en !== undefined && (typeof kol.etiket_en !== 'string' || !kol.etiket_en || kol.etiket_en.trim() !== kol.etiket_en || kol.etiket_en.length > 80)) h.push(`${ad}: etiket_en dolu, kırpılmış, en çok 80 karakter olmalı`)
+    for (const k of Object.keys(kol)) {
+      const sabit = yeniSatirAlani(k)
+      if (sabit?.tur === 'sayi') { const e = sayiHatasi(ad, k, kol[k], sabit); if (e) h.push(e) }
+    }
+    if (kol.ses_lp_mesafe_m !== undefined && kol.ses_lp_dba === undefined) h.push(`${ad}: ses_lp_mesafe_m ses değeri (ses_lp_dba) olmadan yazılmaz`)
+    const ks = kol.kaynak
+    if (!ks || typeof ks !== 'object' || Array.isArray(ks) || bos(ks.ref) || String(ks.ref).length < 10 || bos(ks.tur)) h.push(`${ad}: kaynak {ref (belge, sayfa), tur} yazılmamış`)
+    if (bos(s.alinti)) h.push(`${ad}: alıntı (kaynaktaki ham değer) yok`)
+    ;(modelBazli.get(b.sku) ?? modelBazli.set(b.sku, []).get(b.sku)).push({ no: b.kademe_no, kol })
+  }
+  for (const [sku, satirlar] of modelBazli) {
+    satirlar.sort((x, y) => x.no - y.no)
+    if (!satirlar.every((x, k) => x.no === k + 1)) h.push(`${sku}: kademe numaraları 1'den başlayıp aralıksız olmalı (${satirlar.map((x) => x.no).join(',')})`)
+    for (const kolon of ['guc_w', 'debi_m3h', 'ses_lp_dba']) {
+      const ihlal = monotonIhlali(satirlar.map((x) => x.kol[kolon]))
+      if (ihlal) h.push(`${sku}: hız sırasında ${kolon} azalıyor (${ihlal.onceki} → ${ihlal.deger})`)
+    }
+  }
+  return h
+}
+
+/**
+ * Satır ekleme plan kararı (canlı okumaya bağlı). `model` {id,durum,ses}, `modelSatirlari` o modelin canlıdaki bütün kademe satırları.
+ * @returns {{durum: 'eklenecek'|'canlida-yok'|'yayinda-degil'|'model-kademeli'|'satir-var'}}
+ */
+export function yeniSatirKarari(model, modelSatirlari, kademeNo) {
+  if (!model) return { durum: 'canlida-yok' }
+  if (model.durum !== 'yayinda') return { durum: 'yayinda-degil' }
+  if (modelSatirlari.some((r) => Number(r.kademe_no) === kademeNo)) return { durum: 'satir-var' }
+  if (modelSatirlari.length) return { durum: 'model-kademeli' }
+  return { durum: 'eklenecek' }
+}
+
+/**
+ * En yüksek kademenin ses değeri canlı model değeriyle (teknik.noise_lpa_3m_db) aynı olmalı; tutmayan model pakete girmez.
+ * @param {{kol: Record<string, unknown>, no: number}[]} satirlar bir modelin yeni satırları
+ * @returns {{durum: 'tamam'|'model-degeri-yok'|'model-degeri-farkli', ayrinti?: string}}
+ */
+export function modelDegeriKapisi(satirlar, modelSes) {
+  const en = [...satirlar].sort((x, y) => y.no - x.no).find((x) => typeof x.kol.ses_lp_dba === 'number')
+  if (!en) return { durum: 'tamam' }
+  const canli = typeof modelSes === 'string' && modelSes.trim() !== '' ? Number(modelSes.replace(',', '.')) : typeof modelSes === 'number' ? modelSes : NaN
+  if (!Number.isFinite(canli)) return { durum: 'model-degeri-yok', ayrinti: 'modelde noise_lpa_3m_db yok' }
+  if (Math.abs(canli - en.kol.ses_lp_dba) > 1e-9) return { durum: 'model-degeri-farkli', ayrinti: `en yüksek kademe ${en.kol.ses_lp_dba}, model ${canli}` }
+  return { durum: 'tamam' }
+}
+
+/** Geri alma: eklenen satır yazılan değerler yerindeyse `arsiv` olur; değişmişse ya da yoksa dokunulmaz. */
+export function yeniSatirGeriAl(canli, s) {
+  if (!canli) return { durum: 'yok' }
+  if (canli.satir_durum === 'arsiv') return { durum: 'zaten-arsiv' }
+  const ayni = Object.entries(s.kolonlar).every(([k, v]) => (k === 'kaynak' ? jsonbEsit(canli[k], v) : degerEsit(canli[k], v)))
+  return ayni ? { durum: 'geri' } : { durum: 'atla' }
+}
+
+/** RPC'ye giden satır (model_id çözümü çağıranda): durum her zaman 'yayinda'. */
+export const yeniSatirRpc = (modelId, kademeNo, s) => ({ model_id: modelId, kademe_no: kademeNo, durum: 'yayinda', ...s.kolonlar })

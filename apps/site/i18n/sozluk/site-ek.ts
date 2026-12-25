@@ -128,6 +128,8 @@ export const trEk = {
   // Panel Ürünler listesi (TSR-259; Tasarım isteği, anahtarlar şerit gereği burada).
   'pu.henuz-acik-degil': 'Henüz açık değil',
   'pu.d-arsiv': 'Arşiv',
+  'pu.seri-yok': 'Henüz seri kaydı yok.',
+  'pn.site-seo': 'Arama motoru',
   // Panel Ürünler listesi boş durumu ve açılış görünümü (TSR-259, ikinci parça). "Ürün ekle" ve "İçe aktar" üretilmiş sözlükte
   // zaten var (tk.hizli, pu.ice); yinelenmez. `bk.k-aktar-stok` EN değeri pu.ak-baslik ile aynıdır, TR farklıdır (adıyla istisna: site-ek.test.ts).
   'lk.acilis': 'Açılış görünümü',
@@ -228,6 +230,13 @@ export const trEk = {
   // Panel › Ayarlar › Firma bilgileri (TSR-256; `components/panel/ayar/**`): okuma ve kayıt durumları. "Kayıt yok" ile "okunamadı" ayrı iletilerdir.
   'fb.okunamadi': 'Firma bilgileri okunamadı. Kayıt yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
   'fb.yetkisiz': 'Firma bilgilerini görme yetkiniz yok.',
+  // Panel › Mağaza ayarları (TSR-263; `components/panel/ayar/magaza-*`): okuma durumları, "Tanımlı değil" ve satış isteği/satış durumu ayrımı (MM-9).
+  'ma.kip-istek': 'Satış biçimi (istek)',
+  'ma.satis-simdi': 'Satış şu an',
+  'ma.satis-not': 'Satış biçimi bir istektir ve satışı açmaz; satışı yalnız satış kapısı açar.',
+  'ma.satis-okunamadi': 'Satışın açık olup olmadığı okunamadı. Kapalı demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
+  'fb.magaza-okunamadi': 'Mağaza ayarları okunamadı. Tanımlı değil demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
+  'fb.magaza-yetkisiz': 'Mağaza ayarlarını görme yetkiniz yok.',
   'fb.gecersiz': 'Geçersiz değer.',
   'fb.eski': 'Firma bilgileri siz çalışırken değişti. Girdileriniz korundu; yenileyince son kayıtlı değerleri görürsünüz.',
   'fb.kayit-ag': 'Kayıt yapılamadı, bağlantıyı kontrol edin. Girdileriniz korundu.',
@@ -350,6 +359,8 @@ export const enEk = {
   'talep.bagli-degil': 'This action is not connected yet',
   'pu.henuz-acik-degil': 'Not available yet',
   'pu.d-arsiv': 'Archived',
+  'pu.seri-yok': 'No series yet.',
+  'pn.site-seo': 'Search engine',
   'lk.acilis': 'Default view',
   'bk.alt': 'No records yet. Choose a way to start.',
   'bk.urun-baslik': 'No products yet',
@@ -436,6 +447,13 @@ export const enEk = {
   // Panel › Settings › Company details (TSR-256).
   'fb.okunamadi': 'Company details could not be read. This does not mean there is no record; the read failed, try again shortly.',
   'fb.yetkisiz': 'You do not have access to the company details.',
+  // Panel › Settings › Store settings (TSR-263).
+  'ma.kip-istek': 'Sales mode (request)',
+  'ma.satis-simdi': 'Sales right now',
+  'ma.satis-not': 'The sales mode is a request and does not open sales; only the sales gate opens them.',
+  'ma.satis-okunamadi': 'Whether sales are open could not be read. This does not mean they are closed; the read failed, try again shortly.',
+  'fb.magaza-okunamadi': 'Store settings could not be read. This does not mean they are not set; the read failed, try again shortly.',
+  'fb.magaza-yetkisiz': 'You do not have access to the store settings.',
   'fb.gecersiz': 'Invalid value.',
   'fb.eski': 'The company details changed while you were working. Your input is kept; refresh to see the latest saved values.',
   'fb.kayit-ag': 'Could not save, check your connection. Your input is kept.',
