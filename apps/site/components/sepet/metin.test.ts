@@ -27,18 +27,20 @@ describe('sepet metin anahtarları', () => {
     expect(Object.keys(vazgecMetniDilden(dil)).sort()).toEqual([...VAZGEC_ANAHTARLARI].sort())
   })
 
-  it('fiyatsız kalem üç anahtarı site-ek\'te durur, iki dilde doğru; üretilmiş sözlükle çakışmaz', () => {
-    expect(trEk['sp.fiyat-sorulur']).toBe('Fiyat sorulur')
-    expect(enEk['sp.fiyat-sorulur']).toBe('Price on request')
-    expect(trEk['sp.fiyatsiz-1']).toBe('Fiyatsız {n} kalem toplama dahil değildir.')
-    expect(trEk['sp.fiyatsiz-n']).toBe('Fiyatsız {n} kalem toplama dahil değildir.')
-    expect(enEk['sp.fiyatsiz-1']).toBe('1 item without a price is not included in the total.')
-    expect(enEk['sp.fiyatsiz-n']).toBe('{n} items without a price are not included in the total.')
-    expect(sozluk('en')['sp.fiyatsiz-1']).not.toContain('{n}')
-    expect(sozluk('en')['sp.fiyatsiz-n']).toContain('{n}')
+  it('fiyatsız kalem üç anahtarı üretilmiş sözlükte (TSR-266), iki dilde doğru; site-ek\'te yinelenmez', () => {
+    expect(sozluk('tr')['sp.fiyat-sorulur']).toBe('Fiyat sorulur')
+    expect(sozluk('en')['sp.fiyat-sorulur']).toBe('Price on request')
+    expect(sozluk('tr')['sp.fiyatsiz-1']).toBe('Fiyatsız {n} kalem toplama dahil değildir.')
+    expect(sozluk('tr')['sp.fiyatsiz-n']).toBe('Fiyatsız {n} kalem toplama dahil değildir.')
+    expect(sozluk('en')['sp.fiyatsiz-1']).toBe('1 item without a price is not included in the total.')
+    expect(sozluk('en')['sp.fiyatsiz-n']).toBe('{n} items without a price are not included in the total.')
+    for (const anahtar of ['sp.fiyat-sorulur', 'sp.fiyatsiz-1', 'sp.fiyatsiz-n']) {
+      expect(Object.keys(trEk), anahtar).not.toContain(anahtar)
+      expect(Object.keys(enEk), anahtar).not.toContain(anahtar)
+    }
   })
 
-  it('site-ek sp.* anahtarları kaynakta gerçekten kullanılır (öksüz yok)', () => {
+  it('fiyatsız kalem anahtarları ve site-ek odeme.* anahtarı kaynakta gerçekten kullanılır (öksüz yok)', () => {
     for (const anahtar of ['sp.fiyat-sorulur', 'sp.fiyatsiz-1', 'sp.fiyatsiz-n', 'odeme.henuz-acik-degil']) expect(KAYNAKLAR, anahtar).toContain(`'${anahtar}'`)
   })
 

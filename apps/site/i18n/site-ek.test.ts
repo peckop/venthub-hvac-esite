@@ -129,8 +129,8 @@ const LISTE_EKTE = ['liste.excel', 'liste.excel-secili', 'liste.ozet-tablo', 'li
 const HAK_EKTE = ['hak.giris', 'hak.bulursunuz-b', 'hak.bulursunuz-m', 'hak.kimler-b', 'hak.kimler-m', 'hak.kaynak-b', 'hak.kaynak-m', 'hak.sayilar-b', 'hak.iletisim-on', 'hak.iletisim-bag'] as const
 /** Müşteri teklif onay ekranı (STS-52, TSR-200): prototipte karşılığı olmayan üç metin; `components/teklif-onay` kullanır. */
 const TEKLIF_ONAY_EKTE = ['teklifOnay.satis-sorumlusu', 'teklifOnay.kalem-1', 'teklifOnay.gonderim-kapali', 'teklifOnay.kdv-haric-toplam', 'teklifOnay.surum-degisti', 'teklifOnay.kabul-beklemede'] as const
-/** Sepet fiyatsız kalem metinleri (URN-353, SE-10; prototipin 22 Aralık sözlük eki, üretilmiş sözlük eski): kullanım yeri `components/sepet` (`components/sepet/metin.test.ts` öksüzlüğü ölçer). */
-const SEPET_EKTE = ['sp.fiyat-sorulur', 'sp.fiyatsiz-1', 'sp.fiyatsiz-n', 'odeme.henuz-acik-degil', 'odeme.gonderim-hata-baslik', 'odeme.gonderim-hata', 'odeme.gonderim-belirsiz-baslik', 'odeme.gonderim-belirsiz'] as const
+/** Sepet ve ödeme metinleri (URN-353, SE-10; `sp.fiyat*` üçü TSR-266'da üretilmiş sözlüğe geçti): kullanım yeri `components/sepet` (`components/sepet/metin.test.ts` öksüzlüğü ölçer). */
+const SEPET_EKTE = ['odeme.henuz-acik-degil', 'odeme.gonderim-hata-baslik', 'odeme.gonderim-hata', 'odeme.gonderim-belirsiz-baslik', 'odeme.gonderim-belirsiz'] as const
 /** Ürün kartı sayfa metni (TASARIM, #3740): kullanım yeri `components/panel/urunler` (kart-metin.ts; geçici tablo bu anahtarlar gelince silindi). */
 const PK_EKTE = ['pk.kod-degistir', 'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz', 'pk.yeni-henuz',
   'pk.h-gecersiz', 'pk.h-genel', 'pk.kayit-yapilamadi', 'pk.kayit-ag', 'pk.eski-surum', 'pk.degisikliklerim', 'pk.degisikliklerim-not', 'pk.yok-artik',
@@ -160,13 +160,11 @@ const TEKNIK_EKTE = ['pt.bos'] as const
 const SECIM_EKTE = ['secim.yontem-debi', 'secim.hukum-buyuk', 'secim.hukum-yok'] as const
 /** Giriş, kayıt ve şifre yenileme ekranları (STS-57; `app/[lang]/(vitrin)/auth`): ekran kaynağında geçer (öksüz yok, aşağıdaki test). */
 const AUTH_EKTE = [
-  'gr.h-giris',
   'gr.h-sunucu',
   'gr.h-cok-deneme',
   'gr.h-baglanti',
   'auth.h-ad',
   'auth.kvkk-onay',
-  'auth.h-kvkk',
   'auth.h-sifre-kural',
   'auth.sifre-kural-baslik',
   'auth.kural-uzunluk',
@@ -460,8 +458,8 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
     }
     // Giriş hatasında TEK ortak ileti (hesap varlığı sızmaz): metin "hesap yok" ya da "kapalı" demez.
-    expect(sozluk('tr')['gr.h-giris']).toBe('E-posta ya da şifre hatalı.')
-    expect(sozluk('en')['gr.h-giris']).toBe('Email or password is incorrect.')
+    expect(sozluk('tr')['gr.h-hatali']).toBe('E-posta ya da şifre hatalı.')
+    expect(sozluk('en')['gr.h-hatali']).toBe('Email or password is incorrect.')
   })
 
   it('geri arama panelinin ek anahtarı geri-arama.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
