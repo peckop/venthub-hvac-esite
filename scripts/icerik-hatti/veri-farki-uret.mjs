@@ -40,7 +40,6 @@ import { fileURLToPath } from 'node:url'
 
 import { dosyaOzeti } from '../db/product-data/_kaynak-ozeti.mjs'
 import { PAKET_AD, paketIhlalleri } from '../db/product-data/veri-paketi-kurallar.mjs'
-import { paketOzeti } from '../db/product-data/veri-paketi-yaz.mjs'
 import { KABUL_EDILEN_FARKLAR } from './veri-farki-istisna.mjs'
 import { bolumOzetSatirlari, egriFarki, jsonbFarki, protoEgriSku } from './veri-farki-bolumler.mjs'
 import { canliOlcuHaritasi, olcuDayanakUyarisi, olcuHucreleri, olcuIstisnaIhlalleri, olcuSiniflaTum, prototipKopyasiAdaylari, prototipKopyasiKontrol } from './veri-farki-olcu.mjs'
@@ -339,7 +338,7 @@ else if (PAKET) {
   writeFileSync(PAKET.yol, `${JSON.stringify(paket, null, 2)}\n`, { flag: 'wx' })
   console.log(`paket yazıldı: ${PAKET.yol} (${paket.satirlar.length} satır, ${paket.beklenen_hedef} hedef)`)
   console.log(`kuru koşu için: node --env-file=<.env> scripts/db/product-data/veri-paketi-yaz.mjs --paket ${PAKET.ad} --cikti <dizin>`)
-  console.log(`onayli-ozetler.json için eklenecek satır (bu araç EKLEMEZ): "${PAKET.onayNo}": "${paketOzeti(PAKET.yol)}"`)
+  console.log(`onayli-ozetler.json için eklenecek satır (bu araç EKLEMEZ): "${PAKET.onayNo}": "${dosyaOzeti(PAKET.yol)}"`) // LF normalleştirmeli özet: yazıcının paketOzeti ile aynı (testli)
 }
 if (SIKI && (temiz.sayim.B || temiz.sayim.UNOPIM_FARKLI || siteUyumsuz)) {
   console.error(`KIRMIZI (--siki): ${temiz.sayim.B} dolu-farklı (B), ${temiz.sayim.UNOPIM_FARKLI} UnoPIM farklı, ${siteUyumsuz} site okuma uyumsuzluğu`)
