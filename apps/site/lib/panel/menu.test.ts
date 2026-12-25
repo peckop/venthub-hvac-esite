@@ -203,9 +203,9 @@ describe('ölçüm tabanı (TSR-257 ek): menü /panel-olcum altına gider, gerç
     }
   })
 
-  it('kurulu sayfa (talepler) ölçümde de iskelete gider (kurulu sayfalar ölçüm kapsamı dışı) ve plan etiketi gerçek menüdekiyle aynı kalır', () => {
-    const olcum = yapraklar(panelModulleri('tr', PANEL_OLCUM_KOKU)).find((o) => o.id === 'talepler')
-    expect(olcum?.href).toBe('/tr/panel-olcum/plan/talepler')
+  it('kurulu sayfa (gorseller) ölçümde de iskelete gider (kurulu sayfalar ölçüm kapsamı dışı) ve plan etiketi gerçek menüdekiyle aynı kalır', () => {
+    const olcum = yapraklar(panelModulleri('tr', PANEL_OLCUM_KOKU)).find((o) => o.id === 'gorseller')
+    expect(olcum?.href).toBe('/tr/panel-olcum/plan/gorseller')
     expect(olcum?.plan).toBeUndefined()
   })
 
@@ -218,7 +218,7 @@ describe('ölçüm tabanı (TSR-257 ek): menü /panel-olcum altına gider, gerç
     expect(seciliKimlik('/tr/panel-olcum', moduller)).toBe('masa')
     expect(seciliKimlik('/tr/panel-olcum/', moduller)).toBe('masa')
     expect(seciliKimlik('/tr/panel-olcum/plan/s-rapor', moduller)).toBe('s-rapor')
-    expect(seciliKimlik('/tr/panel-olcum/plan/talepler', moduller)).toBe('talepler')
+    expect(seciliKimlik('/tr/panel-olcum/plan/gorseller', moduller)).toBe('gorseller')
     expect(seciliKimlik('/tr/panel-olcum/plan/yok', moduller)).toBeUndefined()
   })
 })
