@@ -23,20 +23,33 @@ export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>
   markalar: 'markalar',
   fiyatlar: 'fiyatlar',
   sayfalar: 'sayfalar',
+  gorseller: 'gorseller',
   yazilar: 'yazilar',
   anasayfa: 'katalog-icerigi/ana-sayfa',
   rehberler: 'katalog-icerigi/bilgi-merkezi',
   teknik: 'teknik-alanlar',
   'site-siparisler': 'site-siparisleri',
   'site-kuponlar': 'kuponlar',
+  'site-iadeler': 'iadeler',
   'site-satis': 'ayarlar/odeme-kargo',
   'site-yasal': 'ayarlar/yasal',
   'site-bilgi': 'ayarlar/site-bilgileri',
 }
 
+/**
+ * Panel ÖLÇÜM yolunun kökü (TSR-257 ek): `/<dil>/panel-olcum`. Gerçek panel adresi DEĞİLDİR; kapı `lib/panel-olcum` (yerel, örnek veri, oturumsuz).
+ * Menü bu tabanla kurulunca bağlantılar bu köke gider.
+ */
+export const PANEL_OLCUM_KOKU = 'panel-olcum'
+
+/** `/<dil>/<taban>[/parça…]`; taban `PANEL_KOKU` ya da `PANEL_OLCUM_KOKU`. */
+export function tabanAdresi(taban: string, dil: Dil, ...parcalar: string[]): string {
+  return ['', dil, taban, ...parcalar].join('/')
+}
+
 /** `/<dil>/panel[/parça…]`. */
 export function panelAdresi(dil: Dil, ...parcalar: string[]): string {
-  return ['', dil, PANEL_KOKU, ...parcalar].join('/')
+  return tabanAdresi(PANEL_KOKU, dil, ...parcalar)
 }
 
 /**
@@ -63,8 +76,12 @@ export function planSayfasiMi(kimlik: string): kimlik is PlanSayfaKimligi {
   return Object.hasOwn(PLAN_SAYFALARI, kimlik)
 }
 
-/** Menü satırının adresi: kuruluysa gerçek sayfa, değilse iskelet sayfası. */
-export function sayfaAdresi(dil: Dil, kimlik: PlanSayfaKimligi): string {
+/**
+ * Menü satırının adresi: kuruluysa gerçek sayfa, değilse iskelet sayfası. Ölçüm tabanında (`PANEL_OLCUM_KOKU`) kurulu sayfalar
+ * ölçüm kapsamı dışıdır (örnek veriyle çizilmez): her satır iskelet adresine gider.
+ */
+export function sayfaAdresi(dil: Dil, kimlik: PlanSayfaKimligi, taban: string = PANEL_KOKU): string {
+  if (taban !== PANEL_KOKU) return tabanAdresi(taban, dil, PLAN_YOLU, kimlik)
   const kurulu = KURULU_SAYFALAR[kimlik]
   return kurulu === undefined ? panelAdresi(dil, PLAN_YOLU, kimlik) : panelAdresi(dil, kurulu)
 }

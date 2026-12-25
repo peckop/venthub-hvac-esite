@@ -95,6 +95,14 @@ describe('tutarCoz', () => {
     expect(tutarCoz('1250,5')).toBe(1250.5)
     expect(tutarCoz('1250.50')).toBe(1250.5)
     expect(tutarCoz('1.250,50')).toBe(1250.5)
+    // Türkçe binlik noktası: virgül yoksa ve her noktadan sonra tam üç hane varsa binliktir.
+    expect(tutarCoz('1.250')).toBe(1250)
+    expect(tutarCoz('1.250.000')).toBe(1250000)
+    expect(tutarCoz('12.345')).toBe(12345)
+    expect(tutarCoz('0.500')).toBe(0.5)
+    expect(tutarCoz('1.25')).toBe(1.25)
+    expect(tutarCoz('1.2500')).toBe(1.25)
+    expect(Number.isNaN(tutarCoz('1.250.00'))).toBe(true)
   })
 
   it('harf, eksi, çift ayraç ve üstel gösterim NaN', () => {

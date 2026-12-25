@@ -9,7 +9,8 @@ import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kasaBolumAdresi } from './kasa-iliskisi'
 import { kartDegerleri } from './kart-ozellikleri'
 import { KARSILASTIR_ADAY_EN_COK, KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
-import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, modelOlcuOzeti, sensorOzeti, teknikDegerleri, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
+import { karsilastirOlcuOzeti } from './karsilastir-olcu'
+import { digerOzellikSatirlari, egriNoktalari, kategoriZinciri, sensorOzeti, teknikDegerleri, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
 import { alanAdi } from './teknik-gruplari'
 
 /**
@@ -197,10 +198,15 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     // (türün teknik sözlüğünde yeri olmayan, özellik sözlüğünde adı olan alanlar: elektriksel koruma sınıfı, ErP uyumu, Ölçü A/B/C). Değer yoksa satır YOK (uydurma yok).
     if (adlar !== undefined) {
       satirYaz('genel', adlar.genel, adlar.marka, i, marka?.ad)
-      satirYaz('genel', adlar.genel, adlar.urun, i, seri === null ? null : (aileKisaAdi(seri, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)))
+      // URN-387: prototip "Ürün" hücresi `konumAd` (marka + kısa ad; ad markayla başlıyorsa ikinci kez yazılmaz), kısa ad yoksa tam ad (`markaOn`, katalog.js).
+      const kisaSeriAdi = seri === null ? null : aileKisaAdi(seri, dil)
+      const markaAdi = marka === undefined ? '' : marka.ad.trim()
+      const seriHucresi =
+        seri === null ? null : kisaSeriAdi === null ? dilAdi(seri.ad_tr, seri.ad_en, dil) : markaAdi === '' || markaylaBaslar(kisaSeriAdi, markaAdi) ? kisaSeriAdi : `${markaAdi} ${kisaSeriAdi}`
+      satirYaz('genel', adlar.genel, adlar.urun, i, seriHucresi)
       const turDugumu = kategoriZinciri(agac, seri?.kategori_id ?? null).at(-1)
       satirYaz('genel', adlar.genel, adlar.tur, i, turDugumu === undefined ? null : dilAdi(turDugumu.ad_tr, turDugumu.ad_en, dil))
-      satirYaz('boyut', gruplar.find((x) => x.kod === 'boyut')?.ad ?? adlar.olculer, adlar.olculer, i, modelOlcuOzeti(m.teknik, seri?.olcu_cizimi, m.sku, dil))
+      satirYaz('boyut', gruplar.find((x) => x.kod === 'boyut')?.ad ?? adlar.olculer, adlar.olculer, i, karsilastirOlcuOzeti(m.teknik, seri?.olcu_cizimi, m.sku, dil))
       if (adlar.sensorler !== undefined) satirYaz('diger', adlar.diger, adlar.sensorler, i, sensorOzeti(m, sozluk, dil))
       // Prototip sırası (sira 11, 11, sonra Ölçü A/B/C): Elektriksel koruma sınıfı, En düşük çalışma sıcaklığı. Değer yoksa satır yok.
       if (elkoruma !== null) satirYaz('diger', adlar.diger, elkoruma, i, elkorumaDegeri)
@@ -216,6 +222,26 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
   const GRUP_SIRASI = ['genel', 'performans', 'elektrik', 'boyut', 'calisma']
   const sirala = (kod: string): number => (kod === 'diger' ? GRUP_SIRASI.length + 1 : GRUP_SIRASI.includes(kod) ? GRUP_SIRASI.indexOf(kod) : GRUP_SIRASI.length)
   gruplar.sort((a, b) => sirala(a.kod) - sirala(b.kod))
+  // URN-387 K3 (prototip sözlük sırası: Kanal çapı, Pervane çapı, Ölçüler, Ağırlık, Su haznesi, Montaj yüksekliği): Ölçüler satırı sonradan eklendiği için
+  // Ağırlık'ın ardına düşüyordu; boyut grubunda Ağırlık, Su haznesi ya da Montaj yüksekliği satırının önüne alınır (yoksa sonda kalır).
+  const boyut = gruplar.find((x) => x.kod === 'boyut')
+  const olculerAdi = etiketler.karsilastirAdlari?.olculer ?? null
+  if (boyut !== undefined && olculerAdi !== null && boyut.satirlar.has(olculerAdi)) {
+    const olculerDegeri = boyut.satirlar.get(olculerAdi) ?? []
+    const olculerdenSonra = new Set(['agirlik', 'tank', 'montaj'].flatMap((id) => alanAdi(id, dil) ?? []))
+    const yeni = new Map<string, Array<string | null>>()
+    let yerlesti = false
+    for (const [ad, degerler] of boyut.satirlar) {
+      if (ad === olculerAdi) continue
+      if (!yerlesti && olculerdenSonra.has(ad)) {
+        yeni.set(olculerAdi, olculerDegeri)
+        yerlesti = true
+      }
+      yeni.set(ad, degerler)
+    }
+    if (!yerlesti) yeni.set(olculerAdi, olculerDegeri)
+    boyut.satirlar = yeni
+  }
   const satirlar: KarsilastirSatiri[] = gruplar.flatMap((g) => [...g.satirlar].map(([ad, degerler]) => birimAyir({ grup: g.ad, ad, degerler })))
   const farkYok = modeller.length >= 2 && satirlar.every((s) => s.degerler.every((d) => d === s.degerler[0]))
   const veri: KarsilastirVerisi = { modeller, satirlar, farkYok, egriler, oneri: [] }

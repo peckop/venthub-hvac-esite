@@ -50,6 +50,9 @@ export function kuponDene(k: KuponKurali, sepet: number, simdi: number): DenemeS
 export function tutarCoz(ham: string): number | null {
   const t = ham.trim()
   if (t === '') return null
-  const duz = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t
+  // Türkçe yazım: virgül ondalık, nokta binliktir. Virgül yoksa ve her noktadan sonra tam üç hane geliyorsa nokta binliktir
+  // ("1.250" → 1250, "1.250.000" → 1250000); "1250.50" ve "0.500" gibi başı sıfır olanlar ondalık okunur.
+  const binlikNokta = !t.includes(',') && /^[1-9]\d{0,2}(\.\d{3})+$/.test(t)
+  const duz = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : binlikNokta ? t.replace(/\./g, '') : t
   return /^\d+(\.\d+)?$/.test(duz) ? Number(duz) : Number.NaN
 }

@@ -153,7 +153,7 @@ export const GONE_GIRDILERI = Object.freeze([])
  * `app/[lang]/auth/**` sayfa ve route handler'larını GÖRMEZ, bu yüzden kaynak satırına güvenilmez. Kapı ayrıca `app/` ağacından
  * yapısal olarak yaşayan rotaları türetir (harita.test.ts).
  */
-export const VITRIN_DISI_KOKLER = Object.freeze(['panel'])
+export const VITRIN_DISI_KOKLER = Object.freeze(['panel', 'panel-olcum'])
 /** Eski uygulamada yaşayan kökler (plan §2.1, K16: `/admin/**` ters vekille eski uygulamaya gider): ne harita ne GONE anahtarı olabilir. */
 export const ESKI_UYGULAMA_KOKLERI = Object.freeze(['admin'])
 const VITRIN_DISI = new RegExp(`^/(?:tr|en)/(?:${VITRIN_DISI_KOKLER.join('|')})(?:/|$)`)

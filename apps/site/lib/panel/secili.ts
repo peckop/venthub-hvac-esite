@@ -21,7 +21,8 @@ function hrefSorgusu(href: string): URLSearchParams {
  */
 function puan(href: string, yol: string, onek: boolean, sorgu: URLSearchParams): number {
   const h = panelYolu(href)
-  const yolUyar = h === yol || (onek && h !== '/panel' && yol.startsWith(`${h}/`))
+  // Kök (`/panel`, ölçüm tabanında `/panel-olcum`: Masa) hiçbir alt sayfayı sahiplenmez.
+  const yolUyar = h === yol || (onek && h !== '/panel' && h !== '/panel-olcum' && yol.startsWith(`${h}/`))
   if (!yolUyar) return -1
   let sayi = 0
   for (const [ad, deger] of hrefSorgusu(href)) {

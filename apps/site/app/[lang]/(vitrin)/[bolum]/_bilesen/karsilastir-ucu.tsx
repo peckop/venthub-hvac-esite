@@ -126,7 +126,7 @@ export function KarsilastirUcu(props: KarsilastirUcProps) {
       depo.cevir(sku, b === undefined ? undefined : { adlar: { tr: b.tr, en: b.en }, ...(b.foto === undefined ? {} : { foto: b.foto }) })
     }
   }
-  return <KarsilastirCekirdegi {...props} liste={liste} adrestenGeldi={adrestenGeldi} depoyaYaz={depoyaYaz} />
+  return <KarsilastirCekirdegi {...props} liste={liste} adrestenGeldi={adrestenGeldi} depoyaYaz={depoyaYaz} kiyasDolu={depoAnahtar !== null && depoAnahtar !== ''} />
 }
 
 /**
@@ -145,7 +145,7 @@ export function KarsilastirPaneliUcu({ onKapat, mobil, ...props }: KarsilastirUc
       kiyas.cevir(sku, b === undefined ? undefined : { adlar: { tr: b.tr, en: b.en }, ...(b.foto === undefined ? {} : { foto: b.foto }) })
     }
   }
-  return <KarsilastirCekirdegi {...props} liste={liste} adrestenGeldi={false} depoyaYaz={depoyaYaz} katman={{ onKapat, mobil }} />
+  return <KarsilastirCekirdegi {...props} liste={liste} adrestenGeldi={false} depoyaYaz={depoyaYaz} kiyasDolu={liste.length > 0} katman={{ onKapat, mobil }} />
 }
 
 interface CekirdekProps extends KarsilastirUcProps {
@@ -154,10 +154,15 @@ interface CekirdekProps extends KarsilastirUcProps {
   /** Liste adresten geldiyse değişiklik adrese de yazılır (yalnız sayfa ucu). */
   adrestenGeldi: boolean
   depoyaYaz: DepoYaz
+  /**
+   * Kullanıcının kıyas listesi (depo) dolu mu. Prototip `VHKatalog.sonraki('karsilastir')` (katalog.js:788) "ekle" eylemini yalnız `V.kiyas.al()` doluysa
+   * üretir; adresten (`?skuler=`) gelen ve depoyu hiç doldurmamış ziyaretçide sayfa sonunda "Seçilenleri teklif listesine ekle" yoktur (URN-387 K2).
+   */
+  kiyasDolu: boolean
   katman?: KarsilastirKatmani
 }
 
-function KarsilastirCekirdegi({ dil, metin, adres, anasayfaHref, urunlereGit, liste, adrestenGeldi, depoyaYaz, katman }: CekirdekProps) {
+function KarsilastirCekirdegi({ dil, metin, adres, anasayfaHref, urunlereGit, liste, adrestenGeldi, depoyaYaz, kiyasDolu, katman }: CekirdekProps) {
   const router = useRouter()
   const kabukListe = useContext(ListeBaglam)
   const panel = useContext(ListePaneliBaglam)
@@ -226,7 +231,7 @@ function KarsilastirCekirdegi({ dil, metin, adres, anasayfaHref, urunlereGit, li
     satirBaslik: '',
     satirlar: [],
     eylemler: [
-      ...(listeyeEkle === undefined || n === 0
+      ...(listeyeEkle === undefined || n === 0 || !kiyasDolu
         ? []
         : [
             {

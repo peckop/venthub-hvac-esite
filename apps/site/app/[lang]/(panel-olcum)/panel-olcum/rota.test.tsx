@@ -1,0 +1,191 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { cleanup, render, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import PanelOlcumDuzeni from './layout'
+import PanelOlcumMasa from './page'
+import PanelOlcumPlanSayfasi from './plan/[kimlik]/page'
+import PanelOlcumYetkisiz from './yetkisiz/page'
+
+/**
+ * Panel ölçüm yolu (TSR-257 ek): üç kilit kapalıyken her rota 404; açıkken kabuk, menü (bağlantılar /panel-olcum altında), plan iskeleti ve
+ * yetkisiz metin çizilir; üretim yetki kapısına bağımlılık YOK (kaynak taraması). Ağ yok, veritabanı yok.
+ */
+const durum = vi.hoisted(() => ({ host: 'localhost:3000' as string | null, yonlendirilen: null as string | null }))
+vi.mock('next/headers', () => ({
+  headers: async () => ({ get: (ad: string) => (ad === 'host' ? durum.host : ad === 'x-forwarded-host' ? durum.yonlendirilen : null) }),
+}))
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(),
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+  redirect: (adres: string) => {
+    throw new Error(`NEXT_REDIRECT:${adres}`)
+  },
+  usePathname: () => '/tr/panel-olcum/plan/s-rapor',
+  useRouter: () => ({ yonlendir: () => {} }),
+}))
+
+function genislik(px: number) {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: px })
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (sorgu: string) => ({ matches: sorgu === '(max-width: 767px)' && px <= 767, media: sorgu, addEventListener: () => {}, removeEventListener: () => {} }),
+  })
+}
+
+const params = (lang = 'tr') => Promise.resolve({ lang })
+const planParams = (kimlik: string, lang = 'tr') => Promise.resolve({ lang, kimlik })
+
+/** Her ölçüm giriş noktası: aynı kapı, aynı 404. */
+const GIRISLER: ReadonlyArray<[string, () => Promise<unknown>]> = [
+  ['layout', () => PanelOlcumDuzeni({ children: null, params: params() })],
+  ['masa', () => PanelOlcumMasa()],
+  ['plan', () => PanelOlcumPlanSayfasi({ params: planParams('s-rapor') })],
+  ['yetkisiz', () => PanelOlcumYetkisiz({ params: params() })],
+]
+
+beforeEach(() => {
+  genislik(1280)
+  durum.host = 'localhost:3000'
+  durum.yonlendirilen = null
+  vi.stubEnv('NODE_ENV', 'development')
+  vi.stubEnv('VENTHUB_OLCUM_PANEL', '1')
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllEnvs()
+})
+
+describe('kilitler kapalıyken her rota notFound', () => {
+  it.each(GIRISLER)('%s: üretimde (NODE_ENV=production) değişken ve host doğru olsa bile 404', async (_ad, calistir) => {
+    vi.stubEnv('NODE_ENV', 'production')
+    await expect(calistir()).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it.each(GIRISLER)('%s: değişken yok ya da yanlışsa 404', async (_ad, calistir) => {
+    for (const deger of ['', '0', 'true']) {
+      vi.stubEnv('VENTHUB_OLCUM_PANEL', deger)
+      await expect(calistir(), deger).rejects.toThrow('NEXT_NOT_FOUND')
+    }
+    vi.unstubAllEnvs()
+    vi.stubEnv('NODE_ENV', 'development')
+    delete process.env.VENTHUB_OLCUM_PANEL
+    await expect(calistir(), 'tanımsız').rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it.each(GIRISLER)('%s: host yerel değilse ya da vekil başlığı dışarıyı gösteriyorsa 404', async (_ad, calistir) => {
+    for (const host of ['yeni.venthub.com.tr', 'localhost.evil.com', '192.168.1.5:3000', null]) {
+      durum.host = host
+      await expect(calistir(), String(host)).rejects.toThrow('NEXT_NOT_FOUND')
+    }
+    durum.host = 'localhost:3000'
+    durum.yonlendirilen = 'yeni.venthub.com.tr'
+    await expect(calistir()).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+})
+
+describe('kilitler açıkken', () => {
+  it('layout: kabuk çizilir; menü bağlantıları (açık modülün sayfaları ve Masa; 58 sayfanın tamamı menu.test.ts\'te) /panel-olcum altında, gerçek /panel adresine giden yok', async () => {
+    const { container } = render((await PanelOlcumDuzeni({ children: <main id="icerik">Sayfa</main>, params: params() })) as ReactElement)
+    const baglantilar = Array.from(container.querySelectorAll('a[href]')).map((a) => a.getAttribute('href') ?? '')
+    const panelBaglantilari = baglantilar.filter((h) => /\/panel(\/|$|-olcum)/.test(h))
+    expect(panelBaglantilari.length).toBeGreaterThanOrEqual(2)
+    for (const h of panelBaglantilari) expect(h.startsWith('/tr/panel-olcum'), h).toBe(true)
+    expect(baglantilar).toContain('/tr/panel-olcum/plan/takip')
+    expect(screen.getByText('Sayfa')).toBeTruthy()
+  })
+
+  it('layout: geçersiz dil 404', async () => {
+    await expect(PanelOlcumDuzeni({ children: null, params: params('de') })).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('plan sayfası: iskelet çizilir (kırıntı ve başlık); kurulu kimlik (talepler) yönlenmez, iskeleti çizilir', async () => {
+    render((await PanelOlcumPlanSayfasi({ params: planParams('s-rapor') })) as ReactElement)
+    expect(screen.getByRole('navigation')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')
+    cleanup()
+    render((await PanelOlcumPlanSayfasi({ params: planParams('talepler') })) as ReactElement)
+    expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
+  })
+
+  it('plan sayfası: bilinmeyen kimlik ölçüm girişine yönlenir, geçersiz dil 404', async () => {
+    await expect(PanelOlcumPlanSayfasi({ params: planParams('yok') })).rejects.toThrow('NEXT_REDIRECT:/tr/panel-olcum')
+    await expect(PanelOlcumPlanSayfasi({ params: planParams('constructor', 'en') })).rejects.toThrow('NEXT_REDIRECT:/en/panel-olcum')
+    await expect(PanelOlcumPlanSayfasi({ params: planParams('s-rapor', 'de') })).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('yetkisiz hâl metni iki dilde sözlükten çizilir (ham anahtar değil)', async () => {
+    render((await PanelOlcumYetkisiz({ params: params('tr') })) as ReactElement)
+    expect(screen.getByRole('alert').textContent).toMatch(/yetkiniz yok/)
+    cleanup()
+    render((await PanelOlcumYetkisiz({ params: params('en') })) as ReactElement)
+    expect(screen.getByRole('alert').textContent).toMatch(/do not have permission/)
+  })
+
+  it('masa: boş ana alan', async () => {
+    const { container } = render((await PanelOlcumMasa()) as ReactElement)
+    expect(container.querySelector('main#icerik')).not.toBeNull()
+  })
+})
+
+describe('kaynak taraması: üretim yetki kapısından bağımsız, üretim paketine koşulla girer', () => {
+  const burasi = path.dirname(fileURLToPath(import.meta.url))
+  const kok = path.resolve(burasi, '..', '..', '..', '..')
+  const yorumsuz = (metin: string) => metin.replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+
+  function kaynaklar(klasor: string): string[] {
+    return readdirSync(klasor).flatMap((ad) => {
+      if (ad === 'node_modules' || ad === '.next') return []
+      const tam = path.join(klasor, ad)
+      if (statSync(tam).isDirectory()) return kaynaklar(tam)
+      return /\.(ts|tsx)$/.test(ad) && !/\.(test|e2e)\.(ts|tsx)$/.test(ad) ? [tam] : []
+    })
+  }
+
+  const rotaDosyalari = kaynaklar(burasi)
+  const kapiDosyalari = kaynaklar(path.join(kok, 'lib', 'panel-olcum'))
+
+  it('rota dosyaları ve kapı bulundu (tarama kendini boşa geçemez)', () => {
+    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['layout.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'yetkisiz/page.tsx'])
+    expect(kapiDosyalari.length).toBeGreaterThan(0)
+  })
+
+  it('layout ve sayfalar panelKapisi çağırmaz ve lib/yetki içe almaz; kapı dosyası da almaz', () => {
+    for (const dosya of [...rotaDosyalari, ...kapiDosyalari]) {
+      const metin = yorumsuz(readFileSync(dosya, 'utf8'))
+      expect(metin, dosya).not.toMatch(/panelKapisi/)
+      expect(metin, dosya).not.toMatch(/lib\/yetki/)
+    }
+  })
+
+  it('her rota dosyası: ilk iş satır içi NODE_ENV koşulu, ardından kapı dinamik içe alınır; statik içe alma yok', () => {
+    for (const dosya of rotaDosyalari) {
+      const metin = yorumsuz(readFileSync(dosya, 'utf8'))
+      expect(metin, dosya).not.toMatch(/^import .*panel-olcum\/ortam/m)
+      const govde = metin.slice(metin.indexOf('export default async function'))
+      expect(govde, dosya).toMatch(
+        /^export default async function [^\n]*\{\n\s*if \(process\.env\.NODE_ENV === 'production'\) notFound\(\)\n\s*const \{ panelOlcumKapisi \} = await import\('@\/lib\/panel-olcum\/ortam'\)\n\s*await panelOlcumKapisi\(\)/,
+      )
+    }
+  })
+
+  it('kapıyı rota grubu dışında kimse içe almaz (yalnız (panel-olcum) ve lib/panel-olcum)', () => {
+    const disarida: string[] = []
+    for (const dosya of [...kaynaklar(path.join(kok, 'app')), ...kaynaklar(path.join(kok, 'lib')), ...kaynaklar(path.join(kok, 'components'))]) {
+      if (dosya.includes(`${path.sep}panel-olcum${path.sep}`) || dosya.includes(`${path.sep}(panel-olcum)${path.sep}`)) continue
+      if (/panel-olcum\/ortam/.test(yorumsuz(readFileSync(dosya, 'utf8')))) disarida.push(path.relative(kok, dosya))
+    }
+    expect(disarida).toEqual([])
+  })
+
+  it('kapı dosyası üretimi kendisi de reddeder ve tarayıcıya giden değişken adı kullanmaz', () => {
+    const metin = yorumsuz(readFileSync(path.join(kok, 'lib', 'panel-olcum', 'ortam.ts'), 'utf8'))
+    expect(metin).toMatch(/if \(ortam\.NODE_ENV === 'production'\) return false/)
+    expect(metin).not.toMatch(/NEXT_PUBLIC_/)
+  })
+})

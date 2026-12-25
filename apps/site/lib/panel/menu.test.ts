@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { PanelMenuOge, PanelModulKaydi } from '@/components/kabuk'
-
-import { KURULU_SAYFALAR, panelAdresi, planSayfasiMi, sayfaAdresi, urunKartiAdresi } from './adres'
+import { KURULU_SAYFALAR, PANEL_KOKU, PANEL_OLCUM_KOKU, panelAdresi, planSayfasiMi, sayfaAdresi, tabanAdresi, urunKartiAdresi } from './adres'
 import { panelModulleri } from './menu'
 import { PLAN_SAYFALARI, type PlanSayfaKimligi } from './modul-plan'
 import { seciliKimlik } from './secili'
@@ -159,6 +158,48 @@ describe('seciliKimlik', () => {
     expect(seciliKimlik('/tr/panel/urunler', moduller)).toBe('urunler')
     expect(seciliKimlik('/tr/panel/urunler', moduller, 'seviye=seri')).toBe('seriler')
     expect(seciliKimlik('/tr/panel/urunler', moduller, 'kip=site')).toBe('site-urunler')
+  })
+})
+
+describe('ölçüm tabanı (TSR-257 ek): menü /panel-olcum altına gider, gerçek /panel adresleri değişmez', () => {
+  it('tabanAdresi: verilen taban, dil öneki Dil değerinden; panelAdresi aynı çıktıyı vermeye devam eder', () => {
+    expect(tabanAdresi(PANEL_OLCUM_KOKU, 'tr')).toBe('/tr/panel-olcum')
+    expect(tabanAdresi(PANEL_OLCUM_KOKU, 'en', 'plan', 'mu-kasa')).toBe('/en/panel-olcum/plan/mu-kasa')
+    expect(panelAdresi('tr')).toBe('/tr/panel')
+    expect(panelAdresi('en', 'plan', 'mu-kasa')).toBe('/en/panel/plan/mu-kasa')
+    expect(sayfaAdresi('tr', 'talepler')).toBe('/tr/panel/talepler')
+    expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
+  })
+
+  it.each(['tr', 'en'] as const)('%s: Masa ve planın bütün yaprakları /panel-olcum altında; hiçbiri /panel/ gerçek adresine gitmez', (dil) => {
+    const moduller = panelModulleri(dil, PANEL_OLCUM_KOKU)
+    expect(moduller[0]).toMatchObject({ id: 'masa', href: `/${dil}/panel-olcum` })
+    const sayfalar = yapraklar(moduller)
+    // Elle sayı yok: plan her panel PR'ında büyür.
+    expect(sayfalar).toHaveLength(Object.keys(PLAN_SAYFALARI).length)
+    for (const oge of sayfalar) {
+      expect(oge.href, oge.id).toBe(`/${dil}/panel-olcum/plan/${oge.id}`)
+      expect(oge.href?.includes('/panel/'), oge.id).toBe(false)
+    }
+  })
+
+  it('kurulu sayfa (talepler) ölçümde de iskelete gider (kurulu sayfalar ölçüm kapsamı dışı) ve plan etiketi gerçek menüdekiyle aynı kalır', () => {
+    const olcum = yapraklar(panelModulleri('tr', PANEL_OLCUM_KOKU)).find((o) => o.id === 'talepler')
+    expect(olcum?.href).toBe('/tr/panel-olcum/plan/talepler')
+    expect(olcum?.plan).toBeUndefined()
+  })
+
+  it('taban verilmezse çıktı eskisiyle birebir aynıdır (geriye uyum)', () => {
+    expect(panelModulleri('tr', PANEL_KOKU)).toEqual(panelModulleri('tr'))
+  })
+
+  it('seciliKimlik /panel-olcum adresinde de çalışır (Masa, iskelet; dil ve sondaki / etkilemez)', () => {
+    const moduller = panelModulleri('tr', PANEL_OLCUM_KOKU)
+    expect(seciliKimlik('/tr/panel-olcum', moduller)).toBe('masa')
+    expect(seciliKimlik('/tr/panel-olcum/', moduller)).toBe('masa')
+    expect(seciliKimlik('/tr/panel-olcum/plan/s-rapor', moduller)).toBe('s-rapor')
+    expect(seciliKimlik('/tr/panel-olcum/plan/talepler', moduller)).toBe('talepler')
+    expect(seciliKimlik('/tr/panel-olcum/plan/yok', moduller)).toBeUndefined()
   })
 })
 
