@@ -76,6 +76,16 @@ describe('form: talep numarası gelince "Talebiniz alındı" ekranı (STS-54)', 
     expect(screen.getByRole('link', { name: 'Ana sayfaya dön' }).getAttribute('href')).toBe('/tr')
   })
 
+  it('TT-30/37: alındı ekranına geçince odak h1\'e gider ve görünmez canlı bölge "Talebiniz alındı." duyurur', async () => {
+    await ciz(girdi({ ilkTalepNo: 'TLP-7421' }))
+    const baslik = screen.getByRole('heading', { level: 1, name: 'Talebiniz alındı.' })
+    expect(document.activeElement).toBe(baslik)
+    expect(baslik.getAttribute('tabindex')).toBe('-1')
+    const durum = screen.getByRole('status')
+    expect(durum.getAttribute('aria-live')).toBe('polite')
+    expect(durum.textContent).toBe('Talebiniz alındı.')
+  })
+
   it('formdaki geçerli e-posta bilgi satırına girer; taslak depolaması temizlenir ve yeniden yazılmaz (TT-14, TT-30)', async () => {
     window.sessionStorage.setItem(TASLAK_OTURUM_ANAHTARI, JSON.stringify({ ad: 'Ayşe Yılmaz', eposta: 'ayse@firma.com.tr' }))
     window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { yol: 'b', uygulama: 'Otel mutfağı egzozu' } }))

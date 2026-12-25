@@ -232,6 +232,7 @@ export const trEk = {
   'pk.teknik-salt': 'Bu değer burada düzenlenemez.',
   // Vitrin için tek "henüz açık değil" anahtarı (STS-76, A-18): arka ucu olmayan öğe çizilir, pasiftir ve yanında bu yazı kalıcı durur.
   // Panelin `pu.henuz-acik-degil`i panel yüzeyinindir; vitrin ve ödeme bunu kullanır.
+  'pf.kur-bayat': 'Kur {n} gündür güncellenmedi',
   'odeme.henuz-acik-degil': 'Henüz açık değil',
   // Panel › Ayarlar › Firma bilgileri (TSR-256; `components/panel/ayar/**`): okuma ve kayıt durumları. "Kayıt yok" ile "okunamadı" ayrı iletilerdir.
   'fb.okunamadi': 'Firma bilgileri okunamadı. Kayıt yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
@@ -416,6 +417,7 @@ export const enEk = {
   'pk.madde-ac': 'Write one item per line.',
   'pk.kaydediliyor': 'Saving…',
   'pk.teknik-salt': 'This value cannot be edited here.',
+  'pf.kur-bayat': 'Rate not updated for {n} days',
   'odeme.henuz-acik-degil': 'Not available yet',
   // Panel › Settings › Company details (TSR-256).
   'fb.okunamadi': 'Company details could not be read. This does not mean there is no record; the read failed, try again shortly.',
