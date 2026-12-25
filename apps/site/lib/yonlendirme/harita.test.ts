@@ -52,7 +52,7 @@ const BEKLENEN_GONE = 0
  * olan satırı `yeni-adres-anahtar` zaten yakalar. `app/[lang]` dizininden türeyen her kök bu iki listeden birinde olmalı
  * (yeni kök eklenip sınıflanmazsa test kırmızı).
  */
-const VITRIN_DISI_KOKLER: readonly string[] = ['panel']
+const VITRIN_DISI_KOKLER: readonly string[] = ['panel', 'panel-olcum']
 const IZINLI_OTURUM_KOKLERI: readonly string[] = ['auth']
 /** Eski uygulamada yaşayan kökler (plan §2.1, K16): `/admin/**` ters vekille eski uygulamaya gider, ne harita ne GONE anahtarı olabilir. */
 const ESKI_UYGULAMA_KOKLERI: readonly string[] = ['admin']
