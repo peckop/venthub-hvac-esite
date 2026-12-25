@@ -122,6 +122,17 @@ describe('aileSesKartlari (AL-37/38)', () => {
     const k = aileSesKartlari([lineo, b], ['Lineo', 'Quiet'], 'tr', (cap) => cap)
     expect(k[0]?.satirlar[0]).toEqual({ ad: 'Lineo', deger: '39,0 dB(A)', oran: 39 / 80, enSessiz: false })
   })
+  it('URN-377 A3: ölçüm ortamı (olcut) kademeden gelir; başlık üreticisine üçüncü argüman olarak verilir ve farklı ortamlar ayrı kart olur; boşken kart bugünkü gibi', () => {
+    const o = (db: number[], olcut?: string) => db.map((d, i) => ({ ad: `${i + 1}`, db: d, mesafe: 3, ...(olcut === undefined ? {} : { olcut }) }))
+    const x = seri([model('X', 100, 1)], { ses: [{ sku: 'X', ad: 'X', hizlar: o([30], 'serbest alan') }] })
+    const y = seri([model('Y', 100, 1)], { ses: [{ sku: 'Y', ad: 'Y', hizlar: o([28], 'serbest alan') }] })
+    const k = aileSesKartlari([x, y], ['X', 'Y'], 'tr', (cap, m, olcut) => `${cap}|${m}|${olcut ?? '-'}`)
+    expect(k.map((c) => c.baslik)).toEqual(['Ø100|3|serbest alan'])
+    const bos = aileSesKartlari([seri([model('X', 100, 1)], { ses: [{ sku: 'X', ad: 'X', hizlar: o([30]) }] }), seri([model('Y', 100, 1)], { ses: [{ sku: 'Y', ad: 'Y', hizlar: o([28], 'serbest alan') }] })], ['X', 'Y'], 'tr', (cap, m, olcut) => `${cap}|${m}|${olcut ?? '-'}`)
+    expect(bos).toEqual([]) // ortamı farklı iki değer aynı kartta kıyaslanmaz (tek seride kalan kart düşer)
+    expect(aileSesKartlari([x, y], ['X', 'Y'], 'tr', (cap) => cap)[0]?.baslik).toBe('Ø100')
+  })
+
   it('ses verisi yoksa kart yok; oran en az 0,04', () => {
     expect(aileSesKartlari([seri([model('A', 100, 1)]), seri([model('B', 100, 1)])], ['a', 'b'], 'tr', (c) => c)).toEqual([])
     expect(sesOrani(1)).toBe(0.04)

@@ -171,7 +171,7 @@ describe('derleme seri kademe okuması (ALT-364)', () => {
     expect(derlemeSonucu).toEqual(calisma)
     // içerik: model_id sonra kademe_no sırası, yalnız Lp dolu / eğrisi dolu satırlar, yalnız istenen alanlar
     expect(ses.map((k) => [k.model_id, k.kademe_no])).toEqual([['mo-1', 1], ['mo-1', 2], ['mo-2', 1]])
-    expect(Object.keys(ses[0] ?? {}).sort()).toEqual(['etiket_en', 'etiket_tr', 'kademe_no', 'model_id', 'ses_lp_dba', 'ses_lp_mesafe_m'])
+    expect(Object.keys(ses[0] ?? {}).sort()).toEqual(['etiket_en', 'etiket_tr', 'kademe_no', 'model_id', 'ses_lp', 'ses_lp_dba', 'ses_lp_mesafe_m', 'ses_lp_olcut'])
     expect(egri.map((k) => [k.model_id, k.kademe_no])).toEqual([['mo-1', 2], ['mo-2', 1]])
     expect(Object.keys(egri[0] ?? {}).sort()).toEqual(['egri_pq', 'etiket_en', 'etiket_tr', 'kademe_no', 'model_id'])
   })

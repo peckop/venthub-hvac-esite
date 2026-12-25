@@ -8,7 +8,7 @@ import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { aileFarkSatirlari, aileKiyasSatirlari, aileModelleri, aileSesKartlari, aileVarsayilanEgri, seriKartiKisaMetni, seriMakaleSayilari } from '@/lib/katalog/sayfa/aile-gorunum'
 import { aileMetni, ilkCumle } from '@/lib/katalog/sayfa/aile-icerik'
-import { mesafeYaz } from '@/lib/katalog/sayfa/ses-mesafe'
+import { sesKartAltyazisi } from '@/lib/katalog/sayfa/aile-ses-metin'
 import { alanAdi } from '@/lib/katalog/sayfa/teknik-gruplari'
 import { aileSayfasi, type AileSayfasi } from '@/lib/katalog/sayfa/aile-sayfasi'
 import { AILE_YUKLEYICILERI } from '@/lib/katalog/sayfa/aile-sayfasi-yukleyiciler'
@@ -102,7 +102,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
   const farkSatirlari = aileFarkSatirlari(detay, { cap: s['kol.cap'], debi: s['ds.en-cok-debi'], ses: s['t.ses'], motor: s['t.motor-3'] })
   const kiyasSatirlari = aileKiyasSatirlari(veri, { modeller: s['t.modeller'], cap: s['kol.cap'], debi: s['kol.debi'], basinc: s['kol.basinc'], ses: s['t.ses'] }, dil)
   // Kart başlığındaki ölçüm mesafesi kademe satırından gelir (URN-341); mesafe bilinmiyorsa yalnız çap yazılır ("3 m, serbest alan" sabiti yok).
-  const sesKartlari = aileSesKartlari(detay, seriAdlari, dil, (cap, mesafe) => (mesafe === null ? cap : doldur(s['ses.fark-alt-mesafe'], { cap, m: mesafeYaz(mesafe, dil) })))
+  const sesKartlari = aileSesKartlari(detay, seriAdlari, dil, (cap, mesafe, olcut) => sesKartAltyazisi(s, dil, cap, mesafe, olcut))
   const egri = icerik === null ? null : aileVarsayilanEgri(detay, hizAdi)
   const sesDizin = veri.seriler.map((x) => x.sesMin)
   // Ölçüler ve Aksesuarlar varsayılan serisi (AL-42): ölçü verisi olan en sessiz seri; yoksa ilk.

@@ -292,7 +292,7 @@ describe('yükleyici sarmalı', () => {
     const satirlar = await yukleyici.seriSesKademeleriYukle(['mo-2', 'mo-1'], 'tr')
     // Ölçüm mesafesi kademe satırından okunur (URN-341): 2 m ve bilinmeyen (null) ayrı gelir, sabit 3 m yok.
     expect(satirlar.map((s) => [s.model_id, s.kademe_no, s.ses_lp_dba, s.ses_lp_mesafe_m])).toEqual([['mo-1', 1, 28, 2], ['mo-2', 1, 31, null]])
-    expect(Object.keys(satirlar[0] ?? {}).sort()).toEqual(['etiket_en', 'etiket_tr', 'kademe_no', 'model_id', 'ses_lp_dba', 'ses_lp_mesafe_m'])
+    expect(Object.keys(satirlar[0] ?? {}).sort()).toEqual(['etiket_en', 'etiket_tr', 'kademe_no', 'model_id', 'ses_lp', 'ses_lp_dba', 'ses_lp_mesafe_m', 'ses_lp_olcut'])
     // İki model, TEK sorgu (model başına değil).
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_model_kademe'])
     sahte.cagrilar.length = 0

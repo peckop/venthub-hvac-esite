@@ -83,7 +83,7 @@ describe('seriSayfasi', () => {
   it('modeller debi artan sıralanır (eşitlikte SKU); ad biçimi uygulanır; başlık sayısı liste uzunluğudur', async () => {
     const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     expect(v?.modeller.map((m) => m.sku)).toEqual(['VRT-17160', 'VRT-17161', 'VRT-17194', 'VRT-17166'])
-    expect(v?.modeller.map((m) => m.ad)).toEqual(['Lineo 100 Quiet', 'Lineo 125 Quiet', 'Lineo 200 T Quiet', 'Lineo 315 Quiet'])
+    expect(v?.modeller.map((m) => m.ad)).toEqual(['Lineo 100 Quiet', 'Lineo 125 Quiet', 'LINEO 200 T QUIET', 'Lineo 315 Quiet']) // URN-377 A1: satır adı HAM (prototip Aile.dc.html:118 `ad: u[0]`)
     expect(v?.modelSayisi).toBe(4)
   })
 
@@ -280,6 +280,13 @@ describe('seriSayfasi', () => {
     expect(v?.olcu?.modeller.map((m) => m.kod)).toEqual(['VRT-65155', 'VRT-65156'])
     const en = await seriSayfasi(AILE.slug_en ?? '', ADRES, 'en', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }), yayindakiModelAdlari }), ETIKET)
     expect(en?.olcuAdlari['VRT-65155']).toBe('Vortice Air Door H AD 900 M')
+  })
+
+  it('URN-377 A1: ölçü sütun adı HAM adla yazılır (prototip adı olduğu gibi basar; adBicim uygulanmaz)', async () => {
+    const ham = { harf: ['A'], olcu: { 'VRT-65155': { A: 950 } }, cizim: [] }
+    const yayindakiModelAdlari = async () => [{ sku: 'VRT-65155', ad_tr: 'LINEO 160 QUIET', ad_en: 'LINEO 160 QUIET' }]
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }), yayindakiModelAdlari }), ETIKET)
+    expect(v?.olcuAdlari).toEqual({ 'VRT-65155': 'LINEO 160 QUIET' })
   })
 
   it('olcu_cizimi alanı ayrıştırılır; boş ya da bozuk alan olcu: null verir', async () => {
@@ -493,7 +500,7 @@ describe('seriSayfasi', () => {
       )
       expect(v?.egri?.sku).toBe('VRT-17161')
       expect(v?.egri?.ad).toBe('Lineo 125 Quiet')
-      expect(v?.egri?.kademeler).toEqual([{ ad: 'Düşük', pq: EGRI_B }, { ad: '2. hız', pq: EGRI_B }])
+      expect(v?.egri?.kademeler).toEqual([{ ad: '1. hız', pq: EGRI_B }, { ad: '2. hız', pq: EGRI_B }]) // URN-377 A2: kademe adı sıradan (prototip Aile.dc.html:114 ds.n-hiz), veri etiketi (Düşük) değil
       expect(v?.egri?.cap).toBe(125)
     })
 
@@ -644,5 +651,37 @@ describe('seri ses tablosu: ölçüm mesafesi (URN-341)', () => {
     expect(JSON.stringify(ses)).toBe(once)
     // Bir mesafede tek kademe kalan model, o mesafede ≥2 hızlı başka model yoksa tablo çizmez.
     expect(seriSesGruplari(kur([kademe(1, 22.2, 2), kademe(2, 26, 2), kademe(3, 35, 3)])).map((g) => g.mesafe)).toEqual([2])
+  })
+})
+
+/**
+ * URN-377 KTL-314: "Aynı çap" ses bölümü EMİŞ Lp değerini gösterir (prototip Aile.dc.html:185). Okuma kuralı: `ses_lp.emis` sayıysa o, değilse `ses_lp_dba`.
+ * Beklenen sayılar canlı Quiet ES / Lineo AC örneklerinden düz yazıdır (bağımsız kaynak: KTL-314 kararı).
+ */
+describe('seri ses tablosu: emiş değeri (URN-377 KTL-314)', () => {
+  const model = (sku: string) => ({ sku, ad: sku, href: `/tr/urunler/${sku}`, gorseller: [] })
+  const kademe = (no: number, dba: number | null, lp: unknown): Parameters<typeof seriSesModelleri>[0][number]['kademeler'][number] =>
+    ({ kademe_no: no, etiket_tr: null, etiket_en: null, ses_lp_dba: dba, ses_lp_mesafe_m: 3, ses_lp: lp as never })
+  const kur = (kademeler: ReturnType<typeof kademe>[]) => seriSesModelleri([{ model: model('A'), kademeler }], 'tr', (n) => `${n}. hız`)
+
+  it('Quiet ES: ses_lp.emis 38,1 görünür, max değeri olan ses_lp_dba 40,7 DEĞİL', () => {
+    expect(kur([kademe(1, 40.7, { emis: 38.1, ufleme: 40.7 })])[0]?.hizlar.map((h) => h.db)).toEqual([38.1])
+  })
+
+  it('Lineo AC: ses_lp boş (null) ya da emiş yok / sayı değil → ses_lp_dba', () => {
+    expect(kur([kademe(1, 31.2, null)])[0]?.hizlar.map((h) => h.db)).toEqual([31.2])
+    expect(kur([kademe(1, 31.2, { oda: 30 })])[0]?.hizlar.map((h) => h.db)).toEqual([31.2])
+    expect(kur([kademe(1, 31.2, { emis: '38' })])[0]?.hizlar.map((h) => h.db)).toEqual([31.2])
+    expect(kur([kademe(1, 31.2, [38])])[0]?.hizlar.map((h) => h.db)).toEqual([31.2])
+  })
+
+  it('ses_lp_dba boş kademe, emişi olsa da satıra girmez (sorgu da bu satırı getirmez; mevcut kural)', () => {
+    expect(kur([kademe(1, null, { emis: 38.1 })])).toEqual([])
+  })
+
+  it('ses_lp_olcut: yalnız ölçüm ORTAMI metni taşınır; kaynak sözlüğü (olculen|hesaplanan|turetilen) ve boş değer taşınmaz', () => {
+    const olcutlu = (olcut: string | null) => ({ ...kademe(1, 30, null), ses_lp_olcut: olcut })
+    expect(kur([olcutlu('serbest alan')])[0]?.hizlar[0]?.olcut).toBe('serbest alan')
+    for (const k of ['olculen', 'hesaplanan', 'turetilen', '', '  ', null]) expect(kur([olcutlu(k)])[0]?.hizlar[0]).not.toHaveProperty('olcut')
   })
 })
