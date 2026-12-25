@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { sozluk } from '@/i18n'
+import { sozluk, type SozlukAnahtari } from '@/i18n'
 import { olcumSorgusu } from '@/lib/panel-olcum/sorgu'
 import PanelOlcumIadeler from './iadeler/page'
 import PanelOlcumKuponlar from './kuponlar/page'
@@ -47,14 +47,14 @@ async function coz(dugum: ReactNode): Promise<ReactNode> {
   return cloneElement(el, undefined, ...cocuklar)
 }
 
-type Giris = (s: Record<string, string>) => Promise<unknown>
+type Giris = (s: Record<string, string>) => Promise<ReactNode>
 interface Ekran {
   ad: string
   ac: Giris
   /** Örnek veride görünen metin (yalnız dolu hâlde). */
   ornek: string
   /** Boş okuma sonucunda çizilen başlık metni (sözlük anahtarı). */
-  bos: string
+  bos: SozlukAnahtari
   /** Sekme bağlantısının beklenen ölçüm adresi parçası (sekme çubuğu olmayan ekranda `null`). */
   yol: string | null
 }
@@ -83,7 +83,8 @@ describe('olcumSorgusu', () => {
 
 describe.each(EKRANLAR)('ölçüm yolu $ad', ({ ac, ornek, bos, yol }) => {
   it('?bos yokken örnek veri çizilir (varsayılan değişmez); "bos=0" ve "bos=true" da örnek veridir', async () => {
-    for (const s of [{}, { bos: '0' }, { bos: 'true' }]) {
+    const kosullar: Record<string, string>[] = [{}, { bos: '0' }, { bos: 'true' }]
+    for (const s of kosullar) {
       render((await coz(await ac(s))) as ReactElement)
       expect((await screen.findAllByText(new RegExp(ornek))).length, JSON.stringify(s)).toBeGreaterThan(0)
       expect(screen.queryByText(T[bos] ?? 'yok')).toBeNull()
