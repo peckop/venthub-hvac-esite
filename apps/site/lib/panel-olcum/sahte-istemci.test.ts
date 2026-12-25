@@ -4,9 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { firmaAyariniOku } from '@/lib/panel/ayar/firma-okuma'
 import { magazaAyariniOku, satisAcikMiOku } from '@/lib/panel/ayar/magaza-okuma'
 import { sekmeleriOku, yazilariOku as rehberleriOku } from '@/lib/panel/katalog-icerigi/okuma'
+import { istanbulGunu } from '@/lib/panel/fiyatlar/kur'
+import { kurlariOku, listeleriOku, modelFiyatlariniOku } from '@/lib/panel/fiyatlar/okuma'
 import { markalariOku } from '@/lib/panel/markalar/okuma'
 import { teknikAlanlariOku } from '@/lib/panel/teknik-alanlar/okuma'
+import type { UrunRpcParametreleri } from '@/lib/panel/urunler/esleme'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
+import { urunleriOku } from '@/lib/panel/urunler/okuma'
 import { serileriListele } from '@/lib/panel/urunler/seri-okuma'
 import { yazilariOku } from '@/lib/panel/yazilar/okuma'
 import { OLCUM_KIRACI_ID, PANEL_OLCUM_VERISI } from './ornek-veri'
@@ -66,6 +70,39 @@ describe('sahte panel istemcisi: gerçek okuma katmanlarıyla uyum', () => {
     expect((await sekmeleriOku(db)).durum).toBe('tamam')
     expect((await rehberleriOku(db)).durum).toBe('tamam')
     expect((await yazilariOku(db)).durum).toBe('tamam')
+  })
+
+  it('Ürün listesi RPC\'si argümanı uygular: arama, durum, seri süzgeci, fotoğrafsız, sıra ve sayfalama; fiyat, liste ve kur okumaları tamam döner', async () => {
+    const db = istemci()
+    const rpc = (ek: Partial<UrunRpcParametreleri>): UrunRpcParametreleri => ({
+      p_sirala: 'ad',
+      p_yon: 'asc',
+      p_sayfa: 1,
+      p_boyut: 25,
+      p_ara: null,
+      p_durum: null,
+      p_kaynak: null,
+      p_aile_id: null,
+      p_fotosuz: null,
+      p_teklif_modu: null,
+      ...ek,
+    })
+    const hepsi = await urunleriOku(db, OLCUM_KIRACI_ID, rpc({}))
+    expect(hepsi.durum === 'tamam' ? hepsi.sayfa.toplam : -1).toBe(6)
+    const ara = await urunleriOku(db, OLCUM_KIRACI_ID, rpc({ p_ara: 'a1-1' }))
+    expect(ara.durum === 'tamam' ? ara.sayfa.satirlar.map((s) => s.id).sort() : []).toEqual(['md-1', 'md-2'])
+    const taslak = await urunleriOku(db, OLCUM_KIRACI_ID, rpc({ p_durum: 'taslak' }))
+    expect(taslak.durum === 'tamam' ? taslak.sayfa.toplam : -1).toBe(2)
+    const seri = await urunleriOku(db, OLCUM_KIRACI_ID, rpc({ p_aile_id: 'a-3' }))
+    expect(seri.durum === 'tamam' ? seri.sayfa.toplam : -1).toBe(2)
+    const fotosuz = await urunleriOku(db, OLCUM_KIRACI_ID, rpc({ p_fotosuz: true }))
+    expect(fotosuz.durum === 'tamam' ? fotosuz.sayfa.satirlar.every((s) => s.gorselSayisi === 0) : false).toBe(true)
+    const sayfa2 = await urunleriOku(db, OLCUM_KIRACI_ID, rpc({ p_boyut: 4, p_sayfa: 2 }))
+    expect(sayfa2.durum === 'tamam' ? [sayfa2.sayfa.satirlar.length, sayfa2.sayfa.toplam] : []).toEqual([2, 6])
+    expect((await modelFiyatlariniOku(db, ['md-1', 'md-3'])).durum).toBe('tamam')
+    expect((await listeleriOku(db)).durum).toBe('tamam')
+    const kur = await kurlariOku(db, istanbulGunu(new Date()))
+    expect(kur.durum === 'tamam' ? kur.kurlar.length : -1).toBe(2)
   })
 
   it('Seri listesi: arama ve sayfalama örnek veriyle çalışır', async () => {

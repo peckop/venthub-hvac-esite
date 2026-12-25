@@ -7,6 +7,83 @@ import type { PanelOlcumVerisi, PanelSatir } from './sahte-istemci'
  */
 
 export const OLCUM_KIRACI_ID = '00000000-0000-4000-8000-0000000000c1'
+
+/** Bugünden `n` gün önceki tarih (YYYY-MM-DD, UTC): kur kayıtları "bayat" sayılmasın diye örnek veri her açılışta bugüne göre kurulur. */
+function gunOnce(n: number): string {
+  return new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10)
+}
+
+const kurSatiri = (id: string, hedef: string, kur: number, gunFarki: number): PanelSatir => ({
+  id,
+  base_ccy: 'TRY',
+  quote_ccy: hedef,
+  rate: kur,
+  spread_pct: 0,
+  source: 'tcmb',
+  effective_date: gunOnce(gunFarki),
+  fetched_at: `${gunOnce(gunFarki)}T08:00:00Z`,
+})
+
+const fiyatSatiri = (id: string, modelId: string, listeId: string, para: string, net: number): PanelSatir => ({
+  id,
+  tenant_id: OLCUM_KIRACI_ID,
+  model_id: modelId,
+  liste_id: listeId,
+  para_birimi: para,
+  net,
+  kdv_orani: 20,
+  brut: Math.round(net * 1.2 * 100) / 100,
+  gecerli_bas: '2026-01-01',
+  gecerli_bit: null,
+  turetilmis: false,
+  durum: 'yayinda',
+})
+
+/** Ürün listesi RPC'sinin (`katalog_panel_model_liste`) örnek satırları: şekil okuma katmanının doğruladığı şekildir (id, sku, ad, durum, teklif modu, görsel sayısı, fiyat aralığı). */
+interface OrnekModel {
+  id: string
+  sku: string
+  model_kodu: string
+  ad_tr: string
+  ad_en: string
+  aile_id: string
+  aile_ad_tr: string
+  marka_ad: string
+  durum: 'taslak' | 'yayinda' | 'arsiv'
+  teklif_modu: boolean
+  kdv_orani: number
+  gorsel_sayisi: number
+  stok_adedi: number | null
+  fiyat: { min: number; max: number; para_birimi: string } | null
+}
+
+const ORNEK_MODELLER: readonly OrnekModel[] = [
+  { id: 'md-1', sku: 'ORNEK-A1-100', model_kodu: 'A1-100', ad_tr: 'Örnek Kanal Fanı 100', ad_en: 'Example Duct Fan 100', aile_id: 'a-1', aile_ad_tr: 'Örnek Seri A1', marka_ad: 'Örnek Marka Bir', durum: 'yayinda', teklif_modu: false, kdv_orani: 20, gorsel_sayisi: 3, stok_adedi: 24, fiyat: { min: 10000, max: 10000, para_birimi: 'TRY' } },
+  { id: 'md-2', sku: 'ORNEK-A1-125', model_kodu: 'A1-125', ad_tr: 'Örnek Kanal Fanı 125', ad_en: 'Example Duct Fan 125', aile_id: 'a-1', aile_ad_tr: 'Örnek Seri A1', marka_ad: 'Örnek Marka Bir', durum: 'yayinda', teklif_modu: false, kdv_orani: 20, gorsel_sayisi: 2, stok_adedi: 8, fiyat: { min: 12500, max: 12500, para_birimi: 'TRY' } },
+  { id: 'md-3', sku: 'ORNEK-A2-160', model_kodu: 'A2-160', ad_tr: 'Örnek Kanal Fanı 160', ad_en: 'Example Duct Fan 160', aile_id: 'a-2', aile_ad_tr: 'Örnek Seri A2', marka_ad: 'Örnek Marka Bir', durum: 'yayinda', teklif_modu: true, kdv_orani: 20, gorsel_sayisi: 1, stok_adedi: null, fiyat: { min: 320, max: 320, para_birimi: 'EUR' } },
+  { id: 'md-4', sku: 'ORNEK-A2-200', model_kodu: 'A2-200', ad_tr: 'Örnek Kanal Fanı 200', ad_en: 'Example Duct Fan 200', aile_id: 'a-2', aile_ad_tr: 'Örnek Seri A2', marka_ad: 'Örnek Marka Bir', durum: 'taslak', teklif_modu: true, kdv_orani: 20, gorsel_sayisi: 0, stok_adedi: null, fiyat: { min: 450, max: 450, para_birimi: 'EUR' } },
+  { id: 'md-5', sku: 'ORNEK-B1-250', model_kodu: 'B1-250', ad_tr: 'Örnek Çatı Fanı 250', ad_en: 'Example Roof Fan 250', aile_id: 'a-3', aile_ad_tr: 'Örnek Seri B1', marka_ad: 'Örnek Marka İki', durum: 'taslak', teklif_modu: false, kdv_orani: 20, gorsel_sayisi: 0, stok_adedi: 0, fiyat: null },
+  { id: 'md-6', sku: 'ORNEK-B1-315', model_kodu: 'B1-315', ad_tr: 'Örnek Çatı Fanı 315', ad_en: 'Example Roof Fan 315', aile_id: 'a-3', aile_ad_tr: 'Örnek Seri B1', marka_ad: 'Örnek Marka İki', durum: 'arsiv', teklif_modu: false, kdv_orani: 20, gorsel_sayisi: 2, stok_adedi: 3, fiyat: null },
+]
+
+/** Arama, süzgeç, sıralama ve sayfalama argümanlarını uygular (RPC'nin sözleşmesi: p_ara, p_durum, p_aile_id, p_fotosuz, p_sirala, p_yon, p_sayfa, p_boyut). */
+function modelListesi(arg: Record<string, unknown>): unknown {
+  const ara = typeof arg.p_ara === 'string' ? arg.p_ara.trim().toLowerCase() : ''
+  const durum = typeof arg.p_durum === 'string' ? arg.p_durum : null
+  const aile = typeof arg.p_aile_id === 'string' ? arg.p_aile_id : null
+  const fotosuz = arg.p_fotosuz === true
+  const boyut = typeof arg.p_boyut === 'number' && arg.p_boyut >= 1 ? Math.floor(arg.p_boyut) : 25
+  const sayfa = typeof arg.p_sayfa === 'number' && arg.p_sayfa >= 1 ? Math.floor(arg.p_sayfa) : 1
+  const azalan = arg.p_yon === 'desc'
+  const suzulen = ORNEK_MODELLER.filter(
+    (m) =>
+      (ara === '' || [m.sku, m.model_kodu, m.ad_tr, m.ad_en].some((s) => s.toLowerCase().includes(ara))) &&
+      (durum === null || m.durum === durum) &&
+      (aile === null || m.aile_id === aile) &&
+      (!fotosuz || m.gorsel_sayisi === 0),
+  ).sort((a, b) => a.ad_tr.localeCompare(b.ad_tr, 'tr') * (azalan ? -1 : 1))
+  return { toplam: suzulen.length, sayfa, boyut, satirlar: suzulen.slice((sayfa - 1) * boyut, sayfa * boyut) }
+}
 const KULLANICI_ID = '00000000-0000-4000-8000-0000000000c2'
 const T = OLCUM_KIRACI_ID
 
@@ -68,6 +145,21 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
       { id: 'md-2', tenant_id: T, aile_id: 'a-1' },
       { id: 'md-3', tenant_id: T, aile_id: 'a-2' },
     ],
+    katalog_fiyat_listesi: [
+      { id: 'fl-1', tenant_id: T, kod: 'ORNEK-PERAKENDE', segment: 'perakende', para_birimi: 'TRY', gecerli_bas: '2026-01-01', gecerli_bit: null, aktif: true, durum: 'yayinda' },
+      { id: 'fl-2', tenant_id: T, kod: 'ORNEK-BAYI', segment: 'bayi', para_birimi: 'EUR', gecerli_bas: '2026-01-01', gecerli_bit: null, aktif: true, durum: 'yayinda' },
+    ],
+    katalog_model_fiyat: [
+      fiyatSatiri('mf-1', 'md-1', 'fl-1', 'TRY', 10000),
+      fiyatSatiri('mf-2', 'md-2', 'fl-1', 'TRY', 12500),
+      fiyatSatiri('mf-3', 'md-3', 'fl-2', 'EUR', 320),
+      fiyatSatiri('mf-4', 'md-4', 'fl-2', 'EUR', 450),
+    ],
+    currency_rates: [
+      kurSatiri('cr-1', 'USD', 36.1, 0),
+      kurSatiri('cr-2', 'EUR', 39.4, 0),
+      kurSatiri('cr-3', 'USD', 36.0, 1),
+    ],
     katalog_ozellik_grup: [
       { kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1, durum: 'yayinda' },
       { kod: 'olcu', etiket_tr: 'Ölçüler', etiket_en: 'Dimensions', sira: 2, durum: 'yayinda' },
@@ -100,5 +192,6 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
   },
   rpcler: {
     satis_kipi_oku: { acik: false, damga: '2026-12-20T09:00:00Z' },
+    katalog_panel_model_liste: modelListesi,
   },
 }

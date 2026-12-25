@@ -5,13 +5,19 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PanelOlcumDuzeni from './layout'
+import PanelOlcumFirma from './ayarlar/firma/page'
+import PanelOlcumOdemeKargo from './ayarlar/odeme-kargo/page'
+import PanelOlcumSiteBilgileri from './ayarlar/site-bilgileri/page'
+import PanelOlcumYasal from './ayarlar/yasal/page'
 import PanelOlcumAnaSayfaIcerigi from './katalog-icerigi/ana-sayfa/page'
 import PanelOlcumBilgiMerkeziIcerigi from './katalog-icerigi/bilgi-merkezi/page'
+import PanelOlcumFiyatlar from './fiyatlar/page'
 import PanelOlcumMarkalar from './markalar/page'
 import PanelOlcumMasa from './page'
 import PanelOlcumPlanSayfasi from './plan/[kimlik]/page'
 import PanelOlcumSayfalar from './sayfalar/page'
 import PanelOlcumTeknikAlanlar from './teknik-alanlar/page'
+import PanelOlcumUrunler from './urunler/page'
 import PanelOlcumYazilar from './yazilar/page'
 import PanelOlcumYetkisiz from './yetkisiz/page'
 
@@ -55,8 +61,14 @@ const GIRISLER: ReadonlyArray<[string, () => Promise<unknown>]> = [
   ['yetkisiz', () => PanelOlcumYetkisiz({ params: params() })],
   ['yazilar', () => PanelOlcumYazilar({ params: params() })],
   ['sayfalar', () => PanelOlcumSayfalar({ params: params() })],
+  ['fiyatlar', () => PanelOlcumFiyatlar({ params: params() })],
+  ['urunler', () => PanelOlcumUrunler({ params: params() })],
   ['markalar', () => PanelOlcumMarkalar({ params: params() })],
   ['teknik-alanlar', () => PanelOlcumTeknikAlanlar({ params: params() })],
+  ['ayarlar/firma', () => PanelOlcumFirma({ params: params() })],
+  ['ayarlar/odeme-kargo', () => PanelOlcumOdemeKargo({ params: params() })],
+  ['ayarlar/yasal', () => PanelOlcumYasal({ params: params() })],
+  ['ayarlar/site-bilgileri', () => PanelOlcumSiteBilgileri({ params: params() })],
   ['katalog-icerigi/ana-sayfa', () => PanelOlcumAnaSayfaIcerigi({ params: params() })],
   ['katalog-icerigi/bilgi-merkezi', () => PanelOlcumBilgiMerkeziIcerigi({ params: params() })],
 ]
@@ -157,8 +169,14 @@ describe('kilitler açıkken', () => {
   })
 
   it.each([
+    ['urunler', () => PanelOlcumUrunler({ params: params('tr') }), () => PanelOlcumUrunler({ params: params('de') })],
+    ['fiyatlar', () => PanelOlcumFiyatlar({ params: params('tr') }), () => PanelOlcumFiyatlar({ params: params('de') })],
     ['markalar', () => PanelOlcumMarkalar({ params: params('tr') }), () => PanelOlcumMarkalar({ params: params('de') })],
     ['teknik-alanlar', () => PanelOlcumTeknikAlanlar({ params: params('tr') }), () => PanelOlcumTeknikAlanlar({ params: params('de') })],
+    ['ayarlar/firma', () => PanelOlcumFirma({ params: params('tr') }), () => PanelOlcumFirma({ params: params('de') })],
+    ['ayarlar/odeme-kargo', () => PanelOlcumOdemeKargo({ params: params('tr') }), () => PanelOlcumOdemeKargo({ params: params('de') })],
+    ['ayarlar/yasal', () => PanelOlcumYasal({ params: params('tr') }), () => PanelOlcumYasal({ params: params('de') })],
+    ['ayarlar/site-bilgileri', () => PanelOlcumSiteBilgileri({ params: params('tr') }), () => PanelOlcumSiteBilgileri({ params: params('de') })],
     ['katalog-icerigi/ana-sayfa', () => PanelOlcumAnaSayfaIcerigi({ params: params('tr') }), () => PanelOlcumAnaSayfaIcerigi({ params: params('de') })],
     ['katalog-icerigi/bilgi-merkezi', () => PanelOlcumBilgiMerkeziIcerigi({ params: params('tr') }), () => PanelOlcumBilgiMerkeziIcerigi({ params: params('de') })],
   ])('%s: üretim gövdesi örnek veriyle çizilir (sahte istemci, ağ yok); geçersiz dil 404', async (_ad, tr, de) => {
@@ -199,7 +217,7 @@ describe('kaynak taraması: üretim yetki kapısından bağımsız, üretim pake
   const kapiDosyalari = kaynaklar(path.join(kok, 'lib', 'panel-olcum'))
 
   it('rota dosyaları ve kapı bulundu (tarama kendini boşa geçemez)', () => {
-    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'sayfalar/page.tsx', 'teknik-alanlar/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
+    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['ayarlar/firma/page.tsx', 'ayarlar/odeme-kargo/page.tsx', 'ayarlar/site-bilgileri/page.tsx', 'ayarlar/yasal/page.tsx', 'fiyatlar/page.tsx', 'katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'sayfalar/page.tsx', 'teknik-alanlar/page.tsx', 'urunler/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
     expect(kapiDosyalari.length).toBeGreaterThan(0)
   })
 

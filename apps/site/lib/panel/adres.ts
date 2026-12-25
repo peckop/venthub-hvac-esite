@@ -78,11 +78,34 @@ export function planSayfasiMi(kimlik: string): kimlik is PlanSayfaKimligi {
 }
 
 /**
- * Menü satırının adresi: kuruluysa gerçek sayfa, değilse iskelet sayfası. Ölçüm tabanında (`PANEL_OLCUM_KOKU`) kurulu sayfalar
- * ölçüm kapsamı dışıdır (örnek veriyle çizilmez): her satır iskelet adresine gider.
+ * Ölçüm yolunda (`(panel-olcum)/panel-olcum/<yol>`) örnek veriyle çizilen kurulu sayfalar (TSR-257 dilim 2): kimlik → `KURULU_SAYFALAR` yolu aynı.
+ * Yeni ölçüm sayfası eklenince kimlik buraya (ve `e2e/sayfalar.ts` listesine) girer; kimlik `KURULU_SAYFALAR`'da olmalı (menu.test.ts ölçer).
+ */
+export const OLCUM_SAYFALARI: ReadonlySet<PlanSayfaKimligi> = new Set<PlanSayfaKimligi>([
+  'markalar',
+  'sayfalar',
+  'yazilar',
+  'anasayfa',
+  'rehberler',
+  'teknik',
+  'fiyatlar',
+  'urunler',
+  'seriler',
+  'site-urunler',
+  'site-satis',
+  'site-yasal',
+  'site-bilgi',
+])
+
+/**
+ * Menü satırının adresi: kuruluysa gerçek sayfa, değilse iskelet sayfası. Ölçüm tabanında (`PANEL_OLCUM_KOKU`) örnek veriyle çizilen
+ * kurulu sayfalar (`OLCUM_SAYFALARI`) ölçüm adresine, ötekiler iskelet adresine gider; gerçek `/panel` adresleri değişmez.
  */
 export function sayfaAdresi(dil: Dil, kimlik: PlanSayfaKimligi, taban: string = PANEL_KOKU): string {
-  if (taban !== PANEL_KOKU) return tabanAdresi(taban, dil, PLAN_YOLU, kimlik)
+  if (taban !== PANEL_KOKU) {
+    const olcumYolu = OLCUM_SAYFALARI.has(kimlik) ? KURULU_SAYFALAR[kimlik] : undefined
+    return olcumYolu === undefined ? tabanAdresi(taban, dil, PLAN_YOLU, kimlik) : tabanAdresi(taban, dil, olcumYolu)
+  }
   const kurulu = KURULU_SAYFALAR[kimlik]
   return kurulu === undefined ? panelAdresi(dil, PLAN_YOLU, kimlik) : panelAdresi(dil, kurulu)
 }
