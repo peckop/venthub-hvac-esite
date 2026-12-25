@@ -338,7 +338,8 @@ export function SeriGovdesi({ dil, veri, agac = null, katalogHazir = false, kata
       )}
       <SeriSirada
         baslik={m.siradaBaslik}
-        durum={seriMetniDoldur(m.siradaDurum, { ad: gorunenAd })}
+        // URN-377 A4: prototip `V.seri(f).ad` = katalogdaki TAM (markasız) seri adı; kısa ad yalnız başlık ve kırıntıdadır (aile kipiyle aynı).
+        durum={seriMetniDoldur(m.siradaDurum, { ad: markasizAd(veri.ad, marka) })}
         basaDon={m.siradaBasaDon}
         satirBaslik={veri.tur === null ? '' : seriMetniDoldur(m.siradaOteki, { tur: veri.tur.ad })}
         satirlar={otekiSeriler.map((o) => ({

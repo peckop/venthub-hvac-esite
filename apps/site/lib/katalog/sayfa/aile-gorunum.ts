@@ -1,7 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import type { AileSayfasi } from './aile-sayfasi'
 import type { SeriModeli, SeriSayfasi, SeriSuzgecGrubu } from './seri-sayfasi'
-import { SERI_SUZGEC, seriSuzgecGrubu } from './seri-sayfasi'
+import { hizAdlandir, SERI_SUZGEC, seriSuzgecGrubu } from './seri-sayfasi'
 import { mesafeyeGoreAyir } from './ses-mesafe'
 
 /**
@@ -27,11 +27,6 @@ export interface AileSuzgecEtiketi {
    * eğri sırasından gelir ("1. hız"). Verilmezse veri etiketi aynen kalır.
    */
   hiz?: (n: number) => string
-}
-
-/** Eğri kademelerini sıradan adlandırır (girdi değişmez); ad üreticisi yoksa aynı dizi döner. */
-function hizAdlandir(egri: SeriModeli['egri'], hizAdi: ((n: number) => string) | undefined): SeriModeli['egri'] {
-  return hizAdi === undefined ? egri : egri.map((k, i) => ({ ...k, ad: hizAdi(i + 1) }))
 }
 
 /** Süzgeç kimlikleri: seri ve motor (AL-32, prototip `Aile.dc.html:117`); çap ve koruma seri sayfasıyla aynı (`SERI_SUZGEC`). */
@@ -140,7 +135,7 @@ export const sesOrani = (db: number): number => Math.max(4, (db / 80) * 100) / 1
  * listenin ilki ve ortancası). Bir serinin o çaptaki değeri = o çaptaki modellerinin en yüksek hızdaki (en yüksek) ses değerlerinin en büyüğü (prototip Aile.dc.html:186); en sessiz seri `enSessiz`.
  * Ses kademesi verisi (`SeriSayfasi.ses`) olmayan seri çubuğa girmez; uydurma değer yok.
  */
-export function aileSesKartlari(detay: readonly SeriSayfasi[], adlar: readonly string[], dil: Dil, baslik: (cap: string, mesafe: number | null) => string): AileSesKarti[] {
+export function aileSesKartlari(detay: readonly SeriSayfasi[], adlar: readonly string[], dil: Dil, baslik: (cap: string, mesafe: number | null, seriSiralari: readonly number[]) => string): AileSesKarti[] {
   // (çap, ölçüm mesafesi) -> seri sırası -> değer. Farklı mesafedeki değerler (2 m ve 3 m) aynı kartta kıyaslanmaz ("en sessiz" çubuğu yanlış iddia olurdu, URN-341):
   // her mesafe kendi kartıdır; mesafesi bilinmeyen kademeler ayrı karttır ve başlık mesafe yazmaz.
   const gruplar = new Map<string, { cap: number; mesafe: number | null; seriler: Map<number, number> }>()
@@ -168,7 +163,8 @@ export function aileSesKartlari(detay: readonly SeriSayfasi[], adlar: readonly s
     .map(({ cap, mesafe, seriler }) => {
       const enDusuk = Math.min(...seriler.values())
       return {
-        baslik: baslik(`Ø${cap}`, mesafe),
+        // Üçüncü argüman kartı oluşturan serilerin sırasıdır: altyazı "serbest alan" iddiasını yalnız TÜM serilerin kaynağı doğrulanmışsa yazar.
+        baslik: baslik(`Ø${cap}`, mesafe, [...seriler.keys()].sort((a, b) => a - b)),
         satirlar: [...seriler.entries()]
           .sort((a, b) => a[0] - b[0])
           .map(([i, db]) => ({ ad: adlar[i] ?? '', deger: `${ondalik(db, dil)} dB(A)`, oran: sesOrani(db), enSessiz: db === enDusuk })),
