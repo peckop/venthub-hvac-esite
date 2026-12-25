@@ -318,3 +318,70 @@ describe('gruplama, özet ve dışa aktarma (istemci)', () => {
     expect(screen.queryByRole('button', { name: 'CSV indir' })).toBeNull()
   })
 })
+
+describe('üst satır, görünüm anahtarı ve durum şeridi (URN-392)', () => {
+  const sayfa = { satirlar: uret(5), toplam: 120, sayfa: 1, boyut: 50 }
+  const ustSatir = (): HTMLElement => document.querySelector('[data-liste-ust-satir]') as HTMLElement
+
+  it('alt yapışkan durum şeridi kayıt sayısını yazar; sayı araç çubuğunda yinelenmez', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" />)
+    const serit = document.querySelector('[data-liste-durum]') as HTMLElement
+    expect(serit.textContent).toBe('120 kayıt')
+    expect(serit.style.position).toBe('sticky')
+    expect(serit.style.bottom).toBe('0px')
+    expect(screen.getAllByText('120 kayıt')).toHaveLength(1)
+  })
+
+  it('durumMetni verilirse şerit onu yazar', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" durumMetni="120 model · 3 gizli · süzgeçte 120" />)
+    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('120 model · 3 gizli · süzgeçte 120')
+  })
+
+  it('aracOnu araç çubuğuyla AYNI satırda ve çubuğun önünde çizilir', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" aracOnu={<span data-deneme-on="">ÖN</span>} />)
+    const satir = ustSatir()
+    const on = satir.querySelector('[data-deneme-on]') as HTMLElement
+    const arama = satir.querySelector('input[type="search"]') as HTMLElement
+    expect(on).toBeTruthy()
+    expect(arama).toBeTruthy()
+    expect(on.compareDocumentPosition(arama) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('Tablo · Kart anahtarı etiketlidir; Kart seçimi tercihi saklar ve seçili görünür', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" />)
+    expect(within(ustSatir()).getByRole('tab', { name: 'Tablo' }).getAttribute('aria-selected')).toBe('true')
+    fireEvent.click(within(ustSatir()).getByRole('tab', { name: 'Kart' }))
+    expect(localStorage.getItem('vh-liste-gor-deneme')).toBe('kart')
+    expect(within(ustSatir()).getByRole('tab', { name: 'Kart' }).getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('"Süzgeçleri temizle" bağlantısı ayrı satıra düşmez: üst satırın içindedir ve basınca adresi temizler', () => {
+    render(<SunucuListe {...ortak} temizleAd="Süzgeçleri temizle" sayfaVerisi={sayfa} sorgu="lk-q=Kay" />)
+    fireEvent.click(within(ustSatir()).getByRole('button', { name: 'Süzgeçleri temizle' }))
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/deneme', { scroll: false })
+  })
+
+  it('aracSuzgecDuzeni: üretilen süzgeç kimliğiyle gelir; ekran kendi süzgecini ekler ve sırayı belirler', () => {
+    const ek = { baslik: 'Önce', secenekler: [{ deger: 'x', ad: 'Henüz açık değil' }], secili: '' }
+    render(
+      <SunucuListe
+        {...ortak}
+        suzgecYeri="arac"
+        suzgecBasliklari={{ tur: 'Türler' }}
+        sayfaVerisi={sayfa}
+        sorgu=""
+        suzgecSecenekleri={{ tur: [{ deger: 'Fan' }, { deger: 'Klima' }] }}
+        aracSuzgecDuzeni={(uretilen) => {
+          const tur = uretilen.get('tur')
+          return tur === undefined ? [ek] : [ek, tur]
+        }}
+      />,
+    )
+    const adlar = within(ustSatir())
+      .getAllByRole('button')
+      .map((b) => b.textContent ?? '')
+      .filter((t) => /Önce|Türler/.test(t))
+    expect(adlar[0]).toMatch(/Önce/)
+    expect(adlar[1]).toMatch(/Türler/)
+  })
+})
