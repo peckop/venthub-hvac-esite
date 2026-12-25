@@ -145,6 +145,27 @@ describe('TeklifKabugu', () => {
     expect(yonlendir).toHaveBeenCalledExactlyOnceWith('/urun/fan')
   })
 
+  it('urunAdresi (STS-103): listedeki kodun adresini verir (onAc ile aynı), bilinmeyen kod için undefined', () => {
+    function Adres() {
+      const kabuk = useContext(KabukListeBaglam)
+      return <output data-testid="adres">{`${kabuk?.urunAdresi?.('VRT-1')}|${kabuk?.urunAdresi?.('YOK-1')}`}</output>
+    }
+    render(
+      <Kabuk dil="tr" gitAction={yonlendir}>
+        <Adres />
+        <Gozlem />
+      </Kabuk>,
+    )
+    expect(screen.getByTestId('adres').textContent).toBe('undefined|undefined')
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    const [adres, yok] = (screen.getByTestId('adres').textContent ?? '').split('|')
+    expect(adres).toMatch(/^\//)
+    expect(yok).toBe('undefined')
+    yonlendir.mockClear()
+    act(() => screen.getByRole('button', { name: 'ac' }).click())
+    expect(yonlendir).toHaveBeenCalledExactlyOnceWith(adres)
+  })
+
   it('Listeyi paylaş: menü yoksa adresi panoya kopyalar; adres yalnız kod ve adet taşır; boş listede kopyalamaz (TL-20)', async () => {
     const yaz = vi.fn(async () => {})
     vi.stubGlobal('navigator', { clipboard: { writeText: yaz } })
