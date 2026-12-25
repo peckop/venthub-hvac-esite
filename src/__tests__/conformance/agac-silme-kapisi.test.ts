@@ -224,9 +224,10 @@ describe('INV-AGAC-SILME-3 · ARC-456 K5: git yok sayıyor ama ÜRETİLMEMİŞ a
   const kos5 = kos
 
   it('kalıp: kurulum/derleme çıktısı üretilmiş, gizli/yerel dosya ve dizinler değil', () => {
-    for (const a of ['node_modules/', 'apps/site/.next/', 'tsconfig.tsbuildinfo', 'coverage/', 'graphify-out/', 'supabase/.temp/', 'apps/site/next-env.d.ts', 'apps/site/test-results/', 'x/debug.log'])
+    for (const a of ['node_modules/', 'apps/site/.next/', 'tsconfig.tsbuildinfo', 'coverage/', 'graphify-out/', 'supabase/.temp/', 'apps/site/next-env.d.ts', 'apps/site/test-results/', 'build/', 'apps/site/dist/'])
       expect(uretilen.uretilmisMi(a), a).toBe(true)
-    for (const a of ['.env.local', '.vercel/', 'tmp/', 'notlar.md', 'apps/site/.env.production', 'supabase/temp-ama-degil/', 'src/build-notu.txt'])
+    // Denetçi bulguları (PR 3909): *.log elle saklanmış günlük olabilir; derin build/out dizini katlanınca içi görünmez.
+    for (const a of ['.env.local', '.vercel/', 'tmp/', 'notlar.md', 'apps/site/.env.production', 'supabase/temp-ama-degil/', 'src/build-notu.txt', 'x/debug.log', 'olcum.log', 'src/build/', 'docs/out/', 'a/b/c/dist/', 'apps/site/src/build/'])
       expect(uretilen.uretilmisMi(a), a).toBe(false)
     expect(uretilen.uretilmemis(['node_modules/', '.env.local', '', '.vercel/'])).toEqual(['.env.local', '.vercel/'])
   })

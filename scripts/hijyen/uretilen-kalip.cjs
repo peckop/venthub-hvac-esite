@@ -8,24 +8,23 @@
  * sayılan adları listeler; burada ÜRETİLMİŞ sayılanlar (kurulum/derleme çıktısı) ayıklanır, KALANI ağacı
  * SILINEMEZ yapar. Liste kasıtlı DAR: tanınmayan her ad üretilmemiş sayılır (şüphede silme).
  * Yalnız AD denetlenir; dosya içeriği hiçbir zaman açılmaz.
+ *
+ * SINIR (denetçi okuması, PR 3909): `git ls-files -o -i --directory` yok sayılan dizini TEK SATIRA katlar; üretilmiş
+ * adlı bir dizinin İÇİNDEKİ elle yazılmış dosya görünmez. Bu yüzden jenerik adlar (build, dist, out ...) yalnız
+ * kökte ve apps/<ad>/, packages/<ad>/ altında üretilmiş sayılır; `src/build/`, `docs/out/` gibi derin yol üretilmemiş
+ * sayılır. `*.log` üretilmiş SAYILMAZ (elle saklanmış günlük olabilir).
  */
 
-const BASENAME_URETILEN = new Set([
+/** Araç dizinleri: derinlik fark etmez; içine elle dosya konması beklenmez. */
+const HER_YERDE = new Set([
   'node_modules',
   '.next',
   '.turbo',
-  '.cache',
   '.vitest-cache',
   '.eslintcache',
-  'coverage',
   'graphify-out',
   '.graphify',
-  'dist',
-  'build',
-  'out',
   '.codegraph',
-  'test-results',
-  'playwright-report',
   '.pnpm-store',
   '__pycache__',
   '.pytest_cache',
@@ -36,13 +35,17 @@ const BASENAME_URETILEN = new Set([
   'Thumbs.db',
 ])
 
+/** Jenerik adlar: yalnız kökte ve apps/<ad>/, packages/<ad>/ altında üretilmiş sayılır. */
+const KOKTE = new Set(['build', 'dist', 'out', 'coverage', '.cache', 'test-results', 'playwright-report'])
+
 /** Yol ya da ad, yeniden üretilebilir bir çıktı mı? (`git ls-files -o -i --directory` biçimi: dizin sonu "/") */
 function uretilmisMi(ad) {
   const temiz = String(ad).replace(/\\/g, '/').replace(/\/+$/, '')
   const parcalar = temiz.split('/')
   const son = parcalar[parcalar.length - 1]
-  if (BASENAME_URETILEN.has(son)) return true
-  if (son.endsWith('.tsbuildinfo') || son.endsWith('.log')) return true
+  if (HER_YERDE.has(son)) return true
+  if (KOKTE.has(son) && (parcalar.length === 1 || (parcalar.length === 3 && (parcalar[0] === 'apps' || parcalar[0] === 'packages')))) return true
+  if (son.endsWith('.tsbuildinfo')) return true
   return temiz === 'supabase/.temp' || temiz.endsWith('/supabase/.temp')
 }
 
@@ -51,4 +54,4 @@ function uretilmemis(adlar) {
   return adlar.filter((a) => a && !uretilmisMi(a))
 }
 
-module.exports = { uretilmisMi, uretilmemis, BASENAME_URETILEN }
+module.exports = { uretilmisMi, uretilmemis, HER_YERDE, KOKTE }
