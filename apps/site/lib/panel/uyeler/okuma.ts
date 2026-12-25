@@ -47,9 +47,14 @@ export function uyeleriCoz(ham: unknown): readonly UyeKaydi[] | null {
   return sonuc
 }
 
-export async function uyeleriOku(supabase: SupabaseClient<Database>): Promise<UyeOkuma> {
+/**
+ * Kiracı kimliği doğrulanmış belirteçten gelir (`kiraciKimligiOku`) ve sorguda AÇIKÇA `.eq('tenant_id', kiraciId)` ile süzülür (STS-124; RLS ikinci kat, tek kat değil).
+ * Kiracı yoksa sorgu ATILMAZ ve `yetkisiz` döner.
+ */
+export async function uyeleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<UyeOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
-    const yanit = await supabase.from('user_profiles').select(UYE_KOLONLARI).order('created_at', { ascending: false }).limit(UYE_SAYFA_SINIRI + 1)
+    const yanit = await supabase.from('user_profiles').select(UYE_KOLONLARI).eq('tenant_id', kiraciId).order('created_at', { ascending: false }).limit(UYE_SAYFA_SINIRI + 1)
     if (yetkisizMi(yanit.error)) return { durum: 'yetkisiz' }
     if (yanit.error) return { durum: 'olculemedi' }
     const tum = uyeleriCoz(yanit.data)
