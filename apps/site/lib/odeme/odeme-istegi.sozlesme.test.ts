@@ -265,6 +265,14 @@ describe('odemeIstegiKur · zorunlu yasal onaylar (OPS-715, STS-26): eksikse ist
     expect(adsiz.customerInfo.name).toBe('')
   })
 
+  it('STS-106: kupon kodu null, boş ya da undefined ise couponCode HER ZAMAN null (anahtar düşmez, boş dize gitmez)', () => {
+    for (const kuponKodu of [null, '', undefined]) {
+      const govde = govdeAl(kur({ kuponKodu }))
+      expect('couponCode' in govde).toBe(true)
+      expect(govde.couponCode).toBeNull()
+    }
+  })
+
   it('kullanıcı ve kupon yoksa null; teslimat yöntemi verilirse aynen taşınır; fatura bilgisi tür ile birleşir', () => {
     const govde = govdeAl(
       kur({

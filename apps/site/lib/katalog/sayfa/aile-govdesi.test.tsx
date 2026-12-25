@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AileGovdesi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/aile-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { KabukListeBaglam, type KabukListesi } from '@/components/kabuk/liste-saglayici'
 import { aileIcerigiCoz } from './aile-icerik'
 import type { AileSayfasi, AileSerisi } from './aile-sayfasi'
 import { olcuCizimiOku } from './olcu-cizimi'
@@ -160,11 +161,15 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     expect(metin().indexOf('Kanal Tipi Fanlar: öteki seriler')).toBeGreaterThan(sirada)
   })
 
-  it('AL-42: Ölçüler ve Aksesuarlar başlığının altında seçili serinin kaynak satırı durur; "Sırada ne var?" liste kartı boş listede de çizilir (SR-90)', () => {
+  it('AL-42: Ölçüler ve Aksesuarlar başlığının altında seçili serinin kaynak satırı durur; "Sırada ne var?" liste kartı boş listede çizilmez, doluyken sayıyla durur (URN-372/A4b, SR-90)', () => {
     ciz(aile(ICERIK))
     expect(within(document.getElementById('k-olculer') as HTMLElement).getByText(/Katalog/)).toBeTruthy()
     expect(within(document.getElementById('k-aksesuar') as HTMLElement).getByText('Katalog s.9')).toBeTruthy()
-    expect(screen.getByRole('button', { name: /^Teklif listesine git/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Teklif listesine git/ })).toBeNull()
+    cleanup()
+    const dolu = (urunler: KabukListesi['urunler']): KabukListesi => ({ urunler, ekle: () => {}, onAdet: () => {}, onSil: () => {}, onGeriKoy: () => {}, onTemizle: () => {}, onAc: () => {}, iller: [] })
+    render(<KabukListeBaglam.Provider value={dolu([{ sku: 'A', ad: 'A', adet: 3 }])}><OlcuBaglam.Provider value={false}><AileGovdesi dil="tr" veri={aile(ICERIK)} katalogHazir /></OlcuBaglam.Provider></KabukListeBaglam.Provider>)
+    expect(screen.getByRole('button', { name: /^Teklif listesine git/ }).textContent).toContain('(3 ürün)')
   })
 
   it('AL-50: aile kipinde "Seri · öteki ürünler" kartı çizilmez', () => {

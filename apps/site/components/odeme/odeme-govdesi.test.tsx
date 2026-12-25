@@ -558,6 +558,52 @@ describe('ödeme: gönderim ucu (onGonder) ve fiyatsız kalem engeli', () => {
     expect(onGonder).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['eşzamanlı fırlatır (istek hiç gitmedi: kesin "alınmadı")', () => { throw new Error('anlık') }, 'Sipariş gönderilemedi', /siparişiniz alınmadı ve ödeme yapılmadı/, false],
+    ['reddedilen söz döner (sonuç belirsiz: "alınmadı" DENMEZ)', () => Promise.reject(new Error('ağ')), 'Sipariş sonucu alınamadı', /Siparişinizin sonucunu alamadık\. Girdileriniz korundu; yeniden denemeden önce siparişlerinizi ya da e-postanızı kontrol edin\./, true],
+  ] as const)('K2: gönderim %s: görünür hata çıkar, düğme yeniden açılır, tekrar denenebilir', async (_ad, hata, baslik, metin, belirsiz) => {
+    const onGonder = vi.fn<(d: unknown) => void | Promise<void>>().mockImplementationOnce(hata)
+    await sonAdima(listeKur([FIYATLI]), onGonder)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mesafeli satış/ }))
+    await act(async () => {
+      tikla('Siparişi ver')
+      await new Promise((coz) => setTimeout(coz, 5))
+    })
+    expect(onGonder).toHaveBeenCalledTimes(1)
+    expect(screen.getAllByText(baslik).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(metin).length).toBeGreaterThan(0)
+    // Belirsiz sonuç: istek sunucuya ulaşmış olabilir, "alınmadı" ve "ödeme yapılmadı" denmez (müşteri ikinci sipariş vermesin).
+    if (belirsiz) expect(screen.queryByText(/alınmadı ve ödeme yapılmadı/)).toBeNull()
+    expect((screen.getByRole('button', { name: 'Siparişi ver' }) as HTMLButtonElement).disabled).toBe(false)
+    await act(async () => {
+      tikla('Siparişi ver')
+      await new Promise((coz) => setTimeout(coz, 5))
+    })
+    expect(onGonder).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText(baslik)).toBeNull()
+  })
+
+  it('K2: hatadan hemen sonraki tıklama (basılı Enter) yeniden göndermez; kilit süresi geçince gönderir', async () => {
+    let an = 5_000_000
+    saatCasusu.mockImplementation(() => an)
+    const onGonder = vi.fn<(d: unknown) => void | Promise<void>>().mockImplementationOnce(() => {
+      throw new Error('anlık')
+    })
+    await sonAdima(listeKur([FIYATLI]), onGonder)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mesafeli satış/ }))
+    an += SON_ADIM_KILIDI_MS + 1
+    fireEvent.click(screen.getByRole('button', { name: 'Siparişi ver' }), { detail: 0 })
+    expect(onGonder).toHaveBeenCalledTimes(1)
+    // Aynı anda gelen tuş tekrarı: kilit hatadan itibaren yeniden kuruldu.
+    fireEvent.click(screen.getByRole('button', { name: 'Siparişi ver' }), { detail: 0 })
+    expect(onGonder).toHaveBeenCalledTimes(1)
+    an += SON_ADIM_KILIDI_MS + 1
+    fireEvent.click(screen.getByRole('button', { name: 'Siparişi ver' }), { detail: 0 })
+    expect(onGonder).toHaveBeenCalledTimes(2)
+  })
+
   it('K1: havale seçili, alıcı ya da IBAN boşsa gönderim AÇILMAZ; ikisi doluysa açılır', async () => {
     for (const havale of [undefined, { alici: '', iban: 'TR000000000000000000000000' }, { alici: 'VentHub Ltd.', iban: '  ' }]) {
       const onGonder = vi.fn()

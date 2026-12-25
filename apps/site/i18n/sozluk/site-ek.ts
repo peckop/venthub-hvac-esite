@@ -241,6 +241,10 @@ export const trEk = {
   'fb.kayit-ag': 'Kayıt yapılamadı, bağlantıyı kontrol edin. Girdileriniz korundu.',
   'fb.kayit-hata': 'Kayıt yapılamadı.',
   'fb.kayit-yetkisiz': 'Firma bilgilerini değiştirme yetkiniz yok.',
+  'odeme.gonderim-hata-baslik': 'Sipariş gönderilemedi',
+  'odeme.gonderim-hata': 'Bir sorun oluştu, siparişiniz alınmadı ve ödeme yapılmadı. Girdileriniz korundu; yeniden deneyin.',
+  'odeme.gonderim-belirsiz-baslik': 'Sipariş sonucu alınamadı',
+  'odeme.gonderim-belirsiz': 'Siparişinizin sonucunu alamadık. Girdileriniz korundu; yeniden denemeden önce siparişlerinizi ya da e-postanızı kontrol edin.',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -421,4 +425,8 @@ export const enEk = {
   'fb.kayit-ag': 'Could not save, check your connection. Your input is kept.',
   'fb.kayit-hata': 'The details could not be saved.',
   'fb.kayit-yetkisiz': 'You do not have permission to change the company details.',
+  'odeme.gonderim-hata-baslik': 'Order could not be sent',
+  'odeme.gonderim-hata': 'Something went wrong; your order was not placed and you were not charged. Your input is kept; try again.',
+  'odeme.gonderim-belirsiz-baslik': 'Order result not received',
+  'odeme.gonderim-belirsiz': 'We could not confirm the result of your order. Your input is kept; before trying again, check your orders or your e-mail.',
 } as const satisfies Readonly<Record<string, string>>

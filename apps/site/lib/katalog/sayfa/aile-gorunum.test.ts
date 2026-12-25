@@ -175,11 +175,15 @@ describe('aileSesKartlari (AL-37/38)', () => {
 })
 
 describe('aileVarsayilanEgri (AL-40)', () => {
-  it('eğrisi olan en yüksek debili model; hiç eğri yoksa null', () => {
+  it('URN-372/A2 (prototip Aile.dc.html:124): eğrisi olan modellerin sonuncusu (debiye ya da ada bakılmaz); hiç eğri yoksa null', () => {
     const egri: EgriKademesi[] = [{ ad: 'H1', pq: [[0, 100], [100, 0]] }]
     const a = seri([model('A', 100, 300, { egri }), model('B', 315, 2890, { egri }), model('C', 200, 5000)])
     expect(aileVarsayilanEgri([a])?.sku).toBe('B')
     expect(aileVarsayilanEgri([a])?.cap).toBe(315)
+    const b = seri([model('A', 100, 9000, { egri }), model('B', 315, 2890, { egri }), model('C', 200, 5000)])
+    expect(aileVarsayilanEgri([b])?.sku).toBe('B')
+    const iki = seri([model('X', 400, 1, { egri })])
+    expect(aileVarsayilanEgri([b, iki])?.sku).toBe('X')
     expect(aileVarsayilanEgri([seri([model('A', 100, 300)])])).toBeNull()
   })
 })

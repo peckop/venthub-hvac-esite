@@ -27,6 +27,15 @@ describe('olcuCizimiOku', () => {
     expect(o?.birim).toBe('mm')
   })
 
+  it('URN-372/A5 (prototip Aile.dc.html:163): modeller ØD (yoksa D) değerine göre artan; eşitte doğal kod sırası; çapı olmayan başa', () => {
+    const o = olcuCizimiOku({
+      harf: ['ØD', 'A'],
+      olcu: { 'VRT-3': { 'ØD': 150, A: 1 }, 'VRT-1': { 'ØD': 200, A: 2 }, 'VRT-2': { 'ØD': 100, A: 3 }, 'VRT-10': { 'ØD': 100, A: 4 }, 'VRT-0': { A: 5 } },
+      cizim: [],
+    })
+    expect(o?.modeller.map((m) => m.kod)).toEqual(['VRT-0', 'VRT-2', 'VRT-10', 'VRT-3', 'VRT-1'])
+  })
+
   it('hiç değeri olmayan model düşer; yalnız https çizimler kalır; kaynak tek satır', () => {
     const o = olcuCizimiOku(HAM)
     expect(o?.modeller.some((m) => m.kod === 'VRT-0')).toBe(false)
