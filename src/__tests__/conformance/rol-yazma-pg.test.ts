@@ -169,7 +169,8 @@ describe.skipIf(!URL_)("INV-ROL-YAZMA-PG-1 · rol yazma sertleştirmesi gerçek 
     await kur.connect()
     try {
       await kur.query(lf(YOL.onsoz))
-      const surum = Number((await kur.query<{ v: string }>('show server_version_num')).rows[0].v)
+      const surum = Number((await kur.query<{ v: string }>("select current_setting('server_version_num') as v")).rows[0].v)
+      if (!Number.isFinite(surum)) throw new Error('sunucu surumu okunamadi (fail-closed)')
       await kur.query(tabanSql(surum).sql)
       await kur.query(AUTH_TAKLIDI)
     } finally {
