@@ -40,9 +40,9 @@ describe('MODUL_PLANI', () => {
 describe('PLAN_SAYFALARI', () => {
   const kimlikler = Object.keys(PLAN_SAYFALARI)
 
-  it('tam 59 sayfa kimliği, çift yok', () => {
-    expect(kimlikler).toHaveLength(59)
-    expect(new Set(kimlikler).size).toBe(59)
+  it('tam 60 sayfa kimliği, çift yok', () => {
+    expect(kimlikler).toHaveLength(60)
+    expect(new Set(kimlikler).size).toBe(60)
   })
 
   it('her kimliğin modülü planda (ya da Mağaza) ve adı var', () => {
@@ -52,7 +52,7 @@ describe('PLAN_SAYFALARI', () => {
       expect(sayfa.ad.trim(), kimlik).not.toBe('')
     }
     // Planı olmayan tek modül: Mağaza, tek sayfa.
-    expect(kimlikler.filter((k) => PLAN_SAYFALARI[k as keyof typeof PLAN_SAYFALARI].modul === 'magaza')).toEqual(['site-siparisler'])
+    expect(kimlikler.filter((k) => PLAN_SAYFALARI[k as keyof typeof PLAN_SAYFALARI].modul === 'magaza')).toEqual(['site-siparisler', 'markalar'])
   })
 
   it('her kimlik için iki dilde sayfa adı sözlükte dolu', () => {
@@ -64,9 +64,9 @@ describe('PLAN_SAYFALARI', () => {
 })
 
 describe('PANEL_MENUSU', () => {
-  it('59 sayfanın her biri menüde tam bir kez', () => {
+  it('60 sayfanın her biri menüde tam bir kez', () => {
     const menudekiler = PANEL_MENUSU.flatMap((m) => m.gruplar.flatMap((g) => g.sayfalar))
-    expect(menudekiler).toHaveLength(59)
+    expect(menudekiler).toHaveLength(60)
     expect([...menudekiler].sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
   })
 

@@ -18,6 +18,7 @@ export const PLAN_YOLU = 'plan'
 export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>> = {
   talepler: 'talepler',
   urunler: 'urunler',
+  markalar: 'markalar',
 }
 
 /** `/<dil>/panel[/parça…]`. */
@@ -31,6 +32,17 @@ export function panelAdresi(dil: Dil, ...parcalar: string[]): string {
  */
 export function urunKartiAdresi(dil: Dil, kod: string): string {
   return panelAdresi(dil, KURULU_SAYFALAR.urunler ?? 'urunler', encodeURIComponent(kod))
+}
+
+/** Ayarlar sayfalarının yol parçası (`/<dil>/panel/ayarlar/<sekme>`). Menü satırı değildir: menü yeri karar bekliyor, adres tek fonksiyonda durur. */
+export const AYAR_YOLU = 'ayarlar'
+
+/** Ayar ekranları (TSR-256): şimdilik yalnız Firma bilgileri; sonraki dilimler sekme ekler. */
+export type AyarSekmesi = 'firma'
+
+/** Ayar ekranının adresi: `/<dil>/panel/ayarlar/<sekme>`. */
+export function ayarAdresi(dil: Dil, sekme: AyarSekmesi): string {
+  return panelAdresi(dil, AYAR_YOLU, sekme)
 }
 
 /** Kimlik 58 planlanan sayfadan biri mi (prototip `SAYFA[kimlik]`; `constructor` gibi nesne adları sayılmaz). */
