@@ -27,6 +27,6 @@ export const KATALOG_ICERIGI_ANAHTARLARI = [
 ] as const
 
 /** Sözlükte bugün bulunmayan, bu ekranların istediği anahtarlar (ölçüldü: i18n/sozluk/{tr,en,site-ek}.ts). Test bunu doğrular; sözlüğe girince test kırılır ve satır silinir. */
-export const EKSIK_ANAHTARLAR: readonly string[] = ['pn.as-grup', 'pn.as-grup-alt']
+export const EKSIK_ANAHTARLAR: readonly string[] = []
 
 export type KatalogIcerigiMetni = Readonly<Record<string, string>>

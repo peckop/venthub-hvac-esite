@@ -101,16 +101,18 @@ describe('ana sayfa içeriği: dolu (TR)', () => {
     expect(satirlar.map((s) => s.textContent?.replace(/[↑↓]/g, '').split('Göster')[0])).toEqual([
       '1Son baktıklarınızZiyaretçinin geçmişi varsa çıkar.',
       '2Siz kimsiniz?Ziyaretçi bina türünü seçer, sayfa ona göre değişir.',
-      '3Nasıl çalışır?Teklif ya da satış adımları.',
-      '4MarkalarMarkalar sayfasında görünenler.',
-      '5RehberdenBilgi Merkezi\'nde görünen yazılar.',
+      '3Öne çıkan serilerAşağıdaki listeden.',
+      '4Uygulama alanlarıBina sekmeleri ve alanlar.',
+      '5Nasıl çalışır?Teklif ya da satış adımları.',
+      '6MarkalarMarkalar sayfasında görünenler.',
+      '7RehberdenBilgi Merkezi\'nde görünen yazılar.',
     ])
     const kutular = within(kap).getAllByRole('checkbox') as HTMLInputElement[]
-    expect(kutular).toHaveLength(5)
+    expect(kutular).toHaveLength(7)
     expect(kutular.every((k) => k.disabled && k.checked)).toBe(true)
     for (const ad of ['Yukarı', 'Aşağı']) {
       const dugmeler = within(kap).getAllByRole('button', { name: ad }) as HTMLButtonElement[]
-      expect(dugmeler).toHaveLength(5)
+      expect(dugmeler).toHaveLength(7)
       expect(dugmeler.every((d) => d.disabled && d.getAttribute('title') === 'Henüz açık değil')).toBe(true)
     }
   })
