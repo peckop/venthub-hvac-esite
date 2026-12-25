@@ -269,6 +269,21 @@ describe('doğrudan git', () => {
     expect(isabet.modeller.map((m) => m.ad)).toEqual(['Vortice VORTICE VARIO 150/6” AR'])
   })
 
+  it('URN-374: tür bloğu satırının seri sütunu da markasız (prototip katalog.js:423 seri: s.ad); isabet satırında seri markalı kalır', async () => {
+    const agac = [kategori({ id: 'k-kanal', kod: 'duct-fans', ad_tr: 'Kanal Fanları', ad_en: 'Duct Fans' })]
+    const a = aile({ id: 'a-qbk', kategori_id: 'k-kanal', marka_id: 'mk', kod: 'vortice-qbk', ad_tr: 'Vortice Vort QBK HE Comfort', ad_en: 'Vortice Vort QBK HE Comfort' })
+    const y = yukleyiciler({
+      kategoriAgaci: vi.fn(async () => agac),
+      yayindakiSeriler: vi.fn(async () => [a]),
+      aileModelleri: vi.fn(async () => [model({ id: 'm1', aile_id: 'a-qbk', sku: 'VRT-45780', ad_tr: 'QBK 100', ad_en: 'QBK 100' })]),
+      markalar: vi.fn(async () => [{ id: 'mk', ad: 'Vortice', slug: 'vortice' }] as KatalogMarka[]),
+    })
+    const tur = await aramaYap({ q: 'duct fans', sayfa: 1, dil: 'en' }, y)
+    expect(tur.modeller.map((m) => m.seriAd)).toEqual(['Vort QBK HE Comfort'])
+    const isabet = await aramaYap({ q: 'VRT-45780', sayfa: 1, dil: 'en' }, y)
+    expect(isabet.modeller.map((m) => m.seriAd)).toEqual(['Vortice Vort QBK HE Comfort'])
+  })
+
   it('URN-339 (prototip katalog.js:173): kök (grup) kategorisi Doğrudan git kartı olmaz; yalnız tür (dal). "hava perdesi", "air curtain", "fan" prototiple aynı: kart yok', async () => {
     const dugumler = [
       kategori({

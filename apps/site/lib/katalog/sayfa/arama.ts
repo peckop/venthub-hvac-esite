@@ -604,7 +604,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     return {
       dogrudan,
       seriler,
-      modeller: [...kategoriModelleri.map((m) => ({ ...m, ad: modelSatirAdi(m.ad, veri.markalar.find((k) => k.id === m.markaId)?.ad) })), ...eslesenModeller.filter((m) => !goruldu.has(m.sku))],
+      modeller: [...kategoriModelleri.map((m) => turSatiri(m, veri.markalar.find((k) => k.id === m.markaId)?.ad)), ...eslesenModeller.filter((m) => !goruldu.has(m.sku))],
       sayfalar,
     }
   }
@@ -683,7 +683,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
       if (goruldu.has(m.sku)) continue // aynı SKU iki ailede ya da iki türde gelirse bir kez (eski döngüyle aynı)
       goruldu.add(m.sku)
       // Tür bloğu satırı prototipte markasız (r[0], Arama.dc.html:70); isabet satırı (`eslesenModeller`, katalog.js:174) markalı kalır.
-      turModelleri.push({ ...m, ad: modelSatirAdi(m.ad, veri.markalar.find((k) => k.id === m.markaId)?.ad) })
+      turModelleri.push(turSatiri(m, veri.markalar.find((k) => k.id === m.markaId)?.ad))
     }
   }
   return { dogrudan: null, seriler: eslesenSeriler, modeller: [...turModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))], sayfalar }
@@ -810,6 +810,11 @@ function suzgecUygula(bulgu: Bulgu, g: SuzgecGirdisi): SuzgecSonucu {
       modeller: bulgu.modeller.filter((_, i) => gecer(modelOgeleri[i] ?? { tur: null, marka: null })),
     },
   }
+}
+
+/** Tür bloğu satırı (ve doğrudan-git modeli): model adı ve seri sütunu markasız (prototip `katalog.js:423` `ad: r[0]`, `seri: s.ad`; URN-339, URN-374). */
+function turSatiri<T extends { ad: string; seriAd: string }>(m: T, marka: string | undefined): T {
+  return { ...m, ad: modelSatirAdi(m.ad, marka), seriAd: markasizAd(m.seriAd, marka) }
 }
 
 const BOS_SUZGEC: AramaSuzgeci = { turler: [], markalar: [] }
