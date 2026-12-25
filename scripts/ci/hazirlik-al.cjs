@@ -76,6 +76,23 @@ function yerlestir(klasor, kok, { harita, tarih }) {
   return yazilan
 }
 
+const IZINLI_OLAYLAR = ['workflow_run', 'schedule', 'workflow_dispatch']
+
+/** Koşu kaydı (REST `actions/runs`) güvenilir mi? Ret sebepleri listesi döner (boşsa güvenilir). */
+function guvenilirKosu(r) {
+  const ret = []
+  if (!r || typeof r !== 'object') return ['koşu kaydı okunamadı']
+  if (r.path !== `.github/workflows/${ISAKISI}` && !String(r.path || '').startsWith(`.github/workflows/${ISAKISI}@`)) ret.push(`iş akışı beklenen değil (${r.path})`)
+  if (!IZINLI_OLAYLAR.includes(r.event)) ret.push(`olay izinli değil (${r.event})`)
+  if (r.head_branch !== 'master') ret.push(`dal master değil (${r.head_branch})`)
+  if (r.conclusion !== 'success') ret.push(`sonuç başarılı değil (${r.conclusion})`)
+  const kaynakDepo = r.head_repository && r.head_repository.full_name
+  const hedefDepo = r.repository && r.repository.full_name
+  if (!kaynakDepo || !hedefDepo || kaynakDepo !== hedefDepo) ret.push('koşu bu deponun değil (fork)')
+  if (!/^[0-9a-f]{40}$/.test(String(r.head_sha || ''))) ret.push('SHA okunamadı')
+  return ret
+}
+
 function gh(args) {
   return childProcess.execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 }
@@ -95,15 +112,34 @@ function argumanlar(argv) {
 function main() {
   const s = argumanlar(process.argv.slice(2))
   const artefakt = s.harita ? 'hazirlik-harita' : 'hazirlik-tip-taban'
+  // KAYNAK DOĞRULAMA (fail-closed): artefakt yalnız bu depodaki, master'dan koşmuş, beklenen iş akışına ait ve izinli olayla
+  // tetiklenmiş BAŞARILI bir koşudan gelir; koşunun SHA'sı origin/master'ın atası olmalıdır (fork dalı master adını taşısa da düşer).
   let kosu = s.calisma
+  let bulunan = null
   if (kosu === null) {
-    const liste = JSON.parse(gh(['run', 'list', '--workflow', ISAKISI, '--status', 'success', '--limit', '10', '--json', 'databaseId,headSha,createdAt']))
-    if (liste.length === 0) {
-      process.stderr.write('[hazirlik-al] başarılı koşu yok (workflow henüz koşmadı ya da hepsi kırmızı)\n')
+    const yanit = JSON.parse(gh(['api', `repos/{owner}/{repo}/actions/workflows/${ISAKISI}/runs?branch=master&status=success&per_page=10`]))
+    bulunan = (yanit.workflow_runs || []).find((r) => guvenilirKosu(r).length === 0) || null
+    if (bulunan === null) {
+      process.stderr.write('[hazirlik-al] güvenilir başarılı koşu yok (workflow henüz koşmadı, hepsi kırmızı ya da kaynak doğrulaması düştü)\n')
       process.exit(1)
     }
-    kosu = String(liste[0].databaseId)
+    kosu = String(bulunan.id)
+  } else {
+    bulunan = JSON.parse(gh(['api', `repos/{owner}/{repo}/actions/runs/${kosu}`]))
+    const ret = guvenilirKosu(bulunan)
+    if (ret.length > 0) {
+      process.stderr.write(`[hazirlik-al] koşu ${kosu} REDDEDİLDİ: ${ret.join('; ')}\n`)
+      process.exit(1)
+    }
   }
+  try {
+    childProcess.execFileSync('git', ['fetch', '--quiet', 'origin', 'master'], { stdio: 'ignore' })
+    childProcess.execFileSync('git', ['merge-base', '--is-ancestor', bulunan.head_sha, 'origin/master'], { stdio: 'ignore' })
+  } catch {
+    process.stderr.write(`[hazirlik-al] koşu ${kosu} REDDEDİLDİ: SHA ${bulunan.head_sha} origin/master'ın atası değil (ya da doğrulanamadı)\n`)
+    process.exit(1)
+  }
+  process.stdout.write(`[hazirlik-al] koşu ${kosu} · olay ${bulunan.event} · sha ${String(bulunan.head_sha).slice(0, 9)}\n`)
   const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'hazirlik-'))
   gh(['run', 'download', kosu, '--name', artefakt, '--dir', gecici])
   // Artefakt alt klasörle gelebilir (upload-artifact ortak kökü korur): düz klasöre indir.
@@ -134,7 +170,7 @@ function main() {
   process.stdout.write('[hazirlik-al] sıradaki: git diff ile bak, dal aç, commit ve PR (otomatik teslim yok).\n')
 }
 
-module.exports = { dogrula, yerlestir, argumanlar, ISAKISI, TIP_HEDEF, HARITA_HEDEF }
+module.exports = { dogrula, yerlestir, argumanlar, guvenilirKosu, ISAKISI, TIP_HEDEF, HARITA_HEDEF }
 
 if (require.main === module) {
   try {

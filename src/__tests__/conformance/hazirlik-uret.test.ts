@@ -82,6 +82,7 @@ const al = req(path.join(KOK, 'scripts/ci/hazirlik-al.cjs')) as {
   dogrula: (k: string, harita: boolean) => string[]
   yerlestir: (k: string, kok: string, o: { harita: boolean; tarih: string }) => string[]
   argumanlar: (a: string[]) => { harita: boolean; kuru: boolean; calisma: string | null }
+  guvenilirKosu: (r: object | null) => string[]
 }
 
 function gecici(): string {
@@ -93,6 +94,39 @@ function gecerliTipTaban(k: string): void {
   const dokum = `${'create table t;\n'.repeat(60)}${'create policy p;\n'.repeat(110)}${'x references y\n'.repeat(90)}`
   fs.writeFileSync(path.join(k, 'public_schema.sql'), dokum)
 }
+
+const SHA = 'a'.repeat(40)
+const iyiKosu = () => ({
+  path: '.github/workflows/hazirlik-uret.yml',
+  event: 'workflow_run',
+  head_branch: 'master',
+  conclusion: 'success',
+  head_sha: SHA,
+  head_repository: { full_name: 'peckop/venthub-hvac-esite' },
+  repository: { full_name: 'peckop/venthub-hvac-esite' },
+})
+
+describe('INV-HAZIRLIK-URET-1 · artefakt kaynak doğrulaması (fail-closed)', () => {
+  it('beklenen koşu güvenilir', () => {
+    expect(al.guvenilirKosu(iyiKosu())).toEqual([])
+  })
+  const BOZUK: ReadonlyArray<[string, (r: ReturnType<typeof iyiKosu>) => object, RegExp]> = [
+    ['başka iş akışı', (r) => ({ ...r, path: '.github/workflows/ci.yml' }), /iş akışı/],
+    ['pull_request olayı', (r) => ({ ...r, event: 'pull_request' }), /olay/],
+    ['master dışı dal', (r) => ({ ...r, head_branch: 'evil' }), /dal master/],
+    ['kırmızı koşu', (r) => ({ ...r, conclusion: 'failure' }), /sonuç/],
+    ['fork deposu', (r) => ({ ...r, head_repository: { full_name: 'x/venthub-hvac-esite' } }), /fork/],
+    ['bozuk SHA', (r) => ({ ...r, head_sha: 'abc' }), /SHA/],
+  ]
+  for (const [ad, bozucu, beklenen] of BOZUK) {
+    it(`reddeder: ${ad}`, () => {
+      expect(al.guvenilirKosu(bozucu(iyiKosu())).join('\n')).toMatch(beklenen)
+    })
+  }
+  it('okunamayan kayıt reddedilir', () => {
+    expect(al.guvenilirKosu(null).length).toBeGreaterThan(0)
+  })
+})
 
 describe('INV-HAZIRLIK-URET-1 · hazirlik-al.cjs', () => {
   it('geçerli tip + taban artefaktı doğrulanır ve doğru yollara yazılır', () => {
