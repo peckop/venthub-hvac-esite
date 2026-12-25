@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { paketAdi } from '../_paket-arguman.mjs'
 import { argumanlar, baslikNoKapisi, calis, paketOzeti, paketYolu, yazimOnayi } from '../veri-paketi-yaz.mjs'
-import { bilesikAyir, eskiSapmalari, hucreAyir, hucreGeriAl, hucreKarari, kademeKapilari, katalogSayilari, paketIhlalleri, rpcDenetle } from '../veri-paketi-kurallar.mjs'
+import { bilesikAyir, egriKomsuSapmalari, eskiSapmalari, hucreAyir, hucreGeriAl, hucreKarari, kademeKapilari, katalogSayilari, paketIhlalleri, rpcDenetle } from '../veri-paketi-kurallar.mjs'
 
 const DIZIN = join(__dirname, '..', 'paketler')
 const oku = (ad: string) => JSON.parse(readFileSync(join(DIZIN, `${ad}.json`), 'utf8'))
@@ -125,6 +125,24 @@ describe('KTL-306 D1b: katalog_model_kademe.egri_pq (bileşik anahtar, dizi kura
     expect(ihlal([[0, 300, 1], [100, 200], [200, 0]])).toMatch(/\[x, y\] sayı çiftlerinden/)
     expect(ihlal(NOKTALAR, 'SEA-51152000')).toMatch(/anahtar biçimi geçersiz/)
     expect(ihlal({ a: 1 })).toMatch(/\[x, y\] sayı çiftlerinden/)
+  })
+  it('KTL-302 komşu sapma taraması: %1,5 üstü iç nokta açıklama olmadan girmez; açıklanırsa girer; eski onay numaraları muaf', () => {
+    // 100'deki nokta komşu çizgisinden (250) %8 aşağıda: 230
+    const sapmali = [[0, 300], [100, 230], [200, 200]]
+    const egri = (onayNo: string, aciklama?: unknown) => {
+      const p = egriPaket(); p.onay_no = onayNo; p.satirlar[0].yeni = structuredClone(sapmali) as typeof NOKTALAR
+      if (aciklama) (p.satirlar[0] as Record<string, unknown>).sapma_aciklamalari = aciklama
+      return paketIhlalleri(p).join(' ')
+    }
+    expect(egriKomsuSapmalari(sapmali)[0].sapma_yuzde).toBeCloseTo(8, 0)
+    expect(egri('924')).toMatch(/x=100 noktası komşu çizgisinden %8\.\d sapıyor/)
+    expect(egri('923')).toBe('') // 924 öncesi paketler muaf (kayıtlı özetleri değişmesin)
+    expect(egri('924', [{ x: 100, neden: 'Grafikte nokta doğrulandı: s.19 eğrisinde bu Q için belirgin çukur var' }])).toBe('')
+    expect(egri('924', [{ x: 100, neden: 'kısa' }])).toMatch(/sapıyor/) // 10 karakterden kısa gerekçe sayılmaz
+    expect(egri('924', [{ x: 999, neden: 'Başka bir noktanın açıklaması, bunu kapatmaz' }])).toMatch(/sapıyor/)
+    // eşik altı (%1,5 ve altı) açıklama istemez
+    const duz = egriPaket(); duz.onay_no = '925'; duz.satirlar[0].yeni = [[0, 300], [100, 202], [200, 100]] as typeof NOKTALAR
+    expect(paketIhlalleri(duz)).toEqual([])
   })
   it('yalnız D1c-a kolonları yazılabilir (ses_lp_dba, eğri_pw, kaynak, durum kapalı)', () => {
     for (const kolon of ['ses_lp_dba', 'egri_pw', 'kaynak', 'durum', 'basinc_turu', 'ses_lp']) {
