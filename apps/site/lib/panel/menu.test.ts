@@ -4,7 +4,7 @@ import type { PanelMenuOge, PanelModulKaydi } from '@/components/kabuk'
 
 import { KURULU_SAYFALAR, panelAdresi, planSayfasiMi, sayfaAdresi, urunKartiAdresi } from './adres'
 import { panelModulleri } from './menu'
-import { PLAN_SAYFALARI } from './modul-plan'
+import { PLAN_SAYFALARI, type PlanSayfaKimligi } from './modul-plan'
 import { seciliKimlik } from './secili'
 
 function yapraklar(moduller: readonly PanelModulKaydi[]): PanelMenuOge[] {
@@ -37,24 +37,34 @@ describe('adresler', () => {
   })
 
   it('kurulu sayfa gerçek rotaya, diğeri iskelete gider', () => {
-    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler', urunler: 'urunler', markalar: 'markalar', fiyatlar: 'fiyatlar', sayfalar: 'sayfalar', teknik: 'teknik-alanlar', 'site-siparisler': 'site-siparisleri' })
+    // Elle sayı yok (her panel PR'ında çakışırdı): her kurulu kimlik planda olmalı ve gerçek rotaya gitmeli, kurulu olmayan plan iskeletine düşmeli.
+    for (const [kimlik, yol] of Object.entries(KURULU_SAYFALAR)) {
+      expect(Object.hasOwn(PLAN_SAYFALARI, kimlik), `${kimlik} planda yok`).toBe(true)
+      expect(yol, kimlik).toMatch(/^[a-z0-9-]+(\/[a-z0-9-]+)*$/)
+      expect(sayfaAdresi('tr', kimlik as PlanSayfaKimligi), kimlik).toBe(`/tr/panel/${yol}`)
+    }
+    for (const kimlik of Object.keys(PLAN_SAYFALARI) as PlanSayfaKimligi[]) {
+      if (!Object.hasOwn(KURULU_SAYFALAR, kimlik)) expect(sayfaAdresi('tr', kimlik), kimlik).toBe(`/tr/panel/plan/${kimlik}`)
+    }
     expect(sayfaAdresi('tr', 'talepler')).toBe('/tr/panel/talepler')
     expect(sayfaAdresi('en', 'urunler')).toBe('/en/panel/urunler')
     expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
+    expect(sayfaAdresi('tr', 'anasayfa')).toBe('/tr/panel/katalog-icerigi/ana-sayfa')
+    expect(sayfaAdresi('en', 'rehberler')).toBe('/en/panel/katalog-icerigi/bilgi-merkezi')
   })
 })
 
-describe('panelModulleri: modül menüsü 70 sayfanın hepsini gösterir', () => {
-  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü + Ayarlar satırı, 70 yaprak', (dil) => {
+describe('panelModulleri: modül menüsü planın bütün sayfalarını gösterir', () => {
+  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü + Ayarlar satırı, yaprak sayısı plandaki sayfa sayısı', (dil) => {
     const moduller = panelModulleri(dil)
     expect(moduller[0]).toMatchObject({ id: 'masa', ana: true, href: `/${dil}/panel` })
     expect(moduller.slice(1).map((m) => m.id)).toEqual(['satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog', 'ayarlar'])
     const sayfalar = yapraklar(moduller)
-    expect(sayfalar).toHaveLength(70)
+    expect(sayfalar).toHaveLength(Object.keys(PLAN_SAYFALARI).length)
     expect(sayfalar.map((o) => o.id).sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
   })
 
-  it('talepler, urunler, markalar, fiyatlar, sayfalar, teknik ve site siparişleri gerçek rotaya gider ve plan etiketi taşımaz; öteki 63 satır plan etiketli ve iskelet adreslidir', () => {
+  it('kurulu sayfalar gerçek rotaya gider ve plan etiketi taşımaz; kalan satırların hepsi plan etiketli ve iskelet adreslidir', () => {
     const sayfalar = yapraklar(panelModulleri('tr'))
     const talepler = sayfalar.find((o) => o.id === 'talepler')
     expect(talepler?.href).toBe('/tr/panel/talepler')
@@ -62,8 +72,11 @@ describe('panelModulleri: modül menüsü 70 sayfanın hepsini gösterir', () =>
     const urunler = sayfalar.find((o) => o.id === 'urunler')
     expect(urunler?.href).toBe('/tr/panel/urunler')
     expect(urunler?.plan).toBeUndefined()
-    const plan = sayfalar.filter((o) => !['talepler', 'urunler', 'markalar', 'fiyatlar', 'sayfalar', 'teknik', 'site-siparisler'].includes(o.id))
-    expect(plan).toHaveLength(63)
+    const kurulu = sayfalar.filter((o) => Object.hasOwn(KURULU_SAYFALAR, o.id))
+    expect(kurulu).toHaveLength(Object.keys(KURULU_SAYFALAR).length)
+    for (const oge of kurulu) expect(oge.plan, oge.id).toBeUndefined()
+    const plan = sayfalar.filter((o) => !Object.hasOwn(KURULU_SAYFALAR, o.id))
+    expect(plan).toHaveLength(sayfalar.length - Object.keys(KURULU_SAYFALAR).length)
     for (const oge of plan) {
       expect(oge.plan, oge.id).toBe(true)
       expect(oge.href, oge.id).toBe(`/tr/panel/plan/${oge.id}`)
