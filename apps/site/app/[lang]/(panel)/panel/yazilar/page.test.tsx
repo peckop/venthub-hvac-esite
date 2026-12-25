@@ -119,22 +119,27 @@ describe('yazılar sayfası', () => {
   it('dolu: başlık, not, satır alanları (ad, durum, konu, tarih, dil durumu, kod); kaynak kolonu seçilmez', async () => {
     await ac({ data: [Y('a-yazi', 'Alfa'), Y('b-yazi', 'Beta', { baslik_en: null, raf: 'konfor', guncelleme_tarihi: null, yayin_tarihi: '2026-01-02' })], error: null })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Yazılar')
-    expect(document.querySelector('[data-yalniz-yayinda]')?.textContent).toContain('yalnız yayındaki yazılar')
+    // Prototip: sayfa alt metni, iki bölüm başlığı (h2) ve alt metinleri; ayrı bir üst not satırı yok (URN-400).
+    expect(screen.getByText('Bilgi Merkezi yazılarını panelde yazın ya da sitedeki bir yazıyı panele alıp düzenleyin.')).toBeTruthy()
+    expect(document.querySelector('[data-yalniz-yayinda]')).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Panelde yazılanlar', 'Sitedeki yazılar'])
+    expect(screen.getByText('Taslak ve yayındaki yazılar')).toBeTruthy()
+    expect(screen.getByText(/Düzenlemek için seçin/)).toBeTruthy()
     const panelde = document.querySelector('[data-panelde-yazilanlar]')
     expect(panelde?.textContent).toContain('Panelde yazılanlar')
-    expect(panelde?.textContent).toContain('Henüz açık değil')
+    expect(panelde?.textContent).toContain('yalnız yayındaki yazılar')
     expect(panelde?.textContent).not.toMatch(/\b0\b|yok/i)
     expect(secilenKolonlar.deger).toContain('icerik_yazi:')
     expect(secilenKolonlar.deger).not.toContain('kaynak')
     const alfa = document.querySelector('[data-yazi="a-yazi"]')
     expect(alfa?.textContent).toContain('Alfa')
-    expect(alfa?.textContent).toContain('Yayında')
-    expect(alfa?.textContent).toContain('güncellendi 04.03.2026')
-    expect(alfa?.textContent).toContain('TR · EN')
+    // Prototip satır biçimi: ad + alt satır "durum · kod · güncellendi gg.aa.yyyy · dil", sağda ›; tek bağlantı (çerçeveli kart ve durum düğmesi yok).
+    expect(alfa?.textContent).toContain('Yayında · a-yazi · güncellendi 04.03.2026 · TR · EN')
+    expect(alfa?.querySelectorAll('a')).toHaveLength(1)
+    expect(alfa?.textContent).toContain('›')
+    expect(alfa?.querySelector('button')).toBeNull()
     const beta = document.querySelector('[data-yazi="b-yazi"]')
-    expect(beta?.textContent).toContain('güncellendi 02.01.2026')
-    expect(beta?.textContent).toContain('EN eksik')
-    expect(beta?.querySelector('[data-dil-durumu]')?.getAttribute('data-dil-durumu')).toBe('eksik')
+    expect(beta?.textContent).toContain('Yayında · b-yazi · güncellendi 02.01.2026 · EN eksik')
   })
 
   it('sıra: tarihe göre yeniden eskiye', async () => {
@@ -143,17 +148,30 @@ describe('yazılar sayfası', () => {
     expect(kodlar).toEqual(['yeni', 'eski'])
   })
 
-  it('Yeni yazı devre dışı ve "Henüz açık değil"; Kaydet çubuğu yok (liste kipi)', async () => {
+  it('Yeni yazı etkin ana düğme (prototip); yazma arka ucu yok: basılınca "Henüz açık değil", satıra basınca da; Kaydet çubuğu yok (liste kipi)', async () => {
     await ac({ data: [Y('a-yazi', 'Alfa')], error: null })
     const d = screen.getByRole('button', { name: 'Yeni yazı' }) as HTMLButtonElement
-    expect(d.disabled).toBe(true)
-    expect(d.getAttribute('title')).toBe('Henüz açık değil')
+    expect(d.disabled).toBe(false)
+    expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.click(d)
+    expect(screen.getByRole('status').textContent).toBe('Henüz açık değil')
+    cleanup()
+    await ac({ data: [Y('a-yazi', 'Alfa')], error: null })
+    fireEvent.click(document.querySelector('[data-yazi="a-yazi"] a') as HTMLElement)
+    expect(screen.getByRole('status').textContent).toBe('Henüz açık değil')
     expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
+  })
+
+  it('arama kutusunun etiketi görünür ("Ara"), yer tutucusu "Başlık ya da kod"', async () => {
+    await ac({ data: [Y('a-yazi', 'Alfa')], error: null })
+    const kutu = screen.getByLabelText(/^Ara/) as HTMLInputElement /* FieldLabel görünmez ":" ayracını (aria-hidden) etiket metnine ekler */
+    expect(kutu.placeholder).toBe('Başlık ya da kod')
+    expect(screen.getByText('Ara')).toBeTruthy()
   })
 
   it('arama ad, kod ve konu adı üzerinde süzer; eşleşme yoksa boş metin', async () => {
     await ac({ data: [Y('a-yazi', 'Alfa'), Y('b-yazi', 'Beta', { raf: 'guvenlik' })], error: null })
-    const kutu = screen.getByLabelText('Başlık ya da kod')
+    const kutu = screen.getByLabelText(/^Ara/)
     fireEvent.change(kutu, { target: { value: 'b-yazi' } })
     expect(document.querySelectorAll('[data-yazi]')).toHaveLength(1)
     fireEvent.change(kutu, { target: { value: 'güvenlik' } })
@@ -198,7 +216,7 @@ describe('yazılar sayfası', () => {
     expect(screen.queryByText('Aramanıza uyan yazı yok.')).toBeNull()
     cleanup()
     await ac({ data: [Y('a-yazi', 'Alfa')], error: null })
-    fireEvent.change(screen.getByLabelText('Başlık ya da kod'), { target: { value: 'zzz' } })
+    fireEvent.change(screen.getByLabelText(/^Ara/),{ target: { value: 'zzz' } })
     expect(screen.getByText('Aramanıza uyan yazı yok.')).toBeTruthy()
     expect(screen.queryByText('Yayında yazı yok.')).toBeNull()
   })

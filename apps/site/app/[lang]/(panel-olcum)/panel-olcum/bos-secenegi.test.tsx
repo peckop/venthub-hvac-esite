@@ -8,6 +8,7 @@ import PanelOlcumKuponlar from './kuponlar/page'
 import PanelOlcumSiteSiparisleri from './site-siparisleri/page'
 import PanelOlcumTalepler from './talepler/page'
 import PanelOlcumUyeler from './uyeler/page'
+import PanelOlcumYazilar from './yazilar/page'
 
 /**
  * Ölçüm yolu `?bos=1` ve `?s=` seçenekleri (STS-125): Tasarım gerçek boş hâli ve süzgeç-sonucu-yok hâlini ölçebilsin. Yalnız ölçüm yolu sayfaları okur;
@@ -64,6 +65,7 @@ const EKRANLAR: readonly Ekran[] = [
   { ad: 'site-siparisleri', ac: (s) => PanelOlcumSiteSiparisleri({ params: params(), searchParams: sorgu(s) }), ornek: 'ORNEK-2026-001', bos: 'sy.bos-siparis', yol: '/tr/panel-olcum/site-siparisleri' },
   { ad: 'kuponlar', ac: (s) => PanelOlcumKuponlar({ params: params(), searchParams: sorgu(s) }), ornek: 'ORNEK10', bos: 'sy.bos-kupon', yol: '/tr/panel-olcum/kuponlar' },
   { ad: 'uyeler', ac: (s) => PanelOlcumUyeler({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Yönetici', bos: 'sy.bos-uye', yol: '/tr/panel-olcum/uyeler' },
+  { ad: 'yazilar', ac: (s) => PanelOlcumYazilar({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek rehber yazısı', bos: 'yz.hic-yok', yol: null },
   { ad: 'talepler', ac: (s) => PanelOlcumTalepler({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Kişi Bir', bos: 'tl.bos-yeni', yol: null },
 ]
 
