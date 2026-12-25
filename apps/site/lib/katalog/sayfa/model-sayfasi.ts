@@ -764,7 +764,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   const seriGorseli = modelFotolari.length === 0 && seriKapagi !== ''
 
   // Kapak değerleri: değeri olmayan kart çizilmez. Ses (MD-15, OPS 22 Aralık): kademe kayıtları (katalog Lp) varsa en düşük–en yüksek aralık;
-  // kademesiz modelde tek `noise_level_db_a` değeri. Teknik'in ses satırı AYNI değeri yazar, aynı sayfada iki farklı Lp görünmez.
+  // kademesiz modelde kapakta kart YOK (URN-399, aşağıda). Teknik'in ses satırı AYNI değeri yazar, aynı sayfada iki farklı Lp görünmez.
   const kapakDegerleri: KapakDegeri[] = []
   const debi = teknikSayi(model.teknik, DEBI_ANAHTARLARI)
   const basinc = teknikSayi(model.teknik, BASINC_ANAHTARLARI)
@@ -809,7 +809,9 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     enYuksekSes = { db: tekSes, m: teknikSesMesafesi(model.teknik) }
     teknikSesi = { deger: sesDegeri, mesafe: null, hamMesafeli: false }
   }
-  if (sesDegeri !== null) {
+  // URN-399 (OPS 25 Aralık; prototip Urun.dc.html:97-101,106,141): kapakta ses kartı YALNIZ kademe Lp'si (katalog) varken çizilir. Kademesiz modelde tek
+  // `noise_lpa_3m_db`/`noise_level_db_a` değeri kapakta kart olmaz (yedek düz "Ses" kartı kalktı); değer Teknik'in ses satırında ve komşu tablosunda kalır (OPS-624/802).
+  if (sesDegeri !== null && lpKayitlari.length > 0) {
     const kapakMesafesi = lpKayitlari.length > 0 ? baslikMesafesi(sesKumesi) : null
     kapakDegerleri.push({ kod: 'ses', v: sesDegeri, birim: 'dB(A)', ...(lpKayitlari.length > 0 ? { lp: true as const } : {}), ...(kapakMesafesi === null ? {} : { mesafe: kapakMesafesi }) })
   }

@@ -6,7 +6,9 @@ import { magazaAyariniOku, satisAcikMiOku } from '@/lib/panel/ayar/magaza-okuma'
 import { sekmeleriOku, yazilariOku as rehberleriOku } from '@/lib/panel/katalog-icerigi/okuma'
 import { istanbulGunu } from '@/lib/panel/fiyatlar/kur'
 import { kurlariOku, listeleriOku, modelFiyatlariniOku } from '@/lib/panel/fiyatlar/okuma'
+import { gorselleriOku } from '@/lib/panel/gorseller/okuma'
 import { markalariOku } from '@/lib/panel/markalar/okuma'
+import { seoSayfalariOku } from '@/lib/panel/site-seo/okuma'
 import { teknikAlanlariOku } from '@/lib/panel/teknik-alanlar/okuma'
 import type { UrunRpcParametreleri } from '@/lib/panel/urunler/esleme'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
@@ -77,6 +79,20 @@ describe('sahte panel istemcisi: gerçek okuma katmanlarıyla uyum', () => {
     expect(yazilar.durum === 'tamam' ? yazilar.yazilar.length : -1).toBeGreaterThan(0)
     expect(await sekmeleriOku(db, null)).toEqual({ durum: 'yetkisiz' })
     expect(await yazilariOku(db, null)).toEqual({ durum: 'yetkisiz' })
+  })
+
+  it('Görseller (katalog_model_gorsel + katalog_model) ve Arama motoru (seoSayfalariOku) okuması tamam döner ve boş değildir (URN-392)', async () => {
+    const db = istemci()
+    const gorsel = await gorselleriOku(db, OLCUM_KIRACI_ID)
+    expect(gorsel.durum).toBe('tamam')
+    if (gorsel.durum === 'tamam') {
+      expect(gorsel.kayitlar.length).toBeGreaterThan(0)
+      // Her görselin modeli örnek veride çözülür (bağ kurulamayan görsel "model yok" çizerdi).
+      for (const k of gorsel.kayitlar) expect(gorsel.modeller.has(k.modelId), k.id).toBe(true)
+    }
+    const seo = await seoSayfalariOku(db, OLCUM_KIRACI_ID)
+    expect(seo.durum).toBe('tamam')
+    expect(seo.durum === 'tamam' ? seo.sayfalar.length : -1).toBeGreaterThan(0)
   })
 
   it('Ürün listesi RPC\'si argümanı uygular: arama, durum, seri süzgeci, fotoğrafsız, sıra ve sayfalama; fiyat, liste ve kur okumaları tamam döner', async () => {

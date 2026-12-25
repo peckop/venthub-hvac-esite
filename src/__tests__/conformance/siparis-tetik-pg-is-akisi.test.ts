@@ -24,7 +24,14 @@ const ERP1A_TEST = 'src/__tests__/conformance/erp1a-yetki-pg.test.ts'
 const K19_TEST = 'src/__tests__/conformance/k19-stok-adedi-pg.test.ts'
 const ERP1B_TEST = 'src/__tests__/conformance/erp1b-cari-proje-pg.test.ts'
 const KATALOG_TEST = 'src/__tests__/conformance/katalog-tazeleme-kuyrugu-pg.test.ts'
-const TESTLER = [SIPARIS_TEST, YETKI_TEST, ERP1A_TEST, K19_TEST, ERP1B_TEST, KATALOG_TEST]
+const ROL_YAZMA_TEST = 'src/__tests__/conformance/rol-yazma-pg.test.ts'
+const TESTLER = [SIPARIS_TEST, YETKI_TEST, ERP1A_TEST, K19_TEST, ERP1B_TEST, KATALOG_TEST, ROL_YAZMA_TEST]
+/** Rol yazma testi (ALT-445) okuduğu dosyalar: gölge sınama betiği, geri alma dosyası, 2026-12-25 tabanı (migration `supabase/migrations/**` süzgecindedir). */
+const ROL_YAZMA_BAGIMLILIKLARI = [
+  'scripts/db/alt445-golge-sinama.sql',
+  'scripts/db/geri-alma/20261225170000_rol_yazma_sertlestirme.geri-al.sql',
+  'supabase/baselines/2026-12-25_public_schema.sql',
+]
 /** ERP-1a testinin okuduğu betik ve önsöz: değişince test yeniden koşmalı (yol süzgecinde olmak zorunda). */
 const ERP1A_BAGIMLILIKLARI = ['scripts/db/checks/erp1a_yetki.sql', 'supabase/baselines/00_golge_onsoz.sql', 'supabase/baselines/2026-12-09_public_schema.sql']
 /**
@@ -87,6 +94,10 @@ function ihlaller(yml: string): string[] {
   for (const b of KATALOG_BAGIMLILIKLARI) {
     if (!pr.includes(`'${b}'`)) out.push(`pull_request yol suzgecinde katalog tazeleme bagimliligi yok: ${b}`)
     if (!push.includes(`'${b}'`)) out.push(`push yol suzgecinde katalog tazeleme bagimliligi yok: ${b}`)
+  }
+  for (const b of ROL_YAZMA_BAGIMLILIKLARI) {
+    if (!pr.includes(`'${b}'`)) out.push(`pull_request yol suzgecinde rol yazma bagimliligi yok: ${b}`)
+    if (!push.includes(`'${b}'`)) out.push(`push yol suzgecinde rol yazma bagimliligi yok: ${b}`)
   }
   if (!/^permissions:\s*\n\s+contents:\s*read/m.test(yml)) out.push('permissions/contents: read yok')
   if (/continue-on-error:\s*true/.test(yml)) out.push('continue-on-error: true — kirmizi sessizlesir')

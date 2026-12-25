@@ -80,6 +80,10 @@ on:
       - 'scripts/db/geri-alma/20261216110000_katalog_tazeleme_kuyrugu.geri-al.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
       - 'supabase/baselines/2026-12-09_public_schema.sql'
+      - 'src/__tests__/conformance/rol-yazma-pg.test.ts'
+      - 'scripts/db/geri-alma/20261225170000_rol_yazma_sertlestirme.geri-al.sql'
+      - 'scripts/db/alt445-golge-sinama.sql'
+      - 'supabase/baselines/2026-12-25_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
   push:
     branches: [master]
@@ -110,6 +114,10 @@ on:
       - 'scripts/db/geri-alma/20261216110000_katalog_tazeleme_kuyrugu.geri-al.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
       - 'supabase/baselines/2026-12-09_public_schema.sql'
+      - 'src/__tests__/conformance/rol-yazma-pg.test.ts'
+      - 'scripts/db/geri-alma/20261225170000_rol_yazma_sertlestirme.geri-al.sql'
+      - 'scripts/db/alt445-golge-sinama.sql'
+      - 'supabase/baselines/2026-12-25_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
   workflow_dispatch:
 
@@ -214,3 +222,8 @@ jobs:
       - name: STS-61 teklif kabul davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/sts61-teklif-kabul-pg.test.ts
+
+      # ALT-445: rol yazma sertlestirmesi (yonetici karari canli profilden, yazma yuzeyi, silme korumasi; 2026-12-25 tabani + migration + 30 sinama + geri alma).
+      - name: Rol yazma sertlestirmesi davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/rol-yazma-pg.test.ts

@@ -14,6 +14,7 @@ import { seciliKayitlar, secimiKoru, topluSonrasiSecim, type TopluSonuc } from '
 import { type GorunumKipi,gorunumOku, gorunumYaz, tarayiciDeposu } from '@/lib/panel/liste/tercih'
 import { type ListeDurumu, SAYFA_BOYUTU, type Sira } from '@/lib/panel/liste/tipler'
 
+import { useDarEkran } from './dar-ekran'
 import { listeyiIndir } from './indir'
 import { metinDoldur } from './metin'
 import type { ListeBakisi, ListeOrtak } from './tipler'
@@ -48,13 +49,6 @@ export interface ListeCekirdegiProps<T> extends ListeOrtak<T> {
   tumu?: boolean
 }
 
-const darAbone = (f: () => void): (() => void) => {
-  window.addEventListener('resize', f)
-  return () => window.removeEventListener('resize', f)
-}
-const darOku = (): boolean => window.innerWidth < 768
-const darSunucu = (): boolean => false
-
 const gorunumAbone = (): (() => void) => () => undefined
 
 const varsayilanBakis = <T,>(k: T, sutunlar: ListeOrtak<T>['sutunlar']): ListeBakisi => {
@@ -68,7 +62,7 @@ const varsayilanBakis = <T,>(k: T, sutunlar: ListeOrtak<T>['sutunlar']): ListeBa
 export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   const { metin, durum, onDurum, kapat = {}, sutunlar, kimlik, satirlar } = p
   const M = (k: string): string => metin[k] ?? ''
-  const dar = useSyncExternalStore(darAbone, darOku, darSunucu)
+  const dar = useDarEkran()
   const sakliGorunum = useSyncExternalStore(gorunumAbone, () => gorunumOku(tarayiciDeposu('local'), p.ad), () => 'tablo' as GorunumKipi)
   const [gorunumSecim, setGorunumSecim] = useState<GorunumKipi | undefined>(undefined)
   const gorunum = kapat.gorunum === undefined ? (gorunumSecim ?? sakliGorunum) : 'tablo'
