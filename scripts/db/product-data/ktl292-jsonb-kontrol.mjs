@@ -65,11 +65,52 @@ export function seriKaydiHesapla({ protoSeri, canliSeri, haricSeri }) {
   return r
 }
 
-export function jsonbOzetSatirlari(u, s) {
+/** Prototip ozet anahtarı → canlı AİLE kodu (ozet anahtarı ile aile kodu farklı yazılanlar; KTL-333). */
+export const OZET_AILE_TAKMA = {
+  'bravo-s': 'vortice-vortice-bravo-s', fc101: 'danfoss-fc101', fc102: 'danfoss-fc102', fc51: 'danfoss-fc51',
+  'deumido-ng': 'vortice-deumido-range', enkelfan: 'avens-enkelfan-ec-plug', k: 'vortice-k-range',
+  adh: 'nicotra-gebhardt-adh', at: 'nicotra-gebhardt-at', dd: 'nicotra-gebhardt-dd', rdh: 'nicotra-gebhardt-rdh',
+  nimax: 'avens-nimax', nimus: 'avens-nimus', 'nordik-hvls': 'vortice-vort-nordik-hvls', 'qe-b-kasa': 'avens-qe-b-kasa',
+  jet: 'jet-serisi', seat: 'seat-serisi', storm: 'storm-serisi', 'vort-hr': 'vortice-isi-geri-kazanim',
+}
+const aileAdaylari = (sk) => [...ozetAdaylari(sk), OZET_AILE_TAKMA[sk]].filter(Boolean)
+
+/**
+ * KTL-333 · `katalog_aile.seri_kaydi.ozetMetin` (SERİ SAYFASI özet paragrafı + "ne zaman uygun değil" cümlesi). Önceki iki hesap bunu hiç okumuyordu
+ * (üst aile `ozet` ayrı yüzeydir). protoOzet: { seriKodu: {tr:{metin,sinir}, en:{metin,sinir}} } (icerik/aile/*.tr|en.json ozet bölümü);
+ * canliAile: { aileKodu: seri_kaydi }. Çıktı: prototipte dolu, canlıda boş her (seri, alan, dil); canlıda aile bulunamayan seri ayrı listelenir.
+ */
+export function ozetMetinHesapla({ protoOzet, canliAile }) {
+  const r = { seri: 0, aileYok: [], bos: [], metinBos: 0, sinirBos: 0 }
+  for (const [sk, o] of Object.entries(protoOzet)) {
+    const kod = aileAdaylari(sk).find((z) => z in canliAile)
+    if (!kod) { r.aileYok.push(sk); continue }
+    r.seri++
+    const c = canliAile[kod]?.ozetMetin
+    let metinEksik = false, sinirEksik = false
+    for (const a of ['metin', 'sinir']) {
+      for (const dil of ['tr', 'en']) {
+        if (bos(o?.[dil]?.[a])) continue
+        if (!bos(c?.[a]?.[dil])) continue
+        r.bos.push(`${kod} ozetMetin.${a}.${dil} (prototip ozet.${sk})`)
+        if (a === 'metin') metinEksik = true; else sinirEksik = true
+      }
+    }
+    if (metinEksik) r.metinBos++
+    if (sinirEksik) r.sinirBos++
+  }
+  return r
+}
+
+export function jsonbOzetSatirlari(u, s, om) {
+  const ozetMetin = om
+    ? [`katalog_aile.seri_kaydi.ozetMetin (${om.seri} seri, canlıda aile bulunamayan ${om.aileYok.length}): metin boş ${om.metinBos} seri · sınır boş ${om.sinirBos} seri`, ...om.aileYok.map((x) => `  AİLE YOK ${x}`)]
+    : []
   return [
     `ust_aile.icerik (${u.ailede} aile): gerekçesiz boş ${u.gerekcesiz.length} · gerekçeli ${u.gerekceli.length} · canlıda başka adla dolu ${u.canlida_baska_adla.length}`,
     ...u.gerekcesiz.map((x) => `  GEREKÇESİZ ${x}`),
     `katalog_aile.seri_kaydi (${s.seride} seri): gerekçesiz boş SSS ${s.gerekcesiz.length} · gerekçeli ${s.gerekceli.length}`,
     ...s.gerekcesiz.map((x) => `  GEREKÇESİZ ${x}`),
+    ...ozetMetin,
   ]
 }

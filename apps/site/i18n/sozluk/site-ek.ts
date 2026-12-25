@@ -377,6 +377,14 @@ export const trEk = {
   'sy.alan-gecersiz': 'Bu alanın değeri geçersiz.',
   'sy.oldu-kupon': 'Kupon kaydedildi.',
   'sy.oldu-islem': 'Değişiklik kaydedildi.',
+  // Panel › Site › Arama motoru ve Yönlendirmeler (URN-390; `components/panel/site-seo/metin.ts` `YEDEK_METIN`): prototipte karşılığı olmayan yedi anahtar; metinler yedek tablodan AYNEN.
+  'seo.alt-okunur': 'Her sayfanın arama sonuçlarında bugün görünen başlığı ve açıklaması. Özel başlık ve açıklama kaydı henüz yok; liste sitenin ürettiği değerleri gösterir.',
+  'yon.alt-okunur': 'Sitenin eski adreslerini yeni adrese gönderir (308 kalıcı) ya da kalkmış adresi 410 ile yanıtlar. Liste sitenin kullandığı tablodur.',
+  'seo.salt-okunur': 'Başlık ve açıklamalar sayfanın bugün ürettiği değerlerdir. Sayfa başına özel başlık kaydı henüz açık değil.',
+  'yon.salt-okunur': 'Bu liste yalnız okunur: yönlendirme ekleme ve kaldırma henüz açık değil.',
+  'seo.aciklama-yok': 'Sayfa açıklama üretmiyor',
+  'yon.t-308': '308 · kalıcı',
+  'yon.t-410': '410 · kaldırıldı',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -687,4 +695,11 @@ export const enEk = {
   'sy.alan-gecersiz': 'The value of this field is not valid.',
   'sy.oldu-kupon': 'Coupon saved.',
   'sy.oldu-islem': 'Change saved.',
+  'seo.alt-okunur': 'The title and description each page shows in search results today. Custom titles and descriptions are not available yet; the list shows the values the site generates.',
+  'yon.alt-okunur': "Sends the site's old addresses to the new address (308 permanent) or answers removed addresses with 410. The list is the table the site uses.",
+  'seo.salt-okunur': 'Titles and descriptions are the values each page generates today. Per-page custom titles are not available yet.',
+  'yon.salt-okunur': 'This list is read-only: adding and removing redirects is not available yet.',
+  'seo.aciklama-yok': 'The page generates no description',
+  'yon.t-308': '308 · permanent',
+  'yon.t-410': '410 · removed',
 } as const satisfies Readonly<Record<string, string>>

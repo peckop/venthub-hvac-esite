@@ -4,10 +4,10 @@
  * Kaynaklar: veri/icerik/_dizin.json + seri dosyaları (eğri), icerik/aile/*.en.json ve icerik/seri-kaydi-*.json (jsonb); hariç listeleri
  * scripts/db/product-data/ops879/880/881-haric.json. Çekirdek: ktl292-jsonb-kontrol.mjs (ustAileHesapla, seriKaydiHesapla; KTL-292 testli).
  */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { jsonbOzetSatirlari, seriKaydiHesapla, ustAileHesapla } from '../db/product-data/ktl292-jsonb-kontrol.mjs'
+import { jsonbOzetSatirlari, ozetMetinHesapla, seriKaydiHesapla, ustAileHesapla } from '../db/product-data/ktl292-jsonb-kontrol.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const HARIC = join(BURASI, '..', 'db', 'product-data')
@@ -90,10 +90,27 @@ export function haricListeleri() {
   }
 }
 
+/** KTL-333: prototip icerik/aile/<dosya>.tr|en.json içindeki `ozet` bölümleri → { seriKodu: {tr:{metin,sinir}, en:{metin,sinir}} }. `_` ve `katalog` önekli dosyalar okunmaz. */
+export function protoOzetMetin(protoKlasor) {
+  const klasor = join(protoKlasor, 'icerik', 'aile')
+  const sonuc = {}
+  for (const f of readdirSync(klasor).filter((x) => /\.(tr|en)\.json$/.test(x) && !/^(_|katalog)/.test(x))) {
+    const dil = f.endsWith('.tr.json') ? 'tr' : 'en'
+    let j
+    try { j = json(join(klasor, f)) } catch { continue }
+    for (const [seri, o] of Object.entries(j.ozet ?? {})) {
+      sonuc[seri] ??= {}
+      sonuc[seri][dil] = { metin: o?.metin ?? null, sinir: o?.sinir ?? null }
+    }
+  }
+  return sonuc
+}
+
 export function jsonbFarki({ protoKlasor, ustSatir, seriSatir }) {
   const { protoAile, protoSeri } = protoJsonb(protoKlasor, ustSatir.map((x) => x.kod))
   const { haricUst, haricSeri, haricGiris } = haricListeleri()
   return {
+    ozet: ozetMetinHesapla({ protoOzet: protoOzetMetin(protoKlasor), canliAile: Object.fromEntries(seriSatir.map((x) => [x.kod, x.seri_kaydi])) }),
     ust: ustAileHesapla({ protoAile, canliUst: Object.fromEntries(ustSatir.map((x) => [x.kod, x.icerik])), haricUst, haricGiris }),
     seri: seriKaydiHesapla({ protoSeri, canliSeri: Object.fromEntries(seriSatir.filter((x) => x.seri_kaydi).map((x) => [x.kod, x.seri_kaydi])), haricSeri }),
   }
@@ -102,6 +119,6 @@ export function jsonbFarki({ protoKlasor, ustSatir, seriSatir }) {
 export function bolumOzetSatirlari({ egri, jsonb }) {
   return [
     `EĞRİ  prototipte eğrisi olan ${egri.protoda_var} yayında model, canlıda eğrili ${egri.canlida_var}, canlıda eğrisi OLMAYAN: sebebi kayıtlı ${egri.kabul.length}, YENİ BULGU ${egri.eksik.length}`,
-    ...jsonbOzetSatirlari(jsonb.ust, jsonb.seri),
+    ...jsonbOzetSatirlari(jsonb.ust, jsonb.seri, jsonb.ozet),
   ]
 }

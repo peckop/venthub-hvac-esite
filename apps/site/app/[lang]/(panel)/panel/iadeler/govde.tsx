@@ -7,6 +7,7 @@ import type { Dil } from '@/lib/dil'
 import { panelAdresi } from '@/lib/panel/adres'
 import { sayaclar, SUZGEC_KIMLIKLERI, suzgecUyar, yeniyiUsteAl, type Suzgec } from '@/lib/panel/iadeler/gorunum'
 import { IADE_SAYFA_SINIRI, iadeleriOku } from '@/lib/panel/iadeler/okuma'
+import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { SiparisSuzgeci } from '../site-siparisleri/suzgec'
 import { doldur } from '../site-siparisleri/metin-dilden'
 import { type IadeEylemi, IadeKarti } from './iade-karti'
@@ -46,7 +47,7 @@ export function IadelerGovdesi({ supabase, lang, suzgec, eylem }: { supabase: Su
 }
 
 async function IadelerVerisi({ supabase, metin, lang, suzgec, eylem }: { supabase: SupabaseClient<Database>; metin: IadeMetni; lang: Dil; suzgec: Suzgec; eylem?: IadeEylemi }) {
-  const okuma = await iadeleriOku(supabase)
+  const okuma = await iadeleriOku(supabase, await kiraciKimligiOku(supabase))
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
   const sayi = sayaclar(okuma.iadeler)

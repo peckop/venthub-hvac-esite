@@ -20,6 +20,8 @@ function istemci(yanit: Yanit, sorgular: URL[] = [], firlat = false) {
   return createClient<Database>('http://127.0.0.1:1', 'anahtar', { global: { fetch: sahteFetch }, auth: { persistSession: false, autoRefreshToken: false } })
 }
 
+const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
+
 const UYE = (id: string, ek: Record<string, unknown> = {}): Record<string, unknown> => ({
   id,
   role: 'user',
@@ -36,12 +38,13 @@ describe('seçilen kolonlar', () => {
 
   it('okuma ağa bu dizgeyle gider (joker yok), sınır +1 ve en yeni üstte', async () => {
     const sorgular: URL[] = []
-    await uyeleriOku(istemci([UYE('1')], sorgular))
+    await uyeleriOku(istemci([UYE('1')], sorgular), KIRACI)
     const u = sorgular[0]
     expect(u?.pathname.endsWith('/user_profiles')).toBe(true)
     expect((u?.searchParams.get('select') ?? '').replace(/\s+/g, '')).toBe(UYE_KOLONLARI.replace(/\s+/g, ''))
     expect(u?.searchParams.get('limit')).toBe(String(UYE_SAYFA_SINIRI + 1))
     expect(u?.searchParams.get('order')).toBe('created_at.desc')
+    expect(u?.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`) // STS-124: kiracı süzgeci sorguda AÇIK
   })
 })
 
@@ -71,32 +74,38 @@ describe('uyeleriCoz', () => {
 })
 
 describe('uyeleriOku', () => {
+  it('kiracı yoksa (null) hiçbir sorgu atılmaz ve yetkisiz döner (STS-124)', async () => {
+    const sorgular: URL[] = []
+    expect(await uyeleriOku(istemci([UYE('1')], sorgular), null)).toEqual({ durum: 'yetkisiz' })
+    expect(sorgular).toEqual([])
+  })
+
   it('tamam: liste ve kesilmedi', async () => {
-    const s = await uyeleriOku(istemci([UYE('1'), UYE('2', { role: 'admin' })]))
+    const s = await uyeleriOku(istemci([UYE('1'), UYE('2', { role: 'admin' })]), KIRACI)
     expect(s.durum === 'tamam' && s.uyeler.length === 2 && !s.kesildi).toBe(true)
   })
 
   it('boş tablo tamam ve boş (olculemedi değil)', async () => {
-    expect(await uyeleriOku(istemci([]))).toEqual({ durum: 'tamam', uyeler: [], kesildi: false })
+    expect(await uyeleriOku(istemci([]), KIRACI)).toEqual({ durum: 'tamam', uyeler: [], kesildi: false })
   })
 
   it('sınırı aşınca kesildi ve en çok sınır kadar üye', async () => {
     const cok = Array.from({ length: UYE_SAYFA_SINIRI + 1 }, (_, i) => UYE(String(i + 1)))
-    const s = await uyeleriOku(istemci(cok))
+    const s = await uyeleriOku(istemci(cok), KIRACI)
     expect(s.durum === 'tamam' && s.kesildi && s.uyeler.length === UYE_SAYFA_SINIRI).toBe(true)
   })
 
   it('42501 yetkisiz; başka hata olculemedi', async () => {
-    expect(await uyeleriOku(istemci({ kod: '42501' }))).toEqual({ durum: 'yetkisiz' })
-    expect(await uyeleriOku(istemci({ kod: 'XX000' }))).toEqual({ durum: 'olculemedi' })
+    expect(await uyeleriOku(istemci({ kod: '42501' }), KIRACI)).toEqual({ durum: 'yetkisiz' })
+    expect(await uyeleriOku(istemci({ kod: 'XX000' }), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('bozuk satır olculemedi', async () => {
-    expect(await uyeleriOku(istemci([UYE('1', { role: 7 })]))).toEqual({ durum: 'olculemedi' })
+    expect(await uyeleriOku(istemci([UYE('1', { role: 7 })]), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('ağ hatası olculemedi', { timeout: 30_000 }, async () => {
-    expect(await uyeleriOku(istemci([], [], true))).toEqual({ durum: 'olculemedi' })
+    expect(await uyeleriOku(istemci([], [], true), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 })
 

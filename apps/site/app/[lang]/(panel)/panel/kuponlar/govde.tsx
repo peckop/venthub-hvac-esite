@@ -6,6 +6,7 @@ import type { Dil } from '@/lib/dil'
 import { panelAdresi } from '@/lib/panel/adres'
 import { gecmisAdresi, sayaclar, SUZGEC_KIMLIKLERI, suzgecUyar, yeniyiUsteAl, type Suzgec } from '@/lib/panel/kuponlar/gorunum'
 import { KUPON_SAYFA_SINIRI, kuponGecmisiOku, kuponlariOku } from '@/lib/panel/kuponlar/okuma'
+import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { doldur } from '../site-siparisleri/metin-dilden'
 import { SiparisSuzgeci } from '../site-siparisleri/suzgec'
 import { type KuponEylemleri, KuponKarti } from './kupon-karti'
@@ -48,7 +49,7 @@ export function KuponlarGovdesi({ supabase, lang, suzgec, secili, eylemler }: { 
 }
 
 async function KuponlarVerisi({ supabase, metin, lang, suzgec, secili, eylemler }: { supabase: SupabaseClient<Database>; metin: KuponMetni; lang: Dil; suzgec: Suzgec; secili: string | null; eylemler?: KuponlarEylemleri }) {
-  const okuma = await kuponlariOku(supabase)
+  const okuma = await kuponlariOku(supabase, await kiraciKimligiOku(supabase))
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
   const sayi = sayaclar(okuma.kuponlar)
