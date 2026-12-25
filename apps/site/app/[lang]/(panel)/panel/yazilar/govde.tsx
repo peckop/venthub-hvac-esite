@@ -2,6 +2,7 @@ import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Suspense } from 'react'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
+import { ListeSayfasi } from '@/components/panel/liste'
 import { YaziListesi } from '@/components/panel/yazilar/yazi-listesi'
 import type { Dil } from '@/lib/dil'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
@@ -17,23 +18,13 @@ import { konuAdiBul, type YaziMetni, yaziMetniDilden } from './metin-dilden'
 export function YazilarGovdesi({ supabase, lang }: { supabase: SupabaseClient<Database>; lang: Dil }) {
   const metin = yaziMetniDilden(lang)
   return (
-    <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
-      <header>
-        <h1 style={{ margin: 0 }}>{metin['pn.yazilar']}</h1>
-        <p style={{ margin: 0 }}>{metin['ic.alt-liste']}</p>
-      </header>
-      <p data-yalniz-yayinda="">{metin['yz.yalniz-yayinda']}</p>
-      {/* "Panelde yazılanlar" (YZ-3): taslakların var olup olmadığı bu oturumda görülemez; "yok" ya da "0" denmez (OPS şartı). */}
-      <section aria-labelledby="yz-panelde" data-panelde-yazilanlar="">
-        <h2 id="yz-panelde" style={{ margin: 0 }}>{metin['ic.panelde']}</h2>
-        <p style={{ margin: 0 }}>{metin['pu.henuz-acik-degil']}</p>
-      </section>
-      <h2 style={{ margin: 0 }}>{metin['ic.sitede']}</h2>
-      {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık ve not hemen gelir. */}
+    // Ortak liste sayfası kalıbı (TSR-277): H1 + alt metin + yan boşluk 24 `ListeSayfasi`. Arama satırı ve iki bölüm veri bileşenindedir (`YaziListesi`).
+    <ListeSayfasi baslik={metin['pn.yazilar'] ?? ''} alt={metin['ic.alt-liste']}>
+      {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık ve alt metin hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={6} etiket={metin['pu.yukleniyor']} />}>
         <YazilarVerisi supabase={supabase} dil={lang} metin={metin} />
       </Suspense>
-    </main>
+    </ListeSayfasi>
   )
 }
 
@@ -64,11 +55,17 @@ async function YazilarVerisi({ supabase, dil, metin }: { supabase: SupabaseClien
       dil={dil}
       metin={{
         ara: metin['ic.ara'] ?? '',
+        araEtiket: metin['t.ara-2'] ?? '',
         yeni: metin['ic.yeni'] ?? '',
         bos: metin['yz.liste-bos'] ?? '',
         hicYok: metin['yz.hic-yok'] ?? '',
         acikDegil: metin['pu.henuz-acik-degil'] ?? '',
-        baslik: metin['ic.sitede'] ?? '',
+        panelde: metin['ic.panelde'] ?? '',
+        panelAlt: metin['ic.panelde-alt'] ?? '',
+        // "Panelde yazılanlar" (YZ-3): taslakların var olup olmadığı bu oturumda görülemez; "yok" ya da "0" denmez (OPS şartı), nedeni söylenir.
+        panelNot: metin['yz.yalniz-yayinda'] ?? '',
+        sitede: metin['ic.sitede'] ?? '',
+        siteAlt: metin['ic.sitede-alt'] ?? '',
       }}
     />
   )
