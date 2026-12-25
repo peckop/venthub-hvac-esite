@@ -21,10 +21,10 @@ type ListeArgumanlari = Database['public']['Functions']['katalog_panel_model_lis
 export function rpcArgumanlari(kiraciId: string, p: UrunRpcParametreleri, sayfa: number, rpcHazir: boolean = SUZGEC_RPC_HAZIR): ListeArgumanlari {
   const yeni = rpcHazir
     ? {
-        ...((p.p_grup ?? null) === null ? {} : { p_grup: p.p_grup }),
-        ...((p.p_tur ?? null) === null ? {} : { p_tur: p.p_tur }),
-        ...((p.p_marka ?? null) === null ? {} : { p_marka: p.p_marka }),
-        ...((p.p_stok ?? null) === null ? {} : { p_stok: p.p_stok }),
+        ...(p.p_grup == null ? {} : { p_grup: p.p_grup }),
+        ...(p.p_tur == null ? {} : { p_tur: p.p_tur }),
+        ...(p.p_marka == null ? {} : { p_marka: p.p_marka }),
+        ...(p.p_stok == null ? {} : { p_stok: p.p_stok }),
       }
     : {}
   return {
