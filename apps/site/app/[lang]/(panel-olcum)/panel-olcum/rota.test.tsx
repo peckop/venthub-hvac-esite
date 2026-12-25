@@ -18,6 +18,7 @@ vi.mock('next/headers', () => ({
   headers: async () => ({ get: (ad: string) => (ad === 'host' ? durum.host : ad === 'x-forwarded-host' ? durum.yonlendirilen : null) }),
 }))
 vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(),
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
