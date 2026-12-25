@@ -16,7 +16,7 @@
  * o komutun adını yorumda anmak zorunda. Bu yüzden ölçüm KOD üzerinde yapılır, yorum
  * satırları atılarak. Aynı tuzağa 2026-09-16'da iki kez düşüldü.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect,it } from 'vitest'
@@ -118,5 +118,29 @@ describe('INV-GOLGE-1 — gölge kurucusu sözleşmesi', () => {
 
   it('varsayılan ad DAMGALI — sabit ad akranın gölgesini ezer', () => {
     expect(kodu()).toMatch(/golge_\$\{DAMGA\}/)
+  })
+
+  // ALT-458: taban adındaki tarih yalnız addır. İleri tarihli ad (aynı gün ikinci tazeleme) 26-27 Aralık damgalı sonraki migration'ı
+  // "tabandan önce" sayıp atlatır; kapsam yan dosyası tabanın İÇERDİĞİ son damgayı yazar ve seçim damgaya göre yapılır.
+  it('KAPSAM damgası: betik <tarih>_kapsam.txt okur ve migration seçimi damga > kapsam ile yapılır', () => {
+    const k = kodu()
+    expect(k).toMatch(/_kapsam\.txt/)
+    expect(k).toMatch(/damgasi\(d\) > kapsam/)
+    expect(k).toMatch(/\\d\{14\}/)
+  })
+
+  it('her kapsam dosyası: tam taban eşi VAR, ilk satır 14 hane, var olan bir migration damgası, adın tarihini AŞMAZ', () => {
+    const dizin = resolve(process.cwd(), 'supabase/baselines')
+    const migler = readdirSync(resolve(process.cwd(), 'supabase/migrations')).map((a) => a.split('_')[0])
+    const kapsamlar = readdirSync(dizin).filter((a) => /^\d{4}-\d{2}-\d{2}_kapsam\.txt$/.test(a))
+    expect(kapsamlar.length, 'kapsam dosyası bekleniyordu (2026-12-27 tabanı için)').toBeGreaterThan(0)
+    for (const ad of kapsamlar) {
+      const tarih = ad.slice(0, 10)
+      expect(existsSync(resolve(dizin, `${tarih}_public_schema.sql`)), `${ad}: tam taban dosyası yok`).toBe(true)
+      const ilk = (readFileSync(resolve(dizin, ad), 'utf8').split(/\r?\n/)[0] ?? '').trim()
+      expect(ilk, `${ad}: ilk satır 14 hane olmalı`).toMatch(/^\d{14}$/)
+      expect(migler, `${ad}: ${ilk} var olan bir migration damgası değil`).toContain(ilk)
+      expect(ilk.slice(0, 8) <= tarih.replace(/-/g, ''), `${ad}: kapsam adın tarihini aşıyor`).toBe(true)
+    }
   })
 })

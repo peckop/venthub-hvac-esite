@@ -79,7 +79,8 @@ const TETIKLER: [string, (typeof TABLOLAR)[number], string][] = [
 const IZIN_LISTESI = "current_user not in ('service_role', 'postgres', 'supabase_admin')"
 const IADE_IZIN = "current_user in ('service_role', 'postgres', 'supabase_admin') or public.is_admin_claim()"
 /** Müşteri formunun gönderdiği + sunucu damgaları + kimlik: bunlar dışında her iade kolonu yasaklı olmalı. */
-const IADE_IZINLI = new Set(['id', 'user_id', 'order_id', 'status', 'reason', 'description', 'tenant_id', 'requested_at', 'created_at', 'updated_at'])
+// iade_no (ALT-458) sunucu damgasıdır: iade_no_damgala tetiği INSERT'te kendi üretir, UPDATE'te değişimi 42501 ile reddeder; istemci değeri yok sayılır.
+const IADE_IZINLI = new Set(['id', 'user_id', 'order_id', 'status', 'reason', 'description', 'tenant_id', 'requested_at', 'created_at', 'updated_at', 'iade_no'])
 
 /** venthub_returns kolon evreni = taban "public". bloğu ∪ taban tarihinden sonraki add column'lar. */
 function iadeKolonlari(zincir: Mig[], taban: { tarih: string; sql: string }): Set<string> {
@@ -159,8 +160,8 @@ describe('INV-SIPARIS-ISTEMCI-YAZMA-1 · müşteri sipariş verisine yazamaz', (
     expect(degerlendir(zincir, taban)).toEqual([])
   })
 
-  it('iade kolon evreni tabanın YALNIZ public bloğundan okunuyor (15 kolon, arşiv şeması karışmıyor)', () => {
-    expect(iadeKolonlari(zincir, taban).size).toBe(15)
+  it('iade kolon evreni tabanın YALNIZ public bloğundan okunuyor (16 kolon, arşiv şeması karışmıyor)', () => {
+    expect(iadeKolonlari(zincir, taban).size).toBe(16)
   })
 
   describe('AYIRT EDİCİLİK — her ihlal yakalanıyor', () => {

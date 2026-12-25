@@ -204,3 +204,7 @@ kayıp olup olmadığı görünür. Bu tazelemede `<` işaretli (kaybolan) tek s
 farkları hiç koşmadı — ama ekranda hata da görünmedi. Farklar `;` ile ayrılıp yeniden
 ölçüldü. ⭐Ders: `&&` ile zincirlenen ölçüm, başarısızlığı "fark" sayan bir araçla
 kullanılamaz; sessiz eksik ölçüm üretir.
+
+## Kapsam yan dosyası (`<tarih>_kapsam.txt`)
+
+Taban dosyasının adındaki tarih yalnız addır. Gölge kurucusu (`scripts/db/golge-kur.mjs`) sonraki migration seçimini kapsam dosyası varsa damgaya göre (`damga > kapsam`) yapar, yoksa ad tarihine göre. Adı bugünden ileri verilen taban (2026-12-27, ALT-458) 26-27 Aralık damgalı migration'ı "tabandan önce" sayıp atlatırdı. Kapsam dosyasının ilk satırı tabanın içerdiği son migration damgasıdır (14 hane). Bekçi: `golge-kurucu.test.ts` (INV-GOLGE-1, KAPSAM maddeleri).
