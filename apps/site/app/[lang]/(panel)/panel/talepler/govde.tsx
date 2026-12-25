@@ -3,6 +3,7 @@ import type { Database } from '@db/database.types'
 import { Button } from '@/components/ds/button/Button'
 import { TaleplerListe } from '@/components/satis-talep/talepler-liste'
 import type { Dil } from '@/lib/dil'
+import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { talepKaydi } from '@/lib/satis-talep/liste'
 import { TALEP_SAYFA_SINIRI, imhaUyarisiOku, talepleriOku } from '@/lib/satis-talep/okuma'
 import type { ImhaUyarisi } from '@/lib/satis-talep/tipler'
@@ -21,7 +22,8 @@ const UYARI_ANAHTARLARI: Record<Exclude<ImhaUyarisi, 'tamam' | 'yetkisiz'>, stri
  * "kayıt yok" ile "okunamadı" ayrı durumdur. `sorgu` süzgeç/arama/sıralama adres parametreleridir (`liste-sorgusu.ts`), istemci bileşenine taşınır.
  */
 export async function TaleplerGovdesi({ supabase, lang, sorgu }: { supabase: SupabaseClient<Database>; lang: Dil; sorgu: string }) {
-  const [talepler, uyari] = await Promise.all([talepleriOku(supabase), imhaUyarisiOku(supabase, new Date())])
+  const kiraciId = await kiraciKimligiOku(supabase)
+  const [talepler, uyari] = await Promise.all([talepleriOku(supabase, kiraciId), imhaUyarisiOku(supabase, kiraciId, new Date())])
   const metin = talepMetniDilden(lang)
 
   return (
@@ -31,7 +33,7 @@ export async function TaleplerGovdesi({ supabase, lang, sorgu }: { supabase: Sup
           <h1 style={{ margin: 0 }}>{metin['pn.talepler']}</h1>
           <p style={{ margin: 0 }}>{metin['tl.alt']}</p>
         </div>
-        <Button tur="cerceveli" disabled aria-disabled="true" title={metin['talep.bagli-degil']}>
+        <Button tur="cerceveli" disabled aria-disabled="true" title={metin['pu.henuz-acik-degil']}>
           {metin['tl.ekle']}
         </Button>
       </header>

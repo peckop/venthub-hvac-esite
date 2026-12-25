@@ -37,6 +37,8 @@ export interface ListeSutunu<T> extends MotorSutunu<T> {
 export interface ListeEylemi {
   ad: string
   onClick?: () => void
+  /** true: eylem satırın hızlı bakış çekmecesini açar (satır "Aç" eylemi); çekmece durumu çekirdekte olduğu için `onClick` yerine bu işaret kullanılır. Hızlı bakış kapalıysa `onClick` aynen kalır. */
+  bakisAc?: boolean
   tehlike?: boolean
   disabled?: boolean
   onay?: boolean | { baslik?: string; metin?: string; evet?: string }
@@ -107,4 +109,8 @@ export interface ListeOrtak<T> {
   onYenidenDene?: () => void
   /** Listenin üstünde (araç çubuğundan önce) çizilen ekran bildirimi. */
   ust?: ReactNode
+  /** Araç çubuğunun SOLUNDA, aynı satırda çizilir (ör. Seri · Model seçici); arama ve süzgeçlerle tek satır olur (prototip Ürünler). */
+  aracOnu?: ReactNode
+  /** Alttaki yapışkan durum şeridinin yazısı (ör. "N model · N gizli · süzgeçte N"); verilmezse `{n} kayıt` (`ms.p-kayit-n`). */
+  durumMetni?: string
 }

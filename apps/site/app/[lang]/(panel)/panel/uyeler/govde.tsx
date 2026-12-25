@@ -4,7 +4,7 @@ import { Suspense } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import type { Dil } from '@/lib/dil'
-import { panelAdresi } from '@/lib/panel/adres'
+import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { adaGoreSirala, sayaclar, SUZGEC_KIMLIKLERI, suzgecUyar, type Suzgec } from '@/lib/panel/uyeler/gorunum'
 import { UYE_SAYFA_SINIRI, uyeleriOku } from '@/lib/panel/uyeler/okuma'
 import { oturumRolu } from '@/lib/panel/uyeler/oturum-rolu'
@@ -27,7 +27,7 @@ const SUZGEC_ADI: Readonly<Record<Suzgec, 'sy.s-musteri' | 'sy.s-personel' | 'bb
  * İstemci ve rol eylemi PARAMETREDİR: üretimde oturumlu sunucu istemcisi ve `kaydetRol`; ölçüm yolunda yalnız sahte örnek veri ve `rolEylemi` YOK
  * (rol formu çizilir ama devre dışıdır, hiçbir yazma çağrısı yapılmaz). Bu dosya kapı çağırmaz, istemci kurmaz ve ortam bayrağı okumaz.
  */
-export function UyelerGovdesi({ supabase, lang, suzgec, rolEylemi, personelAdresi }: { supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; rolEylemi?: RolEylemi; personelAdresi?: string }) {
+export function UyelerGovdesi({ supabase, lang, suzgec, rolEylemi, taban = PANEL_KOKU, personelAdresi }: { taban?: string; supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; rolEylemi?: RolEylemi; personelAdresi?: string }) {
   const metin = uyeMetniDilden(lang)
   return (
     <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
@@ -49,13 +49,13 @@ export function UyelerGovdesi({ supabase, lang, suzgec, rolEylemi, personelAdres
       </header>
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
-        <UyelerVerisi supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} rolEylemi={rolEylemi} />
+        <UyelerVerisi taban={taban} supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} rolEylemi={rolEylemi} />
       </Suspense>
     </main>
   )
 }
 
-async function UyelerVerisi({ supabase, metin, lang, suzgec, rolEylemi }: { supabase: SupabaseClient<Database>; metin: UyeMetni; lang: Dil; suzgec: Suzgec; rolEylemi?: RolEylemi }) {
+async function UyelerVerisi({ supabase, metin, lang, suzgec, rolEylemi, taban }: { taban: string; supabase: SupabaseClient<Database>; metin: UyeMetni; lang: Dil; suzgec: Suzgec; rolEylemi?: RolEylemi }) {
   const [okuma, rol] = await Promise.all([kiraciKimligiOku(supabase).then((kiraci) => uyeleriOku(supabase, kiraci)), oturumRolu(supabase)])
   // Yazma yüzeyi yalnız firma sahibine açılır; bu yalnız GÖSTERİMDİR, asıl kapı sunucu eylemi ve veritabanıdır.
   const yazabilir = rol === ROL_YAZAN
@@ -63,7 +63,7 @@ async function UyelerVerisi({ supabase, metin, lang, suzgec, rolEylemi }: { supa
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
   const sayi = sayaclar(okuma.uyeler)
   const secenekler = SUZGEC_KIMLIKLERI.map((k) => ({ id: k, ad: doldur(metin[SUZGEC_ADI[k]], { n: sayi[k] }) }))
-  const adresler = Object.fromEntries(SUZGEC_KIMLIKLERI.map((k) => [k, `${panelAdresi(lang, YOL)}?s=${k}`]))
+  const adresler = Object.fromEntries(SUZGEC_KIMLIKLERI.map((k) => [k, `${tabanAdresi(taban, lang, YOL)}?s=${k}`]))
   const gorunen = adaGoreSirala(okuma.uyeler.filter((u) => suzgecUyar(suzgec, u.rol)))
   return (
     <>

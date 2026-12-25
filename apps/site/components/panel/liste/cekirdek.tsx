@@ -9,12 +9,12 @@ import { RecordPeek } from '@/components/ds/erp/RecordPeek'
 import { FilterRail, type FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { ListToolbar, type ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { Pagination } from '@/components/ds/listing/Pagination'
-import { ViewToggle } from '@/components/ds/listing/ViewToggle'
 import { seciliKayitlar, secimiKoru, topluSonrasiSecim, type TopluSonuc } from '@/lib/panel/liste/secim'
 import { type GorunumKipi,gorunumOku, gorunumYaz, tarayiciDeposu } from '@/lib/panel/liste/tercih'
 import { type ListeDurumu, SAYFA_BOYUTU, type Sira } from '@/lib/panel/liste/tipler'
 
 import { useDarEkran } from './dar-ekran'
+import { GorunumAnahtari } from './gorunum-anahtari'
 import { listeyiIndir } from './indir'
 import { metinDoldur } from './metin'
 import type { ListeBakisi, ListeOrtak } from './tipler'
@@ -189,8 +189,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   const onBak = bakisAcik ? (id: string): void => setBakilan(id) : p.onSatir === undefined ? undefined : (id: string): void => { const k = kayitBul(id); if (k !== undefined) p.onSatir?.(k) }
   const onSatir = p.onSatir === undefined ? undefined : (id: string): void => { const k = kayitBul(id); if (k !== undefined) p.onSatir?.(k) }
 
-  const gorunumSec = (v: 'liste' | 'kart'): void => {
-    const kip: GorunumKipi = v === 'kart' ? 'kart' : 'tablo'
+  const gorunumSec = (kip: GorunumKipi): void => {
     setGorunumSecim(kip)
     gorunumYaz(tarayiciDeposu('local'), p.ad, kip)
   }
@@ -205,34 +204,38 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
       {p.ust}
       {bildirim === null ? null : <p role="alert">{bildirim}</p>}
-      <ListToolbar
-        key={temizSayac}
-        kip="panel"
-        sayi={p.toplam}
-        sayiMetin={metinDoldur(M('ms.p-kayit-n'), { n: p.toplam })}
-        gorunumYanda
-        suzgecler={p.aracSuzgecleri}
-        sutunDugme={p.ozetGovdesi === undefined}
-        aramaKutu={{
-          deger: durum.arama,
-          onDeger: (v) => degistir({ ...durum, arama: v, sayfa: 1 }),
-          yerTutucu: p.aramaYerTutucu ?? M('t.ara-2'),
-          etiket: p.aramaYerTutucu ?? M('t.ara-2'),
-        }}
-        metin={metin}
-      />
-      {kapat.gorunum === undefined && !dar && p.ozetGovdesi === undefined && p.tabloYerine === undefined ? (
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <ViewToggle deger={gorunum === 'kart' ? 'kart' : 'liste'} onDegisim={gorunumSec} metin={metin} />
+      {/* Üst satır (prototip): [aracOnu: Seri · Model] [arama + süzgeçler + Sütunlar] [Süzgeçleri temizle] [Tablo · Kart], hepsi TEK satır; sığmazsa alta sarar.
+          Kayıt sayısı araç çubuğunda değil alttaki yapışkan durum şeridindedir (`sayiMetin` verilmez). */}
+      <div data-liste-ust-satir="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
+        {p.aracOnu === undefined ? null : <div style={{ flex: 'none' }}>{p.aracOnu}</div>}
+        <div style={{ flex: '1 1 0', minWidth: 'min(100%, var(--kolon-genis))' }}>
+          <ListToolbar
+            key={temizSayac}
+            kip="panel"
+            sayi={p.toplam}
+            gorunumYanda
+            suzgecler={p.aracSuzgecleri}
+            sutunDugme={p.ozetGovdesi === undefined}
+            aramaKutu={{
+              deger: durum.arama,
+              onDeger: (v) => degistir({ ...durum, arama: v, sayfa: 1 }),
+              yerTutucu: p.aramaYerTutucu ?? M('t.ara-2'),
+              etiket: p.aramaYerTutucu ?? M('t.ara-2'),
+            }}
+            metin={metin}
+          />
         </div>
-      ) : null}
-      {p.temizleAd !== undefined && (durum.arama !== '' || Object.keys(durum.suzgec).length > 0) ? (
-        <div style={{ display: 'flex' }}>
+        {p.temizleAd !== undefined && (durum.arama !== '' || Object.keys(durum.suzgec).length > 0) ? (
           <Button tur="baglanti" onClick={suzgecleriTemizle}>
             {p.temizleAd}
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+        {kapat.gorunum === undefined && !dar && p.ozetGovdesi === undefined && p.tabloYerine === undefined ? (
+          <div style={{ flex: 'none' }}>
+            <GorunumAnahtari deger={gorunum === 'kart' ? 'kart' : 'tablo'} onDegisim={gorunumSec} metin={metin} />
+          </div>
+        ) : null}
+      </div>
       {p.tabloYerine !== undefined ? (
         p.tabloYerine
       ) : p.ozetGovdesi !== undefined ? (
@@ -259,7 +262,15 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           onBak={onBak}
           onSatir={onSatir}
           bakilan={bakilan}
-          eylemler={p.satirEylemleri === undefined || kapat.menu !== undefined ? undefined : (id) => { const k = kayitBul(id); return k === undefined ? [] : (p.satirEylemleri?.(k) ?? []) }}
+          eylemler={
+            p.satirEylemleri === undefined || kapat.menu !== undefined
+              ? undefined
+              : (id) => {
+                  const k = kayitBul(id)
+                  // `bakisAc` eylemi çekirdeğin çekmecesini açar (durum burada); DataTable'a yalnız ad ve onClick gider.
+                  return k === undefined ? [] : (p.satirEylemleri?.(k) ?? []).map(({ bakisAc, ...e }) => (bakisAc === true && bakisAcik ? { ...e, onClick: () => setBakilan(id) } : e))
+                }
+          }
           bos={Object.keys(durum.suzgec).length > 0 || durum.arama !== '' ? (p.bosSuzgec ?? p.bos) : p.bos}
           aramaVurgu={durum.arama === '' || p.aramaVurgusu === false ? undefined : durum.arama}
           bosEylem={
@@ -278,6 +289,26 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       {p.tumu === true ? null : (
         <Pagination toplam={p.toplam} boyut={sayfaBoyutu} sayfa={p.sayfa} onSayfa={(s) => degistir({ ...durum, sayfa: s })} kisa={dar} metin={metin} />
       )}
+      {/* Alt yapışkan durum şeridi (prototip): kayıt sayısı özeti; sayfa kaysa da görünür kalır. */}
+      <div
+        data-liste-durum=""
+        style={{
+          position: 'sticky',
+          bottom: 0,
+          zIndex: 2,
+          display: 'flex',
+          alignItems: 'center',
+          minHeight: 'var(--hedef-min)',
+          padding: '0 var(--bosluk-12)',
+          background: 'hsl(var(--surface-card))',
+          borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
+          fontSize: 'var(--size-body-small)',
+          color: 'hsl(var(--text-body))',
+          fontVariantNumeric: 'tabular-nums',
+        }}
+      >
+        {p.durumMetni ?? metinDoldur(M('ms.p-kayit-n'), { n: p.toplam })}
+      </div>
       {bakisAcik ? (
         <RecordPeek
           acik={bakisVerisi !== null}

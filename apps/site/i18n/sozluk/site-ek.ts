@@ -124,7 +124,6 @@ export const trEk = {
   'talep.kesildi': 'En yeni {n} talep gösteriliyor; arama ve süzgeç yalnız bunlar üzerinde çalışır.',
   'talep.suzgec-bos': 'Süzgece uyan kayıt yok.',
   'talep.t-geri-arama': 'Geri arama',
-  'talep.bagli-degil': 'Bu işlem henüz bağlı değil',
   // Panel Ürünler listesi (TSR-259; Tasarım isteği, anahtarlar şerit gereği burada).
   'pu.henuz-acik-degil': 'Henüz açık değil',
   'pu.d-arsiv': 'Arşiv',
@@ -336,6 +335,10 @@ export const trEk = {
   'sy.t-isleme': 'İşleme alındı',
   // Panel › Site › İadeler: tutar ve iç not bölümleri (yönetici okuma işlevi). İç not başlığı ve "Not yok." sipariş ekranının anahtarlarıdır (sy.f-not, sy.not-yok).
   'sy.i-tutar': 'Geri ödenecek tutar',
+  // STS-125: kart özet satırı metinleri, prototip PanelSite.dc.html:74 ve :88 (sözlük: satis/assets/ornek/sozluk-ek.tr.json); prototip adıyla aynı.
+  'sy.iade-tutar-v': 'İade tutarı {t}',
+  'sy.kupon-v': 'Kupon {k} · − {t}',
+  'sy.kargo-v': '{k} · takip {n}',
   // Panel › Site › Kuponlar: işlem geçmişi bölümü (yönetici okuma işlevi). Başlık, boş hâl ve okunamadı sipariş ekranının anahtarlarıdır (sy.gecmis, sy.gecmis-yok, sy.gecmis-okunamadi).
   'sy.k-gecmis-goster': 'Geçmişi göster',
   'sy.k-a-insert': 'Kupon oluşturuldu',
@@ -407,6 +410,9 @@ export const trEk = {
   'sy.ku-csv-kesildi': 'Dosya yalnız en yeni {n} kullanıcıyı içerir.',
   'sy.ku-csv-hata-iz': 'İndirme kaydı yazılamadığı için dosya verilmedi.',
   'sy.ku-csv-hata': 'Dosya hazırlanamadı. Biraz sonra tekrar deneyin.',
+  'bd.k-gorev': 'Gecikmiş görevler',
+  'bd.k-izlenen': 'İzlenen kayıtlar',
+  'bd.k-bekleyen': 'Bekleyen sipariş',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -485,7 +491,6 @@ export const enEk = {
   'talep.kesildi': 'Showing the newest {n} requests; search and filters work only on these.',
   'talep.suzgec-bos': 'No records match the filter.',
   'talep.t-geri-arama': 'Callback request',
-  'talep.bagli-degil': 'This action is not connected yet',
   'pu.henuz-acik-degil': 'Not available yet',
   'pu.d-arsiv': 'Archived',
   'pu.seri-yok': 'No series yet.',
@@ -679,6 +684,9 @@ export const enEk = {
   'sy.iade-tarihler': 'Dates',
   'sy.t-isleme': 'Processed',
   'sy.i-tutar': 'Amount to be refunded',
+  'sy.iade-tutar-v': 'Return value {t}',
+  'sy.kupon-v': 'Coupon {k} · − {t}',
+  'sy.kargo-v': '{k} · tracking {n}',
   'sy.k-gecmis-goster': 'Show history',
   'sy.k-a-insert': 'Coupon created',
   'sy.k-a-update': 'Coupon changed',
@@ -744,4 +752,7 @@ export const enEk = {
   'sy.ku-csv-kesildi': 'The file has only the newest {n} users.',
   'sy.ku-csv-hata-iz': 'The file was not provided because the download record could not be written.',
   'sy.ku-csv-hata': 'The file could not be prepared. Try again shortly.',
+  'bd.k-gorev': 'Overdue tasks',
+  'bd.k-izlenen': 'Followed records',
+  'bd.k-bekleyen': 'Backorder',
 } as const satisfies Readonly<Record<string, string>>

@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
+import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
 import { csvUret, dosyaAdi,excelUret } from '@/lib/panel/liste/disa-aktar'
 import { ADAY_KAYIT_SINIRI, grupAdaylari, grupla, ozetle, ozetOlculeri } from '@/lib/panel/liste/grup-ozet'
@@ -32,6 +33,20 @@ export interface IstemciListeProps<T> extends ListeOrtak<T> {
   aramaMetni?: (kayit: T) => string
   /** Arama metni adrese yazılır mı (varsayılan evet). Kişisel veri içeren listelerde false: arama yalnız bellekte kalır (URL'e sızmaz). */
   aramaAdreste?: boolean
+  /**
+   * Araç çubuğunda açılır (menü) süzgeç olarak da çizilecek süzgeç sütunları (prototip Talepler: Bölüm ▾ Tür ▾). Sütun, sol süzgeç sütunundakiyle AYNI süzgeç durumunu
+   * kullanır (adreste `lk-f-<sütun>`); `suzgec` ayarı olan bir sütun olmalıdır. İlk seçenek "Hepsi" (`hepsi`), öteki seçenekler `oge(ad, n)` ile adlanır.
+   */
+  aracSuzgecAyarlari?: readonly AracSuzgeci[]
+}
+
+export interface AracSuzgeci {
+  sutun: string
+  baslik: string
+  /** "Hepsi" seçeneğinin adı; `toplam` bütün seçeneklerin sayılarının toplamıdır. */
+  hepsi: (toplam: number) => string
+  /** Seçenek adı: `ad` sütunun süzgeç etiketi, `n` o değerin kayıt sayısı. */
+  oge: (ad: string, n: number) => string
 }
 
 const sabitAbone = (): (() => void) => () => undefined
@@ -107,13 +122,29 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
     siraKaydiYaz(tarayiciDeposu('session'), p.ad, idImza === '' ? [] : idImza.split('|'))
   }, [p.ad, idImza])
 
-  const sayilar = suzgecSayilari(kayitlar, sutunlar, durum, acikSuzgec, dil, p.eslesir, tohumlar, p.aramaMetni)
+  const aracSayilari = (p.aracSuzgecAyarlari ?? []).map((a) => a.sutun).filter((id) => !acikSuzgec.includes(id))
+  const sayilar = suzgecSayilari(kayitlar, sutunlar, durum, [...acikSuzgec, ...aracSayilari], dil, p.eslesir, tohumlar, p.aramaMetni)
   const suzgecDegistir = (id: string, deger: string | null): void => {
     const yeni: Record<string, string> = { ...durum.suzgec }
     if (deger === null) delete yeni[id]
     else yeni[id] = deger
     onDurum({ ...durum, suzgec: yeni, sayfa: 1 })
   }
+  // Araç çubuğu açılırları: aynı süzgeç durumu (`durum.suzgec`), ilk seçenek "Hepsi" (boş değer = süzgeç yok).
+  const aracSuzgecleri: ListToolbarSuzgec[] = (p.aracSuzgecAyarlari ?? []).flatMap((a) => {
+    const s = sutunlar.find((x) => x.id === a.sutun)
+    const liste = sayilar[a.sutun] ?? []
+    if (s === undefined || liste.length === 0) return []
+    const etiket = s.suzgec?.etiket ?? ((d: string) => d)
+    return [
+      {
+        baslik: a.baslik,
+        secenekler: [{ deger: '', ad: a.hepsi(liste.reduce((t, x) => t + x.n, 0)) }, ...liste.map((x) => ({ deger: x.deger, ad: a.oge(etiket(x.deger), x.n) }))],
+        secili: durum.suzgec[a.sutun] ?? '',
+        onSec: (v: string) => suzgecDegistir(a.sutun, v === '' ? null : v),
+      },
+    ]
+  })
   const suzgecBloklari: FilterRailBlok[] = acikSuzgec.flatMap((id) => {
     const s = sutunlar.find((x) => x.id === id)
     const liste = sayilar[id] ?? []
@@ -227,6 +258,7 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
       toplam={sonuc.n}
       sayfa={sonuc.sayfa}
       suzgecBloklari={suzgecBloklari}
+      aracSuzgecleri={aracSuzgecleri.length === 0 ? undefined : aracSuzgecleri}
       ekBloklar={ekBloklar}
       tumKayitlar={sonuc.suzulen}
       gruplu={gruplu}

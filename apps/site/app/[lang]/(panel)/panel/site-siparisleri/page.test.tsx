@@ -186,9 +186,27 @@ describe('site siparişleri sayfası', () => {
     expect(bos).toBeTruthy()
     expect(within(kart('1')).queryByText(/Aras/)).toBeNull()
     expect(within(kart('1')).queryByText(/·\s*$/)).toBeNull()
-    expect(within(kart('2')).getByText('Aras · T-9')).toBeTruthy()
-    expect(within(kart('2')).getByText(/YAZ · /)).toBeTruthy()
+    // Prototip PanelSite.dc.html:74: "{taşıyıcı} · takip {no}" ve "Kupon {kod} · − {tutar}" (eksi işareti U+2212).
+    expect(within(kart('2')).getByText('Aras · takip T-9')).toBeTruthy()
+    expect(within(kart('2')).getByText(/^Kupon YAZ · − /)).toBeTruthy()
+    expect(within(kart('2')).getByText(/^Kupon YAZ · − .*50,00/)).toBeTruthy()
     expect(within(kart('2')).getByText('m2@example.com')).toBeTruthy()
+  })
+
+  it('kargo ve kupon özeti: takip numarası yoksa taşıyıcı tek başına yazılır; indirimi olmayan kupon yalnız kodla; EN dilinde "tracking" ve "Coupon"', async () => {
+    await ac({
+      venthub_orders: [
+        SIP('1', 'shipped', { carrier: 'Aras', shipping_tracking_number: null, coupon_code: 'SADE', coupon_discount: null }),
+        SIP('2', 'shipped', { carrier: 'Yurtiçi', shipping_tracking_number: 'T-7', coupon_code: 'YAZ', coupon_discount: 50 }),
+      ],
+    }, 'tr', 'hepsi')
+    expect(within(kart('1')).getByText('Aras')).toBeTruthy()
+    expect(within(kart('1')).getByText('SADE')).toBeTruthy()
+    expect(within(kart('1')).queryByText(/takip|Kupon/)).toBeNull()
+    cleanup()
+    await ac({ venthub_orders: [SIP('2', 'shipped', { carrier: 'Yurtiçi', shipping_tracking_number: 'T-7', coupon_code: 'YAZ', coupon_discount: 50 })] }, 'en', 'hepsi')
+    expect(within(kart('2')).getByText('Yurtiçi · tracking T-7')).toBeTruthy()
+    expect(within(kart('2')).getByText(/^Coupon YAZ · − /)).toBeTruthy()
   })
 
   it('ayrıntı: kalemler, teslimat, notlar ve geçmiş (iade dahil), boş durumlar', async () => {

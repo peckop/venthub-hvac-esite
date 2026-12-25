@@ -1,7 +1,19 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Database } from '@db/database.types'
-import { imhaGunlugunuOku, imhaUyarisiOku, talepleriOku, talepReferansi } from './okuma'
+import {
+  imhaGunlugunuOku as imhaGunlugunuOkuHam,
+  imhaUyarisiOku as imhaUyarisiOkuHam,
+  talepleriOku as talepleriOkuHam,
+  type TalepSuzgeci,
+  talepReferansi,
+} from './okuma'
+
+/** Kiracı kimliği çağıran tarafından (belirteçten) verilir; testlerde sabit. Kiracı davranışı en altta ayrıca sınanır. */
+const KIRACI = '00000000-0000-4000-8000-0000000000c1'
+const talepleriOku = (i: SupabaseClient<Database>, s?: TalepSuzgeci) => talepleriOkuHam(i, KIRACI, s)
+const imhaGunlugunuOku = (i: SupabaseClient<Database>) => imhaGunlugunuOkuHam(i, KIRACI)
+const imhaUyarisiOku = (i: SupabaseClient<Database>, simdi: Date) => imhaUyarisiOkuHam(i, KIRACI, simdi)
 
 type Sonuc = { data: unknown; error: unknown }
 
@@ -140,6 +152,28 @@ describe('sütun listesi, sınır, yetki ayrımı', () => {
   it('günlük dolu: RPC sorulmaz; kalan>0 → eksik', async () => {
     const { istemci, rpcCagrilari } = sahte({ data: [{ kosum_id: 'k', kosum_zamani: '2026-12-22T03:23:00.000Z', silinen: 5, kalan: 7, parti_sayisi: 1, tenant_id: 't' }], error: null })
     expect(await imhaUyarisiOku(istemci, new Date('2026-12-22T12:00:00Z'))).toBe('eksik')
+    expect(rpcCagrilari).toEqual([])
+  })
+})
+
+describe('kiracı süzgeci (STS-127, kural 12): RLS ikinci kattır, açık süzgeç birincidir', () => {
+  it('talep sorgusu .eq(tenant_id, kiraci) taşır; kiracı sütunu yine seçilmez', async () => {
+    const { istemci, cagrilar } = sahte({ data: [SATIR], error: null })
+    await talepleriOkuHam(istemci, KIRACI)
+    expect(cagrilar).toContainEqual(['eq', ['tenant_id', KIRACI]])
+  })
+  it('imha günlüğü sorgusu .eq(tenant_id, kiraci) taşır', async () => {
+    const { istemci, cagrilar } = sahte({ data: [], error: null })
+    await imhaGunlugunuOkuHam(istemci, KIRACI)
+    expect(cagrilar).toContainEqual(['eq', ['tenant_id', KIRACI]])
+  })
+  it('kiracı yoksa (null) HİÇBİR sorgu ve RPC atılmaz; durum yetkisiz, olculemedi ya da bos DEĞİL', async () => {
+    const { istemci, cagrilar, tablolar, rpcCagrilari } = sahte({ data: [SATIR], error: null })
+    expect(await talepleriOkuHam(istemci, null)).toEqual({ durum: 'yetkisiz' })
+    expect(await imhaGunlugunuOkuHam(istemci, null)).toEqual({ durum: 'yetkisiz' })
+    expect(await imhaUyarisiOkuHam(istemci, null, new Date())).toBe('yetkisiz')
+    expect(tablolar).toEqual([])
+    expect(cagrilar).toEqual([])
     expect(rpcCagrilari).toEqual([])
   })
 })
