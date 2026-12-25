@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
-import { dilMi, dilParams, type Dil } from '@/lib/dil'
+import { dilMi, dilParams } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 
 /**
@@ -8,14 +8,15 @@ import { rotaAdresi } from '@/lib/rota'
  * verisi taşımadan açılırsa (yenileme, doğrudan adres, yer imi) forma yönlendirilir; boş ekran çizilmez. Gönderim kapalıyken
  * (`TALEP_GONDERIMI_ACIK`) her açılış talep verisizdir. Yönlendirme geçicidir (307): gönderim bağlanınca bu adres sonuç
  * verisiyle ekranı çizebilir, kalıcı yönlendirme bunu önbelleklerde kilitlerdi.
- * Tek şablon (`[alt]`) iki dilin adresini karşılar (EN dış adı içeride `thank-you` olarak kalır, `lib/rota/ic-yazim.ts` alt yolu taşır);
- * alt yol dile uymazsa 404 (tek sayfanın tek adresi, adres-semasi-standard A9). Arama motoruna girmez (`teklif-iste` noindex).
+ * Tek şablon (`[alt]`) iki dilin adresini karşılar: klasör TR adıyla durur, EN dış adı `/en/request-quote/thank-you` içeride `/en/teklif-iste/tesekkurler`
+ * olarak yazılır (site eki kaydı `teklif-iste-tesekkur`, `lib/rota/site-eki.ts`); iç yol dışarıdan istenirse proxy 404 verir, alt yol başka bir şeyse 404
+ * (tek sayfanın tek adresi, adres-semasi-standard A9). Arama motoruna girmez (`teklif-iste` noindex).
  */
-const ALT_YOL: Readonly<Record<Dil, string>> = { tr: 'tesekkurler', en: 'thank-you' }
+const ALT_YOL = 'tesekkurler'
 
 export async function talepAlindiAdresi(params: Promise<{ lang: string; alt: string }>): Promise<never> {
   const { lang, alt } = await dilParams(params)
-  if (!dilMi(lang) || ALT_YOL[lang] !== alt) notFound()
+  if (!dilMi(lang) || ALT_YOL !== alt) notFound()
   const forma = rotaAdresi('sabit', 'teklif-iste', lang)
   if (forma === null) notFound()
   return redirect(forma)

@@ -1,0 +1,150 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { LISTE_ANAHTARLARI, LISTE_ONEKLERI } from '@/components/panel/liste/metin'
+import { sozluk } from '@/i18n'
+import { ILISKI_ANAHTARLARI } from '@/lib/panel/urun-iliskileri/metin'
+import { adresliSatirlar, iliskiSayimlari, type IliskiListeSatiri, urunSecenekleri } from '@/lib/panel/urun-iliskileri/sorgu'
+import type { IliskiSatiri, IliskiTuru } from '@/lib/panel/urun-iliskileri/tipler'
+
+import { IliskiListe, type IliskiListeDurumu } from './iliski-liste'
+
+/** URN-383: ilişki tablosu bileşeni (UI-3..UI-5, UI-8). Gerçek sözlük; yönlendirici sahte. */
+const yonlendir = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => yonlendir, usePathname: () => '/tr/panel/urun-iliskileri' }))
+
+function metin(dil: 'tr' | 'en' = 'tr'): Record<string, string> {
+  const s: Readonly<Record<string, string>> = sozluk(dil)
+  const m: Record<string, string> = {}
+  for (const k of [...LISTE_ANAHTARLARI, ...ILISKI_ANAHTARLARI]) m[k] = s[k] ?? ''
+  for (const [k, v] of Object.entries(s)) if (LISTE_ONEKLERI.some((o) => k.startsWith(o))) m[k] = v
+  return m
+}
+
+const ham = (kaynak: string, hedef: string, tur: IliskiTuru): IliskiSatiri => ({
+  id: `${kaynak}:${hedef}:${tur}`,
+  kaynakKodu: kaynak,
+  kaynakAdTr: `Ad ${kaynak}`,
+  kaynakAdEn: `Name ${kaynak}`,
+  hedefKodu: hedef,
+  hedefAdTr: `Ad ${hedef}`,
+  hedefAdEn: null,
+  tur,
+  sira: 0,
+})
+const VERI = [ham('FAN-1', 'KLP-2', 'zorunlu'), ham('FAN-1', 'KMD-3', 'aksesuar'), ham('FAN-9', 'FAN-1', 'uyumsuz')]
+
+function ac(ek: { durum?: IliskiListeDurumu; satirlar?: readonly IliskiSatiri[]; sorgu?: string; dil?: 'tr' | 'en'; sayimlarYok?: boolean } = {}) {
+  const dil = ek.dil ?? 'tr'
+  const veri = ek.satirlar ?? VERI
+  const satirlar: IliskiListeSatiri[] = adresliSatirlar(veri, dil)
+  render(
+    <IliskiListe
+      durum={ek.durum ?? 'tamam'}
+      satirlar={satirlar}
+      toplam={satirlar.length}
+      sayfa={1}
+      boyut={50}
+      sorgu={ek.sorgu ?? ''}
+      sayimlar={ek.sayimlarYok === true ? null : iliskiSayimlari(veri)}
+      urunSecenekleri={urunSecenekleri(veri, dil)}
+      dil={dil}
+      metin={metin(dil)}
+    />,
+  )
+}
+
+afterEach(() => {
+  cleanup()
+  yonlendir.push.mockReset()
+  yonlendir.replace.mockReset()
+})
+
+describe('IliskiListe', () => {
+  it('UI-4: sütunlar Ürün, İlişkili ürün, İlişki; satırda ad ve altında kod, tür adı sözlükten', () => {
+    ac()
+    const basliklar = screen.getAllByRole('columnheader').map((h) => (h.textContent ?? '').replace(/[↑↓]/g, '').trim())
+    for (const ad of ['Ürün', 'İlişkili ürün', 'İlişki']) expect(basliklar).toContain(ad)
+    expect(screen.getAllByText('Ad FAN-1').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('KLP-2').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Zorunlu aksesuar').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Uyumsuz').length).toBeGreaterThan(0)
+  })
+
+  it('EN: ürün adı EN, ilişkili ürünün EN adı yoksa TR; tür adı EN', () => {
+    ac({ dil: 'en' })
+    expect(screen.getAllByText('Name FAN-1').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Ad KLP-2').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Required accessory').length).toBeGreaterThan(0)
+  })
+
+  it('UI-3: arama ipucu; süzgeç bloğu başlığı "Süzgeç"; İlişki ve Ürün süzgeçleri her seçenekte adetle (tür adedi, kaynak ürün adedi)', () => {
+    ac()
+    expect(screen.getByPlaceholderText('Ürün kodu, ad ya da ilişki türü')).toBeTruthy()
+    expect(screen.getByRole('complementary', { name: 'Süzgeç' })).toBeTruthy()
+    const ilis = within(screen.getByRole('region', { name: 'İlişki' }))
+    expect(ilis.getByRole('button', { name: /Zorunlu aksesuar/ }).textContent).toMatch(/1/)
+    const urun = within(screen.getByRole('region', { name: 'Ürün' }))
+    expect(urun.getByRole('button', { name: /Ad FAN-1/ }).textContent).toMatch(/2/)
+  })
+
+  it('UI-3: veri yoksa süzgeç bloğu çizilmez (ne İlişki ne Ürün)', () => {
+    ac({ durum: 'bos', satirlar: [], sayimlarYok: true })
+    expect(screen.queryByRole('region', { name: 'İlişki' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Ürün' })).toBeNull()
+  })
+
+  it('UI-4: boş hâl, arama/süzgeçte sonuç yok, yetkisiz ve okunamadı ayrı metinlerdir', () => {
+    ac({ durum: 'bos', satirlar: [], sayimlarYok: true })
+    expect(screen.getByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeTruthy()
+    cleanup()
+    ac({ durum: 'tamam', satirlar: [], sorgu: 'lk-q=xyz' })
+    expect(screen.getByText('Bu arama ya da süzgeçle ilişki bulunamadı.')).toBeTruthy()
+    cleanup()
+    ac({ durum: 'yetkisiz', satirlar: [], sayimlarYok: true })
+    expect(screen.getByText('Bu listeyi görme yetkiniz yok.')).toBeTruthy()
+    cleanup()
+    ac({ durum: 'olculemedi', satirlar: [], sayimlarYok: true })
+    expect(screen.getByText('Liste okunamadı.')).toBeTruthy()
+    expect(screen.queryByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeNull()
+  })
+
+  it('UI-5: çift tık kaynak ürünün kartını İlişkiler sekmesiyle açar; tek tık yönlendirmez', () => {
+    ac()
+    const satir = screen.getAllByRole('row').find((r) => r.textContent?.includes('KLP-2'))
+    expect(satir).toBeTruthy()
+    fireEvent.click(satir as HTMLElement)
+    expect(yonlendir.push).not.toHaveBeenCalled()
+    fireEvent.doubleClick(satir as HTMLElement)
+    expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/FAN-1?sekme=iliski')
+  })
+
+  it('UI-5: kaynak ürün adı hücre içi bağlantıdır; basınca kartı İlişkiler sekmesiyle açar, satırı açmaz (çift tık tetiklenmez)', () => {
+    ac()
+    const baglanti = document.querySelector('[data-dt-baglanti] button') as HTMLButtonElement
+    expect(baglanti.textContent).toBe('Ad FAN-1')
+    expect(baglanti.getAttribute('title')).toBe("Ürün kartında İlişkiler'i aç")
+    fireEvent.click(baglanti)
+    expect(yonlendir.push).toHaveBeenCalledTimes(1)
+    expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/FAN-1?sekme=iliski')
+    yonlendir.push.mockReset()
+    fireEvent.doubleClick(baglanti)
+    expect(yonlendir.push).not.toHaveBeenCalled()
+  })
+
+  it('UI-5: satır menüsü iki eylem: kaynak ürün kartında İlişkiler, ilişkili ürünün kartı (varsayılan sekme); ikisi de açık', () => {
+    ac()
+    fireEvent.click(screen.getAllByRole('button', { name: metin()['dt.eylemler'] ?? 'x' })[0] as HTMLElement)
+    const kaynak = screen.getByRole('menuitem', { name: "Ürün kartında İlişkiler'i aç" })
+    const hedef = screen.getByRole('menuitem', { name: 'İlişkili ürünün kartını aç' })
+    expect(kaynak.getAttribute('aria-disabled')).not.toBe('true')
+    expect(hedef.getAttribute('aria-disabled')).not.toBe('true')
+    fireEvent.click(hedef)
+    expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/KLP-2')
+  })
+
+  it('UI-8: yazma yok; ilişki ekle, sil ya da tür değiştir eylemi hiçbir yerde çizilmez', () => {
+    ac()
+    for (const ad of [/ekle/i, /sil/i, /Kaydet/i, /değiştir/i]) expect(screen.queryByRole('button', { name: ad })).toBeNull()
+  })
+})
