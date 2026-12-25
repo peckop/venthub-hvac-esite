@@ -27,8 +27,12 @@ export interface ListeSayfasiProps {
 export function ListeSayfasi({ baslik, alt, children }: ListeSayfasiProps) {
   const dar = useDarEkran()
   return (
-    <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: 'var(--bosluk-16) var(--bosluk-24)' }}>
-      <PageTitle baslik={baslik} alt={alt} mobil={dar} />
+    // Ölçüm (TSR-276 tur A, 26 Aralık): 1366'da başlık prototipten 4 px aşağıdaydı, alt yazı→süzgeç aralığı 8 px dardı;
+    // 375'te prototip yan boşluğu 16 (24 değil). Üst boşluk 12 + başlık bloğu altı 8; telefonda yan boşluk 16.
+    <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: dar ? 'var(--bosluk-16)' : 'var(--bosluk-12) var(--bosluk-24) var(--bosluk-16)' }}>
+      <div style={dar ? undefined : { marginBottom: 'var(--bosluk-8)' }}>
+        <PageTitle baslik={baslik} alt={alt} mobil={dar} />
+      </div>
       {children}
     </main>
   )

@@ -9,8 +9,9 @@ import { panelYardimiGetir } from '@/lib/panel/yardim/eylem'
 import type { YardimIcerigi } from '@/lib/panel/yardim/tipler'
 import { KabukTost } from './kabuk-tost'
 import { useMobil } from './mobil-mi'
-import { bildirimKurucu, hesapKurucu, islerKurucu, tekKutuKurucu, uygulamaKurucu, yardimKurucu } from './panel-ust-serit'
+import { bildirimKurucu, girisAdresi, hesapKurucu, islerKurucu, tekKutuKurucu, uygulamaBelirle, uygulamaKurucu, uygulamaSuz, yardimKurucu } from './panel-ust-serit'
 import { panelCikisi } from './panel-cikis'
+import { tabloYogunluguOku, tabloYogunluguUygula, tabloYogunluguYaz, tercihAbone, uygulamaTercihiOku, uygulamaTercihiYaz, type TabloYogunlugu, type UygulamaKimligi } from './panel-tercih'
 
 /** Menü satırı: işlev taşımaz (sunucu düzeninden istemciye geçirilebilir), gezinme `href` ile. */
 export type PanelMenuOge = Omit<ModuleShellItem, 'onClick' | 'alti'> & { alti?: PanelMenuOge[] }
@@ -114,22 +115,40 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
     }
   }, [])
 
+  // Tarayıcı tercihleri (sunucu ve ilk istemci çizimi varsayılan: ERP, sık tablo; hidrasyondan sonra saklanan değer okunur).
+  const tercih: UygulamaKimligi | undefined = useSyncExternalStore(tercihAbone, () => uygulamaTercihiOku(), () => undefined)
+  const yogunluk: TabloYogunlugu = useSyncExternalStore(tercihAbone, () => tabloYogunluguOku(), (): TabloYogunlugu => 'sik')
+  // Uygulama süzgeci (prototip `moduller.js` 69-75): Mağaza uygulamasında yalnız Ürün, Mağaza ve Ayarlar; ev (Masa) yalnız ERP'de.
+  const uyg = uygulamaBelirle(modul.moduller, modul.secili, tercih)
+  const gorunen = uygulamaSuz(modul.moduller, uyg)
+
+  // Uygulamaya ait sayfa (tercihten bağımsız çözülen) son seçileni kendisi yazar; ortak sayfa (Ürün, Ayarlar) tercihi okur, yazmaz
+  // (hidrasyonda ilk çizim tercihi henüz okumaz: yazsaydı saklanan seçimi ezerdi).
+  useEffect(() => {
+    const sabit = uygulamaBelirle(modul.moduller, modul.secili, 'erp') === uygulamaBelirle(modul.moduller, modul.secili, 'magaza')
+    if (sabit && tercih !== uyg) uygulamaTercihiYaz(uyg)
+  }, [modul.moduller, modul.secili, tercih, uyg])
+  useEffect(() => {
+    tabloYogunluguUygula(yogunluk)
+    return () => tabloYogunluguUygula('sik')
+  }, [yogunluk])
+
   const git = (adres: string) => () => router.push(adres)
   // ModuleShell menüsüz modüle tıklayınca bağlantıyı engelleyip `onClick` çağırır; işlev burada (istemcide) verilir.
   // Menülü modül yalnız menüsünü açar, menü satırları `href` ile gider.
   // Simge: prototip modül simgeleri (panel-simge.ts); Masa'nın ev simgesi üst menüde ve alt çubukta harf "M" yerine çizilir.
-  const moduller: ModuleShellModule[] = modul.moduller.map((m) => {
+  const moduller: ModuleShellModule[] = gorunen.map((m) => {
     const simge = m.simge ?? modul.simgeler?.[m.id]
     const kayit = simge ? { ...m, simge } : m
     return !m.menu?.length && m.href ? { ...kayit, onClick: git(m.href) } : kayit
   })
-  const anaHref = modul.moduller.find((m) => m.ana)?.href
-  // İşler sekmesi (telefon alt çubuğu): düzen vermediyse menüdeki İş takibi satırından (prototip `bundle.js:47564`).
-  const islerKaynagi: Omit<NonNullable<ModuleShellProps['isler']>, 'onClick'> | undefined = modul.isler ?? islerKurucu(modul.moduller)
+  const girisHref = girisAdresi(gorunen)
+  // İşler sekmesi (telefon alt çubuğu): düzen vermediyse menüdeki İş takibi satırından (prototip `bundle.js:47564`); Mağaza uygulamasında satır yok, yerinde Ara.
+  const islerKaynagi: Omit<NonNullable<ModuleShellProps['isler']>, 'onClick'> | undefined = modul.isler ?? islerKurucu(gorunen)
   const isler = islerKaynagi?.href ? { ...islerKaynagi, simge: islerKaynagi.simge ?? modul.simgeler?.isler, onClick: git(islerKaynagi.href) } : islerKaynagi
 
   // Arka ucu olmayan yüzeyler "Henüz açık değil" diye işaretli; sayı ve sonuç uydurulmaz (panel-ust-serit.ts).
-  const tekKutu = tekKutuKurucu(modul.moduller, modul.metin, (adres) => router.push(adres), dil, henuz)
+  const tekKutu = tekKutuKurucu(gorunen, modul.metin, (adres) => router.push(adres), dil, henuz)
   const bildirim = bildirimKurucu(modul.metin, modul.simgeler?.bildirim)
   // Yardım (TSR-279): yalnız panel AÇILINCA, yalnız bu sayfanın bölümleri sunucu eyleminden gelir; yardım sözlüğü istemci paketinde değildir.
   // Hata (ağ yok, yetki yok) ya da yardımsız sayfa: bölüm boş kalır ve `yd.bos` görünür; sonraki açılışta yeniden denenir.
@@ -142,8 +161,17 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
     )
   }
   const yardim = yardimKurucu(modul.metin, yardimVeri?.anahtar === yardimAnahtari ? yardimVeri.icerik : undefined, yardimAc)
-  const uygulama = uygulamaKurucu({ moduller: modul.moduller, secili: modul.secili, metin: modul.metin, git: (adres) => router.push(adres) })
-  const hesap = hesapKurucu({ dil, metin: modul.metin, kullaniciAd: modul.kullaniciAd, siteHref: modul.siteHref, git: (adres) => router.push(adres), cikis: () => { void panelCikisi({ dil, git: (adres) => window.location.assign(adres) }) } })
+  const uygulama = uygulamaKurucu({ moduller: modul.moduller, secili: modul.secili, metin: modul.metin, git: (adres) => router.push(adres), tercih, sec: uygulamaTercihiYaz })
+  const hesap = hesapKurucu({
+    dil,
+    metin: modul.metin,
+    kullaniciAd: modul.kullaniciAd,
+    siteHref: modul.siteHref,
+    git: (adres) => router.push(adres),
+    cikis: () => { void panelCikisi({ dil, git: (adres) => window.location.assign(adres) }) },
+    henuz,
+    tablo: { ferah: yogunluk === 'ferah', degistir: () => tabloYogunluguYaz(yogunluk === 'ferah' ? 'sik' : 'ferah') },
+  })
 
   return (
     <OlcuBaglam.Provider value={mobil}>
@@ -153,8 +181,8 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
           mobil={mobil}
           moduller={moduller}
           secili={modul.secili}
-          isaret={modul.isaret}
-          onIsaret={anaHref ? git(anaHref) : undefined}
+          isaret={modul.isaret ?? modul.simgeler?.isaret}
+          onIsaret={girisHref ? git(girisHref) : undefined}
           kullaniciHarf={modul.kullaniciHarf}
           kullaniciAd={modul.kullaniciAd}
           siteHref={modul.siteHref}

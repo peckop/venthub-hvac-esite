@@ -4,7 +4,7 @@ import { modulMetniDilden } from './dilden-metin'
 import { PanelShell, type PanelModul, type PanelModulKaydi } from './index'
 import { panelCikisi } from './panel-cikis'
 import { panelSimgeleri } from './panel-simge'
-import { aramaKurucu, aramaSayfalari, bildirimKurucu, hesapKurucu, islerKurucu, normalle, uygulamaKurucu, yardimKurucu, yeniGruplari } from './panel-ust-serit'
+import { aramaKurucu, aramaSayfalari, bildirimKurucu, girisAdresi, hesapKurucu, islerKurucu, normalle, tekKutuKurucu, uygulamaBelirle, uygulamaKurucu, uygulamaSuz, yardimKurucu, yeniGruplari } from './panel-ust-serit'
 import { rotaAdresi } from '@/lib/rota'
 
 const gezinme = vi.hoisted(() => ({ push: vi.fn() }))
@@ -53,6 +53,8 @@ afterEach(() => {
   cleanup()
   gezinme.push.mockReset()
   delete document.documentElement.dataset.gorsel
+  delete document.documentElement.dataset.tablo
+  window.localStorage.clear()
 })
 
 const kabuk = (m: PanelModul) => (
@@ -117,18 +119,79 @@ describe('panel üst şeridi: işlev yüzeyleri (masaüstü)', () => {
     expect(screen.getByText('Kritik stok')).toBeTruthy()
   })
 
-  it('hesap menüsü: Firma bilgileri gerçek adrese gider; kurulu olmayanlar pasif', () => {
+  const hesapAc = () => {
     render(kabuk(modul()))
     fireEvent.click(screen.getByRole('button', { name: /ÖK/ }))
-    const firma = screen.getByRole('link', { name: new RegExp(T('pn.firma')) })
-    expect(firma.getAttribute('href')).toBe('/tr/panel/ayarlar/firma')
-    for (const ad of [T('pn.kullanicilar'), T('pn.abonelik')]) {
-      const satir = screen.getByText(ad).closest('a')
-      expect(satir?.getAttribute('aria-disabled'), ad).toBe('true')
-    }
-    expect(screen.getByText(T('pn.cikis')).closest('a')?.getAttribute('aria-disabled')).not.toBe('true')
-    fireEvent.click(firma)
+  }
+  const hesapSatirlari = () => [...document.querySelectorAll('[role="dialog"] a')].map((a) => a.textContent ?? '')
+
+  it('hesap menüsü satırları prototip sırasında: Ayarlar, Abonelik, Tablolar: ferah, Klavye kısayolları, Yardım, Çıkış yap, Siteyi gör ↗', () => {
+    hesapAc()
+    expect(hesapSatirlari()).toEqual([
+      T('pn.ayarlar'),
+      T('pn.abonelik'),
+      T('pn.tablo-ferah'),
+      T('pn.kisayollar'),
+      T('pn.yardim'),
+      T('pn.cikis'),
+      `${T('pn.siteyi-gor')} \u2197`,
+    ])
+    expect(T('pn.tablo-ferah')).toBe('Tablolar: ferah')
+    // Kullanıcılar ve Firma bilgileri hesap menüsünde yok (Ayarlar merkezinde).
+    expect(hesapSatirlari().join('|')).not.toContain(T('pn.kullanicilar'))
+    expect(hesapSatirlari().join('|')).not.toContain(T('pn.firma'))
+  })
+
+  it('Ayarlar ayar sayfasına gider; Siteyi gör yeni sekmede siteHref adresini açar', () => {
+    hesapAc()
+    const ayarlar = screen.getByRole('link', { name: T('pn.ayarlar') })
+    expect(ayarlar.getAttribute('href')).toBe('/tr/panel/ayarlar/firma')
+    fireEvent.click(ayarlar)
     expect(gezinme.push).toHaveBeenCalledWith('/tr/panel/ayarlar/firma')
+    fireEvent.click(screen.getByRole('button', { name: /ÖK/ }))
+    const site = screen.getByRole('link', { name: new RegExp(T('pn.siteyi-gor')) })
+    expect(site.getAttribute('href')).toBe('https://ornek.test')
+    expect(site.getAttribute('target')).toBe('_blank')
+  })
+
+  it('Abonelik çizilir, basınca "Henüz açık değil" tostu çıkar, gezinme olmaz', () => {
+    hesapAc()
+    const abonelik = screen.getByText(T('pn.abonelik')).closest('a')
+    expect(abonelik?.getAttribute('aria-disabled')).not.toBe('true')
+    fireEvent.click(abonelik!)
+    expect(screen.getByRole('status').textContent).toContain(HENUZ)
+    expect(gezinme.push).not.toHaveBeenCalled()
+  })
+
+  it('Klavye kısayolları panelini ve Yardım panelini açar', () => {
+    hesapAc()
+    fireEvent.click(screen.getByText(T('pn.kisayollar')).closest('a')!)
+    expect(screen.getByRole('dialog', { name: T('ks.baslik') })).toBeTruthy()
+    cleanup()
+    hesapAc()
+    fireEvent.click(screen.getByText(T('pn.yardim')).closest('a')!)
+    expect(screen.getByRole('dialog', { name: T('yd.tum') })).toBeTruthy()
+  })
+
+  it('Tablolar: ferah gerçek tercih: tarayıcıda saklanır, <html data-tablo> açılır kapanır, etiket ters yöne döner', () => {
+    hesapAc()
+    expect(document.documentElement.dataset.tablo).toBeUndefined()
+    fireEvent.click(screen.getByText(T('pn.tablo-ferah')).closest('a')!)
+    expect(window.localStorage.getItem('vh-tablo-yogun')).toBe('ferah')
+    expect(document.documentElement.dataset.tablo).toBe('ferah')
+    fireEvent.click(screen.getByRole('button', { name: /ÖK/ }))
+    fireEvent.click(screen.getByText(T('pn.tablo-sik')).closest('a')!)
+    expect(window.localStorage.getItem('vh-tablo-yogun')).toBe('sik')
+    expect(document.documentElement.dataset.tablo).toBeUndefined()
+  })
+
+  it('hesap çekmecesinde ham ⟦…⟧ anahtar yok; önizleme görünüş seçicisi (Bugünkü · A · B · C) çizilmez', () => {
+    hesapAc()
+    const cekmece = document.querySelector('[role="dialog"]')
+    expect(cekmece?.textContent).not.toContain('\u27E6')
+    expect(cekmece?.querySelector('[data-hesap-onizleme]')).toBeNull()
+    expect(document.body.textContent).not.toContain('\u27E6')
+    expect(cekmece?.textContent).not.toContain(T('pn.hg-bugun') || 'Bugünkü')
   })
 })
 
@@ -319,13 +382,248 @@ describe('çıkış', () => {
 })
 
 describe('hesap satırları (saf)', () => {
-  it('Siteyi gör yalnız siteHref varsa; kurulu olmayan satır yakinda', () => {
+  it('Siteyi gör yalnız siteHref varsa; bağlanmamış satırlar (Abonelik, Çıkış) pasif', () => {
     const git = vi.fn()
     const siz = hesapKurucu({ dil: 'en', metin, git })
     expect(siz.satirlar?.some((s) => s.id === 'site')).toBe(false)
-    expect(siz.satirlar?.find((s) => s.id === 'firma')?.href).toBe('/en/panel/ayarlar/firma')
+    expect(siz.satirlar?.find((s) => s.id === 'ayarlar')?.href).toBe('/en/panel/ayarlar/firma')
     const ile = hesapKurucu({ dil: 'tr', metin, siteHref: 'https://ornek.test', git })
     expect(ile.satirlar?.find((s) => s.id === 'site')?.href).toBe('https://ornek.test')
-    expect(ile.satirlar?.filter((s) => s.yakinda).map((s) => s.id)).toEqual(['kullanicilar', 'abonelik', 'cikis'])
+    expect(ile.satirlar?.filter((s) => s.yakinda).map((s) => s.id)).toEqual(['abonelik', 'cikis'])
+  })
+
+  it('satır sırası ve etiketleri: tablo satırı yoğunluğa göre ters etiketi taşır, henüz ve tablo yoksa ilgili satır pasif/yok', () => {
+    const git = vi.fn()
+    const degistir = vi.fn()
+    const sirali = (ferah: boolean) => hesapKurucu({ dil: 'tr', metin, siteHref: 'https://x.test', git, cikis: vi.fn(), henuz: vi.fn(), tablo: { ferah, degistir } })
+    expect(sirali(false).satirlar?.map((s) => [s.id, s.ad])).toEqual([
+      ['ayarlar', 'Ayarlar'],
+      ['abonelik', 'Abonelik'],
+      ['tablo', 'Tablolar: ferah'],
+      ['kisayol', 'Klavye kısayolları'],
+      ['yardim', 'Yardım'],
+      ['cikis', T('pn.cikis')],
+      ['site', `${T('pn.siteyi-gor')} \u2197`],
+    ])
+    expect(sirali(true).satirlar?.find((s) => s.id === 'tablo')?.ad).toBe('Tablolar: sık')
+    sirali(false).satirlar?.find((s) => s.id === 'tablo')?.onClick?.({ preventDefault: vi.fn() } as never)
+    expect(degistir).toHaveBeenCalledTimes(1)
+    // tablo verilmezse satır çizilmez; henuz verilmezse Abonelik pasif.
+    const yalin = hesapKurucu({ dil: 'tr', metin, git })
+    expect(yalin.satirlar?.some((s) => s.id === 'tablo')).toBe(false)
+    expect(yalin.satirlar?.find((s) => s.id === 'abonelik')?.yakinda).toBe(true)
+  })
+
+  it('Abonelik henuz verilince etkin: seçilince "Henüz açık değil" çağrılır, gezinme olmaz', () => {
+    const git = vi.fn()
+    const henuz = vi.fn()
+    const preventDefault = vi.fn()
+    const h = hesapKurucu({ dil: 'tr', metin, git, henuz })
+    const abonelik = h.satirlar?.find((s) => s.id === 'abonelik')
+    expect(abonelik?.yakinda).toBeFalsy()
+    abonelik?.onClick?.({ preventDefault } as never)
+    expect(henuz).toHaveBeenCalledTimes(1)
+    expect(preventDefault).toHaveBeenCalledTimes(1)
+    expect(git).not.toHaveBeenCalled()
+  })
+
+  it('Ayarlar ayar sayfasına gider; Klavye kısayolları ? tuşunu, Yardım bütün konuları açan olayı gönderir', () => {
+    const git = vi.fn()
+    const h = hesapKurucu({ dil: 'tr', metin, git })
+    const tuslar: string[] = []
+    const yardimlar: string[] = []
+    const tus = (e: KeyboardEvent) => tuslar.push(e.key)
+    const yardim = () => yardimlar.push('tum')
+    window.addEventListener('keydown', tus)
+    window.addEventListener('vh-yardim-tum', yardim)
+    const tikla = (id: string) => h.satirlar?.find((s) => s.id === id)?.onClick?.({ preventDefault: vi.fn() } as never)
+    tikla('ayarlar')
+    tikla('kisayol')
+    tikla('yardim')
+    window.removeEventListener('keydown', tus)
+    window.removeEventListener('vh-yardim-tum', yardim)
+    expect(git).toHaveBeenCalledWith('/tr/panel/ayarlar/firma')
+    expect(tuslar).toEqual(['?'])
+    expect(yardimlar).toEqual(['tum'])
+  })
+})
+
+describe('uygulama süzgeci (prototip moduller.js 69-75)', () => {
+  const link = (id: string, ad: string, ek: Partial<PanelModulKaydi> = {}): PanelModulKaydi => ({ id, ad, menu: [{ id: `${id}-s`, ad: `${ad} sayfası`, href: `/tr/panel/${id}` }], ...ek })
+  const TAM: PanelModulKaydi[] = [
+    { id: 'masa', ad: 'Masa', ana: true, href: '/tr/panel' },
+    link('satis', 'Satış', { menu: [{ id: 'g-isler', ad: 'İşler', alti: [{ id: 'takip', ad: 'Takip', href: '/tr/panel/takip' }] }] }),
+    link('stok', 'Stok'),
+    link('katalog', 'Katalog', { menu: [{ id: 'urunler', ad: 'Ürünler', href: '/tr/panel/urunler' }] }),
+    link('magaza', 'Mağaza', { menu: [{ id: 'g-icerik', ad: 'İçerik', alti: [{ id: 'yazilar', ad: 'Yazılar', href: '/tr/panel/yazilar' }] }] }),
+    { id: 'ayarlar', ad: 'Ayarlar', alt: true, href: '/tr/panel/ayarlar/firma' },
+  ]
+  const kimlikler = (L: readonly PanelModulKaydi[]) => L.map((x) => x.id)
+
+  it('Mağaza uygulamasında yalnız Ürün, Mağaza ve Ayarlar kalır; ev (Masa) yok', () => {
+    expect(kimlikler(uygulamaSuz(TAM, 'magaza'))).toEqual(['katalog', 'magaza', 'ayarlar'])
+    expect(uygulamaSuz(TAM, 'magaza').some((x) => x.ana)).toBe(false)
+  })
+
+  it('ERP uygulamasında Masa ve ERP modülleri + ortaklar kalır; Mağaza yok', () => {
+    expect(kimlikler(uygulamaSuz(TAM, 'erp'))).toEqual(['masa', 'satis', 'stok', 'katalog', 'ayarlar'])
+  })
+
+  it('uygulama sayfaya göre belirlenir; ortak sayfada (Ürün, Ayarlar) tercih, yoksa ERP; modülü olmayan uygulamaya düşülmez', () => {
+    expect(uygulamaBelirle(TAM, 'yazilar')).toBe('magaza')
+    expect(uygulamaBelirle(TAM, 'takip', 'magaza')).toBe('erp')
+    expect(uygulamaBelirle(TAM, 'masa', 'magaza')).toBe('erp')
+    expect(uygulamaBelirle(TAM, 'urunler')).toBe('erp')
+    expect(uygulamaBelirle(TAM, 'urunler', 'magaza')).toBe('magaza')
+    expect(uygulamaBelirle(TAM, undefined, 'magaza')).toBe('magaza')
+    expect(uygulamaBelirle(TAM.filter((x) => x.id !== 'magaza'), 'urunler', 'magaza')).toBe('erp')
+    expect(uygulamaBelirle(TAM.filter((x) => x.id === 'magaza' || x.id === 'katalog'), 'urunler', 'erp')).toBe('magaza')
+  })
+
+  it('uygulamaKurucu: seçili uygulama ve liste, seçim saklanır; ERP hedefi Masa, Mağaza hedefi ilk sayfa', () => {
+    const git = vi.fn()
+    const sec = vi.fn()
+    const erpte = uygulamaKurucu({ moduller: TAM, secili: 'takip', metin, git, sec })
+    expect(erpte.secili).toBe('erp')
+    expect(erpte.liste.map((u) => [u.id, u.secili])).toEqual([['erp', true], ['magaza', false]])
+    erpte.liste[1]?.onSec?.()
+    expect(sec).toHaveBeenLastCalledWith('magaza')
+    expect(git).toHaveBeenLastCalledWith('/tr/panel/yazilar')
+    const magazada = uygulamaKurucu({ moduller: TAM, secili: 'urunler', metin, git, tercih: 'magaza', sec })
+    expect(magazada.secili).toBe('magaza')
+    expect(magazada.ad).toBe(T('pn.app-magaza'))
+    magazada.liste[0]?.onSec?.()
+    expect(sec).toHaveBeenLastCalledWith('erp')
+    expect(git).toHaveBeenLastCalledWith('/tr/panel')
+  })
+
+  it('girisAdresi: Masa varsa Masa, Mağaza uygulamasında ilk modülün ilk sayfası', () => {
+    expect(girisAdresi(uygulamaSuz(TAM, 'erp'))).toBe('/tr/panel')
+    expect(girisAdresi(uygulamaSuz(TAM, 'magaza'))).toBe('/tr/panel/urunler')
+    expect(girisAdresi([])).toBeUndefined()
+  })
+
+  it('İşler yalnız ERP uygulamasında kurulur; Mağaza uygulamasında yok', () => {
+    expect(islerKurucu(TAM, 'erp')).toEqual({ id: 'takip', href: '/tr/panel/takip' })
+    expect(islerKurucu(TAM, 'magaza')).toBeUndefined()
+    expect(islerKurucu(TAM)).toEqual({ id: 'takip', href: '/tr/panel/takip' })
+  })
+
+  describe('kabukta', () => {
+    afterEach(() => window.localStorage.clear())
+    const magazaAcik = () => modul({ moduller: TAM, secili: 'yazilar', simgeler: panelSimgeleri() })
+
+    it('masaüstü Mağaza: üst menüde Masa/ev simgesi yok, Modüller listesi 3 satır', () => {
+      const { container } = render(kabuk(magazaAcik()))
+      expect(container.querySelector('nav[data-erp-ustnav] a[aria-label="Masa"]')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: /^Mağaza/ }))
+      expect([...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((a) => a.textContent)).toEqual(['Katalog', 'Mağaza', 'Ayarlar'])
+    })
+
+    it('masaüstü ERP: Masa ev simgesi var, Mağaza modülü listede yok', () => {
+      const { container } = render(kabuk(modul({ moduller: TAM, secili: 'takip', simgeler: panelSimgeleri() })))
+      expect(container.querySelector('nav[data-erp-ustnav] a[aria-label="Masa"]')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: /^Satış/ }))
+      expect([...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((a) => a.textContent)).toEqual(['Satış', 'Stok', 'Katalog', 'Ayarlar'])
+    })
+
+    it('375 Mağaza: alt gezinti "Ara" (İşler yok); menü sayfası süzülmüş 3 modülü listeler', () => {
+      genislik(375)
+      const { container } = render(kabuk(magazaAcik()))
+      const alt = container.querySelector('[data-erp-alt-nav]')
+      expect(alt?.textContent).toContain(T('cp.ara'))
+      expect(alt?.textContent).not.toContain(T('pn.isler'))
+      fireEvent.click(screen.getByText(T('pn.alt-menu')))
+      const liste = [...document.querySelectorAll('[role="dialog"] a')].map((a) => a.textContent)
+      expect(liste).toEqual(['Katalog', 'Mağaza', 'Ayarlar'])
+    })
+
+    it('375 ERP: alt gezintide "İşler" (Ara yok)', () => {
+      genislik(375)
+      const { container } = render(kabuk(modul({ moduller: TAM, secili: 'takip', simgeler: panelSimgeleri() })))
+      const alt = container.querySelector('[data-erp-alt-nav]')
+      expect(alt?.textContent).toContain(T('pn.isler'))
+      expect(alt?.textContent).not.toContain(T('cp.ara'))
+    })
+
+    it('ortak Ürün sayfasında saklanan tercih uygulamayı belirler', () => {
+      window.localStorage.setItem('vh-uygulama', 'magaza')
+      const { container } = render(kabuk(modul({ moduller: TAM, secili: 'urunler', simgeler: panelSimgeleri() })))
+      expect(container.querySelector('nav[data-erp-ustnav] a[aria-label="Masa"]')).toBeNull()
+      expect(window.localStorage.getItem('vh-uygulama')).toBe('magaza')
+    })
+
+    it('uygulamaya ait sayfa son seçilen uygulamayı yazar', () => {
+      render(kabuk(magazaAcik()))
+      expect(window.localStorage.getItem('vh-uygulama')).toBe('magaza')
+    })
+  })
+})
+
+describe('375 üst çubuk marka işareti', () => {
+  it('simgeler isaret anahtarı taşır ve svg adresidir', () => {
+    expect(panelSimgeleri()['isaret']).toMatch(/svg/)
+  })
+
+  it('üst çubuğun solunda işaret (44x44 dokunma alanı) uygulama değiştiriciden önce gelir', () => {
+    genislik(375)
+    const MAG: PanelModulKaydi[] = [
+      ...MODULLER,
+      { id: 'magaza', ad: 'Mağaza', menu: [{ id: 'g-icerik', ad: 'İçerik', alti: [{ id: 'yazilar', ad: 'Yazılar', href: '/tr/panel/yazilar' }] }] },
+    ]
+    const { container } = render(kabuk(modul({ moduller: MAG, simgeler: panelSimgeleri() })))
+    const baslik = container.querySelector('[data-erp-mobil-ust] header')
+    const ilk = baslik?.firstElementChild as HTMLElement | null
+    expect(ilk?.tagName).toBe('A')
+    expect(ilk?.querySelector('img')?.getAttribute('src')).toBe(panelSimgeleri()['isaret'])
+    expect(ilk?.style.width).toBe('var(--hedef-min)')
+    expect(ilk?.nextElementSibling?.hasAttribute('data-erp-uyg-dugme')).toBe(true)
+    // İşaret verilmezse çizilmez.
+    cleanup()
+    const { container: bos } = render(kabuk(modul({ moduller: MAG })))
+    expect(bos.querySelector('[data-erp-mobil-ust] header img')).toBeNull()
+  })
+})
+
+describe('Ctrl K komut satırları (prototip katalog.js tekKutu.ara)', () => {
+  it('"fiyat" Eylemler grubunda Yeni teklif komutunu verir; hedefi olmayan komut "Henüz açık değil" der, gezinmez', () => {
+    const git = vi.fn()
+    const henuz = vi.fn()
+    const ara = tekKutuKurucu(MODULLER, metin, git, 'tr', henuz).ara!
+    const gruplar = ara('fiyat')
+    expect(gruplar[0]?.id).toBe('eylem')
+    expect(gruplar[0]?.ad).toBe(T('cp.g-eylem'))
+    expect(gruplar[0]?.satirlar.map((s) => s.ad)).toEqual(['Yeni teklif'])
+    gruplar[0]?.satirlar[0]?.onSec?.()
+    expect(henuz).toHaveBeenCalledTimes(1)
+    expect(git).not.toHaveBeenCalled()
+  })
+
+  it('hedef sayfası olan komut (yeni ürün) oraya gider', () => {
+    const git = vi.fn()
+    const henuz = vi.fn()
+    const ara = tekKutuKurucu(MODULLER, metin, git, 'tr', henuz).ara!
+    const urun = ara('model')[0]?.satirlar.find((s) => s.id === 'urun')
+    expect(urun).toBeTruthy()
+    urun?.onSec?.()
+    expect(git).toHaveBeenCalledWith('/tr/panel/urunler/yeni')
+    expect(henuz).not.toHaveBeenCalled()
+  })
+
+  it('komut adı da aranır (Türkçe hoşgörülü); komut ile sayfa eşleşirse Eylemler önce, Sayfalar sonra', () => {
+    const ara = tekKutuKurucu(MODULLER, metin, vi.fn(), 'tr', vi.fn()).ara!
+    expect(ara('GÖREV')[0]?.satirlar.map((s) => s.id)).toEqual(['gorev'])
+    expect(ara('teklif').map((g) => g.id)).toEqual(['eylem', 'sayfalar'])
+    expect(ara('zzz')).toEqual([])
+  })
+
+  it('Ctrl K kutusunda "fiyat" yazıp komutu seçince tost "Henüz açık değil" yazar', () => {
+    render(kabuk(modul()))
+    fireEvent.click(screen.getByRole('button', { name: /Ctrl K|Ara/ }))
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'fiyat' } })
+    expect(screen.getByText(T('cp.g-eylem'))).toBeTruthy()
+    fireEvent.click(screen.getByText('Yeni teklif'))
+    expect(screen.getByRole('status').textContent).toContain(HENUZ)
+    expect(gezinme.push).not.toHaveBeenCalled()
   })
 })

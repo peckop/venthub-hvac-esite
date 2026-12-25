@@ -340,6 +340,20 @@ describe('ModuleShell', () => {
     expect(screen.getByRole('button', { name: 'Ara ya da yaz' }).getAttribute('aria-keyshortcuts')).toBe('Control+K')
   })
 
+  it('hesap çekmecesi satırları verilen sırayla çizer; ham ⟦…⟧ anahtar ve önizleme görünüş seçicisi yok; sözlükte olmayan satır adı yazılmaz', () => {
+    const tikla = vi.fn()
+    const satirlar = [{ id: 'a', ad: 'Ayarlar', href: '/ayar' }, { id: 'b', ad: 'Abonelik', onClick: tikla }, { id: 'c', ad: 'Çıkış yap', yakinda: true }]
+    render(<ModuleShell yeniGorunum moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} kullaniciHarf="RV" kullaniciAd="Örnek" hesap={{ baslik: 'Hesap', satirlar }}>{null}</ModuleShell>)
+    fireEvent.click(screen.getByRole('button', { name: /RV/ }))
+    const cekmece = screen.getByRole('dialog')
+    expect([...cekmece.querySelectorAll('a')].map((a) => a.textContent?.replace('Yakında', ''))).toEqual(['Ayarlar', 'Abonelik', 'Çıkış yap'])
+    expect(cekmece.textContent).not.toContain('\u27E6')
+    expect(cekmece.querySelector('[data-hesap-onizleme]')).toBeNull()
+    expect(cekmece.querySelectorAll('button[aria-pressed]')).toHaveLength(0)
+    fireEvent.click(screen.getByText('Abonelik'))
+    expect(tikla).toHaveBeenCalledTimes(1)
+  })
+
   it('belge sekmeleri çizilir, kapatma çağırana gider; sekme yokken açık kayıt yok yazılır', () => {
     const kapat = vi.fn()
     const { container, rerender } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} tekKutu={{ bos: [] }} belgeler={[{ id: 'b1', ad: 'TK-0141' }, { id: 'b2', ad: 'TK-0142', nokta: true }]} belgeSecili="b1" onBelgeKapat={kapat}>{null}</ModuleShell>)
