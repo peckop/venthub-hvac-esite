@@ -111,8 +111,17 @@ describe('kullaniciDisaAktar', () => {
 
   it('200 sınırı aşılırsa kesildi bayrağı döner (sessiz eksik dosya yok)', async () => {
     const satirlar = Array.from({ length: KULLANICI_SAYFA_SINIRI + 1 }, (_, i) => PROFIL(String(i + 1)))
-    const istemci = sahteIstemci({ user_profiles: satirlar, [EPOSTA_RPC]: [], admin_audit_log: [] })
+    const epostalar = satirlar.map((s) => ({ id: s.id, email: `kisi${String(s.id)}@example.com` }))
+    const istemci = sahteIstemci({ user_profiles: satirlar, [EPOSTA_RPC]: epostalar, admin_audit_log: [] })
     const s = await kullaniciDisaAktar(istemci, temel)
     expect(s).toMatchObject({ ok: true, kesildi: true, satir: KULLANICI_SAYFA_SINIRI })
+  })
+
+  it('profili olup e-postası haritada olmayan personel varsa (tavan, bozuk yanıt) dosya VERİLMEZ ve iz yazılmaz', async () => {
+    const istekler: KayitliIstek[] = []
+    const istemci = sahteIstemci({ user_profiles: [PROFIL('1'), PROFIL('2')], [EPOSTA_RPC]: [{ id: '1', email: 'kisi1@example.com' }], admin_audit_log: [] }, istekler)
+    const s = await kullaniciDisaAktar(istemci, temel)
+    expect(s.ok).toBe(false)
+    expect(istekler.some((i) => i.yol === 'admin_audit_log')).toBe(false)
   })
 })

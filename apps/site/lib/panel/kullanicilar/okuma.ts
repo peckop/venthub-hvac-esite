@@ -76,7 +76,9 @@ export async function kullanicilariOku(supabase: SupabaseClient<Database>, kirac
   try {
     const [profil, eposta] = await Promise.all([
       supabase.from('user_profiles').select(PROFIL_KOLONLARI).eq('tenant_id', kiraciId).in('role', [...PERSONEL_ROLLERI]).order('created_at', { ascending: false }).limit(KULLANICI_SAYFA_SINIRI + 1),
-      supabase.rpc(EPOSTA_RPC),
+      // İşlev tablo döndürür: PostgREST süzgeci ve kolon seçimi çalışır. Yalnız personel rolleri ve yalnız id/e-posta istenir: satır tavanı müşterilerle
+      // dolmaz (eski personel sessizce kesilmez) ve müşteri e-postası/telefonu site sunucusuna hiç gelmez.
+      supabase.rpc(EPOSTA_RPC).select('id, email').in('role', [...PERSONEL_ROLLERI]),
     ])
     if (yetkisizMi(profil.error)) return { durum: 'yetkisiz' }
     if (profil.error) return { durum: 'olculemedi' }
@@ -86,7 +88,9 @@ export async function kullanicilariOku(supabase: SupabaseClient<Database>, kirac
     const tum = cozulen.filter((k) => personelRoluMu(k.rol))
     const harita = eposta.error ? null : epostalariCoz(eposta.data)
     const kullanicilar = tum.slice(0, KULLANICI_SAYFA_SINIRI).map((k) => ({ ...k, eposta: harita?.get(k.id) ?? null }))
-    return { durum: 'tamam', kesildi: tum.length > KULLANICI_SAYFA_SINIRI, kullanicilar, epostaOkunamadi: harita === null }
+    // Listelenen bir personelin e-postası haritada yoksa (tavan, bozuk yanıt) liste "tam" sayılmaz: ekran uyarır, CSV verilmez.
+    const epostaOkunamadi = harita === null || kullanicilar.some((k) => k.eposta === null)
+    return { durum: 'tamam', kesildi: tum.length > KULLANICI_SAYFA_SINIRI, kullanicilar, epostaOkunamadi }
   } catch {
     return { durum: 'olculemedi' }
   }

@@ -31,7 +31,17 @@ describe('kullanicilariOku', () => {
     if (s.durum !== 'tamam') return
     expect(s.kullanicilar.map((k) => [k.id, k.eposta])).toEqual([['1', 'kisi1@example.com'], ['2', null]])
     expect(JSON.stringify(s)).not.toContain('905550000000')
-    expect(s.epostaOkunamadi).toBe(false)
+    // Listelenen personelden birinin e-postası haritada yok (tavan ya da bozuk yanıt): liste "tam" sayılmaz, CSV verilmez.
+    expect(s.epostaOkunamadi).toBe(true)
+  })
+
+  it('e-posta RPC çağrısı yalnız id ve email ister ve yalnız personel rolleriyle süzülür (müşteri satırları ve telefon sunucuya gelmez)', async () => {
+    const istekler: KayitliIstek[] = []
+    const s = await kullanicilariOku(sahteIstemci({ user_profiles: [PROFIL('1')], [EPOSTA_RPC]: [EPOSTA('1')] }, istekler), KIRACI)
+    expect(s).toMatchObject({ durum: 'tamam', epostaOkunamadi: false })
+    const q = istekler.find((i) => i.yol === EPOSTA_RPC)?.sorgu
+    expect(q?.searchParams.get('select')).toBe('id,email')
+    expect(q?.searchParams.get('role')).toBe('in.(super_admin,admin,moderator,warehouse,sales,viewer)')
   })
 
   it('RPC düşerse liste yine gelir ve epostaOkunamadi işaretlenir', async () => {
