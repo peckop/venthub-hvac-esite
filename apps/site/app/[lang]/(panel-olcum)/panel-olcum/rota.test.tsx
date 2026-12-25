@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PanelOlcumDuzeni from './layout'
 import PanelOlcumMasa from './page'
 import PanelOlcumPlanSayfasi from './plan/[kimlik]/page'
+import PanelOlcumSayfalar from './sayfalar/page'
 import PanelOlcumYazilar from './yazilar/page'
 import PanelOlcumYetkisiz from './yetkisiz/page'
 
@@ -49,6 +50,7 @@ const GIRISLER: ReadonlyArray<[string, () => Promise<unknown>]> = [
   ['plan', () => PanelOlcumPlanSayfasi({ params: planParams('s-rapor') })],
   ['yetkisiz', () => PanelOlcumYetkisiz({ params: params() })],
   ['yazilar', () => PanelOlcumYazilar({ params: params() })],
+  ['sayfalar', () => PanelOlcumSayfalar({ params: params() })],
 ]
 
 beforeEach(() => {
@@ -146,6 +148,13 @@ describe('kilitler açıkken', () => {
     await expect(PanelOlcumYazilar({ params: params('de') })).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
+  it('sayfalar: üretim gövdesi sabit sayfa listesini çizer (veri tabanı yok); geçersiz dil 404', async () => {
+    render(await coz(await PanelOlcumSayfalar({ params: params('tr') })))
+    expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')
+    cleanup()
+    await expect(PanelOlcumSayfalar({ params: params('de') })).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
   it('masa: boş ana alan', async () => {
     const { container } = render((await PanelOlcumMasa()) as ReactElement)
     expect(container.querySelector('main#icerik')).not.toBeNull()
@@ -170,7 +179,7 @@ describe('kaynak taraması: üretim yetki kapısından bağımsız, üretim pake
   const kapiDosyalari = kaynaklar(path.join(kok, 'lib', 'panel-olcum'))
 
   it('rota dosyaları ve kapı bulundu (tarama kendini boşa geçemez)', () => {
-    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['layout.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
+    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['layout.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'sayfalar/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
     expect(kapiDosyalari.length).toBeGreaterThan(0)
   })
 
