@@ -271,6 +271,21 @@ export const trEk = {
   'sy.yetki-yok': 'Rolünüz bu kayıtları değiştiremez; yalnız görüntüleyebilirsiniz.',
   'sy.siparis-kesildi': 'En yeni {n} sipariş gösteriliyor; eski siparişler bu ekranda yok.',
   'sy.gecmis-okunamadi': 'İşlem geçmişi okunamadı. Geçmiş boş değil, okuma başarısız oldu.',
+  // Panel › Site › İadeler okuma ekranı: prototip sozluk-ek anahtarları AYNI adla; `iade-sip`, `iade-sip-okunamadi`, `iade-kesildi`, `iade-tarihler`, `t-isleme` prototipte yok.
+  'sy.alt-iade': 'Site siparişlerinin iade talepleri: onay, kargo, teslim alma ve para iadesi.',
+  'sy.bos-iade': 'Bu süzgeçte iade yok.',
+  'sy.bos-ac-iade': 'İade, kargolanmış ya da teslim edilmiş bir siparişten açılır: + Yeni iade.',
+  'sy.d-requested': 'Talep edildi',
+  'sy.d-received': 'Teslim alındı',
+  'sy.e-refunded': 'Parayı iade et',
+  'sy.yeni-iade': '+ Yeni iade',
+  'sy.sip-git': 'Siparişe git',
+  'sy.f-iade-tutar': 'İade edilecek tutar',
+  'sy.iade-sip': 'Sipariş {s}',
+  'sy.iade-sip-okunamadi': 'Sipariş bilgisi okunamadı',
+  'sy.iade-kesildi': 'En yeni {n} iade gösteriliyor; eski iadeler bu ekranda yok.',
+  'sy.iade-tarihler': 'Tarihler',
+  'sy.t-isleme': 'İşleme alındı',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -481,4 +496,19 @@ export const enEk = {
   'sy.yetki-yok': 'Your role cannot change these records; you can only view them.',
   'sy.siparis-kesildi': 'Showing the newest {n} orders; older orders are not on this screen.',
   'sy.gecmis-okunamadi': 'The activity history could not be read. It is not empty; the read failed.',
+  'sy.alt-iade': 'Return requests for site orders: approval, shipping, receipt and refund.',
+  'sy.bos-iade': 'No returns in this filter.',
+  'sy.bos-ac-iade': 'A return is opened from a shipped or delivered order: + New return.',
+  'sy.d-requested': 'Requested',
+  // `Received` üretilmiş sözlükte başka anahtarın İngilizce değeri (TR'leri farklı); ek yinelemesin diye iade bağlamı eklenir.
+  'sy.d-received': 'Return received',
+  'sy.e-refunded': 'Refund',
+  'sy.yeni-iade': '+ New return',
+  'sy.sip-git': 'Go to order',
+  'sy.f-iade-tutar': 'Amount to refund',
+  'sy.iade-sip': 'Order {s}',
+  'sy.iade-sip-okunamadi': 'Order details could not be read',
+  'sy.iade-kesildi': 'Showing the newest {n} returns; older returns are not on this screen.',
+  'sy.iade-tarihler': 'Dates',
+  'sy.t-isleme': 'Processed',
 } as const satisfies Readonly<Record<string, string>>
