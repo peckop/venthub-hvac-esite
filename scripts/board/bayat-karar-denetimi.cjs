@@ -23,7 +23,8 @@ const path = require('node:path')
 
 const DEPO_PR = 'peckop/venthub-hvac-esite'
 const PR_AZAMI = 30
-const KART_NO = /\b([A-Z]{2,5}\d{0,2}-\d{1,5})\b/g
+const { aramaNo, baslikNo } = require('./kart-no.cjs')
+const KART_NO = aramaNo('g')
 const PR_NO = /(?:^|[^\w&])#(\d{3,5})\b/g
 
 /** Metindeki benzersiz PR numaraları (sayı olarak). Saf. */
@@ -43,7 +44,7 @@ function kartNumaralari(metin, haric) {
 }
 
 function kartNoBasliktan(baslik) {
-  const m = /^\s*([A-Za-z0-9]{2,5}-\d{1,5})(?!\d)/.exec(String(baslik || ''))
+  const m = baslikNo(undefined, true).exec(String(baslik || ''))
   return m ? m[1].toUpperCase() : null
 }
 

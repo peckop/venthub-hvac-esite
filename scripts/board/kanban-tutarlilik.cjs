@@ -28,7 +28,7 @@
 const path = require('node:path')
 
 // Kokpit `DEPARTMAN_BASLIGI` ile aynı (mods/ops-kokpit/hooks/register.tsx).
-const DEPARTMAN_BASLIGI = /^\s*[A-Za-zÇĞİÖŞÜçğıöşü][A-Za-zÇĞİÖŞÜçğıöşü0-9]{1,5}-\d{1,5}(?!\d)/
+const DEPARTMAN_BASLIGI = require('./kart-no.cjs').baslikNo()
 
 const KURAL = Object.freeze({
   bitenBekliyor: 'Biten kartta «bekliyor» etiketi duruyor',

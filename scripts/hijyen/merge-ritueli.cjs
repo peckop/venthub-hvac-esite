@@ -1069,11 +1069,14 @@ if (require.main === module) {
   if (MERGE) {
     // Güvenlik taraması (ARC-443): öz-doğrulama yalnız bu betiği master'la eşler; birleştirmeden ÖNCE require edilen kardeş modüller de
     // master'daki metinle birebir olmalı, yoksa PR dalındaki değiştirilmiş modül kapıyı açtırabilir. Okunamazsa ya da farklıysa KIRMIZI.
-    for (const ortak of ['scripts/board/kart-kapat-otomatik.cjs', 'scripts/board/kart-kapat.cjs']) {
+    // kart-no.cjs (ARC-412): kart-kapat.cjs'in require ettiği kalıp modülü; master'da henüz yoksa ve yerelde de yoksa (geçiş PR'ı) atlanır,
+    // yalnız biri varsa ya da farklıysa aşağıdaki kural KIRMIZI verir.
+    for (const ortak of ['scripts/board/kart-kapat-otomatik.cjs', 'scripts/board/kart-kapat.cjs', 'scripts/board/kart-no.cjs']) {
       let masterOrtak = null
       let yerelOrtak = null
       try { masterOrtak = git(['show', 'origin/master:' + ortak]) } catch { /* fail-closed asagida */ }
       try { yerelOrtak = fs.readFileSync(path.join(__dirname, '..', 'board', path.basename(ortak)), 'utf8').trim() } catch { /* fail-closed */ }
+      if (ortak.endsWith('kart-no.cjs') && masterOrtak === null && yerelOrtak === null) continue
       if (masterOrtak === null || yerelOrtak === null || masterOrtak.replace(/\r\n/g, '\n') !== yerelOrtak.replace(/\r\n/g, '\n')) {
         yaz('  KIRMIZI KARDES MODUL (ARC-443): ' + ortak + ' origin/master ile ayni degil ya da okunamadi; ritueli master ile ayni agactan kos (git fetch + dali master uzerine al).')
         yaz('SONUC: KIRMIZI — --merge verildi ama MERGE YAPILMADI.')
