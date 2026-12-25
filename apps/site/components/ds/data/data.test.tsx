@@ -516,6 +516,24 @@ describe('DataTable', () => {
     expect(screen.queryByText(/⟦/)).toBeNull()
   })
 
+  it('bağlantı hücresi (TSR-265): basınca yalnız kendi eylemi çalışır, satırı açmaz ve hızlı bakışı tetiklemez; ilk sütunda onSatir düğmesine sarılmaz; axe 0', async () => {
+    vi.useFakeTimers()
+    const ac = vi.fn(), onSatir = vi.fn(), onBak = vi.fn()
+    const satirlar: DataTableSatir[] = [{ id: 'a', hucreler: { no: { baglanti: { ad: 'TK-1', onClick: ac, ipucu: 'Ürünü aç' } }, durum: { baglanti: { ad: 'Acme', onClick: () => {} } }, tutar: '₺1' } }]
+    const { container } = render(<DataTable etiket="Bağlantılar" sutunlar={SUTUNLAR} satirlar={satirlar} onSatir={onSatir} onBak={onBak} metin={METIN_DT} />)
+    const dugme = screen.getByRole('button', { name: 'TK-1' })
+    expect(dugme.closest('button')?.querySelector('button')).toBeNull()
+    expect(dugme.getAttribute('title')).toBe('Ürünü aç')
+    fireEvent.click(dugme)
+    fireEvent.doubleClick(dugme)
+    vi.advanceTimersByTime(400)
+    expect(ac).toHaveBeenCalledTimes(1)
+    expect(onSatir).not.toHaveBeenCalled()
+    expect(onBak).not.toHaveBeenCalled()
+    vi.useRealTimers()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
   it('satır yokken boş durum yazısı ve düğmesi; hata yolu: hücre değeri boşsa kutu çizilmez', () => {
     const onClick = vi.fn()
     render(<DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={[]} bos="Kayıt yok" bosEylem={{ ad: 'Yeni teklif', onClick }} />)
