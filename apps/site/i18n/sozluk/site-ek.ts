@@ -128,6 +128,8 @@ export const trEk = {
   // Panel Ürünler listesi (TSR-259; Tasarım isteği, anahtarlar şerit gereği burada).
   'pu.henuz-acik-degil': 'Henüz açık değil',
   'pu.d-arsiv': 'Arşiv',
+  'pu.seri-yok': 'Henüz seri kaydı yok.',
+  'pn.site-seo': 'Arama motoru',
   // Panel Ürünler listesi boş durumu ve açılış görünümü (TSR-259, ikinci parça). "Ürün ekle" ve "İçe aktar" üretilmiş sözlükte
   // zaten var (tk.hizli, pu.ice); yinelenmez. `bk.k-aktar-stok` EN değeri pu.ak-baslik ile aynıdır, TR farklıdır (adıyla istisna: site-ek.test.ts).
   'lk.acilis': 'Açılış görünümü',
@@ -350,6 +352,8 @@ export const enEk = {
   'talep.bagli-degil': 'This action is not connected yet',
   'pu.henuz-acik-degil': 'Not available yet',
   'pu.d-arsiv': 'Archived',
+  'pu.seri-yok': 'No series yet.',
+  'pn.site-seo': 'Search engine',
   'lk.acilis': 'Default view',
   'bk.alt': 'No records yet. Choose a way to start.',
   'bk.urun-baslik': 'No products yet',

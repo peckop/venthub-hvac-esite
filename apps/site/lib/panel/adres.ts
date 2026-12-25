@@ -18,6 +18,7 @@ export const PLAN_YOLU = 'plan'
 export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>> = {
   talepler: 'talepler',
   urunler: 'urunler',
+  seriler: 'urunler?seviye=seri',
   markalar: 'markalar',
   fiyatlar: 'fiyatlar',
   sayfalar: 'sayfalar',

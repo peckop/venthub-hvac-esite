@@ -115,7 +115,7 @@ const BM_EKTE = ['ds.bm-liste-alt', 'ds.bm-ara', 'ds.bm-bos'] as const
 /** Panel › Müşteri talepleri (STS-47): `components/satis-talep/metin.ts` listesi bu anahtarları taşır; sayfa ve liste kullanır. */
 /** Panel Ürünler listesi (TSR-259): görünürlük durumları ve sayfa başlığı. */
 const URUN_LISTE_EKTE = [
-  'pu.henuz-acik-degil', 'pu.d-arsiv',
+  'pu.henuz-acik-degil', 'pu.d-arsiv', 'pu.seri-yok', 'pn.site-seo',
   'lk.acilis', 'bk.alt', 'bk.urun-baslik', 'bk.k-urun-yeni', 'bk.k-urun-yeni-m', 'bk.k-aktar-stok', 'bk.k-aktar-stok-m', 'bk.k-fiyatlar', 'bk.k-fiyatlar-m', 'bk.k-fiyatlar-d',
 ] as const
 const TALEP_EKTE = [

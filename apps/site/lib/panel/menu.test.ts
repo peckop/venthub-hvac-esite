@@ -40,7 +40,8 @@ describe('adresler', () => {
     // Elle sayı yok (her panel PR'ında çakışırdı): her kurulu kimlik planda olmalı ve gerçek rotaya gitmeli, kurulu olmayan plan iskeletine düşmeli.
     for (const [kimlik, yol] of Object.entries(KURULU_SAYFALAR)) {
       expect(Object.hasOwn(PLAN_SAYFALARI, kimlik), `${kimlik} planda yok`).toBe(true)
-      expect(yol, kimlik).toMatch(/^[a-z0-9-]+(\/[a-z0-9-]+)*$/)
+      // Yol parçaları ve isteğe bağlı tek sorgu (`urunler?seviye=seri`).
+      expect(yol, kimlik).toMatch(/^[a-z0-9-]+(\/[a-z0-9-]+)*(\?[a-z0-9-]+=[a-z0-9-]+)?$/)
       expect(sayfaAdresi('tr', kimlik as PlanSayfaKimligi), kimlik).toBe(`/tr/panel/${yol}`)
     }
     for (const kimlik of Object.keys(PLAN_SAYFALARI) as PlanSayfaKimligi[]) {
