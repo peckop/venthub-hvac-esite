@@ -99,6 +99,7 @@ export const OLCUM_SAYFALARI: ReadonlySet<PlanSayfaKimligi> = new Set<PlanSayfaK
   'site-satis',
   'site-yasal',
   'site-bilgi',
+  'talepler',
 ])
 
 /**
