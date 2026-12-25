@@ -47,7 +47,7 @@ export function GecisAlani<T extends string>({ secenekler, etiketler, kayitId, b
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
-      <GecisDugmesi secenekler={gorunen} etiket={(h) => etiketler[h]} nedenZorunlu onay={onay} metin={metin} mobil={mobil} yenile={() => router.refresh()} />
+      <GecisDugmesi secenekler={gorunen} etiket={(h) => etiketler[h] ?? h} nedenZorunlu onay={onay} metin={metin} mobil={mobil} yenile={() => router.refresh()} />
       {basari ? (
         <p role="status" style={{ margin: 0 }}>
           {basariMetni}

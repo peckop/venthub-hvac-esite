@@ -67,6 +67,10 @@ type Eleman = ReactElement<Record<string, unknown> & { children?: ReactNode }>
 async function gez(dugum: ReactNode, bulgu: string[]): Promise<void> {
   if (!isValidElement(dugum)) return
   const el = dugum as Eleman
+  if (typeof el.type === 'object' && el.type !== null) {
+    bulgu.push('memo/forwardRef ile sarılı bileşen: sınır denetlenemiyor')
+    return
+  }
   const ad = typeof el.type === 'function' ? el.type.name : typeof el.type === 'string' ? el.type : 'sembol'
   if (typeof el.type === 'function' && ISTEMCI.has(ad)) {
     for (const [k, v] of Object.entries(el.props)) if (k !== 'children') bulgu.push(...ihlaller(v, `${ad}.${k}`))
