@@ -388,6 +388,9 @@ export const trEk = {
   'seo.aciklama-yok': 'Sayfa açıklama üretmiyor',
   'yon.t-308': '308 · kalıcı',
   'yon.t-410': '410 · kaldırıldı',
+  'bd.k-gorev': 'Gecikmiş görevler',
+  'bd.k-izlenen': 'İzlenen kayıtlar',
+  'bd.k-bekleyen': 'Bekleyen sipariş',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -707,4 +710,7 @@ export const enEk = {
   'seo.aciklama-yok': 'The page generates no description',
   'yon.t-308': '308 · permanent',
   'yon.t-410': '410 · removed',
+  'bd.k-gorev': 'Overdue tasks',
+  'bd.k-izlenen': 'Followed records',
+  'bd.k-bekleyen': 'Backorder',
 } as const satisfies Readonly<Record<string, string>>

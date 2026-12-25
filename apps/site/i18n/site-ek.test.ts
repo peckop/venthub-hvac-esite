@@ -164,6 +164,8 @@ const STS125_OZET_EKTE = ['sy.iade-tutar-v', 'sy.kupon-v', 'sy.kargo-v'] as cons
 /** Panel › Site › Kuponlar işlem geçmişi bağlaması (STS-112); başlık, boş hâl ve okunamadı SIPARIS_EKTE'de (sy.gecmis, sy.gecmis-yok, sy.gecmis-okunamadi). */
 const KUPON_BAGLAMA_EKTE = ['sy.k-gecmis-goster', 'sy.k-a-insert', 'sy.k-a-update', 'sy.k-a-delete', 'sy.k-a-diger', 'sy.k-f-durum', 'sy.k-f-sinir', 'sy.k-fark', 'sy.k-fark-yeni'] as const
 const SIPARIS_EKTE = ['sy.alt-siparis', 'sy.bos-siparis', 'sy.bos-ac-siparis', 'sy.s-acik', 'sy.s-kargo', 'sy.s-bitti', 'sy.o-failed', 'sy.o-partial_refunded', 'sy.e-processing', 'sy.e-shipped', 'sy.odeme-kart', 'sy.teslim-kargo', 'sy.misafir', 'sy.kalem', 'sy.notlar', 'sy.not-yok', 'sy.gecmis', 'sy.gecmis-yok', 'sy.f-not', 'sy.f-takip', 'sy.iade-ac', 'sy.erp-ac', 'sy.son-durum', 'sy.yetki-yok', 'sy.siparis-kesildi', 'sy.gecmis-okunamadi', 'sy.notlar-okunamadi'] as const
+/** Panel ana sayfa uyarı kartı başlıkları (prototip satış sözlüğü, metin aynen; Tasarım ölçümü için; kullanım yeri ana sayfa bağlanınca). */
+const BD_KART_EKTE = ['bd.k-gorev', 'bd.k-izlenen', 'bd.k-bekleyen'] as const
 const FIYAT_EKTE = ['pf.kur-bayat'] as const
 const TEKNIK_EKTE = ['pt.bos'] as const
 const SECIM_EKTE = ['secim.yontem-debi', 'secim.hukum-buyuk', 'secim.hukum-yok'] as const
@@ -342,6 +344,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...YZ_EKTE,
       ...STS115_YAZMA_EKTE,
       ...SEO_EKTE,
+      ...BD_KART_EKTE,
     ].sort()
     expect(Object.keys(trEk).sort()).toEqual(BUTUN_EKTE)
     expect(Object.keys(enEk).sort()).toEqual(BUTUN_EKTE)
