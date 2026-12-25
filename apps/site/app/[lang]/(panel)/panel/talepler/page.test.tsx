@@ -52,9 +52,9 @@ function satir(ek: Record<string, unknown> = {}) {
 }
 const taze = (): Sonuc => ({ data: [{ kosum_id: 'k', kosum_zamani: new Date().toISOString(), silinen: 0, kalan: 0, parti_sayisi: 0, tenant_id: 't' }], error: null })
 
-async function ac(talep: Sonuc, gunluk: Sonuc = taze(), lang = 'tr', yetki: unknown = true) {
+async function ac(talep: Sonuc, gunluk: Sonuc = taze(), lang = 'tr', yetki: unknown = true, adres: Record<string, string> = {}) {
   istemciFabrikasi.mockResolvedValue(sahteIstemci(talep, gunluk, yetki))
-  const el = await TaleplerSayfasi({ params: Promise.resolve({ lang }) })
+  const el = await TaleplerSayfasi({ params: Promise.resolve({ lang }), searchParams: Promise.resolve(adres) })
   return render(el)
 }
 
@@ -163,7 +163,7 @@ describe('talepler sayfası', () => {
   })
 
   it('reddedilmiş talepte işlem düğmesi çizilmez; ürünsüz talepte tl.urun-yok', async () => {
-    await ac({ data: [satir({ durum: 'reddedildi', red_nedeni: 'fiyat', urunler: [], yol: 'b' })], error: null })
+    await ac({ data: [satir({ durum: 'reddedildi', red_nedeni: 'fiyat', urunler: [], yol: 'b' })], error: null }, taze(), 'tr', true, { 'lk-s-durum': 'reddedildi' })
     fireEvent.click(within(screen.getByRole('table')).getByText(GIZLI_AD))
     await screen.findByText(/Talep AABBCCDD/)
     expect(screen.queryByRole('button', { name: 'Teklife çevir' })).toBeNull()
@@ -171,15 +171,64 @@ describe('talepler sayfası', () => {
     expect(screen.getByText('Fiyat beklentisi uymuyor')).toBeTruthy()
   })
 
-  it('durum süzgeci satırları süzer ve yalnız durum kodunu localStorage\'a yazar (kişisel veri değil)', async () => {
-    await ac({ data: [satir(), satir({ id: '99999999-0000-0000-0000-00000000dddd', ad: 'İkinci Kişi', durum: 'reddedildi', red_nedeni: 'diger', urunler: [] })], error: null })
+  const IKI_DURUM = () => ({ data: [satir(), satir({ id: '99999999-0000-0000-0000-00000000dddd', ad: 'İkinci Kişi', durum: 'reddedildi', red_nedeni: 'diger', urunler: [] })], error: null })
+  const durumMenusu = () => fireEvent.click(screen.getByRole('button', { name: /^Durum/ }))
+
+  it('açılışta varsayılan görünüm "Yeni" (alindi): yalnız yeni talepler; durum araç satırında sayılarıyla, sol sütunda yalnız Kaynak ve Tür', async () => {
+    await ac(IKI_DURUM())
     expect(screen.getByText(GIZLI_AD)).toBeTruthy()
-    expect(screen.getByText('İkinci Kişi')).toBeTruthy()
+    expect(screen.queryByText('İkinci Kişi')).toBeNull()
     const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
-    fireEvent.click(within(rail).getByRole('button', { name: /Reddedildi/ }))
-    expect(screen.queryByText(GIZLI_AD)).toBeNull()
+    expect(within(rail).queryByRole('button', { name: /Reddedildi/ })).toBeNull()
+    expect(within(rail).getByRole('button', { name: /Teklif talebi/ })).toBeTruthy()
+    durumMenusu()
+    const ogeler = screen.getAllByRole('menuitem').map((o) => o.textContent)
+    expect(ogeler).toContain('✓ Yeni 1')
+    expect(ogeler).toContain('Reddedildi 1')
+    expect(ogeler).toContain('Hepsi')
+  })
+
+  it('durum seçimi satırları süzer ve yalnız durum kodunu localStorage\'a yazar (kişisel veri değil)', async () => {
+    await ac(IKI_DURUM())
+    durumMenusu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reddedildi 1' }))
+    await waitFor(() => expect(screen.queryByText(GIZLI_AD)).toBeNull())
     expect(screen.getByText('İkinci Kişi')).toBeTruthy()
     expect(localStorage.getItem('vh-talep-durum')).toBe('reddedildi')
+  })
+
+  it('öncelik 1: adreste durum varsa o açılır (kayıtlı tercih ve varsayılan geçilir)', async () => {
+    localStorage.setItem('vh-talep-durum', 'alindi')
+    await ac(IKI_DURUM(), taze(), 'tr', true, { 'lk-s-durum': 'reddedildi' })
+    expect(screen.getByText('İkinci Kişi')).toBeTruthy()
+    expect(screen.queryByText(GIZLI_AD)).toBeNull()
+  })
+
+  it('öncelik 2: adreste durum yoksa KAYITLI tercih açılır', async () => {
+    localStorage.setItem('vh-talep-durum', 'reddedildi')
+    await ac(IKI_DURUM())
+    await waitFor(() => expect(screen.queryByText(GIZLI_AD)).toBeNull())
+    expect(screen.getByText('İkinci Kişi')).toBeTruthy()
+  })
+
+  it('geçersiz kayıtlı tercih yok sayılır: "Yeni" açılır', async () => {
+    localStorage.setItem('vh-talep-durum', 'olmayan-durum')
+    await ac(IKI_DURUM())
+    expect(screen.getByText(GIZLI_AD)).toBeTruthy()
+    expect(screen.queryByText('İkinci Kişi')).toBeNull()
+  })
+
+  it('"Hepsi"ne geçiş takılmaz: iki satır da görünür, kayıtlı tercih silinir ve görünüm "Yeni"ye dönmez; başka durumdan da Hepsi\'ne geçilir', async () => {
+    localStorage.setItem('vh-talep-durum', 'reddedildi')
+    await ac(IKI_DURUM())
+    await waitFor(() => expect(screen.queryByText(GIZLI_AD)).toBeNull())
+    durumMenusu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Hepsi' }))
+    expect(await screen.findByText(GIZLI_AD)).toBeTruthy()
+    expect(screen.getByText('İkinci Kişi')).toBeTruthy()
+    expect(localStorage.getItem('vh-talep-durum')).toBeNull()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.getByText('İkinci Kişi')).toBeTruthy()
   })
 
   it('arama büyük-küçük harf duyarsız satır süzer', async () => {
@@ -236,7 +285,9 @@ describe('talepler sayfası', () => {
     const once = window.location.search
     fireEvent.change(screen.getByRole('searchbox', { name: 'Ara' }), { target: { value: 'ikinci' } })
     await waitFor(() => expect(screen.queryByText(GIZLI_AD)).toBeNull())
-    expect(window.location.search).toBe(once)
+    // Arama adrese yazılmaz; yazılan tek şey seçili durum KODU (varsayılan Yeni).
+    expect(once).toBe('')
+    expect(window.location.search).toBe('?lk-s-durum=alindi')
     expect(window.location.search).not.toContain('ikinci')
     expect(screen.queryByText(/CSV indir/i)).toBeNull()
     expect(screen.queryByText(/Excel indir/i)).toBeNull()
@@ -301,9 +352,7 @@ describe('talepler sayfası', () => {
   })
 
   it('süzgeç sonucu boşken "Süzgece uyan kayıt yok" ve temizleme düğmesi; "Yeni talep yok" DEĞİL', async () => {
-    await ac({ data: [satir()], error: null })
-    const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
-    fireEvent.click(within(rail).getByRole('button', { name: /Reddedildi/ }))
+    await ac({ data: [satir()], error: null }, taze(), 'tr', true, { 'lk-s-durum': 'reddedildi' })
     expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy()
     expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Süzgeci temizle' }))
