@@ -117,7 +117,7 @@ export interface AramaSonucu {
   sayfa: number
   sayfaSayisi: number
   sayfalar: AramaSayfasi[]
-  /** "n sonuç": ekranda görünen seri kartı + model satırı + sayfa bağlantısı sayısı (doğrudan git kartı sayılmaz, AR-7); süzgeçle değişir. */
+  /** "n sonuç": ekranda görünen doğrudan git kartı + seri kartı + model satırı + sayfa bağlantısı sayısı (doğrudan git kartı dahil, AR-7); süzgeçle değişir. */
   toplam: number
   /** Süzgeç çipleri (süzgeçsiz sonuçtan, çapraz sayımla) ve geçerli seçim. */
   suzgec: AramaSuzgeci
@@ -833,8 +833,8 @@ function sonucKur(bulguHam: Bulgu, q: string, sayfaIstegi: number, g?: SuzgecGir
     if (m.foto !== undefined) satir.foto = m.foto
     return satir
   })
-  // AR-7: sayaç ekranda görüneni sayar; doğrudan git kartı bir sonuç satırı değildir (prototipte plug sorgusu: sayaç 26, görünen 25).
-  const toplam = kartlar.length + modelToplam + bulgu.sayfalar.length
+  // AR-7 (prototip Arama.dc.html: toplam = (d ? 1 : 0) + seriler + model + sayfa bağlantısı): doğrudan git kartı da sayılır.
+  const toplam = (bulgu.dogrudan === null ? 0 : 1) + kartlar.length + modelToplam + bulgu.sayfalar.length
   return {
     // Süzgeç sonucu boşaltsa bile (adresten gelen kombinasyon) sorgunun kendisi sonuç verdi: sonuçsuz ekranı değil, 0 sonuçlu liste.
     durum: bulguBosMu(bulguHam) ? 'sonucsuz' : 'sonuc',

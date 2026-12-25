@@ -221,8 +221,8 @@ describe('doğrudan git', () => {
     expect(sonuc.dogrudan).toEqual({ ad: 'Kanal Fanları', seriSayisi: 1, modelSayisi: 30, foto: 'https://medya.venthub.com.tr/kanal.webp' })
     expect(sonuc.seriler.map((s) => s.slug)).toEqual(['vortice-lineo-quiet-sessiz-kanal-fanlari'])
     expect(sonuc.modelToplam).toBe(30)
-    // AR-7: doğrudan git kartı sayılmaz; görünen = 1 seri + 30 model.
-    expect(sonuc.toplam).toBe(1 + 30)
+    // AR-7 (prototip): doğrudan git kartı da sayılır; görünen = 1 kart + 1 seri + 30 model.
+    expect(sonuc.toplam).toBe(1 + 1 + 30)
   })
 
   it('alt kategorilerin serileri üst kategorinin doğrudan git sayısına girer; bağlantı rota tablosundan', async () => {
