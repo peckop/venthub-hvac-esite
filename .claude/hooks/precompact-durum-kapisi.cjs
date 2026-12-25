@@ -676,6 +676,23 @@ try {
   }
 } catch { /* indeks yoksa bu kol sessiz geçer */ }
 
+// KOL 5 — durum dosyası büyüdüyse eski blokları arşive TAŞIR (ARC-449, OPS onayı 25 Aralık; ARC-341 betiği, silme yok).
+// Taşıma yalnız oturumun KENDİ durum dosyasında, eşik (varsayılan 500 KB) aşılınca, 30 günden eski bloklarda olur; son blok hiç taşınmaz,
+// dosya zamanı korunur, arşive önce eklenir. Hata kancayı bozmaz. VANA: VENTHUB_DURUM_ARSIV_KAPAT=1.
+if (process.env.VENTHUB_DURUM_ARSIV_KAPAT !== '1') {
+  try {
+    const esik = Number(process.env.VENTHUB_DURUM_ARSIV_BAYT) > 0 ? Number(process.env.VENTHUB_DURUM_ARSIV_BAYT) : 500 * 1024
+    // Yalnız oturumun KENDİ dosyası: şerit adı/önek eşleşmesiyle (başka pencerenin olabilir) gelen dosyaya YAZILMAZ (denetçi U3).
+    if (!enTaze.seritEslesmesi && fs.statSync(enTaze.tam).size > esik) {
+      const r = require('../../scripts/hijyen/durum-arsivle.cjs').arsivle(enTaze.tam, { yaz: true })
+      if (r.yazildi) uyarilar.push('ARSIV: ' + enTaze.ad + ' ' + Math.round(esik / 1024) + ' KB esigini astigi icin ' + r.tasinan + ' eski blok arsiv/ dizinine tasindi (silinmedi): ' + r.arsiv)
+    }
+  } catch (e) {
+    // compact etkilenmez ama sessiz kalmaz: başarısız taşıma arşive kopya bırakmış olabilir (denetçi U4), her compact'ta görünür.
+    uyarilar.push('ARSIV BASARISIZ: ' + enTaze.ad + ' eski bloklar tasinamadi (' + String((e && e.message) || e).split('\n')[0].slice(0, 100) + '); arsiv/ dizininde kopya kalmis olabilir, elle: node scripts/hijyen/durum-arsivle.cjs <dosya>')
+  }
+}
+
 if (uyarilar.length) {
   process.stdout.write(
     '[precompact] durum kapisi — ' + uyarilar.length + ' uyari (tetik: ' + tetik + ', compact BLOKLANMADI):\n' +

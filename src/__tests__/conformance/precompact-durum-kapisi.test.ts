@@ -288,6 +288,35 @@ describe('INV-COMPACT-1 — PreCompact durum kapısı', () => {
  * 10-08 denemesinde kancanın cümlesi özete aynen geçti). Bayatsa (30 dk) dönüşte ilk işin son konuşma dökümünü
  * okumak olduğunu söyler. Yönerge uzunluğu sınırlıdır (SessionStart 4500 karakterde bloğu ortadan kesiyordu).
  */
+describe('INV-COMPACT-3 — ARC-449: büyük durum dosyasının eski blokları arşive taşınır', () => {
+  const front = `---\nname: kol-lane-day\nmetadata:\n  originSessionId: ${SID}\n---\n\n`
+  const ESKI = '## 2026-01-05 ESKI-BLOK-ISARETI\n' + 'eski gun satiri\n'.repeat(80)
+  const YENI = '## 2026-12-25 YENI GUN\n**SON GIRDI:** YENI-BLOK-ISARETI\n**ACIK KUYRUK:** a\n**VERILEN SOZLER:** b\n**BEKLEYEN KARARLAR:** c\n'
+  const oku = (yol: string) => nodeKos(`process.stdout.write(require('fs').existsSync(${JSON.stringify(yol)})?require('fs').readFileSync(${JSON.stringify(yol)},'utf8'):'')`)
+
+  it('eşik aşılınca 30 günden eski blok memory/arsiv/ altına taşınır, son blok ve alanlar asıl dosyada kalır, silinmez', () => {
+    const { transcript, kok } = projeKur([['kol-lane-day-2026-12-25.md', front + ESKI + YENI]])
+    const r = kapiKos(transcript, SID, { VENTHUB_DURUM_ARSIV_BAYT: '1000' })
+    const asil = oku(`${kok}/memory/kol-lane-day-2026-12-25.md`)
+    const arsiv = oku(`${kok}/memory/arsiv/kol-lane-day-2026-12-25-arsiv.md`)
+    expect(r.status).toBe(0)
+    expect(r.stdout).toContain('ARSIV:')
+    expect(asil).toContain('YENI-BLOK-ISARETI')
+    expect(asil).not.toContain('ESKI-BLOK-ISARETI')
+    expect(arsiv).toContain('ESKI-BLOK-ISARETI')
+    expect(arsiv.split('eski gun satiri').length - 1).toBe(80)
+  })
+
+  it('eşik altında dosyaya dokunmaz; vana (VENTHUB_DURUM_ARSIV_KAPAT=1) taşımayı kapatır', () => {
+    const { transcript, kok } = projeKur([['kol-lane-day-2026-12-25.md', front + ESKI + YENI]])
+    kapiKos(transcript, SID) // varsayılan eşik 500 KB: taşıma yok
+    expect(oku(`${kok}/memory/kol-lane-day-2026-12-25.md`)).toContain('ESKI-BLOK-ISARETI')
+    kapiKos(transcript, SID, { VENTHUB_DURUM_ARSIV_BAYT: '1000', VENTHUB_DURUM_ARSIV_KAPAT: '1' })
+    expect(oku(`${kok}/memory/kol-lane-day-2026-12-25.md`)).toContain('ESKI-BLOK-ISARETI')
+    expect(oku(`${kok}/memory/arsiv/kol-lane-day-2026-12-25-arsiv.md`)).toBe('')
+  })
+})
+
 describe('INV-COMPACT-2 — özet yönergesi', () => {
   const ESKI_BLOK = '## ESKI GUN\n**SON GIRDI:** ESKI-BLOK-ISARETI eski gunun isi\n'
   const YENI_BLOK = '## YENI GUN\n**SON GIRDI:** YENI-BLOK-ISARETI son is\n**ACIK KUYRUK:** iki kalem\n**VERILEN SOZLER:** rapor\n**BEKLEYEN KARARLAR:** yok\n'
