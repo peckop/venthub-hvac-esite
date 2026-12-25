@@ -145,6 +145,13 @@ describe('seciliKimlik', () => {
     expect(seciliKimlik('/tr/panel/x', sentetik, 'kip=site&dil=en')).toBe('c')
     expect(seciliKimlik('/tr/panel/x', sentetik, 'kip=baska')).toBe('a')
   })
+
+  it('gerçek menü: Ürünler, Seriler ve Sitede ürünler aynı yolu paylaşır, her biri yalnız kendi adresinde seçilir', () => {
+    const moduller = panelModulleri('tr')
+    expect(seciliKimlik('/tr/panel/urunler', moduller)).toBe('urunler')
+    expect(seciliKimlik('/tr/panel/urunler', moduller, 'seviye=seri')).toBe('seriler')
+    expect(seciliKimlik('/tr/panel/urunler', moduller, 'kip=site')).toBe('site-urunler')
+  })
 })
 
 describe('Ayarlar ve Markalar satırı (TSR-256, URN-375)', () => {
