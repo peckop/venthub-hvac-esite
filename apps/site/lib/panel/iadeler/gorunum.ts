@@ -15,6 +15,9 @@ export const IADE_SONRAKI: Readonly<Record<string, readonly string[]>> = {
   cancelled: [],
 }
 
+/** Panelden YAZILAMAYAN hedefler (STS-115): para iadesi (`received -> refunded`) ayrı akıştır; düğme çizilir ama devre dışıdır ("Henüz açık değil"). */
+export const IADE_KAPALI_HEDEFLER: ReadonlySet<string> = new Set(['refunded'])
+
 export function sonrakiDurumlar(durum: string): readonly string[] {
   return Object.hasOwn(IADE_SONRAKI, durum) ? (IADE_SONRAKI[durum] ?? []) : []
 }

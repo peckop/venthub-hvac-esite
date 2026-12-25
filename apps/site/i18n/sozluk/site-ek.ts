@@ -368,6 +368,15 @@ export const trEk = {
   'sy.uye-rol-kaydedildi': 'Rol kaydedildi.',
   'sy.uye-rol-onay': 'Bu kişi firma sahibi yetkisini kaybeder. Devam edilsin mi?',
   'sy.uye-rol-onay-ver': 'Bu kişi firma sahibi yetkisi kazanır; kiracının her ayarını değiştirebilir. Devam edilsin mi?',
+  // Kupon, sipariş ve iade yazma işlevleri (STS-115; ekranların `metin-dilden.ts` dosyaları): ortak "Yenile" ve ekrana özel metinler.
+  'sy.yenile': 'Kaydı yenile',
+  'sy.kupon-yeni-baslik': 'Yeni kupon',
+  'sy.kupon-not': 'Kod 3–50 karakter olmalı, büyük harfe çevrilir ve sonradan değişmez. Yüzde indirim en çok 100; sabit indirim sepet tutarını geçmez.',
+  'sy.kupon-duzen-not': 'Tür ve değer, kupon oluşturulduktan sonra değişmez.',
+  'sy.kupon-kod-var': 'Bu kupon kodu zaten kullanılıyor.',
+  'sy.alan-gecersiz': 'Bu alanın değeri geçersiz.',
+  'sy.oldu-kupon': 'Kupon kaydedildi.',
+  'sy.oldu-islem': 'Değişiklik kaydedildi.',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -669,4 +678,13 @@ export const enEk = {
   'sy.uye-rol-kaydedildi': 'Role saved.',
   'sy.uye-rol-onay': 'This person will lose company owner permissions. Continue?',
   'sy.uye-rol-onay-ver': 'This person will gain company owner permissions and can change every tenant setting. Continue?',
+  // Kupon, sipariş ve iade yazma işlevleri (STS-115; ekranların `metin-dilden.ts` dosyaları): ortak "Yenile" ve ekrana özel metinler.
+  'sy.yenile': 'Reload the record',
+  'sy.kupon-yeni-baslik': 'New coupon',
+  'sy.kupon-not': 'The code must be 3 to 50 characters, is converted to capitals and cannot be changed later. A percentage discount is at most 100; a fixed discount never exceeds the cart total.',
+  'sy.kupon-duzen-not': 'Type and value cannot be changed after the coupon is created.',
+  'sy.kupon-kod-var': 'This coupon code is already in use.',
+  'sy.alan-gecersiz': 'The value of this field is not valid.',
+  'sy.oldu-kupon': 'Coupon saved.',
+  'sy.oldu-islem': 'Change saved.',
 } as const satisfies Readonly<Record<string, string>>

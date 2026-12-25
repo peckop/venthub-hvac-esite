@@ -1,5 +1,6 @@
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
+import { YAZMA_ANAHTARLARI } from '@/lib/panel/yazma-ortak/metin'
 
 /**
  * Panel › Site siparişleri sayfasının sözlük anahtarları (STS-107). Sayfa sunucu bileşenidir; yalnız bu anahtarlar okunur.
@@ -72,10 +73,13 @@ const SABIT_ANAHTARLAR = [
   'sy.son-durum',
   'sy.goruntuleme-yok',
   'sy.siparis-kesildi',
+  // Durum geçişi yazma (STS-115): geri bildirim; ortak neden alanı ve hata iletileri `YAZMA_ANAHTARLARI`ndadır.
+  'sy.oldu-islem',
 ] as const
 
 export const SIPARIS_ANAHTARLARI = [
   ...SABIT_ANAHTARLAR,
+  ...YAZMA_ANAHTARLARI,
   ...Object.values(DURUM_ANAHTARI),
   ...Object.values(ODEME_ANAHTARI),
   ...Object.values(EYLEM_ANAHTARI),

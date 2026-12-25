@@ -205,14 +205,13 @@ describe('site siparişleri sayfası', () => {
     expect(within(kart('1')).queryByText(T['sy.gecmis-yok'])).toBeNull()
   })
 
-  it('durum değiştiren her düğme ve alan devre dışı + "Henüz açık değil"', async () => {
+  it('kayıtta updated_at yoksa durum değiştiren her düğme ve alan devre dışı + "Henüz açık değil"', async () => {
     await ac({ venthub_orders: [SIP('2', 'confirmed'), SIP('3', 'shipped')] }, 'tr', 'hepsi')
     for (const no of ['2', '3']) {
       const duğmeler = within(kart(no)).getAllByRole('button')
       expect(duğmeler.length).toBeGreaterThan(3)
       for (const d of duğmeler) {
         expect(d.hasAttribute('disabled'), d.textContent ?? '').toBe(true)
-        expect(d.getAttribute('aria-disabled')).toBe('true')
         expect(d.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
       }
       for (const alan of within(kart(no)).getAllByRole('textbox')) expect(alan.hasAttribute('disabled')).toBe(true)
@@ -232,16 +231,16 @@ describe('site siparişleri sayfası', () => {
     expect(within(kart('5')).queryByRole('button', { name: T['sy.iade-ac'] })).toBeNull()
   })
 
-  it('iptal ve kargo alanları yalnız ilgili sonraki adımda çizilir', async () => {
+  it('neden alanı yalnız geçiş penceresinde (kapalıyken kartta yok); kargo ve takip alanı yalnız "kargoya verildi"nin sonraki adım olduğu kartta ve devre dışı (kargoya verildi paneli kapalı); not alanı devre dışı', async () => {
     await ac({ venthub_orders: [SIP('1', 'pending'), SIP('2', 'confirmed'), SIP('3', 'shipped'), SIP('4', 'delivered')] }, 'tr', 'hepsi')
-    expect(within(kart('1')).getByLabelText(new RegExp(T['es.f-neden']))).toBeTruthy()
-    expect(within(kart('1')).queryByLabelText(new RegExp(T['sv.kargo']))).toBeNull()
-    expect(within(kart('2')).getByLabelText(new RegExp(T['sv.kargo']))).toBeTruthy()
-    expect(within(kart('2')).getByLabelText(new RegExp(T['sy.f-takip']))).toBeTruthy()
-    expect(within(kart('3')).queryByLabelText(new RegExp(T['sv.kargo']))).toBeNull()
-    expect(within(kart('3')).getByLabelText(new RegExp(T['es.f-neden']))).toBeTruthy()
-    expect(within(kart('4')).queryByLabelText(new RegExp(T['es.f-neden']))).toBeNull()
-    expect(within(kart('4')).getByLabelText(T['sy.f-not'], { exact: false })).toBeTruthy()
+    for (const no of ['1', '2', '3', '4']) expect(within(kart(no)).queryByLabelText(new RegExp(T['es.f-neden'])), no).toBeNull()
+    for (const no of ['1', '3', '4']) {
+      expect(within(kart(no)).queryByLabelText(new RegExp(T['sv.kargo'])), no).toBeNull()
+      expect(within(kart(no)).queryByLabelText(new RegExp(T['sy.f-takip'])), no).toBeNull()
+    }
+    expect(within(kart('2')).getByLabelText(new RegExp(T['sv.kargo'])).hasAttribute('disabled')).toBe(true)
+    expect(within(kart('2')).getByLabelText(new RegExp(T['sy.f-takip'])).hasAttribute('disabled')).toBe(true)
+    expect(within(kart('4')).getByLabelText(T['sy.f-not'], { exact: false }).hasAttribute('disabled')).toBe(true)
   })
 
   it('para birimi siparişten; EN dilinde tarih ve metin İngilizce', async () => {

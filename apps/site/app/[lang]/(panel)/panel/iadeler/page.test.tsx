@@ -255,14 +255,13 @@ describe('iadeler sayfası', () => {
     expect(kart('1').textContent).not.toContain('u-gizli')
   })
 
-  it('geçiş düğmeleri ve alanlar devre dışı + "Henüz açık değil"; "Siparişe git" gerçek bağlantı', async () => {
+  it('kayıtta updated_at yoksa geçiş düğmeleri ve alanlar devre dışı + "Henüz açık değil"; "Siparişe git" gerçek bağlantı', async () => {
     await ac(TUM, 'tr', 'hepsi')
     for (const no of ['1', '2', '3', '4']) {
       const duğmeler = within(kart(no)).getAllByRole('button')
       expect(duğmeler.length).toBeGreaterThan(0)
       for (const d of duğmeler) {
         expect(d.hasAttribute('disabled'), d.textContent ?? '').toBe(true)
-        expect(d.getAttribute('aria-disabled')).toBe('true')
         expect(d.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
       }
       for (const alan of within(kart(no)).queryAllByRole('textbox')) expect(alan.hasAttribute('disabled')).toBe(true)
@@ -276,13 +275,14 @@ describe('iadeler sayfası', () => {
     expect(baglanti.hasAttribute('disabled')).toBe(false)
   })
 
-  it('alanlar yalnız ilgili sonraki adımda çizilir; son durumda alan ve düğme yok, not var', async () => {
+  it('para iadesi tutar alanı yalnız "teslim alındı" durumunda ve devre dışı; kargo/takip alanı hiçbir kartta yok (geçiş işlevi taşımıyor); son durumda alan ve düğme yok, not var', async () => {
     await ac(TUM, 'tr', 'hepsi')
-    expect(within(kart('1')).getByLabelText(new RegExp(T['es.f-neden']))).toBeTruthy()
-    expect(within(kart('1')).queryByLabelText(new RegExp(T['sv.kargo']))).toBeNull()
-    expect(within(kart('2')).getByLabelText(new RegExp(T['sv.kargo']))).toBeTruthy()
-    expect(within(kart('2')).getByLabelText(new RegExp(T['sy.f-takip']))).toBeTruthy()
-    expect(within(kart('4')).getByLabelText(new RegExp(T['sy.f-iade-tutar']))).toBeTruthy()
+    for (const no of ['1', '2', '3']) expect(within(kart(no)).queryByLabelText(new RegExp(T['sy.f-iade-tutar']))).toBeNull()
+    for (const no of ['1', '2', '3', '4']) {
+      expect(within(kart(no)).queryByLabelText(new RegExp(T['sv.kargo']))).toBeNull()
+      expect(within(kart(no)).queryByLabelText(new RegExp(T['sy.f-takip']))).toBeNull()
+    }
+    expect(within(kart('4')).getByLabelText(new RegExp(T['sy.f-iade-tutar'])).hasAttribute('disabled')).toBe(true)
     for (const no of ['5', '6', '7']) {
       expect(within(kart(no)).queryAllByRole('button')).toHaveLength(0)
       expect(within(kart(no)).queryAllByRole('textbox')).toHaveLength(0)
