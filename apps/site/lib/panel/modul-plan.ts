@@ -395,7 +395,16 @@ export const PLAN_SAYFALARI = {
   seriler: { modul: "katalog", ad: "Seriler", ilgili: null },
   "site-siparisler": { modul: "magaza", ad: "Site siparişleri", ilgili: null },
   markalar: { modul: "magaza", ad: "Markalar", ilgili: null },
+  yazilar: { modul: "magaza", ad: "Yazılar", ilgili: null },
+  gorseller: { modul: "magaza", ad: "Görseller", ilgili: null },
+  sayfalar: { modul: "magaza", ad: "Sayfalar", ilgili: null },
+  menuler: { modul: "magaza", ad: "Menüler", ilgili: null },
+  anasayfa: { modul: "magaza", ad: "Ana sayfa", ilgili: null },
+  rehberler: { modul: "magaza", ad: "Bilgi Merkezi", ilgili: null },
+  "site-bilgi": { modul: "magaza", ad: "Site bilgileri", ilgili: null },
+  "site-yonlendirme": { modul: "magaza", ad: "Yönlendirmeler", ilgili: null },
   fiyatlar: { modul: "katalog", ad: "Fiyat listeleri", ilgili: null },
+  teknik: { modul: "katalog", ad: "Teknik alanlar", ilgili: null },
   "st-urun-stok": { modul: "stok", ad: "Ürün stokları", ilgili: "Ürün stoğu" },
   "st-hareket": { modul: "stok", ad: "Hareketler", ilgili: "Hareket" },
   "st-rezervasyon": { modul: "stok", ad: "Rezervasyonlar", ilgili: "Rezervasyon" },
@@ -518,8 +527,9 @@ export const PANEL_MENUSU: readonly PanelMenuModulu[] = [
     kimlik: "magaza",
     ad: "pn.g-site",
     gruplar: [
-      { baslik: "pn.g-site-satis", sayfalar: ["site-siparisler"] },
+      { baslik: "pn.g-icerik", sayfalar: ["yazilar","gorseller","sayfalar","menuler","anasayfa","rehberler","site-bilgi","site-yonlendirme"] },
       { baslik: "pn.g-site-icerik", sayfalar: ["markalar"] },
+      { baslik: "pn.g-site-satis", sayfalar: ["site-siparisler"] },
     ],
   },
   {
@@ -527,7 +537,7 @@ export const PANEL_MENUSU: readonly PanelMenuModulu[] = [
     ad: "pn.g-katalog",
     gruplar: [
       { baslik: "pn.g-k-kayit", sayfalar: ["urunler","seriler","fiyatlar"] },
-      { baslik: "pn.g-ayar-k", sayfalar: ["k-iliski","k-birim"] },
+      { baslik: "pn.g-ayar-k", sayfalar: ["teknik","k-iliski","k-birim"] },
     ],
   },
 ]

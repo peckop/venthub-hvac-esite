@@ -41,7 +41,6 @@ const YOK_PROFIL_ID = '0b1c2d3e-4f50-4617-a829-3a4b5c6d7e8f'
 
 const ZORUNLU = 'hs.k-adr-zorunlu'
 const TUR_AD = 'hesap.fatura.hata.tur_ad'
-const ULKE = 'hesap.fatura.hata.ulke'
 
 const adresAlanlari = (ek: Partial<AdresAlanlari> = {}): AdresAlanlari => ({
   ...bosAdresAlanlari(),
@@ -61,11 +60,11 @@ const faturaAlanlari = (ek: Partial<FaturaProfiliAlanlari> = {}): FaturaProfiliA
   tax_number: '11111111111',
   // Vergi dairesi kurumsalda zorunludur (HB-45); bireyselde alan gizlidir ve sunucuya gitmeden boşaltılır.
   tax_office: 'Bornova',
-  city: 'İstanbul',
-  district: 'Kadıköy',
-  address_line: 'Gül Sk. 1',
   ...ek,
 })
+
+/** Yeni kayıt: INSERT, sahiplik okuması, başka satırların bayrağını kaldırma, hedefe atama (yeni profil varsayılan olur). Çağrı başına yeni sıra. */
+const olusturYaniti = () => sirali(basari(PROFIL_SATIRI), basari({ id: PROFIL_ID }), basari([]), basari({ ...PROFIL_SATIRI, is_default: true }))
 
 const ADRES_SATIRI = { id: ADRES_ID, label: 'Ev', full_name: 'Ayşe Kaya', phone: null, address_line: 'Gül Sk. 1', city: 'İstanbul', district: 'Kadıköy', postal_code: null, country: 'TR', is_default_shipping: false, is_default_billing: false }
 const PROFIL_SATIRI = { id: PROFIL_ID, profile_type: 'individual', first_name: 'Ayşe', last_name: 'Kaya', company_name: null, tax_number: '11111111111', tax_office: null, city: 'İstanbul', district: 'Kadıköy', address_line: 'Gül Sk. 1', is_default: false }
@@ -231,11 +230,8 @@ describe('adresKaldir ve adresVarsayilanYap', () => {
   })
 })
 
-describe('faturaProfiliFormuKaydet · doğrulama geçmezse ağa ÇIKILMAZ (ülke kodu ve tür-ad tutarlılığı dahil)', () => {
+describe('faturaProfiliFormuKaydet · doğrulama geçmezse ağa ÇIKILMAZ (tür-ad tutarlılığı dahil)', () => {
   it.each([
-    ['ülke boş', { country: '' }, { country: ULKE }],
-    ['ülke küçük harf', { country: 'tr' }, { country: ULKE }],
-    ['ülke uzun ad', { country: 'Turkey' }, { country: ULKE }],
     ['bireysel: soyad boş', { last_name: '  ' }, { last_name: ZORUNLU }],
     ['kurumsal: unvan boş (ad soyad dolu olsa da)', { profile_type: 'corporate', company_name: '' }, { company_name: ZORUNLU }],
     ['HB-45 kurumsal: vergi dairesi boş (sunucu da reddeder)', { profile_type: 'corporate', company_name: 'A.Ş.', tax_number: '1111111111', tax_office: ' ' }, { tax_office: ZORUNLU }],
@@ -252,7 +248,11 @@ describe('faturaProfiliFormuKaydet · doğrulama geçmezse ağa ÇIKILMAZ (ülke
       { alanlar: { ...faturaAlanlari(), user_id: 'baskasi' } },
       { alanlar: { ...faturaAlanlari(), tax_number: 111 } },
       { alanlar: { ...faturaAlanlari(), profile_type: 'ticari' } },
-      { alanlar: { ...faturaAlanlari(), is_default: 'evet' } },
+      // Adres, ülke ve varsayılan alanı formda YOK (STS-82): ham istekle gelirse katı şema reddeder, istemci bunları yazamaz.
+      { alanlar: { ...faturaAlanlari(), is_default: true } },
+      { alanlar: { ...faturaAlanlari(), country: 'DE' } },
+      { alanlar: { ...faturaAlanlari(), city: 'İstanbul' } },
+      { alanlar: { ...faturaAlanlari(), address_line: 'Gül Sk. 1' } },
       { alanlar: faturaAlanlari(), id: '' },
       null,
     ]) {
@@ -264,9 +264,16 @@ describe('faturaProfiliFormuKaydet · doğrulama geçmezse ağa ÇIKILMAZ (ülke
 })
 
 describe('faturaProfiliFormuKaydet · servise giden değerler', () => {
-  it('yeni bireysel profil: kırpılır, firma unvanı null, vergi dairesi boşsa null, ülke kırpılmış TR', async () => {
-    const db = sahteVeritabani({ yanit: sirali(basari(PROFIL_SATIRI)) })
-    const sonuc = await faturaProfiliFormuKaydet(db.istemci, { alanlar: faturaAlanlari({ country: ' TR ', company_name: 'Eski Unvan', tax_office: '' }) })
+  it('bireysel profilde dolu vergi dairesi (doğrudan çağrı, gizli alan) sunucuda null yazılır', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari(PROFIL_SATIRI), basari({ id: PROFIL_ID }), basari([]), basari({ ...PROFIL_SATIRI, is_default: true })) })
+    const sonuc = await faturaProfiliFormuKaydet(db.istemci, { alanlar: faturaAlanlari({ tax_office: 'Bornova VD' }) })
+    expect(sonuc).toEqual({ tur: 'tamam' })
+    expect(yukDegeri(bul(db.cagrilar, 'user_invoice_profiles', 'insert'), 'tax_office')).toBeNull()
+  })
+
+  it('yeni bireysel profil: kırpılır, firma unvanı null, vergi dairesi boşsa null; adres null, ülke TR (servis varsayılanı); ilk kayıt varsayılan olur', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari(PROFIL_SATIRI), basari({ id: PROFIL_ID }), basari([]), basari({ ...PROFIL_SATIRI, is_default: true })) })
+    const sonuc = await faturaProfiliFormuKaydet(db.istemci, { alanlar: faturaAlanlari({ company_name: 'Eski Unvan', tax_office: '' }) })
     expect(sonuc).toEqual({ tur: 'tamam' })
     const ekleme = bul(db.cagrilar, 'user_invoice_profiles', 'insert')
     expect(yukDegeri(ekleme, 'user_id')).toBe('u-1')
@@ -277,11 +284,16 @@ describe('faturaProfiliFormuKaydet · servise giden değerler', () => {
     expect(yukDegeri(ekleme, 'tax_number')).toBe('11111111111')
     expect(yukDegeri(ekleme, 'tax_office')).toBeNull()
     expect(yukDegeri(ekleme, 'country')).toBe('TR')
+    expect(yukDegeri(ekleme, 'city')).toBeNull()
+    expect(yukDegeri(ekleme, 'district')).toBeNull()
+    expect(yukDegeri(ekleme, 'address_line')).toBeNull()
+    // Servis INSERT'te bayrağı hiç true yazmaz; önce başka satırların bayrağı kaldırılır, sonra yeni kayıt varsayılan atanır.
     expect(yukDegeri(ekleme, 'is_default')).toBe(false)
+    expect(bulHepsi(db.cagrilar, 'user_invoice_profiles', 'update').map((k) => k.yuk)).toEqual([{ is_default: false }, { is_default: true }])
   })
 
   it('yeni kurumsal profil: ad soyad null, unvan ve vergi dairesi yazılır', async () => {
-    const db = sahteVeritabani({ yanit: sirali(basari(PROFIL_SATIRI)) })
+    const db = sahteVeritabani({ yanit: olusturYaniti() })
     await faturaProfiliFormuKaydet(db.istemci, {
       alanlar: faturaAlanlari({ profile_type: 'corporate', company_name: ' Örnek A.Ş. ', tax_number: '1111111111', tax_office: ' Bornova ' }),
     })
@@ -293,12 +305,20 @@ describe('faturaProfiliFormuKaydet · servise giden değerler', () => {
     expect(yukDegeri(ekleme, 'tax_office')).toBe('Bornova')
   })
 
-  it('varsayılan işaretliyse satır önce bayraksız yazılır, sonra servis atar; sonuç yalnız tur', async () => {
+  it('yeni kayıt varsayılan atanır; sonuç yalnız tur (kişisel veri yanıta girmez)', async () => {
     const db = sahteVeritabani({ yanit: sirali(basari(PROFIL_SATIRI), basari({ id: PROFIL_ID }), basari([]), basari({ ...PROFIL_SATIRI, is_default: true })) })
-    const sonuc = await faturaProfiliFormuKaydet(db.istemci, { alanlar: faturaAlanlari({ is_default: true }) })
+    const sonuc = await faturaProfiliFormuKaydet(db.istemci, { alanlar: faturaAlanlari() })
     expect(sonuc).toEqual({ tur: 'tamam' })
     expect(Object.keys(sonuc)).toEqual(['tur'])
-    expect(yukDegeri(bul(db.cagrilar, 'user_invoice_profiles', 'insert'), 'is_default')).toBe(false)
+    expect(db.cagrilar.map((k) => k.islem)).toEqual(['insert', 'select', 'update', 'update'])
+  })
+
+  it('düzenlemede yama yalnız ad, vergi ve tür alanlarını taşır: adres, ülke ve varsayılan bayrağı yamada YOK (kayıtlı adres korunur)', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari(PROFIL_SATIRI)) })
+    await faturaProfiliFormuKaydet(db.istemci, { id: PROFIL_ID, alanlar: faturaAlanlari() })
+    const guncelleme = bul(db.cagrilar, 'user_invoice_profiles', 'update')
+    expect(Object.keys(guncelleme?.yuk ?? {}).sort()).toEqual(['company_name', 'first_name', 'last_name', 'profile_type', 'tax_number', 'tax_office'])
+    expect(bulHepsi(db.cagrilar, 'user_invoice_profiles', 'update')).toHaveLength(1)
   })
 
   it('düzenleme: id ve oturum kullanıcısı süzgeci; tür yamada olduğu için satırın türü ayrıca okunmaz', async () => {
@@ -427,14 +447,11 @@ describe('girdi sınırları (güvenlik incelemesi #2970 a): sınırda geçer, b
     ['first_name', 300],
     ['last_name', 300],
     ['tax_office', 100],
-    ['city', 100],
-    ['district', 100],
-    ['address_line', 300],
   ] as const
 
   it.each(faturaSiniri)('fatura %s: %i karakter kabul, bir fazlası gecersiz_girdi', async (alan, sinir) => {
     // tax_office bireyselde gizlidir ve servise gitmez; sınır yine de uygulanır (ham istek gizli alana uzun metin yazamaz).
-    const kabul = sahteVeritabani({ yanit: sirali(basari(PROFIL_SATIRI)) })
+    const kabul = sahteVeritabani({ yanit: olusturYaniti() })
     expect(await faturaProfiliFormuKaydet(kabul.istemci, { alanlar: faturaAlanlari({ [alan]: 'a'.repeat(sinir) }) })).toEqual({ tur: 'tamam' })
     const red = sahteVeritabani()
     expect(await faturaProfiliFormuKaydet(red.istemci, { alanlar: faturaAlanlari({ [alan]: 'a'.repeat(sinir + 1) }) })).toMatchObject({ tur: 'hata', kod: 'gecersiz_girdi' })
@@ -442,7 +459,7 @@ describe('girdi sınırları (güvenlik incelemesi #2970 a): sınırda geçer, b
   })
 
   it('firma unvanı 300 kabul, 301 red', async () => {
-    const kabul = sahteVeritabani({ yanit: sirali(basari(PROFIL_SATIRI)) })
+    const kabul = sahteVeritabani({ yanit: olusturYaniti() })
     expect(await faturaProfiliFormuKaydet(kabul.istemci, { alanlar: faturaAlanlari({ profile_type: 'corporate', company_name: 'a'.repeat(300), tax_number: '1111111111' }) })).toEqual({ tur: 'tamam' })
     const red = sahteVeritabani()
     expect(await faturaProfiliFormuKaydet(red.istemci, { alanlar: faturaAlanlari({ profile_type: 'corporate', company_name: 'a'.repeat(301), tax_number: '1111111111' }) })).toMatchObject({ kod: 'gecersiz_girdi' })
@@ -519,7 +536,7 @@ describe('vergi no yalnız rakam, sunucuda da (güvenlik incelemesi #2970 c): bi
       { profile_type: 'corporate', company_name: 'A.Ş.', tax_number: '11111111111' },
       { tax_number: '11111111111' },
     ] as const) {
-      const db = sahteVeritabani({ yanit: sirali(basari(PROFIL_SATIRI)) })
+      const db = sahteVeritabani({ yanit: olusturYaniti() })
       expect(await faturaProfiliFormuKaydet(db.istemci, { alanlar: faturaAlanlari(ek) })).toEqual({ tur: 'tamam' })
     }
   })

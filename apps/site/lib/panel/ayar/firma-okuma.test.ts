@@ -170,7 +170,7 @@ describe('firmaAyariniOku: hata sınıfları', () => {
   it('boş küme hata değildir: varsayılanlarla tamam, kayıt yok', async () => {
     const { istemci } = sahteIstemci(async () => ({ data: [], error: null }))
     const sonuc = await firmaAyariniOku(istemci, KIRACI)
-    expect(sonuc).toEqual({ durum: 'tamam', ayar: FIRMA_VARSAYILAN, kayitVar: false })
+    expect(sonuc).toEqual({ durum: 'tamam', ayar: FIRMA_VARSAYILAN, kayitVar: false, damga: null })
   })
 
   it('42501 yetkisiz', async () => {

@@ -1,19 +1,20 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { type ReactNode,useState } from 'react'
+import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import type { DataTableHucre } from '@/components/ds/data/DataTable'
-import { Segmented } from '@/components/ds/form/Segmented'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu,SunucuListe } from '@/components/panel/liste'
 import { urunKartiAdresi } from '@/lib/panel/adres'
 import { fiyatYaz, kdvYaz, stokYaz } from '@/lib/panel/urunler/bicim'
 import { URUN_FOTOSUZ, URUN_SERI_OKUNAMADI, URUN_SIRA_AD, URUN_SUZGEC_DURUM, URUN_SUZGEC_SERI } from '@/lib/panel/urunler/esleme'
+import { siteKipiMi } from '@/lib/panel/urunler/seri-esleme'
 import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
 
 import type { UrunMetni } from './metin'
+import { SeviyeSecici } from './seviye-secici'
 
 /**
  * Panel › Ürünler listesi (TSR-259, D1a okuma; şartname UL-1..UL-92). Ortak panel liste kalıbının SUNUCU kipiyle çizilir
@@ -32,7 +33,7 @@ export interface UrunlerListeProps {
   toplam: number
   sayfa: number
   boyut: number
-  /** Sayfanın searchParams'ından üretilmiş `lk-` sorgusu. */
+  /** Sayfanın searchParams'ından üretilmiş sorgu: `lk-` parametreleri + `seviye` ve `gelis` (seviye geçişi ve adres yazımı bunları korur). */
   sorgu: string
   seriler: readonly SeriSecenegi[]
   /** `olculemedi`: seri okuması hata verdi; Seri süzgeç düğmesi kaybolmaz, "Henüz açık değil" seçeneğiyle kalır. */
@@ -59,7 +60,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
   const { metin, dil } = p
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
-  const [seriDenendi, setSeriDenendi] = useState(false)
+  const siteKipi = siteKipiMi(p.sorgu)
 
   /** Rozetler (UL-26..UL-29): Yalnız teklif, Fotoğrafsız, Gizli/Arşiv. Yayındaki modelde durum rozeti yoktur. */
   const rozetler = (k: UrunSatiri): Rozet[] => [
@@ -162,7 +163,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
   const satirEylemleri = (k: UrunSatiri): ListeEylemi[] => [
     { ad: M('pn.ac'), onClick: () => router.push(urunKartiAdresi(dil, k.sku)) },
     { ad: `${M('pu.teklife')} · ${HAD}`, disabled: true },
-    { ad: `${M(k.durum === 'yayinda' ? 'pu.sitede-gizle' : 'pu.sitede-goster')} · ${HAD}`, disabled: true },
+    // Site kipinde etiket "Gizle/Göster" (prototip :114), Katalog kipinde "Sitede gizle/göster"; ikisi de arka uç yokken devre dışı.
+    { ad: `${M(siteKipi ? (k.durum === 'yayinda' ? 'pu.gizle' : 'pu.goster') : k.durum === 'yayinda' ? 'pu.sitede-gizle' : 'pu.sitede-goster')} · ${HAD}`, disabled: true },
   ]
 
   /** Sol sütunda başlığı olan ama verisi/arka ucu olmayan bloklar (UL-39..41, UL-47, UL-60, UL-61): öğe gerçekten devre dışı. */
@@ -192,22 +194,10 @@ export function UrunlerListe(p: UrunlerListeProps) {
       p.seriDurumu === 'olculemedi' ? [{ deger: URUN_SERI_OKUNAMADI, ad: HAD }] : p.seriler.map((s) => ({ deger: s.deger, ad: s.ad })),
   }
 
+  // Seviye seçici (UR-4, URN-380): Seri artık gerçek; geçiş adreste (`seviyeGecisi`), ayrı rota yok.
   const seviye: ReactNode = (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-      <Segmented
-        tur="kip"
-        etiket={M('pu.seviye')}
-        secenekler={[
-          { id: 'seri', ad: M('pu.seri') },
-          { id: 'model', ad: M('pu.model') },
-        ]}
-        secili="model"
-        onSec={(id) => {
-          // Seri düzeyi RPC'si yok (UL-7): Seri'ye basınca Model kalır, nedeni söylenir.
-          if (id === 'seri') setSeriDenendi(true)
-        }}
-      />
-      {seriDenendi ? <span role="status">{HAD}</span> : null}
+      <SeviyeSecici secili="model" sorgu={p.sorgu} metin={metin} />
     </div>
   )
 
@@ -253,7 +243,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
         bos={M('pu.bos')}
         bosSuzgec={M('pu.bos')}
         temizleAd={M('pu.temizle')}
-        tabloYerine={p.durum === 'bos' ? baslangic : undefined}
+        tabloYerine={p.durum === 'bos' && !siteKipi ? baslangic : undefined}
         suzgecYeri="arac"
         suzgecSecenekleri={suzgecSecenekleri}
         suzgecBasliklari={{ [URUN_SUZGEC_DURUM]: M('pu.durum'), [URUN_SUZGEC_SERI]: M('pu.seri') }}

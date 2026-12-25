@@ -25,9 +25,20 @@ export const URUN_ANAHTARLARI = [
   'st.c-urun-kod', 'tt.maliyet', 'lt.gorunum-kaydet', 'lk.acilis', 'pu.yukleniyor',
   // boş katalog başlangıç kartları (prototip UR-15; sözlükte henüz yok: Satış ekler)
   'bk.urun-baslik', 'bk.alt', 'bk.k-urun-yeni', 'bk.k-urun-yeni-m', 'tk.hizli', 'bk.k-aktar-stok', 'bk.k-aktar-stok-m', 'pu.ice', 'bk.k-fiyatlar', 'bk.k-fiyatlar-m', 'bk.k-fiyatlar-d',
+  // Seri seviyesi (URN-380): başlık, arama yer tutucusu, model sayısı sütunu, "Modelleri" eylemi, Taslak ve Yayında durum adları (süzgeç)
+  'pn.seriler', 'pu.ara-seri', 'pu.model-n', 'pu.modelleri', 'ic.d-taslak', 'ic.d-yayinda',
+  // Site kipi (URN-384, `?kip=site`): başlık, alt başlık, satır menüsü "Gizle" / "Göster"
+  'pn.site-urunler', 'pu.alt-site', 'pu.gizle', 'pu.goster',
 ] as const
 
+/**
+ * Bu ekranın istediği ama sözlükte BUGÜN bulunmayan anahtarlar (ekleme sözlük sahibinin işi; `site-ek.ts`'e bu işte dokunulmaz).
+ * Kullanan yer boş değere düşmeden önce yedeğini yazar: `pu.seri-yok` → `pu.bos`. Test bu listeyi doğrular: sözlüğe girince test kırmızı olur ve satır silinir.
+ * Önerilen metin: TR "Henüz seri kaydı yok.", EN "No series yet."
+ */
+export const EKSIK_ANAHTARLAR: readonly string[] = ['pu.seri-yok']
+
 export const URUN_ONEKLERI = [...LISTE_ONEKLERI] as const
-export const URUN_TUM_ANAHTARLAR: readonly string[] = [...LISTE_ANAHTARLARI, ...URUN_ANAHTARLARI]
+export const URUN_TUM_ANAHTARLAR: readonly string[] = [...LISTE_ANAHTARLARI, ...URUN_ANAHTARLARI, ...EKSIK_ANAHTARLAR]
 
 export type UrunMetni = Readonly<Record<string, string>>

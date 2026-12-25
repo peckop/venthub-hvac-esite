@@ -20,6 +20,12 @@ export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>
   urunler: 'urunler',
   markalar: 'markalar',
   fiyatlar: 'fiyatlar',
+  sayfalar: 'sayfalar',
+  yazilar: 'yazilar',
+  anasayfa: 'katalog-icerigi/ana-sayfa',
+  rehberler: 'katalog-icerigi/bilgi-merkezi',
+  teknik: 'teknik-alanlar',
+  'site-siparisler': 'site-siparisleri',
 }
 
 /**

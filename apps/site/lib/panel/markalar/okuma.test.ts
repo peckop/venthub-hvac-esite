@@ -15,6 +15,13 @@ function istemci(yanitlar: { marka: Yanit; aile: Yanit }, istekler: string[] = [
     const tablo = adres.includes('/katalog_marka') ? 'marka' : 'aile'
     istekler.push(tablo === 'marka' ? 'katalog_marka' : 'katalog_aile')
     const yanit = yanitlar[tablo]
+    if (tablo === 'aile' && Array.isArray(yanit)) {
+      // Gerçek PostgREST gibi: sayfa (offset/limit) dilimlenir, tek yanıt en çok 1000 satır döner (sessiz kesme).
+      const u = new URL(adres)
+      const bas = Number(u.searchParams.get('offset') ?? 0)
+      const sinir = Math.min(Number(u.searchParams.get('limit') ?? 1000), 1000)
+      return new Response(JSON.stringify(yanit.slice(bas, bas + sinir)), { status: 200, headers: { 'content-type': 'application/json' } })
+    }
     if (!Array.isArray(yanit)) return new Response(JSON.stringify({ code: yanit.kod, message: 'x', details: null, hint: null }), { status: 403, headers: { 'content-type': 'application/json' } })
     return new Response(JSON.stringify(yanit), { status: 200, headers: { 'content-type': 'application/json' } })
   }
@@ -60,6 +67,19 @@ describe('markalariOku', () => {
     expect(await markalariOku(istemci({ marka: { kod: '42501' }, aile: [] }))).toEqual({ durum: 'yetkisiz' })
     expect(await markalariOku(istemci({ marka: [], aile: { kod: '42501' } }))).toEqual({ durum: 'yetkisiz' })
     expect(await markalariOku(istemci({ marka: { kod: 'XX000' }, aile: [] }))).toEqual({ durum: 'olculemedi' })
+  })
+
+  it('1000 satır üstü: seri sayfa sayfa taranır, sessiz kesme yok (1203 seri, son serinin markası çip olur)', async () => {
+    const aile = Array.from({ length: 1203 }, (_, i) => A(i === 1202 ? 'm2' : 'm1'))
+    const istekler: string[] = []
+    const sonuc = await markalariOku(istemci({ marka: [M('m1', 'Vortice'), M('m2', 'Geç Marka')], aile }, istekler))
+    expect(sonuc).toEqual({ durum: 'tamam', markalar: [{ id: 'm1', ad: 'Vortice', gorunur: true }, { id: 'm2', ad: 'Geç Marka', gorunur: true }] })
+    expect(istekler.filter((x) => x === 'katalog_aile')).toHaveLength(3)
+  })
+
+  it('seri taraması sayfa tavanını aşarsa sessizce kesmez: olculemedi', async () => {
+    const aile = Array.from({ length: 500 * 20 }, () => A('m1'))
+    expect(await markalariOku(istemci({ marka: [M('m1', 'Vortice')], aile }))).toEqual({ durum: 'olculemedi' })
   })
 
   it('istemci fırlatırsa ve şekil bozuksa: olculemedi', async () => {
