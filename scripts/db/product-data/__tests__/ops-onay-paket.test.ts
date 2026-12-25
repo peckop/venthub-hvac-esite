@@ -17,7 +17,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { argumanlar, paketAdi } from '../_paket-arguman.mjs'
 
 const KOK = join(__dirname, '..')
-const DESTEK = ['_ops-onay.mjs', '_git-oku.mjs', '_paket-arguman.mjs', 'veri-paketi-kurallar.mjs']
+const DESTEK = ['_ops-onay.mjs', '_git-oku.mjs', '_paket-arguman.mjs', 'veri-paketi-kurallar.mjs', 'veri-paketi-sss.mjs']
 const GITHUB = 'https://github.com/peckop/venthub-hvac-esite.git'
 const GIT_PAKET = 'scripts/db/product-data/paketler'
 const AD = 'ornek-paket'

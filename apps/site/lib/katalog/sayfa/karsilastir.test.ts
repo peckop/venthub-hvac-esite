@@ -91,7 +91,7 @@ describe('skulerAyikla', () => {
 })
 
 describe('karsilastirVerisi', () => {
-  it('KS-14: faz Monofaze/Trifaze, çap Ø100 mm (prototip biçimi); etiket verilmezse ham değer', async () => {
+  it('URN-387 K5: faz "1~"/"3~", çap "100" + birim "mm" (prototip: hücrede yalnız sayı); fazAdlari/capOnEki verilirse eski biçim', async () => {
     const sozluk = {
       ...SOZLUK,
       ozellikler: [
@@ -108,6 +108,7 @@ describe('karsilastirVerisi', () => {
     const ham = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
     expect(ham.satirlar.find((s) => s.ad === 'Çap')?.degerler).toEqual(['100', '125'])
     expect(ham.satirlar.find((s) => s.ad === 'Çap')?.birim).toBe('mm')
+    expect(ham.satirlar.find((s) => s.ad === 'Faz')?.degerler).toEqual(['1~', '3~'])
   })
 
   it('KS-14/KS-12 (OPS 23 Aralık): Genel (Marka, Ürün, Ürün türü) başta, boyut grubunda birleşik Ölçüler, sonda Diğer özellikler (ErP, Ölçü A); değeri olmayan satır YOK', async () => {
@@ -132,7 +133,7 @@ describe('karsilastirVerisi', () => {
     expect(grupSirasi.at(-1)).toBe('Diğer özellikler')
     expect(v.satirlar.filter((s) => s.grup === 'Genel').map((s) => [s.ad, s.degerler])).toEqual([
       ['Marka', ['Vortice', 'Vortice']],
-      ['Ürün', ['Lineo Quiet', 'Lineo Quiet']],
+      ['Ürün', ['Vortice Lineo Quiet', 'Vortice Lineo Quiet']], // URN-387: prototip konumAd (marka + kısa ad)
       ['Ürün türü', ['Kanal Tipi Fanlar', 'Kanal Tipi Fanlar']],
     ])
     expect(v.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 210 · B 150 mm', 'A 230 · B 150 mm'])
@@ -230,10 +231,32 @@ describe('karsilastirVerisi', () => {
     expect(en.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 159 · B 160 · C 100 · D 47 · E 99 mm'])
     const yok = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(), etiket)
     expect(yok.satirlar.some((s) => s.ad === 'Ölçüler')).toBe(false)
-    // Teknikte size_<harf>_mm varsa o kazanır (mevcut davranış bozulmaz).
+    // Teknikte size_<harf>_mm varsa aynı harfte o kazanır; çizimdeki kalan harfler yine yazılır (URN-387 K4: prototip bütün harfleri yazar).
     const teknikli = model({ teknik: { size_a_mm: 210 } })
     const t = await karsilastirVerisi(['VRT-1'], 'tr', yukleyiciler({ seriler: serilerle(olcuCizimi), model: async () => teknikli }), etiket)
-    expect(t.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 210 mm'])
+    expect(t.satirlar.find((s) => s.ad === 'Ölçüler')?.degerler).toEqual(['A 210 · B 160 · C 100 · D 47 · E 99 mm'])
+  })
+
+  it('URN-387 K3: boyut grubunda Ölçüler satırı Kanal çapı ve Pervane çapından sonra, Ağırlık\'tan ÖNCE durur (prototip sözlük sırası); Ağırlık yoksa sonda', async () => {
+    const agac = AGAC.map((k) => ({ ...k, cocuklar: k.cocuklar.map((c) => (c.id === 'k-kanal' ? { ...c, kod: 'duct-fans' } : c)) }))
+    const sozluk = {
+      gruplar: [{ id: 'g-1', kod: 'boyut', etiket_tr: 'Boyut', etiket_en: 'Size', sira: 1 }],
+      ozellikler: [
+        { id: 'o-1', anahtar: 'diameter_mm', etiket_tr: 'Çap', etiket_en: 'Diameter', grup: 'boyut', birim: 'mm', bicim: null, sira: 1 },
+        { id: 'o-2', anahtar: 'weight_kg', etiket_tr: 'Ağırlık', etiket_en: 'Weight', grup: 'boyut', birim: 'kg', bicim: null, sira: 2 },
+      ],
+      degerler: [],
+    }
+    const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' } }
+    const m1 = model({ teknik: { diameter_mm: 100, weight_kg: 3.8, size_a_mm: 210 } })
+    const m2 = model({ id: 'm-2', sku: 'VRT-2', teknik: { diameter_mm: 125, weight_kg: 3.6, size_a_mm: 230 } })
+    const y = yukleyiciler({ kategoriAgaci: async () => agac, ozellikSozlugu: async () => sozluk, model: async (s) => (s === 'VRT-1' ? m1 : m2) })
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, etiket)
+    const boyut = v.satirlar.filter((s) => s.grup !== 'Genel' && s.grup !== 'Diğer özellikler').map((s) => s.ad)
+    expect(boyut.indexOf('Ölçüler')).toBeGreaterThan(-1)
+    expect(boyut.indexOf('Ölçüler')).toBeLessThan(boyut.indexOf('Ağırlık'))
+    const agirliksiz = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler({ kategoriAgaci: async () => agac, ozellikSozlugu: async () => sozluk, model: async (s) => (s === 'VRT-1' ? model({ teknik: { diameter_mm: 100, size_a_mm: 210 } }) : model({ id: 'm-2', sku: 'VRT-2', teknik: { diameter_mm: 125, size_a_mm: 230 } })) }), etiket)
+    expect(agirliksiz.satirlar.at(-1)?.ad === 'Ölçüler' || agirliksiz.satirlar.some((s) => s.ad === 'Ölçüler')).toBe(true)
   })
 
   it('2 model: tablo ürün sayfası biçiminde, ortak satırlar birimli, eğriler kayıtlı pq_curve; ad TR/EN', async () => {

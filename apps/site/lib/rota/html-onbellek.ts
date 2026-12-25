@@ -27,6 +27,8 @@ export const HTML_OZEL_KAYNAKLARI = [
   '/:lang(tr|en)/hesap/:yol*',
   '/:lang(tr|en)/account/:yol*',
   '/:lang(tr|en)/panel/:yol*',
+  // Panel ölçüm yolu (TSR-257 ek): yalnız yerelde açılır, üretimde 404; her istekte çizilir, ölçümde bile önbelleğe kalmaz.
+  '/:lang(tr|en)/panel-olcum/:yol*',
   // Arama her istekte çizilir (searchParams): Next'in bugünkü başlığı aynen gider (OPS ölçümü, canlı /tr/arama).
   '/:lang(tr|en)/arama/:yol*',
   '/:lang(tr|en)/search/:yol*',

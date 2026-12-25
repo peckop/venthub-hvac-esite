@@ -3,6 +3,8 @@
  * Bir paket = tablo, hücre, beklenen eski değer, yeni değer, kaynak. Paket başına yeni program yazılmaz; yeni paket yalnız yeni veri dosyasıdır.
  * Kurallar KTL-238/270/300 yazıcılarından genelleştirildi (yalnız boş hücreye yaz, dolu-farklıya dokunma, geri almada sonradan değişene dokunma).
  */
+import { SSS_TABLO, sssIhlalleri } from './veri-paketi-sss.mjs'
+
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 
 /** Yazılabilir tablolar: anahtar kolonu, yazılabilir kolonlar, yayında şartı. Yeni tablo eklemek kod değişikliğidir (PR + OPS onayı). */
@@ -216,7 +218,13 @@ export function paketIhlalleri(p) {
     sayim[`${YENI_SATIR_TABLO}.(yeni_satir)`] = p.yeni_satirlar.length
     for (const y of p.yeni_satirlar) hedefler.add(`${y?.tablo}/${y?.anahtar}`)
   }
-  if (!gorulen.size && !(Array.isArray(p?.yeni_satirlar) && p.yeni_satirlar.length)) h.push('paket boş')
+  // KTL-313: kategori SSS kümesi (sss_kumeler) onaylı sayıma ve hedef sayısına katılır (kategori başına bir hedef)
+  h.push(...sssIhlalleri(p))
+  if (Array.isArray(p?.sss_kumeler)) {
+    sayim[`${SSS_TABLO}.(kume)`] = p.sss_kumeler.length
+    for (const k of p.sss_kumeler) hedefler.add(`${SSS_TABLO}/${k?.kod}`)
+  }
+  if (!gorulen.size && !(Array.isArray(p?.yeni_satirlar) && p.yeni_satirlar.length) && !(Array.isArray(p?.sss_kumeler) && p.sss_kumeler.length)) h.push('paket boş')
   const bs = p?.beklenen_sayim
   if (!bs || typeof bs !== 'object') h.push('beklenen_sayim yok (onaylı hücre sayımı zorunlu)')
   else {

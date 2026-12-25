@@ -14,6 +14,20 @@
 /** Tarayıcı kapısının kapsamı dışındaki rota grubu (oturum ister). */
 export const PANEL_GRUBU = '(panel)'
 
+/**
+ * Panel ölçüm yolunun rota grubu (TSR-257 ek iş; ALTYAPI şeridine OPS izniyle tek seferlik dokunuldu). Üretimde 404 verir, yalnız yerelde ve
+ * `VENTHUB_OLCUM_PANEL=1` ile açılır; tarayıcı kapısı taramaz. Dışarıda bırakma TAM rota listesiyledir (kalıp ya da önek yok): yeni bir
+ * panel-olcum sayfası bu listeye girmeden eşlik testini (sayfalar.test.ts) kırar, listedeki her sayfanın üretim koşulu ve kapı çağrısı sınanır.
+ */
+export const PANEL_OLCUM_GRUBU = '(panel-olcum)'
+
+/** Ölçüm yolunun rota şablonları (grup atılmış hâli); eşlik testi bu listeyle `(panel-olcum)` altındaki sayfaları birebir karşılaştırır. */
+export const PANEL_OLCUM_SABLONLARI: readonly string[] = [
+  '[lang]/panel-olcum',
+  '[lang]/panel-olcum/plan/[kimlik]',
+  '[lang]/panel-olcum/yetkisiz',
+]
+
 /** Rota şablonu → taranacak somut adresler. Yeni vitrin sayfası eklenince buraya. */
 export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>> = {
   '[lang]': ['/tr', '/en'],

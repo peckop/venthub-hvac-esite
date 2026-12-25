@@ -1,11 +1,11 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { DILLER } from '../lib/dil'
 import { adresCoz } from '../lib/rota'
 import { icYazimKarari } from '../lib/rota/ic-yazim'
-import { HER_ZAMAN_404_SABLONLARI, PANEL_GRUBU, SAYFALAR, VERI_ISTEYEN_SABLONLAR, VITRIN_SAYFALARI } from './sayfalar'
+import { HER_ZAMAN_404_SABLONLARI, PANEL_GRUBU, PANEL_OLCUM_GRUBU, PANEL_OLCUM_SABLONLARI, SAYFALAR, VERI_ISTEYEN_SABLONLAR, VITRIN_SAYFALARI } from './sayfalar'
 
 /**
  * INV-YENI-SITE-A11Y-2 (ALT-273) — tarayıcı kapısının sayfa listesi (sayfalar.ts) ile `app/**\/page.tsx` eşliği.
@@ -50,7 +50,7 @@ function sablonDeseni(sablon: string): RegExp {
 
 const dosyalar = sayfaDosyalari(APP)
 const vitrinSablonlari = [
-  ...new Set(dosyalar.filter((d) => !d.split('/').includes(PANEL_GRUBU)).map(sablonu)),
+  ...new Set(dosyalar.filter((d) => !d.split('/').some((p) => p === PANEL_GRUBU || p === PANEL_OLCUM_GRUBU)).map(sablonu)),
 ].sort()
 
 describe('INV-YENI-SITE-A11Y-2 — tarayıcı kapısı sayfa listesi ile app/**/page.tsx eşliği', () => {
@@ -64,6 +64,22 @@ describe('INV-YENI-SITE-A11Y-2 — tarayıcı kapısı sayfa listesi ile app/**/
 
   it('her vitrin sayfası listede (VITRIN_SAYFALARI ∪ HER_ZAMAN_404), listedeki her şablonun sayfası var', () => {
     expect([...Object.keys(VITRIN_SAYFALARI), ...HER_ZAMAN_404_SABLONLARI].sort()).toEqual(vitrinSablonlari)
+  })
+
+  it('panel ölçüm yolu: (panel-olcum) altındaki sayfalar PANEL_OLCUM_SABLONLARI ile birebir aynı (kalıp ya da önek yok)', () => {
+    const olcum = dosyalar.filter((d) => d.split('/').includes(PANEL_OLCUM_GRUBU))
+    expect(olcum.map(sablonu).sort()).toEqual([...PANEL_OLCUM_SABLONLARI].sort())
+  })
+
+  it('panel ölçüm yolu: listedeki her sayfa üretim koşulunu ve panelOlcumKapisi çağrısını taşır, gerçek yetki kapısını çağırmaz', () => {
+    const olcum = dosyalar.filter((d) => d.split('/').includes(PANEL_OLCUM_GRUBU))
+    expect(olcum.length).toBe(PANEL_OLCUM_SABLONLARI.length)
+    for (const d of olcum) {
+      const kaynak = readFileSync(path.join(APP, d), 'utf8')
+      expect(kaynak, `${d}: üretim koşulu yok`).toContain("process.env.NODE_ENV === 'production'")
+      expect(kaynak, `${d}: panelOlcumKapisi çağrısı yok`).toMatch(/await\s+panelOlcumKapisi\(\)/)
+      expect(kaynak, `${d}: gerçek panel kapısı çağrılmamalı`).not.toMatch(/panelKapisi\(/)
+    }
   })
 
   it('HER_ZAMAN_404 yalnız yakalayıcıyı taşır, sayfası app/ altında var ve taranan tabloda değil', () => {
