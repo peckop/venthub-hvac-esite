@@ -4,6 +4,7 @@ import { Children, Suspense, cloneElement, isValidElement, type ReactElement, ty
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { aileSatiri, kategoriSatiri, type KayitliIstek, markaSatiri, sahteIstemci as seriSahteIstemci, type YanitSaglayici } from '@/lib/panel/urunler/seri-test-destek'
 import UrunlerSayfasi from './page'
 
 /** TSR-259: panel › Ürünler (D1a okuma). Ağ yok: Supabase, kapı ve yönlendirme sahte. */
@@ -15,6 +16,9 @@ vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrik
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
+  },
+  redirect: (adres: string) => {
+    throw new Error(`NEXT_REDIRECT:${adres}`)
   },
   useRouter: () => yonlendir,
   usePathname: () => '/tr/panel/urunler',
@@ -93,6 +97,7 @@ beforeEach(() => {
   istemciFabrikasi.mockReset()
   yonlendir.replace.mockReset()
   yonlendir.refresh.mockReset()
+  yonlendir.push.mockReset()
   localStorage.clear()
 })
 afterEach(() => cleanup())
@@ -172,13 +177,23 @@ describe('ürünler sayfası', () => {
     expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?lk-s-durum=fotosuz', { scroll: false })
   })
 
-  it('seviye seçici: Model seçili; Seri\'ye basınca Model kalır ve "Henüz açık değil" yazar (UL-6)', async () => {
+  it('seviye seçici: Model seçili; Seri\'ye basınca adres seviye=seri olur (geçmişe yazılmaz); ortak süzgeç (arama, durum) taşınır, model süzgeci düşer (UL-6, UR-4)', async () => {
     await ac(sayfa([satir(1)]))
     expect(screen.getByRole('tab', { name: 'Model' }).getAttribute('aria-selected')).toBe('true')
     fireEvent.click(screen.getByRole('tab', { name: 'Seri' }))
-    expect(screen.getByRole('tab', { name: 'Model' }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getAllByRole('status').some((e) => (e.textContent ?? '').includes('Henüz açık değil'))).toBe(true)
-    expect(screen.getByText('Fan 1')).toBeTruthy()
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri', { scroll: false })
+    expect(yonlendir.push).not.toHaveBeenCalled()
+    // Model durumunda süzgeçler varsa: arama + durum (yayinda) geçer; seri süzgeci ve sıralama düşer.
+    cleanup()
+    await ac(sayfa([satir(1)]), {}, { 'lk-q': 'lineo', 'lk-s-durum': 'taslak', 'lk-s-seri': SERI_ID, 'lk-o': 'ad:azalan', 'lk-p': '2' })
+    fireEvent.click(screen.getByRole('tab', { name: 'Seri' }))
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri&lk-q=lineo&lk-s-durum=taslak', { scroll: false })
+    cleanup()
+    // Fotoğrafsız yalnız modeldir: Seri'ye geçerken adreste KALMAZ.
+    await ac(sayfa([satir(1)]), {}, { 'lk-s-durum': 'fotosuz' })
+    fireEvent.click(screen.getByRole('tab', { name: 'Seri' }))
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri', { scroll: false })
+    expect(screen.queryByText('Henüz açık değil', { selector: '[role="status"]' })).toBeNull()
   })
 
   it('adres süzgeçleri beyaz listeden geçer: bozuk durum ve seri RPC\'ye gitmez; geçerli olanlar gider (UL-48..57)', async () => {
@@ -324,6 +339,186 @@ describe('ürünler sayfası', () => {
   it('"Mağazanın" ve "Üst gizli" rozetleri veri gelene dek çizilmez (UL-30, 31)', async () => {
     await ac(sayfa([satir(1, { kaynak: 'panel' })]))
     expect(screen.queryByText(/Firmanın|Mağazanın|Üst seviye gizli/)).toBeNull()
+  })
+})
+
+/**
+ * URN-380: Seri seviyesi (`?seviye=seri`). `katalog_aile` ve yardımcı okumalar gerçek Supabase istemcisi + sahte PostgREST ile verilir
+ * (lib/panel/urunler/seri-test-destek.ts); oturum/kiracı sahtesi model testleriyle aynıdır. Ağ yok.
+ */
+const SERI_1 = '33333333-3333-4333-8333-333333333333'
+const SERI_2 = '44444444-4444-4444-8444-444444444444'
+
+function seriSaglayici(ek: { aile?: YanitSaglayici; model?: YanitSaglayici } = {}): YanitSaglayici {
+  return (istek) => {
+    const ezilen = istek.kaynak === 'aile' || istek.kaynak === 'model' ? ek[istek.kaynak]?.(istek) : undefined
+    if (ezilen !== undefined) return ezilen
+    if (istek.kaynak === 'aile') return { veri: [aileSatiri(1, { id: SERI_1 }), aileSatiri(2, { id: SERI_2, durum: 'taslak', kategori_id: 'k-9', marka_id: 'm-2' })], toplam: 2 }
+    if (istek.kaynak === 'model') return { veri: [{ aile_id: SERI_1 }, { aile_id: SERI_1 }, { aile_id: SERI_1 }, { aile_id: SERI_2 }] }
+    if (istek.kaynak === 'marka') return { veri: [markaSatiri('m-1', 'Vortice'), markaSatiri('m-2', 'Soler')] }
+    if (istek.kaynak === 'kategori') return { veri: [kategoriSatiri('k-1', 'Jet fan', 'Jet fan EN')] }
+    return undefined
+  }
+}
+
+async function acSeri(saglayici: YanitSaglayici, sorgu: Record<string, string> = { seviye: 'seri' }, opsiyon: { kiraci?: string | null; lang?: string } = {}) {
+  const { istemci, rpc } = sahteIstemci({ data: null }, { kiraci: opsiyon.kiraci })
+  const istekler: KayitliIstek[] = []
+  const gercek = seriSahteIstemci(saglayici, istekler)
+  istemciFabrikasi.mockResolvedValue({ ...istemci, from: gercek.from.bind(gercek) })
+  const el = await UrunlerSayfasi({ params: Promise.resolve({ lang: opsiyon.lang ?? 'tr' }), searchParams: Promise.resolve(sorgu) })
+  render(await coz(el))
+  return { rpc, istekler }
+}
+
+describe('seri seviyesi (URN-380)', () => {
+  it('dolu: başlık Seriler; sütunlar Seri, Marka, Tür, Model; UZUN ad + kod; model sayısı; taslak rozeti durumun kendisi; "Gizli" ve "Henüz açık değil" hücresi yok', async () => {
+    const { rpc, istekler } = await acSeri(seriSaglayici())
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Seriler')
+    expect(screen.getByRole('tab', { name: 'Seri' }).getAttribute('aria-selected')).toBe('true')
+    const tablo = screen.getByRole('table')
+    const basliklar = within(tablo).getAllByRole('columnheader').map((h) => (h.textContent ?? '').replace(/[↑↓▲▼]/g, '').trim())
+    // UR-8: Marka sütunu varsayılan gizli (Sütunlar panelinden açılır); marka seri adının alt satırında.
+    expect(basliklar.filter((b) => b !== '' && b !== 'Eylemler')).toEqual(['Seri', 'Tür', 'Model', 'Durum'])
+    expect(within(tablo).getByText('Seri 1')).toBeTruthy()
+    expect(within(tablo).getAllByText('Vortice').length).toBeGreaterThanOrEqual(1)
+    expect(within(tablo).getByText('Jet fan')).toBeTruthy()
+    expect(within(tablo).getByText('3')).toBeTruthy()
+    // Yayındaki seride rozet yok; taslak seride durumun kendisi; "Gizli" hiçbir yerde yazılmaz.
+    expect(within(tablo).getAllByText('Taslak')).toHaveLength(1)
+    expect(within(tablo).queryByText('Gizli')).toBeNull()
+    expect(screen.queryByText('Gizli')).toBeNull()
+    // Tür okunamayan seride uydurma yok: "—" (tanımsız), "Henüz açık değil" hücresi konmaz.
+    expect(within(tablo).getAllByText('—').length).toBeGreaterThanOrEqual(1)
+    expect(within(tablo).queryByText('Henüz açık değil')).toBeNull()
+    // Verisi olmayan sol blok ve sütun yok: sol süzgeç sütunu çizilmez.
+    expect(screen.queryByRole('complementary', { name: /Süzgeç/ })).toBeNull()
+    for (const yok of ['Fiyat', 'Stok', 'Öne çıkan', 'Fotoğrafsız']) expect(within(tablo).queryByRole('columnheader', { name: new RegExp(yok) }), yok).toBeNull()
+    expect(rpc).not.toHaveBeenCalled() // model RPC'si seri seviyesinde çağrılmaz
+    // Model sayısı satır satır değil: tek model sorgusu.
+    expect(istekler.filter((i) => i.kaynak === 'model')).toHaveLength(1)
+    expect(istekler.every((i) => i.yontem === 'GET')).toBe(true)
+  })
+
+  it('durum sütunu yalnız rozetli satır varsa çizilir (hepsi yayında ise yok)', async () => {
+    await acSeri(seriSaglayici({ aile: () => ({ veri: [aileSatiri(1, { id: SERI_1 })], toplam: 1 }), model: () => ({ veri: [] }) }))
+    const basliklar = within(screen.getByRole('table')).getAllByRole('columnheader').map((h) => h.textContent ?? '')
+    expect(basliklar.some((b) => b.includes('Durum'))).toBe(false)
+  })
+
+  it('Durum süzgeci araç çubuğunda (Yayında, Taslak, Arşiv); seçim adrese seviye=seri ile yazılır; Fotoğrafsız seçeneği yok', async () => {
+    await acSeri(seriSaglayici())
+    fireEvent.click(screen.getByRole('button', { name: /^Durum/ }))
+    for (const ad of ['Hepsi', 'Yayında', 'Taslak', 'Arşiv']) expect(screen.getByRole('menuitem', { name: new RegExp(ad) }), ad).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: /Fotoğrafsız/ })).toBeNull()
+    fireEvent.click(screen.getByRole('menuitem', { name: /Taslak/ }))
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri&lk-s-durum=taslak', { scroll: false })
+  })
+
+  it('arama ve süzgeç adreste: durum ve arama okumaya gider; arama kutusu seri yer tutucusu taşır', async () => {
+    const { istekler } = await acSeri(seriSaglayici(), { seviye: 'seri', 'lk-s-durum': 'arsiv', 'lk-q': 'lineo', 'lk-o': 'ad:azalan' })
+    expect(screen.getByRole('searchbox').getAttribute('placeholder')).toBe('Seri ya da marka ara')
+    const aile = istekler.find((i) => i.kaynak === 'aile')
+    expect(aile?.adres.searchParams.get('durum')).toBe('eq.arsiv')
+    expect(aile?.adres.searchParams.get('order')).toBe('ad_tr.desc,id.asc')
+    expect(aile?.adres.searchParams.get('or')).toContain('ad_tr.ilike."%lineo%"')
+    expect(screen.getAllByRole('button', { name: 'Süzgeçleri temizle' })).toHaveLength(1)
+  })
+
+  it('seri → model → seri turu: satır açma modele iner (geçmişe push), Model sekmesi ve Seri sekmesi süzgeci ve sıralamayı bırakır', async () => {
+    await acSeri(seriSaglayici(), { seviye: 'seri', 'lk-q': 'seri', 'lk-s-durum': 'taslak' })
+    // Ad bağlantısı = kaydı açar (UR-10): modellere iniş; arama ve durum süzgeci TAŞINMAZ.
+    fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: /^Seri 1/ }))
+    expect(yonlendir.push).toHaveBeenCalledTimes(1)
+    const hedef = new URL(String(yonlendir.push.mock.calls[0]?.[0]), 'http://x')
+    expect(hedef.pathname).toBe('/tr/panel/urunler')
+    expect(Object.fromEntries(hedef.searchParams)).toEqual({ seviye: 'model', 'lk-s-seri': SERI_1, 'lk-o': 'ad:artan', gelis: 'seri' })
+    cleanup()
+    // Model tarafında o adres: serinin modelleri (RPC p_aile_id), sıralama Ad artan.
+    const rpc = await ac(sayfa([satir(1)]), {}, { seviye: 'model', 'lk-s-seri': SERI_1, 'lk-o': 'ad:artan', gelis: 'seri' })
+    expect(rpc).toHaveBeenCalledWith('katalog_panel_model_liste', expect.objectContaining({ p_aile_id: SERI_1, p_sirala: 'ad', p_yon: 'asc' }))
+    // Süzgeç düğmesine basınca seviye ve gelis adreste kalır (adresiYaz yalnız lk-* yeniden yazar).
+    fireEvent.click(screen.getByRole('button', { name: /^Durum/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Arşiv/ }))
+    const kalan = new URLSearchParams(String(yonlendir.replace.mock.lastCall?.[0]).split('?')[1])
+    expect(Object.fromEntries(kalan)).toMatchObject({ seviye: 'model', gelis: 'seri', 'lk-s-seri': SERI_1, 'lk-s-durum': 'arsiv' })
+    // Seri'ye dönüş: lk-s-seri, gelis ve sıralama kalmaz (sunucudan gelen adres lk-q ve durum taşımıyordu).
+    fireEvent.click(screen.getByRole('tab', { name: 'Seri' }))
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?seviye=seri', { scroll: false })
+  })
+
+  it('satır menüsü ve hızlı bakış: Modelleri etkin; Tür yoksa "Henüz açık değil"; Sitede gizle/Öne çıkar satırları yok', async () => {
+    await acSeri(seriSaglayici())
+    // Satırın ad bağlantısına değil, satırın kendisine tıklanır (ad bağlantısı kaydı açar; tek tık hızlı bakış).
+    const satir = within(screen.getByRole('table')).getByText('Seri 2').closest('tr')
+    if (satir === null) throw new Error('Seri 2 satırı yok')
+    fireEvent.click(within(satir).getAllByRole('cell')[1] ?? satir)
+    const bakis = await screen.findByRole('dialog', {}, { timeout: 2000 })
+    const metin = bakis.textContent ?? ''
+    for (const parca of ['Seri 2', 'Soler', 'Tür', 'Henüz açık değil', 'Model', '1']) expect(metin, parca).toContain(parca)
+    const modeller = within(bakis).getByRole('button', { name: 'Modelleri göster' }) as HTMLButtonElement
+    expect(modeller.disabled).toBe(false)
+    fireEvent.click(modeller)
+    expect(String(yonlendir.push.mock.lastCall?.[0])).toContain(`lk-s-seri=${SERI_2}`)
+    expect(screen.queryByText(/Sitede gizle|Öne çıkar/)).toBeNull()
+  })
+
+  it('sıfır seri: satır yok, "Henüz açık değil" yok, başlangıç kartları yok; yedek metin pu.bos (pu.seri-yok sözlükte henüz yok)', async () => {
+    await acSeri(seriSaglayici({ aile: () => ({ veri: [], toplam: 0 }) }))
+    expect(within(screen.getByRole('table')).queryByText('Seri 1')).toBeNull()
+    expect(screen.queryByText('Henüz açık değil')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(document.querySelector('[data-baslangic]')).toBeNull()
+    expect(screen.getByText('Süzgece uyan satır yok.')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Seri' }).getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('okunamadı: ayrı hata satırı + Yeniden dene; yetkisiz: ayrı yetki metni; kiracı belirteçte yok: hiçbir okuma, yetkisiz', async () => {
+    await acSeri(() => ({ kod: 'XX000' }))
+    expect(screen.getByRole('alert').textContent).toContain('okunamadı')
+    expect(screen.queryByRole('table')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Tekrar|Yeniden/ }))
+    expect(yonlendir.refresh).toHaveBeenCalledTimes(1)
+    cleanup()
+    await acSeri(() => ({ kod: '42501' }))
+    expect(screen.getByRole('alert').textContent).toContain('yetkiniz yok')
+    cleanup()
+    const { istekler } = await acSeri(seriSaglayici(), { seviye: 'seri' }, { kiraci: null })
+    expect(istekler).toHaveLength(0)
+    expect(screen.getByRole('alert').textContent).toContain('yetkiniz yok')
+  })
+
+  it('model sayısı tavanı aşılırsa okunamadı (yarım sayı gösterilmez)', async () => {
+    await acSeri(seriSaglayici({ model: () => ({ veri: Array.from({ length: 500 }, () => ({ aile_id: SERI_1 })) }) }))
+    expect(screen.getByRole('alert').textContent).toContain('okunamadı')
+  })
+
+  it('redirect: seri seviyesinde gelis, lk-s-seri, fotosuz, ad dışı sıralama ve gruplama temiz adrese yönlenir; okuma yapılmaz; temiz adres yönlenmez', async () => {
+    const { istemci } = sahteIstemci({ data: null })
+    const istekler: KayitliIstek[] = []
+    const gercek = seriSahteIstemci(seriSaglayici(), istekler)
+    istemciFabrikasi.mockResolvedValue({ ...istemci, from: gercek.from.bind(gercek) })
+    const kirli = { seviye: 'seri', 'lk-s-seri': SERI_1, gelis: 'seri', 'lk-s-durum': 'fotosuz', 'lk-q': 'lineo', 'lk-o': 'stok:artan', 'lk-g': 'tur' }
+    await expect(UrunlerSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve(kirli) })).rejects.toThrow('NEXT_REDIRECT:/tr/panel/urunler?seviye=seri&lk-q=lineo')
+    expect(istekler).toHaveLength(0)
+    expect(istemciFabrikasi).not.toHaveBeenCalled()
+    await expect(UrunlerSayfasi({ params: Promise.resolve({ lang: 'en' }), searchParams: Promise.resolve({ seviye: 'seri', gelis: 'seri' }) })).rejects.toThrow('NEXT_REDIRECT:/en/panel/urunler?seviye=seri')
+    // Temiz adres yönlenmez (döngü yok).
+    await expect(UrunlerSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({ seviye: 'seri', 'lk-q': 'lineo', 'lk-s-durum': 'taslak', 'lk-o': 'ad:azalan' }) })).resolves.toBeTruthy()
+  })
+
+  it('model seviyesinde bu adres parçaları temizlenmez (gelis, lk-s-seri model adresinin parçasıdır)', async () => {
+    const rpc = await ac(sayfa([satir(1)]), {}, { seviye: 'model', 'lk-s-seri': SERI_ID, gelis: 'seri' })
+    expect(rpc).toHaveBeenCalledWith('katalog_panel_model_liste', expect.objectContaining({ p_aile_id: SERI_ID }))
+  })
+
+  it('İngilizce: başlık, ad_en ve tür adı EN; model sayısı başlığı', async () => {
+    await acSeri(seriSaglayici(), { seviye: 'seri' }, { lang: 'en' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Series')
+    const tablo = screen.getByRole('table')
+    expect(within(tablo).getByText('Series 1')).toBeTruthy()
+    expect(within(tablo).getByText('Jet fan EN')).toBeTruthy()
+    expect(within(tablo).getAllByText('Draft')).toHaveLength(1)
   })
 })
 

@@ -1,11 +1,10 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { type ReactNode,useState } from 'react'
+import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import type { DataTableHucre } from '@/components/ds/data/DataTable'
-import { Segmented } from '@/components/ds/form/Segmented'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu,SunucuListe } from '@/components/panel/liste'
 import { urunKartiAdresi } from '@/lib/panel/adres'
@@ -14,6 +13,7 @@ import { URUN_FOTOSUZ, URUN_SERI_OKUNAMADI, URUN_SIRA_AD, URUN_SUZGEC_DURUM, URU
 import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
 
 import type { UrunMetni } from './metin'
+import { SeviyeSecici } from './seviye-secici'
 
 /**
  * Panel › Ürünler listesi (TSR-259, D1a okuma; şartname UL-1..UL-92). Ortak panel liste kalıbının SUNUCU kipiyle çizilir
@@ -32,7 +32,7 @@ export interface UrunlerListeProps {
   toplam: number
   sayfa: number
   boyut: number
-  /** Sayfanın searchParams'ından üretilmiş `lk-` sorgusu. */
+  /** Sayfanın searchParams'ından üretilmiş sorgu: `lk-` parametreleri + `seviye` ve `gelis` (seviye geçişi ve adres yazımı bunları korur). */
   sorgu: string
   seriler: readonly SeriSecenegi[]
   /** `olculemedi`: seri okuması hata verdi; Seri süzgeç düğmesi kaybolmaz, "Henüz açık değil" seçeneğiyle kalır. */
@@ -59,7 +59,6 @@ export function UrunlerListe(p: UrunlerListeProps) {
   const { metin, dil } = p
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
-  const [seriDenendi, setSeriDenendi] = useState(false)
 
   /** Rozetler (UL-26..UL-29): Yalnız teklif, Fotoğrafsız, Gizli/Arşiv. Yayındaki modelde durum rozeti yoktur. */
   const rozetler = (k: UrunSatiri): Rozet[] => [
@@ -192,22 +191,10 @@ export function UrunlerListe(p: UrunlerListeProps) {
       p.seriDurumu === 'olculemedi' ? [{ deger: URUN_SERI_OKUNAMADI, ad: HAD }] : p.seriler.map((s) => ({ deger: s.deger, ad: s.ad })),
   }
 
+  // Seviye seçici (UR-4, URN-380): Seri artık gerçek; geçiş adreste (`seviyeGecisi`), ayrı rota yok.
   const seviye: ReactNode = (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-      <Segmented
-        tur="kip"
-        etiket={M('pu.seviye')}
-        secenekler={[
-          { id: 'seri', ad: M('pu.seri') },
-          { id: 'model', ad: M('pu.model') },
-        ]}
-        secili="model"
-        onSec={(id) => {
-          // Seri düzeyi RPC'si yok (UL-7): Seri'ye basınca Model kalır, nedeni söylenir.
-          if (id === 'seri') setSeriDenendi(true)
-        }}
-      />
-      {seriDenendi ? <span role="status">{HAD}</span> : null}
+      <SeviyeSecici secili="model" sorgu={p.sorgu} metin={metin} />
     </div>
   )
 
