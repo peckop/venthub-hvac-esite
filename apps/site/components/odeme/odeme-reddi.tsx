@@ -5,9 +5,8 @@ import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
-import { SectionRail } from '@/components/ds/shell/SectionRail'
 import { Card } from '@/components/ds/surface/Card'
-import { odemeMetni, seritMetni, type OdemeMetni } from './metin'
+import { odemeMetni, type OdemeMetni } from './metin'
 
 /**
  * ÖDEME REDDİ (URN-353, şartname OD-33 ve OB-0..OB-9; prototip `Odeme.dc.html` :18 ve `OdemeBasarisiz.dc.html`). Ödeme kuruluşu işlemi
@@ -93,7 +92,6 @@ export interface OdemeBasarisizGovdesiProps {
   dil: 'tr' | 'en'
   metin: OdemeMetni
   adresler: {
-    anasayfa: string
     /** Ödeme sayfası: "Yeniden dene" ve "Başka yöntem seç" oraya gider. */
     odeme: string
     destek: string
@@ -107,15 +105,10 @@ const KAP_STILI: CSSProperties = { width: '100%', maxWidth: 'var(--icerik-max)',
 export function OdemeBasarisizGovdesi({ dil, metin, adresler }: OdemeBasarisizGovdesiProps) {
   const mobil = useContext(OlcuBaglam)
   const M = (anahtar: string) => odemeMetni(metin, anahtar)
-  const konum = [{ ad: M('tx.e_anasayfa'), href: adresler.anasayfa }, { ad: M('ck.baslik') }]
   return (
     <main id="icerik" data-tur="odeme-basarisiz" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="flex flex-col" style={{ gap: 'var(--bosluk-24)', ...(mobil ? {} : { paddingBottom: 'var(--bosluk-44)' }) }}>
-        {mobil ? null : (
-          <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
-            <SectionRail mobil={mobil} metin={seritMetni(metin)} konum={konum} bolumler={[]} />
-          </div>
-        )}
+        {/* A-17 (TASARIM hükmü): kırıntı YOK; prototip OdemeBasarisiz.dc.html:12-20 konum şeridi çizmez. */}
         <div
           data-vh-odeme-basarisiz=""
           lang={dil}

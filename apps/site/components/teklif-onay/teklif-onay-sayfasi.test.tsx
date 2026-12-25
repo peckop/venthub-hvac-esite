@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -646,6 +649,22 @@ describe('TO-17 / TO-18 / TO-19: kabul, kapalı ve eski sürüm kutuları', () =
       expect(within(kutu()).queryByRole('link', { name: 'Güncel sürümü aç' }), JSON.stringify(adres)).toBeNull()
       cleanup()
     }
+  })
+})
+
+describe('STS-105: toplam kalemlerle tutmuyorsa kabul kapanır; yazdırmada belge kırpılmaz', () => {
+  it('K2: ara toplam kalem tutarlarıyla tutmuyorsa kabul düğmesi yok, kutu kapalı; tutarken düğme var', () => {
+    ciz({})
+    expect(within(kutu()).getByRole('button', { name: 'Teklifi kabul et' })).toBeTruthy()
+    cleanup()
+    ciz({ toplamlar: { ...ORNEK.toplamlar, araToplam: ORNEK.toplamlar.araToplam + 50, genel: ORNEK.toplamlar.genel + 50 } })
+    expect(within(kutu()).queryByRole('button', { name: 'Teklifi kabul et' })).toBeNull()
+    expect(kutu().textContent).toContain('Bu teklif işlem almıyor')
+  })
+
+  it('K5: stil dosyasında yazdırma kuralı belge kutusunun yüksekliğini ve kaydırmasını kaldırır', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8')
+    expect(css).toMatch(/@media print\s*\{\s*\[data-teklif-onay\] \.to-belge\s*\{[^}]*height:\s*auto;[^}]*overflow:\s*visible;/)
   })
 })
 

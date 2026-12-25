@@ -394,6 +394,8 @@ export const PLAN_SAYFALARI = {
   urunler: { modul: "katalog", ad: "Ürünler", ilgili: null },
   seriler: { modul: "katalog", ad: "Seriler", ilgili: null },
   "site-siparisler": { modul: "magaza", ad: "Site siparişleri", ilgili: null },
+  markalar: { modul: "magaza", ad: "Markalar", ilgili: null },
+  fiyatlar: { modul: "katalog", ad: "Fiyat listeleri", ilgili: null },
   "st-urun-stok": { modul: "stok", ad: "Ürün stokları", ilgili: "Ürün stoğu" },
   "st-hareket": { modul: "stok", ad: "Hareketler", ilgili: "Hareket" },
   "st-rezervasyon": { modul: "stok", ad: "Rezervasyonlar", ilgili: "Rezervasyon" },
@@ -517,13 +519,14 @@ export const PANEL_MENUSU: readonly PanelMenuModulu[] = [
     ad: "pn.g-site",
     gruplar: [
       { baslik: "pn.g-site-satis", sayfalar: ["site-siparisler"] },
+      { baslik: "pn.g-site-icerik", sayfalar: ["markalar"] },
     ],
   },
   {
     kimlik: "katalog",
     ad: "pn.g-katalog",
     gruplar: [
-      { baslik: "pn.g-k-kayit", sayfalar: ["urunler","seriler"] },
+      { baslik: "pn.g-k-kayit", sayfalar: ["urunler","seriler","fiyatlar"] },
       { baslik: "pn.g-ayar-k", sayfalar: ["k-iliski","k-birim"] },
     ],
   },

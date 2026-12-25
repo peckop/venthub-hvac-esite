@@ -37,6 +37,7 @@ describe('katalog servis girişi', () => {
         'modelKademeleri',
         'seriEgriKademeleri',
         'seriSesKademeleri',
+        'teklifModundakiSkular',
         'tumModelGorselleri',
         'yayindakiModelAdlari',
         'yayindakiSkular',

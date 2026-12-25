@@ -78,6 +78,8 @@ export interface AramaDogrudan {
 /** Seri kartı + serinin (bu dilde adı dolu) model sayısı ("n model"). */
 export interface AramaSerisi extends SeriKarti {
   modelSayisi: number
+  /** Serinin ürün türünün adı (öneri satırı alt yazısı "Kanal Tipi Fanlar · 42 model", prototip satS); türü bulunamazsa yok. */
+  turAd?: string
 }
 
 export interface AramaModeli {
@@ -117,7 +119,7 @@ export interface AramaSonucu {
   sayfa: number
   sayfaSayisi: number
   sayfalar: AramaSayfasi[]
-  /** "n sonuç": ekranda görünen seri kartı + model satırı + sayfa bağlantısı sayısı (doğrudan git kartı sayılmaz, AR-7); süzgeçle değişir. */
+  /** "n sonuç": ekranda görünen doğrudan git kartı + seri kartı + model satırı + sayfa bağlantısı sayısı (doğrudan git kartı dahil, AR-7); süzgeçle değişir. */
   toplam: number
   /** Süzgeç çipleri (süzgeçsiz sonuçtan, çapraz sayımla) ve geçerli seçim. */
   suzgec: AramaSuzgeci
@@ -212,6 +214,7 @@ interface Seri {
   aile: KatalogAile
   ad: string
   kart: SeriKarti
+  turAd?: string
   metinler: readonly string[]
   modelSayisi: number
 }
@@ -365,10 +368,19 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
       kart,
       metinler: [kart.ad, kisaAd ?? '', aile.seri_kodu ?? ''],
       modelSayisi: seriModelleri.length,
+      ...(turAdi(kategoriler, aile.kategori_id) === undefined ? {} : { turAd: turAdi(kategoriler, aile.kategori_id) as string }),
     })
   })
   const ustAileler = await ustAileleriKur(seriler, markalar, dil, y)
   return { ustAileler, kategoriler, seriler, modeller, markalar }
+}
+
+/** Serinin ürün türü: kökü olmayan (tür) kategorilerden, serinin kategorisini içeren en dar olanı; yoksa tanımsız. */
+function turAdi(kategoriler: readonly Kategori[], kategoriId: string | null): string | undefined {
+  if (kategoriId === null) return undefined
+  const adaylar = kategoriler.filter((k) => !k.kok && k.kimlikler.has(kategoriId))
+  adaylar.sort((a, b) => a.kimlikler.size - b.kimlikler.size)
+  return adaylar[0]?.ad
 }
 
 /** Sıralama: puan, sonra kısa ad, sonra alfabe. */
@@ -604,7 +616,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     return {
       dogrudan,
       seriler,
-      modeller: [...kategoriModelleri.map((m) => ({ ...m, ad: modelSatirAdi(m.ad, veri.markalar.find((k) => k.id === m.markaId)?.ad) })), ...eslesenModeller.filter((m) => !goruldu.has(m.sku))],
+      modeller: [...kategoriModelleri.map((m) => turSatiri(m, veri.markalar.find((k) => k.id === m.markaId)?.ad)), ...eslesenModeller.filter((m) => !goruldu.has(m.sku))],
       sayfalar,
     }
   }
@@ -683,7 +695,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
       if (goruldu.has(m.sku)) continue // aynı SKU iki ailede ya da iki türde gelirse bir kez (eski döngüyle aynı)
       goruldu.add(m.sku)
       // Tür bloğu satırı prototipte markasız (r[0], Arama.dc.html:70); isabet satırı (`eslesenModeller`, katalog.js:174) markalı kalır.
-      turModelleri.push({ ...m, ad: modelSatirAdi(m.ad, veri.markalar.find((k) => k.id === m.markaId)?.ad) })
+      turModelleri.push(turSatiri(m, veri.markalar.find((k) => k.id === m.markaId)?.ad))
     }
   }
   return { dogrudan: null, seriler: eslesenSeriler, modeller: [...turModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))], sayfalar }
@@ -812,12 +824,17 @@ function suzgecUygula(bulgu: Bulgu, g: SuzgecGirdisi): SuzgecSonucu {
   }
 }
 
+/** Tür bloğu satırı (ve doğrudan-git modeli): model adı ve seri sütunu markasız (prototip `katalog.js:423` `ad: r[0]`, `seri: s.ad`; URN-339, URN-374). */
+function turSatiri<T extends { ad: string; seriAd: string }>(m: T, marka: string | undefined): T {
+  return { ...m, ad: modelSatirAdi(m.ad, marka), seriAd: markasizAd(m.seriAd, marka) }
+}
+
 const BOS_SUZGEC: AramaSuzgeci = { turler: [], markalar: [] }
 
 function sonucKur(bulguHam: Bulgu, q: string, sayfaIstegi: number, g?: SuzgecGirdisi): AramaSonucu {
   const suz = g === undefined ? null : suzgecUygula(bulguHam, g)
   const bulgu = suz === null ? bulguHam : suz.bulgu
-  const kartlar: AramaSerisi[] = bulgu.seriler.map((s) => ({ ...s.kart, modelSayisi: s.modelSayisi }))
+  const kartlar: AramaSerisi[] = bulgu.seriler.map((s) => ({ ...s.kart, modelSayisi: s.modelSayisi, ...(s.turAd === undefined ? {} : { turAd: s.turAd }) }))
   const modelToplam = bulgu.modeller.length
   const sayfaSayisi = Math.max(1, Math.ceil(modelToplam / ARAMA_SAYFA_BOYUTU))
   const sayfa = Math.min(sayfaSayisi, Math.max(1, Math.trunc(sayfaIstegi) || 1))
@@ -828,8 +845,8 @@ function sonucKur(bulguHam: Bulgu, q: string, sayfaIstegi: number, g?: SuzgecGir
     if (m.foto !== undefined) satir.foto = m.foto
     return satir
   })
-  // AR-7: sayaç ekranda görüneni sayar; doğrudan git kartı bir sonuç satırı değildir (prototipte plug sorgusu: sayaç 26, görünen 25).
-  const toplam = kartlar.length + modelToplam + bulgu.sayfalar.length
+  // AR-7 (prototip Arama.dc.html: toplam = (d ? 1 : 0) + seriler + model + sayfa bağlantısı): doğrudan git kartı da sayılır.
+  const toplam = (bulgu.dogrudan === null ? 0 : 1) + kartlar.length + modelToplam + bulgu.sayfalar.length
   return {
     // Süzgeç sonucu boşaltsa bile (adresten gelen kombinasyon) sorgunun kendisi sonuç verdi: sonuçsuz ekranı değil, 0 sonuçlu liste.
     durum: bulguBosMu(bulguHam) ? 'sonucsuz' : 'sonuc',

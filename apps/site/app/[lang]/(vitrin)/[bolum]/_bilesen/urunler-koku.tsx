@@ -159,7 +159,8 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[], bu
             <div data-vh-dal="telefon" className="md:hidden" style={TELEFON_LISTE}>
               {gruplar.map((grup) => {
                 const turler = grup.turler.filter(kartTuruGorunur)
-                const alt = turler.length > 1 ? `${modelYazisi(s, grup.modelSayisi, yerel)} · ${doldur(s['ds.n-tur'], { n: turler.length.toLocaleString(yerel) })}` : modelYazisi(s, grup.modelSayisi, yerel)
+                // Prototip Urunler.dc.html: alt satır her grupta "N model · N tür" (tek türlü grupta da "1 tür"; URN-372).
+                const alt = `${modelYazisi(s, grup.modelSayisi, yerel)} · ${doldur(s['ds.n-tur'], { n: turler.length.toLocaleString(yerel) })}`
                 return (
                   <ExpandRow key={grup.slug} tur="liste" baslik={grup.ad} alt={alt} gorsel={grup.foto ?? null} baslikSeviye={3}>
                     <div style={{ display: 'flex', flexDirection: 'column' }}>

@@ -28,8 +28,17 @@ export const KART_ANAHTARLARI = [
   'pk.teknik', 'pk.oz-ad', 'pk.oz-deger', 'pk.teknik-yok', 'pk.s-var',
   // hata hâli (HL-3)
   'tx.tekrar',
-  // sözlüğe girdi (#3741): kod değiştirme, firma notu, ham anahtar notu, okuma hatası, yetki, yeni ürün
-  'pk.kod-degistir', 'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz', 'pk.yeni-henuz',
+  // yazma (PR2): kayıt çubuğu durum satırı (UK-4) ve eksik alan özeti
+  'ma.degisti', 'ma.kaydedildi-kisa', 'pk.eksik',
+  // yazma hataları ve eylemler: başka ekranların mevcut anahtarları (yineleme yok)
+  'hs.k-adr-zorunlu', 'ys.kod-var', 'pn.sag-yenile', 'hb.h-yetki', 'pk.urunlere', 'pu.ek-seri-sec',
+  // kaydedilmemiş değişiklikte menü çıkış sorusu (HL-11)
+  'pn.degisti-cik',
+  // sözlüğe girdi (#3741): kod değiştirme, firma notu, ham anahtar notu, okuma hatası, yetki
+  'pk.kod-degistir', 'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz',
+  // sözlüğe girdi (STS-99 ek): kayıt hataları, eski sürüm, değişikliklerim, açıklamalar
+  'pk.h-gecersiz', 'pk.h-genel', 'pk.kayit-yapilamadi', 'pk.kayit-ag', 'pk.eski-surum', 'pk.degisikliklerim', 'pk.degisikliklerim-not', 'pk.yok-artik',
+  'pk.seri-yok', 'pk.kod-ac', 'pk.madde-ac', 'pk.kaydediliyor', 'pk.teknik-salt',
 ] as const
 
 /** Prototipte karşılığı olmayan anahtarlar (sözlüğe girene dek). TR ve EN anahtar kümeleri eşittir (test). */

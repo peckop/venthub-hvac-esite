@@ -197,6 +197,29 @@ describe('grupIcerigi', () => {
     expect(g?.kapakFoto).toBe('/g/banyo.png')
   })
 
+  it('URN-372/G3 (prototip UrunGrubu.dc.html:61): kademesi tanımlı grupta türler kademe sırasıyla, kademesizler sona; her türde kademe adı ve toplamı', async () => {
+    const kontrol = dugum({
+      id: 'k-kontrol', kod: 'kontrol', ad_tr: 'Kontrol', ad_en: 'Control', slug_tr: 'kontrol',
+      cocuklar: [
+        dugum({ id: 'k-mek', ust_id: 'k-kontrol', kademe: 2, kod: 'mekanik-aksesuar', ad_tr: 'Mekanik', ad_en: 'Mech', slug_tr: 'mekanik' }),
+        dugum({ id: 'k-diger', ust_id: 'k-kontrol', kademe: 2, kod: 'baska-tur', ad_tr: 'Başka', ad_en: 'Other', slug_tr: 'baska' }),
+        dugum({ id: 'k-fc', ust_id: 'k-kontrol', kademe: 2, kod: 'frequency-converters', ad_tr: 'Frekans', ad_en: 'FC', slug_tr: 'frekans' }),
+        dugum({ id: 'k-sc', ust_id: 'k-kontrol', kademe: 2, kod: 'speed-controllers', ad_tr: 'Hız', ad_en: 'SC', slug_tr: 'hiz' }),
+      ],
+    })
+    const g = await grupIcerigi('kontrol', 'tr', yukleyiciler({
+      kategori: { id: 'k-kontrol' } as KatalogKategori,
+      agac: [kontrol],
+      sayimlar: [{ kategori_id: 'k-mek', model_sayisi: 4, kapak_gorsel_yol: null }, { kategori_id: 'k-diger', model_sayisi: 3, kapak_gorsel_yol: null }, { kategori_id: 'k-fc', model_sayisi: 35, kapak_gorsel_yol: null }, { kategori_id: 'k-sc', model_sayisi: 2, kapak_gorsel_yol: null }, { kategori_id: 'k-kontrol', model_sayisi: 44, kapak_gorsel_yol: null }],
+    }))
+    expect(g?.turler.map((t) => [t.kod, t.kademe?.ad, t.kademe?.modelSayisi])).toEqual([
+      ['frequency-converters', 'Elektrik Aksesuarları', 37],
+      ['speed-controllers', 'Elektrik Aksesuarları', 37],
+      ['mekanik-aksesuar', 'Mekanik Aksesuarlar', 4],
+      ['baska-tur', undefined, undefined],
+    ])
+  })
+
   it('model satırı: değerler sütun sırasıyla, eksik değer null; adres rota tablosundan; seri görseli', async () => {
     const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: SERILER, modeller: MODELLER }))
     expect(g?.sutunlar).toEqual(['debi', 'basinc', 'ses'])
@@ -205,6 +228,17 @@ describe('grupIcerigi', () => {
     expect(ilk?.degerler).toEqual([{ v: '95', birim: 'm³/h' }, { v: null }, { v: '31,5', birim: 'dB(A)' }])
     expect(g?.modeller[1]?.degerler).toEqual([{ v: '120', birim: 'm³/h' }, { v: null }, { v: null }])
     expect(g?.modeller[2]).toMatchObject({ tur: 'k-konut', marka: 'AVenS', marka_suz: 'AVenS' })
+  })
+
+  it('URN-372/G2 (prototip katalog.js modeller()): varsayılan sıra değerleri tam olan modeller önce; eşitte veri sırası korunur', async () => {
+    const eksikli = { 's-banyo': [
+      model({ id: 'a', sku: 'A-1', ad_tr: 'A', ad_en: 'A', teknik: {} }),
+      model({ id: 'b', sku: 'B-1', ad_tr: 'B', ad_en: 'B', teknik: { max_delivery_m3h: 95 } }),
+      model({ id: 'c', sku: 'C-1', ad_tr: 'C', ad_en: 'C', teknik: { max_delivery_m3h: 95, noise_level_db_a: 31.5 } }),
+      model({ id: 'd', sku: 'D-1', ad_tr: 'D', ad_en: 'D', teknik: { max_delivery_m3h: 80 } }),
+    ] }
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: [SERILER[0] as KatalogMarkaSerisi], modeller: eksikli }))
+    expect(g?.modeller.map((m) => m.sku)).toEqual(['C-1', 'B-1', 'D-1', 'A-1'])
   })
 
   it('GR-65: model satırı ikinci satırı "SKU · motor · seri": kod yoksa SKU, motor teknikten, seri adı markasız', async () => {

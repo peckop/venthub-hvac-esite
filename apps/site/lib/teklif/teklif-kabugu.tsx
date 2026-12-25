@@ -71,6 +71,12 @@ export function TeklifKabugu({
     ...(kalem.foto ? { foto: kalem.foto } : {}),
   })
 
+  /* Sepet sayfasında ürün adı gerçek ürün adresine bağlanır (STS-103); bilinmeyen kodun adresi yoktur. */
+  const urunAdresi = (sku: string): string | undefined => {
+    const kalem = kalemler.find((k) => k.sku === sku)
+    return kalem ? kalemAdresi(kalem, dil) : undefined
+  }
+
   const liste: KabukListesi = {
     urunler: kalemler.map(satira),
     saklananlar: saklanan.map(satira),
@@ -112,10 +118,10 @@ export function TeklifKabugu({
     onGeriKoy: depo.geriKoy,
     onTemizle: depo.temizle,
     onAc: (sku) => {
-      const kalem = kalemler.find((k) => k.sku === sku)
-      const adres = kalem && kalemAdresi(kalem, dil)
+      const adres = urunAdresi(sku)
       if (adres) gitAction(adres)
     },
+    urunAdresi,
     /* Şehir 2. adımda (Bilgiler) sorulur; liste teklif-iste sayfasıyla aynıdır (TL-41). */
     iller: [...ILLER],
   }

@@ -35,24 +35,24 @@ describe('adresler', () => {
   })
 
   it('kurulu sayfa gerçek rotaya, diğeri iskelete gider', () => {
-    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler', urunler: 'urunler' })
+    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler', urunler: 'urunler', markalar: 'markalar', fiyatlar: 'fiyatlar' })
     expect(sayfaAdresi('tr', 'talepler')).toBe('/tr/panel/talepler')
     expect(sayfaAdresi('en', 'urunler')).toBe('/en/panel/urunler')
     expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
   })
 })
 
-describe('panelModulleri: modül menüsü 59 sayfanın hepsini gösterir', () => {
-  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü, 59 yaprak', (dil) => {
+describe('panelModulleri: modül menüsü 61 sayfanın hepsini gösterir', () => {
+  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü + Ayarlar satırı, 61 yaprak', (dil) => {
     const moduller = panelModulleri(dil)
     expect(moduller[0]).toMatchObject({ id: 'masa', ana: true, href: `/${dil}/panel` })
-    expect(moduller.slice(1).map((m) => m.id)).toEqual(['satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog'])
+    expect(moduller.slice(1).map((m) => m.id)).toEqual(['satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog', 'ayarlar'])
     const sayfalar = yapraklar(moduller)
-    expect(sayfalar).toHaveLength(59)
+    expect(sayfalar).toHaveLength(61)
     expect(sayfalar.map((o) => o.id).sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
   })
 
-  it('talepler ve urunler gerçek rotaya gider ve plan etiketi taşımaz; öteki 57 satır plan etiketli ve iskelet adreslidir', () => {
+  it('talepler, urunler, markalar ve fiyatlar gerçek rotaya gider ve plan etiketi taşımaz; öteki 57 satır plan etiketli ve iskelet adreslidir', () => {
     const sayfalar = yapraklar(panelModulleri('tr'))
     const talepler = sayfalar.find((o) => o.id === 'talepler')
     expect(talepler?.href).toBe('/tr/panel/talepler')
@@ -60,7 +60,7 @@ describe('panelModulleri: modül menüsü 59 sayfanın hepsini gösterir', () =>
     const urunler = sayfalar.find((o) => o.id === 'urunler')
     expect(urunler?.href).toBe('/tr/panel/urunler')
     expect(urunler?.plan).toBeUndefined()
-    const plan = sayfalar.filter((o) => o.id !== 'talepler' && o.id !== 'urunler')
+    const plan = sayfalar.filter((o) => !['talepler', 'urunler', 'markalar', 'fiyatlar'].includes(o.id))
     expect(plan).toHaveLength(57)
     for (const oge of plan) {
       expect(oge.plan, oge.id).toBe(true)
@@ -111,11 +111,11 @@ describe('ölçüm tabanı (TSR-257 ek): menü /panel-olcum altına gider, gerç
     expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
   })
 
-  it.each(['tr', 'en'] as const)('%s: Masa ve 59 yaprağın hepsi /panel-olcum altında; hiçbiri /panel/ gerçek adresine gitmez', (dil) => {
+  it.each(['tr', 'en'] as const)('%s: Masa ve 61 yaprağın hepsi /panel-olcum altında; hiçbiri /panel/ gerçek adresine gitmez', (dil) => {
     const moduller = panelModulleri(dil, PANEL_OLCUM_KOKU)
     expect(moduller[0]).toMatchObject({ id: 'masa', href: `/${dil}/panel-olcum` })
     const sayfalar = yapraklar(moduller)
-    expect(sayfalar).toHaveLength(59)
+    expect(sayfalar).toHaveLength(61)
     for (const oge of sayfalar) {
       expect(oge.href, oge.id).toBe(`/${dil}/panel-olcum/plan/${oge.id}`)
       expect(oge.href?.includes('/panel/'), oge.id).toBe(false)
@@ -139,5 +139,23 @@ describe('ölçüm tabanı (TSR-257 ek): menü /panel-olcum altına gider, gerç
     expect(seciliKimlik('/tr/panel-olcum/plan/s-rapor', moduller)).toBe('s-rapor')
     expect(seciliKimlik('/tr/panel-olcum/plan/talepler', moduller)).toBe('talepler')
     expect(seciliKimlik('/tr/panel-olcum/plan/yok', moduller)).toBeUndefined()
+  })
+})
+
+describe('Ayarlar ve Markalar satırı (TSR-256, URN-375)', () => {
+  const moduller = panelModulleri('tr')
+
+  it('Ayarlar kabuk menüsünde tek satırdır: şeridin dibinde, ilk ayar sayfası olan Firma bilgilerine gider; Satış › Ayarlar altına satır eklenmez', () => {
+    const ayarlar = moduller.find((m) => m.id === 'ayarlar')
+    expect(ayarlar).toMatchObject({ alt: true, href: '/tr/panel/ayarlar/firma' })
+    expect(ayarlar?.menu).toBeUndefined()
+    const satis = moduller.find((m) => m.id === 'satis')
+    expect(satis?.menu?.flatMap((g) => (g.alti ?? []).map((o) => o.href))).not.toContain('/tr/panel/ayarlar/firma')
+  })
+
+  it('ayar sayfası Ayarlar satırını, markalar sayfası Markalar satırını seçili gösterir', () => {
+    expect(seciliKimlik('/tr/panel/ayarlar/firma', moduller)).toBe('ayarlar')
+    expect(seciliKimlik('/en/panel/ayarlar/firma/', panelModulleri('en'))).toBe('ayarlar')
+    expect(seciliKimlik('/tr/panel/markalar', moduller)).toBe('markalar')
   })
 })
