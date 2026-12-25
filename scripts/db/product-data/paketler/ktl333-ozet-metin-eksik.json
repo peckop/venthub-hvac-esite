@@ -2,7 +2,7 @@
  "paket": "ktl333-ozet-metin-eksik",
  "onay_no": "944",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
- "aciklama": "KTL-333 kuru paket: prototipte ozet.<seri> metni (ve varsa sinir) dolu, canlıda katalog_aile.seri_kaydi.ozetMetin boş olan aileler (Lineo dört ailesi OPS-942 kapsamında, dışarıda). Metinler prototipten birebir; IP sınıfı canlı modellerle çelişen aile pakete alınmadı.",
+ "aciklama": "KTL-333 kuru paket (OPS-944): (1) prototipte ozet.<seri> metni ve varsa sinir dolu, canlıda katalog_aile.seri_kaydi.ozetMetin boş olan 77 aile (Lineo dört ailesi OPS-942 kapsamında, dışarıda); metinler prototipten birebir. Sayı çelişkisi nedeniyle vorticent-crc-a ve crc-r ailelerinin sınır cümlesi (70 °C, canlı modellerde en çok 60 °C) pakete girmez. (2) küçük eksikler satır satır: nicotra-gebhardt-at ve vorticent-cms-atex kisaAd, radon-range-circular sss.",
  "kaynak_dosyalar": [
   {
    "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/air-door.tr.json",
@@ -347,15 +347,35 @@
   {
    "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticent-crc.en.json",
    "sha256": "6082e945bc533164e30524c4b206901718c98d478a934af13acf60525be134e4"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/seri-kaydi-nicotra-gebhardt-at.json",
+   "sha256": "42ca8bcaf7bd64f9c171ae82a127f270c0151039a42244462e826a2288936f4e"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/seri-kaydi-vortice-vorticent-cms-atex.json",
+   "sha256": "f817363bf990487983facd402d357352f34d98872b3f7e223efa599e858e1bf2"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/seri-kaydi-vortice-radon.json",
+   "sha256": "1b3dd46f7c22f6e83d2ec64f8da13ebefb02ee784d44841bd5ded4dde5f44d6a"
   }
  ],
  "alan_kurallari": {
   "katalog_aile.seri_kaydi.ozetMetin": {
    "tur": "nesne"
+  },
+  "katalog_aile.seri_kaydi.kisaAd": {
+   "tur": "nesne"
+  },
+  "katalog_aile.seri_kaydi.sss": {
+   "tur": "nesne"
   }
  },
  "beklenen_sayim": {
-  "katalog_aile.seri_kaydi.ozetMetin": 77
+  "katalog_aile.seri_kaydi.ozetMetin": 77,
+  "katalog_aile.seri_kaydi.kisaAd": 2,
+  "katalog_aile.seri_kaydi.sss": 1
  },
  "beklenen_hedef": 77,
  "satirlar": [
@@ -1662,10 +1682,6 @@
     "metin": {
      "tr": "İleri eğimli pervaneli, orta basınçlı endüstriyel santrifüj fandır. Hat içine kurulur; kimya, petrokimya, laboratuvar ve gaz dağıtım kabinleri gibi aşındırıcı ortamlara uygundur.",
      "en": "Medium-pressure industrial centrifugal fan with forward-curved impellers. It is installed in-line and suits corrosive environments such as chemical and petrochemical plants, laboratories and gas distribution cabins."
-    },
-    "sinir": {
-     "tr": "Taşınan havanın en yüksek sıcaklığı yabancı madde yokken 70 °C’dir; yabancı madde varsa niteliğine göre ayrıca değerlendirilir. Tablodaki en yüksek ortam sıcaklığı 60 °C’dir.",
-     "en": "The maximum temperature of the conveyed air is 70 °C in the absence of impurities; with impurities it must be assessed according to their nature. The maximum ambient temperature in the table is 60 °C."
     }
    },
    "kaynak": "Prototip icerik/aile/vorticent-crc.tr.json ve vorticent-crc.en.json, ozet.vorticent-crc-a",
@@ -1680,14 +1696,58 @@
     "metin": {
      "tr": "Geriye eğimli pervaneli orta basınçlı endüstriyel santrifüj fan; kimya, petrokimya, laboratuvar ve gaz dağıtım kabinleri gibi aşındırıcı ortamlara uygundur; katalog yüksek toplam verimi ve nispeten düşük tüketimi vurgular.",
      "en": "Medium-pressure industrial centrifugal fan with backward-curved impellers; suited to corrosive environments such as the chemical and petrochemical industries, laboratories and gas distribution cabins; the catalogue stresses high overall efficiency and proportionally contained consumption."
-    },
-    "sinir": {
-     "tr": "Taşınan havanın en yüksek sıcaklığı yabancı madde yokken 70 °C’dir; yabancı madde varsa niteliğine göre ayrıca değerlendirilir. Tablodaki en yüksek ortam sıcaklığı 60 °C’dir. İleri eğimli pervaneli karşılığı için CRC-A serisi tanımlıdır.",
-     "en": "The maximum temperature of the conveyed air is 70 °C in the absence of impurities; with impurities it must be assessed according to their nature. The maximum ambient temperature in the table is 60 °C. For the forward-curved equivalent the CRC-A series is defined."
     }
    },
    "kaynak": "Prototip icerik/aile/vorticent-crc.tr.json ve vorticent-crc.en.json, ozet.vorticent-crc-r",
    "alinti": "Geriye eğimli pervaneli orta basınçlı endüstriyel santrifüj fan; kimya, petrokimya, laboratuvar ve gaz dağıtım kabinleri"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "nicotra-gebhardt-at",
+   "hucre": "seri_kaydi.kisaAd",
+   "beklenen_eski": null,
+   "yeni": {
+    "tr": "AT",
+    "en": "AT"
+   },
+   "kaynak": "Prototip icerik/seri-kaydi-nicotra-gebhardt-at.json, kisaAd",
+   "alinti": "{\"tr\":\"AT\",\"en\":\"AT\"}"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticent-cms-atex",
+   "hucre": "seri_kaydi.kisaAd",
+   "beklenen_eski": null,
+   "yeni": {
+    "tr": "VORTICENT CMS ATEX",
+    "en": "VORTICENT CMS ATEX"
+   },
+   "kaynak": "Prototip icerik/seri-kaydi-vortice-vorticent-cms-atex.json, kisaAd",
+   "alinti": "{\"tr\":\"VORTICENT CMS ATEX\",\"en\":\"VORTICENT CMS ATEX\"}"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-radon-range-circular",
+   "hucre": "seri_kaydi.sss",
+   "beklenen_eski": null,
+   "yeni": [
+    {
+     "s": {
+      "tr": "Su basan kuyuda çalışır mı?",
+      "en": "Does it work in a pit that floods?"
+     },
+     "c": {
+      "tr": "Evet, kanal tipi modeller. IPX7 belgelidirler; su altında sızdırmazdırlar.",
+      "en": "Yes, the duct models: they are IPX7 certified and watertight under immersion."
+     },
+     "k": {
+      "tr": "Vortice CA-RM ES kataloğu (CA RADON 178112) · s.9",
+      "en": "Vortice CA-RM ES catalogue (CA RADON 178112) · p.9"
+     }
+    }
+   ],
+   "kaynak": "Prototip icerik/seri-kaydi-vortice-radon.json, vortice-radon-range-circular.sss",
+   "alinti": "Su basan kuyuda çalışır mı?"
   }
  ]
 }
