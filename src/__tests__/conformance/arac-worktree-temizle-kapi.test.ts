@@ -49,6 +49,45 @@ describe('INV-ARAC-WT-KAPI-1 · worktree-temizle silme kapısının kararını o
     expect(fs.existsSync(path.join(KOK, 'scripts/hijyen/agac-silme-kapisi.cjs'))).toBe(true)
   })
 
+  describe('davranış: kapiKarari gövdesi sahte kapı çıktılarıyla koşar (kaynak okumak davranış yerine geçmez)', () => {
+    const bas = TEMIZLE.indexOf('function kapiKarari(')
+    const govde = TEMIZLE.slice(bas, TEMIZLE.indexOf('\nlet gecmis', bas))
+    const YOL = path.resolve('C:/tmp/vh-ornek')
+    const norm = (y: string) => path.resolve(String(y)).replace(/\\/g, '/').toLowerCase()
+    type R = { status?: number | null; stdout?: string; error?: unknown }
+    type K = { ok: boolean; sebep?: string }
+    const calistir = (r: R): K =>
+      new Function('spawnSync', 'process', 'KAPI', 'ana', 'norm', `${govde}; return kapiKarari`)(() => r, process, 'kapi.cjs', 'C:/ana', norm)(YOL) as K
+    const json = (sonuclar: unknown) => JSON.stringify({ sonuclar })
+    const sonuc = (karar: string, agac = YOL.replace(/\\/g, '/')) => ({ agac, karar, engeller: karar === 'SILINEBILIR' ? [] : ['K4: ilan yok'] })
+
+    it('yalnız hedefle eşleşen TEK SILINEBILIR sonuç ok:true (çıkış 0 ve 1 fark etmez)', () => {
+      expect(calistir({ status: 0, stdout: json([sonuc('SILINEBILIR')]) }).ok).toBe(true)
+      expect(calistir({ status: 1, stdout: json([sonuc('SILINEBILIR')]) }).ok).toBe(true)
+    })
+
+    it('SILINEMEZ, çıkış 2, boş çıktı, zaman aşımı/hata, bozuk JSON, eksik/boş/çoklu sonuç, başka yol: hepsi ok:false', () => {
+      const kapali: Array<[string, R]> = [
+        ['SILINEMEZ', { status: 1, stdout: json([sonuc('SILINEMEZ')]) }],
+        ['çıkış 2', { status: 2, stdout: json([sonuc('SILINEBILIR')]) }],
+        ['boş stdout', { status: 1, stdout: '' }],
+        ['zaman aşımı', { status: null, stdout: '', error: { code: 'ETIMEDOUT' } }],
+        ['bozuk JSON', { status: 0, stdout: '{bozuk' }],
+        ['sonuclar yok', { status: 0, stdout: '{}' }],
+        ['sonuclar boş', { status: 0, stdout: json([]) }],
+        ['iki sonuç (aynı adlı kopya)', { status: 0, stdout: json([sonuc('SILINEBILIR'), sonuc('SILINEBILIR', 'C:/baska/vh-ornek')]) }],
+        ['başka yolun kararı', { status: 0, stdout: json([sonuc('SILINEBILIR', 'C:/baska/vh-ornek')]) }],
+        ['karar alanı yok', { status: 0, stdout: json([{ agac: YOL.replace(/\\/g, '/') }]) }],
+      ]
+      for (const [ad, r] of kapali) expect(calistir(r).ok, ad).toBe(false)
+    })
+
+    it('SILINEMEZ sebebi engelleri taşır (atlama kaydında görünür)', () => {
+      const k = calistir({ status: 1, stdout: json([sonuc('SILINEMEZ')]) })
+      expect(k.sebep).toMatch(/SILINEMEZ.*K4: ilan yok/)
+    })
+  })
+
   const sabotajlar: Array<[string, (k: string) => string, RegExp]> = [
     ['kapı çağrısı silinirse', (k) => k.replace('const kapiK = kapiKarari(yol)', 'const kapiK = { ok: true }'), /iki yerde|bağlantı kaldırmadan/],
     ['yalnız SILINEBILIR yerine her karar kabul edilirse', (k) => k.replace("karar === 'SILINEBILIR'", "karar !== ''"), /SILINEBILIR kabul/],
