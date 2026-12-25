@@ -62,9 +62,12 @@ export function sayiOku(metin: string): number | null {
   return Number.isFinite(n) ? n : null
 }
 
-/** Kayıtlı kartın (ya da yeni ürünün boş) form değeri. */
-export function tabanDegeri(kart: UrunKarti | null, dil: 'tr' | 'en'): FormDegeri {
-  if (kart === null) return { adTr: '', adEn: '', kisaTr: '', kisaEn: '', kod: '', aileId: '', maddeler: '', durum: 'taslak', teklifModu: false, kdv: sayiYaz(20, dil), teknik: {} }
+/**
+ * Kayıtlı kartın (ya da yeni ürünün boş) form değeri. `ilkAd` yalnız yeni üründe anlamlıdır (UK-19: `?ad=` ile açılınca model adı dolu gelir; teklifin hızlı
+ * ekleme kutusundan yazılan ad). Kayıtlı kartta yok sayılır.
+ */
+export function tabanDegeri(kart: UrunKarti | null, dil: 'tr' | 'en', ilkAd: string | null = null): FormDegeri {
+  if (kart === null) return { adTr: ilkAd ?? '', adEn: '', kisaTr: '', kisaEn: '', kod: '', aileId: '', maddeler: '', durum: 'taslak', teklifModu: false, kdv: sayiYaz(20, dil), teknik: {} }
   const teknik: Record<string, string> = {}
   for (const s of kart.teknik) {
     const ham = s.ham

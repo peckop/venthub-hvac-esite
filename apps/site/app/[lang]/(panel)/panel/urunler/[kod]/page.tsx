@@ -1,21 +1,29 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { notFound } from 'next/navigation'
-import { type ReactNode, Suspense } from 'react'
+import { Suspense } from 'react'
 
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { KartDurumu } from '@/components/panel/urunler/kart-durumu'
 import { KartKabugu, type KartKabuguProps } from '@/components/panel/urunler/kart-kabugu'
 import type { UrunKartiMetni } from '@/components/panel/urunler/kart-metin'
+import { AgacSekmesi, AltKutular, GorselSekmesi, IliskiSekmesi, TedarikSekmesi } from '@/components/panel/urunler/kart-sekme-govdeleri'
 import { OzetBandi, UnopimBandi, YokSekmesi } from '@/components/panel/urunler/kart-sekmeleri'
+import { adresAdiniOku, yanKipiMi } from '@/components/panel/urunler/yan-kip'
 import type { Dil } from '@/lib/dil'
 import { dilMi } from '@/lib/dil'
 import { panelAdresi } from '@/lib/panel/adres'
+import { teknikAlanlariOku } from '@/lib/panel/teknik-alanlar/okuma'
+import { kartIliskileriniOku, type KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
+import { type KartKomsulari, komsulariOku } from '@/lib/panel/urunler/kart-komsu'
 import { urunKartiniOku } from '@/lib/panel/urunler/kart-okuma'
+import { type KartSozlugu, kartSozluguKur } from '@/lib/panel/urunler/kart-sozluk'
 import { kartSekmesiMi, type KartSekmesi, type UrunKarti, YENI_URUN_KODU } from '@/lib/panel/urunler/kart-tipleri'
+import { seriListesiAdresi } from '@/lib/panel/urunler/kart-yardim'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { serileriOku } from '@/lib/panel/urunler/okuma'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
+import { rotaAdresi } from '@/lib/rota'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
@@ -43,12 +51,26 @@ export default async function UrunKartiSayfasi({
   if (!dilMi(lang)) notFound()
   const kod = kodCoz(hamKod)
   const metin = urunKartiMetniDilden(lang)
-  const ilkSekme = sekmeOku(await searchParams)
+  const sorgu = await searchParams
+  const ilkSekme = sekmeOku(sorgu)
+  const yan = yanKipiMi(sorgu?.yan)
   const supabase = await supabaseSunucuIstemcisi()
   if (kod === YENI_URUN_KODU) {
     // Seri seçici seçenekleri (VB-4; ayrı seri RPC'si yok, EV-1): `serileriOku` (yönetici okuma politikası). Okunamazsa ya da boşsa Kaydet pasif, not yerinde.
     const seri = await serileriOku(supabase, await kiraciKimligiOku(supabase))
-    return <UrunKartiGovdesi kart={null} dil={lang} metin={metin} ilkSekme={ilkSekme} seriler={seri.durum === 'tamam' ? seri.seriler : []} seriDurumu={seri.durum} />
+    // UK-19: `?ad=` model adını doldurur (teklifin hızlı ekleme kutusundan); `?yan=1` iş penceresi kipidir.
+    return (
+      <UrunKartiGovdesi
+        kart={null}
+        dil={lang}
+        metin={metin}
+        ilkSekme={ilkSekme}
+        seriler={seri.durum === 'tamam' ? seri.seriler : []}
+        seriDurumu={seri.durum}
+        ilkAd={adresAdiniOku(sorgu?.ad)}
+        yan={yan}
+      />
+    )
   }
   return (
     <Suspense
@@ -59,7 +81,7 @@ export default async function UrunKartiSayfasi({
         </main>
       }
     >
-      <UrunKartiVerisi supabase={supabase} kod={kod} dil={lang} metin={metin} ilkSekme={ilkSekme} />
+      <UrunKartiVerisi supabase={supabase} kod={kod} dil={lang} metin={metin} ilkSekme={ilkSekme} yan={yan} />
     </Suspense>
   )
 }
@@ -85,15 +107,25 @@ interface VeriProps {
   dil: Dil
   metin: UrunKartiMetni
   ilkSekme: KartSekmesi
+  yan: boolean
 }
 
-/** Veriyi okuyan sunucu bileşeni (Suspense içinde). Okuma hataları durum olarak döner, fırlatmaz; yalnız "yok" 404'tür. */
-async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme }: VeriProps) {
+/**
+ * Veriyi okuyan sunucu bileşeni (Suspense içinde). Okuma hataları durum olarak döner, fırlatmaz; yalnız "yok" 404'tür. Kart okunduktan sonra üç yardımcı okuma
+ * birlikte koşar ve hiçbiri kartı düşürmez: ilişkiler (UK-15, EV-8), özellik sözlüğü (UK-10) ve komşu ürünler (UK-18). Okunamayan her biri kendi yerinde durum yazar.
+ */
+async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan }: VeriProps) {
   const kiraci = await kiraciKimligiOku(supabase)
   const okuma = await urunKartiniOku(supabase, kiraci, kod)
   if (okuma.durum === 'yok') notFound()
   if (okuma.durum !== 'tamam') return <KartDurumu durum={okuma.durum} metin={metin} />
-  return <UrunKartiGovdesi kart={okuma.kart} dil={dil} metin={metin} ilkSekme={ilkSekme} seriler={[]} seriDurumu="tamam" />
+  const [iliski, teknik, komsu] = await Promise.all([
+    kartIliskileriniOku(supabase, kiraci, okuma.kart.id),
+    teknikAlanlariOku(supabase, kiraci),
+    komsulariOku(supabase, kiraci, okuma.kart.sku, dil),
+  ])
+  const sozluk = teknik.durum === 'tamam' ? kartSozluguKur(teknik.veri) : null
+  return <UrunKartiGovdesi kart={okuma.kart} dil={dil} metin={metin} ilkSekme={ilkSekme} seriler={[]} seriDurumu="tamam" yan={yan} iliski={iliski} sozluk={sozluk} komsu={komsu} />
 }
 
 const SEKME_ADI: Readonly<Record<KartSekmesi, string>> = {
@@ -115,6 +147,11 @@ function UrunKartiGovdesi({
   ilkSekme,
   seriler,
   seriDurumu,
+  ilkAd = null,
+  yan = false,
+  iliski = { durum: 'bos' },
+  sozluk = null,
+  komsu,
 }: {
   kart: UrunKarti | null
   dil: Dil
@@ -122,28 +159,35 @@ function UrunKartiGovdesi({
   ilkSekme: KartSekmesi
   seriler: readonly SeriSecenegi[]
   seriDurumu: 'tamam' | 'olculemedi'
+  ilkAd?: string | null
+  yan?: boolean
+  iliski?: KartIliskiOkuma
+  sozluk?: KartSozlugu | null
+  komsu?: KartKomsulari
 }) {
   const kaynak = kart?.kaynak ?? 'panel'
   const unopim = kart !== null && kart.kaynak === 'unopim'
   const ad = kart === null ? null : dil === 'en' ? (kart.adEn ?? kart.adTr) : kart.adTr
-  const yok = (id: KartSekmesi): ReactNode => <YokSekmesi baslik={metin[SEKME_ADI[id]] ?? ''} metin={metin} />
-  // Genel ve Teknik FORM olarak kabuğun içinde çizilir (kayıt durumu kabuktadır); yalnız arka ucu olmayan sekmeler burada.
+  // Genel, Teknik ve Satış ve fiyat FORM olarak kabuğun içinde çizilir (kayıt durumu kabuktadır); veri ya da yazma yolu olmayan sekmeler burada,
+  // prototipteki yerinde (D-4, D-7): Görseller ve belgeler, Tedarik, İlişkiler (okuma var), Ürün ağacı ve Geçmiş (OPS: yalnız "Henüz açık değil").
   const paneller = {
-    gorsel: yok('gorsel'),
-    satis: yok('satis'),
-    tedarik: yok('tedarik'),
-    iliski: yok('iliski'),
-    agac: yok('agac'),
-    gecmis: yok('gecmis'),
+    gorsel: <GorselSekmesi metin={metin} dil={dil} />,
+    tedarik: <TedarikSekmesi kart={kart} metin={metin} dil={dil} />,
+    iliski: <IliskiSekmesi iliski={iliski} metin={metin} dil={dil} />,
+    agac: <AgacSekmesi metin={metin} dil={dil} />,
+    gecmis: <YokSekmesi baslik={metin[SEKME_ADI.gecmis] ?? ''} metin={metin} />,
   }
   const konum: KartKabuguProps['konum'] =
     kart === null
       ? [{ ad: metin['pn.urunler'] ?? '', href: panelAdresi(dil, 'urunler') }, { ad: metin['pk.yeni'] ?? '' }]
       : [
           { ad: metin['pn.urunler'] ?? '', href: panelAdresi(dil, 'urunler') },
-          ...(kart.seriAd === null ? [] : [{ ad: kart.seriAd }]),
+          // UK-1: seri adı tıklanır, seri listesine seri adıyla süzgeçli döner.
+          ...(kart.seriAd === null ? [] : [{ ad: kart.seriAd, href: seriListesiAdresi(dil, kart.seriAd) }]),
           { ad: ad ?? kart.sku },
         ]
+  // UK-5: "Sitede gör" yalnız yayındaki kayıtlı üründe ve vitrin adresi (rota tablosu, dil önekiyle) varsa; adres elle yazılmaz.
+  const sitedeGor = kart !== null && kart.durum === 'yayinda' ? rotaAdresi('urun', kart.sku, dil) : null
   return (
     <KartKabugu
       baslik={ad ?? metin['pk.yeni'] ?? ''}
@@ -155,7 +199,11 @@ function UrunKartiGovdesi({
       ilkSekme={ilkSekme}
       ozet={kart === null ? undefined : <OzetBandi kart={kart} metin={metin} dil={dil} />}
       bant={unopim ? <UnopimBandi metin={metin} /> : undefined}
-      form={{ kart, kaynak, dil, seriler, seriDurumu, kaydet: kaydetUrun, ekle: ekleUrun }}
+      komsu={komsu}
+      sitedeGor={sitedeGor}
+      iliskiSayisi={iliski.durum === 'tamam' ? iliski.satirlar.length : iliski.durum === 'bos' ? 0 : null}
+      altKutular={kart === null ? undefined : <AltKutular iliski={iliski} metin={metin} dil={dil} />}
+      form={{ kart, kaynak, dil, seriler, seriDurumu, kaydet: kaydetUrun, ekle: ekleUrun, sozluk, ilkAd, yan }}
       paneller={paneller}
     />
   )

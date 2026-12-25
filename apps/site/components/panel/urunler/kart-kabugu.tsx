@@ -10,12 +10,16 @@ import { useCikisUyarisi } from '@/components/panel/cikis-uyarisi'
 import type { Dil } from '@/lib/dil'
 import { panelAdresi, urunKartiAdresi } from '@/lib/panel/adres'
 import { degistiMi, eklemeHesabi, type FormDegeri, guncellemeHesabi, type Hatalar, tabanDegeri } from '@/lib/panel/urunler/kart-form'
+import type { KartKomsulari, KomsuUrun } from '@/lib/panel/urunler/kart-komsu'
+import type { KartSozlugu } from '@/lib/panel/urunler/kart-sozluk'
 import { KART_SEKMELERI, type KartSekmesi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import type { EkleEylemi, KaydetEylemi, YazmaHatasi, YazmaSonucu } from '@/lib/panel/urunler/yazma-tipleri'
 
-import { GenelFormu, TeknikFormu } from './kart-form-sekmeleri'
+import { GenelFormu, SatisFormu, TeknikFormu } from './kart-form-sekmeleri'
 import type { UrunKartiMetni } from './kart-metin'
+import { SagKutu } from './kart-sag-kutu'
+import { kayitBildir } from './yan-kip'
 
 /**
  * Ürün kartı kabuğu (TSR-260 PR1 + PR2; UK-1, UK-2, UK-4, UK-5, HL-5..HL-12): kırıntı, başlık, üst eylemler, kayıt çubuğu, sekme şeridi ve FORM DURUMU.
@@ -39,9 +43,15 @@ export interface KartFormBaglantisi {
   seriDurumu: 'tamam' | 'olculemedi'
   kaydet: KaydetEylemi
   ekle: EkleEylemi
+  /** Özellik sözlüğü (UK-10); okunamadıysa ya da yeni üründe `null`/yok: Teknik sekmesi ham anahtarlarla çizilir. */
+  sozluk?: KartSozlugu | null
+  /** UK-19: `?ad=` ile gelen model adı; yalnız yeni üründe forma dolu gelir. */
+  ilkAd?: string | null
+  /** UK-19: `?yan=1`; kayıttan sonra açan pencereye ileti gider. */
+  yan?: boolean
 }
 
-type FormsuzSekme = Exclude<KartSekmesi, 'genel' | 'teknik'>
+type FormsuzSekme = Exclude<KartSekmesi, 'genel' | 'teknik' | 'satis'>
 
 export interface KartKabuguProps {
   baslik: string
@@ -55,6 +65,14 @@ export interface KartKabuguProps {
   /** Özet bandı (UK-3), sekme şeridinin üstünde; yeni üründe yok. */
   ozet?: ReactNode
   bant?: ReactNode
+  /** UK-18: SKU sırasındaki önceki ve sonraki ürün (kayıtlı üründe). */
+  komsu?: KartKomsulari
+  /** UK-5: "Sitede gör" adresi (yalnız kayıtlı, yayında ve vitrin adresi olan üründe); düğme ayrıca değişiklik yokken açıktır ve yeni sekmede açar. */
+  sitedeGor?: string | null
+  /** UK-22: ürünün ilişki sayısı (okunamadıysa `null`); bilgi kutusunun Bağlantılar bölümü. */
+  iliskiSayisi?: number | null
+  /** UK-23: sekme gövdesinin altındaki altı kutu (yalnız kayıtlı üründe). */
+  altKutular?: ReactNode
   form: KartFormBaglantisi
   /** Formsuz sekmeler ("Henüz açık değil" gövdeleri). Genel ve Teknik form olarak kabuğun içinde çizilir. */
   paneller: Readonly<Record<FormsuzSekme, ReactNode>>
@@ -75,6 +93,9 @@ const SEKME_ANAHTARI: Readonly<Record<KartSekmesi, string>> = {
   agac: 'pk.s-agac',
   gecmis: 'se.gecmis',
 }
+
+/** Satış ve fiyat sekmesinin form alanları (UK-13): hata bu sekmenin sekme başlığında işaretlenir. */
+const SATIS_ALANLARI: readonly string[] = ['teklif_modu', 'kdv_orani']
 
 const EYLEM_ANAHTARI = { foyden: 'pk.foyden', 'sitede-gor': 'pk.sitede-gor', 'stok-hareket': 'pk.stok-hareket' } as const
 
@@ -137,7 +158,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
 
-  const [taban, setTaban] = useState<FormDegeri>(() => tabanDegeri(kart, dil))
+  const [taban, setTaban] = useState<FormDegeri>(() => tabanDegeri(kart, dil, form.ilkAd ?? null))
   const [deger, setDeger] = useState<FormDegeri>(taban)
   const [beklenen, setBeklenen] = useState(kart?.guncelleme ?? '')
   const [kaydediliyor, setKaydediliyor] = useState(false)
@@ -218,7 +239,9 @@ function KartKabuguGovdesi(p: GovdeProps) {
     isaretle(sonuc.islem !== 'degismez')
     if (kart === null) {
       setYonleniyor(true)
-      router.replace(urunKartiAdresi(dil, sonuc.sku))
+      // UK-19: yan kipte (iş penceresi) açan sayfaya "ürün kaydedildi" iletisi gider; adres yeni koda geçer ve yan kipi korur.
+      if (form.yan === true) kayitBildir(sonuc.sku)
+      router.replace(`${urunKartiAdresi(dil, sonuc.sku)}${form.yan === true ? '?yan=1' : ''}`)
     } else router.refresh() // kart prop'u taze gelsin (ör. silinen teknik anahtar)
   }
 
@@ -242,16 +265,21 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const baslik = yeni ? p.baslik : ad
   const konum = yeni ? p.konum : p.konum.map((o, i, tum) => (i === tum.length - 1 ? { ...o, ad } : o))
 
-  const hataTeknik = Object.keys(hatalar).some((k) => k.startsWith('teknik'))
-  const hataGenel = Object.keys(hatalar).some((k) => !k.startsWith('teknik'))
-  const sekmeler = KART_SEKMELERI.map((id) => ({ id, ad: M(SEKME_ANAHTARI[id]), uyari: (id === 'genel' && hataGenel) || (id === 'teknik' && hataTeknik) }))
+  // Hata hangi sekmede: teknik.* Teknik'te, teklif modu ve KDV Satış ve fiyat'ta (UK-13), kalanı Genel'de.
+  const hataAnahtarlari = Object.keys(hatalar)
+  const hataTeknik = hataAnahtarlari.some((k) => k.startsWith('teknik'))
+  const hataSatis = hataAnahtarlari.some((k) => SATIS_ALANLARI.includes(k))
+  const hataGenel = hataAnahtarlari.some((k) => !k.startsWith('teknik') && !SATIS_ALANLARI.includes(k))
+  const sekmeler = KART_SEKMELERI.map((id) => ({ id, ad: M(SEKME_ANAHTARI[id]), uyari: (id === 'genel' && hataGenel) || (id === 'teknik' && hataTeknik) || (id === 'satis' && hataSatis) }))
 
   const formProps = { kart, kaynak: form.kaynak, dil, metin, deger, onDeger: degistir, hatalar, kilit }
   const panel =
     p.sekme === 'genel' ? (
       <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} />
     ) : p.sekme === 'teknik' ? (
-      <TeknikFormu {...formProps} />
+      <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} />
+    ) : p.sekme === 'satis' ? (
+      <SatisFormu {...formProps} />
     ) : (
       p.paneller[p.sekme]
     )
@@ -272,14 +300,26 @@ function KartKabuguGovdesi(p: GovdeProps) {
         <div style={{ minWidth: 0 }}>
           <h1 style={{ margin: 0, overflowWrap: 'anywhere' }}>{baslik}</h1>
           <p style={{ margin: 0 }}>{p.alt}</p>
+          {p.komsu === undefined || yeni ? null : (
+            <nav aria-label={`${M('pn.onceki')} / ${M('pn.sonraki')}`} data-komsu="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-16)', fontSize: 'var(--size-body-small)' }}>
+              {komsuBaglantisi(p.komsu.onceki, 'onceki', dil, M)}
+              {komsuBaglantisi(p.komsu.sonraki, 'sonraki', dil, M)}
+            </nav>
+          )}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-          {/* Arka ucu olmayan düğme gizlenmez, yerinde devre dışıdır (D-4, D-7). */}
-          {p.eylemler.map((e) => (
-            <Button key={e} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-              {M(EYLEM_ANAHTARI[e])}
-            </Button>
-          ))}
+          {/* Arka ucu olmayan düğme gizlenmez, yerinde devre dışıdır (D-4, D-7). "Sitede gör" (UK-5): yalnız kayıtlı, değişikliği olmayan, yayındaki üründe, yeni sekmede. */}
+          {p.eylemler.map((e) =>
+            e === 'sitede-gor' && !yeni && !kirli && typeof p.sitedeGor === 'string' ? (
+              <Button key={e} tur="cerceveli" href={p.sitedeGor} target="_blank" rel="noopener noreferrer">
+                {M(EYLEM_ANAHTARI[e])}
+              </Button>
+            ) : (
+              <Button key={e} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+                {M(EYLEM_ANAHTARI[e])}
+              </Button>
+            ),
+          )}
           <span role="status" data-durum-satiri={durumYazisi}>
             {M(durumYazisi)}
           </span>
@@ -325,6 +365,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
       )}
       {p.bant}
       {p.ozet}
+      {kart === null ? null : <SagKutu kart={kart} metin={metin} onSekme={p.onSekme} iliskiSayisi={p.iliskiSayisi ?? null} />}
       <Segmented
         tur="sekme"
         etiket={M('ks.sekme')}
@@ -339,7 +380,26 @@ function KartKabuguGovdesi(p: GovdeProps) {
       <div role="tabpanel" aria-label={M(SEKME_ANAHTARI[p.sekme])} data-sekme={p.sekme}>
         {panel}
       </div>
+      {kart === null ? null : p.altKutular}
     </main>
+  )
+}
+
+/** UK-18: komşu ürün bağlantısı; komşu yoksa pasif metin. Bağlantı uygulama içidir: değişiklik varken çıkış uyarısı (HL-11) sorar. */
+function komsuBaglantisi(komsu: KomsuUrun | null, yon: 'onceki' | 'sonraki', dil: Dil, M: (k: string) => string): ReactNode {
+  const ok = yon === 'onceki' ? '‹' : '›'
+  if (komsu === null) {
+    return (
+      <span data-komsu-yok={yon} aria-disabled="true" title={M(yon === 'onceki' ? 'ds.onceki-seri-yok' : 'ds.sonraki-seri-yok')}>
+        {`${ok} ${M(yon === 'onceki' ? 'pn.onceki' : 'pn.sonraki')}`}
+      </span>
+    )
+  }
+  const etiket = M(yon === 'onceki' ? 'ds.onceki-seri' : 'ds.sonraki-seri').replace('{ad}', komsu.ad)
+  return (
+    <Link href={urunKartiAdresi(dil, komsu.sku)} aria-label={etiket} title={etiket} data-komsu-bag={yon}>
+      {`${ok} ${M(yon === 'onceki' ? 'pn.onceki' : 'pn.sonraki')}`}
+    </Link>
   )
 }
 

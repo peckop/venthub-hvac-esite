@@ -13,6 +13,8 @@ const istemciFabrikasi = vi.hoisted(() => vi.fn())
 const yonlendir = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }))
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
+const rota = vi.hoisted(() => ({ rotaAdresi: vi.fn<(tur: string, kimlik: string, dil: string) => string | null>(() => null) }))
+vi.mock('@/lib/rota', async (asil) => ({ ...(await asil<typeof import('@/lib/rota')>()), rotaAdresi: rota.rotaAdresi }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -92,6 +94,8 @@ beforeEach(() => {
   kapi.mockResolvedValue(undefined)
   istemciFabrikasi.mockReset()
   yonlendir.refresh.mockReset()
+  rota.rotaAdresi.mockReset()
+  rota.rotaAdresi.mockReturnValue(null)
 })
 afterEach(() => cleanup())
 
@@ -176,9 +180,12 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     await ac(tamam())
     const bant = document.querySelector('[data-bant="unopim"]') as HTMLElement
     expect(bant.textContent).toContain('VentHub kataloğundan gelir')
-    const yazilabilir = [...document.querySelectorAll('[data-alan][data-yazilabilir="true"]')].map((e) => e.getAttribute('data-alan'))
-    expect(yazilabilir.sort()).toEqual(['durum', 'kdv_orani', 'teklif_modu'])
+    const yazilabilir = (): (string | null)[] => [...document.querySelectorAll('[data-alan][data-yazilabilir="true"]')].map((e) => e.getAttribute('data-alan')).sort()
+    // UK-13 (OPS 26 Aralık): teklif modu ve KDV Genel'den Satış ve fiyat sekmesine taşındı; üç alan iki sekmede birlikte eski kümedir.
+    expect(yazilabilir()).toEqual(['durum'])
     expect(document.querySelectorAll('[data-alan][data-yazilabilir="false"]').length).toBeGreaterThanOrEqual(6)
+    fireEvent.click(screen.getByRole('tab', { name: 'Satış ve fiyat' }))
+    expect(yazilabilir()).toEqual(['kdv_orani', 'teklif_modu'])
   })
 
   it('Genel: değerler, seri/marka, maddeler; boş alan "–"; kod değiştirme devre dışı "Henüz açık değil" (EV-12)', async () => {
@@ -192,8 +199,10 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     expect(satir('kisa_aciklama_tr')).toContain('Sessiz fan')
     expect(satir('ekstra')).toContain('Enerji sınıfı A')
     expect(satir('durum')).toContain('Görünür')
+    fireEvent.click(screen.getByRole('tab', { name: 'Satış ve fiyat' }))
     expect(satir('teklif_modu')).toContain('Yalnız teklif')
     expect((screen.getByLabelText(/KDV oranı/) as HTMLInputElement).value).toBe('20')
+    fireEvent.click(screen.getByRole('tab', { name: 'Genel' }))
     const kod = screen.getByRole('button', { name: /Kodu değiştir/ }) as HTMLButtonElement
     expect(kod.disabled).toBe(true)
     expect(kod.textContent).toContain('Henüz açık değil')
@@ -235,11 +244,12 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
 
   it('arka ucu olmayan altı sekme gizlenmez: her biri "Henüz açık değil" kartı çizer (D-4, D-7)', async () => {
     await ac(tamam())
-    for (const ad of ['Görseller ve belgeler', 'Satış ve fiyat', 'Tedarik', 'İlişkiler', 'Ürün ağacı', 'Geçmiş']) {
+    const basliklar: Record<string, string> = { 'Görseller ve belgeler': 'Görseller', 'Satış ve fiyat': 'Satış ve fiyat', Tedarik: 'Tedarik', İlişkiler: 'İlişkiler', 'Ürün ağacı': 'Ürün ağacı', Geçmiş: 'Geçmiş' }
+    for (const [ad, baslik] of Object.entries(basliklar)) {
       fireEvent.click(screen.getByRole('tab', { name: ad }))
       const panel = screen.getByRole('tabpanel', { name: ad })
-      expect(within(panel).getByRole('heading', { name: ad }), ad).toBeTruthy()
-      expect(within(panel).getByText('Henüz açık değil'), ad).toBeTruthy()
+      expect(within(panel).getAllByRole('heading', { name: baslik }).length, ad).toBeGreaterThan(0)
+      expect(within(panel).getAllByText('Henüz açık değil').length, ad).toBeGreaterThan(0)
     }
   })
 
@@ -269,7 +279,7 @@ describe('ürün kartı: elle eklenen ürün (kaynak=panel)', () => {
     expect(document.querySelector('[data-bant="unopim"]')).toBeNull()
     expect((screen.getByRole('button', { name: /Föyden doldur/ }) as HTMLButtonElement).disabled).toBe(true)
     const yazilabilir = [...document.querySelectorAll('[data-alan][data-yazilabilir="true"]')].map((e) => e.getAttribute('data-alan'))
-    expect(yazilabilir).toEqual(expect.arrayContaining(['ad_tr', 'ad_en', 'model_kodu', 'ekstra', 'durum', 'kdv_orani']))
+    expect(yazilabilir).toEqual(expect.arrayContaining(['ad_tr', 'ad_en', 'model_kodu', 'ekstra', 'durum']))
     expect(yazilabilir).not.toContain('sku')
     expect(screen.getByText(/FAN-1 · Firmanıza ait ürün/)).toBeTruthy()
   })
@@ -286,6 +296,47 @@ describe('yeni ürün kabuğu (HL-5)', () => {
     expect(document.querySelector('[data-kayit-ozet]')).toBeNull()
     expect(document.querySelector('[data-bant="unopim"]')).toBeNull()
     expect((screen.getAllByLabelText(/Model adı/)[0] as HTMLInputElement).value).toBe('')
+  })
+})
+
+describe('URN-404: kırıntı, ?ad=, Sitede gör, okuma yardımcıları', () => {
+  it('UK-1: kırıntıdaki seri adı seri listesine, seri adıyla süzgeçli bağlanır; ürün adı bağlantı değil', async () => {
+    await ac(tamam())
+    const nav = screen.getByRole('navigation', { name: /Konum|konum/i })
+    expect(within(nav).getByRole('link', { name: 'Lineo' }).getAttribute('href')).toBe('/tr/panel/urunler?seviye=seri&lk-q=Lineo')
+    expect(within(nav).queryByRole('link', { name: 'Fan 1' })).toBeNull()
+  })
+
+  it('UK-19: `?ad=` yeni ürünün model adını doldurur; adres dışı sorgu değeri tek satıra indirilir', async () => {
+    await ac(tamam(), 'yeni', { ad: '  lineo   fan ' })
+    expect((screen.getAllByLabelText(/Model adı/)[0] as HTMLInputElement).value).toBe('lineo fan')
+    cleanup()
+    await ac(tamam(), 'yeni')
+    expect((screen.getAllByLabelText(/Model adı/)[0] as HTMLInputElement).value).toBe('')
+  })
+
+  it('UK-5: yayındaki kayıtlı ürün için vitrin adresi (rota tablosundan) varsa Sitede gör yeni sekmede açılan bağlantıdır', async () => {
+    rota.rotaAdresi.mockReturnValue('/tr/urunler/fan-1-p-fan-1')
+    await ac(tamam())
+    const bag = screen.getByText('Sitede gör').closest('a') as HTMLAnchorElement
+    expect(bag.getAttribute('href')).toBe('/tr/urunler/fan-1-p-fan-1')
+    expect(bag.getAttribute('target')).toBe('_blank')
+    expect(rota.rotaAdresi).toHaveBeenCalledWith('urun', 'FAN-1', 'tr')
+  })
+
+  it('UK-5: taslak üründe vitrin adresi sorulmaz ve düğme pasif kalır; adres yoksa da pasif', async () => {
+    await ac(tamam({ durum: 'taslak' }, { durum: 'taslak' }))
+    expect((screen.getByRole('button', { name: /Sitede gör/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(rota.rotaAdresi).not.toHaveBeenCalled()
+  })
+
+  it('okuma yardımcıları kart okumasını düşürmez: bilgi kutusu, İlişkiler okunamadı notu ve ham anahtarlı Teknik birlikte çizilir', async () => {
+    await ac(tamam(), 'FAN-1', { sekme: 'iliski' })
+    expect(document.querySelector('[data-sag-kutu]')).not.toBeNull()
+    expect(screen.getByRole('tab', { name: 'İlişkiler' }).getAttribute('aria-selected')).toBe('true')
+    expect(within(screen.getByRole('tabpanel', { name: 'İlişkiler' })).getByText(/İlişkili ürünler okunamadı/)).toBeTruthy()
+    expect(document.querySelector('[data-komsu]')).not.toBeNull()
+    expect(document.querySelector('[data-alt-kutular]')).not.toBeNull()
   })
 })
 

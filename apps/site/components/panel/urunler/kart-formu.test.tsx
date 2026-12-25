@@ -19,7 +19,7 @@ const metin = urunKartiMetniDilden('tr')
 const kart = (ek: Partial<UrunKarti> = {}): UrunKarti => ({
   id: '33333333-3333-4333-8333-333333333333', sku: 'FAN-1', modelKodu: 'MK-1', adTr: 'Fan 1', adEn: 'Fan EN', kisaAciklamaTr: 'Sessiz', kisaAciklamaEn: null,
   maddeler: { bicim: 'dizi', maddeler: ['A', 'B'] }, durum: 'yayinda', teklifModu: false, kdvOrani: 20, kaynak: 'panel', guncelleme: DAMGA, slugEn: 'fan-en',
-  aileId: SERI, seriAd: 'Lineo', markaAd: null, gorselSayisi: 0, stokAdedi: null, fiyat: null,
+  aileId: SERI, seriAd: 'Lineo', markaAd: null, gorselSayisi: 0, turAdTr: null, turAdEn: null, fiyat: null,
   teknik: [{ anahtar: 'debi', deger: { tur: 'sayi', sayi: 1250, birim: 'm3/h' }, ham: [1250, 'm3/h'] }],
   ...ek,
 })
@@ -32,7 +32,7 @@ function ciz(k: UrunKarti | null, o: { kaydet?: Mock<KaydetEylemi>; ekle?: Mock<
   const props: KartKabuguProps = {
     baslik: k?.adTr ?? 'Yeni ürün', alt: 'alt', konum: [{ ad: 'Ürünler', href: '/tr/panel/urunler' }, { ad: k?.adTr ?? 'Yeni ürün' }], yeni: k === null, eylemler: [], metin, ilkSekme: 'genel',
     form: { kart: k, kaynak: k?.kaynak ?? 'panel', dil: 'tr', seriler: o.seriler ?? [{ deger: SERI, ad: 'Lineo' }], seriDurumu: o.seriDurumu ?? 'tamam', kaydet, ekle },
-    paneller: { gorsel: null, satis: null, tedarik: null, iliski: null, agac: null, gecmis: null },
+    paneller: { gorsel: null, tedarik: null, iliski: null, agac: null, gecmis: null },
   }
   const r = render(<KartKabugu {...props} />)
   return { kaydet, ekle, props, ...r }
@@ -121,6 +121,8 @@ describe('kaydetme', () => {
     await waitFor(() => expect(durum()).toBe('Kaydedildi'))
     expect(yonlendir.refresh).toHaveBeenCalledTimes(1) // B4: kart prop'u taze gelsin
     expect(kaydetDugmesi().disabled).toBe(true)
+    // UK-13 (OPS 26 Aralık): teklif modu ve KDV Genel'den Satış ve fiyat sekmesine taşındı.
+    fireEvent.click(screen.getByRole('tab', { name: /Satış ve fiyat/ }))
     yaz(kutu(/KDV oranı/), '10')
     fireEvent.click(kaydetDugmesi())
     await waitFor(() => expect(kaydet).toHaveBeenCalledTimes(2))
@@ -161,9 +163,12 @@ describe('kaydetme', () => {
 describe('UnoPIM ürünü (HL-6)', () => {
   it('yalnız durum, teklif modu ve KDV giriş kutusudur; diğer alanlar salt gösterim', async () => {
     const { kaydet } = ciz(kart({ kaynak: 'unopim' }))
-    const yazilabilir = [...document.querySelectorAll('[data-alan][data-yazilabilir="true"]')].map((e) => e.getAttribute('data-alan')).sort()
-    expect(yazilabilir).toEqual(['durum', 'kdv_orani', 'teklif_modu'])
+    const yazilabilir = (): (string | null)[] => [...document.querySelectorAll('[data-alan][data-yazilabilir="true"]')].map((e) => e.getAttribute('data-alan')).sort()
+    // Genel'de yalnız durum; teklif modu ve KDV Satış ve fiyat sekmesinde (UK-13): üçü birlikte eski kümeyle aynıdır.
+    expect(yazilabilir()).toEqual(['durum'])
     expect(screen.queryByLabelText(/Model adı/)).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: /Satış ve fiyat/ }))
+    expect(yazilabilir()).toEqual(['kdv_orani', 'teklif_modu'])
     yaz(kutu(/KDV oranı/), '10')
     fireEvent.click(kaydetDugmesi())
     await waitFor(() => expect(kaydet).toHaveBeenCalled())

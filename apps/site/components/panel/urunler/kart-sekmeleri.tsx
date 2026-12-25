@@ -3,8 +3,9 @@ import type { ReactNode } from 'react'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { RecordSummary } from '@/components/ds/erp/RecordSummary'
 import { Card } from '@/components/ds/surface/Card'
-import { fiyatYaz, stokYaz } from '@/lib/panel/urunler/bicim'
+import { fiyatYaz } from '@/lib/panel/urunler/bicim'
 import { alanYazilabilirMi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
+import { kdvDahilFiyat } from '@/lib/panel/urunler/kart-yardim'
 
 import type { UrunKartiMetni } from './kart-metin'
 
@@ -36,20 +37,47 @@ export function Satir({ ad, alan, kaynak, children }: { ad: string; alan: string
 
 export const dl = { margin: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' } as const
 
-/** Kayıtlı ürünün özet bandı (UK-3, yeni görünüm): veri kaynağı olmayan kutu prototipteki yerinde "Henüz açık değil" yazar. */
+/**
+ * Kayıtlı ürünün özet bandı (UK-3, yeni görünüm): veri kaynağı olmayan kutu prototipteki yerinde "Henüz açık değil" yazar. Stok kutuları (Stok, Yolda,
+ * Ayrılmış) hareketten hesaplanır (D-12, K19); `stok_adedi` kartta gösterilmez. Satış fiyatının altında "KDV hariç · dahil <tutar>" (liste fiyatı KDV hariçtir).
+ * Fotoğraf yoksa eksik notu yazar (UK-3); fotoğraf önizlemesi çizilmez (karta görsel adresi gelmiyor, VB-10).
+ */
 export function OzetBandi({ kart, metin, dil }: Ortak & { kart: UrunKarti }) {
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
+  const satis = fiyatYaz(kart.fiyat, dil)
+  const dahil = fiyatYaz(kdvDahilFiyat(kart.fiyat, kart.kdvOrani), dil)
   return (
-    <RecordSummary
-      etiket={metin['pk.s-genel']}
-      ogeler={[
-        { ad: metin['pk.ob-stok'] ?? '', deger: stokYaz(kart.stokAdedi, dil) ?? HAD },
-        { ad: metin['pk.ob-yolda'] ?? '', deger: HAD },
-        { ad: metin['pk.ob-ayrilmis'] ?? '', deger: HAD },
-        { ad: metin['pk.ob-son-alis'] ?? '', deger: HAD },
-        { ad: metin['pk.ob-satis'] ?? '', deger: fiyatYaz(kart.fiyat, dil) ?? HAD },
-      ]}
-    />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+      <RecordSummary
+        etiket={metin['pk.s-genel']}
+        ogeler={[
+          { ad: metin['pk.ob-stok'] ?? '', deger: HAD },
+          { ad: metin['pk.ob-yolda'] ?? '', deger: HAD },
+          { ad: metin['pk.ob-ayrilmis'] ?? '', deger: HAD },
+          { ad: metin['pk.ob-son-alis'] ?? '', deger: HAD },
+          { ad: metin['pk.ob-satis'] ?? '', deger: satis ?? HAD, alt: satis !== null && dahil !== null ? `${metin['pk.ob-kdv-haric'] ?? ''} · ${metin['pk.ob-kdv-dahil'] ?? ''} ${dahil}` : undefined },
+        ]}
+      />
+      {kart.gorselSayisi > 0 ? null : (
+        <p data-not="foto-yok" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>
+          {metin['pk.ob-foto-yok']}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Veri ya da yazma yolu olmayan alanlar: prototipteki yerinde, her biri "Henüz açık değil" yazan ad/değer satırları (D-4, D-7). */
+export function HenuzAcikSatirlari({ adlar, metin }: { adlar: readonly string[]; metin: UrunKartiMetni }) {
+  return (
+    <dl style={dl}>
+      {adlar.map((ad) => (
+        <div key={ad} data-henuz-acik="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'var(--bosluk-4) var(--bosluk-16)' }}>
+          <dt style={{ flex: '0 0 var(--kolon-mini, 160px)', color: 'hsl(var(--text-body))', fontSize: 'var(--size-body-small)' }}>{ad}</dt>
+          <dd style={{ flex: '1 1 var(--kolon-mini, 160px)', margin: 0, minWidth: 0, color: 'hsl(var(--text-body))', fontSize: 'var(--size-body-small)' }}>{metin['pu.henuz-acik-degil']}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

@@ -114,7 +114,8 @@ export function kartCoz(ham: unknown, satir: UrunSatiri): UrunKarti | null {
     seriAd: satir.aileAdTr,
     markaAd: satir.markaAd,
     gorselSayisi: satir.gorselSayisi,
-    stokAdedi: satir.stokAdedi,
+    turAdTr: satir.turAdTr ?? null,
+    turAdEn: satir.turAdEn ?? null,
     fiyat: satir.fiyat,
     teknik: teknikCoz(ham.teknik),
   }

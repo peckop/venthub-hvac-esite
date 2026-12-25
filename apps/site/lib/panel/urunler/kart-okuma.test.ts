@@ -274,3 +274,19 @@ describe('urunKartiniOku (HL-1..HL-4)', () => {
     expect(await urunKartiniOku(istemci({ liste: sayfa([listeSatiri('FAN-1')]), oku: { data: { id: ID, sku: 'FAN-1' } } }).supabase, KIRACI, 'FAN-1')).toEqual({ durum: 'olculemedi' })
   })
 })
+
+describe('kartCoz: URN-404 (VB-6 tür, stok adedi gösterilmez)', () => {
+  it('seri türü liste satırından gelir (TR ve EN); tür yoksa ya da RPC tür vermiyorsa null', () => {
+    const k = kartCoz(modelSatiri(), { ...satirTipli(), turAdTr: 'Duvar fanı', turAdEn: 'Wall fan' })
+    expect(k).toMatchObject({ turAdTr: 'Duvar fanı', turAdEn: 'Wall fan' })
+    expect(kartCoz(modelSatiri(), satirTipli())).toMatchObject({ turAdTr: null, turAdEn: null })
+    expect(kartCoz(modelSatiri(), { ...satirTipli(), turAdTr: null, turAdEn: null })).toMatchObject({ turAdTr: null, turAdEn: null })
+  })
+
+  it('stok adedi kart modelinde YOKTUR: liste satırında dolu olsa bile karta geçmez (OPS 26 Aralık: stok yalnız hareketten)', () => {
+    const k = kartCoz(modelSatiri(), { ...satirTipli(), stokAdedi: 9876543 })
+    expect(k).not.toBeNull()
+    expect(Object.keys(k ?? {})).not.toContain('stokAdedi')
+    expect(JSON.stringify(k)).not.toContain('9876543')
+  })
+})
