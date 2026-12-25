@@ -34,7 +34,9 @@ describe('SeriUst: prototipteki PageCover kapağı (TSR-183, SR-19, 21, 23, 28, 
   it('h1 içinde üst etiket (marka · aile bağlantısı ›) ve seri adı; alt başlık verisi yoksa "—" yer tutucusu çizilmez', () => {
     render(<SeriUst {...TEMEL} />)
     const h1 = screen.getByRole('heading', { level: 1 })
-    expect(h1.textContent).toContain('Vortice · Lineo serisi · 4 ürün ›')
+    // URN-406 madde 6 (OPS emri 26 Ara): h1'de "›" işareti yok; bağlantıdan sonra doğrudan seri adı gelir.
+    expect(h1.textContent).toContain('Vortice · Lineo serisi · 4 ürün')
+    expect(h1.textContent).not.toContain('›')
     expect(h1.textContent).toContain('Lineo Quiet')
     expect(h1.textContent).not.toContain('—')
     expect(within(h1).getByRole('link', { name: 'Lineo serisi · 4 ürün' }).getAttribute('href')).toBe('/tr/urunler/vortice-lineo-serisi')

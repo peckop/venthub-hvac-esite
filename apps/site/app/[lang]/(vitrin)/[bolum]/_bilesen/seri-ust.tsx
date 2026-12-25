@@ -12,7 +12,7 @@ import { modelleriAcVeGit } from './seri-olaylar'
 /**
  * Seri sayfasının üst bölümü (TSR-183, SR-14, 15, 18..23, 28..30; prototip `Aile.dc.html` seri kipi, satır 21 ve 86). İstemci ucu yalnız ölçü
  * (telefon / masaüstü) ve kaydırmalar için: yapışkan konum + bölüm şeridi (`SectionRail`) ve kapak. Kapak prototipteki `PageCover` kompozisyonudur
- * (kutulu, fotoğraf sağda, çerçevesiz; `DS SeriesHeader` değil): başlıkta üst etiket ("marka · Lineo serisi · 4 ürün ›"), seri adı ve alt başlık
+ * (kutulu, fotoğraf sağda, çerçevesiz; `DS SeriesHeader` değil): başlıkta üst etiket ("marka · Lineo serisi · 4 ürün"; sonundaki › işareti OPS emriyle kaldırıldı), seri adı ve alt başlık
  * (iddia); gövdede editoryal metin (`TermText`), dört değer hücresi (üst çizgili), düğme satırı ("Fan performansı ↓", "Modeller ↓", "Katalog modu").
  *
  * Verisi olmayan öğe hiç çizilmez (URN-339 madde 9, TSR-217; prototip `heroSay`: her sayaç yalnız veri varsa eklenir): alt başlık ve metin için "—" yer tutucusu yok,
@@ -91,7 +91,7 @@ export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapa
                 {ustAile.ad}
               </a>
             )}
-            {' ›'}
+            {/* URN-406 madde 6: OPS emri (26 Ara) "h1'de kalan › işareti kaldırılsın". Prototip `Aile.dc.html:86` bağlantıdan sonra ' ›' yazar; bilinçli sapma. */}
           </>
         )}
       </span>

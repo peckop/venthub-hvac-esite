@@ -97,6 +97,53 @@ describe('site haritası: katalog ağacı', () => {
   })
 })
 
+describe('site haritası: adres kaydı ara başlığı (URN-406 madde 8; prototip kademe "Elektrik Aksesuarları")', () => {
+  // Gerçek tohum kodları: frequency-converters, speed-controllers, spare-parts-sensors adres kaydında `baslik: "Elektrik Aksesuarları"`; mekanik-aksesuar kaydında yok.
+  const KONTROL = [
+    dugum('frequency-converters', 'Frekans Konvertörleri', 'frekans-konvertorleri'),
+    dugum('speed-controllers', 'Hız Anahtarları', 'hiz-anahtarlari'),
+    dugum('spare-parts-sensors', 'Sensörler ve Koruma', 'sensorler-ve-koruma'),
+    dugum('mekanik-aksesuar', 'Mekanik Aksesuarlar', 'mekanik-aksesuarlar'),
+  ]
+  const agac = [dugum('kontrol', 'Aksesuarlar', 'aksesuarlar', KONTROL)]
+  const kontrolSeri = (kategori: string, ad: string) => seri(kategori, ad)
+  const hepsi = [
+    kontrolSeri('frequency-converters', 'FC 101'),
+    kontrolSeri('speed-controllers', 'Hız A'),
+    kontrolSeri('spare-parts-sensors', 'PTC'),
+    kontrolSeri('mekanik-aksesuar', 'Kelepçe'),
+  ]
+
+  it('başlığı adres kaydından okur (kategori adından değil): bağlantısız ara başlık, üyeler bir kademe girintili, kademede olmayan tür sonda', () => {
+    const [g] = siteHaritasiGruplari(agac, hepsi, 'tr')
+    expect(g?.turler.map((t) => [t.ad, t.derinlik])).toEqual([
+      ['Elektrik Aksesuarları', 0],
+      ['Frekans Konvertörleri', 1],
+      ['Hız Anahtarları', 1],
+      ['Sensörler ve Koruma', 1],
+      ['Mekanik Aksesuarlar', 0],
+    ])
+    expect(g?.turler[0]?.href).toBeUndefined()
+    expect(g?.turler[0]?.seriler).toEqual([])
+  })
+
+  it('modeli olmayan tür çizilmez: kademede tek görünen tür kalırsa başlık da yazılmaz (prototip T.length === 1)', () => {
+    const [g] = siteHaritasiGruplari(agac, [kontrolSeri('frequency-converters', 'FC 101'), kontrolSeri('mekanik-aksesuar', 'Kelepçe')], 'tr')
+    expect(g?.turler.map((t) => [t.ad, t.derinlik])).toEqual([['Frekans Konvertörleri', 0], ['Mekanik Aksesuarlar', 0]])
+    const [iki] = siteHaritasiGruplari(agac, hepsi.filter((s) => s.kategori_id !== 'spare-parts-sensors'), 'tr')
+    expect(iki?.turler.map((t) => [t.ad, t.derinlik])).toEqual([['Elektrik Aksesuarları', 0], ['Frekans Konvertörleri', 1], ['Hız Anahtarları', 1], ['Mekanik Aksesuarlar', 0]])
+  })
+
+  it('kaydı olmayan kodlar ve EN (kayıtta yalnız TR başlık var, uydurulmaz) ara başlık üretmez; girdi değişmez', () => {
+    const [sade] = siteHaritasiGruplari([dugum('g', 'Grup', 'grup', [dugum('x1', 'Bir', 'bir'), dugum('x2', 'İki', 'iki')])], [seri('x1', 'A'), seri('x2', 'B')], 'tr')
+    expect(sade?.turler.map((t) => [t.ad, t.derinlik])).toEqual([['Bir', 0], ['İki', 0]])
+    const once = JSON.stringify(agac)
+    const [en] = siteHaritasiGruplari(agac, hepsi, 'en')
+    expect(en?.turler.map((t) => t.derinlik)).toEqual([0, 0, 0, 0])
+    expect(JSON.stringify(agac)).toBe(once)
+  })
+})
+
 describe('site haritası: kaynaklar, şirket, yasal', () => {
   it('prototipin sırası, adları ve hedefleri (TR)', () => {
     const b = siteHaritasiBolumleri('tr')
