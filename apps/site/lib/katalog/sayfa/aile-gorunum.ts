@@ -22,6 +22,16 @@ export interface AileSuzgecEtiketi {
   cap: string
   koruma: string
   motor: string
+  /**
+   * Fan eğrisi kademe adı (prototip `Aile.dc.html:114` `kad`: `A('ds.n-hiz', { n: i + 1 })`): verilirse kademe adı veri etiketinden (Min/Orta/Maks) değil
+   * eğri sırasından gelir ("1. hız"). Verilmezse veri etiketi aynen kalır.
+   */
+  hiz?: (n: number) => string
+}
+
+/** Eğri kademelerini sıradan adlandırır (girdi değişmez); ad üreticisi yoksa aynı dizi döner. */
+function hizAdlandir(egri: SeriModeli['egri'], hizAdi: ((n: number) => string) | undefined): SeriModeli['egri'] {
+  return hizAdi === undefined ? egri : egri.map((k, i) => ({ ...k, ad: hizAdi(i + 1) }))
 }
 
 /** Süzgeç kimlikleri: seri ve motor (AL-32, prototip `Aile.dc.html:117`); çap ve koruma seri sayfasıyla aynı (`SERI_SUZGEC`). */
@@ -47,7 +57,7 @@ export function aileModelleri(
         const yer = d.sutunlar.indexOf(k)
         return (yer < 0 ? undefined : m.degerler[yer]) ?? { v: null }
       })
-      return { ...m, degerler, suz: { ...m.suz, [AILE_SUZGEC.seri]: seriAdlari[i] ?? d.ad, ...(m.motor === undefined ? {} : { [AILE_SUZGEC.motor]: m.motor }) } }
+      return { ...m, degerler, egri: hizAdlandir(m.egri, etiket.hiz), suz: { ...m.suz, [AILE_SUZGEC.seri]: seriAdlari[i] ?? d.ad, ...(m.motor === undefined ? {} : { [AILE_SUZGEC.motor]: m.motor }) } }
     }),
   )
   // Değeri hiçbir modelde olmayan sütun düşer (başlığı boş kalan sütun çizilmez).
@@ -191,7 +201,7 @@ export function aileKiyasSatirlari(a: AileSayfasi, etiket: { modeller: string; c
  * modellerin SONUNCUSU (seri ve model sırasıyla; bir model adı ya da debi sabitlenmez); ihtiyaç girilince model seçimi bağlamdan (`useSeriEgriModeli`) gelir.
  * Hiçbir modelde eğri yoksa `null` (bölüm çizilmez).
  */
-export function aileVarsayilanEgri(detay: readonly SeriSayfasi[]): { sku: string; ad: string; cap?: number; kademeler: SeriModeli['egri'] } | null {
+export function aileVarsayilanEgri(detay: readonly SeriSayfasi[], hizAdi?: (n: number) => string): { sku: string; ad: string; cap?: number; kademeler: SeriModeli['egri'] } | null {
   let en: SeriModeli | null = null
   for (const d of detay) {
     for (const m of d.modeller) {
@@ -201,5 +211,5 @@ export function aileVarsayilanEgri(detay: readonly SeriSayfasi[]): { sku: string
   }
   if (en === null) return null
   const cap = en.suz[SERI_SUZGEC.cap]
-  return { sku: en.sku, ad: en.ad, ...(typeof cap === 'number' ? { cap } : {}), kademeler: en.egri }
+  return { sku: en.sku, ad: en.ad, ...(typeof cap === 'number' ? { cap } : {}), kademeler: hizAdlandir(en.egri, hizAdi) }
 }
