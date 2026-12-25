@@ -32,8 +32,12 @@ export function dilAdi(tr: string | null, en: string | null, dil: Dil): string |
  * Serinin kısa adı: `katalog_aile.kisa_ad_*`, boşsa `seri_kaydi.kisaAd` (canlıda kolon boş, kısa ad seri kaydında; URN-245/SR-14/20/21). Hiçbiri yoksa
  * `null` (çağıran tam ada düşer). Her seri kısa adı bu işlevden okunur ki kart, başlık ve kırıntı aynı adı göstersin.
  */
-export function aileKisaAdi(aile: Pick<KatalogAile, 'kisa_ad_tr' | 'kisa_ad_en' | 'seri_kaydi'>, dil: Dil): string | null {
-  return dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? seriKaydiOku(aile.seri_kaydi, dil)?.kisaAd ?? null
+export function aileKisaAdi(
+  aile: Pick<KatalogAile, 'kisa_ad_tr' | 'kisa_ad_en'> & Partial<Pick<KatalogAile, 'seri_kaydi'>> & { kisa_ad_kayit?: unknown },
+  dil: Dil,
+): string | null {
+  // İki biçim (URN-403; Altyapı ALT-460 `seri_kaydi` alanını `kisa_ad_kayit` ile değiştirecek): kolon, `kisa_ad_kayit` (`{ tr, en }`), `seri_kaydi.kisaAd`.
+  return dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? seriKisaAdMetni(aile.kisa_ad_kayit, dil) ?? seriKaydiOku(aile.seri_kaydi, dil)?.kisaAd ?? null
 }
 
 /**

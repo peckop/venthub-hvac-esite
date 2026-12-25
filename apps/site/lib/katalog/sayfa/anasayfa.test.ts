@@ -8,8 +8,10 @@ import {
   seriAdaylari,
   seritUrunleri,
   torunlar,
+  turTekilAdlari,
   urunKarti,
 } from './anasayfa'
+import { aileKisaAdi } from './icerik'
 
 /**
  * URN-212 ana sayfa (D1 + D2): SAF kurucular. Adresler GERÇEK rota tablosundan doğrulanır (sahte tablo yok); beklenen adresler
@@ -306,9 +308,9 @@ describe('urunKarti', () => {
   const AILE = aile({ id: 'a-1', kod: 'avens-hiz-anahtarlari', ad_tr: 'AVenS Hız Anahtarları', ad_en: 'AVenS Speed Switches', kisa_ad_tr: 'Hız Anahtarları', kisa_ad_en: null, slug_tr: 'avens-hiz-anahtarlari', slug_en: 'avens-speed-switches', kapak_gorsel_yol: 'https://medya.venthub.com.tr/seri-kapak.webp' })
   const MODEL = model({ id: 'm-1', aile_id: 'a-1', sku: 'AVE-01801', ad_tr: '5 A Hız Anahtarı', ad_en: 'AVenS 5 A Speed Controller', slug_tr: 'avens-5a-hiz-anahtari', slug_en: 'avens-5a-speed-controller' })
 
-  it('alanlar: sku, ad, seri (uzun ad), marka, seri kodu', () => {
+  it('alanlar: sku, ad, seri (kısa ad; başlık markayı içerdiği için markasız), marka, seri kodu', () => {
     const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', markaAdi: 'AVenS', gorseller: [] })
-    expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: 'AVenS 5 A Hız Anahtarı', seri: 'AVenS Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
+    expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: 'AVenS 5 A Hız Anahtarı', seri: 'Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
   })
 
   it('iki dilin adı her dilde aynı kurallarla gelir; o dilde ad yoksa null', () => {
@@ -339,19 +341,72 @@ describe('urunKarti', () => {
     expect(ad('VORT HRW 60')).toBe('VORT HRW 60')
   })
 
-  it('seri satırı serinin uzun adıdır, marka dâhil; kısa ad dolu olsa da kullanılmaz (bilinçli fark: Recep kararı 20 Ara)', () => {
+  it('seri satırı serinin KISA adıdır (OPS hükmü 25 Ara, URN-403); uzun ad kullanılmaz, kısa ad yoksa uzun ada düşer', () => {
+    // Vortice başlığı markalıdır ("Vortice 5 A Hız Anahtarı"): marka seri satırında yazılmaz.
     const seri = (o: Partial<KatalogAile>) => urunKarti({ aile: aile({ ...AILE, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'Vortice' }).urun.seri
-    expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', kisa_ad_tr: 'Lineo Quiet' })).toBe('Vortice Lineo Quiet Sessiz Kanal Fanları')
-    expect(seri({ ad_tr: 'Casals NIMUS Santrifüj Fanlar', kisa_ad_tr: null })).toBe('Casals NIMUS Santrifüj Fanlar')
+    expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', kisa_ad_tr: 'Lineo Quiet' })).toBe('Lineo Quiet')
+    expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', kisa_ad_tr: null, seri_kaydi: null })).toBe('Lineo Quiet Sessiz Kanal Fanları') // kısa ad hiçbir yerde yoksa uzun ad (marka başlıkta var)
+    // Casals başlığı ("5 A Hız Anahtarı", aile kodu ön ek listesinde değil) markasızdır: marka seri adının başına bir kez gelir.
+    const casals = (o: Partial<KatalogAile>) => urunKarti({ aile: aile({ ...AILE, kod: 'avens-nimus', ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'Casals' }).urun
+    expect(casals({ kisa_ad_tr: 'NIMUS' }).ad).toBe('5 A Hız Anahtarı')
+    expect(casals({ kisa_ad_tr: 'NIMUS' }).seri).toBe('Casals NIMUS')
+    expect(casals({ kisa_ad_tr: 'Casals NIMUS' }).seri).toBe('Casals NIMUS') // kısa ad markayı içeriyorsa tekrar yok
   })
 
-  it('seri adı türü söylemiyorsa kategori adı eklenir, söylüyorsa eklenmez; dile göre (Recep kararı 20 Ara)', () => {
-    const seri = (o: Partial<KatalogAile>, dil: 'tr' | 'en' = 'tr', kategoriAdi = 'Banyo Fanları') =>
-      urunKarti({ aile: aile({ ...AILE, ...o }), model: MODEL }, { dil, gorseller: [], kategoriAdi }).urun.seri
-    expect(seri({ ad_tr: 'Vortice Punto' })).toBe('Vortice Punto · Banyo Fanları')
-    expect(seri({ ad_tr: 'Vortice VORT HR Isı Geri Kazanım' })).toBe('Vortice VORT HR Isı Geri Kazanım')
-    expect(seri({ ad_en: 'Vortice Punto' }, 'en', 'Bathroom Fans')).toBe('Vortice Punto · Bathroom Fans')
-    expect(seri({ ad_tr: 'SEAT' }, 'tr', 'Frekans Konvertörleri (İnvertör)')).toBe('SEAT · Frekans Konvertörleri') // parantez içi yer kaplamasın
+  it('kısa ad iki biçimden okunur: kolon, kisa_ad_kayit ({tr,en}) ve seri_kaydi.kisaAd; sıra kolon > kisa_ad_kayit > seri_kaydi (ALT-460 geçişi)', () => {
+    const ad = (o: Record<string, unknown>, dil: 'tr' | 'en' = 'tr') => aileKisaAdi({ kisa_ad_tr: null, kisa_ad_en: null, ...o }, dil)
+    expect(ad({ seri_kaydi: { kisaAd: { tr: 'Vort HRI DH', en: 'Vort HRI DH EN' } } })).toBe('Vort HRI DH')
+    expect(ad({ seri_kaydi: { kisaAd: { tr: 'Vort HRI DH', en: 'Vort HRI DH EN' } } }, 'en')).toBe('Vort HRI DH EN')
+    expect(ad({ kisa_ad_kayit: { tr: 'Punto Filo', en: 'Punto Filo EN' } })).toBe('Punto Filo')
+    expect(ad({ kisa_ad_kayit: { tr: 'Yeni', en: 'New' }, seri_kaydi: { kisaAd: { tr: 'Eski', en: 'Old' } } })).toBe('Yeni')
+    expect(ad({ kisa_ad_tr: 'Kolon', kisa_ad_kayit: { tr: 'Yeni', en: 'New' } })).toBe('Kolon')
+    expect(ad({})).toBeNull()
+    // Karta iki biçim de ulaşır
+    const kart = (o: Partial<KatalogAile> & { kisa_ad_kayit?: unknown }) => urunKarti({ aile: aile({ ...AILE, kisa_ad_tr: null, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'AVenS' }).urun.seri
+    expect(kart({ seri_kaydi: { kisaAd: { tr: 'Biçim A', en: 'A' } } })).toBe('Biçim A')
+    expect(kart({ kisa_ad_kayit: { tr: 'Biçim B', en: 'B' } })).toBe('Biçim B')
+  })
+
+  it('seri satırı "<seri adı> · <kısa tekil tür>"; ad türü söylüyorsa ya da tür yoksa yalnız ad; dile göre (URN-403, Recep kararı 25 Ara)', () => {
+    const seri = (o: Partial<KatalogAile>, dil: 'tr' | 'en' = 'tr', turAdi?: string, markaAdi = 'Vortice') =>
+      urunKarti({ aile: aile({ ...AILE, ...o }), model: MODEL }, { dil, gorseller: [], markaAdi, ...(turAdi === undefined ? {} : { turAdi }) }).urun.seri
+    expect(seri({ kisa_ad_tr: 'Punto Filo' }, 'tr', 'Banyo Fanı')).toBe('Punto Filo · Banyo Fanı')
+    expect(seri({ kisa_ad_tr: 'Vorticel EHP' }, 'tr', 'Aksiyel Fan')).toBe('Vorticel EHP · Aksiyel Fan')
+    expect(seri({ kisa_ad_en: 'Punto Filo' }, 'en', 'Bathroom Fan')).toBe('Punto Filo · Bathroom Fan')
+    expect(seri({ kisa_ad_tr: 'Vort HRI DH' }, 'tr', 'Isı Geri Kazanım')).toBe('Vort HRI DH · Isı Geri Kazanım')
+    expect(seri({ kisa_ad_tr: 'Isı Geri Kazanım' }, 'tr', 'Isı Geri Kazanım')).toBe('Isı Geri Kazanım') // kısa ad türü söylüyor: tür iki kez geçmez
+    expect(seri({ kisa_ad_tr: 'Hız Anahtarları' }, 'tr', 'Hız Anahtarı')).toBe('Hız Anahtarları')
+    expect(seri({ kisa_ad_tr: 'Elektrikli Kanal Isıtıcı' }, 'tr', 'Elektrikli Kanal Isıtıcısı')).toBe('Elektrikli Kanal Isıtıcı')
+    expect(seri({ kisa_ad_tr: 'SEAT' })).toBe('SEAT') // türü doğrulanmamış kategori: yalnız seri adı
+    // Marka başlıkta yoksa seri adının başına gelir: "Nicotra Gebhardt DD · Radyal Fan"
+    const nicotra = urunKarti({ aile: aile({ ...AILE, kod: 'nicotra-gebhardt-dd', kisa_ad_tr: 'DD' }), model: model({ ...MODEL, ad_tr: 'DD 7/7 147W' }) }, { dil: 'tr', gorseller: [], markaAdi: 'Nicotra Gebhardt', turAdi: 'Radyal Fan' }).urun
+    expect([nicotra.ad, nicotra.seri]).toEqual(['DD 7/7 147W', 'Nicotra Gebhardt DD · Radyal Fan'])
+  })
+
+  it('turTekilAdlari: tür kategorinin kanonik koduna göre, iki dilde sözlükten; adı doğrulanmamış kategori girmez (URN-403)', () => {
+    const agac = [kategori({ id: 'k-ticari', kod: 'ticari-fan', cocuklar: [kategori({ id: 'k-ax', kod: 'axial-industrial-fans' }), kategori({ id: 'k-sensor', kod: 'spare-parts-sensors' })] }),
+      kategori({ id: 'k-igk', kod: 'igk', cocuklar: [kategori({ id: 'k-hrv', kod: 'single-room-hrv' }), kategori({ id: 'k-b', kod: 'bathroom-toilet-fans', ad_tr: 'Başka Ad' })] })]
+    expect([...turTekilAdlari(agac, 'tr')]).toEqual([['k-ax', 'Aksiyel Fan'], ['k-hrv', 'Isı Geri Kazanım'], ['k-b', 'Banyo Fanı']])
+    expect([...turTekilAdlari(agac, 'en')]).toEqual([['k-ax', 'Axial Fan'], ['k-hrv', 'Heat Recovery'], ['k-b', 'Bathroom Fan']])
+  })
+
+  it('hiçbir kombinasyonda marka seri satırında iki kez geçmez ("Vortice Vortice", büyük harf ve Türkçe I farkı dahil) (URN-403)', () => {
+    const seri = (kisa: string, markaAdi: string, baslikMarkali: boolean) =>
+      urunKarti(
+        // Başlığın markalı olması aile koduna bağlıdır (`markaOnEkli`): Vortice varsayılan markalı, iki aile hariç; diğer markalarda dört aile.
+        { aile: aile({ ...AILE, kod: markaAdi === 'Vortice' ? (baslikMarkali ? 'x-seri' : 'vortice-vort-qbk-sal-kc-evo') : baslikMarkali ? 'avens-hiz-anahtarlari' : 'x-seri', kisa_ad_tr: kisa }), model: MODEL },
+        { dil: 'tr', gorseller: [], turAdi: 'Aksiyel Fan', markaAdi },
+      ).urun.seri
+    // Başlık markalı: seri satırında marka hiç yok (kısa adın başındaki marka da atılır).
+    expect(seri('Vortice Vortice Vorticel EHP', 'Vortice', true)).toBe('Vorticel EHP · Aksiyel Fan')
+    expect(seri('Vortice VORTICE VARIO I', 'Vortice', true)).toBe('VARIO I · Aksiyel Fan') // büyük/küçük ve Türkçe I farkı marka tekrarını gizlemez
+    expect(seri('Vortice VORTICE VARIO I', 'Vortice', false)).toBe('VORTICE VARIO I · Aksiyel Fan')
+    expect(seri('Vorticel EHP', 'Vortice', true)).toBe('Vorticel EHP · Aksiyel Fan') // "Vortice" "Vorticel"in önekidir, marka değildir
+    // Başlık markasız: marka bir kez, başta.
+    expect(seri('Vortice Vortice Vorticel EHP', 'Vortice', false)).toBe('Vortice Vorticel EHP · Aksiyel Fan')
+    expect(seri('VORTICE Vorticel EHP', 'Vortice', false)).toBe('VORTICE Vorticel EHP · Aksiyel Fan')
+    expect(seri('Vorticel EHP', 'Vortice', false)).toBe('Vortice Vorticel EHP · Aksiyel Fan')
+    expect(seri('Nicotra Gebhardt DD', 'Nicotra Gebhardt', false)).toBe('Nicotra Gebhardt DD · Aksiyel Fan')
   })
 
   it('kartta tek fotoğraf (prototipte kart galerisi yok: nokta ve üstüne gelince değişme çizilmez)', () => {
