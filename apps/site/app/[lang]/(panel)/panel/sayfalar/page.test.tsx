@@ -58,13 +58,13 @@ describe('Panel › Sayfalar', () => {
 
   it('kayıtlı içerik varmış gibi gösterilmez: not görünür; Yeni sayfa, Kaydet, Vazgeç devre dışı ve "Henüz açık değil"', async () => {
     await ac('tr')
-    expect(document.querySelector('[data-kodda-not]')?.textContent).toContain('kayıtlı içerik değildir')
+    expect(document.querySelector('[data-kodda-not]')?.textContent).toContain('Sitenin bugünkü sabit sayfaları')
     for (const ad of ['Yeni sayfa', 'Kaydet', 'Değişiklikleri geri al']) {
       const d = screen.getByRole('button', { name: ad }) as HTMLButtonElement
       expect(d.disabled, ad).toBe(true)
       expect(d.getAttribute('title'), ad).toBe('Henüz açık değil')
     }
-    expect(screen.getByRole('status').textContent).toBe('Kayıtlı')
+    expect(screen.queryByText('Kayıtlı')).toBeNull()
   })
 
   it('arama kod, ad ve adreste süzer; eşleşme yoksa "Henüz sayfa yok."', async () => {

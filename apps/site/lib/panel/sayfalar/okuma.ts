@@ -1,6 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import { SABIT_SAYFALAR } from '@/lib/harita/girdiler'
 import { rotaAdresi } from '@/lib/rota'
+
 import type { SabitSayfa } from './suzgec'
 
 /**

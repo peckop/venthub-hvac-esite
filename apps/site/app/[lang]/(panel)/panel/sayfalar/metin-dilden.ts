@@ -11,7 +11,6 @@ export const SAYFA_ANAHTARLARI = [
   'sy.yeni',
   'sy.bos',
   'ic.d-yayinda',
-  'ma.kayitli',
   'ma.kaydet',
   'tm.vazgec',
   'pu.henuz-acik-degil',

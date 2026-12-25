@@ -31,7 +31,6 @@ export default async function SayfalarSayfasi({ params }: { params: Promise<{ la
           <p style={{ margin: 0 }}>{M['sy.alt-liste']}</p>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-          <span role="status">{M['ma.kayitli']}</span>
           <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
             {M['ma.kaydet']}
           </Button>
