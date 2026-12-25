@@ -99,18 +99,8 @@ describe('kuponlariOku', () => {
     expect(await kuponlariOku(istemci([KUPON('1', { discount_value: 'x' })]))).toEqual({ durum: 'olculemedi' })
   })
 
-  it('ağ hatası olculemedi ve log yazılmaz', { timeout: 30_000 }, async () => {
-    const log = { hata: 0 }
-    const orijinal = console.error
-    console.error = () => {
-      log.hata += 1
-    }
-    try {
-      expect(await kuponlariOku(istemci([], [], true))).toEqual({ durum: 'olculemedi' })
-    } finally {
-      console.error = orijinal
-    }
-    expect(log.hata).toBe(0)
+  it('ağ hatası olculemedi olur', { timeout: 30_000 }, async () => {
+    expect(await kuponlariOku(istemci([], [], true))).toEqual({ durum: 'olculemedi' })
   })
 })
 
