@@ -160,6 +160,22 @@ const siteUyumsuz = temiz.satirlar.filter((r) => r.siteUyumlu === false).length
 const toplamIhlali = toplamKontrol(temiz.sayim, satirlar.length)
 
 // 4) KTL-325 ölçü harfi bölümü (--olcu): prototip icerik/olcu-cizimi-dizin.json ↔ canlı katalog_aile.olcu_cizimi, kayıtlı istisna listesiyle
+/** Canlı katalog_model SKU kümesi (salt okuma). --canli-aile-json ile çevrimdışı koşuda null: CANLIDA_YOK sınıfı kapalı kalır. */
+async function canliModelSku(aileDosya) {
+  if (aileDosya) return null
+  const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL; const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const kiraci = process.env.KATALOG_KIRACI_ID || 'd3b07384-d113-495f-a558-8c38634e0000'
+  const sku = new Set()
+  for (let sayfa = 0; ; sayfa++) {
+    const r = await fetch(`${url}/rest/v1/katalog_model?select=sku&tenant_id=eq.${encodeURIComponent(kiraci)}&order=sku&limit=1000&offset=${sayfa * 1000}`, { headers: { apikey: anahtar, Authorization: `Bearer ${anahtar}` } })
+    if (!r.ok) return onkosul(`canlı katalog_model okuma başarısız: ${r.status}`)
+    const satirlar = await r.json()
+    for (const x of satirlar) sku.add(x.sku)
+    if (satirlar.length < 1000) break
+  }
+  return sku
+}
+
 async function olcuBolumu() {
   if (!PROTOTIP) return onkosul('--olcu yalnız kalıcı prototip kopyasıyla çalışır (--icerik ile verilemez)')
   const dizinYolu = join(PROTOTIP, 'icerik', 'olcu-cizimi-dizin.json')
@@ -180,12 +196,14 @@ async function olcuBolumu() {
     aileler = await r.json()
   }
   const hucreler = olcuHucreleri(json(dizinYolu))
-  const sonucOlcu = olcuSiniflaTum(hucreler, canliOlcuHaritasi(aileler), istisna)
+  const canliSku = await canliModelSku(aileDosya)
+  const sonucOlcu = olcuSiniflaTum(hucreler, canliOlcuHaritasi(aileler), istisna, canliSku)
   const kullanilan = sonucOlcu.satirlar.filter((s) => s.sinif === 'ISTISNA').length
   const uyari = olcuDayanakUyarisi(kopya.tutmayan, hucreler.length)
   if (uyari) console.error(`UYARI: ${uyari.metin}`)
   const sat = (sinif) => sonucOlcu.satirlar.filter((s) => s.sinif === sinif).map(({ seri, sku, harf, prototip, site }) => ({ seri, sku, harf, prototip, site }))
-  return { hucre: hucreler.length, sayim: sonucOlcu.sayim, istisnaKayit: istisna.length, istisnaKullanilmayan: istisna.length - kullanilan, dayanakUyarisi: uyari, FARKLI: sat('FARKLI'), SITE_BOS: sat('SITE_BOS') }
+  const canlidaYokModel = [...new Set(sonucOlcu.satirlar.filter((s) => s.sinif === 'CANLIDA_YOK').map((s) => s.sku))].sort()
+  return { hucre: hucreler.length, sayim: sonucOlcu.sayim, istisnaKayit: istisna.length, istisnaKullanilmayan: istisna.length - kullanilan, dayanakUyarisi: uyari, FARKLI: sat('FARKLI'), SITE_BOS: sat('SITE_BOS'), canlidaYokModel }
 }
 const olcu = process.argv.includes('--olcu') ? await olcuBolumu() : null
 

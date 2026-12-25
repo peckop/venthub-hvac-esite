@@ -53,7 +53,7 @@ describe('olcuSiniflaTum', () => {
   const hucreler = olcuHucreleri(dizin)
   it('AYNI, SITE_BOS ve FARKLI ayrılır', () => {
     const { sayim, satirlar } = olcuSiniflaTum(hucreler, aile({ 'VRT-1': { A: 100, B: 999 } }), [])
-    expect(sayim).toEqual({ AYNI: 1, ISTISNA: 0, SITE_BOS: 1, FARKLI: 1 })
+    expect(sayim).toEqual({ AYNI: 1, ISTISNA: 0, SITE_BOS: 1, FARKLI: 1, CANLIDA_YOK: 0 })
     expect(satirlar.find((x) => x.sku === 'VRT-1' && x.harf === 'B')?.sinif).toBe('FARKLI')
     expect(satirlar.find((x) => x.sku === 'VRT-2')?.sinif).toBe('SITE_BOS')
   })
@@ -72,21 +72,51 @@ describe('olcuSiniflaTum', () => {
     const onekli = kayit({ sku: '1', harf: 'B', site: '999' })
     expect(olcuSiniflaTum(hucreler, aile({ 'VRT-1': { A: 100, B: 999 } }), [onekli]).sayim.ISTISNA).toBe(1)
   })
+  it('canlıda olmayan modelin boş hücreleri CANLIDA_YOK olur; canlıdaki boş hücre SITE_BOS kalır; önek farkı sayılmaz', () => {
+    const canli = aile({ 'VRT-1': { A: 100, B: 999 } })
+    // VRT-2 canlı katalog_model'de yok: CANLIDA_YOK; VRT-1 canlıda var ama hücre boş değil
+    const yok = olcuSiniflaTum(hucreler, canli, [], new Set(['VRT-1']))
+    expect(yok.sayim).toMatchObject({ SITE_BOS: 0, CANLIDA_YOK: 1 })
+    expect(yok.satirlar.find((x) => x.sku === 'VRT-2')?.sinif).toBe('CANLIDA_YOK')
+    // model canlıda var (önek farkıyla), hücre sitede boş: gerçek eksik, SITE_BOS
+    expect(olcuSiniflaTum(hucreler, canli, [], new Set(['VRT-1', 'VRT-2'])).sayim).toMatchObject({ SITE_BOS: 1, CANLIDA_YOK: 0 })
+    expect(olcuSiniflaTum(hucreler, canli, [], new Set(['1', '2'])).sayim).toMatchObject({ SITE_BOS: 1, CANLIDA_YOK: 0 })
+    // canliSku verilmezse sınıf kapalı (eski davranış)
+    expect(olcuSiniflaTum(hucreler, canli, []).sayim.CANLIDA_YOK).toBe(0)
+  })
+  it('Y hükmü (üretici belgesinde ölçüsü yok) geçerli ve sitede boş hücreyi ISTISNA yapar', () => {
+    expect(OLCU_HUKUMLERI).toContain('Y')
+    const y = kayit({ sku: 'VRT-2', harf: 'A', prototip: '5', site: null, pdf: null, hukum: 'Y', sayfa: 'kitap s.1: modelin satırı yok' })
+    expect(olcuIstisnaIhlalleri([y])).toEqual([])
+    const s = olcuSiniflaTum(hucreler, aile({ 'VRT-1': { A: 100, B: '200' } }), [y], new Set(['VRT-1', 'VRT-2']))
+    expect(s.sayim).toMatchObject({ ISTISNA: 1, SITE_BOS: 0 })
+    expect(s.satirlar.find((x) => x.sku === 'VRT-2')?.hukum).toBe('Y')
+  })
   it('bozma testi: istisna listesi kaldırılırsa sayım değişir (araç kör değil)', () => {
     const canli = aile({ 'VRT-1': { A: 100, B: 999 } })
     expect(olcuSiniflaTum(hucreler, canli, [kayit({})]).sayim).not.toEqual(olcuSiniflaTum(hucreler, canli, []).sayim)
   })
 })
 
-describe('istisna dosyası (344 kayıt, KTL-319 ölçümü)', () => {
+describe('istisna dosyası (426 kayıt: KTL-319 ölçümü 344 + KTL-325 "ölçüsü yok" 82)', () => {
   it('biçim ihlali yok; her kayıtta sayfa kaynağı ve geçerli hüküm var', () => {
     expect(olcuIstisnaIhlalleri(kayitlar)).toEqual([])
-    expect(kayitlar).toHaveLength(344)
+    expect(kayitlar).toHaveLength(426)
     for (const k of kayitlar) expect(OLCU_HUKUMLERI).toContain(k.hukum)
   })
-  it('hüküm dağılımı ölçümle aynı: S 301, X 27, S* 6, T 4, — 6', () => {
+  it('hüküm dağılımı ölçümle aynı: S 301, X 27, S* 6, T 4, — 6, Y 82', () => {
     const say = (h: string) => kayitlar.filter((k) => k.hukum === h).length
-    expect([say('S'), say('X'), say('S*'), say('T'), say('—')]).toEqual([301, 27, 6, 4, 6])
+    expect([say('S'), say('X'), say('S*'), say('T'), say('—'), say('Y')]).toEqual([301, 27, 6, 4, 6, 82])
+  })
+  it('Y kayıtları beş canlı modelde: site boş, pdf boş, kaynak sayfası belgeyi ve eksikliği söyler', () => {
+    const y = kayitlar.filter((k) => k.hukum === 'Y')
+    const modeller = [...new Set(y.map((k) => k.sku.replace(/^(VRT|AVE|SEA)-/, '')))].sort()
+    expect(modeller).toEqual(['10930', '51350000', '52302000', '52302010', '52352000'])
+    for (const k of y) {
+      expect(k.site).toBeNull()
+      expect(k.pdf).toBeNull()
+      expect(k.sayfa).toMatch(/ölçüsü yok/)
+    }
   })
   it('Sanikit dört hücresi üretici teyidi (T); site bilerek böyle, kaynak notu kayıtta', () => {
     const t = kayitlar.filter((k) => k.hukum === 'T')
