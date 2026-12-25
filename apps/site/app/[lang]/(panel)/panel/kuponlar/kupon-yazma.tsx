@@ -262,7 +262,8 @@ export function KuponDuzenle({ kupon, eylem, metin, mobil = false }: { kupon: Du
     setTaban(kupon.ilk)
     setForm((f) => {
       const yeni = { ...f }
-      for (const a of DUZEN_ALANLARI) if (f[a] === taban[a] || (kaydedilen !== null && f[a] === kaydedilen[a])) yeni[a] = kupon.ilk[a]
+      // Çakışma: sunucuda DEĞİŞMİŞ bir alanı kullanıcı da değiştirmişse sunucunun yeni değeri kazanır (kullanıcı görmediği değişikliği yeni damgayla ezmez; yeniden yazar).
+      for (const a of DUZEN_ALANLARI) if (f[a] === taban[a] || kupon.ilk[a] !== taban[a] || (kaydedilen !== null && f[a] === kaydedilen[a])) yeni[a] = kupon.ilk[a]
       return yeni
     })
     setKaydedilen(null)

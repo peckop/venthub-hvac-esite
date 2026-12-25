@@ -59,9 +59,19 @@ describe('KuponKarti: sunucu kaydı değişince düzenleme formu', () => {
     const guncelle = vi.fn(async (): Promise<IslemSonucu> => ({ ok: true, guncelleme: D2 }))
     const { rerender } = render(kart(KUPON(), guncelle))
     fireEvent.change(enaz(), { target: { value: '99' } })
-    rerender(kart(KUPON({ guncelleme: D2, enAzTutar: 500, kullanimSiniri: 7 }), guncelle))
+    rerender(kart(KUPON({ guncelleme: D2, kullanimSiniri: 7 }), guncelle))
     expect(enaz().value).toBe('99')
     expect(sinir().value).toBe('7')
+    expect(guncelle).not.toHaveBeenCalled()
+  })
+
+  it('çakışma: kullanıcının dokunduğu alanı sunucu da değiştirdiyse sunucunun yeni değeri kazanır (görülmeyen değişiklik yeni damgayla ezilmez)', () => {
+    const guncelle = vi.fn(async (): Promise<IslemSonucu> => ({ ok: true, guncelleme: D2 }))
+    const { rerender } = render(kart(KUPON(), guncelle))
+    fireEvent.change(enaz(), { target: { value: '99' } })
+    rerender(kart(KUPON({ guncelleme: D2, enAzTutar: 500 }), guncelle))
+    expect(enaz().value).toBe('500')
+    expect(kaydet().disabled).toBe(true)
     expect(guncelle).not.toHaveBeenCalled()
   })
 

@@ -23,20 +23,16 @@ const kok = path.dirname(fileURLToPath(import.meta.url))
 const TIP_DOSYASI = path.resolve(kok, '../../../../src/types/database.types.ts')
 
 /** Süzgeci ZORUNLU dizinler (köke göre `lib/panel/<dizin>`). */
-const KAPSAM: readonly string[] = ['iadeler', 'site-siparisleri', 'kuponlar', 'uyeler', 'gorseller', 'olcu-birimleri', 'urun-iliskileri', 'ayar', 'menuler', 'sayfalar']
+const KAPSAM: readonly string[] = ['iadeler', 'site-siparisleri', 'kuponlar', 'uyeler', 'gorseller', 'olcu-birimleri', 'urun-iliskileri', 'ayar', 'menuler', 'sayfalar', 'fiyatlar', 'markalar', 'teknik-alanlar', 'urunler']
 
 /**
  * Bilinen AÇIK dizinler (bu iş kapsamı dışı). Süzgeç eklenince dizin KAPSAM'a taşınır (bayatlık testi hatırlatır).
- *  - fiyatlar, markalar, teknik-alanlar, urunler: URN-382 (PR #3847, Ürün) birleşince süzgeç gelir; birleşince bu satırlar KAPSAM'a geçer.
- *  - katalog-icerigi, yazilar, site-seo: bu işte ölçüldü, süzgeçsiz sorgu var; sahibi ayrı kartta açılmalı (STS-124 raporunda).
+ *  - katalog-icerigi, yazilar: URN-397 (Ürün) süzgeç ekleyecek; birleşince bu satırlar KAPSAM'a geçer.
+ *  - site-seo: ölçüldü, süzgeçsiz sorgu var; sahibi ayrı kartta açılmalı (STS-124 raporunda).
  */
 const BEKLEYEN: Readonly<Record<string, string>> = {
-  fiyatlar: 'URN-382 #3847',
-  markalar: 'URN-382 #3847',
-  'teknik-alanlar': 'URN-382 #3847',
-  urunler: 'URN-382 #3847',
-  'katalog-icerigi': 'STS-124 raporu: ayrı kayıt',
-  yazilar: 'STS-124 raporu: ayrı kayıt',
+  'katalog-icerigi': 'URN-397',
+  yazilar: 'URN-397',
   'site-seo': 'STS-124 raporu: ayrı kayıt',
 }
 
