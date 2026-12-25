@@ -874,6 +874,16 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     expect(screen.queryByRole('button', { name: 'Seçiminiz karşılıyor mu? ↓' })).toBeNull()
   })
 
+  it('MD-26/28 (URN-402): Ürün hakkında gövdesi editoryal boyutta (17 px) ve 760 okuma genişliğinde; sınır metni kart genişliğini doldurur (prototip Urun.dc.html:24)', () => {
+    ciz({ ...VERI, aciklama: 'Radyal fan.', sinir: 'Yalnız kuru ortam.' })
+    const aciklama = screen.getByText('Radyal fan.')
+    expect(aciklama.style.fontSize).toBe('var(--size-editorial)')
+    expect(aciklama.style.maxWidth).toBe('var(--okuma-max)')
+    const sinir = screen.getByText('Yalnız kuru ortam.')
+    expect(sinir.style.fontSize).toBe('var(--size-editorial)')
+    expect(sinir.style.maxWidth).toBe('')
+  })
+
   it('MD-28: "Ne zaman uygun değil" kartı sınır metni varsa çizilir; yoksa kart ve boş başlık yok', () => {
     ciz({ ...VERI, sinir: 'Yağlı ya da aşındırıcı havada kullanmayın.' })
     const kart = document.querySelector('[data-sinir]')

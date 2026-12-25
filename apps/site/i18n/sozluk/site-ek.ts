@@ -399,8 +399,9 @@ export const enEk = {
   'js.esles-onay': 'This link wants to connect your phone camera to a pairing channel. Continue only if you started it yourself.',
   'js.esles-onayla': 'Start scan',
   'cerez.taslak-aciklama': 'DRAFT: legal text pending',
-  // Prototip veri dosyası "Efficiency" yazar; o metin üretilmiş sözlükte `t.verim`dir (TR'si "Verim", yani o anahtara bağlanılamaz) ve ek yineleyemez.
-  'ds.raf-verimlilik': 'Energy efficiency',
+  // Prototip veri dosyası (assets/veri/bilgi-merkezi-one-cikan.json raf.en) "Efficiency" yazar; aynı metin üretilmiş sözlükte `t.verim`dir ama TR'si "Verim"
+  // olduğundan TR "Verimlilik" o anahtara bağlanamaz; EN değeri bu yüzden adıyla istisnadır (site-ek.test.ts RAF_EN_YINELEMESI). OPS URN-401 hükmü: prototip geçerli.
+  'ds.raf-verimlilik': 'Efficiency',
   'ds.raf-konfor': 'Comfort',
   'ds.raf-guvenlik': 'Safety',
   'hesap.hata.oturum_yok': 'Sign in to see your account.',
