@@ -101,6 +101,7 @@ const IZIN_LISTESI: Record<string, Izin> = {
   satis_talep_silme_gunlugu: { sinif: 'yasak', komutlar: ['insert', 'update', 'delete'], neden: 'STS-48: yönetici silme izi (kiracı, sayı, tür; kişisel veri yok) yalnız satis_talep_sil_iletisim (DEFINER) yazar; istemci yazamaz, okuma kendi kiracısı ve erp_yetki_alan_k(teklif, gor) ile.' },
   order_number_counters: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: sipariş sayacı yalnız DEFINER yazar.' },
   quote_number_counters: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: teklif sayacı yalnız DEFINER yazar.' },
+  iade_numara_sayaclari: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-458: iade numarası sayacı yalnız DEFINER tetik yazar.' },
   search_reindex_queue: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: arama yeniden dizinleme kuyruğu yalnız tetik/DEFINER yazar.' },
   url_takma_adlari: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: eski adres tablosuna erişim yalnız url_takma_ad_coz/url_takma_adlari_listele (DEFINER).' },
   _migration_ledger: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: migration defteri istemciden yazılamaz.' },
