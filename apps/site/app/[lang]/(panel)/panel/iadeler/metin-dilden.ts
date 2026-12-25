@@ -51,7 +51,7 @@ const SABIT_ANAHTARLAR = [
   'sy.f-takip',
   'sy.misafir',
   'sy.son-durum',
-  'sy.yetki-yok',
+  'sy.goruntuleme-yok',
   'es.f-neden',
   'es.f-aciklama',
   'sv.kargo',

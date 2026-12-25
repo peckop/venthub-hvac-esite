@@ -70,7 +70,7 @@ const SABIT_ANAHTARLAR = [
   'sy.iade-ac',
   'sy.erp-ac',
   'sy.son-durum',
-  'sy.yetki-yok',
+  'sy.goruntuleme-yok',
   'sy.siparis-kesildi',
 ] as const
 
