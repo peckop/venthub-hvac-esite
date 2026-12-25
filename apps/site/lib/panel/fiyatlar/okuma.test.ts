@@ -11,6 +11,7 @@ describe('kurlariOku', () => {
     const istekler: KayitliIstek[] = []
     const sonuc = await kurlariOku(
       sahteIstemci({ 'kur-USD': { veri: [kurSatiri('USD', 48.2, '2026-12-24'), kurSatiri('USD', 48.1, '2026-12-23')] }, 'kur-EUR': { veri: [kurSatiri('EUR', 56.2, '2026-12-24')] } }, istekler),
+      KIRACI,
       BUGUN,
     )
     expect(sonuc).toMatchObject({ durum: 'tamam' })
@@ -20,18 +21,25 @@ describe('kurlariOku', () => {
       expect(i.apikey).toBe(ANON_ANAHTAR)
       expect(i.yontem).toBe('GET')
       expect(i.adres.searchParams.get('base_ccy')).toBe('eq.TRY')
+      expect(i.adres.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
       expect(i.adres.searchParams.get('limit')).toBe('5')
     }
   })
 
+  it('kiracı yoksa (null) hiçbir sorgu atılmaz ve yetkisiz döner (URN-382)', async () => {
+    const istekler: KayitliIstek[] = []
+    expect(await kurlariOku(sahteIstemci({ 'kur-USD': { veri: [] }, 'kur-EUR': { veri: [] } }, istekler), null, BUGUN)).toEqual({ durum: 'yetkisiz' })
+    expect(istekler).toEqual([])
+  })
+
   it('kayıt yok: tamam ve boş liste (okunamadıdan ayrı)', async () => {
-    expect(await kurlariOku(sahteIstemci({ 'kur-USD': { veri: [] }, 'kur-EUR': { veri: [] } }), BUGUN)).toEqual({ durum: 'tamam', kurlar: [] })
+    expect(await kurlariOku(sahteIstemci({ 'kur-USD': { veri: [] }, 'kur-EUR': { veri: [] } }), KIRACI, BUGUN)).toEqual({ durum: 'tamam', kurlar: [] })
   })
 
   it('42501: yetkisiz; başka hata ve bozuk satır: olculemedi', async () => {
-    expect(await kurlariOku(sahteIstemci({ 'kur-USD': { kod: '42501' }, 'kur-EUR': { veri: [] } }), BUGUN)).toEqual({ durum: 'yetkisiz' })
-    expect(await kurlariOku(sahteIstemci({ 'kur-USD': { veri: [] }, 'kur-EUR': { kod: 'XX000' } }), BUGUN)).toEqual({ durum: 'olculemedi' })
-    expect(await kurlariOku(sahteIstemci({ 'kur-USD': { veri: [{ rate: 'x' }] }, 'kur-EUR': { veri: [] } }), BUGUN)).toEqual({ durum: 'olculemedi' })
+    expect(await kurlariOku(sahteIstemci({ 'kur-USD': { kod: '42501' }, 'kur-EUR': { veri: [] } }), KIRACI, BUGUN)).toEqual({ durum: 'yetkisiz' })
+    expect(await kurlariOku(sahteIstemci({ 'kur-USD': { veri: [] }, 'kur-EUR': { kod: 'XX000' } }), KIRACI, BUGUN)).toEqual({ durum: 'olculemedi' })
+    expect(await kurlariOku(sahteIstemci({ 'kur-USD': { veri: [{ rate: 'x' }] }, 'kur-EUR': { veri: [] } }), KIRACI, BUGUN)).toEqual({ durum: 'olculemedi' })
   })
 
   it('istemci fırlatırsa: olculemedi', async () => {
@@ -40,7 +48,7 @@ describe('kurlariOku', () => {
         throw new Error('ağ yok')
       },
     })
-    expect(await kurlariOku(atan, BUGUN)).toEqual({ durum: 'olculemedi' })
+    expect(await kurlariOku(atan, KIRACI, BUGUN)).toEqual({ durum: 'olculemedi' })
   })
 })
 
@@ -86,14 +94,22 @@ describe('listeleriOku / listeleriCoz', () => {
 describe('modelFiyatlariniOku / fiyatlariCoz', () => {
   it('fiyat sorgusu kolon yetkisinin dışına (kaynak) çıkmaz', async () => {
     const istekler: KayitliIstek[] = []
-    await modelFiyatlariniOku(sahteIstemci({ fiyat: { veri: [] } }, istekler), ['m1'])
+    await modelFiyatlariniOku(sahteIstemci({ fiyat: { veri: [] } }, istekler), KIRACI, ['m1'])
     expect(istekler[0]?.adres.searchParams.get('select')?.split(',').map((k) => k.trim())).not.toContain('kaynak')
+    expect(istekler[0]?.adres.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`) // URN-382: kiracı süzgeci açık
+  })
+
+  it('kiracı yoksa (null) hiçbir sorgu atılmaz ve yetkisiz döner (URN-382)', async () => {
+    const istekler: KayitliIstek[] = []
+    expect(await modelFiyatlariniOku(sahteIstemci({ fiyat: { veri: [] } }, istekler), null, ['m1'])).toEqual({ durum: 'yetkisiz' })
+    expect(istekler).toEqual([])
   })
 
   it('tamam: yalnız verilen modeller istenir (in süzgeci); çoklu liste ve çoklu para birimi hepsi gelir; numeric metin sayıya çevrilir', async () => {
     const istekler: KayitliIstek[] = []
     const sonuc = await modelFiyatlariniOku(
       sahteIstemci({ fiyat: { veri: [fiyatSatiri('f1', 'm1', 'l1', 'TRY', 1000, 20, 1200), fiyatSatiri('f2', 'm1', 'l2', 'EUR', '25.5000', '20.00', '30.6000'), fiyatSatiri('f3', 'm2', 'l1', 'USD', 10, 0, null)] } }, istekler),
+      KIRACI,
       ['m1', 'm2'],
     )
     expect(sonuc.durum === 'tamam' && sonuc.fiyatlar.map((f) => [f.modelId, f.listeId, f.paraBirimi, f.net, f.kdvOrani, f.brut])).toEqual([
@@ -108,17 +124,17 @@ describe('modelFiyatlariniOku / fiyatlariCoz', () => {
 
   it('model yoksa sorgu atılmaz', async () => {
     const istekler: KayitliIstek[] = []
-    expect(await modelFiyatlariniOku(sahteIstemci({}, istekler), [])).toEqual({ durum: 'tamam', fiyatlar: [] })
+    expect(await modelFiyatlariniOku(sahteIstemci({}, istekler), KIRACI, [])).toEqual({ durum: 'tamam', fiyatlar: [] })
     expect(istekler).toHaveLength(0)
   })
 
   it('fiyatı olmayan model: tamam ve boş (okunamadıdan ayrı); 42501 yetkisiz; hata, bozuk satır ve kesilmiş okuma olculemedi', async () => {
-    expect(await modelFiyatlariniOku(sahteIstemci({ fiyat: { veri: [] } }), ['m1'])).toEqual({ durum: 'tamam', fiyatlar: [] })
-    expect(await modelFiyatlariniOku(sahteIstemci({ fiyat: { kod: '42501' } }), ['m1'])).toEqual({ durum: 'yetkisiz' })
-    expect(await modelFiyatlariniOku(sahteIstemci({ fiyat: { kod: 'XX000' } }), ['m1'])).toEqual({ durum: 'olculemedi' })
-    expect(await modelFiyatlariniOku(sahteIstemci({ fiyat: { veri: [fiyatSatiri('f1', 'm1', 'l1', 'TRY', 'abc', 20, null)] } }), ['m1'])).toEqual({ durum: 'olculemedi' })
+    expect(await modelFiyatlariniOku(sahteIstemci({ fiyat: { veri: [] } }), KIRACI, ['m1'])).toEqual({ durum: 'tamam', fiyatlar: [] })
+    expect(await modelFiyatlariniOku(sahteIstemci({ fiyat: { kod: '42501' } }), KIRACI, ['m1'])).toEqual({ durum: 'yetkisiz' })
+    expect(await modelFiyatlariniOku(sahteIstemci({ fiyat: { kod: 'XX000' } }), KIRACI, ['m1'])).toEqual({ durum: 'olculemedi' })
+    expect(await modelFiyatlariniOku(sahteIstemci({ fiyat: { veri: [fiyatSatiri('f1', 'm1', 'l1', 'TRY', 'abc', 20, null)] } }), KIRACI, ['m1'])).toEqual({ durum: 'olculemedi' })
     const dolu = Array.from({ length: FIYAT_SAYFA_SINIRI }, (_, i) => fiyatSatiri(`f${i}`, 'm1', 'l1', 'TRY', 1, 20, 1.2))
-    expect(await modelFiyatlariniOku(sahteIstemci({ fiyat: { veri: dolu } }), ['m1'])).toEqual({ durum: 'olculemedi' })
+    expect(await modelFiyatlariniOku(sahteIstemci({ fiyat: { veri: dolu } }), KIRACI, ['m1'])).toEqual({ durum: 'olculemedi' })
   })
 
   it('fiyatlariCoz: brut boş (null) kabul; brut metin değilse ve sayı değilse bütün okuma bozuk', () => {

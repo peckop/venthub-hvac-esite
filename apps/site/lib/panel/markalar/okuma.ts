@@ -64,6 +64,8 @@ async function aileMarkalariTara(supabase: SupabaseClient<Database>, kiraciId: s
   return { durum: 'olculemedi' }
 }
 
+const MARKA_SAYFA_SINIRI = 1000
+
 /**
  * Kiracı kimliği doğrulanmış belirteçten gelir (`kiraciKimligiOku`) ve HER sorguda `tenant_id` ile süzülür (veritabanı politikası ikinci kapıdır). Kiracı yoksa
  * (`null`) hiçbir sorgu atılmaz ve `yetkisiz` döner; varsayılan kiracıya düşülmez.
@@ -72,11 +74,13 @@ export async function markalariOku(supabase: SupabaseClient<Database>, kiraciId:
   if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const [marka, aile] = await Promise.all([
-      supabase.from('katalog_marka').select('id, ad, durum').eq('tenant_id', kiraciId).order('sira', { ascending: true }).order('ad', { ascending: true }),
+      supabase.from('katalog_marka').select('id, ad, durum').eq('tenant_id', kiraciId).order('sira', { ascending: true }).order('ad', { ascending: true }).order('id', { ascending: true }).limit(MARKA_SAYFA_SINIRI),
       aileMarkalariTara(supabase, kiraciId),
     ])
     if (yetkisizMi(marka.error) || aile.durum === 'yetkisiz') return { durum: 'yetkisiz' }
     if (marka.error || aile.durum === 'olculemedi') return { durum: 'olculemedi' }
+    // PostgREST 1000'de sessiz keser: sınıra ulaşan marka listesi kesilmiş olabilir, okunamadı sayılır.
+    if (Array.isArray(marka.data) && marka.data.length >= MARKA_SAYFA_SINIRI) return { durum: 'olculemedi' }
     const markalar = markalariCoz(marka.data, aile.satirlar)
     return markalar === null ? { durum: 'olculemedi' } : { durum: 'tamam', markalar }
   } catch {

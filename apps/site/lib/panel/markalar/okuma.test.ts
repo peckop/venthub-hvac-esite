@@ -93,6 +93,11 @@ describe('markalariOku', () => {
     expect(istekler.filter((x) => x === 'katalog_aile')).toHaveLength(3)
   })
 
+  it('URN-382: marka listesi 1000 satıra dayanırsa kesilmiş olabilir, olculemedi (sessiz kesme yok)', async () => {
+    const marka = Array.from({ length: 1000 }, (_, i) => M(`m${i}`, `Marka ${i}`))
+    expect(await markalariOku(istemci({ marka, aile: [] }), KIRACI)).toEqual({ durum: 'olculemedi' })
+  })
+
   it('seri taraması sayfa tavanını aşarsa sessizce kesmez: olculemedi', async () => {
     const aile = Array.from({ length: 500 * 20 }, () => A('m1'))
     expect(await markalariOku(istemci({ marka: [M('m1', 'Vortice')], aile }), KIRACI)).toEqual({ durum: 'olculemedi' })

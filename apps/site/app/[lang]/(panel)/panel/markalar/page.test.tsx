@@ -25,7 +25,7 @@ function sahteIstemci(marka: Yanit, aile: Yanit) {
   return {
     from: (tablo: string) =>
       tablo === 'katalog_marka'
-        ? { select: () => ({ eq: () => ({ order: () => ({ order: async () => marka }) }) }) }
+        ? { select: () => ({ eq: () => ({ order: () => ({ order: () => ({ order: () => ({ limit: async () => marka }) }) }) }) }) }
         : { select: () => ({ eq: () => ({ order: () => ({ range: async () => aile }) }) }) },
   }
 }
