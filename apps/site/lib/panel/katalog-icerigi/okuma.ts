@@ -10,6 +10,8 @@ import type { BinaSekmesi, RehberYazisi, SekmeOkuma, YaziOkuma } from './tipler'
  * YAZMA YOK. Okuma politikaları `uygulama_mahal_okuma_yayinda` ve `icerik_yazi_okuma_yayinda`'dır (anon + authenticated, kiracı süzgeci politikada, yalnız `durum = 'yayinda'`
  * satırlar görünür: taslak ve arşiv yazı bu ekranda GÖRÜNMEZ, yönetici politikası yoktur). Kolonlar M2 §11 kolon grant'inin alt kümesidir (`kaynak` iç kolon, seçilmez; `grant.test.ts` ölçer).
  * Hata ayrıntısı (mesaj) log'a YAZILMAZ; çağırana yalnız `yetkisiz` (42501) ya da `olculemedi` gider: "kayıt yok" (boş dizi), "okunamadı" ve "yetkisiz" ayrı durumlardır.
+ * Kiracı kimliği doğrulanmış belirteçten gelir (`kiraciKimligiOku`) ve HER sorguda `tenant_id` ile süzülür (veritabanı politikası ikinci kapıdır, URN-397); kiracı yoksa (`null`)
+ * hiçbir sorgu atılmaz ve `yetkisiz` döner, varsayılan kiracıya düşülmez.
  * PostgREST tek yanıtta 1000 satırda SESSİZCE keser: okuma 500'lük sayfalarla, benzersiz son anahtar (`id`) dahil tam sırayla taranır; bir sayfa düşerse okuma düşer (yarım liste dönmez).
  */
 
@@ -77,10 +79,11 @@ export function yazilariCoz(ham: unknown): readonly RehberYazisi[] | null {
   return sonuc
 }
 
-export async function sekmeleriOku(supabase: SupabaseClient<Database>): Promise<SekmeOkuma> {
+export async function sekmeleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<SekmeOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const tarama = await tara((bas, son) =>
-      supabase.from('uygulama_mahal').select('id, kod, tip, ad_tr, ad_en').order('kod', { ascending: true }).order('id', { ascending: true }).range(bas, son),
+      supabase.from('uygulama_mahal').select('id, kod, tip, ad_tr, ad_en').eq('tenant_id', kiraciId).order('kod', { ascending: true }).order('id', { ascending: true }).range(bas, son),
     )
     if (tarama.durum !== 'tamam') return { durum: tarama.durum }
     const sekmeler = sekmeleriCoz(tarama.satirlar)
@@ -94,12 +97,14 @@ export async function sekmeleriOku(supabase: SupabaseClient<Database>): Promise<
  * Bilgi Merkezi yazı listesi: `tur = 'rehber'` (sitenin rehber listesiyle aynı küme). Sıra sitenin liste sırasıdır (`lib/yazi/liste.ts` `yaziSirala`): güncelleme tarihi azalan,
  * tarihsiz sonda, eşitte kod artan; `id` sayfa sınırında satır atlatmasın diye son anahtardır.
  */
-export async function yazilariOku(supabase: SupabaseClient<Database>): Promise<YaziOkuma> {
+export async function yazilariOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<YaziOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const tarama = await tara((bas, son) =>
       supabase
         .from('icerik_yazi')
         .select('id, kod, raf, baslik_tr, yayin_tarihi, durum')
+        .eq('tenant_id', kiraciId)
         .eq('tur', 'rehber')
         .order('guncelleme_tarihi', { ascending: false, nullsFirst: false })
         .order('kod', { ascending: true })
