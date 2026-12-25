@@ -673,6 +673,11 @@ describe('SeriGovdesi', () => {
     })
   })
 
+  it('URN-377 A4: "Baktığınız:" kısa ad varken de TAM (markasız) seri adını yazar (prototip katalog.js `ad: c.ad || V.seri(f).ad`); kısa ad yalnız h1 ve kırıntıda', () => {
+    ciz(false, { ...VERI, kisaAd: 'Lineo Quiet' })
+    expect(screen.getByText('Baktığınız: Lineo Quiet Sessiz Kanal Fanları. Buradan devam edebilirsiniz.')).toBeTruthy()
+  })
+
   it('üst aile adı okunmadıysa o bölüm ve kırıntı öğesi çizilmez (uydurma ad yok)', () => {
     ciz(false, { ...VERI, ustAile: null, ailedekiler: [] })
     expect(screen.queryByRole('heading', { level: 2, name: /öteki ürünleri/ })).toBeNull()

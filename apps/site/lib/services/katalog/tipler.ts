@@ -357,8 +357,9 @@ export const KADEME_KOLONLARI = [
 /**
  * Seri sayfasının ses tablosu için toplu kademe okuması (URN-260): yalnız model, sıra, iki dilin etiketi, Lp ve Lp'nin ölçüm mesafesi (eğri ve güç yok).
  * `ses_lp_mesafe_m` (URN-341): vitrin mesafeyi sabit "3 m" yazmaz, kademe satırından okur (`null` = bilinmiyor, mesafe yazılmaz).
+ * `ses_lp` (URN-377, KTL-314): "Aynı çap" bölümü emiş Lp'yi `ses_lp.emis`ten okur (sayı değilse `ses_lp_dba`). Tipte İSTEĞE BAĞLIDIR (`KatalogSesKademesi`): okuma getirir, tüketici yokluğu `ses_lp_dba` ile karşılar.
  */
-export const SES_KADEME_KOLONLARI = ['model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'ses_lp_dba', 'ses_lp_mesafe_m'] as const satisfies Kolonlar<'katalog_model_kademe'>
+export const SES_KADEME_KOLONLARI = ['model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'ses_lp_dba', 'ses_lp_mesafe_m', 'ses_lp'] as const satisfies Kolonlar<'katalog_model_kademe'>
 
 /** Seri sayfasının "Fan performansı" bölümü için toplu kademe okuması (URN-278): yalnız model, sıra, iki dilin etiketi ve P-Q eğrisi (ses ve güç yok). */
 export const EGRI_KADEME_KOLONLARI = ['model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'egri_pq'] as const satisfies Kolonlar<'katalog_model_kademe'>
@@ -495,7 +496,8 @@ export type KatalogMahalParcasi = Pick<Satir<'uygulama_mahal_parca'>, (typeof MA
 export type KatalogUygulamaBolumu = Pick<Satir<'uygulama_bolumu'>, (typeof UYGULAMA_BOLUMU_KOLONLARI)[number]>
 export type KatalogBolumKalemi = Pick<Satir<'uygulama_bolum_kalemi'>, (typeof BOLUM_KALEMI_KOLONLARI)[number]>
 export type KatalogModelKademe = Pick<Satir<'katalog_model_kademe'>, (typeof KADEME_KOLONLARI)[number]>
-export type KatalogSesKademesi = Pick<Satir<'katalog_model_kademe'>, (typeof SES_KADEME_KOLONLARI)[number]>
+export type KatalogSesKademesi = Pick<Satir<'katalog_model_kademe'>, Exclude<(typeof SES_KADEME_KOLONLARI)[number], 'ses_lp'>> &
+  Partial<Pick<Satir<'katalog_model_kademe'>, 'ses_lp'>>
 export type KatalogEgriKademesi = Pick<Satir<'katalog_model_kademe'>, (typeof EGRI_KADEME_KOLONLARI)[number]>
 export type KatalogKategoriSss = Pick<Satir<'katalog_kategori_sss'>, (typeof SSS_KOLONLARI)[number]>
 export type KatalogVitrinAyari = Pick<Satir<'vitrin_ayari'>, (typeof VITRIN_AYARI_KOLONLARI)[number]>

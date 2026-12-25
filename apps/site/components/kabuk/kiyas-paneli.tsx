@@ -97,13 +97,13 @@ export function KiyasPaneli({ bant, mobil, adet, onKapat, onTemizle }: KiyasPane
       {...(mobil && adet >= 2
         ? {
             altBolum: (
-              <div data-kiyas-alt-cubuk="" style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-                <Button tur="sade" onClick={onTemizle}>
-                  {m['js.Temizle'] ?? ''}
-                </Button>
-                <span style={{ flex: 1 }} />
-                <Button tur="cerceveli" onClick={onKapat} style={{ flex: 1 }}>
+              // K-L3: prototipte (Karsilastir.dc.html:112) iki düğme alt alta, tam genişlik, 48 px (375'te 343x48); DS `Panel` mobil eylem kalıbı da alt alta.
+              <div data-kiyas-alt-cubuk="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+                <Button tur="cerceveli" tam onClick={onKapat} style={{ minHeight: 'var(--bosluk-48)' }}>
                   {m['js.Kapat'] ?? ''}
+                </Button>
+                <Button tur="sade" tam onClick={onTemizle} style={{ minHeight: 'var(--bosluk-48)' }}>
+                  {m['js.Temizle'] ?? ''}
                 </Button>
               </div>
             ),
