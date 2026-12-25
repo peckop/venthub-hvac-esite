@@ -93,6 +93,17 @@ describe('CLI', () => {
     expect(kilit['prototip/KAYNAK.json']).toMatch(/^[0-9a-f]{64}$/)
     expect(kilit['a-veri-2026-10-16.json']).toBe('x')
   })
+  it('--kilit: mevcut SHA256.json CRLF ise CRLF kalır (fark yalnız eklenen satırlar, dosya baştan yazılmış görünmez)', () => {
+    const { a, h, d } = kur()
+    const kilitYolu = join(d, 'icerik-kaynak', 'SHA256.json')
+    writeFileSync(kilitYolu, JSON.stringify({ dosyalar: { 'a-veri-2026-10-16.json': 'x' } }, null, 1).replace(/\n/g, '\r\n'))
+    kos(['--kaynak', a, '--hedef', h, '--surum', 'test-1', '--yaz'])
+    expect(kos(['--kaynak', a, '--hedef', h, '--kilit']).kod).toBe(0)
+    const ham = readFileSync(kilitYolu, 'utf8')
+    expect(ham.includes('\r\n')).toBe(true)
+    expect(/(^|[^\r])\n/.test(ham)).toBe(false)
+    expect(ham.endsWith('\n')).toBe(false)
+  })
   it('--kilit: hedefteki dosya KAYNAK.json özetiyle tutmuyorsa kırmızı (çıkış 1)', () => {
     const { a, h } = kur()
     kos(['--kaynak', a, '--hedef', h, '--surum', 'test-1', '--yaz'])

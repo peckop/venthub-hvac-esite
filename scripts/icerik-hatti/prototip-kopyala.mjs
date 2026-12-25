@@ -105,14 +105,18 @@ function main() {
     const kayit = JSON.parse(readFileSync(kaynakKayit, 'utf8'))
     for (const rel of Object.keys(kayit.dosyalar ?? {})) kayitYoluDogrula(hedef, rel)
     const kilitYolu = join(dirname(hedef), 'SHA256.json')
-    const kilit = JSON.parse(readFileSync(kilitYolu, 'utf8'))
+    const kilitHam = readFileSync(kilitYolu, 'utf8')
+    const crlf = kilitHam.includes('\r\n') // mevcut satır sonu ve son satır korunur: yalnız eklenen satırlar fark olarak görünür
+    const sonSatir = /\n$/.test(kilitHam)
+    const kilit = JSON.parse(kilitHam)
     for (const k of Object.keys(kilit.dosyalar)) if (k.startsWith('prototip/')) delete kilit.dosyalar[k]
     for (const [rel, h] of Object.entries(kayit.dosyalar)) {
       if (sha(join(hedef, rel)) !== h) { console.error(`KIRMIZI: hedefteki dosya KAYNAK.json özetiyle tutmuyor: ${rel}`); process.exit(1) }
       kilit.dosyalar[`prototip/${rel}`] = h
     }
     kilit.dosyalar['prototip/KAYNAK.json'] = sha(kaynakKayit)
-    writeFileSync(kilitYolu, JSON.stringify(kilit, null, 1) + '\n')
+    const yeniMetin = JSON.stringify(kilit, null, 1) + (sonSatir ? '\n' : '')
+    writeFileSync(kilitYolu, crlf ? yeniMetin.replace(/\n/g, '\r\n') : yeniMetin)
     console.log(`kilit güncellendi: ${Object.keys(kayit.dosyalar).length + 1} satır (prototip/...)`)
     return
   }
