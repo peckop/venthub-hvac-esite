@@ -6,13 +6,15 @@
  *    Sınıflar: AYNI (iki değer sayı ya da metin olarak eşit) · ISTISNA (kayıtlı kabul: (seri, sku, harf, prototip, site) beşlisinde TAM eşleşme; değer
  *    değişirse yeniden kırmızı) · SITE_BOS (sitede yok, prototipte dolu, istisna değil) · FARKLI (iki taraf dolu ve farklı, istisna değil).
  *    İstisna kaydı kaynak sayfasını ve hükmünü taşır: S (site = PDF; düzeltilecek prototip, Design listesi) · S* (PDF'in iki baskısı çelişiyor) ·
- *    T (üretici teyidi gerekir; site bilerek böyle) · X (site boş, prototip yanlış, PDF'te değer var) · "—" (PDF'te model başına değer yok).
+ *    T (üretici teyidi gerekir; site bilerek böyle) · X (site boş, prototip yanlış, PDF'te değer var) · Y (üretici belgesinde bu modelin ölçüsü yok; prototip
+ *    değeri başka bir modelin satırından alınmış, site boş kalır) · "—" (PDF'te model başına değer yok).
+ *    CANLIDA_YOK (ayrı sınıf, hata değil): model canlı katalog_model'de hiç yok, vitrinde görünmez; `canliSku` verilirse sitede boş hücreler SITE_BOS yerine buraya düşer.
  * 2) Kalıcı kopya: karşılaştırma kaynağı HER ZAMAN `venthub-pdf-ingestor/icerik-kaynak/prototip` (KAYNAK.json sürümüyle); C:/tmp dışa aktarımları kaynak DEĞİLDİR
  *    (OPS kuralı, 25 Aralık). KAYNAK.json yoksa ya da dosya özeti tutmuyorsa durulur; Design sürümüyle tutmayan dosyalar UYARI olarak basılır.
  */
 import { join } from 'node:path'
 
-export const OLCU_HUKUMLERI = ['S', 'S*', 'T', 'X', '—']
+export const OLCU_HUKUMLERI = ['S', 'S*', 'T', 'X', 'Y', '—']
 
 const bos = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
 const sayi = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' && /^-?\d+(?:[.,]\d+)?$/.test(v.trim()) ? Number(v.trim().replace(',', '.')) : NaN)
@@ -63,16 +65,19 @@ const istisnaAnahtar = (k) => [k.seri, skuCekirdek(k.sku), k.harf].join('|')
  * @param {Array<{seri:string,sku:string,harf:string,prototip:unknown}>} hucreler
  * @param {Map<string, Record<string, Record<string, unknown>>>} canli seri kodu → olcu
  * @param {Array<{seri:string,sku:string,harf:string,prototip:unknown,site:unknown,pdf:unknown,sayfa:string,hukum:string}>} istisna
+ * @param {Set<string>|null} [canliSku] canlı katalog_model SKU'ları (önek farkından bağımsız karşılaştırılır); null ise CANLIDA_YOK sınıfı kapalıdır
  */
-export function olcuSiniflaTum(hucreler, canli, istisna) {
+export function olcuSiniflaTum(hucreler, canli, istisna, canliSku = null) {
   const harita = new Map((istisna ?? []).map((k) => [istisnaAnahtar(k), k]))
-  const sayim = { AYNI: 0, ISTISNA: 0, SITE_BOS: 0, FARKLI: 0 }
+  const sayim = { AYNI: 0, ISTISNA: 0, SITE_BOS: 0, FARKLI: 0, CANLIDA_YOK: 0 }
+  const canliCekirdek = canliSku ? new Set([...canliSku].map(skuCekirdek)) : null
   const satirlar = hucreler.map((h) => {
     const site = siteOlcuDegeri(canli.get(h.seri), h.sku, h.harf)
     const kayit = harita.get(istisnaAnahtar(h))
     let sinif
     if (olcuEsit(h.prototip, site)) sinif = 'AYNI'
     else if (kayit && (bos(kayit.site) ? bos(site) : olcuEsit(kayit.site, site)) && String(kayit.prototip).trim() === String(h.prototip).trim()) sinif = 'ISTISNA'
+    else if (bos(site) && canliCekirdek && !canliCekirdek.has(skuCekirdek(h.sku))) sinif = 'CANLIDA_YOK'
     else if (bos(site)) sinif = 'SITE_BOS'
     else sinif = 'FARKLI'
     sayim[sinif]++
