@@ -27,6 +27,11 @@ describe('oneriGruplari', () => {
     expect(dogrudan).toBeUndefined()
   })
 
+  it('URN-372 (prototip satS): seri satırı alt yazısı tür adını taşır; tür yoksa yalnız sayı', () => {
+    const { gruplar } = oneriGruplari({ ...TURSUZ, urunler: [{ ad: 'Lineo Quiet', modelSayisi: 12, foto: '/x.webp', adres: '/a', tur: 'Kanal Tipi Fanlar' }, { ad: 'Tek', modelSayisi: 1, foto: null, adres: null }] }, METIN)
+    expect(gruplar?.[0]?.sonuclar.map((r) => r.alt)).toEqual(['Kanal Tipi Fanlar · 12 model', '1 model'])
+  })
+
   it('doğrudan git (tür eşleşti): ÖTEKİ GRUPLAR YOK (prototip katalog.js B-2), türün serileri doğrudan satırın altında', () => {
     const { gruplar, dogrudan } = oneriGruplari({ ...YANIT, q: 'jet', belgeler: [{ ad: 'Jet', marka: 'Seat', kapak: null, adres: '/tr/belgeler?q=Jet' }] }, METIN)
     expect(gruplar).toEqual([])

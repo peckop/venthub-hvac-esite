@@ -16,7 +16,7 @@ interface OneriYaniti {
   /** Uçtaki temizlenmiş sorgu; rakam varsa (model kodu) model grubu önde (prototip). */
   q?: string
   tur: { ad: string; adres: string | null; modelSayisi: number } | null
-  urunler: { ad: string; modelSayisi: number; foto: string | null; adres: string | null }[]
+  urunler: { ad: string; modelSayisi: number; foto: string | null; adres: string | null; tur?: string }[]
   modeller: { ad: string; kod: string; seriAd: string; adres: string | null }[]
   /** AR-39 (eski önbellekli yanıtta yok olabilir). */
   belgeler?: { ad: string; marka: string; kapak: string | null; adres: string }[]
@@ -67,7 +67,8 @@ function nModel(metin: Record<string, string>, n: number): string {
 export function oneriGruplari(yanit: OneriYaniti, metin: Record<string, string>): AramaOneri {
   const urunSatiri = (u: OneriYaniti['urunler'][number]): SearchBoxSonuc => ({
     ad: u.ad,
-    alt: nModel(metin, u.modelSayisi),
+    // Prototip satS: seri satırı alt yazısı "<tür adı> · N model" (URN-372); tür yoksa yalnız sayı.
+    alt: u.tur === undefined || u.tur === '' ? nModel(metin, u.modelSayisi) : `${u.tur} · ${nModel(metin, u.modelSayisi)}`,
     foto: u.foto,
     ...(u.adres === null ? {} : { href: u.adres }),
   })
