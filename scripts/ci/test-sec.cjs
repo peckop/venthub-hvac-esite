@@ -955,23 +955,28 @@ function siteVitestiKos(kok, dosyalar) {
  */
 const LINT_UZANTI = /\.(?:[cm]?[jt]sx?)$/;
 const LINT_TAVAN = 60;
-// Kök eslint.config.cjs bu kökleri yoksayar (apps/ kendi yapılandırmasında; kök koşu onu kullanmaz): "ESLint koştu" izlenimi vermemek için süzülür ve sayılır.
+// Kök eslint.config.cjs bu kökleri yoksayar: "ESLint koştu" izlenimi vermemek için süzülür ve sayılır.
 const LINT_YOKSAYILAN = /^(?:apps|scripts|tests|supabase)\//;
+// ARC-450: apps/site kendi yapılandırmasıyla lint edilir (CI: .github/workflows/yeni-site.yml `eslint --config apps/site/eslint.config.mjs --max-warnings 0`).
+const SITE_LINT = /^apps\/site\/(?!(?:.*\/)?(?:node_modules|\.next)\/)/;
+const SITE_LINT_AYAR = Object.freeze(['--config', 'apps/site/eslint.config.mjs', '--max-warnings', '0']);
 function lintDosyalari(degisen, varMi) {
   const mevcut = [...new Set((degisen || []).map((d) => String(d).replace(/\\/g, '/')))].filter((y) => LINT_UZANTI.test(y) && !y.startsWith('-') && varMi(y));
+  const site = mevcut.filter((y) => SITE_LINT.test(y));
   const tum = mevcut.filter((y) => !LINT_YOKSAYILAN.test(y));
-  const yoksayilan = mevcut.length - tum.length;
-  return tum.length > LINT_TAVAN ? { dosyalar: [], kes: true, sayi: tum.length, yoksayilan } : { dosyalar: tum, kes: false, sayi: tum.length, yoksayilan };
+  const yoksayilan = mevcut.length - tum.length - site.length;
+  const sayi = tum.length + site.length;
+  return sayi > LINT_TAVAN ? { dosyalar: [], site: [], kes: true, sayi, yoksayilan } : { dosyalar: tum, site, kes: false, sayi, yoksayilan };
 }
 
 /** ESLint'i yalnız verilen dosyalarda koşar. Bulunamazsa 0 döner ve ölçülemediğini yazar (kırmızı değil: kapı yerelde bilgi amaçlıdır). Dönüş: çıkış kodu. */
-function eslintiKos(kok, dosyalar, yaz) {
+function eslintiKos(kok, dosyalar, yaz, ayar = []) {
   const ikili = path.join(kok, 'node_modules', 'eslint', 'bin', 'eslint.js');
   if (!fs.existsSync(ikili)) {
     yaz('ESLint ÖLÇÜLEMEDİ: node_modules/eslint yok (pnpm install çalışmamış); lint CI\'da koşar.\n');
     return 0;
   }
-  const sonuc = childProcess.spawnSync(process.execPath, [ikili, '--no-warn-ignored', ...dosyalar], { cwd: kok, stdio: 'inherit', windowsHide: true });
+  const sonuc = childProcess.spawnSync(process.execPath, [ikili, ...ayar, '--no-warn-ignored', ...dosyalar], { cwd: kok, stdio: 'inherit', windowsHide: true });
   return typeof sonuc.status === 'number' ? sonuc.status : 1;
 }
 
@@ -1142,14 +1147,18 @@ async function calistir(argv, secenekler = {}) {
     // ARC-449: değişen dosyalarda ESLint (TAM'a düşse de koşar; vana: VENTHUB_TEST_ILGILI_LINT=0).
     if (process.env.VENTHUB_TEST_ILGILI_LINT !== '0') {
       const lint = lintDosyalari(yerelDegisen, (y) => fs.existsSync(path.join(kokKullanilan, y)));
-      if (lint.yoksayilan > 0) yaz(`ESLint: ${lint.yoksayilan} değişen dosya yapılandırmada yoksayılı (apps/, scripts/, tests/, supabase/); lint edilmedi.\n`);
+      if (lint.yoksayilan > 0) yaz(`ESLint: ${lint.yoksayilan} değişen dosya yapılandırmada yoksayılı (apps/ (site dışı), scripts/, tests/, supabase/); lint edilmedi.\n`);
       if (lint.kes) yaz(`ESLint atlandı: ${lint.sayi} değişen kod dosyası (tavan ${LINT_TAVAN}); lint CI'da koşar.\n`);
-      else if (lint.dosyalar.length > 0) {
-        if (argGuvenli.kuru) lint.dosyalar.forEach((d) => yaz(`  eslint ${d}\n`));
-        else {
-          yaz(`ESLint: ${lint.dosyalar.length} değişen kod dosyası\n`);
-          const l = eslintiKos(kokKullanilan, lint.dosyalar, yaz);
-          if (cikisKodu === 0) cikisKodu = l;
+      else {
+        // Kök yapılandırması ve apps/site yapılandırması ayrı koşar (CI'daki gibi); biri kırmızıysa çıkış kodu kırmızı.
+        for (const [dosyalar, ayar, ad] of [[lint.dosyalar, [], 'ESLint'], [lint.site, SITE_LINT_AYAR, 'ESLint (apps/site)']]) {
+          if (dosyalar.length === 0) continue;
+          if (argGuvenli.kuru) dosyalar.forEach((d) => yaz(`  eslint ${d}${ayar.length > 0 ? ' [apps/site yapılandırması]' : ''}\n`));
+          else {
+            yaz(`${ad}: ${dosyalar.length} değişen kod dosyası\n`);
+            const l = eslintiKos(kokKullanilan, dosyalar, yaz, ayar);
+            if (cikisKodu === 0) cikisKodu = l;
+          }
         }
       }
     }
@@ -1245,6 +1254,7 @@ module.exports = {
   siteEkTestleri,
   lintDosyalari,
   LINT_TAVAN,
+  SITE_LINT_AYAR,
   suslerleAc,
   tabanBul,
   tazelikHesapla,
