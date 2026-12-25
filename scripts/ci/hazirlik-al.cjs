@@ -70,6 +70,11 @@ function yerlestir(klasor, kok, { harita, tarih }) {
   if (harita) {
     kopya('test-haritasi.json', HARITA_HEDEF)
   } else {
+    // Mevcut bir şema tabanı ÜZERİNE YAZILMAZ (tarihli taban başka testlerin sabit girdisidir, örn. rol-yazma-pg 2026-12-25).
+    const tabanGoreli = `supabase/baselines/${tarih}_public_schema.sql`
+    if (fs.existsSync(path.join(kok, tabanGoreli))) {
+      throw new Error(`${tabanGoreli} zaten var; üzerine yazılmaz (başka tarihli ad gerekir: ertesi gün koş ya da dosyayı elle farklı tarihle ekle)`)
+    }
     kopya('database.types.ts', TIP_HEDEF)
     kopya('public_schema.sql', `supabase/baselines/${tarih}_public_schema.sql`)
   }

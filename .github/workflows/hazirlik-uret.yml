@@ -47,7 +47,7 @@ jobs:
     if: >-
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
         && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'master')
-      || (github.event_name == 'workflow_dispatch' && inputs.ne != 'harita')
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.ne != 'harita')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -136,8 +136,9 @@ jobs:
             echo "- canli: $(cat canli-sayilar.txt)"
             echo "- alma komutu: node scripts/ci/hazirlik-al.cjs"
           } >> "$GITHUB_STEP_SUMMARY"
-          git rev-parse HEAD > cikti/master-sha.txt
 
+      # Artefakta YALNIZ depoda zaten duran türden dosyalar girer (tip dosyası, şema tabanı); bağlantı bilgisi, sayı
+      # dosyası ya da veri satırı girmez. Bekçi testi (INV-HAZIRLIK-URET-1) yükleme yollarını bu listeyle sınar.
       - name: Artefakt yukle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -145,8 +146,6 @@ jobs:
           path: |
             cikti/database.types.ts
             cikti/public_schema.sql
-            cikti/master-sha.txt
-            canli-sayilar.txt
           retention-days: 7
           if-no-files-found: error
 

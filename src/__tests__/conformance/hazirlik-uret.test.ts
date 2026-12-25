@@ -46,6 +46,19 @@ function ihlaller(metin: string): string[] {
     if (!bul || Number(bul[1]) < esik) out.push(`döküm doluluk eşiği ${ad} < ${esik} (kapı gevşemez)`)
   }
   if (!/\$\{#DB_URL\}/.test(m) || /echo[^\n]*\$DB_URL|echo[^\n]*\$SUPABASE_ACCESS_TOKEN/.test(m)) out.push('sır değeri basılıyor ya da varlık uzunlukla ölçülmüyor')
+  // Artefakt içeriği: yalnız depoda zaten duran türden dosyalar (bağlantı bilgisi, sayı dosyası, veri satırı girmez).
+  const IZINLI_YUKLEME = new Set(['cikti/database.types.ts', 'cikti/public_schema.sql', 'scripts/ci/test-haritasi.json'])
+  for (const blok of m.matchAll(/upload-artifact@[0-9a-f]{40}[^\n]*\n\s+with:\n([\s\S]*?)if-no-files-found/g)) {
+    const yol = /path: \|?\s*\n?([\s\S]*?)retention-days|path: (\S+)/.exec(blok[1])
+    const satirlar = (yol?.[1] ?? yol?.[2] ?? '')
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    if (satirlar.length === 0) out.push('artefakt: yükleme yolu okunamadı')
+    for (const y of satirlar) if (!IZINLI_YUKLEME.has(y)) out.push(`artefakt: izinsiz içerik yükleniyor: ${y}`)
+  }
+  if (/canli-sayilar|master-sha|DB_URL[^\n]*>>|\.env/.test(m.split('upload-artifact').slice(1).join('upload-artifact'))) out.push('artefakt: bağlantı/sayı dosyası yükleme bölümünde geçmemeli')
+  if (!/github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/master' && inputs\.ne != 'harita'/.test(m)) out.push('tetik: tip-taban elle tetiği yalnız master dalında')
   if (!/UYARI_ESIGI: '100'/.test(m)) out.push('harita uyarı eşiği 100 olmalı')
   if (!/test-haritasi-uret\.cjs --kontrol --esik 190/.test(m)) out.push('harita: tazelemeden sonra kapı kontrolü (190) yok')
   return out
@@ -65,6 +78,9 @@ describe('INV-HAZIRLIK-URET-1 · hazirlik-uret.yml', () => {
     { ad: 'döküm eşiği gevşer', eski: '[ "$T" -ge 50  ]', yeni: '[ "$T" -ge 5  ]', beklenen: /eşiği T/ },
     { ad: 'aksiyon sabitlenmez', eski: /actions\/checkout@[0-9a-f]{40}/, yeni: 'actions/checkout@v4', beklenen: /sabit commit/ },
     { ad: 'harita uyarı eşiği değişir', eski: "UYARI_ESIGI: '100'", yeni: "UYARI_ESIGI: '300'", beklenen: /harita uyarı/ },
+    { ad: 'artefakta sayı dosyası girer', eski: '            cikti/public_schema.sql\n          retention-days: 7', yeni: '            cikti/public_schema.sql\n            canli-sayilar.txt\n          retention-days: 7', beklenen: /izinsiz içerik/ },
+    { ad: 'artefakta bağlantı dosyası girer', eski: '            cikti/public_schema.sql\n          retention-days: 7', yeni: '            cikti/public_schema.sql\n            .env\n          retention-days: 7', beklenen: /izinsiz içerik/ },
+    { ad: 'elle tetik her daldan', eski: " && github.ref == 'refs/heads/master'", yeni: '', beklenen: /elle tetiği yalnız master/ },
     { ad: 'hata sessizleşir', eski: 'timeout-minutes: 15\n', yeni: 'timeout-minutes: 15\n    continue-on-error: true\n', beklenen: /continue-on-error/ },
   ]
   for (const s of SABOTAJ) {
@@ -137,6 +153,17 @@ describe('INV-HAZIRLIK-URET-1 · hazirlik-al.cjs', () => {
     const yazilan = al.yerlestir(k, kok, { harita: false, tarih: '2026-12-26' })
     expect(yazilan).toEqual(['src/types/database.types.ts', 'supabase/baselines/2026-12-26_public_schema.sql'])
     for (const y of yazilan) expect(fs.existsSync(path.join(kok, y))).toBe(true)
+  })
+
+  it('aynı tarihli şema tabanının üzerine yazmaz ve tip dosyasına da dokunmaz', () => {
+    const k = gecici()
+    const kok = gecici()
+    gecerliTipTaban(k)
+    fs.mkdirSync(path.join(kok, 'supabase/baselines'), { recursive: true })
+    fs.writeFileSync(path.join(kok, 'supabase/baselines/2026-12-26_public_schema.sql'), 'eski')
+    expect(() => al.yerlestir(k, kok, { harita: false, tarih: '2026-12-26' })).toThrow(/üzerine yazılmaz/)
+    expect(fs.readFileSync(path.join(kok, 'supabase/baselines/2026-12-26_public_schema.sql'), 'utf8')).toBe('eski')
+    expect(fs.existsSync(path.join(kok, 'src/types/database.types.ts'))).toBe(false)
   })
 
   it('boş ya da bozuk artefakt reddedilir (fail-closed)', () => {
