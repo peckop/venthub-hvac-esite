@@ -29,7 +29,8 @@ export interface FirmaEkraniProps {
   damga: string | null
   dil: Dil
   metin: FirmaMetni
-  kaydet: FirmaKaydetEylemi
+  /** Yoksa ekran salt okunur çizilir (alanlar devre dışı, Kaydet/Vazgeç "Henüz açık değil"); bkz. `FIRMA_KAYDI_ACIK`. */
+  kaydet?: FirmaKaydetEylemi
 }
 
 const HATA_ANAHTARI: Readonly<Record<Exclude<FirmaYazmaHatasi['kod'], 'eski'>, string>> = {
@@ -83,6 +84,7 @@ export function FirmaEkrani({ baslik, alt, sayfa, ayar, damga, dil, metin, kayde
     let sonuc
     try {
       // `okunanParaBirimi`: formun bildiği kayıtlı para birimi; sunucu yalnız kullanıcı değiştirdiyse ve arada başkası değiştirmediyse yazar.
+      if (!kaydet) return
       sonuc = await kaydet(beklenen, { ...deger, okunanParaBirimi: taban.paraBirimi })
     } catch {
       // Ağ kopması ya da sunucu eylemi hatası: girdi korunur, aynı beklenen damgayla yeniden denenir.
@@ -118,8 +120,11 @@ export function FirmaEkrani({ baslik, alt, sayfa, ayar, damga, dil, metin, kayde
   const kayit: AyarKayitBaglantisi = { kirli, kaydediliyor, durum, hata: hataBandi, onKaydet: () => void kaydetTikla(), onVazgec: vazgec }
 
   return (
-    <AyarKabugu baslik={baslik} alt={alt} sayfa={sayfa} metin={metin} kayit={kayit}>
-      <FirmaFormu deger={deger} onDeger={degistir} hatalar={hatalar} logoVar={ayar.logoYolu !== null} dil={dil} metin={metin} />
+    <AyarKabugu baslik={baslik} alt={alt} sayfa={sayfa} metin={metin} kayit={kaydet ? kayit : undefined}>
+      {/* Kayıt kapalıyken (kaydet yok) bütün alanlar devre dışı: yerel <select> ve <input> fieldset'ten devre dışı kalır. */}
+      <fieldset disabled={!kaydet} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        <FirmaFormu deger={deger} onDeger={degistir} hatalar={hatalar} logoVar={ayar.logoYolu !== null} dil={dil} metin={metin} />
+      </fieldset>
     </AyarKabugu>
   )
 }

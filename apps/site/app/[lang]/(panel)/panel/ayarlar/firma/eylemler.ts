@@ -1,5 +1,6 @@
 'use server'
 
+import { FIRMA_KAYDI_ACIK } from '@/lib/panel/ayar/firma-kayit-bayragi'
 import { firmaAyariniYaz } from '@/lib/panel/ayar/firma-yazma'
 import type { FirmaYazmaSonucu } from '@/lib/panel/ayar/firma-yazma'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
@@ -18,6 +19,8 @@ import { panelKapisi } from '@/lib/yetki'
 /** Firma bilgilerini kaydeder. `beklenen` = istemcinin okuduğu `firma` satırı `updated_at` HAM metni (satır yoktu → null); `girdi` formun tüm değerleridir. */
 export async function kaydetFirma(beklenen: string | null, girdi: unknown): Promise<FirmaYazmaSonucu> {
   await panelKapisi()
+  // Denetim izi tetiği canlıya girene dek kayıt kapalı: istemci bu işlevi doğrudan çağırsa da hiçbir sorgu atılmaz (kural 11).
+  if (!FIRMA_KAYDI_ACIK) return { ok: false, hata: { kod: 'kayit-yapilamadi' } }
   const supabase = await supabaseSunucuIstemcisi()
   return firmaAyariniYaz(supabase, await kiraciKimligiOku(supabase), beklenen, girdi)
 }

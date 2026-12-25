@@ -14,6 +14,8 @@ import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
+import { FIRMA_KAYDI_ACIK } from '@/lib/panel/ayar/firma-kayit-bayragi'
+
 import { kaydetFirma } from './eylemler'
 import { firmaMetniDilden } from './metin-dilden'
 
@@ -61,7 +63,7 @@ async function FirmaVerisi({ supabase, dil, metin }: { supabase: SupabaseClient<
       damga={okuma.damga}
       dil={dil}
       metin={metin}
-      kaydet={kaydetFirma}
+      kaydet={FIRMA_KAYDI_ACIK ? kaydetFirma : undefined}
     />
   )
 }

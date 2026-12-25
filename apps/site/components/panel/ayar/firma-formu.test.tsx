@@ -254,6 +254,18 @@ describe('Firma bilgileri: düzenleme ve kayıt (MA-1, MM-2, MM-3)', () => {
   })
 })
 
+describe('Firma ekranı kayıt kapalıyken (kaydet verilmez)', () => {
+  it('alanlar devre dışı, Kaydet ve Vazgeç "Henüz açık değil", hiçbir şey gönderilmez', () => {
+    const dil = 'tr'
+    render(<FirmaEkrani baslik={metinDe(dil)['pn.firma'] ?? ''} alt={metinDe(dil)['ma.alt-firma'] ?? ''} sayfa="ayar-firma" ayar={dolu} damga="2026-12-24T10:00:00+00:00" dil={dil} metin={metinDe(dil)} />)
+    expect((etiketle('Firma adı') as HTMLInputElement).closest('fieldset')?.disabled).toBe(true)
+    expect(kaydetDugmesi().disabled).toBe(true)
+    expect(kaydetDugmesi().getAttribute('title')).toBe('Henüz açık değil')
+    expect(vazgecDugmesi().disabled).toBe(true)
+    expect(kaydet).not.toHaveBeenCalled()
+  })
+})
+
 describe('Ayar kabuğu (okuma kipi)', () => {
   it('kayıt bağlantısı yoksa Kaydet ve Vazgeç devre dışı ve "Henüz açık değil"', () => {
     render(

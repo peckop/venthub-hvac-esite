@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 /** TSR-256 PR2: sunucu eylemi. Ağ yok, canlı veritabanı yok: kapı ve Supabase sahte. */
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const fabrika = vi.hoisted(() => vi.fn())
+const bayrak = vi.hoisted(() => ({ acik: true }))
+vi.mock('@/lib/panel/ayar/firma-kayit-bayragi', () => ({ get FIRMA_KAYDI_ACIK() { return bayrak.acik } }))
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: fabrika }))
 
@@ -42,6 +44,8 @@ function kur(kiraci: string | null) {
 beforeEach(() => {
   sira.length = 0
   sorgular.length = 0
+  bayrak.acik = true
+  fabrika.mockClear()
   kapi.mockReset()
   kapi.mockImplementation(async () => {
     sira.push('kapi')
@@ -69,5 +73,23 @@ describe('kaydetFirma (sunucu eylemi)', () => {
     const from = kur(null)
     expect(await kaydetFirma(null, {})).toEqual({ ok: false, hata: { kod: 'yetkisiz' } })
     expect(from).not.toHaveBeenCalled()
+  })
+})
+
+describe('kaydetFirma: kayıt anahtarı kapalıyken (denetim izi tetiği yok, kural 11)', () => {
+  it('kapıdan geçer ama hiçbir istemci kurulmaz ve hiçbir sorgu atılmaz', async () => {
+    bayrak.acik = false
+    const from = kur(OTURUM_KIRACISI)
+    const sonuc = await kaydetFirma(null, { firmaAdi: 'x' })
+    expect(sonuc).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+    expect(sira).toEqual(['kapi'])
+    expect(fabrika).not.toHaveBeenCalled()
+    expect(from).not.toHaveBeenCalled()
+  })
+
+  it('kapı yine ilk ifadedir: yetkisizde fırlatır', async () => {
+    bayrak.acik = false
+    kapi.mockRejectedValueOnce(new Error('404'))
+    await expect(kaydetFirma(null, {})).rejects.toThrow('404')
   })
 })
