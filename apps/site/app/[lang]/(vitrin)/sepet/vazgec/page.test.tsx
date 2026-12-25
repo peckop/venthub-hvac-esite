@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import SepetVazgecRotasi, { generateMetadata } from './page'
 
 /**
- * STS-78: sepetten vazgeç sayfası rotaya bağlandı. Rıza geri çekme ucu BAĞLI DEĞİL: sayfa her istekte "yok" durumunu çizer, "çıkarıldınız" yazmaz.
+ * STS-78: sepetten vazgeç sayfası rotaya bağlandı. Rıza geri çekme ucu BAĞLI DEĞİL: sayfa belirteçli istekte "Henüz açık değil" (durum henuz) çizer, "çıkarıldınız" yazmaz.
  */
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -26,14 +26,16 @@ describe('sepetten vazgeç sayfası (STS-78)', () => {
     expect(await generateMetadata({ params: Promise.resolve({ lang: 'de' }) })).toEqual({})
   })
 
-  it('belirteç adreste olsa bile uç bağlı değilken "yok" durumu çizilir; geri çekildi beyanı yok; ağ çağrısı yok', async () => {
+  it('belirteç adreste olsa bile uç bağlı değilken "henuz" durumu çizilir ("geçersiz" demez); geri çekildi beyanı yok; ağ çağrısı yok', async () => {
     const ag = vi.fn()
     vi.stubGlobal('fetch', ag)
     try {
       for (const lang of ['tr', 'en'] as const) {
         const sonuc = render(await SepetVazgecRotasi({ params: Promise.resolve({ lang }) }))
         const durum = sonuc.container.querySelector('[data-vazgec-durum]')
-        expect(durum?.getAttribute('data-vazgec-durum')).toBe('yok')
+        expect(durum?.getAttribute('data-vazgec-durum')).toBe('henuz')
+        expect(sonuc.container.textContent).toContain(lang === 'tr' ? 'Henüz açık değil' : 'Not available yet')
+        expect(sonuc.container.textContent).not.toContain(lang === 'tr' ? 'Bağlantı geçersiz' : 'Invalid link')
         sonuc.unmount()
       }
       expect(ag).not.toHaveBeenCalled()

@@ -1,6 +1,7 @@
 import type { Json } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
+import { ekBirimYaz } from './ek-birim'
 import { SES_ANAHTARLARI } from './ses-alani'
 
 /**
@@ -102,6 +103,8 @@ export interface KartDegeri {
   k: SutunKodu
   v: string
   birim?: string
+  /** Yalnız `ekBirim` istenince, İngilizce debi/basınç: "(453 CFM)". */
+  ek?: string
 }
 
 /** Prototip `fmt`: sayı dilin yerelinde, en çok 2 ondalık; metin olduğu gibi. Boş ya da başka tür: yok. */
@@ -111,14 +114,18 @@ function bicimle(deger: Json | undefined, yerel: string): string | null {
 }
 
 /** Modelin `teknik` alanından kart satırları; değeri olmayan sütunun satırı yoktur (prototip `degerler`). */
-export function kartDegerleri(teknik: Json, sutunlar: readonly SutunKodu[], dil: Dil): KartDegeri[] {
+export function kartDegerleri(teknik: Json, sutunlar: readonly SutunKodu[], dil: Dil, ekBirim = false): KartDegeri[] {
   if (teknik === null || typeof teknik !== 'object' || Array.isArray(teknik)) return []
   const yerel = dil === 'en' ? 'en-GB' : 'tr-TR'
   return sutunlar.flatMap((k) => {
     const sutun: Sutun = SUTUNLAR[k]
     for (const anahtar of sutun.anahtarlar) {
-      const v = bicimle(teknik[anahtar], yerel)
-      if (v !== null) return [sutun.birim === undefined ? { k, v } : { k, v, birim: sutun.birim }]
+      const ham = teknik[anahtar]
+      const v = bicimle(ham, yerel)
+      if (v === null) continue
+      // Yalnız istenen yüzeyde (arama satırı): İngilizce debi/basınçta ABD birimi (prototip `ekBirim`); öteki listeler değişmez.
+      const ek = ekBirim && (k === 'debi' || k === 'basinc') && typeof ham === 'number' ? ekBirimYaz(k, ham, dil) : null
+      return [{ k, v, ...(sutun.birim === undefined ? {} : { birim: sutun.birim }), ...(ek === null ? {} : { ek }) }]
     }
     return []
   })
