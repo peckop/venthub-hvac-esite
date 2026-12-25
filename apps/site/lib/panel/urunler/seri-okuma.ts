@@ -45,7 +45,7 @@ const hataDurumu = (hata: unknown): Hata => (nesneMi(hata) && hata.code === '425
 
 /** Arama metnini PostgREST `or` söz dizimine ve `ilike` joker karakterlerine karşı temizler (virgül, parantez, tırnak, `%`, `*`, `\` boşluğa döner). */
 export function aramaMetni(ara: string): string {
-  return ara.replace(/[%*\\,()"]/g, ' ').replace(/\s+/g, ' ').trim()
+  return ara.replace(/[%_*\\,()"]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
 async function markaFiltresi(supabase: SupabaseClient<Database>, kiraciId: string, metin: string): Promise<{ durum: 'tamam'; kimlikler: string[] } | Hata> {
@@ -64,7 +64,10 @@ async function markaFiltresi(supabase: SupabaseClient<Database>, kiraciId: strin
 /** `or` süzgeci: seri adı (TR/EN), kod, seri kodu ve MARKA ADI. Arama metni boşsa süzgeç yok. */
 async function aramaFiltresi(supabase: SupabaseClient<Database>, kiraciId: string, ara: string | null): Promise<{ durum: 'tamam'; filtre: string | null } | Hata> {
   const metin = ara === null ? '' : aramaMetni(ara)
-  if (metin === '') return { durum: 'tamam', filtre: null }
+  if (metin === '') {
+    // Yalnız özel karakterden oluşan arama listeyi süzgeçsiz bırakmaz: hiçbir satırla eşleşmeyen süzgeç (id hiçbir zaman null değildir).
+    return { durum: 'tamam', filtre: ara !== null && ara.trim() !== '' ? 'id.is.null' : null }
+  }
   const marka = await markaFiltresi(supabase, kiraciId, metin)
   if (marka.durum !== 'tamam') return marka
   const parcalar = ['ad_tr', 'ad_en', 'kod', 'seri_kodu'].map((kolon) => `${kolon}.ilike."%${metin}%"`)

@@ -160,10 +160,11 @@ describe('serileriListele', () => {
     expect(yok.find((i) => i.kaynak === 'aile')?.adres.searchParams.get('or')).not.toContain('marka_id')
     expect(aramaMetni('a,b) "c" 50% *x\\')).toBe('a b c 50 x')
     expect(aramaMetni('  vrt   17144 ')).toBe('vrt 17144')
-    // Yalnız özel karakterlerden oluşan arama süzgeç üretmez (bütün seriler gelir).
+    expect(aramaMetni('a_b')).toBe('a b')
+    // Yalnız özel karakterlerden oluşan arama listeyi süzgeçsiz bırakmaz: hiçbir satırla eşleşmeyen süzgeç gider.
     const bos: KayitliIstek[] = []
     await serileriListele(sahteIstemci(saglayici(), bos), KIRACI, p('lk-q=%25%2C'))
-    expect(bos.some((i) => i.adres.searchParams.has('or'))).toBe(false)
+    expect(bos.find((i) => i.kaynak === 'aile')?.adres.searchParams.get('or')).toBe('(id.is.null)')
     expect(bos.find((i) => i.kaynak === 'marka' && i.adres.searchParams.has('ad'))).toBeUndefined()
   })
 
