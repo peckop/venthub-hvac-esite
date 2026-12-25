@@ -1116,7 +1116,8 @@ describe('INV-SAGE-YEDEK-2 · canli depo yarisi ve eski dusus kaniti', () => {
     const { kok, db } = kanbanKur([3, 2])
     process.env.CLAUDE_PROJECT_DIR = kok
     process.env.VENTHUB_SAGE_YEDEK_DIZINI = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-yaris-hedef-'))
-    const s = yarisUcuncu.yedekAl(new Date(), 'kanban', 1, () => {
+    // deneme=2: yeniden deneme KAPALI; yalnız önce/sonra aralığı yedeği kurtarabilir (denetçi bulgusu).
+    const s = yarisUcuncu.yedekAl(new Date(), 'kanban', 2, () => {
       db.prepare('insert into kanban_events (board_id,payload) values (?,?)').run('b0', '{}')
     })
     expect(s.durum, `araya dusen olay saglam yedegi dusurdu: ${s.sebep}`).toBe('alindi')
@@ -1132,11 +1133,12 @@ describe('INV-SAGE-YEDEK-2 · canli depo yarisi ve eski dusus kaniti', () => {
     if (!kanban) return
     kanban.canli = false
     try {
-      const s = yarisUcuncu.yedekAl(new Date(), 'kanban', 1, () => {
+      const s = yarisUcuncu.yedekAl(new Date(), 'kanban', 2, () => {
         db.prepare('insert into kanban_events (board_id,payload) values (?,?)').run('b0', '{}')
       })
       // Eski davranış: sonra-izi yok, yeniden deneme yok → yedek (olay dahil) ilk izden 1 ileri → düşer.
       expect(s.durum, 'canli degilken yaris yedegi dusurmedi — uçtan uca kol yaris uretmiyor').toBe('dogrulanmadi')
+      expect(s.sebep, 'baska sebeple dustu: parmak izi uyusmazligi bekleniyordu').toMatch(/parmak izi uyusmuyor/)
     } finally {
       kanban.canli = true
       db.close()
