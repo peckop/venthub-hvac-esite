@@ -44,7 +44,7 @@ function ihlaller(ham: string, tablo: string, grantlar: string[]): string[] {
 const B1_GRANTLAR = ['grant select on table public.katalog_model_iliski to authenticated;']
 const B2_GRANTLAR = [
   'grant select on table public.birim_sozlugu to authenticated;',
-  'grant select on public.birim_sozlugu_kullanim to authenticated;',
+  'grant select on public.birim_sozlugu_kullanim to authenticated, service_role;',
 ]
 
 describe('INV-KATALOG-ILISKI-BIRIM-1: B1 ürün ilişkisi + B2 birim sözlüğü (ALT-442)', () => {
@@ -56,7 +56,7 @@ describe('INV-KATALOG-ILISKI-BIRIM-1: B1 ürün ilişkisi + B2 birim sözlüğü
   it('B2 görünümü security_invoker ve yalnız SELECT açık', () => {
     const sql = bosluksuz(b2)
     expect(sql.includes('create or replace view public.birim_sozlugu_kullanim with (security_invoker = true) as')).toBe(true)
-    expect(sql.includes('revoke all on public.birim_sozlugu_kullanim from public, anon, authenticated;')).toBe(true)
+    expect(sql.includes('revoke all on public.birim_sozlugu_kullanim from public, anon, authenticated, service_role;')).toBe(true)
     expect(sql.includes('revoke truncate on table public.birim_sozlugu from service_role;')).toBe(true)
   })
 

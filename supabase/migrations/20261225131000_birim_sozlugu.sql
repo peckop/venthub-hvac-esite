@@ -56,7 +56,7 @@ create or replace view public.birim_sozlugu_kullanim with (security_invoker = tr
     from public.birim_sozlugu b;
 comment on view public.birim_sozlugu_kullanim is
   'Birim kullanım sayacı. Ürün birim kolonu gelene kadar 0 (kaynak yok). security_invoker: birim_sozlugu politikası uygulanır. ALT-442 B2.';
-revoke all on public.birim_sozlugu_kullanim from public, anon, authenticated;
-grant select on public.birim_sozlugu_kullanim to authenticated;
+revoke all on public.birim_sozlugu_kullanim from public, anon, authenticated, service_role;
+grant select on public.birim_sozlugu_kullanim to authenticated, service_role;
 
 commit;
