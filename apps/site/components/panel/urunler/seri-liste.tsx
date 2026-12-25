@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import type { DataTableHucre } from '@/components/ds/data/DataTable'
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu, SunucuListe } from '@/components/panel/liste'
 import { URUN_SIRA_AD, URUN_SUZGEC_DURUM } from '@/lib/panel/urunler/esleme'
-import { seriModelleriSorgusu } from '@/lib/panel/urunler/seri-esleme'
+import { seriModelleriSorgusu, siteKipiMi } from '@/lib/panel/urunler/seri-esleme'
 import type { SeriSatiri } from '@/lib/panel/urunler/seri-tipler'
 
 import type { UrunMetni } from './metin'
@@ -55,7 +55,7 @@ export function SeriListe(p: SeriListeProps) {
   const rozetAdi = (k: SeriSatiri): string | null => (k.durum === 'taslak' ? M('ic.d-taslak') : k.durum === 'arsiv' ? M('pu.d-arsiv') : null)
   const durumSutunuVar = p.satirlar.some((k) => rozetAdi(k) !== null)
   const yoksa = (v: string | null): DataTableHucre => v ?? { tanimsiz: true }
-  const modelleriAc = (k: SeriSatiri): void => router.push(`${yol}?${seriModelleriSorgusu(k.id)}`)
+  const modelleriAc = (k: SeriSatiri): void => router.push(`${yol}?${seriModelleriSorgusu(k.id, siteKipiMi(p.sorgu))}`)
 
   const sutunlar: ListeSutunu<SeriSatiri>[] = [
     {

@@ -10,6 +10,7 @@ import { type ListeBakisi, type ListeEylemi, type ListeSutunu,SunucuListe } from
 import { urunKartiAdresi } from '@/lib/panel/adres'
 import { fiyatYaz, kdvYaz, stokYaz } from '@/lib/panel/urunler/bicim'
 import { URUN_FOTOSUZ, URUN_SERI_OKUNAMADI, URUN_SIRA_AD, URUN_SUZGEC_DURUM, URUN_SUZGEC_SERI } from '@/lib/panel/urunler/esleme'
+import { siteKipiMi } from '@/lib/panel/urunler/seri-esleme'
 import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
 
 import type { UrunMetni } from './metin'
@@ -59,6 +60,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
   const { metin, dil } = p
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
+  const siteKipi = siteKipiMi(p.sorgu)
 
   /** Rozetler (UL-26..UL-29): Yalnız teklif, Fotoğrafsız, Gizli/Arşiv. Yayındaki modelde durum rozeti yoktur. */
   const rozetler = (k: UrunSatiri): Rozet[] => [
@@ -161,7 +163,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
   const satirEylemleri = (k: UrunSatiri): ListeEylemi[] => [
     { ad: M('pn.ac'), onClick: () => router.push(urunKartiAdresi(dil, k.sku)) },
     { ad: `${M('pu.teklife')} · ${HAD}`, disabled: true },
-    { ad: `${M(k.durum === 'yayinda' ? 'pu.sitede-gizle' : 'pu.sitede-goster')} · ${HAD}`, disabled: true },
+    // Site kipinde etiket "Gizle/Göster" (prototip :114), Katalog kipinde "Sitede gizle/göster"; ikisi de arka uç yokken devre dışı.
+    { ad: `${M(siteKipi ? (k.durum === 'yayinda' ? 'pu.gizle' : 'pu.goster') : k.durum === 'yayinda' ? 'pu.sitede-gizle' : 'pu.sitede-goster')} · ${HAD}`, disabled: true },
   ]
 
   /** Sol sütunda başlığı olan ama verisi/arka ucu olmayan bloklar (UL-39..41, UL-47, UL-60, UL-61): öğe gerçekten devre dışı. */
@@ -240,7 +243,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
         bos={M('pu.bos')}
         bosSuzgec={M('pu.bos')}
         temizleAd={M('pu.temizle')}
-        tabloYerine={p.durum === 'bos' ? baslangic : undefined}
+        tabloYerine={p.durum === 'bos' && !siteKipi ? baslangic : undefined}
         suzgecYeri="arac"
         suzgecSecenekleri={suzgecSecenekleri}
         suzgecBasliklari={{ [URUN_SUZGEC_DURUM]: M('pu.durum'), [URUN_SUZGEC_SERI]: M('pu.seri') }}

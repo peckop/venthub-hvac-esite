@@ -13,6 +13,9 @@ import type { UrunDurumu } from './tipler'
 
 export const SEVIYE_ANAHTARI = 'seviye'
 export const GELIS_ANAHTARI = 'gelis'
+/** Site kipi (URN-384): `?kip=site` Mağaza › Sitede ürünler görünümüdür; ayrı rota yok. Başka her `kip` değeri adresten düşer. */
+export const KIP_ANAHTARI = 'kip'
+export const KIP_SITE = 'site'
 export type UrunSeviyesi = 'seri' | 'model'
 
 const SAYFA_UST = 100000
@@ -34,8 +37,14 @@ export function urunSorgusuUret(parametreler: Record<string, string | string[] |
     if (anahtar.startsWith(ADRES_ONEKI)) p.set(anahtar, ilk)
     else if (anahtar === SEVIYE_ANAHTARI && (ilk === 'seri' || ilk === 'model')) p.set(anahtar, ilk)
     else if (anahtar === GELIS_ANAHTARI && ilk === 'seri') p.set(anahtar, ilk)
+    else if (anahtar === KIP_ANAHTARI && ilk === KIP_SITE) p.set(anahtar, ilk)
   }
   return p.toString()
+}
+
+/** Adres Site kipini mi istiyor (`kip=site`; başka her değer ya da yokluk = Katalog kipi). */
+export function siteKipiMi(sorgu: string): boolean {
+  return new URLSearchParams(kokten(sorgu)).get(KIP_ANAHTARI) === KIP_SITE
 }
 
 /** Adres Seri seviyesini mi istiyor (başka her değer Model). */
@@ -76,6 +85,7 @@ export function seriAdresiniTemizle(tamSorgu: string): string | null {
 export function seviyeGecisi(sorgu: string, hedef: UrunSeviyesi): string {
   const p = new URLSearchParams(kokten(sorgu))
   const yeni = new URLSearchParams()
+  if (p.get(KIP_ANAHTARI) === KIP_SITE) yeni.set(KIP_ANAHTARI, KIP_SITE)
   if (hedef === 'seri') yeni.set(SEVIYE_ANAHTARI, 'seri')
   const ara = p.get(ARAMA_ANAHTARI)
   if (ara !== null && ara !== '') yeni.set(ARAMA_ANAHTARI, ara)
@@ -85,13 +95,14 @@ export function seviyeGecisi(sorgu: string, hedef: UrunSeviyesi): string {
 }
 
 /** Seri satırından modellere iniş (UR-10): `seviye=model&lk-s-seri=<kimlik>&lk-o=ad:artan&gelis=seri`. Arama ve Durum süzgeci TAŞINMAZ (seri adıyla arama modelde 0 satır verebilir). */
-export function seriModelleriSorgusu(seriKimligi: string): string {
-  return new URLSearchParams([
-    [SEVIYE_ANAHTARI, 'model'],
-    [`${SUZGEC_ONEKI}seri`, seriKimligi],
-    [SIRA_ANAHTARI, `${URUN_SIRA_AD}:artan`],
-    [GELIS_ANAHTARI, 'seri'],
-  ]).toString()
+export function seriModelleriSorgusu(seriKimligi: string, siteKipi = false): string {
+  const p = new URLSearchParams()
+  if (siteKipi) p.set(KIP_ANAHTARI, KIP_SITE)
+  p.set(SEVIYE_ANAHTARI, 'model')
+  p.set(`${SUZGEC_ONEKI}seri`, seriKimligi)
+  p.set(SIRA_ANAHTARI, `${URUN_SIRA_AD}:artan`)
+  p.set(GELIS_ANAHTARI, 'seri')
+  return p.toString()
 }
 
 /** Seri okumasının parametreleri (adres durumundan beyaz listeyle üretilir; bozuk değer okumaya hiç gitmez). */
