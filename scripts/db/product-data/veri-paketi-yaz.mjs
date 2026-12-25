@@ -27,6 +27,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { kaynakDosyaKapisi } from './_kaynak-ozeti.mjs'
 import { betikIsaretiPaket, onayDurumu, paketOnayNo } from './_ops-onay.mjs'
 import { argumanlar } from './_paket-arguman.mjs'
+import { SSS_TABLO, sssGeriAlKarari, sssGeriAlSatirlari, sssKarari, sssKumeEsit, sssNorm, sssParcala, sssRpcDenetle, sssRpcSatirlari, sssYedekIhlalleri } from './veri-paketi-sss.mjs'
 import { PAKET_AD, TABLOLAR, YENI_SATIR_TABLO, bilesikAyir, degerEsit, eskiSapmalari, hucreAyir, hucreGeriAl, hucreKarari, jsonbEsit, kademeKapilari, modelDegeriKapisi, paketIhlalleri, rpcDenetle, yeniSatirGeriAl, yeniSatirKarari, yeniSatirRpc } from './veri-paketi-kurallar.mjs'
 
 const sapmaMetni = (sapma) => sapma.map((x) => `${x.anahtar}.${x.hucre} (RPC eski=${JSON.stringify(x.eski)}, beklenen=${JSON.stringify(x.beklenen)})`).join(', ')
@@ -78,6 +79,9 @@ export function yazimOnayi(a, paket, yol, env = process.env, ozetlerYolu = OZETL
     // KTL-310: yedekteki eklenen satırlar paketin yeni_satirlar listesinde olmalı (yedek yalnız seçim yapar)
     const eklenenIhlal = (y.eklenen ?? []).filter((x) => !paket.yeni_satirlar?.some((s) => s.anahtar === x.anahtar)).map((x) => x.anahtar)
     if (eklenenIhlal.length) throw new Error(`YAZIM ONAYI YOK (yedekteki eklenen satırlar paketle uyuşmuyor: ${eklenenIhlal.join(', ')})`)
+    // KTL-313: yedekteki SSS kümeleri paketin sss_kumeler listesiyle aynı olmalı (yedek yalnız seçim yapar)
+    const sssIhlal = sssYedekIhlalleri(y, paket)
+    if (sssIhlal.length) throw new Error(`YAZIM ONAYI YOK (yedekteki SSS kümeleri paketle uyuşmuyor: ${sssIhlal.join('; ')})`)
   }
   if (d.yol === 'anahtar') return
   let kayitli
@@ -156,6 +160,36 @@ export async function calis(a, paket, yol) {
   const ad = paket.paket
   const ozet0 = paketOzeti(yol)
 
+  /* KTL-313: kategori SSS kümeleri (kategori başına SİL-YAZ). Kategori kodu → { id, satirlar } (kategori canlıda yoksa null); kategori ASLA RPC dilimleri arasında bölünmez. */
+  const sssKumeler = paket.sss_kumeler ?? []
+  const sssSecili = 'kategori_id,sira,soru_tr,soru_en,cevap_tr,cevap_en,durum,kaynak'
+  const sssOku = async (kodlar) => {
+    const out = new Map()
+    if (!kodlar.length) return out
+    const kategoriler = new Map((await istek(`katalog_kategori?select=id,kod&tenant_id=eq.${k}&kod=in.(${kodlar.map(encodeURIComponent).join(',')})`)).map((x) => [x.kod, x.id]))
+    for (const kod of kodlar) {
+      const id = kategoriler.get(kod)
+      if (!id) { out.set(kod, null); continue }
+      out.set(kod, { id, satirlar: (await istek(`${SSS_TABLO}?select=${sssSecili}&tenant_id=eq.${k}&kategori_id=eq.${id}&order=sira`)).map(sssNorm) })
+    }
+    return out
+  }
+  const yukleSss = async (satirlar, kuru) => {
+    const parcalar = []
+    for (const dilim of sssParcala(satirlar)) {
+      parcalar.push(await istek('rpc/katalog_yukle', { method: 'POST', body: JSON.stringify({ p_tenant_id: kiraci, p_tablo: SSS_TABLO, p_satirlar: dilim, p_kaynak: 'katalog_betigi', p_kuru_kosu: kuru }) }))
+    }
+    const ozet = {}
+    for (const r of parcalar) for (const [kl, v] of Object.entries(r.ozet ?? {})) ozet[kl] = typeof v === 'number' ? (ozet[kl] ?? 0) + v : (ozet[kl] ?? v)
+    return { ok: parcalar.every((r) => r.ok), ozet, satirlar: parcalar.flatMap((r) => r.satirlar ?? []), silinecek_kategoriler: parcalar.flatMap((r) => r.silinecek_kategoriler ?? []) }
+  }
+  /** Rapor beklentisi: yazılacak kümeler için toplam (yeni satır), silinecek (canlıdaki satır), kategori → canlı satır sayısı */
+  const sssBeklentisi = (liste, satirSecici) => ({
+    toplam: liste.reduce((t, x) => t + satirSecici(x).length, 0),
+    sil: liste.reduce((t, x) => t + x.canli.length, 0),
+    silinecek: new Map(liste.filter((x) => x.canli.length).map((x) => [x.id, x.canli.length])),
+  })
+
   /** (tablo, anahtar) için kolon değerlerini biriktirip RPC satırlarına çevirir. */
   const rpcSatirlari = (tablo, birikim) => [...birikim.entries()].map(([anahtarDegeri, kol]) => {
     if (!TABLOLAR[tablo].bilesik) return { [TABLOLAR[tablo].anahtar]: anahtarDegeri, ...kol }
@@ -211,6 +245,26 @@ export async function calis(a, paket, yol) {
         if (sorun.length) throw new Error(`GERİ ALMA KURU KOŞUSU REDDEDİLDİ (${YENI_SATIR_TABLO} satır arşivleme)\n  ${sorun.join('\n  ')}`)
         await yukle(YENI_SATIR_TABLO, arsivle, false)
         toplam += arsivle.length
+      }
+    }
+    // KTL-313: SSS kümeleri: canlı küme yazılan yeni kümeyle birebir aynıysa eski küme PAKETTEN yazılır (eski boşsa yeni satırlar arsiv); değişmişse dokunulmaz
+    const sssSeciliKodlar = (y.sss ?? []).map((x) => x.kod)
+    if (sssSeciliKodlar.length) {
+      const simdi = await sssOku(sssSeciliKodlar)
+      const geri = []
+      for (const kod of sssSeciliKodlar) {
+        const kume = sssKumeler.find((x) => x.kod === kod)
+        const c = simdi.get(kod)
+        if (!c) { atlanan.push({ tablo: SSS_TABLO, anahtar: kod, hucre: '(kume)', neden: 'kategori canlıda yok' }); continue }
+        if (sssGeriAlKarari(c.satirlar, kume).durum !== 'geri') { atlanan.push({ tablo: SSS_TABLO, anahtar: kod, hucre: '(kume)', neden: 'canlı küme yazılan kümeyle aynı değil (sonradan değişmiş)' }); continue }
+        geri.push({ kume, id: c.id, canli: c.satirlar })
+      }
+      if (geri.length) {
+        const satirlar = geri.flatMap((x) => sssGeriAlSatirlari(x.kume, x.id))
+        const sorun = sssRpcDenetle(await yukleSss(satirlar, true), sssBeklentisi(geri, (x) => sssGeriAlSatirlari(x.kume, x.id)))
+        if (sorun.length) throw new Error(`GERİ ALMA KURU KOŞUSU REDDEDİLDİ (${SSS_TABLO})\n  ${sorun.join('\n  ')}`)
+        await yukleSss(satirlar, false)
+        toplam += satirlar.length
       }
     }
     writeFileSync(join(a.cikti, `geri-alma-${ad}-${damga()}.json`), JSON.stringify({ atlanan }, null, 1))
@@ -282,14 +336,25 @@ export async function calis(a, paket, yol) {
       }
     }
   }
+  // KTL-313: SSS kümeleri planı. Canlı küme beklenen eski kümeyle birebir aynı değilse (ya da kategori yoksa) hiçbir şey yazılmaz; yeni kümeyle aynıysa zaten-yeni.
+  const sssYazilacak = [] // { kume, id, canli }
+  if (sssKumeler.length) {
+    const canliKumeler = await sssOku(sssKumeler.map((x) => x.kod))
+    for (const kume of sssKumeler) {
+      const c = canliKumeler.get(kume.kod)
+      const kr = sssKarari(c?.satirlar ?? null, kume)
+      rapor.push({ tablo: SSS_TABLO, anahtar: kume.kod, hucre: '(kume)', durum: kr.durum, ...(kr.ayrinti ? { ayrinti: kr.ayrinti } : {}) })
+      if (kr.durum === 'yazilacak') sssYazilacak.push({ kume, id: c.id, canli: c.satirlar })
+    }
+  }
   const sha1 = sha(JSON.stringify(rapor))
   writeFileSync(join(a.cikti, `plan-${ad}.json`), JSON.stringify({ uretim: new Date().toISOString(), paketSha256: ozet0, planSha256: sha1, satirlar: rapor }, null, 1))
   const say = rapor.reduce((m, r) => ({ ...m, [r.durum]: (m[r.durum] ?? 0) + 1 }), {})
   console.log(`PLAN ${[...yazilacak.entries()].map(([t, b]) => `${t} ${b.size} satır`).join(' · ')} / ${paket.satirlar.length} hücre`)
   console.log(`SAYIM ${JSON.stringify(say)}\nPARMAK İZİ paket ${ozet0} · plan ${sha1}`)
-  const durdur = rapor.filter((r) => ['canlida-yok', 'yayinda-degil', 'dolu-farkli', 'ses-yok', 'monoton-ihlali', 'satir-var', 'model-kademeli', 'model-degeri-yok', 'model-degeri-farkli'].includes(r.durum))
+  const durdur = rapor.filter((r) => ['canlida-yok', 'yayinda-degil', 'dolu-farkli', 'ses-yok', 'monoton-ihlali', 'satir-var', 'model-kademeli', 'model-degeri-yok', 'model-degeri-farkli', 'kategori-yok', 'sss-eski-farkli'].includes(r.durum))
   if (durdur.length) { console.error(`⛔ ÖN KOŞUL İHLALİ (${durdur.length}) — HİÇ YAZILMADI: ${durdur.map((r) => `${r.anahtar}.${r.hucre}(${r.durum}${r.ayrinti ? `: ${r.ayrinti}` : ''})`).join(', ')}`); return 3 }
-  if (![...yazilacak.values()].some((b) => b.size) && !eklenecekSatirlar.length) { console.log('Yazılacak satır yok (hepsi zaten yeni hâlde).'); return 0 }
+  if (![...yazilacak.values()].some((b) => b.size) && !eklenecekSatirlar.length && !sssYazilacak.length) { console.log('Yazılacak satır yok (hepsi zaten yeni hâlde).'); return 0 }
 
   const hazir = []
   for (const [tablo, birikim] of yazilacak) {
@@ -314,10 +379,20 @@ export async function calis(a, paket, yol) {
     if (sorun.length) { console.error(`⛔ KURU KOŞU REDDEDİLDİ (${YENI_SATIR_TABLO} satır ekleme)\n  ${sorun.join('\n  ')}`); return 3 }
     hazir.push({ tablo: YENI_SATIR_TABLO, satirlar: eklenecekSatirlar, izinli, ekle: eklenecekSatirlar.length })
   }
+  let sssHazir = null
+  if (sssYazilacak.length) {
+    // KTL-313: sil-yaz kuru koşusu: silinecek satır = canlıdaki eski küme, eklenecek = yeni küme, güncelleme 0
+    const satirlar = sssYazilacak.flatMap((x) => sssRpcSatirlari(x.kume, x.id))
+    const kuru = await yukleSss(satirlar, true)
+    console.log(`RPC kuru koşu ${SSS_TABLO} (küme sil-yaz): ${JSON.stringify(kuru.ozet)}`)
+    const sorun = sssRpcDenetle(kuru, sssBeklentisi(sssYazilacak, (x) => x.kume.yeni))
+    if (sorun.length) { console.error(`⛔ KURU KOŞU REDDEDİLDİ (${SSS_TABLO})\n  ${sorun.join('\n  ')}`); return 3 }
+    sssHazir = { satirlar }
+  }
   if (!a.apply) { console.log('KURU KOŞU temiz; hiçbir şey yazılmadı.'); return 0 }
 
   const yedek = join(a.cikti, `yedek-${ad}-${damga()}.json`)
-  writeFileSync(yedek, JSON.stringify({ kiraci, paket: ad, paketSha256: ozet0, planSha256: sha1, hucreler: onceki, eklenen: eklenecekSatirlar.map((x) => ({ anahtar: `${skuOfId.get(x.model_id)}#${x.kademe_no}` })) }, null, 1))
+  writeFileSync(yedek, JSON.stringify({ kiraci, paket: ad, paketSha256: ozet0, planSha256: sha1, hucreler: onceki, eklenen: eklenecekSatirlar.map((x) => ({ anahtar: `${skuOfId.get(x.model_id)}#${x.kademe_no}` })), sss: sssYazilacak.map((x) => ({ kod: x.kume.kod, kategori_id: x.id, eski: x.canli, yeni: x.kume.yeni.map(sssNorm) })) }, null, 1))
   console.log(`Yedek (yazımdan önce): ${yedek}`)
   // KTL-309: gerçek yazımdan hemen önce kuru koşu YENİDEN koşulur (yedek ve onay sonrası pencereyi milisaniyelere indirir); koşullu güncelleme RPC'de yoktur
   for (const { tablo, satirlar, izinli, ekle } of hazir) {
@@ -325,6 +400,13 @@ export async function calis(a, paket, yol) {
     const sorun = rpcDenetle(yeniden, satirlar.length, { izinli, ekleBeklenen: ekle ?? 0 })
     const sapma = ekle ? [] : eskiDenetimi(tablo, yeniden, satirlar)
     if (sorun.length || sapma.length) { console.error(`⛔ YAZIM ÖNCESİ KURU KOŞU REDDEDİLDİ (${tablo}) — HİÇ YAZILMADI\n  ${[...sorun, ...(sapma.length ? [sapmaMetni(sapma)] : [])].join('\n  ')}`); return 3 }
+  }
+  if (sssHazir) {
+    // KTL-313: yazımdan hemen önce canlı kümeler YENİDEN okunur (yedek ve onay sonrası araya yazım girdiyse hiçbir şey yazılmaz) ve kuru koşu yeniden koşulur
+    const yeniden = await sssOku(sssYazilacak.map((x) => x.kume.kod))
+    const degisen = sssYazilacak.filter((x) => sssKarari(yeniden.get(x.kume.kod)?.satirlar ?? null, x.kume).durum !== 'yazilacak').map((x) => x.kume.kod)
+    const sorun = degisen.length ? [`canlı küme plan okumasından sonra değişmiş: ${degisen.join(', ')}`] : sssRpcDenetle(await yukleSss(sssHazir.satirlar, true), sssBeklentisi(sssYazilacak, (x) => x.kume.yeni))
+    if (sorun.length) { console.error(`⛔ YAZIM ÖNCESİ KURU KOŞU REDDEDİLDİ (${SSS_TABLO}) — HİÇ YAZILMADI\n  ${sorun.join('\n  ')}`); return 3 }
   }
   const yazilanTablolar = []
   for (const { tablo, satirlar, ekle } of hazir) {
@@ -350,7 +432,19 @@ export async function calis(a, paket, yol) {
     }
   }
 
+  if (sssHazir) {
+    // KTL-313: SSS kümeleri: yazım sil-yazdır; rapor beklentiyle aynı olmalı (silinen = eski küme, eklenen = yeni küme, güncelleme 0)
+    const yazim = await yukleSss(sssHazir.satirlar, false)
+    writeFileSync(join(a.cikti, `yazim-${ad}-${SSS_TABLO}-${damga()}.json`), JSON.stringify(yazim, null, 1))
+    const sorun = sssRpcDenetle(yazim, sssBeklentisi(sssYazilacak, (x) => x.kume.yeni))
+    if (sorun.length) { console.error(`⛔ YAZILDI ama rapor beklenenle aynı değil (${SSS_TABLO}): ${sorun.join('; ')} · yedek: ${yedek}`); return 1 }
+  }
+
   const yanlis = []
+  for (const x of sssYazilacak) {
+    const sonra = (await sssOku([x.kume.kod])).get(x.kume.kod)
+    if (!sonra || !sssKumeEsit(sonra.satirlar, x.kume.yeni)) yanlis.push(`${SSS_TABLO}/${x.kume.kod}.(kume)`)
+  }
   for (const { tablo, satirlar } of hazir) {
     const sonra = await oku(tablo, satirlar.map((x) => rpcAnahtari(tablo, x)))
     for (const s of paket.satirlar.filter((r) => r.tablo === tablo && satirlar.some((x) => rpcAnahtari(tablo, x) === r.anahtar))) {
