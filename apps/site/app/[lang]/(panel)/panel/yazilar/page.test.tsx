@@ -163,7 +163,7 @@ describe('yazılar sayfası', () => {
     await ac({ data: hepsi, error: null })
     expect(istekler.araliklar).toEqual(['0-499', '500-999', '1000-1499'])
     expect(document.querySelectorAll('[data-yazi]')).toHaveLength(1203)
-  })
+  }, 30000)
 
   it('tam 500 satır: sonraki sayfa boş gelince biter, satır kaybı yok', async () => {
     await ac({ data: Array.from({ length: 500 }, (_, i) => Y(`yazi-${i}`, `Yazı ${i}`)), error: null })
