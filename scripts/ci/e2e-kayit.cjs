@@ -224,10 +224,17 @@ function main(argv) {
     return
   }
   if (komut === 'muhur') {
+    // Önbellek anahtarı DEĞİŞMEZDİR: kaydet kipi yeni benzersiz anahtar verir; oynat kipi geri yüklenen anahtarı verir (zaten var, kopya yazılmaz).
     if (process.env.E2E_KAYIT_KIP !== 'kaydet') {
+      const geri = process.env.E2E_KAYIT_GERI_YUKLENEN
+      if (!geri) throw new Error('e2e-kayit: oynat kipinde geri yüklenen önbellek anahtarı yok (cache-matched-key boş)')
+      cikti('anahtar', geri)
       cikti('muhurlu', 'false') // oynat kipinde mevcut manifest AYNEN kalır (tarihi yenilenmez: bayatlama sayacı sıfırlanmaz)
       return
     }
+    const yeni = process.env.E2E_KAYIT_YENI_ANAHTAR
+    if (!yeni) throw new Error('e2e-kayit: kaydet kipinde yeni önbellek anahtarı verilmedi (E2E_KAYIT_YENI_ANAHTAR)')
+    cikti('anahtar', yeni)
     if (!/e2e-kayit/.test(path.basename(dizin))) throw new Error(`güvenlik: dizin adı "e2e-kayit" içermiyor: ${dizin}`)
     const n = kayitSay(dizin)
     if (n === 0) {

@@ -189,7 +189,12 @@ jobs:
       - name: E2E anon kaydı günü
         id: kayit-gun
         if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
-        run: echo "gun=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+        # ÖNBELLEK ANAHTARI DEĞİŞMEZDİR (Actions aynı anahtarı ikinci kez yazdırmaz): günlük anahtar günün ilk kaydını kilitlerdi. Bu yüzden her kayıt
+        # BENZERSİZ anahtarla yazılır (gün + run_id + deneme); geri yüklemede GitHub en yeni eşleşeni verir (önce bugünün kayıtları, sonra öncekiler).
+        run: |
+          gun=$(date -u +%F)
+          echo "gun=${gun}" >> "$GITHUB_OUTPUT"
+          echo "anahtar=e2e-anon-kayit-v1-${gun}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
 
       - name: E2E anon kaydı (önbellekten getir)
         id: kayit-getir
@@ -197,8 +202,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/e2e-kayit
-          key: e2e-anon-kayit-v1-${{ steps.kayit-gun.outputs.gun }}
+          key: ${{ steps.kayit-gun.outputs.anahtar }}
           restore-keys: |
+            e2e-anon-kayit-v1-${{ steps.kayit-gun.outputs.gun }}-
             e2e-anon-kayit-v1-
 
       - name: E2E anon kaydı kararı (kaydet ya da oynat)
@@ -354,13 +360,16 @@ jobs:
           NODE_OPTIONS: --require=${{ github.workspace }}/scripts/ci/e2e-kayit.cjs
 
       # Bu üç adım yalnız duman testi YEŞİL bittiyse koşar (örtük success()): kırmızı koşu kayıt üretmez. Koşul INV-CI-SINIF-1 gereği her adımda AYNI;
-      # kip ayrımı betiktedir: `damgala` yalnız `kaydet` kipinde manifest yazar. Önbelleğe yazma oynat kipinde de koşar: anahtar bugün için varsa
-      # eylem "zaten var" uyarısıyla geçer, yoksa (eski günün kaydı geri yüklendiyse) AYNI manifestle bugünün anahtarına kopyalar.
+      # kip ayrımı betiktedir: `damgala` yalnız `kaydet` kipinde manifest yazar ve YAZILACAK anahtarı çıktı verir: `kaydet`te yeni benzersiz anahtar,
+      # `oynat`ta GERİ YÜKLENEN anahtar (zaten var: yazma eylemi "zaten var" uyarısıyla geçer, kopya YAZILMAZ; dünün kaydı bugünün anahtarına taşınıp
+      # 36 saat sınırını sonsuza uzatmaz).
       - name: E2E anon kaydı damgala
         id: kayit-muhur
         if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         env:
           E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}
+          E2E_KAYIT_YENI_ANAHTAR: ${{ steps.kayit-gun.outputs.anahtar }}
+          E2E_KAYIT_GERI_YUKLENEN: ${{ steps.kayit-getir.outputs.cache-matched-key }}
         run: node scripts/ci/e2e-kayit.cjs muhur "$RUNNER_TEMP/e2e-kayit"
 
       - name: E2E anon kaydı (önbelleğe yaz)
@@ -368,7 +377,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/e2e-kayit
-          key: e2e-anon-kayit-v1-${{ steps.kayit-gun.outputs.gun }}
+          key: ${{ steps.kayit-muhur.outputs.anahtar }}
 
       # Ölçüm: kaç anon okuma kayıttan, kaç tanesi canlıdan gitti (yeşil koşuda; işi düşürmez).
       - name: E2E anon kaydı özeti

@@ -170,6 +170,8 @@ describe('INV-E2E-KAYIT-1 damga (komut satırı)', () => {
     delete env.GITHUB_OUTPUT
     if (kip) env.E2E_KAYIT_KIP = kip
     else delete env.E2E_KAYIT_KIP
+    env.E2E_KAYIT_YENI_ANAHTAR = 'e2e-anon-kayit-v1-2026-12-26-111-1'
+    env.E2E_KAYIT_GERI_YUKLENEN = 'e2e-anon-kayit-v1-2026-12-25-100-1'
     return spawnSync(process.execPath, [betik, 'muhur', dizin], { env, encoding: 'utf8' })
   }
   const dolu = () => {
@@ -181,9 +183,13 @@ describe('INV-E2E-KAYIT-1 damga (komut satırı)', () => {
 
   it('kaydet kipinde kayıt varsa manifest yazar; oynat kipinde yazmaz', () => {
     const d = dolu()
-    expect(calistir('oynat', d).stdout).toContain('muhurlu=false')
+    const oynat = calistir('oynat', d).stdout
+    expect(oynat).toContain('muhurlu=false')
+    expect(oynat).toContain('anahtar=e2e-anon-kayit-v1-2026-12-25-100-1') // oynatta GERİ YÜKLENEN anahtar: kopya yazılmaz
     expect(existsSync(path.join(d, 'manifest.json'))).toBe(false)
-    expect(calistir('kaydet', d).stdout).toContain('muhurlu=true')
+    const kaydet = calistir('kaydet', d).stdout
+    expect(kaydet).toContain('muhurlu=true')
+    expect(kaydet).toContain('anahtar=e2e-anon-kayit-v1-2026-12-26-111-1') // kaydette YENİ benzersiz anahtar
     expect(JSON.parse(readFileSync(path.join(d, 'manifest.json'), 'utf8')).kayit_sayisi).toBe(1)
   })
 
@@ -193,6 +199,20 @@ describe('INV-E2E-KAYIT-1 damga (komut satırı)', () => {
     writeFileSync(path.join(d, 'sayac-1.json'), '{}')
     expect(calistir('kaydet', d).stdout).toContain('muhurlu=false')
     expect(existsSync(d)).toBe(false)
+  })
+
+  it('oynat kipinde geri yüklenen anahtar yoksa, kaydet kipinde yeni anahtar yoksa AÇIK hata', () => {
+    const d = dolu()
+    const calistirBos = (kip: string) => {
+      const env = { ...process.env, E2E_KAYIT_KIP: kip }
+      delete env.GITHUB_OUTPUT
+      delete env.E2E_KAYIT_YENI_ANAHTAR
+      delete env.E2E_KAYIT_GERI_YUKLENEN
+      return spawnSync(process.execPath, [betik, 'muhur', d], { env, encoding: 'utf8' })
+    }
+    expect(calistirBos('oynat').status).not.toBe(0)
+    expect(calistirBos('kaydet').status).not.toBe(0)
+    expect(existsSync(path.join(d, 'manifest.json'))).toBe(false)
   })
 
   it('adında e2e-kayit geçmeyen dizini SİLMEZ (karar komutu da, damga da)', () => {
@@ -218,6 +238,7 @@ function ihlaller(metin: string, paket: string): string[] {
   const MUHUR = 'E2E anon kaydı damgala'
   const YAZ = 'E2E anon kaydı (önbelleğe yaz)'
   const OZET = 'E2E anon kaydı özeti'
+  const GUN = 'E2E anon kaydı günü'
   for (const ad of [GETIR, KARAR, BUILD, SMOKE, MUHUR, YAZ, OZET]) if (idx(ad) < 0) s.push(`adım yok: ${ad}`)
   if (s.length) return s
   if (!(idx(GETIR) < idx(KARAR) && idx(KARAR) < idx(BUILD))) s.push('getir ve karar adımları Build öncesinde değil')
@@ -234,6 +255,18 @@ function ihlaller(metin: string, paket: string): string[] {
   if (/always\(\)|failure\(\)|cancelled\(\)/.test(blok(MUHUR)) || /always\(\)|failure\(\)|cancelled\(\)/.test(blok(YAZ))) s.push('damga/yazma kırmızı koşuda da koşabilir')
   if (!/E2E_KAYIT_ZORLA: \$\{\{ \(github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch' \|\| github\.event_name == 'push'\)/.test(blok(KARAR))) s.push('zamanlı, elle ve master itmesi kaydı yenilemeye zorlamıyor')
   if (/continue-on-error/.test(blok(KARAR)) || /continue-on-error/.test(blok(MUHUR))) s.push('karar/damga en-iyi-çabaya düştü')
+  // ANAHTAR DEĞİŞMEZDİR (ALT-460 m4, OPS engeli): kayıt benzersiz anahtarla yazılır, restore-keys önce bugün sonra tümü, oynatta kopya YOK
+  const gun = blok(GUN)
+  if (!gun.includes('anahtar=e2e-anon-kayit-v1-${gun}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}')) s.push('yeni anahtar gün + run_id + run_attempt içermiyor')
+  const getir = blok(GETIR)
+  if (!getir.includes('key: ${{ steps.kayit-gun.outputs.anahtar }}')) s.push('getir adımı birincil anahtarı yeni benzersiz anahtar yapmıyor')
+  const rk = /restore-keys: \|\n\s+(.+)\n\s+(.+)\n/.exec(getir)
+  if (!rk || rk[1] !== 'e2e-anon-kayit-v1-${{ steps.kayit-gun.outputs.gun }}-' || rk[2] !== 'e2e-anon-kayit-v1-') s.push('restore-keys sırası bugün önce, sonra tümü değil')
+  const yaz = blok(YAZ)
+  if (!yaz.includes('key: ${{ steps.kayit-muhur.outputs.anahtar }}')) s.push('yazma anahtarı damga çıktısından gelmiyor (oynatta kopya yazılabilir)')
+  if (/key: .*steps\.kayit-gun\.outputs\.gun/.test(yaz)) s.push('yazma anahtarı günlük (değişmez anahtar günün ilk kaydını kilitler)')
+  const m = blok(MUHUR)
+  for (const k of ['E2E_KAYIT_YENI_ANAHTAR: ${{ steps.kayit-gun.outputs.anahtar }}', 'E2E_KAYIT_GERI_YUKLENEN: ${{ steps.kayit-getir.outputs.cache-matched-key }}']) if (!m.includes(k)) s.push(`damga env eksik: ${k}`)
   const b = blok(BUILD)
   if (!/run: pnpm run build:ci/.test(b)) s.push('Build komutu değişti')
   for (const k of ['E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}', 'E2E_KAYIT_NODE: --require=${{ github.workspace }}/scripts/ci/e2e-kayit.cjs']) if (!b.includes(k)) s.push(`Build env eksik: ${k}`)
@@ -252,13 +285,18 @@ describe('INV-E2E-KAYIT-1 iş akışı bağlantısı', () => {
 
   const BOZMALAR: Array<{ ad: string; boz: (m: string) => string; beklenen: RegExp }> = [
     { ad: 'damga adımı always() ile kırmızı koşuda da koşar', boz: (m) => m.replace('id: kayit-muhur\n        if: ${{ ', 'id: kayit-muhur\n        if: ${{ always() && '), beklenen: /kırmızı koşuda/ },
-    { ad: 'damga kip bilgisini kaybeder', boz: (m) => m.replace('        env:\n          E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}\n        run: node scripts/ci/e2e-kayit.cjs muhur', '        run: node scripts/ci/e2e-kayit.cjs muhur'), beklenen: /kip bilgisini almıyor/ },
+    { ad: 'damga kip bilgisini kaybeder', boz: (m) => m.replace('          E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}\n          E2E_KAYIT_YENI_ANAHTAR', '          E2E_KAYIT_YENI_ANAHTAR'), beklenen: /kip bilgisini almıyor/ },
     { ad: 'zamanlı koşu kaydı zorlamıyor', boz: (m) => m.replace("(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && '1' || '0'", "'0'"), beklenen: /zorlam/ },
     { ad: 'smoke komutuna süzgeç eklenir (kapı daralır)', boz: (m) => m.replace('run: pnpm exec playwright test\n', 'run: pnpm exec playwright test --grep-invert admin\n'), beklenen: /smoke komutu değişti/ },
     { ad: 'karar adımı en-iyi-çabaya düşer', boz: (m) => m.replace('        id: kayit\n', '        id: kayit\n        continue-on-error: true\n'), beklenen: /en-iyi-çabaya/ },
     { ad: 'Build env ön yüklemeyi kaybeder', boz: (m) => m.replace('E2E_KAYIT_NODE: --require=', 'E2E_KAYIT_X: --require='), beklenen: /Build env eksik/ },
     { ad: 'getir adımı silinir', boz: (m) => m.replace('- name: E2E anon kaydı (önbellekten getir)', '- name: baska'), beklenen: /adım yok/ },
     { ad: 'karar daraltma koşulunu kaybeder', boz: (m) => m.replace("        id: kayit\n        if: ${{ !contains(fromJSON('[\"belge\",\"edge\",\"betik\",\"karma\"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}\n", '        id: kayit\n'), beklenen: /daraltma koşulunu/ },
+    { ad: 'anahtar günlük kalır (günün ilk kaydı kilitlenir)', boz: (m) => m.replace('key: ${{ steps.kayit-muhur.outputs.anahtar }}', 'key: e2e-anon-kayit-v1-${{ steps.kayit-gun.outputs.gun }}'), beklenen: /yazma anahtarı/ },
+    { ad: 'yeni anahtar run_id taşımaz', boz: (m) => m.replace('-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}', ''), beklenen: /run_id/ },
+    { ad: 'restore-keys sırası ters', boz: (m) => m.replace('            e2e-anon-kayit-v1-${{ steps.kayit-gun.outputs.gun }}-\n            e2e-anon-kayit-v1-\n', '            e2e-anon-kayit-v1-\n            e2e-anon-kayit-v1-${{ steps.kayit-gun.outputs.gun }}-\n'), beklenen: /restore-keys sırası/ },
+    { ad: 'geri yüklenen anahtar damgaya verilmez (oynatta kopya yazılır)', boz: (m) => m.replace('          E2E_KAYIT_GERI_YUKLENEN: ${{ steps.kayit-getir.outputs.cache-matched-key }}\n', ''), beklenen: /damga env eksik/ },
+    { ad: 'getir adımı yeni anahtarı birincil yapmaz', boz: (m) => m.replace('          key: ${{ steps.kayit-gun.outputs.anahtar }}\n          restore-keys', '          key: e2e-anon-kayit-v1-sabit\n          restore-keys'), beklenen: /birincil anahtarı/ },
   ]
   it.each(BOZMALAR)('sabotaj: $ad', ({ boz, beklenen }) => {
     const bozuk = boz(AKIS)
