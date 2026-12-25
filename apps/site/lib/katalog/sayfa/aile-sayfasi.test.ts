@@ -10,7 +10,7 @@ import type { SeriSayfasi } from './seri-sayfasi'
 
 const BAZ: KatalogAile = {
   id: 'a-l', marka_id: 'm-v', kategori_id: 'k-kanal', ust_aile_id: 'u-lineo', kod: 'vortice-lineo', seri_kodu: 'LINEO',
-  ad_tr: 'Vortice Lineo', ad_en: 'Vortice Lineo', kisa_ad_tr: null, kisa_ad_en: null, olcu_cizimi: null, seri_kaydi: null,
+  ad_tr: 'Vortice Lineo', ad_en: 'Vortice Lineo', kisa_ad_tr: null, kisa_ad_en: null, kisa_ad_kayit: null,
   slug_tr: 'vortice-lineo-kanal-fanlari', slug_en: 'vortice-lineo-inline-duct-fans',
   aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, sira: 1,
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogKategori, KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe } from '@/lib/services/katalog/tipler'
+import type { KatalogAileAgir, KatalogKategori, KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe } from '@/lib/services/katalog/tipler'
 import { KARSILASTIR_ADAY_EN_COK, birimAyir, sonBirimAyir, karsilastirVerisi, skulerAyikla, type KarsilastirYukleyicileri } from './karsilastir'
 import type { ModelEtiketleri } from './model-sayfasi'
 
@@ -36,7 +36,7 @@ const C = model({ id: 'm-3', sku: 'VRT-3', ad_tr: 'Lineo C', ad_en: 'Lineo C EN'
 const DIGER = model({ id: 'm-4', sku: 'SEA-1', aile_id: 'a-baska', ad_tr: 'Baska Grup', ad_en: 'Other Group', slug_tr: 'baska', slug_en: 'other' })
 
 const seri = (id: string, kategori: string, ek: Partial<KatalogMarkaSerisi> = {}): KatalogMarkaSerisi => ({
-  id, marka_id: 'mk-1', kategori_id: kategori, ust_aile_id: null, olcu_cizimi: null, seri_kaydi: null, kod: id, seri_kodu: null, ad_tr: 'Lineo Quiet Serisi', ad_en: 'Lineo Quiet Series',
+  id, marka_id: 'mk-1', kategori_id: kategori, ust_aile_id: null, kisa_ad_kayit: null, kod: id, seri_kodu: null, ad_tr: 'Lineo Quiet Serisi', ad_en: 'Lineo Quiet Series',
   kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: 'Lineo Quiet', slug_tr: `${id}-tr`, slug_en: `${id}-en`, aciklama_tr: null, aciklama_en: null,
   kapak_gorsel_yol: 'https://medya.example/seri.webp', sira: 1, model_sayisi: 3, ...ek,
 })
@@ -65,6 +65,7 @@ function yukleyiciler(ek: Partial<KarsilastirYukleyicileri> = {}): KarsilastirYu
   return {
     model: async (sku) => hepsi.find((m) => m.sku === sku) ?? null,
     seriler: async () => SERILER,
+    seriAgir: async () => null,
     markalar: async () => [MARKA],
     kategoriAgaci: async () => AGAC,
     gorseller: async () => [],
@@ -228,17 +229,31 @@ describe('karsilastirVerisi', () => {
   it('URN-330: teknikte ölçü yoksa Ölçüler satırı serinin ölçü çizimi tablosundan (model sayfasıyla aynı kaynak); tabloda kaydı olmayan modelde null, çizimi olmayan seride satır YOK', async () => {
     const olcuCizimi = { harf: ['A', 'B', 'C', 'D', 'E'], olcu: { 'VRT-1': { A: 159, B: '160', C: 100, D: 47, E: 99 } }, birim: 'mm' }
     const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' } }
-    const serilerle = (cizim: unknown) => async () => [seri('a-lq', 'k-kanal', { olcu_cizimi: cizim as KatalogMarkaSerisi['olcu_cizimi'] }), seri('a-baska', 'k-perde')]
-    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler({ seriler: serilerle(olcuCizimi) }), etiket)
+    // Ölçü çizimi liste okumasından değil, serinin ağır alanlarının kimlikle okumasından gelir (ALT-460).
+    const serilerle = (cizim: unknown): Partial<KarsilastirYukleyicileri> => ({ seriAgir: async (id) => (id === 'a-lq' ? { olcu_cizimi: cizim as KatalogAileAgir['olcu_cizimi'], seri_kaydi: null } : null) })
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(serilerle(olcuCizimi)), etiket)
     expect(v.satirlar.find((s) => s.ad === 'Ölçüler')).toMatchObject({ degerler: ['A 159 · B 160 · C 100 · D 47 · E 99', null], birim: 'mm' })
-    const en = await karsilastirVerisi(['VRT-1'], 'en', yukleyiciler({ seriler: serilerle(olcuCizimi) }), etiket)
+    const en = await karsilastirVerisi(['VRT-1'], 'en', yukleyiciler(serilerle(olcuCizimi)), etiket)
     expect(en.satirlar.find((s) => s.ad === 'Ölçüler')).toMatchObject({ degerler: ['A 159 · B 160 · C 100 · D 47 · E 99'], birim: 'mm' })
     const yok = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(), etiket)
     expect(yok.satirlar.some((s) => s.ad === 'Ölçüler')).toBe(false)
     // Teknikte size_<harf>_mm varsa aynı harfte o kazanır; çizimdeki kalan harfler yine yazılır (URN-387 K4: prototip bütün harfleri yazar).
     const teknikli = model({ teknik: { size_a_mm: 210 } })
-    const t = await karsilastirVerisi(['VRT-1'], 'tr', yukleyiciler({ seriler: serilerle(olcuCizimi), model: async () => teknikli }), etiket)
+    const t = await karsilastirVerisi(['VRT-1'], 'tr', yukleyiciler({ ...serilerle(olcuCizimi), model: async () => teknikli }), etiket)
     expect(t.satirlar.find((s) => s.ad === 'Ölçüler')).toMatchObject({ degerler: ['A 210 · B 160 · C 100 · D 47 · E 99'], birim: 'mm' })
+  })
+
+  it('ALT-460: ağır alan yalnız ölçü satırı çizilecekse ve seçilen modelin KENDİ serisi için okunur (kimlikle, model başına); etiket ya da seri yoksa hiç okunmaz', async () => {
+    const istenen: string[] = []
+    const kayitli = (ek: Partial<KarsilastirYukleyicileri> = {}) => yukleyiciler({ seriAgir: async (id) => { istenen.push(id); return null }, ...ek })
+    const etiket: ModelEtiketleri = { ...ETIKET, karsilastirAdlari: { genel: 'Genel', marka: 'Marka', urun: 'Ürün', tur: 'Ürün türü', olculer: 'Ölçüler', diger: 'Diğer özellikler' } }
+    await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', kayitli(), etiket)
+    expect(istenen).toEqual(['a-lq', 'a-lq'])
+    istenen.length = 0
+    await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', kayitli(), ETIKET)
+    expect(istenen).toEqual([])
+    await karsilastirVerisi(['VRT-1'], 'tr', kayitli({ seriler: async () => [] }), etiket)
+    expect(istenen).toEqual([])
   })
 
   it('URN-387 K3: boyut grubunda Ölçüler satırı Kanal çapı ve Pervane çapından sonra, Ağırlık\'tan ÖNCE durur (prototip sözlük sırası); Ağırlık yoksa sonda', async () => {

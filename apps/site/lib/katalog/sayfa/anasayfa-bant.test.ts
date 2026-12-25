@@ -9,7 +9,7 @@ const dugum = (id: string, kod: string, cocuklar: KategoriDugumu[] = []): Katego
   ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: [], sira: 0, cocuklar,
 })
 const aile = (id: string, kategori_id: string, kapak: string | null = 'k.webp'): KatalogAile => ({
-  id, marka_id: '', kategori_id, ust_aile_id: null, olcu_cizimi: null, seri_kaydi: null, kod: id, seri_kodu: null, ad_tr: id, ad_en: id, kisa_ad_tr: null, kisa_ad_en: null,
+  id, marka_id: '', kategori_id, ust_aile_id: null, kisa_ad_kayit: null, kod: id, seri_kodu: null, ad_tr: id, ad_en: id, kisa_ad_tr: null, kisa_ad_en: null,
   slug_tr: '', slug_en: '', aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: kapak, sira: 0,
 })
 const modeller = (aileId: string, n: number): KatalogModelOzet[] =>

@@ -70,6 +70,10 @@ export const UST_AILE_KOLONLARI = [
 /** Üst ailenin sayfa içeriği (KTL-224, URN-333): TEK jsonb kolon, UST_AILE_KOLONLARI'na KATILMAZ (≤ 64 KB). Anon için kolon düzeyi select (icerik) GRANT'i migration'dadır (20261223040000). */
 export const UST_AILE_ICERIK_KOLONLARI = ['icerik'] as const satisfies Kolonlar<'katalog_ust_aile'>
 
+/**
+ * TEK SERİ okumasının kolonları (seri sayfası; derleme anlık görüntüsünün tek seri birleşimi): `AILE_HAFIF_KOLONLARI` + ağır iki jsonb
+ * (`AILE_AGIR_KOLONLARI`). LİSTE okurları bunu KULLANMAZ: `AILE_LISTE_KOLONLARI` (ALT-460; bekçi: `liste-kolonlari.test.ts`).
+ */
 export const AILE_KOLONLARI = [
   'id',
   'marka_id',
@@ -90,6 +94,43 @@ export const AILE_KOLONLARI = [
   'seri_kaydi',
   'sira',
 ] as const satisfies Kolonlar<'katalog_aile'>
+
+/**
+ * AĞIR jsonb kolonlar (ALT-460): `olcu_cizimi` (ölçü çizimi ve harf tablosu) ve `seri_kaydi` (bloklar, SSS, kesit, aksesuar, katalog modu). Bütün
+ * serilerde ikisi birlikte yanıtın büyük çoğunluğudur (sıkıştırılmış 395-435 KB). Yalnız TEK serinin okumasında gelir (seri sayfası; model sayfası
+ * ve karşılaştır için `aileAgirGetir`); liste okuması bunları taşımaz.
+ */
+export const AILE_AGIR_KOLONLARI = ['olcu_cizimi', 'seri_kaydi'] as const satisfies Kolonlar<'katalog_aile'>
+
+/** Derleme anlık görüntüsünün ağır okuması (`tumAileAgirlari`): kimlik ve ağır iki kolon (liste satırıyla kimlikten birleşir). */
+export const AILE_AGIR_SATIR_KOLONLARI = ['id', ...AILE_AGIR_KOLONLARI] as const satisfies Kolonlar<'katalog_aile'>
+
+/** `AILE_KOLONLARI`nın ağır iki kolonsuz hâli (liste okumalarının ham kolonları; kısa ad yedeği ayrı JSON yoluyla gelir, bkz. `AILE_LISTE_KOLONLARI`). */
+export const AILE_HAFIF_KOLONLARI = [
+  'id',
+  'marka_id',
+  'kategori_id',
+  'ust_aile_id',
+  'kod',
+  'seri_kodu',
+  'ad_tr',
+  'ad_en',
+  'kisa_ad_tr',
+  'kisa_ad_en',
+  'slug_tr',
+  'slug_en',
+  'aciklama_tr',
+  'aciklama_en',
+  'kapak_gorsel_yol',
+  'sira',
+] as const satisfies Kolonlar<'katalog_aile'>
+
+/**
+ * LİSTE okumalarının seri kolonları (ALT-460): hafif kolonlar + `kisa_ad_kayit:seri_kaydi->kisaAd` JSON yolu (yalnız kısa ad; `kisa_ad_*` boşken
+ * ad çözücünün yedeği, `aileKisaAdi` / `seriGorunenAdi`). Ham `olcu_cizimi` ve `seri_kaydi` BURADA YOKTUR (bütün seriler için ~395 KB taşırdı).
+ * `satisfies Kolonlar` yok (JSON yolu bir kolon adı değildir); ham ağır kolon yokluğunu `liste-kolonlari.test.ts` ölçer.
+ */
+export const AILE_LISTE_KOLONLARI = [...AILE_HAFIF_KOLONLARI, 'kisa_ad_kayit:seri_kaydi->kisaAd'] as const
 
 /**
  * Kategori başına model sayımı (URN-213, mega menü): seri başına kategori kimliği, seri kapağı (kategorinin menü fotoğrafı için yedek) ve
@@ -119,12 +160,12 @@ export const AILE_SAYIM_KOLONLARI = [
 
 /**
  * Kategori (tür) sayfasındaki seri okumasının kolonları (KTL-225, URN-337): seri kolonları + `tur_sira` (tür sayfasındaki sıra; 0 = sıra verilmemiş).
- * `AILE_KOLONLARI`na KATILMAZ: `sira` üst aile ızgarasının ve aile içi sıranın anlamıdır ve her seri okuması `tur_sira` taşımasın.
+ * `AILE_LISTE_KOLONLARI`na KATILMAZ: `sira` üst aile ızgarasının ve aile içi sıranın anlamıdır ve her seri okuması `tur_sira` taşımasın.
  */
-export const AILE_TUR_KOLONLARI = [...AILE_KOLONLARI, 'tur_sira'] as const satisfies Kolonlar<'katalog_aile'>
+export const AILE_TUR_KOLONLARI = [...AILE_LISTE_KOLONLARI, 'tur_sira'] as const
 
 /**
- * Marka sayfalarının seri okuması (URN-202): seri kolonlarının tamamı ve GÖMÜLÜ yayındaki model kimlikleri (sayıyı dizi uzunluğu verir;
+ * Marka sayfalarının seri okuması (URN-202): liste seri kolonları (`AILE_TUR_KOLONLARI`, ağır jsonb YOK) ve GÖMÜLÜ yayındaki model kimlikleri (sayıyı dizi uzunluğu verir;
  * `(count)` biçimi anon için 42501 verir, bkz. `AILE_SAYIM_KOLONLARI`). Marka listesi "yalnız ürünü olan markalar" kuralını ve marka sayfası
  * serileri aynı okumadan alır. `tur_sira` da gelir: seri ve model sayfalarındaki "öteki seriler" tür sayfası sırasıyla dizilir (URN-359; marka ve ana sayfa sırası `sira`, `kod` kalır). `satisfies Kolonlar` yok: gömülü parça bir kolon adı değildir.
  */
@@ -481,7 +522,17 @@ export type KatalogKategori = Pick<Satir<'katalog_kategori'>, (typeof KATEGORI_K
 export type KatalogMarka = Pick<Satir<'katalog_marka'>, (typeof MARKA_KOLONLARI)[number]>
 export type KatalogModelAdi = Pick<Satir<'katalog_model'>, (typeof MODEL_AD_KOLONLARI)[number]>
 export type KatalogUstAile = Pick<Satir<'katalog_ust_aile'>, (typeof UST_AILE_KOLONLARI)[number]>
-export type KatalogAile = Pick<Satir<'katalog_aile'>, (typeof AILE_KOLONLARI)[number]>
+/**
+ * LİSTE satırı (ALT-460): ağır jsonb kolonları (`olcu_cizimi`, `seri_kaydi`) TAŞIMAZ; yalnız kısa ad yedeği (`kisa_ad_kayit` = `seri_kaydi.kisaAd`, ham `{ tr, en }` ya da null).
+ * Her liste okuması (`AILE_LISTE_KOLONLARI`, `AILE_TUR_KOLONLARI`, `MARKA_SERI_KOLONLARI`) bunu döndürür; ağır alan gereken yer `KatalogAileTam` / `KatalogAileAgir` ister.
+ */
+export type KatalogAile = Pick<Satir<'katalog_aile'>, (typeof AILE_HAFIF_KOLONLARI)[number]> & { kisa_ad_kayit: unknown }
+/** TEK SERİ satırı (seri sayfası): liste kolonları ve ağır iki jsonb (`AILE_KOLONLARI`). `kisa_ad_kayit` yoktur: kısa ad ham `seri_kaydi`dan okunur. */
+export type KatalogAileTam = Pick<Satir<'katalog_aile'>, (typeof AILE_KOLONLARI)[number]>
+/** Serinin yalnız ağır alanları (model ve karşılaştır sayfaları: kimlikle TEK okuma, `aileAgirGetir`). */
+export type KatalogAileAgir = Pick<Satir<'katalog_aile'>, (typeof AILE_AGIR_KOLONLARI)[number]>
+/** Ağır alanlar ve kimlik (derleme anlık görüntüsünün sayfalı ağır okuması). */
+export type KatalogAileAgirSatiri = Pick<Satir<'katalog_aile'>, (typeof AILE_AGIR_SATIR_KOLONLARI)[number]>
 export type KatalogModelOzet = Pick<Satir<'katalog_model'>, (typeof MODEL_OZET_KOLONLARI)[number]>
 export type KatalogModelAdresi = Pick<Satir<'katalog_model'>, (typeof MODEL_ADRES_KOLONLARI)[number]>
 export type KatalogModel = Pick<Satir<'katalog_model'>, (typeof MODEL_KOLONLARI)[number]>

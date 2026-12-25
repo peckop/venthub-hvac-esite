@@ -20,6 +20,13 @@ describe('yaziSerileri', () => {
     ])
   })
 
+  it('ALT-460: kısa ad kolonları boşsa liste satırının kisa_ad_kayit yedeği (seri_kaydi.kisaAd) okunur; kolon kısa adı yedekten önce gelir', () => {
+    const yedekli = seri('s-quiet', { ad_tr: 'Vortice Lineo Quiet', slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', kisa_ad_kayit: { tr: ' Quiet ', en: 'Quiet EN' } })
+    expect(yaziSerileri('y1', [bag('y1', 's-quiet', 0)], [yedekli], 'tr')[0]?.ad).toBe('Quiet')
+    const kolonlu = seri('s-quiet', { ad_tr: 'Vortice Lineo Quiet', kisa_ad_tr: 'Kolon', slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', kisa_ad_kayit: { tr: 'Yedek', en: 'Yedek' } })
+    expect(yaziSerileri('y1', [bag('y1', 's-quiet', 0)], [kolonlu], 'tr')[0]?.ad).toBe('Kolon')
+  })
+
   it('adresi çözülemeyen seri (kırık bağlantı) ve okunamayan seri verilmez; bağı olmayan yazı için boş', () => {
     expect(yaziSerileri('y1', [bag('y1', 's-yok', 0), bag('y1', 's-baska', 1)], [YOK, LINEO], 'tr')).toEqual([])
     expect(yaziSerileri('yok', [], [LINEO], 'tr')).toEqual([])

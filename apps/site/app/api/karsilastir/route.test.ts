@@ -21,6 +21,7 @@ vi.mock('@/lib/katalog/sayfa/karsilastir-yukleyiciler', () => ({
   KARSILASTIR_YUKLEYICILERI: {
     model: modelOku,
     seriler: async () => [{ id: 'a1', marka_id: 'mk', kategori_id: 'k1', kod: 'a1', ad_tr: 'Seri', ad_en: 'Series', kisa_ad_tr: null, kisa_ad_en: null, slug_tr: null, slug_en: null, kapak_gorsel_yol: null }],
+    seriAgir: async () => null,
     markalar: async () => [],
     kategoriAgaci: async () => [{ id: 'k1', ust_id: null, kademe: 1, kod: 'k1', baslik: false, slug_tr: null, slug_en: null, ad_tr: 'K', ad_en: 'K', cocuklar: [] }],
     gorseller: async () => [],

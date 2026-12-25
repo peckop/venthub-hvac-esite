@@ -46,7 +46,7 @@ function seri(ozellik: Partial<KatalogMarkaSerisi>): KatalogMarkaSerisi {
     id: 'a-1',
     marka_id: 'm-vortice',
     kategori_id: 'k-1',
-    ust_aile_id: null, olcu_cizimi: null, seri_kaydi: null,
+    ust_aile_id: null, kisa_ad_kayit: null,
     kod: 'kod',
     seri_kodu: null,
     ad_tr: 'Seri',

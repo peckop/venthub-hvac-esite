@@ -1,6 +1,5 @@
 import type { Dil } from '../dil'
 import { seriGorunenAdi, urunlerAdresi } from '../katalog/sayfa/icerik'
-import { seriKaydindanKisaAd } from '../katalog/sayfa/seri-kaydi'
 import { yaziSerileriHaritasi } from '../katalog/sayfa/anasayfa-rehber'
 import type { KatalogAile, KatalogRehberAile } from '../services/katalog/tipler'
 
@@ -23,7 +22,7 @@ export function yaziSerileri(yaziId: string, baglar: readonly KatalogRehberAile[
     gorulen.add(bag.aile_id)
     const s = seriById.get(bag.aile_id)
     if (s === undefined) continue
-    const ad = seriGorunenAdi(s, seriKaydindanKisaAd(s.seri_kaydi), dil)
+    const ad = seriGorunenAdi(s, s.kisa_ad_kayit, dil)
     const href = urunlerAdresi(dil, dil === 'tr' ? s.slug_tr : s.slug_en, ['aile'])
     if (ad !== null && href !== undefined) sonuc.push({ ad, href })
   }

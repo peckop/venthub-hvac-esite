@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Json } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import { YAYINDA, listeOku, secim, slugKolonu, tekilOku, tumSatirlariOku } from './sorgu'
-import { AILE_KOLONLARI, UST_AILE_ICERIK_KOLONLARI, UST_AILE_KOLONLARI, type KatalogAile, type KatalogUstAile } from './tipler'
+import { AILE_LISTE_KOLONLARI, UST_AILE_ICERIK_KOLONLARI, UST_AILE_KOLONLARI, type KatalogAile, type KatalogUstAile } from './tipler'
 
 /**
  * Adres parçasından (slug, dile göre) üst aileyi (çok serili ürün hattı sayfası, `katalog_ust_aile`) bulur. Üst ailenin adı
@@ -90,6 +90,6 @@ export async function ustAileSerileri(supabase: SupabaseClient<Database>, ustAil
   if (ustAileId === '') return []
   return listeOku(
     'katalog_aile',
-    supabase.from('katalog_aile').select(secim(AILE_KOLONLARI)).eq('ust_aile_id', ustAileId).eq('durum', YAYINDA).order('sira').order('kod'),
+    supabase.from('katalog_aile').select(secim(AILE_LISTE_KOLONLARI)).eq('ust_aile_id', ustAileId).eq('durum', YAYINDA).order('sira').order('kod'),
   )
 }

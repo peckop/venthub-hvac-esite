@@ -209,6 +209,14 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: ['en'],
   },
   {
+    // ALT-460. Serinin AĞIR alanları (olcu_cizimi, seri_kaydi) kimlikle: seri olayı liste(aile)yi çeker (iki dil); model ve karşılaştır sayfaları bu girdiyi okur.
+    ad: 'aileAgirYukle',
+    cagir: () => yukleyici.aileAgirYukle(uuid(4)),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile')]),
+    olaylar: [{ tablo: 'katalog_aile', kayit: AILE }],
+    diller: DILLER,
+  },
+  {
     ad: 'aileModelleriYukle',
     cagir: () => yukleyici.aileModelleriYukle(uuid(4)),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'urun')]),

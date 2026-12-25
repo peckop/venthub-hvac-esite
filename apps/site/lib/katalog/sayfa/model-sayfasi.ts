@@ -5,6 +5,7 @@ import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import { ozellikleriCoz, type OzellikSozlugu } from '@/lib/services/katalog/ozellik'
 import type {
+  KatalogAileAgir,
   KatalogKategoriSss,
   KatalogMarka,
   KatalogMarkaSerisi,
@@ -48,6 +49,11 @@ import { turOzeti, type TurOzeti } from './tur-ozeti'
 export interface ModelYukleyicileri {
   model(parca: string, dil: Dil): Promise<KatalogModel | null>
   seriler(): Promise<readonly KatalogMarkaSerisi[]>
+  /**
+   * Modelin KENDİ serisinin ağır alanları (`olcu_cizimi`, `seri_kaydi`; ALT-460): `seriler()` liste okumasıdır ve bunları taşımaz. Seri kimliğiyle TEK satır okuması;
+   * seri yayında değilse ya da alanlar boşsa `null` (ölçü çizimi ve seri kaydı bölümleri çizilmez, model yine çizilir).
+   */
+  seriAgir(aileId: string): Promise<KatalogAileAgir | null>
   markalar(): Promise<readonly KatalogMarka[]>
   kategoriAgaci(): Promise<readonly KategoriDugumu[]>
   gorseller(modelId: string): Promise<readonly KatalogModelGorsel[]>
@@ -712,8 +718,9 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   if (adHam === null) return null
   const ad = adBicim(adHam, dil)
 
-  const [seriler, markalar, agac, gorseller, kademeler, sozluk, ayar] = await Promise.all([
+  const [seriler, seriAgirAlanlari, markalar, agac, gorseller, kademeler, sozluk, ayar] = await Promise.all([
     y.seriler(),
+    y.seriAgir(model.aile_id),
     y.markalar(),
     y.kategoriAgaci(),
     y.gorseller(model.id),
@@ -835,7 +842,8 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   const egri = egriKademeleri(siraliKademe, model.teknik, dil, etiketler.hiz)
 
   // Ürün hakkında ve SSS (prototip `Urun.dc.html`): seri kaydı (`katalog_aile.seri_kaydi`) önce; yoksa modelin kısa açıklaması ve kategori SSS'i.
-  const seriKaydi = seri === null ? null : seriKaydiOku(seri.seri_kaydi, dil)
+  const seriKaydi = seri === null ? null : seriKaydiOku(seriAgirAlanlari?.seri_kaydi, dil)
+  const modelinOlcusu = seri === null ? null : modelOlcusu(seriAgirAlanlari?.olcu_cizimi, model.sku, dil)
   const hamAciklama = dilAdi(model.kisa_aciklama_tr, model.kisa_aciklama_en, dil)
   const modelCapi = teknikSayi(model.teknik, ['diameter_mm'])
   const ozet = seriKaydi?.ozetMetin ?? null
@@ -872,7 +880,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     ...(seriKaydi?.aksesuar?.kaynak === undefined ? {} : { aksesuarKaynak: seriKaydi.aksesuar.kaynak }),
     teknik: teknikTablosu(model, sozluk, dil, etiketler, teknikSesi, zincir.map((d) => d.kod)),
     olculer: [...olculer(model.teknik, dil), ...adliOlculer(model.teknik, sozluk, dil)],
-    ...(modelOlcusu(seri?.olcu_cizimi, model.sku, dil) === null ? {} : { olcu: modelOlcusu(seri?.olcu_cizimi, model.sku, dil) as OlcuCizimi }),
+    ...(modelinOlcusu === null ? {} : { olcu: modelinOlcusu }),
     kademeTablosu,
     egri,
     ses,

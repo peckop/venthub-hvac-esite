@@ -2,7 +2,19 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import { YAYINDA, listeOku, secim, slugKolonu, tekilOku, tumSatirlariOku } from './sorgu'
-import { AILE_KOLONLARI, AILE_SAYIM_KOLONLARI, AILE_TUR_KOLONLARI, type KatalogAile, type KatalogKategoriSayimi, type KatalogSayimSerisi } from './tipler'
+import {
+  AILE_AGIR_KOLONLARI,
+  AILE_AGIR_SATIR_KOLONLARI,
+  AILE_KOLONLARI,
+  AILE_SAYIM_KOLONLARI,
+  AILE_TUR_KOLONLARI,
+  type KatalogAile,
+  type KatalogAileAgir,
+  type KatalogAileAgirSatiri,
+  type KatalogAileTam,
+  type KatalogKategoriSayimi,
+  type KatalogSayimSerisi,
+} from './tipler'
 
 /**
  * Sayım okumasının sayfa boyutu. PostgREST tek istekte en çok 1000 satır döndürür ve fazlasını SESSİZCE keser (hata vermez); 500, o
@@ -13,12 +25,27 @@ const SAYIM_SAYFA_BOYUTU = 500
 /**
  * Adres parçasından (slug, dile göre) seriyi (vitrin birimi, `katalog_aile`) bulur. Kategori, marka ve üst aile
  * ilişkileri kimlik olarak gelir; çağıran ilgili servisle çözer. Boş slug sorgu atmaz.
+ *
+ * TEK SERİ okumasıdır: ağır jsonb kolonlar (`olcu_cizimi`, `seri_kaydi`) BURADA gelir (seri sayfası ister); liste okumaları (`AILE_LISTE_KOLONLARI`) taşımaz (ALT-460).
  */
-export async function aileGetir(supabase: SupabaseClient<Database>, slug: string, dil: Dil): Promise<KatalogAile | null> {
+export async function aileGetir(supabase: SupabaseClient<Database>, slug: string, dil: Dil): Promise<KatalogAileTam | null> {
   if (slug === '') return null
   return tekilOku(
     'katalog_aile',
     supabase.from('katalog_aile').select(secim(AILE_KOLONLARI)).eq(slugKolonu(dil), slug).eq('durum', YAYINDA).maybeSingle(),
+  )
+}
+
+/**
+ * Serinin AĞIR alanları KİMLİKLE (ALT-460): `olcu_cizimi` ve `seri_kaydi`. Model sayfası (ölçü çizimi, seri kaydı bölümleri) ve karşılaştır sayfası (ölçü özeti) yalnız
+ * kendi serisinin ağır alanını ister; liste okumaları (`markaSerileri` vb.) taşımadığı için bu TEK satır okuması ayrıdır. Satır yayında değilse ya da yoksa `null`
+ * (çağıran ağır alansız çizer: ölçü ve seri kaydı bölümleri boş kalır). Boş kimlik sorgu atmaz. Hata `KatalogOkumaHatasi`.
+ */
+export async function aileAgirGetir(supabase: SupabaseClient<Database>, aileId: string): Promise<KatalogAileAgir | null> {
+  if (aileId === '') return null
+  return tekilOku(
+    'katalog_aile',
+    supabase.from('katalog_aile').select(secim(AILE_AGIR_KOLONLARI)).eq('id', aileId).eq('durum', YAYINDA).maybeSingle(),
   )
 }
 
@@ -49,6 +76,17 @@ export async function tumAileler(supabase: SupabaseClient<Database>, kiraciId?: 
     kiraciId === undefined
       ? listeOku('katalog_aile', supabase.from('katalog_aile').select(secim(AILE_TUR_KOLONLARI)).eq('durum', YAYINDA).order('sira').order('kod').order('id').range(bas, son))
       : listeOku('katalog_aile', supabase.from('katalog_aile').select(secim(AILE_TUR_KOLONLARI)).eq('durum', YAYINDA).eq('tenant_id', kiraciId).order('sira').order('kod').order('id').range(bas, son)),
+  )
+}
+
+/**
+ * Yayındaki TÜM serilerin AĞIR alanları, `id` sırasıyla ve sayfalı (ALT-460: derleme anlık görüntüsü). `tumAileler` liste kolonlarını getirir; ağır iki jsonb
+ * (`olcu_cizimi`, `seri_kaydi`) bu AYRI okumadan gelir ve süreç başına BİR KEZ okunur (`derleme-okuma.ts`), yani derleme listeyi her sayfa için ağır kolonlarla taşımaz.
+ * Hata `KatalogOkumaHatasi` (yarım liste dönmez).
+ */
+export async function tumAileAgirlari(supabase: SupabaseClient<Database>): Promise<KatalogAileAgirSatiri[]> {
+  return tumSatirlariOku((bas, son) =>
+    listeOku('katalog_aile', supabase.from('katalog_aile').select(secim(AILE_AGIR_SATIR_KOLONLARI)).eq('durum', YAYINDA).order('id').range(bas, son)),
   )
 }
 
@@ -95,7 +133,7 @@ function turAnahtari(tur: number | null | undefined): number {
  * inilmez (ek okuma ister).
  *
  * SERİLER (URN-244, menünün "Kategoriler" seri kademesi): AYNI sorgudan her kategorinin kendi yayındaki ve modeli olan serileri de gelir (kimlik, kod, iki dilin ad ve
- * kısa adı, iki dilin slug'ı, ham kapak, model sayısı), tür sayfasındaki sırayla (`turSirasiylaDiz`). Yeni sorgu ve yeni kolon izni yok: hepsi `AILE_KOLONLARI`
+ * kısa adı, iki dilin slug'ı, ham kapak, model sayısı), tür sayfasındaki sırayla (`turSirasiylaDiz`). Yeni sorgu ve yeni kolon izni yok: hepsi `AILE_LISTE_KOLONLARI`
  * içindeki kolonlardır, bir istisna: `seri_kaydi->kisaAd` JSON yolu (yalnız kısa ad, ağır kayıt değil; seri sayfasıyla aynı ad çözücüsü için). Marka adı (ayrı tablo) menü okumasına ALINMAZ. Dil seçimi ve adres kurucudadır (`lib/katalog/menu`).
  *
  * TAZELEME: kapak seçimi serinin `sira`, `tur_sira` (KTL-225, URN-337: tür sayfasındaki sıra; 0 = sıra verilmemiş, sonda) ve `kod` değerine bağlıdır;

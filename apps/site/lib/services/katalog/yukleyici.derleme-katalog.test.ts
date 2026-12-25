@@ -115,14 +115,14 @@ describe('derleme katalog anlık görüntüsü (ALT-426)', () => {
     kur(katalog(20, 3))
     await butunSayfalariUret(20, 3)
     const kucuk = Object.fromEntries(TABLOLAR.map((t) => [t, sayac(t)]))
-    expect(kucuk).toEqual({ katalog_aile: 1, katalog_model: 1, katalog_kategori: 1, katalog_ust_aile: 1 })
+    expect(kucuk).toEqual({ katalog_aile: 2, katalog_model: 1, katalog_kategori: 1, katalog_ust_aile: 1 })
 
     temizle()
     kur(katalog(80, 8))
     await butunSayfalariUret(80, 8)
     const buyuk = Object.fromEntries(TABLOLAR.map((t) => [t, sayac(t)]))
-    // 80 x 8 = 640 model satırı: 500'lük iki sayfa; seri (80), kategori ve üst aile tek sayfa. Seri ve model sayısı 4 ve 2,7 kat arttı, aile / kategori / üst aile isteği DEĞİŞMEDİ.
-    expect(buyuk).toEqual({ katalog_aile: 1, katalog_model: 2, katalog_kategori: 1, katalog_ust_aile: 1 })
+    // 80 x 8 = 640 model satırı: 500'lük iki sayfa; seri (80), kategori ve üst aile tek sayfa. Seri ve model sayısı 4 ve 2,7 kat arttı, aile / kategori / üst aile isteği DEĞİŞMEDİ. Seri tablosu İKİ okumadır (ALT-460): liste anlık görüntüsü ve ağır alanlar (olcu_cizimi, seri_kaydi), ikisi de süreç başına bir kez.
+    expect(buyuk).toEqual({ katalog_aile: 2, katalog_model: 2, katalog_kategori: 1, katalog_ust_aile: 1 })
     // Hiçbir sorgu tek satır süzgeci (slug / kimlik eşitliği) taşımaz: hepsi tam tablo sayfası.
     expect(sahte.cagrilar.filter((c) => c.suzgecler.some((s) => s.kolon !== 'durum'))).toEqual([])
   })

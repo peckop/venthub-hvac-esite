@@ -1,4 +1,5 @@
 import {
+  aileAgirYukle,
   aileModelleriYukle,
   kategoriAgaciYukle,
   kategoriSssYukle,
@@ -21,6 +22,7 @@ import type { ModelYukleyicileri } from './model-sayfasi'
 export const MODEL_YUKLEYICILERI: ModelYukleyicileri = {
   model: (parca, dil) => modelAdresiyleYukle(parca, dil),
   seriler: () => markaSerileriYukle(),
+  seriAgir: (aileId) => aileAgirYukle(aileId),
   markalar: () => markaListesiYukle(),
   kategoriAgaci: () => kategoriAgaciYukle(),
   gorseller: (modelId) => modelGorselleriYukle(modelId),

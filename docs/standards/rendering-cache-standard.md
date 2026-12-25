@@ -505,6 +505,7 @@ numarası o günkü `yukleyici.ts`tir), kaynak `esleme.ts` ve `yukleyici.ts`tir.
 | `liste` | `markaListesiYukle` (110) | `markaListesi` → `katalog_marka` | `liste(marka)`, tr+en | `katalog_marka` |
 | `sayfa` | `markaYukle(slug)` (122) | `markaGetir` → `katalog_marka` | `sayfa(/tr/markalar/<m>)` + `sayfa(/en/brands/<m>)` | `katalog_marka` |
 | `sayfa` | `aileYukle(slug, dil)` (133) | `aileGetir` → `katalog_aile` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_aile` |
+| `liste` | `aileAgirYukle(aileId)` (ALT-460; model ve karşılaştır sayfaları) | `aileAgirGetir` → `katalog_aile` (yalnız `olcu_cizimi`, `seri_kaydi`) | `liste(aile)`, tr+en | `katalog_aile`, `katalog_kategori_aile_baglanti`, `katalog_aile_uygulama`, `icerik_yazi_aile` (`liste(aile)` etiketini çeken olaylar) |
 | `liste` | `aileModelleriYukle(aileId)` (145) | `aileModelleri` → `katalog_model` | `liste(urun)`, tr+en | `katalog_model`, `katalog_model_gorsel`, `katalog_model_kademe` |
 | `sayfa` | `ustAileYukle(slug, dil)` (157) | `ustAileGetir` → `katalog_ust_aile` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_ust_aile` |
 | `liste` | `ustAileSerileriYukle(ustAileId)` (169) | `ustAileSerileri` → `katalog_aile` | `liste(aile)`, tr+en | `katalog_aile`, `katalog_kategori_aile_baglanti`, `katalog_aile_uygulama`, `icerik_yazi_aile` |
@@ -580,6 +581,20 @@ gösterir):
 - **Kural:** dil önekli HTML (`/:lang(tr|en)/:yol*`) için `next.config.ts` `headers()` `max-age=0, must-revalidate` koyar (Next kendi başlığını yalnız yanıtta başlık yokken yazar). Sunucu tarafı ISR ve `revalidateTag` değişmez. `public` ve `s-maxage` yazılmaz.
 - **Oturumlu ve her istekte çizilen sayfalar kural dışıdır:** `hesap`/`account`, `panel`, `arama`/`search`, `odeme/sonuc`/`checkout/result` (ödeme sonucu, `searchParams` okur; URN-353) için Next'in kendi değeri (`private, no-cache, no-store, max-age=0, must-revalidate`) son sırada aynen geri yazılır (`HTML_OZEL_KAYNAKLARI`). Genel kural bu sayfalardan `private` ve `no-store` düşürmemelidir (kişisel veri tarayıcı diskinde ve geri tuşu geçmişinde kalırdı).
 - **Kapı:** `lib/rota/html-onbellek.test.ts` (etkin değer) ve `lib/rota/html-onbellek-dinamik.test.ts` (`app/[lang]` altında `force-dynamic` bulunan her sayfa iki dilde özel kuralın kapsamında olmalı; yeni oturumlu sayfa eklenip kural unutulursa kırmızı).
+
+### 5.5 Liste okuması ağır jsonb kolon taşımaz (ALT-460, 25 Aralık 2026)
+
+- **Kural:** LİSTE okuması (birden çok satır dönen katalog okuması: kategori serileri, tüm seriler, marka serileri, üst aile serileri, sayım, site haritası) ağır jsonb kolonları
+  TAŞIMAZ: `katalog_aile.olcu_cizimi`, `katalog_aile.seri_kaydi` ve `katalog_ust_aile.icerik`. Ağır alan yalnız TEK satırın okumasında gelir: seri sayfası (`aileGetir`,
+  tam kolonlar) ve model ile karşılaştır sayfalarının KENDİ serisi için kimlikle tek okuma (`aileAgirGetir` → `aileAgirYukle`, etiket `liste(aile)`); üst aile içeriği `ustAileIcerikGetir`.
+  Kısa ad yedeği ham kayıt yerine JSON yoluyla gelir (`kisa_ad_kayit:seri_kaydi->kisaAd`; `aileKisaAdi`, `seriGorunenAdi` bununla çalışır, çıktı değişmez).
+- **Neden (ölçüm, 25 Aralık 2026, canlı PostgREST, anon anahtar, 2 istek):** `katalog_aile` yayındaki 104 seri, tür sırasıyla. Eski kolon kümesi (ağır alanlı): ham JSON 1.152.492 bayt;
+  yeni (liste kolonları): 90.730 bayt (%92,1 az). gzip (seviye 6, yerelde sıkıştırıldı) 257.722 → 21.099 bayt (%91,8 az). Günlük ölçülen ~950 okuma ve sıkıştırılmış 395-435 KB/okuma
+  (ALT-460 kartı, sunucu tarafı sıkıştırma farklı olabilir) için çıkış kotasının büyük kısmı bu kolonlardandı; sayfa çıktıları değişmez.
+- **Derleme (ALT-426 anlık görüntüsü):** seri anlık görüntüsü liste kolonlarıyla kurulur; ağır alanlar AYRI sayfalı okumadır (`tumAileAgirlari`: `id, olcu_cizimi, seri_kaydi`), süreç başına bir kez,
+  yalnız tek seri çıktılarına (`aileGetir`, `aileAgirGetir`) birleşir (derleme başına `katalog_aile` iki istek grubu: liste ve ağır).
+- **Kapı:** `lib/services/katalog/liste-kolonlari.test.ts` (liste kolon sabitleri ham ağır kolon içermez; her `katalog_aile` okuması beklenen sabiti kullanır, ağır sabitler yalnız `aile.ts`teki
+  üç işlevde; sabotaj kolu). Yeni bir liste okuması eklenince tabloya eklenir; ağır kolon gerekiyorsa tek seri okumasına (kimlikle) taşınır.
 
 ---
 

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { altKategoriler, dilAdi, kategoriKartlari, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari, urunlerAdresi, urunlerKokuMu } from './icerik'
+import { aileKisaAdi, altKategoriler, dilAdi, kategoriKartlari, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari, urunlerAdresi, urunlerKokuMu } from './icerik'
 
 /** URN-189 kök + D1 + D2: liste içeriği. Adresler GERÇEK rota tablosundan (tohum) doğrulanır; sahte tablo yok. */
 
@@ -235,5 +235,22 @@ describe('modelBaglantilari', () => {
     expect(modelBaglantilari([model({ ad_en: 'Speed', slug_en: 'avens-5a-speed-controller' })], 'en')[0]?.href).toBe(
       '/en/products/avens-5a-speed-controller-p-ave-01801',
     )
+  })
+})
+
+describe('aileKisaAdi (ALT-460: liste satırı ham seri_kaydi taşımaz, yedek kisa_ad_kayit)', () => {
+  const ad = (o: Partial<Pick<KatalogAile, 'kisa_ad_tr' | 'kisa_ad_en' | 'kisa_ad_kayit'>>) => ({ kisa_ad_tr: null, kisa_ad_en: null, kisa_ad_kayit: null, ...o })
+
+  it('kolon kısa adı önce gelir (kırpılır); boşsa kisa_ad_kayit ({ tr, en }, kırpılır); hiçbiri yoksa null', () => {
+    expect(aileKisaAdi(ad({ kisa_ad_tr: ' Lineo ', kisa_ad_kayit: { tr: 'Yedek', en: 'Backup' } }), 'tr')).toBe('Lineo')
+    expect(aileKisaAdi(ad({ kisa_ad_kayit: { tr: ' Lineo Quiet ', en: 'Lineo Quiet EN' } }), 'tr')).toBe('Lineo Quiet')
+    expect(aileKisaAdi(ad({ kisa_ad_kayit: { tr: 'Lineo Quiet', en: 'Lineo Quiet EN' } }), 'en')).toBe('Lineo Quiet EN')
+    expect(aileKisaAdi(ad({ kisa_ad_tr: '  ', kisa_ad_kayit: { tr: 'Yedek', en: '' } }), 'tr')).toBe('Yedek')
+    expect(aileKisaAdi(ad({ kisa_ad_kayit: { tr: 'Yedek', en: '' } }), 'en')).toBeNull()
+    expect(aileKisaAdi(ad({}), 'tr')).toBeNull()
+  })
+
+  it('bozuk yedek (nesne olmayan, dil alanı metin olmayan) çökmez, null verir', () => {
+    for (const bozuk of ['x', 7, [], { tr: 5 }, true]) expect(aileKisaAdi(ad({ kisa_ad_kayit: bozuk }), 'tr')).toBeNull()
   })
 })
