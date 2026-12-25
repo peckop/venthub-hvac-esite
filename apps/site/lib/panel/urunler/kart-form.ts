@@ -1,0 +1,211 @@
+import { alanYazilabilirMi, type UrunKarti, type UrunKaynagi } from './kart-tipleri'
+import type { UrunDurumu } from './tipler'
+import { SINIRLAR, type AlanHatasi } from './yazma-tipleri'
+
+/**
+ * Ürün kartı form modeli (TSR-260 PR2; UK-4, VB-8, VB-23, HL-7): SAF işlevler. Form değeri metindir; sunucuya yalnız DEĞİŞEN alanlar, tipli olarak gider.
+ *  - UnoPIM kaynaklı üründe yalnız durum, teklif_modu, kdv_orani karşılaştırılır ve gönderilir (başka alan bu modülden çıkamaz).
+ *  - `ekstra` (maddeler) BÜTÜN dizidir: değişmediyse hiç gönderilmez, değiştiyse tam dizi gider; tanınmayan biçimdeki değer ASLA gönderilmez.
+ *  - Teknik değer yalnız mevcut anahtarlar için ve yalnız düz sayı, `[sayı, birim]`, metin, `true` biçimleri için düzenlenir; boşaltılan anahtar `null` (siler).
+ *  - `hiz_profili`, `isi_egrisi`, `sku` (güncellemede), `kaynak`, `tenant_id`, `id`, `updated_at` bu modülde HİÇ yoktur.
+ */
+
+export type TeknikTuru = 'sayi' | 'sayi-birim' | 'metin' | 'evet' | 'salt'
+
+export interface TeknikAlani {
+  anahtar: string
+  tur: TeknikTuru
+  birim: string | null
+}
+
+export interface FormDegeri {
+  adTr: string
+  adEn: string
+  kisaTr: string
+  kisaEn: string
+  /** Yalnız yeni ürün: model kodu = SKU. */
+  kod: string
+  /** Yalnız yeni ürün: seri kimliği. */
+  aileId: string
+  /** Satır başına bir madde. */
+  maddeler: string
+  durum: UrunDurumu
+  teklifModu: boolean
+  kdv: string
+  /** Anahtar → metin gösterimi (`evet` türünde 'true' / 'false'). */
+  teknik: Record<string, string>
+}
+
+export type Hatalar = Record<string, AlanHatasi>
+
+const sayiMi = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
+
+export function teknikAlanlari(kart: UrunKarti | null): TeknikAlani[] {
+  if (kart === null) return []
+  return kart.teknik.map((s): TeknikAlani => {
+    const ham = s.ham
+    if (sayiMi(ham)) return { anahtar: s.anahtar, tur: 'sayi', birim: null }
+    if (Array.isArray(ham) && ham.length === 2 && sayiMi(ham[0]) && typeof ham[1] === 'string' && ham[1].trim() !== '') return { anahtar: s.anahtar, tur: 'sayi-birim', birim: ham[1].trim() }
+    if (typeof ham === 'string' && ham.trim() !== '') return { anahtar: s.anahtar, tur: 'metin', birim: null }
+    if (ham === true) return { anahtar: s.anahtar, tur: 'evet', birim: null }
+    return { anahtar: s.anahtar, tur: 'salt', birim: null }
+  })
+}
+
+const sayiYaz = (n: number, dil: 'tr' | 'en'): string => (dil === 'tr' ? String(n).replace('.', ',') : String(n))
+
+/** Metin → sayı: yalnız `12`, `12,5`, `12.5`; boşluk, harf, binlik ayracı reddedilir. */
+export function sayiOku(metin: string): number | null {
+  const m = metin.trim().replace(',', '.')
+  if (!/^-?\d+(\.\d+)?$/.test(m)) return null
+  const n = Number(m)
+  return Number.isFinite(n) ? n : null
+}
+
+/** Kayıtlı kartın (ya da yeni ürünün boş) form değeri. */
+export function tabanDegeri(kart: UrunKarti | null, dil: 'tr' | 'en'): FormDegeri {
+  if (kart === null) return { adTr: '', adEn: '', kisaTr: '', kisaEn: '', kod: '', aileId: '', maddeler: '', durum: 'taslak', teklifModu: false, kdv: sayiYaz(20, dil), teknik: {} }
+  const teknik: Record<string, string> = {}
+  for (const s of kart.teknik) {
+    const ham = s.ham
+    if (sayiMi(ham)) teknik[s.anahtar] = sayiYaz(ham, dil)
+    else if (Array.isArray(ham) && sayiMi(ham[0])) teknik[s.anahtar] = sayiYaz(ham[0], dil)
+    else if (typeof ham === 'string') teknik[s.anahtar] = ham.trim()
+    else if (ham === true) teknik[s.anahtar] = 'true'
+    else teknik[s.anahtar] = ''
+  }
+  return {
+    adTr: kart.adTr,
+    adEn: kart.adEn ?? '',
+    kisaTr: kart.kisaAciklamaTr ?? '',
+    kisaEn: kart.kisaAciklamaEn ?? '',
+    kod: kart.sku,
+    aileId: kart.aileId ?? '',
+    maddeler: kart.maddeler.bicim === 'dizi' ? kart.maddeler.maddeler.join('\n') : '',
+    durum: kart.durum,
+    teklifModu: kart.teklifModu,
+    kdv: sayiYaz(kart.kdvOrani, dil),
+    teknik,
+  }
+}
+
+export const maddeSatirlari = (metin: string): string[] =>
+  metin
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter((s) => s !== '')
+
+const KDV_ALANI = 'kdv_orani'
+
+/** Karşılaştırma için normalleştirilmiş görünüm (boşluk farkı değişiklik sayılmaz). */
+function norm(v: FormDegeri, anahtarlar: readonly string[]): string {
+  return JSON.stringify([
+    v.adTr.trim(), v.adEn.trim(), v.kisaTr.trim(), v.kisaEn.trim(), v.kod.trim(), v.aileId, maddeSatirlari(v.maddeler), v.durum, v.teklifModu, v.kdv.trim(),
+    anahtarlar.map((k) => (v.teknik[k] ?? '').trim()),
+  ])
+}
+
+export function degistiMi(taban: FormDegeri, deger: FormDegeri): boolean {
+  return norm(taban, Object.keys(taban.teknik)) !== norm(deger, Object.keys(taban.teknik))
+}
+
+export interface KaydetHesabi {
+  alanlar: Record<string, unknown>
+  hatalar: Hatalar
+}
+
+const bos = (s: string): boolean => s.trim() === ''
+
+/**
+ * Kayıtlı ürün için gönderilecek alanlar. Kaynak kuralı BURADA da uygulanır (kart kaynağı sunucuda okunan değerdir; sunucu yine doğrular).
+ */
+export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: FormDegeri): KaydetHesabi {
+  const kaynak: UrunKaynagi = kart.kaynak
+  const alanlar: Record<string, unknown> = {}
+  const hatalar: Hatalar = {}
+
+  if (alanYazilabilirMi(kaynak, 'durum') && deger.durum !== taban.durum) alanlar.durum = deger.durum
+  if (alanYazilabilirMi(kaynak, 'teklif_modu') && deger.teklifModu !== taban.teklifModu) alanlar.teklif_modu = deger.teklifModu
+  if (alanYazilabilirMi(kaynak, KDV_ALANI) && deger.kdv.trim() !== taban.kdv.trim()) {
+    const n = sayiOku(deger.kdv)
+    if (n === null || n < 0 || n > 100) hatalar[KDV_ALANI] = bos(deger.kdv) ? 'zorunlu' : 'gecersiz'
+    else alanlar[KDV_ALANI] = n
+  }
+  if (kaynak !== 'panel') return { alanlar, hatalar }
+
+  const metinAlani = (alan: string, sinir: number, yeniDeger: string, eskiDeger: string, zorunlu: boolean): void => {
+    if (yeniDeger.trim() === eskiDeger.trim()) return
+    if (zorunlu && bos(yeniDeger)) hatalar[alan] = 'zorunlu'
+    else if (yeniDeger.trim().length > sinir) hatalar[alan] = 'gecersiz'
+    else alanlar[alan] = bos(yeniDeger) ? null : yeniDeger.trim()
+  }
+  metinAlani('ad_tr', SINIRLAR.ad, deger.adTr, taban.adTr, true)
+  metinAlani('ad_en', SINIRLAR.ad, deger.adEn, taban.adEn, false)
+  metinAlani('kisa_aciklama_tr', SINIRLAR.kisaAciklama, deger.kisaTr, taban.kisaTr, false)
+  metinAlani('kisa_aciklama_en', SINIRLAR.kisaAciklama, deger.kisaEn, taban.kisaEn, false)
+
+  // Maddeler: tanınmayan biçim ASLA gönderilmez; değişmediyse hiç gönderilmez; değiştiyse BÜTÜN dizi.
+  if (kart.maddeler.bicim !== 'taninmayan') {
+    const yeni = maddeSatirlari(deger.maddeler)
+    const eski = maddeSatirlari(taban.maddeler)
+    if (JSON.stringify(yeni) !== JSON.stringify(eski)) {
+      if (yeni.length > SINIRLAR.maddeSayisi || yeni.some((m) => m.length > SINIRLAR.madde)) hatalar.ekstra = 'gecersiz'
+      else alanlar.ekstra = yeni.length === 0 ? null : yeni
+    }
+  }
+
+  const teknik: Record<string, unknown> = {}
+  for (const t of teknikAlanlari(kart)) {
+    if (t.tur === 'salt') continue
+    const yeni = (deger.teknik[t.anahtar] ?? '').trim()
+    const eski = (taban.teknik[t.anahtar] ?? '').trim()
+    if (yeni === eski) continue
+    const alan = `teknik.${t.anahtar}`
+    if (yeni === '' || (t.tur === 'evet' && yeni === 'false')) teknik[t.anahtar] = null
+    else if (t.tur === 'evet') continue
+    else if (t.tur === 'metin') {
+      if (yeni.length > SINIRLAR.teknikMetin) hatalar[alan] = 'gecersiz'
+      else teknik[t.anahtar] = yeni
+    } else {
+      const n = sayiOku(yeni)
+      if (n === null) hatalar[alan] = 'gecersiz'
+      else teknik[t.anahtar] = t.tur === 'sayi-birim' && t.birim !== null ? [n, t.birim] : n
+    }
+  }
+  if (Object.keys(teknik).length > 0) alanlar.teknik = teknik
+  return { alanlar, hatalar }
+}
+
+/** Yeni ürün: zorunlu seri, model adı TR, model kodu (SKU). Sunucu `slug_*`, `model_kodu` ve `kaynak`ı kendisi koyar. */
+export function eklemeHesabi(deger: FormDegeri): KaydetHesabi {
+  const alanlar: Record<string, unknown> = {}
+  const hatalar: Hatalar = {}
+  const kod = deger.kod.trim().toLocaleUpperCase('en-US')
+  if (kod === '') hatalar.sku = 'zorunlu'
+  else if (!/^[A-Z0-9-]+$/.test(kod) || kod.length > SINIRLAR.sku) hatalar.sku = 'gecersiz'
+  else alanlar.sku = kod
+  if (deger.aileId === '') hatalar.aile_id = 'zorunlu'
+  else alanlar.aile_id = deger.aileId
+  if (bos(deger.adTr)) hatalar.ad_tr = 'zorunlu'
+  else if (deger.adTr.trim().length > SINIRLAR.ad) hatalar.ad_tr = 'gecersiz'
+  else alanlar.ad_tr = deger.adTr.trim()
+  const istege = (alan: string, sinir: number, v: string): void => {
+    if (bos(v)) return
+    if (v.trim().length > sinir) hatalar[alan] = 'gecersiz'
+    else alanlar[alan] = v.trim()
+  }
+  istege('ad_en', SINIRLAR.ad, deger.adEn)
+  istege('kisa_aciklama_tr', SINIRLAR.kisaAciklama, deger.kisaTr)
+  istege('kisa_aciklama_en', SINIRLAR.kisaAciklama, deger.kisaEn)
+  const satirlar = maddeSatirlari(deger.maddeler)
+  if (satirlar.length > 0) {
+    if (satirlar.length > SINIRLAR.maddeSayisi || satirlar.some((m) => m.length > SINIRLAR.madde)) hatalar.ekstra = 'gecersiz'
+    else alanlar.ekstra = satirlar
+  }
+  alanlar.durum = deger.durum
+  alanlar.teklif_modu = deger.teklifModu
+  const kdv = sayiOku(deger.kdv)
+  if (kdv === null || kdv < 0 || kdv > 100) hatalar[KDV_ALANI] = bos(deger.kdv) ? 'zorunlu' : 'gecersiz'
+  else alanlar[KDV_ALANI] = kdv
+  return { alanlar, hatalar }
+}
