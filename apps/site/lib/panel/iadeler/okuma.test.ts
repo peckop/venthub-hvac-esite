@@ -1,20 +1,22 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import { describe, expect, it } from 'vitest'
-import { IADE_KOLONLARI, IADE_SAYFA_SINIRI, SIPARIS_KOLONLARI, iadeleriCoz, iadeleriOku, siparisleriCoz } from './okuma'
+import { IADE_RPC, IADE_RPC_ARGUMANLARI, IADE_SAYFA_SINIRI, SIPARIS_KOLONLARI, iadeleriCoz, iadeleriOku, siparisleriCoz, toplamCoz } from './okuma'
 
 /**
  * Panel › Site › İadeler okuma katmanı. Ağ yok: gerçek Supabase istemcisi, `fetch`'i sahte PostgREST yanıtına yönlenmiş olarak kurulur.
- * Yanıt tabloya göre verilir (`{ kod }` = o PostgREST hata koduyla döner); sorgudaki `select=` ve `in` süzgeci kaydedilir.
+ * Yanıt tablo ya da işlev adına göre verilir (`{ kod }` = o PostgREST hata koduyla döner); sorgudaki `select=` ve `in` süzgeci, işlev gövdesi kaydedilir.
+ * İade listesi `admin_iade_listesi` işlevidir (SECURITY DEFINER; tutar ve yönetici notu yalnız buradan gelir), sipariş `venthub_orders` tablosudur.
  */
 type Yanit = unknown[] | { kod: string }
 type Yanitlar = Partial<Record<string, Yanit>>
 
-function istemci(yanitlar: Yanitlar, secimler: Record<string, string[]> = {}, firlat = false, sorgular: URL[] = []) {
-  const sahteFetch = async (girdi: RequestInfo | URL): Promise<Response> => {
+function istemci(yanitlar: Yanitlar, secimler: Record<string, string[]> = {}, firlat = false, sorgular: URL[] = [], govdeler: unknown[] = []) {
+  const sahteFetch = async (girdi: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     if (firlat) throw new Error('ag yok')
     const adres = new URL(typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url)
     sorgular.push(adres)
+    if (typeof init?.body === 'string') govdeler.push(JSON.parse(init.body) as unknown)
     const tablo = adres.pathname.split('/').pop() ?? ''
     ;(secimler[tablo] ??= []).push(adres.searchParams.get('select') ?? '')
     const yanit = yanitlar[tablo] ?? []
@@ -34,25 +36,31 @@ const IADE = (id: string, ek: Record<string, unknown> = {}): Record<string, unkn
   approved_at: '2026-12-21T10:00:00Z',
   processed_at: null,
   completed_at: null,
+  user_id: 'u-gizli',
+  refund_amount: null,
+  admin_notes: null,
+  created_at: '2026-12-20T10:00:00Z',
+  updated_at: '2026-12-21T10:00:00Z',
+  toplam: 1,
   ...ek,
 })
 const SIP = (id: string, ek: Record<string, unknown> = {}): Record<string, unknown> => ({ id: `o-${id}`, order_number: `W-${id}`, customer_email: 'a@example.com', ...ek })
 
-describe('seçilen kolonlar', () => {
-  it('okunamayan ve gösterilmeyen kolon yok, joker yok, dizgeler sabit', () => {
-    const hepsi = [IADE_KOLONLARI, SIPARIS_KOLONLARI].join(',')
-    for (const yasak of ['*', 'refund_amount', 'admin_notes', 'user_id', 'tenant_id', 'customer_phone', 'customer_name', 'shipping_address', 'billing_address']) expect(hepsi.includes(yasak), yasak).toBe(false)
-    expect(IADE_KOLONLARI).toBe('id, order_id, status, reason, description, requested_at, approved_at, processed_at, completed_at')
-    expect(SIPARIS_KOLONLARI).toBe('id, order_number, customer_email')
-  })
-
-  it('okuma ağa bu dizgelerle gider (joker yok)', async () => {
+describe('okuma yolu: yönetici işlevi', () => {
+  it('iade listesi tablodan değil admin_iade_listesi işlevinden gelir; durum süzgeci verilmez, sınır 200, sipariş kolonları joker içermez', async () => {
+    const sorgular: URL[] = []
+    const govdeler: unknown[] = []
     const secimler: Record<string, string[]> = {}
-    await iadeleriOku(istemci({ venthub_returns: [IADE('1')], venthub_orders: [SIP('1')] }, secimler))
+    await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: [SIP('1')] }, secimler, false, sorgular, govdeler))
+    expect(IADE_RPC).toBe('admin_iade_listesi')
+    expect(sorgular.some((u) => u.pathname.endsWith('/rpc/admin_iade_listesi'))).toBe(true)
+    expect(sorgular.some((u) => u.pathname.endsWith('/venthub_returns'))).toBe(false)
+    expect(govdeler[0]).toEqual({ p_limit: 200, p_offset: 0 })
+    expect(IADE_RPC_ARGUMANLARI).toEqual({ p_limit: IADE_SAYFA_SINIRI, p_offset: 0 })
     const sade = (l: string | undefined) => (l ?? '').replace(/\s+/g, '')
-    expect(sade(secimler.venthub_returns?.[0])).toBe(sade(IADE_KOLONLARI))
     expect(sade(secimler.venthub_orders?.[0])).toBe(sade(SIPARIS_KOLONLARI))
-    for (const l of Object.values(secimler).flat()) expect(l.includes('*')).toBe(false)
+    expect(SIPARIS_KOLONLARI.includes('*')).toBe(false)
+    for (const yasak of ['user_id', 'tenant_id', 'customer_phone', 'customer_name', 'shipping_address', 'billing_address']) expect(SIPARIS_KOLONLARI.includes(yasak), yasak).toBe(false)
   })
 })
 
@@ -60,6 +68,33 @@ describe('iadeleriCoz ve siparisleriCoz', () => {
   it('alanlar eşlenir; boş açıklama ve boş tarih null', () => {
     const [i] = iadeleriCoz([IADE('1', { description: ' ', approved_at: '' })]) ?? []
     expect(i).toMatchObject({ id: '1', siparisId: 'o-1', durum: 'approved', neden: 'Hasarlı geldi', aciklama: null, talepTarihi: '2026-12-20T10:00:00Z', onayTarihi: null, islemTarihi: null, tamamTarihi: null })
+  })
+
+  it('tutar ve yönetici notu eşlenir; null, boş ve yalnız boşluk not aynı "not yok"tur; user_id ve toplam çıkmaz', () => {
+    const [dolu, bos, bosluk, yok] = iadeleriCoz([IADE('1', { refund_amount: 1250.5, admin_notes: ' Kargo hasar raporu ekli ' }), IADE('2', { refund_amount: 0, admin_notes: '' }), IADE('3', { admin_notes: '   ' }), IADE('4', { refund_amount: undefined, admin_notes: undefined })]) ?? []
+    expect(dolu).toMatchObject({ tutar: 1250.5, yoneticiNotu: 'Kargo hasar raporu ekli' })
+    expect(bos).toMatchObject({ tutar: 0, yoneticiNotu: null })
+    expect(bosluk).toMatchObject({ tutar: null, yoneticiNotu: null })
+    expect(yok).toMatchObject({ tutar: null, yoneticiNotu: null })
+    for (const i of [dolu, bos, bosluk, yok]) {
+      expect(Object.keys(i ?? {})).not.toContain('user_id')
+      expect(Object.keys(i ?? {})).not.toContain('toplam')
+      expect(JSON.stringify(i)).not.toContain('u-gizli')
+    }
+  })
+
+  it('tutar sayı değilse ya da not metin değilse bütün sonuç null', () => {
+    expect(iadeleriCoz([IADE('1', { refund_amount: '12' })])).toBeNull()
+    expect(iadeleriCoz([IADE('1', { admin_notes: 5 })])).toBeNull()
+  })
+
+  it('toplamCoz: boş liste 0, ilk satırdan sayı, bozuk ya da satırdan küçük null', () => {
+    expect(toplamCoz([])).toBe(0)
+    expect(toplamCoz([IADE('1', { toplam: 250 })])).toBe(250)
+    expect(toplamCoz([IADE('1', { toplam: '250' })])).toBeNull()
+    expect(toplamCoz([IADE('1', { toplam: undefined })])).toBeNull()
+    expect(toplamCoz([IADE('1', { toplam: 1 }), IADE('2', { toplam: 1 })])).toBeNull()
+    expect(toplamCoz(null)).toBeNull()
   })
 
   it('bozuk satır bütün sonucu null yapar', () => {
@@ -74,8 +109,13 @@ describe('iadeleriCoz ve siparisleriCoz', () => {
 })
 
 describe('iadeleriOku', () => {
+  it('tamam: tutar ve yönetici notu iadeye gelir', async () => {
+    const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1', { refund_amount: 99.9, admin_notes: 'iç not' })], venthub_orders: [SIP('1')] }))
+    expect(s.durum === 'tamam' && s.iadeler[0]).toMatchObject({ tutar: 99.9, yoneticiNotu: 'iç not' })
+  })
+
   it('tamam: sipariş no ve e-posta iadeye bağlanır', async () => {
-    const s = await iadeleriOku(istemci({ venthub_returns: [IADE('1')], venthub_orders: [SIP('1')] }))
+    const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: [SIP('1')] }))
     expect(s.durum).toBe('tamam')
     if (s.durum !== 'tamam') return
     expect(s.kesildi).toBe(false)
@@ -84,33 +124,42 @@ describe('iadeleriOku', () => {
 
   it('iade yok: tamam ve boş (okunamadıdan ayrı); sipariş sorgusu atılmaz', async () => {
     const secimler: Record<string, string[]> = {}
-    expect(await iadeleriOku(istemci({ venthub_returns: [] }, secimler))).toEqual({ durum: 'tamam', iadeler: [], kesildi: false })
+    expect(await iadeleriOku(istemci({ admin_iade_listesi: [] }, secimler))).toEqual({ durum: 'tamam', iadeler: [], kesildi: false })
     expect(secimler.venthub_orders).toBeUndefined()
   })
 
+  it('toplam sınırda ya da altında: kesildi değil', async () => {
+    const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1', { toplam: IADE_SAYFA_SINIRI })], venthub_orders: [SIP('1')] }))
+    expect(s.durum === 'tamam' && s.kesildi).toBe(false)
+  })
+
+  it('toplam yok ya da bozuk: okunamadı (yarım liste sayılmaz)', async () => {
+    expect(await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1', { toplam: undefined })] }))).toEqual({ durum: 'olculemedi' })
+  })
+
   it('42501: yetkisiz; başka hata ya da bozuk satır: olculemedi', async () => {
-    expect(await iadeleriOku(istemci({ venthub_returns: { kod: '42501' } }))).toEqual({ durum: 'yetkisiz' })
-    expect(await iadeleriOku(istemci({ venthub_returns: { kod: 'XX000' } }))).toEqual({ durum: 'olculemedi' })
-    expect(await iadeleriOku(istemci({ venthub_returns: [IADE('1', { status: 3 })] }))).toEqual({ durum: 'olculemedi' })
+    expect(await iadeleriOku(istemci({ admin_iade_listesi: { kod: '42501' } }))).toEqual({ durum: 'yetkisiz' })
+    expect(await iadeleriOku(istemci({ admin_iade_listesi: { kod: 'XX000' } }))).toEqual({ durum: 'olculemedi' })
+    expect(await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1', { status: 3 })] }))).toEqual({ durum: 'olculemedi' })
   })
 
   it('sipariş okunamazsa iadeler yine gelir, yalnız sipariş bilgisi okunamadı olur', async () => {
     for (const siparis of [{ kod: '42501' }, { kod: 'XX000' }, [SIP('1', { id: '' })]] as Yanit[]) {
-      const s = await iadeleriOku(istemci({ venthub_returns: [IADE('1')], venthub_orders: siparis }))
+      const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: siparis }))
       expect(s.durum).toBe('tamam')
       if (s.durum === 'tamam') expect(s.iadeler[0]).toMatchObject({ siparisNo: null, eposta: null, siparisOkunamadi: true })
     }
   })
 
   it('siparişi görünmeyen iade: okunamadı değil, bilgi yok', async () => {
-    const s = await iadeleriOku(istemci({ venthub_returns: [IADE('1')], venthub_orders: [] }))
+    const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: [] }))
     expect(s.durum === 'tamam' && s.iadeler[0]).toMatchObject({ siparisNo: null, siparisOkunamadi: false })
   })
 
-  it(`sınır: ${IADE_SAYFA_SINIRI + 1}. kayıt gelirse kesildi; sipariş kimlikleri 50'lik gruplanır`, async () => {
-    const hepsi = Array.from({ length: IADE_SAYFA_SINIRI + 1 }, (_, i) => IADE(String(i)))
+  it(`sınır: işlev ${IADE_SAYFA_SINIRI} satır döner, toplam ${IADE_SAYFA_SINIRI + 1} ise kesildi; sipariş kimlikleri 50'lik gruplanır`, async () => {
+    const hepsi = Array.from({ length: IADE_SAYFA_SINIRI }, (_, i) => IADE(String(i), { toplam: IADE_SAYFA_SINIRI + 1 }))
     const sorgular: URL[] = []
-    const s = await iadeleriOku(istemci({ venthub_returns: hepsi }, {}, false, sorgular))
+    const s = await iadeleriOku(istemci({ admin_iade_listesi: hepsi }, {}, false, sorgular))
     expect(s.durum === 'tamam' && s.kesildi && s.iadeler.length).toBe(IADE_SAYFA_SINIRI)
     expect(sorgular.filter((u) => u.pathname.endsWith('venthub_orders'))).toHaveLength(4)
   })

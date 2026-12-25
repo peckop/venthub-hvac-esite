@@ -6,16 +6,18 @@ import type { Dil } from '@/lib/dil'
 import { panelAdresi } from '@/lib/panel/adres'
 import { rozetSinifi, sonrakiDurumlar } from '@/lib/panel/iadeler/gorunum'
 import type { IadeKaydi } from '@/lib/panel/iadeler/okuma'
-import { tarihYaz } from '../site-siparisleri/siparis-karti'
+import { paraYaz, tarihYaz } from '../site-siparisleri/siparis-karti'
 import { doldur } from '../site-siparisleri/metin-dilden'
 import { DURUM_ANAHTARI, EYLEM_ANAHTARI, type IadeMetni, kodMetni } from './metin-dilden'
 
 const bolumBaslik = { margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 700 } as const
+const PARA_BIRIMI = 'TRY'
 const bolumSatir = { margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', textWrap: 'pretty' } as const
 
 /**
  * Tek iade kartı (şartname IA-3..IA-5; prototip PanelSite.dc.html 87-89): `<details>` ile aç/kapa. Tabloda iade numarası, kalem, taşıyıcı, takip
- * no, geçmiş ve (kolon yetkisi olmadığı için) iade tutarı yoktur: bu bölümler ÇİZİLMEZ; ekranda yalnız canlı verisi olan alanlar durur.
+ * no ve geçmiş yoktur: bu bölümler ÇİZİLMEZ; ekranda yalnız canlı verisi olan alanlar durur. İade tutarı (yoksa satır çizilmez) ve iç not
+ * (boşsa "Not yok.") yönetici okuma işlevinden gelir; iç not müşteriye gitmez.
  * Durum değiştiren her düğme ve alan çizilir ama devre dışıdır ("Henüz açık değil"); "Siparişe git" gerçek bağlantıdır.
  */
 export function IadeKarti({ i, dil, metin }: { i: IadeKaydi; dil: Dil; metin: IadeMetni }) {
@@ -62,6 +64,16 @@ export function IadeKarti({ i, dil, metin }: { i: IadeKaydi; dil: Dil; metin: Ia
                 {t.ad} · {tarihYaz(dil, t.t, true)}
               </p>
             ))}
+          </section>
+          {i.tutar === null ? null : (
+            <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
+              <h2 style={bolumBaslik}>{metin['sy.i-tutar']}</h2>
+              <p style={bolumSatir}>{paraYaz(dil, i.tutar, PARA_BIRIMI)}</p>
+            </section>
+          )}
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
+            <h2 style={bolumBaslik}>{metin['sy.f-not']}</h2>
+            <p style={bolumSatir}>{i.yoneticiNotu ?? metin['sy.not-yok']}</p>
           </section>
           {/* Yazma yüzeyi: hepsi devre dışı (yalnız okuma). Alanlar sonraki adıma göre çizilir (şartname IA-5). */}
           <div title={HAD} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>

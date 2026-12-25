@@ -3,14 +3,15 @@ import { TextField } from '@/components/ds/form/TextField'
 import { Badge } from '@/components/ds/surface/Badge'
 import { Card } from '@/components/ds/surface/Card'
 import type { Dil } from '@/lib/dil'
-import { gecerlilik, rozetSinifi } from '@/lib/panel/kuponlar/gorunum'
-import type { KuponKaydi } from '@/lib/panel/kuponlar/okuma'
+import { ALAN_ETIKETI, gecerlilik, islemAnahtari, rozetSinifi } from '@/lib/panel/kuponlar/gorunum'
+import type { GecmisDegeri, GecmisOkuma, GecmisSatiri, KuponKaydi } from '@/lib/panel/kuponlar/okuma'
 import { doldur } from '../site-siparisleri/metin-dilden'
 import { paraYaz, tarihYaz } from '../site-siparisleri/siparis-karti'
 import { DenemeAlani } from './deneme-alani'
 import type { KuponMetni } from './metin-dilden'
 
 const bolumBaslik = { margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 700 } as const
+const bolumSatir = { margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', textWrap: 'pretty' } as const
 const PARA_BIRIMI = 'TRY'
 
 const sayiYaz = (dil: Dil, x: number): string => new Intl.NumberFormat(dil, { maximumFractionDigits: 4 }).format(x)
@@ -33,11 +34,31 @@ function gecerlilikMetni(k: KuponKaydi, dil: Dil, metin: KuponMetni): string {
   return doldur(metin['sy.gecerlilik-v'], { a: gun(g.baslangic), b: gun(g.bitis) })
 }
 
+/** Geçmiş satırındaki değeri alanına göre yazar: durum, tür, tarih ve tutar biçimli; boş değer "—" (sınırda "∞"). */
+function degerYaz(dil: Dil, metin: KuponMetni, alan: keyof typeof ALAN_ETIKETI, d: GecmisDegeri | undefined): string {
+  if (d === undefined) return '—'
+  if (alan === 'is_active') return d === true ? metin['ku.d-etkin'] : d === false ? metin['sy.pasif'] : '—'
+  if (d === null) return alan === 'usage_limit' ? '∞' : '—'
+  if (alan === 'discount_type') return turAdi(metin, String(d))
+  if (alan === 'valid_from' || alan === 'valid_until') return typeof d === 'string' ? tarihYaz(dil, d, false) : '—'
+  if (alan === 'minimum_order_amount') return typeof d === 'number' ? paraYaz(dil, d, PARA_BIRIMI) : '—'
+  return typeof d === 'number' ? sayiYaz(dil, d) : String(d)
+}
+
+/** Tek geçmiş satırı: tarih · işlem · değişen alanlar · neden. Kişi kimliği (actor) okuma katmanında atıldığı için burada yoktur. */
+function gecmisSatiri(g: GecmisSatiri, dil: Dil, metin: KuponMetni): string {
+  const farklar = g.degisiklikler.map((c) => {
+    const a = metin[ALAN_ETIKETI[c.alan]]
+    return c.once === undefined ? doldur(metin['sy.k-fark-yeni'], { a, sonra: degerYaz(dil, metin, c.alan, c.sonra) }) : doldur(metin['sy.k-fark'], { a, once: degerYaz(dil, metin, c.alan, c.once), sonra: degerYaz(dil, metin, c.alan, c.sonra) })
+  })
+  return [tarihYaz(dil, g.tarih, true), metin[islemAnahtari(g.islem)], ...farklar, g.neden].filter((x): x is string => x !== null && x !== '').join(' · ')
+}
+
 /**
- * Tek kupon kartı (şartname KP-3..KP-5; prototip PanelSite.dc.html 107-111): `<details>` ile aç/kapa. "İşlem geçmişi" bölümü ÇİZİLMEZ (kupon geçmişi
- * tablosu yok). Düzenleme alanları ve Kaydet / Durdur / Etkinleştir çizilir ama devre dışıdır ("Henüz açık değil"); Deneme alanı yazma değildir ve ÇALIŞIR.
+ * Tek kupon kartı (şartname KP-3..KP-5, E-4; prototip PanelSite.dc.html 107-111): `<details>` ile aç/kapa. "İşlem geçmişi" bölümü seçili kartta
+ * (`gecmis` verilmiş, kart açık gelir) satırları, diğerlerinde "Geçmişi göster" bağlantısını çizer (her kart için ayrı okuma yapılmaz). Düzenleme alanları ve Kaydet / Durdur / Etkinleştir çizilir ama devre dışıdır ("Henüz açık değil"); Deneme alanı yazma değildir ve ÇALIŞIR.
  */
-export function KuponKarti({ k, dil, metin }: { k: KuponKaydi; dil: Dil; metin: KuponMetni }) {
+export function KuponKarti({ k, dil, metin, gecmis, gecmisAdresi }: { k: KuponKaydi; dil: Dil; metin: KuponMetni; gecmis?: GecmisOkuma; gecmisAdresi: string }) {
   const HAD = metin['pu.henuz-acik-degil']
   const bilgi = [
     indirimMetni(k, dil, metin),
@@ -49,7 +70,7 @@ export function KuponKarti({ k, dil, metin }: { k: KuponKaydi; dil: Dil; metin: 
 
   return (
     <Card data-kupon={k.id}>
-      <details>
+      <details open={gecmis !== undefined}>
         <summary style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', cursor: 'pointer' }}>
           <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
             <strong>{k.kod}</strong>
@@ -76,6 +97,24 @@ export function KuponKarti({ k, dil, metin }: { k: KuponKaydi; dil: Dil; metin: 
                 gecersiz: metin['sy.dene-gecersiz'],
               }}
             />
+          </section>
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
+            <h2 style={bolumBaslik}>{metin['sy.gecmis']}</h2>
+            {gecmis === undefined ? (
+              <a href={gecmisAdresi}>{metin['sy.k-gecmis-goster']}</a>
+            ) : gecmis.durum === 'yetkisiz' ? (
+              <p style={bolumSatir}>{metin['sy.goruntuleme-yok']}</p>
+            ) : gecmis.durum === 'olculemedi' ? (
+              <p style={bolumSatir}>{metin['sy.gecmis-okunamadi']}</p>
+            ) : gecmis.satirlar.length === 0 ? (
+              <p style={bolumSatir}>{metin['sy.gecmis-yok']}</p>
+            ) : (
+              gecmis.satirlar.map((g) => (
+                <p key={g.id} style={bolumSatir}>
+                  {gecmisSatiri(g, dil, metin)}
+                </p>
+              ))
+            )}
           </section>
           {/* Yazma yüzeyi: hepsi devre dışı (yalnız okuma). Kod yalnız yeni kuponda yazılır, bu yüzden burada kod alanı yoktur (şartname KP-5). */}
           <div title={HAD} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
