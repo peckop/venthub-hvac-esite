@@ -244,7 +244,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
                 <BelgeOnizle metin={belgeMetin} dil={dil} tur="teklif" veri={belge} />
               ) : (
                 <p data-belge-yok="" className="to-not" style={{ margin: 0, padding: 'var(--bosluk-16)' }}>
-                  {M('pu.henuz-acik-degil')}
+                  {M('odeme.henuz-acik-degil')}
                 </p>
               )}
             </section>
