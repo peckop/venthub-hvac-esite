@@ -1,0 +1,1055 @@
+{
+ "paket": "ktl311-kategori-sss-prototip-sirasi",
+ "onay_no": "927",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-311 kategori SSS paketi (onay 927): 14 kategorinin SSS kümesi prototip dizi sırası ve metniyle eşitlenir (kategori başına sil-yaz). Esas: Design prototipi tur-sss-2026-11-02.json ve grup-sss.json (OPS 25 Aralık: esas UnoPIM/prototip). Seriye özel Lineo Quiet soruları bu pakette YOK (seri düzeyi SSS alanı Altyapı planında). Canlı kümeler beklenen_eski ile birebir aynı değilse o kategoride hiçbir şey yazılmaz. İSTİSNA (1 alan): prototip metni \"Standard models are single-speed; the dual-polarity (Dahlander) models coded T4/T8 have two speeds.\" yazıcının sağlık beyanı sözcük taramasına takılır (\"dual-polarity\" içindeki \"arit\" harf dizisi; tarama gevşetilmez); bu alanda canlı metin (\"Standard models are single-speed; the pole-changing (Dahlander) models coded T4/T8 have two speeds.\") korunur.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:\\tmp\\ops653\\site\\vitrin\\assets\\veri\\tur-sss-2026-11-02.json",
+   "sha256": "3d624bd0d67f43282545ad17ed7ad89bcc36d95f94ba6e0250c04c81d67771d2"
+  },
+  {
+   "yol": "C:\\tmp\\ops653\\site\\vitrin\\assets\\veri\\grup-sss.json",
+   "sha256": "ec4beff3d854c72c21b4e278b3e5bc2bbebbdab258c8c3574be1c0d4abec0b6c"
+  }
+ ],
+ "alan_kurallari": {},
+ "beklenen_sayim": {
+  "katalog_kategori_sss.(kume)": 14
+ },
+ "beklenen_hedef": 14,
+ "satirlar": [],
+ "sss_kume_tavani": 14,
+ "sss_kumeler": [
+  {
+   "kod": "acid-resistant-fans",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "STORM ile SEAT arasındaki fark nedir?",
+     "soru_en": "What is the difference between STORM and SEAT?",
+     "cevap_tr": "STORM, SEAT ile aynı malzemeden ve daha yüksek statik basınç için tasarlanmıştır: 600–4500 Pa; SEAT serisi 600–2000 Pa aralığındadır.",
+     "cevap_en": "STORM is made of the same material as SEAT, for higher static pressure: 600–4500 Pa; the SEAT series ranges 600–2000 Pa.",
+     "durum": "yayinda",
+     "kaynak": "SEAT Ventilation broşürü (Kasım 2024) s.9, s.23"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Hangi sıcaklığa kadar kullanılır?",
+     "soru_en": "Up to what temperature can it be used?",
+     "cevap_tr": "Polipropilen gövde en çok 60 °C’ye dayanır.",
+     "cevap_en": "The polypropylene body withstands up to 60 °C.",
+     "durum": "yayinda",
+     "kaynak": "SEAT Ventilation broşürü (Kasım 2024) s.4, s.23"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "ATEX bölgesinde kullanılabilir mi?",
+     "soru_en": "Can it be used in an ATEX zone?",
+     "cevap_tr": "ATEX sürümü yalnız Zone 2, Kategori 3 GAZ içindir. Frekans inverteriyle kullanılırsa motorda PTC sensörü zorunludur.",
+     "cevap_en": "The ATEX version is only for Zone 2, Category 3 GAS. If used with a frequency inverter, a PTC sensor on the motor is mandatory.",
+     "durum": "yayinda",
+     "kaynak": "SEAT Ventilation broşürü (Kasım 2024) s.9-15; kurulum kılavuzu v3 s.17"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "STORM ile SEAT arasındaki fark nedir?",
+     "soru_en": "What is the difference between STORM and SEAT?",
+     "cevap_tr": "STORM aynı malzemeden, daha yüksek statik basınç için tasarlanmıştır: 600–4500 Pa; SEAT serisi 600–2000 Pa aralığındadır.",
+     "cevap_en": "STORM is made of the same material for higher static pressure: 600–4500 Pa; the SEAT series ranges 600–2000 Pa.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"acid-resistant-fans\"].sss[0]"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Asit tankında kullanılabilir mi?",
+     "soru_en": "Can it be used on an acid tank?",
+     "cevap_tr": "SEAT Ventilation asit tankı, atık su tankı ve scrubber havalandırmasını örnek uygulama olarak verir; hava 60 °C’yi aşmamalıdır.",
+     "cevap_en": "SEAT Ventilation gives acid-tank, wastewater-tank and scrubber ventilation as example applications; the air must not exceed 60 °C.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"acid-resistant-fans\"].sss[1]"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Hangi sıcaklığa kadar kullanılır?",
+     "soru_en": "Up to what temperature can it be used?",
+     "cevap_tr": "Polipropilen gövde en çok 60 °C’ye dayanır.",
+     "cevap_en": "The polypropylene body withstands up to 60 °C.",
+     "durum": "yayinda",
+     "kaynak": "SEAT Ventilation broşürü (Kasım 2024) s.4, s.23"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "ATEX bölgesinde kullanılabilir mi?",
+     "soru_en": "Can it be used in an ATEX zone?",
+     "cevap_tr": "ATEX sürümü yalnız Zone 2, Kategori 3 GAZ içindir. Frekans inverteriyle kullanılırsa motorda PTC sensörü zorunludur.",
+     "cevap_en": "The ATEX version is only for Zone 2, Category 3 GAS. If used with a frequency inverter, a PTC sensor on the motor is mandatory.",
+     "durum": "yayinda",
+     "kaynak": "SEAT Ventilation broşürü (Kasım 2024) s.9-15; kurulum kılavuzu v3 s.17"
+    },
+    {
+     "sira": 4,
+     "soru_tr": "Yağmurda çatıda kalabilir mi?",
+     "soru_en": "Can it stay on the roof in rain?",
+     "cevap_tr": "Paket, drenaj delikli su geçirmez başlıkla gelir; SEAT Ventilation JET’i genellikle çatıya kurulan sistem olarak tanımlar.",
+     "cevap_en": "The package comes with a watertight hood with drain holes; SEAT Ventilation describes JET as a system generally mounted on the roof.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"acid-resistant-fans\"].sss[4]"
+    }
+   ],
+   "alinti": "prototip sırası: 5 soru (canlı 3); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "axial-industrial-fans",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "Sıcak havada kullanılır mı?",
+     "soru_en": "Can it be used with hot air?",
+     "cevap_tr": "Katalog sürekli çalışma aralığını −15 °C ile +70 °C arasında verir; sıcak duman taşırken üst sınır 70 °C’dir.",
+     "cevap_en": "The catalogue gives the continuous operating range as −15 °C to +70 °C; the upper limit is 70 °C when handling hot fumes.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Industrial Ventilation kataloğu 163043 (Mayıs 2020) s.24"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Hangi ortamlarda kullanılır?",
+     "soru_en": "In which environments is it used?",
+     "cevap_tr": "ATEX Grup II kapsamında, gaz ya da toz nedeniyle patlayıcı atmosfer oluşabilen ortamlar için tasarlanmıştır.",
+     "cevap_en": "It is designed for ATEX Group II environments where an explosive atmosphere can occur due to gas or dust.",
+     "durum": "yayinda",
+     "kaynak": "Vortice E-ATEX Range kataloğu s.3, s.4"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Hangi ortamlarda kullanılır?",
+     "soru_en": "In which environments is it used?",
+     "cevap_tr": "ATEX Grup II kapsamında, gaz ya da toz nedeniyle patlayıcı atmosfer oluşabilen ortamlarda; ortamın sınıflandırması ilgili makamlarca yapılmalıdır.",
+     "cevap_en": "Within ATEX Group II, in environments where an explosive atmosphere can occur due to gas or dust; the environment must be classified by the relevant authorities.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"axial-industrial-fans\"].sss[0]"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Kanala atışta kullanılır mı?",
+     "soru_en": "Can it be used with a duct?",
+     "cevap_tr": "Katalog fanı yüksek basınç kaybı olmayan uygulamalar için tanımlar; basınç kaybı olan kurulum için VORTICEL A-E serisi tanımlıdır.",
+     "cevap_en": "The catalogue defines the fan for applications without high pressure drops; for installations with pressure drops the VORTICEL A-E series is defined.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"axial-industrial-fans\"].sss[1]"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Tozlu ya da korozif ortamda kullanılır mı?",
+     "soru_en": "Can it be used in dusty or corrosive places?",
+     "cevap_tr": "Motor IP54 korumalıdır; ancak katalog taşınan havanın tozlu, asitli ya da korozif olmaması gerektiğini belirtir.",
+     "cevap_en": "The motor is IP54 protected; the catalogue, however, states the conveyed air must not be dusty, acidic or corrosive.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"axial-industrial-fans\"].sss[2]"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Hızı ayarlanabilir mi?",
+     "soru_en": "Can the speed be adjusted?",
+     "cevap_tr": "Hız Vortice hız kumandalarıyla ayarlanır; aksesuar listesi s.22’dedir.",
+     "cevap_en": "Speed is adjusted with Vortice controllers; the accessory list is on p.22.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"axial-industrial-fans\"].sss[3]"
+    },
+    {
+     "sira": 4,
+     "soru_tr": "Sıcak havada kullanılır mı?",
+     "soru_en": "Can it be used with hot air?",
+     "cevap_tr": "Katalog sürekli çalışma aralığını −15 / +70 °C olarak verir; sıcak dumanla çalışmada en çok 70 °C.",
+     "cevap_en": "The catalogue gives the continuous operating range as −15 / +70 °C; maximum 70 °C when handling hot fumes.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"axial-industrial-fans\"].sss[4]"
+    }
+   ],
+   "alinti": "prototip sırası: 5 soru (canlı 2); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "bathroom-toilet-fans",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "Uzun bir kanala bağlanabilir mi?",
+     "soru_en": "Can it be connected to a long duct?",
+     "cevap_tr": "Katalog orta uzunlukta atış kanalını uygun görür. Azami basınç 39–49 Pa olduğu için uzun ya da çok dirsekli hatta debi düşer; böyle bir hatta santrifüj VORT Quadro Evo serisi daha yüksek basınç verir.",
+     "cevap_en": "The catalogue considers a medium-length exhaust duct suitable. With a maximum pressure of 39–49 Pa the airflow drops on a long run or one with many bends; on such a run the centrifugal VORT Quadro Evo series gives higher pressure.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Residential Ventilation kataloğu 186926 (Eylül 2024) s.24"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Bir fan iki odayı havalandırabilir mi?",
+     "soru_en": "Can one fan ventilate two rooms?",
+     "cevap_tr": "Katalog 100 m³/h’lik ünite için iki oda örneği verir: banyo 60 m³/h, WC 35 m³/h (s.14). İkinci oda için ikinci oda ağzı gerekir: gömme kasalarda QE-AD, K90 R 2R/2L ve S 2R/2L kasalarda kasayla birlikte gelir (s.11–12).",
+     "cevap_en": "For the 100 m³/h unit the catalogue gives a two-room example: bathroom 60 m³/h, toilet 35 m³/h (p.14). A second-room spigot is needed for the second room: QE-AD on the recessed casings, and supplied with the casing on the K90 R 2R/2L and S 2R/2L casings (p.11–12).",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT QUADRO EVO kataloğu 179649 (Mart 2023) s.11-12, s.14"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Hız ayarlanabilir mi?",
+     "soru_en": "Can the speed be adjusted?",
+     "cevap_tr": "Punto Evo Flexo modellerinde hız, Vortice hız ayarlayıcı aksesuarlarıyla ayarlanır. Katalog, C 1.5, SCNRB ve C5 0.5 ayarlayıcılarının zamanlayıcılı ya da otomatik panjurlu ürünlere uygun olmadığını belirtir.",
+     "cevap_en": "On the Punto Evo Flexo models the speed is adjusted with Vortice speed-controller accessories. The catalogue states that the C 1.5, SCNRB and C5 0.5 controllers are not suitable for products with a timer or automatic shutters.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Residential Ventilation kataloğu 186926 (Eylül 2024) s.24, s.106"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Nem sensörlü model nasıl çalışır?",
+     "soru_en": "How does the humidity-sensor model work?",
+     "cevap_tr": "T HCS modeli bağıl nem eşiği aşılınca kendiliğinden çalışır. Nem eşiği kurulumda %60, 70, 80 ya da 90 olarak seçilir. Işık kapandıktan sonra zamanlayıcıyla 3–20 dk daha çalışır.",
+     "cevap_en": "The T HCS model starts by itself when the relative humidity threshold is exceeded. The threshold is set at installation to 60, 70, 80 or 90%. After the light is switched off it runs on for 3–20 min with the timer.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Residential Ventilation kataloğu 186926 (Eylül 2024) s.5, s.6"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Uzun bir kanala bağlanabilir mi?",
+     "soru_en": "Can it be connected to a long duct?",
+     "cevap_tr": "Katalog orta uzunlukta atış kanalını uygun görür. Azami basınç 39–49 Pa olduğu için uzun ya da çok dirsekli hatta debi düşer; böyle bir hatta santrifüj VORT Quadro Evo serisi daha yüksek basınç verir.",
+     "cevap_en": "The catalogue considers a medium-length exhaust duct suitable. With a maximum pressure of 39–49 Pa the airflow drops on a long run or one with many bends; on such a run the centrifugal VORT Quadro Evo series gives higher pressure.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Residential Ventilation kataloğu 186926 (Eylül 2024) s.24"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Hız ayarlanabilir mi?",
+     "soru_en": "Can the speed be adjusted?",
+     "cevap_tr": "Modeller tek hızlıdır; hız Vortice hız ayarlayıcılarıyla (C 1.5, SCNRB, C5 0.5) düşürülür. Bu ayarlayıcılar zamanlayıcılı T ve T HCS modellerinde kullanılmaz.",
+     "cevap_en": "The models are single-speed; the speed is reduced with Vortice speed controllers (C 1.5, SCNRB, C5 0.5). These controllers are not suitable for the T and T HCS timer models.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"bathroom-toilet-fans\"].sss[1]"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Nem sensörlü model nasıl çalışır?",
+     "soru_en": "How does the humidity-sensor model work?",
+     "cevap_tr": "T HCS modeli bağıl nem eşiği aşılınca kendiliğinden çalışır; eşik fabrikada %60, kurulumda 60, 70, 80 ya da 90 olarak seçilir. Işık kapandıktan sonra zamanlayıcıyla 3–20 dk daha çalışır.",
+     "cevap_en": "The T HCS model starts by itself when the relative humidity threshold is exceeded; the threshold is 60% from the factory and is set at installation to 60, 70, 80 or 90%. After the light is switched off it runs on for 3–20 min with the timer.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"bathroom-toilet-fans\"].sss[2]"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Bir fan iki odayı havalandırabilir mi?",
+     "soru_en": "Can one fan ventilate two rooms?",
+     "cevap_tr": "Katalog 100 m³/h’lik ünite için iki oda örneği verir: banyo 60 m³/h, WC 35 m³/h (s.14). İkinci oda için ikinci oda ağzı gerekir: gömme kasalarda QE-AD, K90 R 2R/2L ve S 2R/2L kasalarda kasayla birlikte gelir (s.11–12).",
+     "cevap_en": "For the 100 m³/h unit the catalogue gives a two-room example: bathroom 60 m³/h, toilet 35 m³/h (p.14). A second-room spigot is needed for the second room: QE-AD on the recessed casings, and supplied with the casing on the K90 R 2R/2L and S 2R/2L casings (p.11–12).",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT QUADRO EVO kataloğu 179649 (Mart 2023) s.11-12, s.14"
+    }
+   ],
+   "alinti": "prototip sırası: 4 soru (canlı 4); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "centrifugal-fans",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "Hangi sıcaklığa kadar kullanılır?",
+     "soru_en": "Up to what temperature can it be used?",
+     "cevap_tr": "Taşınan hava sürekli çalışmada en çok 130 °C, ortam sıcaklığı en çok 60 °C olabilir.",
+     "cevap_en": "The transported air may be up to 130 °C in continuous operation, and the ambient up to 60 °C.",
+     "durum": "yayinda",
+     "kaynak": "Casals AF 2024 kataloğu (CV092024) s.13"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Tozlu havada kullanılabilir mi?",
+     "soru_en": "Can it be used in dusty air?",
+     "cevap_tr": "Katalog temiz ya da tozlu hava taşımak için uygun görür; pervane kendi kendini temizleyen tiptir.",
+     "cevap_en": "The catalogue considers it suitable for clean or dusty air; the impeller is self-cleaning.",
+     "durum": "yayinda",
+     "kaynak": "Casals AF 2024 kataloğu (CV092024) s.13"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Ticari mutfakta kullanılabilir mi?",
+     "soru_en": "Can it be used in a commercial kitchen?",
+     "cevap_tr": "Evet; katalog seriyi endüstriyel mutfaklardan yağlı havanın çekişi için uygun gösterir. Motor hava akışının dışındadır, üç fazlı modellerde hava 120 °C’ye kadar çıkabilir.",
+     "cevap_en": "Yes; the catalogue shows the series as suitable for extracting grease-laden air from industrial kitchens. The motor is outside the airflow; on three-phase models the air can reach 120 °C.",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT QBK SAL-KC EVO kataloğu 190829 (Eylül 2025) s.4-5, s.7"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Dış mekâna kurulabilir mi?",
+     "soru_en": "Can it be installed outdoors?",
+     "cevap_tr": "Evet, TEJ yağmur başlığı takılırsa.",
+     "cevap_en": "Yes, when the TEJ rain cover is fitted.",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT QBK SAL-KC EVO kataloğu 190829 (Eylül 2025) s.7, s.18"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Hangi sıcaklığa kadar kullanılır?",
+     "soru_en": "Up to what temperature can it be used?",
+     "cevap_tr": "Taşınan hava sürekli çalışmada en çok 130 °C, ortam 60 °C.",
+     "cevap_en": "Transported air up to 130 °C in continuous operation, ambient 60 °C.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"centrifugal-fans\"].sss[0]"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Tozlu havada kullanılabilir mi?",
+     "soru_en": "Can it be used in dusty air?",
+     "cevap_tr": "Katalog temiz ya da tozlu hava taşımak için uygun görür; pervane kendi kendini temizleyen tiptir.",
+     "cevap_en": "The catalogue considers it suitable for clean or dusty air; the impeller is self-cleaning.",
+     "durum": "yayinda",
+     "kaynak": "Casals AF 2024 kataloğu (CV092024) s.13"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Ticari mutfakta kullanılabilir mi?",
+     "soru_en": "Can it be used in a commercial kitchen?",
+     "cevap_tr": "Evet; katalog seriyi endüstriyel mutfaklardan yağlı havanın çekişi için uygun gösterir. Motor hava akışının dışındadır, üç fazlı modellerde hava 120 °C’ye kadar çıkabilir.",
+     "cevap_en": "Yes; the catalogue shows the series as suitable for extracting grease-laden air from industrial kitchens. The motor is outside the airflow; on three-phase models the air can reach 120 °C.",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT QBK SAL-KC EVO kataloğu 190829 (Eylül 2025) s.4-5, s.7"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Dış mekâna kurulabilir mi?",
+     "soru_en": "Can it be installed outdoors?",
+     "cevap_tr": "Evet, TEJ yağmur başlığıyla.",
+     "cevap_en": "Yes, with the TEJ rain cover.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"centrifugal-fans\"].sss[3]"
+    }
+   ],
+   "alinti": "prototip sırası: 4 soru (canlı 4); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "dehumidifiers",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "Nem alma cihazı nerede kullanılır?",
+     "soru_en": "Where is a dehumidifier used?",
+     "cevap_tr": "Bodrum, çamaşırlık, depo gibi nemin yoğuştuğu hacimlerde. Montaj gerektirmez, odaya konur.",
+     "cevap_en": "In basements, laundry rooms and stores where moisture condenses. No installation; it stands in the room.",
+     "durum": "yayinda",
+     "kaynak": "design-grup-sss"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Çamaşır kurutur mu?",
+     "soru_en": "Does it dry laundry?",
+     "cevap_tr": "NG 16 ve NG 20’de yüksek hızlı fanla kurutma işlevi var; çamaşır cihazın üstüne konur. NG 10’da bu işlev yok.",
+     "cevap_en": "NG 16 and NG 20 have a drying function with high-speed ventilation; laundry is placed above the unit. NG 10 does not have it.",
+     "durum": "yayinda",
+     "kaynak": "Vortice DEUMIDO NG kataloğu (2018) s.6-9"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Su nereye gider?",
+     "soru_en": "Where does the water go?",
+     "cevap_tr": "Şeffaf hazneye toplanır (2,5 l ya da 3 l); dolunca gösterge yanar.",
+     "cevap_en": "It collects in the transparent tank (2.5 l or 3 l); an indicator lights when full.",
+     "durum": "yayinda",
+     "kaynak": "Vortice DEUMIDO NG kataloğu (2018) s.6-8"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Çamaşır kurutur mu?",
+     "soru_en": "Does it dry laundry?",
+     "cevap_tr": "NG 16 ve NG 20'de yüksek hızlı fanla kurutma işlevi var; çamaşır cihazın üstüne konur. NG 10'da bu işlev yok.",
+     "cevap_en": "NG 16 and NG 20 have a drying function with high-speed ventilation; laundry is placed above the unit. NG 10 does not have it.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"dehumidifiers\"].sss[0]"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Su nereye gider?",
+     "soru_en": "Where does the water go?",
+     "cevap_tr": "Şeffaf hazneye toplanır (2,5 l ya da 3 l); dolunca gösterge yanar.",
+     "cevap_en": "It collects in the transparent tank (2.5 l or 3 l); an indicator lights when full.",
+     "durum": "yayinda",
+     "kaynak": "Vortice DEUMIDO NG kataloğu (2018) s.6-8"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Nem alma cihazı nerede kullanılır?",
+     "soru_en": "Where is a dehumidifier used?",
+     "cevap_tr": "Bodrum, çamaşırlık, depo gibi nemin yoğuştuğu hacimlerde. Montaj gerektirmez, odaya konur.",
+     "cevap_en": "In basements, laundry rooms and stores where moisture condenses. No installation; it stands in the room.",
+     "durum": "yayinda",
+     "kaynak": "design-grup-sss"
+    }
+   ],
+   "alinti": "prototip sırası: 3 soru (canlı 3); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "duct-fans",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "EC (ES) mi AC mi seçmeliyim?",
+     "soru_en": "Should I choose EC (ES) or AC?",
+     "cevap_tr": "ES sürümü 4, 6, 8 ve 10 V değerleriyle ve 0–10 V hız ayarıyla gelir, aynı çapta daha az güç çeker (Ø150: 31 W ↔ 50 W). Hız seçici ya da sensörle çalışan basit bir kurulumda AC sürümü ve T zamanlayıcılı modeli yeterlidir; T sürümü yalnız AC’de ve Ø100–Ø200’de vardır.",
+     "cevap_en": "The ES version comes with values for 4, 6, 8 and 10 V and 0–10 V speed setting and draws less power at the same diameter (Ø150: 31 W ↔ 50 W). For a simple installation with a speed selector or a sensor, the AC version and the T timer model are enough; the T version exists only in AC and in Ø100–Ø200.",
+     "durum": "yayinda",
+     "kaynak": "Vortice LINEO kataloğu 193047 (Mayıs 2026) s.10, s.12, s.18"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Hangi kumanda ve sensörler uyar?",
+     "soru_en": "Which controls and sensors fit?",
+     "cevap_tr": "ES modellerinde POT-IT (UNI 503) ya da POT (DIN) potansiyometre kullanılır; AC modellerinde TRIO-LINEO 503 seçici ya da C5 0.5, C 1.5, C 2.5 hız ayarlayıcılar kullanılır (C 2.5 yalnız 250 ve 315 modellerinde). Sıcaklık, hava kalitesi, nem, hareket sensörü ve zamanlayıcı tüm modellere uyar.",
+     "cevap_en": "ES models use the POT-IT (UNI 503) or POT (DIN) potentiometer; AC models use the TRIO-LINEO 503 selector or the C5 0.5, C 1.5 and C 2.5 speed controllers (C 2.5 only for sizes 250 and 315). The temperature, air quality, humidity and motion sensors and the timer fit all models.",
+     "durum": "yayinda",
+     "kaynak": "Vortice LINEO kataloğu 193047 (Mayıs 2026) s.15, s.21"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Nasıl kurulur, bakımı nasıl yapılır?",
+     "soru_en": "How is it installed and maintained?",
+     "cevap_tr": "Kanalda yatay ya da dikey kurulabilir. Ana gövde kendi ekseni etrafında döner; elektrik bağlantılarına dış yüzeyden ulaşılır. Çevredeki boru sistemine dokunmadan sökülebilir; motor ve pervaneye erişilir (Vortice kataloğuna göre).",
+     "cevap_en": "It can be installed in the duct horizontally or vertically. The main body rotates on its own axis; the wiring is reached from the outer surface. It can be removed without altering the surrounding piping; the motor and impeller are accessible (according to the Vortice catalogue).",
+     "durum": "yayinda",
+     "kaynak": "Vortice LINEO kataloğu 193047 (Mayıs 2026) s.4-5"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Koruma sınıfı nedir?",
+     "soru_en": "What is the protection class?",
+     "cevap_tr": "Model tablosundaki değere göre 100–160 Quiet modellerinde ve tüm ES modellerinde IP45; 200–315 Quiet modellerinde IPX5 (kanallı üniteler için). Vortice kataloğuna göre.",
+     "cevap_en": "According to the model table: IP45 for the 100–160 Quiet models and all ES models; IPX5 for the 200–315 Quiet models (for ducted units). According to the Vortice catalogue.",
+     "durum": "yayinda",
+     "kaynak": "Vortice LINEO kataloğu 193047 (Mayıs 2026) s.12, s.18"
+    },
+    {
+     "sira": 4,
+     "soru_tr": "Çatı arasında kullanılabilir mi?",
+     "soru_en": "Can it be used in an attic?",
+     "cevap_tr": "Evet; katalog CA V0 ve CA MD modellerini asma tavan ve çatı arasına kurulmak üzere tanımlar. Sürekli çalışma sıcaklığı -25 °C ile +50 °C arasındadır.",
+     "cevap_en": "Yes; the catalogue designs the CA V0 and CA MD models for installation in false ceilings and attics. The continuous operating temperature is -25 °C to +50 °C.",
+     "durum": "yayinda",
+     "kaynak": "Vortice In-Line Fans Range kataloğu 191875 s.36, s.42"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Çatı arasında kullanılabilir mi?",
+     "soru_en": "Can it be used in an attic?",
+     "cevap_tr": "Evet; katalog asma tavan ve çatı arasını hedefler. Sürekli çalışma sıcaklığı -25 °C ile +50 °C arasıdır, gövde polyester boyalı saçtır.",
+     "cevap_en": "Yes; the catalogue targets false ceilings and attics. The continuous operating temperature is -25 °C to +50 °C and the casing is polyester-painted sheet steel.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"duct-fans\"].sss[0]"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "EC (ES) mi AC mi seçmeliyim?",
+     "soru_en": "Should I choose EC (ES) or AC?",
+     "cevap_tr": "ES sürümü 4, 6, 8 ve 10 V değerleriyle ve 0–10 V hız ayarıyla gelir, aynı çapta daha az güç çeker (Ø150: 31 W ↔ 50 W). Hız seçici ya da sensörle çalışan basit bir kurulumda AC sürümü ve T zamanlayıcılı modeli yeterlidir; T sürümü yalnız AC’de ve Ø100–Ø200’de vardır.",
+     "cevap_en": "The ES version comes with values for 4, 6, 8 and 10 V and 0–10 V speed setting and draws less power at the same diameter (Ø150: 31 W ↔ 50 W). For a simple installation with a speed selector or a sensor, the AC version and the T timer model are enough; the T version exists only in AC and in Ø100–Ø200.",
+     "durum": "yayinda",
+     "kaynak": "Vortice LINEO kataloğu 193047 (Mayıs 2026) s.10, s.12, s.18"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Hangi kumanda ve sensörler uyar?",
+     "soru_en": "Which controls and sensors fit?",
+     "cevap_tr": "ES modellerinde POT-IT (UNI 503) ya da POT (DIN) potansiyometre; AC modellerinde TRIO-LINEO 503 seçici ya da C5 0.5, C 1.5, C 2.5 hız ayarlayıcılar (C 2.5 yalnız 250 ve 315). Sıcaklık, hava kalitesi, nem, hareket sensörü ve zamanlayıcı tüm modellere uyar.",
+     "cevap_en": "On ES models the POT-IT (UNI 503) or POT (DIN) potentiometer; on AC models the TRIO-LINEO 503 selector or the C5 0.5, C 1.5, C 2.5 speed controllers (C 2.5 only for 250 and 315). The temperature, air quality, humidity and motion sensors and the timer fit all models.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"duct-fans\"].sss[2]"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Nasıl kurulur, bakımı nasıl yapılır?",
+     "soru_en": "How is it installed and maintained?",
+     "cevap_tr": "Kanalda yatay ya da dikey kurulabilir. Ana gövde kendi ekseni etrafında döner; elektrik bağlantılarına dış yüzeyden ulaşılır. Çevredeki boru sistemine dokunmadan sökülebilir; motor ve pervaneye erişilir (Vortice kataloğuna göre).",
+     "cevap_en": "It can be installed in the duct horizontally or vertically. The main body rotates on its own axis; the wiring is reached from the outer surface. It can be removed without altering the surrounding piping; the motor and impeller are accessible (according to the Vortice catalogue).",
+     "durum": "yayinda",
+     "kaynak": "Vortice LINEO kataloğu 193047 (Mayıs 2026) s.4-5"
+    },
+    {
+     "sira": 4,
+     "soru_tr": "Koruma sınıfı nedir?",
+     "soru_en": "What is the protection class?",
+     "cevap_tr": "Model tablosundaki değere göre 100–160 Quiet modellerinde ve tüm ES modellerinde IP45; 200–315 Quiet modellerinde IPX5 (kanallı üniteler için). Vortice kataloğuna göre.",
+     "cevap_en": "According to the model table: IP45 for the 100–160 Quiet models and all ES models; IPX5 for the 200–315 Quiet models (for ducted units). According to the Vortice catalogue.",
+     "durum": "yayinda",
+     "kaynak": "Vortice LINEO kataloğu 193047 (Mayıs 2026) s.12, s.18"
+    }
+   ],
+   "alinti": "prototip sırası: 5 soru (canlı 5); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "ducted-central-hrv",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "Entalpi (H) sürümü ne fark eder?",
+     "soru_en": "What difference does the enthalpy (H) version make?",
+     "cevap_tr": "Entalpi eşanjörü sıcaklıkla birlikte nemi de geri kazanır. Vortice’e göre kuru ve soğuk iklimde içerinin aşırı kurumasını önler, sıcak nemli iklimde dış havanın fazla nemini içeri taşımaz; bazı durumlarda yoğuşma gideri gerekmez.",
+     "cevap_en": "The enthalpy exchanger recovers humidity as well as heat. According to Vortice it prevents indoor air from becoming too dry in cold, dry climates and does not carry excess outdoor humidity indoors in hot, humid climates; in some cases no condensate drain is needed.",
+     "durum": "yayinda",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu 188510 (Ocak 2025) s.32, s.46"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Kanal ağı olmadan kullanılabilir mi?",
+     "soru_en": "Can it be used without ductwork?",
+     "cevap_tr": "Hayır. VORT HR merkezi cihazdır ve odalara besleme ile çekiş kanalı ister. Kanalsız tek oda çözümü için VORT Mono serisine bakın.",
+     "cevap_en": "No. VORT HR is a central unit and needs supply and extract ducts to the rooms. For a single-room solution without ducts, see the VORT Mono series.",
+     "durum": "yayinda",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu 188510 (Ocak 2025) s.32, s.55"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Soğuk iklimde donma olur mu?",
+     "soru_en": "Does it freeze in cold climates?",
+     "cevap_tr": "NETI, AVEL 350 ve AVEL 450 D’de otomatik donma önleme vardır. Katalog sert iklimde eşanjör önüne elektrikli ön ısıtıcı aksesuarını önerir.",
+     "cevap_en": "NETI, AVEL 350 and AVEL 450 D have automatic anti-frost protection. The catalogue recommends the electric pre-heater accessory before the exchanger in harsh climates.",
+     "durum": "yayinda",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu 188510 (Ocak 2025) s.36, s.46, s.55"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Yazın da çalışır mı?",
+     "soru_en": "Does it work in summer too?",
+     "cevap_tr": "Evet. Katalog, serin yaz akşamlarında by-pass kapağının açılarak dış havanın eşanjörü atlayıp içeri girmesine izin verildiğini belirtir. Serbest soğutma (free cooling) modunda eşanjörden geçen taze hava, çekilen havayla etkileşerek soğur.",
+     "cevap_en": "Yes. The catalogue states that on cool summer evenings the by-pass damper opens so that outdoor air goes around the exchanger and into the building. In free cooling mode the fresh air passing through the exchanger is cooled by its interaction with the extracted air.",
+     "durum": "yayinda",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu 188510 (Ocak 2025) s.63"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Entalpi (H) sürümü ne fark eder?",
+     "soru_en": "What difference does the enthalpy (H) version make?",
+     "cevap_tr": "Entalpi eşanjörü sıcaklıkla birlikte nemi de geri kazanır. Vortice’e göre kuru ve soğuk iklimde içerinin aşırı kurumasını önler, sıcak nemli iklimde dış havanın fazla nemini içeri taşımaz; bazı durumlarda yoğuşma gideri gerekmez.",
+     "cevap_en": "The enthalpy exchanger recovers humidity as well as heat. According to Vortice it prevents indoor air from becoming too dry in cold, dry climates and does not carry excess outdoor humidity indoors in hot, humid climates; in some cases no condensate drain is needed.",
+     "durum": "yayinda",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu 188510 (Ocak 2025) s.32, s.46"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Kanal ağı olmadan kullanılabilir mi?",
+     "soru_en": "Can it be used without ductwork?",
+     "cevap_tr": "Hayır. VORT HR merkezi cihazdır ve odalara besleme ile çekiş kanalı ister. Kanalsız tek oda çözümü için VORT Mono serisine bakın.",
+     "cevap_en": "No. VORT HR is a central unit and needs supply and extract ducts to the rooms. For a single-room solution without ducts, see the VORT Mono series.",
+     "durum": "yayinda",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu 188510 (Ocak 2025) s.32, s.55"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Yazın da çalışır mı?",
+     "soru_en": "Does it work in summer too?",
+     "cevap_tr": "Evet. Otomatik bypass serin yaz gecelerinde dış havayı eşanjörü atlatarak içeri verir; diğer zamanlarda eşanjör içeri alınan havayı çekilen havayla serinletir.",
+     "cevap_en": "Yes. The automatic by-pass brings outdoor air in around the exchanger on cool summer evenings; at other times the exchanger cools the incoming air with the extracted air.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"ducted-central-hrv\"].sss[2]"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Soğuk iklimde donma olur mu?",
+     "soru_en": "Does it freeze in cold climates?",
+     "cevap_tr": "NETI, AVEL 350 ve AVEL 450 D’de otomatik donma önleme vardır. Katalog sert iklimde eşanjör önüne elektrikli ön ısıtıcı aksesuarını önerir.",
+     "cevap_en": "NETI, AVEL 350 and AVEL 450 D have automatic anti-frost protection. The catalogue recommends the electric pre-heater accessory before the exchanger in harsh climates.",
+     "durum": "yayinda",
+     "kaynak": "Vortice MEV - Heat Recovery kataloğu 188510 (Ocak 2025) s.36, s.46, s.55"
+    }
+   ],
+   "alinti": "prototip sırası: 4 soru (canlı 4); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "electric-heated-air-curtains",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "Tek faz mı üç faz mı?",
+     "soru_en": "Single or three phase?",
+     "cevap_tr": "Yalnız H AD900 tek fazlı (M, 230 V, 28 A) sürüm taşır; 900, 1200 ve 1500 boylarında üç fazlı (T, 380 V) sürüm vardır.",
+     "cevap_en": "Only H AD900 has a single-phase version (M, 230 V, 28 A); the 900, 1200 and 1500 lengths have a three-phase version (T, 380 V).",
+     "durum": "yayinda",
+     "kaynak": "Vortice AIR DOOR kataloğu 189461 (Mayıs 2025) s.6"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Ne kadar yükseğe kurulabilir?",
+     "soru_en": "How high can it be installed?",
+     "cevap_tr": "Montaj yüksekliği en az 2,3 m olmalıdır; önerilen en yüksek değer 4 m’dir.",
+     "cevap_en": "The minimum mounting height is 2.3 m; the recommended maximum is 4 m.",
+     "durum": "yayinda",
+     "kaynak": "Vortice AIR DOOR kataloğu 189461 (Mayıs 2025) s.5"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Isıtıcı ayrı açılıp kapanır mı?",
+     "soru_en": "Can the heater be switched separately?",
+     "cevap_tr": "Evet; AIR DOOR H modellerinde kızılötesi uzaktan kumandadan ısıtıcı elemanlar ayrıca açılıp kapatılabilir.",
+     "cevap_en": "Yes; on the AIR DOOR H models the heating elements can be switched on and off separately from the infrared remote control.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Air Door kataloğu 189461 (Mayıs 2025) s.4"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Isıtıcı ayrı açılıp kapanır mı?",
+     "soru_en": "Can the heater be switched separately?",
+     "cevap_tr": "Evet; uzaktan kumandada ısıtıcı açma-kapama vardır, fan ısıtıcısız da çalışır.",
+     "cevap_en": "Yes; the remote control has heater on/off, and the fan also runs without the heater.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"electric-heated-air-curtains\"].sss[0]"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Tek faz mı üç faz mı?",
+     "soru_en": "Single or three phase?",
+     "cevap_tr": "Yalnız H AD900 tek fazlı (M, 230 V, 28 A) sürüm taşır; 900, 1200 ve 1500 boylarında üç fazlı (T, 380 V) sürüm vardır.",
+     "cevap_en": "Only H AD900 has a single-phase version (M, 230 V, 28 A); the 900, 1200 and 1500 lengths have a three-phase version (T, 380 V).",
+     "durum": "yayinda",
+     "kaynak": "Vortice AIR DOOR kataloğu 189461 (Mayıs 2025) s.6"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Ne kadar yükseğe kurulabilir?",
+     "soru_en": "How high can it be installed?",
+     "cevap_tr": "En az 2,3 m, önerilen en çok 4 m.",
+     "cevap_en": "At least 2.3 m, recommended maximum 4 m.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"electric-heated-air-curtains\"].sss[2]"
+    }
+   ],
+   "alinti": "prototip sırası: 3 soru (canlı 3); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "frequency-converters",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "Hangi motora uyar?",
+     "soru_en": "Which motor does it suit?",
+     "cevap_tr": "FC 51, 200–240 V besleme grubunda 0,18 kW (1,2 A), 0,25 kW (1,5 A), 0,37 kW (2,2 A), 0,75 kW (4,2 A), 1,5 kW (6,8 A), 2,2 kW (9,6 A) ve 3,7 kW (15,2 A) motorlar için çıkış akımı verir; 380–480 V için ayrı satırlar vardır.",
+     "cevap_en": "In the 200–240 V supply group the FC 51 gives output currents for motors of 0.18 kW (1.2 A), 0.25 kW (1.5 A), 0.37 kW (2.2 A), 0.75 kW (4.2 A), 1.5 kW (6.8 A), 2.2 kW (9.6 A) and 3.7 kW (15.2 A); there are separate rows for 380–480 V.",
+     "durum": "yayinda",
+     "kaynak": "Danfoss VLT Micro Drive FC 51 Design Guide (01/2016) s.42, Tablo 5.3"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Hangi güç kodunu seçmeliyim?",
+     "soru_en": "Which power code should I choose?",
+     "cevap_tr": "Tablo her güç kodu için tipik mil çıkışını ve 3×380–440 V sürekli çıkış akımını ortam sıcaklığına göre verir. Örnek: 7,5 kW motor için P7K5; sürekli çıkış akımı 40 °C’de 15,5 A, 50 °C’de 14 A’dır.",
+     "cevap_en": "The table gives the typical shaft output and the continuous output current at 3×380–440 V for each power code, by ambient temperature. Example: P7K5 for a 7.5 kW motor; the continuous output current is 15.5 A at 40 °C and 14 A at 50 °C.",
+     "durum": "yayinda",
+     "kaynak": "Danfoss FC 101 Design Guide (2025.07) s.28, s.29"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "FC 101 ile FC 102 farkı nedir?",
+     "soru_en": "What is the difference between FC 101 and FC 102?",
+     "cevap_tr": "FC 101, H1–H10 kasa boyutlarında IP20 (açık tip) ve I2, I3, I4, I6, I7 ile I8 kasa boyutlarında IP54 olarak yapılır; güç aralığı 0,25–90 kW’tır. FC 102 ise A–C kasa boyutlarında 1,1–90 kW aralığında sunulur; kasa tablolarında IP20, IP21, IP55 ve IP66 sınıfları görülür.",
+     "cevap_en": "The FC 101 is built in enclosure sizes H1–H10 as IP20 (open type) and in sizes I2, I3, I4, I6, I7 and I8 as IP54, with a power range of 0.25–90 kW. The FC 102 is offered in enclosure sizes A–C for 1.1–90 kW; the enclosure tables show the IP20, IP21, IP55 and IP66 classes.",
+     "durum": "yayinda",
+     "kaynak": "Danfoss VLT HVAC Basic Drive FC 101 Design Guide (2025.07) s.18, s.19; VLT HVAC Drive FC 102 Design Guide (2025.07) s.1, s.23, s.24"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Hangi motora uyar?",
+     "soru_en": "Which motor does it suit?",
+     "cevap_tr": "Nominal 0,37 kW ve 200–240 V grubunda 2,2 A çıkış akımına kadar motorlara.",
+     "cevap_en": "Motors up to a rated 0.37 kW and 2.2 A output current in the 200–240 V group.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"frequency-converters\"].sss[0]"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Hangi güç kodunu seçmeliyim?",
+     "soru_en": "Which power code should I choose?",
+     "cevap_tr": "Tablo her güç kodu için tipik mil çıkışını ve 3×380–440 V sürekli çıkış akımını verir. Örnek: 7,5 kW motor için P7K5, 15,5 A.",
+     "cevap_en": "The table gives the typical shaft output and the continuous output current at 3×380–440 V for each power code. Example: P7K5 for a 7.5 kW motor, 15.5 A.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"frequency-converters\"].sss[1]"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "FC 101 ile FC 102 farkı nedir?",
+     "soru_en": "What is the difference between FC 101 and FC 102?",
+     "cevap_tr": "İkisi de HVAC için Danfoss sürücüsüdür. FC 102 aynı güçlerde IP21, IP55 ve IP66 kasa seçenekleriyle de üretilir (s.63–65); bu üründe IP20 sürümü vardır.",
+     "cevap_en": "Both are Danfoss HVAC drives. FC 102 is also made in IP21, IP55 and IP66 enclosures at the same ratings (p.63–65); this product is the IP20 version.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"frequency-converters\"].sss[2]"
+    }
+   ],
+   "alinti": "prototip sırası: 3 soru (canlı 3); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "plug-fans",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "Kanala bağlanır mı?",
+     "soru_en": "Does it connect to a duct?",
+     "cevap_tr": "Plug fan cihaz içine entegre edilir; doğrudan kanal bağlantısı için NIMUS/NIMAX gibi santrifüj fanlar uygundur.",
+     "cevap_en": "The plug fan is integrated inside a unit; for a direct duct connection centrifugal fans such as NIMUS/NIMAX are suitable.",
+     "durum": "yayinda",
+     "kaynak": "Casals AF 2024 kataloğu s.13, s.21; Casals plug fan kataloğu s.4, s.16"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Hız nasıl ayarlanır?",
+     "soru_en": "How is the speed adjusted?",
+     "cevap_tr": "Hız 0–10 V ya da PWM sinyaliyle ayarlanır.",
+     "cevap_en": "Speed is set with a 0–10 V or PWM signal.",
+     "durum": "yayinda",
+     "kaynak": "Casals plug fan kataloğu (ENKELFAN EEC) s.16-18"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Hangi sıcaklığa kadar kullanılır?",
+     "soru_en": "Up to what temperature can it be used?",
+     "cevap_tr": "Sıcaklık sınırı ürün ailesine göre değişir. CIKSTORM, CLIBOS ve CLIBOS-TR’de motor ortam sıcaklığı sürekli çalışmada en çok 60 °C’dir; taşınan gaz için sınır CIKSTORM’da 120 °C, CLIBOS’ta 250 °C, CLIBOS-TR’de 350 °C’dir. ENKELFAN EEC’de çalışma sıcaklığı boyuta göre değişir: 155–310 boyutlarında -20 ile 60 °C, 355–450’de -25 ile 60 °C, 500’de -30 ile 50 °C, 560 ve 630’da -30 ile 40 °C; KENTALFAN Ø315-630’da sürekli çalışma sınırı 60 °C’dir.",
+     "cevap_en": "The temperature limit depends on the product family. On CIKSTORM, CLIBOS and CLIBOS-TR the ambient temperature at the motor is at most 60 °C in continuous operation; the limit for the gas handled is 120 °C on CIKSTORM, 250 °C on CLIBOS and 350 °C on CLIBOS-TR. On ENKELFAN EEC the operating temperature depends on size: -20 to 60 °C for sizes 155–310, -25 to 60 °C for 355–450, -30 to 50 °C for 500 and -30 to 40 °C for 560 and 630; on KENTALFAN Ø315-630 the continuous limit is 60 °C.",
+     "durum": "yayinda",
+     "kaynak": "Casals plug fan kataloğu (CV092024) s.4, s.7, s.12, s.16, s.20"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Kanala bağlanır mı?",
+     "soru_en": "Does it connect to a duct?",
+     "cevap_tr": "Plug fan cihaz içine entegre edilir; doğrudan kanal bağlantısı için NIMUS/NIMAX gibi santrifüj fanlar uygundur.",
+     "cevap_en": "The plug fan is integrated inside a unit; for a direct duct connection centrifugal fans such as NIMUS/NIMAX are suitable.",
+     "durum": "yayinda",
+     "kaynak": "Casals AF 2024 kataloğu s.13, s.21; Casals plug fan kataloğu s.4, s.16"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Hangi sıcaklığa kadar kullanılır?",
+     "soru_en": "Up to what temperature can it be used?",
+     "cevap_tr": "Standart ürün sürekli çalışmada en çok 60 °C’dir.",
+     "cevap_en": "The standard product is rated for 60 °C in continuous operation.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"plug-fans\"].sss[1]"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Hız nasıl ayarlanır?",
+     "soru_en": "How is the speed adjusted?",
+     "cevap_tr": "0–10 V ya da PWM sinyaliyle.",
+     "cevap_en": "By a 0–10 V or PWM signal.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"plug-fans\"].sss[2]"
+    }
+   ],
+   "alinti": "prototip sırası: 3 soru (canlı 3); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "roof-fans",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "Kuş ızgarası var mı?",
+     "soru_en": "Is there an anti-bird grid?",
+     "cevap_tr": "Evet; galvanizli sac yapı kuş ızgarasını içerir ve kuş ile yabani hayvanlardan korur.",
+     "cevap_en": "Yes; the galvanised sheet structure integrates the anti-bird grid and protects from birds and wild animals.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Torrette kataloğu 194503 (2026) s.5, s.31"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Debisi ayarlanabilir mi?",
+     "soru_en": "Can the airflow be adjusted?",
+     "cevap_tr": "SLIMROOF ES modellerinde EC motor ve entegre elektronik, katalogun belirttiği gibi sağlanan performansın hassas ayarına olanak verir.",
+     "cevap_en": "On the SLIMROOF ES models the EC motor and integrated electronics allow fine adjustment of the delivered performance, as the catalogue states.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Torrette kataloğu 194503 (2026) s.31"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Debisi ayarlanabilir mi?",
+     "soru_en": "Can the airflow be adjusted?",
+     "cevap_tr": "EC motor ve entegre elektronik, katalogun belirttiği gibi sağlanan performansın hassas ayarına olanak verir.",
+     "cevap_en": "As the catalogue states, the EC motor and integrated electronics allow fine adjustment of the delivered performance.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"roof-fans\"].sss[0]"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Kuş ızgarası var mı?",
+     "soru_en": "Is there an anti-bird grid?",
+     "cevap_tr": "Evet; galvanizli sac yapı kuş ızgarasını içerir ve kuş ile yabani hayvanlardan korur.",
+     "cevap_en": "Yes; the galvanised sheet structure integrates the anti-bird grid and protects from birds and wild animals.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Torrette kataloğu 194503 (2026) s.5, s.31"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Su basan kuyuda çalışır mı?",
+     "soru_en": "Does it work in a pit that floods?",
+     "cevap_tr": "Kanal tipi modeller IPX7 belgelidir; su altında sızdırmazdır.",
+     "cevap_en": "Duct models are IPX7 certified; watertight under immersion.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"roof-fans\"].sss[2]"
+    }
+   ],
+   "alinti": "prototip sırası: 3 soru (canlı 2); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "single-room-hrv",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "VORT Mono kanal gerektirir mi?",
+     "soru_en": "Does VORT Mono need ducting?",
+     "cevap_tr": "Hayır. Ünite dış duvara açılan tek bir deliğe kurulur; duvar 30 modelinde en az 260 mm, 40 ve 60 modellerinde en az 283 mm, en çok 700 mm kalınlıkta olmalıdır. Birden çok odayı kanalla besleyen merkezi sistem için VORT HR serisine bakın.",
+     "cevap_en": "No. The unit is installed in a single hole in the outer wall; the wall must be at least 260 mm thick for the 30 model, at least 283 mm for the 40 and 60 models, and at most 700 mm. For a central system feeding several rooms through ducts, see the VORT HR series.",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT MONO kataloğu 189860 (Ocak 2025) s.5-6, s.12"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Isıyı nasıl geri kazanır?",
+     "soru_en": "How does it recover heat?",
+     "cevap_tr": "Fan dönüş yönünü periyodik olarak değiştirir; dışarı atılan hava seramik biriktiriciyi ısıtır, sonra içeri alınan hava bu ısıyı alır. ErP referans debisinde ısıl verim %89’dur.",
+     "cevap_en": "The fan periodically reverses its direction; the exhaust air heats the ceramic store, then the incoming air takes up this heat. Thermal efficiency at the ErP reference flow is 89%.",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT MONO kataloğu 189860 (Ocak 2025) s.8, s.14, s.19, s.23"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Ne kadar ses yapar?",
+     "soru_en": "How much noise does it make?",
+     "cevap_tr": "3 m’de ses basıncı 1. hızda 14,3–19,1 dB(A), 5. hızda 31,8–49,2 dB(A) arasındadır (modele göre). HCS modellerindeki Auto Night işlevi gece ışık yokken üniteyi en düşük hızda tutar.",
+     "cevap_en": "Sound pressure at 3 m is 14.3–19.1 dB(A) at speed 1 and 31.8–49.2 dB(A) at speed 5 (depending on the model). The Auto Night function on HCS models keeps the unit at the lowest speed at night when there is no light.",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT MONO kataloğu 189860 (Ocak 2025) s.15, s.17"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Yoğuşma gideri gerekir mi?",
+     "soru_en": "Is a condensate drain needed?",
+     "cevap_tr": "Hayır. Duvar borusu dışa doğru 3° eğimle yerleştirilir ve yoğuşma dışarı akar.",
+     "cevap_en": "No. The wall pipe is laid with a 3° slope towards the outside and the condensation drains out.",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT MONO kataloğu 189860 (Ocak 2025) s.5, s.12"
+    },
+    {
+     "sira": 4,
+     "soru_tr": "Bakımı kullanıcı yapabilir mi?",
+     "soru_en": "Can the user do the maintenance?",
+     "cevap_tr": "Evet. Katalog, VORT HRW Mono Evo HCS modellerinde kullanıcının fan gövdesini sökerek ısı biriktiriciyi ve G3 filtreyi çıkarıp temizleyebileceğini belirtir. HRW 40-60 modellerinde böcek teli de içeriden çıkarılıp temizlenebilir.",
+     "cevap_en": "Yes. For the VORT HRW Mono Evo HCS models the catalogue states that the user can remove the fan body to take out and clean the heat store and the G3 filter. On the HRW 40-60 models the insect net can also be removed and cleaned from the inside.",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT MONO kataloğu 189860 (Ocak 2025) s.8, s.10"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "VORT Mono kanal gerektirir mi?",
+     "soru_en": "Does VORT Mono need ducting?",
+     "cevap_tr": "Hayır. Ünite dış duvara açılan tek bir deliğe kurulur; duvar 30 modelinde en az 260 mm, 40 ve 60 modellerinde en az 283 mm, en çok 700 mm kalınlıkta olmalıdır. Birden çok odayı kanalla besleyen merkezi sistem için VORT HR serisine bakın.",
+     "cevap_en": "No. The unit is installed in a single hole in the outer wall; the wall must be at least 260 mm thick for the 30 model, at least 283 mm for the 40 and 60 models, and at most 700 mm. For a central system feeding several rooms through ducts, see the VORT HR series.",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT MONO kataloğu 189860 (Ocak 2025) s.5-6, s.12"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Isıyı nasıl geri kazanır?",
+     "soru_en": "How does it recover heat?",
+     "cevap_tr": "Fan dönüş yönünü periyodik olarak değiştirir; dışarı atılan hava seramik biriktiriciyi ısıtır, sonra içeri alınan hava bu ısıyı alır. ErP referans debisinde ısıl verim %89’dur.",
+     "cevap_en": "The fan periodically reverses its direction; the exhaust air heats the ceramic store, then the incoming air takes up this heat. Thermal efficiency at the ErP reference flow is 89%.",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT MONO kataloğu 189860 (Ocak 2025) s.8, s.14, s.19, s.23"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Ne kadar ses yapar?",
+     "soru_en": "How much noise does it make?",
+     "cevap_tr": "3 m’de ses basıncı 1. hızda 14,3–19,1 dB(A), 5. hızda 31,8–49,2 dB(A) arasındadır (modele göre). HCS modellerindeki Auto Night işlevi gece ışık yokken üniteyi en düşük hızda tutar.",
+     "cevap_en": "Sound pressure at 3 m is 14.3–19.1 dB(A) at speed 1 and 31.8–49.2 dB(A) at speed 5 (depending on the model). The Auto Night function on HCS models keeps the unit at the lowest speed at night when there is no light.",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT MONO kataloğu 189860 (Ocak 2025) s.15, s.17"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Yoğuşma gideri gerekir mi?",
+     "soru_en": "Is a condensate drain needed?",
+     "cevap_tr": "Hayır. Duvar borusu dışa doğru 3° eğimle yerleştirilir ve yoğuşma dışarı akar.",
+     "cevap_en": "No. The wall pipe is laid with a 3° slope towards the outside and the condensation drains out.",
+     "durum": "yayinda",
+     "kaynak": "Vortice VORT MONO kataloğu 189860 (Ocak 2025) s.5, s.12"
+    },
+    {
+     "sira": 4,
+     "soru_tr": "Bakımı kullanıcı yapabilir mi?",
+     "soru_en": "Can the user do the maintenance?",
+     "cevap_tr": "Evet. Katalog, kullanıcının fan gövdesini sökerek ısı biriktiriciyi ve G3 filtreyi çıkarıp temizleyebileceğini, böcek telini de içeriden sökebileceğini belirtir.",
+     "cevap_en": "Yes. The catalogue states that the user can remove the fan body to take out and clean the heat store and the G3 filter, and remove the insect net from the inside.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"single-room-hrv\"].sss[4]"
+    }
+   ],
+   "alinti": "prototip sırası: 5 soru (canlı 5); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "smoke-exhaust-fans",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "Duman egzoz fanı ile çatı fanı aynı şey mi?",
+     "soru_en": "Is a smoke exhaust fan the same as a roof fan?",
+     "cevap_tr": "Hayır. İkisi de çatıya kurulabilir, ama duman egzoz fanı yangında yüksek sıcaklıkta belirli bir süre çalışacak şekilde sertifikalıdır (ör. F400: 400 °C, 2 saat). Çatı fanı günlük egzoz içindir.",
+     "cevap_en": "No. Both can sit on the roof, but a smoke exhaust fan is certified to run at high temperature for a set time in a fire (e.g. F400: 400 °C for 2 hours). A roof fan is for everyday extract.",
+     "durum": "yayinda",
+     "kaynak": "design-grup-sss"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Yangında çalışır mı?",
+     "soru_en": "Does it work in a fire?",
+     "cevap_tr": "Katalog çift kullanımlı olarak tanımlar; acil durumda (S2) 400 °C’de 2 saat sıcak duman tahliyesi yapar.",
+     "cevap_en": "The catalogue defines it as dual-use; in an emergency (S2) it performs hot-fume extraction at 400 °C for 2 h.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Torrette kataloğu 194503 (2026) s.4-7"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Kaç hızlı?",
+     "soru_en": "How many speeds?",
+     "cevap_tr": "Standart modeller tek hızlıdır; T4/T8 kodlu çift kutuplu (Dahlander) modeller iki hızlıdır.",
+     "cevap_en": "Standard models are single-speed; the pole-changing (Dahlander) models coded T4/T8 have two speeds.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Torrette kataloğu 194503 (2026) s.4-6"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Hangi hava sıcaklığına dayanır?",
+     "soru_en": "What air temperature can it handle?",
+     "cevap_tr": "Sürekli çalışmada hava sıcaklığı modele bağlıdır: 80 °C ya da 120 °C. Yangın egzozu kullanımında F400 sertifikalıdır; 400 °C’de 2 saat çalışır.",
+     "cevap_en": "The air temperature in continuous operation depends on the model: 80 °C or 120 °C. For smoke extraction it is F400 certified and runs for 2 hours at 400 °C.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Torrette kataloğu 194503 (2026) s.4, s.5"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Yangında çalışır mı?",
+     "soru_en": "Does it work in a fire?",
+     "cevap_tr": "Katalog çift kullanımlı olarak tanımlar: acil durumda (S2) 400 °C’de 2 saat sıcak duman tahliyesi.",
+     "cevap_en": "The catalogue defines it as dual-use: hot-fume extraction at 400 °C for 2 h (S2) in an emergency.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"smoke-exhaust-fans\"].sss[0]"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Kaç hızlı?",
+     "soru_en": "How many speeds?",
+     "cevap_tr": "Standart modeller tek hızlıdır; T4/T8 kodlu çift kutuplu (Dahlander) modeller iki hızlıdır.",
+     "cevap_en": "Standard models are single-speed; the pole-changing (Dahlander) models coded T4/T8 have two speeds.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"smoke-exhaust-fans\"].sss[1] (cevap_en canlı metin korunur: prototip metni sağlık beyanı taramasına takılıyor)"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Hangi hava sıcaklığına dayanır?",
+     "soru_en": "What air temperature can it handle?",
+     "cevap_tr": "Sürekli çalışmada en çok 80 °C, istek üzerine 120 °C.",
+     "cevap_en": "Up to 80 °C in continuous operation, 120 °C on request.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"smoke-exhaust-fans\"].sss[2]"
+    },
+    {
+     "sira": 3,
+     "soru_tr": "Duman egzoz fanı ile çatı fanı aynı şey mi?",
+     "soru_en": "Is a smoke exhaust fan the same as a roof fan?",
+     "cevap_tr": "Hayır. İkisi de çatıya kurulabilir, ama duman egzoz fanı yangında yüksek sıcaklıkta belirli bir süre çalışacak şekilde sertifikalıdır (ör. F400: 400 °C, 2 saat). Çatı fanı günlük egzoz içindir.",
+     "cevap_en": "No. Both can sit on the roof, but a smoke exhaust fan is certified to run at high temperature for a set time in a fire (e.g. F400: 400 °C for 2 hours). A roof fan is for everyday extract.",
+     "durum": "yayinda",
+     "kaynak": "design-grup-sss"
+    }
+   ],
+   "alinti": "prototip sırası: 4 soru (canlı 4); kaynak veri/tur-sss-2026-11-02.json"
+  },
+  {
+   "kod": "unheated-air-curtains",
+   "beklenen_eski": [
+    {
+     "sira": 0,
+     "soru_tr": "Ne kadar yükseğe kurulabilir?",
+     "soru_en": "How high can it be installed?",
+     "cevap_tr": "Montaj yüksekliği en az 2,3 m olmalıdır; önerilen en yüksek değer 4 m’dir.",
+     "cevap_en": "The minimum mounting height is 2.3 m; the recommended maximum is 4 m.",
+     "durum": "yayinda",
+     "kaynak": "Vortice AIR DOOR kataloğu 189461 (Mayıs 2025) s.5"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Ne kadar ses yapar?",
+     "soru_en": "How much noise does it make?",
+     "cevap_tr": "2 m’de ses basıncı modele ve hıza göre 55 dB(A) (düşük hız) ile 61 dB(A) (yüksek hız) arasındadır.",
+     "cevap_en": "At 2 m the sound pressure is between 55 dB(A) (low speed) and 61 dB(A) (high speed), depending on the model and speed.",
+     "durum": "yayinda",
+     "kaynak": "Vortice AIR DOOR kataloğu 189461 (Mayıs 2025) s.6"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Hangi boylar var ve nasıl kurulur?",
+     "soru_en": "Which lengths are available and how is it installed?",
+     "cevap_tr": "Boylar 900, 1200, 1500 ve 2000 mm’dir. Perde kapının üzerine yatay duvar montajıyla, mümkün olduğunca açıklığa yakın kurulur; böylece yanlardan hava geçişi önlenir. Daha geniş açıklıklarda üniteler yan yana kurulur.",
+     "cevap_en": "Lengths are 900, 1200, 1500 and 2000 mm. The curtain is wall-mounted horizontally above the door, as close to the opening as possible, so that air does not pass at the sides. Wider openings use units side by side.",
+     "durum": "yayinda",
+     "kaynak": "Vortice Air Door kataloğu 189461 (Mayıs 2025) s.4, s.5"
+    }
+   ],
+   "yeni": [
+    {
+     "sira": 0,
+     "soru_tr": "Hangi boy seçilmeli?",
+     "soru_en": "Which length should I choose?",
+     "cevap_tr": "Perde kapı açıklığını tümüyle kapsamalıdır; yanlardan hava geçmemelidir. Boylar 900, 1200, 1500 ve 2000 mm; daha geniş açıklıklar için üniteler yan yana kurulur.",
+     "cevap_en": "The curtain should cover the full door opening so that no air passes at the sides. Lengths are 900, 1200, 1500 and 2000 mm; wider openings use units side by side.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"unheated-air-curtains\"].sss[0]"
+    },
+    {
+     "sira": 1,
+     "soru_tr": "Ne kadar yükseğe kurulabilir?",
+     "soru_en": "How high can it be installed?",
+     "cevap_tr": "En az 2,3 m, önerilen en çok 4 m.",
+     "cevap_en": "At least 2.3 m, recommended maximum 4 m.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"unheated-air-curtains\"].sss[1]"
+    },
+    {
+     "sira": 2,
+     "soru_tr": "Ne kadar ses yapar?",
+     "soru_en": "How much noise does it make?",
+     "cevap_tr": "2 m’de ses basıncı modele göre 55 dB(A) · düşük hız · 2 m ile 61 dB(A) · yüksek hız · 2 m arasındadır.",
+     "cevap_en": "Sound pressure at 2 m ranges from 55 dB(A) · low speed · 2 m to 61 dB(A) · high speed · 2 m depending on the model.",
+     "durum": "yayinda",
+     "kaynak": "prototip veri/tur-sss-2026-11-02.json tur[\"unheated-air-curtains\"].sss[2]"
+    }
+   ],
+   "alinti": "prototip sırası: 3 soru (canlı 3); kaynak veri/tur-sss-2026-11-02.json"
+  }
+ ]
+}
