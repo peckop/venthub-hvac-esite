@@ -60,10 +60,10 @@ describe('PanelGezinmeKabugu', () => {
     expect(container.querySelector('a[href$="/panel/plan/takip"]')).toBeNull()
   })
 
-  it('Modüller listesi Masa dışındaki dokuz menü modülünü sayar', () => {
+  it('Modüller listesi Masa dışındaki dokuz menü modülünü ve Ayarlar satırını sayar', () => {
     goster()
     fireEvent.click(screen.getByRole('button', { name: /Satış/ }))
-    expect(screen.getAllByRole('menuitem')).toHaveLength(9)
+    expect(screen.getAllByRole('menuitem')).toHaveLength(10)
   })
 
   it('Masa adresinde menüsüz Masa seçili; tıklanınca panel girişine gider', () => {
