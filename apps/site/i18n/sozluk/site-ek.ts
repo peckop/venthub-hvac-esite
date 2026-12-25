@@ -341,6 +341,18 @@ export const trEk = {
   'sy.iade-kesildi': 'En yeni {n} iade gösteriliyor; eski iadeler bu ekranda yok.',
   'sy.iade-tarihler': 'Tarihler',
   'sy.t-isleme': 'İşleme alındı',
+  // Panel › Site › İadeler: tutar ve iç not bölümleri (yönetici okuma işlevi). İç not başlığı ve "Not yok." sipariş ekranının anahtarlarıdır (sy.f-not, sy.not-yok).
+  'sy.i-tutar': 'Geri ödenecek tutar',
+  // Panel › Site › Kuponlar: işlem geçmişi bölümü (yönetici okuma işlevi). Başlık, boş hâl ve okunamadı sipariş ekranının anahtarlarıdır (sy.gecmis, sy.gecmis-yok, sy.gecmis-okunamadi).
+  'sy.k-gecmis-goster': 'Geçmişi göster',
+  'sy.k-a-insert': 'Kupon oluşturuldu',
+  'sy.k-a-update': 'Kupon değiştirildi',
+  'sy.k-a-delete': 'Kupon silindi',
+  'sy.k-a-diger': 'Kupon değişikliği',
+  'sy.k-f-durum': 'Kupon durumu',
+  'sy.k-f-sinir': 'Kullanım sınırı',
+  'sy.k-fark': '{a}: {once} → {sonra}',
+  'sy.k-fark-yeni': '{a}: {sonra}',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -617,4 +629,14 @@ export const enEk = {
   'sy.iade-kesildi': 'Showing the newest {n} returns; older returns are not on this screen.',
   'sy.iade-tarihler': 'Dates',
   'sy.t-isleme': 'Processed',
+  'sy.i-tutar': 'Amount to be refunded',
+  'sy.k-gecmis-goster': 'Show history',
+  'sy.k-a-insert': 'Coupon created',
+  'sy.k-a-update': 'Coupon changed',
+  'sy.k-a-delete': 'Coupon deleted',
+  'sy.k-a-diger': 'Coupon change',
+  'sy.k-f-durum': 'Coupon status',
+  'sy.k-f-sinir': 'Usage limit',
+  'sy.k-fark': '{a}: {once} → {sonra}',
+  'sy.k-fark-yeni': '{a}: {sonra}',
 } as const satisfies Readonly<Record<string, string>>

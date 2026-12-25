@@ -81,3 +81,99 @@ export async function kuponlariOku(supabase: SupabaseClient<Database>): Promise<
     return { durum: 'olculemedi' }
   }
 }
+
+/**
+ * Kupon işlem geçmişi (şartname E-4): yönetici okuma işlevi `admin_kupon_gecmisi` (SECURITY DEFINER; kiracıyı canlı profilden alır, yönetici değilse 42501;
+ * yalnız `coupons` denetim satırları). İşlev `before`/`after` içinden yalnız beş anahtar bırakır (code, type, value, is_active, ids); bu katman ayrıca
+ * kendi beyaz listesini uygular (savunma katmanı): kod, kimlik listesi ve tanınmayan anahtarlar ELENİR. `actor` (kişi kimliği) işlevden gelir ama
+ * çözülürken ATILIR: ad çözümü yok, kişisel veri, ekrana ve istemciye gitmez. `row_pk` ve `toplam` da atılır.
+ */
+export const GECMIS_SINIRI = 20
+export const GECMIS_RPC = 'admin_kupon_gecmisi'
+
+/** Ekranın gösterebileceği alanlar (kanonik ad). `code` ve `ids` bilerek yoktur. */
+export const GECMIS_ALANLARI = ['is_active', 'discount_type', 'discount_value', 'usage_limit', 'minimum_order_amount', 'valid_from', 'valid_until'] as const
+export type GecmisAlani = (typeof GECMIS_ALANLARI)[number]
+/** Denetim satırında kullanılan adlar kanonik alana eşlenir (panel oluştururken `type`/`value` yazar). */
+const ALAN_ESLEME: Readonly<Record<string, GecmisAlani>> = {
+  is_active: 'is_active',
+  discount_type: 'discount_type',
+  type: 'discount_type',
+  discount_value: 'discount_value',
+  value: 'discount_value',
+  usage_limit: 'usage_limit',
+  minimum_order_amount: 'minimum_order_amount',
+  valid_from: 'valid_from',
+  valid_until: 'valid_until',
+}
+
+export type GecmisDegeri = string | number | boolean | null
+
+export interface GecmisDegisikligi {
+  alan: GecmisAlani
+  /** Önceki değer; satırda `before` yoksa ya da bu anahtar yoksa `undefined` (yeni kayıt). */
+  once: GecmisDegeri | undefined
+  sonra: GecmisDegeri | undefined
+}
+
+export interface GecmisSatiri {
+  id: string
+  tarih: string
+  /** Ham işlem kodu (INSERT, UPDATE, DELETE...); etiket çağıranda, tanınmayan kod ham gösterilmez. */
+  islem: string
+  degisiklikler: readonly GecmisDegisikligi[]
+  neden: string | null
+}
+
+export type GecmisOkuma = { durum: 'tamam'; satirlar: readonly GecmisSatiri[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
+
+const degerMi = (x: unknown): x is GecmisDegeri => x === null || metinMi(x) || sayiMi(x) || typeof x === 'boolean'
+
+/** `before`/`after` nesnesini beyaz listeye süzer: tanınan alan → değer (ilkel olmayan değer atılır). Nesne değilse boş. */
+function guvenliAlanlar(ham: unknown): Map<GecmisAlani, GecmisDegeri> {
+  const sonuc = new Map<GecmisAlani, GecmisDegeri>()
+  if (!nesneMi(ham)) return sonuc
+  for (const [anahtar, deger] of Object.entries(ham)) {
+    const alan = Object.hasOwn(ALAN_ESLEME, anahtar) ? ALAN_ESLEME[anahtar] : undefined
+    if (alan !== undefined && !sonuc.has(alan) && degerMi(deger)) sonuc.set(alan, deger)
+  }
+  return sonuc
+}
+
+/** Yalnız değişen alanlar (iki yanda da aynıysa atlanır), `GECMIS_ALANLARI` sırasıyla. */
+export function degisenAlanlar(once: unknown, sonra: unknown): readonly GecmisDegisikligi[] {
+  const o = guvenliAlanlar(once)
+  const s = guvenliAlanlar(sonra)
+  const sonuc: GecmisDegisikligi[] = []
+  for (const alan of GECMIS_ALANLARI) {
+    if (!o.has(alan) && !s.has(alan)) continue
+    if (o.has(alan) && s.has(alan) && o.get(alan) === s.get(alan)) continue
+    sonuc.push({ alan, once: o.get(alan), sonra: s.get(alan) })
+  }
+  return sonuc
+}
+
+/** Bozuk satır bütün sonucu `null` yapar (yarım geçmiş göstermeyiz). */
+export function gecmisiCoz(ham: unknown): readonly GecmisSatiri[] | null {
+  if (!Array.isArray(ham)) return null
+  const sonuc: GecmisSatiri[] = []
+  for (const r of ham as unknown[]) {
+    if (!nesneMi(r)) return null
+    const neden = r.comment === undefined ? null : r.comment
+    if (!bosDegil(r.id) || !bosDegil(r.at) || !bosDegil(r.action) || !metinYaDaNull(neden)) return null
+    sonuc.push({ id: r.id, tarih: r.at, islem: r.action, degisiklikler: degisenAlanlar(r.before, r.after), neden: aday(neden) })
+  }
+  return sonuc
+}
+
+export async function kuponGecmisiOku(supabase: SupabaseClient<Database>, kuponKodu: string): Promise<GecmisOkuma> {
+  try {
+    const yanit = await supabase.rpc(GECMIS_RPC, { p_kupon_kodu: kuponKodu, p_limit: GECMIS_SINIRI, p_offset: 0 })
+    if (yetkisizMi(yanit.error)) return { durum: 'yetkisiz' }
+    if (yanit.error) return { durum: 'olculemedi' }
+    const satirlar = gecmisiCoz(yanit.data)
+    return satirlar === null ? { durum: 'olculemedi' } : { durum: 'tamam', satirlar }
+  } catch {
+    return { durum: 'olculemedi' }
+  }
+}
