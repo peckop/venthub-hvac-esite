@@ -639,11 +639,11 @@ describe('VariantPicker', () => {
     expect(container.firstChild).toBeNull()
   })
 
-  it('URN-352: satır yerleşiminde tek değerli motor ekseni de çizilir ("Çap · Motor" etiketi, "AC" düğmesi); çip yerleşiminde hâlâ çizilmez', () => {
+  it('tek değerli motor ekseni hiçbir yerleşimde çizilmez (prototip bundle: en az iki seçenek); satır etiketi "Çap · Motor" yine yazılır', () => {
     const tek = [EKSENLER[0]!, { id: 'motor', ad: 'Motor', secenekler: [{ deger: 'AC', ad: 'AC' }] }]
     const { unmount } = render(<VariantPicker eksenler={tek} yerlesim="satir" etiket="Çap · Motor" secim={{ cap: '100', motor: 'AC' }} />)
     expect(screen.getByText('Çap · Motor')).toBeTruthy()
-    expect(screen.getByRole('radio', { name: 'AC' })).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: 'AC' })).toBeNull()
     unmount()
     render(<VariantPicker eksenler={tek} />)
     expect(screen.queryByRole('radio', { name: 'AC' })).toBeNull()

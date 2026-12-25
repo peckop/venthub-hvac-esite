@@ -50,6 +50,17 @@ describe('kartDegerleri', () => {
     ])
   })
 
+  it('ekBirim açıkken yalnız İngilizce debi/basınç ABD birimini taşır (VRT-16153: 770 → 453 CFM, 530 → 2.13 in. wg); varsayılan ve Türkçe değişmez', () => {
+    const teknik = { max_delivery_m3h: 770, max_static_pressure_pa: 530, noise_level_db_a: 40.7 }
+    expect(kartDegerleri(teknik, ['debi', 'basinc', 'ses'], 'en', true)).toEqual([
+      { k: 'debi', v: '770', birim: 'm³/h', ek: '(453 CFM)' },
+      { k: 'basinc', v: '530', birim: 'Pa', ek: '(2.13 in. wg)' },
+      { k: 'ses', v: '40.7', birim: 'dB(A)' },
+    ])
+    expect(kartDegerleri(teknik, ['debi'], 'en')).toEqual([{ k: 'debi', v: '770', birim: 'm³/h' }])
+    expect(kartDegerleri(teknik, ['debi'], 'tr', true)).toEqual([{ k: 'debi', v: '770', birim: 'm³/h' }])
+  })
+
   it('sayı biçimi dile göre: tr-TR ve en-GB', () => {
     const teknik = { max_delivery_m3h: 79400, rated_power_w: 410, absorbed_current_a: 2.25 }
     expect(kartDegerleri(teknik, ['debi', 'akim'], 'tr').map((d) => d.v)).toEqual(['79.400', '2,25'])
