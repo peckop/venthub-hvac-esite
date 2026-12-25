@@ -94,7 +94,9 @@ describe('INV-KANBAN-TUTARLILIK-2 · tespit kokpit kuralıyla aynı dört tanım
     expect(betik.ihlaller(kart({ labels: ['hafta-42'] }))).toEqual([])
     // ARC-445: etiket yok ama bitiş tarihi var → hafta tarihten hesaplanır, ihlal DEĞİL; ikisi de yoksa ihlal.
     expect(betik.ihlaller(kart({ labels: [] }))).toEqual([])
-    expect(betik.ihlaller(kart({ labels: [], completedAt: undefined, updatedAt: '2026-10-12T09:00:00.000Z' }))).toEqual([])
+    // Kokpit (ops-kokpit 0.9.6) yalnız completedAt'e bakar; betik de aynı: updatedAt tek başına yetmez.
+    expect(betik.ihlaller(kart({ labels: [], completedAt: undefined, updatedAt: '2026-10-12T09:00:00.000Z' }))).toEqual(['haftasiz'])
+    expect(betik.ihlaller(kart({ labels: [], completedAt: '', updatedAt: '2026-10-12T09:00:00.000Z' }))).toEqual(['haftasiz'])
     expect(betik.ihlaller(kart({ labels: [], completedAt: 'bozuk' }))).toEqual(['haftasiz'])
     expect(betik.ihlaller(kart({ labels: [], completedAt: undefined }))).toEqual(['haftasiz'])
     expect(betik.ihlaller(kart({ labels: ['hafta-42', 'recep-bekliyor'] }))).toEqual(['bitenBekliyor'])

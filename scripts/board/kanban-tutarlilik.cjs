@@ -143,8 +143,8 @@ function ihlaller(t, simdi = new Date(), baglam = {}) {
   const o = []
   if (bitmis && (e.includes('recep-bekliyor') || e.includes('karar-bekliyor'))) o.push('bitenBekliyor')
   if (!DEPARTMAN_BASLIGI.test(t.title)) o.push('numarasiz')
-  // ARC-445: hafta etiketi şart DEĞİL; hafta bitiş tarihinden (completedAt, yoksa updatedAt) hesaplanır. Yalnız ikisi de okunamazsa ihlal.
-  if (bitmis && !e.some((x) => /^hafta-\d+$/.test(x)) && !tarihVar(t.completedAt) && !tarihVar(t.updatedAt)) o.push('haftasiz')
+  // ARC-445: hafta etiketi şart DEĞİL; hafta bitiş tarihinden (completedAt; kokpit `tutarsizlariBul` ile aynı tanım) hesaplanır. Yalnız o okunamazsa ihlal.
+  if (bitmis && !e.some((x) => /^hafta-\d+$/.test(x)) && !tarihVar(t.completedAt)) o.push('haftasiz')
   // ARC-141 (15 Ekim): yalnız SÜTUNA bakar. Eskiden `|| status === 'pending'` de sayılıyordu; To Do kartları da pending
   // olduğundan onarımdan sonra bile 9 kart tutarsız görünüyordu (To Do'daki karar-verildi kart zaten sıradadır).
   if (!bitmis && e.includes('karar-verildi') && t.columnId === 'backlog') o.push('kararAcik')
