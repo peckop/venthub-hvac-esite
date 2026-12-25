@@ -7757,6 +7757,59 @@ export type Database = {
         Args: { p_delta: number; p_product_id: string }
         Returns: undefined
       }
+      admin_iade_detay: {
+        Args: { p_id: string }
+        Returns: {
+          admin_notes: string
+          approved_at: string
+          completed_at: string
+          created_at: string
+          description: string
+          id: string
+          order_id: string
+          processed_at: string
+          reason: string
+          refund_amount: number
+          requested_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }[]
+      }
+      admin_iade_listesi: {
+        Args: { p_durum?: string; p_limit?: number; p_offset?: number }
+        Returns: {
+          admin_notes: string
+          approved_at: string
+          completed_at: string
+          created_at: string
+          description: string
+          id: string
+          order_id: string
+          processed_at: string
+          reason: string
+          refund_amount: number
+          requested_at: string
+          status: string
+          toplam: number
+          updated_at: string
+          user_id: string
+        }[]
+      }
+      admin_kupon_gecmisi: {
+        Args: { p_kupon_kodu?: string; p_limit?: number; p_offset?: number }
+        Returns: {
+          action: string
+          actor: string
+          after: Json
+          at: string
+          before: Json
+          comment: string
+          id: string
+          row_pk: string
+          toplam: number
+        }[]
+      }
       admin_list_all_users: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -8060,6 +8113,10 @@ export type Database = {
       firma_ayar_bicim_gecerli: {
         Args: { p_alan: string; p_deger: Json }
         Returns: boolean
+      }
+      firma_ayar_denetim_maskele: {
+        Args: { p_alan: string; p_deger: Json }
+        Returns: Json
       }
       fn_admin_get_orders: {
         Args: {
