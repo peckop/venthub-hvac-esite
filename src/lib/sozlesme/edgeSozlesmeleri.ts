@@ -68,15 +68,16 @@ export const TEKLIF_KAYNAKLARI = ['pdp', 'cart', 'project'] as const
 // ── (3) KUPON: useCheckoutCoupon → apply-coupon ────────────────────────────────────────────
 
 export const KUPON_ISTEGI_ALANLARI = ['code', 'subtotal'] as const
-export const KUPON_YANITI_ALANLARI = ['valid', 'reason', 'discount_amount', 'final_total', 'normalized_code', 'details'] as const
-/** `valid:false` yanıtının `reason` değerleri. `not_applicable` = süresi dolmuş/başlamamış/pasif/limit/alt sınır. */
+export const KUPON_YANITI_ALANLARI = ['valid', 'reason', 'discount_amount', 'final_total', 'normalized_code'] as const
+/**
+ * `valid:false` yanıtının `reason` değerleri. `invalid_code` = kodun uygulanamadığı HER durumun TEK yanıtı (var olmayan,
+ * başka kiracının, süresi dolmuş/başlamamış, pasif, limiti dolmuş, alt sınırın altında, sıfır indirim): kodun varlığı sızmasın
+ * (STS-87 PR-2; eski `not_found`/`not_applicable`/`zero_discount` kalktı). `internal` aynı zamanda 503 (hız sayacı ölçülemedi) gövdesidir.
+ */
 export const KUPON_RED_SEBEPLERI = [
   'invalid_code',
   'invalid_subtotal',
   'db_error',
-  'not_found',
-  'not_applicable',
-  'zero_discount',
   'internal',
 ] as const
 /** Altyapı reddi (`{error}` gövdesi; `valid` yok): CORS, yöntem, içerik tipi, boyut, hız, ortam. */
