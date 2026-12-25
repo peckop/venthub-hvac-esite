@@ -1,7 +1,7 @@
 /**
  * INV-GUVENLIK-PAKETI-1 — ALT-437 migration'ının kapıları metin düzeyinde korunur.
  *
- * NE ÖLÇER: 20261224235000 migration'ı (a) anon'dan yazma yetkisini 25 tablodan da geri alır ve
+ * NE ÖLÇER: 20261225090000 migration'ı (a) anon'dan yazma yetkisini 25 tablodan da geri alır ve
  * authenticated'a dokunmaz, (b) kayıt tetiği işlevinde istemci tenant_id'sini yalnız ayrıcalıklı çağrıda
  * okur, (c) işlevi istemci rollerine kapatır, (d) kilit zaman aşımlarıyla başlar, (e) geri alma dosyası var.
  * NE ÖLÇMEZ: gerçek davranışı; o `scripts/db/alt437-golge-sinama.sql` gölge sınamasının işi (15/15).
@@ -12,7 +12,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const KOK = path.resolve(__dirname, '../../..')
-const AD = '20261224235000_guvenlik_paketi_anon_yazma_kayit_tenant'
+const AD = '20261225090000_guvenlik_paketi_anon_yazma_kayit_tenant'
 const MIG = path.join(KOK, 'supabase/migrations', `${AD}.sql`)
 const GERI = path.join(KOK, 'scripts/db/geri-alma', `${AD}.geri-al.sql`)
 
@@ -83,6 +83,11 @@ describe('INV-GUVENLIK-PAKETI-1', () => {
     expect(
       /alter default privileges for role postgres in schema public revoke insert, update, delete on tables from anon;/i.test(yorumsuz(sql)),
     ).toBe(true)
+  })
+
+  it('coupons anon okuma politikası kaldırılır ve geri almada yeniden kurulur', () => {
+    expect(/drop policy if exists coupons_select_anon on public\.coupons;/i.test(yorumsuz(sql))).toBe(true)
+    expect(/create policy coupons_select_anon on public\.coupons for select to anon/i.test(yorumsuz(fs.readFileSync(GERI, 'utf8')))).toBe(true)
   })
 
   it('geri alma dosyası var ve grant\'leri döndürür', () => {

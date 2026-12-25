@@ -1,4 +1,4 @@
--- Geri alma: 20261224235000_guvenlik_paketi_anon_yazma_kayit_tenant.sql
+-- Geri alma: 20261225090000_guvenlik_paketi_anon_yazma_kayit_tenant.sql
 -- Elle koşulur (CI uygulamaz). Güvenlik gevşetir: yalnız Recep onayıyla ve gerekçeyle.
 -- Varsayılan ayrıcalık da eski hâline döner (anon yeni tabloya yeniden arwd alır).
 set lock_timeout = '5s';
@@ -15,6 +15,10 @@ grant insert, update, delete on table
 to anon;
 
 alter default privileges for role postgres in schema public grant insert, update, delete on tables to anon;
+
+-- 1b) coupons anon okuma politikası geri (24 Aralık canlı tanımı)
+create policy coupons_select_anon on public.coupons for select to anon
+  using ((tenant_id = (select public.jwt_tenant_id())) and (is_active = true) and ((valid_until is null) or (valid_until > now())));
 
 -- 2) kayıt tetiği işlevini 24 Aralık canlı gövdesine döndür (istemci tenant_id'sine güvenir)
 create or replace function public.handle_new_user_metadata()

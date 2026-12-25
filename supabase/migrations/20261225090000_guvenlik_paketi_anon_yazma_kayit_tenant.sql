@@ -1,6 +1,6 @@
 -- ALT-437: geçiş öncesi güvenlik paketi, migration kısmı (STS-68 kalanı + varsayılan ayrıcalık + ALT-373).
 -- KAYNAK/CETVEL: docs/standards/rls-yetki-karari-standard.md, migration-safety-standard.md.
--- Geri alma: scripts/db/geri-alma/20261224235000_guvenlik_paketi_anon_yazma_kayit_tenant.geri-al.sql
+-- Geri alma: scripts/db/geri-alma/20261225090000_guvenlik_paketi_anon_yazma_kayit_tenant.geri-al.sql
 --
 -- ⚠ MIGRATION İÇERİR: bu dosya prod'a otomatik uygulanır. Yalnız Recep onayıyla birleştirilir.
 --
@@ -56,6 +56,10 @@ from anon;
 
 -- 3) yeni tablolar için varsayılan ayrıcalık
 alter default privileges for role postgres in schema public revoke insert, update, delete on tables from anon;
+
+-- 3b) coupons: anon okuma politikası kaldırılır. Tarayıcıdan anon ile kupon okuyan kod yok (doğrulama apply-coupon
+-- Edge ucundan, service role); anon'un tabloda SELECT grant'i de zaten yok, politika ölü ve gereğinden geniş.
+drop policy if exists coupons_select_anon on public.coupons;
 
 -- 2) kayıtta tenant sabit kaynaktan
 create or replace function public.handle_new_user_metadata()

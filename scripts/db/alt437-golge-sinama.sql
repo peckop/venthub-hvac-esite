@@ -26,7 +26,7 @@ from unnest(array['admin_audit_log','cart_items','categories','coupons','error_g
      unnest(array['INSERT','UPDATE','DELETE','SELECT']) y;
 
 -- Migration'ı uygula
-\i supabase/migrations/20261224235000_guvenlik_paketi_anon_yazma_kayit_tenant.sql
+\i supabase/migrations/20261225090000_guvenlik_paketi_anon_yazma_kayit_tenant.sql
 
 -- G1: anon'da yazma yetkisi kalmadı
 insert into sonuc select 'G1', 'anon yazma kalmadı', not exists (
