@@ -75,10 +75,15 @@ describe('PanelGezinmeKabugu', () => {
     expect(container.querySelector('a[href$="/panel/plan/takip"]')).toBeNull()
   })
 
-  it('Modüller listesi Masa dışındaki dokuz menü modülünü ve Ayarlar satırını sayar', () => {
+  it('ERP uygulamasında Modüller listesi sekiz ERP modülünü ve Ayarlar satırını sayar; Mağaza uygulamasında Ürün, Mağaza ve Ayarlar (TSR-268 uygulama süzgeci)', () => {
     goster()
     fireEvent.click(screen.getByRole('button', { name: /Satış/ }))
-    expect(screen.getAllByRole('menuitem')).toHaveLength(10)
+    expect(screen.getAllByRole('menuitem')).toHaveLength(9)
+    cleanup()
+    gezinme.adres = '/tr/panel/yazilar'
+    goster()
+    fireEvent.click(screen.getByRole('button', { name: /^Mağaza/ }))
+    expect(screen.getAllByRole('menuitem').map((a) => a.textContent)).toHaveLength(3)
   })
 
   it('Masa adresinde menüsüz Masa seçili; tıklanınca panel girişine gider', () => {

@@ -6,6 +6,7 @@ import duzenle from './varlik/venthub-ui-duzenle-22.svg'
 import ev from './varlik/venthub-ui-ev-22.svg'
 import hesap from './varlik/venthub-ui-hesap-22.svg'
 import hesapla from './varlik/venthub-ui-hesapla-22.svg'
+import isaret from './varlik/venthub-isaret-lacivert.svg'
 import indir from './varlik/venthub-ui-indir-22.svg'
 import kartSepet from './varlik/kart-sepet-22.svg'
 import teklifListesi from './varlik/venthub-ui-teklif-listesi-22.svg'
@@ -22,7 +23,7 @@ import urunler from './varlik/venthub-ui-urunler-22.svg'
  */
 const adres = (dosya: unknown): string => (typeof dosya === 'string' ? dosya : (dosya as { src: string }).src)
 
-/** `PanelModul.simgeler` anahtarları: modül kimlikleri + telefon alt çubuğunun İşler sekmesi (`isler`) ve zili (`bildirim`). */
+/** `PanelModul.simgeler` anahtarları: modül kimlikleri + telefon alt çubuğunun İşler sekmesi (`isler`), zili (`bildirim`) ve üst çubuğun marka işareti (`isaret`). */
 export type PanelSimgeleri = Readonly<Record<string, string>>
 
 export function panelSimgeleri(): PanelSimgeleri {
@@ -40,5 +41,7 @@ export function panelSimgeleri(): PanelSimgeleri {
     ayarlar: adres(ayar),
     isler: adres(onay),
     bildirim: adres(bildirim),
+    // 375 üst çubuğunun solundaki 44x44 marka işareti (prototip `isaret: K0 + '/' + R.logoIsaret`, `brand/logo/venthub-isaret-lacivert.svg`).
+    isaret: adres(isaret),
   }
 }
