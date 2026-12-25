@@ -410,6 +410,8 @@ export const PLAN_SAYFALARI = {
   "site-kuponlar": { modul: "magaza", ad: "Kuponlar", ilgili: null },
   "site-kullanicilar": { modul: "magaza", ad: "Site üyeleri", ilgili: null },
   "site-sepetler": { modul: "magaza", ad: "Yarım kalan sepetler", ilgili: null },
+  // STS-128: Panel › Kullanıcılar (personel ve roller, STS-126). Prototip VHModulPlan'da menü satırı yoktur (ekran `panel-kullanicilar` sayfası); satır Mağaza ayar grubuna konur, sözlük adı `pn.kullanicilar`.
+  kullanicilar: { modul: "magaza", ad: "Kullanıcılar", ilgili: null },
   "site-satis": { modul: "magaza", ad: "Ödeme ve kargo", ilgili: null },
   "site-yasal": { modul: "magaza", ad: "Yasal ve arama motoru", ilgili: null },
   "site-bayi": { modul: "magaza", ad: "Bayi koşulları", ilgili: null },
@@ -541,7 +543,7 @@ export const PANEL_MENUSU: readonly PanelMenuModulu[] = [
       { baslik: "pn.g-icerik", sayfalar: ["yazilar","gorseller","sayfalar","menuler","anasayfa","rehberler","site-bilgi","site-yonlendirme"] },
       { baslik: "pn.g-site-icerik", sayfalar: ["gorunum","markalar","site-urunler"] },
       { baslik: "pn.g-site-satis", sayfalar: ["site-siparisler","site-siparis-durum","site-iadeler","site-kuponlar","site-kullanicilar","site-sepetler"] },
-      { baslik: "pn.g-ayar-m", sayfalar: ["site-satis","site-yasal","site-bayi","site-seo"] },
+      { baslik: "pn.g-ayar-m", sayfalar: ["site-satis","site-yasal","site-bayi","site-seo","kullanicilar"] },
     ],
   },
   {

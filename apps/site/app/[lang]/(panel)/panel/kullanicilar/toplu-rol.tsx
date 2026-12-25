@@ -80,9 +80,10 @@ export interface KullaniciListesiProps {
   csvAcik: boolean
   /** Toplu rolün tek seferdeki üst sınırı (sunucu eylemi bunu aşan isteği reddeder; burada düğme kapanır ve neden yazılır). */
   topluSinir: number
-  rolEylemi: (hedefId: string, yeniRol: string) => Promise<KullaniciSonucu>
-  topluEylemi: (hedefIdler: string[], yeniRol: string) => Promise<TopluSonucu>
-  csvEylemi: (dil: string) => Promise<DisaAktarSonucu>
+  /** Üç eylem de sunucu eylemidir; VERİLMEZSE (ölçüm yolu) ilgili düğmeler çizilir ama devre dışıdır ve hiçbir yazma çağrısı yapılmaz. */
+  rolEylemi?: (hedefId: string, yeniRol: string) => Promise<KullaniciSonucu>
+  topluEylemi?: (hedefIdler: string[], yeniRol: string) => Promise<TopluSonucu>
+  csvEylemi?: (dil: string) => Promise<DisaAktarSonucu>
 }
 
 const doldur = (sablon: string, degerler: Readonly<Record<string, string | number>>): string => {
@@ -126,11 +127,12 @@ export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, to
   const rolAdiBul = (kod: string): string => secenekler.find((s) => s.deger === kod)?.ad ?? kod
   const adBul = (id: string): string => {
     const s = satirlar.find((x) => x.id === id)
-    return s === undefined ? id : (s.ad ?? s.eposta ?? '—')
+    // Listede olmayan satır (arada silinmiş ya da müşteri rolüne düşmüş): kimlik ekrana yazılmaz.
+    return s === undefined ? '—' : (s.ad ?? s.eposta ?? '—')
   }
 
   const uygula = async () => {
-    if (surer.current) return
+    if (surer.current || topluEylemi === undefined) return
     surer.current = true
     setBekliyor(true)
     setTopluHata(null)
@@ -154,7 +156,7 @@ export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, to
   }
 
   const csvIndir = async () => {
-    if (csvSurer.current) return
+    if (csvSurer.current || csvEylemi === undefined) return
     csvSurer.current = true
     setCsvBekliyor(true)
     setCsvIleti(null)
@@ -178,7 +180,7 @@ export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, to
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12)' }}>
-          <Button tur="cerceveli" disabled={!csvAcik || csvBekliyor} onClick={() => void csvIndir()}>
+          <Button tur="cerceveli" disabled={!csvAcik || csvBekliyor || csvEylemi === undefined} onClick={() => void csvIndir()}>
             {metin.csv}
           </Button>
           <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{metin.csvNot}</span>
@@ -207,7 +209,7 @@ export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, to
               </p>
             ) : null}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-              <Button tur="ana" disabled={bekliyor || topluRol === '' || sinirAsildi} onClick={() => { setTopluHata(null); setOnayAcik(true) }}>
+              <Button tur="ana" disabled={bekliyor || topluRol === '' || sinirAsildi || topluEylemi === undefined} onClick={() => { setTopluHata(null); setOnayAcik(true) }}>
                 {metin.topluUygula}
               </Button>
               <Button tur="sade" disabled={bekliyor} onClick={() => { setSecili(new Set()); setOzet(null) }}>

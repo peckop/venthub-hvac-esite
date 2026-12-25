@@ -241,10 +241,32 @@ export function sahtePanelIstemcisi(veri: PanelOlcumVerisi): SupabaseClient<Data
       const yanit: SahteSonuc = Object.hasOwn(veri.rpcler, ad)
         ? { data: typeof kayit === 'function' ? (kayit as (a: Record<string, unknown>) => unknown)(argumanlar) : kayit, error: null, status: 200 }
         : { data: null, error: { message: `ölçüm örnek verisinde rpc yok: ${ad}`, code: 'OLCUM_RPC_YOK' }, status: 404 }
-      const sonuc: PromiseLike<SahteSonuc> & { abortSignal: () => unknown } = {
+      // Tablo döndüren RPC'lerde (`admin_list_all_users` gibi) PostgREST `.select(kolonlar)` ve `.in(kolon, değerler)` süzgeçlerini destekler: süzgeç TAM satırda, kolon
+      // seçimi en sonda uygulanır (gerçek davranış); dizi olmayan yanıtta ikisi de yanıtı değiştirmez.
+      let kolonlar: string[] | null = null
+      const suzgecler: Array<(s: Record<string, unknown>) => boolean> = []
+      const sonuc: PromiseLike<SahteSonuc> & { abortSignal: () => unknown; select: (k: string) => unknown; in: (k: string, d: readonly unknown[]) => unknown } = {
         // Gerçek istemcide zaman aşımı sinyali zincire eklenir; sahte yanıt anlıktır, sinyal yok sayılır.
         abortSignal: () => sonuc,
-        then: (tamam, hata) => Promise.resolve(yanit).then(tamam, hata),
+        select: (k) => {
+          kolonlar = k.trim() === '*' ? null : k.split(',').map((x) => x.trim())
+          return sonuc
+        },
+        in: (k, d) => {
+          suzgecler.push((s) => d.includes(s[k] ?? null))
+          return sonuc
+        },
+        then: (tamam, hata) => {
+          const veri: unknown = yanit.data
+          const dizi = Array.isArray(veri) ? (veri as unknown[]) : null
+          const sonucVeri =
+            dizi === null || (kolonlar === null && suzgecler.length === 0)
+              ? veri
+              : dizi
+                  .filter((s) => typeof s === 'object' && s !== null && suzgecler.every((f) => f(s as Record<string, unknown>)))
+                  .map((s) => (kolonlar === null ? s : Object.fromEntries(kolonlar.map((k) => [k, (s as Record<string, unknown>)[k] ?? null]))))
+          return Promise.resolve({ ...yanit, data: sonucVeri }).then(tamam, hata)
+        },
       }
       return sonuc
     },

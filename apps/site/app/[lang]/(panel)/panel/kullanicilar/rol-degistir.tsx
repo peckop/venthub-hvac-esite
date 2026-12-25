@@ -52,7 +52,8 @@ export interface RolDegistirProps {
   mevcutRol: string
   secenekler: readonly { deger: string; ad: string }[]
   metin: RolDegistirMetni
-  eylem: (uyeId: string, yeniRol: string) => Promise<KullaniciSonucu>
+  /** Verilmezse (ölçüm yolu) düğme çizilir ama devre dışıdır. */
+  eylem?: (uyeId: string, yeniRol: string) => Promise<KullaniciSonucu>
 }
 
 export function RolDegistir({ uyeId, mevcutRol, secenekler, metin, eylem }: RolDegistirProps) {
@@ -65,7 +66,7 @@ export function RolDegistir({ uyeId, mevcutRol, secenekler, metin, eylem }: RolD
   const surer = useRef(false)
 
   const yaz = async () => {
-    if (surer.current) return
+    if (surer.current || eylem === undefined) return
     surer.current = true
     setBekliyor(true)
     setHataKodu(null)
@@ -100,7 +101,7 @@ export function RolDegistir({ uyeId, mevcutRol, secenekler, metin, eylem }: RolD
         }}
       />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-        <Button tur="ana" disabled={bekliyor || secilen === mevcutRol} onClick={() => void yaz()}>
+        <Button tur="ana" disabled={bekliyor || secilen === mevcutRol || eylem === undefined} onClick={() => void yaz()}>
           {metin.kaydet}
         </Button>
       </div>

@@ -9,7 +9,7 @@ import { KuponlarGovdesi } from '../../../(panel)/panel/kuponlar/govde'
  * Panel ölçüm yolu › Kuponlar (STS-115): üretim sayfasının AYNI gövdesi (`govde.tsx`), sabit örnek veriyle. Kapı ilk iş (üretimde 404);
  * kilitler açıksa sahte SALT OKUNUR istemci (`lib/panel-olcum/istemci`). Üretim kapısını, gerçek istemci fabrikasını ve sunucu eylemlerini (`eylemler.ts`) İÇE ALMAZ:
  * `eylemler` verilmez, "+ Yeni kupon", Kaydet ve Durdur / Etkinleştir çizilir ama devre dışıdır ve hiçbir yazma çağrısı yapılmaz.
- * STS-125: `?bos=1` örnek veri yerine boş okuma verir; `?s=` süzgeç sekmesini seçer (yoksa Hepsi) ve sekmeler ölçüm yolunda kalır (`taban`).
+ * STS-125: `?bos=1` örnek veri yerine boş okuma verir; `?s=` süzgeç sekmesini seçer (yoksa üretimdeki gibi İLK sekme, Etkin) ve sekmeler ölçüm yolunda kalır (`taban`).
  */
 export const dynamic = 'force-dynamic'
 
@@ -22,5 +22,5 @@ export default async function PanelOlcumKuponlarSayfasi({ params, searchParams }
   const supabase = await panelOlcumIstemcisi(bos)
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return KuponlarGovdesi({ supabase, lang, suzgec: suzgec === undefined ? 'hepsi' : suzgecCoz(suzgec), secili: null, taban: PANEL_OLCUM_KOKU })
+  return KuponlarGovdesi({ supabase, lang, suzgec: suzgecCoz(suzgec), secili: null, taban: PANEL_OLCUM_KOKU })
 }

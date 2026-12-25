@@ -3,11 +3,11 @@ import { SelectField } from '@/components/ds/form/SelectField'
 import { TextField } from '@/components/ds/form/TextField'
 import { Badge } from '@/components/ds/surface/Badge'
 import { Card } from '@/components/ds/surface/Card'
-import type { Dil } from '@/lib/dil'
 import { bilinenRolMu, ROL_ANAHTARI, ROL_KODLARI, rozetSinifi } from '@/lib/panel/uyeler/gorunum'
 import type { UyeKaydi } from '@/lib/panel/uyeler/okuma'
 import { doldur } from '../site-siparisleri/metin-dilden'
-import { tarihYaz } from '../site-siparisleri/siparis-karti'
+import { ListeKartBasligi } from '@/components/panel/liste'
+import { panelTarih } from '@/lib/panel/tarih'
 import type { RolSonucu } from '@/lib/panel/uyeler/rol-yazma'
 import { rolFormuMetni, type UyeMetni } from './metin-dilden'
 import { RolFormu } from './rol-formu'
@@ -25,7 +25,7 @@ export function rolAdi(metin: UyeMetni, rol: string): string {
  */
 export type RolEylemi = (uyeId: string, yeniRol: string) => Promise<RolSonucu>
 
-export function UyeKarti({ u, dil, metin, yazabilir = false, eylem }: { u: UyeKaydi; dil: Dil; metin: UyeMetni; yazabilir?: boolean; eylem?: RolEylemi }) {
+export function UyeKarti({ u, metin, yazabilir = false, eylem }: { u: UyeKaydi; metin: UyeMetni; yazabilir?: boolean; eylem?: RolEylemi }) {
   const HAD = metin['pu.henuz-acik-degil']
   // Eylem verilmezse (ölçüm yolu) yazma yüzeyi rol ne olursa olsun çizilir ama devre dışıdır; hiçbir çağrı yapılmaz.
   const rolYazilir = yazabilir && eylem !== undefined
@@ -40,9 +40,9 @@ export function UyeKarti({ u, dil, metin, yazabilir = false, eylem }: { u: UyeKa
   return (
     <Card data-uye={u.id}>
       <details>
-        <summary style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', cursor: 'pointer' }}>
+        <summary style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', cursor: 'pointer' }}>
           <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
-            <strong>{u.ad ?? '—'}</strong>
+            <ListeKartBasligi>{u.ad ?? '—'}</ListeKartBasligi>
             {/* Prototip :137: rol ve durum rozetleri yan yana. `user_profiles`'ta durum (Etkin/Askıda) kolonu YOK: Etkin ya da Askıda yazılmaz, nötr "—" rozeti çizilir. */}
             <span style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
               <Badge sinif={rozetSinifi(u.rol)}>{rolAdi(metin, u.rol)}</Badge>
@@ -51,7 +51,7 @@ export function UyeKarti({ u, dil, metin, yazabilir = false, eylem }: { u: UyeKa
               </Badge>
             </span>
           </span>
-          <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{doldur(metin['sy.kayit-v'], { t: tarihYaz(dil, u.kayit, false) })}</span>
+          <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{doldur(metin['sy.kayit-v'], { t: panelTarih(u.kayit) })}</span>
         </summary>
         {/* Yazma yüzeyi: hepsi devre dışı (yalnız okuma). Seçici bir `fieldset disabled` içindedir (SelectField kendi `disabled` almaz). */}
         <div title={rolYazilir ? undefined : HAD} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))', paddingTop: 'var(--bosluk-12)', marginTop: 'var(--bosluk-12)' }}>

@@ -1,8 +1,10 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { type ReactNode, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { IstemciListe, type ListeSutunu } from '@/components/panel/liste'
+import { saklananOku, tarayiciDeposu } from '@/lib/panel/liste/tercih'
+import { panelTarih } from '@/lib/panel/tarih'
 import {
   DURUM_ANAHTARLARI,
   KANAL_ANAHTARLARI,
@@ -15,6 +17,8 @@ import {
   TALEP_KAYNAKLARI,
   TALEP_TURLERI,
   TUR_ANAHTARLARI,
+  VARSAYILAN_DURUM,
+  durumTohumla,
   ZAMAN_ANAHTARLARI,
   firmaVeyaProje,
   type TalepKaydi,
@@ -39,13 +43,6 @@ const BOLUM_SATIS = 'satis'
 
 const KAPAT_GEREKCESI = 'Talepler ziyaretçi kişisel verisi taşır; bugünkü liste salt okunur ve yalnız tablodur (STS-47), şartname bu özelliği istemiyor.'
 
-/** Tarih: sunucu ve tarayıcı aynı çıktıyı versin diye saat dilimi sabit (hidrasyon uyuşmazlığı olmaz). */
-function tarihYaz(iso: string, dil: 'tr' | 'en'): string {
-  const ms = Date.parse(iso)
-  if (Number.isNaN(ms)) return ''
-  return new Intl.DateTimeFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { dateStyle: 'short', timeZone: 'Europe/Istanbul' }).format(ms)
-}
-
 const tarihMs = (iso: string): number => {
   const ms = Date.parse(iso)
   return Number.isNaN(ms) ? 0 : ms
@@ -68,7 +65,27 @@ export interface TaleplerListeProps {
   sorgu?: string
 }
 
-export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0, sorgu }: TaleplerListeProps) {
+/** Durum süzgecinin tarayıcıda saklanan KODU (yalnız kod; kişisel veri değil). */
+const DURUM_TERCIHI = { sutun: 'durum', anahtar: 'vh-talep-durum' } as const
+
+const sabitAbone = (): (() => void) => () => undefined
+
+/**
+ * Açılış görünümü (STS-128, OPS kararı: varsayılan "Yeni"): durum süzgeci ÖNCELİĞİ adres > kayıtlı tercih > "Yeni" (alindi). Adreste durum varsa sorgu aynen gider.
+ * Kayıtlı tercih yalnız tarayıcıda bilinir: sunucu ve ilk istemci çizimi (hidrasyon) "Yeni" ile açılır, hidrasyondan SONRA kayıtlı tercih TEK KEZ okunur ve liste o durumla
+ * yeniden kurulur (key). Okunan değer DONDURULUR: kullanıcı sonradan "Hepsi"ne geçip tercihi silse de görünüm başa dönmez (takılma yok); yeniden yüklemede tercih
+ * silinmiş olduğundan "Yeni" açılır, başka bir durum seçilmişse o durum açılır.
+ */
+export function TaleplerListe(p: TaleplerListeProps) {
+  const sakli = useSyncExternalStore(sabitAbone, () => saklananOku(tarayiciDeposu('local'), DURUM_TERCIHI.anahtar, TALEP_DURUMLARI), () => null)
+  const istemci = useSyncExternalStore(sabitAbone, () => true, () => false)
+  const [tohum, setTohum] = useState<string | null | undefined>(undefined)
+  // Render sırasında kendi durumunu uyarlama kalıbı (efekt yok): hidrasyon bitince ilk istemci çiziminde kayıtlı tercih bir kez alınır.
+  if (istemci && tohum === undefined) setTohum(sakli)
+  return <TaleplerTablosu key={tohum ?? '-'} {...p} sorgu={durumTohumla(p.sorgu ?? '', tohum ?? VARSAYILAN_DURUM)} />
+}
+
+function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sorgu }: TaleplerListeProps) {
   const M = (anahtar: string): string => metin[anahtar] ?? ''
   const etiket = (harita: Readonly<Record<string, string>>, kod: string): string => {
     // Bilinmeyen kod (ya da "constructor" gibi prototip adı) ham değer olarak görünür; boş çizilmez.
@@ -120,9 +137,9 @@ export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0
       id: 'tarih',
       ad: M('tl.c-tarih'),
       siralanir: true,
-      metin: (k) => tarihYaz(k.olusturma, dil),
+      metin: (k) => panelTarih(k.olusturma),
       siraAnahtar: (k) => tarihMs(k.olusturma),
-      hucre: (k) => tarihYaz(k.olusturma, dil),
+      hucre: (k) => panelTarih(k.olusturma),
     },
     {
       // Bölüm (prototip :91 `(t.bolum || 'satis')`): `satis_talep` Satış'ın tablosudur ve bölüm kolonu yoktur; her talep Satış bölümündedir. Servis ve Müşteri hizmetleri
@@ -159,14 +176,16 @@ export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0
       sorgu={sorgu}
       varsayilanSira={{ id: 'tarih', yon: 'azalan' }}
       ilkYon="azalan"
-      suzgecSutunlari={['durum', 'kaynak', 'tur']}
+      suzgecSutunlari={['kaynak', 'tur']}
       aracSuzgecAyarlari={[
+        // Durum (prototip :97 durumSec): sayılarıyla araç satırında; sol sütunda yalnız Kaynak ve Tür kalır. "Hepsi" kalıpta İLK seçenektir (prototipte sonda: kalıpta sıra yuvası yok).
+        { sutun: 'durum', baslik: M('tl.durum'), hepsi: () => M('pf.g-hepsi'), oge: (ad, n) => `${ad} ${n}` },
         { sutun: 'bolum', baslik: M('tl.o-bolum'), hepsi: (n) => doldur(M('tkp.hepsi'), n), oge: (ad, n) => `${ad} ${n}` },
         // Prototip :93 "toplam sayı yalnız ilk satırda": Tür'ün "Hepsi" seçeneğinde sayı yok.
         { sutun: 'tur', baslik: M('tl.o-tur'), hepsi: () => M('pf.g-hepsi'), oge: (ad, n) => `${ad} ${n}` },
       ]}
       satirEylemleri={() => [{ ad: M('tl.e-ac'), bakisAc: true }]}
-      suzgecTercihi={{ sutun: 'durum', anahtar: 'vh-talep-durum' }}
+      suzgecTercihi={DURUM_TERCIHI}
       aramaMetni={aramaMetni}
       aramaAdreste={false}
       aramaVurgusu={false}
@@ -177,7 +196,7 @@ export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0
       ust={kesildi ? <p role="status">{M('talep.kesildi').split('{n}').join(String(sinir))}</p> : undefined}
       bakis={(k) => ({
         baslik: M('tl.baslik-talep').split('{no}').join(k.no),
-        ozet: ozetSatirlari(k, M, etiket, dil),
+        ozet: ozetSatirlari(k, M, etiket),
         govde: <Ayrinti kayit={k} M={M} />,
       })}
     />
@@ -185,13 +204,13 @@ export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0
 }
 
 /** Çekmece alanları (§3, `satis_talep`'te karşılığı olanlar). Boş alan RecordPeek'te yazılmaz. */
-function ozetSatirlari(k: TalepKaydi, M: (a: string) => string, etiket: (h: Readonly<Record<string, string>>, kod: string) => string, dil: 'tr' | 'en'): Array<[string, ReactNode]> {
+function ozetSatirlari(k: TalepKaydi, M: (a: string) => string, etiket: (h: Readonly<Record<string, string>>, kod: string) => string): Array<[string, ReactNode]> {
   const birles = (...parcalar: Array<string | null>): string => parcalar.filter((p): p is string => p !== null && p !== '').join(' · ')
   const teknik = k.teknik === null ? '' : birles(k.teknik.debi === null ? null : `${k.teknik.debi} m³/h`, k.teknik.basinc === null ? null : `${k.teknik.basinc} Pa`, k.teknik.ses === null ? null : etiket(SES_ANAHTARLARI, k.teknik.ses))
   return [
     [M('tl.o-tur'), etiket(TUR_ANAHTARLARI, k.tur)],
     [M('tl.o-kaynak'), etiket(KAYNAK_ANAHTARLARI, k.kaynak)],
-    [M('tl.o-tarih'), tarihYaz(k.olusturma, dil)],
+    [M('tl.o-tarih'), panelTarih(k.olusturma)],
     [M('tl.o-kisi'), birles(k.ad, k.firma, k.rol === null ? null : etiket(ROL_ANAHTARLARI, k.rol))],
     [M('tl.o-iletisim'), birles(k.eposta, k.telefon)],
     [M('tl.o-proje'), birles(k.firma, k.projeAdi, k.il)],

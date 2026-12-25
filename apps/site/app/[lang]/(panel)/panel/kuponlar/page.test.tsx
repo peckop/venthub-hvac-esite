@@ -190,6 +190,24 @@ describe('kuponlar sayfası', () => {
     expect(within(kart('2')).getByText('Durduruldu')).toBeTruthy()
   })
 
+  it('geçerlilik tarihi panelTarih biçimindedir (gg.aa.yyyy): "Geçerli — – 31.12.2026"', async () => {
+    await ac([KUPON('1', { valid_until: '2026-12-31T10:00:00Z' })], 'tr')
+    expect(within(kart('1')).getByText('Geçerli — – 31.12.2026')).toBeTruthy()
+  })
+
+  it('"+ Yeni kupon" süzgeç satırında sekmelerle birlikte durur; yetkisiz ve okunamadı durumunda da çizilir (davranış değişmedi)', async () => {
+    await ac(KUPONLAR)
+    const yeni = screen.getByRole('button', { name: T['sy.yeni-kupon'] })
+    expect(yeni.closest('div[style*="space-between"]')?.contains(screen.getByRole('tablist'))).toBe(true)
+    cleanup()
+    await ac({ kod: '42501' })
+    expect(screen.getByRole('button', { name: T['sy.yeni-kupon'] })).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe('Bu ekranı görüntüleme yetkin yok.')
+    cleanup()
+    await ac({ kod: 'XX000' })
+    expect(screen.getByRole('button', { name: T['sy.yeni-kupon'] })).toBeTruthy()
+  })
+
   it('kart: sabit tutar, tek taraflı geçerlilik "—", sınır ve en az tutar dolu', async () => {
     await ac(
       [KUPON('1', { discount_type: 'fixed_amount', discount_value: 50, valid_until: '2026-12-31T10:00:00Z', usage_limit: 5, used_count: 2, minimum_order_amount: 200 })],

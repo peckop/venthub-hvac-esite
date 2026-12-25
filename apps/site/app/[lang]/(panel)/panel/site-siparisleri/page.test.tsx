@@ -279,6 +279,25 @@ describe('site siparişleri sayfası', () => {
     expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Open · 1')
   })
 
+  it('kart başlığındaki tarih panelTarih biçimindedir (gg.aa.yyyy, iki dilde de aynı); "Ara"/"Dec" ay adı yok', async () => {
+    await ac({ venthub_orders: [SIP('1', 'pending')] })
+    const baslik = (kart('1').querySelector('summary') as HTMLElement).textContent ?? ''
+    expect(baslik).toContain('01.12.2026')
+    expect(baslik).not.toMatch(/Ara\b|Dec\b/)
+    cleanup()
+    await ac({ venthub_orders: [SIP('1', 'pending')] }, 'en')
+    expect((kart('1').querySelector('summary') as HTMLElement).textContent).toContain('01.12.2026')
+  })
+
+  it('CSV düğmesi süzgeçle aynı satırdadır, çerçeveli ve devre dışıdır ("Henüz açık değil"); kart başlığı kalıbın başlığıdır', async () => {
+    await ac({ venthub_orders: [SIP('1', 'pending')] })
+    const csv = screen.getByRole('button', { name: T['kh.csv'] })
+    expect(csv.hasAttribute('disabled')).toBe(true)
+    expect(csv.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+    expect(csv.parentElement?.parentElement?.contains(screen.getByRole('tablist'))).toBe(true)
+    expect(screen.getByRole('main').id).toBe('icerik')
+  })
+
   it('sınır aşılırsa uyarı satırı', { timeout: 30_000 }, async () => {
     const cok = Array.from({ length: 201 }, (_, i) => SIP(String(i + 1), 'pending'))
     await ac({ venthub_orders: cok })
