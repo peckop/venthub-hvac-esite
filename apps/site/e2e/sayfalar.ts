@@ -24,8 +24,12 @@ export const PANEL_OLCUM_GRUBU = '(panel-olcum)'
 /** Ölçüm yolunun rota şablonları (grup atılmış hâli); eşlik testi bu listeyle `(panel-olcum)` altındaki sayfaları birebir karşılaştırır. */
 export const PANEL_OLCUM_SABLONLARI: readonly string[] = [
   '[lang]/panel-olcum',
+  '[lang]/panel-olcum/katalog-icerigi/ana-sayfa',
+  '[lang]/panel-olcum/katalog-icerigi/bilgi-merkezi',
+  '[lang]/panel-olcum/markalar',
   '[lang]/panel-olcum/plan/[kimlik]',
   '[lang]/panel-olcum/sayfalar',
+  '[lang]/panel-olcum/teknik-alanlar',
   '[lang]/panel-olcum/yazilar',
   '[lang]/panel-olcum/yetkisiz',
 ]
