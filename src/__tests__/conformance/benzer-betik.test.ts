@@ -74,6 +74,14 @@ describe('INV-ARAC-BENZER-BETIK-1 · eşik ve karar', () => {
     expect(m.degerlendir(yeni(17), [aday]).kirmizi).toBe(false)
   })
 
+  it('başlık yorumu URL taşısa da toplanır (comment-scrubber-scheme-safety alt sınırı): https:// şemasını yorum başı saymaz', () => {
+    const b = (m as unknown as { baslikSozcukleri: (s: string) => Set<string> }).baslikSozcukleri
+    const s = b('// kaynak: https://example.test/ozelsozcuk yolu\n// ikinci satir\nconst a = 1\n')
+    expect(s.has('ozelsozcuk')).toBe(true)
+    expect(s.has('ikinci')).toBe(true)
+    expect(b('const a = 1\n// sonra yorum\n').size).toBe(0)
+  })
+
   it('yeni betiğin kendisi aday sayılmaz', () => {
     const yeni = { yol: 'scripts/a/ayni.mjs', metin: betik(40) }
     const d = m.degerlendir(yeni, [yeni])

@@ -51,7 +51,7 @@ function normalSatirlar(metin) {
 }
 
 function baslikSozcukleri(metin) {
-  const m = metin.replace(/\r/g, '').match(/^(?:#![^\n]*\n)?\s*(?:'use strict'\s*\n)?\s*(\/\*[\s\S]*?\*\/|(?:\/\/[^\n]*\n)+)/)
+  const m = metin.replace(/\r/g, '').match(/^(?:#![^\n]*\n)?\s*(?:'use strict'\s*\n)?\s*(\/\*[\s\S]*?\*\/|(?:(?<!:)\/\/[^\n]*\n)+)/)
   const kume = new Set()
   if (!m) return kume
   for (const s of m[1].toLocaleLowerCase('tr').split(/[^a-zçğıöşü]+/)) if (s.length > 3) kume.add(s)
