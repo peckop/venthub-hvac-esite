@@ -9,9 +9,12 @@ import { markalariCoz, markalariOku } from './okuma'
  */
 type Yanit = unknown[] | { kod: string }
 
-function istemci(yanitlar: { marka: Yanit; aile: Yanit }, istekler: string[] = []) {
+const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
+
+function istemci(yanitlar: { marka: Yanit; aile: Yanit }, istekler: string[] = [], adresler: string[] = []) {
   const sahteFetch = async (girdi: RequestInfo | URL): Promise<Response> => {
     const adres = typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url
+    adresler.push(adres)
     const tablo = adres.includes('/katalog_marka') ? 'marka' : 'aile'
     istekler.push(tablo === 'marka' ? 'katalog_marka' : 'katalog_aile')
     const yanit = yanitlar[tablo]
@@ -55,31 +58,49 @@ describe('markalariCoz', () => {
 describe('markalariOku', () => {
   it('tamam: iki tablodan okur', async () => {
     const istekler: string[] = []
-    expect(await markalariOku(istemci({ marka: [M('m1', 'Vortice')], aile: [A('m1')] }, istekler))).toEqual({ durum: 'tamam', markalar: [{ id: 'm1', ad: 'Vortice', gorunur: true }] })
+    expect(await markalariOku(istemci({ marka: [M('m1', 'Vortice')], aile: [A('m1')] }, istekler), KIRACI)).toEqual({ durum: 'tamam', markalar: [{ id: 'm1', ad: 'Vortice', gorunur: true }] })
     expect([...new Set(istekler)].sort()).toEqual(['katalog_aile', 'katalog_marka'])
   })
 
+  it('URN-382: her sorgu (marka ve seri sayfaları) tenant_id süzgeciyle gider', async () => {
+    const adresler: string[] = []
+    await markalariOku(istemci({ marka: [M('m1', 'Vortice')], aile: [A('m1')] }, [], adresler), KIRACI)
+    expect(adresler.length).toBeGreaterThanOrEqual(2)
+    for (const a of adresler) expect(new URL(a).searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
+  })
+
+  it('URN-382: kiracı yoksa (null) hiçbir sorgu atılmaz ve yetkisiz döner (varsayılan kiracıya düşülmez)', async () => {
+    const adresler: string[] = []
+    expect(await markalariOku(istemci({ marka: [M('m1', 'Vortice')], aile: [A('m1')] }, [], adresler), null)).toEqual({ durum: 'yetkisiz' })
+    expect(adresler).toEqual([])
+  })
+
   it('marka yok: tamam ve boş liste (okunamadıdan ayrı)', async () => {
-    expect(await markalariOku(istemci({ marka: [], aile: [] }))).toEqual({ durum: 'tamam', markalar: [] })
+    expect(await markalariOku(istemci({ marka: [], aile: [] }), KIRACI)).toEqual({ durum: 'tamam', markalar: [] })
   })
 
   it('42501: yetkisiz; başka hata: olculemedi', async () => {
-    expect(await markalariOku(istemci({ marka: { kod: '42501' }, aile: [] }))).toEqual({ durum: 'yetkisiz' })
-    expect(await markalariOku(istemci({ marka: [], aile: { kod: '42501' } }))).toEqual({ durum: 'yetkisiz' })
-    expect(await markalariOku(istemci({ marka: { kod: 'XX000' }, aile: [] }))).toEqual({ durum: 'olculemedi' })
+    expect(await markalariOku(istemci({ marka: { kod: '42501' }, aile: [] }), KIRACI)).toEqual({ durum: 'yetkisiz' })
+    expect(await markalariOku(istemci({ marka: [], aile: { kod: '42501' } }), KIRACI)).toEqual({ durum: 'yetkisiz' })
+    expect(await markalariOku(istemci({ marka: { kod: 'XX000' }, aile: [] }), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('1000 satır üstü: seri sayfa sayfa taranır, sessiz kesme yok (1203 seri, son serinin markası çip olur)', async () => {
     const aile = Array.from({ length: 1203 }, (_, i) => A(i === 1202 ? 'm2' : 'm1'))
     const istekler: string[] = []
-    const sonuc = await markalariOku(istemci({ marka: [M('m1', 'Vortice'), M('m2', 'Geç Marka')], aile }, istekler))
+    const sonuc = await markalariOku(istemci({ marka: [M('m1', 'Vortice'), M('m2', 'Geç Marka')], aile }, istekler), KIRACI)
     expect(sonuc).toEqual({ durum: 'tamam', markalar: [{ id: 'm1', ad: 'Vortice', gorunur: true }, { id: 'm2', ad: 'Geç Marka', gorunur: true }] })
     expect(istekler.filter((x) => x === 'katalog_aile')).toHaveLength(3)
   })
 
+  it('URN-382: marka listesi 1000 satıra dayanırsa kesilmiş olabilir, olculemedi (sessiz kesme yok)', async () => {
+    const marka = Array.from({ length: 1000 }, (_, i) => M(`m${i}`, `Marka ${i}`))
+    expect(await markalariOku(istemci({ marka, aile: [] }), KIRACI)).toEqual({ durum: 'olculemedi' })
+  })
+
   it('seri taraması sayfa tavanını aşarsa sessizce kesmez: olculemedi', async () => {
     const aile = Array.from({ length: 500 * 20 }, () => A('m1'))
-    expect(await markalariOku(istemci({ marka: [M('m1', 'Vortice')], aile }))).toEqual({ durum: 'olculemedi' })
+    expect(await markalariOku(istemci({ marka: [M('m1', 'Vortice')], aile }), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('istemci fırlatırsa ve şekil bozuksa: olculemedi', async () => {
@@ -88,7 +109,7 @@ describe('markalariOku', () => {
         throw new Error('ağ yok')
       },
     })
-    expect(await markalariOku(atan)).toEqual({ durum: 'olculemedi' })
-    expect(await markalariOku(istemci({ marka: [{ id: 1 }], aile: [] }))).toEqual({ durum: 'olculemedi' })
+    expect(await markalariOku(atan, KIRACI)).toEqual({ durum: 'olculemedi' })
+    expect(await markalariOku(istemci({ marka: [{ id: 1 }], aile: [] }), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 })

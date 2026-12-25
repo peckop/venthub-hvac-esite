@@ -6,7 +6,7 @@ import type { GrupSatiri, OzellikSatiri, TeknikOkuma, TurSatiri } from './tipler
 /**
  * Panel › Teknik alanlar okuma katmanı (URN-378). Servis kalıbı: ilk parametre oturumlu istemci (kural 2), yönetici anahtarı yok, YAZMA YOK.
  * Okuma yetkisi `katalog_ozellik_okuma_yonetici` ve `katalog_ozellik_grup_okuma_yonetici` politikalarındadır (20261224220000_panel_okuma_yetkisi.sql;
- * taslak/arşiv dahil, kiracı canlı profilden: panel_yonetici_kiracisi()); `katalog_kategori` yalnız yayında satırları verir (M1 politikası). Sorgularda kiracı kimliği geçmez.
+ * taslak/arşiv dahil, kiracı canlı profilden: panel_yonetici_kiracisi()); `katalog_kategori` yalnız yayında satırları verir (M1 politikası). Kiracı süzgeci politikada olduğu gibi sorguda da açıktır (URN-382).
  * Seçilen kolonlar M1'deki tablo SELECT grant'inin alt kümesidir (okuma.test.ts migration'dan ölçer; tablo grant'i genişletilmedi).
  * Tür → alan eşlemesi canlıda yok: `birlestir.ts`'te 23 Aralık 2026 anlık görüntüsünden gelir; bu dosya yalnız üç tabloyu okur.
  * Hata ayrıntısı (mesaj) log'a YAZILMAZ; çağırana yalnız `yetkisiz` (42501) ya da `olculemedi` gider: "kayıt yok" ile "okunamadı" ayrıdır.
@@ -61,12 +61,17 @@ export function turleriCoz(ham: unknown): readonly TurSatiri[] | null {
   return sonuc
 }
 
-export async function teknikAlanlariOku(supabase: SupabaseClient<Database>): Promise<TeknikOkuma> {
+/**
+ * `kiraciId` doğrulanmış belirteçten gelir (`kiraciKimligiOku`); null ise (belirteçte kiracı yok) hiçbir sorgu atılmaz ve `yetkisiz` döner,
+ * varsayılan kiracıya düşülmez (URN-382). Üç sorgu da `tenant_id` süzgeciyle gider: RLS'in yanında açık ikinci kapı.
+ */
+export async function teknikAlanlariOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<TeknikOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const [ozellik, grup, kategori] = await Promise.all([
-      supabase.from('katalog_ozellik').select(OZELLIK_KOLONLARI.join(', ')).order('sira', { ascending: true }).order('anahtar', { ascending: true }).limit(TEKNIK_SAYFA_SINIRI),
-      supabase.from('katalog_ozellik_grup').select(GRUP_KOLONLARI.join(', ')).order('sira', { ascending: true }).order('kod', { ascending: true }).limit(TEKNIK_SAYFA_SINIRI),
-      supabase.from('katalog_kategori').select(KATEGORI_KOLONLARI.join(', ')).order('kod', { ascending: true }).limit(TEKNIK_SAYFA_SINIRI),
+      supabase.from('katalog_ozellik').select(OZELLIK_KOLONLARI.join(', ')).eq('tenant_id', kiraciId).order('sira', { ascending: true }).order('anahtar', { ascending: true }).limit(TEKNIK_SAYFA_SINIRI),
+      supabase.from('katalog_ozellik_grup').select(GRUP_KOLONLARI.join(', ')).eq('tenant_id', kiraciId).order('sira', { ascending: true }).order('kod', { ascending: true }).limit(TEKNIK_SAYFA_SINIRI),
+      supabase.from('katalog_kategori').select(KATEGORI_KOLONLARI.join(', ')).eq('tenant_id', kiraciId).order('kod', { ascending: true }).limit(TEKNIK_SAYFA_SINIRI),
     ])
     if (yetkisizMi(ozellik.error) || yetkisizMi(grup.error) || yetkisizMi(kategori.error)) return { durum: 'yetkisiz' }
     if (ozellik.error || grup.error || kategori.error) return { durum: 'olculemedi' }

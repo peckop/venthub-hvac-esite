@@ -16,6 +16,7 @@ function gunOnce(n: number): string {
 
 const kurSatiri = (id: string, hedef: string, kur: number, gunFarki: number): PanelSatir => ({
   id,
+  tenant_id: OLCUM_KIRACI_ID,
   base_ccy: 'TRY',
   quote_ccy: hedef,
   rate: kur,
@@ -227,13 +228,13 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
       kurSatiri('cr-3', 'USD', 36.0, 1),
     ],
     katalog_ozellik_grup: [
-      { kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1, durum: 'yayinda' },
-      { kod: 'olcu', etiket_tr: 'Ölçüler', etiket_en: 'Dimensions', sira: 2, durum: 'yayinda' },
+      { tenant_id: T, kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1, durum: 'yayinda' },
+      { tenant_id: T, kod: 'olcu', etiket_tr: 'Ölçüler', etiket_en: 'Dimensions', sira: 2, durum: 'yayinda' },
     ],
     katalog_ozellik: [
-      { anahtar: 'debi', etiket_tr: 'Debi', etiket_en: 'Airflow', grup: 'performans', birim: 'm³/h', sira: 1, durum: 'yayinda' },
-      { anahtar: 'basinc', etiket_tr: 'Basınç', etiket_en: 'Pressure', grup: 'performans', birim: 'Pa', sira: 2, durum: 'yayinda' },
-      { anahtar: 'cap', etiket_tr: 'Çap', etiket_en: 'Diameter', grup: 'olcu', birim: 'mm', sira: 3, durum: 'taslak' },
+      { tenant_id: T, anahtar: 'debi', etiket_tr: 'Debi', etiket_en: 'Airflow', grup: 'performans', birim: 'm³/h', sira: 1, durum: 'yayinda' },
+      { tenant_id: T, anahtar: 'basinc', etiket_tr: 'Basınç', etiket_en: 'Pressure', grup: 'performans', birim: 'Pa', sira: 2, durum: 'yayinda' },
+      { tenant_id: T, anahtar: 'cap', etiket_tr: 'Çap', etiket_en: 'Diameter', grup: 'olcu', birim: 'mm', sira: 3, durum: 'taslak' },
     ],
     uygulama_mahal: [
       { id: 'u-1', tenant_id: T, kod: 'ofis', tip: 'mahal', ad_tr: 'Örnek Ofis', ad_en: 'Example Office' },

@@ -47,7 +47,7 @@ export default async function UrunKartiSayfasi({
   const supabase = await supabaseSunucuIstemcisi()
   if (kod === YENI_URUN_KODU) {
     // Seri seçici seçenekleri (VB-4; ayrı seri RPC'si yok, EV-1): `serileriOku` (yönetici okuma politikası). Okunamazsa ya da boşsa Kaydet pasif, not yerinde.
-    const seri = await serileriOku(supabase)
+    const seri = await serileriOku(supabase, await kiraciKimligiOku(supabase))
     return <UrunKartiGovdesi kart={null} dil={lang} metin={metin} ilkSekme={ilkSekme} seriler={seri.durum === 'tamam' ? seri.seriler : []} seriDurumu={seri.durum} />
   }
   return (

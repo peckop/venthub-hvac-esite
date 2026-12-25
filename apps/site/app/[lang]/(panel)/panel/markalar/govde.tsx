@@ -6,6 +6,7 @@ import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { Chip } from '@/components/ds/surface/Chip'
 import type { Dil } from '@/lib/dil'
 import { markalariOku } from '@/lib/panel/markalar/okuma'
+import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { type MarkaMetni, markaMetniDilden } from './metin-dilden'
 
 /**
@@ -43,7 +44,7 @@ export function MarkalarGovdesi({ supabase, lang }: { supabase: SupabaseClient<D
 }
 
 async function MarkalarVerisi({ supabase, metin }: { supabase: SupabaseClient<Database>; metin: MarkaMetni }) {
-  const okuma = await markalariOku(supabase)
+  const okuma = await markalariOku(supabase, await kiraciKimligiOku(supabase))
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['liste.yetkisiz']}</p>
   if (okuma.markalar.length === 0) return <p>{metin['liste.bos-deger']}</p>
