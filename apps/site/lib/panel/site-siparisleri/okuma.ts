@@ -24,7 +24,8 @@ export const SIPARIS_KOLONLARI =
 export const KALEM_KOLONLARI = 'order_id, product_name, quantity, unit_price'
 export const NOT_KOLONLARI = 'order_id, note, is_internal, created_at'
 export const IADE_KOLONLARI = 'order_id, amount, reason, created_at'
-export const DENETIM_KOLONLARI = 'row_pk, at, before, after, comment'
+/** Denetim satırının `before`/`after` JSON'u TÜM sipariş kaydını (e-posta, adres...) taşır: yalnız durum alanı JSON yoluyla seçilir (veri azaltma). */
+export const DENETIM_KOLONLARI = 'row_pk, at, comment, onceki:before->>status, sonra:after->>status'
 
 export interface SiparisKalemi {
   ad: string
@@ -138,7 +139,7 @@ export function notlariCoz(ham: unknown): ReadonlyMap<string, SiparisNotu[]> | n
   return harita
 }
 
-const durumDegeri = (x: unknown): string | null => (nesneMi(x) && metinMi(x.status) && x.status !== '' ? x.status : null)
+const durumDegeri = (x: unknown): string | null => (metinMi(x) && x !== '' ? x : null)
 
 /** Geçmiş: durum değişimi (denetim kaydı, `after.status` olanlar) + iade olayı; en yeni üstte, en çok 8. Bozuk satır `null` verir. */
 export function gecmisiCoz(denetimHam: unknown, iadeHam: unknown): ReadonlyMap<string, SiparisGecmisi[]> | null {
@@ -146,10 +147,10 @@ export function gecmisiCoz(denetimHam: unknown, iadeHam: unknown): ReadonlyMap<s
   const hepsi: { id: string; kayit: SiparisGecmisi }[] = []
   for (const d of denetimHam as unknown[]) {
     if (!nesneMi(d) || !bosDegil(d.row_pk) || !bosDegil(d.at)) return null
-    const sonra = durumDegeri(d.after)
+    const sonra = durumDegeri(d.sonra)
     if (sonra === null) continue
     const neden = aday(d.comment)
-    hepsi.push({ id: d.row_pk, kayit: { tarih: d.at, once: durumDegeri(d.before), sonra, neden: neden === `status → ${sonra}` ? null : neden, tutar: null } })
+    hepsi.push({ id: d.row_pk, kayit: { tarih: d.at, once: durumDegeri(d.onceki), sonra, neden: neden === `status → ${sonra}` ? null : neden, tutar: null } })
   }
   for (const i of iadeHam as unknown[]) {
     if (!nesneMi(i) || !bosDegil(i.order_id) || !bosDegil(i.created_at) || !sayiMi(i.amount) || !metinYaDaNull(i.reason)) return null

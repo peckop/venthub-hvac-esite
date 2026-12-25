@@ -68,7 +68,7 @@ describe('seçilen kolonlar', () => {
     expect(KALEM_KOLONLARI).toBe('order_id, product_name, quantity, unit_price')
     expect(NOT_KOLONLARI).toBe('order_id, note, is_internal, created_at')
     expect(IADE_KOLONLARI).toBe('order_id, amount, reason, created_at')
-    expect(DENETIM_KOLONLARI).toBe('row_pk, at, before, after, comment')
+    expect(DENETIM_KOLONLARI).toBe('row_pk, at, comment, onceki:before->>status, sonra:after->>status')
   })
 
   it('okuma ağa bu dizgelerle gider (joker yok)', async () => {
@@ -118,16 +118,16 @@ describe('kalem, not ve geçmiş çözümü', () => {
     const denetim = Array.from({ length: 9 }, (_, i) => ({
       row_pk: 'a',
       at: `2026-12-0${i + 1}T00:00:00Z`,
-      before: { status: 'pending' },
-      after: { status: 'confirmed' },
+      onceki: 'pending',
+      sonra: 'confirmed',
       comment: i === 0 ? 'status → confirmed' : 'elle',
     }))
-    const g = gecmisiCoz([...denetim, { row_pk: 'a', at: '2026-12-20T00:00:00Z', before: null, after: { total: 1 }, comment: null }], [{ order_id: 'a', amount: 40, reason: 'hasarlı', created_at: '2026-12-15T00:00:00Z' }])
+    const g = gecmisiCoz([...denetim, { row_pk: 'a', at: '2026-12-20T00:00:00Z', onceki: null, sonra: null, comment: null }], [{ order_id: 'a', amount: 40, reason: 'hasarlı', created_at: '2026-12-15T00:00:00Z' }])
     const liste = g?.get('a') ?? []
     expect(liste).toHaveLength(8)
     expect(liste[0]).toEqual({ tarih: '2026-12-15T00:00:00Z', once: null, sonra: null, neden: 'hasarlı', tutar: 40 })
     expect(liste[1]?.neden).toBe('elle')
-    expect(gecmisiCoz([{ row_pk: 'a', at: '', after: null }], [])).toBeNull()
+    expect(gecmisiCoz([{ row_pk: 'a', at: '', sonra: null }], [])).toBeNull()
   })
 })
 
