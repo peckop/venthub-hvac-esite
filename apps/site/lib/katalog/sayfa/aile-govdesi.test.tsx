@@ -154,6 +154,9 @@ describe('AileGovdesi: dolu içerik (AL-14..46)', () => {
     expect(metin()).not.toContain('Katalog değeri: ses basıncı, emiş, 3 m.')
     expect(document.querySelector('[data-al-sesfark]')).not.toBeNull()
     expect(document.getElementById('k-performans')).not.toBeNull()
+    // URN-377/A2 (prototip Aile.dc.html:114): hız etiketi sıradan ("1. hız"), veri etiketinden ("Hız 1") değil.
+    expect(document.getElementById('k-performans')?.textContent).toContain('1. hız')
+    expect(document.getElementById('k-performans')?.textContent).not.toContain('Hız 1')
     expect(screen.getAllByText('Lineo hakkında sık sorulanlar').length).toBeGreaterThan(0)
     expect(metin()).toContain('Lineo ile Lineo Quiet farkı nedir?')
     const sirada = metin().indexOf('Sırada ne var')

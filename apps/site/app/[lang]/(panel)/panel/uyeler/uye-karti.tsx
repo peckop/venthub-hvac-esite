@@ -1,0 +1,54 @@
+import { Button } from '@/components/ds/button/Button'
+import { SelectField } from '@/components/ds/form/SelectField'
+import { TextField } from '@/components/ds/form/TextField'
+import { Badge } from '@/components/ds/surface/Badge'
+import { Card } from '@/components/ds/surface/Card'
+import type { Dil } from '@/lib/dil'
+import { bilinenRolMu, ROL_ANAHTARI, ROL_KODLARI, rozetSinifi } from '@/lib/panel/uyeler/gorunum'
+import type { UyeKaydi } from '@/lib/panel/uyeler/okuma'
+import { doldur } from '../site-siparisleri/metin-dilden'
+import { tarihYaz } from '../site-siparisleri/siparis-karti'
+import type { UyeMetni } from './metin-dilden'
+
+/** Rol adı; tanınmayan kod ham gösterilir (yeni rol eklenirse ekran çökmez, kod görünür). */
+export function rolAdi(metin: UyeMetni, rol: string): string {
+  return bilinenRolMu(rol) ? metin[ROL_ANAHTARI[rol]] : rol
+}
+
+/**
+ * Tek üye kartı (şartname UY-3, UY-4; prototip PanelSite.dc.html 137-142): `<details>` ile aç/kapa. Başlık ad (boşsa "—": kimlik görünen metinde gösterilmez; yalnız sınama işareti olarak `data-uye` özniteliğinde durur), rol rozeti
+ * (müşteri nesnel, bilinen personel rolü hüküm), "Kayıt <tarih>". OPS kararı: verisi olmayan bölüm ÇİZİLMEZ: e-posta, durum rozeti (Etkin/Askıda) ve işlem
+ * geçmişi bu tabloda yoktur. Rol seçici, Neden, "Rolü kaydet" ve "Askıya al" çizilir ama hepsi devre dışıdır ("Henüz açık değil"; yazma yok).
+ */
+export function UyeKarti({ u, dil, metin }: { u: UyeKaydi; dil: Dil; metin: UyeMetni }) {
+  const HAD = metin['pu.henuz-acik-degil']
+  const rolSecenekleri = [...(bilinenRolMu(u.rol) ? [] : [u.rol]), ...ROL_KODLARI].map((kod) => ({ deger: kod, ad: rolAdi(metin, kod) }))
+  return (
+    <Card data-uye={u.id}>
+      <details>
+        <summary style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', cursor: 'pointer' }}>
+          <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
+            <strong>{u.ad ?? '—'}</strong>
+            <Badge sinif={rozetSinifi(u.rol)}>{rolAdi(metin, u.rol)}</Badge>
+          </span>
+          <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{doldur(metin['sy.kayit-v'], { t: tarihYaz(dil, u.kayit, false) })}</span>
+        </summary>
+        {/* Yazma yüzeyi: hepsi devre dışı (yalnız okuma). Seçici bir `fieldset disabled` içindedir (SelectField kendi `disabled` almaz). */}
+        <div title={HAD} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))', paddingTop: 'var(--bosluk-12)', marginTop: 'var(--bosluk-12)' }}>
+          <fieldset disabled data-rol-secici style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+            <SelectField baslik={metin['ca.rol']} secenekler={rolSecenekleri} secili={u.rol} />
+          </fieldset>
+          <TextField etiket={metin['es.f-neden']} disabled />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
+            <Button tur="ana" disabled aria-disabled="true" title={HAD}>
+              {metin['sy.rol-kaydet']}
+            </Button>
+            <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+              {metin['sy.askiya-al']}
+            </Button>
+          </div>
+        </div>
+      </details>
+    </Card>
+  )
+}

@@ -146,6 +146,8 @@ const SY_EKTE = ['sy.kodda-sayfalar'] as const
 const YZ_EKTE = ['yz.d-arsiv', 'yz.yalniz-yayinda', 'yz.liste-bos', 'yz.hic-yok'] as const
 /** Panel › Fiyatlar kur kartı bayatlık uyarısı (URN-376; kullanım yeri `app/[lang]/(panel)/panel/fiyatlar/bolumler.tsx`, `metin.ts` listesi). */
 /** Panel › Site siparişleri okuma ekranı (STS-107; `app/[lang]/(panel)/panel/site-siparisleri/metin-dilden.ts`). */
+/** Panel › Site › Site kullanıcıları okuma ekranı (STS-113; `app/[lang]/(panel)/panel/uyeler/metin-dilden.ts`); `sy.goruntuleme-yok` KUPON_EKTE içinde (ortak). */
+const UYE_EKTE = ['sy.alt-uye', 'sy.bos-uye', 'sy.bos-ac-uye', 'sy.s-musteri', 'sy.s-personel', 'sy.kayit-v', 'sy.personel-git', 'sy.rol-super_admin', 'sy.rol-moderator', 'sy.rol-viewer', 'sy.rol-kaydet', 'sy.askiya-al', 'sy.uye-kesildi'] as const
 /** Panel › Site › Kuponlar okuma ekranı (STS-112; `app/[lang]/(panel)/panel/kuponlar/metin-dilden.ts`) ve 42501 "görüntüleme yetkisi yok" metni (kuponlar + site-siparisleri). */
 const KUPON_EKTE = ['sy.goruntuleme-yok', 'sy.alt-kupon', 'sy.s-aktif', 'sy.s-pasif', 'sy.pasif', 'sy.bos-kupon', 'sy.bos-ac-kupon', 'sy.yeni-kupon', 'sy.tur-percent', 'sy.tur-fixed', 'sy.yuzde-v', 'sy.tutar-v', 'sy.gecerlilik-v', 'sy.kullanim-v', 'sy.enaz-v', 'sy.dene', 'sy.dene-ac', 'sy.dene-ok', 'sy.dene-not_applicable', 'sy.dene-zero_discount', 'sy.dene-gecersiz', 'sy.f-tur', 'sy.f-deger', 'sy.f-baslangic', 'sy.f-bitis', 'sy.f-sinir', 'sy.f-enaz', 'sy.f-dene', 'sy.kupon-kesildi'] as const
 /** Panel › Site › İadeler okuma ekranı (`app/[lang]/(panel)/panel/iadeler/metin-dilden.ts`). */
@@ -309,6 +311,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...SES_MESAFE_EKTE,
       ...IADE_EKTE,
       ...SIPARIS_EKTE,
+      ...UYE_EKTE,
       ...KUPON_EKTE,
       ...SY_EKTE,
       ...TALEP_EKTE,
