@@ -31,8 +31,8 @@ function dogrula(klasor, harita) {
     return fs.existsSync(yol) ? fs.readFileSync(yol, 'utf8') : null
   }
   if (harita) {
-    const h = oku('test-haritasi.json')
-    if (h === null) return ['test-haritasi.json yok']
+    const h = oku('harita.json')
+    if (h === null) return ['harita.json yok']
     try {
       const j = JSON.parse(h)
       if (!j || typeof j !== 'object') sorunlar.push('harita JSON nesnesi değil')
@@ -68,7 +68,7 @@ function yerlestir(klasor, kok, { harita, tarih }) {
     yazilan.push(hedefGoreli)
   }
   if (harita) {
-    kopya('test-haritasi.json', HARITA_HEDEF)
+    kopya('harita.json', HARITA_HEDEF)
   } else {
     // Mevcut bir şema tabanı ÜZERİNE YAZILMAZ (tarihli taban başka testlerin sabit girdisidir, örn. rol-yazma-pg 2026-12-25).
     const tabanGoreli = `supabase/baselines/${tarih}_public_schema.sql`

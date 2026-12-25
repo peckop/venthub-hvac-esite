@@ -57,7 +57,7 @@ function ihlaller(metin: string): string[] {
   }
   if (!/\$\{#DB_URL\}/.test(m) || /echo[^\n]*\$DB_URL|echo[^\n]*\$SUPABASE_ACCESS_TOKEN/.test(m)) out.push('sır değeri basılıyor ya da varlık uzunlukla ölçülmüyor')
   // Artefakt içeriği: yalnız depoda zaten duran türden dosyalar (bağlantı bilgisi, sayı dosyası, veri satırı girmez).
-  const IZINLI_YUKLEME = new Set(['cikti/database.types.ts', 'cikti/public_schema.sql', 'scripts/ci/test-haritasi.json'])
+  const IZINLI_YUKLEME = new Set(['cikti/database.types.ts', 'cikti/public_schema.sql', 'cikti/harita.json'])
   for (const blok of m.matchAll(/upload-artifact@[0-9a-f]{40}[^\n]*\n\s+with:\n([\s\S]*?)if-no-files-found/g)) {
     const yol = /path: \|?\s*\n?([\s\S]*?)retention-days|path: (\S+)/.exec(blok[1])
     const satirlar = (yol?.[1] ?? yol?.[2] ?? '')
@@ -194,15 +194,15 @@ describe('INV-HAZIRLIK-URET-1 · hazirlik-al.cjs', () => {
 
   it('eksik dosya reddedilir', () => {
     expect(al.dogrula(gecici(), false).join('\n')).toMatch(/database\.types\.ts yok/)
-    expect(al.dogrula(gecici(), true).join('\n')).toMatch(/test-haritasi\.json yok/)
+    expect(al.dogrula(gecici(), true).join('\n')).toMatch(/harita\.json yok/)
   })
 
   it('harita artefaktı JSON olmalı ve harita yoluna yazılır', () => {
     const k = gecici()
     const kok = gecici()
-    fs.writeFileSync(path.join(k, 'test-haritasi.json'), 'bozuk{')
+    fs.writeFileSync(path.join(k, 'harita.json'), 'bozuk{')
     expect(al.dogrula(k, true).join('\n')).toMatch(/JSON/)
-    fs.writeFileSync(path.join(k, 'test-haritasi.json'), '{"surum":1}')
+    fs.writeFileSync(path.join(k, 'harita.json'), '{"surum":1}')
     expect(al.dogrula(k, true)).toEqual([])
     expect(al.yerlestir(k, kok, { harita: true, tarih: '2026-12-26' })).toEqual(['scripts/ci/test-haritasi.json'])
   })
