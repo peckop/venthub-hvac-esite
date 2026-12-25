@@ -234,6 +234,14 @@ export const trEk = {
   // Vitrin için tek "henüz açık değil" anahtarı (STS-76, A-18): arka ucu olmayan öğe çizilir, pasiftir ve yanında bu yazı kalıcı durur.
   // Panelin `pu.henuz-acik-degil`i panel yüzeyinindir; vitrin ve ödeme bunu kullanır.
   'odeme.henuz-acik-degil': 'Henüz açık değil',
+  // Panel › Ayarlar › Firma bilgileri (TSR-256; `components/panel/ayar/**`): okuma ve kayıt durumları. "Kayıt yok" ile "okunamadı" ayrı iletilerdir.
+  'fb.okunamadi': 'Firma bilgileri okunamadı. Kayıt yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
+  'fb.yetkisiz': 'Firma bilgilerini görme yetkiniz yok.',
+  'fb.gecersiz': 'Geçersiz değer.',
+  'fb.eski': 'Firma bilgileri siz çalışırken değişti. Girdileriniz korundu; yenileyince son kayıtlı değerleri görürsünüz.',
+  'fb.kayit-ag': 'Kayıt yapılamadı, bağlantıyı kontrol edin. Girdileriniz korundu.',
+  'fb.kayit-hata': 'Kayıt yapılamadı.',
+  'fb.kayit-yetkisiz': 'Firma bilgilerini değiştirme yetkiniz yok.',
   'odeme.gonderim-hata-baslik': 'Sipariş gönderilemedi',
   'odeme.gonderim-hata': 'Bir sorun oluştu, siparişiniz alınmadı ve ödeme yapılmadı. Girdileriniz korundu; yeniden deneyin.',
   'odeme.gonderim-belirsiz-baslik': 'Sipariş sonucu alınamadı',
@@ -411,6 +419,14 @@ export const enEk = {
   'pk.teknik-salt': 'This value cannot be edited here.',
   'pf.kur-bayat': 'Rate not updated for {n} days',
   'odeme.henuz-acik-degil': 'Not available yet',
+  // Panel › Settings › Company details (TSR-256).
+  'fb.okunamadi': 'Company details could not be read. This does not mean there is no record; the read failed, try again shortly.',
+  'fb.yetkisiz': 'You do not have access to the company details.',
+  'fb.gecersiz': 'Invalid value.',
+  'fb.eski': 'The company details changed while you were working. Your input is kept; refresh to see the latest saved values.',
+  'fb.kayit-ag': 'Could not save, check your connection. Your input is kept.',
+  'fb.kayit-hata': 'The details could not be saved.',
+  'fb.kayit-yetkisiz': 'You do not have permission to change the company details.',
   'odeme.gonderim-hata-baslik': 'Order could not be sent',
   'odeme.gonderim-hata': 'Something went wrong; your order was not placed and you were not charged. Your input is kept; try again.',
   'odeme.gonderim-belirsiz-baslik': 'Order result not received',

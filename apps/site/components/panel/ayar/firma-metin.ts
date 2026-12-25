@@ -12,7 +12,10 @@ export const FIRMA_ANAHTARLARI = [
   // kabuk (MA-1): konum, başlık, alt satır, durum, düğmeler
   'pn.ayarlar', 'pn.konum', 'pn.firma', 'ma.alt-firma', 'ma.kayitli', 'ma.kaydet', 'tm.vazgec', 'pu.henuz-acik-degil',
   // yükleniyor ve hata hâlleri
-  'ds.konum-yuk', 'pu.yukleniyor', 'tx.tekrar',
+  'ds.konum-yuk', 'pu.yukleniyor', 'tx.tekrar', 'fb.okunamadi', 'fb.yetkisiz',
+  // Düzenleme ve kayıt durumları (PR2; `fb.*` site-ek.ts'te, `pn.degisti-cik` ve `pk.kaydediliyor` mevcut sözlükte)
+  'ma.degisti', 'fb.gecersiz', 'ca.secilmedi', 'pn.sag-yenile','fb.eski', 'fb.kayit-ag', 'fb.kayit-hata', 'fb.kayit-yetkisiz',
+  'pn.degisti-cik', 'pk.kaydediliyor', 'ma.fy-hata-ayni', 'ma.fy-hata-etiket', 'ma.fy-hata-kayit', 'ma.fy-hata-mersis', 'ma.fy-hata-tckn', 'ma.fy-hata-vkn',
   // Kimlik (MA-3)
   'ma.kimlik', 'ma.firma-ad', 'ma.logo', 'ma.logo-ac', 'ma.logo-var', 'tm.logo-dugme',
   // İletişim (MA-4)
@@ -31,16 +34,9 @@ export const FIRMA_ANAHTARLARI = [
 
 /** Sözlükte karşılığı olmayan anahtarlar (sözlüğe girene dek). TR ve EN anahtar kümeleri eşittir (test). */
 export const FIRMA_YENI_METIN: { readonly tr: Readonly<Record<string, string>>; readonly en: Readonly<Record<string, string>> } = {
-  tr: {
-    'fb.okunamadi': 'Firma bilgileri okunamadı. Kayıt yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
-    'fb.yetkisiz': 'Firma bilgilerini görme yetkiniz yok.',
-    'fb.salt-okunur': 'Bu alanlar şimdilik yalnız okunur. Düzenleme ve kaydetme henüz açık değil.',
-  },
-  en: {
-    'fb.okunamadi': 'Company details could not be read. This does not mean there is no record; the read failed, try again shortly.',
-    'fb.yetkisiz': 'You do not have access to the company details.',
-    'fb.salt-okunur': 'These fields are read-only for now. Editing and saving are not available yet.',
-  },
+  // `fb.*` anahtarları PR2'de `i18n/sozluk/site-ek.ts`'e girdi (Satış şeridinin tek seferlik izniyle); bu tablo şimdilik boştur.
+  tr: {},
+  en: {},
 }
 
 export const FIRMA_YENI_ANAHTARLAR = Object.keys(FIRMA_YENI_METIN.tr)
