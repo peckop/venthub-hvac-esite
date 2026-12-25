@@ -70,6 +70,17 @@ export function birimAyir(satir: KarsilastirSatiri): KarsilastirSatiri {
   return { ...satir, birim, degerler: satir.degerler.map((d) => (d === null ? null : (SAYI_BIRIM.exec(d)?.[1] ?? d))) }
 }
 
+/**
+ * Ölçüler satırı ("A 210 · B 150 mm"): birim, değerlerin hepsinde aynı son sözcükse satır adının altına alınır (prototip Karsilastir.dc.html:92
+ * `birim: r.birim`; URN-391 K-c). Bileşik değerde `birimAyir` ayıramaz, bu yüzden son birim ayrıca ayrılır; hepsi aynı değilse satır olduğu gibi kalır.
+ */
+export function sonBirimAyir(satir: KarsilastirSatiri): KarsilastirSatiri {
+  const dolu = satir.degerler.filter((d): d is string => d !== null)
+  const birim = dolu[0]?.split(' ').at(-1)
+  if (birim === undefined || birim === '' || dolu.some((d) => !d.includes(' ') || d.split(' ').at(-1) !== birim)) return satir
+  return { ...satir, birim, degerler: satir.degerler.map((d) => (d === null ? null : d.slice(0, d.length - birim.length - 1))) }
+}
+
 export interface KarsilastirOnerisi {
   sku: string
   ad: string
@@ -242,7 +253,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     if (!yerlesti) yeni.set(olculerAdi, olculerDegeri)
     boyut.satirlar = yeni
   }
-  const satirlar: KarsilastirSatiri[] = gruplar.flatMap((g) => [...g.satirlar].map(([ad, degerler]) => birimAyir({ grup: g.ad, ad, degerler })))
+  const satirlar: KarsilastirSatiri[] = gruplar.flatMap((g) => [...g.satirlar].map(([ad, degerler]) => (g.kod === 'boyut' && ad === olculerAdi ? sonBirimAyir : birimAyir)({ grup: g.ad, ad, degerler })))
   const farkYok = modeller.length >= 2 && satirlar.every((s) => s.degerler.every((d) => d === s.degerler[0]))
   const veri: KarsilastirVerisi = { modeller, satirlar, farkYok, egriler, oneri: [] }
   if (ilkKok !== null) {

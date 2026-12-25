@@ -165,6 +165,15 @@ export function HesapSayfasi({
   // Kapıdan geçmeyen bayi sekmesi hiç çizilmez (sayfa da Genel bakışa düşürür; burada ikinci savunma).
   const gorunen: HesapSekmesi = sirali.includes(sekme) ? sekme : 'genel'
   const altAnahtari = SEKME_ALT_ANAHTARLARI[gorunen]
+  // Prototip Hesap.dc 184/196: Teklif listem başlık altı, firma (unvanlı) oturumda "{unvan} · {rol}" olur; aksi hâlde açıklama liste boş ya da dolu çizilir.
+  const unvan = kapi?.firma === true ? (kapi.unvan?.trim() ?? '') : ''
+  const firmaRolu = kapi?.rol
+  const altMetni =
+    gorunen === 'teklif' && firmaRolu !== undefined && unvan !== ''
+      ? m('hb.firma-rol').replace('{unvan}', () => unvan).replace('{rol}', () => m(`hb.rol-${firmaRolu}` as HesapAnahtari))
+      : altAnahtari === undefined
+        ? undefined
+        : m(altAnahtari as HesapAnahtari)
   const ad = kimlikAdi(kullanici.ad, kullanici.eposta)
   const adresSayisi = adresler.tur === 'tamam' ? adresler.adresler.length : null
   // İade okunamadıysa özet ve rozet null ("–" ve okunamadı ipucu); kayıt yoksa 0 (ayrı durum).
@@ -211,7 +220,7 @@ export function HesapSayfasi({
               iadeEylemi={iadeEylemleri?.talepAc}
             />
           ) : (
-            <PageTitle baslik={baslik} alt={altAnahtari === undefined ? undefined : m(altAnahtari as HesapAnahtari)} />
+            <PageTitle baslik={baslik} alt={altMetni} />
           )}
           {gorunen === 'hizli-siparis' ? <HizliSiparis metin={metin} /> : null}
           {gorunen === 'hesap-durumu' ? <HesapDurumu metin={metin} /> : null}

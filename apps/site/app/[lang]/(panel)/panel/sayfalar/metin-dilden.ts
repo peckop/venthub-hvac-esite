@@ -8,7 +8,7 @@ export const SAYFA_ANAHTARLARI = [
   'sy.alt-liste',
   'sy.kodda-sayfalar',
   'sy.ara',
-  'sy.yeni',
+  'sy.yeni-sayfa',
   'sy.bos',
   'ic.d-yayinda',
   'ma.kaydet',
