@@ -1,13 +1,13 @@
 # PIM hattı cetveli: ürün verisi nerede doğar, siteye hangi kapıdan girer, hangi kolonu kim yazar
 
-> **DURUM: TASLAK v0.1** (8 Aralık 2026, KATALOG, Kanban KTL-129; §6 durumları ve §3c 26 Aralık 2026'da güncellendi, KTL-340). Yönetilen iş: UnoPIM'den siteye ürün aktarımı
+> **DURUM: TASLAK v0.1** (8 Aralık 2026, KATALOG, Kanban KTL-129; §6 durumları ve §3c 25 Aralık 2026'da güncellendi, KTL-340). Yönetilen iş: UnoPIM'den siteye ürün aktarımı
 > (OPS-180, REC-357 §6). Çerçeve kararı **karar 413** (yeni katalog tabloları, doğrulama tablonun kendisinde,
 > tek giriş `katalog_yukle`). Bu cetvel, plan-challenger'ın §6 için koyduğu beş açma koşulunun birincisidir
 > (`docs/plans/rec357-faz2-pim-kalici-hat.md` §12). Şema kaynağı: `docs/plans/yeni-site-katalog-sema-taslak-2026-11-01.md`.
 > Tablolar ve yazma kapısı canlıda: M1 (PR 2807) ve M2 (PR 2816, `katalog_yukle` / `katalog_onizle`). 10 Aralık 2026
 > ölçümünde katalog tabloları boştu (veri yüklemesi henüz yapılmadı). Paket yerel gölgede denendi: `docs/audits/ktl141-paket-kuru-kosu-2026-12-10.md`.
 >
-> **Sahibi:** KATALOG (içerik) · ALTYAPI (kapı testi ve RPC) · **Son doğrulama:** 2026-12-26 (KATALOG, KTL-129/KTL-340: §6 beş koşul kodla ve iki canlı meta sorguyla ölçüldü; öncesi 2026-12-10, KTL-144: canlı tablo sayımı salt okuma.
+> **Sahibi:** KATALOG (içerik) · ALTYAPI (kapı testi ve RPC) · **Son doğrulama:** 2026-12-25 (KATALOG, KTL-129/KTL-340: §6 beş koşul kodla ve iki canlı meta sorguyla ölçüldü; öncesi 2026-12-10, KTL-144: canlı tablo sayımı salt okuma.
 > §3 ve §3b 8 Aralık'ta M1 revizyonuna (PR 2807 head 268ef6ce2) karşı eşitlenmişti; M2 kolonlarıyla satır satır karşılaştırma yapılmadı)
 
 ## 1. Model
@@ -81,9 +81,9 @@ Açık kalemler (taslakta karar yok; tablolar inmeden kapanır):
 - `katalog_kategori.sira` P'ye de eklendi (KTL-154, 16 Aralık 2026): panelde kategori sıralama ekranı yok, menü alfabetik çıkıyordu. Panel (Y) hakkı sürer. Paket üreticisi `sira` göndermez; bu yüzden yeniden yükleme panelde verilen sırayı ezmez. Panelde sıralama ekranı açılınca vitrin sırası betiği (`katalog-vitrin-alanlari.mjs --is sira`) emekli olur; koşulursa panel sırasını ezer.
 - `katalog_marka.sira` da aynı migration'la P'ye eklendi (KTL-157); aynı kural geçerlidir.
 
-## 3c. Eski site tabloları (`products`, `categories`): PIM kolonlarının sahipliği (26 Aralık 2026)
+## 3c. Eski site tabloları (`products`, `categories`): PIM kolonlarının sahipliği (25 Aralık 2026)
 
-Eski sitenin `products` ve `categories` tabloları bu cetvelin §3 tablolarında yoktu. 26 Aralık ölçümünde dört eski admin yolu bu tabloların ürün/kategori verisi kolonlarına doğrudan yazıyor: ürün formu (`src/components/admin/products/ProductFormModal.tsx`), ürün CSV içe aktarımı (`ProductCsvImport.tsx`), kategori listesi ve oluşturucu (`src/views/admin/CategoriesTableBody.tsx`, `CategoryBuilderView.tsx`) ve kategori formu (`src/components/admin/categories/CategoryFormModal.tsx`). Kural: ürün verisinin kaynağı UnoPIM'dir (CLAUDE.md), eski tabloların PIM kolonlarına yazan yol yeni bir kaynak açmaz; bu yollar yeni sitede yoktur; eski siteye dokunulmaz (karar 412), eski panel emekli olunca ALT-449 ile birlikte kapanır (sahip ALTYAPI; KTL-129 şart 2). Bu bölüm yazıcı değiştirmez; yalnız sahiplik açığını kayda geçirir. Çok satırlı yazma zincirleri 26 Aralık taramasında tek tek ayrıştırılmadı; liste eksik olabilir.
+Eski sitenin `products` ve `categories` tabloları bu cetvelin §3 tablolarında yoktu. 25 Aralık ölçümünde dört eski admin yolu bu tabloların ürün/kategori verisi kolonlarına doğrudan yazıyor: ürün formu (`src/components/admin/products/ProductFormModal.tsx`), ürün CSV içe aktarımı (`ProductCsvImport.tsx`), kategori listesi ve oluşturucu (`src/views/admin/CategoriesTableBody.tsx`, `CategoryBuilderView.tsx`) ve kategori formu (`src/components/admin/categories/CategoryFormModal.tsx`). Kural: ürün verisinin kaynağı UnoPIM'dir (CLAUDE.md), eski tabloların PIM kolonlarına yazan yol yeni bir kaynak açmaz; bu yollar yeni sitede yoktur; eski siteye dokunulmaz (karar 412), eski panel emekli olunca ALT-449 ile birlikte kapanır (sahip ALTYAPI; KTL-129 şart 2). Bu bölüm yazıcı değiştirmez; yalnız sahiplik açığını kayda geçirir. Çok satırlı yazma zincirleri 25 Aralık taramasında tek tek ayrıştırılmadı; liste eksik olabilir.
 
 ## 3b. Paket eşleme kuralları (Design kaynağı → M1 kolonu)
 
@@ -137,13 +137,13 @@ Kaynak: Design Venthub New veri dosyaları (`katalog-2026-10-04.json`, `katalog-
 
 | Koşul (rec357-faz2 §12) | 413 çerçevesinde | Sahip | Durum (8 Aralık 2026) |
 |---|---|---|---|
-| 1 Kolon sahiplik cetveli + conformance | Bu dosya (§3) + `INV-PIM-SAHIPLIK-1` | KATALOG cetvel, ALTYAPI test | KISMEN: cetvel var (§3, legacy `products` ve `categories` için §3c eklendi, 26 Aralık); `INV-PIM-SAHIPLIK-1` testi yazılmadı (ALTYAPI) |
+| 1 Kolon sahiplik cetveli + conformance | Bu dosya (§3) + `INV-PIM-SAHIPLIK-1` | KATALOG cetvel, ALTYAPI test | KISMEN: cetvel var (§3, legacy `products` ve `categories` için §3c eklendi, 25 Aralık); `INV-PIM-SAHIPLIK-1` testi yazılmadı (ALTYAPI) |
 | 2 Dört admin yazma yolu salt-okuma | Panel formu ve CSV yeni tablolarda `katalog_yukle(p_kaynak='panel')` çağırır; P kolonlarını RPC reddeder | URUN, ALTYAPI | KISMEN: yeni site paneli katalog ürününü RPC'den yazıyor (`apps/site/lib/panel/urunler/yazma.ts`); canlıda `authenticated` rolünün katalog tablolarında INSERT/UPDATE/DELETE yetkisi yok, ama `service_role`'de var; eski admin yolları `products`/`categories` PIM kolonlarına hâlâ doğrudan yazıyor (§3c): eski siteye dokunulmaz (karar 412), eski panel emekli olunca ALT-449 ile birlikte kapanır; sahip ALTYAPI |
-| 3 Köprü rolü migration'ı | Köprü yazmadığı için rol gereksiz; yerine denetim izinde çağıran ve kaynak ayrımı (§5) | ALTYAPI (migration, sahip onayı) | KISMEN: denetim tarafı KAPANDI: `katalog_yukle` çağıranı `admin_audit_log.cagiran_kaynak`'a yazıyor (migration `20261208120000`), kolon canlıda VAR (OPS ölçümü, 26 Aralık). `service_role` yetkisini daraltma migration'ı BEKLİYOR, satır "önce tasarım": genel yazıcı bugün aynı yetkiyle yazıyor, daraltmadan önce yazımın hangi rol ya da işlevle süreceği tasarlanmalı (ALTYAPI + KATALOG; migration, Recep kapısı) |
+| 3 Köprü rolü migration'ı | Köprü yazmadığı için rol gereksiz; yerine denetim izinde çağıran ve kaynak ayrımı (§5) | ALTYAPI (migration, sahip onayı) | KISMEN: denetim tarafı KAPANDI: `katalog_yukle` çağıranı `admin_audit_log.cagiran_kaynak`'a yazıyor (migration `20261208120000`), kolon canlıda VAR (OPS ölçümü, 25 Aralık). `service_role` yetkisini daraltma migration'ı BEKLİYOR, önce tasarım gerekir: genel yazıcı bugün aynı yetkiyle yazıyor, daraltmadan önce yazımın hangi rol ya da işlevle süreceği tasarlanmalı (ALTYAPI + KATALOG; migration, Recep kapısı) |
 | 4 Kiracı kararı yazılı | §2 | KATALOG | KAPANDI: §2 yazılı; `katalog_yukle` `p_tenant_id` null'ı reddeder ve kiracı yetki kapısı vardır; paket yolu kiracıyı sabit onaylı kiracıdan alır |
-| 5 Kimlik/slug/ad politikası | §4 + paket üreticisi | KATALOG | AÇIK: kural §4'te ve paket yolunda (`anahtarBicimi`, yayındaki slug değişmez) uygulanıyor; `scripts/pim/unopim-kopru.cjs` kimlik kapısını çağırmıyor, slug dondurma köprüde uygulanmıyor; fark→paket üreticisi yazılmadı (KTL-321 adım 4, fark A1=0 olduğu sürece) |
+| 5 Kimlik/slug/ad politikası | §4 + paket üreticisi | KATALOG | AÇIK: kural §4'te ve paket yolunda (`anahtarBicimi`, yayındaki slug değişmez) uygulanıyor; `scripts/pim/unopim-kopru.cjs` kimlik kapısını çağırmıyor, slug dondurma köprüde uygulanmıyor; fark→paket üreticisi yazılmadı (KTL-321 adım 4): UnoPIM ile site arasında otomatik tamamlanabilir (A1) bekleyen fark olmadığı için üretici henüz gerekmiyor; A1 sıfırdan büyük çıkarsa yazılır |
 
-Durum 26 Aralık 2026 ölçümüne göredir (KATALOG, KTL-129 yenileme notu; kanıt dosya:satır orada). Hedef zincir: UnoPIM'de değer değişince fark → paket → kuru koşu → tek onay → `katalog_yukle` yazımı → geri okuma; halkalardan paket üretimi yoktur, site önbellek tazelemesi ölçülmedi.
+Durum 25 Aralık 2026 ölçümüne göredir (KATALOG, KTL-129 yenileme notu; kanıt dosya:satır orada). Hedef zincir: UnoPIM'de değer değişince fark → paket → kuru koşu → tek onay → `katalog_yukle` yazımı → geri okuma; halkalardan paket üretimi yoktur, site önbellek tazelemesi ölçülmedi.
 
 ## 7. Değişiklik
 
