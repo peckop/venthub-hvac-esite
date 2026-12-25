@@ -974,22 +974,36 @@ Deno.serve(async (req: Request) => {
             if (debugEnabled) console.warn('✅ İyzico checkout form created successfully');
 
             // Minimal token saklama: reconcile için yeterli.
+            // YALNIZ bekleyen siparişe yazılır (status=eq.pending): form oluşturulurken sipariş iptal edildiyse (panel iptali ya da süre aşımı)
+            // jeton iptalli siparişe yazılmaz ve form DÖNÜLMEZ; yoksa iptalli siparişe ödeme açılırdı (ALT-448).
+            let jetonYazildi = true
             try {
                 if (iyzicoResult.token) {
-                    await fetch(`${supabaseUrl}/rest/v1/venthub_orders?id=eq.${encodeURIComponent(dbOrderId)}&tenant_id=eq.${encodeURIComponent(tenantId)}`, {
+                    const jetonYaniti = await fetch(`${supabaseUrl}/rest/v1/venthub_orders?id=eq.${encodeURIComponent(dbOrderId)}&tenant_id=eq.${encodeURIComponent(tenantId)}&status=eq.pending&select=id`, {
                         method: 'PATCH',
                         headers: {
                             'Authorization': `Bearer ${serviceRoleKey}`,
                             'apikey': serviceRoleKey,
                             'Content-Type': 'application/json',
-                            'Prefer': 'return=minimal'
+                            'Prefer': 'return=representation'
                         },
                         body: JSON.stringify({ payment_token: iyzicoResult.token })
                     })
+                    // Yazma yanıtı okunabilirse: sıfır satır = sipariş artık bekleyen değil. Ağ/yanıt hatasında eski davranış korunur (reconcile cron yakalar).
+                    if (jetonYaniti.ok) {
+                        const satirlar: unknown = await jetonYaniti.json().catch(() => null)
+                        if (Array.isArray(satirlar) && satirlar.length === 0) jetonYazildi = false
+                    }
                 }
             } catch (_e) {
                 const msg = _e instanceof Error ? _e.message : String(_e ?? '')
                 console.warn('payment_data token patch skipped:', msg)
+            }
+
+            if (!jetonYazildi) {
+                return new Response(JSON.stringify({
+                    error: { code: 'ORDER_NOT_PAYABLE', message: 'Sipariş artık ödemeye açık değil' }
+                }), { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
             }
 
             return new Response(JSON.stringify({
