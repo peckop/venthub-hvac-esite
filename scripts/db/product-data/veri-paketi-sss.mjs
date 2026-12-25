@@ -10,7 +10,8 @@
  * (fiziksel silme yok). Bir kategorinin satırları RPC dilimleri arasında BÖLÜNMEZ (bölünürse ikinci dilim birincinin satırlarını siler).
  * Kardeş (eski, paket başına) yazıcılar: `sss-yaz.mjs`/`sss2-yaz.mjs` (yalnız "mevcut + sona ekle"); bu modül sıra değişimi, metin güncellemesi ve soru kaldırmayı da kapsar.
  */
-import { yasakMi } from './yayin-paketi-kurallar.mjs'
+// Bu modül HİÇBİR ŞEY içe aktarmaz: onay kapısı (`_ops-onay.mjs`) `veri-paketi-kurallar.mjs` üzerinden buna bağlıdır; kapının bağımlılık zinciri büyümesin.
+// Sağlık beyanı taraması (`yasakMi`) yazıcıda (`veri-paketi-yaz.mjs`, `sssIcerikIhlalleri`) yapılır.
 
 export const SSS_TABLO = 'katalog_kategori_sss'
 export const SSS_KOLONLARI = ['sira', 'soru_tr', 'soru_en', 'cevap_tr', 'cevap_en', 'durum', 'kaynak']
@@ -20,6 +21,9 @@ const METIN = ['soru_tr', 'soru_en', 'cevap_tr', 'cevap_en']
 const DURUMLAR = ['taslak', 'yayinda', 'arsiv']
 
 const bos = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
+
+/** Yeni kümelerdeki metinlerin tarayıcıya verilecek listesi (sağlık beyanı taraması yazıcıda): [{ yer, metin }] */
+export const sssYeniMetinleri = (p) => (p?.sss_kumeler ?? []).flatMap((k) => (k?.yeni ?? []).flatMap((s, i) => METIN.map((a) => ({ yer: `${k.kod}.yeni[${i}].${a}`, metin: s?.[a] }))))
 
 /** Satırı kolon listesine indirger; eksik/undefined → null (canlı null ile eşit sayılır). */
 export const sssNorm = (s) => SSS_KOLONLARI.reduce((o, k) => ({ ...o, [k]: s?.[k] ?? null }), {})
@@ -49,7 +53,6 @@ function kumeSatirlari(ad, liste, tur, h) {
       for (const a of METIN) {
         if (bos(s[a])) h.push(`${at}: ${a} boş (yayında iki dil de dolu olmalı)`)
         else if (s[a].trim() !== s[a]) h.push(`${at}: ${a} kırpılmış olmalı (baş/son boşluk)`)
-        else if (yasakMi(s[a])) h.push(`${at}: sağlık beyanı sözcüğü ${a} içinde`)
       }
       if (s.durum !== 'yayinda') h.push(`${at}: yeni satır durumu yayinda olmalı`)
       if (bos(s.kaynak) || String(s.kaynak).length < 10) h.push(`${at}: kaynak (belge, sayfa ya da prototip dosyası) yazılmamış`)

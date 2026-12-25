@@ -27,7 +27,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { kaynakDosyaKapisi } from './_kaynak-ozeti.mjs'
 import { betikIsaretiPaket, onayDurumu, paketOnayNo } from './_ops-onay.mjs'
 import { argumanlar } from './_paket-arguman.mjs'
-import { SSS_TABLO, sssGeriAlKarari, sssGeriAlSatirlari, sssKarari, sssKumeEsit, sssNorm, sssParcala, sssRpcDenetle, sssRpcSatirlari, sssYedekIhlalleri } from './veri-paketi-sss.mjs'
+import { SSS_TABLO, sssGeriAlKarari, sssGeriAlSatirlari, sssKarari, sssKumeEsit, sssNorm, sssParcala, sssRpcDenetle, sssRpcSatirlari, sssYedekIhlalleri, sssYeniMetinleri } from './veri-paketi-sss.mjs'
+import { yasakMi } from './yayin-paketi-kurallar.mjs'
 import { PAKET_AD, TABLOLAR, YENI_SATIR_TABLO, bilesikAyir, degerEsit, eskiSapmalari, hucreAyir, hucreGeriAl, hucreKarari, jsonbEsit, kademeKapilari, modelDegeriKapisi, paketIhlalleri, rpcDenetle, yeniSatirGeriAl, yeniSatirKarari, yeniSatirRpc } from './veri-paketi-kurallar.mjs'
 
 const sapmaMetni = (sapma) => sapma.map((x) => `${x.anahtar}.${x.hucre} (RPC eski=${JSON.stringify(x.eski)}, beklenen=${JSON.stringify(x.beklenen)})`).join(', ')
@@ -47,6 +48,9 @@ const BETIK = fileURLToPath(import.meta.url)
 export function baslikNoKapisi(betik = BETIK) {
   if (!betikIsaretiPaket(betik)) throw new Error('BAŞLIK İŞARETİ YOK: veri-paketi-yaz.mjs başlığında tam bir "OPS-ONAY-NO: paket" satırı bulunamadı (sayı biçimi bu yazıcıda kabul edilmez)')
 }
+
+/** KTL-313: SSS kümelerindeki YENİ metinlerde sağlık beyanı sözcüğü taraması (`yayin-paketi-kurallar.mjs`); onay kapısının zincirine girmesin diye kurallar dosyasında değil burada. */
+export const sssIcerikIhlalleri = (paket) => sssYeniMetinleri(paket).filter((x) => typeof x.metin === 'string' && yasakMi(x.metin)).map((x) => `${x.yer}: sağlık beyanı sözcüğü var`)
 
 export const paketYolu = (ad) => {
   if (!PAKET_AD.test(ad ?? '')) throw Object.assign(new Error(`--paket adı geçersiz: ${ad}`), { kod: 2 })
@@ -472,7 +476,7 @@ async function main() {
   const paket = JSON.parse(readFileSync(yol, 'utf8'))
   if (paket.paket !== a.paket) throw new Error(`paket dosyasındaki ad (${paket.paket}) dosya adıyla (${a.paket}) aynı değil`)
   baslikNoKapisi()
-  const ihlal = paketIhlalleri(paket)
+  const ihlal = [...paketIhlalleri(paket), ...sssIcerikIhlalleri(paket)]
   if (ihlal.length) { console.error(`⛔ PAKET İHLALİ (${ihlal.length}) — HİÇ YAZILMADI:\n  ${ihlal.join('\n  ')}`); return 3 }
   // §6.9 kaynak dosya özeti kapısı: kuru koşu dahil HER koşuda diskteki prototip dosyaları okunur; değişmişse durur
   if (paket.kaynak_dosyalar.length) kaynakDosyaKapisi(paket)

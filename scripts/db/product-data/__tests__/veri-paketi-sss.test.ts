@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { calis } from '../veri-paketi-yaz.mjs'
+import { calis, sssIcerikIhlalleri } from '../veri-paketi-yaz.mjs'
 import { paketIhlalleri } from '../veri-paketi-kurallar.mjs'
 import { sssGeriAlKarari, sssGeriAlSatirlari, sssIhlalleri, sssKarari, sssKumeEsit, sssParcala, sssRpcDenetle, sssRpcSatirlari, sssYedekIhlalleri } from '../veri-paketi-sss.mjs'
 
@@ -46,6 +46,11 @@ describe('KTL-313: paket kuralları (sss_kumeler)', () => {
   })
   it('bilinmeyen kolon (id, tenant_id) reddedilir', () => {
     expect(ihlal(paket([kume({ yeni: [{ ...satir(0), tenant_id: 'x' }] })]))).toMatch(/yazılamaz kolon: tenant_id/)
+  })
+  it('sağlık beyanı sözcüğü yeni metinde yazıcıda reddedilir (kurallar dosyasında değil: onay kapısı zinciri büyümesin)', () => {
+    expect(sssIcerikIhlalleri(paket() as never)).toEqual([])
+    const kirli = paket([kume({ yeni: [satir(0, { cevap_tr: 'Fan virüs ve bakteri üretmez.' })] })])
+    expect(sssIcerikIhlalleri(kirli as never).join('|')).toMatch(/acid-resistant-fans\.yeni\[0\]\.cevap_tr: sağlık beyanı/)
   })
   it('eski küme boş olabilir (kategoride hiç soru yoktu)', () => {
     expect(sssIhlalleri(paket([kume({ beklenen_eski: [] })]) as never)).toEqual([])
