@@ -5,7 +5,6 @@ import { useContext, useEffect, useState, useSyncExternalStore, type ReactNode }
 import { ModuleShell, type ModuleShellItem, type ModuleShellModule, type ModuleShellProps } from '../ds/erp/ModuleShell'
 import { OlcuBaglam, ToastBaglam } from '../ds/shell/KiyasBaglam'
 import { dilMi, VARSAYILAN_DIL, type Dil } from '@/lib/dil'
-import { panelYardimiGetir } from '@/lib/panel/yardim/eylem'
 import type { YardimIcerigi } from '@/lib/panel/yardim/tipler'
 import { KabukTost } from './kabuk-tost'
 import { useMobil } from './mobil-mi'
@@ -44,6 +43,11 @@ export interface PanelModul {
    * kurulup verilir: istemci kabuk SVG dosyası içe almaz. Verilmezse kabuk adın ilk harfini çizer.
    */
   simgeler?: Readonly<Record<string, string>>
+  /**
+   * Yardım içeriği sunucu eylemi (TSR-279). Rota düzeni SUNUCUDA `panelYardimiGetir`i prop olarak verir; kabuk onu içe almaz, çünkü eylem
+   * dosyası sözlüğü okur ve istemci içe alma kapanışı sözlüğe ulaşamaz (INV-YENI-SITE-SOZLUK-3). Verilmezse yardım paneli `yd.bos` der.
+   */
+  yardimGetir?: (dil: string, secili: string) => Promise<YardimIcerigi>
 }
 
 /**
@@ -153,9 +157,9 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
   // Yardım (TSR-279): yalnız panel AÇILINCA, yalnız bu sayfanın bölümleri sunucu eyleminden gelir; yardım sözlüğü istemci paketinde değildir.
   // Hata (ağ yok, yetki yok) ya da yardımsız sayfa: bölüm boş kalır ve `yd.bos` görünür; sonraki açılışta yeniden denenir.
   const yardimAc = () => {
-    if (yardimVeri?.anahtar === yardimAnahtari) return
+    if (!modul.yardimGetir || yardimVeri?.anahtar === yardimAnahtari) return
     // Yanıt kendi anahtarıyla saklanır: sayfa değişmişse eski yanıt yeni sayfada görünmez (anahtar eşleşmez).
-    panelYardimiGetir(dil, modul.secili ?? '').then(
+    modul.yardimGetir(dil, modul.secili ?? '').then(
       (icerik) => setYardimVeri({ anahtar: yardimAnahtari, icerik }),
       () => undefined,
     )

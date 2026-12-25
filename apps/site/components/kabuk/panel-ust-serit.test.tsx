@@ -446,6 +446,20 @@ describe('hesap satırları (saf)', () => {
     expect(tuslar).toEqual(['?'])
     expect(yardimlar).toEqual(['tum'])
   })
+
+  it('yardım paneli açılınca kabuk, rota düzeninin prop olarak verdiği eylemi bir kez çağırır ve bölümleri çizer; eylem verilmezse çağrı yok', async () => {
+    const yardimGetir = vi.fn(async () => ({ bolumler: [{ baslik: 'Örnek bölüm', adimlar: ['Örnek adım'] }], tum: [] }))
+    render(kabuk(modul({ yardimGetir })))
+    expect(yardimGetir).not.toHaveBeenCalled()
+    window.dispatchEvent(new CustomEvent('vh-yardim-tum'))
+    expect(await screen.findByText('Örnek bölüm', undefined, { timeout: 4000 })).toBeTruthy()
+    expect(yardimGetir).toHaveBeenCalledWith('tr', 'teklifler')
+    expect(yardimGetir).toHaveBeenCalledTimes(1)
+    cleanup()
+    render(kabuk(modul()))
+    window.dispatchEvent(new CustomEvent('vh-yardim-tum'))
+    expect(screen.queryByText('Örnek bölüm')).toBeNull()
+  })
 })
 
 describe('uygulama süzgeci (prototip moduller.js 69-75)', () => {
