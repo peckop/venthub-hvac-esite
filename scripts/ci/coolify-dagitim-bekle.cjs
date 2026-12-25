@@ -14,7 +14,7 @@
  * burada BEKLENEN olarak ele alınır. Tanınmayan değer "belirsiz" sayılır: kırmızı verilmez, not düşülür ve zaman aşımına kadar sürdürülür.
  * `logs` alanının biçimi (düz metin ya da JSON dizisi) doğrulanmadı: ikisi de okunur.
  *
- * SIR: belirteç yalnız `Authorization` başlığında gider, hiçbir çıktıya yazılmaz. Günlük satırları süzülür (en çok 8 satır, 240 karakter).
+ * SIR: belirteç yalnız `Authorization` başlığında gider, hiçbir çıktıya yazılmaz. Ham günlük satırı HİÇ basılmaz (depo PUBLIC): yalnız sabit sebep mesajları, dağıtım kimliği ve durum kelimesi.
  * Yeni gizli anahtar yoktur: COOLIFY_API_TOKEN ve uygulama kimliği iş akışındaki mevcut adlardır.
  */
 const KOK_ADRES = 'https://coolify.venthub.com.tr'
@@ -24,7 +24,6 @@ const ISTEK_ZAMAN_ASIMI_MS = 20_000
 /** Ardışık okuma hatasında pes edilmez ama bu kadar üst üste olursa zaman aşımı beklenmeden belirsiz not yazılır. */
 const HATA_BILDIRIM_ESIGI = 5
 
-const SORUN_DESENI = /no space left|disk (is )?full|out of space|not enough space|enospc|\berror\b|\bfailed\b|denied|cannot |unable to|exit code|timed? ?out/i
 
 /** SAF: durum metni → karar. */
 function durumKarari(durum) {
@@ -43,8 +42,20 @@ function durumKarari(durum) {
   }
 }
 
-/** SAF: `logs` alanından (düz metin ya da `[{output}]` JSON dizisi) sorunu anlatan son satırlar. */
-function hataSatirlari(logs, en = 8) {
+/**
+ * SAF: `logs` alanından (düz metin ya da `[{output}]` JSON dizisi) SABİT sebep mesajları. HAM SATIR HİÇ DÖNMEZ: depo PUBLIC, iş günlüğü herkese
+ * açıktır ve Coolify günlüğü ortam değişkeni, anahtar, URL kimliği içerebilir. Yalnız aşağıdaki bilinen kalıplar sabit mesaja eşlenir.
+ */
+const SEBEPLER = [
+  [/no space left|enospc|disk (is )?full|out of space|not enough space/i, 'Sunucu diski dolu (no space left on device)'],
+  [/pull access denied|manifest unknown|toomanyrequests|failed to pull|error pulling|unauthorized: /i, 'İmaj çekilemedi (image pull / erişim reddi)'],
+  [/out of memory|cannot allocate memory|\boom\b|oom-?kill/i, 'Bellek yetersiz (out of memory)'],
+  [/health ?check|unhealthy/i, 'Sağlık kontrolü başarısız (healthcheck failed)'],
+  [/port is already allocated|address already in use|port .* in use/i, 'Port kullanımda (port in use)'],
+  [/build failed|exit code: [1-9]|returned a non-zero code/i, 'Derleme adımı başarısız (build failed)'],
+]
+
+function sebepMesajlari(logs) {
   let metin = typeof logs === 'string' ? logs : ''
   try {
     const dizi = JSON.parse(metin)
@@ -52,21 +63,17 @@ function hataSatirlari(logs, en = 8) {
   } catch {
     // düz metin
   }
-  const satirlar = metin
-    .split(/\r?\n/)
-    .map((s) => s.replace(/Bearer\s+\S+/gi, 'Bearer ***').trim())
-    .filter((s) => s !== '' && SORUN_DESENI.test(s))
-  return satirlar.slice(-en).map((s) => (s.length > 240 ? `${s.slice(0, 240)}…` : s))
+  return SEBEPLER.filter(([desen]) => desen.test(metin)).map(([, mesaj]) => mesaj)
 }
 
-/** İş günlüğü notu: `::error::` komutu tek satırdır; çok satırlı sebep ayrı düz satırlara yazılır. */
-function sebepYaz(satirlar, yaz) {
-  if (satirlar.length === 0) {
-    yaz('Coolify günlüğünde sorunu anlatan satır ayıklanamadı (panelde dağıtım günlüğüne bakın).')
+/** İş günlüğü notu: eşleşme yoksa ham günlükten TEK satır yankılanmaz; yalnız dağıtım kimliği ve panel yönlendirmesi yazılır. */
+function sebepYaz(mesajlar, deploymentUuid, yaz) {
+  if (mesajlar.length === 0) {
+    yaz(`Sebep Coolify panelinde (dağıtım ${deploymentUuid}).`)
     return
   }
-  yaz('Coolify dağıtım günlüğünden sorunu anlatan son satırlar:')
-  for (const s of satirlar) yaz(`  ${s}`)
+  yaz(`Olası sebep (Coolify günlüğünden sabit kalıp eşleşmesi; dağıtım ${deploymentUuid}):`)
+  for (const m of mesajlar) yaz(`  ${m}`)
 }
 
 /**
@@ -95,7 +102,8 @@ async function dagitimiTakipEt({ adres = KOK_ADRES, belirtec, deploymentUuid, ar
     }
     if (govde) {
       const durum = typeof govde.status === 'string' ? govde.status : ''
-      sonDurum = durum || 'bilinmiyor'
+      // Uzak değer çıktıya yalnız kısa durum kelimesi biçimindeyse girer (PUBLIC depo: ham değer basılmaz).
+      sonDurum = /^[a-z_ -]{1,32}$/i.test(durum) ? durum : durum ? '<tanınmayan değer>' : 'bilinmiyor'
       const karar = durumKarari(durum)
       if (karar === 'bitti') {
         yaz(`Coolify dağıtımı tamamlandı (status=${durum}).`)
@@ -103,12 +111,12 @@ async function dagitimiTakipEt({ adres = KOK_ADRES, belirtec, deploymentUuid, ar
       }
       if (karar === 'basarisiz') {
         hata(`Coolify dağıtımı BAŞARISIZ (status=${durum}); istek kabul edildi ama dağıtım düştü.`)
-        sebepYaz(hataSatirlari(govde.logs), yaz)
+        sebepYaz(sebepMesajlari(govde.logs), deploymentUuid, yaz)
         return { kod: 1, durum: sonDurum, neden: 'basarisiz' }
       }
       if (karar === 'belirsiz' && !belirsizYazildi) {
         belirsizYazildi = true
-        uyari(`BELİRSİZ: Coolify dağıtım durumu tanınmıyor (status=${JSON.stringify(durum)}); kırmızı verilmedi, zaman aşımına kadar izleniyor`)
+        uyari(`BELİRSİZ: Coolify dağıtım durumu tanınmıyor (status=${/^[a-z_ -]{1,32}$/i.test(durum) ? durum : '<tanınmayan değer>'}); kırmızı verilmedi, zaman aşımına kadar izleniyor`)
       }
     }
     if (simdi() - baslangic + aralikMs > ustSinirMs) {
@@ -182,7 +190,7 @@ async function ana(ortam = process.env) {
   return sonuc.kod
 }
 
-module.exports = { ARALIK_MS, UST_SINIR_MS, durumKarari, hataSatirlari, dagitimiBaslat, dagitimiTakipEt, ana }
+module.exports = { ARALIK_MS, UST_SINIR_MS, durumKarari, sebepMesajlari, dagitimiBaslat, dagitimiTakipEt, ana }
 if (require.main === module) {
   ana().then(
     (kod) => process.exit(kod),

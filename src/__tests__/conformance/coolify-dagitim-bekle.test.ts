@@ -67,16 +67,23 @@ describe('INV-COOLIFY-DAGITIM-DURUM-1', () => {
     expect(k.gecen()).toBe(10_000) // tek bekleme: ikinci yoklamada failed görüldü, ek bekleme yok
     const hepsi = k.cikti.join('\n')
     expect(hepsi).toContain('E:Coolify dağıtımı BAŞARISIZ')
-    expect(hepsi).toContain('no space left on device')
+    expect(hepsi).toContain('Sunucu diski dolu (no space left on device)')
+    expect(hepsi).toContain('d-1') // dağıtım kimliği yazılabilir
+    expect(hepsi).not.toContain('/var/lib/docker/x') // ham satır yankılanmaz
   })
 
-  it('failed + düz metin günlük + günlük yok: sebep satırı ya da "ayıklanamadı" notu', async () => {
+  it('failed + düz metin günlük sabit mesaja eşlenir; eşleşme yoksa yalnız panel yönlendirmesi', async () => {
     const a = kur([{ status: 'failed', logs: 'a\nERROR: no space left on device\nb' }])
     expect((await a.calistir()).kod).toBe(1)
-    expect(a.cikti.join('\n')).toContain('ERROR: no space left on device')
-    const b = kur([{ status: 'failed' }])
+    expect(a.cikti.join('\n')).toContain('Sunucu diski dolu')
+    expect(a.cikti.join('\n')).not.toContain('ERROR: no space')
+    const b = kur([{ status: 'failed', logs: 'tamamen bilinmeyen satir XYZ-OZEL' }])
     expect((await b.calistir()).kod).toBe(1)
-    expect(b.cikti.join('\n')).toContain('ayıklanamadı')
+    expect(b.cikti.join('\n')).toContain('Sebep Coolify panelinde (dağıtım d-1)')
+    expect(b.cikti.join('\n')).not.toContain('XYZ-OZEL')
+    const c = kur([{ status: 'failed' }])
+    expect((await c.calistir()).kod).toBe(1)
+    expect(c.cikti.join('\n')).toContain('Sebep Coolify panelinde')
   })
 
   it('finished: yeşil; queued → in_progress → finished sırası beklenir', async () => {
@@ -110,14 +117,31 @@ describe('INV-COOLIFY-DAGITIM-DURUM-1', () => {
     expect(k.cikti.filter((s) => s.includes('üst üste okunamadı')).length).toBe(1)
   })
 
-  it('belirteç yalnız Authorization başlığında gider, hiçbir çıktıya sızmaz (günlükteki Bearer maskelenir)', async () => {
-    const k = kur([{ status: 'failed', logs: `curl error: Authorization: Bearer ${BELIRTEC} denied` }])
+  it('belirteç yalnız Authorization başlığında gider; ham günlükteki HİÇBİR değer çıktıya geçmez (sır sızıntı bekçisi)', async () => {
+    const sirlar = [
+      'FOO=gizli-ortam-degeri',
+      'Bearer abc-belirteci',
+      'https://kullanici:parola123@host.example/x',
+      'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.imza-parcasi',
+      'password=cok-gizli-sifre',
+      BELIRTEC,
+    ]
+    const logs = JSON.stringify([
+      ...sirlar.map((x) => ({ output: `error: no space left on device ${x}` })),
+      { output: 'healthcheck failed: SECRET_KEY=sk_live_xyz' },
+    ])
+    const k = kur([{ status: 'failed', logs }])
     await k.calistir()
     expect(k.istekler[0].auth).toBe(`Bearer ${BELIRTEC}`)
-    expect(k.cikti.join('\n')).not.toContain(BELIRTEC)
-    expect(betik.hataSatirlari(`x\nerror Bearer ${BELIRTEC}`).join('')).not.toContain(BELIRTEC)
-    expect(betik.hataSatirlari('e\n'.repeat(3) + 'failed '.padEnd(500, 'x'))[0].length).toBeLessThanOrEqual(241)
-    expect(betik.hataSatirlari(Array.from({ length: 30 }, (_, n) => `error ${n}`).join('\n')).length).toBe(8)
+    const hepsi = k.cikti.join('\n')
+    for (const sir of [...sirlar, 'sk_live_xyz', 'SECRET_KEY', 'gizli', 'parola123']) expect(hepsi, sir).not.toContain(sir)
+    expect(hepsi).toContain('Sunucu diski dolu (no space left on device)')
+    expect(hepsi).toContain('Sağlık kontrolü başarısız')
+    // tanınmayan durum kelimesi de ham basılmaz
+    const u = kur([{ status: 'x=SIR-DEGER-123456789012345678901234567890' }])
+    await u.calistir()
+    expect(u.cikti.join('\n')).not.toContain('SIR-DEGER')
+    expect(betik.sebepMesajlari('FOO=secret Bearer abc')).toEqual([])
   })
 
   it('dağıtımı başlatma: 200 + deployment_uuid; 200 ama kimlik yok; 200 dışı', async () => {
