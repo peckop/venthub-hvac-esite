@@ -130,8 +130,8 @@ const HAK_EKTE = ['hak.giris', 'hak.bulursunuz-b', 'hak.bulursunuz-m', 'hak.kiml
 /** Müşteri teklif onay ekranı (STS-52, TSR-200): prototipte karşılığı olmayan üç metin; `components/teklif-onay` kullanır. */
 const TEKLIF_ONAY_EKTE = ['teklifOnay.satis-sorumlusu', 'teklifOnay.kalem-1', 'teklifOnay.gonderim-kapali', 'teklifOnay.kdv-haric-toplam', 'teklifOnay.surum-degisti', 'teklifOnay.kabul-beklemede'] as const
 /** Sepet fiyatsız kalem metinleri (URN-353, SE-10; prototipin 22 Aralık sözlük eki, üretilmiş sözlük eski): kullanım yeri `components/sepet` (`components/sepet/metin.test.ts` öksüzlüğü ölçer). */
-const SEPET_EKTE = ['sp.fiyat-sorulur', 'sp.fiyatsiz-1', 'sp.fiyatsiz-n'] as const
-/** Ürün kartı sayfa metni (TASARIM, #3740): kullanım yeri `components/urun-karti` (kart-metin.ts geçici tablosu bu anahtarlar gelince silinir). */
+const SEPET_EKTE = ['sp.fiyat-sorulur', 'sp.fiyatsiz-1', 'sp.fiyatsiz-n', 'odeme.henuz-acik-degil'] as const
+/** Ürün kartı sayfa metni (TASARIM, #3740): kullanım yeri `components/panel/urunler` (kart-metin.ts; geçici tablo bu anahtarlar gelince silindi). */
 const PK_EKTE = ['pk.kod-degistir', 'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz', 'pk.yeni-henuz'] as const
 /** DS `SecimKaydi`'nin (TSR-119) siteye özgü üç anahtarı; kullanım yeri DS bileşeninin `SECIM_KAYDI_ANAHTARLARI` listesidir. */
 const SECIM_EKTE = ['secim.yontem-debi', 'secim.hukum-buyuk', 'secim.hukum-yok'] as const

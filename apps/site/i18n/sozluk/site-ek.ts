@@ -217,6 +217,9 @@ export const trEk = {
   'pk.okunamadi': 'Ürün okunamadı. Kayıt yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
   'pk.yetkisiz': 'Bu ürünü görme yetkiniz yok.',
   'pk.yeni-henuz': 'Yeni ürün ekleme henüz açık değil; form yalnız yerini gösterir.',
+  // Vitrin için tek "henüz açık değil" anahtarı (STS-76, A-18): arka ucu olmayan öğe çizilir, pasiftir ve yanında bu yazı kalıcı durur.
+  // Panelin `pu.henuz-acik-degil`i panel yüzeyinindir; vitrin ve ödeme bunu kullanır.
+  'odeme.henuz-acik-degil': 'Henüz açık değil',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -375,4 +378,5 @@ export const enEk = {
   'pk.okunamadi': 'The product could not be read. This does not mean it is missing; the read failed, try again shortly.',
   'pk.yetkisiz': 'You do not have access to this product.',
   'pk.yeni-henuz': 'Adding a new product is not available yet; the form only shows where it will be.',
+  'odeme.henuz-acik-degil': 'Not available yet',
 } as const satisfies Readonly<Record<string, string>>
