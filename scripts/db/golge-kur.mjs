@@ -298,10 +298,21 @@ const asamalar = [
   { ad: 'taban', dosya: path.join(TABAN_DIZIN, tabanAd), durdur: false },
 ]
 
+/**
+ * KAPSAM DAMGASI (ALT-458): taban dosyasının adındaki tarih yalnız ADDIR; ertesi tarihli ad verilirse (aynı gün ikinci tazeleme, ad dolu) tarih kuralı
+ * (`t > tabanTarih`) tabanın ÖNCESİNDE yazılmış ama içermediği migration'ları ya da sonradan aynı tarihe düşen migration'ları ATLAR. Yanında
+ * `<tarih>_kapsam.damga` varsa ilk satırı (14 hane) tabanın İÇERDİĞİ son migration damgasıdır; seçim `damga > kapsam` olur. Dosya yoksa eski tarih kuralı.
+ */
+const kapsamDosya = path.join(TABAN_DIZIN, tabanAd.replace('_public_schema.sql', '_kapsam.damga'))
+const kapsam = fs.existsSync(kapsamDosya) ? (fs.readFileSync(kapsamDosya, 'utf8').split('\n')[0] ?? '').trim() : null
+if (kapsam !== null && !/^\d{14}$/.test(kapsam)) dur(2, `OLCEMEDI — kapsam dosyasi bozuk (14 hane bekleniyor): ${path.relative(KOK, kapsamDosya)}`)
+const damgasi = (d) => (/^(\d+)_/.exec(d)?.[1] ?? '').padEnd(14, '0')
+
 const sonrakiler = fs
   .readdirSync(MIG_DIZIN)
   .filter((d) => d.endsWith('.sql'))
   .filter((d) => {
+    if (kapsam !== null) return damgasi(d) > kapsam
     const t = migrationTarihi(d)
     return t !== null && t > tabanTarih
   })
