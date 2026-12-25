@@ -191,6 +191,14 @@ describe('INV-YENI-SITE-CANLI-1 · gerçek iş akışı dosyası', () => {
     expect(ayar).toMatch(/video:\s*'off'/)
     expect(ayar).toMatch(/screenshot:\s*'off'/)
   })
+
+  it('tarayıcı testleri tek işçiye düşmez: adım süre sınırı için işçi sayısı en az 2 varsayılır (ALT-457)', () => {
+    const ayar = yorumsuz(oku('apps/site/playwright.config.ts'))
+    expect(ayar).toMatch(/workers:\s*Number\.parseInt\(process\.env\.E2E_ISCI \?\? '(\d+)', 10\)/)
+    const varsayilan = Number(/E2E_ISCI \?\? '(\d+)'/.exec(ayar)?.[1] ?? '0')
+    expect(varsayilan).toBeGreaterThanOrEqual(2)
+    expect(ayar).not.toMatch(/workers:\s*1\s*,/)
+  })
 })
 
 describe('INV-YENI-SITE-CANLI-1 · sürüm işareti (GIT_SHA) imajdan sağlık ucuna kadar bağlı', () => {
