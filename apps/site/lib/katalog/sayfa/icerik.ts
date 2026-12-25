@@ -4,7 +4,7 @@ import { BOLUMLER, adresCoz, type RotaTuru } from '@/lib/rota'
 import type { KatalogKategoriSayimi, KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { sayfaYolu } from './cozum'
-import { seriKisaAdMetni } from './seri-kaydi'
+import { seriKaydiOku, seriKisaAdMetni } from './seri-kaydi'
 
 /**
  * Ürünler kökü, kategori ve seri sayfalarının liste içeriği (URN-189 kök + D1 + D2, OPS-754). SAF: DB satırlarını alır,
@@ -32,9 +32,12 @@ export function dilAdi(tr: string | null, en: string | null, dil: Dil): string |
  * Serinin kısa adı: `katalog_aile.kisa_ad_*`, boşsa `seri_kaydi.kisaAd` (canlıda kolon boş, kısa ad seri kaydında; URN-245/SR-14/20/21). Hiçbiri yoksa
  * `null` (çağıran tam ada düşer). Her seri kısa adı bu işlevden okunur ki kart, başlık ve kırıntı aynı adı göstersin.
  */
-export function aileKisaAdi(aile: Pick<KatalogAile, 'kisa_ad_tr' | 'kisa_ad_en' | 'kisa_ad_kayit'>, dil: Dil): string | null {
-  // ALT-460: liste satırı ham `seri_kaydi` taşımaz; yedek `kisa_ad_kayit` (= `seri_kaydi.kisaAd`, JSON yolu) alanıdır. Tek seri satırı için `seriKaydindanKisaAd(seri_kaydi)` ile verilir.
-  return dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? seriKisaAdMetni(aile.kisa_ad_kayit, dil)
+export function aileKisaAdi(
+  aile: Pick<KatalogAile, 'kisa_ad_tr' | 'kisa_ad_en' | 'kisa_ad_kayit'> & { seri_kaydi?: unknown },
+  dil: Dil,
+): string | null {
+  // ALT-460: liste satırı ham `seri_kaydi` taşımaz; yedek `kisa_ad_kayit` (= `seri_kaydi.kisaAd`, JSON yolu) alanıdır. Tek seri satırı (tam kolon) `seri_kaydi` verebilir (URN-403).
+  return dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? seriKisaAdMetni(aile.kisa_ad_kayit, dil) ?? seriKaydiOku(aile.seri_kaydi, dil)?.kisaAd ?? null
 }
 
 /**

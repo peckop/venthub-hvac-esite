@@ -2,13 +2,14 @@ import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Suspense } from 'react'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
+import { ListeBosKart, ListeKartlari, ListeSayfasi, ListeSuzgecSatiri } from '@/components/panel/liste'
 import type { Dil } from '@/lib/dil'
 import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { gecmisAdresi, sayaclar, SUZGEC_KIMLIKLERI, suzgecUyar, yeniyiUsteAl, type Suzgec } from '@/lib/panel/kuponlar/gorunum'
 import { KUPON_SAYFA_SINIRI, kuponGecmisiOku, kuponlariOku } from '@/lib/panel/kuponlar/okuma'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { doldur } from '../site-siparisleri/metin-dilden'
-import { SiparisSuzgeci } from '../site-siparisleri/suzgec'
+import { SuzgecUstSatiri } from '../site-siparisleri/ust-satir'
 import { type KuponEylemleri, KuponKarti } from './kupon-karti'
 import { KuponYeni, type KuponYeniEylemi } from './kupon-yazma'
 import { type KuponMetni, kuponFormMetni, kuponMetniDilden } from './metin-dilden'
@@ -32,26 +33,22 @@ export interface KuponlarEylemleri extends KuponEylemleri {
 export function KuponlarGovdesi({ supabase, lang, suzgec, secili, eylemler, taban = PANEL_KOKU }: { taban?: string; supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; secili: string | null; eylemler?: KuponlarEylemleri }) {
   const metin = kuponMetniDilden(lang)
   return (
-    <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
-      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)' }}>
-        <div>
-          <h1 style={{ margin: 0 }}>{metin['pn.site-kuponlar']}</h1>
-          <p style={{ margin: 0 }}>{metin['sy.alt-kupon']}</p>
-        </div>
-        <KuponYeni eylem={eylemler?.olustur} metin={kuponFormMetni(metin)} />
-      </header>
+    // Ortak liste sayfası kalıbı (TSR-277/278): H1 + alt yazı + yan boşluk 24 `ListeSayfasi`, kısa hap süzgeç `ListeSuzgecSatiri`, kart yığını `ListeKartlari`.
+    <ListeSayfasi baslik={metin['pn.site-kuponlar']} alt={metin['sy.alt-kupon']}>
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
         <KuponlarVerisi taban={taban} supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} secili={secili} eylemler={eylemler} />
       </Suspense>
-    </main>
+    </ListeSayfasi>
   )
 }
 
 async function KuponlarVerisi({ supabase, metin, lang, suzgec, secili, eylemler, taban }: { taban: string; supabase: SupabaseClient<Database>; metin: KuponMetni; lang: Dil; suzgec: Suzgec; secili: string | null; eylemler?: KuponlarEylemleri }) {
   const okuma = await kuponlariOku(supabase, await kiraciKimligiOku(supabase))
-  if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
-  if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
+  // "+ Yeni kupon" (ana düğme, prototip: süzgeçle aynı satırda sağda) okuma durumundan bağımsız çizilir: davranış değişmez (okunamadı/yetkisiz durumunda da yerinde).
+  const yeni = <KuponYeni eylem={eylemler?.olustur} metin={kuponFormMetni(metin)} />
+  if (okuma.durum === 'olculemedi') return <><SuzgecUstSatiri suzgec={null} yan={yeni} /><p role="alert">{metin['liste.okunamadi']}</p></>
+  if (okuma.durum === 'yetkisiz') return <><SuzgecUstSatiri suzgec={null} yan={yeni} /><p role="alert">{metin['sy.goruntuleme-yok']}</p></>
   const sayi = sayaclar(okuma.kuponlar)
   const secenekler = SUZGEC_KIMLIKLERI.map((k) => ({ id: k, ad: doldur(metin[SUZGEC_ADI[k]], { n: sayi[k] }) }))
   const adresler = Object.fromEntries(SUZGEC_KIMLIKLERI.map((k) => [k, `${tabanAdresi(taban, lang, YOL)}?s=${k}`]))
@@ -61,21 +58,21 @@ async function KuponlarVerisi({ supabase, metin, lang, suzgec, secili, eylemler,
   const gecmis = seciliKupon === undefined ? undefined : await kuponGecmisiOku(supabase, seciliKupon.kod)
   return (
     <>
-      <SiparisSuzgeci secenekler={secenekler} secili={suzgec} adresler={adresler} etiket={metin['pn.site-kuponlar']} />
+      <SuzgecUstSatiri
+        suzgec={<ListeSuzgecSatiri secenekler={secenekler} secili={suzgec} adresler={adresler} etiket={metin['pn.site-kuponlar']} henuzAcik={metin['pu.henuz-acik-degil']} />}
+        yan={yeni}
+      />
       {okuma.kesildi ? <p data-kesildi>{doldur(metin['sy.kupon-kesildi'], { n: KUPON_SAYFA_SINIRI })}</p> : null}
       {gorunen.length === 0 ? (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
-          <p style={{ margin: 0, fontWeight: 600 }}>{metin['sy.bos-kupon']}</p>
-          <p style={{ margin: 0 }}>{metin['sy.bos-ac-kupon']}</p>
-        </section>
+        <ListeBosKart baslik={metin['sy.bos-kupon']} aciklama={metin['sy.bos-ac-kupon']} />
       ) : (
-        <ul aria-label={metin['pn.site-kuponlar']} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', margin: 0, padding: 0, listStyle: 'none' }}>
+        <ListeKartlari etiket={metin['pn.site-kuponlar']}>
           {gorunen.map((k) => (
             <li key={k.id}>
               <KuponKarti k={k} dil={lang} metin={metin} gecmis={k.id === seciliKupon?.id ? gecmis : undefined} gecmisAdresi={gecmisAdresi(tabanAdresi(taban, lang, YOL), suzgec, k.id)} eylemler={eylemler} />
             </li>
           ))}
-        </ul>
+        </ListeKartlari>
       )}
     </>
   )

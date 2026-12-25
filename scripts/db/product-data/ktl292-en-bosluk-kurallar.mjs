@@ -7,7 +7,7 @@
  * Geri alma: canlı değer yazılan değerse hücre eski (boş) hâline döner; sonradan değişene dokunulmaz.
  */
 import { jsonbEsit } from '../../icerik-hatti/jsonb-esit.mjs'
-import { rpcDenetle } from './ktl238-kurallar.mjs'
+import { rpcDenetle } from './hucre-kurallari.mjs'
 
 export { rpcDenetle }
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'

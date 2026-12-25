@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { Suspense } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
+import { ListeBosKart, ListeKartlari, ListeSayfasi, ListeSuzgecSatiri } from '@/components/panel/liste'
 import type { Dil } from '@/lib/dil'
 import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { sayaclar, SUZGEC_KIMLIKLERI, suzgecUyar, yeniyiUsteAl, type Suzgec } from '@/lib/panel/site-siparisleri/gorunum'
@@ -10,7 +11,7 @@ import { SIPARIS_SAYFA_SINIRI, siparisleriOku } from '@/lib/panel/site-siparisle
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { doldur, type SiparisMetni, siparisMetniDilden } from './metin-dilden'
 import { SiparisKarti, type SiparisEylemi } from './siparis-karti'
-import { SiparisSuzgeci } from './suzgec'
+import { SuzgecUstSatiri } from './ust-satir'
 
 const YOL = 'site-siparisleri'
 const SUZGEC_ADI: Readonly<Record<Suzgec, 'sy.s-acik' | 'sy.s-kargo' | 'sy.s-bitti' | 'bb.s-hepsi'>> = {
@@ -29,21 +30,13 @@ const SUZGEC_ADI: Readonly<Record<Suzgec, 'sy.s-acik' | 'sy.s-kargo' | 'sy.s-bit
 export function SiparislerGovdesi({ supabase, lang, suzgec, eylem, taban = PANEL_KOKU }: { taban?: string; supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; eylem?: SiparisEylemi }) {
   const metin = siparisMetniDilden(lang)
   return (
-    <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
-      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)' }}>
-        <div>
-          <h1 style={{ margin: 0 }}>{metin['pn.site-siparis-durum']}</h1>
-          <p style={{ margin: 0 }}>{metin['sy.alt-siparis']}</p>
-        </div>
-        <Button tur="cerceveli" disabled aria-disabled="true" title={metin['pu.henuz-acik-degil']}>
-          {metin['kh.csv']}
-        </Button>
-      </header>
+    // Ortak liste sayfası kalıbı (TSR-277/278): H1 + alt yazı + yan boşluk 24 `ListeSayfasi`, kısa hap süzgeç `ListeSuzgecSatiri`, kart yığını `ListeKartlari`.
+    <ListeSayfasi baslik={metin['pn.site-siparis-durum']} alt={metin['sy.alt-siparis']}>
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
         <SiparislerVerisi taban={taban} supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} eylem={eylem} />
       </Suspense>
-    </main>
+    </ListeSayfasi>
   )
 }
 
@@ -57,21 +50,26 @@ async function SiparislerVerisi({ supabase, metin, lang, suzgec, eylem, taban }:
   const gorunen = yeniyiUsteAl(okuma.siparisler.filter((s) => suzgecUyar(suzgec, s.durum)))
   return (
     <>
-      <SiparisSuzgeci secenekler={secenekler} secili={suzgec} adresler={adresler} etiket={metin['pn.site-siparis-durum']} />
+      {/* CSV (prototip: çerçeveli, süzgeçle aynı satırda sağda): dışa aktarma arka ucu yok, düğme çizilir ama devre dışıdır. */}
+      <SuzgecUstSatiri
+        suzgec={<ListeSuzgecSatiri secenekler={secenekler} secili={suzgec} adresler={adresler} etiket={metin['pn.site-siparis-durum']} henuzAcik={metin['pu.henuz-acik-degil']} />}
+        yan={
+          <Button tur="cerceveli" disabled aria-disabled="true" title={metin['pu.henuz-acik-degil']}>
+            {metin['kh.csv']}
+          </Button>
+        }
+      />
       {okuma.kesildi ? <p role="status">{doldur(metin['sy.siparis-kesildi'], { n: SIPARIS_SAYFA_SINIRI })}</p> : null}
       {gorunen.length === 0 ? (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
-          <p style={{ margin: 0, fontWeight: 600 }}>{metin['sy.bos-siparis']}</p>
-          <p style={{ margin: 0 }}>{metin['sy.bos-ac-siparis']}</p>
-        </section>
+        <ListeBosKart baslik={metin['sy.bos-siparis']} aciklama={metin['sy.bos-ac-siparis']} />
       ) : (
-        <ul aria-label={metin['pn.site-siparis-durum']} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', margin: 0, padding: 0, listStyle: 'none' }}>
+        <ListeKartlari etiket={metin['pn.site-siparis-durum']}>
           {gorunen.map((s) => (
             <li key={s.id}>
               <SiparisKarti s={s} dil={lang} metin={metin} eylem={eylem} />
             </li>
           ))}
-        </ul>
+        </ListeKartlari>
       )}
     </>
   )

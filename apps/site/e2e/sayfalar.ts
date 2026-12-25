@@ -35,6 +35,7 @@ export const PANEL_OLCUM_SABLONLARI: readonly string[] = [
   '[lang]/panel-olcum/katalog-icerigi/ana-sayfa',
   '[lang]/panel-olcum/katalog-icerigi/bilgi-merkezi',
   '[lang]/panel-olcum/kuponlar',
+  '[lang]/panel-olcum/kullanicilar',
   '[lang]/panel-olcum/markalar',
   '[lang]/panel-olcum/plan/[kimlik]',
   '[lang]/panel-olcum/sayfalar',

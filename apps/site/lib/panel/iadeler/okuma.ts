@@ -41,6 +41,8 @@ export interface IadeKaydi {
   tutar: number | null
   /** Yönetici notu (`admin_notes`); boş metin ve `null` ikisi de `null` olur (ikisi de "not yok"). Müşteri tarafına GİTMEZ. */
   yoneticiNotu: string | null
+  /** İade numarası (`iade_no`, ALT-458: IA00001); işlev vermediyse, eksikse ya da boşsa `null` (kartta numara kısmı çizilmez). */
+  iadeNo: string | null
   /** `updated_at` HAM metni (geçişte `p_beklenen_guncelleme` olarak aynen gider: iyimser kilit). İşlev vermediyse `null` ve geçiş düğmeleri devre dışıdır. */
   guncelleme: string | null
   /** Siparişin numarası; sipariş okunamadıysa ya da bulunamadıysa `null`. */
@@ -71,7 +73,7 @@ export function iadeleriCoz(ham: unknown): readonly Cozulen[] | null {
     if (!bosDegil(r.id) || !bosDegil(r.order_id) || !bosDegil(r.status) || !bosDegil(r.requested_at)) return null
     if (!metinMi(r.reason) || !metinYaDaNull(r.description)) return null
     if (!metinYaDaNull(r.approved_at) || !metinYaDaNull(r.processed_at) || !metinYaDaNull(r.completed_at)) return null
-    if (!(r.refund_amount === null || r.refund_amount === undefined || sayiMi(r.refund_amount)) || !metinYaDaNull(r.admin_notes) || !metinYaDaNull(r.updated_at)) return null
+    if (!(r.refund_amount === null || r.refund_amount === undefined || sayiMi(r.refund_amount)) || !metinYaDaNull(r.admin_notes) || !metinYaDaNull(r.iade_no) || !metinYaDaNull(r.updated_at)) return null
     sonuc.push({
       id: r.id,
       siparisId: r.order_id,
@@ -84,6 +86,7 @@ export function iadeleriCoz(ham: unknown): readonly Cozulen[] | null {
       tamamTarihi: aday(r.completed_at),
       tutar: sayiMi(r.refund_amount) ? r.refund_amount : null,
       yoneticiNotu: aday(r.admin_notes),
+      iadeNo: aday(r.iade_no),
       guncelleme: aday(r.updated_at),
     })
   }

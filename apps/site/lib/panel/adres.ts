@@ -34,6 +34,7 @@ export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>
   'site-kullanicilar': 'uyeler',
   'site-kuponlar': 'kuponlar',
   'site-iadeler': 'iadeler',
+  kullanicilar: 'kullanicilar',
   'site-satis': 'ayarlar/odeme-kargo',
   'site-yasal': 'ayarlar/yasal',
   'site-bilgi': 'ayarlar/site-bilgileri',
@@ -66,8 +67,8 @@ export function urunKartiAdresi(dil: Dil, kod: string): string {
 }
 
 /**
- * Panel › Kullanıcılar (personel ve roller; STS-126) yol parçası: `/<dil>/panel/kullanicilar`. `KURULU_SAYFALAR`'a GİRMEZ: plan sayfa kimliği (`modul-plan.ts`)
- * henüz yok, menü satırı ayrı iştir; sayfaya Üyeler ekranındaki "Personel ve roller" bağlantısı gider.
+ * Panel › Kullanıcılar (personel ve roller; STS-126) yol parçası: `/<dil>/panel/kullanicilar`. STS-128'den beri menü satırı da vardır (plan kimliği `kullanicilar`,
+ * `KURULU_SAYFALAR` ve `OLCUM_SAYFALARI` satırı); Üyeler ekranındaki "Personel ve roller" bağlantısı da buraya gider.
  */
 export const KULLANICILAR_YOLU = 'kullanicilar'
 
@@ -106,6 +107,7 @@ export const OLCUM_SAYFALARI: ReadonlySet<PlanSayfaKimligi> = new Set<PlanSayfaK
   'site-kullanicilar',
   'site-kuponlar',
   'site-iadeler',
+  'kullanicilar',
   'site-satis',
   'site-yasal',
   'site-bilgi',

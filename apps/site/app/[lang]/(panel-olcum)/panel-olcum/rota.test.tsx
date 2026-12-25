@@ -15,6 +15,7 @@ import PanelOlcumAnaSayfaIcerigi from './katalog-icerigi/ana-sayfa/page'
 import PanelOlcumBilgiMerkeziIcerigi from './katalog-icerigi/bilgi-merkezi/page'
 import PanelOlcumFiyatlar from './fiyatlar/page'
 import PanelOlcumIadeler from './iadeler/page'
+import PanelOlcumKullanicilar from './kullanicilar/page'
 import PanelOlcumKuponlar from './kuponlar/page'
 import PanelOlcumMarkalar from './markalar/page'
 import PanelOlcumMasa from './page'
@@ -73,6 +74,7 @@ const GIRISLER: ReadonlyArray<[string, () => Promise<unknown>]> = [
   ['iadeler', () => PanelOlcumIadeler({ params: params() })],
   ['kuponlar', () => PanelOlcumKuponlar({ params: params() })],
   ['uyeler', () => PanelOlcumUyeler({ params: params() })],
+  ['kullanicilar', () => PanelOlcumKullanicilar({ params: params(), searchParams: Promise.resolve({}) })],
   ['fiyatlar', () => PanelOlcumFiyatlar({ params: params() })],
   ['urunler', () => PanelOlcumUrunler({ params: params() })],
   ['markalar', () => PanelOlcumMarkalar({ params: params() })],
@@ -236,7 +238,8 @@ describe('kilitler açıkken', () => {
       ['site-siparisleri', () => PanelOlcumSiteSiparisleri({ params: params('tr') }), () => PanelOlcumSiteSiparisleri({ params: params('de') }), 'ORNEK-2026-001'],
       ['iadeler', () => PanelOlcumIadeler({ params: params('tr') }), () => PanelOlcumIadeler({ params: params('de') }), 'ORNEK-2026-001'],
       ['kuponlar', () => PanelOlcumKuponlar({ params: params('tr') }), () => PanelOlcumKuponlar({ params: params('de') }), 'ORNEK10'],
-      ['uyeler', () => PanelOlcumUyeler({ params: params('tr') }), () => PanelOlcumUyeler({ params: params('de') }), 'Örnek Yönetici'],
+      ['uyeler', () => PanelOlcumUyeler({ params: params('tr') }), () => PanelOlcumUyeler({ params: params('de') }), 'Örnek Müşteri'],
+      ['kullanicilar', () => PanelOlcumKullanicilar({ params: params('tr'), searchParams: Promise.resolve({}) }), () => PanelOlcumKullanicilar({ params: params('de'), searchParams: Promise.resolve({}) }), 'Örnek Satış'],
     ])('%s: örnek kayıt görünür, tüm yazma düğmeleri devre dışı; geçersiz dil 404', async (_ad, tr, de, beklenen) => {
       render(await coz(await tr()))
       expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')
@@ -280,7 +283,7 @@ describe('kaynak taraması: üretim yetki kapısından bağımsız, üretim pake
   const kapiDosyalari = kaynaklar(path.join(kok, 'lib', 'panel-olcum'))
 
   it('rota dosyaları ve kapı bulundu (tarama kendini boşa geçemez)', () => {
-    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['arama-motoru/page.tsx', 'ayarlar/firma/page.tsx', 'ayarlar/odeme-kargo/page.tsx', 'ayarlar/site-bilgileri/page.tsx', 'ayarlar/yasal/page.tsx', 'fiyatlar/page.tsx', 'gorseller/page.tsx', 'iadeler/page.tsx', 'katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'kuponlar/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'sayfalar/page.tsx', 'site-siparisleri/page.tsx', 'talepler/page.tsx', 'teknik-alanlar/page.tsx', 'urunler/page.tsx', 'uyeler/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
+    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['arama-motoru/page.tsx', 'ayarlar/firma/page.tsx', 'ayarlar/odeme-kargo/page.tsx', 'ayarlar/site-bilgileri/page.tsx', 'ayarlar/yasal/page.tsx', 'fiyatlar/page.tsx', 'gorseller/page.tsx', 'iadeler/page.tsx', 'katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'kullanicilar/page.tsx', 'kuponlar/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'sayfalar/page.tsx', 'site-siparisleri/page.tsx', 'talepler/page.tsx', 'teknik-alanlar/page.tsx', 'urunler/page.tsx', 'uyeler/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
     expect(kapiDosyalari.length).toBeGreaterThan(0)
   })
 

@@ -284,6 +284,16 @@ describe('sunucu kipi', () => {
     expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/deneme?lk-s-tur=Klima', { scroll: false })
   })
 
+  it('suzgecHepsiYeri son: araç çubuğu süzgecinde "Hepsi" sonda; verilmeyen sütunda bugünkü gibi başta (TSR-281)', () => {
+    const { unmount } = render(<SunucuListe {...ortak} suzgecYeri="arac" suzgecBasliklari={{ tur: 'Türler' }} sayfaVerisi={sayfa} sorgu="" suzgecSecenekleri={secenek} suzgecHepsiYeri={{ tur: 'son' }} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Türler/ }))
+    expect(screen.getAllByRole('menuitem').map((m) => (m.textContent ?? '').replace(/^✓\s*/, ''))).toEqual(['Fan', 'Klima', 'Hepsi'])
+    unmount()
+    render(<SunucuListe {...ortak} suzgecYeri="arac" suzgecBasliklari={{ tur: 'Türler' }} sayfaVerisi={sayfa} sorgu="" suzgecSecenekleri={secenek} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Türler/ }))
+    expect(screen.getAllByRole('menuitem').map((m) => (m.textContent ?? '').replace(/^✓\s*/, ''))).toEqual(['Hepsi', 'Fan', 'Klima'])
+  })
+
   it('suzgecYeri varsayılanı sol: süzgeç düğmesi araç çubuğunda çizilmez (talepler kalıbı bozulmaz)', () => {
     render(<SunucuListe {...ortak} suzgecBasliklari={{ tur: 'Türler' }} sayfaVerisi={sayfa} sorgu="" suzgecSecenekleri={secenek} />)
     expect(screen.queryByRole('button', { name: /^Türler/, expanded: undefined })?.getAttribute('aria-haspopup')).not.toBe('menu')
@@ -383,5 +393,36 @@ describe('üst satır, görünüm anahtarı ve durum şeridi (URN-392)', () => {
       .filter((t) => /Önce|Türler/.test(t))
     expect(adlar[0]).toMatch(/Önce/)
     expect(adlar[1]).toMatch(/Türler/)
+  })
+})
+
+describe('araç süzgeci Hepsi yeri ve süzgece göre boş metin (TSR-281)', () => {
+  const arac = (hepsiYeri?: 'bas' | 'son') => [{ sutun: 'tur', baslik: 'Türler', hepsi: (n: number) => `Hepsi ${n}`, oge: (ad: string, n: number) => `${ad} ${n}`, ...(hepsiYeri === undefined ? {} : { hepsiYeri }) }]
+
+  it('istemci: Hepsi varsayılan başta, hepsiYeri son ise sonda; sayıları korunur', () => {
+    const { unmount } = render(<IstemciListe {...ortak} kayitlar={uret(4)} aracSuzgecAyarlari={arac()} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Türler/ }))
+    expect(screen.getAllByRole('menuitem').map((m) => (m.textContent ?? '').replace(/^✓\s*/, ''))).toEqual(['Hepsi 4', 'Fan 2', 'Klima 2'])
+    unmount()
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} aracSuzgecAyarlari={arac('son')} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Türler/ }))
+    expect(screen.getAllByRole('menuitem').map((m) => (m.textContent ?? '').replace(/^✓\s*/, ''))).toEqual(['Fan 2', 'Klima 2', 'Hepsi 4'])
+  })
+
+  it('bosSecimli metin verirse bos ve bosSuzgec yerine o çizilir; undefined dönerse bugünkü kural sürer', () => {
+    const { unmount } = render(<IstemciListe {...ortak} kayitlar={uret(4)} sorgu="lk-s-tur=Yok" bosSecimli={({ suzgec }) => (suzgec.tur === 'Yok' ? 'Seçime özel boş metin.' : undefined)} />)
+    expect(screen.getByText('Seçime özel boş metin.')).toBeTruthy()
+    expect(screen.queryByText('Süzgece uyan kayıt yok.')).toBeNull()
+    unmount()
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} sorgu="lk-s-tur=Yok" bosSecimli={() => undefined} />)
+    expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy()
+  })
+
+  it('bosSecimli verilmezse süzgeçsiz boş liste bos metnini, süzgeçli boş liste bosSuzgec metnini yazar (bugünkü kural)', () => {
+    const { unmount } = render(<IstemciListe {...ortak} kayitlar={[]} />)
+    expect(screen.getByText('Kayıt yok')).toBeTruthy()
+    unmount()
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} sorgu="lk-s-tur=Yok" />)
+    expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy()
   })
 })

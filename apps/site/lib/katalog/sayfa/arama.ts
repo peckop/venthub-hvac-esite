@@ -11,6 +11,8 @@ import kokDalDosyasi from './arama-kok-dal.json'
 import tetikDosyasi from './arama-sayfa-tetikleri.json'
 import { teknikMetni } from './grup'
 import { markasizAd, modelSatirAdi } from './grup-istemci'
+import { turTekilAdlari } from './anasayfa'
+import { seriSatiri } from '@/lib/katalog/tur-sozcukleri'
 import { kartDegerleri, kategoriSutunlari, type SutunKodu } from './kart-ozellikleri'
 import { aileKisaAdi, dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 
@@ -328,6 +330,7 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
   const kategoriler: Kategori[] = []
   kategorileriDuzlestir(agac, dil, kategoriler)
   const kategoriSutun = kategoriSutunlari(agac)
+  const turTekil = turTekilAdlari(agac, dil)
 
   const seriler: Seri[] = []
   const modeller: Model[] = []
@@ -335,13 +338,18 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
     const kart = seriKartlari([aile], dil)[0]
     if (kart === undefined) return
     const seriModelleri: Model[] = []
+    const markaAdi = markalar.find((k) => k.id === aile.marka_id)?.ad.trim()
+    const kisaSeriAd = aileKisaAdi(aile, dil) ?? kart.ad
+    const turTekilAdi = turTekil.get(aile.kategori_id)
+    // Seri satırı "<seri kısa adı> · <kısa tekil tür>" (URN-403): marka satırda ayrı alanda yazılır (URN-374), seri adına girmez (`seriSatiri`, markaAyri).
+    const seriAd = seriSatiri({ seriAdi: kisaSeriAd, urunAdi: kart.ad, turAdi: turTekilAdi, markaAdi, markaAyri: true, dil }) ?? kart.ad
     for (const satir of modelSatirlari[i] ?? []) {
       const baglanti = modelBaglantilari([satir], dil)[0]
       if (baglanti === undefined) continue
       const model: Model = {
         sku: baglanti.sku,
         ad: baglanti.ad,
-        seriAd: kart.ad,
+        seriAd,
         degerler: aramaSutunlari(kategoriSutun.get(aile.kategori_id)).map((k) => {
           const d = kartDegerleri(satir.teknik, [k], dil, true)[0]
           return d === undefined ? { v: null } : { v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }), ...(d.ek === undefined ? {} : { ek: d.ek }) }

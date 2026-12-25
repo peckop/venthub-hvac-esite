@@ -9,7 +9,7 @@ import { SiparislerGovdesi } from '../../../(panel)/panel/site-siparisleri/govde
  * Panel ölçüm yolu › Site siparişleri (STS-115): üretim sayfasının AYNI gövdesi (`govde.tsx`), sabit örnek veriyle. Kapı ilk iş (üretimde 404);
  * kilitler açıksa sahte SALT OKUNUR istemci (`lib/panel-olcum/istemci`). Üretim kapısını (`panelKapisi`), gerçek istemci fabrikasını ve sunucu eylemini (`gecSiparis`)
  * İÇE ALMAZ: `eylem` verilmez, geçiş düğmeleri çizilir ama devre dışıdır ve hiçbir yazma çağrısı yapılmaz.
- * STS-125: `?bos=1` örnek veri yerine boş okuma verir; `?s=` süzgeç sekmesini seçer (yoksa Hepsi) ve sekmeler ölçüm yolunda kalır (`taban`).
+ * STS-125: `?bos=1` örnek veri yerine boş okuma verir; `?s=` süzgeç sekmesini seçer (yoksa üretimdeki gibi İLK sekme, Açık) ve sekmeler ölçüm yolunda kalır (`taban`).
  */
 export const dynamic = 'force-dynamic'
 
@@ -22,5 +22,5 @@ export default async function PanelOlcumSiteSiparisleriSayfasi({ params, searchP
   const supabase = await panelOlcumIstemcisi(bos)
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return SiparislerGovdesi({ supabase, lang, suzgec: suzgec === undefined ? 'hepsi' : suzgecCoz(suzgec), taban: PANEL_OLCUM_KOKU })
+  return SiparislerGovdesi({ supabase, lang, suzgec: suzgecCoz(suzgec), taban: PANEL_OLCUM_KOKU })
 }

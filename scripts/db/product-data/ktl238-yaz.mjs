@@ -4,7 +4,7 @@
  * Kaynak: seat-brochure-2024-11.pdf; her hücrede sayfa alıntısı manifestte.
  * Tek yazım yolu `katalog_yukle` RPC'si (karar 413). Varsayılan KURU KOŞU; `--apply`/`--rollback` yalnız OPS penceresinde,
  * Recep "yaz" dedikten sonra, `--beklenen-ozet <sha256>` ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz).
- * Veri: `ktl238-manifest.json`; kurallar (saf, testli): `ktl238-kurallar.mjs`. Yöntem ktl210-yaz.mjs'in model_teknik bölümüdür.
+ * Veri: `ktl238-manifest.json`; kurallar (saf, testli): `hucre-kurallari.mjs`. Yöntem ktl210-yaz.mjs'in model_teknik bölümüdür.
  * OPS-ONAY-NO: 848
  * OPS-ONAY-MANIFEST-SHA256: 0eac45e1446e53945d29aecc716be6c5d608e890b71ae6e8253f4ac89341d0d3
  *
@@ -16,7 +16,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { betikIsNo, onayDurumu } from './_ops-onay.mjs'
-import { manifestIhlalleri, rpcDenetle, teknikGeriAl, teknikKarari } from './ktl238-kurallar.mjs'
+import { manifestIhlalleri, rpcDenetle, teknikGeriAl, teknikKarari } from './hucre-kurallari.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const BETIK = fileURLToPath(import.meta.url)

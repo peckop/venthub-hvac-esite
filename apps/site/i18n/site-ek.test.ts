@@ -8,6 +8,7 @@ import { SECIM_KAYDI_ANAHTARLARI } from '@/components/ds/product/SecimKaydi'
 import { FORM_HATA_ANAHTARLARI } from '@/lib/hesap/form-dogrulama'
 import { HESAP_HATA_ANAHTARLARI } from '@/lib/hesap/ortak'
 import { RAF_ANAHTARLARI } from '@/lib/katalog/sayfa/anasayfa-metin'
+import { TUR_TEKIL_ANAHTARLARI } from '@/lib/katalog/tur-sozcukleri'
 import { metaMi } from '../scripts/sozluk-birlestir.mjs'
 import { SITE_EK_CAKISMASI, SITE_EK_PARITESI, sozluk, type SozlukAnahtari } from './index'
 import { DUZELTMELER } from './sozluk/duzeltme'
@@ -90,6 +91,8 @@ const TEKLIF_EKTE = [
 const TEKLIF_FORM_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/teklif/form')
 const TEKLIF_SAYFA_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/teklif-iste')
 const TUR_EKTE = ['tur.n-urun-1', 'tur.belirtilmemis', 'tur.kanal-capi-agiz'] as const
+/** Ürün kartı seri satırının kısa tekil tür adları (URN-403): `lib/katalog/tur-sozcukleri.ts` `TUR_TEKIL_ANAHTARLARI` ile birebir aynı küme. */
+const TUR_TEKIL_EKTE = Object.values(TUR_TEKIL_ANAHTARLARI).filter((a) => a.startsWith('tur.tekil.'))
 /** Uygulama alanları liste karosunun tekil sayı satırı (URN-233): `uygulama-alanlari-govdesi.tsx` içinde kullanılır. */
 const UA_EKTE = ['ua.n-model-n-seri-1'] as const
 const UA_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/uygulama-alanlari-govdesi.tsx')
@@ -158,7 +161,7 @@ const KULLANICI_EKTE = ['sy.ku-yalniz-sahip', 'sy.ku-s-rol', 'sy.ku-kesildi', 's
 /** Panel › Site › Kuponlar okuma ekranı (STS-112; `app/[lang]/(panel)/panel/kuponlar/metin-dilden.ts`) ve 42501 "görüntüleme yetkisi yok" metni (kuponlar + site-siparisleri). */
 const KUPON_EKTE = ['sy.goruntuleme-yok', 'sy.alt-kupon', 'sy.s-aktif', 'sy.s-pasif', 'sy.pasif', 'sy.bos-kupon', 'sy.bos-ac-kupon', 'sy.yeni-kupon', 'sy.tur-percent', 'sy.tur-fixed', 'sy.yuzde-v', 'sy.tutar-v', 'sy.gecerlilik-v', 'sy.kullanim-v', 'sy.enaz-v', 'sy.dene', 'sy.dene-ac', 'sy.dene-ok', 'sy.dene-not_applicable', 'sy.dene-zero_discount', 'sy.dene-gecersiz', 'sy.f-tur', 'sy.f-deger', 'sy.f-baslangic', 'sy.f-bitis', 'sy.f-sinir', 'sy.f-enaz', 'sy.f-dene', 'sy.kupon-kesildi'] as const
 /** Panel › Site › İadeler okuma ekranı (`app/[lang]/(panel)/panel/iadeler/metin-dilden.ts`). */
-const IADE_EKTE = ['sy.alt-iade', 'sy.bos-iade', 'sy.bos-ac-iade', 'sy.d-requested', 'sy.d-received', 'sy.e-refunded', 'sy.yeni-iade', 'sy.sip-git', 'sy.f-iade-tutar', 'sy.iade-sip', 'sy.iade-sip-okunamadi', 'sy.iade-kesildi', 'sy.iade-tarihler', 'sy.t-isleme'] as const
+const IADE_EKTE = ['sy.alt-iade', 'sy.bos-iade', 'sy.bos-ac-iade', 'sy.d-requested', 'sy.d-received', 'sy.e-refunded', 'sy.yeni-iade', 'sy.sip-git', 'sy.f-iade-tutar', 'sy.iade-sip', 'sy.iade-baslik', 'sy.iade-sip-okunamadi', 'sy.iade-kesildi', 'sy.iade-tarihler', 'sy.t-isleme'] as const
 /** Panel › Site › İadeler tutar ve iç not bağlaması (STS-111); iç not başlığı ve boş hâli SIPARIS_EKTE'de (sy.f-not, sy.not-yok). */
 const IADE_BAGLAMA_EKTE = ['sy.i-tutar'] as const
 /** Kart özet satırı metinleri (STS-125; prototip PanelSite.dc.html:74 ve :88): kapalı iade kartında tutar, sipariş kartında kupon ve kargo. */
@@ -199,6 +202,18 @@ const TEKLIF_ONAY_DIZINI =path.join(path.dirname(fileURLToPath(import.meta.url))
 const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
 // `hesap.durum.iade_edildi` (ödeme iadesi, prototip `sy.o-refunded`): TR değeri `es.d-iade` ile aynı, EN karşılığı farklıdır (`es.d-iade` "Returned", bu "Refunded"); adıyla istisna.
 const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'], 'hesap.durum.iade_edildi': ['es.d-iade'] }
+/**
+ * Kart seri satırının tür adı (URN-403): üç TR değer üretilmiş sözlükte yalnız BÜYÜK-KÜÇÜK HARF farkıyla var (`ds.bul-cihaz-*` küçük harfli arama etiketi,
+ * `jf.baslik` sayfa başlığı); kartta sözcük başı büyük yazılır ve o anahtarlar başka bağlamdadır. EN'de dört değer de yalnız büyük-küçük harf farkıyla var
+ * (`TUR_TEKIL_EN_YINELEMESI`).
+ */
+const TUR_TEKIL_EN_YINELEMESI = {
+  'tur.tekil.duct-fans': ['js.Kanal fanı', 'tx.e_kanalFani'],
+  'tur.tekil.electric-duct-heaters': ['ds.bk-el-elektrikliIsitici'],
+  'tur.tekil.frequency-converters': ['ds.bul-cihaz-frekans'],
+  'tur.tekil.jet-fans': ['jf.baslik'],
+}
+const TUR_TEKIL_TR_YINELEMESI = { 'tur.tekil.frequency-converters': ['ds.bul-cihaz-frekans'], 'tur.tekil.jet-fans': ['jf.baslik'], 'tur.tekil.speed-controllers': ['ds.bul-cihaz-anahtar'] }
 // `bk.k-aktar-stok` (Ürünler boş katalog kartı, prototip metni): EN değeri "Import from Excel" `pu.ak-baslik` ile aynı, TR değerleri farklıdır
 // ("Excel'den içe aktarın" ≠ "Excel ile içe aktar"); prototip her iki metni de kendi yerinde taşır; adıyla istisna.
 const URUN_AKTAR_EN_YINELEMESI = { 'bk.k-aktar-stok': ['pu.ak-baslik'] }
@@ -256,12 +271,14 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
   })
 
   it('prototipte karşılığı olan metin YİNELENMEZ: ek değerler üretilmiş sözlükte aynı dilde başka anahtarın değeri değil', () => {
-    expect(yinelenenler(trEk, tr, 'tr')).toEqual(BM_TR_YINELEMESI)
-    expect(yinelenenler(enEk, en, 'en')).toEqual({ ...URUN_AKTAR_EN_YINELEMESI, ...RAF_EN_YINELEMESI })
+    expect(yinelenenler(trEk, tr, 'tr')).toEqual({ ...BM_TR_YINELEMESI, ...TUR_TEKIL_TR_YINELEMESI })
+    expect(yinelenenler(enEk, en, 'en')).toEqual({ ...URUN_AKTAR_EN_YINELEMESI, ...RAF_EN_YINELEMESI, ...TUR_TEKIL_EN_YINELEMESI })
     // İstisna listesi büyümez: yeni bir istisna bu satırı bilerek değiştirmeyi gerektirir (kuralın kendisi gevşetilmez).
     expect(Object.keys(URUN_AKTAR_EN_YINELEMESI)).toEqual(['bk.k-aktar-stok'])
     expect(Object.keys(RAF_EN_YINELEMESI)).toEqual(['ds.raf-verimlilik'])
     expect(Object.keys(BM_TR_YINELEMESI)).toHaveLength(3)
+    expect(Object.keys(TUR_TEKIL_TR_YINELEMESI)).toHaveLength(3)
+    expect(Object.keys(TUR_TEKIL_EN_YINELEMESI)).toHaveLength(4)
   })
 
   it('yineleme dedektörü gerçekten yakalar (negatif çapa): ilk sürümdeki beş yineleme kırmızı olurdu', () => {
@@ -345,6 +362,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...TEKLIF_ONAY_EKTE,
       ...TEKNIK_EKTE,
       ...TUR_EKTE,
+      ...TUR_TEKIL_EKTE,
       ...UA_EKTE,
       ...URUN_LISTE_EKTE,
       ...YAZMA_EKTE,
@@ -423,6 +441,15 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     // TR-72/74: süzgeçte değeri olmayan modellerin seçeneği "Belirtilmemiş" (prototipteki `eb.tur-yok` "Belirtilmedi" değildir).
     expect(sozluk('tr')['tur.belirtilmemis']).toBe('Belirtilmemiş')
     expect(sozluk('en')['tur.belirtilmemis']).toBe('Unspecified')
+  })
+
+  it('kart seri satırının kısa tekil tür adları iki dilde dolu, tek sözcük öbeği ve çoğul "Fanlar/Fans" değil (URN-403)', () => {
+    for (const anahtar of TUR_TEKIL_EKTE) {
+      expect(sozluk('tr')[anahtar].trim(), `tr ${anahtar}`).not.toBe('')
+      expect(sozluk('en')[anahtar].trim(), `en ${anahtar}`).not.toBe('')
+      expect(sozluk('tr')[anahtar], `tr ${anahtar}`).not.toMatch(/lar$|ler$/)
+      expect(sozluk('en')[anahtar], `en ${anahtar}`).not.toMatch(/s$/)
+    }
   })
 
   it('uygulama alanları karosunun tekil sayı anahtarı govdede kullanılır ve iki dilde doğru tekildir (EN: 1 series · 1 model)', () => {

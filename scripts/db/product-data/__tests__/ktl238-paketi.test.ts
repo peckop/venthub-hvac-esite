@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
-import { BEKLENEN_SAYIM, degerEsit, manifestIhlalleri, teknikGeriAl, teknikKarari } from '../ktl238-kurallar.mjs'
+import { BEKLENEN_SAYIM, degerEsit, manifestIhlalleri, teknikGeriAl, teknikKarari } from '../hucre-kurallari.mjs'
 
 const dizin = join(__dirname, '..')
 const ham = readFileSync(join(dizin, 'ktl238-manifest.json'), 'utf8')

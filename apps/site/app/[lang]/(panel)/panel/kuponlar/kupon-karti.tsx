@@ -1,6 +1,8 @@
 import { Badge } from '@/components/ds/surface/Badge'
 import { Card } from '@/components/ds/surface/Card'
+import { ListeKartBasligi } from '@/components/panel/liste'
 import type { Dil } from '@/lib/dil'
+import { panelTarih } from '@/lib/panel/tarih'
 import { istanbulGunu } from '@/lib/panel/kuponlar/kupon-girdi'
 import { ALAN_ETIKETI, gecerlilik, islemAnahtari, rozetSinifi } from '@/lib/panel/kuponlar/gorunum'
 import type { GecmisDegeri, GecmisOkuma, GecmisSatiri, KuponKaydi } from '@/lib/panel/kuponlar/okuma'
@@ -30,7 +32,7 @@ function indirimMetni(k: KuponKaydi, dil: Dil, metin: KuponMetni): string {
 function gecerlilikMetni(k: KuponKaydi, dil: Dil, metin: KuponMetni): string {
   const g = gecerlilik(k)
   if (g.tur === 'suresiz') return metin['se.bitis-yok']
-  const gun = (iso: string | null): string => (iso === null ? '—' : tarihYaz(dil, iso, false))
+  const gun = (iso: string | null): string => (iso === null ? '—' : panelTarih(iso) || iso)
   return doldur(metin['sy.gecerlilik-v'], { a: gun(g.baslangic), b: gun(g.bitis) })
 }
 
@@ -40,7 +42,7 @@ function degerYaz(dil: Dil, metin: KuponMetni, alan: keyof typeof ALAN_ETIKETI, 
   if (alan === 'is_active') return d === true ? metin['ku.d-etkin'] : d === false ? metin['sy.pasif'] : '—'
   if (d === null) return alan === 'usage_limit' ? '∞' : '—'
   if (alan === 'discount_type') return turAdi(metin, String(d))
-  if (alan === 'valid_from' || alan === 'valid_until') return typeof d === 'string' ? tarihYaz(dil, d, false) : '—'
+  if (alan === 'valid_from' || alan === 'valid_until') return typeof d === 'string' ? panelTarih(d) || d : '—'
   if (alan === 'minimum_order_amount') return typeof d === 'number' ? paraYaz(dil, d, PARA_BIRIMI) : '—'
   return typeof d === 'number' ? sayiYaz(dil, d) : String(d)
 }
@@ -75,9 +77,9 @@ export function KuponKarti({ k, dil, metin, gecmis, gecmisAdresi, eylemler, mobi
   return (
     <Card data-kupon={k.id}>
       <details open={gecmis !== undefined}>
-        <summary style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', cursor: 'pointer' }}>
+        <summary style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', cursor: 'pointer' }}>
           <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
-            <strong>{k.kod}</strong>
+            <ListeKartBasligi>{k.kod}</ListeKartBasligi>
             <Badge sinif={rozetSinifi(k.aktif)}>{k.aktif ? metin['ku.d-etkin'] : metin['sy.pasif']}</Badge>
           </span>
           <span style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-4) var(--bosluk-16)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
