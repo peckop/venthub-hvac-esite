@@ -146,6 +146,14 @@ describe('seciliKimlik', () => {
     expect(seciliKimlik('/tr/panel/x', sentetik, 'kip=baska')).toBe('a')
   })
 
+  it('gerçek menü: Mağaza ayar ekranları kendi adreslerinde seçilir, Firma bilgileri kabuk Ayarlar satırında', () => {
+    const moduller = panelModulleri('tr')
+    expect(seciliKimlik('/tr/panel/ayarlar/odeme-kargo', moduller)).toBe('site-satis')
+    expect(seciliKimlik('/tr/panel/ayarlar/yasal', moduller)).toBe('site-yasal')
+    expect(seciliKimlik('/tr/panel/ayarlar/site-bilgileri', moduller)).toBe('site-bilgi')
+    expect(seciliKimlik('/tr/panel/ayarlar/firma', moduller)).toBe('ayarlar')
+  })
+
   it('gerçek menü: Ürünler, Seriler ve Sitede ürünler aynı yolu paylaşır, her biri yalnız kendi adresinde seçilir', () => {
     const moduller = panelModulleri('tr')
     expect(seciliKimlik('/tr/panel/urunler', moduller)).toBe('urunler')
