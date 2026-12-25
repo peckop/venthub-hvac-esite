@@ -47,4 +47,10 @@ export const PANEL_MODUL_ANAHTARLARI = [
   'ks.baslik', 'ks.ara', 'ks.yeni', 'ks.liste-ara', 'ks.kaydet', 'ks.gez', 'ks.ac', 'ks.sec', 'ks.aralik', 'ks.sekme',
   'ks.komsu', 'ks.kapat', 'ks.yardim', 'ks.akis', 'ks.liste', 'ks.t-bosluk', 'ks.t-tik',
   't.kapat', 't.vazgec',
+  // TSR-268: üst şeridin işlev yüzeyleri (tek kutu, + Yeni, bildirim, yardım, hesap, belge sekmeleri)
+  'cp.ara', 'cp.baslik', 'cp.ipucu-ac', 'cp.ipucu-kapat', 'cp.ipucu-sec', 'cp.kapat', 'cp.kutu', 'cp.sonuc-yok', 'cp.yeni',
+  'cp.yeni-yer-tutucu', 'cp.yer-tutucu', 'cp.g-sayfa', 'cp.g-olustur', 'cp.y-teklif', 'cp.y-siparis', 'cp.y-cari', 'cp.y-urun',
+  'ks.ipucu-yeni', 'pn.alt-bildirim', 'pn.alt-yeni', 'pn.belgeler', 'pn.sekme-degisti', 'pn.sekme-diger', 'pn.sekme-gec',
+  'pn.sekme-hepsi', 'pn.sekme-kapat', 'pn.sekme-oteki', 'pn.sekme-yan', 'pn.sekme-yok', 'pn.bildirim', 'pn.firma',
+  'pn.abonelik', 'pn.kullanicilar', 'pn.cikis', 'bd.baslik', 'yd.baslik', 'yd.alt', 'yd.bos', 'pu.henuz-acik-degil',
 ] as const
