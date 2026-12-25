@@ -908,15 +908,71 @@ function yerelDegisenler(gitCalistir, kok, taban, kokler = null) {
   return yerelDegisenlerAyrintili(gitCalistir, kok, taban, kokler).degisen;
 }
 
+// ARC-455 (OPS 25 Aralık): her yerel koşu JSON raporu depo DIŞI sabit bir yere yazar ve konsola sınıflama özeti basar; böylece kırmızıların
+// ortam/zaman aşımı mı gerçek mi olduğu sonradan çıktı aramadan okunur. Vana: VENTHUB_TEST_RAPOR=0. Rapor yazılamazsa koşu etkilenmez (fail-open).
+// shortcut: sınıflama yalnız hata metnindeki zaman aşımı/bellek/çıkış kalıplarına bakar (sezgisel); belirsiz = gerçek sayılır, özet "kesin değil" der.
+const ORTAM_KALIBI = /timed out|timeout|ETIMEDOUT|ENOMEM|out of memory|heap|EMFILE|ENOSPC|EBUSY|spawnSync .* ETIMEDOUT|worker .* (?:exited|terminated)|Channel closed/i;
+
+/** Depo dışı sabit rapor yolu (LOCALAPPDATA ya da tmp); ortam değişkeni VENTHUB_TEST_RAPOR_YOLU ile değişir. */
+function raporYolu(ortam = process.env) {
+  if (ortam.VENTHUB_TEST_RAPOR_YOLU) return ortam.VENTHUB_TEST_RAPOR_YOLU;
+  return path.join(ortam.LOCALAPPDATA || os.tmpdir(), 'venthub-test-ilgili', 'son-kosum.json');
+}
+
+/** SAF: vitest JSON metninden dosya başına kırmızı özeti. Dönüş: { kirmizi:[{dosya,sure,hata,sinif}], ortam, gercek } ya da null (okunamadı). */
+function kosuOzeti(jsonMetin, kok = '') {
+  let j;
+  try {
+    j = JSON.parse(jsonMetin);
+  } catch {
+    return null;
+  }
+  if (!j || !Array.isArray(j.testResults)) return null;
+  const kirmizi = [];
+  for (const d of j.testResults) {
+    if (!d || d.status !== 'failed') continue;
+    const ilk = (Array.isArray(d.assertionResults) ? d.assertionResults : []).find((a) => a && a.status === 'failed');
+    const hata = String((ilk && Array.isArray(ilk.failureMessages) && ilk.failureMessages[0]) || d.message || 'hata metni yok').split('\n')[0].slice(0, 200);
+    const ad = posix(path.isAbsolute(String(d.name)) && kok ? path.relative(kok, d.name) : String(d.name));
+    kirmizi.push({ dosya: ad, sure: Math.round(Number(d.endTime) - Number(d.startTime)) || 0, hata, sinif: ORTAM_KALIBI.test(hata) ? 'ortam' : 'gercek' });
+  }
+  return { kirmizi, ortam: kirmizi.filter((k) => k.sinif === 'ortam').length, gercek: kirmizi.filter((k) => k.sinif === 'gercek').length };
+}
+
+/** Raporu okur, sınıflama özetini yazar ve `bosBellekMB` ile birlikte aynı dosyaya özet ekler. Hata yutulur (fail-open). */
+function raporuBitir(yol, kok, bosBellekMB, yaz) {
+  try {
+    const ozet = kosuOzeti(fs.readFileSync(yol, 'utf8'), kok);
+    if (!ozet) return;
+    fs.writeFileSync(yol.replace(/\.json$/, '') + '-ozet.json', JSON.stringify({ zaman: new Date().toISOString(), bosBellekMB, ...ozet }, null, 1));
+    if (ozet.kirmizi.length === 0) return;
+    yaz(`${ozet.kirmizi.length} dosya kırmızı: ortam/zaman aşımı ${ozet.ortam}, gerçek ${ozet.gercek} (sezgisel; koşu başında boş bellek ${bosBellekMB} MB). Ayrıntı: ${yol.replace(/\.json$/, '')}-ozet.json\n`);
+    for (const k of ozet.kirmizi.slice(0, 40)) yaz(`  [${k.sinif}] ${k.dosya} (${k.sure} ms): ${k.hata}\n`);
+  } catch {
+    /* rapor okunamadı: koşu sonucu değişmez */
+  }
+}
+
 /** Seçilen test dosyalarını vitest ile koşar (yerel tam paket DEĞİL). Dönüş: vitest çıkış kodu. */
-function vitestiKos(kok, dosyalar) {
+function vitestiKos(kok, dosyalar, ortam = process.env, yaz = (m) => process.stdout.write(m)) {
   const vitestBin = path.join(kok, 'node_modules', 'vitest', 'vitest.mjs');
-  const sonuc = childProcess.spawnSync(process.execPath, [vitestBin, 'run', '--passWithNoTests', ...dosyalar], {
+  const rapor = ortam.VENTHUB_TEST_RAPOR === '0' ? null : raporYolu(ortam);
+  const bos = Math.round(os.freemem() / 1048576);
+  if (rapor) {
+    try {
+      fs.mkdirSync(path.dirname(rapor), { recursive: true });
+    } catch {
+      /* rapor dizini açılamadı: koşu raporsuz sürer */
+    }
+  }
+  const raporArg = rapor ? ['--reporter=default', '--reporter=json', `--outputFile.json=${rapor}`] : [];
+  const sonuc = childProcess.spawnSync(process.execPath, [vitestBin, 'run', '--passWithNoTests', ...raporArg, ...dosyalar], {
     cwd: kok,
     stdio: 'inherit',
     env: { ...process.env, VENTHUB_DUNYA_DURUMU: process.env.VENTHUB_DUNYA_DURUMU || 'dislan' },
     windowsHide: true,
   });
+  if (rapor) raporuBitir(rapor, kok, bos, yaz);
   return typeof sonuc.status === 'number' ? sonuc.status : 1;
 }
 
@@ -1259,6 +1315,8 @@ module.exports = {
   tabanBul,
   tazelikHesapla,
   vitestOturumuAc,
+  kosuOzeti,
+  raporYolu,
   yerelDegisenler,
   yerelDegisenlerAyrintili,
   yoluNormalle,

@@ -1,0 +1,69 @@
+/**
+ * ARC-455: `pnpm test:ilgili` (scripts/ci/test-sec.cjs --yerel) her koşuda JSON rapor yazar ve kırmızıları ortam/zaman aşımı ya da gerçek diye sınıflar.
+ * Burada yalnız SAF sınıflama ve yol/vana bağı ölçülür (vitest koşturulmaz).
+ */
+import fs from 'node:fs'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+const require_ = createRequire(import.meta.url)
+const KOK = path.resolve(__dirname, '..', '..', '..')
+const sec = require_(path.join(KOK, 'scripts', 'ci', 'test-sec.cjs')) as {
+  kosuOzeti: (j: string, kok?: string) => { kirmizi: { dosya: string; sure: number; hata: string; sinif: string }[]; ortam: number; gercek: number } | null
+  raporYolu: (o?: Record<string, string>) => string
+}
+
+const dosya = (name: string, status: string, hata?: string) => ({
+  name,
+  status,
+  startTime: 1000,
+  endTime: 6000,
+  assertionResults: hata ? [{ status: 'failed', failureMessages: [hata + '\n   at x'] }] : [{ status: 'passed', failureMessages: [] }],
+})
+
+describe('ARC-455 test:ilgili rapor sınıflaması', () => {
+  it('kırmızı dosyayı ilk hata satırı ve süreyle çıkarır; yeşil dosyayı saymaz', () => {
+    const j = JSON.stringify({ testResults: [dosya('/k/a.test.ts', 'passed'), dosya('/k/b.test.ts', 'failed', 'AssertionError: expected 1 to be 2')] })
+    const o = sec.kosuOzeti(j, '/k')
+    expect(o?.kirmizi).toHaveLength(1)
+    expect(o?.kirmizi[0]).toMatchObject({ dosya: 'b.test.ts', sure: 5000, sinif: 'gercek' })
+    expect(o?.kirmizi[0]?.hata).toBe('AssertionError: expected 1 to be 2')
+  })
+
+  it('zaman aşımı, bellek ve işçi çökmesi ORTAM; mantık hatası GERÇEK; sayılar tutar', () => {
+    const j = JSON.stringify({
+      testResults: [
+        dosya('/k/t1.test.ts', 'failed', 'Error: Test timed out in 20000ms.'),
+        dosya('/k/t2.test.ts', 'failed', 'Error: spawnSync node ETIMEDOUT'),
+        dosya('/k/t3.test.ts', 'failed', 'FATAL ERROR: heap out of memory'),
+        dosya('/k/t4.test.ts', 'failed', 'Error: Worker exited unexpectedly: worker terminated'),
+        dosya('/k/g1.test.ts', 'failed', 'AssertionError: beklenen sayı yanlış'),
+      ],
+    })
+    const o = sec.kosuOzeti(j, '/k')
+    expect(o).toMatchObject({ ortam: 4, gercek: 1 })
+    expect(o?.kirmizi.map((k) => k.sinif)).toEqual(['ortam', 'ortam', 'ortam', 'ortam', 'gercek'])
+  })
+
+  it('hata metni yoksa dosya mesajı, o da yoksa "hata metni yok" ve GERÇEK sayılır; bozuk JSON null', () => {
+    const o = sec.kosuOzeti(JSON.stringify({ testResults: [{ name: '/k/x.test.ts', status: 'failed', message: 'Cannot find module y', startTime: 0, endTime: 1 }, { name: '/k/z.test.ts', status: 'failed' }] }), '/k')
+    expect(o?.kirmizi[0]?.hata).toBe('Cannot find module y')
+    expect(o?.kirmizi[1]?.hata).toBe('hata metni yok')
+    expect(o?.gercek).toBe(2)
+    expect(sec.kosuOzeti('{bozuk')).toBeNull()
+    expect(sec.kosuOzeti('{}')).toBeNull()
+  })
+
+  it('rapor yolu depo DIŞI sabit: LOCALAPPDATA ya da tmp; ortam değişkeniyle değişir; vana ve JSON reporter kaynakta', () => {
+    const yol = sec.raporYolu({ LOCALAPPDATA: '/yerel' })
+    expect(yol.replace(/\\/g, '/')).toBe('/yerel/venthub-test-ilgili/son-kosum.json')
+    expect(sec.raporYolu({ VENTHUB_TEST_RAPOR_YOLU: '/x/r.json' })).toBe('/x/r.json')
+    expect(path.resolve(sec.raporYolu({ LOCALAPPDATA: '/yerel' })).startsWith(KOK)).toBe(false)
+    const metin = fs.readFileSync(path.join(KOK, 'scripts', 'ci', 'test-sec.cjs'), 'utf8')
+    expect(metin).toContain("VENTHUB_TEST_RAPOR === '0'")
+    expect(metin).toContain("'--reporter=json'")
+    expect(metin).toContain('--outputFile.json=')
+  })
+})
