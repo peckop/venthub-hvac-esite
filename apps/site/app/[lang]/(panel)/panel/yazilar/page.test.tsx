@@ -164,14 +164,14 @@ describe('yazılar sayfası', () => {
 
   it('arama kutusunun etiketi görünür ("Ara"), yer tutucusu "Başlık ya da kod"', async () => {
     await ac({ data: [Y('a-yazi', 'Alfa')], error: null })
-    const kutu = screen.getByLabelText('Ara') as HTMLInputElement
+    const kutu = screen.getByLabelText(/^Ara/) as HTMLInputElement /* FieldLabel görünmez ":" ayracını (aria-hidden) etiket metnine ekler */
     expect(kutu.placeholder).toBe('Başlık ya da kod')
     expect(screen.getByText('Ara')).toBeTruthy()
   })
 
   it('arama ad, kod ve konu adı üzerinde süzer; eşleşme yoksa boş metin', async () => {
     await ac({ data: [Y('a-yazi', 'Alfa'), Y('b-yazi', 'Beta', { raf: 'guvenlik' })], error: null })
-    const kutu = screen.getByLabelText('Ara')
+    const kutu = screen.getByLabelText(/^Ara/)
     fireEvent.change(kutu, { target: { value: 'b-yazi' } })
     expect(document.querySelectorAll('[data-yazi]')).toHaveLength(1)
     fireEvent.change(kutu, { target: { value: 'güvenlik' } })
@@ -216,7 +216,7 @@ describe('yazılar sayfası', () => {
     expect(screen.queryByText('Aramanıza uyan yazı yok.')).toBeNull()
     cleanup()
     await ac({ data: [Y('a-yazi', 'Alfa')], error: null })
-    fireEvent.change(screen.getByLabelText('Ara'), { target: { value: 'zzz' } })
+    fireEvent.change(screen.getByLabelText(/^Ara/),{ target: { value: 'zzz' } })
     expect(screen.getByText('Aramanıza uyan yazı yok.')).toBeTruthy()
     expect(screen.queryByText('Yayında yazı yok.')).toBeNull()
   })
