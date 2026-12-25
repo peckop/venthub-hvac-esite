@@ -26,16 +26,40 @@ export function protoEgriSku(protoKlasor) {
   return kume
 }
 
+const NIC_NEDEN = 'KTL-300 (OPS-904) tablo noktası sınaması yapılamadı: canlı kademe satırında debi ve basınç boş; eğri yazılmadı. Design düzeltmesi KTL-286 bölüm 10'
+const NIC_ADH_NEDEN = 'KTL-300 (OPS-904) uç sınaması tutmadı: tablo noktası eğrinin debi aralığı dışında; eğri yazılmadı. Design düzeltmesi KTL-286 bölüm 10'
+const NOTUS_NEDEN = 'KTL-300 (OPS-904) nokta sınaması tutmadı: iki hız, tablo noktası eğriyle %55 ile %134 ayrışıyor; eğri yazılmadı. Design düzeltmesi KTL-286 bölüm 10'
+const CMS_NEDEN = 'KTL-300 (OPS-904) sınaması tutmadı (%34 ve %41 ayrışma); kademe satırı eklendi, eğri bağlanmadı. Design düzeltmesi KTL-286 bölüm 10'
+const VORTICEL_NEDEN = 'KTL-300 (OPS-904) uç sınaması tutmadı: eğri sıfır basınçla biter, tablo noktası başka; kademe satırı eklendi, eğri bağlanmadı. Design düzeltmesi KTL-286 bölüm 10'
+/** Bilinçli bekleyen eğrisiz modeller (OPS 25 Aralık, KTL-321): sonraki koşu bunları yeni bulgu saymaz. Her kayıtta kart ve sebep zorunlu (testle kilitli). */
+/** @type {Record<string, {kart: string, neden: string}>} */
+export const KABUL_EGRI_EKSIK = {
+  'NIC-11935': { kart: 'KTL-300', neden: NIC_NEDEN },
+  'NIC-11938': { kart: 'KTL-300', neden: `${NIC_NEDEN}; iki eğride eksi debili noktalar var` },
+  'NIC-11962': { kart: 'KTL-300', neden: NIC_NEDEN },
+  'NIC-11969': { kart: 'KTL-300', neden: NIC_NEDEN },
+  'NIC-11942': { kart: 'KTL-300', neden: NIC_ADH_NEDEN },
+  'NIC-11943': { kart: 'KTL-300', neden: NIC_ADH_NEDEN },
+  'VRT-11177': { kart: 'KTL-300', neden: NOTUS_NEDEN },
+  'VRT-11903': { kart: 'KTL-300', neden: NOTUS_NEDEN },
+  'VRT-30141': { kart: 'KTL-300', neden: CMS_NEDEN },
+  'VRT-30149': { kart: 'KTL-300', neden: CMS_NEDEN },
+  'VRT-41154': { kart: 'KTL-300', neden: VORTICEL_NEDEN },
+  'VRT-41459': { kart: 'KTL-300', neden: VORTICEL_NEDEN },
+}
+
 /**
  * Saf hesap. modeller: canlı `[{id, sku, durum}]`; kademeliModelId: P-Q eğrisi (`egri_pq`) olan kademe satırının model_id kümesi.
- * @returns {{protoda_var: number, canlida_var: number, eksik: string[]}} eksik = yayında, prototipte eğrisi olup canlıda kademe eğrisi olmayan sku
+ * @returns {{protoda_var: number, canlida_var: number, eksik: string[], kabul: {sku: string, kart: string, neden: string}[]}}
+ *   eksik = yayında, prototipte eğrisi olup canlıda kademe eğrisi olmayan ve kayıtlı sebebi OLMAYAN sku (yeni bulgu); kabul = sebebi kayıtlı olanlar
  */
-export function egriFarki({ protoEgri, modeller, kademeliModelId }) {
-  const r = { protoda_var: 0, canlida_var: 0, eksik: [] }
+export function egriFarki({ protoEgri, modeller, kademeliModelId, kabulListesi = KABUL_EGRI_EKSIK }) {
+  const r = { protoda_var: 0, canlida_var: 0, eksik: [], kabul: [] }
   for (const m of modeller.filter((x) => x.durum === 'yayinda')) {
     if (!protoEgri.has(m.sku)) continue
     r.protoda_var++
     if (kademeliModelId.has(m.id)) r.canlida_var++
+    else if (kabulListesi[m.sku]) r.kabul.push({ sku: m.sku, ...kabulListesi[m.sku] })
     else r.eksik.push(m.sku)
   }
   return r
@@ -77,7 +101,7 @@ export function jsonbFarki({ protoKlasor, ustSatir, seriSatir }) {
 
 export function bolumOzetSatirlari({ egri, jsonb }) {
   return [
-    `EĞRİ  prototipte eğrisi olan ${egri.protoda_var} yayında model, canlıda eğrili ${egri.canlida_var}, canlıda eğrisi OLMAYAN ${egri.eksik.length}`,
+    `EĞRİ  prototipte eğrisi olan ${egri.protoda_var} yayında model, canlıda eğrili ${egri.canlida_var}, canlıda eğrisi OLMAYAN: sebebi kayıtlı ${egri.kabul.length}, YENİ BULGU ${egri.eksik.length}`,
     ...jsonbOzetSatirlari(jsonb.ust, jsonb.seri),
   ]
 }

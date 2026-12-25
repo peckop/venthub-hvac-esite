@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { egriFarki, haricListeleri, protoEgriSku } from '../veri-farki-bolumler.mjs'
+import { egriFarki, haricListeleri, KABUL_EGRI_EKSIK, protoEgriSku } from '../veri-farki-bolumler.mjs'
 
 describe('egriFarki', () => {
   const modeller = [
@@ -13,8 +13,18 @@ describe('egriFarki', () => {
     { id: 'm4', sku: 'A-4', durum: 'yayinda' },
   ]
   it('yalnız yayındaki, prototipte eğrisi olan modeli sayar; canlıda kademe eğrisi olmayanı eksik listeler', () => {
-    const r = egriFarki({ protoEgri: new Set(['A-1', 'A-2', 'A-3']), modeller, kademeliModelId: new Set(['m1']) })
-    expect(r).toEqual({ protoda_var: 2, canlida_var: 1, eksik: ['A-2'] })
+    const r = egriFarki({ protoEgri: new Set(['A-1', 'A-2', 'A-3']), modeller, kademeliModelId: new Set(['m1']), kabulListesi: {} })
+    expect(r).toEqual({ protoda_var: 2, canlida_var: 1, eksik: ['A-2'], kabul: [] })
+  })
+  it('sebebi kayıtlı model (kart + sebep) yeni bulgu sayılmaz, kabul listesine düşer', () => {
+    const r = egriFarki({ protoEgri: new Set(['A-1', 'A-2']), modeller, kademeliModelId: new Set(), kabulListesi: { 'A-2': { kart: 'KTL-300', neden: 'sınama tutmadı' } } })
+    expect(r.eksik).toEqual(['A-1'])
+    expect(r.kabul).toEqual([{ sku: 'A-2', kart: 'KTL-300', neden: 'sınama tutmadı' }])
+  })
+  it('kayıtlı 12 istisnanın hepsinde kart ve sebep dolu (kayıtsız istisna yok)', () => {
+    const k = Object.entries(KABUL_EGRI_EKSIK)
+    expect(k).toHaveLength(12)
+    for (const [sku, v] of k) { expect(sku).toMatch(/^[A-Z]{3}-\d+$/); expect(v.kart).toMatch(/^KTL-\d+$/); expect(v.neden.length).toBeGreaterThan(30) }
   })
   it('prototipte eğrisi olmayan model (A-4) eksik sayılmaz', () => {
     expect(egriFarki({ protoEgri: new Set(), modeller, kademeliModelId: new Set() }).eksik).toEqual([])
