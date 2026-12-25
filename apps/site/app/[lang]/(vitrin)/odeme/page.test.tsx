@@ -9,7 +9,13 @@ import OdemeRotasi, { generateMetadata } from './page'
  * URN-353: `[lang]/(vitrin)/odeme/page.tsx` gerçek sayfa olarak çağrılır ve gerçek `TeklifKabugu` içinde çizilir. Yalnız `next/navigation` (404 atış olur)
  * ve satış kipi okuması sahtedir; sözlük, rota tablosu, depo ve çizim GERÇEKTİR. Hiçbir test ağ çağrısı yapmaz: `fetch` casusu sıfır çağrı bekler.
  */
-const kip = vi.hoisted(() => ({ acik: false }))
+const kip = vi.hoisted(() => ({ acik: false, teklifSkulari: [] as string[] | null, okuma: 0 }))
+vi.mock('@/lib/katalog/sayfa/teklif-skulari', () => ({
+  teklifSkulariYukle: async () => {
+    kip.okuma += 1
+    return kip.teklifSkulari
+  },
+}))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -42,6 +48,8 @@ let ag: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
   kip.acik = false
+  kip.teklifSkulari = []
+  kip.okuma = 0
   ag = vi.fn()
   vi.stubGlobal('fetch', ag)
   window.localStorage.clear()
@@ -101,6 +109,35 @@ describe('ödeme sayfası (URN-353)', () => {
     expect(screen.getByText('Sepetiniz boş.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ürünlere göz atın' }).getAttribute('href')).toBe('/tr/urunler')
     expect(ag).not.toHaveBeenCalled()
+  })
+
+  it('şalter AÇIK: sayfanın okuduğu teklif SKU kümesindeki kalem ödemeye girmez, liste boş görünür (STS-103)', async () => {
+    kip.acik = true
+    kip.teklifSkulari = ['NIC-11901']
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify(KALEMLER))
+    const { container } = await ciz('tr')
+    expect(container.querySelector('[data-kip="satis"]')).not.toBeNull()
+    expect(container.querySelector('[data-odeme-bos]')).not.toBeNull()
+    expect(container.querySelector('[data-odeme-adim]')).toBeNull()
+    expect(ag).not.toHaveBeenCalled()
+  })
+
+  it('şalter AÇIK ama teklif kümesi okunamadı (null): sayfa TEKLİF kipinde çizilir, kalem ödemeye düşmez (STS-103)', async () => {
+    kip.acik = true
+    kip.teklifSkulari = null
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify(KALEMLER))
+    const { container } = await ciz('tr')
+    expect(container.querySelector('[data-kip="teklif"]')).not.toBeNull()
+    expect(container.querySelector('[data-odeme-kip-teklif]')).not.toBeNull()
+    expect(container.querySelector('form')).toBeNull()
+    expect(ag).not.toHaveBeenCalled()
+  })
+
+  it('şalter KAPALI: teklif kümesi hiç okunmaz (kip teklifken ikinci okuma yok)', async () => {
+    kip.teklifSkulari = ['NIC-11901']
+    const { container } = await ciz('tr')
+    expect(container.querySelector('[data-kip="teklif"]')).not.toBeNull()
+    expect(kip.okuma).toBe(0)
   })
 
   it('şalter AÇIK, dolu liste: son adıma kadar yürünür; yasal adresler rota tablosundan, GÖNDERİM KAPALI, ağ çağrısı yok', async () => {
