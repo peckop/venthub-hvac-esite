@@ -209,9 +209,9 @@ function prKontrol(argv) {
     // Dosya başına hata kurulmuş kırmızıyı silmez; ölçülemeyen dosya yeşil sayılmaz ama satır olarak görünür.
     try {
       const yol = f.split('/').map(encodeURIComponent).join('/')
-      const icerik = JSON.parse(gh(['api', `repos/${depo}/contents/${yol}?ref=${encodeURIComponent(head)}`]))
-      if (icerik.encoding !== 'base64' || (!icerik.content && icerik.size > 0)) throw new Error('içerik okunamadı (encoding/boş content)')
-      const metin = Buffer.from(icerik.content || '', 'base64').toString('utf8')
+      // Ham ortam türü: 1 MB üstü dosyada contents JSON'u içerik vermez (encoding "none"); PR yazarı bununla kapıyı atlatamasın.
+      const metin = gh(['api', '-H', 'Accept: application/vnd.github.raw+json', `repos/${depo}/contents/${yol}?ref=${encodeURIComponent(head)}`])
+      if (!metin) throw new Error('içerik boş döndü')
       const yeni = { yol: f, metin }
       for (const ihlal of yasakKontrol(yeni, kurallar)) { satirlar.push(ihlal); kirmizi = true }
       const d = degerlendir(yeni, adaylar)
