@@ -522,6 +522,104 @@ describe('seri seviyesi (URN-380)', () => {
   })
 })
 
+/**
+ * URN-384: Site kipi (`?kip=site`, ayrı rota yok). Yalnız görünüş değişir (başlık, üst eylemler, başlangıç kartları, satır menüsü etiketi);
+ * okuma ve süzgeç aynıdır, kip seviye geçişinde, süzgeç yazımında ve satır açmada korunur, geçersiz değer adresten düşer.
+ */
+describe('site kipi (URN-384)', () => {
+  const UST_EYLEMLER = ['Yeni ürün', 'İçe aktar', 'Dışa aktar'] as const
+
+  it('Model seviyesi: başlık Sitede ürünler, alt metin site metni; Ekle/İçe/Dışa aktar çizilmez; Kayıt çubuğu yerinde (TR)', async () => {
+    const rpc = await ac(sayfa([satir(1)]), {}, { kip: 'site' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sitede ürünler')
+    expect(screen.getByText(/Sitede hangi ürünlerin görüneceği/)).toBeTruthy()
+    expect(screen.queryByText(/Bütün ürün kayıtları/)).toBeNull()
+    for (const ad of UST_EYLEMLER) expect(screen.queryByRole('button', { name: ad }), ad).toBeNull()
+    expect(screen.getByRole('button', { name: 'Kaydet' })).toBeTruthy()
+    // Okuma değişmez: aynı RPC, aynı parametreler.
+    expect(rpc).toHaveBeenCalledWith('katalog_panel_model_liste', expect.objectContaining({ p_tenant: KIRACI, p_boyut: 50, p_sayfa: 1, p_sirala: 'ad', p_yon: 'asc' }))
+    expect(within(screen.getByRole('table')).getByText('Fan 1')).toBeTruthy()
+  })
+
+  it('kip=site yokken ya da geçersizken Katalog kipi: Ürünler başlığı ve üç üst eylem düğmesi (model ve seri)', async () => {
+    for (const sorgu of [{}, { kip: 'model' }, { kip: 'seri' }, { kip: '' }, { kip: 'SITE' }]) {
+      await ac(sayfa([satir(1)]), {}, sorgu)
+      expect(screen.getByRole('heading', { level: 1 }).textContent, JSON.stringify(sorgu)).toBe('Ürünler')
+      for (const ad of UST_EYLEMLER) expect(screen.getByRole('button', { name: ad }), ad).toBeTruthy()
+      cleanup()
+    }
+    await acSeri(seriSaglayici(), { seviye: 'seri', kip: 'xyz' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Seriler')
+    for (const ad of UST_EYLEMLER) expect(screen.getByRole('button', { name: ad }), ad).toBeTruthy()
+  })
+
+  it('satır menüsü: site kipinde "Gizle" / "Göster" (devre dışı), Katalog kipinde "Sitede gizle" / "Sitede göster"', async () => {
+    const veri = sayfa([satir(1), satir(2, { durum: 'taslak' })])
+    await ac(veri, {}, { kip: 'site' })
+    fireEvent.click(screen.getAllByRole('button', { name: /İşlemler|Eylemler|Daha fazla/ })[0] as HTMLElement)
+    const gizle = screen.getByRole('menuitem', { name: /^Gizle · Henüz açık değil/ })
+    expect(gizle.getAttribute('aria-disabled') === 'true' || (gizle as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('menuitem', { name: /Sitede gizle/ })).toBeNull()
+    cleanup()
+    await ac(veri)
+    fireEvent.click(screen.getAllByRole('button', { name: /İşlemler|Eylemler|Daha fazla/ })[0] as HTMLElement)
+    expect(screen.getByRole('menuitem', { name: /^Sitede gizle/ })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: /^Gizle · / })).toBeNull()
+  })
+
+  it('boş katalogda site kipi başlangıç kartlarını çizmez; Katalog kipi çizer', async () => {
+    await ac(sayfa([]), {}, { kip: 'site' })
+    expect(document.querySelector('[data-baslangic]')).toBeNull()
+    cleanup()
+    await ac(sayfa([]))
+    expect(document.querySelector('[data-baslangic]')).not.toBeNull()
+  })
+
+  it('kip seviye geçişinde korunur: Model → Seri → Model; süzgeç yazımında da adreste kalır', async () => {
+    await ac(sayfa([satir(1)]), {}, { kip: 'site' })
+    fireEvent.click(screen.getByRole('tab', { name: 'Seri' }))
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?kip=site&seviye=seri', { scroll: false })
+    cleanup()
+    await ac(sayfa([satir(1)]), {}, { kip: 'site', 'lk-q': 'lineo' })
+    fireEvent.click(screen.getByRole('button', { name: /^Durum/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Arşiv/ }))
+    expect(Object.fromEntries(new URLSearchParams(String(yonlendir.replace.mock.lastCall?.[0]).split('?')[1]))).toMatchObject({ kip: 'site', 'lk-q': 'lineo', 'lk-s-durum': 'arsiv' })
+    cleanup()
+    // Seri → Model: kip korunur.
+    await acSeri(seriSaglayici(), { kip: 'site', seviye: 'seri' })
+    fireEvent.click(screen.getByRole('tab', { name: 'Model' }))
+    expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?kip=site', { scroll: false })
+  })
+
+  it('Seri seviyesi: başlık Sitede ürünler (kip önceliklidir), üst eylem yok; süzgeç yazımında ve satır açmada (modelleri aç) kip korunur', async () => {
+    await acSeri(seriSaglayici(), { kip: 'site', seviye: 'seri' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sitede ürünler')
+    for (const ad of UST_EYLEMLER) expect(screen.queryByRole('button', { name: ad }), ad).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Durum/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Taslak/ }))
+    expect(Object.fromEntries(new URLSearchParams(String(yonlendir.replace.mock.lastCall?.[0]).split('?')[1]))).toMatchObject({ kip: 'site', seviye: 'seri', 'lk-s-durum': 'taslak' })
+    fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: /^Seri 1/ }))
+    const hedef = new URL(String(yonlendir.push.mock.calls[0]?.[0]), 'http://x')
+    expect(Object.fromEntries(hedef.searchParams)).toEqual({ kip: 'site', seviye: 'model', 'lk-s-seri': SERI_1, 'lk-o': 'ad:artan', gelis: 'seri' })
+  })
+
+  it('Seri seviyesinde temizleyici kip=site\'ı düşürmez: kirli adres kip korunarak temiz adrese yönlenir; geçersiz kip yönlendirmeden önce düşer', async () => {
+    const { istemci } = sahteIstemci({ data: null })
+    istemciFabrikasi.mockResolvedValue(istemci)
+    await expect(UrunlerSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({ kip: 'site', seviye: 'seri', gelis: 'seri', 'lk-q': 'lineo' }) })).rejects.toThrow('NEXT_REDIRECT:/tr/panel/urunler?kip=site&seviye=seri&lk-q=lineo')
+    await expect(UrunlerSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({ kip: 'xyz', seviye: 'seri', gelis: 'seri' }) })).rejects.toThrow('NEXT_REDIRECT:/tr/panel/urunler?seviye=seri')
+    // Temiz site adresi yönlenmez (döngü yok).
+    await expect(UrunlerSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({ kip: 'site', seviye: 'seri' }) })).resolves.toBeTruthy()
+  })
+
+  it('İngilizce: başlık "Products on site", satır menüsü "Hide", üst eylemler yok', async () => {
+    await ac(sayfa([satir(1)]), {}, { kip: 'site' }, 'en')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Products on site')
+    expect(screen.queryByRole('button', { name: /^(New product|Import|Export)$/ })).toBeNull()
+    expect(screen.getByText(/Which products show and are featured on the site/)).toBeTruthy()
+  })
+})
+
 describe('kaynak taraması (UL-1, 50, 56)', () => {
   const klasor = path.dirname(fileURLToPath(import.meta.url))
   const kaynak = readFileSync(path.join(klasor, 'page.tsx'), 'utf8')
