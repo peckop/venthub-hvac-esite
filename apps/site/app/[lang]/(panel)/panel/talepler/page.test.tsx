@@ -351,13 +351,21 @@ describe('talepler sayfası', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
-  it('süzgeç sonucu boşken "Süzgece uyan kayıt yok" ve temizleme düğmesi; "Yeni talep yok" DEĞİL', async () => {
+  it('boş metin seçili durum süzgecine göre (prototip :91): başka durumda "Talep yok.", Yeni\'de "Yeni talep yok"; temizleme düğmesi kalır', async () => {
     await ac({ data: [satir()], error: null }, taze(), 'tr', true, { 'lk-s-durum': 'reddedildi' })
-    expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy()
+    expect(screen.getByText('Talep yok.')).toBeTruthy()
     expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
+    expect(screen.queryByText('Süzgece uyan kayıt yok.')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Süzgeci temizle' }))
     expect(screen.getByText(GIZLI_AD)).toBeTruthy()
     expect(localStorage.getItem('vh-talep-durum')).toBeNull()
+  })
+
+  it('durum süzgeciyle birlikte başka süzgeç (Tür) boş sonuç verirse "Süzgece uyan kayıt yok." kalır, durum metni değil', async () => {
+    await ac({ data: [satir()], error: null }, taze(), 'tr', true, { 'lk-s-durum': 'alindi', 'lk-s-tur': 'destek' })
+    expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy()
+    expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
+    expect(screen.queryByText('Talep yok.')).toBeNull()
   })
 
   it('bilinmeyen kod ham değer olarak görünür (boş çizilmez; prototip adı da kod sayılır)', async () => {

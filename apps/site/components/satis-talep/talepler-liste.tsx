@@ -178,8 +178,8 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       ilkYon="azalan"
       suzgecSutunlari={['kaynak', 'tur']}
       aracSuzgecAyarlari={[
-        // Durum (prototip :97 durumSec): sayılarıyla araç satırında; sol sütunda yalnız Kaynak ve Tür kalır. "Hepsi" kalıpta İLK seçenektir (prototipte sonda: kalıpta sıra yuvası yok).
-        { sutun: 'durum', baslik: M('tl.durum'), hepsi: () => M('pf.g-hepsi'), oge: (ad, n) => `${ad} ${n}` },
+        // Durum (prototip :97 durumSec): sayılarıyla araç satırında; sol sütunda yalnız Kaynak ve Tür kalır. "Hepsi" prototipteki gibi SONDA (`hepsiYeri: 'son'`, PanelTalepler.dc.html:84 `.concat([{ id: '*' }])`).
+        { sutun: 'durum', baslik: M('tl.durum'), hepsi: () => M('pf.g-hepsi'), hepsiYeri: 'son', oge: (ad, n) => `${ad} ${n}` },
         { sutun: 'bolum', baslik: M('tl.o-bolum'), hepsi: (n) => doldur(M('tkp.hepsi'), n), oge: (ad, n) => `${ad} ${n}` },
         // Prototip :93 "toplam sayı yalnız ilk satırda": Tür'ün "Hepsi" seçeneğinde sayı yok.
         { sutun: 'tur', baslik: M('tl.o-tur'), hepsi: () => M('pf.g-hepsi'), oge: (ad, n) => `${ad} ${n}` },
@@ -189,8 +189,14 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       aramaMetni={aramaMetni}
       aramaAdreste={false}
       aramaVurgusu={false}
-      bos={M('talep.suzgec-bos')}
+      // Boş metin seçili durum süzgecine göre (prototip PanelTalepler.dc.html:91): "Yeni" (alindi) iken tl.bos-yeni, başka durumda tl.bos.
+      // Arama ya da başka süzgeç (Kaynak, Tür, Bölüm) varsa "Süzgece uyan kayıt yok." kalır; durum süzgeci yoksa ("Hepsi") tl.bos.
+      bos={M('tl.bos')}
       bosSuzgec={M('talep.suzgec-bos')}
+      bosSecimli={({ suzgec, arama }) => {
+        if (arama !== '' || Object.keys(suzgec).some((k) => k !== 'durum') || suzgec.durum === undefined) return undefined
+        return suzgec.durum === 'alindi' ? M('tl.bos-yeni') : M('tl.bos')
+      }}
       satirDurumu={(k) => ({ soluk: k.durum === 'reddedildi' })}
       kapat={{ disaAktar: KAPAT_GEREKCESI, gruplama: KAPAT_GEREKCESI, ozet: KAPAT_GEREKCESI, gorunum: KAPAT_GEREKCESI }}
       ust={kesildi ? <p role="status">{M('talep.kesildi').split('{n}').join(String(sinir))}</p> : undefined}
