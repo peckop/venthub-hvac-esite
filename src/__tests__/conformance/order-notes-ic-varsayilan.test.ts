@@ -29,19 +29,27 @@ function kod(s: string): string {
     .toLowerCase()
 }
 
-/** Yalnız deyim başındaki komutlar sayılır (`alter table … alter column` tek deyimdir). */
-const KOMUT = /(?:^|;)\s*(alter|update|insert|delete|drop|create|grant|revoke)\b/g
+/** Deyim listesi (boş olmayanlar, küçük harf, tek boşluk). Beklenenden FAZLA ya da FARKLI deyim varsa dosya geçersizdir. */
+function deyimler(s: string): string[] {
+  return kod(s)
+    .split(';')
+    .map((d) => d.trim())
+    .filter((d) => d.length > 0)
+}
+
+const TABLOLAR = ['order_notes', 'order_attachments']
+const ayar = (d: boolean): string[] => TABLOLAR.map((t) => `alter table public.${t} alter column is_internal set default ${d}`)
 
 function migrationTamam(m: string): boolean {
-  const k = kod(m)
-  const komutlar = k.match(KOMUT) ?? []
-  return k.includes('alter table public.order_notes alter column is_internal set default true;') && komutlar.length === 1 && !k.includes('default false')
+  const d = deyimler(m)
+  const veri = d.filter((x) => !/^(set |begin$|commit$)/.test(x))
+  return JSON.stringify(veri) === JSON.stringify(ayar(true))
 }
 
 function geriTamam(g: string): boolean {
-  const k = kod(g)
-  const komutlar = k.match(KOMUT) ?? []
-  return k.includes('alter table public.order_notes alter column is_internal set default false;') && komutlar.length === 1 && !k.includes('default true')
+  const d = deyimler(g)
+  const veri = d.filter((x) => !/^(set |set local |begin$|commit$)/.test(x))
+  return JSON.stringify(veri) === JSON.stringify(ayar(false))
 }
 
 /** Edge'deki her order_notes yazımı is_internal alanını açıkça verir. */
@@ -71,6 +79,8 @@ describe('INV-ORDER-NOTES-IC-1 · sipariş notu varsayılanı iç not', () => {
   it('sabotaj: bozulmuş kopyalar KIRMIZI verir', () => {
     expect(migrationTamam(MIG.replace('set default true', 'set default false'))).toBe(false)
     expect(migrationTamam(MIG.replace('commit;', 'update public.order_notes set note = note;\ncommit;'))).toBe(false)
+    expect(migrationTamam(MIG.replace('commit;', 'truncate public.order_notes;\ncommit;'))).toBe(false)
+    expect(migrationTamam(MIG.replace(/alter table public\.order_attachments[^;]*;/, ''))).toBe(false)
     expect(geriTamam(GERI.replace('set default false', 'set default true'))).toBe(false)
     expect(edgeAcik(EDGE.replace(/is_internal\s*:\s*true/, 'x: 1'))).toBe(false)
   })

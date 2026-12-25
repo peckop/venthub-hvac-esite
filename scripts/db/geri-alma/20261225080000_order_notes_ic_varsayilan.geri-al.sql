@@ -8,5 +8,6 @@ set local lock_timeout = '5s';
 set local statement_timeout = '60s';
 
 alter table public.order_notes alter column is_internal set default false;
+alter table public.order_attachments alter column is_internal set default false;
 
 commit;
