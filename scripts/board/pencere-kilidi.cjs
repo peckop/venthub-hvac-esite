@@ -46,7 +46,8 @@ const SONEK = /-(?:pencere|arastirmaci|curutucu|dogrulayici|uygulayici)$/
 /** OPS her zaman izinlidir: Recep onunla konuşur, departmanlar ona rapor verir. */
 const DAIMA_IZINLI = 'OPS'
 /** Kart numarası kalıbı: kartsız emir kancasıyla TEK kaynak (departman önekleri orada). */
-const KART_NO = new RegExp(require('../../.claude/hooks/kartsiz-emir-uyarisi.cjs').KART_NO.source, 'g')
+const { bilinenNo, TAM_NO } = require('./kart-no.cjs')
+const KART_NO = bilinenNo('g')
 /** Bir departman OPS'a yazdıysa OPS ona bu süre boyunca kilitten bağımsız cevap verebilir. */
 const CEVAP_PENCERESI_MS = 30 * 60 * 1000
 
@@ -122,7 +123,7 @@ function kilitYaz({ roller, kartlar, koyan = 'OPS', not, ifade, simdi = Date.now
     kilit.kartlar = []
     for (const k of kartlar) {
       const no = String(k).trim().toUpperCase()
-      if (!/^[A-Z0-9]{2,4}-\d{1,5}$/.test(no)) throw new Error(`geçersiz kart numarası: "${k}" (örn. ARC-212)`)
+      if (!TAM_NO.test(no)) throw new Error(`geçersiz kart numarası: "${k}" (örn. ARC-212)`)
       if (!kilit.kartlar.includes(no)) kilit.kartlar.push(no)
     }
   }
