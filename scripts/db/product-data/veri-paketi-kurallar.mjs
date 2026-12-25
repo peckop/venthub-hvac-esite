@@ -9,6 +9,96 @@ export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 export const TABLOLAR = {
   katalog_model: { anahtar: 'sku', kolonlar: ['teknik'], yayindaSart: true, anahtarBicimi: /^[A-Z]{3}-[A-Za-z0-9-]+$/ },
   katalog_aile: { anahtar: 'kod', kolonlar: ['olcu_cizimi', 'seri_kaydi'], yayindaSart: false, anahtarBicimi: /^[a-z0-9-]+$/ },
+  // KTL-306 D1b: hız kademesi eğrisi. Anahtar BİLEŞİKTİR: `<sku>#<kademe_no>` (model_id canlıda sku'dan çözülür); satır EKLENMEZ (kademe satırı canlıda yoksa 'canlida-yok'),
+  // yayında şartı ebeveyn modele uygulanır. Eğri birimi m³/h ve Pa'dır (paket `alan_kurallari` açıklamasında ve kaynak alıntısında sabitlenir); yalnız egri_pq (basınç eğrisi).
+  // KTL-306 D1c-a: var olan kademe satırında BOŞ hücre doldurma (satır EKLENMEZ; beklenen_eski her zaman null). Kolon başına sabit tür ve sınır `KADEME_ALANLARI`'ndadır (paket kuralı bunu gevşetemez).
+  katalog_model_kademe: { anahtar: 'sku', kolonlar: ['egri_pq', 'guc_w', 'akim_a', 'devir_dk', 'debi_m3h', 'basinc_pa', 'ses_lp_mesafe_m', 'ses_lw', 'etiket_tr', 'etiket_en'], yayindaSart: true, bilesik: true, anahtarBicimi: /^[A-Z]{3}-[A-Za-z0-9-]+#[1-9][0-9]?$/ },
+}
+
+/**
+ * KTL-306 D1c-a · katalog_model_kademe kolon başına SABİT kural (KTL-296 sınırları): paketin `alan_kurallari` türü bununla aynı olmalı, aralık yalnız daraltılabilir.
+ * `tam: true` tam sayı (devir_dk integer kolonu), `ondalik` en çok ondalık hane (numeric ölçeği: DB fazlasını SESSİZCE yuvarlar, kuru koşu görmez, geri alma eşleşmez; bu yüzden pakette reddedilir).
+ */
+export const KADEME_ALANLARI = {
+  egri_pq: { tur: 'dizi' },
+  guc_w: { tur: 'sayi', min: 1, max: 500000, ondalik: 2 },
+  akim_a: { tur: 'sayi', min: 0.001, max: 2000, ondalik: 3 },
+  devir_dk: { tur: 'sayi', min: 100, max: 20000, tam: true },
+  debi_m3h: { tur: 'sayi', min: 1, max: 500000, ondalik: 2 },
+  basinc_pa: { tur: 'sayi', min: 0, max: 20000, ondalik: 2 },
+  ses_lp_mesafe_m: { tur: 'sayi', min: 0.1, max: 99.9, ondalik: 1 },
+  ses_lw: { tur: 'ses-nesnesi' },
+  etiket_tr: { tur: 'metin', maksUzunluk: 80 },
+  etiket_en: { tur: 'metin', maksUzunluk: 80 },
+}
+/** ses_lw nesnesinin izinli yol anahtarları (ses gücü, dB(A)); değerler 0..200 sonlu sayı. */
+export const SES_LW_ANAHTARLARI = ['emis', 'ufleme', 'govde', 'oda']
+
+/** @returns {string|null} ses_lw şema ihlali (nesne, ≥1 izinli anahtar, 0..200 sonlu sayı) */
+export function sesLwIhlali(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return 'nesne olmalı'
+  const k = Object.keys(d)
+  if (!k.length) return 'boş nesne'
+  const fazla = k.filter((x) => !SES_LW_ANAHTARLARI.includes(x))
+  if (fazla.length) return `izinli anahtar değil: ${fazla.join(', ')} (izinli: ${SES_LW_ANAHTARLARI.join(', ')})`
+  const kotu = k.filter((x) => typeof d[x] !== 'number' || !Number.isFinite(d[x]) || d[x] <= 0 || d[x] > 200)
+  return kotu.length ? `değer 0..200 arası sonlu sayı olmalı: ${kotu.join(', ')}` : null
+}
+
+/** Hız adı yön olan modellerde (emiş/egzoz) sıra şiddet değildir; monotonluk kapısı uygulanmaz (KTL-296 emsali). */
+const YON_ADLARI = ['emiş yönü', 'egzoz yönü']
+export const yonModeliMi = (adlar) => adlar.length > 0 && adlar.every((a) => YON_ADLARI.includes(String(a ?? '').trim().toLocaleLowerCase('tr')))
+/** Hız sırasıyla değerlerde azalış varsa ilk ihlal ({sira, onceki, deger}), yoksa null. */
+export function monotonIhlali(seri) {
+  const d = seri.filter((v) => typeof v === 'number' && Number.isFinite(v))
+  for (let i = 1; i < d.length; i++) if (d[i] < d[i - 1]) return { sira: i, onceki: d[i - 1], deger: d[i] }
+  return null
+}
+
+const pozitifSayi = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v)) && Number(v) > 0
+/** Ses basıncı değeri var mı: ses_lp_dba pozitif sayı ya da ses_lp NESNESİNDE en az bir pozitif sayı (boş anahtar, dizi, 0 dB sayılmaz). */
+const sesDegeriVar = (m) => pozitifSayi(m?.ses_lp_dba) || (!!m?.ses_lp && typeof m.ses_lp === 'object' && !Array.isArray(m.ses_lp) && Object.values(m.ses_lp).some(pozitifSayi))
+
+/**
+ * KTL-306 D1c-a · kademe satırları için YAZIM ÖNCESİ iki kapı (canlı satırlara bakar, bu yüzden paket ihlali değil plan aşamasında koşar).
+ *  (1) 'ses-yok': ses_lp_mesafe_m yazılacak satırda canlıda ses basıncı değeri (ses_lp_dba ya da ses_lp) yoksa REDDEDİLİR (mesafe değersiz ölçüme bağlanmaz).
+ *  (2) 'monoton-ihlali': pakette güç (guc_w) ya da debi (debi_m3h) yazılan modelde, hız sırasında (kademe_no) değer AZALIYORSA o model reddedilir (yön adlı modeller hariç).
+ * @param {Map<string, object>} canli  `<sku>#<kademe_no>` → canlı satır (etiket_tr, guc_w, debi_m3h, ses_lp_dba, ses_lp)
+ * @param {Map<string, object>} birikim `<sku>#<kademe_no>` → yazılacak kolonlar
+ * @returns {{anahtar: string, durum: string, ayrinti: string}[]}
+ */
+export function kademeKapilari(canli, birikim) {
+  const sonuc = []
+  for (const [anahtar, kol] of birikim) {
+    if ('ses_lp_mesafe_m' in kol && !sesDegeriVar(canli.get(anahtar))) sonuc.push({ anahtar, durum: 'ses-yok', ayrinti: 'aynı satırda ses basıncı değeri (ses_lp_dba/ses_lp) yok' })
+  }
+  const modeller = new Map()
+  for (const [anahtar, kol] of birikim) {
+    const b = bilesikAyir(anahtar)
+    if (!b) continue
+    const m = modeller.get(b.sku) ?? new Set()
+    for (const c of ['guc_w', 'debi_m3h']) if (c in kol) m.add(c)
+    modeller.set(b.sku, m)
+  }
+  for (const [sku, kolonlar] of modeller) {
+    if (!kolonlar.size) continue
+    const satirlar = [...canli.keys()].map((a) => ({ a, b: bilesikAyir(a) })).filter((x) => x.b?.sku === sku).sort((x, y) => x.b.kademe_no - y.b.kademe_no)
+    // yön muafiyeti: paketin yazdığı etiket canlıdakinin üstüne uygulanır ve TÜM kademe satırlarının etiketi dolu olmalı (kısmi etiketle muafiyet yok)
+    const etiketler = satirlar.map((x) => birikim.get(x.a)?.etiket_tr ?? canli.get(x.a)?.etiket_tr)
+    if (etiketler.length && etiketler.every((e) => !bos(e)) && yonModeliMi(etiketler)) continue
+    for (const c of kolonlar) {
+      const seri = satirlar.map((x) => (c in (birikim.get(x.a) ?? {}) ? birikim.get(x.a)[c] : canli.get(x.a)?.[c]))
+      const ih = monotonIhlali(seri.map((v) => (bos(v) ? null : Number(v))))
+      if (ih) sonuc.push({ anahtar: sku, durum: 'monoton-ihlali', ayrinti: `${c}: hız sırasında azalıyor (${ih.onceki} → ${ih.deger}, ${ih.sira + 1}. değer)` })
+    }
+  }
+  return sonuc
+}
+
+/** Bileşik anahtar `<sku>#<kademe_no>` → { sku, kademe_no } (yalnız `bilesik` tablolar); biçim dışıysa null. */
+export function bilesikAyir(anahtar) {
+  const m = /^([A-Z]{3}-[A-Za-z0-9-]+)#([1-9][0-9]?)$/.exec(String(anahtar ?? ''))
+  return m ? { sku: m[1], kademe_no: Number(m[2]) } : null
 }
 
 export const PAKET_AD = /^[a-z0-9][a-z0-9-]{2,60}$/
@@ -67,15 +157,48 @@ export function paketIhlalleri(p) {
     if (!t.anahtarBicimi.test(String(s.anahtar ?? ''))) h.push(`${ad}: anahtar biçimi geçersiz`)
     const hc = hucreAyir(s.hucre)
     if (!hc || !t.kolonlar.includes(hc.kolon)) { h.push(`${ad}: hücre bu tabloda yazılamaz (izinli kolonlar: ${t.kolonlar.join(', ')})`); continue }
+    if (hc.alan && TABLOLAR[s.tablo].bilesik) { h.push(`${ad}: ${s.tablo} kolonları bütün olarak yazılır (alt alan "${hc.alan}" yazılamaz)`); continue }
     const kural = kurallar[`${s.tablo}.${s.hucre}`]
     if (!kural) { h.push(`${ad}: alan_kurallari içinde "${s.tablo}.${s.hucre}" kuralı yok`); continue }
+    // KTL-306 D1c-a denetim B2: paket aralığı verilmişse sonlu sayı olmalı (NaN karşılaştırması sınırı sessizce açar)
+    if ((kural.min != null && !Number.isFinite(kural.min)) || (kural.max != null && !Number.isFinite(kural.max))) { h.push(`${ad}: alan_kurallari min/max sonlu sayı olmalı`); continue }
     if (!('beklenen_eski' in s)) h.push(`${ad}: beklenen_eski yazılmamış (boş hücre için açıkça null)`)
+    if (t.bilesik) {
+      // KTL-306 D1c-a: kademe hücresi yalnız BOŞ alana yazılır (beklenen_eski null) ve kolonun sabit türü/sınırı vardır; paket kuralı bunu gevşetemez
+      const sabit = KADEME_ALANLARI[hc.kolon]
+      if (s.beklenen_eski !== null) h.push(`${ad}: kademe hücresi yalnız boş alana yazılır (beklenen_eski null olmalı)`)
+      if (sabit && kural.tur !== sabit.tur) h.push(`${ad}: kural türü "${sabit.tur}" olmalı (paket "${kural.tur}" yazmış)`)
+      else if (sabit?.tur === 'sayi') {
+        const lo = Math.max(sabit.min, kural.min ?? sabit.min)
+        const hi = Math.min(sabit.max, kural.max ?? sabit.max)
+        if (typeof s.yeni === 'number' && Number.isFinite(s.yeni)) {
+          if (s.yeni < lo || s.yeni > hi) h.push(`${ad}: ${s.yeni} izinli aralık [${lo}, ${hi}] dışında`)
+          if (sabit.tam && !Number.isInteger(s.yeni)) h.push(`${ad}: tam sayı olmalı`)
+          if (sabit.ondalik != null && Math.abs(s.yeni * 10 ** sabit.ondalik - Math.round(s.yeni * 10 ** sabit.ondalik)) > 1e-6) h.push(`${ad}: en çok ${sabit.ondalik} ondalık haneli olmalı (DB sütun ölçeği; fazlası yuvarlanır)`)
+        }
+      } else if (sabit?.tur === 'ses-nesnesi') {
+        const sorun = sesLwIhlali(s.yeni)
+        if (sorun) h.push(`${ad}: ses_lw ${sorun}`)
+      } else if (sabit?.tur === 'metin' && typeof s.yeni === 'string' && s.yeni.length > sabit.maksUzunluk) h.push(`${ad}: etiket ${sabit.maksUzunluk} karakterden uzun`)
+    }
     if (kural.tur === 'sayi') {
       if (typeof s.yeni !== 'number' || !Number.isFinite(s.yeni)) h.push(`${ad}: sayı olmalı (${JSON.stringify(s.yeni)})`)
       else if ((kural.min != null && s.yeni < kural.min) || (kural.max != null && s.yeni > kural.max)) h.push(`${ad}: ${s.yeni} izinli aralık [${kural.min}, ${kural.max}] dışında`)
     } else if (kural.tur === 'metin') {
       if (typeof s.yeni !== 'string' || !s.yeni || s.yeni.trim() !== s.yeni) h.push(`${ad}: dolu, kırpılmış metin olmalı`)
       else if (kural.secenek && !kural.secenek.includes(s.yeni)) h.push(`${ad}: izinli değerlerden değil (${kural.secenek.join(', ')})`)
+    } else if (kural.tur === 'dizi') {
+      // KTL-306 D1b: eğri noktaları [x, y]; en az min_nokta (varsayılan 3) nokta, sonlu sayılar, x kesin artan, negatif yok (katalog_yukle yalnız çift ve artan x'i denetler)
+      const en = kural.min_nokta ?? 3
+      const gecerli = Array.isArray(s.yeni) && s.yeni.length >= en && s.yeni.every((n) => Array.isArray(n) && n.length === 2 && n.every((v) => typeof v === 'number' && Number.isFinite(v)))
+      if (!gecerli) h.push(`${ad}: en az ${en} noktalı, [x, y] sayı çiftlerinden oluşan dizi olmalı`)
+      else {
+        if (!s.yeni.every((n, k) => k === 0 || n[0] > s.yeni[k - 1][0])) h.push(`${ad}: x değerleri kesin artan olmalı`)
+        if (s.yeni.some((n) => n[0] < 0 || n[1] < 0)) h.push(`${ad}: negatif değer var`)
+      }
+    } else if (kural.tur === 'ses-nesnesi') {
+      // ayrıntı yukarıdaki bileşik-tablo bloğunda (sesLwIhlali); bu tür yalnız kademe ses_lw için tanımlıdır
+      if (!t.bilesik) h.push(`${ad}: ses-nesnesi türü bu tabloda kullanılamaz`)
     } else if (kural.tur === 'nesne') {
       if (!s.yeni || typeof s.yeni !== 'object') h.push(`${ad}: nesne olmalı`)
     } else h.push(`${ad}: kural türü bilinmiyor (${kural.tur})`)
@@ -119,6 +242,58 @@ export function hucreGeriAl(kolonDegeri, satir) {
   return { durum: 'geri', yeniKolon: satir.beklenen_eski }
 }
 
+/**
+ * KTL-309 · "Eski değer beklenen miydi" denetimi (yazma anındaki yarışa karşı). `katalog_yukle` koşullu güncelleme (beklenen eski değer) almaz; ne yazdığını ise
+ * `satirlar[i].fark[kolon].eski` ile bildirir (RPC'nin O ANDA okuduğu değer). Bu işlev bildirilen eski değeri paketteki `beklenen_eski` ile karşılaştırır:
+ * boş hücre beklenirken (beklenen_eski null) dolu değer bildirilmişse ya da beklenen değerden farklıysa sapmadır (başka bir yazıcı/panel araya girmiş demektir).
+ * @param {{satirlar?: {fark?: Record<string, {eski?: unknown, yeni?: unknown}>}[]}} rapor  RPC yanıtı (dilimler yazım sırasıyla birleştirilmiş)
+ * @param {object[]} rpcSatirlari  RPC'ye giden satırlar (rapor.satirlar ile AYNI sırada)
+ * @param {object[]} hucreler  bu tablonun YAZILACAK paket satırları (anahtar, hucre, beklenen_eski); zaten-yeni hücreler verilmez
+ * @param {(x: object) => string} anahtarFn  RPC satırından paket anahtarı
+ * @param {Map<string, Record<string, unknown>> | null} [anlik]  plan anında okunan BÜTÜN kolon değerleri (anahtar → kolon → ham değer); verilirse bildirilen eski kolon onunla karşılaştırılır
+ * @returns {{anahtar: string, hucre: string, eski: unknown, beklenen: unknown, kolonEski: unknown}[]}
+ */
+export function eskiSapmalari(rapor, rpcSatirlari, hucreler, anahtarFn, anlik = null) {
+  const raporSatirlari = rapor?.satirlar
+  // KTL-309 denetim F5: rapor satırı sayısı gönderilen satır sayısıyla aynı olmalı; eksik dilim dizinleri kaydırıp sapmayı sessizce kaçırır
+  if (!Array.isArray(raporSatirlari) || raporSatirlari.length !== rpcSatirlari.length) {
+    throw new Error(`RPC raporunda ${Array.isArray(raporSatirlari) ? raporSatirlari.length : 0} satır var, gönderilen ${rpcSatirlari.length}: eski değer denetimi yapılamaz`)
+  }
+  const sapma = []
+  for (const [i, x] of rpcSatirlari.entries()) {
+    const fark = raporSatirlari[i]?.fark
+    if (!fark) continue
+    const anahtar = anahtarFn(x)
+    // KTL-309 denetim F1: RPC bütün kolonu yeniden yazar; aynı jsonb kolonun BAŞKA alanına gelen yazım da ezilir. Plan anındaki bütün kolon değeriyle karşılaştırılır.
+    const kolonSapmasi = new Set()
+    const gorulen = anlik?.get(anahtar)
+    if (gorulen) {
+      for (const [kolon, f] of Object.entries(fark)) {
+        if (!Object.hasOwn(gorulen, kolon) || kolonEsit(f?.eski, gorulen[kolon])) continue
+        kolonSapmasi.add(kolon)
+        sapma.push({ anahtar, hucre: kolon, kolon, eski: f?.eski ?? null, beklenen: gorulen[kolon] ?? null, kolonEski: f?.eski ?? null })
+      }
+    }
+    // Hücre düzeyi: yalnız YAZILACAK hücreler verilmelidir (zaten-yeni hücre, aynı kolondaki başka bir yazım yüzünden sapma sayılmaz; F2)
+    for (const s of hucreler.filter((h) => h.anahtar === anahtar)) {
+      const { kolon, alan } = hucreAyir(s.hucre)
+      const f = fark[kolon]
+      if (!f || kolonSapmasi.has(kolon)) continue
+      const eski = alan ? nesne(f.eski)[alan] : f.eski
+      const uygun = s.beklenen_eski === null ? bos(eski) : degerEsit(eski, s.beklenen_eski)
+      if (!uygun) sapma.push({ anahtar, hucre: s.hucre, eski: eski ?? null, beklenen: s.beklenen_eski, kolonEski: f.eski ?? null })
+    }
+  }
+  return sapma
+}
+
+/** Bütün kolon eşitliği: boş (null/undefined/boş nesne) ile boş eşittir; öteki değerler degerEsit ile. */
+function kolonEsit(a, b) {
+  const bosMu = (v) => v === undefined || v === null || (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0)
+  if (bosMu(a) || bosMu(b)) return bosMu(a) && bosMu(b)
+  return degerEsit(a, b)
+}
+
 /** Kuru koşu RPC yanıtı denetimi (yalnız güncelleme, yalnız izinli kolon). */
 export function rpcDenetle(rapor, adet, { izinli }) {
   const h = []
@@ -130,6 +305,8 @@ export function rpcDenetle(rapor, adet, { izinli }) {
   if (o.toplam !== adet) h.push(`satır sayısı ${o.toplam}, beklenen ${adet}`)
   if (o.sil) h.push(`${o.sil} satır siliniyor`)
   if (o.ekle) h.push(`${o.ekle} satır ekleniyor (yalnız güncelleme beklenir)`)
+  // KTL-306 D1b denetim bulgusu: panel kaynaklı ebeveynin satırı RPC'de sessizce 'atlandi' olur (hata değil); kuru koşu yalancı yeşil vermesin
+  if (o.atlandi) h.push(`${o.atlandi} satır atlanıyor (katalog_yukle yazmayacak: ebeveyn model panel kaynaklı olabilir)`)
   for (const s of rapor?.satirlar ?? []) {
     const fazla = Object.keys(s.fark ?? {}).filter((k) => !izinli.includes(k))
     if (fazla.length) h.push(`satır ${s.sira}: hedef dışı kolon değişiyor: ${fazla.join(', ')}`)

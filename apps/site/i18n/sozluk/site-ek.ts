@@ -138,6 +138,18 @@ export const trEk = {
   // Panel Ürünler listesi (TSR-259; Tasarım isteği, anahtarlar şerit gereği burada).
   'pu.henuz-acik-degil': 'Henüz açık değil',
   'pu.d-arsiv': 'Arşiv',
+  // Panel Ürünler listesi boş durumu ve açılış görünümü (TSR-259, ikinci parça). "Ürün ekle" ve "İçe aktar" üretilmiş sözlükte
+  // zaten var (tk.hizli, pu.ice); yinelenmez. `bk.k-aktar-stok` EN değeri pu.ak-baslik ile aynıdır, TR farklıdır (adıyla istisna: site-ek.test.ts).
+  'lk.acilis': 'Açılış görünümü',
+  'bk.alt': 'Kayıt yok. Başlamak için bir yol seçin.',
+  'bk.urun-baslik': 'Henüz ürün yok',
+  'bk.k-urun-yeni': 'Elle ekleyin',
+  'bk.k-urun-yeni-m': 'Ürün kodunu, adını, birimini ve fiyatını girin.',
+  'bk.k-aktar-stok': 'Excel\'den içe aktarın',
+  'bk.k-aktar-stok-m': 'Ürün listesini kod, ad, birim ve fiyatla bir kerede yükleyin.',
+  'bk.k-fiyatlar': 'Fiyat listesinden',
+  'bk.k-fiyatlar-m': 'Fiyat listesini yükleyin; ürünler fiyatlarıyla açılır.',
+  'bk.k-fiyatlar-d': 'Fiyatlara git',
   // Panel ortak liste kalıbı (TSR-258; components/panel/liste/metin.ts): sahibi Tasarım, anahtarlar şerit gereği burada.
   'liste.excel': 'Excel indir',
   'liste.excel-secili': 'Excel (seçili)',
@@ -199,6 +211,15 @@ export const trEk = {
   'sp.fiyat-sorulur': 'Fiyat sorulur',
   'sp.fiyatsiz-1': 'Fiyatsız {n} kalem toplama dahil değildir.',
   'sp.fiyatsiz-n': 'Fiyatsız {n} kalem toplama dahil değildir.',
+  'pk.kod-degistir': 'Kodu değiştir',
+  'pk.unopim-firma': 'Durum, teklif modu ve KDV oranı firmaya aittir; bu üçü değiştirilebilir.',
+  'pk.teknik-ham-not': 'Özellik adları ham anahtar olarak gösterilir; alan sözlüğü henüz açık değil.',
+  'pk.okunamadi': 'Ürün okunamadı. Kayıt yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
+  'pk.yetkisiz': 'Bu ürünü görme yetkiniz yok.',
+  'pk.yeni-henuz': 'Yeni ürün ekleme henüz açık değil; form yalnız yerini gösterir.',
+  // Vitrin için tek "henüz açık değil" anahtarı (STS-76, A-18): arka ucu olmayan öğe çizilir, pasiftir ve yanında bu yazı kalıcı durur.
+  // Panelin `pu.henuz-acik-degil`i panel yüzeyinindir; vitrin ve ödeme bunu kullanır.
+  'odeme.henuz-acik-degil': 'Henüz açık değil',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -290,6 +311,16 @@ export const enEk = {
   'talep.bagli-degil': 'This action is not connected yet',
   'pu.henuz-acik-degil': 'Not available yet',
   'pu.d-arsiv': 'Archived',
+  'lk.acilis': 'Default view',
+  'bk.alt': 'No records yet. Choose a way to start.',
+  'bk.urun-baslik': 'No products yet',
+  'bk.k-urun-yeni': 'Add by hand',
+  'bk.k-urun-yeni-m': 'Enter the product code, name, unit and price.',
+  'bk.k-aktar-stok': 'Import from Excel',
+  'bk.k-aktar-stok-m': 'Load the product list with code, name, unit and price at once.',
+  'bk.k-fiyatlar': 'From a price list',
+  'bk.k-fiyatlar-m': 'Load a price list; products open with their prices.',
+  'bk.k-fiyatlar-d': 'Go to prices',
   'liste.excel': 'Download Excel',
   'liste.excel-secili': 'Excel (selected)',
   'liste.ozet-tablo': 'Summary table',
@@ -341,4 +372,11 @@ export const enEk = {
   'sp.fiyat-sorulur': 'Price on request',
   'sp.fiyatsiz-1': '1 item without a price is not included in the total.',
   'sp.fiyatsiz-n': '{n} items without a price are not included in the total.',
+  'pk.kod-degistir': 'Change code',
+  'pk.unopim-firma': 'Status, quote mode and VAT rate belong to your company; these three can be changed.',
+  'pk.teknik-ham-not': 'Property names are shown as raw keys; the field dictionary is not available yet.',
+  'pk.okunamadi': 'The product could not be read. This does not mean it is missing; the read failed, try again shortly.',
+  'pk.yetkisiz': 'You do not have access to this product.',
+  'pk.yeni-henuz': 'Adding a new product is not available yet; the form only shows where it will be.',
+  'odeme.henuz-acik-degil': 'Not available yet',
 } as const satisfies Readonly<Record<string, string>>

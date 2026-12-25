@@ -4,7 +4,7 @@ import type { TeklifOnayGorunumu } from '@/lib/teklif/onay/gorunum'
  * ÖRNEK teklif (STS-84, TSR-200): prototipteki `?ornek=1` örnek teklifinin aynısı (TK20260002; genel toplam 14.976,58 ₺; 3 kalem; 14 gün
  * geçerli; portal başlığında "VentHub"). Gerçek müşteri, firma ya da fiyat verisi DEĞİLDİR; veritabanı ve ağ çağrısı yoktur.
  * Yalnız `/tr/teklif/{no}?ornek=1` ve YALNIZ canlı olmayan yayında (`VENTHUB_YAYIN` canli değil) çizilir; canlıda sayfa 404 verir
- * (`app/[lang]/(vitrin)/teklif/[no]/page.tsx`). Sayılar ayrı hesaplanmıştır: 6.240,24 × 2 = 12.480,48; KDV %20 = 2.496,10; genel 14.976,58.
+ * (`app/[lang]/(teklif-onay)/teklif/[no]/page.tsx`). Sayılar ayrı hesaplanmıştır: 6.240,24 × 2 = 12.480,48; KDV %20 = 2.496,10; genel 14.976,58.
  * Üçüncü kalemin fiyatı yoktur (prototip örnek verisinde QE-B fiyatsız geldi): fiyat hücresi boş, tutar "0,00 ₺".
  */
 

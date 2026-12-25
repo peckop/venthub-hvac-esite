@@ -17,6 +17,7 @@ export const PLAN_YOLU = 'plan'
  */
 export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>> = {
   talepler: 'talepler',
+  urunler: 'urunler',
 }
 
 /**
@@ -33,6 +34,14 @@ export function tabanAdresi(taban: string, dil: Dil, ...parcalar: string[]): str
 /** `/<dil>/panel[/parça…]`. */
 export function panelAdresi(dil: Dil, ...parcalar: string[]): string {
   return tabanAdresi(PANEL_KOKU, dil, ...parcalar)
+}
+
+/**
+ * Ürün kartının adresi (TSR-260): `/<dil>/panel/urunler/<SKU>`; kod adrese yazılırken kodlanır (boşluk, `/`, `?` kodun parçası olamaz).
+ * `yeni` yeni ürün kabuğudur (`YENI_URUN_KODU`), SKU olarak kullanılamaz. Menü satırı değildir: kart listeden bağlanır, menüde ayrı satırı yoktur.
+ */
+export function urunKartiAdresi(dil: Dil, kod: string): string {
+  return panelAdresi(dil, KURULU_SAYFALAR.urunler ?? 'urunler', encodeURIComponent(kod))
 }
 
 /** Kimlik 58 planlanan sayfadan biri mi (prototip `SAYFA[kimlik]`; `constructor` gibi nesne adları sayılmaz). */

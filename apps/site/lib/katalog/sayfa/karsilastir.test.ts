@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategori, KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe } from '@/lib/services/katalog/tipler'
-import { KARSILASTIR_ADAY_EN_COK, karsilastirVerisi, skulerAyikla, type KarsilastirYukleyicileri } from './karsilastir'
+import { KARSILASTIR_ADAY_EN_COK, birimAyir, karsilastirVerisi, skulerAyikla, type KarsilastirYukleyicileri } from './karsilastir'
 import type { ModelEtiketleri } from './model-sayfasi'
 
 /**
@@ -106,7 +106,8 @@ describe('karsilastirVerisi', () => {
     const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, etiket)
     expect(v.satirlar.map((s) => [s.ad, s.degerler])).toEqual([['Faz', ['Monofaze', 'Trifaze']], ['Çap', ['\u00D8100 mm', '\u00D8125 mm']]])
     const ham = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
-    expect(ham.satirlar.find((s) => s.ad === 'Çap')?.degerler).toEqual(['100 mm', '125 mm'])
+    expect(ham.satirlar.find((s) => s.ad === 'Çap')?.degerler).toEqual(['100', '125'])
+    expect(ham.satirlar.find((s) => s.ad === 'Çap')?.birim).toBe('mm')
   })
 
   it('KS-14/KS-12 (OPS 23 Aralık): Genel (Marka, Ürün, Ürün türü) başta, boyut grubunda birleşik Ölçüler, sonda Diğer özellikler (ErP, Ölçü A); değeri olmayan satır YOK', async () => {
@@ -215,8 +216,8 @@ describe('karsilastirVerisi', () => {
     expect(satir('Besleme')).toEqual(['230 V · 50/60 Hz', '230 V · 50 Hz'])
     expect(satir('En yüksek çalışma sıcaklığı')).toBeUndefined()
     expect(satir('Çalışma sıcaklığı')).toEqual(['40 °C (en yüksek 120 °C)', null])
-    expect(satir('SEC (ortalama iklim)')).toEqual(['-5,5 kWh/m²·yıl', null])
-    expect(satir('Motor ömrü')).toEqual(['30.000 saat', null])
+    expect(satir('SEC (ortalama iklim)')).toEqual(['-5,5', null])
+    expect(satir('Motor ömrü')).toEqual(['30.000', null])
   })
 
   it('URN-330: teknikte ölçü yoksa Ölçüler satırı serinin ölçü çizimi tablosundan (model sayfasıyla aynı kaynak); tabloda kaydı olmayan modelde null, çizimi olmayan seride satır YOK', async () => {
@@ -239,8 +240,8 @@ describe('karsilastirVerisi', () => {
     const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(), ETIKET)
     expect(v.modeller.map((m) => [m.sku, m.ad, m.marka])).toEqual([['VRT-1', 'Lineo A · Quiet', 'Vortice'], ['VRT-2', 'Lineo B', 'Vortice']])
     expect(v.satirlar).toEqual([
-      { grup: 'Elektrik', ad: 'Güç', degerler: ['27 W', '35 W'] },
-      { grup: 'Elektrik', ad: 'Debi', degerler: ['260 m³/h', '320 m³/h'] },
+      { grup: 'Elektrik', ad: 'Güç', birim: 'W', degerler: ['27', '35'] },
+      { grup: 'Elektrik', ad: 'Debi', birim: 'm³/h', degerler: ['260', '320'] },
     ])
     expect(v.farkYok).toBe(false)
     expect(v.egriler).toEqual([
@@ -250,7 +251,7 @@ describe('karsilastirVerisi', () => {
     expect(v.grup).toEqual({ ad: 'Konut Havalandırma', href: '/tr/urunler/konut-havalandirma-urunleri' })
     const en = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'en', yukleyiciler(), ETIKET)
     expect(en.modeller.map((m) => m.ad)).toEqual(['Lineo A EN · Quiet', 'Lineo B EN'])
-    expect(en.satirlar[0]).toEqual({ grup: 'Electrical', ad: 'Power', degerler: ['27 W', '35 W'] })
+    expect(en.satirlar[0]).toEqual({ grup: 'Electrical', ad: 'Power', birim: 'W', degerler: ['27', '35'] })
     expect(en.modeller[0]?.adlar).toEqual({ tr: 'Vortice Lineo A · Quiet', en: 'Vortice Lineo A EN · Quiet' })
     // Teklif listesine "Ekle": iki dilin adresi, sayfa dili ne olursa olsun aynı; sayfa dilinin adresi `href` ile aynı (adres yoksa ikisi de boş).
     // Bu fikstürün SKU'ları rota tohumunda yok: adres çözülemezse `null` kalır, uydurma yol yazılmaz.
@@ -278,8 +279,8 @@ describe('karsilastirVerisi', () => {
     const y = yukleyiciler({ model: async (sku) => [A, baska].find((m) => m.sku === sku) ?? null })
     const v = await karsilastirVerisi(['VRT-1', 'SEA-2'], 'tr', y, ETIKET)
     expect(v.modeller.map((m) => m.sku)).toEqual(['VRT-1', 'SEA-2'])
-    expect(v.satirlar.find((s) => s.ad === 'Güç')?.degerler).toEqual(['27 W', null])
-    expect(v.satirlar.find((s) => s.ad === 'Debi')?.degerler).toEqual(['260 m³/h', '400 m³/h'])
+    expect(v.satirlar.find((s) => s.ad === 'Güç')?.degerler).toEqual(['27', null])
+    expect(v.satirlar.find((s) => s.ad === 'Debi')?.degerler).toEqual(['260', '400'])
     expect(v.grup).toEqual({ ad: 'Konut Havalandırma', href: '/tr/urunler/konut-havalandirma-urunleri' })
   })
 
@@ -303,7 +304,7 @@ describe('karsilastirVerisi', () => {
     const ayni = await karsilastirVerisi(['VRT-1', 'VRT-1'], 'tr', yukleyiciler(), ETIKET)
     expect(ayni.modeller).toHaveLength(1)
     const v = await karsilastirVerisi(['VRT-1', 'VRT-3'], 'tr', yukleyiciler(), ETIKET)
-    expect(v.satirlar.find((s) => s.ad === 'Debi')?.degerler).toEqual(['260 m³/h', null])
+    expect(v.satirlar.find((s) => s.ad === 'Debi')?.degerler).toEqual(['260', null])
     expect(v.egriler.map((e) => e.ad)).toEqual(['Lineo A · Quiet'])
     const ikiz = model({ id: 'm-9', sku: 'VRT-9', teknik: A.teknik })
     const f = await karsilastirVerisi(['VRT-1', 'VRT-9'], 'tr', yukleyiciler({ model: async (s) => (s === 'VRT-9' ? ikiz : A) }), ETIKET)
@@ -323,9 +324,32 @@ describe('karsilastirVerisi', () => {
     const kardes = model({ id: 'm-5', sku: 'VRT-5', ad_tr: 'Lineo K', ad_en: 'Lineo K EN', slug_tr: 'lineo-k', slug_en: 'lineo-k-en', teknik: { max_delivery_m3h: 300, noise_lpa_3m_db: 31.5 } })
     const kademeler = vi.fn(async () => [iki(1, 22.7)])
     const v = await karsilastirVerisi(['VRT-1'], 'tr', yukleyiciler({ kademeler, aileModelleri: async () => [A, kardes] }), ETIKET)
-    const ozet = v.oneri.find((o) => o.sku === 'VRT-5')?.ozet ?? ''
-    expect(ozet).toContain('31,5')
+    // Prototip Karsilastir.dc.html:68: aday etiketi yalnız İLK değeri taşır (debi); ikinci değer ("· 383 Pa") yazılmaz. Ses 3 m değeri debi yoksa gelir.
+    expect(v.oneri.find((o) => o.sku === 'VRT-5')?.ozet).toBe('300 m³/h')
     expect(JSON.stringify(v)).not.toMatch(/22[.,]7/)
+    const sesli = model({ id: 'm-6', sku: 'VRT-6', ad_tr: 'Lineo S', ad_en: 'Lineo S EN', slug_tr: 'lineo-s', slug_en: 'lineo-s-en', teknik: { noise_lpa_3m_db: 31.5 } })
+    const s = await karsilastirVerisi(['VRT-1'], 'tr', yukleyiciler({ kademeler, aileModelleri: async () => [A, sesli] }), ETIKET)
+    expect(s.oneri.find((o) => o.sku === 'VRT-6')?.ozet).toContain('31,5')
+  })
+
+  it('tek model önerisi: aday adı markasızdır (EN adı marka ile başlasa da; prototip m.ad), ozet tek değerdir', async () => {
+    const markali = model({ id: 'm-7', sku: 'VRT-7', ad_tr: 'CA 100 MD', ad_en: 'Vortice CA 100 MD', slug_tr: 'ca-100-md', slug_en: 'ca-100-md-en', teknik: { max_delivery_m3h: 340, max_static_pressure_pa: 383 } })
+    const en = await karsilastirVerisi(['VRT-1'], 'en', yukleyiciler({ aileModelleri: async () => [A, markali] }), ETIKET)
+    const o = en.oneri.find((x) => x.sku === 'VRT-7')
+    expect(o?.ad).toBe('CA 100 MD')
+    expect(o?.ozet).not.toMatch(/Pa/)
+    // Doğrulayıcı uyarısı: marka ile tire/ayraç ayrılmışsa baştaki ayraç kalmaz.
+    const tireli = model({ id: 'm-8', sku: 'VRT-8', ad_tr: 'CA 125 MD', ad_en: 'Vortice - CA 125 MD', slug_tr: 'ca-125-md', slug_en: 'ca-125-md-en', teknik: { max_delivery_m3h: 450 } })
+    const t = await karsilastirVerisi(['VRT-1'], 'en', yukleyiciler({ aileModelleri: async () => [A, tireli] }), ETIKET)
+    expect(t.oneri.find((x) => x.sku === 'VRT-8')?.ad).toBe('CA 125 MD')
+  })
+
+  it('birimAyir (prototip: hücrede yalnız sayı, birim satır adının altında): yalnız hepsi "sayı birim" ve birim aynıysa ayrılır; bileşik, aralık, karışık birim ve boş satır olduğu gibi kalır', () => {
+    expect(birimAyir({ grup: 'g', ad: 'Debi', degerler: ['770 m³/h', '260 m³/h'] })).toEqual({ grup: 'g', ad: 'Debi', birim: 'm³/h', degerler: ['770', '260'] })
+    expect(birimAyir({ grup: 'g', ad: 'Debi', degerler: ['770 m³/h', null] })).toMatchObject({ birim: 'm³/h', degerler: ['770', null] })
+    for (const degerler of [['230 V · 50 Hz', '230 V · 50/60 Hz'], ['−25 / +50 °C', '10 °C'], ['770 m³/h', '260 Pa'], ['AC', 'EC'], [null, null]]) {
+      expect(birimAyir({ grup: 'g', ad: 'x', degerler }), degerler.join('|')).toEqual({ grup: 'g', ad: 'x', degerler })
+    }
   })
 
   it('foto: model fotoğrafı, seri türü sayılmaz; hiç yoksa seri kapağı', async () => {

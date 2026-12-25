@@ -115,7 +115,9 @@ function sigdir(kap: HTMLElement | null) {
   const dis = Number.parseFloat(getComputedStyle(document.documentElement).zoom || '1')
   if (dis && Math.abs(dis - 1) > 0.01) return
   const genislik = kagit.scrollWidth
-  const pencere = document.documentElement.clientWidth
+  // Kap pencereden dar olabilir (teklif onay sayfasında sağ sütuna doğrudan gömülü): daha dar olan geçer. Kap genişliği 0 ise (ölçülemedi) pencereye bakılır.
+  const kapGenislik = kap?.clientWidth ?? 0
+  const pencere = kapGenislik > 0 ? Math.min(document.documentElement.clientWidth || kapGenislik, kapGenislik) : document.documentElement.clientWidth
   if (pencere && genislik > pencere + 1) kagit.style.zoom = String(Math.max(0.3, (pencere - 2) / genislik))
 }
 

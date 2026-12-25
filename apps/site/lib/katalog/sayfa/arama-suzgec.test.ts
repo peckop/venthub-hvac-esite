@@ -162,7 +162,7 @@ describe('süzgeç: tür ve marka (AR-10..13)', () => {
     expect(sonuc.marka).toBeNull()
   })
 
-  it('çip sırası eşit sayıda ada göre', async () => {
+  it('çip sırası eşit sayıda ilk görülme sırasıyla (prototip Arama.dc.html:75-76: modeller, sonra seriler; alfabetik değil)', async () => {
     const sonuc = await ara({ tur: 'banyo' })
     expect(ozet(sonuc.suzgec.markalar)).toEqual(['Casals:2', 'Vortice:2'])
   })

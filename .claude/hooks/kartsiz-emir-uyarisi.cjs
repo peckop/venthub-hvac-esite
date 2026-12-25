@@ -11,7 +11,8 @@
  * NE YAPAR: gönderen OPS ise (mesaj "OPS" ile başlar) ve metin bir EMİR gibi okunuyorsa (emir fiili ya da "emri")
  * ama bir pano kart numarası (URN-/ALT-/SEO-… ya da REC-nn) yoksa modele TEK satırlık uyarı verir. Onay, hüküm ve
  * bilgi mesajları (uygun, okundu, kabul, not …) emir sayılmaz. v1: yalnız UYARI; çıkış her zaman 0, mesaj gider.
- * v2 (durdur) ayrı karardır, bu dosyada YOK.
+ * Kartsız emir uyarısı yalnız UYARIDIR. Tek istisna ARC-443 madde 3: `YÖNTEM:`/`KAYNAK/CETVEL:` satırlı iş emri içerikli
+ * `ÖNCEKİ ÇALIŞMA:` satırı taşımıyorsa gönderim DURDURULUR (deny); `oncekiCalismaEksik`.
  *
  * SINIFLAMA bir sezgisel kuraldır, hüküm değildir: sınırı `siniflandir` testle sabitlenir (emir/onay/bilgi/kartlı).
  * Yanlış alarm pahalı değil (bir satır), kaçırılan emir de bloklanmaz; bu yüzden eşik cömert değil dardır.
@@ -98,6 +99,30 @@ function emirFiiliVar(metin) {
   return typeof metin === 'string' && OPS_BASI.test(metin) && FIIL_KALIBI.test(metin.toLocaleLowerCase('tr'))
 }
 
+// ARC-443 madde 3: OPS'un departmana verdiği İŞ EMRİ (satır başında `YÖNTEM:` ya da `KAYNAK/CETVEL:` taşıyan "OPS" mesajı)
+// dolu bir `ÖNCEKİ ÇALIŞMA:` satırı taşımıyorsa gönderim durur. Cevap/onay/hüküm mesajı bu satırları taşımadığından etkilenmez.
+const IS_EMRI_ISARETI = /^[ \t>*-]*(?:YÖNTEM|YONTEM|KAYNAK\/CETVEL)[ \t]*:/im
+// `i` bayrağı İ/i ve ı/I'yı eşlemez; Türkçe harfler sınıfla yazıldı. ASCII yazım da kabul.
+const ONCEKI_CALISMA = /^[ \t>*-]*[ÖOöo]NCEK[İIiı][ \t]+[ÇCçc]AL[Iıİi][ŞSşs]MA[ \t]*:[ \t]*(\S[^\r\n]*)/im
+// Değerin TAMAMI içeriksizse ("yok", "bulunamadı", "bakmadım", "-") satır yok sayılır; "yok, 5 yer arandı: ..." geçer.
+// Tek niceleyici (isteğe bağlı sözcük + işaret/boşluk sınıfı): iç içe niceleyici yok, geri izleme doğrusal.
+const ICERIKSIZ = /^(?:yok|bulunamad[ıi]|bakmad[ıi][mk]|n\/a|none)?[-–—.…!\s]*$/i
+
+/** "OPS" ile başlayan, `YÖNTEM:`/`KAYNAK/CETVEL:` satırlı iş emri; dolu (içerikli) `ÖNCEKİ ÇALIŞMA:` satırı yoksa true. */
+function oncekiCalismaEksik(metin) {
+  if (typeof metin !== 'string' || !OPS_BASI.test(metin)) return false
+  if (!IS_EMRI_ISARETI.test(metin)) return false
+  const m = ONCEKI_CALISMA.exec(metin)
+  return !m || ICERIKSIZ.test(m[1].trim())
+}
+
+const DUR_MESAJI =
+  'ÖNCEKİ ÇALIŞMA EKSİK (ARC-443): bu mesaj YÖNTEM/KAYNAK satırlı bir iş emri ama dolu bir `ÖNCEKİ ÇALIŞMA:` satırı yok. ' +
+  'Beş yeri ara (Kanban, git geçmişi, docs/plans ve docs/audits, sage, Linear arşivi), bulguyu ya da aranan yerleri ' +
+  '`ÖNCEKİ ÇALIŞMA: ...` satırına yaz ve yeniden gönder. Tek başına "yok", "bulunamadı", "bakmadım" ya da "-" kabul edilmez; ' +
+  'aranan yerleri yaz ("yok, 5 yer arandı: ..."). Bu bir cevap/onay mesajıysa YÖNTEM ve ' +
+  'KAYNAK/CETVEL satırlarını çıkar.'
+
 const UYARI =
   'KARTSIZ EMİR: bu mesaj bir iş emri gibi okunuyor ama pano kart numarası yok. Emri göndermeden önce Kanban\'da ' +
   'kartı aç ve numarasını (ör. ARC-NN) mesaja yaz; kartı açan müdürdür ama numarasız emir kabul edilmiş sayılmaz ' +
@@ -112,6 +137,15 @@ function calistir() {
   }
   if (girdi.tool_name !== 'SendMessage') return
   const mesaj = girdi.tool_input && girdi.tool_input.message
+  if (process.env.VENTHUB_ONCEKI_CALISMA_KAPISI_KAPAT !== '1' && oncekiCalismaEksik(mesaj)) {
+    fs.writeSync(
+      1,
+      JSON.stringify({
+        hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: DUR_MESAJI },
+      }) + '\n',
+    )
+    return
+  }
   if (siniflandir(mesaj) !== 'emir') return
   // ARC-328: aynı mesaj (yeniden deneme) oturumda ikinci kez uyarılmaz; farklı mesaj yeniden uyarılır. Süzme bozulursa uyarı basılır.
   try {
@@ -135,4 +169,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { siniflandir, emirMi, emirFiiliVar, KART_NO, UYARI }
+module.exports = { siniflandir, emirMi, emirFiiliVar, oncekiCalismaEksik, KART_NO, UYARI }

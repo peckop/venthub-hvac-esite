@@ -104,6 +104,9 @@ export const TEKLIF_ONAY_HAZIR_ANAHTARLAR = [
   // Ağ ve genel hata (eylem uçları bağlanınca)
   'hesap.hata.ag',
   'hesap.hata.genel',
+  // Belge önizlemesi (STS-92): bölüm adı (üretilmiş sözlük) ve belge açık değilken yazı (`site-ek.ts`'te, ortak vitrin anahtarı (STS-76, A-18))
+  'mo.belge',
+  'odeme.henuz-acik-degil',
   // Bulunamadı
   'mo.yok',
   'mo.yok-alt',

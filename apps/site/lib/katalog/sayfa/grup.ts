@@ -1,11 +1,12 @@
 import { adBicim } from '@/lib/katalog/ad-bicim'
+import { MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import type { Json } from '@db/database.types'
 import { modelListeAdlari } from './marka-on-eki'
 import type { GrupBulucuVerisi } from './grup-bulucu-veri'
-import { markasizAd } from './grup-istemci'
+import { markasizAd, modelSatirAdi } from './grup-istemci'
 import { ilgiliTurler, type GrupIlgiliTur } from './grup-ilgili'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
 import { kasaSerisiMi } from './kasa-iliskisi'
@@ -220,7 +221,10 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   const turAdlari: Record<string, string> = {}
   const turunSerileri = (turId: string): GrupSerisi[] => {
     const liste: GrupSerisi[] = []
-    for (const aile of uyeler.filter((s) => seriTuru(s.kategori_id) === turId)) {
+    // URN-339/5 (prototip UrunGrubu.dc.html:81-82, ölçüm 25 Aralık 375): türün serileri katalog `dal.<tür>.aile` (mekân) sırasıyla dizilir
+    // (Kanal Tipi: CA ES, Quiet ES, ... Lineo, Radon, VORT, Dikdörtgen, CA WE D); aynı numarada veri sırası kalır (kararlı sıralama).
+    const turunUyeleri = uyeler.filter((s) => seriTuru(s.kategori_id) === turId).sort((a, b) => siraNo(MEKAN_SERI_SIRASI, a.kod) - siraNo(MEKAN_SERI_SIRASI, b.kod))
+    for (const aile of turunUyeleri) {
       if (kasaSerisiMi(aile.kod)) continue // prototip `kart:false`: kasa serisi tür kartı çizilmez
       const [kart] = seriKartlari([aile], dil, new Map([[aile.id, aile.model_sayisi]]))
       if (kart === undefined) continue
@@ -292,7 +296,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       })
       const satir: GrupModeli = {
         sku: model.sku,
-        ad: adBicim(b.ad, dil),
+        ad: adBicim(modelSatirAdi(b.ad, marka), dil),
         seri: seriAdi,
         tur: turId,
         marka_suz: marka ?? '',

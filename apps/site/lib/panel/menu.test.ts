@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PanelMenuOge, PanelModulKaydi } from '@/components/kabuk'
-import { KURULU_SAYFALAR, PANEL_KOKU, PANEL_OLCUM_KOKU, panelAdresi, planSayfasiMi, sayfaAdresi, tabanAdresi } from './adres'
+import { KURULU_SAYFALAR, PANEL_KOKU, PANEL_OLCUM_KOKU, panelAdresi, planSayfasiMi, sayfaAdresi, tabanAdresi, urunKartiAdresi } from './adres'
 import { panelModulleri } from './menu'
 import { PLAN_SAYFALARI } from './modul-plan'
 import { seciliKimlik } from './secili'
@@ -21,29 +21,46 @@ describe('adresler', () => {
     for (const kotu of ['', 'constructor', '__proto__', 'toString', 'olmayan', 'S-RAPOR']) expect(planSayfasiMi(kotu), kotu).toBe(false)
   })
 
+  it('ürün kartı adresi: dil öneki Dil değerinden, kod kodlanır; menüde ayrı satırı yoktur (TSR-260)', () => {
+    expect(urunKartiAdresi('tr', 'AVE-13034')).toBe('/tr/panel/urunler/AVE-13034')
+    expect(urunKartiAdresi('en', 'yeni')).toBe('/en/panel/urunler/yeni')
+    expect(urunKartiAdresi('tr', 'A B/C?d#e')).toBe('/tr/panel/urunler/A%20B%2FC%3Fd%23e')
+    const href = new Set(
+      panelModulleri('tr')
+        .flatMap((m) => m.menu ?? [])
+        .flatMap((g) => g.alti ?? [])
+        .map((o) => o.href),
+    )
+    expect(href.has(urunKartiAdresi('tr', 'AVE-13034'))).toBe(false)
+  })
+
   it('kurulu sayfa gerçek rotaya, diğeri iskelete gider', () => {
-    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler' })
+    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler', urunler: 'urunler' })
     expect(sayfaAdresi('tr', 'talepler')).toBe('/tr/panel/talepler')
+    expect(sayfaAdresi('en', 'urunler')).toBe('/en/panel/urunler')
     expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
   })
 })
 
-describe('panelModulleri: modül menüsü 58 sayfanın hepsini gösterir', () => {
-  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü, 58 yaprak', (dil) => {
+describe('panelModulleri: modül menüsü 59 sayfanın hepsini gösterir', () => {
+  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü, 59 yaprak', (dil) => {
     const moduller = panelModulleri(dil)
     expect(moduller[0]).toMatchObject({ id: 'masa', ana: true, href: `/${dil}/panel` })
     expect(moduller.slice(1).map((m) => m.id)).toEqual(['satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog'])
     const sayfalar = yapraklar(moduller)
-    expect(sayfalar).toHaveLength(58)
+    expect(sayfalar).toHaveLength(59)
     expect(sayfalar.map((o) => o.id).sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
   })
 
-  it('talepler gerçek rotaya gider ve plan etiketi taşımaz; öteki 57 satır plan etiketli ve iskelet adreslidir', () => {
+  it('talepler ve urunler gerçek rotaya gider ve plan etiketi taşımaz; öteki 57 satır plan etiketli ve iskelet adreslidir', () => {
     const sayfalar = yapraklar(panelModulleri('tr'))
     const talepler = sayfalar.find((o) => o.id === 'talepler')
     expect(talepler?.href).toBe('/tr/panel/talepler')
     expect(talepler?.plan).toBeUndefined()
-    const plan = sayfalar.filter((o) => o.id !== 'talepler')
+    const urunler = sayfalar.find((o) => o.id === 'urunler')
+    expect(urunler?.href).toBe('/tr/panel/urunler')
+    expect(urunler?.plan).toBeUndefined()
+    const plan = sayfalar.filter((o) => o.id !== 'talepler' && o.id !== 'urunler')
     expect(plan).toHaveLength(57)
     for (const oge of plan) {
       expect(oge.plan, oge.id).toBe(true)
@@ -72,6 +89,12 @@ describe('seciliKimlik', () => {
     expect(seciliKimlik('/en/panel/plan/mu-kasa/', moduller)).toBe('mu-kasa')
   })
 
+  it('alt sayfa (ürün kartı) üst menü satırını seçili gösterir; kök Masa alt sayfa sahiplenmez', () => {
+    expect(seciliKimlik('/tr/panel/urunler/AVE-13034', moduller)).toBe(seciliKimlik('/tr/panel/urunler', moduller))
+    expect(seciliKimlik('/tr/panel/urunler/AVE-13034', moduller)).toBeDefined()
+    expect(seciliKimlik('/tr/panel/belge-onizle/x', moduller)).toBeUndefined()
+  })
+
   it('menüde olmayan adres için undefined', () => {
     expect(seciliKimlik('/tr/panel/belge-onizle', moduller)).toBeUndefined()
     expect(seciliKimlik('/tr/panel/plan/yok', moduller)).toBeUndefined()
@@ -88,11 +111,11 @@ describe('ölçüm tabanı (TSR-257 ek): menü /panel-olcum altına gider, gerç
     expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
   })
 
-  it.each(['tr', 'en'] as const)('%s: Masa ve 58 yaprağın hepsi /panel-olcum altında; hiçbiri /panel/ gerçek adresine gitmez', (dil) => {
+  it.each(['tr', 'en'] as const)('%s: Masa ve 59 yaprağın hepsi /panel-olcum altında; hiçbiri /panel/ gerçek adresine gitmez', (dil) => {
     const moduller = panelModulleri(dil, PANEL_OLCUM_KOKU)
     expect(moduller[0]).toMatchObject({ id: 'masa', href: `/${dil}/panel-olcum` })
     const sayfalar = yapraklar(moduller)
-    expect(sayfalar).toHaveLength(58)
+    expect(sayfalar).toHaveLength(59)
     for (const oge of sayfalar) {
       expect(oge.href, oge.id).toBe(`/${dil}/panel-olcum/plan/${oge.id}`)
       expect(oge.href?.includes('/panel/'), oge.id).toBe(false)

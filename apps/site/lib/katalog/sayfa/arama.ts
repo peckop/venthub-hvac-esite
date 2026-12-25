@@ -1,5 +1,6 @@
 import { aramaNorm } from '@/components/ds/listing/arama'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
+import { MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
 import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
@@ -9,7 +10,7 @@ import esAnlamDosyasi from './arama-es-anlam.json'
 import kokDalDosyasi from './arama-kok-dal.json'
 import tetikDosyasi from './arama-sayfa-tetikleri.json'
 import { teknikMetni } from './grup'
-import { markasizAd } from './grup-istemci'
+import { markasizAd, modelSatirAdi } from './grup-istemci'
 import { kartDegerleri, kategoriSutunlari, type SutunKodu } from './kart-ozellikleri'
 import { aileKisaAdi, dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 
@@ -88,7 +89,7 @@ export interface AramaModeli {
   /** Motor tipi (`teknik.motor_type`, "EC"); değeri yoksa alan yoktur (alt yazıda boşluk bırakılmaz, AR-21). */
   motor?: string
   /** Değer sütunları (AR-22): kategorinin sütunlarından debi + ses (ikisi yoksa ilk ikisi); değeri olmayanın `v`si `null` (satır "—" yazar). */
-  degerler: { v: string | null; birim?: string }[]
+  degerler: { v: string | null; birim?: string; ek?: string }[]
   /** Serinin kapak fotoğrafı: modelin kendi görseli bu okumada yok, satır "Seri görseli" olarak yazar (AR-20). */
   foto?: string
   /** Teklif listesine ekleme (AR-24): iki dilin adı ve adresi; dil değişince liste doğru adrese gider. */
@@ -221,7 +222,7 @@ interface Model {
   href?: string
   seriAd: string
   motor?: string
-  degerler: { v: string | null; birim?: string }[]
+  degerler: { v: string | null; birim?: string; ek?: string }[]
   aileId: string
   kategoriId: string
   markaId: string | null
@@ -339,8 +340,8 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
         ad: baglanti.ad,
         seriAd: kart.ad,
         degerler: aramaSutunlari(kategoriSutun.get(aile.kategori_id)).map((k) => {
-          const d = kartDegerleri(satir.teknik, [k], dil)[0]
-          return d === undefined ? { v: null } : d.birim === undefined ? { v: d.v } : { v: d.v, birim: d.birim }
+          const d = kartDegerleri(satir.teknik, [k], dil, true)[0]
+          return d === undefined ? { v: null } : { v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }), ...(d.ek === undefined ? {} : { ek: d.ek }) }
         }),
         aileId: aile.id,
         kategoriId: aile.kategori_id,
@@ -493,6 +494,13 @@ function esAileSerileri(veri: Veri, sorgu: string, dil: Dil, b: Bulgu): Bulgu {
     for (const h of r.hedef) {
       const [tip, kod] = h.split(':')
       if (tip !== 'aile' || kod === undefined) continue
+      // Prototip `seri(id)` (katalog.js:185 `se.unshift`): hedef bir SERİ kimliğiyse yalnız o seri öne girer ("lineoo" → Lineo, 1 sonuç); seri kodu, sonra adres parçasıyla eşleşir.
+      const tekSeri = veri.seriler.find((s) => s.aile.kod === kod || s.aile.slug_tr === kod || s.aile.slug_en === kod)
+      if (tekSeri !== undefined) {
+        if (!onde.includes(tekSeri)) onde.push(tekSeri)
+        continue
+      }
+      // Seri bulunamazsa üst aile (slug) hedefi: ailenin tüm serileri öne girer.
       const ust = veri.ustAileler.find((u) => u.slug === kod || u.slug === `${kod}-serisi`)
       if (ust === undefined) continue
       for (const s of veri.seriler) if (ust.aileKimlikleri.has(s.aile.id) && !onde.includes(s)) onde.push(s)
@@ -515,27 +523,52 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   // `esD` (eş anlamlı sözlüğü, prototip katalog.js:182) sitede yok; eklenirse ayrı satır olarak buraya girer.
   const adaylar: { kategori: Kategori; puan: number; seriler: Seri[] }[] = []
   for (const kategori of veri.kategoriler) {
+    // Prototip katalog.js:173: tür adayı (`tu`) yalnız `G.turler` (dal) satırlarından kurulur; kök (grup) `gr` listesine girer ve Doğrudan git kartı olmaz
+    // ("air curtain": kök "Air Curtains" kartı prototipte yok; "hava perdesi", "fan" aynı). Tür de kök olabilir (dehumidifiers): yalnız grup kodları (`arama-kok-dal.json` anahtarları) elenir.
+    if (kategori.kok && Object.hasOwn(kokDalDosyasi, kategori.kod)) continue
     const puan = puanla(kategori.ad, sorgu, dil)
     if (puan === null || puan > 1) continue
     const seriler = veri.seriler.filter((s) => kategori.kimlikler.has(s.aile.kategori_id))
     if (seriler.length === 0) continue
     adaylar.push({ kategori, puan, seriler })
   }
-  adaylar.sort((x, y) => x.puan - y.puan || x.kategori.ad.length - y.kategori.ad.length)
-  const ilkAday = adaylar[0]
-  let dogruKategori: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
-  if (ilkAday !== undefined && adaylar.length === 1 && !olumsuzAd(ilkAday.kategori.ad, sorgu)) dogruKategori = ilkAday
   // esD (prototip katalog.js:182): eş anlam satırının (esit / eski / yazim) İLK dal hedefi Doğrudan git'tir; kategori kodu hedefle eşleşir ve yayında serisi olmalı.
-  for (const r of esAnlamEslesmeleri(sorgu, dil)) {
+  let esD: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
+  let esDSatiri: EsAnlamSatiri | null = null
+  const esSatirlari = esAnlamEslesmeleri(sorgu, dil)
+  for (const r of esSatirlari) {
     if (r.tur !== 'esit' && r.tur !== 'eski' && r.tur !== 'yazim') continue
     const [tip, kod] = (r.hedef[0] ?? '').split(':')
     if (tip !== 'dal' || kod === undefined) continue
     const kategori = veri.kategoriler.find((k) => k.kod === kod)
     const seriler = kategori === undefined ? [] : veri.seriler.filter((s) => kategori.kimlikler.has(s.aile.kategori_id))
     if (kategori === undefined || seriler.length === 0) continue
-    dogruKategori = { kategori, puan: 0, seriler }
+    esD = { kategori, puan: 0, seriler }
+    esDSatiri = r
     break
   }
+  // URN-371 (prototip katalog.js:182, `tu.unshift` / `x.p = -1`): esD OLMAYAN dal hedefleri (genis, ihtiyac ve esit/eski/yazim'in sonraki hedefleri) türler listesine p = -1 ile girer;
+  // `yakin` yalnız p 0..1'i sayar (−1 yakın DEĞİL, katalog.js:189), −1 her zaman listenin başına sıralandığı için tu[0] yakın olmaz ve d0 null kalır: −1'li herhangi bir aday varsa
+  // Doğrudan git OLMAZ ("nem": banyo fanı + nem alma iki aday; "dimmer": tek hedefli genis satırı, tek −1 aday). Aynı kategori adından da gelirse tek kayıt, puan −1.
+  for (const r of esSatirlari) {
+    r.hedef.forEach((h, hi) => {
+      const [tip, kod] = h.split(':')
+      if (tip !== 'dal' || kod === undefined) return
+      if (esD !== null && r === esDSatiri && hi === 0) return
+      const kategori = veri.kategoriler.find((k) => k.kod === kod)
+      if (kategori === undefined) return
+      const seriler = veri.seriler.filter((s) => kategori.kimlikler.has(s.aile.kategori_id))
+      if (seriler.length === 0) return
+      const mevcut = adaylar.find((a) => a.kategori === kategori)
+      if (mevcut === undefined) adaylar.push({ kategori, puan: -1, seriler })
+      else mevcut.puan = -1
+    })
+  }
+  adaylar.sort((x, y) => x.puan - y.puan || x.kategori.ad.length - y.kategori.ad.length)
+  const ilkAday = adaylar[0]
+  let dogruKategori: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
+  if (ilkAday !== undefined && adaylar.length === 1 && ilkAday.puan >= 0 && !olumsuzAd(ilkAday.kategori.ad, sorgu)) dogruKategori = ilkAday
+  if (esD !== null) dogruKategori = esD
 
   const eslesenModeller = sirala(
     veri.modeller.flatMap((oge) => {
@@ -571,7 +604,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     return {
       dogrudan,
       seriler,
-      modeller: [...kategoriModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))],
+      modeller: [...kategoriModelleri.map((m) => ({ ...m, ad: modelSatirAdi(m.ad, veri.markalar.find((k) => k.id === m.markaId)?.ad) })), ...eslesenModeller.filter((m) => !goruldu.has(m.sku))],
       sayfalar,
     }
   }
@@ -640,11 +673,17 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   if (turler.length === 0) return { dogrudan: null, seriler: eslesenSeriler, modeller: eslesenModeller, sayfalar }
   const goruldu = new Set<string>()
   const turModelleri: Model[] = []
+  // Prototip Arama.dc.html:64-70 (`KT.modeller(tür)`): türün modelleri katalog `dal.<tür>.aile` (mekân) sırasıyla dizilir, veri sırasıyla değil
+  // ("aspiratör": Comfort, Sal, AVenS aspiratörler, HF/S); sitede aynı kural `MEKAN_SERI_SIRASI` (tur-sayfasi.ts:460, mahal.ts:134). Aynı sıra numarasında veri sırası korunur (kararlı).
+  const aileKodu = new Map(veri.seriler.map((s) => [s.aile.id, s.aile.kod]))
   for (const tur of turler) {
-    for (const m of veri.modeller) {
-      if (!tur.kimlikler.has(m.kategoriId) || goruldu.has(m.sku)) continue
+    const turunku = veri.modeller.filter((m) => tur.kimlikler.has(m.kategoriId) && !goruldu.has(m.sku))
+    turunku.sort((a, b) => siraNo(MEKAN_SERI_SIRASI, aileKodu.get(a.aileId) ?? '') - siraNo(MEKAN_SERI_SIRASI, aileKodu.get(b.aileId) ?? ''))
+    for (const m of turunku) {
+      if (goruldu.has(m.sku)) continue // aynı SKU iki ailede ya da iki türde gelirse bir kez (eski döngüyle aynı)
       goruldu.add(m.sku)
-      turModelleri.push(m)
+      // Tür bloğu satırı prototipte markasız (r[0], Arama.dc.html:70); isabet satırı (`eslesenModeller`, katalog.js:174) markalı kalır.
+      turModelleri.push({ ...m, ad: modelSatirAdi(m.ad, veri.markalar.find((k) => k.id === m.markaId)?.ad) })
     }
   }
   return { dogrudan: null, seriler: eslesenSeriler, modeller: [...turModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))], sayfalar }
@@ -735,7 +774,8 @@ function suzgecUygula(bulgu: Bulgu, g: SuzgecGirdisi): SuzgecSonucu {
   const markaDe = (markaId: string | null): string | null => (markaId === null ? null : (markalar.get(markaId)?.slug.toLowerCase() ?? null))
   const seriOgeleri = bulgu.seriler.map((s) => ({ tur: turDe(s.aile.kategori_id), marka: markaDe(s.aile.marka_id) }))
   const modelOgeleri = bulgu.modeller.map((m) => ({ tur: turDe(m.kategoriId), marka: markaDe(m.markaId) }))
-  const ogeler = [...seriOgeleri, ...modelOgeleri]
+  // Sıra prototip Arama.dc.html:75-76: kimlikler önce modellerde, sonra serilerde ilk görülme sırasıyla; sayıya göre azalan, eşitte bu sıra (alfabetik değil).
+  const ogeler = [...modelOgeleri, ...seriOgeleri]
 
   const turler = new Set<string>()
   const markaKumesi = new Set<string>()
@@ -757,7 +797,7 @@ function suzgecUygula(bulgu: Bulgu, g: SuzgecGirdisi): SuzgecSonucu {
   const cipler = (sayilar: Map<string, number>, adlar: Map<string, string>, secili: string | null): AramaCipi[] =>
     [...sayilar]
       .map(([deger, sayi]) => ({ deger, ad: adlar.get(deger) ?? deger, sayi, secili: deger === secili }))
-      .sort((a, b) => b.sayi - a.sayi || a.ad.localeCompare(b.ad, 'tr'))
+      .sort((a, b) => b.sayi - a.sayi)
 
   const gecer = (o: { tur: string | null; marka: string | null }): boolean => (tur === null || o.tur === tur) && (marka === null || o.marka === marka)
   return {
