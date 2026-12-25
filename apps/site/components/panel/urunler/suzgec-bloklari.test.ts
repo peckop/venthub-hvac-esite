@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { agacCoz, type KategoriAgaci } from '@/lib/panel/urunler/agac'
 
-import { suzgecBloklari } from './suzgec-bloklari'
+import { aracSuzgeci, suzgecBloklari } from './suzgec-bloklari'
 
 const G1 = '11111111-1111-4111-8111-111111111111'
 const G2 = '22222222-2222-4222-8222-222222222222'
@@ -62,5 +62,37 @@ describe('suzgecBloklari', () => {
   it('stok: var|yok seçimi işaretlenir, bozuk değer "Hepsi" sayılır', () => {
     expect(suzgecBloklari({ agac, suzgec: { stok: 'yok' }, dil: 'tr', M, onSec: vi.fn() })[3]?.ogeler?.find((o) => o.secili)?.ad).toBe('Stokta yok')
     expect(suzgecBloklari({ agac, suzgec: { stok: 'x' }, dil: 'tr', M, onSec: vi.fn() })[3]?.ogeler?.find((o) => o.secili)?.ad).toBe('Hepsi')
+  })
+})
+
+describe('aracSuzgeci (blok → araç çubuğu süzgeci)', () => {
+  it('verisiz blok: tek "Henüz açık değil" seçeneği, seçili işaretsiz (boş sayılır), seçmek hiçbir şey çağırmaz', () => {
+    const [grup] = suzgecBloklari({ agac: null, suzgec: {}, dil: 'tr', M, onSec: vi.fn() })
+    if (grup === undefined) throw new Error('fikstür')
+    const s = aracSuzgeci(grup)
+    expect(s.baslik).toBe('Grup')
+    expect(s.secenekler).toEqual([{ deger: '0', ad: 'Henüz açık değil' }])
+    expect(s.secili).toBe('0')
+    expect(() => s.onSec?.('0')).not.toThrow()
+  })
+
+  it('ağaçlı blok: model sayısı adın yanında, seçili öğenin sırası seçili değer; seçim blok öğesinin eylemine gider, "Hepsi" (0) temizler', () => {
+    const onSec = vi.fn()
+    const [grup] = suzgecBloklari({ agac, suzgec: { grup: G2 }, dil: 'tr', M, onSec })
+    if (grup === undefined) throw new Error('fikstür')
+    const s = aracSuzgeci(grup)
+    expect(s.secenekler.map((o) => o.ad)).toEqual(['Tüm gruplar', 'Havalandırma (5)', 'Hidrolik (2)'])
+    expect(s.secili).toBe('2')
+    s.onSec?.('1')
+    expect(onSec).toHaveBeenLastCalledWith('grup', G1)
+    s.onSec?.('0')
+    expect(onSec).toHaveBeenLastCalledWith('grup', null)
+    s.onSec?.('9')
+    expect(onSec).toHaveBeenCalledTimes(2)
+  })
+
+  it('hiçbir öğe seçili değilse ilk öğe seçili sayılır', () => {
+    expect(aracSuzgeci({ baslik: 'X', ogeler: [{ ad: 'a' }, { ad: 'b' }] }).secili).toBe('0')
+    expect(aracSuzgeci({ baslik: 'Boş' })).toEqual({ baslik: 'Boş', secenekler: [], secili: '0', onSec: expect.any(Function) })
   })
 })

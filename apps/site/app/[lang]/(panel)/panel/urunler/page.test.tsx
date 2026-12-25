@@ -45,7 +45,16 @@ interface RpcYaniti {
   error?: { code?: string } | null
 }
 
-function sahteIstemci(yanit: RpcYaniti, opsiyon: { kiraci?: string | null; seriler?: unknown[] } = {}) {
+interface SahteOpsiyon {
+  kiraci?: string | null
+  seriler?: unknown[]
+  /** Model sayımı (head count): verilmezse sayım yanıtı sayısızdır (okunamadı). */
+  sayim?: { toplam: number; gizli: number }
+  /** Tür okuması: katalog_aile (id, kategori_id) ve katalog_kategori (id, ad_tr, ad_en) satırları. */
+  tur?: { aile: unknown[]; kategori: unknown[] }
+}
+
+function sahteIstemci(yanit: RpcYaniti, opsiyon: SahteOpsiyon = {}) {
   const rpc = vi.fn<(ad: string, arguman?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>>(async () => ({ data: yanit.data ?? null, error: yanit.error ?? null }))
   const kiraci = opsiyon.kiraci === undefined ? KIRACI : opsiyon.kiraci
   const istemci = {
@@ -55,14 +64,34 @@ function sahteIstemci(yanit: RpcYaniti, opsiyon: { kiraci?: string | null; seril
     },
     rpc,
     // Seri okuması (URN-382): `.eq('tenant_id', …).order().order().range()` zinciri; tek sayfa (500'den az satır) döner.
-    from: ((): unknown => {
+    // Tür ve sayım okumaları (URN-392) zinciri bekler (thenable); sayımda durum = taslak süzgeci gizliyi ayırır.
+    from: ((tablo: string): unknown => {
+      const suzgecler: Array<[string, unknown]> = []
       const zincir = {
-        eq: () => zincir,
+        eq: (kolon: string, deger: unknown) => {
+          suzgecler.push([kolon, deger])
+          return zincir
+        },
+        in: () => zincir,
         order: () => zincir,
         range: async () => ({ data: opsiyon.seriler ?? [{ id: SERI_ID, ad_tr: 'Lineo', durum: 'yayinda' }], error: null }),
+        then: (tamam: (y: unknown) => unknown, hata: (e: unknown) => unknown) => {
+          const gizli = suzgecler.some(([k, v]) => k === 'durum' && v === 'taslak')
+          const y =
+            tablo === 'katalog_model'
+              ? opsiyon.sayim === undefined
+                ? { count: null, error: null }
+                : { count: gizli ? opsiyon.sayim.gizli : opsiyon.sayim.toplam, error: null }
+              : opsiyon.tur === undefined
+                ? { data: null, error: { code: 'XX000' } }
+                : tablo === 'katalog_aile'
+                  ? { data: opsiyon.tur.aile, error: null }
+                  : { data: opsiyon.tur.kategori, error: null }
+          return Promise.resolve(y).then(tamam, hata)
+        },
       }
       return { select: () => zincir }
-    }) as () => unknown,
+    }) as (tablo: string) => unknown,
   }
   return { istemci, rpc }
 }
@@ -94,7 +123,7 @@ function suspenseBul(dugum: ReactNode): ReactElement<{ fallback?: ReactNode }> |
   return null
 }
 
-async function ac(yanit: RpcYaniti, opsiyon: { kiraci?: string | null; seriler?: unknown[] } = {}, sorgu: Record<string, string> = {}, lang = 'tr') {
+async function ac(yanit: RpcYaniti, opsiyon: SahteOpsiyon = {}, sorgu: Record<string, string> = {}, lang = 'tr') {
   const { istemci, rpc } = sahteIstemci(yanit, opsiyon)
   istemciFabrikasi.mockResolvedValue(istemci)
   const el = await UrunlerSayfasi({ params: Promise.resolve({ lang }), searchParams: Promise.resolve(sorgu) })
@@ -166,32 +195,65 @@ describe('ürünler sayfası', () => {
     for (const ad of ['p_ara', 'p_durum', 'p_kaynak', 'p_aile_id', 'p_fotosuz', 'p_teklif_modu']) expect(Object.hasOwn(arg, ad), ad).toBe(false)
   })
 
-  it('ana düğme "Yeni ürün" etkin ve basılınca "Henüz açık değil" der; İçe/Dışa aktar ve kayıt çubuğu devre dışı; Kayıtlı yazar (UL-8, 74-76, TSR-277)', async () => {
+  it('alt yapışkan şerit: "N model · N gizli · süzgeçte N" (iki sayım, sayılar yerel biçimli); sayım okunamazsa "N kayıt" (URN-392)', async () => {
+    const { istemci } = sahteIstemci(sayfa([satir(1)], 1), { sayim: { toplam: 1306, gizli: 12 } })
+    const from = vi.spyOn(istemci, 'from')
+    istemciFabrikasi.mockResolvedValue(istemci)
+    render(await coz(await UrunlerSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({}) })))
+    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('1.306 model · 12 gizli · süzgeçte 1')
+    // Sayımlar katalog_model üzerinde iki sorgudur (ayrıntı sayim.test.ts: HEAD, kiracı süzgeçli); başka model okuması yoktur.
+    expect(from.mock.calls.filter(([t]) => t === 'katalog_model')).toHaveLength(2)
+    cleanup()
+    await ac(sayfa([satir(1)], 1))
+    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('1 kayıt')
+  })
+
+  it('Tür sütunu gerçek tür adını yazar (seri → kategori); okunamadığında "Henüz açık değil" kalır (URN-392)', async () => {
+    await ac(sayfa([satir(1)]), { tur: { aile: [{ id: SERI_ID, kategori_id: 'k-1' }], kategori: [{ id: 'k-1', ad_tr: 'Aksiyel Fan', ad_en: 'Axial Fan' }] } })
+    expect(within(screen.getByRole('table')).getByText('Aksiyel Fan')).toBeTruthy()
+    cleanup()
     await ac(sayfa([satir(1)]))
-    const yeni = screen.getByRole('button', { name: 'Yeni ürün' }) as HTMLButtonElement
-    expect(yeni.disabled).toBe(false)
+    expect(within(screen.getByRole('table')).queryByText('Aksiyel Fan')).toBeNull()
+    expect(within(screen.getByRole('table')).getAllByText('Henüz açık değil').length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('eylem seti İçe aktar, Dışa aktar, Yeni ürün (sırayla); Kaydet, Geri al ve "Kayıtlı" yok; Yeni ürün ürün kartının yeni ürün kabuğuna giden etkin bağlantı (UL-74..76, URN-392)', async () => {
+    await ac(sayfa([satir(1)]))
+    const yeni = screen.getByRole('link', { name: 'Yeni ürün' })
+    expect(yeni.getAttribute('href')).toBe('/tr/panel/urunler/yeni')
+    expect(screen.queryByRole('button', { name: 'Yeni ürün' })).toBeNull()
     expect(screen.queryByText('Henüz açık değil', { selector: '[role="status"]' })).toBeNull()
-    fireEvent.click(yeni)
-    expect(screen.getByText('Henüz açık değil', { selector: '[role="status"]' })).toBeTruthy()
-    expect(yonlendir.push).not.toHaveBeenCalled()
-    for (const ad of ['İçe aktar', 'Dışa aktar', 'Kaydet']) {
+    for (const ad of ['İçe aktar', 'Dışa aktar']) {
       const dugme = screen.getByRole('button', { name: ad })
       expect((dugme as HTMLButtonElement).disabled, ad).toBe(true)
       expect(dugme.getAttribute('aria-disabled'), ad).toBe('true')
       expect(dugme.getAttribute('title'), ad).toBe('Henüz açık değil')
     }
-    expect(screen.getByText('Kayıtlı')).toBeTruthy()
-    expect((screen.getByRole('button', { name: /Değişiklikleri geri al/ }) as HTMLButtonElement).disabled).toBe(true)
+    const ice = screen.getByRole('button', { name: 'İçe aktar' })
+    const disa = screen.getByRole('button', { name: 'Dışa aktar' })
+    expect(ice.compareDocumentPosition(disa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(disa.compareDocumentPosition(yeni) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Değişiklikleri geri al/ })).toBeNull()
+    expect(screen.queryByText('Kayıtlı')).toBeNull()
   })
 
-  it('süzgeç düğmeleri ARAÇ ÇUBUĞUNDA (Durum, Seri); sol blokta Grup/Tür/Marka/Fiyat/Stok başlıkları "Henüz açık değil" (UL-35, 38-41, 44)', async () => {
+  it('YEDİ süzgeç ARAÇ ÇUBUĞUNDA ve bu sırayla: Grup, Tür, Seri, Marka, Durum, Fiyat aralığı, Stok; verisi olmayanlar "Henüz açık değil" der, sol blokta süzgeç yok (UL-35, 38-41, 44, URN-392)', async () => {
     await ac(sayfa([satir(1)]))
-    expect(screen.getByRole('button', { name: /^Durum/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /^Seri/ })).toBeTruthy()
+    const ustSatir = document.querySelector('[data-liste-ust-satir]') as HTMLElement
+    const adlar = ['Grup', 'Tür', 'Seri', 'Marka', 'Durum', 'Fiyat aralığı', 'Stok']
+    const dugmeler = within(ustSatir).getAllByRole('button').filter((b) => b.getAttribute('aria-haspopup') === 'menu' && adlar.some((a) => (b.textContent ?? '').startsWith(a)))
+    expect(dugmeler.map((b) => adlar.find((a) => (b.textContent ?? '').startsWith(a)))).toEqual(adlar)
+    // Ağaç bugün okunmuyor (sahte istemci ağaç vermez): Grup, Tür, Marka, Fiyat aralığı ve Stok verisiz.
+    for (const ad of ['Grup', 'Tür', 'Marka', 'Fiyat aralığı', 'Stok']) {
+      fireEvent.click(within(ustSatir).getByRole('button', { name: new RegExp(`^${ad}`) }))
+      expect(screen.getByRole('menuitem', { name: /Henüz açık değil/ }), ad).toBeTruthy()
+    }
+    // Sol blokta Grup/Tür/Marka/Fiyat/Stok başlığı YOKTUR; Görünüm (Liste, Özet tablo), Grupla ve İndir vardır.
     const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
-    for (const baslik of ['Grup', 'Marka', 'Fiyat aralığı', 'Stok']) expect(within(rail).getByText(baslik), baslik).toBeTruthy()
-    expect(within(rail).getAllByText('Henüz açık değil').length).toBeGreaterThanOrEqual(5)
-    fireEvent.click(screen.getByRole('button', { name: /^Durum/ }))
+    for (const baslik of ['Grup', 'Marka', 'Fiyat aralığı', 'Stok']) expect(within(rail).queryByText(baslik), baslik).toBeNull()
+    for (const baslik of ['Görünüm', 'Grupla', 'İndir']) expect(within(rail).getByText(baslik), baslik).toBeTruthy()
+    fireEvent.click(within(ustSatir).getByRole('button', { name: /^Durum/ }))
     for (const ad of ['Hepsi', 'Görünür', 'Gizli', 'Fotoğrafsız', 'Arşiv']) expect(screen.getByRole('menuitem', { name: new RegExp(ad) }), ad).toBeTruthy()
     fireEvent.click(screen.getByRole('menuitem', { name: /Fotoğrafsız/ }))
     expect(yonlendir.replace).toHaveBeenLastCalledWith('/tr/panel/urunler?lk-s-durum=fotosuz', { scroll: false })
@@ -325,16 +387,20 @@ describe('ürünler sayfası', () => {
     for (const metin of ['Kayıt yok. Başlamak için bir yol seçin.', 'Elle ekleyin', 'Ürün ekle', "Excel'den içe aktarın", 'İçe aktar', 'Fiyat listesinden', 'Fiyatlara git']) expect(within(bolum).getByText(metin), metin).toBeTruthy()
   })
 
-  it('sol blokta kayıtlı görünüm, açılış görünümü, grup/tür/marka/fiyat/stok/grupla/özet/indir öğeleri GERÇEKTEN devre dışı (UL-47, 60, 61)', async () => {
+  it('sol blok: Görünüm (Liste seçili, Özet tablo devre dışı), Gruplama ve İndir; kayıtlı görünüm, açılış görünümü, grupla, indir öğeleri GERÇEKTEN devre dışı (UL-47, 60, 61, URN-392)', async () => {
     await ac(sayfa([satir(1)]))
     const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
-    for (const baslik of ['Görünüm olarak kaydet', 'Açılış görünümü', 'Grup', 'Marka', 'Fiyat aralığı', 'Stok']) expect(within(rail).getByText(baslik), baslik).toBeTruthy()
+    for (const baslik of ['Görünüm olarak kaydet', 'Açılış görünümü', 'Görünüm', 'Grupla', 'İndir']) expect(within(rail).getByText(baslik), baslik).toBeTruthy()
+    // Grup, Tür, Marka, Fiyat aralığı ve Stok araç çubuğuna taşındı: sol blokta başlıkları yok.
+    for (const baslik of ['Grup', 'Marka', 'Fiyat aralığı', 'Stok']) expect(within(rail).queryByText(baslik), baslik).toBeNull()
     const dugmeler = within(rail).getAllByRole('button', { name: 'Henüz açık değil' }) as HTMLButtonElement[]
-    expect(dugmeler.length).toBeGreaterThanOrEqual(10)
+    expect(dugmeler.length).toBeGreaterThanOrEqual(4)
     for (const d of dugmeler) {
       expect(d.disabled).toBe(true)
       expect(d.getAttribute('aria-disabled')).toBe('true')
     }
+    expect((within(rail).getByRole('button', { name: /Özet tablo/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(within(rail).getByRole('button', { name: 'Liste' })).toBeTruthy()
   })
 
   it('seri okuması hata verirse Seri süzgeç düğmesi kaybolmaz: "Henüz açık değil" seçeneğiyle kalır; liste çizilir', async () => {
@@ -353,12 +419,16 @@ describe('ürünler sayfası', () => {
     expect(yonlendir.replace).not.toHaveBeenCalled()
   })
 
-  it('seri sayısı gerçekten sıfırsa Seri süzgeç düğmesi ve "Henüz açık değil" yazısı hiç çıkmaz', async () => {
+  it('seri sayısı gerçekten sıfırsa Seri süzgeci yine çizilir (yedi süzgeç sabit) ve yalnız "Henüz açık değil" der; seçilince adres değişmez', async () => {
     const { istemci } = sahteIstemci(sayfa([satir(1)]), { seriler: [] })
     istemciFabrikasi.mockResolvedValue(istemci)
     render(await coz(await UrunlerSayfasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve({}) })))
     expect(within(screen.getByRole('table')).getByText('Fan 1')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /^Seri/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Seri/ }))
+    const bilgi = screen.getByRole('menuitem', { name: /Henüz açık değil/ })
+    yonlendir.replace.mockClear()
+    fireEvent.click(bilgi)
+    expect(yonlendir.replace).not.toHaveBeenCalled()
   })
 
   it('küçük resim kutusu (UL-10) boş çizilir; Maliyet ve Ürün kodu (SKU) sütunları sütun panelinde; maliyet verisi uydurulmaz (UL-18)', async () => {
@@ -564,13 +634,14 @@ describe('seri seviyesi (URN-380)', () => {
 describe('site kipi (URN-384)', () => {
   const UST_EYLEMLER = ['Yeni ürün', 'İçe aktar', 'Dışa aktar'] as const
 
-  it('Model seviyesi: başlık Sitede ürünler, alt metin yok; Ekle/İçe/Dışa aktar çizilmez; Kayıt çubuğu yerinde (TR)', async () => {
+  it('Model seviyesi: başlık Sitede ürünler, alt metin yok; Ekle/İçe/Dışa aktar çizilmez; Kaydet/Geri al yok (TR)', async () => {
     const rpc = await ac(sayfa([satir(1)]), {}, { kip: 'site' })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sitede ürünler')
     expect(screen.queryByText(/Sitede hangi ürünlerin görüneceği/)).toBeNull()
     expect(screen.queryByText(/Bütün ürün kayıtları/)).toBeNull()
     for (const ad of UST_EYLEMLER) expect(screen.queryByRole('button', { name: ad }), ad).toBeNull()
-    expect(screen.getByRole('button', { name: 'Kaydet' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Yeni ürün' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
     // Okuma değişmez: aynı RPC, aynı parametreler.
     expect(rpc).toHaveBeenCalledWith('katalog_panel_model_liste', expect.objectContaining({ p_tenant: KIRACI, p_boyut: 50, p_sayfa: 1, p_sirala: 'ad', p_yon: 'asc' }))
     expect(within(screen.getByRole('table')).getByText('Fan 1')).toBeTruthy()
@@ -581,12 +652,12 @@ describe('site kipi (URN-384)', () => {
     for (const sorgu of sorgular) {
       await ac(sayfa([satir(1)]), {}, sorgu)
       expect(screen.getByRole('heading', { level: 1 }).textContent, JSON.stringify(sorgu)).toBe('Ürünler')
-      for (const ad of UST_EYLEMLER) expect(screen.getByRole('button', { name: ad }), ad).toBeTruthy()
+      for (const ad of UST_EYLEMLER) expect(screen.getByRole(ad === 'Yeni ürün' ? 'link' : 'button', { name: ad }), ad).toBeTruthy()
       cleanup()
     }
     await acSeri(seriSaglayici(), { seviye: 'seri', kip: 'xyz' })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Seriler')
-    for (const ad of UST_EYLEMLER) expect(screen.getByRole('button', { name: ad }), ad).toBeTruthy()
+    for (const ad of UST_EYLEMLER) expect(screen.getByRole(ad === 'Yeni ürün' ? 'link' : 'button', { name: ad }), ad).toBeTruthy()
   })
 
   it('satır menüsü: site kipinde "Gizle" / "Göster" (devre dışı), Katalog kipinde "Sitede gizle" / "Sitede göster"', async () => {

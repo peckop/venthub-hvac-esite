@@ -9,6 +9,7 @@ import { seriModelleriSorgusu, siteKipiMi } from '@/lib/panel/urunler/seri-eslem
 import type { SeriSatiri } from '@/lib/panel/urunler/seri-tipler'
 
 import type { UrunMetni } from './metin'
+import { SeviyeAnahtari } from './seviye-anahtari'
 
 /**
  * Panel › Ürünler › Seri seviyesi (URN-380; şartname UR-1, UR-4, UR-8, UR-10, UR-14). SALT OKUNUR: yazma yolu yoktur.
@@ -31,6 +32,8 @@ export interface SeriListeProps {
   sorgu: string
   dil: 'tr' | 'en'
   metin: UrunMetni
+  /** Seri · Model hapının adresleri (araç çubuğunda arama ve süzgeçlerle aynı satır); adres tabanı çağıranındır. */
+  seviyeAdresleri: Readonly<Record<'seri' | 'model', string>>
 }
 
 const adiYaz = (k: SeriSatiri, dil: 'tr' | 'en'): string => (dil === 'en' ? (k.adEn ?? k.adTr) : k.adTr)
@@ -122,6 +125,7 @@ export function SeriListe(p: SeriListeProps) {
         suzgecYeri="arac"
         suzgecSecenekleri={{ [URUN_SUZGEC_DURUM]: DURUM_SECENEKLERI.map((s) => ({ deger: s.deger, ad: M(s.anahtar) })) }}
         suzgecBasliklari={{ [URUN_SUZGEC_DURUM]: M('pu.durum') }}
+        aracOnu={<SeviyeAnahtari seviye="seri" adresler={p.seviyeAdresleri} metin={metin} />}
         satirDurumu={(k) => ({ soluk: k.durum !== 'yayinda' })}
         bakis={bakis}
         satirEylemleri={satirEylemleri}

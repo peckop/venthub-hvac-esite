@@ -15,8 +15,6 @@ export const URUN_ANAHTARLARI = [
   'pu.ara-model', 'pu.temizle', 'pu.bos',
   // bakış ve eylemler
   'pk.fiyat', 'pk.stok', 'pu.teklife', 'pn.ac', 'pu.ekle', 'pu.ice', 'pu.disa', 'pu.sitede-gizle', 'pu.sitede-goster',
-  // kayıt çubuğu
-  'ma.kayitli', 'ma.kaydet', 'tm.vazgec',
   // kalıbın sol blokları (Grupla, Özet tablo, İndir)
   't.grupla', 'liste.ozet-tablo', 'ds.belge-indir',
   // arka ucu olmayan her öğe için tek anahtar
@@ -31,6 +29,8 @@ export const URUN_ANAHTARLARI = [
   'pn.site-urunler', 'pu.gizle', 'pu.goster',
   // Grup, Tür, Marka ve Stok süzgeç blokları (ALT-442 A2/A3, URN-388): "Hepsi" satırları ve Stok seçenekleri (sözlükte TR ve EN dolu)
   'pu.tum-gruplar', 'pu.tum-turler', 'pu.tum-markalar', 'pu.f-stok-hep', 'pu.f-stok-var', 'pu.f-stok-yok',
+  // Alt yapışkan durum şeridi (URN-392): "{n} model · {g} gizli · süzgeçte {b}"
+  'pu.ozet-model',
 ] as const
 
 /**
