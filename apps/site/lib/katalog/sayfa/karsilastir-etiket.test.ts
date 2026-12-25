@@ -23,11 +23,12 @@ describe('karsilastirEtiketleri', () => {
     expect(karsilastirEtiketleri(sozluk('en')).sesAdi).toBe('Sound pressure Lp')
   })
 
-  it('KS-14: faz ve çap biçimi prototipteki gibi (Trifaze/Monofaze, Ø)', () => {
-    const tr = karsilastirEtiketleri(sozluk('tr'))
-    expect(tr.fazAdlari).toEqual({ mono: 'Monofaze', tri: 'Trifaze' })
-    expect(tr.capOnEki).toBe('\u00D8')
-    expect(karsilastirEtiketleri(sozluk('en')).fazAdlari).toEqual({ mono: 'Single-phase', tri: 'Three-phase' })
+  it('URN-387 K5: faz ve çap prototipteki gibi ham biçimde yazılır ("3~", "315" + satır adı altında mm): ad ve ön ek verilmez', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const e = karsilastirEtiketleri(sozluk(dil))
+      expect(e.fazAdlari).toBeUndefined()
+      expect(e.capOnEki).toBeUndefined()
+    }
   })
 
   it('hız etiketi {n} yer tutucusunu doldurur', () => {

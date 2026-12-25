@@ -342,8 +342,24 @@ describe('karşılaştır sayfası: sayfa sonu "Sırada ne var" bandı (KS-17)',
     expect(screen.queryByRole('button', { name: /Seçilenleri teklif listesine ekle/ })).toBeNull()
   })
 
+  it('URN-387 K2: kıyas deposu BOŞKEN (yalnız adresten gelen ziyaretçi) "Seçilenleri teklif listesine ekle" çizilmez; depo dolunca çizilir (prototip katalog.js:788)', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    agKur()
+    const l = listeKur()
+    const { unmount } = render(l.sar(await Sayfa(ozellik('tr'))))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(screen.getByRole('heading', { level: 2, name: 'Sırada ne var?' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Seçilenleri teklif listesine ekle/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Ürünler\s+Bütün ürün grupları\./ })).toBeTruthy()
+    unmount()
+    depoyaYaz(['VRT-1', 'VRT-2'])
+    render(l.sar(await Sayfa(ozellik('tr'))))
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Seçilenleri teklif listesine ekle/ })).toBeTruthy())
+  })
+
   it('2+ modelde "Seçilenleri teklif listesine ekle": hepsini iki dilin adı ve adresiyle listeye ekler, listede olanı yinelemez, paneli açar', async () => {
     sahte.sorgu.deger = 'skuler=VRT-1,VRT-2,VRT-3'
+    depoyaYaz(['VRT-1', 'VRT-2', 'VRT-3'])
     agKur()
     const l = listeKur(['VRT-2'])
     render(l.sar(await Sayfa(ozellik('tr'))))
@@ -356,6 +372,7 @@ describe('karşılaştır sayfası: sayfa sonu "Sırada ne var" bandı (KS-17)',
 
   it('1 modelde kart tekil adlıdır ("Teklif listesine ekle"); İngilizce sayfada EN metin', async () => {
     sahte.sorgu.deger = 'skuler=VRT-1'
+    depoyaYaz(['VRT-1'])
     agKur()
     const l = listeKur()
     render(l.sar(await Sayfa(ozellik('en'))))
