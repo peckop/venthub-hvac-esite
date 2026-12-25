@@ -111,14 +111,33 @@ export interface KararDurumu {
 }
 
 /**
+ * Kalemler ve toplamlar birbirini tutuyor mu (STS-105 K2): kalem tutarları toplamı ara toplama, ara toplam + KDV genel toplama eşit olmalı.
+ * Tolerans kalem sayısı kadar kuruştur (kalem başı yuvarlama; belge toplamıyla aynı kural). Kalem listesi ya da toplamlar verilmemişse
+ * denetlenecek bir şey yoktur (true). Sayılar sonlu değilse tutmuyor sayılır (genel toplam zaten ayrıca denetlenir).
+ */
+export function toplamlarTutuyor(toplamlar: TeklifOnayToplamlari | undefined, kalemler: ReadonlyArray<Pick<TeklifOnayKalemi, 'tutar'>> | undefined): boolean {
+  if (toplamlar === undefined || kalemler === undefined) return true
+  const { araToplam, kdv, genel } = toplamlar
+  if (![araToplam, kdv, genel].every(Number.isFinite)) return false
+  const kurus = (x: number) => Math.round(x * 100)
+  const tolerans = Math.max(1, kalemler.length)
+  const kalemKurus = kalemler.reduce((t, k) => t + kurus(k.tutar), 0)
+  if (!Number.isFinite(kalemKurus)) return false
+  return Math.abs(kalemKurus - kurus(araToplam)) <= tolerans && Math.abs(kurus(araToplam) + kurus(kdv) - kurus(genel)) <= tolerans
+}
+
+/**
  * Karar durumu. SAĞLAM SINIR: genel toplam sonlu bir sayı değilse (`toplamlar` verilmişse) ya da geçerlilik tarihi DOLU ama çözülemiyorsa
  * müşteri işlem yapamaz (`islem` false, kutu kapalı): bozuk bir belge üzerinde kabul düğmesi açılmaz.
  */
-export function kararDurumu(g: Pick<TeklifOnayGorunumu, 'durum' | 'gecerlilik'> & { toplamlar?: Pick<TeklifOnayToplamlari, 'genel'> }, bugun: string): KararDurumu {
+export function kararDurumu(
+  g: Pick<TeklifOnayGorunumu, 'durum' | 'gecerlilik'> & { toplamlar?: TeklifOnayToplamlari; kalemler?: ReadonlyArray<Pick<TeklifOnayKalemi, 'tutar'>> },
+  bugun: string,
+): KararDurumu {
   const gun = kalanGun(g.gecerlilik, bugun)
   const bitti = gun !== null && gun < 0
   const kabul = g.durum === 'kabul' || g.durum === 'siparise_dondu'
-  const saglam = (g.toplamlar === undefined || Number.isFinite(g.toplamlar.genel)) && (g.gecerlilik === null || gun !== null)
+  const saglam = (g.toplamlar === undefined || Number.isFinite(g.toplamlar.genel)) && (g.gecerlilik === null || gun !== null) && toplamlarTutuyor(g.toplamlar, g.kalemler)
   const islem = g.durum === 'gonderildi' && !bitti && saglam
   return {
     islem,
