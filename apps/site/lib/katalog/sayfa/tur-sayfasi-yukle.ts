@@ -1,6 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogKategori, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
+import { turTekilAdlari } from './anasayfa'
 import { teknikMetni } from './grup'
 import { onGecer, type BulucuModeli } from './grup-bulucu'
 import { TASLAK_BULUCU_VERISI } from './grup-bulucu-veri'
@@ -65,6 +66,7 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
     y.fotografliModeller(),
     y.seriGorselYollari(),
   ])
+  const turTekil = turTekilAdlari(agac, dil)
   const sutunlar = kategoriSutunlari(agac).get(kategori.id) ?? sutunSec(kategori.kod, '', kategori.kart_kolonlari)
   const modelListeleri = await Promise.all(aileler.map(async (aile) => ({ aile, modeller: await y.aileModelleri(aile.id) })))
   const fotoluKume = new Set(fotolu)
@@ -83,7 +85,7 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
     const marka = markaAdi(markalar, aile.marka_id)
     for (const m of modeller) {
       const foto = modelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kart.foto ?? null)
-      const satir = turModeli(m, seri, sutunlar, dil, marka, foto)
+      const satir = turModeli(m, seri, sutunlar, dil, marka, foto, turTekil.get(aile.kategori_id) ?? turTekil.get(kategori.id))
       if (satir === null) continue
       satirlar.push(satir)
       // İş süzmesi bayrakları (`grup.ts` ile aynı kural): ATEX işareti ya da seri adında atex/radon, kararlı seri kodu, uygulama alanı anahtarları.

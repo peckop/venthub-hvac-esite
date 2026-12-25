@@ -1,4 +1,5 @@
 import { adBicim } from '@/lib/katalog/ad-bicim'
+import { seriSatiri } from '@/lib/katalog/tur-sozcukleri'
 import { MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
 import { GRUP_KADEMELERI } from './grup-kademe-tohum'
 import type { Dil } from '@/lib/dil'
@@ -7,8 +8,9 @@ import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, Katalo
 import type { Json } from '@db/database.types'
 import { modelListeAdlari } from './marka-on-eki'
 import type { GrupBulucuVerisi } from './grup-bulucu-veri'
-import { markasizAd, modelSatirAdi } from './grup-istemci'
+import { modelSatirAdi } from './grup-istemci'
 import { ilgiliTurler, type GrupIlgiliTur } from './grup-ilgili'
+import { turTekilAdlari } from './anasayfa'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
 import { kasaSerisiMi } from './kasa-iliskisi'
 import { kartDegerleri, sutunSec, type SutunKodu } from './kart-ozellikleri'
@@ -297,11 +299,13 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   const okunan = await gruplaOku(sirali, OKUMA_GRUBU, (u) => y.aileModelleri(u.aile.id))
   const alanBaglari = y.aileAlanKodlari === undefined ? new Map<string, ReadonlySet<string>>() : await y.aileAlanKodlari()
   const modeller: GrupModeli[] = []
+  const turTekil = turTekilAdlari(agac, dil)
   sirali.forEach(({ aile, turId }, i) => {
     const [seriKarti] = seriKartlari([aile], dil)
     const marka = markaAdi.get(aile.marka_id)
-    // Model satırı ikinci satırı "SKU · motor · seri" (GR-65): marka satırın başka yerinde yazar, seri adında marka tekrarlanmaz.
-    const seriAdi = markasizAd(seriKarti?.kisaAd ?? seriKarti?.ad ?? '', marka)
+    // Seri satırı "<seri kısa adı> · <kısa tekil tür>" (URN-403): marka satırda ayrı alanda yazılır (GR-65), seri adına girmez (`seriSatiri`, markaAyri).
+    const seriKisaAdi = seriKarti?.kisaAd ?? seriKarti?.ad ?? ''
+    const turAdi = turTekil.get(aile.kategori_id) ?? turTekil.get(turId)
     for (const model of okunan[i] ?? []) {
       const [b] = modelBaglantilari([model], dil)
       if (b === undefined) continue
@@ -309,10 +313,11 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
         const d = kartDegerleri(model.teknik, [k], dil)[0]
         return d === undefined ? { v: null } : d.birim === undefined ? { v: d.v } : { v: d.v, birim: d.birim }
       })
+      const satirAdi = adBicim(modelSatirAdi(b.ad, marka), dil)
       const satir: GrupModeli = {
         sku: model.sku,
-        ad: adBicim(modelSatirAdi(b.ad, marka), dil),
-        seri: seriAdi,
+        ad: satirAdi,
+        seri: seriSatiri({ seriAdi: seriKisaAdi, urunAdi: satirAdi, turAdi, markaAdi: marka, markaAyri: true, dil }) ?? seriKisaAdi,
         tur: turId,
         marka_suz: marka ?? '',
         degerler,

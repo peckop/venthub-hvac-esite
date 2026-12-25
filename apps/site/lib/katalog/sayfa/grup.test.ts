@@ -241,7 +241,7 @@ describe('grupIcerigi', () => {
     expect(g?.modeller.map((m) => m.sku)).toEqual(['C-1', 'B-1', 'D-1', 'A-1'])
   })
 
-  it('GR-65: model satırı ikinci satırı "SKU · motor · seri": kod yoksa SKU, motor teknikten, seri adı markasız', async () => {
+  it('GR-65 + URN-403: model satırı "SKU · motor · seri": kod yoksa SKU, motor teknikten; seri satırı kısa ad, marka ayrı alanda olduğundan seri adında yok', async () => {
     const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 2 })]
     const modeller = {
       's-ca': [
