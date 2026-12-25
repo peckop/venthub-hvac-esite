@@ -1,3 +1,5 @@
+-- squawk-ignore-file adding-not-nullable-field
+-- adding-not-nullable-field gerekçesi: tablo canlıda 1 satır (2026-12-25 salt okuma), baştan ACCESS EXCLUSIVE kilitli aynı işlemde; kolon önce boş eklenip doldurulur, SET NOT NULL tarama süresi ölçülemeyecek kadar kısa.
 -- ALT-458: iade numarası (IA00001) — kolon, kiracı başına sıra sayacı, damgalama tetiği, eski kayıtların geriye dönük numaralanması,
 --          yönetici okuma işlevlerine numara kolonu.
 -- KAYNAK/CETVEL: docs/standards/document-numbering-standard.md (§2.2 yeni), migration-safety-standard.md, rls-yetki-karari-standard.md.
