@@ -87,6 +87,11 @@ export interface ListeOrtak<T> {
   /** LK-18: kayıt hiç yoksa / süzgeç sonucu boşsa metinler. */
   bos?: string
   bosSuzgec?: string
+  /**
+   * Boş metni seçili süzgece göre verir (prototip Talepler: durum "Yeni" iken `tl.bos-yeni`, değilse `tl.bos`). Dönen metin `bos` ve `bosSuzgec`in önüne geçer;
+   * `undefined` dönerse ya da prop verilmezse bugünkü kural sürer (süzgeç ya da arama varsa `bosSuzgec`, yoksa `bos`).
+   */
+  bosSecimli?: (durum: { suzgec: Readonly<Record<string, string>>; arama: string }) => string | undefined
   bosEylem?: { ad: string; onClick: () => void; tur?: 'ana' | 'cerceveli' | 'sade' }
   aramaYerTutucu?: string
   /** false: arama metni satırda vurgulanmaz (varsayılan açık, LK-15). Hücre metnini bölen vurgu istemeyen ekran için. */

@@ -271,7 +271,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
                   return k === undefined ? [] : (p.satirEylemleri?.(k) ?? []).map(({ bakisAc, ...e }) => (bakisAc === true && bakisAcik ? { ...e, onClick: () => setBakilan(id) } : e))
                 }
           }
-          bos={Object.keys(durum.suzgec).length > 0 || durum.arama !== '' ? (p.bosSuzgec ?? p.bos) : p.bos}
+          bos={p.bosSecimli?.({ suzgec: durum.suzgec, arama: durum.arama }) ?? (Object.keys(durum.suzgec).length > 0 || durum.arama !== '' ? (p.bosSuzgec ?? p.bos) : p.bos)}
           aramaVurgu={durum.arama === '' || p.aramaVurgusu === false ? undefined : durum.arama}
           bosEylem={
             Object.keys(durum.suzgec).length > 0 || durum.arama !== ''
