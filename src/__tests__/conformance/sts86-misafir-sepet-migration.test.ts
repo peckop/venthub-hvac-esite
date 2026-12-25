@@ -153,12 +153,20 @@ describe('INV-STS86-P1-MIGRATION-1 · dosya, işlem ve genel kurallar (metin)', 
   it('yeni kolon adları tabanda YOK (çakışma yok) ve yeni kısıt adları tabanda YOK', () => {
     const kolonlar = ['misafir', 'misafir_sepet_id', 'kargo_tutari', 'anonimlestirildi_at', 'checkout_form_url', 'form_acildi_at', 'form_kilidi_at', 'form_kilidi_sahibi', 'onceki_odeme_tokenlari', 'on_bilgi_kopyasi', 'yasal_onay_kaydi']
     const orders = /CREATE TABLE IF NOT EXISTS "public"\."venthub_orders" \([\s\S]*?\n\);/.exec(TABAN)![0]
+    // Taban migration'dan ÖNCE alınmışsa kolonlar yok; migration canlıya inip taban yenilendikten sonra (24 Aralık
+    // üçüncü tazeleme) kolonlar tabanda VARDIR ve beklenen durum tersine döner. İkisi de ölçülür.
+    const tabanMigrationSonrasi = TABAN.includes('misafir_sepet')
     for (const k of kolonlar) {
-      expect(orders, `taban venthub_orders.${k}`).not.toContain(`"${k}"`)
+      if (tabanMigrationSonrasi) expect(orders, `taban venthub_orders.${k} (migration sonrası taban)`).toContain(`"${k}"`)
+      else expect(orders, `taban venthub_orders.${k}`).not.toContain(`"${k}"`)
       expect(SQL_KUCUK, `migration venthub_orders.${k}`).toContain(`add column if not exists ${k} `)
     }
-    expect(TABAN).not.toContain('misafir_sepet')
-    expect(TABAN).not.toContain('"vitrin_fiyat"')
+    if (tabanMigrationSonrasi) {
+      expect(TABAN).toContain('"vitrin_fiyat"')
+    } else {
+      expect(TABAN).not.toContain('misafir_sepet')
+      expect(TABAN).not.toContain('"vitrin_fiyat"')
+    }
   })
 
   it('pg_cron: guard li zamanlama, ad ve günlük; kurulu uzantıda oluşmazsa DÜŞER', () => {
