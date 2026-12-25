@@ -25,6 +25,8 @@ export const PANEL_OLCUM_GRUBU = '(panel-olcum)'
 export const PANEL_OLCUM_SABLONLARI: readonly string[] = [
   '[lang]/panel-olcum',
   '[lang]/panel-olcum/plan/[kimlik]',
+  '[lang]/panel-olcum/sayfalar',
+  '[lang]/panel-olcum/yazilar',
   '[lang]/panel-olcum/yetkisiz',
 ]
 
