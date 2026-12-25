@@ -121,7 +121,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
   const hucre = (etiket: string, deger: string, uyari = false) => (
     <div data-ozet-hucre="" {...(uyari ? { 'data-uyari': '' } : {})}>
       <span>{etiket}</span>
-      <strong>{deger}</strong>
+      <strong title={deger}>{deger}</strong>
     </div>
   )
 
@@ -153,6 +153,13 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
                 <span data-kalem-sayisi="">{kalemSayisi}</span>
               </div>
               <table className="to-tablo">
+                <colgroup>
+                  <col data-kol="ad" />
+                  <col data-kol="adet" />
+                  <col data-kol="fiyat" />
+                  <col data-kol="isk" />
+                  <col data-kol="tutar" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th scope="col">{M('ql.urun')}</th>
@@ -176,9 +183,16 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
                     return (
                       <Fragment key={i}>
                         <tr data-kalem="">
-                          <td>
-                            <div className="to-kalem-ad">{k.ad}</div>
-                            {k.aciklama !== null && k.aciklama.trim() !== '' ? <div className="to-kalem-aciklama">{k.aciklama}</div> : null}
+                          {/* STS-132: ad ve açıklama CSS ile tek satıra kısalır (üç nokta); tam metin DOM'da durur (ekran okuyucu okur) ve title'da görünür. */}
+                          <td data-ad-hucre="">
+                            <div className="to-kalem-ad" title={k.ad}>
+                              {k.ad}
+                            </div>
+                            {k.aciklama !== null && k.aciklama.trim() !== '' ? (
+                              <div className="to-kalem-aciklama" title={k.aciklama}>
+                                {k.aciklama}
+                              </div>
+                            ) : null}
                           </td>
                           <td className="sag">{miktarYaz(k.miktar, dil)}</td>
                           <td className="sag">{k.fiyat === null ? '' : para(k.fiyat)}</td>

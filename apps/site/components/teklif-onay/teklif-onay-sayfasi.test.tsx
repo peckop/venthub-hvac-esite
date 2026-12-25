@@ -191,6 +191,43 @@ describe('TO-4 / TO-5: kalemler tablosu', () => {
   })
 })
 
+describe('STS-132: kalem adı kısalır, tam ad kaybolmaz', () => {
+  const UZUN_AD = 'Dış ortam tipi çift cidarlı yalıtımlı santral gövdesi DKS-1200 EC motorlu'
+  const UZUN_ACIKLAMA = 'Isı geri kazanımlı, 0-10V kontrollü, paslanmaz kondens tavası dahil'
+
+  it('ürün adı ve açıklamasının tam metni title özniteliğinde ve DOM metninde (ekran okuyucu) durur', () => {
+    ciz({ kalemler: [{ ...ORNEK.kalemler[0]!, ad: UZUN_AD, aciklama: UZUN_ACIKLAMA }] })
+    const ad = document.querySelector<HTMLElement>('.to-kalem-ad') as HTMLElement
+    const aciklama = document.querySelector<HTMLElement>('.to-kalem-aciklama') as HTMLElement
+    expect(ad.getAttribute('title')).toBe(UZUN_AD)
+    expect(ad.textContent).toBe(UZUN_AD)
+    expect(aciklama.getAttribute('title')).toBe(UZUN_ACIKLAMA)
+    expect(aciklama.textContent).toBe(UZUN_ACIKLAMA)
+    expect(screen.getByText(UZUN_AD)).toBeTruthy()
+  })
+
+  it('özet hücresinin değeri de title taşır (müşteri adı uzunsa üç noktayla kısalır)', () => {
+    ciz({ musteri: 'Çok Uzun Unvanlı Havalandırma ve İklimlendirme Sanayi Ticaret Anonim Şirketi' })
+    const deger = hucre('Müşteri')?.querySelector('strong')
+    expect(deger?.getAttribute('title')).toBe('Çok Uzun Unvanlı Havalandırma ve İklimlendirme Sanayi Ticaret Anonim Şirketi')
+  })
+
+  it('tablo beş sütunlu colgroup taşır (1366 sabit düzeni sütun genişliklerini buradan alır)', () => {
+    ciz()
+    const kolonlar = Array.from(document.querySelectorAll('table.to-tablo > colgroup > col')).map((c) => c.getAttribute('data-kol'))
+    expect(kolonlar).toEqual(['ad', 'adet', 'fiyat', 'isk', 'tutar'])
+  })
+
+  it('stil dosyası prototip ölçülerini jetonla taşır: kutu başlığı 28, tablo başlığı 26, kalem satırı 43, bölüm aralığı 8, tek satır + üç nokta', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n')
+    expect(css).toMatch(/\.to-kutu-ust \{[^}]*height: var\(--bosluk-28\)/)
+    expect(css).toMatch(/\.to-tablo th \{[^}]*height: var\(--bosluk-26\)/)
+    expect(css).toMatch(/\.to-tablo tr\[data-kalem\] td \{[^}]*height: calc\(var\(--bosluk-44\) - var\(--cizgi-ince\)\)/)
+    expect(css).toMatch(/\.to-sol \{[^}]*gap: var\(--bosluk-8\)/)
+    expect(css).toMatch(/\.to-kalem-ad \{[^}]*white-space: nowrap;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis/)
+  })
+})
+
 describe('TO-6: toplamlar', () => {
   it('Ara toplam, KDV, Genel toplam üç çift; tutarlar sembol sonda', () => {
     ciz()
