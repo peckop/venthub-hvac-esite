@@ -90,7 +90,7 @@ describe('sahte panel istemcisi: gerçek okuma katmanlarıyla uyum', () => {
       // Her görselin modeli örnek veride çözülür (bağ kurulamayan görsel "model yok" çizerdi).
       for (const k of gorsel.kayitlar) expect(gorsel.modeller.has(k.modelId), k.id).toBe(true)
     }
-    const seo = await seoSayfalariOku(db)
+    const seo = await seoSayfalariOku(db, OLCUM_KIRACI_ID)
     expect(seo.durum).toBe('tamam')
     expect(seo.durum === 'tamam' ? seo.sayfalar.length : -1).toBeGreaterThan(0)
   })
