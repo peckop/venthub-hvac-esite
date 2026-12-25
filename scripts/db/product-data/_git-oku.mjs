@@ -16,7 +16,7 @@
  *   · `ls-remote` kendi geçici dizininde koşar; `GIT_CEILING_DIRECTORIES` o dizinin ÜST dizinidir (TEMP/TMPDIR bir deponun içine çevrilse bile üst dizinlerdeki depo ve yapılandırması bulunmaz)
  *     ve orada `git rev-parse --git-dir` BAŞARILIYSA işlem kapalı düşer.
  *   · Yol parçası dar bir kalıpla doğrulanır (`..`, `:`, boşluk, `--` red); timeout ve maxBuffer verilir; kabuk yok (`execFileSync`, argüman dizisi).
- * Kalan sınır dürüstçe: GitHub hesabını/ağ trafiğini yönlendiren yürütücü, ya da git yürütülebilirinin kendisini değiştirebilen biri bunu aşabilir
+ * Kalan sınır dürüstçe: `git show` nesne içeriğini SHA'ya karşı yeniden hesaplamaz (yerel nesne deposuna yazabilen aynı kullanıcı betiği de düzenleyebilir); GitHub hesabını/ağ trafiğini yönlendiren yürütücü, ya da git yürütülebilirinin kendisini değiştirebilen biri bunu aşabilir
  * (anahtar dosyası yolundaki sınırla aynı sınıf).
  */
 import { execFileSync } from 'node:child_process'
@@ -87,7 +87,13 @@ export function masterdanOku(yolParcasi) {
       let depoIci = true
       try { calistir(git, ['rev-parse', '--git-dir'], { cwd: gecici, env, zamanAsimi: 15000, azamiBayt: 1 << 16 }) } catch { depoIci = false }
       if (depoIci) return null
-      const uzak = calistir(git, ['ls-remote', GITHUB_ADRESI, 'refs/heads/master'], { cwd: gecici, env, zamanAsimi: 20000, azamiBayt: 1 << 16 }).trim().split(/\s+/)[0]
+      // `ls-remote <adres> <desen>` deseni SONDAN eşler (`a/refs/heads/master` adlı bir dal da döner): yalnız ref adı BİREBİR `refs/heads/master` olan TEK satır geçerlidir
+      const satirlar = calistir(git, ['ls-remote', GITHUB_ADRESI, 'refs/heads/master'], { cwd: gecici, env, zamanAsimi: 20000, azamiBayt: 1 << 16 })
+        .split(/\r?\n/)
+        .map((l) => l.trim().split(/\s+/))
+        .filter((p) => p.length === 2 && p[1] === 'refs/heads/master')
+      if (satirlar.length !== 1) return null
+      const uzak = satirlar[0][0]
       if (!SHA_KALIBI.test(uzak) || uzak !== yerel) return null
       dogrulanan = yerel
     }

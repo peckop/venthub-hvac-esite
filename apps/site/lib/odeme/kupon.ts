@@ -33,9 +33,6 @@ export const KUPON_RED_SEBEPLERI = [
   'invalid_code',
   'invalid_subtotal',
   'db_error',
-  'not_found',
-  'not_applicable',
-  'zero_discount',
   'internal',
 ] as const
 export type KuponRedSebebi = (typeof KUPON_RED_SEBEPLERI)[number]
@@ -56,9 +53,6 @@ export const KUPON_RED_ANAHTARLARI: Record<KuponRedSebebi, string> = {
   invalid_code: 'kupon.red.invalid_code',
   invalid_subtotal: 'kupon.red.invalid_subtotal',
   db_error: 'kupon.red.db_error',
-  not_found: 'kupon.red.not_found',
-  not_applicable: 'kupon.red.not_applicable',
-  zero_discount: 'kupon.red.zero_discount',
   internal: 'kupon.red.internal',
 }
 

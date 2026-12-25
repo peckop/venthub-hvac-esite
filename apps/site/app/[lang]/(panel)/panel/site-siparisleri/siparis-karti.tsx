@@ -99,7 +99,9 @@ export function SiparisKarti({ s, dil, metin }: { s: SiparisKaydi; dil: Dil; met
           )}
           <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
             <h2 style={bolumBaslik}>{metin['sy.notlar']}</h2>
-            {s.notlar.length === 0 ? (
+            {s.notlar === null ? (
+              <p style={bolumSatir}>{metin['sy.notlar-okunamadi']}</p>
+            ) : s.notlar.length === 0 ? (
               <p style={bolumSatir}>{metin['sy.not-yok']}</p>
             ) : (
               s.notlar.map((n, i) => (
@@ -121,6 +123,7 @@ export function SiparisKarti({ s, dil, metin }: { s: SiparisKaydi; dil: Dil; met
                   {[
                     tarihYaz(dil, g.tarih, true),
                     g.sonra === null ? null : `${g.once === null ? '' : kodMetni(metin, DURUM_ANAHTARI, g.once) + ' → '}${kodMetni(metin, DURUM_ANAHTARI, g.sonra)}`,
+                    g.odeme === null ? null : kodMetni(metin, ODEME_ANAHTARI, g.odeme),
                     g.neden,
                     g.tutar === null ? null : paraYaz(dil, g.tutar, s.paraBirimi),
                   ]

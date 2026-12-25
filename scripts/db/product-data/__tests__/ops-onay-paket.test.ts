@@ -245,6 +245,19 @@ describe('git okuması KAPALI düşer (S6, S12, S15, S16, S20, S22)', () => {
     expect(f.master()).toBeNull()
   })
 
+  it("S20b uzakta 'a/refs/heads/master' adlı sahte dal (ls-remote deseni sondan eşler) ve yerel ref ona oynatılmış → null", ZAMAN, () => {
+    const f = kur()
+    const kotu = paketMetni({ onay_no: '999' })
+    writeFileSync(join(f.dizin, 'paketler', `${AD}.json`), kotu)
+    writeFileSync(join(f.dizin, 'paketler', 'onayli-ozetler.json'), ozetMetni({ 999: lfOzet(kotu) }))
+    f.git('add', '-A')
+    f.git('commit', '-q', '-m', 'kotu')
+    f.git('push', '-q', f.uzak, 'HEAD:refs/heads/a/refs/heads/master')
+    f.git('update-ref', 'refs/remotes/origin/master', 'HEAD')
+    expect(f.onayNo()).toBeNull()
+    expect(f.master()).toBeNull()
+  })
+
   it('S20 ağ yok / uzak adres ulaşılamıyor → null', ZAMAN, () => {
     expect(kur({ uzakAdres: 'yok' }).onayNo()).toBeNull()
   })

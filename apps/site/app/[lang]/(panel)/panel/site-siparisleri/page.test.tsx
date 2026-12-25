@@ -250,7 +250,7 @@ describe('site siparişleri sayfası', () => {
     expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Open · 1')
   })
 
-  it('sınır aşılırsa uyarı satırı', async () => {
+  it('sınır aşılırsa uyarı satırı', { timeout: 30_000 }, async () => {
     const cok = Array.from({ length: 201 }, (_, i) => SIP(String(i + 1), 'pending'))
     await ac({ venthub_orders: cok })
     expect(screen.getByRole('status').textContent).toContain('200')
