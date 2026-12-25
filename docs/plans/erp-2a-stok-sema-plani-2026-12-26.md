@@ -2,7 +2,7 @@
 
 Yöneten cetveller: `migration-safety-standard.md`, `docs/plans/k19-stok-tek-kaynak-2026-12-14.md` (K19 kuralı, Adım A ve Adım B yükümlülükleri F6-F15), `pim-hatti-standard.md` (kolon sahipliği, satır 64), `docs/plans/erp-1b-sema-plani-2026-12-15.md`, `yeni-site-sayfa-yapim-standard.md`. Stok için ayrı bir cetvel yoktur; bu plan K19 §3 Adım B'nin 2a parçasıdır.
 Girdi: `KATALOG-ERP-veri-modeli-farki-2026-12-26.md` (KTL-348), `KATALOG-ERP-stok-sartname-2026-12-26.md` (KTL-346 v2, D1-D6). Çürütme raporu: `KATALOG-ERP-2a-curutme-2026-12-26.md` (notlar klasörü; 25 bulgu, hüküm BLOK).
-Durum: **v2, çürütme bulgularının tamamı §11'de kapatıldı; ikinci tur (v2 için) önerilir.** SQL yazılmaz; bu belge adları, imzaları ve davranışı sabitler. Migration yazımı ve birleştirmesi Recep onayına bağlıdır (kural 13).
+Durum: **v2.1: ilk tur bulguları (B1-B25) §11'de, ikinci tur bulguları (T1-T15, yalnız §15-§16 ve rezervasyon) §18'de kapatıldı; ALT-302 planıyla uzlaştırma (§16) OPS kararında.** İkinci turun temiz çıktığı iddia edilmez: T1 ve T2 yeni tasarım kararı gerektirdi, kapanışları §18'dedir ve üçüncü turda doğrulanmadı. SQL yazılmaz; bu belge adları, imzaları ve davranışı sabitler. Migration yazımı ve birleştirmesi Recep onayına bağlıdır (kural 13).
 
 OPS kararları (26 Aralık): `suppliers` yerine `cari` + `katalog_model` (S1, T062'ye dokunulmaz); ondalıklı miktar ve ayarla eksi stok prototipte olduğu için sorulmaz; paket üçe bölünür: **2a stok**, 2b satınalma ve mal kabul, 2c ek maliyet ve çerçeve; her parça tek başına geri alınabilir.
 
@@ -45,7 +45,7 @@ Tüm işlevler `SECURITY DEFINER`, boş `search_path`. Roller: `revoke all … f
 |---|---|---|
 | `erp_yetki_stok_k(p_eylem text) returns boolean` | authenticated | **Yeni karar işlevi** (B5): `user_profiles` rolü + `tenant_modules.modul='stok'` aboneliği + §5 matrisi. `erp_yetki_k('stok',…)` (lojistik de stok sayılır, ERP1A:133) ve `erp_yetki_alan_k` (satış modülü şartı, hep false) **kullanılmaz** |
 | `erp_donem_kilitli(p_tarih date, p_tur text) returns boolean` | iç | §7 sözleşmesi |
-| `stok_hareket_yaz_ic(p_tenant uuid, p_yapan uuid, p_satirlar jsonb, p_istek uuid)` | **yalnız service_role ve diğer DEFINER işlevler** | **Tek yazıcı** (B4). Sıra: (1) satır kiracısı ve tüm kimliklerin (model, depo, sayim, yapan) `p_tenant` ile aynı olduğunu doğrula; (2) `stok_depo_bakiye` satırlarını `(model_id, depo_id)` **sıralı** kilitle; (3) dönem, eksi stok (depo düzeyinde, ayarla), geçersiz tarih, `stok_takibi`, seri; (4) hareketleri yaz; (5) tetik özeti yazar. Aynı `p_istek` tekrarı mevcut sonucu döner, farklı içerik hata (B7) |
+| `stok_hareket_yaz_ic(p_tenant uuid, p_yapan uuid, p_satirlar jsonb, p_istek uuid)` | **hiçbir rol** (service_role dahil, §18 T2); yalnız DEFINER işlevler çağırır | **Tek yazıcı** (B4). Sıra: (1) satır kiracısı ve tüm kimliklerin (model, depo, sayim, yapan) `p_tenant` ile aynı olduğunu doğrula; (2) `stok_depo_bakiye` satırlarını `(model_id, depo_id)` **sıralı** kilitle; (3) dönem, eksi stok (depo düzeyinde, ayarla), geçersiz tarih, `stok_takibi`, seri; (4) hareketleri yaz; (5) tetik özeti yazar. Aynı `p_istek` tekrarı mevcut sonucu döner, farklı içerik hata (B7) |
 | `stok_hareket_ekle(p_satirlar jsonb, p_istek uuid)` | authenticated | İstemci sarmalayıcı: `erp_kiracim()` ve `erp_yetki_stok_k('ekle')`, sonra `_ic` |
 | `stok_hareket_ters(p_hareket uuid, p_istek uuid)` | authenticated | Dönem ve depo eksi denetimi (D3); belge kaynaklı harekette ret (D4); tersin tersi yok; sayım hareketi ters alınmaz, düzeltme yeni sayımdır |
 | `stok_rezervasyon_ekle(...)`, `stok_rezervasyon_dusur(...)` | authenticated | Kullanılabilir = depo bakiyesi − süresi dolmamış aktif rezerv (negatif olabilir), aynı işlemde kilitli okuma; **yetmeyen miktar rezerve YAZILIR ve "bekleyen" olur** (prototip ST-62/ST-65; v2'deki "yetmezse ret" §15 ile geri alındı); ekleme önce süresi dolan aktifleri `dustu` yapar; gün sınırı `Europe/Istanbul` (B20) |
@@ -139,7 +139,7 @@ PG (gölge DB, `golge-kur.mjs`) kolları: D1-D6 her biri için kırmızı/yeşil
 | B17 değişmezlik ve KVKK | Orta | §3 FK'siz kullanıcı kolonları |
 | B18 seri kuralları | Orta | §6 |
 | B19 yeni kolon okuma/yazma yolu | Orta | §4 `stok_ayar_yaz`, §3 NOT NULL ve varsayılan; kolon grant ve `katalog_tablo_kurali` panel kolonları migration'da |
-| B20 rezervasyon anlamı | Orta | §4 yetmezse ret, süre dolumu, gün sınırı |
+| B20 rezervasyon anlamı | Orta | §4 (yetmeyen yazılır, bekleyen olur), süre dolumu, gün sınırı; §15.3 ve §18 T11 |
 | B21 geri alma listesi | Orta | §13 |
 | B22 tip değişimi | Orta | §13 |
 | B23 etiket geri bırakılmıyor | Düşük | §8 |
@@ -224,5 +224,27 @@ Paket yazıcısı (`katalog_isle`, M1:638-662): kiracı advisory kilidi alır, s
 
 Karar: muafiyet ancak **sıralı kilit kuralı (1)+(2)** ile birlikte kabul edilir; ALTYAPI okuması şartı bu iki maddeyi kapsar.
 **Doğrulama durumu:** yukarıdaki tablo `katalog_isle` ve kapı gövdelerinin okunmasından ve PostgreSQL READ COMMITTED kurallarından çıkarılmıştır; **gölgede koşulmadı**. Gölge kolları (SQL yazımıyla birlikte, OPS onayı var): (a) paket UPDATE sürerken eşzamanlı hareket, kayıp güncelleme yok; (b) çapraz sıralı iki model, 40P01 yok; (c) ilk INSERT yarışı; (d) muafiyetin K19 kapısını delmediği (etiketsiz doğrudan yazım hâlâ 42501).
+
+## 18. İkinci tur bulgularının (T1-T15) kapanışı
+
+Rapor: `KATALOG-ERP-2a-curutme-tur2-2026-12-26.md` (notlar klasörü). Hüküm BLOK (yalnız §15-§16 ve rezervasyon satırları); aşağıdaki tasarım değişiklikleri onu kapatır.
+
+| Bulgu | Kapanış |
+|---|---|
+| T1 verilmiş kararlar ve ALT-302 görülmemiş | OPS-727/731/732/733/734 kararları esas alındı: kapora dahil ilk tahsilatta rezerv, ödeme öncesi hold yok (OPS-732: ödeme öncesi stok kontrolü Satış'ın sepet RPC'sindedir), rezerv süreyle düşmez, yetmeyen bekleyen. §15.2 buna göre kapandı. Sıra: OPS-738 açık (tam ödenen önce önerisi); `oncelik` alanı bunu taşır (T5). ALT-302 ile belge uzlaştırması **§16, OPS kararı** |
+| T2 `_ic` çağıranı ayıramaz | `stok_hareket_yaz_ic` **hiçbir role** (service_role dahil) EXECUTE verilmez; yalnız DEFINER çağıranlar kullanır. Satış/ERP için ayrı, dar işlevler: `stok_sevk_yaz_ic`, `stok_belge_ters_ic`, `stok_devir_yaz_ic`; her biri kendi amacına özel doğrulama yapar ve yalnız o işleve service_role EXECUTE alır. `stok_hareket_ekle` (istemci) `belge_tur`, `belge_id`, `belge_satir_id`, `ters_hareket_id` alanlarını **reddeder**: elle hareket belgesizdir; depo sorumlusu sahte sevk yazamaz |
+| T3 rezervi tüketen işlev yok | `stok_rezervasyon`'a `kullanilan numeric(14,3)` eklenir; `kullanilan = miktar` olunca `durum='kullanildi'`. `stok_sevk_yaz_ic` aynı işlemde çıkış hareketini yazar ve rezervi tüketir (çift düşüm yok: kullanılabilir = bakiye − (aktif miktar − kullanilan)). İrsaliye iptali (`stok_belge_ters_ic`) ters giriş hareketi + tüketimi geri alır, rezerv yeniden `aktif` |
+| T4 `yenile`'de `p_tenant` yok, listede yok, anon'a açık | `stok_rezervasyon_yenile_ic(p_tenant, p_yapan, p_kaynak_tur, p_kaynak_id, p_satirlar, p_neden)` istemciye kapalı (T2 kuralı); `stok_rezervasyon_durum_oku` ve `yenile` §4 tablosuna eklendi; `revoke all … from public, anon, authenticated, service_role` her yeni işlevde |
+| T5 yenileme sırayı bozar, "böler" ifadesi | `oncelik bigint` (varsayılan = `sira`); sıra `oncelik`e göre FIFO; `yenile` **yalnız farkı** uygular (değişmeyen satıra dokunmaz, kısmi sevkte miktar yerinde azalır; "satırı böler" ifadesi §15.1'den kalktı, tüketim `kullanilan` ile); `oncelik` değişimi (OPS-738) `stok_rezervasyon_oncelik_yaz` ile denetim izli |
+| T6 kilit eksik, yarış | Model başına bakiye satırı yoksa 0 ile açılır (yazıcı ve rezerv ilk işlemde); kaynak başına `pg_advisory_xact_lock(hashtextextended('rezerv:'‖kaynak_tur‖kaynak_id,0))`, sonra `(model_id, depo_id)` sıralı satır kilidi; kısmi tekil indeks aynı işlemde düşür+yaz ile çakışmaz, eşzamanlı iki `yenile` kaynak kilidiyle serileşir; identity sırası commit sırası olmadığından FIFO `oncelik`/`sira` ile, zaman damgasıyla değil |
+| T7 ödeme öncesi, `eksi`, vitrin | Ödeme öncesi ret Satış'ta (OPS-732), kullanılabilir miktar `max(0, bakiye) − rezerv`; `eksi` ayarı yalnız ERP elle çıkış/sayım içindir, online sepette satışı serbest bırakmaz; sipariş kendi rezervine takılmasın diye `stok_kullanilabilir_ic(p_model, p_depo, p_haric_kaynak)` ortak işlevi siparişin kendi kaynağını dışlar (T11); elle ayırma ürünü online satıştan düşürebilir: **kabul edilmiş ödünleşim**, eylem `rezerv` yetkisine bağlı ve denetim izli; tazeleme tetiği `stok_adedi`'ne ek olarak `stok_rezervasyon` değişiminde de kullanılabilir > 0 geçişini izler (Y23, B12 kapanışı §9'a eklendi) |
+| T8 belgeli ters işlevi yok | `stok_belge_ters_ic(p_tenant, p_yapan, p_belge_tur, p_belge_id, p_istek)` (T3); `_ic` doğrulama listesine `ters_hareket_id` ve belge alanları eklendi; D4 (belgeden doğan hareket yalnız belgesinden terslenir) bu işleve bağlıdır |
+| T9 belge satırı eşlemesi | Kapalı neden listesine `kapandi` eklendi; hizmet satırı belge kaynaklı çağrıda **atlanır** (elle çağrıda reddedilir); tekil anahtar `(tenant, kaynak_tur, kaynak_id, belge_satir_id) where aktif` (aynı model iki satırda geçer); boş `p_satirlar` = yalnız düşür; `carpan` çevrimi Satış'ta (miktar stok birimine çevrilmiş gelir); `kaynak_tur <> 'elle'` iken `kaynak_id` NOT NULL (CHECK) |
+| T10 karşılanan yalnız gösterim | Yazıldı (ödünleşim): bekleyen sipariş başkasının karşılanmış stokunu sevk edebilir, prototip de böyle (stok.js:45, 77); rezerv sırası fiziki ayırma değildir |
+| T11 süre dolumu tanımı | `bitis` yalnız `kaynak_tur='elle'` için dolu olabilir (CHECK), belge kaynaklı rezerv süreyle düşmez (OPS-733); `ekle` ve `durum_oku` aynı `stok_kullanilabilir_ic` tanımını kullanır; süre temizliği her ekleme ve `durum_oku` çağrısında yalnız elle kaynaklı satırlara uygulanır |
+| T12 `durum_oku` satış rolü okuyamaz | `durum_oku` okuma yetkisi `stok.gor` **ya da** `satis.gor` (matris §5'e satır eklenir); sipariş bazlı ihtiyaç için `stok_rezervasyon_siparis_oku(p_kaynak_tur, p_kaynak_id)` (sipariş bekleyen miktarı); ürün ve depo düzeyindeki bekleyen farklı sayı verir, ekranlar hangisini gösterdiğini etiketler |
+| T13 üç yetki ucu | `yenile` iç işlev: yetkiyi çağıran (Satış) sorar; `stok_rezervasyon_dusur` elle kaynak için `rezerv` yetkisi, belge kaynaklı rezerv yalnız Satış/Servis DEFINER işleviyle düşer (ödenmiş siparişin rezervi elle düşürülemez); stok modülüne abone olmayan kiracıda belge kaynaklı rezerv yazımı `STOK_MODULU_YOK` hatasıyla reddedilir, sessiz atlanmaz |
+| T14 ileri `sevkTarihi` | Gelecek tarih reddi **yalnız elle hareket** için; belge kaynaklı hareketin tarihini belge işlevi doğrular. Formun ileri sevk tarihine izin verip vermediği okunmadı (PLAUSIBLE); Satış dökümünden teyit istenir |
+| T15 tutarsız metin | §4 ve §11 B20 satırları düzeltildi; plan başlığı v2.1 ve durum satırı gerçek durumu yazar |
 
 Kanban: KTL-349
