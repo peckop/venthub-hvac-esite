@@ -52,9 +52,10 @@ const GECERLI: Satir[] = [
 ]
 
 describe('KTL-334: yazılabilir kolonlar', () => {
-  it('her yeni düz kolon için doldurma paketi ihlalsiz', () => {
+  it('D1a düz kolonlarının her biri için doldurma paketi ihlalsiz', () => {
     expect(paketIhlalleri(paket(GECERLI))).toEqual([])
-    expect(GECERLI.map((s) => `${s.tablo}.${s.hucre}`).sort()).toEqual(Object.keys(DUZ_ALANLARI).sort())
+    // D1d kolonlarının eşdeğer kapsaması veri-paketi-d1d.test.ts'tedir
+    for (const s of GECERLI) expect(Object.keys(DUZ_ALANLARI)).toContain(`${s.tablo}.${s.hucre}`)
   })
 
   it('her düz kolon RPC paket (P) kümesinde, panel (Y) kümesinde değil (migration metninden)', () => {
@@ -82,9 +83,9 @@ describe('KTL-334: yazılabilir kolonlar', () => {
     }
   })
 
-  it('panel ve sistem kolonu, adres kolonu yazılamaz', () => {
+  it('panel ve sistem kolonu, kapsam dışı adres kolonu yazılamaz', () => {
     for (const [tablo, anahtar, kolonlar] of [
-      ['katalog_model', 'VRT-1', ['durum', 'teklif_modu', 'kdv_orani', 'id', 'tenant_id', 'slug_en', 'sku']],
+      ['katalog_model', 'VRT-1', ['durum', 'teklif_modu', 'kdv_orani', 'id', 'tenant_id', 'aile_id', 'kaynak', 'sku']],
       ['katalog_aile', 'lineo', ['durum', 'sira', 'id', 'updated_at', 'slug_tr', 'kod']],
       ['katalog_ozellik', 'voltage_v', ['durum', 'anahtar', 'id']],
       ['icerik_yazi', 'sessiz-fan-secimi', ['durum', 'slug_en', 'kod', 'created_at']],
