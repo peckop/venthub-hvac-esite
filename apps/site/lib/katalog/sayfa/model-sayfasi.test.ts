@@ -178,7 +178,7 @@ function yukleyiciler(ek: Partial<ModelYukleyicileri> = {}): ModelYukleyicileri 
 }
 
 describe('modelSayfaVerisi', () => {
-  it('kapak: ad, kod, seri adı, marka, çap ve değerler katalogdan; kademe yok → ses kartı modelin tek değeri (MD-15)', async () => {
+  it('kapak: ad, kod, seri adı, marka, çap ve değerler katalogdan; kademe yok → ses kartı çizilmez (URN-399, prototip Urun.dc.html:97-101)', async () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
     expect(v).not.toBeNull()
     expect(v?.ad).toBe('Lineo 100 Quiet')
@@ -191,7 +191,6 @@ describe('modelSayfaVerisi', () => {
       { kod: 'debi', v: '260', birim: 'm³/h' },
       { kod: 'basinc', v: '147,1', birim: 'Pa' },
       { kod: 'guc', v: '27', birim: 'W' },
-      { kod: 'ses', v: '26,1', birim: 'dB(A)' },
     ])
   })
 
@@ -201,7 +200,6 @@ describe('modelSayfaVerisi', () => {
       { kod: 'debi', ek: '(153 CFM)' },
       { kod: 'basinc', ek: '(0.59 in. wg)' },
       { kod: 'guc', ek: undefined },
-      { kod: 'ses', ek: undefined },
     ])
     const tr = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
     expect(tr?.kapakDegerleri.some((d) => d.ek !== undefined)).toBe(false)
@@ -214,9 +212,9 @@ describe('modelSayfaVerisi', () => {
       degerler: [],
     })
     const teknikSes = (v: Awaited<ReturnType<typeof modelSayfaVerisi>>) => v?.teknik.flatMap((g) => g.satirlar).find((s) => s.ad === 'Ses basıncı')?.v
-    // Kademesiz: kapak = Teknik = 26,1 (tek değer).
+    // Kademesiz (URN-399, OPS 25 Aralık; prototip Urun.dc.html:97-101): kapakta kart YOK, Teknik'te tek değer kalır (OPS-624/802).
     const kademesiz = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ ozellikSozlugu: sozluk }), ETIKET)
-    expect(kademesiz?.kapakDegerleri.find((d) => d.kod === 'ses')?.v).toBe('26,1')
+    expect(kademesiz?.kapakDegerleri.some((d) => d.kod === 'ses')).toBe(false)
     expect(teknikSes(kademesiz)).toBe('26,1 dB(A)')
     // Kademeli: kapak aralığı, Teknik aynı aralık; ham 26,1 sayfada görünmez.
     const kademeli = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ ozellikSozlugu: sozluk, kademeler: async () => [KADEME({ kademe_no: 1, ses_lp_dba: 22.8 }), KADEME({ kademe_no: 2, ses_lp_dba: 35.3 })] }), ETIKET)
@@ -243,7 +241,7 @@ describe('modelSayfaVerisi', () => {
   it('seri tablosunda Ses satırı yalnız Lp kaydı olan modelde çizilir: kademesiz ve yalnız yedek alanı olan modelde komşu ses hücreleri boş, Teknik satırı değişmez', async () => {
     const kademesiz = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
     expect(kademesiz?.komsular.map((k) => k.tablo.ses)).toEqual([null, null])
-    expect(kademesiz?.kapakDegerleri.find((d) => d.kod === 'ses')?.v).toBe('26,1')
+    expect(kademesiz?.kapakDegerleri.some((d) => d.kod === 'ses')).toBe(false)
   })
 
   it('MD-28: sınır metni yalnız seri kaydının özetinden gelir; ekstra (panel öne çıkan maddeleri) hiçbir dilde sınır olarak gösterilmez (prototipte ayrı yeri yok)', async () => {
@@ -868,9 +866,9 @@ describe('modelSayfaVerisi: ses ölçüm mesafesi (URN-341)', () => {
     expect(kapakSes(v)?.mesafe).toBeUndefined()
   })
 
-  it('kademesiz model: tek `noise_lpa_3m_db` değeri "Ses" kartıdır (Lp değil, mesafe iddiası yok); komşu hücresi 3 m, yedek alan mesafesizdir', async () => {
+  it('kademesiz model: tek `noise_lpa_3m_db` değeri kapakta kart OLMAZ (URN-399, prototip kuralı); komşu hücresi 3 m, yedek alan mesafesizdir', async () => {
     const v = await yukle(async () => [])
-    expect(kapakSes(v)).toEqual({ kod: 'ses', v: '25,2', birim: 'dB(A)' })
+    expect(kapakSes(v)).toBeUndefined()
     expect(v?.komsular.map((k) => k.tablo.sesMesafe)).toEqual([3, 3])
     const yedek = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ ozellikSozlugu: SOZLUK }), ETIKET_M)
     expect(yedek?.komsular.map((k) => k.tablo.sesMesafe)).toEqual([null, null])
