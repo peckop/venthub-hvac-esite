@@ -94,14 +94,16 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
   const geri = geriKategori === undefined ? { ad: m.urunler, ...urunlerBag } : geriKategori
 
   // ---- veri kapıları ----
-  const { modeller, sutunlar, suzgecler } = aileModelleri(detay, { seri: s['t.seri'], cap: `${alanAdi('cap', dil) ?? s['t.cap']} (mm)` /* prototip: "Kanal çapı / ağız (mm)" (URN-370) */, koruma: s['js.Koruma sınıfı'], motor: s['t.motor-3'] }, seriAdlari)
+  // URN-377/A2: fan eğrisi kademe adı veriden değil sıradan ("1. hız"; prototip Aile.dc.html:114).
+  const hizAdi = (n: number): string => doldur(s['ds.n-hiz'], { n: String(n) })
+  const { modeller, sutunlar, suzgecler } = aileModelleri(detay, { hiz: hizAdi, seri: s['t.seri'], cap: `${alanAdi('cap', dil) ?? s['t.cap']} (mm)` /* prototip: "Kanal çapı / ağız (mm)" (URN-370) */, koruma: s['js.Koruma sınıfı'], motor: s['t.motor-3'] }, seriAdlari)
   // URN-357: bölüm yalnız en az bir serinin özet METNİ varken çizilir (eleme sonrası yalnız `sinir` kalan aile, örn. MPC, başlık altında boş kart dizisi vermez).
   const ozetVar = icerik !== null && Object.values(icerik.ozet).some((o) => o.metin !== null && o.metin !== undefined)
   const farkSatirlari = aileFarkSatirlari(detay, { cap: s['kol.cap'], debi: s['ds.en-cok-debi'], ses: s['t.ses'], motor: s['t.motor-3'] })
   const kiyasSatirlari = aileKiyasSatirlari(veri, { modeller: s['t.modeller'], cap: s['kol.cap'], debi: s['kol.debi'], basinc: s['kol.basinc'], ses: s['t.ses'] }, dil)
   // Kart başlığındaki ölçüm mesafesi kademe satırından gelir (URN-341); mesafe bilinmiyorsa yalnız çap yazılır ("3 m, serbest alan" sabiti yok).
   const sesKartlari = aileSesKartlari(detay, seriAdlari, dil, (cap, mesafe) => (mesafe === null ? cap : doldur(s['ses.fark-alt-mesafe'], { cap, m: mesafeYaz(mesafe, dil) })))
-  const egri = icerik === null ? null : aileVarsayilanEgri(detay)
+  const egri = icerik === null ? null : aileVarsayilanEgri(detay, hizAdi)
   const sesDizin = veri.seriler.map((x) => x.sesMin)
   // Ölçüler ve Aksesuarlar varsayılan serisi (AL-42): ölçü verisi olan en sessiz seri; yoksa ilk.
   const varsayilanSeri = (() => {

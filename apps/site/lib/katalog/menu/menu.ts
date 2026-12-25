@@ -1,6 +1,7 @@
 import type { MegaMenuGrup, MegaMenuTur } from '@/components/ds/shell/MegaMenu'
 import type { Dil } from '@/lib/dil'
 import { dilAdi, seriGorunenAdi, urunlerAdresi } from '@/lib/katalog/sayfa/icerik'
+import { kasaSerisiMi } from '@/lib/katalog/sayfa/kasa-iliskisi'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategoriSayimi, KatalogSayimSerisi } from '@/lib/services/katalog/tipler'
 
@@ -115,6 +116,8 @@ function kartGorseli(...adaylar: ReadonlyArray<string | null | undefined>): stri
 function seriKur(seri: KatalogSayimSerisi, dil: Dil): MenuSerisi[] {
   const ad = seriGorunenAdi(seri, seri.kisa_ad_kayit, dil)
   if (ad === null || !Number.isFinite(seri.model_sayisi) || seri.model_sayisi <= 0) return []
+  // Kasa serisi (prototip `kart:false`, `katalog.js:127`): türün seri listesinde ve yan ağaçta satır olmaz; modelleri türün sayısında kalır (URN-377 B3).
+  if (kasaSerisiMi(seri.kod)) return []
   const satir: MenuSerisi = { id: seri.kod.trim() === '' ? seri.id : seri.kod, ad, model: seri.model_sayisi }
   const href = urunlerAdresi(dil, dil === 'tr' ? seri.slug_tr : seri.slug_en, ['aile'])
   if (href !== undefined) satir.href = href

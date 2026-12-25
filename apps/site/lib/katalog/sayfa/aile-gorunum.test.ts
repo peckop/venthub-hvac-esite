@@ -186,4 +186,33 @@ describe('aileVarsayilanEgri (AL-40)', () => {
     expect(aileVarsayilanEgri([b, iki])?.sku).toBe('X')
     expect(aileVarsayilanEgri([seri([model('A', 100, 300)])])).toBeNull()
   })
+
+  it('URN-377/A2 (prototip Aile.dc.html:114 `kad`): hız etiketi veriden değil sıradan gelir ("1. hız", "2. hız", "3. hız"); veri etiketi (Min/Orta/Maks) yazılmaz', () => {
+    const egri: EgriKademesi[] = [
+      { ad: 'Min', pq: [[0, 100], [100, 0]] },
+      { ad: 'Orta', pq: [[0, 200], [200, 0]] },
+      { ad: 'Maks', pq: [[0, 300], [300, 0]] },
+    ]
+    const hizAdi = (n: number): string => `${n}. hız`
+    const a = seri([model('A', 315, 2890, { egri })])
+    expect(aileVarsayilanEgri([a], hizAdi)?.kademeler.map((k) => k.ad)).toEqual(['1. hız', '2. hız', '3. hız'])
+    // Eğri noktaları değişmez; yalnız ad.
+    expect(aileVarsayilanEgri([a], hizAdi)?.kademeler.map((k) => k.pq)).toEqual(egri.map((k) => k.pq))
+    // Etiket üreticisi verilmezse (seri sayfası gibi) veri etiketi aynen kalır.
+    expect(aileVarsayilanEgri([a])?.kademeler.map((k) => k.ad)).toEqual(['Min', 'Orta', 'Maks'])
+    // Girdi değişmez.
+    expect(a.modeller[0]?.egri.map((k) => k.ad)).toEqual(['Min', 'Orta', 'Maks'])
+  })
+})
+
+describe('aileModelleri hız etiketi (URN-377/A2)', () => {
+  it('model listesindeki eğri kademeleri de sıradan adlanır: ihtiyaç girilince grafik seçilen modelin eğrisini aynı etiketle çizer', () => {
+    const egri: EgriKademesi[] = [{ ad: 'en düşük hız', pq: [[0, 100], [100, 0]] }, { ad: 'en yüksek hız', pq: [[0, 200], [200, 0]] }]
+    const a = seri([model('A', 100, 200, { egri }), model('B', 125, 300)])
+    const b = seri([model('C', 150, 400, { egri })])
+    const r = aileModelleri([a, b], { ...ETIKET, hiz: (n: number): string => `${n}. hız` }, ['A', 'B'])
+    expect(r.modeller.map((m) => m.egri.map((k) => k.ad))).toEqual([['1. hız', '2. hız'], [], ['1. hız', '2. hız']])
+    // Etiket üreticisi yoksa dokunulmaz.
+    expect(aileModelleri([a, b], ETIKET, ['A', 'B']).modeller[0]?.egri.map((k) => k.ad)).toEqual(['en düşük hız', 'en yüksek hız'])
+  })
 })

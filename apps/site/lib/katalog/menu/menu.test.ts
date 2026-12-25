@@ -249,6 +249,14 @@ describe('menuGruplari', () => {
       expect(seriliyle).toEqual(serisiz)
     })
 
+    it('kasa serisi (prototip kart:false) yan ağaçta satır olmaz ama modelleri türün sayısında kalır; geriye 2 seri kalmazsa alan verilmez (URN-377 B3)', () => {
+      const kasa = seri({ id: 'a-qeb', kod: 'avens-qe-b-kasa', ad_tr: 'AVENS QE-B Kasa', ad_en: 'AVENS QE-B Housing', model_sayisi: 3 })
+      const tur = banyoTuru([QUIET, kasa, LINEO])
+      expect(tur?.seriler?.map((s) => s.id)).toEqual(['lineo-quiet', 'lineo'])
+      expect(tur).toMatchObject({ model: 13 })
+      expect(banyoTuru([QUIET, kasa])).not.toHaveProperty('seriler')
+    })
+
     it('modeli 0 (ya da sayı olmayan) seri elenir; geriye 2 seri kalmazsa alan verilmez', () => {
       const sifir = seri({ id: 'a-0', kod: 'sifir', model_sayisi: 0 })
       const bozuk = seri({ id: 'a-n', kod: 'bozuk', model_sayisi: Number.NaN })
