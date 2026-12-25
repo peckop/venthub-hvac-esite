@@ -1,10 +1,12 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ModuleShell, type ModuleShellItem, type ModuleShellModule, type ModuleShellProps } from '../ds/erp/ModuleShell'
 import { OlcuBaglam, ToastBaglam } from '../ds/shell/KiyasBaglam'
 import { dilMi, VARSAYILAN_DIL, type Dil } from '@/lib/dil'
+import { panelYardimiGetir } from '@/lib/panel/yardim/eylem'
+import type { YardimIcerigi } from '@/lib/panel/yardim/tipler'
 import { KabukTost } from './kabuk-tost'
 import { useMobil } from './mobil-mi'
 import { bildirimKurucu, hesapKurucu, islerKurucu, tekKutuKurucu, uygulamaKurucu, yardimKurucu } from './panel-ust-serit'
@@ -99,6 +101,8 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
   const router = useRouter()
   const henuz = useHenuz(modul.metin)
   const dil: Dil = modul.dil ?? hrefDili(modul.moduller)
+  const yardimAnahtari = `${dil}|${modul.secili ?? ''}`
+  const [yardimVeri, setYardimVeri] = useState<{ anahtar: string; icerik: YardimIcerigi } | null>(null)
 
   useEffect(() => {
     const kok = document.documentElement
@@ -127,7 +131,17 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
   // Arka ucu olmayan yüzeyler "Henüz açık değil" diye işaretli; sayı ve sonuç uydurulmaz (panel-ust-serit.ts).
   const tekKutu = tekKutuKurucu(modul.moduller, modul.metin, (adres) => router.push(adres), dil, henuz)
   const bildirim = bildirimKurucu(modul.metin, modul.simgeler?.bildirim)
-  const yardim = yardimKurucu(modul.metin)
+  // Yardım (TSR-279): yalnız panel AÇILINCA, yalnız bu sayfanın bölümleri sunucu eyleminden gelir; yardım sözlüğü istemci paketinde değildir.
+  // Hata (ağ yok, yetki yok) ya da yardımsız sayfa: bölüm boş kalır ve `yd.bos` görünür; sonraki açılışta yeniden denenir.
+  const yardimAc = () => {
+    if (yardimVeri?.anahtar === yardimAnahtari) return
+    // Yanıt kendi anahtarıyla saklanır: sayfa değişmişse eski yanıt yeni sayfada görünmez (anahtar eşleşmez).
+    panelYardimiGetir(dil, modul.secili ?? '').then(
+      (icerik) => setYardimVeri({ anahtar: yardimAnahtari, icerik }),
+      () => undefined,
+    )
+  }
+  const yardim = yardimKurucu(modul.metin, yardimVeri?.anahtar === yardimAnahtari ? yardimVeri.icerik : undefined, yardimAc)
   const uygulama = uygulamaKurucu({ moduller: modul.moduller, secili: modul.secili, metin: modul.metin, git: (adres) => router.push(adres) })
   const hesap = hesapKurucu({ dil, metin: modul.metin, kullaniciAd: modul.kullaniciAd, siteHref: modul.siteHref, git: (adres) => router.push(adres), cikis: () => { void panelCikisi({ dil, git: (adres) => window.location.assign(adres) }) } })
 

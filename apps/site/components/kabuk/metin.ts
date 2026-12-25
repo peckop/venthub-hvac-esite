@@ -62,4 +62,6 @@ export const PANEL_MODUL_ANAHTARLARI = [
   'pn.uyg-degistir',
   // TSR-279: bildirimin satış sürümü türleri (12 tür); adlar site-ek sözlüğünde (STS-125), listede yoksa tür çizilmez.
   'bd.k-gorev', 'bd.k-izlenen', 'bd.k-bekleyen',
+  // TSR-279: yardımın "Bütün konular" yüzeyi etiketleri.
+  'yd.tum', 'yd.tum-alt', 'yd.tum-ara', 'yd.tum-bos', 'yd.bu-sayfa',
 ] as const

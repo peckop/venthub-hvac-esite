@@ -163,12 +163,24 @@ function tusYolla(baslatici: KeyboardEventInit): void {
  * Yardım paneli: sayfa adımları (prototip `panel-yardim.json`) sayfa başına metin ister; sözlükte sayfa yardımı anahtarları açılana kadar
  * bölüm listesi boş ve `yd.bos` görünür. Altındaki iki ek satır (Klavye kısayolları `?`, Ara `Ctrl K`) her sayfada vardır (`katalog.js:718`).
  */
-export function yardimKurucu(metin: Metin): NonNullable<ModuleShellProps['yardim']> {
+export function yardimKurucu(
+  metin: Metin,
+  icerik?: { bolumler: Array<{ baslik: string; adimlar: string[] }>; tum: NonNullable<NonNullable<ModuleShellProps['yardim']>['tum']> },
+  onAc?: () => void,
+): NonNullable<ModuleShellProps['yardim']> {
   return {
     baslik: m(metin, 'yd.baslik'),
     alt: m(metin, 'yd.alt'),
     bos: m(metin, 'yd.bos'),
-    bolumler: [],
+    ...(onAc ? { onAc } : {}),
+    // TSR-279: bölümler sunucu eyleminden (açılınca, yalnız o sayfanın bölümleri) gelir; gelene kadar ve yardımı olmayan sayfada boş (`yd.bos`).
+    bolumler: icerik?.bolumler ?? [],
+    tum: icerik?.tum ?? [],
+    tumBaslik: m(metin, 'yd.tum'),
+    tumAlt: m(metin, 'yd.tum-alt'),
+    tumAra: m(metin, 'yd.tum-ara'),
+    tumBos: m(metin, 'yd.tum-bos'),
+    buSayfa: m(metin, 'yd.bu-sayfa'),
     ekler: [
       { ad: m(metin, 'pn.kisayollar'), tus: '?', onClick: () => tusYolla({ key: '?' }) },
       { ad: m(metin, 'yd.ara'), tus: 'Ctrl K', onClick: () => tusYolla({ key: 'k', ctrlKey: true }) },
