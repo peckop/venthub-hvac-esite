@@ -83,6 +83,9 @@ on:
       - 'src/__tests__/conformance/rol-yazma-pg.test.ts'
       - 'scripts/db/geri-alma/20261225170000_rol_yazma_sertlestirme.geri-al.sql'
       - 'scripts/db/alt445-golge-sinama.sql'
+      - 'src/__tests__/conformance/iade-numarasi-pg.test.ts'
+      - 'scripts/db/geri-alma/20261225190000_iade_numarasi.geri-al.sql'
+      - 'scripts/db/alt458-golge-sinama.sql'
       - 'supabase/baselines/2026-12-25_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
   push:
@@ -117,6 +120,9 @@ on:
       - 'src/__tests__/conformance/rol-yazma-pg.test.ts'
       - 'scripts/db/geri-alma/20261225170000_rol_yazma_sertlestirme.geri-al.sql'
       - 'scripts/db/alt445-golge-sinama.sql'
+      - 'src/__tests__/conformance/iade-numarasi-pg.test.ts'
+      - 'scripts/db/geri-alma/20261225190000_iade_numarasi.geri-al.sql'
+      - 'scripts/db/alt458-golge-sinama.sql'
       - 'supabase/baselines/2026-12-25_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
   workflow_dispatch:
@@ -227,3 +233,8 @@ jobs:
       - name: Rol yazma sertlestirmesi davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/rol-yazma-pg.test.ts
+
+      # ALT-458: iade numarasi (IA00001, kiraci basina sira; geriye donuk numaralama, damga tetigi, tasma, kisitlar, yonetici okuma; 2026-12-25 tabani + tohum + migration + 28 sinama + geri alma).
+      - name: Iade numarasi davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/iade-numarasi-pg.test.ts

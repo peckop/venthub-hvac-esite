@@ -45,7 +45,7 @@ aynı), `split('-').pop()` sıra parçasını. Bir dosyada **ikisi birden** vard
 
 | Alan | Kural |
 |---|---|
-| `ÖNEK` | Belge türü: **SİPARİŞ = `VH`** · Teklif = `TK` · Proforma = `PF` · İade = `IA` (ileriye dönük ayrılmıştır) |
+| `ÖNEK` | Belge türü: **SİPARİŞ = `VH`** · Teklif = `TK` · Proforma = `PF` · İade = `IA` (**§2.2: `IA` + 5 hane, tarihsiz, kiracı başına sıra** — bu tablonun biçiminden sapar) |
 | `YYYYMMDD` | Belgenin **iş günü**, `Europe/Istanbul`. UTC **değil** — 00:00–03:00 arası bir belge yanlış güne düşmemeli |
 | `NNNN` | **O GÜNÜN SIRA SAYACI**: 0001, 0002 … Sayaç, saat/rastgele/hash **DEĞİLDİR** |
 
@@ -83,6 +83,21 @@ Biçim ve kemerler §2 ile aynı; üç madde teklife özgüdür:
 | **Revizyon** | Numara yalnız **kök** belgeye (`amended_from IS NULL`) ve bir kez basılır; revizyon satırında `quote_no` NULL kalır, gösterim kök numara + "Rev N". | `(tenant_id, quote_no)` benzersiz olduğu için revizyon aynı numarayı taşıyamaz; her revizyona yeni numara vermek zincir kimliğini yok ederdi. |
 
 Üretim bir **tetik** içindedir (`trg_stamp_quote_published`, DEFINER): çağrılabilir ayrı bir üretici fonksiyon yoktur, yani sayacı tüketecek bir RPC yüzeyi de yoktur. Tetik `draft → quoted`'a giden her yolda (RPC, service_role, gelecekteki revizyon RPC'si) aynı numarayı üretir. Bekçi: INV-QUOTE-YAYIM-1.
+
+### 2.2 İade numarası (`IA`) — ALT-458, 2026-12-25
+
+⚠**§2 biçiminden bilinçli sapma:** iade numarası `IA-YYYYMMDD-NNNN` DEĞİL, **`IA` + 5 hane (`IA00003`)**: tarihsiz, kiracı başına **tek** sıra. İstek Satış'tan (müşteriye ve panele okunaklı, kısa bir iade kimliği; tarih zaten `requested_at` kolonunda).
+
+| Madde | Kural | Gerekçe |
+|---|---|---|
+| **Sayaç anahtarı** | `tenant_id` — ayrı tablo `iade_numara_sayaclari` (gün anahtarı yok). | Her kiracının numarası kendi sırasıdır (kural 12: kiracılar birbirinin sırasını görmez ya da tüketmez). §2.1'deki kiracı anahtarı gibi, gün ekseni olmadan. |
+| **Atama anı** | İade satırı oluşurken (BEFORE INSERT tetiği `iade_no_damgala`, DEFINER). İstemcinin gönderdiği `iade_no` HER ZAMAN ezilir. | Müşteri INSERT eder ama sayaç tablosuna erişimi yoktur; numarayı istemciden almak sahteciliğe ve çakışmaya açıktır. Çağrılabilir üretici RPC yoktur. |
+| **Değişmezlik** | UPDATE'te `iade_no` değişirse 42501. Kolon NOT NULL, CHECK `^IA[0-9]{5}$`, UNIQUE `(tenant_id, iade_no)`. | Numara bir kez verilir, tekrar etmez; service_role dahil kimse değiştiremez. |
+| **Taşma** | `NNNNN > 99999` ise `check_violation` (§2 emniyet kemeri 2 ile aynı); başa dönme ve sessiz 6 haneye geçiş YOK. | Biçim genişletme kararı insana aittir. Kiracı başına 99 999 iade bugünkü hacmin çok üstündedir. |
+| **Geriye dönük numaralama** | Migration, mevcut iadeleri kiracı başına `(created_at, id)` sırasıyla `IA00001…` numaralar; `updated_at` DOKUNULMAZ (`iade_gecis` iyimser kilidi). Sayaç en büyük verilen numaraya çekilir. | "Numara değişmez, tekrar etmez" eski kayıtları da kapsar. Ölçüm 2026-12-25: canlıda 1 iade, 1 kiracı. |
+| **Gösterim** | Müşteri kendi iadesinin numarasını okur (yalnız `iade_no` kolon SELECT'i; yönetici kolonları kapalı kalır); yönetici `admin_iade_listesi` / `admin_iade_detay` dönüşünden. Kesme/ayrıştırma YOK (§3). | Satış ekranı tip PR'ından sonra bağlar; o zamana dek ekranda numara çizilmez. |
+
+Davranış kanıtı: `iade-numarasi-pg.test.ts` (INV-IADE-NO-PG-1, gerçek Postgres, 28 sınama + geri alma).
 
 ---
 

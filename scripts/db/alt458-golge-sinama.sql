@@ -83,17 +83,16 @@ insert into sonuc select 'U2 baska kolon guncellemesi numarayi korur',
 
 -- ── S: boşluksuzluk (iade geri alınırsa sayaç da geri alınır) ──
 savepoint s1;
-with i as (
-  insert into public.venthub_returns (id, user_id, order_id, status, reason, tenant_id)
-  values ('d4580000-0000-4000-8000-00000000a006', 'c4580000-0000-4000-8000-000000000001', 'b4580000-0000-4000-8000-0000000000a1', 'requested', 'sinama',
-          'e4580000-0000-4000-8000-0000000000a1') returning iade_no)
-insert into sonuc select 'S1 gecici iade IA00006 alir', iade_no = 'IA00006' from i;
+-- Geçici iade IA00006'yı alır ve geri alınır (sonuç satırı da savepoint ile geri gideceğinden burada SAYILMAZ; S1 kanıtlar).
+insert into public.venthub_returns (id, user_id, order_id, status, reason, tenant_id)
+values ('d4580000-0000-4000-8000-00000000a006', 'c4580000-0000-4000-8000-000000000001', 'b4580000-0000-4000-8000-0000000000a1', 'requested', 'sinama',
+        'e4580000-0000-4000-8000-0000000000a1');
 rollback to savepoint s1;
 with i as (
   insert into public.venthub_returns (id, user_id, order_id, status, reason, tenant_id)
   values ('d4580000-0000-4000-8000-00000000a007', 'c4580000-0000-4000-8000-000000000001', 'b4580000-0000-4000-8000-0000000000a1', 'requested', 'sinama',
           'e4580000-0000-4000-8000-0000000000a1') returning iade_no)
-insert into sonuc select 'S2 geri alinan iadenin numarasi atlanmaz: sonraki yine IA00006 (bosluksuz)', iade_no = 'IA00006' from i;
+insert into sonuc select 'S1 geri alinan (savepoint) iadenin numarasi atlanmaz: sonraki yine IA00006 (bosluksuz)', iade_no = 'IA00006' from i;
 
 -- ── O: taşma ──
 update public.iade_numara_sayaclari set son_no = 99999 where tenant_id = 'e4580000-0000-4000-8000-0000000000b1';

@@ -1296,6 +1296,30 @@ export type Database = {
           },
         ]
       }
+      iade_numara_sayaclari: {
+        Row: {
+          son_no: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          son_no?: number
+          tenant_id: string
+        }
+        Update: {
+          son_no?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "iade_numara_sayaclari_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       icerik_yasal: {
         Row: {
           baslik_en: string | null
@@ -7243,6 +7267,7 @@ export type Database = {
           completed_at: string | null
           created_at: string
           description: string | null
+          iade_no: string
           id: string
           order_id: string
           processed_at: string | null
@@ -7261,6 +7286,7 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           description?: string | null
+          iade_no?: string
           id?: string
           order_id: string
           processed_at?: string | null
@@ -7278,6 +7304,7 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           description?: string | null
+          iade_no?: string
           id?: string
           order_id?: string
           processed_at?: string | null
@@ -7899,6 +7926,7 @@ export type Database = {
           completed_at: string
           created_at: string
           description: string
+          iade_no: string
           id: string
           order_id: string
           processed_at: string
@@ -7918,6 +7946,7 @@ export type Database = {
           completed_at: string
           created_at: string
           description: string
+          iade_no: string
           id: string
           order_id: string
           processed_at: string

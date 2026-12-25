@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
  * INV-IADE-NO-PG-1 · ALT-458: `20261225190000_iade_numarasi.sql` DAVRANIŞI gerçek Postgres'te.
  *
  * Migration, en güncel şema tabanı üstüne (önceden TOHUMLANMIŞ iadelerle) OLDUĞU GİBİ uygulanır ve `scripts/db/alt458-golge-sinama.sql`
- * betiği (30 sınama) koşar: geriye dönük numaralama oluşturulma sırasıyla ve kiracı başına; backfill `updated_at`'i bozmaz; yeni iade sıradaki numarayı alır ve
+ * betiği (28 sınama) koşar: geriye dönük numaralama oluşturulma sırasıyla ve kiracı başına; backfill `updated_at`'i bozmaz; yeni iade sıradaki numarayı alır ve
  * istemcinin gönderdiği değer ezilir; müşteri (sayaç tablosuna erişimi olmadan) numara basabilir; numara değişmez; geri alınan iadenin numarası atlanmaz;
  * 99999 taşmada adıyla durur; UNIQUE ve CHECK tek başına tutar; yönetici okuma işlevleri numarayı kiracı kapısıyla döner; yetki ve yapı.
  * Ayrıca: migration ikinci kez hatasız uygulanır; geri alma betiği önceki durumu BİREBİR döndürür ve migration yeniden uygulanınca numaralar AYNI çıkar.
@@ -63,6 +63,9 @@ $f$;
 create or replace function auth.role() returns text language sql stable as $f$
   select nullif((nullif(current_setting('request.jwt.claims', true), '')::jsonb) ->> 'role', '')
 $f$;
+-- Gerçek Supabase'te istemci rolleri auth şemasını ve bu iki işlevi kullanabilir (RLS politikaları auth.uid() çağırır).
+grant usage on schema auth to anon, authenticated;
+grant execute on function auth.uid(), auth.role() to anon, authenticated;
 `
 
 /** Migration ÖNCESİ tohum (kolon yok): A kiracısı üç iade (oluşturulma sırası a2 < a3 < a1), B kiracısı bir iade; updated_at sabit. */
@@ -208,10 +211,10 @@ describe.skipIf(!URL_)("INV-IADE-NO-PG-1 · iade numarası gerçek Postgres'te",
     expect(AD).toContain('golge')
   })
 
-  it('sınama betiği: 30 sınamanın hepsi PASS (B, I, U, S, O, C, R, G grupları)', async () => {
+  it('sınama betiği: 28 sınamanın hepsi PASS (B, I, U, S, O, C, R, G grupları)', async () => {
     const satirlar = await sinamaKos()
     expect(satirlar.filter((s) => s.sonuc !== 'PASS'), 'basarisiz sinamalar').toEqual([])
-    expect(satirlar).toHaveLength(30)
+    expect(satirlar).toHaveLength(28)
     expect([...new Set(satirlar.map((s) => s.ad.charAt(0)))].sort()).toEqual(['B', 'C', 'G', 'I', 'O', 'R', 'S', 'U'])
   }, 120_000)
 
@@ -236,7 +239,7 @@ describe.skipIf(!URL_)("INV-IADE-NO-PG-1 · iade numarası gerçek Postgres'te",
     expect(await numaralar()).toEqual(numaraOnce)
     const satirlar = await sinamaKos()
     expect(satirlar.filter((s) => s.sonuc !== 'PASS')).toEqual([])
-    expect(satirlar).toHaveLength(30)
+    expect(satirlar).toHaveLength(28)
   }, 120_000)
 
   it('geri alma: önceki durum BİREBİR döner; migration yeniden uygulanınca numaralar AYNI çıkar ve sınama yeşildir', async () => {
@@ -255,6 +258,6 @@ describe.skipIf(!URL_)("INV-IADE-NO-PG-1 · iade numarası gerçek Postgres'te",
     expect(await numaralar()).toEqual(numaraOnce)
     const satirlar = await sinamaKos()
     expect(satirlar.filter((s) => s.sonuc !== 'PASS')).toEqual([])
-    expect(satirlar).toHaveLength(30)
+    expect(satirlar).toHaveLength(28)
   }, 120_000)
 })
