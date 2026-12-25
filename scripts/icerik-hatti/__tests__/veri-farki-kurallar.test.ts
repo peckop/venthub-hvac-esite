@@ -139,6 +139,19 @@ describe('KTL-320 sınıflama (A1/A2/B/C/D/E)', () => {
     expect(sinifOf(r, 'basinc')).toBe('A2')
     expect(r.satirlar.find((x) => x.kural === 'basinc')?.sebep).toContain('başka adla dolu')
   })
+  it('A2: sitenin okuduğu nominal_* alanları da alias sayılır (SEAT/JET/Storm: 109 hücre sayfada zaten görünür, A1 değil)', () => {
+    const { max_pressure_pa: _p, max_delivery_m3h: _d, ...eksik } = dogru
+    const r = sinifla1(dogru, { ...eksik, nominal_static_pressure_pa: 300, nominal_delivery_m3h: 1000 })
+    expect(sinifOf(r, 'basinc')).toBe('A2')
+    expect(sinifOf(r, 'debi')).toBe('A2')
+    expect(r.satirlar.find((x) => x.kural === 'basinc')?.sebep).not.toContain('SİTE BU ALANI OKUMAZ')
+  })
+  it('A2: max_total_pressure_pa dolu ama site bu alanı okumaz; sebepte ayrıca yazar (sayfada görünmez)', () => {
+    const { max_pressure_pa: _p, ...eksik } = dogru
+    const r = sinifla1(dogru, { ...eksik, max_total_pressure_pa: 300 })
+    expect(sinifOf(r, 'basinc')).toBe('A2')
+    expect(r.satirlar.find((x) => x.kural === 'basinc')?.sebep).toContain('SİTE BU ALANI OKUMAZ')
+  })
   it('B: canlı dolu ve farklıysa dokunulmaz', () => {
     expect(sinifOf(sinifla1(dogru, { ...dogru, rpm_max: 1 }), 'devir')).toBe('B')
   })
