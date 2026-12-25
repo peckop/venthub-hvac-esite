@@ -1,6 +1,6 @@
 /**
  * ÜÇLÜ KARŞILAŞTIRMA ÇEKİRDEĞİ (KTL-189; kural: docs/standards/pim-hatti-standard.md §8 "Veri merkezi").
- * SAF modül: dosya, ağ, veritabanı yok; CLI (`icerik-uclu-kontrol.mjs`) girdileri okuyup buraya verir; vitest bozma testiyle kilitler.
+ * SAF modül: dosya, ağ, veritabanı yok; CLI (`veri-farki-uret.mjs`) girdileri okuyup buraya verir; vitest bozma testiyle kilitler.
  *
  * Üç taraf: İçerik seri tabloları (Design İçerik'in güncel PDF'ten çıkardığı `*-veri-*.json`, `D` nesnesi) ↔ UnoPIM ↔ canlı `katalog_model.teknik`.
  * Karşılaştırma ALAN ADI ve ÖLÇÜM NOKTASI birlikte eşleşince yapılır: ses için "hangi noktada ölçüldü" İçerik tarafında yazılı olmayan
@@ -99,7 +99,7 @@ const oku = (taraf, sku, alan) => { const t = taraf.get(sku); return t ? sayi(t[
 /**
  * Üçlü karşılaştırma. `unopim` ve `canli`: Map<sku, {alan: değer}>.
  * Her satır: İçerik, UnoPIM, canlı değeri; sitenin okuduğu alan ve değer (yalnız ses); durum.
- * `kabul`: gerekçeli kabul edilen fark listesi (icerik-uclu-kabul.mjs); yalnız tam değer çiftinde kırmızıyı 'kabul_edilen_fark'a çevirir.
+ * `kabul`: gerekçeli kabul edilen fark listesi (veri-farki-istisna.mjs); yalnız tam değer çiftinde kırmızıyı 'kabul_edilen_fark'a çevirir.
  * @param {object[]} satirlar
  * @param {Map<string, object>} unopim
  * @param {Map<string, object>} canli
@@ -123,7 +123,8 @@ export function ucluKarsilastir(satirlar, unopim, canli, { siteSesSirasi = SITE_
       else durum = uTamam ? 'canli_farkli' : 'unopim_farkli'
     }
     let kabulNeden = null; let kabulKanit = null
-    if (KIRMIZI_DURUMLAR.has(durum)) {
+    // KTL-320: istisna yalnız kırmızıda değil, boşluk durumlarında da aranır (asıl risk "canlı boş" satırlarıdır: A1'e düşmesin)
+    if (durum !== 'tamam' && durum !== 'sku_yok') {
       const k = kabulBul(kabul, s, u ?? null, c ?? null)
       if (k) { durum = 'kabul_edilen_fark'; kabulNeden = k.neden; kabulKanit = k.kanit }
     }
@@ -132,7 +133,12 @@ export function ucluKarsilastir(satirlar, unopim, canli, { siteSesSirasi = SITE_
       for (const a of siteSesSirasi) { const v = oku(canli, s.sku, a); if (v != null) { siteAlan = a; siteDeger = v; break } }
       siteUyumlu = siteAlan == null ? null : (siteAlan === s.alan || esit(s.icerik, siteDeger))
     }
-    sonuc.push({ ...s, unopim: u ?? null, canli: c ?? null, durum, kabulNeden, kabulKanit, siteAlan, siteDeger, siteUyumlu })
+    // KTL-320: canlıda aynı değer başka adla (basınç: max_pressure_pa ↔ max_static_pressure_pa ↔ max_total_pressure_pa) dolu olabilir; "boş" yanılgısına düşmemek için kaydedilir
+    let baskaAlan = null
+    if (c == null && s.sku && canli.has(s.sku)) {
+      for (const a of (GRUPLAR[s.kural] ?? [])) { if (a === s.alan) continue; const v = oku(canli, s.sku, a); if (v != null) { baskaAlan = { alan: a, deger: v, ayni: esit(s.icerik, v) }; break } }
+    }
+    sonuc.push({ ...s, unopim: u ?? null, canli: c ?? null, durum, kabulNeden, kabulKanit, siteAlan, siteDeger, siteUyumlu, baskaAlan })
   }
   return sonuc
 }
@@ -169,4 +175,74 @@ export function klasorKontrol(g) {
  */
 export function bozmaUygula(satirlar, kural) {
   return satirlar.map((s) => ((kural == null || s.kural === kural) ? { ...s, icerik: s.icerik * 1.2 + 10 } : s)) // tolerans (yüzde 0,5) kadar küçük bozma kör noktadır: gerçekten farklı değer üret
+}
+
+/* ------------------------------------------------------------------------------------------------------------------------------
+ * KTL-320 (KTL-306 D3a ilk dilim) · FARK SINIFLAMASI. SALT OKUR: paket YAZMAZ, hiçbir yere yazmaz.
+ * Kural (Recep K1, 23 Aralık; OPS B1, 25 Aralık): değer İçerik/prototip ile UnoPIM'de aynıysa ya da yalnız birinde varsa yazılabilir (A1);
+ * çelişirse yazılmaz ve listelenir. Canlı doluysa ve farklıysa dokunulmaz (B). Elenmiş/silinmiş hücre ve istisna A1'e düşmez.
+ * ---------------------------------------------------------------------------------------------------------------------------- */
+
+export const SINIFLAR = ['A1', 'A2', 'B', 'C', 'E', 'UNOPIM_FARKLI', 'UNOPIM_BOS', 'ZATEN_AYNI']
+
+/** Sitenin okuduğu alan belli olan kurallar (debi, devir, basınç, ses). Ses yalnız ölçüm noktası yazılı kaynakta üretilir (`SES_NOKTALARI`). */
+export const SITE_ALANI_BELLI = new Set(['debi', 'devir', 'basinc', 'ses'])
+
+const GRUPLAR = {
+  debi: ['max_delivery_m3h'],
+  devir: ['rpm_max'],
+  basinc: ['max_pressure_pa', 'max_static_pressure_pa', 'max_total_pressure_pa'],
+  ses: ['noise_lpa_3m_db'],
+}
+
+/**
+ * Üçlü karşılaştırma sonucundan hücre sınıfı çıkarır. `elenmis`: Set('sku.alan') (denetim izinde silinmiş, hariç dosyalarında elenmiş);
+ * `null` ise küme YOK demektir ve A1 ÜRETİLMEZ (güvenli yön: elenmiş değerin geri gelmesi bu aracın en büyük riski, plan red-team K2).
+ * @returns {{sinif: string, sebep: string|null}}
+ */
+export function sinifla(r, { elenmis = null } = {}) {
+  if (r.durum === 'sku_yok') return { sinif: 'C', sebep: 'sku canlıda ve UnoPIM\'de yok' }
+  if (r.durum === 'kabul_edilen_fark') return { sinif: 'E', sebep: r.kabulNeden }
+  if (r.durum === 'tamam') return { sinif: 'ZATEN_AYNI', sebep: null }
+  if (r.durum === 'unopim_bos') return { sinif: 'UNOPIM_BOS', sebep: 'canlı İçerik ile aynı, UnoPIM boş (UnoPIM eksiği; bu akış UnoPIM\'e yazmaz)' }
+  if (r.durum === 'unopim_farkli') return { sinif: 'UNOPIM_FARKLI', sebep: 'canlı İçerik ile aynı, UnoPIM farklı (UnoPIM düzeltmesi Design İçerik\'e not)' }
+  if (r.canli != null) return { sinif: 'B', sebep: 'canlı dolu ve İçerik değerinden farklı (dokunulmaz, satır satır liste)' }
+  // canlı boş: canli_bos | ikisi_bos | ikisi_farkli (UnoPIM dolu ve çelişiyor)
+  if (r.baskaAlan) return { sinif: 'A2', sebep: `canlıda başka adla dolu: ${r.baskaAlan.alan}=${r.baskaAlan.deger} (${r.baskaAlan.ayni ? 'İçerik ile aynı' : 'İçerik\'ten farklı'}); yeni alana yazmak çift değer üretir` }
+  if (r.durum === 'ikisi_farkli') return { sinif: 'A2', sebep: 'UnoPIM ile İçerik çelişiyor (yazılmaz, listelenir)' }
+  if (!SITE_ALANI_BELLI.has(r.kural)) return { sinif: 'A2', sebep: 'sitenin okuduğu alan belli değil' }
+  if (r.kural === 'ses' && r.siteUyumlu === false) return { sinif: 'A2', sebep: 'site bu ses alanından önce başka alanı okuyor' }
+  if (elenmis == null) return { sinif: 'A2', sebep: 'elenmiş/silinmiş hücre kümesi verilmedi: A1 üretilmez' }
+  if (elenmis.has(`${r.sku}.${r.alan}`)) return { sinif: 'A2', sebep: 'elenmiş ya da denetim izinde silinmiş hücre' }
+  return { sinif: 'A1', sebep: r.durum === 'ikisi_bos' ? 'yalnız İçerik\'te değer var' : 'İçerik ile UnoPIM aynı' }
+}
+
+/** @returns {{ satirlar: object[], sayim: Record<string, number> }} */
+export function siniflaTum(sonuc, secenek = {}) {
+  const sayim = Object.fromEntries(SINIFLAR.map((s) => [s, 0]))
+  const satirlar = sonuc.map((r) => { const s = sinifla(r, secenek); sayim[s.sinif]++; return { ...r, sinif: s.sinif, sebep: s.sebep } })
+  return { satirlar, sayim }
+}
+
+/** D sınıfı: canlıda sitenin okuduğu bir grupta değer var ama İçerik satırı (aynı sku ve grup) yok. Asla dokunulmaz, yalnız listelenir. */
+export function yalnizCanlida(satirlar, canli) {
+  const var_ = new Set(satirlar.filter((s) => s.sku).map((s) => `${s.sku}|${s.kural}`))
+  const liste = []
+  for (const [sku, t] of canli) {
+    for (const [kural, alanlar] of Object.entries(GRUPLAR)) {
+      if (var_.has(`${sku}|${kural}`)) continue
+      const dolu = alanlar.filter((a) => sayi(t?.[a]) != null)
+      if (dolu.length) liste.push({ sku, kural, alanlar: dolu, canli: dolu.map((a) => sayi(t[a])) })
+    }
+  }
+  return liste
+}
+
+/** Toplam kapısı: sınıf sayımlarının toplamı kaynak satır sayısına eşit olmalı (boş çıktı ve sessiz düşme KIRMIZI). */
+export function toplamKontrol(sayim, kaynakSatir) {
+  const toplam = Object.values(sayim).reduce((a, b) => a + b, 0)
+  const ihlal = []
+  if (kaynakSatir === 0) ihlal.push('kaynak satır sayısı 0: boş çıktı kırmızıdır')
+  if (toplam !== kaynakSatir) ihlal.push(`sınıf toplamı ${toplam}, kaynak satır ${kaynakSatir}`)
+  return ihlal
 }
