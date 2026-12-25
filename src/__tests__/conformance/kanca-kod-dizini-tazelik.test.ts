@@ -18,7 +18,7 @@ interface Karar {
 interface Modul {
   karar: (p: { dizin: string; simdi?: number }) => Karar
   kilitAl: (dizin: string, simdi?: number) => boolean
-  bitir: (p: { dizin: string; basari: boolean; simdi?: number; kilidiBirak?: boolean }) => void
+  bitir: (p: { dizin: string; basari: boolean; simdi?: number; kilidiBirak?: boolean; sebep?: string }) => void
   kancaKos: (p: { dizin: string; simdi?: number; env?: Record<string, string>; baslatici?: () => void; bosBellekMB?: number }) => string
   KILIT_OMRU_MS: number
   HATA_BEKLEME_MS: number
@@ -92,6 +92,21 @@ describe('INV-KOD-DIZINI-TAZELIK-1 · karar', () => {
     expect(satir).toContain('kod-dizini-yenile.cjs')
     M.kancaKos({ dizin, simdi: SIMDI + M.HATA_BEKLEME_MS, baslatici: () => n++, bosBellekMB: 8000 })
     expect(n).toBe(1)
+  })
+
+  it('ARC-457: başarısızlık SEBEBİ hata.json\'a yazılır ve açılış satırında görünür (arka plan stderr\'i kaybolur); sebep yoksa eski satır', () => {
+    son(SIMDI - 9 * GUN)
+    M.bitir({ dizin, basari: false, simdi: SIMDI - 3600_000, sebep: 'codebase_index (md), deneme 3/3: Index exceeded its 240000ms watchdog timeout' })
+    const satir = M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000 })
+    expect(satir).toContain('(codebase_index (md), deneme 3/3')
+    expect(satir).toContain('watchdog timeout')
+    expect(JSON.parse(fs.readFileSync(path.join(dizin, 'hata.json'), 'utf8')).sebep).toContain('md')
+    M.bitir({ dizin, basari: false, simdi: SIMDI - 3600_000 })
+    expect(M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000 })).not.toContain('(')
+    // uzun sebep kırpılır (satır şişmesin)
+    M.bitir({ dizin, basari: false, simdi: SIMDI - 3600_000, sebep: 'x'.repeat(500) })
+    expect(JSON.parse(fs.readFileSync(path.join(dizin, 'hata.json'), 'utf8')).sebep.length).toBeLessThanOrEqual(200)
+    expect(M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000 }).length).toBeLessThan(400)
   })
 
   it('boş bellek az → başlatmaz, uyarır (BELLEK kuralı)', () => {

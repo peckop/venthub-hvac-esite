@@ -53,6 +53,16 @@ function kilitTaze(dizin, simdi) {
   }
 }
 
+/** Son başarısızlığın nedeni (hata.json `sebep`); yoksa ''. Açılış satırında kısa gösterilir. */
+function hataSebebi(dizin) {
+  try {
+    const s = JSON.parse(fs.readFileSync(path.join(dizin, 'hata.json'), 'utf8')).sebep
+    return typeof s === 'string' ? s.slice(0, 120) : ''
+  } catch {
+    return ''
+  }
+}
+
 /** Saf karar: 'sessiz' | 'surer' | 'hata-bekle' | 'baslat' (+ yaş gün; kayıt yoksa null). */
 function karar({ dizin, simdi = Date.now() }) {
   const son = tarihOku(path.join(dizin, 'son.json'), simdi)
@@ -120,7 +130,7 @@ function kilitBirak(dizin) {
 }
 
 /** Yenileme betiği bitince: başarıda son.json (yaş sıfırlanır) ve hata.json silinir; başarısızlıkta hata.json. */
-function bitir({ dizin, basari, simdi = Date.now(), kilidiBirak = true }) {
+function bitir({ dizin, basari, simdi = Date.now(), kilidiBirak = true, sebep }) {
   try {
     fs.mkdirSync(dizin, { recursive: true })
     if (basari) {
@@ -131,7 +141,8 @@ function bitir({ dizin, basari, simdi = Date.now(), kilidiBirak = true }) {
         /* yok */
       }
     } else if (kilidiBirak) {
-      fs.writeFileSync(path.join(dizin, 'hata.json'), JSON.stringify({ tarih: simdi }))
+      // `sebep`: arka plan koşusunun stderr'i (stdio ignore) kaybolur; başarısızlığın nedeni açılış satırında görünsün (ARC-457)
+      fs.writeFileSync(path.join(dizin, 'hata.json'), JSON.stringify({ tarih: simdi, sebep: String(sebep || '').replace(/\s+/g, ' ').slice(0, 200) }))
     }
   } catch {
     /* fail-open */
@@ -161,7 +172,10 @@ function kancaKos({ dizin, simdi = Date.now(), env = process.env, baslatici = va
     const k = karar({ dizin: d, simdi })
     if (k.eylem === 'sessiz') return ''
     if (k.eylem === 'surer') return `KOD DİZİNİ: ${yasMetni(k.yasGun)}; yenileme başka pencerede sürüyor`
-    if (k.eylem === 'hata-bekle') return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun)}; son otomatik yenileme başarısız oldu, 6 saat yeniden denenmeyecek. Elle: ${ELLE}`
+    if (k.eylem === 'hata-bekle') {
+      const sebep = hataSebebi(d)
+      return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun)}; son otomatik yenileme başarısız oldu${sebep ? ` (${sebep})` : ''}, 6 saat yeniden denenmeyecek. Elle: ${ELLE}`
+    }
     if (bosBellekMB < AZ_BELLEK_MB) return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun)}; boş bellek az (${Math.round(bosBellekMB)} MB), otomatik yenileme atlandı. Elle: ${ELLE}`
     if (!kilitAl(d, simdi)) return `KOD DİZİNİ: ${yasMetni(k.yasGun)}; yenileme başka pencerede sürüyor`
     try {

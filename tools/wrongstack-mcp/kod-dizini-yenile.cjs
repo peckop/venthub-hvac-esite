@@ -23,6 +23,9 @@ const path = require('node:path')
 const { spawn } = require('node:child_process')
 
 const SURE_DK = 20
+/** Sunucunun kendi bekçisi: "Index index exceeded its 240000ms watchdog timeout". Başka hata yeniden denenmez. */
+const BEKCI = /watchdog timeout/i
+const BEKCI_DENEME = 3
 
 /**
  * Dil grupları (ARC-310): 1.7.0 tek `codebase_index` çağrısına 240 sn'lik sunucu bekçisi koyuyor (ölçüldü 14 Kasım:
@@ -122,7 +125,18 @@ function yenile({ cli, kok, sureMs = SURE_DK * 60_000, calistir }) {
       // artımlı; `force` YOK; dil grupları ayrı çağrı (bekçi sınırı için DIL_GRUPLARI notuna bak)
       const indeks = { filesIndexed: 0, errors: [] }
       for (const langs of DIL_GRUPLARI) {
-        const g = await cagir('codebase_index', { langs })
+        // Sunucu bekçisi (240 sn) bir grubu keserse iş kısmen kalıcıdır (ölçüm: 23 Aralık son dizinleme, 20 Aralık son başarı);
+        // artımlı çağrı kalan farkı sürdürür. Grup başına en çok BEKCI_DENEME deneme; hata mesajı GRUBU adıyla taşır (ARC-457).
+        let g = null
+        for (let deneme = 1; ; deneme++) {
+          try {
+            g = await cagir('codebase_index', { langs })
+            break
+          } catch (e) {
+            if (!BEKCI.test(String(e && e.message)) || deneme >= BEKCI_DENEME) throw new Error(`codebase_index (${langs.join(',')}), deneme ${deneme}/${BEKCI_DENEME}: ${e.message}`)
+            process.stderr.write(`UYARI: ${langs.join(',')} bekçiye takıldı (deneme ${deneme}/${BEKCI_DENEME}), artımlı yeniden\n`)
+          }
+        }
         if (!g) throw new Error(`codebase_index (${langs.join(',')}): sonuç okunamadı (JSON değil); yaş sıfırlanmaz`)
         indeks.filesIndexed += g.filesIndexed || 0
         if (Array.isArray(g.errors)) indeks.errors = indeks.errors.concat(g.errors)
@@ -160,7 +174,7 @@ async function main(argv) {
     return kod
   } catch (e) {
     process.stderr.write(`HATA: ${e.message}\n`)
-    kayit(argv, false)
+    kayit(argv, false, e.message)
     return 1
   }
 }
@@ -169,11 +183,11 @@ async function main(argv) {
  * Sonucu açılış kancasının okuduğu ortak durum dizinine yazar (ARC-311). Başarıda yaş sıfırlanır (elle koşu da sayılır);
  * kilit ve başarısızlık kaydı yalnız `--arka-plan` (kancanın başlattığı koşu) için tutulur. Yazılamazsa sessiz.
  */
-function kayit(argv, basari) {
+function kayit(argv, basari, sebep) {
   try {
     const t = require(path.join(__dirname, '..', '..', 'scripts', 'hijyen', 'kod-dizini-tazelik.cjs'))
     const arkaPlan = argv.includes('--arka-plan')
-    t.bitir({ dizin: t.durumDizini(), basari, kilidiBirak: arkaPlan })
+    t.bitir({ dizin: t.durumDizini(), basari, kilidiBirak: arkaPlan, sebep })
   } catch {
     /* kayıt yazılamadı: yenileme sonucu değişmez */
   }
