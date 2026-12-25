@@ -18,7 +18,7 @@
  */
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const sha = (yol) => createHash('sha256').update(readFileSync(yol)).digest('hex')
@@ -34,6 +34,15 @@ export function kopyalanirMi(rel) {
   if (/^veri\/(teknik-degerler|kart-dili-modeller)-[^/]+\.json$/.test(rel)) return true
   if (rel.startsWith('icerik/')) return true
   return false
+}
+
+/** KAYNAK.json'dan okunan yol aracın kendi kuralına uymalı ve hedefin İÇİNDE kalmalı (silme/özet okuma öncesi; aksi halde kırmızı, çıkış 1). */
+export function kayitYoluDogrula(hedef, rel) {
+  const p = resolve(hedef, rel)
+  if (typeof rel !== 'string' || !kopyalanirMi(rel) || rel.split(/[\\/]/).includes('..') || !p.startsWith(resolve(hedef) + sep)) {
+    console.error(`KIRMIZI: KAYNAK.json'da kural dışı yol: ${JSON.stringify(rel)}`)
+    process.exit(1)
+  }
 }
 
 function tara(kok, alt = '') {
@@ -94,6 +103,7 @@ function main() {
     const kaynakKayit = join(hedef, 'KAYNAK.json')
     if (!existsSync(kaynakKayit)) onkosul('--kilit için önce --yaz ile kopya ve KAYNAK.json gerekli')
     const kayit = JSON.parse(readFileSync(kaynakKayit, 'utf8'))
+    for (const rel of Object.keys(kayit.dosyalar ?? {})) kayitYoluDogrula(hedef, rel)
     const kilitYolu = join(dirname(hedef), 'SHA256.json')
     const kilit = JSON.parse(readFileSync(kilitYolu, 'utf8'))
     for (const k of Object.keys(kilit.dosyalar)) if (k.startsWith('prototip/')) delete kilit.dosyalar[k]
@@ -123,7 +133,11 @@ function main() {
   if (!argv.includes('--yaz')) { console.log('PLAN (hiçbir şey yazılmadı; --yaz ile kopyalanır)'); return }
   // Eski kayıttaki dosyalardan bu sefer kaynakta olmayanlar silinir (yalnız KAYNAK.json'da yazılı olanlar; başka dosyaya dokunulmaz).
   const eskiYol = join(hedef, 'KAYNAK.json')
-  if (existsSync(eskiYol)) for (const rel of Object.keys(JSON.parse(readFileSync(eskiYol, 'utf8')).dosyalar ?? {})) if (!kopya.includes(rel) && existsSync(join(hedef, rel))) rmSync(join(hedef, rel))
+  if (existsSync(eskiYol)) {
+    const eskiler = Object.keys(JSON.parse(readFileSync(eskiYol, 'utf8')).dosyalar ?? {})
+    for (const rel of eskiler) kayitYoluDogrula(hedef, rel) // silmeden ÖNCE hepsi doğrulanır
+    for (const rel of eskiler) if (!kopya.includes(rel) && existsSync(join(hedef, rel))) rmSync(join(hedef, rel))
+  }
   for (const rel of kopya) {
     mkdirSync(dirname(join(hedef, rel)), { recursive: true })
     writeFileSync(join(hedef, rel), readFileSync(join(kaynakDizin, rel)))

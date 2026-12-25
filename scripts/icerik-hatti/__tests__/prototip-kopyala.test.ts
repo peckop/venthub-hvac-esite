@@ -99,6 +99,18 @@ describe('CLI', () => {
     writeFileSync(join(h, 'veri', 'icerik', 'seri-a.json'), '{"D":{"oynanmis":1}}')
     expect(kos(['--kaynak', a, '--hedef', h, '--kilit']).kod).toBe(1)
   })
+  it('KAYNAK.json\'da hedef dışına çıkan yol (..) varsa yenileme ve kilit KIRMIZI (çıkış 1), hiçbir şey silinmez', () => {
+    const { a, h, d } = kur()
+    kos(['--kaynak', a, '--hedef', h, '--surum', 'test-1', '--yaz'])
+    writeFileSync(join(d, 'dokunulmaz.json'), '{}')
+    const yol = join(h, 'KAYNAK.json')
+    const k = JSON.parse(readFileSync(yol, 'utf8'))
+    k.dosyalar['icerik/../../dokunulmaz.json'] = 'x'
+    writeFileSync(yol, JSON.stringify(k))
+    expect(kos(['--kaynak', a, '--hedef', h, '--surum', 'test-2', '--yaz']).kod).toBe(1)
+    expect(kos(['--kaynak', a, '--hedef', h, '--kilit']).kod).toBe(1)
+    expect(existsSync(join(d, 'dokunulmaz.json'))).toBe(true)
+  })
   it('yenilemede kaynaktan kalkan dosya hedeften de kalkar (yalnız KAYNAK.json da yazılı olanlar)', () => {
     const { a, h } = kur()
     kos(['--kaynak', a, '--hedef', h, '--surum', 'test-1', '--yaz'])
