@@ -62,7 +62,7 @@ describe('sahte panel istemcisi: zincir', () => {
   it('rpc tablo yanıtı: .in süzgeci TAM satırda, .select kolonları en sonda uygulanır (telefon ve rol dışarıda kalır); zincir olmadan yanıt aynen döner', async () => {
     type Zincir = PromiseLike<{ data: unknown }> & { select: (k: string) => Zincir; in: (k: string, d: readonly unknown[]) => Zincir }
     // Tipli istemcide `admin_list_all_users` adı yok (üretim okuması da gevşek tipli çağırır): işlev ada göre alınır.
-    const rpc: (ad: string) => Zincir = Reflect.get(istemci(), 'rpc')
+    const rpc: (ad: string) => Zincir = Reflect.get(istemci() as object, 'rpc')
     const tam = (await rpc('admin_list_all_users')).data
     expect(Array.isArray(tam) && tam.length > 0).toBe(true)
     expect(JSON.stringify(tam)).toContain('phone')
