@@ -1,5 +1,6 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
+import { GRUP_KADEMELERI } from '@/lib/katalog/sayfa/grup-kademe-tohum'
 import { dilAdi, seriGorunenAdi, urunlerAdresi } from '@/lib/katalog/sayfa/icerik'
 import { rotaAdresi, type RotaTuru } from '@/lib/rota'
 import adresTohumu from '@/lib/rota/tohum/adres.json'
@@ -104,14 +105,20 @@ function seriHaritasi(seriler: readonly SiteHaritasiSerisi[], dil: Dil): Map<str
 
 /**
  * Adres kaydındaki ara başlık (`tohum/adres.json` `kategori.<kod>.baslik`, prototip kademe adı: "Elektrik Aksesuarları"): kategori ADINDAN değil, adres kaydından okunur
- * (URN-406 madde 8). Kayıtta yalnız Türkçe metin vardır; EN için başlık yoktur ve uydurulmaz (`null`). Kayıt, alan ya da metin yoksa `null`.
+ * (URN-406 madde 8). Kayıtta yalnız Türkçe metin vardır: TR'de o metin, EN'de aynı türü içeren prototip kademesinin EN adı (`GRUP_KADEMELERI`; kaynak prototip
+ * `katalog.js` AD6.kok.kontrol = ['Elektrik Aksesuarları', 'Electrical Accessories']; OPS 26 Aralık, tohuma dokunulmaz). Kayıt, alan ya da metin yoksa `null`.
  */
 function adresBasligi(kod: string, dil: Dil): string | null {
-  if (dil !== 'tr') return null
   const kayit: unknown = Reflect.get(adresTohumu.kategori, kod)
   if (typeof kayit !== 'object' || kayit === null) return null
   const baslik: unknown = Reflect.get(kayit, 'baslik')
-  return typeof baslik === 'string' && baslik.trim() !== '' ? baslik.trim() : null
+  if (typeof baslik !== 'string' || baslik.trim() === '') return null
+  if (dil === 'tr') return baslik.trim()
+  for (const kademeler of Object.values(GRUP_KADEMELERI)) {
+    const kademe = kademeler.find((k) => k.turKodlari.includes(kod) && k.ad.tr === baslik.trim())
+    if (kademe !== undefined) return kademe.ad.en
+  }
+  return null
 }
 
 /**

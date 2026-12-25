@@ -134,12 +134,13 @@ describe('site haritası: adres kaydı ara başlığı (URN-406 madde 8; prototi
     expect(iki?.turler.map((t) => [t.ad, t.derinlik])).toEqual([['Elektrik Aksesuarları', 0], ['Frekans Konvertörleri', 1], ['Hız Anahtarları', 1], ['Mekanik Aksesuarlar', 0]])
   })
 
-  it('kaydı olmayan kodlar ve EN (kayıtta yalnız TR başlık var, uydurulmaz) ara başlık üretmez; girdi değişmez', () => {
+  it('kaydı olmayan kodlar ara başlık üretmez; EN ara başlık prototip kademe adından gelir (AD6); girdi değişmez', () => {
     const [sade] = siteHaritasiGruplari([dugum('g', 'Grup', 'grup', [dugum('x1', 'Bir', 'bir'), dugum('x2', 'İki', 'iki')])], [seri('x1', 'A'), seri('x2', 'B')], 'tr')
     expect(sade?.turler.map((t) => [t.ad, t.derinlik])).toEqual([['Bir', 0], ['İki', 0]])
     const once = JSON.stringify(agac)
     const [en] = siteHaritasiGruplari(agac, hepsi, 'en')
-    expect(en?.turler.map((t) => t.derinlik)).toEqual([0, 0, 0, 0])
+    expect(en?.turler.map((t) => t.derinlik)).toEqual([0, 1, 1, 1, 0])
+    expect(en?.turler[0]?.ad).toBe('Electrical Accessories')
     expect(JSON.stringify(agac)).toBe(once)
   })
 })
