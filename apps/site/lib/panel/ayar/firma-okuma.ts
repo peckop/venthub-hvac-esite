@@ -82,7 +82,7 @@ export const FIRMA_VARSAYILAN: FirmaAyari = {
 }
 
 export type FirmaOkuma =
-  | { durum: 'tamam'; ayar: FirmaAyari; /** false: üç alanda da kayıt yok, her değer varsayılan. */ kayitVar: boolean }
+  | { durum: 'tamam'; ayar: FirmaAyari; /** false: üç alanda da kayıt yok, her değer varsayılan. */ kayitVar: boolean; /** `firma` satırının `updated_at` HAM metni (iyimser kilit); satır yoksa null. */ damga: string | null }
   | { durum: 'yetkisiz' }
   | { durum: 'olculemedi' }
 
@@ -121,11 +121,14 @@ function maliYilAlani(ham: Record<string, unknown>): number {
  * Ham `firma_ayar` satırları → kayıtlı değerler. Satır şekli bozuksa (nesne değil) o satır yok sayılır; yinelenen alan varsa ilki geçerlidir.
  * Dönen `kayitVar`, üç alandan en az birinde geçerli nesne satırı bulunup bulunmadığıdır.
  */
-export function firmaAyariniCoz(satirlar: readonly unknown[]): { ayar: FirmaAyari; kayitVar: boolean } {
+export function firmaAyariniCoz(satirlar: readonly unknown[]): { ayar: FirmaAyari; kayitVar: boolean; damga: string | null } {
   const alanlar = new Map<string, Record<string, unknown>>()
+  let damga: string | null = null
   for (const satir of satirlar) {
     if (!nesneMi(satir) || !metinMi(satir.alan) || !nesneMi(satir.deger)) continue
-    if (!alanlar.has(satir.alan)) alanlar.set(satir.alan, satir.deger)
+    if (alanlar.has(satir.alan)) continue
+    alanlar.set(satir.alan, satir.deger)
+    if (satir.alan === 'firma' && metinMi(satir.updated_at) && satir.updated_at !== '') damga = satir.updated_at
   }
   const firma = alanlar.get('firma') ?? {}
   const genel = alanlar.get('genel') ?? {}
@@ -158,7 +161,7 @@ export function firmaAyariniCoz(satirlar: readonly unknown[]): { ayar: FirmaAyar
     paraBirimi: secenekAlani(genel, 'para_birimi', PARA_BIRIMLERI, v.paraBirimi),
     maliYilBasi: maliYilAlani(firma),
   }
-  return { ayar, kayitVar: alanlar.size > 0 }
+  return { ayar, kayitVar: alanlar.size > 0, damga }
 }
 
 export type KunyeEksigi = 'unvan' | 'adres' | 'vergiNo' | 'vergiDairesi' | 'mersis'
@@ -187,11 +190,11 @@ export function kunyeEksikleri(ayar: FirmaAyari): readonly KunyeEksigi[] {
 export async function firmaAyariniOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<FirmaOkuma> {
   if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
-    const { data, error } = await supabase.from('firma_ayar').select('alan, deger').eq('tenant_id', kiraciId).in('alan', [...OKUNAN_ALANLAR])
+    const { data, error } = await supabase.from('firma_ayar').select('alan, deger, updated_at').eq('tenant_id', kiraciId).in('alan', [...OKUNAN_ALANLAR])
     if (error !== null) return error.code === '42501' ? { durum: 'yetkisiz' } : { durum: 'olculemedi' }
     if (!Array.isArray(data)) return { durum: 'olculemedi' }
-    const { ayar, kayitVar } = firmaAyariniCoz(data)
-    return { durum: 'tamam', ayar, kayitVar }
+    const { ayar, kayitVar, damga } = firmaAyariniCoz(data)
+    return { durum: 'tamam', ayar, kayitVar, damga }
   } catch {
     return { durum: 'olculemedi' }
   }

@@ -108,7 +108,7 @@ describe('firma bilgileri sayfası', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Firma bilgileri')
     expect(document.querySelector('[data-durum="olculemedi"], [data-durum="yetkisiz"]')).toBeNull()
     expect(document.querySelector('[data-kunye-eksik]')).not.toBeNull()
-    expect((screen.getByLabelText(/^Firma para birimi/) as HTMLInputElement).value).toBe('TL')
+    expect((screen.getByLabelText(/^Firma para birimi/) as HTMLSelectElement).value).toBe('TRY')
     expect((screen.getByLabelText(/^Mali yıl başı/) as HTMLInputElement).value).toBe('Ocak')
   })
 
