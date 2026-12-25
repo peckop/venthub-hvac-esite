@@ -2,11 +2,17 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { cleanup, render, screen } from '@testing-library/react'
-import type { ReactElement } from 'react'
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PanelOlcumDuzeni from './layout'
+import PanelOlcumAnaSayfaIcerigi from './katalog-icerigi/ana-sayfa/page'
+import PanelOlcumBilgiMerkeziIcerigi from './katalog-icerigi/bilgi-merkezi/page'
+import PanelOlcumMarkalar from './markalar/page'
 import PanelOlcumMasa from './page'
 import PanelOlcumPlanSayfasi from './plan/[kimlik]/page'
+import PanelOlcumSayfalar from './sayfalar/page'
+import PanelOlcumTeknikAlanlar from './teknik-alanlar/page'
+import PanelOlcumYazilar from './yazilar/page'
 import PanelOlcumYetkisiz from './yetkisiz/page'
 
 /**
@@ -47,6 +53,12 @@ const GIRISLER: ReadonlyArray<[string, () => Promise<unknown>]> = [
   ['masa', () => PanelOlcumMasa()],
   ['plan', () => PanelOlcumPlanSayfasi({ params: planParams('s-rapor') })],
   ['yetkisiz', () => PanelOlcumYetkisiz({ params: params() })],
+  ['yazilar', () => PanelOlcumYazilar({ params: params() })],
+  ['sayfalar', () => PanelOlcumSayfalar({ params: params() })],
+  ['markalar', () => PanelOlcumMarkalar({ params: params() })],
+  ['teknik-alanlar', () => PanelOlcumTeknikAlanlar({ params: params() })],
+  ['katalog-icerigi/ana-sayfa', () => PanelOlcumAnaSayfaIcerigi({ params: params() })],
+  ['katalog-icerigi/bilgi-merkezi', () => PanelOlcumBilgiMerkeziIcerigi({ params: params() })],
 ]
 
 beforeEach(() => {
@@ -60,6 +72,15 @@ afterEach(() => {
   cleanup()
   vi.unstubAllEnvs()
 })
+
+/** Sunucu (async) bileşenleri ağaçta çözer (veri bileşeni Suspense içindedir). */
+async function coz(dugum: ReactNode): Promise<ReactNode> {
+  if (!isValidElement(dugum)) return dugum
+  const el = dugum as ReactElement<{ children?: ReactNode }>
+  if (typeof el.type === 'function' && el.type.constructor.name === 'AsyncFunction') return coz(await (el.type as (p: unknown) => Promise<ReactNode>)(el.props))
+  const cocuklar = await Promise.all(Children.toArray(el.props.children).map(coz))
+  return cloneElement(el, undefined, ...cocuklar)
+}
 
 describe('kilitler kapalıyken her rota notFound', () => {
   it.each(GIRISLER)('%s: üretimde (NODE_ENV=production) değişken ve host doğru olsa bile 404', async (_ad, calistir) => {
@@ -127,6 +148,33 @@ describe('kilitler açıkken', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/do not have permission/)
   })
 
+  it('yazılar: üretim gövdesi örnek veriyle çizilir (sahte istemci, ağ yok); geçersiz dil 404', async () => {
+    render(await coz(await PanelOlcumYazilar({ params: params('tr') })))
+    expect(await screen.findByText('Örnek rehber yazısı bir')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')
+    cleanup()
+    await expect(PanelOlcumYazilar({ params: params('de') })).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it.each([
+    ['markalar', () => PanelOlcumMarkalar({ params: params('tr') }), () => PanelOlcumMarkalar({ params: params('de') })],
+    ['teknik-alanlar', () => PanelOlcumTeknikAlanlar({ params: params('tr') }), () => PanelOlcumTeknikAlanlar({ params: params('de') })],
+    ['katalog-icerigi/ana-sayfa', () => PanelOlcumAnaSayfaIcerigi({ params: params('tr') }), () => PanelOlcumAnaSayfaIcerigi({ params: params('de') })],
+    ['katalog-icerigi/bilgi-merkezi', () => PanelOlcumBilgiMerkeziIcerigi({ params: params('tr') }), () => PanelOlcumBilgiMerkeziIcerigi({ params: params('de') })],
+  ])('%s: üretim gövdesi örnek veriyle çizilir (sahte istemci, ağ yok); geçersiz dil 404', async (_ad, tr, de) => {
+    render(await coz(await tr()))
+    expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')
+    cleanup()
+    await expect(de()).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('sayfalar: üretim gövdesi sabit sayfa listesini çizer (veri tabanı yok); geçersiz dil 404', async () => {
+    render(await coz(await PanelOlcumSayfalar({ params: params('tr') })))
+    expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')
+    cleanup()
+    await expect(PanelOlcumSayfalar({ params: params('de') })).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
   it('masa: boş ana alan', async () => {
     const { container } = render((await PanelOlcumMasa()) as ReactElement)
     expect(container.querySelector('main#icerik')).not.toBeNull()
@@ -151,7 +199,7 @@ describe('kaynak taraması: üretim yetki kapısından bağımsız, üretim pake
   const kapiDosyalari = kaynaklar(path.join(kok, 'lib', 'panel-olcum'))
 
   it('rota dosyaları ve kapı bulundu (tarama kendini boşa geçemez)', () => {
-    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['layout.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'yetkisiz/page.tsx'])
+    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'sayfalar/page.tsx', 'teknik-alanlar/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
     expect(kapiDosyalari.length).toBeGreaterThan(0)
   })
 

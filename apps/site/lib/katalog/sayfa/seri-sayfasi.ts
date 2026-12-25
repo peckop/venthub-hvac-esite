@@ -1,5 +1,4 @@
 import type { Json } from '@db/database.types'
-import { adBicim } from '@/lib/katalog/ad-bicim'
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type {
@@ -91,8 +90,29 @@ export interface SeriYukleyicileri {
 /** Eğri okumasının satırı: kademe alanları (ham `egri_pq` dahil) + hangi modele ait olduğu. */
 export type ModelEgriKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'egri_pq'> & { model_id: string }
 
-/** Ses tablosunun okuduğu kademe alanları. */
-export type SesKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'ses_lp_dba' | 'ses_lp_mesafe_m'>
+/**
+ * Ses tablosunun okuduğu kademe alanları. `ses_lp` (emiş Lp'nin kaynağı, KTL-314) İSTEĞE BAĞLIDIR: yoksa bugünkü davranış (`ses_lp_dba`).
+ */
+export type SesKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'ses_lp_dba' | 'ses_lp_mesafe_m'> & Partial<Pick<KatalogModelKademe, 'ses_lp'>>
+
+/** Eğri kademelerini sıradan adlandırır (girdi değişmez); ad üreticisi yoksa aynı dizi döner. */
+export function hizAdlandir<T extends { ad: string }>(egri: readonly T[], hizAdi: ((n: number) => string) | undefined): T[] {
+  return hizAdi === undefined ? [...egri] : egri.map((k, i) => ({ ...k, ad: hizAdi(i + 1) }))
+}
+
+/**
+ * Kademenin ses basıncı değeri (KTL-314; prototip `Aile.dc.html:185` "emiş Lp 3 m"): `ses_lp.emis` sonlu sayıysa o, değilse `ses_lp_dba`. `ses_lp` nesne değilse
+ * (null, dizi, dize) emiş yok sayılır. `ses_lp_dba` boşsa `null` (kademe tabloya girmez).
+ */
+export function kademeLpDegeri(k: Pick<SesKademesi, 'ses_lp_dba' | 'ses_lp'>): number | null {
+  const lp = k.ses_lp
+  if (typeof lp === 'object' && lp !== null && !Array.isArray(lp)) {
+    const emis = lp.emis
+    if (typeof emis === 'number' && Number.isFinite(emis)) return emis
+  }
+  return typeof k.ses_lp_dba === 'number' && Number.isFinite(k.ses_lp_dba) ? k.ses_lp_dba : null
+}
+
 
 /** Toplu okumanın satırı: kademe alanları + hangi modele ait olduğu. */
 export type ModelSesKademesi = SesKademesi & { model_id: string }
@@ -373,7 +393,8 @@ function modelSatiri(
   if (koruma !== null) suz[SERI_SUZGEC.koruma] = koruma
   const satir: SeriModeli = {
     sku: model.sku,
-    ad: adBicim(ad, dil),
+    // URN-377 A1: model satırı adı prototipteki gibi HAM (Aile.dc.html:118 `ad: u[0]`); harf düzeni (`adBicim`) yalnız ürün kartı ve model sayfasındadır.
+    ad,
     degerler: sutunlar.map((k) => {
       const d = degerler.find((x) => x.k === k)
       return d === undefined ? { v: null } : d.birim === undefined ? { v: d.v } : { v: d.v, birim: d.birim }
@@ -427,7 +448,11 @@ export function seriSesModelleri(
   for (const { model, kademeler } of girdi) {
     const hizlar = [...kademeler]
       .sort((a, b) => a.kademe_no - b.kademe_no)
-      .flatMap((k) => (typeof k.ses_lp_dba === 'number' && Number.isFinite(k.ses_lp_dba) ? [{ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), db: k.ses_lp_dba, mesafe: mesafeOku(k.ses_lp_mesafe_m) }] : []))
+      .flatMap((k) => {
+        const db = kademeLpDegeri(k)
+        if (db === null || typeof k.ses_lp_dba !== 'number' || !Number.isFinite(k.ses_lp_dba)) return [] // `ses_lp_dba` boş kademe tabloya girmez (okuma da getirmez)
+        return [{ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), db, mesafe: mesafeOku(k.ses_lp_mesafe_m) }]
+      })
     if (hizlar.length === 0) continue
     const satir: SeriSesModeli = { sku: model.sku, ad: model.ad, hizlar }
     const foto = model.gorseller[0]
@@ -556,7 +581,8 @@ export async function seriSayfasi(
   // Ses ve eğri kademeleri: seri başına ikişer TEK toplu okuma (model başına değil), birlikte.
   const cifterIdleri = cifter.map((c) => c.id)
   const [kademeSatirlari, egriSatirlari] = await Promise.all([y.seriSesKademeleri(cifterIdleri, dil), y.seriEgriKademeleri(cifterIdleri, dil)])
-  for (const c of cifter) c.satir.egri = egriKademeleri(egriSatirlari.filter((k) => k.model_id === c.id), c.teknik, dil, etiket.hiz)
+  // URN-377 A2: kademe adı veri etiketinden (Min/Orta/Maks) değil sıradan ("1. hız"; prototip Aile.dc.html:114). `egriKademeleri` model sayfasıyla ORTAKTIR ve etiketi korur; sıra adı burada verilir.
+  for (const c of cifter) c.satir.egri = hizAdlandir(egriKademeleri(egriSatirlari.filter((k) => k.model_id === c.id), c.teknik, dil, etiket.hiz), etiket.hiz)
   const siraHaritasi = new Map(modelSiralari.flatMap(([id, sira]) => { const c = cifter.find((x) => x.id === id); return c === undefined ? [] : [[c.satir.sku, sira] as const] }))
   const sirali = seriModelSirala(cifter.map((c) => c.satir), siraHaritasi)
   // Fan performansı varsayılan modeli (SR-65; prototip girdi yokken eğrili modellerin SONUNCUSU (Aile.dc.html:124), girdi girilince istemci yeten en küçüğü seçer); hiçbirinde eğri yoksa bölüm yer tutucudur.
@@ -595,7 +621,7 @@ export async function seriSayfasi(
   const olcuAdlari: Record<string, string> = {}
   for (const m of baskaAdli) {
     const mAd = dilAdi(m.ad_tr, m.ad_en, dil)
-    if (mAd !== null) olcuAdlari[m.sku] = adBicim(mAd, dil)
+    if (mAd !== null) olcuAdlari[m.sku] = mAd // URN-377 A1: ham ad (prototip adı olduğu gibi basar)
   }
 
   // Katalog modu verisi: üst ailenin içeriği; üst ailesi olmayan tek seride `seri_kaydi.katalogModu` (aynı biçim, aynı çözümleyici). Üst aile kazanır.
