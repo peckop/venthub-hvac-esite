@@ -106,6 +106,51 @@ export type Database = {
           },
         ]
       }
+      birim_sozlugu: {
+        Row: {
+          ad_en: string | null
+          ad_tr: string
+          created_at: string
+          id: string
+          kod: string
+          pasif: boolean
+          tam_sayi: boolean
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_en?: string | null
+          ad_tr: string
+          created_at?: string
+          id?: string
+          kod: string
+          pasif?: boolean
+          tam_sayi?: boolean
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          ad_en?: string | null
+          ad_tr?: string
+          created_at?: string
+          id?: string
+          kod?: string
+          pasif?: boolean
+          tam_sayi?: boolean
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "birim_sozlugu_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brands: {
         Row: {
           created_at: string
@@ -2415,6 +2460,68 @@ export type Database = {
           },
           {
             foreignKeyName: "katalog_model_gorsel_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_model_iliski: {
+        Row: {
+          created_at: string
+          ekleyen: string | null
+          hedef_model_id: string
+          id: string
+          kaynak_model_id: string
+          sira: number
+          tenant_id: string
+          tur: string
+          updated_at: string
+          zaman: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ekleyen?: string | null
+          hedef_model_id: string
+          id?: string
+          kaynak_model_id: string
+          sira?: number
+          tenant_id: string
+          tur: string
+          updated_at?: string
+          zaman?: string
+        }
+        Update: {
+          created_at?: string
+          ekleyen?: string | null
+          hedef_model_id?: string
+          id?: string
+          kaynak_model_id?: string
+          sira?: number
+          tenant_id?: string
+          tur?: string
+          updated_at?: string
+          zaman?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_model_iliski_hedef_fk"
+            columns: ["tenant_id", "hedef_model_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_model"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_model_iliski_kaynak_fk"
+            columns: ["tenant_id", "kaynak_model_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_model"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_model_iliski_tenant_fk"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -7513,6 +7620,33 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      birim_sozlugu_kullanim: {
+        Row: {
+          kod: string | null
+          kullanim_sayisi: number | null
+          tenant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          kod?: string | null
+          kullanim_sayisi?: never
+          tenant_id?: string | null
+        }
+        Update: {
+          kod?: string | null
+          kullanim_sayisi?: never
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "birim_sozlugu_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_summary: {
         Row: {
           abc_class: string | null
@@ -8352,6 +8486,7 @@ export type Database = {
       is_user_admin: { Args: { user_id: string }; Returns: boolean }
       jwt_price_segment: { Args: Record<PropertyKey, never>; Returns: string }
       jwt_tenant_id: { Args: Record<PropertyKey, never>; Returns: string }
+      katalog_arama_norm: { Args: { p_metin: string }; Returns: string }
       katalog_ic_kolon: {
         Args: { p_kolon: string; p_tablo: string }
         Returns: boolean
@@ -8370,6 +8505,10 @@ export type Database = {
         Args: { p_satirlar: Json; p_tablo: string; p_tenant_id: string }
         Returns: Json
       }
+      katalog_panel_kategori_agaci: {
+        Args: { p_tenant: string }
+        Returns: Json
+      }
       katalog_panel_model_liste: {
         Args: {
           p_aile_id?: string
@@ -8377,11 +8516,15 @@ export type Database = {
           p_boyut?: number
           p_durum?: string
           p_fotosuz?: boolean
+          p_grup?: string
           p_kaynak?: string
+          p_marka?: string
           p_sayfa?: number
           p_sirala?: string
+          p_stok?: string
           p_teklif_modu?: boolean
           p_tenant: string
+          p_tur?: string
           p_yon?: string
         }
         Returns: Json
