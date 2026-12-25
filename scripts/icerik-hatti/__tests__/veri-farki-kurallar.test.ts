@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest'
 import { kaynakDosyaIhlalleri } from '../../db/product-data/_kaynak-ozeti.mjs'
 import { paketIhlalleri } from '../../db/product-data/veri-paketi-kurallar.mjs'
 import { paketOzeti } from '../../db/product-data/veri-paketi-yaz.mjs'
-import { bozmaUygula, gosterilenKume, icerikDegerleri, klasorKontrol, ozetle, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from '../veri-farki-kurallar.mjs'
+import { beslemeGerilimleri, bozmaUygula,gosterilenKume, icerikDegerleri, klasorKontrol, ozetle, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from '../veri-farki-kurallar.mjs'
 
 const BETIK = join(__dirname, '..', 'veri-farki-uret.mjs')
 
@@ -291,6 +291,38 @@ describe('KTL-342 paket üretimi', () => {
     expect(g.o).toContain('PAKET ÜRETİLMEDİ')
     expect(existsSync(paketDosyasi(d))).toBe(false)
     expect(raporOku(d).paket_adayi).toBe(2)
+  })
+  describe('akım gerilimiyle birlikte', () => {
+    const akimli = (g: { gerilim?: number; besleme?: string; canli?: Deger } = {}) => {
+      const d = paketGirdisi({ canli: { voltage_v: 400, ...g.canli } })
+      writeFileSync(join(d, 'p', 'veri', 'teknik-degerler-2026-11-03.json'), JSON.stringify({ d: {
+        'VRT-30110': { debi: [800, 'm³/h'] },
+        'VRT-30111': { debi: [1000, 'm³/h'], akim: [1.57, 'A'], besleme: [g.besleme ?? `${g.gerilim ?? 400} V · 50 Hz · üç fazlı`, ''] },
+      } }))
+      return d
+    }
+    const akimSatiri = (d: string) => paketOku(d).satirlar.find((s: { hucre: string }) => s.hucre === 'teknik.absorbed_current_a')
+    it('gerilim canlı voltage_v ile aynıysa paket satırı çıkar', () => {
+      const d = akimli()
+      expect(paketKos(d).kod).toBe(0)
+      expect(akimSatiri(d)).toMatchObject({ anahtar: 'VRT-30111', beklenen_eski: null, yeni: 1.57 })
+      expect(akimSatiri(d).alinti).toContain('akim=[1.57,"A"]')
+      expect(paketIhlalleri(paketOku(d))).toEqual([])
+      expect(raporOku(d).karsilastirilan_alanlar).toContain('absorbed_current_a')
+    })
+    it('gerilim farklı, belirsiz (aralık, çift) ya da canlıda boşsa akım paket dışı, raporda "gerilim farklı"', () => {
+      for (const g of [{ gerilim: 230 }, { besleme: '220–240 V · 50 Hz' }, { besleme: '230/400 V · 50 Hz' }, { canli: { voltage_v: 230, voltage_alt_v: 400 } }]) {
+        const d = akimli(g)
+        expect(paketKos(d).kod).toBe(0)
+        expect(akimSatiri(d)).toBeUndefined()
+        expect(raporOku(d).elle_bakilacak.find((x: { alan: string }) => x.alan === 'absorbed_current_a').sebep).toContain('gerilim farklı')
+      }
+    })
+    it('beslemeGerilimleri: akım, frekans ve kutup sayılarını gerilim saymaz; aralık belirsizdir', () => {
+      expect(beslemeGerilimleri('400 V · 50 Hz · üç fazlı · Dahlander 4/8 kutup')).toEqual([400])
+      expect(beslemeGerilimleri('230 V (tek hızlı) · 400 V akım 1,36 A')).toEqual([230, 400])
+      expect(beslemeGerilimleri('380-415 V · 50/60 Hz')).toBeNull()
+    })
   })
   it('onay-no eksik ya da geçersiz, paket adı geçersiz: çıkış 2; var olan paketin üstüne yazılmaz', () => {
     const d = paketGirdisi()

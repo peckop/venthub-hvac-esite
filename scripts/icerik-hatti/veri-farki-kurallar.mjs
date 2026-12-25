@@ -100,6 +100,61 @@ export function kabulBul(kabul, satir, unopim, canli) {
 const oku = (taraf, sku, alan) => { const t = taraf.get(sku); return t ? sayi(t[alan]) : undefined }
 
 /**
+ * Besleme metnindeki gerilim sayıları ("400 V · 50 Hz" → [400]). Aralıklı yazım ("220–240 V") null döner (hangi gerilimin akımı olduğu belirsiz);
+ * akım, frekans ve kutup sayıları ayıklanır.
+ */
+export function beslemeGerilimleri(metin) {
+  if (typeof metin !== 'string' || !metin.trim()) return []
+  const s = metin.replace(/\d+(?:[.,]\d+)?\s*A(?![A-Za-z])/g, '').replace(/\d+(?:\s*[/–-]\s*\d+)*\s*Hz/g, '').replace(/\d+(?:\/\d+)?\s*kutup/g, '')
+  if (/\d\s*[–-]\s*\d/.test(s)) return null
+  return (s.match(/\d+/g) ?? []).map(Number).filter((n) => n >= 5)
+}
+
+/**
+ * KTL-342 · Akım satırları: föy (teknik-degerler `akim`), yoksa kart-dili model satırı. Akım GERİLİMİYLE birlikte okunur (OPS-869: akım yalnız sayfada görünen
+ * voltage_v ile aynı gerilimin değeridir): sayısal `gerilim` (föy, yoksa kart), yoksa beslemede TEK gerilim. Belirsizse `gerilim: null`.
+ * @returns {object[]} icerikDegerleri satırlarıyla aynı biçim + { gerilim, kaynakSorunu }
+ */
+export function akimDegerleri(teknikDegerler, kartDili, { foy, kart }) {
+  const akimOku = (v) => (Array.isArray(v) && v[1] === 'A' ? sayi(v[0]) : null)
+  const foyler = teknikDegerler?.d ?? {}
+  const kartlar = new Map()
+  for (const { sku, nesne } of kartSatirlari(kartDili)) if (!kartlar.has(sku)) kartlar.set(sku, nesne)
+  const satirlar = []
+  for (const sku of new Set([...Object.keys(foyler), ...kartlar.keys()])) {
+    const f = foyler[sku]; const k = kartlar.get(sku)
+    const fAkim = akimOku(f?.akim); const kAkim = akimOku(k?.akim)
+    const icerik = fAkim ?? kAkim
+    if (icerik == null) continue
+    const fG = sayi(f?.gerilim?.[0]); const kG = sayi(k?.gerilim?.[0])
+    const besleme = f?.besleme?.[0] ?? k?.besleme?.[0]
+    const liste = beslemeGerilimleri(besleme)
+    let gerilim = null
+    if (liste !== null && !(fG != null && kG != null && fG !== kG)) {
+      const sayisal = fG ?? kG
+      if (sayisal != null) gerilim = !liste.length || liste.includes(sayisal) ? sayisal : null
+      else gerilim = liste.length === 1 ? liste[0] : null
+    }
+    const kaynakSorunu = fAkim != null && kAkim != null && fAkim !== kAkim ? `föy (${fAkim} A) ile kart-dili (${kAkim} A) akımı farklı` : null
+    const ham = [`akim=${JSON.stringify((fAkim != null ? f : k).akim)}`, besleme ? `besleme=${JSON.stringify(besleme)}` : null, (fG ?? kG) != null ? `gerilim=${fG ?? kG}` : null].filter(Boolean).join(' ')
+    satirlar.push({ dosya: fAkim != null ? foy : kart, kod: sku, sku, kural: 'akim', alan: 'absorbed_current_a', nokta: gerilim == null ? 'gerilim belirsiz' : `${gerilim} V`, icerik, ham, gerilim, kaynakSorunu })
+  }
+  return satirlar
+}
+
+/** Akım satırının gerilim engeli (yoksa null): canlı voltage_v kaynak gerilimiyle aynı olmalı; UnoPIM gerilimi doluysa o da. */
+function akimGerilimSorunu(s, unopim, canli) {
+  if (s.kaynakSorunu) return s.kaynakSorunu
+  if (s.gerilim == null) return 'gerilim farklı: prototipte gerilim belirsiz (aralık, çift gerilim ya da yazılmamış)'
+  const v = oku(canli, s.sku, 'voltage_v'); const yedek = oku(canli, s.sku, 'voltage_alt_v')
+  if (v == null) return `gerilim farklı: prototip ${s.gerilim} V, canlıda voltage_v boş`
+  if (v !== s.gerilim) return `gerilim farklı: prototip ${s.gerilim} V, canlı voltage_v ${v} V${yedek != null ? ` (voltage_alt_v ${yedek} V)` : ''}`
+  const u = oku(unopim, s.sku, 'voltage_v')
+  if (u != null && u !== s.gerilim) return `gerilim farklı: prototip ${s.gerilim} V, UnoPIM voltage_v ${u} V`
+  return null
+}
+
+/**
  * Üçlü karşılaştırma. `unopim` ve `canli`: Map<sku, {alan: değer}>.
  * Her satır: İçerik, UnoPIM, canlı değeri; sitenin okuduğu alan ve değer (yalnız ses); durum.
  * `kabul`: gerekçeli kabul edilen fark listesi (veri-farki-istisna.mjs); yalnız tam değer çiftinde kırmızıyı 'kabul_edilen_fark'a çevirir.
@@ -141,7 +196,8 @@ export function ucluKarsilastir(satirlar, unopim, canli, { siteSesSirasi = SITE_
     if (c == null && s.sku && canli.has(s.sku)) {
       for (const a of (GRUPLAR[s.kural] ?? [])) { if (a === s.alan) continue; const v = oku(canli, s.sku, a); if (v != null) { baskaAlan = { alan: a, deger: v, ayni: esit(s.icerik, v), siteOkur: (SITE_OKUMA[s.kural] ?? []).includes(a) }; break } }
     }
-    sonuc.push({ ...s, unopim: u ?? null, canli: c ?? null, durum, kabulNeden, kabulKanit, siteAlan, siteDeger, siteUyumlu, baskaAlan })
+    const gerilimSorunu = s.kural === 'akim' && s.sku ? akimGerilimSorunu(s, unopim, canli) : null
+    sonuc.push({ ...s, unopim: u ?? null, canli: c ?? null, durum, kabulNeden, kabulKanit, siteAlan, siteDeger, siteUyumlu, baskaAlan, gerilimSorunu })
   }
   return sonuc
 }
@@ -197,7 +253,7 @@ export const SINIFLAR = ['A1', 'A2', 'GOSTERILMIYOR', 'B', 'C', 'E', 'UNOPIM_FAR
  */
 export function gosterilenKume(teknikDegerler, kartDili) {
   const kume = new Set()
-  const KURALLAR = ['debi', 'basinc', 'devir', 'ses']
+  const KURALLAR = ['debi', 'basinc', 'devir', 'ses', 'akim']
   for (const [sku, alanlar] of Object.entries(teknikDegerler?.d ?? {})) {
     for (const k of KURALLAR) if (alanlar?.[k] != null) kume.add(`${sku}|${k}`)
   }
@@ -214,8 +270,8 @@ export function gosterilenKume(teknikDegerler, kartDili) {
   return kume
 }
 
-/** Sitenin okuduğu alan belli olan kurallar (debi, devir, basınç, ses). Ses yalnız ölçüm noktası yazılı kaynakta üretilir (`SES_NOKTALARI`). */
-export const SITE_ALANI_BELLI = new Set(['debi', 'devir', 'basinc', 'ses'])
+/** Sitenin okuduğu alan belli olan kurallar (debi, devir, basınç, ses, akım). Ses yalnız ölçüm noktası yazılı kaynakta üretilir (`SES_NOKTALARI`). */
+export const SITE_ALANI_BELLI = new Set(['debi', 'devir', 'basinc', 'ses', 'akim'])
 
 /**
  * Sitenin okuma sırası (apps/site/lib/katalog/sayfa/model-sayfasi.ts DEBI_ANAHTARLARI / BASINC_ANAHTARLARI; KTL-321 ölçümü: nominal_* alanları
@@ -226,12 +282,14 @@ export const SITE_OKUMA = {
   devir: ['rpm_max'],
   basinc: ['max_static_pressure_pa', 'nominal_static_pressure_pa', 'max_pressure_pa'],
   ses: ['noise_lpa_3m_db', 'noise_level_db_a'],
+  akim: ['absorbed_current_a', 'max_current_a'], // apps/site/lib/katalog/sayfa/kart-ozellikleri.ts `akim`
 }
 const GRUPLAR = {
   debi: SITE_OKUMA.debi,
   devir: SITE_OKUMA.devir,
   basinc: [...SITE_OKUMA.basinc, 'max_total_pressure_pa'],
   ses: ['noise_lpa_3m_db'],
+  akim: SITE_OKUMA.akim,
 }
 
 /**
@@ -249,6 +307,7 @@ export function sinifla(r, { elenmis = null, gosterilen = null } = {}) {
   // canlı boş: canli_bos | ikisi_bos | ikisi_farkli (UnoPIM dolu ve çelişiyor)
   if (r.baskaAlan) return { sinif: 'A2', sebep: `canlıda başka adla dolu: ${r.baskaAlan.alan}=${r.baskaAlan.deger} (${r.baskaAlan.ayni ? 'İçerik ile aynı' : 'İçerik\'ten farklı'}); yeni alana yazmak çift değer üretir${r.baskaAlan.siteOkur === false ? '; SİTE BU ALANI OKUMAZ (sayfada görünmez), taşıma kararı gerekir' : ''}` }
   if (r.durum === 'ikisi_farkli') return { sinif: 'A2', sebep: 'UnoPIM ile İçerik çelişiyor (yazılmaz, listelenir)' }
+  if (r.gerilimSorunu) return { sinif: 'A2', sebep: r.gerilimSorunu }
   if (!SITE_ALANI_BELLI.has(r.kural)) return { sinif: 'A2', sebep: 'sitenin okuduğu alan belli değil' }
   if (r.kural === 'ses' && r.siteUyumlu === false) return { sinif: 'A2', sebep: 'site bu ses alanından önce başka alanı okuyor' }
   if (elenmis == null) return { sinif: 'A2', sebep: 'elenmiş/silinmiş hücre kümesi verilmedi: A1 üretilmez' }
@@ -271,7 +330,8 @@ export function yalnizCanlida(satirlar, canli) {
   const liste = []
   for (const [sku, t] of canli) {
     for (const [kural, alanlar] of Object.entries(GRUPLAR)) {
-      if (var_.has(`${sku}|${kural}`)) continue
+      // akım yalnız kaynakta akım okunduysa listelenir (--icerik düzeninde akım okunmaz, "kaynakta yok" yanıltır)
+      if (var_.has(`${sku}|${kural}`) || (kural === 'akim' && !satirlar.some((s) => s.kural === 'akim'))) continue
       const dolu = alanlar.filter((a) => sayi(t?.[a]) != null)
       if (dolu.length) liste.push({ sku, kural, alanlar: dolu, canli: dolu.map((a) => sayi(t[a])) })
     }
@@ -290,6 +350,7 @@ export const KURAL_ALANLARI = {
   devir: ['rpm_max'],
   basinc: ['max_static_pressure_pa', 'max_total_pressure_pa', 'max_pressure_pa'],
   ses: ['noise_lpa_3m_db'],
+  akim: ['absorbed_current_a'],
 }
 
 /**
@@ -304,6 +365,7 @@ export const PAKET_ALAN_KURALLARI = {
   max_total_pressure_pa: { tur: 'sayi', min: 1, max: 20000 },
   max_pressure_pa: { tur: 'sayi', min: 1, max: 5000 },
   noise_lpa_3m_db: { tur: 'sayi', min: 1, max: 150 },
+  absorbed_current_a: { tur: 'sayi', min: 0.01, max: 500 }, // ktl305 paketi
 }
 
 /**
@@ -357,6 +419,7 @@ export function paketSatirlari(siniflar, { canli, elenmis, gosterilen }) {
     if (r.sinif !== 'A1' && r.sinif !== 'B') continue
     let eski = null
     if (r.sinif === 'B') {
+      if (r.gerilimSorunu) { elleEkle(r, r.gerilimSorunu); continue }
       if (r.durum !== 'canli_farkli') { elleEkle(r, r.unopim == null ? 'canlı dolu-farklı, yalnız kaynakta değer (UnoPIM boş)' : 'canlı dolu-farklı ve UnoPIM kaynakla aynı değil'); continue }
       // Dolu hücre ezilecek: iki kaynak "tolerans içinde" değil, AYNI değer olmalı
       if (r.unopim !== r.icerik) { elleEkle(r, `UnoPIM (${r.unopim}) ile kaynak (${r.icerik}) tam aynı değil`); continue }

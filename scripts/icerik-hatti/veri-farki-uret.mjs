@@ -44,7 +44,7 @@ import { paketOzeti } from '../db/product-data/veri-paketi-yaz.mjs'
 import { KABUL_EDILEN_FARKLAR } from './veri-farki-istisna.mjs'
 import { bolumOzetSatirlari, egriFarki, jsonbFarki, protoEgriSku } from './veri-farki-bolumler.mjs'
 import { canliOlcuHaritasi, olcuDayanakUyarisi, olcuHucreleri, olcuIstisnaIhlalleri, olcuSiniflaTum, prototipKopyasiAdaylari, prototipKopyasiKontrol } from './veri-farki-olcu.mjs'
-import { alanKapsami, bozmaUygula, gosterilenDegerler, gosterilenKume, icerikDegerleri, klasorKontrol, paketKur, paketSatirlari, SITE_SES_SIRASI, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from './veri-farki-kurallar.mjs'
+import { akimDegerleri, alanKapsami, bozmaUygula, gosterilenDegerler, gosterilenKume, icerikDegerleri, klasorKontrol, paketKur, paketSatirlari, SITE_SES_SIRASI, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from './veri-farki-kurallar.mjs'
 
 const arg = (ad, varsayilan) => { const i = process.argv.indexOf(ad); return i >= 0 ? process.argv[i + 1] : varsayilan }
 const ICERIK_ACIK = process.argv.includes('--icerik')
@@ -199,6 +199,8 @@ function gosterilenOku() {
 }
 const proto = gosterilenOku()
 const gosterilen = proto ? gosterilenKume(proto.teknikDegerler, proto.kartDili) : null
+// KTL-342: akım seri tablosunda değil, föy ve kart-dili satırında; gerilimiyle birlikte okunur
+if (proto) satirlar = [...satirlar, ...akimDegerleri(proto.teknikDegerler, proto.kartDili, { foy: proto.dosyalar[0], kart: proto.dosyalar[1] })]
 const calistir = (s) => siniflaTum(ucluKarsilastir(s, unopim, canli, { siteSesSirasi: SITE_SIRASI, kabul: KABUL_EDILEN_FARKLAR }), { elenmis, gosterilen })
 const temiz = calistir(satirlar)
 const sonuc = BOZMA ? calistir(bozmaUygula(satirlar)) : temiz
