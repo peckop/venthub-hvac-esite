@@ -50,6 +50,21 @@ describe('IadelerGovdesi', () => {
     expect(screen.getByText(T['pu.henuz-acik-degil'] ?? '', { selector: '[role="status"]' })).toBeTruthy()
   })
 
+  it('iade numarası kart başlığında "IA00001 · sipariş X" olarak çizilir; numarası olmayan iadede numara kısmı ve ayraç HİÇ çizilmez', async () => {
+    const { container } = render(await coz(IadelerGovdesi({ supabase: sahtePanelIstemcisi(PANEL_OLCUM_VERISI), lang: 'tr', suzgec: 'hepsi' })))
+    await screen.findAllByText(/ORNEK-2026-001/)
+    const kartlar = Array.from(container.querySelectorAll('[data-iade]'))
+    const baslik = (k: Element | undefined): string => k?.querySelector('summary')?.firstElementChild?.firstElementChild?.textContent ?? ''
+    expect(kartlar.map(baslik)).toContain('IA00001 · sipariş ORNEK-2026-001')
+    const numarasiz = kartlar.map(baslik).filter((b) => !/^IA\d{5} · /.test(b))
+    expect(numarasiz.length).toBeGreaterThan(0)
+    for (const b of numarasiz) {
+      expect(b).toMatch(/^Sipariş \S+/)
+      expect(b).not.toMatch(/·|undefined|null/)
+    }
+    expect(container.textContent).not.toMatch(/IA\d{5} · sipariş [^A-Z0-9]|undefined|null/)
+  })
+
   it('kapalı kartta tarih GG.AA.YYYY biçimindedir (tek tarih işlevi)', async () => {
     render(await coz(IadelerGovdesi({ supabase: sahtePanelIstemcisi(PANEL_OLCUM_VERISI), lang: 'tr', suzgec: 'hepsi' })))
     await screen.findAllByText(/ORNEK-2026-001/)

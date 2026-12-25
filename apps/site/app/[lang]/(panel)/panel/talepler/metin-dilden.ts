@@ -1,4 +1,4 @@
-import { TALEP_ANAHTARLARI, TALEP_ONEKLERI, type TalepMetni } from '@/components/satis-talep/metin'
+import { TALEP_ANAHTARLARI, TALEP_ONEKLERI, type TalepMetni, talepMetniTamMi } from '@/components/satis-talep/metin'
 import { LISTE_ANAHTARLARI } from '@/components/panel/liste/metin'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
@@ -13,5 +13,6 @@ export function talepMetniDilden(dil: Dil): TalepMetni {
   for (const [anahtar, deger] of Object.entries(kaynak)) {
     if (TALEP_ONEKLERI.some((onek) => anahtar.startsWith(onek))) metin[anahtar] = deger
   }
+  if (!talepMetniTamMi(metin)) throw new Error('talep metni: sabit anahtar eksik')
   return metin
 }

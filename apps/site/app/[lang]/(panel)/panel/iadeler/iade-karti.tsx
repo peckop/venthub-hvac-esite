@@ -32,7 +32,9 @@ export function IadeKarti({ i, dil, metin, eylem, mobil = false, taban = PANEL_K
   const HAD = metin['pu.henuz-acik-degil']
   const sonraki = sonrakiDurumlar(i.durum)
   const secenekler = gecisSecenekleri(i.durum, IADE_SONRAKI, IADE_KAPALI_HEDEFLER)
-  const baslik = i.siparisNo === null ? metin['sy.iade-sip-okunamadi'] : doldur(metin['sy.iade-sip'], { s: i.siparisNo })
+  // Prototip `sy.iade-baslik`: "{no} · sipariş {s}". İade numarası yoksa (eski kayıt/ölçüm) numara kısmı HİÇ çizilmez; sipariş okunamadıysa numara tek başına durur.
+  const siparisBasligi = i.siparisNo === null ? metin['sy.iade-sip-okunamadi'] : doldur(metin['sy.iade-sip'], { s: i.siparisNo })
+  const baslik = i.iadeNo === null ? siparisBasligi : i.siparisNo === null ? i.iadeNo : doldur(metin['sy.iade-baslik'], { no: i.iadeNo, s: i.siparisNo })
   // Prototip PanelSite.dc.html:88: bilgi satırı e-posta, "İade tutarı t", tarih sırasıyla; tutar belirlenmemişse (null) o parça yazılmaz.
   const bilgi = [
     i.siparisOkunamadi || i.siparisNo === null ? null : (i.eposta ?? metin['sy.misafir']),

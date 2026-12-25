@@ -12,6 +12,7 @@ type Hucre = string | number | null
 
 const iade = (n: number, siparisNo: number, durum: string, ek: Record<string, Hucre> = {}): Record<string, Hucre> => ({
   id: `00000000-0000-4000-8000-0000000006${String(n).padStart(2, '0')}`,
+  iade_no: `IA${String(n).padStart(5, '0')}`,
   order_id: SIPARIS(siparisNo),
   status: durum,
   reason: 'Örnek iade nedeni',
@@ -32,5 +33,5 @@ export const IADE_OLCUM_BOS_RPCLERI: Readonly<Record<string, unknown>> = { [IADE
 
 /** Okuma işlevi adı → örnek yanıt (`PanelOlcumVerisi.rpcler` biçimi). */
 export const IADE_OLCUM_RPCLERI: Readonly<Record<string, unknown>> = {
-  [IADE_RPC]: [iade(1, 1, 'requested'), iade(2, 2, 'approved', { approved_at: '2026-12-22T09:00:00Z' }), iade(3, 3, 'received', { approved_at: '2026-12-22T09:00:00Z', refund_amount: 1250, admin_notes: 'Örnek not' })],
+  [IADE_RPC]: [iade(1, 1, 'requested'), iade(2, 2, 'approved', { approved_at: '2026-12-22T09:00:00Z' }), iade(3, 3, 'received', { iade_no: null, approved_at: '2026-12-22T09:00:00Z', refund_amount: 1250, admin_notes: 'Örnek not' })],
 }

@@ -36,4 +36,13 @@ export const TALEP_ANAHTARLARI = [
 /** DataTable (`dt.*`), ListToolbar (`lt.*`) ve Panel (`pnl.*`) sözlüklerini bütün olarak ister. */
 export const TALEP_ONEKLERI = ['dt.', 'lt.', 'pnl.'] as const
 
-export type TalepMetni = Readonly<Record<string, string>>
+/** Sabit anahtarlar: her biri her zaman bir metindir (`talepMetniDilden` eksik anahtarı boş metinle doldurur), bu yüzden okuyan yerde `?? ''` gerekmez. */
+export type TalepSabitMetni = Readonly<Record<(typeof TALEP_ANAHTARLARI)[number], string>>
+
+/** Sabit anahtarlar (kesin tür) + `liste.*`/önek anahtarları (dinamik: dizinle okunur, boş olabilir). */
+export type TalepMetni = TalepSabitMetni & Readonly<Record<string, string>>
+
+/** Tür koruyucusu: sabit anahtarların hepsi dolu bir metin mi (dönüşüm `as` yerine ölçümle). */
+export function talepMetniTamMi(metin: Readonly<Record<string, string>>): metin is TalepMetni {
+  return TALEP_ANAHTARLARI.every((anahtar) => typeof metin[anahtar] === 'string')
+}
