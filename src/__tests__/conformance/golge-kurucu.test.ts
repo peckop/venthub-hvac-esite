@@ -122,9 +122,9 @@ describe('INV-GOLGE-1 — gölge kurucusu sözleşmesi', () => {
 
   // ALT-458: taban adındaki tarih yalnız addır. İleri tarihli ad (aynı gün ikinci tazeleme) 26-27 Aralık damgalı sonraki migration'ı
   // "tabandan önce" sayıp atlatır; kapsam yan dosyası tabanın İÇERDİĞİ son damgayı yazar ve seçim damgaya göre yapılır.
-  it('KAPSAM damgası: betik <tarih>_kapsam.txt okur ve migration seçimi damga > kapsam ile yapılır', () => {
+  it('KAPSAM damgası: betik <tarih>_kapsam.damga okur ve migration seçimi damga > kapsam ile yapılır', () => {
     const k = kodu()
-    expect(k).toMatch(/_kapsam\.txt/)
+    expect(k).toMatch(/_kapsam\.damga/)
     expect(k).toMatch(/damgasi\(d\) > kapsam/)
     expect(k).toMatch(/\\d\{14\}/)
   })
@@ -132,7 +132,7 @@ describe('INV-GOLGE-1 — gölge kurucusu sözleşmesi', () => {
   it('her kapsam dosyası: tam taban eşi VAR, ilk satır 14 hane, var olan bir migration damgası, adın tarihini AŞMAZ', () => {
     const dizin = resolve(process.cwd(), 'supabase/baselines')
     const migler = readdirSync(resolve(process.cwd(), 'supabase/migrations')).map((a) => a.split('_')[0])
-    const kapsamlar = readdirSync(dizin).filter((a) => /^\d{4}-\d{2}-\d{2}_kapsam\.txt$/.test(a))
+    const kapsamlar = readdirSync(dizin).filter((a) => /^\d{4}-\d{2}-\d{2}_kapsam\.damga$/.test(a))
     expect(kapsamlar.length, 'kapsam dosyası bekleniyordu (2026-12-27 tabanı için)').toBeGreaterThan(0)
     for (const ad of kapsamlar) {
       const tarih = ad.slice(0, 10)
