@@ -354,7 +354,7 @@ describe('urunKarti', () => {
   })
 
   it('kısa ad iki biçimden okunur: kolon, kisa_ad_kayit ({tr,en}) ve seri_kaydi.kisaAd; sıra kolon > kisa_ad_kayit > seri_kaydi (ALT-460 geçişi)', () => {
-    const ad = (o: Record<string, unknown>, dil: 'tr' | 'en' = 'tr') => aileKisaAdi({ kisa_ad_tr: null, kisa_ad_en: null, ...o }, dil)
+    const ad = (o: Record<string, unknown>, dil: 'tr' | 'en' = 'tr') => aileKisaAdi({ kisa_ad_tr: null, kisa_ad_en: null, kisa_ad_kayit: null, ...o }, dil)
     expect(ad({ seri_kaydi: { kisaAd: { tr: 'Vort HRI DH', en: 'Vort HRI DH EN' } } })).toBe('Vort HRI DH')
     expect(ad({ seri_kaydi: { kisaAd: { tr: 'Vort HRI DH', en: 'Vort HRI DH EN' } } }, 'en')).toBe('Vort HRI DH EN')
     expect(ad({ kisa_ad_kayit: { tr: 'Punto Filo', en: 'Punto Filo EN' } })).toBe('Punto Filo')

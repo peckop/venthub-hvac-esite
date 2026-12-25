@@ -661,7 +661,8 @@ export async function seriSayfasi(
     olcu,
     olcuAdlari,
     kayit: buSerininKaydi(seriKaydiOku(aile.seri_kaydi, dil), aile.kod),
-    kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
+    // Tek seri satırı (tam kolon) liste tipini beklenen yere kısa ad yedeğiyle verilir: `kisa_ad_kayit` = `seri_kaydi.kisaAd` (ALT-460).
+    kasalar: await kasaBolumleri({ aile: { ...aile, kisa_ad_kayit: seriKaydindanKisaAd(aile.seri_kaydi) }, seriler, markalar, dil, y }),
     katalogSayfasiVar: katalogAdi !== null,
   }
   const katalogAraligi = aile.kod == null ? undefined : katalogModu?.sayfa[aile.kod]

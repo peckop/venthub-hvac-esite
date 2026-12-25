@@ -526,7 +526,7 @@ export type KatalogUstAile = Pick<Satir<'katalog_ust_aile'>, (typeof UST_AILE_KO
  * LİSTE satırı (ALT-460): ağır jsonb kolonları (`olcu_cizimi`, `seri_kaydi`) TAŞIMAZ; yalnız kısa ad yedeği (`kisa_ad_kayit` = `seri_kaydi.kisaAd`, ham `{ tr, en }` ya da null).
  * Her liste okuması (`AILE_LISTE_KOLONLARI`, `AILE_TUR_KOLONLARI`, `MARKA_SERI_KOLONLARI`) bunu döndürür; ağır alan gereken yer `KatalogAileTam` / `KatalogAileAgir` ister.
  */
-export type KatalogAile = Pick<Satir<'katalog_aile'>, (typeof AILE_HAFIF_KOLONLARI)[number]> & { kisa_ad_kayit?: unknown }
+export type KatalogAile = Pick<Satir<'katalog_aile'>, (typeof AILE_HAFIF_KOLONLARI)[number]> & { kisa_ad_kayit: unknown }
 /** TEK SERİ satırı (seri sayfası): liste kolonları ve ağır iki jsonb (`AILE_KOLONLARI`). `kisa_ad_kayit` yoktur: kısa ad ham `seri_kaydi`dan okunur. */
 export type KatalogAileTam = Pick<Satir<'katalog_aile'>, (typeof AILE_KOLONLARI)[number]>
 /** Serinin yalnız ağır alanları (model ve karşılaştır sayfaları: kimlikle TEK okuma, `aileAgirGetir`). */

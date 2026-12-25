@@ -112,8 +112,14 @@ function slugIndeksi<T extends { slug_tr: string | null; slug_en: string | null 
 type TurluAile = KatalogAile & { tur_sira: number }
 
 /** Liste satırından `ustAileSerileri` sorgusunun kolonları: `tur_sira` düşer (o sorgu `AILE_LISTE_KOLONLARI` okur, sıra kolonu yok). */
-function listeKolonlari({ tur_sira: _turSira, ...liste }: TurluAile): KatalogAile {
-  return liste
+function listeKolonlari(satir: TurluAile): KatalogAile {
+  return disla(satir, 'tur_sira')
+}
+
+/** Satırdan adlı anahtarları düşürür (kullanılmayan rest değişkeni bırakmadan; ESLint `noInlineConfig`). */
+function disla<T extends object, K extends keyof T>(satir: T, ...anahtarlar: K[]): Omit<T, K> {
+  const ad = (k: string): boolean => anahtarlar.some((a) => String(a) === k)
+  return Object.fromEntries(Object.entries(satir).filter(([k]) => !ad(k))) as Omit<T, K>
 }
 
 /**
@@ -121,8 +127,8 @@ function listeKolonlari({ tur_sira: _turSira, ...liste }: TurluAile): KatalogAil
  * tek seri sorgusu onları okumaz). Ağır satır yoksa (liste ile ağır okuma arasında yayına girmiş seri) iki alan da `null`: sorgu yolunda boş kolonla aynı görünür,
  * sayfa ölçü ve seri kaydı bölümlerini boş çizer.
  */
-function tamAile({ tur_sira: _turSira, kisa_ad_kayit: _kisaAdKayit, ...hafif }: TurluAile, agir: KatalogAileAgir | undefined): KatalogAileTam {
-  return { ...hafif, olcu_cizimi: agir?.olcu_cizimi ?? null, seri_kaydi: agir?.seri_kaydi ?? null }
+function tamAile(satir: TurluAile, agir: KatalogAileAgir | undefined): KatalogAileTam {
+  return { ...disla(satir, 'tur_sira', 'kisa_ad_kayit'), olcu_cizimi: agir?.olcu_cizimi ?? null, seri_kaydi: agir?.seri_kaydi ?? null }
 }
 
 export interface DerlemeKatalogu extends KatalogOkuyucu {
