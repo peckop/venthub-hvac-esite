@@ -1,7 +1,7 @@
 import type { PanelMenuOge, PanelModulKaydi } from '@/components/kabuk'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
-import { ayarAdresi, KURULU_SAYFALAR, PANEL_KOKU, sayfaAdresi, tabanAdresi } from './adres'
+import { AYAR_YOLU, ayarAdresi, KURULU_SAYFALAR, PANEL_KOKU, sayfaAdresi, tabanAdresi } from './adres'
 import { PANEL_MENUSU, type PlanSayfaKimligi } from './modul-plan'
 
 /** Masa (panel girişi) modül kimliği: `secili` bu kimlikle gelir (`seciliKimlik`). */
@@ -38,6 +38,6 @@ export function panelModulleri(dil: Dil, taban: string = PANEL_KOKU): PanelModul
     })),
     // Ayarlar: kabuk menüsünde TEK satır, şeridin dibinde (prototip moduller.js `ayarlar`, `alt: true`); ilk açık ayar sayfasına gider.
     // Ayar sayfalarında ikinci bir ayar ağacı yoktur; Satış › Ayarlar grubuna Firma satırı eklenmez.
-    { id: AYARLAR_KIMLIGI, ad: ad('pn.ayarlar'), alt: true, href: ayarAdresi(dil, 'firma') },
+    { id: AYARLAR_KIMLIGI, ad: ad('pn.ayarlar'), alt: true, href: taban === PANEL_KOKU ? ayarAdresi(dil, 'firma') : tabanAdresi(taban, dil, AYAR_YOLU, 'firma') },
   ]
 }

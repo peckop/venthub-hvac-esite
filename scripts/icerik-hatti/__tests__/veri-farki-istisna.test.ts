@@ -7,8 +7,8 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { KABUL_EDILEN_FARKLAR } from '../icerik-uclu-kabul.mjs'
-import { bozmaUygula, ozetle, ucluKarsilastir } from '../icerik-uclu-kurallar.mjs'
+import { KABUL_EDILEN_FARKLAR } from '../veri-farki-istisna.mjs'
+import { bozmaUygula, ozetle, ucluKarsilastir } from '../veri-farki-kurallar.mjs'
 
 type Kayit = { sku: string; alan: string; icerik: number; unopim: number; canli: number | null; neden: string; kanit: string }
 const liste = KABUL_EDILEN_FARKLAR as Kayit[]
