@@ -92,7 +92,13 @@ describe('INV-KANBAN-TUTARLILIK-1 · ISO hafta: kokpit hafta modunun takvimiyle 
 describe('INV-KANBAN-TUTARLILIK-2 · tespit kokpit kuralıyla aynı dört tanım', () => {
   it('her kural ayrı tanınır; temiz ve arşivli kart sayılmaz', () => {
     expect(betik.ihlaller(kart({ labels: ['hafta-42'] }))).toEqual([])
-    expect(betik.ihlaller(kart({ labels: [] }))).toEqual(['haftasiz'])
+    // ARC-445: etiket yok ama bitiş tarihi var → hafta tarihten hesaplanır, ihlal DEĞİL; completedAt yoksa ya da bozuksa ihlal.
+    expect(betik.ihlaller(kart({ labels: [] }))).toEqual([])
+    // Kokpit (ops-kokpit 0.9.6) yalnız completedAt'e bakar; betik de aynı: updatedAt tek başına yetmez.
+    expect(betik.ihlaller(kart({ labels: [], completedAt: undefined, updatedAt: '2026-10-12T09:00:00.000Z' }))).toEqual(['haftasiz'])
+    expect(betik.ihlaller(kart({ labels: [], completedAt: '', updatedAt: '2026-10-12T09:00:00.000Z' }))).toEqual(['haftasiz'])
+    expect(betik.ihlaller(kart({ labels: [], completedAt: 'bozuk' }))).toEqual(['haftasiz'])
+    expect(betik.ihlaller(kart({ labels: [], completedAt: undefined }))).toEqual(['haftasiz'])
     expect(betik.ihlaller(kart({ labels: ['hafta-42', 'recep-bekliyor'] }))).toEqual(['bitenBekliyor'])
     expect(betik.ihlaller(kart({ labels: ['hafta-42'], title: 'Numarasız başlık' }))).toEqual(['numarasiz'])
     expect(betik.ihlaller(kart({ columnId: 'backlog', status: 'pending', labels: ['karar-verildi'] }))).toEqual(['kararAcik'])
@@ -267,8 +273,9 @@ describe('INV-KANBAN-TUTARLILIK-6 · ARC-402: PR-farkındalıklı bayatlık', ()
 describe('INV-KANBAN-TUTARLILIK-3 · onarım planı SINIRI aşmaz', () => {
   it('haftasız biten kart: yalnız hafta etiketi eklenir, mevcut etiketler KORUNUR', async () => {
     const yazilan: { id: string; etiketler?: string[]; tasindi?: string }[] = []
-    const k = kart({ id: 'a', labels: ['karar-219', 'rafta'] })
+    const k = kart({ id: 'a', labels: ['karar-219', 'rafta'], completedAt: undefined })
     const s = await betik.calistir({
+      simdi: new Date(2026, 9, 13),
       kartlar: [k],
       yaz: {
         etiketle: async (t, l) => void yazilan.push({ id: t.id, etiketler: l }),
@@ -330,7 +337,7 @@ describe('INV-KANBAN-TUTARLILIK-3 · onarım planı SINIRI aşmaz', () => {
 
   it('Done kartı geri TAŞINMAZ; onarım İKİNCİ koşuda iş bulmaz (idempotent)', async () => {
     const cagrilar: string[] = []
-    const kartlar = [kart({ id: 'f', labels: [] }), kart({ id: 'g', columnId: 'backlog', status: 'pending', labels: ['karar-verildi'] })]
+    const kartlar = [kart({ id: 'f', labels: [], completedAt: undefined }),kart({ id: 'g', columnId: 'backlog', status: 'pending', labels: ['karar-verildi'] })]
     const yaz = {
       etiketle: async (t: Kart, l: string[]) => { t.labels = l; cagrilar.push('etiket:' + t.id) },
       tasi: async (t: Kart, k: string) => { t.columnId = k; cagrilar.push('tasi:' + t.id) },
@@ -346,7 +353,7 @@ describe('INV-KANBAN-TUTARLILIK-3 · onarım planı SINIRI aşmaz', () => {
   it('--kart tek kartı onarır, diğerlerine dokunmaz; yazıcı hata verirse hata raporlanır, koşu çökmez', async () => {
     const cagrilar: string[] = []
     const s = await betik.calistir({
-      kartlar: [kart({ id: 'x', labels: [] }), kart({ id: 'y', labels: [] })],
+      kartlar: [kart({ id: 'x', labels: [], completedAt: undefined }), kart({ id: 'y', labels: [], completedAt: undefined })],
       kartKimligi: 'y',
       yaz: { etiketle: async (t) => { cagrilar.push(t.id); throw new Error('sunucu yok') }, tasi: async () => undefined },
     })
