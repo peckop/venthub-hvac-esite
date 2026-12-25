@@ -253,7 +253,12 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     if (!yerlesti) yeni.set(olculerAdi, olculerDegeri)
     boyut.satirlar = yeni
   }
-  const satirlar: KarsilastirSatiri[] = gruplar.flatMap((g) => [...g.satirlar].map(([ad, degerler]) => (g.kod === 'boyut' && ad === olculerAdi ? sonBirimAyir : birimAyir)({ grup: g.ad, ad, degerler })))
+  // URN-398 (prototip Karsilastir.dc.html:82-92 `birim: br`): Gerilim değeri "230 V" / "400/690 V" / "220–240 V" biçimindedir; `birimAyir` yalnız tek sayıyı ayırdığından
+  // satırın V birimi hücrede kalıyordu. Ölçüler gibi ortak son sözcük birim olur (karışık birim ya da birimsiz hücre varsa satır olduğu gibi kalır).
+  const gerilimAdi = alanAdi('gerilim', dil)
+  const birimleAyir = (g: { kod: string }, ad: string): typeof birimAyir =>
+    (g.kod === 'boyut' && ad === olculerAdi) || (gerilimAdi !== null && g.kod === 'elektrik' && ad === gerilimAdi) ? sonBirimAyir : birimAyir
+  const satirlar: KarsilastirSatiri[] = gruplar.flatMap((g) => [...g.satirlar].map(([ad, degerler]) => birimleAyir(g, ad)({ grup: g.ad, ad, degerler })))
   const farkYok = modeller.length >= 2 && satirlar.every((s) => s.degerler.every((d) => d === s.degerler[0]))
   const veri: KarsilastirVerisi = { modeller, satirlar, farkYok, egriler, oneri: [] }
   if (ilkKok !== null) {
