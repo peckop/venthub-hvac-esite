@@ -6,8 +6,9 @@ import { describe, expect, it } from 'vitest'
 // ALT-445: rol yazma sertleştirme migration'ının metin bekçisi (davranış: scripts/db/alt445-golge-sinama.sql, 30 sınama).
 const ADI = '20261225170000_rol_yazma_sertlestirme'
 const kok = process.cwd()
-const sql = fs.readFileSync(path.join(kok, 'supabase/migrations', `${ADI}.sql`), 'utf8')
-const geri = fs.readFileSync(path.join(kok, 'scripts/db/geri-alma', `${ADI}.geri-al.sql`), 'utf8')
+// Windows çalışma kopyasında satır sonu CRLF olabilir; desenler LF varsayar.
+const sql = fs.readFileSync(path.join(kok, 'supabase/migrations', `${ADI}.sql`), 'utf8').replace(/\r/g, '')
+const geri = fs.readFileSync(path.join(kok, 'scripts/db/geri-alma', `${ADI}.geri-al.sql`), 'utf8').replace(/\r/g, '')
 const yorumsuz = (s: string) => s.replace(/--.*$/gm, '')
 
 // Kullanıcının düzenleyebildiği metaveri kaynakları (yetki kararında YASAK).
