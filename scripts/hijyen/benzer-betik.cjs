@@ -189,12 +189,12 @@ function val(argv, ad, d) {
 }
 
 /** --pr: PR'ın EKLEDİĞİ betikler (gh api files, status=added) ve gövde; içerik PR başından okunur. */
-function prKontrol(argv) {
+function prKontrol(argv, ghFn) {
   const pr = val(argv, '--pr')
   if (!/^\d+$/.test(String(pr))) throw new Error('--pr sayısal olmalı')
   const depo = val(argv, '--depo', 'peckop/venthub-hvac-esite')
   const taban = val(argv, '--taban', 'origin/master')
-  const gh = (a) => execFileSync('gh', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true, timeout: 60000 })
+  const gh = ghFn || ((a) => execFileSync('gh', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true, timeout: 60000 }))
   const dosyalar = JSON.parse(gh(['api', `repos/${depo}/pulls/${pr}/files`, '--paginate', '--jq', '[.[]|{f:.filename,s:.status}]']).replace(/\]\s*\[/g, ','))
   const eklenen = dosyalar.filter((d) => d.s === 'added' && betikMi(d.f)).map((d) => d.f)
   const gorunum = JSON.parse(gh(['pr', 'view', String(pr), '--repo', depo, '--json', 'body,headRefOid']))
@@ -259,5 +259,5 @@ if (require.main === module) {
 
 module.exports = {
   ESIK, EVREN, HARIC, betikMi, normalSatirlar, baslikSozcukleri, karsilastir, enYakin, degerlendir, kirmiziMesaji, bilgiSatiri,
-  benzerSatiriGecerli, yasakKurallari, yasakKontrol, adaylariOku, adKalibi,
+  benzerSatiriGecerli, yasakKurallari, yasakKontrol, adaylariOku, adKalibi, prKontrol,
 }

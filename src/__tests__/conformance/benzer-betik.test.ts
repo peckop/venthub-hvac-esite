@@ -4,6 +4,7 @@
  * Saf fonksiyonlar sentetik betiklerle sınanır; bir gerçek süreç testi vana ve elle aramayı doğrular.
  */
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
@@ -127,6 +128,33 @@ describe('INV-ARAC-BENZER-BETIK-1 · yasak kural satırları (Katalog D1d)', () 
     expect(m.yasakKontrol({ yol: 'scripts/a.mjs', metin: 'x' }, [{ dizin: '(', yazimBayragi: 'x' }])).toEqual([])
     expect(m.yasakKurallari(path.join(KOK, 'yok', 'boyle-dosya.json'))).toEqual([])
     expect(Array.isArray(m.yasakKurallari())).toBe(true)
+  })
+})
+
+describe('INV-ARAC-BENZER-BETIK-1 · --pr yolu (sahte gh)', () => {
+  const pr = (m as unknown as { prKontrol: (a: string[], gh: (a: string[]) => string) => { satirlar: string[]; kirmizi: boolean } }).prKontrol
+  const kopya = 'scripts/hijyen/merge-ritueli.cjs'
+  const icerik = readFileSync(path.join(KOK, kopya), 'utf8')
+  const sahteGh = (govde: string, metin: () => string) => (a: string[]) => {
+    if (a[0] === 'api' && a.some((x) => x.includes('/files'))) return JSON.stringify([{ f: 'scripts/hijyen/yeni-kopya.cjs', s: 'added' }, { f: 'docs/x.md', s: 'added' }])
+    if (a[0] === 'pr') return JSON.stringify({ body: govde, headRefOid: 'abc' })
+    return metin()
+  }
+  const argv = ['--pr', '1', '--taban', 'HEAD']
+
+  it('tam kopya betik ve Benzer satırı yok: KIRMIZI, mesaj benzeyen dosyayı ve oranı yazar', () => {
+    const s = pr(argv, sahteGh('Kanban: ARC-1', () => icerik))
+    expect(s.kirmizi).toBe(true)
+    expect(s.satirlar.join('\n')).toContain('merge-ritueli.cjs')
+  })
+  it('geçerli Benzer satırı kırmızıyı geçirir', () => {
+    const s = pr(argv, sahteGh(`Benzer: ${kopya} · neden geliştirilmedi: ayrı süreçte koşan başka iş`, () => icerik))
+    expect(s.kirmizi).toBe(false)
+  })
+  it('içerik okunamazsa ÖLÇÜLEMEDİ satırı (fail-open, kırmızı değil); kurulmuş kırmızı hata ile silinmez', () => {
+    const s = pr(argv, sahteGh('', () => { throw new Error('ağ yok') }))
+    expect(s.kirmizi).toBe(false)
+    expect(s.satirlar.join('\n')).toContain('ÖLÇÜLEMEDİ')
   })
 })
 
