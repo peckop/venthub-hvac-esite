@@ -8,6 +8,7 @@ import {
   NOT_KOLONLARI,
   SIPARIS_KOLONLARI,
   SIPARIS_SAYFA_SINIRI,
+  YANIT_SATIR_SINIRI,
   gecmisiCoz,
   kalemleriCoz,
   notlariCoz,
@@ -19,7 +20,7 @@ import {
  * STS-107: okuma katmanı. Ağ yok: gerçek Supabase istemcisi, `fetch`'i sahte PostgREST yanıtına yönlenmiş olarak kurulur.
  * Yanıt tabloya göre verilir (`{ kod }` = o PostgREST hata koduyla döner); sorgudaki `select=` dizgesi kaydedilir.
  */
-type Yanit = unknown[] | { kod: string }
+type Yanit = unknown[] | { kod: string } | ((adres: URL) => unknown[])
 type Yanitlar = Partial<Record<string, Yanit>>
 
 function istemci(yanitlar: Yanitlar, secimler: Record<string, string[]> = {}, firlat = false) {
@@ -28,7 +29,8 @@ function istemci(yanitlar: Yanitlar, secimler: Record<string, string[]> = {}, fi
     const adres = new URL(typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url)
     const tablo = adres.pathname.split('/').pop() ?? ''
     ;(secimler[tablo] ??= []).push(adres.searchParams.get('select') ?? '')
-    const yanit = yanitlar[tablo] ?? []
+    const ham = yanitlar[tablo] ?? []
+    const yanit: unknown[] | { kod: string } = typeof ham === 'function' ? ham(adres) : ham
     if (!Array.isArray(yanit)) return new Response(JSON.stringify({ code: yanit.kod, message: 'x', details: null, hint: null }), { status: 403, headers: { 'content-type': 'application/json' } })
     return new Response(JSON.stringify(yanit), { status: 200, headers: { 'content-type': 'application/json' } })
   }
@@ -68,7 +70,9 @@ describe('seçilen kolonlar', () => {
     expect(KALEM_KOLONLARI).toBe('order_id, product_name, quantity, unit_price')
     expect(NOT_KOLONLARI).toBe('order_id, note, is_internal, created_at')
     expect(IADE_KOLONLARI).toBe('order_id, amount, reason, created_at')
-    expect(DENETIM_KOLONLARI).toBe('row_pk, at, comment, onceki:before->>status, sonra:after->>status')
+    expect(DENETIM_KOLONLARI).toBe(
+      'row_pk, at, comment, onceki:before->>status, sonra:after->>status, onceki_odeme:before->>payment_status, sonra_odeme:after->>payment_status',
+    )
   })
 
   it('okuma ağa bu dizgelerle gider (joker yok)', async () => {
@@ -125,8 +129,17 @@ describe('kalem, not ve geçmiş çözümü', () => {
     const g = gecmisiCoz([...denetim, { row_pk: 'a', at: '2026-12-20T00:00:00Z', onceki: null, sonra: null, comment: null }], [{ order_id: 'a', amount: 40, reason: 'hasarlı', created_at: '2026-12-15T00:00:00Z' }])
     const liste = g?.get('a') ?? []
     expect(liste).toHaveLength(8)
-    expect(liste[0]).toEqual({ tarih: '2026-12-15T00:00:00Z', once: null, sonra: null, neden: 'hasarlı', tutar: 40 })
+    expect(liste[0]).toEqual({ tarih: '2026-12-15T00:00:00Z', once: null, sonra: null, odeme: null, neden: 'hasarlı', tutar: 40 })
     expect(liste[1]?.neden).toBe('elle')
+    // Sipariş durumu aynı kalıp ödeme durumu değişen kayıt (kısmi iade) görünür; hiçbiri değişmeyen kayıt görünmez.
+    const kismi = gecmisiCoz(
+      [
+        { row_pk: 'b', at: '2026-12-05T00:00:00Z', onceki: 'delivered', sonra: 'delivered', onceki_odeme: 'paid', sonra_odeme: 'partial_refunded', comment: null },
+        { row_pk: 'b', at: '2026-12-06T00:00:00Z', onceki: 'delivered', sonra: 'delivered', onceki_odeme: 'paid', sonra_odeme: 'paid', comment: null },
+      ],
+      [],
+    )
+    expect(kismi?.get('b')).toEqual([{ tarih: '2026-12-05T00:00:00Z', once: null, sonra: null, odeme: 'partial_refunded', neden: null, tutar: null }])
     expect(gecmisiCoz([{ row_pk: 'a', at: '', sonra: null }], [])).toBeNull()
   })
 })
@@ -158,10 +171,42 @@ describe('siparisleriOku', () => {
     expect(await siparisleriOku(istemci({ venthub_orders: [SIP('1', { status: 3 })] }))).toEqual({ durum: 'olculemedi' })
   })
 
-  it('kalem ya da not okunamazsa olculemedi, not yetkisizse yetkisiz', async () => {
+  it('kalem okunamazsa olculemedi, not yetkisizse yetkisiz', async () => {
     const ana = { venthub_orders: [SIP('1')] }
     expect(await siparisleriOku(istemci({ ...ana, venthub_order_items: { kod: 'XX000' } }))).toEqual({ durum: 'olculemedi' })
     expect(await siparisleriOku(istemci({ ...ana, order_notes: { kod: '42501' } }))).toEqual({ durum: 'yetkisiz' })
+  })
+
+  it('not okunamaz ya da bozuk satır içerirse yalnız notlar null olur; sipariş ve kalemler görünür', async () => {
+    const ana = { venthub_orders: [SIP('1')], venthub_order_items: [{ order_id: '1', product_name: 'Fan', quantity: 1, unit_price: 5 }] }
+    for (const notlar of [{ kod: 'XX000' }, [{ order_id: '1', note: 3, is_internal: true, created_at: '2026-12-01T00:00:00Z' }]]) {
+      const s = await siparisleriOku(istemci({ ...ana, order_notes: notlar }))
+      expect(s.durum).toBe('tamam')
+      if (s.durum !== 'tamam') return
+      expect(s.siparisler[0]?.notlar).toBeNull()
+      expect(s.siparisler[0]?.kalemler).toHaveLength(1)
+    }
+  })
+
+  it('1000 satıra dayanan grup bölünüp yeniden okunur (sessiz kesilme yok)', async () => {
+    const siparisler = Array.from({ length: 60 }, (_, i) => SIP(String(i)))
+    // Her sipariş 20 kalemli: 50'lik grup 1000 satır ister ve sınıra dayanır; 25'lik yarım 500 satır döner.
+    const kalemler = (adres: URL): unknown[] => {
+      const kimlikler = (adres.searchParams.get('order_id') ?? '').replace(/^in\.\(|\)$/g, '').split(',').map((k) => k.replace(/"/g, ''))
+      return kimlikler.flatMap((id) => Array.from({ length: 20 }, (_, j) => ({ order_id: id, product_name: `K${j}`, quantity: 1, unit_price: 1 })))
+    }
+    const s = await siparisleriOku(istemci({ venthub_orders: siparisler, venthub_order_items: kalemler }))
+    expect(s.durum).toBe('tamam')
+    if (s.durum !== 'tamam') return
+    expect(s.siparisler.every((x) => x.kalemler.length === 20)).toBe(true)
+  })
+
+  it('tek siparişte bile 1000 satıra dayanırsa kesik veri tam gösterilmez: olculemedi', async () => {
+    const kalemler = (adres: URL): unknown[] => {
+      const id = (adres.searchParams.get('order_id') ?? '').replace(/^in\.\(|\)$/g, '').replace(/"/g, '').split(',')[0] ?? ''
+      return Array.from({ length: YANIT_SATIR_SINIRI }, (_, j) => ({ order_id: id, product_name: `K${j}`, quantity: 1, unit_price: 1 }))
+    }
+    expect(await siparisleriOku(istemci({ venthub_orders: [SIP('1')], venthub_order_items: kalemler }))).toEqual({ durum: 'olculemedi' })
   })
 
   it('geçmiş okunamazsa siparişler yine gelir ve gecmis null olur', async () => {
