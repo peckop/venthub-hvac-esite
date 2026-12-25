@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { Children, Suspense, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import UyelerSayfasi from './page'
@@ -10,7 +10,9 @@ import { UYE_ANAHTARLARI, uyeMetniDilden } from './metin-dilden'
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const istemciFabrikasi = vi.hoisted(() => vi.fn())
 const yonlendir = vi.hoisted(() => vi.fn())
+const oturumRol = vi.hoisted(() => vi.fn<() => Promise<string | null>>())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
+vi.mock('@/lib/panel/uyeler/oturum-rolu', () => ({ oturumRolu: oturumRol }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -69,6 +71,8 @@ beforeEach(() => {
   kapi.mockResolvedValue(undefined)
   istemciFabrikasi.mockReset()
   yonlendir.mockReset()
+  oturumRol.mockReset()
+  oturumRol.mockResolvedValue(null)
 })
 afterEach(() => cleanup())
 
@@ -194,6 +198,39 @@ describe('üyeler sayfası', () => {
     const alanlar = [...k.querySelectorAll('input, textarea')] as HTMLInputElement[]
     expect(alanlar).toHaveLength(1)
     expect(alanlar[0]?.matches(':disabled')).toBe(true)
+    expect(k.textContent).toContain(T['es.f-neden'])
+  })
+
+  it.each([['admin'], ['moderator'], ['viewer'], [null]])('oturum rolü %s ise "Rolü kaydet" devre dışı ve "Henüz açık değil" kalır', async (rol) => {
+    oturumRol.mockResolvedValue(rol)
+    await ac(UYELER, 'tr', 'hepsi')
+    const dugme = within(kart('2')).getByRole('button', { name: T['sy.rol-kaydet'] })
+    expect(dugme.hasAttribute('disabled')).toBe(true)
+    expect(dugme.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+    expect((within(kart('2')).getByRole('combobox') as HTMLSelectElement).matches(':disabled')).toBe(true)
+  })
+
+  it('oturum rolü super_admin: rol seçici etkin, "Rolü kaydet" yalnız rol DEĞİŞİNCE etkin; etkin öğelerde "Henüz açık değil" ipucu YOK, Neden ve Askıya al devre dışı ve ipuçlu', async () => {
+    oturumRol.mockResolvedValue('super_admin')
+    await ac(UYELER, 'tr', 'hepsi')
+    const k = kart('2')
+    const HAD = T['pu.henuz-acik-degil']
+    const kaydet = within(k).getByRole('button', { name: T['sy.rol-kaydet'] }) as HTMLButtonElement
+    const secici = within(k).getByRole('combobox') as HTMLSelectElement
+    expect(secici.matches(':disabled')).toBe(false)
+    expect(secici.value).toBe('admin')
+    expect(kaydet.disabled).toBe(true)
+    fireEvent.change(secici, { target: { value: 'user' } })
+    expect(kaydet.disabled).toBe(false)
+    // Etkin öğe ve ata zincirinde (karta kadar) ipucu yok.
+    for (const oge of [kaydet, secici]) expect(oge.closest('[title]')).toBeNull()
+    const askiya = within(k).getByRole('button', { name: T['sy.askiya-al'] })
+    expect(askiya.hasAttribute('disabled')).toBe(true)
+    expect(askiya.getAttribute('title')).toBe(HAD)
+    const neden = k.querySelector('input:disabled, textarea:disabled') as HTMLElement
+    expect(neden).not.toBeNull()
+    expect(k.querySelectorAll('input, textarea')).toHaveLength(1)
+    expect(neden.closest('[title]')?.getAttribute('title')).toBe(HAD)
     expect(k.textContent).toContain(T['es.f-neden'])
   })
 
