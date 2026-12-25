@@ -7,15 +7,43 @@ import { SSS_TABLO, sssIhlalleri } from './veri-paketi-sss.mjs'
 
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 
-/** Yazılabilir tablolar: anahtar kolonu, yazılabilir kolonlar, yayında şartı. Yeni tablo eklemek kod değişikliğidir (PR + OPS onayı). */
+/**
+ * Yazılabilir tablolar: anahtar kolonu, yazılabilir kolonlar, yayında şartı. Yeni tablo eklemek kod değişikliğidir (PR + OPS onayı).
+ * KTL-334: her yazılabilir kolon `katalog_tablo_kurali()`nın paket (P) kümesindedir; panel (Y) ve sistem kolonu buraya girmez (testli).
+ */
 export const TABLOLAR = {
-  katalog_model: { anahtar: 'sku', kolonlar: ['teknik'], yayindaSart: true, anahtarBicimi: /^[A-Z]{3}-[A-Za-z0-9-]+$/ },
-  katalog_aile: { anahtar: 'kod', kolonlar: ['olcu_cizimi', 'seri_kaydi'], yayindaSart: false, anahtarBicimi: /^[a-z0-9-]+$/ },
+  katalog_model: { anahtar: 'sku', kolonlar: ['teknik', 'sira', 'kisa_aciklama_tr', 'kisa_aciklama_en'], yayindaSart: true, anahtarBicimi: /^[A-Z]{3}-[A-Za-z0-9-]+$/ },
+  katalog_aile: { anahtar: 'kod', kolonlar: ['olcu_cizimi', 'seri_kaydi', 'aciklama_tr', 'aciklama_en', 'kisa_ad_tr', 'kisa_ad_en'], yayindaSart: false, anahtarBicimi: /^[a-z0-9-]+$/ },
+  // KTL-334: özellik sözlüğü etiket ve grup; rehber yazısının EN metinleri (KTL-161 ile RPC kapsamında; KTL-289 gibi yalnız yayındaki yazı). Adres (slug_en) burada YAZILMAZ.
+  katalog_ozellik: { anahtar: 'anahtar', kolonlar: ['etiket_tr', 'etiket_en', 'grup'], yayindaSart: false, anahtarBicimi: /^[a-z0-9]+([-_][a-z0-9]+)*$/ },
+  icerik_yazi: { anahtar: 'kod', kolonlar: ['baslik_en', 'ozet_en', 'kart_ozeti_en'], yayindaSart: true, anahtarBicimi: /^[a-z0-9]+(-[a-z0-9]+)*$/ },
   // KTL-306 D1b: hız kademesi eğrisi. Anahtar BİLEŞİKTİR: `<sku>#<kademe_no>` (model_id canlıda sku'dan çözülür); satır EKLENMEZ (kademe satırı canlıda yoksa 'canlida-yok'),
   // yayında şartı ebeveyn modele uygulanır. Eğri birimi m³/h ve Pa'dır (paket `alan_kurallari` açıklamasında ve kaynak alıntısında sabitlenir); yalnız egri_pq (basınç eğrisi).
   // KTL-306 D1c-a: var olan kademe satırında BOŞ hücre doldurma (satır EKLENMEZ; beklenen_eski her zaman null). Kolon başına sabit tür ve sınır `KADEME_ALANLARI`'ndadır (paket kuralı bunu gevşetemez).
   katalog_model_kademe: { anahtar: 'sku', kolonlar: ['egri_pq', 'guc_w', 'akim_a', 'devir_dk', 'debi_m3h', 'basinc_pa', 'ses_lp_mesafe_m', 'ses_lw', 'etiket_tr', 'etiket_en'], yayindaSart: true, bilesik: true, anahtarBicimi: /^[A-Z]{3}-[A-Za-z0-9-]+#[1-9][0-9]?$/ },
 }
+
+const METIN_ALANI = { tur: 'metin' }
+/**
+ * KTL-334 · düz kolonların SABİT kuralı (`<tablo>.<kolon>`): paketin `alan_kurallari` türü bununla aynı olmalı. Düz kolon bütün olarak yazılır (alt alan yok).
+ * `bosaltilamaz`: DB'de NOT NULL (yeni: null kabul edilmez).
+ */
+export const DUZ_ALANLARI = {
+  'katalog_model.sira': { tur: 'sayi', min: 1, max: 2147483647, tam: true },
+  'katalog_model.kisa_aciklama_tr': METIN_ALANI,
+  'katalog_model.kisa_aciklama_en': METIN_ALANI,
+  'katalog_aile.aciklama_tr': METIN_ALANI,
+  'katalog_aile.aciklama_en': METIN_ALANI,
+  'katalog_aile.kisa_ad_tr': METIN_ALANI,
+  'katalog_aile.kisa_ad_en': METIN_ALANI,
+  'katalog_ozellik.etiket_tr': { tur: 'metin', bosaltilamaz: true },
+  'katalog_ozellik.etiket_en': METIN_ALANI,
+  'katalog_ozellik.grup': { tur: 'metin', bosaltilamaz: true, bicim: /^[a-z0-9]+([-_][a-z0-9]+)*$/ },
+  'icerik_yazi.baslik_en': METIN_ALANI,
+  'icerik_yazi.ozet_en': METIN_ALANI,
+  'icerik_yazi.kart_ozeti_en': METIN_ALANI,
+}
+const KURAL_TURLERI = ['sayi', 'metin', 'dizi', 'nesne']
 
 /**
  * KTL-306 D1c-a · katalog_model_kademe kolon başına SABİT kural (KTL-296 sınırları): paketin `alan_kurallari` türü bununla aynı olmalı, aralık yalnız daraltılabilir.
@@ -206,7 +234,20 @@ export function paketIhlalleri(p) {
         if (sorun) h.push(`${ad}: ses_lw ${sorun}`)
       } else if (sabit?.tur === 'metin' && typeof s.yeni === 'string' && s.yeni.length > sabit.maksUzunluk) h.push(`${ad}: etiket ${sabit.maksUzunluk} karakterden uzun`)
     }
-    if (kural.tur === 'sayi') {
+    // KTL-334: düz kolonlar bütün olarak yazılır ve sabit türdedir
+    const duz = DUZ_ALANLARI[`${s.tablo}.${hc.kolon}`]
+    if (duz) {
+      if (hc.alan) { h.push(`${ad}: ${hc.kolon} düz kolondur, bütün olarak yazılır (alt alan "${hc.alan}" yazılamaz)`); continue }
+      if (kural.tur !== duz.tur) h.push(`${ad}: kural türü "${duz.tur}" olmalı (paket "${kural.tur}" yazmış)`)
+      if (duz.tam && s.yeni !== null && !(Number.isInteger(s.yeni) && s.yeni >= duz.min && s.yeni <= duz.max)) h.push(`${ad}: ${duz.min} ile ${duz.max} arası tam sayı olmalı`)
+      if (duz.bicim && typeof s.yeni === 'string' && !duz.bicim.test(s.yeni)) h.push(`${ad}: kod biçimi geçersiz (${s.yeni})`)
+    }
+    if (s.yeni === null) {
+      // KTL-334: boşaltma ayrı daldır. Yalnız dolu beklenen_eski ile (canlı ona eşitse) yazılır; zorunlu (NOT NULL) kolon boşaltılamaz
+      if (bos(s.beklenen_eski)) h.push(`${ad}: yeni null (boşaltma) yalnız dolu beklenen_eski ile yazılır (ikisi de null anlamsız satır)`)
+      if (duz?.bosaltilamaz || (s.tablo === 'katalog_model' && hc.kolon === 'teknik' && !hc.alan)) h.push(`${ad}: bu kolon boşaltılamaz (zorunlu kolon)`)
+      if (!KURAL_TURLERI.includes(kural.tur)) h.push(`${ad}: kural türü bilinmiyor ya da boşaltmada kullanılamaz (${kural.tur})`)
+    } else if (kural.tur === 'sayi') {
       if (typeof s.yeni !== 'number' || !Number.isFinite(s.yeni)) h.push(`${ad}: sayı olmalı (${JSON.stringify(s.yeni)})`)
       else if ((kural.min != null && s.yeni < kural.min) || (kural.max != null && s.yeni > kural.max)) h.push(`${ad}: ${s.yeni} izinli aralık [${kural.min}, ${kural.max}] dışında`)
     } else if (kural.tur === 'metin') {
@@ -236,7 +277,7 @@ export function paketIhlalleri(p) {
     } else h.push(`${ad}: kural türü bilinmiyor (${kural.tur})`)
     if (bos(s.kaynak) || String(s.kaynak).length < 10) h.push(`${ad}: kaynak (belge, sayfa) yazılmamış`)
     if (bos(s.alinti)) h.push(`${ad}: alıntı (kaynaktaki ham değer) yok`)
-    if (kural.dogrulama === 'sayi-katalog-metninde' && !katalogSayilari(s.katalog_metni).some((n) => Math.abs(n - s.yeni) < 1e-9)) h.push(`${ad}: ${s.yeni} katalog metnindeki sayılar arasında değil (${s.katalog_metni})`)
+    if (kural.dogrulama === 'sayi-katalog-metninde' && s.yeni !== null && !katalogSayilari(s.katalog_metni).some((n) => Math.abs(n - s.yeni) < 1e-9)) h.push(`${ad}: ${s.yeni} katalog metnindeki sayılar arasında değil (${s.katalog_metni})`)
     if (gorulen.has(ad)) h.push(`${ad}: iki kez`)
     gorulen.add(ad)
     sayim[`${s.tablo}.${s.hucre}`] = (sayim[`${s.tablo}.${s.hucre}`] ?? 0) + 1
@@ -264,21 +305,30 @@ export function paketIhlalleri(p) {
   return h
 }
 
+/** Hücre yazılan değerde mi: boşaltmada (yeni: null) hücre boş olmalı (KTL-334). */
+const yazilanDegerde = (mevcut, yeni) => (yeni === null ? bos(mevcut) : degerEsit(mevcut, yeni))
+
 /** Canlı kolon değeri ↔ satır. Yalnız BOŞ (ya da beklenen eski değerdeki) hücreye yazılır; başka dolu değer ezilmez. */
 export function hucreKarari(kolonDegeri, satir) {
   const { alan } = hucreAyir(satir.hucre)
   const mevcut = alan ? nesne(kolonDegeri)[alan] : kolonDegeri
-  if (degerEsit(mevcut, satir.yeni)) return { durum: 'zaten-yeni', onceki: mevcut ?? null }
+  if (yazilanDegerde(mevcut, satir.yeni)) return { durum: 'zaten-yeni', onceki: mevcut ?? null }
   const uygun = satir.beklenen_eski === null ? bos(mevcut) : degerEsit(mevcut, satir.beklenen_eski)
   if (!uygun) return { durum: 'dolu-farkli', onceki: mevcut ?? null }
-  return { durum: 'yazilacak', onceki: mevcut ?? null, yeniKolon: alan ? { ...nesne(kolonDegeri), [alan]: satir.yeni } : satir.yeni }
+  let yeniKolon = satir.yeni
+  if (alan) {
+    // boşaltmada jsonb alanı anahtarıyla birlikte çıkarılır
+    const { [alan]: _cikan, ...kalan } = nesne(kolonDegeri)
+    yeniKolon = satir.yeni === null ? kalan : { ...kalan, [alan]: satir.yeni }
+  }
+  return { durum: 'yazilacak', onceki: mevcut ?? null, yeniKolon }
 }
 
 /** Geri alma: yazılan değer yerindeyse beklenen eski değere (boşsa alanı çıkararak / kolonu null yaparak) döner; değişmişse dokunulmaz. */
 export function hucreGeriAl(kolonDegeri, satir) {
   const { alan } = hucreAyir(satir.hucre)
   const mevcut = alan ? nesne(kolonDegeri)[alan] : kolonDegeri
-  if (!degerEsit(mevcut, satir.yeni)) return { durum: 'atla' }
+  if (!yazilanDegerde(mevcut, satir.yeni)) return { durum: 'atla' }
   if (alan) {
     const { [alan]: _cikan, ...kalan } = nesne(kolonDegeri)
     return { durum: 'geri', yeniKolon: satir.beklenen_eski === null ? kalan : { ...kalan, [alan]: satir.beklenen_eski } }
@@ -332,7 +382,7 @@ export function eskiSapmalari(rapor, rpcSatirlari, hucreler, anahtarFn, anlik = 
 }
 
 /** Bütün kolon eşitliği: boş (null/undefined/boş nesne) ile boş eşittir; öteki değerler degerEsit ile. */
-function kolonEsit(a, b) {
+export function kolonEsit(a, b) {
   const bosMu = (v) => v === undefined || v === null || (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0)
   if (bosMu(a) || bosMu(b)) return bosMu(a) && bosMu(b)
   return degerEsit(a, b)
