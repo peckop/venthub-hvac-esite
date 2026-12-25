@@ -29,6 +29,8 @@ export const URUN_ANAHTARLARI = [
   'pn.seriler', 'pu.seri-yok', 'pu.ara-seri', 'pu.model-n', 'pu.modelleri', 'ic.d-taslak', 'ic.d-yayinda',
   // Site kipi (URN-384, `?kip=site`): başlık, alt başlık, satır menüsü "Gizle" / "Göster"
   'pn.site-urunler', 'pu.alt-site', 'pu.gizle', 'pu.goster',
+  // Grup, Tür, Marka ve Stok süzgeç blokları (ALT-442 A2/A3, URN-388): "Hepsi" satırları ve Stok seçenekleri (sözlükte TR ve EN dolu)
+  'pu.tum-gruplar', 'pu.tum-turler', 'pu.tum-markalar', 'pu.f-stok-hep', 'pu.f-stok-var', 'pu.f-stok-yok',
 ] as const
 
 /**

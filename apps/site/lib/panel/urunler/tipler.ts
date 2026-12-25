@@ -29,6 +29,21 @@ export interface UrunSatiri {
   gorselSayisi: number
   stokAdedi: number | null
   fiyat: UrunFiyati | null
+  /**
+   * ALT-442 A2 alanları (RPC #3807 sonrası). Alan RPC yanıtında YOKSA anahtar da yoktur (`undefined`: ekran bugünkü "Henüz açık değil" hücresine düşer);
+   * yanıtta var ama boşsa `null` (gerçekten değer yok: "—").
+   */
+  markaId?: string | null
+  turId?: string | null
+  turAdTr?: string | null
+  turAdEn?: string | null
+  grupId?: string | null
+  grupAdTr?: string | null
+  grupAdEn?: string | null
+  /** Tam https adresi (küçük resim); `okuma.ts` https dışını `null` yapar. */
+  gorselUrl?: string | null
+  barkod?: string | null
+  dusukStokEsigi?: number | null
 }
 
 export interface UrunSayfasi {
