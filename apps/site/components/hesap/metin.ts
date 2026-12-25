@@ -191,6 +191,7 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'hb.kisiler-alt',
   'hb.kisi-ekle',
   'hb.kisi-rol',
+  'hb.firma-rol',
   'hb.rol-yetkili',
   'hb.rol-onaylayici',
   'hb.rol-satinalma',

@@ -185,7 +185,7 @@ describe('TeklifListem · Genel bakış önizlemesi (HT-9: en çok 3 satır + T�
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('önizlemede açıklama (hs.teklif-bos-ac) dolu listede tekrar çizilmez (prototip A1: yalnız boşta)', () => {
+  it('önizlemede boş kartın açıklaması (hs.teklif-bos-ac) dolu listede çizilmez; sekme başlığının altındaki açıklama sayfada (ALT-400) durur', () => {
     listeDeposu().ekle(URUN('VRT-1', 'Model 1'))
     render(<TeklifListem {...props({ onizleme: true })} />)
     expect(screen.queryByText(T('hs.teklif-bos-ac'))).toBeNull()

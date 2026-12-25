@@ -420,6 +420,28 @@ describe('HesapSayfasi · Teklif listem açıklaması (ALT-400, prototip BAS.tek
     localStorage.clear()
   })
 
+  it('firma (unvanlı) oturumda Teklif listem başlık altı "{unvan} · {rol}" olur; açıklamanın yerine geçer (STS-82, prototip Hesap.dc 184/196)', async () => {
+    const { listeDeposu } = await import('@/lib/teklif/liste-deposu')
+    localStorage.clear()
+    listeDeposu().ekle({ sku: 'VRT-1', adlar: { tr: 'Fan', en: 'Fan' } })
+    const beklenen = T('hb.firma-rol').replace('{unvan}', 'Örnek Havalandırma A.Ş.').replace('{rol}', T('hb.rol-yetkili'))
+    render(<HesapSayfasi {...props({ sekme: 'teklif', kapi: { firma: true, bayi: false, rol: 'yetkili', unvan: 'Örnek Havalandırma A.Ş.' } })} />)
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.parentElement?.textContent).toContain(beklenen)
+    expect(h1.parentElement?.textContent).not.toContain(T('hs.teklif-bos-ac'))
+    localStorage.clear()
+  })
+
+  it('unvansız firma kapısında (kaynak yok) başlık altı açıklama kalır', async () => {
+    const { listeDeposu } = await import('@/lib/teklif/liste-deposu')
+    localStorage.clear()
+    listeDeposu().ekle({ sku: 'VRT-1', adlar: { tr: 'Fan', en: 'Fan' } })
+    render(<HesapSayfasi {...props({ sekme: 'teklif', kapi: { firma: true, bayi: false, rol: 'yetkili' } })} />)
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.parentElement?.textContent).toContain(T('hs.teklif-bos-ac'))
+    localStorage.clear()
+  })
+
   it('Genel bakışta açıklama çizilmez (başlık altı yok; dolu önizlemede boş kart da yok)', async () => {
     const { listeDeposu } = await import('@/lib/teklif/liste-deposu')
     localStorage.clear()
