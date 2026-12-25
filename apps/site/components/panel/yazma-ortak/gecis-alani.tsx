@@ -18,7 +18,8 @@ import { GecisDugmesi } from './gecis-dugmesi'
  */
 export interface GecisAlaniProps<T extends string> {
   secenekler: readonly GecisSecenegi<T>[]
-  etiket: (hedef: T) => string
+  /** Hedef -> düğme adı. İşlev DEĞİL veri: sunucu bileşeni bu bileşeni çağırır ve işlev RSC sınırını geçemez. */
+  etiketler: Readonly<Record<T, string>>
   kayitId: string
   beklenen: string | null
   eylem?: (kayitId: string, hedef: T, neden: string, beklenen: string) => Promise<IslemSonucu>
@@ -27,7 +28,7 @@ export interface GecisAlaniProps<T extends string> {
   mobil?: boolean
 }
 
-export function GecisAlani<T extends string>({ secenekler, etiket, kayitId, beklenen, eylem, metin, basariMetni, mobil = false }: GecisAlaniProps<T>) {
+export function GecisAlani<T extends string>({ secenekler, etiketler, kayitId, beklenen, eylem, metin, basariMetni, mobil = false }: GecisAlaniProps<T>) {
   const router = useRouter()
   const [basari, setBasari] = useState(false)
   const yazilabilir = eylem !== undefined && beklenen !== null
@@ -46,7 +47,7 @@ export function GecisAlani<T extends string>({ secenekler, etiket, kayitId, bekl
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
-      <GecisDugmesi secenekler={gorunen} etiket={etiket} nedenZorunlu onay={onay} metin={metin} mobil={mobil} yenile={() => router.refresh()} />
+      <GecisDugmesi secenekler={gorunen} etiket={(h) => etiketler[h]} nedenZorunlu onay={onay} metin={metin} mobil={mobil} yenile={() => router.refresh()} />
       {basari ? (
         <p role="status" style={{ margin: 0 }}>
           {basariMetni}

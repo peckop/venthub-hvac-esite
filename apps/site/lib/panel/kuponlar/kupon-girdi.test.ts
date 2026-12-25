@@ -10,10 +10,10 @@ describe('kupon girdi yardımcıları', () => {
     expect(kodTemizle('  indirim5 ')).toBe('INDIRIM5')
   })
 
-  it.each([['10', 10], ['10,5', 10.5], ['0.01', 0.01], ['  7 ', 7]])('tutarCoz(%s)', (ham, beklenen) => {
+  it.each([['10', 10], ['10,5', 10.5], ['0.01', 0.01], ['  7 ', 7], ['99999999', 99999999], ['99999999.99', 99999999.99]])('tutarCoz(%s)', (ham, beklenen) => {
     expect(tutarCoz(ham)).toBe(beklenen)
   })
-  it.each([[''], ['abc'], ['1.234'], ['-1'], ['1e3'], ['12345678901']])('tutarCoz(%s) geçersiz', (ham) => {
+  it.each([[''], ['abc'], ['1.234'], ['-1'], ['1e3'], ['12345678901'], ['123456789'], ['123456789.5']])('tutarCoz(%s) geçersiz', (ham) => {
     expect(tutarCoz(ham)).toBeNull()
   })
 

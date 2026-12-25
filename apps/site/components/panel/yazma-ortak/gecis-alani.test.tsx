@@ -40,7 +40,7 @@ beforeEach(() => yenileme.mockReset())
 afterEach(() => cleanup())
 
 function kur(eylem: ((id: string, h: Durum, n: string, b: string) => Promise<IslemSonucu>) | undefined, beklenen: string | null = DAMGA) {
-  render(<GecisAlani secenekler={SECENEKLER} etiket={(h) => ETIKET[h]} kayitId="kayit-1" beklenen={beklenen} eylem={eylem} metin={METIN} basariMetni="Değişiklik kaydedildi." />)
+  render(<GecisAlani secenekler={SECENEKLER} etiketler={ETIKET} kayitId="kayit-1" beklenen={beklenen} eylem={eylem} metin={METIN} basariMetni="Değişiklik kaydedildi." />)
 }
 const dugme = (ad: string) => screen.getByRole('button', { name: ad }) as HTMLButtonElement
 

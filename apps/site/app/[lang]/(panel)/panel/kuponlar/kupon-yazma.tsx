@@ -348,7 +348,7 @@ export function KuponDurdur({ kuponId, aktif, guncelleme, eylem, metin, mobil = 
   return (
     <GecisAlani
       secenekler={[{ hedef, acik: true }]}
-      etiket={(h) => (h === 'durdur' ? metin.durdur : metin.etkinlestir)}
+      etiketler={{ durdur: metin.durdur, etkinlestir: metin.etkinlestir }}
       kayitId={kuponId}
       beklenen={guncelleme}
       eylem={sarmal}

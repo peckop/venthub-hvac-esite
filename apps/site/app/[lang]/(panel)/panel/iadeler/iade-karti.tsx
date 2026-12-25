@@ -82,8 +82,7 @@ export function IadeKarti({ i, dil, metin, eylem, mobil = false }: { i: IadeKayd
             {secenekler.length === 0 ? null : (
               <GecisAlani
                 secenekler={secenekler}
-                etiket={(hedef) => kodMetni(metin, EYLEM_ANAHTARI, hedef)}
-                kayitId={i.id}
+                etiketler={Object.fromEntries(secenekler.map((o) => [o.hedef, kodMetni(metin, EYLEM_ANAHTARI, o.hedef)]))}                kayitId={i.id}
                 beklenen={i.guncelleme}
                 eylem={eylem}
                 metin={yazmaMetni(metin)}

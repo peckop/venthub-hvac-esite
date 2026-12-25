@@ -26,7 +26,7 @@ export interface KuponFormu {
 export type KuponAlani = keyof KuponFormu
 export type KuponAlanHatalari = Partial<Record<KuponAlani, AlanHatasi>>
 
-/** Kod büyük harfe çevrilir (şartname KM-1). `toUpperCase` bilerek yereli yok sayar: müşteri `indirim` yazınca `INDIRIM` olur (Türkçe `İ` değil). */
+/** Kod büyük harfe çevrilir (şartname KM-1). `toUpperCase` bilerek yereli yok sayar: kayıtlı kod `INDIRIM` biçimindedir (Türkçe `İ` değil). NOT: müşteri tarafı (apply-coupon) girilen kodu birebir arar; küçük harf girişin büyük harfe çevrilmesi o uçta AYRI iştir, burada yapılmaz. */
 export const kodTemizle = (ham: string): string => ham.trim().toUpperCase()
 
 /** Üst sınırı olan tam sayı (1..999999999); aksi `null`. */
@@ -38,7 +38,8 @@ function tamSayi(ham: string): number | null {
 /** En çok iki ondalıklı, 10 haneye kadar sayı; virgül ondalık ayracı sayılır. Aksi `null`. */
 export function tutarCoz(ham: string): number | null {
   const s = ham.trim().replace(',', '.')
-  return /^\d{1,10}(\.\d{1,2})?$/.test(s) ? Number(s) : null
+  // decimal(10,2): en çok 8 tam hane + 2 ondalık.
+  return /^\d{1,8}(\.\d{1,2})?$/.test(s) ? Number(s) : null
 }
 
 /** `YYYY-AA-GG` ve takvimde gerçekten var olan gün. */

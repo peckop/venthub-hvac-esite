@@ -145,7 +145,7 @@ export function SiparisKarti({ s, dil, metin, eylem, mobil = false }: { s: Sipar
           {secenekler.length === 0 ? null : (
             <GecisAlani
               secenekler={secenekler}
-              etiket={(hedef) => kodMetni(metin, EYLEM_ANAHTARI, hedef)}
+              etiketler={Object.fromEntries(secenekler.map((o) => [o.hedef, kodMetni(metin, EYLEM_ANAHTARI, o.hedef)]))}
               kayitId={s.id}
               beklenen={s.guncelleme}
               eylem={eylem}
