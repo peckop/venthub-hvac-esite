@@ -122,6 +122,15 @@ describe('aileSesKartlari (AL-37/38)', () => {
     const k = aileSesKartlari([lineo, b], ['Lineo', 'Quiet'], 'tr', (cap) => cap)
     expect(k[0]?.satirlar[0]).toEqual({ ad: 'Lineo', deger: '39,0 dB(A)', oran: 39 / 80, enSessiz: false })
   })
+  it('URN-377 A3: başlık üreticisine kartı oluşturan serilerin sırası verilir (kaynak doğrulaması için)', () => {
+    const c = (sku: string, db: number) => seri([model(sku, 100, 1)], { ses: [{ sku, ad: sku, hizlar: hiz([db], 3) }] })
+    const k = aileSesKartlari([c('X', 30), c('Z', 20), c('Y', 28)], ['X', 'Z', 'Y'], 'tr', (cap, m, siralar) => `${cap}|${m}|${siralar.join(',')}`)
+    expect(k.map((x) => x.baslik)).toEqual(['Ø100|3|0,1,2'])
+    // yalnız ikisinde ses verisi olan çap: üçüncü seri kartta yok
+    const k2 = aileSesKartlari([c('X', 30), seri([model('Q', 100, 1)]), c('Y', 28)], ['X', 'Q', 'Y'], 'tr', (cap, m, siralar) => `${cap}|${m}|${siralar.join(',')}`)
+    expect(k2.map((x) => x.baslik)).toEqual(['Ø100|3|0,2'])
+  })
+
   it('ses verisi yoksa kart yok; oran en az 0,04', () => {
     expect(aileSesKartlari([seri([model('A', 100, 1)]), seri([model('B', 100, 1)])], ['a', 'b'], 'tr', (c) => c)).toEqual([])
     expect(sesOrani(1)).toBe(0.04)
