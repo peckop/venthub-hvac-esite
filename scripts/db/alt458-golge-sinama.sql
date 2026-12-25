@@ -37,8 +37,9 @@ insert into sonuc select 'B3 backfill updated_at DEGISTIRMEDI (iade_gecis iyimse
 insert into sonuc select 'B4 sayaclar mevcut iade sayisina esit (A=3, B=1)',
   (select son_no from public.iade_numara_sayaclari where tenant_id = 'e4580000-0000-4000-8000-0000000000a1') = 3
   and (select son_no from public.iade_numara_sayaclari where tenant_id = 'e4580000-0000-4000-8000-0000000000b1') = 1;
-insert into sonuc select 'B5 kolon NOT NULL, kisit ve benzersizlik tanimli; kisit dogrulanmis',
-  (select attnotnull from pg_attribute where attrelid = 'public.venthub_returns'::regclass and attname = 'iade_no')
+insert into sonuc select 'B5 kolon NULLABLE (squawk), CHECK bos degere izin vermez ve dogrulanmis; benzersizlik tanimli',
+  (select not attnotnull from pg_attribute where attrelid = 'public.venthub_returns'::regclass and attname = 'iade_no')
+  and (select pg_get_constraintdef(oid) like '%iade_no IS NOT NULL%' from pg_constraint where conname = 'venthub_returns_iade_no_bicim')
   and (select convalidated from pg_constraint where conname = 'venthub_returns_iade_no_bicim')
   and exists (select 1 from pg_constraint where conname = 'uq_venthub_returns_tenant_iade_no' and contype = 'u');
 

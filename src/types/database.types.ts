@@ -7267,7 +7267,7 @@ export type Database = {
           completed_at: string | null
           created_at: string
           description: string | null
-          iade_no: string
+          iade_no: string | null
           id: string
           order_id: string
           processed_at: string | null
@@ -7286,7 +7286,7 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           description?: string | null
-          iade_no?: string
+          iade_no?: string | null
           id?: string
           order_id: string
           processed_at?: string | null
@@ -7304,7 +7304,7 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           description?: string | null
-          iade_no?: string
+          iade_no?: string | null
           id?: string
           order_id?: string
           processed_at?: string | null

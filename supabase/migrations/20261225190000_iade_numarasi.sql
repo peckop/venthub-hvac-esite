@@ -1,5 +1,3 @@
--- squawk-ignore-file adding-not-nullable-field
--- adding-not-nullable-field gerekçesi: tablo canlıda 1 satır (2026-12-25 salt okuma), baştan ACCESS EXCLUSIVE kilitli aynı işlemde; kolon önce boş eklenip doldurulur, SET NOT NULL tarama süresi ölçülemeyecek kadar kısa.
 -- ALT-458: iade numarası (IA00001) — kolon, kiracı başına sıra sayacı, damgalama tetiği, eski kayıtların geriye dönük numaralanması,
 --          yönetici okuma işlevlerine numara kolonu.
 -- KAYNAK/CETVEL: docs/standards/document-numbering-standard.md (§2.2 yeni), migration-safety-standard.md, rls-yetki-karari-standard.md.
@@ -10,7 +8,7 @@
 -- TASARIM
 --   1) iade_numara_sayaclari (tenant_id PK → tenants, son_no): RLS açık + RESTRICTIVE deny_all (anon/authenticated), REVOKE ALL, yalnız service_role + DEFINER tetik.
 --   2) venthub_returns.iade_no text: önce boş eklenir → eski satırlar (tenant_id, created_at, id) sırasıyla numaralanır → sayaç max'a çekilir →
---      NOT NULL DEFAULT '' (istemci INSERT tipleri kırılmasın; '' hiçbir yolda kalıcı değildir, tetik her INSERT'te ezer) → CHECK (^IA[0-9]{5}$, '' yasak)
+--      kolon NULLABLE kalır (squawk adding-not-nullable-field: NOT NULL yerine CHECK, migration-linter-yardim.md); NOT NULL eşdeğeri CHECK (iade_no is not null and ^IA[0-9]{5}$)
 --      → UNIQUE (tenant_id, iade_no).
 --   3) iade_no_damgala (BEFORE INSERT OR UPDATE, DEFINER): INSERT'te istemcinin gönderdiği değer HER ZAMAN ezilir, sayaçtan üretilir (yarış-güvenli tek ifade,
 --      işlem içinde: işlem geri alınırsa sayaç da geri alınır; kayıt silinirse ya da çakışma yoluyla atlanırsa numara boşluğu kalabilir, atlanan çakışma sayaç tüketmez). Taşma (> 99999) check_violation ile durur, sessiz genişleme/başa dönme YOK.
@@ -69,10 +67,9 @@ select tenant_id, count(*)
  group by tenant_id
 on conflict (tenant_id) do update set son_no = greatest(c.son_no, excluded.son_no);
 
-alter table public.venthub_returns alter column iade_no set default '';
-alter table public.venthub_returns alter column iade_no set not null;
+-- Kolon NULLABLE kalır (squawk adding-not-nullable-field: NOT NULL yerine CHECK, .github/migration-linter-yardim.md); "boş olamaz" kuralını aşağıdaki CHECK tutar.
 comment on column public.venthub_returns.iade_no is
-  'ALT-458: iade numarası IA00001 (kiracı başına sıra). INSERT''te istemci değeri ezilir (iade_no_damgala); DEFAULT '''' yalnız istemci Insert tipi kırılmasın diye, kalıcı değer değildir.';
+  'ALT-458: iade numarası IA00001 (kiracı başına sıra). INSERT''te istemci değeri ezilir (iade_no_damgala); boş olamaz (CHECK venthub_returns_iade_no_bicim).';
 
 -- ─── 3) Kısıtlar: ekleme NOT VALID (idempotent blok), doğrulama bloğun DIŞINDA (INV-MIGRATION-3) ───
 -- Dürüst not: aynı işlem içinde olduğundan kilit kazancı SAĞLAMAZ; tablo canlıda 1 satır (2026-12-25 salt okuma).
@@ -80,7 +77,7 @@ do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'venthub_returns_iade_no_bicim') then
     alter table public.venthub_returns
-      add constraint venthub_returns_iade_no_bicim check (iade_no ~ '^IA[0-9]{5}$') not valid;
+      add constraint venthub_returns_iade_no_bicim check (iade_no is not null and iade_no ~ '^IA[0-9]{5}$') not valid;
   end if;
   if not exists (select 1 from pg_constraint where conname = 'uq_venthub_returns_tenant_iade_no') then
     alter table public.venthub_returns
