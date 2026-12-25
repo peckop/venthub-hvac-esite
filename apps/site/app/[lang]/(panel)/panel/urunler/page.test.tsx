@@ -542,7 +542,8 @@ describe('site kipi (URN-384)', () => {
   })
 
   it('kip=site yokken ya da geçersizken Katalog kipi: Ürünler başlığı ve üç üst eylem düğmesi (model ve seri)', async () => {
-    for (const sorgu of [{}, { kip: 'model' }, { kip: 'seri' }, { kip: '' }, { kip: 'SITE' }]) {
+    const sorgular: Record<string, string>[] = [{}, { kip: 'model' }, { kip: 'seri' }, { kip: '' }, { kip: 'SITE' }]
+    for (const sorgu of sorgular) {
       await ac(sayfa([satir(1)]), {}, sorgu)
       expect(screen.getByRole('heading', { level: 1 }).textContent, JSON.stringify(sorgu)).toBe('Ürünler')
       for (const ad of UST_EYLEMLER) expect(screen.getByRole('button', { name: ad }), ad).toBeTruthy()
