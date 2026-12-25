@@ -25,7 +25,9 @@ const { spawn } = require('node:child_process')
 const SURE_DK = 20
 /** Sunucunun kendi bekçisi: "Index index exceeded its 240000ms watchdog timeout". Başka hata yeniden denenmez. */
 const BEKCI = /watchdog timeout/i
-const BEKCI_DENEME = 3
+// 2: sunucu her çağrıyı TEK işlemde (BEGIN IMMEDIATE..COMMIT) yazar, kesilen grupta kısmi ilerleme YOK; yeniden deneme yalnız geçici
+// çekişmede (CPU/IO, soğuk önbellek) işe yarar, kalıcı yavaşlıkta aynı yerde düşer. Devre kesici eşiği 3 ardışık hata (deneme >= 3 olmasın).
+const BEKCI_DENEME = 2
 
 /**
  * Dil grupları (ARC-310): 1.7.0 tek `codebase_index` çağrısına 240 sn'lik sunucu bekçisi koyuyor (ölçüldü 14 Kasım:
@@ -77,6 +79,8 @@ function yenile({ cli, kok, sureMs = SURE_DK * 60_000, calistir }) {
     const bekleyen = new Map()
     let bitti = false
     let zaman = null
+    let sonDizinleme = null // codebase_stats.lastIndexed (hata yolunda da kayda gider)
+    let uc = '' // sürmekte olan grup/deneme (zaman aşımı sebebi bunu taşır)
     const bitir = (hata, deger) => {
       if (bitti) return
       bitti = true
@@ -86,10 +90,12 @@ function yenile({ cli, kok, sureMs = SURE_DK * 60_000, calistir }) {
       } catch {
         /* süreç zaten kapalı */
       }
-      if (hata) reject(hata)
-      else resolve(deger)
+      if (hata) {
+        hata.sonDizinleme = sonDizinleme
+        reject(hata)
+      } else resolve(deger)
     }
-    zaman = setTimeout(() => bitir(new Error(`zaman aşımı (${Math.round(sureMs / 60000)} dk)`)), sureMs)
+    zaman = setTimeout(() => bitir(new Error(`zaman aşımı (${Math.round(sureMs / 60000)} dk)${uc ? `, son: ${uc}` : ''}`)), sureMs)
     p.on('error', (e) => bitir(e))
     p.on('exit', (kod) => bitir(new Error(`MCP süreci beklenmedik kapandı (çıkış ${kod})`)))
     p.stdout.on('data', (d) => {
@@ -122,14 +128,17 @@ function yenile({ cli, kok, sureMs = SURE_DK * 60_000, calistir }) {
       await iste('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'kod-dizini-yenile', version: '1' } })
       p.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n')
       const onceki = await cagir('codebase_stats', {})
+      sonDizinleme = onceki && onceki.lastIndexed
       // artımlı; `force` YOK; dil grupları ayrı çağrı (bekçi sınırı için DIL_GRUPLARI notuna bak)
       const indeks = { filesIndexed: 0, errors: [] }
       for (const langs of DIL_GRUPLARI) {
-        // Sunucu bekçisi (240 sn) bir grubu keserse iş kısmen kalıcıdır (ölçüm: 23 Aralık son dizinleme, 20 Aralık son başarı);
-        // artımlı çağrı kalan farkı sürdürür. Grup başına en çok BEKCI_DENEME deneme; hata mesajı GRUBU adıyla taşır (ARC-457).
+        // Sunucu bekçisi (240 sn) bir grubu keserse istemci `cancel` yollar, sunucu işi iptal eder; yazımlar tek mutex zincirinde
+        // seri (project-server.js withWriteMutex), yani yeniden deneme önceki iş bitince kuyruktan çalışır, çakışmaz. Kesilen
+        // grup ROLLBACK olur (kısmi ilerleme yok; tamamlanan GRUPLAR kalıcıdır). Grup başına en çok BEKCI_DENEME; hata GRUBU adıyla taşır (ARC-457).
         let g = null
         for (let deneme = 1; ; deneme++) {
           try {
+            uc = `${langs.join(',')} deneme ${deneme}/${BEKCI_DENEME}`
             g = await cagir('codebase_index', { langs })
             break
           } catch (e) {
@@ -142,6 +151,7 @@ function yenile({ cli, kok, sureMs = SURE_DK * 60_000, calistir }) {
         if (Array.isArray(g.errors)) indeks.errors = indeks.errors.concat(g.errors)
       }
       const sonraki = await cagir('codebase_stats', {})
+      sonDizinleme = (sonraki && sonraki.lastIndexed) || sonDizinleme
       bitir(null, { onceki, sonraki, indeks, sureMs: Date.now() - t0 })
     })().catch((e) => bitir(e))
   })
@@ -170,11 +180,11 @@ async function main(argv) {
       process.stdout.write(`GÜRÜLTÜ: md+json+yaml sembol payı ${((gurultu / toplam) * 100).toFixed(0)}% (${gurultu}/${toplam})\n`)
     }
     const kod = Array.isArray(i.errors) && i.errors.length ? 1 : 0
-    kayit(argv, kod === 0)
+    kayit(argv, kod === 0, undefined, r.sonraki && r.sonraki.lastIndexed)
     return kod
   } catch (e) {
     process.stderr.write(`HATA: ${e.message}\n`)
-    kayit(argv, false, e.message)
+    kayit(argv, false, e.message, e.sonDizinleme)
     return 1
   }
 }
@@ -183,11 +193,11 @@ async function main(argv) {
  * Sonucu açılış kancasının okuduğu ortak durum dizinine yazar (ARC-311). Başarıda yaş sıfırlanır (elle koşu da sayılır);
  * kilit ve başarısızlık kaydı yalnız `--arka-plan` (kancanın başlattığı koşu) için tutulur. Yazılamazsa sessiz.
  */
-function kayit(argv, basari, sebep) {
+function kayit(argv, basari, sebep, sonDizinleme) {
   try {
     const t = require(path.join(__dirname, '..', '..', 'scripts', 'hijyen', 'kod-dizini-tazelik.cjs'))
     const arkaPlan = argv.includes('--arka-plan')
-    t.bitir({ dizin: t.durumDizini(), basari, kilidiBirak: arkaPlan, sebep })
+    t.bitir({ dizin: t.durumDizini(), basari, kilidiBirak: arkaPlan, sebep, sonDizinleme })
   } catch {
     /* kayıt yazılamadı: yenileme sonucu değişmez */
   }

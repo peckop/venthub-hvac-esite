@@ -18,7 +18,7 @@ interface Karar {
 interface Modul {
   karar: (p: { dizin: string; simdi?: number }) => Karar
   kilitAl: (dizin: string, simdi?: number) => boolean
-  bitir: (p: { dizin: string; basari: boolean; simdi?: number; kilidiBirak?: boolean; sebep?: string }) => void
+  bitir: (p: { dizin: string; basari: boolean; simdi?: number; kilidiBirak?: boolean; sebep?: string; sonDizinleme?: number }) => void
   kancaKos: (p: { dizin: string; simdi?: number; env?: Record<string, string>; baslatici?: () => void; bosBellekMB?: number }) => string
   KILIT_OMRU_MS: number
   HATA_BEKLEME_MS: number
@@ -107,6 +107,19 @@ describe('INV-KOD-DIZINI-TAZELIK-1 · karar', () => {
     M.bitir({ dizin, basari: false, simdi: SIMDI - 3600_000, sebep: 'x'.repeat(500) })
     expect(JSON.parse(fs.readFileSync(path.join(dizin, 'hata.json'), 'utf8')).sebep.length).toBeLessThanOrEqual(200)
     expect(M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000 }).length).toBeLessThan(400)
+  })
+
+  it('ARC-457: açılış satırı GERÇEK son dizinlemeyi gösterir (son.json 5 gün, dizin 2,2 gün); dizinleme kaydı yoksa ya da eskiyse satır değişmez', () => {
+    son(SIMDI - 5 * GUN)
+    const sat = () => M.kancaKos({ dizin, simdi: SIMDI, baslatici: () => {}, bosBellekMB: 8000 })
+    expect(sat()).not.toContain('gerçek son dizinleme')
+    M.bitir({ dizin, basari: false, simdi: SIMDI - 3600_000, sebep: 'x', sonDizinleme: SIMDI - 2.2 * GUN })
+    expect(JSON.parse(fs.readFileSync(path.join(dizin, 'dizinleme.json'), 'utf8')).tarih).toBe(SIMDI - 2.2 * GUN)
+    expect(sat()).toContain('5 gün bayat, gerçek son dizinleme 2.2 gün önce')
+    M.bitir({ dizin, basari: false, simdi: SIMDI - 3600_000, sebep: 'x', sonDizinleme: SIMDI - 6 * GUN })
+    expect(sat()).not.toContain('gerçek son dizinleme')
+    M.bitir({ dizin, basari: false, simdi: SIMDI - 3600_000, sebep: 'x', sonDizinleme: Number.NaN })
+    expect(sat()).not.toContain('gerçek son dizinleme')
   })
 
   it('boş bellek az → başlatmaz, uyarır (BELLEK kuralı)', () => {
