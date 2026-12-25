@@ -92,7 +92,7 @@ describe('INV-KANBAN-TUTARLILIK-1 · ISO hafta: kokpit hafta modunun takvimiyle 
 describe('INV-KANBAN-TUTARLILIK-2 · tespit kokpit kuralıyla aynı dört tanım', () => {
   it('her kural ayrı tanınır; temiz ve arşivli kart sayılmaz', () => {
     expect(betik.ihlaller(kart({ labels: ['hafta-42'] }))).toEqual([])
-    // ARC-445: etiket yok ama bitiş tarihi var → hafta tarihten hesaplanır, ihlal DEĞİL; ikisi de yoksa ihlal.
+    // ARC-445: etiket yok ama bitiş tarihi var → hafta tarihten hesaplanır, ihlal DEĞİL; completedAt yoksa ya da bozuksa ihlal.
     expect(betik.ihlaller(kart({ labels: [] }))).toEqual([])
     // Kokpit (ops-kokpit 0.9.6) yalnız completedAt'e bakar; betik de aynı: updatedAt tek başına yetmez.
     expect(betik.ihlaller(kart({ labels: [], completedAt: undefined, updatedAt: '2026-10-12T09:00:00.000Z' }))).toEqual(['haftasiz'])
