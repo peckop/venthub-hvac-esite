@@ -11,6 +11,7 @@ import {
   MODEL_SIRA_KOLONLARI,
   type KatalogModelAdresi,
   MODEL_SKU_KOLONLARI,
+  MODEL_TEKLIF_SKU_KOLONLARI,
   MODEL_AD_KOLONLARI,
   type KatalogModelAdi,
   type KatalogModel,
@@ -81,6 +82,20 @@ export async function aileModelSiralari(supabase: SupabaseClient<Database>, aile
 export async function yayindakiSkular(supabase: SupabaseClient<Database>, skular: readonly string[]): Promise<string[]> {
   if (skular.length === 0) return []
   const satirlar = await listeOku('katalog_model', supabase.from('katalog_model').select(secim(MODEL_SKU_KOLONLARI)).in('sku', [...skular]).eq('durum', YAYINDA))
+  return satirlar.map((s) => s.sku)
+}
+
+/**
+ * Yayındaki modellerden `teklif_modu = true` olanların SKU'ları, sayfalı ve `sku, id` sırasıyla (STS-103: sepetin satış kipinde teklif listesine ayırdığı kalemler).
+ * Kaynak `katalog_model.teklif_modu` (Katalog yazar); değer burada sabit yazılmaz. Hata `KatalogOkumaHatasi` (yarım liste dönmez).
+ */
+export async function teklifModundakiSkular(supabase: SupabaseClient<Database>): Promise<string[]> {
+  const satirlar = await tumSatirlariOku((bas, son) =>
+    listeOku(
+      'katalog_model',
+      supabase.from('katalog_model').select(secim(MODEL_TEKLIF_SKU_KOLONLARI)).eq('durum', YAYINDA).eq('teklif_modu', true).order('sku').order('id').range(bas, son),
+    ),
+  )
   return satirlar.map((s) => s.sku)
 }
 

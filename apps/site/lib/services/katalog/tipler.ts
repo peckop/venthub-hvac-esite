@@ -173,6 +173,8 @@ export interface KatalogSayimSerisi {
 
 /** Yalnız SKU (URN-346: ölçü tablosundaki kardeş model SKU'larının yayın durumu; durum süzgeci sorguda). */
 export const MODEL_SKU_KOLONLARI = ['sku'] as const satisfies Kolonlar<'katalog_model'>
+/** `teklifModundakiSkular` (sayfalı okuma satır kimliği ister). */
+export const MODEL_TEKLIF_SKU_KOLONLARI = ['id', 'sku'] as const satisfies Kolonlar<'katalog_model'>
 
 /** SKU ve iki dilin adı (seri ölçü tablosunda başka seride duran kardeş modelin sütun başlığı; prototip kodu değil adı yazar). */
 export const MODEL_AD_KOLONLARI = ['sku', 'ad_tr', 'ad_en'] as const satisfies Kolonlar<'katalog_model'>

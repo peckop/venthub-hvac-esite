@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { aileModelSiralari, aileModelleri, fotografliModeller, modelAdresiylaGetir, modelGetir, modelGorselleri, yayindakiModelAdlari } from './model'
+import { aileModelSiralari, aileModelleri, fotografliModeller, modelAdresiylaGetir, modelGetir, modelGorselleri, teklifModundakiSkular, yayindakiModelAdlari } from './model'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
 
 /** Tablo satırı: fiyat ailesinden `kdv_orani` ve iç kaynak kolonları da vardır; servis bunları sızdırmamalı. */
@@ -85,6 +85,31 @@ describe('aileModelleri', () => {
     const { istemci, istekler } = sahteVeritabani({ tablolar, hatalar: { katalog_model: { message: 'izin yok', code: '42501' } } })
     await expect(aileModelleri(istemci, 'a-lineo')).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_model', kod: '42501' })
     expect(istekler).toHaveLength(1)
+  })
+})
+
+describe('teklifModundakiSkular (STS-103)', () => {
+  const SATILIK = model({ id: 'm-satilik', sku: 'SAT-1', teklif_modu: false })
+
+  it('yalnız yayındaki ve teklif_modu true olan modellerin SKU\'larını SKU sırasıyla verir', async () => {
+    const { istemci } = sahteVeritabani({ tablolar: { katalog_model: [M2, SATILIK, TASLAK, M1] } })
+    expect(await teklifModundakiSkular(istemci)).toEqual(['VRT-1', 'VRT-2'])
+  })
+
+  it('teklif bayraklı model yoksa boş dizi döner (hata değil)', async () => {
+    const { istemci } = sahteVeritabani({ tablolar: { katalog_model: [SATILIK] } })
+    expect(await teklifModundakiSkular(istemci)).toEqual([])
+  })
+
+  it('1000 satırı aşan küme sayfalanır, yarım liste dönmez', async () => {
+    const cok = Array.from({ length: 1306 }, (_, i) => model({ id: `m-${i}`, sku: `S-${String(i).padStart(4, '0')}` }))
+    const { istemci } = sahteVeritabani({ tablolar: { katalog_model: cok } })
+    expect(await teklifModundakiSkular(istemci)).toHaveLength(1306)
+  })
+
+  it('okuma hatası KatalogOkumaHatasi fırlatır', async () => {
+    const { istemci } = sahteVeritabani({ tablolar: { katalog_model: [M1] }, hatalar: { katalog_model: { message: 'zaman aşımı', code: '57014' } } })
+    await expect(teklifModundakiSkular(istemci)).rejects.toThrow()
   })
 })
 
