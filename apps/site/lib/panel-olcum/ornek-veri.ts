@@ -1,3 +1,4 @@
+import { IADE_OLCUM_RPCLERI } from '@/app/[lang]/(panel)/panel/iadeler/olcum-ornek'
 import type { PanelOlcumVerisi, PanelSatir } from './sahte-istemci'
 
 /**
@@ -123,6 +124,48 @@ const yazi = (id: string, kod: string, baslik: string, durum: string, raf: strin
   yayin_tarihi: durum === 'yayinda' ? `2026-12-${String(gun).padStart(2, '0')}` : null,
 })
 
+const SIPARIS_ID = (n: number): string => `00000000-0000-4000-8000-0000000005${String(n).padStart(2, '0')}`
+const GUNCELLEME = '2026-12-20T09:00:00.123456+00:00'
+
+/** Site siparişi örneği (STS-115): her durum birer geçişi gösterir. `updated_at` doludur (geçiş düğmeleri çizilir; ölçüm yolunda eylem yok, hiçbiri çalışmaz). */
+const siparis = (n: number, ek: Record<string, string | number | null>): PanelSatir => ({
+  id: SIPARIS_ID(n),
+  order_number: `ORNEK-2026-00${n}`,
+  currency: 'TRY',
+  payment_method: 'havale',
+  customer_email: `ornek.musteri${n}@venthub.test`,
+  carrier: null,
+  shipping_carrier: null,
+  tracking_number: null,
+  shipping_tracking_number: null,
+  coupon_code: null,
+  coupon_discount: null,
+  shipping_method: 'standart',
+  created_at: `2026-12-1${n}T10:00:00Z`,
+  updated_at: GUNCELLEME,
+  ...ek,
+})
+
+const kalem = (siparisNo: number, ad: string, adet: number, fiyat: number): PanelSatir => ({ order_id: SIPARIS_ID(siparisNo), product_name: ad, quantity: adet, unit_price: fiyat })
+
+const kupon = (n: number, kod: string, ek: Record<string, string | number | boolean | null> = {}): PanelSatir => ({
+  id: `00000000-0000-4000-8000-0000000007${String(n).padStart(2, '0')}`,
+  code: kod,
+  discount_type: 'percentage',
+  discount_value: 10,
+  minimum_order_amount: null,
+  usage_limit: null,
+  used_count: 0,
+  is_active: true,
+  valid_from: null,
+  valid_until: null,
+  created_at: `2026-12-0${n}T10:00:00Z`,
+  updated_at: GUNCELLEME,
+  ...ek,
+})
+
+const uye = (n: number, rol: string, ad: string | null): PanelSatir => ({ id: `00000000-0000-4000-8000-0000000008${String(n).padStart(2, '0')}`, role: rol, full_name: ad, created_at: `2026-11-0${n}T10:00:00Z` })
+
 export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
   kullanici: { id: KULLANICI_ID, eposta: 'ornek.yonetici@venthub.test', kiraciId: T },
   tablolar: {
@@ -178,6 +221,19 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
       yazi('y-2', 'ornek-rehber-2', 'Örnek rehber yazısı iki', 'taslak', 'bina', 21),
       yazi('y-3', 'ornek-rehber-3', 'Örnek rehber yazısı üç', 'yayinda', 'ticari', 22),
     ],
+    venthub_orders: [
+      siparis(1, { status: 'confirmed', payment_status: 'paid', total_amount: 12500 }),
+      siparis(2, { status: 'shipped', payment_status: 'paid', total_amount: 10000, shipping_carrier: 'Örnek Kargo', shipping_tracking_number: 'ORNEK-TAKIP-0001' }),
+      siparis(3, { status: 'pending', payment_status: 'pending', total_amount: 3200, payment_method: 'kart', coupon_code: 'ORNEK10', coupon_discount: 320 }),
+      siparis(4, { status: 'delivered', payment_status: 'paid', total_amount: 640 }),
+    ],
+    venthub_order_items: [kalem(1, 'Örnek Kanal Fanı 125', 1, 12500), kalem(2, 'Örnek Kanal Fanı 100', 1, 10000), kalem(3, 'Örnek Aksesuar', 2, 1600), kalem(4, 'Örnek Filtre', 4, 160)],
+    coupons: [
+      kupon(1, 'ORNEK10'),
+      kupon(2, 'ORNEKSABIT', { discount_type: 'fixed_amount', discount_value: 250, minimum_order_amount: 2000, usage_limit: 50, used_count: 7, valid_from: '2026-12-01T00:00:00Z', valid_until: '2027-01-31T20:59:59Z' }),
+      kupon(3, 'ORNEKESKI', { is_active: false, used_count: 12 }),
+    ],
+    user_profiles: [uye(1, 'super_admin', 'Örnek Yönetici'), uye(2, 'sales', 'Örnek Satış'), uye(3, 'user', 'Örnek Müşteri'), uye(4, 'user', null)],
     firma_ayar: [
       { tenant_id: T, alan: 'firma', deger: { unvan: 'Örnek Firma A.Ş.', kisa_ad: 'Örnek Firma', vergi_no: '0000000000', iban: 'TR00 0000 0000 0000 0000 0000 00' }, updated_at: '2026-12-20T09:00:00Z' },
       { tenant_id: T, alan: 'genel', deger: { para_birimi: 'TRY', dil: 'tr' }, updated_at: '2026-12-20T09:00:00Z' },
@@ -191,6 +247,10 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
     ],
   },
   rpcler: {
+    // Yalnız okuma işlevleri kayıtlıdır. Yazma işlevleri (kupon_*, siparis_*, iade_gecis) bilerek KAYITSIZ: ölçüm yolunda çağrılırsa OLCUM_RPC_YOK ile görünür hata verir.
+    // İade okuma yanıtı iade ekranı dizinindedir (iade tutarı ve yönetici notu alanları yalnız orada ve okuma katmanında geçebilir: INV-YENI-SITE-IC-NOT-SIZINTI-1).
+    ...IADE_OLCUM_RPCLERI,
+    admin_kupon_gecmisi: [{ id: 'kg-1', at: '2026-12-02T10:00:00Z', action: 'CREATE', before: null, after: { type: 'percentage', value: 10, is_active: true }, comment: 'Örnek kampanya' }],
     satis_kipi_oku: { acik: false, damga: '2026-12-20T09:00:00Z' },
     katalog_panel_model_liste: modelListesi,
   },

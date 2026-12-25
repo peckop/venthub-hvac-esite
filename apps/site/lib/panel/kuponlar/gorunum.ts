@@ -50,7 +50,7 @@ export type IslemAnahtari = 'sy.k-a-insert' | 'sy.k-a-update' | 'sy.k-a-delete' 
 /** Denetim işlem kodu → etiket anahtarı. Tanınmayan kod ham gösterilmez, genel etikete düşer. */
 export function islemAnahtari(kod: string): IslemAnahtari {
   const k = kod.trim().toUpperCase()
-  return k === 'INSERT' ? 'sy.k-a-insert' : k === 'UPDATE' ? 'sy.k-a-update' : k === 'DELETE' ? 'sy.k-a-delete' : 'sy.k-a-diger'
+  return k === 'INSERT' || k === 'CREATE' ? 'sy.k-a-insert' : k === 'UPDATE' || k === 'SET_ACTIVE' ? 'sy.k-a-update' : k === 'DELETE' ? 'sy.k-a-delete' : 'sy.k-a-diger'
 }
 
 /** Geçmiş satırında görünen alanın etiket anahtarı (kanonik alan adına göre). */

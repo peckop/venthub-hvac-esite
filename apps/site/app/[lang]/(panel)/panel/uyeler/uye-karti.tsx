@@ -8,7 +8,7 @@ import { bilinenRolMu, ROL_ANAHTARI, ROL_KODLARI, rozetSinifi } from '@/lib/pane
 import type { UyeKaydi } from '@/lib/panel/uyeler/okuma'
 import { doldur } from '../site-siparisleri/metin-dilden'
 import { tarihYaz } from '../site-siparisleri/siparis-karti'
-import { kaydetRol } from './eylemler'
+import type { RolSonucu } from '@/lib/panel/uyeler/rol-yazma'
 import { rolFormuMetni, type UyeMetni } from './metin-dilden'
 import { RolFormu } from './rol-formu'
 
@@ -23,8 +23,12 @@ export function rolAdi(metin: UyeMetni, rol: string): string {
  * geçmişi bu tabloda yoktur. `yazabilir` (oturum rolü `super_admin`) YOKSA rol seçici, Neden, "Rolü kaydet" ve "Askıya al" çizilir ama hepsi devre dışıdır
  * ("Henüz açık değil"); VARSA rol formu (`RolFormu`) canlıdır, Neden alanı ve "Askıya al" devre dışı kalır (ipucu yalnız devre dışı öğelerde) ve sunucu eylemi (`kaydetRol`) şartı ayrıca denetler. "Askıya al" her iki durumda devre dışıdır (yazma yolu yok).
  */
-export function UyeKarti({ u, dil, metin, yazabilir = false }: { u: UyeKaydi; dil: Dil; metin: UyeMetni; yazabilir?: boolean }) {
+export type RolEylemi = (uyeId: string, yeniRol: string) => Promise<RolSonucu>
+
+export function UyeKarti({ u, dil, metin, yazabilir = false, eylem }: { u: UyeKaydi; dil: Dil; metin: UyeMetni; yazabilir?: boolean; eylem?: RolEylemi }) {
   const HAD = metin['pu.henuz-acik-degil']
+  // Eylem verilmezse (ölçüm yolu) yazma yüzeyi rol ne olursa olsun çizilir ama devre dışıdır; hiçbir çağrı yapılmaz.
+  const rolYazilir = yazabilir && eylem !== undefined
   const rolSecenekleri = [...(bilinenRolMu(u.rol) ? [] : [u.rol]), ...ROL_KODLARI].map((kod) => ({ deger: kod, ad: rolAdi(metin, kod) }))
   return (
     <Card data-uye={u.id}>
@@ -37,11 +41,11 @@ export function UyeKarti({ u, dil, metin, yazabilir = false }: { u: UyeKaydi; di
           <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{doldur(metin['sy.kayit-v'], { t: tarihYaz(dil, u.kayit, false) })}</span>
         </summary>
         {/* Yazma yüzeyi: hepsi devre dışı (yalnız okuma). Seçici bir `fieldset disabled` içindedir (SelectField kendi `disabled` almaz). */}
-        <div title={yazabilir ? undefined : HAD} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))', paddingTop: 'var(--bosluk-12)', marginTop: 'var(--bosluk-12)' }}>
-          {yazabilir ? (
+        <div title={rolYazilir ? undefined : HAD} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))', paddingTop: 'var(--bosluk-12)', marginTop: 'var(--bosluk-12)' }}>
+          {rolYazilir ? (
             /* Firma sahibi: gerçek rol formu. `key` = mevcut rol: kayıt sonrası liste tazelenince seçim yeni değerle yeniden kurulur. Neden alanı devre dışı çizilir (prototip uyumu, OPS kararı): işlev neden almaz, denetim izini tetik yazar. */
             <>
-              <RolFormu key={u.rol} uyeId={u.id} mevcutRol={u.rol} secenekler={rolSecenekleri} metin={rolFormuMetni(metin)} eylem={kaydetRol} />
+              <RolFormu key={u.rol} uyeId={u.id} mevcutRol={u.rol} secenekler={rolSecenekleri} metin={rolFormuMetni(metin)} eylem={eylem} />
               <div title={HAD}>
                 <TextField etiket={metin['es.f-neden']} disabled />
               </div>

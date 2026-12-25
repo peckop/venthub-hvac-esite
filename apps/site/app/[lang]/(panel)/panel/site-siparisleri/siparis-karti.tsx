@@ -3,11 +3,18 @@ import { TextField } from '@/components/ds/form/TextField'
 import { Badge } from '@/components/ds/surface/Badge'
 import { Card } from '@/components/ds/surface/Card'
 import type { Dil } from '@/lib/dil'
-import { rozetSinifi, sonrakiDurumlar } from '@/lib/panel/site-siparisleri/gorunum'
+import { GecisAlani } from '@/components/panel/yazma-ortak/gecis-alani'
+import { kapaliGecisler, rozetSinifi, SIPARIS_SONRAKI, sonrakiDurumlar } from '@/lib/panel/site-siparisleri/gorunum'
 import type { SiparisKaydi } from '@/lib/panel/site-siparisleri/okuma'
+import { gecisSecenekleri } from '@/lib/panel/yazma-ortak/gecis'
+import { yazmaMetni } from '@/lib/panel/yazma-ortak/metin'
+import type { IslemSonucu } from '@/lib/panel/yazma-ortak/yazma-tipleri'
 import { DURUM_ANAHTARI, doldur, EYLEM_ANAHTARI, kodMetni, ODEME_ANAHTARI, type SiparisMetni } from './metin-dilden'
 
 const ZAMAN_DILIMI = 'Europe/Istanbul'
+
+/** Durum geçişi sunucu eylemi (`eylemler.ts` `gecSiparis`); verilmezse (ölçüm yolu) geçiş düğmeleri çizilir ama devre dışıdır. */
+export type SiparisEylemi = (siparisId: string, hedef: string, neden: string, beklenen: string) => Promise<IslemSonucu>
 
 export function tarihYaz(dil: Dil, iso: string, saatli: boolean): string {
   const t = new Date(iso)
@@ -45,9 +52,10 @@ const bolumSatir = { margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(
  * Durum değiştiren HER düğme ve alan çizilir ama devre dışıdır ("Henüz açık değil"): yazma dilimi ayrı. Teslim edilmiş siparişte `İptal et`
  * çizilmez (D2 kararı 3), ödeme durumu geçiş düğmesi hiç çizilmez (D2 kararı 1).
  */
-export function SiparisKarti({ s, dil, metin }: { s: SiparisKaydi; dil: Dil; metin: SiparisMetni }) {
+export function SiparisKarti({ s, dil, metin, eylem, mobil = false }: { s: SiparisKaydi; dil: Dil; metin: SiparisMetni; eylem?: SiparisEylemi; mobil?: boolean }) {
   const HAD = metin['pu.henuz-acik-degil']
   const sonraki = sonrakiDurumlar(s.durum)
+  const secenekler = gecisSecenekleri(s.durum, SIPARIS_SONRAKI, kapaliGecisler(s))
   const sonDurum = sonraki.length === 0
   const kargoBilgisi = [s.tasiyici, s.takipNo].filter((x): x is string => x !== null).join(' · ')
   const kupon = s.kuponKodu === null ? null : [s.kuponKodu, s.kuponIndirimi === null ? null : paraYaz(dil, s.kuponIndirimi, s.paraBirimi)].filter((x) => x !== null).join(' · ')
@@ -134,15 +142,26 @@ export function SiparisKarti({ s, dil, metin }: { s: SiparisKaydi; dil: Dil; met
             )}
           </section>
           {/* Yazma yüzeyi: hepsi devre dışı (STS-107 yalnız okuma). Alanlar kartta bir kez durur; hangi alanın çizileceği sonraki adımlardan gelir. */}
+          {secenekler.length === 0 ? null : (
+            <GecisAlani
+              secenekler={secenekler}
+              etiket={(hedef) => kodMetni(metin, EYLEM_ANAHTARI, hedef)}
+              kayitId={s.id}
+              beklenen={s.guncelleme}
+              eylem={eylem}
+              metin={yazmaMetni(metin)}
+              basariMetni={metin['sy.oldu-islem']}
+              mobil={mobil}
+            />
+          )}
+          {/* Henüz açık olmayan yüzey: İç not, Not ekle, İade aç, Satış siparişini aç (kargoya verildi ve elle Ödendi de burada yok: geçiş düğmesi devre dışıdır). */}
           <div title={HAD} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-form)', gap: 'var(--form-aralik) var(--bosluk-16)', alignItems: 'end' }}>
               <TextField etiket={metin['sy.f-not']} cokSatir disabled />
-              {sonraki.includes('cancelled') ? <TextField etiket={metin['es.f-neden']} disabled /> : null}
               {sonraki.includes('shipped') ? <TextField etiket={metin['sv.kargo']} disabled /> : null}
               {sonraki.includes('shipped') ? <TextField etiket={metin['sy.f-takip']} disabled /> : null}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-              {sonraki.map((hedef) => kapali(kodMetni(metin, EYLEM_ANAHTARI, hedef), hedef === 'cancelled' ? 'cerceveli' : 'ana', `d-${hedef}`))}
               {kapali(metin['cp.y-not'], 'cerceveli', 'not')}
               {['shipped', 'delivered'].includes(s.durum) ? kapali(metin['sy.iade-ac'], 'cerceveli', 'iade') : null}
               {kapali(metin['sy.erp-ac'], 'cerceveli', 'erp')}

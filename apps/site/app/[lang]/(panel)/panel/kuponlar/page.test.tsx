@@ -110,13 +110,12 @@ describe('kuponlar sayfası', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(T['pn.site-kuponlar'])
   })
 
-  it('başlık, alt metin ve devre dışı "+ Yeni kupon" düğmesi', async () => {
+  it('başlık, alt metin ve açık "+ Yeni kupon" düğmesi (üretim sayfası sunucu eylemini verir)', async () => {
     await ac(KUPONLAR)
     expect(screen.getByText(T['sy.alt-kupon'])).toBeTruthy()
     const yeni = screen.getByRole('button', { name: T['sy.yeni-kupon'] })
-    expect(yeni.hasAttribute('disabled')).toBe(true)
-    expect(yeni.getAttribute('aria-disabled')).toBe('true')
-    expect(yeni.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+    expect(yeni.hasAttribute('disabled')).toBe(false)
+    expect(yeni.getAttribute('title')).toBeNull()
   })
 
   it('üç süzgeç sayaçlıdır; varsayılan Etkin; yeni → eski', async () => {
@@ -201,12 +200,11 @@ describe('kuponlar sayfası', () => {
     expect(kart('1').textContent).not.toMatch(/user|created_by|tenant/i)
   })
 
-  it('yazma yüzeyi devre dışı + "Henüz açık değil"; Durdur / Etkinleştir duruma göre', async () => {
+  it('kayıtta updated_at yoksa yazma yüzeyi devre dışı + "Henüz açık değil"; Durdur / Etkinleştir duruma göre', async () => {
     await ac(KUPONLAR, 'tr', 'hepsi')
     for (const no of ['1', '2']) {
       for (const d of within(kart(no)).getAllByRole('button')) {
         expect(d.hasAttribute('disabled'), d.textContent ?? '').toBe(true)
-        expect(d.getAttribute('aria-disabled')).toBe('true')
         expect(d.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
       }
     }

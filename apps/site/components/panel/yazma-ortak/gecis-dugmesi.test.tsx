@@ -242,3 +242,35 @@ describe('GecisDugmesi: hata yolları', () => {
     expect(nedenAlani().value).toBe('')
   })
 })
+
+describe('GecisDugmesi: bayat kayıt (eski) ve yenile', () => {
+  const ESKI: IslemSonucu = { ok: false, hata: { kod: 'eski' } }
+  const metinYenile = { ...METIN, yenile: 'Yenile' }
+  function kurYenile(onay: (h: Durum, n: string | null) => Promise<IslemSonucu>, yenile?: () => void) {
+    render(<GecisDugmesi secenekler={SECENEKLER} etiket={(h) => ETIKET[h]} nedenZorunlu onay={onay} metin={metinYenile} yenile={yenile} />)
+  }
+
+  it('eski hatasında ana düğme Yenile olur, yenile() çalışır, hata silinir, yazılan neden korunur ve yeniden onaylanabilir', async () => {
+    const onay = vi.fn(async (): Promise<IslemSonucu> => ESKI)
+    const yenile = vi.fn()
+    kurYenile(onay, yenile)
+    await aciVeYaz('musteri istedi')
+    fireEvent.click(dugme('Onayla'))
+    await screen.findByText('Kayıt siz bakarken değişti.')
+    expect(screen.queryByRole('button', { name: 'Onayla' })).toBeNull()
+    fireEvent.click(dugme('Yenile'))
+    expect(yenile).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.queryByText('Kayıt siz bakarken değişti.')).toBeNull())
+    expect(nedenAlani().value).toBe('musteri istedi')
+    expect(dugme('Onayla').disabled).toBe(false)
+    expect(onay).toHaveBeenCalledTimes(1)
+  })
+
+  it('yenile verilmezse eski hatasında da ana düğme Onayla kalır', async () => {
+    kurYenile(vi.fn(async (): Promise<IslemSonucu> => ESKI))
+    await aciVeYaz('musteri istedi')
+    fireEvent.click(dugme('Onayla'))
+    await screen.findByText('Kayıt siz bakarken değişti.')
+    expect(dugme('Onayla')).toBeTruthy()
+  })
+})

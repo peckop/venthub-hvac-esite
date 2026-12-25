@@ -65,7 +65,7 @@ describe('seçilen kolonlar', () => {
       expect(hepsi.includes(yasak), yasak).toBe(false)
     }
     expect(SIPARIS_KOLONLARI).toBe(
-      'id, order_number, status, payment_status, payment_method, total_amount, currency, created_at, customer_email, carrier, shipping_carrier, tracking_number, shipping_tracking_number, coupon_code, coupon_discount, shipping_address, shipping_method',
+      'id, order_number, status, payment_status, payment_method, total_amount, currency, created_at, customer_email, carrier, shipping_carrier, tracking_number, shipping_tracking_number, coupon_code, coupon_discount, shipping_address, shipping_method, updated_at',
     )
     expect(KALEM_KOLONLARI).toBe('order_id, product_name, quantity, unit_price')
     expect(NOT_KOLONLARI).toBe('order_id, note, is_internal, created_at')

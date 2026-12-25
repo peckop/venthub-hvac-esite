@@ -1,16 +1,22 @@
-import { Button } from '@/components/ds/button/Button'
 import { TextField } from '@/components/ds/form/TextField'
 import { Badge } from '@/components/ds/surface/Badge'
 import { Card } from '@/components/ds/surface/Card'
 import type { Dil } from '@/lib/dil'
 import { panelAdresi } from '@/lib/panel/adres'
-import { rozetSinifi, sonrakiDurumlar } from '@/lib/panel/iadeler/gorunum'
+import { GecisAlani } from '@/components/panel/yazma-ortak/gecis-alani'
+import { IADE_KAPALI_HEDEFLER, IADE_SONRAKI, rozetSinifi, sonrakiDurumlar } from '@/lib/panel/iadeler/gorunum'
 import type { IadeKaydi } from '@/lib/panel/iadeler/okuma'
+import { gecisSecenekleri } from '@/lib/panel/yazma-ortak/gecis'
+import { yazmaMetni } from '@/lib/panel/yazma-ortak/metin'
+import type { IslemSonucu } from '@/lib/panel/yazma-ortak/yazma-tipleri'
 import { paraYaz, tarihYaz } from '../site-siparisleri/siparis-karti'
 import { doldur } from '../site-siparisleri/metin-dilden'
 import { DURUM_ANAHTARI, EYLEM_ANAHTARI, type IadeMetni, kodMetni } from './metin-dilden'
 
-const bolumBaslik = { margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 700 } as const
+/** Geçiş sunucu eylemi (`eylemler.ts` `gecIade`); verilmezse (ölçüm yolu) geçiş düğmeleri çizilir ama devre dışıdır. */
+export type IadeEylemi = (iadeId: string, hedef: string, neden: string, beklenen: string) => Promise<IslemSonucu>
+
+const bolumBaslik ={ margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 700 } as const
 const PARA_BIRIMI = 'TRY'
 const bolumSatir = { margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', textWrap: 'pretty' } as const
 
@@ -20,9 +26,10 @@ const bolumSatir = { margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(
  * (boşsa "Not yok.") yönetici okuma işlevinden gelir; iç not müşteriye gitmez.
  * Durum değiştiren her düğme ve alan çizilir ama devre dışıdır ("Henüz açık değil"); "Siparişe git" gerçek bağlantıdır.
  */
-export function IadeKarti({ i, dil, metin }: { i: IadeKaydi; dil: Dil; metin: IadeMetni }) {
+export function IadeKarti({ i, dil, metin, eylem, mobil = false }: { i: IadeKaydi; dil: Dil; metin: IadeMetni; eylem?: IadeEylemi; mobil?: boolean }) {
   const HAD = metin['pu.henuz-acik-degil']
   const sonraki = sonrakiDurumlar(i.durum)
+  const secenekler = gecisSecenekleri(i.durum, IADE_SONRAKI, IADE_KAPALI_HEDEFLER)
   const baslik = i.siparisNo === null ? metin['sy.iade-sip-okunamadi'] : doldur(metin['sy.iade-sip'], { s: i.siparisNo })
   const bilgi = [i.siparisOkunamadi || i.siparisNo === null ? null : (i.eposta ?? metin['sy.misafir']), tarihYaz(dil, i.talepTarihi, false)].filter((x): x is string => x !== null && x !== '')
   const tarihler = [
@@ -31,11 +38,6 @@ export function IadeKarti({ i, dil, metin }: { i: IadeKaydi; dil: Dil; metin: Ia
     { ad: metin['sy.t-isleme'], t: i.islemTarihi },
     { ad: metin['bl.d-tamamlandi'], t: i.tamamTarihi },
   ].filter((x): x is { ad: string; t: string } => x.t !== null)
-  const kapali = (ad: string, tur: 'ana' | 'cerceveli', anahtar: string) => (
-    <Button key={anahtar} tur={tur} disabled aria-disabled="true" title={HAD}>
-      {ad}
-    </Button>
-  )
 
   return (
     <Card data-iade={i.id}>
@@ -76,15 +78,26 @@ export function IadeKarti({ i, dil, metin }: { i: IadeKaydi; dil: Dil; metin: Ia
             <p style={bolumSatir}>{i.yoneticiNotu ?? metin['sy.not-yok']}</p>
           </section>
           {/* Yazma yüzeyi: hepsi devre dışı (yalnız okuma). Alanlar sonraki adıma göre çizilir (şartname IA-5). */}
-          <div title={HAD} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-form)', gap: 'var(--form-aralik) var(--bosluk-16)', alignItems: 'end' }}>
-              {sonraki.includes('rejected') || sonraki.includes('cancelled') ? <TextField etiket={metin['es.f-neden']} disabled /> : null}
-              {sonraki.includes('in_transit') ? <TextField etiket={metin['sv.kargo']} disabled /> : null}
-              {sonraki.includes('in_transit') ? <TextField etiket={metin['sy.f-takip']} disabled /> : null}
-              {sonraki.includes('refunded') ? <TextField etiket={metin['sy.f-iade-tutar']} disabled /> : null}
-            </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+            {secenekler.length === 0 ? null : (
+              <GecisAlani
+                secenekler={secenekler}
+                etiket={(hedef) => kodMetni(metin, EYLEM_ANAHTARI, hedef)}
+                kayitId={i.id}
+                beklenen={i.guncelleme}
+                eylem={eylem}
+                metin={yazmaMetni(metin)}
+                basariMetni={metin['sy.oldu-islem']}
+                mobil={mobil}
+              />
+            )}
+            {/* Para iadesi (received -> refunded) panelden KAPALIDIR: tutar alanı ve düğme "Henüz açık değil". Taşıyıcı ve takip numarası geçiş işlevinde YOKTUR, bu yüzden çizilmez. */}
+            {sonraki.includes('refunded') ? (
+              <div title={HAD}>
+                <TextField etiket={metin['sy.f-iade-tutar']} disabled />
+              </div>
+            ) : null}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-              {sonraki.map((hedef) => kapali(kodMetni(metin, EYLEM_ANAHTARI, hedef), hedef === 'rejected' || hedef === 'cancelled' ? 'cerceveli' : 'ana', `d-${hedef}`))}
               <a href={panelAdresi(dil, 'site-siparisleri')}>{metin['sy.sip-git']}</a>
             </div>
             {sonraki.length === 0 && Object.hasOwn(DURUM_ANAHTARI, i.durum) ? <p style={bolumSatir}>{metin['sy.son-durum']}</p> : null}

@@ -1,14 +1,14 @@
-import { Button } from '@/components/ds/button/Button'
-import { TextField } from '@/components/ds/form/TextField'
 import { Badge } from '@/components/ds/surface/Badge'
 import { Card } from '@/components/ds/surface/Card'
 import type { Dil } from '@/lib/dil'
+import { istanbulGunu } from '@/lib/panel/kuponlar/kupon-girdi'
 import { ALAN_ETIKETI, gecerlilik, islemAnahtari, rozetSinifi } from '@/lib/panel/kuponlar/gorunum'
 import type { GecmisDegeri, GecmisOkuma, GecmisSatiri, KuponKaydi } from '@/lib/panel/kuponlar/okuma'
 import { doldur } from '../site-siparisleri/metin-dilden'
 import { paraYaz, tarihYaz } from '../site-siparisleri/siparis-karti'
 import { DenemeAlani } from './deneme-alani'
-import type { KuponMetni } from './metin-dilden'
+import { KuponDurdur, KuponDuzenle, type KuponDurdurEylemi, type KuponGuncelleEylemi } from './kupon-yazma'
+import { type KuponMetni, kuponFormMetni } from './metin-dilden'
 
 const bolumBaslik = { margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 700 } as const
 const bolumSatir = { margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', textWrap: 'pretty' } as const
@@ -58,15 +58,19 @@ function gecmisSatiri(g: GecmisSatiri, dil: Dil, metin: KuponMetni): string {
  * Tek kupon kartı (şartname KP-3..KP-5, E-4; prototip PanelSite.dc.html 107-111): `<details>` ile aç/kapa. "İşlem geçmişi" bölümü seçili kartta
  * (`gecmis` verilmiş, kart açık gelir) satırları, diğerlerinde "Geçmişi göster" bağlantısını çizer (her kart için ayrı okuma yapılmaz). Düzenleme alanları ve Kaydet / Durdur / Etkinleştir çizilir ama devre dışıdır ("Henüz açık değil"); Deneme alanı yazma değildir ve ÇALIŞIR.
  */
-export function KuponKarti({ k, dil, metin, gecmis, gecmisAdresi }: { k: KuponKaydi; dil: Dil; metin: KuponMetni; gecmis?: GecmisOkuma; gecmisAdresi: string }) {
-  const HAD = metin['pu.henuz-acik-degil']
+export interface KuponEylemleri {
+  guncelle?: KuponGuncelleEylemi
+  durdur?: KuponDurdurEylemi
+}
+
+export function KuponKarti({ k, dil, metin, gecmis, gecmisAdresi, eylemler, mobil = false }: { k: KuponKaydi; dil: Dil; metin: KuponMetni; gecmis?: GecmisOkuma; gecmisAdresi: string; eylemler?: KuponEylemleri; mobil?: boolean }) {
+  const formMetni = kuponFormMetni(metin)
   const bilgi = [
     indirimMetni(k, dil, metin),
     gecerlilikMetni(k, dil, metin),
     doldur(metin['sy.kullanim-v'], { n: k.kullanilan, s: k.kullanimSiniri === null ? '∞' : k.kullanimSiniri }),
     k.enAzTutar === null ? null : doldur(metin['sy.enaz-v'], { t: paraYaz(dil, k.enAzTutar, PARA_BIRIMI) }),
   ].filter((x): x is string => x !== null)
-  const kapaliAlan = (etiket: string, deger: string) => <TextField etiket={etiket} deger={deger} disabled />
 
   return (
     <Card data-kupon={k.id}>
@@ -116,25 +120,21 @@ export function KuponKarti({ k, dil, metin, gecmis, gecmisAdresi }: { k: KuponKa
               ))
             )}
           </section>
-          {/* Yazma yüzeyi: hepsi devre dışı (yalnız okuma). Kod yalnız yeni kuponda yazılır, bu yüzden burada kod alanı yoktur (şartname KP-5). */}
-          <div title={HAD} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-form)', gap: 'var(--form-aralik) var(--bosluk-16)', alignItems: 'end' }}>
-              {kapaliAlan(metin['sy.f-tur'], turAdi(metin, k.tur))}
-              {kapaliAlan(metin['sy.f-deger'], sayiYaz(dil, k.deger))}
-              {kapaliAlan(metin['sy.f-baslangic'], k.baslangic === null ? '' : tarihYaz(dil, k.baslangic, false))}
-              {kapaliAlan(metin['sy.f-bitis'], k.bitis === null ? '' : tarihYaz(dil, k.bitis, false))}
-              {kapaliAlan(metin['sy.f-sinir'], k.kullanimSiniri === null ? '' : String(k.kullanimSiniri))}
-              {kapaliAlan(metin['sy.f-enaz'], k.enAzTutar === null ? '' : sayiYaz(dil, k.enAzTutar))}
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-              <Button tur="ana" disabled aria-disabled="true" title={HAD}>
-                {metin['es.kaydet']}
-              </Button>
-              <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-                {k.aktif ? metin['t.durdur'] : metin['ku.e-etkin']}
-              </Button>
-            </div>
-          </div>
+          {/* Yazma yüzeyi (STS-115): eylem verilmezse (ölçüm yolu) çizilir ama devre dışıdır. Kod yalnız yeni kuponda yazılır; tür ve değer salt okunur (şartname KP-5). */}
+          <KuponDuzenle
+            kupon={{
+              id: k.id,
+              turAdi: turAdi(metin, k.tur),
+              degerMetni: sayiYaz(dil, k.deger),
+              ilk: { baslangic: istanbulGunu(k.baslangic), bitis: istanbulGunu(k.bitis), sinir: k.kullanimSiniri === null ? '' : String(k.kullanimSiniri), enaz: k.enAzTutar === null ? '' : String(k.enAzTutar) },
+              kullanilan: k.kullanilan,
+              guncelleme: k.guncelleme,
+            }}
+            eylem={eylemler?.guncelle}
+            metin={formMetni}
+            mobil={mobil}
+          />
+          <KuponDurdur kuponId={k.id} aktif={k.aktif} guncelleme={k.guncelleme} eylem={eylemler?.durdur} metin={formMetni} mobil={mobil} />
         </div>
       </details>
     </Card>

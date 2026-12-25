@@ -29,6 +29,11 @@ export interface GecisDugmesiProps<T extends string> {
   onay: (hedef: T, neden: string | null) => Promise<IslemSonucu>
   metin: Record<string, string>
   mobil?: boolean
+  /**
+   * Verilirse ve hata `eski` (kayıt başkasınca değişti) ise pencerenin ana düğmesi "Yenile" (`metin['yenile']`) olur: `yenile()` listeyi tazeler, hata silinir,
+   * yazılan neden KORUNUR; tazelenen kayıtla aynı pencerede yeniden onaylanır.
+   */
+  yenile?: () => void
 }
 
 /** Hata kodu → metin anahtarı (`hata-` öneki; sözlükte kısa ad `hata-kayit`). */
@@ -36,7 +41,7 @@ export function hataAnahtari(kod: YazmaHatasi['kod']): string {
   return kod === 'kayit-yapilamadi' ? 'hata-kayit' : `hata-${kod}`
 }
 
-export function GecisDugmesi<T extends string>({ secenekler, etiket, nedenZorunlu, onay, metin, mobil = false }: GecisDugmesiProps<T>) {
+export function GecisDugmesi<T extends string>({ secenekler, etiket, nedenZorunlu, onay, metin, mobil = false, yenile }: GecisDugmesiProps<T>) {
   const [hedef, setHedef] = useState<T | null>(null)
   const [neden, setNeden] = useState('')
   const [nedenHata, setNedenHata] = useState<'zorunlu' | 'gecersiz' | null>(null)
@@ -101,7 +106,13 @@ export function GecisDugmesi<T extends string>({ secenekler, etiket, nedenZorunl
         onKapat={kapat}
         baslik={hedef === null ? undefined : etiket(hedef)}
         hata={hata === null ? undefined : metin[hataAnahtari(hata.kod)]}
-        eylemler={{ ana: { ad: metin['onayla'] ?? '', onClick: () => void onayla(), disabled: bekliyor }, ikincil: { ad: metin['vazgec'] ?? '', onClick: kapat } }}
+        eylemler={{
+          ana:
+            hata?.kod === 'eski' && yenile !== undefined
+              ? { ad: metin['yenile'] ?? '', onClick: () => { setHata(null); yenile() }, disabled: bekliyor }
+              : { ad: metin['onayla'] ?? '', onClick: () => void onayla(), disabled: bekliyor },
+          ikincil: { ad: metin['vazgec'] ?? '', onClick: kapat },
+        }}
       >
         <NedenAlani deger={neden} degistir={setNeden} zorunlu={nedenZorunlu} hata={nedenHata} metin={metin} />
       </Panel>

@@ -185,6 +185,8 @@ const AUTH_EKTE = [
   'auth.unuttum-ac',
   'auth.unuttum-gonderildi',
 ] as const
+/** Panel › Site kupon, sipariş ve iade yazma işlevleri (STS-115): ortak "Yenile" (`lib/panel/yazma-ortak/metin.ts`) ve kupon formu/geri bildirim metinleri (`app/[lang]/(panel)/panel/kuponlar`, `site-siparisleri`, `iadeler`). */
+const STS115_YAZMA_EKTE = ['sy.yenile', 'sy.kupon-yeni-baslik', 'sy.kupon-not', 'sy.kupon-duzen-not', 'sy.kupon-kod-var', 'sy.alan-gecersiz', 'sy.oldu-kupon', 'sy.oldu-islem'] as const
 const AUTH_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/auth')
 const TEKLIF_ONAY_DIZINI =path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/teklif-onay')
 const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
@@ -334,6 +336,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...URUN_LISTE_EKTE,
       ...YAZMA_EKTE,
       ...YZ_EKTE,
+      ...STS115_YAZMA_EKTE,
     ].sort()
     expect(Object.keys(trEk).sort()).toEqual(BUTUN_EKTE)
     expect(Object.keys(enEk).sort()).toEqual(BUTUN_EKTE)

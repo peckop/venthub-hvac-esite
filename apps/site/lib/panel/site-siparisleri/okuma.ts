@@ -20,7 +20,7 @@ const GECMIS_SINIRI = 8
 
 /** Seçilen kolonlar: yalnız ekranın gösterdikleri. Test bu dizgeyi sabitler. */
 export const SIPARIS_KOLONLARI =
-  'id, order_number, status, payment_status, payment_method, total_amount, currency, created_at, customer_email, carrier, shipping_carrier, tracking_number, shipping_tracking_number, coupon_code, coupon_discount, shipping_address, shipping_method'
+  'id, order_number, status, payment_status, payment_method, total_amount, currency, created_at, customer_email, carrier, shipping_carrier, tracking_number, shipping_tracking_number, coupon_code, coupon_discount, shipping_address, shipping_method, updated_at'
 export const KALEM_KOLONLARI = 'order_id, product_name, quantity, unit_price'
 export const NOT_KOLONLARI = 'order_id, note, is_internal, created_at'
 export const IADE_KOLONLARI = 'order_id, amount, reason, created_at'
@@ -61,6 +61,8 @@ export interface SiparisKaydi {
   kuponIndirimi: number | null
   adres: string | null
   teslim: string | null
+  /** `updated_at` HAM metni (yazmada `p_beklenen_guncelleme` olarak aynen gider: iyimser kilit). Okunamadıysa `null` ve geçiş düğmeleri çizilir ama devre dışıdır. */
+  guncelleme: string | null
   kalemler: readonly SiparisKalemi[]
   /** `null`: notlar okunamadı (sipariş yine görünür); `[]`: not yok. */
   notlar: readonly SiparisNotu[] | null
@@ -93,7 +95,7 @@ export function siparisleriCoz(ham: unknown): readonly Omit<SiparisKaydi, 'kalem
     if (!sayiMi(s.total_amount)) return null
     if (!metinYaDaNull(s.payment_status) || !metinYaDaNull(s.payment_method) || !metinYaDaNull(s.customer_email)) return null
     if (!metinYaDaNull(s.carrier) || !metinYaDaNull(s.shipping_carrier) || !metinYaDaNull(s.tracking_number) || !metinYaDaNull(s.shipping_tracking_number)) return null
-    if (!metinYaDaNull(s.coupon_code) || !sayiYaDaNull(s.coupon_discount) || !metinYaDaNull(s.shipping_method)) return null
+    if (!metinYaDaNull(s.coupon_code) || !sayiYaDaNull(s.coupon_discount) || !metinYaDaNull(s.shipping_method) || !metinYaDaNull(s.updated_at)) return null
     const a = siparisAdresi((s.shipping_address ?? null) as Json)
     sonuc.push({
       id: s.id,
@@ -111,6 +113,7 @@ export function siparisleriCoz(ham: unknown): readonly Omit<SiparisKaydi, 'kalem
       kuponIndirimi: s.coupon_discount ?? null,
       adres: a === null ? null : [a.adres, a.ilce, a.il].filter((p) => p !== '').join(', '),
       teslim: aday(s.shipping_method),
+      guncelleme: aday(s.updated_at),
     })
   }
   return sonuc

@@ -20,7 +20,21 @@ export function sonrakiDurumlar(durum: string): readonly string[] {
   return Object.hasOwn(SIPARIS_SONRAKI, durum) ? (SIPARIS_SONRAKI[durum] ?? []) : []
 }
 
-export const SUZGEC_KIMLIKLERI = ['acik', 'kargoda', 'kapanan', 'hepsi'] as const
+/**
+ * Panelden YAZILAMAYAN geçişler (STS-115): düğme çizilir ama devre dışıdır ("Henüz açık değil"). Kapalı kalanlar: `confirmed` (elle Ödendi), `shipped` (kargoya verildi).
+ * Açık üç geçiş ön koşul tutmuyorsa yine kapalı çizilir (UI izni DB izninin ötesine geçmez; karar yine veritabanındadır):
+ * `processing` yalnız ödenmiş siparişte, `delivered` yalnız takip numarası ve taşıyıcı doluyken, `cancelled` yalnız bekleyen ve ödenmemiş (bekleyen ya da başarısız ödeme) siparişte.
+ */
+export function kapaliGecisler(s: Pick<SiparisKaydi, 'durum' | 'odemeDurumu' | 'tasiyici' | 'takipNo'>): ReadonlySet<string> {
+  const kapali = new Set<string>(['confirmed', 'shipped'])
+  if (s.odemeDurumu !== 'paid') kapali.add('processing')
+  if (s.tasiyici === null || s.takipNo === null) kapali.add('delivered')
+  const odenmemis = s.odemeDurumu === null || s.odemeDurumu === 'pending' || s.odemeDurumu === 'failed'
+  if (s.durum !== 'pending' || !odenmemis) kapali.add('cancelled')
+  return kapali
+}
+
+export const SUZGEC_KIMLIKLERI =['acik', 'kargoda', 'kapanan', 'hepsi'] as const
 export type Suzgec = (typeof SUZGEC_KIMLIKLERI)[number]
 
 const GRUP: Readonly<Record<Exclude<Suzgec, 'hepsi'>, readonly string[]>> = {

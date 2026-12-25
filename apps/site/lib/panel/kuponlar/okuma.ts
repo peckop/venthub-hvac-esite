@@ -15,7 +15,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export const KUPON_SAYFA_SINIRI = 200
 
 /** Seçilen kolonlar: yalnız ekranın gösterdikleri ve sıralama için `created_at`. Test bu dizgeyi sabitler. */
-export const KUPON_KOLONLARI = 'id, code, discount_type, discount_value, minimum_order_amount, usage_limit, used_count, is_active, valid_from, valid_until, created_at'
+export const KUPON_KOLONLARI = 'id, code, discount_type, discount_value, minimum_order_amount, usage_limit, used_count, is_active, valid_from, valid_until, created_at, updated_at'
 
 export interface KuponKaydi {
   id: string
@@ -30,6 +30,8 @@ export interface KuponKaydi {
   baslangic: string | null
   bitis: string | null
   olusturma: string
+  /** `updated_at` HAM metni (yazmada `p_beklenen_guncelleme` olarak aynen gider: iyimser kilit). Okunamadıysa `null` ve yazma düğmeleri çizilir ama devre dışıdır. */
+  guncelleme: string | null
 }
 
 export type KuponOkuma = { durum: 'tamam'; kuponlar: readonly KuponKaydi[]; kesildi: boolean } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
@@ -52,6 +54,7 @@ export function kuponlariCoz(ham: unknown): readonly KuponKaydi[] | null {
     if (!bosDegil(r.id) || !bosDegil(r.code) || !bosDegil(r.discount_type) || !bosDegil(r.created_at)) return null
     if (!sayiMi(r.discount_value) || !sayiYaDaNull(r.minimum_order_amount) || !sayiYaDaNull(r.usage_limit) || !sayiYaDaNull(r.used_count)) return null
     if (typeof r.is_active !== 'boolean' || !metinYaDaNull(r.valid_from) || !metinYaDaNull(r.valid_until)) return null
+    if (r.updated_at !== undefined && r.updated_at !== null && typeof r.updated_at !== 'string') return null
     sonuc.push({
       id: r.id,
       kod: r.code,
@@ -64,6 +67,7 @@ export function kuponlariCoz(ham: unknown): readonly KuponKaydi[] | null {
       baslangic: aday(r.valid_from),
       bitis: aday(r.valid_until),
       olusturma: r.created_at,
+      guncelleme: typeof r.updated_at === 'string' && r.updated_at.trim() !== '' ? r.updated_at : null,
     })
   }
   return sonuc

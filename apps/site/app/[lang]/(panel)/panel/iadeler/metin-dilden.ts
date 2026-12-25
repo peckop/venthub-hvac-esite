@@ -1,5 +1,6 @@
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
+import { YAZMA_ANAHTARLARI } from '@/lib/panel/yazma-ortak/metin'
 
 /**
  * Panel › Site › İadeler sayfasının sözlük anahtarları. Sayfa sunucu bileşenidir; yalnız bu anahtarlar okunur.
@@ -60,7 +61,10 @@ const SABIT_ANAHTARLAR = [
   'sv.kargo',
 ] as const
 
-export const IADE_ANAHTARLARI = [...SABIT_ANAHTARLAR, ...Object.values(DURUM_ANAHTARI), ...Object.values(EYLEM_ANAHTARI)] as const
+/** Durum geçişi yazma (STS-115): geri bildirim + ortak neden alanı ve hata iletileri. */
+const YAZMA_ANAHTARLARI_IADE = ['sy.oldu-islem', ...YAZMA_ANAHTARLARI] as const
+
+export const IADE_ANAHTARLARI = [...SABIT_ANAHTARLAR, ...YAZMA_ANAHTARLARI_IADE, ...Object.values(DURUM_ANAHTARI), ...Object.values(EYLEM_ANAHTARI)] as const
 
 export type IadeMetni = Readonly<Record<(typeof IADE_ANAHTARLARI)[number], string>>
 
