@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
@@ -8,13 +8,17 @@ import type { DataTableHucre } from '@/components/ds/data/DataTable'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu,SunucuListe } from '@/components/panel/liste'
 import { urunKartiAdresi } from '@/lib/panel/adres'
+import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
+import { type KategoriAgaci, suzgecDegistir, type SuzgecAlani } from '@/lib/panel/urunler/agac'
 import { fiyatYaz, kdvYaz, stokYaz } from '@/lib/panel/urunler/bicim'
+import { barkodYaz, gorselAdresiYaz, kritikStokYaz, turAdiYaz, yeniAlanVarMi } from '@/lib/panel/urunler/hucre'
 import { URUN_FOTOSUZ, URUN_SERI_OKUNAMADI, URUN_SIRA_AD, URUN_SUZGEC_DURUM, URUN_SUZGEC_SERI } from '@/lib/panel/urunler/esleme'
 import { siteKipiMi } from '@/lib/panel/urunler/seri-esleme'
 import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
 
 import type { UrunMetni } from './metin'
 import { SeviyeSecici } from './seviye-secici'
+import { suzgecBloklari } from './suzgec-bloklari'
 
 /**
  * Panel › Ürünler listesi (TSR-259, D1a okuma; şartname UL-1..UL-92). Ortak panel liste kalıbının SUNUCU kipiyle çizilir
@@ -40,6 +44,11 @@ export interface UrunlerListeProps {
   seriDurumu: 'tamam' | 'olculemedi'
   dil: 'tr' | 'en'
   metin: UrunMetni
+  /**
+   * Süzgeç ağacı (ALT-442 A3, `katalog_panel_kategori_agaci`). `null` ya da verilmedi: Grup, Tür, Marka ve Stok blokları bugünkü "Henüz açık değil" gövdesinde kalır.
+   * Sayfa bu prop'u #3807 sonrası (`SUZGEC_RPC_HAZIR`) bağlar.
+   */
+  agac?: KategoriAgaci | null
 }
 
 const DURUM_ADI: Readonly<Record<UrunSatiri['durum'], string>> = { yayinda: 'pu.d-gorunur', taslak: 'pu.d-gizli', arsiv: 'pu.d-arsiv' }
@@ -57,10 +66,22 @@ const BASLANGIC_KARTLARI = [
 
 export function UrunlerListe(p: UrunlerListeProps) {
   const router = useRouter()
+  const yol = usePathname()
   const { metin, dil } = p
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
   const siteKipi = siteKipiMi(p.sorgu)
+  const agac = p.agac ?? null
+  // A2 alanları (RPC #3807 sonrası) satırda varsa kartta/CSV'de verisiz sütun gizlenmez.
+  const yeniAlan = yeniAlanVarMi(p.satirlar)
+
+  /** Grup, Tür, Marka, Stok seçimi: adresi `suzgecDegistir` ile (bağlı sıfırlama) yazar; sayfa 1'e döner, `lk-` dışı parametreler kalır. */
+  const suzgecSec = (alan: SuzgecAlani, deger: string | null): void => {
+    const durum = adresiOku(p.sorgu)
+    const yeni = suzgecDegistir(durum.suzgec, alan, deger, agac, dil)
+    const qs = adresiYaz(p.sorgu, { ...durum, grup: null, ozet: null, suzgec: yeni, sayfa: 1 })
+    router.replace(qs === '' ? yol : `${yol}?${qs}`, { scroll: false })
+  }
 
   /** Rozetler (UL-26..UL-29): Yalnız teklif, Fotoğrafsız, Gizli/Arşiv. Yayındaki modelde durum rozeti yoktur. */
   const rozetler = (k: UrunSatiri): Rozet[] => [
@@ -73,6 +94,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
   const verisiz: DataTableHucre = { rozetler: [{ ad: HAD, sinif: 'soluk' }] }
   // Değer yok (stok satırı yok, fiyat yok, KDV yok): düz "–" yazısı DataTable'da K7 gereği boş çizilir; `tanimsiz` "—" ve erişilebilir ad çizer.
   const yoksa = (v: string | null): DataTableHucre => v ?? { tanimsiz: true }
+  /** A2 alan hücresi: `undefined` = alan RPC'de yok ("Henüz açık değil"), `null` = alan var, değer yok ("—"). */
+  const alanHucresi = (v: string | null | undefined): DataTableHucre => (v === undefined ? verisiz : yoksa(v))
 
   const sutunlar: ListeSutunu<UrunSatiri>[] = [
     {
@@ -81,11 +104,15 @@ export function UrunlerListe(p: UrunlerListeProps) {
       esnek: true,
       siralanir: true,
       metin: (k) => adiYaz(k, dil),
-      // UL-10: küçük resim kutusu prototipteki yerinde; RPC görsel adresi döndürmez, kutu boş çizilir.
-      hucre: (k) => ({ ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku, gorselKutu: true }),
+      // UL-10: küçük resim prototipteki yerinde; RPC `gorsel_url` (tam https) dönerse resim, dönmezse (bugünkü imza ya da modelin görseli yok) boş kutu.
+      hucre: (k) => {
+        const gorsel = gorselAdresiYaz(k)
+        return gorsel === null ? { ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku, gorselKutu: true } : { ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku, gorsel }
+      },
     },
     { id: 'seri', ad: M('pu.seri'), siralanir: false, metin: (k) => k.aileAdTr ?? '', hucre: (k) => k.aileAdTr },
-    { id: 'tur', ad: M('pu.tur'), siralanir: false, kartGizle: true, metin: () => '', hucre: () => verisiz },
+    // UL-12: alan RPC yanıtında yoksa "Henüz açık değil"; alan var ama boşsa "—".
+    { id: 'tur', ad: M('pu.tur'), siralanir: false, kartGizle: !yeniAlan, metin: (k) => turAdiYaz(k, dil) ?? '', hucre: (k) => alanHucresi(turAdiYaz(k, dil)) },
     ...(durumSutunuVar
       ? [
           {
@@ -118,8 +145,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
       hucre: (k) => yoksa(stokYaz(k.stokAdedi, dil)),
     },
     { id: 'birim', ad: M('tu.c-birim'), siralanir: false, varsayilanGizli: true, kartGizle: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
-    { id: 'barkod', ad: M('lc.barkod'), siralanir: false, varsayilanGizli: true, kartGizle: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
-    { id: 'kritik', ad: M('st.c-kritik'), hiza: 'sag', siralanir: false, varsayilanGizli: true, kartGizle: true, oncelik: 9, metin: () => '', hucre: () => verisiz },
+    { id: 'barkod', ad: M('lc.barkod'), siralanir: false, varsayilanGizli: true, kartGizle: !yeniAlan, oncelik: 9, metin: (k) => barkodYaz(k) ?? '', hucre: (k) => alanHucresi(barkodYaz(k)) },
+    { id: 'kritik', ad: M('st.c-kritik'), hiza: 'sag', siralanir: false, varsayilanGizli: true, kartGizle: !yeniAlan, oncelik: 9, metin: (k) => kritikStokYaz(k, dil) ?? '', hucre: (k) => alanHucresi(kritikStokYaz(k, dil)) },
     {
       id: 'kdv',
       ad: M('lc.kdv'),
@@ -146,7 +173,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
       alt: [k.modelKodu ?? k.sku, k.aileAdTr].filter((x): x is string => x !== null && x !== '').join(' · '),
       // Boş özet satırı yerinde "Henüz açık değil" yazılır (H D-9): RecordPeek'in "–" gizlemesi uygulanmaz.
       ozet: [
-        [M('pu.tur'), HAD],
+        [M('pu.tur'), turAdiYaz(k, dil) ?? HAD],
         [M('pu.marka'), k.markaAd ?? HAD],
         [M('pk.fiyat'), fiyat ?? HAD],
         [M('pk.stok'), stok ?? HAD],
@@ -169,14 +196,14 @@ export function UrunlerListe(p: UrunlerListeProps) {
 
   /** Sol sütunda başlığı olan ama verisi/arka ucu olmayan bloklar (UL-39..41, UL-47, UL-60, UL-61): öğe gerçekten devre dışı. */
   const yokBlok = (baslik: string): FilterRailBlok => ({ baslik, ogeler: [{ ad: HAD, disabled: true }] })
+  // Grup, Tür, Marka (UL-39) ve Stok (UL-41): ağaç verilince seçenekli bloklar, verilmeyince bugünkü "Henüz açık değil" blokları (`suzgec-bloklari.ts`).
+  const [grupBlogu, turBlogu, markaBlogu, stokBlogu] = suzgecBloklari({ agac, suzgec: adresiOku(p.sorgu).suzgec, dil, M, onSec: suzgecSec })
   const ekBloklar: FilterRailBlok[] = [
     yokBlok(M('lt.gorunum-kaydet')),
     yokBlok(M('lk.acilis')),
-    yokBlok(M('pu.grup')),
-    yokBlok(M('pu.tur')),
-    yokBlok(M('pu.marka')),
+    ...(grupBlogu === undefined || turBlogu === undefined || markaBlogu === undefined ? [] : [grupBlogu, turBlogu, markaBlogu]),
     yokBlok(M('pu.f-fiyat')),
-    yokBlok(M('pu.f-stok')),
+    ...(stokBlogu === undefined ? [] : [stokBlogu]),
     yokBlok(M('t.grupla')),
     yokBlok(M('liste.ozet-tablo')),
     yokBlok(M('ds.belge-indir')),

@@ -1,7 +1,7 @@
 import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { urunDurumuMu, type UrunRpcParametreleri,urunSuzgecVar } from './esleme'
+import { SUZGEC_RPC_HAZIR, urunDurumuMu, type UrunRpcParametreleri, urunSuzgecVar } from './esleme'
 import type { SeriOkuma, SeriSecenegi, UrunFiyati, UrunOkuma, UrunSatiri } from './tipler'
 
 /**
@@ -14,9 +14,21 @@ import type { SeriOkuma, SeriSecenegi, UrunFiyati, UrunOkuma, UrunSatiri } from 
 
 type ListeArgumanlari = Database['public']['Functions']['katalog_panel_model_liste']['Args']
 
-/** RPC argümanları: kiracı, sıralama, sayfa ve yalnız dolu süzgeçler. */
-export function rpcArgumanlari(kiraciId: string, p: UrunRpcParametreleri, sayfa: number): ListeArgumanlari {
+/**
+ * RPC argümanları: kiracı, sıralama, sayfa ve yalnız dolu süzgeçler. A2 süzgeçleri (`p_grup`, `p_tur`, `p_marka`, `p_stok`) YALNIZ `rpcHazir`
+ * açıkken ve dolu ise girer: bugünkü canlı imza onları tanımaz (PGRST202). Üretilmiş tip #3807 sonrası yenilenince bu satır tipli olur.
+ */
+export function rpcArgumanlari(kiraciId: string, p: UrunRpcParametreleri, sayfa: number, rpcHazir: boolean = SUZGEC_RPC_HAZIR): ListeArgumanlari {
+  const yeni = rpcHazir
+    ? {
+        ...((p.p_grup ?? null) === null ? {} : { p_grup: p.p_grup }),
+        ...((p.p_tur ?? null) === null ? {} : { p_tur: p.p_tur }),
+        ...((p.p_marka ?? null) === null ? {} : { p_marka: p.p_marka }),
+        ...((p.p_stok ?? null) === null ? {} : { p_stok: p.p_stok }),
+      }
+    : {}
   return {
+    ...yeni,
     p_tenant: kiraciId,
     p_sirala: p.p_sirala,
     p_yon: p.p_yon,
@@ -45,6 +57,38 @@ function fiyatCoz(ham: unknown): UrunFiyati | null {
   return { min: sayiVeyaNull(ham.min), max: sayiVeyaNull(ham.max), paraBirimi: metinVeyaNull(ham.para_birimi) }
 }
 
+type EkAlanlar = Partial<Pick<UrunSatiri, 'markaId' | 'turId' | 'turAdTr' | 'turAdEn' | 'grupId' | 'grupAdTr' | 'grupAdEn' | 'gorselUrl' | 'barkod' | 'dusukStokEsigi'>>
+
+/** Küçük resim adresi yalnız tam `https://` ise geçer (UL-10; `javascript:`, göreli ve boş adres elenir). */
+export function gorselAdresiCoz(ham: unknown): string | null {
+  if (!metinMi(ham)) return null
+  try {
+    const u = new URL(ham)
+    return u.protocol === 'https:' && u.hostname !== '' ? ham : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * ALT-442 A2 satır alanları. Yanıtta anahtar YOKSA sonuçta da yoktur (bugünkü RPC: ekran "Henüz açık değil" hücresinde kalır);
+ * anahtar varsa değer ya da `null` (gerçekten boş) olur.
+ */
+export function ekAlanlariCoz(ham: Record<string, unknown>): EkAlanlar {
+  const ek: EkAlanlar = {}
+  if ('marka_id' in ham) ek.markaId = metinVeyaNull(ham.marka_id)
+  if ('tur_id' in ham) ek.turId = metinVeyaNull(ham.tur_id)
+  if ('tur_ad_tr' in ham) ek.turAdTr = metinVeyaNull(ham.tur_ad_tr)
+  if ('tur_ad_en' in ham) ek.turAdEn = metinVeyaNull(ham.tur_ad_en)
+  if ('grup_id' in ham) ek.grupId = metinVeyaNull(ham.grup_id)
+  if ('grup_ad_tr' in ham) ek.grupAdTr = metinVeyaNull(ham.grup_ad_tr)
+  if ('grup_ad_en' in ham) ek.grupAdEn = metinVeyaNull(ham.grup_ad_en)
+  if ('gorsel_url' in ham) ek.gorselUrl = gorselAdresiCoz(ham.gorsel_url)
+  if ('barkod' in ham) ek.barkod = metinVeyaNull(ham.barkod)
+  if ('dusuk_stok_esigi' in ham) ek.dusukStokEsigi = sayiVeyaNull(ham.dusuk_stok_esigi)
+  return ek
+}
+
 /** Ayrıştırılamayan satır `null`: bütün dönüş `olculemedi` olur (yarım liste göstermeyiz). */
 function satirCoz(ham: unknown): UrunSatiri | null {
   if (!nesneMi(ham)) return null
@@ -67,6 +111,7 @@ function satirCoz(ham: unknown): UrunSatiri | null {
     gorselSayisi: gorsel,
     stokAdedi: sayiVeyaNull(ham.stok_adedi),
     fiyat: fiyatCoz(ham.fiyat),
+    ...ekAlanlariCoz(ham),
   }
 }
 
