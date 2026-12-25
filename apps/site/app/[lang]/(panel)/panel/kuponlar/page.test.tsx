@@ -12,6 +12,12 @@ const istemciFabrikasi = vi.hoisted(() => vi.fn())
 const yonlendir = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
+/** Okuma katmanı gerçektir; yalnız "kesildi" uyarısı testi sonucu elle verir (201 kartı çizmek 9 sn sürüyordu, STS-121). 201 satırın kesilmesi `okuma.test.ts`te ölçülür. */
+const okumaSonucu = vi.hoisted(() => ({ gecersiz: null as unknown }))
+vi.mock('@/lib/panel/kuponlar/okuma', async (orijinal) => {
+  const gercek = await orijinal<typeof import('@/lib/panel/kuponlar/okuma')>()
+  return { ...gercek, kuponlariOku: (...girdi: Parameters<typeof gercek.kuponlariOku>) => (okumaSonucu.gecersiz === null ? gercek.kuponlariOku(...girdi) : Promise.resolve(okumaSonucu.gecersiz as Awaited<ReturnType<typeof gercek.kuponlariOku>>)) }
+})
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -21,8 +27,13 @@ vi.mock('next/navigation', () => ({
 
 type Yanit = unknown[] | { kod: string }
 
-function sahteIstemci(yanit: Yanit) {
-  const sahteFetch = async (): Promise<Response> => {
+/** Kupon listesi `coupons` tablosundan, geçmiş `admin_kupon_gecmisi` yönetici işlevinden gelir; işlev gövdeleri `govdeler`e kaydedilir. */
+function sahteIstemci(liste: Yanit, gecmis: Yanit = [], govdeler: unknown[] = []) {
+  const sahteFetch = async (girdi: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const adres = new URL(typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url)
+    const gecmisIstegi = adres.pathname.endsWith('/rpc/admin_kupon_gecmisi')
+    if (gecmisIstegi && typeof init?.body === 'string') govdeler.push(JSON.parse(init.body) as unknown)
+    const yanit = gecmisIstegi ? gecmis : liste
     if (!Array.isArray(yanit)) return new Response(JSON.stringify({ code: yanit.kod, message: 'x', details: null, hint: null }), { status: 403, headers: { 'content-type': 'application/json' } })
     return new Response(JSON.stringify(yanit), { status: 200, headers: { 'content-type': 'application/json' } })
   }
@@ -65,9 +76,9 @@ const KUPON = (id: string, ek: Record<string, unknown> = {}): Record<string, unk
 })
 const KUPONLAR = [KUPON('1'), KUPON('2', { is_active: false }), KUPON('3'), KUPON('4', { discount_type: 'fixed_amount', discount_value: 50, is_active: false })]
 
-async function ac(yanit: Yanit, lang = 'tr', s?: string) {
-  istemciFabrikasi.mockResolvedValue(sahteIstemci(yanit))
-  const searchParams = Promise.resolve(s === undefined ? {} : { s })
+async function ac(yanit: Yanit, lang = 'tr', s?: string, k?: string, gecmis: Yanit = [], govdeler: unknown[] = []) {
+  istemciFabrikasi.mockResolvedValue(sahteIstemci(yanit, gecmis, govdeler))
+  const searchParams = Promise.resolve({ ...(s === undefined ? {} : { s }), ...(k === undefined ? {} : { k }) })
   render(await coz(await KuponlarSayfasi({ params: Promise.resolve({ lang }), searchParams })))
 }
 
@@ -76,6 +87,7 @@ beforeEach(() => {
   kapi.mockResolvedValue(undefined)
   istemciFabrikasi.mockReset()
   yonlendir.mockReset()
+  okumaSonucu.gecersiz = null
 })
 afterEach(() => cleanup())
 
@@ -185,9 +197,14 @@ describe('kuponlar sayfası', () => {
     expect(within(kart('1')).getAllByText(/bogo/).length).toBeGreaterThan(0)
   })
 
-  it('kupon geçmişi bölümü çizilmez; kullanıcı kimliği yok', async () => {
-    await ac(KUPONLAR)
-    expect(screen.queryByText(/geçmiş|Henüz veri yok/i)).toBeNull()
+  it('seçili kupon yokken geçmiş okunmaz: her kartta yalnız "Geçmişi göster" bağlantısı (süzgeç korunur)', async () => {
+    const govdeler: unknown[] = []
+    await ac(KUPONLAR, 'tr', 'hepsi', undefined, [], govdeler)
+    expect(govdeler).toEqual([])
+    for (const no of ['1', '2', '3', '4']) {
+      expect(within(kart(no)).getByText(T['sy.gecmis'])).toBeTruthy()
+      expect(within(kart(no)).getByRole('link', { name: T['sy.k-gecmis-goster'] }).getAttribute('href')).toBe(`/tr/panel/kuponlar?s=hepsi&k=${no}`)
+    }
     expect(kart('1').textContent).not.toMatch(/user|created_by|tenant/i)
   })
 
@@ -246,12 +263,125 @@ describe('kuponlar sayfası', () => {
     expect(within(kart('1')).getByText('No expiry')).toBeTruthy()
     screen.getByRole('tab', { name: /Stopped/ }).click()
     expect(yonlendir).toHaveBeenCalledWith('/en/panel/kuponlar?s=pasif')
-  })
+  }, 15000)
 
   it('sınır aşılırsa uyarı satırı', async () => {
-    const cok = Array.from({ length: 201 }, (_, i) => KUPON(String(i + 1), { created_at: `2026-11-01T00:${String(i % 60).padStart(2, '0')}:00Z` }))
-    await ac(cok)
+    // Okuma katmanı 201. satırı keser ve kesildi=true verir (okuma.test.ts, "sınırı aşınca kesildi"); sayfa bunu uyarı satırına çevirir.
+    okumaSonucu.gecersiz = { durum: 'tamam', kesildi: true, kuponlar: [KUPON('1')] }
+    await ac(KUPONLAR)
     expect(document.querySelector('[data-kesildi]')?.textContent).toContain('200')
+  })
+})
+
+const GSATIR = (id: string, ek: Record<string, unknown> = {}): Record<string, unknown> => ({
+  id,
+  at: '2026-12-20T10:00:00Z',
+  actor: 'u-gizli-aktor',
+  row_pk: 'k-1',
+  action: 'UPDATE',
+  before: { is_active: true },
+  after: { is_active: false },
+  comment: null,
+  toplam: 1,
+  ...ek,
+})
+const gecmisSatirlari = (no: string) => [...kart(no).querySelectorAll('section')].find((b) => [T['sy.gecmis'], 'Activity history'].includes(b.querySelector('h2')?.textContent ?? ''))?.querySelectorAll('p') ?? []
+
+describe('kupon geçmişi (admin_kupon_gecmisi)', () => {
+  it('seçili kuponun kodu ve sınır 20 ile okunur; yalnız o kart açılır ve satırı çizer; diğerlerinde bağlantı kalır', async () => {
+    const govdeler: unknown[] = []
+    await ac(KUPONLAR, 'tr', 'hepsi', '3', [GSATIR('g1')], govdeler)
+    expect(govdeler).toEqual([{ p_kupon_kodu: 'KOD3', p_limit: 20, p_offset: 0 }])
+    expect(kart('3').querySelector('details')?.hasAttribute('open')).toBe(true)
+    expect(kart('1').querySelector('details')?.hasAttribute('open')).toBe(false)
+    const satirlar = [...gecmisSatirlari('3')].map((p) => p.textContent ?? '')
+    expect(satirlar).toHaveLength(1)
+    expect(satirlar[0]).toMatch(/^\d.* · Kupon değiştirildi · Kupon durumu: Etkin → Durduruldu$/)
+    expect(within(kart('1')).getByRole('link', { name: T['sy.k-gecmis-goster'] })).toBeTruthy()
+    expect(within(kart('3')).queryByRole('link', { name: T['sy.k-gecmis-goster'] })).toBeNull()
+  })
+
+  it('actor (kişi kimliği) ve satır anahtarı ekrana hiçbir yerde yazılmaz', async () => {
+    await ac(KUPONLAR, 'tr', 'hepsi', '3', [GSATIR('g1', { actor: 'u-gizli-aktor', row_pk: 'rowpk-gizli' })])
+    expect(document.body.textContent).not.toMatch(/u-gizli-aktor|rowpk-gizli/)
+  })
+
+  it('fark satırları: oluşturma (type/value eşlenir), kod ve kimlik listesi elenir, toplu aç/kapa, değişmeyen alan atlanır, bilinmeyen işlem ham gösterilmez, neden yazılır', async () => {
+    await ac(
+      KUPONLAR,
+      'tr',
+      'hepsi',
+      '3',
+      [
+        GSATIR('g1', { action: 'INSERT', before: null, after: { code: 'GIZLIKOD', type: 'percentage', value: 15 }, comment: 'Kampanya açılışı' }),
+        GSATIR('g2', { action: 'UPDATE', before: null, after: { is_active: true, ids: ['x-gizli-id', 'y'] } }),
+        GSATIR('g3', { action: 'UPDATE', before: { is_active: true, usage_limit: 5, valid_until: null }, after: { is_active: true, usage_limit: 10, valid_until: '2026-12-31T10:00:00Z', created_by: 'u-gizli-aktor', tenant_id: 't-gizli' } }),
+        GSATIR('g4', { action: 'TRUNCATE', before: null, after: null }),
+      ],
+    )
+    const [g1, g2, g3, g4] = [...gecmisSatirlari('3')].map((p) => p.textContent ?? '')
+    expect(g1).toContain('Kupon oluşturuldu')
+    expect(g1).toContain(`${T['sy.f-tur']}: ${T['sy.tur-percent']}`)
+    expect(g1).toContain(`${T['sy.f-deger']}: 15`)
+    expect(g1).toContain('Kampanya açılışı')
+    expect(g2).toContain('Kupon durumu: Etkin')
+    expect(g2).not.toContain('→')
+    expect(g3).toContain('Kullanım sınırı: 5 → 10')
+    expect(g3).toMatch(/Geçerlilik bitiş tarihi: — → /)
+    expect(g3).not.toContain('Kupon durumu')
+    expect(g4).toContain('Kupon değişikliği')
+    expect(g4).not.toContain('TRUNCATE')
+    expect(document.body.textContent).not.toMatch(/GIZLIKOD|x-gizli-id|u-gizli-aktor|t-gizli/)
+  })
+
+  it('geçmiş boşsa "Henüz işlem yok."; okunamadı ve yetkisiz ondan AYRI metindir, boş sanılmaz; liste yine çizilir', async () => {
+    await ac(KUPONLAR, 'tr', 'hepsi', '3', [])
+    expect(within(kart('3')).getByText(T['sy.gecmis-yok'])).toBeTruthy()
+    cleanup()
+    await ac(KUPONLAR, 'tr', 'hepsi', '3', { kod: 'XX000' })
+    expect(within(kart('3')).getByText(T['sy.gecmis-okunamadi'])).toBeTruthy()
+    expect(within(kart('3')).queryByText(T['sy.gecmis-yok'])).toBeNull()
+    expect(kartlar()).toEqual(['4', '3', '2', '1'])
+    cleanup()
+    await ac(KUPONLAR, 'tr', 'hepsi', '3', [GSATIR('g1', { at: '' })])
+    expect(within(kart('3')).getByText(T['sy.gecmis-okunamadi'])).toBeTruthy()
+    cleanup()
+    await ac(KUPONLAR, 'tr', 'hepsi', '3', { kod: '42501' })
+    expect(within(kart('3')).getByText('Bu ekranı görüntüleme yetkin yok.')).toBeTruthy()
+    expect(within(kart('3')).queryByText(T['sy.gecmis-yok'])).toBeNull()
+  })
+
+  it('eski panel denetim satırı (type percent / fixed, değer metin) "Yüzde" ve "Sabit tutar" olarak çizilir; tür tutmayan alan çizilmez', async () => {
+    await ac(
+      KUPONLAR,
+      'tr',
+      'hepsi',
+      '3',
+      [
+        GSATIR('g1', { action: 'INSERT', before: null, after: { code: 'X', type: 'percent', value: '15' } }),
+        GSATIR('g2', { action: 'UPDATE', before: { type: 'percent' }, after: { type: 'fixed' } }),
+        GSATIR('g3', { action: 'UPDATE', before: null, after: { is_active: 'HAM-DEGER', type: 'bogo' } }),
+      ],
+    )
+    const [g1, g2, g3] = [...gecmisSatirlari('3')].map((p) => p.textContent ?? '')
+    expect(g1).toContain('İndirim türü: Yüzde')
+    expect(g1).toContain('İndirim değeri: 15')
+    expect(g2).toContain('İndirim türü: Yüzde → Sabit tutar')
+    expect(g3).not.toMatch(/HAM-DEGER|bogo/)
+  })
+
+  it('görünmeyen (süzgeçle elenen) ya da bilinmeyen kupon seçilirse geçmiş okunmaz', async () => {
+    const govdeler: unknown[] = []
+    await ac(KUPONLAR, 'tr', undefined, '2', [GSATIR('g1')], govdeler)
+    await ac(KUPONLAR, 'tr', 'hepsi', 'yok-boyle-bir-id', [GSATIR('g1')], govdeler)
+    expect(govdeler).toEqual([])
+  })
+
+  it('EN dilinde başlık, işlem ve alan adları İngilizce', async () => {
+    await ac(KUPONLAR, 'en', 'hepsi', '3', [GSATIR('g1')])
+    const satir = [...gecmisSatirlari('3')].map((p) => p.textContent ?? '')[0] ?? ''
+    expect(satir).toContain('Coupon changed')
+    expect(satir).toContain('Coupon status: Active → Stopped')
   })
 })
 

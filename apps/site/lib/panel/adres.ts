@@ -28,6 +28,8 @@ export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>
   anasayfa: 'katalog-icerigi/ana-sayfa',
   rehberler: 'katalog-icerigi/bilgi-merkezi',
   teknik: 'teknik-alanlar',
+  'k-iliski': 'urun-iliskileri',
+  'k-birim': 'olcu-birimleri',
   'site-siparisler': 'site-siparisleri',
   'site-kullanicilar': 'uyeler',
   'site-kuponlar': 'kuponlar',

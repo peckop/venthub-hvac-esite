@@ -72,17 +72,24 @@ function turCoz(ham: unknown): AgacTur | null {
   }
 }
 
-/** Ham jsonb → ağaç. Şekli bozuk herhangi bir düğüm bütün ağacı `null` yapar (yarım ağaç yanlış daralma gösterirdi). */
+/** Adı boş düğüm (ALT-442 A3: `ad_tr` null gelebilir): kimliği geçerli ama gösterilecek adı yok; bütün ağacı düşürmez, yalnız o düğüm atlanır. */
+function adsizDugum(ham: unknown): boolean {
+  return nesneMi(ham) && metinMi(ham.id) && ham.id !== '' && (ham.ad_tr === null || ham.ad_tr === '')
+}
+
+/** Ham jsonb → ağaç. Şekli bozuk herhangi bir düğüm bütün ağacı `null` yapar (yarım ağaç yanlış daralma gösterirdi); adı boş düğüm yalnız atlanır. */
 export function agacCoz(ham: unknown): KategoriAgaci | null {
   if (!nesneMi(ham) || !Array.isArray(ham.gruplar)) return null
   const gruplar: AgacGrup[] = []
   for (const g of ham.gruplar as unknown[]) {
+    if (adsizDugum(g)) continue
     const grup = turCoz(g)
     if (grup === null || !nesneMi(g)) return null
     const turHam = g.turler
     if (turHam !== undefined && turHam !== null && !Array.isArray(turHam)) return null
     const turler: AgacTur[] = []
     for (const t of (turHam ?? []) as unknown[]) {
+      if (adsizDugum(t)) continue
       const tur = turCoz(t)
       if (tur === null) return null
       turler.push(tur)

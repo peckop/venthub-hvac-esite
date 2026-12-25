@@ -1,6 +1,7 @@
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { ROL_ANAHTARI } from '@/lib/panel/uyeler/gorunum'
+import type { RolFormuMetni } from './rol-formu'
 
 /**
  * Panel › Site › Site kullanıcıları sayfasının sözlük anahtarları. Sayfa sunucu bileşenidir; yalnız bu anahtarlar okunur.
@@ -28,11 +29,44 @@ const SABIT_ANAHTARLAR = [
   'es.f-neden',
   'sy.rol-kaydet',
   'sy.askiya-al',
+  // Rolü kaydet (yazma dilimi): ortak hata iletileri `YAZMA_EKTE`'dedir (sy.hata-*, sy.onayla); `mo.vazgec` üretilmiş "Vazgeç"tir.
+  'sy.onayla',
+  'mo.vazgec',
+  'sy.hata-yok',
+  'sy.hata-ag',
+  'sy.hata-kayit',
+  'sy.hata-dogrulama',
+  'sy.uye-hata-son-sahip',
+  'sy.uye-hata-kendi-rol',
+  'sy.uye-hata-yetkisiz',
+  'sy.uye-rol-kaydedildi',
+  'sy.uye-rol-onay',
+  'sy.uye-rol-onay-ver',
 ] as const
 
 export const UYE_ANAHTARLARI = [...SABIT_ANAHTARLAR, ...Object.values(ROL_ANAHTARI)] as const
 
 export type UyeMetni = Readonly<Record<(typeof UYE_ANAHTARLARI)[number], string>>
+
+/** `RolFormu` metni: ekranın çözdüğü sözlükten kısa adlara eşlenir (bileşen sözlüğü bilmez). */
+export function rolFormuMetni(metin: UyeMetni): RolFormuMetni {
+  return {
+    baslik: metin['ca.rol'],
+    kaydet: metin['sy.rol-kaydet'],
+    onayla: metin['sy.onayla'],
+    vazgec: metin['mo.vazgec'],
+    onay: metin['sy.uye-rol-onay'],
+    'onay-ver': metin['sy.uye-rol-onay-ver'],
+    kaydedildi: metin['sy.uye-rol-kaydedildi'],
+    'hata-son-sahip': metin['sy.uye-hata-son-sahip'],
+    'hata-kendi-rol': metin['sy.uye-hata-kendi-rol'],
+    'hata-yetkisiz': metin['sy.uye-hata-yetkisiz'],
+    'hata-yok': metin['sy.hata-yok'],
+    'hata-ag': metin['sy.hata-ag'],
+    'hata-kayit': metin['sy.hata-kayit'],
+    'hata-dogrulama': metin['sy.hata-dogrulama'],
+  }
+}
 
 export function uyeMetniDilden(dil: Dil): UyeMetni {
   const kaynak: Readonly<Record<string, string>> = sozluk(dil)

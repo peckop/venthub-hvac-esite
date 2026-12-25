@@ -6,7 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import IadelerSayfasi from './page'
 import { IADE_ANAHTARLARI, iadeMetniDilden } from './metin-dilden'
 
-/** Panel › Site › İadeler (okuma). Ağ yok: Supabase ve kapı sahte. Oturumlu canlı ölçüm yapılmadı. */
+/**
+ * Panel › Site › İadeler (okuma). Ağ yok: Supabase ve kapı sahte. Oturumlu canlı ölçüm yapılmadı. İade listesi `admin_iade_listesi` yönetici işlevidir
+ * (tutar ve yönetici notu yalnız ondan gelir); sahte yanıtta her satıra `toplam` (pencere sayımı) eklenir, satır kendi `toplam`ını taşıyorsa o kalır.
+ */
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const istemciFabrikasi = vi.hoisted(() => vi.fn())
 const yonlendir = vi.hoisted(() => vi.fn())
@@ -24,7 +27,8 @@ type Yanit = unknown[] | { kod: string }
 function sahteIstemci(yanitlar: Partial<Record<string, Yanit>>) {
   const sahteFetch = async (girdi: RequestInfo | URL): Promise<Response> => {
     const adres = new URL(typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url)
-    const yanit = yanitlar[adres.pathname.split('/').pop() ?? ''] ?? []
+    const ham = yanitlar[adres.pathname.split('/').pop() ?? ''] ?? []
+    const yanit = Array.isArray(ham) ? ham.map((r) => (typeof r === 'object' && r !== null && !('toplam' in r) ? { ...r, toplam: ham.length } : r)) : ham
     if (!Array.isArray(yanit)) return new Response(JSON.stringify({ code: yanit.kod, message: 'x', details: null, hint: null }), { status: 403, headers: { 'content-type': 'application/json' } })
     return new Response(JSON.stringify(yanit), { status: 200, headers: { 'content-type': 'application/json' } })
   }
@@ -61,6 +65,9 @@ const IADE = (id: string, durum: string, ek: Record<string, unknown> = {}): Reco
   approved_at: null,
   processed_at: null,
   completed_at: null,
+  user_id: 'u-gizli',
+  refund_amount: null,
+  admin_notes: null,
   ...ek,
 })
 const SIPARISLER = ['1', '2', '3', '4', '5', '6', '7'].map((id) => ({ id: `o${id}`, order_number: `W-${id}`, customer_email: `m${id}@example.com` }))
@@ -83,7 +90,7 @@ afterEach(() => cleanup())
 const T = iadeMetniDilden('tr')
 const kart = (id: string) => document.querySelector(`[data-iade="${id}"]`) as HTMLElement
 const kartlar = () => [...document.querySelectorAll('[data-iade]')].map((e) => e.getAttribute('data-iade'))
-const TUM = { venthub_returns: IADELER, venthub_orders: SIPARISLER }
+const TUM = { admin_iade_listesi: IADELER, venthub_orders: SIPARISLER }
 
 describe('iadeler sayfası', () => {
   it('kapı geçmezse sayfa çizilmez, istemci kurulmaz, dil okunmaz', async () => {
@@ -139,35 +146,35 @@ describe('iadeler sayfası', () => {
   })
 
   it('bilinmeyen durum kodu yalnız Hepsi\'nde, ham kodla ve nötr rozetle görünür', async () => {
-    await ac({ venthub_returns: [IADE('1', 'beklemede-x')], venthub_orders: SIPARISLER }, 'tr', 'hepsi')
+    await ac({ admin_iade_listesi: [IADE('1', 'beklemede-x')], venthub_orders: SIPARISLER }, 'tr', 'hepsi')
     expect(within(kart('1')).getByText('beklemede-x')).toBeTruthy()
     expect(within(kart('1')).queryByText(T['sy.son-durum'])).toBeNull()
     cleanup()
-    await ac({ venthub_returns: [IADE('1', 'beklemede-x')], venthub_orders: SIPARISLER })
+    await ac({ admin_iade_listesi: [IADE('1', 'beklemede-x')], venthub_orders: SIPARISLER })
     expect(kartlar()).toEqual([])
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Açık · 0', 'Kapanan · 0', 'Hepsi · 1'])
   })
 
   it('boş süzgeç: başlık ve açıklama; iade hiç yoksa da aynı boş durum', async () => {
-    await ac({ venthub_returns: [IADE('5', 'refunded')], venthub_orders: SIPARISLER })
+    await ac({ admin_iade_listesi: [IADE('5', 'refunded')], venthub_orders: SIPARISLER })
     expect(screen.getByText(T['sy.bos-iade'])).toBeTruthy()
     expect(screen.getByText(T['sy.bos-ac-iade'])).toBeTruthy()
     cleanup()
-    await ac({ venthub_returns: [] })
+    await ac({ admin_iade_listesi: [] })
     expect(screen.getByText(T['sy.bos-iade'])).toBeTruthy()
   })
 
   it('yetkisiz ve okunamadı ayrı mesajlardır; ikisi de boş liste gibi görünmez', async () => {
-    await ac({ venthub_returns: { kod: '42501' } })
+    await ac({ admin_iade_listesi: { kod: '42501' } })
     expect(screen.getByRole('alert').textContent).toBe(T['sy.goruntuleme-yok'])
     cleanup()
-    await ac({ venthub_returns: { kod: 'XX000' } })
+    await ac({ admin_iade_listesi: { kod: 'XX000' } })
     expect(screen.getByRole('alert').textContent).toBe(T['liste.okunamadi'])
     expect(screen.queryByText(T['sy.bos-iade'])).toBeNull()
   })
 
   it('kart: başlık "Sipariş <no>", durum rozeti, e-posta; e-posta yoksa misafir', async () => {
-    await ac({ venthub_returns: [IADE('1', 'approved'), IADE('2', 'approved')], venthub_orders: [SIPARISLER[0], { id: 'o2', order_number: 'W-2', customer_email: null }] })
+    await ac({ admin_iade_listesi: [IADE('1', 'approved'), IADE('2', 'approved')], venthub_orders: [SIPARISLER[0], { id: 'o2', order_number: 'W-2', customer_email: null }] })
     expect(within(kart('1')).getByText('Sipariş W-1')).toBeTruthy()
     expect(within(kart('1')).getByText('Onaylandı')).toBeTruthy()
     expect(within(kart('1')).getByText('m1@example.com')).toBeTruthy()
@@ -175,14 +182,14 @@ describe('iadeler sayfası', () => {
   })
 
   it('sipariş okunamadıysa kart yine çizilir, söylenir; e-posta "misafir" denmez', async () => {
-    await ac({ venthub_returns: [IADE('1', 'approved')], venthub_orders: { kod: 'XX000' } })
+    await ac({ admin_iade_listesi: [IADE('1', 'approved')], venthub_orders: { kod: 'XX000' } })
     expect(within(kart('1')).getByText(T['sy.iade-sip-okunamadi'])).toBeTruthy()
     expect(within(kart('1')).queryByText(T['sy.misafir'])).toBeNull()
   })
 
-  it('ayrıntı: neden, açıklama ve yalnız dolu tarihler; veri olmayan bölüm çizilmez; kullanıcı kimliği ve tutar yok', async () => {
+  it('ayrıntı: neden, açıklama ve yalnız dolu tarihler; tutar yoksa tutar bölümü çizilmez, iç not boşsa "Not yok."; kullanıcı kimliği yok', async () => {
     await ac({
-      venthub_returns: [IADE('1', 'approved', { description: 'Kutu ezik', approved_at: '2026-12-02T08:00:00Z' })],
+      admin_iade_listesi: [IADE('1', 'approved', { description: 'Kutu ezik', approved_at: '2026-12-02T08:00:00Z' })],
       venthub_orders: SIPARISLER,
     })
     const k = kart('1')
@@ -193,8 +200,59 @@ describe('iadeler sayfası', () => {
     expect(within(k).queryByText(/^İşleme alındı · /)).toBeNull()
     expect(within(k).queryByText(/^Tamamlandı · /)).toBeNull()
     const basliklar = within(k).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(basliklar).toEqual([T['es.f-neden'], T['sy.iade-tarihler']])
-    expect(k.textContent).not.toMatch(/user|admin|₺|TRY/i)
+    expect(basliklar).toEqual([T['es.f-neden'], T['sy.iade-tarihler'], T['sy.f-not']])
+    expect(within(k).getByText(T['sy.not-yok'])).toBeTruthy()
+    expect(k.textContent).not.toMatch(/user|u-gizli|₺|TRY/i)
+  })
+
+  it('iade tutarı TR biçimiyle ve iç not görünür; null tutar bölümü çizilmez, sıfır tutar çizilir', async () => {
+    await ac({
+      admin_iade_listesi: [IADE('1', 'refunded', { refund_amount: 1250.5, admin_notes: 'Kargo hasar raporu ekli' }), IADE('2', 'rejected', { refund_amount: 0 }), IADE('3', 'requested')],
+      venthub_orders: SIPARISLER,
+    }, 'tr', 'hepsi')
+    const k = kart('1')
+    expect(within(k).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([T['es.f-neden'], T['sy.iade-tarihler'], T['sy.i-tutar'], T['sy.f-not']])
+    expect(within(k).getByText(/1\.250,50/)).toBeTruthy()
+    expect(within(k).getByText('Kargo hasar raporu ekli')).toBeTruthy()
+    expect(within(k).queryByText(T['sy.not-yok'])).toBeNull()
+    expect(within(kart('2')).getByText(T['sy.i-tutar'])).toBeTruthy()
+    expect(within(kart('2')).getByText(/0,00/)).toBeTruthy()
+    expect(within(kart('3')).queryByText(T['sy.i-tutar'])).toBeNull()
+    expect(within(kart('3')).getByText(T['sy.not-yok'])).toBeTruthy()
+  })
+
+  it('boş metin ve yalnız boşluk iç not da "Not yok." sayılır (null ile ayrılmaz)', async () => {
+    await ac({ admin_iade_listesi: [IADE('1', 'approved', { admin_notes: '' }), IADE('2', 'approved', { admin_notes: '   ' })], venthub_orders: SIPARISLER })
+    expect(within(kart('1')).getByText(T['sy.not-yok'])).toBeTruthy()
+    expect(within(kart('2')).getByText(T['sy.not-yok'])).toBeTruthy()
+  })
+
+  it('EN dilinde tutar İngilizce biçimli, iç not başlığı İngilizce', async () => {
+    await ac({ admin_iade_listesi: [IADE('1', 'refunded', { refund_amount: 1250.5, admin_notes: 'x' })], venthub_orders: SIPARISLER }, 'en', 'hepsi')
+    expect(within(kart('1')).getByText(/1,250\.50/)).toBeTruthy()
+    expect(within(kart('1')).getByText('Internal note (not shown to the customer)')).toBeTruthy()
+  })
+
+  it('okuma işlevi düşerse (ağ, sunucu hatası, bozuk yanıt) boş liste çizilmez; okunamadı söylenir', async () => {
+    for (const bozuk of [{ kod: 'XX000' }, [IADE('1', 'approved', { refund_amount: 'x' })]] as Yanit[]) {
+      await ac({ admin_iade_listesi: bozuk, venthub_orders: SIPARISLER })
+      expect(screen.getByRole('alert').textContent).toBe(T['liste.okunamadi'])
+      expect(screen.queryByText(T['sy.bos-iade'])).toBeNull()
+      expect(kartlar()).toEqual([])
+      cleanup()
+    }
+  })
+
+  it('yönetici olmayan oturum (42501): görüntüleme yetkisi yok metni; iç not ve tutar sızmaz', async () => {
+    await ac({ admin_iade_listesi: { kod: '42501' } })
+    expect(screen.getByRole('alert').textContent).toBe(T['sy.goruntuleme-yok'])
+    expect(document.body.textContent).not.toContain(T['sy.f-not'])
+  })
+
+  it('iç not ve kullanıcı kimliği üst bölümde (rozet, başlık, özet satırı) görünmez', async () => {
+    await ac({ admin_iade_listesi: [IADE('1', 'approved', { admin_notes: 'GIZLI-NOT' })], venthub_orders: SIPARISLER })
+    expect((kart('1').querySelector('summary') as HTMLElement).textContent).not.toContain('GIZLI-NOT')
+    expect(kart('1').textContent).not.toContain('u-gizli')
   })
 
   it('geçiş düğmeleri ve alanlar devre dışı + "Henüz açık değil"; "Siparişe git" gerçek bağlantı', async () => {
@@ -240,8 +298,8 @@ describe('iadeler sayfası', () => {
   })
 
   it('sınır aşılırsa uyarı satırı', async () => {
-    const cok = Array.from({ length: 201 }, (_, i) => IADE(String(i + 1), 'requested', { requested_at: `2026-11-01T00:${String(i % 60).padStart(2, '0')}:00Z` }))
-    await ac({ venthub_returns: cok })
+    const cok = Array.from({ length: 200 }, (_, i) => IADE(String(i + 1), 'requested', { toplam: 201, requested_at: `2026-11-01T00:${String(i % 60).padStart(2, '0')}:00Z` }))
+    await ac({ admin_iade_listesi: cok })
     expect(screen.getByRole('status').textContent).toContain('200')
   })
 })

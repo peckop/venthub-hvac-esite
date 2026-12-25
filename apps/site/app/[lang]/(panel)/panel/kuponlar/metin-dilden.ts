@@ -47,6 +47,19 @@ const SABIT_ANAHTARLAR = [
   'es.kaydet',
   't.durdur',
   'ku.e-etkin',
+  // İşlem geçmişi (STS-112): başlık, boş hâl ve okunamadı sipariş ekranının anahtarlarıdır.
+  'sy.gecmis',
+  'sy.gecmis-yok',
+  'sy.gecmis-okunamadi',
+  'sy.k-gecmis-goster',
+  'sy.k-a-insert',
+  'sy.k-a-update',
+  'sy.k-a-delete',
+  'sy.k-a-diger',
+  'sy.k-f-durum',
+  'sy.k-f-sinir',
+  'sy.k-fark',
+  'sy.k-fark-yeni',
 ] as const
 
 export const KUPON_ANAHTARLARI = SABIT_ANAHTARLAR

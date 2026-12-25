@@ -6,7 +6,7 @@ import { adresiOku } from '@/lib/panel/liste/adres'
 
 import { SUZGEC_RPC_HAZIR, urunSorgusu, urunSuzgecVar, yeniSuzgecleriOku } from './esleme'
 import { barkodYaz, gorselAdresiYaz, kritikStokYaz, turAdiYaz, yeniAlanVarMi } from './hucre'
-import { ekAlanlariCoz, gorselAdresiCoz, rpcArgumanlari, urunleriOku } from './okuma'
+import { agaciOku, ekAlanlariCoz, gorselAdresiCoz, rpcArgumanlari, urunleriOku } from './okuma'
 import type { UrunSatiri } from './tipler'
 
 const G = '11111111-1111-4111-8111-111111111111'
@@ -32,8 +32,8 @@ function istemci(yanit: unknown) {
 }
 
 describe('A2 süzgeç adresi (UL-49): lk-s-grup | tur | marka | stok', () => {
-  it("bayrak bu PR'da KAPALI (#3807 inince tek satırla açılır)", () => {
-    expect(SUZGEC_RPC_HAZIR).toBe(false)
+  it('bayrak AÇIK (#3807 canlıda, tipler #3819 ile yenilendi)', () => {
+    expect(SUZGEC_RPC_HAZIR).toBe(true)
   })
 
   it('geçerli değerler ayrıştırılır (bayraktan bağımsız)', () => {
@@ -48,11 +48,11 @@ describe('A2 süzgeç adresi (UL-49): lk-s-grup | tur | marka | stok', () => {
   })
 
   it('KAPALIYKEN urunSorgusu A2 anahtarını HİÇ üretmez (mevcut sözleşme aynen)', () => {
-    const p = urunSorgusu(adresiOku(adres))
+    const p = urunSorgusu(adresiOku(adres), false)
     expect(Object.keys(p)).not.toContain('p_grup')
     expect(Object.keys(p)).not.toContain('p_stok')
     expect(urunSuzgecVar(p)).toBe(false)
-    expect(p).toEqual(urunSorgusu(adresiOku('')))
+    expect(p).toEqual(urunSorgusu(adresiOku(''), false))
   })
 
   it('AÇIKKEN (rpcHazir = true) parametreler üretilir; bozuk değer null kalır', () => {
@@ -75,7 +75,7 @@ describe('A2 süzgeç adresi (UL-49): lk-s-grup | tur | marka | stok', () => {
 
   it('urunleriOku: kapalıyken gerçek RPC gövdesine yeni parametre girmez', async () => {
     const { supabase, govdeler } = istemci({ toplam: 0, sayfa: 1, boyut: 50, satirlar: [] })
-    await urunleriOku(supabase, KIRACI, urunSorgusu(adresiOku(adres)))
+    await urunleriOku(supabase, KIRACI, urunSorgusu(adresiOku(adres), false))
     expect(govdeler).toHaveLength(1)
     const anahtarlar = Object.keys(govdeler[0] ?? {})
     expect(anahtarlar).toContain('p_tenant')
@@ -151,5 +151,27 @@ describe('liste hücreleri (UL-10, UL-12, UL-19, UL-20)', () => {
     expect(kritikStokYaz(dolu, 'en')).toBe('1,250')
     expect(barkodYaz(dolu)).toBe('869')
     expect(gorselAdresiYaz(dolu)).toBe('https://cdn.ornek.com/a.jpg')
+  })
+})
+
+describe('agaciOku (katalog_panel_kategori_agaci)', () => {
+  const agacYaniti = { gruplar: [{ id: G, kod: 'g', ad_tr: 'Grup', ad_en: null, sira: 1, model_sayisi: 3, markalar: [{ id: M, kod: 'm', ad: 'Marka', model_sayisi: 3 }], turler: [] }] }
+
+  it('kiracı yoksa RPC çağrılmaz ve null döner', async () => {
+    const { supabase, govdeler } = istemci(agacYaniti)
+    expect(await agaciOku(supabase, null)).toBeNull()
+    expect(govdeler).toHaveLength(0)
+  })
+
+  it('tek çağrı p_tenant ile; yanıt ağaca çevrilir', async () => {
+    const { supabase, govdeler } = istemci(agacYaniti)
+    const agac = await agaciOku(supabase, KIRACI)
+    expect(govdeler).toEqual([{ p_tenant: KIRACI }])
+    expect(agac?.gruplar[0]?.markalar[0]).toEqual({ id: M, ad: 'Marka', modelSayisi: 3 })
+  })
+
+  it('bozuk şekil null: liste bozulmaz, bloklar "Henüz açık değil" kalır', async () => {
+    const { supabase } = istemci({ gruplar: 'x' })
+    expect(await agaciOku(supabase, KIRACI)).toBeNull()
   })
 })

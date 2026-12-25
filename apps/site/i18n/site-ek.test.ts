@@ -144,6 +144,8 @@ const MA_EKTE = ['ma.kip-istek', 'ma.satis-simdi', 'ma.satis-not', 'ma.satis-oku
 const SY_EKTE = ['sy.kodda-sayfalar'] as const
 /** Ortak yazma parçaları (STS-115; `components/panel/yazma-ortak`): neden alanı, geçiş düğmesi, hata kodu iletileri; ekranlar `sy.` önekini atıp metin olarak verir. */
 const YAZMA_EKTE = ['sy.neden', 'sy.neden-yardim', 'sy.neden-sayac', 'sy.neden-zorunlu', 'sy.neden-gecersiz', 'sy.henuz-acik', 'sy.onayla', 'sy.hata-eski', 'sy.hata-yok', 'sy.hata-yetkisiz', 'sy.hata-gecis', 'sy.hata-ag', 'sy.hata-kayit', 'sy.hata-dogrulama'] as const
+/** Site kullanıcıları "Rolü kaydet" (STS-113 yazma dilimi): `app/[lang]/(panel)/panel/uyeler/metin-dilden.ts` kullanır; ortak hata iletileri YAZMA_EKTE'dedir. */
+const UYE_YAZMA_EKTE = ['sy.uye-hata-son-sahip', 'sy.uye-hata-kendi-rol', 'sy.uye-hata-yetkisiz', 'sy.uye-rol-kaydedildi', 'sy.uye-rol-onay', 'sy.uye-rol-onay-ver'] as const
 /** Panel › Yazılar liste kipi (TSR-262): app/[lang]/(panel)/panel/yazilar (metin-dilden.ts) kullanır. */
 const YZ_EKTE = ['yz.d-arsiv', 'yz.yalniz-yayinda', 'yz.liste-bos', 'yz.hic-yok'] as const
 /** Panel › Fiyatlar kur kartı bayatlık uyarısı (URN-376; kullanım yeri `app/[lang]/(panel)/panel/fiyatlar/bolumler.tsx`, `metin.ts` listesi). */
@@ -154,6 +156,10 @@ const UYE_EKTE = ['sy.alt-uye', 'sy.bos-uye', 'sy.bos-ac-uye', 'sy.s-musteri', '
 const KUPON_EKTE = ['sy.goruntuleme-yok', 'sy.alt-kupon', 'sy.s-aktif', 'sy.s-pasif', 'sy.pasif', 'sy.bos-kupon', 'sy.bos-ac-kupon', 'sy.yeni-kupon', 'sy.tur-percent', 'sy.tur-fixed', 'sy.yuzde-v', 'sy.tutar-v', 'sy.gecerlilik-v', 'sy.kullanim-v', 'sy.enaz-v', 'sy.dene', 'sy.dene-ac', 'sy.dene-ok', 'sy.dene-not_applicable', 'sy.dene-zero_discount', 'sy.dene-gecersiz', 'sy.f-tur', 'sy.f-deger', 'sy.f-baslangic', 'sy.f-bitis', 'sy.f-sinir', 'sy.f-enaz', 'sy.f-dene', 'sy.kupon-kesildi'] as const
 /** Panel › Site › İadeler okuma ekranı (`app/[lang]/(panel)/panel/iadeler/metin-dilden.ts`). */
 const IADE_EKTE = ['sy.alt-iade', 'sy.bos-iade', 'sy.bos-ac-iade', 'sy.d-requested', 'sy.d-received', 'sy.e-refunded', 'sy.yeni-iade', 'sy.sip-git', 'sy.f-iade-tutar', 'sy.iade-sip', 'sy.iade-sip-okunamadi', 'sy.iade-kesildi', 'sy.iade-tarihler', 'sy.t-isleme'] as const
+/** Panel › Site › İadeler tutar ve iç not bağlaması (STS-111); iç not başlığı ve boş hâli SIPARIS_EKTE'de (sy.f-not, sy.not-yok). */
+const IADE_BAGLAMA_EKTE = ['sy.i-tutar'] as const
+/** Panel › Site › Kuponlar işlem geçmişi bağlaması (STS-112); başlık, boş hâl ve okunamadı SIPARIS_EKTE'de (sy.gecmis, sy.gecmis-yok, sy.gecmis-okunamadi). */
+const KUPON_BAGLAMA_EKTE = ['sy.k-gecmis-goster', 'sy.k-a-insert', 'sy.k-a-update', 'sy.k-a-delete', 'sy.k-a-diger', 'sy.k-f-durum', 'sy.k-f-sinir', 'sy.k-fark', 'sy.k-fark-yeni'] as const
 const SIPARIS_EKTE = ['sy.alt-siparis', 'sy.bos-siparis', 'sy.bos-ac-siparis', 'sy.s-acik', 'sy.s-kargo', 'sy.s-bitti', 'sy.o-failed', 'sy.o-partial_refunded', 'sy.e-processing', 'sy.e-shipped', 'sy.odeme-kart', 'sy.teslim-kargo', 'sy.misafir', 'sy.kalem', 'sy.notlar', 'sy.not-yok', 'sy.gecmis', 'sy.gecmis-yok', 'sy.f-not', 'sy.f-takip', 'sy.iade-ac', 'sy.erp-ac', 'sy.son-durum', 'sy.yetki-yok', 'sy.siparis-kesildi', 'sy.gecmis-okunamadi', 'sy.notlar-okunamadi'] as const
 const FIYAT_EKTE = ['pf.kur-bayat'] as const
 const TEKNIK_EKTE = ['pt.bos'] as const
@@ -310,8 +316,11 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...SES_EKTE,
       ...SES_MESAFE_EKTE,
       ...IADE_EKTE,
+      ...IADE_BAGLAMA_EKTE,
+      ...KUPON_BAGLAMA_EKTE,
       ...SIPARIS_EKTE,
       ...UYE_EKTE,
+      ...UYE_YAZMA_EKTE,
       ...KUPON_EKTE,
       ...SY_EKTE,
       ...TALEP_EKTE,
