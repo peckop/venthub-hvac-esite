@@ -117,6 +117,8 @@ function elenmisOku() {
   const j = json(dosya)
   const dizi = Array.isArray(j) ? j : j.hucreler
   if (!Array.isArray(dizi) || !dizi.length) return onkosul('--elenmis dosyası boş ya da biçimi tanınmıyor ({ "hucreler": ["SKU.alan", ...] })')
+  // Dondurulmuş dosya özet taşıyorsa (sha256 = hücre listesinin JSON özeti) tutmak zorunda: elle oynanmış küme A1'i yanlış açar
+  if (!Array.isArray(j) && j.sha256 && createHash('sha256').update(JSON.stringify(dizi)).digest('hex') !== j.sha256) return onkosul('--elenmis dosyasının özeti tutmuyor: dondurulmuş küme değişmiş')
   const kume = new Set(dizi.map((x) => (typeof x === 'string' ? x : `${x.sku}.${x.alan}`)))
   if ([...kume].some((x) => !/^[A-Za-z0-9-]+\.[a-z0-9_]+$/.test(x))) return onkosul('--elenmis dosyasında "SKU.alan" biçimine uymayan kayıt var')
   return kume

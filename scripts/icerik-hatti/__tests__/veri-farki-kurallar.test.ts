@@ -3,6 +3,7 @@
  * Bozma testi: kontrol gerçekten yakalıyor mu? Temiz fixture'da tamam, her bozma ilgili durumu üretir.
  */
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -239,6 +240,23 @@ describe('CLI', () => {
       expect(kos(d, ['--elenmis', join(d, 'elenmis.json'), '--siki']).kod).toBe(1)
       writeFileSync(join(d, 'bozuk.json'), JSON.stringify({ hucreler: ['boşluklu hücre'] }))
       expect(kos(d, ['--elenmis', join(d, 'bozuk.json')]).kod).toBe(2)
+    })
+    it('dondurulmuş elenmiş dosyanın özeti tutmazsa çıkış 2; tutarsa kabul edilir', () => {
+      const d = kur()
+      const hucreler = ['VRT-30110.max_pressure_pa']
+      writeFileSync(join(d, 'dondur.json'), JSON.stringify({ hucreler, sha256: createHash('sha256').update(JSON.stringify(hucreler)).digest('hex') }))
+      expect(kos(d, ['--elenmis', join(d, 'dondur.json')]).kod).toBe(0)
+      writeFileSync(join(d, 'oynanmis.json'), JSON.stringify({ hucreler: [...hucreler, 'VRT-30110.rpm_max'], sha256: createHash('sha256').update(JSON.stringify(hucreler)).digest('hex') }))
+      const r = kos(d, ['--elenmis', join(d, 'oynanmis.json')])
+      expect(r.kod).toBe(2)
+      expect(r.hata).toContain('özeti tutmuyor')
+    })
+    it('KTL-321: depodaki dondurulmuş elenmiş küme kendi özetiyle tutar ve biçimi geçerlidir', () => {
+      const j = JSON.parse(readFileSync(join(__dirname, '..', 'veri', 'elenmis-kume-2026-12-25.json'), 'utf8'))
+      expect(createHash('sha256').update(JSON.stringify(j.hucreler)).digest('hex')).toBe(j.sha256)
+      expect(j.hucreler.length).toBeGreaterThan(100)
+      expect(j.hucreler.every((x: string) => /^[A-Za-z0-9-]+\.[a-z0-9_]+$/.test(x))).toBe(true)
+      expect(new Set(j.hucreler).size).toBe(j.hucreler.length)
     })
     it('BOZMA=1: sınıf sayımı değişir, kör değil (çıkış 0)', () => {
       const d = kur()
