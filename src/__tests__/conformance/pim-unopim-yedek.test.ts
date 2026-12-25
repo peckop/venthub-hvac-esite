@@ -15,8 +15,9 @@ import { describe, expect, it } from 'vitest'
 
 const require = createRequire(import.meta.url)
 const BETIK = path.resolve(__dirname, '../../../scripts/pim/unopim-yedek.cjs')
-const { hedefDepoIcindeMi, DENEME_PROJE, KAYNAK_PROJE } = require(BETIK) as {
+const { hedefDepoIcindeMi, enYeniYedekKlasoru, DENEME_PROJE, KAYNAK_PROJE } = require(BETIK) as {
   hedefDepoIcindeMi: (d: string) => boolean
+  enYeniYedekKlasoru: (kok: string) => string
   DENEME_PROJE: string
   KAYNAK_PROJE: string
 }
@@ -31,6 +32,22 @@ describe('INV-PIM-YEDEK-1 yedek betiği', () => {
     fs.mkdirSync(path.join(dis, '.git'))
     expect(hedefDepoIcindeMi(path.join(dis, 'alt'))).toBe(true)
     fs.rmSync(dis, { recursive: true, force: true })
+  })
+
+  it('KTL-104: dene argümansız en yeni yedek KLASÖRÜNÜ seçer; aynı adın şifreli .vhenc dosyası klasörün önüne geçmez', () => {
+    const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'pim-yedek-sec-'))
+    fs.mkdirSync(path.join(kok, 'yedek-20261224T0900'))
+    fs.mkdirSync(path.join(kok, 'yedek-20261225T0900'))
+    // .vhenc dosyası aynı adın üstüne eklenir; düz sıralamada klasörden SONRA gelir (eski hata: dosya seçilip manifest.json aranıyordu)
+    fs.writeFileSync(path.join(kok, 'yedek-20261225T0900.vhenc'), 'x')
+    fs.writeFileSync(path.join(kok, 'baska.txt'), 'x')
+    expect(enYeniYedekKlasoru(kok)).toBe(path.join(kok, 'yedek-20261225T0900'))
+    // sabotaj kolu: yalnız dosya varsa seçilecek klasör yoktur, açık hata
+    const bos = fs.mkdtempSync(path.join(os.tmpdir(), 'pim-yedek-bos-'))
+    fs.writeFileSync(path.join(bos, 'yedek-20261225T0900.vhenc'), 'x')
+    expect(() => enYeniYedekKlasoru(bos)).toThrow(/yedek klasörü yok/)
+    fs.rmSync(kok, { recursive: true, force: true })
+    fs.rmSync(bos, { recursive: true, force: true })
   })
 
   it('al: .app_key tarda yoksa durur', () => {

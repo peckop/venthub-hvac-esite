@@ -227,7 +227,10 @@ describe('CLI', () => {
     const kur = () => {
       const d = mkdtempSync(join(tmpdir(), 'ktl320-'))
       mkdirSync(join(d, 'p', 'veri', 'icerik'), { recursive: true })
-      writeFileSync(join(d, 'p', 'veri', 'icerik', 'seri-a.json'), JSON.stringify({ D: { 30110: { q: [2102], n: [1370], p: [531] }, 30111: { q: [900], n: [1000], p: [100] } } }))
+      const seriDosya = JSON.stringify({ D: { 30110: { q: [2102], n: [1370], p: [531] }, 30111: { q: [900], n: [1000], p: [100] } } })
+      writeFileSync(join(d, 'p', 'veri', 'icerik', 'seri-a.json'), seriDosya)
+      // KTL-325: kalıcı kopya düzeni: KAYNAK.json sürüm ve dosya özetiyle (yoksa araç durur)
+      writeFileSync(join(d, 'p', 'KAYNAK.json'), JSON.stringify({ prototip_surumu: 'test-1', dosyalar: { 'veri/icerik/seri-a.json': createHash('sha256').update(seriDosya).digest('hex') }, surum_kiyasi: { tutmayan: [] } }))
       writeFileSync(join(d, 'unopim.json'), JSON.stringify([{ sku: 'VRT-30110', values: { common: { max_delivery_m3h: 2102, rpm_max: 1370, max_pressure_pa: 531 } } }, { sku: 'VRT-30111', values: { common: { max_delivery_m3h: 900, rpm_max: 1000, max_pressure_pa: 100 } } }]))
       // 30110 canlıda boş (A1), 30111 canlıda dolu ve farklı (B)
       writeFileSync(join(d, 'canli.json'), JSON.stringify([{ sku: 'VRT-30110', teknik: {} }, { sku: 'VRT-30111', teknik: { max_delivery_m3h: 5, rpm_max: 1000, max_pressure_pa: 100 } }]))
@@ -244,6 +247,20 @@ describe('CLI', () => {
       } catch (e) { const h = e as { status: number; stderr: string }; return { kod: h.status, hata: h.stderr, o: '' } }
     }
     const rapor = (d: string) => JSON.parse(readFileSync(join(d, 'rapor.json'), 'utf8'))
+    it('KTL-325: KAYNAK.json yoksa (eski dışa aktarım) ya da dosya özeti tutmuyorsa araç durur (çıkış 1); sürüm rapora yazılır', () => {
+      const d = kur()
+      expect(kos(d, []).kod).toBe(0)
+      expect(rapor(d).kaynak.surum).toBe('test-1')
+      writeFileSync(join(d, 'p', 'veri', 'icerik', 'seri-a.json'), JSON.stringify({ D: { 30110: { q: [1], n: [1], p: [1] } } }))
+      const bozuk = kos(d, [])
+      expect(bozuk.kod).toBe(1)
+      expect(bozuk.hata).toMatch(/özet tutmuyor/)
+      const e = kur()
+      writeFileSync(join(e, 'p', 'KAYNAK.json'), 'null')
+      const yok = kos(e, [])
+      expect(yok.kod).toBe(1)
+      expect(yok.hata).toMatch(/kalıcı kopya değil/)
+    })
     it('elenmiş küme verilmezse A1 üretmez, A2 listeler; rapor kaynak özetlerini ve UnoPIM çekimini taşır; hiçbir şey yazmaz', () => {
       const d = kur()
       const r = kos(d, [])

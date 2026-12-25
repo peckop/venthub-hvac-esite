@@ -175,11 +175,21 @@ function coz(dosya, hedefKok) {
   console.log(`ÇÖZÜLDÜ → ${kok} (içindeki yedek-* klasörüyle 'dene' koşulabilir)`)
 }
 
+/**
+ * KTL-104: en yeni yedek KLASÖRÜ. `yedek-<damga>.vhenc` (makine dışına giden şifreli paket) aynı ön ekle başlar ve aynı adın üstüne
+ * `.vhenc` eklediği için düz sıralamada klasörden SONRA gelir; yalnız ad filtresiyle `dene` argümansız koşunca dosya seçilip
+ * `manifest.json` aranıyordu. Yalnız klasörler değerlendirilir.
+ */
+function enYeniYedekKlasoru(kok) {
+  const adlar = fs.readdirSync(kok, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name.startsWith('yedek-')).map((d) => d.name).sort()
+  const son = adlar.pop()
+  if (!son) throw new Error(`UNOPIM_YEDEK_DIZIN içinde yedek klasörü yok: ${kok}`)
+  return path.join(kok, son)
+}
+
 function dene(verilen) {
   const kok = ortam('UNOPIM_YEDEK_DIZIN')
-  const yedek = verilen
-    ? path.resolve(verilen)
-    : path.join(kok, fs.readdirSync(kok).filter((d) => d.startsWith('yedek-')).sort().pop() || '')
+  const yedek = verilen ? path.resolve(verilen) : enYeniYedekKlasoru(kok)
   const manifest = JSON.parse(fs.readFileSync(path.join(yedek, 'manifest.json'), 'utf8'))
   for (const [f, { sha256 }] of Object.entries(manifest.dosya)) {
     if (sha(path.join(yedek, f)) !== sha256) throw new Error(`${f} bozuk (sha256 tutmuyor)`)
@@ -229,4 +239,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { hedefDepoIcindeMi, DENEME_PROJE, KAYNAK_PROJE, SIHIR }
+module.exports = { hedefDepoIcindeMi, enYeniYedekKlasoru, DENEME_PROJE, KAYNAK_PROJE, SIHIR }
