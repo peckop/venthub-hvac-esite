@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { GRUP_SUZGEC, ekSuzgecGruplari, ihtiyacOku, markasizAd, suzDegerleri, type SuzKaynagi } from './grup-istemci'
+import { GRUP_SUZGEC, ekSuzgecGruplari, ihtiyacOku, markasizAd, modelSatirAdi, suzDegerleri, type SuzKaynagi } from './grup-istemci'
 
 /**
  * Ürün grubu istemci ucunun saf kuralları (TSR-150 GR-47, GR-61). Beklenen değerler bilerek düz yazıdır (bağımsız kaynak).
@@ -9,6 +9,16 @@ import { GRUP_SUZGEC, ekSuzgecGruplari, ihtiyacOku, markasizAd, suzDegerleri, ty
 const ETIKET = { faz: 'Faz', tekFaz: 'Tek faz', ucFaz: 'Üç faz', motor: 'Motor', cap: 'Kanal çapı', koruma: 'Koruma sınıfı', belirtilmedi: 'Belirtilmedi' }
 
 const m = (o: Partial<SuzKaynagi>): SuzKaynagi => ({ tur: 't1', marka_suz: 'Vortice', ...o })
+
+describe('modelSatirAdi (URN-339: model satırı prototipte markasız, r[0])', () => {
+  it('marka önekini atar; iki kez yazılıysa (VARIO) ikisini de; markasız ad ve markası olmayan aynen kalır', () => {
+    expect(modelSatirAdi('Vortice CA 150 MD', 'Vortice')).toBe('CA 150 MD')
+    expect(modelSatirAdi('Vortice VORTICE VARIO 150/6” AR LL S', 'Vortice')).toBe('VARIO 150/6” AR LL S')
+    expect(modelSatirAdi('CA 150 MD', 'Vortice')).toBe('CA 150 MD')
+    expect(modelSatirAdi('Vorticel E 100', 'Vortice')).toBe('Vorticel E 100')
+    expect(modelSatirAdi('Vortice CA 150 MD', undefined)).toBe('Vortice CA 150 MD')
+  })
+})
 
 describe('markasizAd (GR-47: seri kartı başlığında marka tek kez)', () => {
   it('ad markayla başlıyorsa marka önekini atar', () => {

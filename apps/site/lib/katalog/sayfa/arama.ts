@@ -10,7 +10,7 @@ import esAnlamDosyasi from './arama-es-anlam.json'
 import kokDalDosyasi from './arama-kok-dal.json'
 import tetikDosyasi from './arama-sayfa-tetikleri.json'
 import { teknikMetni } from './grup'
-import { markasizAd } from './grup-istemci'
+import { markasizAd, modelSatirAdi } from './grup-istemci'
 import { kartDegerleri, kategoriSutunlari, type SutunKodu } from './kart-ozellikleri'
 import { aileKisaAdi, dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 
@@ -604,7 +604,7 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     return {
       dogrudan,
       seriler,
-      modeller: [...kategoriModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))],
+      modeller: [...kategoriModelleri.map((m) => ({ ...m, ad: modelSatirAdi(m.ad, veri.markalar.find((k) => k.id === m.markaId)?.ad) })), ...eslesenModeller.filter((m) => !goruldu.has(m.sku))],
       sayfalar,
     }
   }
@@ -682,7 +682,8 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     for (const m of turunku) {
       if (goruldu.has(m.sku)) continue // aynı SKU iki ailede ya da iki türde gelirse bir kez (eski döngüyle aynı)
       goruldu.add(m.sku)
-      turModelleri.push(m)
+      // Tür bloğu satırı prototipte markasız (r[0], Arama.dc.html:70); isabet satırı (`eslesenModeller`, katalog.js:174) markalı kalır.
+      turModelleri.push({ ...m, ad: modelSatirAdi(m.ad, veri.markalar.find((k) => k.id === m.markaId)?.ad) })
     }
   }
   return { dogrudan: null, seriler: eslesenSeriler, modeller: [...turModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))], sayfalar }
