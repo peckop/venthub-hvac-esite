@@ -448,13 +448,17 @@ describe('kayıt sayfası', () => {
     expect(container.querySelector('form')).toBeNull()
   })
 
-  it('Google düğmesi koşullu (kayıtta da aynı)', async () => {
+  it('Google düğmesi koşullu (kayıtta da aynı): kapalıyken form DEĞİL (basınca "Henüz açık değil", STS-132), açıkken gerçek form düğmesi', async () => {
     render(await KayitSayfasi({ ...params('en'), searchParams: Promise.resolve({}) }))
-    expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull()
+    const kapali = screen.getByRole('button', { name: 'Continue with Google' })
+    expect(kapali.hasAttribute('data-google-kapali')).toBe(true)
+    expect(kapali.closest('form')).toBeNull()
     cleanup()
     googleAcik.mockReturnValue(true)
     render(await KayitSayfasi({ ...params('en'), searchParams: Promise.resolve({}) }))
-    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeTruthy()
+    const acik = screen.getByRole('button', { name: 'Continue with Google' })
+    expect(acik.hasAttribute('data-google-kapali')).toBe(false)
+    expect(acik.closest('form')).not.toBeNull()
   })
 })
 
@@ -645,6 +649,49 @@ describe('şartname düzeltmeleri (OPS okuması)', () => {
     expect(sira(g.container.querySelector('.auth-ayrac'), g.container.querySelector('#gr-eposta'))).toBe(true)
   })
 
+  it.each([
+    ['tr', 'Google ile devam et', 'ya da e-posta ile', 'Henüz açık değil'],
+    ['en', 'Continue with Google', 'or with email', 'Not available yet'],
+  ] as const)(
+    'STS-132 (%s): sağlayıcı KAPALIyken kayıtta düğme ve ayırıcı çizilir (seçici, düğme, ayırıcı, alanlar sırasıyla); basınca yalnız "Henüz açık değil" der, ağ/eylem yok, sahte başarı yok',
+    async (lang, dugmeAdi, ayracMetni, ileti) => {
+      const ag = vi.fn()
+      vi.stubGlobal('fetch', ag)
+      try {
+        const { container } = render(await KayitSayfasi({ ...params(lang), searchParams: Promise.resolve({}) }))
+        const dugme = screen.getByRole('button', { name: dugmeAdi }) as HTMLButtonElement
+        expect(dugme.type).toBe('button')
+        expect(dugme.closest('form')).toBeNull()
+        expect(container.querySelector('.auth-ayrac')?.textContent).toBe(ayracMetni)
+        const sira = (a: Element | null, b: Element | null) => Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+        expect(sira(container.querySelector('h1'), container.querySelector('.auth-secici')) && sira(container.querySelector('.auth-secici'), dugme)).toBe(true)
+        expect(sira(dugme, container.querySelector('.auth-ayrac')) && sira(container.querySelector('.auth-ayrac'), container.querySelector('#kt-ad'))).toBe(true)
+        expect(container.querySelector('[data-google-kapali-ileti]')).toBeNull()
+        fireEvent.click(dugme)
+        expect(screen.getByRole('status').textContent).toBe(ileti)
+        expect(dugme.getAttribute('aria-describedby')).toBe(screen.getByRole('status').id)
+        expect(container.querySelector('[role="alert"]')).toBeNull()
+        expect(ag).not.toHaveBeenCalled()
+        expect((await axe(container)).violations).toEqual([])
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    },
+  )
+
+  it('STS-132: giriş sayfasında prototipte Google düğmesi yok; sağlayıcı kapalıyken çizilmez, kayıttaki kapalı düğme girişe sızmaz', async () => {
+    const { container } = await girisCiz('tr')
+    expect(container.querySelector('[data-google]')).toBeNull()
+    expect(container.querySelector('.auth-ayrac')).toBeNull()
+  })
+
+  it('STS-132: sağlayıcı AÇIKken kayıtta gerçek düğme çizilir, kapalı düğme çizilmez', async () => {
+    googleAcik.mockReturnValue(true)
+    const { container } = render(await KayitSayfasi({ ...params('tr'), searchParams: Promise.resolve({}) }))
+    expect(container.querySelector('[data-google]:not([data-google-kapali])')?.closest('form')).not.toBeNull()
+    expect(container.querySelector('[data-google-kapali]')).toBeNull()
+  })
+
   it('GS-10/12: şifre alanına yazınca da hata kalkar (giriş ve kayıt)', async () => {
     const eylem = async (): Promise<GirisDurumu> => ({ durum: 'hata', kod: 'giris' })
     const { container } = render(<GirisFormu m={authMetni('tr')} eylem={eylem} next={null} baglantiHatasi={false} adresler={GIRIS_ADRESLERI} />)
@@ -684,7 +731,8 @@ describe('yerleşim ölçüleri: CSS (STS-64, kabul 3f1517bbb)', () => {
   it('sayfa kabı gövdeden önce: 1100 gövde ortalı, üstte 28 boşluk; şerit gövdenin dışında (x40 / telefonda gövde x17), üst dolgu yok (şerit y157)', () => {
     const kok = kural('.vh-auth')
     expect(kok).not.toContain('max-width')
-    expect(kok).toMatch(/padding-block: 0 var\(--bosluk-48\)/)
+    // STS-132: masaüstü alt dolgu 48 + kabuğun 40'ı (prototipte alt bilgi içerik kabının 40 altında); telefon ≤860 aşağıdaki sorguda 24.
+    expect(kok).toMatch(/padding-block: 0 calc\(var\(--bosluk-48\) \+ var\(--bosluk-40\)\)/)
     expect(kok).toMatch(/padding-inline: max\(var\(--space-page\), calc\(\(100% - var\(--icerik-max\)\) \/ 2\)\)/)
     const govde = kural('.vh-auth .auth-govde')
     expect(govde).toContain('max-width: 1100px')
