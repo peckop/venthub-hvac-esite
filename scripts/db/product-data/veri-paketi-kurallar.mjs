@@ -135,7 +135,30 @@ export function degerEsit(a, b) {
   return String(a) === String(b)
 }
 
-export const katalogSayilari = (metin) => [...String(metin ?? '').matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(',', '.')))
+/** KTL-302: komşu sapma taraması eşiği (%) ve onu uygulayan ilk onay numarası (eski paketlerin kayıtlı özeti değişmesin). */
+export const EGRI_SAPMA_ESIK_YUZDE = 1.5
+export const EGRI_SAPMA_ILK_ONAY_NO = 924
+
+/**
+ * Her iç noktanın, iki komşusundan geçen düz çizgiye göre sapması (%). Payda: o x'teki çizgi değeri, tabanı eğri tepesinin %10'u
+ * (kuyruğa yakın küçük değerlerde yüzde şişmesin). Dönüş: [{ x, y, beklenen, sapma_yuzde }] (yalnız iç noktalar).
+ */
+export function egriKomsuSapmalari(noktalar) {
+  if (!Array.isArray(noktalar) || noktalar.length < 3) return []
+  const zirve = Math.max(...noktalar.map((n) => n[1]))
+  const cikti = []
+  for (let i = 1; i < noktalar.length - 1; i++) {
+    const [x0, y0] = noktalar[i - 1]
+    const [x1, y1] = noktalar[i]
+    const [x2, y2] = noktalar[i + 1]
+    const beklenen = y0 + ((y2 - y0) * (x1 - x0)) / (x2 - x0)
+    const payda = Math.max(Math.abs(beklenen), 0.1 * zirve) || 1
+    cikti.push({ x: x1, y: y1, beklenen, sapma_yuzde: (Math.abs(y1 - beklenen) / payda) * 100 })
+  }
+  return cikti
+}
+
+export const katalogSayilari =(metin) => [...String(metin ?? '').matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(',', '.')))
 
 /** @returns {string[]} ihlaller (boş = geçerli) */
 export function paketIhlalleri(p) {
@@ -197,6 +220,13 @@ export function paketIhlalleri(p) {
       else {
         if (!s.yeni.every((n, k) => k === 0 || n[0] > s.yeni[k - 1][0])) h.push(`${ad}: x değerleri kesin artan olmalı`)
         if (s.yeni.some((n) => n[0] < 0 || n[1] < 0)) h.push(`${ad}: negatif değer var`)
+        // KTL-302: komşu sapma taraması. %1,5 üstü iç nokta, satırda `sapma_aciklamalari: [{ x, neden }]` ile (neden ≥ 10 karakter, grafik kanıtı) açıklanmadıkça pakete giremez.
+        if (Number(p?.onay_no) >= EGRI_SAPMA_ILK_ONAY_NO) {
+          const aciklanan = new Map((Array.isArray(s.sapma_aciklamalari) ? s.sapma_aciklamalari : []).filter((a) => Number.isFinite(a?.x) && typeof a?.neden === 'string' && a.neden.trim().length >= 10).map((a) => [a.x, a.neden]))
+          for (const o of egriKomsuSapmalari(s.yeni)) {
+            if (o.sapma_yuzde > EGRI_SAPMA_ESIK_YUZDE && !aciklanan.has(o.x)) h.push(`${ad}: x=${o.x} noktası komşu çizgisinden %${o.sapma_yuzde.toFixed(1)} sapıyor (eşik %${EGRI_SAPMA_ESIK_YUZDE}); sapma_aciklamalari'nda {x, neden} yok`)
+          }
+        }
       }
     } else if (kural.tur === 'ses-nesnesi') {
       // ayrıntı yukarıdaki bileşik-tablo bloğunda (sesLwIhlali); bu tür yalnız kademe ses_lw için tanımlıdır
