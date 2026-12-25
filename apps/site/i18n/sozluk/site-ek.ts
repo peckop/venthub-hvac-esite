@@ -178,7 +178,6 @@ export const trEk = {
   'secim.hukum-buyuk': 'Fazla büyük',
   'secim.hukum-yok': 'Kesişim yok',
   // Giriş, kayıt ve şifre yenileme ekranları (STS-57; app/[lang]/(vitrin)/auth): prototipte karşılığı olmayan metinler. Hata iletileri hesap varlığını sızdırmaz.
-  'gr.h-giris': 'E-posta ya da şifre hatalı.',
   'gr.h-sunucu': 'Bu işlem şu an açılamıyor. Lütfen biraz sonra yeniden deneyin.',
   'gr.h-cok-deneme': 'Çok fazla deneme yapıldı. Daha sonra yeniden deneyin.',
   'gr.h-baglanti': 'Bağlantı geçersiz ya da süresi dolmuş. Yeni bir bağlantı isteyin.',
@@ -186,7 +185,6 @@ export const trEk = {
   // Kayıt KVKK onay kutusu (STS-64, OPS kararı 23 Aralık): BUGÜNKÜ prototip metni (Hesap.dc.html hs.kvkk-link + hs.kvkk-son); metin OPS-829'da değişebilir, bu yüzden TEK anahtar.
   // Köşeli parantez içi aydınlatma metnine giden bağlantıdır (ekran ayrıştırır). Prototipte karşılığı: hs.kvkk-link, hs.kvkk-son, hs.h-kvkk (üretilmiş sözlükte yoktur).
   'auth.kvkk-onay': '[KVKK aydınlatma metnini] okudum.',
-  'auth.h-kvkk': 'Hesap açmak için KVKK onayını işaretleyin.',
   'auth.h-sifre-kural': 'Şifre kurala uymuyor. Eksik olanları tamamlayın.',
   'auth.sifre-kural-baslik': 'Şifre şunları içermeli:',
   'auth.kural-uzunluk': 'En az 8 karakter',
@@ -198,11 +196,6 @@ export const trEk = {
   'auth.kayit-gonderildi': 'Doğrulama e-postası gönderildi. E-postadaki bağlantıyı açarak kaydınızı tamamlayın.',
   'auth.unuttum-ac': 'Hesabınızın e-posta adresini yazın; şifre yenileme bağlantısını gönderelim.',
   'auth.unuttum-gonderildi': 'Bu e-posta adresiyle bir hesap varsa şifre yenileme bağlantısı gönderildi. Gelen kutunuzu ve istenmeyen klasörünü kontrol edin.',
-  // Sepet fiyatsız kalem metinleri (URN-353, SE-10, TASARIM + OPS kararı 22 Aralık): prototipin 22 Aralık sözlük ekinde (`sozluk-ek.tr.json`) vardır;
-  // üretilmiş sözlük o tarihten eskidir. Yeniden üretimde üretilmişe geçer, bu üçü çakışma testiyle silinir.
-  'sp.fiyat-sorulur': 'Fiyat sorulur',
-  'sp.fiyatsiz-1': 'Fiyatsız {n} kalem toplama dahil değildir.',
-  'sp.fiyatsiz-n': 'Fiyatsız {n} kalem toplama dahil değildir.',
   'pk.kod-degistir': 'Kodu değiştir',
   'pk.unopim-firma': 'Durum, teklif modu ve KDV oranı firmaya aittir; bu üçü değiştirilebilir.',
   'pk.teknik-ham-not': 'Özellik adları ham anahtar olarak gösterilir; alan sözlüğü henüz açık değil.',
@@ -507,13 +500,11 @@ export const enEk = {
   'secim.yontem-debi': 'Airflow only',
   'secim.hukum-buyuk': 'Oversized',
   'secim.hukum-yok': 'No intersection',
-  'gr.h-giris': 'Email or password is incorrect.',
   'gr.h-sunucu': 'This is not available right now. Please try again shortly.',
   'gr.h-cok-deneme': 'Too many attempts. Please try again later.',
   'gr.h-baglanti': 'The link is not valid or has expired. Request a new link.',
   'auth.h-ad': 'Enter your first and last name.',
   'auth.kvkk-onay': '[Privacy notice (KVKK)] — I have read it.',
-  'auth.h-kvkk': 'Please tick the privacy (KVKK) consent to create an account.',
   'auth.h-sifre-kural': 'The password does not meet the rules. Complete the missing ones.',
   'auth.sifre-kural-baslik': 'The password must contain:',
   'auth.kural-uzunluk': 'At least 8 characters',
@@ -525,9 +516,6 @@ export const enEk = {
   'auth.kayit-gonderildi': 'A verification email was sent. Open the link in the email to complete your registration.',
   'auth.unuttum-ac': 'Enter your account email address and we will send the password reset link.',
   'auth.unuttum-gonderildi': 'If an account exists for this email address, a password reset link has been sent. Check your inbox and spam folder.',
-  'sp.fiyat-sorulur': 'Price on request',
-  'sp.fiyatsiz-1': '1 item without a price is not included in the total.',
-  'sp.fiyatsiz-n': '{n} items without a price are not included in the total.',
   'pk.kod-degistir': 'Change code',
   'pk.unopim-firma': 'Status, quote mode and VAT rate belong to your company; these three can be changed.',
   'pk.teknik-ham-not': 'Property names are shown as raw keys; the field dictionary is not available yet.',

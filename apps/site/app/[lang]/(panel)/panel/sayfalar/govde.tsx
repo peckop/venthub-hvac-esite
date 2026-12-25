@@ -33,7 +33,7 @@ export function SayfalarGovdesi({ lang }: { lang: Dil }) {
       <SayfaListesi
         satirlar={satirlar}
         dil={lang}
-        metin={{ ara: M['sy.ara'] ?? '', yeni: M['sy.yeni'] ?? '', yayinda: M['ic.d-yayinda'] ?? '', bos: M['sy.bos'] ?? '', acikDegil: HAD, baslik: M['pn.sayfalar'] ?? '' }}
+        metin={{ ara: M['sy.ara'] ?? '', yeni: M['sy.yeni-sayfa'] ?? '', yayinda: M['ic.d-yayinda'] ?? '', bos: M['sy.bos'] ?? '', acikDegil: HAD, baslik: M['pn.sayfalar'] ?? '' }}
       />
     </main>
   )

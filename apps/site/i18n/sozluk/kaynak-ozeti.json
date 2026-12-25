@@ -43,9 +43,9 @@
     },
     "vitrin.tr.ek": {
       "dosya": "vitrin/assets/ornek/sozluk-ek.tr.json",
-      "sha256": "214a3e94aa3264b2402389a65785a8819211e3971c476356a0498682ea1c880e",
-      "ustAnahtar": 8768,
-      "yaprak": 8767,
+      "sha256": "5722fc657914c493ddbff0e504ea9258241548c6aad09a8b9ca85dc871bdf6d5",
+      "ustAnahtar": 8778,
+      "yaprak": 8777,
       "meta": [
         "_not.kat"
       ]
@@ -62,9 +62,9 @@
     },
     "vitrin.en.ek": {
       "dosya": "vitrin/assets/ornek/sozluk-ek.en.json",
-      "sha256": "13e3c22459d0d94ec530072c473f341163b501ffb3946cda539baa3962225c63",
-      "ustAnahtar": 8768,
-      "yaprak": 8767,
+      "sha256": "2fe44f312b2c77e4d9edef56e88a69468cdf340d903ae3f162a5d4d615362716",
+      "ustAnahtar": 8778,
+      "yaprak": 8777,
       "meta": [
         "_not.kat"
       ]
@@ -94,14 +94,14 @@
   "sayim": {
     "panelTr": 9956,
     "panelEn": 9956,
-    "vitrinTr": 10759,
-    "vitrinEn": 10759,
-    "vitrineOzgu": 1136,
+    "vitrinTr": 10769,
+    "vitrinEn": 10769,
+    "vitrineOzgu": 1146,
     "stokEk": 98,
     "cikarilan": 12,
-    "cikti": 11178,
-    "cakismaTr": 31,
-    "cakismaEn": 40,
+    "cikti": 11188,
+    "cakismaTr": 34,
+    "cakismaEn": 43,
     "trEsitEn": 138
   },
   "cakisma": {
@@ -168,6 +168,12 @@
         "kazanan": "panel"
       },
       {
+        "anahtar": "gr.unuttum-oldu",
+        "panel": "{e} adresine şifre yenileme bağlantısı gönderildi.",
+        "vitrin": "Bu adrese kayıtlı bir hesap varsa şifre yenileme bağlantısı gönderildi.",
+        "kazanan": "vitrin"
+      },
+      {
         "anahtar": "hs.adet",
         "panel": "{kod} · {n} adet",
         "vitrin": "{n} adet",
@@ -192,6 +198,12 @@
         "kazanan": "panel"
       },
       {
+        "anahtar": "hs.h-giris",
+        "panel": "Giriş",
+        "vitrin": "E-posta ya da şifre hatalı.",
+        "kazanan": "vitrin"
+      },
+      {
         "anahtar": "hs.taleplerim",
         "panel": "Taleplerim",
         "vitrin": "Gönderdiğim talepler",
@@ -201,6 +213,12 @@
         "anahtar": "hs.tekliflerim",
         "panel": "Tekliflerim ({n})",
         "vitrin": "Teklif listem ({n})",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "hs.unuttum-oldu",
+        "panel": "{e} adresine şifre sıfırlama bağlantısı gönderildi. Gelen kutunuzu (ve istenmeyen klasörünü) kontrol edin.",
+        "vitrin": "Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi. Gelen kutunuzu (ve istenmeyen klasörünü) kontrol edin.",
         "kazanan": "vitrin"
       },
       {
@@ -356,6 +374,12 @@
         "kazanan": "panel"
       },
       {
+        "anahtar": "gr.unuttum-oldu",
+        "panel": "A password reset link was sent to {e}.",
+        "vitrin": "If an account exists for this address, a password reset link has been sent.",
+        "kazanan": "vitrin"
+      },
+      {
         "anahtar": "hs.adet",
         "panel": "{kod} · {n} pcs",
         "vitrin": "{n} pcs",
@@ -380,6 +404,12 @@
         "kazanan": "panel"
       },
       {
+        "anahtar": "hs.h-giris",
+        "panel": "In",
+        "vitrin": "Email or password is incorrect.",
+        "kazanan": "vitrin"
+      },
+      {
         "anahtar": "hs.taleplerim",
         "panel": "My requests",
         "vitrin": "Requests I sent",
@@ -389,6 +419,12 @@
         "anahtar": "hs.tekliflerim",
         "panel": "My quotes ({n})",
         "vitrin": "My quote list ({n})",
+        "kazanan": "vitrin"
+      },
+      {
+        "anahtar": "hs.unuttum-oldu",
+        "panel": "A password reset link has been sent to {e}. Check your inbox (and spam folder).",
+        "vitrin": "If an account exists for this address, a password reset link has been sent. Check your inbox (and spam folder).",
         "kazanan": "vitrin"
       },
       {
@@ -548,6 +584,8 @@
     "bl.ornek-satir-1",
     "bl.ornek-satir-2",
     "bl.taslak-filigran",
+    "bl.taslak-not-bagsiz",
+    "bl.taslak-not-esitlenmedi",
     "bs.cihaz",
     "bs.fatura",
     "bs.iade",
@@ -711,6 +749,7 @@
     "gp.tek",
     "gp.ust-ilk",
     "gr.h-davet-bitti",
+    "gr.h-hatali",
     "gr.kod-yenilendi",
     "hk.hpEsikKabul",
     "hk.hpHedefBocek",
@@ -810,6 +849,7 @@
     "hp.y-yetersiz",
     "hp.yeterlilik",
     "hp.zemin",
+    "hs.h-kvkk",
     "hs.izin-alt",
     "hs.izin-baslik",
     "hs.izin-geri",
@@ -829,6 +869,8 @@
     "hs.kaynak-goster",
     "hs.kaynaklar",
     "hs.kaynaksiz",
+    "hs.kvkk-link",
+    "hs.kvkk-son",
     "hs.modeli-ac",
     "hs.on-boyut",
     "hs.on-etiket",
@@ -1234,6 +1276,9 @@
     "sp.baslik",
     "sp.baslik-teklif",
     "sp.bos",
+    "sp.fiyat-sorulur",
+    "sp.fiyatsiz-1",
+    "sp.fiyatsiz-n",
     "sp.kaldir",
     "sp.kargo-not",
     "sp.tamamla",
@@ -1416,6 +1461,7 @@
     "sy.yeni",
     "sy.yeni-bag",
     "sy.yeni-ph",
+    "sy.yeni-sayfa",
     "sy.yok",
     "sy.yok-alt",
     "sy.yon",
@@ -1816,12 +1862,12 @@
   },
   "cikti": {
     "tr.ts": {
-      "sha256": "9b63046a77430e4d287de27b06547ecb9f7d14928a4391e972727f68718cf64f",
-      "yaprak": 11178
+      "sha256": "31a6f10385b8c626b32a11ca8bf29931f77276fc52c0b715f3dc11cf64db4a53",
+      "yaprak": 11188
     },
     "en.ts": {
-      "sha256": "6da31e334c7c59f0a54a6dc9d77146c39a800571aba01846ce63746bcf59080b",
-      "yaprak": 11178
+      "sha256": "11dc8bdc73b02a2d52db8342b4d3327092d3f2c56ba643548f0c2eb28f9c3e4d",
+      "yaprak": 11188
     }
   }
 }
