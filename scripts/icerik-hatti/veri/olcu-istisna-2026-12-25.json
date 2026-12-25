@@ -1,0 +1,4265 @@
+{
+ "_aciklama": "KTL-325: ölçü harfi istisna listesi (KTL-319 ölçümü, 25 Aralık 2026). Her kayıt tam (seri, sku, harf, prototip, site) beşlisinde geçer; hüküm S: site=PDF, prototip düzeltilecek (KTL-286); S*: PDF iki baskı çelişkili; T: üretici teyidi; X: site boş, prototip yanlış; —: PDF modele özgü değer vermiyor. Kaynak: KATALOG-KTL319-olcu-harf-hukum-pdf-2026-12-25.csv",
+ "kayitlar": [
+  {
+   "seri": "vortice-ariett",
+   "sku": "VRT-12010",
+   "harf": "A",
+   "prototip": "156",
+   "site": "252",
+   "pdf": "252",
+   "sayfa": "RV2024 s.67",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-ariett",
+   "sku": "VRT-12010",
+   "harf": "B",
+   "prototip": "123",
+   "site": "23",
+   "pdf": "23",
+   "sayfa": "RV2024 s.67",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-ariett",
+   "sku": "VRT-12010",
+   "harf": "C",
+   "prototip": "25",
+   "site": "65",
+   "pdf": "65",
+   "sayfa": "RV2024 s.67",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-ariett",
+   "sku": "VRT-12010",
+   "harf": "D",
+   "prototip": "97",
+   "site": "214.5",
+   "pdf": "214.5",
+   "sayfa": "RV2024 s.67",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-ariett",
+   "sku": "VRT-12010",
+   "harf": "E",
+   "prototip": "60",
+   "site": "228",
+   "pdf": "228",
+   "sayfa": "RV2024 s.67",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-ariett",
+   "sku": "VRT-12010",
+   "harf": "F",
+   "prototip": "60",
+   "site": "135.5",
+   "pdf": "135.5",
+   "sayfa": "RV2024 s.67",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-ariett",
+   "sku": "VRT-12011",
+   "harf": "A",
+   "prototip": "156",
+   "site": "252",
+   "pdf": "252",
+   "sayfa": "RV2024 s.67",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-ariett",
+   "sku": "VRT-12011",
+   "harf": "B",
+   "prototip": "123",
+   "site": "23",
+   "pdf": "23",
+   "sayfa": "RV2024 s.67",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-ariett",
+   "sku": "VRT-12011",
+   "harf": "C",
+   "prototip": "25",
+   "site": "65",
+   "pdf": "65",
+   "sayfa": "RV2024 s.67",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-ariett",
+   "sku": "VRT-12011",
+   "harf": "D",
+   "prototip": "97",
+   "site": "214.5",
+   "pdf": "214.5",
+   "sayfa": "RV2024 s.67",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-ariett",
+   "sku": "VRT-12011",
+   "harf": "E",
+   "prototip": "60",
+   "site": "228",
+   "pdf": "228",
+   "sayfa": "RV2024 s.67",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-ariett",
+   "sku": "VRT-12011",
+   "harf": "F",
+   "prototip": "60",
+   "site": "135.5",
+   "pdf": "135.5",
+   "sayfa": "RV2024 s.67",
+   "hukum": "S"
+  },
+  {
+   "seri": "avens-nimus",
+   "sku": "AVE-NS501611281",
+   "harf": "O",
+   "prototip": "20x18 100",
+   "site": "100",
+   "pdf": "100",
+   "sayfa": "Casals katalog s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "avens-nimus",
+   "sku": "AVE-NS501611282",
+   "harf": "O",
+   "prototip": "20x18 100",
+   "site": "100",
+   "pdf": "100",
+   "sayfa": "Casals katalog s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "avens-nimus",
+   "sku": "AVE-NS501612586",
+   "harf": "O",
+   "prototip": "24x18 100",
+   "site": "100",
+   "pdf": "100",
+   "sayfa": "Casals katalog s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "avens-nimus",
+   "sku": "AVE-NS501612588",
+   "harf": "O",
+   "prototip": "24x18 100",
+   "site": "100",
+   "pdf": "100",
+   "sayfa": "Casals katalog s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "avens-nimus",
+   "sku": "AVE-NS501614106",
+   "harf": "O",
+   "prototip": "24x18 130",
+   "site": "130",
+   "pdf": "130",
+   "sayfa": "Casals katalog s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "avens-nimus",
+   "sku": "AVE-NS501614107",
+   "harf": "O",
+   "prototip": "24x18 130",
+   "site": "130",
+   "pdf": "130",
+   "sayfa": "Casals katalog s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-hri-flat",
+   "sku": "VRT-11281",
+   "harf": "E",
+   "prototip": "551 125",
+   "site": "551",
+   "pdf": "551",
+   "sayfa": "Residential_ventilation_vmc s.75",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-hri-flat",
+   "sku": "VRT-11282",
+   "harf": "E",
+   "prototip": "650 150",
+   "site": "650",
+   "pdf": "650",
+   "sayfa": "Residential_ventilation_vmc s.75",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-lineo-quiet-es",
+   "sku": "VRT-17173",
+   "harf": "ØD",
+   "prototip": "156.5 N",
+   "site": "156.5",
+   "pdf": "156.5",
+   "sayfa": "In-Line_Fans_Range s.13",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-mpc-ed",
+   "sku": "VRT-ED-800",
+   "harf": "F",
+   "prototip": "61–840",
+   "site": "450–840",
+   "pdf": "ölçülmedi",
+   "sayfa": "industrial_Ventilation s.59-66",
+   "hukum": "—"
+  },
+  {
+   "seri": "vortice-mpc-ed",
+   "sku": "VRT-ED-800-D",
+   "harf": "F",
+   "prototip": "61–840",
+   "site": "450–840",
+   "pdf": "ölçülmedi",
+   "sayfa": "industrial_Ventilation s.59-66",
+   "hukum": "—"
+  },
+  {
+   "seri": "vortice-mpc-hp",
+   "sku": "VRT-HP-800",
+   "harf": "F",
+   "prototip": "67–840",
+   "site": "450–840",
+   "pdf": "ölçülmedi",
+   "sayfa": "industrial_Ventilation s.59-66",
+   "hukum": "—"
+  },
+  {
+   "seri": "vortice-mpc-hp",
+   "sku": "VRT-HP-800-D",
+   "harf": "F",
+   "prototip": "67–840",
+   "site": "450–840",
+   "pdf": "ölçülmedi",
+   "sayfa": "industrial_Ventilation s.59-66",
+   "hukum": "—"
+  },
+  {
+   "seri": "vortice-sanikit",
+   "sku": "VRT-25095",
+   "harf": "F",
+   "prototip": "160",
+   "site": "85",
+   "pdf": "160",
+   "sayfa": "vortice-mev-iot-188510 s.103 (canlı kayıt ürün sayfasından F 85, G 478 bilerek yazmış: üretici teyidi)",
+   "hukum": "T"
+  },
+  {
+   "seri": "vortice-sanikit",
+   "sku": "VRT-25095",
+   "harf": "G",
+   "prototip": "85",
+   "site": "478",
+   "pdf": "85",
+   "sayfa": "vortice-mev-iot-188510 s.103 (canlı kayıt ürün sayfasından F 85, G 478 bilerek yazmış: üretici teyidi)",
+   "hukum": "T"
+  },
+  {
+   "seri": "vortice-sanikit",
+   "sku": "VRT-25096",
+   "harf": "C",
+   "prototip": "366",
+   "site": null,
+   "pdf": "366",
+   "sayfa": "vortice-mev-iot-188510 s.105 (kataloğun tablosu C 366, D 148, ürün sayfası aynı, çizimle çelişir: bilerek boş, üretici teyidi)",
+   "hukum": "T"
+  },
+  {
+   "seri": "vortice-sanikit",
+   "sku": "VRT-25096",
+   "harf": "D",
+   "prototip": "148",
+   "site": null,
+   "pdf": "148",
+   "sayfa": "vortice-mev-iot-188510 s.105 (kataloğun tablosu C 366, D 148, ürün sayfası aynı, çizimle çelişir: bilerek boş, üretici teyidi)",
+   "hukum": "T"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51352001",
+   "harf": "P",
+   "prototip": "792",
+   "site": "822",
+   "pdf": "822",
+   "sayfa": "seat-brochure-2024-11.pdf s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51352001",
+   "harf": "X1",
+   "prototip": "112",
+   "site": "132",
+   "pdf": "132",
+   "sayfa": "seat-brochure-2024-11.pdf s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51352001",
+   "harf": "X2",
+   "prototip": "580",
+   "site": "600",
+   "pdf": "600",
+   "sayfa": "seat-brochure-2024-11.pdf s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51352001",
+   "harf": "S",
+   "prototip": "402",
+   "site": "432",
+   "pdf": "432",
+   "sayfa": "seat-brochure-2024-11.pdf s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51352003",
+   "harf": "P",
+   "prototip": "792",
+   "site": "822",
+   "pdf": "822",
+   "sayfa": "seat-brochure-2024-11.pdf s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51352003",
+   "harf": "X1",
+   "prototip": "112",
+   "site": "132",
+   "pdf": "132",
+   "sayfa": "seat-brochure-2024-11.pdf s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51352003",
+   "harf": "X2",
+   "prototip": "580",
+   "site": "600",
+   "pdf": "600",
+   "sayfa": "seat-brochure-2024-11.pdf s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51352003",
+   "harf": "S",
+   "prototip": "402",
+   "site": "432",
+   "pdf": "432",
+   "sayfa": "seat-brochure-2024-11.pdf s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51352004",
+   "harf": "P",
+   "prototip": "792",
+   "site": "822",
+   "pdf": "822",
+   "sayfa": "seat-brochure-2024-11.pdf s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51352004",
+   "harf": "X1",
+   "prototip": "112",
+   "site": "132",
+   "pdf": "132",
+   "sayfa": "seat-brochure-2024-11.pdf s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51352004",
+   "harf": "X2",
+   "prototip": "580",
+   "site": "600",
+   "pdf": "600",
+   "sayfa": "seat-brochure-2024-11.pdf s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51352004",
+   "harf": "S",
+   "prototip": "402",
+   "site": "432",
+   "pdf": "432",
+   "sayfa": "seat-brochure-2024-11.pdf s.18",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vort-press",
+   "sku": "VRT-11995",
+   "harf": "A",
+   "prototip": "202",
+   "site": "252",
+   "pdf": "252",
+   "sayfa": "RV2024 s.80",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vort-press",
+   "sku": "VRT-11995",
+   "harf": "B",
+   "prototip": "147",
+   "site": "23",
+   "pdf": "23",
+   "sayfa": "RV2024 s.80",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vort-press",
+   "sku": "VRT-11995",
+   "harf": "C",
+   "prototip": "30",
+   "site": "65",
+   "pdf": "65",
+   "sayfa": "RV2024 s.80",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vort-press",
+   "sku": "VRT-11995",
+   "harf": "ØD",
+   "prototip": "97",
+   "site": "214.5",
+   "pdf": "214.5",
+   "sayfa": "RV2024 s.80",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vort-press",
+   "sku": "VRT-11995",
+   "harf": "E",
+   "prototip": "60",
+   "site": "228",
+   "pdf": "228",
+   "sayfa": "RV2024 s.80",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vort-press",
+   "sku": "VRT-11996",
+   "harf": "A",
+   "prototip": "202",
+   "site": "252",
+   "pdf": "252",
+   "sayfa": "RV2024 s.80",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vort-press",
+   "sku": "VRT-11996",
+   "harf": "B",
+   "prototip": "147",
+   "site": "23",
+   "pdf": "23",
+   "sayfa": "RV2024 s.80",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vort-press",
+   "sku": "VRT-11996",
+   "harf": "C",
+   "prototip": "30",
+   "site": "65",
+   "pdf": "65",
+   "sayfa": "RV2024 s.80",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vort-press",
+   "sku": "VRT-11996",
+   "harf": "ØD",
+   "prototip": "97",
+   "site": "214.5",
+   "pdf": "214.5",
+   "sayfa": "RV2024 s.80",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vort-press",
+   "sku": "VRT-11996",
+   "harf": "E",
+   "prototip": "60",
+   "site": "228",
+   "pdf": "228",
+   "sayfa": "RV2024 s.80",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10911",
+   "harf": "G",
+   "prototip": "455",
+   "site": "220",
+   "pdf": "ölçülmedi",
+   "sayfa": "MEV s.51 (değer yok)",
+   "hukum": "—"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10911",
+   "harf": "E",
+   "prototip": "220",
+   "site": "215",
+   "pdf": "ölçülmedi",
+   "sayfa": "MEV s.51 (değer yok)",
+   "hukum": "—"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-12106",
+   "harf": "G",
+   "prototip": "455",
+   "site": "220",
+   "pdf": "220",
+   "sayfa": "Residential_ventilation_vmc s.41",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-12106",
+   "harf": "E",
+   "prototip": "220",
+   "site": "215",
+   "pdf": "215",
+   "sayfa": "Residential_ventilation_vmc s.41",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-lineo-quiet",
+   "sku": "VRT-17166",
+   "harf": "A",
+   "prototip": "120",
+   "site": "415.5",
+   "pdf": "415.5",
+   "sayfa": "Doc_Pubblicita_In-Line_Fans_Range_191875 s.17",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-lineo-quiet",
+   "sku": "VRT-17166",
+   "harf": "B",
+   "prototip": "180",
+   "site": "496.5",
+   "pdf": "496.5",
+   "sayfa": "Doc_Pubblicita_In-Line_Fans_Range_191875 s.17",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-lineo-quiet",
+   "sku": "VRT-17166",
+   "harf": "C",
+   "prototip": "240",
+   "site": "940",
+   "pdf": "940",
+   "sayfa": "Doc_Pubblicita_In-Line_Fans_Range_191875 s.17",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-lineo-quiet",
+   "sku": "VRT-17166",
+   "harf": "ØD",
+   "prototip": "300",
+   "site": "307",
+   "pdf": "307",
+   "sayfa": "Doc_Pubblicita_In-Line_Fans_Range_191875 s.17",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-lineo-quiet",
+   "sku": "VRT-17166",
+   "harf": "G",
+   "prototip": "0",
+   "site": "309",
+   "pdf": "309",
+   "sayfa": "Doc_Pubblicita_In-Line_Fans_Range_191875 s.17",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-lineo-quiet",
+   "sku": "VRT-17166",
+   "harf": "H",
+   "prototip": "80",
+   "site": "110",
+   "pdf": "110",
+   "sayfa": "Doc_Pubblicita_In-Line_Fans_Range_191875 s.17",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-lineo-quiet",
+   "sku": "VRT-17166",
+   "harf": "L",
+   "prototip": "160",
+   "site": "255",
+   "pdf": "255",
+   "sayfa": "Doc_Pubblicita_In-Line_Fans_Range_191875 s.17",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-lineo-quiet",
+   "sku": "VRT-17166",
+   "harf": "ØM",
+   "prototip": "240",
+   "site": "8.5",
+   "pdf": "8.5",
+   "sayfa": "Doc_Pubblicita_In-Line_Fans_Range_191875 s.17",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-lineo-quiet",
+   "sku": "VRT-17166",
+   "harf": "N",
+   "prototip": "320",
+   "site": "780",
+   "pdf": "780",
+   "sayfa": "Doc_Pubblicita_In-Line_Fans_Range_191875 s.17",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-lineo",
+   "sku": "VRT-17189",
+   "harf": "N",
+   "prototip": "174.5",
+   "site": null,
+   "pdf": "174.5",
+   "sayfa": "In-Line_Fans_Range s.25 (kod 17189 iki ürüne verilmiş)",
+   "hukum": "S*"
+  },
+  {
+   "seri": "vortice-vort-commercial-in-line-circular",
+   "sku": "VRT-16107",
+   "harf": "C",
+   "prototip": "330",
+   "site": "300",
+   "pdf": "300",
+   "sayfa": "Commercial_in_line DCI s.35 / IL s.45 (sürüm B)",
+   "hukum": "S*"
+  },
+  {
+   "seri": "vortice-vort-commercial-in-line-circular",
+   "sku": "VRT-16108",
+   "harf": "C",
+   "prototip": "330",
+   "site": "300",
+   "pdf": "300",
+   "sayfa": "Commercial_in_line DCI s.35 / IL s.45 (sürüm B)",
+   "hukum": "S*"
+  },
+  {
+   "seri": "vortice-vort-commercial-in-line-circular",
+   "sku": "VRT-16109",
+   "harf": "C",
+   "prototip": "330",
+   "site": "300",
+   "pdf": "belirsiz",
+   "sayfa": "Commercial_in_line DCI s.35 / IL s.45 (sürüm B)",
+   "hukum": "S*"
+  },
+  {
+   "seri": "vortice-vort-commercial-in-line-circular",
+   "sku": "VRT-16156",
+   "harf": "C",
+   "prototip": "424",
+   "site": "394",
+   "pdf": "394",
+   "sayfa": "Commercial_in_line DCI s.35 / IL s.45 (sürüm B)",
+   "hukum": "S*"
+  },
+  {
+   "seri": "vortice-vort-commercial-in-line-circular",
+   "sku": "VRT-16157",
+   "harf": "C",
+   "prototip": "488",
+   "site": "458",
+   "pdf": "458",
+   "sayfa": "Commercial_in_line DCI s.35 / IL s.45 (sürüm B)",
+   "hukum": "S*"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "A",
+   "prototip": "260",
+   "site": "350",
+   "pdf": "350",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "ØB",
+   "prototip": "186",
+   "site": "258",
+   "pdf": "258",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "C",
+   "prototip": "171",
+   "site": "232",
+   "pdf": "232",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "D",
+   "prototip": "72",
+   "site": "123",
+   "pdf": "123",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "E",
+   "prototip": "82",
+   "site": "123",
+   "pdf": "123",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "F",
+   "prototip": "6.5",
+   "site": "8.5",
+   "pdf": "8.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "G",
+   "prototip": "56",
+   "site": "71",
+   "pdf": "71",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "H",
+   "prototip": "68",
+   "site": "102",
+   "pdf": "102",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "L",
+   "prototip": "63",
+   "site": "98",
+   "pdf": "98",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "ØM",
+   "prototip": "80",
+   "site": "108",
+   "pdf": "108",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "N",
+   "prototip": "81",
+   "site": "117",
+   "pdf": "117",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "P",
+   "prototip": "66.5",
+   "site": "87",
+   "pdf": "87",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "Q",
+   "prototip": "36",
+   "site": "45",
+   "pdf": "45",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30321",
+   "harf": "R",
+   "prototip": "71",
+   "site": "90",
+   "pdf": "90",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "A",
+   "prototip": "260",
+   "site": "350",
+   "pdf": "350",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "ØB",
+   "prototip": "186",
+   "site": "258",
+   "pdf": "258",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "C",
+   "prototip": "171",
+   "site": "232",
+   "pdf": "232",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "D",
+   "prototip": "72",
+   "site": "123",
+   "pdf": "123",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "E",
+   "prototip": "82",
+   "site": "123",
+   "pdf": "123",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "F",
+   "prototip": "6.5",
+   "site": "8.5",
+   "pdf": "8.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "G",
+   "prototip": "56",
+   "site": "71",
+   "pdf": "71",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "H",
+   "prototip": "68",
+   "site": "102",
+   "pdf": "102",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "L",
+   "prototip": "63",
+   "site": "98",
+   "pdf": "98",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "ØM",
+   "prototip": "80",
+   "site": "108",
+   "pdf": "108",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "N",
+   "prototip": "81",
+   "site": "117",
+   "pdf": "117",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "P",
+   "prototip": "66.5",
+   "site": "87",
+   "pdf": "87",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "Q",
+   "prototip": "36",
+   "site": "45",
+   "pdf": "45",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30322",
+   "harf": "R",
+   "prototip": "71",
+   "site": "90",
+   "pdf": "90",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "A",
+   "prototip": "260",
+   "site": "369",
+   "pdf": "369",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "ØB",
+   "prototip": "186",
+   "site": "258",
+   "pdf": "258",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "C",
+   "prototip": "171",
+   "site": "232",
+   "pdf": "232",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "D",
+   "prototip": "72",
+   "site": "124",
+   "pdf": "124",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "E",
+   "prototip": "82",
+   "site": "142",
+   "pdf": "142",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "F",
+   "prototip": "6.5",
+   "site": "8.5",
+   "pdf": "8.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "G",
+   "prototip": "56",
+   "site": "71",
+   "pdf": "71",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "H",
+   "prototip": "68",
+   "site": "115",
+   "pdf": "115",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "L",
+   "prototip": "63",
+   "site": "98",
+   "pdf": "98",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "ØM",
+   "prototip": "80",
+   "site": "108",
+   "pdf": "108",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "N",
+   "prototip": "81",
+   "site": "117",
+   "pdf": "117",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "P",
+   "prototip": "66.5",
+   "site": "87",
+   "pdf": "87",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "Q",
+   "prototip": "36",
+   "site": "45",
+   "pdf": "45",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30323",
+   "harf": "R",
+   "prototip": "71",
+   "site": "90",
+   "pdf": "90",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "A",
+   "prototip": "260",
+   "site": "366",
+   "pdf": "366",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "ØB",
+   "prototip": "186",
+   "site": "308",
+   "pdf": "308",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "C",
+   "prototip": "171",
+   "site": "272",
+   "pdf": "272",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "D",
+   "prototip": "72",
+   "site": "126",
+   "pdf": "126",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "E",
+   "prototip": "82",
+   "site": "137",
+   "pdf": "137",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "F",
+   "prototip": "6.5",
+   "site": "8.5",
+   "pdf": "8.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "G",
+   "prototip": "56",
+   "site": "71",
+   "pdf": "71",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "H",
+   "prototip": "68",
+   "site": "117",
+   "pdf": "117",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "L",
+   "prototip": "63",
+   "site": "108",
+   "pdf": "108",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "ØM",
+   "prototip": "80",
+   "site": "132",
+   "pdf": "132",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "N",
+   "prototip": "81",
+   "site": "131",
+   "pdf": "131",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "P",
+   "prototip": "66.5",
+   "site": "111",
+   "pdf": "111",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "Q",
+   "prototip": "36",
+   "site": "45",
+   "pdf": "45",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30325",
+   "harf": "R",
+   "prototip": "71",
+   "site": "90",
+   "pdf": "90",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "A",
+   "prototip": "260",
+   "site": "366",
+   "pdf": "366",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "ØB",
+   "prototip": "186",
+   "site": "308",
+   "pdf": "308",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "C",
+   "prototip": "171",
+   "site": "272",
+   "pdf": "272",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "D",
+   "prototip": "72",
+   "site": "126",
+   "pdf": "126",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "E",
+   "prototip": "82",
+   "site": "137",
+   "pdf": "137",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "F",
+   "prototip": "6.5",
+   "site": "8.5",
+   "pdf": "8.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "G",
+   "prototip": "56",
+   "site": "71",
+   "pdf": "71",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "H",
+   "prototip": "68",
+   "site": "117",
+   "pdf": "117",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "L",
+   "prototip": "63",
+   "site": "108",
+   "pdf": "108",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "ØM",
+   "prototip": "80",
+   "site": "132",
+   "pdf": "132",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "N",
+   "prototip": "81",
+   "site": "131",
+   "pdf": "131",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "P",
+   "prototip": "66.5",
+   "site": "111",
+   "pdf": "111",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "Q",
+   "prototip": "36",
+   "site": "45",
+   "pdf": "45",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30326",
+   "harf": "R",
+   "prototip": "71",
+   "site": "90",
+   "pdf": "90",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "A",
+   "prototip": "260",
+   "site": "352",
+   "pdf": "352",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "ØB",
+   "prototip": "186",
+   "site": "308",
+   "pdf": "308",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "C",
+   "prototip": "171",
+   "site": "272",
+   "pdf": "272",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "D",
+   "prototip": "72",
+   "site": "126",
+   "pdf": "126",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "E",
+   "prototip": "82",
+   "site": "137",
+   "pdf": "137",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "F",
+   "prototip": "6.5",
+   "site": "8.5",
+   "pdf": "8.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "G",
+   "prototip": "56",
+   "site": "71",
+   "pdf": "71",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "H",
+   "prototip": "68",
+   "site": "117",
+   "pdf": "117",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "L",
+   "prototip": "63",
+   "site": "108",
+   "pdf": "108",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "ØM",
+   "prototip": "80",
+   "site": "132",
+   "pdf": "132",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "N",
+   "prototip": "81",
+   "site": "131",
+   "pdf": "131",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "P",
+   "prototip": "66.5",
+   "site": "111",
+   "pdf": "111",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "Q",
+   "prototip": "36",
+   "site": "45",
+   "pdf": "45",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30327",
+   "harf": "R",
+   "prototip": "71",
+   "site": "90",
+   "pdf": "90",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "A",
+   "prototip": "260",
+   "site": "352",
+   "pdf": "352",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "ØB",
+   "prototip": "186",
+   "site": "308",
+   "pdf": "308",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "C",
+   "prototip": "171",
+   "site": "272",
+   "pdf": "272",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "D",
+   "prototip": "72",
+   "site": "126",
+   "pdf": "126",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "E",
+   "prototip": "82",
+   "site": "137",
+   "pdf": "137",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "F",
+   "prototip": "6.5",
+   "site": "8.5",
+   "pdf": "8.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "G",
+   "prototip": "56",
+   "site": "71",
+   "pdf": "71",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "H",
+   "prototip": "68",
+   "site": "117",
+   "pdf": "117",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "L",
+   "prototip": "63",
+   "site": "108",
+   "pdf": "108",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "ØM",
+   "prototip": "80",
+   "site": "132",
+   "pdf": "132",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "N",
+   "prototip": "81",
+   "site": "131",
+   "pdf": "131",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "P",
+   "prototip": "66.5",
+   "site": "111",
+   "pdf": "111",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "Q",
+   "prototip": "36",
+   "site": "45",
+   "pdf": "45",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30328",
+   "harf": "R",
+   "prototip": "71",
+   "site": "90",
+   "pdf": "90",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "A",
+   "prototip": "260",
+   "site": "390",
+   "pdf": "390",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "ØB",
+   "prototip": "186",
+   "site": "400",
+   "pdf": "400",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "C",
+   "prototip": "171",
+   "site": "340",
+   "pdf": "340",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "D",
+   "prototip": "72",
+   "site": "164",
+   "pdf": "164",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "E",
+   "prototip": "82",
+   "site": "174",
+   "pdf": "174",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "F",
+   "prototip": "6.5",
+   "site": "8.5",
+   "pdf": "8.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "G",
+   "prototip": "56",
+   "site": "71",
+   "pdf": "71",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "H",
+   "prototip": "68",
+   "site": "149",
+   "pdf": "149",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "L",
+   "prototip": "63",
+   "site": "137",
+   "pdf": "137",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "ØM",
+   "prototip": "80",
+   "site": "170",
+   "pdf": "170",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "N",
+   "prototip": "81",
+   "site": "152",
+   "pdf": "152",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "P",
+   "prototip": "66.5",
+   "site": "144",
+   "pdf": "144",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "Q",
+   "prototip": "36",
+   "site": "45",
+   "pdf": "45",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30330",
+   "harf": "R",
+   "prototip": "71",
+   "site": "90",
+   "pdf": "90",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "A",
+   "prototip": "260",
+   "site": "437",
+   "pdf": "437",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "ØB",
+   "prototip": "186",
+   "site": "471",
+   "pdf": "471",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "C",
+   "prototip": "171",
+   "site": "416.5",
+   "pdf": "416.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "D",
+   "prototip": "72",
+   "site": "220",
+   "pdf": "220",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "E",
+   "prototip": "82",
+   "site": "182",
+   "pdf": "182",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "F",
+   "prototip": "6.5",
+   "site": "8.5",
+   "pdf": "8.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "G",
+   "prototip": "56",
+   "site": "80",
+   "pdf": "80",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "H",
+   "prototip": "68",
+   "site": "149",
+   "pdf": "149",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "L",
+   "prototip": "63",
+   "site": "187",
+   "pdf": "187",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "ØM",
+   "prototip": "80",
+   "site": "199",
+   "pdf": "199",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "N",
+   "prototip": "81",
+   "site": "181.5",
+   "pdf": "181.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "P",
+   "prototip": "66.5",
+   "site": "146",
+   "pdf": "146",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "Q",
+   "prototip": "36",
+   "site": "50",
+   "pdf": "50",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30332",
+   "harf": "R",
+   "prototip": "71",
+   "site": "100",
+   "pdf": "100",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "A",
+   "prototip": "260",
+   "site": "468",
+   "pdf": "468",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "ØB",
+   "prototip": "186",
+   "site": "472",
+   "pdf": "472",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "C",
+   "prototip": "171",
+   "site": "418",
+   "pdf": "418",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "D",
+   "prototip": "72",
+   "site": "214",
+   "pdf": "214",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "E",
+   "prototip": "82",
+   "site": "208",
+   "pdf": "208",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "F",
+   "prototip": "6.5",
+   "site": "8.5",
+   "pdf": "8.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "G",
+   "prototip": "56",
+   "site": "80",
+   "pdf": "80",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "H",
+   "prototip": "68",
+   "site": "185",
+   "pdf": "185",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "L",
+   "prototip": "63",
+   "site": "187",
+   "pdf": "187",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "ØM",
+   "prototip": "80",
+   "site": "199",
+   "pdf": "199",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "N",
+   "prototip": "81",
+   "site": "181.5",
+   "pdf": "181.5",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "P",
+   "prototip": "66.5",
+   "site": "147",
+   "pdf": "147",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "Q",
+   "prototip": "36",
+   "site": "50",
+   "pdf": "50",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30334",
+   "harf": "R",
+   "prototip": "71",
+   "site": "100",
+   "pdf": "100",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30902",
+   "harf": "A",
+   "prototip": "260",
+   "site": "281",
+   "pdf": "281",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30902",
+   "harf": "ØB",
+   "prototip": "186",
+   "site": "234",
+   "pdf": "234",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30902",
+   "harf": "C",
+   "prototip": "171",
+   "site": "206",
+   "pdf": "206",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30902",
+   "harf": "D",
+   "prototip": "72",
+   "site": "108",
+   "pdf": "108",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30902",
+   "harf": "E",
+   "prototip": "82",
+   "site": "100",
+   "pdf": "100",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30902",
+   "harf": "F",
+   "prototip": "6.5",
+   "site": "7",
+   "pdf": "7",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30902",
+   "harf": "H",
+   "prototip": "68",
+   "site": "83",
+   "pdf": "83",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30902",
+   "harf": "L",
+   "prototip": "63",
+   "site": "88",
+   "pdf": "88",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30902",
+   "harf": "ØM",
+   "prototip": "80",
+   "site": "108",
+   "pdf": "108",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30902",
+   "harf": "N",
+   "prototip": "81",
+   "site": "99",
+   "pdf": "99",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30902",
+   "harf": "P",
+   "prototip": "66.5",
+   "site": "79",
+   "pdf": "79",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30951",
+   "harf": "A",
+   "prototip": "260",
+   "site": "281",
+   "pdf": "281",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30951",
+   "harf": "ØB",
+   "prototip": "186",
+   "site": "234",
+   "pdf": "234",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30951",
+   "harf": "C",
+   "prototip": "171",
+   "site": "206",
+   "pdf": "206",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30951",
+   "harf": "D",
+   "prototip": "72",
+   "site": "108",
+   "pdf": "108",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30951",
+   "harf": "E",
+   "prototip": "82",
+   "site": "100",
+   "pdf": "100",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30951",
+   "harf": "F",
+   "prototip": "6.5",
+   "site": "7",
+   "pdf": "7",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30951",
+   "harf": "H",
+   "prototip": "68",
+   "site": "83",
+   "pdf": "83",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30951",
+   "harf": "L",
+   "prototip": "63",
+   "site": "88",
+   "pdf": "88",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30951",
+   "harf": "ØM",
+   "prototip": "80",
+   "site": "108",
+   "pdf": "108",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30951",
+   "harf": "N",
+   "prototip": "81",
+   "site": "99",
+   "pdf": "99",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-c-e",
+   "sku": "VRT-30951",
+   "harf": "P",
+   "prototip": "66.5",
+   "site": "79",
+   "pdf": "79",
+   "sayfa": "industrial_Ventilation.pdf s.89",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30150",
+   "harf": "S",
+   "prototip": "282 9",
+   "site": "282",
+   "pdf": "282",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30151",
+   "harf": "S",
+   "prototip": "282 9",
+   "site": "282",
+   "pdf": "282",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30152",
+   "harf": "S",
+   "prototip": "314 9",
+   "site": "314",
+   "pdf": "314",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30153",
+   "harf": "S",
+   "prototip": "314 9",
+   "site": "314",
+   "pdf": "314",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30154",
+   "harf": "S",
+   "prototip": "364 9",
+   "site": "364",
+   "pdf": "364",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30155",
+   "harf": "S",
+   "prototip": "282 9",
+   "site": "282",
+   "pdf": "282",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30156",
+   "harf": "S",
+   "prototip": "314 9",
+   "site": "314",
+   "pdf": "314",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30157",
+   "harf": "S",
+   "prototip": "364 9",
+   "site": "364",
+   "pdf": "364",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30159",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "*",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30159",
+   "harf": "Z",
+   "prototip": "13",
+   "site": null,
+   "pdf": "*",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30160",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "*",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30160",
+   "harf": "Z",
+   "prototip": "13",
+   "site": null,
+   "pdf": "*",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30161",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "400",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30162",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "400",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30163",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "415",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30163",
+   "harf": "Z",
+   "prototip": "13",
+   "site": null,
+   "pdf": "200",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30164",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "438",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30164",
+   "harf": "Z",
+   "prototip": "13",
+   "site": null,
+   "pdf": "200",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30165",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "*",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30165",
+   "harf": "Z",
+   "prototip": "13",
+   "site": null,
+   "pdf": "*",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30166",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "400",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30167",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "400",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30168",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "415",
+   "sayfa": "CMS_RANGE_193646 s.8",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30185",
+   "harf": "S",
+   "prototip": "282 9",
+   "site": "282",
+   "pdf": "282",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "A",
+   "prototip": "640",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "B",
+   "prototip": "531",
+   "site": "22.5",
+   "pdf": "22.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "C",
+   "prototip": "249",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "D",
+   "prototip": "180",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "E",
+   "prototip": "406",
+   "site": "383.5",
+   "pdf": "383.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "F",
+   "prototip": "198",
+   "site": "406.52",
+   "pdf": "406.52",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "G",
+   "prototip": "319",
+   "site": "233",
+   "pdf": "233",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "H",
+   "prototip": "538",
+   "site": "35.5",
+   "pdf": "35.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "K",
+   "prototip": "354.5",
+   "site": "224.3",
+   "pdf": "224.3",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "N",
+   "prototip": "360",
+   "site": "304",
+   "pdf": "304",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "O",
+   "prototip": "240",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "P",
+   "prototip": "274",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "Q",
+   "prototip": "382",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "S",
+   "prototip": "395",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "Y",
+   "prototip": "539.5",
+   "site": null,
+   "pdf": "45,71",
+   "sayfa": "CMS_RANGE_193646 s.9",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "I",
+   "prototip": "240",
+   "site": "116.5",
+   "pdf": "116.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "J",
+   "prototip": "290",
+   "site": "412.8",
+   "pdf": "412.8",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "L",
+   "prototip": "457",
+   "site": "270",
+   "pdf": "270",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "M",
+   "prototip": "482",
+   "site": "92",
+   "pdf": "92",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "R",
+   "prototip": "171",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "132",
+   "sayfa": "CMS_RANGE_193646 s.9",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30187",
+   "harf": "Z",
+   "prototip": "13",
+   "site": null,
+   "pdf": "8X45°",
+   "sayfa": "CMS_RANGE_193646 s.9",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "A",
+   "prototip": "640",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "B",
+   "prototip": "531",
+   "site": "22.5",
+   "pdf": "22.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "C",
+   "prototip": "249",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "D",
+   "prototip": "180",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "E",
+   "prototip": "406",
+   "site": "380.5",
+   "pdf": "380.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "F",
+   "prototip": "198",
+   "site": "406.5",
+   "pdf": "406.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "G",
+   "prototip": "319",
+   "site": "261",
+   "pdf": "261",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "H",
+   "prototip": "538",
+   "site": "38.5",
+   "pdf": "38.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "K",
+   "prototip": "354.5",
+   "site": "253",
+   "pdf": "253",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "N",
+   "prototip": "360",
+   "site": "332",
+   "pdf": "332",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "O",
+   "prototip": "240",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "P",
+   "prototip": "274",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "Q",
+   "prototip": "382",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "S",
+   "prototip": "395",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "Y",
+   "prototip": "539.5",
+   "site": null,
+   "pdf": "45,71",
+   "sayfa": "CMS_RANGE_193646 s.9",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "I",
+   "prototip": "240",
+   "site": "130.5",
+   "pdf": "130.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "J",
+   "prototip": "290",
+   "site": "464",
+   "pdf": "464",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "L",
+   "prototip": "457",
+   "site": "270",
+   "pdf": "270",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "M",
+   "prototip": "482",
+   "site": "106",
+   "pdf": "106",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "R",
+   "prototip": "171",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "132",
+   "sayfa": "CMS_RANGE_193646 s.9",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30188",
+   "harf": "Z",
+   "prototip": "13",
+   "site": null,
+   "pdf": "8X45°",
+   "sayfa": "CMS_RANGE_193646 s.9",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "A",
+   "prototip": "640",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "B",
+   "prototip": "531",
+   "site": "22.5",
+   "pdf": "22.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "C",
+   "prototip": "249",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "D",
+   "prototip": "180",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "E",
+   "prototip": "406",
+   "site": "539.15",
+   "pdf": "539.15",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "F",
+   "prototip": "198",
+   "site": "526.6",
+   "pdf": "526.6",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "G",
+   "prototip": "319",
+   "site": "293",
+   "pdf": "293",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "H",
+   "prototip": "538",
+   "site": "48.5",
+   "pdf": "48.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "K",
+   "prototip": "354.5",
+   "site": "284.3",
+   "pdf": "284.3",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "N",
+   "prototip": "360",
+   "site": "364",
+   "pdf": "364",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "O",
+   "prototip": "240",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "P",
+   "prototip": "274",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "Q",
+   "prototip": "382",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "S",
+   "prototip": "395",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "Y",
+   "prototip": "539.5",
+   "site": null,
+   "pdf": "65,9",
+   "sayfa": "CMS_RANGE_193646 s.9",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "I",
+   "prototip": "240",
+   "site": "146.5",
+   "pdf": "146.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "J",
+   "prototip": "290",
+   "site": "520.3",
+   "pdf": "520.3",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "L",
+   "prototip": "457",
+   "site": "385",
+   "pdf": "385",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "M",
+   "prototip": "482",
+   "site": "112",
+   "pdf": "112",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "R",
+   "prototip": "171",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "160",
+   "sayfa": "CMS_RANGE_193646 s.9",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30189",
+   "harf": "Z",
+   "prototip": "13",
+   "site": null,
+   "pdf": "8X45°",
+   "sayfa": "CMS_RANGE_193646 s.9",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "A",
+   "prototip": "640",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "B",
+   "prototip": "531",
+   "site": "22.5",
+   "pdf": "22.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "C",
+   "prototip": "249",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "D",
+   "prototip": "180",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "E",
+   "prototip": "406",
+   "site": "539.15",
+   "pdf": "539.15",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "F",
+   "prototip": "198",
+   "site": "526.6",
+   "pdf": "526.6",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "G",
+   "prototip": "319",
+   "site": "293",
+   "pdf": "293",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "H",
+   "prototip": "538",
+   "site": "48.5",
+   "pdf": "48.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "K",
+   "prototip": "354.5",
+   "site": "284.3",
+   "pdf": "284.3",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "N",
+   "prototip": "360",
+   "site": "364",
+   "pdf": "364",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "O",
+   "prototip": "240",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "P",
+   "prototip": "274",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "Q",
+   "prototip": "382",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "S",
+   "prototip": "395",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-8",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "Y",
+   "prototip": "539.5",
+   "site": null,
+   "pdf": "65,9",
+   "sayfa": "CMS_RANGE_193646 s.9",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "I",
+   "prototip": "240",
+   "site": "146.5",
+   "pdf": "146.5",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "J",
+   "prototip": "290",
+   "site": "520.3",
+   "pdf": "520.3",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "L",
+   "prototip": "457",
+   "site": "385",
+   "pdf": "385",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "M",
+   "prototip": "482",
+   "site": "112",
+   "pdf": "112",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "R",
+   "prototip": "171",
+   "site": null,
+   "pdf": "",
+   "sayfa": "CMS_RANGE_193646 s.7-9",
+   "hukum": "S"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "X",
+   "prototip": "11",
+   "site": null,
+   "pdf": "160",
+   "sayfa": "CMS_RANGE_193646 s.9",
+   "hukum": "X"
+  },
+  {
+   "seri": "vortice-vorticent-cms",
+   "sku": "VRT-30190",
+   "harf": "Z",
+   "prototip": "13",
+   "site": null,
+   "pdf": "8X45°",
+   "sayfa": "CMS_RANGE_193646 s.9",
+   "hukum": "X"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "A",
+   "prototip": 300,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "B",
+   "prototip": 450,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "C",
+   "prototip": 373,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "ØD",
+   "prototip": 250,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "E",
+   "prototip": 117,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "F",
+   "prototip": 112,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "G",
+   "prototip": 198,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "H",
+   "prototip": 35,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "L",
+   "prototip": 110,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "M",
+   "prototip": 120,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "P",
+   "prototip": 510,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "Y",
+   "prototip": 240,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "Y1",
+   "prototip": 220,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "Z",
+   "prototip": 460,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "X",
+   "prototip": 370,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "X1",
+   "prototip": 80,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302000",
+   "harf": "X2",
+   "prototip": 450,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "A",
+   "prototip": 300,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "B",
+   "prototip": 450,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "C",
+   "prototip": 373,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "ØD",
+   "prototip": 250,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "E",
+   "prototip": 117,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "F",
+   "prototip": 112,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "G",
+   "prototip": 198,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "H",
+   "prototip": 35,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "L",
+   "prototip": 110,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "M",
+   "prototip": 120,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "P",
+   "prototip": 510,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "Y",
+   "prototip": 240,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "Y1",
+   "prototip": 220,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "Z",
+   "prototip": 460,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "X",
+   "prototip": 370,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "X1",
+   "prototip": 80,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52302010",
+   "harf": "X2",
+   "prototip": 450,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "A",
+   "prototip": 370,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "B",
+   "prototip": 570,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "C",
+   "prototip": 450,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "ØD",
+   "prototip": 315,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "E",
+   "prototip": 130,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "F",
+   "prototip": 170,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "G",
+   "prototip": 255,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "H",
+   "prototip": 60,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "L",
+   "prototip": 150,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "M",
+   "prototip": 170,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "P",
+   "prototip": 724,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "Y",
+   "prototip": 350,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "Y1",
+   "prototip": 314,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "Z",
+   "prototip": 600,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "X",
+   "prototip": 468,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "X1",
+   "prototip": 112,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "X2",
+   "prototip": 580,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "52352000",
+   "harf": "S",
+   "prototip": 334,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 1720 EC satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "A",
+   "prototip": 370,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "B",
+   "prototip": 570,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "C",
+   "prototip": 450,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "ØD",
+   "prototip": 315,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "E",
+   "prototip": 130,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "F",
+   "prototip": 170,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "G",
+   "prototip": 255,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "H",
+   "prototip": 60,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "L",
+   "prototip": 150,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "M",
+   "prototip": 170,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "P",
+   "prototip": 724,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "Y",
+   "prototip": 350,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "Y1",
+   "prototip": 314,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "Z",
+   "prototip": 600,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "X",
+   "prototip": 468,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "X1",
+   "prototip": 112,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "X2",
+   "prototip": 580,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "seat-serisi",
+   "sku": "SEA-51350000",
+   "harf": "S",
+   "prototip": 334,
+   "site": null,
+   "pdf": null,
+   "sayfa": "seat-brochure-2024-11 s.16 ve s.18: tabloda 730 d/dk satırı yok (yalnız 930/1450/ATEX); üretici belgesinde bu modelin ölçüsü yok, prototip 930 satırını vermiş",
+   "hukum": "Y"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10930",
+   "harf": "G",
+   "prototip": 74,
+   "site": null,
+   "pdf": null,
+   "sayfa": "MEV 188510 s.32-36: 10930 için boyut satırı yok; üretici belgesinde bu modelin ölçüsü yok, prototip 10924 satırını kopyalamış",
+   "hukum": "Y"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10930",
+   "harf": "E",
+   "prototip": 450,
+   "site": null,
+   "pdf": null,
+   "sayfa": "MEV 188510 s.32-36: 10930 için boyut satırı yok; üretici belgesinde bu modelin ölçüsü yok, prototip 10924 satırını kopyalamış",
+   "hukum": "Y"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10930",
+   "harf": "A",
+   "prototip": 600,
+   "site": null,
+   "pdf": null,
+   "sayfa": "MEV 188510 s.32-36: 10930 için boyut satırı yok; üretici belgesinde bu modelin ölçüsü yok, prototip 10924 satırını kopyalamış",
+   "hukum": "Y"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10930",
+   "harf": "B",
+   "prototip": 812,
+   "site": null,
+   "pdf": null,
+   "sayfa": "MEV 188510 s.32-36: 10930 için boyut satırı yok; üretici belgesinde bu modelin ölçüsü yok, prototip 10924 satırını kopyalamış",
+   "hukum": "Y"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10930",
+   "harf": "C",
+   "prototip": 317,
+   "site": null,
+   "pdf": null,
+   "sayfa": "MEV 188510 s.32-36: 10930 için boyut satırı yok; üretici belgesinde bu modelin ölçüsü yok, prototip 10924 satırını kopyalamış",
+   "hukum": "Y"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10930",
+   "harf": "D",
+   "prototip": 80,
+   "site": null,
+   "pdf": null,
+   "sayfa": "MEV 188510 s.32-36: 10930 için boyut satırı yok; üretici belgesinde bu modelin ölçüsü yok, prototip 10924 satırını kopyalamış",
+   "hukum": "Y"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10930",
+   "harf": "F",
+   "prototip": 125,
+   "site": null,
+   "pdf": null,
+   "sayfa": "MEV 188510 s.32-36: 10930 için boyut satırı yok; üretici belgesinde bu modelin ölçüsü yok, prototip 10924 satırını kopyalamış",
+   "hukum": "Y"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10930",
+   "harf": "H",
+   "prototip": 74,
+   "site": null,
+   "pdf": null,
+   "sayfa": "MEV 188510 s.32-36: 10930 için boyut satırı yok; üretici belgesinde bu modelin ölçüsü yok, prototip 10924 satırını kopyalamış",
+   "hukum": "Y"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10930",
+   "harf": "I",
+   "prototip": 104,
+   "site": null,
+   "pdf": null,
+   "sayfa": "MEV 188510 s.32-36: 10930 için boyut satırı yok; üretici belgesinde bu modelin ölçüsü yok, prototip 10924 satırını kopyalamış",
+   "hukum": "Y"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10930",
+   "harf": "L",
+   "prototip": 172,
+   "site": null,
+   "pdf": null,
+   "sayfa": "MEV 188510 s.32-36: 10930 için boyut satırı yok; üretici belgesinde bu modelin ölçüsü yok, prototip 10924 satırını kopyalamış",
+   "hukum": "Y"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10930",
+   "harf": "M",
+   "prototip": 165,
+   "site": null,
+   "pdf": null,
+   "sayfa": "MEV 188510 s.32-36: 10930 için boyut satırı yok; üretici belgesinde bu modelin ölçüsü yok, prototip 10924 satırını kopyalamış",
+   "hukum": "Y"
+  },
+  {
+   "seri": "vortice-isi-geri-kazanim",
+   "sku": "VRT-10930",
+   "harf": "ØN",
+   "prototip": 125,
+   "site": null,
+   "pdf": null,
+   "sayfa": "MEV 188510 s.32-36: 10930 için boyut satırı yok; üretici belgesinde bu modelin ölçüsü yok, prototip 10924 satırını kopyalamış",
+   "hukum": "Y"
+  }
+ ]
+}

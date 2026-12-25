@@ -95,6 +95,13 @@ function panoDosyasi(db) {
   return path.join(kok, '.wrongstack', 'kanbans', '_kanban.sqlite')
 }
 
+/** ARC-447: bitiş tarihinden `hafta-NN` (kanban-tutarlilik.cjs ile aynı ISO hafta); tarih yok/bozuksa null. */
+function bitisHaftasi(tarih) {
+  const d = typeof tarih === 'string' ? new Date(tarih) : null
+  if (!d || Number.isNaN(d.getTime())) return null
+  return 'hafta-' + String(require('./kanban-tutarlilik.cjs').isoHafta(d)).padStart(2, '0')
+}
+
 function etiketAdi(l) {
   return String(typeof l === 'string' ? l : (l && l.name) || '')
     .trim()
@@ -208,7 +215,10 @@ function oku(a) {
       kayit.sutunlar[sutunAd] = (kayit.sutunlar[sutunAd] ?? 0) + 1
       if (a.etiketler.length > 0) {
         const var_ = (t.labels || []).map(etiketAdi)
-        if (!a.etiketler.some(e => var_.includes(e))) continue
+        // ARC-447: hafta-NN istenir ve kartın hiç hafta etiketi yoksa hafta bitiş tarihinden hesaplanır (kanban-tutarlilik ile aynı takvim).
+        // Hesap yalnız hafta sorgusunda yapılır: başka sorgular kanban-tutarlilik.cjs'e bağımlı olmaz.
+        const haftasi = a.etiketler.some(e => /^hafta-\d+$/.test(e)) && !var_.some(e => /^hafta-\d+$/.test(e)) ? bitisHaftasi(t.completedAt) : null
+        if (!a.etiketler.some(e => var_.includes(e) || e === haftasi)) continue
       }
       if (a.pano && !(String(pano.title).toLowerCase().includes(a.pano) || String(pano.id).toLowerCase() === a.pano)) continue
       if (!kimlikUyar(t, a.kimlikler)) continue
