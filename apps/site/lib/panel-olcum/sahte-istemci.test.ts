@@ -68,9 +68,15 @@ describe('sahte panel istemcisi: gerçek okuma katmanlarıyla uyum', () => {
     expect((await markalariOku(db, OLCUM_KIRACI_ID)).durum).toBe('tamam')
     const teknik = await teknikAlanlariOku(db, OLCUM_KIRACI_ID)
     expect(teknik.durum === 'tamam' ? teknik.veri.ozellikler.length : -1).toBeGreaterThan(0) // kiracı süzgeci örnek satırları eler mi (URN-382)
-    expect((await sekmeleriOku(db)).durum).toBe('tamam')
-    expect((await rehberleriOku(db)).durum).toBe('tamam')
-    expect((await yazilariOku(db)).durum).toBe('tamam')
+    // URN-397: kiracı süzgeci örnek satırları elemiyor (boş liste "tamam" sayılırdı, bu yüzden uzunluk da ölçülür).
+    const sekmeler = await sekmeleriOku(db, OLCUM_KIRACI_ID)
+    expect(sekmeler.durum === 'tamam' ? sekmeler.sekmeler.length : -1).toBeGreaterThan(0)
+    const rehberler = await rehberleriOku(db, OLCUM_KIRACI_ID)
+    expect(rehberler.durum === 'tamam' ? rehberler.yazilar.length : -1).toBeGreaterThan(0)
+    const yazilar = await yazilariOku(db, OLCUM_KIRACI_ID)
+    expect(yazilar.durum === 'tamam' ? yazilar.yazilar.length : -1).toBeGreaterThan(0)
+    expect(await sekmeleriOku(db, null)).toEqual({ durum: 'yetkisiz' })
+    expect(await yazilariOku(db, null)).toEqual({ durum: 'yetkisiz' })
   })
 
   it('Ürün listesi RPC\'si argümanı uygular: arama, durum, seri süzgeci, fotoğrafsız, sıra ve sayfalama; fiyat, liste ve kur okumaları tamam döner', async () => {

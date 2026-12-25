@@ -81,13 +81,14 @@ type Tarama = { durum: 'tamam'; satirlar: readonly unknown[] } | { durum: 'yetki
  * PostgREST tek yanıtta 1000 satırda SESSİZCE keser: yazılar 500'lük sayfalarla, benzersiz anahtar (id) sırasıyla taranır; bir sayfa düşerse okuma
  * düşer (yarım liste dönmez; eksik satır "yazı yok" gibi görünürdü).
  */
-async function yazilariTara(supabase: SupabaseClient<Database>): Promise<Tarama> {
+async function yazilariTara(supabase: SupabaseClient<Database>, kiraciId: string): Promise<Tarama> {
   const hepsi: unknown[] = []
   for (let sayfa = 0; sayfa < EN_COK_SAYFA; sayfa++) {
     const bas = sayfa * SAYFA_BOYUTU
     const yanit = await supabase
       .from('icerik_yazi')
       .select('id, kod, baslik_tr, baslik_en, slug_en, durum, raf, guncelleme_tarihi, yayin_tarihi')
+      .eq('tenant_id', kiraciId)
       .order('id', { ascending: true })
       .range(bas, bas + SAYFA_BOYUTU - 1)
     if (yetkisizMi(yanit.error)) return { durum: 'yetkisiz' }
@@ -98,9 +99,14 @@ async function yazilariTara(supabase: SupabaseClient<Database>): Promise<Tarama>
   return { durum: 'olculemedi' }
 }
 
-export async function yazilariOku(supabase: SupabaseClient<Database>): Promise<YaziOkuma> {
+/**
+ * Kiracı kimliği doğrulanmış belirteçten gelir (`kiraciKimligiOku`) ve HER sayfa sorgusunda `tenant_id` ile süzülür (veritabanı politikası ikinci kapıdır, URN-397).
+ * Kiracı yoksa (`null`) hiçbir sorgu atılmaz ve `yetkisiz` döner; varsayılan kiracıya düşülmez.
+ */
+export async function yazilariOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<YaziOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
-    const tarama = await yazilariTara(supabase)
+    const tarama = await yazilariTara(supabase, kiraciId)
     if (tarama.durum !== 'tamam') return { durum: tarama.durum }
     const yazilar = yazilariCoz(tarama.satirlar)
     return yazilar === null ? { durum: 'olculemedi' } : { durum: 'tamam', yazilar }

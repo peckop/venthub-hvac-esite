@@ -9,6 +9,8 @@ const istemciFabrikasi = vi.hoisted(() => vi.fn())
 const secilenKolonlar = vi.hoisted(() => ({ deger: '' }))
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
+/** URN-397: kiracı doğrulanmış belirteçten gelir; bu testte oturum sahte (kiracı var). */
+vi.mock('@/lib/panel/urunler/kiraci', () => ({ kiraciKimligiOku: async () => '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30' }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -29,12 +31,14 @@ function sahteIstemci(yanit: Yanit) {
       select: (kolonlar: string) => {
         secilenKolonlar.deger = `${tablo}:${kolonlar}`
         return {
-          order: () => ({
-            range: async (bas: number, son: number) => {
-              istekler.araliklar.push(`${bas}-${son}`)
-              if (yanit.error !== null || !Array.isArray(yanit.data)) return yanit
-              return { data: yanit.data.slice(bas, son + 1), error: null }
-            },
+          eq: () => ({
+            order: () => ({
+              range: async (bas: number, son: number) => {
+                istekler.araliklar.push(`${bas}-${son}`)
+                if (yanit.error !== null || !Array.isArray(yanit.data)) return yanit
+                return { data: yanit.data.slice(bas, son + 1), error: null }
+              },
+            }),
           }),
         }
       },
@@ -175,8 +179,10 @@ describe('yazılar sayfası', () => {
     istemciFabrikasi.mockResolvedValue({
       from: () => ({
         select: () => ({
-          order: () => ({
-            range: async (bas: number) => (bas === 0 ? { data: Array.from({ length: 500 }, (_, i) => Y(`y-${i}`, `Y ${i}`)), error: null } : { data: null, error: { code: 'XX000' } }),
+          eq: () => ({
+            order: () => ({
+              range: async (bas: number) => (bas === 0 ? { data: Array.from({ length: 500 }, (_, i) => Y(`y-${i}`, `Y ${i}`)), error: null } : { data: null, error: { code: 'XX000' } }),
+            }),
           }),
         }),
       }),

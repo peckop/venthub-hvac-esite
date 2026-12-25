@@ -16,6 +16,7 @@
  * `--beklenen-ozet <sha256>` (diskteki paket dosyasının özeti) ve `_ops-onay.mjs` kapısıyla koşulur (bu pencere koşmaz). Yazılı onay yolunda
  * ayrıca `paketler/onayli-ozetler.json` içinde `onay_no` için kayıtlı özet diskteki dosyayla eşleşmelidir (onaydan sonra veri değişirse yeni onay ister).
  * `--paket` yalnız bir kez verilir (`_paket-arguman.mjs`: kapı ve yazıcı aynı çözümleyiciyi kullanır).
+ * KTL-334: düz kolonlar ve boşaltma (`yeni: null`, yalnız dolu `beklenen_eski` ile). Geri alma canlıdan geri okur; atlanan satır ya da eski hâle dönmeyen hücre varsa çıkış 1.
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/veri-paketi-yaz.mjs --paket <ad> --cikti <dizin> [yazım bayrağı | geri alma bayrağı <yedek.json>] [--beklenen-ozet <sha256>]
@@ -29,7 +30,7 @@ import { betikIsaretiPaket, onayDurumu, paketOnayNo } from './_ops-onay.mjs'
 import { argumanlar } from './_paket-arguman.mjs'
 import { SSS_TABLO, sssGeriAlKarari, sssGeriAlSatirlari, sssKarari, sssKumeEsit, sssNorm, sssParcala, sssRpcDenetle, sssRpcSatirlari, sssYedekIhlalleri, sssYeniMetinleri } from './veri-paketi-sss.mjs'
 import { yasakMi } from './yayin-paketi-kurallar.mjs'
-import { PAKET_AD, TABLOLAR, YENI_SATIR_TABLO, bilesikAyir, degerEsit, eskiSapmalari, hucreAyir, hucreGeriAl, hucreKarari, jsonbEsit, kademeKapilari, modelDegeriKapisi, paketIhlalleri, rpcDenetle, yeniSatirGeriAl, yeniSatirKarari, yeniSatirRpc } from './veri-paketi-kurallar.mjs'
+import { DUZ_ALANLARI, PAKET_AD, TABLOLAR, YENI_SATIR_TABLO, bilesikAyir, degerEsit, eskiSapmalari, hucreAyir, hucreGeriAl, hucreKarari, jsonbEsit, kademeKapilari, kolonEsit, modelDegeriKapisi, paketIhlalleri, rpcDenetle, yeniSatirGeriAl, yeniSatirKarari, yeniSatirRpc } from './veri-paketi-kurallar.mjs'
 
 const sapmaMetni = (sapma) => sapma.map((x) => `${x.anahtar}.${x.hucre} (RPC eski=${JSON.stringify(x.eski)}, beklenen=${JSON.stringify(x.beklenen)})`).join(', ')
 
@@ -51,6 +52,11 @@ export function baslikNoKapisi(betik = BETIK) {
 
 /** KTL-313: SSS kümelerindeki YENİ metinlerde sağlık beyanı sözcüğü taraması (`yayin-paketi-kurallar.mjs`); onay kapısının zincirine girmesin diye kurallar dosyasında değil burada. */
 export const sssIcerikIhlalleri = (paket) => sssYeniMetinleri(paket).filter((x) => typeof x.metin === 'string' && yasakMi(x.metin)).map((x) => `${x.yer}: sağlık beyanı sözcüğü var`)
+
+/** KTL-334: düz metin kolonlarına yazılan YENİ metinler SSS ile aynı sağlık beyanı taramasından geçer (grup kodu görünen metin değildir). */
+export const metinIcerikIhlalleri = (paket) => (paket?.satirlar ?? [])
+  .filter((s) => s?.hucre !== 'grup' && DUZ_ALANLARI[`${s?.tablo}.${s?.hucre}`]?.tur === 'metin' && yasakMi(s.yeni))
+  .map((s) => `${s.tablo}/${s.anahtar}.${s.hucre}: sağlık beyanı sözcüğü var`)
 
 export const paketYolu = (ad) => {
   if (!PAKET_AD.test(ad ?? '')) throw Object.assign(new Error(`--paket adı geçersiz: ${ad}`), { kod: 2 })
@@ -212,6 +218,8 @@ export async function calis(a, paket, yol) {
     const y = JSON.parse(readFileSync(a.rollback, 'utf8'))
     if (y.kiraci !== kiraci || y.paket !== ad) throw new Error('yedek dosyası bu paket ya da kiracı için değil')
     const atlanan = []
+    // KTL-334: yazımdan sonra canlıdan geri okunup eski hâle dönmediği görülenler
+    const dogrulanamayan = []
     let toplam = 0
     for (const tablo of tablolar) {
       const secili = (y.hucreler ?? []).filter((x) => x.tablo === tablo)
@@ -220,7 +228,10 @@ export async function calis(a, paket, yol) {
       for (const x of secili) {
         const s = paket.satirlar.find((r) => r.tablo === tablo && r.anahtar === x.anahtar && r.hucre === x.hucre)
         const { kolon } = hucreAyir(x.hucre)
-        const gecerli = birikim.get(x.anahtar)?.[kolon] ?? simdi.get(x.anahtar)?.[kolon]
+        // KTL-334: satır canlıda yoksa boşaltılmış hücre "boş" görünür; önce satırın varlığı denetlenir
+        if (!simdi.get(x.anahtar)) { atlanan.push({ tablo, anahtar: x.anahtar, hucre: x.hucre, neden: 'satır canlıda yok' }); continue }
+        const biriken = birikim.get(x.anahtar)
+        const gecerli = biriken && Object.hasOwn(biriken, kolon) ? biriken[kolon] : simdi.get(x.anahtar)[kolon]
         const g = s ? hucreGeriAl(gecerli, s) : { durum: 'atla' }
         if (g.durum === 'geri') birikim.set(x.anahtar, { ...(birikim.get(x.anahtar) ?? {}), [kolon]: g.yeniKolon })
         else atlanan.push({ tablo, anahtar: x.anahtar, hucre: x.hucre, neden: 'canlı değer yazılan değer değil' })
@@ -232,6 +243,12 @@ export async function calis(a, paket, yol) {
         if (sorun.length) throw new Error(`GERİ ALMA KURU KOŞUSU REDDEDİLDİ (${tablo})\n  ${sorun.join('\n  ')}`)
         await yukle(tablo, satirlar, false)
         toplam += satirlar.length
+        // KTL-334: RPC raporu yetmez; canlı geri okunur ve yazılan bütün kolonlar eski hâlinde olmalı
+        const sonra = await oku(tablo, [...birikim.keys()])
+        for (const [anahtarDegeri, kol] of birikim) {
+          const c = sonra.get(anahtarDegeri)
+          for (const [kolon, v] of Object.entries(kol)) if (!c || !kolonEsit(c[kolon], v)) dogrulanamayan.push(`${tablo}/${anahtarDegeri}.${kolon}`)
+        }
       }
     }
     // KTL-310: eklenen satırlar silinmez (DB fiziksel silmeyi engeller); yazılan değerler yerindeyse `arsiv` olur, değişmiş satıra dokunulmaz
@@ -249,6 +266,11 @@ export async function calis(a, paket, yol) {
         if (sorun.length) throw new Error(`GERİ ALMA KURU KOŞUSU REDDEDİLDİ (${YENI_SATIR_TABLO} satır arşivleme)\n  ${sorun.join('\n  ')}`)
         await yukle(YENI_SATIR_TABLO, arsivle, false)
         toplam += arsivle.length
+        const sonra = await oku(YENI_SATIR_TABLO, eklenenSecili.map((s) => s.anahtar))
+        for (const x of arsivle) {
+          const anahtarDegeri = rpcAnahtari(YENI_SATIR_TABLO, x)
+          if (sonra.get(anahtarDegeri)?.satir_durum !== 'arsiv') dogrulanamayan.push(`${YENI_SATIR_TABLO}/${anahtarDegeri}.(satir)`)
+        }
       }
     }
     // KTL-313: SSS kümeleri: canlı küme yazılan yeni kümeyle birebir aynıysa eski küme PAKETTEN yazılır (eski boşsa yeni satırlar arsiv); değişmişse dokunulmaz
@@ -269,10 +291,19 @@ export async function calis(a, paket, yol) {
         if (sorun.length) throw new Error(`GERİ ALMA KURU KOŞUSU REDDEDİLDİ (${SSS_TABLO})\n  ${sorun.join('\n  ')}`)
         await yukleSss(satirlar, false)
         toplam += satirlar.length
+        const sonra = await sssOku(geri.map((x) => x.kume.kod))
+        for (const x of geri) {
+          const c = sonra.get(x.kume.kod)
+          if (!c || !sssKumeEsit(c.satirlar, sssGeriAlSatirlari(x.kume, x.id))) dogrulanamayan.push(`${SSS_TABLO}/${x.kume.kod}.(kume)`)
+        }
       }
     }
-    writeFileSync(join(a.cikti, `geri-alma-${ad}-${damga()}.json`), JSON.stringify({ atlanan }, null, 1))
-    console.log(`GERİ ALMA TAMAM · satır ${toplam} · atlanan ${atlanan.length}`)
+    // KTL-334: dosya her durumda yazılır; atlanan satır ya da doğrulanamayan hücre varsa program hata ile biter
+    writeFileSync(join(a.cikti, `geri-alma-${ad}-${damga()}.json`), JSON.stringify({ atlanan, dogrulanamayan }, null, 1))
+    if (dogrulanamayan.length) console.error(`⛔ GERİ ALMA DOĞRULANAMADI: canlı eski hâlde değil: ${dogrulanamayan.join(', ')}`)
+    if (atlanan.length) console.error(`⛔ GERİ ALMA KISMİ: ${atlanan.length} satır atlandı (yazılan satır ${toplam})`)
+    if (atlanan.length || dogrulanamayan.length) return 1
+    console.log(`GERİ ALMA TAMAM ve doğrulandı · satır ${toplam} · atlanan 0`)
     return 0
   }
 
@@ -305,7 +336,8 @@ export async function calis(a, paket, yol) {
       if (!m) { rapor.push({ ...kimlik, durum: 'canlida-yok' }); continue }
       if (TABLOLAR[tablo].yayindaSart && m.durum !== 'yayinda') { rapor.push({ ...kimlik, durum: 'yayinda-degil' }); continue }
       const { kolon } = hucreAyir(s.hucre)
-      const kr = hucreKarari(birikim.get(s.anahtar)?.[kolon] ?? m[kolon], s)
+      const biriken = birikim.get(s.anahtar)
+      const kr = hucreKarari(biriken && Object.hasOwn(biriken, kolon) ? biriken[kolon] : m[kolon], s)
       rapor.push({ ...kimlik, durum: kr.durum, onceki: kr.onceki ?? null })
       if (kr.durum === 'yazilacak') {
         birikim.set(s.anahtar, { ...(birikim.get(s.anahtar) ?? {}), [kolon]: kr.yeniKolon })
@@ -452,7 +484,9 @@ export async function calis(a, paket, yol) {
   for (const { tablo, satirlar } of hazir) {
     const sonra = await oku(tablo, satirlar.map((x) => rpcAnahtari(tablo, x)))
     for (const s of paket.satirlar.filter((r) => r.tablo === tablo && satirlar.some((x) => rpcAnahtari(tablo, x) === r.anahtar))) {
-      if (hucreKarari(sonra.get(s.anahtar)?.[hucreAyir(s.hucre).kolon], s).durum !== 'zaten-yeni') yanlis.push(`${tablo}/${s.anahtar}.${s.hucre}`)
+      // KTL-334: satır okunamadıysa boşaltma "zaten-yeni" sayılmasın
+      const c = sonra.get(s.anahtar)
+      if (!c || hucreKarari(c[hucreAyir(s.hucre).kolon], s).durum !== 'zaten-yeni') yanlis.push(`${tablo}/${s.anahtar}.${s.hucre}`)
     }
   }
   // KTL-310: eklenen satırlar geri okunur; her yazılan kolon canlıda yazılan değerde olmalı
@@ -476,7 +510,7 @@ async function main() {
   const paket = JSON.parse(readFileSync(yol, 'utf8'))
   if (paket.paket !== a.paket) throw new Error(`paket dosyasındaki ad (${paket.paket}) dosya adıyla (${a.paket}) aynı değil`)
   baslikNoKapisi()
-  const ihlal = [...paketIhlalleri(paket), ...sssIcerikIhlalleri(paket)]
+  const ihlal = [...paketIhlalleri(paket), ...sssIcerikIhlalleri(paket), ...metinIcerikIhlalleri(paket)]
   if (ihlal.length) { console.error(`⛔ PAKET İHLALİ (${ihlal.length}) — HİÇ YAZILMADI:\n  ${ihlal.join('\n  ')}`); return 3 }
   // §6.9 kaynak dosya özeti kapısı: kuru koşu dahil HER koşuda diskteki prototip dosyaları okunur; değişmişse durur
   if (paket.kaynak_dosyalar.length) kaynakDosyaKapisi(paket)

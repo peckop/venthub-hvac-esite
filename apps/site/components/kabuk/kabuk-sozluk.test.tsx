@@ -19,6 +19,9 @@ import { PANEL_MODUL_ANAHTARLARI } from './metin'
  */
 const kapi = vi.hoisted(() => ({ panelKapisi: vi.fn(async (): Promise<void> => undefined) }))
 vi.mock('@/lib/yetki', () => kapi)
+/** Panel düzeni avatar için oturumdaki kullanıcıyı da okur (TSR-268); testte oturum ve sunucu istemcisi yok. */
+vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: async () => ({}) }))
+vi.mock('@/lib/panel/kullanici', () => ({ panelKullanicisi: async () => ({ harf: 'OR', ad: 'ornek.kisi@venthub.test' }) }))
 /** Panel düzeni artık istemci gezinme kabuğunu (usePathname, useRouter) çizer; testte uygulama yönlendiricisi yok. */
 vi.mock('next/navigation', async (gercek) => ({
   ...(await gercek<Record<string, unknown>>()),
@@ -110,8 +113,8 @@ describe('düzenler: kabuk metni sözlükten gelir', () => {
     }
     expect(vitrin.type).toBe(SiteShell)
     expect(panel.type).toBe(PanelGezinmeKabugu)
-    // Modül menüsü yuvası YALNIZ menü verisi ve modül metni taşır; modül metni tam sözlük değil, PANEL_MODUL_ANAHTARLARI (+ pn.kapat) kadardır.
-    expect(Object.keys(panel.props.modul).sort()).toEqual(['metin', 'moduller'])
+    // Modül menüsü yuvası menü verisi, modül metni ve avatar/hesap menüsü alanları (kullaniciHarf, kullaniciAd, siteHref; TSR-268) taşır; modül metni tam sözlük değil, PANEL_MODUL_ANAHTARLARI (+ pn.kapat) kadardır.
+    expect(Object.keys(panel.props.modul).sort()).toEqual(['kullaniciAd', 'kullaniciHarf', 'metin', 'moduller', 'siteHref'])
     expect(Object.keys(panel.props.modul.metin).sort()).toEqual([...new Set([...PANEL_MODUL_ANAHTARLARI, 'pn.kapat'])].sort())
   })
 })
