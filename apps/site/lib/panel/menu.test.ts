@@ -35,7 +35,7 @@ describe('adresler', () => {
   })
 
   it('kurulu sayfa gerçek rotaya, diğeri iskelete gider', () => {
-    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler', urunler: 'urunler', markalar: 'markalar', fiyatlar: 'fiyatlar', sayfalar: 'sayfalar' })
+    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler', urunler: 'urunler', markalar: 'markalar', fiyatlar: 'fiyatlar', sayfalar: 'sayfalar', yazilar: 'yazilar' })
     expect(sayfaAdresi('tr', 'talepler')).toBe('/tr/panel/talepler')
     expect(sayfaAdresi('en', 'urunler')).toBe('/en/panel/urunler')
     expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
@@ -52,7 +52,7 @@ describe('panelModulleri: modül menüsü 69 sayfanın hepsini gösterir', () =>
     expect(sayfalar.map((o) => o.id).sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
   })
 
-  it('talepler, urunler, markalar, fiyatlar ve sayfalar gerçek rotaya gider ve plan etiketi taşımaz; öteki 64 satır plan etiketli ve iskelet adreslidir', () => {
+  it('talepler, urunler, markalar, fiyatlar, sayfalar ve yazılar gerçek rotaya gider ve plan etiketi taşımaz; öteki 63 satır plan etiketli ve iskelet adreslidir', () => {
     const sayfalar = yapraklar(panelModulleri('tr'))
     const talepler = sayfalar.find((o) => o.id === 'talepler')
     expect(talepler?.href).toBe('/tr/panel/talepler')
@@ -60,8 +60,8 @@ describe('panelModulleri: modül menüsü 69 sayfanın hepsini gösterir', () =>
     const urunler = sayfalar.find((o) => o.id === 'urunler')
     expect(urunler?.href).toBe('/tr/panel/urunler')
     expect(urunler?.plan).toBeUndefined()
-    const plan = sayfalar.filter((o) => !['talepler', 'urunler', 'markalar', 'fiyatlar', 'sayfalar'].includes(o.id))
-    expect(plan).toHaveLength(64)
+    const plan = sayfalar.filter((o) => !['talepler', 'urunler', 'markalar', 'fiyatlar', 'sayfalar', 'yazilar'].includes(o.id))
+    expect(plan).toHaveLength(63)
     for (const oge of plan) {
       expect(oge.plan, oge.id).toBe(true)
       expect(oge.href, oge.id).toBe(`/tr/panel/plan/${oge.id}`)
