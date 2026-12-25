@@ -44,6 +44,8 @@ export interface TextFieldProps {
   hata?: boolean | string;
   /** Etikette kırmızı * + aria-required. */
   zorunlu?: boolean;
+  /** Pasif alan (henüz açık olmayan yüzey, STS-76 OD-25): yazılamaz, odaklanmaz. */
+  disabled?: boolean;
   /** Etiket yanındaki ek yazı ("· " + ek); verilirse t.zorunlu yerine yazılır. Zorunlu olmayan alanda "isteğe bağlı" için de kullanılır. */
   ek?: string;
   /** Kutunun altındaki açıklama (aria-describedby). */
@@ -53,7 +55,7 @@ export interface TextFieldProps {
   id?: string;
   style?: React.CSSProperties;
 }
-export function TextField({ yardim, kaydirici, etiket, deger, onDeger, yerTutucu, birim, tip = 'text', otomatik, sayisal = false, cokSatir = false, satir, zorunlu = false, hata = false, ek, aciklama, metin, id, hucre = false, etiketGizli = false, sayiAdim, style }: TextFieldProps) {
+export function TextField({ yardim, kaydirici, etiket, deger, onDeger, yerTutucu, birim, tip = 'text', otomatik, sayisal = false, cokSatir = false, satir, zorunlu = false, disabled = false, hata = false, ek, aciklama, metin, id, hucre = false, etiketGizli = false, sayiAdim, style }: TextFieldProps) {
   /* sayiAdim {min,max,adim} (10-28 'sayıyı indirip çıkaracak pratik araç'): sayı kutusu — ok tuşları, fare tekeri değil, tarayıcı ▲▼ düğmeleri; mobilde sayı klavyesi. */
   /* hucre (Recep 10-28 'derli toplu tablo'): tablo hücresi — etiket görünmez (aria-label), 36 px, sağa yaslı rakam, birim sütun başlığında. */
   const [odak, setOdak] = React.useState(false);
@@ -70,7 +72,7 @@ export function TextField({ yardim, kaydirici, etiket, deger, onDeger, yerTutucu
   const duyuru = useAlanDuyurusu();
   const tanimIds = [acId, hataId, satirHataId].filter(Boolean).join(' ') || undefined;
   const ortak: React.InputHTMLAttributes<HTMLInputElement> & React.TextareaHTMLAttributes<HTMLTextAreaElement> = {
-    id: kimlik, value: deger ?? '', placeholder: yerTutucu, 'aria-label': (hucre || etiketGizli) && typeof etiket === 'string' ? etiket : undefined /* etiketGizli (11-07): görünür etiket alanın üstünde başka öğede (İletişim model arama) */, ...(sayiAdim ? { min: sayiAdim.min, max: sayiAdim.max, step: sayiAdim.adim || 1 } : {}), required: zorunlu || undefined, 'aria-required': zorunlu || undefined, 'aria-invalid': hata ? true : undefined, 'aria-describedby': tanimIds,
+    id: kimlik, value: deger ?? '', placeholder: yerTutucu, 'aria-label': (hucre || etiketGizli) && typeof etiket === 'string' ? etiket : undefined /* etiketGizli (11-07): görünür etiket alanın üstünde başka öğede (İletişim model arama) */, ...(sayiAdim ? { min: sayiAdim.min, max: sayiAdim.max, step: sayiAdim.adim || 1 } : {}), required: zorunlu || undefined, disabled: disabled || undefined, 'aria-required': zorunlu || undefined, 'aria-invalid': hata ? true : undefined, 'aria-describedby': tanimIds,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onDeger && onDeger(e.target.value), onFocus: () => setOdak(true), onBlur: () => { setOdak(false); if (tip === 'email') setCikti(true); }, onMouseEnter: hucre ? () => setUst(true) : undefined, onMouseLeave: hucre ? () => setUst(false) : undefined,
     style: {
       display: 'block', width: '100%', boxSizing: 'border-box', margin: 0, ...(hucre ? {} : { flex: 'var(--alan-kontrol-esnek, 0 0 auto)', minWidth: 0, maxWidth: 'var(--ayar-kontrol-max, none)', }), minHeight: cokSatir ? 'calc(3 * 1.5em + 22px)' : hucre ? 'var(--kontrol-36)' : 'var(--hedef-min)', height: cokSatir ? undefined : hucre ? 'var(--kontrol-36)' : 'var(--alan-boy, var(--hedef-min))', ...(cokSatir || hucre ? {} : { minHeight: 'var(--alan-boy, var(--hedef-min))' }),

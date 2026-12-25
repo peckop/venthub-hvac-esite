@@ -40,7 +40,7 @@ export default async function OdemeSonucRotasi({ params, searchParams }: Ozellik
     <OdemeBasarisizGovdesi
       dil={lang}
       metin={redMetniDilden(lang)}
-      adresler={{ anasayfa: `/${lang}`, odeme, destek: rotaAdresi('sabit', 'destek', lang) ?? `/${lang}` }}
+      adresler={{ odeme, destek: rotaAdresi('sabit', 'destek', lang) ?? `/${lang}` }}
     />
   )
 }
