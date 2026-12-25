@@ -93,6 +93,13 @@ describe('KTL-334: yazılabilir kolonlar', () => {
     }
   })
 
+  it('aynı kolonda hem bütün hücre hem alt alan hücresi yazılamaz (sıraya bağlı sonuç)', () => {
+    const kurallar = { 'katalog_aile.seri_kaydi': { tur: 'nesne' }, 'katalog_aile.seri_kaydi.ozetMetin': { tur: 'nesne' } }
+    expect(ihlal([satir('katalog_aile', 'lineo', 'seri_kaydi', { a: 1 }, null), satir('katalog_aile', 'lineo', 'seri_kaydi.ozetMetin', { b: 2 }, null)], kurallar)).toMatch(/hem bütün hücre hem alt alan/)
+    expect(ihlal([satir('katalog_aile', 'lineo', 'seri_kaydi.ozetMetin', { b: 2 }, null), satir('katalog_aile', 'lineo', 'seri_kaydi', { a: 1 }, null)], kurallar)).toMatch(/hem bütün hücre hem alt alan/)
+    expect(ihlal([satir('katalog_aile', 'lineo', 'seri_kaydi.ozetMetin', { b: 2 }, null), satir('katalog_aile', 'kuzey', 'seri_kaydi', { a: 1 }, null)], kurallar)).not.toMatch(/hem bütün hücre hem alt alan/)
+  })
+
   it('düz kolon kuralı sabit: tür, alt alan, tam sayı, grup kodu', () => {
     expect(ihlal([satir('katalog_aile', 'lineo', 'aciklama_tr', 5, null)], { 'katalog_aile.aciklama_tr': { tur: 'sayi' } })).toMatch(/kural türü "metin" olmalı/)
     expect(ihlal([satir('katalog_aile', 'lineo', 'aciklama_tr.x', 'a', null)])).toMatch(/düz kolondur/)

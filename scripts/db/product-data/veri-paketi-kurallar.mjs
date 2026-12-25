@@ -201,6 +201,8 @@ export function paketIhlalleri(p) {
   else for (const [i, k] of kd.entries()) if (typeof k?.yol !== 'string' || !/^[0-9a-f]{64}$/.test(k?.sha256 ?? '')) h.push(`kaynak_dosyalar[${i}]: yol ya da 64 haneli sha256 eksik`)
   const kurallar = p?.alan_kurallari ?? {}
   const gorulen = new Set()
+  /** KTL-334 denetçi 6: aynı kolonda hem bütün hücre hem alt alan hücresi yazılamaz (sonuç sıraya bağlı olurdu); anahtar tablo/anahtar/kolon -> {butun, alt} */
+  const kolonKipi = new Map()
   const sayim = {}
   const hedefler = new Set()
   for (const [i, s] of (p?.satirlar ?? []).entries()) {
@@ -280,6 +282,13 @@ export function paketIhlalleri(p) {
     if (kural.dogrulama === 'sayi-katalog-metninde' && s.yeni !== null && !katalogSayilari(s.katalog_metni).some((n) => Math.abs(n - s.yeni) < 1e-9)) h.push(`${ad}: ${s.yeni} katalog metnindeki sayılar arasında değil (${s.katalog_metni})`)
     if (gorulen.has(ad)) h.push(`${ad}: iki kez`)
     gorulen.add(ad)
+    {
+      const kk = `${s.tablo}/${s.anahtar}/${hc.kolon}`
+      const kip = kolonKipi.get(kk) ?? { butun: false, alt: false }
+      if (hc.alan) kip.alt = true; else kip.butun = true
+      kolonKipi.set(kk, kip)
+      if (kip.butun && kip.alt) h.push(`${ad}: aynı kolonda hem bütün hücre hem alt alan hücresi yazılamaz (${hc.kolon})`)
+    }
     sayim[`${s.tablo}.${s.hucre}`] = (sayim[`${s.tablo}.${s.hucre}`] ?? 0) + 1
     hedefler.add(`${s.tablo}/${s.anahtar}`)
   }
