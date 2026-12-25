@@ -7,6 +7,7 @@ import { OlcuBaglam } from '../ds/shell/KiyasBaglam'
 import { dilMi, VARSAYILAN_DIL, type Dil } from '@/lib/dil'
 import { useMobil } from './mobil-mi'
 import { bildirimKurucu, hesapKurucu, tekKutuKurucu, yardimKurucu } from './panel-ust-serit'
+import { panelCikisi } from './panel-cikis'
 
 /** Menü satırı: işlev taşımaz (sunucu düzeninden istemciye geçirilebilir), gezinme `href` ile. */
 export type PanelMenuOge = Omit<ModuleShellItem, 'onClick' | 'alti'> & { alti?: PanelMenuOge[] }
@@ -97,10 +98,10 @@ export function PanelModulKabugu({ modul, children }: { modul: PanelModul; child
   const isler = modul.isler?.href ? { ...modul.isler, onClick: git(modul.isler.href) } : modul.isler
 
   // Arka ucu olmayan yüzeyler "Henüz açık değil" diye işaretli; sayı ve sonuç uydurulmaz (panel-ust-serit.ts).
-  const tekKutu = tekKutuKurucu(modul.moduller, modul.metin, (adres) => router.push(adres))
+  const tekKutu = tekKutuKurucu(modul.moduller, modul.metin, (adres) => router.push(adres), dil)
   const bildirim = bildirimKurucu(modul.metin)
   const yardim = yardimKurucu(modul.metin)
-  const hesap = hesapKurucu({ dil, metin: modul.metin, kullaniciAd: modul.kullaniciAd, siteHref: modul.siteHref, git: (adres) => router.push(adres) })
+  const hesap = hesapKurucu({ dil, metin: modul.metin, kullaniciAd: modul.kullaniciAd, siteHref: modul.siteHref, git: (adres) => router.push(adres), cikis: () => { void panelCikisi({ dil, git: (adres) => window.location.assign(adres) }) } })
 
   return (
     <OlcuBaglam.Provider value={mobil}>
