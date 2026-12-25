@@ -1,7 +1,10 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import type { PanelMenuOge, PanelModulKaydi } from '@/components/kabuk'
-import { KURULU_SAYFALAR, PANEL_KOKU, PANEL_OLCUM_KOKU, panelAdresi, planSayfasiMi, sayfaAdresi, tabanAdresi, urunKartiAdresi } from './adres'
+import { KURULU_SAYFALAR, OLCUM_SAYFALARI, PANEL_KOKU, PANEL_OLCUM_KOKU, panelAdresi, planSayfasiMi, sayfaAdresi, tabanAdresi, urunKartiAdresi } from './adres'
 import { panelModulleri } from './menu'
 import { PLAN_SAYFALARI, type PlanSayfaKimligi } from './modul-plan'
 import { seciliKimlik } from './secili'
@@ -178,8 +181,20 @@ describe('ölçüm tabanı (TSR-257 ek): menü /panel-olcum altına gider, gerç
     // Elle sayı yok: plan her panel PR'ında büyür.
     expect(sayfalar).toHaveLength(Object.keys(PLAN_SAYFALARI).length)
     for (const oge of sayfalar) {
-      expect(oge.href, oge.id).toBe(`/${dil}/panel-olcum/plan/${oge.id}`)
+      const kurulu = OLCUM_SAYFALARI.has(oge.id as PlanSayfaKimligi) ? KURULU_SAYFALAR[oge.id as PlanSayfaKimligi] : undefined
+      expect(oge.href, oge.id).toBe(kurulu === undefined ? `/${dil}/panel-olcum/plan/${oge.id}` : `/${dil}/panel-olcum/${kurulu}`)
       expect(oge.href?.includes('/panel/'), oge.id).toBe(false)
+    }
+  })
+
+  it('ölçüm sayfası olan kimlik KURULU_SAYFALAR\'da da vardır ve ölçüm rotasının dosyası app/ altında bulunur; gerçek menü adresi değişmez', () => {
+    const kok = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'app', '[lang]', '(panel-olcum)', 'panel-olcum')
+    for (const kimlik of OLCUM_SAYFALARI) {
+      const yol = KURULU_SAYFALAR[kimlik]
+      expect(yol, kimlik).toBeDefined()
+      expect(existsSync(path.join(kok, ...(yol ?? '').split('/'), 'page.tsx')), `${kimlik}: ölçüm rotası yok`).toBe(true)
+      expect(sayfaAdresi('tr', kimlik), kimlik).toBe(`/tr/panel/${yol}`)
+      expect(sayfaAdresi('tr', kimlik, PANEL_OLCUM_KOKU), kimlik).toBe(`/tr/panel-olcum/${yol}`)
     }
   })
 
