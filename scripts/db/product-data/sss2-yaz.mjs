@@ -41,7 +41,7 @@ export function argumanlar(argv) {
   return a
 }
 
-/** Yazım onayı YAZIMIN YAPILDIĞI işlevde aranır (duzeltme4-yaz.mjs deseni): `--apply`/`--rollback` anahtar + özet olmadan hiçbir şey okumaz/yazmaz. */
+/** Yazım onayı YAZIMIN YAPILDIĞI işlevde aranır: `--apply`/`--rollback` anahtar + özet olmadan hiçbir şey okumaz/yazmaz. */
 export function yazimOnayi(a, manifest, manifestSha) {
   if (!a.apply && !a.rollback) return
   if (!a['beklenen-ozet']) throw new Error('YAZIM ONAYI YOK (--beklenen-ozet <sha256> zorunlu: OPS kartta onaylanan manifest özetini verir)')

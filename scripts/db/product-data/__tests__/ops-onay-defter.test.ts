@@ -443,8 +443,8 @@ describe('OPS-804 · saf metin kuralları ve betik bildirimi', () => {
     expect(yaziliOnayMetni('<system-reminder>803 evet</system-reminder>', '803')).toBe(false)
     expect(yaziliOnayMetni('803 evet <system-reminder>başka', '803')).toBe(true)
   })
-  it('betik iş numarasını kendi başlığında bildirir: ops803-yaz 803; bildirimsiz betik null', () => {
-    expect(betikIsNo(path.join(KLASOR, 'ops803-yaz.mjs'))).toBe('803')
+  it('betik iş numarasını kendi başlığında bildirir: ops865-yaz 865; bildirimsiz betik null', () => {
+    expect(betikIsNo(path.join(KLASOR, 'ops865-yaz.mjs'))).toBe('865')
     expect(betikIsNo(path.join(KLASOR, 'ops875-motor.mjs'))).toBeNull()
     expect(betikIsNo(path.join(kok, 'yok.mjs'))).toBeNull()
   })

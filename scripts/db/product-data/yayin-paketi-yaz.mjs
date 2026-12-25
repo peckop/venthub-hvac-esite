@@ -45,7 +45,7 @@ export function yazimOnayi(a, planSha, giris = null) {
   const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env, undefined, { isNo })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
   if (d.yol === 'anahtar') return
-  // OPS-804 yazılı onay: "<iş no> evet" sözü içerik taşımaz; bu yüzden ONAYLI PAKETE bağlanır (cap-paket-yaz.mjs kalıbı)
+  // OPS-804 yazılı onay: "<iş no> evet" sözü içerik taşımaz; bu yüzden ONAYLI PAKETE bağlanır
   if (!giris) throw new Error('YAZIM ONAYI YOK (yazılı onay yolu yalnız paketin kendi giriş betiğiyle açılır: yayin-<paket>-yaz.mjs)')
   if (!OPS_ONAY_NO[a.paket] || isNo !== OPS_ONAY_NO[a.paket]) throw new Error(`YAZIM ONAYI YOK (giriş betiğinin OPS-ONAY-NO değeri ${isNo ?? 'yok'}, ${a.paket} paketi için ${OPS_ONAY_NO[a.paket] ?? 'tanımsız'} gerekir)`)
   // özet ÇAĞIRANIN verdiği değerden değil, diskteki SABİT manifestten hesaplanır ve giriş betiğinin başlığıyla eşleşmelidir

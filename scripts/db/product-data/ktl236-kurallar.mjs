@@ -1,7 +1,7 @@
 /**
  * KTL-236 — Nimus/Nimax canlıda ve UnoPIM'de boş ağırlık, debi ve akım hücrelerinin YALNIZ BOŞ alana yazımı (iki baskının aynı değeri verdiği hücreler): saf kurallar.
  * Hedefler iki yer: UnoPIM (values.common, ölçü nesnesi) ve canlı katalog_model.teknik (jsonb, düz sayı). Alan DOLUYSA satır yazılmaz, raporlanır.
- * ops803-kurallar.mjs ile aynı yöntem; yalnız alan kümesi ve beklenen sayım farklıdır.
+ * OPS-803 boş alan paketiyle aynı yöntem (betikleri silindi, git geçmişinde); yalnız alan kümesi ve beklenen sayım farklıdır.
  */
 
 /** UnoPIM ölçü alanları: birim, aile, taban birim, base_data böleni. `base_data` = değer / bolen (6 hane). */

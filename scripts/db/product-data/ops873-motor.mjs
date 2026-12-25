@@ -1,6 +1,6 @@
 /**
 /**
- * OPS-873 motoru: ops869-motor.mjs kopyası, yalnız canlı kolu (UnoPIM yazımı yok). Manifestte "eski null" satırları canlı katalog_model.teknik'e YALNIZ BOŞ alana yazılır.
+ * OPS-873 motoru: OPS-869 motorunun kopyası, yalnız canlı kolu (UnoPIM yazımı yok). Manifestte "eski null" satırları canlı katalog_model.teknik'e YALNIZ BOŞ alana yazılır.
  * Çağıran betik (`ops873-yaz.mjs`) başlığında OPS-ONAY-NO ve OPS-ONAY-MANIFEST-SHA256 taşır; onay o betiğe bağlanır.
  * Varsayılan KURU KOŞU (yalnız okur). Yazım ve geri alma bayrakları yalnız OPS penceresinde, Recep "yaz" dedikten sonra, `--beklenen-ozet` ve `_ops-onay.mjs` kapısıyla.
  * Canlı yazım yalnız `katalog_yukle` RPC'si (karar 413).

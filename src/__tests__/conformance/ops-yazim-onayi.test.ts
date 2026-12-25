@@ -234,7 +234,7 @@ describe('INV-OPS-YAZIM-ONAYI-1 · kapsam (erişim ve çağrı)', () => {
   const yazanlar = yazanBetikler(KLASOR)
 
   it('tarama genel yazıcıyı ve dolaylı giden betikleri görür (kör değil, ad ile)', () => {
-    for (const ad of ['veri-paketi-yaz.mjs', 'yayin-paketi-yaz.mjs', 'ktl300-egri-yaz.mjs', 'ktl240-yaz.mjs', 'yayin-sanikit-yaz.mjs']) {
+    for (const ad of ['veri-paketi-yaz.mjs', 'yayin-paketi-yaz.mjs', 'ktl300-egri-yaz.mjs', 'ops870-yaz.mjs', 'yayin-sanikit-yaz.mjs']) {
       expect(yazanlar, ad).toContain(ad)
     }
   })

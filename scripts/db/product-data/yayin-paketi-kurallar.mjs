@@ -24,7 +24,7 @@ export const normalMetin = (t) => String(t).replace(/\u00A0/g, '').normalize('NF
 export const ARIT_KOKU = /(?<!\p{L})arit(?!h)/u
 const aritMetni = (t) => String(t).replace(/[\u00A0\u2010-\u2015-]/g, ' ').normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').replace(/ı/g, 'i').toLowerCase()
 export const yasakMi = (t) => typeof t === 'string' && (YASAK_SOZCUK.test(normalMetin(t)) || ARIT_KOKU.test(aritMetni(t)))
-/** Kiracı SABİTTİR: manifestteki değer buna eşit olmayan paket çalışmaz (onaysiz-paket-yaz.mjs ONAYLI_KIRACI kalıbı). */
+/** Kiracı SABİTTİR: manifestteki değer buna eşit olmayan paket çalışmaz. */
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 /** Performans değeri olmayan alanlara dokunulmaz: paket yalnız yukarıdaki alanları ve durumu yazar. */
 export const YASAK_ANAHTAR = ['teknik', 'ekstra', 'kontrol', 'hiz_profili', 'isi_egrisi', 'slug_tr', 'slug_en', 'ad_tr', 'ad_en']

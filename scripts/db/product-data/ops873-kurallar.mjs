@@ -1,6 +1,6 @@
 /**
  * OPS-873 teknik alan aktarımı (yalnız canlı katalog_model.teknik): Design prototipinin ürün verisinden, canlıda hiç olmayan teknik alanlar YALNIZ BOŞ alana yazılır.
- * SAF kurallar (ops869-kurallar kopyası, UnoPIM kolu çıkarıldı). Her satır "eski null": alan canlıda BOŞ değilse HİÇBİR ŞEY yazılmaz (beklenmeyen: durdurur).
+ * SAF kurallar (OPS-869 kurallarının kopyası, UnoPIM kolu çıkarıldı). Her satır "eski null": alan canlıda BOŞ değilse HİÇBİR ŞEY yazılmaz (beklenmeyen: durdurur).
  * Geri alma: yazılan değer hâlâ yerindeyse alan çıkarılır; sonradan değişmişse dokunulmaz.
  */
 import { bosMu, sayiOku } from './ktl236-kurallar.mjs'
