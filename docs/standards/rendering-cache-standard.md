@@ -603,6 +603,9 @@ gösterir):
   Yeni bir anlık görüntü tablosu eklenince okuması `surecArasiOku` içinden geçer (bekçi çıplak `await tum…(supabase)` yasaklar).
 - **Yarış güvenliği:** okuyucu `<kimlik>.<tablo>.lock` dosyasını `wx` ile yaratan süreçtir; sonuç geçici dosya + `rename` ile atomik yazılır; kilit varken gelenler 100 ms aralıkla dosyayı bekler.
   Ölü okuyucunun kilidi 120 sn sonra silinir, bekleme 120 sn'yi aşarsa süreç KENDİ canlı okumasını yapar (uyarı günlüğüyle): paylaşım tasarruftur, doğruluk koşulu değil.
+- **Kilidi alınca yeniden bakış:** "dosya yok" görüp bekleyen süreç kilidi aldığında dosyaya bir kez daha bakar; okuyucu bu arada yazıp kilidi bırakmışsa canlı okuma yapılmaz (kapı: `derleme-paylasim.test.ts` YARIŞ testi).
+- **Ölçüm günlüğü (CI imaj derlemesi günlüğünden sayılır):** her canlı okuma `[derleme-paylasim] canli-okuma tablo=<ad> kimlik=<ilk 8 hane> pid=<pid>`, paylaşımdan okuyan `[derleme-paylasim] dosyadan tablo=<ad> pid=<pid>` satırı yazar (stdout, sır yok).
+  Başarı ölçütü: günlükte tablo başına `canli-okuma` satırı sayısı 1 (uyarı satırları `katalog-derleme-paylasim-*` yoksa).
 - **Bayatlık ve kiracı (kural 12):** kimlik her derlemede rastgele üretilir (`lib/supabase/derleme-kimligi.ts`, `next.config.ts` yüklenirken, yalnız `next build` komutunda; işçilere ortam değişkeni olarak miras kalır).
   Önceki derlemenin dosyası (kalıcı `.next/cache`) eşleşmez, okunmaz; zarf kimlik, vitrin kiracısı, veritabanı adres kökü, tablo adı ve sürümü taşır, biri uyuşmazsa dosya reddedilir.
   Anlık görüntü dilden bağımsızdır (iki dilin slug kolonları birlikte gelir), bu yüzden dil anahtarı yoktur.

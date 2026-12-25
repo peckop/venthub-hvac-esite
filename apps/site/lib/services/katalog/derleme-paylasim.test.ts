@@ -21,6 +21,8 @@ let dizin: string
 let ayar: PaylasimAyari
 let uyarilar: string[]
 let yazilan: ReturnType<typeof vi.spyOn>
+let bilgiler: string[]
+let bilgiYazilan: ReturnType<typeof vi.spyOn>
 
 const KIMLIK = 'kimlik-a'
 const SATIRLAR = [{ id: 'a', ad: 'Alfa', ic: { x: [1, 2] }, bos: null }, { id: 'b', ad: 'Beta', ic: null, bos: null }]
@@ -33,10 +35,16 @@ beforeEach(async () => {
     uyarilar.push(String(parca))
     return true
   })
+  bilgiler = []
+  bilgiYazilan = vi.spyOn(process.stdout, 'write').mockImplementation((parca: unknown) => {
+    if (String(parca).startsWith('[derleme-paylasim]')) bilgiler.push(String(parca).trimEnd())
+    return true
+  })
 })
 
 afterEach(async () => {
   yazilan.mockRestore()
+  bilgiYazilan.mockRestore()
   await rm(dizin, { recursive: true, force: true })
 })
 
@@ -126,6 +134,34 @@ describe('surecArasiOku', () => {
     // Yenilenen dosya artık geçerli: sonraki işçi okumaz.
     expect(await surecArasiOku('aile', vi.fn(async () => []), ayar)).toEqual(SATIRLAR)
     expect(JSON.parse(await readFile(dosya, 'utf8')).veri).toEqual(SATIRLAR)
+  })
+
+  it('YARIŞ: kilit alındığı anda dosya belirmişse (önceki okuyucu yazıp kilidi bıraktı) canlı okuma YAPILMAZ, dosyadaki veri kullanılır', async () => {
+    const oku = vi.fn(async () => [{ id: 'canli' }])
+    const veri = await surecArasiOku('aile', oku, ayar, {
+      kilitten_sonra: async () => {
+        await writeFile(path.join(dizin, `${KIMLIK}.aile.json`), ZARF(SATIRLAR), 'utf8')
+      },
+    })
+    expect(veri).toEqual(SATIRLAR)
+    expect(oku).not.toHaveBeenCalled()
+    expect(bilgiler).toEqual([`[derleme-paylasim] dosyadan tablo=aile pid=${process.pid}`])
+    expect(await readdir(dizin)).toEqual([`${KIMLIK}.aile.json`]) // kilit bırakıldı
+  })
+
+  it('ÖLÇÜM GÜNLÜĞÜ: canlı okuma tablo başına tek satır (kimlik ilk 8 hane, pid), dosyadan okuyan ayrı satır; sır yok, paylaşım kapalıyken satır yok', async () => {
+    const uzun = { ...ayar, kimlik: 'abcdef12-3456-7890' }
+    await surecArasiOku('aile', async () => SATIRLAR, uzun)
+    await surecArasiOku('aile', async () => [], uzun)
+    await surecArasiOku('kategori', async () => SATIRLAR, uzun)
+    expect(bilgiler).toEqual([
+      `[derleme-paylasim] canli-okuma tablo=aile kimlik=abcdef12 pid=${process.pid}`,
+      `[derleme-paylasim] dosyadan tablo=aile pid=${process.pid}`,
+      `[derleme-paylasim] canli-okuma tablo=kategori kimlik=abcdef12 pid=${process.pid}`,
+    ])
+    bilgiler.length = 0
+    await surecArasiOku('aile', async () => SATIRLAR, null)
+    expect(bilgiler).toEqual([])
   })
 
   it('okuma hatası yutulmaz: aynen yükselir, kilit bırakılır, yarım dosya yazılmaz; sonraki çağrı yeniden dener', async () => {

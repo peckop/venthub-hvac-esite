@@ -136,6 +136,8 @@ export interface PaylasimSecenegi {
   readonly bekleme_araligi_ms?: number
   readonly bekleme_zaman_asimi_ms?: number
   readonly kilit_omru_ms?: number
+  /** Yalnız test: kilit alındıktan hemen sonra çağrılır (başka sürecin dosyayı tam bu anda yazmasını simüle eder). */
+  readonly kilitten_sonra?: () => Promise<void>
 }
 
 /**
@@ -153,6 +155,15 @@ export async function surecArasiOku<T>(
     gunluk('uyari', 'katalog-derleme-paylasim-gecersiz-ad', { ad })
     return oku()
   }
+  // ÖLÇÜM GÜNLÜĞÜ (build günlüğünden sayılır: tablo başına `canli-okuma` satırı sayısı = gerçek Supabase okuması). Bilgi düzeyi, stdout; sır yok (kimlik ilk 8 hane).
+  const canliOku = (): Promise<T[]> => {
+    process.stdout.write(`[derleme-paylasim] canli-okuma tablo=${ad} kimlik=${ayar.kimlik.slice(0, 8)} pid=${process.pid}\n`)
+    return oku()
+  }
+  const dosyadan = (veri: unknown): T[] => {
+    process.stdout.write(`[derleme-paylasim] dosyadan tablo=${ad} pid=${process.pid}\n`)
+    return veri as T[]
+  }
   const aralik = secenek.bekleme_araligi_ms ?? BEKLEME_ARALIGI_MS
   const sinir = Date.now() + (secenek.bekleme_zaman_asimi_ms ?? BEKLEME_ZAMAN_ASIMI_MS)
   const kilitOmru = secenek.kilit_omru_ms ?? KILIT_OMRU_MS
@@ -163,12 +174,12 @@ export async function surecArasiOku<T>(
     await mkdir(ayar.dizin, { recursive: true })
   } catch (e) {
     gunluk('uyari', 'katalog-derleme-paylasim-dizin-acilamadi', { ad, neden: hataKodu(e) ?? hataIletisi(e) })
-    return oku()
+    return canliOku()
   }
 
   for (;;) {
     const okuma = await dosyayiOku(dosya, ayar, ad)
-    if (okuma.durum === 'tamam') return okuma.veri as T[]
+    if (okuma.durum === 'tamam') return dosyadan(okuma.veri)
     if (okuma.durum === 'bozuk') {
       gunluk('uyari', 'katalog-derleme-paylasim-dosya-gecersiz', { ad, neden: okuma.neden })
       // Bozuk dosya ile kilitlenip beklemek yok: canlı okunur ve dosya (yazılabiliyorsa) yenisiyle değişir.
@@ -180,7 +191,7 @@ export async function surecArasiOku<T>(
     } catch (e) {
       if (hataKodu(e) !== 'EEXIST') {
         gunluk('uyari', 'katalog-derleme-paylasim-kilit-acilamadi', { ad, neden: hataKodu(e) ?? hataIletisi(e) })
-        return oku()
+        return canliOku()
       }
       // Kilit başkasında: bekle. Kilit ölü okuyucudan kaldıysa kaldır; süre dolduysa kendi canlı okumana dön.
       try {
@@ -190,7 +201,7 @@ export async function surecArasiOku<T>(
       }
       if (Date.now() >= sinir) {
         gunluk('uyari', 'katalog-derleme-paylasim-bekleme-doldu', { ad })
-        return oku()
+        return canliOku()
       }
       await bekle(aralik)
       continue
@@ -199,7 +210,11 @@ export async function surecArasiOku<T>(
     // Okuyucu BİZ: kilit tutamağı işi bitene dek açık kalır (Windows'ta açık dosya silinemez, bu yüzden önce kapatılır).
     try {
       await tutamak.close()
-      const veri = await oku()
+      await secenek.kilitten_sonra?.()
+      // YARIŞ: önceki okuyucu, biz "dosya yok" gördükten SONRA yazıp kilidi bırakmış olabilir; kilidi alınca dosyaya bir kez daha bak, geçerliyse canlı okuma YAPMA.
+      const yeniden = await dosyayiOku(dosya, ayar, ad)
+      if (yeniden.durum === 'tamam') return dosyadan(yeniden.veri)
+      const veri = await canliOku()
       try {
         await atomikYaz(dosya, { surum: ZARF_SURUMU, kimlik: ayar.kimlik, kiraci: ayar.kiraci, kaynak: ayar.kaynak, ad, veri })
       } catch (e) {
