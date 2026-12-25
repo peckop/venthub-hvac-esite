@@ -7,6 +7,7 @@ import type { Dil } from '@/lib/dil'
 import { RAF_ANAHTARLARI } from '@/lib/katalog/sayfa/anasayfa-metin'
 import { gunYaz } from '@/lib/panel/fiyatlar/kur'
 import { yazilariOku } from '@/lib/panel/katalog-icerigi/okuma'
+import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 
 import type { KatalogIcerigiMetni } from '../metin'
 
@@ -16,7 +17,7 @@ import type { KatalogIcerigiMetni } from '../metin'
  * taslak ve arşiv yazı bu listede görünmez. Konu adı bilinmiyorsa (sitedeki üç konu dışında) yazılmaz; ham kod gösterilmez.
  */
 export async function YaziVerisi({ supabase, dil, metin }: { supabase: SupabaseClient<Database>; dil: Dil; metin: KatalogIcerigiMetni }) {
-  const okuma = await yazilariOku(supabase)
+  const okuma = await yazilariOku(supabase, await kiraciKimligiOku(supabase))
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['liste.yetkisiz']}</p>
   if (okuma.yazilar.length === 0) return <p>{metin['liste.bos-deger']}</p>

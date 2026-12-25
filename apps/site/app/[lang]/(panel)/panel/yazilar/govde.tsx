@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { YaziListesi } from '@/components/panel/yazilar/yazi-listesi'
 import type { Dil } from '@/lib/dil'
+import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { tarihiYaz, type YaziSatiri, yazilariOku } from '@/lib/panel/yazilar/okuma'
 import type { YaziGorunumu } from '@/lib/panel/yazilar/suzgec'
 import { konuAdiBul, type YaziMetni, yaziMetniDilden } from './metin-dilden'
@@ -54,7 +55,7 @@ function gorunumeCevir(y: YaziSatiri, metin: YaziMetni): YaziGorunumu {
 }
 
 async function YazilarVerisi({ supabase, dil, metin }: { supabase: SupabaseClient<Database>; dil: Dil; metin: YaziMetni }) {
-  const okuma = await yazilariOku(supabase)
+  const okuma = await yazilariOku(supabase, await kiraciKimligiOku(supabase))
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['liste.yetkisiz']}</p>
   return (

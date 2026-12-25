@@ -11,6 +11,7 @@ import { Chip } from '@/components/ds/surface/Chip'
 import type { Dil } from '@/lib/dil'
 import { ANA_SAYFA_BOLUMLERI } from '@/lib/panel/katalog-icerigi/bolumler'
 import { sekmeleriOku } from '@/lib/panel/katalog-icerigi/okuma'
+import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import type { BinaSekmesi } from '@/lib/panel/katalog-icerigi/tipler'
 
 import type { KatalogIcerigiMetni } from '../metin'
@@ -99,7 +100,7 @@ function sekmeAdi(s: BinaSekmesi, dil: Dil): string {
 
 /** Sekmeler (KI-6): ana sayfadaki bina sekmeleri, çip olarak. Sitede görünenlerin hepsi seçili gelir (gizleme kaydı yoktur); çipler değişmez. */
 export async function SekmeVerisi({ supabase, dil, metin }: { supabase: SupabaseClient<Database>; dil: Dil; metin: KatalogIcerigiMetni }) {
-  const okuma = await sekmeleriOku(supabase)
+  const okuma = await sekmeleriOku(supabase, await kiraciKimligiOku(supabase))
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['liste.yetkisiz']}</p>
   const cipler = okuma.sekmeler.map((s) => ({ kod: s.kod, ad: sekmeAdi(s, dil) })).filter((s) => s.ad !== '')

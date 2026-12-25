@@ -73,7 +73,7 @@ describe('kolon grant alt kümesi (M2 §11)', () => {
 
   it('uygulama_mahal: seçilen ve süzülen kolonlar izinli kümededir; kaynak seçilmez', async () => {
     const istekler: KayitliIstek[] = []
-    await sekmeleriOku(sahteIstemci({ mahal: { veri: [mahalSatiri('konut', 'bina', 'Konut')] } }, istekler))
+    await sekmeleriOku(sahteIstemci({ mahal: { veri: [mahalSatiri('konut', 'bina', 'Konut')] } }, istekler), '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30')
     const secilen = secilenler(istekler[0])
     expect(secilen.length).toBeGreaterThan(0)
     const izin = izinli('uygulama_mahal')
@@ -83,7 +83,7 @@ describe('kolon grant alt kümesi (M2 §11)', () => {
 
   it('icerik_yazi: seçilen, sıralanan ve süzülen kolonlar izinli kümededir; kaynak seçilmez', async () => {
     const istekler: KayitliIstek[] = []
-    await yazilariOku(sahteIstemci({ yazi: { veri: [yaziSatiri('a', 'Yazı')] } }, istekler))
+    await yazilariOku(sahteIstemci({ yazi: { veri: [yaziSatiri('a', 'Yazı')] } }, istekler), '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30')
     const secilen = secilenler(istekler[0])
     expect(secilen.length).toBeGreaterThan(0)
     const izin = izinli('icerik_yazi')
