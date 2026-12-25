@@ -24,7 +24,7 @@ const ON_EK = /^[A-Za-z0-9]{2,6}$/
 
 /** "ARC-326 · başlık" → { onek: 'ARC', sayi: 326 }; numara yoksa ya da alt kart eki varsa null. */
 function numaraCoz(baslik) {
-  const m = require('./kart-no.cjs').baslikNo('(?![A-Za-z0-9])').exec(String(baslik || ''))
+  const m = require('./kart-no.cjs').baslikNo('(?![A-Za-z0-9])', true).exec(String(baslik || ''))
   if (!m) return null
   const [onek, sayi] = m[1].split('-')
   return { onek: onek.toUpperCase(), sayi: Number(sayi) }

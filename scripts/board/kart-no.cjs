@@ -9,7 +9,7 @@
  *
  *  - bilinenNo: serbest metinde YALNIZ bilinen departman önekleri (`UTF-8`, `SHA-256` kart sayılmaz). Kancalar kullanır.
  *  - aramaNo: serbest metinde büyük harfli her `ÖNEK-n` (bilinmeyen pano önekleri de). Denetim betikleri kullanır.
- *  - baslikNo: başlığın BAŞINDAKİ numara (yakalama grubu 1). `3D` başlıkta kullanılmaz: Kokpit DEPARTMAN_BASLIGI ile aynı.
+ *  - baslikNo: başlığın BAŞINDAKİ numara (yakalama grubu 1). `3D` yalnız uc3d=true ile (varsayılan Kokpit DEPARTMAN_BASLIGI ile aynı).
  *  - TAM_NO: yalnız numaradan oluşan dize (büyük harfe çevrilmiş girdi için).
  */
 
@@ -30,9 +30,12 @@ function aramaNo(bayrak = 'g', sonek = '') {
   return new RegExp(`\\b(${ARAMA_ONEK}-${SAYI}${sonek})\\b`, bayrak)
 }
 
-/** Başlık başındaki numara (grup 1). `bitis`: numaradan sonra ne gelemez; varsayılan rakam. */
-function baslikNo(bitis = '(?!\\d)') {
-  return new RegExp(`^\\s*(${BASLIK_ONEK}-${SAYI})${bitis}`)
+/**
+ * Başlık başındaki numara (grup 1). `bitis`: numaradan sonra ne gelemez; varsayılan rakam.
+ * `uc3d`: `3D-n` de kabul edilir (numara sayaçları ve denetim için); varsayılan kapalı = Kokpit DEPARTMAN_BASLIGI ile aynı.
+ */
+function baslikNo(bitis = '(?!\\d)', uc3d = false) {
+  return new RegExp(`^\\s*((?:${BASLIK_ONEK}${uc3d ? '|3[Dd]' : ''})-${SAYI})${bitis}`)
 }
 
 const TAM_NO = new RegExp(`^(?:${BASLIK_ONEK}|3[Dd])-${SAYI}$`)

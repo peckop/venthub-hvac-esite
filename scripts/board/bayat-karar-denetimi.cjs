@@ -44,7 +44,7 @@ function kartNumaralari(metin, haric) {
 }
 
 function kartNoBasliktan(baslik) {
-  const m = baslikNo().exec(String(baslik || ''))
+  const m = baslikNo(undefined, true).exec(String(baslik || ''))
   return m ? m[1].toUpperCase() : null
 }
 

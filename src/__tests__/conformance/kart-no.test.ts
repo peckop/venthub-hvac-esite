@@ -17,7 +17,7 @@ const KN = require_(path.join(KOK, 'scripts', 'board', 'kart-no.cjs')) as {
   ONEKLER: string[]
   bilinenNo: (b?: string) => RegExp
   aramaNo: (b?: string, sonek?: string) => RegExp
-  baslikNo: (bitis?: string) => RegExp
+  baslikNo: (bitis?: string, uc3d?: boolean) => RegExp
   TAM_NO: RegExp
 }
 
@@ -48,6 +48,13 @@ describe('INV-KART-NO-1 · kalıplar', () => {
     expect(KN.baslikNo().exec('2026-12 rapor')).toBeNull()
     expect(KN.baslikNo().exec('ARC-123456')).toBeNull()
     expect(KN.baslikNo('(?![A-Za-z0-9])').exec('ALT-37e x')).toBeNull()
+    expect(KN.baslikNo().exec('3D-5 x')).toBeNull() // Kokpit ile aynı varsayılan
+    expect(KN.baslikNo(undefined, true).exec('3D-5 x')?.[1]).toBe('3D-5')
+  })
+  it('siradaki-kart-no 3D kartlarını sayar (denetçi bulgusu: 3D-1 önerip çakışma yaratıyordu)', () => {
+    const sk = require_(path.join(KOK, 'scripts', 'board', 'siradaki-kart-no.cjs')) as { siradaki: (b: string[], o: string) => { enBuyuk: number; siradaki: string; kartSayisi: number } }
+    const r = sk.siradaki(['3D-5 · x', '3D-9 · y', 'ARC-1 · z'], '3D')
+    expect(r).toMatchObject({ enBuyuk: 9, siradaki: '3D-10', kartSayisi: 2 })
   })
   it('TAM_NO: yalnız numara; I18-7 ve 3D-5 geçerli, boşluk ve sonek geçersiz', () => {
     for (const ok of ['ARC-1', 'I18-7', '3D-5', 'ÇAĞ-12']) expect(KN.TAM_NO.test(ok), ok).toBe(true)
