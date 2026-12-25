@@ -21,7 +21,17 @@ export default async function PanelOlcumDuzeni({ children, params }: { children:
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   return (
-    <PanelGezinmeKabugu metin={kabukMetniDilden(lang)} modul={{ moduller: panelModulleri(lang, PANEL_OLCUM_KOKU), metin: modulMetniDilden(lang) }}>
+    <PanelGezinmeKabugu
+      metin={kabukMetniDilden(lang)}
+      modul={{
+        moduller: panelModulleri(lang, PANEL_OLCUM_KOKU),
+        metin: modulMetniDilden(lang),
+        // Ölçüm yolunda oturum yok: avatar ve hesap menüsü örnek kimlikle çizilir (sahte kişisel veri yok).
+        kullaniciHarf: 'ÖK',
+        kullaniciAd: 'ornek.kullanici@venthub.test',
+        siteHref: `/${lang}`,
+      }}
+    >
       {children}
     </PanelGezinmeKabugu>
   )

@@ -58,8 +58,9 @@ type Modul = {
   SINIFLAYICIDAN_ALINMAYAN: readonly string[]
   DOSYA_SINIRI: number
   siteEkTestleri: (degisen: string[]) => string[]
-  lintDosyalari: (degisen: string[], varMi: (y: string) => boolean) => { dosyalar: string[]; kes: boolean; sayi: number; yoksayilan: number }
+  lintDosyalari: (degisen: string[], varMi: (y: string) => boolean) => { dosyalar: string[]; site: string[]; kes: boolean; sayi: number; yoksayilan: number }
   LINT_TAVAN: number
+  SITE_LINT_AYAR: string[]
   sec: (girdi: unknown) => Sonuc
   globEslesir: (desenler: string[], yol: string) => boolean
   suslerleAc: (desen: string) => string[] | null
@@ -1015,12 +1016,32 @@ describe('INV-TEST-SEC-1 · 5. CLI (calistir): çıktı sözleşmesi, hata → t
     it('ARC-449: lintDosyalari yalnız mevcut kod dosyalarını seçer; silinmiş, belge ve tekrar elenir; tavan aşılırsa lint atlanır', () => {
       const var_ = (y: string) => y !== 'src/silinmis.ts'
       const r = M.lintDosyalari(['src/a.ts', 'src\\b.tsx', 'src/a.ts', 'docs/x.md', 'src/silinmis.ts', 'scripts/c.cjs', 'apps/site/d.ts', '--config=x.js', 'a.json'], var_)
-      // apps/ ve scripts/ yapılandırmada yoksayılı: lint edilmez ama sayılır; '-' ile başlayan ad seçenek sayılmasın diye elenir
-      expect(r).toEqual({ dosyalar: ['src/a.ts', 'src/b.tsx'], kes: false, sayi: 2, yoksayilan: 2 })
+      // scripts/ yapılandırmada yoksayılı: lint edilmez ama sayılır; apps/site ayrı listede (ARC-450); '-' ile başlayan ad seçenek sayılmasın diye elenir
+      expect(r).toEqual({ dosyalar: ['src/a.ts', 'src/b.tsx'], site: ['apps/site/d.ts'], kes: false, sayi: 3, yoksayilan: 1 })
       const cok = Array.from({ length: M.LINT_TAVAN + 1 }, (_, i) => `src/d${i}.ts`)
-      expect(M.lintDosyalari(cok, () => true)).toEqual({ dosyalar: [], kes: true, sayi: M.LINT_TAVAN + 1, yoksayilan: 0 })
+      expect(M.lintDosyalari(cok, () => true)).toEqual({ dosyalar: [], site: [], kes: true, sayi: M.LINT_TAVAN + 1, yoksayilan: 0 })
       expect(M.lintDosyalari(cok.slice(0, M.LINT_TAVAN), () => true).kes).toBe(false)
-      expect(M.lintDosyalari([], () => true)).toEqual({ dosyalar: [], kes: false, sayi: 0, yoksayilan: 0 })
+      expect(M.lintDosyalari([], () => true)).toEqual({ dosyalar: [], site: [], kes: false, sayi: 0, yoksayilan: 0 })
+    })
+    it('ARC-450: apps/site dosyaları ayrı listeye girer; apps/diger, node_modules ve .next dışarıda kalır; tavan site dosyalarını da sayar', () => {
+      const r = M.lintDosyalari(['apps/site/lib/a.ts', 'apps/site/app/[lang]/p.tsx', 'apps/site/node_modules/x/i.js', 'apps/site/.next/s.js', 'apps/site/e2e/.next/y.ts', 'apps/diger/z.ts', 'src/k.ts'], () => true)
+      expect(r.site).toEqual(['apps/site/lib/a.ts', 'apps/site/app/[lang]/p.tsx'])
+      expect(r.dosyalar).toEqual(['src/k.ts'])
+      expect(r.yoksayilan).toBe(4)
+      const siteCok = Array.from({ length: M.LINT_TAVAN + 1 }, (_, i) => `apps/site/lib/s${i}.ts`)
+      expect(M.lintDosyalari(siteCok, () => true)).toMatchObject({ site: [], kes: true, sayi: M.LINT_TAVAN + 1 })
+    })
+    it('ARC-450: --yerel --kuru apps/site dosyası için site yapılandırma etiketli satır basar, kök dosyası etiketsiz', async () => {
+      const kok = kokKur()
+      haritaYaz(kok)
+      mkdirSync(path.join(kok, 'apps/site/lib'), { recursive: true })
+      mkdirSync(path.join(kok, 'src'), { recursive: true })
+      writeFileSync(path.join(kok, 'apps/site/lib/s.ts'), 'export const a = 1\n')
+      writeFileSync(path.join(kok, 'src/k.ts'), 'export const a = 1\n')
+      const r = await yerelKos(kok, 'apps/site/lib/s.ts\0src/k.ts\0', '', { siteVitestKos: () => 0 }, ['--yerel', '--kuru'])
+      expect(r.yazilan).toContain('eslint apps/site/lib/s.ts [apps/site yapılandırması]')
+      expect(r.yazilan).toContain('eslint src/k.ts\n')
+      expect(M.SITE_LINT_AYAR).toEqual(['--config', 'apps/site/eslint.config.mjs', '--max-warnings', '0'])
     })
     it('ARC-449: --yerel --kuru değişen mevcut kod dosyası için "eslint <yol>" satırı basar; vana kapatınca basmaz', async () => {
       const kok = kokKur()
