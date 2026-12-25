@@ -23,17 +23,13 @@ const kok = path.dirname(fileURLToPath(import.meta.url))
 const TIP_DOSYASI = path.resolve(kok, '../../../../src/types/database.types.ts')
 
 /** Süzgeci ZORUNLU dizinler (köke göre `lib/panel/<dizin>`). */
-const KAPSAM: readonly string[] = ['iadeler', 'site-siparisleri', 'kuponlar', 'uyeler', 'gorseller', 'olcu-birimleri', 'urun-iliskileri', 'ayar', 'menuler', 'sayfalar', 'fiyatlar', 'markalar', 'teknik-alanlar', 'urunler']
+const KAPSAM: readonly string[] = ['iadeler', 'site-siparisleri', 'kuponlar', 'uyeler', 'gorseller', 'olcu-birimleri', 'urun-iliskileri', 'ayar', 'menuler', 'sayfalar', 'fiyatlar', 'markalar', 'teknik-alanlar', 'urunler', 'katalog-icerigi', 'yazilar', 'site-seo']
 
 /**
- * Bilinen AÇIK dizinler (bu iş kapsamı dışı). Süzgeç eklenince dizin KAPSAM'a taşınır (bayatlık testi hatırlatır).
- *  - katalog-icerigi, yazilar, site-seo: URN-397 (Ürün, #3856) süzgeç ekleyecek; birleşince bu satırlar KAPSAM'a geçer.
+ * Bilinen AÇIK dizinler: şu an BOŞ (bütün okuma dizinleri süzgeçli; URN-397 #3856 son üçünü KAPSAM'a getirdi). Yeni bir okuma dizini süzgeçsiz
+ * eklenecekse buraya gerekçesiyle yazılır; süzgeç gelince KAPSAM'a taşınır (bayatlık testi hatırlatır). Bekçiyi gevşetmek için kullanılmaz.
  */
-const BEKLEYEN: Readonly<Record<string, string>> = {
-  'katalog-icerigi': 'URN-397',
-  yazilar: 'URN-397',
-  'site-seo': 'URN-397',
-}
+const BEKLEYEN: Readonly<Record<string, string>> = {}
 
 /** `.rpc(...)` çağrıları: kiracı sunucuda. Her ad gerekçelidir; yeni ad buraya yazılmadan test kırılır. */
 const RPC_GEREKCESI: Readonly<Record<string, string>> = {
