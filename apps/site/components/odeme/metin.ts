@@ -100,6 +100,8 @@ export const ODEME_ANAHTARLARI = [
   'odeme.henuz-acik-degil',
   'odeme.gonderim-hata-baslik',
   'odeme.gonderim-hata',
+  'odeme.gonderim-belirsiz-baslik',
+  'odeme.gonderim-belirsiz',
   'ck.kupon',
   'ck.kupon-uygula',
   'tx.e_anasayfa',

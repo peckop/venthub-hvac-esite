@@ -109,7 +109,7 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
   const [hataK, setHataK] = useState<readonly string[] | null>(null)
   const [red, setRed] = useState(reddedildi)
   const [gonderiliyor, setGonderiliyor] = useState(false)
-  const [gonderimHatasi, setGonderimHatasi] = useState(false)
+  const [gonderimHatasi, setGonderimHatasi] = useState<'kesin' | 'belirsiz' | null>(null)
 
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => odemeMetni(metin, anahtar, degerler)
   const yerel = dil === 'en' ? 'en-US' : 'tr-TR'
@@ -189,20 +189,22 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
         return
       }
       setGonderiliyor(true)
-      setGonderimHatasi(false)
-      // K2: gönderim hangi yoldan düşerse düşsün (eşzamanlı fırlatma ya da reddedilen söz) düğme açılır ve görünür hata çıkar; sessiz takılma yok.
-      const basarisiz = () => {
+      setGonderimHatasi(null)
+      // K2: gönderim hangi yoldan düşerse düşsün düğme açılır ve görünür hata çıkar; sessiz takılma yok.
+      // İki hata AYRI söylenir: eşzamanlı fırlatma = istek hiç gitmedi (kesin "alınmadı"); reddedilen söz = istek sunucuya ulaşmış, cevap kaybolmuş olabilir
+      // (belirsiz: "alınmadı" DENMEZ, müşteri siparişlerini kontrol etmeye yönlenir; yoksa ikinci sipariş verir).
+      const basarisiz = (tur: 'kesin' | 'belirsiz') => {
         // Kilit hatadan sonra yeniden kurulur: basılı tutulan Enter düşen uca ardışık gönderim üretmez.
         adimaGirisi.current = saatMs()
         setGonderiliyor(false)
-        setGonderimHatasi(true)
+        setGonderimHatasi(tur)
       }
       try {
         // Gönderilen durumda etkin teslim şekli yazılır (tek seçenekte kendiliğinden seçilmişse `yontem` boş kalmasın).
         const sonuc = onGonder({ ...durum, yontem })
-        if (sonuc !== undefined) sonuc.then(() => setGonderiliyor(false), basarisiz)
+        if (sonuc !== undefined) sonuc.then(() => setGonderiliyor(false), () => basarisiz('belirsiz'))
       } catch {
-        basarisiz()
+        basarisiz('kesin')
       }
       return
     }
@@ -302,9 +304,11 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
       hata={
         gosterilen !== null
           ? { baslik: M('ck.h-baslik'), metin: gosterilen.map((k) => M(k)).join(' ') }
-          : gonderimHatasi
+          : gonderimHatasi === 'kesin'
             ? { baslik: M('odeme.gonderim-hata-baslik'), metin: M('odeme.gonderim-hata') }
-            : null
+            : gonderimHatasi === 'belirsiz'
+              ? { baslik: M('odeme.gonderim-belirsiz-baslik'), metin: M('odeme.gonderim-belirsiz') }
+              : null
       }
       mobil={mobil}
       dil={dil === 'en' ? 'EN' : 'TR'}
