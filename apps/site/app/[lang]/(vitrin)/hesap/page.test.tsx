@@ -128,7 +128,7 @@ describe('hesap rotası · başarı', () => {
     expect(screen.getByRole('region', { name: 'Adreslerim' })).toBeTruthy()
     unmount()
     await ciz('tr', 'bilgiler')
-    expect(screen.getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
+    expect(screen.getByDisplayValue('Ayşe Kaya')).toBeTruthy()
   })
 
   it('EN: metin İngilizce sözlükten gelir', async () => {
@@ -478,7 +478,7 @@ describe('hesap rotası · hata yolları (ağ yok, yetki yok, veri yok)', () => 
     expect(within(adres).getByRole('alert').textContent).toBe(T('hesap.hata.yetki_yok'))
     unmount()
     await ciz('tr', 'bilgiler')
-    expect(screen.getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
+    expect(screen.getByDisplayValue('Ayşe Kaya')).toBeTruthy()
   })
 
   it('veri hatası: genel metin; PostgREST mesajı görünmez', async () => {
@@ -568,7 +568,7 @@ describe('hesap rotası · iletişim izinleri (ALT-399)', () => {
       expect(screen.queryByRole('checkbox')).toBeNull()
       expect(document.querySelector('[data-hesap-izin-durum]')).toBeNull()
       expect(screen.queryByText(T('hs.izin-yok'))).toBeNull()
-      expect(screen.getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
+      expect(screen.getByDisplayValue('Ayşe Kaya')).toBeTruthy()
       unmount()
     }
   })

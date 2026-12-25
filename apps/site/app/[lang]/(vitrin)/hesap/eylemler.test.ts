@@ -156,7 +156,7 @@ describe('adres eylemleri', () => {
 
 describe('fatura profili eylemleri', () => {
   it('kaydet: soyad boşsa (ad soyad tek kelime) ağa çıkılmaz; geçerse oturum kullanıcısıyla yazar', async () => {
-    const db = sahteVeritabani({ yanit: sirali(basari({ id: PROFIL_ID })) })
+    const db = sahteVeritabani({ yanit: sirali(basari({ id: PROFIL_ID }), basari({ id: PROFIL_ID }), basari([]), basari({ id: PROFIL_ID, is_default: true })) })
     istemciFabrikasi.mockResolvedValue(db.istemci)
     expect(await eylemler.faturaProfiliKaydetEylemi({ alanlar: { ...profil, last_name: '' } })).toEqual({
       tur: 'alan_hatasi',
