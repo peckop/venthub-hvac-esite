@@ -558,6 +558,30 @@ describe('ödeme: gönderim ucu (onGonder) ve fiyatsız kalem engeli', () => {
     expect(onGonder).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['eşzamanlı fırlatır', () => { throw new Error('anlık') }],
+    ['reddedilen söz döner', () => Promise.reject(new Error('ağ'))],
+  ] as const)('K2: gönderim %s: görünür hata çıkar, düğme yeniden açılır, tekrar denenebilir', async (_ad, hata) => {
+    const onGonder = vi.fn<(d: unknown) => void | Promise<void>>().mockImplementationOnce(hata)
+    await sonAdima(listeKur([FIYATLI]), onGonder)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mesafeli satış/ }))
+    await act(async () => {
+      tikla('Siparişi ver')
+      await new Promise((coz) => setTimeout(coz, 5))
+    })
+    expect(onGonder).toHaveBeenCalledTimes(1)
+    expect(screen.getAllByText('Sipariş gönderilemedi').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/siparişiniz alınmadı ve ödeme yapılmadı/).length).toBeGreaterThan(0)
+    expect((screen.getByRole('button', { name: 'Siparişi ver' }) as HTMLButtonElement).disabled).toBe(false)
+    await act(async () => {
+      tikla('Siparişi ver')
+      await new Promise((coz) => setTimeout(coz, 5))
+    })
+    expect(onGonder).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText('Sipariş gönderilemedi')).toBeNull()
+  })
+
   it('K1: havale seçili, alıcı ya da IBAN boşsa gönderim AÇILMAZ; ikisi doluysa açılır', async () => {
     for (const havale of [undefined, { alici: '', iban: 'TR000000000000000000000000' }, { alici: 'VentHub Ltd.', iban: '  ' }]) {
       const onGonder = vi.fn()

@@ -109,6 +109,7 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
   const [hataK, setHataK] = useState<readonly string[] | null>(null)
   const [red, setRed] = useState(reddedildi)
   const [gonderiliyor, setGonderiliyor] = useState(false)
+  const [gonderimHatasi, setGonderimHatasi] = useState(false)
 
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => odemeMetni(metin, anahtar, degerler)
   const yerel = dil === 'en' ? 'en-US' : 'tr-TR'
@@ -188,11 +189,18 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
         return
       }
       setGonderiliyor(true)
-      // Gönderilen durumda etkin teslim şekli yazılır (tek seçenekte kendiliğinden seçilmişse `yontem` boş kalmasın).
-      const sonuc = onGonder({ ...durum, yontem })
-      if (sonuc !== undefined) {
-        const ac = () => setGonderiliyor(false)
-        sonuc.then(ac, ac)
+      setGonderimHatasi(false)
+      // K2: gönderim hangi yoldan düşerse düşsün (eşzamanlı fırlatma ya da reddedilen söz) düğme açılır ve görünür hata çıkar; sessiz takılma yok.
+      const basarisiz = () => {
+        setGonderiliyor(false)
+        setGonderimHatasi(true)
+      }
+      try {
+        // Gönderilen durumda etkin teslim şekli yazılır (tek seçenekte kendiliğinden seçilmişse `yontem` boş kalmasın).
+        const sonuc = onGonder({ ...durum, yontem })
+        if (sonuc !== undefined) sonuc.then(() => setGonderiliyor(false), basarisiz)
+      } catch {
+        basarisiz()
       }
       return
     }
@@ -289,7 +297,13 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
       ozet={ozetKarti}
       {...(adim > 1 ? { geri: { ad: M('ck.geri'), onClick: () => adimaGit((adim - 1) as Adim) } } : {})}
       ileri={ileri}
-      hata={gosterilen !== null ? { baslik: M('ck.h-baslik'), metin: gosterilen.map((k) => M(k)).join(' ') } : null}
+      hata={
+        gosterilen !== null
+          ? { baslik: M('ck.h-baslik'), metin: gosterilen.map((k) => M(k)).join(' ') }
+          : gonderimHatasi
+            ? { baslik: M('odeme.gonderim-hata-baslik'), metin: M('odeme.gonderim-hata') }
+            : null
+      }
       mobil={mobil}
       dil={dil === 'en' ? 'EN' : 'TR'}
     >

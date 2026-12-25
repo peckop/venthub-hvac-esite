@@ -98,6 +98,8 @@ export const ODEME_ANAHTARLARI = [
   'sp.fiyatsiz-n',
   'tx.e_adetKN',
   'odeme.henuz-acik-degil',
+  'odeme.gonderim-hata-baslik',
+  'odeme.gonderim-hata',
   'ck.kupon',
   'ck.kupon-uygula',
   'tx.e_anasayfa',
