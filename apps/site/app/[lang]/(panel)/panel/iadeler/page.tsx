@@ -65,7 +65,7 @@ export default async function IadelerSayfasi({
 async function IadelerVerisi({ supabase, metin, lang, suzgec }: { supabase: SupabaseClient<Database>; metin: IadeMetni; lang: Dil; suzgec: Suzgec }) {
   const okuma = await iadeleriOku(supabase)
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
-  if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['sy.yetki-yok']}</p>
+  if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
   const sayi = sayaclar(okuma.iadeler)
   const secenekler = SUZGEC_KIMLIKLERI.map((k) => ({ id: k, ad: doldur(metin[SUZGEC_ADI[k]], { n: sayi[k] }) }))
   const adresler = Object.fromEntries(SUZGEC_KIMLIKLERI.map((k) => [k, `${panelAdresi(lang, YOL)}?s=${k}`]))
