@@ -65,6 +65,12 @@ export function urunKartiAdresi(dil: Dil, kod: string): string {
   return panelAdresi(dil, KURULU_SAYFALAR.urunler ?? 'urunler', encodeURIComponent(kod))
 }
 
+/**
+ * Panel › Kullanıcılar (personel ve roller; STS-126) yol parçası: `/<dil>/panel/kullanicilar`. `KURULU_SAYFALAR`'a GİRMEZ: plan sayfa kimliği (`modul-plan.ts`)
+ * henüz yok, menü satırı ayrı iştir; sayfaya Üyeler ekranındaki "Personel ve roller" bağlantısı gider.
+ */
+export const KULLANICILAR_YOLU = 'kullanicilar'
+
 /** Ayarlar sayfalarının yol parçası (`/<dil>/panel/ayarlar/<sekme>`). Menüde tek "Ayarlar" satırı ilk ayar sayfasına (Firma bilgileri) gider; adres tek fonksiyonda durur. */
 export const AYAR_YOLU = 'ayarlar'
 

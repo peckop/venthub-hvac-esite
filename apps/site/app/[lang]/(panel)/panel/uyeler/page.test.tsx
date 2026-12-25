@@ -115,13 +115,18 @@ describe('üyeler sayfası', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(T['pn.site-kullanicilar'])
   })
 
-  it('"Personel ve roller" devre dışı + "Henüz açık değil"; "Yeni" düğmesi yok', async () => {
+  it('"Personel ve roller" Kullanıcılar ekranına giden bağlantıdır (STS-126, dile göre adres); "Yeni" düğmesi yok', async () => {
     await ac(UYELER)
-    const git = screen.getByRole('button', { name: T['sy.personel-git'] })
-    expect(git.hasAttribute('disabled')).toBe(true)
-    expect(git.getAttribute('aria-disabled')).toBe('true')
-    expect(git.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+    const git = screen.getByRole('link', { name: T['sy.personel-git'] })
+    expect(git.getAttribute('href')).toBe('/tr/panel/kullanicilar')
+    expect(screen.queryByRole('button', { name: T['sy.personel-git'] })).toBeNull()
     expect(screen.queryByRole('button', { name: /^\+|Yeni|New/ })).toBeNull()
+  })
+
+  it('"Personel ve roller" bağlantısı İngilizce adreste /en/panel/kullanicilar', async () => {
+    await ac(UYELER, 'en')
+    const git = screen.getByRole('link', { name: /Staff and roles/ })
+    expect(git.getAttribute('href')).toBe('/en/panel/kullanicilar')
   })
 
   it('üç süzgeç sayaçlıdır; varsayılan Müşteri; ada göre sıra', async () => {
@@ -305,7 +310,7 @@ describe('üyeler sayfası', () => {
 
   it('"Personel ve roller" başlık bloğunda DEĞİL, süzgeç satırındadır (başlık bloğu yalnız başlık ve alt yazı)', async () => {
     await ac(UYELER)
-    const git = screen.getByRole('button', { name: T['sy.personel-git'] })
+    const git = screen.getByRole('link', { name: T['sy.personel-git'] })
     expect(git.closest('div[style*="space-between"]')?.contains(screen.getByRole('tablist'))).toBe(true)
     expect(screen.getByRole('heading', { level: 1 }).parentElement?.contains(git)).toBe(false)
   })
