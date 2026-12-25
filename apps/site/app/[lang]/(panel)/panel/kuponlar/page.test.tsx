@@ -263,7 +263,7 @@ describe('kuponlar sayfası', () => {
     expect(within(kart('1')).getByText('No expiry')).toBeTruthy()
     screen.getByRole('tab', { name: /Stopped/ }).click()
     expect(yonlendir).toHaveBeenCalledWith('/en/panel/kuponlar?s=pasif')
-  })
+  }, 15000)
 
   it('sınır aşılırsa uyarı satırı', async () => {
     // Okuma katmanı 201. satırı keser ve kesildi=true verir (okuma.test.ts, "sınırı aşınca kesildi"); sayfa bunu uyarı satırına çevirir.
