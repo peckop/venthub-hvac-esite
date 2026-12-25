@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ALT_SUTUNLAR, IKINCI_SIRA } from '@/components/kabuk/bant-menu'
+import { ALT_SUTUNLAR, type BantBaglantisi, IKINCI_SIRA } from '@/components/kabuk/bant-menu'
+import { bantAdresleriDilden } from '@/components/kabuk/dilden-metin'
 import MenulerSayfasi from './page'
 
 /** URN-385: panel › Menüler (salt okunur). Ağ yok, veri tabanı yok: kapı sahte; sayfa Supabase'e hiç istek atmaz. */
@@ -19,6 +20,12 @@ const HENUZ = 'Henüz açık değil'
 async function ac(lang = 'tr', yer?: string | string[]) {
   const sayfa = await MenulerSayfasi({ params: Promise.resolve({ lang }), searchParams: Promise.resolve(yer === undefined ? {} : { yer }) })
   render(sayfa)
+}
+
+/** Kabukla aynı kural: adresi çözülmeyen bağlantı listelenmez (bugün `nasil-teklif`); beklenen sayılar sitenin adres çözümünden türetilir. */
+const cozulenler = (baglantilar: readonly BantBaglantisi[]) => {
+  const adresler = bantAdresleriDilden('tr')
+  return baglantilar.filter((b) => adresler[b.kimlik] !== undefined)
 }
 
 const ustKartlar = () => [...document.querySelectorAll('li[data-seviye="ust"]')]
@@ -71,15 +78,23 @@ describe('Panel › Menüler', () => {
   it('altbilgi (?yer=alt): sütun sayısı ALT_SUTUNLAR kadar, alt öğe sayısı bağlantı toplamı kadar; "Öğe n › alt öğe k"', async () => {
     await ac('tr', 'alt')
     expect(ustKartlar()).toHaveLength(ALT_SUTUNLAR.length)
-    expect(altKartlar()).toHaveLength(ALT_SUTUNLAR.reduce((t, s) => t + s.baglantilar.length, 0))
+    expect(altKartlar()).toHaveLength(ALT_SUTUNLAR.reduce((t, s) => t + cozulenler(s.baglantilar).length, 0))
     expect(ustKartlar().map((k) => k.getAttribute('data-oge'))).toEqual(ALT_SUTUNLAR.map((s) => s.baslik))
     const ilkSutun = ustKartlar()[0]
-    expect(ilkSutun?.querySelectorAll('li[data-seviye="alt"]')).toHaveLength(ALT_SUTUNLAR[0]?.baglantilar.length ?? -1)
+    expect(ilkSutun?.querySelectorAll('li[data-seviye="alt"]')).toHaveLength(cozulenler(ALT_SUTUNLAR[0]?.baglantilar ?? []).length)
     expect(altKartlar()[0]?.querySelector('[data-oge-etiket]')?.textContent).toBe('Öğe 1 › alt öğe 1')
     expect(screen.getByText('Ürünler')).toBeTruthy()
     expect(screen.getByText('Ürün ağacı')).toBeTruthy()
     expect(document.querySelector('[data-yer="alt"]')?.getAttribute('aria-current')).toBe('page')
     expect(document.querySelector('[data-yer="ust"]')?.getAttribute('aria-current')).toBeNull()
+  })
+
+  it('adresi çözülmeyen bağlantı (nasil-teklif) altbilgide listelenmez ve sayılmaz; kabukla aynı kural', async () => {
+    expect(bantAdresleriDilden('tr')['nasil-teklif']).toBeUndefined()
+    await ac('tr', 'alt')
+    expect(document.querySelector('li[data-oge="nasil-teklif"]')).toBeNull()
+    const destek = document.querySelector('li[data-oge="f.destek"]')
+    expect(destek?.querySelectorAll('li[data-seviye="alt"]')).toHaveLength(ALT_SUTUNLAR.find((s) => s.baslik === 'f.destek')?.baglantilar.filter((b) => b.kimlik !== 'nasil-teklif').length ?? -1)
   })
 
   it('geçersiz ya da dizi gelen yer üst menüye düşer; dizinin ilk değeri geçerlidir', async () => {

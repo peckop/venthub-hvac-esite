@@ -61,11 +61,17 @@ function baglantidanOge(b: BantBaglantisi, adlar: MenuAdlari, adresler: MenuAdre
 
 /** Seçili yerin öğeleri: üst menü `IKINCI_SIRA`, altbilgi `ALT_SUTUNLAR` (sütun = üst öğe, bağlantılar = alt öğeler; sütunun kendi adresi yoktur). */
 export function menuOgeleri(yer: MenuYeri, adlar: MenuAdlari, adresler: MenuAdresleri): readonly MenuOgesi[] {
-  if (yer === 'ust') return IKINCI_SIRA.map((b) => baglantidanOge(b, adlar, adresler))
-  return ALT_SUTUNLAR.map((s) => {
+  // Kabukla aynı kural (şartname MM-9): adresi çözülemeyen bağlantı çizilmez; ekran sitenin bugün çizdiği menüyü gösterir.
+  const cozulen = (b: BantBaglantisi): boolean => adresler[b.kimlik] !== undefined
+  if (yer === 'ust') return IKINCI_SIRA.filter(cozulen).map((b) => baglantidanOge(b, adlar, adresler))
+  const sutunlar: MenuOgesi[] = []
+  for (const s of ALT_SUTUNLAR) {
+    const altOgeler = s.baglantilar.filter(cozulen).map((b) => baglantidanOge(b, adlar, adresler))
+    if (altOgeler.length === 0) continue
     const ad = adlar[s.baslik] ?? ''
-    return { kimlik: s.baslik, anahtar: s.baslik, ad: ad === '' ? s.baslik : ad, adres: null, altOgeler: s.baglantilar.map((b) => baglantidanOge(b, adlar, adresler)) }
-  })
+    sutunlar.push({ kimlik: s.baslik, anahtar: s.baslik, ad: ad === '' ? s.baslik : ad, adres: null, altOgeler })
+  }
+  return sutunlar
 }
 
 /** Seçili yerin üst öğe sınırı (sayaç "n / m"nin m'si). */
