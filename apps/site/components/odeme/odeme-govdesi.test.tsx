@@ -8,6 +8,7 @@ import { odemeMetniDilden } from './dilden-metin'
 import type { OdemeAyari } from './hesap'
 import { VARSAYILAN_AYAR } from './hesap'
 import { OdemeGovdesi, type OdemeGovdesiAdresleri } from './odeme-govdesi'
+import { SON_ADIM_KILIDI_MS } from './odeme-formu'
 
 /**
  * URN-353 (şartname OD-1..OD-33): ödeme gövdesi gerçek DS bileşenleri ve gerçek sözlükle çizilir. Beklenen metinler düz yazıdır (sözlükten bağımsız):
@@ -19,6 +20,8 @@ const ADRES: Record<Dil, OdemeGovdesiAdresleri> = {
 }
 
 const FIYATLI: QuotePanelUrun = { sku: 'NIC-11901', ad: 'Nicotra Radyal Fan', kod: 'NIC-11901', adet: 2, fiyat: 6306.63 }
+/** Havale alıcısı ve IBAN dolu ayar: gönderim kapısı (STS-106 K1) havalede ikisini ister. */
+const HAVALE_AYAR: OdemeAyari = { ...VARSAYILAN_AYAR, havale: { alici: 'VentHub Ltd.', iban: 'TR000000000000000000000000' } }
 const FIYATSIZ: QuotePanelUrun = { sku: 'VRT-30134', ad: 'Vortice Duvar Fanı', kod: 'VRT-30134', adet: 1 }
 
 function listeKur(urunler: QuotePanelUrun[], fazla: Partial<KabukListesi> = {}): KabukListesi {
@@ -76,14 +79,20 @@ function adim1Doldur() {
 }
 
 let fetchCasusu: ReturnType<typeof vi.spyOn>
+let saatCasusu: ReturnType<typeof vi.spyOn>
+let simdi = 0
 beforeEach(() => {
   fetchCasusu = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('ağ çağrısı beklenmiyor'))
+  // Son adım kilidi (STS-106 Ö1) süreye bakar: varsayılan saat her okumada ileri atlar (kilit geçmiş sayılır); kilidi sınayan test saati dondurur.
+  simdi = 0
+  saatCasusu = vi.spyOn(Date, 'now').mockImplementation(() => (simdi += SON_ADIM_KILIDI_MS + 1))
   window.scrollTo = vi.fn()
 })
 afterEach(() => {
   cleanup()
   expect(fetchCasusu).not.toHaveBeenCalled()
   fetchCasusu.mockRestore()
+  saatCasusu.mockRestore()
 })
 
 describe('ödeme: teklif kipi (bugünkü şalter, OD-1..OD-4)', () => {
@@ -415,7 +424,7 @@ describe('ödeme: dört adımın akışı (OD-11..OD-31)', () => {
 
 describe('ödeme: gönderim ucu (onGonder) ve fiyatsız kalem engeli', () => {
   async function sonAdima(liste: KabukListesi, onGonder: (d: unknown) => void | Promise<void>, ek: CizEk = {}) {
-    await ciz('tr', 'satis', liste, { onGonder, ...ek })
+    await ciz('tr', 'satis', liste, { onGonder, ayar: HAVALE_AYAR, ...ek })
     adim1Doldur()
     tikla('Devam')
     tikla('Devam')
@@ -488,7 +497,7 @@ describe('ödeme: gönderim ucu (onGonder) ve fiyatsız kalem engeli', () => {
 
   it('ret kartından dönüşte 1-2. adım atlanamaz: gönderimde eksik ilk adıma dönülür ve uç ÇAĞRILMAZ', async () => {
     const onGonder = vi.fn()
-    const { container } = await ciz('tr', 'satis', listeKur([FIYATLI]), { reddedildi: true, onGonder })
+    const { container } = await ciz('tr', 'satis', listeKur([FIYATLI]), { reddedildi: true, onGonder, ayar: HAVALE_AYAR })
     tikla('Başka yöntem seç')
     fireEvent.click(screen.getByText('Havale / EFT'))
     tikla('Devam')
@@ -529,6 +538,65 @@ describe('ödeme: gönderim ucu (onGonder) ve fiyatsız kalem engeli', () => {
     expect((screen.getByRole('checkbox', { name: /Mesafeli satış/ }) as HTMLInputElement).checked).toBe(false)
     tikla('Siparişi ver')
     expect(onGonder).not.toHaveBeenCalled()
+  })
+
+  it('Ö1: 4. adıma girer girmez gelen tıklama (basılı Enter, çift tıklama) göndermez; kilit süresi geçince gönderir', async () => {
+    const onGonder = vi.fn()
+    // Saat dondurulur: 4. adıma girildiği an ile tıklama aynı anda (basılı Enter / hızlı çift tıklama).
+    const girisAni = 5_000_000
+    saatCasusu.mockImplementation(() => girisAni)
+    await sonAdima(listeKur([FIYATLI]), onGonder)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mesafeli satış/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Siparişi ver' }))
+    expect(onGonder).not.toHaveBeenCalled()
+    // Çift tıklama (detail 2) kilit geçmiş olsa bile yok sayılır.
+    saatCasusu.mockImplementation(() => girisAni + SON_ADIM_KILIDI_MS + 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Siparişi ver' }), { detail: 2 })
+    expect(onGonder).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Siparişi ver' }), { detail: 1 })
+    expect(onGonder).toHaveBeenCalledTimes(1)
+  })
+
+  it('K1: havale seçili, alıcı ya da IBAN boşsa gönderim AÇILMAZ; ikisi doluysa açılır', async () => {
+    for (const havale of [undefined, { alici: '', iban: 'TR000000000000000000000000' }, { alici: 'VentHub Ltd.', iban: '  ' }]) {
+      const onGonder = vi.fn()
+      await sonAdima(listeKur([FIYATLI]), onGonder, { ayar: { ...VARSAYILAN_AYAR, ...(havale === undefined ? {} : { havale }) } })
+      expect((screen.getByRole('button', { name: 'Siparişi ver' }) as HTMLButtonElement).disabled).toBe(true)
+      expect(onGonder).not.toHaveBeenCalled()
+      cleanup()
+    }
+    const onGonder = vi.fn()
+    await sonAdima(listeKur([FIYATLI]), onGonder, { ayar: { ...VARSAYILAN_AYAR, havale: { alici: 'VentHub Ltd.', iban: 'TR000000000000000000000000' } } })
+    expect((screen.getByRole('button', { name: 'Siparişi ver' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('K1: kart seçiliyken kart yeri hazır değilse (bugün) gönderim AÇILMAZ', async () => {
+    const onGonder = vi.fn()
+    await ciz('tr', 'satis', listeKur([FIYATLI]), { onGonder })
+    adim1Doldur()
+    tikla('Devam')
+    tikla('Devam')
+    fireEvent.click(screen.getByText('Kredi veya banka kartı'))
+    tikla('Devam')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mesafeli satış/ }))
+    expect((screen.getByRole('button', { name: 'Ödemeye geç' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(onGonder).not.toHaveBeenCalled()
+  })
+
+  it('K3: adım değişince odak yeni adımı adlandıran başlığa gider; kupon düğmesi "Henüz açık değil" yazısına bağlıdır', async () => {
+    await ciz('tr', 'satis', listeKur([FIYATLI]), { onGonder: vi.fn() })
+    adim1Doldur()
+    tikla('Devam')
+    expect(document.activeElement?.tagName).toBe('H2')
+    expect(document.activeElement?.textContent).toBe('Fatura')
+    tikla('Devam')
+    fireEvent.click(screen.getByText('Havale / EFT'))
+    tikla('Devam')
+    const kupon = screen.getByRole('button', { name: 'Uygula' })
+    const yazi = document.getElementById(kupon.getAttribute('aria-describedby') ?? '')
+    expect(yazi?.textContent).toBe('Henüz açık değil')
   })
 
   it('gönderim sürerken düğme kilitli: ikinci tıklama yok; söz sonuçlanınca açılır', async () => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { formatPrice } from '@/components/ds/data/bicim'
@@ -71,10 +71,20 @@ export interface OdemeFormuProps {
    * açılır; söz dönmezse (eşzamanlı çağrı) sayfa değişene dek kilitli kalır. Çağrıya yalnız dört adımı da geçmiş, etkin yöntemi yazılmış durum gider.
    */
   onGonder?: (durum: SiparisDurumu) => void | Promise<void>
+  /** Ödeme kuruluşunun kart formu sayfada hazır mı (bugün YOK, varsayılan false): kart seçiliyken gönderim yalnız hazırsa açılır (STS-106 K1). */
+  kartHazir?: boolean
 }
 
 type Adim = 1 | 2 | 3 | 4
 const ADIMLAR: readonly Adim[] = [1, 2, 3, 4]
+
+/**
+ * Ö1 (STS-106): 3. adımın "Devam" düğmesi ile 4. adımın son düğmesi aynı düğmedir; Enter'a basılı tutmak ya da çift tıklamak son kontrol ekranı görülmeden
+ * gönderim yapabilirdi. 4. adıma girildikten sonra bu süre içindeki tıklamalar yok sayılır (kullanıcı ekranı okuyamadan gönderim olmaz).
+ */
+export const SON_ADIM_KILIDI_MS = 800
+/** Saat okuması bileşen dışında (React Compiler: olay işleyicisinde bile doğrudan `Date.now` saf olmayan çağrı sayılır). */
+const saatMs = (): number => Date.now()
 
 const t = (x: string): string => x.trim()
 const KOLON_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', minWidth: 0 } as const
@@ -92,7 +102,7 @@ function sayfaBasinaGit(): void {
   }
 }
 
-export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler, listeyiDuzenle, reddedildi = false, onGonder }: OdemeFormuProps) {
+export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler, listeyiDuzenle, reddedildi = false, onGonder, kartHazir = false }: OdemeFormuProps) {
   const [ham, setDurum] = useState<SiparisDurumu>(BOS_DURUM)
   const [onayImza, setOnayImza] = useState<string | null>(null)
   const [adim, setAdim] = useState<Adim>(1)
@@ -120,11 +130,26 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
   const f = durum.fatura
   const firma = f.tur === 'firma'
   // Gönderim ancak: gönderim ucu bağlı, fiyatsız kalem yok ve iki yasal metnin adresi var (okunamayan metne onay alınmaz).
-  const gonderimAcik = onGonder !== undefined && ozet.fiyatsizSayi === 0 && adresler.onBilgi !== null && adresler.mesafeli !== null
+  // Havale seçiliyken alıcı ve IBAN dolu olmalı (boş değerle "havale yapın" denmez); kart seçiliyken ödeme kuruluşunun kart yeri hazır olmalı (STS-106 K1).
+  const odemeHazir =
+    durum.odeme === 'havale' ? t(ayar.havale?.alici ?? '') !== '' && t(ayar.havale?.iban ?? '') !== '' : durum.odeme === 'kart' ? kartHazir : true
+  const gonderimAcik = onGonder !== undefined && ozet.fiyatsizSayi === 0 && adresler.onBilgi !== null && adresler.mesafeli !== null && odemeHazir
 
   const teslimatYaz = (alan: keyof TeslimatAdresi) => (v: string) => setDurum((s) => ({ ...s, teslimat: { ...s.teslimat, [alan]: v } }))
   const faturaYaz = <K extends keyof FaturaBilgisi>(alan: K, v: FaturaBilgisi[K]) => setDurum((s) => ({ ...s, fatura: { ...s.fatura, [alan]: v } }))
+  const adimaGirisi = useRef(0)
+  const baslikRef = useRef<HTMLHeadingElement | null>(null)
+  const ilkCizim = useRef(true)
+  // K3: adım değişince odak, yeni adımı adlandıran başlığa gider (ekran okuyucu ve klavye kullanıcısı yeni adımda başlar).
+  useEffect(() => {
+    if (ilkCizim.current) {
+      ilkCizim.current = false
+      return
+    }
+    baslikRef.current?.focus({ preventScroll: true })
+  }, [adim])
   const adimaGit = (n: Adim) => {
+    adimaGirisi.current = saatMs()
     setAdim(n)
     setHataK(null)
     sayfaBasinaGit()
@@ -145,7 +170,9 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
     }
   })
 
-  const ileriTikla = () => {
+  const ileriTikla = (e?: MouseEvent) => {
+    // Ö1: 4. adıma girer girmez gelen tekrar (çift tıklama, basılı Enter) gönderim sayılmaz.
+    if (adim === 4 && ((e?.detail ?? 0) > 1 || saatMs() - adimaGirisi.current < SON_ADIM_KILIDI_MS)) return
     if (E.length > 0) {
       setHataK(E)
       return
@@ -268,7 +295,7 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
     >
       <div style={KOLON_STILI} data-odeme-adim={adim}>
         {/* Başlık sırası: h1'den sonra h3 ("Teslim şekli", "Kontrol edin") gelir; görünmeyen h2 adımı adlandırır ve değişimini duyurur. */}
-        <h2 className="sr-only" aria-live="polite">
+        <h2 ref={baslikRef} tabIndex={-1} className="sr-only" aria-live="polite">
           {M(`ck.a${adim}`)}
         </h2>
 
@@ -466,10 +493,10 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
               <div style={{ flex: 'var(--yazi-esnek)', minWidth: 0 }}>
                 <TextField etiket={M('ck.kupon')} id="odeme-kupon" disabled deger="" />
               </div>
-              <Button tur="cerceveli" disabled>
+              <Button tur="cerceveli" disabled aria-describedby="odeme-kupon-henuz">
                 {M('ck.kupon-uygula')}
               </Button>
-              <span style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{M('odeme.henuz-acik-degil')}</span>
+              <span id="odeme-kupon-henuz" style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{M('odeme.henuz-acik-degil')}</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
               {onayAlani('onBilgi', 'ck.ob', adresler.onBilgi)}
