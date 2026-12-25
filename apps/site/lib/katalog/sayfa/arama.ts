@@ -11,6 +11,8 @@ import kokDalDosyasi from './arama-kok-dal.json'
 import tetikDosyasi from './arama-sayfa-tetikleri.json'
 import { teknikMetni } from './grup'
 import { markasizAd, modelSatirAdi } from './grup-istemci'
+import { turTekilAdlari } from './anasayfa'
+import { seriSatiri } from '@/lib/katalog/tur-sozcukleri'
 import { kartDegerleri, kategoriSutunlari, type SutunKodu } from './kart-ozellikleri'
 import { aileKisaAdi, dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 
@@ -224,6 +226,8 @@ interface Model {
   ad: string
   href?: string
   seriAd: string
+  /** Tür bloğu satırı: başlığı markasız yazıldığından marka seri satırına girer (URN-403; `seriSatiri` kuralı). */
+  seriAdMarkasizBaslik?: string
   motor?: string
   degerler: { v: string | null; birim?: string; ek?: string }[]
   aileId: string
@@ -328,6 +332,7 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
   const kategoriler: Kategori[] = []
   kategorileriDuzlestir(agac, dil, kategoriler)
   const kategoriSutun = kategoriSutunlari(agac)
+  const turTekil = turTekilAdlari(agac, dil)
 
   const seriler: Seri[] = []
   const modeller: Model[] = []
@@ -335,13 +340,20 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
     const kart = seriKartlari([aile], dil)[0]
     if (kart === undefined) return
     const seriModelleri: Model[] = []
+    const markaAdi = markalar.find((k) => k.id === aile.marka_id)?.ad.trim()
+    const kisaSeriAd = aileKisaAdi(aile, dil) ?? kart.ad
+    const turTekilAdi = turTekil.get(aile.kategori_id)
     for (const satir of modelSatirlari[i] ?? []) {
       const baglanti = modelBaglantilari([satir], dil)[0]
       if (baglanti === undefined) continue
+      // Seri satırı "<seri kısa adı> · <kısa tekil tür>" (URN-403): marka, başlıkta (model adı) yoksa seri adının başına gelir.
+      const seriAd = seriSatiri({ seriAdi: kisaSeriAd, urunAdi: baglanti.ad, turAdi: turTekilAdi, markaAdi, dil }) ?? kart.ad
+      const seriAdMarkasizBaslik = seriSatiri({ seriAdi: kisaSeriAd, urunAdi: modelSatirAdi(baglanti.ad, markaAdi), turAdi: turTekilAdi, markaAdi, dil }) ?? kart.ad
       const model: Model = {
         sku: baglanti.sku,
         ad: baglanti.ad,
-        seriAd: kart.ad,
+        seriAd,
+        seriAdMarkasizBaslik,
         degerler: aramaSutunlari(kategoriSutun.get(aile.kategori_id)).map((k) => {
           const d = kartDegerleri(satir.teknik, [k], dil, true)[0]
           return d === undefined ? { v: null } : { v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }), ...(d.ek === undefined ? {} : { ek: d.ek }) }
@@ -825,8 +837,8 @@ function suzgecUygula(bulgu: Bulgu, g: SuzgecGirdisi): SuzgecSonucu {
 }
 
 /** Tür bloğu satırı (ve doğrudan-git modeli): model adı ve seri sütunu markasız (prototip `katalog.js:423` `ad: r[0]`, `seri: s.ad`; URN-339, URN-374). */
-function turSatiri<T extends { ad: string; seriAd: string }>(m: T, marka: string | undefined): T {
-  return { ...m, ad: modelSatirAdi(m.ad, marka), seriAd: markasizAd(m.seriAd, marka) }
+function turSatiri<T extends { ad: string; seriAd: string; seriAdMarkasizBaslik?: string }>(m: T, marka: string | undefined): T {
+  return { ...m, ad: modelSatirAdi(m.ad, marka), seriAd: m.seriAdMarkasizBaslik ?? markasizAd(m.seriAd, marka) }
 }
 
 const BOS_SUZGEC: AramaSuzgeci = { turler: [], markalar: [] }

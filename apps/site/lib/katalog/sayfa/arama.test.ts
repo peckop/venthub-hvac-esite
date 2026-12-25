@@ -165,7 +165,7 @@ describe('eşleme ve sıralama', () => {
   it('model kodu: "VRT-17160" ve "vrt 17160" aynı modeli bulur; bağlantı rota tablosundan', async () => {
     for (const q of ['VRT-17160', 'vrt 17160', 'vrt17160']) {
       const sonuc = await aramaYap({ q, sayfa: 1, dil: 'tr' }, yukleyiciler())
-      expect(sonuc.modeller[0]).toMatchObject({ sku: 'VRT-17160', href: MODEL_ADRESI.tr, seriAd: 'Lineo Quiet Sessiz Kanal Fanları' })
+      expect(sonuc.modeller[0]).toMatchObject({ sku: 'VRT-17160', href: MODEL_ADRESI.tr, seriAd: 'Lineo Quiet' })
     }
   })
 
@@ -269,7 +269,7 @@ describe('doğrudan git', () => {
     expect(isabet.modeller.map((m) => m.ad)).toEqual(['Vortice VORTICE VARIO 150/6” AR'])
   })
 
-  it('URN-374: tür bloğu satırının seri sütunu da markasız (prototip katalog.js:423 seri: s.ad); isabet satırında seri markalı kalır', async () => {
+  it('URN-374 + URN-403: tür bloğu ve isabet satırının seri sütunu aynı yazıcıdan gelir (kısa ad + kısa tekil tür; marka başlıkta yoksa seri adının başında)', async () => {
     const agac = [kategori({ id: 'k-kanal', kod: 'duct-fans', ad_tr: 'Kanal Fanları', ad_en: 'Duct Fans' })]
     const a = aile({ id: 'a-qbk', kategori_id: 'k-kanal', marka_id: 'mk', kod: 'vortice-qbk', ad_tr: 'Vortice Vort QBK HE Comfort', ad_en: 'Vortice Vort QBK HE Comfort' })
     const y = yukleyiciler({
@@ -279,9 +279,10 @@ describe('doğrudan git', () => {
       markalar: vi.fn(async () => [{ id: 'mk', ad: 'Vortice', slug: 'vortice' }] as KatalogMarka[]),
     })
     const tur = await aramaYap({ q: 'duct fans', sayfa: 1, dil: 'en' }, y)
-    expect(tur.modeller.map((m) => m.seriAd)).toEqual(['Vort QBK HE Comfort'])
+    // Başlık ("QBK 100") markasız: marka seri adının başında; kategori `duct-fans` → "In-Duct Fan".
+    expect(tur.modeller.map((m) => m.seriAd)).toEqual(['Vortice Vort QBK HE Comfort · In-Duct Fan'])
     const isabet = await aramaYap({ q: 'VRT-45780', sayfa: 1, dil: 'en' }, y)
-    expect(isabet.modeller.map((m) => m.seriAd)).toEqual(['Vortice Vort QBK HE Comfort'])
+    expect(isabet.modeller.map((m) => m.seriAd)).toEqual(['Vortice Vort QBK HE Comfort · In-Duct Fan'])
   })
 
   it('URN-339 (prototip katalog.js:173): kök (grup) kategorisi Doğrudan git kartı olmaz; yalnız tür (dal). "hava perdesi", "air curtain", "fan" prototiple aynı: kart yok', async () => {

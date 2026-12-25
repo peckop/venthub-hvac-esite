@@ -200,6 +200,18 @@ const TEKLIF_ONAY_DIZINI =path.join(path.dirname(fileURLToPath(import.meta.url))
 const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
 // `hesap.durum.iade_edildi` (ödeme iadesi, prototip `sy.o-refunded`): TR değeri `es.d-iade` ile aynı, EN karşılığı farklıdır (`es.d-iade` "Returned", bu "Refunded"); adıyla istisna.
 const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'], 'hesap.durum.iade_edildi': ['es.d-iade'] }
+/**
+ * Kart seri satırının tür adı (URN-403): üç TR değer üretilmiş sözlükte yalnız BÜYÜK-KÜÇÜK HARF farkıyla var (`ds.bul-cihaz-*` küçük harfli arama etiketi,
+ * `jf.baslik` sayfa başlığı); kartta sözcük başı büyük yazılır ve o anahtarlar başka bağlamdadır. EN'de dört değer de yalnız büyük-küçük harf farkıyla var
+ * (`TUR_TEKIL_EN_YINELEMESI`).
+ */
+const TUR_TEKIL_EN_YINELEMESI = {
+  'tur.tekil.duct-fans': ['js.Kanal fanı', 'tx.e_kanalFani'],
+  'tur.tekil.electric-duct-heaters': ['ds.bk-el-elektrikliIsitici'],
+  'tur.tekil.frequency-converters': ['ds.bul-cihaz-frekans'],
+  'tur.tekil.jet-fans': ['jf.baslik'],
+}
+const TUR_TEKIL_TR_YINELEMESI = { 'tur.tekil.frequency-converters': ['ds.bul-cihaz-frekans'], 'tur.tekil.jet-fans': ['jf.baslik'], 'tur.tekil.speed-controllers': ['ds.bul-cihaz-anahtar'] }
 // `bk.k-aktar-stok` (Ürünler boş katalog kartı, prototip metni): EN değeri "Import from Excel" `pu.ak-baslik` ile aynı, TR değerleri farklıdır
 // ("Excel'den içe aktarın" ≠ "Excel ile içe aktar"); prototip her iki metni de kendi yerinde taşır; adıyla istisna.
 const URUN_AKTAR_EN_YINELEMESI = { 'bk.k-aktar-stok': ['pu.ak-baslik'] }
@@ -257,12 +269,14 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
   })
 
   it('prototipte karşılığı olan metin YİNELENMEZ: ek değerler üretilmiş sözlükte aynı dilde başka anahtarın değeri değil', () => {
-    expect(yinelenenler(trEk, tr, 'tr')).toEqual(BM_TR_YINELEMESI)
-    expect(yinelenenler(enEk, en, 'en')).toEqual({ ...URUN_AKTAR_EN_YINELEMESI, ...RAF_EN_YINELEMESI })
+    expect(yinelenenler(trEk, tr, 'tr')).toEqual({ ...BM_TR_YINELEMESI, ...TUR_TEKIL_TR_YINELEMESI })
+    expect(yinelenenler(enEk, en, 'en')).toEqual({ ...URUN_AKTAR_EN_YINELEMESI, ...RAF_EN_YINELEMESI, ...TUR_TEKIL_EN_YINELEMESI })
     // İstisna listesi büyümez: yeni bir istisna bu satırı bilerek değiştirmeyi gerektirir (kuralın kendisi gevşetilmez).
     expect(Object.keys(URUN_AKTAR_EN_YINELEMESI)).toEqual(['bk.k-aktar-stok'])
     expect(Object.keys(RAF_EN_YINELEMESI)).toEqual(['ds.raf-verimlilik'])
     expect(Object.keys(BM_TR_YINELEMESI)).toHaveLength(3)
+    expect(Object.keys(TUR_TEKIL_TR_YINELEMESI)).toHaveLength(3)
+    expect(Object.keys(TUR_TEKIL_EN_YINELEMESI)).toHaveLength(4)
   })
 
   it('yineleme dedektörü gerçekten yakalar (negatif çapa): ilk sürümdeki beş yineleme kırmızı olurdu', () => {

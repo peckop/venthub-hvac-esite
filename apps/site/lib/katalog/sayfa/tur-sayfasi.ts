@@ -4,6 +4,7 @@ import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel,
 import { modelListeAdlari } from './marka-on-eki'
 import { markasizAd, modelSatirAdi } from './grup-istemci'
 import { MEKAN_SERI_SIRASI, SIRA_YOK, siraNo } from '@/lib/katalog/prototip-sira'
+import { seriSatiri } from '@/lib/katalog/tur-sozcukleri'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kasaSerisiMi } from './kasa-iliskisi'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
@@ -206,6 +207,7 @@ export function turModeli(
   dil: Dil,
   markaAdi: string | undefined,
   foto: { gorseller: string[]; seriGorseli: boolean },
+  turAdi?: string,
 ): TurModeli | null {
   const ad = dilAdi(model.ad_tr, model.ad_en, dil)
   if (ad === null) return null
@@ -220,10 +222,12 @@ export function turModeli(
   if (cap !== null) suz[SUZGEC.cap] = cap
   if (koruma !== null) suz[SUZGEC.koruma] = koruma
   const kod = model.model_kodu?.trim() ?? ''
+  const satirAdi = modelSatirAdi(ad, markaAdi) // prototip tür listesi satırı markasız (katalog.js:423 r[0])
   const satir: TurModeli = {
     sku: model.sku,
-    ad: modelSatirAdi(ad, markaAdi), // prototip tür listesi satırı markasız (katalog.js:423 r[0])
-    seri: seri.ad,
+    ad: satirAdi,
+    // Seri satırı "<seri kısa adı> · <kısa tekil tür>" (URN-403): başlık markasız olduğundan marka seri adının başına gelir (`seriSatiri`).
+    seri: seriSatiri({ seriAdi: seri.ad, urunAdi: satirAdi, turAdi, markaAdi, dil }) ?? seri.ad,
     adlar: modelListeAdlari(model, markaAdi, seri.kod ?? ''),
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
     degerler: sutunlar.map((k) => {

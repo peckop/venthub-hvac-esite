@@ -8,7 +8,7 @@ import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { kokAdresi, MARKALAR_BOLUMU } from './anasayfa-adres'
-import { dilAdi, urunlerAdresi } from './icerik'
+import { aileKisaAdi, dilAdi, urunlerAdresi } from './icerik'
 import { markaOnEkli } from './marka-on-eki'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
 
@@ -251,12 +251,13 @@ function modelYolu(model: SecilenUrun['model'], dil: Dil): string | null {
 
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
 export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, turAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
-  // Seri satırı "<uzun seri adı> · <kısa tekil tür>" (URN-403, Recep kararı 25 Ara; önceki: kategori adı, 20 Ara). Uzun ad seri sayfasında aynen kalır.
-  const seriAdi = seriSatiri(dilAdi(aile.ad_tr, aile.ad_en, dil), turAdi, markaAdi, dil)
   const { gorseller: fotolar } = kartGorselleri(aile, gorseller)
+  const urunAdi = kartAdi(model, dil, markaAdi, aile.kod) ?? adBicim(markaOnEkli(model.sku, markaAdi, aile.kod), dil)
+  // Seri satırı "<seri kısa adı> · <kısa tekil tür>" (URN-403, OPS hükmü 25 Ara): marka ürün adında varsa satırda yazılmaz. Uzun ad seri sayfasında aynen kalır.
+  const seriAdi = seriSatiri({ seriAdi: aileKisaAdi(aile, dil) ?? dilAdi(aile.ad_tr, aile.ad_en, dil), urunAdi, turAdi, markaAdi, dil })
   const urun: UrunKartiUrunu = {
     sku: model.sku,
-    ad: kartAdi(model, dil, markaAdi, aile.kod) ?? adBicim(markaOnEkli(model.sku, markaAdi, aile.kod), dil),
+    ad: urunAdi,
     adlar: { tr: kartAdi(model, 'tr', markaAdi, aile.kod), en: kartAdi(model, 'en', markaAdi, aile.kod) },
     adresler: { tr: modelYolu(model, 'tr'), en: modelYolu(model, 'en') },
     gorseller: fotolar,

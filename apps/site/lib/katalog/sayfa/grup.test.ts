@@ -224,7 +224,7 @@ describe('grupIcerigi', () => {
     const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: SERILER, modeller: MODELLER }))
     expect(g?.sutunlar).toEqual(['debi', 'basinc', 'ses'])
     const ilk = g?.modeller[0]
-    expect(ilk).toMatchObject({ sku: 'AVE-01801', kod: 'P100', marka: 'Vortice', seri: 'Punto Evo', tur: 'k-banyo', gorsel: '/g/punto.png', href: '/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801' })
+    expect(ilk).toMatchObject({ sku: 'AVE-01801', kod: 'P100', marka: 'Vortice', seri: 'Vortice Punto Evo', tur: 'k-banyo', gorsel: '/g/punto.png', href: '/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801' })
     expect(ilk?.degerler).toEqual([{ v: '95', birim: 'm³/h' }, { v: null }, { v: '31,5', birim: 'dB(A)' }])
     expect(g?.modeller[1]?.degerler).toEqual([{ v: '120', birim: 'm³/h' }, { v: null }, { v: null }])
     expect(g?.modeller[2]).toMatchObject({ tur: 'k-konut', marka: 'AVenS', marka_suz: 'AVenS' })
@@ -241,7 +241,7 @@ describe('grupIcerigi', () => {
     expect(g?.modeller.map((m) => m.sku)).toEqual(['C-1', 'B-1', 'D-1', 'A-1'])
   })
 
-  it('GR-65: model satırı ikinci satırı "SKU · motor · seri": kod yoksa SKU, motor teknikten, seri adı markasız', async () => {
+  it('GR-65 + URN-403: model satırı "SKU · motor · seri": kod yoksa SKU, motor teknikten; seri satırı kısa ad, satır başlığı markasız olduğundan marka seri adının başında', async () => {
     const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 2 })]
     const modeller = {
       's-ca': [
@@ -251,8 +251,8 @@ describe('grupIcerigi', () => {
     }
     const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller }))
     const [a, b] = g?.modeller ?? []
-    expect(a).toMatchObject({ kod: 'VRT-16200', motor: 'EC', cap: 100, koruma: 'IPX4', seri: 'CA ES' })
-    expect(b).toMatchObject({ kod: 'P125', seri: 'CA ES' })
+    expect(a).toMatchObject({ kod: 'VRT-16200', motor: 'EC', cap: 100, koruma: 'IPX4', seri: 'Vortice CA ES' })
+    expect(b).toMatchObject({ kod: 'P125', seri: 'Vortice CA ES' })
     expect(b?.motor).toBeUndefined()
     expect(b?.cap).toBeUndefined()
     expect(b?.koruma).toBeUndefined()

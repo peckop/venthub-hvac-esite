@@ -69,6 +69,12 @@ describe('turModeli', () => {
   it('bu dilde adı boş model girmez (başka dilden ödünç yok)', () => {
     expect(turModeli(model({ ad_en: '  ' }), SERI, SUTUNLAR, 'en', undefined, FOTO)).toBeNull()
   })
+
+  it('seri satırı: kısa seri adı + kısa tekil tür; satır başlığı markasız olduğundan marka seri adının başında (URN-403)', () => {
+    const m = turModeli(model({}), { slug: 'punto', ad: 'Punto Filo' }, SUTUNLAR, 'tr', 'Vortice', FOTO, 'Banyo Fanı')
+    expect(m?.seri).toBe('Vortice Punto Filo · Banyo Fanı')
+    expect(turModeli(model({}), { slug: 'punto', ad: 'Punto Filo' }, SUTUNLAR, 'tr', 'Vortice', FOTO)?.seri).toBe('Vortice Punto Filo') // tür adı yoksa yalnız ad
+  })
 })
 
 describe('turSirala', () => {
