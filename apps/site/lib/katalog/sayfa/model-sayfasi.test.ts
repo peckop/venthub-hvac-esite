@@ -246,15 +246,13 @@ describe('modelSayfaVerisi', () => {
     expect(kademesiz?.kapakDegerleri.find((d) => d.kod === 'ses')?.v).toBe('26,1')
   })
 
-  it('MD-28 (OPS EV-15): ekstra tek dilli (Türkçe) metin dizisi; Türkçede maddeler satır satır, İngilizcede gösterilmez; dizi değilse, madde metin değilse ya da hepsi boşsa null', async () => {
+  it('MD-28: sınır metni yalnız seri kaydının özetinden gelir; ekstra (panel öne çıkan maddeleri) hiçbir dilde sınır olarak gösterilmez (prototipte ayrı yeri yok)', async () => {
     const al = (ekstra: KatalogModel['ekstra'], dil: 'tr' | 'en') => modelSayfaVerisi(PARCA, dil, yukleyiciler({ model: async () => ({ ...MODEL, ekstra }) }), ETIKET)
-    const maddeler = ['Yağlı havada kullanmayın.', '  Dış ortamda koruma gerekir. ']
-    expect((await al(maddeler, 'tr'))?.sinir).toBe('Yağlı havada kullanmayın.\nDış ortamda koruma gerekir.')
-    expect((await al(maddeler, 'en'))?.sinir).toBeNull()
-    expect((await al(null, 'tr'))?.sinir).toBeNull()
-    expect((await al([1, '  ', null], 'tr'))?.sinir).toBeNull()
-    expect((await al({ sinir_tr: 'Eski nesne biçimi.' }, 'tr'))?.sinir).toBeNull()
-    expect((await al(['', 'Tek madde.'], 'tr'))?.sinir).toBe('Tek madde.')
+    for (const dil of ['tr', 'en'] as const) {
+      expect((await al(['Yağlı havada kullanmayın.'], dil))?.sinir).toBeNull()
+      expect((await al({ sinir_tr: 'Eski nesne biçimi.' }, dil))?.sinir).toBeNull()
+      expect((await al(null, dil))?.sinir).toBeNull()
+    }
   })
 
   it('MD-50: aksesuar kaynağı yok, liste boş (bölüm "kayıt yok" metniyle çizilir)', async () => {
