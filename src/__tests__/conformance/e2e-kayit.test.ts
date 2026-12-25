@@ -1,7 +1,9 @@
 // @vitest-environment node
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync,mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -221,6 +223,159 @@ describe('INV-E2E-KAYIT-1 damga (komut satırı)', () => {
   })
 })
 
+describe('INV-E2E-KAYIT-1 sayaç sinyalle ölen süreçte de kalır (CI ölçümü: exit olayı ateşlenmedi, özet 0 süreç)', () => {
+  const betik = path.join(KOK, 'scripts/ci/e2e-kayit.cjs')
+  const istemci = (adres: string) =>
+    `(async()=>{const h={apikey:'a',authorization:'Bearer a'};const r=await fetch('${adres}/rest/v1/p?x=1',{headers:h});await r.text();setInterval(()=>{},1000)})()`
+
+  async function sinyalleOldur(kip: string, dizin: string, beklenenToplam: number, port = 0) {
+    const sunucu = createServer((_q, s) => {
+      s.setHeader('content-type', 'application/json')
+      s.end('[{"id":1}]')
+    })
+    await new Promise<void>((coz) => sunucu.listen(port, '127.0.0.1', coz))
+    const gercekPort = (sunucu.address() as AddressInfo).port
+    const adres = `http://127.0.0.1:${gercekPort}`
+    const cocuk = spawn(process.execPath, [`--require=${betik}`, '-e', istemci(adres)], {
+      env: { ...process.env, E2E_KAYIT_KIP: kip, E2E_KAYIT_DIZIN: dizin, NEXT_PUBLIC_SUPABASE_URL: adres, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'a' },
+      stdio: ['ignore', 'ignore', 'pipe'],
+    })
+    let hata = ''
+    cocuk.stderr.on('data', (b: Buffer) => (hata += b.toString()))
+    const sayacYolu = path.join(dizin, `sayac-${cocuk.pid}.json`)
+    const bitis = Date.now() + 15_000
+    // Sayaç ilk değişimde hemen, sonrakiler en çok 250 ms gecikmeyle yazılır: beklenen toplam görünene kadar bekle, SONRA öldür.
+    const toplam = (): number => {
+      try {
+        const o: Sayac = JSON.parse(readFileSync(sayacYolu, 'utf8'))
+        return o.kayittan + o.canli + o.kaydedilen
+      } catch {
+        return 0
+      }
+    }
+    while (toplam() < beklenenToplam && Date.now() < bitis) await new Promise((r) => setTimeout(r, 50))
+    cocuk.kill('SIGKILL') // exit olayı ateşlenmez
+    await new Promise((r) => cocuk.once('exit', r))
+    sunucu.close()
+    return { sayacYolu, hata, port: gercekPort }
+  }
+
+  it('SIGKILL ile öldürülen kaydet kipi süreci sayaç bırakır ve yükleme satırını stderr yazar', async () => {
+    const dizin = path.join(yeniDizin(), 'e2e-kayit')
+    const { sayacYolu, hata } = await sinyalleOldur('kaydet', dizin, 2)
+    expect(existsSync(sayacYolu)).toBe(true)
+    expect(JSON.parse(readFileSync(sayacYolu, 'utf8'))).toEqual({ kayittan: 0, canli: 1, kaydedilen: 1 })
+    expect(hata).toMatch(/\[e2e-kayit\] kip=kaydet dizin=.*e2e-kayit pid=\d+/)
+  }, 30_000)
+
+  it('SIGKILL ile öldürülen oynat kipi süreci kayıttan sayısını bırakır', async () => {
+    const dizin = path.join(yeniDizin(), 'e2e-kayit')
+    const ilk = await sinyalleOldur('kaydet', dizin, 2)
+    const { sayacYolu } = await sinyalleOldur('oynat', dizin, 1, ilk.port) // aynı adres = aynı anahtar
+    expect(JSON.parse(readFileSync(sayacYolu, 'utf8')).kayittan).toBe(1)
+  }, 60_000)
+
+  it('özet satırı süreç sayısını ve dizin doluluğunu (dosya, bayt) sayaçtan bağımsız verir', async () => {
+    const dizin = path.join(yeniDizin(), 'e2e-kayit')
+    await sinyalleOldur('kaydet', dizin, 2)
+    const cikti = spawnSync(process.execPath, [betik, 'ozet', dizin], { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } }).stdout
+    expect(cikti).toMatch(/kayıttan 0, canlıdan 1, kaydedilen 1 \(1 süreç\); dizin: 1 dosya, [1-9]\d* bayt/)
+    const bos = path.join(yeniDizin(), 'e2e-kayit')
+    mkdirSync(bos, { recursive: true })
+    expect(spawnSync(process.execPath, [betik, 'ozet', bos], { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } }).stdout).toContain('(0 süreç); dizin: 0 dosya, 0 bayt')
+  }, 30_000)
+
+  it('oynat kipinde kayıttan okuma 0 ise ::warning verir; kaydet kipinde ya da kayıttan okuma varsa vermez', () => {
+    const dizin = path.join(yeniDizin(), 'e2e-kayit')
+    mkdirSync(dizin, { recursive: true })
+    const calis = (kip: string) => spawnSync(process.execPath, [betik, 'ozet', dizin], { encoding: 'utf8', env: { ...process.env, E2E_KAYIT_KIP: kip, GITHUB_STEP_SUMMARY: '' } }).stdout
+    expect(calis('oynat')).toContain('::warning title=e2e-kayit::')
+    expect(calis('kaydet')).not.toContain('::warning')
+    writeFileSync(path.join(dizin, 'sayac-1.json'), JSON.stringify({ kayittan: 3, canli: 0, kaydedilen: 0 }))
+    expect(calis('oynat')).not.toContain('::warning')
+  })
+})
+
+describe('INV-E2E-KAYIT-1 kod mutantları (atılabilir kopyada metin mutasyonu)', () => {
+  const KAYNAK = readFileSync(path.join(KOK, 'scripts/ci/e2e-kayit.cjs'), 'utf8')
+
+  interface Mutant {
+    ad: string
+    boz: (k: string) => string
+    beklenen: RegExp
+  }
+
+  /** Davranış denetimi: modül doğruysa [] döner. Her ihlal tek satır. */
+  async function davranisIhlalleri(m: KayitModulu): Promise<string[]> {
+    const ihlal: string[] = []
+    const b = (h: Record<string, string>) => new Headers(h)
+    // anahtar: yanıtı değiştiren her istek başlığı anahtarı ayırmalı
+    for (const ad of ['accept', 'accept-profile', 'prefer', 'range', 'range-unit']) {
+      if (m.anahtarUret('GET', ADRES, b({ [ad]: 'a' })) === m.anahtarUret('GET', ADRES, b({ [ad]: 'b' }))) ihlal.push(`anahtar ${ad} başlığını ayırmıyor`)
+    }
+    // kayıt: gövdesi çözülmüş yanıtta yanlış kalacak başlıklar dosyaya ve oynatılan yanıta girmemeli
+    const d = yeniDizin()
+    const zengin: typeof fetch = async () =>
+      new Response('[1]', { status: 200, headers: { 'content-type': 'application/json', 'content-encoding': 'identity', 'content-length': '999', 'transfer-encoding': 'chunked', 'set-cookie': 'a=b', 'x-iyi': '1' } })
+    await m.sarmala(zengin, ayar('kaydet', d))(ADRES, { headers: anonBasliklar })
+    const dosya = path.join(d, 'kayit', `${m.anahtarUret('GET', ADRES, new Headers(anonBasliklar))}.json`)
+    const kayitli: Record<string, string> = JSON.parse(readFileSync(dosya, 'utf8')).basliklar
+    for (const ad of ['content-encoding', 'content-length', 'transfer-encoding', 'set-cookie']) if (ad in kayitli) ihlal.push(`atılması gereken ${ad} başlığı kayda girdi`)
+    if (kayitli['x-iyi'] !== '1') ihlal.push('zararsız başlık kayda girmedi')
+    const oynatilan = await m.sarmala(zengin, ayar('oynat', d))(ADRES, { headers: anonBasliklar })
+    if (oynatilan.headers.get('set-cookie') !== null) ihlal.push('oynatılan yanıt set-cookie taşıyor')
+    // HEAD ve 204: gövdesiz yanıt yeniden kurulabilmeli
+    const d2 = yeniDizin()
+    const govdeli: typeof fetch = async () => new Response('[1,2,3]', { status: 200, headers: { 'content-type': 'application/json' } })
+    await m.sarmala(govdeli, ayar('kaydet', d2))(ADRES, { method: 'HEAD', headers: anonBasliklar })
+    const head = await m.sarmala(govdeli, ayar('oynat', d2))(ADRES, { method: 'HEAD', headers: anonBasliklar })
+    if ((await head.text()) !== '') ihlal.push('HEAD yanıtı gövdeli döndü')
+    const d3 = yeniDizin()
+    const bos: typeof fetch = async () => new Response(null, { status: 204 })
+    await m.sarmala(bos, ayar('kaydet', d3))(ADRES, { headers: anonBasliklar })
+    try {
+      const r204 = await m.sarmala(bos, ayar('oynat', d3))(ADRES, { headers: anonBasliklar })
+      if (r204.status !== 204) ihlal.push('204 yanıtı yeniden kurulamadı')
+    } catch {
+      ihlal.push('204 yanıtı oynatılırken hata fırladı (gövdesiz durum)')
+    }
+    return ihlal
+  }
+
+  const yukleMutant = (boz: (k: string) => string): KayitModulu => {
+    const dizin = yeniDizin()
+    const yol = path.join(dizin, 'e2e-kayit-mutant.cjs')
+    const metin = boz(KAYNAK)
+    expect(metin).not.toBe(KAYNAK) // mutasyon gerçekten bir şeyi değiştirdi
+    writeFileSync(yol, metin)
+    return esi(yol)
+  }
+
+  it('gerçek betik davranış denetiminden ihlalsiz geçer', async () => {
+    expect(await davranisIhlalleri(kayit)).toEqual([])
+  })
+
+  const MUTANTLAR: Mutant[] = [
+    ...['accept-profile', 'range-unit', 'range', 'prefer', 'accept'].map((ad) => ({
+      ad: `anahtar başlıklarından ${ad} çıkar`,
+      boz: (k: string) => k.replace(new RegExp(`'${ad}', ?|, '${ad}'`), ''),
+      beklenen: new RegExp(`anahtar ${ad} başlığını ayırmıyor`),
+    })),
+    ...['content-encoding', 'set-cookie', 'content-length', 'transfer-encoding'].map((ad) => ({
+      ad: `atılan başlıklardan ${ad} çıkar`,
+      boz: (k: string) => k.replace(`'${ad}', `, '').replace(`, '${ad}'`, ''),
+      beklenen: new RegExp(`atılması gereken ${ad}|set-cookie taşıyor`),
+    })),
+    { ad: 'HEAD gövdesizliği kalkar', boz: (k) => k.replace("yontem === 'HEAD' || ", ''), beklenen: /HEAD yanıtı gövdeli/ },
+    { ad: '204 gövdesizliği kalkar', boz: (k) => k.replace(' || o.durum === 204', ''), beklenen: /204 yanıtı/ },
+  ]
+
+  it.each(MUTANTLAR)('mutant: $ad', async ({ boz, beklenen }) => {
+    const ihlal = (await davranisIhlalleri(yukleMutant(boz))).join('\n')
+    expect(ihlal).toMatch(beklenen)
+  })
+})
+
 // ── İş akışı bağlantısı: bilerek bozulmuş kopyada kırmızı verir ─────────────────────────────────────────────────────────────────────────
 const oku = (yol: string) => readFileSync(path.join(KOK, yol), 'utf8').replace(/\r\n/g, '\n')
 const AKIS = oku('.github/workflows/e2e-smoke.yml')
@@ -267,10 +422,11 @@ function ihlaller(metin: string, paket: string): string[] {
   for (const k of ['E2E_KAYIT_YENI_ANAHTAR: ${{ steps.kayit-gun.outputs.anahtar }}', 'E2E_KAYIT_GERI_YUKLENEN: ${{ steps.kayit-getir.outputs.cache-matched-key }}']) if (!m.includes(k)) s.push(`damga env eksik: ${k}`)
   const b = blok(BUILD)
   if (!/run: pnpm run build:ci/.test(b)) s.push('Build komutu değişti')
-  for (const k of ['E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}', 'E2E_KAYIT_NODE: --require=${{ github.workspace }}/scripts/ci/e2e-kayit.cjs']) if (!b.includes(k)) s.push(`Build env eksik: ${k}`)
+  for (const k of ['E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}', 'E2E_KAYIT_DIZIN: ${{ runner.temp }}/e2e-kayit', 'E2E_KAYIT_NODE: --require=${{ github.workspace }}/scripts/ci/e2e-kayit.cjs']) if (!b.includes(k)) s.push(`Build env eksik: ${k}`)
   const t = blok(SMOKE)
   if (!/run: pnpm exec playwright test\n/.test(t)) s.push('smoke komutu değişti (süzgeç/--grep eklenmiş olabilir)')
-  for (const k of ['E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}', 'NODE_OPTIONS: --require=${{ github.workspace }}/scripts/ci/e2e-kayit.cjs']) if (!t.includes(k)) s.push(`smoke env eksik: ${k}`)
+  for (const k of ['E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}', 'E2E_KAYIT_DIZIN: ${{ runner.temp }}/e2e-kayit', 'NODE_OPTIONS: --require=${{ github.workspace }}/scripts/ci/e2e-kayit.cjs']) if (!t.includes(k)) s.push(`smoke env eksik: ${k}`)
+  if (!blok(OZET).includes('E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}')) s.push('özet adımı kip bilgisini almıyor (oynatta sıfır kayıttan uyarısı çalışmaz)')
   if (!/"build:ci": "cross-env NODE_OPTIONS='--max-old-space-size=8192 \$\{E2E_KAYIT_NODE\}' next build"/.test(paket)) s.push('build:ci biçimi değişti')
   return s
 }
@@ -288,6 +444,9 @@ describe('INV-E2E-KAYIT-1 iş akışı bağlantısı', () => {
     { ad: 'smoke komutuna süzgeç eklenir (kapı daralır)', boz: (m) => m.replace('run: pnpm exec playwright test\n', 'run: pnpm exec playwright test --grep-invert admin\n'), beklenen: /smoke komutu değişti/ },
     { ad: 'karar adımı en-iyi-çabaya düşer', boz: (m) => m.replace('        id: kayit\n', '        id: kayit\n        continue-on-error: true\n'), beklenen: /en-iyi-çabaya/ },
     { ad: 'Build env ön yüklemeyi kaybeder', boz: (m) => m.replace('E2E_KAYIT_NODE: --require=', 'E2E_KAYIT_X: --require='), beklenen: /Build env eksik/ },
+    { ad: 'Build adımından E2E_KAYIT_DIZIN silinir', boz: (m) => m.replace('          E2E_KAYIT_DIZIN: ${{ runner.temp }}/e2e-kayit\n          E2E_KAYIT_NODE', '          E2E_KAYIT_NODE'), beklenen: /Build env eksik: E2E_KAYIT_DIZIN/ },
+    { ad: 'smoke adımından E2E_KAYIT_DIZIN silinir', boz: (m) => m.replace('          E2E_KAYIT_DIZIN: ${{ runner.temp }}/e2e-kayit\n          NODE_OPTIONS', '          NODE_OPTIONS'), beklenen: /smoke env eksik: E2E_KAYIT_DIZIN/ },
+    { ad: 'özet adımı kipi kaybeder', boz: (m) => m.replace('        env:\n          E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}\n        run: node scripts/ci/e2e-kayit.cjs ozet', '        run: node scripts/ci/e2e-kayit.cjs ozet'), beklenen: /özet adımı kip bilgisini/ },
     { ad: 'getir adımı silinir', boz: (m) => m.replace('- name: E2E anon kaydı (önbellekten getir)', '- name: baska'), beklenen: /adım yok/ },
     { ad: 'karar daraltma koşulunu kaybeder', boz: (m) => m.replace("        id: kayit\n        if: ${{ !contains(fromJSON('[\"belge\",\"edge\",\"betik\",\"karma\"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}\n", '        id: kayit\n'), beklenen: /daraltma koşulunu/ },
     { ad: 'anahtar günlük kalır (günün ilk kaydı kilitlenir)', boz: (m) => m.replace('key: ${{ steps.kayit-muhur.outputs.anahtar }}', 'key: e2e-anon-kayit-v1-${{ steps.kayit-gun.outputs.gun }}'), beklenen: /yazma anahtarı/ },

@@ -182,8 +182,9 @@ jobs:
       # Sorun: bu iş her koşuda `next build` (statik üretim) ve `next start` ile anon katalog tablolarını (`/rest/v1/`) canlı Supabase'ten baştan okur
       # (24 Aralık sayımı: Supabase çıkış verisinin en büyük tek kalemi; cetvel ci-runner-install-standard.md §2.10). Çözüm: günün ilk koşusu (ya da zamanlı
       # ve elle koşu) bu okumaların yanıtlarını `scripts/ci/e2e-kayit.cjs` ile diske yazar ve Actions önbelleğine koyar; kayıt taze (≤ 36 saat) olduğu sürece
-      # sonraki koşular AYNI anon GET'leri kayıttan alır. KAPI GEVŞEMEZ: testler, beklentiler ve derleme aynıdır; yalnız yetkisiz (anon) katalog GET'inin
+      # sonraki koşular AYNI anon GET'leri kayıttan alır. KAPI İÇERİĞİ AYNI (testler, beklentiler, derleme), ÖDÜNLEŞİM AÇIK: yalnız yetkisiz (anon) katalog GET'inin
       # yanıt kaynağı değişir. Admin girişi, sepet, ödeme ve her yazma isteği (kullanıcı jetonlu ya da POST) HİÇ kayda girmez, hep canlıdır.
+      # ÖDÜNLEŞİM: PR koşusu canlı anon okuma sağlığını en çok 36 saat gecikmeyle görür; canlı veritabanı değişikliği master itmesinde ya da 05:00 UTC zamanlı koşuda yakalanır.
       # Kayıt yok, bayat ya da bozuksa canlıya sessizce düşülmez: `kaydet` kipi AÇIKÇA seçilir (günlükte ::notice), koşu bugünkü gibi canlıdan okur ve
       # yeşil bitince yeni kaydı üretir. Kayıtta olmayan bir sorgu (PR sorguyu değiştirdiyse) canlıya gider ve özette sayılır. Bekçi: INV-E2E-KAYIT-1.
       - name: E2E anon kaydı günü
@@ -383,6 +384,8 @@ jobs:
       - name: E2E anon kaydı özeti
         if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         continue-on-error: true
+        env:
+          E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}
         run: node scripts/ci/e2e-kayit.cjs ozet "$RUNNER_TEMP/e2e-kayit"
 
       # Rapor artefaktı YÜKLENMEZ (ALT-226, INV-E2E-CIKTI-1): kimlik bilgisi taşıyabilecek test çıktısı

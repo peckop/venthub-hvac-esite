@@ -107,8 +107,14 @@ function kayitOku(dizin, anahtar) {
 }
 
 function yanitKur(o, yontem) {
-  const govde = yontem === 'HEAD' || o.durum === 204 || o.durum === 304 ? null : Buffer.from(o.govde, 'base64')
+  const govde = yontem === 'HEAD' || o.durum === 204 ? null : Buffer.from(o.govde, 'base64')
   return new Response(govde, { status: o.durum, headers: o.basliklar })
+}
+
+/** Sayacı artırır ve (varsa) yazım kancasını çağırır. */
+function say(ayar, ad) {
+  ayar.sayac[ad] += 1
+  if (typeof ayar.degisti === 'function') ayar.degisti()
 }
 
 /**
@@ -122,19 +128,19 @@ function sarmala(asil, ayar) {
     if (ayar.kip === 'oynat') {
       const o = kayitOku(ayar.dizin, anahtar)
       if (o) {
-        ayar.sayac.kayittan += 1
+        say(ayar, 'kayittan')
         return yanitKur(o, ayrinti.yontem)
       }
-      ayar.sayac.canli += 1
+      say(ayar, 'canli')
       return asil(girdi, secenek)
     }
     // kaydet: canlıdan oku, 2xx ise yaz
     const yanit = await asil(girdi, secenek)
-    ayar.sayac.canli += 1
+    say(ayar, 'canli')
     if (yanit.ok) {
       const buf = Buffer.from(await yanit.clone().arrayBuffer())
       kayitYaz(ayar.dizin, anahtar, yanit, buf)
-      ayar.sayac.kaydedilen += 1
+      say(ayar, 'kaydedilen')
     }
     return yanit
   }
@@ -143,9 +149,37 @@ function sarmala(asil, ayar) {
 function sayacYaz(dizin, sayac) {
   try {
     fs.mkdirSync(dizin, { recursive: true })
-    fs.writeFileSync(path.join(dizin, `sayac-${process.pid}.json`), JSON.stringify(sayac))
+    const hedef = path.join(dizin, `sayac-${process.pid}.json`)
+    const gecici = `${hedef}.tmp`
+    fs.writeFileSync(gecici, JSON.stringify(sayac))
+    fs.renameSync(gecici, hedef) // atomik: yarım dosya okunmaz
   } catch {
     // sayaç yalnız ölçümdür; yazılamazsa test akışı bozulmaz
+  }
+}
+
+/**
+ * Sayaç yazımı `exit`e BAĞLI DEĞİL: `next build` işçileri ve `next start` sinyalle öldürülünce `exit` hiç ateşlenmez (ALT-460 m4, CI ölçümü:
+ * kayıt 258 yanıt yazılmış, özet 0 süreç). İlk değişimde hemen yazılır, sonrasında en fazla ~250 ms'de bir (senkron, atomik); SIGKILL en çok son
+ * 250 ms'lik değişimi kaybettirir. `exit`te yine son bir yazım vardır.
+ */
+function sayacKanca(dizin, sayac, aralikMs = 250) {
+  let son = 0
+  let zamanlayici = null
+  return () => {
+    const simdi = Date.now()
+    if (simdi - son >= aralikMs) {
+      son = simdi
+      sayacYaz(dizin, sayac)
+      return
+    }
+    if (zamanlayici) return
+    zamanlayici = setTimeout(() => {
+      zamanlayici = null
+      son = Date.now()
+      sayacYaz(dizin, sayac)
+    }, aralikMs - (simdi - son))
+    zamanlayici.unref()
   }
 }
 
@@ -163,7 +197,10 @@ function yukle() {
     anonAnahtar: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     sayac,
   }
+  ayar.degisti = sayacKanca(ayar.dizin, sayac)
   globalThis.fetch = sarmala(globalThis.fetch.bind(globalThis), ayar)
+  // Yüklendiğinin günlükten görünmesi için tek satır (sır yok: anahtar ve adres basılmaz).
+  process.stderr.write(`[e2e-kayit] kip=${kip} dizin=${ayar.dizin} pid=${process.pid}\n`)
   process.on('exit', () => {
     if (sayac.kayittan + sayac.canli + sayac.kaydedilen > 0) sayacYaz(ayar.dizin, sayac)
   })
@@ -260,8 +297,15 @@ function main(argv) {
         // bozuk sayaç ölçümden düşer
       }
     }
-    const satir = `e2e-kayit: anon katalog okuması kayıttan ${toplam.kayittan}, canlıdan ${toplam.canli}, kaydedilen ${toplam.kaydedilen} (${dosyalar.length} süreç)`
+    // Dizin doluluğu sayaçtan BAĞIMSIZ ölçülür: 'kaydedilen 0' sayaç kaybı mı, dizin de mi boş (ön yükleme hiç devreye girmedi) ayırt edilsin.
+    const kdir = kayitDizini(dizin)
+    const kdosya = fs.existsSync(kdir) ? fs.readdirSync(kdir).filter((a) => a.endsWith('.json')) : []
+    let bayt = 0
+    for (const d of kdosya) bayt += fs.statSync(path.join(kdir, d)).size
+    const satir = `e2e-kayit: anon katalog okuması kayıttan ${toplam.kayittan}, canlıdan ${toplam.canli}, kaydedilen ${toplam.kaydedilen} (${dosyalar.length} süreç); dizin: ${kdosya.length} dosya, ${bayt} bayt`
     process.stdout.write(`${satir}\n`)
+    // Oynat kipinde HİÇ kayıttan okuma yoksa sarmalayıcı devreye girmemiş olabilir: yeşil kalıp sessiz geçmesin.
+    if (process.env.E2E_KAYIT_KIP === 'oynat' && toplam.kayittan === 0) process.stdout.write('::warning title=e2e-kayit::oynat kipinde kayıttan okunan anon yanıt YOK: ön yükleme devreye girmemiş ya da tüm sorgular kayıtta eksik olabilir\n')
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${satir}\n`)
     return
   }
@@ -279,4 +323,4 @@ if (require.main === module) {
   yukle()
 }
 
-module.exports = { anahtarUret, anonOkumaMi, girdiAyrinti, sarmala, karar, kayitSay, kayitOku, kayitYaz }
+module.exports = { sayacKanca, anahtarUret, anonOkumaMi, girdiAyrinti, sarmala, karar, kayitSay, kayitOku, kayitYaz }
