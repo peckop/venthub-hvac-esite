@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import {
   KAYNAK_DOSYALARI,
+  STOK_ONEKLERI,
   bosDegerler,
+  onekFiltrele,
   birlestir,
   cikar,
   cikarmaSorunlari,
@@ -141,7 +143,8 @@ describe('INV-YENI-SITE-SOZLUK-1: üretilmiş birleşik sözlük', () => {
     expect(ozet.sayim.vitrineOzgu).toBe(ozet.vitrineOzgu.length)
     expect(ozet.sayim.panelTr).toBe(ozet.sayim.panelEn)
     // Çıkarılan anahtarlar (INV-YENI-SITE-SOZLUK-5) kaynakta vardır, çıktıda yoktur: toplamdan düşer.
-    expect(ozet.sayim.panelTr + ozet.sayim.vitrineOzgu - ozet.sayim.cikarilan).toBe(ozet.sayim.cikti)
+    // stok ek kümesi (TSR-265): yalnız STOK_ONEKLERI önekli, panel ya da vitrinde olmayan anahtarlar; toplama girer.
+    expect(ozet.sayim.panelTr + ozet.sayim.vitrineOzgu + ozet.sayim.stokEk - ozet.sayim.cikarilan).toBe(ozet.sayim.cikti)
   })
 })
 
@@ -249,6 +252,22 @@ describe('INV-YENI-SITE-SOZLUK-1: birleştirme çekirdeği (gerçek veriden kü�
     expect(sonuc.cakisma.en.map((satir) => satir.anahtar)).toEqual(['js.Tekliflerim'])
     expect(sonuc.vitrineOzgu).toEqual({ tr: ['sp.baslik', 'sp.bos'], en: ['sp.baslik', 'sp.bos'] })
     expect(sonuc.sayim).toEqual({ panelTr: 6, panelEn: 6, vitrinTr: 4, vitrinEn: 4 })
+  })
+
+  it('stok ek kümesi (TSR-265): yalnız önekli anahtar girer, mevcut anahtara dokunmaz, farklı metinde durur', () => {
+    const stokTr = onekFiltrele({ _damga: 'x', 'pi.alt': 'Alt', 'pi.n': '{n} ilişki', 'ol.birim': 'Birim', 'tk.baska': 'girmez', 'js.Tekliflerim': 'girmez' }, STOK_ONEKLERI)
+    expect(Object.keys(stokTr)).toEqual(['pi.alt', 'pi.n', 'ol.birim'])
+    const stokEn = { 'pi.alt': 'Sub', 'pi.n': '{n} relations', 'ol.birim': 'Unit' }
+    const ek = birlestir({ ...girdi, stokTr: [stokTr], stokEn: [stokEn] }, [])
+    expect(ek.stokEk).toEqual({ tr: ['ol.birim', 'pi.alt', 'pi.n'], en: ['ol.birim', 'pi.alt', 'pi.n'] })
+    expect(ek.tr.get('pi.alt')).toBe('Alt')
+    expect(ek.en.get('ol.birim')).toBe('Unit')
+    expect(ek.tr.has('tk.baska')).toBe(false)
+    // mevcut anahtar: aynı metin yok sayılır (eklenen sayılmaz), farklı metin hata verir ve farkı listeler
+    expect(birlestir({ ...girdi, stokTr: [{ 'tx.incele': 'İncele →' }], stokEn: [{ 'tx.incele': sonuc.en.get('tx.incele') ?? '' }] }, []).stokEk).toEqual({ tr: [], en: [] })
+    expect(() => birlestir({ ...girdi, stokTr: [{ 'tx.incele': 'Başka' }], stokEn: [{ 'tx.incele': sonuc.en.get('tx.incele') ?? '' }] }, [])).toThrow(/tr tx\.incele/)
+    // yalnız bir dilde gelen ek anahtar TR/EN eşitliğini bozar
+    expect(() => birlestir({ ...girdi, stokTr: [{ 'pi.x': 'x' }], stokEn: [] }, [])).toThrow(/eşit değil/)
   })
 
   it('değerlere dokunmaz: İ, büyük-küçük harf ve NBSP olduğu gibi geçer', () => {
