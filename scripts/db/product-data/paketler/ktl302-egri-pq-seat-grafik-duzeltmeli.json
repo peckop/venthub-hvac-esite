@@ -2,7 +2,7 @@
  "paket": "ktl302-egri-pq-seat-grafik-duzeltmeli",
  "onay_no": "925",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
- "aciklama": "KTL-302 925 paketi: 21 SEAT/JET modelinin 1. kademesine basınç eğrisi (egri_pq), prototipteki sapan noktalar ÇIKARILARAK. 25 Aralık'ta SEAT broşürü 2024-11 grafikleri (s.13, 15, 39) ile bağımsız iki ölçümle (gözle ve piksel izleme) karşılaştırıldı: eğri şekilleri uyuşuyor, ikinci tepe grafikte gerçek; ama 5 ailede 8 noktanın motor kademe işaretinden kalan artık olduğu ve grafikten %5'ten fazla saptığı bulundu. Çıkarılan noktalar (debi, ailedeki tüm modellerde aynı nokta): SEAT 20 (51203) (51203000/51203001/51203003/51203010): Q1417; JET 20 2870 (71203, canlıda 916 ile dolu; geri alınıp yeniden yazılır) (71203000/71203001/71203003/71203010): Q1516; SEAT 25 1450 (51252) (51252000/51252003/51252010): Q1434, Q1606; SEAT 25 2870 (51253) (51253000/51253001/51253003/51253300): Q904, Q1951; JET 25 1450 (71252) (71252000/71252003/71252010/71252055): Q1415, Q1470; JET 25 2870 (71253) (71253000/71253003): Q2099. JET 20 (71203xxx, 4 model) canlıda 916 ile bu noktayla yazılmıştı: önce 916 yedeğinden bu 4 hücre geri alınır (OPS, yazıcının kendi geri alma kipi), sonra bu paket yazılır; kuru koşuda bu 4 hücre \"dolu\" diye durur, beklenen budur; diğer 17 hücre boş hücreye ilk yazımdır. Çıkarılan JET 20 noktası Q1516 (canlıda 457,7 Pa, grafikte yaklaşık 422 Pa, nokta atılır, grafikten okunan sayı yazılmaz; ölçüm notu: komşu noktalar Q1457 ve Q1574 arasındaki düz çizgi bu debide yaklaşık 414,3 Pa verir, grafikten yaklaşık %1,8 düşüktür, yani çizgi grafiğe yakındır ama bu değer de pakete yazılmaz). Kalan noktalara dokunulmaz, çıkarılan yere ara değer KONMAZ; kalan eğri prototiple birebirdir. Yalnız boş egri_pq yazılır; dolu eğri ezilmez; kademe satırı yoksa eklenmez.",
+ "aciklama": "KTL-302 925 paketi: 21 SEAT/JET modelinin 1. kademesine basınç eğrisi (egri_pq), prototipteki sapan noktalar ÇIKARILARAK. 25 Aralık'ta SEAT broşürü 2024-11 grafikleri (s.13, 15, 39) ile bağımsız iki ölçümle (gözle ve piksel izleme) karşılaştırıldı: eğri şekilleri uyuşuyor, ikinci tepe grafikte gerçek; ama 5 ailede 12 noktanın okuma hatası olduğu (grafikle uyuşmuyor, motor kademe işareti değil) bulundu. 25 Aralık'ta OPS'un komşu sapma taramasındaki 4 ek nokta (SEAT 25 1450 Q1520, JET 25 2870 Q2219, JET 25 1450 Q1525, ve SEAT 35 için 924 paketindeki Q3518/Q3800) grafikte piksel izlemeyle yeniden okundu, hiçbiri grafikle uyuşmadı, çıkarıldı. Denetim betiğine komşu sapma taraması eklendi (%1,5 üstü iç nokta, satırda sapma_aciklamalari olmadan paket geçmez); SEAT 25 1450 ailesinde Q1692 %1,56 sapıyor, grafik ölçümüyle açıklandı. Çıkarılan noktalar (debi, ailedeki tüm modellerde aynı nokta): SEAT 20 (51203) (51203000/51203001/51203003/51203010): Q1417; JET 20 2870 (71203, canlıda 916 ile dolu; geri alınıp yeniden yazılır) (71203000/71203001/71203003/71203010): Q1516; SEAT 25 1450 (51252) (51252000/51252003/51252010): Q1434, Q1520, Q1606; SEAT 25 2870 (51253) (51253000/51253001/51253003/51253300): Q904, Q1951; JET 25 1450 (71252) (71252000/71252003/71252010/71252055): Q1415, Q1470, Q1525; JET 25 2870 (71253) (71253000/71253003): Q2099, Q2219. JET 20 (71203xxx, 4 model) canlıda 916 ile bu noktayla yazılmıştı: önce 916 yedeğinden bu 4 hücre geri alınır (OPS, yazıcının kendi geri alma kipi), sonra bu paket yazılır; kuru koşuda bu 4 hücre \"dolu\" diye durur, beklenen budur; diğer 17 hücre boş hücreye ilk yazımdır. Çıkarılan JET 20 noktası Q1516 (canlıda 457,7 Pa, grafikte yaklaşık 422 Pa, nokta atılır, grafikten okunan sayı yazılmaz; ölçüm notu: komşu noktalar Q1457 ve Q1574 arasındaki düz çizgi bu debide yaklaşık 414,3 Pa verir, grafikten yaklaşık %1,8 düşüktür, yani çizgi grafiğe yakındır ama bu değer de pakete yazılmaz). Kalan noktalara dokunulmaz, çıkarılan yere ara değer KONMAZ; kalan eğri prototiple birebirdir. Yalnız boş egri_pq yazılır; dolu eğri ezilmez; kademe satırı yoksa eklenmez.",
  "kaynak_dosyalar": [
   {
    "yol": "C:\\tmp\\ops653\\site\\vitrin\\assets\\veri\\icerik\\_dizin.json",
@@ -931,10 +931,6 @@
      366.2
     ],
     [
-     1520,
-     369.1
-    ],
-    [
      1692,
      330.8
     ],
@@ -971,8 +967,14 @@
      183.3
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51252000\"][0] (sku SEA-51252000); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.15 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1434,324.4], [1606,392.9]; kalan noktalar prototiple birebir, ara değer yok",
-   "alinti": "22 nokta (prototipte 24), tepe [400,380.8], ilk [400,380.8], son [2381,183.3]"
+   "sapma_aciklamalari": [
+    {
+     "x": 1692,
+     "neden": "Komşu çizgi sapması %1,56: Q1434/1520/1606 çıkarılınca komşular uzaklaştı, eğri içbükey olduğundan çizgi eğrinin altında kalır. Grafikte (s.15, ızgara kalibrasyonu) Q1692 = 336,6 Pa ölçüldü, prototip 330,8 (−%1,7); Q1348 de aynı yönde −%1,4 (s.15 sistematik ~5 Pa), yani nokta eğri üstünde, okuma hatası değil"
+    }
+   ],
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51252000\"][0] (sku SEA-51252000); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.15 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1434,324.4], [1520,369.1], [1606,392.9]; kalan noktalar prototiple birebir, ara değer yok",
+   "alinti": "21 nokta (prototipte 24), tepe [400,380.8], ilk [400,380.8], son [2381,183.3]"
   },
   {
    "tablo": "katalog_model_kademe",
@@ -1029,10 +1031,6 @@
      366.2
     ],
     [
-     1520,
-     369.1
-    ],
-    [
      1692,
      330.8
     ],
@@ -1069,8 +1067,14 @@
      183.3
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51252003\"][0] (sku SEA-51252003); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.15 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1434,324.4], [1606,392.9]; kalan noktalar prototiple birebir, ara değer yok",
-   "alinti": "22 nokta (prototipte 24), tepe [400,380.8], ilk [400,380.8], son [2381,183.3]"
+   "sapma_aciklamalari": [
+    {
+     "x": 1692,
+     "neden": "Komşu çizgi sapması %1,56: Q1434/1520/1606 çıkarılınca komşular uzaklaştı, eğri içbükey olduğundan çizgi eğrinin altında kalır. Grafikte (s.15, ızgara kalibrasyonu) Q1692 = 336,6 Pa ölçüldü, prototip 330,8 (−%1,7); Q1348 de aynı yönde −%1,4 (s.15 sistematik ~5 Pa), yani nokta eğri üstünde, okuma hatası değil"
+    }
+   ],
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51252003\"][0] (sku SEA-51252003); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.15 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1434,324.4], [1520,369.1], [1606,392.9]; kalan noktalar prototiple birebir, ara değer yok",
+   "alinti": "21 nokta (prototipte 24), tepe [400,380.8], ilk [400,380.8], son [2381,183.3]"
   },
   {
    "tablo": "katalog_model_kademe",
@@ -1127,10 +1131,6 @@
      366.2
     ],
     [
-     1520,
-     369.1
-    ],
-    [
      1692,
      330.8
     ],
@@ -1167,8 +1167,14 @@
      183.3
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51252010\"][0] (sku SEA-51252010); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.15 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1434,324.4], [1606,392.9]; kalan noktalar prototiple birebir, ara değer yok",
-   "alinti": "22 nokta (prototipte 24), tepe [400,380.8], ilk [400,380.8], son [2381,183.3]"
+   "sapma_aciklamalari": [
+    {
+     "x": 1692,
+     "neden": "Komşu çizgi sapması %1,56: Q1434/1520/1606 çıkarılınca komşular uzaklaştı, eğri içbükey olduğundan çizgi eğrinin altında kalır. Grafikte (s.15, ızgara kalibrasyonu) Q1692 = 336,6 Pa ölçüldü, prototip 330,8 (−%1,7); Q1348 de aynı yönde −%1,4 (s.15 sistematik ~5 Pa), yani nokta eğri üstünde, okuma hatası değil"
+    }
+   ],
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51252010\"][0] (sku SEA-51252010); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.15 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1434,324.4], [1520,369.1], [1606,392.9]; kalan noktalar prototiple birebir, ara değer yok",
+   "alinti": "21 nokta (prototipte 24), tepe [400,380.8], ilk [400,380.8], son [2381,183.3]"
   },
   {
    "tablo": "katalog_model_kademe",
@@ -1653,10 +1659,6 @@
      292.3
     ],
     [
-     1525,
-     264.8
-    ],
-    [
      1581,
      246.1
     ],
@@ -1681,8 +1683,8 @@
      168.6
     ]
    ],
-   "kaynak": "prototip veri/icerik/jet-serisi.json egri[\"71252000\"][0] (sku SEA-71252000); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.39 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1415,235.8], [1470,238.8]; kalan noktalar prototiple birebir, ara değer yok",
-   "alinti": "24 nokta (prototipte 26), tepe [479,371.9], ilk [479,371.9], son [1856,168.6]"
+   "kaynak": "prototip veri/icerik/jet-serisi.json egri[\"71252000\"][0] (sku SEA-71252000); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.39 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1415,235.8], [1470,238.8], [1525,264.8]; kalan noktalar prototiple birebir, ara değer yok",
+   "alinti": "23 nokta (prototipte 26), tepe [479,371.9], ilk [479,371.9], son [1856,168.6]"
   },
   {
    "tablo": "katalog_model_kademe",
@@ -1759,10 +1761,6 @@
      292.3
     ],
     [
-     1525,
-     264.8
-    ],
-    [
      1581,
      246.1
     ],
@@ -1787,8 +1785,8 @@
      168.6
     ]
    ],
-   "kaynak": "prototip veri/icerik/jet-serisi.json egri[\"71252003\"][0] (sku SEA-71252003); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.39 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1415,235.8], [1470,238.8]; kalan noktalar prototiple birebir, ara değer yok",
-   "alinti": "24 nokta (prototipte 26), tepe [479,371.9], ilk [479,371.9], son [1856,168.6]"
+   "kaynak": "prototip veri/icerik/jet-serisi.json egri[\"71252003\"][0] (sku SEA-71252003); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.39 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1415,235.8], [1470,238.8], [1525,264.8]; kalan noktalar prototiple birebir, ara değer yok",
+   "alinti": "23 nokta (prototipte 26), tepe [479,371.9], ilk [479,371.9], son [1856,168.6]"
   },
   {
    "tablo": "katalog_model_kademe",
@@ -1865,10 +1863,6 @@
      292.3
     ],
     [
-     1525,
-     264.8
-    ],
-    [
      1581,
      246.1
     ],
@@ -1893,8 +1887,8 @@
      168.6
     ]
    ],
-   "kaynak": "prototip veri/icerik/jet-serisi.json egri[\"71252010\"][0] (sku SEA-71252010); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.39 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1415,235.8], [1470,238.8]; kalan noktalar prototiple birebir, ara değer yok",
-   "alinti": "24 nokta (prototipte 26), tepe [479,371.9], ilk [479,371.9], son [1856,168.6]"
+   "kaynak": "prototip veri/icerik/jet-serisi.json egri[\"71252010\"][0] (sku SEA-71252010); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.39 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1415,235.8], [1470,238.8], [1525,264.8]; kalan noktalar prototiple birebir, ara değer yok",
+   "alinti": "23 nokta (prototipte 26), tepe [479,371.9], ilk [479,371.9], son [1856,168.6]"
   },
   {
    "tablo": "katalog_model_kademe",
@@ -1971,10 +1965,6 @@
      292.3
     ],
     [
-     1525,
-     264.8
-    ],
-    [
      1581,
      246.1
     ],
@@ -1999,8 +1989,8 @@
      168.6
     ]
    ],
-   "kaynak": "prototip veri/icerik/jet-serisi.json egri[\"71252055\"][0] (sku SEA-71252055); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.39 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1415,235.8], [1470,238.8]; kalan noktalar prototiple birebir, ara değer yok",
-   "alinti": "24 nokta (prototipte 26), tepe [479,371.9], ilk [479,371.9], son [1856,168.6]"
+   "kaynak": "prototip veri/icerik/jet-serisi.json egri[\"71252055\"][0] (sku SEA-71252055); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.39 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [1415,235.8], [1470,238.8], [1525,264.8]; kalan noktalar prototiple birebir, ara değer yok",
+   "alinti": "23 nokta (prototipte 26), tepe [479,371.9], ilk [479,371.9], son [1856,168.6]"
   },
   {
    "tablo": "katalog_model_kademe",
@@ -2053,10 +2043,6 @@
      1328.1
     ],
     [
-     2219,
-     1328.1
-    ],
-    [
      2338,
      1245.2
     ],
@@ -2105,8 +2091,8 @@
      664.6
     ]
    ],
-   "kaynak": "prototip veri/icerik/jet-serisi.json egri[\"71253000\"][0] (sku SEA-71253000); eğri adı \"2870 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.39 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [2099,1147.5]; kalan noktalar prototiple birebir, ara değer yok",
-   "alinti": "24 nokta (prototipte 25), tepe [786,1478.8], ilk [786,1478.8], son [3651,664.6]"
+   "kaynak": "prototip veri/icerik/jet-serisi.json egri[\"71253000\"][0] (sku SEA-71253000); eğri adı \"2870 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.39 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [2099,1147.5], [2219,1328.1]; kalan noktalar prototiple birebir, ara değer yok",
+   "alinti": "23 nokta (prototipte 25), tepe [786,1478.8], ilk [786,1478.8], son [3651,664.6]"
   },
   {
    "tablo": "katalog_model_kademe",
@@ -2159,10 +2145,6 @@
      1328.1
     ],
     [
-     2219,
-     1328.1
-    ],
-    [
      2338,
      1245.2
     ],
@@ -2211,8 +2193,8 @@
      664.6
     ]
    ],
-   "kaynak": "prototip veri/icerik/jet-serisi.json egri[\"71253003\"][0] (sku SEA-71253003); eğri adı \"2870 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.39 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [2099,1147.5]; kalan noktalar prototiple birebir, ara değer yok",
-   "alinti": "24 nokta (prototipte 25), tepe [786,1478.8], ilk [786,1478.8], son [3651,664.6]"
+   "kaynak": "prototip veri/icerik/jet-serisi.json egri[\"71253003\"][0] (sku SEA-71253003); eğri adı \"2870 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.39 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); motor kademe işaretinden kalan sapan nokta(lar) ÇIKARILDI: [2099,1147.5], [2219,1328.1]; kalan noktalar prototiple birebir, ara değer yok",
+   "alinti": "23 nokta (prototipte 25), tepe [786,1478.8], ilk [786,1478.8], son [3651,664.6]"
   }
  ]
 }

@@ -2,7 +2,7 @@
  "paket": "ktl302-egri-pq-seat-grafik",
  "onay_no": "924",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
- "aciklama": "KTL-302 ikinci paket (A): 10 SEAT modelinin (SEAT 15: SEA-51153000/003/010; SEAT 35: SEA-51351000/003, 51352000/001/003/004/400) 1. kademesine basınç eğrisi (egri_pq). İlk paketten (916) şu nedenle çıkmışlardı: SEAT 15'te eğri başlangıcı tablo basıncından düşük, SEAT 35'te tablo noktası uyuşmazlığı. 25 Aralık'ta SEAT broşürü 2024-11 grafikleri (s.11 ve s.19) bağımsız iki ölçümle (gözle ve piksel izleme) karşılaştırıldı: bu iki ailede %5'ten fazla sapan nokta yok (motor kademe işareti artığı yok). SEAT 15 tablosundaki \"485 414\" Qv=485 m³/h ve Sp=414 Pa sırasıdır; (485, 414) eğri üstünde değil, eğrinin yaklaşık %10 altındaki akustik ölçüm noktasıdır. SEAT 35 tablo noktaları (290 Pa, 704 Pa) eğrinin yaklaşık %33 altındadır; tablo noktalarına bu pakette dokunulmaz. Aynı kaynaktaki 17 modelin eğrisinde motor kademe işaretinden kalan sapan noktalar bulundu; onlar bu pakette YOK (ayrı paket B). Yalnız boş egri_pq yazılır; dolu eğri ezilmez; kademe satırı yoksa eklenmez.",
+ "aciklama": "KTL-302 ikinci paket (A): 10 SEAT modelinin (SEAT 15: SEA-51153000/003/010; SEAT 35: SEA-51351000/003, 51352000/001/003/004/400) 1. kademesine basınç eğrisi (egri_pq). İlk paketten (916) şu nedenle çıkmışlardı: SEAT 15'te eğri başlangıcı tablo basıncından düşük, SEAT 35'te tablo noktası uyuşmazlığı. 25 Aralık'ta SEAT broşürü 2024-11 grafikleri (s.11 ve s.19) bağımsız iki ölçümle (gözle ve piksel izleme) karşılaştırıldı: bu iki ailede motor kademe işareti artığı yok. SEAT 35 SEA-51352xxx ailesinde (5 model) Q3518 (998 Pa) ve Q3800 (1061,7 Pa) noktaları grafikte yeniden okundu (grafik ~1026 ve ~1034,5 Pa), okuma hatası çıktı ve ÇIKARILDI, ara değer konmadı. SEAT 15 tablosundaki \"485 414\" Qv=485 m³/h ve Sp=414 Pa sırasıdır; (485, 414) eğri üstünde değil, eğrinin yaklaşık %10 altındaki akustik ölçüm noktasıdır. SEAT 35 tablo noktaları (290 Pa, 704 Pa) eğrinin yaklaşık %33 altındadır; tablo noktalarına bu pakette dokunulmaz. Aynı kaynaktaki 17 modelin eğrisinde motor kademe işaretinden kalan sapan noktalar bulundu; onlar bu pakette YOK (ayrı paket B). Yalnız boş egri_pq yazılır; dolu eğri ezilmez; kademe satırı yoksa eklenmez.",
  "kaynak_dosyalar": [
   {
    "yol": "C:\\tmp\\ops653\\site\\vitrin\\assets\\veri\\icerik\\_dizin.json",
@@ -131,7 +131,7 @@
      168.5
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51153000\"][0] (sku SEA-51153000); eğri adı \"2870 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.11 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık): %5'ten fazla sapan nokta yok",
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51153000\"][0] (sku SEA-51153000); eğri adı \"2870 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.11 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık)",
    "alinti": "25 nokta, tepe [442,459.1], ilk [161,419.9], son [835,168.5]"
   },
   {
@@ -241,7 +241,7 @@
      168.5
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51153003\"][0] (sku SEA-51153003); eğri adı \"2870 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.11 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık): %5'ten fazla sapan nokta yok",
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51153003\"][0] (sku SEA-51153003); eğri adı \"2870 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.11 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık)",
    "alinti": "25 nokta, tepe [442,459.1], ilk [161,419.9], son [835,168.5]"
   },
   {
@@ -351,7 +351,7 @@
      168.5
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51153010\"][0] (sku SEA-51153010); eğri adı \"2870 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.11 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık): %5'ten fazla sapan nokta yok",
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51153010\"][0] (sku SEA-51153010); eğri adı \"2870 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.11 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık)",
    "alinti": "25 nokta, tepe [442,459.1], ilk [161,419.9], son [835,168.5]"
   },
   {
@@ -461,7 +461,7 @@
      355.9
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51351000\"][0] (sku SEA-51351000); eğri adı \"930 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık): %5'ten fazla sapan nokta yok",
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51351000\"][0] (sku SEA-51351000); eğri adı \"930 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık)",
    "alinti": "25 nokta, tepe [3146,432.7], ilk [1532,409.8], son [5836,355.9]"
   },
   {
@@ -571,7 +571,7 @@
      355.9
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51351003\"][0] (sku SEA-51351003); eğri adı \"930 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık): %5'ten fazla sapan nokta yok",
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51351003\"][0] (sku SEA-51351003); eğri adı \"930 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık)",
    "alinti": "25 nokta, tepe [3146,432.7], ilk [1532,409.8], son [5836,355.9]"
   },
   {
@@ -597,14 +597,6 @@
      1019.3
     ],
     [
-     3518,
-     998
-    ],
-    [
-     3800,
-     1061.7
-    ],
-    [
      4081,
      1045.4
     ],
@@ -681,8 +673,8 @@
      864
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51352000\"][0] (sku SEA-51352000); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık): %5'ten fazla sapan nokta yok",
-   "alinti": "25 nokta, tepe [3800,1061.7], ilk [2390,998], son [9154,864]"
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51352000\"][0] (sku SEA-51352000); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); grafikte yeniden okunan okuma hatası nokta(lar) ÇIKARILDI: [3518,998], [3800,1061.7], ara değer yok",
+   "alinti": "23 nokta, tepe [5209,1058.5], ilk [2390,998], son [9154,864]"
   },
   {
    "tablo": "katalog_model_kademe",
@@ -707,14 +699,6 @@
      1019.3
     ],
     [
-     3518,
-     998
-    ],
-    [
-     3800,
-     1061.7
-    ],
-    [
      4081,
      1045.4
     ],
@@ -791,8 +775,8 @@
      864
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51352001\"][0] (sku SEA-51352001); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık): %5'ten fazla sapan nokta yok",
-   "alinti": "25 nokta, tepe [3800,1061.7], ilk [2390,998], son [9154,864]"
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51352001\"][0] (sku SEA-51352001); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); grafikte yeniden okunan okuma hatası nokta(lar) ÇIKARILDI: [3518,998], [3800,1061.7], ara değer yok",
+   "alinti": "23 nokta, tepe [5209,1058.5], ilk [2390,998], son [9154,864]"
   },
   {
    "tablo": "katalog_model_kademe",
@@ -817,14 +801,6 @@
      1019.3
     ],
     [
-     3518,
-     998
-    ],
-    [
-     3800,
-     1061.7
-    ],
-    [
      4081,
      1045.4
     ],
@@ -901,8 +877,8 @@
      864
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51352003\"][0] (sku SEA-51352003); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık): %5'ten fazla sapan nokta yok",
-   "alinti": "25 nokta, tepe [3800,1061.7], ilk [2390,998], son [9154,864]"
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51352003\"][0] (sku SEA-51352003); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); grafikte yeniden okunan okuma hatası nokta(lar) ÇIKARILDI: [3518,998], [3800,1061.7], ara değer yok",
+   "alinti": "23 nokta, tepe [5209,1058.5], ilk [2390,998], son [9154,864]"
   },
   {
    "tablo": "katalog_model_kademe",
@@ -927,14 +903,6 @@
      1019.3
     ],
     [
-     3518,
-     998
-    ],
-    [
-     3800,
-     1061.7
-    ],
-    [
      4081,
      1045.4
     ],
@@ -1011,8 +979,8 @@
      864
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51352004\"][0] (sku SEA-51352004); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık): %5'ten fazla sapan nokta yok",
-   "alinti": "25 nokta, tepe [3800,1061.7], ilk [2390,998], son [9154,864]"
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51352004\"][0] (sku SEA-51352004); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); grafikte yeniden okunan okuma hatası nokta(lar) ÇIKARILDI: [3518,998], [3800,1061.7], ara değer yok",
+   "alinti": "23 nokta, tepe [5209,1058.5], ilk [2390,998], son [9154,864]"
   },
   {
    "tablo": "katalog_model_kademe",
@@ -1037,14 +1005,6 @@
      1019.3
     ],
     [
-     3518,
-     998
-    ],
-    [
-     3800,
-     1061.7
-    ],
-    [
      4081,
      1045.4
     ],
@@ -1121,8 +1081,8 @@
      864
     ]
    ],
-   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51352400\"][0] (sku SEA-51352400); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık): %5'ten fazla sapan nokta yok",
-   "alinti": "25 nokta, tepe [3800,1061.7], ilk [2390,998], son [9154,864]"
+   "kaynak": "prototip veri/icerik/seat-serisi.json egri[\"51352400\"][0] (sku SEA-51352400); eğri adı \"1450 d/dk (AS 50 Hz)\"; SEAT broşürü 2024-11 s.19 grafiğiyle gözle ve piksel izleme ile karşılaştırıldı (25 Aralık); grafikte yeniden okunan okuma hatası nokta(lar) ÇIKARILDI: [3518,998], [3800,1061.7], ara değer yok",
+   "alinti": "23 nokta, tepe [5209,1058.5], ilk [2390,998], son [9154,864]"
   }
  ]
 }
