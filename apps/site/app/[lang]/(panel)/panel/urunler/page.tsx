@@ -15,7 +15,7 @@ import { URUN_BOYUT, urunSorgusu } from '@/lib/panel/urunler/esleme'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { serileriOku, urunleriOku } from '@/lib/panel/urunler/okuma'
 import { serileriListele } from '@/lib/panel/urunler/seri-okuma'
-import { seriAdresiniTemizle, seriSorgusu, seviyeOku, urunSorgusuUret } from '@/lib/panel/urunler/seri-esleme'
+import { seriAdresiniTemizle, seriSorgusu, seviyeOku, siteKipiMi, urunSorgusuUret } from '@/lib/panel/urunler/seri-esleme'
 
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
@@ -47,17 +47,19 @@ export default async function UrunlerSayfasi({ params, searchParams }: { params:
   const supabase = await supabaseSunucuIstemcisi()
   const metin = urunMetniDilden(lang)
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
+  // Site kipi (URN-384, `?kip=site`): yalnız görünüş; başlık "Sitede ürünler", Ekle/İçe/Dışa aktar ve başlangıç kartları yok (prototip urunler-mantik.js:97, :121).
+  const siteKipi = siteKipiMi(sorgu)
 
   return (
     <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
       <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)' }}>
         <div>
-          <h1 style={{ margin: 0 }}>{seviye === 'seri' ? metin['pn.seriler'] : metin['pu.baslik']}</h1>
-          <p style={{ margin: 0 }}>{metin['pu.alt-katalog']}</p>
+          <h1 style={{ margin: 0 }}>{siteKipi ? metin['pn.site-urunler'] : seviye === 'seri' ? metin['pn.seriler'] : metin['pu.baslik']}</h1>
+          <p style={{ margin: 0 }}>{siteKipi ? metin['pu.alt-site'] : metin['pu.alt-katalog']}</p>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-          {/* Üst eylemler (UL-74..76): yazma/aktarma arka ucu yok; prototipteki yerinde, devre dışı. K5: sayfada dolu kiremit düğme yok. */}
-          {(['pu.ekle', 'pu.ice', 'pu.disa'] as const).map((anahtar) => (
+          {/* Üst eylemler (UL-74..76): yazma/aktarma arka ucu yok; prototipteki yerinde, devre dışı. K5: sayfada dolu kiremit düğme yok. Site kipinde hiç çizilmez. */}
+          {(siteKipi ? [] : (['pu.ekle', 'pu.ice', 'pu.disa'] as const)).map((anahtar) => (
             <Button key={anahtar} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
               {metin[anahtar]}
             </Button>

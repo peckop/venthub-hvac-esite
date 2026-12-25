@@ -27,6 +27,8 @@ export const URUN_ANAHTARLARI = [
   'bk.urun-baslik', 'bk.alt', 'bk.k-urun-yeni', 'bk.k-urun-yeni-m', 'tk.hizli', 'bk.k-aktar-stok', 'bk.k-aktar-stok-m', 'pu.ice', 'bk.k-fiyatlar', 'bk.k-fiyatlar-m', 'bk.k-fiyatlar-d',
   // Seri seviyesi (URN-380): başlık, arama yer tutucusu, model sayısı sütunu, "Modelleri" eylemi, Taslak ve Yayında durum adları (süzgeç)
   'pn.seriler', 'pu.ara-seri', 'pu.model-n', 'pu.modelleri', 'ic.d-taslak', 'ic.d-yayinda',
+  // Site kipi (URN-384, `?kip=site`): başlık, alt başlık, satır menüsü "Gizle" / "Göster"
+  'pn.site-urunler', 'pu.alt-site', 'pu.gizle', 'pu.goster',
 ] as const
 
 /**
