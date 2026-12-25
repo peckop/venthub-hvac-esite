@@ -31,7 +31,8 @@ export interface ModelKapagiProps {
   marka?: { ad: string; logo?: string; href?: string }
   gorseller: string[]
   seriGorseli: boolean
-  degerler: Array<{ ad: string; v: string; birim: string }>
+  /** `ek`: yalnız EN debi/basınç, ABD birimi parantezli ("(153 CFM)"; URN-396 (2), prototip Urun.dc.html `kapak.degerler` ekBirim). */
+  degerler: Array<{ ad: string; v: string; birim: string; ek?: string }>
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
   /** Seri içi modeller (çap seçici). */
@@ -150,7 +151,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         {...(marka?.href === undefined ? {} : { markaHref: marka.href })}
         gorseller={gorseller}
         seriGorseli={seriGorseli}
-        degerler={degerler.map((d) => ({ ad: d.ad, v: d.v, birim: d.birim }))}
+        degerler={degerler.map((d) => ({ ad: d.ad, v: d.v, birim: d.birim, ...(d.ek === undefined ? {} : { ek: d.ek }) }))}
         {...(capCipi === undefined ? {} : { ozellikler: [capCipi] })}
         {...(egriBolumu === undefined ? {} : { onSecimKarsiliyor: () => bolumeKaydir(egriBolumu) })}
         {...(eksen === null ? {} : { eksenler: eksen, secim, onSecim })}

@@ -51,7 +51,15 @@ function sahteIstemci(yanit: RpcYaniti, opsiyon: { kiraci?: string | null; seril
       getClaims: async () => ({ data: { claims: { sub: 'u1', app_metadata: kiraci === null ? {} : { tenant_id: kiraci } } }, error: null }),
     },
     rpc,
-    from: ((): unknown => ({ select: () => ({ order: async () => ({ data: opsiyon.seriler ?? [{ id: SERI_ID, ad_tr: 'Lineo', durum: 'yayinda' }], error: null }) }) })) as () => unknown,
+    // Seri okuması (URN-382): `.eq('tenant_id', …).order().order().range()` zinciri; tek sayfa (500'den az satır) döner.
+    from: ((): unknown => {
+      const zincir = {
+        eq: () => zincir,
+        order: () => zincir,
+        range: async () => ({ data: opsiyon.seriler ?? [{ id: SERI_ID, ad_tr: 'Lineo', durum: 'yayinda' }], error: null }),
+      }
+      return { select: () => zincir }
+    }) as () => unknown,
   }
   return { istemci, rpc }
 }

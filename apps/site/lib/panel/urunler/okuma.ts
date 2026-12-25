@@ -175,20 +175,36 @@ export async function urunleriOku(supabase: SupabaseClient<Database>, kiraciId: 
  * Seri süzgeci seçenekleri (UL-38, AS-9): `katalog_aile` tablosundan (yönetici okuma politikası, RLS) tek okuma, ada göre sıralı.
  * Kayıt gelmezse ya da hata olursa süzgeç çizilmez; bu liste hatası ürün listesini bozmaz.
  */
-export async function serileriOku(supabase: SupabaseClient<Database>): Promise<SeriOkuma> {
+export async function serileriOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<SeriOkuma> {
+  // URN-382: kiracı yoksa sorgu atılmaz (varsayılan kiracıya düşülmez); açık süzgeç RLS'in ikinci kapısıdır.
+  if (kiraciId === null) return { durum: 'olculemedi' }
   try {
-    const { data, error } = await supabase.from('katalog_aile').select('id, ad_tr, durum').order('ad_tr', { ascending: true })
-    if (error || data === null || !Array.isArray(data)) return { durum: 'olculemedi' }
     const seriler: SeriSecenegi[] = []
-    for (const k of data as unknown[]) {
-      if (!nesneMi(k) || !metinMi(k.id) || !metinMi(k.ad_tr) || k.ad_tr === '') continue
-      seriler.push({ deger: k.id, ad: k.ad_tr })
+    // PostgREST 1000 satırda sessiz keser: 500'lük sayfalar birleşir; tavan aşılırsa eksik liste sunulmaz.
+    for (let sayfa = 0; sayfa < SERI_EN_COK_SAYFA; sayfa += 1) {
+      const bas = sayfa * SERI_SAYFA_BOYU
+      const { data, error } = await supabase
+        .from('katalog_aile')
+        .select('id, ad_tr, durum')
+        .eq('tenant_id', kiraciId)
+        .order('ad_tr', { ascending: true })
+        .order('id', { ascending: true })
+        .range(bas, bas + SERI_SAYFA_BOYU - 1)
+      if (error || data === null || !Array.isArray(data)) return { durum: 'olculemedi' }
+      for (const k of data as unknown[]) {
+        if (!nesneMi(k) || !metinMi(k.id) || !metinMi(k.ad_tr) || k.ad_tr === '') continue
+        seriler.push({ deger: k.id, ad: k.ad_tr })
+      }
+      if (data.length < SERI_SAYFA_BOYU) return { durum: 'tamam', seriler }
     }
-    return { durum: 'tamam', seriler }
+    return { durum: 'olculemedi' }
   } catch {
     return { durum: 'olculemedi' }
   }
 }
+
+const SERI_SAYFA_BOYU = 500
+const SERI_EN_COK_SAYFA = 20
 
 /**
  * Süzgeç ağacı (ALT-442 A3, UR-5): `katalog_panel_kategori_agaci(p_tenant)` tek çağrı. Kiracı yoksa, hata olursa ya da şekil bozuksa `null` döner:

@@ -8,6 +8,8 @@ import { ANON_ANAHTAR, grupSatiri, kategoriSatiri, type KayitliIstek, ozellikSat
 
 /** URN-378: Teknik alanlar okuma katmanı. Ağ yok: gerçek Supabase istemcisi + sahte PostgREST (test-destek.ts). */
 
+const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
+
 const dolu = () => ({
   ozellik: { veri: [ozellikSatiri('phase', 'elektrik', { birim: 'V', sira: 2 }), ozellikSatiri('weight_kg', 'olcu', { durum: 'taslak', etiket_en: null })] },
   grup: { veri: [grupSatiri('elektrik', 1), grupSatiri('olcu', 2)] },
@@ -17,7 +19,7 @@ const dolu = () => ({
 describe('teknikAlanlariOku', () => {
   it('tamam: üç tablo, yalnız GET; anon anahtar ve oturum belirteci; başlık düğümü ve yayında olmayan tür düşer', async () => {
     const istekler: KayitliIstek[] = []
-    const sonuc = await teknikAlanlariOku(sahteIstemci(dolu(), istekler, 'oturum-belirteci'))
+    const sonuc = await teknikAlanlariOku(sahteIstemci(dolu(), istekler, 'oturum-belirteci'), KIRACI)
     expect(sonuc.durum).toBe('tamam')
     if (sonuc.durum !== 'tamam') return
     expect(sonuc.veri.ozellikler).toEqual([
@@ -31,24 +33,31 @@ describe('teknikAlanlariOku', () => {
       expect(i.yontem).toBe('GET')
       expect(i.apikey).toBe(ANON_ANAHTAR)
       expect(i.authorization).toBe('Bearer oturum-belirteci')
-      expect(i.adres.searchParams.has('tenant_id')).toBe(false) // kiracı belirteçten, sorgudan değil
+      // URN-382: kiracı kimliği belirteçten çözülür ve her sorguda açık süzgeç olarak gider.
+      expect(i.adres.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
     }
   })
 
+  it('kiracı yoksa (null) hiçbir sorgu atılmaz ve yetkisiz döner; varsayılan kiracıya düşülmez (URN-382)', async () => {
+    const istekler: KayitliIstek[] = []
+    expect(await teknikAlanlariOku(sahteIstemci(dolu(), istekler), null)).toEqual({ durum: 'yetkisiz' })
+    expect(istekler).toEqual([])
+  })
+
   it('kayıt yok: tamam ve boş diziler (okunamadıdan ayrı)', async () => {
-    expect(await teknikAlanlariOku(sahteIstemci({ ozellik: { veri: [] }, grup: { veri: [] }, kategori: { veri: [] } }))).toEqual({ durum: 'tamam', veri: { ozellikler: [], gruplar: [], turler: [] } })
+    expect(await teknikAlanlariOku(sahteIstemci({ ozellik: { veri: [] }, grup: { veri: [] }, kategori: { veri: [] } }), KIRACI)).toEqual({ durum: 'tamam', veri: { ozellikler: [], gruplar: [], turler: [] } })
   })
 
   it('42501: yetkisiz; başka hata ve bozuk satır: olculemedi', async () => {
-    expect(await teknikAlanlariOku(sahteIstemci({ ...dolu(), grup: { kod: '42501' } }))).toEqual({ durum: 'yetkisiz' })
-    expect(await teknikAlanlariOku(sahteIstemci({ ...dolu(), kategori: { kod: 'XX000' } }))).toEqual({ durum: 'olculemedi' })
-    expect(await teknikAlanlariOku(sahteIstemci({ ...dolu(), ozellik: { veri: [{ anahtar: 'x' }] } }))).toEqual({ durum: 'olculemedi' })
-    expect(await teknikAlanlariOku(sahteIstemci({ ...dolu(), ozellik: { veri: 'dizi değil' } }))).toEqual({ durum: 'olculemedi' })
+    expect(await teknikAlanlariOku(sahteIstemci({ ...dolu(), grup: { kod: '42501' } }), KIRACI)).toEqual({ durum: 'yetkisiz' })
+    expect(await teknikAlanlariOku(sahteIstemci({ ...dolu(), kategori: { kod: 'XX000' } }), KIRACI)).toEqual({ durum: 'olculemedi' })
+    expect(await teknikAlanlariOku(sahteIstemci({ ...dolu(), ozellik: { veri: [{ anahtar: 'x' }] } }), KIRACI)).toEqual({ durum: 'olculemedi' })
+    expect(await teknikAlanlariOku(sahteIstemci({ ...dolu(), ozellik: { veri: 'dizi değil' } }), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('1000 satır sınırı: kesilmiş olabilir, okunamadı sayılır', async () => {
     const cok = Array.from({ length: TEKNIK_SAYFA_SINIRI }, (_, i) => grupSatiri(`g${i}`, i))
-    expect(await teknikAlanlariOku(sahteIstemci({ ...dolu(), grup: { veri: cok } }))).toEqual({ durum: 'olculemedi' })
+    expect(await teknikAlanlariOku(sahteIstemci({ ...dolu(), grup: { veri: cok } }), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('istemci fırlatırsa: olculemedi', async () => {
@@ -57,7 +66,7 @@ describe('teknikAlanlariOku', () => {
         throw new Error('ağ yok')
       },
     })
-    expect(await teknikAlanlariOku(atan)).toEqual({ durum: 'olculemedi' })
+    expect(await teknikAlanlariOku(atan, KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 })
 

@@ -15,7 +15,7 @@
  *  - `Fixes REC-nn` / Linear numarası SAYILMAZ: tek geçerli kapanış satırı `Kanban: <no>` (filo-ortak.md).
  */
 
-const NO = /^[A-Za-zÇĞİÖŞÜçğıöşü]{2,6}-\d{1,5}$/
+const NO = require('./kart-no.cjs').TAM_NO
 
 /** PR gövdesindeki `Kanban: A-1, B-2` satırlarından kart numaraları (büyük harf, tekrarsız, sıra korunur). */
 function kanbanNumaralari(govde) {

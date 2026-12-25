@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import { describe, expect, it, vi } from 'vitest'
 import { adresiOku } from '@/lib/panel/liste/adres'
@@ -97,21 +97,63 @@ describe('urunleriOku (UL-50, UL-55, UL-56)', () => {
 })
 
 describe('serileriOku (UL-38)', () => {
-  const tablo = (sonuc: { data: unknown; error: unknown } | Error): SupabaseClient<Database> => {
-    const order = async (): Promise<{ data: unknown; error: unknown }> => {
-      if (sonuc instanceof Error) throw sonuc
-      return sonuc
+  /**
+   * Gerçek Supabase istemcisi + sahte `fetch` (PostgREST gibi: offset/limit dilimlenir, tek yanıt en çok 1000 satır).
+   * `adresler` her isteğin adresini tutar; `{ hata }` verilirse her istek o koda döner, `Error` verilirse ağ düşer.
+   */
+  const tablo = (satirlar: unknown[] | { hata: string } | Error, adresler: string[] = []): SupabaseClient<Database> => {
+    const sahteFetch = async (girdi: RequestInfo | URL): Promise<Response> => {
+      const adres = typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url
+      adresler.push(adres)
+      if (satirlar instanceof Error) throw satirlar
+      if (!Array.isArray(satirlar)) {
+        return new Response(JSON.stringify({ code: satirlar.hata, message: 'gizli ayrıntı', details: null, hint: null }), { status: 403, headers: { 'content-type': 'application/json' } })
+      }
+      const u = new URL(adres)
+      const bas = Number(u.searchParams.get('offset') ?? 0)
+      const sinir = Math.min(Number(u.searchParams.get('limit') ?? 1000), 1000)
+      return new Response(JSON.stringify(satirlar.slice(bas, bas + sinir)), { status: 200, headers: { 'content-type': 'application/json' } })
     }
-    return { from: () => ({ select: () => ({ order }) }) } as unknown as SupabaseClient<Database>
+    return createClient<Database>('http://127.0.0.1:1', 'anahtar', { global: { fetch: sahteFetch }, auth: { persistSession: false, autoRefreshToken: false } })
   }
+  const aile = (n: number): { id: string; ad_tr: string; durum: string } => ({ id: `a${n}`, ad_tr: `Seri ${n}`, durum: 'yayinda' })
+  const kiraciSuzgeci = (adres: string): string | null => new URL(adres).searchParams.get('tenant_id')
 
   it('aileleri id ve ad olarak verir; adsız satır atlanır', async () => {
-    const s = await serileriOku(tablo({ data: [{ id: 'a', ad_tr: 'Lineo', durum: 'yayinda' }, { id: 'b', ad_tr: '' }], error: null }))
+    const s = await serileriOku(tablo([{ id: 'a', ad_tr: 'Lineo', durum: 'yayinda' }, { id: 'b', ad_tr: '' }]), KIRACI)
     expect(s).toEqual({ durum: 'tamam', seriler: [{ deger: 'a', ad: 'Lineo' }] })
   })
 
-  it('hata ve fırlatma olculemedi', async () => {
-    expect(await serileriOku(tablo({ data: null, error: { code: 'x' } }))).toEqual({ durum: 'olculemedi' })
-    expect(await serileriOku(tablo(new Error('ağ')))).toEqual({ durum: 'olculemedi' })
+  it('her sorgu kiracı süzgeciyle gider (URN-382)', async () => {
+    const adresler: string[] = []
+    await serileriOku(tablo([aile(1)], adresler), KIRACI)
+    expect(adresler).toHaveLength(1)
+    expect(adresler.map(kiraciSuzgeci)).toEqual([`eq.${KIRACI}`])
   })
+
+  it('kiracı yoksa sorgu atılmaz ve olculemedi döner', async () => {
+    const adresler: string[] = []
+    expect(await serileriOku(tablo([aile(1)], adresler), null)).toEqual({ durum: 'olculemedi' })
+    expect(adresler).toEqual([])
+  })
+
+  it('1000 satırı aşan liste sayfa sayfa okunur ve eksiksiz birleşir', async () => {
+    const adresler: string[] = []
+    const hepsi = Array.from({ length: 1001 }, (_, k) => aile(k))
+    const s = await serileriOku(tablo(hepsi, adresler), KIRACI)
+    expect(adresler).toHaveLength(3)
+    expect(adresler.every((a) => kiraciSuzgeci(a) === `eq.${KIRACI}`)).toBe(true)
+    expect(s.durum).toBe('tamam')
+    expect(s.durum === 'tamam' ? s.seriler.length : -1).toBe(1001)
+  })
+
+  it('sayfa tavanı aşılırsa eksik liste sunulmaz', async () => {
+    const hepsi = Array.from({ length: 500 * 20 + 1 }, (_, k) => aile(k))
+    expect(await serileriOku(tablo(hepsi), KIRACI)).toEqual({ durum: 'olculemedi' })
+  })
+
+  it('hata ve fırlatma olculemedi', async () => {
+    expect(await serileriOku(tablo({ hata: '42501' }), KIRACI)).toEqual({ durum: 'olculemedi' })
+    expect(await serileriOku(tablo(new Error('ağ')), KIRACI)).toEqual({ durum: 'olculemedi' })
+  }, 30_000) // postgrest-js ağ hatasında GET'i geri çekilmeyle yeniden dener (≈7 sn); varsayılan 5 sn aşılır
 })
