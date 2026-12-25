@@ -31,7 +31,7 @@ const SIPARIS_ID = '11111111-2222-4333-8444-555555555555'
 const KALEM_ID = '66666666-7777-4888-8999-aaaaaaaaaaaa'
 
 const adres = { ...bosAdresAlanlari(), full_name: 'Ayşe Kaya', phone: '05320000000', address_line: 'Gül Sk. 1', city: 'İstanbul', district: 'Kadıköy' }
-const profil = { ...bosFaturaProfiliAlanlari(), first_name: 'Ayşe', last_name: 'Kaya', tax_number: '11111111111', city: 'İstanbul', district: 'Kadıköy', address_line: 'Gül Sk. 1' }
+const profil = { ...bosFaturaProfiliAlanlari(), first_name: 'Ayşe', last_name: 'Kaya', tax_number: '11111111111' }
 
 beforeEach(() => {
   istemciFabrikasi.mockReset()
@@ -155,12 +155,12 @@ describe('adres eylemleri', () => {
 })
 
 describe('fatura profili eylemleri', () => {
-  it('kaydet: ülke bozuksa ağa çıkılmaz; geçerse oturum kullanıcısıyla yazar', async () => {
-    const db = sahteVeritabani({ yanit: sirali(basari({ id: PROFIL_ID })) })
+  it('kaydet: soyad boşsa (ad soyad tek kelime) ağa çıkılmaz; geçerse oturum kullanıcısıyla yazar', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari({ id: PROFIL_ID }), basari({ id: PROFIL_ID }), basari([]), basari({ id: PROFIL_ID, is_default: true })) })
     istemciFabrikasi.mockResolvedValue(db.istemci)
-    expect(await eylemler.faturaProfiliKaydetEylemi({ alanlar: { ...profil, country: 'tr' } })).toEqual({
+    expect(await eylemler.faturaProfiliKaydetEylemi({ alanlar: { ...profil, last_name: '' } })).toEqual({
       tur: 'alan_hatasi',
-      alanlar: { country: 'hesap.fatura.hata.ulke' },
+      alanlar: { last_name: 'hs.k-adr-zorunlu' },
     })
     expect(db.cagrilar).toEqual([])
     expect(await eylemler.faturaProfiliKaydetEylemi({ alanlar: profil })).toEqual({ tur: 'tamam' })
