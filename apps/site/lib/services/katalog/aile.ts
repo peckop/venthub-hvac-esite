@@ -44,10 +44,12 @@ export async function kategoriSerileri(supabase: SupabaseClient<Database>, kateg
  */
 export async function tumAileler(supabase: SupabaseClient<Database>, kiraciId?: string): Promise<Array<KatalogAile & { tur_sira: number }>> {
   // `kiraciId` yalnız panel çağıranlarında verilir (URN-397, kural 12); vitrin çağrıları kiracısız kalır.
-  return tumSatirlariOku((bas, son) => {
-    const temel = supabase.from('katalog_aile').select(secim(AILE_TUR_KOLONLARI)).eq('durum', YAYINDA)
-    return listeOku('katalog_aile', (kiraciId === undefined ? temel : temel.eq('tenant_id', kiraciId)).order('sira').order('kod').order('id').range(bas, son))
-  })
+  // İki ayrı `listeOku(... supabase.from(...))` çağrısı: guvenlik.test.ts her from() zincirinin doğrudan listeOku içinde olmasını ister.
+  return tumSatirlariOku((bas, son) =>
+    kiraciId === undefined
+      ? listeOku('katalog_aile', supabase.from('katalog_aile').select(secim(AILE_TUR_KOLONLARI)).eq('durum', YAYINDA).order('sira').order('kod').order('id').range(bas, son))
+      : listeOku('katalog_aile', supabase.from('katalog_aile').select(secim(AILE_TUR_KOLONLARI)).eq('durum', YAYINDA).eq('tenant_id', kiraciId).order('sira').order('kod').order('id').range(bas, son)),
+  )
 }
 
 /**

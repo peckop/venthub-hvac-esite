@@ -16,8 +16,11 @@ export interface KategoriDugumu extends KatalogKategori {
  */
 export async function kategoriAgaci(supabase: SupabaseClient<Database>, kiraciId?: string): Promise<KategoriDugumu[]> {
   // `kiraciId` yalnız panel çağıranlarında verilir (URN-397, kural 12: RLS tek koruma olmasın); vitrin çağrıları kiracısız kalır (RLS ve önbellek anahtarı).
-  const temel = supabase.from('katalog_kategori').select(secim(KATEGORI_KOLONLARI)).eq('durum', YAYINDA)
-  const satirlar = await listeOku('katalog_kategori', (kiraciId === undefined ? temel : temel.eq('tenant_id', kiraciId)).order('kademe').order('sira').order('kod'))
+  // İki ayrı `listeOku(... supabase.from(...))` çağrısı: guvenlik.test.ts her from() zincirinin doğrudan listeOku içinde olmasını ister.
+  const satirlar =
+    kiraciId === undefined
+      ? await listeOku('katalog_kategori', supabase.from('katalog_kategori').select(secim(KATEGORI_KOLONLARI)).eq('durum', YAYINDA).order('kademe').order('sira').order('kod'))
+      : await listeOku('katalog_kategori', supabase.from('katalog_kategori').select(secim(KATEGORI_KOLONLARI)).eq('durum', YAYINDA).eq('tenant_id', kiraciId).order('kademe').order('sira').order('kod'))
 
   const dugumler = new Map<string, KategoriDugumu>()
   for (const satir of satirlar) dugumler.set(satir.id, { ...satir, cocuklar: [] })
