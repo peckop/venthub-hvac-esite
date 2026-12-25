@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { modulMetniDilden } from './dilden-metin'
 import { PanelShell, type PanelModul, type PanelModulKaydi } from './index'
 import { panelCikisi } from './panel-cikis'
-import { aramaKurucu, aramaSayfalari, hesapKurucu, normalle, yeniGruplari } from './panel-ust-serit'
+import { panelSimgeleri } from './panel-simge'
+import { aramaKurucu, aramaSayfalari, bildirimKurucu, hesapKurucu, islerKurucu, normalle, uygulamaKurucu, yardimKurucu, yeniGruplari } from './panel-ust-serit'
 import { rotaAdresi } from '@/lib/rota'
 
 const gezinme = vi.hoisted(() => ({ push: vi.fn() }))
@@ -79,7 +80,40 @@ describe('panel üst şeridi: işlev yüzeyleri (masaüstü)', () => {
     expect(zil.textContent?.match(/\d/)).toBeNull()
     expect(container.querySelector('[data-erp-bildirim-sayi]')).toBeNull()
     fireEvent.click(zil)
-    expect(screen.getByText(HENUZ)).toBeTruthy()
+    expect(screen.getAllByText(HENUZ).length).toBeGreaterThan(0)
+  })
+
+  it('bildirim paneli bildirim türlerini adıyla listeler, her biri "Henüz açık değil"; sayı yok', () => {
+    const kurulan = bildirimKurucu(metin)
+    expect(kurulan.n).toBeUndefined()
+    const satirlar = kurulan.satirlar ?? []
+    // Sözlükte adı olan tür çizilir (bd.k-* yok olanlar atlanır: anahtar adı görünmez).
+    expect(satirlar.map((s) => s.id)).toEqual(['onay', 'onay-sa', 'gecen', 'borc', 'dolacak', 'servis', 'sevk', 'kritik', 'butce'])
+    expect(satirlar.map((s) => s.ad)).toContain('Teklif onayı')
+    expect(satirlar.every((s) => s.alt === HENUZ)).toBe(true)
+    expect(satirlar.some((s) => /\{|⟦|bd\./.test(s.ad))).toBe(false)
+    // Sözlükte olmayan tür çizilmez.
+    expect(bildirimKurucu({ ...metin, 'bd.k-gorev': 'Gecikmiş görevler' }).satirlar?.map((s) => s.id)).toContain('gorev')
+  })
+
+  it('yardım paneli: Klavye kısayolları ve Ara ekleri var, tuşları gönderir; sayfa adımları yazılana dek boş hâl', () => {
+    const yardim = yardimKurucu(metin)
+    expect(yardim.bolumler).toEqual([])
+    expect(yardim.bos).toBe(T('yd.bos'))
+    expect(yardim.ekler?.map((e) => [e.ad, e.tus])).toEqual([[T('pn.kisayollar'), '?'], [T('yd.ara'), 'Ctrl K']])
+    const tuslar: string[] = []
+    const dinle = (e: KeyboardEvent) => tuslar.push((e.ctrlKey ? 'Ctrl+' : '') + e.key)
+    window.addEventListener('keydown', dinle)
+    for (const ek of yardim.ekler ?? []) ek.onClick?.({} as never)
+    window.removeEventListener('keydown', dinle)
+    expect(tuslar).toEqual(['?', 'Ctrl+k'])
+  })
+
+  it('bildirim ve yardım zil/? düğmeleri çizilir ve paneller içerik taşır', () => {
+    render(kabuk(modul()))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(T('pn.bildirim')) }))
+    expect(screen.getByText('Teklif onayı')).toBeTruthy()
+    expect(screen.getByText('Kritik stok')).toBeTruthy()
   })
 
   it('hesap menüsü: Firma bilgileri gerçek adrese gider; kurulu olmayanlar pasif', () => {
@@ -134,16 +168,120 @@ describe('tek kutu araması (saf)', () => {
 })
 
 describe('+ Yeni listesi', () => {
-  it('Ürün satırı yeni ürün ekranına gider; teklif, sipariş, cari pasif kalır', () => {
+  it('Ürün satırı yeni ürün ekranına gider; henüz bildirimi yoksa ekransız satırlar pasif kalır', () => {
     const git = vi.fn()
     const satirlar = yeniGruplari(metin, { dil: 'tr', git })[0]?.satirlar ?? []
     const urun = satirlar.find((s) => s.id === 'urun')
     expect(urun?.yakinda).toBeFalsy()
     urun?.onSec?.()
     expect(git).toHaveBeenCalledWith('/tr/panel/urunler/yeni')
-    expect(satirlar.filter((s) => s.yakinda).map((s) => s.id)).toEqual(['teklif', 'siparis', 'cari'])
+    // Henüz bildirimi verilmediyse ekranı olmayan satırlar pasif ve "Henüz açık değil" kalır.
+    expect(satirlar.filter((s) => s.yakinda)).toHaveLength(10)
     // Dil verilmezse (eski çağrı) Ürün de pasif.
     expect(yeniGruplari(metin)[0]?.satirlar.find((s) => s.id === 'urun')?.yakinda).toBe(true)
+  })
+
+  it('14 satır, prototip sırası ve gruplarıyla: Yeni kayıt (11) + Kayda ekle (3), açıklamalı', () => {
+    const gruplar = yeniGruplari(metin, { dil: 'tr', git: vi.fn(), henuz: vi.fn() })
+    expect(gruplar.map((g) => g.ad)).toEqual([T('cp.g-olustur'), T('cp.g-kaydet')])
+    expect(gruplar[0]?.satirlar.map((s) => s.id)).toEqual([
+      'teklif', 'siparis', 'satinalma', 'stok-hareket', 'servis', 'cari', 'urun', 'fatura', 'alis', 'tahsilat', 'odeme',
+    ])
+    expect(gruplar[1]?.satirlar.map((s) => [s.id, s.alt])).toEqual([['gorusme', 'G'], ['not', 'N'], ['gorev', 'V']])
+    const hepsi = gruplar.flatMap((g) => g.satirlar)
+    expect(hepsi).toHaveLength(14)
+    expect(hepsi.every((s) => !s.yakinda && s.aciklama && s.aciklama.length > 0 && !/⟦|^cp\./.test(s.ad + s.aciklama))).toBe(true)
+    expect(hepsi.find((s) => s.id === 'teklif')?.ad).toBe('Yeni teklif')
+    expect(hepsi.find((s) => s.id === 'odeme')?.aciklama).toBe('Tedarikçiye ödeme')
+  })
+
+  it('ekranı olmayan 13 satır seçilince "Henüz açık değil" der, gezinmez; Ürün adrese gider', () => {
+    const git = vi.fn()
+    const henuz = vi.fn()
+    const hepsi = yeniGruplari(metin, { dil: 'tr', git, henuz }).flatMap((g) => g.satirlar)
+    for (const s of hepsi.filter((x) => x.id !== 'urun')) s.onSec?.()
+    expect(henuz).toHaveBeenCalledTimes(13)
+    expect(git).not.toHaveBeenCalled()
+    hepsi.find((s) => s.id === 'urun')?.onSec?.()
+    expect(git).toHaveBeenCalledWith('/tr/panel/urunler/yeni')
+    expect(henuz).toHaveBeenCalledTimes(13)
+  })
+
+  it('+ Yeni düğmesi 14 satırı açar; ekransız satır seçilince tost "Henüz açık değil" yazar', () => {
+    render(kabuk(modul()))
+    fireEvent.click(screen.getByText(T('cp.yeni')))
+    expect(screen.getByText('Yeni müşteri siparişi')).toBeTruthy()
+    expect(screen.getByText('Stok girişi / çıkışı')).toBeTruthy()
+    fireEvent.click(screen.getByText('Yeni müşteri siparişi'))
+    expect(screen.getByRole('status').textContent).toContain(HENUZ)
+    expect(gezinme.push).not.toHaveBeenCalled()
+  })
+})
+
+describe('Masa, modül simgeleri, İşler ve uygulama değiştirici', () => {
+  const MAGAZALI: PanelModulKaydi[] = [
+    ...MODULLER.map((k) => (k.id === 'satis' ? { ...k, menu: [...(k.menu ?? []), { id: 'g-isler', ad: 'İşler', alti: [{ id: 'takip', ad: 'Takip', href: '/tr/panel/plan/takip', plan: true }] }] } : k)),
+    { id: 'magaza', ad: 'Mağaza', menu: [{ id: 'g-icerik', ad: 'İçerik', alti: [{ id: 'yazilar', ad: 'Yazılar', href: '/tr/panel/yazilar' }] }] },
+  ]
+
+  it('Masa ve modüller harf değil simge taşır (üst menüde Masa bağlantısında svg)', () => {
+    const { container } = render(kabuk(modul({ moduller: MAGAZALI, simgeler: panelSimgeleri() })))
+    const masa = container.querySelector('nav[data-erp-ustnav] a[aria-label="Masa"]')
+    expect(masa).toBeTruthy()
+    expect(masa?.textContent?.trim()).not.toBe('M')
+    expect(masa?.querySelector('span[aria-hidden="true"]')).toBeTruthy()
+  })
+
+  it('simge adresleri modül kimliğinden gelir; bilinmeyen modül simgesiz', () => {
+    for (const kimlik of ['isler', 'bildirim', 'masa', 'satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog', 'ayarlar']) {
+      expect(panelSimgeleri()[kimlik], kimlik).toMatch(/svg/)
+    }
+    expect(panelSimgeleri()['yok']).toBeUndefined()
+  })
+
+  it('İşler: menüdeki Takip satırından kurulur; satır yoksa yok', () => {
+    expect(islerKurucu(MAGAZALI)).toEqual({ id: 'takip', href: '/tr/panel/plan/takip' })
+    expect(islerKurucu(MODULLER)).toBeUndefined()
+  })
+
+  it('uygulama: Mağaza modülü varsa ERP ve Mağaza listelenir; bulunulan sayfaya göre seçili; seçince gider', () => {
+    const git = vi.fn()
+    const erpte = uygulamaKurucu({ moduller: MAGAZALI, secili: 'teklifler', metin, git })
+    expect(erpte.secili).toBe('erp')
+    expect(erpte.ad).toBe('ERP')
+    expect(erpte.liste.map((u) => [u.id, u.secili])).toEqual([['erp', true], ['magaza', false]])
+    erpte.liste[1]?.onSec?.()
+    expect(git).toHaveBeenCalledWith('/tr/panel/yazilar')
+    erpte.liste[0]?.onSec?.()
+    expect(git).toHaveBeenLastCalledWith('/tr/panel')
+    expect(uygulamaKurucu({ moduller: MAGAZALI, secili: 'yazilar', metin, git }).secili).toBe('magaza')
+    // Mağaza modülü yoksa liste boş: ▾ çizilmez.
+    expect(uygulamaKurucu({ moduller: MODULLER, secili: 'teklifler', metin, git }).liste).toEqual([])
+  })
+
+  it('375: alt çubukta İşler (Ara yerine), üst çubukta ERP ▾ ve Vitrin ↗; simgeler harf değil', () => {
+    genislik(375)
+    const { container } = render(kabuk(modul({ moduller: MAGAZALI, simgeler: panelSimgeleri() })))
+    const alt = container.querySelector('[data-erp-alt-nav]')
+    expect(alt?.textContent).toContain(T('pn.isler'))
+    expect(alt?.textContent).not.toContain(T('cp.ara'))
+    expect(container.querySelector('[data-erp-uyg-dugme]')?.textContent).toContain('ERP')
+    expect(container.querySelector('[data-erp-vitrin]')?.textContent).toContain(T('pn.vitrin'))
+    // Ana, İşler ve Bildirim sekmelerinin simge kutusu "A", "İ", "B" harfi değil (aria-hidden kutu, harf yok).
+    for (const kimlik of ['masa', 'erp-isler', 'erp-bildirim']) {
+      const sekme = alt?.querySelector(`[data-erp-modul="${kimlik}"]`)
+      const kutu = sekme?.querySelector('span[aria-hidden="true"]')
+      expect(kutu, kimlik).toBeTruthy()
+      expect(kutu?.textContent, kimlik).toBe('')
+    }
+  })
+
+  it('375: Menü paneli Siteyi gör ve Çıkış\'a hesap menüsünde ulaştırır (avatar)', () => {
+    genislik(375)
+    render(kabuk(modul({ moduller: MAGAZALI, simgeler: panelSimgeleri() })))
+    fireEvent.click(screen.getByRole('button', { name: /ÖK/ }))
+    expect(screen.getByRole('link', { name: new RegExp(T('pn.siteyi-gor')) }).getAttribute('href')).toBe('https://ornek.test')
+    expect(screen.getByText(T('pn.cikis'))).toBeTruthy()
   })
 })
 
