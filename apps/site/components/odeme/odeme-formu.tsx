@@ -192,6 +192,8 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
       setGonderimHatasi(false)
       // K2: gönderim hangi yoldan düşerse düşsün (eşzamanlı fırlatma ya da reddedilen söz) düğme açılır ve görünür hata çıkar; sessiz takılma yok.
       const basarisiz = () => {
+        // Kilit hatadan sonra yeniden kurulur: basılı tutulan Enter düşen uca ardışık gönderim üretmez.
+        adimaGirisi.current = saatMs()
         setGonderiliyor(false)
         setGonderimHatasi(true)
       }

@@ -571,15 +571,37 @@ describe('ödeme: gönderim ucu (onGonder) ve fiyatsız kalem engeli', () => {
       await new Promise((coz) => setTimeout(coz, 5))
     })
     expect(onGonder).toHaveBeenCalledTimes(1)
-    expect(screen.getAllByText('Sipariş gönderilemedi').length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/siparişiniz alınmadı ve ödeme yapılmadı/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Sipariş sonucu doğrulanamadı').length).toBeGreaterThan(0)
+    // Belirsiz sonuç: "alınmadı" denmez (istek sunucuya ulaşmış olabilir); müşteri e-postayı kontrol etmeye yönlenir.
+    expect(screen.getAllByText(/sonucunu doğrulayamadık\. Yeniden denemeden önce e-postanızı kontrol edin/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/alınmadı/)).toBeNull()
     expect((screen.getByRole('button', { name: 'Siparişi ver' }) as HTMLButtonElement).disabled).toBe(false)
     await act(async () => {
       tikla('Siparişi ver')
       await new Promise((coz) => setTimeout(coz, 5))
     })
     expect(onGonder).toHaveBeenCalledTimes(2)
-    expect(screen.queryByText('Sipariş gönderilemedi')).toBeNull()
+    expect(screen.queryByText('Sipariş sonucu doğrulanamadı')).toBeNull()
+  })
+
+  it('K2: hatadan hemen sonraki tıklama (basılı Enter) yeniden göndermez; kilit süresi geçince gönderir', async () => {
+    let an = 5_000_000
+    saatCasusu.mockImplementation(() => an)
+    const onGonder = vi.fn<(d: unknown) => void | Promise<void>>().mockImplementationOnce(() => {
+      throw new Error('anlık')
+    })
+    await sonAdima(listeKur([FIYATLI]), onGonder)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ön bilgilendirme/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mesafeli satış/ }))
+    an += SON_ADIM_KILIDI_MS + 1
+    fireEvent.click(screen.getByRole('button', { name: 'Siparişi ver' }), { detail: 0 })
+    expect(onGonder).toHaveBeenCalledTimes(1)
+    // Aynı anda gelen tuş tekrarı: kilit hatadan itibaren yeniden kuruldu.
+    fireEvent.click(screen.getByRole('button', { name: 'Siparişi ver' }), { detail: 0 })
+    expect(onGonder).toHaveBeenCalledTimes(1)
+    an += SON_ADIM_KILIDI_MS + 1
+    fireEvent.click(screen.getByRole('button', { name: 'Siparişi ver' }), { detail: 0 })
+    expect(onGonder).toHaveBeenCalledTimes(2)
   })
 
   it('K1: havale seçili, alıcı ya da IBAN boşsa gönderim AÇILMAZ; ikisi doluysa açılır', async () => {
