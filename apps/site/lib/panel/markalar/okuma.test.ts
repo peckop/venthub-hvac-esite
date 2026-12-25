@@ -1,0 +1,74 @@
+import { createClient } from '@supabase/supabase-js'
+import type { Database } from '@db/database.types'
+import { describe, expect, it } from 'vitest'
+import { markalariCoz, markalariOku } from './okuma'
+
+/**
+ * URN-375: panel › Markalar okuma katmanı. Ağ yok: gerçek Supabase istemcisi, `fetch`'i sahte bir PostgREST yanıtına yönlenmiş olarak kurulur
+ * (tip iddiası yok). Yanıt tabloya göre verilir; `{ kod }` verilen tablo o PostgREST hata koduyla döner.
+ */
+type Yanit = unknown[] | { kod: string }
+
+function istemci(yanitlar: { marka: Yanit; aile: Yanit }, istekler: string[] = []) {
+  const sahteFetch = async (girdi: RequestInfo | URL): Promise<Response> => {
+    const adres = typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url
+    const tablo = adres.includes('/katalog_marka') ? 'marka' : 'aile'
+    istekler.push(tablo === 'marka' ? 'katalog_marka' : 'katalog_aile')
+    const yanit = yanitlar[tablo]
+    if (!Array.isArray(yanit)) return new Response(JSON.stringify({ code: yanit.kod, message: 'x', details: null, hint: null }), { status: 403, headers: { 'content-type': 'application/json' } })
+    return new Response(JSON.stringify(yanit), { status: 200, headers: { 'content-type': 'application/json' } })
+  }
+  return createClient<Database>('http://127.0.0.1:1', 'anahtar', { global: { fetch: sahteFetch }, auth: { persistSession: false, autoRefreshToken: false } })
+}
+
+const M = (id: string, ad: string, durum = 'yayinda'): Record<string, unknown> => ({ id, ad, durum })
+const A = (markaId: string): Record<string, unknown> => ({ marka_id: markaId })
+
+describe('markalariCoz', () => {
+  it('serisi olan marka çip olur; serisiz marka çıkmaz; sıra marka listesindeki sıradır', () => {
+    expect(markalariCoz([M('m1', 'Vortice'), M('m2', 'Boş Marka'), M('m3', 'AVenS')], [A('m1'), A('m1'), A('m3')])).toEqual([
+      { id: 'm1', ad: 'Vortice', gorunur: true },
+      { id: 'm3', ad: 'AVenS', gorunur: true },
+    ])
+  })
+
+  it('görünürlük durumdan gelir: yayinda görünür, taslak ve arşiv gizli', () => {
+    const sonuc = markalariCoz([M('m1', 'A', 'yayinda'), M('m2', 'B', 'taslak'), M('m3', 'C', 'arsiv')], [A('m1'), A('m2'), A('m3')])
+    expect(sonuc?.map((m) => m.gorunur)).toEqual([true, false, false])
+  })
+
+  it('bozuk satır bütün sonucu null yapar (yarım liste yok)', () => {
+    expect(markalariCoz([M('m1', 'A'), { id: 'm2', ad: '', durum: 'yayinda' }], [A('m1')])).toBeNull()
+    expect(markalariCoz([M('m1', 'A')], [{ marka_id: null }])).toBeNull()
+    expect(markalariCoz(null, [])).toBeNull()
+    expect(markalariCoz([], 'x')).toBeNull()
+  })
+})
+
+describe('markalariOku', () => {
+  it('tamam: iki tablodan okur', async () => {
+    const istekler: string[] = []
+    expect(await markalariOku(istemci({ marka: [M('m1', 'Vortice')], aile: [A('m1')] }, istekler))).toEqual({ durum: 'tamam', markalar: [{ id: 'm1', ad: 'Vortice', gorunur: true }] })
+    expect([...new Set(istekler)].sort()).toEqual(['katalog_aile', 'katalog_marka'])
+  })
+
+  it('marka yok: tamam ve boş liste (okunamadıdan ayrı)', async () => {
+    expect(await markalariOku(istemci({ marka: [], aile: [] }))).toEqual({ durum: 'tamam', markalar: [] })
+  })
+
+  it('42501: yetkisiz; başka hata: olculemedi', async () => {
+    expect(await markalariOku(istemci({ marka: { kod: '42501' }, aile: [] }))).toEqual({ durum: 'yetkisiz' })
+    expect(await markalariOku(istemci({ marka: [], aile: { kod: '42501' } }))).toEqual({ durum: 'yetkisiz' })
+    expect(await markalariOku(istemci({ marka: { kod: 'XX000' }, aile: [] }))).toEqual({ durum: 'olculemedi' })
+  })
+
+  it('istemci fırlatırsa ve şekil bozuksa: olculemedi', async () => {
+    const atan = Object.assign(istemci({ marka: [], aile: [] }), {
+      from: () => {
+        throw new Error('ağ yok')
+      },
+    })
+    expect(await markalariOku(atan)).toEqual({ durum: 'olculemedi' })
+    expect(await markalariOku(istemci({ marka: [{ id: 1 }], aile: [] }))).toEqual({ durum: 'olculemedi' })
+  })
+})
