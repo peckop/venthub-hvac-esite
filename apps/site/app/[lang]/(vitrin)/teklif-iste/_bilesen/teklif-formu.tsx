@@ -61,8 +61,6 @@ export interface TeklifFormuGirdisi {
   ilkTalepNo?: string | null
   /** Yalnız testte verilir: gönderimin kullanacağı istemci (sunucu bileşeninden işlev geçemez). Verilmezse tarayıcı istemcisi kurulur. */
   istemciUret?: () => TalepIstemcisi
-  /** Oturum KAPALI mı: hesap önerisi yalnız oturumsuzken çizilir. Bilinmiyorsa verilmez (öneri çizilmez). */
-  oturumsuz?: boolean
   /** Satış kipi (prototip `P.kip`): yalnız `satis` iken "Sipariş sıklığı" seçimi çizilir. Verilmezse teklif kipidir (DOM değişmez). */
   kip?: 'teklif' | 'satis'
 }
@@ -75,7 +73,7 @@ function sayfayaGit(adres: string): void {
 }
 
 /** Teklif iste sayfasının formu (STS-45; şartname TK-1..40). Tek sayfa: 01 Ürünler/İhtiyaç, 02 Proje, 03 İletişim, yan sütunda özet ve Gönder. */
-export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeleri = {}, gonderimAcik, ilkTalepNo = null, istemciUret, oturumsuz = false, kip = 'teklif' }: TeklifFormuGirdisi) {
+export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeleri = {}, gonderimAcik, ilkTalepNo = null, istemciUret, kip = 'teklif' }: TeklifFormuGirdisi) {
   const mobil = useContext(OlcuBaglam)
   const liste = useContext(KabukListeBaglam)
   const projedenSil = useContext(ProjedenSilBaglam)
@@ -302,7 +300,6 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
             eposta={epostaKopya ?? f.eposta}
             ozet={ozet}
             adresler={{ urunler: adresler.urunler, anasayfa: adresler.anasayfa ?? null, hesapOlustur: adresler.hesapOlustur ?? null }}
-            oturumsuz={oturumsuz}
             git={sayfayaGit}
           />
         </section>
