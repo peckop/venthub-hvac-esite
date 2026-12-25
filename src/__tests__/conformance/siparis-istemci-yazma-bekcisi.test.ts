@@ -79,8 +79,26 @@ const TETIKLER: [string, (typeof TABLOLAR)[number], string][] = [
 const IZIN_LISTESI = "current_user not in ('service_role', 'postgres', 'supabase_admin')"
 const IADE_IZIN = "current_user in ('service_role', 'postgres', 'supabase_admin') or public.is_admin_claim()"
 /** Müşteri formunun gönderdiği + sunucu damgaları + kimlik: bunlar dışında her iade kolonu yasaklı olmalı. */
-// iade_no (ALT-458) sunucu damgasıdır: iade_no_damgala tetiği INSERT'te kendi üretir, UPDATE'te değişimi 42501 ile reddeder; istemci değeri yok sayılır.
-const IADE_IZINLI = new Set(['id', 'user_id', 'order_id', 'status', 'reason', 'description', 'tenant_id', 'requested_at', 'created_at', 'updated_at', 'iade_no'])
+const IADE_IZINLI = new Set(['id', 'user_id', 'order_id', 'status', 'reason', 'description', 'tenant_id', 'requested_at', 'created_at', 'updated_at'])
+/**
+ * iade_no (ALT-458) düz muaf DEĞİL: sunucu damgası sayılmanın şartı ölçülür (damgaDurumu). Şart sağlanırsa bekçi yasak listesinde aranmaz;
+ * sağlanmazsa her zamanki (g) ihlali verir.
+ */
+const DAMGALI_KOLON = 'iade_no'
+
+/** iade_no_damgala: BEFORE INSERT OR UPDATE tetiği + INSERT'te new.iade_no'yu kendisi basıyor + UPDATE'te değişimi reddediyor. */
+function damgaSartlari(zincir: Mig[]): string[] {
+  const eksik: string[] = []
+  const t = sonTetik(zincir, 'iade_no_damgala')
+  if (!t || !t.includes('before insert or update on public.venthub_returns')) eksik.push('BEFORE INSERT OR UPDATE tetiği yok')
+  const f = sonFonk(zincir, 'iade_no_damgala')
+  if (!f) return [...eksik, 'iade_no_damgala fonksiyonu yok']
+  if (!/new\.iade_no := /.test(f)) eksik.push("INSERT'te new.iade_no'yu kendisi basmıyor")
+  if (!/if tg_op = 'update' then if new\.iade_no is distinct from old\.iade_no then raise exception [^;]*errcode = '42501'/.test(f)) {
+    eksik.push("UPDATE'te iade_no değişimini 42501 ile reddetmiyor")
+  }
+  return eksik
+}
 
 /** venthub_returns kolon evreni = taban "public". bloğu ∪ taban tarihinden sonraki add column'lar. */
 function iadeKolonlari(zincir: Mig[], taban: { tarih: string; sql: string }): Set<string> {
@@ -127,8 +145,11 @@ function degerlendir(zincir: Mig[], taban: { tarih: string; sql: string }): stri
     if (!i.includes(IADE_IZIN)) h.push('(b) iade bekçisi izin listesi kuralı yok')
     if (!i.includes("'rec355_bekci:")) h.push('(c) iade bekçisi REC355_BEKCI işaretini taşımıyor')
     if (!i.includes("new.status is distinct from 'requested'")) h.push('(g) iade bekçisi status kontrolü yok')
+    const damga = damgaSartlari(zincir)
+    for (const sart of damga) h.push(`(h) iade_no sunucu damgası sayılamaz: ${sart}`)
     for (const kol of iadeKolonlari(zincir, taban)) {
       if (IADE_IZINLI.has(kol)) continue
+      if (kol === DAMGALI_KOLON && damga.length === 0) continue
       if (!i.includes(`new.${kol} is not null`)) h.push(`(g) iade kolonu ${kol} müşteriye açık — bekçi yasak listesinde yok`)
     }
   }
@@ -189,6 +210,10 @@ describe('INV-SIPARIS-ISTEMCI-YAZMA-1 · müşteri sipariş verisine yazamaz', (
       ['iade bekçisi refund_amount kontrolünü kaybetti', () => degerlendir(degis((s) => s.replace('or new.refund_amount is not null', '')), taban), /\(g\) iade kolonu refund_amount/],
       ['iadeye yeni yönetici kolonu eklendi (sonraki migration)', () => degerlendir(ekle('alter table public.venthub_returns add column if not exists refund_iban text;'), taban), /\(g\) iade kolonu refund_iban/],
       ['iadeye yeni yönetici kolonu eklendi (taban)', () => degerlendir(zincir, tabanEk('refund_iban')), /\(g\) iade kolonu refund_iban/],
+      ['iade_no damga tetiği düşürüldü', () => degerlendir(ekle('drop trigger if exists iade_no_damgala on public.venthub_returns;'), taban), /\(h\) iade_no sunucu damgası sayılamaz: BEFORE INSERT OR UPDATE tetiği yok/],
+      ['iade_no damga tetiği yalnız INSERT oldu', () => degerlendir(ekle('drop trigger if exists iade_no_damgala on public.venthub_returns; create trigger iade_no_damgala before insert on public.venthub_returns for each row execute function public.iade_no_damgala();'), taban), /\(h\) iade_no sunucu damgası sayılamaz: BEFORE INSERT OR UPDATE tetiği yok/],
+      ['iade_no damgası INSERT\'te numarayı basmıyor', () => degerlendir(ekle("create or replace function public.iade_no_damgala() returns trigger language plpgsql as $f$ begin if tg_op = 'UPDATE' then if new.iade_no is distinct from old.iade_no then raise exception 'x' using errcode = '42501'; end if; end if; return new; end $f$;"), taban), /\(h\) iade_no sunucu damgası sayılamaz: INSERT'te new\.iade_no/],
+      ['iade_no damgası UPDATE değişimini reddetmiyor', () => degerlendir(ekle("create or replace function public.iade_no_damgala() returns trigger language plpgsql as $f$ begin new.iade_no := 'IA00001'; return new; end $f$;"), taban), /\(h\) iade_no sunucu damgası sayılamaz: UPDATE'te iade_no değişimini/],
       ['anon\'a tabloyla yetki geri verildi', () => degerlendir(ekle('grant insert on public.venthub_returns to anon;'), taban), /\(d\) 29991231000000_sabotaj\.sql anon/],
       ['anon\'a "all tables in schema" ile yetki geri verildi', () => degerlendir(ekle('grant all on all tables in schema public to anon, authenticated;'), taban), /\(d\) 29991231000000_sabotaj\.sql anon/],
       ['anon revoke kalktı', () => degerlendir(degis((s) => s.replace('revoke all on public.venthub_order_items from anon;', '')), taban), /\(d\) rec355 venthub_order_items/],
