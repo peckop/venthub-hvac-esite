@@ -297,6 +297,32 @@ function kanbanSayim(yol) {
   }
 }
 
+/** Sayı iki ölçü arasında mı (sınırlar dahil); sayı değilse (SANAL, OLCULEMEDI, null) birincisiyle birebir aynı olmalı. */
+function aralikta(y, a, b) {
+  if (typeof y === 'number' && typeof a === 'number' && typeof b === 'number') {
+    return y >= Math.min(a, b) && y <= Math.max(a, b)
+  }
+  return y === a && y === b
+}
+
+/**
+ * Yedeğin parmak izi kaynakla uyuşuyor mu. `sonra` (canlı depoda kopyadan SONRA alınan iz) verilmişse her SAYI
+ * [önce, sonra] aralığında olmalı; tablo listesi ikisiyle de aynı olmalı. `sonra` yoksa eski sıkı eşitlik.
+ * Boş ya da eksik kopya yine düşer: aralığın altında kalır.
+ */
+function izUyusuyor(yedek, once, sonra) {
+  const s = sonra || once
+  const anahtarlar = Object.keys(once.satirlar)
+  return (
+    aralikta(yedek.sayi, once.sayi, s.sayi) &&
+    aralikta(yedek.aktif, once.aktif, s.aktif) &&
+    yedek.tablolar.join(',') === once.tablolar.join(',') &&
+    yedek.tablolar.join(',') === s.tablolar.join(',') &&
+    Object.keys(yedek.satirlar).join(',') === anahtarlar.join(',') &&
+    anahtarlar.every((k) => aralikta(yedek.satirlar[k], once.satirlar[k], s.satirlar[k]))
+  )
+}
+
 function damga(d) {
   const p = (n) => String(n).padStart(2, '0')
   return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(
@@ -330,6 +356,11 @@ function yedekAl(simdi = new Date(), depoAdi = 'sage', deneme = 1) {
 
   let kaynakIzi
   let kaynakKanban = null
+  // ⭐ARC-452: canlı depoda kaynak izi kopyadan ÖNCE ve SONRA alınır; kopya bu iki iz arasındaki bir ana aittir.
+  // (Önce tek iz okununca araya düşen tek bir olay yedeği "bir satır fazla" gösterip sağlam yedeği düşürüyordu:
+  // 12 ve 23 Aralık, kaynak 17572 / yedek 17573.)
+  let kaynakIziSonra = null
+  let kaynakKanbanSonra = null
   try {
     kaynakIzi = parmakIzi(kaynak, depo.ana)
     if (depo.ad === 'kanban') kaynakKanban = kanbanSayim(kaynak)
@@ -344,6 +375,10 @@ function yedekAl(simdi = new Date(), depoAdi = 'sage', deneme = 1) {
       } catch {
         /* süreç zaten bitiyor */
       }
+    }
+    if (depo.canli) {
+      kaynakIziSonra = parmakIzi(kaynak, depo.ana)
+      if (depo.ad === 'kanban') kaynakKanbanSonra = kanbanSayim(kaynak)
     }
   } catch (e) {
     return { durum: 'hata', sebep: String((e && e.message) || e).slice(0, 200) }
@@ -363,11 +398,7 @@ function yedekAl(simdi = new Date(), depoAdi = 'sage', deneme = 1) {
     return { durum: 'dogrulanmadi', yol: bozuk, sebep: 'yedek acilamadi: ' + String((e && e.message) || e).slice(0, 160) }
   }
 
-  const uyusuyor =
-    yedekIzi.sayi === kaynakIzi.sayi &&
-    yedekIzi.aktif === kaynakIzi.aktif &&
-    yedekIzi.tablolar.join(',') === kaynakIzi.tablolar.join(',') &&
-    JSON.stringify(yedekIzi.satirlar) === JSON.stringify(kaynakIzi.satirlar)
+  const uyusuyor = izUyusuyor(yedekIzi, kaynakIzi, kaynakIziSonra)
   if (!uyusuyor) {
     // Canlı kutuda (pencereler yazıyor) kaynak, kopya ile sayım arasında ilerlemiş olabilir: bir kez daha dene.
     if (depo.canli && deneme < 2) {
@@ -405,7 +436,10 @@ function yedekAl(simdi = new Date(), depoAdi = 'sage', deneme = 1) {
       if (!yedekKanban) sebep = 'yedekte kanban_boards tablosu yok'
       else if (yedekKanban.butunluk !== 'ok') sebep = 'butunluk denetimi BOZUK'
       else if (yedekKanban.bozukPayload > 0) sebep = `${yedekKanban.bozukPayload} pano payload'i okunamiyor`
-      else if (yedekKanban.pano !== kaynakKanban.pano || yedekKanban.kart !== kaynakKanban.kart)
+      else if (
+        !aralikta(yedekKanban.pano, kaynakKanban.pano, (kaynakKanbanSonra || kaynakKanban).pano) ||
+        !aralikta(yedekKanban.kart, kaynakKanban.kart, (kaynakKanbanSonra || kaynakKanban).kart)
+      )
         sebep = `kart sayimi uyusmuyor (kaynak ${kaynakKanban.pano} pano / ${kaynakKanban.kart} kart, yedek ${yedekKanban.pano} / ${yedekKanban.kart})`
     } catch (e) {
       sebep = 'kart sayimi yapilamadi: ' + String((e && e.message) || e).slice(0, 120)
@@ -819,7 +853,21 @@ function liste(dizin = yedekDizini(), onek = null) {
  */
 function sonDurum(dizin = yedekDizini(), simdi = Date.now()) {
   const hepsi = liste(dizin)
-  const dogrulanmadi = hepsi.filter((y) => y.ad.endsWith('.DOGRULANMADI')).map((y) => y.ad)
+  /**
+   * ⭐ARC-452: `.DOGRULANMADI` yalnız o deponun en son doğrulanmış yedeğinden DAHA YENİYSE açık sayılır (ad damgası
+   * karşılaştırılır). Sonradan doğrulanmış bir yedek aldıysak düşen koşum kapanmıştır; dosya kanıt olarak diskte
+   * KALIR ama istem satırı her oturumda yeniden konuşmaz. Hiçbir depoyla eşleşmeyen dosya açık sayılır.
+   */
+  const dogrulanmadi = hepsi
+    .filter((y) => y.ad.endsWith('.DOGRULANMADI'))
+    .filter((y) => {
+      const taban = y.ad.slice(0, -'.DOGRULANMADI'.length)
+      const depo = tumDepolar().find((d) => yedekDeseni(d).test(taban))
+      if (!depo) return true
+      const desen = yedekDeseni(depo)
+      return !hepsi.some((s) => desen.test(s.ad) && s.ad > taban)
+    })
+    .map((y) => y.ad)
 
   const depolar = tumDepolar().map((d) => {
     const desen = yedekDeseni(d)
@@ -888,6 +936,8 @@ module.exports = {
   kanonikYol,
   canliHedefMi,
   geriYukle,
+  izUyusuyor,
+  aralikta,
 }
 
 if (require.main === module) {

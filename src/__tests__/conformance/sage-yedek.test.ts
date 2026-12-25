@@ -163,9 +163,11 @@ describe('INV-SAGE-YEDEK-1 · sage yedegi tutarli ve dogrulanmis', () => {
   it('DOGRULAMA ve BUDAMA yazili: uyusmazlikta .DOGRULANMADI, budama .DOGRULANMADI ya DOKUNMAZ', () => {
     const kaynak = fs.readFileSync(MODUL_YOLU, 'utf8')
     // Doğrulama gerçekten karşılaştırma yapıyor mu (sayı + aktif + tablo listesi).
-    expect(kaynak, 'kayit sayisi karsilastirilmiyor').toMatch(/yedekIzi\.sayi === kaynakIzi\.sayi/)
-    expect(kaynak, 'aktif sayisi karsilastirilmiyor').toMatch(/yedekIzi\.aktif === kaynakIzi\.aktif/)
-    expect(kaynak, 'tablo listesi karsilastirilmiyor').toMatch(/tablolar\.join\(','\) === kaynakIzi\.tablolar\.join/)
+    // ARC-452: karşılaştırma izUyusuyor içinde (canlı depoda [önce, sonra] aralığı; canlı olmayanda sıkı eşitlik).
+    expect(kaynak, 'kayit sayisi karsilastirilmiyor').toMatch(/aralikta\(yedek\.sayi, once\.sayi/)
+    expect(kaynak, 'aktif sayisi karsilastirilmiyor').toMatch(/aralikta\(yedek\.aktif, once\.aktif/)
+    expect(kaynak, 'tablo listesi karsilastirilmiyor').toMatch(/yedek\.tablolar\.join\(','\) === once\.tablolar\.join/)
+    expect(kaynak, 'yedek izi kaynakla izUyusuyor uzerinden karsilastirilmiyor').toMatch(/izUyusuyor\(yedekIzi, kaynakIzi/)
     expect(kaynak, 'uyusmazlikta dosya isaretlenmiyor').toContain('.DOGRULANMADI')
     // VACUUM INTO zorunlu: düz kopya (copyFileSync) ile yedek ALINMAZ.
     expect(kaynak, 'VACUUM INTO kullanilmiyor').toMatch(/VACUUM INTO/)
@@ -1059,5 +1061,54 @@ describe('INV-POSTA-YEDEK-1 · posta kutulari WAL dahil yedeklenir, sage ve post
     expect(log, 'posta yedegi loga yazilmadi').toMatch(/\[posta-venthub-hvac-7e017f\] ALINDI/)
     expect(fs.readdirSync(dizin).filter((f) => /^posta-venthub-hvac-7e017f-.*\.sqlite$/.test(f))).toHaveLength(1)
     for (const db of Object.values(k.dbler)) db.close()
+  })
+})
+
+/**
+ * INV-SAGE-YEDEK-2 (ARC-452, 25 Aralık 2026) — canlı Kanban'da kaynak izi kopyadan ÖNCE ve SONRA alınır; ve düşmüş bir
+ * koşumun `.DOGRULANMADI` kanıtı, o deponun sonradan DOĞRULANMIŞ yedeği varken uyarıyı susturur (dosya yine de kalır).
+ * Ölçülen vaka: 12 ve 23 Aralık'ta kaynak 17572 / yedek 17573 ve 21375 / 21376 (araya bir olay yazıldı); sağlam yedek düştü
+ * ve iki dosya iki haftadır her oturumda "⛔DOGRULANMAMIS" dedirtti.
+ */
+const yarisModul = require_(MODUL_YOLU) as {
+  izUyusuyor: (yedek: Iz, once: Iz, sonra?: Iz | null) => boolean
+  aralikta: (y: unknown, a: unknown, b: unknown) => boolean
+  sonDurum: (d?: string, simdi?: number) => { dogrulanmadi: string[] }
+}
+const iz = (olay: number, kart = 5): Iz => ({
+  tablolar: ['kanban_boards', 'kanban_events'],
+  satirlar: { kanban_boards: kart, kanban_events: olay },
+  sayi: olay,
+  aktif: null,
+})
+
+describe('INV-SAGE-YEDEK-2 · canli depo yarisi ve eski dusus kaniti', () => {
+  it('⭐YARIŞ: yedek, araya düşen olay yüzünden kaynaktan 1 satır ileri ama SONRA izi kapsıyor → UYUŞUR', () => {
+    expect(yarisModul.izUyusuyor(iz(17573), iz(17572), iz(17573))).toBe(true)
+    // Önce ve sonra aynıysa eski sıkı eşitlik: 1 fark hâlâ düşer (canlı olmayan depo).
+    expect(yarisModul.izUyusuyor(iz(17573), iz(17572), null)).toBe(false)
+  })
+
+  it('⛔SABOTAJ: aralık dışı kopya düşer — eksik kopya, fazla kopya, tablo listesi farkı', () => {
+    expect(yarisModul.izUyusuyor(iz(17571), iz(17572), iz(17573)), 'EKSIK kopya kabul edildi').toBe(false)
+    expect(yarisModul.izUyusuyor(iz(17575), iz(17572), iz(17573)), 'sonrasini asan kopya kabul edildi').toBe(false)
+    const tabloFarkli = { ...iz(17572), tablolar: ['kanban_boards'] }
+    expect(yarisModul.izUyusuyor(tabloFarkli, iz(17572), iz(17573)), 'tablo listesi farki kabul edildi').toBe(false)
+    expect(yarisModul.aralikta('SANAL', 'SANAL', 'OLCULEMEDI:x'), 'sayi olmayan iki olcu farkliyken kabul edildi').toBe(false)
+  })
+
+  it('⭐ESKİ DÜŞÜŞ: sonradan doğrulanmış yedek varsa SUSAR (dosya kalır); daha yeni düşüş ve eşleşmeyen ad KONUŞUR', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-yedek-arc452-'))
+    const yaz = (ad: string) => fs.writeFileSync(path.join(d, ad), 'x', 'utf8')
+    yaz('kanban-2026-12-12T0339Z.sqlite.DOGRULANMADI')
+    yaz('kanban-2026-12-12T1211Z.sqlite')
+    expect(yarisModul.sonDurum(d).dogrulanmadi, 'sonradan dogrulanmis yedege ragmen uyari surdu').toEqual([])
+    expect(fs.existsSync(path.join(d, 'kanban-2026-12-12T0339Z.sqlite.DOGRULANMADI')), 'kanit dosyasi silindi').toBe(true)
+
+    yaz('kanban-2026-12-13T0000Z.sqlite.DOGRULANMADI')
+    expect(yarisModul.sonDurum(d).dogrulanmadi, 'daha YENI dusus susturuldu').toEqual(['kanban-2026-12-13T0000Z.sqlite.DOGRULANMADI'])
+
+    yaz('bilinmeyen-2026-12-12T0000Z.xyz.DOGRULANMADI')
+    expect(yarisModul.sonDurum(d).dogrulanmadi.length, 'depoyla eslesmeyen dusus susturuldu').toBeGreaterThanOrEqual(1)
   })
 })
