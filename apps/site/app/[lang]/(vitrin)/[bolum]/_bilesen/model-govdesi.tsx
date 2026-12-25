@@ -303,13 +303,13 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           <SectionHeading baslik={s['t.urun-hakkinda']} />
           {veri.aciklama === null && veri.sinir === null ? <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p> : null}
           {veri.aciklama === null ? null : (
-            <p style={{ margin: 0, maxWidth: 760, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{veri.aciklama}</p>
+            <p style={{ margin: 0, maxWidth: 'var(--okuma-max)', fontSize: 'var(--size-editorial)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{veri.aciklama}</p>
           )}
           {veri.sinir === null ? null : (
             <Card dolgu="var(--bosluk-16) var(--bosluk-20)">
               <div data-sinir="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' }}>
                 <span lang={dil} style={{ fontSize: 'var(--size-caption)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'hsl(var(--text-muted))' }}>{s['ds.ne-zaman-uygun-degil']}</span>
-                <p style={{ margin: 0, maxWidth: 760, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty', whiteSpace: 'pre-line' }}>{veri.sinir}</p>
+                <p style={{ margin: 0, fontSize: 'var(--size-editorial)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty', whiteSpace: 'pre-line' }}>{veri.sinir}</p>
               </div>
             </Card>
           )}

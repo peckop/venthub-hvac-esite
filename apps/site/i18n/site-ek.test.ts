@@ -200,6 +200,9 @@ const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': 
 // `bk.k-aktar-stok` (Ürünler boş katalog kartı, prototip metni): EN değeri "Import from Excel" `pu.ak-baslik` ile aynı, TR değerleri farklıdır
 // ("Excel'den içe aktarın" ≠ "Excel ile içe aktar"); prototip her iki metni de kendi yerinde taşır; adıyla istisna.
 const URUN_AKTAR_EN_YINELEMESI = { 'bk.k-aktar-stok': ['pu.ak-baslik'] }
+// `ds.raf-verimlilik` (Bilgi Merkezi konu etiketi, prototip `bilgi-merkezi-one-cikan.json` raf: tr "Verimlilik", en "Efficiency"): EN değeri `t.verim` ile aynı,
+// TR değerleri farklıdır ("Verimlilik" ≠ "Verim"); tek anahtar iki dilde kullanıldığı için TR'yi `t.verim`e bağlamak olmaz; adıyla istisna.
+const RAF_EN_YINELEMESI = { 'ds.raf-verimlilik': ['t.verim'] }
 const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
 const GERI_ARAMA_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/geri-arama.tsx')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
@@ -252,9 +255,10 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
 
   it('prototipte karşılığı olan metin YİNELENMEZ: ek değerler üretilmiş sözlükte aynı dilde başka anahtarın değeri değil', () => {
     expect(yinelenenler(trEk, tr, 'tr')).toEqual(BM_TR_YINELEMESI)
-    expect(yinelenenler(enEk, en, 'en')).toEqual(URUN_AKTAR_EN_YINELEMESI)
+    expect(yinelenenler(enEk, en, 'en')).toEqual({ ...URUN_AKTAR_EN_YINELEMESI, ...RAF_EN_YINELEMESI })
     // İstisna listesi büyümez: yeni bir istisna bu satırı bilerek değiştirmeyi gerektirir (kuralın kendisi gevşetilmez).
     expect(Object.keys(URUN_AKTAR_EN_YINELEMESI)).toEqual(['bk.k-aktar-stok'])
+    expect(Object.keys(RAF_EN_YINELEMESI)).toEqual(['ds.raf-verimlilik'])
     expect(Object.keys(BM_TR_YINELEMESI)).toHaveLength(3)
   })
 

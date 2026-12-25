@@ -119,7 +119,7 @@ describe('bilgi merkezi içeriği: EN', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Knowledge Centre')
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Guide articles')
     const ilk = within(screen.getByRole('list', { name: 'Guide articles' })).getAllByRole('listitem')[0]
-    expect(ilk?.textContent?.split('Show')[0]).toBe('Fan seçiminde dikkat edilecekler' + 'Energy efficiency · 3 Nov 2026')
+    expect(ilk?.textContent?.split('Show')[0]).toBe('Fan seçiminde dikkat edilecekler' + 'Efficiency · 3 Nov 2026')
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy()
   })
 })
