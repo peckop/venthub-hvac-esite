@@ -21,6 +21,7 @@ export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>
   markalar: 'markalar',
   fiyatlar: 'fiyatlar',
   sayfalar: 'sayfalar',
+  teknik: 'teknik-alanlar',
 }
 
 /** `/<dil>/panel[/parça…]`. */

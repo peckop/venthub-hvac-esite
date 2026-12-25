@@ -404,6 +404,7 @@ export const PLAN_SAYFALARI = {
   "site-bilgi": { modul: "magaza", ad: "Site bilgileri", ilgili: null },
   "site-yonlendirme": { modul: "magaza", ad: "Yönlendirmeler", ilgili: null },
   fiyatlar: { modul: "katalog", ad: "Fiyat listeleri", ilgili: null },
+  teknik: { modul: "katalog", ad: "Teknik alanlar", ilgili: null },
   "st-urun-stok": { modul: "stok", ad: "Ürün stokları", ilgili: "Ürün stoğu" },
   "st-hareket": { modul: "stok", ad: "Hareketler", ilgili: "Hareket" },
   "st-rezervasyon": { modul: "stok", ad: "Rezervasyonlar", ilgili: "Rezervasyon" },
@@ -536,7 +537,7 @@ export const PANEL_MENUSU: readonly PanelMenuModulu[] = [
     ad: "pn.g-katalog",
     gruplar: [
       { baslik: "pn.g-k-kayit", sayfalar: ["urunler","seriler","fiyatlar"] },
-      { baslik: "pn.g-ayar-k", sayfalar: ["k-iliski","k-birim"] },
+      { baslik: "pn.g-ayar-k", sayfalar: ["teknik","k-iliski","k-birim"] },
     ],
   },
 ]

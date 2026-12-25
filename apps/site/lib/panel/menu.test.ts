@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+
 import type { PanelMenuOge, PanelModulKaydi } from '@/components/kabuk'
+
 import { KURULU_SAYFALAR, panelAdresi, planSayfasiMi, sayfaAdresi, urunKartiAdresi } from './adres'
 import { panelModulleri } from './menu'
 import { PLAN_SAYFALARI } from './modul-plan'
@@ -35,24 +37,24 @@ describe('adresler', () => {
   })
 
   it('kurulu sayfa gerçek rotaya, diğeri iskelete gider', () => {
-    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler', urunler: 'urunler', markalar: 'markalar', fiyatlar: 'fiyatlar', sayfalar: 'sayfalar' })
+    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler', urunler: 'urunler', markalar: 'markalar', fiyatlar: 'fiyatlar', sayfalar: 'sayfalar', teknik: 'teknik-alanlar' })
     expect(sayfaAdresi('tr', 'talepler')).toBe('/tr/panel/talepler')
     expect(sayfaAdresi('en', 'urunler')).toBe('/en/panel/urunler')
     expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
   })
 })
 
-describe('panelModulleri: modül menüsü 69 sayfanın hepsini gösterir', () => {
-  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü + Ayarlar satırı, 69 yaprak', (dil) => {
+describe('panelModulleri: modül menüsü 70 sayfanın hepsini gösterir', () => {
+  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü + Ayarlar satırı, 70 yaprak', (dil) => {
     const moduller = panelModulleri(dil)
     expect(moduller[0]).toMatchObject({ id: 'masa', ana: true, href: `/${dil}/panel` })
     expect(moduller.slice(1).map((m) => m.id)).toEqual(['satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog', 'ayarlar'])
     const sayfalar = yapraklar(moduller)
-    expect(sayfalar).toHaveLength(69)
+    expect(sayfalar).toHaveLength(70)
     expect(sayfalar.map((o) => o.id).sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
   })
 
-  it('talepler, urunler, markalar, fiyatlar ve sayfalar gerçek rotaya gider ve plan etiketi taşımaz; öteki 64 satır plan etiketli ve iskelet adreslidir', () => {
+  it('talepler, urunler, markalar, fiyatlar, sayfalar ve teknik gerçek rotaya gider ve plan etiketi taşımaz; öteki 64 satır plan etiketli ve iskelet adreslidir', () => {
     const sayfalar = yapraklar(panelModulleri('tr'))
     const talepler = sayfalar.find((o) => o.id === 'talepler')
     expect(talepler?.href).toBe('/tr/panel/talepler')
@@ -60,7 +62,7 @@ describe('panelModulleri: modül menüsü 69 sayfanın hepsini gösterir', () =>
     const urunler = sayfalar.find((o) => o.id === 'urunler')
     expect(urunler?.href).toBe('/tr/panel/urunler')
     expect(urunler?.plan).toBeUndefined()
-    const plan = sayfalar.filter((o) => !['talepler', 'urunler', 'markalar', 'fiyatlar', 'sayfalar'].includes(o.id))
+    const plan = sayfalar.filter((o) => !['talepler', 'urunler', 'markalar', 'fiyatlar', 'sayfalar', 'teknik'].includes(o.id))
     expect(plan).toHaveLength(64)
     for (const oge of plan) {
       expect(oge.plan, oge.id).toBe(true)
