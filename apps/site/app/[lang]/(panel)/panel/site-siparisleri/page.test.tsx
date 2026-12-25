@@ -156,7 +156,7 @@ describe('site siparişleri sayfası', () => {
 
   it('yetkisiz ve okunamadı ayrı mesajlardır; ikisi de boş liste gibi görünmez', async () => {
     await ac({ venthub_orders: { kod: '42501' } })
-    expect(screen.getByRole('alert').textContent).toBe(T['sy.yetki-yok'])
+    expect(screen.getByRole('alert').textContent).toBe(T['sy.goruntuleme-yok'])
     cleanup()
     await ac({ venthub_orders: { kod: 'XX000' } })
     expect(screen.getByRole('alert').textContent).toBe(T['liste.okunamadi'])
