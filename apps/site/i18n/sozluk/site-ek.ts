@@ -362,6 +362,7 @@ export const trEk = {
   'sy.uye-hata-yetkisiz': 'Rolü yalnız firma sahibi değiştirebilir.',
   'sy.uye-rol-kaydedildi': 'Rol kaydedildi.',
   'sy.uye-rol-onay': 'Bu kişi firma sahibi yetkisini kaybeder. Devam edilsin mi?',
+  'sy.uye-rol-onay-ver': 'Bu kişi firma sahibi yetkisi kazanır; kiracının her ayarını değiştirebilir. Devam edilsin mi?',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -657,4 +658,5 @@ export const enEk = {
   'sy.uye-hata-yetkisiz': 'Only the company owner can change a role.',
   'sy.uye-rol-kaydedildi': 'Role saved.',
   'sy.uye-rol-onay': 'This person will lose company owner permissions. Continue?',
+  'sy.uye-rol-onay-ver': 'This person will gain company owner permissions and can change every tenant setting. Continue?',
 } as const satisfies Readonly<Record<string, string>>

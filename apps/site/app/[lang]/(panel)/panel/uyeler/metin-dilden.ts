@@ -41,6 +41,7 @@ const SABIT_ANAHTARLAR = [
   'sy.uye-hata-yetkisiz',
   'sy.uye-rol-kaydedildi',
   'sy.uye-rol-onay',
+  'sy.uye-rol-onay-ver',
 ] as const
 
 export const UYE_ANAHTARLARI = [...SABIT_ANAHTARLAR, ...Object.values(ROL_ANAHTARI)] as const
@@ -55,6 +56,7 @@ export function rolFormuMetni(metin: UyeMetni): RolFormuMetni {
     onayla: metin['sy.onayla'],
     vazgec: metin['mo.vazgec'],
     onay: metin['sy.uye-rol-onay'],
+    'onay-ver': metin['sy.uye-rol-onay-ver'],
     kaydedildi: metin['sy.uye-rol-kaydedildi'],
     'hata-son-sahip': metin['sy.uye-hata-son-sahip'],
     'hata-kendi-rol': metin['sy.uye-hata-kendi-rol'],

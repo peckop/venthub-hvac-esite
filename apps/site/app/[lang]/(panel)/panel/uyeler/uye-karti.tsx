@@ -21,7 +21,7 @@ export function rolAdi(metin: UyeMetni, rol: string): string {
  * Tek üye kartı (şartname UY-3, UY-4; prototip PanelSite.dc.html 137-142): `<details>` ile aç/kapa. Başlık ad (boşsa "—": kimlik görünen metinde gösterilmez; yalnız sınama işareti olarak `data-uye` özniteliğinde durur), rol rozeti
  * (müşteri nesnel, bilinen personel rolü hüküm), "Kayıt <tarih>". OPS kararı: verisi olmayan bölüm ÇİZİLMEZ: e-posta, durum rozeti (Etkin/Askıda) ve işlem
  * geçmişi bu tabloda yoktur. `yazabilir` (oturum rolü `super_admin`) YOKSA rol seçici, Neden, "Rolü kaydet" ve "Askıya al" çizilir ama hepsi devre dışıdır
- * ("Henüz açık değil"); VARSA rol formu (`RolFormu`) canlıdır ve sunucu eylemi (`kaydetRol`) şartı ayrıca denetler. "Askıya al" her iki durumda devre dışıdır (yazma yolu yok).
+ * ("Henüz açık değil"); VARSA rol formu (`RolFormu`) canlıdır, Neden alanı ve "Askıya al" devre dışı kalır (ipucu yalnız devre dışı öğelerde) ve sunucu eylemi (`kaydetRol`) şartı ayrıca denetler. "Askıya al" her iki durumda devre dışıdır (yazma yolu yok).
  */
 export function UyeKarti({ u, dil, metin, yazabilir = false }: { u: UyeKaydi; dil: Dil; metin: UyeMetni; yazabilir?: boolean }) {
   const HAD = metin['pu.henuz-acik-degil']
@@ -37,10 +37,15 @@ export function UyeKarti({ u, dil, metin, yazabilir = false }: { u: UyeKaydi; di
           <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{doldur(metin['sy.kayit-v'], { t: tarihYaz(dil, u.kayit, false) })}</span>
         </summary>
         {/* Yazma yüzeyi: hepsi devre dışı (yalnız okuma). Seçici bir `fieldset disabled` içindedir (SelectField kendi `disabled` almaz). */}
-        <div title={HAD} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))', paddingTop: 'var(--bosluk-12)', marginTop: 'var(--bosluk-12)' }}>
+        <div title={yazabilir ? undefined : HAD} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))', paddingTop: 'var(--bosluk-12)', marginTop: 'var(--bosluk-12)' }}>
           {yazabilir ? (
-            /* Firma sahibi: gerçek rol formu. `key` = mevcut rol: kayıt sonrası liste tazelenince seçim yeni değerle yeniden kurulur. Neden alanı çizilmez: işlev neden almaz, denetim izini tetik yazar. */
-            <RolFormu key={u.rol} uyeId={u.id} mevcutRol={u.rol} secenekler={rolSecenekleri} metin={rolFormuMetni(metin)} eylem={kaydetRol} />
+            /* Firma sahibi: gerçek rol formu. `key` = mevcut rol: kayıt sonrası liste tazelenince seçim yeni değerle yeniden kurulur. Neden alanı devre dışı çizilir (prototip uyumu, OPS kararı): işlev neden almaz, denetim izini tetik yazar. */
+            <>
+              <RolFormu key={u.rol} uyeId={u.id} mevcutRol={u.rol} secenekler={rolSecenekleri} metin={rolFormuMetni(metin)} eylem={kaydetRol} />
+              <div title={HAD}>
+                <TextField etiket={metin['es.f-neden']} disabled />
+              </div>
+            </>
           ) : (
             <>
               <fieldset disabled data-rol-secici style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>

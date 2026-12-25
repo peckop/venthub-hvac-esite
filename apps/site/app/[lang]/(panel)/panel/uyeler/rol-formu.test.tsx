@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { RolSonucu } from '@/lib/panel/uyeler/rol-yazma'
 
-import { dusurmeMi, RolFormu, type RolFormuMetni, rolHataMetni } from './rol-formu'
+import { onayGerekirMi, RolFormu, type RolFormuMetni, rolHataMetni } from './rol-formu'
 
 /** "Rolü kaydet" formu. Ağ yok: eylem sahte, yönlendirici sahte. */
 const yenile = vi.hoisted(() => vi.fn())
@@ -15,6 +15,7 @@ const METIN: RolFormuMetni = {
   onayla: 'Evet, uygula',
   vazgec: 'Vazgeç',
   onay: 'Bu kişi firma sahibi yetkisini kaybeder. Devam edilsin mi?',
+  'onay-ver': 'Bu kişi firma sahibi yetkisi kazanır; kiracının her ayarını değiştirebilir.',
   kaydedildi: 'Rol kaydedildi.',
   'hata-son-sahip': 'Son firma sahibi düşürülemez.',
   'hata-kendi-rol': 'Kendi rolünüzü değiştiremezsiniz.',
@@ -46,8 +47,12 @@ describe('RolFormu: kaydetme', () => {
   it('düğme etkin, seçici mevcut rolle başlar; kaydet seçilen rolle eylemi TEK kez çağırır, başarıda mesaj ve liste tazelenir', async () => {
     const eylem = vi.fn(async () => BASARI)
     kur(eylem)
-    expect(kaydet().disabled).toBe(false)
+    expect(kaydet().disabled).toBe(true)
     expect(secici().value).toBe('admin')
+    sec('user')
+    expect(kaydet().disabled).toBe(false)
+    sec('admin')
+    expect(kaydet().disabled).toBe(true)
     sec('user')
     fireEvent.click(kaydet())
     await screen.findByText(METIN.kaydedildi)
@@ -188,21 +193,46 @@ describe('RolFormu: firma sahibi yetkisini düşürme onayı', () => {
     })
   })
 
-  it('düşürme DEĞİL: super_admin kalıyorsa ya da başka rolden yükseltmede onay sorulmaz', async () => {
+  it('firma sahibi yetkisi VERİLİRKEN de onay sorulur (kendi metniyle); onaydan önce eylem yok', async () => {
     const eylem = vi.fn(async () => BASARI)
     kur(eylem, 'admin')
     sec('super_admin')
+    fireEvent.click(kaydet())
+    await screen.findByRole('dialog')
+    expect(screen.getByText(METIN['onay-ver'])).toBeTruthy()
+    expect(screen.queryByText(METIN.onay)).toBeNull()
+    expect(eylem).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: METIN.onayla }))
+    await screen.findByText(METIN.kaydedildi)
+    expect(eylem).toHaveBeenCalledWith(UYE, 'super_admin')
+  })
+
+  it('düşürme onayında yetki-verme metni görünmez', async () => {
+    kur(vi.fn(async () => BASARI), 'super_admin')
+    sec('user')
+    fireEvent.click(kaydet())
+    await screen.findByRole('dialog')
+    expect(screen.getByText(METIN.onay)).toBeTruthy()
+    expect(screen.queryByText(METIN['onay-ver'])).toBeNull()
+  })
+
+  it('onay gerekmeyen geçiş (ikisi de firma sahibi değil) doğrudan kaydeder', async () => {
+    const eylem = vi.fn(async () => BASARI)
+    kur(eylem, 'admin')
+    sec('user')
     fireEvent.click(kaydet())
     await screen.findByText(METIN.kaydedildi)
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(eylem).toHaveBeenCalledTimes(1)
   })
 
-  it('dusurmeMi tablosu', () => {
-    expect(dusurmeMi('super_admin', 'admin')).toBe(true)
-    expect(dusurmeMi('super_admin', 'super_admin')).toBe(false)
-    expect(dusurmeMi('admin', 'user')).toBe(false)
-    expect(dusurmeMi('admin', 'super_admin')).toBe(false)
+  it('onayGerekirMi tablosu: super_admin\'e geçiş ve super_admin\'den geçiş onay ister; değişmeyen ya da diğer geçişler istemez', () => {
+    expect(onayGerekirMi('super_admin', 'admin')).toBe(true)
+    expect(onayGerekirMi('admin', 'super_admin')).toBe(true)
+    expect(onayGerekirMi('user', 'super_admin')).toBe(true)
+    expect(onayGerekirMi('super_admin', 'super_admin')).toBe(false)
+    expect(onayGerekirMi('admin', 'user')).toBe(false)
+    expect(onayGerekirMi('admin', 'admin')).toBe(false)
   })
 })
 

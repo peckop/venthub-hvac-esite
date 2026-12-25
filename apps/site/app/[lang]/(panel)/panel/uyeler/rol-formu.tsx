@@ -11,7 +11,7 @@ import type { RolHatasi, RolSonucu } from '@/lib/panel/uyeler/rol-yazma'
 /**
  * "Rolü kaydet" formu (yalnız firma sahibine çizilir; sunucu eylemi aynı şartı ayrıca denetler). Rol seçici + düğme; düğme bekleme sırasında devre dışıdır ve
  * çift tıklama TEK çağrıdır (eşzamanlı koruma ref ile). Hatada seçim KORUNUR ve anlaşılır metin gösterilir; başarıda `router.refresh()` listeyi tazeler.
- * Firma sahibi yetkisini düşürmek (`super_admin` → başka rol) onay penceresi ister (DS `Panel`, kalıp `yazma-ortak/gecis-dugmesi.tsx`); hata pencerede görünür, pencere kapanmaz.
+ * Firma sahibi yetkisini düşürmek (`super_admin` → başka rol) ya da vermek (başka rol → `super_admin`) onay penceresi ister (DS `Panel`, kalıp `yazma-ortak/gecis-dugmesi.tsx`); hata pencerede görünür, pencere kapanmaz.
  * `eylem` DI ile gelir (sayfa sunucu eylemini verir, test sahtesini verir). Bu dosya `i18n` içe almaz: metin ekranın çözdüğü sözlükten prop olarak gelir.
  */
 export interface RolFormuMetni {
@@ -20,6 +20,8 @@ export interface RolFormuMetni {
   readonly onayla: string
   readonly vazgec: string
   readonly onay: string
+  /** Firma sahibi yetkisi VERİLİRKEN sorulan onay. */
+  readonly 'onay-ver': string
   readonly kaydedildi: string
   readonly 'hata-son-sahip': string
   readonly 'hata-kendi-rol': string
@@ -60,9 +62,9 @@ export function rolHataMetni(hata: RolHatasi, metin: RolFormuMetni): string {
   }
 }
 
-/** Firma sahibi yetkisinin düşürülmesi: mevcut rol `super_admin`, seçilen başka bir rol. */
-export function dusurmeMi(mevcut: string, secilen: string): boolean {
-  return mevcut === 'super_admin' && secilen !== 'super_admin'
+/** Onay isteyen geçiş: firma sahibi yetkisini DÜŞÜRMEK (`super_admin` -> başka rol) ya da VERMEK (başka rol -> `super_admin`). Rol değişmiyorsa onay yok. */
+export function onayGerekirMi(mevcut: string, secilen: string): boolean {
+  return mevcut !== secilen && (mevcut === 'super_admin' || secilen === 'super_admin')
 }
 
 export function RolFormu({ uyeId, mevcutRol, secenekler, metin, eylem, mobil = false }: RolFormuProps) {
@@ -101,7 +103,7 @@ export function RolFormu({ uyeId, mevcutRol, secenekler, metin, eylem, mobil = f
 
   const kaydetTikla = () => {
     if (surer.current) return
-    if (dusurmeMi(mevcutRol, secilen)) {
+    if (onayGerekirMi(mevcutRol, secilen)) {
       setHata(null)
       setBasari(false)
       setOnayAcik(true)
@@ -131,7 +133,7 @@ export function RolFormu({ uyeId, mevcutRol, secenekler, metin, eylem, mobil = f
         }}
       />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-        <Button tur="ana" disabled={bekliyor} onClick={kaydetTikla}>
+        <Button tur="ana" disabled={bekliyor || secilen === mevcutRol} onClick={kaydetTikla}>
           {metin.kaydet}
         </Button>
       </div>
@@ -147,7 +149,7 @@ export function RolFormu({ uyeId, mevcutRol, secenekler, metin, eylem, mobil = f
         hata={onayAcik ? hataYazisi : undefined}
         eylemler={{ ana: { ad: metin.onayla, onClick: () => void yaz(), disabled: bekliyor }, ikincil: { ad: metin.vazgec, onClick: kapat } }}
       >
-        <p style={{ margin: 0 }}>{metin.onay}</p>
+        <p style={{ margin: 0 }}>{secilen === 'super_admin' ? metin['onay-ver'] : metin.onay}</p>
       </Panel>
     </div>
   )

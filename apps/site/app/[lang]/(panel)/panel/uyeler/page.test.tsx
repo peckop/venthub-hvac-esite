@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { Children, Suspense, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import UyelerSayfasi from './page'
@@ -210,21 +210,28 @@ describe('üyeler sayfası', () => {
     expect((within(kart('2')).getByRole('combobox') as HTMLSelectElement).matches(':disabled')).toBe(true)
   })
 
-  it('oturum rolü super_admin ise rol seçici ve "Rolü kaydet" ETKİN; Askıya al hâlâ "Henüz açık değil"; Neden alanı çizilmez', async () => {
+  it('oturum rolü super_admin: rol seçici etkin, "Rolü kaydet" yalnız rol DEĞİŞİNCE etkin; etkin öğelerde "Henüz açık değil" ipucu YOK, Neden ve Askıya al devre dışı ve ipuçlu', async () => {
     oturumRol.mockResolvedValue('super_admin')
     await ac(UYELER, 'tr', 'hepsi')
     const k = kart('2')
-    const kaydet = within(k).getByRole('button', { name: T['sy.rol-kaydet'] })
-    expect(kaydet.hasAttribute('disabled')).toBe(false)
-    expect(kaydet.hasAttribute('title')).toBe(false)
+    const HAD = T['pu.henuz-acik-degil']
+    const kaydet = within(k).getByRole('button', { name: T['sy.rol-kaydet'] }) as HTMLButtonElement
     const secici = within(k).getByRole('combobox') as HTMLSelectElement
     expect(secici.matches(':disabled')).toBe(false)
     expect(secici.value).toBe('admin')
+    expect(kaydet.disabled).toBe(true)
+    fireEvent.change(secici, { target: { value: 'user' } })
+    expect(kaydet.disabled).toBe(false)
+    // Etkin öğe ve ata zincirinde (karta kadar) ipucu yok.
+    for (const oge of [kaydet, secici]) expect(oge.closest('[title]')).toBeNull()
     const askiya = within(k).getByRole('button', { name: T['sy.askiya-al'] })
     expect(askiya.hasAttribute('disabled')).toBe(true)
-    expect(askiya.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
-    expect(k.querySelectorAll('input, textarea')).toHaveLength(0)
-    expect(k.textContent).not.toContain(T['es.f-neden'])
+    expect(askiya.getAttribute('title')).toBe(HAD)
+    const neden = k.querySelector('input:disabled, textarea:disabled') as HTMLElement
+    expect(neden).not.toBeNull()
+    expect(k.querySelectorAll('input, textarea')).toHaveLength(1)
+    expect(neden.closest('[title]')?.getAttribute('title')).toBe(HAD)
+    expect(k.textContent).toContain(T['es.f-neden'])
   })
 
   it('tanınmayan rol seçicide ham kodla yer alır', async () => {

@@ -7,11 +7,12 @@ import type { YazmaHatasi } from '../yazma-ortak/yazma-tipleri'
  * Panel › Site › Site kullanıcıları "Rolü kaydet" yazma çekirdeği (STS-113 yazma dilimi). DI'lı ve çerezsiz: ilk parametre oturumlu istemci (kural 2),
  * yönetici anahtarı yok. Yeni migration YOK: mevcut `public.set_user_admin_role(user_id, new_role)` işlevine bağlanır.
  *
- * GÜVENLİK (asıl kapı veritabanıdır; buradaki denetim ön denetimdir):
+ * GÜVENLİK ("rolü yalnız firma sahibi değiştirir" kuralı UYGULAMA kapısıdır, veritabanında DEĞİL: işlev admin'e de açıktır, RPC'yi doğrudan çağıran admin bu kapıyı
+ * aşabilir; DB'nin kendi kuralları yalnız son super_admin, super_admin atama/değiştirme ve kiracı kapısıdır. Aşma açığı ayrı kartta ele alınır):
  *  - Yalnız `super_admin` (firma sahibi) yazar. `oturumRolu` çağıranın doğrulanmış belirteç rolüdür (`app_metadata.user_role`, kural 12; `user_profiles.role` değil);
  *    başka her değer (null dahil) RPC'ye HİÇ gitmeden `yetkisiz` döner.
  *  - Hedef kimlik UUID biçiminde, yeni rol yedi bilinen koddan biri olmalı; değilse `dogrulama` ve RPC çağrılmaz.
- *  - Rol değişince `admin_audit_log` satırını `enforce_role_change` tetiği yazar; burada ayrıca denetim yazılmaz (çift satır olmasın).
+ *  - Rol değişince `admin_audit_log` satırını `enforce_role_change` tetiği yazar; burada ayrıca denetim yazılmaz. Denetim satırı veritabanı tetiğinde yazılır; satır sayısı GARANTİ EDİLMEZ (INSERT ... ON CONFLICT DO UPDATE çakışmada BEFORE INSERT tetiğini de çalıştırır, bir kayıt iki satır bırakabilir; ayrı kartta).
  *  - SIZINTI KURALI: RPC `message` alanı yalnız bilinen parçaları EŞLEMEK için okunur; istemciye ve log'a HAM METİN gitmez, yalnız `kod` gider.
  *
  * Veritabanı iletileri (migration 20261104100000 enforce_role_change, 20261104110000 set_user_admin_role; hepsi SQLSTATE P0001):
