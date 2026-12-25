@@ -11,7 +11,7 @@ import { rotaAdresi } from '@/lib/rota'
  * `lib/rota/ic-yazim.ts`; rota kaydı `lib/rota/site-eki.ts`, geçici site eki). Sayfa noindex'tir, site haritasında yoktur ve kişiye özel veri taşımaz
  * (statik; `?t=` belirteci tarayıcıda okunur, sunucu görmez).
  *
- * ⛔ RIZA GERİ ÇEKME UCU BAĞLI DEĞİL: `geriCek` VERİLMEZ. Bu yüzden her istekte durum `yok`tur ("Bağlantı geçersiz" + izni Hesabım › Bilgilerim'den kaldırma yolu);
+ * ⛔ RIZA GERİ ÇEKME UCU BAĞLI DEĞİL: `geriCek` VERİLMEZ. Bu yüzden belirteçli istekte durum `henuz`dur ("Henüz açık değil", SV-12), belirteçsizde `yok`tur ("Bağlantı geçersiz" + izni Hesabım › Bilgilerim'den kaldırma yolu);
  * "hatırlatma e-postalarından çıkarıldınız" YAZILMAZ (yanlış beyan; KVKK rıza kaydı). Hatırlatma gönderimi ve veritabanı yazımı da açılmaz. Uç, rıza metni
  * ve sunucu doğrulaması (belirteç ↔ üye) MEVZUAT/ALTYAPI işidir (SV-5, SV-8, SV-9, SV-11); bağlanınca yalnız bu sayfa `geriCek` verir.
  */

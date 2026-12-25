@@ -195,6 +195,18 @@ describe('modelSayfaVerisi', () => {
     ])
   })
 
+  it('kapak (EN): debi ve basınç kartı ABD birimini parantezle taşır (prototip ekBirim); Türkçede ek yok, güç ve ses değişmez', async () => {
+    const en = await modelSayfaVerisi(PARCA, 'en', yukleyiciler(), ETIKET)
+    expect(en?.kapakDegerleri.map((d) => ({ kod: d.kod, ek: d.ek }))).toEqual([
+      { kod: 'debi', ek: '(153 CFM)' },
+      { kod: 'basinc', ek: '(0.59 in. wg)' },
+      { kod: 'guc', ek: undefined },
+      { kod: 'ses', ek: undefined },
+    ])
+    const tr = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(tr?.kapakDegerleri.some((d) => d.ek !== undefined)).toBe(false)
+  })
+
   it('MD-15: kapak ve Teknik aynı Lp değerini yazar: kademeli modelde aralık, kademesizde tek değer; ses kaydı hiç yoksa kart yok', async () => {
     const sozluk = async () => ({
       gruplar: [{ id: 'g-1', kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1 }],
@@ -234,14 +246,15 @@ describe('modelSayfaVerisi', () => {
     expect(kademesiz?.kapakDegerleri.find((d) => d.kod === 'ses')?.v).toBe('26,1')
   })
 
-  it('MD-28: sınır metni ekstra alanından (dilin metni); alan yoksa, nesne değilse ya da metin boşsa null', async () => {
+  it('MD-28 (OPS EV-15): ekstra tek dilli (Türkçe) metin dizisi; Türkçede maddeler satır satır, İngilizcede gösterilmez; dizi değilse, madde metin değilse ya da hepsi boşsa null', async () => {
     const al = (ekstra: KatalogModel['ekstra'], dil: 'tr' | 'en') => modelSayfaVerisi(PARCA, dil, yukleyiciler({ model: async () => ({ ...MODEL, ekstra }) }), ETIKET)
-    expect((await al({ sinir_tr: 'Yağlı havada kullanmayın.', sinir_en: 'Do not use in oily air.' }, 'tr'))?.sinir).toBe('Yağlı havada kullanmayın.')
-    expect((await al({ sinir_tr: 'Yağlı havada kullanmayın.', sinir_en: 'Do not use in oily air.' }, 'en'))?.sinir).toBe('Do not use in oily air.')
+    const maddeler = ['Yağlı havada kullanmayın.', '  Dış ortamda koruma gerekir. ']
+    expect((await al(maddeler, 'tr'))?.sinir).toBe('Yağlı havada kullanmayın.\nDış ortamda koruma gerekir.')
+    expect((await al(maddeler, 'en'))?.sinir).toBeNull()
     expect((await al(null, 'tr'))?.sinir).toBeNull()
-    expect((await al([1, 2], 'tr'))?.sinir).toBeNull()
-    expect((await al({ sinir_tr: '  ', sinir_en: 5 }, 'tr'))?.sinir).toBeNull()
-    expect((await al({ sinir_tr: 'Yalnız Türkçe.' }, 'en'))?.sinir).toBeNull()
+    expect((await al([1, '  ', null], 'tr'))?.sinir).toBeNull()
+    expect((await al({ sinir_tr: 'Eski nesne biçimi.' }, 'tr'))?.sinir).toBeNull()
+    expect((await al(['', 'Tek madde.'], 'tr'))?.sinir).toBe('Tek madde.')
   })
 
   it('MD-50: aksesuar kaynağı yok, liste boş (bölüm "kayıt yok" metniyle çizilir)', async () => {

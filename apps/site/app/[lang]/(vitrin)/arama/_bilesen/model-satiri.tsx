@@ -27,7 +27,7 @@ export interface ModelSatiriVerisi {
   /** Motor tipi ("EC"): satırın alt yazısında kodun yanında yazar (AR-21). */
   motor?: string
   /** Değer sütunları (AR-22); değeri olmayanın `v`si `null`, satır "—" yazar. */
-  degerler: { v: string | null; birim?: string }[]
+  degerler: { v: string | null; birim?: string; ek?: string }[]
   foto?: string
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
@@ -46,7 +46,7 @@ export function ModelSatiri({ model, metin, yerel }: { model: ModelSatiriVerisi;
         ad: model.ad,
         kod: model.sku,
         seri: model.seriAd,
-        degerler: model.degerler.map((d) => ({ v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }) })),
+        degerler: model.degerler.map((d) => ({ v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }), ...(d.ek === undefined ? {} : { ek: d.ek }) })),
         ...(model.motor === undefined ? {} : { motor: model.motor }),
         ...(href === undefined ? {} : { href }),
         ...(model.foto === undefined ? {} : { gorseller: [model.foto] }),
