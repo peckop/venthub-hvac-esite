@@ -97,6 +97,13 @@ describe('INV-YAYIN-IMAJI-ATLA-1', () => {
     for (const b of bagli) expect(dislanir(b), `next.config.mjs'in okuduğu ${b} dışlanmış`).toBe(false)
   })
 
+  it('HER_ZAMAN yolları (derleme tanımı, süzgeç, yayın iş akışı) her şey dışlansa da derler; şüpheli yol da derler', () => {
+    const hepsi = dockerignoreKurallari('*\n')
+    const sabitler = ['Dockerfile', '.dockerignore', 'Dockerfile.dockerignore', '.github/workflows/yayin-imaji.yml']
+    expect(etkiliDosyalar({ dosyalar: [...sabitler, 'docs/a.md'], kurallar: hepsi, girdiler: [] })).toEqual(sabitler)
+    expect(etkiliDosyalar({ dosyalar: ['/etc/x', 'a\\b', '../x', 'docs/a.md'], kurallar: hepsi, girdiler: [] })).toEqual(['/etc/x', 'a\\b', '../x'])
+  })
+
   it('ayrıştırılamayan desen hata verir (çağıran derler); BuildKit özel süzgecini tercih eder', () => {
     expect(() => dockerignoreKurallari('a[bc]\n')).toThrow(DesenHatasi)
     expect(() => dockerignoreKurallari('a\\b\n')).toThrow(DesenHatasi)

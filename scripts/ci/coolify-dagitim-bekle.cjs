@@ -25,6 +25,14 @@ const ISTEK_ZAMAN_ASIMI_MS = 20_000
 const HATA_BILDIRIM_ESIGI = 5
 
 
+/** Durum okuması HTTP hatası: yalnız kod taşır (ham ileti basılmaz). */
+class HttpHatasi extends Error {
+  constructor(durumKodu) {
+    super(`HTTP ${durumKodu}`)
+    this.durumKodu = durumKodu
+  }
+}
+
 /** SAF: durum metni → karar. */
 function durumKarari(durum) {
   switch (String(durum ?? '').trim().toLowerCase()) {
@@ -34,6 +42,8 @@ function durumKarari(durum) {
     case 'cancelled-by-user':
     case 'cancelled':
       return 'basarisiz'
+    case 'skipped':
+      return 'atlandi'
     case 'queued':
     case 'in_progress':
       return 'bekle'
@@ -93,12 +103,18 @@ async function dagitimiTakipEt({ adres = KOK_ADRES, belirtec, deploymentUuid, ar
         headers: { authorization: `Bearer ${belirtec}`, accept: 'application/json' },
         signal: AbortSignal.timeout(ISTEK_ZAMAN_ASIMI_MS),
       })
-      if (!yanit.ok) throw new Error(`HTTP ${yanit.status}`)
+      if (yanit.status === 401 || yanit.status === 403) {
+        // Belirteçte durum OKUMA yetkisi yoksa 15 dakika boşuna beklenmez (iş akışı kuyruğu tutulmaz): eski davranış gibi yeşil, ama sesli.
+        uyari(`BELİRSİZ, belirtecin okuma yetkisi yok (HTTP ${yanit.status}); dağıtım sonucu doğrulanamadı, canlı sürüm bekçisi karar verir`)
+        return { kod: 0, durum: 'yetki-yok', neden: 'yetki-yok' }
+      }
+      if (!yanit.ok) throw new HttpHatasi(yanit.status)
       govde = await yanit.json()
       ardisikHata = 0
     } catch (e) {
       ardisikHata += 1
-      if (ardisikHata === HATA_BILDIRIM_ESIGI) uyari(`dağıtım durumu ${ardisikHata} kez üst üste okunamadı (son hata: ${e.message}); izleme sürüyor`)
+      // Ham hata iletisi basılmaz (PUBLIC depo): yalnız HTTP kodu ya da sabit metin.
+      if (ardisikHata === HATA_BILDIRIM_ESIGI) uyari(`dağıtım durumu ${ardisikHata} kez üst üste okunamadı (${e instanceof HttpHatasi ? `HTTP ${e.durumKodu}` : 'ağ ya da yanıt hatası'}); izleme sürüyor`)
     }
     if (govde) {
       const durum = typeof govde.status === 'string' ? govde.status : ''
@@ -108,6 +124,11 @@ async function dagitimiTakipEt({ adres = KOK_ADRES, belirtec, deploymentUuid, ar
       if (karar === 'bitti') {
         yaz(`Coolify dağıtımı tamamlandı (status=${durum}).`)
         return { kod: 0, durum: sonDurum, neden: 'bitti' }
+      }
+      if (karar === 'atlandi') {
+        // `skipped` son durumdur: dağıtım yapılmadı. Beklemek anlamsız; karar canlı sürüm bekçisinindir.
+        uyari(`Coolify dağıtımı atlandı (status=${durum}); dağıtım yapılmadı, canlı sürüm bekçisi karar verir`)
+        return { kod: 0, durum: sonDurum, neden: 'atlandi' }
       }
       if (karar === 'basarisiz') {
         hata(`Coolify dağıtımı BAŞARISIZ (status=${durum}); istek kabul edildi ama dağıtım düştü.`)
@@ -146,7 +167,7 @@ async function dagitimiBaslat({ adres = KOK_ADRES, belirtec, uygulamaUuid, fetch
   return { kabul: true, durumKodu: 200, deploymentUuid: uuid }
 }
 
-async function ana(ortam = process.env) {
+async function ana(ortam = process.env, fetchFn = fetch, bagimlilikEk = {}) {
   const belirtec = ortam.COOLIFY_API_TOKEN
   const uygulamaUuid = ortam.COOLIFY_UYGULAMA_UUID
   if (!belirtec || !uygulamaUuid) {
@@ -155,18 +176,20 @@ async function ana(ortam = process.env) {
   }
   const adres = ortam.COOLIFY_ADRES || KOK_ADRES
   const bagimlilik = {
-    fetchFn: fetch,
+    fetchFn,
     bekle: (ms) => new Promise((r) => setTimeout(r, ms)),
     simdi: () => Date.now(),
     yaz: (s) => console.log(s),
     hata: (s) => console.log(`::error::${s}`),
     uyari: (s) => console.log(`::warning::${s}`),
+    ...bagimlilikEk,
   }
   let baslat
   try {
-    baslat = await dagitimiBaslat({ adres, belirtec, uygulamaUuid, fetchFn: fetch })
-  } catch (e) {
-    console.log(`::error::Coolify dağıtım isteği gönderilemedi: ${e.message}`)
+    baslat = await dagitimiBaslat({ adres, belirtec, uygulamaUuid, fetchFn })
+  } catch {
+    // Ham hata iletisi basılmaz (PUBLIC depo).
+    bagimlilik.hata('Coolify dağıtım isteği gönderilemedi (ağ hatası ya da zaman aşımı)')
     return 1
   }
   console.log(`Coolify yanıt kodu: ${baslat.durumKodu}`)
@@ -175,8 +198,9 @@ async function ana(ortam = process.env) {
     return 1
   }
   if (!baslat.deploymentUuid) {
-    console.log('::warning::BELİRSİZ: yanıtta deployments[0].deployment_uuid yok; dağıtım izlenemiyor (istek kabul edildi, sonuç doğrulanmadı)')
-    return 0
+    // 200 ama kimlik yok: dağıtımın başladığı kanıtlanamaz, izlenemez. Sessiz yeşil (fail-open) YASAK.
+    bagimlilik.hata('Coolify isteği kabul etti ama yanıtta deployments[0].deployment_uuid yok; dağıtım izlenemiyor')
+    return 1
   }
   console.log(`Dağıtım kimliği: ${baslat.deploymentUuid}`)
   const sonuc = await dagitimiTakipEt({
@@ -190,12 +214,12 @@ async function ana(ortam = process.env) {
   return sonuc.kod
 }
 
-module.exports = { ARALIK_MS, UST_SINIR_MS, durumKarari, sebepMesajlari, dagitimiBaslat, dagitimiTakipEt, ana }
+module.exports = { HttpHatasi, ARALIK_MS, UST_SINIR_MS, durumKarari, sebepMesajlari, dagitimiBaslat, dagitimiTakipEt, ana }
 if (require.main === module) {
   ana().then(
     (kod) => process.exit(kod),
-    (e) => {
-      console.log(`::error::beklenmeyen hata: ${e.message}`)
+    () => {
+      console.log('::error::beklenmeyen hata (ayrıntı basılmaz: depo PUBLIC)')
       process.exit(1)
     },
   )

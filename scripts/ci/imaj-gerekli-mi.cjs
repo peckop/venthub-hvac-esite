@@ -89,7 +89,7 @@ function dockerfileGirdileri(metin) {
 const supheliYol = (d) => d.startsWith('/') || d.includes('\\') || /(^|\/)\.\.(\/|$)/.test(d) || /[\u0000-\u001f]/.test(d)
 
 /** `.dockerignore`'dan bağımsız olarak HER ZAMAN imajı etkileyen yollar: derleme tanımı ve süzgecin kendisi. */
-const HER_ZAMAN = ['Dockerfile', '.dockerignore', 'Dockerfile.dockerignore']
+const HER_ZAMAN = ['Dockerfile', '.dockerignore', 'Dockerfile.dockerignore', '.github/workflows/yayin-imaji.yml']
 
 /** SAF: derlemeyi gerektiren (imaja girebilen) dosyalar. */
 function etkiliDosyalar({ dosyalar, kurallar, girdiler = [] }) {

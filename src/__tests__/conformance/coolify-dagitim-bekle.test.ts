@@ -50,6 +50,7 @@ describe('INV-COOLIFY-DAGITIM-DURUM-1', () => {
     expect(betik.durumKarari('cancelled-by-user')).toBe('basarisiz')
     expect(betik.durumKarari('queued')).toBe('bekle')
     expect(betik.durumKarari('in_progress')).toBe('bekle')
+    expect(betik.durumKarari('skipped')).toBe('atlandi')
     for (const x of ['', undefined, null, 'rolling_back', 'FINISHED?']) expect(betik.durumKarari(x), String(x)).toBe('belirsiz')
     expect(betik.durumKarari(' Failed ')).toBe('basarisiz')
   })
@@ -177,5 +178,84 @@ describe('INV-COOLIFY-DAGITIM-DURUM-1', () => {
     }
     const kaynak = oku('scripts/ci/coolify-dagitim-bekle.cjs')
     expect(kaynak).not.toMatch(/console\.log\([^)]*belirtec/)
+  })
+
+  it('durum okuması 401/403: beklenmeden BELİRSİZ uyarısı, çıkış 0, tek istek (kuyruk 15 dk tutulmaz)', async () => {
+    for (const kod of [401, 403]) {
+      const cikti: string[] = []
+      let istek = 0
+      const s = await betik.dagitimiTakipEt({
+        belirtec: BELIRTEC,
+        deploymentUuid: 'd-1',
+        bagimlilik: {
+          fetchFn: async () => {
+            istek += 1
+            return new Response('{}', { status: kod })
+          },
+          bekle: async () => {
+            throw new Error('beklememeliydi')
+          },
+          simdi: () => 0,
+          yaz: (x: string) => cikti.push(x),
+          hata: (x: string) => cikti.push(`E:${x}`),
+          uyari: (x: string) => cikti.push(`W:${x}`),
+        },
+      })
+      expect(s).toMatchObject({ kod: 0, neden: 'yetki-yok' })
+      expect(istek).toBe(1)
+      expect(cikti.join('\n')).toContain('BELİRSİZ, belirtecin okuma yetkisi yok')
+      expect(cikti.join('\n')).not.toContain(BELIRTEC)
+    }
+  })
+
+  it('skipped: son durum, uyarıyla çıkış 0, beklenmez', async () => {
+    const k = kur([{ status: 'skipped' }])
+    const s = await k.calistir()
+    expect(s).toMatchObject({ kod: 0, neden: 'atlandi' })
+    expect(k.gecen()).toBe(0)
+    expect(k.cikti.join('\n')).toContain('W:Coolify dağıtımı atlandı')
+  })
+
+  it('ana(): sahte fetch ile çıkış kodları; ham hata iletisi ve belirteç çıktıya geçmez', async () => {
+    const ortam = { COOLIFY_API_TOKEN: BELIRTEC, COOLIFY_UYGULAMA_UUID: 'app-1', COOLIFY_ARALIK_MS: '10', COOLIFY_UST_SINIR_MS: '100' }
+    const calis = async (fetchFn: (url: string) => Promise<Response>) => {
+      const cikti: string[] = []
+      const kod = await betik.ana(ortam, fetchFn, {
+        bekle: async () => undefined,
+        yaz: (x: string) => cikti.push(x),
+        hata: (x: string) => cikti.push(`E:${x}`),
+        uyari: (x: string) => cikti.push(`W:${x}`),
+      })
+      return { kod, cikti: cikti.join('\n') }
+    }
+    const yanit = (g: unknown, status = 200) => new Response(JSON.stringify(g), { status })
+    const baslatma = (url: string) => url.includes('/api/v1/deploy?')
+    // kabul + finished → 0
+    expect((await calis(async (u) => (baslatma(u) ? yanit({ deployments: [{ deployment_uuid: 'd-1' }] }) : yanit({ status: 'finished' })))).kod).toBe(0)
+    // kabul + failed → 1
+    expect((await calis(async (u) => (baslatma(u) ? yanit({ deployments: [{ deployment_uuid: 'd-1' }] }) : yanit({ status: 'failed', logs: 'no space left on device' })))).kod).toBe(1)
+    // 200 ama kimlik yok → 1 (sessiz yeşil yok)
+    const kimliksiz = await calis(async () => yanit({ deployments: [] }))
+    expect(kimliksiz.kod).toBe(1)
+    expect(kimliksiz.cikti).toContain('deployment_uuid yok')
+    // 200 dışı kabul → 1
+    expect((await calis(async () => yanit({}, 401))).kod).toBe(1)
+    // durum okuması 403 → 0 (uyarılı)
+    const yetkisiz = await calis(async (u) => (baslatma(u) ? yanit({ deployments: [{ deployment_uuid: 'd-1' }] }) : yanit({}, 403)))
+    expect(yetkisiz.kod).toBe(0)
+    expect(yetkisiz.cikti).toContain('BELİRSİZ, belirtecin okuma yetkisi yok')
+    // başlatma isteği ağ hatası: ham ileti basılmaz
+    const ag = await calis(async () => {
+      throw new Error(`bağlantı reddedildi ${BELIRTEC}`)
+    })
+    expect(ag.kod).toBe(1)
+    expect(ag.cikti).not.toContain('bağlantı reddedildi')
+    expect(ag.cikti).not.toContain(BELIRTEC)
+    // eksik sır → 1
+    expect(await betik.ana({}, async () => yanit({}))).toBe(1)
+  })
+
+  it('kaynakta ham hata iletisi basan satır kalmadı (e.message yok)', () => {
+    expect(oku('scripts/ci/coolify-dagitim-bekle.cjs')).not.toMatch(/\be\.message\b/)
   })
 })
