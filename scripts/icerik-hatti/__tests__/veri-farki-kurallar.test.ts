@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest'
 import { kaynakDosyaIhlalleri } from '../../db/product-data/_kaynak-ozeti.mjs'
 import { paketIhlalleri } from '../../db/product-data/veri-paketi-kurallar.mjs'
 import { paketOzeti } from '../../db/product-data/veri-paketi-yaz.mjs'
-import { beslemeGerilimleri, bozmaUygula,gosterilenKume, icerikDegerleri, klasorKontrol, ozetle, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from '../veri-farki-kurallar.mjs'
+import { akimDegerleri, beslemeGerilimleri,bozmaUygula, gosterilenKume, icerikDegerleri, klasorKontrol, ozetle, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from '../veri-farki-kurallar.mjs'
 
 const BETIK = join(__dirname, '..', 'veri-farki-uret.mjs')
 
@@ -206,7 +206,8 @@ describe('KTL-320 sınıflama (A1/A2/B/C/D/E)', () => {
 
 /** KTL-342 sabit girdi: VRT-30110 canlıda boş (A1), VRT-30111 canlıda 900, prototip ve UnoPIM 1000. Onay numarası ÖRNEKTİR, paketler/ klasörüne hiçbir şey yazılmaz. */
 type Deger = Record<string, number>
-const paketGirdisi = (g: { proto?: Deger; unopim?: Deger; canli?: Deger; foy?: Deger; besleme?: string } = {}) => {
+type CanliDeger = Record<string, number | string | null>
+const paketGirdisi = (g: { proto?: Deger; unopim?: Deger; canli?: CanliDeger; foy?: Deger; besleme?: string } = {}) => {
   const d = mkdtempSync(join(tmpdir(), 'ktl342-'))
   mkdirSync(join(d, 'p', 'veri', 'icerik'), { recursive: true })
   const proto = { q: 1000, ...g.proto }
@@ -220,10 +221,10 @@ const paketGirdisi = (g: { proto?: Deger; unopim?: Deger; canli?: Deger; foy?: D
   writeFileSync(join(d, 'p', 'veri', 'kart-dili-modeller-2026-10-23.json'), JSON.stringify({ dal: {} }))
   return d
 }
-const paketKos = (d: string, ek: string[] = ['--paket-uret', 'deneme-paketi', '--onay-no', '9999']) => {
+const paketKos = (d: string, ek: string[] = ['--paket-uret', 'deneme-paketi', '--onay-no', '9999'], env: Record<string, string> = {}) => {
   const a = [BETIK, '--prototip', join(d, 'p'), '--unopim-json', join(d, 'unopim.json'), '--canli-json', join(d, 'canli.json'), '--elenmis', join(d, 'elenmis.json'), '--cikti', join(d, 'rapor.json'), '--paket-klasoru', join(d, 'paketler'), ...ek]
   try {
-    return { kod: 0, hata: '', o: execFileSync(process.execPath, a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }
+    return { kod: 0, hata: '', o: execFileSync(process.execPath, a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } }) }
   } catch (e) { const h = e as { status: number; stderr: string }; return { kod: h.status, hata: h.stderr, o: '' } }
 }
 const paketDosyasi = (d: string) => join(d, 'paketler', 'deneme-paketi.json')
@@ -263,6 +264,48 @@ describe('KTL-342 paket üretimi', () => {
     expect(satirOf(paketOku(d), 'VRT-30111')).toBeUndefined()
     expect(raporOku(d).elle_bakilacak.some((x: { sku: string }) => x.sku === 'VRT-30111')).toBe(true)
   })
+  it('UnoPIM yakın ama eşit değil (1003 / kaynak 1000, canlı 900): satır yok, elle bakılacak', () => {
+    const d = paketGirdisi({ unopim: { max_delivery_m3h: 1003 } })
+    expect(paketKos(d).kod).toBe(0)
+    expect(satirOf(paketOku(d), 'VRT-30111')).toBeUndefined()
+    expect(raporOku(d).elle_bakilacak.find((x: { sku: string }) => x.sku === 'VRT-30111').sebep).toContain('tam aynı değil')
+  })
+  it('föy değeri seri tablosuyla tam eşit değilse (tolerans içinde bile) paket dışı', () => {
+    const d = paketGirdisi({ foy: { debi: 1000.4 } })
+    expect(paketKos(d).kod).toBe(0)
+    expect(satirOf(paketOku(d), 'VRT-30111')).toBeUndefined()
+  })
+  it('paket --unopim-json ister; dosya tarihi gelecekteyse çıkış 2 (rapor koşusunda da)', () => {
+    const d = paketGirdisi()
+    const r = (() => {
+      try {
+        execFileSync(process.execPath, [BETIK, '--prototip', join(d, 'p'), '--canli-json', join(d, 'canli.json'), '--elenmis', join(d, 'elenmis.json'), '--paket-klasoru', join(d, 'paketler'), '--paket-uret', 'deneme-paketi', '--onay-no', '9999'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+        return { kod: 0, hata: '' }
+      } catch (e) { const h = e as { status: number; stderr: string }; return { kod: h.status, hata: h.stderr } }
+    })()
+    expect(r.kod).toBe(2)
+    expect(r.hata).toContain('--unopim-json')
+    const ileri = new Date(Date.now() + 3600_000)
+    utimesSync(join(d, 'unopim.json'), ileri, ileri)
+    for (const ek of [undefined, []]) {
+      const g = paketKos(d, ek)
+      expect(g.kod).toBe(2)
+      expect(g.hata).toContain('gelecekte')
+    }
+    expect(existsSync(paketDosyasi(d))).toBe(false)
+  })
+  it('kaynak yolları ev dizini altındaysa uyarır ve raporda sayar; paket içeriği değişmez; açıklama dosya tarihi der', () => {
+    const d = paketGirdisi()
+    const ic = paketKos(d, undefined, { HOME: d, USERPROFILE: d })
+    expect(ic.o).toContain('kullanıcı adı sızar')
+    expect(raporOku(d).paket.ev_dizini_altinda_kaynak_yolu).toBe(paketOku(d).kaynak_dosyalar.length)
+    expect(paketOku(d).aciklama).toContain('dosya tarihi; içerik tarihi bilinmiyor')
+    expect(kaynakDosyaIhlalleri(paketOku(d))).toEqual([])
+    const e = paketGirdisi()
+    const dis = paketKos(e, undefined, { HOME: join(e, 'baska'), USERPROFILE: join(e, 'baska') })
+    expect(dis.o).not.toContain('kullanıcı adı sızar')
+    expect(raporOku(e).paket.ev_dizini_altinda_kaynak_yolu).toBe(0)
+  })
   it('BOZMA: kaynak değeri bozulunca paket değişir', () => {
     const temiz = paketGirdisi()
     const bozuk = paketGirdisi({ proto: { q: 1200 }, unopim: { max_delivery_m3h: 1200 } })
@@ -293,7 +336,7 @@ describe('KTL-342 paket üretimi', () => {
     expect(raporOku(d).paket_adayi).toBe(2)
   })
   describe('akım gerilimiyle birlikte', () => {
-    const akimli = (g: { gerilim?: number; besleme?: string; canli?: Deger } = {}) => {
+    const akimli = (g: { gerilim?: number; besleme?: string; canli?: CanliDeger } = {}) => {
       const d = paketGirdisi({ canli: { voltage_v: 400, ...g.canli } })
       writeFileSync(join(d, 'p', 'veri', 'teknik-degerler-2026-11-03.json'), JSON.stringify({ d: {
         'VRT-30110': { debi: [800, 'm³/h'] },
@@ -316,6 +359,52 @@ describe('KTL-342 paket üretimi', () => {
         expect(paketKos(d).kod).toBe(0)
         expect(akimSatiri(d)).toBeUndefined()
         expect(raporOku(d).elle_bakilacak.find((x: { alan: string }) => x.alan === 'absorbed_current_a').sebep).toContain('gerilim farklı')
+      }
+    })
+    /** VRT-30111 canlıda akımı DOLU ve farklı (2 A), UnoPIM = kaynak (1,57 A): B yolu. */
+    const dolu = (g: { gerilim?: number; besleme?: string } = {}) => {
+      const d = akimli({ ...g, canli: { absorbed_current_a: 2 } })
+      writeFileSync(join(d, 'unopim.json'), JSON.stringify([{ sku: 'VRT-30110', values: { common: { max_delivery_m3h: 800 } } }, { sku: 'VRT-30111', values: { common: { max_delivery_m3h: 1000, absorbed_current_a: 1.57 } } }]))
+      return d
+    }
+    const akimElle = (d: string) => raporOku(d).elle_bakilacak.find((x: { alan: string }) => x.alan === 'absorbed_current_a')
+    it('B yolu: gerilim uyumluysa dolu akım düzeltilir; uyumsuz ya da belirsizse pakete GİRMEZ', () => {
+      const uyumlu = dolu()
+      expect(paketKos(uyumlu).kod).toBe(0)
+      expect(akimSatiri(uyumlu)).toMatchObject({ beklenen_eski: 2, yeni: 1.57 })
+      for (const g of [{ gerilim: 230 }, { besleme: '230/400 V · 50 Hz' }]) {
+        const d = dolu(g)
+        expect(paketKos(d).kod).toBe(0)
+        expect(akimSatiri(d)).toBeUndefined()
+        expect(akimElle(d)).toMatchObject({ sinif: 'B' })
+        expect(akimElle(d).sebep).toContain('gerilim farklı')
+      }
+    })
+    it('canlıda voltage_v boşsa (ya da null ise) akım paket dışı ve sebep bunu söyler', () => {
+      for (const voltage_v of ['', null]) {
+        const d = akimli({ canli: { voltage_v } })
+        expect(paketKos(d).kod).toBe(0)
+        expect(akimSatiri(d)).toBeUndefined()
+        expect(akimElle(d).sebep).toContain('canlıda voltage_v boş')
+      }
+    })
+    it('föy ile kart-dili akımı farklıysa paket dışı', () => {
+      const d = akimli()
+      writeFileSync(join(d, 'p', 'veri', 'kart-dili-modeller-2026-10-23.json'), JSON.stringify({ dal: { g: { s: [['ad', 'VRT-30111', { akim: [1.75, 'A'] }]] } } }))
+      expect(paketKos(d).kod).toBe(0)
+      expect(akimSatiri(d)).toBeUndefined()
+      expect(akimElle(d).sebep).toContain('föy (1.57 A) ile kart-dili (1.75 A)')
+    })
+    it('bölünmez boşluk ve bitişik yazım: null ya da doğru gerilim, asla yanlış gerilim', () => {
+      expect(beslemeGerilimleri('400\u00a0V')).toEqual([400])
+      expect(beslemeGerilimleri('400V3N')).toEqual([400])
+      expect(beslemeGerilimleri('400V3N~50Hz')).toEqual([400])
+      expect(beslemeGerilimleri('220\u00a0–\u00a0240\u00a0V')).toBeNull()
+      expect(beslemeGerilimleri('üç fazlı · 50')).toEqual([])
+      // "400V3N~50": frekans birimsiz; iki sayı belirsizliktir
+      expect(beslemeGerilimleri('400V3N~50')).toEqual([400, 50])
+      for (const [besleme, beklenen] of [['400\u00a0V', 400], ['400V3N', 400], ['400V3N~50', null], ['üç fazlı · 50', null]] as const) {
+        expect(akimDegerleri({ d: { 'VRT-1': { akim: [1, 'A'], besleme: [besleme, ''] } } }, {}, { foy: 'f', kart: 'k' })[0].gerilim).toBe(beklenen)
       }
     })
     it('beslemeGerilimleri: akım, frekans ve kutup sayılarını gerilim saymaz; aralık belirsizdir', () => {

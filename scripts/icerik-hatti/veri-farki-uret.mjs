@@ -28,14 +28,15 @@
  *   --paket-uret <ad> --onay-no <1-4 hane>  (KTL-342) `paketler/<ad>.json` paketini üretir: A1 satırları (beklenen_eski null) ve "UnoPIM = prototip, canlı farklı"
  *                   satırları (beklenen_eski canlı değer). Numarayı OPS verir. Yalnız prototip kaynağı ve --elenmis ile; var olan paketin üstüne yazmaz.
  *                   (--paket-klasoru <klasör> çıktı klasörünü değiştirir; varsayılan scripts/db/product-data/paketler)
- *   --bayat-saat <n>  BAYAT DÖKÜM KAPISI: --unopim-json dosyası n saatten (varsayılan 24) eskiyse çıkış 2. 24'ten büyük verilirse PAKET ÜRETİLMEZ, yalnız rapor.
+ *   --bayat-saat <n>  BAYAT DÖKÜM KAPISI: --unopim-json dosyası n saatten (varsayılan 24) eskiyse ya da tarihi gelecekteyse çıkış 2 (yalnız rapor koşusunda da).
+ *                   24'ten büyük verilirse PAKET ÜRETİLMEZ, yalnız rapor. Kapı DOSYA TARİHİNE bakar; dökümü alan komut künye yazmıyor. --paket-uret --unopim-json ister.
  * ÇIKIŞ: 0 rapor üretildi · 1 kırmızı (kaynak bütünlüğü, toplam kapısı, kör bozma, --siki, paket ihlali) · 2 önkoşul (UnoPIM/canlı/elenmiş okunamadı, bayat döküm, paket bayrağı hatası).
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { dosyaOzeti } from '../db/product-data/_kaynak-ozeti.mjs'
@@ -75,6 +76,7 @@ if (PAKET_URET) {
   if (!PAKET_AD.test(ad ?? '')) onkosul(`--paket-uret: paket adı geçersiz (${ad ?? 'yok'}); küçük harf, rakam ve tire, 3-61 karakter`)
   if (!/^\d{1,4}$/.test(onayNo ?? '')) onkosul('--paket-uret için --onay-no <1-4 haneli OPS iş numarası> zorunlu')
   if (ICERIK_ACIK) onkosul('--paket-uret yalnız prototip kaynağıyla çalışır (--icerik ile verilemez)')
+  if (!arg('--unopim-json')) onkosul('--paket-uret için --unopim-json <döküm> zorunlu (docker okumasından paket üretilmez: UnoPIM dayanağı pakete sha ile girmeli)')
   if (!arg('--elenmis')) onkosul('--paket-uret için --elenmis zorunlu (elenmiş değer pakete geri gelmesin)')
   if (BOZMA) onkosul('BOZMA=1 ile paket üretilmez')
   const yol = join(arg('--paket-klasoru', join(BURASI, '..', 'db', 'product-data', 'paketler')), `${ad}.json`)
@@ -138,8 +140,11 @@ function unopimOku() {
     unopimKaynagi.tur = 'json'; unopimKaynagi.dosya = dosya; unopimKaynagi.sha256 = sha(dosya)
     const zaman = statSync(dosya).mtime
     unopimKaynagi.cekim = zaman.toISOString()
-    // BAYAT DÖKÜM KAPISI: eski döküm, sonradan düzeltilmiş değeri "UnoPIM de aynı" gibi gösterir
-    if (Date.now() - zaman.getTime() > BAYAT_SAAT * 3600_000) onkosul(`UnoPIM dökümü bayat: ${dosya} tarihi ${zaman.toISOString()}, eşik ${BAYAT_SAAT} saat; yeni döküm al`)
+    // BAYAT DÖKÜM KAPISI: eski döküm, sonradan düzeltilmiş değeri "UnoPIM de aynı" gibi gösterir. Kapı DOSYA TARİHİNE bakar (dökümü alan komut künye yazmıyor):
+    // kopyalanan ya da dokunulan eski döküm yeni görünür. Gelecek tarihli dosya da güvenilmez.
+    const yas = Date.now() - zaman.getTime()
+    if (yas < 0) onkosul(`UnoPIM dökümünün dosya tarihi gelecekte: ${dosya} tarihi ${zaman.toISOString()}; saat ya da dosya tarihi yanlış, yeni döküm al`)
+    if (yas > BAYAT_SAAT * 3600_000) onkosul(`UnoPIM dökümü bayat: ${dosya} tarihi ${zaman.toISOString()}, eşik ${BAYAT_SAAT} saat; yeni döküm al`)
     return json(dosya).map((x) => [x.sku, x.values?.common ?? {}])
   }
   try {
@@ -323,11 +328,11 @@ else if (PAKET && !adaylar.satirlar.length) console.log('PAKET ÜRETİLMEDİ: pa
 else if (PAKET) {
   const tamYol = (d) => (d.startsWith('veri/') ? join(PROTOTIP, d) : join(PROTOTIP, 'veri', 'icerik', d))
   const kaynaklar = [...new Set([...adaylar.dosyalar, ...proto.dosyalar])].sort().map(tamYol)
-  if (unopimKaynagi.tur === 'json') kaynaklar.push(resolve(unopimKaynagi.dosya))
+  kaynaklar.push(resolve(unopimKaynagi.dosya))
   const paket = paketKur({
     ad: PAKET.ad,
     onayNo: PAKET.onayNo,
-    aciklama: `veri-farki-uret.mjs ile üretildi (KTL-342): prototip ${kopya.surum}, UnoPIM okuması ${unopimKaynagi.cekim}. ${adaylar.satirlar.filter((s) => s.beklenen_eski === null).length} boş hücre doldurma, ${adaylar.satirlar.filter((s) => s.beklenen_eski !== null).length} dolu değer düzeltmesi (UnoPIM = prototip). Elle bakılacak ${adaylar.elle.length} satır pakette değil. UnoPIM'e yazım yok.`,
+    aciklama: `veri-farki-uret.mjs ile üretildi (KTL-342): prototip ${kopya.surum}, UnoPIM döküm dosyası tarihi ${unopimKaynagi.cekim} (dosya tarihi; içerik tarihi bilinmiyor).${adaylar.satirlar.filter((s) => s.beklenen_eski === null).length} boş hücre doldurma, ${adaylar.satirlar.filter((s) => s.beklenen_eski !== null).length} dolu değer düzeltmesi (UnoPIM = prototip). Elle bakılacak ${adaylar.elle.length} satır pakette değil. UnoPIM'e yazım yok.`,
     kaynakDosyalar: kaynaklar.map((yol) => ({ yol: yol.replace(/\\/g, '/'), sha256: dosyaOzeti(yol) })),
     satirlar: adaylar.satirlar,
   })
@@ -337,6 +342,10 @@ else if (PAKET) {
   mkdirSync(dirname(PAKET.yol), { recursive: true })
   writeFileSync(PAKET.yol, `${JSON.stringify(paket, null, 2)}\n`, { flag: 'wx' })
   console.log(`paket yazıldı: ${PAKET.yol} (${paket.satirlar.length} satır, ${paket.beklenen_hedef} hedef)`)
+  // Depo herkese açık: ev dizini altındaki mutlak yol kullanıcı adını taşır. Paket değiştirilmez (yazıcının özet kapısı bozulmasın), yalnız uyarılır ve sayılır.
+  const evAltinda = paket.kaynak_dosyalar.filter((k) => { const g = relative(homedir(), k.yol); return !g.startsWith('..') && !isAbsolute(g) }).length
+  if (evAltinda) console.log(`UYARI: ${evAltinda} kaynak dosya yolu ev dizini altında: paket depoya konmadan önce kaynak dosyalar C:/tmp/<sabit> altına kopyalanıp yollar değiştirilmeli; kullanıcı adı sızar`)
+  if (arg('--cikti')) writeFileSync(arg('--cikti'), JSON.stringify({ ...cikti, paket: { yol: PAKET.yol, satir: paket.satirlar.length, hedef: paket.beklenen_hedef, ev_dizini_altinda_kaynak_yolu: evAltinda } }, null, 1))
   console.log(`kuru koşu için: node --env-file=<.env> scripts/db/product-data/veri-paketi-yaz.mjs --paket ${PAKET.ad} --cikti <dizin>`)
   console.log(`onayli-ozetler.json için eklenecek satır (bu araç EKLEMEZ): "${PAKET.onayNo}": "${dosyaOzeti(PAKET.yol)}"`) // LF normalleştirmeli özet: yazıcının paketOzeti ile aynı (testli)
 }

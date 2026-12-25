@@ -107,6 +107,7 @@ export function beslemeGerilimleri(metin) {
   if (typeof metin !== 'string' || !metin.trim()) return []
   const s = metin.replace(/\d+(?:[.,]\d+)?\s*A(?![A-Za-z])/g, '').replace(/\d+(?:\s*[/–-]\s*\d+)*\s*Hz/g, '').replace(/\d+(?:\/\d+)?\s*kutup/g, '')
   if (/\d\s*[–-]\s*\d/.test(s)) return null
+  if (!/\d\s*V/.test(s)) return [] // "V" yazmayan metindeki sayı gerilim sayılmaz
   return (s.match(/\d+/g) ?? []).map(Number).filter((n) => n >= 5)
 }
 
@@ -237,9 +238,10 @@ export function bozmaUygula(satirlar, kural) {
 }
 
 /* ------------------------------------------------------------------------------------------------------------------------------
- * KTL-320 (KTL-306 D3a ilk dilim) · FARK SINIFLAMASI. SALT OKUR: paket YAZMAZ, hiçbir yere yazmaz.
+ * KTL-320 (KTL-306 D3a ilk dilim) · FARK SINIFLAMASI. Saf: dosya yazmaz (paket kurucu aşağıda, KTL-342; dosyayı yalnız CLI yazar).
  * Kural (Recep K1, 23 Aralık; OPS B1, 25 Aralık): değer İçerik/prototip ile UnoPIM'de aynıysa ya da yalnız birinde varsa yazılabilir (A1);
- * çelişirse yazılmaz ve listelenir. Canlı doluysa ve farklıysa dokunulmaz (B). Elenmiş/silinmiş hücre ve istisna A1'e düşmez.
+ * çelişirse yazılmaz ve listelenir. Canlı doluysa ve farklıysa B'dir: yalnız UnoPIM ile kaynak tam aynı değerdeyse paket adayı olur (KTL-342), ötekilere dokunulmaz.
+ * Elenmiş/silinmiş hücre ve istisna A1'e düşmez.
  * ---------------------------------------------------------------------------------------------------------------------------- */
 
 export const SINIFLAR = ['A1', 'A2', 'GOSTERILMIYOR', 'B', 'C', 'E', 'UNOPIM_FARKLI', 'UNOPIM_BOS', 'ZATEN_AYNI']
@@ -303,7 +305,7 @@ export function sinifla(r, { elenmis = null, gosterilen = null } = {}) {
   if (r.durum === 'tamam') return { sinif: 'ZATEN_AYNI', sebep: null }
   if (r.durum === 'unopim_bos') return { sinif: 'UNOPIM_BOS', sebep: 'canlı İçerik ile aynı, UnoPIM boş (UnoPIM eksiği; bu akış UnoPIM\'e yazmaz)' }
   if (r.durum === 'unopim_farkli') return { sinif: 'UNOPIM_FARKLI', sebep: 'canlı İçerik ile aynı, UnoPIM farklı (UnoPIM düzeltmesi Design İçerik\'e not)' }
-  if (r.canli != null) return { sinif: 'B', sebep: 'canlı dolu ve İçerik değerinden farklı (dokunulmaz, satır satır liste)' }
+  if (r.canli != null) return { sinif: 'B', sebep: 'canlı dolu ve İçerik değerinden farklı (satır satır liste; yalnız UnoPIM = kaynak ise paket adayı, ötekilere dokunulmaz)' }
   // canlı boş: canli_bos | ikisi_bos | ikisi_farkli (UnoPIM dolu ve çelişiyor)
   if (r.baskaAlan) return { sinif: 'A2', sebep: `canlıda başka adla dolu: ${r.baskaAlan.alan}=${r.baskaAlan.deger} (${r.baskaAlan.ayni ? 'İçerik ile aynı' : 'İçerik\'ten farklı'}); yeni alana yazmak çift değer üretir${r.baskaAlan.siteOkur === false ? '; SİTE BU ALANI OKUMAZ (sayfada görünmez), taşıma kararı gerekir' : ''}` }
   if (r.durum === 'ikisi_farkli') return { sinif: 'A2', sebep: 'UnoPIM ile İçerik çelişiyor (yazılmaz, listelenir)' }
@@ -356,7 +358,7 @@ export const KURAL_ALANLARI = {
 /**
  * Paketin alan kuralları (sabit tablo; paket kuralı gevşetemez). Sınırlar emsal yazıcı ve paketlerden: debi ktl278, devir ktl270/278,
  * statik basınç ktl278, max_pressure ktl323. Emsali OLMAYAN iki sınır bu araçta konuldu: max_total_pressure_pa (statikle aynı) ve
- * noise_lpa_3m_db (1-150 dB). Tabloda olmayan alan paket ÜRETMEZ.
+ * noise_lpa_3m_db (1-120 dB). Tabloda olmayan alan paket ÜRETMEZ.
  */
 export const PAKET_ALAN_KURALLARI = {
   max_delivery_m3h: { tur: 'sayi', min: 1, max: 500000 },
@@ -364,7 +366,7 @@ export const PAKET_ALAN_KURALLARI = {
   max_static_pressure_pa: { tur: 'sayi', min: 1, max: 20000 },
   max_total_pressure_pa: { tur: 'sayi', min: 1, max: 20000 },
   max_pressure_pa: { tur: 'sayi', min: 1, max: 5000 },
-  noise_lpa_3m_db: { tur: 'sayi', min: 1, max: 150 },
+  noise_lpa_3m_db: { tur: 'sayi', min: 1, max: 120 },
   absorbed_current_a: { tur: 'sayi', min: 0.01, max: 500 }, // ktl305 paketi
 }
 
@@ -435,7 +437,7 @@ export function paketSatirlari(siniflar, { canli, elenmis, gosterilen }) {
     else if (elenmis == null || elenmis.has(`${r.sku}.${r.alan}`)) sebep = 'elenmiş ya da denetim izinde silinmiş hücre (ya da elenmiş küme yok)'
     else if (degerler.get(`${r.sku}.${r.alan}`).some((v) => !esit(v, r.icerik))) sebep = 'kaynak dosyaları aynı hücre için farklı değer veriyor'
     else if (ciftAd) sebep = `çift ad: canlıda ${ciftAd} alanı da dolu`
-    else if (gos && !esit(gos.deger, r.icerik)) sebep = `prototipin gösterdiği değer (${gos.deger}) seri tablosundakinden (${r.icerik}) farklı`
+    else if (gos && gos.deger !== r.icerik) sebep = `prototipin gösterdiği değer (${gos.deger}) seri tablosundakinden (${r.icerik}) farklı`
     else if (!gos) sebep = 'prototip bu değeri föy ya da kart-dili satırında göstermiyor'
     else if (r.sinif === 'A1' && !bosDeger(ham)) sebep = `canlıda sayıya çevrilemeyen değer var: ${JSON.stringify(ham)}`
     else if (r.icerik < kural.min || r.icerik > kural.max) sebep = `değer izinli aralık [${kural.min}, ${kural.max}] dışında`
