@@ -4915,6 +4915,23 @@ $$;
 ALTER FUNCTION "public"."jwt_price_segment"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."katalog_arama_norm"("p_metin" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE PARALLEL SAFE
+    SET "search_path" TO ''
+    AS $$
+  select regexp_replace(
+    lower(translate(coalesce(p_metin, ''), 'İıŞşĞğÜüÖöÇçÂâÎîÛû', 'iissgguuooccaaiiuu')),
+    '[^a-z0-9]', '', 'g')
+$$;
+
+
+ALTER FUNCTION "public"."katalog_arama_norm"("p_metin" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."katalog_arama_norm"("p_metin" "text") IS 'ALT-442 A2: arama normalleşmesi: Türkçe harfler ASCII''ye katlanır, küçük harf, harf/rakam dışındakiler atılır ("VRT-17144" = "vrt17144"). Saf, uzantısız.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."katalog_dogrulama_tetik"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -5344,13 +5361,72 @@ $$;
 ALTER FUNCTION "public"."katalog_onizle"("p_tenant_id" "uuid", "p_tablo" "text", "p_satirlar" "jsonb") OWNER TO "postgres";
 
 
-CREATE OR REPLACE FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text" DEFAULT NULL::"text", "p_durum" "text" DEFAULT NULL::"text", "p_kaynak" "text" DEFAULT NULL::"text", "p_aile_id" "uuid" DEFAULT NULL::"uuid", "p_fotosuz" boolean DEFAULT NULL::boolean, "p_teklif_modu" boolean DEFAULT NULL::boolean, "p_sirala" "text" DEFAULT 'ad'::"text", "p_yon" "text" DEFAULT 'asc'::"text", "p_sayfa" integer DEFAULT 1, "p_boyut" integer DEFAULT 50) RETURNS "jsonb"
+CREATE OR REPLACE FUNCTION "public"."katalog_panel_kategori_agaci"("p_tenant" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_sonuc jsonb;
+begin
+  perform public.katalog_yetki_coz(p_tenant, 'panel');
+
+  with sayim as (
+    -- model sayıları: seri (aile) → kategori, marka kırılımı
+    select a.kategori_id, a.marka_id, count(m.id) as n
+      from public.katalog_aile a
+      left join public.katalog_model m on m.tenant_id = a.tenant_id and m.aile_id = a.id
+     where a.tenant_id = p_tenant
+     group by a.kategori_id, a.marka_id
+  ), marka_json as (
+    select sy.kategori_id,
+           jsonb_agg(jsonb_build_object('id', mk.id, 'kod', mk.kod, 'ad', mk.ad, 'model_sayisi', sy.n) order by mk.ad) as markalar,
+           sum(sy.n) as toplam
+      from sayim sy
+      join public.katalog_marka mk on mk.tenant_id = p_tenant and mk.id = sy.marka_id
+     group by sy.kategori_id
+  ), turler as (
+    select t.ust_id,
+           jsonb_agg(jsonb_build_object(
+             'id', t.id, 'kod', t.kod, 'ad_tr', nullif(t.ad_tr, ''), 'ad_en', nullif(t.ad_en, ''), 'sira', t.sira,
+             'model_sayisi', coalesce(mj.toplam, 0), 'markalar', coalesce(mj.markalar, '[]'::jsonb)) order by t.sira, t.kod) as liste
+      from public.katalog_kategori t
+      left join marka_json mj on mj.kategori_id = t.id
+     where t.tenant_id = p_tenant and t.kademe = 2
+     group by t.ust_id
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', g.id, 'kod', g.kod, 'ad_tr', nullif(g.ad_tr, ''), 'ad_en', nullif(g.ad_en, ''), 'sira', g.sira,
+           -- grup toplamı: gruba doğrudan bağlı seriler + altındaki türlerin serileri
+           'model_sayisi', coalesce(gj.toplam, 0) + coalesce((select sum(coalesce(mj2.toplam, 0))
+                             from public.katalog_kategori t2 left join marka_json mj2 on mj2.kategori_id = t2.id
+                            where t2.tenant_id = p_tenant and t2.kademe = 2 and t2.ust_id = g.id), 0),
+           'markalar', coalesce(gj.markalar, '[]'::jsonb),
+           'turler', coalesce(tr.liste, '[]'::jsonb)) order by g.sira, g.kod), '[]'::jsonb)
+    into v_sonuc
+    from public.katalog_kategori g
+    left join marka_json gj on gj.kategori_id = g.id
+    left join turler tr on tr.ust_id = g.id
+   where g.tenant_id = p_tenant and g.kademe = 1;
+
+  return jsonb_build_object('gruplar', v_sonuc);
+end
+$$;
+
+
+ALTER FUNCTION "public"."katalog_panel_kategori_agaci"("p_tenant" "uuid") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."katalog_panel_kategori_agaci"("p_tenant" "uuid") IS 'ALT-442 A3: panel süzgeç çubuğu için grup(kademe 1) → tür(kademe 2) → marka sayıları ağacı. Düğümde id ve kod; ad boşsa null. Model sayısı durum süzgeci olmadan (taslak dahil). markalar = o kategoriye DOĞRUDAN bağlı serilerin marka kırılımı (grup düğümünde gruba doğrudan bağlı seriler).';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text" DEFAULT NULL::"text", "p_durum" "text" DEFAULT NULL::"text", "p_kaynak" "text" DEFAULT NULL::"text", "p_aile_id" "uuid" DEFAULT NULL::"uuid", "p_fotosuz" boolean DEFAULT NULL::boolean, "p_teklif_modu" boolean DEFAULT NULL::boolean, "p_sirala" "text" DEFAULT 'ad'::"text", "p_yon" "text" DEFAULT 'asc'::"text", "p_sayfa" integer DEFAULT 1, "p_boyut" integer DEFAULT 50, "p_grup" "uuid" DEFAULT NULL::"uuid", "p_tur" "uuid" DEFAULT NULL::"uuid", "p_marka" "uuid" DEFAULT NULL::"uuid", "p_stok" "text" DEFAULT NULL::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $_$
 declare
   v_ara text := nullif(btrim(coalesce(p_ara, '')), '');
-  v_desen text;
+  v_terimler text[];
   v_sutun text;
   v_yon text;
   v_ofset integer;
@@ -5363,6 +5439,9 @@ begin
   end if;
   if p_kaynak is not null and p_kaynak <> all (array['unopim', 'panel']) then
     raise exception 'katalog_panel_model_liste: p_kaynak geçersiz' using errcode = '22023';
+  end if;
+  if p_stok is not null and p_stok <> all (array['var', 'yok']) then
+    raise exception 'katalog_panel_model_liste: p_stok geçersiz (var|yok)' using errcode = '22023';
   end if;
   if p_sayfa is null or p_sayfa < 1 or p_sayfa > 100000 or p_boyut is null or p_boyut < 1 or p_boyut > 200 then
     raise exception 'katalog_panel_model_liste: sayfa/boyut geçersiz (sayfa 1-100000, boyut 1-200)' using errcode = '22023';
@@ -5385,27 +5464,55 @@ begin
     raise exception 'katalog_panel_model_liste: sıralama geçersiz' using errcode = '22023';
   end if;
 
-  -- LIKE özel karakterleri kaçırılır; kullanıcı girdisi sorgu metnine ASLA yazılmaz (parametre).
-  v_desen := case when v_ara is null then null
-    else '%' || replace(replace(replace(v_ara, '\', '\\'), '%', '\%'), '_', '\_') || '%' end;
+  -- Arama sözcükleri normalleşir; boşa inen sözcük atılır. Kullanıcı girdisi sorgu metnine ASLA yazılmaz (parametre; norm çıktısı yalnız [a-z0-9]).
+  if v_ara is not null then
+    select coalesce(array_agg(distinct t), '{}') into v_terimler
+      from (select public.katalog_arama_norm(x) as t from unnest(regexp_split_to_array(v_ara, '\s+')) as x) s
+     where t <> '';
+    if cardinality(v_terimler) > 8 then
+      raise exception 'katalog_panel_model_liste: arama en çok 8 ayrı sözcük' using errcode = '22023';
+    end if;
+    -- Yalnız simge/Latin dışı harften oluşan arama süzgeci KALDIRMAZ: hiçbir satırın samanlığında olmayan '#' terimi 0 satır döndürür (B4).
+    if cardinality(v_terimler) = 0 then
+      v_terimler := array['#'];
+    end if;
+  end if;
   v_ofset := (p_sayfa - 1) * p_boyut;
 
   execute format($q$
     with suz as (
       select m.id, m.sku, m.model_kodu, m.ad_tr, m.ad_en, m.aile_id, m.durum, m.teklif_modu, m.kdv_orani, m.kaynak, m.updated_at,
              a.ad_tr as aile_ad_tr, k.ad as marka_ad, s.stok_adedi,
+             a.marka_id, s.barkod, s.dusuk_stok_esigi,
+             kc.kademe as kat_kademe, kc.id as kat_id, kc.kod as kat_kod, kc.ad_tr as kat_ad_tr, kc.ad_en as kat_ad_en,
+             kp.id as ust_id, kp.kod as ust_kod, kp.ad_tr as ust_ad_tr, kp.ad_en as ust_ad_en,
+             (select g.yol from public.katalog_model_gorsel g
+               where g.tenant_id = m.tenant_id and g.model_id = m.id and g.foto_turu = 'model' and g.durum <> 'arsiv'
+               order by g.sira, g.id limit 1) as gorsel_yolu,
              (select count(*) from public.katalog_model_gorsel g where g.tenant_id = m.tenant_id and g.model_id = m.id and g.durum <> 'arsiv') as gorsel_sayisi
         from public.katalog_model m
         left join public.katalog_aile a on a.tenant_id = m.tenant_id and a.id = m.aile_id
         left join public.katalog_marka k on k.tenant_id = a.tenant_id and k.id = a.marka_id
         left join public.katalog_model_stok s on s.tenant_id = m.tenant_id and s.model_id = m.id
+        left join public.katalog_kategori kc on kc.tenant_id = a.tenant_id and kc.id = a.kategori_id
+        left join public.katalog_kategori kp on kp.tenant_id = kc.tenant_id and kp.id = kc.ust_id and kc.kademe = 2
+        -- arama samanlığı: her alan ayrı normalleşir ve '|' ile birleşir (norm çıktısı '|' içermez: alanlar arası sahte eşleşme olmaz); yalnız arama varsa hesaplanır
+        cross join lateral (select case when $2::text[] is null then null else
+               public.katalog_arama_norm(m.sku) || '|' || public.katalog_arama_norm(m.model_kodu) || '|' || public.katalog_arama_norm(m.ad_tr) || '|'
+            || public.katalog_arama_norm(m.ad_en) || '|' || public.katalog_arama_norm(k.ad) || '|' || public.katalog_arama_norm(a.ad_tr) || '|'
+            || public.katalog_arama_norm(s.barkod) end as h offset 0) x
        where m.tenant_id = $1
-         and ($2::text is null or m.ad_tr ilike $2 escape '\' or m.ad_en ilike $2 escape '\' or m.sku ilike $2 escape '\' or m.model_kodu ilike $2 escape '\')
+         and ($2::text[] is null or not exists (
+               select 1 from unnest($2::text[]) as t where x.h not like '%%' || t || '%%'))
          and ($3::text is null or m.durum = $3)
          and ($4::text is null or m.kaynak = $4)
          and ($5::uuid is null or m.aile_id = $5)
          and ($6::boolean is null or $6 = not exists (select 1 from public.katalog_model_gorsel g2 where g2.tenant_id = m.tenant_id and g2.model_id = m.id and g2.durum <> 'arsiv'))
          and ($7::boolean is null or m.teklif_modu = $7)
+         and ($11::uuid is null or (case when kc.kademe = 1 then kc.id else kp.id end) = $11)
+         and ($12::uuid is null or (kc.kademe = 2 and kc.id = $12))
+         and ($13::uuid is null or a.marka_id = $13)
+         and ($14::text is null or ($14 = 'var' and coalesce(s.stok_adedi, 0) > 0) or ($14 = 'yok' and coalesce(s.stok_adedi, 0) <= 0))
     ), sayfa as (
       select m.*, row_number() over (order by %s %s nulls last, m.id) as rn
         from suz as m
@@ -5425,21 +5532,35 @@ begin
           'fiyat', (select jsonb_build_object('min', min(coalesce(f.brut, round(f.net * (1 + f.kdv_orani / 100), 2))),
                                               'max', max(coalesce(f.brut, round(f.net * (1 + f.kdv_orani / 100), 2))),
                                               'para_birimi', case when count(distinct f.para_birimi) = 1 then min(f.para_birimi) end)
-                      from public.katalog_model_fiyat f where f.tenant_id = $1 and f.model_id = sp.id and f.durum <> 'arsiv')
+                      from public.katalog_model_fiyat f where f.tenant_id = $1 and f.model_id = sp.id and f.durum <> 'arsiv'),
+          -- ALT-442 A2: yalnız EKLENEN alanlar
+          'marka_id', sp.marka_id,
+          'grup_id', case when sp.kat_kademe = 1 then sp.kat_id else sp.ust_id end,
+          'grup_kod', case when sp.kat_kademe = 1 then sp.kat_kod else sp.ust_kod end,
+          'grup_ad_tr', case when sp.kat_kademe = 1 then sp.kat_ad_tr else sp.ust_ad_tr end,
+          'grup_ad_en', case when sp.kat_kademe = 1 then sp.kat_ad_en else sp.ust_ad_en end,
+          'tur_id', case when sp.kat_kademe = 2 then sp.kat_id end,
+          'tur_kod', case when sp.kat_kademe = 2 then sp.kat_kod end,
+          'tur_ad_tr', case when sp.kat_kademe = 2 then sp.kat_ad_tr end,
+          'tur_ad_en', case when sp.kat_kademe = 2 then sp.kat_ad_en end,
+          'gorsel_url', sp.gorsel_yolu,
+          'barkod', sp.barkod,
+          'dusuk_stok_esigi', sp.dusuk_stok_esigi
         ) order by sp.rn)
         from sayfa sp
       ), '[]'::jsonb)
     )
   $q$, v_sutun, v_yon)
   into v_sonuc
-  using p_tenant, v_desen, p_durum, p_kaynak, p_aile_id, p_fotosuz, p_teklif_modu, p_boyut, v_ofset, p_sayfa;
+  using p_tenant, v_terimler, p_durum, p_kaynak, p_aile_id, p_fotosuz, p_teklif_modu, p_boyut, v_ofset, p_sayfa,
+        p_grup, p_tur, p_marka, p_stok;
 
   return v_sonuc;
 end
 $_$;
 
 
-ALTER FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text", "p_durum" "text", "p_kaynak" "text", "p_aile_id" "uuid", "p_fotosuz" boolean, "p_teklif_modu" boolean, "p_sirala" "text", "p_yon" "text", "p_sayfa" integer, "p_boyut" integer) OWNER TO "postgres";
+ALTER FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text", "p_durum" "text", "p_kaynak" "text", "p_aile_id" "uuid", "p_fotosuz" boolean, "p_teklif_modu" boolean, "p_sirala" "text", "p_yon" "text", "p_sayfa" integer, "p_boyut" integer, "p_grup" "uuid", "p_tur" "uuid", "p_marka" "uuid", "p_stok" "text") OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."katalog_panel_model_oku"("p_tenant" "uuid", "p_id" "uuid") RETURNS "jsonb"
@@ -9861,6 +9982,42 @@ COMMENT ON VIEW "public"."admin_users" IS 'Admin ve moderatör kullanıcıları 
 
 
 
+CREATE TABLE IF NOT EXISTS "public"."birim_sozlugu" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "tenant_id" "uuid" NOT NULL,
+    "kod" "text" NOT NULL,
+    "ad_tr" "text" NOT NULL,
+    "ad_en" "text",
+    "tam_sayi" boolean DEFAULT false NOT NULL,
+    "pasif" boolean DEFAULT false NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "birim_sozlugu_ad_ck" CHECK ((("ad_tr" ~ '[^[:space:]]'::"text") AND ("char_length"("ad_tr") <= 80) AND (("ad_en" IS NULL) OR (("ad_en" ~ '[^[:space:]]'::"text") AND ("char_length"("ad_en") <= 80))))),
+    CONSTRAINT "birim_sozlugu_kod_ck" CHECK (("kod" ~ '^[a-z][a-z0-9_]{0,15}$'::"text"))
+);
+
+
+ALTER TABLE "public"."birim_sozlugu" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."birim_sozlugu" IS 'Ölçü birimi sözlüğü. Yalnız yönetici okur; yazma yolu yok (ayrı işlev). Ürün başına birim kolonu ayrı karar (U-5/U-14). ALT-442 B2.';
+
+
+
+CREATE OR REPLACE VIEW "public"."birim_sozlugu_kullanim" WITH ("security_invoker"='true') AS
+ SELECT "tenant_id",
+    "kod",
+    (0)::bigint AS "kullanim_sayisi"
+   FROM "public"."birim_sozlugu" "b";
+
+
+ALTER VIEW "public"."birim_sozlugu_kullanim" OWNER TO "postgres";
+
+
+COMMENT ON VIEW "public"."birim_sozlugu_kullanim" IS 'Birim kullanım sayacı. Ürün birim kolonu gelene kadar 0 (kaynak yok). security_invoker: birim_sozlugu politikası uygulanır. ALT-442 B2.';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."brands" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "tenant_id" "uuid" DEFAULT "public"."jwt_tenant_id"() NOT NULL,
@@ -10995,6 +11152,30 @@ ALTER TABLE "public"."katalog_model_gorsel" OWNER TO "postgres";
 
 
 COMMENT ON TABLE "public"."katalog_model_gorsel" IS 'Model galerisi. yol mutlak https medya adresidir ve medya.venthub.com.tr host''una sabittir (kullanıcı bilgisi, başka host, hostsuz adres, boşluk ve ( ) " '' < > \ reddedilir; çok kiracılı genişlemede host değişirse kısıt migration ile değişir). foto_turu: model = modelin kendi fotoğrafı, seri = seri fotoğrafı (model fotoğrafı gibi sunulmaz); varsayılanı yoktur. Aynı yol bir modelde bir kez bulunur (kaynaktaki tekrarlar pakette tekilleştirilir). ALT-245 M1.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."katalog_model_iliski" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "tenant_id" "uuid" NOT NULL,
+    "kaynak_model_id" "uuid" NOT NULL,
+    "hedef_model_id" "uuid" NOT NULL,
+    "tur" "text" NOT NULL,
+    "sira" integer DEFAULT 0 NOT NULL,
+    "ekleyen" "uuid",
+    "zaman" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "katalog_model_iliski_kendi_ck" CHECK (("kaynak_model_id" <> "hedef_model_id")),
+    CONSTRAINT "katalog_model_iliski_sira_ck" CHECK (("sira" >= 0)),
+    CONSTRAINT "katalog_model_iliski_tur_ck" CHECK (("tur" = ANY (ARRAY['aksesuar'::"text", 'zorunlu'::"text", 'alternatif'::"text", 'yedek'::"text", 'uyumsuz'::"text"])))
+);
+
+
+ALTER TABLE "public"."katalog_model_iliski" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."katalog_model_iliski" IS 'Ürün ilişkisi (aksesuar, zorunlu, alternatif, yedek, uyumsuz). Yalnız yönetici okur; yazma yolu yok (ayrı işlev). ALT-442 B1.';
 
 
 
@@ -13177,6 +13358,16 @@ ALTER TABLE ONLY "public"."admin_audit_log"
 
 
 
+ALTER TABLE ONLY "public"."birim_sozlugu"
+    ADD CONSTRAINT "birim_sozlugu_id_uq" UNIQUE ("id");
+
+
+
+ALTER TABLE ONLY "public"."birim_sozlugu"
+    ADD CONSTRAINT "birim_sozlugu_pk" PRIMARY KEY ("tenant_id", "kod");
+
+
+
 ALTER TABLE ONLY "public"."brands"
     ADD CONSTRAINT "brands_pkey" PRIMARY KEY ("id");
 
@@ -13579,6 +13770,16 @@ ALTER TABLE ONLY "public"."katalog_model_gorsel"
 
 ALTER TABLE ONLY "public"."katalog_model_gorsel"
     ADD CONSTRAINT "katalog_model_gorsel_tenant_id_uq" UNIQUE ("tenant_id", "id");
+
+
+
+ALTER TABLE ONLY "public"."katalog_model_iliski"
+    ADD CONSTRAINT "katalog_model_iliski_id_uq" UNIQUE ("id");
+
+
+
+ALTER TABLE ONLY "public"."katalog_model_iliski"
+    ADD CONSTRAINT "katalog_model_iliski_pk" PRIMARY KEY ("tenant_id", "kaynak_model_id", "hedef_model_id", "tur");
 
 
 
@@ -14843,6 +15044,10 @@ CREATE INDEX "katalog_model_gorsel_model_idx" ON "public"."katalog_model_gorsel"
 
 
 
+CREATE INDEX "katalog_model_iliski_hedef_idx" ON "public"."katalog_model_iliski" USING "btree" ("tenant_id", "hedef_model_id");
+
+
+
 CREATE INDEX "katalog_model_kademe_model_idx" ON "public"."katalog_model_kademe" USING "btree" ("tenant_id", "model_id");
 
 
@@ -15187,6 +15392,10 @@ CREATE OR REPLACE TRIGGER "arama_urun_tazele" AFTER INSERT OR UPDATE OF "name", 
 
 
 
+CREATE OR REPLACE TRIGGER "birim_sozlugu_updated_at_tg" BEFORE UPDATE ON "public"."birim_sozlugu" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
 CREATE OR REPLACE TRIGGER "brands_set_updated_at" BEFORE UPDATE ON "public"."brands" FOR EACH ROW EXECUTE FUNCTION "public"."tg_set_updated_at"();
 
 
@@ -15236,6 +15445,10 @@ CREATE OR REPLACE TRIGGER "cart_items_updated_at" BEFORE UPDATE ON "public"."car
 
 
 CREATE OR REPLACE TRIGGER "categories_set_level" BEFORE INSERT OR UPDATE OF "parent_id" ON "public"."categories" FOR EACH ROW EXECUTE FUNCTION "public"."tg_categories_set_level"();
+
+
+
+CREATE OR REPLACE TRIGGER "denetim_izi_birim_sozlugu" AFTER INSERT OR DELETE OR UPDATE ON "public"."birim_sozlugu" FOR EACH ROW EXECUTE FUNCTION "public"."denetim_izi_yaz"();
 
 
 
@@ -15336,6 +15549,10 @@ CREATE OR REPLACE TRIGGER "denetim_izi_katalog_model_fiyat" AFTER INSERT OR DELE
 
 
 CREATE OR REPLACE TRIGGER "denetim_izi_katalog_model_gorsel" AFTER INSERT OR DELETE OR UPDATE ON "public"."katalog_model_gorsel" FOR EACH ROW EXECUTE FUNCTION "public"."denetim_izi_yaz"();
+
+
+
+CREATE OR REPLACE TRIGGER "denetim_izi_katalog_model_iliski" AFTER INSERT OR DELETE OR UPDATE ON "public"."katalog_model_iliski" FOR EACH ROW EXECUTE FUNCTION "public"."denetim_izi_yaz"();
 
 
 
@@ -15576,6 +15793,10 @@ CREATE OR REPLACE TRIGGER "katalog_model_gorsel_silme_engeli_tg" BEFORE DELETE O
 
 
 CREATE OR REPLACE TRIGGER "katalog_model_gorsel_updated_at_tg" BEFORE UPDATE ON "public"."katalog_model_gorsel" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
+
+
+
+CREATE OR REPLACE TRIGGER "katalog_model_iliski_updated_at_tg" BEFORE UPDATE ON "public"."katalog_model_iliski" FOR EACH ROW EXECUTE FUNCTION "public"."set_updated_at"();
 
 
 
@@ -16288,6 +16509,11 @@ ALTER TABLE ONLY "public"."admin_audit_log"
 
 
 
+ALTER TABLE ONLY "public"."birim_sozlugu"
+    ADD CONSTRAINT "birim_sozlugu_tenant_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id");
+
+
+
 ALTER TABLE ONLY "public"."brands"
     ADD CONSTRAINT "brands_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id") ON DELETE RESTRICT;
 
@@ -16630,6 +16856,21 @@ ALTER TABLE ONLY "public"."katalog_model_gorsel"
 
 ALTER TABLE ONLY "public"."katalog_model_gorsel"
     ADD CONSTRAINT "katalog_model_gorsel_tenant_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id");
+
+
+
+ALTER TABLE ONLY "public"."katalog_model_iliski"
+    ADD CONSTRAINT "katalog_model_iliski_hedef_fk" FOREIGN KEY ("tenant_id", "hedef_model_id") REFERENCES "public"."katalog_model"("tenant_id", "id");
+
+
+
+ALTER TABLE ONLY "public"."katalog_model_iliski"
+    ADD CONSTRAINT "katalog_model_iliski_kaynak_fk" FOREIGN KEY ("tenant_id", "kaynak_model_id") REFERENCES "public"."katalog_model"("tenant_id", "id");
+
+
+
+ALTER TABLE ONLY "public"."katalog_model_iliski"
+    ADD CONSTRAINT "katalog_model_iliski_tenant_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id");
 
 
 
@@ -17422,6 +17663,13 @@ CREATE POLICY "admins_read_error_groups" ON "public"."error_groups" FOR SELECT T
 
 
 
+ALTER TABLE "public"."birim_sozlugu" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "birim_sozlugu_okuma_yonetici" ON "public"."birim_sozlugu" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
+
+
+
 ALTER TABLE "public"."brands" ENABLE ROW LEVEL SECURITY;
 
 
@@ -17882,6 +18130,13 @@ CREATE POLICY "katalog_model_gorsel_okuma_yayinda" ON "public"."katalog_model_go
 
 
 CREATE POLICY "katalog_model_gorsel_okuma_yonetici" ON "public"."katalog_model_gorsel" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
+
+
+
+ALTER TABLE "public"."katalog_model_iliski" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "katalog_model_iliski_okuma_yonetici" ON "public"."katalog_model_iliski" FOR SELECT TO "authenticated" USING ((( SELECT "public"."is_admin_user"() AS "is_admin_user") AND ("tenant_id" = ( SELECT "public"."panel_yonetici_kiracisi"() AS "panel_yonetici_kiracisi"))));
 
 
 
@@ -20541,6 +20796,11 @@ GRANT ALL ON FUNCTION "public"."jwt_price_segment"() TO "service_role";
 
 
 
+REVOKE ALL ON FUNCTION "public"."katalog_arama_norm"("p_metin" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."katalog_arama_norm"("p_metin" "text") TO "service_role";
+
+
+
 REVOKE ALL ON FUNCTION "public"."katalog_dogrulama_tetik"() FROM PUBLIC;
 
 
@@ -20559,9 +20819,15 @@ GRANT ALL ON FUNCTION "public"."katalog_onizle"("p_tenant_id" "uuid", "p_tablo" 
 
 
 
-REVOKE ALL ON FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text", "p_durum" "text", "p_kaynak" "text", "p_aile_id" "uuid", "p_fotosuz" boolean, "p_teklif_modu" boolean, "p_sirala" "text", "p_yon" "text", "p_sayfa" integer, "p_boyut" integer) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text", "p_durum" "text", "p_kaynak" "text", "p_aile_id" "uuid", "p_fotosuz" boolean, "p_teklif_modu" boolean, "p_sirala" "text", "p_yon" "text", "p_sayfa" integer, "p_boyut" integer) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text", "p_durum" "text", "p_kaynak" "text", "p_aile_id" "uuid", "p_fotosuz" boolean, "p_teklif_modu" boolean, "p_sirala" "text", "p_yon" "text", "p_sayfa" integer, "p_boyut" integer) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."katalog_panel_kategori_agaci"("p_tenant" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."katalog_panel_kategori_agaci"("p_tenant" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."katalog_panel_kategori_agaci"("p_tenant" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text", "p_durum" "text", "p_kaynak" "text", "p_aile_id" "uuid", "p_fotosuz" boolean, "p_teklif_modu" boolean, "p_sirala" "text", "p_yon" "text", "p_sayfa" integer, "p_boyut" integer, "p_grup" "uuid", "p_tur" "uuid", "p_marka" "uuid", "p_stok" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text", "p_durum" "text", "p_kaynak" "text", "p_aile_id" "uuid", "p_fotosuz" boolean, "p_teklif_modu" boolean, "p_sirala" "text", "p_yon" "text", "p_sayfa" integer, "p_boyut" integer, "p_grup" "uuid", "p_tur" "uuid", "p_marka" "uuid", "p_stok" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."katalog_panel_model_liste"("p_tenant" "uuid", "p_ara" "text", "p_durum" "text", "p_kaynak" "text", "p_aile_id" "uuid", "p_fotosuz" boolean, "p_teklif_modu" boolean, "p_sirala" "text", "p_yon" "text", "p_sayfa" integer, "p_boyut" integer, "p_grup" "uuid", "p_tur" "uuid", "p_marka" "uuid", "p_stok" "text") TO "service_role";
 
 
 
@@ -21006,6 +21272,16 @@ GRANT SELECT ON TABLE "public"."user_profiles" TO "supabase_auth_admin";
 
 
 GRANT SELECT ON TABLE "public"."admin_users" TO "service_role";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,MAINTAIN,UPDATE ON TABLE "public"."birim_sozlugu" TO "service_role";
+GRANT SELECT ON TABLE "public"."birim_sozlugu" TO "authenticated";
+
+
+
+GRANT SELECT ON TABLE "public"."birim_sozlugu_kullanim" TO "authenticated";
+GRANT SELECT ON TABLE "public"."birim_sozlugu_kullanim" TO "service_role";
 
 
 
@@ -22348,6 +22624,11 @@ GRANT SELECT("created_at") ON TABLE "public"."katalog_model_gorsel" TO "authenti
 
 GRANT SELECT("updated_at") ON TABLE "public"."katalog_model_gorsel" TO "anon";
 GRANT SELECT("updated_at") ON TABLE "public"."katalog_model_gorsel" TO "authenticated";
+
+
+
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,MAINTAIN,UPDATE ON TABLE "public"."katalog_model_iliski" TO "service_role";
+GRANT SELECT ON TABLE "public"."katalog_model_iliski" TO "authenticated";
 
 
 
