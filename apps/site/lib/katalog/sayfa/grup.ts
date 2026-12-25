@@ -344,6 +344,9 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       modeller.push(satir)
     }
   })
+  // Varsayılan sıra (prototip katalog.js modeller(), Recep 27 Ekim): değer sütunları tam olan modeller önce, eksikler sona; eşitte veri sırası korunur (Array.sort kararlı).
+  const doluSayisi = (m: GrupModeli): number => m.degerler.filter((d) => d.v !== null && d.v !== undefined).length
+  modeller.sort((a, b) => doluSayisi(b) - doluSayisi(a))
 
   const tanim = dilAdi(dugum.aciklama_tr, dugum.aciklama_en, dil)
   const sss = sorular.flatMap((q): GrupSorusu[] => {
