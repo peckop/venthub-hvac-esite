@@ -1,7 +1,7 @@
 -- ALT-445 + STS-120: yönetici yetkisi tek noktadan canlı profile bağlanır; rol yazma yüzeyi sertleştirilir.
 -- KAYNAK/CETVEL: docs/standards/rls-yetki-karari-standard.md (§1.1, §8, §9), migration-safety-standard.md, db-grant-hygiene-standard.md. Ayrıntı: ALT-445 kartı.
 -- ÖLÇÜM: gölge = canlı şema tabanı (koşum 51766423902). Yazan yollar: user_profiles'a yazan işlevlerin dördü de SECURITY DEFINER (anonymize_user_personal_data,
---   handle_new_user_profile, set_user_admin_role, set_user_role); istemci kodunda user_profiles'a doğrudan yazma YOK (yalnız okuma).
+--   handle_new_user_profile, set_user_admin_role, set_user_role); istemci kodunda tek doğrudan yazma cart.service ensureUserProfile içindeki INSERT'tir (eski tetik zaten reddediyordu, ölü yedek; davranış kaybı yok).
 -- DEĞİŞİKLİKLER:
 --   1) is_admin_user(): jeton rolü yerine canlı profil (panel_yonetici_kiracisi() = jwt_tenant_id()). service_role aynı (TRUE); oturumsuz FALSE.
 --      Jeton claim'i artık karar vermez; karar canlı profilden.
