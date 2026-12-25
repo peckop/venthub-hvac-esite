@@ -104,6 +104,8 @@ const DEPOLAR = [
     servis: null,
     // ARC-71: geri yükleme sage-mcp süreçleri YOKKEN yapılır (her pencere bir sunucu açar; WAL açık tutulur).
     surecDeseni: /sage-mcp[\\/]dist[\\/]cli\.js/i,
+    // ARC-452: her pencere yazar; kaynak yedek sırasında ilerleyebilir (kaynak izi önce+sonra, bir kez yeniden deneme).
+    canli: true,
   },
   {
     ad: 'kanban',
@@ -119,6 +121,9 @@ const DEPOLAR = [
     // `kanban-server.json` pid dosyasında GÖRÜNMEZ (canlıda 4 `kanban-mcp/dist/cli.js` süreci ölçüldü). Pid denetimi
     // KALIR, süreç taraması ÜSTÜNE eklenir; ikisinden biri canlı derse RET.
     surecDeseni: /kanban-mcp[\\/]dist[\\/]cli\.js/i,
+    // ARC-452: 12 ve 23 Aralık'ta canlı Kanban yazarken yedek kaynaktan 1 satır ileri çıktı; `canli` yalnız posta
+    // depolarında tanımlı olduğundan önceki düzeltme burada devre dışıydı (bağımsız denetçi buldu).
+    canli: true,
   },
 ]
 
@@ -334,7 +339,7 @@ function damga(d) {
  * Tutarlı yedek alır ve DOĞRULAR.
  * @returns {{durum:'alindi'|'dogrulanmadi'|'kaynak-yok'|'hata', yol?:string, kaynak?:object, yedek?:object, sebep?:string}}
  */
-function yedekAl(simdi = new Date(), depoAdi = 'sage', deneme = 1) {
+function yedekAl(simdi = new Date(), depoAdi = 'sage', deneme = 1, aralarda = null) {
   const depo = depoBul(depoAdi)
   const kaynak = kaynakYolu(kok(), depo.ad)
   if (!fs.existsSync(kaynak)) return { durum: 'kaynak-yok', depo: depo.ad, sebep: kaynak }
@@ -364,6 +369,8 @@ function yedekAl(simdi = new Date(), depoAdi = 'sage', deneme = 1) {
   try {
     kaynakIzi = parmakIzi(kaynak, depo.ana)
     if (depo.ad === 'kanban') kaynakKanban = kanbanSayim(kaynak)
+    // Yalnız test enjekte eder: ilk iz ile kopya ARASINDA kaynağa yazan bir pencereyi taklit eder (12/23 Aralık vakası).
+    if (typeof aralarda === 'function') aralarda(kaynak)
     const { DatabaseSync } = sqlite()
     const db = new DatabaseSync(kaynak, { readOnly: true })
     try {
@@ -377,8 +384,14 @@ function yedekAl(simdi = new Date(), depoAdi = 'sage', deneme = 1) {
       }
     }
     if (depo.canli) {
-      kaynakIziSonra = parmakIzi(kaynak, depo.ana)
-      if (depo.ad === 'kanban') kaynakKanbanSonra = kanbanSayim(kaynak)
+      // Kopya zaten alındı; sonra-izi okunamazsa yedek geçersiz SAYILMAZ, sıkı karşılaştırmaya düşülür.
+      try {
+        kaynakIziSonra = parmakIzi(kaynak, depo.ana)
+        if (depo.ad === 'kanban') kaynakKanbanSonra = kanbanSayim(kaynak)
+      } catch {
+        kaynakIziSonra = null
+        kaynakKanbanSonra = null
+      }
     }
   } catch (e) {
     return { durum: 'hata', sebep: String((e && e.message) || e).slice(0, 200) }

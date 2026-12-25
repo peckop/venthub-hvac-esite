@@ -1075,6 +1075,15 @@ const yarisModul = require_(MODUL_YOLU) as {
   aralikta: (y: unknown, a: unknown, b: unknown) => boolean
   sonDurum: (d?: string, simdi?: number) => { dogrulanmadi: string[] }
 }
+const yarisUcuncu = require_(MODUL_YOLU) as {
+  DEPOLAR: { ad: string; canli?: boolean }[]
+  yedekAl: (
+    simdi?: Date,
+    depo?: string,
+    deneme?: number,
+    aralarda?: ((kaynak: string) => void) | null,
+  ) => { durum: string; sebep?: string }
+}
 const iz = (olay: number, kart = 5): Iz => ({
   tablolar: ['kanban_boards', 'kanban_events'],
   satirlar: { kanban_boards: kart, kanban_events: olay },
@@ -1095,6 +1104,43 @@ describe('INV-SAGE-YEDEK-2 · canli depo yarisi ve eski dusus kaniti', () => {
     const tabloFarkli = { ...iz(17572), tablolar: ['kanban_boards'] }
     expect(yarisModul.izUyusuyor(tabloFarkli, iz(17572), iz(17573)), 'tablo listesi farki kabul edildi').toBe(false)
     expect(yarisModul.aralikta('SANAL', 'SANAL', 'OLCULEMEDI:x'), 'sayi olmayan iki olcu farkliyken kabul edildi').toBe(false)
+  })
+
+  it('⭐KANBAN VE SAGE CANLI SAYILIR: düzeltme motive eden depoda gerçekten devrede (denetçi bulgusu: yalnız posta canliydi)', () => {
+    for (const ad of ['sage', 'kanban']) {
+      expect(yarisUcuncu.DEPOLAR.find((d) => d.ad === ad)?.canli, `${ad} canli degil — yaris duzeltmesi olu kod`).toBe(true)
+    }
+  })
+
+  it('⭐UÇTAN UCA (12/23 Aralık vakası): ilk iz ile kopya arasında Kanban\'a olay yazılsa da yedek ALINDI sayılır', () => {
+    const { kok, db } = kanbanKur([3, 2])
+    process.env.CLAUDE_PROJECT_DIR = kok
+    process.env.VENTHUB_SAGE_YEDEK_DIZINI = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-yaris-hedef-'))
+    const s = yarisUcuncu.yedekAl(new Date(), 'kanban', 1, () => {
+      db.prepare('insert into kanban_events (board_id,payload) values (?,?)').run('b0', '{}')
+    })
+    expect(s.durum, `araya dusen olay saglam yedegi dusurdu: ${s.sebep}`).toBe('alindi')
+    db.close()
+  })
+
+  it('⛔SABOTAJ: kanban canli olmasaydi aynı olay sağlam yedeği DÜŞÜRÜRDÜ (kapı körlüğü yok)', () => {
+    const { kok, db } = kanbanKur([3, 2])
+    process.env.CLAUDE_PROJECT_DIR = kok
+    process.env.VENTHUB_SAGE_YEDEK_DIZINI = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-yaris-sabotaj-'))
+    const kanban = yarisUcuncu.DEPOLAR.find((d) => d.ad === 'kanban')
+    expect(kanban).toBeTruthy()
+    if (!kanban) return
+    kanban.canli = false
+    try {
+      const s = yarisUcuncu.yedekAl(new Date(), 'kanban', 1, () => {
+        db.prepare('insert into kanban_events (board_id,payload) values (?,?)').run('b0', '{}')
+      })
+      // Eski davranış: sonra-izi yok, yeniden deneme yok → yedek (olay dahil) ilk izden 1 ileri → düşer.
+      expect(s.durum, 'canli degilken yaris yedegi dusurmedi — uçtan uca kol yaris uretmiyor').toBe('dogrulanmadi')
+    } finally {
+      kanban.canli = true
+      db.close()
+    }
   })
 
   it('⭐ESKİ DÜŞÜŞ: sonradan doğrulanmış yedek varsa SUSAR (dosya kalır); daha yeni düşüş ve eşleşmeyen ad KONUŞUR', () => {
