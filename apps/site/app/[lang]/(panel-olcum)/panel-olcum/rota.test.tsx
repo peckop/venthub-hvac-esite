@@ -9,6 +9,8 @@ import PanelOlcumFirma from './ayarlar/firma/page'
 import PanelOlcumOdemeKargo from './ayarlar/odeme-kargo/page'
 import PanelOlcumSiteBilgileri from './ayarlar/site-bilgileri/page'
 import PanelOlcumYasal from './ayarlar/yasal/page'
+import PanelOlcumAramaMotoru from './arama-motoru/page'
+import PanelOlcumGorseller from './gorseller/page'
 import PanelOlcumAnaSayfaIcerigi from './katalog-icerigi/ana-sayfa/page'
 import PanelOlcumBilgiMerkeziIcerigi from './katalog-icerigi/bilgi-merkezi/page'
 import PanelOlcumFiyatlar from './fiyatlar/page'
@@ -81,6 +83,8 @@ const GIRISLER: ReadonlyArray<[string, () => Promise<unknown>]> = [
   ['ayarlar/site-bilgileri', () => PanelOlcumSiteBilgileri({ params: params() })],
   ['katalog-icerigi/ana-sayfa', () => PanelOlcumAnaSayfaIcerigi({ params: params() })],
   ['katalog-icerigi/bilgi-merkezi', () => PanelOlcumBilgiMerkeziIcerigi({ params: params() })],
+  ['arama-motoru', () => PanelOlcumAramaMotoru({ params: params(), searchParams: Promise.resolve({}) })],
+  ['gorseller', () => PanelOlcumGorseller({ params: params(), searchParams: Promise.resolve({}) })],
 ]
 
 beforeEach(() => {
@@ -187,6 +191,28 @@ describe('kilitler açıkken', () => {
     ).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
+  it('arama-motoru: iki bölüm de üretim gövdesiyle örnek veriden çizilir (SEO listesi boş değil; yönlendirme bölümü ?bolum ile); geçersiz dil 404', async () => {
+    render(await coz(await PanelOlcumAramaMotoru({ params: params('tr'), searchParams: Promise.resolve({}) })))
+    expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')
+    expect((await screen.findAllByRole('status')).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('alert'), 'okuma hatası ya da yetkisiz durumu çizilmemeli').toBeNull()
+    const seoBasligi = screen.getByRole('heading', { level: 1 }).textContent
+    cleanup()
+    render(await coz(await PanelOlcumAramaMotoru({ params: params('tr'), searchParams: Promise.resolve({ bolum: 'yonlendirme' }) })))
+    expect(screen.getByRole('heading', { level: 1 }).textContent, 'bölüm değişince başlık değişir').not.toBe(seoBasligi)
+    cleanup()
+    await expect(PanelOlcumAramaMotoru({ params: params('de'), searchParams: Promise.resolve({}) })).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('gorseller: üretim gövdesi örnek model görselleriyle çizilir (okuma tamam, hata durumu yok); geçersiz dil 404', async () => {
+    render(await coz(await PanelOlcumGorseller({ params: params('tr'), searchParams: Promise.resolve({}) })))
+    expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')
+    expect(document.querySelector('[data-gorsel-ozet]'), 'özet satırı yalnız okuma "tamam" iken çizilir').not.toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    cleanup()
+    await expect(PanelOlcumGorseller({ params: params('de'), searchParams: Promise.resolve({}) })).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
   it.each([
     ['urunler', () => PanelOlcumUrunler({ params: params('tr') }), () => PanelOlcumUrunler({ params: params('de') })],
     ['fiyatlar', () => PanelOlcumFiyatlar({ params: params('tr') }), () => PanelOlcumFiyatlar({ params: params('de') })],
@@ -254,7 +280,7 @@ describe('kaynak taraması: üretim yetki kapısından bağımsız, üretim pake
   const kapiDosyalari = kaynaklar(path.join(kok, 'lib', 'panel-olcum'))
 
   it('rota dosyaları ve kapı bulundu (tarama kendini boşa geçemez)', () => {
-    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['ayarlar/firma/page.tsx', 'ayarlar/odeme-kargo/page.tsx', 'ayarlar/site-bilgileri/page.tsx', 'ayarlar/yasal/page.tsx', 'fiyatlar/page.tsx', 'iadeler/page.tsx', 'katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'kuponlar/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'sayfalar/page.tsx', 'site-siparisleri/page.tsx', 'talepler/page.tsx', 'teknik-alanlar/page.tsx', 'urunler/page.tsx', 'uyeler/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
+    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['arama-motoru/page.tsx', 'ayarlar/firma/page.tsx', 'ayarlar/odeme-kargo/page.tsx', 'ayarlar/site-bilgileri/page.tsx', 'ayarlar/yasal/page.tsx', 'fiyatlar/page.tsx', 'gorseller/page.tsx', 'iadeler/page.tsx', 'katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'kuponlar/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'sayfalar/page.tsx', 'site-siparisleri/page.tsx', 'talepler/page.tsx', 'teknik-alanlar/page.tsx', 'urunler/page.tsx', 'uyeler/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
     expect(kapiDosyalari.length).toBeGreaterThan(0)
   })
 
