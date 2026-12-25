@@ -2,7 +2,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { modulMetniDilden } from './dilden-metin'
 import { PanelShell, type PanelModul, type PanelModulKaydi } from './index'
-import { aramaKurucu, aramaSayfalari, hesapKurucu, normalle } from './panel-ust-serit'
+import { panelCikisi } from './panel-cikis'
+import { aramaKurucu, aramaSayfalari, hesapKurucu, normalle, yeniGruplari } from './panel-ust-serit'
+import { rotaAdresi } from '@/lib/rota'
 
 const gezinme = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('next/navigation', async (gercek) => ({
@@ -85,10 +87,11 @@ describe('panel üst şeridi: işlev yüzeyleri (masaüstü)', () => {
     fireEvent.click(screen.getByRole('button', { name: /ÖK/ }))
     const firma = screen.getByRole('link', { name: new RegExp(T('pn.firma')) })
     expect(firma.getAttribute('href')).toBe('/tr/panel/ayarlar/firma')
-    for (const ad of [T('pn.kullanicilar'), T('pn.abonelik'), T('pn.cikis')]) {
+    for (const ad of [T('pn.kullanicilar'), T('pn.abonelik')]) {
       const satir = screen.getByText(ad).closest('a')
       expect(satir?.getAttribute('aria-disabled'), ad).toBe('true')
     }
+    expect(screen.getByText(T('pn.cikis')).closest('a')?.getAttribute('aria-disabled')).not.toBe('true')
     fireEvent.click(firma)
     expect(gezinme.push).toHaveBeenCalledWith('/tr/panel/ayarlar/firma')
   })
@@ -127,6 +130,52 @@ describe('tek kutu araması (saf)', () => {
   it('normalle noktalı ve noktasız i ile aksanı eşitler', () => {
     expect(normalle('İŞLER')).toBe(normalle('isler'))
     expect(normalle('Iğdır')).toBe('igdir')
+  })
+})
+
+describe('+ Yeni listesi', () => {
+  it('Ürün satırı yeni ürün ekranına gider; teklif, sipariş, cari pasif kalır', () => {
+    const git = vi.fn()
+    const satirlar = yeniGruplari(metin, { dil: 'tr', git })[0]?.satirlar ?? []
+    const urun = satirlar.find((s) => s.id === 'urun')
+    expect(urun?.yakinda).toBeFalsy()
+    urun?.onSec?.()
+    expect(git).toHaveBeenCalledWith('/tr/panel/urunler/yeni')
+    expect(satirlar.filter((s) => s.yakinda).map((s) => s.id)).toEqual(['teklif', 'siparis', 'cari'])
+    // Dil verilmezse (eski çağrı) Ürün de pasif.
+    expect(yeniGruplari(metin)[0]?.satirlar.find((s) => s.id === 'urun')?.yakinda).toBe(true)
+  })
+})
+
+describe('çıkış', () => {
+  it('çıkış verilince Çıkış satırı etkin olur ve tıklayınca eylemi çağırır', () => {
+    const cikis = vi.fn()
+    const h = hesapKurucu({ dil: 'tr', metin, git: vi.fn(), cikis })
+    const satir = h.satirlar?.find((s) => s.id === 'cikis')
+    expect(satir?.yakinda).toBeFalsy()
+    satir?.onClick?.({ preventDefault: vi.fn() } as never)
+    expect(cikis).toHaveBeenCalledTimes(1)
+  })
+
+  it('başarıda giriş sayfasına, hata ve ağ hatasında hesap sayfasına gider', async () => {
+    const giris = rotaAdresi('sabit', 'giris', 'tr')
+    const hesap = rotaAdresi('sabit', 'hesap', 'tr')
+    const git = vi.fn()
+    const f = vi.fn().mockResolvedValue({ url: 'https://x.test/tr', ok: true, redirected: true })
+    await panelCikisi({ dil: 'tr', git, fetcher: f })
+    expect(f).toHaveBeenCalledWith('/auth/signout?dil=tr', { method: 'POST', credentials: 'same-origin' })
+    expect(git).toHaveBeenLastCalledWith(giris)
+    await panelCikisi({ dil: 'tr', git, fetcher: async () => ({ url: 'https://x.test/tr/hesap?cikis=hata', ok: true, redirected: true }) })
+    expect(git).toHaveBeenLastCalledWith(`${hesap}?cikis=hata`)
+    // Yönlendirmesiz 403 (Origin reddi) ve 500: çıkış sayılmaz.
+    for (const durum of [403, 500]) {
+      git.mockClear()
+      await panelCikisi({ dil: 'tr', git, fetcher: async () => ({ url: 'https://x.test/auth/signout?dil=tr', ok: false, redirected: false }) })
+      expect(git, String(durum)).toHaveBeenCalledTimes(1)
+      expect(git).toHaveBeenLastCalledWith(`${hesap}?cikis=hata`)
+    }
+    await panelCikisi({ dil: 'tr', git, fetcher: async () => { throw new Error('ağ') } })
+    expect(git).toHaveBeenLastCalledWith(`${hesap}?cikis=hata`)
   })
 })
 

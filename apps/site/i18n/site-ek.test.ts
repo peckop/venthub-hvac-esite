@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { KABUK_ANAHTARLARI } from '@/components/kabuk'
+import { SEO_ANAHTARLARI, YEDEK_METIN } from '@/components/panel/site-seo/metin'
 import { SECIM_KAYDI_ANAHTARLARI } from '@/components/ds/product/SecimKaydi'
 import { FORM_HATA_ANAHTARLARI } from '@/lib/hesap/form-dogrulama'
 import { HESAP_HATA_ANAHTARLARI } from '@/lib/hesap/ortak'
@@ -185,6 +186,8 @@ const AUTH_EKTE = [
 ] as const
 /** Panel › Site kupon, sipariş ve iade yazma işlevleri (STS-115): ortak "Yenile" (`lib/panel/yazma-ortak/metin.ts`) ve kupon formu/geri bildirim metinleri (`app/[lang]/(panel)/panel/kuponlar`, `site-siparisleri`, `iadeler`). */
 const STS115_YAZMA_EKTE = ['sy.yenile', 'sy.kupon-yeni-baslik', 'sy.kupon-not', 'sy.kupon-duzen-not', 'sy.kupon-kod-var', 'sy.alan-gecersiz', 'sy.oldu-kupon', 'sy.oldu-islem'] as const
+/** Panel › Site › Arama motoru ve Yönlendirmeler (URN-390): `components/panel/site-seo/metin.ts` `SEO_ANAHTARLARI` listesi bu yedi anahtarı taşır; metinler `YEDEK_METIN`'den AYNEN. */
+const SEO_EKTE = ['seo.alt-okunur', 'yon.alt-okunur', 'seo.salt-okunur', 'yon.salt-okunur', 'seo.aciklama-yok', 'yon.t-308', 'yon.t-410'] as const
 const AUTH_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/auth')
 const TEKLIF_ONAY_DIZINI =path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/teklif-onay')
 const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
@@ -335,9 +338,20 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...YAZMA_EKTE,
       ...YZ_EKTE,
       ...STS115_YAZMA_EKTE,
+      ...SEO_EKTE,
     ].sort()
     expect(Object.keys(trEk).sort()).toEqual(BUTUN_EKTE)
     expect(Object.keys(enEk).sort()).toEqual(BUTUN_EKTE)
+  })
+
+  it('seo ve yon ek anahtarları site-seo/metin.ts listesinde, iki dilde dolu ve metinleri yedek tablodan AYNEN gelir (URN-390)', () => {
+    for (const anahtar of SEO_EKTE) {
+      expect(SEO_ANAHTARLARI.includes(anahtar), `${anahtar} SEO_ANAHTARLARI'nda`).toBe(true)
+      expect(trEk[anahtar], `${anahtar} TR`).toBe(YEDEK_METIN[anahtar]?.tr)
+      expect(enEk[anahtar], `${anahtar} EN`).toBe(YEDEK_METIN[anahtar]?.en)
+      expect(trEk[anahtar].trim()).not.toBe('')
+      expect(enEk[anahtar].trim()).not.toBe('')
+    }
   })
 
   it('talepler sayfası anahtarları metin.ts listesinde, iki dilde dolu ve imha uyarısı 36 saati söyler (STS-47)', () => {

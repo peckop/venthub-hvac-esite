@@ -249,6 +249,33 @@ export function KuponDuzenle({ kupon, eylem, metin, mobil = false }: { kupon: Du
   const [bekliyor, setBekliyor] = useState(false)
   const [basari, setBasari] = useState(false)
   const surer = useRef(false)
+  // Sunucu kaydı yenilenince (router.refresh) bileşen YENİDEN KURULMAZ (üstte `key` yok): başarı iletisi ve yazılan girdi korunur. Form, son
+  // bilinen kayıttan (`taban`) ve kayıt damgasından (`damga`) ayrı izlenir; prop değişince aşağıda birleştirilir.
+  const [taban, setTaban] = useState(kupon.ilk)
+  const [damga, setDamga] = useState(kupon.guncelleme)
+  const [kaydedilen, setKaydedilen] = useState<Partial<KuponFormu> | null>(null)
+
+  // Yeni kayıt (render sırasında kendi durumunu uyarlama kalıbı; efekt yok): kullanıcının DOKUNMADIĞI alan yeni ilk değeri alır, dokunduğu alan korunur.
+  // Dokunulmuş sayılmayan alanlar: değeri eski tabanla ya da az önce başarıyla kaydedilen değerle aynı olanlar (sunucu değeri normalleştirebilir: '99.50' -> '99.5').
+  // Yazılan her alan YALNIZ yeni kayıttan farklıysa gönderilir (`degisen`): kullanıcının görmediği başkasının değişikliği, dokunulmamış alanda ezilmez.
+  if (DUZEN_ALANLARI.some((a) => kupon.ilk[a] !== taban[a])) {
+    setTaban(kupon.ilk)
+    setForm((f) => {
+      const yeni = { ...f }
+      // Çakışma: sunucuda DEĞİŞMİŞ bir alanı kullanıcı da değiştirmişse sunucunun yeni değeri kazanır (kullanıcı görmediği değişikliği yeni damgayla ezmez; yeniden yazar).
+      for (const a of DUZEN_ALANLARI) if (f[a] === taban[a] || kupon.ilk[a] !== taban[a] || (kaydedilen !== null && f[a] === kaydedilen[a])) yeni[a] = kupon.ilk[a]
+      return yeni
+    })
+    setKaydedilen(null)
+  }
+  if (kupon.guncelleme !== damga) {
+    // Kayıt damgası değişti: açık onay penceresi ve eski hata kapanır (yeni kayıt görülmeden eski taban üzerinden onaylanmaz); başarı iletisi KALIR.
+    setDamga(kupon.guncelleme)
+    setOnayAcik(false)
+    setHata(null)
+    setHatalar({})
+    setNedenHata(null)
+  }
 
   const degisen: Record<string, string> = {}
   for (const a of DUZEN_ALANLARI) if (form[a].trim() !== kupon.ilk[a].trim()) degisen[a] = form[a]
@@ -286,6 +313,7 @@ export function KuponDuzenle({ kupon, eylem, metin, mobil = false }: { kupon: Du
     try {
       const sonuc = await eylem(kupon.id, degisen, nedenSonuc.neden ?? neden, kupon.guncelleme)
       if (sonuc.ok) {
+        setKaydedilen(degisen)
         setOnayAcik(false)
         setBasari(true)
         router.refresh()

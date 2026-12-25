@@ -121,9 +121,8 @@ export function KuponKarti({ k, dil, metin, gecmis, gecmisAdresi, eylemler, mobi
             )}
           </section>
           {/* Yazma yüzeyi (STS-115): eylem verilmezse (ölçüm yolu) çizilir ama devre dışıdır. Kod yalnız yeni kuponda yazılır; tür ve değer salt okunur (şartname KP-5). */}
-          {/* key = kayıt damgası: kayıt değişip sayfa yenilenince form yeni değerlerle yeniden kurulur; eski düzenleme tabanı yeni kayda yazılıp başkasının değişikliğini ezmez (güvenlik okuması, kayıp güncelleme). */}
+          {/* `key` YOK (bilerek): kayıt yenilenince bileşen yeniden kurulmaz, başarı iletisi ve yazılan girdi kalır. Kayıp güncelleme koruması KuponDuzenle içindedir: dokunulmayan alan yeni kaydı alır, yalnız dokunulan alan gönderilir, kayıt damgası değişince onay penceresi kapanır. */}
           <KuponDuzenle
-            key={k.guncelleme ?? 'damgasiz'}
             kupon={{
               id: k.id,
               turAdi: turAdi(metin, k.tur),

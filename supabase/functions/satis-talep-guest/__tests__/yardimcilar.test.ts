@@ -639,6 +639,29 @@ describe('talepDogrula · ticari ileti izni (STS-81)', () => {
     }
   })
 
+  it('izin true + e-posta ham dizgede dolu ama NORMALİZE değeri boş (yalnız kontrol karakteri): RET, izin yazılmaz (STS-88)', () => {
+    const kontrolOnly = ['\u0001', '\u0000', '\u007f', '\u0085', ' \u0001 \u0002 ']
+    for (const eposta of kontrolOnly) {
+      const govde = a({ ...IZIN, iletisim: { ad: 'Ali', telefon: '0532 111 22 33', eposta } })
+      expect(hata(govde), JSON.stringify(eposta)).toBe('pazarlama_izni_gecersiz')
+    }
+    // izinsiz aynı gövde: e-posta yok sayılır, telefonla talep geçer (izin yok)
+    const izinsiz = talepDogrula(a({ iletisim: { ad: 'Ali', telefon: '0532 111 22 33', eposta: '\u0001' } }))
+    expect(izinsiz.ok).toBe(true)
+    if (izinsiz.ok) {
+      expect(izinsiz.veri.eposta).toBeNull()
+      expect(izinsiz.veri.pazarlamaIzni).toBe(false)
+    }
+  })
+
+  it('izin true + 200 karakteri aşan ya da metin olmayan e-posta: eposta_gecersiz (düzeltilebilir hata kodu), izin yazılmaz (STS-88)', () => {
+    const uzun = `${'x'.repeat(200)}@example.com`
+    for (const eposta of [uzun, 42]) {
+      const govde = a({ ...IZIN, iletisim: { ad: 'Ali', telefon: '0532 111 22 33', eposta } })
+      expect(hata(govde), String(eposta).slice(0, 20)).toBe('eposta_gecersiz')
+    }
+  })
+
   it('geri arama gövdesi de aynı kuralı taşır (izin true + geçerli → veri; geçersiz → ret; izinsiz → false)', () => {
     const geri = (ek: Record<string, unknown>, eposta?: string) => ({
       tur: 'geri-arama',

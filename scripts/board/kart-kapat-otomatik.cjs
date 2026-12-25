@@ -170,13 +170,20 @@ async function kapat({ pr, govde, depo, istemci, bekleyen, kapi = kapiReddi }) {
 
 /** Gerçek istemci: .mcp.json'daki kanban sunucusunu stdio ile açar; tek oturum, en çok 90 sn. */
 function mcpIstemci({ zamanAsimi = 90000, cfg = JSON.parse(fs.readFileSync(path.join(KOK, '.mcp.json'), 'utf8')).mcpServers[KANBAN] } = {}) {
-  const cocuk = spawn(cfg.command, cfg.args, { cwd: KOK, env: { ...process.env, ...(cfg.env || {}) }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true })
+  const cocuk = spawn(cfg.command, cfg.args, { cwd: KOK, env: { ...process.env, ...(cfg.env || {}) }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
   const bekleyenler = new Map()
   let tampon = ''
   let sayac = 0
   let kapali = null
+  // ARC-449: 25 Aralık'ta iki birleşmede ("#3838", "#3848") yalnız "Kanban sunucusu kapandı" görüldü, sebep yoktu; sunucunun son stderr satırı mesaja girer.
+  let hataKuyrugu = ''
+  cocuk.stderr.on('data', (d) => { hataKuyrugu = (hataKuyrugu + d).slice(-300) })
   cocuk.on('error', (e) => { kapali = e })
-  cocuk.on('close', () => { kapali = kapali || new Error('Kanban sunucusu kapandı'); for (const [, b] of bekleyenler) b.red(kapali) })
+  cocuk.on('close', () => {
+    const son = hataKuyrugu.trim().split(/\r?\n/).pop() || ''
+    kapali = kapali || new Error('Kanban sunucusu kapandı' + (son ? ': ' + son.slice(0, 120) : ''))
+    for (const [, b] of bekleyenler) b.red(kapali)
+  })
   cocuk.stdout.on('data', (d) => {
     tampon += d
     let i
@@ -215,22 +222,48 @@ function mcpIstemci({ zamanAsimi = 90000, cfg = JSON.parse(fs.readFileSync(path.
   }
 }
 
-module.exports = { kapat, kapiReddi, suruyorMu, kapatirMi, isaret, isaretKapisi, mcpIstemci, BEKLEYEN, VANA }
+/**
+ * ARC-449: sunucu geçici kapanırsa (başka pencere sunucusu, kilit) bir kez yeniden dener; ilk denemenin düşüşü bekleyen listesine yazılmaz,
+ * yalnız son deneme yazar. `uret()` yeni istemci verir, `bekle(ms)` denemeler arası bekleme (test enjekte eder).
+ * @returns {Promise<string[]>}
+ */
+async function kapatTekrarli({ pr, govde, depo, uret, bekleyen = BEKLEYEN, deneme = 2, bekle = (ms) => new Promise((r) => setTimeout(r, ms)), kapi }) {
+  let satirlar = []
+  const gecici = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kk-deneme-')), 'b.jsonl')
+  // Her deneme geçici dosyaya yazar; yalnız KARARLAŞAN denemenin kayıtları gerçek bekleyen listesine geçer (denetçi E1: ilk denemede
+  // düşme-dışı hatayla biten kartın kaydı kaybolmasın).
+  const aktar = () => {
+    try { if (fs.existsSync(gecici)) fs.appendFileSync(bekleyen, fs.readFileSync(gecici, 'utf8')) } catch { /* bekleyen yazılamadıysa satır yine basılır */ }
+  }
+  for (let i = 1; i <= deneme; i++) {
+    try { fs.rmSync(gecici, { force: true }) } catch { /* yoksa sorun değil */ }
+    const istemci = uret()
+    try {
+      satirlar = await kapat({ pr, govde, depo, istemci, bekleyen: gecici, kapi })
+    } finally {
+      if (istemci && istemci.kapat) istemci.kapat()
+    }
+    const dustu = satirlar.some((s) => /Kanban sunucusu kapandı/.test(s))
+    if (!dustu || i === deneme) break
+    await bekle(3000)
+  }
+  aktar()
+  return satirlar
+}
+
+module.exports = { kapat, kapatTekrarli, kapiReddi, suruyorMu, kapatirMi, isaret, isaretKapisi, mcpIstemci, BEKLEYEN, VANA }
 
 // CLI (merge-ritueli.cjs senkron çağırır): node kart-kapat-otomatik.cjs <pr> <sahip/depo>  → satırlar stdout'a.
 if (require.main === module) {
   ;(async () => {
     const [pr, depo] = process.argv.slice(2)
-    let istemci = null
     try {
       const { execFileSync } = require('node:child_process')
       const govde = JSON.parse(execFileSync('gh', ['pr', 'view', pr, '--repo', depo, '--json', 'body'], { encoding: 'utf8', timeout: 30000, cwd: os.tmpdir() })).body
-      istemci = process.env[VANA] === '1' ? null : mcpIstemci()
-      for (const s of await kapat({ pr, govde, depo, istemci })) console.log(s)
+      for (const s of await kapatTekrarli({ pr, govde, depo, uret: () => (process.env[VANA] === '1' ? null : mcpIstemci()) })) console.log(s)
     } catch (e) {
       console.log(`KART KAPAT: OLCEMEDI — ${String((e && e.message) || e).split('\n')[0].slice(0, 120)} (PR govdesindeki Kanban: satirina elle bak)`)
     } finally {
-      if (istemci) istemci.kapat()
       process.exit(0)
     }
   })()

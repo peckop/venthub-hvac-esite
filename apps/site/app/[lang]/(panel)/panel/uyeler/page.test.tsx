@@ -14,6 +14,10 @@ const oturumRol = vi.hoisted(() => vi.fn<() => Promise<string | null>>())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/panel/uyeler/oturum-rolu', () => ({ oturumRolu: oturumRol }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
+/** STS-124: kiracı doğrulanmış belirteçten gelir; testte oturum sahte. Varsayılan: kiracı var; `null` yapılınca okuma sorgu atmaz ve ekran yetkisiz der. */
+const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
+const kiraci = vi.hoisted(() => vi.fn<() => Promise<string | null>>())
+vi.mock('@/lib/panel/urunler/kiraci', () => ({ kiraciKimligiOku: kiraci }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -70,6 +74,8 @@ beforeEach(() => {
   kapi.mockReset()
   kapi.mockResolvedValue(undefined)
   istemciFabrikasi.mockReset()
+  kiraci.mockReset()
+  kiraci.mockResolvedValue(KIRACI)
   yonlendir.mockReset()
   oturumRol.mockReset()
   oturumRol.mockResolvedValue(null)
@@ -89,6 +95,12 @@ describe('üyeler sayfası', () => {
     await expect(UyelerSayfasi({ params })).rejects.toThrow('NEXT_NOT_FOUND')
     expect(izle).not.toHaveBeenCalled()
     expect(istemciFabrikasi).not.toHaveBeenCalled()
+  })
+
+  it('kiracı belirteçten okunamazsa sorgu atılmaz ve ekran yetkisiz der; boş liste gibi görünmez (STS-124)', async () => {
+    kiraci.mockResolvedValue(null)
+    await ac([])
+    expect(screen.getByRole('alert').textContent).toBe(T['sy.goruntuleme-yok'])
   })
 
   it('geçersiz dil 404', async () => {

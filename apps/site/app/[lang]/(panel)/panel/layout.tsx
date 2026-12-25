@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation'
 import { PanelGezinmeKabugu } from '@/components/panel/panel-gezinme-kabugu'
 import { kabukMetniDilden, modulMetniDilden } from '@/components/kabuk/dilden-metin'
 import { dilMi, dilParams } from '@/lib/dil'
+import { panelKullanicisi } from '@/lib/panel/kullanici'
 import { panelModulleri } from '@/lib/panel/menu'
+import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
 /**
@@ -24,10 +26,18 @@ export default async function PanelDuzeni({
   await panelKapisi()
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
+  // Avatar ve hesap menüsü (Firma bilgileri, Siteyi gör, Çıkış) kullanıcı harfi verilince çizilir; oturum çözülemezse çizilmez.
+  const kullanici = await panelKullanicisi(await supabaseSunucuIstemcisi())
   return (
     <PanelGezinmeKabugu
       metin={kabukMetniDilden(lang)}
-      modul={{ moduller: panelModulleri(lang), metin: modulMetniDilden(lang) }}
+      modul={{
+        moduller: panelModulleri(lang),
+        metin: modulMetniDilden(lang),
+        kullaniciHarf: kullanici?.harf,
+        kullaniciAd: kullanici?.ad,
+        siteHref: `/${lang}`,
+      }}
     >
       {children}
     </PanelGezinmeKabugu>

@@ -12,6 +12,7 @@ import type { Dil } from '@/lib/dil'
 import { seoSayfalariOku } from '@/lib/panel/site-seo/okuma'
 import type { SeoBolumu } from '@/lib/panel/site-seo/tipler'
 import { yonlendirmeSatirlari } from '@/lib/panel/site-seo/yonlendirme'
+import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 
 import { aramaMotoruMetniDilden } from './metin-dilden'
 
@@ -52,7 +53,7 @@ export function AramaMotoruGovdesi({ supabase, lang, bolum, sorgu }: { supabase:
 }
 
 async function SeoVerisi({ supabase, lang, metin, sorgu }: { supabase: SupabaseClient<Database>; lang: Dil; metin: SeoMetni; sorgu: string }) {
-  const okuma = await seoSayfalariOku(supabase)
+  const okuma = await seoSayfalariOku(supabase, await kiraciKimligiOku(supabase))
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['liste.yetkisiz']}</p>
   if (okuma.durum === 'bos') return <p>{metin['seo.bos']}</p>

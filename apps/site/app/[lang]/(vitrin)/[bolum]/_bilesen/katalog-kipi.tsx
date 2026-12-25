@@ -7,6 +7,7 @@ import { CatalogMode } from '@/components/ds/family/CatalogMode'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { Dil } from '@/lib/dil'
 import { katalogModuHazirMi, katalogModuSayfalari, type KatalogModuVerisi } from '@/lib/katalog/icerik/katalog-modu'
+import { katalogKipiniYaz } from '@/components/kabuk/geri-kaydi'
 import { useAileSecili } from './aile-secim'
 import { katalogEgriSayfasi, katalogModeliBul, katalogYazisiniEsle, type KatalogKipiModeli } from '@/lib/katalog/sayfa/katalog-kipi'
 
@@ -103,6 +104,12 @@ export function KatalogKipiKabi({ dil, katalog, hata, baslik, modeller, seriSayf
 
   // Açılışta sayfa başına çıkılır ve odak görüntüleyicideki ilk düğmeye ("Siteye dön") taşınır.
   const acik = durum === 'acik'
+  // URN-398: kip açıkken telefon başlığındaki Geri üst sayfa yerine "Anasayfa" kuralıyla çalışır (prototip bundle.js:51946-51952); kapanınca eski.
+  React.useEffect(() => {
+    if (!acik) return undefined
+    katalogKipiniYaz(true)
+    return () => katalogKipiniYaz(false)
+  }, [acik])
   React.useEffect(() => {
     if (!acik) return undefined
     window.scrollTo(0, 0)

@@ -73,9 +73,14 @@ export function kuponlariCoz(ham: unknown): readonly KuponKaydi[] | null {
   return sonuc
 }
 
-export async function kuponlariOku(supabase: SupabaseClient<Database>): Promise<KuponOkuma> {
+/**
+ * Kiracı kimliği doğrulanmış belirteçten gelir (`kiraciKimligiOku`) ve sorguda AÇIKÇA `.eq('tenant_id', kiraciId)` ile süzülür (STS-124; RLS ikinci kat, tek kat değil).
+ * Kiracı yoksa sorgu ATILMAZ ve `yetkisiz` döner.
+ */
+export async function kuponlariOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<KuponOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
-    const yanit = await supabase.from('coupons').select(KUPON_KOLONLARI).order('created_at', { ascending: false }).limit(KUPON_SAYFA_SINIRI + 1)
+    const yanit = await supabase.from('coupons').select(KUPON_KOLONLARI).eq('tenant_id', kiraciId).order('created_at', { ascending: false }).limit(KUPON_SAYFA_SINIRI + 1)
     if (yetkisizMi(yanit.error)) return { durum: 'yetkisiz' }
     if (yanit.error) return { durum: 'olculemedi' }
     const tum = kuponlariCoz(yanit.data)

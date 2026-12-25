@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { useSyncExternalStore, type MouseEvent } from 'react'
 import { bantAdresi, bantMetni, type BantAyari } from './bant-menu'
-import { ustSayfayaAbone, ustSayfayiOku } from './geri-kaydi'
+import { katalogKipiniOku, ustSayfayaAbone, ustSayfayiOku } from './geri-kaydi'
 
 const aboneYok = () => () => {}
 
@@ -28,8 +28,21 @@ export function useGeriOku(bant: BantAyari) {
   const yol = usePathname()
   const gecmise = useSyncExternalStore(aboneYok, gecmiseDonulurMu, () => false)
   const ust = useSyncExternalStore(ustSayfayaAbone, ustSayfayiOku, () => null)
+  const katalogKipi = useSyncExternalStore(ustSayfayaAbone, katalogKipiniOku, () => false)
   const anasayfa = bantAdresi(bant, 'anasayfa')
   if (!yol || !anasayfa || yol === anasayfa || yol === `${anasayfa}/`) return null
+  if (katalogKipi) {
+    // URN-398: katalog kipi `serit.geri` taşımaz (prototip bundle.js:51946-51952): ad hep "Anasayfa" (`GU ? GU.ad : M('tx.e_anasayfa')`), tıklama önceki sayfa
+    // aynı kaynaktansa geri, değilse ana sayfa. Geçmişe dönüşte bile ad "Anasayfa"dır (aşağıdaki kayıtsız dal adı boş bırakır).
+    return {
+      ad: bantMetni(bant, 'tx.e_anasayfa'),
+      onClick: (e: MouseEvent) => {
+        e.preventDefault()
+        if (gecmiseDonulurMu()) window.history.back()
+        else window.location.assign(anasayfa)
+      },
+    }
+  }
   if (ust !== null) {
     // SR-12: sayfa kendi üst sayfasını bildirdi; ‹ oraya gider (prototip `serit.geri`), geçmişe değil.
     return {

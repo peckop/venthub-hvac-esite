@@ -215,7 +215,10 @@ describe('karsilastirVerisi', () => {
     const y = yukleyiciler({ kategoriAgaci: async () => agac, ozellikSozlugu: async () => sozluk, model: async (s) => (s === 'VRT-1' ? m1 : m2) })
     const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
     const satir = (ad: string) => v.satirlar.find((s) => s.ad === ad)?.degerler
-    expect(satir('Besleme')).toEqual(['230 V · 50/60 Hz', '230 V · 50 Hz'])
+    // URN-398 (prototip Karsilastir.dc.html:82): kıyasta "Besleme" satırı YOK (föyde yazılı modele özgü, Gerilim ile birlikte bulunmaz); Gerilim satırı birimi altta taşır.
+    expect(satir('Besleme')).toBeUndefined()
+    expect(v.satirlar.find((s) => s.ad === 'Gerilim')).toMatchObject({ birim: 'V', degerler: ['230', '230'] })
+    expect(v.satirlar.some((s) => s.ad === 'Frekans')).toBe(false)
     expect(satir('En yüksek çalışma sıcaklığı')).toBeUndefined()
     expect(satir('Çalışma sıcaklığı')).toEqual(['40 °C (en yüksek 120 °C)', null])
     expect(satir('SEC (ortalama iklim)')).toEqual(['-5,5', null])
@@ -383,6 +386,22 @@ describe('karsilastirVerisi', () => {
     for (const degerler of [['230 V · 50 Hz', '230 V · 50/60 Hz'], ['−25 / +50 °C', '10 °C'], ['770 m³/h', '260 Pa'], ['AC', 'EC'], [null, null]]) {
       expect(birimAyir({ grup: 'g', ad: 'x', degerler }), degerler.join('|')).toEqual({ grup: 'g', ad: 'x', degerler })
     }
+  })
+
+  it('URN-398 (prototip Karsilastir.dc.html:82-92): Gerilim biçimleri "230 V", "400/690 V", "220–240 V" ortak V birimiyle satır adının altına çıkar; birimsiz ya da farklı birimli hücre varsa satır olduğu gibi kalır', async () => {
+    const agac = AGAC.map((k) => ({ ...k, cocuklar: k.cocuklar.map((c) => (c.id === 'k-kanal' ? { ...c, kod: 'duct-fans' } : c)) }))
+    const sozluk = {
+      gruplar: [{ id: 'g-1', kod: 'elektrik', etiket_tr: 'Elektrik', etiket_en: 'Electrical', sira: 1 }],
+      ozellikler: [{ id: 'o-1', anahtar: 'voltage_v', etiket_tr: 'Gerilim', etiket_en: 'Voltage', grup: 'elektrik', birim: 'V', bicim: null, sira: 1 }],
+      degerler: [],
+    }
+    const m = (id: string, teknik: NonNullable<KatalogModel['teknik']>) => model({ id, sku: id, teknik })
+    const bul = (liste: KatalogModel[]) => yukleyiciler({ kategoriAgaci: async () => agac, ozellikSozlugu: async () => sozluk, model: async (s) => liste.find((x) => x.sku === s) ?? null })
+    const uc = [m('G-1', { voltage_v: 230 }), m('G-2', { voltage_v: '400/690' }), m('G-3', { min_voltage_v: 220, max_voltage_v: 240 })]
+    const v = await karsilastirVerisi(['G-1', 'G-2', 'G-3'], 'tr', bul(uc), ETIKET)
+    expect(v.satirlar.find((s) => s.ad === 'Gerilim')).toEqual({ grup: 'Elektrik', ad: 'Gerilim', birim: 'V', degerler: ['230', '400/690', '220\u2013240'] })
+    const en = await karsilastirVerisi(['G-1', 'G-3'], 'en', bul(uc), ETIKET)
+    expect(en.satirlar.find((s) => s.ad === 'Voltage')).toMatchObject({ birim: 'V', degerler: ['230', '220\u2013240'] })
   })
 
   it('foto: model fotoğrafı, seri türü sayılmaz; hiç yoksa seri kapağı', async () => {

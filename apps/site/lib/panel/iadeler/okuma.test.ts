@@ -26,6 +26,8 @@ function istemci(yanitlar: Yanitlar, secimler: Record<string, string[]> = {}, fi
   return createClient<Database>('http://127.0.0.1:1', 'anahtar', { global: { fetch: sahteFetch }, auth: { persistSession: false, autoRefreshToken: false } })
 }
 
+const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
+
 const IADE = (id: string, ek: Record<string, unknown> = {}): Record<string, unknown> => ({
   id,
   order_id: `o-${id}`,
@@ -51,7 +53,7 @@ describe('okuma yolu: yönetici işlevi', () => {
     const sorgular: URL[] = []
     const govdeler: unknown[] = []
     const secimler: Record<string, string[]> = {}
-    await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: [SIP('1')] }, secimler, false, sorgular, govdeler))
+    await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: [SIP('1')] }, secimler, false, sorgular, govdeler), KIRACI)
     expect(IADE_RPC).toBe('admin_iade_listesi')
     expect(sorgular.some((u) => u.pathname.endsWith('/rpc/admin_iade_listesi'))).toBe(true)
     expect(sorgular.some((u) => u.pathname.endsWith('/venthub_returns'))).toBe(false)
@@ -109,13 +111,29 @@ describe('iadeleriCoz ve siparisleriCoz', () => {
 })
 
 describe('iadeleriOku', () => {
+  it('yardımcı sipariş okuması kiracıyla süzülür (STS-124); iade RPC imzası kiracı parametresi almaz', async () => {
+    const sorgular: URL[] = []
+    const govdeler: unknown[] = []
+    await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: [SIP('1')] }, {}, false, sorgular, govdeler), KIRACI)
+    const siparis = sorgular.filter((u) => u.pathname.endsWith('/venthub_orders'))
+    expect(siparis.length).toBeGreaterThan(0)
+    for (const u of siparis) expect(u.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
+    expect(govdeler[0]).toEqual({ p_limit: IADE_SAYFA_SINIRI, p_offset: 0 })
+  })
+
+  it('kiracı yoksa (null) hiçbir sorgu (RPC dahil) atılmaz ve yetkisiz döner (STS-124)', async () => {
+    const sorgular: URL[] = []
+    expect(await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: [SIP('1')] }, {}, false, sorgular), null)).toEqual({ durum: 'yetkisiz' })
+    expect(sorgular).toEqual([])
+  })
+
   it('tamam: tutar ve yönetici notu iadeye gelir', async () => {
-    const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1', { refund_amount: 99.9, admin_notes: 'iç not' })], venthub_orders: [SIP('1')] }))
+    const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1', { refund_amount: 99.9, admin_notes: 'iç not' })], venthub_orders: [SIP('1')] }), KIRACI)
     expect(s.durum === 'tamam' && s.iadeler[0]).toMatchObject({ tutar: 99.9, yoneticiNotu: 'iç not' })
   })
 
   it('tamam: sipariş no ve e-posta iadeye bağlanır', async () => {
-    const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: [SIP('1')] }))
+    const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: [SIP('1')] }), KIRACI)
     expect(s.durum).toBe('tamam')
     if (s.durum !== 'tamam') return
     expect(s.kesildi).toBe(false)
@@ -124,48 +142,48 @@ describe('iadeleriOku', () => {
 
   it('iade yok: tamam ve boş (okunamadıdan ayrı); sipariş sorgusu atılmaz', async () => {
     const secimler: Record<string, string[]> = {}
-    expect(await iadeleriOku(istemci({ admin_iade_listesi: [] }, secimler))).toEqual({ durum: 'tamam', iadeler: [], kesildi: false })
+    expect(await iadeleriOku(istemci({ admin_iade_listesi: [] }, secimler), KIRACI)).toEqual({ durum: 'tamam', iadeler: [], kesildi: false })
     expect(secimler.venthub_orders).toBeUndefined()
   })
 
   it('toplam sınırda ya da altında: kesildi değil', async () => {
-    const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1', { toplam: IADE_SAYFA_SINIRI })], venthub_orders: [SIP('1')] }))
+    const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1', { toplam: IADE_SAYFA_SINIRI })], venthub_orders: [SIP('1')] }), KIRACI)
     expect(s.durum === 'tamam' && s.kesildi).toBe(false)
   })
 
   it('toplam yok ya da bozuk: okunamadı (yarım liste sayılmaz)', async () => {
-    expect(await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1', { toplam: undefined })] }))).toEqual({ durum: 'olculemedi' })
+    expect(await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1', { toplam: undefined })] }), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('42501: yetkisiz; başka hata ya da bozuk satır: olculemedi', async () => {
-    expect(await iadeleriOku(istemci({ admin_iade_listesi: { kod: '42501' } }))).toEqual({ durum: 'yetkisiz' })
-    expect(await iadeleriOku(istemci({ admin_iade_listesi: { kod: 'XX000' } }))).toEqual({ durum: 'olculemedi' })
-    expect(await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1', { status: 3 })] }))).toEqual({ durum: 'olculemedi' })
+    expect(await iadeleriOku(istemci({ admin_iade_listesi: { kod: '42501' } }), KIRACI)).toEqual({ durum: 'yetkisiz' })
+    expect(await iadeleriOku(istemci({ admin_iade_listesi: { kod: 'XX000' } }), KIRACI)).toEqual({ durum: 'olculemedi' })
+    expect(await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1', { status: 3 })] }), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 
   it('sipariş okunamazsa iadeler yine gelir, yalnız sipariş bilgisi okunamadı olur', async () => {
     for (const siparis of [{ kod: '42501' }, { kod: 'XX000' }, [SIP('1', { id: '' })]] as Yanit[]) {
-      const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: siparis }))
+      const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: siparis }), KIRACI)
       expect(s.durum).toBe('tamam')
       if (s.durum === 'tamam') expect(s.iadeler[0]).toMatchObject({ siparisNo: null, eposta: null, siparisOkunamadi: true })
     }
   })
 
   it('siparişi görünmeyen iade: okunamadı değil, bilgi yok', async () => {
-    const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: [] }))
+    const s = await iadeleriOku(istemci({ admin_iade_listesi: [IADE('1')], venthub_orders: [] }), KIRACI)
     expect(s.durum === 'tamam' && s.iadeler[0]).toMatchObject({ siparisNo: null, siparisOkunamadi: false })
   })
 
   it(`sınır: işlev ${IADE_SAYFA_SINIRI} satır döner, toplam ${IADE_SAYFA_SINIRI + 1} ise kesildi; sipariş kimlikleri 50'lik gruplanır`, async () => {
     const hepsi = Array.from({ length: IADE_SAYFA_SINIRI }, (_, i) => IADE(String(i), { toplam: IADE_SAYFA_SINIRI + 1 }))
     const sorgular: URL[] = []
-    const s = await iadeleriOku(istemci({ admin_iade_listesi: hepsi }, {}, false, sorgular))
+    const s = await iadeleriOku(istemci({ admin_iade_listesi: hepsi }, {}, false, sorgular), KIRACI)
     expect(s.durum === 'tamam' && s.kesildi && s.iadeler.length).toBe(IADE_SAYFA_SINIRI)
     expect(sorgular.filter((u) => u.pathname.endsWith('venthub_orders'))).toHaveLength(4)
   })
 
   // postgrest-js ağ hatasında GET isteğini geri çekilerek yeniden dener (toplam ~7 sn); CI'ın 5 sn varsayılanı bunu kesiyordu.
   it('ağ hatası olculemedi olur', { timeout: 30_000 }, async () => {
-    expect(await iadeleriOku(istemci({}, {}, true))).toEqual({ durum: 'olculemedi' })
+    expect(await iadeleriOku(istemci({}, {}, true), KIRACI)).toEqual({ durum: 'olculemedi' })
   })
 })

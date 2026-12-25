@@ -248,7 +248,10 @@ function izinOku(govde: Record<string, unknown>): IzinOkuma {
   if (typeof surum !== 'string' || !YAYIMLANMIS_IZIN_SURUMLERI.includes(surum)) return { ok: false }
   if (typeof dil !== 'string' || !IZIN_DILLERI.includes(dil)) return { ok: false }
   const iletisim = nesneMi(govde.iletisim) ? govde.iletisim : null
-  if (!iletisim || typeof iletisim.eposta !== 'string' || iletisim.eposta.trim() === '') return { ok: false }
+  // Tek kontrol NORMALİZE değere bakar (talepDogrula'nın yazdığı e-postayla aynı okuma): yalnız kontrol karakterinden oluşan
+  // ham dizge normalize edilince boş kalır; o kayda izin yazılmaz (STS-88).
+  // Yalnız BOŞ (yok) hâl reddedilir; geçersiz (metin değil ya da çok uzun) hâl aşağıda `eposta_gecersiz` ile düşer, izin yine yazılamaz.
+  if (!iletisim || metinOku(iletisim.eposta, SINIR.eposta).durum === 'yok') return { ok: false }
   return { ok: true, izin: true, surum, dil: dil as 'tr' | 'en' }
 }
 
