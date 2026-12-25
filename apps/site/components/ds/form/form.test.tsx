@@ -366,4 +366,18 @@ describe('FormFrame eylemsiz', () => {
     rerender(<FormFrame ileri={{ ad: 'Gönder', onClick: () => undefined }}><span>alan</span></FormFrame>)
     expect(screen.getByRole('button', { name: 'Gönder' })).toBeTruthy()
   })
+
+  it('ileri.disabled: asıl düğme çizilir ama pasiftir, tıklanınca eylem çalışmaz (STS-76 OD-31)', () => {
+    const tikla = vi.fn()
+    render(<FormFrame ileri={{ ad: 'Siparişi ver', onClick: tikla, disabled: true }}><span>alan</span></FormFrame>)
+    const dugme = screen.getByRole('button', { name: 'Siparişi ver' }) as HTMLButtonElement
+    expect(dugme.disabled).toBe(true)
+    fireEvent.click(dugme)
+    expect(tikla).not.toHaveBeenCalled()
+  })
+
+  it('TextField disabled: alan pasif, değer yazılamaz (STS-76 OD-25)', () => {
+    render(<TextField etiket="Kupon kodu" id="k" deger="" disabled />)
+    expect((screen.getByLabelText(/^Kupon kodu/) as HTMLInputElement).disabled).toBe(true)
+  })
 })

@@ -8353,6 +8353,19 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      katalog_urun_ekle: {
+        Args: { p_satir: Json; p_tenant_id: string }
+        Returns: Json
+      }
+      katalog_urun_guncelle: {
+        Args: {
+          p_alanlar: Json
+          p_beklenen_guncelleme: string
+          p_id: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
       katalog_yetki_coz: {
         Args: { p_kaynak: string; p_tenant_id: string }
         Returns: string

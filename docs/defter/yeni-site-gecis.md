@@ -1,6 +1,6 @@
 # OPS defteri: yeni site geçişi (tek süreç)
 
-Sahibi: OPS · Son doğrulama: 2026-12-10 · Cetvel: `docs/standards/departman-defter-standard.md` · Kaynak: OPS-180 (ana kart), OPS-258, HRT-128, OPS-685 (HRT-155: tek giriş)
+Sahibi: OPS · Son doğrulama: 2026-12-24 (kısmi: elle satırların kart durumları Kanban ile karşılaştırıldı, bayat 7 satır düzeltildi; Kanban numara araması: URN-166 Done (#2543); ALT-260 ayrı kart değil, plan adıdır (alt kartlar ALT-276, 301, 315, 316, 318, 322); OPS-334 ve ALT-177 OPS teyidiyle satırlarda güncellendi; KTL-82, REC-357, SEO-76, SEO-68, OPS-632, OPS-331, OPS-332 için başlıkta numarası geçen kart bulunamadı, yalnız başka kartların metninde anılıyor (kartsız; OPS listesi bekleniyor, kart açılmadı)) · Cetvel: `docs/standards/departman-defter-standard.md` · Kaynak: OPS-180 (ana kart), OPS-258, HRT-128, OPS-685 (HRT-155: tek giriş)
 
 **Son tarih: Design projesi 14 Aralık 2026'da kapanıyor.** Design'daki içerik, adres verisi, görseller ve makaleler o tarihten önce kalıcı depoya alınır (kart OPS-228).
 
@@ -50,29 +50,40 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 
 ## 1 Ne yaptık
 
-<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs yeni-site-gecis --yaz · Üretildi: 2026-12-10 -->
+<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-uret.cjs --bolum kartlari yeni-site-gecis --yaz · Üretildi: 2026-12-24 -->
 | Kapanış | Kart | İş | Sahip |
 |---|---|---|---|
-| 2026-12-10 | OPS-683 | Teklif modülü devir paketi | OPS |
-| 2026-12-10 | OPS-680 | DataTable kaynağı derlenmiş paketin gerisinde | OPS |
-| 2026-12-10 | OPS-678 | Yeni site aynı depoda mı kurulsun, yeni depoda mı | Recep |
-| 2026-12-10 | OPS-672 | Canlı taşımada sayfaları React'e kim çevirsin | Recep |
-| 2026-12-10 | ALT-260 | Yeni site (vitrin + panel/ERP) ortak temel planı — iskelet, şema taslağı, sayfa… | ALTYAPI |
-| 2026-12-10 | ALT-259 | Geçiş günü kitabı | ALTYAPI |
-| 2026-12-09 | OPS-228 | Claude Design 14 Aralık'ta kapanıyor | OPS |
-| 2026-11-23 | OPS-379 | TSR-37 ikinci tur bulguları Design Venthub New'e iletilecek | OPS |
-| 2026-11-23 | OPS-378 | Design Venthub New'e GitHub bağlantısı | OPS |
-| 2026-11-23 | OPS-377 | TSR-36 sohbet metni Design Venthub New'e ne zaman gönderilsin | OPS |
-| 2026-11-23 | OPS-376 | Yeni sitede model sayfası seri metnini tam mı bassın, özet + seri bağlantısı mı | OPS |
-| 2026-11-23 | OPS-375 | Müşteri panelinde kurulmamış modül | OPS |
-| 2026-11-23 | OPS-374 | Telefonda ERP ile Mağaza arasına görünür geçiş | OPS |
-| 2026-11-10 | URN-157 | Yeni siteye geçişte eski→yeni adres eşleştirme tablosu + 308 yönlendirme | URUN |
-| 2026-11-10 | SEO-76 | Tek önekli adres şeması yayın öncesi ölçüm | GEO-SEO |
-| 2026-11-10 | OPS-263 | Design adres.json | OPS |
-| 2026-11-10 | KTL-86 | UnoPIM ürün içeriği yaşayan defteri | KATALOG |
-| 2026-11-09 | URN-159 | adres-semasi-standard.md 2 Kasım tek önek kararına göre güncelle | URUN |
-| 2026-11-09 | KTL-85 | docs/olcum/pim-unopim.md defterini 4 Kasım sonrası işlerle güncelle | KATALOG |
-| 2026-11-08 | KTL-82 | UnoPIM Faz C | KATALOG |
+| 2026-12-24 | URN-238 | Prototip farkı | URUN |
+| 2026-12-24 | URN-237 | Prototip farkı | URUN |
+| 2026-12-24 | TSR-107 | Yeni site panel kabuğu | TASARIM |
+| 2026-12-24 | TSR-105 | Yeni site Dalga 1 | TASARIM |
+| 2026-12-24 | OPS-730 | Yeni site vitrini nasıl dolsun | OPS |
+| 2026-12-24 | OPS-722 | Yeni site: canlı katalog yüklemesinin sırası (katalog_* tabloları canlıda boş) | OPS |
+| 2026-12-24 | OPS-707 | Yeni site K3 | OPS |
+| 2026-12-24 | OPS-706 | Yeni site K1 | OPS |
+| 2026-12-24 | OPS-705 | Yeni site: Google ile giriş sonrası dönüş adresi kararı | OPS |
+| 2026-12-24 | OPS-699 | Coolify'da yeni site önizleme uygulaması açılsın mı | Recep |
+| 2026-12-24 | OPS-394 | KVKK yurt dışı aktarım | OPS |
+| 2026-12-24 | OPS-317 | TSR-24 yeni site urun grubu/kategori adlari ve duman egzoz grubu | Sen |
+| 2026-12-24 | OPS-261 | KTL-91 sonucu | OPS |
+| 2026-12-24 | ALT-358 | Yeni site imajına NEXT_PUBLIC_BELGE_PDF_KOKU | ALTYAPI |
+| 2026-12-23 | URN-242 | Prototip farkı | URUN |
+| 2026-12-23 | URN-241 | Prototip farkı | URUN |
+| 2026-12-23 | URN-234 | Prototip farkı | URUN |
+| 2026-12-23 | URN-233 | Prototip farkı | URUN |
+| 2026-12-23 | URN-230 | Prototip farkı | URUN |
+| 2026-12-23 | URN-228 | Prototip farkı | URUN |
+| 2026-12-23 | URN-222 | Prototip farkı | URUN |
+| 2026-12-23 | URN-221 | Prototip farkı | URUN |
+| 2026-12-23 | URN-220 | Prototip farkı | URUN |
+| 2026-12-23 | URN-218 | Prototip farkı | URUN |
+| 2026-12-23 | URN-217 | Prototip farkı | URUN |
+| 2026-12-23 | URN-215 | Prototip farkı | URUN |
+| 2026-12-23 | URN-214 | Prototip farkı | URUN |
+| 2026-12-23 | URN-212 | Yeni site V1 | URUN |
+| 2026-12-23 | URN-208 | Yeni site V2 | URUN |
+| 2026-12-23 | URN-206 | Yeni site V2 | URUN |
+| … | +80 kart daha (Kanban'da `defter:` etiketiyle ara) | | |
 <!-- DEFTER-KANBAN:ne-yaptik BITIS -->
 
 | Tarih | İş | Sonuç | Kart |
@@ -92,13 +103,13 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 
 ## 2 Envanter
 
-<!-- DEFTER-OLCUM:envanter BASLA — kaynak izi değişince ölçülür, değişmediyse bayat sayılmaz; node scripts/hijyen/defter-envanter.cjs yeni-site-gecis --yaz · Üretildi: 2026-11-10 -->
+<!-- DEFTER-OLCUM:envanter BASLA — kaynak izi değişince ölçülür, değişmediyse bayat sayılmaz; node scripts/hijyen/defter-uret.cjs --bolum envanter yeni-site-gecis --yaz · Üretildi: 2026-12-24 -->
 | Ölçüm | Son sonuç | Ölçüm tarihi | Kaynak izi |
 |---|---|---|---|
-| Design ↔ UnoPIM fark | 1165 üründe fark 0; teknik değer: 4130 kontrol, 0 fark | 2026-11-10 | kaynak değişmedi — son ölçüm 2026-11-10 |
-| UnoPIM görsel / fiyat-KDV | görsel 1157/1165 (11-04) · liste fiyatı 343/1165 yazıldı, kaynakta 348 (11-05) · KDV %20: 1165/1165 (11-05) | 2026-11-05 | kaynak değişmedi — son ölçüm 2026-11-05 |
+| Design ↔ UnoPIM fark | 1165 üründe fark 0; teknik değer: 4130 kontrol, 0 fark | 2026-11-15 | kaynak değişmedi — son ölçüm 2026-11-15 |
+| UnoPIM görsel / fiyat-KDV | görsel 1157/1165 (11-04) · liste fiyatı 343/1165 yazıldı, kaynakta 348 (11-05) · KDV %20: 1165/1165 (11-05) | 2026-11-05 | ⚠ ölçülemedi (iz üretilemedi) |
 | Adres eşleştirme kapsama | taslak 2402 satır; slug kapsamı kategori 28/29, ürün 6/47, marka 0/7, bilgi merkezi 0/6 | 2026-11-04 | kaynak değişmedi — son ölçüm 2026-11-04 |
-| Dizin | SAPMA (anlikGoruntu, gun, sha256, kararlar, olculemeyen): arşivde daha yeni anlık görüntü var (defter 2026-11-09, arşiv 2026-11-10); defterin ÖZET blo | 2026-11-10 | ölçüldü |
+| Dizin | SAPMA (anlikGoruntu, gun, sha256, adresSayisi, kapsam, kararlar): arşivde daha yeni anlık görüntü var (defter 2026-12-07, arşiv 2026-12-24); defterin  | 2026-12-24 | ölçüldü |
 <!-- DEFTER-OLCUM:envanter BITIS -->
 
 Ölçüm tarihi 2026-11-09 (içerik 6 Kasım listesinden devralındı; sayı yanında kaynak kartı yazılıdır, bu turda yeniden ölçülmemiştir).
@@ -135,40 +146,40 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 
 ## 3 Sırada ve yapılabilecekler
 
-<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs yeni-site-gecis --yaz · Üretildi: 2026-12-10 -->
+<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-uret.cjs --bolum kartlari yeni-site-gecis --yaz · Üretildi: 2026-12-24 -->
 | Kart | İş | Durum | Sahip |
 |---|---|---|---|
+| 1f9c27d4 | ALT: Yeni site /sitemap.xml ve /robots.txt (rota tablosu × yayındaki katalog… | Backlog | ALTYAPI |
 | ALT-177 | Yeni site geçişi | In Progress | ALTYAPI |
 | ALT-202 | Yeni site geçişi öncesi iki eski DEFINER işlev | Backlog | ALTYAPI |
 | ALT-222 | Sentry tünelinin yeni davranışı | Backlog | ALTYAPI |
 | ALT-237 | PARK: CI testleri kişisel hesapla koşuyor; yeni site kurulumunda ayrı test… | Backlog | ALTYAPI |
 | ALT-261 | Yeni site Dalga 0 | In Progress | ALTYAPI |
-| ALT-262 | Yeni site belge tutarlılığı | Backlog | ALTYAPI |
+| ALT-263 | Yeni site adres çekişme tablosu | In Progress | ALTYAPI |
+| ALT-264 | Yeni site proxy | Backlog | ALTYAPI |
+| ALT-265 | Yeni site: ?sku= sorgulu 862 eski model adresinin yönlendirmesi (proxy yalnız… | Backlog | ALTYAPI |
+| ALT-266 | Yeni site Tailwind keyfi değer kuralı kapsamı | Backlog | ALTYAPI |
+| ALT-276 | ERP-0..ERP-3 migration'ları | Backlog | altyapi |
+| ALT-277 | Yeni site dalga kapısı ve birleştirme sahipliği | Backlog | altyapi |
+| ALT-281 | order_invoices | Backlog | ALTYAPI |
+| ALT-285 | Varsayılan adres ve fatura profili bayrağı tek deyimde atansın | Backlog | ALTYAPI |
+| ALT-286 | Aynı siparişe sınırsız iade talebi açılabiliyor | Backlog | ALTYAPI |
+| ALT-301 | K19 stokun tek kaynağı | Backlog | ALTYAPI |
+| ALT-308 | cari_dosya — cari belge eki tablosu + kiracı kapsamlı depolama kovası ve… | Backlog | ALTYAPI |
+| ALT-310 | canlı denetim izi kapısı | Backlog | ALTYAPI |
+| ALT-366 | AÇILIŞ ÖNCESİ MADDE | Backlog | ALTYAPI |
+| ALT-370 | Yeni site durum sayfaları | To Do | ALTYAPI |
+| ALT-371 | Yeni site giriş, kayıt, şifre yenileme | To Do | ALTYAPI |
+| ALT-373 | Yeni kullanıcı tetikleyicisinde kiracı ataması gözden geçirilecek | To Do | ALTYAPI |
+| ALT-374 | global-error.tsx gerçek hatayla doğrulansın | Backlog | ALTYAPI |
+| ALT-427 | Geçiş günü: yeni site imaj derlemesine VENTHUB_YAYIN=canli verilsin; duman testi… | Backlog | ALTYAPI |
 | EDG-8 | order-housekeeping ve admin-iyzico-reconcile | Backlog | EDGE |
-| HRT-155 | Yeni site geçiş belgeleri tek giriş | In Progress | HARİTA |
+| KTL-159 | Sonradan açılan 142 ürün + 3 görselsiz | Backlog | KATALOG |
 | OPS-180 | Yeni vitrin geçişi | To Do | OPS |
 | OPS-219 | Design İçerik'e KTL-80 eksik içerik notu | To Do | OPS |
 | OPS-220 | Design Venthub New'e yeni site kanal tipi fan kategori girdisi | To Do | OPS |
-| OPS-261 | KTL-91 sonucu | To Do | OPS |
 | OPS-305 | Vitrin kontrolü | Backlog | OPS |
-| OPS-307 | Canlıya geçiş adımı | Backlog | OPS |
-| OPS-317 | TSR-24 yeni site urun grubu/kategori adlari ve duman egzoz grubu | In Progress | Sen |
-| OPS-318 | Onizleme sayfa kontrolu | In Progress | Sen |
-| OPS-349 | Katalog açılsın | In Progress | Recep |
-| OPS-350 | Design sepet ve sipariş çekirdeği isteği | Backlog | OPS |
-| OPS-351 | Hazır motor kıyası | To Do | Recep |
-| OPS-353 | Design İçerik proje arşivi indirilsin | In Progress | Recep |
-| OPS-358 | Bayi ve site siparişi veri modeli | To Do | Recep |
-| OPS-360 | Fiyat listesinde kodu olmayan Nicotra ve Avens ürünleri üretici koduyla mı… | To Do | Recep |
-| OPS-366 | Yeni sitede tüm ürün görsellerini tek kaynağa | Backlog | OPS |
-| OPS-372 | Canlıda yapılanların yeni siteye geçiş listesi ve Next 16 kurulum şartı | To Do | OPS |
-| OPS-373 | Design Venthub New içerik çakışma ve kopya taraması | To Do | OPS |
-| OPS-392 | Lineo kısa açıklaması | To Do | OPS |
-| OPS-394 | KVKK yurt dışı aktarım | To Do | OPS |
-| OPS-647 | Veri Türkiye'de | To Do | OPS |
-| OPS-668 | Türkiye sunucusu | Backlog | Recep |
-| OPS-679 | Tasarım sistemi bileşen kaynakları | Backlog | OPS |
-| … | +8 kart daha (Kanban'da `defter:` etiketiyle ara) | | |
+| … | +65 kart daha (Kanban'da `defter:` etiketiyle ara) | | |
 <!-- DEFTER-KANBAN:sirada BITIS -->
 
 Sıra yol haritasındandır; üç iş aynı anda yürür, sonra ortak kontrol, en son canlıya aktarım. Ana kart OPS-180.
@@ -178,22 +189,22 @@ Sıra yol haritasındandır; üç iş aynı anda yürür, sonra ortak kontrol, e
 | Design eksiklerini Design ile yaptırmak (2. bölüm A, B, C) | Esas Design'dır; Design ile OPS konuşmaz, eksik listesini OPS verir, Design ile Recep konuşur | yüksek | OPS-180 |
 | Design'ın adres dosyalarından UnoPIM'e adres yazmak; görselsiz 8 ürünü listelemek | UnoPIM eksiksiz olmadan hiçbir ürün yayına girmez (41 ürünlük sayı farkı 7 Kasım'da kapandı, A4) | yüksek | KTL-82 |
 | Fotoğrafsız 18 ürün: Design'da kaynağı yok, görsel üretici kataloğundan ya da Supabase'den gelmeli | Design cevabında çıkan ek bulgu (7 Kasım); UnoPIM eksiksiz olmadan ürün yayına girmez | yüksek | KTL-82 |
-| Design içeriğini, adres verisini, görselleri ve makaleleri kalıcı depoya almak | Design projesi 14 Aralık'ta kapanıyor; öncesinde alınmazsa kaynak kaybolur | yüksek | OPS-228 |
+| Design içeriğini, adres verisini, görselleri ve makaleleri kalıcı depoya almak | KAPANDI (24 Aralık ölçümü): OPS-228 Done; Venthub New 5 Aralık'ta taşındı (OPS-333), 14 Aralık tarihi geçti | tamam | OPS-228 |
 | Veri aktarımı engeli: UnoPIM'den canlıya yazma kolu açılmaz | Yazma kolu plan-challenger tarafından 5 koşulla BLOK (`docs/olcum/pim-unopim.md`); koşullar kapanmadan aktarım başlamaz | yüksek | REC-357 §6 (ALTYAPI panosu) |
 | Önizlemeyi güncel tutmak; Design ile UnoPIM arasındaki farkı ölçmek | Kontrol önizlemede yapılır | yüksek | OPS-180 |
 | Ortak önizleme kontrolü: sayfa sayfa, masaüstü ve mobil, Türkçe ve İngilizce; bulgular Design'a (tasarım) ya da Katalog'a (ürün verisi) | İki taraf "tamam" diyene kadar tekrarlanır; canlıya aktarım ondan sonra konuşulur | yüksek | OPS-180 |
-| Canlı adresten yeni tek önekli adrese eşleştirme tablosu ve 308 yönlendirmesi | Eski adreslerin yeni adreslere gitmesi geçişin şartı | yüksek | URN-157 (beklemede, geçişe bağlı) |
-| 308 kuralları CI kapıları (eski→yeni 200 tek sıçrama, boyut bütçesi, zincir ve çakışma); `?sku=` yönlendirmesi | Barındırma Cloudflare'e taşınabilir kalır, kural sağlayıcıya özgü yazılmaz | orta | ALT-177 |
+| Canlı adresten yeni tek önekli adrese eşleştirme tablosu ve 308 yönlendirmesi | Eski adreslerin yeni adreslere gitmesi geçişin şartı | yüksek | URN-157 (Done; tablo 11 Aralık'ta #2856 ile girdi), 308 yönlendirmesi ALT-177 |
+| 308 kuralları CI kapıları (eski→yeni 200 tek sıçrama, boyut bütçesi, zincir ve çakışma); `?sku=` yönlendirmesi | Barındırma Cloudflare'e taşınabilir kalır, kural sağlayıcıya özgü yazılmaz | yüksek, tetik bekliyor (geçiş tarihi) | ALT-177 |
 | Dondurulmuş eski adres evreni ve dizinli adreslerin ölçümü | GEO-SEO ölçer, URUN tabloya alır | orta | SEO-76 (beklemede) |
 | Dizin: yeni sitenin ve eski adreslerin arama motorlarındaki durumu | Geçişte dizin kaybı olmasın | orta | `geo-seo-dizin.md` |
 | Ürün durumu SQL'le değişince site haritası tazelenmiyor | 17 Kasım: yuvarlak kanal fanı ailesinin 7 ürünü SQL ile yeniden yayına alındı, sayfa 200 oldu ama `sitemap.xml` önbellekte kaldı (en çok 6 saat); yeni sitede ürün durumu değişimi haritayı tazelemeli, yoksa IndexNow kapısı yeni adresi reddeder (SEO-68) | orta | SEO-68 |
-| Yeni sitede `/sitemap.xml` ve `/robots.txt` (kart ALT-385): tek harita, rota tablosu × yayındaki katalog satırları; önizlemede harita 404 ve robots açık (Disallow yok, harita satırı yok), canlıda yalnız `/api/` ve panel kapalı | `lib/harita/` + `app/sitemap.xml/route.ts` + `app/robots.ts`. Derlemede üretilmez, 6 saat önbellek, okuma hatasında 503 (eldeki son iyi harita varsa o sunulur). `lastmod` yok: `updated_at` anon için okunamaz. AÇIK: harita ürün durumu webhook'una bağlı DEĞİL, bayatlık sınırı 6 saat (yukarıdaki SQL ile yayına alma satırı aynen geçerli; etiket `vh-site-haritasi`); geçişten sonra canlıda örnekleme ölçümü (GEO-SEO) | orta | kart ALT-385 |
-| llms.txt sayıları otomatik üretilsin | Eski sitede `llms.txt`'teki "N indexable URLs" ve "N categories" sayıları elle yazılıyordu; katalog değişince (17 Kasım: ürün geri alma, 101→102 ve 28→29) canlı kapı LLMS-SAYFA kırmızı verdi ve elle düzeltme gerekti. Yeni sitede `llms.txt` baştan üretilirken bu iki sayı site haritasından üretilmeli, elle yazılmamalı (OPS 18 Kasım: eski siteye araç yazılmaz, sayı satırı taşınmaz) | düşük | SEO-120 |
-| Yeni sitede canlı kapı LANG ve YONLENDIRME-ZINCIRI yeşil olmalı | Eski sitede iki kusur bilerek açık bırakıldı: LANG (`/en` ve `/en/products` `<html lang="tr">` basıyor, kök layout dili sabit; kayıt REC-373) ve YONLENDIRME-ZINCIRI (`/category/fanlar` 308→307→308, 3 sıçrama, en çok 2; kayıt REC-495). İkisinin kaydı 1 Kasım'da yeni siteye bırakıldığı için iptal edildi (OPS-196, karar 412); canlı kapı bu yüzden "yeni" kırmızı gösteriyor ve OPS'un kararıyla susturulmuyor (18 Kasım). Şart: yeni sitede `node scripts/seo/canli-kapi.mjs` bu iki kodu KIRMIZI vermemeli (dil başlığı sayfa diline göre, eski öneksiz adres en çok 2 sıçramayla hedefe) | orta | SEO-119 |
+| Yeni sitede `/sitemap.xml` ve `/robots.txt` (kart ALT-385): tek harita, rota tablosu × yayındaki katalog satırları; kod master'da (23 Aralık, #3525); canlıda yalnız `/api/` ve panel kapalı, önizleme ölçümü bu turda yapılmadı | `lib/harita/` + `app/sitemap.xml/route.ts` + `app/robots.ts`. Derlemede üretilmez, 6 saat önbellek, okuma hatasında 503 (eldeki son iyi harita varsa o sunulur). `lastmod` yok: `updated_at` anon için okunamaz. AÇIK: harita ürün durumu webhook'una bağlı DEĞİL, bayatlık sınırı 6 saat (yukarıdaki SQL ile yayına alma satırı aynen geçerli; etiket `vh-site-haritasi`); geçişten sonra canlıda örnekleme ölçümü (GEO-SEO) | orta | kart ALT-385 |
+| llms.txt sayıları otomatik üretilsin | Eski sitede `llms.txt`'teki "N indexable URLs" ve "N categories" sayıları elle yazılıyordu; katalog değişince (17 Kasım: ürün geri alma, 101→102 ve 28→29) canlı kapı LLMS-SAYFA kırmızı verdi ve elle düzeltme gerekti. Yeni sitede `llms.txt` baştan üretilirken bu iki sayı site haritasından üretilmeli, elle yazılmamalı (OPS 18 Kasım: eski siteye araç yazılmaz, sayı satırı taşınmaz) | düşük | kart yok (eski numara SEO-120 başka işe aitti, 24 Aralık ölçümü) |
+| Yeni sitede canlı kapı LANG ve YONLENDIRME-ZINCIRI yeşil olmalı | Eski sitede iki kusur bilerek açık bırakıldı: LANG (`/en` ve `/en/products` `<html lang="tr">` basıyor, kök layout dili sabit; kayıt REC-373) ve YONLENDIRME-ZINCIRI (`/category/fanlar` 308→307→308, 3 sıçrama, en çok 2; kayıt REC-495). İkisinin kaydı 1 Kasım'da yeni siteye bırakıldığı için iptal edildi (OPS-196, karar 412); canlı kapı bu yüzden "yeni" kırmızı gösteriyor ve OPS'un kararıyla susturulmuyor (18 Kasım). Şart: yeni sitede `node scripts/seo/canli-kapi.mjs` bu iki kodu KIRMIZI vermemeli (dil başlığı sayfa diline göre, eski öneksiz adres en çok 2 sıçramayla hedefe) | orta | SEO-22 (kusur listesi; SEO-119 başka işti, 24 Aralık ölçümü) |
 | Kategori sayfasında "ilgili rehberler" yayın tarihine göre değil konuya göre seçilsin | Eski sitede yeni yazılar konusu uyan eski yazıları (sessiz fan, radyal-aksiyel) kutudan düşürüyor; karar 412 gereği eski sitede düzeltilmez, yeni sitede baştan konuya göre kurulur | orta | OPS-180 |
-| Rehber yazılarında tarih sayfada ve arama sonucunda görünmez; botlar görebilir (site haritası `lastmod`) | Eski sitede 19 Kasım'da 13 yazının hepsinde canlı (BLG-88, #2617). Yeni sitede: Design önizlemesinde görünen tarih yok (19 Kasım, tur 27). Yapılandırılmış veride `datePublished`/`dateModified` olmaması ve site haritası `lastmod`'un korunması prototipte ölçülemez; yeni site kodu yazılınca ölçülür | orta | TSR-26, OPS-332 |
-| Kurumsal belgeler panel önizlemesine bağlanır | Kurumsal Belgeler projesi düzeltmeleri bitirince Venthub New güncel kopyayla bağlar; panel önizlemedeki künye/ETTN/sevk saati eksikleri çoğunlukla kendiliğinden kapanır | yüksek | OPS-334, TSR-27 |
-| Design projesinin taşınması: taşıma en çok 5.000 dosya okuyor, Venthub New 5.311 dosya | Geçici ve ekran görüntüsü klasörleri silinirse sınırın altına iner; silme kararı 7 Aralık'ta yeniden sorulur (yedek alındı) | yüksek | OPS-333, OPS-228 |
+| Rehber yazılarında tarih sayfada ve arama sonucunda görünmez; botlar görebilir (site haritası `lastmod`) | Eski sitede 19 Kasım'da 13 yazının hepsinde canlı (BLG-88, #2617). Yeni sitede: Design önizlemesinde görünen tarih yok (19 Kasım, tur 27); TSR-26 Done (20 Kasım, #2618). Yapılandırılmış veride `datePublished`/`dateModified` olmaması ve site haritası `lastmod`'un korunması prototipte ölçülemez; yeni site kodu yazılınca ölçülür | orta | TSR-26, OPS-332 |
+| Kurumsal belgeler panel önizlemesine bağlanır | Kurumsal Belgeler projesi düzeltmeleri bitirince Venthub New güncel kopyayla bağlar; panel önizlemedeki künye/ETTN/sevk saati eksikleri çoğunlukla kendiliğinden kapanır | sonra, ERP belge baskısıyla (vitrin ve panelden sonra) | OPS-334, TSR-27 |
+| Design projesinin taşınması: taşıma en çok 5.000 dosya okuyor, Venthub New 5.311 dosya | KAPANDI (24 Aralık ölçümü): taşıma 5 Aralık'ta geçti, silme sorusu konusuz (OPS-333 Done) | tamam | OPS-333, OPS-228 |
 | Satış kipi: şirket kurulunca tek anahtarla geçiş; o gün yeni iş yapılmaz | İki kip de Design'da hazırlanır, sepet ve satış kipi şirket kurulmadan test edilir | orta | OPS-180 |
 | Ürün asistanı (hesap yapmayan, Claude Haiku) yeni sitede kurulur | 15 Kasım onayı (OPS-287); eski sitede kurulum yapılmaz (karar 412, 9 Aralık). Şart metni siteden bağımsız: `docs/standards/urun-asistani-standard.md` ve `docs/plans/urun-asistani-kapsam-guvenlik-notu-2026-11-15.md` (yalnız katalog verisi, her cevapta kaynak ürün sayfası, fiyat/stok sözü yok, hesap isteyen soru teklif formuna, konu dışı ret, istek sınırı, KVKK metni Satış'ta). Süzgeç altyapısı aramadaki sayısal süzgeçle ortak | orta | URN-171 (kapandı, şart buraya taşındı) |
 | Ses değeri yeni sitede seri başına tek eksenden okunur: serinin bir ürününde "3 metrede ses basıncı" (`noise_lpa_3m_db`) varsa seri bu eksende gösterilir, yoksa üretici beyanı (`noise_level_db_a`); iki eksen aynı sütunda karıştırılmaz | Eski sitede sihirbaz, kanal fanı seçimi ve mühendislik özeti OPS-632 ile bu kurala geçti (9 Aralık ölçümü: 73 üründe yeni alan, 68 aktif üründe yalnız yeni alan, 5 üründe iki alan farklı). Yeni sitede karşılığı Vitrin/ERP sohbetiyle kurulur | orta | OPS-632 |

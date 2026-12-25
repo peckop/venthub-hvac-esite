@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { sozluk } from '@/i18n'
 import { DILLER } from '@/lib/dil'
+import { KURULU_SAYFALAR } from './adres'
 import { MODUL_PLANI, PANEL_MENUSU, PLAN_SAYFALARI } from './modul-plan'
 
 /**
- * Modül planı veri bütünlüğü (TSR-257, şartname PM-1). Beklenen sayılar prototipten (VHModulPlan: 8 modül, SAYFA 58 kimlik)
+ * Modül planı veri bütünlüğü (TSR-257, şartname PM-1). Beklenen sayılar prototipten (VHModulPlan: 8 modül, SAYFA 58 kimlik; TSR-259 ile kurulan `urunler` eklendi = 59)
  * ve şartnamenin D-4 satırından (Satış 8 kart, Ön muhasebe 7 kart) elle alınmıştır; koddan hesaplanmaz.
  */
 const SEKIZ_MODUL = ['satis', 'cari', 'stok', 'satinalma', 'muhasebe', 'katalog', 'servis', 'uretim']
@@ -40,9 +41,9 @@ describe('MODUL_PLANI', () => {
 describe('PLAN_SAYFALARI', () => {
   const kimlikler = Object.keys(PLAN_SAYFALARI)
 
-  it('tam 58 sayfa kimliği, çift yok', () => {
-    expect(kimlikler).toHaveLength(58)
-    expect(new Set(kimlikler).size).toBe(58)
+  it('sayfa kimliği çift yok (elle sayı yok: sayım her panel PR\'ında çakışırdı; eksik/fazla kimliği menü testi yakalar)', () => {
+    expect(kimlikler.length).toBeGreaterThan(0)
+    expect(new Set(kimlikler).size).toBe(kimlikler.length)
   })
 
   it('her kimliğin modülü planda (ya da Mağaza) ve adı var', () => {
@@ -52,7 +53,18 @@ describe('PLAN_SAYFALARI', () => {
       expect(sayfa.ad.trim(), kimlik).not.toBe('')
     }
     // Planı olmayan tek modül: Mağaza, tek sayfa.
-    expect(kimlikler.filter((k) => PLAN_SAYFALARI[k as keyof typeof PLAN_SAYFALARI].modul === 'magaza')).toEqual(['site-siparisler'])
+    // Mağaza menüsü prototipteki (satis/templates/_kart/moduller.js:30) dört grup ve sıradadır; her satır ya plan iskeletindedir ya kuruludur.
+    const magazaMenusu = PANEL_MENUSU.find((m) => m.kimlik === 'magaza')
+    expect(magazaMenusu?.gruplar.map((g) => [g.baslik, g.sayfalar])).toEqual([
+      ['pn.g-icerik', ['yazilar', 'gorseller', 'sayfalar', 'menuler', 'anasayfa', 'rehberler', 'site-bilgi', 'site-yonlendirme']],
+      ['pn.g-site-icerik', ['gorunum', 'markalar', 'site-urunler']],
+      ['pn.g-site-satis', ['site-siparisler', 'site-siparis-durum', 'site-iadeler', 'site-kuponlar', 'site-kullanicilar', 'site-sepetler']],
+      ['pn.g-ayar-m', ['site-satis', 'site-yasal', 'site-bayi', 'site-seo']],
+    ])
+    const magazaPlani = kimlikler.filter((k) => PLAN_SAYFALARI[k as keyof typeof PLAN_SAYFALARI].modul === 'magaza')
+    for (const k of magazaMenusu?.gruplar.flatMap((g) => g.sayfalar) ?? []) {
+      expect(magazaPlani.includes(k) || Object.hasOwn(KURULU_SAYFALAR, k), k).toBe(true)
+    }
   })
 
   it('her kimlik için iki dilde sayfa adı sözlükte dolu', () => {
@@ -64,9 +76,9 @@ describe('PLAN_SAYFALARI', () => {
 })
 
 describe('PANEL_MENUSU', () => {
-  it('58 sayfanın her biri menüde tam bir kez', () => {
+  it('planın her sayfası menüde tam bir kez', () => {
     const menudekiler = PANEL_MENUSU.flatMap((m) => m.gruplar.flatMap((g) => g.sayfalar))
-    expect(menudekiler).toHaveLength(58)
+    expect(menudekiler).toHaveLength(Object.keys(PLAN_SAYFALARI).length)
     expect([...menudekiler].sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
   })
 

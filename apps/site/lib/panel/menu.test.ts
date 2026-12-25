@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+
 import type { PanelMenuOge, PanelModulKaydi } from '@/components/kabuk'
-import { KURULU_SAYFALAR, panelAdresi, planSayfasiMi, sayfaAdresi } from './adres'
+
+import { KURULU_SAYFALAR, panelAdresi, planSayfasiMi, sayfaAdresi, urunKartiAdresi } from './adres'
 import { panelModulleri } from './menu'
-import { PLAN_SAYFALARI } from './modul-plan'
+import { PLAN_SAYFALARI, type PlanSayfaKimligi } from './modul-plan'
 import { seciliKimlik } from './secili'
 
 function yapraklar(moduller: readonly PanelModulKaydi[]): PanelMenuOge[] {
@@ -21,30 +23,61 @@ describe('adresler', () => {
     for (const kotu of ['', 'constructor', '__proto__', 'toString', 'olmayan', 'S-RAPOR']) expect(planSayfasiMi(kotu), kotu).toBe(false)
   })
 
+  it('ürün kartı adresi: dil öneki Dil değerinden, kod kodlanır; menüde ayrı satırı yoktur (TSR-260)', () => {
+    expect(urunKartiAdresi('tr', 'AVE-13034')).toBe('/tr/panel/urunler/AVE-13034')
+    expect(urunKartiAdresi('en', 'yeni')).toBe('/en/panel/urunler/yeni')
+    expect(urunKartiAdresi('tr', 'A B/C?d#e')).toBe('/tr/panel/urunler/A%20B%2FC%3Fd%23e')
+    const href = new Set(
+      panelModulleri('tr')
+        .flatMap((m) => m.menu ?? [])
+        .flatMap((g) => g.alti ?? [])
+        .map((o) => o.href),
+    )
+    expect(href.has(urunKartiAdresi('tr', 'AVE-13034'))).toBe(false)
+  })
+
   it('kurulu sayfa gerçek rotaya, diğeri iskelete gider', () => {
-    expect(KURULU_SAYFALAR).toEqual({ talepler: 'talepler' })
+    // Elle sayı yok (her panel PR'ında çakışırdı): her kurulu kimlik planda olmalı ve gerçek rotaya gitmeli, kurulu olmayan plan iskeletine düşmeli.
+    for (const [kimlik, yol] of Object.entries(KURULU_SAYFALAR)) {
+      expect(Object.hasOwn(PLAN_SAYFALARI, kimlik), `${kimlik} planda yok`).toBe(true)
+      // Yol parçaları ve isteğe bağlı tek sorgu (`urunler?seviye=seri`).
+      expect(yol, kimlik).toMatch(/^[a-z0-9-]+(\/[a-z0-9-]+)*(\?[a-z0-9-]+=[a-z0-9-]+)?$/)
+      expect(sayfaAdresi('tr', kimlik as PlanSayfaKimligi), kimlik).toBe(`/tr/panel/${yol}`)
+    }
+    for (const kimlik of Object.keys(PLAN_SAYFALARI) as PlanSayfaKimligi[]) {
+      if (!Object.hasOwn(KURULU_SAYFALAR, kimlik)) expect(sayfaAdresi('tr', kimlik), kimlik).toBe(`/tr/panel/plan/${kimlik}`)
+    }
     expect(sayfaAdresi('tr', 'talepler')).toBe('/tr/panel/talepler')
+    expect(sayfaAdresi('en', 'urunler')).toBe('/en/panel/urunler')
     expect(sayfaAdresi('en', 'teklifler')).toBe('/en/panel/plan/teklifler')
+    expect(sayfaAdresi('tr', 'anasayfa')).toBe('/tr/panel/katalog-icerigi/ana-sayfa')
+    expect(sayfaAdresi('en', 'rehberler')).toBe('/en/panel/katalog-icerigi/bilgi-merkezi')
   })
 })
 
-describe('panelModulleri: modül menüsü 58 sayfanın hepsini gösterir', () => {
-  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü, 58 yaprak', (dil) => {
+describe('panelModulleri: modül menüsü planın bütün sayfalarını gösterir', () => {
+  it.each(['tr', 'en'] as const)('%s: Masa + dokuz menü modülü + Ayarlar satırı, yaprak sayısı plandaki sayfa sayısı', (dil) => {
     const moduller = panelModulleri(dil)
     expect(moduller[0]).toMatchObject({ id: 'masa', ana: true, href: `/${dil}/panel` })
-    expect(moduller.slice(1).map((m) => m.id)).toEqual(['satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog'])
+    expect(moduller.slice(1).map((m) => m.id)).toEqual(['satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog', 'ayarlar'])
     const sayfalar = yapraklar(moduller)
-    expect(sayfalar).toHaveLength(58)
+    expect(sayfalar).toHaveLength(Object.keys(PLAN_SAYFALARI).length)
     expect(sayfalar.map((o) => o.id).sort()).toEqual(Object.keys(PLAN_SAYFALARI).sort())
   })
 
-  it('talepler gerçek rotaya gider ve plan etiketi taşımaz; öteki 57 satır plan etiketli ve iskelet adreslidir', () => {
+  it('kurulu sayfalar gerçek rotaya gider ve plan etiketi taşımaz; kalan satırların hepsi plan etiketli ve iskelet adreslidir', () => {
     const sayfalar = yapraklar(panelModulleri('tr'))
     const talepler = sayfalar.find((o) => o.id === 'talepler')
     expect(talepler?.href).toBe('/tr/panel/talepler')
     expect(talepler?.plan).toBeUndefined()
-    const plan = sayfalar.filter((o) => o.id !== 'talepler')
-    expect(plan).toHaveLength(57)
+    const urunler = sayfalar.find((o) => o.id === 'urunler')
+    expect(urunler?.href).toBe('/tr/panel/urunler')
+    expect(urunler?.plan).toBeUndefined()
+    const kurulu = sayfalar.filter((o) => Object.hasOwn(KURULU_SAYFALAR, o.id))
+    expect(kurulu).toHaveLength(Object.keys(KURULU_SAYFALAR).length)
+    for (const oge of kurulu) expect(oge.plan, oge.id).toBeUndefined()
+    const plan = sayfalar.filter((o) => !Object.hasOwn(KURULU_SAYFALAR, o.id))
+    expect(plan).toHaveLength(sayfalar.length - Object.keys(KURULU_SAYFALAR).length)
     for (const oge of plan) {
       expect(oge.plan, oge.id).toBe(true)
       expect(oge.href, oge.id).toBe(`/tr/panel/plan/${oge.id}`)
@@ -72,8 +105,77 @@ describe('seciliKimlik', () => {
     expect(seciliKimlik('/en/panel/plan/mu-kasa/', moduller)).toBe('mu-kasa')
   })
 
+  it('alt sayfa (ürün kartı) üst menü satırını seçili gösterir; kök Masa alt sayfa sahiplenmez', () => {
+    expect(seciliKimlik('/tr/panel/urunler/AVE-13034', moduller)).toBe(seciliKimlik('/tr/panel/urunler', moduller))
+    expect(seciliKimlik('/tr/panel/urunler/AVE-13034', moduller)).toBeDefined()
+    expect(seciliKimlik('/tr/panel/belge-onizle/x', moduller)).toBeUndefined()
+  })
+
   it('menüde olmayan adres için undefined', () => {
     expect(seciliKimlik('/tr/panel/belge-onizle', moduller)).toBeUndefined()
     expect(seciliKimlik('/tr/panel/plan/yok', moduller)).toBeUndefined()
+  })
+
+  it('aynı yolu paylaşan satırlar sorguya göre ayrılır: Ürünler sorgusuz, Seriler ?seviye=seri (TSR-264)', () => {
+    expect(seciliKimlik('/tr/panel/urunler', moduller)).toBe('urunler')
+    expect(seciliKimlik('/tr/panel/urunler', moduller, '')).toBe('urunler')
+    expect(seciliKimlik('/tr/panel/urunler', moduller, 'seviye=seri')).toBe('seriler')
+    expect(seciliKimlik('/en/panel/urunler', moduller, new URLSearchParams('seviye=seri&sayfa=2'))).toBe('seriler')
+    // Seriler'in sorgusu yok ya da başka değerdeyse Seriler seçilmez, Ürünler kalır; ilgisiz sorgu (arama, sayfa) Ürünler'i bozmaz.
+    expect(seciliKimlik('/tr/panel/urunler', moduller, 'seviye=model')).toBe('urunler')
+    expect(seciliKimlik('/tr/panel/urunler', moduller, 'lk-ara=fan&sayfa=2')).toBe('urunler')
+    // Alt sayfa (ürün kartı) sorgudan bağımsız Ürünler'dir.
+    expect(seciliKimlik('/tr/panel/urunler/AVE-13034', moduller, 'seviye=seri')).toBe('urunler')
+  })
+
+  it('sorgulu satır en özgül eşleşmedir; eşit puanda menü sırasındaki ilk satır kazanır (sentetik menü)', () => {
+    const sentetik = [
+      {
+        id: 'mag',
+        ad: 'Mağaza',
+        menu: [
+          { id: 'a', ad: 'A', href: '/tr/panel/x' },
+          { id: 'b', ad: 'B', href: '/tr/panel/x?kip=site' },
+          { id: 'c', ad: 'C', href: '/tr/panel/x?kip=site&dil=en' },
+        ],
+      },
+    ] as unknown as Parameters<typeof seciliKimlik>[1]
+    expect(seciliKimlik('/tr/panel/x', sentetik)).toBe('a')
+    expect(seciliKimlik('/tr/panel/x', sentetik, 'kip=site')).toBe('b')
+    expect(seciliKimlik('/tr/panel/x', sentetik, 'kip=site&dil=en')).toBe('c')
+    expect(seciliKimlik('/tr/panel/x', sentetik, 'kip=baska')).toBe('a')
+  })
+
+  it('gerçek menü: Mağaza ayar ekranları kendi adreslerinde seçilir, Firma bilgileri kabuk Ayarlar satırında', () => {
+    const moduller = panelModulleri('tr')
+    expect(seciliKimlik('/tr/panel/ayarlar/odeme-kargo', moduller)).toBe('site-satis')
+    expect(seciliKimlik('/tr/panel/ayarlar/yasal', moduller)).toBe('site-yasal')
+    expect(seciliKimlik('/tr/panel/ayarlar/site-bilgileri', moduller)).toBe('site-bilgi')
+    expect(seciliKimlik('/tr/panel/ayarlar/firma', moduller)).toBe('ayarlar')
+  })
+
+  it('gerçek menü: Ürünler, Seriler ve Sitede ürünler aynı yolu paylaşır, her biri yalnız kendi adresinde seçilir', () => {
+    const moduller = panelModulleri('tr')
+    expect(seciliKimlik('/tr/panel/urunler', moduller)).toBe('urunler')
+    expect(seciliKimlik('/tr/panel/urunler', moduller, 'seviye=seri')).toBe('seriler')
+    expect(seciliKimlik('/tr/panel/urunler', moduller, 'kip=site')).toBe('site-urunler')
+  })
+})
+
+describe('Ayarlar ve Markalar satırı (TSR-256, URN-375)', () => {
+  const moduller = panelModulleri('tr')
+
+  it('Ayarlar kabuk menüsünde tek satırdır: şeridin dibinde, ilk ayar sayfası olan Firma bilgilerine gider; Satış › Ayarlar altına satır eklenmez', () => {
+    const ayarlar = moduller.find((m) => m.id === 'ayarlar')
+    expect(ayarlar).toMatchObject({ alt: true, href: '/tr/panel/ayarlar/firma' })
+    expect(ayarlar?.menu).toBeUndefined()
+    const satis = moduller.find((m) => m.id === 'satis')
+    expect(satis?.menu?.flatMap((g) => (g.alti ?? []).map((o) => o.href))).not.toContain('/tr/panel/ayarlar/firma')
+  })
+
+  it('ayar sayfası Ayarlar satırını, markalar sayfası Markalar satırını seçili gösterir', () => {
+    expect(seciliKimlik('/tr/panel/ayarlar/firma', moduller)).toBe('ayarlar')
+    expect(seciliKimlik('/en/panel/ayarlar/firma/', panelModulleri('en'))).toBe('ayarlar')
+    expect(seciliKimlik('/tr/panel/markalar', moduller)).toBe('markalar')
   })
 })

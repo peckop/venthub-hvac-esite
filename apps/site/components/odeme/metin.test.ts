@@ -66,8 +66,10 @@ describe('sözlük içeriği (bağımsız beklenen metinler)', () => {
     expect(redMetniDilden('en')['ck.r-baslik']).toBe('Payment could not be completed')
   })
 
-  it('gönderim kapalı cümlesi iki dilde hazırdır', () => {
-    expect(odemeMetniDilden('tr')['teklifOnay.gonderim-kapali']).toBe('Gönderim henüz açık değil')
-    expect(odemeMetniDilden('en')['teklifOnay.gonderim-kapali']).toBe('Sending is not open yet')
+  it('"Henüz açık değil" (HAD) anahtarı ve kupon alanı etiketleri iki dilde hazırdır', () => {
+    expect(odemeMetniDilden('tr')['odeme.henuz-acik-degil']).toBe('Henüz açık değil')
+    expect(odemeMetniDilden('en')['odeme.henuz-acik-degil']).toBe('Not available yet')
+    expect(odemeMetniDilden('tr')['ck.kupon']).toBe('Kupon kodu')
+    expect(odemeMetniDilden('tr')['ck.kupon-uygula']).toBe('Uygula')
   })
 })

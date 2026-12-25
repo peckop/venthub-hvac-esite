@@ -35,17 +35,13 @@ export function kademeYeterli(kademe: EgriKademesi, debi: number, basinc: number
 const azamiDebi = (kademeler: EgriKademesi[]): number => kademeler.reduce((en, k) => k.pq.reduce((e, nokta) => Math.max(e, nokta[0]), en), 0)
 
 /**
- * Çalışma noktası girilmemişken grafiğin modeli (SR-65; prototip `Aile.dc.html:124`): eğrisi olan modellerden EN BÜYÜĞÜ (en yüksek azami debi;
- * eşitlikte listede önce gelen). Eğrisi olan model yoksa `undefined`.
+ * Çalışma noktası girilmemişken grafiğin modeli (URN-372/A2; prototip `Aile.dc.html:124` `egriliM[egriliM.length - 1]`): eğrisi olan modellerin SONUNCUSU,
+ * verilen model sırasıyla (`katalog_model.sira`; debiye ya da ada bakılmaz, aile sayfasındaki `aileVarsayilanEgri` ile aynı kural). Eğrisi olan model yoksa `undefined`.
  */
-export function enBuyukEgrili<M extends { egri: EgriKademesi[] }>(modeller: readonly M[]): M | undefined {
-  let secilen: { m: M; azami: number } | undefined
-  for (const m of modeller) {
-    if (m.egri.length === 0) continue
-    const azami = azamiDebi(m.egri)
-    if (secilen === undefined || azami > secilen.azami) secilen = { m, azami }
-  }
-  return secilen?.m
+export function sonEgrili<M extends { egri: EgriKademesi[] }>(modeller: readonly M[]): M | undefined {
+  let secilen: M | undefined
+  for (const m of modeller) if (m.egri.length > 0) secilen = m
+  return secilen
 }
 
 /**

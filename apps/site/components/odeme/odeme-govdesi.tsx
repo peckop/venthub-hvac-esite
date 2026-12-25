@@ -21,10 +21,10 @@ import { OdemeFormu, type OdemeFormuAdresleri } from './odeme-formu'
  * SATIŞ kipinde dört adımlı form (`OdemeFormu`) çizilir; liste boşsa "Sepetiniz boş." + "Ürünlere göz atın" (OD-5).
  *
  * ⛔ GERÇEK PARA/SİPARİŞ YOK: bu dosya ve `OdemeFormu` ödeme isteği, sipariş, kupon denetimi ya da tahsilat ÜRETMEZ (`lib/odeme/*` içe alınmaz).
- * `onGonder` verilmedikçe formun son adımı gönderilemez ("Gönderim henüz açık değil"); kart alanı yoktur (ödeme kuruluşunun formu, OD-17).
+ * `onGonder` verilmedikçe formun son adımı gönderilemez (pasif düğme ve kalıcı "Henüz açık değil"); kart alanı yoktur (ödeme kuruluşunun formu, OD-17).
  *
  * BİLEREK YOK (ayrı karar ve iş): OD-6 firma rolü yetkisi, OD-8/OD-10 oturumlu adres listesi, OD-12/OD-16/OD-20/OD-22/OD-28 bayi ve cari (oturum + cari
- * kaydı), OD-18 taksit yalnız `ayar.taksit` ile, OD-25 kupon (`lib/odeme/kupon.ts` bağlanmadı), OD-29 hatırlatma rızası (yalnız üye), OD-32 stok uyarısı
+ * kaydı), OD-18 taksit yalnız `ayar.taksit` ile, OD-25 kupon (alan ve "Uygula" pasif çizilir; `lib/odeme/kupon.ts` bağlanmadı), OD-29 hatırlatma rızası (yalnız üye), OD-32 stok uyarısı
  * (stok verisi yok), OD-34 sipariş sonucu (sipariş yazar). Fiyat kaynağı bağlı değil: kabuk listesi bugün fiyat taşımaz, kalemler "Fiyat sorulur" der.
  */
 export interface OdemeGovdesiAdresleri extends OdemeFormuAdresleri {

@@ -171,7 +171,7 @@ describe('ModelGovdesi', () => {
     // Her sekme adı sayfada iki kez geçer: sekme ve bölüm başlığı (Performans sekmesi başlıkta "Fan eğrisi" olur: yalnız sekmede geçer).
     for (const ad of ['Ürün hakkında', 'Teknik özellikler', 'Ölçüler', 'Bu üründeki modeller']) expect(screen.getAllByText(ad).length, ad).toBeGreaterThanOrEqual(2)
     expect(screen.getAllByText('Performans').length).toBeGreaterThanOrEqual(1)
-    expect(screen.getAllByText('SSS').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Sık sorulan sorular').length).toBeGreaterThanOrEqual(1)
     cleanup()
     ciz({ ...VERI, aciklama: null, olculer: [], egri: [], ses: null, sss: [], komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')], teknik: [], kademeTablosu: [] })
     // Verisi olmayan bölüm çizilmez (OPS 24 Aralık: 22 Aralık "—" kararı geçersiz, prototip kuralı); yalnız prototipte açık boş hâli olan Aksesuarlar ve Belgeler durur.
@@ -1084,7 +1084,7 @@ describe('URN-329: geçiş günü şalteri (VENTHUB_YAYIN=canli) model sayfasın
     expect(bosParagraf()).toBe(0)
     expect(screen.queryByRole('heading', { name: 'Ürün hakkında' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Ölçüler' })).toBeNull()
-    for (const ad of ['Ürün hakkında', 'Ölçüler', 'SSS']) expect(seritteVar(ad), ad).toBe(false)
+    for (const ad of ['Ürün hakkında', 'Ölçüler', 'Sık sorulan sorular']) expect(seritteVar(ad), ad).toBe(false)
     expect(document.getElementById('k-teknik')).not.toBeNull()
     expect(document.getElementById('k-modeller')).not.toBeNull()
     expect(seritteVar('Teknik özellikler')).toBe(true)
@@ -1105,7 +1105,7 @@ describe('URN-329: geçiş günü şalteri (VENTHUB_YAYIN=canli) model sayfasın
     expect(document.getElementById('k-hakkinda')?.textContent).toContain('Sessiz çalışan karışık akışlı kanal fanı.')
     expect(document.getElementById('k-olculer')?.textContent).toContain('294,5')
     expect(document.querySelectorAll('#k-sss details, #k-sss [data-soru], #k-sss button').length).toBeGreaterThan(0)
-    for (const ad of ['Ürün hakkında', 'Ölçüler', 'SSS']) expect(seritteVar(ad), ad).toBe(true)
+    for (const ad of ['Ürün hakkında', 'Ölçüler', 'Sık sorulan sorular']) expect(seritteVar(ad), ad).toBe(true)
   })
 
   it('şalter açık, yalnız sınır notu var: "Ürün hakkında" çizilir (açıklama olmadan da veri sayılır)', () => {
@@ -1120,7 +1120,7 @@ describe('URN-329: geçiş günü şalteri (VENTHUB_YAYIN=canli) model sayfasın
     ciz(VERISIZ)
     for (const id of BOLUMLER) expect(document.getElementById(id), id).toBeNull()
     expect(bosParagraf()).toBe(0)
-    for (const ad of ['Ürün hakkında', 'Ölçüler', 'SSS']) expect(seritteVar(ad), ad).toBe(false)
+    for (const ad of ['Ürün hakkında', 'Ölçüler', 'Sık sorulan sorular']) expect(seritteVar(ad), ad).toBe(false)
   })
 })
 

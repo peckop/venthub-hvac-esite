@@ -17,11 +17,44 @@ export const PLAN_YOLU = 'plan'
  */
 export const KURULU_SAYFALAR: Readonly<Partial<Record<PlanSayfaKimligi, string>>> = {
   talepler: 'talepler',
+  urunler: 'urunler',
+  seriler: 'urunler?seviye=seri',
+  'site-urunler': 'urunler?kip=site',
+  markalar: 'markalar',
+  fiyatlar: 'fiyatlar',
+  sayfalar: 'sayfalar',
+  yazilar: 'yazilar',
+  anasayfa: 'katalog-icerigi/ana-sayfa',
+  rehberler: 'katalog-icerigi/bilgi-merkezi',
+  teknik: 'teknik-alanlar',
+  'site-siparisler': 'site-siparisleri',
+  'site-satis': 'ayarlar/odeme-kargo',
+  'site-yasal': 'ayarlar/yasal',
+  'site-bilgi': 'ayarlar/site-bilgileri',
 }
 
 /** `/<dil>/panel[/parça…]`. */
 export function panelAdresi(dil: Dil, ...parcalar: string[]): string {
   return ['', dil, PANEL_KOKU, ...parcalar].join('/')
+}
+
+/**
+ * Ürün kartının adresi (TSR-260): `/<dil>/panel/urunler/<SKU>`; kod adrese yazılırken kodlanır (boşluk, `/`, `?` kodun parçası olamaz).
+ * `yeni` yeni ürün kabuğudur (`YENI_URUN_KODU`), SKU olarak kullanılamaz. Menü satırı değildir: kart listeden bağlanır, menüde ayrı satırı yoktur.
+ */
+export function urunKartiAdresi(dil: Dil, kod: string): string {
+  return panelAdresi(dil, KURULU_SAYFALAR.urunler ?? 'urunler', encodeURIComponent(kod))
+}
+
+/** Ayarlar sayfalarının yol parçası (`/<dil>/panel/ayarlar/<sekme>`). Menüde tek "Ayarlar" satırı ilk ayar sayfasına (Firma bilgileri) gider; adres tek fonksiyonda durur. */
+export const AYAR_YOLU = 'ayarlar'
+
+/** Ayar ekranları: Firma bilgileri (TSR-256) ve Mağaza ayarlarının üç sekmesi (TSR-263: Ödeme ve kargo, Yasal ve arama motoru, Site bilgileri). */
+export type AyarSekmesi = 'firma' | 'odeme-kargo' | 'yasal' | 'site-bilgileri'
+
+/** Ayar ekranının adresi: `/<dil>/panel/ayarlar/<sekme>`. */
+export function ayarAdresi(dil: Dil, sekme: AyarSekmesi): string {
+  return panelAdresi(dil, AYAR_YOLU, sekme)
 }
 
 /** Kimlik 58 planlanan sayfadan biri mi (prototip `SAYFA[kimlik]`; `constructor` gibi nesne adları sayılmaz). */

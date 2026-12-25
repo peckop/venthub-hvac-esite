@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { SeriBulunamadi, SeriGovdesi, markasizAd, seriBaslikAdi, seriGeriOgesi, seriGovdesiVarsa } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/seri-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { KabukListeBaglam, type KabukListesi } from '@/components/kabuk/liste-saglayici'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 import type { KatalogKipiModeli } from './katalog-kipi'
 import { olcuCizimiOku } from './olcu-cizimi'
@@ -608,9 +609,15 @@ describe('SeriGovdesi', () => {
     })
   })
 
-  it('"Sırada ne var?": Teklif listesine git kartı liste boşken de durur, sayı atılır (SR-90)', () => {
-    ciz()
-    expect(screen.getByRole('button', { name: /^Teklif listesine git/ }).textContent).not.toMatch(/\(/)
+  it('"Sırada ne var?": Teklif listesine git kartı liste boşken çizilmez (prototip: liste boşsa eylem yok; URN-372/A4b), doluyken sayıyla durur (SR-90)', () => {
+    const dolu = (urunler: KabukListesi['urunler']): KabukListesi => ({ urunler, ekle: () => {}, onAdet: () => {}, onSil: () => {}, onGeriKoy: () => {}, onTemizle: () => {}, onAc: () => {}, iller: [] })
+    for (const bos of [null, dolu([])]) {
+      render(<KabukListeBaglam.Provider value={bos}><OlcuBaglam.Provider value={false}><SeriGovdesi dil="tr" veri={VERI} katalogHazir katalogHavuzu={[]} /></OlcuBaglam.Provider></KabukListeBaglam.Provider>)
+      expect(screen.queryByRole('button', { name: /^Teklif listesine git/ })).toBeNull()
+      cleanup()
+    }
+    render(<KabukListeBaglam.Provider value={dolu([{ sku: 'A', ad: 'A', adet: 2 }])}><OlcuBaglam.Provider value={false}><SeriGovdesi dil="tr" veri={VERI} katalogHazir katalogHavuzu={[]} /></OlcuBaglam.Provider></KabukListeBaglam.Provider>)
+    expect(screen.getByRole('button', { name: /^Teklif listesine git/ }).textContent).toContain('(2 ürün)')
   })
 
   describe('URN-352: sayfa sonu katalog adımı (prototip katalog.js "11-24 Recep", ss.katalog-ac / ss.katalog-indir)', () => {
@@ -657,7 +664,7 @@ describe('SeriGovdesi', () => {
       for (const veri of [{ ...VERI, kod: 'seri-yok-x' }, VERI]) {
         ciz(false, veri)
         expect(adimDugmesi(/Kataloğu (açın|indirin)/)).toBeNull()
-        expect(adimDugmesi(/^Teklif listesine git/)).not.toBeNull()
+        expect(adimDugmesi(/^Teklif listesine git/)).toBeNull()
         cleanup()
       }
       vi.stubEnv('NEXT_PUBLIC_BELGE_PDF_KOKU', '')

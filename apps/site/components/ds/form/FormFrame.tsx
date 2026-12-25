@@ -31,7 +31,7 @@ export interface FormFrameProps {
   ozet?: FormFrameOzet;
   geri?: { ad: string; onClick: () => void } | null;
   /** Asıl düğme her adımda dolu (Button ana). son: son adım (Gönder). kalan: "2 zorunlu alan kaldı". */
-  ileri?: { ad: string; onClick: (e?: React.MouseEvent) => void; son?: boolean; kalan?: string };
+  ileri?: { ad: string; onClick: (e?: React.MouseEvent) => void; son?: boolean; kalan?: string; /** Pasif çizilir (henüz açık değil, gönderim sürüyor): tıklanmaz. */ disabled?: boolean };
   /** "Baştan başla": yanıtları siler, 1. adıma döner. gorunur false → gizli (henüz yanıt yokken). */
   sifirla?: { ad: string; onClick: () => void; gorunur?: boolean;
     /** Verilirse önce sorar: "Girdikleriniz silinsin mi?" · Evet, sil · Vazgeç. */
@@ -91,7 +91,7 @@ export function FormFrame({ adimlar = [], adimlarEtiket, not, ozet, geri, ileri,
   const cubukMob = (
     <div style={{ position: 'sticky', bottom: 0, zIndex: 20, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)', margin: '0 calc(-1 * var(--space-page-mobile))', padding: 'var(--bosluk-10) var(--space-page-mobile) calc(88px + env(safe-area-inset-bottom, 0px))' /* zemin ekranın dibine kadar: alt sekme çubuğuyla arada boşluk yok (doğrulama 10-27) */, background: 'hsl(var(--surface-page) / 0.94)', backdropFilter: 'blur(var(--bosluk-12))', WebkitBackdropFilter: 'blur(var(--bosluk-12))', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
       {ileri && ileri.kalan ? <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', textAlign: 'center' }}>{ileri.kalan}</span> : null}
-      <div style={{ display: 'flex', gap: 'var(--bosluk-8)' }}>{geri ? <Button tur="cerceveli" onClick={geri.onClick} aria-label={geri.ad} style={{ flex: 'none', width: 'var(--kontrol-52)', padding: 0 }}>‹</Button> : null}{ileri ? <Button tur="ana" tam onClick={ileriBas} style={{ flex: 1 }}>{ileri.ad}</Button> : null}</div>
+      <div style={{ display: 'flex', gap: 'var(--bosluk-8)' }}>{geri ? <Button tur="cerceveli" onClick={geri.onClick} aria-label={geri.ad} style={{ flex: 'none', width: 'var(--kontrol-52)', padding: 0 }}>‹</Button> : null}{ileri ? <Button tur="ana" tam onClick={ileriBas} disabled={ileri.disabled === true} style={{ flex: 1 }}>{ileri.ad}</Button> : null}</div>
     </div>
   );
   const adimGos = <FormAdimlar adimlar={adimlar} adimlarEtiket={adimlarEtiket} mobil={mobil} dil={dil} />; /* adım göstergesi ortak (11-23: QuotePanel de kullanır) */
@@ -101,7 +101,7 @@ export function FormFrame({ adimlar = [], adimlarEtiket, not, ozet, geri, ileri,
       {silEl /* Baştan başla: bütün yanıtları siler, 1. adıma döner (Recep 10-27) */}
       <span style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-12) var(--bosluk-16)' }}>
         {ileri && ileri.kalan ? <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{ileri.kalan}</span> : null}
-        {ileri ? <Button tur="ana" onClick={ileriBas}>{ileri.ad}</Button> : null /* 11-10 Recep inceleme: asıl düğme her adımda dolu (mobille aynı) */}
+        {ileri ? <Button tur="ana" onClick={ileriBas} disabled={ileri.disabled === true}>{ileri.ad}</Button> : null /* 11-10 Recep inceleme: asıl düğme her adımda dolu (mobille aynı) */}
       </span>
     </div>
   );

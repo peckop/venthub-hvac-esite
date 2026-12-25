@@ -326,15 +326,17 @@ describe('HesapSayfasi · Adreslerim ve Bilgilerim', () => {
     expect(within(kimlik).getByText('ayse@example.com')).toBeTruthy()
   })
 
-  it('boş listeler hata değildir: iki boş durum metni ve iki ekleme düğmesi', () => {
+  it('boş listeler hata değildir: adreste boş durum metni ve ekleme düğmesi; fatura bilgisi BOŞ AÇIK tek form (STS-82: liste ve Ekle yok)', () => {
     const bos: Pick<HesapSayfasiProps, 'adresler' | 'profiller'> = { adresler: { tur: 'tamam', adresler: [] }, profiller: { tur: 'tamam', profiller: [] } }
     const { unmount } = render(<HesapSayfasi {...props({ ...bos, sekme: 'adresler' })} />)
     expect(screen.getByText(T('hs.adr-bos'))).toBeTruthy()
     expect(screen.getByRole('button', { name: T('hs.k-adr-ekle') })).toBeTruthy()
     unmount()
     render(<HesapSayfasi {...props({ ...bos, sekme: 'bilgiler' })} />)
-    expect(screen.getByText(T('hesap.fatura.bos'))).toBeTruthy()
-    expect(screen.getByRole('button', { name: T('hesap.fatura.ekle') })).toBeTruthy()
+    expect(screen.queryByText('Kayıtlı fatura bilginiz yok.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Fatura bilgisi ekle' })).toBeNull()
+    expect(screen.getByRole('button', { name: T('hf.kaydet') })).toBeTruthy()
+    expect(screen.getAllByRole('radio', { name: T('hf.bireysel') })).toHaveLength(1)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })

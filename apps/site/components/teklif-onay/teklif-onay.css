@@ -64,6 +64,24 @@
   box-sizing: border-box;
   overflow: hidden;
 }
+/* STS-92: A4 belge önizlemesi. Yükseklik prototiptedir (80vh); yalnız dikey kayar, kâğıt kabın genişliğine sığdırılır (BelgeOnizle, zoom). */
+[data-teklif-onay] .to-belge {
+  height: 80vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: hsl(var(--surface-inset));
+}
+/* STS-105 K5: yazdırmada belge kutusu 80vh kayan kutu değildir; belgenin TAMAMI basılır (toplam ve koşullar kesilmez). */
+@media print {
+  [data-teklif-onay] .to-belge {
+    height: auto;
+    overflow: visible;
+  }
+}
+[data-teklif-onay] .to-belge:focus-visible {
+  outline: var(--cizgi-kalin) solid hsl(var(--primary-navy));
+  outline-offset: -2px;
+}
 [data-teklif-onay] .to-kutu-ust {
   display: flex;
   align-items: baseline;

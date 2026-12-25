@@ -1,15 +1,17 @@
 'use client';
 
 import React from 'react';
-import { ZincirNoktalari } from './ZincirNoktalari';
-import { onayla } from './onay'; import { PanoGorunum, PanoKart, useKalanYukseklik } from './pano';
-import { Badge } from '../surface/Badge';
+
 import { Button } from '../button/Button';
-import { RowMenu } from './RowMenu';
 import { TextField } from '../form/TextField';
-import { DurumCubuguBaglam, basHarf } from '../shell/KiyasBaglam';
 import { aramaVurgula } from '../listing/arama';
+import { basHarf,DurumCubuguBaglam } from '../shell/KiyasBaglam';
+import { Badge } from '../surface/Badge';
+import { onayla } from './onay'; 
+import { PanoGorunum, PanoKart, useKalanYukseklik } from './pano';
+import { RowMenu } from './RowMenu';
 import type { ZincirNoktalariProps } from './ZincirNoktalari';
+import { ZincirNoktalari } from './ZincirNoktalari';
 
 /**
  * DataTable · Veri tablosu — panel listeleri (ürünler, fiyatlar, teklifler, siparişler) için tek tablo.
@@ -33,9 +35,11 @@ export interface DataTableSutun {
   esnek?: boolean;
   /** Dar pencerede gizlenme sırası (11-13): küçük sayı = önemli, en son gizlenir. Verilmezse soldan sağa; son sayı sütunu (tutar) korunur. İlk sütun hiç gizlenmez. */
   oncelik?: number;
+  /** Kart görünümünde bu sütun hiç yazılmaz (ör. arka ucu olmayan, verisiz sütun). Varsayılan: sütun kartta çizilir. Tablo görünümünü etkilemez. */
+  kartGizle?: boolean;
 }
 /** Hücre: düz yazı · iki satır (ana + alt) · rozetler (Badge). Rozet hücresine zincir: Array<{ durum: 'tamam'|'sirada'|'bos'; ad; durumAd }> (nokta dizisi) ve zAlt (yazı) eklenebilir (11-14). Tablo 3 sütuna inecek kadar daralırsa kart satırına geçer. */
-export type DataTableHucre = string | number | { ana: string; alt?: string; /** 11-30: satırda küçük resim (28 px), adın solunda; yoksa kutu çizilmez. */ gorsel?: string } | { /** 11-30 d-8: alt: rozetin altında yazı (sıradaki adım). */ alt?: string; altTon?: 'tehlike' | 'uyari'; rozetler: Array<{ ad: string; sinif?: 'nesnel' | 'hukum' | 'soluk' | 'tehlike'; /** 11-30: rozet değil düz yazı (dikkat istemeyen durum). */ duz?: boolean }> } | { giris: DataTableGiris } | { /** 11-30 d-8: iki satırlı kısa hücre (kesilmez; altTon: alt satır rengi). */ iki: true; ana: string; alt?: string; altTon?: 'tehlike' | 'uyari'; /** 12-01 d-13: hücre ipucu (ör. maliyet yok). */ ipucu?: string } | { /** 11-30 d-8: kâr % + ince çubuk (yuzde 0–100; eksi kırmızı). */ kar: { yazi: string; yuzde: number; eksi?: boolean; ipucu?: string } } | { /** 11-30 d-8: baş harf dairesi. */ kisi: { ad: string; ben?: boolean; etiket?: string } } | { /** 12-03: satırın işi düğme (satırı açmaz). */ dugme: { ad: string; onClick: () => void; disabled?: boolean } } | { /** 11-30: değer tanımlı değil (0'dan ayrı): "—" çizilir, ekran okuyucu "tanımlı değil". Düz "–"/"—" yazısı K7 gereği boş çizilir. */ tanimsiz: true } | null;
+export type DataTableHucre = string | number | { ana: string; alt?: string; /** 11-30: satırda küçük resim (28 px), adın solunda; yoksa kutu çizilmez. */ gorsel?: string; /** Adres yokken de BOŞ görsel kutusu çizilir (prototipteki yerinde; görsel verisi gelene dek). */ gorselKutu?: boolean } | { /** 11-30 d-8: alt: rozetin altında yazı (sıradaki adım). */ alt?: string; altTon?: 'tehlike' | 'uyari'; rozetler: Array<{ ad: string; sinif?: 'nesnel' | 'hukum' | 'soluk' | 'tehlike'; /** 11-30: rozet değil düz yazı (dikkat istemeyen durum). */ duz?: boolean }> } | { giris: DataTableGiris } | { /** 11-30 d-8: iki satırlı kısa hücre (kesilmez; altTon: alt satır rengi). */ iki: true; ana: string; alt?: string; altTon?: 'tehlike' | 'uyari'; /** 12-01 d-13: hücre ipucu (ör. maliyet yok). */ ipucu?: string } | { /** 11-30 d-8: kâr % + ince çubuk (yuzde 0–100; eksi kırmızı). */ kar: { yazi: string; yuzde: number; eksi?: boolean; ipucu?: string } } | { /** 11-30 d-8: baş harf dairesi. */ kisi: { ad: string; ben?: boolean; etiket?: string } } | { /** 12-03: satırın işi düğme (satırı açmaz). */ dugme: { ad: string; onClick: () => void; disabled?: boolean } } | { /** 11-30: değer tanımlı değil (0'dan ayrı): "—" çizilir, ekran okuyucu "tanımlı değil". Düz "–"/"—" yazısı K7 gereği boş çizilir. */ tanimsiz: true } | null;
 /** Sayı giriş hücresi (11-18 · sayım listede): TextField hucre. Tık satırı açmaz; ↓ / Enter alttaki, ↑ üstteki giriş hücresine geçer. */
 export interface DataTableGiris { id: string; etiket: string; deger: string; onDeger: (v: string) => void; hata?: boolean; /** Boşken soluk yazı (hücrenin yazılabilir olduğu görünsün). */ yerTutucu?: string; }
 export interface DataTableSatir {
@@ -121,7 +125,7 @@ export interface DataTableProps {
 
 /** Hücrenin bütün kollarının birleşik görünümü: arşivdeki özellik denetimleri (h.dugme, h.kar ...) için; yalnız DataTable içinde. */
 interface HucreNesne {
-  ana?: string; alt?: string; altTon?: 'tehlike' | 'uyari'; gorsel?: string; ipucu?: string; iki?: true; tanimsiz?: boolean;
+  ana?: string; alt?: string; altTon?: 'tehlike' | 'uyari'; gorsel?: string; gorselKutu?: boolean; ipucu?: string; iki?: true; tanimsiz?: boolean;
   rozetler?: Array<{ ad: string; sinif?: 'nesnel' | 'hukum' | 'soluk' | 'tehlike'; duz?: boolean; durum?: string }>;
   zAlt?: string; zincir?: ZincirNoktalariProps['zincir']; giris?: DataTableGiris;
   kar?: { yazi: string; yuzde: number; eksi?: boolean; ipucu?: string };
@@ -222,6 +226,7 @@ export function DataTable({ aramaVurgu, grupla, doldur = false, solPanel, sagPan
     if (typeof h === 'object' && h.kar) return <span className="vh-tablo-kar" data-eksi={h.kar.eksi ? '' : undefined} title={h.kar.ipucu || undefined}><span>{h.kar.yazi}</span><span className="vh-pano-kar-cubuk" aria-hidden="true"><span style={{ width: h.kar.yuzde + '%' } /* çalışma anı */}></span></span></span> /* 11-30 d-8: kâr % + ince çubuk (eksi kırmızı) */;
     if (typeof h === 'object' && h.kisi) return <span className="vh-pano-kisi" data-ben={h.kisi.ben ? '' : undefined} role="img" aria-label={(h.kisi.etiket ? h.kisi.etiket + ': ' : '') + h.kisi.ad} title={h.kisi.ad}>{basHarf(h.kisi.ad)}</span> /* 11-30 d-8: sorumlu baş harf dairesi */;
     if (typeof h === 'object' && h.iki) return <span className="vh-tablo-iki" title={h.ipucu || undefined}><span className="vh-tablo-ust" title={h.ipucu ? undefined : typeof h.ana === 'string' ? h.ana : undefined}>{V(h.ana)}</span>{h.alt ? <span className="vh-tablo-alt" data-ton={h.altTon || undefined} title={typeof h.alt === 'string' ? h.alt : undefined}>{h.alt}</span> : null}</span> /* 11-30 d-8: iki satırlı kısa hücre, kesilmez */;
+    if (typeof h === 'object' && !h.gorsel && h.gorselKutu) { const { gorselKutu, ...h1 } = h; void gorselKutu; return <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', minWidth: 0 }}><span data-dt-gorsel-kutu="" aria-hidden="true" style={{ flex: 'none', display: 'block', width: 'var(--bosluk-28)', height: 'var(--bosluk-28)', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-inset))' }} />{hucre0(h1, ana)}</span>; } /* görsel verisi yok: boş kutu */
     if (typeof h === 'object' && h.gorsel) { const { gorsel, ...h1 } = h; return <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', minWidth: 0 }}><img src={gorsel} alt="" loading="lazy" style={{ flex: 'none', display: 'block', width: 'var(--bosluk-28)', height: 'var(--bosluk-28)', objectFit: 'contain', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-card))' }} />{hucre0(h1, ana)}</span>; } /* 11-30 OPS (ürün listesi 8): satırda küçük resim; resim yoksa kutu çizilmez */
     if (typeof h === 'object') return <span style={{ display: 'flex', flexDirection: 'column', gap: 0, minWidth: 0, lineHeight: 1.3 }}><span style={{ fontWeight: ana ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', ...(icerikGore ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, whiteSpace: 'normal', maxWidth: 'var(--kolon-genis)', overflowWrap: 'anywhere' } : { whiteSpace: 'nowrap' }) /* 11-30: içeriğe göre kipte uzun ad sütunun en az genişliğini büyütmesin; en çok iki satır */ }} title={typeof h.ana === 'string' ? h.ana : undefined}>{V(h.ana)}</span>{h.alt ? <span style={{ fontSize: 'var(--size-caption)', lineHeight: 1.3, color: 'hsl(var(--text-body))', maxHeight: '1.3em', maxWidth: icerikGore ? 'var(--kolon-genis)' : undefined, whiteSpace: ana && !icerikGore ? 'nowrap' : 'normal' /* 11-04: sayı sütununda tutar bölünmez, alt satır (liste fiyatı, kampanya) sığmazsa iner · 11-13: ilk sütunda alt satır kırılmaz, sığmazsa … (kırılınca alttaki satıra biniyordu) */, overflow: ana ? 'hidden' : undefined, textOverflow: ana ? 'ellipsis' : undefined }} title={ana ? h.alt : undefined}>{V(h.alt)}</span> : null}</span>;
     return <span style={{ fontWeight: ana ? 600 : 400 }}>{V(typeof h === 'number' ? String(h) : h)}</span>;
@@ -272,7 +277,7 @@ export function DataTable({ aramaVurgu, grupla, doldur = false, solPanel, sagPan
   const kipG = !mobil && (kip === 'kart' || kip === 'pano') ? kip : null;
   if (mobil && satirlar.length && satirlar.every((x) => x.panoKart)) return <div ref={(x) => { olcR.current = x; tabR.current = x; }} data-dt-kartlar="" className="vh-tel-liste">{solPanel || null}<div role="list" aria-label={etiket} className="vh-tel-kartlar">{satirlar.map((x) => <PanoKart key={x.id} r={x} telKip onSatir={onSatir} sagTik={sagTik} rozet={(h) => hucre(h)} />)}</div>{bosEl}{sayfaEl}{menEl}</div> /* 12-01 d-12: telefonda Teklif kartı (Pano ile aynı parça); solPanel telefonda üst şerit (durum hapları + özet) */;
   if (kipG) {
-    const [ilk, ...diger] = sutunlar;
+    const [ilk, ...diger] = sutunlar.filter((s) => s.kartGizle !== true);
     const dol = (r: DataTableSatir, s: { id: string }) => { const h = r.hucreler[s.id] as HucreGevsek; return !(h == null || h === '' || h === '–' || h === '—' || h === '-' || (h && typeof h === 'object' && (h.tanimsiz || (Array.isArray(h.rozetler) && !h.rozetler.length)))); };
     const yazi = (h: HucreGevsek) => (h == null ? '' : typeof h === 'object' ? (h.ana != null ? String(h.ana) : '') : String(h));
     const kartKap = (r: DataTableSatir, ic: React.ReactNode) => <div key={r.id} role="listitem" data-dt-kart="" tabIndex={0} aria-label={satirAd(r)} onClick={(e) => { if ((e.target as Element).closest && (e.target as Element).closest('button,a,input') && (e.target as Element).closest('[data-dt-kart]') !== e.target) return; if (mobil && secim && S.length) { cevir(r.id, e); return; } /* f-73 Recep (Takip ek önerisi): telefonda seçim kipinde dokunuş seçer */ if (onSatir) onSatir(r.id); }} onKeyDown={(e) => { if (e.key === 'Enter' && onSatir) { e.preventDefault(); onSatir(r.id); } }} onContextMenu={mobil && secim ? (e) => { e.preventDefault(); cevir(r.id, e); try { if (navigator.vibrate) navigator.vibrate(12); } catch {} } /* f-73 Recep: telefonda uzun basınca seçim (Gmail, Dosyalar alışkanlığı); menü ⋯ düğmesinde */ : sagTik(r.id)} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', minWidth: 0, padding: kart ? 'var(--bosluk-8) var(--bosluk-10)' : 'var(--bosluk-10) var(--bosluk-12)', boxSizing: 'border-box', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-card))', color: r.soluk ? 'hsl(var(--text-body))' : undefined, cursor: onSatir ? 'pointer' : undefined }}>{ic}</div>;
@@ -293,7 +298,7 @@ export function DataTable({ aramaVurgu, grupla, doldur = false, solPanel, sagPan
     return <YanKap sol={solPanel}><PanoGorunum kokRef={(x) => { olcR.current = x; tabR.current = x; }} pano={pano || { sutunlar: [] }} satirlar={satirlar} etiket={etiket} onSatir={onSatir} sagTik={sagTik} eskiKart={kartEl} rozet={(h) => hucre(h)} ust={pano && pano.ozet ? null : topY} menEl={menEl} M={M} /></YanKap> /* 11-30 d-9: Kart ve Panoda da aynı süzgeç sütunu (solPanel) */;
   }
   if (kartMi) {
-    const [ilk, ...diger] = sutunlar;
+    const [ilk, ...diger] = sutunlar.filter((s) => s.kartGizle !== true);
     return (
       <div ref={(x) => { olcR.current = x; tabR.current = x; }} data-dt-tablo="" role="list" aria-label={etiket} style={kap}>
         {cubuk}{sutunTum.length > 3 && !sutunDisarda ? <div style={{ position: 'sticky', left: 0, width: '100%', boxSizing: 'border-box', zIndex: 2, display: 'flex', justifyContent: 'flex-end', background: 'hsl(var(--surface-card))' /* tur 14: tablo yatay kayınca düğme sağ kenar dışında kalıp kesiliyordu; görünür alana sabit */, borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}><button type="button" aria-haspopup="dialog" aria-label={M('dt.sutunlar')} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSutMen(sutMen ? null : { x: r.right - 260, y: r.bottom + 4 }); }} style={{ display: 'inline-flex', flex: 'none', whiteSpace: 'nowrap', alignItems: 'center', gap: 'var(--bosluk-6)', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-12)', border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))', font: 'inherit', fontSize: 'var(--size-body-small)', fontWeight: 600, cursor: 'pointer' }}>⚙ {M('dt.sutunlar')}</button></div> : null /* 11-15 tur 10: 900 ve 390 px'te de sütun paneli */}

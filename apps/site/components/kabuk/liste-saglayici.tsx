@@ -22,6 +22,8 @@ export interface KabukListesi {
   onTemizle: NonNullable<QuotePanelProps['onTemizle']>
   /** Paneldeki ürün adı ve fotoğrafı düğmedir: ürüne buradan gidilir. */
   onAc: NonNullable<QuotePanelProps['onAc']>
+  /** Kalemin ürün adresi (o dilde; yoksa diğer dil), bilinmiyorsa `undefined`. Sepet sayfası ürün adını gerçek bağlantı çizmek için okur (STS-103, prototip Sepet.dc.html satır 18 ve 23). */
+  urunAdresi?: (sku: string) => string | undefined
   /** "Sonraya saklananlar" (TL-26, TL-30): satır listeden çıkıp hatırlanır. */
   saklananlar?: QuotePanelProps['saklananlar']
   onSakla?: QuotePanelProps['onSakla']

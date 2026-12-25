@@ -20,7 +20,7 @@ import { olcuCizimiOku, olcuyuYayindakilereSuz, type OlcuCizimi } from './olcu-c
 import { seriKaydiOku, type SeriKaydi } from './seri-kaydi'
 import { kasaBolumleri, type KasaBolumu } from './kasa-bolumu'
 import { sayfaAtfiniAyikla } from './sayfa-atfi'
-import { enBuyukEgrili } from './seri-egri-oneri'
+import { sonEgrili } from './seri-egri-oneri'
 import { otekiSeriler, turOzeti, type TurOzeti } from './tur-ozeti'
 import { SES_ANAHTARLARI } from './ses-alani'
 import { bulucuDegerleri, type BulucuDegerleri } from './tur-bulucu'
@@ -559,8 +559,8 @@ export async function seriSayfasi(
   for (const c of cifter) c.satir.egri = egriKademeleri(egriSatirlari.filter((k) => k.model_id === c.id), c.teknik, dil, etiket.hiz)
   const siraHaritasi = new Map(modelSiralari.flatMap(([id, sira]) => { const c = cifter.find((x) => x.id === id); return c === undefined ? [] : [[c.satir.sku, sira] as const] }))
   const sirali = seriModelSirala(cifter.map((c) => c.satir), siraHaritasi)
-  // Fan performansı varsayılan modeli (SR-65; prototip girdi yokken EN BÜYÜK eğrili model, girdi girilince istemci yeten en küçüğü seçer); hiçbirinde eğri yoksa bölüm yer tutucudur.
-  const egriModeli = enBuyukEgrili(sirali)
+  // Fan performansı varsayılan modeli (SR-65; prototip girdi yokken eğrili modellerin SONUNCUSU (Aile.dc.html:124), girdi girilince istemci yeten en küçüğü seçer); hiçbirinde eğri yoksa bölüm yer tutucudur.
+  const egriModeli = sonEgrili(sirali)
   const egriOlcusu = egriModeli === undefined ? undefined : cifter.find((c) => c.satir === egriModeli)?.olcu
   const kademeler = new Map<string, SesKademesi[]>()
   for (const c of cifter) kademeler.set(c.satir.sku, kademeSatirlari.filter((k) => k.model_id === c.id))

@@ -54,6 +54,15 @@ export function markasizAd(ad: string, marka: string | undefined): string {
   return kalan.trim()
 }
 
+/**
+ * Model SATIR adı (tür bloğu, tür ve grup listesi): prototip bu yüzeylerde kart-dili-modeller `r[0]` yazar, markasızdır (katalog.js:423 `modeller`, `ad: r[0]`;
+ * Arama.dc.html:70). Veride EN adı marka ön ekli gelir ("Vortice CA 150 MD") ve bazı ailelerde marka iki kez yazılıdır ("Vortice VORTICE VARIO"): önek en çok iki kez atılır.
+ * Ölçüm (25 Aralık, 1301 model): EN adı r[0] ile aynı 222 → 987 (TR 1243 aynı kalır). Arama isabet satırı, başlık, kart ve teklif listesi adı markalı kalır.
+ */
+export function modelSatirAdi(ad: string, marka: string | undefined): string {
+  return markasizAd(markasizAd(ad, marka), marka)
+}
+
 /** Modelin DS `suz` kaydı: tür ve marka her zaman, motor, kanal çapı ve koruma yalnız değeri olan modelde. */
 export function suzDegerleri(m: SuzKaynagi): Record<string, string | number> {
   const suz: Record<string, string | number> = { [GRUP_SUZGEC.tur]: m.tur, [GRUP_SUZGEC.marka]: m.marka_suz }

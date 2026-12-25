@@ -71,9 +71,9 @@ function SatirSecici({ eksenler, S, sec, etiket, style }: { eksenler: VariantPic
 export function VariantPicker({ eksenler = [], secim, onSecim, satirAra, yerlesim = 'cip', etiket, mobil = false, style }: VariantPickerProps) {
   const [ic, setIc] = React.useState(() => Object.fromEntries(eksenler.map((e) => [e.id, e.secili ?? (e.secenekler[0] && e.secenekler[0].deger)])) as Record<string, string>);
   const S = secim ?? ic;
-  // Satır yerleşiminde (masaüstü) çap + motor: tek değerli ikinci eksen de çizilir (prototip `Urun.dc.html` motorlar.map, "Çap · Motor" + "AC"); birinci eksen en az iki seçenekli kalır.
-  const tekIkinci = yerlesim === 'satir' && !mobil && (eksenler[0]?.secenekler || []).length >= 2 && (eksenler[1]?.secenekler || []).length === 1;
-  const gor = eksenler.filter((e, i) => (e.secenekler || []).length >= 2 || (tekIkinci && i === 1));
+  // Prototip bundle VariantPicker (kaynak/bundle.js:10790+): yalnız en az iki seçenekli eksen çizilir; tek değerli motor ekseni ("AC") çizilmez, satır etiketi ("Çap · Motor")
+  // eksen adlarını yine taşır. 25 Aralık ölçümü (VRT-16153 EN, 1366): prototip kapağında "AC" düğmesi yok; URN-352 (#3569) bunu yanlış varsaymıştı.
+  const gor = eksenler.filter((e) => (e.secenekler || []).length >= 2);
   if (!gor.length) return null;
   const sec = (id: string, d: string) => { const y = { ...S, [id]: d }; if (secim === undefined) setIc(y); if (onSecim) onSecim(y, id); };
   if (yerlesim === 'satir' && !mobil) return <SatirSecici eksenler={gor} S={S} sec={sec} etiket={etiket} style={style} />;

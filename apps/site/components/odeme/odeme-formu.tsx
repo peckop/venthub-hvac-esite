@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { formatPrice } from '@/components/ds/data/bicim'
@@ -37,7 +37,9 @@ import { OdemeReddiKarti } from './odeme-reddi'
  * ⛔ GERÇEK PARA/SİPARİŞ YOK. Bu bileşen ödeme isteği, sipariş kaydı, kupon denetimi ya da herhangi bir ağ çağrısı ÜRETMEZ; `lib/odeme/*` içe alınmaz.
  * Girilen değerler yalnız bu bileşenin bellek durumundadır: depoya yazılmaz, günlüğe düşmez, adrese konmaz. Kart numarası/CVV/son kullanma alanı
  * YOKTUR (OD-17: kesikli kutuda "kart bilgileri ödeme kuruluşunun güvenli formunda girilir" yazar; kart alanı ödeme kuruluşunundur).
- * Son adımın eylemi ancak üst bileşen `onGonder` verirse çizilir (gönderim ucu); verilmezse (bugün) adım "Gönderim henüz açık değil" der, düğme çizilmez.
+ * Son adımın eylemi (OD-31) HER ZAMAN çizilir: ancak üst bileşen `onGonder` verirse ve kapılar açıksa etkindir; verilmezse (bugün) düğme PASİF çizilir ve
+ * yanında kalıcı "Henüz açık değil" (`odeme.henuz-acik-degil`) yazar. Gönderim sürerken de pasiftir (çift gönderim yok). Kupon alanı (OD-25) ve kart
+ * yeri (OD-17) aynı kalıpla HAD yüzeyidir: arka ucu (kuponun tahsile yansıması, kart formu) olmayan öğe çizilir, pasiftir, yanında yazı durur.
  *
  * Fiyatsız kalem (OD-26, TASARIM + OPS kararı): satır tutarı "Fiyat sorulur", toplamın altına "Fiyatsız n kalem toplama dahil değildir."; ayrıca
  * fiyatsız kalem varken gönderim AÇILMAZ (sipariş engeli ödeme kuralıdır; fail-closed).
@@ -69,10 +71,20 @@ export interface OdemeFormuProps {
    * açılır; söz dönmezse (eşzamanlı çağrı) sayfa değişene dek kilitli kalır. Çağrıya yalnız dört adımı da geçmiş, etkin yöntemi yazılmış durum gider.
    */
   onGonder?: (durum: SiparisDurumu) => void | Promise<void>
+  /** Ödeme kuruluşunun kart formu sayfada hazır mı (bugün YOK, varsayılan false): kart seçiliyken gönderim yalnız hazırsa açılır (STS-106 K1). */
+  kartHazir?: boolean
 }
 
 type Adim = 1 | 2 | 3 | 4
 const ADIMLAR: readonly Adim[] = [1, 2, 3, 4]
+
+/**
+ * Ö1 (STS-106): 3. adımın "Devam" düğmesi ile 4. adımın son düğmesi aynı düğmedir; Enter'a basılı tutmak ya da çift tıklamak son kontrol ekranı görülmeden
+ * gönderim yapabilirdi. 4. adıma girildikten sonra bu süre içindeki tıklamalar yok sayılır (kullanıcı ekranı okuyamadan gönderim olmaz).
+ */
+export const SON_ADIM_KILIDI_MS = 800
+/** Saat okuması bileşen dışında (React Compiler: olay işleyicisinde bile doğrudan `Date.now` saf olmayan çağrı sayılır). */
+const saatMs = (): number => Date.now()
 
 const t = (x: string): string => x.trim()
 const KOLON_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', minWidth: 0 } as const
@@ -90,13 +102,14 @@ function sayfaBasinaGit(): void {
   }
 }
 
-export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler, listeyiDuzenle, reddedildi = false, onGonder }: OdemeFormuProps) {
+export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler, listeyiDuzenle, reddedildi = false, onGonder, kartHazir = false }: OdemeFormuProps) {
   const [ham, setDurum] = useState<SiparisDurumu>(BOS_DURUM)
   const [onayImza, setOnayImza] = useState<string | null>(null)
   const [adim, setAdim] = useState<Adim>(1)
   const [hataK, setHataK] = useState<readonly string[] | null>(null)
   const [red, setRed] = useState(reddedildi)
   const [gonderiliyor, setGonderiliyor] = useState(false)
+  const [gonderimHatasi, setGonderimHatasi] = useState<'kesin' | 'belirsiz' | null>(null)
 
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => odemeMetni(metin, anahtar, degerler)
   const yerel = dil === 'en' ? 'en-US' : 'tr-TR'
@@ -118,11 +131,26 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
   const f = durum.fatura
   const firma = f.tur === 'firma'
   // Gönderim ancak: gönderim ucu bağlı, fiyatsız kalem yok ve iki yasal metnin adresi var (okunamayan metne onay alınmaz).
-  const gonderimAcik = onGonder !== undefined && ozet.fiyatsizSayi === 0 && adresler.onBilgi !== null && adresler.mesafeli !== null
+  // Havale seçiliyken alıcı ve IBAN dolu olmalı (boş değerle "havale yapın" denmez); kart seçiliyken ödeme kuruluşunun kart yeri hazır olmalı (STS-106 K1).
+  const odemeHazir =
+    durum.odeme === 'havale' ? t(ayar.havale?.alici ?? '') !== '' && t(ayar.havale?.iban ?? '') !== '' : durum.odeme === 'kart' ? kartHazir : true
+  const gonderimAcik = onGonder !== undefined && ozet.fiyatsizSayi === 0 && adresler.onBilgi !== null && adresler.mesafeli !== null && odemeHazir
 
   const teslimatYaz = (alan: keyof TeslimatAdresi) => (v: string) => setDurum((s) => ({ ...s, teslimat: { ...s.teslimat, [alan]: v } }))
   const faturaYaz = <K extends keyof FaturaBilgisi>(alan: K, v: FaturaBilgisi[K]) => setDurum((s) => ({ ...s, fatura: { ...s.fatura, [alan]: v } }))
+  const adimaGirisi = useRef(0)
+  const baslikRef = useRef<HTMLHeadingElement | null>(null)
+  const ilkCizim = useRef(true)
+  // K3: adım değişince odak, yeni adımı adlandıran başlığa gider (ekran okuyucu ve klavye kullanıcısı yeni adımda başlar).
+  useEffect(() => {
+    if (ilkCizim.current) {
+      ilkCizim.current = false
+      return
+    }
+    baslikRef.current?.focus({ preventScroll: true })
+  }, [adim])
   const adimaGit = (n: Adim) => {
+    adimaGirisi.current = saatMs()
     setAdim(n)
     setHataK(null)
     sayfaBasinaGit()
@@ -143,7 +171,9 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
     }
   })
 
-  const ileriTikla = () => {
+  const ileriTikla = (e?: MouseEvent) => {
+    // Ö1: 4. adıma girer girmez gelen tekrar (çift tıklama, basılı Enter) gönderim sayılmaz.
+    if (adim === 4 && ((e?.detail ?? 0) > 1 || saatMs() - adimaGirisi.current < SON_ADIM_KILIDI_MS)) return
     if (E.length > 0) {
       setHataK(E)
       return
@@ -159,11 +189,22 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
         return
       }
       setGonderiliyor(true)
-      // Gönderilen durumda etkin teslim şekli yazılır (tek seçenekte kendiliğinden seçilmişse `yontem` boş kalmasın).
-      const sonuc = onGonder({ ...durum, yontem })
-      if (sonuc !== undefined) {
-        const ac = () => setGonderiliyor(false)
-        sonuc.then(ac, ac)
+      setGonderimHatasi(null)
+      // K2: gönderim hangi yoldan düşerse düşsün düğme açılır ve görünür hata çıkar; sessiz takılma yok.
+      // İki hata AYRI söylenir: eşzamanlı fırlatma = istek hiç gitmedi (kesin "alınmadı"); reddedilen söz = istek sunucuya ulaşmış, cevap kaybolmuş olabilir
+      // (belirsiz: "alınmadı" DENMEZ, müşteri siparişlerini kontrol etmeye yönlenir; yoksa ikinci sipariş verir).
+      const basarisiz = (tur: 'kesin' | 'belirsiz') => {
+        // Kilit hatadan sonra yeniden kurulur: basılı tutulan Enter düşen uca ardışık gönderim üretmez.
+        adimaGirisi.current = saatMs()
+        setGonderiliyor(false)
+        setGonderimHatasi(tur)
+      }
+      try {
+        // Gönderilen durumda etkin teslim şekli yazılır (tek seçenekte kendiliğinden seçilmişse `yontem` boş kalmasın).
+        const sonuc = onGonder({ ...durum, yontem })
+        if (sonuc !== undefined) sonuc.then(() => setGonderiliyor(false), () => basarisiz('belirsiz'))
+      } catch {
+        basarisiz('kesin')
       }
       return
     }
@@ -213,10 +254,13 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
   }
 
   const ileriAd = adim === 4 ? M(durum.odeme === 'kart' ? 'ck.ode' : 'ck.ver') : M('ck.ileri')
-  const ileri =
-    adim === 4 && (!gonderimAcik || gonderiliyor)
-      ? undefined
-      : { ad: ileriAd, son: adim === 4, ...(gosterilen !== null ? { kalan: M('ck.kalan', { n: E.length }) } : {}), onClick: ileriTikla }
+  const ileri = {
+    ad: ileriAd,
+    son: adim === 4,
+    ...(gosterilen !== null ? { kalan: M('ck.kalan', { n: E.length }) } : {}),
+    ...(adim === 4 && (!gonderimAcik || gonderiliyor) ? { disabled: true } : {}),
+    onClick: ileriTikla,
+  }
 
   const teslimAlani = (alan: keyof TeslimatAdresi, anahtar: string, tip: 'text' | 'tel', otomatik: string, zorunlu: boolean) => (
     <TextField
@@ -256,14 +300,22 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
       adimlarEtiket={M('ck.adimlar')}
       ozet={ozetKarti}
       {...(adim > 1 ? { geri: { ad: M('ck.geri'), onClick: () => adimaGit((adim - 1) as Adim) } } : {})}
-      {...(ileri === undefined ? {} : { ileri })}
-      hata={gosterilen !== null ? { baslik: M('ck.h-baslik'), metin: gosterilen.map((k) => M(k)).join(' ') } : null}
+      ileri={ileri}
+      hata={
+        gosterilen !== null
+          ? { baslik: M('ck.h-baslik'), metin: gosterilen.map((k) => M(k)).join(' ') }
+          : gonderimHatasi === 'kesin'
+            ? { baslik: M('odeme.gonderim-hata-baslik'), metin: M('odeme.gonderim-hata') }
+            : gonderimHatasi === 'belirsiz'
+              ? { baslik: M('odeme.gonderim-belirsiz-baslik'), metin: M('odeme.gonderim-belirsiz') }
+              : null
+      }
       mobil={mobil}
       dil={dil === 'en' ? 'EN' : 'TR'}
     >
       <div style={KOLON_STILI} data-odeme-adim={adim}>
         {/* Başlık sırası: h1'den sonra h3 ("Teslim şekli", "Kontrol edin") gelir; görünmeyen h2 adımı adlandırır ve değişimini duyurur. */}
-        <h2 className="sr-only" aria-live="polite">
+        <h2 ref={baslikRef} tabIndex={-1} className="sr-only" aria-live="polite">
           {M(`ck.a${adim}`)}
         </h2>
 
@@ -422,15 +474,22 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
                   color: 'hsl(var(--text-body))',
                 }}
               >
-                {M('ck.kart-yer')}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+                  <span>{M('ck.kart-yer')}</span>
+                  {/* OD-17: kart formu (ödeme kuruluşunun güvenli formu) bu sayfaya bağlı değil: kalıcı "Henüz açık değil". */}
+                  <span data-odeme-kart-henuz="" style={{ fontWeight: 600, color: 'hsl(var(--text-strong))' }}>
+                    {M('odeme.henuz-acik-degil')}
+                  </span>
+                </div>
               </div>
             ) : null}
-            {durum.odeme === 'havale' && ayar.havale !== undefined ? (
+            {durum.odeme === 'havale' ? (
+              // OD-21 (S8): veriye bağlı öğe değer yokken de çizilir; ayar yoksa değerler "—" (alıcı unvanı ve IBAN uydurulmaz).
               <SpecGrid
                 mobil={mobil}
                 satirlar={[
-                  { ad: M('ck.alici'), v: t(ayar.havale.alici) || null },
-                  { ad: M('ck.iban'), v: t(ayar.havale.iban) || null },
+                  { ad: M('ck.alici'), v: t(ayar.havale?.alici ?? '') || '—' },
+                  { ad: M('ck.iban'), v: t(ayar.havale?.iban ?? '') || '—' },
                 ]}
               />
             ) : null}
@@ -448,6 +507,17 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
                 { ad: M('ck.a3'), v: odemeOzet || null },
               ]}
             />
+            {/* OD-25: kupon HAD yüzeyi. Edge `apply-coupon` indirimi istemcinin ara toplamından hesaplıyor ve tahsile yansıtılmıyor (`coupon_discount: 0`):
+                uygulanmış gibi görünen indirim tahsil edilmezdi. Alan ve "Uygula" pasif, yanında kalıcı "Henüz açık değil"; ağ çağrısı yok. */}
+            <div data-odeme-kupon="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--bosluk-8) var(--bosluk-12)' }}>
+              <div style={{ flex: 'var(--yazi-esnek)', minWidth: 0 }}>
+                <TextField etiket={M('ck.kupon')} id="odeme-kupon" disabled deger="" />
+              </div>
+              <Button tur="cerceveli" disabled aria-describedby="odeme-kupon-henuz">
+                {M('ck.kupon-uygula')}
+              </Button>
+              <span id="odeme-kupon-henuz" style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{M('odeme.henuz-acik-degil')}</span>
+            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
               {onayAlani('onBilgi', 'ck.ob', adresler.onBilgi)}
               {onayAlani('mesafeli', 'ck.ms', adresler.mesafeli)}
@@ -455,7 +525,7 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
             <p style={{ margin: 0, fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{M('mo.cayma')}</p>
             {!gonderimAcik ? (
               <p data-odeme-gonderim-kapali="" role="status" style={{ margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 600, lineHeight: 1.5 }}>
-                {M('teklifOnay.gonderim-kapali')}
+                {M('odeme.henuz-acik-degil')}
               </p>
             ) : null}
           </div>

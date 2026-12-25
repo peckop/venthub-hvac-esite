@@ -1,0 +1,309 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode, Suspense } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import UrunKartiSayfasi from './page'
+
+/** TSR-260 PR1: panel › Ürün kartı (okuma ve çizim). Ağ yok: Supabase, kapı ve yönlendirme sahte. */
+const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
+const istemciFabrikasi = vi.hoisted(() => vi.fn())
+const yonlendir = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }))
+vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
+vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+  useRouter: () => yonlendir,
+  usePathname: () => '/tr/panel/urunler/FAN-1',
+}))
+
+const KIRACI = '11111111-1111-4111-8111-111111111111'
+const ID = '33333333-3333-4333-8333-333333333333'
+const SERI = '22222222-2222-4222-8222-222222222222'
+const DAMGA = '2026-12-24T22:15:03.123456+00:00'
+
+interface Yanit {
+  data?: unknown
+  error?: { code?: string } | null
+}
+
+const listeSatiri = (ek: Record<string, unknown> = {}): Record<string, unknown> => ({
+  id: ID, sku: 'FAN-1', model_kodu: 'MK-1', ad_tr: 'Fan 1', ad_en: 'Fan EN 1', aile_id: SERI, aile_ad_tr: 'Lineo', marka_ad: 'Vortice', durum: 'yayinda',
+  teklif_modu: true, kdv_orani: 20, kaynak: 'unopim', guncelleme: DAMGA, gorsel_sayisi: 2, stok_adedi: null, fiyat: { min: 1250, max: 1250, para_birimi: 'TRY' }, ...ek,
+})
+const modelSatiri = (ek: Record<string, unknown> = {}): Record<string, unknown> => ({
+  id: ID, tenant_id: KIRACI, aile_id: SERI, sku: 'FAN-1', model_kodu: 'MK-1', ad_tr: 'Fan 1', ad_en: 'Fan EN 1', kisa_aciklama_tr: 'Sessiz fan', kisa_aciklama_en: null,
+  teknik: { debi: [1250, 'm3/h'], ip: 'IP44' }, ekstra: ['Sessiz', 'Enerji sınıfı A'], durum: 'yayinda', teklif_modu: true, kdv_orani: 20, kaynak: 'unopim', updated_at: DAMGA, ...ek,
+})
+
+function sahteIstemci(o: { liste?: Yanit; oku?: Yanit; kiraci?: string | null }) {
+  const rpc = vi.fn(async (ad: string) => {
+    const y = ad === 'katalog_panel_model_liste' ? o.liste : o.oku
+    return { data: y?.data ?? null, error: y?.error ?? null }
+  })
+  const kiraci = o.kiraci === undefined ? KIRACI : o.kiraci
+  return {
+    istemci: {
+      auth: {
+        getUser: async () => ({ data: { user: { id: 'u1' } }, error: null }),
+        getClaims: async () => ({ data: { claims: { sub: 'u1', app_metadata: kiraci === null ? {} : { tenant_id: kiraci } } }, error: null }),
+      },
+      rpc,
+    },
+    rpc,
+  }
+}
+const liste = (satirlar: unknown[]): Yanit => ({ data: { toplam: satirlar.length, sayfa: 1, boyut: 200, satirlar } })
+const tamam = (listeEk: Record<string, unknown> = {}, modelEk: Record<string, unknown> = {}) => ({ liste: liste([listeSatiri(listeEk)]), oku: { data: modelSatiri(modelEk) } })
+
+async function coz(dugum: ReactNode): Promise<ReactNode> {
+  if (!isValidElement(dugum)) return dugum
+  const el = dugum as ReactElement<{ children?: ReactNode }>
+  if (typeof el.type === 'function' && el.type.constructor.name === 'AsyncFunction') return coz(await (el.type as (p: unknown) => Promise<ReactNode>)(el.props))
+  const cocuklar = await Promise.all(Children.toArray(el.props.children).map(coz))
+  return cloneElement(el, undefined, ...cocuklar)
+}
+
+function suspenseBul(dugum: ReactNode): ReactElement<{ fallback?: ReactNode }> | null {
+  if (!isValidElement(dugum)) return null
+  const el = dugum as ReactElement<{ children?: ReactNode; fallback?: ReactNode }>
+  if (el.type === Suspense) return el
+  for (const c of Children.toArray(el.props.children)) {
+    const r = suspenseBul(c)
+    if (r !== null) return r
+  }
+  return null
+}
+
+async function ac(o: Parameters<typeof sahteIstemci>[0], kod = 'FAN-1', sorgu: Record<string, string> = {}, lang = 'tr') {
+  const { istemci, rpc } = sahteIstemci(o)
+  istemciFabrikasi.mockResolvedValue(istemci)
+  const el = await UrunKartiSayfasi({ params: Promise.resolve({ lang, kod }), searchParams: Promise.resolve(sorgu) })
+  render(await coz(el))
+  return rpc
+}
+
+beforeEach(() => {
+  kapi.mockReset()
+  kapi.mockResolvedValue(undefined)
+  istemciFabrikasi.mockReset()
+  yonlendir.refresh.mockReset()
+})
+afterEach(() => cleanup())
+
+describe('ürün kartı sayfası: kapı, 404, hâller', () => {
+  it('kapı geçmezse sayfa çizilmez, istemci kurulmaz, dil okunmaz (INV-YENI-SITE-PANEL-KAPI-1)', async () => {
+    kapi.mockRejectedValue(new Error('NEXT_NOT_FOUND'))
+    const params = Promise.resolve({ lang: 'tr', kod: 'FAN-1' })
+    const izle = vi.spyOn(params, 'then')
+    await expect(UrunKartiSayfasi({ params })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(izle).not.toHaveBeenCalled()
+    expect(istemciFabrikasi).not.toHaveBeenCalled()
+  })
+
+  it('geçersiz dil 404', async () => {
+    await expect(ac(tamam(), 'FAN-1', {}, 'de')).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('yükleniyor (HL-1): veri bölümü Suspense içinde; iskelet başlığı "Yükleniyor" ve etiketli iskelet; RPC henüz çağrılmamış', async () => {
+    const { istemci, rpc } = sahteIstemci(tamam())
+    istemciFabrikasi.mockResolvedValue(istemci)
+    const el = await UrunKartiSayfasi({ params: Promise.resolve({ lang: 'tr', kod: 'FAN-1' }), searchParams: Promise.resolve({}) })
+    const sinir = suspenseBul(el)
+    expect(sinir).not.toBeNull()
+    render(<>{sinir?.props.fallback}</>)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Yükleniyor')
+    expect(screen.getByLabelText('Katalog yükleniyor…')).toBeTruthy()
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('boş (HL-2): kayıt yok → 404; okuma RPC NULL (başka kiracı) → 404', async () => {
+    await expect(ac({ liste: liste([]) })).rejects.toThrow('NEXT_NOT_FOUND')
+    cleanup()
+    await expect(ac({ liste: liste([listeSatiri()]), oku: { data: null } })).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('hata (HL-3): okuma hatası ayrı hata kartı + Yeniden dene; ürün çizilmez, 404 değil', async () => {
+    await ac({ liste: { error: { code: 'XX000' } } })
+    expect(screen.getByRole('alert').textContent).toContain('okunamadı')
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Yeniden dene/ }))
+    expect(yonlendir.refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('yetkisiz (HL-4): RPC 42501 ve belirteçte kiracı yok → yetki metni, yeniden deneme yok; kiracısızda RPC çağrılmaz', async () => {
+    await ac({ liste: { error: { code: '42501' } } })
+    expect(screen.getByRole('alert').textContent).toContain('yetkiniz yok')
+    expect(screen.queryByRole('button', { name: /Yeniden dene/ })).toBeNull()
+    cleanup()
+    const rpc = await ac({ ...tamam(), kiraci: null })
+    expect(rpc).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toContain('yetkiniz yok')
+  })
+})
+
+describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => {
+  it('başlık model adı, alt satır "kod · katalog ürünü", kırıntı Ürünler › seri › ürün (ilk bağlantı listeye)', async () => {
+    await ac(tamam())
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Fan 1')
+    expect(screen.getByText(/FAN-1 · Katalog ürünü/)).toBeTruthy()
+    const kirinti = screen.getByRole('navigation', { name: 'Konum' })
+    expect(within(kirinti).getByRole('link', { name: 'Ürünler' }).getAttribute('href')).toBe('/tr/panel/urunler')
+    expect(within(kirinti).getByText('Lineo')).toBeTruthy()
+    expect(within(kirinti).getByText('Fan 1').closest('li')?.getAttribute('aria-current')).toBe('page')
+  })
+
+  it('sekme şeridi: sekiz sekme, ekrandaki sırayla; varsayılan Genel', async () => {
+    await ac(tamam())
+    const sekmeler = within(screen.getByRole('tablist', { name: 'Sekmeler arasında geç' })).getAllByRole('tab')
+    expect(sekmeler.map((t) => t.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Genel', 'Teknik', 'Görseller ve belgeler', 'Satış ve fiyat', 'Tedarik', 'İlişkiler', 'Ürün ağacı', 'Geçmiş'])
+    expect(screen.getByRole('tab', { name: 'Genel' }).getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('adresteki ?sekme= açılışta okunur; geçersiz değer Genel açar', async () => {
+    await ac(tamam(), 'FAN-1', { sekme: 'teknik' })
+    expect(screen.getByRole('tab', { name: 'Teknik' }).getAttribute('aria-selected')).toBe('true')
+    cleanup()
+    await ac(tamam(), 'FAN-1', { sekme: 'zzz' })
+    expect(screen.getByRole('tab', { name: 'Genel' }).getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('salt okunur bant görünür; yalnız durum, teklif modu ve KDV satırları yazılabilir işaretli (VB-12..14)', async () => {
+    await ac(tamam())
+    const bant = document.querySelector('[data-bant="unopim"]') as HTMLElement
+    expect(bant.textContent).toContain('VentHub kataloğundan gelir')
+    const yazilabilir = [...document.querySelectorAll('[data-alan][data-yazilabilir="true"]')].map((e) => e.getAttribute('data-alan'))
+    expect(yazilabilir.sort()).toEqual(['durum', 'kdv_orani', 'teklif_modu'])
+    expect(document.querySelectorAll('[data-alan][data-yazilabilir="false"]').length).toBeGreaterThanOrEqual(6)
+  })
+
+  it('Genel: değerler, seri/marka, maddeler; boş alan "–"; kod değiştirme devre dışı "Henüz açık değil" (EV-12)', async () => {
+    await ac(tamam({ marka_ad: null }, { ad_en: null, kisa_aciklama_en: null }))
+    const satir = (alan: string): string => (document.querySelector(`[data-alan="${alan}"]`)?.textContent ?? '').replace(/\s+/g, ' ')
+    expect(satir('sku')).toContain('FAN-1')
+    expect(satir('model_kodu')).toContain('MK-1')
+    expect(satir('aile_id')).toContain('Lineo')
+    expect(satir('marka')).toContain('–')
+    expect(satir('ad_en')).toContain('–')
+    expect(satir('kisa_aciklama_tr')).toContain('Sessiz fan')
+    expect(satir('ekstra')).toContain('Enerji sınıfı A')
+    expect(satir('durum')).toContain('Görünür')
+    expect(satir('teklif_modu')).toContain('Yalnız teklif')
+    expect((screen.getByLabelText(/KDV oranı/) as HTMLInputElement).value).toBe('20')
+    const kod = screen.getByRole('button', { name: /Kodu değiştir/ }) as HTMLButtonElement
+    expect(kod.disabled).toBe(true)
+    expect(kod.textContent).toContain('Henüz açık değil')
+  })
+
+  it('kayıt çubuğu: Kayıtlı yazar; değişiklik yokken Kaydet ve Vazgeç pasif; üst eylemler yerinde devre dışı, Föyden doldur UnoPIM\'de yok (UK-4, UK-5, UK-6)', async () => {
+    await ac(tamam())
+    expect(screen.getByText('Kayıtlı')).toBeTruthy()
+    for (const ad of [/Sitede gör/, /Stok hareketi ekle/]) {
+      const d = screen.getByRole('button', { name: ad }) as HTMLButtonElement
+      expect(d.disabled, String(ad)).toBe(true)
+      expect(d.getAttribute('title'), String(ad)).toBe('Henüz açık değil')
+    }
+    for (const ad of [/^Kaydet$/, /Değişiklikleri geri al/]) expect((screen.getByRole('button', { name: ad }) as HTMLButtonElement).disabled, String(ad)).toBe(true)
+    expect(screen.queryByRole('button', { name: /Föyden doldur/ })).toBeNull()
+  })
+
+  it('özet bandı: stok verisi yoksa ve diğer kutular "Henüz açık değil"; satış fiyatı liste satırından (UK-3)', async () => {
+    await ac(tamam())
+    const bant = document.querySelector('[data-kayit-ozet]') as HTMLElement
+    for (const ad of ['Stok', 'Yolda', 'Ayrılmış', 'Son alış', 'Satış fiyatı']) expect(within(bant).getByText(ad), ad).toBeTruthy()
+    expect(within(bant).getAllByText('Henüz açık değil')).toHaveLength(4)
+    expect(within(bant).getByText('₺1.250')).toBeTruthy()
+  })
+
+  it('Teknik: ham anahtar, birimli değer ve "alan sözlüğü henüz açık değil" notu (EV-2)', async () => {
+    await ac(tamam(), 'FAN-1', { sekme: 'teknik' })
+    expect(document.querySelector('[data-not="ham-anahtar"]')?.textContent).toContain('alan sözlüğü henüz açık değil')
+    const debi = document.querySelector('[data-teknik="debi"]') as HTMLElement
+    expect(debi.textContent).toContain('1.250 m3/h')
+    expect(document.querySelector('[data-teknik="ip"]')?.textContent).toContain('IP44')
+  })
+
+  it('Teknik boşsa boş-durum metni; satır uydurulmaz (K7)', async () => {
+    await ac(tamam({}, { teknik: {} }), 'FAN-1', { sekme: 'teknik' })
+    expect(screen.getByText(/teknik değer girilmemiş/)).toBeTruthy()
+    expect(document.querySelector('table')).toBeNull()
+  })
+
+  it('arka ucu olmayan altı sekme gizlenmez: her biri "Henüz açık değil" kartı çizer (D-4, D-7)', async () => {
+    await ac(tamam())
+    for (const ad of ['Görseller ve belgeler', 'Satış ve fiyat', 'Tedarik', 'İlişkiler', 'Ürün ağacı', 'Geçmiş']) {
+      fireEvent.click(screen.getByRole('tab', { name: ad }))
+      const panel = screen.getByRole('tabpanel', { name: ad })
+      expect(within(panel).getByRole('heading', { name: ad }), ad).toBeTruthy()
+      expect(within(panel).getByText('Henüz açık değil'), ad).toBeTruthy()
+    }
+  })
+
+  it('sekme değişimi adresi değiştirmez (UK-2)', async () => {
+    await ac(tamam())
+    fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
+    expect(screen.getByRole('tab', { name: 'Teknik' }).getAttribute('aria-selected')).toBe('true')
+    expect(yonlendir.replace).not.toHaveBeenCalled()
+    expect(yonlendir.push).not.toHaveBeenCalled()
+  })
+
+  it('İngilizce: ad_en ve EN sözlük', async () => {
+    await ac(tamam(), 'FAN-1', {}, 'en')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Fan EN 1')
+    expect(screen.getByRole('tab', { name: 'Technical' })).toBeTruthy()
+  })
+
+  it('yalnız okuma RPC\'leri çağrılır; liste SKU ile aranır, okuma kimlikle', async () => {
+    const rpc = await ac(tamam())
+    expect(rpc.mock.calls.map((c) => c[0])).toEqual(['katalog_panel_model_liste', 'katalog_panel_model_oku'])
+  })
+})
+
+describe('ürün kartı: elle eklenen ürün (kaynak=panel)', () => {
+  it('UnoPIM bandı yok; Föyden doldur yerinde devre dışı; bütün paket alanları yazılabilir işaretli, sku değil', async () => {
+    await ac(tamam({ kaynak: 'panel' }, { kaynak: 'panel' }))
+    expect(document.querySelector('[data-bant="unopim"]')).toBeNull()
+    expect((screen.getByRole('button', { name: /Föyden doldur/ }) as HTMLButtonElement).disabled).toBe(true)
+    const yazilabilir = [...document.querySelectorAll('[data-alan][data-yazilabilir="true"]')].map((e) => e.getAttribute('data-alan'))
+    expect(yazilabilir).toEqual(expect.arrayContaining(['ad_tr', 'ad_en', 'model_kodu', 'ekstra', 'durum', 'kdv_orani']))
+    expect(yazilabilir).not.toContain('sku')
+    expect(screen.getByText(/FAN-1 · Firmanıza ait ürün/)).toBeTruthy()
+  })
+})
+
+describe('yeni ürün kabuğu (HL-5)', () => {
+  it('RPC çağrılmaz; başlık "Yeni ürün"; değerler boş; Kaydet pasif; "kaydedilmedi"; yazma yok', async () => {
+    const rpc = await ac(tamam(), 'yeni')
+    expect(rpc).not.toHaveBeenCalled()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Yeni ürün')
+    expect(screen.getByText(/Yeni kayıt · kaydedilmedi/)).toBeTruthy()
+    expect(screen.getByText(/Seri listesi okunamadı ya da boş/)).toBeTruthy()
+    expect((screen.getByRole('button', { name: /^Kaydet$/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(document.querySelector('[data-kayit-ozet]')).toBeNull()
+    expect(document.querySelector('[data-bant="unopim"]')).toBeNull()
+    expect((screen.getAllByLabelText(/Model adı/)[0] as HTMLInputElement).value).toBe('')
+  })
+})
+
+describe('kaynak taraması', () => {
+  const klasor = path.dirname(fileURLToPath(import.meta.url))
+  const oku = (...g: string[]): string => readFileSync(path.join(klasor, ...g), 'utf8')
+  const sayfa = oku('page.tsx')
+  const kartOkuma = oku('../../../../../../lib/panel/urunler/kart-okuma.ts')
+
+  it('kapı ilk ifadedir (params okunmadan önce); service_role, console, user_metadata yok; yazma çağrısı yok', () => {
+    const govde = sayfa.slice(sayfa.indexOf('export default async function'))
+    expect(govde.indexOf('await panelKapisi()')).toBeGreaterThan(-1)
+    expect(govde.indexOf('await panelKapisi()')).toBeLessThan(govde.indexOf('await params'))
+    for (const d of [sayfa, kartOkuma]) {
+      expect(d).not.toMatch(/service_role|console\.|user_metadata|raw_user_meta_data/)
+      expect(d).not.toMatch(/\.(insert|update|upsert|delete)\(/)
+      expect(d).not.toMatch(/katalog_urun_(ekle|guncelle)|katalog_yukle/)
+    }
+    expect(kartOkuma.match(/rpc\('([a-z_]+)'/g)).toEqual(["rpc('katalog_panel_model_oku'"])
+  })
+})

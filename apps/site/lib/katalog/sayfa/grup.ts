@@ -1,11 +1,13 @@
 import { adBicim } from '@/lib/katalog/ad-bicim'
+import { MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
+import { GRUP_KADEMELERI } from './grup-kademe-tohum'
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import type { Json } from '@db/database.types'
 import { modelListeAdlari } from './marka-on-eki'
 import type { GrupBulucuVerisi } from './grup-bulucu-veri'
-import { markasizAd } from './grup-istemci'
+import { markasizAd, modelSatirAdi } from './grup-istemci'
 import { ilgiliTurler, type GrupIlgiliTur } from './grup-ilgili'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
 import { kasaSerisiMi } from './kasa-iliskisi'
@@ -65,6 +67,8 @@ export interface GrupTuru {
   /** Serilerin benzersiz marka adları, "Vortice · AVenS" (liste satırı alt yazısı). */
   markalar: string
   seriler: GrupSerisi[]
+  /** Ara kademe (URN-372/G3, prototip "11-17b"): türün bağlı olduğu kademenin adı ve model toplamı; kademesiz türde yok. */
+  kademe?: { ad: string; modelSayisi: number }
 }
 
 /** Model satırı (GR-65): istemci ucuna düz veri olarak gider. `degerler` sütun sırasıyla; değeri olmayan sütunun `v`si `null`. */
@@ -220,7 +224,10 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   const turAdlari: Record<string, string> = {}
   const turunSerileri = (turId: string): GrupSerisi[] => {
     const liste: GrupSerisi[] = []
-    for (const aile of uyeler.filter((s) => seriTuru(s.kategori_id) === turId)) {
+    // URN-339/5 (prototip UrunGrubu.dc.html:81-82, ölçüm 25 Aralık 375): türün serileri katalog `dal.<tür>.aile` (mekân) sırasıyla dizilir
+    // (Kanal Tipi: CA ES, Quiet ES, ... Lineo, Radon, VORT, Dikdörtgen, CA WE D); aynı numarada veri sırası kalır (kararlı sıralama).
+    const turunUyeleri = uyeler.filter((s) => seriTuru(s.kategori_id) === turId).sort((a, b) => siraNo(MEKAN_SERI_SIRASI, a.kod) - siraNo(MEKAN_SERI_SIRASI, b.kod))
+    for (const aile of turunUyeleri) {
       if (kasaSerisiMi(aile.kod)) continue // prototip `kart:false`: kasa serisi tür kartı çizilmez
       const [kart] = seriKartlari([aile], dil, new Map([[aile.id, aile.model_sayisi]]))
       if (kart === undefined) continue
@@ -252,6 +259,18 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
     turler.push(tur)
     turAdlari[cocuk.id] = t.ad
   })
+  // G3 (prototip UrunGrubu.dc.html:61): kademesi tanımlı grupta türler kademe sırasıyla dizilir, kademesizler sona; her türe kademesi eklenir (başlığı istemci çizer).
+  const kademeler = GRUP_KADEMELERI[dugum.kod]
+  if (kademeler !== undefined) {
+    const sira: GrupTuru[] = []
+    for (const k of kademeler) {
+      const uyeleri = k.turKodlari.flatMap((kod) => turler.filter((t) => t.kod === kod))
+      const toplam = uyeleri.reduce((a, t) => a + t.modelSayisi, 0)
+      for (const t of uyeleri) sira.push({ ...t, kademe: { ad: dil === 'tr' ? k.ad.tr : k.ad.en, modelSayisi: toplam } })
+    }
+    const kalan = turler.filter((t) => !sira.some((s) => s.id === t.id))
+    turler.splice(0, turler.length, ...sira, ...kalan)
+  }
   turAdlari[dugum.id] = ad
   // GR-67 (prototip ölçümü, UrunGrubu "Jet Fanlar"): alt kategorisi olmayan grup (Jet, Duman Egzoz, Korozyon) kendi başına tek ürün türüdür;
   // prototip "1 ürün türü · 37 model" yazar ve "Ürün türleri" altında grubun adıyla tek kart çizer (kart serilerini açar). Kart kendi
@@ -292,7 +311,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       })
       const satir: GrupModeli = {
         sku: model.sku,
-        ad: adBicim(b.ad, dil),
+        ad: adBicim(modelSatirAdi(b.ad, marka), dil),
         seri: seriAdi,
         tur: turId,
         marka_suz: marka ?? '',
@@ -340,6 +359,9 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       modeller.push(satir)
     }
   })
+  // Varsayılan sıra (prototip katalog.js modeller(), Recep 27 Ekim): değer sütunları tam olan modeller önce, eksikler sona; eşitte veri sırası korunur (Array.sort kararlı).
+  const doluSayisi = (m: GrupModeli): number => m.degerler.filter((d) => d.v !== null && d.v !== undefined).length
+  modeller.sort((a, b) => doluSayisi(b) - doluSayisi(a))
 
   const tanim = dilAdi(dugum.aciklama_tr, dugum.aciklama_en, dil)
   const sss = sorular.flatMap((q): GrupSorusu[] => {

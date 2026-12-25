@@ -128,7 +128,7 @@ describe('hesap rotası · başarı', () => {
     expect(screen.getByRole('region', { name: 'Adreslerim' })).toBeTruthy()
     unmount()
     await ciz('tr', 'bilgiler')
-    expect(screen.getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
+    expect(screen.getByDisplayValue('Ayşe Kaya')).toBeTruthy()
   })
 
   it('EN: metin İngilizce sözlükten gelir', async () => {
@@ -139,7 +139,9 @@ describe('hesap rotası · başarı', () => {
     expect(screen.getByText(T('hs.adr-bos', 'en'))).toBeTruthy()
     unmount()
     await ciz('en', 'bilgiler')
-    expect(screen.getByText(T('hesap.fatura.bos', 'en'))).toBeTruthy()
+    // Fatura bilgisi kayıtsızken boş AÇIK tek form (STS-82); EN sözlükten "Save" ve "Individual" gelir.
+    expect(screen.getByRole('button', { name: T('hf.kaydet', 'en') })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: T('hf.bireysel', 'en') })).toBeTruthy()
     expect(T('hs.adr-bos', 'en')).not.toBe(T('hs.adr-bos', 'tr'))
   })
 
@@ -476,7 +478,7 @@ describe('hesap rotası · hata yolları (ağ yok, yetki yok, veri yok)', () => 
     expect(within(adres).getByRole('alert').textContent).toBe(T('hesap.hata.yetki_yok'))
     unmount()
     await ciz('tr', 'bilgiler')
-    expect(screen.getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
+    expect(screen.getByDisplayValue('Ayşe Kaya')).toBeTruthy()
   })
 
   it('veri hatası: genel metin; PostgREST mesajı görünmez', async () => {
@@ -566,7 +568,7 @@ describe('hesap rotası · iletişim izinleri (ALT-399)', () => {
       expect(screen.queryByRole('checkbox')).toBeNull()
       expect(document.querySelector('[data-hesap-izin-durum]')).toBeNull()
       expect(screen.queryByText(T('hs.izin-yok'))).toBeNull()
-      expect(screen.getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
+      expect(screen.getByDisplayValue('Ayşe Kaya')).toBeTruthy()
       unmount()
     }
   })

@@ -113,6 +113,11 @@ const MD_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '.
  */
 const BM_EKTE = ['ds.bm-liste-alt', 'ds.bm-ara', 'ds.bm-bos'] as const
 /** Panel › Müşteri talepleri (STS-47): `components/satis-talep/metin.ts` listesi bu anahtarları taşır; sayfa ve liste kullanır. */
+/** Panel Ürünler listesi (TSR-259): görünürlük durumları ve sayfa başlığı. */
+const URUN_LISTE_EKTE = [
+  'pu.henuz-acik-degil', 'pu.d-arsiv', 'pu.seri-yok', 'pn.site-seo',
+  'lk.acilis', 'bk.alt', 'bk.urun-baslik', 'bk.k-urun-yeni', 'bk.k-urun-yeni-m', 'bk.k-aktar-stok', 'bk.k-aktar-stok-m', 'bk.k-fiyatlar', 'bk.k-fiyatlar-m', 'bk.k-fiyatlar-d',
+] as const
 const TALEP_EKTE = [
   'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi',
   'talep.suzgec-bos', 'talep.t-geri-arama', 'talep.bagli-degil',
@@ -125,8 +130,25 @@ const HAK_EKTE = ['hak.giris', 'hak.bulursunuz-b', 'hak.bulursunuz-m', 'hak.kiml
 /** Müşteri teklif onay ekranı (STS-52, TSR-200): prototipte karşılığı olmayan üç metin; `components/teklif-onay` kullanır. */
 const TEKLIF_ONAY_EKTE = ['teklifOnay.satis-sorumlusu', 'teklifOnay.kalem-1', 'teklifOnay.gonderim-kapali', 'teklifOnay.kdv-haric-toplam', 'teklifOnay.surum-degisti', 'teklifOnay.kabul-beklemede'] as const
 /** Sepet fiyatsız kalem metinleri (URN-353, SE-10; prototipin 22 Aralık sözlük eki, üretilmiş sözlük eski): kullanım yeri `components/sepet` (`components/sepet/metin.test.ts` öksüzlüğü ölçer). */
-const SEPET_EKTE = ['sp.fiyat-sorulur', 'sp.fiyatsiz-1', 'sp.fiyatsiz-n'] as const
+const SEPET_EKTE = ['sp.fiyat-sorulur', 'sp.fiyatsiz-1', 'sp.fiyatsiz-n', 'odeme.henuz-acik-degil', 'odeme.gonderim-hata-baslik', 'odeme.gonderim-hata', 'odeme.gonderim-belirsiz-baslik', 'odeme.gonderim-belirsiz'] as const
+/** Ürün kartı sayfa metni (TASARIM, #3740): kullanım yeri `components/panel/urunler` (kart-metin.ts; geçici tablo bu anahtarlar gelince silindi). */
+const PK_EKTE = ['pk.kod-degistir', 'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz', 'pk.yeni-henuz',
+  'pk.h-gecersiz', 'pk.h-genel', 'pk.kayit-yapilamadi', 'pk.kayit-ag', 'pk.eski-surum', 'pk.degisikliklerim', 'pk.degisikliklerim-not', 'pk.yok-artik',
+  'pk.seri-yok', 'pk.kod-ac', 'pk.madde-ac', 'pk.kaydediliyor', 'pk.teknik-salt'] as const
 /** DS `SecimKaydi`'nin (TSR-119) siteye özgü üç anahtarı; kullanım yeri DS bileşeninin `SECIM_KAYDI_ANAHTARLARI` listesidir. */
+/** Panel › Ayarlar › Firma bilgileri (TSR-256): components/panel/ayar (firma-metin.ts) kullanır. */
+const FB_EKTE = ['fb.okunamadi', 'fb.yetkisiz', 'fb.gecersiz', 'fb.eski', 'fb.kayit-ag', 'fb.kayit-hata', 'fb.kayit-yetkisiz'] as const
+/** Panel › Mağaza ayarları (TSR-263): components/panel/ayar (magaza-metin.ts) kullanır. */
+const MA_EKTE = ['ma.kip-istek', 'ma.satis-simdi', 'ma.satis-not', 'ma.satis-okunamadi', 'fb.magaza-okunamadi', 'fb.magaza-yetkisiz'] as const
+/** Panel › Sayfalar liste notu (TSR-261): app/[lang]/(panel)/panel/sayfalar kullanır. */
+const SY_EKTE = ['sy.kodda-sayfalar'] as const
+/** Panel › Yazılar liste kipi (TSR-262): app/[lang]/(panel)/panel/yazilar (metin-dilden.ts) kullanır. */
+const YZ_EKTE = ['yz.d-arsiv', 'yz.yalniz-yayinda', 'yz.liste-bos', 'yz.hic-yok'] as const
+/** Panel › Fiyatlar kur kartı bayatlık uyarısı (URN-376; kullanım yeri `app/[lang]/(panel)/panel/fiyatlar/bolumler.tsx`, `metin.ts` listesi). */
+/** Panel › Site siparişleri okuma ekranı (STS-107; `app/[lang]/(panel)/panel/site-siparisleri/metin-dilden.ts`). */
+const SIPARIS_EKTE = ['sy.alt-siparis', 'sy.bos-siparis', 'sy.bos-ac-siparis', 'sy.s-acik', 'sy.s-kargo', 'sy.s-bitti', 'sy.o-failed', 'sy.o-partial_refunded', 'sy.e-processing', 'sy.e-shipped', 'sy.odeme-kart', 'sy.teslim-kargo', 'sy.misafir', 'sy.kalem', 'sy.notlar', 'sy.not-yok', 'sy.gecmis', 'sy.gecmis-yok', 'sy.f-not', 'sy.f-takip', 'sy.iade-ac', 'sy.erp-ac', 'sy.son-durum', 'sy.yetki-yok', 'sy.siparis-kesildi', 'sy.gecmis-okunamadi', 'sy.notlar-okunamadi'] as const
+const FIYAT_EKTE = ['pf.kur-bayat'] as const
+const TEKNIK_EKTE = ['pt.bos'] as const
 const SECIM_EKTE = ['secim.yontem-debi', 'secim.hukum-buyuk', 'secim.hukum-yok'] as const
 /** Giriş, kayıt ve şifre yenileme ekranları (STS-57; `app/[lang]/(vitrin)/auth`): ekran kaynağında geçer (öksüz yok, aşağıdaki test). */
 const AUTH_EKTE = [
@@ -154,6 +176,9 @@ const TEKLIF_ONAY_DIZINI =path.join(path.dirname(fileURLToPath(import.meta.url))
 const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
 // `hesap.durum.iade_edildi` (ödeme iadesi, prototip `sy.o-refunded`): TR değeri `es.d-iade` ile aynı, EN karşılığı farklıdır (`es.d-iade` "Returned", bu "Refunded"); adıyla istisna.
 const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'], 'hesap.durum.iade_edildi': ['es.d-iade'] }
+// `bk.k-aktar-stok` (Ürünler boş katalog kartı, prototip metni): EN değeri "Import from Excel" `pu.ak-baslik` ile aynı, TR değerleri farklıdır
+// ("Excel'den içe aktarın" ≠ "Excel ile içe aktar"); prototip her iki metni de kendi yerinde taşır; adıyla istisna.
+const URUN_AKTAR_EN_YINELEMESI = { 'bk.k-aktar-stok': ['pu.ak-baslik'] }
 const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
 const GERI_ARAMA_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/geri-arama.tsx')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
@@ -173,13 +198,6 @@ const HESAP_EKTE = [
   'hesap.form.duzelt',
   'hesap.form.uzun',
   'hesap.adres.silindi',
-  'hesap.fatura.bos',
-  'hesap.fatura.ekle',
-  'hesap.fatura.duzenle',
-  'hesap.fatura.ad',
-  'hesap.fatura.soyad',
-  'hesap.fatura.ulke',
-  'hesap.fatura.ulke_ipucu',
   'hesap.fatura.hata.ulke',
   'hesap.fatura.hata.tur_ad',
   'hesap.fatura.hata.vkn',
@@ -187,9 +205,6 @@ const HESAP_EKTE = [
   'hesap.durum.odeme_alinamadi',
   'hesap.durum.iade_edildi',
   'hesap.durum.kismen_iade',
-  'hesap.fatura.varsayilan',
-  'hesap.fatura.silindi',
-  'hesap.fatura.varsayilan_oldu',
   'hesap.sayi.okunamadi',
   'hesap.liste.okunamadi',
   'hesap.cikis.kullanilamaz',
@@ -216,7 +231,10 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
 
   it('prototipte karşılığı olan metin YİNELENMEZ: ek değerler üretilmiş sözlükte aynı dilde başka anahtarın değeri değil', () => {
     expect(yinelenenler(trEk, tr, 'tr')).toEqual(BM_TR_YINELEMESI)
-    expect(yinelenenler(enEk, en, 'en')).toEqual({})
+    expect(yinelenenler(enEk, en, 'en')).toEqual(URUN_AKTAR_EN_YINELEMESI)
+    // İstisna listesi büyümez: yeni bir istisna bu satırı bilerek değiştirmeyi gerektirir (kuralın kendisi gevşetilmez).
+    expect(Object.keys(URUN_AKTAR_EN_YINELEMESI)).toEqual(['bk.k-aktar-stok'])
+    expect(Object.keys(BM_TR_YINELEMESI)).toHaveLength(3)
   })
 
   it('yineleme dedektörü gerçekten yakalar (negatif çapa): ilk sürümdeki beş yineleme kırmızı olurdu', () => {
@@ -263,8 +281,41 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE, ...TALEP_EKTE, ...LISTE_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...SES_MESAFE_EKTE,...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...HAK_EKTE, ...TEKLIF_ONAY_EKTE, ...SECIM_EKTE, ...AUTH_EKTE, ...SEPET_EKTE, ...TALEP_EKTE, ...LISTE_EKTE].sort())
+    // Her bölüm sabiti kendi satırında ve alfabetik; farklı PR'lar farklı satıra eklenir, git çakışmaz.
+    const BUTUN_EKTE = [
+      ...AUTH_EKTE,
+      ...BM_EKTE,
+      ...CEREZ_EKTE,
+      ...DS_SHELL_EKTE,
+      ...FB_EKTE,
+      ...FIYAT_EKTE,
+      ...GERI_ARAMA_EKTE,
+      ...HAK_EKTE,
+      ...HESAP_EKTE,
+      ...KABUK_EKTE,
+      ...KARS_EKTE,
+      ...LISTE_EKTE,
+      ...MA_EKTE,
+      ...MD_EKTE,
+      ...PK_EKTE,
+      ...RAF_EKTE,
+      ...SECIM_EKTE,
+      ...SEPET_EKTE,
+      ...SES_EKTE,
+      ...SES_MESAFE_EKTE,
+      ...SIPARIS_EKTE,
+      ...SY_EKTE,
+      ...TALEP_EKTE,
+      ...TEKLIF_EKTE,
+      ...TEKLIF_ONAY_EKTE,
+      ...TEKNIK_EKTE,
+      ...TUR_EKTE,
+      ...UA_EKTE,
+      ...URUN_LISTE_EKTE,
+      ...YZ_EKTE,
+    ].sort()
+    expect(Object.keys(trEk).sort()).toEqual(BUTUN_EKTE)
+    expect(Object.keys(enEk).sort()).toEqual(BUTUN_EKTE)
   })
 
   it('talepler sayfası anahtarları metin.ts listesinde, iki dilde dolu ve imha uyarısı 36 saati söyler (STS-47)', () => {

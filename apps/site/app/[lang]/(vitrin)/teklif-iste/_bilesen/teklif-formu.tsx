@@ -61,8 +61,6 @@ export interface TeklifFormuGirdisi {
   ilkTalepNo?: string | null
   /** Yalnız testte verilir: gönderimin kullanacağı istemci (sunucu bileşeninden işlev geçemez). Verilmezse tarayıcı istemcisi kurulur. */
   istemciUret?: () => TalepIstemcisi
-  /** Oturum KAPALI mı: hesap önerisi yalnız oturumsuzken çizilir. Bilinmiyorsa verilmez (öneri çizilmez). */
-  oturumsuz?: boolean
   /** Satış kipi (prototip `P.kip`): yalnız `satis` iken "Sipariş sıklığı" seçimi çizilir. Verilmezse teklif kipidir (DOM değişmez). */
   kip?: 'teklif' | 'satis'
 }
@@ -75,7 +73,7 @@ function sayfayaGit(adres: string): void {
 }
 
 /** Teklif iste sayfasının formu (STS-45; şartname TK-1..40). Tek sayfa: 01 Ürünler/İhtiyaç, 02 Proje, 03 İletişim, yan sütunda özet ve Gönder. */
-export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeleri = {}, gonderimAcik, ilkTalepNo = null, istemciUret, oturumsuz = false, kip = 'teklif' }: TeklifFormuGirdisi) {
+export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeleri = {}, gonderimAcik, ilkTalepNo = null, istemciUret, kip = 'teklif' }: TeklifFormuGirdisi) {
   const mobil = useContext(OlcuBaglam)
   const liste = useContext(KabukListeBaglam)
   const projedenSil = useContext(ProjedenSilBaglam)
@@ -108,6 +106,17 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   const [sonuc, setSonuc] = useState<{ referans: string | null } | null>(ilkTalepNo !== null ? { referans: ilkTalepNo } : null)
   const [ozetKopya, setOzetKopya] = useState<SummaryCardOzet | null | undefined>(undefined)
   const talepNo = sonuc?.referans ?? null
+  // TT-30/37: alındı ekranına geçince odak sayfanın tek h1'ine gider (ekran okuyucu "Talebiniz alındı"yı okur); ek olarak görünmez canlı bölge duyurur.
+  // Prototipte yok, şartnamede B kararı. İlk çizimde (ilkTalepNo ile doğrudan açılış) de aynı davranış geçerlidir.
+  const alindiKap = useRef<HTMLDivElement | null>(null)
+  const alindiGorundu = sonuc !== null
+  useEffect(() => {
+    if (!alindiGorundu) return
+    const baslik = alindiKap.current?.querySelector<HTMLElement>('h1')
+    if (baslik === null || baslik === undefined) return
+    baslik.setAttribute('tabindex', '-1')
+    baslik.focus({ preventScroll: true })
+  }, [alindiGorundu])
   const sorguOku = useCallback((d: IhtiyacSorgusuDegeri) => setSorgu(d), [])
 
   // Taslak yalnız istemcide, ilk çizimden sonra okunur (hidrasyon uyuşmazlığı olmasın); sonra her değişiklikte yazılır.
@@ -278,7 +287,10 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   if (sonuc !== null) {
     const ozet = ozetKopya !== undefined ? ozetKopya : alindiOzeti()
     return (
-      <div data-vh-teklif="" data-vh-talep-alindi="" data-mob={mobil ? '1' : '0'} lang={dil.toLowerCase()} style={{ boxSizing: 'border-box', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))' }}>
+      <div ref={alindiKap} data-vh-teklif="" data-vh-talep-alindi="" data-mob={mobil ? '1' : '0'} lang={dil.toLowerCase()} style={{ boxSizing: 'border-box', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))' }}>
+        <div role="status" aria-live="polite" className="sr-only">
+          {m('tx.e_alindi')}
+        </div>
         <section data-screen-label="Talebiniz alındı" style={{ padding: 'var(--bosluk-12) 0 var(--bosluk-24)' }}>
           <TalepAlindi
             dil={dil}
@@ -288,7 +300,6 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
             eposta={epostaKopya ?? f.eposta}
             ozet={ozet}
             adresler={{ urunler: adresler.urunler, anasayfa: adresler.anasayfa ?? null, hesapOlustur: adresler.hesapOlustur ?? null }}
-            oturumsuz={oturumsuz}
             git={sayfayaGit}
           />
         </section>

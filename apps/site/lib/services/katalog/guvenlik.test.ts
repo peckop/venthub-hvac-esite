@@ -264,6 +264,7 @@ describe('katalog servis kaynakları', () => {
     // kart ALT-385 (site haritası): model +1 (yayındaki tüm model adresleri), üst aile +1 (yayındaki tüm üst aileler); master 45 (#3521, #3527) + 2; model +1 (URN-286: serinin model sırası, katalog_model.sira) = 48.
     // ALT-426 (derleme anlık görüntüsü, tabloyu sayfa sayfa okuyan 5 zincir): kategori +1 (tumKategoriler), aile +1 (tumAileler), üst aile +1 (tumUstAileler), model +2 (tumModellerOzet, tumModellerTam) = 53.
     // URN-331: model +1 (seri ölçü tablosundaki kardeş modelin adı, yayındaki SKU okumasıyla aynı süzgeç) = 54.
-    expect(zincir).toBe(54)
+    // STS-103: model +1 (teklifModundakiSkular, sepetin teklif kümesi; aynı durum süzgeci) = 55.
+    expect(zincir).toBe(55)
   })
 })

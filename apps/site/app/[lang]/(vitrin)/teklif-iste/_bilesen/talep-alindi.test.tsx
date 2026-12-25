@@ -142,13 +142,13 @@ describe('Talebiniz alındı ekranı (STS-54)', () => {
     expect(screen.queryByText('Ana sayfaya dön')).toBeNull()
   })
 
-  it('hesap önerisi YALNIZ oturumsuzken çizilir; oturum bilinmiyorsa ya da adres yoksa çizilmez (TT-29)', () => {
+  it('hesap önerisi oturumdan bağımsız çizilir (prototip, TT-29); yalnız adres yoksa çizilmez', () => {
     const git = vi.fn()
-    render(<TalepAlindi {...girdi({ oturumsuz: true, git })} />)
+    render(<TalepAlindi {...girdi({ git })} />)
     expect(screen.getByText('Talebinizi izleyin')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Hesap oluşturun' }))
     expect(git).toHaveBeenCalledWith('/tr/auth/register')
-    for (const ek of [{}, { oturumsuz: false }, { oturumsuz: true, adresler: { ...ADRESLER, hesapOlustur: null } }]) {
+    for (const ek of [{ adresler: { ...ADRESLER, hesapOlustur: null } }]) {
       cleanup()
       render(<TalepAlindi {...girdi(ek)} />)
       expect(screen.queryByText('Talebinizi izleyin'), JSON.stringify(ek)).toBeNull()
@@ -173,7 +173,7 @@ describe('Talebiniz alındı ekranı (STS-54)', () => {
   })
 
   it('İngilizce: tüm metinler İngilizce, eksik anahtar yok (TT-36)', () => {
-    const { container } = render(<TalepAlindi {...girdi({ dil: 'EN', metin: metinKur('en'), eposta: 'a@b.co', oturumsuz: true })} />)
+    const { container } = render(<TalepAlindi {...girdi({ dil: 'EN', metin: metinKur('en'), eposta: 'a@b.co' })} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Your request has been received.' })).toBeTruthy()
     expect(screen.getByText('The quote is prepared for your project.')).toBeTruthy()
     expect(screen.getByText('REQUEST NO')).toBeTruthy()
@@ -204,7 +204,7 @@ describe('Talebiniz alındı ekranı (STS-54)', () => {
   it('axe: tam ekran (özet, öneri, e-posta ile) 0 ihlal', async () => {
     const { container } = render(
       <TalepAlindi
-        {...girdi({ eposta: 'ayse@firma.com.tr', oturumsuz: true, ozet: { baslik: 'Talebinizdeki ürünler', satirlar: [{ ad: 'Kanal Fanı', alt: 'VRT-1', deger: '× 2' }], toplam: '1 ürün · 2 adet' } })}
+        {...girdi({ eposta: 'ayse@firma.com.tr', ozet: { baslik: 'Talebinizdeki ürünler', satirlar: [{ ad: 'Kanal Fanı', alt: 'VRT-1', deger: '× 2' }], toplam: '1 ürün · 2 adet' } })}
       />,
     )
     expect((await axe(container)).violations).toEqual([])

@@ -459,7 +459,7 @@ describe('seriSayfasi', () => {
       expect(v?.modeller.every((m) => m.egri.length === 0)).toBe(true)
     })
 
-    it('varsayılan model (girdi yokken) = EĞRİSİ OLAN modellerin EN BÜYÜĞÜ (SR-65); etiketi modelin adı, kademe adı kayıttan ya da "n. hız"', async () => {
+    it('varsayılan model (girdi yokken) = eğrili modellerin sonuncusu (SR-65, URN-372/A2); etiketi modelin adı, kademe adı kayıttan ya da "n. hız"', async () => {
       // Sıra: 17160 (260), 17161 (320), 17194 (1160), 17166 (2890). 17160 ve 17166'nın eğrisi yok; eğrililer 17161 (azami 320) ve 17194 (azami 1160).
       const v = await seriSayfasi(
         AILE.slug_tr ?? '',
@@ -470,6 +470,17 @@ describe('seriSayfasi', () => {
       )
       expect(v?.egri?.sku).toBe('VRT-17194')
       expect(v?.egri?.kademeler).toEqual([{ ad: '1. hız', pq: EGRI_A }])
+    })
+
+    it('URN-372/A2: varsayılan model eğrili modellerin SONUNCUSU: azami debisi daha düşük olsa da sıradaki son eğrili seçilir (Aile.dc.html:124)', async () => {
+      const v = await seriSayfasi(
+        AILE.slug_tr ?? '',
+        ADRES,
+        'tr',
+        yukleyiciler({ seriEgriKademeleri: () => Promise.resolve([egriKademe('id-VRT-17194', 1, EGRI_A), egriKademe('id-VRT-17166', 1, EGRI_B)]) }),
+        ETIKET,
+      )
+      expect(v?.egri?.sku).toBe('VRT-17166')
     })
 
     it('tek eğrili modelde: etiketi modelin adı, kademe sırası kademe numarası, adı kayıttaki etiket ya da "2. hız"; çap modelden', async () => {

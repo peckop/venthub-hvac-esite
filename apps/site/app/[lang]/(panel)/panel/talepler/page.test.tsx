@@ -1,11 +1,14 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { TALEP_ANAHTARLARI } from '@/components/satis-talep/metin'
-import TaleplerSayfasi from './page'
+
 import { talepMetniDilden } from './metin-dilden'
+import TaleplerSayfasi from './page'
 
 /** STS-47: panel › Müşteri talepleri. Ağ yok: Supabase sahte; kapı sahte. */
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
@@ -168,6 +171,20 @@ describe('talepler sayfası', () => {
     // Arama kutusu 150 ms bekleyip süzer (ListToolbar).
     await waitFor(() => expect(screen.queryByText(GIZLI_AD)).toBeNull())
     expect(screen.getByText('İkinci Kişi')).toBeTruthy()
+  })
+
+  it('KVKK: arama adrese yazılmaz; seçim onay kutusu yok; CSV/Excel indirme metni yok', async () => {
+    window.history.replaceState(null, '', '/tr/panel/talepler')
+    await ac({ data: [satir(), satir({ id: '99999999-0000-0000-0000-00000000dddd', ad: 'İkinci Kişi', firma: null })], error: null })
+    const once = window.location.search
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Ara' }), { target: { value: 'ikinci' } })
+    await waitFor(() => expect(screen.queryByText(GIZLI_AD)).toBeNull())
+    expect(window.location.search).toBe(once)
+    expect(window.location.search).not.toContain('ikinci')
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(screen.queryByText(/CSV indir/i)).toBeNull()
+    expect(screen.queryByText(/Excel indir/i)).toBeNull()
+    expect(screen.queryByRole('button', { name: /CSV|Excel/i })).toBeNull()
   })
 
   it('kişisel veri console\'a yazılmaz (dolu, çekmece, hata)', async () => {

@@ -187,15 +187,16 @@ export function aileKiyasSatirlari(a: AileSayfasi, etiket: { modeller: string; c
 }
 
 /**
- * "Fan performansı" grafiğinin varsayılan modeli (AL-40): ihtiyaç girilmemişken ailenin eğrisi olan en büyük (en yüksek debili) modeli; ihtiyaç girilince
- * model seçimi bağlamdan (`useSeriEgriModeli`) gelir. Hiçbir modelde eğri yoksa `null` (bölüm çizilmez).
+ * "Fan performansı" grafiğinin varsayılan modeli (AL-40; prototip Aile.dc.html:124 `egriliM[egriliM.length - 1]`): ihtiyaç girilmemişken eğrisi olan
+ * modellerin SONUNCUSU (seri ve model sırasıyla; bir model adı ya da debi sabitlenmez); ihtiyaç girilince model seçimi bağlamdan (`useSeriEgriModeli`) gelir.
+ * Hiçbir modelde eğri yoksa `null` (bölüm çizilmez).
  */
 export function aileVarsayilanEgri(detay: readonly SeriSayfasi[]): { sku: string; ad: string; cap?: number; kademeler: SeriModeli['egri'] } | null {
   let en: SeriModeli | null = null
   for (const d of detay) {
     for (const m of d.modeller) {
       if (m.egri.length === 0) continue
-      if (en === null || (m.debi ?? -1) > (en.debi ?? -1)) en = m
+      en = m
     }
   }
   if (en === null) return null

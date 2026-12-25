@@ -76,6 +76,16 @@ describe('form: talep numarası gelince "Talebiniz alındı" ekranı (STS-54)', 
     expect(screen.getByRole('link', { name: 'Ana sayfaya dön' }).getAttribute('href')).toBe('/tr')
   })
 
+  it('TT-30/37: alındı ekranına geçince odak h1\'e gider ve görünmez canlı bölge "Talebiniz alındı." duyurur', async () => {
+    await ciz(girdi({ ilkTalepNo: 'TLP-7421' }))
+    const baslik = screen.getByRole('heading', { level: 1, name: 'Talebiniz alındı.' })
+    expect(document.activeElement).toBe(baslik)
+    expect(baslik.getAttribute('tabindex')).toBe('-1')
+    const durum = screen.getByRole('status')
+    expect(durum.getAttribute('aria-live')).toBe('polite')
+    expect(durum.textContent).toBe('Talebiniz alındı.')
+  })
+
   it('formdaki geçerli e-posta bilgi satırına girer; taslak depolaması temizlenir ve yeniden yazılmaz (TT-14, TT-30)', async () => {
     window.sessionStorage.setItem(TASLAK_OTURUM_ANAHTARI, JSON.stringify({ ad: 'Ayşe Yılmaz', eposta: 'ayse@firma.com.tr' }))
     window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { yol: 'b', uygulama: 'Otel mutfağı egzozu' } }))
@@ -95,17 +105,14 @@ describe('form: talep numarası gelince "Talebiniz alındı" ekranı (STS-54)', 
     expect(screen.getByText('1 ürün · 2 adet')).toBeTruthy()
   })
 
-  it('hesap önerisi: oturum bilgisi verilmedikçe çizilmez; oturumsuz verilince çizilir (TT-29)', async () => {
+  it('hesap önerisi oturumdan bağımsız çizilir (TT-29, prototip)', async () => {
     await ciz(girdi({ ilkTalepNo: 'TLP-7421' }))
-    expect(screen.queryByText('Talebinizi izleyin')).toBeNull()
-    cleanup()
-    await ciz(girdi({ ilkTalepNo: 'TLP-7421', oturumsuz: true }))
     expect(screen.getByText('Talebinizi izleyin')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Hesap oluşturun' })).toBeTruthy()
   })
 
   it('İngilizce ekran ve axe 0 ihlal', async () => {
-    const { container } = await ciz(girdi({ dil: 'EN', metin: metinKur('en'), ilkTalepNo: 'TLP-7421', oturumsuz: true, adresler: { urunler: '/en/products', secici: null, kvkk: null, anasayfa: '/en', hesapOlustur: '/en/auth/register' } }))
+    const { container } = await ciz(girdi({ dil: 'EN', metin: metinKur('en'), ilkTalepNo: 'TLP-7421',adresler: { urunler: '/en/products', secici: null, kvkk: null, anasayfa: '/en', hesapOlustur: '/en/auth/register' } }))
     expect(screen.getByRole('heading', { level: 1, name: 'Your request has been received.' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Back to products' }).getAttribute('href')).toBe('/en/products')
     expect((await axe(container)).violations).toEqual([])

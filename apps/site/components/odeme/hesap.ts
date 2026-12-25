@@ -24,7 +24,7 @@ export interface OdemeAyari {
   magazaAdresi?: string
   /** Kartta en çok taksit; 1 ve altı çizilmez. */
   taksit?: number
-  /** Havale alıcısı ve IBAN; yoksa havale seçilince IBAN satırı çizilmez. */
+  /** Havale alıcısı ve IBAN; yoksa havale seçilince değerler "—" çizilir ve gönderim açılmaz (alıcı ve IBAN uydurulmaz). */
   havale?: { alici: string; iban: string }
 }
 

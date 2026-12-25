@@ -21,6 +21,7 @@ import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kasaBolumAdresi } from './kasa-iliskisi'
 import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
 import { degerleriCevir } from './deger-cevirisi'
+import { ekBirimYaz } from './ek-birim'
 import { ikinciPaketDegerleri } from './ikinci-paket'
 import { SES_ALANI_MESAFESI_M, SES_ANAHTARLARI, teknikSesMesafesi } from './ses-alani'
 import { baslikMesafesi, mesafeKumesi, mesafeOku, mesafeyeGoreAyir, type MesafeKumesi } from './ses-mesafe'
@@ -92,6 +93,8 @@ export interface KapakDegeri {
   kod: KapakDegerKodu
   v: string
   birim: string
+  /** Yalnız İngilizce `debi` ve `basinc`: ABD birimi, parantezli ("(453 CFM)"); prototip `ekBirim`. Türkçede yok. */
+  ek?: string
   /**
    * Yalnız `ses`: değer katalog Lp (kademe kayıtlarından) ise `true`; kapak etiketi "Ses · Lp" (+ mesafe bilinirse " 2 m") olur (prototip Karar 7'den BİLİNÇLİ sapma:
    * prototip her modele "3 m" yazar, vitrin kademe satırındaki mesafeyi okur, URN-341). Tek `noise_level_db_a` değeri Lp değildir, etiket yalnız "Ses" kalır.
@@ -660,14 +663,6 @@ const bos = (s: string | null | undefined): string => s?.trim() ?? ''
  */
 export const GARANTI_KAYNAGI_DOGRULANDI = false
 
-/** `ekstra` alanındaki `<anahtar>_tr` / `<anahtar>_en` metni; alan nesne değilse, değer metin değilse ya da boşsa `null`. */
-function ekstraMetni(ekstra: Json | null, anahtar: string, dil: Dil): string | null {
-  if (typeof ekstra !== 'object' || ekstra === null || Array.isArray(ekstra)) return null
-  const tr = ekstra[`${anahtar}_tr`]
-  const en = ekstra[`${anahtar}_en`]
-  return dilAdi(typeof tr === 'string' ? tr : null, typeof en === 'string' ? en : null, dil)
-}
-
 function komsuOlustur(
   model: KatalogModelOzet,
   dil: Dil,
@@ -774,8 +769,10 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   const debi = teknikSayi(model.teknik, DEBI_ANAHTARLARI)
   const basinc = teknikSayi(model.teknik, BASINC_ANAHTARLARI)
   const guc = teknikSayi(model.teknik, GUC_ANAHTARLARI)
-  if (debi !== null) kapakDegerleri.push({ kod: 'debi', v: sayiYaz(debi, dil), birim: 'm³/h' })
-  if (basinc !== null) kapakDegerleri.push({ kod: 'basinc', v: sayiYaz(basinc, dil), birim: 'Pa' })
+  const debiEk = ekBirimYaz('debi', debi, dil)
+  const basincEk = ekBirimYaz('basinc', basinc, dil)
+  if (debi !== null) kapakDegerleri.push({ kod: 'debi', v: sayiYaz(debi, dil), birim: 'm³/h', ...(debiEk === null ? {} : { ek: debiEk }) })
+  if (basinc !== null) kapakDegerleri.push({ kod: 'basinc', v: sayiYaz(basinc, dil), birim: 'Pa', ...(basincEk === null ? {} : { ek: basincEk }) })
   if (guc !== null) kapakDegerleri.push({ kod: 'guc', v: sayiYaz(guc, dil), birim: 'W' })
   // Lp'nin ölçüm mesafesi kademe satırından gelir (URN-341; sabit "3 m" yazılmaz). Aynı model içinde mesafe karışıksa (2 m ve 3 m, ya da bilinen ve bilinmeyen)
   // min–max tek aralık OLMAZ: farklı mesafeler kıyaslanmaz, her mesafe kendi aralığını ve mesafesini yazar.
@@ -867,7 +864,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     adlar: modelListeAdlari(model, marka?.ad.trim(), seri?.kod ?? ''),
     adresler,
     aciklama,
-    sinir: (ozet?.sinir === undefined ? null : ozetMetniniCapaGore(sayfaAtfiniAyikla(ozet.sinir), modelCapi)) ?? ekstraMetni(model.ekstra, 'sinir', dil),
+    sinir: ozet?.sinir === undefined ? null : ozetMetniniCapaGore(sayfaAtfiniAyikla(ozet.sinir), modelCapi),
     aksesuarlar: modelAksesuarlari(seriKaydi?.aksesuar?.ogeler ?? [], model.sku),
     ...((seriKaydi?.aksesuar?.ogeler.length ?? 0) > 0 ? { aksesuarSeriDolu: true } : {}),
     ...(seriKaydi?.aksesuar?.kaynak === undefined ? {} : { aksesuarKaynak: seriKaydi.aksesuar.kaynak }),

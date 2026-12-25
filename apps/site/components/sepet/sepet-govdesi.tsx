@@ -51,6 +51,7 @@ export interface SepetGovdesiProps {
 const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page md:pb-bosluk-40'
 const KAP_STILI: CSSProperties = { width: '100%', maxWidth: 'var(--icerik-max)', minWidth: 0, margin: '0 auto' }
 const BOS_LISTE: readonly QuotePanelUrun[] = []
+const AD_STILI: CSSProperties = { fontWeight: 600, lineHeight: 1.35, color: 'hsl(var(--text-strong))', overflowWrap: 'anywhere' }
 
 function SatirKarti({
   urun,
@@ -58,7 +59,7 @@ function SatirKarti({
   mobil,
 }: {
   urun: QuotePanelUrun
-  satir: { tutar?: string; fiyatsiz: boolean; metin: SepetMetni; alt: string; ac: () => void; adetYaz: (adet: number) => void; sil: () => void; bolum: 'sepet' | 'teklif' }
+  satir: { tutar?: string; fiyatsiz: boolean; metin: SepetMetni; alt: string; adres?: string | undefined; ac: () => void; adetYaz: (adet: number) => void; sil: () => void; bolum: 'sepet' | 'teklif' }
   mobil: boolean
 }) {
   const M = (anahtar: string) => sepetMetni(satir.metin, anahtar)
@@ -77,26 +78,25 @@ function SatirKarti({
     >
       <PhotoStage src={urun.foto ?? null} alt={urun.ad} boy="satir" genislik="56px" yukseklik={48} mobil={mobil} bos />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', minWidth: 0 }}>
-        <button
-          type="button"
-          onClick={satir.ac}
-          style={{
-            appearance: 'none',
-            background: 'none',
-            border: 0,
-            padding: 0,
-            margin: 0,
-            textAlign: 'start',
-            cursor: 'pointer',
-            font: 'inherit',
-            fontWeight: 600,
-            lineHeight: 1.35,
-            color: 'hsl(var(--text-strong))',
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {urun.ad}
-        </button>
+        {satir.adres === undefined ? (
+          <button type="button" onClick={satir.ac} style={{ ...AD_STILI, appearance: 'none', background: 'none', border: 0, padding: 0, margin: 0, textAlign: 'start', cursor: 'pointer', font: 'inherit' }}>
+            {urun.ad}
+          </button>
+        ) : (
+          // Prototip Sepet.dc.html satır 18 ve 23: ürün adı bağlantıdır (fotoğraf bağlı değildir). Düz sol tık sayfa içi geçiştir (kabuk paneli kapanır, `onAc`);
+          // değiştirici tuşlu ve orta tık tarayıcıya kalır (yeni sekmede açılır).
+          <a
+            href={satir.adres}
+            onClick={(e) => {
+              if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+              e.preventDefault()
+              satir.ac()
+            }}
+            style={{ ...AD_STILI, textDecoration: 'none' }}
+          >
+            {urun.ad}
+          </a>
+        )}
         <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>{satir.alt}</span>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-16)', paddingTop: 'var(--bosluk-4)' }}>
           <QuantityStepper
@@ -159,6 +159,7 @@ export function SepetGovdesi({ kip, dil, metin, adresler, teklifSkulari }: Sepet
   const konum = [{ ad: M('tx.e_anasayfa'), href: adresler.anasayfa }, { ad: baslik }]
 
   const satirIslemleri = (u: QuotePanelUrun) => ({
+    adres: liste?.urunAdresi?.(u.sku),
     ac: () => liste?.onAc(u.sku),
     adetYaz: (adet: number) => liste?.onAdet(u.sku, adet),
     sil: () => liste?.onSil(u.sku),
@@ -241,9 +242,15 @@ export function SepetGovdesi({ kip, dil, metin, adresler, teklifSkulari }: Sepet
                         {M('ss.teklif-iste')}
                       </Button>
                     ) : adresler.odeme === null ? (
-                      <Button tur="ana" tam disabled>
-                        {M('sp.tamamla')}
-                      </Button>
+                      <>
+                        <Button tur="ana" tam disabled>
+                          {M('sp.tamamla')}
+                        </Button>
+                        {/* A-18: arka ucu (ödeme sayfası adresi) olmayan öğe pasif çizilir ve yanında kalıcı "Henüz açık değil" durur. */}
+                        <p data-sepet-henuz="" style={{ margin: 0, fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>
+                          {M('odeme.henuz-acik-degil')}
+                        </p>
+                      </>
                     ) : (
                       <Button tur="ana" tam href={adresler.odeme}>
                         {M('sp.tamamla')}

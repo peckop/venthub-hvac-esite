@@ -80,7 +80,7 @@ describe('destek sayfası', () => {
     expect(screen.queryByLabelText(/Seri no/)).toBeNull()
   })
 
-  it('sağ kolon: kısa yollar gerçek bağlantı; numara yoksa acil kart "—" ile çizilir (DS-36/37/38), Beni arayın görünür', async () => {
+  it('sağ kolon: kısa yollar gerçek bağlantı; numara yoksa acil kartta WhatsApp düğmesi devre dışı "Henüz açık değil" olarak çizilir (DS-36/37/38, 25 Aralık kararı), Beni arayın görünür', async () => {
     render(await Sayfa(ozellik('tr')))
     const kisa = document.querySelector('[data-destek="kisa"]') as HTMLElement
     const adresler = within(kisa).getAllByRole('link').map((a) => a.getAttribute('href'))
@@ -88,7 +88,10 @@ describe('destek sayfası', () => {
     const acil = document.querySelector('[data-destek="acil"]') as HTMLElement
     expect(acil).not.toBeNull()
     expect(within(acil).queryByRole('link', { name: 'WhatsApp' })).toBeNull()
-    expect(within(acil).getByText('—')).toBeTruthy()
+    const pasif = within(acil).getByRole('button', { name: 'WhatsApp' })
+    expect((pasif as HTMLButtonElement).disabled).toBe(true)
+    expect(pasif.getAttribute('title')).toBe('Henüz açık değil')
+    expect(acil.textContent).not.toContain('—')
     expect(within(acil).getByText("Aynı gün dönüyoruz. Acil işlerde WhatsApp'tan hemen yanıt.")).toBeTruthy() // URN-362: prototipteki süre cümlesi
     expect(within(acil).getByRole('button', { name: 'Beni arayın' })).toBeTruthy()
   })

@@ -91,9 +91,8 @@ const KNOWN_VIOLATIONS = {
   // R2 — codemod'un bıraktığı 9 ölü import 2026-08-14'te onarıldı; baseline BOŞ.
   R2: [] as string[],
 
-  // R3 — apply-coupon kendi `buildCors()`'unu yazıyor (ALLOWED_ORIGINS mantığı
-  // _shared/cors.ts'te ZATEN var; iki uygulama = iki farklı davranış riski).
-  R3: ['supabase/functions/apply-coupon/index.ts'],
+  // R3 — baseline BOŞ: apply-coupon başlık kurulumunu `_shared/cors.ts` SSOT'una bağladı (STS-87 PR-2).
+  R3: [] as string[],
 
   // R4 — 6 yanıltıcı per-fonksiyon toml 2026-08-14'te silindi; baseline BOŞ.
   R4: [] as string[],

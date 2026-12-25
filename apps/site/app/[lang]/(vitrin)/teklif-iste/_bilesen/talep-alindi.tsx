@@ -28,8 +28,6 @@ export interface TalepAlindiGirdisi {
   /** Talep özeti (ürün satırları ya da ihtiyaç satırları); verilmezse kart çizilmez. */
   ozet?: SummaryCardOzet | null
   adresler: TalepAlindiAdresleri
-  /** Hesap önerisi YALNIZ oturum yokken çizilir (TT-29). Bilinmiyorsa verilmez: öneri çizilmez. */
-  oturumsuz?: boolean
   /** Adres açma (bağlantı düğmesi olmayan öneri düğmesi için). */
   git: (adres: string) => void
 }
@@ -40,7 +38,7 @@ export interface TalepAlindiGirdisi {
  * Yok sayılanlar (karar Tasarım+OPS): B yolu önerisi, "1 iş günü" sözü, prototipin uydurma numara biçimi.
  * 'use client' gerekçesi: ResultView işlev (Kopyala, öneri düğmesi) alır; bunlar sunucu bileşeninden geçemez.
  */
-export function TalepAlindi({ dil, mobil, metin, talepNo, eposta, ozet = null, adresler, oturumsuz = false, git }: TalepAlindiGirdisi) {
+export function TalepAlindi({ dil, mobil, metin, talepNo, eposta, ozet = null, adresler, git }: TalepAlindiGirdisi) {
   const [kopyalandi, setKopyalandi] = useState(false)
   const m = (anahtar: TeklifFormuAnahtari): string => metin[anahtar] ?? ''
   const numara = talepNo !== null && talepNo.trim() !== '' ? talepNo.trim() : undefined
@@ -84,7 +82,8 @@ export function TalepAlindi({ dil, mobil, metin, talepNo, eposta, ozet = null, a
       ozet={ozet ?? undefined}
       eylemler={eylemler}
       oneri={
-        oturumsuz && hesapAdresi !== null
+        // TT-29: prototip esas, öneri oturumdan bağımsız çizilir (adres yoksa çizilmez).
+        hesapAdresi !== null
           ? { baslik: m('ds.teklif-hesap-b'), metin: m('ds.teklif-hesap-olustur-not'), ad: m('ds.teklif-hesap-olustur'), onClick: () => git(hesapAdresi) }
           : undefined
       }

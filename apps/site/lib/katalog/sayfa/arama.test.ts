@@ -221,8 +221,8 @@ describe('doğrudan git', () => {
     expect(sonuc.dogrudan).toEqual({ ad: 'Kanal Fanları', seriSayisi: 1, modelSayisi: 30, foto: 'https://medya.venthub.com.tr/kanal.webp' })
     expect(sonuc.seriler.map((s) => s.slug)).toEqual(['vortice-lineo-quiet-sessiz-kanal-fanlari'])
     expect(sonuc.modelToplam).toBe(30)
-    // AR-7: doğrudan git kartı sayılmaz; görünen = 1 seri + 30 model.
-    expect(sonuc.toplam).toBe(1 + 30)
+    // AR-7 (prototip): doğrudan git kartı da sayılır; görünen = 1 kart + 1 seri + 30 model.
+    expect(sonuc.toplam).toBe(1 + 1 + 30)
   })
 
   it('alt kategorilerin serileri üst kategorinin doğrudan git sayısına girer; bağlantı rota tablosundan', async () => {
@@ -248,6 +248,69 @@ describe('doğrudan git', () => {
     // Tam eşleşen tür de ikinci yakın tür varken doğrudan gitmez (esD yalnız eş anlamlı sözlüğünden gelir, sitede yok).
     expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcı', 'Isıtıcı Tipi B']))).dogrudan).toBeNull()
     expect((await aramaYap({ q: 'isitici', sayfa: 1, dil: 'tr' }, kur(['Isıtıcı']))).dogrudan?.ad).toBe('Isıtıcı')
+  })
+
+  it('URN-339: tür bloğu satırı markasız (prototip r[0], katalog.js:423; VARIO çift marka dahil), arama isabet satırı markalı kalır (katalog.js:174)', async () => {
+    const agac = [kategori({ id: 'k-kanal', kod: 'duct-fans', ad_tr: 'Kanal Fanları', ad_en: 'Duct Fans' })]
+    const a = aile({ id: 'a-vario', kategori_id: 'k-kanal', marka_id: 'mk', kod: 'vortice-vario', ad_tr: 'Vario', ad_en: 'Vario' })
+    const modeller = [
+      model({ id: 'm1', aile_id: 'a-vario', sku: 'VRT-12615', ad_tr: 'VARIO 150/6” AR', ad_en: 'Vortice VORTICE VARIO 150/6” AR' }),
+      model({ id: 'm2', aile_id: 'a-vario', sku: 'VRT-1', ad_tr: 'Vortice CA 100', ad_en: 'Vortice CA 100' }),
+    ]
+    const y = yukleyiciler({
+      kategoriAgaci: vi.fn(async () => agac),
+      yayindakiSeriler: vi.fn(async () => [a]),
+      aileModelleri: vi.fn(async () => modeller),
+      markalar: vi.fn(async () => [{ id: 'mk', ad: 'Vortice', slug: 'vortice' }] as KatalogMarka[]),
+    })
+    const tur = await aramaYap({ q: 'duct fans', sayfa: 1, dil: 'en' }, y)
+    expect(tur.modeller.map((m) => m.ad).sort()).toEqual(['CA 100', 'VARIO 150/6” AR'])
+    const isabet = await aramaYap({ q: 'VRT-12615', sayfa: 1, dil: 'en' }, y)
+    expect(isabet.modeller.map((m) => m.ad)).toEqual(['Vortice VORTICE VARIO 150/6” AR'])
+  })
+
+  it('URN-374: tür bloğu satırının seri sütunu da markasız (prototip katalog.js:423 seri: s.ad); isabet satırında seri markalı kalır', async () => {
+    const agac = [kategori({ id: 'k-kanal', kod: 'duct-fans', ad_tr: 'Kanal Fanları', ad_en: 'Duct Fans' })]
+    const a = aile({ id: 'a-qbk', kategori_id: 'k-kanal', marka_id: 'mk', kod: 'vortice-qbk', ad_tr: 'Vortice Vort QBK HE Comfort', ad_en: 'Vortice Vort QBK HE Comfort' })
+    const y = yukleyiciler({
+      kategoriAgaci: vi.fn(async () => agac),
+      yayindakiSeriler: vi.fn(async () => [a]),
+      aileModelleri: vi.fn(async () => [model({ id: 'm1', aile_id: 'a-qbk', sku: 'VRT-45780', ad_tr: 'QBK 100', ad_en: 'QBK 100' })]),
+      markalar: vi.fn(async () => [{ id: 'mk', ad: 'Vortice', slug: 'vortice' }] as KatalogMarka[]),
+    })
+    const tur = await aramaYap({ q: 'duct fans', sayfa: 1, dil: 'en' }, y)
+    expect(tur.modeller.map((m) => m.seriAd)).toEqual(['Vort QBK HE Comfort'])
+    const isabet = await aramaYap({ q: 'VRT-45780', sayfa: 1, dil: 'en' }, y)
+    expect(isabet.modeller.map((m) => m.seriAd)).toEqual(['Vortice Vort QBK HE Comfort'])
+  })
+
+  it('URN-339 (prototip katalog.js:173): kök (grup) kategorisi Doğrudan git kartı olmaz; yalnız tür (dal). "hava perdesi", "air curtain", "fan" prototiple aynı: kart yok', async () => {
+    const dugumler = [
+      kategori({
+        id: 'k-perde', kod: 'perde', ad_tr: 'Hava Perdeleri', ad_en: 'Air Curtains', slug_tr: 'hava-perdeleri', slug_en: 'air-curtains',
+        cocuklar: [
+          kategori({ id: 'k-ist', ust_id: 'k-perde', kademe: 2, kod: 'unheated-air-curtains', ad_tr: 'Isıtıcısız Hava Perdeleri', ad_en: 'Unheated Air Curtains' }),
+          kategori({ id: 'k-elk', ust_id: 'k-perde', kademe: 2, kod: 'electric-heated-air-curtains', ad_tr: 'Elektrikli Isıtmalı Hava Perdeleri', ad_en: 'Electrically Heated Air Curtains' }),
+        ],
+      }),
+      kategori({
+        id: 'k-fan', kod: 'fanlar', ad_tr: 'Fanlar', ad_en: 'Fans',
+        cocuklar: [kategori({ id: 'k-kanal', ust_id: 'k-fan', kademe: 2, kod: 'duct-fans', ad_tr: 'Kanal Tipi Fanlar', ad_en: 'Inline Duct Fans' })],
+      }),
+    ]
+    const aileler = [
+      aile({ id: 'a-ist', kategori_id: 'k-ist', kod: 'a-ist', ad_tr: 'Seri A', ad_en: 'Series A' }),
+      aile({ id: 'a-elk', kategori_id: 'k-elk', kod: 'a-elk', ad_tr: 'Seri B', ad_en: 'Series B' }),
+      aile({ id: 'a-kanal', kategori_id: 'k-kanal', kod: 'a-kanal', ad_tr: 'Seri C', ad_en: 'Series C' }),
+    ]
+    const y = yukleyiciler({
+      kategoriAgaci: vi.fn(async () => dugumler),
+      yayindakiSeriler: vi.fn(async () => aileler),
+      aileModelleri: vi.fn(async (id: string) => [model({ id: `m-${id}`, aile_id: id, sku: `SKU-${id}`, ad_tr: `Model ${id}`, ad_en: `Model ${id}` })]),
+    })
+    expect((await aramaYap({ q: 'hava perdesi', sayfa: 1, dil: 'tr' }, y)).dogrudan).toBeNull()
+    expect((await aramaYap({ q: 'air curtain', sayfa: 1, dil: 'en' }, y)).dogrudan).toBeNull()
+    expect((await aramaYap({ q: 'fan', sayfa: 1, dil: 'tr' }, y)).dogrudan).toBeNull()
   })
 
   it('doğrudan git kategoride kalırken adı eşleşen başka kategorideki seri de listede kalır ("jet": Jet Fanlar türü + SEAT JET serisi)', async () => {
@@ -540,7 +603,7 @@ describe('model satırı değer sütunları ve motor (AR-21, AR-22)', () => {
     expect(tr.modeller[0]?.degerler).toEqual([{ v: '260', birim: 'm³/h' }, { v: '24,5', birim: 'dB(A)' }])
     expect(tr.modeller[0]?.motor).toBe('EC')
     const en = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'en' }, teknikli(TEKNIK))
-    expect(en.modeller[0]?.degerler).toEqual([{ v: '260', birim: 'm³/h' }, { v: '24.5', birim: 'dB(A)' }])
+    expect(en.modeller[0]?.degerler).toEqual([{ v: '260', birim: 'm³/h', ek: '(153 CFM)' }, { v: '24.5', birim: 'dB(A)' }]) // EN: ABD birimi parantezle (prototip ekBirim)
   })
 
   it('değeri olmayan sütunun v\'si null (satır "—" yazar, "0" yazılmaz); motor yoksa alan yok', async () => {

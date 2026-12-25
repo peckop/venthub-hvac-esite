@@ -2,7 +2,7 @@
 
 > **Şerit:** I18N · **Cetvel:** `docs/standards/i18n-localization-standard.md` — eksen **C**
 > (yeni eksen **J** / INV-8 satırı ALTYAPI şeridinde eklenecek — hazır metin §8'de; o dosya bu PR'da DEĞİŞMEZ)
-> **Öncül ölçüm:** `docs/audits/kasa-ve-siralama-denetimi-2026-08-23.md` (eksen C)
+> **Öncül ölçüm:** `docs/archive/kasa-ve-siralama-denetimi-2026-08-23.md` (eksen C)
 > **Tarih:** 2026-08-23
 
 ---

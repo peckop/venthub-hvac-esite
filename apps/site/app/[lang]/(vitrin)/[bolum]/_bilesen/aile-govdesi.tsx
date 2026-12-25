@@ -294,7 +294,7 @@ export function AileGovdesi({ dil, veri, agac = null, katalogHazir = false }: { 
               ...(o.href === undefined ? {} : { href: o.href }),
             }))
             .filter((o): o is typeof o & { href: string } => o.href !== undefined)}
-          liste={{ ad: m.siradaListeyeGit, alt: m.siradaAltTeklif }}
+          liste={{ ad: m.siradaListeyeGit, alt: m.siradaAltTeklif, bosGizle: true }}
           {...(katalogAdimiKarti === null ? {} : { katalog: katalogAdimiKarti })}
           eylemler={[
             { ad: m.siradaModelSec.replace(/\s*[→↑]\s*$/, ''), alt: m.siradaAltModeller, hedef: 'k-modeller' },
