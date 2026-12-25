@@ -187,12 +187,17 @@ describe('ölçüm tabanı (TSR-257 ek): menü /panel-olcum altına gider, gerç
     }
   })
 
+  it('Ayarlar satırı ölçüm tabanında /panel-olcum/ayarlar/firma, gerçek tabanda /panel/ayarlar/firma', () => {
+    expect(panelModulleri('tr', PANEL_OLCUM_KOKU).find((m) => m.id === 'ayarlar')?.href).toBe('/tr/panel-olcum/ayarlar/firma')
+    expect(panelModulleri('tr').find((m) => m.id === 'ayarlar')?.href).toBe('/tr/panel/ayarlar/firma')
+  })
+
   it('ölçüm sayfası olan kimlik KURULU_SAYFALAR\'da da vardır ve ölçüm rotasının dosyası app/ altında bulunur; gerçek menü adresi değişmez', () => {
     const kok = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'app', '[lang]', '(panel-olcum)', 'panel-olcum')
     for (const kimlik of OLCUM_SAYFALARI) {
       const yol = KURULU_SAYFALAR[kimlik]
       expect(yol, kimlik).toBeDefined()
-      expect(existsSync(path.join(kok, ...(yol ?? '').split('/'), 'page.tsx')), `${kimlik}: ölçüm rotası yok`).toBe(true)
+      expect(existsSync(path.join(kok, ...(yol ?? '').split('?')[0]!.split('/'), 'page.tsx')), `${kimlik}: ölçüm rotası yok`).toBe(true)
       expect(sayfaAdresi('tr', kimlik), kimlik).toBe(`/tr/panel/${yol}`)
       expect(sayfaAdresi('tr', kimlik, PANEL_OLCUM_KOKU), kimlik).toBe(`/tr/panel-olcum/${yol}`)
     }
