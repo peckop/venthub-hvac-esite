@@ -54,7 +54,7 @@ export const KAYNAK_DOSYALARI = Object.freeze({
  * durur ve farkları listeler (sessizce ezilmez); metni aynıysa yok sayılır. pi. = Ürün ilişkileri (URN-383), ol. = Ortak listeler
  * (Ölçü birimleri dahil).
  */
-export const STOK_ONEKLERI = Object.freeze(['pi.', 'ol.'])
+export const STOK_ONEKLERI = Object.freeze(['pi.', 'ol.', 'seo.', 'yon.'])
 
 /** Ham kaynak nesnesinden yalnız verilen önekli, meta olmayan anahtarları alır (yeni nesne döner). */
 export function onekFiltrele(nesne, onekler) {

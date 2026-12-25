@@ -97,9 +97,9 @@
     "vitrinTr": 10769,
     "vitrinEn": 10769,
     "vitrineOzgu": 1146,
-    "stokEk": 98,
+    "stokEk": 152,
     "cikarilan": 12,
-    "cikti": 11188,
+    "cikti": 11242,
     "cakismaTr": 34,
     "cakismaEn": 43,
     "trEsitEn": 138
@@ -1723,7 +1723,9 @@
   ],
   "stokOnekleri": [
     "pi.",
-    "ol."
+    "ol.",
+    "seo.",
+    "yon."
   ],
   "stokEk": [
     "ol.alt",
@@ -1823,7 +1825,61 @@
     "pi.hedef-ac",
     "pi.n",
     "pi.turler",
-    "pi.urun-ac"
+    "pi.urun-ac",
+    "seo.alt",
+    "seo.ara-ipucu",
+    "seo.bos",
+    "seo.bos-ara",
+    "seo.c-adres",
+    "seo.c-baslik",
+    "seo.c-durum",
+    "seo.c-sayfa",
+    "seo.c-tur",
+    "seo.d-ozel",
+    "seo.d-uzun",
+    "seo.d-varsayilan",
+    "seo.durum",
+    "seo.duzenle",
+    "seo.en-yok",
+    "seo.f-aciklama",
+    "seo.f-baslik",
+    "seo.h-cok-uzun",
+    "seo.h-yazilamadi",
+    "seo.h-yetki",
+    "seo.kaydedildi",
+    "seo.not",
+    "seo.sayac",
+    "seo.t-grup",
+    "seo.t-rehber",
+    "seo.t-sabit",
+    "seo.t-seri",
+    "seo.t-tur",
+    "seo.varsayilan-a",
+    "seo.varsayilan-b",
+    "yon.alt",
+    "yon.ara-ipucu",
+    "yon.bos",
+    "yon.bos-ara",
+    "yon.c-hedef",
+    "yon.c-kaynak",
+    "yon.c-tur",
+    "yon.durum",
+    "yon.ekle",
+    "yon.ekle-kaydet",
+    "yon.eklendi",
+    "yon.h-yazilamadi",
+    "yon.h-yetki",
+    "yon.h-yon-ayni",
+    "yon.h-yon-canli",
+    "yon.h-yon-dongu",
+    "yon.h-yon-hedef",
+    "yon.h-yon-kaynak",
+    "yon.h-yon-var",
+    "yon.kaldir",
+    "yon.kaldirildi",
+    "yon.not",
+    "yon.t-301",
+    "yon.t-302"
   ],
   "cikarilan": [
     "ck.tut",
@@ -1862,12 +1918,12 @@
   },
   "cikti": {
     "tr.ts": {
-      "sha256": "31a6f10385b8c626b32a11ca8bf29931f77276fc52c0b715f3dc11cf64db4a53",
-      "yaprak": 11188
+      "sha256": "2f3093e57c529a509c7f3e4ac49b49d3da84e9394cd84ee5f8008d90dc536d5d",
+      "yaprak": 11242
     },
     "en.ts": {
-      "sha256": "11dc8bdc73b02a2d52db8342b4d3327092d3f2c56ba643548f0c2eb28f9c3e4d",
-      "yaprak": 11188
+      "sha256": "0a7224da7b5a2a7c4f98cd29daa7f527bf8da3902c07bb2ee8de65cf96ee2a45",
+      "yaprak": 11242
     }
   }
 }
