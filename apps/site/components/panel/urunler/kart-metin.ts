@@ -28,29 +28,17 @@ export const KART_ANAHTARLARI = [
   'pk.teknik', 'pk.oz-ad', 'pk.oz-deger', 'pk.teknik-yok', 'pk.s-var',
   // hata hâli (HL-3)
   'tx.tekrar',
+  // sözlüğe girdi (#3741): kod değiştirme, firma notu, ham anahtar notu, okuma hatası, yetki, yeni ürün
+  'pk.kod-degistir', 'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.okunamadi', 'pk.yetkisiz', 'pk.yeni-henuz',
 ] as const
 
 /** Prototipte karşılığı olmayan anahtarlar (sözlüğe girene dek). TR ve EN anahtar kümeleri eşittir (test). */
-export const KART_YENI_METIN = {
-  tr: {
-    'pk.kod-degistir': 'Kodu değiştir',
-    'pk.unopim-firma': 'Durum, teklif modu ve KDV oranı firmaya aittir; bu üçü değiştirilebilir.',
-    'pk.teknik-ham-not': 'Özellik adları ham anahtar olarak gösterilir; alan sözlüğü henüz açık değil.',
-    'pk.okunamadi': 'Ürün okunamadı. Kayıt yok demek değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
-    'pk.yetkisiz': 'Bu ürünü görme yetkiniz yok.',
-    'pk.yeni-henuz': 'Yeni ürün ekleme henüz açık değil; form yalnız yerini gösterir.',
-  },
-  en: {
-    'pk.kod-degistir': 'Change code',
-    'pk.unopim-firma': 'Status, quote mode and VAT rate belong to your company; these three can be changed.',
-    'pk.teknik-ham-not': 'Property names are shown as raw keys; the field dictionary is not available yet.',
-    'pk.okunamadi': 'The product could not be read. This does not mean it is missing; the read failed, try again shortly.',
-    'pk.yetkisiz': 'You do not have access to this product.',
-    'pk.yeni-henuz': 'Adding a new product is not available yet; the form only shows where it will be.',
-  },
-} as const
+export const KART_YENI_METIN: { readonly tr: Readonly<Record<string, string>>; readonly en: Readonly<Record<string, string>> } = {
+  tr: {},
+  en: {},
+}
 
-export type KartYeniAnahtar = keyof (typeof KART_YENI_METIN)['tr']
+export type KartYeniAnahtar = string
 
 export const KART_YENI_ANAHTARLAR = Object.keys(KART_YENI_METIN.tr) as KartYeniAnahtar[]
 
