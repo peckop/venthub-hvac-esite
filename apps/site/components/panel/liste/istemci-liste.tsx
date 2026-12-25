@@ -45,6 +45,8 @@ export interface AracSuzgeci {
   baslik: string
   /** "Hepsi" seçeneğinin adı; `toplam` bütün seçeneklerin sayılarının toplamıdır. */
   hepsi: (toplam: number) => string
+  /** "Hepsi" seçeneğinin yeri: `bas` (varsayılan, bugünkü) ya da `son` (prototip Talepler durum süzgeci: `.concat([{ id: '*' }])`). */
+  hepsiYeri?: 'bas' | 'son'
   /** Seçenek adı: `ad` sütunun süzgeç etiketi, `n` o değerin kayıt sayısı. */
   oge: (ad: string, n: number) => string
 }
@@ -136,10 +138,12 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
     const liste = sayilar[a.sutun] ?? []
     if (s === undefined || liste.length === 0) return []
     const etiket = s.suzgec?.etiket ?? ((d: string) => d)
+    const hepsi = { deger: '', ad: a.hepsi(liste.reduce((t, x) => t + x.n, 0)) }
+    const ogeler = liste.map((x) => ({ deger: x.deger, ad: a.oge(etiket(x.deger), x.n) }))
     return [
       {
         baslik: a.baslik,
-        secenekler: [{ deger: '', ad: a.hepsi(liste.reduce((t, x) => t + x.n, 0)) }, ...liste.map((x) => ({ deger: x.deger, ad: a.oge(etiket(x.deger), x.n) }))],
+        secenekler: a.hepsiYeri === 'son' ? [...ogeler, hepsi] : [hepsi, ...ogeler],
         secili: durum.suzgec[a.sutun] ?? '',
         onSec: (v: string) => suzgecDegistir(a.sutun, v === '' ? null : v),
       },

@@ -25,6 +25,8 @@ export interface SunucuListeProps<T> extends ListeOrtak<T> {
   suzgecSecenekleri?: Readonly<Record<string, ReadonlyArray<{ deger: string; ad?: string; n?: number }>>>
   /** Süzgeç bloğu başlıkları (varsayılan sütun adı). */
   suzgecBasliklari?: Readonly<Record<string, string>>
+  /** Araç çubuğu süzgecinde "Hepsi" seçeneğinin yeri (sütun kimliği → `bas` ya da `son`); verilmeyen sütunda `bas` (bugünkü). Yalnız `suzgecYeri = 'arac'`. */
+  suzgecHepsiYeri?: Readonly<Record<string, 'bas' | 'son'>>
   /** Sol sütunda süzgeç bloklarından sonra çizilen ek bloklar (ör. arka ucu olmayan "Henüz açık değil" blokları). */
   ekBloklar?: FilterRailBlok[]
   /** Süzgeç seçeneklerinde seçilemeyen (bilgi satırı) değerler: seçilince hiçbir şey değişmez (ör. okunamayan seri listesi için "Henüz açık değil"). */
@@ -96,12 +98,14 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
       : Object.entries(p.suzgecSecenekleri ?? {}).flatMap(([id, secenekler]): Array<[string, ListToolbarSuzgec]> => {
           if (secenekler.length === 0) return []
           const secili = durum.suzgec[id]
+          const hepsi = { deger: '', ad: M('isv.s-hepsi') }
+          const ogeler = secenekler.map((o) => ({ deger: o.deger, ad: o.ad ?? o.deger }))
           return [
             [
               id,
               {
                 baslik: p.suzgecBasliklari?.[id] ?? p.sutunlar.find((s) => s.id === id)?.ad ?? id,
-                secenekler: [{ deger: '', ad: M('isv.s-hepsi') }, ...secenekler.map((o) => ({ deger: o.deger, ad: o.ad ?? o.deger }))],
+                secenekler: p.suzgecHepsiYeri?.[id] === 'son' ? [...ogeler, hepsi] : [hepsi, ...ogeler],
                 secili: secili ?? '',
                 onSec: (v: string) => {
                   if (p.secilemezDegerler?.includes(v) === true) return
