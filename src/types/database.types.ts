@@ -8474,6 +8474,15 @@ export type Database = {
           urun_sayisi: number
         }[]
       }
+      iade_gecis: {
+        Args: {
+          p_beklenen_guncelleme: string
+          p_hedef: string
+          p_id: string
+          p_neden: string
+        }
+        Returns: Json
+      }
       increment_coupon_usage: { Args: { p_code: string }; Returns: undefined }
       increment_error_group_count: {
         Args: { p_group_id: string }
@@ -8577,6 +8586,37 @@ export type Database = {
           p_satirlar: Json
           p_tablo: string
           p_tenant_id: string
+        }
+        Returns: Json
+      }
+      kupon_durdur: {
+        Args: {
+          p_beklenen_guncelleme: string
+          p_etkin: boolean
+          p_id: string
+          p_neden: string
+        }
+        Returns: Json
+      }
+      kupon_guncelle: {
+        Args: {
+          p_alanlar: Json
+          p_beklenen_guncelleme: string
+          p_id: string
+          p_neden: string
+        }
+        Returns: Json
+      }
+      kupon_olustur: {
+        Args: {
+          p_baslangic?: string
+          p_bitis?: string
+          p_deger: number
+          p_enaz?: number
+          p_kod: string
+          p_neden: string
+          p_sinir?: number
+          p_tur: string
         }
         Returns: Json
       }
@@ -8725,6 +8765,30 @@ export type Database = {
       set_user_admin_role: {
         Args: { new_role: string; user_id: string }
         Returns: boolean
+      }
+      siparis_hazirlaniyor: {
+        Args: {
+          p_beklenen_guncelleme: string
+          p_neden: string
+          p_order_id: string
+        }
+        Returns: Json
+      }
+      siparis_iptal_odenmemis: {
+        Args: {
+          p_beklenen_guncelleme: string
+          p_neden: string
+          p_order_id: string
+        }
+        Returns: Json
+      }
+      siparis_teslim_edildi: {
+        Args: {
+          p_beklenen_guncelleme: string
+          p_neden: string
+          p_order_id: string
+        }
+        Returns: Json
       }
       set_user_role: {
         Args: { new_role: string; user_id: string }
