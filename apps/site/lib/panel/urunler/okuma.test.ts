@@ -155,5 +155,5 @@ describe('serileriOku (UL-38)', () => {
   it('hata ve fırlatma olculemedi', async () => {
     expect(await serileriOku(tablo({ hata: '42501' }), KIRACI)).toEqual({ durum: 'olculemedi' })
     expect(await serileriOku(tablo(new Error('ağ')), KIRACI)).toEqual({ durum: 'olculemedi' })
-  })
+  }, 30_000) // postgrest-js ağ hatasında GET'i geri çekilmeyle yeniden dener (≈7 sn); varsayılan 5 sn aşılır
 })
