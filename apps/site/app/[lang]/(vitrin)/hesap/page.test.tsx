@@ -139,7 +139,9 @@ describe('hesap rotası · başarı', () => {
     expect(screen.getByText(T('hs.adr-bos', 'en'))).toBeTruthy()
     unmount()
     await ciz('en', 'bilgiler')
-    expect(screen.getByText(T('hesap.fatura.bos', 'en'))).toBeTruthy()
+    // Fatura bilgisi kayıtsızken boş AÇIK tek form (STS-82); EN sözlükten "Save" ve "Individual" gelir.
+    expect(screen.getByRole('button', { name: T('hf.kaydet', 'en') })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: T('hf.bireysel', 'en') })).toBeTruthy()
     expect(T('hs.adr-bos', 'en')).not.toBe(T('hs.adr-bos', 'tr'))
   })
 

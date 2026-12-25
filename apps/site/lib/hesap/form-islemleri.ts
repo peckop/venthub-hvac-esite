@@ -54,12 +54,6 @@ const FATURA_PROFILI_ALANLARI = z.strictObject({
   company_name: sinirli('company_name'),
   tax_number: sinirli('tax_number'),
   tax_office: sinirli('tax_office'),
-  city: sinirli('city'),
-  district: sinirli('district'),
-  address_line: sinirli('address_line'),
-  // Ülke sınırlanmaz: biçim denetimi (`faturaProfiliDogrula`, iki büyük harf) kullanıcıya ALAN hatası verir; zod sınırı bunu genel hataya çevirirdi.
-  country: z.string(),
-  is_default: z.boolean(),
 })
 
 const FATURA_PROFILI_GIRDISI = z.strictObject({ id: KIMLIK.optional(), alanlar: FATURA_PROFILI_ALANLARI })
@@ -116,19 +110,18 @@ export async function faturaProfiliFormuKaydet(supabase: SupabaseClient<Database
   const hatalar = faturaProfiliDogrula(alanlar)
   if (Object.keys(hatalar).length > 0) return { tur: 'alan_hatasi', alanlar: hatalar }
 
-  const yuk = {
+  // Fatura bilgisi tek formdur (STS-82, prototip): adres alanları ve ülke formdan gelmez. Adres null yazılır (oluşturmada; güncellemede
+  // hiç verilmez, kayıtlı adres korunur), ülkeyi servis oluştururken 'TR' yazar ve güncellemede dokunmaz. Yeni kayıt varsayılan olur
+  // (tek profil gösterilir); güncellemede bayrağa dokunulmaz.
+  const ortak = {
     profile_type: alanlar.profile_type,
     first_name: bosIseNull(alanlar.first_name),
     last_name: bosIseNull(alanlar.last_name),
     company_name: bosIseNull(alanlar.company_name),
     tax_number: bosIseNull(alanlar.tax_number),
     tax_office: bosIseNull(alanlar.tax_office),
-    city: alanlar.city.trim(),
-    district: alanlar.district.trim(),
-    address_line: alanlar.address_line.trim(),
-    country: alanlar.country.trim(),
-    is_default: alanlar.is_default,
   }
+  const yuk = id === undefined ? { ...ortak, city: null, district: null, address_line: null, is_default: true } : ortak
   const sonuc = id === undefined ? await faturaProfiliOlustur(supabase, yuk) : await faturaProfiliGuncelle(supabase, id, yuk)
   if (sonuc.tur === 'tamam') return { tur: 'tamam' }
   // YALNIZ bilinen tür-ad kısıtı (ad iletiden dar kalıpla çıkarılan allowlist sabiti, `ortak.ts`) alana bağlanır. Başka bir 23514
