@@ -47,14 +47,28 @@ const ATLANAN = [
   { ad: 'yayin', desen: /^ALTER PUBLICATION "supabase_realtime"[^\n]*;$/gm, sayi: 3 },
 ]
 
-function tabanSql(): { sql: string; atlanan: Record<string, number> } {
+/**
+ * Taban Postgres 17 dökümüdür. MAINTAIN yetkisi (GRANT ... MAINTAIN ...) yalnız 17 ve üstünde vardır; 16'da "unrecognized privilege type"
+ * ile düşer. Sunucu sürümü 17 altındaysa yalnız GRANT/REVOKE satırlarındaki MAINTAIN belirteci çıkarılır (17'de olduğu gibi uygulanır ve ölçülür).
+ */
+const MAINTAIN_SURUMU = 170000
+const MAINTAIN_BELIRTECI = /^((?:GRANT|REVOKE) [^\n]*?)(?:,MAINTAIN|\bMAINTAIN,)([^\n]*)$/gm
+
+function tabanSql(surum: number = MAINTAIN_SURUMU): { sql: string; atlanan: Record<string, number>; maintainCikarilan: number } {
   let sql = lf(YOL.taban)
   const atlanan: Record<string, number> = {}
   for (const a of ATLANAN) {
     atlanan[a.ad] = (sql.match(a.desen) ?? []).length
     sql = sql.replace(a.desen, '')
   }
-  return { sql, atlanan }
+  let maintainCikarilan = 0
+  if (surum < MAINTAIN_SURUMU) {
+    sql = sql.replace(MAINTAIN_BELIRTECI, (_t, once: string, sonra: string) => {
+      maintainCikarilan += 1
+      return `${once}${sonra}`
+    })
+  }
+  return { sql, atlanan, maintainCikarilan }
 }
 
 /** Claim okuyan auth taklidi: önsözün NULL saplamaları yalnız bu gölge veritabanında değişir. */
@@ -103,6 +117,17 @@ describe('INV-ROL-YAZMA-PG-1 · koşum koşulu', () => {
     expect(lf(YOL.sinama)).toContain("current_database() not like '%golge%'")
     expect(sinamaSql()).not.toMatch(/^\\/m)
   })
+
+  it('MAINTAIN yetkisi yalnız Postgres 17 altında tabandan çıkarılır (16 tanımaz), 17+ olduğu gibi uygulanır', () => {
+    const on7 = tabanSql(170004)
+    expect(on7.maintainCikarilan).toBe(0)
+    expect(on7.sql).toMatch(/MAINTAIN/)
+    const on6 = tabanSql(160009)
+    expect(on6.maintainCikarilan).toBeGreaterThan(0)
+    expect(on6.sql, 'GRANT satırlarında MAINTAIN kalmamalı').not.toMatch(/^(?:GRANT|REVOKE) [^\n]*\bMAINTAIN\b/m)
+    // Çıkarma yalnız belirteçtir: diğer yetkiler yerinde (satır sayısı değişmez).
+    expect(on6.sql.split('\n')).toHaveLength(on7.sql.split('\n').length)
+  })
 })
 
 describe.skipIf(!URL_)("INV-ROL-YAZMA-PG-1 · rol yazma sertleştirmesi gerçek Postgres'te", () => {
@@ -144,7 +169,8 @@ describe.skipIf(!URL_)("INV-ROL-YAZMA-PG-1 · rol yazma sertleştirmesi gerçek 
     await kur.connect()
     try {
       await kur.query(lf(YOL.onsoz))
-      await kur.query(tabanSql().sql)
+      const surum = Number((await kur.query<{ v: string }>('show server_version_num')).rows[0].v)
+      await kur.query(tabanSql(surum).sql)
       await kur.query(AUTH_TAKLIDI)
     } finally {
       await kur.end()
