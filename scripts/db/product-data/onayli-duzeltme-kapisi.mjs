@@ -10,7 +10,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { degerEsit } from './ktl238-kurallar.mjs'
+import { degerEsit } from './hucre-kurallari.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const IP_DOSYASI = join(BURASI, '..', '..', 'icerik-hatti', 'veri', 'katalog-model-ip-lineo.json')

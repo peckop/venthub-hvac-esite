@@ -4,7 +4,7 @@
  * Yazma/geri alma kararı ve RPC denetimi KTL-238'in kurallarıdır (aynen içe aktarılır).
  * Biçim: canlıdaki çoğunluk biçimi "Class F" / "Class B".
  */
-import { degerEsit, rpcDenetle, teknikGeriAl, teknikKarari } from './ktl238-kurallar.mjs'
+import { degerEsit, rpcDenetle, teknikGeriAl, teknikKarari } from './hucre-kurallari.mjs'
 
 export { degerEsit, rpcDenetle, teknikGeriAl, teknikKarari }
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'

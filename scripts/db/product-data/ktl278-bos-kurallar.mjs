@@ -6,7 +6,7 @@
  * Yazılmayanlar: canlıda başka adla dolu (max_static_pressure_pa↔max_pressure_pa, rated_power_w↔max_absorbed_power_w), ses (ölçüm mesafesi belirsiz, KTL-235),
  * canlı değerlerle çelişen hücreler (çapraz tutarlılık) ve dönüşümü belirsiz 887 artığı: hepsi gerekçeyle ayrı listede, pakette değil.
  */
-import { degerEsit, rpcDenetle, teknikGeriAl, teknikKarari } from './ktl238-kurallar.mjs'
+import { degerEsit, rpcDenetle, teknikGeriAl, teknikKarari } from './hucre-kurallari.mjs'
 import { aileGeriAl, aileKarari } from './ktl271-seri-adi-kurallar.mjs'
 
 export { aileGeriAl, aileKarari, degerEsit, rpcDenetle, teknikGeriAl, teknikKarari }
