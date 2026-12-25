@@ -205,7 +205,7 @@ jobs:
         id: kayit
         if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         env:
-          E2E_KAYIT_ZORLA: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
+          E2E_KAYIT_ZORLA: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && '1' || '0' }}
         run: node scripts/ci/e2e-kayit.cjs karar "$RUNNER_TEMP/e2e-kayit" 36
 
       # ══════════════════════════════════════════════════════════════════════

@@ -232,7 +232,7 @@ function ihlaller(metin: string, paket: string): string[] {
   for (const ad of [GETIR, KARAR, MUHUR, YAZ]) if (!blok(ad).includes(dar)) s.push(`"${ad}" daraltma koşulunu TAM taşımıyor`)
   if (!blok(MUHUR).includes('E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}')) s.push('damga kip bilgisini almıyor (oynat kipinde manifest yenilenir)')
   if (/always\(\)|failure\(\)|cancelled\(\)/.test(blok(MUHUR)) || /always\(\)|failure\(\)|cancelled\(\)/.test(blok(YAZ))) s.push('damga/yazma kırmızı koşuda da koşabilir')
-  if (!/E2E_KAYIT_ZORLA: \$\{\{ \(github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'\)/.test(blok(KARAR))) s.push('zamanlı/elle koşu kaydı yenilemeye zorlamıyor')
+  if (!/E2E_KAYIT_ZORLA: \$\{\{ \(github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch' \|\| github\.event_name == 'push'\)/.test(blok(KARAR))) s.push('zamanlı, elle ve master itmesi kaydı yenilemeye zorlamıyor')
   if (/continue-on-error/.test(blok(KARAR)) || /continue-on-error/.test(blok(MUHUR))) s.push('karar/damga en-iyi-çabaya düştü')
   const b = blok(BUILD)
   if (!/run: pnpm run build:ci/.test(b)) s.push('Build komutu değişti')
