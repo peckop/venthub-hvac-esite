@@ -138,6 +138,8 @@ const PK_EKTE = ['pk.kod-degistir', 'pk.unopim-firma', 'pk.teknik-ham-not', 'pk.
 /** DS `SecimKaydi`'nin (TSR-119) siteye özgü üç anahtarı; kullanım yeri DS bileşeninin `SECIM_KAYDI_ANAHTARLARI` listesidir. */
 /** Panel › Ayarlar › Firma bilgileri (TSR-256): components/panel/ayar (firma-metin.ts) kullanır. */
 const FB_EKTE = ['fb.okunamadi', 'fb.yetkisiz', 'fb.gecersiz', 'fb.eski', 'fb.kayit-ag', 'fb.kayit-hata', 'fb.kayit-yetkisiz'] as const
+/** Panel › Mağaza ayarları (TSR-263): components/panel/ayar (magaza-metin.ts) kullanır. */
+const MA_EKTE = ['ma.kip-istek', 'ma.satis-simdi', 'ma.satis-not', 'ma.satis-okunamadi', 'fb.magaza-okunamadi', 'fb.magaza-yetkisiz'] as const
 /** Panel › Sayfalar liste notu (TSR-261): app/[lang]/(panel)/panel/sayfalar kullanır. */
 const SY_EKTE = ['sy.kodda-sayfalar'] as const
 /** Panel › Yazılar liste kipi (TSR-262): app/[lang]/(panel)/panel/yazilar (metin-dilden.ts) kullanır. */
@@ -293,6 +295,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...KABUK_EKTE,
       ...KARS_EKTE,
       ...LISTE_EKTE,
+      ...MA_EKTE,
       ...MD_EKTE,
       ...PK_EKTE,
       ...RAF_EKTE,
