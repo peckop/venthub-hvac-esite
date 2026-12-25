@@ -205,6 +205,19 @@ describe('talepler sayfası', () => {
     }
   })
 
+  it('kiracı belirtecinde yok (null): dolu veri olsa bile sorgu atılmaz, yetki metni; liste, "kayıt yok" ve imha uyarısı çizilmez', async () => {
+    kiraci.mockResolvedValue(null)
+    const istemci = sahteIstemci({ data: [satir()], error: null }, taze(), true)
+    const from = vi.fn(istemci.from)
+    istemciFabrikasi.mockResolvedValue({ ...istemci, from })
+    render(await TaleplerSayfasi({ params: Promise.resolve({ lang: 'tr' }) }))
+    expect(from).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toContain('yetkiniz yok')
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
+    expect(screen.queryByText(GIZLI_AD)).toBeNull()
+  })
+
   it('yetki yok (RLS 0 satır + RPC false): ayrı yetki metni; "kayıt yok" ve "hiç koşmadı" DENMEZ', async () => {
     await ac({ data: [], error: null }, { data: [], error: null }, 'tr', false)
     expect(screen.getByRole('alert').textContent).toContain('yetkiniz yok')
