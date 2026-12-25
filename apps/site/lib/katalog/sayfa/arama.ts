@@ -375,7 +375,6 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
   return { ustAileler, kategoriler, seriler, modeller, markalar }
 }
 
-/** Sıralama: puan, sonra kısa ad, sonra alfabe. */
 /** Serinin ürün türü: kökü olmayan (tür) kategorilerden, serinin kategorisini içeren en dar olanı; yoksa tanımsız. */
 function turAdi(kategoriler: readonly Kategori[], kategoriId: string | null): string | undefined {
   if (kategoriId === null) return undefined
@@ -384,6 +383,7 @@ function turAdi(kategoriler: readonly Kategori[], kategoriId: string | null): st
   return adaylar[0]?.ad
 }
 
+/** Sıralama: puan, sonra kısa ad, sonra alfabe. */
 function sirala<T extends { ad: string }>(liste: { oge: T; puan: number }[], dil: Dil): T[] {
   const yerel = dil === 'tr' ? 'tr' : 'en'
   return liste
