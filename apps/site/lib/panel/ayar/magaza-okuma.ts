@@ -102,7 +102,8 @@ const metinMi = (x: unknown): x is string => typeof x === 'string'
 /** Veritabanı kısıtının metin sınırı: 1..en çok karakter (`S~n`). */
 function metin(ham: Record<string, unknown>, anahtar: string, enCok: number): string | null {
   const d = ham[anahtar]
-  return metinMi(d) && d.length >= 1 && d.length <= enCok ? d : null
+  // Kod noktası sayılır (DB `char_length` ile aynı); `.length` UTF-16 birimi sayar.
+  return metinMi(d) && d.length >= 1 && Array.from(d).length <= enCok ? d : null
 }
 
 function secenek<T extends string>(ham: Record<string, unknown>, anahtar: string, secenekler: readonly T[]): T | null {
