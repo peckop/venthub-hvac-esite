@@ -444,7 +444,13 @@ describe('KP-19: telefon', () => {
     await within(pencere).findByText('Debi')
     const cubukKab = pencere.querySelector<HTMLElement>('[data-kiyas-alt-cubuk]')!
     // Panelin alt bölümünde TAM iki düğme: "Temizle" ve "Kapat" (Panel.eylemler'in eklediği "Vazgeç" yok).
-    expect(within(cubukKab.parentElement!).getAllByRole('button').map((b) => b.textContent)).toEqual([s['js.Temizle'], s['js.Kapat']])
+    // K-L3 (URN-387 ek): prototipte iki düğme ALT ALTA, tam genişlik (343x48 @375): Kapat üstte, Temizle altta.
+    expect(within(cubukKab.parentElement!).getAllByRole('button').map((b) => b.textContent)).toEqual([s['js.Kapat'], s['js.Temizle']])
+    expect(cubukKab.style.flexDirection).toBe('column')
+    for (const b of within(cubukKab).getAllByRole('button')) {
+      expect(b.style.width).toBe('100%')
+      expect(b.style.minHeight).toBe('var(--bosluk-48)')
+    }
     expect(pencere.querySelector('[data-panel-eylem]')).toBeNull()
     expect(within(pencere).queryByRole('button', { name: s['t.vazgec'] })).toBeNull()
     const altCubuk = within(cubukKab)
