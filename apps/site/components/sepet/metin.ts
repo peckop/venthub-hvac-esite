@@ -7,7 +7,7 @@
  *
  * İki kaynak: `sp.*`, `svz.*`, `ck.*`, `hs.*`, `ss.*`, `tx.*` üretilmiş (prototip) sözlükte hazırdır, yeniden yazılmaz.
  * `sp.fiyat-sorulur`, `sp.fiyatsiz-1`, `sp.fiyatsiz-n` prototipin 22 Aralık sözlük ekindedir (TASARIM kararı, SE-10); üretilmiş
- * sözlük henüz o tarihten eski olduğu için `i18n/sozluk/site-ek.ts`'te durur (yeniden üretimde çakışma testi kırmızı olur, ek silinir).
+ * sözlük yeniden üretildiğinde (TSR-266) üretilmişe geçti, `site-ek.ts`'ten silindi.
  */
 
 /** Sepet ekranı: başlık, satır, özet, boş durum ve konum şeridi. */

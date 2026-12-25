@@ -533,7 +533,7 @@ describe('şifre yenile sayfası: üç hâl', () => {
     kurtarma.mockResolvedValue(true)
     uc.bagli = true
     const { container } = render(await SifreYenileSayfasi(params('tr')))
-    expect(sozluk('tr')['sy.yeni']).toBe('Yeni sayfa')
+    expect(sozluk('tr')['sy.yeni']).toBe('Yeni şifre')
     const yeni = screen.getByLabelText('Yeni şifre', { selector: 'input' }) as HTMLInputElement
     expect(yeni.type).toBe('password')
     expect(yeni.autocomplete).toBe('new-password')
