@@ -119,7 +119,8 @@ export async function faturaProfiliFormuKaydet(supabase: SupabaseClient<Database
     last_name: bosIseNull(alanlar.last_name),
     company_name: bosIseNull(alanlar.company_name),
     tax_number: bosIseNull(alanlar.tax_number),
-    tax_office: bosIseNull(alanlar.tax_office),
+    // Vergi dairesi yalnız firmada vardır: bireysel yükte sunucuda da null (istemci gizli alanı göndermese bile doğrudan çağrı satırı tutarsız yazamaz).
+    tax_office: alanlar.profile_type === 'individual' ? null : bosIseNull(alanlar.tax_office),
   }
   const yuk = id === undefined ? { ...ortak, city: null, district: null, address_line: null, is_default: true } : ortak
   const sonuc = id === undefined ? await faturaProfiliOlustur(supabase, yuk) : await faturaProfiliGuncelle(supabase, id, yuk)

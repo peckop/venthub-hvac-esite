@@ -264,6 +264,13 @@ describe('faturaProfiliFormuKaydet · doğrulama geçmezse ağa ÇIKILMAZ (tür-
 })
 
 describe('faturaProfiliFormuKaydet · servise giden değerler', () => {
+  it('bireysel profilde dolu vergi dairesi (doğrudan çağrı, gizli alan) sunucuda null yazılır', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari(PROFIL_SATIRI), basari({ id: PROFIL_ID }), basari([]), basari({ ...PROFIL_SATIRI, is_default: true })) })
+    const sonuc = await faturaProfiliFormuKaydet(db.istemci, { alanlar: faturaAlanlari({ tax_office: 'Bornova VD' }) })
+    expect(sonuc).toEqual({ tur: 'tamam' })
+    expect(yukDegeri(bul(db.cagrilar, 'user_invoice_profiles', 'insert'), 'tax_office')).toBeNull()
+  })
+
   it('yeni bireysel profil: kırpılır, firma unvanı null, vergi dairesi boşsa null; adres null, ülke TR (servis varsayılanı); ilk kayıt varsayılan olur', async () => {
     const db = sahteVeritabani({ yanit: sirali(basari(PROFIL_SATIRI), basari({ id: PROFIL_ID }), basari([]), basari({ ...PROFIL_SATIRI, is_default: true })) })
     const sonuc = await faturaProfiliFormuKaydet(db.istemci, { alanlar: faturaAlanlari({ company_name: 'Eski Unvan', tax_office: '' }) })
