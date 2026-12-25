@@ -121,7 +121,7 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
   })
   const anaHref = modul.moduller.find((m) => m.ana)?.href
   // İşler sekmesi (telefon alt çubuğu): düzen vermediyse menüdeki İş takibi satırından (prototip `bundle.js:47564`).
-  const islerKaynagi = modul.isler ?? islerKurucu(modul.moduller)
+  const islerKaynagi: Omit<NonNullable<ModuleShellProps['isler']>, 'onClick'> | undefined = modul.isler ?? islerKurucu(modul.moduller)
   const isler = islerKaynagi?.href ? { ...islerKaynagi, simge: islerKaynagi.simge ?? modul.simgeler?.isler, onClick: git(islerKaynagi.href) } : islerKaynagi
 
   // Arka ucu olmayan yüzeyler "Henüz açık değil" diye işaretli; sayı ve sonuç uydurulmaz (panel-ust-serit.ts).
