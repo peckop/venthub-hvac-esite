@@ -8,6 +8,8 @@
  * Eski özet dosyası (`katalog-2026-10-04.json`), veritabanı dökümleri ve 2020 baskıları değer kaynağı DEĞİLDİR; kaynak yalnız İçerik klasörüdür.
  */
 
+import { ONAYLI_KIRACI } from '../db/product-data/veri-paketi-kurallar.mjs'
+
 export const DURUMLAR = ['tamam', 'kabul_edilen_fark', 'unopim_farkli', 'canli_farkli', 'ikisi_farkli', 'unopim_bos', 'canli_bos', 'ikisi_bos', 'sku_yok']
 /** Kırmızı verenler: değer var ve İçerik ile aynı değil. Boşluk bilgi amaçlıdır (ayrı sayılır, çıkışı değiştirmez). */
 export const KIRMIZI_DURUMLAR = new Set(['unopim_farkli', 'canli_farkli', 'ikisi_farkli'])
@@ -69,15 +71,16 @@ export function icerikDegerleri(dosyalar, dizinSku, bilinenSkular) {
       if (!m || typeof m !== 'object') continue
       const sku = skuBul(eslem, kod, bilinenSkular)
       const uyg = new Set(Array.isArray(m.uygulanmaz) ? m.uygulanmaz : [])
-      const ekle = (kural, alan, nokta, deger) => { if (deger != null) satirlar.push({ dosya, kod, sku, kural, alan, nokta, icerik: deger }) }
-      if (!uyg.has('q')) ekle('debi', 'max_delivery_m3h', 'en yüksek hız', enBuyuk(m.q)); else atlanan.uygulanmaz++
-      if (!uyg.has('n')) ekle('devir', 'rpm_max', 'en yüksek hız', enBuyuk(m.n)); else atlanan.uygulanmaz++
+      // `ham`: kaynaktaki ham dizi metni (paket alıntısı; KTL-342)
+      const ekle = (kural, alan, nokta, anahtar) => { const deger = enBuyuk(m[anahtar]); if (deger != null) satirlar.push({ dosya, kod, sku, kural, alan, nokta, icerik: deger, ham: `${anahtar}=${JSON.stringify(m[anahtar])}` }) }
+      if (!uyg.has('q')) ekle('debi', 'max_delivery_m3h', 'en yüksek hız', 'q'); else atlanan.uygulanmaz++
+      if (!uyg.has('n')) ekle('devir', 'rpm_max', 'en yüksek hız', 'n'); else atlanan.uygulanmaz++
       if (uyg.has('p')) atlanan.uygulanmaz++
       else if (veri?.turetilen?.[kod]?.p) atlanan.egridenTuretilmis++ // eğriden okunan basınç tablo değeri değildir: karşılaştırılmaz
-      else ekle('basinc', basincAlani, 'en yüksek hız', enBuyuk(m.p))
+      else ekle('basinc', basincAlani, 'en yüksek hız', 'p')
       if (!uyg.has('lp') && (m.lp ?? []).length) {
         const sn = SES_NOKTALARI[onek]
-        if (sn) ekle('ses', sn.alan, sn.nokta, enBuyuk(m.lp)); else atlanan.noktaYazilmamis++
+        if (sn) ekle('ses', sn.alan, sn.nokta, 'lp'); else atlanan.noktaYazilmamis++
       }
     }
   }
@@ -274,6 +277,155 @@ export function yalnizCanlida(satirlar, canli) {
     }
   }
   return liste
+}
+
+/* ------------------------------------------------------------------------------------------------------------------------------
+ * KTL-342 · FARK SATIRLARINDAN PAKET. Saf kurucu: dosya yazmaz. Pakete yalnız iki tür girer: (a) A1 (canlı boş, `beklenen_eski: null`),
+ * (b) canlı DOLU ama UnoPIM ile kaynak AYNI değerde ve canlıdan farklı (`beklenen_eski` = canlıdaki değer). Ötekiler rapora "elle bakılacak" düşer.
+ * ---------------------------------------------------------------------------------------------------------------------------- */
+
+/** Kural → karşılaştırılan hedef alanlar (icerikDegerleri'nin ürettiği adlar). Rapor kapsamı buradan türer. */
+export const KURAL_ALANLARI = {
+  debi: ['max_delivery_m3h'],
+  devir: ['rpm_max'],
+  basinc: ['max_static_pressure_pa', 'max_total_pressure_pa', 'max_pressure_pa'],
+  ses: ['noise_lpa_3m_db'],
+}
+
+/**
+ * Paketin alan kuralları (sabit tablo; paket kuralı gevşetemez). Sınırlar emsal yazıcı ve paketlerden: debi ktl278, devir ktl270/278,
+ * statik basınç ktl278, max_pressure ktl323. Emsali OLMAYAN iki sınır bu araçta konuldu: max_total_pressure_pa (statikle aynı) ve
+ * noise_lpa_3m_db (1-150 dB). Tabloda olmayan alan paket ÜRETMEZ.
+ */
+export const PAKET_ALAN_KURALLARI = {
+  max_delivery_m3h: { tur: 'sayi', min: 1, max: 500000 },
+  rpm_max: { tur: 'sayi', min: 100, max: 20000 },
+  max_static_pressure_pa: { tur: 'sayi', min: 1, max: 20000 },
+  max_total_pressure_pa: { tur: 'sayi', min: 1, max: 20000 },
+  max_pressure_pa: { tur: 'sayi', min: 1, max: 5000 },
+  noise_lpa_3m_db: { tur: 'sayi', min: 1, max: 150 },
+}
+
+/**
+ * Prototipin EKRANDA gösterdiği değer: föy (teknik-degerler), yoksa kart-dili model satırı. Anahtar `sku|kural`, değer sayı ya da null (sayı değil).
+ * @returns {Map<string, {deger: number|null, kaynak: 'foy'|'kart'}>}
+ */
+export function gosterilenDegerler(teknikDegerler, kartDili) {
+  const harita = new Map()
+  const koy = (sku, nesne, kaynak) => {
+    for (const k of Object.keys(KURAL_ALANLARI)) {
+      if (nesne?.[k] == null || harita.has(`${sku}|${k}`)) continue
+      harita.set(`${sku}|${k}`, { deger: sayi(Array.isArray(nesne[k]) ? nesne[k][0] : nesne[k]), kaynak })
+    }
+  }
+  for (const [sku, alanlar] of Object.entries(teknikDegerler?.d ?? {})) koy(sku, alanlar, 'foy')
+  for (const { sku, nesne } of kartSatirlari(kartDili)) koy(sku, nesne, 'kart')
+  return harita
+}
+
+/** Kart-dili model satırları: `{sku, nesne}` (satırın son öğesi değer nesnesidir). */
+function* kartSatirlari(kartDili) {
+  for (const grup of Object.values(kartDili?.dal ?? {})) {
+    for (const seri of Object.values(grup ?? {})) {
+      for (const satir of seri ?? []) {
+        const sku = satir?.[1]
+        const nesne = satir?.[satir.length - 1]
+        if (typeof sku !== 'string' || typeof nesne !== 'object' || nesne === null || Array.isArray(nesne)) continue
+        yield { sku, nesne }
+      }
+    }
+  }
+}
+
+const bosDeger = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
+
+/**
+ * Sınıflanmış satırlardan paket satırları ve "elle bakılacak" listesi.
+ * @param {object[]} siniflar siniflaTum(...).satirlar
+ * @param {{ canli: Map<string, object>, elenmis: Set<string>|null, gosterilen: Map<string, {deger: number|null}>|null }} g
+ */
+export function paketSatirlari(siniflar, { canli, elenmis, gosterilen }) {
+  const elle = []
+  const adaylar = []
+  const degerler = new Map() // sku.alan → kaynak değerleri (dosyalar arası çelişki)
+  for (const r of siniflar) {
+    if (r.sku) (degerler.get(`${r.sku}.${r.alan}`) ?? degerler.set(`${r.sku}.${r.alan}`, []).get(`${r.sku}.${r.alan}`)).push(r.icerik)
+  }
+  const elleEkle = (r, sebep) => elle.push({ dosya: r.dosya, sku: r.sku, alan: r.alan, sinif: r.sinif, sebep, icerik: r.icerik, unopim: r.unopim, canli: r.canli })
+  for (const r of siniflar) {
+    if (r.sinif === 'A2' || r.sinif === 'UNOPIM_FARKLI') { elleEkle(r, r.sebep); continue }
+    if (r.sinif !== 'A1' && r.sinif !== 'B') continue
+    let eski = null
+    if (r.sinif === 'B') {
+      if (r.durum !== 'canli_farkli') { elleEkle(r, r.unopim == null ? 'canlı dolu-farklı, yalnız kaynakta değer (UnoPIM boş)' : 'canlı dolu-farklı ve UnoPIM kaynakla aynı değil'); continue }
+      // Dolu hücre ezilecek: iki kaynak "tolerans içinde" değil, AYNI değer olmalı
+      if (r.unopim !== r.icerik) { elleEkle(r, `UnoPIM (${r.unopim}) ile kaynak (${r.icerik}) tam aynı değil`); continue }
+      eski = canli.get(r.sku)?.[r.alan]
+    }
+    if (!PAKET_ALAN_KURALLARI[r.alan]) throw new Error(`PAKET ÜRETİLEMEZ: "${r.alan}" alanının sabit kuralı yok (PAKET_ALAN_KURALLARI)`)
+    const kural = PAKET_ALAN_KURALLARI[r.alan]
+    const gos = gosterilen?.get(`${r.sku}|${r.kural}`)
+    const ham = canli.get(r.sku)?.[r.alan]
+    const ciftAd = (GRUPLAR[r.kural] ?? []).find((a) => a !== r.alan && !bosDeger(canli.get(r.sku)?.[a]))
+    let sebep = null
+    if (!/^[A-Z]{3}-[A-Za-z0-9-]+$/.test(r.sku)) sebep = 'sku biçimi pakette kabul edilmiyor'
+    else if (elenmis == null || elenmis.has(`${r.sku}.${r.alan}`)) sebep = 'elenmiş ya da denetim izinde silinmiş hücre (ya da elenmiş küme yok)'
+    else if (degerler.get(`${r.sku}.${r.alan}`).some((v) => !esit(v, r.icerik))) sebep = 'kaynak dosyaları aynı hücre için farklı değer veriyor'
+    else if (ciftAd) sebep = `çift ad: canlıda ${ciftAd} alanı da dolu`
+    else if (gos && !esit(gos.deger, r.icerik)) sebep = `prototipin gösterdiği değer (${gos.deger}) seri tablosundakinden (${r.icerik}) farklı`
+    else if (!gos) sebep = 'prototip bu değeri föy ya da kart-dili satırında göstermiyor'
+    else if (r.sinif === 'A1' && !bosDeger(ham)) sebep = `canlıda sayıya çevrilemeyen değer var: ${JSON.stringify(ham)}`
+    else if (r.icerik < kural.min || r.icerik > kural.max) sebep = `değer izinli aralık [${kural.min}, ${kural.max}] dışında`
+    if (sebep) { elleEkle(r, sebep); continue }
+    adaylar.push({ r, eski })
+  }
+  // Aynı hücre iki dosyadan gelirse tek satır; aynı sku'da aynı kuralın iki ayrı alanı (çift ad) paket dışı
+  const tekil = new Map()
+  for (const a of adaylar) if (!tekil.has(`${a.r.sku}.${a.r.alan}`)) tekil.set(`${a.r.sku}.${a.r.alan}`, a)
+  const satirlar = []
+  const dosyalar = new Set()
+  for (const { r, eski } of tekil.values()) {
+    if ([...tekil.values()].some((x) => x.r.sku === r.sku && x.r.kural === r.kural && x.r.alan !== r.alan)) { elleEkle(r, 'çift ad: aynı model için aynı büyüklük iki ayrı alan adıyla çıkıyor'); continue }
+    dosyalar.add(r.dosya)
+    satirlar.push({
+      tablo: 'katalog_model',
+      anahtar: r.sku,
+      hucre: `teknik.${r.alan}`,
+      beklenen_eski: eski,
+      yeni: r.icerik,
+      kaynak: `prototip ${r.dosya} [${r.kod}] ${r.kural} (${r.nokta}); ${r.sinif === 'B' ? 'UnoPIM ile aynı, canlı farklı' : r.sebep}`,
+      alinti: r.ham ?? `${r.kural}=${r.icerik}`,
+    })
+  }
+  return { satirlar, elle, dosyalar }
+}
+
+/** Paket nesnesi (var olan paketler/*.json biçimi). Sayımlar ve hedef satırlardan hesaplanır. */
+export function paketKur({ ad, onayNo, aciklama, kaynakDosyalar, satirlar }) {
+  const alan_kurallari = {}
+  const beklenen_sayim = {}
+  for (const s of satirlar) {
+    const anahtar = `${s.tablo}.${s.hucre}`
+    alan_kurallari[anahtar] = { ...PAKET_ALAN_KURALLARI[s.hucre.split('.')[1]] }
+    beklenen_sayim[anahtar] = (beklenen_sayim[anahtar] ?? 0) + 1
+  }
+  return { paket: ad, onay_no: String(onayNo), kiraci: ONAYLI_KIRACI, aciklama, kaynak_dosyalar: kaynakDosyalar, alan_kurallari, beklenen_sayim, beklenen_hedef: new Set(satirlar.map((s) => `${s.tablo}/${s.anahtar}`)).size, satirlar }
+}
+
+/**
+ * Rapora kapsam: hangi alanlar karşılaştırıldı, hangileri (canlıda, UnoPIM'de, prototipte var olup araç kuralında olmayan) karşılaştırılmadı.
+ * Kapsam dışı fark sessiz kalmasın diye kurallardan ve girdilerin kendi anahtarlarından türetilir.
+ */
+export function alanKapsami({ unopim, canli, teknikDegerler = null, kartDili = null, dosyalar = [] }) {
+  const karsilastirilan = [...new Set(Object.values(KURAL_ALANLARI).flat())].sort()
+  const hedef = new Set(karsilastirilan)
+  const disinda = (taraf) => [...new Set([...taraf.values()].flatMap((t) => Object.keys(t ?? {})))].filter((a) => !hedef.has(a)).sort()
+  const proto = new Set()
+  const kuralAdlari = new Set(Object.keys(KURAL_ALANLARI))
+  for (const t of Object.values(teknikDegerler?.d ?? {})) for (const k of Object.keys(t ?? {})) if (!kuralAdlari.has(k)) proto.add(`föy/kart:${k}`)
+  for (const { nesne } of kartSatirlari(kartDili)) for (const k of Object.keys(nesne)) if (!kuralAdlari.has(k)) proto.add(`föy/kart:${k}`)
+  for (const { veri } of dosyalar) for (const m of Object.values(veri?.D ?? {})) for (const k of Object.keys(m ?? {})) if (!['q', 'n', 'p', 'lp', 'uygulanmaz'].includes(k)) proto.add(`seri tablosu:${k}`)
+  return { karsilastirilan_alanlar: karsilastirilan, karsilastirilmayan_alanlar: { canli: disinda(canli), unopim: disinda(unopim), prototip: [...proto].sort() } }
 }
 
 /** Toplam kapısı: sınıf sayımlarının toplamı kaynak satır sayısına eşit olmalı (boş çıktı ve sessiz düşme KIRMIZI). */
