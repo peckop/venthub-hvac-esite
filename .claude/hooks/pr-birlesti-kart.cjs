@@ -89,13 +89,13 @@ function acilisSatiri(girdi, oku = acilisOku) {
   const eksik = acilisEksikleri(p)
   if (eksik.length === 0) return null
   return (
-    ('PR #' + pr + ' AÇILIŞ UYARISI (CI başlamadan düzelt; gövde düzenlemesi CI\'yı baştan koşturur): ' + eksik.join(' ') +
+    ('PR #' + pr + ' AÇILIŞ UYARISI (CI başlamadan düzelt; gövde düzenlemesi CI\'yı baştan koşturur): ' + eksik.map((e) => (/[.!?]$/.test(e) ? e : e + '.')).join(' ') +
       ' Düzelt: gh api -X PATCH repos/peckop/venthub-hvac-esite/pulls/' + pr + ' -F body=@<gövde-dosyası>').slice(0, TAVAN)
   )
 }
 
 function acilisOku(pr) {
-  const c = execFileSync('gh', ['pr', 'view', pr, '--json', 'body,author,headRefName,files'], {
+  const c = execFileSync('gh', ['pr', 'view', pr, '--repo', 'peckop/venthub-hvac-esite', '--json', 'body,author,headRefName,files'], {
     encoding: 'utf8',
     timeout: 15_000,
     windowsHide: true,

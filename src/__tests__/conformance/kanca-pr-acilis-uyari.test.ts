@@ -2,6 +2,7 @@
  * ARC-454: pr-birlesti-kart kancası PR AÇILIŞINDA kart işareti ve Şartname eksiğini tek satırla uyarır.
  * Karar işlevleri ritüelle (isaretKapisi) ve CI kapısıyla (pr-sartname-kapisi) aynıdır; burada yalnız kanca bağlantısı ve kapsamı ölçülür.
  */
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -60,9 +61,42 @@ describe('ARC-454 açılış uyarısı', () => {
     expect(kanca.acilisSatiri(olustur, () => pr('Kanban: ARC-454', [], 'dependabot[bot]', 'dependabot/npm/x'))).toBeNull()
   })
 
-  it('kanca ve vana: ana kanca açılış satırını çağırır, vana tanımlı', () => {
+  it('uyarı metni ritüele özel parçaları taşımaz ve cümleler ayraçlıdır (denetçi: replace regex sessiz bozulmasın)', () => {
+    const uyar = kanca.acilisSatiri(olustur, () => pr('Kanban: URN-1', ['apps/site/app/[lang]/(vitrin)/a/page.tsx'])) ?? ''
+    expect(uyar).toContain('AÇILIŞ UYARISI')
+    expect(uyar).not.toContain('ritüeli')
+    expect(uyar).not.toContain('<depo>')
+    expect(uyar).toContain('Şartname')
+    expect(uyar).toMatch(/yaz\. Gövdede/)
+    expect(uyar.length).toBeLessThanOrEqual(600)
+  })
+
+  // Süreç düzeyi: gerçek stdin → stdout/çıkış kodu. gh çağrısı yok: PR numarası çıkmayan komutlar ve bozuk girdi.
+  const kos = (girdi: string, env: Record<string, string> = {}) =>
+    spawnSync(process.execPath, [path.join(KOK, '.claude', 'hooks', 'pr-birlesti-kart.cjs')], { input: girdi, encoding: 'utf8', env: { ...process.env, ...env }, timeout: 20000 })
+
+  it('süreç: bozuk girdi, ilgisiz komut ve PR numarasız create çıktısı çıkış 0 ve sessiz', () => {
+    for (const g of ['', '{bozuk', JSON.stringify({ tool_input: { command: 'ls' } }), JSON.stringify({ tool_input: { command: 'gh pr create' }, tool_response: { stdout: 'hata' } })]) {
+      const r = kos(g)
+      expect(r.status).toBe(0)
+      expect(r.stdout).toBe('')
+    }
+  })
+
+  it('süreç: vana VENTHUB_PR_ACILIS_UYARI=0 açılış kolunu kapatır (gh bile çağrılmaz)', () => {
+    const g = JSON.stringify({ tool_input: { command: 'gh pr create' }, tool_response: { stdout: URL_CIKTI } })
+    // PATH boş: açılış kolu çalışırsa gh bulunamaz (fail-open sessiz); vana kapalıyken de sessiz. Ayrım: vana kaynağı + çıkış 0.
+    const r = kos(g, { VENTHUB_PR_ACILIS_UYARI: '0', PATH: '' })
+    expect(r.status).toBe(0)
+    expect(r.stdout).toBe('')
     const metin = fs.readFileSync(path.join(KOK, '.claude', 'hooks', 'pr-birlesti-kart.cjs'), 'utf8')
-    expect(metin).toContain('acilisSatiri(girdi)')
-    expect(metin).toContain('VENTHUB_PR_ACILIS_UYARI')
+    expect(metin).toMatch(/VENTHUB_PR_ACILIS_UYARI === '0' \? null : acilisSatiri\(girdi\)/)
+  })
+
+  it('edit --body olmadan (örn. --add-label) açılış kolu çalışmaz; satir() önceliği korunur', () => {
+    expect(kanca.acilisPrNumarasi({ tool_input: { command: 'gh pr edit 4002 --add-label x' } })).toBeNull()
+    const metin = fs.readFileSync(path.join(KOK, '.claude', 'hooks', 'pr-birlesti-kart.cjs'), 'utf8')
+    expect(metin).toMatch(/satir\(girdi\) \|\| \(/)
+    expect(metin).toContain("'--repo', 'peckop/venthub-hvac-esite'")
   })
 })
