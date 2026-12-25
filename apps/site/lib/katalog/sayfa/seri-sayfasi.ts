@@ -458,8 +458,9 @@ export function seriSesModelleri(
       })
     if (hizlar.length === 0) continue
     // URN-391: prototip `sesKademe` (katalog.js:218) etiket vermeyen kademeyi sırasıyla "1", "2", "3" yazar; DB'de aynı kademeler Min/Orta/Maks diye durur.
-    // Yalnız GENEL üçlünün hepsi varsa (karışık etiket aynen kalır) gösterimde sıra numarasına eşlenir; veri değişmez.
-    if (hizlar.every((h) => GENEL_KADEME_ETIKETLERI.has(h.ad))) hizlar.forEach((h, i) => { h.ad = String(i + 1) })
+    // Modelin en az iki kademesi var ve hepsinin etiketi genel kümedeyse (Min/Orta/Maks, Mid, Max) gösterimde sıra numarasına eşlenir;
+    // karışık etiket ve tek kademeli model (yalnız "Maks") aynen kalır; veri değişmez.
+    if (hizlar.length >= 2 && hizlar.every((h) => GENEL_KADEME_ETIKETLERI.has(h.ad))) hizlar.forEach((h, i) => { h.ad = String(i + 1) })
     const satir: SeriSesModeli = { sku: model.sku, ad: model.ad, hizlar }
     const foto = model.gorseller[0]
     if (foto !== undefined) satir.foto = foto

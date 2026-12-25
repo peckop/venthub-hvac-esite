@@ -631,6 +631,8 @@ describe('seri ses tablosu: ölçüm mesafesi (URN-341)', () => {
     expect(seriSesModelleri([{ model: model('E'), kademeler: [etiketli(1, 20, '4 V'), etiketli(2, 25, '6 V')] }], 'tr', hiz)[0]?.hizlar.map((h) => h.ad)).toEqual(['4 V', '6 V'])
     expect(seriSesModelleri([{ model: model('L'), kademeler: [etiketli(1, 20, 'en düşük hız'), etiketli(2, 25, 'en yüksek hız')] }], 'tr', hiz)[0]?.hizlar.map((h) => h.ad)).toEqual(['en düşük hız', 'en yüksek hız'])
     expect(seriSesModelleri([{ model: model('K'), kademeler: [etiketli(1, 20, 'Min'), etiketli(2, 25, '6 V')] }], 'tr', hiz)[0]?.hizlar.map((h) => h.ad)).toEqual(['Min', '6 V'])
+    // tek kademeli model: yalnız "Maks" varsa "1" diye yazılmaz (en az iki kademe şart)
+    expect(seriSesModelleri([{ model: model('T'), kademeler: [etiketli(1, 30, 'Maks')] }], 'tr', hiz)[0]?.hizlar.map((h) => h.ad)).toEqual(['Maks'])
   })
 
   it('tek mesafe → tek grup; mesafe boş → tek grup (mesafe null); tablo çizilmeyecek grup (hiçbir modelde ≥2 hız yok) düşer', () => {
