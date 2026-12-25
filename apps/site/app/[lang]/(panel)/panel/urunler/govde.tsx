@@ -3,18 +3,22 @@ import type { Database } from '@db/database.types'
 import { Suspense } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
-import { ListeSayfasi, ListeSuzgecSatiri } from '@/components/panel/liste'
+import { ListeSayfasi } from '@/components/panel/liste'
+import { metinDoldur } from '@/components/panel/liste/metin'
 import type { UrunMetni } from '@/components/panel/urunler/metin'
 import { SeriListe, type SeriListeDurumu } from '@/components/panel/urunler/seri-liste'
 import { UrunlerListe, type UrunListeDurumu } from '@/components/panel/urunler/urunler-liste'
+import { yeniUrunAdresi } from '@/components/panel/urunler/yeni-urun'
 import type { Dil } from '@/lib/dil'
 import { KURULU_SAYFALAR, PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { adresiOku } from '@/lib/panel/liste/adres'
 import { URUN_BOYUT, urunSorgusu } from '@/lib/panel/urunler/esleme'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { agaciOku, serileriOku, urunleriOku } from '@/lib/panel/urunler/okuma'
+import { modelSayilariOku } from '@/lib/panel/urunler/sayim'
 import { serileriListele } from '@/lib/panel/urunler/seri-okuma'
 import { seriSorgusu, seviyeGecisi, seviyeOku, siteKipiMi, type UrunSeviyesi } from '@/lib/panel/urunler/seri-esleme'
+import { turAdlariOku } from '@/lib/panel/urunler/tur-okuma'
 
 import { urunMetniDilden } from './metin-dilden'
 
@@ -35,41 +39,40 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { 
     const qs = seviyeGecisi(sorgu, hedef)
     return qs === '' ? yol : `${yol}?${qs}`
   }
+  const seviyeAdresleri = { seri: seviyeAdresi('seri'), model: seviyeAdresi('model') }
+  // "Yeni ürün" (UL-74): kurulu ürün kartının yeni ürün kabuğu. Adres kurulu panel adresidir; ölçüm yolunda da aynıdır (kart ölçüm yolunda çizilmez, kapı ister).
+  const yeniAdres = yeniUrunAdresi(lang)
 
   return (
     // Ortak liste sayfası kalıbı (TSR-277): H1 + yan boşluk 24 `ListeSayfasi`, hap süzgeç + ana düğme `ListeSuzgecSatiri`. Prototipte bu ekranda alt metin yoktur.
     <ListeSayfasi baslik={siteKipi ? metin['pn.site-urunler'] ?? '' : seviye === 'seri' ? metin['pn.seriler'] ?? '' : metin['pu.baslik'] ?? ''}>
-      {/* İçe/Dışa aktar (UL-75, UL-76) ve kayıt çubuğu (UL-8): yazma/aktarma arka ucu yok; prototipteki yerinde, devre dışı. Site kipinde İçe/Dışa çizilmez. */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-8)' }}>
-        {(siteKipi ? [] : (['pu.ice', 'pu.disa'] as const)).map((anahtar) => (
-          <Button key={anahtar} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-            {metin[anahtar]}
-          </Button>
-        ))}
-        {/* Kayıt çubuğu (UL-8): taslak değişiklik üreten eylem olmadığından durum hep "Kayıtlı". */}
-        <span role="status">{metin['ma.kayitli']}</span>
-        <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-          {metin['ma.kaydet']}
-        </Button>
-        <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-          {metin['tm.vazgec']}
-        </Button>
-      </div>
-      {/* Ana düğme (UL-74): kayıt kipinde "Yeni ürün"; yeni ürün kabuğu bağlanana dek basılınca "Henüz açık değil" der. Site kipinde yok. */}
-      <ListeSuzgecSatiri
-        secenekler={[
-          { id: 'seri', ad: metin['pu.seri'] ?? '' },
-          { id: 'model', ad: metin['pu.model'] ?? '' },
-        ]}
-        secili={seviye}
-        adresler={{ seri: seviyeAdresi('seri'), model: seviyeAdresi('model') }}
-        etiket={metin['pu.seviye'] ?? ''}
-        eylem={siteKipi ? undefined : { ad: metin['pu.ekle'] ?? '' }}
-        henuzAcik={HAD}
-      />
+      {/* Eylem seti (prototip, UL-74..76): İçe aktar, Dışa aktar, Yeni ürün (ana düğme, en sağda). Kaydet/Geri al ve "Kayıtlı" yoktur (taslak değişiklik üreten eylem yok).
+          İçe/Dışa aktarma arka ucu yok: yerinde, devre dışı. "Yeni ürün" ürün kartının yeni ürün kabuğuna gider; adres çözülmezse kapalı kalır. Site kipinde hiçbiri çizilmez. */}
+      {siteKipi ? null : (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-8)' }}>
+          {(['pu.ice', 'pu.disa'] as const).map((anahtar) => (
+            <Button key={anahtar} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+              {metin[anahtar]}
+            </Button>
+          ))}
+          {yeniAdres === null ? (
+            <Button tur="ana" disabled aria-disabled="true" title={HAD}>
+              {metin['pu.ekle']}
+            </Button>
+          ) : (
+            <Button tur="ana" href={yeniAdres}>
+              {metin['pu.ekle']}
+            </Button>
+          )}
+        </div>
+      )}
       {/* Yükleniyor (UL-85): yalnız veri bölümü akar; başlık ve eylemler hemen gelir (kural 5: sınır uç bileşeni sarar, sayfa kökünü değil). */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={6} etiket={metin['pu.yukleniyor']} />}>
-        {seviye === 'seri' ? <SerilerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} /> : <UrunlerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} />}
+        {seviye === 'seri' ? (
+          <SerilerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} seviyeAdresleri={seviyeAdresleri} />
+        ) : (
+          <UrunlerVerisi supabase={supabase} sorgu={sorgu} dil={lang} metin={metin} seviyeAdresleri={seviyeAdresleri} />
+        )}
       </Suspense>
     </ListeSayfasi>
   )
@@ -80,10 +83,11 @@ interface UrunlerVerisiProps {
   sorgu: string
   dil: Dil
   metin: UrunMetni
+  seviyeAdresleri: Readonly<Record<'seri' | 'model', string>>
 }
 
 /** Seri seviyesinin veri bileşeni (Suspense içinde): `katalog_aile` sayfa başına okunur; hatalar durum olarak döner, fırlatmaz. */
-async function SerilerVerisi({ supabase, sorgu, dil, metin }: UrunlerVerisiProps) {
+async function SerilerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: UrunlerVerisiProps) {
   const kiraci = await kiraciKimligiOku(supabase)
   const okuma = await serileriListele(supabase, kiraci, seriSorgusu(adresiOku(sorgu), dil))
   const durum: SeriListeDurumu = okuma.durum
@@ -97,17 +101,32 @@ async function SerilerVerisi({ supabase, sorgu, dil, metin }: UrunlerVerisiProps
       sorgu={sorgu}
       dil={dil}
       metin={metin}
+      seviyeAdresleri={seviyeAdresleri}
     />
   )
 }
 
 /** Veriyi okuyan sunucu bileşeni (Suspense içinde). Okuma hataları durum olarak döner, fırlatmaz. */
-async function UrunlerVerisi({ supabase, sorgu, dil, metin }: UrunlerVerisiProps) {
+async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: UrunlerVerisiProps) {
   const rpc = urunSorgusu(adresiOku(sorgu))
   // Kiracı önce: seri okuması da kiracı süzgeciyle gider (URN-382); kiracı yoksa hiçbir okuma sorgu atmaz.
   const kiraci = await kiraciKimligiOku(supabase)
-  const [seriler, okuma, agac] = await Promise.all([serileriOku(supabase, kiraci), urunleriOku(supabase, kiraci, rpc), agaciOku(supabase, kiraci)])
+  const [seriler, okuma, agac, sayilar] = await Promise.all([
+    serileriOku(supabase, kiraci),
+    urunleriOku(supabase, kiraci, rpc),
+    agaciOku(supabase, kiraci),
+    modelSayilariOku(supabase, kiraci),
+  ])
   const durum: UrunListeDurumu = okuma.durum
+  const satirlar = okuma.durum === 'tamam' ? okuma.sayfa.satirlar : []
+  const toplam = okuma.durum === 'tamam' ? okuma.sayfa.toplam : 0
+  // Tür adı (prototip: gerçek tür): sayfadaki serilerin türü, yalnız o sayfanın seri kimlikleriyle (tüm model okuması yok). Okunamazsa Tür hücresi "Henüz açık değil" kalır.
+  const turler = satirlar.length === 0 ? null : await turAdlariOku(supabase, kiraci, satirlar.map((k) => k.aileId))
+  // Alt şerit: sayılar okunamadıysa verilmez, şerit `{n} kayıt` yazar. "Süzgeçte" = adres süzgecinin toplamı.
+  const sablon = metin['pu.ozet-model'] ?? ''
+  const sayi = new Intl.NumberFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { maximumFractionDigits: 0 })
+  const durumMetni =
+    sayilar === null || okuma.durum !== 'tamam' || sablon === '' ? undefined : metinDoldur(sablon, { n: sayi.format(sayilar.toplam), g: sayi.format(sayilar.gizli), b: sayi.format(toplam) })
   return (
     <UrunlerListe
       durum={durum}
@@ -121,6 +140,9 @@ async function UrunlerVerisi({ supabase, sorgu, dil, metin }: UrunlerVerisiProps
       agac={agac}
       dil={dil}
       metin={metin}
+      seviyeAdresleri={seviyeAdresleri}
+      turAdlari={turler !== null && turler.durum === 'tamam' ? turler.adlar : undefined}
+      durumMetni={durumMetni}
     />
   )
 }

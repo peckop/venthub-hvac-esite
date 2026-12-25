@@ -1,4 +1,5 @@
 import type { FilterRailBlok, FilterRailOge } from '@/components/ds/listing/FilterRail'
+import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { agacSecimiOku, daralt, type KategoriAgaci, type SuzgecAlani } from '@/lib/panel/urunler/agac'
 import { URUN_SUZGEC_STOK, urunStokDegeriMi } from '@/lib/panel/urunler/esleme'
 
@@ -40,6 +41,22 @@ function secenekBlogu(
     ...secenekler.map((o) => ({ id: o.deger, ad: o.ad, n: o.n, secili: secili === o.deger, onClick: () => sec(secili === o.deger ? null : o.deger) })),
   ]
   return { id, baslik, ogeler }
+}
+
+/**
+ * Süzgeç bloğunu araç çubuğu süzgecine çevirir (URN-392, prototip: yedi süzgeç üst çubukta). Öğe sırası kimlik olur (`'0'` = ilk öğe = "Hepsi"/"Henüz açık değil"):
+ * araç çubuğunun × düğmesi ilk seçeneği seçtiği için temizleme "Hepsi" öğesinin eylemine gider. Öğesi tek ve eylemsiz blok (verisi olmayan süzgeç) yalnız
+ * "Henüz açık değil" seçeneğini taşır, seçilince hiçbir şey değişmez. Model sayısı adın yanına yazılır.
+ */
+export function aracSuzgeci(blok: FilterRailBlok): ListToolbarSuzgec {
+  const ogeler = blok.ogeler ?? []
+  const secili = ogeler.findIndex((o) => o.secili === true)
+  return {
+    baslik: blok.baslik,
+    secenekler: ogeler.map((o, i) => ({ deger: String(i), ad: o.n === undefined ? o.ad : `${o.ad} (${o.n})` })),
+    secili: String(secili < 0 ? 0 : secili),
+    onSec: (v) => ogeler[Number(v)]?.onClick?.(),
+  }
 }
 
 export function suzgecBloklari(g: SuzgecBlokGirdisi): FilterRailBlok[] {
