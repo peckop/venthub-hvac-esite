@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -32,7 +33,8 @@ type Sonuc = {
   engeller: string[]
   erisilemeyenCommit: number | null
   kirli: number | null
-  kosullar: { k2_uzakta_var: boolean; k3_temiz: boolean }
+  kosullar: { k2_uzakta_var: boolean; k3_temiz: boolean; k5_yoksayilan_uretilmis: boolean }
+  yokSayilanUretilmemis: string[] | null
 }
 
 let tmp = ''
@@ -90,6 +92,8 @@ function sabotajliKopya(ad: string, bozan: (s: string) => string): string {
   if (bozuk === orijinal) throw new Error(`sabotaj ${ad}: kaynakta hedef metin bulunamadı (kapı değişmiş olabilir)`)
   const yol = path.join(tmp, `sabotaj-${ad}.cjs`)
   fs.writeFileSync(yol, bozuk)
+  // Kapı kalıp modülünü kendi yanından okur; kopya temp'e yazıldığı için modül de yanına konur (ARC-456 K5).
+  fs.copyFileSync(path.join(path.dirname(KAPI), 'uretilen-kalip.cjs'), path.join(tmp, 'uretilen-kalip.cjs'))
   return yol
 }
 
@@ -103,6 +107,9 @@ beforeAll(() => {
   execFileSync('git', ['init', '-q', '--bare', uzak], { windowsHide: true })
   execFileSync('git', ['init', '-q', '-b', 'master', ana], { windowsHide: true })
   commit(ana, 'a.txt')
+  fs.writeFileSync(path.join(ana, '.gitignore'), 'node_modules/\n.env.local\n')
+  git(ana, 'add', '.gitignore')
+  git(ana, 'commit', '-q', '-m', 'gitignore')
   git(ana, 'remote', 'add', 'origin', uzak)
   git(ana, 'push', '-q', 'origin', 'master')
 
@@ -132,6 +139,13 @@ beforeAll(() => {
   const kirli = worktree('wt-kirli', 'kirli', 'master')
   fs.mkdirSync(path.join(kirli, 'yeni'))
   for (const d of ['x', 'y', 'z']) fs.writeFileSync(path.join(kirli, 'yeni', d + '.txt'), d)
+
+  // K5 (ARC-456): git'in yok saydığı ama commit/status'ta görünmeyen dosyalar.
+  const uretilen = worktree('wt-uretilen', 'uretilen', 'master')
+  fs.mkdirSync(path.join(uretilen, 'node_modules'))
+  fs.writeFileSync(path.join(uretilen, 'node_modules', 'x.js'), 'x')
+  const env = worktree('wt-env', 'env', 'master')
+  fs.writeFileSync(path.join(env, '.env.local'), 'GIZLI=1\n')
 })
 
 afterAll(() => {
@@ -198,6 +212,49 @@ describe('INV-AGAC-SILME-1 · sabotaj: kapı bozulunca aynı ölçüt KIRMIZI', 
     const betik = sabotajliKopya('uall', (k) => k.replace("['status', '--porcelain', '--untracked-files=all']", "['status', '--porcelain']"))
     const s = kos(betik, ['wt-kirli'])
     expect(bul(s, 'wt-kirli').kirli).not.toBe(3)
+  })
+})
+
+const uretilen = createRequire(path.join(__dirname, 'x.cjs'))(path.join(KOK, 'scripts/hijyen/uretilen-kalip.cjs')) as {
+  uretilmisMi: (ad: string) => boolean
+  uretilmemis: (adlar: string[]) => string[]
+}
+
+describe('INV-AGAC-SILME-3 · ARC-456 K5: git yok sayıyor ama ÜRETİLMEMİŞ ad varsa SILINEMEZ', () => {
+  const kos5 = kos
+
+  it('kalıp: kurulum/derleme çıktısı üretilmiş, gizli/yerel dosya ve dizinler değil', () => {
+    for (const a of ['node_modules/', 'apps/site/.next/', 'tsconfig.tsbuildinfo', 'coverage/', 'graphify-out/', 'supabase/.temp/', 'apps/site/next-env.d.ts', 'apps/site/test-results/', 'x/debug.log'])
+      expect(uretilen.uretilmisMi(a), a).toBe(true)
+    for (const a of ['.env.local', '.vercel/', 'tmp/', 'notlar.md', 'apps/site/.env.production', 'supabase/temp-ama-degil/', 'src/build-notu.txt'])
+      expect(uretilen.uretilmisMi(a), a).toBe(false)
+    expect(uretilen.uretilmemis(['node_modules/', '.env.local', '', '.vercel/'])).toEqual(['.env.local', '.vercel/'])
+  })
+
+  it('yalnız üretilmiş ad yok sayılıyorsa (node_modules) K5 geçer; .env.local varsa K5 düşer ve SILINEMEZ', () => {
+    const s = kos5(KAPI, ['wt-uretilen', 'wt-env', 'wt-temiz'])
+    expect(bul(s, 'wt-uretilen').kosullar.k5_yoksayilan_uretilmis).toBe(true)
+    expect(bul(s, 'wt-temiz').kosullar.k5_yoksayilan_uretilmis).toBe(true)
+    const e = bul(s, 'wt-env')
+    expect(e.kosullar.k5_yoksayilan_uretilmis).toBe(false)
+    expect(e.yokSayilanUretilmemis).toEqual(['.env.local'])
+    expect(e.engeller.some((x) => x.startsWith('K5:'))).toBe(true)
+    expect(e.karar).toBe('SILINEMEZ')
+    // K3 bu dosyayı GÖRMEZ (kapıyı açtıran boşluk): ağaç status'ta temiz.
+    expect(e.kosullar.k3_temiz).toBe(true)
+  })
+
+  it('sabotaj: K5 filtresi her adı "üretilmiş" sayarsa .env.local ağacı engelsiz kalır (bu test kırmızı yakalar)', () => {
+    const betik = sabotajliKopya('k5-hepsi-uretilmis', (k) => k.replace('uretilmemisAd = uretilen.uretilmemis(yok)', 'uretilmemisAd = []'))
+    const e = bul(kos5(betik, ['wt-env']), 'wt-env')
+    expect(e.kosullar.k5_yoksayilan_uretilmis, 'sabotajlı kapı .env.local\'i yakalamadı: K5 testi bunu yakalamalı').toBe(true)
+  })
+
+  it('sabotaj: ölçüm hatası kapıyı AÇMAMALI (liste alınamazsa K5 engel koyar)', () => {
+    const betik = sabotajliKopya('k5-olculemedi', (k) => k.replace("'ls-files', '-o', '-i', '--exclude-standard', '--directory'", "'ls-files', '--yok-boyle-bir-bayrak'"))
+    const e = bul(kos5(betik, ['wt-temiz']), 'wt-temiz')
+    expect(e.kosullar.k5_yoksayilan_uretilmis).toBe(false)
+    expect(e.engeller.some((x) => x.startsWith('K5: OLCULEMEDI'))).toBe(true)
   })
 })
 

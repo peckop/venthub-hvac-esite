@@ -66,6 +66,7 @@
 const { execFileSync } = require('child_process')
 const fs = require('fs')
 const path = require('path')
+const uretilen = require(path.join(__dirname, 'uretilen-kalip.cjs'))
 
 const argv = process.argv.slice(2)
 const bayrak = (ad) => argv.includes(ad)
@@ -178,6 +179,27 @@ function degerlendir(wt, ortakGitDir, ana, ilan) {
   sonuc.kosullar.k3_temiz = kirli === 0
   sonuc.kirli = kirli
   if (kirli !== null && kirli > 0) sonuc.engeller.push('K3: ' + kirli + ' kirli dosya (izlenmeyen dahil)')
+
+  // KOŞUL 5 (ARC-456) — git'in YOK SAYDIĞI ama ÜRETİLMEMİŞ dosya OLMAMALI (.env.local, .vercel/ ...; K2/K3 bunları görmez).
+  // `ls-files -o -i --directory` tek seviyede AD verir, node_modules içine inmez; ölçülemezse kapı KAPALI.
+  let uretilmemisAd = null
+  try {
+    const yok = git(['ls-files', '-o', '-i', '--exclude-standard', '--directory'], wt)
+      .split('\n')
+      .map((s) => s.replace(/"/g, '').trim())
+      .filter(Boolean)
+    uretilmemisAd = uretilen.uretilmemis(yok)
+  } catch {
+    sonuc.engeller.push('K5: OLCULEMEDI (yok sayilan dosyalar listelenemedi) — silme')
+  }
+  sonuc.kosullar.k5_yoksayilan_uretilmis = uretilmemisAd !== null && uretilmemisAd.length === 0
+  sonuc.yokSayilanUretilmemis = uretilmemisAd
+  if (uretilmemisAd && uretilmemisAd.length > 0) {
+    sonuc.engeller.push(
+      'K5: git yok sayiyor ama URETILMEMIS ' + uretilmemisAd.length + ' ad (uzakta YOK, silinirse kayip): ' +
+        uretilmemisAd.slice(0, 8).join(' ') + (uretilmemisAd.length > 8 ? ' ...' : '')
+    )
+  }
 
   // KOŞUL 4 — ilan edilmiş ve itiraz penceresi geçmiş olmalı
   const k4 = ilanDurumu(ilan, ad)
@@ -308,8 +330,8 @@ const silinebilir = sonuclar.filter((s) => s.karar === 'SILINEBILIR')
 if (JSON_CIKTI) {
   console.log(JSON.stringify({ pencereDk: PENCERE_DK, ilan, sonuclar }, null, 2))
 } else {
-  console.log('== AGAC SILME KAPISI — 4 kosul BIRDEN saglanmali ==')
-  console.log('   K1 kimliksiz · K2 uzakta var · K3 temiz (-uall) · K4 ilan+pencere')
+  console.log('== AGAC SILME KAPISI — 5 kosul BIRDEN saglanmali ==')
+  console.log('   K1 kimliksiz · K2 uzakta var · K3 temiz (-uall) · K4 ilan+pencere · K5 yok sayilan hepsi uretilmis')
   console.log('')
   for (const s of sonuclar) {
     const k = s.kosullar
@@ -321,6 +343,7 @@ if (JSON_CIKTI) {
         ' K2:' + im(k.k2_uzakta_var) +
         ' K3:' + im(k.k3_temiz) +
         ' K4:' + im(k.k4_ilan_gecti) +
+        ' K5:' + im(k.k5_yoksayilan_uretilmis) +
         '   ' + s.karar
     )
     for (const e of s.engeller) console.log('        - ' + e)
