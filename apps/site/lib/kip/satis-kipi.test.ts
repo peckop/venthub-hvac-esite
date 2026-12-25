@@ -153,7 +153,7 @@ describe('sayfa ISR kalır: sunucu tarafında searchParams / headers / cookies o
    * teklif onayı (STS-52) her istekte çizilir, önbelleğe girmez. Listeye eklemek OPS/Altyapı kararıdır; listede olmayan
    * `force-dynamic` vitrin sayfası bu bekçide kırmızı kalır.
    */
-  const KISIYE_OZEL: readonly string[] = ['teklif/[no]/page.tsx']
+  const KISIYE_OZEL: readonly string[] = []
 
   it('okuma servisi kendisi istek bağlamı okumaz', () => {
     expect(kod(path.join(__dirname, 'satis-kipi.ts'))).not.toMatch(YASAK)

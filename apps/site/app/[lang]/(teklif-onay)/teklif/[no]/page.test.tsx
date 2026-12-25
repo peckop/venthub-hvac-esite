@@ -225,6 +225,28 @@ describe('STS-84: önizleme örneği (?ornek=1), yalnız canlı olmayan yayında
     await expect(TeklifOnayRotasi(ozellikler('de', 'TK20260002', ornekSorgu))).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
+  it('STS-92: örnek sayfada belge önizleme ALANI sağ sütunda durur; satıcı künyesi bağlı olmadığı için belge çizilmez, "Henüz açık değil" yazar (künye uyarısı müşteriye gitmez); TR ve EN', async () => {
+    vi.stubEnv('VENTHUB_YAYIN', '')
+    for (const [lang, ad, acikDegil] of [['tr', 'Teklif belgesi', 'Henüz açık değil'], ['en', 'Quotation document', 'Not available yet']] as const) {
+      render(await TeklifOnayRotasi(ozellikler(lang, 'TK20260002', ornekSorgu)))
+      const onizleme = document.querySelector('[data-belge-onizleme]') as HTMLElement
+      expect(onizleme.getAttribute('aria-label')).toBe(ad)
+      expect(onizleme.querySelector('.vh-bc-onizle')).toBeNull()
+      expect(onizleme.querySelector('iframe')).toBeNull()
+      expect(onizleme.textContent).toContain(acikDegil)
+      expect(document.body.textContent ?? '').not.toMatch(/Künye eksik|Seller details missing/)
+      cleanup()
+    }
+  })
+
+  it('STS-92: bulunan (sahte sağlayıcı) teklifte de künye gelene dek belge çizilmez ("Henüz açık değil")', async () => {
+    durum.gercekOku = false
+    durum.sonuc = { tur: 'bulundu', gorunum: ORNEK } satisfies TeklifOkumaSonucu
+    render(await TeklifOnayRotasi(ozellikler('tr')))
+    expect(document.querySelector('[data-belge-onizleme] .vh-bc-onizle')).toBeNull()
+    expect(document.querySelector('[data-belge-onizleme]')?.textContent).toContain('Henüz açık değil')
+  })
+
   it('sayfa her durumda noindex (meta robots)', async () => {
     const meta = await generateMetadata({ params: Promise.resolve({ lang: 'tr', no: 'TK20260002' }) })
     expect(meta.robots).toEqual({ index: false, follow: false })

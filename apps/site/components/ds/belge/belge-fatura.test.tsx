@@ -116,6 +116,26 @@ describe('belge önizleme', () => {
     expect(css).toMatch(/@media print[\s\S]*?\.vh-bc-onizle \.vh-bc-kagit[^{]*\{\s*zoom:\s*1\s*!important/)
   })
 
+  it('STS-92: sığdırma pencereye DEĞİL önizleme kabının genişliğine bakar (dar bir sütuna doğrudan gömülü önizleme)', () => {
+    const gen = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(794)
+    const pencere = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1280)
+    const kap = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('vh-bc-onizle') ? 360 : 0
+    })
+    try {
+      const { container } = render(<BelgeOnizle metin={METIN} tur="fatura" veri={FATURA} />)
+      const kagit = container.querySelector<HTMLElement>('.vh-bc-kagit, .pt-sayfa')
+      expect(Number(kagit?.style.zoom)).toBeCloseTo((360 - 2) / 794, 5)
+      kap.mockImplementation(() => 0)
+      window.dispatchEvent(new Event('resize'))
+      expect(kagit?.style.zoom).toBe('')
+    } finally {
+      gen.mockRestore()
+      pencere.mockRestore()
+      kap.mockRestore()
+    }
+  })
+
   it('gömmede hazır bildirir, yalnız üst sayfanın aynı kökenli mesajını alır', () => {
     const gonder = vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {})
     const { container } = render(<BelgeOnizle metin={METIN} gom />)
