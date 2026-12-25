@@ -9,7 +9,9 @@
  * E kayıtlı istisna · UNOPIM_FARKLI / UNOPIM_BOS (UnoPIM düzeltmesi Design İçerik'e not) · ZATEN_AYNI. A1 yalnız: canlı boş, kaynakta aynı ya da yalnız birinde değer
  * (K1), çelişki yok, sitenin okuduğu alan belli, elenmiş kümede ve istisnada yok. `--elenmis` verilmezse A1 ÜRETİLMEZ.
  *
- * KAYNAK: `--prototip <assets klasörü>` (prototipin güncel yerel kopyası, `veri/icerik/*.json` D tabloları; OPS B1 kararı) ya da `--icerik <klasör>`
+ * KAYNAK (KTL-325): varsayılan KALICI KOPYA `venthub-pdf-ingestor/icerik-kaynak/prototip` (ya da KATALOG_PROTOTIP_KOPYASI); yol elle verilmez, bulunur.
+ * KAYNAK.json yoksa ya da dosya özeti diskle tutmuyorsa durur (çıkış 1); Design sürümüyle tutmayan dosyalar UYARI basılır; rapor kaynak sürümünü yazar.
+ * Eski dışa aktarımlar (C:/tmp/...) KAYNAK.json taşımadığı için reddedilir. `--prototip <klasör>` yalnız başka bir kalıcı kopya için; ya da `--icerik <klasör>`
  * (SHA256.json ile kilitli Design İçerik klasörü; varsayılan KATALOG_ICERIK_KLASORU, yoksa ~/venthub-pdf-ingestor/icerik-kaynak).
  * Prototip düzeninde ses karşılaştırılmaz (ölçüm noktası yazılı değil); `katalog-2026-10-04.json` HİÇBİR ŞEKİLDE okunmaz (pim-hatti §8).
  *
@@ -18,7 +20,9 @@
  *   --unopim-json   `[{sku, values:{common:{...}}}]` dökümü; verilmezse yerel Docker UnoPIM (salt okuma sorgusu). Rapor çekim zamanını ve dosya özetini taşır.
  *   --canli-json    `[{sku, teknik:{...}}]` dökümü; verilmezse SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY ile salt okuma REST
  *   --elenmis       `{ "hucreler": ["SKU.alan", ...] }` ya da `{sku, alan}` dizisi; denetim izinde silinmiş ve elenmiş hücreler (zorunlu girdi)
- *   --siki          B, UNOPIM_FARKLI ya da site okuma uyumsuzluğu varsa çıkış 1 (varsayılan: yalnız bütünlük ihlalinde 1)
+ *   --siki          B, UNOPIM_FARKLI ya da site okuma uyumsuzluğu varsa çıkış 1 (varsayılan: yalnız bütünlük ihlalinde 1); --olcu ile ayrıca ölçü FARKLI/SITE_BOS/kullanılmayan istisna
+ *   --olcu          KTL-325 ölçü harfi bölümü: prototip icerik/olcu-cizimi-dizin.json ↔ canlı katalog_aile.olcu_cizimi, `veri/olcu-istisna-*.json` kayıtlı istisnalarıyla
+ *                   (--olcu-istisna <dosya>, --canli-aile-json <dosya> ile değiştirilebilir); sınıflar AYNI/ISTISNA/SITE_BOS/FARKLI
  *   BOZMA=1         beklenen değerler bilerek bozulur; sınıf sayımı değişmiyorsa araç kördür: KIRMIZI (çıkış 1)
  * ÇIKIŞ: 0 rapor üretildi · 1 kırmızı (kaynak bütünlüğü, toplam kapısı, kör bozma, --siki) · 2 önkoşul (UnoPIM/canlı/elenmiş okunamadı).
  */
@@ -26,13 +30,23 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { KABUL_EDILEN_FARKLAR } from './veri-farki-istisna.mjs'
+import { canliOlcuHaritasi, olcuDayanakUyarisi, olcuHucreleri, olcuIstisnaIhlalleri, olcuSiniflaTum, prototipKopyasiAdaylari, prototipKopyasiKontrol } from './veri-farki-olcu.mjs'
 import { bozmaUygula, icerikDegerleri, klasorKontrol, SITE_SES_SIRASI, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from './veri-farki-kurallar.mjs'
 
 const arg = (ad, varsayilan) => { const i = process.argv.indexOf(ad); return i >= 0 ? process.argv[i + 1] : varsayilan }
-const PROTOTIP = arg('--prototip', null)
+const ICERIK_ACIK = process.argv.includes('--icerik')
+/** KTL-325: karşılaştırma kaynağı HER ZAMAN kalıcı kopya (icerik-kaynak/prototip, KAYNAK.json sürümüyle); yol elle verilmez, bulunur. --icerik verilirse eski İçerik düzeni. */
+function kaliciKopyaBul() {
+  const adaylar = prototipKopyasiAdaylari(process.env, homedir())
+  const bulunan = adaylar.find((a) => existsSync(join(a, 'KAYNAK.json')))
+  if (!bulunan) { console.error(`ÖNKOŞUL: kalıcı prototip kopyası yok (KAYNAK.json aranan yerler: ${adaylar.join(' | ')}); ingestor deposunu güncelle (icerik-kaynak/prototip)`); process.exit(2) }
+  return bulunan
+}
+const PROTOTIP = ICERIK_ACIK ? null : arg('--prototip', null) ?? kaliciKopyaBul()
 const KLASOR = arg('--icerik', process.env.KATALOG_ICERIK_KLASORU || join(homedir(), 'venthub-pdf-ingestor', 'icerik-kaynak'))
 const SITE_SIRASI = arg('--site-ses-sirasi', SITE_SES_SIRASI.join(',')).split(',')
 const BOZMA = Boolean(process.env.BOZMA)
@@ -46,7 +60,16 @@ const kaynakDosyalar = {}
 let dizinSku = {}
 let dosyalar = []
 const kaynakTuru = PROTOTIP ? 'prototip' : 'icerik'
+let kopya = { surum: null, uyari: [], tutmayan: [] }
 if (PROTOTIP) {
+  // KAYNAK.json özeti: kopya sürümlü mü, dosyalar diskte özetle tutuyor mu; ihlalde durulur, Design sürümüyle tutmayan dosya uyarı olur
+  const kaynakJson = existsSync(join(PROTOTIP, 'KAYNAK.json')) ? json(join(PROTOTIP, 'KAYNAK.json')) : null
+  const ozetler = new Map()
+  for (const yol of Object.keys(kaynakJson?.dosyalar ?? {})) if (existsSync(join(PROTOTIP, yol))) ozetler.set(yol, sha(join(PROTOTIP, yol)))
+  const k = prototipKopyasiKontrol(kaynakJson, ozetler)
+  if (k.ihlal.length) { for (const i of k.ihlal) console.error(`KIRMIZI: ${i}`); console.error(`Prototip klasörü: ${PROTOTIP}`); process.exit(1) }
+  kopya = k
+  for (const u of k.uyari) console.error(`UYARI: ${u}`)
   const alt = join(PROTOTIP, 'veri', 'icerik')
   if (!existsSync(alt)) { console.error(`KIRMIZI: prototip klasöründe veri/icerik yok: ${alt}`); process.exit(1) }
   const adlar = readdirSync(alt).filter((a) => a.endsWith('.json') && !a.startsWith('_')).sort()
@@ -136,10 +159,41 @@ const d = yalnizCanlida(satirlar, canli)
 const siteUyumsuz = temiz.satirlar.filter((r) => r.siteUyumlu === false).length
 const toplamIhlali = toplamKontrol(temiz.sayim, satirlar.length)
 
+// 4) KTL-325 ölçü harfi bölümü (--olcu): prototip icerik/olcu-cizimi-dizin.json ↔ canlı katalog_aile.olcu_cizimi, kayıtlı istisna listesiyle
+async function olcuBolumu() {
+  if (!PROTOTIP) return onkosul('--olcu yalnız kalıcı prototip kopyasıyla çalışır (--icerik ile verilemez)')
+  const dizinYolu = join(PROTOTIP, 'icerik', 'olcu-cizimi-dizin.json')
+  if (!existsSync(dizinYolu)) return onkosul(`prototipte ölçü dizini yok: ${dizinYolu}`)
+  const istisnaYolu = arg('--olcu-istisna', join(dirname(fileURLToPath(import.meta.url)), 'veri', 'olcu-istisna-2026-12-25.json'))
+  const istisna = json(istisnaYolu).kayitlar ?? []
+  const ihlal = olcuIstisnaIhlalleri(istisna)
+  if (ihlal.length) { for (const i of ihlal.slice(0, 20)) console.error(`KIRMIZI: ${i}`); process.exit(1) }
+  let aileler
+  const aileDosya = arg('--canli-aile-json')
+  if (aileDosya) aileler = json(aileDosya)
+  else {
+    const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL; const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!url || !anahtar) return onkosul('--olcu için SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY (ya da --canli-aile-json) gerekli')
+    const kiraci = process.env.KATALOG_KIRACI_ID || 'd3b07384-d113-495f-a558-8c38634e0000'
+    const r = await fetch(`${url}/rest/v1/katalog_aile?select=kod,olcu_cizimi&tenant_id=eq.${encodeURIComponent(kiraci)}&limit=1000`, { headers: { apikey: anahtar, Authorization: `Bearer ${anahtar}` } })
+    if (!r.ok) return onkosul(`canlı katalog_aile okuma başarısız: ${r.status}`)
+    aileler = await r.json()
+  }
+  const hucreler = olcuHucreleri(json(dizinYolu))
+  const sonucOlcu = olcuSiniflaTum(hucreler, canliOlcuHaritasi(aileler), istisna)
+  const kullanilan = sonucOlcu.satirlar.filter((s) => s.sinif === 'ISTISNA').length
+  const uyari = olcuDayanakUyarisi(kopya.tutmayan, hucreler.length)
+  if (uyari) console.error(`UYARI: ${uyari.metin}`)
+  const sat = (sinif) => sonucOlcu.satirlar.filter((s) => s.sinif === sinif).map(({ seri, sku, harf, prototip, site }) => ({ seri, sku, harf, prototip, site }))
+  return { hucre: hucreler.length, sayim: sonucOlcu.sayim, istisnaKayit: istisna.length, istisnaKullanilmayan: istisna.length - kullanilan, dayanakUyarisi: uyari, FARKLI: sat('FARKLI'), SITE_BOS: sat('SITE_BOS') }
+}
+const olcu = process.argv.includes('--olcu') ? await olcuBolumu() : null
+
 const liste = (sinif, sinir = 2000) => temiz.satirlar.filter((r) => r.sinif === sinif).slice(0, sinir).map(({ dosya, kod, sku, alan, nokta, icerik, unopim: u, canli: c, sebep, siteAlan, siteDeger, baskaAlan }) => ({ dosya, kod, sku, alan, nokta, icerik, unopim: u, canli: c, sebep, siteAlan, siteDeger, baskaAlan }))
 const cikti = {
   tarih: new Date().toISOString(),
-  kaynak: { tur: kaynakTuru, klasor: PROTOTIP ?? KLASOR, dosya: dosyalar.length, kaynak_dosyalar: kaynakDosyalar },
+  kaynak: { tur: kaynakTuru, klasor: PROTOTIP ?? KLASOR, dosya: dosyalar.length, surum: kopya.surum, surumle_tutmayan: kopya.tutmayan, kaynak_dosyalar: kaynakDosyalar },
+  olcu,
   unopim: { ...unopimKaynagi, sku: unopim.size },
   canli: { sku: canli.size },
   elenmis: elenmis ? { hucre: elenmis.size } : null,
@@ -148,7 +202,7 @@ const cikti = {
   A1: liste('A1'), A2: liste('A2'), B: liste('B'), C: liste('C'), E: liste('E'), UNOPIM_FARKLI: liste('UNOPIM_FARKLI'), UNOPIM_BOS: liste('UNOPIM_BOS'), D: d.slice(0, 500),
 }
 if (arg('--cikti')) writeFileSync(arg('--cikti'), JSON.stringify(cikti, null, 1))
-console.log(JSON.stringify({ kaynak: kaynakTuru, dosya: dosyalar.length, atlanan: cikti.atlanan, ozet: cikti.ozet, elenmis: cikti.elenmis }))
+console.log(JSON.stringify({ kaynak: kaynakTuru, surum: kopya.surum, dosya: dosyalar.length, atlanan: cikti.atlanan, ozet: cikti.ozet, elenmis: cikti.elenmis, olcu: olcu ? { hucre: olcu.hucre, sayim: olcu.sayim, istisnaKullanilmayan: olcu.istisnaKullanilmayan } : null }))
 if (!elenmis) console.log('UYARI: --elenmis verilmedi: A1 üretilmedi, canlı boş satırlar A2 olarak listelendi')
 
 if (toplamIhlali.length) { console.error(`KIRMIZI: toplam kapısı: ${toplamIhlali.join('; ')}`); process.exit(1) }
@@ -160,6 +214,10 @@ if (BOZMA) {
 }
 if (SIKI && (temiz.sayim.B || temiz.sayim.UNOPIM_FARKLI || siteUyumsuz)) {
   console.error(`KIRMIZI (--siki): ${temiz.sayim.B} dolu-farklı (B), ${temiz.sayim.UNOPIM_FARKLI} UnoPIM farklı, ${siteUyumsuz} site okuma uyumsuzluğu`)
+  process.exit(1)
+}
+if (SIKI && olcu && (olcu.sayim.FARKLI || olcu.sayim.SITE_BOS || olcu.istisnaKullanilmayan)) {
+  console.error(`KIRMIZI (--siki, ölçü): ${olcu.sayim.FARKLI} farklı, ${olcu.sayim.SITE_BOS} sitede boş, ${olcu.istisnaKullanilmayan} kullanılmayan istisna kaydı`)
   process.exit(1)
 }
 console.log('RAPOR TAMAM (salt okuma; hiçbir şey yazılmadı)')
