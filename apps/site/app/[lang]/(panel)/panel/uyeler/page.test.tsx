@@ -10,7 +10,9 @@ import { UYE_ANAHTARLARI, uyeMetniDilden } from './metin-dilden'
 const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const istemciFabrikasi = vi.hoisted(() => vi.fn())
 const yonlendir = vi.hoisted(() => vi.fn())
+const oturumRol = vi.hoisted(() => vi.fn<() => Promise<string | null>>())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
+vi.mock('@/lib/panel/uyeler/oturum-rolu', () => ({ oturumRolu: oturumRol }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -69,6 +71,8 @@ beforeEach(() => {
   kapi.mockResolvedValue(undefined)
   istemciFabrikasi.mockReset()
   yonlendir.mockReset()
+  oturumRol.mockReset()
+  oturumRol.mockResolvedValue(null)
 })
 afterEach(() => cleanup())
 
@@ -195,6 +199,32 @@ describe('üyeler sayfası', () => {
     expect(alanlar).toHaveLength(1)
     expect(alanlar[0]?.matches(':disabled')).toBe(true)
     expect(k.textContent).toContain(T['es.f-neden'])
+  })
+
+  it.each([['admin'], ['moderator'], ['viewer'], [null]])('oturum rolü %s ise "Rolü kaydet" devre dışı ve "Henüz açık değil" kalır', async (rol) => {
+    oturumRol.mockResolvedValue(rol)
+    await ac(UYELER, 'tr', 'hepsi')
+    const dugme = within(kart('2')).getByRole('button', { name: T['sy.rol-kaydet'] })
+    expect(dugme.hasAttribute('disabled')).toBe(true)
+    expect(dugme.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+    expect((within(kart('2')).getByRole('combobox') as HTMLSelectElement).matches(':disabled')).toBe(true)
+  })
+
+  it('oturum rolü super_admin ise rol seçici ve "Rolü kaydet" ETKİN; Askıya al hâlâ "Henüz açık değil"; Neden alanı çizilmez', async () => {
+    oturumRol.mockResolvedValue('super_admin')
+    await ac(UYELER, 'tr', 'hepsi')
+    const k = kart('2')
+    const kaydet = within(k).getByRole('button', { name: T['sy.rol-kaydet'] })
+    expect(kaydet.hasAttribute('disabled')).toBe(false)
+    expect(kaydet.hasAttribute('title')).toBe(false)
+    const secici = within(k).getByRole('combobox') as HTMLSelectElement
+    expect(secici.matches(':disabled')).toBe(false)
+    expect(secici.value).toBe('admin')
+    const askiya = within(k).getByRole('button', { name: T['sy.askiya-al'] })
+    expect(askiya.hasAttribute('disabled')).toBe(true)
+    expect(askiya.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+    expect(k.querySelectorAll('input, textarea')).toHaveLength(0)
+    expect(k.textContent).not.toContain(T['es.f-neden'])
   })
 
   it('tanınmayan rol seçicide ham kodla yer alır', async () => {

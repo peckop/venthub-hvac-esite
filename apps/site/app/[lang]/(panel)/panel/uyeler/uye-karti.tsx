@@ -8,7 +8,9 @@ import { bilinenRolMu, ROL_ANAHTARI, ROL_KODLARI, rozetSinifi } from '@/lib/pane
 import type { UyeKaydi } from '@/lib/panel/uyeler/okuma'
 import { doldur } from '../site-siparisleri/metin-dilden'
 import { tarihYaz } from '../site-siparisleri/siparis-karti'
-import type { UyeMetni } from './metin-dilden'
+import { kaydetRol } from './eylemler'
+import { rolFormuMetni, type UyeMetni } from './metin-dilden'
+import { RolFormu } from './rol-formu'
 
 /** Rol adı; tanınmayan kod ham gösterilir (yeni rol eklenirse ekran çökmez, kod görünür). */
 export function rolAdi(metin: UyeMetni, rol: string): string {
@@ -18,9 +20,10 @@ export function rolAdi(metin: UyeMetni, rol: string): string {
 /**
  * Tek üye kartı (şartname UY-3, UY-4; prototip PanelSite.dc.html 137-142): `<details>` ile aç/kapa. Başlık ad (boşsa "—": kimlik görünen metinde gösterilmez; yalnız sınama işareti olarak `data-uye` özniteliğinde durur), rol rozeti
  * (müşteri nesnel, bilinen personel rolü hüküm), "Kayıt <tarih>". OPS kararı: verisi olmayan bölüm ÇİZİLMEZ: e-posta, durum rozeti (Etkin/Askıda) ve işlem
- * geçmişi bu tabloda yoktur. Rol seçici, Neden, "Rolü kaydet" ve "Askıya al" çizilir ama hepsi devre dışıdır ("Henüz açık değil"; yazma yok).
+ * geçmişi bu tabloda yoktur. `yazabilir` (oturum rolü `super_admin`) YOKSA rol seçici, Neden, "Rolü kaydet" ve "Askıya al" çizilir ama hepsi devre dışıdır
+ * ("Henüz açık değil"); VARSA rol formu (`RolFormu`) canlıdır ve sunucu eylemi (`kaydetRol`) şartı ayrıca denetler. "Askıya al" her iki durumda devre dışıdır (yazma yolu yok).
  */
-export function UyeKarti({ u, dil, metin }: { u: UyeKaydi; dil: Dil; metin: UyeMetni }) {
+export function UyeKarti({ u, dil, metin, yazabilir = false }: { u: UyeKaydi; dil: Dil; metin: UyeMetni; yazabilir?: boolean }) {
   const HAD = metin['pu.henuz-acik-degil']
   const rolSecenekleri = [...(bilinenRolMu(u.rol) ? [] : [u.rol]), ...ROL_KODLARI].map((kod) => ({ deger: kod, ad: rolAdi(metin, kod) }))
   return (
@@ -35,14 +38,23 @@ export function UyeKarti({ u, dil, metin }: { u: UyeKaydi; dil: Dil; metin: UyeM
         </summary>
         {/* Yazma yüzeyi: hepsi devre dışı (yalnız okuma). Seçici bir `fieldset disabled` içindedir (SelectField kendi `disabled` almaz). */}
         <div title={HAD} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))', paddingTop: 'var(--bosluk-12)', marginTop: 'var(--bosluk-12)' }}>
-          <fieldset disabled data-rol-secici style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-            <SelectField baslik={metin['ca.rol']} secenekler={rolSecenekleri} secili={u.rol} />
-          </fieldset>
-          <TextField etiket={metin['es.f-neden']} disabled />
+          {yazabilir ? (
+            /* Firma sahibi: gerçek rol formu. `key` = mevcut rol: kayıt sonrası liste tazelenince seçim yeni değerle yeniden kurulur. Neden alanı çizilmez: işlev neden almaz, denetim izini tetik yazar. */
+            <RolFormu key={u.rol} uyeId={u.id} mevcutRol={u.rol} secenekler={rolSecenekleri} metin={rolFormuMetni(metin)} eylem={kaydetRol} />
+          ) : (
+            <>
+              <fieldset disabled data-rol-secici style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+                <SelectField baslik={metin['ca.rol']} secenekler={rolSecenekleri} secili={u.rol} />
+              </fieldset>
+              <TextField etiket={metin['es.f-neden']} disabled />
+            </>
+          )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-            <Button tur="ana" disabled aria-disabled="true" title={HAD}>
-              {metin['sy.rol-kaydet']}
-            </Button>
+            {yazabilir ? null : (
+              <Button tur="ana" disabled aria-disabled="true" title={HAD}>
+                {metin['sy.rol-kaydet']}
+              </Button>
+            )}
             <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
               {metin['sy.askiya-al']}
             </Button>
