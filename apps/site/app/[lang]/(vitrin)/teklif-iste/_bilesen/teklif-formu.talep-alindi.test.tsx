@@ -105,17 +105,14 @@ describe('form: talep numarası gelince "Talebiniz alındı" ekranı (STS-54)', 
     expect(screen.getByText('1 ürün · 2 adet')).toBeTruthy()
   })
 
-  it('hesap önerisi: oturum bilgisi verilmedikçe çizilmez; oturumsuz verilince çizilir (TT-29)', async () => {
+  it('hesap önerisi oturumdan bağımsız çizilir (TT-29, prototip)', async () => {
     await ciz(girdi({ ilkTalepNo: 'TLP-7421' }))
-    expect(screen.queryByText('Talebinizi izleyin')).toBeNull()
-    cleanup()
-    await ciz(girdi({ ilkTalepNo: 'TLP-7421', oturumsuz: true }))
     expect(screen.getByText('Talebinizi izleyin')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Hesap oluşturun' })).toBeTruthy()
   })
 
   it('İngilizce ekran ve axe 0 ihlal', async () => {
-    const { container } = await ciz(girdi({ dil: 'EN', metin: metinKur('en'), ilkTalepNo: 'TLP-7421', oturumsuz: true, adresler: { urunler: '/en/products', secici: null, kvkk: null, anasayfa: '/en', hesapOlustur: '/en/auth/register' } }))
+    const { container } = await ciz(girdi({ dil: 'EN', metin: metinKur('en'), ilkTalepNo: 'TLP-7421',adresler: { urunler: '/en/products', secici: null, kvkk: null, anasayfa: '/en', hesapOlustur: '/en/auth/register' } }))
     expect(screen.getByRole('heading', { level: 1, name: 'Your request has been received.' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Back to products' }).getAttribute('href')).toBe('/en/products')
     expect((await axe(container)).violations).toEqual([])
