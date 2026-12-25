@@ -1084,6 +1084,10 @@ const yarisUcuncu = require_(MODUL_YOLU) as {
     aralarda?: ((kaynak: string) => void) | null,
   ) => { durum: string; sebep?: string }
 }
+type SikModul = {
+  sonDurum: (d?: string, simdi?: number) => { dogrulanmadi: string[]; sikDusen: { depo: string; adet: number }[] }
+}
+const sikModul = require_(MODUL_YOLU) as SikModul
 const iz = (olay: number, kart = 5): Iz => ({
   tablolar: ['kanban_boards', 'kanban_events'],
   satirlar: { kanban_boards: kart, kanban_events: olay },
@@ -1143,6 +1147,43 @@ describe('INV-SAGE-YEDEK-2 · canli depo yarisi ve eski dusus kaniti', () => {
       kanban.canli = true
       db.close()
     }
+  })
+
+  it('⭐SIK DÜŞEN (ARC-453): son 30 günde 3+ düşüş KONUŞUR (kapanmış olsa da); 2 düşüş, eski düşüş ve vana SUSAR', () => {
+    const gun = 86_400_000
+    const simdi = Date.now()
+    const dosya = (gunOnce: number) => `kanban-${modul.damga(new Date(simdi - gunOnce * gun))}.sqlite.DOGRULANMADI`
+    const kur = (adlar: string[]) => {
+      const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-yedek-arc453-'))
+      for (const a of adlar) fs.writeFileSync(path.join(d, a), 'x', 'utf8')
+      return d
+    }
+    const sik = (adlar: string[]) => sikModul.sonDurum(kur(adlar), simdi).sikDusen
+    // Üç düşüş son 30 günde; hepsi sonradan doğrulanmış yedekle KAPANMIŞ (dogrulanmadi boş) ama sıklık yine görünür.
+    const kapanmis = [dosya(1), dosya(2), dosya(3), 'kanban-2999-01-01T0000Z.sqlite']
+    const d = sikModul.sonDurum(kur(kapanmis), simdi)
+    expect(d.dogrulanmadi, 'kapanmis dusus acik sayildi').toEqual([])
+    expect(d.sikDusen, 'uc dusus sik sayilmadi').toEqual([{ depo: 'kanban', adet: 3 }])
+    expect(sik([dosya(1), dosya(2)]), 'iki dusus sik sayildi (esik 3)').toEqual([])
+    expect(sik([dosya(1), dosya(2), dosya(40)]), '30 gunden eski dusus sayildi').toEqual([])
+    // Hook: satır konuşur, vana susturur.
+    const kos = (kapat: boolean): string => {
+      const dizin = kur([...kapanmis, 'sage-2999-01-01T0000Z.db'])
+      const r = spawnSync(process.execPath, [KANCA_ISTEM], {
+        input: '{"session_id":"t"}',
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          VENTHUB_SAGE_YEDEK_DIZINI: dizin,
+          VENTHUB_RECEP_DEFTER: path.join(dizin, 'yok', 'defter.jsonl'),
+          ...(kapat ? { VENTHUB_SIK_DUSEN_KAPAT: '1' } : {}),
+        },
+        timeout: 60_000,
+      })
+      return `${r.stdout ?? ''}${r.stderr ?? ''}`
+    }
+    expect(kos(false), 'sik dusen depo istem satirinda konusmadi').toContain('3 kez DUSTU')
+    expect(kos(true), 'vana calismadi').not.toContain('kez DUSTU')
   })
 
   it('⭐ESKİ DÜŞÜŞ: sonradan doğrulanmış yedek varsa SUSAR (dosya kalır); daha yeni düşüş ve eşleşmeyen ad KONUŞUR', () => {

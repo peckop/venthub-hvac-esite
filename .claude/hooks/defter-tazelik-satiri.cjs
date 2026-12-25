@@ -196,6 +196,10 @@ try {
   if (d.gun === null) parca.push('HIC YEDEK YOK')
   // Eşik DEPO BAŞINA (kanban 24 saat, sage 72 saat): ayrı depoların gecikmesi ayrı söylenir (ARC-9).
   else for (const g of d.geciken || []) parca.push(g.depo + ' yedegi ' + g.saat + ' saat once')
+  // ARC-453: kapanmış düşüşler susar (ARC-452) ama SIK düşen depo konuşur: son 30 günde 3+ düşüş. Vana: VENTHUB_SIK_DUSEN_KAPAT=1.
+  if (process.env.VENTHUB_SIK_DUSEN_KAPAT !== '1') {
+    for (const s of d.sikDusen || []) parca.push(s.depo + ' yedegi son 30 gunde ' + s.adet + ' kez DUSTU (kapanmis olsa da sik: sebep yaris olabilir)')
+  }
   // Recep sözü defteri (ARC-15): karar kaydı; yedeği hiç yoksa ya da 24 saati aştıysa konuşur. Defter yoksa susar.
   try {
     const dy = require(path.join(__dirname, '..', '..', 'scripts', 'board', 'recep-sozu-defteri-yedek.cjs'))
