@@ -144,9 +144,12 @@ describe.skipIf(!URL_)("INV-ROL-YAZMA-PG-1 · rol yazma sertleştirmesi gerçek 
   type Sonuc = { ad: string; sonuc: string }
   /** Betiği koşturur; son SELECT'in satırlarını döner (çok ifadeli sorguda sonuç dizisi gelir). */
   async function sinamaKos(): Promise<Sonuc[]> {
-    const r = await c.query(sinamaSql())
-    const sonuclar = Array.isArray(r) ? r : [r]
-    const tablo = sonuclar.find((x) => x.fields?.some((f) => f.name === 'ad') && x.fields?.some((f) => f.name === 'sonuc'))
+    type SonucKumesi = { fields?: Array<{ name: string }>; rows?: unknown[] }
+    const r: SonucKumesi | SonucKumesi[] = await c.query(sinamaSql())
+    const sonuclar: SonucKumesi[] = Array.isArray(r) ? r : [r]
+    const tablo = sonuclar.find(
+      (x: SonucKumesi) => x.fields?.some((f: { name: string }) => f.name === 'ad') && x.fields?.some((f: { name: string }) => f.name === 'sonuc'),
+    )
     return (tablo?.rows ?? []) as Sonuc[]
   }
 
