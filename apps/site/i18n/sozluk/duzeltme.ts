@@ -117,6 +117,34 @@ export const DUZELTMELER = {
     dayanak: 'OPS kararı 12.12.2026: metin her ekran genişliğinde doğru olmalı, yer adı verilmez',
     kart: 'TSR-110',
   },
+  // Mağaza ayarları seçenek adları "Yalnız satış" ve "Teklif ve satış"; not "Satış" / "İkisi" diyordu, ekranda hiçbir seçenek bu adı taşımıyor.
+  'ma.teklif-not': {
+    kaynak: {
+      tr: 'Site şu an yalnız teklif alıyor. Ödeme ve kargo ayarları "Satış" ya da "İkisi" seçilince açılır.',
+      en: 'The site currently only takes quote requests. Payment and shipping settings open when "Sales" or "Both" is chosen.',
+    },
+    deger: {
+      tr: 'Site şu an yalnız teklif alıyor. Ödeme ve kargo ayarları "Yalnız satış" ya da "Teklif ve satış" seçilince açılır.',
+      en: 'The site currently only takes quote requests. Payment and shipping settings open when "Sales only" or "Quotes and sales" is chosen.',
+    },
+    yasak: { tr: ['"İkisi"'], en: ['"Both"'] },
+    dayanak: 'Ekrandaki seçenek adlarıyla (ma.kip-satis, ma.kip-ikisi) tutarlılık; OPS isteği 25.12.2026',
+    kart: 'TSR-263',
+  },
+  // Menü kaydetme yolu yokken "Kaydedince bu liste geçerli olur" yanlış söz verir; kayıt açılınca (Menüler yazma işi) kaynak ve bu satır birlikte güncellenir.
+  'mn.varsayilanda': {
+    kaynak: {
+      tr: 'Henüz kaydedilmiş menü yok; sitede varsayılan bağlantılar görünüyor. Kaydedince bu liste geçerli olur.',
+      en: 'No saved menu yet; the site shows the default links. Once saved, this list takes effect.',
+    },
+    deger: {
+      tr: 'Henüz kaydedilmiş menü yok; sitede varsayılan bağlantılar görünüyor.',
+      en: 'No saved menu yet; the site shows the default links.',
+    },
+    yasak: { tr: ['kaydedince'], en: ['once saved'] },
+    dayanak: 'Yazma yolu açık değilken söz verilmez; OPS isteği 25.12.2026',
+    kart: 'TSR-263',
+  },
 } as const satisfies Readonly<Record<string, SozlukDuzeltmesi>>
 
 export type DuzeltmeAnahtari = keyof typeof DUZELTMELER
