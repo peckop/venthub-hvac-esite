@@ -25,7 +25,7 @@ export const KALEM_KOLONLARI = 'order_id, product_name, quantity, unit_price'
 export const NOT_KOLONLARI = 'order_id, note, is_internal, created_at'
 export const IADE_KOLONLARI = 'order_id, amount, reason, created_at'
 /** Denetim satırının `before`/`after` JSON'u TÜM sipariş kaydını (e-posta, adres...) taşır: yalnız durum alanı JSON yoluyla seçilir (veri azaltma). */
-export const DENETIM_KOLONLARI = 'row_pk, at, comment, onceki:before->>status, sonra:after->>status'
+export const DENETIM_KOLONLARI = 'row_pk, at, comment, onceki:before->>status, sonra:after->>status, onceki_odeme:before->>payment_status, sonra_odeme:after->>payment_status'
 
 export interface SiparisKalemi {
   ad: string
@@ -40,6 +40,8 @@ export interface SiparisGecmisi {
   tarih: string
   once: string | null
   sonra: string | null
+  /** Ödeme durumu bu kayıtta DEĞİŞTİYSE yeni değer (kısmi iade gibi sipariş durumu aynı kalan işlemler); yoksa `null`. */
+  odeme: string | null
   neden: string | null
   tutar: number | null
 }
@@ -60,7 +62,8 @@ export interface SiparisKaydi {
   adres: string | null
   teslim: string | null
   kalemler: readonly SiparisKalemi[]
-  notlar: readonly SiparisNotu[]
+  /** `null`: notlar okunamadı (sipariş yine görünür); `[]`: not yok. */
+  notlar: readonly SiparisNotu[] | null
   /** `null`: geçmiş okunamadı; `[]`: geçmiş yok. En yeni üstte, en çok 8. */
   gecmis: readonly SiparisGecmisi[] | null
 }
@@ -147,14 +150,28 @@ export function gecmisiCoz(denetimHam: unknown, iadeHam: unknown): ReadonlyMap<s
   const hepsi: { id: string; kayit: SiparisGecmisi }[] = []
   for (const d of denetimHam as unknown[]) {
     if (!nesneMi(d) || !bosDegil(d.row_pk) || !bosDegil(d.at)) return null
-    const sonra = durumDegeri(d.sonra)
-    if (sonra === null) continue
+    const durumSonra = durumDegeri(d.sonra)
+    const durumOnce = durumDegeri(d.onceki)
+    const odemeSonra = durumDegeri(d.sonra_odeme)
+    const odemeDegisti = odemeSonra !== null && odemeSonra !== durumDegeri(d.onceki_odeme)
+    const durumDegisti = durumSonra !== null && durumSonra !== durumOnce
+    if (!durumDegisti && !odemeDegisti) continue
     const neden = aday(d.comment)
-    hepsi.push({ id: d.row_pk, kayit: { tarih: d.at, once: durumDegeri(d.onceki), sonra, neden: neden === `status → ${sonra}` ? null : neden, tutar: null } })
+    hepsi.push({
+      id: d.row_pk,
+      kayit: {
+        tarih: d.at,
+        once: durumDegisti ? durumOnce : null,
+        sonra: durumDegisti ? durumSonra : null,
+        odeme: odemeDegisti ? odemeSonra : null,
+        neden: neden === `status → ${durumSonra}` ? null : neden,
+        tutar: null,
+      },
+    })
   }
   for (const i of iadeHam as unknown[]) {
     if (!nesneMi(i) || !bosDegil(i.order_id) || !bosDegil(i.created_at) || !sayiMi(i.amount) || !metinYaDaNull(i.reason)) return null
-    hepsi.push({ id: i.order_id, kayit: { tarih: i.created_at, once: null, sonra: null, neden: aday(i.reason), tutar: i.amount } })
+    hepsi.push({ id: i.order_id, kayit: { tarih: i.created_at, once: null, sonra: null, odeme: null, neden: aday(i.reason), tutar: i.amount } })
   }
   hepsi.sort((a, b) => (a.kayit.tarih < b.kayit.tarih ? 1 : a.kayit.tarih > b.kayit.tarih ? -1 : 0))
   const harita = new Map<string, SiparisGecmisi[]>()
@@ -176,13 +193,32 @@ interface Yanit {
   error: unknown
 }
 
+/** PostgREST tek yanıtta en çok bu kadar satır verir; tam bu kadar gelirse yanıt KESİLMİŞ olabilir. */
+export const YANIT_SATIR_SINIRI = 1000
+
+/**
+ * Bir grubun yanıtı sınıra dayandıysa grup ikiye bölünüp yeniden okunur (sessiz kesilme olmasın). Tek kimlikte de sınıra dayanırsa
+ * eksik veriyi tam gibi göstermemek için hata döner (`olculemedi`/`null`).
+ */
+async function grubuOku(grup: string[], oku: (grup: string[]) => PromiseLike<Yanit>): Promise<{ data: unknown[] } | { error: unknown }> {
+  const y = await oku(grup)
+  if (y.error) return { error: y.error }
+  if (!Array.isArray(y.data)) return { error: new Error('biçim') }
+  if (y.data.length < YANIT_SATIR_SINIRI) return { data: y.data as unknown[] }
+  if (grup.length <= 1) return { error: new Error('kesildi') }
+  const orta = Math.ceil(grup.length / 2)
+  const [sol, sag] = await Promise.all([grubuOku(grup.slice(0, orta), oku), grubuOku(grup.slice(orta), oku)])
+  if ('error' in sol) return sol
+  if ('error' in sag) return sag
+  return { data: [...sol.data, ...sag.data] }
+}
+
 async function grupluOku(kimlikler: readonly string[], oku: (grup: string[]) => PromiseLike<Yanit>): Promise<{ data: unknown[] } | { error: unknown }> {
-  const yanitlar = await Promise.all(gruplar(kimlikler).map((g) => oku(g)))
+  const yanitlar = await Promise.all(gruplar(kimlikler).map((g) => grubuOku(g, oku)))
   const toplam: unknown[] = []
   for (const y of yanitlar) {
-    if (y.error) return { error: y.error }
-    if (!Array.isArray(y.data)) return { error: new Error('biçim') }
-    toplam.push(...(y.data as unknown[]))
+    if ('error' in y) return y
+    toplam.push(...y.data)
   }
   return { data: toplam }
 }
@@ -206,10 +242,11 @@ export async function siparisleriOku(supabase: SupabaseClient<Database>): Promis
       grupluOku(kimlikler, (g) => supabase.from('admin_audit_log').select(DENETIM_KOLONLARI).eq('table_name', 'venthub_orders').in('row_pk', g)),
     ])
     for (const k of [kalem, not]) if ('error' in k && yetkisizMi(k.error)) return { durum: 'yetkisiz' }
-    if ('error' in kalem || 'error' in not) return { durum: 'olculemedi' }
+    if ('error' in kalem) return { durum: 'olculemedi' }
     const kalemler = kalemleriCoz(kalem.data)
-    const notlar = notlariCoz(not.data)
-    if (kalemler === null || notlar === null) return { durum: 'olculemedi' }
+    if (kalemler === null) return { durum: 'olculemedi' }
+    // Notlar yardımcı bölümdür: okunamaz ya da bozuk satır içerirse yalnız o bölüm "okunamadı" olur, sipariş listesi kapanmaz.
+    const notlar = 'error' in not ? null : notlariCoz(not.data)
     const gecmis = 'error' in iade || 'error' in denetim ? null : gecmisiCoz(denetim.data, iade.data)
 
     return {
@@ -218,7 +255,7 @@ export async function siparisleriOku(supabase: SupabaseClient<Database>): Promis
       siparisler: siparisler.map((s) => ({
         ...s,
         kalemler: kalemler.get(s.id) ?? [],
-        notlar: notlar.get(s.id) ?? [],
+        notlar: notlar === null ? null : (notlar.get(s.id) ?? []),
         gecmis: gecmis === null ? null : (gecmis.get(s.id) ?? []),
       })),
     }
