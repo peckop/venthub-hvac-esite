@@ -253,7 +253,7 @@ describe('INV-E2E-KAYIT-1 iş akışı bağlantısı', () => {
   const BOZMALAR: Array<{ ad: string; boz: (m: string) => string; beklenen: RegExp }> = [
     { ad: 'damga adımı always() ile kırmızı koşuda da koşar', boz: (m) => m.replace('id: kayit-muhur\n        if: ${{ ', 'id: kayit-muhur\n        if: ${{ always() && '), beklenen: /kırmızı koşuda/ },
     { ad: 'damga kip bilgisini kaybeder', boz: (m) => m.replace('        env:\n          E2E_KAYIT_KIP: ${{ steps.kayit.outputs.kip }}\n        run: node scripts/ci/e2e-kayit.cjs muhur', '        run: node scripts/ci/e2e-kayit.cjs muhur'), beklenen: /kip bilgisini almıyor/ },
-    { ad: 'zamanlı koşu kaydı zorlamıyor', boz: (m) => m.replace("(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0'", "'0'"), beklenen: /zorlam/ },
+    { ad: 'zamanlı koşu kaydı zorlamıyor', boz: (m) => m.replace("(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && '1' || '0'", "'0'"), beklenen: /zorlam/ },
     { ad: 'smoke komutuna süzgeç eklenir (kapı daralır)', boz: (m) => m.replace('run: pnpm exec playwright test\n', 'run: pnpm exec playwright test --grep-invert admin\n'), beklenen: /smoke komutu değişti/ },
     { ad: 'karar adımı en-iyi-çabaya düşer', boz: (m) => m.replace('        id: kayit\n', '        id: kayit\n        continue-on-error: true\n'), beklenen: /en-iyi-çabaya/ },
     { ad: 'Build env ön yüklemeyi kaybeder', boz: (m) => m.replace('E2E_KAYIT_NODE: --require=', 'E2E_KAYIT_X: --require='), beklenen: /Build env eksik/ },
