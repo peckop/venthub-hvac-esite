@@ -3,7 +3,7 @@
  * Yazıcı `ktl271-seri-adi-yaz.mjs`, veri `ktl271-seri-adi-manifest.json`. YALNIZ canlıda BOŞ hücreye yazılır; dolu hücre ezilmez (dur).
  * Site sırası: kisa_ad_tr ?? seri_kaydi.kisaAd.tr ?? ad_tr; bu yüzden boş hücreye yazmak görünen adı değiştirir. RPC denetimi KTL-238 kuralıdır.
  */
-import { rpcDenetle } from './ktl238-kurallar.mjs'
+import { rpcDenetle } from './hucre-kurallari.mjs'
 
 export { rpcDenetle }
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'

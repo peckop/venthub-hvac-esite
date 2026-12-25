@@ -5,7 +5,7 @@
  * BOŞ HÜCRE KURALI: hücre yalnız canlıda BOŞSA yazılır. Canlı değer `deger` ise "zaten-yeni"; başka dolu bir değerse "beklenmeyen"
  * ve HİÇBİR hücre yazılmaz (çıkış 3). Geri alma: canlı değer yazılan değerse boşa (null) döner; sonradan değişene dokunulmaz.
  */
-import { rpcDenetle } from './ktl238-kurallar.mjs'
+import { rpcDenetle } from './hucre-kurallari.mjs'
 
 export { rpcDenetle }
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'

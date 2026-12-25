@@ -8,7 +8,7 @@
  * Adsız modele satır, değer ya da etiket yazılmaz. Eğriden değer türetilmez. Geri alma: yazılan değer yerindeyse boşalır; eklenen satır arşive çekilir.
  */
 import { isDeepStrictEqual } from 'node:util'
-import { degerEsit, rpcDenetle } from './ktl238-kurallar.mjs'
+import { degerEsit, rpcDenetle } from './hucre-kurallari.mjs'
 
 export { degerEsit, rpcDenetle }
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'

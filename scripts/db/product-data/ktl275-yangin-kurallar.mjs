@@ -3,7 +3,7 @@
  * SAF kurallar (ağ yok, dosya yok; testli). Yazıcı `ktl275-yangin-yaz.mjs`, veri `ktl275-yangin-manifest.json`. Yalnız BOŞ hücreye yazılır; dolu hücre ezilmez.
  * Yazma/geri alma kararı ve RPC denetimi KTL-238'in kurallarıdır (aynen içe aktarılır). `fire_rating` sözlükte vardır; sözlük satırı yok.
  */
-import { degerEsit, rpcDenetle, teknikGeriAl, teknikKarari } from './ktl238-kurallar.mjs'
+import { degerEsit, rpcDenetle, teknikGeriAl, teknikKarari } from './hucre-kurallari.mjs'
 
 export { degerEsit, rpcDenetle, teknikGeriAl, teknikKarari }
 /** Bu pakette sözlük satırı eklenmez; yazıcıdaki sözlük adımı boş kalır. */
