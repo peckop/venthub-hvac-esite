@@ -45,5 +45,5 @@ export function sahteIstemci(yanitlar: Readonly<Record<string, YanitUretici>>, i
     if (adres.pathname.includes('/rest/v1/') && init?.method === 'POST' && ad === 'admin_audit_log') return new Response(null, { status: 201 })
     return new Response(JSON.stringify(yanit), { status: 200, headers: { 'content-type': 'application/json' } })
   }
-  return createClient<Database>('http://127.0.0.1:1', 'anahtar', { global: { fetch: sahteFetch }, auth: { persistSession: false, autoRefreshToken: false } })
+  return createClient<Database>('http://127.0.0.1:1', 'anahtar', { global: { fetch: sahteFetch }, auth: { persistSession: false, autoRefreshToken: false }, db: { retry: false } })
 }

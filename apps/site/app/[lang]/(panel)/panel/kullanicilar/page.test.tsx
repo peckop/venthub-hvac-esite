@@ -226,6 +226,20 @@ describe('toplu rol', () => {
     expect((within(kart(BEN)).getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
   })
 
+  it('seçim 50 sınırını aşınca sınır metni görünür, "Rolü uygula" kapanır; sınıra inince açılır', async () => {
+    const uyeler = Array.from({ length: 51 }, (_, i) => PROFIL(`aaaaaaaa-aaaa-4aaa-8aaa-${String(i).padStart(12, '0')}`, 'viewer', `Kisi${i}`))
+    const profiller = [PROFIL(BEN, 'super_admin', 'Firma Sahibi'), ...uyeler]
+    const epostalar = profiller.map((p) => ({ id: p.id, email: `${String(p.full_name).split(' ')[0]?.toLowerCase()}@example.com`, phone: null, full_name: p.full_name, role: p.role, created_at: p.created_at, updated_at: p.created_at }))
+    await ac({ profiller, epostalar })
+    fireEvent.click(screen.getByRole('checkbox', { name: T['sy.ku-tumunu-sec'] }))
+    const metin = T['sy.ku-toplu-sinir'].replace('{n}', '50')
+    expect(screen.getByText(metin)).toBeTruthy()
+    expect((screen.getByRole('button', { name: T['sy.ku-toplu-uygula'] }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(within(kart(String(uyeler[0]?.id))).getByRole('checkbox'))
+    expect(screen.queryByText(metin)).toBeNull()
+    expect((screen.getByRole('button', { name: T['sy.ku-toplu-uygula'] }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
   it('onay penceresinden sonra seçilenler SIRAYLA eylemine gider; özet ve başarısızlar adıyla listelenir; başarılılar seçimden çıkar', async () => {
     topluEylem.mockResolvedValue({ ok: true, basarili: 1, basarisiz: 1, hatalar: [{ id: BORA, kod: 'yetkisiz' }] })
     await ac()

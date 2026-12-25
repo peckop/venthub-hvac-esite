@@ -17,8 +17,9 @@ export type { DisaAktarMetni } from './csv'
  *  - Sıra: liste okunur → İZ YAZILIR → ancak iz yazıldıysa dosya üretilip döner. Okuma ya da e-postalar okunamadıysa iz de dosya da yoktur.
  *  - İz satırı: kim (`actor` = çağıranın doğrulanmış kimliği), ne zaman (`at` varsayılanı), kaç satır (`after.satir`). E-posta, ad ya da başka kişisel veri YAZILMAZ.
  *  - Yazma yolu: oturumlu istemciyle doğrudan INSERT. Migration kanıtı: `authenticated`'a tablo INSERT hakkı (20260530220000) ve `admin_audit_log_insert_v2`
- *    politikası (kiracı = belirteç kiracısı, canlı yönetici, actor = auth.uid(); 20261225170000 ile canlı profile bağlı). Canlı veritabanında ÖLÇÜLMEDİ:
- *    hak ya da politika yoksa insert reddedilir ve bu işlev `iz-yazilamadi` döner (kapalı karar, dosya yok).
+ *    politikası (kiracı = belirteç kiracısı, canlı yönetici, actor = auth.uid(); 20261225170000 ile canlı profile bağlı). Canlı veritabanında 25 Aralık 2026'da
+ *    salt okuma sorgusuyla ölçüldü: `authenticated`'ın tablo INSERT hakkı ve bu politika VAR. Yine de insert reddedilirse bu işlev `iz-yazilamadi`
+ *    döner (kapalı karar, dosya yok).
  * Kolonlar ve biçim `csv.ts`'dedir (Ad, E-posta, Rol, Kayıt tarihi; telefon ve kimlik yok).
  */
 export type DisaAktarHatasi = { kod: 'yetkisiz' } | { kod: 'okunamadi' } | { kod: 'iz-yazilamadi' }

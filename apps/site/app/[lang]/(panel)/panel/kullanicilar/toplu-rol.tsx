@@ -53,6 +53,8 @@ export interface KullaniciListesiMetni {
   /** `{n}`, `{m}`. */
   readonly topluOzet: string
   readonly topluHatali: string
+  /** `{n}`: tek seferde değiştirilebilecek en çok kişi. */
+  readonly topluSinir: string
   readonly onayla: string
   readonly vazgec: string
   readonly csv: string
@@ -76,6 +78,8 @@ export interface KullaniciListesiProps {
   dil: string
   /** E-postalar okunamadıysa dosya verilmez; düğme kapalı kalır. */
   csvAcik: boolean
+  /** Toplu rolün tek seferdeki üst sınırı (sunucu eylemi bunu aşan isteği reddeder; burada düğme kapanır ve neden yazılır). */
+  topluSinir: number
   rolEylemi: (hedefId: string, yeniRol: string) => Promise<KullaniciSonucu>
   topluEylemi: (hedefIdler: string[], yeniRol: string) => Promise<TopluSonucu>
   csvEylemi: (dil: string) => Promise<DisaAktarSonucu>
@@ -93,7 +97,7 @@ interface TopluGorunum {
   readonly hatalar: readonly { id: string; kod: string }[]
 }
 
-export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, rolEylemi, topluEylemi, csvEylemi }: KullaniciListesiProps) {
+export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, topluSinir, rolEylemi, topluEylemi, csvEylemi }: KullaniciListesiProps) {
   const router = useRouter()
   const secilebilir = satirlar.filter((s) => s.degistirilebilir)
   const [secili, setSecili] = useState<ReadonlySet<string>>(new Set())
@@ -109,6 +113,7 @@ export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, ro
   const csvSurer = useRef(false)
 
   const secimVar = secili.size
+  const sinirAsildi = secimVar > topluSinir
   const secilenId = (id: string): boolean => secili.has(id)
   const degistir = (id: string, acik: boolean) => {
     const yeni = new Set(secili)
@@ -196,8 +201,13 @@ export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, ro
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
             <p style={{ margin: 0, fontWeight: 600 }}>{doldur(metin.topluN, { n: secimVar })}</p>
             <SelectField baslik={metin.topluRol} secenekler={secenekler.map((s) => ({ deger: s.deger, ad: s.ad }))} secili={topluRol} onSec={(d) => setTopluRol(d)} />
+            {sinirAsildi ? (
+              <p role="status" style={{ margin: 0 }}>
+                {doldur(metin.topluSinir, { n: topluSinir })}
+              </p>
+            ) : null}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
-              <Button tur="ana" disabled={bekliyor || topluRol === ''} onClick={() => { setTopluHata(null); setOnayAcik(true) }}>
+              <Button tur="ana" disabled={bekliyor || topluRol === '' || sinirAsildi} onClick={() => { setTopluHata(null); setOnayAcik(true) }}>
                 {metin.topluUygula}
               </Button>
               <Button tur="sade" disabled={bekliyor} onClick={() => { setSecili(new Set()); setOzet(null) }}>

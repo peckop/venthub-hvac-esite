@@ -10,6 +10,7 @@ import { cagiranBilgisi } from '@/lib/panel/kullanicilar/kimlik'
 import { KULLANICI_SAYFA_SINIRI, kullanicilariOku } from '@/lib/panel/kullanicilar/okuma'
 import { degisimEngeli } from '@/lib/panel/kullanicilar/son-sahip'
 import { panelTarih } from '@/lib/panel/tarih'
+import { TOPLU_SINIR } from '@/lib/panel/kullanicilar/yazma'
 import { ROL_YAZAN } from '@/lib/panel/uyeler/rol-yazma'
 import { doldur } from '../site-siparisleri/metin-dilden'
 import { type KullaniciMetni, kullaniciMetniDilden, listeMetni, rolAdi } from './metin-dilden'
@@ -66,6 +67,7 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler }: {
         metin={listeMetni(metin)}
         dil={lang}
         csvAcik={!okuma.epostaOkunamadi}
+        topluSinir={TOPLU_SINIR}
         rolEylemi={eylemler.rolEylemi}
         topluEylemi={eylemler.topluEylemi}
         csvEylemi={eylemler.csvEylemi}
