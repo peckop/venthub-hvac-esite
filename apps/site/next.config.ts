@@ -3,6 +3,7 @@ import { AUTH_SAYFA_BASLIKLARI, AUTH_SAYFA_KAYNAKLARI } from './lib/rota/auth-ba
 import { HTML_ONBELLEK_BASLIGI, HTML_ONBELLEK_KAYNAGI, HTML_OZEL_BASLIGI, HTML_OZEL_KAYNAKLARI } from './lib/rota/html-onbellek'
 import { bilinmeyenAdresKurallari } from './lib/bilinmeyen-adres'
 import { telefonVaryantKurallari } from './lib/mobil-istek'
+import { derlemeKimligiHazirla } from './lib/supabase/derleme-kimligi'
 import { icYazimKurallari } from './lib/rota/ic-yazim'
 import { TEKLIF_ONAY_BASLIKLARI, TEKLIF_ONAY_KAYNAKLARI } from './lib/rota/teklif-basliklari'
 
@@ -13,6 +14,9 @@ import { TEKLIF_ONAY_BASLIKLARI, TEKLIF_ONAY_KAYNAKLARI } from './lib/rota/tekli
  * Önizleme ve unutulmuş ortam böylece arama motoruna sızmaz; açmak geçiş günü (G) adımıdır, varsayılanı değiştirmek değil.
  */
 const canli = process.env.VENTHUB_YAYIN === 'canli'
+
+// ALT-460 madde 2: `next build` işçileri katalog anlık görüntüsünü tek kez okuyup dosyadan paylaşsın diye derlemeye rastgele kimlik verilir (işçilere miras kalır; `lib/supabase/derleme-kimligi.ts`).
+derlemeKimligiHazirla(process.argv, process.env, process.cwd())
 
 /**
  * ALT-375: proxy matcher uzantılı tek parçalı yolları (`/x.png`, `/x.css`) dışlar; `public/` dosyası ya da uygulama yolu olmayan böyle bir istek

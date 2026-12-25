@@ -596,6 +596,23 @@ gösterir):
 - **Kapı:** `lib/services/katalog/liste-kolonlari.test.ts` (liste kolon sabitleri ham ağır kolon içermez; her `katalog_aile` okuması beklenen sabiti kullanır, ağır sabitler yalnız `aile.ts`teki
   üç işlevde; sabotaj kolu). Yeni bir liste okuması eklenince tabloya eklenir; ağır kolon gerekiyorsa tek seri okumasına (kimlikle) taşınır.
 
+### 5.6 Derleme anlık görüntüsü işçi süreçleri arasında BİR KEZ okunur (ALT-460 madde 2, 26 Aralık 2026)
+
+- **Kural:** `next build` işçi süreçleri (her biri kendi bellek anlık görüntüsünü kuruyordu, §5.5) aynı tabloları Supabase'ten yeniden okumaz: ilk okuyan satırları `.next/cache/venthub-derleme/<kimlik>.<tablo>.json`
+  dosyasına yazar, diğerleri dosyadan okur (`lib/services/katalog/derleme-paylasim.ts`, `surecArasiOku`; altı tablo: `kategori`, `ust-aile`, `aile`, `aile-agir`, `model-ozet`, `model-tam`).
+  Yeni bir anlık görüntü tablosu eklenince okuması `surecArasiOku` içinden geçer (bekçi çıplak `await tum…(supabase)` yasaklar).
+- **Yarış güvenliği:** okuyucu `<kimlik>.<tablo>.lock` dosyasını `wx` ile yaratan süreçtir; sonuç geçici dosya + `rename` ile atomik yazılır; kilit varken gelenler 100 ms aralıkla dosyayı bekler.
+  Ölü okuyucunun kilidi 120 sn sonra silinir, bekleme 120 sn'yi aşarsa süreç KENDİ canlı okumasını yapar (uyarı günlüğüyle): paylaşım tasarruftur, doğruluk koşulu değil.
+- **Bayatlık ve kiracı (kural 12):** kimlik her derlemede rastgele üretilir (`lib/supabase/derleme-kimligi.ts`, `next.config.ts` yüklenirken, yalnız `next build` komutunda; işçilere ortam değişkeni olarak miras kalır).
+  Önceki derlemenin dosyası (kalıcı `.next/cache`) eşleşmez, okunmaz; zarf kimlik, vitrin kiracısı, veritabanı adres kökü, tablo adı ve sürümü taşır, biri uyuşmazsa dosya reddedilir.
+  Anlık görüntü dilden bağımsızdır (iki dilin slug kolonları birlikte gelir), bu yüzden dil anahtarı yoktur.
+- **Sessiz hata yok:** bozuk, uyuşmayan ya da yazılamayan dosya `uyari` günlüğü yazar ve canlı okunur; okuma hatası aynen yükselir (kilit bırakılır, yarım dosya yazılmaz, derleme eskisi gibi düşer).
+  Kimlik ve dizin ortamda yoksa (`next start`, `next dev`, testler) paylaşım kapalıdır ve davranış §5.5 ile aynıdır.
+- **Ölçüm (26 Aralık 2026, canlı PostgREST, anon anahtar, sayfa 500 satır, ham bayt):** süreç başına 7 istek ve ≈2,46 MB (`katalog_kategori` 1 istek 31.938 B; `katalog_ust_aile` 1, 3.649 B; `katalog_aile` liste 1;
+  `aile-agir` 1, 1.072.437 B; `katalog_model` özet 3 istek, 1.342.751 B). Önce istek sayısı 7 × (okuyan süreç sayısı); sonra 7 (süreç sayısından bağımsız). Süreç sayısı `next build` çalışmasına ve CPU'ya bağlıdır, ölçülmedi.
+- **Kapı:** `lib/services/katalog/derleme-paylasim.test.ts` (eşzamanlı işçiler tek okuma, ikinci süreç sıfır istek, kimlik/kiracı/kaynak/tablo uyuşmazlığı reddi, bozuk dosya uyarısı, kilit ömrü ve zaman aşımı, atomik yazma, kaynak bekçisi) ve
+  `lib/supabase/derleme-kimligi.test.ts` (kimlik yalnız `next build`te, ezilmez, her derlemede yeni). Mutasyonla kırmızı doğrulandı: kimlik, kiracı, `wx` kilidi, atomik rename, sarma ve `next.config.ts` çağrısı.
+
 ---
 
 > v1.0 · 2026-08-15 · Bu cetvelin doğuş sebebi ölçülmüş bir olaydır, teorik bir tercih değil:
