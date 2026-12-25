@@ -107,14 +107,14 @@ export function destekGovdesi(dil: Dil) {
             />
           </div>
           <div className="flex flex-col gap-bosluk-12" style={{ flex: '1 1 320px', minWidth: 0 }}>
-            {/* DS-36/37/38: prototipteki her öğe görünür; WhatsApp numarası yoksa düğme yerine "—" (numara uydurulmaz), süre cümlesi prototipteki gibi (URN-362). */}
+            {/* DS-36/37/38: prototipteki her öğe görünür; WhatsApp numarası yoksa düğme çizilir ama devre dışıdır, başlığında "Henüz açık değil" (Recep kararı 25 Aralık: iletişim öğeleri bilgi yokken de görünür; numara uydurulmaz), süre cümlesi prototipteki gibi (URN-362). */}
             <Card dolgu="var(--bosluk-20)" data-destek="acil">
               <div className="flex flex-col gap-bosluk-12">
                 <SectionHeading seviye={3} baslik={s['ds.destek-acil']} alt={s['ds.destek-sure']} />
                 {wa === undefined ? (
-                  <span data-destek="acil-yok" style={{ color: 'hsl(var(--text-body))' }}>
-                    —
-                  </span>
+                  <Button tur="ana" disabled aria-disabled="true" title={s['odeme.henuz-acik-degil']} data-destek="acil-yok" style={{ alignSelf: 'flex-start' }}>
+                    WhatsApp
+                  </Button>
                 ) : (
                   <Button tur="ana" href={wa.href} target="_blank" rel="noopener noreferrer" style={{ alignSelf: 'flex-start' }}>
                     WhatsApp
