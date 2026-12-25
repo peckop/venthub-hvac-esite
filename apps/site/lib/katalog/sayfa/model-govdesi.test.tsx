@@ -160,6 +160,12 @@ describe('ModelGovdesi', () => {
     expect(document.body.textContent).toContain('Statik basınç')
   })
 
+  it('URN-396 (2): kapak değerinde `ek` varsa (EN debi, basınç) kartta çizilir; `ek` yoksa (TR) hiçbir parantezli ek birim çizilmez', () => {
+    ciz({ ...VERI, kapakDegerleri: [{ kod: 'debi', v: '260', birim: 'm³/h', ek: '(153 CFM)' }, { kod: 'basinc', v: '147.1', birim: 'Pa', ek: '(0.59 in. wg)' }] }, 'en')
+    expect(screen.getAllByText('(153 CFM)').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('(0.59 in. wg)').length).toBeGreaterThan(0)
+  })
+
   it('değeri olmayan kart çizilmez: ses yoksa yalnız üç kart, uydurma ses aralığı yok', () => {
     ciz({ ...VERI, ses: null, kapakDegerleri: VERI.kapakDegerleri.filter((d) => d.kod !== 'ses'), komsular: SESSIZ_KOMSULAR })
     expect(screen.queryByText('22,8–35,3')).toBeNull()

@@ -102,6 +102,15 @@ describe('seriSayfasi', () => {
     expect(en?.ozet).toEqual({ ses: '26.1', cap: 'Ø100–315', debi: '2,890', basinc: '526' })
   })
 
+  it('URN-396 (2): EN model satırında debi ve basınç yanında ABD birimi parantezli; TR satırında ek birim yok', async () => {
+    const en = await seriSayfasi(AILE.slug_en ?? '', '/en/products/vortice-lineo-quiet-inline-duct-fans', 'en', yukleyiciler(), ETIKET)
+    const satirEn = en?.modeller.find((m) => m.sku === 'VRT-17160')
+    const ekler = satirEn?.degerler.map((d) => d.ek).filter((e) => e !== undefined)
+    expect(ekler).toEqual(['(153 CFM)', '(0.59 in. wg)'])
+    const tr = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(tr?.modeller.flatMap((m) => m.degerler).every((d) => d.ek === undefined)).toBe(true)
+  })
+
   it('hiçbir modelde teknik değer yoksa sayaç null (uydurma 0 yok)', () => {
     expect(seriOzeti([{ olcu: { debi: null, basinc: null, ses: null, cap: null } }], 'tr')).toEqual({ ses: null, cap: null, debi: null, basinc: null })
     expect(seriOzeti([], 'tr')).toEqual({ ses: null, cap: null, debi: null, basinc: null })

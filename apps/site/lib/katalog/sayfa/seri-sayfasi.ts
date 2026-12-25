@@ -130,7 +130,7 @@ export interface SeriModeli {
   /** Motor tipi ("AC" · "EC"): satır altında kodun yanında (SR-39…50); katalogda yoksa yok. */
   motor?: string
   /** Liste sütunları, `SeriSayfasi.sutunlar` sırasıyla; değeri olmayan sütun `{ v: null }`. */
-  degerler: Array<{ v: string | null; birim?: string }>
+  degerler: Array<{ v: string | null; birim?: string; ek?: string }>
   suz: Record<string, string | number>
   gorseller: string[]
   seriGorseli?: boolean
@@ -384,7 +384,8 @@ function modelSatiri(
   const ad = dilAdi(model.ad_tr, model.ad_en, dil)
   if (ad === null) return null
   const baglanti = modelBaglantilari([model], dil)[0]
-  const degerler = kartDegerleri(model.teknik, sutunlar, dil)
+  // URN-396 (2): İngilizce debi/basınç yanında ABD birimi, prototip `katalog.js` `modeller` → `ekBirim` (Aile.dc.html:100 `m.degerler`); Türkçede yok.
+  const degerler = kartDegerleri(model.teknik, sutunlar, dil, true)
   const cap = teknikSayi(model.teknik, TEKNIK.cap)
   const koruma = teknikMetni(model.teknik, TEKNIK.koruma)
   const motor = teknikMetni(model.teknik, TEKNIK.motor)
@@ -397,7 +398,8 @@ function modelSatiri(
     ad,
     degerler: sutunlar.map((k) => {
       const d = degerler.find((x) => x.k === k)
-      return d === undefined ? { v: null } : d.birim === undefined ? { v: d.v } : { v: d.v, birim: d.birim }
+      if (d === undefined) return { v: null }
+      return { v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }), ...(d.ek === undefined ? {} : { ek: d.ek }) }
     }),
     suz,
     gorseller: foto.gorseller,
