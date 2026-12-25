@@ -86,6 +86,29 @@ describe('kayıt çubuğu: değişiklik izleme (UK-4)', () => {
     expect(temiz.defaultPrevented).toBe(false)
     expect(w.__vhDegisti).toBe(false)
   })
+
+  it('HL-11: kirliyken menü/kırıntı bağlantısı onay sorar; vazgeçilirse gezinme iptal, temizken sormaz', () => {
+    ciz(kart())
+    const a = document.createElement('a')
+    a.href = '/tr/panel/talepler'
+    document.body.appendChild(a)
+    const sor = vi.spyOn(window, 'confirm')
+    sor.mockReturnValue(true)
+    a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    expect(sor).not.toHaveBeenCalled()
+    yaz(kutu(/Model adı/), 'Fan 2')
+    sor.mockReturnValue(false)
+    const iptal = new MouseEvent('click', { bubbles: true, cancelable: true })
+    a.dispatchEvent(iptal)
+    expect(sor).toHaveBeenCalledWith(metin['pn.degisti-cik'])
+    expect(iptal.defaultPrevented).toBe(true)
+    sor.mockReturnValue(true)
+    const devam = new MouseEvent('click', { bubbles: true, cancelable: true })
+    a.dispatchEvent(devam)
+    expect(devam.defaultPrevented).toBe(false)
+    a.remove()
+    sor.mockRestore()
+  })
 })
 
 describe('kaydetme', () => {

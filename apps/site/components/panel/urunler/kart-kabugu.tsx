@@ -168,6 +168,25 @@ function KartKabuguGovdesi(p: GovdeProps) {
     window.addEventListener('beforeunload', uyar)
     return () => window.removeEventListener('beforeunload', uyar)
   }, [kirli])
+  // HL-11 (uygulama içi çıkış): kabuk `__vhDegisti` bayrağını okumuyor; kirliyken aynı-origin bağlantı tıklaması onay sorar (menü, kırıntı, "Ürünler").
+  const cikisSorusu = metin['pn.degisti-cik'] ?? ''
+  useEffect(() => {
+    if (!kirli) return
+    const tikla = (e: MouseEvent): void => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const hedef = e.target instanceof Element ? e.target.closest('a[href]') : null
+      if (!hedef || hedef.getAttribute('target') === '_blank' || hedef.hasAttribute('download')) return
+      const adres = new URL((hedef as HTMLAnchorElement).href, window.location.href)
+      if (adres.origin !== window.location.origin) return
+      if (adres.pathname === window.location.pathname && adres.search === window.location.search) return
+      if (!window.confirm(cikisSorusu)) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
+    document.addEventListener('click', tikla, true)
+    return () => document.removeEventListener('click', tikla, true)
+  }, [kirli, cikisSorusu])
 
   const isaretle = (b: boolean): void => {
     setKaydedildi(b)

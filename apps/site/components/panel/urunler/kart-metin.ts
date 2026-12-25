@@ -32,6 +32,8 @@ export const KART_ANAHTARLARI = [
   'ma.degisti', 'ma.kaydedildi-kisa', 'pk.eksik',
   // yazma hataları ve eylemler: başka ekranların mevcut anahtarları (yineleme yok)
   'hs.k-adr-zorunlu', 'ys.kod-var', 'pn.sag-yenile', 'hb.h-yetki', 'pk.urunlere', 'pu.ek-seri-sec',
+  // kaydedilmemiş değişiklikte menü çıkış sorusu (HL-11)
+  'pn.degisti-cik',
 ] as const
 
 /** Prototipte karşılığı olmayan anahtarlar (sözlüğe girene dek). TR ve EN anahtar kümeleri eşittir (test). */
