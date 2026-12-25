@@ -95,10 +95,30 @@ describe('PANEL_MENUSU', () => {
     }
   })
 
+  it('TSR-285: prototipteki dokuz menü maddesi prototipteki modül, grup ve sırayla menüde', () => {
+    const grup = (modul: string, baslik: string) => PANEL_MENUSU.find((m) => m.kimlik === modul)?.gruplar.find((g) => g.baslik === baslik)?.sayfalar
+    expect(grup('satis', 'pn.g-isler')?.slice(0, 3)).toEqual(['takip', 'firsatlar', 'talepler'])
+    expect(grup('cari', 'pn.g-c-is')).toEqual(['mutabakat', 'c-takip'])
+    expect(grup('stok', 'pn.g-st-is')).toEqual(['st-urun-stok', 'st-hareket', 'st-rezervasyon', 'st-sayim', 'st-transfer', 'st-ek-maliyet', 'st-sevkiyat'])
+    expect(grup('satinalma', 'pn.g-sa-is')).toEqual(['sa-oneri', 'sa-tedarikci-teklif', 'sa-siparis', 'sa-cerceve', 'sa-mal-kabul'])
+    expect(grup('muhasebe', 'pn.g-mu-ayar')).toEqual(['mu-ayarlar', 'mu-odeme-kosul', 'mu-esles-kural'])
+    expect(grup('satis', 'pn.g-ayar-s')).toEqual(['ay-teklif', 'ay-pdf', 'ay-kosul', 'ay-numara', 'ay-eposta', 'ay-onay-kural', 'ay-ortak'])
+  })
+
+  it('TSR-285: dokuz yeni madde planda modülüyle kayıtlı; ilgili kart (varsa) modül planında gerçekten bulunur', () => {
+    const yeni = { firsatlar: 'satis', 'c-takip': 'cari', 'st-ek-maliyet': 'stok', 'sa-cerceve': 'satinalma', 'mu-odeme-kosul': 'muhasebe', 'mu-esles-kural': 'muhasebe', 'ay-eposta': 'satis', 'ay-onay-kural': 'satis', 'ay-ortak': 'satis' } as const
+    for (const [kimlik, modul] of Object.entries(yeni)) {
+      const sayfa = PLAN_SAYFALARI[kimlik as keyof typeof yeni]
+      expect(sayfa.modul, kimlik).toBe(modul)
+      const ilgili: string | null = sayfa.ilgili
+      if (ilgili !== null) expect(MODUL_PLANI[modul].kartlar.map((k) => k.baslik), kimlik).toContain(ilgili)
+    }
+  })
+
   it('iskelet sözlük anahtarları (ik.*) iki dilde dolu', () => {
     for (const dil of DILLER) {
       const s: Readonly<Record<string, string>> = sozluk(dil)
-      for (const anahtar of ['ik.adim', 'ik.alt', 'ik.bag', 'ik.baslik-yok', 'ik.kapsam', 'ik.kapsam-alt', 'ik.kapsam-modul', 'tx.e_konumN', 'go.konum-a']) {
+      for (const anahtar of ['ik.adim', 'ik.alt', 'ik.bag', 'ik.baslik-yok', 'ik.kapsam', 'ik.kapsam-alt', 'ik.kapsam-modul', 'ik.dizin-baslik', 'ik.dizin-alt', 'ik.dizin-not', 'tx.e_konumN', 'go.konum-a']) {
         expect((s[anahtar] ?? '').trim(), `${dil}/${anahtar}`).not.toBe('')
       }
     }
