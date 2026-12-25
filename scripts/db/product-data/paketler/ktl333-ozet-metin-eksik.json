@@ -1,0 +1,1693 @@
+{
+ "paket": "ktl333-ozet-metin-eksik",
+ "onay_no": "944",
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aciklama": "KTL-333 kuru paket: prototipte ozet.<seri> metni (ve varsa sinir) dolu, canlıda katalog_aile.seri_kaydi.ozetMetin boş olan aileler (Lineo dört ailesi OPS-942 kapsamında, dışarıda). Metinler prototipten birebir; IP sınıfı canlı modellerle çelişen aile pakete alınmadı.",
+ "kaynak_dosyalar": [
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/air-door.tr.json",
+   "sha256": "ac31ec6ec0908a4347d607908f7051a2519320f1149ba73f8f85eaf15caf9ec3"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/air-door.en.json",
+   "sha256": "656758af1613d79a2dc1b2938de92e8f4f4881d210a0e1cc686d4dcc56478657"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/ariett.tr.json",
+   "sha256": "385a4bc1b38515e5a9fc7dba2cd4129cb2376d36688771410bbf980da9828baa"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/ariett.en.json",
+   "sha256": "9d9bfb64c45b2fc4ba2c8633fc4379796583408c8bba729c1a4028861a84ec70"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/bravo-s.tr.json",
+   "sha256": "c3ab548dcd49f7007c362b1a1c7f4486408819b8be427236e0fdd4b8c6d5a7fd"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/bravo-s.en.json",
+   "sha256": "e1bffe20a6a299c5568db6821bfa392cf611eff2c47f3b5ef32a642295f33dcb"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/ca-es.tr.json",
+   "sha256": "8ee182131fcc7a72e90a4ecee99e57e112a0041bda084fabd56d06a8169f8b84"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/ca-es.en.json",
+   "sha256": "28402385c232735e1314c0ac7bbaa839d95cc8448142c1aee9dce23a7c7b81a1"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/ca-in-line.tr.json",
+   "sha256": "803065e326d1a1c1a0a1d404340639898445b2c03489026a421cf637c5eb52e9"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/ca-in-line.en.json",
+   "sha256": "d54a9d8f30c76c9e565bb6eb2b02680d331607f670b9bc453ae97d29cdb7f9f3"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/ca-md.tr.json",
+   "sha256": "9c679c35c7b4f0ffc6aa6b14967ddc6accd9e02d4523260cf3b41dcf7d08ca8e"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/ca-md.en.json",
+   "sha256": "9d59f1232309589b2ff3314c821712630228a1d70512483fa818723f2efbf164"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/ca-v0.tr.json",
+   "sha256": "cb51f82bd944915fadee9db7fcf523f287733f5abfcbdefb1b8d21e950b97cc9"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/ca-v0.en.json",
+   "sha256": "acbc6a4c83e0d8aea6880eb6b4f1eb1e253000b3c4084038170a54751f7ba158"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/deumido-ng.tr.json",
+   "sha256": "435bad204685591da1eda23f2ae856f3045e9c92124a318f281b06509ce1b94b"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/deumido-ng.en.json",
+   "sha256": "5c05ba16409cd8e1fabbcd4be63f853de4fdaaf43e9b10be5e65b435c0867fb4"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/e-atex.tr.json",
+   "sha256": "f24bca6f550e2f8c8cd95ade39bfc6f36e59ce94305bb7ee19641d108a506083"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/e-atex.en.json",
+   "sha256": "67e54b48183952ddf7f2f310c030041b158ff5369701d01c460cae940b84a280"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/heatmaster-f400.tr.json",
+   "sha256": "e99ed47eed20a09a442e1a57df9fc12ff59c290f34cf12103f2d789e66797fe8"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/heatmaster-f400.en.json",
+   "sha256": "e89c9477767d632c91fa52a4cc0aea8ebc8191d8d74a2df6f867b10babb4c988"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/k-range.tr.json",
+   "sha256": "7e1135bce75b9d7d5190bbc65e36164f826cfcea9d7b07a15c3021754bb22374"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/k-range.en.json",
+   "sha256": "08edc561acc076bb12d50e59e0774ba4e89c1b76c2f43e9237d70195b3b387e7"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/nicotra-at.tr.json",
+   "sha256": "f6f85f4bb6686a2e673855501802522f08e46644779de268ec4b46d67b31c7fb"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/nicotra-at.en.json",
+   "sha256": "a72ae8066e3b0a6da9e9d522f2687573d8107ca267e993f818f4e236625bd8ee"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/nordik-hvls.tr.json",
+   "sha256": "31273002148764b4f594b13fe3127b0060ecf90f1eb963a1d4c53d0e055d308c"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/nordik-hvls.en.json",
+   "sha256": "af6ff2c8697405957997b2e99237f01bf52650e9cb436d1a97d26b788594e12b"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/punto.tr.json",
+   "sha256": "80e3d81465aef768ebd5495ab58cbe90639bed6215017902131d9f81943647d0"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/punto.en.json",
+   "sha256": "534d121f8f57e5aa3ceaa0daf97d910655c05c60de3574fa7131ba8d6d8368cb"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/qe-b-kasa.tr.json",
+   "sha256": "972ee6f30458275df089adc76e14a06de2fbc21e72666137b3c87cda20709df2"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/qe-b-kasa.en.json",
+   "sha256": "381fb3b971f306833a1f7a76b65df6cc1c40bb458f1c4b8a91968a243ac40901"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/radon.tr.json",
+   "sha256": "78e7cc8cbd6d9a8291e899569e8a7af43fffdd9cc644389b7f1e163bdb46e783"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/radon.en.json",
+   "sha256": "8d0c49541351e22b7968785412c925ca8332e196ddcc28710a88a5c9e9b9458b"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/seat.tr.json",
+   "sha256": "a0e860e80580833ffb39b299b990728724e698c0b3b1a7289b730214a925d757"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/seat.en.json",
+   "sha256": "b01c9891637aa3b5362c62775df1b71103fc0b3b6caf76a102eb966f51f56485"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/seat-jet.tr.json",
+   "sha256": "802d35652426b0709b6199047ca8b9cca1b5f8fbe984bbb756e2501cb4aa97e6"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/seat-jet.en.json",
+   "sha256": "8a66ccc2f945aff22e0e05d35e2684c25483e351c2e686870aa02f90301b0e74"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/slimroof-es.tr.json",
+   "sha256": "77ec67931bc7ee77d2b0f2fa2e1f720898f31dac57794728e5bca9ead01d267e"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/slimroof-es.en.json",
+   "sha256": "10e51abd0fae2ad28c599b4dcba6c86be15a7d85dcc4496a4acd8e98032f9c4a"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/storm.tr.json",
+   "sha256": "ce91cedcec874de3c68d8735b2ca3da48dd87530d27f16d7cc0789693263fac1"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/storm.en.json",
+   "sha256": "653723774b287aa83caea4603309e1506d893b22a47b78ded2206a389b5d9aa2"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/torrette.tr.json",
+   "sha256": "7d0859e55e3566973b3309a5bdc77ba800e4321d07462ffe5e460901cde98abd"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/torrette.en.json",
+   "sha256": "eb24041833b2c9761e0e01240973b90fa4f0be7ec0055d21bb4f9dc143758469"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vario.tr.json",
+   "sha256": "819f335ab12c481352d2266bd802b5eaa13d1aa782e25375432fe982c4b807fc"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vario.en.json",
+   "sha256": "e2cb0279eb8798bd807f06830aa38ba2aff88a0b7061c5dc35a24834cd2da95f"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-hr.tr.json",
+   "sha256": "6afc15130bac4622844fc640f774a31adf183aa4af9d1806711512f70f7b7587"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-hr.en.json",
+   "sha256": "3f42c07963a655e1b5debd04fc0a95d2b132d64eda18f5743385b04fa4a86379"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-hri.tr.json",
+   "sha256": "653bf977a53d43ced57188bab0c61f929330b32b5ab595a5874f673de591ae08"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-hri.en.json",
+   "sha256": "6cfc25b498eccb5170e501d94b35ef249e862fdf7bea95e3d788d60ce6f6cffb"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-jet.tr.json",
+   "sha256": "70050fdac9c203933fcc1a7354b985ce01aa00df4023d077a4ab0896809da9d1"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-jet.en.json",
+   "sha256": "89c987f1e3b874a97c0af44ce8262254a7a374381f2ace4c23572f360b56f799"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-mono.tr.json",
+   "sha256": "1d29a114dc96fdb34202b9d0d266f91b8f530cf6bbcc1923c286f9a44c00fb28"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-mono.en.json",
+   "sha256": "263d69dd86d32ea33b513a0975b1c352800105885e8f31f93e9e635fbb2d296c"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-mpc.tr.json",
+   "sha256": "778170639c1feb028843a3017f9e89984d138da34686bbbc1b04774b0703cb8d"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-mpc.en.json",
+   "sha256": "acd2283cf4984d50ffe5c2fe472cb69d604e3b8247e32b4d90646e0c136321a8"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-notus.tr.json",
+   "sha256": "decc42a8b5b9e7934e153df1fbf10503acb0d1b2f821755684000d13e7ba8cd1"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-notus.en.json",
+   "sha256": "e84332db623562707ea0dd3f8bb7e62d504b9a9d705f523231e4e7fbf7cb9806"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-penta.tr.json",
+   "sha256": "460b65378da03e48e3af2e7c29f3bbdf6296d40282eb13c5c09f990dd607a362"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-penta.en.json",
+   "sha256": "c9a93678285cd4cacd86c0e5fc39cd6dc8905230a98719013487ef4f9200193c"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-phantom.tr.json",
+   "sha256": "6c14908297778e220af871403b583baa5027d71e8a9c3e1033dfb459c8757b23"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-phantom.en.json",
+   "sha256": "5c6f0cadc5d705642870423fbe51fa127365098e853c434b6d16e04911e8dfec"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-platt.tr.json",
+   "sha256": "fe64fb02505a9c468e403781419f089cf38d91b45be9cdea2f2261b458c308dc"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-platt.en.json",
+   "sha256": "edd314f1e0b4a6590b67ad22546d5a997c436d45d5b819ae3d4d263cb5e3d2e4"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-press.tr.json",
+   "sha256": "76a2a3e5a45c2b0da1ab412b1b8eeb571aea94920d0b82ef1f553a3500af6f32"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-press.en.json",
+   "sha256": "e11153fffe580ab2ee656f5752c8c8aebf55cac2f56264f5ef63fdd306c00a39"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-qbk-he.tr.json",
+   "sha256": "452d3bdacf5d29826ad8b2a67b8cf807241d65c470221c70921c9ebd128ab727"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-qbk-he.en.json",
+   "sha256": "497d6053729631b1c1a5dd019884029890db5def1e8352e0ebebe67bdc50f88c"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-qbk-sal-kc-evo.tr.json",
+   "sha256": "7edfa53853340afe651420aa1eddbe77ad2137a08655dc21e6ba06cc7bab28ae"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-qbk-sal-kc-evo.en.json",
+   "sha256": "c1c4bf38d1ff8ad05fed6e3ef35e5310f6c387a908a238c659691b995173e517"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-quadro.tr.json",
+   "sha256": "736917317ab931f08729672597fa61c0fca05b63cde8c4444f867a77ffbf1f4f"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-quadro.en.json",
+   "sha256": "076451b550255e53570cf247904f16118c4e2ef75a509f19556857ff9702944c"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-sanikit.tr.json",
+   "sha256": "20b7101d87fb0dfb44454d082ef1b331985802fe831ee3d7dbdea371412bc86c"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vort-sanikit.en.json",
+   "sha256": "deaeed0d5703c4e928ce97e42cbec3bd27b2a200d1141b87db903316908022a9"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticel.tr.json",
+   "sha256": "c8a4318db708fa512377309fa0b7dc4e78e3d501ea9807b038e4e804879c75f9"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticel.en.json",
+   "sha256": "aea41d110f56ed9910d66dfcb05e7b400eccc081892f79bef807fdf84b1d851e"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticel-a-e-es.tr.json",
+   "sha256": "d3ba1c9fddb2ed4b53c49b5ccaf8dfa44f4ec67bf7a4b85bb950052b5912d13d"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticel-a-e-es.en.json",
+   "sha256": "1f10cb3e4803fa45c623b6791ae31d89f19c53018b5e459efb04de421300420e"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticel-novita.tr.json",
+   "sha256": "75bc77f6edeaf8e9e135cc788801c722c22da159b2ddd7e2bebd12dbd0e9cf45"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticel-novita.en.json",
+   "sha256": "589ef97dfdbb6a835c72d4d205752e4801b92409206990c4cc8a63085cbf138d"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticent-c.tr.json",
+   "sha256": "3644d5b567e540c2d21243074eb90e7201c0080b13b6af77a744a10a99194835"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticent-c.en.json",
+   "sha256": "d0a5ced2f44644c22eb8541278c7a659e5d027abb8f85429d98e501a37018b37"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticent-cms.tr.json",
+   "sha256": "3b0c894b6f6ea5aee9e276faa6e6a4d523aae705def4dc6781f4703ab665e93d"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticent-cms.en.json",
+   "sha256": "ca33c3e058f3f15e118447d4ec59d9fc11687b83ab474d7e69d98698770f3ef4"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticent-cms-atex.tr.json",
+   "sha256": "9b531404e7f3307cba0c32fd0a378ade99c0af0af427032e151699e9f5e1f651"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticent-cms-atex.en.json",
+   "sha256": "0063be3923ac4de3b4e8385ed9e9f43e78bbf1736b29c16cba6d14db73e74f7d"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticent-crc.tr.json",
+   "sha256": "03b7557722febea463765eba3ba580fd1bcc2653513b0876dd5b61082e10bf3c"
+  },
+  {
+   "yol": "C:/tmp/prototip-icerik-aile-2026-12-25/vorticent-crc.en.json",
+   "sha256": "6082e945bc533164e30524c4b206901718c98d478a934af13acf60525be134e4"
+  }
+ ],
+ "alan_kurallari": {
+  "katalog_aile.seri_kaydi.ozetMetin": {
+   "tur": "nesne"
+  }
+ },
+ "beklenen_sayim": {
+  "katalog_aile.seri_kaydi.ozetMetin": 77
+ },
+ "beklenen_hedef": 77,
+ "satirlar": [
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-hava-perdesi",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Gıda işletmeleri, hastane ve laboratuvar, restoran mutfak–salon ayrımı, ofis, okul, sinema, depo ve üretim alanları, bar ve restoranlarda kullanılır; bu örnekler Vortice kataloğundandır. Bina içinde ısıtılan ve ısıtılmayan alanları ayırmak için de kullanılır.",
+     "en": "It is used in the food industry, hospitals and laboratories, kitchen–dining separation in catering, offices, schools, cinemas, warehouses and manufacturing areas, bars and restaurants; these examples come from the Vortice catalogue. It is also used inside buildings to separate heated and unheated areas."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/air-door.tr.json ve air-door.en.json, ozet.ad",
+   "alinti": "Gıda işletmeleri, hastane ve laboratuvar, restoran mutfak–salon ayrımı, ofis, okul, sinema, depo ve üretim alanları, bar"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-h-ad-elektrikli",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Gıda işletmelerinde, hastane ve laboratuvarlarda, restoranlarda mutfak ile salon arasında, ofis, okul, sinema, depo, üretim alanı, bar ve restoranlarda kullanılır. Bina içinde ısıtılan ve ısıtılmayan alanların ayrımında da kullanılır.",
+     "en": "Catalogue examples: food industry, hospitals and laboratories, kitchen–dining separation in catering, offices, schools, cinemas, warehouses and manufacturing areas, bars and restaurants. Also used inside buildings to separate heated and unheated areas."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/air-door.tr.json ve air-door.en.json, ozet.h-ad",
+   "alinti": "Gıda işletmelerinde, hastane ve laboratuvarlarda, restoranlarda mutfak ile salon arasında, ofis, okul, sinema, depo, üre"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ariett",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "ARIETT, penceresiz banyolar ile havası kanalla atılan küçük ve orta ölçekli konut ve ticari mekânlar için küçük boyutlu bir santrifüj kanal fanıdır. Duvara ya da tavana kurulur; ARIETT I tavana ve duvara gömülür.",
+     "en": "ARIETT is a compact centrifugal duct fan for windowless bathrooms and for small to medium-size residential and commercial premises where the exhaust is ducted. It is installed on a wall or ceiling; ARIETT I is recessed into walls and ceilings."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/ariett.tr.json ve ariett.en.json, ozet.ariett",
+   "alinti": "ARIETT, penceresiz banyolar ile havası kanalla atılan küçük ve orta ölçekli konut ve ticari mekânlar için küçük boyutlu "
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vortice-bravo-s",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Ortamdaki kirleticileri algılayan hava kalitesi ölçer; bütün Vortice IoT mekanik ısı geri kazanım cihazlarıyla birlikte çalışır. Vortice MEV kataloğu VORT HR IoT modellerini BRA.VO S ile uyumlu olarak verir.",
+     "en": "Air quality meter that detects pollutants in the room; integrates with all Vortice IoT mechanical heat recovery units. VORT HR IoT models work with BRA.VO S, according to the Vortice MEV catalogue."
+    },
+    "sinir": {
+     "tr": "Fan değildir, kendi başına havalandırma yapmaz; IoT olmayan cihazlarla uyumu föyde yazmaz. Dört model ölçtüğü kirleticiye göre ayrılır; ihtiyacınız olan ölçümü (ör. CO₂ ya da PM) içeren modeli seçin.",
+     "en": "It is not a fan and does not ventilate on its own; the sheet does not state compatibility with non-IoT units. The four models differ by the pollutants measured; choose the model that includes the measurement you need (e.g. CO₂ or PM)."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/bravo-s.tr.json ve bravo-s.en.json, ozet.bravo-s",
+   "alinti": "Ortamdaki kirleticileri algılayan hava kalitesi ölçer; bütün Vortice IoT mekanik ısı geri kazanım cihazlarıyla birlikte "
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-es",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "CA ES, asma tavana ya da çatı arasına kurulan, çelik sacdan yapılmış karışık akışlı bir kanal fanıdır. Konut, ticari ve endüstriyel mekânlarda (mutfak, tuvalet, laboratuvar, bar, restoran, çamaşırhane, dükkân gibi) havalandırma için kullanılır. Görsel etkisi düşük, tüketimi özellikle azdır; bu bilgi Vortice kataloğundandır.",
+     "en": "CA ES is a painted-steel mixed-flow duct fan installed in false ceilings or attics. It ventilates residential, commercial and industrial premises (kitchens, toilets, laboratories, bars, restaurants, laundries, shops and similar). It has low visual impact and especially low consumption, according to the Vortice catalogue."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/ca-es.tr.json ve ca-es.en.json, ozet.ca-es",
+   "alinti": "CA ES, asma tavana ya da çatı arasına kurulan, çelik sacdan yapılmış karışık akışlı bir kanal fanıdır. Konut, ticari ve "
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-in-line",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Kanalların ucuna, iç mekânda duvara monte edilen kompakt yassı santrifüj kanal fanı; konut ve endüstriyel ortamlarda (fabrika, hastane, spor salonu, restoran gibi) kullanılır. Servis odaları, ıslak hacimler, ofis, laboratuvar, dükkân, bar, restoran ve çamaşırhane gibi mekânlarda kullanılır.",
+     "en": "Compact flat in-line centrifugal fan mounted indoors on a wall at the end of ventilation ducts, in residential and industrial environments (factories, hospitals, gyms, restaurants and similar). It is used in service rooms, wet rooms, offices, laboratories, shops, bars, restaurants and laundries."
+    },
+    "sinir": {
+     "tr": "Yalıtım sınıfı I; topraklama zorunludur. Koruma sınıfı IP44, kanallı kurulum içindir; kanal bağlantısı olmadan kullanımda sınıf geçerli değildir.",
+     "en": "Insulation class I; earthing is mandatory. Protection IP44 applies to ducted installation; without duct connection the grade does not apply."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/ca-in-line.tr.json ve ca-in-line.en.json, ozet.ca-in-line",
+   "alinti": "Kanalların ucuna, iç mekânda duvara monte edilen kompakt yassı santrifüj kanal fanı; konut ve endüstriyel ortamlarda (fa"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-in-line-quiet",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Kanalların ucuna, iç mekânda duvara monte edilen kompakt yassı santrifüj kanal fanı; konut ve endüstriyel ortamlarda (fabrika, hastane, spor salonu, restoran gibi) kullanılır. Servis odaları, ıslak hacimler, ofis, laboratuvar, dükkân, bar, restoran ve çamaşırhane gibi mekânlarda kullanılır.",
+     "en": "Compact flat in-line centrifugal fan mounted indoors on a wall at the end of ventilation ducts, in residential and industrial environments (factories, hospitals, gyms, restaurants and similar). It is used in service rooms, wet rooms, offices, laboratories, shops, bars, restaurants and laundries."
+    },
+    "sinir": {
+     "tr": "Yalıtım sınıfı I; topraklama zorunludur. Koruma sınıfı IP44, kanallı kurulum içindir; kanal bağlantısı olmadan kullanımda sınıf geçerli değildir.",
+     "en": "Insulation class I; earthing is mandatory. Protection IP44 applies to ducted installation; without duct connection the grade does not apply."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/ca-in-line.tr.json ve ca-in-line.en.json, ozet.ca-in-line-quiet",
+   "alinti": "Kanalların ucuna, iç mekânda duvara monte edilen kompakt yassı santrifüj kanal fanı; konut ve endüstriyel ortamlarda (fa"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-in-line-quiet-es",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Kanalların ucuna, iç mekânda duvara monte edilen kompakt yassı santrifüj kanal fanı; konut ve endüstriyel ortamlarda (fabrika, hastane, spor salonu, restoran gibi) kullanılır. Servis odaları, ıslak hacimler, ofis, laboratuvar, dükkân, bar, restoran ve çamaşırhane gibi mekânlarda kullanılır.",
+     "en": "Compact flat in-line centrifugal fan mounted indoors on a wall at the end of ventilation ducts, in residential and industrial environments (factories, hospitals, gyms, restaurants and similar). It is used in service rooms, wet rooms, offices, laboratories, shops, bars, restaurants and laundries."
+    },
+    "sinir": {
+     "tr": "Yalıtım sınıfı I; topraklama zorunludur. Koruma sınıfı IP44, kanallı kurulum içindir; kanal bağlantısı olmadan kullanımda sınıf geçerli değildir.",
+     "en": "Insulation class I; earthing is mandatory. Protection IP44 applies to ducted installation; without duct connection the grade does not apply."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/ca-in-line.tr.json ve ca-in-line.en.json, ozet.ca-in-line-quiet-es",
+   "alinti": "Kanalların ucuna, iç mekânda duvara monte edilen kompakt yassı santrifüj kanal fanı; konut ve endüstriyel ortamlarda (fa"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-commercial-in-line-circular",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Asma tavan ya da çatı arasına kurulan, boyalı sac gövdeli kanal tipi santrifüj fan. Mutfak, WC, laboratuvar, bar, restoran, çamaşırhane ve mağaza gibi konut, ticari ve endüstriyel mekânlarda kullanılır.",
+     "en": "Painted sheet steel in-line centrifugal fan installed in a false ceiling or attic. It is used in residential, commercial and industrial premises such as kitchens, toilets, laboratories, bars, restaurants, laundries and shops."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/ca-md.tr.json ve ca-md.en.json, ozet.ca-md",
+   "alinti": "Asma tavan ya da çatı arasına kurulan, boyalı sac gövdeli kanal tipi santrifüj fan. Mutfak, WC, laboratuvar, bar, restor"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-md-e-w",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Havalandırma kanalının ucuna kurulan çelik sac, karışık akışlı duvar fanı; laboratuvar, bar, restoran, çamaşırhane, spor salonu gibi ticari ve endüstriyel mekânların havalandırması için.",
+     "en": "Steel-sheet mixed-flow wall fan installed at the end of the ventilation duct for ventilation of commercial and industrial premises such as laboratories, bars, restaurants, laundries and gyms."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/ca-md.tr.json ve ca-md.en.json, ozet.ca-md-e-w",
+   "alinti": "Havalandırma kanalının ucuna kurulan çelik sac, karışık akışlı duvar fanı; laboratuvar, bar, restoran, çamaşırhane, spor"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-md-e-rf",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Havalandırma kanalının ucuna, çatıdan atış için kurulan boyalı çelik sac karışık akışlı çatı fanı; laboratuvar, bar, restoran, çamaşırhane, spor salonu gibi ticari ve endüstriyel mekânlar için.",
+     "en": "Painted steel-sheet mixed-flow roof fan installed at the end of the ventilation duct for roof-mounted exhaust of commercial and industrial premises such as laboratories, bars, restaurants, laundries and gyms."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/ca-md.tr.json ve ca-md.en.json, ozet.ca-md-e-rf",
+   "alinti": "Havalandırma kanalının ucuna, çatıdan atış için kurulan boyalı çelik sac karışık akışlı çatı fanı; laboratuvar, bar, res"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-ca-v0",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Asma tavana ya da çatı arasına kurulan, kendiliğinden sönen plastik reçine (V0) karışık akışlı kanal fanı; konut, ticari ve endüstriyel mekânlar için (mutfak, tuvalet, laboratuvar, bar, restoran, çamaşırhane, dükkân gibi).",
+     "en": "Self-extinguishing plastic-resin (V0) mixed-flow duct fan installed in false ceilings or attics, for residential, commercial and industrial premises (kitchens, toilets, laboratories, bars, restaurants, laundries, shops and similar)."
+    },
+    "sinir": {
+     "tr": "İç ses emici kaplama belirtilmez; ses basıncı en yüksek hızda 49,9–64 dB(A)’dır (3 m). Sesin önemli olduğu hatta ses emici kaplamalı CA-IN-LINE QUIET serisine bakın.",
+     "en": "No inner sound-absorbing lining is stated; sound pressure at maximum speed is 49.9–64 dB(A) (3 m). On a line where noise matters see the CA-IN-LINE QUIET series with sound-absorbing lining."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/ca-v0.tr.json ve ca-v0.en.json, ozet.ca-v0",
+   "alinti": "Asma tavana ya da çatı arasına kurulan, kendiliğinden sönen plastik reçine (V0) karışık akışlı kanal fanı; konut, ticari"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-deumido-range",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Konut ve ticari mekânda bağıl nemi denetleyen taşınabilir nem alıcı; nemli havayı arkadan çeker, süzülmüş ve nemi alınmış havayı üstten geri verir.",
+     "en": "Portable dehumidifier that controls relative humidity in residential and commercial rooms; it draws humid air from the rear and returns filtered, dehumidified air from the top."
+    },
+    "sinir": {
+     "tr": "Çalışma sıcaklığı 5–32 °C; bu aralığın dışındaki soğuk depo ya da sıcak ortamda kullanılmaz. Günlük değer 30 °C / %80 için verilir; daha serin ve kuru ortamda alınan nem azalır.",
+     "en": "Operating temperature 5–32 °C; not for cold stores or hot rooms outside this range. The daily value applies at 30 °C / 80%; in cooler, drier rooms less moisture is removed."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/deumido-ng.tr.json ve deumido-ng.en.json, ozet.deumido-ng",
+   "alinti": "Konut ve ticari mekânda bağıl nemi denetleyen taşınabilir nem alıcı; nemli havayı arkadan çeker, süzülmüş ve nemi alınmı"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-e-atex",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Gaz ya da toz nedeniyle patlayıcı atmosfer oluşabilen, ATEX Grup II kapsamındaki ortamlar için eksenel plaka fanı; duvar ya da tavana kurulur ya da kanalla kullanılır.",
+     "en": "Axial plate-mounted fan for environments where a potentially explosive atmosphere can occur due to gas or dust, within ATEX Group II; installed on a wall or ceiling or used ducted."
+    },
+    "sinir": {
+     "tr": "Ortamın sınıflandırılması ve tanımlanması ilgili makamlarca yapılmalıdır. Motorlarda ısıl koruma yoktur; isteğe bağlı GV2-ME termik-manyetik motor koruma şalteri takılır. Çalışma sıcaklığı −20 / +40 °C ile sınırlıdır.",
+     "en": "The classification and identification of the environment must be carried out by the relevant authorities. The motors have no thermal protection; the optional GV2-ME thermal-magnetic motor circuit breaker is fitted. The operating temperature range is limited to −20 / +40 °C."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/e-atex.tr.json ve e-atex.en.json, ozet.e-atex",
+   "alinti": "Gaz ya da toz nedeniyle patlayıcı atmosfer oluşabilen, ATEX Grup II kapsamındaki ortamlar için eksenel plaka fanı; duvar"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-heatmaster-f400",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Çatıya kurulan, radyal atışlı, çift kullanımlı santrifüj aspiratördür. Apartman, spor salonu, ofis, tiyatro, diskotek ve endüstriyel depolarda kullanılır. Normal çalışmada havalandırma yapar, yangında sıcak dumanı yürürlükteki güvenlik düzenlemelerine uygun tahliye eder.",
+     "en": "Dual-use roof-mounted centrifugal extractor with radial discharge, for condominiums, gyms, offices, theatres, discotheques and industrial warehouses. In normal operation it ventilates; in a fire it extracts hot fumes in line with current safety regulations."
+    },
+    "sinir": {
+     "tr": "Elektrik yalıtım sınıfı I; topraklama gerekir. Hız ayarı yalnız Dahlander (T4/T8) modellerde iki hızlıdır; diğer modeller tek hızlıdır.",
+     "en": "Electrical insulation class I; earthing is required. Only the Dahlander (T4/T8) models have two speeds; the others are single-speed."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/heatmaster-f400.tr.json ve heatmaster-f400.en.json, ozet.heatmaster-f400",
+   "alinti": "Çatıya kurulan, radyal atışlı, çift kullanımlı santrifüj aspiratördür. Apartman, spor salonu, ofis, tiyatro, diskotek ve"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-k-range",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Mutfak dolabının içine kurulan kanal tipi santrifüj fandır. Küçük ve orta ölçekli konut ve ticari mekânları havalandırır.",
+     "en": "In-line centrifugal fan installed inside a kitchen cabinet; for the ventilation of small and medium-size residential and commercial premises."
+    },
+    "sinir": {
+     "tr": "Azami çalışma sıcaklığı 40 °C’dir. Ø100 kanal ve en çok 167 Pa basınç içindir.",
+     "en": "The maximum operating temperature is 40 °C. It is for Ø100 ducting and up to 167 Pa."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/k-range.tr.json ve k-range.en.json, ozet.k",
+   "alinti": "Mutfak dolabının içine kurulan kanal tipi santrifüj fandır. Küçük ve orta ölçekli konut ve ticari mekânları havalandırır"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "nicotra-gebhardt-at",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "AT serisi: ileri eğik kanatlı pervaneli, kayış tahrikli çift emişli radyal fan.",
+     "en": "AT series: double-inlet belt-driven centrifugal fan with forward-curved blades."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/nicotra-at.tr.json ve nicotra-at.en.json, ozet.at",
+   "alinti": "AT serisi: ileri eğik kanatlı pervaneli, kayış tahrikli çift emişli radyal fan."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-nordik-hvls",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Süpermarket, depo, hangar, havalimanı, ahır, lojistik deposu.",
+     "en": "Supermarkets, storage, hangars, airports, stables, logistics warehouses."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/nordik-hvls.tr.json ve nordik-hvls.en.json, ozet.nordik-hvls",
+   "alinti": "Süpermarket, depo, hangar, havalimanı, ahır, lojistik deposu."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Duvar ve pencere tipi aksiyel fan; konut ve ticari yapılarda banyo, tuvalet, mutfak ve yardımcı odaların aralıklı ya da sürekli havalandırması için.",
+     "en": "Wall and window axial fan for intermittent or continuous ventilation of bathrooms, toilets, kitchens and utility rooms in domestic and commercial properties."
+    },
+    "sinir": {
+     "tr": "Aksiyel fandır; en çok basınç Ø100’de 29 Pa, Ø120’de 44 Pa, Ø150’de 59 Pa’dır. Ses basıncı 37,5–46 dB(A) (3 m) olup çap büyüdükçe artar. Fanı boru hattına yerleştirecekseniz aynı katalogda kanal tipi aksiyel PUNTO GHOST tanımlıdır.",
+     "en": "It is an axial fan; maximum pressure is 29 Pa at Ø100, 44 Pa at Ø120 and 59 Pa at Ø150. Sound pressure is 37.5–46 dB(A) at 3 m and rises with diameter. For a duct line there is the in-line axial PUNTO GHOST."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/punto.tr.json ve punto.en.json, ozet.punto",
+   "alinti": "Duvar ve pencere tipi aksiyel fan; konut ve ticari yapılarda banyo, tuvalet, mutfak ve yardımcı odaların aralıklı ya da "
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-filo",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Duvara, tavana ya da asma tavana kurulan aksiyel fandır. Küçük ve orta ölçekli konut ve ticari mekânları havalandırır. Modeller Vortice kataloğuna göre banyoya kurulabilir.",
+     "en": "Wall, ceiling and false-ceiling axial fan for the ventilation of small and medium-size residential and commercial premises. The models can be installed in bathrooms, according to the Vortice catalogue."
+    },
+    "sinir": {
+     "tr": "Havayı doğrudan dışarı ya da kısa bir boruyla atabilen mekânlarda kullanılır. Uzun kanal hattı bu tanımın dışındadır; kanal hattı için kanal tipi fanlara bakın.",
+     "en": "It is used where air can be exhausted directly or through a short pipe. A long duct run is outside this definition; for ducted runs see in-line fans."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/punto.tr.json ve punto.en.json, ozet.punto-filo",
+   "alinti": "Duvara, tavana ya da asma tavana kurulan aksiyel fandır. Küçük ve orta ölçekli konut ve ticari mekânları havalandırır. M"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-four",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Duvara, tavana ya da asma tavana kurulan aksiyel fandır. Küçük ve orta ölçekli konut ve ticari mekânlarda kullanılır. Ön panel arkasındaki deliği gizler. Temizliği ve bakımı kolaydır.",
+     "en": "Wall, ceiling and false-ceiling axial fan for small and medium-size residential and commercial premises. The front panel hides the hole behind it. It is easy to clean and maintain."
+    },
+    "sinir": {
+     "tr": "Havayı doğrudan dışarı ya da kısa bir boruyla atabilen mekânlarda kullanılır. Uzun kanal hattı bu tanımın dışındadır.",
+     "en": "It is used where air can be exhausted directly or through a short pipe. A long duct run is outside this definition."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/punto.tr.json ve punto.en.json, ozet.punto-four",
+   "alinti": "Duvara, tavana ya da asma tavana kurulan aksiyel fandır. Küçük ve orta ölçekli konut ve ticari mekânlarda kullanılır. Ön"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-ghost",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Kanala kurulan aksiyel fandır. Küçük ve orta ölçekli konut ve ticari mekânlarda kullanılır. Bitişik odalar arasında ısı dağıtımında da kullanılır. Eksenel boyu küçük olduğu için iki odayı ayıran duvarın içine yerleşir.",
+     "en": "In-line axial fan for small and medium-size residential and commercial premises. It also distributes heat between adjacent rooms. Its small axial size lets it sit inside the wall between two rooms."
+    },
+    "sinir": {
+     "tr": "Havayı doğrudan dışarı ya da kısa bir boruyla atabilen mekânlarda kullanılır. Ses basıncı 38–48 dB(A) (3 m) olup çap büyüdükçe artar.",
+     "en": "It is used where air can be exhausted directly or through a short pipe. Sound pressure is 38–48 dB(A) at 3 m and rises with diameter."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/punto.tr.json ve punto.en.json, ozet.punto-ghost",
+   "alinti": "Kanala kurulan aksiyel fandır. Küçük ve orta ölçekli konut ve ticari mekânlarda kullanılır. Bitişik odalar arasında ısı "
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-evo-flexo",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Duvara, tavana ya da asma tavana kurulan aksiyel fandır. Küçük ve orta büyüklükte konut ve ticari mekânlarda, orta uzunlukta atış kanalıyla kullanılır. IP45 koruma sınıfı banyoya kurulumu mümkün kılar.",
+     "en": "Axial fan installed on a wall, ceiling or false ceiling. It is used in small and medium-sized residential and commercial premises, including installations with a medium-length exhaust duct. The IP45 protection grade allows installation in bathrooms."
+    },
+    "sinir": {
+     "tr": "Azami basınç 39,23 Pa (100) ve 49,04 Pa (120). Eğriye göre 100 modelinde basınç 48–72 m³/h aralığında yaklaşık 20 Pa. Uzun, çok dirsekli ya da dar kesitli kanal hattında debi hızla düşer; bu durumda 343 Pa basınca kadar çıkan santrifüj VORT Quadro Evo serisine bakın.",
+     "en": "Maximum pressure is 39.23 Pa (100) and 49.04 Pa (120). According to the curve, pressure on the 100 model is about 20 Pa between 48 and 72 m³/h. In a long duct run with many bends or a small cross-section the airflow drops quickly; in that case see the centrifugal VORT Quadro Evo series, which reaches up to 343 Pa."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/punto.tr.json ve punto.en.json, ozet.punto-evo-flexo",
+   "alinti": "Duvara, tavana ya da asma tavana kurulan aksiyel fandır. Küçük ve orta büyüklükte konut ve ticari mekânlarda, orta uzunl"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-evo",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Duvar, tavan ve asma tavan tipi aksiyel fan; küçük ve orta ölçekli konut ve ticari mekânlar için, orta uzunlukta egzoz kanalıyla da kullanılabilir.",
+     "en": "Wall, ceiling and false-ceiling axial fan for small and medium-size residential and commercial premises; also usable with medium-length exhaust ducts."
+    },
+    "sinir": {
+     "tr": "Kısa ve orta uzunlukta egzoz hattında kullanılır. Yalnız Ø100 ve Ø120 vardır.",
+     "en": "It is used on short and medium-length exhaust runs. Only Ø100 and Ø120 exist."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/punto.tr.json ve punto.en.json, ozet.punto-evo",
+   "alinti": "Duvar, tavan ve asma tavan tipi aksiyel fan; küçük ve orta ölçekli konut ve ticari mekânlar için, orta uzunlukta egzoz k"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-evo-es",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Duvar, tavan ve asma tavan tipi aksiyel fan; Vortice’e göre elektronik anahtarlamalı EC motorun çok düşük tüketimi sayesinde küçük ve orta ölçekli konut ve ticari mekânlarda sürekli havalandırma için uygundur; orta uzunlukta egzoz kanalıyla da kullanılır.",
+     "en": "Wall, ceiling and false-ceiling axial fan; according to Vortice, thanks to the very low consumption of the electronically switched EC motor it suits continuous ventilation in small and medium-size residential and commercial premises, also with medium-length exhaust ducts."
+    },
+    "sinir": {
+     "tr": "Kısa ve orta uzunlukta egzoz hattında kullanılır. Yalnız iki model (Ø100, Ø120) vardır; daha büyük debi için kanal tipi fanlara bakın.",
+     "en": "It is used on short and medium-length exhaust runs. Only two models (Ø100, Ø120) exist; for greater airflow see in-line fans."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/punto.tr.json ve punto.en.json, ozet.punto-evo-es",
+   "alinti": "Duvar, tavan ve asma tavan tipi aksiyel fan; Vortice’e göre elektronik anahtarlamalı EC motorun çok düşük tüketimi sayes"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-punto-evo-gold",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "PUNTO EVO ile aynı teknik yapıda duvar, tavan ve asma tavan aksiyel fanı; metalik ayna kaplamalıdır. Küçük ve orta ölçekli konut ve ticari mekânlar için, orta uzunlukta egzoz kanalıyla da kullanılabilir.",
+     "en": "Wall, ceiling and false-ceiling axial fan with the same technical build as PUNTO EVO, with a metallic mirror finish. For small and medium-size residential and commercial premises; also usable with medium-length exhaust ducts."
+    },
+    "sinir": {
+     "tr": "Katalog metni \"8 model, Ø100 ve 120\" der, tabloda ve kod listesinde yalnız Ø100 vardır. Ø120 gerekiyorsa PUNTO EVO serisine bakın.",
+     "en": "The catalogue text says \"8 models, Ø100 and 120\" but the table and code list have only Ø100. If Ø120 is needed see the PUNTO EVO series."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/punto.tr.json ve punto.en.json, ozet.punto-evo-gold",
+   "alinti": "PUNTO EVO ile aynı teknik yapıda duvar, tavan ve asma tavan aksiyel fanı; metalik ayna kaplamalıdır. Küçük ve orta ölçek"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "avens-qe-b-kasa",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "QUADRO Evo fan modülünün takıldığı kasa; banyo ve tuvalet gibi ıslak hacimlerden çok katlı ortak kanala (DIN 18017-3) egzoz için.",
+     "en": "Casing that holds the QUADRO Evo fan module; for extract from wet rooms such as bathrooms and toilets into a multi-storey common duct (DIN 18017-3)."
+    },
+    "sinir": {
+     "tr": "Kasa tek başına çalışmaz; fan modülü ayrı seçilir. K90 yangın klapesi olmayan temel kasa yangın bölmesi geçişinde kullanılmaz.",
+     "en": "The casing does not work on its own; the fan module is selected separately. The basic casing without a K90 fire valve is not used where the duct crosses a fire compartment."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/qe-b-kasa.tr.json ve qe-b-kasa.en.json, ozet.qe-b-kasa",
+   "alinti": "QUADRO Evo fan modülünün takıldığı kasa; banyo ve tuvalet gibi ıslak hacimlerden çok katlı ortak kanala (DIN 18017-3) eg"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-radon-range-roof",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Zemin ve yapı malzemesinden sızan radon gazını kapalı ve yer altı mekânlarından emip dışarı atan fan; bina içine ya da dış egzoz kanalına, yer altı kuyusuna kurulabilir.",
+     "en": "Fan that extracts radon gas leaking from the soil and building materials out of enclosed and underground rooms; it can be installed indoors, in an external extract duct or in an underground pit."
+    },
+    "sinir": {
+     "tr": "Taşınan hava en çok 50 °C. Radon ölçümü ve azaltma tasarımı fan seçiminden önce yapılır; fan tek başına konsantrasyon değeri garanti etmez.",
+     "en": "Air carried up to 50 °C. Radon measurement and mitigation design come before fan selection; the fan alone does not guarantee a concentration value."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/radon.tr.json ve radon.en.json, ozet.ca-rm-es",
+   "alinti": "Zemin ve yapı malzemesinden sızan radon gazını kapalı ve yer altı mekânlarından emip dışarı atan fan; bina içine ya da d"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-radon-range-circular",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Zemin ve yapı malzemesinden sızan radon gazını kapalı ve yer altı mekânlarından emip dışarı atan fan; bina içine ya da dış egzoz kanalına, yer altı kuyusuna kurulabilir.",
+     "en": "Fan that extracts radon gas leaking from the soil and building materials out of enclosed and underground rooms; it can be installed indoors, in an external extract duct or in an underground pit."
+    },
+    "sinir": {
+     "tr": "Taşınan hava en çok 50 °C. Radon ölçümü ve azaltma tasarımı fan seçiminden önce yapılır; fan tek başına konsantrasyon değeri garanti etmez.",
+     "en": "Air carried up to 50 °C. Radon measurement and mitigation design come before fan selection; the fan alone does not guarantee a concentration value."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/radon.tr.json ve radon.en.json, ozet.ca-rm-rf-es",
+   "alinti": "Zemin ve yapı malzemesinden sızan radon gazını kapalı ve yer altı mekânlarından emip dışarı atan fan; bina içine ya da d"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "jet-serisi",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Düşey (up-blast) atışlı, tamamen kapalı fan sistemi; SEAT Ventilation’a göre genellikle çatıya, çatı kaidesi üzerine kurulur. Su parkı ve laboratuvar çeken dolapları örnek uygulamadır.",
+     "en": "Fully enclosed fan system with vertical (up-blast) discharge; according to SEAT Ventilation it is usually roof-mounted on a curb base. Water parks and laboratory fume hoods are given as examples."
+    },
+    "sinir": {
+     "tr": "Polipropilen gövde 60 °C’ye dayanır. Yatay kanal hattına bağlanan kurulum için SEAT serisi uygundur.",
+     "en": "The polypropylene body withstands 60 °C. For an installation connected to a horizontal duct run the SEAT series is suitable."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/seat-jet.tr.json ve seat-jet.en.json, ozet.jet",
+   "alinti": "Düşey (up-blast) atışlı, tamamen kapalı fan sistemi; SEAT Ventilation’a göre genellikle çatıya, çatı kaidesi üzerine kur"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "seat-serisi",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "SEAT, tamamı polipropilenden yapılmış, hava akışında demir parça bulunmayan bir santrifüj fandır. SEAT Ventilation'a göre aşındırıcı ya da zehirli ortamlarda kullanılır. Laboratuvar, kimya ve ilaç, havuz, atık su ve scrubber, kimyasal depo ve çamaşırhane gibi uygulamalarda kullanılır.",
+     "en": "SEAT is a centrifugal fan made entirely of polypropylene with no ferrous parts in the airflow. It is used in corrosive or toxic environments such as laboratories, chemical and pharmaceutical plants, pools, wastewater and scrubbers, chemical storage and laundries, according to SEAT Ventilation."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/seat.tr.json ve seat.en.json, ozet.seat",
+   "alinti": "SEAT, tamamı polipropilenden yapılmış, hava akışında demir parça bulunmayan bir santrifüj fandır. SEAT Ventilation'a gör"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-slimroof-es",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Radyal atışlı, EC motorlu, çatıya monte santrifüj aspiratör; apartman, spor salonu, ofis, tiyatro, diskotek ve düşey boyut sınırı olan, düşük tüketim ve debi ayarı istenen endüstriyel depolar için.",
+     "en": "Roof-mounted centrifugal extractor with radial discharge and EC motors, for condominiums, gyms, offices, theatres, discotheques and industrial warehouses with a vertical footprint limit and demands for low consumption and flow adjustment."
+    },
+    "sinir": {
+     "tr": "Yangında sıcak duman tahliyesi ve yüksek sıcaklıkta hava taşıma için sınıflı değildir. Çift kullanımlı seri HEATMASTER F400'dür.",
+     "en": "It is not classed for hot-fume extraction in a fire or for high-temperature air. The dual-use series is HEATMASTER F400."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/slimroof-es.tr.json ve slimroof-es.en.json, ozet.slimroof-es",
+   "alinti": "Radyal atışlı, EC motorlu, çatıya monte santrifüj aspiratör; apartman, spor salonu, ofis, tiyatro, diskotek ve düşey boy"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "storm-serisi",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "SEAT Ventilation’a göre kimyasal ve aşındırıcıya dayanıklı, daha yüksek statik basınçlı fan serisi; asit tankı, atık su tankı, scrubber ve kimyasal depo dolabı havalandırması örnek verilir.",
+     "en": "A series of chemical- and corrosion-resistant fans with higher static pressure, used on acid tanks, wastewater tanks, scrubbers and chemical storage cabinets, according to SEAT Ventilation."
+    },
+    "sinir": {
+     "tr": "Polipropilen gövde en çok 60 °C’ye dayanır. Büyük debide düşük basınç isteyen kanal hatlarında SEAT serisi, çatıdan düşey atış için JET serisi uygundur.",
+     "en": "The polypropylene body withstands up to 60 °C. For ducts needing large airflow at low pressure the SEAT series suits, and for vertical roof discharge the JET series."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/storm.tr.json ve storm.en.json, ozet.storm",
+   "alinti": "SEAT Ventilation’a göre kimyasal ve aşındırıcıya dayanıklı, daha yüksek statik basınçlı fan serisi; asit tankı, atık su "
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-torrette-rf-eu",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Dikey yüksekliği küçük, radyal atışlı çatı santrifüj fanıdır. Spor salonu, restoran, ofis, tiyatro, disko, hastane ve fabrika gibi sivil ve endüstriyel mekânları havalandırır. Sıcak iklimlerde ≥ 50 °C ortam sıcaklığında çalışır.",
+     "en": "Roof-mounted centrifugal fan with radial discharge and low vertical height. It ventilates civil and industrial premises such as gyms, restaurants, offices, theatres, discos, hospitals and factories, and runs at ≥ 50 °C ambient in hot climates."
+    },
+    "sinir": {
+     "tr": "Tablodaki en yüksek ortam sıcaklığı 60 °C’dir. Yangında sıcak duman tahliyesi için TORRETTE TR-ED (F400/120) serileri tanımlıdır.",
+     "en": "The maximum ambient temperature in the table is 60 °C. For hot-fume extraction in a fire the TORRETTE TR-ED (F400/120) series are defined."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/torrette.tr.json ve torrette.en.json, ozet.torrette-rf-eu",
+   "alinti": "Dikey yüksekliği küçük, radyal atışlı çatı santrifüj fanıdır. Spor salonu, restoran, ofis, tiyatro, disko, hastane ve fa"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-torrette-tr-e",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Radyal atışlı çatı santrifüj fanıdır. Spor salonu, restoran, ofis, tiyatro, disko, hastane ve fabrika gibi sivil ve endüstriyel mekânlarda kullanılır. Sıcak iklimlerde ≥ 70 °C ortam sıcaklığında çalışır.",
+     "en": "Roof-mounted centrifugal fan with radial discharge. It is used in civil and industrial premises such as gyms, restaurants, offices, theatres, discos, hospitals and factories, and runs at ≥ 70 °C ambient in hot climates."
+    },
+    "sinir": {
+     "tr": "60 °C'nin üzerindeki hava sıcaklığında çalışabilir. En yüksek sıcaklık modele göre 70 – 90 °C'dir. Yangında sıcak duman tahliyesi için TR-ED serileri tanımlıdır.",
+     "en": "It can operate at air temperatures above 60 °C. Maximum temperature is 70 – 90 °C depending on the model. For hot-fume extraction in a fire the TR-ED series are defined."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/torrette.tr.json ve torrette.en.json, ozet.torrette-tr-e",
+   "alinti": "Radyal atışlı çatı santrifüj fanıdır. Spor salonu, restoran, ofis, tiyatro, disko, hastane ve fabrika gibi sivil ve endü"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-torrette-tr-e-v",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Açıklıkların ya da havalandırma ağızlarının yakınına kurulan, dikey atışlı çatı santrifüj fanıdır. Spor salonu, restoran, ofis, tiyatro, disko, hastane ve fabrika gibi mekânlarda kullanılır; ≥ 70 °C ortam sıcaklığında çalışır.",
+     "en": "Roof-mounted centrifugal fan with vertical discharge, installed near apertures or air vents. It is used in gyms, restaurants, offices, theatres, discos, hospitals and factories, and runs at ≥ 70 °C ambient."
+    },
+    "sinir": {
+     "tr": "Yatay atışlı karşılığı TORRETTE TR-E serisidir. Yangında sıcak duman tahliyesi için TR-ED-V (F400/120) tanımlıdır.",
+     "en": "The horizontal-discharge equivalent is the TORRETTE TR-E series. For hot-fume extraction in a fire TR-ED-V (F400/120) is defined."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/torrette.tr.json ve torrette.en.json, ozet.torrette-tr-e-v",
+   "alinti": "Açıklıkların ya da havalandırma ağızlarının yakınına kurulan, dikey atışlı çatı santrifüj fanıdır. Spor salonu, restoran"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-torrette-tr-ed",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Yangında sıcak duman tahliyesi için belgeli (F400/120), radyal atışlı çatı santrifüj fanıdır. Apartman, spor salonu, restoran, ofis, tiyatro, disko, hastane ve fabrikalarda kullanılır.",
+     "en": "Roof-mounted centrifugal fan with radial discharge, designed and certified for hot-fume extraction (F400/120); it provides safety in condominiums, gyms, restaurants, offices, theatres, discos, hospitals and factories."
+    },
+    "sinir": {
+     "tr": "AB ve ErP 327/2011’i uygulayan ülkelerde fan yalnız en yüksek hızda sıcak duman tahliyesi güvenlik ekipmanı olarak kullanılır; bu ülkeler dışında yangın dışı kullanımlarda hız Vortice kumandalarıyla ayarlanır, sürekli çalışma ortam sıcaklığı −25 / +90 °C’dir. Bacaların ya da brülörlerin hemen üstündeki kanalların ucuna kurulum için uygun değildir.",
+     "en": "In EU countries and countries applying ErP 327/2011 the fan can only be used as hot-fume safety equipment at maximum speed; outside these countries for uses other than a fire the speed is adjustable with Vortice controllers and the continuous operating ambient temperature is −25 / +90 °C. It is not suited to installation at the end of ducts directly above chimneys or burners."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/torrette.tr.json ve torrette.en.json, ozet.torrette-tr-ed",
+   "alinti": "Yangında sıcak duman tahliyesi için belgeli (F400/120), radyal atışlı çatı santrifüj fanıdır. Apartman, spor salonu, res"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-torrette-tr-ed-v",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Açıklıkların ya da havalandırma ağızlarının yakınına kurulum için, sıcak duman tahliyesi (F400/120) belgeli dikey atışlı çatı santrifüj fanı; apartman, spor salonu, restoran, ofis, tiyatro, disko, hastane ve fabrikalar için.",
+     "en": "Roof-mounted centrifugal fan with vertical discharge, certified for hot-fume extraction (F400/120), for installation near apertures or air vents; for condominiums, gyms, restaurants, offices, theatres, discos, hospitals and factories."
+    },
+    "sinir": {
+     "tr": "AB ve ErP 327/2011’i uygulayan ülkelerde fan yalnız en yüksek hızda sıcak duman tahliyesi güvenlik ekipmanı olarak kullanılır; bu ülkeler dışında yangın dışı kullanımlarda hız ayarlıdır ve sürekli çalışma ortam sıcaklığı −25 / +90 °C’dir. Bacaların ya da brülörlerin hemen üstündeki kanallara uygun değildir.",
+     "en": "In EU countries and countries applying ErP 327/2011 the fan can only be used as hot-fume safety equipment at maximum speed; elsewhere for non-fire uses it is speed-adjustable and the continuous operating ambient temperature is −25 / +90 °C. It is not suited to ducts directly above chimneys or burners."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/torrette.tr.json ve torrette.en.json, ozet.torrette-tr-ed-v",
+   "alinti": "Açıklıkların ya da havalandırma ağızlarının yakınına kurulum için, sıcak duman tahliyesi (F400/120) belgeli dikey atışlı"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vario",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Duvara ya da cama takılan aksiyel fandır. Gün boyu yoğun kullanılan konut ve ticari mekânlarda kullanılır. İsteğe bağlı aksesuarlarla pencere, duvar, asma tavan, çatı ve karanlık oda gibi çeşitli montajlar yapılabilir. Modeller Vortice kataloğuna göre banyoya kurulabilir.",
+     "en": "Wall- or glass-mounted axial fan for residential and commercial premises with heavy daily use. With optional accessories it can be installed in windows, walls, false ceilings, roofs and dark rooms. The models can be installed in bathrooms, according to the Vortice catalogue."
+    },
+    "sinir": {
+     "tr": "Tabloda basınç değeri yoktur; kanal hattında kullanırken P-Q eğrisine bakılır. 300 mm modellerde 60 Hz’de azami sıcaklık 40 °C’dir.",
+     "en": "The table has no pressure value; on a duct run, check the P-Q curve. On 300 mm models the maximum temperature at 60 Hz is 40 °C."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vario.tr.json ve vario.en.json, ozet.vario",
+   "alinti": "Duvara ya da cama takılan aksiyel fandır. Gün boyu yoğun kullanılan konut ve ticari mekânlarda kullanılır. İsteğe bağlı "
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vario-i",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Gömme montajlı aksiyel fandır. Gün boyu yoğun kullanılan konut ve ticari mekânlarda kullanılır. İsteğe bağlı aksesuarlarla duvar içine gömme, uzak egzozlu gömme, çatıdan uzak egzozlu gömme ve asma tavan montajı yapılabilir. Modeller Vortice kataloğuna göre banyoya kurulabilir.",
+     "en": "Flush-mounted axial fan for residential and commercial premises with heavy daily use. With optional accessories it can be recessed in a wall, recessed with remote exhaust, recessed with remote exhaust from the roof, or installed in a false ceiling. The models can be installed in bathrooms, according to the Vortice catalogue."
+    },
+    "sinir": {
+     "tr": "Tabloda basınç değeri yoktur; kanal hattında kullanırken P-Q eğrisine bakılır. 300 mm modellerde 60 Hz’de azami sıcaklık 40 °C’dir.",
+     "en": "The table has no pressure value; on a duct run, check the P-Q curve. On 300 mm models the maximum temperature at 60 Hz is 40 °C."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vario.tr.json ve vario.en.json, ozet.vario-i",
+   "alinti": "Gömme montajlı aksiyel fandır. Gün boyu yoğun kullanılan konut ve ticari mekânlarda kullanılır. İsteğe bağlı aksesuarlar"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-isi-geri-kazanim",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Çift akışlı merkezi ısı geri kazanım cihazları: evin ya da mekânın kanal ağıyla bir taraftan kirli havayı çeker, diğer taraftan filtrelenmiş taze havayı verir; ikisi karşı akışlı plastik eşanjörde karşılaşır. Konut ve ticari mekânlarda kullanılır.",
+     "en": "Dual-flow centralised heat recovery units: through the ductwork of the home or premises they extract stale air on one side and supply filtered fresh air on the other; the two meet in a counterflow plastic heat exchanger. It is used in residential and commercial premises."
+    },
+    "sinir": {
+     "tr": "Bu seri kanal ağı ister: her odaya giden besleme ve çekiş kanalları planlanmalıdır. Kanal çekmeden tek oda havalandırması için VORT Mono serisine bakın. Seçimde kanal ağının basınç kaybı, eğri üzerinde gereken debide kalan basınçla karşılaştırılmalıdır; tablodaki azami basınç sıfır debidedir.",
+     "en": "This series needs ductwork: supply and extract ducts to each room must be planned. For single-room ventilation without ducts, see the VORT Mono series. When selecting, compare the pressure loss of the duct network with the pressure left on the curve at the required airflow; the maximum pressure in the table is at zero airflow."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-hr.tr.json ve vort-hr.en.json, ozet.vort-hr",
+   "alinti": "Çift akışlı merkezi ısı geri kazanım cihazları: evin ya da mekânın kanal ağıyla bir taraftan kirli havayı çeker, diğer t"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-hri-dh",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Asma tavana kurulan, doğrudan genleşmeli soğutma devreli, çift akışlı havalandırma ve ısı geri kazanım birimidir. Radyant su soğutmalı konut ve ticari mekânları havalandırır ve nemini alır. Hizmet ettiği alan VORT HRI 260 DH için 120 m², VORT HRI 500 DH için 240 m²'dir.",
+     "en": "Dual-flow ventilation and heat recovery unit with a direct-expansion cooling circuit, installed in a false ceiling, for ventilation and dehumidification of residential and commercial premises with a radiant water cooling system. The area served is 120 m² for VORT HRI 260 DH and 240 m² for VORT HRI 500 DH."
+    },
+    "sinir": {
+     "tr": "Yaz çalışması soğuk ve/veya sıcak su olmadan yürütülemez; su debisi düşükse ya da yoksa birim kapanır ve emniyet donanımları devreye girer. Kış ve ara mevsimde kompresör kapalıdır. −5 °C dış havada ek sıcak su olmadan 17 °C basma havası elde edilir. Radyant soğutma tesisatı olmayan bir mekânda bu seri uygun değildir; yalnız havalandırma ve ısı geri kazanım için VORT PHANTOM serisine bakın.",
+     "en": "Summer operation cannot run without cold and/or hot water; with low or no water flow the unit shuts off and the safety devices act. In winter and between seasons the compressor is off. Supply air can reach 17 °C at −5 °C outdoor air without hot water. The series is not suitable for premises without a radiant cooling installation; for ventilation and heat recovery only, see the VORT PHANTOM series."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-hri.tr.json ve vort-hri.en.json, ozet.vort-hri-dh",
+   "alinti": "Asma tavana kurulan, doğrudan genleşmeli soğutma devreli, çift akışlı havalandırma ve ısı geri kazanım birimidir. Radyan"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-hri-flat",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Asma tavana kurulan, çift akışlı merkezi havalandırma ve ısı geri kazanım birimidir. Konut, ticari ve benzeri mekânlarda kullanılır. Yüksek ısı yalıtımlı mekânlarda FLAT 200 90 m²'ye, FLAT 350 240 m²'ye kadar alana hizmet eder.",
+     "en": "Dual-flow centralised ventilation and heat recovery unit installed in a false ceiling, for homes and residential and commercial premises. In premises with high thermal insulation, FLAT 200 serves up to 90 m² and FLAT 350 up to 240 m²."
+    },
+    "sinir": {
+     "tr": "Eşanjör duyulur ısı içindir; nem geri kazanılmaz. Koruma sınıfı IPX2’dir; dışa açık ya da su sıçrayan ortama kurulum için katalogda tanımlı değildir. Nemli iklimde nem geri kazanımı isteniyorsa entalpi eşanjörlü (H) modeller aynı katalogda PHANTOM ve FLAT IoT serilerinde yer alır.",
+     "en": "The exchanger is for sensible heat; humidity is not recovered. Protection is IPX2; installation in outdoor-exposed or splash locations is not defined in the catalogue. If humidity recovery is wanted, enthalpy-exchanger (H) models appear in the same catalogue in the PHANTOM and FLAT IoT series."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-hri.tr.json ve vort-hri.en.json, ozet.vort-hri-flat",
+   "alinti": "Asma tavana kurulan, çift akışlı merkezi havalandırma ve ısı geri kazanım birimidir. Konut, ticari ve benzeri mekânlarda"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-jet-a",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Otopark havalandırmasında ve yangında sıcak duman tahliyesinde kullanılan jet fandır. Boru ve kanal gerekmediği için kurulumu kolay ve ekonomiktir; Vortice'e göre geleneksel havalandırmadan en çok %40 daha az tüketir. Çift hızlı (Dahlander) motorlar havalandırma ve yangın güvenliği modlarını birleştirir.",
+     "en": "Jet fan used for car-park ventilation and hot-fume extraction in a fire. No pipes or ducts are needed, so installation is easy and economic; according to Vortice, consumption is up to 40 % lower than with traditional ventilation. The double-speed (Dahlander) motors combine ventilation and fire-safety modes."
+    },
+    "sinir": {
+     "tr": "Küçük çaplı modeller düşük tavanlı otoparklarda kullanılabilir. Tavan yüksekliği, yerleşim ve itki hesabı seçimde ayrıca yapılır. İtki N cinsinden en düşük / en yüksek hız için tablodadır.",
+     "en": "Reduced-diameter models can be used in car parks with low ceilings. Ceiling height, layout and thrust are worked out separately in the selection. Thrust in N for minimum / maximum speed is in the table."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-jet.tr.json ve vort-jet.en.json, ozet.vort-jet-a",
+   "alinti": "Otopark havalandırmasında ve yangında sıcak duman tahliyesinde kullanılan jet fandır. Boru ve kanal gerekmediği için kur"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-jet-a-f400",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Otopark havalandırmasında ve yangında sıcak duman tahliyesinde kullanılan jet fandır. Boru ve kanal gerekmediği için kurulumu kolay ve ekonomiktir; Vortice'e göre geleneksel havalandırmadan en çok %40 daha az tüketir. Yangın dayanımı F400/120 sertifikalıdır; 24 model.",
+     "en": "Jet fan used for car-park ventilation and hot-fume extraction in a fire. No pipes or ducts are needed, so installation is easy and economic; according to Vortice, consumption is up to 40 % lower than with traditional ventilation. Fire resistance is certified F400/120; 24 models."
+    },
+    "sinir": {
+     "tr": "Sınıf F400/120’dir; F300/120 sınıfı için VORT JET-A serisi tanımlıdır. Hangi kodun hangi kombinasyona (tek hız, /2, S, R) karşı geldiği katalog tablosundadır.",
+     "en": "The class is F400/120; for class F300/120 the VORT JET-A series is defined. Which code corresponds to which combination (single speed, /2, S, R) is in the catalogue table."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-jet.tr.json ve vort-jet.en.json, ozet.vort-jet-a-f400",
+   "alinti": "Otopark havalandırmasında ve yangında sıcak duman tahliyesinde kullanılan jet fandır. Boru ve kanal gerekmediği için kur"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-jet-r",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Otopark havalandırmasında ve yangında sıcak duman tahliyesinde kullanılan jet fandır. Boru ve kanal gerekmediği için kurulumu kolay ve ekonomiktir; Vortice'e göre geleneksel havalandırmadan en çok %40 daha az tüketir. Radyal (santrifüj) pervaneli indüksiyon jet fanı; düşük dikey boyutu sınırlı yükseklikli otoparklarda kurulumu kolaylaştırır.",
+     "en": "Jet fan used for car-park ventilation and hot-fume extraction in a fire. No pipes or ducts are needed, so installation is easy and economic; according to Vortice, consumption is up to 40 % lower than with traditional ventilation. Induction jet fan with radial (centrifugal) impellers; the low vertical height eases installation in car parks with limited headroom."
+    },
+    "sinir": {
+     "tr": "Sınıfı F300/120'dir. Eksenel jet fan isteniyorsa VORT JET-A serisi tanımlıdır.",
+     "en": "Its class is F300/120. If an axial jet fan is wanted the VORT JET-A series is defined."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-jet.tr.json ve vort-jet.en.json, ozet.vort-jet-r",
+   "alinti": "Otopark havalandırmasında ve yangında sıcak duman tahliyesinde kullanılan jet fandır. Boru ve kanal gerekmediği için kur"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-jet-r-f400",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Otopark havalandırmasında ve yangında sıcak duman tahliyesinde kullanılan jet fandır. Boru ve kanal gerekmediği için kurulumu kolay ve ekonomiktir; Vortice'e göre geleneksel havalandırmadan en çok %40 daha az tüketir. F400/120 sertifikalı; düşük kalınlıklı galvanizli sac gövde (yükseklik 281 – 352,5 mm).",
+     "en": "Jet fan used for car-park ventilation and hot-fume extraction in a fire. No pipes or ducts are needed, so installation is easy and economic; according to Vortice, consumption is up to 40 % lower than with traditional ventilation. Certified F400/120; reduced-thickness galvanised sheet casing (height 281 – 352.5 mm)."
+    },
+    "sinir": {
+     "tr": "Sınıf F400/120’dir; F300/120 radyal serisi için VORT JET-R tanımlıdır.",
+     "en": "The class is F400/120; for the F300/120 radial series VORT JET-R is defined."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-jet.tr.json ve vort-jet.en.json, ozet.vort-jet-r-f400",
+   "alinti": "Otopark havalandırmasında ve yangında sıcak duman tahliyesinde kullanılan jet fandır. Boru ve kanal gerekmediği için kur"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-mono",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Dış duvara açılan tek bir deliğe kurulan, kanal gerektirmeyen ısı geri kazanımlı oda havalandırma ünitesi. Yeni ya da yenilenmiş, ısı yalıtımı yüksek konut ve ticari mekânlarda kullanılır; yatak odası, banyo, salon/mutfak ve çalışma odası gibi.",
+     "en": "A room ventilation unit with heat recovery, installed in a single hole in the outer wall, with no ducting. It is used in new or renovated, highly insulated residential and commercial premises, in rooms such as bedroom, bathroom, living room/kitchen and study."
+    },
+    "sinir": {
+     "tr": "Seri tek bir odayı havalandırır. Birden çok odayı kanal ağıyla besleyen merkezi bir sistem için kanallı ısı geri kazanım cihazlarına (Vortice VORT HR) bakın. Debi 1. hızda 6–15 m³/h, 5. hızda 38–60 m³/h arasıdır; büyük salon ya da ıslak hacim yükü için ünite sayısı buna göre planlanmalıdır. Katalogdaki azami basınç 47–130 Pa’dır; ünite duvar borusu dışında bir kanal hattına bağlanmak için tasarlanmamıştır.",
+     "en": "The series ventilates a single room. For a central system feeding several rooms through ductwork, see the ducted heat recovery units (Vortice VORT HR). Airflow is 6–15 m³/h at speed 1 and 38–60 m³/h at speed 5; plan the number of units accordingly for a large living room or wet-room load. Maximum pressure in the catalogue is 47–130 Pa; the unit is not designed to be connected to a duct run beyond the wall tube."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-mono.tr.json ve vort-mono.en.json, ozet.vort-mono",
+   "alinti": "Dış duvara açılan tek bir deliğe kurulan, kanal gerektirmeyen ısı geri kazanımlı oda havalandırma ünitesi. Yeni ya da ye"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-mpc-ed",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Uzun tam gövdeli kanallı eksenel fan; yatay ya da dikey kurulur, büyük ticari ve endüstriyel mekânların havalandırması için; 190.000 m³/h’e kadar.",
+     "en": "Long fully-cased ducted axial fan; installed horizontally or vertically, for ventilation of large commercial and industrial environments; up to 190,000 m³/h."
+    },
+    "sinir": {
+     "tr": "Kanat açısı durma halinde ayarlanır; işletme noktası bu ayar ve motorla belirlenir. Seçim, debi ve statik basınç çalışma noktasından yapılır.",
+     "en": "The blade angle is adjusted at standstill; the operating point is set by this adjustment and the motor. Selection is made from the duty point of flow and static pressure."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-mpc.tr.json ve vort-mpc.en.json, ozet.mpc-ed",
+   "alinti": "Uzun tam gövdeli kanallı eksenel fan; yatay ya da dikey kurulur, büyük ticari ve endüstriyel mekânların havalandırması i"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-mpc-ed-f400",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Havalandırma ve sıcak duman tahliyesi için çift görevli eksenel fanlar; EN 12101-3 uyarınca F400/120 sınıfı (APPLUS belgeli), ErP 327/2011/AB uyumlu. Büyük ticari ve endüstriyel mekânlar için; 135.000 m³/h’e kadar, 11 çap.",
+     "en": "Dual-role axial fans for ventilation and hot-fume extraction; class F400/120 to EN 12101-3 (APPLUS certified), compliant with ErP 327/2011/EU. For large commercial and industrial environments; up to 135,000 m³/h, 11 diameters."
+    },
+    "sinir": {
+     "tr": "Seçenek çok olduğu için serinin sabit kodu yoktur. Performansa ya da işleve uygun ünite seçim yazılımıyla belirlenir.",
+     "en": "There are too many alternatives for fixed codes. The unit for a given performance or function is chosen with the selection software."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-mpc.tr.json ve vort-mpc.en.json, ozet.mpc-ed-f400",
+   "alinti": "Havalandırma ve sıcak duman tahliyesi için çift görevli eksenel fanlar; EN 12101-3 uyarınca F400/120 sınıfı (APPLUS belg"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-mpc-hp",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Uzun tam gövdeli kanallı eksenel fan; yatay ya da dikey kurulur, büyük ticari ve endüstriyel mekânların havalandırması için; 190.000 m³/h’e kadar.",
+     "en": "Long fully-cased ducted axial fan; installed horizontally or vertically, for ventilation of large commercial and industrial environments; up to 190,000 m³/h."
+    },
+    "sinir": {
+     "tr": "Yangında sıcak duman tahliyesi için sınıflı değildir. Çift kullanımlı sınıflı seriler MPC-ED (F300/120) ve MPC-ED F400'dür. Sürekli çalışma sıcaklığı −15 / +50 °C.",
+     "en": "It is not classed for hot-fume extraction in a fire. The dual-use classed products are MPC-ED (F300/120) and MPC-ED F400. Continuous operating temperature −15 / +50 °C."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-mpc.tr.json ve vort-mpc.en.json, ozet.mpc-hp",
+   "alinti": "Uzun tam gövdeli kanallı eksenel fan; yatay ya da dikey kurulur, büyük ticari ve endüstriyel mekânların havalandırması i"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-notus",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Duvar ve tavan tipi, hat içi kuruluma da uygun aksiyel çekme fanı; doğrudan ya da kısa kanalla atışın mümkün olduğu küçük ve orta ölçekli konut ve ticari mekânlarda sürekli havalandırma için.",
+     "en": "Wall and ceiling axial extractor fan, also suitable for in-line installation; for continuous ventilation of small and medium-size residential and commercial premises where direct or short-ducted discharge is possible."
+    },
+    "sinir": {
+     "tr": "Kanal uzunluğu ve basınç kaybı 86,3 Pa’ın altında kalmalıdır; uzun ya da dirsekli hat için daha yüksek basınçlı bir seri seçin.",
+     "en": "Duct length and pressure loss must stay below 86.3 Pa; for a long or bent line choose a series with higher pressure."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-notus.tr.json ve vort-notus.en.json, ozet.vort-notus",
+   "alinti": "Duvar ve tavan tipi, hat içi kuruluma da uygun aksiyel çekme fanı; doğrudan ya da kısa kanalla atışın mümkün olduğu küçü"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-penta",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Asma tavana ya da çatı arasına kurulan tek akışlı merkezi havalandırma birimi; servis odalarından (ıslak hacimler) kullanılmış havayı çeker, taze hava konut odalarındaki uygun açıklıklardan geri gelir. 6 odaya kadar konutta tek akışlı merkezi havalandırma yapar.",
+     "en": "Single-flow centralised ventilation unit installed in a false ceiling or attic; it extracts stale air from service rooms while fresh air returns through suitable openings in the living rooms. It provides single-flow centralised ventilation for homes with up to 6 rooms."
+    },
+    "sinir": {
+     "tr": "Isı eşanjörü yoktur (ErP tablosunda \"yok\" yazar); çıkan havanın ısısı geri kazanılmaz. Isı geri kazanım istenen yerde aynı katalogdaki çift akışlı birimlere (VORT HR, PHANTOM) bakın.",
+     "en": "There is no heat exchanger (the ErP table states \"absent\"); heat from the extracted air is not recovered. Where heat recovery is required see the dual-flow units in the same catalogue (VORT HR, PHANTOM)."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-penta.tr.json ve vort-penta.en.json, ozet.vort-penta",
+   "alinti": "Asma tavana ya da çatı arasına kurulan tek akışlı merkezi havalandırma birimi; servis odalarından (ıslak hacimler) kulla"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-phantom",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Asma tavana kurulan, çift akışlı merkezi havalandırma ve ısı geri kazanım birimidir. Konut, ticari ve benzeri mekânlarda kullanılır. BP sürümü 240 m²'ye kadar havalandırır.",
+     "en": "Dual-flow centralised ventilation and heat recovery unit installed in a false ceiling, for homes and residential and commercial premises. The BP series ventilates up to 240 m²."
+    },
+    "sinir": {
+     "tr": "Yalnız entalpi (H) modellerde nem geri kazanılır; diğerlerinde eşanjör duyulur ısı içindir. Birim tahliye düzenekli yoğuşma tavası taşır. Koruma sınıfı IPX2’dir; dışa açık ya da su sıçrayan ortama kurulum için katalogda tanımlı değildir.",
+     "en": "Humidity is recovered only on the enthalpy (H) models; on the others the exchanger is for sensible heat. The unit has a condensate tray with drain devices. Protection is IPX2; installation in outdoor-exposed or splash locations is not defined in the catalogue."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-phantom.tr.json ve vort-phantom.en.json, ozet.vort-phantom",
+   "alinti": "Asma tavana kurulan, çift akışlı merkezi havalandırma ve ısı geri kazanım birimidir. Konut, ticari ve benzeri mekânlarda"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-platt",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Asma tavana ya da çatı arasına kurulan, ince gövdeli tek akışlı merkezi havalandırma birimi; servis odalarından kullanılmış havayı çeker, taze hava konut odalarındaki açıklıklardan gelir.",
+     "en": "Thin-casing single-flow centralised ventilation unit installed in a false ceiling or attic; it extracts stale air from service rooms while fresh air arrives through openings in the living rooms."
+    },
+    "sinir": {
+     "tr": "Isı eşanjörü yoktur (ErP tablosunda \"yok\"); çıkan havanın ısısı geri kazanılmaz. Isı geri kazanım için aynı katalogdaki çift akışlı birimlere bakın.",
+     "en": "There is no heat exchanger (the ErP table states \"absent\"); heat from the extracted air is not recovered. For heat recovery see the dual-flow units in the same catalogue."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-platt.tr.json ve vort-platt.en.json, ozet.vort-platt",
+   "alinti": "Asma tavana ya da çatı arasına kurulan, ince gövdeli tek akışlı merkezi havalandırma birimi; servis odalarından kullanıl"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-press",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Çıkışın kanalla yapılması gereken küçük ve orta ölçekli konut ve ticari mekânlar için 2 ya da 3 hızlı santrifüj kanal fanı; duvar ya da tavana kurulur. HABITAT orta ve büyük mekânlarda sürekli havalandırma için tanımlanır; I serisi duvar ve tavana gömülür.",
+     "en": "2- or 3-speed centrifugal duct fan for small and medium-size residential and commercial premises where the exhaust needs ducting; installed on a wall or ceiling. HABITAT is defined for continuous ventilation of medium and large premises; the I series is recessed into walls and ceilings."
+    },
+    "sinir": {
+     "tr": "VORT PRESS 220 LL için ErP tablosu konut dışı birim (NRVU-U) olarak düzenlenmiştir. Daha yüksek debi ve basınç gereken konut tipi hatlarda VORT QUADRO serisine bakın.",
+     "en": "For VORT PRESS 220 LL the ErP table is drawn up as a non-residential unit (NRVU-U). For residential lines needing more airflow and pressure see the VORT QUADRO series."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-press.tr.json ve vort-press.en.json, ozet.vort-press",
+   "alinti": "Çıkışın kanalla yapılması gereken küçük ve orta ölçekli konut ve ticari mekânlar için 2 ya da 3 hızlı santrifüj kanal fa"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-qbk-he-sal",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Ticari ve endüstriyel mekânların (banyo, ofis, laboratuvar, dükkân, çamaşırhane, restoran, otel, bar) havalandırma kanallarına kurulan, kendinden taşıyıcı, modüler yapılı yüksek verimli kabin fanı.",
+     "en": "High-efficiency self-supporting modular cabinet fan installed in the ventilation ducts of commercial and industrial premises (bathrooms, offices, laboratories, shops, laundries, restaurants, hotels, bars)."
+    },
+    "sinir": {
+     "tr": "Ses emici panel kalınlığı COMFORT sürümünden azdır (23 mm); yayılan sesin sınırlanması gereken yerde COMFORT sürümüne bakın.",
+     "en": "The sound-absorbing panel is thinner than on the COMFORT version (23 mm); where radiated sound must be limited see the COMFORT version."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-qbk-he.tr.json ve vort-qbk-he.en.json, ozet.vort-qbk-he-sal",
+   "alinti": "Ticari ve endüstriyel mekânların (banyo, ofis, laboratuvar, dükkân, çamaşırhane, restoran, otel, bar) havalandırma kanal"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-qbk-he-comfort",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Ticari ve endüstriyel mekânların (banyo, ofis, laboratuvar, dükkân, çamaşırhane, restoran, otel, bar) havalandırma kanallarına kurulan, kendinden taşıyıcı, modüler yapılı yüksek verimli kabin fanı; katalog yayılan ses emisyonunun sınırlanmasını temel ihtiyaç olarak belirtir.",
+     "en": "High-efficiency, self-supporting modular cabinet fan installed in the ventilation ducts of commercial and industrial premises (bathrooms, offices, laboratories, shops, laundries, restaurants, hotels, bars) where radiated sound must be contained."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-qbk-he.tr.json ve vort-qbk-he.en.json, ozet.vort-qbk-he-comfort",
+   "alinti": "Ticari ve endüstriyel mekânların (banyo, ofis, laboratuvar, dükkân, çamaşırhane, restoran, otel, bar) havalandırma kanal"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-qbk-sal-kc-evo",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Emiş ve basması birbirine 90° olan kabin tipi fan; bina ve fabrikalarda sıcak duman, nemli ve kirli havanın, endüstriyel mutfaklarda yağlı havanın çekişi için.",
+     "en": "Cabinet fan with intake and delivery at 90° to each other; for extracting hot fumes, humid and polluted air in buildings and factories, and grease-laden air in industrial kitchens."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-qbk-sal-kc-evo.tr.json ve vort-qbk-sal-kc-evo.en.json, ozet.vort-qbk-sal-kc-evo",
+   "alinti": "Emiş ve basması birbirine 90° olan kabin tipi fan; bina ve fabrikalarda sıcak duman, nemli ve kirli havanın, endüstriyel"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-quadro",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Duvara ya da tavana kurulan santrifüj fandır. Egzozu kanalla taşınan konut ve ticari mekânları havalandırır. Merkezden kaçık egzoz ve 360° ayarlanabilir ön panel kurulum seçeneklerini artırır.",
+     "en": "Centrifugal fan for wall or ceiling installation; for the ventilation of residential and commercial premises whose layout requires ducting of the exhaust. The decentralised exhaust and the 360° adjustable front panel widen the installation options."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-quadro.tr.json ve vort-quadro.en.json, ozet.vort-quadro",
+   "alinti": "Duvara ya da tavana kurulan santrifüj fandır. Egzozu kanalla taşınan konut ve ticari mekânları havalandırır. Merkezden k"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vort-quadro-i",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Duvara ya da tavana gömülen, 2–3 hızlı santrifüj kanal fanıdır. Egzozu kanalla taşınan konut ve ticari mekânlarda kullanılır.",
+     "en": "2–3-speed centrifugal duct fan for recessed installation in walls and ceilings; for residential and commercial premises whose layout requires ducting of the exhaust."
+    },
+    "sinir": {
+     "tr": "Gömme kutu duvar ya da tavana örülerek kurulur. Duvara ya da tavana yüzeyden kurulum için VORT QUADRO serisine bakın.",
+     "en": "The recessed box is built into the wall or ceiling. For surface installation on a wall or ceiling see the VORT QUADRO series."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-quadro.tr.json ve vort-quadro.en.json, ozet.vort-quadro-i",
+   "alinti": "Duvara ya da tavana gömülen, 2–3 hızlı santrifüj kanal fanıdır. Egzozu kanalla taşınan konut ve ticari mekânlarda kullan"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-sanikit",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Vortice'in merkezi mekanik havalandırma ve ısı geri kazanım birimlerinden geçen havayı fotokataliz modülüyle arıtan kittir. Bir kanal fanı ile fotokataliz modülü taşıyan bir plenumdan oluşur.",
+     "en": "Kit that sanitises the air passing through Vortice’s centralised mechanical ventilation and heat recovery units. It combines a duct fan with a plenum carrying a photocatalysis module."
+    },
+    "sinir": {
+     "tr": "Kit tek başına havalandırma sağlamaz; taze hava için bir ısı geri kazanım ya da havalandırma birimi gerekir. Hava debisi ve basınç değeri katalogda kit için verilmez; birlikte kullanılan LINEO QUIET ES fanının değerleri geçerlidir. UV lambasının tahmini ömrü iki yıldır ve yaklaşık iki yılda bir değiştirilir.",
+     "en": "The kit does not provide ventilation by itself; fresh air needs a heat recovery or ventilation unit. There are no separate airflow or pressure values for the kit; the values of the LINEO QUIET ES fan used with it apply. The estimated life of the UV lamp is two years and it is replaced about every two years."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vort-sanikit.tr.json ve vort-sanikit.en.json, ozet.vort-sanikit",
+   "alinti": "Vortice'in merkezi mekanik havalandırma ve ısı geri kazanım birimlerinden geçen havayı fotokataliz modülüyle arıtan kitt"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-a-e-es",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Duvara monte endüstriyel eksenel fan; Vortice, soğutmadan klima ve havalandırmaya, yenilenebilir enerji sistemlerine kadar düşük basınç kaybıyla yüksek debi gereken endüstriyel ve ticari uygulamaları sayar.",
+     "en": "Wall-mounted industrial axial fan; Vortice lists industrial and commercial applications needing high airflow at low pressure drops, from refrigeration to air conditioning, ventilation and renewable energy systems."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticel-a-e-es.tr.json ve vorticel-a-e-es.en.json, ozet.vorticel-a-e-es",
+   "alinti": "Duvara monte endüstriyel eksenel fan; Vortice, soğutmadan klima ve havalandırmaya, yenilenebilir enerji sistemlerine kad"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-elp",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Ofis, spor salonu, restoran, disko, kuru temizleme ve depo gibi ticari ve endüstriyel mekânların havalandırması için ince, duvara monte endüstriyel eksenel fan.",
+     "en": "Thin wall-mounted industrial axial fan for ventilation of commercial and industrial premises such as offices, gyms, restaurants, discos, dry cleaners and warehouses."
+    },
+    "sinir": {
+     "tr": "Yalnız tek fazlı, 4 kutuplu 4 model vardır. Üç fazlı ya da daha büyük debili modeller VORTICEL EHP serisindedir.",
+     "en": "There are only four single-phase, 4-pole models. Three-phase and larger-airflow models are in the VORTICEL EHP series."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticel-novita.tr.json ve vorticel-novita.en.json, ozet.vorticel-elp",
+   "alinti": "Ofis, spor salonu, restoran, disko, kuru temizleme ve depo gibi ticari ve endüstriyel mekânların havalandırması için inc"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-ehp",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Ofis, spor salonu, restoran, disko, kuru temizleme ve depo gibi ticari ve endüstriyel mekânların havalandırması için ince, duvara monte endüstriyel eksenel fan; Ø250 – Ø560 mm.",
+     "en": "Thin wall-mounted industrial axial fan for ventilation of commercial and industrial premises such as offices, gyms, restaurants, discos, dry cleaners and warehouses; Ø250 – Ø560 mm."
+    },
+    "sinir": {
+     "tr": "Tüketimi düşük, performansı yüksektir. Basınç değerleri tablodadır.",
+     "en": "Consumption is low and performance high. Pressure values are in the table."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticel-novita.tr.json ve vorticel-novita.en.json, ozet.vorticel-ehp",
+   "alinti": "Ofis, spor salonu, restoran, disko, kuru temizleme ve depo gibi ticari ve endüstriyel mekânların havalandırması için inc"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-ehp-es",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Düşük tüketimli EC (fırçasız) motorlu ince duvar tipi endüstriyel eksenel fan; ofis, spor salonu, restoran, disko, kuru temizleme ve depo gibi mekânlar için; Ø400 – Ø560 mm.",
+     "en": "Thin wall-type industrial axial fan with low-consumption EC (brushless) motors; for premises such as offices, gyms, restaurants, discos, dry cleaners and warehouses; Ø400 – Ø560 mm."
+    },
+    "sinir": {
+     "tr": "EC motorludur ve tüketimi çok düşüktür. Yalnız tek fazlı 4 model vardır. Yüksek basınçlı ya da üç fazlı seçenek için EHP / MHP serilerine bakın.",
+     "en": "It has EC motors and very low consumption. There are only four single-phase models. For high-pressure or three-phase options see the EHP / MHP series."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticel-novita.tr.json ve vorticel-novita.en.json, ozet.vorticel-ehp-es",
+   "alinti": "Düşük tüketimli EC (fırçasız) motorlu ince duvar tipi endüstriyel eksenel fan; ofis, spor salonu, restoran, disko, kuru "
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-mhp",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Ofis, spor salonu, restoran, disko, kuru temizleme ve depo gibi ticari ve endüstriyel mekânların havalandırması için, değişken kanat açılı, yüksek verimli ve yüksek basınçlı endüstriyel panel tipi eksenel fan; 350–630 mm.",
+     "en": "High-efficiency, high-pressure industrial panel-type axial fan with variable-pitch blades for ventilation of commercial and industrial premises such as offices, gyms, restaurants, discos, dry cleaners and warehouses; 350–630 mm."
+    },
+    "sinir": {
+     "tr": "Havayı mekândan doğrudan dışarıya ya da kanalla atar. Sürekli çalışma sıcaklığı tek fazlıda en çok +50 °C, üç fazlıda +60 °C; yalıtım sınıfı I, topraklama gerekir.",
+     "en": "It extracts air from rooms directly outdoors or through ducts. Continuous operating temperature is up to +50 °C for single-phase and +60 °C for three-phase; insulation class I, earthing is required."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticel-novita.tr.json ve vorticel-novita.en.json, ozet.vorticel-mhp",
+   "alinti": "Ofis, spor salonu, restoran, disko, kuru temizleme ve depo gibi ticari ve endüstriyel mekânların havalandırması için, de"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-a-e",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Ofis, spor salonu, restoran, disko, kuru temizleme ve depo gibi ticari ve endüstriyel mekânların havalandırması için duvara monte ince eksenel fan; 250–630 mm, 19 model.",
+     "en": "Thin wall-mounted axial fan for ventilation of commercial and industrial premises such as offices, gyms, restaurants, discos, dry cleaners and warehouses; 250–630 mm, 19 models."
+    },
+    "sinir": {
+     "tr": "Kanala ya da filtreye atış gibi basınç kaybı olan kurulumlarda kullanılabilir. Taşınan hava tozlu, asitli ya da korozif olmamalıdır; aşındırıcı toz yoğunluğu yüksek akışa uygun değildir.",
+     "en": "It can be used where there are pressure drops, such as discharge into a duct or through filters. The conveyed air must not be dusty, acidic or corrosive; flows with high concentrations of abrasive dust are not suitable."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticel.tr.json ve vorticel.en.json, ozet.vorticel-a-e",
+   "alinti": "Ofis, spor salonu, restoran, disko, kuru temizleme ve depo gibi ticari ve endüstriyel mekânların havalandırması için duv"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-e",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Spor salonu, kuru temizleme, marangozhane, garaj, depo ve ahır gibi ticari ve endüstriyel mekânların havalandırması için duvara monte düşük basınçlı eksenel plaka fan.",
+     "en": "Low-pressure wall-mounted axial plate fan for ventilation of commercial and industrial premises such as gyms, dry cleaners, joineries, garages, warehouses and stables."
+    },
+    "sinir": {
+     "tr": "Basınç kaybı yüksek olmayan uygulamalarda kullanılır. Aşındırıcı toz, asit ya da korozif madde yoğunluğu yüksek ortamlarda kullanılmaz. Yalıtım sınıfı I; topraklama gerekir. Kanala ya da filtreye atışın olduğu yerde aynı katalogdaki VORTICEL A-E serisine bakın.",
+     "en": "It is used in applications without high pressure drops. It is not for environments with high concentrations of abrasive dust, acid or corrosive substances. Insulation class I; earthing is required. Where discharge is into a duct or through a filter see the VORTICEL A-E series in the same catalogue."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticel.tr.json ve vorticel.en.json, ozet.vorticel-e",
+   "alinti": "Spor salonu, kuru temizleme, marangozhane, garaj, depo ve ahır gibi ticari ve endüstriyel mekânların havalandırması için"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-mp",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Ofis, spor salonu, restoran, disko, boya tesisi ve endüstriyel binalar gibi ticari ve endüstriyel mekânların havalandırması için duvara asılan ince, orta basınçlı eksenel fan; 250–600 mm, 2, 4 ve 6 kutuplu; katalog 19 model der, tablo 16 kod listeler.",
+     "en": "Slim, wall-hung medium-pressure axial fan for commercial and industrial premises such as offices, gyms, restaurants, discos, dye plants and industrial buildings; 250–600 mm, 2-, 4- and 6-pole. The catalogue text says 19 models; the table lists 16 codes."
+    },
+    "sinir": {
+     "tr": "Kanala atış ya da filtre gibi önemli yük kayıplı uygulamalara uygundur; aşındırıcı toz, asit ya da korozif madde konsantrasyonu yüksek akışlara uygun değildir. Yalıtım sınıfı I; topraklama gerekir. ErP 327/2011 uyumu yalnız 254 M, 304 M, 254 T ve 304 T modelleri için geçerlidir.",
+     "en": "Suitable for applications with significant head losses such as discharge into a duct or through filters; not suited to flows with significant concentrations of abrasive dust, acid or corrosive substances. Insulation class I; earthing is required. ErP 327/2011 compliance applies only to 254 M, 304 M, 254 T and 304 T."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticel.tr.json ve vorticel.en.json, ozet.vorticel-mp",
+   "alinti": "Ofis, spor salonu, restoran, disko, boya tesisi ve endüstriyel binalar gibi ticari ve endüstriyel mekânların havalandırm"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticel-mpc-e",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Depo, sera, tarım yapıları ve atölye gibi ticari ve endüstriyel mekânların serbest ya da kanallı atışla havalandırması için uzun gövdeli, kanallı orta basınçlı eksenel fan; 250–400 mm, 10 model.",
+     "en": "Long-cased ducted medium-pressure axial fan for ventilation of commercial and industrial premises such as warehouses, greenhouses, agricultural premises and workshops with free or ducted discharge; 250–400 mm, 10 models."
+    },
+    "sinir": {
+     "tr": "Kanala atış ya da filtre gibi basınç kaybı olan kurulumlarda kullanılabilir. Taşınan hava tozlu, asitli ya da korozif olmamalıdır. Sürekli çalışma sıcaklığı en çok 70 °C’dir.",
+     "en": "It can be used where there are pressure drops, such as discharge into a duct or through filters. The conveyed air must not be dusty, acidic or corrosive. Continuous operating temperature is up to 70 °C."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticel.tr.json ve vorticel.en.json, ozet.vorticel-mpc-e",
+   "alinti": "Depo, sera, tarım yapıları ve atölye gibi ticari ve endüstriyel mekânların serbest ya da kanallı atışla havalandırması i"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticent-c-e",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Yüksek basınç kaybı olan havalandırma sistemleri için santrifüj fan; umumi tuvalet, dükkân, laboratuvar, çamaşırhane, restoran, tiyatro ve balo salonu gibi ticari ve endüstriyel mekânlarda.",
+     "en": "Centrifugal fan for ventilation systems with high pressure drops in commercial and industrial premises such as public toilets, shops, laboratories, laundries, restaurants, theatres and ballrooms."
+    },
+    "sinir": {
+     "tr": "Basınç kaybı yüksek uygulamalarda kullanılır. Taşınan hava tozlu, asitli ya da korozif olmamalıdır; aşındırıcı toz yoğunluğu yüksek akışa uygun değildir. C 46/4 T E için tablodaki en yüksek ortam sıcaklığı 30 °C’dir.",
+     "en": "It is used in applications with high pressure drops. The conveyed air must not be dusty, acidic or corrosive; flows with high concentrations of abrasive dust are not suitable. For C 46/4 T E the maximum ambient temperature in the table is 30 °C."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticent-c.tr.json ve vorticent-c.en.json, ozet.vorticent-c-e",
+   "alinti": "Yüksek basınç kaybı olan havalandırma sistemleri için santrifüj fan; umumi tuvalet, dükkân, laboratuvar, çamaşırhane, re"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-c-atex",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Gaz ya da toz nedeniyle patlayıcı atmosfer oluşabilen akaryakıt depolama yerleri, kereste fabrikaları ve şeker rafinerileri gibi mekânlar için, EN 14986 uyarınca IMQ belgeli üç fazlı endüstriyel santrifüj fan; duvara, tavana ya da kanala kurulabilir.",
+     "en": "Three-phase industrial centrifugal fan certified by IMQ to EN 14986 for premises where a potentially explosive atmosphere can occur due to gas or dust, such as fuel storage, sawmills and sugar refineries; it can be installed on walls, ceilings or in ducts."
+    },
+    "sinir": {
+     "tr": "Kurulum ortamının sınıflandırılması ve tanımlanması ilgili makamlarca yapılmalıdır. Tablodaki en yüksek ortam sıcaklığı 40 °C’dir. Yalnız üç fazlı modeller vardır.",
+     "en": "The classification and identification of the installation environment must be carried out by the relevant authorities. The maximum ambient temperature in the table is 40 °C. Only three-phase models are available."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticent-c.tr.json ve vorticent-c.en.json, ozet.c-atex",
+   "alinti": "Gaz ya da toz nedeniyle patlayıcı atmosfer oluşabilen akaryakıt depolama yerleri, kereste fabrikaları ve şeker rafineril"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticent-cms-atex",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "ATEX sınıflı iç ortamlarda kanal içine (in-line) kurulan orta basınçlı santrifüj fan.",
+     "en": "Medium-pressure centrifugal fan for in-line installation in ATEX-classified indoor environments."
+    },
+    "sinir": {
+     "tr": "Ortam sıcaklığı −20 / +40 °C. Yalnız tamamen temiz, tozsuz hava taşımak içindir; tozlu ya da partiküllü havada kullanılmaz.",
+     "en": "Ambient temperature −20 / +40 °C. Only for totally clean, dust-free air; not for dusty or particle-laden air."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticent-cms-atex.tr.json ve vorticent-cms-atex.en.json, ozet.vorticent-cms-atex",
+   "alinti": "ATEX sınıflı iç ortamlarda kanal içine (in-line) kurulan orta basınçlı santrifüj fan."
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticent-cms",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "İleri eğimli pervaneli, orta basınçlı endüstriyel santrifüj fandır. Makine ya da parça soğutmada ve temiz hava taşımada kullanılır.",
+     "en": "Medium-pressure industrial centrifugal fan with forward-curved impeller, for industrial applications such as cooling machinery or components and conveying clean air."
+    },
+    "sinir": {
+     "tr": "Temiz hava taşımada ve soğutmada kullanılır. Kanal içine seri kurulum için kanal tipi serilere (LINEO, CA) bakın.",
+     "en": "It is used for moving clean air and for cooling. For in-line duct installation see the duct-type series (LINEO, CA)."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticent-cms.tr.json ve vorticent-cms.en.json, ozet.vorticent-cms",
+   "alinti": "İleri eğimli pervaneli, orta basınçlı endüstriyel santrifüj fandır. Makine ya da parça soğutmada ve temiz hava taşımada "
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticent-crc-a",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "İleri eğimli pervaneli, orta basınçlı endüstriyel santrifüj fandır. Hat içine kurulur; kimya, petrokimya, laboratuvar ve gaz dağıtım kabinleri gibi aşındırıcı ortamlara uygundur.",
+     "en": "Medium-pressure industrial centrifugal fan with forward-curved impellers. It is installed in-line and suits corrosive environments such as chemical and petrochemical plants, laboratories and gas distribution cabins."
+    },
+    "sinir": {
+     "tr": "Taşınan havanın en yüksek sıcaklığı yabancı madde yokken 70 °C’dir; yabancı madde varsa niteliğine göre ayrıca değerlendirilir. Tablodaki en yüksek ortam sıcaklığı 60 °C’dir.",
+     "en": "The maximum temperature of the conveyed air is 70 °C in the absence of impurities; with impurities it must be assessed according to their nature. The maximum ambient temperature in the table is 60 °C."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticent-crc.tr.json ve vorticent-crc.en.json, ozet.vorticent-crc-a",
+   "alinti": "İleri eğimli pervaneli, orta basınçlı endüstriyel santrifüj fandır. Hat içine kurulur; kimya, petrokimya, laboratuvar ve"
+  },
+  {
+   "tablo": "katalog_aile",
+   "anahtar": "vortice-vorticent-crc-r",
+   "hucre": "seri_kaydi.ozetMetin",
+   "beklenen_eski": null,
+   "yeni": {
+    "metin": {
+     "tr": "Geriye eğimli pervaneli orta basınçlı endüstriyel santrifüj fan; kimya, petrokimya, laboratuvar ve gaz dağıtım kabinleri gibi aşındırıcı ortamlara uygundur; katalog yüksek toplam verimi ve nispeten düşük tüketimi vurgular.",
+     "en": "Medium-pressure industrial centrifugal fan with backward-curved impellers; suited to corrosive environments such as the chemical and petrochemical industries, laboratories and gas distribution cabins; the catalogue stresses high overall efficiency and proportionally contained consumption."
+    },
+    "sinir": {
+     "tr": "Taşınan havanın en yüksek sıcaklığı yabancı madde yokken 70 °C’dir; yabancı madde varsa niteliğine göre ayrıca değerlendirilir. Tablodaki en yüksek ortam sıcaklığı 60 °C’dir. İleri eğimli pervaneli karşılığı için CRC-A serisi tanımlıdır.",
+     "en": "The maximum temperature of the conveyed air is 70 °C in the absence of impurities; with impurities it must be assessed according to their nature. The maximum ambient temperature in the table is 60 °C. For the forward-curved equivalent the CRC-A series is defined."
+    }
+   },
+   "kaynak": "Prototip icerik/aile/vorticent-crc.tr.json ve vorticent-crc.en.json, ozet.vorticent-crc-r",
+   "alinti": "Geriye eğimli pervaneli orta basınçlı endüstriyel santrifüj fan; kimya, petrokimya, laboratuvar ve gaz dağıtım kabinleri"
+  }
+ ]
+}
