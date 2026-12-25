@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * KTL-320 (KTL-306 D3a ilk dilim) · FARK ÜRETİCİ: kaynak ↔ UnoPIM ↔ canlı karşılaştırır, her hücreyi sınıflar, raporlar. SALT OKUMA: hiçbir yere yazmaz,
- * paket üretmez, `onayli-ozetler.json`'a dokunmaz, UnoPIM'e yazmaz. Önceki iki araç (KTL-189 üçlü kontrol, KTL-192 kabul listesi) bu araçta birleşti;
+ * KTL-320 (KTL-306 D3a ilk dilim) · FARK ÜRETİCİ: kaynak ↔ UnoPIM ↔ canlı karşılaştırır, her hücreyi sınıflar, raporlar. Veritabanlarına SALT OKUMA; tek yazdığı
+ * dosyalar rapor (--cikti) ve istenirse paket (--paket-uret, KTL-342). `onayli-ozetler.json`'a dokunmaz (eklenecek satırı yalnız ekrana basar), UnoPIM'e yazmaz. Önceki iki araç (KTL-189 üçlü kontrol, KTL-192 kabul listesi) bu araçta birleşti;
  * `ktl280-yazim-sonrasi-kontrol.mjs` (eğri, seri adı, açıklama, jsonb bölümleri) ikinci dilimde buraya taşınır ve o PR'da kalkar.
  * Çekirdek: `veri-farki-kurallar.mjs` (saf, vitest'te bozma testiyle kilitli). İstisna tablosu: `veri-farki-istisna.mjs`.
  *
@@ -25,19 +25,26 @@
  *   --olcu          KTL-325 ölçü harfi bölümü: prototip icerik/olcu-cizimi-dizin.json ↔ canlı katalog_aile.olcu_cizimi, `veri/olcu-istisna-*.json` kayıtlı istisnalarıyla
  *                   (--olcu-istisna <dosya>, --canli-aile-json <dosya> ile değiştirilebilir); sınıflar AYNI/ISTISNA/SITE_BOS/FARKLI
  *   BOZMA=1         beklenen değerler bilerek bozulur; sınıf sayımı değişmiyorsa araç kördür: KIRMIZI (çıkış 1)
- * ÇIKIŞ: 0 rapor üretildi · 1 kırmızı (kaynak bütünlüğü, toplam kapısı, kör bozma, --siki) · 2 önkoşul (UnoPIM/canlı/elenmiş okunamadı).
+ *   --paket-uret <ad> --onay-no <1-4 hane>  (KTL-342) `paketler/<ad>.json` paketini üretir: A1 satırları (beklenen_eski null) ve "UnoPIM = prototip, canlı farklı"
+ *                   satırları (beklenen_eski canlı değer). Numarayı OPS verir. Yalnız prototip kaynağı ve --elenmis ile; var olan paketin üstüne yazmaz.
+ *                   (--paket-klasoru <klasör> çıktı klasörünü değiştirir; varsayılan scripts/db/product-data/paketler)
+ *   --bayat-saat <n>  BAYAT DÖKÜM KAPISI: --unopim-json dosyası n saatten (varsayılan 24) eskiyse ya da tarihi gelecekteyse çıkış 2 (yalnız rapor koşusunda da).
+ *                   24'ten büyük verilirse PAKET ÜRETİLMEZ, yalnız rapor. Kapı DOSYA TARİHİNE bakar; dökümü alan komut künye yazmıyor. --paket-uret --unopim-json ister.
+ * ÇIKIŞ: 0 rapor üretildi · 1 kırmızı (kaynak bütünlüğü, toplam kapısı, kör bozma, --siki, paket ihlali) · 2 önkoşul (UnoPIM/canlı/elenmiş okunamadı, bayat döküm, paket bayrağı hatası).
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { dosyaOzeti } from '../db/product-data/_kaynak-ozeti.mjs'
+import { PAKET_AD, paketIhlalleri } from '../db/product-data/veri-paketi-kurallar.mjs'
 import { KABUL_EDILEN_FARKLAR } from './veri-farki-istisna.mjs'
 import { bolumOzetSatirlari, egriFarki, jsonbFarki, protoEgriSku } from './veri-farki-bolumler.mjs'
 import { canliOlcuHaritasi, olcuDayanakUyarisi, olcuHucreleri, olcuIstisnaIhlalleri, olcuSiniflaTum, prototipKopyasiAdaylari, prototipKopyasiKontrol } from './veri-farki-olcu.mjs'
-import { bozmaUygula, gosterilenKume, icerikDegerleri, klasorKontrol, SITE_SES_SIRASI, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from './veri-farki-kurallar.mjs'
+import { akimDegerleri, alanKapsami, bozmaUygula, gosterilenDegerler, gosterilenKume, icerikDegerleri, klasorKontrol, paketKur, paketSatirlari, SITE_SES_SIRASI, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from './veri-farki-kurallar.mjs'
 
 const arg = (ad, varsayilan) => { const i = process.argv.indexOf(ad); return i >= 0 ? process.argv[i + 1] : varsayilan }
 const ICERIK_ACIK = process.argv.includes('--icerik')
@@ -56,6 +63,27 @@ const SIKI = process.argv.includes('--siki')
 const onkosul = (m) => { console.error(`ÖNKOŞUL: ${m}`); process.exit(2) }
 const sha = (yol) => createHash('sha256').update(readFileSync(yol)).digest('hex')
 const json = (yol) => JSON.parse(readFileSync(yol, 'utf8').replace(/^\uFEFF/, ''))
+
+// KTL-342: paket ve bayat döküm bayrakları, hiçbir şey okunmadan ÖNCE doğrulanır
+const VARSAYILAN_BAYAT_SAAT = 24
+const BAYAT_SAAT = process.argv.includes('--bayat-saat') ? Number(arg('--bayat-saat')) : VARSAYILAN_BAYAT_SAAT
+if (!(Number.isFinite(BAYAT_SAAT) && BAYAT_SAAT > 0)) onkosul('--bayat-saat pozitif sayı olmalı')
+const BURASI = dirname(fileURLToPath(import.meta.url))
+const PAKET_URET = process.argv.includes('--paket-uret')
+let PAKET = null
+if (PAKET_URET) {
+  const ad = arg('--paket-uret'); const onayNo = arg('--onay-no')
+  if (!PAKET_AD.test(ad ?? '')) onkosul(`--paket-uret: paket adı geçersiz (${ad ?? 'yok'}); küçük harf, rakam ve tire, 3-61 karakter`)
+  if (!/^\d{1,4}$/.test(onayNo ?? '')) onkosul('--paket-uret için --onay-no <1-4 haneli OPS iş numarası> zorunlu')
+  if (ICERIK_ACIK) onkosul('--paket-uret yalnız prototip kaynağıyla çalışır (--icerik ile verilemez)')
+  if (!arg('--unopim-json')) onkosul('--paket-uret için --unopim-json <döküm> zorunlu (docker okumasından paket üretilmez: UnoPIM dayanağı pakete sha ile girmeli)')
+  if (!arg('--elenmis')) onkosul('--paket-uret için --elenmis zorunlu (elenmiş değer pakete geri gelmesin)')
+  if (BOZMA) onkosul('BOZMA=1 ile paket üretilmez')
+  const yol = join(arg('--paket-klasoru', join(BURASI, '..', 'db', 'product-data', 'paketler')), `${ad}.json`)
+  if (existsSync(yol)) onkosul(`paket zaten var, üzerine yazılmaz: ${yol}`)
+  PAKET = { ad, onayNo, yol }
+}
+const PAKET_KAPALI = PAKET && BAYAT_SAAT > VARSAYILAN_BAYAT_SAAT
 
 // 1) Kaynak klasörü bütünlüğü ve dosya özetleri (kaynak_dosyalar: her pakete yazılacak özetlerin ön hâli, §6.9)
 const kaynakDosyalar = {}
@@ -110,7 +138,13 @@ function unopimOku() {
   const dosya = arg('--unopim-json')
   if (dosya) {
     unopimKaynagi.tur = 'json'; unopimKaynagi.dosya = dosya; unopimKaynagi.sha256 = sha(dosya)
-    unopimKaynagi.cekim = statSync(dosya).mtime.toISOString()
+    const zaman = statSync(dosya).mtime
+    unopimKaynagi.cekim = zaman.toISOString()
+    // BAYAT DÖKÜM KAPISI: eski döküm, sonradan düzeltilmiş değeri "UnoPIM de aynı" gibi gösterir. Kapı DOSYA TARİHİNE bakar (dökümü alan komut künye yazmıyor):
+    // kopyalanan ya da dokunulan eski döküm yeni görünür. Gelecek tarihli dosya da güvenilmez.
+    const yas = Date.now() - zaman.getTime()
+    if (yas < 0) onkosul(`UnoPIM dökümünün dosya tarihi gelecekte: ${dosya} tarihi ${zaman.toISOString()}; saat ya da dosya tarihi yanlış, yeni döküm al`)
+    if (yas > BAYAT_SAAT * 3600_000) onkosul(`UnoPIM dökümü bayat: ${dosya} tarihi ${zaman.toISOString()}, eşik ${BAYAT_SAAT} saat; yeni döküm al`)
     return json(dosya).map((x) => [x.sku, x.values?.common ?? {}])
   }
   try {
@@ -164,9 +198,13 @@ function gosterilenOku() {
   const foy = sonDosya('teknik-degerler-'); const kart = sonDosya('kart-dili-modeller-')
   if (!foy || !kart) return onkosul(`prototip veri klasöründe teknik-degerler-*.json ve kart-dili-modeller-*.json gerekli (A1 "prototipte gösterilen" kararı bunlardan çıkar): ${veriKlasoru}`)
   kaynakDosyalar[`veri/${foy}`] = sha(join(veriKlasoru, foy)); kaynakDosyalar[`veri/${kart}`] = sha(join(veriKlasoru, kart))
-  return gosterilenKume(json(join(veriKlasoru, foy)), json(join(veriKlasoru, kart)))
+  const teknikDegerler = json(join(veriKlasoru, foy)); const kartDili = json(join(veriKlasoru, kart))
+  return { teknikDegerler, kartDili, dosyalar: [`veri/${foy}`, `veri/${kart}`] }
 }
-const gosterilen = gosterilenOku()
+const proto = gosterilenOku()
+const gosterilen = proto ? gosterilenKume(proto.teknikDegerler, proto.kartDili) : null
+// KTL-342: akım seri tablosunda değil, föy ve kart-dili satırında; gerilimiyle birlikte okunur
+if (proto) satirlar = [...satirlar, ...akimDegerleri(proto.teknikDegerler, proto.kartDili, { foy: proto.dosyalar[0], kart: proto.dosyalar[1] })]
 const calistir = (s) => siniflaTum(ucluKarsilastir(s, unopim, canli, { siteSesSirasi: SITE_SIRASI, kabul: KABUL_EDILEN_FARKLAR }), { elenmis, gosterilen })
 const temiz = calistir(satirlar)
 const sonuc = BOZMA ? calistir(bozmaUygula(satirlar)) : temiz
@@ -249,6 +287,10 @@ async function olcuBolumu() {
 }
 const olcu = process.argv.includes('--olcu') ? await olcuBolumu() : null
 
+// KTL-342: paket adayları ve "elle bakılacak" (yalnız prototip kaynağında; paket yalnız --paket-uret ile yazılır)
+const adaylar = proto ? paketSatirlari(temiz.satirlar, { canli, elenmis, gosterilen: gosterilenDegerler(proto.teknikDegerler, proto.kartDili) }) : null
+const kapsam = alanKapsami({ unopim, canli, teknikDegerler: proto?.teknikDegerler, kartDili: proto?.kartDili, dosyalar })
+
 const liste = (sinif, sinir = 2000) => temiz.satirlar.filter((r) => r.sinif === sinif).slice(0, sinir).map(({ dosya, kod, sku, alan, nokta, icerik, unopim: u, canli: c, sebep, siteAlan, siteDeger, baskaAlan }) => ({ dosya, kod, sku, alan, nokta, icerik, unopim: u, canli: c, sebep, siteAlan, siteDeger, baskaAlan }))
 const cikti = {
   tarih: new Date().toISOString(),
@@ -259,6 +301,9 @@ const cikti = {
   elenmis: elenmis ? { hucre: elenmis.size } : null,
   atlanan: { ...atlanan, dNesnesiYok: atlanan.dNesnesiYok.length },
   bolumler,
+  ...kapsam,
+  paket_adayi: adaylar?.satirlar.length ?? null,
+  elle_bakilacak: adaylar?.elle.slice(0, 2000) ?? null,
   ozet: { kaynakSatir: satirlar.length, sayim: temiz.sayim, yalnizCanlida: d.length, siteUyumsuz, toplamIhlali },
   A1: liste('A1'), A2: liste('A2'), GOSTERILMIYOR: liste('GOSTERILMIYOR'), B: liste('B'), C: liste('C'), E: liste('E'), UNOPIM_FARKLI: liste('UNOPIM_FARKLI'), UNOPIM_BOS: liste('UNOPIM_BOS'), D: d.slice(0, 500),
 }
@@ -274,6 +319,36 @@ if (BOZMA) {
   console.log('bozma testi: bozulan değerler yakalandı (sınıf sayımı değişti)')
   process.exit(0)
 }
+console.log(`karşılaştırılan alanlar: ${kapsam.karsilastirilan_alanlar.join(', ')}; karşılaştırılmayan (canlı ${kapsam.karsilastirilmayan_alanlar.canli.length}, UnoPIM ${kapsam.karsilastirilmayan_alanlar.unopim.length}, prototip ${kapsam.karsilastirilmayan_alanlar.prototip.length}) raporda`)
+if (adaylar) console.log(`paket adayı: ${adaylar.satirlar.length} satır, elle bakılacak: ${adaylar.elle.length}`)
+
+// KTL-342: paket üretimi (yazım yok; dosya ve ekran çıktısı)
+if (PAKET_KAPALI) console.log(`PAKET ÜRETİLMEDİ: --bayat-saat ${BAYAT_SAAT} varsayılan ${VARSAYILAN_BAYAT_SAAT} saatten gevşek; paket bayrakları kabul edilmez, yalnız rapor verildi`)
+else if (PAKET && !adaylar.satirlar.length) console.log('PAKET ÜRETİLMEDİ: pakete girecek satır yok (elle bakılacak listesi raporda)')
+else if (PAKET) {
+  const tamYol = (d) => (d.startsWith('veri/') ? join(PROTOTIP, d) : join(PROTOTIP, 'veri', 'icerik', d))
+  const kaynaklar = [...new Set([...adaylar.dosyalar, ...proto.dosyalar])].sort().map(tamYol)
+  kaynaklar.push(resolve(unopimKaynagi.dosya))
+  const paket = paketKur({
+    ad: PAKET.ad,
+    onayNo: PAKET.onayNo,
+    aciklama: `veri-farki-uret.mjs ile üretildi (KTL-342): prototip ${kopya.surum}, UnoPIM döküm dosyası tarihi ${unopimKaynagi.cekim} (dosya tarihi; içerik tarihi bilinmiyor).${adaylar.satirlar.filter((s) => s.beklenen_eski === null).length} boş hücre doldurma, ${adaylar.satirlar.filter((s) => s.beklenen_eski !== null).length} dolu değer düzeltmesi (UnoPIM = prototip). Elle bakılacak ${adaylar.elle.length} satır pakette değil. UnoPIM'e yazım yok.`,
+    kaynakDosyalar: kaynaklar.map((yol) => ({ yol: yol.replace(/\\/g, '/'), sha256: dosyaOzeti(yol) })),
+    satirlar: adaylar.satirlar,
+  })
+  const ihlal = paketIhlalleri(paket)
+  console.log(`paket ihlali: ${ihlal.length}`)
+  if (ihlal.length) { for (const i of ihlal.slice(0, 20)) console.error(`KIRMIZI: ${i}`); process.exit(1) }
+  mkdirSync(dirname(PAKET.yol), { recursive: true })
+  writeFileSync(PAKET.yol, `${JSON.stringify(paket, null, 2)}\n`, { flag: 'wx' })
+  console.log(`paket yazıldı: ${PAKET.yol} (${paket.satirlar.length} satır, ${paket.beklenen_hedef} hedef)`)
+  // Depo herkese açık: ev dizini altındaki mutlak yol kullanıcı adını taşır. Paket değiştirilmez (yazıcının özet kapısı bozulmasın), yalnız uyarılır ve sayılır.
+  const evAltinda = paket.kaynak_dosyalar.filter((k) => { const g = relative(homedir(), k.yol); return !g.startsWith('..') && !isAbsolute(g) }).length
+  if (evAltinda) console.log(`UYARI: ${evAltinda} kaynak dosya yolu ev dizini altında: paket depoya konmadan önce kaynak dosyalar C:/tmp/<sabit> altına kopyalanıp yollar değiştirilmeli; kullanıcı adı sızar`)
+  if (arg('--cikti')) writeFileSync(arg('--cikti'), JSON.stringify({ ...cikti, paket: { yol: PAKET.yol, satir: paket.satirlar.length, hedef: paket.beklenen_hedef, ev_dizini_altinda_kaynak_yolu: evAltinda } }, null, 1))
+  console.log(`kuru koşu için: node --env-file=<.env> scripts/db/product-data/veri-paketi-yaz.mjs --paket ${PAKET.ad} --cikti <dizin>`)
+  console.log(`onayli-ozetler.json için eklenecek satır (bu araç EKLEMEZ): "${PAKET.onayNo}": "${dosyaOzeti(PAKET.yol)}"`) // LF normalleştirmeli özet: yazıcının paketOzeti ile aynı (testli)
+}
 if (SIKI && (temiz.sayim.B || temiz.sayim.UNOPIM_FARKLI || siteUyumsuz)) {
   console.error(`KIRMIZI (--siki): ${temiz.sayim.B} dolu-farklı (B), ${temiz.sayim.UNOPIM_FARKLI} UnoPIM farklı, ${siteUyumsuz} site okuma uyumsuzluğu`)
   process.exit(1)
@@ -282,4 +357,4 @@ if (SIKI && olcu && (olcu.sayim.FARKLI || olcu.sayim.SITE_BOS || olcu.istisnaKul
   console.error(`KIRMIZI (--siki, ölçü): ${olcu.sayim.FARKLI} farklı, ${olcu.sayim.SITE_BOS} sitede boş, ${olcu.istisnaKullanilmayan} kullanılmayan istisna kaydı`)
   process.exit(1)
 }
-console.log('RAPOR TAMAM (salt okuma; hiçbir şey yazılmadı)')
+console.log('RAPOR TAMAM (veritabanlarına yazım yok)')
