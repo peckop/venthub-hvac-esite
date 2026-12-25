@@ -22,7 +22,7 @@ interface Yanit {
 function sahteIstemci(marka: Yanit, aile: Yanit) {
   return {
     from: (tablo: string) =>
-      tablo === 'katalog_marka' ? { select: () => ({ order: () => ({ order: async () => marka }) }) } : { select: async () => aile },
+      tablo === 'katalog_marka' ? { select: () => ({ order: () => ({ order: async () => marka }) }) } : { select: () => ({ order: () => ({ range: async () => aile }) }) },
   }
 }
 
