@@ -175,7 +175,8 @@ describe('siparisleriOku', () => {
     expect(s.durum === 'tamam' && s.kesildi && s.siparisler.length).toBe(SIPARIS_SAYFA_SINIRI)
   })
 
-  it('ağ hatası olculemedi olur', async () => {
+  // postgrest-js ağ hatasında GET isteğini geri çekilerek yeniden dener (toplam ~7 sn); CI'ın 5 sn varsayılanı bunu kesiyordu.
+  it('ağ hatası olculemedi olur', { timeout: 30_000 }, async () => {
     expect(await siparisleriOku(istemci({}, {}, true))).toEqual({ durum: 'olculemedi' })
   })
 })

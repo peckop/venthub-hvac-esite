@@ -79,12 +79,8 @@ describe('plan iskelet sayfası', () => {
     expect(screen.getByText('Kasa hesapları (TL, USD, EUR)')).toBeTruthy()
   })
 
-  it('planı olmayan Mağaza sayfası: kapsam bölümü çizilmez, adım ve bağ "—"', async () => {
-    const { container } = await ac('site-siparisler')
-    expect(container.querySelector('section[aria-labelledby="plan-kapsam"]')).toBeNull()
-    expect(screen.getByText(/^Kurulacağı adım: —$/)).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Bağlı modüller' })).toBeTruthy()
-    expect(screen.getByText('—')).toBeTruthy()
+  it('Mağaza sayfası Site siparişleri kurulduğu için gerçek sayfaya yönlenir (STS-107)', async () => {
+    await expect(ac('site-siparisler')).rejects.toThrow('NEXT_REDIRECT:/tr/panel/site-siparisleri')
   })
 
   it('erişilebilirlik: axe 0', async () => {
