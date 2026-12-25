@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 // ALT-441: firma_ayar denetim izi migration'ının metin bekçisi (gölge davranış sınaması: scripts/db/alt441-golge-sinama.sql).
