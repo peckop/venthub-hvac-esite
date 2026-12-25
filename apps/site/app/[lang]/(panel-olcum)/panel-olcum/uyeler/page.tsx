@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { dilMi } from '@/lib/dil'
-import { PANEL_OLCUM_KOKU } from '@/lib/panel/adres'
+import { KULLANICILAR_YOLU, PANEL_OLCUM_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { suzgecCoz } from '@/lib/panel/uyeler/gorunum'
 import { olcumSorgusu } from '@/lib/panel-olcum/sorgu'
 import { UyelerGovdesi } from '../../../(panel)/panel/uyeler/govde'
@@ -22,5 +22,5 @@ export default async function PanelOlcumUyelerSayfasi({ params, searchParams }: 
   const supabase = await panelOlcumIstemcisi(bos)
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return UyelerGovdesi({ supabase, lang, suzgec: suzgecCoz(suzgec), taban: PANEL_OLCUM_KOKU })
+  return UyelerGovdesi({ supabase, lang, suzgec: suzgecCoz(suzgec), taban: PANEL_OLCUM_KOKU, personelAdresi: tabanAdresi(PANEL_OLCUM_KOKU, lang, KULLANICILAR_YOLU) })
 }

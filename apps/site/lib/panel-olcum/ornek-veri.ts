@@ -205,6 +205,17 @@ const kupon = (n: number, kod: string, ek: Record<string, string | number | bool
 
 const uye = (n: number, rol: string, ad: string | null): PanelSatir => ({ id: `00000000-0000-4000-8000-0000000008${String(n).padStart(2, '0')}`, tenant_id: OLCUM_KIRACI_ID, role: rol, full_name: ad, created_at: `2026-11-0${n}T10:00:00Z` })
 
+/** Ölçüm yolunda Kullanıcılar ekranının sabit oturumu: firma sahibi (super_admin), örnek kiracı, kimlik user_profiles örneğindeki ilk satır. Üretim kimlik koduna dokunulmaz (gövdeye parametre olarak verilir). */
+export const OLCUM_FIRMA_SAHIBI_OTURUMU = { oturumRolu: 'super_admin', kiraciId: OLCUM_KIRACI_ID, benimId: '00000000-0000-4000-8000-000000000801' } as const
+
+const KULLANICI_EPOSTALARI: readonly PanelSatir[] = [
+  { id: '00000000-0000-4000-8000-000000000801', email: 'ornek.sahip@venthub.test', phone: '0000 000 00 01', role: 'super_admin' },
+  { id: '00000000-0000-4000-8000-000000000802', email: 'ornek.satis@venthub.test', phone: '0000 000 00 02', role: 'sales' },
+  { id: '00000000-0000-4000-8000-000000000803', email: 'ornek.musteri@venthub.test', phone: '0000 000 00 03', role: 'user' },
+  { id: '00000000-0000-4000-8000-000000000805', email: 'ornek.icerik@venthub.test', phone: '0000 000 00 05', role: 'moderator' },
+  { id: '00000000-0000-4000-8000-000000000806', email: 'ornek.izleyici@venthub.test', phone: '0000 000 00 06', role: 'viewer' },
+]
+
 export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
   kullanici: { id: KULLANICI_ID, eposta: 'ornek.yonetici@venthub.test', kiraciId: T },
   tablolar: {
@@ -281,7 +292,14 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
       kupon(2, 'ORNEKSABIT', { discount_type: 'fixed_amount', discount_value: 250, minimum_order_amount: 2000, usage_limit: 50, used_count: 7, valid_from: '2026-12-01T00:00:00Z', valid_until: '2027-01-31T20:59:59Z' }),
       kupon(3, 'ORNEKESKI', { is_active: false, used_count: 12 }),
     ],
-    user_profiles: [uye(1, 'super_admin', 'Örnek Yönetici'), uye(2, 'sales', 'Örnek Satış'), uye(3, 'user', 'Örnek Müşteri'), uye(4, 'user', null)],
+    user_profiles: [
+      uye(1, 'super_admin', 'Örnek Yönetici'),
+      uye(2, 'sales', 'Örnek Satış'),
+      uye(3, 'user', 'Örnek Müşteri'),
+      uye(4, 'user', null),
+      uye(5, 'moderator', 'Örnek İçerik'),
+      uye(6, 'viewer', 'Örnek İzleyici'),
+    ],
     // Müşteri talepleri (TSR-266): örnek kişiler, `.test` e-posta ve sıfırlı telefon (gerçek kişi verisi yok). Zaman her açılışta bugüne göre kurulur.
     satis_talep: [
       talep('t-1', 'teklif', 'alindi', 'Örnek Kişi Bir', 'ornek.bir@venthub.test', 'Örnek Mekanik A.Ş.', 'Kocaeli', 1, 'Depo havalandırması için aksiyel fan'),
@@ -312,6 +330,8 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
     ...IADE_OLCUM_RPCLERI,
     admin_kupon_gecmisi: [{ id: 'kg-1', at: '2026-12-02T10:00:00Z', action: 'CREATE', before: null, after: { type: 'percentage', value: 10, is_active: true }, comment: 'Örnek kampanya' }],
     satis_kipi_oku: { acik: false, damga: '2026-12-20T09:00:00Z' },
+    // Kullanıcılar ekranı e-postayı yalnız bu işlevden okur (STS-126). Gerçek işlev telefon da döndürür: örnekte de var ki okuma katmanının onu ATTIĞI ölçülsün (ekranda telefon çıkmaz).
+    admin_list_all_users: KULLANICI_EPOSTALARI,
     katalog_panel_model_liste: modelListesi,
   },
 }
@@ -324,5 +344,5 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
 export const PANEL_OLCUM_BOS_VERISI: PanelOlcumVerisi = {
   ...PANEL_OLCUM_VERISI,
   tablolar: { ...PANEL_OLCUM_VERISI.tablolar, venthub_orders: [], venthub_order_items: [], coupons: [], user_profiles: [], satis_talep: [], icerik_yazi: [] },
-  rpcler: { ...PANEL_OLCUM_VERISI.rpcler, ...IADE_OLCUM_BOS_RPCLERI, erp_yetki_alan_k: true },
+  rpcler: { ...PANEL_OLCUM_VERISI.rpcler, ...IADE_OLCUM_BOS_RPCLERI, erp_yetki_alan_k: true, admin_list_all_users: [] },
 }

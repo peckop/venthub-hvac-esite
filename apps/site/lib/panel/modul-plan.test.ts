@@ -59,7 +59,7 @@ describe('PLAN_SAYFALARI', () => {
       ['pn.g-icerik', ['yazilar', 'gorseller', 'sayfalar', 'menuler', 'anasayfa', 'rehberler', 'site-bilgi', 'site-yonlendirme']],
       ['pn.g-site-icerik', ['gorunum', 'markalar', 'site-urunler']],
       ['pn.g-site-satis', ['site-siparisler', 'site-siparis-durum', 'site-iadeler', 'site-kuponlar', 'site-kullanicilar', 'site-sepetler']],
-      ['pn.g-ayar-m', ['site-satis', 'site-yasal', 'site-bayi', 'site-seo']],
+      ['pn.g-ayar-m', ['site-satis', 'site-yasal', 'site-bayi', 'site-seo', 'kullanicilar']],
     ])
     const magazaPlani = kimlikler.filter((k) => PLAN_SAYFALARI[k as keyof typeof PLAN_SAYFALARI].modul === 'magaza')
     for (const k of magazaMenusu?.gruplar.flatMap((g) => g.sayfalar) ?? []) {

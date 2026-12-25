@@ -59,6 +59,17 @@ describe('sahte panel istemcisi: zincir', () => {
     expect((await kayitsiz).error?.code).toBe('OLCUM_RPC_YOK')
   })
 
+  it('rpc tablo yanıtı: .in süzgeci TAM satırda, .select kolonları en sonda uygulanır (telefon ve rol dışarıda kalır); zincir olmadan yanıt aynen döner', async () => {
+    type Zincir = PromiseLike<{ data: unknown }> & { select: (k: string) => Zincir; in: (k: string, d: readonly unknown[]) => Zincir }
+    // Tipli istemcide `admin_list_all_users` adı yok (üretim okuması da gevşek tipli çağırır): işlev ada göre alınır.
+    const rpc: (ad: string) => Zincir = Reflect.get(istemci(), 'rpc')
+    const tam = (await rpc('admin_list_all_users')).data
+    expect(Array.isArray(tam) && tam.length > 0).toBe(true)
+    expect(JSON.stringify(tam)).toContain('phone')
+    const dar = (await rpc('admin_list_all_users').select('id, email').in('role', ['sales'])).data
+    expect(Array.isArray(dar) ? dar : []).toEqual([{ id: '00000000-0000-4000-8000-000000000802', email: 'ornek.satis@venthub.test' }])
+  })
+
   it('oturum: kimlik ve kiracı belirteçten gelir', async () => {
     expect(await kiraciKimligiOku(istemci() as never)).toBe(OLCUM_KIRACI_ID)
   })
