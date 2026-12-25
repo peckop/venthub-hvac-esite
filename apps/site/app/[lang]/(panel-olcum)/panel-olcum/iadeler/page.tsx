@@ -1,15 +1,19 @@
 import { notFound } from 'next/navigation'
 import { dilMi } from '@/lib/dil'
+import { suzgecCoz } from '@/lib/panel/iadeler/gorunum'
+import { PANEL_OLCUM_KOKU } from '@/lib/panel/adres'
 import { IadelerGovdesi } from '../../../(panel)/panel/iadeler/govde'
 
 /**
  * Panel ölçüm yolu › İadeler (STS-115): üretim sayfasının AYNI gövdesi (`govde.tsx`), sabit örnek veriyle. Kapı ilk iş (üretimde 404);
  * kilitler açıksa sahte SALT OKUNUR istemci (`lib/panel-olcum/istemci`). Üretim kapısını, gerçek istemci fabrikasını ve sunucu eylemini (`gecIade`) İÇE ALMAZ:
  * `eylem` verilmez, geçiş düğmeleri çizilir ama devre dışıdır ve hiçbir yazma çağrısı yapılmaz.
+ * Süzgeç üretimdeki gibi İLK sekme (Açık) ile açılır; `?s=` yoksa Açık. Sekme bağlantıları ölçüm köküne (`/<dil>/panel-olcum/iadeler`) gider,
+ * üretim adresine (`/panel/...`) atlamaz (TSR-277).
  */
 export const dynamic = 'force-dynamic'
 
-export default async function PanelOlcumIadelerSayfasi({ params }: { params: Promise<{ lang: string }> }) {
+export default async function PanelOlcumIadelerSayfasi({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   if (process.env.NODE_ENV === 'production') notFound()
   const { panelOlcumKapisi } = await import('@/lib/panel-olcum/ortam')
   await panelOlcumKapisi()
@@ -17,5 +21,5 @@ export default async function PanelOlcumIadelerSayfasi({ params }: { params: Pro
   const supabase = await panelOlcumIstemcisi()
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return IadelerGovdesi({ supabase, lang, suzgec: 'hepsi' })
+  return IadelerGovdesi({ supabase, lang, suzgec: suzgecCoz((await searchParams)?.s), taban: PANEL_OLCUM_KOKU })
 }

@@ -3,7 +3,9 @@ import { Badge } from '@/components/ds/surface/Badge'
 import { Card } from '@/components/ds/surface/Card'
 import type { Dil } from '@/lib/dil'
 import { panelAdresi } from '@/lib/panel/adres'
+import { ListeKartBasligi } from '@/components/panel/liste'
 import { GecisAlani } from '@/components/panel/yazma-ortak/gecis-alani'
+import { panelTarih } from '@/lib/panel/tarih'
 import { IADE_KAPALI_HEDEFLER, IADE_SONRAKI, rozetSinifi, sonrakiDurumlar } from '@/lib/panel/iadeler/gorunum'
 import type { IadeKaydi } from '@/lib/panel/iadeler/okuma'
 import { gecisSecenekleri } from '@/lib/panel/yazma-ortak/gecis'
@@ -31,7 +33,7 @@ export function IadeKarti({ i, dil, metin, eylem, mobil = false }: { i: IadeKayd
   const sonraki = sonrakiDurumlar(i.durum)
   const secenekler = gecisSecenekleri(i.durum, IADE_SONRAKI, IADE_KAPALI_HEDEFLER)
   const baslik = i.siparisNo === null ? metin['sy.iade-sip-okunamadi'] : doldur(metin['sy.iade-sip'], { s: i.siparisNo })
-  const bilgi = [i.siparisOkunamadi || i.siparisNo === null ? null : (i.eposta ?? metin['sy.misafir']), tarihYaz(dil, i.talepTarihi, false)].filter((x): x is string => x !== null && x !== '')
+  const bilgi = [i.siparisOkunamadi || i.siparisNo === null ? null : (i.eposta ?? metin['sy.misafir']), panelTarih(i.talepTarihi)].filter((x): x is string => x !== null && x !== '')
   const tarihler = [
     { ad: metin['sy.d-requested'], t: i.talepTarihi },
     { ad: metin['mt.d-onaylandi'], t: i.onayTarihi },
@@ -42,9 +44,9 @@ export function IadeKarti({ i, dil, metin, eylem, mobil = false }: { i: IadeKayd
   return (
     <Card data-iade={i.id}>
       <details>
-        <summary style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', cursor: 'pointer' }}>
+        <summary style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', cursor: 'pointer' }}>
           <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
-            <strong>{baslik}</strong>
+            <ListeKartBasligi>{baslik}</ListeKartBasligi>
             <Badge sinif={rozetSinifi(i.durum)}>{kodMetni(metin, DURUM_ANAHTARI, i.durum)}</Badge>
           </span>
           <span style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-4) var(--bosluk-16)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>
