@@ -65,7 +65,7 @@ export function yazimOnayi(a, paket, yol, env = process.env, ozetlerYolu = OZETL
   if (a['beklenen-ozet'] !== disk) throw new Error('YAZIM ONAYI YOK (verilen --beklenen-ozet diskteki paket dosyasının özetiyle eşleşmiyor: onaylanan paket değil)')
   // KTL-306 B7: numara paketten gelir ve ancak diskteki paket = master'daki paket = master'daki onaylı özet çifti tutuyorsa geçerlidir (`paketOnayNo`).
   // Eski "başlık = onay_no" eşitliğinin yerini bu doğrulama alır ve İKİ YOLDA DA ŞARTTIR (YOL 1 dahil): tutmuyorsa (git/ağ yok, paket master'a birleşmemiş,
-  // özet kaydı yok, numara biçimsiz) hiçbir yazım yapılmaz. Böylece başlık numarası ≠ onay_no iken eskiden kırmızı olan hiçbir girdi yeşile dönmez.
+  // özet kaydı yok, numara biçimsiz) hiçbir yazım yapılmaz. Böylece birleşmemiş ya da kayıtsız hiçbir paket yeşile dönmez; birleşmiş her KAYITLI paket YOL 1'de açıktır (eskiden yalnız başlıktaki numara). Emekli paketin özet kaydı silinerek kapatılır.
   const onayNo = paketOnayNo(a.paket)
   if (onayNo === null || onayNo !== String(paket.onay_no)) throw new Error("YAZIM ONAYI YOK (paketin onay_no değeri master'daki onaylı paket ve özet kaydıyla doğrulanamadı: paket birleşmiş ve paketler/onayli-ozetler.json'da kayıtlı olmalı, git ve ağ erişilebilir olmalı)")
   const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], env, undefined, { isNo: onayNo })
