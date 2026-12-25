@@ -1,8 +1,8 @@
 {
  "paket": "ktl310-lineo-kademe-satir-ekle",
- "onay_no": "917",
+ "onay_no": "919",
  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
- "aciklama": "KTL-310: canlıda HİÇ kademe satırı olmayan 11 Lineo modelinin (VRT-17147, 17148, 17149, 17177, 17184-17189, 17197) hız kademesi satırları. Kaynak prototip lineo-ses-kademe.json (Lp 3 m, hıza göre); debi, basınç, güç, devir prototipte bu 11 model için YOK, hücreler boş kalır. En yüksek kademe canlı model değeriyle (noise_lpa_3m_db) aynıdır (yazıcı kapısı). Onay numarası geçici (917): OPS gerçek numarayı ve onaylı özet kaydını işler.",
+ "aciklama": "KTL-310: canlıda HİÇ kademe satırı olmayan 11 Lineo modelinin (VRT-17147, 17148, 17149, 17177, 17184-17189, 17197) hız kademesi satırları. Kaynak prototip lineo-ses-kademe.json (Lp 3 m, hıza göre); debi, basınç, güç, devir prototipte bu 11 model için YOK, hücreler boş kalır. En yüksek kademe canlı model değeriyle (noise_lpa_3m_db) aynıdır (yazıcı kapısı). Onay numarası 919 (OPS).",
  "kaynak_dosyalar": [
   {
    "yol": "C:/tmp/prototip-guncel/vitrin/assets/veri/lineo-ses-kademe.json",
