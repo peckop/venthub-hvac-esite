@@ -911,7 +911,7 @@ function yerelDegisenler(gitCalistir, kok, taban, kokler = null) {
 // ARC-455 (OPS 25 Aralık): her yerel koşu JSON raporu depo DIŞI sabit bir yere yazar ve konsola sınıflama özeti basar; böylece kırmızıların
 // ortam/zaman aşımı mı gerçek mi olduğu sonradan çıktı aramadan okunur. Vana: VENTHUB_TEST_RAPOR=0. Rapor yazılamazsa koşu etkilenmez (fail-open).
 // shortcut: sınıflama yalnız hata metnindeki zaman aşımı/bellek/çıkış kalıplarına bakar (sezgisel); belirsiz = gerçek sayılır, özet "kesin değil" der.
-const ORTAM_KALIBI = /timed out|timeout|ETIMEDOUT|ENOMEM|out of memory|heap|EMFILE|ENOSPC|EBUSY|spawnSync .* ETIMEDOUT|worker .* (?:exited|terminated)|Channel closed/i;
+const ORTAM_KALIBI = /timed out|ETIMEDOUT|ENOMEM|out of memory|heap out of memory|EMFILE|ENOSPC|EBUSY|spawnSync .* ETIMEDOUT|worker .* (?:exited|terminated)|Channel closed/i;
 
 /** Depo dışı sabit rapor yolu (LOCALAPPDATA ya da tmp); ortam değişkeni VENTHUB_TEST_RAPOR_YOLU ile değişir. */
 function raporYolu(ortam = process.env) {
@@ -932,7 +932,7 @@ function kosuOzeti(jsonMetin, kok = '') {
   for (const d of j.testResults) {
     if (!d || d.status !== 'failed') continue;
     const ilk = (Array.isArray(d.assertionResults) ? d.assertionResults : []).find((a) => a && a.status === 'failed');
-    const hata = String((ilk && Array.isArray(ilk.failureMessages) && ilk.failureMessages[0]) || d.message || 'hata metni yok').split('\n')[0].slice(0, 200);
+    const hata = String((ilk && Array.isArray(ilk.failureMessages) && ilk.failureMessages[0]) || d.message || 'hata metni yok').split('\n')[0].replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 200);
     const ad = posix(path.isAbsolute(String(d.name)) && kok ? path.relative(kok, d.name) : String(d.name));
     kirmizi.push({ dosya: ad, sure: Math.round(Number(d.endTime) - Number(d.startTime)) || 0, hata, sinif: ORTAM_KALIBI.test(hata) ? 'ortam' : 'gercek' });
   }
@@ -963,6 +963,14 @@ function vitestiKos(kok, dosyalar, ortam = process.env, yaz = (m) => process.std
       fs.mkdirSync(path.dirname(rapor), { recursive: true });
     } catch {
       /* rapor dizini açılamadı: koşu raporsuz sürer */
+    }
+  }
+  // Bayat rapor önlemi (denetçi B1): önceki koşunun dosyası silinir; vitest bu koşuda yazamazsa özet eski kırmızıyı basmaz.
+  if (rapor) {
+    try {
+      fs.rmSync(rapor, { force: true });
+    } catch {
+      /* silinemedi: eski rapor okunabilir, özet yine de yalnız bu koşuda üretilmiş sayılmaz diye rapor yolu koşu başına değişebilir */
     }
   }
   const raporArg = rapor ? ['--reporter=default', '--reporter=json', `--outputFile.json=${rapor}`] : [];
@@ -1316,6 +1324,7 @@ module.exports = {
   tazelikHesapla,
   vitestOturumuAc,
   kosuOzeti,
+  raporuBitir,
   raporYolu,
   yerelDegisenler,
   yerelDegisenlerAyrintili,
