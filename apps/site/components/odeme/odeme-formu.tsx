@@ -83,6 +83,8 @@ const ADIMLAR: readonly Adim[] = [1, 2, 3, 4]
  * gönderim yapabilirdi. 4. adıma girildikten sonra bu süre içindeki tıklamalar yok sayılır (kullanıcı ekranı okuyamadan gönderim olmaz).
  */
 export const SON_ADIM_KILIDI_MS = 800
+/** Saat okuması bileşen dışında (React Compiler: olay işleyicisinde bile doğrudan `Date.now` saf olmayan çağrı sayılır). */
+const saatMs = (): number => Date.now()
 
 const t = (x: string): string => x.trim()
 const KOLON_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', minWidth: 0 } as const
@@ -147,7 +149,7 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
     baslikRef.current?.focus({ preventScroll: true })
   }, [adim])
   const adimaGit = (n: Adim) => {
-    adimaGirisi.current = Date.now()
+    adimaGirisi.current = saatMs()
     setAdim(n)
     setHataK(null)
     sayfaBasinaGit()
@@ -170,7 +172,7 @@ export function OdemeFormu({ dil, mobil, metin, ayar, kalemler, iller, adresler,
 
   const ileriTikla = (e?: MouseEvent) => {
     // Ö1: 4. adıma girer girmez gelen tekrar (çift tıklama, basılı Enter) gönderim sayılmaz.
-    if (adim === 4 && ((e?.detail ?? 0) > 1 || Date.now() - adimaGirisi.current < SON_ADIM_KILIDI_MS)) return
+    if (adim === 4 && ((e?.detail ?? 0) > 1 || saatMs() - adimaGirisi.current < SON_ADIM_KILIDI_MS)) return
     if (E.length > 0) {
       setHataK(E)
       return
