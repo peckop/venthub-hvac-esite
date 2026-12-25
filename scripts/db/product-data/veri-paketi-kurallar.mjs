@@ -246,28 +246,52 @@ export function hucreGeriAl(kolonDegeri, satir) {
  * KTL-309 · "Eski değer beklenen miydi" denetimi (yazma anındaki yarışa karşı). `katalog_yukle` koşullu güncelleme (beklenen eski değer) almaz; ne yazdığını ise
  * `satirlar[i].fark[kolon].eski` ile bildirir (RPC'nin O ANDA okuduğu değer). Bu işlev bildirilen eski değeri paketteki `beklenen_eski` ile karşılaştırır:
  * boş hücre beklenirken (beklenen_eski null) dolu değer bildirilmişse ya da beklenen değerden farklıysa sapmadır (başka bir yazıcı/panel araya girmiş demektir).
- * @param {{satirlar?: {fark?: Record<string, {eski?: unknown}>}[]}} rapor  RPC yanıtı (dilimler yazım sırasıyla birleştirilmiş)
+ * @param {{satirlar?: {fark?: Record<string, {eski?: unknown, yeni?: unknown}>}[]}} rapor  RPC yanıtı (dilimler yazım sırasıyla birleştirilmiş)
  * @param {object[]} rpcSatirlari  RPC'ye giden satırlar (rapor.satirlar ile AYNI sırada)
- * @param {object[]} hucreler  bu tablonun paket satırları (anahtar, hucre, beklenen_eski)
+ * @param {object[]} hucreler  bu tablonun YAZILACAK paket satırları (anahtar, hucre, beklenen_eski); zaten-yeni hücreler verilmez
  * @param {(x: object) => string} anahtarFn  RPC satırından paket anahtarı
- * @returns {{anahtar: string, hucre: string, eski: unknown, beklenen: unknown}[]}
+ * @param {Map<string, Record<string, unknown>> | null} [anlik]  plan anında okunan BÜTÜN kolon değerleri (anahtar → kolon → ham değer); verilirse bildirilen eski kolon onunla karşılaştırılır
+ * @returns {{anahtar: string, hucre: string, eski: unknown, beklenen: unknown, kolonEski: unknown}[]}
  */
-export function eskiSapmalari(rapor, rpcSatirlari, hucreler, anahtarFn) {
+export function eskiSapmalari(rapor, rpcSatirlari, hucreler, anahtarFn, anlik = null) {
+  const raporSatirlari = rapor?.satirlar
+  // KTL-309 denetim F5: rapor satırı sayısı gönderilen satır sayısıyla aynı olmalı; eksik dilim dizinleri kaydırıp sapmayı sessizce kaçırır
+  if (!Array.isArray(raporSatirlari) || raporSatirlari.length !== rpcSatirlari.length) {
+    throw new Error(`RPC raporunda ${Array.isArray(raporSatirlari) ? raporSatirlari.length : 0} satır var, gönderilen ${rpcSatirlari.length}: eski değer denetimi yapılamaz`)
+  }
   const sapma = []
   for (const [i, x] of rpcSatirlari.entries()) {
-    const fark = rapor?.satirlar?.[i]?.fark
+    const fark = raporSatirlari[i]?.fark
     if (!fark) continue
     const anahtar = anahtarFn(x)
+    // KTL-309 denetim F1: RPC bütün kolonu yeniden yazar; aynı jsonb kolonun BAŞKA alanına gelen yazım da ezilir. Plan anındaki bütün kolon değeriyle karşılaştırılır.
+    const kolonSapmasi = new Set()
+    const gorulen = anlik?.get(anahtar)
+    if (gorulen) {
+      for (const [kolon, f] of Object.entries(fark)) {
+        if (!Object.hasOwn(gorulen, kolon) || kolonEsit(f?.eski, gorulen[kolon])) continue
+        kolonSapmasi.add(kolon)
+        sapma.push({ anahtar, hucre: kolon, kolon, eski: f?.eski ?? null, beklenen: gorulen[kolon] ?? null, kolonEski: f?.eski ?? null })
+      }
+    }
+    // Hücre düzeyi: yalnız YAZILACAK hücreler verilmelidir (zaten-yeni hücre, aynı kolondaki başka bir yazım yüzünden sapma sayılmaz; F2)
     for (const s of hucreler.filter((h) => h.anahtar === anahtar)) {
       const { kolon, alan } = hucreAyir(s.hucre)
       const f = fark[kolon]
-      if (!f) continue
+      if (!f || kolonSapmasi.has(kolon)) continue
       const eski = alan ? nesne(f.eski)[alan] : f.eski
       const uygun = s.beklenen_eski === null ? bos(eski) : degerEsit(eski, s.beklenen_eski)
-      if (!uygun) sapma.push({ anahtar, hucre: s.hucre, eski: eski ?? null, beklenen: s.beklenen_eski })
+      if (!uygun) sapma.push({ anahtar, hucre: s.hucre, eski: eski ?? null, beklenen: s.beklenen_eski, kolonEski: f.eski ?? null })
     }
   }
   return sapma
+}
+
+/** Bütün kolon eşitliği: boş (null/undefined/boş nesne) ile boş eşittir; öteki değerler degerEsit ile. */
+function kolonEsit(a, b) {
+  const bosMu = (v) => v === undefined || v === null || (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0)
+  if (bosMu(a) || bosMu(b)) return bosMu(a) && bosMu(b)
+  return degerEsit(a, b)
 }
 
 /** Kuru koşu RPC yanıtı denetimi (yalnız güncelleme, yalnız izinli kolon). */

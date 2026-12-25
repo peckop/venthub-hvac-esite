@@ -162,6 +162,8 @@ export async function calis(a, paket, yol) {
   })
   /** RPC satırından paket anahtarı: tekli tabloda anahtar kolonu, bileşikte `<sku>#<kademe_no>` */
   const rpcAnahtari = (tablo, x) => (TABLOLAR[tablo].bilesik ? `${skuOfId.get(x.model_id)}#${x.kademe_no}` : x[TABLOLAR[tablo].anahtar])
+  /** KTL-309: RPC raporundaki eski değerler ↔ plan anındaki bütün kolon + yazılacak hücrelerin beklenen eskisi */
+  const eskiDenetimi = (tablo, rapor, satirlar) => eskiSapmalari(rapor, satirlar, yazilacakHucreler.get(tablo) ?? [], (x) => rpcAnahtari(tablo, x), anlik.get(tablo) ?? null)
 
   /* GERİ ALMA: yalnız yazılan değer yerindeyse eski hâle döner; sonradan değişene dokunmaz. */
   if (a.rollback) {
@@ -207,9 +209,16 @@ export async function calis(a, paket, yol) {
   const rapor = []
   const yazilacak = new Map() // tablo → Map(anahtar → { kolon: yeniDeğer })
   const onceki = []
+  // KTL-309: eski değer denetimi için plan anındaki bütün kolon değerleri ve yalnız YAZILACAK hücreler (tablo → ...)
+  const anlik = new Map() // tablo → Map(anahtar → { kolon: planDaOkunanHamDeğer })
+  const yazilacakHucreler = new Map() // tablo → paket satırları (durum 'yazilacak')
   for (const tablo of tablolar) {
     const mevcut = await oku(tablo, anahtarlariOf(tablo))
     const birikim = new Map()
+    const tabloAnlik = new Map()
+    const tabloHucreleri = []
+    anlik.set(tablo, tabloAnlik)
+    yazilacakHucreler.set(tablo, tabloHucreleri)
     for (const s of paket.satirlar.filter((r) => r.tablo === tablo)) {
       const m = mevcut.get(s.anahtar)
       const kimlik = { tablo, anahtar: s.anahtar, hucre: s.hucre }
@@ -221,6 +230,9 @@ export async function calis(a, paket, yol) {
       if (kr.durum === 'yazilacak') {
         birikim.set(s.anahtar, { ...(birikim.get(s.anahtar) ?? {}), [kolon]: kr.yeniKolon })
         onceki.push({ ...kimlik, onceki: kr.onceki })
+        tabloHucreleri.push(s)
+        const gorulen = tabloAnlik.get(s.anahtar) ?? {}
+        if (!Object.hasOwn(gorulen, kolon)) tabloAnlik.set(s.anahtar, { ...gorulen, [kolon]: m[kolon] ?? null })
       }
     }
     yazilacak.set(tablo, birikim)
@@ -247,7 +259,7 @@ export async function calis(a, paket, yol) {
     const sorun = rpcDenetle(kuru, satirlar.length, { izinli: [...new Set([...birikim.values()].flatMap((o) => Object.keys(o)))] })
     if (sorun.length) { console.error(`⛔ KURU KOŞU REDDEDİLDİ (${tablo})\n  ${sorun.join('\n  ')}`); return 3 }
     // KTL-309: RPC'nin kuru koşuda O ANDA okuduğu eski değer paketin beklediğiyle aynı olmalı (plan okumasıyla kuru koşu arasında araya giren yazım yakalanır)
-    const sapma = eskiSapmalari(kuru, satirlar, paket.satirlar.filter((r) => r.tablo === tablo), (x) => rpcAnahtari(tablo, x))
+    const sapma = eskiDenetimi(tablo, kuru, satirlar)
     if (sapma.length) { console.error(`⛔ EKSİK ÖN KOŞUL: plan okumasından sonra hücre değişmiş (${tablo}) — HİÇ YAZILMADI\n  ${sapmaMetni(sapma)}`); return 3 }
     hazir.push({ tablo, satirlar, izinli: [...new Set([...birikim.values()].flatMap((o) => Object.keys(o)))] })
   }
@@ -260,18 +272,28 @@ export async function calis(a, paket, yol) {
   for (const { tablo, satirlar, izinli } of hazir) {
     const yeniden = await yukle(tablo, satirlar, true)
     const sorun = rpcDenetle(yeniden, satirlar.length, { izinli })
-    const sapma = eskiSapmalari(yeniden, satirlar, paket.satirlar.filter((r) => r.tablo === tablo), (x) => rpcAnahtari(tablo, x))
+    const sapma = eskiDenetimi(tablo, yeniden, satirlar)
     if (sorun.length || sapma.length) { console.error(`⛔ YAZIM ÖNCESİ KURU KOŞU REDDEDİLDİ (${tablo}) — HİÇ YAZILMADI\n  ${[...sorun, ...(sapma.length ? [sapmaMetni(sapma)] : [])].join('\n  ')}`); return 3 }
   }
+  const yazilanTablolar = []
   for (const { tablo, satirlar } of hazir) {
     const yazim = await yukle(tablo, satirlar, false)
+    yazilanTablolar.push(tablo)
+    const kalan = hazir.map((h) => h.tablo).filter((t) => !yazilanTablolar.includes(t))
+    const durumMetni = `yazılan tablolar: ${yazilanTablolar.join(', ')} · YAZILMAYAN: ${kalan.length ? kalan.join(', ') : 'yok'}`
     writeFileSync(join(a.cikti, `yazim-${ad}-${tablo}-${damga()}.json`), JSON.stringify(yazim, null, 1))
     // yazımın kendi raporu eski değeri bildirir: son pencerede araya giren yazım ezildiyse değerler dosyaya alınır (geri yükleme için), işlem hata ile biter
-    const ezilen = eskiSapmalari(yazim, satirlar, paket.satirlar.filter((r) => r.tablo === tablo), (x) => rpcAnahtari(tablo, x))
+    let ezilen
+    try {
+      ezilen = eskiDenetimi(tablo, yazim, satirlar)
+    } catch (e) {
+      console.error(`⛔ YAZILDI ama rapor doğrulanamadı (${tablo}): ${e.message} · ${durumMetni} · yedek: ${yedek}`)
+      return 1
+    }
     if (ezilen.length) {
       const dosya = join(a.cikti, `ezilen-${ad}-${tablo}-${damga()}.json`)
       writeFileSync(dosya, JSON.stringify({ kiraci, paket: ad, tablo, ezilen }, null, 1))
-      console.error(`⛔ YAZILDI ama DOLU DEĞER EZİLDİ (${tablo}): ${sapmaMetni(ezilen)} · ezilen değerler: ${dosya} · yedek: ${yedek}`)
+      console.error(`⛔ YAZILDI ama DOLU DEĞER EZİLDİ (${tablo}): ${sapmaMetni(ezilen)} · ezilen değerler (bütün kolon eski hâliyle): ${dosya} · ${durumMetni} · yedek: ${yedek}`)
       return 1
     }
   }

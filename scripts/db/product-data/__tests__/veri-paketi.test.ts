@@ -344,9 +344,36 @@ describe('KTL-309: eskiSapmalari (RPC raporundaki eski değer ↔ paketin beklen
     const satirlar = [{ sku: 'VRT-1' }, { sku: 'VRT-2' }]
     const hucreler = [hucre('VRT-1', 'teknik.a', null), hucre('VRT-2', 'teknik.a', null)]
     const rapor = { satirlar: [{ fark: { teknik: { eski: { a: 7 }, yeni: { a: 5 } } } }, { fark: { teknik: { eski: {}, yeni: { a: 5 } } } }] }
-    expect(eskiSapmalari(rapor, satirlar, hucreler, anahtarFn)).toEqual([{ anahtar: 'VRT-1', hucre: 'teknik.a', eski: 7, beklenen: null }])
-    expect(eskiSapmalari({ satirlar: [] }, satirlar, hucreler, anahtarFn)).toEqual([])
+    expect(eskiSapmalari(rapor, satirlar, hucreler, anahtarFn)).toEqual([{ anahtar: 'VRT-1', hucre: 'teknik.a', eski: 7, beklenen: null, kolonEski: { a: 7 } }])
     expect(eskiSapmalari({ satirlar: [{ fark: {} }, { fark: {} }] }, satirlar, hucreler, anahtarFn)).toEqual([])
+  })
+  it('F5: rapor satır sayısı gönderilenle aynı değilse (eksik dilim, rapor yok) sessiz geçmez, fırlatır', () => {
+    const satirlar = [{ sku: 'VRT-1' }, { sku: 'VRT-2' }]
+    expect(() => eskiSapmalari({ satirlar: [] }, satirlar, [], anahtarFn)).toThrow(/eski değer denetimi yapılamaz/)
+    expect(() => eskiSapmalari({ satirlar: [{ fark: {} }] }, satirlar, [], anahtarFn)).toThrow(/1 satır var, gönderilen 2/)
+    expect(() => eskiSapmalari(undefined as never, satirlar, [], anahtarFn)).toThrow()
+  })
+  it('F1: paketin yazmadığı BAŞKA alana gelen yazım (bütün kolon planla uyuşmaz) sapmadır; kolon aynıysa sapma yok', () => {
+    const rpc = [{ sku: 'S' }]
+    const hucreler = [hucre('S', 'teknik.a', null)]
+    const baskaAlan = { satirlar: [{ fark: { teknik: { eski: { c: 99 }, yeni: { a: 5, c: 99 } } } }] }
+    // alan düzeyi bakış (anlık görüntü yok) bunu göremez; plan anlığı verilince kolon düzeyinde yakalanır
+    expect(eskiSapmalari(baskaAlan, rpc, hucreler, anahtarFn)).toEqual([])
+    const anlik = new Map([['S', { teknik: null }]])
+    const sonuc = eskiSapmalari(baskaAlan, rpc, hucreler, anahtarFn, anlik)
+    expect(sonuc).toEqual([{ anahtar: 'S', hucre: 'teknik', kolon: 'teknik', eski: { c: 99 }, beklenen: null, kolonEski: { c: 99 } }])
+    // plan anında teknik = {c: 99} idiyse (değişmemiş) sapma yok; boş nesne ile null eşdeğer
+    expect(eskiSapmalari(baskaAlan, rpc, hucreler, anahtarFn, new Map([['S', { teknik: { c: 99 } }]]))).toEqual([])
+    expect(eskiSapmalari({ satirlar: [{ fark: { teknik: { eski: {}, yeni: { a: 5 } } } }] }, rpc, hucreler, anahtarFn, anlik)).toEqual([])
+    expect(eskiSapmalari({ satirlar: [{ fark: { teknik: { eski: null, yeni: { a: 5 } } } }] }, rpc, hucreler, anahtarFn, new Map([['S', { teknik: {} }]]))).toEqual([])
+  })
+  it('F2: zaten-yeni hücre sapma sayılmaz (yalnız yazılacak hücreler verilir); kolonun gerçek eski hâli planla aynıysa kapı sessiz', () => {
+    const rpc = [{ sku: 'S' }]
+    const yazilacak = [hucre('S', 'teknik.b', null)] // teknik.a zaten yeni değerde olduğu için paket yazılacak listesine girmez
+    const rapor = { satirlar: [{ fark: { teknik: { eski: { a: 7 }, yeni: { a: 7, b: 5 } } } }] }
+    expect(eskiSapmalari(rapor, rpc, yazilacak, anahtarFn, new Map([['S', { teknik: { a: 7 } }]]))).toEqual([])
+    // eski yöntemle (bütün paket hücreleri verilirse) yanlış alarm çıkardı: davranışı sabitliyoruz
+    expect(eskiSapmalari(rapor, rpc, [hucre('S', 'teknik.a', null), ...yazilacak], anahtarFn)).toHaveLength(1)
   })
   it('beklenen değer verilmişse yalnız o değer geçer; bütün kolon hücresinde jsonb eşitliği', () => {
     const hucreler = [hucre('VRT-1', 'teknik.a', 3), hucre('VRT-1', 'olcu_cizimi', null)]
