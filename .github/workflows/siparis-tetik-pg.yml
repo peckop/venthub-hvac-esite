@@ -87,6 +87,7 @@ on:
       - 'scripts/db/geri-alma/20261225190000_iade_numarasi.geri-al.sql'
       - 'scripts/db/alt458-golge-sinama.sql'
       - 'supabase/baselines/2026-12-25_public_schema.sql'
+      - 'supabase/baselines/2026-12-26_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
   push:
     branches: [master]
@@ -124,6 +125,7 @@ on:
       - 'scripts/db/geri-alma/20261225190000_iade_numarasi.geri-al.sql'
       - 'scripts/db/alt458-golge-sinama.sql'
       - 'supabase/baselines/2026-12-25_public_schema.sql'
+      - 'supabase/baselines/2026-12-26_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
   workflow_dispatch:
 

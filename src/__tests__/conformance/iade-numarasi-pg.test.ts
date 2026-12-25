@@ -26,7 +26,7 @@ const ZORUNLU = process.env.VENTHUB_TEST_PG_ZORUNLU === '1'
 const KOK = path.resolve(__dirname, '../../..')
 const YOL = {
   onsoz: path.join(KOK, 'supabase/baselines/00_golge_onsoz.sql'),
-  taban: path.join(KOK, 'supabase/baselines/2026-12-25_public_schema.sql'),
+  taban: path.join(KOK, 'supabase/baselines/2026-12-26_public_schema.sql'),
   mig: path.join(KOK, 'supabase/migrations/20261225190000_iade_numarasi.sql'),
   geri: path.join(KOK, 'scripts/db/geri-alma/20261225190000_iade_numarasi.geri-al.sql'),
   sinama: path.join(KOK, 'scripts/db/alt458-golge-sinama.sql'),
