@@ -27,7 +27,7 @@ const SUZGEC_ADI: Readonly<Record<Suzgec, 'sy.s-musteri' | 'sy.s-personel' | 'bb
  * İstemci ve rol eylemi PARAMETREDİR: üretimde oturumlu sunucu istemcisi ve `kaydetRol`; ölçüm yolunda yalnız sahte örnek veri ve `rolEylemi` YOK
  * (rol formu çizilir ama devre dışıdır, hiçbir yazma çağrısı yapılmaz). Bu dosya kapı çağırmaz, istemci kurmaz ve ortam bayrağı okumaz.
  */
-export function UyelerGovdesi({ supabase, lang, suzgec, rolEylemi }: { supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; rolEylemi?: RolEylemi }) {
+export function UyelerGovdesi({ supabase, lang, suzgec, rolEylemi, personelAdresi }: { supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; rolEylemi?: RolEylemi; personelAdresi?: string }) {
   const metin = uyeMetniDilden(lang)
   return (
     <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
@@ -36,9 +36,16 @@ export function UyelerGovdesi({ supabase, lang, suzgec, rolEylemi }: { supabase:
           <h1 style={{ margin: 0 }}>{metin['pn.site-kullanicilar']}</h1>
           <p style={{ margin: 0 }}>{metin['sy.alt-uye']}</p>
         </div>
-        <Button tur="cerceveli" disabled aria-disabled="true" title={metin['pu.henuz-acik-degil']}>
-          {metin['sy.personel-git']}
-        </Button>
+        {/* Adres verilirse (üretim sayfası) bağlantı Kullanıcılar ekranına gider; verilmezse (ölçüm yolu: o ekranın ölçüm karşılığı yok) devre dışı kalır. */}
+        {personelAdresi === undefined ? (
+          <Button tur="cerceveli" disabled aria-disabled="true" title={metin['pu.henuz-acik-degil']}>
+            {metin['sy.personel-git']}
+          </Button>
+        ) : (
+          <Button tur="cerceveli" href={personelAdresi}>
+            {metin['sy.personel-git']}
+          </Button>
+        )}
       </header>
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
