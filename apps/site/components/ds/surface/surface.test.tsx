@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useRef } from 'react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { AyarKalipCtx } from '../shell/ayarKalip'
@@ -68,6 +69,23 @@ describe('Badge', () => {
       )
       expect(screen.getByText('Kabul').getAttribute('data-durum')).toBe('kabul')
       expect(screen.getByText('Başka').hasAttribute('data-durum')).toBe(false)
+    } finally {
+      kabuk.remove()
+    }
+  })
+
+  it('sunucu çıktısı panelde bile zeminsiz (hidrasyon uyuşmazlığı yok); istemci gerçek değere geçer', () => {
+    document.documentElement.dataset.gorsel = '2'
+    const kabuk = document.createElement('div')
+    kabuk.setAttribute('data-panel-shell', '')
+    document.body.append(kabuk)
+    try {
+      // renderToString sunucu anlık görüntüsünü kullanır: panel işaretleri belgede olsa da dolu hap seçilmez.
+      const html = renderToString(<Badge sinif="hukum" durum="kabul">Kabul</Badge>)
+      expect(html).not.toContain('data-durum')
+      expect(html).toContain('background:transparent')
+      const { container } = render(<Badge sinif="hukum" durum="kabul">Kabul</Badge>)
+      expect(container.querySelector('[data-durum="kabul"]')).not.toBeNull()
     } finally {
       kabuk.remove()
     }
