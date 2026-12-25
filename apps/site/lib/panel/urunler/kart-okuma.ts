@@ -67,7 +67,7 @@ function teknikCoz(ham: unknown): TeknikSatiri[] {
   const satirlar: TeknikSatiri[] = []
   for (const anahtar of Object.keys(ham).sort()) {
     const deger = teknikDegeri(ham[anahtar])
-    if (deger !== null) satirlar.push({ anahtar, deger })
+    if (deger !== null) satirlar.push({ anahtar, deger, ham: ham[anahtar] })
   }
   return satirlar
 }
@@ -109,6 +109,7 @@ export function kartCoz(ham: unknown, satir: UrunSatiri): UrunKarti | null {
     kdvOrani: kdv,
     kaynak: kaynakSinifi(ham.kaynak),
     guncelleme,
+    slugEn: metinVeyaNull(ham.slug_en),
     aileId: metinVeyaNull(ham.aile_id) ?? satir.aileId,
     seriAd: satir.aileAdTr,
     markaAd: satir.markaAd,

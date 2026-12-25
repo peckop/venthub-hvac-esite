@@ -1,0 +1,376 @@
+import type { Database } from '@db/database.types'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { describe, expect, it, vi } from 'vitest'
+
+import { slugUret } from './slug'
+import { rpcHatasiniEsle, urunuEkle, urunuGuncelle } from './yazma'
+
+/**
+ * TSR-260 PR2: yazma servisi. Ağ yok, CANLI VERİTABANI YOK: Supabase istemcisi sahte; her RPC çağrısı kaydedilir.
+ * Beyaz liste, kaynak kuralı, kiracı kimliği, hata eşlemesi ve sızıntı testleri burada.
+ */
+const KIRACI = '11111111-1111-4111-8111-111111111111'
+const ID = '33333333-3333-4333-8333-333333333333'
+const SERI = '22222222-2222-4222-8222-222222222222'
+const DAMGA = '2026-12-24T22:15:03.123456+00:00'
+const YENI_DAMGA = '2026-12-25T10:00:00.654321+00:00'
+
+interface Yanit {
+  data?: unknown
+  error?: { code?: string; message?: string } | null
+}
+interface Cagri {
+  ad: string
+  arg: Record<string, unknown>
+}
+
+const listeSatiri = (ek: Record<string, unknown> = {}): Record<string, unknown> => ({
+  id: ID, sku: 'FAN-1', model_kodu: 'MK-1', ad_tr: 'Fan 1', ad_en: 'Fan EN 1', aile_id: SERI, aile_ad_tr: 'Lineo', marka_ad: 'Vortice', durum: 'yayinda',
+  teklif_modu: true, kdv_orani: 20, kaynak: 'unopim', guncelleme: DAMGA, gorsel_sayisi: 2, stok_adedi: null, fiyat: null, ...ek,
+})
+const modelSatiri = (ek: Record<string, unknown> = {}): Record<string, unknown> => ({
+  id: ID, tenant_id: KIRACI, aile_id: SERI, sku: 'FAN-1', model_kodu: 'MK-1', ad_tr: 'Fan 1', ad_en: 'Fan EN 1', kisa_aciklama_tr: 'Sessiz fan', kisa_aciklama_en: null,
+  teknik: { debi: [1250, 'm3/h'], ip: 'IP44' }, ekstra: ['Sessiz', 'Enerji sınıfı A'], durum: 'yayinda', teklif_modu: true, kdv_orani: 20, kaynak: 'unopim', updated_at: DAMGA, ...ek,
+})
+
+function istemci(o: { model?: Record<string, unknown>; yaz?: Yanit | Error; liste?: Record<string, unknown> }) {
+  const cagrilar: Cagri[] = []
+  const rpc = vi.fn(async (ad: string, arg: Record<string, unknown>) => {
+    cagrilar.push({ ad, arg })
+    if (ad === 'katalog_panel_model_liste') {
+      const satir = o.liste ?? listeSatiri({ kaynak: o.model?.kaynak ?? 'unopim' })
+      return { data: { toplam: 1, sayfa: 1, boyut: 200, satirlar: [satir] }, error: null }
+    }
+    if (ad === 'katalog_panel_model_oku') return { data: o.model ?? modelSatiri(), error: null }
+    if (ad === 'katalog_urun_guncelle' || ad === 'katalog_urun_ekle') {
+      if (o.yaz instanceof Error) throw o.yaz
+      return { data: o.yaz?.data ?? null, error: o.yaz?.error ?? null }
+    }
+    return { data: null, error: null }
+  })
+  const yazmalar = () => cagrilar.filter((c) => c.ad.startsWith('katalog_urun_'))
+  return { supabase: { rpc } as unknown as SupabaseClient<Database>, cagrilar, yazmalar }
+}
+
+const tamam = (islem: string, sku = 'FAN-1'): Yanit => ({ data: { id: ID, sku, updated_at: YENI_DAMGA, islem } })
+const panelUrunu = (ek: Record<string, unknown> = {}) => modelSatiri({ kaynak: 'panel', slug_en: 'fan-en-1', ...ek })
+const hataYaniti = (code: string, message = 'katalog_urun_guncelle: ham sql ayrintisi tenant=' + KIRACI): Yanit => ({ error: { code, message } })
+
+describe('UnoPIM ürünü: beyaz liste (HL-6, derinlemesine savunma)', () => {
+  it('durum, teklif_modu, kdv_orani RPC çağrısına AYNEN girer', async () => {
+    const k = istemci({ yaz: tamam('guncelle') })
+    const s = await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { durum: 'taslak', teklif_modu: false, kdv_orani: 10 })
+    expect(s).toEqual({ ok: true, islem: 'guncelle', sku: 'FAN-1', guncelleme: YENI_DAMGA })
+    expect(k.yazmalar()).toHaveLength(1)
+    expect(k.yazmalar()[0]).toEqual({
+      ad: 'katalog_urun_guncelle',
+      arg: { p_tenant_id: KIRACI, p_id: ID, p_alanlar: { durum: 'taslak', teklif_modu: false, kdv_orani: 10 }, p_beklenen_guncelleme: DAMGA },
+    })
+  })
+
+  for (const alan of ['ad_tr', 'ad_en', 'kisa_aciklama_tr', 'kisa_aciklama_en', 'ekstra', 'teknik', 'model_kodu', 'aile_id', 'sku', 'slug_tr', 'slug_en', 'kaynak', 'tenant_id', 'id', 'updated_at', 'created_at', 'hiz_profili', 'isi_egrisi', 'kontrol']) {
+    it(`UnoPIM: ${alan} gönderilirse RPC ÇAĞRILMAZ ve kod hatası döner`, async () => {
+      const k = istemci({ yaz: tamam('guncelle') })
+      const s = await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { durum: 'taslak', [alan]: alan === 'teknik' ? { debi: 5 } : 'x' })
+      expect(s).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+      expect(k.yazmalar()).toHaveLength(0)
+    })
+  }
+
+  it('kaynak NULL ya da bilinmeyen değerse UnoPIM sayılır (kilitli)', async () => {
+    for (const kaynak of [null, 'baska', '']) {
+      const k = istemci({ model: modelSatiri({ kaynak }), yaz: tamam('guncelle') })
+      const s = await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { ad_tr: 'Yeni ad' })
+      expect(s, String(kaynak)).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+      expect(k.yazmalar()).toHaveLength(0)
+    }
+  })
+
+  it('istemci kaynak beyan edemez: gövdedeki kaynak alanı reddedilir (panel ürünü gibi davranılmaz)', async () => {
+    const k = istemci({ yaz: tamam('guncelle') })
+    const s = await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { kaynak: 'panel', ad_tr: 'Yeni' })
+    expect(s.ok).toBe(false)
+    expect(k.yazmalar()).toHaveLength(0)
+  })
+})
+
+describe('panel ürünü: yazılabilir küme ve sistem alanları', () => {
+  it('Genel ve Teknik alanları kabul edilir; slug/sku/kaynak gövdede YOK', async () => {
+    const k = istemci({ model: panelUrunu(), yaz: tamam('guncelle') })
+    const girdi = { ad_tr: 'Fan 1B', ad_en: null, kisa_aciklama_tr: 'Yeni', ekstra: ['Bir', 'İki'], teknik: { ip: 'IP54', debi: [1500, 'm3/h'] }, durum: 'taslak', teklif_modu: false, kdv_orani: 20 }
+    const s = await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, girdi)
+    expect(s.ok).toBe(true)
+    const arg = k.yazmalar()[0]?.arg as { p_alanlar: Record<string, unknown> }
+    expect(arg.p_alanlar).toEqual(girdi)
+    for (const yasak of ['sku', 'kaynak', 'tenant_id', 'id', 'created_at', 'updated_at', 'hiz_profili', 'isi_egrisi', 'hiz_profili_kaynak', 'isi_egrisi_kaynak', 'aile_id', 'model_kodu']) {
+      expect(Object.keys(arg.p_alanlar), yasak).not.toContain(yasak)
+    }
+  })
+
+  for (const alan of ['sku', 'kaynak', 'tenant_id', 'id', 'created_at', 'updated_at', 'hiz_profili', 'isi_egrisi', 'hiz_profili_kaynak', 'isi_egrisi_kaynak', 'aile_id', 'model_kodu', 'slug_tr', 'bilinmeyen']) {
+    it(`panel: ${alan} güncellemede ASLA gönderilemez (RPC çağrılmaz)`, async () => {
+      const k = istemci({ model: panelUrunu(), yaz: tamam('guncelle') })
+      const s = await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { ad_tr: 'Yeni ad', [alan]: 'x' })
+      expect(s).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+      expect(k.yazmalar()).toHaveLength(0)
+    })
+  }
+
+  it('teknik: kartta bulunmayan yeni anahtar kod hatası (PR2 yeni anahtar eklemez)', async () => {
+    const k = istemci({ model: panelUrunu(), yaz: tamam('guncelle') })
+    const s = await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { teknik: { yeni_anahtar: 5 } })
+    expect(s).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+    expect(k.yazmalar()).toHaveLength(0)
+  })
+
+  it('teknik: açık null o anahtarı siler (gövdede null aynen gider)', async () => {
+    const k = istemci({ model: panelUrunu(), yaz: tamam('guncelle') })
+    await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { teknik: { ip: null } })
+    expect((k.yazmalar()[0]?.arg as { p_alanlar: unknown }).p_alanlar).toEqual({ teknik: { ip: null } })
+  })
+
+  it('ekstra / teknik: gönderilmediyse çağrıda YOK; gönderildiyse tam değer (kısmi dizi dönüştürülmez)', async () => {
+    const k = istemci({ model: panelUrunu(), yaz: tamam('guncelle') })
+    await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { ad_tr: 'Yeni ad' })
+    const a1 = (k.yazmalar()[0]?.arg as { p_alanlar: Record<string, unknown> }).p_alanlar
+    expect(a1).toEqual({ ad_tr: 'Yeni ad' })
+    expect('ekstra' in a1).toBe(false)
+    await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { ekstra: ['Sessiz', 'Enerji sınıfı A', 'Yeni madde'] })
+    expect((k.yazmalar()[1]?.arg as { p_alanlar: unknown }).p_alanlar).toEqual({ ekstra: ['Sessiz', 'Enerji sınıfı A', 'Yeni madde'] })
+  })
+
+  it('değişen alan yoksa RPC çağrılmaz ve `degismez` döner (beklenen damga korunur)', async () => {
+    const k = istemci({ model: panelUrunu(), yaz: tamam('guncelle') })
+    const s = await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, {})
+    expect(s).toEqual({ ok: true, islem: 'degismez', sku: 'FAN-1', guncelleme: DAMGA })
+    expect(k.yazmalar()).toHaveLength(0)
+  })
+
+  it('RPC `degismez` döndürürse sonuç degismez + yeni damga', async () => {
+    const k = istemci({ model: panelUrunu(), yaz: tamam('degismez') })
+    const s = await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { ad_tr: 'Fan 1' })
+    expect(s).toEqual({ ok: true, islem: 'degismez', sku: 'FAN-1', guncelleme: YENI_DAMGA })
+  })
+
+  it('yayına alırken slug_en boşsa ad_en\'den SUNUCUDA üretilir; dolu slug_en varsa gönderilmez', async () => {
+    const k1 = istemci({ model: panelUrunu({ durum: 'taslak', slug_en: null }), yaz: tamam('guncelle') })
+    await urunuGuncelle(k1.supabase, KIRACI, 'FAN-1', DAMGA, { durum: 'yayinda' })
+    expect((k1.yazmalar()[0]?.arg as { p_alanlar: unknown }).p_alanlar).toEqual({ durum: 'yayinda', slug_en: 'fan-en-1' })
+    const k2 = istemci({ model: panelUrunu({ durum: 'taslak', slug_en: 'fan-en-1' }), yaz: tamam('guncelle') })
+    await urunuGuncelle(k2.supabase, KIRACI, 'FAN-1', DAMGA, { durum: 'yayinda' })
+    expect((k2.yazmalar()[0]?.arg as { p_alanlar: unknown }).p_alanlar).toEqual({ durum: 'yayinda' })
+    const k3 = istemci({ model: panelUrunu({ durum: 'taslak', slug_en: null }), yaz: tamam('guncelle') })
+    await urunuGuncelle(k3.supabase, KIRACI, 'FAN-1', DAMGA, { kdv_orani: 10 })
+    expect((k3.yazmalar()[0]?.arg as { p_alanlar: unknown }).p_alanlar).toEqual({ kdv_orani: 10 })
+  })
+})
+
+describe('girdi doğrulama (uzunluk, tip, sınır)', () => {
+  const dene = async (girdi: unknown, model = panelUrunu()) => {
+    const k = istemci({ model, yaz: tamam('guncelle') })
+    return { sonuc: await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, girdi), k }
+  }
+
+  it('ad 200, kısa açıklama 2000, madde 500, madde sayısı 50 sınırları: aşan alan hatası, RPC çağrılmaz', async () => {
+    const uzun = (n: number) => 'a'.repeat(n + 1)
+    for (const [girdi, alan] of [
+      [{ ad_tr: uzun(200) }, 'ad_tr'],
+      [{ ad_en: uzun(200) }, 'ad_en'],
+      [{ kisa_aciklama_tr: uzun(2000) }, 'kisa_aciklama_tr'],
+      [{ ekstra: [uzun(500)] }, 'ekstra'],
+      [{ ekstra: Array.from({ length: 51 }, (_, i) => `m${i}`) }, 'ekstra'],
+      [{ kdv_orani: 101 }, 'kdv_orani'],
+      [{ kdv_orani: -1 }, 'kdv_orani'],
+      [{ durum: 'silindi' }, 'durum'],
+    ] as const) {
+      const { sonuc, k } = await dene(girdi)
+      expect(sonuc, alan).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { [alan]: 'gecersiz' } } })
+      expect(k.yazmalar()).toHaveLength(0)
+    }
+  })
+
+  it('ad_tr boş: zorunlu; tipi yanlış değerler gecersiz', async () => {
+    expect((await dene({ ad_tr: '   ' })).sonuc).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { ad_tr: 'zorunlu' } } })
+    expect((await dene({ kdv_orani: '20' })).sonuc).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { kdv_orani: 'gecersiz' } } })
+    expect((await dene({ teklif_modu: 'evet' })).sonuc).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { teklif_modu: 'gecersiz' } } })
+  })
+
+  it('teknik değer boyutu ve türü sınırlıdır; sonsuz/NaN sayı reddedilir; NUL karakteri reddedilir', async () => {
+    const k = (await dene({ teknik: { ip: 'x'.repeat(501) } })).sonuc
+    expect(k).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { 'teknik.ip': 'gecersiz' } } })
+    expect((await dene({ teknik: { ip: { icerik: 1 } } })).sonuc.ok).toBe(false)
+    expect((await dene({ teknik: { ip: Number.POSITIVE_INFINITY } })).sonuc.ok).toBe(false)
+    expect((await dene({ ad_tr: 'a' + String.fromCharCode(0) + 'b' })).sonuc.ok).toBe(false)
+    expect((await dene({ teknik: { __proto__x: 1 } })).sonuc.ok).toBe(false)
+  })
+
+  it('gövde nesne değilse kod hatası; beklenen damga biçimsizse RPC çağrılmaz', async () => {
+    for (const bozuk of [null, 'x', 5, ['a']]) expect((await dene(bozuk)).sonuc).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+    const k = istemci({ model: panelUrunu(), yaz: tamam('guncelle') })
+    for (const damga of ['', 'now', 'infinity', '2026-12-24 22:15:03', 'x'.repeat(100)]) {
+      expect(await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', damga, { ad_tr: 'Y' }), damga).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+    }
+    expect(k.yazmalar()).toHaveLength(0)
+  })
+})
+
+describe('kiracı kimliği YALNIZ oturumdan (parametre)', () => {
+  it('kiracı yoksa (belirteçte yok) hiçbir RPC çağrılmaz: yetkisiz', async () => {
+    const k = istemci({ yaz: tamam('guncelle') })
+    expect(await urunuGuncelle(k.supabase, null, 'FAN-1', DAMGA, { durum: 'taslak' })).toEqual({ ok: false, hata: { kod: 'yetkisiz' } })
+    expect(await urunuEkle(k.supabase, null, { sku: 'A-1', aile_id: SERI, ad_tr: 'Ad' })).toEqual({ ok: false, hata: { kod: 'yetkisiz' } })
+    expect(k.cagrilar).toHaveLength(0)
+  })
+
+  it('gövdedeki tenant_id kiracı yerine geçmez: reddedilir; RPC her zaman parametredeki kiracıyla çağrılır', async () => {
+    const baska = '99999999-9999-4999-8999-999999999999'
+    const k = istemci({ model: panelUrunu(), yaz: tamam('guncelle') })
+    expect((await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { tenant_id: baska, ad_tr: 'Y' })).ok).toBe(false)
+    expect((await urunuEkle(k.supabase, KIRACI, { tenant_id: baska, sku: 'A-1', aile_id: SERI, ad_tr: 'Ad' })).ok).toBe(false)
+    expect(k.yazmalar()).toHaveLength(0)
+    await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { ad_tr: 'Y' })
+    expect(k.cagrilar.every((c) => c.arg.p_tenant_id === KIRACI || c.arg.p_tenant === KIRACI)).toBe(true)
+    expect(JSON.stringify(k.yazmalar())).not.toContain(baska)
+  })
+})
+
+describe('okuma hâlleri (yazmadan önce)', () => {
+  it('ürün yok: P0002 benzeri `yok`, RPC yazılmaz', async () => {
+    const k = istemci({ yaz: tamam('guncelle') })
+    const bos = vi.fn(async () => ({ data: { toplam: 0, sayfa: 1, boyut: 200, satirlar: [] }, error: null }))
+    const s = await urunuGuncelle({ rpc: bos } as unknown as SupabaseClient<Database>, KIRACI, 'YOK-1', DAMGA, { durum: 'taslak' })
+    expect(s).toEqual({ ok: false, hata: { kod: 'yok' } })
+    expect(k.yazmalar()).toHaveLength(0)
+  })
+
+  it('okuma çöktüyse `ag` (yazma denenmez); okuma 42501 ise `yetkisiz`', async () => {
+    const coktu = vi.fn(async () => {
+      throw new Error('ağ')
+    })
+    expect(await urunuGuncelle({ rpc: coktu } as unknown as SupabaseClient<Database>, KIRACI, 'FAN-1', DAMGA, { durum: 'taslak' })).toEqual({ ok: false, hata: { kod: 'ag' } })
+    const yetkisiz = vi.fn(async () => ({ data: null, error: { code: '42501' } }))
+    expect(await urunuGuncelle({ rpc: yetkisiz } as unknown as SupabaseClient<Database>, KIRACI, 'FAN-1', DAMGA, { durum: 'taslak' })).toEqual({ ok: false, hata: { kod: 'yetkisiz' } })
+  })
+})
+
+describe('hata kodu → HL eşlemesi ve sızıntı yok (HL-7..HL-10)', () => {
+  const durumlar: [string, unknown][] = [
+    ['22004', { kod: 'dogrulama', alanlar: {} }],
+    ['22023', { kod: 'kayit-yapilamadi' }],
+    ['VH409', { kod: 'eski' }],
+    ['P0002', { kod: 'yok' }],
+    ['42501', { kod: 'yetkisiz' }],
+    ['54000', { kod: 'ag' }],
+    ['XX000', { kod: 'kayit-yapilamadi' }],
+  ]
+  for (const [kod, beklenen] of durumlar) {
+    it(`güncelleme: ${kod} → ${JSON.stringify(beklenen)}; ham SQL/kiracı sonuçta yok`, async () => {
+      const k = istemci({ model: panelUrunu({ durum: 'taslak' }), yaz: hataYaniti(kod) })
+      const s = await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { kdv_orani: 10 })
+      expect(s).toEqual({ ok: false, hata: beklenen })
+      const metin = JSON.stringify(s)
+      expect(metin).not.toContain('ham sql')
+      expect(metin).not.toContain(KIRACI)
+      expect(metin).not.toContain('katalog_urun')
+    })
+  }
+
+  it('23514: yayında + ad_en boş → alan hatası ad_en; teknik gönderildiyse teknik; başka durumda genel', async () => {
+    const yayin = istemci({ model: panelUrunu({ durum: 'taslak', ad_en: null }), yaz: hataYaniti('23514') })
+    expect(await urunuGuncelle(yayin.supabase, KIRACI, 'FAN-1', DAMGA, { durum: 'yayinda' })).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { ad_en: 'zorunlu' } } })
+    const teknik = istemci({ model: panelUrunu({ durum: 'taslak' }), yaz: hataYaniti('23514') })
+    expect(await urunuGuncelle(teknik.supabase, KIRACI, 'FAN-1', DAMGA, { teknik: { ip: 'x' } })).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { teknik: 'gecersiz' } } })
+    const genel = istemci({ model: panelUrunu({ durum: 'taslak' }), yaz: hataYaniti('23514') })
+    expect(await urunuGuncelle(genel.supabase, KIRACI, 'FAN-1', DAMGA, { kdv_orani: 5 })).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: {} } })
+  })
+
+  it('ağ kopması (rpc fırlatır): `ag`, girdi sunucuda tutulmaz', async () => {
+    const k = istemci({ model: panelUrunu(), yaz: new Error('fetch failed') })
+    expect(await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { kdv_orani: 5 })).toEqual({ ok: false, hata: { kod: 'ag' } })
+  })
+
+  it('RPC dönüşü beklenen şekilde değilse `ag` (yeni damga bilinmiyor: istemci eski damgayla yeniden dener, VH409 yenilemeye yol açar)', async () => {
+    const k = istemci({ model: panelUrunu(), yaz: { data: { id: ID } } })
+    expect(await urunuGuncelle(k.supabase, KIRACI, 'FAN-1', DAMGA, { kdv_orani: 5 })).toEqual({ ok: false, hata: { kod: 'ag' } })
+  })
+
+  it('rpcHatasiniEsle: 23505 yalnız RPC\'nin sku çakışmasında model kodu hatasıdır', () => {
+    const ip = { adEnBos: false, teknikGonderildi: false }
+    expect(rpcHatasiniEsle('23505', 'katalog_urun_ekle: sku zaten var: FAN-1', ip)).toEqual({ kod: 'dogrulama', alanlar: { sku: 'var' } })
+    expect(rpcHatasiniEsle('23505', 'duplicate key value violates unique constraint "katalog_model_slug_key"', ip)).toEqual({ kod: 'kayit-yapilamadi' })
+    expect(rpcHatasiniEsle(undefined, undefined, ip)).toEqual({ kod: 'kayit-yapilamadi' })
+  })
+})
+
+describe('yeni ürün (HL-5, UK-19)', () => {
+  const GIRDI = { sku: 'fan-9', aile_id: SERI, ad_tr: 'Çatı Fanı Şık', ad_en: 'Roof Fan' }
+
+  it('slug üretimi: Türkçe harfler, tire, bicim; boş sonuç boş', () => {
+    expect(slugUret('Çatı Fanı Şık İğne')).toBe('cati-fani-sik-igne')
+    expect(slugUret('  Fan -- 100 (m³/h)  ')).toBe('fan-100-m3-h')
+    expect(slugUret('ÖĞÜŞ Iıİi')).toBe('ogus-iiii')
+    expect(slugUret('***')).toBe('')
+    expect(slugUret('a'.repeat(300)).length).toBeLessThanOrEqual(200)
+    expect(slugUret('Fan').match(/^[a-z0-9]+(-[a-z0-9]+)*$/)).not.toBeNull()
+  })
+
+  it('RPC gövdesi: sku büyük harf, model_kodu = sku, slug_tr/slug_en sunucuda türetilir, durum taslak; kaynak/tenant_id YOK', async () => {
+    const k = istemci({ yaz: tamam('ekle', 'FAN-9') })
+    const s = await urunuEkle(k.supabase, KIRACI, GIRDI)
+    expect(s).toEqual({ ok: true, islem: 'ekle', sku: 'FAN-9', guncelleme: YENI_DAMGA })
+    expect(k.cagrilar).toHaveLength(1)
+    expect(k.cagrilar[0]).toEqual({
+      ad: 'katalog_urun_ekle',
+      arg: {
+        p_tenant_id: KIRACI,
+        p_satir: { sku: 'FAN-9', aile_id: SERI, ad_tr: 'Çatı Fanı Şık', ad_en: 'Roof Fan', durum: 'taslak', model_kodu: 'FAN-9', slug_tr: 'cati-fani-sik', slug_en: 'roof-fan' },
+      },
+    })
+  })
+
+  it('ad_en yoksa slug_en gönderilmez', async () => {
+    const k = istemci({ yaz: tamam('ekle', 'FAN-9') })
+    await urunuEkle(k.supabase, KIRACI, { sku: 'FAN-9', aile_id: SERI, ad_tr: 'Fan' })
+    const satir = (k.cagrilar[0]?.arg as { p_satir: Record<string, unknown> }).p_satir
+    expect('slug_en' in satir).toBe(false)
+    expect('ad_en' in satir).toBe(false)
+  })
+
+  it('zorunlu alanlar tek turda: seri, model adı, model kodu', async () => {
+    const k = istemci({ yaz: tamam('ekle') })
+    expect(await urunuEkle(k.supabase, KIRACI, {})).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { sku: 'zorunlu', aile_id: 'zorunlu', ad_tr: 'zorunlu' } } })
+    expect(await urunuEkle(k.supabase, KIRACI, { sku: 'a b', aile_id: 'seri-degil', ad_tr: 'x' })).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { sku: 'gecersiz', aile_id: 'gecersiz' } } })
+    expect(k.cagrilar).toHaveLength(0)
+  })
+
+  it('ad yalnız simgeden oluşuyorsa (slug üretilemez) ad_tr geçersiz; RPC çağrılmaz', async () => {
+    const k = istemci({ yaz: tamam('ekle') })
+    expect(await urunuEkle(k.supabase, KIRACI, { sku: 'A-1', aile_id: SERI, ad_tr: '***' })).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { ad_tr: 'gecersiz' } } })
+    expect(k.cagrilar).toHaveLength(0)
+  })
+
+  for (const alan of ['kaynak', 'tenant_id', 'id', 'created_at', 'updated_at', 'slug_tr', 'slug_en', 'model_kodu', 'hiz_profili', 'isi_egrisi', 'teknik']) {
+    it(`ekle: ${alan} istemciden KABUL EDİLMEZ`, async () => {
+      const k = istemci({ yaz: tamam('ekle') })
+      expect(await urunuEkle(k.supabase, KIRACI, { ...GIRDI, [alan]: 'x' })).toEqual({ ok: false, hata: { kod: 'kayit-yapilamadi' } })
+      expect(k.cagrilar).toHaveLength(0)
+    })
+  }
+
+  it('23505 (sku var) → model kodu alanı altı; VH409 olmayan ekleme hatası eşlemesi', async () => {
+    const k = istemci({ yaz: hataYaniti('23505', 'katalog_urun_ekle: sku zaten var: FAN-9') })
+    expect(await urunuEkle(k.supabase, KIRACI, GIRDI)).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { sku: 'var' } } })
+  })
+
+  it('yayında + ad_en yok: RPC 23514 → ad_en alan hatası', async () => {
+    const k = istemci({ yaz: hataYaniti('23514') })
+    expect(await urunuEkle(k.supabase, KIRACI, { sku: 'A-1', aile_id: SERI, ad_tr: 'Fan', durum: 'yayinda' })).toEqual({ ok: false, hata: { kod: 'dogrulama', alanlar: { ad_en: 'zorunlu' } } })
+  })
+
+  it('ağ kopması: `ag`; sızıntı yok', async () => {
+    const k = istemci({ yaz: new Error('fetch failed ' + KIRACI) })
+    const s = await urunuEkle(k.supabase, KIRACI, GIRDI)
+    expect(s).toEqual({ ok: false, hata: { kod: 'ag' } })
+    expect(JSON.stringify(s)).not.toContain(KIRACI)
+  })
+})

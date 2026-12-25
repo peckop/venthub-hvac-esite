@@ -58,6 +58,11 @@ export interface TeknikSatiri {
   /** Ham anahtar: özellik sözlüğü okuma RPC'si yok (EV-2), anahtar adı olduğu gibi gösterilir. */
   anahtar: string
   deger: TeknikDeger
+  /**
+   * Ham jsonb değeri (PR2 düzenleme biçimini buradan çıkarır: düz sayı, `[sayı, birim]` çifti, metin, `true`; karmaşık değer düzenlenmez).
+   * `deger` görüntüleme içindir, `ham` düzenleme kararı içindir: kısaltılmış JSON metni ile gerçek metin değeri `deger`den ayırt edilemez.
+   */
+  ham: unknown
 }
 
 /**
@@ -82,6 +87,8 @@ export interface UrunKarti {
   kaynak: UrunKaynagi
   /** `updated_at` HAM metni (mikrosaniye): PR2'de `p_beklenen_guncelleme` olarak aynen geri gider. DÖNÜŞTÜRÜLMEZ. */
   guncelleme: string
+  /** `slug_en` (boştan doldurma: yayına alırken slug_en yoksa PR2 sunucusu ad_en'den üretir; dolu slug ASLA değiştirilmez, M1 (C)). */
+  slugEn: string | null
   aileId: string | null
   seriAd: string | null
   markaAd: string | null
