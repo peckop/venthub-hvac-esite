@@ -57,13 +57,15 @@ const guncellePanel = z
 const guncelleUnopim = z.strictObject({ durum, teklif_modu: teklifModu, kdv_orani: kdvOrani }).partial()
 
 const SKU_BICIMI = /^[A-Z0-9-]+$/
+// Biçim büyük harfe çevirmeden ÖNCE ASCII ile sınırlanır (ß→SS gibi genişleyen harfler girmez); uzunluk dönüşümden SONRA da denetlenir.
 const sku = z
   .string()
   .trim()
   .min(1)
   .max(SINIRLAR.sku)
+  .regex(/^[A-Za-z0-9-]+$/)
   .transform((v) => v.toLocaleUpperCase('en-US'))
-  .refine((v) => SKU_BICIMI.test(v))
+  .refine((v) => SKU_BICIMI.test(v) && v.length <= SINIRLAR.sku)
 
 /** Yeni ürün (kaynak sunucuda `panel` sabitidir). Zorunlu: `sku`, `aile_id`, `ad_tr`. */
 const ekle = z.strictObject({

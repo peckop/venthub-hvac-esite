@@ -31,8 +31,13 @@ const jsonCevir = (x: Record<string, unknown>): Json => JSON.parse(JSON.stringif
 const hata = (h: YazmaHatasi): YazmaSonucu => ({ ok: false, hata: h })
 
 /** RPC hata koduna göre `YazmaHatasi` (HL-7..HL-10). `mesaj` yalnız burada iç ayrım için okunur, dışarı çıkmaz. */
-export function rpcHatasiniEsle(kod: string | undefined, mesaj: string | undefined, ipucu: { adEnBos: boolean; teknikGonderildi: boolean }): YazmaHatasi {
-  switch (kod) {
+export function rpcHatasiniEsle(kod: string | undefined, mesaj: string | undefined, ipucu: { adEnBos: boolean; teknikGonderildi: boolean; yayinda: boolean }): YazmaHatasi {
+  switch (kod ?? '') {
+    // postgrest-js ağ kopmasında FIRLATMAZ: { error: { code: '' }, status: 0 } döner. Boş kod, zaman aşımı (57014) ve kilit zaman aşımı (55P03) geçici hatadır (HL-10).
+    case '':
+    case '57014':
+    case '55P03':
+      return { kod: 'ag' }
     case '22004':
       return { kod: 'dogrulama', alanlar: {} }
     case '23505':
@@ -40,6 +45,8 @@ export function rpcHatasiniEsle(kod: string | undefined, mesaj: string | undefin
       return mesaj?.startsWith('katalog_urun_ekle: sku zaten var') === true ? { kod: 'dogrulama', alanlar: { sku: 'var' } } : { kod: 'kayit-yapilamadi' }
     case '23514':
       if (ipucu.adEnBos) return { kod: 'dogrulama', alanlar: { ad_en: 'zorunlu' } }
+      // Yayına geçişte hata teknik alandan gelmiş olamaz ya da bilinemez: yanlış alan gösterilmez, genel hata.
+      if (ipucu.yayinda) return { kod: 'dogrulama', alanlar: {} }
       if (ipucu.teknikGonderildi) return { kod: 'dogrulama', alanlar: { teknik: 'gecersiz' } }
       return { kod: 'dogrulama', alanlar: {} }
     case '22023':
@@ -102,6 +109,8 @@ export async function urunuGuncelle(
   const dogru = guncelleGirdisiniDogrula(kart.kaynak, hamAlanlar, new Set(kart.teknik.map((t) => t.anahtar)))
   if (!dogru.ok) return { ok: false, hata: dogru.hata }
   const alanlar: Record<string, unknown> = { ...dogru.alanlar }
+  // Tanınmayan biçimdeki maddeler (nesne vb.) ASLA üzerine yazılmaz: bütün değişen alan olduğundan istemci bunu göndermemeli, gelirse kod hatası.
+  if (kart.maddeler.bicim === 'taninmayan' && 'ekstra' in alanlar) return hata({ kod: 'kayit-yapilamadi' })
   if (Object.keys(alanlar).length === 0) return { ok: true, islem: 'degismez', sku: kart.sku, guncelleme: beklenen }
 
   // Yayına alırken slug_en boştan doldurulur (M1 (C): dolu slug değişmez). Yalnız elle eklenen üründe, yalnız slug_en boşsa, sunucuda üretilir.
@@ -124,7 +133,7 @@ export async function urunuGuncelle(
     return hata({ kod: 'ag' })
   }
   if (yanit.error !== null) {
-    return hata(rpcHatasiniEsle(yanit.error.code, yanit.error.message, { adEnBos: yayinaGidiyor && adEnEtkin(alanlar, kart).trim() === '', teknikGonderildi: 'teknik' in alanlar }))
+    return hata(rpcHatasiniEsle(yanit.error.code, yanit.error.message, { adEnBos: yayinaGidiyor && adEnEtkin(alanlar, kart).trim() === '', teknikGonderildi: 'teknik' in alanlar, yayinda: yayinaGidiyor }))
   }
   const cikti = rpcCiktisi(yanit.data)
   return cikti === null ? hata({ kod: 'ag' }) : { ok: true, islem: cikti.islem, sku: cikti.sku, guncelleme: cikti.guncelleme }
@@ -161,7 +170,7 @@ export async function urunuEkle(supabase: SupabaseClient<Database>, kiraciId: st
   } catch {
     return hata({ kod: 'ag' })
   }
-  if (yanit.error !== null) return hata(rpcHatasiniEsle(yanit.error.code, yanit.error.message, { adEnBos: yayinda && typeof adEn !== 'string', teknikGonderildi: false }))
+  if (yanit.error !== null) return hata(rpcHatasiniEsle(yanit.error.code, yanit.error.message, { adEnBos: yayinda && typeof adEn !== 'string', teknikGonderildi: false, yayinda }))
   const cikti = rpcCiktisi(yanit.data)
   return cikti === null ? hata({ kod: 'ag' }) : { ok: true, islem: cikti.islem, sku: cikti.sku, guncelleme: cikti.guncelleme }
 }

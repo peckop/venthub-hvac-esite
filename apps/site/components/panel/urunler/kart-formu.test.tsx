@@ -96,6 +96,7 @@ describe('kaydetme', () => {
     await waitFor(() => expect(kaydet).toHaveBeenCalledTimes(1))
     expect(kaydet).toHaveBeenLastCalledWith('FAN-1', DAMGA, { ad_tr: 'Fan 2' })
     await waitFor(() => expect(durum()).toBe('Kaydedildi'))
+    expect(yonlendir.refresh).toHaveBeenCalledTimes(1) // B4: kart prop'u taze gelsin
     expect(kaydetDugmesi().disabled).toBe(true)
     yaz(kutu(/KDV oranı/), '10')
     fireEvent.click(kaydetDugmesi())
@@ -254,6 +255,13 @@ describe('yeni ürün (HL-5, UK-19)', () => {
     expect(ekle).toHaveBeenLastCalledWith({ sku: 'FAN-9', aile_id: SERI, ad_tr: 'Fan 9', durum: 'taslak', teklif_modu: false, kdv_orani: 20 })
     await waitFor(() => expect(yonlendir.replace).toHaveBeenCalledWith('/tr/panel/urunler/FAN-9'))
     expect(durum()).toBe('Kaydedildi')
+    // B5: yönlendirme bitene kadar Kaydet açılmaz (çift ekleme yok), alan değişse bile.
+    expect(kaydetDugmesi().disabled).toBe(true)
+    yaz(kutu(/Model adı/), 'Fan 10')
+    expect(kaydetDugmesi().disabled).toBe(true)
+    fireEvent.click(kaydetDugmesi())
+    expect(ekle).toHaveBeenCalledTimes(1)
+    expect(yonlendir.refresh).not.toHaveBeenCalled()
   })
 
   it('kod başka üründe varsa model kodu alanı altında "Bu kod zaten var."', async () => {

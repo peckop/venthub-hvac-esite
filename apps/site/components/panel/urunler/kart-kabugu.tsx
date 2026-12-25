@@ -84,6 +84,8 @@ export function KartKabugu(p: KartKabuguProps) {
   const router = useRouter()
   const [sekme, setSekme] = useState<KartSekmesi>(p.ilkSekme)
   const [kayip, setKayip] = useState<readonly KayipGirdi[] | null>(null)
+  // "Kaydedildi" durumu dış katmanda tutulur: kayıttan sonra kart prop'u tazelenince (router.refresh) iç katman yeniden kurulur, ileti kaybolmaz.
+  const [kaydedildi, setKaydedildi] = useState(false)
   return (
     <KartKabuguGovdesi
       key={p.form.kart?.guncelleme ?? 'yeni'}
@@ -91,6 +93,8 @@ export function KartKabugu(p: KartKabuguProps) {
       sekme={sekme}
       onSekme={setSekme}
       kayip={kayip}
+      ilkKaydedildi={kaydedildi}
+      onKaydedildi={setKaydedildi}
       onYenile={(liste) => {
         setKayip(liste)
         router.refresh()
@@ -104,6 +108,8 @@ interface GovdeProps extends KartKabuguProps {
   onSekme: (s: KartSekmesi) => void
   kayip: readonly KayipGirdi[] | null
   onYenile: (liste: readonly KayipGirdi[]) => void
+  ilkKaydedildi: boolean
+  onKaydedildi: (b: boolean) => void
 }
 
 const hataAnahtari = (h: GenelHata): string => {
@@ -135,7 +141,9 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const [deger, setDeger] = useState<FormDegeri>(taban)
   const [beklenen, setBeklenen] = useState(kart?.guncelleme ?? '')
   const [kaydediliyor, setKaydediliyor] = useState(false)
-  const [kaydedildi, setKaydedildi] = useState(false)
+  const [kaydedildi, setKaydedildi] = useState(p.ilkKaydedildi)
+  // Yeni ürün eklendi, yönlendirme sürüyor: Kaydet bu sayfada bir daha AÇILMAZ (çift ekleme ve yanıltıcı "kod var" hatası olmaz).
+  const [yonleniyor, setYonleniyor] = useState(false)
   const [yerel, setYerel] = useState<Hatalar>({})
   const [sunucu, setSunucu] = useState<Hatalar>({})
   const [genel, setGenel] = useState<GenelHata | null>(null)
@@ -143,7 +151,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const hatalar: Hatalar = { ...yerel, ...sunucu }
   const hataVar = Object.keys(hatalar).length > 0
   const kirli = degistiMi(taban, deger)
-  const kilit = kaydediliyor || genel === 'yetkisiz' || genel === 'yok'
+  const kilit = kaydediliyor || yonleniyor || genel === 'yetkisiz' || genel === 'yok'
   const seriVar = form.seriDurumu === 'tamam' && form.seriler.length > 0
 
   // HL-11: değişiklik varken çıkış uyarısı (kabuğun kendi penceresi `__vhDegisti` + `__vhSor` ile, tarayıcı kapatma/yenileme `beforeunload` ile).
@@ -161,12 +169,17 @@ function KartKabuguGovdesi(p: GovdeProps) {
     return () => window.removeEventListener('beforeunload', uyar)
   }, [kirli])
 
+  const isaretle = (b: boolean): void => {
+    setKaydedildi(b)
+    p.onKaydedildi(b)
+  }
+
   const degistir = (parca: Partial<FormDegeri>): void => {
     setDeger((onceki) => ({ ...onceki, ...parca }))
     setYerel({})
     setSunucu({})
     setGenel((g) => (g === 'dogrulama' || g === 'kayit-yapilamadi' || g === 'ag' ? null : g))
-    setKaydedildi(false)
+    isaretle(false)
   }
 
   const vazgec = (): void => {
@@ -174,7 +187,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
     setYerel({})
     setSunucu({})
     setGenel(null)
-    setKaydedildi(false)
+    isaretle(false)
   }
 
   const hataIsle = (h: YazmaHatasi): void => {
@@ -188,7 +201,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
     if (kilit) return
     const hesap = kart === null ? eklemeHesabi(deger) : guncellemeHesabi(kart, taban, deger)
     setGenel(null)
-    setKaydedildi(false)
+    isaretle(false)
     if (Object.keys(hesap.hatalar).length > 0) {
       setYerel(hesap.hatalar)
       setSunucu({})
@@ -213,8 +226,11 @@ function KartKabuguGovdesi(p: GovdeProps) {
     }
     setTaban(deger)
     setBeklenen(sonuc.guncelleme)
-    setKaydedildi(sonuc.islem !== 'degismez')
-    if (kart === null) router.replace(urunKartiAdresi(dil, sonuc.sku))
+    isaretle(sonuc.islem !== 'degismez')
+    if (kart === null) {
+      setYonleniyor(true)
+      router.replace(urunKartiAdresi(dil, sonuc.sku))
+    } else router.refresh() // kart prop'u taze gelsin (ör. silinen teknik anahtar)
   }
 
   const yenile = (): void => {

@@ -180,10 +180,10 @@ export function guncellemeHesabi(kart: UrunKarti, taban: FormDegeri, deger: Form
 export function eklemeHesabi(deger: FormDegeri): KaydetHesabi {
   const alanlar: Record<string, unknown> = {}
   const hatalar: Hatalar = {}
-  const kod = deger.kod.trim().toLocaleUpperCase('en-US')
-  if (kod === '') hatalar.sku = 'zorunlu'
-  else if (!/^[A-Z0-9-]+$/.test(kod) || kod.length > SINIRLAR.sku) hatalar.sku = 'gecersiz'
-  else alanlar.sku = kod
+  const ham = deger.kod.trim()
+  if (ham === '') hatalar.sku = 'zorunlu'
+  else if (!/^[A-Za-z0-9-]+$/.test(ham) || ham.length > SINIRLAR.sku) hatalar.sku = 'gecersiz'
+  else alanlar.sku = ham.toLocaleUpperCase('en-US')
   if (deger.aileId === '') hatalar.aile_id = 'zorunlu'
   else alanlar.aile_id = deger.aileId
   if (bos(deger.adTr)) hatalar.ad_tr = 'zorunlu'
