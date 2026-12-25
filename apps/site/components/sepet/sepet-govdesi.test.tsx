@@ -211,6 +211,22 @@ describe('sepet gövdesi: satış kipi (yalnız şalter AÇIKKEN çizilir, SE-1,
     expect((screen.getByRole('button', { name: /Siparişi tamamla/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 
+  it('ödeme adresi yoksa pasif düğmenin yanında KALICI "Henüz açık değil" yazar (A-18; sahte başarı yok); iki dilde', async () => {
+    await ciz('tr', 'satis', listeKur([FIYATLI]), { adresler: { ...ADRES.tr, odeme: null } })
+    expect(screen.getByText('Henüz açık değil')).toBeTruthy()
+    cleanup()
+    await ciz('en', 'satis', listeKur([FIYATLI]), { adresler: { ...ADRES.en, odeme: null } })
+    expect(screen.getByText('Not available yet')).toBeTruthy()
+  })
+
+  it('ödeme adresi varken ve teklif kipinde "Henüz açık değil" YAZILMAZ', async () => {
+    await ciz('tr', 'satis', listeKur([FIYATLI]))
+    expect(screen.queryByText('Henüz açık değil')).toBeNull()
+    cleanup()
+    await ciz('tr', 'teklif', listeKur([FIYATLI]), { adresler: { ...ADRES.tr, odeme: null } })
+    expect(screen.queryByText('Henüz açık değil')).toBeNull()
+  })
+
   it('teklif bayraklı kalem sepete değil "Teklif listesi" bölümüne düşer; sepet sayısı ve toplam onu saymaz (SE-17, SE-18)', async () => {
     await ciz('tr', 'satis', listeKur([FIYATLI, FIYATSIZ]), { teklifSkulari: new Set(['VRT-30134']) })
     expect(screen.getByText('1 ürün · 2 adet')).toBeTruthy()

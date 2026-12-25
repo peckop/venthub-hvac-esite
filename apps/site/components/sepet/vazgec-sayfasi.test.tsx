@@ -61,11 +61,21 @@ describe('sepetten vazgeç: durumlar (SV-3..SV-5, SV-8..SV-11)', () => {
     expect(document.querySelector('[role="status"]')).not.toBeNull()
   })
 
-  it('belirteç var, uç BAĞLI DEĞİL: "çıkarıldınız" YAZILMAZ (yanlış beyan yok), güvenli "yok" durumu', async () => {
+  it('belirteç var, uç BAĞLI DEĞİL: "çıkarıldınız" YAZILMAZ ama geçerli bağlantıya "geçersiz" de denmez; "Henüz açık değil" (SV-12, A-9)', async () => {
     sorgu.deger = 't=abc123'
     await ciz('tr')
-    expect(durum()).toBe('yok')
+    expect(durum()).toBe('henuz')
+    expect(screen.getByText('Henüz açık değil')).toBeTruthy()
+    expect(screen.queryByText('Bağlantı geçersiz')).toBeNull()
     expect(screen.queryByText('Hatırlatma e-postalarından çıkarıldınız')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Mağazaya dön' }).getAttribute('href')).toBe('/tr')
+  })
+
+  it('belirteç var, uç BAĞLI DEĞİL, EN', async () => {
+    sorgu.deger = 't=abc123'
+    await ciz('en')
+    expect(durum()).toBe('henuz')
+    expect(screen.getByText('Not available yet')).toBeTruthy()
   })
 
   it('geçerli belirteç: uç belirteçle BİR kez çağrılır, "Hatırlatma e-postalarından çıkarıldınız" yazılır', async () => {

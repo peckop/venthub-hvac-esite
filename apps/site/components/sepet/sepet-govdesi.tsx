@@ -241,9 +241,15 @@ export function SepetGovdesi({ kip, dil, metin, adresler, teklifSkulari }: Sepet
                         {M('ss.teklif-iste')}
                       </Button>
                     ) : adresler.odeme === null ? (
-                      <Button tur="ana" tam disabled>
-                        {M('sp.tamamla')}
-                      </Button>
+                      <>
+                        <Button tur="ana" tam disabled>
+                          {M('sp.tamamla')}
+                        </Button>
+                        {/* A-18: arka ucu (ödeme sayfası adresi) olmayan öğe pasif çizilir ve yanında kalıcı "Henüz açık değil" durur. */}
+                        <p data-sepet-henuz="" style={{ margin: 0, fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>
+                          {M('odeme.henuz-acik-degil')}
+                        </p>
+                      </>
                     ) : (
                       <Button tur="ana" tam href={adresler.odeme}>
                         {M('sp.tamamla')}

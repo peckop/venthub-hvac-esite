@@ -25,6 +25,14 @@ export function panelAdresi(dil: Dil, ...parcalar: string[]): string {
   return ['', dil, PANEL_KOKU, ...parcalar].join('/')
 }
 
+/**
+ * Ürün kartının adresi (TSR-260): `/<dil>/panel/urunler/<SKU>`; kod adrese yazılırken kodlanır (boşluk, `/`, `?` kodun parçası olamaz).
+ * `yeni` yeni ürün kabuğudur (`YENI_URUN_KODU`), SKU olarak kullanılamaz. Menü satırı değildir: kart listeden bağlanır, menüde ayrı satırı yoktur.
+ */
+export function urunKartiAdresi(dil: Dil, kod: string): string {
+  return panelAdresi(dil, KURULU_SAYFALAR.urunler ?? 'urunler', encodeURIComponent(kod))
+}
+
 /** Kimlik 58 planlanan sayfadan biri mi (prototip `SAYFA[kimlik]`; `constructor` gibi nesne adları sayılmaz). */
 export function planSayfasiMi(kimlik: string): kimlik is PlanSayfaKimligi {
   return Object.hasOwn(PLAN_SAYFALARI, kimlik)
