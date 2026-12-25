@@ -226,8 +226,8 @@ export function turModeli(
   const satir: TurModeli = {
     sku: model.sku,
     ad: satirAdi,
-    // Seri satırı "<seri kısa adı> · <kısa tekil tür>" (URN-403): başlık markasız olduğundan marka seri adının başına gelir (`seriSatiri`).
-    seri: seriSatiri({ seriAdi: seri.ad, urunAdi: satirAdi, turAdi, markaAdi, dil }) ?? seri.ad,
+    // Seri satırı "<seri kısa adı> · <kısa tekil tür>" (URN-403): marka satırda ayrı alanda yazılır, seri adına girmez (`seriSatiri`, markaAyri).
+    seri: seriSatiri({ seriAdi: seri.ad, urunAdi: satirAdi, turAdi, markaAdi, markaAyri: true, dil }) ?? seri.ad,
     adlar: modelListeAdlari(model, markaAdi, seri.kod ?? ''),
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
     degerler: sutunlar.map((k) => {

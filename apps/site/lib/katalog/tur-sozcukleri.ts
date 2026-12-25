@@ -90,28 +90,34 @@ function markaTekrariniAt(ad: string, marka: string): string {
 export interface SeriSatiriGirdisi {
   /** Serinin KISA adı (`aileKisaAdi`; yoksa uzun ad). */
   seriAdi: string | null
-  /** Kartın başlığı (ürün adı) olarak çizilen metin: marka içeriyorsa seri satırında marka yazılmaz. */
+  /** Kartın başlığı (ürün adı) olarak çizilen metin: marka içeriyorsa seri satırında marka yazılmaz (`markaAyri` false iken ölçülür). */
   urunAdi: string
   /** Kategorinin kısa tekil tür adı (`turTekilAdlari`); yoksa tür eklenmez. */
   turAdi?: string | undefined
   markaAdi?: string | undefined
+  /**
+   * Marka kartta/satırda AYRI bir alanda yazılıyor (grup, tür sayfası, arama satırları: GR-65, URN-374). True iken marka seri satırına
+   * EKLENMEZ ve kısa adın başında varsa atılır. False (ana sayfa ve mahal kartı: marka ayrı yazılmaz) iken marka ürün adında yoksa başa eklenir.
+   */
+  markaAyri?: boolean
   dil: Dil
 }
 
 /**
  * Ürün kartının seri satırı, TEK yazıcı (URN-403, OPS hükmü 25 Ara): "<seri kısa adı> · <kısa tekil tür>".
- *  - Ürün adı (kart başlığı) markayı içeriyorsa seri satırında marka yazılmaz; içermiyorsa marka seri adının başına bir kez gelir
- *    ("Casals NIMUS"); kısa adın kendisi markayı içeriyorsa tekrar yoktur.
+ *  - Marka kartın hiçbir yerinde yazılmıyorsa (ana sayfa, mahal: `markaAyri` false) ürün adı markayı içermiyorsa marka seri adının başına bir kez
+ *    gelir ("Casals NIMUS"); ürün adı markayı içeriyorsa ya da kısa adın kendisi markayı içeriyorsa tekrar yoktur. Marka ayrı alandaysa
+ *    (`markaAyri` true: grup, tür, arama satırları) seri satırına marka girmez, kısa adın başındaki marka atılır.
  *  - Ad türü zaten söylüyorsa ya da tür adı yoksa tür eklenmez.
  * Ana sayfa, mahal şeridi, tür ve grup listesi ile arama kartları bunu kullanır. Ad yoksa null. Uzun ad yalnız seri sayfasındadır.
  */
-export function seriSatiri({ seriAdi, urunAdi, turAdi, markaAdi, dil }: SeriSatiriGirdisi): string | null {
+export function seriSatiri({ seriAdi, urunAdi, turAdi, markaAdi, markaAyri = false, dil }: SeriSatiriGirdisi): string | null {
   if (seriAdi === null) return null
   const marka = markaAdi?.trim() ?? ''
   let ad = seriAdi.trim()
   if (marka !== '') {
     ad = markaTekrariniAt(ad, marka)
-    if (markaGeciyor(urunAdi, marka)) ad = bastakiMarkayiAt(ad, marka)
+    if (markaAyri || markaGeciyor(urunAdi, marka)) ad = bastakiMarkayiAt(ad, marka)
     else if (!markaGeciyor(ad, marka)) ad = `${marka} ${ad}`
   }
   const tur = turAdi?.trim() ?? ''

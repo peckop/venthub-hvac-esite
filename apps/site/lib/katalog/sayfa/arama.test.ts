@@ -269,7 +269,7 @@ describe('doğrudan git', () => {
     expect(isabet.modeller.map((m) => m.ad)).toEqual(['Vortice VORTICE VARIO 150/6” AR'])
   })
 
-  it('URN-374 + URN-403: tür bloğu ve isabet satırının seri sütunu aynı yazıcıdan gelir (kısa ad + kısa tekil tür; marka başlıkta yoksa seri adının başında)', async () => {
+  it('URN-374 + URN-403: tür bloğu ve isabet satırının seri sütunu aynı yazıcıdan gelir (kısa ad + kısa tekil tür); marka ayrı alanda olduğundan seri adında yok, ad başındaki marka atılır', async () => {
     const agac = [kategori({ id: 'k-kanal', kod: 'duct-fans', ad_tr: 'Kanal Fanları', ad_en: 'Duct Fans' })]
     const a = aile({ id: 'a-qbk', kategori_id: 'k-kanal', marka_id: 'mk', kod: 'vortice-qbk', ad_tr: 'Vortice Vort QBK HE Comfort', ad_en: 'Vortice Vort QBK HE Comfort' })
     const y = yukleyiciler({
@@ -279,10 +279,10 @@ describe('doğrudan git', () => {
       markalar: vi.fn(async () => [{ id: 'mk', ad: 'Vortice', slug: 'vortice' }] as KatalogMarka[]),
     })
     const tur = await aramaYap({ q: 'duct fans', sayfa: 1, dil: 'en' }, y)
-    // Başlık ("QBK 100") markasız: marka seri adının başında; kategori `duct-fans` → "In-Duct Fan".
-    expect(tur.modeller.map((m) => m.seriAd)).toEqual(['Vortice Vort QBK HE Comfort · In-Duct Fan'])
+    // Kısa ad yok, uzun ad "Vortice …" ile başlıyor: marka ayrı alanda, satırdan atılır; kategori `duct-fans` → "In-Duct Fan".
+    expect(tur.modeller.map((m) => m.seriAd)).toEqual(['Vort QBK HE Comfort · In-Duct Fan'])
     const isabet = await aramaYap({ q: 'VRT-45780', sayfa: 1, dil: 'en' }, y)
-    expect(isabet.modeller.map((m) => m.seriAd)).toEqual(['Vortice Vort QBK HE Comfort · In-Duct Fan'])
+    expect(isabet.modeller.map((m) => m.seriAd)).toEqual(['Vort QBK HE Comfort · In-Duct Fan'])
   })
 
   it('URN-339 (prototip katalog.js:173): kök (grup) kategorisi Doğrudan git kartı olmaz; yalnız tür (dal). "hava perdesi", "air curtain", "fan" prototiple aynı: kart yok', async () => {

@@ -23,6 +23,17 @@ describe('seriSatiri (URN-403)', () => {
     expect(satir('Vorticel EHP', 'EHP 1', 'Aksiyel Fan', 'Vortice')).toBe('Vortice Vorticel EHP · Aksiyel Fan')
   })
 
+  it('markaAyri=true (grup, tür, arama satırı): marka seri satırına EKLENMEZ, kısa adın başındaki marka atılır; false iken bugünkü kural', () => {
+    const ayri = (seriAdi: string, urunAdi: string, markaAdi: string) => seriSatiri({ seriAdi, urunAdi, turAdi: 'Kanal Tipi Fan', markaAdi, markaAyri: true, dil: 'tr' })
+    expect(ayri('CA ES', 'CA ES 100', 'Vortice')).toBe('CA ES · Kanal Tipi Fan') // başlık markasız olsa da marka eklenmez
+    expect(ayri('Vortice CA ES', 'Vortice CA ES 100', 'Vortice')).toBe('CA ES · Kanal Tipi Fan')
+    expect(ayri('VORTICE Vortice CA ES', 'CA ES 100', 'Vortice')).toBe('CA ES · Kanal Tipi Fan')
+    expect(ayri('Vorticel EHP', 'EHP 1', 'Vortice')).toBe('Vorticel EHP · Kanal Tipi Fan') // "Vorticel" marka değildir
+    expect(ayri('Vortice', 'X', 'Vortice')).toBe('Vortice · Kanal Tipi Fan') // yalnız markadan ibaret ad boşalmaz
+    // markaAyri verilmezse (ana sayfa, mahal) marka ürün adında yoksa başa eklenir
+    expect(seriSatiri({ seriAdi: 'CA ES', urunAdi: 'CA ES 100', turAdi: 'Kanal Tipi Fan', markaAdi: 'Vortice', dil: 'tr' })).toBe('Vortice CA ES · Kanal Tipi Fan')
+  })
+
   it('kısa ad türü söylüyorsa tür eklenmez (onaylı listedeki ad biçimleri)', () => {
     expect(satir('Isı Geri Kazanım', 'AVenS X', 'Isı Geri Kazanım', 'AVenS')).toBe('Isı Geri Kazanım')
     expect(satir('Hız Anahtarları', 'AVenS 5 A', 'Hız Anahtarı', 'AVenS')).toBe('Hız Anahtarları')

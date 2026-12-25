@@ -303,7 +303,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   sirali.forEach(({ aile, turId }, i) => {
     const [seriKarti] = seriKartlari([aile], dil)
     const marka = markaAdi.get(aile.marka_id)
-    // Seri satırı "<seri kısa adı> · <kısa tekil tür>" (URN-403): model başlığı markasız yazıldığından marka seri adının başına gelir (`seriSatiri`).
+    // Seri satırı "<seri kısa adı> · <kısa tekil tür>" (URN-403): marka satırda ayrı alanda yazılır (GR-65), seri adına girmez (`seriSatiri`, markaAyri).
     const seriKisaAdi = seriKarti?.kisaAd ?? seriKarti?.ad ?? ''
     const turAdi = turTekil.get(aile.kategori_id) ?? turTekil.get(turId)
     for (const model of okunan[i] ?? []) {
@@ -317,7 +317,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const satir: GrupModeli = {
         sku: model.sku,
         ad: satirAdi,
-        seri: seriSatiri({ seriAdi: seriKisaAdi, urunAdi: satirAdi, turAdi, markaAdi: marka, dil }) ?? seriKisaAdi,
+        seri: seriSatiri({ seriAdi: seriKisaAdi, urunAdi: satirAdi, turAdi, markaAdi: marka, markaAyri: true, dil }) ?? seriKisaAdi,
         tur: turId,
         marka_suz: marka ?? '',
         degerler,
