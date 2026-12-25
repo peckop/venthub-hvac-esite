@@ -4,7 +4,7 @@ import { Suspense } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import type { Dil } from '@/lib/dil'
-import { panelAdresi } from '@/lib/panel/adres'
+import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { sayaclar, SUZGEC_KIMLIKLERI, suzgecUyar, yeniyiUsteAl, type Suzgec } from '@/lib/panel/site-siparisleri/gorunum'
 import { SIPARIS_SAYFA_SINIRI, siparisleriOku } from '@/lib/panel/site-siparisleri/okuma'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
@@ -26,7 +26,7 @@ const SUZGEC_ADI: Readonly<Record<Suzgec, 'sy.s-acik' | 'sy.s-kargo' | 'sy.s-bit
  * ölçüm yolunda yalnız sahte örnek veri ve `eylem` YOK (geçiş düğmeleri çizilir ama devre dışıdır, hiçbir yazma çağrısı yapılmaz).
  * Bu dosya kapı çağırmaz, istemci kurmaz ve ortam bayrağı okumaz.
  */
-export function SiparislerGovdesi({ supabase, lang, suzgec, eylem }: { supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; eylem?: SiparisEylemi }) {
+export function SiparislerGovdesi({ supabase, lang, suzgec, eylem, taban = PANEL_KOKU }: { taban?: string; supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; eylem?: SiparisEylemi }) {
   const metin = siparisMetniDilden(lang)
   return (
     <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
@@ -41,19 +41,19 @@ export function SiparislerGovdesi({ supabase, lang, suzgec, eylem }: { supabase:
       </header>
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
-        <SiparislerVerisi supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} eylem={eylem} />
+        <SiparislerVerisi taban={taban} supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} eylem={eylem} />
       </Suspense>
     </main>
   )
 }
 
-async function SiparislerVerisi({ supabase, metin, lang, suzgec, eylem }: { supabase: SupabaseClient<Database>; metin: SiparisMetni; lang: Dil; suzgec: Suzgec; eylem?: SiparisEylemi }) {
+async function SiparislerVerisi({ supabase, metin, lang, suzgec, eylem, taban }: { taban: string; supabase: SupabaseClient<Database>; metin: SiparisMetni; lang: Dil; suzgec: Suzgec; eylem?: SiparisEylemi }) {
   const okuma = await siparisleriOku(supabase, await kiraciKimligiOku(supabase))
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
   const sayi = sayaclar(okuma.siparisler)
   const secenekler = SUZGEC_KIMLIKLERI.map((k) => ({ id: k, ad: doldur(metin[SUZGEC_ADI[k]], { n: sayi[k] }) }))
-  const adresler = Object.fromEntries(SUZGEC_KIMLIKLERI.map((k) => [k, `${panelAdresi(lang, YOL)}?s=${k}`]))
+  const adresler = Object.fromEntries(SUZGEC_KIMLIKLERI.map((k) => [k, `${tabanAdresi(taban, lang, YOL)}?s=${k}`]))
   const gorunen = yeniyiUsteAl(okuma.siparisler.filter((s) => suzgecUyar(suzgec, s.durum)))
   return (
     <>

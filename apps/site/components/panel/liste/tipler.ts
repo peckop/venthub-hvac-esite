@@ -37,6 +37,8 @@ export interface ListeSutunu<T> extends MotorSutunu<T> {
 export interface ListeEylemi {
   ad: string
   onClick?: () => void
+  /** true: eylem satırın hızlı bakış çekmecesini açar (satır "Aç" eylemi); çekmece durumu çekirdekte olduğu için `onClick` yerine bu işaret kullanılır. Hızlı bakış kapalıysa `onClick` aynen kalır. */
+  bakisAc?: boolean
   tehlike?: boolean
   disabled?: boolean
   onay?: boolean | { baslik?: string; metin?: string; evet?: string }

@@ -121,7 +121,7 @@ const URUN_LISTE_EKTE = [
 ] as const
 const TALEP_EKTE = [
   'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi',
-  'talep.suzgec-bos', 'talep.t-geri-arama', 'talep.bagli-degil',
+  'talep.suzgec-bos', 'talep.t-geri-arama',
 ] as const
 const TALEP_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/satis-talep/metin.ts')
 /** Hakkımızda yeni yazı (TSR-194, Recep kararı 22 Aralık): prototip sözlüğünde karşılığı yok; kullanım yeri `hakkimizda.tsx`. */
@@ -159,9 +159,13 @@ const KUPON_EKTE = ['sy.goruntuleme-yok', 'sy.alt-kupon', 'sy.s-aktif', 'sy.s-pa
 const IADE_EKTE = ['sy.alt-iade', 'sy.bos-iade', 'sy.bos-ac-iade', 'sy.d-requested', 'sy.d-received', 'sy.e-refunded', 'sy.yeni-iade', 'sy.sip-git', 'sy.f-iade-tutar', 'sy.iade-sip', 'sy.iade-sip-okunamadi', 'sy.iade-kesildi', 'sy.iade-tarihler', 'sy.t-isleme'] as const
 /** Panel › Site › İadeler tutar ve iç not bağlaması (STS-111); iç not başlığı ve boş hâli SIPARIS_EKTE'de (sy.f-not, sy.not-yok). */
 const IADE_BAGLAMA_EKTE = ['sy.i-tutar'] as const
+/** Kart özet satırı metinleri (STS-125; prototip PanelSite.dc.html:74 ve :88): kapalı iade kartında tutar, sipariş kartında kupon ve kargo. */
+const STS125_OZET_EKTE = ['sy.iade-tutar-v', 'sy.kupon-v', 'sy.kargo-v'] as const
 /** Panel › Site › Kuponlar işlem geçmişi bağlaması (STS-112); başlık, boş hâl ve okunamadı SIPARIS_EKTE'de (sy.gecmis, sy.gecmis-yok, sy.gecmis-okunamadi). */
 const KUPON_BAGLAMA_EKTE = ['sy.k-gecmis-goster', 'sy.k-a-insert', 'sy.k-a-update', 'sy.k-a-delete', 'sy.k-a-diger', 'sy.k-f-durum', 'sy.k-f-sinir', 'sy.k-fark', 'sy.k-fark-yeni'] as const
 const SIPARIS_EKTE = ['sy.alt-siparis', 'sy.bos-siparis', 'sy.bos-ac-siparis', 'sy.s-acik', 'sy.s-kargo', 'sy.s-bitti', 'sy.o-failed', 'sy.o-partial_refunded', 'sy.e-processing', 'sy.e-shipped', 'sy.odeme-kart', 'sy.teslim-kargo', 'sy.misafir', 'sy.kalem', 'sy.notlar', 'sy.not-yok', 'sy.gecmis', 'sy.gecmis-yok', 'sy.f-not', 'sy.f-takip', 'sy.iade-ac', 'sy.erp-ac', 'sy.son-durum', 'sy.yetki-yok', 'sy.siparis-kesildi', 'sy.gecmis-okunamadi', 'sy.notlar-okunamadi'] as const
+/** Panel ana sayfa uyarı kartı başlıkları (prototip satış sözlüğü, metin aynen; Tasarım ölçümü için; kullanım yeri ana sayfa bağlanınca). */
+const BD_KART_EKTE = ['bd.k-gorev', 'bd.k-izlenen', 'bd.k-bekleyen'] as const
 const FIYAT_EKTE = ['pf.kur-bayat'] as const
 const TEKNIK_EKTE = ['pt.bos'] as const
 const SECIM_EKTE = ['secim.yontem-debi', 'secim.hukum-buyuk', 'secim.hukum-yok'] as const
@@ -322,6 +326,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...SES_MESAFE_EKTE,
       ...IADE_EKTE,
       ...IADE_BAGLAMA_EKTE,
+      ...STS125_OZET_EKTE,
       ...KUPON_BAGLAMA_EKTE,
       ...SIPARIS_EKTE,
       ...UYE_EKTE,
@@ -339,6 +344,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...YZ_EKTE,
       ...STS115_YAZMA_EKTE,
       ...SEO_EKTE,
+      ...BD_KART_EKTE,
     ].sort()
     expect(Object.keys(trEk).sort()).toEqual(BUTUN_EKTE)
     expect(Object.keys(enEk).sort()).toEqual(BUTUN_EKTE)

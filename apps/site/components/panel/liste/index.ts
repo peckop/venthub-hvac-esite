@@ -1,4 +1,4 @@
-export { IstemciListe, type IstemciListeProps } from './istemci-liste'
+export { type AracSuzgeci, IstemciListe, type IstemciListeProps } from './istemci-liste'
 export { SunucuListe, type SunucuListeProps } from './sunucu-liste'
 export { ListeSayfasi, type ListeSayfasiProps, ListeSuzgecSatiri, type ListeSuzgecSatiriProps } from './liste-sayfasi'
 export { ListeBosKart, ListeKartBasligi, ListeKartlari } from './liste-parcalari'

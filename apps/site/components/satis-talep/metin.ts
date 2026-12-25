@@ -8,10 +8,12 @@
 export const TALEP_ANAHTARLARI = [
   // sayfa
   'pn.talepler', 'tl.alt', 'tl.ekle', 'tl.bos', 'tl.bos-yeni',
-  'talep.bagli-degil', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi', 'talep.suzgec-bos', 'bl.suzgec-temizle',
+  'pu.henuz-acik-degil', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi', 'talep.suzgec-bos', 'bl.suzgec-temizle',
   'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi',
   // tablo ve süzgeç
   'tl.c-kim', 'tl.c-kaynak', 'tl.c-urun', 'tl.c-durum', 'tl.c-tarih', 'tl.durum', 'tl.o-tur', 'isv.s-hepsi', 'lk.suzgec', 'ms.p-kayit-n', 't.ara-2',
+  // araç çubuğu açılırları (STS-125; prototip PanelTalepler.dc.html:92-95) ve satır menüsü: Bölüm ▾ Tür ▾ ve "Talebi aç"
+  'tl.o-bolum', 'pn.g-satis', 'tkp.hepsi', 'pf.g-hepsi', 'tl.e-ac',
   // durum, kaynak, tür, ret nedeni
   'tl.d-alindi', 'tl.d-teklif_hazirlaniyor', 'tl.d-teklif_gonderildi', 'tl.d-reddedildi', 'bl.d-kapandi',
   'tl.k-site', 'tl.k-eposta', 'tl.k-telefon', 'tl.k-whatsapp', 'tl.k-fuar',
