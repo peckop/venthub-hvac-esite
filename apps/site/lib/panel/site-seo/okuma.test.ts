@@ -10,10 +10,10 @@ import { envanterdenOkuma, seoSayfalariOku } from './okuma'
  * RLS yerine koddadır). Sonuç durumu sözleşmesi: tamam / bos / yetkisiz / olculemedi; hata ayrıntısı çağırana sızmaz.
  */
 
-const GRUP: SatirVerisi = { id: 'k1', ust_id: null, kademe: 1, sira: 1, kod: 'konut', baslik: false, durum: 'yayinda', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products' }
-const TUR: SatirVerisi = { id: 'k2', ust_id: 'k1', kademe: 2, sira: 1, kod: 'bathroom-toilet-fans', baslik: false, durum: 'yayinda', slug_tr: 'banyo-fanlari', slug_en: 'bathroom-fans', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans' }
+const GRUP: SatirVerisi = { tenant_id: '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30', id: 'k1', ust_id: null, kademe: 1, sira: 1, kod: 'konut', baslik: false, durum: 'yayinda', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products' }
+const TUR: SatirVerisi = { tenant_id: '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30', id: 'k2', ust_id: 'k1', kademe: 2, sira: 1, kod: 'bathroom-toilet-fans', baslik: false, durum: 'yayinda', slug_tr: 'banyo-fanlari', slug_en: 'bathroom-fans', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans' }
 const TASLAK_KATEGORI: SatirVerisi = { ...TUR, id: 'k3', kod: 'chimney-fans', slug_tr: 'somine-ve-baca-fanlari', slug_en: 'chimney-fans', durum: 'taslak' }
-const SERI: SatirVerisi = { id: 'a1', sira: 1, kod: 'vortice-lineo', durum: 'yayinda', tur_sira: 0, slug_tr: 'vortice-lineo-kanal-fanlari', slug_en: 'vortice-lineo-inline-duct-fans', ad_tr: 'Vortice Lineo Kanal Fanları', ad_en: 'Vortice Lineo Inline Duct Fans' }
+const SERI: SatirVerisi = { tenant_id: '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30', id: 'a1', sira: 1, kod: 'vortice-lineo', durum: 'yayinda', tur_sira: 0, slug_tr: 'vortice-lineo-kanal-fanlari', slug_en: 'vortice-lineo-inline-duct-fans', ad_tr: 'Vortice Lineo Kanal Fanları', ad_en: 'Vortice Lineo Inline Duct Fans' }
 const TASLAK_SERI: SatirVerisi = { ...SERI, id: 'a2', kod: 'vortice-lineo-quiet', slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: 'vortice-lineo-quiet-inline-duct-fans', durum: 'taslak' }
 const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
 const BASKA_KIRACI = '7d2b9f10-3c44-4a58-8e21-6b0d5a9c1e77'
@@ -44,6 +44,15 @@ describe('seoSayfalariOku', () => {
     const kimlikler = okuma.durum === 'tamam' ? okuma.sayfalar.map((s) => s.id) : []
     expect(kimlikler).toContain('r:kanal-tipi-fan-nedir')
     expect(kimlikler).not.toContain('r:baska-kiraci-yazisi')
+    // Kategori ve seri okumaları da kiracıyla süzülür (kural 12): başka kiracının satırı ağaca ve envantere girmez.
+    const bKategori: SatirVerisi = { ...TUR, id: 'k9', kod: 'baska-kiraci-turu', slug_tr: 'baska-kiraci-turu', slug_en: 'other-tenant-type', tenant_id: BASKA_KIRACI }
+    const bSeri: SatirVerisi = { ...SERI, id: 'a9', kod: 'baska-kiraci-serisi', slug_tr: 'baska-kiraci-serisi', slug_en: 'other-tenant-series', tenant_id: BASKA_KIRACI }
+    const karma = sahteVeritabani({ tablolar: { ...TABLOLAR, katalog_kategori: [GRUP, TUR, bKategori], katalog_aile: [SERI, bSeri] } })
+    const karmaOkuma = await seoSayfalariOku(karma.istemci, KIRACI)
+    const karmaKimlikler = karmaOkuma.durum === 'tamam' ? karmaOkuma.sayfalar.map((s) => s.id) : []
+    expect(karmaKimlikler).toContain('s:vortice-lineo')
+    expect(karmaKimlikler).not.toContain('s:baska-kiraci-serisi')
+    expect(karmaKimlikler).not.toContain('t:baska-kiraci-turu')
     const yok = sahteVeritabani({ tablolar: TABLOLAR })
     expect(await seoSayfalariOku(yok.istemci, null)).toEqual({ durum: 'yetkisiz' })
     expect(yok.istekler).toHaveLength(0)

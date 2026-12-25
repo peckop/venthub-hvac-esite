@@ -10,8 +10,8 @@ import type { SeoOkuma, SeoSayfasi } from './tipler'
 /**
  * Panel › Arama motoru okuma katmanı (URN-390; şartname SS-8). Servis kalıbı: ilk parametre oturumlu istemci (kural 2), yönetici anahtarı yok, YAZMA YOK.
  * Veri kaynağı mevcut katalog servisleridir (`kategoriAgaci`, `tumAileler`: yalnız yayındaki satırlar, kolon izinli seçim, 500'lük sayfalar) ve Bilgi Merkezi yazı
- * başlığı/özeti (`icerik_yazi`, aynı yayın süzgeci). Kiracı süzgeci: `icerik_yazi` sorgusu `tenant_id` ile açıkça süzülür (kural 12; URN-397, RLS tek koruma
- * olmasın); katalog servisleri (`kategoriAgaci`, `tumAileler`) kiracı sütunu taşımayan ortak katalog tablolarını okur. Bir okuma düşerse bütün okuma düşer (yarım liste yok: eksik seri bir sayfayı "yok" gösterirdi). Hata ayrıntısı (mesaj, tablo) çağırana
+ * başlığı/özeti (`icerik_yazi`, aynı yayın süzgeci). Kiracı süzgeci: üç okuma da (`icerik_yazi`, `kategoriAgaci`, `tumAileler`) `tenant_id` ile açıkça süzülür
+ * (kural 12; URN-397, RLS tek koruma olmasın; servislerde kiracı parametresi isteğe bağlıdır, vitrin çağrıları kiracısız kalır). Bir okuma düşerse bütün okuma düşer (yarım liste yok: eksik seri bir sayfayı "yok" gösterirdi). Hata ayrıntısı (mesaj, tablo) çağırana
  * ve log'a GİTMEZ: yalnız `yetkisiz` (42501) ya da `olculemedi`.
  */
 
@@ -52,8 +52,8 @@ export function envanterdenOkuma(sayfalar: readonly SeoSayfasi[]): SeoOkuma {
 export async function seoSayfalariOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<SeoOkuma> {
   if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
-    const agac = await kategoriAgaci(supabase)
-    const seriler = await tumAileler(supabase)
+    const agac = await kategoriAgaci(supabase, kiraciId)
+    const seriler = await tumAileler(supabase, kiraciId)
     const yazilar = await yazilariOku(supabase, kiraciId)
     return envanterdenOkuma(seoEnvanteri({ agac, seriler, yazilar }))
   } catch (hata) {

@@ -42,13 +42,12 @@ export async function kategoriSerileri(supabase: SupabaseClient<Database>, kateg
  * `ustAileSerileri` sorgularının sırasının ÜST kümesidir: süzülmüş alt dizi, ilgili sorgunun sırasını veritabanının kendi harf sıralamasıyla aynen korur.
  * Hata `KatalogOkumaHatasi` (yarım liste dönmez).
  */
-export async function tumAileler(supabase: SupabaseClient<Database>): Promise<Array<KatalogAile & { tur_sira: number }>> {
-  return tumSatirlariOku((bas, son) =>
-    listeOku(
-      'katalog_aile',
-      supabase.from('katalog_aile').select(secim(AILE_TUR_KOLONLARI)).eq('durum', YAYINDA).order('sira').order('kod').order('id').range(bas, son),
-    ),
-  )
+export async function tumAileler(supabase: SupabaseClient<Database>, kiraciId?: string): Promise<Array<KatalogAile & { tur_sira: number }>> {
+  // `kiraciId` yalnız panel çağıranlarında verilir (URN-397, kural 12); vitrin çağrıları kiracısız kalır.
+  return tumSatirlariOku((bas, son) => {
+    const temel = supabase.from('katalog_aile').select(secim(AILE_TUR_KOLONLARI)).eq('durum', YAYINDA)
+    return listeOku('katalog_aile', (kiraciId === undefined ? temel : temel.eq('tenant_id', kiraciId)).order('sira').order('kod').order('id').range(bas, son))
+  })
 }
 
 /**

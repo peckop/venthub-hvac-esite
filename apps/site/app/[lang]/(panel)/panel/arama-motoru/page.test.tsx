@@ -26,9 +26,9 @@ vi.mock('next/navigation', () => ({
   },
 }))
 
-const GRUP: SatirVerisi = { id: 'k1', ust_id: null, kademe: 1, sira: 1, kod: 'konut', baslik: false, durum: 'yayinda', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products' }
-const TUR: SatirVerisi = { id: 'k2', ust_id: 'k1', kademe: 2, sira: 1, kod: 'bathroom-toilet-fans', baslik: false, durum: 'yayinda', slug_tr: 'banyo-fanlari', slug_en: 'bathroom-fans', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans' }
-const SERI: SatirVerisi = { id: 'a1', sira: 1, kod: 'vortice-lineo', durum: 'yayinda', tur_sira: 0, slug_tr: 'vortice-lineo-kanal-fanlari', slug_en: 'vortice-lineo-inline-duct-fans', ad_tr: 'Vortice Lineo Kanal Fanları', ad_en: 'Vortice Lineo Inline Duct Fans' }
+const GRUP: SatirVerisi = { tenant_id: '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30', id: 'k1', ust_id: null, kademe: 1, sira: 1, kod: 'konut', baslik: false, durum: 'yayinda', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products' }
+const TUR: SatirVerisi = { tenant_id: '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30', id: 'k2', ust_id: 'k1', kademe: 2, sira: 1, kod: 'bathroom-toilet-fans', baslik: false, durum: 'yayinda', slug_tr: 'banyo-fanlari', slug_en: 'bathroom-fans', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans' }
+const SERI: SatirVerisi = { tenant_id: '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30', id: 'a1', sira: 1, kod: 'vortice-lineo', durum: 'yayinda', tur_sira: 0, slug_tr: 'vortice-lineo-kanal-fanlari', slug_en: 'vortice-lineo-inline-duct-fans', ad_tr: 'Vortice Lineo Kanal Fanları', ad_en: 'Vortice Lineo Inline Duct Fans' }
 const YAZI: SatirVerisi = { tenant_id: '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30', id: 'y1', kod: 'kanal-tipi-fan-nedir', tur: 'rehber', durum: 'yayinda', slug_tr: 'kanal-tipi-fan-nedir-nerede-kullanilir', baslik_tr: 'Kanal Tipi Fan Nedir?', ozet_tr: 'Özet metni.' }
 const TABLOLAR = { katalog_kategori: [GRUP, TUR], katalog_aile: [SERI], icerik_yazi: [YAZI] }
 /** Fikstürdeki satır sayısı (bir grup, bir tür, bir seri, bir yazı) + sabit tanımlar: sayfa sayısının bağımsız hesabı. */
