@@ -136,7 +136,7 @@ export function ucluKarsilastir(satirlar, unopim, canli, { siteSesSirasi = SITE_
     // KTL-320: canlıda aynı değer başka adla (basınç: max_pressure_pa ↔ max_static_pressure_pa ↔ max_total_pressure_pa) dolu olabilir; "boş" yanılgısına düşmemek için kaydedilir
     let baskaAlan = null
     if (c == null && s.sku && canli.has(s.sku)) {
-      for (const a of (GRUPLAR[s.kural] ?? [])) { if (a === s.alan) continue; const v = oku(canli, s.sku, a); if (v != null) { baskaAlan = { alan: a, deger: v, ayni: esit(s.icerik, v) }; break } }
+      for (const a of (GRUPLAR[s.kural] ?? [])) { if (a === s.alan) continue; const v = oku(canli, s.sku, a); if (v != null) { baskaAlan = { alan: a, deger: v, ayni: esit(s.icerik, v), siteOkur: (SITE_OKUMA[s.kural] ?? []).includes(a) }; break } }
     }
     sonuc.push({ ...s, unopim: u ?? null, canli: c ?? null, durum, kabulNeden, kabulKanit, siteAlan, siteDeger, siteUyumlu, baskaAlan })
   }
@@ -183,15 +183,51 @@ export function bozmaUygula(satirlar, kural) {
  * çelişirse yazılmaz ve listelenir. Canlı doluysa ve farklıysa dokunulmaz (B). Elenmiş/silinmiş hücre ve istisna A1'e düşmez.
  * ---------------------------------------------------------------------------------------------------------------------------- */
 
-export const SINIFLAR = ['A1', 'A2', 'B', 'C', 'E', 'UNOPIM_FARKLI', 'UNOPIM_BOS', 'ZATEN_AYNI']
+export const SINIFLAR = ['A1', 'A2', 'GOSTERILMIYOR', 'B', 'C', 'E', 'UNOPIM_FARKLI', 'UNOPIM_BOS', 'ZATEN_AYNI']
+
+/**
+ * Prototipin GÖSTERDİĞİ (sku, kural) kümesi: alan sözlüğündeki değer sırası "föy (teknik-degerler) › kart-dili model satırı › veritabanı" (teknik-alanlar
+ * `_db`). Seri dosyasının D tablosu bir gösterim kaynağı DEĞİLDİR (eğri ve seri tablosu). Kural adları sözlüğün `k` alanıdır (debi, basinc, devir, ses).
+ * @param {{d?: Record<string, Record<string, unknown>>}} teknikDegerler teknik-degerler-*.json
+ * @param {{dal?: Record<string, Record<string, unknown[][]>>}} kartDili kart-dili-modeller-*.json
+ * @returns {Set<string>} `${sku}|${kural}`
+ */
+export function gosterilenKume(teknikDegerler, kartDili) {
+  const kume = new Set()
+  const KURALLAR = ['debi', 'basinc', 'devir', 'ses']
+  for (const [sku, alanlar] of Object.entries(teknikDegerler?.d ?? {})) {
+    for (const k of KURALLAR) if (alanlar?.[k] != null) kume.add(`${sku}|${k}`)
+  }
+  for (const grup of Object.values(kartDili?.dal ?? {})) {
+    for (const seri of Object.values(grup ?? {})) {
+      for (const satir of seri ?? []) {
+        const sku = satir?.[1]
+        const nesne = satir?.[satir.length - 1]
+        if (typeof sku !== 'string' || typeof nesne !== 'object' || nesne === null || Array.isArray(nesne)) continue
+        for (const k of KURALLAR) if (nesne[k] != null) kume.add(`${sku}|${k}`)
+      }
+    }
+  }
+  return kume
+}
 
 /** Sitenin okuduğu alan belli olan kurallar (debi, devir, basınç, ses). Ses yalnız ölçüm noktası yazılı kaynakta üretilir (`SES_NOKTALARI`). */
 export const SITE_ALANI_BELLI = new Set(['debi', 'devir', 'basinc', 'ses'])
 
-const GRUPLAR = {
-  debi: ['max_delivery_m3h'],
+/**
+ * Sitenin okuma sırası (apps/site/lib/katalog/sayfa/model-sayfasi.ts DEBI_ANAHTARLARI / BASINC_ANAHTARLARI; KTL-321 ölçümü: nominal_* alanları
+ * sayfada GÖRÜNÜR, max_total_pressure_pa görünmez). Aynı bilgi bu alanlardan birinde dolu ise başka alana yazmak çift değer üretir (A2).
+ */
+export const SITE_OKUMA = {
+  debi: ['max_delivery_m3h', 'nominal_delivery_m3h'],
   devir: ['rpm_max'],
-  basinc: ['max_pressure_pa', 'max_static_pressure_pa', 'max_total_pressure_pa'],
+  basinc: ['max_static_pressure_pa', 'nominal_static_pressure_pa', 'max_pressure_pa'],
+  ses: ['noise_lpa_3m_db', 'noise_level_db_a'],
+}
+const GRUPLAR = {
+  debi: SITE_OKUMA.debi,
+  devir: SITE_OKUMA.devir,
+  basinc: [...SITE_OKUMA.basinc, 'max_total_pressure_pa'],
   ses: ['noise_lpa_3m_db'],
 }
 
@@ -200,7 +236,7 @@ const GRUPLAR = {
  * `null` ise küme YOK demektir ve A1 ÜRETİLMEZ (güvenli yön: elenmiş değerin geri gelmesi bu aracın en büyük riski, plan red-team K2).
  * @returns {{sinif: string, sebep: string|null}}
  */
-export function sinifla(r, { elenmis = null } = {}) {
+export function sinifla(r, { elenmis = null, gosterilen = null } = {}) {
   if (r.durum === 'sku_yok') return { sinif: 'C', sebep: 'sku canlıda ve UnoPIM\'de yok' }
   if (r.durum === 'kabul_edilen_fark') return { sinif: 'E', sebep: r.kabulNeden }
   if (r.durum === 'tamam') return { sinif: 'ZATEN_AYNI', sebep: null }
@@ -208,12 +244,14 @@ export function sinifla(r, { elenmis = null } = {}) {
   if (r.durum === 'unopim_farkli') return { sinif: 'UNOPIM_FARKLI', sebep: 'canlı İçerik ile aynı, UnoPIM farklı (UnoPIM düzeltmesi Design İçerik\'e not)' }
   if (r.canli != null) return { sinif: 'B', sebep: 'canlı dolu ve İçerik değerinden farklı (dokunulmaz, satır satır liste)' }
   // canlı boş: canli_bos | ikisi_bos | ikisi_farkli (UnoPIM dolu ve çelişiyor)
-  if (r.baskaAlan) return { sinif: 'A2', sebep: `canlıda başka adla dolu: ${r.baskaAlan.alan}=${r.baskaAlan.deger} (${r.baskaAlan.ayni ? 'İçerik ile aynı' : 'İçerik\'ten farklı'}); yeni alana yazmak çift değer üretir` }
+  if (r.baskaAlan) return { sinif: 'A2', sebep: `canlıda başka adla dolu: ${r.baskaAlan.alan}=${r.baskaAlan.deger} (${r.baskaAlan.ayni ? 'İçerik ile aynı' : 'İçerik\'ten farklı'}); yeni alana yazmak çift değer üretir${r.baskaAlan.siteOkur === false ? '; SİTE BU ALANI OKUMAZ (sayfada görünmez), taşıma kararı gerekir' : ''}` }
   if (r.durum === 'ikisi_farkli') return { sinif: 'A2', sebep: 'UnoPIM ile İçerik çelişiyor (yazılmaz, listelenir)' }
   if (!SITE_ALANI_BELLI.has(r.kural)) return { sinif: 'A2', sebep: 'sitenin okuduğu alan belli değil' }
   if (r.kural === 'ses' && r.siteUyumlu === false) return { sinif: 'A2', sebep: 'site bu ses alanından önce başka alanı okuyor' }
   if (elenmis == null) return { sinif: 'A2', sebep: 'elenmiş/silinmiş hücre kümesi verilmedi: A1 üretilmez' }
   if (elenmis.has(`${r.sku}.${r.alan}`)) return { sinif: 'A2', sebep: 'elenmiş ya da denetim izinde silinmiş hücre' }
+  // `gosterilen` verildiyse (prototip kaynağı): prototip bu hücreyi ekranda göstermiyorsa sitede de eksik sayılmaz; yazılmaz (OPS kararı 25 Aralık)
+  if (gosterilen != null && !gosterilen.has(`${r.sku}|${r.kural}`)) return { sinif: 'GOSTERILMIYOR', sebep: 'prototip bu değeri göstermiyor (föy ve kart-dili satırında yok; yalnız eğri/seri tablosunda): A1 değil, yazılmaz' }
   return { sinif: 'A1', sebep: r.durum === 'ikisi_bos' ? 'yalnız İçerik\'te değer var' : 'İçerik ile UnoPIM aynı' }
 }
 

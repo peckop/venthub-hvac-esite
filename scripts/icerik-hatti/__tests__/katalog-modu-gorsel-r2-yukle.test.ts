@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ISTEK_SURESI_MS, LISTE_YOLU, adrestenSha, nesneVarMi, listeOku, listeOzeti, oncekiYuklenen, planKur, sinirliYukle, yazimIzni, yazimOnayi } from '../katalog-modu-gorsel-r2-yukle.mjs'
 
-const metin = readFileSync(LISTE_YOLU, 'utf8')
+// Windows çalışma kopyasında `* text=auto` listeyi CRLF yapar; testler kendi satır sonunu (LF) kurar, aksi halde `\r\r\n` ve satır sonunda `\r` kalır (KTL-322).
+const metin = readFileSync(LISTE_YOLU, 'utf8').replace(/\r\n/g, '\n')
 const satirlar = listeOku(metin)
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex')
 
