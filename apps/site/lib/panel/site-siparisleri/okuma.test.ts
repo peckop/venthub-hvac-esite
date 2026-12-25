@@ -169,6 +169,7 @@ describe('siparisleriOku', () => {
         venthub_order_items: [{ order_id: '1', product_name: 'Fan', quantity: 1, unit_price: 5 }],
         order_notes: [{ order_id: '1', note: 'n', is_internal: true, created_at: '2026-12-01T00:00:00Z' }],
       }),
+      KIRACI,
     )
     expect(s.durum).toBe('tamam')
     if (s.durum !== 'tamam') return
