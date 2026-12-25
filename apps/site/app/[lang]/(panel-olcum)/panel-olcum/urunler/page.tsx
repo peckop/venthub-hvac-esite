@@ -23,5 +23,5 @@ export default async function PanelOlcumUrunlerSayfasi({ params, searchParams }:
     const temiz = seriAdresiniTemizle(sorgu)
     if (temiz !== null) redirect(`${tabanAdresi(PANEL_OLCUM_KOKU, lang, KURULU_SAYFALAR.urunler ?? 'urunler')}?${temiz}`)
   }
-  return UrunlerGovdesi({ supabase, lang, sorgu })
+  return UrunlerGovdesi({ supabase, lang, sorgu, taban: PANEL_OLCUM_KOKU })
 }

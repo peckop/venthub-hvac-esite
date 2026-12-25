@@ -9,7 +9,6 @@ import { seriModelleriSorgusu, siteKipiMi } from '@/lib/panel/urunler/seri-eslem
 import type { SeriSatiri } from '@/lib/panel/urunler/seri-tipler'
 
 import type { UrunMetni } from './metin'
-import { SeviyeSecici } from './seviye-secici'
 
 /**
  * Panel › Ürünler › Seri seviyesi (URN-380; şartname UR-1, UR-4, UR-8, UR-10, UR-14). SALT OKUNUR: yazma yolu yoktur.
@@ -103,9 +102,6 @@ export function SeriListe(p: SeriListeProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-        <SeviyeSecici secili="seri" sorgu={p.sorgu} metin={metin} />
-      </div>
       <SunucuListe<SeriSatiri>
         ad="seriler"
         etiket={M('pn.seriler')}
