@@ -44,7 +44,7 @@ export interface SeriSiradaProps {
   liste?: {
     ad: string
     alt: string
-    /** Liste boşken kart hiç çizilmez (Hesapla, HS-101); seri sayfasında kart her zaman durur ve sayı atılır. */
+    /** Liste boşken kart hiç çizilmez (prototip: liste boşsa eylem yok; Hesapla HS-101, seri ve aile sayfası URN-372/A4b); yoksa kart durur ve sayı atılır. */
     bosGizle?: boolean
     /** Kart ilk sırada durur (tür sayfası, TR-101: liste kartı grup kartından önce); varsayılan: ilk eylemden sonra. */
     ilk?: boolean

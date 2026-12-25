@@ -83,16 +83,23 @@ function olcuDegeri(v: unknown): OlcuDegeri {
 /** Model koduna göre doğal sıra: önce çap/ölçü kolonları değil, sayısal parçalara göre (VRT-9 < VRT-10). */
 const dogalSira = (a: string, b: string): number => a.localeCompare(b, 'en', { numeric: true })
 
+/** Prototip Aile.dc.html:163: modeller ØD (yoksa D) değerine göre artan, eşitte doğal sırada; değeri olmayan 0 sayılır. */
+function capDegeri(satir: unknown): number {
+  if (!kayit(satir)) return 0
+  const n = Number(satir['ØD'] || satir.D || 0)
+  return Number.isFinite(n) ? n : 0
+}
+
 /**
  * Ham jsonb değerini ayrıştırır. `harf` boş, hiç model yok ya da hiç çizim yoksa ve tablo da boşsa `null` (gösterecek bir şey yok).
- * Modeller kod sırasıyla gelir (sunucu sırası değişse de sayfa kararlı kalır); harf sırası kayıttaki sıradır.
+ * Modeller prototipteki gibi çapa (ØD, yoksa D) göre artan, eşitte kod sırasıyla gelir (sunucu sırası değişse de sayfa kararlı kalır); harf sırası kayıttaki sıradır.
  */
 export function olcuCizimiOku(ham: unknown, dil: Dil = 'tr'): OlcuCizimi | null {
   if (!kayit(ham)) return null
   const harf = Array.isArray(ham.harf) ? ham.harf.filter((h): h is string => typeof h === 'string' && h.trim() !== '').map((h) => h.trim()) : []
   const olcu = kayit(ham.olcu) ? ham.olcu : {}
   const modeller: OlcuModeli[] = []
-  for (const kod of Object.keys(olcu).sort(dogalSira)) {
+  for (const kod of Object.keys(olcu).sort((a, b) => capDegeri(olcu[a]) - capDegeri(olcu[b]) || dogalSira(a, b))) {
     const satir = olcu[kod]
     if (!kayit(satir)) continue
     const degerler: Record<string, OlcuDegeri> = {}

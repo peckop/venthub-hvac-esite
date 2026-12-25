@@ -207,6 +207,17 @@ describe('grupIcerigi', () => {
     expect(g?.modeller[2]).toMatchObject({ tur: 'k-konut', marka: 'AVenS', marka_suz: 'AVenS' })
   })
 
+  it('URN-372/G2 (prototip katalog.js modeller()): varsayılan sıra değerleri tam olan modeller önce; eşitte veri sırası korunur', async () => {
+    const eksikli = { 's-banyo': [
+      model({ id: 'a', sku: 'A-1', ad_tr: 'A', ad_en: 'A', teknik: {} }),
+      model({ id: 'b', sku: 'B-1', ad_tr: 'B', ad_en: 'B', teknik: { max_delivery_m3h: 95 } }),
+      model({ id: 'c', sku: 'C-1', ad_tr: 'C', ad_en: 'C', teknik: { max_delivery_m3h: 95, noise_level_db_a: 31.5 } }),
+      model({ id: 'd', sku: 'D-1', ad_tr: 'D', ad_en: 'D', teknik: { max_delivery_m3h: 80 } }),
+    ] }
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: [SERILER[0] as KatalogMarkaSerisi], modeller: eksikli }))
+    expect(g?.modeller.map((m) => m.sku)).toEqual(['C-1', 'B-1', 'D-1', 'A-1'])
+  })
+
   it('GR-65: model satırı ikinci satırı "SKU · motor · seri": kod yoksa SKU, motor teknikten, seri adı markasız', async () => {
     const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 2 })]
     const modeller = {
