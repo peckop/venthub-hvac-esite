@@ -41,10 +41,15 @@ async function bosNedeni(supabase: SupabaseClient<Database>): Promise<'bos' | 'y
   }
 }
 
-export async function talepleriOku(supabase: SupabaseClient<Database>, suzgec: TalepSuzgeci = {}): Promise<TalepOkuma> {
+/**
+ * Kiracı süzgeci (STS-127, kural 12): `kiraciId` doğrulanmış belirteçten bir kez okunur (`kiraciKimligiOku`); RLS ikinci kattır, açık `.eq('tenant_id')`
+ * birincidir. Kiracı yoksa (`null`) sorgu ATILMAZ ve durum 'yetkisiz' olur.
+ */
+export async function talepleriOku(supabase: SupabaseClient<Database>, kiraciId: string | null, suzgec: TalepSuzgeci = {}): Promise<TalepOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const sinir = suzgec.sinir ?? TALEP_SAYFA_SINIRI
-    let sorgu = supabase.from('satis_talep').select(TALEP_SUTUNLARI)
+    let sorgu = supabase.from('satis_talep').select(TALEP_SUTUNLARI).eq('tenant_id', kiraciId)
     if (suzgec.tur !== undefined) sorgu = sorgu.eq('tur', suzgec.tur)
     if (suzgec.durum !== undefined) sorgu = sorgu.eq('durum', suzgec.durum)
     // Bir fazla satır istenir: fazlası geldiyse liste kesilmiştir (ekranda söylenir).
@@ -62,11 +67,13 @@ export async function talepleriOku(supabase: SupabaseClient<Database>, suzgec: T
 
 const GUNLUK_SUTUNLARI = 'kosum_id, kosum_zamani, silinen, kalan, parti_sayisi, tenant_id'
 
-export async function imhaGunlugunuOku(supabase: SupabaseClient<Database>): Promise<GunlukOkuma> {
+export async function imhaGunlugunuOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<GunlukOkuma> {
+  if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
     const { data, error } = await supabase
       .from('satis_talep_imha_gunlugu')
       .select(GUNLUK_SUTUNLARI)
+      .eq('tenant_id', kiraciId)
       .order('kosum_zamani', { ascending: false })
       .limit(1)
     if (error || data === null) return { durum: 'olculemedi' }
@@ -82,6 +89,6 @@ export async function imhaGunlugunuOku(supabase: SupabaseClient<Database>): Prom
 }
 
 /** Günlüğü okur ve uyarı durumunu verir (`simdi` enjekte). */
-export async function imhaUyarisiOku(supabase: SupabaseClient<Database>, simdi: Date): Promise<ImhaUyarisi> {
-  return imhaUyarisi(await imhaGunlugunuOku(supabase), simdi)
+export async function imhaUyarisiOku(supabase: SupabaseClient<Database>, kiraciId: string | null, simdi: Date): Promise<ImhaUyarisi> {
+  return imhaUyarisi(await imhaGunlugunuOku(supabase, kiraciId), simdi)
 }

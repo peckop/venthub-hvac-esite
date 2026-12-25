@@ -15,6 +15,9 @@ const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const istemciFabrikasi = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
+const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
+const kiraci = vi.hoisted(() => vi.fn<() => Promise<string | null>>())
+vi.mock('@/lib/panel/urunler/kiraci', () => ({ kiraciKimligiOku: kiraci }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -59,6 +62,8 @@ beforeEach(() => {
   kapi.mockReset()
   kapi.mockResolvedValue(undefined)
   istemciFabrikasi.mockReset()
+  kiraci.mockReset()
+  kiraci.mockResolvedValue(KIRACI)
   localStorage.clear()
 })
 afterEach(() => cleanup())
@@ -198,6 +203,19 @@ describe('talepler sayfası', () => {
       for (const cagri of iz.mock.calls) expect(JSON.stringify(cagri)).not.toMatch(/Gizli|gizli\.kisi/)
       iz.mockRestore()
     }
+  })
+
+  it('kiracı belirtecinde yok (null): dolu veri olsa bile sorgu atılmaz, yetki metni; liste, "kayıt yok" ve imha uyarısı çizilmez', async () => {
+    kiraci.mockResolvedValue(null)
+    const istemci = sahteIstemci({ data: [satir()], error: null }, taze(), true)
+    const from = vi.fn(istemci.from)
+    istemciFabrikasi.mockResolvedValue({ ...istemci, from })
+    render(await TaleplerSayfasi({ params: Promise.resolve({ lang: 'tr' }) }))
+    expect(from).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toContain('yetkiniz yok')
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
+    expect(screen.queryByText(GIZLI_AD)).toBeNull()
   })
 
   it('yetki yok (RLS 0 satır + RPC false): ayrı yetki metni; "kayıt yok" ve "hiç koşmadı" DENMEZ', async () => {
