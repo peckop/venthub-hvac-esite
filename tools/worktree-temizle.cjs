@@ -114,8 +114,14 @@ function kapiKarari(yol) {
   const r = spawnSync(process.execPath, [KAPI, '--agac', yol, '--json'], { cwd: ana, encoding: 'utf8', timeout: 5 * 60 * 1000, windowsHide: true, maxBuffer: 64 * 1024 * 1024 })
   if (r.error || r.status === 2 || !r.stdout) return { ok: false, sebep: 'kapı ölçemedi (çıkış ' + r.status + (r.error ? ', ' + r.error.code : '') + ')' }
   try {
-    const s = JSON.parse(r.stdout).sonuclar[0]
-    if (s && s.karar === 'SILINEBILIR') return { ok: true }
+    // Karar HEDEFE bağlanır: kapı --agac değerini ada çevirip süzer; aynı adlı başka bir kopya varsa birden çok sonuç döner,
+    // sonuclar[0] başka ağacın kararı olabilir. Tam tek sonuç ve yol eşleşmesi yoksa KAPALI (güvenlik taraması, ARC-456).
+    const sonuclar = JSON.parse(r.stdout).sonuclar
+    if (!Array.isArray(sonuclar) || sonuclar.length !== 1 || norm(sonuclar[0].agac) !== norm(yol)) {
+      return { ok: false, sebep: 'kapı çıktısı hedefle eşleşmedi (aynı adlı başka kopya olabilir)' }
+    }
+    const s = sonuclar[0]
+    if (s.karar === 'SILINEBILIR') return { ok: true }
     return { ok: false, sebep: 'kapı ' + (s ? s.karar : 'karar yok') + (s && s.engeller ? ': ' + s.engeller.join(' | ') : '') }
   } catch {
     return { ok: false, sebep: 'kapı çıktısı okunamadı' }

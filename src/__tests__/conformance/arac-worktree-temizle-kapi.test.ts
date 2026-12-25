@@ -23,6 +23,7 @@ function olc(k: string): string[] {
   const govde = k.slice(f, k.indexOf('\nlet gecmis', f))
   if (!/'--agac', yol, '--json'/.test(govde)) hata.push('kapı --agac <yol> --json ile çağrılmıyor')
   if (!/karar === 'SILINEBILIR'\) return \{ ok: true \}/.test(govde)) hata.push('yalnız SILINEBILIR kabul edilmiyor')
+  if (!/sonuclar\.length !== 1 \|\| norm\(sonuclar\[0\]\.agac\) !== norm\(yol\)/.test(govde)) hata.push('karar hedefe bağlı değil')
   if (!/r\.status === 2 \|\| !r\.stdout\) return \{ ok: false/.test(govde)) hata.push('ölçüm hatası kapalı değil')
   if (!/catch \{\s*return \{ ok: false/.test(govde)) hata.push('bozuk çıktı kapalı değil')
   const remove = k.indexOf("'worktree', 'remove'")
@@ -51,6 +52,7 @@ describe('INV-ARAC-WT-KAPI-1 · worktree-temizle silme kapısının kararını o
   const sabotajlar: Array<[string, (k: string) => string, RegExp]> = [
     ['kapı çağrısı silinirse', (k) => k.replace('const kapiK = kapiKarari(yol)', 'const kapiK = { ok: true }'), /iki yerde|bağlantı kaldırmadan/],
     ['yalnız SILINEBILIR yerine her karar kabul edilirse', (k) => k.replace("karar === 'SILINEBILIR'", "karar !== ''"), /SILINEBILIR kabul/],
+    ['karar hedefe bağlanmazsa (ilk sonuç alınır)', (k) => k.replace('sonuclar.length !== 1 || norm(sonuclar[0].agac) !== norm(yol)', 'false'), /hedefe bağlı değil/],
     ['ölçüm hatası açık bırakılırsa', (k) => k.replace('r.status === 2 || !r.stdout', 'false'), /ölçüm hatası/],
     ['bozuk çıktı açık bırakılırsa', (k) => k.replace("return { ok: false, sebep: 'kapı çıktısı okunamadı' }", 'return { ok: true }'), /bozuk çıktı/],
     ['ikinci sorgu kaldırılırsa', (k) => k.replace('const kapiK2 = kapiKarari(yol)', 'const kapiK2 = { ok: true }'), /iki yerde|worktree remove/],
