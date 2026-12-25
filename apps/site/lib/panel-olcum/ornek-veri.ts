@@ -265,7 +265,8 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
     ],
     icerik_yazi: [
       yazi('y-1', 'ornek-rehber-1', 'Örnek rehber yazısı bir', 'yayinda', 'bina', 20),
-      yazi('y-2', 'ornek-rehber-2', 'Örnek rehber yazısı iki', 'taslak', 'bina', 21),
+      // Canlıda RLS yalnız yayındaki yazıyı verir; ölçüm verisinde Taslak satırı ekran notuyla çelişirdi (URN-400).
+      yazi('y-2', 'ornek-rehber-2', 'Örnek rehber yazısı iki', 'yayinda', 'bina', 21),
       yazi('y-3', 'ornek-rehber-3', 'Örnek rehber yazısı üç', 'yayinda', 'ticari', 22),
     ],
     venthub_orders: [
@@ -322,6 +323,6 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
  */
 export const PANEL_OLCUM_BOS_VERISI: PanelOlcumVerisi = {
   ...PANEL_OLCUM_VERISI,
-  tablolar: { ...PANEL_OLCUM_VERISI.tablolar, venthub_orders: [], venthub_order_items: [], coupons: [], user_profiles: [], satis_talep: [] },
+  tablolar: { ...PANEL_OLCUM_VERISI.tablolar, venthub_orders: [], venthub_order_items: [], coupons: [], user_profiles: [], satis_talep: [], icerik_yazi: [] },
   rpcler: { ...PANEL_OLCUM_VERISI.rpcler, ...IADE_OLCUM_BOS_RPCLERI, erp_yetki_alan_k: true },
 }
