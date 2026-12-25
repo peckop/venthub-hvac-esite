@@ -144,7 +144,7 @@ const SY_EKTE = ['sy.kodda-sayfalar'] as const
 const YZ_EKTE = ['yz.d-arsiv', 'yz.yalniz-yayinda', 'yz.liste-bos', 'yz.hic-yok'] as const
 /** Panel › Fiyatlar kur kartı bayatlık uyarısı (URN-376; kullanım yeri `app/[lang]/(panel)/panel/fiyatlar/bolumler.tsx`, `metin.ts` listesi). */
 /** Panel › Site siparişleri okuma ekranı (STS-107; `app/[lang]/(panel)/panel/site-siparisleri/metin-dilden.ts`). */
-const SIPARIS_EKTE = ['sy.alt-siparis', 'sy.bos-siparis', 'sy.bos-ac-siparis', 'sy.s-acik', 'sy.s-kargo', 'sy.s-bitti', 'sy.o-failed', 'sy.o-partial_refunded', 'sy.e-processing', 'sy.e-shipped', 'sy.odeme-kart', 'sy.teslim-kargo', 'sy.misafir', 'sy.kalem', 'sy.notlar', 'sy.not-yok', 'sy.gecmis', 'sy.gecmis-yok', 'sy.f-not', 'sy.f-takip', 'sy.iade-ac', 'sy.erp-ac', 'sy.son-durum', 'sy.yetki-yok', 'sy.siparis-kesildi', 'sy.gecmis-okunamadi'] as const
+const SIPARIS_EKTE = ['sy.alt-siparis', 'sy.bos-siparis', 'sy.bos-ac-siparis', 'sy.s-acik', 'sy.s-kargo', 'sy.s-bitti', 'sy.o-failed', 'sy.o-partial_refunded', 'sy.e-processing', 'sy.e-shipped', 'sy.odeme-kart', 'sy.teslim-kargo', 'sy.misafir', 'sy.kalem', 'sy.notlar', 'sy.not-yok', 'sy.gecmis', 'sy.gecmis-yok', 'sy.f-not', 'sy.f-takip', 'sy.iade-ac', 'sy.erp-ac', 'sy.son-durum', 'sy.yetki-yok', 'sy.siparis-kesildi', 'sy.gecmis-okunamadi', 'sy.notlar-okunamadi'] as const
 const FIYAT_EKTE = ['pf.kur-bayat'] as const
 const TEKNIK_EKTE = ['pt.bos'] as const
 const SECIM_EKTE = ['secim.yontem-debi', 'secim.hukum-buyuk', 'secim.hukum-yok'] as const
