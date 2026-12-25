@@ -23,7 +23,7 @@ const kok = path.dirname(fileURLToPath(import.meta.url))
 const TIP_DOSYASI = path.resolve(kok, '../../../../src/types/database.types.ts')
 
 /** Süzgeci ZORUNLU dizinler (köke göre `lib/panel/<dizin>`). */
-const KAPSAM: readonly string[] = ['iadeler', 'site-siparisleri', 'kuponlar', 'uyeler', 'gorseller', 'olcu-birimleri', 'urun-iliskileri', 'ayar', 'menuler', 'sayfalar', 'fiyatlar', 'markalar', 'teknik-alanlar', 'urunler', 'katalog-icerigi', 'yazilar', 'site-seo', 'satis-talep']
+const KAPSAM: readonly string[] = ['iadeler', 'site-siparisleri', 'kuponlar', 'uyeler', 'kullanicilar', 'gorseller', 'olcu-birimleri', 'urun-iliskileri', 'ayar', 'menuler', 'sayfalar', 'fiyatlar', 'markalar', 'teknik-alanlar', 'urunler', 'katalog-icerigi', 'yazilar', 'site-seo', 'satis-talep']
 
 /**
  * Bilinen AÇIK dizinler: şu an BOŞ (bütün okuma dizinleri süzgeçli; URN-397 #3856 son üçünü KAPSAM'a getirdi). Yeni bir okuma dizini süzgeçsiz
@@ -35,6 +35,7 @@ const BEKLEYEN: Readonly<Record<string, string>> = {}
 const RPC_GEREKCESI: Readonly<Record<string, string>> = {
   admin_iade_listesi: 'SECURITY DEFINER; kiracıyı canlı profilden alır, yönetici değilse 42501; işlevin kiracı parametresi yok',
   admin_kupon_gecmisi: 'SECURITY DEFINER; kiracıyı canlı profilden alır, yönetici değilse 42501; yalnız coupons denetim satırları',
+  admin_list_all_users: 'SECURITY DEFINER; çağıranın yönetici olduğunu canlı profilden doğrular (değilse hata) ve satırları belirteç kiracısıyla süzer (up.tenant_id = jwt_tenant_id()); kiracı parametresi yok. E-posta yalnız buradan gelir; yalnız id ve email okunur, telefon atılır',
   erp_yetki_alan_k: 'yalnız evet/hayır yetki kararı döner (satır ya da kiracı verisi yok); kararı çağıranın oturumu belirler, boş sonucun nedenini ayırt etmek için sorulur',
   katalog_panel_model_liste: 'kiracı p_tenant olarak belirteçten verilir, işlev belirteçle karşılaştırır (42501)',
   katalog_panel_model_oku: 'kiracı p_tenant olarak belirteçten verilir, işlev belirteçle karşılaştırır (42501)',

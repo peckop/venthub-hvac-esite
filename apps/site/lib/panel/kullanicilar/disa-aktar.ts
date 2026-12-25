@@ -1,0 +1,62 @@
+import type { Database } from '@db/database.types'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+import { dosyaAdi } from '@/lib/panel/liste/disa-aktar'
+import type { ListeDili } from '@/lib/panel/liste/sayi'
+import { ROL_YAZAN } from '@/lib/panel/uyeler/rol-yazma'
+import type { Rol } from '@/lib/yetki/roller'
+
+import { type DisaAktarMetni, kullaniciCsv } from './csv'
+import { kullanicilariOku } from './okuma'
+
+export type { DisaAktarMetni } from './csv'
+
+/**
+ * Kullanıcı listesi dışa aktarımı (STS-126). KVKK: kişisel veri içeren her dışa aktarım `admin_audit_log`'a İZ bırakır ve İZ YAZILAMAZSA DOSYA VERİLMEZ.
+ *  - Yalnız firma sahibi (`super_admin`, belirteçten); başka rolde hiçbir sorgu atılmaz.
+ *  - Sıra: liste okunur → İZ YAZILIR → ancak iz yazıldıysa dosya üretilip döner. Okuma ya da e-postalar okunamadıysa iz de dosya da yoktur.
+ *  - İz satırı: kim (`actor` = çağıranın doğrulanmış kimliği), ne zaman (`at` varsayılanı), kaç satır (`after.satir`). E-posta, ad ya da başka kişisel veri YAZILMAZ.
+ *  - Yazma yolu: oturumlu istemciyle doğrudan INSERT. Migration kanıtı: `authenticated`'a tablo INSERT hakkı (20260530220000) ve `admin_audit_log_insert_v2`
+ *    politikası (kiracı = belirteç kiracısı, canlı yönetici, actor = auth.uid(); 20261225170000 ile canlı profile bağlı). Canlı veritabanında 25 Aralık 2026'da
+ *    salt okuma sorgusuyla ölçüldü: `authenticated`'ın tablo INSERT hakkı ve bu politika VAR. Yine de insert reddedilirse bu işlev `iz-yazilamadi`
+ *    döner (kapalı karar, dosya yok).
+ * Kolonlar ve biçim `csv.ts`'dedir (Ad, E-posta, Rol, Kayıt tarihi; telefon ve kimlik yok).
+ */
+export type DisaAktarHatasi = { kod: 'yetkisiz' } | { kod: 'okunamadi' } | { kod: 'iz-yazilamadi' }
+
+export type DisaAktarSonucu = { ok: true; dosyaAdi: string; icerik: string; satir: number; kesildi: boolean } | { ok: false; hata: DisaAktarHatasi }
+
+export interface DisaAktarIstegi {
+  readonly oturumRolu: Rol | null
+  readonly kiraciId: string | null
+  readonly aktorId: string | null
+  readonly metin: DisaAktarMetni
+  readonly dil: ListeDili
+}
+
+const hata = (kod: DisaAktarHatasi['kod']): DisaAktarSonucu => ({ ok: false, hata: { kod } })
+
+export async function kullaniciDisaAktar(supabase: SupabaseClient<Database>, istek: DisaAktarIstegi): Promise<DisaAktarSonucu> {
+  const { oturumRolu, kiraciId, aktorId } = istek
+  if (oturumRolu !== ROL_YAZAN || kiraciId === null || aktorId === null) return hata('yetkisiz')
+  const okuma = await kullanicilariOku(supabase, kiraciId)
+  if (okuma.durum === 'yetkisiz') return hata('yetkisiz')
+  // E-postası okunamayan liste eksik dosya olurdu: iz de dosya da yok.
+  if (okuma.durum !== 'tamam' || okuma.epostaOkunamadi) return hata('okunamadi')
+  const satir = okuma.kullanicilar.length
+  try {
+    const iz = await supabase.from('admin_audit_log').insert({
+      actor: aktorId,
+      tenant_id: kiraciId,
+      table_name: 'user_profiles',
+      row_pk: null,
+      action: 'CUSTOM',
+      after: { satir },
+      comment: `Kullanici listesi CSV disa aktarimi: ${satir} satir`,
+    })
+    if (iz.error) return hata('iz-yazilamadi')
+  } catch {
+    return hata('iz-yazilamadi')
+  }
+  return { ok: true, dosyaAdi: dosyaAdi('kullanicilar', 'csv'), icerik: kullaniciCsv(okuma.kullanicilar, istek.metin, istek.dil), satir, kesildi: okuma.kesildi }
+}

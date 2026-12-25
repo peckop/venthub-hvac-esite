@@ -153,6 +153,8 @@ const YZ_EKTE = ['yz.d-arsiv', 'yz.yalniz-yayinda', 'yz.liste-bos', 'yz.hic-yok'
 /** Panel › Site siparişleri okuma ekranı (STS-107; `app/[lang]/(panel)/panel/site-siparisleri/metin-dilden.ts`). */
 /** Panel › Site › Site kullanıcıları okuma ekranı (STS-113; `app/[lang]/(panel)/panel/uyeler/metin-dilden.ts`); `sy.goruntuleme-yok` KUPON_EKTE içinde (ortak). */
 const UYE_EKTE = ['sy.alt-uye', 'sy.bos-uye', 'sy.bos-ac-uye', 'sy.s-musteri', 'sy.s-personel', 'sy.kayit-v', 'sy.personel-git', 'sy.rol-super_admin', 'sy.rol-moderator', 'sy.rol-viewer', 'sy.rol-kaydet', 'sy.askiya-al', 'sy.uye-kesildi'] as const
+/** Panel › Kullanıcılar (personel ve roller; STS-126): `app/[lang]/(panel)/panel/kullanicilar/metin-dilden.ts` kullanır. */
+const KULLANICI_EKTE = ['sy.ku-yalniz-sahip', 'sy.ku-s-rol', 'sy.ku-kesildi', 'sy.ku-bos', 'sy.ku-bos-ac', 'sy.ku-sec', 'sy.ku-sec-kapali', 'sy.ku-tumunu-sec','sy.ku-toplu-rol', 'sy.ku-toplu-uygula','sy.ku-toplu-onay', 'sy.ku-toplu-ozet', 'sy.ku-toplu-hatali', 'sy.ku-toplu-sinir', 'sy.ku-hata-sahip', 'sy.ku-eposta-yok', 'sy.ku-csv-not', 'sy.ku-csv-indi', 'sy.ku-csv-kesildi', 'sy.ku-csv-hata-iz', 'sy.ku-csv-hata'] as const
 /** Panel › Site › Kuponlar okuma ekranı (STS-112; `app/[lang]/(panel)/panel/kuponlar/metin-dilden.ts`) ve 42501 "görüntüleme yetkisi yok" metni (kuponlar + site-siparisleri). */
 const KUPON_EKTE = ['sy.goruntuleme-yok', 'sy.alt-kupon', 'sy.s-aktif', 'sy.s-pasif', 'sy.pasif', 'sy.bos-kupon', 'sy.bos-ac-kupon', 'sy.yeni-kupon', 'sy.tur-percent', 'sy.tur-fixed', 'sy.yuzde-v', 'sy.tutar-v', 'sy.gecerlilik-v', 'sy.kullanim-v', 'sy.enaz-v', 'sy.dene', 'sy.dene-ac', 'sy.dene-ok', 'sy.dene-not_applicable', 'sy.dene-zero_discount', 'sy.dene-gecersiz', 'sy.f-tur', 'sy.f-deger', 'sy.f-baslangic', 'sy.f-bitis', 'sy.f-sinir', 'sy.f-enaz', 'sy.f-dene', 'sy.kupon-kesildi'] as const
 /** Panel › Site › İadeler okuma ekranı (`app/[lang]/(panel)/panel/iadeler/metin-dilden.ts`). */
@@ -319,6 +321,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       ...HESAP_EKTE,
       ...KABUK_EKTE,
       ...KARS_EKTE,
+      ...KULLANICI_EKTE,
       ...LISTE_EKTE,
       ...MA_EKTE,
       ...MD_EKTE,

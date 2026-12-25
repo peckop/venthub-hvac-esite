@@ -32,6 +32,15 @@ describe('UyelerGovdesi', () => {
     expect(rpc).not.toHaveBeenCalled()
   })
 
+  it('adres verilmezse (ölçüm yolu) "Personel ve roller" devre dışıdır; verilirse bağlantıdır', async () => {
+    const istemci = sahtePanelIstemcisi(PANEL_OLCUM_VERISI)
+    const { unmount } = render(await coz(UyelerGovdesi({ supabase: istemci, lang: 'tr', suzgec: 'hepsi' })))
+    expect((screen.getByRole('button', { name: /Personel ve roller/ }) as HTMLButtonElement).disabled).toBe(true)
+    unmount()
+    render(await coz(UyelerGovdesi({ supabase: istemci, lang: 'tr', suzgec: 'hepsi', personelAdresi: '/tr/panel/kullanicilar' })))
+    expect(screen.getByRole('link', { name: /Personel ve roller/ }).getAttribute('href')).toBe('/tr/panel/kullanicilar')
+  })
+
   it('eylem verilse de oturumda firma sahibi rolü yoksa (sahte oturum) rol formu yine devre dışıdır ve eylem çağrılmaz', async () => {
     const eylem = vi.fn(async (): Promise<RolSonucu> => ({ ok: true }))
     render(await coz(UyelerGovdesi({ supabase: sahtePanelIstemcisi(PANEL_OLCUM_VERISI), lang: 'tr', suzgec: 'hepsi', rolEylemi: eylem })))
