@@ -955,9 +955,13 @@ function siteVitestiKos(kok, dosyalar) {
  */
 const LINT_UZANTI = /\.(?:[cm]?[jt]sx?)$/;
 const LINT_TAVAN = 60;
+// Kök eslint.config.cjs bu kökleri yoksayar (apps/ kendi yapılandırmasında; kök koşu onu kullanmaz): "ESLint koştu" izlenimi vermemek için süzülür ve sayılır.
+const LINT_YOKSAYILAN = /^(?:apps|scripts|tests|supabase)\//;
 function lintDosyalari(degisen, varMi) {
-  const tum = [...new Set((degisen || []).map((d) => String(d).replace(/\\/g, '/')))].filter((y) => LINT_UZANTI.test(y) && varMi(y));
-  return tum.length > LINT_TAVAN ? { dosyalar: [], kes: true, sayi: tum.length } : { dosyalar: tum, kes: false, sayi: tum.length };
+  const mevcut = [...new Set((degisen || []).map((d) => String(d).replace(/\\/g, '/')))].filter((y) => LINT_UZANTI.test(y) && !y.startsWith('-') && varMi(y));
+  const tum = mevcut.filter((y) => !LINT_YOKSAYILAN.test(y));
+  const yoksayilan = mevcut.length - tum.length;
+  return tum.length > LINT_TAVAN ? { dosyalar: [], kes: true, sayi: tum.length, yoksayilan } : { dosyalar: tum, kes: false, sayi: tum.length, yoksayilan };
 }
 
 /** ESLint'i yalnız verilen dosyalarda koşar. Bulunamazsa 0 döner ve ölçülemediğini yazar (kırmızı değil: kapı yerelde bilgi amaçlıdır). Dönüş: çıkış kodu. */
@@ -1138,6 +1142,7 @@ async function calistir(argv, secenekler = {}) {
     // ARC-449: değişen dosyalarda ESLint (TAM'a düşse de koşar; vana: VENTHUB_TEST_ILGILI_LINT=0).
     if (process.env.VENTHUB_TEST_ILGILI_LINT !== '0') {
       const lint = lintDosyalari(yerelDegisen, (y) => fs.existsSync(path.join(kokKullanilan, y)));
+      if (lint.yoksayilan > 0) yaz(`ESLint: ${lint.yoksayilan} değişen dosya yapılandırmada yoksayılı (apps/, scripts/, tests/, supabase/); lint edilmedi.\n`);
       if (lint.kes) yaz(`ESLint atlandı: ${lint.sayi} değişen kod dosyası (tavan ${LINT_TAVAN}); lint CI'da koşar.\n`);
       else if (lint.dosyalar.length > 0) {
         if (argGuvenli.kuru) lint.dosyalar.forEach((d) => yaz(`  eslint ${d}\n`));

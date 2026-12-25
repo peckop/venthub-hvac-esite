@@ -58,7 +58,7 @@ type Modul = {
   SINIFLAYICIDAN_ALINMAYAN: readonly string[]
   DOSYA_SINIRI: number
   siteEkTestleri: (degisen: string[]) => string[]
-  lintDosyalari: (degisen: string[], varMi: (y: string) => boolean) => { dosyalar: string[]; kes: boolean; sayi: number }
+  lintDosyalari: (degisen: string[], varMi: (y: string) => boolean) => { dosyalar: string[]; kes: boolean; sayi: number; yoksayilan: number }
   LINT_TAVAN: number
   sec: (girdi: unknown) => Sonuc
   globEslesir: (desenler: string[], yol: string) => boolean
@@ -1014,12 +1014,13 @@ describe('INV-TEST-SEC-1 · 5. CLI (calistir): çıktı sözleşmesi, hata → t
     // ARC-449: yerel koşu değişen kod dosyalarında ESLint de koşar (lint bu hafta üç kez yalnız CI'da çıktı).
     it('ARC-449: lintDosyalari yalnız mevcut kod dosyalarını seçer; silinmiş, belge ve tekrar elenir; tavan aşılırsa lint atlanır', () => {
       const var_ = (y: string) => y !== 'src/silinmis.ts'
-      const r = M.lintDosyalari(['src/a.ts', 'src\\b.tsx', 'src/a.ts', 'docs/x.md', 'src/silinmis.ts', 'scripts/c.cjs', 'a.json'], var_)
-      expect(r).toEqual({ dosyalar: ['src/a.ts', 'src/b.tsx', 'scripts/c.cjs'], kes: false, sayi: 3 })
+      const r = M.lintDosyalari(['src/a.ts', 'src\\b.tsx', 'src/a.ts', 'docs/x.md', 'src/silinmis.ts', 'scripts/c.cjs', 'apps/site/d.ts', '--config=x.js', 'a.json'], var_)
+      // apps/ ve scripts/ yapılandırmada yoksayılı: lint edilmez ama sayılır; '-' ile başlayan ad seçenek sayılmasın diye elenir
+      expect(r).toEqual({ dosyalar: ['src/a.ts', 'src/b.tsx'], kes: false, sayi: 2, yoksayilan: 2 })
       const cok = Array.from({ length: M.LINT_TAVAN + 1 }, (_, i) => `src/d${i}.ts`)
-      expect(M.lintDosyalari(cok, () => true)).toEqual({ dosyalar: [], kes: true, sayi: M.LINT_TAVAN + 1 })
+      expect(M.lintDosyalari(cok, () => true)).toEqual({ dosyalar: [], kes: true, sayi: M.LINT_TAVAN + 1, yoksayilan: 0 })
       expect(M.lintDosyalari(cok.slice(0, M.LINT_TAVAN), () => true).kes).toBe(false)
-      expect(M.lintDosyalari([], () => true)).toEqual({ dosyalar: [], kes: false, sayi: 0 })
+      expect(M.lintDosyalari([], () => true)).toEqual({ dosyalar: [], kes: false, sayi: 0, yoksayilan: 0 })
     })
     it('ARC-449: --yerel --kuru değişen mevcut kod dosyası için "eslint <yol>" satırı basar; vana kapatınca basmaz', async () => {
       const kok = kokKur()

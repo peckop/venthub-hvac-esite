@@ -256,7 +256,12 @@ describe('INV-KART-KAPAT-OTOMATIK-2 · ARC-449: sunucu geçici kapanırsa bir ke
   it('düşme dışındaki sonuçta (ör. kart bulunamadı) yeniden denemez', async () => {
     let kurulan = 0
     const { istemci } = sahte(null)
-    await kapatTekrarli({ pr: '10', govde: GOVDE, depo: DEPO, bekleyen: bekleyenDosya(), bekle, kapi: () => null, uret: () => { kurulan++; return istemci } })
+    const b = bekleyenDosya()
+    await kapatTekrarli({ pr: '10', govde: GOVDE, depo: DEPO, bekleyen: b, bekle, kapi: () => null, uret: () => { kurulan++; return istemci } })
     expect(kurulan).toBe(1)
+    // denetçi E1: ilk denemede biten (düşme dışı) hatanın kaydı bekleyen listesine GEÇER
+    const kayitlar = fs.readFileSync(b, 'utf8').trim().split('\n')
+    expect(kayitlar).toHaveLength(1)
+    expect(JSON.parse(kayitlar[0])).toMatchObject({ pr: '10', kart: 'ARC-9' })
   })
 })

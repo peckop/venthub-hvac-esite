@@ -227,19 +227,27 @@ function mcpIstemci({ zamanAsimi = 90000, cfg = JSON.parse(fs.readFileSync(path.
  * yalnız son deneme yazar. `uret()` yeni istemci verir, `bekle(ms)` denemeler arası bekleme (test enjekte eder).
  * @returns {Promise<string[]>}
  */
-async function kapatTekrarli({ pr, govde, depo, uret, bekleyen, deneme = 2, bekle = (ms) => new Promise((r) => setTimeout(r, ms)), kapi }) {
+async function kapatTekrarli({ pr, govde, depo, uret, bekleyen = BEKLEYEN, deneme = 2, bekle = (ms) => new Promise((r) => setTimeout(r, ms)), kapi }) {
   let satirlar = []
+  const gecici = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kk-deneme-')), 'b.jsonl')
+  // Her deneme geçici dosyaya yazar; yalnız KARARLAŞAN denemenin kayıtları gerçek bekleyen listesine geçer (denetçi E1: ilk denemede
+  // düşme-dışı hatayla biten kartın kaydı kaybolmasın).
+  const aktar = () => {
+    try { if (fs.existsSync(gecici)) fs.appendFileSync(bekleyen, fs.readFileSync(gecici, 'utf8')) } catch { /* bekleyen yazılamadıysa satır yine basılır */ }
+  }
   for (let i = 1; i <= deneme; i++) {
+    try { fs.rmSync(gecici, { force: true }) } catch { /* yoksa sorun değil */ }
     const istemci = uret()
     try {
-      const sonDeneme = i === deneme
-      satirlar = await kapat({ pr, govde, depo, istemci, bekleyen: sonDeneme ? bekleyen : os.devNull, kapi })
+      satirlar = await kapat({ pr, govde, depo, istemci, bekleyen: gecici, kapi })
     } finally {
       if (istemci && istemci.kapat) istemci.kapat()
     }
-    if (!satirlar.some((s) => /Kanban sunucusu kapandı/.test(s))) return satirlar
-    if (i < deneme) await bekle(3000)
+    const dustu = satirlar.some((s) => /Kanban sunucusu kapandı/.test(s))
+    if (!dustu || i === deneme) break
+    await bekle(3000)
   }
+  aktar()
   return satirlar
 }
 

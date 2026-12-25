@@ -682,11 +682,15 @@ try {
 if (process.env.VENTHUB_DURUM_ARSIV_KAPAT !== '1') {
   try {
     const esik = Number(process.env.VENTHUB_DURUM_ARSIV_BAYT) > 0 ? Number(process.env.VENTHUB_DURUM_ARSIV_BAYT) : 500 * 1024
-    if (fs.statSync(enTaze.tam).size > esik) {
+    // Yalnız oturumun KENDİ dosyası: şerit adı/önek eşleşmesiyle (başka pencerenin olabilir) gelen dosyaya YAZILMAZ (denetçi U3).
+    if (!enTaze.seritEslesmesi && fs.statSync(enTaze.tam).size > esik) {
       const r = require('../../scripts/hijyen/durum-arsivle.cjs').arsivle(enTaze.tam, { yaz: true })
       if (r.yazildi) uyarilar.push('ARSIV: ' + enTaze.ad + ' ' + Math.round(esik / 1024) + ' KB esigini astigi icin ' + r.tasinan + ' eski blok arsiv/ dizinine tasindi (silinmedi): ' + r.arsiv)
     }
-  } catch { /* arşivleme başarısızsa compact etkilenmez */ }
+  } catch (e) {
+    // compact etkilenmez ama sessiz kalmaz: başarısız taşıma arşive kopya bırakmış olabilir (denetçi U4), her compact'ta görünür.
+    uyarilar.push('ARSIV BASARISIZ: ' + enTaze.ad + ' eski bloklar tasinamadi (' + String((e && e.message) || e).split('\n')[0].slice(0, 100) + '); arsiv/ dizininde kopya kalmis olabilir, elle: node scripts/hijyen/durum-arsivle.cjs <dosya>')
+  }
 }
 
 if (uyarilar.length) {
