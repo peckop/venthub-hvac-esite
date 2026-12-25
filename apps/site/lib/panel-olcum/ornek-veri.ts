@@ -111,6 +111,19 @@ const aile = (id: string, kod: string, ad: string, adEn: string, durum: string, 
   marka_id: markaId,
   kategori_id: kategoriId,
 })
+const gorsel = (id: string, modelId: string, tur: 'model' | 'seri', sira: number, altTr: string | null, altEn: string | null, durum: string): PanelSatir => ({
+  id,
+  tenant_id: T,
+  model_id: modelId,
+  // Tablo kısıtı (katalog_model_gorsel_yol_medya_ck) yolu medya adresiyle sınırlar; aynı şekil kullanılır ki önizleme adresi gerçekteki gibi çözülsün (dosya örnektir).
+  yol: `https://medya.venthub.com.tr/katalog/ornek-${id}.jpg`,
+  foto_turu: tur,
+  sira,
+  alt_tr: altTr,
+  alt_en: altEn,
+  durum,
+  created_at: `2026-12-1${sira}T10:00:00Z`,
+})
 const talep = (id: string, tur: string, durum: string, ad: string, eposta: string, firma: string, il: string, gun: number, ihtiyac: string): PanelSatir => ({
   id: `00000000-0000-4000-8000-${id.replace(/\D/g, '').padStart(12, '0')}`,
   tenant_id: T,
@@ -208,9 +221,17 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
       aile('a-3', 'ornek-b1', 'Örnek Seri B1', 'Example Series B1', 'taslak', 'm-2', 'k-2'),
     ],
     katalog_model: [
-      { id: 'md-1', tenant_id: T, aile_id: 'a-1' },
-      { id: 'md-2', tenant_id: T, aile_id: 'a-1' },
-      { id: 'md-3', tenant_id: T, aile_id: 'a-2' },
+      { id: 'md-1', tenant_id: T, aile_id: 'a-1', sku: 'ORNEK-A1-100', ad_tr: 'Örnek Kanal Fanı 100', ad_en: 'Example Duct Fan 100' },
+      { id: 'md-2', tenant_id: T, aile_id: 'a-1', sku: 'ORNEK-A1-125', ad_tr: 'Örnek Kanal Fanı 125', ad_en: 'Example Duct Fan 125' },
+      { id: 'md-3', tenant_id: T, aile_id: 'a-2', sku: 'ORNEK-A2-160', ad_tr: 'Örnek Kanal Fanı 160', ad_en: 'Example Duct Fan 160' },
+    ],
+    // Görseller ekranı (URN-392): model galerisi satırları (GORSEL_SECIM kolonları + tenant_id). Her model_id yukarıdaki katalog_model satırlarından biridir.
+    katalog_model_gorsel: [
+      gorsel('g-1', 'md-1', 'model', 1, 'Örnek kanal fanı 100 ön görünüş', 'Example duct fan 100 front view', 'yayinda'),
+      gorsel('g-2', 'md-1', 'model', 2, null, null, 'yayinda'),
+      gorsel('g-3', 'md-2', 'model', 1, 'Örnek kanal fanı 125 ön görünüş', null, 'yayinda'),
+      gorsel('g-4', 'md-2', 'seri', 2, null, null, 'taslak'),
+      gorsel('g-5', 'md-3', 'model', 1, 'Örnek kanal fanı 160 ön görünüş', 'Example duct fan 160 front view', 'arsiv'),
     ],
     katalog_fiyat_listesi: [
       { id: 'fl-1', tenant_id: T, kod: 'ORNEK-PERAKENDE', segment: 'perakende', para_birimi: 'TRY', gecerli_bas: '2026-01-01', gecerli_bit: null, aktif: true, durum: 'yayinda' },
