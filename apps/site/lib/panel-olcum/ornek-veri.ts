@@ -109,6 +109,29 @@ const aile = (id: string, kod: string, ad: string, adEn: string, durum: string, 
   marka_id: markaId,
   kategori_id: kategoriId,
 })
+const talep = (id: string, tur: string, durum: string, ad: string, eposta: string, firma: string, il: string, gun: number, ihtiyac: string): PanelSatir => ({
+  id: `00000000-0000-4000-8000-${id.replace(/\D/g, '').padStart(12, '0')}`,
+  tenant_id: T,
+  tur,
+  kaynak: 'site',
+  durum,
+  ad,
+  eposta,
+  telefon: '+90 500 000 00 00',
+  firma,
+  rol: 'mekanik-muteahhit',
+  donus_kanallari: ['eposta'],
+  il,
+  proje_durumu: 'var',
+  zaman: 'hemen',
+  proje_adi: null,
+  ek_not: null,
+  ihtiyac,
+  teknik: null,
+  red_nedeni: null,
+  created_at: `${gunOnce(gun)}T10:00:00Z`,
+  urunler: [{ sku: 'ORNEK-FAN-1', ad: 'Örnek aksiyel fan', adet: 2 }],
+})
 const yazi = (id: string, kod: string, baslik: string, durum: string, raf: string, gun: number): PanelSatir => ({
   id,
   tenant_id: T,
@@ -177,6 +200,18 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
       yazi('y-1', 'ornek-rehber-1', 'Örnek rehber yazısı bir', 'yayinda', 'bina', 20),
       yazi('y-2', 'ornek-rehber-2', 'Örnek rehber yazısı iki', 'taslak', 'bina', 21),
       yazi('y-3', 'ornek-rehber-3', 'Örnek rehber yazısı üç', 'yayinda', 'ticari', 22),
+    ],
+    // Müşteri talepleri (TSR-266): örnek kişiler, `.test` e-posta ve sıfırlı telefon (gerçek kişi verisi yok). Zaman her açılışta bugüne göre kurulur.
+    satis_talep: [
+      talep('t-1', 'teklif', 'alindi', 'Örnek Kişi Bir', 'ornek.bir@venthub.test', 'Örnek Mekanik A.Ş.', 'Kocaeli', 1, 'Depo havalandırması için aksiyel fan'),
+      talep('t-2', 'geri-arama', 'alindi', 'Örnek Kişi İki', 'ornek.iki@venthub.test', 'Örnek Yapı Ltd.', 'İstanbul', 2, 'Egzoz hattı için danışma'),
+      talep('t-3', 'teklif', 'teklif_hazirlaniyor', 'Örnek Kişi Üç', 'ornek.uc@venthub.test', 'Örnek Tesisat', 'Ankara', 4, 'Otopark jet fan seti'),
+      talep('t-4', 'teklif', 'teklif_gonderildi', 'Örnek Kişi Dört', 'ornek.dort@venthub.test', 'Örnek Mühendislik', 'İzmir', 7, 'Mutfak davlumbaz fanı'),
+      talep('t-5', 'geri-arama', 'kapandi', 'Örnek Kişi Beş', 'ornek.bes@venthub.test', 'Örnek Otel', 'Antalya', 12, 'Hava perdesi bilgi'),
+    ],
+    // İmha günlüğü: son koşum taze ve kalan 0 (uyarı çizilmez); açılışta bugüne göre kurulur.
+    satis_talep_imha_gunlugu: [
+      { kosum_id: 'k-1', kosum_zamani: new Date(Date.now() - 6 * 3_600_000).toISOString(), silinen: 0, kalan: 0, parti_sayisi: 1, tenant_id: T },
     ],
     firma_ayar: [
       { tenant_id: T, alan: 'firma', deger: { unvan: 'Örnek Firma A.Ş.', kisa_ad: 'Örnek Firma', vergi_no: '0000000000', iban: 'TR00 0000 0000 0000 0000 0000 00' }, updated_at: '2026-12-20T09:00:00Z' },
