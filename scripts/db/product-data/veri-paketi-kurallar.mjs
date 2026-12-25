@@ -242,6 +242,34 @@ export function hucreGeriAl(kolonDegeri, satir) {
   return { durum: 'geri', yeniKolon: satir.beklenen_eski }
 }
 
+/**
+ * KTL-309 · "Eski değer beklenen miydi" denetimi (yazma anındaki yarışa karşı). `katalog_yukle` koşullu güncelleme (beklenen eski değer) almaz; ne yazdığını ise
+ * `satirlar[i].fark[kolon].eski` ile bildirir (RPC'nin O ANDA okuduğu değer). Bu işlev bildirilen eski değeri paketteki `beklenen_eski` ile karşılaştırır:
+ * boş hücre beklenirken (beklenen_eski null) dolu değer bildirilmişse ya da beklenen değerden farklıysa sapmadır (başka bir yazıcı/panel araya girmiş demektir).
+ * @param {{satirlar?: {fark?: Record<string, {eski?: unknown}>}[]}} rapor  RPC yanıtı (dilimler yazım sırasıyla birleştirilmiş)
+ * @param {object[]} rpcSatirlari  RPC'ye giden satırlar (rapor.satirlar ile AYNI sırada)
+ * @param {object[]} hucreler  bu tablonun paket satırları (anahtar, hucre, beklenen_eski)
+ * @param {(x: object) => string} anahtarFn  RPC satırından paket anahtarı
+ * @returns {{anahtar: string, hucre: string, eski: unknown, beklenen: unknown}[]}
+ */
+export function eskiSapmalari(rapor, rpcSatirlari, hucreler, anahtarFn) {
+  const sapma = []
+  for (const [i, x] of rpcSatirlari.entries()) {
+    const fark = rapor?.satirlar?.[i]?.fark
+    if (!fark) continue
+    const anahtar = anahtarFn(x)
+    for (const s of hucreler.filter((h) => h.anahtar === anahtar)) {
+      const { kolon, alan } = hucreAyir(s.hucre)
+      const f = fark[kolon]
+      if (!f) continue
+      const eski = alan ? nesne(f.eski)[alan] : f.eski
+      const uygun = s.beklenen_eski === null ? bos(eski) : degerEsit(eski, s.beklenen_eski)
+      if (!uygun) sapma.push({ anahtar, hucre: s.hucre, eski: eski ?? null, beklenen: s.beklenen_eski })
+    }
+  }
+  return sapma
+}
+
 /** Kuru koşu RPC yanıtı denetimi (yalnız güncelleme, yalnız izinli kolon). */
 export function rpcDenetle(rapor, adet, { izinli }) {
   const h = []

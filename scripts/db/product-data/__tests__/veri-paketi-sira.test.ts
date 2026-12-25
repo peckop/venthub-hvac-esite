@@ -43,7 +43,8 @@ const ozet = paketOzeti(yol)
 const alan = (hucre: string) => hucre.split('.')[1] ?? ''
 
 /** Durumlu sahte Supabase: katalog_model satırları (yayında, teknik boş), sözlük ve katalog_yukle RPC'si. */
-function sahteSupabase() {
+function sahteSupabase(eskiDolu?: (cagriNo: number, kuru: boolean) => boolean) {
+  let rpcNo = 0
   const cagrilar: Cagri[] = []
   const canli = new Map<string, Record<string, unknown>>()
   for (const s of paket.satirlar) if (!canli.has(s.anahtar)) canli.set(s.anahtar, {})
@@ -58,7 +59,10 @@ function sahteSupabase() {
     if (url.includes('/rpc/katalog_yukle')) {
       const y = JSON.parse(govde) as Yukleme
       if (!y.p_kuru_kosu) for (const r of y.p_satirlar) canli.set(String(r.sku), { ...(r.teknik as Record<string, unknown>) })
-      return yanit({ ok: true, ozet: { toplam: y.p_satirlar.length }, satirlar: [] })
+      rpcNo += 1
+      const dolu = eskiDolu?.(rpcNo, y.p_kuru_kosu) === true
+      const satirlar = dolu ? y.p_satirlar.map((r, sira) => ({ sira, fark: { teknik: { eski: Object.fromEntries(paket.satirlar.filter((s) => s.anahtar === r.sku).map((s) => [alan(s.hucre), 1])), yeni: r.teknik } } })) : []
+      return yanit({ ok: true, ozet: { toplam: y.p_satirlar.length }, satirlar })
     }
     if (url.includes('/rest/v1/katalog_ozellik')) return yanit(anahtarlar.map((anahtar) => ({ anahtar })))
     if (url.includes('/rest/v1/katalog_model')) {
@@ -194,6 +198,22 @@ describe('veri-paketi-yaz.mjs · onay sırası ve yazma (sahte onay modülü + s
     expect(durum.argumanlar).toEqual([{ argv: ['--rollback'], isNo: '908' }])
     expect(yazmalar(s.cagrilar, false).length).toBeGreaterThan(0)
     expect([...s.canli.values()].every((t) => Object.keys(t).length === 0)).toBe(true)
+  })
+
+  it('KTL-309 yarış 1: ilk kuru koşu temiz, onaydan ve yedekten sonra yazım öncesi kuru koşuda hücre dolmuş → yazma RPC hiç çağrılmaz, çıkış 3', async () => {
+    const s = sahteSupabase((no, kuru) => kuru && no >= 3) // 51 model = 2 dilim: çağrı 1-2 plan kuru koşusu (temiz), 3-4 yazım öncesi yeniden kuru koşu (dolu)
+    vi.stubGlobal('fetch', s.ag)
+    expect(await calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).toBe(3)
+    expect(yazmalar(s.cagrilar, false)).toEqual([])
+    expect([...s.canli.values()].every((t) => Object.keys(t).length === 0)).toBe(true)
+  })
+
+  it('KTL-309 yarış 2: kuru koşular temiz, yazımın kendi raporu dolu eski değer bildirir (son pencerede ezme) → çıkış 1 ve ezilen değerler dosyaya yazılır', async () => {
+    const s = sahteSupabase((no, kuru) => !kuru && no === 5)
+    vi.stubGlobal('fetch', s.ag)
+    expect(await calis(arg('--apply', '--beklenen-ozet', ozet), paket, yol)).toBe(1)
+    const ezilen = readdirSync(gecici).filter((f: string) => f.startsWith('ezilen-ktl305-guc-akim-besleme-'))
+    expect(ezilen.length).toBeGreaterThan(0)
   })
 
   it('geri alma: yazıldıktan sonra canlıda değişen hücreye dokunulmaz', async () => {

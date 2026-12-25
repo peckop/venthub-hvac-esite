@@ -27,7 +27,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { kaynakDosyaKapisi } from './_kaynak-ozeti.mjs'
 import { betikIsaretiPaket, onayDurumu, paketOnayNo } from './_ops-onay.mjs'
 import { argumanlar } from './_paket-arguman.mjs'
-import { PAKET_AD, TABLOLAR, bilesikAyir, hucreAyir, hucreGeriAl, hucreKarari, kademeKapilari, paketIhlalleri, rpcDenetle } from './veri-paketi-kurallar.mjs'
+import { PAKET_AD, TABLOLAR, bilesikAyir, eskiSapmalari, hucreAyir, hucreGeriAl, hucreKarari, kademeKapilari, paketIhlalleri, rpcDenetle } from './veri-paketi-kurallar.mjs'
+
+const sapmaMetni = (sapma) => sapma.map((x) => `${x.anahtar}.${x.hucre} (RPC eski=${JSON.stringify(x.eski)}, beklenen=${JSON.stringify(x.beklenen)})`).join(', ')
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const PAKET_DIZINI = join(BURASI, 'paketler')
@@ -244,14 +246,35 @@ export async function calis(a, paket, yol) {
     console.log(`RPC kuru koşu ${tablo}: ${JSON.stringify(kuru.ozet)}`)
     const sorun = rpcDenetle(kuru, satirlar.length, { izinli: [...new Set([...birikim.values()].flatMap((o) => Object.keys(o)))] })
     if (sorun.length) { console.error(`⛔ KURU KOŞU REDDEDİLDİ (${tablo})\n  ${sorun.join('\n  ')}`); return 3 }
-    hazir.push({ tablo, satirlar })
+    // KTL-309: RPC'nin kuru koşuda O ANDA okuduğu eski değer paketin beklediğiyle aynı olmalı (plan okumasıyla kuru koşu arasında araya giren yazım yakalanır)
+    const sapma = eskiSapmalari(kuru, satirlar, paket.satirlar.filter((r) => r.tablo === tablo), (x) => rpcAnahtari(tablo, x))
+    if (sapma.length) { console.error(`⛔ EKSİK ÖN KOŞUL: plan okumasından sonra hücre değişmiş (${tablo}) — HİÇ YAZILMADI\n  ${sapmaMetni(sapma)}`); return 3 }
+    hazir.push({ tablo, satirlar, izinli: [...new Set([...birikim.values()].flatMap((o) => Object.keys(o)))] })
   }
   if (!a.apply) { console.log('KURU KOŞU temiz; hiçbir şey yazılmadı.'); return 0 }
 
   const yedek = join(a.cikti, `yedek-${ad}-${damga()}.json`)
   writeFileSync(yedek, JSON.stringify({ kiraci, paket: ad, paketSha256: ozet0, planSha256: sha1, hucreler: onceki }, null, 1))
   console.log(`Yedek (yazımdan önce): ${yedek}`)
-  for (const { tablo, satirlar } of hazir) writeFileSync(join(a.cikti, `yazim-${ad}-${tablo}-${damga()}.json`), JSON.stringify(await yukle(tablo, satirlar, false), null, 1))
+  // KTL-309: gerçek yazımdan hemen önce kuru koşu YENİDEN koşulur (yedek ve onay sonrası pencereyi milisaniyelere indirir); koşullu güncelleme RPC'de yoktur
+  for (const { tablo, satirlar, izinli } of hazir) {
+    const yeniden = await yukle(tablo, satirlar, true)
+    const sorun = rpcDenetle(yeniden, satirlar.length, { izinli })
+    const sapma = eskiSapmalari(yeniden, satirlar, paket.satirlar.filter((r) => r.tablo === tablo), (x) => rpcAnahtari(tablo, x))
+    if (sorun.length || sapma.length) { console.error(`⛔ YAZIM ÖNCESİ KURU KOŞU REDDEDİLDİ (${tablo}) — HİÇ YAZILMADI\n  ${[...sorun, ...(sapma.length ? [sapmaMetni(sapma)] : [])].join('\n  ')}`); return 3 }
+  }
+  for (const { tablo, satirlar } of hazir) {
+    const yazim = await yukle(tablo, satirlar, false)
+    writeFileSync(join(a.cikti, `yazim-${ad}-${tablo}-${damga()}.json`), JSON.stringify(yazim, null, 1))
+    // yazımın kendi raporu eski değeri bildirir: son pencerede araya giren yazım ezildiyse değerler dosyaya alınır (geri yükleme için), işlem hata ile biter
+    const ezilen = eskiSapmalari(yazim, satirlar, paket.satirlar.filter((r) => r.tablo === tablo), (x) => rpcAnahtari(tablo, x))
+    if (ezilen.length) {
+      const dosya = join(a.cikti, `ezilen-${ad}-${tablo}-${damga()}.json`)
+      writeFileSync(dosya, JSON.stringify({ kiraci, paket: ad, tablo, ezilen }, null, 1))
+      console.error(`⛔ YAZILDI ama DOLU DEĞER EZİLDİ (${tablo}): ${sapmaMetni(ezilen)} · ezilen değerler: ${dosya} · yedek: ${yedek}`)
+      return 1
+    }
+  }
 
   const yanlis = []
   for (const { tablo, satirlar } of hazir) {
