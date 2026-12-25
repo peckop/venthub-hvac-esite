@@ -11,6 +11,7 @@ import PanelOlcumSiteBilgileri from './ayarlar/site-bilgileri/page'
 import PanelOlcumYasal from './ayarlar/yasal/page'
 import PanelOlcumAnaSayfaIcerigi from './katalog-icerigi/ana-sayfa/page'
 import PanelOlcumBilgiMerkeziIcerigi from './katalog-icerigi/bilgi-merkezi/page'
+import PanelOlcumFiyatlar from './fiyatlar/page'
 import PanelOlcumMarkalar from './markalar/page'
 import PanelOlcumMasa from './page'
 import PanelOlcumPlanSayfasi from './plan/[kimlik]/page'
@@ -59,6 +60,7 @@ const GIRISLER: ReadonlyArray<[string, () => Promise<unknown>]> = [
   ['yetkisiz', () => PanelOlcumYetkisiz({ params: params() })],
   ['yazilar', () => PanelOlcumYazilar({ params: params() })],
   ['sayfalar', () => PanelOlcumSayfalar({ params: params() })],
+  ['fiyatlar', () => PanelOlcumFiyatlar({ params: params() })],
   ['markalar', () => PanelOlcumMarkalar({ params: params() })],
   ['teknik-alanlar', () => PanelOlcumTeknikAlanlar({ params: params() })],
   ['ayarlar/firma', () => PanelOlcumFirma({ params: params() })],
@@ -165,6 +167,7 @@ describe('kilitler açıkken', () => {
   })
 
   it.each([
+    ['fiyatlar', () => PanelOlcumFiyatlar({ params: params('tr') }), () => PanelOlcumFiyatlar({ params: params('de') })],
     ['markalar', () => PanelOlcumMarkalar({ params: params('tr') }), () => PanelOlcumMarkalar({ params: params('de') })],
     ['teknik-alanlar', () => PanelOlcumTeknikAlanlar({ params: params('tr') }), () => PanelOlcumTeknikAlanlar({ params: params('de') })],
     ['ayarlar/firma', () => PanelOlcumFirma({ params: params('tr') }), () => PanelOlcumFirma({ params: params('de') })],
@@ -211,7 +214,7 @@ describe('kaynak taraması: üretim yetki kapısından bağımsız, üretim pake
   const kapiDosyalari = kaynaklar(path.join(kok, 'lib', 'panel-olcum'))
 
   it('rota dosyaları ve kapı bulundu (tarama kendini boşa geçemez)', () => {
-    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['ayarlar/firma/page.tsx', 'ayarlar/odeme-kargo/page.tsx', 'ayarlar/site-bilgileri/page.tsx', 'ayarlar/yasal/page.tsx', 'katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'sayfalar/page.tsx', 'teknik-alanlar/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
+    expect(rotaDosyalari.map((d) => path.relative(burasi, d).replace(/\\/g, '/')).sort()).toEqual(['ayarlar/firma/page.tsx', 'ayarlar/odeme-kargo/page.tsx', 'ayarlar/site-bilgileri/page.tsx', 'ayarlar/yasal/page.tsx', 'fiyatlar/page.tsx', 'katalog-icerigi/ana-sayfa/page.tsx', 'katalog-icerigi/bilgi-merkezi/page.tsx', 'layout.tsx', 'markalar/page.tsx', 'page.tsx', 'plan/[kimlik]/page.tsx', 'sayfalar/page.tsx', 'teknik-alanlar/page.tsx', 'yazilar/page.tsx', 'yetkisiz/page.tsx'])
     expect(kapiDosyalari.length).toBeGreaterThan(0)
   })
 
