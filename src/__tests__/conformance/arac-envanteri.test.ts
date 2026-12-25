@@ -297,7 +297,7 @@ describe('INV-ARAC-1..3: arac envanteri gercekle esit, sahipli ve taze', { timeo
   // ───────────────────────────────────────────────────────────────────────────
 
   it('INV-ARAC-3: gercek belgede bayat OLU-ADAY yok', () => {
-    const r = kostur(['--bugun', '2026-09-07'])
+    const r = kostur([])
     expect(r.stdout, 'bayat olu aday bulundu').not.toContain('INV-ARAC-3 KIRMIZI')
   })
 

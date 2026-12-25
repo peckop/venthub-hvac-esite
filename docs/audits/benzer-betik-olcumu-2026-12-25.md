@@ -42,3 +42,6 @@ GELİŞTİRİLEBİLİRDİ'nin en küçüğü 61 normal satır; HAKLI'ların kü�
 - Skor yalnız satır kapsamasıdır: aynı işi başka yazımla yapan betik (içerik farklı, amaç aynı) yakalanmaz; başlık/ad bileşenleri bilgi amaçlı bırakıldı.
 - Evren ürün verisi yazıcılarında doğrulandı; `.claude/hooks` ve `tools` altında örnek az.
 - Etiketleme veri dosyaları depoda tutulmadı (oturum geçici dizini); yeniden üretim: `scripts/hijyen/benzer-betik.cjs` modülü ve doğuş commit'inin ebeveyn ağacı.
+
+## Yeniden ölçüm (OPS onayı, 25 Aralık 2026)
+Kapı devreye girdikten sonraki ilk 20 PR'da yeniden ölç: kaç kırmızı, kaçı `Benzer:` satırıyla geçti, kaçı gerçekten geliştirilerek çözüldü, kaç yanlış alarm. Eşik (0,6 ve 30 satır) bu sayıya göre ayarlanır; ayarı ARAÇ önerir, OPS onaylar. Mevcut 39 yakın kopyaya (`*-yaz` ailesi) dokunulmaz; listesi KTL-306 kartındadır, birleştirme planının girdisidir.

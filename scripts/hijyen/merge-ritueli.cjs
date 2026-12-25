@@ -1091,6 +1091,16 @@ if (require.main === module) {
       yaz('SONUC: KIRMIZI — --merge verildi ama MERGE YAPILMADI.')
       process.exit(1)
     }
+    // ARC-444: benzer betik kapisi. Ayri surec (bagimsiz modul); kirmizi = cikis 1, olculemezse yesil sayilmaz ama durdurmaz (fail-open).
+    try {
+      const b = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'benzer-betik.cjs'), '--pr', pr], { encoding: 'utf8', timeout: 120000, windowsHide: true })
+      const cikti = String(b.stdout || '').trim()
+      if (cikti) yaz('  ' + cikti.split('\n').join('\n  '))
+      if (b.status === 1) {
+        yaz('SONUC: KIRMIZI — benzer betik kapisi (ARC-444); --merge verildi ama MERGE YAPILMADI.')
+        process.exit(1)
+      }
+    } catch { /* fail-open: kapi calismadi */ }
   }
 
   let pv = null
