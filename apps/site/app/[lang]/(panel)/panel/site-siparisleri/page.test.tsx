@@ -184,7 +184,7 @@ describe('site siparişleri sayfası', () => {
       venthub_orders: [SIP('1', 'confirmed'), SIP('2', 'confirmed')],
       venthub_order_items: [{ order_id: '1', product_name: 'Radyal Fan', quantity: 2, unit_price: 100 }],
       order_notes: [{ order_id: '1', note: 'Aranacak', is_internal: true, created_at: '2026-12-02T08:00:00Z' }],
-      admin_audit_log: [{ row_pk: '1', at: '2026-12-03T08:00:00Z', before: { status: 'pending' }, after: { status: 'confirmed' }, comment: 'status → confirmed' }],
+      admin_audit_log: [{ row_pk: '1', at: '2026-12-03T08:00:00Z', onceki: 'pending', sonra: 'confirmed', comment: 'status → confirmed' }],
       order_refund_events: [{ order_id: '1', amount: 40, reason: 'Hasarlı', created_at: '2026-12-04T08:00:00Z' }],
     })
     const k1 = kart('1')
