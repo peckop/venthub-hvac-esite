@@ -20,7 +20,7 @@ export const ILISKI_ANAHTARLARI = [
 export const EKSIK_ANAHTARLAR = [
   'pi.alt', 'pi.durum', 'pi.turler', 'pi.n',
   'pi.e-aksesuar', 'pi.e-zorunlu', 'pi.e-alternatif', 'pi.e-yedek', 'pi.e-uyumsuz',
-  'pi.ara', 'pi.c-urun', 'pi.c-iliskili', 'pi.bos', 'pi.sonuc-yok', 'pi.ac-kaynak', 'pi.ac-hedef',
+  'pi.ara-ipucu', 'pi.c-urun', 'pi.c-hedef', 'pi.bos', 'pi.bos-ara', 'pi.urun-ac', 'pi.hedef-ac',
 ] as const
 
 /** Tür → tür adı anahtarı (sözlükte var) ve etki anahtarı (UI-6; `pi.e-*`, yedekte). */
@@ -52,13 +52,13 @@ export const YEDEK_METIN: Readonly<Record<'tr' | 'en', Readonly<Record<EksikAnah
     'pi.e-alternatif': 'Ürün kartında yerine önerilebilecek ürün olarak görünür.',
     'pi.e-yedek': 'Ürün kartında yedek parça olarak stok ve fiyatıyla görünür.',
     'pi.e-uyumsuz': 'Teklifte iki ürün birlikte varsa "birlikte kullanılamaz" uyarısı çıkar.',
-    'pi.ara': 'Ürün kodu, ad ya da ilişki türü',
+    'pi.ara-ipucu': 'Ürün kodu, ad ya da ilişki türü',
     'pi.c-urun': 'Ürün',
-    'pi.c-iliskili': 'İlişkili ürün',
+    'pi.c-hedef': 'İlişkili ürün',
     'pi.bos': 'Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.',
-    'pi.sonuc-yok': 'Bu arama ya da süzgeçle ilişki bulunamadı.',
-    'pi.ac-kaynak': "Ürün kartında İlişkiler'i aç",
-    'pi.ac-hedef': 'İlişkili ürünün kartını aç',
+    'pi.bos-ara': 'Bu arama ya da süzgeçle ilişki bulunamadı.',
+    'pi.urun-ac': "Ürün kartında İlişkiler'i aç",
+    'pi.hedef-ac': 'İlişkili ürünün kartını aç',
   },
   en: {
     'pi.alt': 'Accessory, required accessory, alternative, spare part and incompatibility relations between products. A relation is added and changed on the product card › Relations tab; pressing a row opens that tab.',
@@ -70,13 +70,13 @@ export const YEDEK_METIN: Readonly<Record<'tr' | 'en', Readonly<Record<EksikAnah
     'pi.e-alternatif': 'Shown on the product card as a product that can be suggested instead.',
     'pi.e-yedek': 'Shown on the product card as a spare part, with stock and price.',
     'pi.e-uyumsuz': 'If both products are on a quote, a "cannot be used together" warning appears.',
-    'pi.ara': 'Product code, name or relation type',
+    'pi.ara-ipucu': 'Product code, name or relation type',
     'pi.c-urun': 'Product',
-    'pi.c-iliskili': 'Related product',
+    'pi.c-hedef': 'Related product',
     'pi.bos': 'No product relations yet. Add them from the product card › Relations tab.',
-    'pi.sonuc-yok': 'No relations found for this search or filter.',
-    'pi.ac-kaynak': 'Open Relations on the product card',
-    'pi.ac-hedef': "Open the related product's card",
+    'pi.bos-ara': 'No relations found for this search or filter.',
+    'pi.urun-ac': 'Open Relations on the product card',
+    'pi.hedef-ac': "Open the related product's card",
   },
 }
 

@@ -52,6 +52,6 @@ describe('Ürün ilişkileri metni', () => {
 
   it('boş hâl ve sonuç yok metinleri şartnamedeki gibi (UI-4)', () => {
     expect(YEDEK_METIN.tr['pi.bos']).toBe('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')
-    expect(YEDEK_METIN.tr['pi.sonuc-yok']).toBe('Bu arama ya da süzgeçle ilişki bulunamadı.')
+    expect(YEDEK_METIN.tr['pi.bos-ara']).toBe('Bu arama ya da süzgeçle ilişki bulunamadı.')
   })
 })

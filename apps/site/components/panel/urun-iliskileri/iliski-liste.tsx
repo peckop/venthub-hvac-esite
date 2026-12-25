@@ -43,7 +43,7 @@ export function IliskiListe(p: IliskiListeProps) {
 
   const sutunlar: ListeSutunu<IliskiListeSatiri>[] = [
     { id: SIRA_URUN, ad: M('pi.c-urun'), esnek: true, siralanir: true, metin: kaynakAdi, hucre: (s) => ({ ana: kaynakAdi(s), alt: s.kaynakKodu }) },
-    { id: SIRA_ILISKILI, ad: M('pi.c-iliskili'), esnek: true, siralanir: true, oncelik: 3, metin: hedefAdi, hucre: (s) => ({ ana: hedefAdi(s), alt: s.hedefKodu }) },
+    { id: SIRA_ILISKILI, ad: M('pi.c-hedef'), esnek: true, siralanir: true, oncelik: 3, metin: hedefAdi, hucre: (s) => ({ ana: hedefAdi(s), alt: s.hedefKodu }) },
     { id: SIRA_ILISKI, ad: M('pk.il-tur'), siralanir: true, oncelik: 2, metin: (s) => turAdi(s.tur), hucre: (s) => turAdi(s.tur) },
   ]
 
@@ -52,19 +52,19 @@ export function IliskiListe(p: IliskiListeProps) {
     alt: s.kaynakKodu,
     ozet: [
       [M('pi.c-urun'), kaynakAdi(s)],
-      [M('pi.c-iliskili'), hedefAdi(s)],
+      [M('pi.c-hedef'), hedefAdi(s)],
       [M('pk.il-tur'), turAdi(s.tur)],
     ],
     // İlk iki satır eylemi düğme olarak (UI-5): yalnız gezinme, yazma yok.
     eylemler: [
-      { ad: M('pi.ac-kaynak'), ana: true, onClick: () => kaynakKartiniAc(s) },
-      { ad: M('pi.ac-hedef'), onClick: () => hedefKartiniAc(s) },
+      { ad: M('pi.urun-ac'), ana: true, onClick: () => kaynakKartiniAc(s) },
+      { ad: M('pi.hedef-ac'), onClick: () => hedefKartiniAc(s) },
     ],
   })
 
   const satirEylemleri = (s: IliskiListeSatiri): ListeEylemi[] => [
-    { ad: M('pi.ac-kaynak'), onClick: () => kaynakKartiniAc(s) },
-    { ad: M('pi.ac-hedef'), onClick: () => hedefKartiniAc(s) },
+    { ad: M('pi.urun-ac'), onClick: () => kaynakKartiniAc(s) },
+    { ad: M('pi.hedef-ac'), onClick: () => hedefKartiniAc(s) },
   ]
 
   // Süzgeç bloğu verisi olmayınca çizilmez (UI-3): sayımlar yoksa ya da hiç ilişki yoksa tür seçeneği verilmez.
@@ -84,9 +84,9 @@ export function IliskiListe(p: IliskiListeProps) {
       sorgu={p.sorgu}
       varsayilanSira={VARSAYILAN_SIRA}
       ilkYon="artan"
-      aramaYerTutucu={M('pi.ara')}
+      aramaYerTutucu={M('pi.ara-ipucu')}
       bos={M('pi.bos')}
-      bosSuzgec={M('pi.sonuc-yok')}
+      bosSuzgec={M('pi.bos-ara')}
       temizleAd={M('pu.temizle')}
       suzgecSecenekleri={{ [SUZGEC_ILISKI]: turSecenekleri, [SUZGEC_URUN]: p.urunSecenekleri.map((o) => ({ deger: o.deger, ad: o.ad, n: o.n })) }}
       suzgecBasliklari={{ [SUZGEC_ILISKI]: M('pk.il-tur'), [SUZGEC_URUN]: M('pi.c-urun') }}
