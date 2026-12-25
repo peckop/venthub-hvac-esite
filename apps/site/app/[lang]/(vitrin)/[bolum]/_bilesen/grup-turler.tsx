@@ -78,6 +78,12 @@ export function GrupTurleri({ dil, baslik, turler, metin }: GrupTurleriProps) {
   const dilKodu = dil === 'tr' ? 'TR' : 'EN'
   const nModel = (n: number): string => doldur(metin[n === 1 ? 'ds.n-model-1' : 'ds.n-model'] ?? '', { n: n.toLocaleString(yerel) })
   const tumu = `${metin['tx.e_tumu'] ?? ''} →`
+  const kademeBasligi = (t: GrupTuru, onceki: GrupTuru | undefined) =>
+    t.kademe === undefined || onceki?.kademe?.ad === t.kademe.ad ? null : (
+      <div data-kademe="" style={{ gridColumn: '1 / -1', marginTop: 'var(--bosluk-8)' }}>
+        <SectionHeading baslik={t.kademe.ad} ek={nModel(t.kademe.modelSayisi)} seviye={3} mobil={mobil} />
+      </div>
+    )
   const tumuAria = (hedef: string): string => doldur(metin['ds.tumunu-gor-hedef'] ?? '', { etiket: metin['tx.e_tumu'] ?? '', hedef })
 
   return (
@@ -88,10 +94,11 @@ export function GrupTurleri({ dil, baslik, turler, metin }: GrupTurleriProps) {
       </div>
       {gorunum === 'kart' ? (
         <div data-vh-izgara="" style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-kategori)', gridAutoFlow: 'row dense', gap: 'var(--bosluk-16)' }}>
-          {turler.map((t) => {
+          {turler.map((t, i) => {
             const sec = secili === t.id
             return (
               <React.Fragment key={t.id}>
+                {kademeBasligi(t, turler[i - 1])}
                 <CategoryCard
                   kategori={{ slug: t.slug, ad: t.ad, foto: t.foto ?? null, modelSayisi: t.modelSayisi }}
                   {...(turKartiAdresi(t) === undefined ? {} : { href: turKartiAdresi(t) })}
@@ -132,9 +139,10 @@ export function GrupTurleri({ dil, baslik, turler, metin }: GrupTurleriProps) {
         </div>
       ) : (
         <div style={{ borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
-          {turler.map((t) => (
+          {turler.map((t, i) => (
+            <React.Fragment key={t.id}>
+            {kademeBasligi(t, turler[i - 1])}
             <ExpandRow
-              key={t.id}
               tur="liste"
               baslik={t.ad}
               alt={nModel(t.modelSayisi) + (t.markalar === '' ? '' : ` · ${t.markalar}`)}
@@ -159,6 +167,7 @@ export function GrupTurleri({ dil, baslik, turler, metin }: GrupTurleriProps) {
                 {turKartiAdresi(t) === undefined ? null : <LinkRow ad={tumu} cizgi="yok" style={{ fontWeight: 600 }} href={turKartiAdresi(t) ?? ""} />}
               </div>
             </ExpandRow>
+            </React.Fragment>
           ))}
         </div>
       )}

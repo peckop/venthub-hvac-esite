@@ -232,6 +232,7 @@ export const trEk = {
   'pk.teknik-salt': 'Bu değer burada düzenlenemez.',
   // Vitrin için tek "henüz açık değil" anahtarı (STS-76, A-18): arka ucu olmayan öğe çizilir, pasiftir ve yanında bu yazı kalıcı durur.
   // Panelin `pu.henuz-acik-degil`i panel yüzeyinindir; vitrin ve ödeme bunu kullanır.
+  'pf.kur-bayat': 'Kur {n} gündür güncellenmedi',
   'odeme.henuz-acik-degil': 'Henüz açık değil',
   'odeme.gonderim-hata-baslik': 'Sipariş gönderilemedi',
   'odeme.gonderim-hata': 'Bir sorun oluştu, siparişiniz alınmadı ve ödeme yapılmadı. Girdileriniz korundu; yeniden deneyin.',
@@ -408,6 +409,7 @@ export const enEk = {
   'pk.madde-ac': 'Write one item per line.',
   'pk.kaydediliyor': 'Saving…',
   'pk.teknik-salt': 'This value cannot be edited here.',
+  'pf.kur-bayat': 'Rate not updated for {n} days',
   'odeme.henuz-acik-degil': 'Not available yet',
   'odeme.gonderim-hata-baslik': 'Order could not be sent',
   'odeme.gonderim-hata': 'Something went wrong; your order was not placed and you were not charged. Your input is kept; try again.',
