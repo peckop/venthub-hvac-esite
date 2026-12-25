@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 
 /** INV-KART-KAPAT-OTOMATIK-1 (ARC-443): birleşen PR'ın kartı ritüelce kapanır; şüphede kapanmaz, hata birleşmeyi bozmaz. */
 const MODUL = path.resolve(__dirname, '../../../scripts/board/kart-kapat-otomatik.cjs')
-const { kapat: kapatGercek, kapiReddi, suruyorMu, isaretKapisi, mcpIstemci } = createRequire(import.meta.url)(MODUL) as {
+const { kapat: kapatGercek, kapatTekrarli, kapiReddi, suruyorMu, isaretKapisi, mcpIstemci } = createRequire(import.meta.url)(MODUL) as {
+  kapatTekrarli: (g: { pr: string; govde: string; depo: string; uret: () => Istemci & { kapat?: () => void }; bekleyen?: string; deneme?: number; bekle?: (ms: number) => Promise<void>; kapi?: (y: unknown) => string | null }) => Promise<string[]>
   kapat: (g: { pr: string; govde: string; depo: string; istemci: Istemci; bekleyen?: string; kapi?: (y: unknown) => string | null }) => Promise<string[]>
   kapiReddi: (y: unknown, o: { kok: string }) => string | null
   suruyorMu: (g: string, no: string) => boolean
@@ -228,5 +229,34 @@ describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
     } finally {
       ist.kapat()
     }
+  })
+})
+
+describe('INV-KART-KAPAT-OTOMATIK-2 · ARC-449: sunucu geçici kapanırsa bir kez yeniden dener', () => {
+  const DUSEN: Istemci = { cagir: () => Promise.reject(new Error('Kanban sunucusu kapandı: EADDRINUSE')) }
+  const GOVDE = 'Kanban: ARC-9 (kapatır)'
+  const bekle = () => Promise.resolve()
+  it('ilk istemci düşer, ikincisi kapatır: satır OTOMATİK kapatıldı, bekleyen listesine ilk düşüş yazılmaz', async () => {
+    const b = bekleyenDosya()
+    const { istemci } = sahte(KART)
+    const kuruldu: string[] = []
+    const istemciler = [DUSEN, istemci]
+    const s = await kapatTekrarli({ pr: '10', govde: GOVDE, depo: DEPO, bekleyen: b, bekle, kapi: () => null, uret: () => { kuruldu.push('x'); return istemciler.shift() as Istemci } })
+    expect(s.join('\n')).toContain('OTOMATİK kapatıldı')
+    expect(kuruldu).toHaveLength(2)
+    expect(fs.existsSync(b)).toBe(false)
+  })
+  it('iki deneme de düşerse bekleyen listesine TEK kayıt yazılır ve sebep sunucu mesajını taşır', async () => {
+    const b = bekleyenDosya()
+    const s = await kapatTekrarli({ pr: '10', govde: GOVDE, depo: DEPO, bekleyen: b, bekle, kapi: () => null, uret: () => DUSEN })
+    expect(s.join('\n')).toContain('OTOMATİK KAPANMADI')
+    expect(s.join('\n')).toContain('EADDRINUSE')
+    expect(fs.readFileSync(b, 'utf8').trim().split('\n')).toHaveLength(1)
+  })
+  it('düşme dışındaki sonuçta (ör. kart bulunamadı) yeniden denemez', async () => {
+    let kurulan = 0
+    const { istemci } = sahte(null)
+    await kapatTekrarli({ pr: '10', govde: GOVDE, depo: DEPO, bekleyen: bekleyenDosya(), bekle, kapi: () => null, uret: () => { kurulan++; return istemci } })
+    expect(kurulan).toBe(1)
   })
 })

@@ -58,6 +58,8 @@ type Modul = {
   SINIFLAYICIDAN_ALINMAYAN: readonly string[]
   DOSYA_SINIRI: number
   siteEkTestleri: (degisen: string[]) => string[]
+  lintDosyalari: (degisen: string[], varMi: (y: string) => boolean) => { dosyalar: string[]; kes: boolean; sayi: number }
+  LINT_TAVAN: number
   sec: (girdi: unknown) => Sonuc
   globEslesir: (desenler: string[], yol: string) => boolean
   suslerleAc: (desen: string) => string[] | null
@@ -1007,6 +1009,35 @@ describe('INV-TEST-SEC-1 · 5. CLI (calistir): çıktı sözleşmesi, hata → t
       const s = await yerelKos(kok, 'docs/a.md\0', '', {}, ['--yerel', '--kuru', '--taban', 'release/x'])
       expect(s.komutlar.find((c) => c.includes('merge-base'))).toEqual(['-C', kok, 'merge-base', 'HEAD', 'release/x'])
       expect(s.kosulan).toEqual([])
+    })
+
+    // ARC-449: yerel koşu değişen kod dosyalarında ESLint de koşar (lint bu hafta üç kez yalnız CI'da çıktı).
+    it('ARC-449: lintDosyalari yalnız mevcut kod dosyalarını seçer; silinmiş, belge ve tekrar elenir; tavan aşılırsa lint atlanır', () => {
+      const var_ = (y: string) => y !== 'src/silinmis.ts'
+      const r = M.lintDosyalari(['src/a.ts', 'src\\b.tsx', 'src/a.ts', 'docs/x.md', 'src/silinmis.ts', 'scripts/c.cjs', 'a.json'], var_)
+      expect(r).toEqual({ dosyalar: ['src/a.ts', 'src/b.tsx', 'scripts/c.cjs'], kes: false, sayi: 3 })
+      const cok = Array.from({ length: M.LINT_TAVAN + 1 }, (_, i) => `src/d${i}.ts`)
+      expect(M.lintDosyalari(cok, () => true)).toEqual({ dosyalar: [], kes: true, sayi: M.LINT_TAVAN + 1 })
+      expect(M.lintDosyalari(cok.slice(0, M.LINT_TAVAN), () => true).kes).toBe(false)
+      expect(M.lintDosyalari([], () => true)).toEqual({ dosyalar: [], kes: false, sayi: 0 })
+    })
+    it('ARC-449: --yerel --kuru değişen mevcut kod dosyası için "eslint <yol>" satırı basar; vana kapatınca basmaz', async () => {
+      const kok = kokKur()
+      haritaYaz(kok)
+      mkdirSync(path.join(kok, 'src'), { recursive: true })
+      writeFileSync(path.join(kok, 'src/lint-ornek.ts'), 'export const a = 1\n')
+      const acik = await yerelKos(kok, 'src/lint-ornek.ts\0src/yok.ts\0docs/a.md\0', '', {}, ['--yerel', '--kuru'])
+      expect(acik.yazilan).toContain('eslint src/lint-ornek.ts')
+      expect(acik.yazilan).not.toContain('eslint src/yok.ts')
+      const onceki = process.env.VENTHUB_TEST_ILGILI_LINT
+      process.env.VENTHUB_TEST_ILGILI_LINT = '0'
+      try {
+        const kapali = await yerelKos(kok, 'src/lint-ornek.ts\0', '', {}, ['--yerel', '--kuru'])
+        expect(kapali.yazilan).not.toContain('eslint ')
+      } finally {
+        if (onceki === undefined) delete process.env.VENTHUB_TEST_ILGILI_LINT
+        else process.env.VENTHUB_TEST_ILGILI_LINT = onceki
+      }
     })
 
     // ARC-423: apps/** haritanın bilmediği kök (TAM, hiç test yok) ve kök vitest onu dışlar; kaynak bekçisi iki kez CI'da kırmızı çıktı (#3057, #3123).
