@@ -8,7 +8,6 @@ import { BosDurum } from './bos-durum'
 import { type HesapAnahtari, type HesapMetni,hesapMetni } from './metin'
 import { sadeEtiket } from './sekmeler'
 import { siparisDestekAdresi, siparisDurumAnahtari, siparisTarihi, siparisTutari, tekrarEkleOgeleri } from './siparis-ortak'
-import { FaturaIndir } from './fatura-indir'
 import { TekrarEkle } from './tekrar-ekle'
 
 /**
@@ -19,8 +18,7 @@ import { TekrarEkle } from './tekrar-ekle'
  *  - Okunamadı ≠ kayıt yok: okuma hatası bölüm içinde sözlük metni ve "tekrar dene" ile görünür; sipariş yoksa `BosDurum` ("Henüz siparişiniz yok").
  * "Tekrar sepete ekle" (ALT-400): kodlu kalemler teklif listesine adetle eklenir (`tekrar-ekle.tsx`, istemci ucu); kodlu kalem yoksa düğme çizilmez. Düğme açık gövdededir
  * (prototip: gövdenin içinde); 375 px'te gövde gizli olduğundan telefonda satır açılamaz (prototipteki aynı sınır, D5).
- * "Faturayı indir" (STS-82): `order_invoices` için müşteri okuma politikası yok (K2 migration ister); düğme ÇİZİLİR (prototip), basınca "Henüz açık değil" der,
- * ağ çağrısı yok (`fatura-indir.tsx`). Tekrar sepete ekle yalnız kodlu kalem varsa çizilir.
+ * Çizilmeyen (rapor): "Faturayı indir" (`order_invoices` için müşteri okuma politikası yok, K2 migration ister). Yarım bağlanmış düğme çizilmez.
  */
 
 export interface SiparislerProps {
@@ -130,9 +128,9 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, de
               ))}
               {adresMetni === '' ? null : <span>{adresMetni}</span>}
               {kargo === null ? null : <span>{kargo}</span>}
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-12)', paddingTop: 'var(--bosluk-4)' }}>
+              {izle === null && destek === null && tekrarOgeleri.length === 0 ? null : (
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-12)', paddingTop: 'var(--bosluk-4)' }}>
                   <TekrarEkle metin={metin} ogeler={tekrarOgeleri} />
-                  <FaturaIndir metin={metin} />
                   {izle === null ? null : (
                     <Button tur="sade" href={izle} target="_blank" rel="noopener noreferrer">
                       {m('hf.kargo-izle')}
@@ -143,7 +141,8 @@ export function Siparisler({ metin, dil, siparisler, urunlerHref, yenileHref, de
                       {m('hs.sip-destek')}
                     </Button>
                   )}
-              </div>
+                </div>
+              )}
             </div>
           </ExpandRow>
         )
