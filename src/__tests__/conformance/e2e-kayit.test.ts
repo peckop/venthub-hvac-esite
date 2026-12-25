@@ -204,10 +204,8 @@ describe('INV-E2E-KAYIT-1 damga (komut satırı)', () => {
   it('oynat kipinde geri yüklenen anahtar yoksa, kaydet kipinde yeni anahtar yoksa AÇIK hata', () => {
     const d = dolu()
     const calistirBos = (kip: string) => {
-      const env = { ...process.env, E2E_KAYIT_KIP: kip }
-      delete env.GITHUB_OUTPUT
-      delete env.E2E_KAYIT_YENI_ANAHTAR
-      delete env.E2E_KAYIT_GERI_YUKLENEN
+      // undefined değer çocuk sürece geçmez (alan düşer); ProcessEnv tipi zorunlu anahtarlar taşıdığı için spread korunur.
+      const env = { ...process.env, E2E_KAYIT_KIP: kip, GITHUB_OUTPUT: undefined, E2E_KAYIT_YENI_ANAHTAR: undefined, E2E_KAYIT_GERI_YUKLENEN: undefined }
       return spawnSync(process.execPath, [betik, 'muhur', d], { env, encoding: 'utf8' })
     }
     expect(calistirBos('oynat').status).not.toBe(0)
