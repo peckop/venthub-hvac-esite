@@ -856,27 +856,22 @@ function liste(dizin = yedekDizini(), onek = null) {
   }
 }
 
-/**
- * "Yedeğim ne kadar eski" sorusunun TEK cevabı — istem satırı ve oturum kancası bunu okur.
- *
- * ⛔`.DOGRULANMADI` dosyaları YEDEK SAYILMAZ: onlar bir koşumun düştüğünün kanıtıdır.
- * Doğrulanmamış bir dosyayı "son yedek" saymak, kaybı taze gösterir.
- *
- * @returns {{sonYedek: string|null, gun: number|null, dogrulanmadi: string[], adet: number}}
- */
-/** Son SIK_DUSEN_GUN günde bir depoda bu kadar düşüş ya da fazlası "sık düşüyor" sayılır. */
+/** Son SIK_DUSEN_GUN günde bir depoda bu kadar FARKLI GÜNDE düşüş ya da fazlası "sık düşüyor" sayılır. */
 const SIK_DUSEN_ESIK = 3
 const SIK_DUSEN_GUN = 30
 
 /**
- * ⭐ARC-453: depo başına SON 30 GÜNDE düşen koşum sayısı (`.DOGRULANMADI`), sonradan kapanmış olanlar DAHİL.
+ * ⭐ARC-453: depo başına SON 30 GÜNDE düşen FARKLI UTC GÜN sayısı (`.DOGRULANMADI`), sonradan kapanmış olanlar DAHİL.
  * `sonDurum` kapanmış düşüşü susturur (ARC-452); her ikinci koşumun düştüğü bir arıza o yüzden görünmez kalmasın diye
  * sıklık ayrıca ölçülür. Gün, dosya adındaki damgadan (`2026-12-12T0339Z`) okunur, dosya zamanından değil.
- * @returns {{depo: string, adet: number}[]} yalnız eşiği (>= SIK_DUSEN_ESIK) aşan depolar
+ * ⛔DOSYA değil GÜN sayılır: saatlik koşumda tek bir olayın üç saatlik düşüşü üç dosya üretir ama TEK gündür
+ * (denetçi bulgusu); "3 farklı günde düştü" iddiası doğrudan ölçülür.
+ * @returns {{depo: string, adet: number}[]} yalnız eşiği (>= SIK_DUSEN_ESIK gün) aşan depolar
  */
 function sikDusenHesapla(hepsi, simdi, esik = SIK_DUSEN_ESIK, gun = SIK_DUSEN_GUN) {
-  const sayac = new Map()
+  const gunler = new Map()
   const sinir = simdi - gun * 86_400_000
+  const depolar = tumDepolar()
   for (const y of hepsi) {
     if (!y.ad.endsWith('.DOGRULANMADI')) continue
     const taban = y.ad.slice(0, -'.DOGRULANMADI'.length)
@@ -884,13 +879,22 @@ function sikDusenHesapla(hepsi, simdi, esik = SIK_DUSEN_ESIK, gun = SIK_DUSEN_GU
     if (!m) continue
     const an = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])
     if (!(an >= sinir && an <= simdi + 86_400_000)) continue
-    const depo = tumDepolar().find((d) => yedekDeseni(d).test(taban))
+    const depo = depolar.find((d) => yedekDeseni(d).test(taban))
     const ad = depo ? depo.ad : 'bilinmeyen'
-    sayac.set(ad, (sayac.get(ad) || 0) + 1)
+    if (!gunler.has(ad)) gunler.set(ad, new Set())
+    gunler.get(ad).add(m[1] + m[2] + m[3])
   }
-  return [...sayac.entries()].filter(([, n]) => n >= esik).map(([depo, adet]) => ({ depo, adet }))
+  return [...gunler.entries()].filter(([, s]) => s.size >= esik).map(([depo, s]) => ({ depo, adet: s.size }))
 }
 
+/**
+ * "Yedeğim ne kadar eski" sorusunun TEK cevabı — istem satırı ve oturum kancası bunu okur.
+ *
+ * ⛔`.DOGRULANMADI` dosyaları YEDEK SAYILMAZ: onlar bir koşumun düştüğünün kanıtıdır.
+ * Doğrulanmamış bir dosyayı "son yedek" saymak, kaybı taze gösterir.
+ *
+ * @returns {{sonYedek: string|null, gun: number|null, dogrulanmadi: string[], sikDusen: {depo: string, adet: number}[], adet: number}}
+ */
 function sonDurum(dizin = yedekDizini(), simdi = Date.now()) {
   const hepsi = liste(dizin)
   /**
@@ -908,7 +912,13 @@ function sonDurum(dizin = yedekDizini(), simdi = Date.now()) {
       return !hepsi.some((s) => desen.test(s.ad) && s.ad > taban)
     })
     .map((y) => y.ad)
-  const sikDusen = sikDusenHesapla(hepsi, simdi)
+  // Yan sinyal: hesap bozulsa bile yedek durumu (ve oturum sonu yedeği) düşmesin.
+  let sikDusen = []
+  try {
+    sikDusen = sikDusenHesapla(hepsi, simdi)
+  } catch {
+    sikDusen = []
+  }
 
   const depolar = tumDepolar().map((d) => {
     const desen = yedekDeseni(d)

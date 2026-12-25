@@ -1182,8 +1182,35 @@ describe('INV-SAGE-YEDEK-2 · canli depo yarisi ve eski dusus kaniti', () => {
       })
       return `${r.stdout ?? ''}${r.stderr ?? ''}`
     }
-    expect(kos(false), 'sik dusen depo istem satirinda konusmadi').toContain('3 kez DUSTU')
-    expect(kos(true), 'vana calismadi').not.toContain('kez DUSTU')
+    expect(kos(false), 'sik dusen depo istem satirinda konusmadi').toContain('3 FARKLI gunde DUSTU')
+    expect(kos(true), 'vana calismadi').not.toContain('FARKLI gunde DUSTU')
+  })
+
+  it('⛔SIK DÜŞEN SINIRLARI (denetçi bulguları): tek günün 3 saati TEK gün; 29 gün sayılır 31 gün sayılmaz; gelecek tarih sayılmaz; depolar toplanmaz', () => {
+    const gun = 86_400_000
+    const simdi = Date.now()
+    // Sabit saatli damga: aynı UTC günde üç farklı saat, gece yarısına taşmaz.
+    const gunde = (gunOnce: number, saat: number, depo = 'kanban', uzanti = 'sqlite') => {
+      const g = new Date(simdi - gunOnce * gun)
+      const an = new Date(Date.UTC(g.getUTCFullYear(), g.getUTCMonth(), g.getUTCDate(), saat, 0))
+      return `${depo}-${modul.damga(an)}.${uzanti}.DOGRULANMADI`
+    }
+    const sik = (adlar: string[]) => {
+      const d = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-yedek-arc453b-'))
+      for (const a of adlar) fs.writeFileSync(path.join(d, a), 'x', 'utf8')
+      return sikModul.sonDurum(d, simdi).sikDusen
+    }
+    expect(sik([gunde(5, 3), gunde(5, 4), gunde(5, 5)]), 'tek olayin 3 saati 3 gun sayildi').toEqual([])
+    expect(sik([gunde(5, 3), gunde(5, 4), gunde(6, 3)]), 'iki gun sik sayildi').toEqual([])
+    expect(sik([gunde(5, 3), gunde(6, 3), gunde(7, 3)]), '3 farkli gun sayilmadi').toEqual([{ depo: 'kanban', adet: 3 }])
+    expect(sik([gunde(1, 3), gunde(2, 3), gunde(29, 3)]), '29 gunluk dusus sayilmadi').toEqual([{ depo: 'kanban', adet: 3 }])
+    expect(sik([gunde(1, 3), gunde(2, 3), gunde(31, 3)]), '31 gunluk dusus sayildi').toEqual([])
+    const gelecek = (n: number) => `kanban-2999-01-0${n}T0000Z.sqlite.DOGRULANMADI`
+    expect(sik([gelecek(1), gelecek(2), gelecek(3)]), 'gelecek tarihli dusus sayildi').toEqual([])
+    expect(
+      sik([gunde(1, 3), gunde(2, 3), gunde(3, 3, 'sage', 'db')]),
+      'iki depo toplandi: 2 kanban + 1 sage alarm vermemeli',
+    ).toEqual([])
   })
 
   it('⭐ESKİ DÜŞÜŞ: sonradan doğrulanmış yedek varsa SUSAR (dosya kalır); daha yeni düşüş ve eşleşmeyen ad KONUŞUR', () => {
