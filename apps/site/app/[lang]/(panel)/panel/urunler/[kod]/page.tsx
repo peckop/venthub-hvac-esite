@@ -7,24 +7,27 @@ import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { KartDurumu } from '@/components/panel/urunler/kart-durumu'
 import { KartKabugu, type KartKabuguProps } from '@/components/panel/urunler/kart-kabugu'
 import type { UrunKartiMetni } from '@/components/panel/urunler/kart-metin'
-import { GenelSekmesi, OzetBandi, TeknikSekmesi, UnopimBandi, YokSekmesi } from '@/components/panel/urunler/kart-sekmeleri'
+import { OzetBandi, UnopimBandi, YokSekmesi } from '@/components/panel/urunler/kart-sekmeleri'
 import type { Dil } from '@/lib/dil'
 import { dilMi } from '@/lib/dil'
 import { panelAdresi } from '@/lib/panel/adres'
 import { urunKartiniOku } from '@/lib/panel/urunler/kart-okuma'
 import { kartSekmesiMi, type KartSekmesi, type UrunKarti, YENI_URUN_KODU } from '@/lib/panel/urunler/kart-tipleri'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
+import { serileriOku } from '@/lib/panel/urunler/okuma'
+import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 
+import { ekleUrun, kaydetUrun } from './eylemler'
 import { urunKartiMetniDilden } from './metin-dilden'
 
 export const dynamic = 'force-dynamic'
 
 /**
- * Panel › Ürün kartı (TSR-260 PR1, D2 okuma ve çizim; şartname UK-1..UK-24, HL-1..HL-12): SALT OKUNUR. Kapı ilk satırda (INV-YENI-SITE-PANEL-KAPI-1).
- * Veri yalnız oturumlu sunucu istemcisiyle ve iki okuma RPC'siyle okunur (`lib/panel/urunler/kart-okuma.ts`); yönetici anahtarı yok, yazma RPC'si
- * ÇAĞRILMAZ. `yeni` özel koddur: yeni ürün kabuğu (boş yerleşim, Kaydet "Henüz açık değil"). Kayıt yok ya da başka kiracı → 404 (ayırt edilemez, HL-2);
+ * Panel › Ürün kartı (TSR-260 PR1 okuma ve çizim, PR2 yazma; şartname UK-1..UK-24, HL-1..HL-12). Kapı ilk satırda (INV-YENI-SITE-PANEL-KAPI-1).
+ * Veri yalnız oturumlu sunucu istemcisiyle ve iki okuma RPC'siyle okunur (`lib/panel/urunler/kart-okuma.ts`); yönetici anahtarı yok. Yazma bu dosyada
+ * DEĞİL, `eylemler.ts` sunucu eylemlerindedir (sayfa onları forma prop olarak verir). `yeni` özel koddur: yeni ürün formu (seri seçici `serileriOku`). Kayıt yok ya da başka kiracı → 404 (ayırt edilemez, HL-2);
  * okuma hatası ve yetkisizlik ayrı kartlardır (HL-3, HL-4), hata boş kayıt gibi gösterilmez. Yükleniyor (HL-1): veri bölümü Suspense içinde, iskelet
  * `LoadingSkeleton`; `loading.tsx` eklenemez (panel segmentinde zaten vardır, `loading-kapsami.test.ts` başka segmenti reddeder).
  */
@@ -41,8 +44,12 @@ export default async function UrunKartiSayfasi({
   const kod = kodCoz(hamKod)
   const metin = urunKartiMetniDilden(lang)
   const ilkSekme = sekmeOku(await searchParams)
-  if (kod === YENI_URUN_KODU) return <UrunKartiGovdesi kart={null} dil={lang} metin={metin} ilkSekme={ilkSekme} />
   const supabase = await supabaseSunucuIstemcisi()
+  if (kod === YENI_URUN_KODU) {
+    // Seri seçici seçenekleri (VB-4; ayrı seri RPC'si yok, EV-1): `serileriOku` (yönetici okuma politikası). Okunamazsa ya da boşsa Kaydet pasif, not yerinde.
+    const seri = await serileriOku(supabase)
+    return <UrunKartiGovdesi kart={null} dil={lang} metin={metin} ilkSekme={ilkSekme} seriler={seri.durum === 'tamam' ? seri.seriler : []} seriDurumu={seri.durum} />
+  }
   return (
     <Suspense
       fallback={
@@ -86,7 +93,7 @@ async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme }: VeriProp
   const okuma = await urunKartiniOku(supabase, kiraci, kod)
   if (okuma.durum === 'yok') notFound()
   if (okuma.durum !== 'tamam') return <KartDurumu durum={okuma.durum} metin={metin} />
-  return <UrunKartiGovdesi kart={okuma.kart} dil={dil} metin={metin} ilkSekme={ilkSekme} />
+  return <UrunKartiGovdesi kart={okuma.kart} dil={dil} metin={metin} ilkSekme={ilkSekme} seriler={[]} seriDurumu="tamam" />
 }
 
 const SEKME_ADI: Readonly<Record<KartSekmesi, string>> = {
@@ -101,14 +108,27 @@ const SEKME_ADI: Readonly<Record<KartSekmesi, string>> = {
 }
 
 /** `kart` null = yeni ürün kabuğu (HL-5). */
-function UrunKartiGovdesi({ kart, dil, metin, ilkSekme }: { kart: UrunKarti | null; dil: Dil; metin: UrunKartiMetni; ilkSekme: KartSekmesi }) {
+function UrunKartiGovdesi({
+  kart,
+  dil,
+  metin,
+  ilkSekme,
+  seriler,
+  seriDurumu,
+}: {
+  kart: UrunKarti | null
+  dil: Dil
+  metin: UrunKartiMetni
+  ilkSekme: KartSekmesi
+  seriler: readonly SeriSecenegi[]
+  seriDurumu: 'tamam' | 'olculemedi'
+}) {
   const kaynak = kart?.kaynak ?? 'panel'
   const unopim = kart !== null && kart.kaynak === 'unopim'
   const ad = kart === null ? null : dil === 'en' ? (kart.adEn ?? kart.adTr) : kart.adTr
   const yok = (id: KartSekmesi): ReactNode => <YokSekmesi baslik={metin[SEKME_ADI[id]] ?? ''} metin={metin} />
-  const paneller: Record<KartSekmesi, ReactNode> = {
-    genel: <GenelSekmesi kart={kart} kaynak={kaynak} metin={metin} dil={dil} />,
-    teknik: <TeknikSekmesi kart={kart} metin={metin} dil={dil} />,
+  // Genel ve Teknik FORM olarak kabuğun içinde çizilir (kayıt durumu kabuktadır); yalnız arka ucu olmayan sekmeler burada.
+  const paneller = {
     gorsel: yok('gorsel'),
     satis: yok('satis'),
     tedarik: yok('tedarik'),
@@ -135,6 +155,7 @@ function UrunKartiGovdesi({ kart, dil, metin, ilkSekme }: { kart: UrunKarti | nu
       ilkSekme={ilkSekme}
       ozet={kart === null ? undefined : <OzetBandi kart={kart} metin={metin} dil={dil} />}
       bant={unopim ? <UnopimBandi metin={metin} /> : undefined}
+      form={{ kart, kaynak, dil, seriler, seriDurumu, kaydet: kaydetUrun, ekle: ekleUrun }}
       paneller={paneller}
     />
   )

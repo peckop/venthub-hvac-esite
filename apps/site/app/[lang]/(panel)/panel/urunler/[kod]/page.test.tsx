@@ -192,21 +192,22 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     expect(satir('kisa_aciklama_tr')).toContain('Sessiz fan')
     expect(satir('ekstra')).toContain('Enerji sınıfı A')
     expect(satir('durum')).toContain('Görünür')
-    expect(satir('teklif_modu')).toContain('Evet')
-    expect(satir('kdv_orani')).toContain('%20')
+    expect(satir('teklif_modu')).toContain('Yalnız teklif')
+    expect((screen.getByLabelText(/KDV oranı/) as HTMLInputElement).value).toBe('20')
     const kod = screen.getByRole('button', { name: /Kodu değiştir/ }) as HTMLButtonElement
     expect(kod.disabled).toBe(true)
     expect(kod.textContent).toContain('Henüz açık değil')
   })
 
-  it('kayıt çubuğu: Kayıtlı yazar; Kaydet ve Vazgeç pasif ve işlevsiz; üst eylemler yerinde devre dışı, Föyden doldur UnoPIM\'de yok (UK-4, UK-5, UK-6)', async () => {
+  it('kayıt çubuğu: Kayıtlı yazar; değişiklik yokken Kaydet ve Vazgeç pasif; üst eylemler yerinde devre dışı, Föyden doldur UnoPIM\'de yok (UK-4, UK-5, UK-6)', async () => {
     await ac(tamam())
     expect(screen.getByText('Kayıtlı')).toBeTruthy()
-    for (const ad of [/^Kaydet$/, /Değişiklikleri geri al/, /Sitede gör/, /Stok hareketi ekle/]) {
+    for (const ad of [/Sitede gör/, /Stok hareketi ekle/]) {
       const d = screen.getByRole('button', { name: ad }) as HTMLButtonElement
       expect(d.disabled, String(ad)).toBe(true)
       expect(d.getAttribute('title'), String(ad)).toBe('Henüz açık değil')
     }
+    for (const ad of [/^Kaydet$/, /Değişiklikleri geri al/]) expect((screen.getByRole('button', { name: ad }) as HTMLButtonElement).disabled, String(ad)).toBe(true)
     expect(screen.queryByRole('button', { name: /Föyden doldur/ })).toBeNull()
   })
 
@@ -280,11 +281,11 @@ describe('yeni ürün kabuğu (HL-5)', () => {
     expect(rpc).not.toHaveBeenCalled()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Yeni ürün')
     expect(screen.getByText(/Yeni kayıt · kaydedilmedi/)).toBeTruthy()
-    expect(screen.getByText(/Yeni ürün ekleme henüz açık değil/)).toBeTruthy()
+    expect(screen.getByText(/Seri listesi okunamadı ya da boş/)).toBeTruthy()
     expect((screen.getByRole('button', { name: /^Kaydet$/ }) as HTMLButtonElement).disabled).toBe(true)
     expect(document.querySelector('[data-kayit-ozet]')).toBeNull()
     expect(document.querySelector('[data-bant="unopim"]')).toBeNull()
-    expect(document.querySelector('[data-alan="ad_tr"]')?.textContent).toContain('–')
+    expect((screen.getAllByLabelText(/Model adı/)[0] as HTMLInputElement).value).toBe('')
   })
 })
 
