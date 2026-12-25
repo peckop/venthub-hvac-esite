@@ -4,7 +4,7 @@
 -- ÖLÇÜM (canlı, SELECT): coupons'ta denetim tetiği YOK (yalnız updated_at); eski panel kendi denetim satırını yazıyor. Bu yüzden DENETİM SATIRINI İŞLEVLER YAZAR,
 --   coupons'a tetik EKLENMEZ (eklenseydi eski panel yoluyla çift satır olurdu). Satır aynı işlemde yazılır; yazılamazsa işlev düşer (fail-closed).
 -- KURAL (OPS): tablo doğrudan yazımı denetimsiz kalmamalı: bekçi testi bu migration'ın coupons'a authenticated yazma grant'i açmadığını ve her işlevin
---   denetim satırı yazdığını bağlar. (anon/authenticated coupons yazma grant'i ALT-437'den beri kapalı.)
+--   denetim satırı yazdığını bağlar. (ALT-437 yalnız anon yazma grant'ini kapattı; authenticated tablo grant'i ve yönetici JWT'siyle doğrudan yazma ESKİ PANEL için hâlâ AÇIK: bu işlevler o yolu kapatmaz, eski panel emekli olunca kaldırılır, ayrı kart.)
 -- İŞLEVLER (hepsi SECURITY DEFINER, search_path boş, yalnız authenticated; çağıran admin/super_admin, kiracı panel_yonetici_kiracisi() ile CANLI profilden;
 --   kiracı parametresi YOK; müşteri/oturumsuz 42501; para hareketi, e-posta, dış çağrı YOK):
 --   kupon_olustur(p_kod, p_tur, p_deger, p_neden, p_baslangic, p_bitis, p_sinir, p_enaz): tur percentage|fixed_amount; yüzde (0,100]; kod 3-50; kod zaten varsa 23505.
@@ -59,13 +59,13 @@ begin
   if p_tur is null or p_tur not in ('percentage', 'fixed_amount') then
     raise exception 'kupon_olustur: tür percentage ya da fixed_amount olmalı' using errcode = '22023';
   end if;
-  if p_deger is null or p_deger <= 0 or (p_tur = 'percentage' and p_deger > 100) then
+  if p_deger is null or p_deger = 'NaN'::numeric or round(p_deger, 2) <= 0 or (p_tur = 'percentage' and p_deger > 100) then
     raise exception 'kupon_olustur: değer geçersiz (yüzde 0-100 arası, tutar sıfırdan büyük)' using errcode = '22023';
   end if;
   if p_sinir is not null and p_sinir <= 0 then
     raise exception 'kupon_olustur: kullanım sınırı sıfırdan büyük olmalı' using errcode = '22023';
   end if;
-  if coalesce(p_enaz, 0) < 0 then
+  if coalesce(p_enaz, 0) < 0 or p_enaz = 'NaN'::numeric then
     raise exception 'kupon_olustur: asgari tutar negatif olamaz' using errcode = '22023';
   end if;
   if p_bitis is not null and p_bitis <= v_baslangic then
@@ -218,7 +218,7 @@ begin
   if v_sinir is not null and (v_sinir <= 0 or v_sinir < coalesce(v_eski.used_count, 0)) then
     raise exception 'kupon_guncelle: kullanım sınırı kullanılan adetten az olamaz' using errcode = '22023';
   end if;
-  if v_enaz is null or v_enaz < 0 then
+  if v_enaz is null or v_enaz = 'NaN'::numeric or v_enaz < 0 then
     raise exception 'kupon_guncelle: asgari tutar negatif olamaz' using errcode = '22023';
   end if;
   if v_bitis is not null and v_baslangic is not null and v_bitis <= v_baslangic then
@@ -256,7 +256,7 @@ $f$;
 comment on function public.kupon_guncelle(uuid, jsonb, text, timestamptz) is
   'ALT-444 D1: kupon tarih/kullanım sınırı/asgari tutar güncelleme (kod, tür, değer DEĞİŞMEZ). İyimser kilit P0409; denetim satırı aynı işlemde.';
 
--- ─── 4) Yetki: anon ve PUBLIC YOK, service_role YOK (panel işlevleri yalnız oturumlu yönetici) ───────────────
+-- ─── 4) Yetki: anon ve PUBLIC YOK, service_role varsayılan ayrıcalıkla EXECUTE alır ama auth.uid() boş olduğundan 42501 (panel işlevleri yalnız oturumlu yönetici) ───────────────
 revoke all on function public.kupon_olustur(text, text, numeric, text, timestamptz, timestamptz, integer, numeric) from public, anon;
 revoke all on function public.kupon_durdur(uuid, boolean, text, timestamptz) from public, anon;
 revoke all on function public.kupon_guncelle(uuid, jsonb, text, timestamptz) from public, anon;

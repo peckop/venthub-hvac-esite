@@ -35,6 +35,13 @@ function haritayiOku(g: string): Record<string, string[]> | null {
   }
 }
 
+// Kapı UPDATE/INSERT/SELECT'ten ÖNCE gelmeli (sıra bozulursa yetkisiz çağrı tabloya dokunur).
+const kapiSirasiBozuk = (g: string): boolean => {
+  const kapi = g.indexOf('if v_kiraci is null then')
+  const ilk = g.search(/\bfrom public\.|\bupdate public\.|\binsert into public\./)
+  return kapi < 0 || (ilk >= 0 && ilk < kapi)
+}
+
 // Tek sınama işlevi: sabotaj testleri de AYNI işlevi kullanır.
 function ihlaller(metin: string): string[] {
   const out: string[] = []
@@ -43,6 +50,7 @@ function ihlaller(metin: string): string[] {
   if (gs.length !== 1) return ['islev-yok']
   const g = gs[0]
   if (!/security definer/i.test(g)) out.push('definer-yok')
+  if (kapiSirasiBozuk(g)) out.push('kapi-sirasi')
   if (!/set search_path = ''/i.test(g)) out.push('search-path')
   if (!/v_kiraci uuid := public\.panel_yonetici_kiracisi\(\)/.test(g)) out.push('kiraci-kaynagi')
   if (!/if v_kiraci is null then\s+raise exception 'yetkisiz' using errcode = '42501';\s+end if;/.test(g)) out.push('yonetici-kapisi')
@@ -50,7 +58,7 @@ function ihlaller(metin: string): string[] {
   if (/p_tenant|p_kiraci/i.test(g)) out.push('kiraci-parametresi')
   if (/net\.http_|pg_notify|http_post/i.test(g)) out.push('dis-cagri')
   if (!/r\.tenant_id = v_kiraci for update/.test(g)) out.push('kiraci-suzgeci-kilit')
-  if (!/errcode = 'P0409'/.test(g)) out.push('iyimser-kilit')
+  if (!/errcode = 'P0409'/.test(g) || !/\.updated_at is distinct from p_beklenen_guncelleme then/.test(g)) out.push('iyimser-kilit')
   if (!/errcode = 'P0422'/.test(g)) out.push('gecis-reddi')
   if (/completed_at\s*=/.test(g)) out.push('completed-at-yazimi')
   if (/refund_amount\s*=/.test(g)) out.push('tutar-yazimi')

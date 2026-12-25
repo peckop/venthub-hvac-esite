@@ -20,6 +20,13 @@ const IMZALAR = [
 const parcala = (s: string) => s.split(/create or replace function /i).slice(1)
 const yazmaGovdeleri = parcala(govde).filter((g) => YAZMA.some((a) => g.startsWith(`public.${a}(`)))
 
+// Kapı UPDATE/INSERT/SELECT'ten ÖNCE gelmeli (sıra bozulursa yetkisiz çağrı tabloya dokunur).
+const kapiSirasiBozuk = (g: string): boolean => {
+  const kapi = g.indexOf('if v_kiraci is null then')
+  const ilk = g.search(/\bfrom public\.|\bupdate public\.|\binsert into public\./)
+  return kapi < 0 || (ilk >= 0 && ilk < kapi)
+}
+
 // Tek sınama işlevi: sabotaj testleri de AYNI işlevi kullanır (kopya mantık sahte-yeşil üretir).
 function ihlaller(metin: string): string[] {
   const out: string[] = []
@@ -28,6 +35,7 @@ function ihlaller(metin: string): string[] {
   for (const g of gs) {
     const ad = g.slice(0, 40)
     if (!/security definer/i.test(g)) out.push(`definer-yok:${ad}`)
+    if (kapiSirasiBozuk(g)) out.push(`kapi-sirasi:${ad}`)
     if (!/set search_path = ''/i.test(g)) out.push(`search-path:${ad}`)
     if (!/v_kiraci uuid := public\.panel_yonetici_kiracisi\(\)/.test(g)) out.push(`kiraci-kaynagi:${ad}`)
     if (!/if v_kiraci is null then\s+raise exception 'yetkisiz' using errcode = '42501';\s+end if;/.test(g)) out.push(`yonetici-kapisi:${ad}`)
@@ -37,11 +45,16 @@ function ihlaller(metin: string): string[] {
   }
   for (const g of gs) {
     if (!/o\.tenant_id = v_kiraci for update/.test(g)) out.push(`kiraci-suzgeci-kilit:${g.slice(0, 30)}`)
-    if (!/errcode = 'P0409'/.test(g)) out.push(`iyimser-kilit:${g.slice(0, 30)}`)
+    if (!/errcode = 'P0409'/.test(g) || !/\.updated_at is distinct from p_beklenen_guncelleme then/.test(g)) out.push(`iyimser-kilit:${g.slice(0, 30)}`)
     if (!/errcode = 'P0422'/.test(g)) out.push(`on-kosul:${g.slice(0, 30)}`)
   }
   const iptal = gs.find((x) => x.startsWith('public.siparis_iptal_odenmemis('))
   if (iptal && !/v_eski\.payment_token is not null/.test(iptal)) out.push('jetonlu-siparis-korumasi')
+  if (iptal) {
+    if (!/v_eski\.created_at > now\(\) - interval '30 minutes'/.test(iptal)) out.push('taze-siparis-korumasi')
+    if (!/e\.env = 'edge' and e\.extra ->> 'fn' = 'iyzico-callback' and e\.extra ->> 'code' = 'PAYMENT_ORDER_MISMATCH' and e\.extra ->> 'order_id' = v_eski\.id::text/.test(iptal)) out.push('mismatch-korumasi')
+    if (!/coalesce\(v_eski\.payment_status, 'pending'\) not in \('pending', 'failed'\)/.test(iptal)) out.push('odeme-durumu-kosulu')
+  }
   if (/payment_status = 'paid'/.test(yorumsuz(metin).replace(/v_eski\.payment_status is distinct from 'paid'/g, ''))) out.push('odeme-durumu-paid-yazimi')
   const grants = yorumsuz(metin).match(/\bgrant\b[^;]*;/gi) ?? []
   const revokes = yorumsuz(metin).match(/\brevoke\b[^;]*;/gi) ?? []
@@ -79,6 +92,19 @@ describe('INV-PANEL-SIPARIS-YAZMA-1: sipariş yazma işlevleri (ALT-444 D2)', ()
     })
     it('venthub_orders\'a ikinci (çift denetim) tetik eklenirse', () => {
       expect(ihlaller(`${sql}\ncreate trigger t after update on public.venthub_orders for each row execute function public.denetim_izi_yaz();`).length).toBeGreaterThan(0)
+    })
+    it('30 dakika koşulu gevşerse (0 minutes)', () => {
+      expect(ihlaller(sql.replace("interval '30 minutes'", "interval '0 minutes'")).length).toBeGreaterThan(0)
+    })
+    it('MISMATCH koşulu silinirse', () => {
+      expect(ihlaller(sql.replace(/\n     or exists \(select 1 from public\.client_errors[^\n]*then/, ' then')).length).toBeGreaterThan(0)
+    })
+    it('iyimser kilit karşılaştırması if false olursa', () => {
+      expect(ihlaller(sql.replace('if v_eski.updated_at is distinct from p_beklenen_guncelleme then', 'if false then')).length).toBeGreaterThan(0)
+    })
+    it('yetki kapısı güncellemenin altına taşınırsa', () => {
+      const g = sql.replace(/(  if v_kiraci is null then\n    raise exception 'yetkisiz' using errcode = '42501';\n  end if;\n)([\s\S]*?)(  update public\.venthub_orders)/, '$2$1$3')
+      expect(ihlaller(g).length).toBeGreaterThan(0)
     })
     it('jetonlu sipariş koruması kalkarsa', () => {
       expect(ihlaller(sql.replace('or v_eski.payment_token is not null', 'or false')).length).toBeGreaterThan(0)

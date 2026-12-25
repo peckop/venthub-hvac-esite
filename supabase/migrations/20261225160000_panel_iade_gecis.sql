@@ -2,7 +2,7 @@
 -- KAYNAK/CETVEL: docs/standards/migration-safety-standard.md, rls-yetki-karari-standard.md; sözleşme Satış kartı STS-116 (OPS onaylı, 25 Aralık); D1/D2 kalıbı;
 --   geçiş haritası supabase/functions/_shared/return_transitions.ts ile uyumludur (kargo webhook haritası bunun DAR altkümesi; tek kaynak birleşmesi EDGE'e ayrı iş).
 -- ÖLÇÜM (gölge): venthub_returns'te denetim tetiği YOK (tetikler: iade_istemci_kayit_bekcisi, updated_at); DENETİM SATIRINI İŞLEV YAZAR, tabloya tetik EKLENMEZ.
---   İstemci kayıt bekçisi current_user'a bakar: SECURITY DEFINER sahibi geçer, istemci doğrudan güncelleyemez.
+--   İstemci kayıt bekçisi current_user ve is_admin_claim'e bakar: SECURITY DEFINER sahibi geçer; yönetici JWT'siyle doğrudan güncelleme ESKİ PANEL için hâlâ açıktır (bu işlev o yolu kapatmaz; eski panel emekli olunca grant kaldırılır, ayrı kart).
 -- İŞLEV iade_gecis(p_id, p_hedef, p_neden, p_beklenen_guncelleme): SECURITY DEFINER, search_path boş, yalnız authenticated; kiracı panel_yonetici_kiracisi() ile CANLI profilden,
 --   kiracı parametresi YOK; müşteri/oturumsuz 42501; para hareketi, e-posta, dış çağrı YOK.
 --   YALNIZ İLERİ geçişler: requested -> approved | rejected | cancelled; approved -> in_transit | cancelled; in_transit -> received | cancelled.

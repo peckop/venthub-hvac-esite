@@ -20,6 +20,13 @@ const IMZALAR = [
 const parcala = (s: string) => s.split(/create or replace function /i).slice(1)
 const yazmaGovdeleri = parcala(govde).filter((g) => YAZMA.some((a) => g.startsWith(`public.${a}(`)))
 
+// Kapı UPDATE/INSERT/SELECT'ten ÖNCE gelmeli (sıra bozulursa yetkisiz çağrı tabloya dokunur).
+const kapiSirasiBozuk = (g: string): boolean => {
+  const kapi = g.indexOf('if v_kiraci is null then')
+  const ilk = g.search(/\bfrom public\.|\bupdate public\.|\binsert into public\./)
+  return kapi < 0 || (ilk >= 0 && ilk < kapi)
+}
+
 // Tek sınama işlevi: sabotaj testleri de AYNI işlevi kullanır (kopya mantık sahte-yeşil üretir).
 function ihlaller(metin: string): string[] {
   const out: string[] = []
@@ -28,6 +35,7 @@ function ihlaller(metin: string): string[] {
   for (const g of gs) {
     const ad = g.slice(0, 40)
     if (!/security definer/i.test(g)) out.push(`definer-yok:${ad}`)
+    if (kapiSirasiBozuk(g)) out.push(`kapi-sirasi:${ad}`)
     if (!/set search_path = ''/i.test(g)) out.push(`search-path:${ad}`)
     if (!/v_kiraci uuid := public\.panel_yonetici_kiracisi\(\)/.test(g)) out.push(`kiraci-kaynagi:${ad}`)
     if (!/if v_kiraci is null then\s+raise exception 'yetkisiz' using errcode = '42501';\s+end if;/.test(g)) out.push(`yonetici-kapisi:${ad}`)
@@ -37,7 +45,7 @@ function ihlaller(metin: string): string[] {
   }
   for (const g of gs.filter((x) => !x.startsWith('public.kupon_olustur('))) {
     if (!/c\.tenant_id = v_kiraci for update/.test(g)) out.push(`kiraci-suzgeci-kilit:${g.slice(0, 30)}`)
-    if (!/errcode = 'P0409'/.test(g)) out.push(`iyimser-kilit:${g.slice(0, 30)}`)
+    if (!/errcode = 'P0409'/.test(g) || !/\.updated_at is distinct from p_beklenen_guncelleme then/.test(g)) out.push(`iyimser-kilit:${g.slice(0, 30)}`)
   }
   const grants = yorumsuz(metin).match(/\bgrant\b[^;]*;/gi) ?? []
   const revokes = yorumsuz(metin).match(/\brevoke\b[^;]*;/gi) ?? []

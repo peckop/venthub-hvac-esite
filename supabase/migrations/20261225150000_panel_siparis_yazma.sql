@@ -2,14 +2,15 @@
 -- KAYNAK/CETVEL: docs/standards/migration-safety-standard.md, rls-yetki-karari-standard.md; sözleşme Satış kartı STS-116 (OPS onaylı, 25 Aralık); D1 kalıbı
 --   (20261225140000_panel_kupon_yazma.sql). Plan: tek PR, üç migration dosyası (D1 kupon, D2 sipariş, D3 iade geçişi).
 -- ÖLÇÜM (gölge, canlı şema tabanı): venthub_orders'ta denetim tetiği YOK (tetikler: istemci_yazma_bekcisi, monoton durum, ödeme damgası/bildirim, updated_at); bu yüzden
---   DENETİM SATIRINI İŞLEVLER YAZAR, tabloya tetik EKLENMEZ. İstemci yazma bekçisi current_user'a bakar: SECURITY DEFINER sahibi (postgres) geçer, istemci doğrudan yazamaz.
+--   DENETİM SATIRINI İŞLEVLER YAZAR, tabloya tetik EKLENMEZ. İstemci yazma bekçisi current_user ve is_admin_claim'e bakar: SECURITY DEFINER sahibi geçer; yönetici JWT'siyle doğrudan yazma ESKİ PANEL için hâlâ açıktır (bu işlev o yolu kapatmaz; eski panel emekli olunca authenticated yazma grant'leri kaldırılır, ayrı kart).
 -- İŞLEVLER (hepsi SECURITY DEFINER, search_path boş, yalnız authenticated; kiracı panel_yonetici_kiracisi() ile CANLI profilden, kiracı parametresi YOK;
 --   müşteri/oturumsuz 42501; para hareketi, e-posta, dış çağrı YOK; ödeme durumu yalnız iptalde pending/failed -> failed):
 --   siparis_hazirlaniyor(p_order_id, p_neden, p_beklenen_guncelleme): status confirmed VE payment_status paid ise processing.
 --   siparis_teslim_edildi(p_order_id, p_neden, p_beklenen_guncelleme): status shipped VE takip numarası VE taşıyıcı dolu ise delivered, delivered_at damgalanır.
+--     NOT: ödeme durumu aranmaz (kapıda ödeme/havale teslimi olabilir); bilinçli, sözleşmede de böyle.
 --   siparis_iptal_odenmemis(p_order_id, p_neden, p_beklenen_guncelleme): status pending VE payment_status pending|failed VE payment_token YOK ise cancelled + payment_status failed.
 --     Ödeme jetonu olan (ödeme akışına girmiş) siparişe ASLA dokunmaz: P0422.
---     Ayrıca 10 dakikadan genç siparişe ve PAYMENT_ORDER_MISMATCH kaydı olan siparişe dokunmaz (P0422): ödeme akışı sürüyor ya da para hareket etmiş olabilir.
+--     Ayrıca 30 dakikadan genç siparişe ve PAYMENT_ORDER_MISMATCH kaydı olan siparişe dokunmaz (P0422): ödeme akışı sürüyor ya da para hareket etmiş olabilir.
 --   Hata kodları: 42501 yetki, P0002 kayıt yok, P0409 eski (iyimser kilit: updated_at ham değeri), P0422 geçersiz geçiş/ön koşul, 22023 geçersiz girdi/neden boş.
 -- DENETİM BİÇİMİ: table_name='venthub_orders', row_pk=sipariş id, action 'mark_processing' | 'mark_delivered' | 'cancel_unpaid', before/after yalnız değişen alanlar
 --   (status, payment_status, delivered_at), comment=neden, tenant_id=kiracı.
@@ -164,15 +165,15 @@ begin
   if v_eski.updated_at is distinct from p_beklenen_guncelleme then
     raise exception 'siparis baska biri tarafindan degistirildi' using errcode = 'P0409';
   end if;
-  -- Taze sipariş (10 dk'dan genç) müşterinin ödeme akışında olabilir: jeton henüz yazılmamış olsa da iptal edilmez (jeton yazımı iptalden sonra gelip iptalli siparişe ödeme açardı).
+  -- Taze sipariş (30 dk'dan genç) müşterinin ödeme akışında olabilir: jeton henüz yazılmamış olsa da iptal edilmez (jeton yazımı iptalden sonra gelip iptalli siparişe ödeme açardı).
   -- Ödeme eşleşmeyen sipariş (iyzico-callback PAYMENT_ORDER_MISMATCH kaydı): para hareket etmiş olabilir; yalnız inceleme yoluyla çözülür, panel iptali değil.
   -- Ödeme jetonu olan sipariş ödeme akışına girmiştir (tahsilat sürüyor olabilir): bu yoldan ASLA iptal edilmez.
   if v_eski.status is distinct from 'pending'
      or coalesce(v_eski.payment_status, 'pending') not in ('pending', 'failed')
      or v_eski.payment_token is not null
-     or v_eski.created_at > now() - interval '10 minutes'
+     or v_eski.created_at > now() - interval '30 minutes'
      or exists (select 1 from public.client_errors e where e.env = 'edge' and e.extra ->> 'fn' = 'iyzico-callback' and e.extra ->> 'code' = 'PAYMENT_ORDER_MISMATCH' and e.extra ->> 'order_id' = v_eski.id::text) then
-    raise exception 'siparis odenmemis olarak iptal edilemez: bekleyen, odemesiz, odeme jetonsuz, 10 dakikadan eski ve odeme eslesmesi sorunsuz olmali' using errcode = 'P0422';
+    raise exception 'siparis odenmemis olarak iptal edilemez: bekleyen, odemesiz, odeme jetonsuz, 30 dakikadan eski ve odeme eslesmesi sorunsuz olmali' using errcode = 'P0422';
   end if;
 
   update public.venthub_orders o set status = 'cancelled', payment_status = 'failed'
