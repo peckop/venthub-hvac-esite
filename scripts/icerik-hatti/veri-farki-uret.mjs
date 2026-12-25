@@ -29,7 +29,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 import { KABUL_EDILEN_FARKLAR } from './veri-farki-istisna.mjs'
-import { bozmaUygula, icerikDegerleri, klasorKontrol, SITE_SES_SIRASI, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from './veri-farki-kurallar.mjs'
+import { bozmaUygula, gosterilenKume, icerikDegerleri, klasorKontrol, SITE_SES_SIRASI, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from './veri-farki-kurallar.mjs'
 
 const arg = (ad, varsayilan) => { const i = process.argv.indexOf(ad); return i >= 0 ? process.argv[i + 1] : varsayilan }
 const PROTOTIP = arg('--prototip', null)
@@ -131,7 +131,18 @@ const elenmis = elenmisOku()
 // 3) İçerik/prototip değerleri → sınıflama
 const bilinen = new Set([...unopim.keys(), ...canli.keys()])
 let { satirlar, atlanan } = icerikDegerleri(dosyalar, dizinSku, bilinen)
-const calistir = (s) => siniflaTum(ucluKarsilastir(s, unopim, canli, { siteSesSirasi: SITE_SIRASI, kabul: KABUL_EDILEN_FARKLAR }), { elenmis })
+// Prototipin gösterdiği hücreler (föy + kart-dili satırı; D tablosu gösterim kaynağı değil). Prototip kaynağında dosyalar ŞART: yoksa A1 yanlış açılır.
+function gosterilenOku() {
+  if (!PROTOTIP) return null
+  const veriKlasoru = join(PROTOTIP, 'veri')
+  const sonDosya = (onek) => readdirSync(veriKlasoru).filter((a) => a.startsWith(onek) && a.endsWith('.json')).sort().pop()
+  const foy = sonDosya('teknik-degerler-'); const kart = sonDosya('kart-dili-modeller-')
+  if (!foy || !kart) return onkosul(`prototip veri klasöründe teknik-degerler-*.json ve kart-dili-modeller-*.json gerekli (A1 "prototipte gösterilen" kararı bunlardan çıkar): ${veriKlasoru}`)
+  kaynakDosyalar[`veri/${foy}`] = sha(join(veriKlasoru, foy)); kaynakDosyalar[`veri/${kart}`] = sha(join(veriKlasoru, kart))
+  return gosterilenKume(json(join(veriKlasoru, foy)), json(join(veriKlasoru, kart)))
+}
+const gosterilen = gosterilenOku()
+const calistir = (s) => siniflaTum(ucluKarsilastir(s, unopim, canli, { siteSesSirasi: SITE_SIRASI, kabul: KABUL_EDILEN_FARKLAR }), { elenmis, gosterilen })
 const temiz = calistir(satirlar)
 const sonuc = BOZMA ? calistir(bozmaUygula(satirlar)) : temiz
 const d = yalnizCanlida(satirlar, canli)
@@ -147,7 +158,7 @@ const cikti = {
   elenmis: elenmis ? { hucre: elenmis.size } : null,
   atlanan: { ...atlanan, dNesnesiYok: atlanan.dNesnesiYok.length },
   ozet: { kaynakSatir: satirlar.length, sayim: temiz.sayim, yalnizCanlida: d.length, siteUyumsuz, toplamIhlali },
-  A1: liste('A1'), A2: liste('A2'), B: liste('B'), C: liste('C'), E: liste('E'), UNOPIM_FARKLI: liste('UNOPIM_FARKLI'), UNOPIM_BOS: liste('UNOPIM_BOS'), D: d.slice(0, 500),
+  A1: liste('A1'), A2: liste('A2'), GOSTERILMIYOR: liste('GOSTERILMIYOR'), B: liste('B'), C: liste('C'), E: liste('E'), UNOPIM_FARKLI: liste('UNOPIM_FARKLI'), UNOPIM_BOS: liste('UNOPIM_BOS'), D: d.slice(0, 500),
 }
 if (arg('--cikti')) writeFileSync(arg('--cikti'), JSON.stringify(cikti, null, 1))
 console.log(JSON.stringify({ kaynak: kaynakTuru, dosya: dosyalar.length, atlanan: cikti.atlanan, ozet: cikti.ozet, elenmis: cikti.elenmis }))

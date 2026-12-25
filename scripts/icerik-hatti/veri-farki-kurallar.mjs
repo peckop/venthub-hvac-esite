@@ -183,7 +183,33 @@ export function bozmaUygula(satirlar, kural) {
  * çelişirse yazılmaz ve listelenir. Canlı doluysa ve farklıysa dokunulmaz (B). Elenmiş/silinmiş hücre ve istisna A1'e düşmez.
  * ---------------------------------------------------------------------------------------------------------------------------- */
 
-export const SINIFLAR = ['A1', 'A2', 'B', 'C', 'E', 'UNOPIM_FARKLI', 'UNOPIM_BOS', 'ZATEN_AYNI']
+export const SINIFLAR = ['A1', 'A2', 'GOSTERILMIYOR', 'B', 'C', 'E', 'UNOPIM_FARKLI', 'UNOPIM_BOS', 'ZATEN_AYNI']
+
+/**
+ * Prototipin GÖSTERDİĞİ (sku, kural) kümesi: alan sözlüğündeki değer sırası "föy (teknik-degerler) › kart-dili model satırı › veritabanı" (teknik-alanlar
+ * `_db`). Seri dosyasının D tablosu bir gösterim kaynağı DEĞİLDİR (eğri ve seri tablosu). Kural adları sözlüğün `k` alanıdır (debi, basinc, devir, ses).
+ * @param {{d?: Record<string, Record<string, unknown>>}} teknikDegerler teknik-degerler-*.json
+ * @param {{dal?: Record<string, Record<string, unknown[][]>>}} kartDili kart-dili-modeller-*.json
+ * @returns {Set<string>} `${sku}|${kural}`
+ */
+export function gosterilenKume(teknikDegerler, kartDili) {
+  const kume = new Set()
+  const KURALLAR = ['debi', 'basinc', 'devir', 'ses']
+  for (const [sku, alanlar] of Object.entries(teknikDegerler?.d ?? {})) {
+    for (const k of KURALLAR) if (alanlar?.[k] != null) kume.add(`${sku}|${k}`)
+  }
+  for (const grup of Object.values(kartDili?.dal ?? {})) {
+    for (const seri of Object.values(grup ?? {})) {
+      for (const satir of seri ?? []) {
+        const sku = satir?.[1]
+        const nesne = satir?.[satir.length - 1]
+        if (typeof sku !== 'string' || typeof nesne !== 'object' || nesne === null || Array.isArray(nesne)) continue
+        for (const k of KURALLAR) if (nesne[k] != null) kume.add(`${sku}|${k}`)
+      }
+    }
+  }
+  return kume
+}
 
 /** Sitenin okuduğu alan belli olan kurallar (debi, devir, basınç, ses). Ses yalnız ölçüm noktası yazılı kaynakta üretilir (`SES_NOKTALARI`). */
 export const SITE_ALANI_BELLI = new Set(['debi', 'devir', 'basinc', 'ses'])
@@ -210,7 +236,7 @@ const GRUPLAR = {
  * `null` ise küme YOK demektir ve A1 ÜRETİLMEZ (güvenli yön: elenmiş değerin geri gelmesi bu aracın en büyük riski, plan red-team K2).
  * @returns {{sinif: string, sebep: string|null}}
  */
-export function sinifla(r, { elenmis = null } = {}) {
+export function sinifla(r, { elenmis = null, gosterilen = null } = {}) {
   if (r.durum === 'sku_yok') return { sinif: 'C', sebep: 'sku canlıda ve UnoPIM\'de yok' }
   if (r.durum === 'kabul_edilen_fark') return { sinif: 'E', sebep: r.kabulNeden }
   if (r.durum === 'tamam') return { sinif: 'ZATEN_AYNI', sebep: null }
@@ -224,6 +250,8 @@ export function sinifla(r, { elenmis = null } = {}) {
   if (r.kural === 'ses' && r.siteUyumlu === false) return { sinif: 'A2', sebep: 'site bu ses alanından önce başka alanı okuyor' }
   if (elenmis == null) return { sinif: 'A2', sebep: 'elenmiş/silinmiş hücre kümesi verilmedi: A1 üretilmez' }
   if (elenmis.has(`${r.sku}.${r.alan}`)) return { sinif: 'A2', sebep: 'elenmiş ya da denetim izinde silinmiş hücre' }
+  // `gosterilen` verildiyse (prototip kaynağı): prototip bu hücreyi ekranda göstermiyorsa sitede de eksik sayılmaz; yazılmaz (OPS kararı 25 Aralık)
+  if (gosterilen != null && !gosterilen.has(`${r.sku}|${r.kural}`)) return { sinif: 'GOSTERILMIYOR', sebep: 'prototip bu değeri göstermiyor (föy ve kart-dili satırında yok; yalnız eğri/seri tablosunda): A1 değil, yazılmaz' }
   return { sinif: 'A1', sebep: r.durum === 'ikisi_bos' ? 'yalnız İçerik\'te değer var' : 'İçerik ile UnoPIM aynı' }
 }
 

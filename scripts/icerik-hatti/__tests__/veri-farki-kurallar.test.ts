@@ -10,7 +10,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { bozmaUygula, icerikDegerleri, klasorKontrol, ozetle, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from '../veri-farki-kurallar.mjs'
+import { bozmaUygula, gosterilenKume, icerikDegerleri, klasorKontrol, ozetle, siniflaTum, toplamKontrol, ucluKarsilastir, yalnizCanlida } from '../veri-farki-kurallar.mjs'
 
 const BETIK = join(__dirname, '..', 'veri-farki-uret.mjs')
 
@@ -152,6 +152,21 @@ describe('KTL-320 sınıflama (A1/A2/B/C/D/E)', () => {
     expect(sinifOf(r, 'basinc')).toBe('A2')
     expect(r.satirlar.find((x) => x.kural === 'basinc')?.sebep).toContain('SİTE BU ALANI OKUMAZ')
   })
+  it('GOSTERILMIYOR: prototip föy/kart-dili satırında yoksa A1 değil, yazılmaz; gösteriyorsa A1 kalır', () => {
+    const { max_delivery_m3h: _d, ...eksik } = dogru
+    const gosterilmeyen = sinifla1(dogru, eksik, { elenmis: elenmisYok, gosterilen: new Set(['BASKA|debi']) } as never)
+    expect(sinifOf(gosterilmeyen, 'debi')).toBe('GOSTERILMIYOR')
+    expect(gosterilmeyen.sayim.A1).toBe(0)
+    const gosterilen = sinifla1(dogru, eksik, { elenmis: elenmisYok, gosterilen: new Set(['VRT-17158|debi']) } as never)
+    expect(sinifOf(gosterilen, 'debi')).toBe('A1')
+  })
+  it('gosterilenKume: föy (teknik-degerler) ve kart-dili satırı gösterim kaynağıdır, başka bir şey değil', () => {
+    const k = gosterilenKume(
+      { d: { 'AAA-1': { debi: [100, 'm³/h'], agirlik: [5, 'kg'] } } },
+      { dal: { grup: { seri: [['ad', 'BBB-2', '', 1, null, null, null, '', null, { basinc: [50, 'Pa'], guc: [10, 'W'] }]] } } },
+    )
+    expect([...k].sort()).toEqual(['AAA-1|debi', 'BBB-2|basinc'])
+  })
   it('B: canlı dolu ve farklıysa dokunulmaz', () => {
     expect(sinifOf(sinifla1(dogru, { ...dogru, rpm_max: 1 }), 'devir')).toBe('B')
   })
@@ -217,6 +232,9 @@ describe('CLI', () => {
       // 30110 canlıda boş (A1), 30111 canlıda dolu ve farklı (B)
       writeFileSync(join(d, 'canli.json'), JSON.stringify([{ sku: 'VRT-30110', teknik: {} }, { sku: 'VRT-30111', teknik: { max_delivery_m3h: 5, rpm_max: 1000, max_pressure_pa: 100 } }]))
       writeFileSync(join(d, 'elenmis.json'), JSON.stringify({ hucreler: ['VRT-30110.max_pressure_pa'] }))
+      // prototip gösterim kaynakları (föy + kart-dili): 30110 debi, devir ve basınç gösterilir
+      writeFileSync(join(d, 'p', 'veri', 'teknik-degerler-2026-11-03.json'), JSON.stringify({ d: { 'VRT-30110': { debi: [2102, 'm³/h'], devir: [1370, 'd/dk'], basinc: [531, 'Pa'] } } }))
+      writeFileSync(join(d, 'p', 'veri', 'kart-dili-modeller-2026-10-23.json'), JSON.stringify({ dal: {} }))
       return d
     }
     const kos = (d: string, ek: string[], env: Record<string, string> = {}) => {
@@ -234,7 +252,7 @@ describe('CLI', () => {
       expect(j.ozet.sayim.A1).toBe(0)
       expect(j.ozet.sayim.A2).toBe(3)
       expect(j.ozet.sayim.B).toBe(1)
-      expect(Object.keys(j.kaynak.kaynak_dosyalar)).toEqual(['veri/icerik/seri-a.json'])
+      expect(Object.keys(j.kaynak.kaynak_dosyalar).sort()).toEqual(['veri/icerik/seri-a.json', 'veri/kart-dili-modeller-2026-10-23.json', 'veri/teknik-degerler-2026-11-03.json'])
       expect(j.unopim.sha256).toMatch(/^[0-9a-f]{64}$/)
       expect(j.unopim.cekim).toBeTruthy()
       expect(j.elenmis).toBeNull()
