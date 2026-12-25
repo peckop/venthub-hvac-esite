@@ -6,9 +6,9 @@ import type { FiyatListesi, ModelFiyati } from './tipler'
 const model = (id: string, ek: Partial<UrunSatiri> = {}): UrunSatiri => ({
   id, sku: `SKU-${id}`, modelKodu: null, adTr: `Model ${id}`, adEn: null, aileId: null, aileAdTr: null, markaAd: null, durum: 'yayinda', teklifModu: true, kdvOrani: 20, gorselSayisi: 1, stokAdedi: null, fiyat: null, ...ek,
 })
-const liste = (id: string, kod: string): FiyatListesi => ({ id, kod, segment: null, paraBirimi: 'TRY', gecerliBas: null, gecerliBit: null, aktif: true, durum: 'yayinda', kaynak: null })
+const liste = (id: string, kod: string): FiyatListesi => ({ id, kod, segment: null, paraBirimi: 'TRY', gecerliBas: null, gecerliBit: null, aktif: true, durum: 'yayinda' })
 const fiyat = (id: string, modelId: string, listeId: string, para: string, ek: Partial<ModelFiyati> = {}): ModelFiyati => ({
-  id, modelId, listeId, paraBirimi: para, net: 100, kdvOrani: 20, brut: 120, gecerliBas: '2026-01-01', gecerliBit: null, turetilmis: false, durum: 'yayinda', kaynak: null, ...ek,
+  id, modelId, listeId, paraBirimi: para, net: 100, kdvOrani: 20, brut: 120, gecerliBas: '2026-01-01', gecerliBit: null, turetilmis: false, durum: 'yayinda', ...ek,
 })
 
 describe('satirlariBirlestir', () => {

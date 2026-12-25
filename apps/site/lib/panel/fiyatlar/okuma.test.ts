@@ -50,11 +50,13 @@ describe('listeleriOku / listeleriCoz', () => {
     expect(sonuc).toEqual({
       durum: 'tamam',
       listeler: [
-        { id: 'l1', kod: 'PERAKENDE', segment: 'son-kullanici', paraBirimi: 'TRY', gecerliBas: '2026-01-01', gecerliBit: null, aktif: true, durum: 'yayinda', kaynak: 'unopim' },
-        { id: 'l2', kod: 'BAYI', segment: null, paraBirimi: 'EUR', gecerliBas: '2026-01-01', gecerliBit: '2026-12-31', aktif: false, durum: 'yayinda', kaynak: 'unopim' },
+        { id: 'l1', kod: 'PERAKENDE', segment: 'son-kullanici', paraBirimi: 'TRY', gecerliBas: '2026-01-01', gecerliBit: null, aktif: true, durum: 'yayinda' },
+        { id: 'l2', kod: 'BAYI', segment: null, paraBirimi: 'EUR', gecerliBas: '2026-01-01', gecerliBit: '2026-12-31', aktif: false, durum: 'yayinda' },
       ],
     })
     expect(istekler.map((i) => [i.kaynak, i.yontem])).toEqual([['liste', 'GET']])
+    // Kolon yetkisi (20261224220000_panel_okuma_yetkisi.sql): `kaynak` kolonu HARİÇ; seçim ona dokunursa PostgREST 42501 verir.
+    expect(istekler[0]?.adres.searchParams.get('select')?.split(',').map((k) => k.trim())).not.toContain('kaynak')
   })
 
   it('liste yok: tamam ve boş; 42501 yetkisiz; hata ve bozuk satır olculemedi; sınıra dayanan okuma kesilmiş sayılır', async () => {
@@ -73,6 +75,12 @@ describe('listeleriOku / listeleriCoz', () => {
 })
 
 describe('modelFiyatlariniOku / fiyatlariCoz', () => {
+  it('fiyat sorgusu kolon yetkisinin dışına (kaynak) çıkmaz', async () => {
+    const istekler: KayitliIstek[] = []
+    await modelFiyatlariniOku(sahteIstemci({ fiyat: { veri: [] } }, istekler), ['m1'])
+    expect(istekler[0]?.adres.searchParams.get('select')?.split(',').map((k) => k.trim())).not.toContain('kaynak')
+  })
+
   it('tamam: yalnız verilen modeller istenir (in süzgeci); çoklu liste ve çoklu para birimi hepsi gelir; numeric metin sayıya çevrilir', async () => {
     const istekler: KayitliIstek[] = []
     const sonuc = await modelFiyatlariniOku(

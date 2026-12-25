@@ -87,8 +87,8 @@ const DURUM_ANAHTARI: Readonly<Record<string, string>> = { yayinda: 'ic.d-yayind
 
 function gecerlilik(l: FiyatListesi, metin: FiyatMetni, dil: Dil): string {
   if (l.gecerliBas === null && l.gecerliBit === null) return '—'
-  const bas = l.gecerliBas === null ? '—' : gunYaz(l.gecerliBas, dil)
-  const bit = l.gecerliBit === null ? (metin['se.bitis-yok'] ?? '') : gunYaz(l.gecerliBit, dil)
+  const bas = l.gecerliBas === null ? '—' : gunYaz(l.gecerliBas.slice(0, 10), dil)
+  const bit = l.gecerliBit === null ? (metin['se.bitis-yok'] ?? '') : gunYaz(l.gecerliBit.slice(0, 10), dil)
   return `${bas} – ${bit}`
 }
 
@@ -105,7 +105,7 @@ export function ListelerBolumu({ listeler, metin, dil }: Ortak & { listeler: Lis
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'start' }}>
           <thead>
             <tr>
-              {(['ds.kod', 'ca.grup', 'pf.para', 'tk.a-gecerlilik', 'pu.durum', 'st.c-kaynak'] as const).map((a) => (
+              {(['ds.kod', 'ca.grup', 'pf.para', 'tk.a-gecerlilik', 'pu.durum'] as const).map((a) => (
                 <th key={a} scope="col" style={{ textAlign: 'start' }}>
                   {metin[a]}
                 </th>
@@ -122,7 +122,6 @@ export function ListelerBolumu({ listeler, metin, dil }: Ortak & { listeler: Lis
                 <td>{l.paraBirimi}</td>
                 <td>{gecerlilik(l, metin, dil)}</td>
                 <td>{[l.aktif ? metin['st.r-aktif'] : metin['ca.pasif'], Object.hasOwn(DURUM_ANAHTARI, l.durum) ? metin[DURUM_ANAHTARI[l.durum] ?? ''] : l.durum].filter((x) => x !== undefined && x !== '').join(' · ')}</td>
-                <td>{l.kaynak ?? '—'}</td>
               </tr>
             ))}
           </tbody>

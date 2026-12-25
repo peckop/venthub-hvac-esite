@@ -54,10 +54,10 @@ export const kurSatiri = (hedef: 'USD' | 'EUR', rate: number | string, gun: stri
 
 /** `katalog_fiyat_listesi` satırı. */
 export const listeSatiri = (id: string, kod: string, ek: Record<string, unknown> = {}): Record<string, unknown> => ({
-  id, kod, segment: null, para_birimi: 'TRY', gecerli_bas: '2026-01-01', gecerli_bit: null, aktif: true, durum: 'yayinda', kaynak: 'unopim', ...ek,
+  id, kod, segment: null, para_birimi: 'TRY', gecerli_bas: '2026-01-01', gecerli_bit: null, aktif: true, durum: 'yayinda', ...ek,
 })
 
 /** `katalog_model_fiyat` satırı. */
 export const fiyatSatiri = (id: string, modelId: string, listeId: string, para: string, net: number | string, kdv: number | string, brut: number | string | null, ek: Record<string, unknown> = {}): Record<string, unknown> => ({
-  id, model_id: modelId, liste_id: listeId, para_birimi: para, net, kdv_orani: kdv, brut, gecerli_bas: '2026-01-01', gecerli_bit: null, turetilmis: false, durum: 'yayinda', kaynak: 'unopim', ...ek,
+  id, model_id: modelId, liste_id: listeId, para_birimi: para, net, kdv_orani: kdv, brut, gecerli_bas: '2026-01-01', gecerli_bit: null, turetilmis: false, durum: 'yayinda', ...ek,
 })

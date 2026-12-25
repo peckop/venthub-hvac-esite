@@ -28,7 +28,7 @@ export function listeleriCoz(ham: unknown): readonly FiyatListesi[] | null {
     if (!nesneMi(h)) return null
     const { id, kod, para_birimi: para, aktif, durum } = h
     if (!metinMi(id) || id === '' || !metinMi(kod) || kod === '' || !metinMi(para) || para === '' || typeof aktif !== 'boolean' || !metinMi(durum)) return null
-    sonuc.push({ id, kod, segment: metinVeyaNull(h.segment), paraBirimi: para, gecerliBas: metinVeyaNull(h.gecerli_bas), gecerliBit: metinVeyaNull(h.gecerli_bit), aktif, durum, kaynak: metinVeyaNull(h.kaynak) })
+    sonuc.push({ id, kod, segment: metinVeyaNull(h.segment), paraBirimi: para, gecerliBas: metinVeyaNull(h.gecerli_bas), gecerliBit: metinVeyaNull(h.gecerli_bit), aktif, durum })
   }
   return sonuc
 }
@@ -47,7 +47,7 @@ export function fiyatlariCoz(ham: unknown): readonly ModelFiyati[] | null {
     if (net === null || kdv === null) return null
     const brut = h.brut === null || h.brut === undefined ? null : sayiVeyaNull(h.brut)
     if (h.brut !== null && h.brut !== undefined && brut === null) return null
-    sonuc.push({ id, modelId, listeId, paraBirimi: para, net, kdvOrani: kdv, brut, gecerliBas: bas, gecerliBit: metinVeyaNull(h.gecerli_bit), turetilmis, durum, kaynak: metinVeyaNull(h.kaynak) })
+    sonuc.push({ id, modelId, listeId, paraBirimi: para, net, kdvOrani: kdv, brut, gecerliBas: bas, gecerliBit: metinVeyaNull(h.gecerli_bit), turetilmis, durum })
   }
   return sonuc
 }
@@ -85,7 +85,7 @@ export async function kurlariOku(supabase: SupabaseClient<Database>, bugun: stri
 /** Fiyat listesi başlıkları (kod sırasıyla). Liste yoksa `tamam` ve boş dizi. */
 export async function listeleriOku(supabase: SupabaseClient<Database>): Promise<ListeOkuma> {
   try {
-    const { data, error } = await supabase.from('katalog_fiyat_listesi').select('id, kod, segment, para_birimi, gecerli_bas, gecerli_bit, aktif, durum, kaynak').order('kod', { ascending: true }).limit(FIYAT_SAYFA_SINIRI)
+    const { data, error } = await supabase.from('katalog_fiyat_listesi').select('id, kod, segment, para_birimi, gecerli_bas, gecerli_bit, aktif, durum').order('kod', { ascending: true }).limit(FIYAT_SAYFA_SINIRI)
     if (yetkisizMi(error)) return { durum: 'yetkisiz' }
     if (error) return { durum: 'olculemedi' }
     const listeler = listeleriCoz(data)
@@ -105,7 +105,7 @@ export async function modelFiyatlariniOku(supabase: SupabaseClient<Database>, mo
   try {
     const { data, error } = await supabase
       .from('katalog_model_fiyat')
-      .select('id, model_id, liste_id, para_birimi, net, kdv_orani, brut, gecerli_bas, gecerli_bit, turetilmis, durum, kaynak')
+      .select('id, model_id, liste_id, para_birimi, net, kdv_orani, brut, gecerli_bas, gecerli_bit, turetilmis, durum')
       .in('model_id', [...modelKimlikleri])
       .order('model_id', { ascending: true })
       .order('gecerli_bas', { ascending: false })

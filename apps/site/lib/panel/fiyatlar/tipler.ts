@@ -40,7 +40,6 @@ export interface FiyatListesi {
   gecerliBit: string | null
   aktif: boolean
   durum: string
-  kaynak: string | null
 }
 
 export type ListeOkuma = { durum: 'tamam'; listeler: readonly FiyatListesi[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
@@ -57,7 +56,6 @@ export interface ModelFiyati {
   gecerliBit: string | null
   turetilmis: boolean
   durum: string
-  kaynak: string | null
 }
 
 export type FiyatOkuma = { durum: 'tamam'; fiyatlar: readonly ModelFiyati[] } | { durum: 'yetkisiz' } | { durum: 'olculemedi' }
