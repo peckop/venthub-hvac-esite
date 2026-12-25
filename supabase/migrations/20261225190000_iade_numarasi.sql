@@ -11,7 +11,7 @@
 --      NOT NULL DEFAULT '' (istemci INSERT tipleri kırılmasın; '' hiçbir yolda kalıcı değildir, tetik her INSERT'te ezer) → CHECK (^IA[0-9]{5}$, '' yasak)
 --      → UNIQUE (tenant_id, iade_no).
 --   3) iade_no_damgala (BEFORE INSERT OR UPDATE, DEFINER): INSERT'te istemcinin gönderdiği değer HER ZAMAN ezilir, sayaçtan üretilir (yarış-güvenli tek ifade,
---      işlem içinde: iade geri alınırsa sayaç da geri alınır, boşluksuz). Taşma (> 99999) check_violation ile durur, sessiz genişleme/başa dönme YOK.
+--      işlem içinde: işlem geri alınırsa sayaç da geri alınır; kayıt silinirse ya da çakışma yoluyla atlanırsa numara boşluğu kalabilir, atlanan çakışma sayaç tüketmez). Taşma (> 99999) check_violation ile durur, sessiz genişleme/başa dönme YOK.
 --      UPDATE'te iade_no değişirse 42501. Tetik adı `iade_istemci_kayit_bekcisi`den SONRA alfabetik (bekçi önce, damga sonra).
 --   4) Okuma: admin_iade_listesi ve admin_iade_detay dönüşüne iade_no eklenir (dönüş tipi değiştiği için DROP + CREATE, ACL yeniden: yalnız authenticated).
 --      Müşteri kendi iadesinin numarasını okuyabilsin diye authenticated'a YALNIZ iade_no kolon SELECT'i verilir (yönetici alanları kapalı kalır; satır kapısı RLS).
@@ -103,6 +103,20 @@ begin
     if new.iade_no is distinct from old.iade_no then
       raise exception 'ALT-458: iade numarasi degistirilemez' using errcode = '42501';
     end if;
+    -- Kiracı taşınırsa numara yeni kiracının sırasıyla çakışabilir ve o kiracının iade açması kalıcı takılır.
+    if new.tenant_id is distinct from old.tenant_id then
+      raise exception 'ALT-458: iadenin kiracisi degistirilemez' using errcode = '42501';
+    end if;
+    return new;
+  end if;
+
+  -- Güvenlik denetimi bulgu 2: istemci rolü başka kiracı adına numara tüketemez (RLS'ten ÖNCE çalışan DEFINER tetik; hata kodu da kiracı varlığını sızdırmasın).
+  if coalesce(auth.role(), '') in ('authenticated', 'anon') and new.tenant_id is distinct from public.jwt_tenant_id() then
+    raise exception 'ALT-458: kiraci uyusmuyor' using errcode = '42501';
+  end if;
+  -- Bulgu 1: kimliği zaten var olan satır (INSERT ... ON CONFLICT DO NOTHING ile sessizce atlanacak) sayaç tüketemez; aksi halde tek müşteri
+  -- kendi iadesinin kimliğini tekrarlayarak kiracının 99999'luk alanını iz bırakmadan eritirdi.
+  if exists (select 1 from public.venthub_returns r where r.id = new.id) then
     return new;
   end if;
 

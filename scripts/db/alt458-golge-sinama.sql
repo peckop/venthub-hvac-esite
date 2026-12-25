@@ -81,6 +81,27 @@ update public.venthub_returns set description = 'not' where id = 'd4580000-0000-
 insert into sonuc select 'U2 baska kolon guncellemesi numarayi korur',
   (select iade_no from public.venthub_returns where id = 'd4580000-0000-4000-8000-00000000a001') = 'IA00003';
 
+-- ── K: kötüye kullanım (güvenlik denetimi bulguları) ──
+create temp table sayac_once as select tenant_id, son_no from public.iade_numara_sayaclari;
+grant all on sayac_once to public;
+select public.zz_claims('c4580000-0000-4000-8000-000000000001', 'e4580000-0000-4000-8000-0000000000a1', 'user');
+set local role authenticated;
+insert into sonuc select 'K1 musteri baska kiraci adina iade acamaz (kiraci uyusmuyor) ve o kiracinin sayacini TUKETEMEZ',
+  (select public.zz_msg($q$insert into public.venthub_returns (id, user_id, order_id, reason, tenant_id)
+                           values ('d4580000-0000-4000-8000-00000000d001', 'c4580000-0000-4000-8000-000000000001', 'b4580000-0000-4000-8000-0000000000b1', 'sinama',
+                                   'e4580000-0000-4000-8000-0000000000b1')$q$)) like '%kiraci uyusmuyor%';
+reset role;
+insert into sonuc select 'K2 K1 sonrasi hicbir kiracinin sayaci degismedi',
+  not exists (select 1 from public.iade_numara_sayaclari c join sayac_once o using (tenant_id) where c.son_no <> o.son_no);
+-- Var olan kimlikle INSERT ... ON CONFLICT DO NOTHING: tetik sayaç tüketmez; satır numarasız kaldığı için CHECK ifadeyi reddeder (hata, sessiz tüketim DEĞİL).
+insert into sonuc select 'K3 var olan kimlikle ON CONFLICT DO NOTHING sayac TUKETMEZ (eritme yolu kapali): ifade reddedilir, sayac ayni',
+  (select public.zz_msg($q$insert into public.venthub_returns (id, user_id, order_id, status, reason, tenant_id)
+       select id, user_id, order_id, status, reason, tenant_id from public.venthub_returns where id = 'd4580000-0000-4000-8000-00000000a001'
+       on conflict (id) do nothing$q$)) like '%venthub_returns_iade_no_bicim%'
+  and not exists (select 1 from public.iade_numara_sayaclari c join sayac_once o using (tenant_id) where c.son_no <> o.son_no);
+insert into sonuc select 'K4 iadenin kiracisi sonradan DEGISTIRILEMEZ (42501)',
+  (select public.zz_msg($q$update public.venthub_returns set tenant_id = 'e4580000-0000-4000-8000-0000000000b1' where id = 'd4580000-0000-4000-8000-00000000a001'$q$)) like '%kiracisi degistirilemez%';
+
 -- ── S: boşluksuzluk (iade geri alınırsa sayaç da geri alınır) ──
 savepoint s1;
 -- Geçici iade IA00006'yı alır ve geri alınır (sonuç satırı da savepoint ile geri gideceğinden burada SAYILMAZ; S1 kanıtlar).
@@ -95,6 +116,7 @@ with i as (
 insert into sonuc select 'S1 geri alinan (savepoint) iadenin numarasi atlanmaz: sonraki yine IA00006 (bosluksuz)', iade_no = 'IA00006' from i;
 
 -- ── O: taşma ──
+select set_config('request.jwt.claims', '', true);  -- süper kullanıcı (service_role benzeri) oturumu: jeton yok
 update public.iade_numara_sayaclari set son_no = 99999 where tenant_id = 'e4580000-0000-4000-8000-0000000000b1';
 insert into sonuc select 'O1 99999 sonrasi iade acilamaz: tasma adiyla durur (sessiz genisleme/basa donme YOK)',
   (select public.zz_msg($q$insert into public.venthub_returns (id, user_id, order_id, status, reason, tenant_id)

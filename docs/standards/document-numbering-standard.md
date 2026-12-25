@@ -97,7 +97,7 @@ Biçim ve kemerler §2 ile aynı; üç madde teklife özgüdür:
 | **Geriye dönük numaralama** | Migration, mevcut iadeleri kiracı başına `(created_at, id)` sırasıyla `IA00001…` numaralar; `updated_at` DOKUNULMAZ (`iade_gecis` iyimser kilidi). Sayaç en büyük verilen numaraya çekilir. | "Numara değişmez, tekrar etmez" eski kayıtları da kapsar. Ölçüm 2026-12-25: canlıda 1 iade, 1 kiracı. |
 | **Gösterim** | Müşteri kendi iadesinin numarasını okur (yalnız `iade_no` kolon SELECT'i; yönetici kolonları kapalı kalır); yönetici `admin_iade_listesi` / `admin_iade_detay` dönüşünden. Kesme/ayrıştırma YOK (§3). | Satış ekranı tip PR'ından sonra bağlar; o zamana dek ekranda numara çizilmez. |
 
-Davranış kanıtı: `iade-numarasi-pg.test.ts` (INV-IADE-NO-PG-1, gerçek Postgres, 28 sınama + geri alma).
+Davranış kanıtı: `iade-numarasi-pg.test.ts` (INV-IADE-NO-PG-1, gerçek Postgres, 32 sınama + geri alma).
 
 ---
 

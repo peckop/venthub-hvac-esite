@@ -1,5 +1,8 @@
 -- ALT-458 geri alma: iade numarası kolonu, kısıtları, tetik, sayaç tablosu düşer; iki okuma işlevi iade_no'suz önceki dönüş tipine (20261225110000) döner.
 -- ⚠ Verilmiş iade numaraları KAYBOLUR (kolon düşer). Geri almadan önce numaraları dışa al (select id, iade_no from public.venthub_returns).
+-- ⚠ Yeniden uygulama AYNI numaraları vermeyi yalnız silinmiş/boşluklu iade yoksa garanti eder (numaralama (created_at, id) sırasıyla yeniden yapılır);
+--   silinmiş iade varsa numaralar kayar. Bildirilmiş numaralar korunacaksa dışa aktarılan listeden elle geri yüklenir.
+-- ⚠ public._migration_ledger satırı silinmez: CI migration'ı kendiliğinden yeniden uygulamaz; yeniden uygulama elle ve onayla yapılır.
 -- Elle koşulur (CI uygulamaz). Önce panelin ve hesap ekranının iade_no kullanan kodu geri alınır.
 set lock_timeout = '5s';
 set statement_timeout = '60s';
