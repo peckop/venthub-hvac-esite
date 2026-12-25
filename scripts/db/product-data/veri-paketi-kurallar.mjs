@@ -12,8 +12,8 @@ export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
  * KTL-334: her yazılabilir kolon `katalog_tablo_kurali()`nın paket (P) kümesindedir; panel (Y) ve sistem kolonu buraya girmez (testli).
  */
 export const TABLOLAR = {
-  katalog_model: { anahtar: 'sku', kolonlar: ['teknik', 'sira', 'kisa_aciklama_tr', 'kisa_aciklama_en'], yayindaSart: true, anahtarBicimi: /^[A-Z]{3}-[A-Za-z0-9-]+$/ },
-  katalog_aile: { anahtar: 'kod', kolonlar: ['olcu_cizimi', 'seri_kaydi', 'aciklama_tr', 'aciklama_en', 'kisa_ad_tr', 'kisa_ad_en'], yayindaSart: false, anahtarBicimi: /^[a-z0-9-]+$/ },
+  katalog_model: { anahtar: 'sku', kolonlar: ['teknik', 'sira', 'kisa_aciklama_tr', 'kisa_aciklama_en', 'ad_en', 'slug_tr', 'slug_en', 'ekstra', 'kontrol', 'hiz_profili', 'hiz_profili_kaynak', 'isi_egrisi', 'isi_egrisi_kaynak'], yayindaSart: true, anahtarBicimi: /^[A-Z]{3}-[A-Za-z0-9-]+$/ },
+  katalog_aile: { anahtar: 'kod', kolonlar: ['olcu_cizimi', 'seri_kaydi', 'aciklama_tr', 'aciklama_en', 'kisa_ad_tr', 'kisa_ad_en', 'kapak_gorsel_yol'], yayindaSart: false, anahtarBicimi: /^[a-z0-9-]+$/ },
   // KTL-334: özellik sözlüğü etiket ve grup; rehber yazısının EN metinleri (KTL-161 ile RPC kapsamında; KTL-289 gibi yalnız yayındaki yazı). Adres (slug_en) burada YAZILMAZ.
   katalog_ozellik: { anahtar: 'anahtar', kolonlar: ['etiket_tr', 'etiket_en', 'grup'], yayindaSart: false, anahtarBicimi: /^[a-z0-9]+([-_][a-z0-9]+)*$/ },
   icerik_yazi: { anahtar: 'kod', kolonlar: ['baslik_en', 'ozet_en', 'kart_ozeti_en'], yayindaSart: true, anahtarBicimi: /^[a-z0-9]+(-[a-z0-9]+)*$/ },
@@ -24,26 +24,59 @@ export const TABLOLAR = {
 }
 
 const METIN_ALANI = { tur: 'metin' }
+const SLUG_ALANI = { tur: 'metin', bicim: /^[a-z0-9]+(-[a-z0-9]+)*$/ }
 /**
- * KTL-334 · düz kolonların SABİT kuralı (`<tablo>.<kolon>`): paketin `alan_kurallari` türü bununla aynı olmalı. Düz kolon bütün olarak yazılır (alt alan yok).
- * `bosaltilamaz`: DB'de NOT NULL (yeni: null kabul edilmez).
+ * KTL-334 D1d: adres kolonları. `katalog_yukle` yayındaki satırın adresini değiştirmez (cetvel §4), bu yüzden öteki model kolonlarının tersine
+ * yalnız TASLAK modele yazılır (ve geri alınır). Taslağa çekmek ya da yayına almak (`durum`) bu yazıcıda yoktur.
+ */
+export const ADRES_KOLONLARI = ['katalog_model.slug_tr', 'katalog_model.slug_en']
+/**
+ * KTL-334 · düz (bütün yazılan JSON kolonları dahil) kolonların SABİT kuralı (`<tablo>.<kolon>`): paketin `alan_kurallari` türü bununla aynı olmalı. Kolon bütün olarak yazılır (alt alan yok).
+ * `bosaltilamaz`: DB'de NOT NULL ya da yayında zorunlu (yeni: null kabul edilmez). `taramasiz`: görünen metin değil (sağlık beyanı taraması yapılmaz).
  */
 export const DUZ_ALANLARI = {
   'katalog_model.sira': { tur: 'sayi', min: 1, max: 2147483647, tam: true },
   'katalog_model.kisa_aciklama_tr': METIN_ALANI,
   'katalog_model.kisa_aciklama_en': METIN_ALANI,
+  // model kolonu yayındaki modele yazılır ve yayında ad_en zorunludur (katalog_model_yayinda_ad_en_ck)
+  'katalog_model.ad_en': { tur: 'metin', bosaltilamaz: true },
+  'katalog_model.slug_tr': { ...SLUG_ALANI, bosaltilamaz: true },
+  'katalog_model.slug_en': SLUG_ALANI,
+  'katalog_model.ekstra': { tur: 'metin-dizisi' },
+  'katalog_model.kontrol': { tur: 'metin', maksUzunluk: 500 },
+  // profil/eğri doluysa kendi _kaynak kolonu da dolu olmalı (tablo CHECK'i; kuru koşuda RPC reddeder): ikisi aynı pakette yazılır
+  'katalog_model.hiz_profili': { tur: 'nokta-dizisi' },
+  'katalog_model.hiz_profili_kaynak': { tur: 'kaynak-nesnesi' },
+  'katalog_model.isi_egrisi': { tur: 'nokta-dizisi' },
+  'katalog_model.isi_egrisi_kaynak': { tur: 'kaynak-nesnesi' },
+  'katalog_aile.kapak_gorsel_yol': { tur: 'metin', bicim: /^https:\/\/medya\.venthub\.com\.tr\/[^\s"'()<>\\]+$/, taramasiz: true },
   'katalog_aile.aciklama_tr': METIN_ALANI,
   'katalog_aile.aciklama_en': METIN_ALANI,
   'katalog_aile.kisa_ad_tr': METIN_ALANI,
   'katalog_aile.kisa_ad_en': METIN_ALANI,
   'katalog_ozellik.etiket_tr': { tur: 'metin', bosaltilamaz: true },
   'katalog_ozellik.etiket_en': METIN_ALANI,
-  'katalog_ozellik.grup': { tur: 'metin', bosaltilamaz: true, bicim: /^[a-z0-9]+([-_][a-z0-9]+)*$/ },
+  'katalog_ozellik.grup': { tur: 'metin', bosaltilamaz: true, bicim: /^[a-z0-9]+([-_][a-z0-9]+)*$/, taramasiz: true },
   'icerik_yazi.baslik_en': METIN_ALANI,
   'icerik_yazi.ozet_en': METIN_ALANI,
   'icerik_yazi.kart_ozeti_en': METIN_ALANI,
 }
-const KURAL_TURLERI = ['sayi', 'metin', 'dizi', 'nesne']
+
+const doluMetin = (v, en) => typeof v === 'string' && v !== '' && v.trim() === v && v.length <= en
+/** JSON kolon türleri → ihlal metni (yoksa null). Sınırlar: ekstra panel kuralıdır (50 madde, 500 karakter); nokta dizisi en çok 200 nokta; kaynak en çok 4096 bayt. */
+export const JSON_DENETIMLERI = {
+  'metin-dizisi': (v) => (Array.isArray(v) && v.length >= 1 && v.length <= 50 && v.every((m) => doluMetin(m, 500)) ? null : '1-50 adet dolu, kırpılmış, en çok 500 karakterlik metin dizisi olmalı'),
+  'nokta-dizisi': (v) => {
+    const cift = (n) => Array.isArray(n) && n.length === 2 && n.every((q) => typeof q === 'number' && Number.isFinite(q) && q >= 0)
+    if (!Array.isArray(v) || v.length < 3 || v.length > 200 || !v.every(cift)) return '3-200 noktalı, negatif olmayan [x, y] sayı çiftlerinden oluşan dizi olmalı'
+    return v.every((n, k) => k === 0 || n[0] > v[k - 1][0]) ? null : 'x değerleri kesin artan olmalı'
+  },
+  'kaynak-nesnesi': (v) =>
+    v && typeof v === 'object' && !Array.isArray(v) && doluMetin(v.ref, 500) && v.ref.length >= 10 && doluMetin(v.tur, 80) && JSON.stringify(v).length <= 4096
+      ? null
+      : 'kaynak {ref (belge, sayfa; en az 10 karakter), tur} nesnesi olmalı (en çok 4096 karakter)',
+}
+const KURAL_TURLERI = ['sayi', 'metin', 'dizi', 'nesne', ...Object.keys(JSON_DENETIMLERI)]
 
 /**
  * KTL-306 D1c-a · katalog_model_kademe kolon başına SABİT kural (KTL-296 sınırları): paketin `alan_kurallari` türü bununla aynı olmalı, aralık yalnız daraltılabilir.
@@ -243,6 +276,7 @@ export function paketIhlalleri(p) {
       if (kural.tur !== duz.tur) h.push(`${ad}: kural türü "${duz.tur}" olmalı (paket "${kural.tur}" yazmış)`)
       if (duz.tam && s.yeni !== null && !(Number.isInteger(s.yeni) && s.yeni >= duz.min && s.yeni <= duz.max)) h.push(`${ad}: ${duz.min} ile ${duz.max} arası tam sayı olmalı`)
       if (duz.bicim && typeof s.yeni === 'string' && !duz.bicim.test(s.yeni)) h.push(`${ad}: kod biçimi geçersiz (${s.yeni})`)
+      if (duz.maksUzunluk && typeof s.yeni === 'string' && s.yeni.length > duz.maksUzunluk) h.push(`${ad}: ${duz.maksUzunluk} karakterden uzun`)
     }
     if (s.yeni === null) {
       // KTL-334: boşaltma ayrı daldır. Yalnız dolu beklenen_eski ile (canlı ona eşitse) yazılır; zorunlu (NOT NULL) kolon boşaltılamaz
@@ -271,6 +305,9 @@ export function paketIhlalleri(p) {
           }
         }
       }
+    } else if (Object.hasOwn(JSON_DENETIMLERI, kural.tur)) {
+      const sorun = duz ? JSON_DENETIMLERI[kural.tur](s.yeni) : 'bu kural türü bu hücrede kullanılamaz'
+      if (sorun) h.push(`${ad}: ${sorun}`)
     } else if (kural.tur === 'ses-nesnesi') {
       // ayrıntı yukarıdaki bileşik-tablo bloğunda (sesLwIhlali); bu tür yalnız kademe ses_lw için tanımlıdır
       if (!t.bilesik) h.push(`${ad}: ses-nesnesi türü bu tabloda kullanılamaz`)

@@ -17,6 +17,8 @@
  * ayrıca `paketler/onayli-ozetler.json` içinde `onay_no` için kayıtlı özet diskteki dosyayla eşleşmelidir (onaydan sonra veri değişirse yeni onay ister).
  * `--paket` yalnız bir kez verilir (`_paket-arguman.mjs`: kapı ve yazıcı aynı çözümleyiciyi kullanır).
  * KTL-334: düz kolonlar ve boşaltma (`yeni: null`, yalnız dolu `beklenen_eski` ile). Geri alma canlıdan geri okur; atlanan satır ya da eski hâle dönmeyen hücre varsa çıkış 1.
+ * KTL-334 D1d: model ad_en, adres (slug_tr, slug_en: yalnız TASLAK modelde; yayındaki adres dondurulmuştur), ekstra, kontrol, hız profili ve ısı eğrisi
+ * (kaynaklarıyla), aile kapak görseli (medyada HEAD 200 değilse hiçbir şey yazılmaz). `durum` yazılmaz.
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/veri-paketi-yaz.mjs --paket <ad> --cikti <dizin> [yazım bayrağı | geri alma bayrağı <yedek.json>] [--beklenen-ozet <sha256>]
@@ -30,7 +32,7 @@ import { betikIsaretiPaket, onayDurumu, paketOnayNo } from './_ops-onay.mjs'
 import { argumanlar } from './_paket-arguman.mjs'
 import { SSS_TABLO, sssGeriAlKarari, sssGeriAlSatirlari, sssKarari, sssKumeEsit, sssNorm, sssParcala, sssRpcDenetle, sssRpcSatirlari, sssYedekIhlalleri, sssYeniMetinleri } from './veri-paketi-sss.mjs'
 import { yasakMi } from './yayin-paketi-kurallar.mjs'
-import { DUZ_ALANLARI, PAKET_AD, TABLOLAR, YENI_SATIR_TABLO, bilesikAyir, degerEsit, eskiSapmalari, hucreAyir, hucreGeriAl, hucreKarari, jsonbEsit, kademeKapilari, kolonEsit, modelDegeriKapisi, paketIhlalleri, rpcDenetle, yeniSatirGeriAl, yeniSatirKarari, yeniSatirRpc } from './veri-paketi-kurallar.mjs'
+import { ADRES_KOLONLARI, DUZ_ALANLARI, PAKET_AD, TABLOLAR, YENI_SATIR_TABLO, bilesikAyir, degerEsit, eskiSapmalari, hucreAyir, hucreGeriAl, hucreKarari, jsonbEsit, kademeKapilari, kolonEsit, modelDegeriKapisi, paketIhlalleri, rpcDenetle, yeniSatirGeriAl, yeniSatirKarari, yeniSatirRpc } from './veri-paketi-kurallar.mjs'
 
 const sapmaMetni = (sapma) => sapma.map((x) => `${x.anahtar}.${x.hucre} (RPC eski=${JSON.stringify(x.eski)}, beklenen=${JSON.stringify(x.beklenen)})`).join(', ')
 
@@ -53,9 +55,12 @@ export function baslikNoKapisi(betik = BETIK) {
 /** KTL-313: SSS kümelerindeki YENİ metinlerde sağlık beyanı sözcüğü taraması (`yayin-paketi-kurallar.mjs`); onay kapısının zincirine girmesin diye kurallar dosyasında değil burada. */
 export const sssIcerikIhlalleri = (paket) => sssYeniMetinleri(paket).filter((x) => typeof x.metin === 'string' && yasakMi(x.metin)).map((x) => `${x.yer}: sağlık beyanı sözcüğü var`)
 
-/** KTL-334: düz metin kolonlarına yazılan YENİ metinler SSS ile aynı sağlık beyanı taramasından geçer (grup kodu görünen metin değildir). */
+/** KTL-334: düz metin kolonlarına (ve metin dizisine) yazılan YENİ metinler SSS ile aynı sağlık beyanı taramasından geçer (grup kodu ve görsel adresi görünen metin değildir). */
 export const metinIcerikIhlalleri = (paket) => (paket?.satirlar ?? [])
-  .filter((s) => s?.hucre !== 'grup' && DUZ_ALANLARI[`${s?.tablo}.${s?.hucre}`]?.tur === 'metin' && yasakMi(s.yeni))
+  .filter((s) => {
+    const k = DUZ_ALANLARI[`${s?.tablo}.${s?.hucre}`]
+    return !!k && !k.taramasiz && (k.tur === 'metin' || k.tur === 'metin-dizisi') && [s.yeni].flat().some(yasakMi)
+  })
   .map((s) => `${s.tablo}/${s.anahtar}.${s.hucre}: sağlık beyanı sözcüğü var`)
 
 export const paketYolu = (ad) => {
@@ -63,6 +68,13 @@ export const paketYolu = (ad) => {
   return join(PAKET_DIZINI, `${ad}.json`)
 }
 export const paketOzeti = (yol) => sha(readFileSync(yol, 'utf8').replace(/\r\n/g, '\n'))
+
+/** KTL-334 D1d: kapak görseli medyada var mı (`yayin-paketi-yaz.mjs` kuralı: yönlendirme izlenmez; 200 dışı ve ağ hatası "yok"). */
+async function medyadaVar(adres) {
+  try {
+    return (await fetch(adres, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(10000) })).status === 200
+  } catch { return false }
+}
 
 /** Komut satırı çözümlemesi `_paket-arguman.mjs`'te TEK yerdedir (kapı da aynısını kullanır); `--paket` yinelenirse hata. */
 export { argumanlar }
@@ -230,6 +242,7 @@ export async function calis(a, paket, yol) {
         const { kolon } = hucreAyir(x.hucre)
         // KTL-334: satır canlıda yoksa boşaltılmış hücre "boş" görünür; önce satırın varlığı denetlenir
         if (!simdi.get(x.anahtar)) { atlanan.push({ tablo, anahtar: x.anahtar, hucre: x.hucre, neden: 'satır canlıda yok' }); continue }
+        if (ADRES_KOLONLARI.includes(`${tablo}.${kolon}`) && simdi.get(x.anahtar).durum !== 'taslak') { atlanan.push({ tablo, anahtar: x.anahtar, hucre: x.hucre, neden: 'model taslak değil (adres dondurulmuş)' }); continue }
         const biriken = birikim.get(x.anahtar)
         const gecerli = biriken && Object.hasOwn(biriken, kolon) ? biriken[kolon] : simdi.get(x.anahtar)[kolon]
         const g = s ? hucreGeriAl(gecerli, s) : { durum: 'atla' }
@@ -334,12 +347,17 @@ export async function calis(a, paket, yol) {
       const m = mevcut.get(s.anahtar)
       const kimlik = { tablo, anahtar: s.anahtar, hucre: s.hucre }
       if (!m) { rapor.push({ ...kimlik, durum: 'canlida-yok' }); continue }
-      if (TABLOLAR[tablo].yayindaSart && m.durum !== 'yayinda') { rapor.push({ ...kimlik, durum: 'yayinda-degil' }); continue }
       const { kolon } = hucreAyir(s.hucre)
+      const adres = ADRES_KOLONLARI.includes(`${tablo}.${kolon}`)
+      if (!adres && TABLOLAR[tablo].yayindaSart && m.durum !== 'yayinda') { rapor.push({ ...kimlik, durum: 'yayinda-degil' }); continue }
       const biriken = birikim.get(s.anahtar)
       const kr = hucreKarari(biriken && Object.hasOwn(biriken, kolon) ? biriken[kolon] : m[kolon], s)
-      rapor.push({ ...kimlik, durum: kr.durum, onceki: kr.onceki ?? null })
-      if (kr.durum === 'yazilacak') {
+      // KTL-334 D1d: adres yalnız taslak modele yazılır; medyada olmayan kapak görseli bağlanmaz
+      let durum = kr.durum
+      if (durum === 'yazilacak' && adres && m.durum !== 'taslak') durum = 'adres-donuk'
+      else if (durum === 'yazilacak' && kolon === 'kapak_gorsel_yol' && s.yeni !== null && !(await medyadaVar(s.yeni))) durum = 'gorsel-yok'
+      rapor.push({ ...kimlik, durum, onceki: kr.onceki ?? null })
+      if (durum === 'yazilacak') {
         birikim.set(s.anahtar, { ...(birikim.get(s.anahtar) ?? {}), [kolon]: kr.yeniKolon })
         onceki.push({ ...kimlik, onceki: kr.onceki })
         tabloHucreleri.push(s)
@@ -388,7 +406,7 @@ export async function calis(a, paket, yol) {
   const say = rapor.reduce((m, r) => ({ ...m, [r.durum]: (m[r.durum] ?? 0) + 1 }), {})
   console.log(`PLAN ${[...yazilacak.entries()].map(([t, b]) => `${t} ${b.size} satır`).join(' · ')} / ${paket.satirlar.length} hücre`)
   console.log(`SAYIM ${JSON.stringify(say)}\nPARMAK İZİ paket ${ozet0} · plan ${sha1}`)
-  const durdur = rapor.filter((r) => ['canlida-yok', 'yayinda-degil', 'dolu-farkli', 'ses-yok', 'monoton-ihlali', 'satir-var', 'model-kademeli', 'model-degeri-yok', 'model-degeri-farkli', 'kategori-yok', 'sss-eski-farkli'].includes(r.durum))
+  const durdur = rapor.filter((r) => ['canlida-yok', 'yayinda-degil', 'dolu-farkli', 'ses-yok', 'monoton-ihlali', 'satir-var', 'model-kademeli', 'model-degeri-yok', 'model-degeri-farkli', 'adres-donuk', 'gorsel-yok', 'kategori-yok', 'sss-eski-farkli'].includes(r.durum))
   if (durdur.length) { console.error(`⛔ ÖN KOŞUL İHLALİ (${durdur.length}) — HİÇ YAZILMADI: ${durdur.map((r) => `${r.anahtar}.${r.hucre}(${r.durum}${r.ayrinti ? `: ${r.ayrinti}` : ''})`).join(', ')}`); return 3 }
   if (![...yazilacak.values()].some((b) => b.size) && !eklenecekSatirlar.length && !sssYazilacak.length) { console.log('Yazılacak satır yok (hepsi zaten yeni hâlde).'); return 0 }
 
