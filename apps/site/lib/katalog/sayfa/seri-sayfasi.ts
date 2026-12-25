@@ -3,6 +3,7 @@ import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type {
   KatalogAile,
+  KatalogAileTam,
   KatalogMarka,
   KatalogMarkaSerisi,
   KatalogModelGorsel,
@@ -16,7 +17,7 @@ import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti }
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
 import { olcuCizimiOku, olcuyuYayindakilereSuz, type OlcuCizimi } from './olcu-cizimi'
-import { seriKaydiOku, type SeriKaydi } from './seri-kaydi'
+import { seriKaydiOku, seriKaydindanKisaAd, type SeriKaydi } from './seri-kaydi'
 import { kasaBolumleri, type KasaBolumu } from './kasa-bolumu'
 import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { sonEgrili } from './seri-egri-oneri'
@@ -44,7 +45,7 @@ function tanimAyikla(tanim: string | null): string | null {
  */
 
 export interface SeriYukleyicileri {
-  aile(slug: string, dil: Dil): Promise<KatalogAile | null>
+  aile(slug: string, dil: Dil): Promise<KatalogAileTam | null>
   aileModelleri(aileId: string): Promise<readonly KatalogModelOzet[]>
   /** Model sırası (URN-286, SR-45; `katalog_model.sira`): [model kimliği, sıra] çiftleri. Verilmezse ya da boşsa sıra debi sırasıdır. */
   aileModelSiralari?(aileId: string): Promise<ReadonlyArray<readonly [string, number]>>
@@ -660,7 +661,8 @@ export async function seriSayfasi(
     olcu,
     olcuAdlari,
     kayit: buSerininKaydi(seriKaydiOku(aile.seri_kaydi, dil), aile.kod),
-    kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
+    // Tek seri satırı (tam kolon) liste tipini beklenen yere kısa ad yedeğiyle verilir: `kisa_ad_kayit` = `seri_kaydi.kisaAd` (ALT-460).
+    kasalar: await kasaBolumleri({ aile: { ...aile, kisa_ad_kayit: seriKaydindanKisaAd(aile.seri_kaydi) }, seriler, markalar, dil, y }),
     katalogSayfasiVar: katalogAdi !== null,
   }
   const katalogAraligi = aile.kod == null ? undefined : katalogModu?.sayfa[aile.kod]
@@ -682,7 +684,7 @@ export async function seriSayfasi(
   const kapakYedegi = sirali.find((m) => m.gorseller[0] !== undefined && m.seriGorseli !== true)?.gorseller[0] ?? sirali.find((m) => m.gorseller[0] !== undefined)?.gorseller[0]
   if (kapak !== null) sonuc.kapakFoto = kapak
   else if (kapakYedegi !== undefined) sonuc.kapakFoto = kapakYedegi
-  const kisaAd = aileKisaAdi(aile, dil)
+  const kisaAd = aileKisaAdi({ kisa_ad_tr: aile.kisa_ad_tr, kisa_ad_en: aile.kisa_ad_en, kisa_ad_kayit: seriKaydindanKisaAd(aile.seri_kaydi) }, dil)
   if (kisaAd !== null && kisaAd !== ad) sonuc.kisaAd = kisaAd
   return sonuc
 }

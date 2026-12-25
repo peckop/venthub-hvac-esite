@@ -8,6 +8,7 @@ describe('katalog servis girişi', () => {
     expect(Object.keys(katalog).sort()).toEqual(
       [
         'KatalogOkumaHatasi',
+        'aileAgirGetir',
         'aileGetir',
         'aileModelSiralari',
         'aileModelleri',

@@ -3,7 +3,7 @@ import { adBicim } from '@/lib/katalog/ad-bicim'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { OzellikSozlugu } from '@/lib/services/katalog/ozellik'
-import type { KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAileAgir, KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { markaylaBaslar, modelListeAdlari } from './marka-on-eki'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kasaBolumAdresi } from './kasa-iliskisi'
@@ -28,6 +28,8 @@ export { KARSILASTIR_ADAY_EN_COK, KARSILASTIR_EN_COK, skulerAyikla }
 export interface KarsilastirYukleyicileri {
   model(sku: string): Promise<KatalogModel | null>
   seriler(): Promise<readonly KatalogMarkaSerisi[]>
+  /** Modelin KENDİ serisinin ağır alanları (`olcu_cizimi`; ALT-460): `seriler()` liste okumasıdır ve taşımaz. Kimlikle TEK satır okuması; seri yayında değilse `null`. */
+  seriAgir(aileId: string): Promise<KatalogAileAgir | null>
   markalar(): Promise<readonly KatalogMarka[]>
   kategoriAgaci(): Promise<readonly KategoriDugumu[]>
   gorseller(modelId: string): Promise<readonly KatalogModelGorsel[]>
@@ -135,7 +137,9 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
   const ilkKok = kokOf(bulunan[0] as KatalogModel)
   const secilen = bulunan.slice(0, KARSILASTIR_EN_COK)
 
-  const [gorseller, kademeler] = await Promise.all([
+  // Ölçü özeti (`karsilastirOlcuOzeti`) serinin `olcu_cizimi` alanını ister; `seriler()` liste okumasıdır ve taşımaz (ALT-460). Ağır alan, seçilen (en çok 4) modelin KENDİ serisi için
+  // kimlikle TEK okumadır; ölçü satırı yalnız prototip etiketleri verilince çizildiği için etiket yoksa ya da seri bilinmiyorsa hiç okunmaz.
+  const [gorseller, kademeler, seriAgirAlanlari] = await Promise.all([
     Promise.all(secilen.map((m) => y.gorseller(m.id))),
     Promise.all(
       secilen.map((m) => {
@@ -144,6 +148,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
         return kayitli ? Promise.resolve<readonly KatalogModelKademe[]>([]) : y.kademeler(m.id)
       }),
     ),
+    Promise.all(secilen.map((m) => (etiketler.karsilastirAdlari === undefined || seriOf(m) === null ? Promise.resolve<KatalogAileAgir | null>(null) : y.seriAgir(m.aile_id)))),
   ])
 
   const modeller: KarsilastirModeli[] = []
@@ -217,7 +222,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
       satirYaz('genel', adlar.genel, adlar.urun, i, seriHucresi)
       const turDugumu = kategoriZinciri(agac, seri?.kategori_id ?? null).at(-1)
       satirYaz('genel', adlar.genel, adlar.tur, i, turDugumu === undefined ? null : dilAdi(turDugumu.ad_tr, turDugumu.ad_en, dil))
-      satirYaz('boyut', gruplar.find((x) => x.kod === 'boyut')?.ad ?? adlar.olculer, adlar.olculer, i, karsilastirOlcuOzeti(m.teknik, seri?.olcu_cizimi, m.sku, dil))
+      satirYaz('boyut', gruplar.find((x) => x.kod === 'boyut')?.ad ?? adlar.olculer, adlar.olculer, i, karsilastirOlcuOzeti(m.teknik, seriAgirAlanlari[i]?.olcu_cizimi, m.sku, dil))
       if (adlar.sensorler !== undefined) satirYaz('diger', adlar.diger, adlar.sensorler, i, sensorOzeti(m, sozluk, dil))
       // Prototip sırası (sira 11, 11, sonra Ölçü A/B/C): Elektriksel koruma sınıfı, En düşük çalışma sıcaklığı. Değer yoksa satır yok.
       if (elkoruma !== null) satirYaz('diger', adlar.diger, elkoruma, i, elkorumaDegeri)

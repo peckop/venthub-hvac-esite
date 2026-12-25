@@ -266,6 +266,7 @@ describe('katalog servis kaynakları', () => {
     // URN-331: model +1 (seri ölçü tablosundaki kardeş modelin adı, yayındaki SKU okumasıyla aynı süzgeç) = 54.
     // STS-103: model +1 (teklifModundakiSkular, sepetin teklif kümesi; aynı durum süzgeci) = 55.
     // URN-397: kategoriAgaci ve tumAileler'in isteğe bağlı kiracı dalı (panel okuması): kategori +1, aile +1 = 57.
-    expect(zincir).toBe(57)
+    // ALT-460: aile +2 (aileAgirGetir: tek serinin ağır alanları; tumAileAgirlari: derleme anlık görüntüsünün ağır okuması) = 59.
+    expect(zincir).toBe(59)
   })
 })

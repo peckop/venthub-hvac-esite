@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import { YAYINDA, listeOku, secim } from './sorgu'
 import {
-  AILE_KOLONLARI,
+  AILE_LISTE_KOLONLARI,
   AILE_UYGULAMA_KOLONLARI,
   BOLUM_KALEMI_KOLONLARI,
   MAHAL_KOLONLARI,
@@ -124,7 +124,7 @@ export async function yayindakiSeriler(supabase: SupabaseClient<Database>): Prom
   for (let bas = 0; ; bas += SAYFA_BOYUTU) {
     const sayfa = await listeOku(
       'katalog_aile',
-      supabase.from('katalog_aile').select(secim(AILE_KOLONLARI)).eq('durum', YAYINDA).order('sira').order('kod').order('id').range(bas, bas + SAYFA_BOYUTU - 1),
+      supabase.from('katalog_aile').select(secim(AILE_LISTE_KOLONLARI)).eq('durum', YAYINDA).order('sira').order('kod').order('id').range(bas, bas + SAYFA_BOYUTU - 1),
     )
     hepsi.push(...sayfa)
     if (sayfa.length < SAYFA_BOYUTU) return hepsi

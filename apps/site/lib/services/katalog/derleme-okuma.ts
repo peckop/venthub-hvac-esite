@@ -2,13 +2,14 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import { modelAdresiniAyir } from '@/lib/katalog/model-adresi'
-import { tumAileler, turSirasiylaDiz } from './aile'
+import { tumAileAgirlari, tumAileler, turSirasiylaDiz } from './aile'
 import { KatalogOkumaHatasi } from './hata'
 import { tumKategoriler } from './kategori'
 import { tumModellerOzet, tumModellerTam } from './model'
 import {
-  AILE_KOLONLARI,
   type KatalogAile,
+  type KatalogAileAgir,
+  type KatalogAileTam,
   type KatalogKategori,
   type KatalogModel,
   type KatalogModelOzet,
@@ -21,6 +22,9 @@ import { tumUstAileler } from './ust-aile'
  * `katalog_kategori` 83, `katalog_ust_aile` 79; canlı veritabanı yükü). Derleme aşamasında (`derlemeAsamasiMi`) kategori, seri (aile), üst aile ve model
  * satırları TABLO BAŞINA SAYFALI TEK OKUMAYLA bir kez alınır (`birKezOku`) ve tek satır / küçük liste yükleyicileri bu bellekten cevaplanır: istek sayısı
  * sayfa ve model sayısıyla ARTMAZ, yalnız tablonun sayfa sayısı (500 satırlık sayfalar) ve derleme işçisi sayısı kadar olur (her işçi süreci kendi anlık görüntüsünü alır).
+ *
+ * AĞIR ALANLAR (ALT-460): seri anlık görüntüsü LİSTE kolonlarıyla kurulur (`olcu_cizimi` ve `seri_kaydi` yok); ikisi AYRI sayfalı okumadır (`tumAileAgirlari`, `id, olcu_cizimi, seri_kaydi`),
+ * süreç başına bir kez okunur ve yalnız tek seri çıktılarına (`aileGetir`, `aileAgirGetir`) kimlikten birleşir.
  *
  * KAPSAM DIŞI (bilerek, Dilim A): sabit sayıda (sayfa sayısından bağımsız) okunan menü / marka okumaları (`kategoriAgaci`, `kategoriModelSayilari`, `markaSerileri`, `yayindakiSeriler`)
  * doğrudan sorgu olarak kalır: `kategoriModelSayilari` gömülü model kimliği sayar ve anlık görüntüde model tablosunun her işçide okunmasını zorunlu kılardı; menü ağı testleri
@@ -46,7 +50,8 @@ import { tumUstAileler } from './ust-aile'
 
 /** Servis işlevlerinin derlemede de aynen sağlandığı sözleşme (yükleyici yolu seçer, imza değişmez). */
 export interface KatalogOkuyucu {
-  aileGetir(supabase: SupabaseClient<Database>, slug: string, dil: Dil): Promise<KatalogAile | null>
+  aileGetir(supabase: SupabaseClient<Database>, slug: string, dil: Dil): Promise<KatalogAileTam | null>
+  aileAgirGetir(supabase: SupabaseClient<Database>, aileId: string): Promise<KatalogAileAgir | null>
   kategoriGetir(supabase: SupabaseClient<Database>, slug: string, dil: Dil): Promise<KatalogKategori | null>
   kategoriSerileri(supabase: SupabaseClient<Database>, kategoriId: string): Promise<KatalogAile[]>
   ustAileGetir(supabase: SupabaseClient<Database>, slug: string, dil: Dil): Promise<KatalogUstAile | null>
@@ -106,9 +111,24 @@ function slugIndeksi<T extends { slug_tr: string | null; slug_en: string | null 
 
 type TurluAile = KatalogAile & { tur_sira: number }
 
-/** Seri satırından `AILE_KOLONLARI` alanları (`tur_sira` düşer): tek seri ve üst aile serileri sorguları o kolonları okur. */
-function aileKolonlari(satir: TurluAile): KatalogAile {
-  return Object.fromEntries(AILE_KOLONLARI.map((kolon) => [kolon, satir[kolon]])) as KatalogAile
+/** Liste satırından `ustAileSerileri` sorgusunun kolonları: `tur_sira` düşer (o sorgu `AILE_LISTE_KOLONLARI` okur, sıra kolonu yok). */
+function listeKolonlari(satir: TurluAile): KatalogAile {
+  return disla(satir, 'tur_sira')
+}
+
+/** Satırdan adlı anahtarları düşürür (kullanılmayan rest değişkeni bırakmadan; ESLint `noInlineConfig`). */
+function disla<T extends object, K extends keyof T>(satir: T, ...anahtarlar: K[]): Omit<T, K> {
+  const ad = (k: string): boolean => anahtarlar.some((a) => String(a) === k)
+  return Object.fromEntries(Object.entries(satir).filter(([k]) => !ad(k))) as Omit<T, K>
+}
+
+/**
+ * Tek seri satırı (`aileGetir` sorgusunun kolonları = `AILE_KOLONLARI`): liste satırının hafif kolonları ve AYRI okunmuş ağır alanlar (`tur_sira` ve `kisa_ad_kayit` düşer:
+ * tek seri sorgusu onları okumaz). Ağır satır yoksa (liste ile ağır okuma arasında yayına girmiş seri) iki alan da `null`: sorgu yolunda boş kolonla aynı görünür,
+ * sayfa ölçü ve seri kaydı bölümlerini boş çizer.
+ */
+function tamAile(satir: TurluAile, agir: KatalogAileAgir | undefined): KatalogAileTam {
+  return { ...disla(satir, 'tur_sira', 'kisa_ad_kayit'), olcu_cizimi: agir?.olcu_cizimi ?? null, seri_kaydi: agir?.seri_kaydi ?? null }
 }
 
 export interface DerlemeKatalogu extends KatalogOkuyucu {
@@ -128,6 +148,12 @@ export function derlemeKataloguKur(): DerlemeKatalogu {
       kategoriye: grupla(satirlar, (s) => s.kategori_id),
       ustAileye: grupla(satirlar, (s) => s.ust_aile_id),
     }
+  })
+  // AĞIR alanlar (ALT-460): liste anlık görüntüsü (`aileler`) `olcu_cizimi` ve `seri_kaydi` taşımaz; ikisi AYNI sayfalı okumayla, süreç başına BİR KEZ, kimlik anahtarlı gelir
+  // ve yalnız tek seri çıktılarına (`aileGetir`, `aileAgirGetir`) birleşir. Liste çıktıları (`kategoriSerileri`, `ustAileSerileri`) ağır alan taşımaz.
+  const agirAlanlar = birKezOku(async (supabase) => {
+    const satirlar = await tumAileAgirlari(supabase)
+    return new Map<string, KatalogAileAgir>(satirlar.map((s) => [s.id, { olcu_cizimi: s.olcu_cizimi, seri_kaydi: s.seri_kaydi }]))
   })
   const ustAileler = birKezOku(async (supabase) => {
     const satirlar = await tumUstAileler(supabase)
@@ -153,7 +179,14 @@ export function derlemeKataloguKur(): DerlemeKatalogu {
       if (slug === '') return null
       const { slug: indeks } = await aileler.al(supabase)
       const bulunan = tekil('katalog_aile', indeks[dil].get(slug))
-      return bulunan === null ? null : aileKolonlari(bulunan as TurluAile)
+      if (bulunan === null) return null
+      const agir = (await agirAlanlar.al(supabase)).get(bulunan.id)
+      return tamAile(bulunan, agir === undefined ? undefined : kopya(agir))
+    },
+    async aileAgirGetir(supabase, aileId) {
+      if (aileId === '') return null
+      const agir = (await agirAlanlar.al(supabase)).get(aileId)
+      return agir === undefined ? null : kopya(agir)
     },
     async kategoriSerileri(supabase, kategoriId) {
       if (kategoriId === '') return []
@@ -163,7 +196,7 @@ export function derlemeKataloguKur(): DerlemeKatalogu {
     async ustAileSerileri(supabase, ustAileId) {
       if (ustAileId === '') return []
       const { ustAileye } = await aileler.al(supabase)
-      return kopya((ustAileye.get(ustAileId) ?? []).map(aileKolonlari))
+      return kopya((ustAileye.get(ustAileId) ?? []).map(listeKolonlari))
     },
     async ustAileGetir(supabase, slug, dil) {
       if (slug === '') return null
@@ -197,6 +230,7 @@ export function derlemeKataloguKur(): DerlemeKatalogu {
     sifirla() {
       kategoriler.sifirla()
       aileler.sifirla()
+      agirAlanlar.sifirla()
       ustAileler.sifirla()
       modeller.sifirla()
       tamModeller.sifirla()

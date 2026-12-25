@@ -11,6 +11,7 @@ import { derlemeAsamasiMi } from '@/lib/supabase/derleme-asamasi'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { vitrinFiyatlari, type VitrinFiyati } from './fiyat'
 import {
+  aileAgirGetir,
   aileGetir,
   aileModelleri,
   aileModelSiralari,
@@ -131,6 +132,7 @@ const fiyatOkumaIstemcisi = () => supabaseSunucuIstemcisi()
  */
 const dogrudanOkuyucu: KatalogOkuyucu = {
   aileGetir,
+  aileAgirGetir,
   kategoriGetir,
   kategoriSerileri,
   ustAileGetir,
@@ -146,6 +148,7 @@ const okuyucu = (): KatalogOkuyucu => (derlemeAsamasiMi() ? derlemeKatalogu : do
 
 // Yükleyici gövdeleri `oku: () => <ad>(vitrinOkumaIstemcisi(), ...)` biçimini korur (yukleyici.test.ts kaynak bekçisi bu biçimi sayar); yol seçimi çağrı anındadır.
 const aileOku: KatalogOkuyucu['aileGetir'] = (...argumanlar) => okuyucu().aileGetir(...argumanlar)
+const aileAgirOku: KatalogOkuyucu['aileAgirGetir'] = (...argumanlar) => okuyucu().aileAgirGetir(...argumanlar)
 const kategoriOku: KatalogOkuyucu['kategoriGetir'] = (...argumanlar) => okuyucu().kategoriGetir(...argumanlar)
 const kategoriSerileriOku: KatalogOkuyucu['kategoriSerileri'] = (...argumanlar) => okuyucu().kategoriSerileri(...argumanlar)
 const ustAileOku: KatalogOkuyucu['ustAileGetir'] = (...argumanlar) => okuyucu().ustAileGetir(...argumanlar)
@@ -243,6 +246,22 @@ export const aileYukle = cache(async (slug: string, dil: Dil) =>
     girdiler: [slug],
     etiketler: (kiraciId, d) => [etiket.sayfa(kiraciId, d, sayfaAdresi('aile', slug, slug, d))],
     oku: () => aileOku(vitrinOkumaIstemcisi(), slug, dil),
+  }),
+)
+
+/**
+ * Serinin AĞIR alanları (`olcu_cizimi`, `seri_kaydi`) KİMLİKLE (ALT-460): model sayfası ve karşılaştır sayfası yalnız KENDİ serisinin ağır alanını okur; liste yükleyicileri
+ * (`markaSerileriYukle`, `yayindakiSerilerYukle`, `kategoriSerileriYukle`, `ustAileSerileriYukle`) bunları taşımaz. Dil bağımsızdır (iki dilin metni aynı jsonb içindedir):
+ * etiket seri olayının çektiği `liste(aile)` (iki dil). Satır yayında değilse `null`. Okunan tablo: `katalog_aile`.
+ */
+export const aileAgirYukle = cache(async (aileId: string) =>
+  katalogOnbellegi({
+    ad: 'aile-agir',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [aileId],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile')],
+    oku: () => aileAgirOku(vitrinOkumaIstemcisi(), aileId),
   }),
 )
 

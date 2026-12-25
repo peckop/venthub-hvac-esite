@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { aileGetir, kategoriSerileri } from './aile'
+import { aileAgirGetir, aileGetir, kategoriSerileri } from './aile'
 import { derlemeKataloguKur } from './derleme-okuma'
 import { KatalogOkumaHatasi } from './hata'
 import { kategoriGetir } from './kategori'
@@ -106,6 +106,39 @@ describe('doğrudan servisle eşitlik (aynı veri, iki yol)', () => {
     expect(Object.keys((await katalogu.ustAileSerileri(derleme.istemci, 'u-1'))[0] ?? {})).not.toContain('tur_sira')
   })
 
+  it('ALT-460: ağır alanlar yalnız tek seri çıktılarındadır (aileGetir, aileAgirGetir); liste çıktıları (kategori ve üst aile serileri) taşımaz, kısa ad yedeği kisa_ad_kayit gelir', async () => {
+    const { derleme, dogrudan, katalogu } = ikiYol()
+    expect(await katalogu.aileGetir(derleme.istemci, 'b-seri', 'tr')).toMatchObject({ id: 'a-1', olcu_cizimi: null, seri_kaydi: { kisaAd: { tr: 'B', en: 'B' }, x: 1 } })
+    expect(await katalogu.aileGetir(derleme.istemci, 'a-seri', 'tr')).toMatchObject({ id: 'a-2', seri_kaydi: { olcu: 1 } })
+    for (const kimlik of ['a-1', 'a-2', 'a-3', 'a-4', 'a-6', 'a-9', '']) {
+      expect(await katalogu.aileAgirGetir(derleme.istemci, kimlik)).toEqual(await aileAgirGetir(dogrudan.istemci, kimlik))
+    }
+    expect(await katalogu.aileAgirGetir(derleme.istemci, 'a-1')).toEqual({ olcu_cizimi: null, seri_kaydi: { kisaAd: { tr: 'B', en: 'B' }, x: 1 } })
+    expect(await katalogu.aileAgirGetir(derleme.istemci, 'a-6')).toBeNull()
+    const listeler = [...(await katalogu.kategoriSerileri(derleme.istemci, 'k-2')), ...(await katalogu.ustAileSerileri(derleme.istemci, 'u-1'))]
+    expect(listeler.length).toBeGreaterThan(0)
+    for (const satir of listeler) {
+      expect(satir).not.toHaveProperty('olcu_cizimi')
+      expect(satir).not.toHaveProperty('seri_kaydi')
+      expect(satir).toHaveProperty('kisa_ad_kayit')
+    }
+    expect(listeler.find((s) => s.id === 'a-1')?.kisa_ad_kayit).toEqual({ tr: 'B', en: 'B' })
+  })
+
+  it('ALT-460: liste okuması ağır alanı OKUMAZ (tek katalog_aile isteği); ağır okuma ayrı, süreç başına BİR kez (id, olcu_cizimi, seri_kaydi)', async () => {
+    const sahte = sahteVeritabani({ tablolar: katalog() })
+    const katalogu = derlemeKataloguKur()
+    const agirMi = (secim: string | undefined): boolean => (secim ?? '').split(',').includes('olcu_cizimi')
+    await katalogu.kategoriSerileri(sahte.istemci, 'k-2')
+    await katalogu.ustAileSerileri(sahte.istemci, 'u-1')
+    expect(sahte.cagrilar.filter((c) => c.tablo === 'katalog_aile').map((c) => agirMi(c.secim))).toEqual([false])
+    await katalogu.aileGetir(sahte.istemci, 'b-seri', 'tr')
+    await katalogu.aileAgirGetir(sahte.istemci, 'a-2')
+    await katalogu.aileGetir(sahte.istemci, 'a-seri', 'tr')
+    expect(sahte.cagrilar.filter((c) => c.tablo === 'katalog_aile').map((c) => agirMi(c.secim))).toEqual([false, true])
+    expect(sahte.cagrilar.find((c) => agirMi(c.secim))?.secim).toBe('id,olcu_cizimi,seri_kaydi')
+  })
+
   it('üst aile: slug ve kimlikle (taslak bulunmaz)', async () => {
     const { derleme, dogrudan, katalogu } = ikiYol()
     for (const [slug, dil] of [['lineo', 'tr'], ['lineo-en', 'en'], ['lineo', 'en'], ['gizli-ust', 'tr'], ['', 'tr']] as const) {
@@ -184,7 +217,7 @@ describe('sayfalı okuma: satır kaybı yok (PostgREST 1000 satırda sessizce ke
         expect(await katalogu.aileGetir(sahte.istemci, `e-${i}`, 'en')).toMatchObject({ id: `ail-${String(i).padStart(5, '0')}` })
         expect(await katalogu.ustAileGetir(sahte.istemci, `s-${i}`, 'tr')).toMatchObject({ id: `ust-${String(i).padStart(5, '0')}` })
       }
-      for (const tablo of ['katalog_kategori', 'katalog_aile', 'katalog_ust_aile']) expect(sahte.istekler.filter((t) => t === tablo)).toHaveLength(3)
+      for (const tablo of ['katalog_kategori', 'katalog_aile', 'katalog_ust_aile']) expect(sahte.istekler.filter((t) => t === tablo)).toHaveLength(tablo === 'katalog_aile' ? 6 : 3)
     }
   })
 
@@ -201,7 +234,8 @@ describe('paylaşım, hata ve eşzamanlılık', () => {
     const katalogu = derlemeKataloguKur()
     await Promise.all(Array.from({ length: 50 }, () => Promise.all([katalogu.aileGetir(sahte.istemci, 'b-seri', 'tr'), katalogu.kategoriGetir(sahte.istemci, 'konut', 'tr'), katalogu.aileModelleri(sahte.istemci, 'a-1')])))
     await katalogu.ustAileGetir(sahte.istemci, 'lineo', 'tr')
-    expect(sahte.istekler.sort()).toEqual(['katalog_aile', 'katalog_kategori', 'katalog_model', 'katalog_ust_aile'])
+    // seri tablosu İKİ okumadır (ALT-460): liste anlık görüntüsü ve ağır alanlar; her biri süreç başına bir kez.
+    expect(sahte.istekler.sort()).toEqual(['katalog_aile', 'katalog_aile', 'katalog_kategori', 'katalog_model', 'katalog_ust_aile'])
   })
 
   it('yalnız gereken tablo okunur: üst aile araması model ve seri tablolarına dokunmaz', async () => {

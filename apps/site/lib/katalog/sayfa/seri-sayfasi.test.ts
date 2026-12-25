@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogAileTam, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
 import type { AileIcerik } from './aile-icerik'
 import { seriModelFotosu, seriModelSirala, seriOzeti, seriSayfasi, seriSesGruplari, seriSesModelleri, seriSuzgecleri, kategoriYolu, SERI_BELIRTILMEMIS, type SeriYukleyicileri } from './seri-sayfasi'
 
@@ -11,9 +11,10 @@ import { seriModelFotosu, seriModelSirala, seriOzeti, seriSayfasi, seriSesGrupla
 
 const ETIKET = { cap: 'Kanal çapı (mm)', koruma: 'Koruma sınıfı', hiz: (n: number) => `${n}. hız` }
 
-const AILE: KatalogAile = {
+// Tek seri okumasının satırı (ağır alanlı, `aile()`); liste yükleyicilerine de girer, bu yüzden liste satırının `kisa_ad_kayit` alanını da taşır (ALT-460).
+const AILE: KatalogAileTam & Pick<KatalogAile, 'kisa_ad_kayit'> = {
   id: 'a-lq', marka_id: 'm-v', kategori_id: 'k-kanal', ust_aile_id: 'u-lineo', kod: 'vortice-lineo-quiet', seri_kodu: 'LINEO',
-  ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', ad_en: 'Vortice Lineo Quiet Inline Duct Fans', kisa_ad_tr: null, kisa_ad_en: null, olcu_cizimi: null, seri_kaydi: null,
+  ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', ad_en: 'Vortice Lineo Quiet Inline Duct Fans', kisa_ad_tr: null, kisa_ad_en: null, olcu_cizimi: null, seri_kaydi: null, kisa_ad_kayit: null,
   slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: 'vortice-lineo-quiet-inline-duct-fans',
   aciklama_tr: 'Ses emici kaplaması dış gövdeye tam entegre edilmiş fan.', aciklama_en: 'Ultra-quiet mixed-flow fan.', kapak_gorsel_yol: 'https://medya.venthub.com.tr/urun/kapak.webp', sira: 1,
 }
@@ -182,7 +183,7 @@ describe('seriSayfasi', () => {
   })
 
   it('SR-21: alt başlık önce seri_kaydi.altBaslik {tr, en}; yoksa üst aile iddiası; ikisi de yoksa alan YOK', async () => {
-    const al = async (dil: 'tr' | 'en', seriKaydi: KatalogAile['seri_kaydi'], y: SeriYukleyicileri) => (await seriSayfasi(dil === 'tr' ? (AILE.slug_tr ?? '') : (AILE.slug_en ?? ''), ADRES, dil, { ...y, aile: () => Promise.resolve({ ...AILE, seri_kaydi: seriKaydi }) }, ETIKET))?.iddia
+    const al = async (dil: 'tr' | 'en', seriKaydi: KatalogAileTam['seri_kaydi'], y: SeriYukleyicileri) => (await seriSayfasi(dil === 'tr' ? (AILE.slug_tr ?? '') : (AILE.slug_en ?? ''), ADRES, dil, { ...y, aile: () => Promise.resolve({ ...AILE, seri_kaydi: seriKaydi }) }, ETIKET))?.iddia
     const kayit = { altBaslik: { tr: 'Seri alt başlığı', en: 'Series subtitle' } }
     const ust = yukleyiciler({ ustAileIcerik: () => Promise.resolve({ iddia: { tr: 'Üst aile iddiası', en: 'Parent claim' }, kaynak: null, ozet: {}, sss: [], sesNot: null, katalogModu: null }) })
     expect(await al('tr', kayit, ust)).toBe('Seri alt başlığı')
@@ -220,8 +221,8 @@ describe('seriSayfasi', () => {
 
   it('URN-354: üst ailesi olmayan tek seride katalog modu seri_kaydi.katalogModu\'ndan okunur (aynı biçim); bozuk ya da yoksa düğme yok; üst aile içeriği varsa o kazanır', async () => {
     const mod = { katalog: 'ariett', baslik: { tr: 'Ariett · katalog', en: 'Ariett · catalogue' }, toplam: 9, sayfa: { [AILE.kod ?? 'x']: [58, 60] } }
-    const tek = (seriKaydi: KatalogAile['seri_kaydi']) => ({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null, seri_kaydi: seriKaydi }) })
-    const oku = (seriKaydi: KatalogAile['seri_kaydi'], ek: Partial<SeriYukleyicileri> = {}) => seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ...tek(seriKaydi), ...ek }), ETIKET)
+    const tek = (seriKaydi: KatalogAileTam['seri_kaydi']) => ({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null, seri_kaydi: seriKaydi }) })
+    const oku = (seriKaydi: KatalogAileTam['seri_kaydi'], ek: Partial<SeriYukleyicileri> = {}) => seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ...tek(seriKaydi), ...ek }), ETIKET)
     const var1 = await oku({ katalogModu: mod })
     expect(var1?.katalogSayfasiVar).toBe(true)
     expect(var1?.katalogSayfalari).toEqual({ tablo: 58, egri: 60, sonraki: null })

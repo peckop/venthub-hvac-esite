@@ -33,10 +33,10 @@ export function dilAdi(tr: string | null, en: string | null, dil: Dil): string |
  * `null` (çağıran tam ada düşer). Her seri kısa adı bu işlevden okunur ki kart, başlık ve kırıntı aynı adı göstersin.
  */
 export function aileKisaAdi(
-  aile: Pick<KatalogAile, 'kisa_ad_tr' | 'kisa_ad_en'> & Partial<Pick<KatalogAile, 'seri_kaydi'>> & { kisa_ad_kayit?: unknown },
+  aile: Pick<KatalogAile, 'kisa_ad_tr' | 'kisa_ad_en' | 'kisa_ad_kayit'> & { seri_kaydi?: unknown },
   dil: Dil,
 ): string | null {
-  // İki biçim (URN-403; Altyapı ALT-460 `seri_kaydi` alanını `kisa_ad_kayit` ile değiştirecek): kolon, `kisa_ad_kayit` (`{ tr, en }`), `seri_kaydi.kisaAd`.
+  // ALT-460: liste satırı ham `seri_kaydi` taşımaz; yedek `kisa_ad_kayit` (= `seri_kaydi.kisaAd`, JSON yolu) alanıdır. Tek seri satırı (tam kolon) `seri_kaydi` verebilir (URN-403).
   return dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? seriKisaAdMetni(aile.kisa_ad_kayit, dil) ?? seriKaydiOku(aile.seri_kaydi, dil)?.kisaAd ?? null
 }
 

@@ -343,7 +343,7 @@ describe('urunKarti', () => {
 
   it('seri satırı serinin KISA adıdır (OPS hükmü 25 Ara, URN-403); uzun ad kullanılmaz, kısa ad yoksa uzun ada düşer', () => {
     // Vortice başlığı markalıdır ("Vortice 5 A Hız Anahtarı"): marka seri satırında yazılmaz.
-    const seri = (o: Partial<KatalogAile>) => urunKarti({ aile: aile({ ...AILE, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'Vortice' }).urun.seri
+    const seri = (o: Partial<KatalogAile> & { seri_kaydi?: unknown }) => urunKarti({ aile: aile({ ...AILE, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'Vortice' }).urun.seri
     expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', kisa_ad_tr: 'Lineo Quiet' })).toBe('Lineo Quiet')
     expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', kisa_ad_tr: null, seri_kaydi: null })).toBe('Lineo Quiet Sessiz Kanal Fanları') // kısa ad hiçbir yerde yoksa uzun ad (marka başlıkta var)
     // Casals başlığı ("5 A Hız Anahtarı", aile kodu ön ek listesinde değil) markasızdır: marka seri adının başına bir kez gelir.
@@ -354,7 +354,7 @@ describe('urunKarti', () => {
   })
 
   it('kısa ad iki biçimden okunur: kolon, kisa_ad_kayit ({tr,en}) ve seri_kaydi.kisaAd; sıra kolon > kisa_ad_kayit > seri_kaydi (ALT-460 geçişi)', () => {
-    const ad = (o: Record<string, unknown>, dil: 'tr' | 'en' = 'tr') => aileKisaAdi({ kisa_ad_tr: null, kisa_ad_en: null, ...o }, dil)
+    const ad = (o: Record<string, unknown>, dil: 'tr' | 'en' = 'tr') => aileKisaAdi({ kisa_ad_tr: null, kisa_ad_en: null, kisa_ad_kayit: null, ...o }, dil)
     expect(ad({ seri_kaydi: { kisaAd: { tr: 'Vort HRI DH', en: 'Vort HRI DH EN' } } })).toBe('Vort HRI DH')
     expect(ad({ seri_kaydi: { kisaAd: { tr: 'Vort HRI DH', en: 'Vort HRI DH EN' } } }, 'en')).toBe('Vort HRI DH EN')
     expect(ad({ kisa_ad_kayit: { tr: 'Punto Filo', en: 'Punto Filo EN' } })).toBe('Punto Filo')
@@ -362,7 +362,7 @@ describe('urunKarti', () => {
     expect(ad({ kisa_ad_tr: 'Kolon', kisa_ad_kayit: { tr: 'Yeni', en: 'New' } })).toBe('Kolon')
     expect(ad({})).toBeNull()
     // Karta iki biçim de ulaşır
-    const kart = (o: Partial<KatalogAile> & { kisa_ad_kayit?: unknown }) => urunKarti({ aile: aile({ ...AILE, kisa_ad_tr: null, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'AVenS' }).urun.seri
+    const kart = (o: Partial<KatalogAile> & { seri_kaydi?: unknown }) => urunKarti({ aile: aile({ ...AILE, kisa_ad_tr: null, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'AVenS' }).urun.seri
     expect(kart({ seri_kaydi: { kisaAd: { tr: 'Biçim A', en: 'A' } } })).toBe('Biçim A')
     expect(kart({ kisa_ad_kayit: { tr: 'Biçim B', en: 'B' } })).toBe('Biçim B')
   })

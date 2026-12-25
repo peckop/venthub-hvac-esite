@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { aileGetir, kategoriModelSayilari, kategoriSerileri, turSirasiylaDiz } from './aile'
+import { aileAgirGetir, aileGetir, kategoriModelSayilari, kategoriSerileri, tumAileAgirlari, tumAileler, turSirasiylaDiz } from './aile'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
 
 function satir(ozellik: SatirVerisi): SatirVerisi {
@@ -456,5 +456,65 @@ describe('kategoriModelSayilari', () => {
   it('veritabanı hatası yutulmaz: boş listeye çevrilmez, KatalogOkumaHatasi olarak yükselir', async () => {
     const { istemci } = sahteVeritabani({ tablolar, hatalar: { katalog_aile: { message: 'koptu', code: '08006' } } })
     await expect(kategoriModelSayilari(istemci)).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_aile', kod: '08006' })
+  })
+})
+
+/**
+ * ALT-460: liste okumaları ağır jsonb kolonlarını (`olcu_cizimi`, `seri_kaydi`) TAŞIMAZ; tek seri okumaları (`aileGetir`, `aileAgirGetir`) taşır. Sahte veritabanı
+ * seçilmeyen kolonu döndürmez, yani bu testler "seçime ağır kolon girdi mi" ve "kısa ad yedeği JSON yolundan geliyor mu" sorularını ölçer.
+ */
+describe('ağır jsonb kolonlar (ALT-460)', () => {
+  const OLCU = { harf: ['A'], olcu: { 'VRT-1': { A: 100 } } }
+  const KAYIT = { kisaAd: { tr: 'Lineo Quiet', en: 'Lineo Quiet EN' }, sss: [{ s: 'x', c: 'y' }], bloklar: [] }
+  const AGIR = satir({ id: 'a-agir', kod: 'agir', kategori_id: 'k-kanal', slug_tr: 'agir-tr', slug_en: 'agir-en', olcu_cizimi: OLCU, seri_kaydi: KAYIT })
+  const TASLAK_AGIR = satir({ id: 'a-agir-taslak', kod: 'agir-taslak', durum: 'taslak', olcu_cizimi: OLCU, seri_kaydi: KAYIT })
+  const tablolar = { katalog_aile: [AGIR, TASLAK_AGIR] }
+  const AGIR_ALANLAR = ['olcu_cizimi', 'seri_kaydi']
+
+  it('aileGetir (tek seri) ağır iki alanı taşır', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await aileGetir(istemci, 'agir-tr', 'tr')).toMatchObject({ id: 'a-agir', olcu_cizimi: OLCU, seri_kaydi: KAYIT })
+  })
+
+  it('aileAgirGetir: yalnız iki ağır alanı, kimlikle ve yayındaki seri için verir; taslak, bilinmeyen ve boş kimlik null (boş kimlik sorgu atmaz)', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar })
+    expect(await aileAgirGetir(istemci, 'a-agir')).toEqual({ olcu_cizimi: OLCU, seri_kaydi: KAYIT })
+    expect(cagrilar[0]).toMatchObject({ tablo: 'katalog_aile', secim: 'olcu_cizimi,seri_kaydi', tekil: true })
+    expect(await aileAgirGetir(istemci, 'a-agir-taslak')).toBeNull()
+    expect(await aileAgirGetir(istemci, 'a-yok')).toBeNull()
+    const once = cagrilar.length
+    expect(await aileAgirGetir(istemci, '')).toBeNull()
+    expect(cagrilar).toHaveLength(once)
+  })
+
+  it('aileAgirGetir hatayı yutmaz', async () => {
+    const { istemci } = sahteVeritabani({ tablolar, hatalar: { katalog_aile: { message: 'izin yok', code: '42501' } } })
+    await expect(aileAgirGetir(istemci, 'a-agir')).rejects.toMatchObject({ tablo: 'katalog_aile', kod: '42501' })
+  })
+
+  it('tumAileAgirlari: kimlik ve ağır alanlar, yalnız yayındakiler, id sırasıyla (derleme anlık görüntüsünün tek ağır okuması)', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_aile: [AGIR, TASLAK_AGIR, satir({ id: 'a-0', kod: 'sifir' })] } })
+    expect(await tumAileAgirlari(istemci)).toEqual([
+      { id: 'a-0', olcu_cizimi: null, seri_kaydi: null },
+      { id: 'a-agir', olcu_cizimi: OLCU, seri_kaydi: KAYIT },
+    ])
+    expect(cagrilar[0]).toMatchObject({ secim: 'id,olcu_cizimi,seri_kaydi' })
+  })
+
+  const OKUMALAR: Array<[string, (i: Parameters<typeof kategoriSerileri>[0]) => Promise<Array<{ id: string }>>]> = [
+    ['kategoriSerileri', (i) => kategoriSerileri(i, 'k-kanal')],
+    ['tumAileler', (i) => tumAileler(i)],
+  ]
+
+  it.each(OKUMALAR)('%s liste okumasıdır: seçime ağır alan girmez, satırda yoktur, kısa ad yedeği kisa_ad_kayit gelir', async (_ad, oku) => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar })
+    const satirlar = await oku(istemci)
+    expect(satirlar.map((s) => s.id)).toEqual(['a-agir'])
+    for (const alan of AGIR_ALANLAR) {
+      expect(satirlar[0], `${alan} liste satırında`).not.toHaveProperty(alan)
+      expect(cagrilar[0]?.secim?.split(','), `${alan} seçimde`).not.toContain(alan)
+    }
+    expect(cagrilar[0]?.secim).toContain('kisa_ad_kayit:seri_kaydi->kisaAd')
+    expect(satirlar[0]).toMatchObject({ kisa_ad_kayit: KAYIT.kisaAd })
   })
 })

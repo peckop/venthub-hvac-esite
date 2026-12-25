@@ -15,6 +15,8 @@ const sahte = vi.hoisted(() => ({
   modelGorselleriYukle: vi.fn(),
   modelKademeleriYukle: vi.fn(),
   ozellikSozlugunuYukle: vi.fn(),
+  // ALT-460: model sayfası kendi serisinin ağır alanlarını kimlikle okur; bu testlerde ağır alan yok (null).
+  aileAgirYukle: vi.fn(async () => null),
   aileModelleriYukle: vi.fn(),
   kategoriSssYukle: vi.fn(),
   vitrinAyariYukle: vi.fn(),

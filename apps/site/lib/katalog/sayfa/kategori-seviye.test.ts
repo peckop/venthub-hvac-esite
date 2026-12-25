@@ -88,7 +88,7 @@ describe('kategoriSeviyesi: grup mu, tür mü', () => {
         ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: [], sira: 0, cocuklar,
       })
       const aile = (id: string, kategoriId: string): KatalogMarkaSerisi => ({
-        id, marka_id: 'm', kategori_id: kategoriId, ust_aile_id: null, olcu_cizimi: null, seri_kaydi: null, kod: id, seri_kodu: null, ad_tr: id, ad_en: id,
+        id, marka_id: 'm', kategori_id: kategoriId, ust_aile_id: null, kisa_ad_kayit: null, kod: id, seri_kodu: null, ad_tr: id, ad_en: id,
         kisa_ad_tr: null, kisa_ad_en: null, slug_tr: id, slug_en: id, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, sira: 0, model_sayisi: 2,
       })
       const seriler = KOKLER.map(([id]) => aile(`s-${id}`, id))

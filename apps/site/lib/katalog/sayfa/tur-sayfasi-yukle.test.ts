@@ -16,7 +16,7 @@ const KATEGORI: KatalogKategori = {
 
 function aile(id: string, o: Partial<KatalogAile>): KatalogAile {
   return {
-    id, marka_id: 'm1', kategori_id: 'k1', ust_aile_id: null, olcu_cizimi: null, seri_kaydi: null, kod: id, seri_kodu: null, ad_tr: id, ad_en: id, kisa_ad_tr: null, kisa_ad_en: null,
+    id, marka_id: 'm1', kategori_id: 'k1', ust_aile_id: null, kisa_ad_kayit: null, kod: id, seri_kodu: null, ad_tr: id, ad_en: id, kisa_ad_tr: null, kisa_ad_en: null,
     slug_tr: id, slug_en: id, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, sira: 0, ...o,
   }
 }

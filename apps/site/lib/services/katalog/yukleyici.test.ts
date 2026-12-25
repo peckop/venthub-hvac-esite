@@ -137,6 +137,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['markaYukle', () => yukleyici.markaYukle('vortice')],
   ['markaSerileriYukle', () => yukleyici.markaSerileriYukle()],
   ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
+  ['aileAgirYukle', () => yukleyici.aileAgirYukle('a-l')],
   ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
   ['aileModelSiralariYukle', () => yukleyici.aileModelSiralariYukle('a-l')],
   ['yayindakiSkularYukle', () => yukleyici.yayindakiSkularYukle(SERI_MODEL_KIMLIKLERI)],

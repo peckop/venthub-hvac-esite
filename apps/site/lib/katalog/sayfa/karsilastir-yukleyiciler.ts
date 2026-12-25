@@ -1,4 +1,5 @@
 import {
+  aileAgirYukle,
   aileModelleriYukle,
   kategoriAgaciYukle,
   markaListesiYukle,
@@ -17,6 +18,7 @@ import type { KarsilastirYukleyicileri } from './karsilastir'
 export const KARSILASTIR_YUKLEYICILERI: KarsilastirYukleyicileri = {
   model: (sku) => modelYukle(sku),
   seriler: () => markaSerileriYukle(),
+  seriAgir: (aileId) => aileAgirYukle(aileId),
   markalar: () => markaListesiYukle(),
   kategoriAgaci: () => kategoriAgaciYukle(),
   gorseller: (modelId) => modelGorselleriYukle(modelId),
