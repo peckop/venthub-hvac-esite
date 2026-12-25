@@ -64,6 +64,22 @@ describe('tarih ve süre (TO-3, TO-10, TO-18)', () => {
     expect(kararDurumu({ durum: 'gonderildi', gecerlilik: null }, '2026-12-22')).toMatchObject({ islem: true, gun: null, uyari: false, bitti: false })
   })
 
+  it('kararDurumu (STS-105 K2): kalemler ve toplamlar birbirini TUTMUYORSA işlem AÇILMAZ; toleransı (kalem sayısı kadar kuruş) aşmayan fark geçer', () => {
+    const g = { durum: 'gonderildi' as const, gecerlilik: '2027-01-05' }
+    const kalemler = ORNEK.kalemler
+    const n = kalemler.length
+    expect(kararDurumu({ ...g, toplamlar: ORNEK.toplamlar, kalemler }, '2026-12-22')).toMatchObject({ islem: true })
+    // Kalem toplamı ara toplamdan farklı
+    expect(kararDurumu({ ...g, toplamlar: { ...ORNEK.toplamlar, araToplam: ORNEK.toplamlar.araToplam + 5 }, kalemler }, '2026-12-22')).toMatchObject({ islem: false, kapali: true })
+    // Ara toplam + KDV genel toplamdan farklı
+    expect(kararDurumu({ ...g, toplamlar: { ...ORNEK.toplamlar, genel: ORNEK.toplamlar.genel + 5 }, kalemler }, '2026-12-22')).toMatchObject({ islem: false, kapali: true })
+    // Tolerans sınırı: n kuruş geçer, n+1 kuruş geçmez
+    expect(kararDurumu({ ...g, toplamlar: { ...ORNEK.toplamlar, araToplam: ORNEK.toplamlar.araToplam + n / 100, kdv: ORNEK.toplamlar.kdv - n / 100 }, kalemler }, '2026-12-22')).toMatchObject({ islem: true })
+    expect(kararDurumu({ ...g, toplamlar: { ...ORNEK.toplamlar, araToplam: ORNEK.toplamlar.araToplam + (n + 1) / 100 }, kalemler }, '2026-12-22')).toMatchObject({ islem: false })
+    // Kalem listesi verilmediyse (eski çağrılar) denetim yapılmaz
+    expect(kararDurumu({ ...g, toplamlar: ORNEK.toplamlar }, '2026-12-22')).toMatchObject({ islem: true })
+  })
+
   it('kararDurumu: genel toplam sonlu değilse ya da dolu geçerlilik çözülemiyorsa işlem AÇILMAZ (kapalı)', () => {
     const toplam = ORNEK.toplamlar
     expect(kararDurumu({ durum: 'gonderildi', gecerlilik: '2027-01-05', toplamlar: toplam }, '2026-12-22')).toMatchObject({ islem: true })

@@ -77,7 +77,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => teklifOnayMetni(metin, anahtar, degerler)
   const dsDil = dil === 'en' ? 'EN' : 'TR'
   const para = (tutar: number) => paraYaz(tutar, g.para)
-  const d = kararDurumu({ durum: g.durum, gecerlilik: g.gecerlilik, toplamlar: g.toplamlar }, bugun)
+  const d = kararDurumu({ durum: g.durum, gecerlilik: g.gecerlilik, toplamlar: g.toplamlar, kalemler: g.kalemler }, bugun)
   const kimlik = `${M('bl.tur-teklif')} · ${g.no}`
 
   // Geçerlilik metni: tarih yoksa ya da teklif kabul edilmişse boş (hücre ve satır çizilmez).
