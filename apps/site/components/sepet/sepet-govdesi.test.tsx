@@ -252,6 +252,34 @@ describe('sepet gövdesi: satış kipi (yalnız şalter AÇIKKEN çizilir, SE-1,
     expect(document.querySelector('[data-sepet-teklif]')).toBeNull()
   })
 
+  it('ürün adresi biliniyorsa ürün adı gerçek bağlantıdır; düz tık kabuğun onAc yolundan gider, değiştiricili tık tarayıcıya kalır (STS-103)', async () => {
+    const onAc = vi.fn()
+    const liste = listeKur([FIYATLI], { onAc, urunAdresi: (sku) => (sku === 'NIC-11901' ? '/tr/urun/nicotra-radyal-fan-p-nic-11901' : undefined) })
+    await ciz('tr', 'teklif', liste)
+    const baglanti = screen.getByRole('link', { name: 'Nicotra Radyal Fan' })
+    expect(baglanti.getAttribute('href')).toBe('/tr/urun/nicotra-radyal-fan-p-nic-11901')
+    expect(fireEvent.click(baglanti)).toBe(false)
+    expect(onAc).toHaveBeenCalledWith('NIC-11901')
+    onAc.mockClear()
+    expect(fireEvent.click(baglanti, { ctrlKey: true })).toBe(true)
+    expect(fireEvent.click(baglanti, { button: 1 })).toBe(true)
+    expect(onAc).not.toHaveBeenCalled()
+  })
+
+  it('ürün adresi yoksa ürün adı eski düğme davranışında kalır (onAc çağrılır)', async () => {
+    const onAc = vi.fn()
+    await ciz('tr', 'teklif', listeKur([FIYATLI], { onAc }))
+    expect(screen.queryByRole('link', { name: 'Nicotra Radyal Fan' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Nicotra Radyal Fan' }))
+    expect(onAc).toHaveBeenCalledWith('NIC-11901')
+  })
+
+  it('teklif bölümündeki kalemin adı da bağlantıdır (prototip satır 23)', async () => {
+    await ciz('tr', 'satis', listeKur([FIYATSIZ], { urunAdresi: () => '/tr/urun/vortice-p-vrt-30134' }), { teklifSkulari: new Set(['VRT-30134']) })
+    const bolum = document.querySelector('[data-sepet-teklif]') as HTMLElement
+    expect(within(bolum).getByRole('link', { name: 'Vortice Duvar Fanı' }).getAttribute('href')).toBe('/tr/urun/vortice-p-vrt-30134')
+  })
+
   it('kupon sepette YOKTUR (SE-19: kupon ödeme adım 4)', async () => {
     await ciz('tr', 'satis', listeKur([FIYATLI]))
     expect(screen.queryByText(/kupon/i)).toBeNull()

@@ -10,7 +10,10 @@ import SepetRotasi, { generateMetadata } from './page'
  * Yalnız `next/navigation` (404 atış olur) ve satış kipi okuması sahtedir; sözlük, rota tablosu, depo ve çizim GERÇEKTİR. Sepet = kabuğun listesi:
  * sayfada yapılan değişiklik depoya yazılır.
  */
-const kip = vi.hoisted(() => ({ acik: false }))
+const kip = vi.hoisted(() => ({ acik: false, teklifSkulari: [] as string[] | null }))
+vi.mock('@/lib/katalog/sayfa/teklif-skulari', () => ({
+  teklifSkulariYukle: async () => kip.teklifSkulari,
+}))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -44,6 +47,7 @@ async function ciz(lang: 'tr' | 'en') {
 
 beforeEach(() => {
   kip.acik = false
+  kip.teklifSkulari = []
   window.localStorage.clear()
   window.sessionStorage.clear()
   window.scrollTo = vi.fn()
@@ -103,6 +107,25 @@ describe('sepet sayfası (URN-353)', () => {
     await ciz('tr')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sepet')
     expect(screen.getByRole('link', { name: 'Siparişi tamamla →' }).getAttribute('href')).toBe('/tr/odeme')
+  })
+
+  it('şalter AÇIK: sayfanın okuduğu teklif SKU kümesi o kalemi "Teklif listesi" bölümüne ayırır (STS-103)', async () => {
+    kip.acik = true
+    kip.teklifSkulari = ['VRT-30134']
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify(KALEMLER))
+    await ciz('tr')
+    expect(document.querySelectorAll('[data-sepet-satir]').length).toBe(1)
+    expect(document.querySelectorAll('[data-sepet-teklif-satir]').length).toBe(1)
+  })
+
+  it('şalter AÇIK ama teklif kümesi okunamadı (null): sayfa TEKLİF kipinde çizilir, kalem sepete düşmez (STS-103)', async () => {
+    kip.acik = true
+    kip.teklifSkulari = null
+    window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify(KALEMLER))
+    await ciz('tr')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Teklif listesi')
+    expect(screen.queryByRole('link', { name: 'Siparişi tamamla →' })).toBeNull()
+    expect((await generateMetadata({ params: Promise.resolve({ lang: 'tr' }) })).title).toBe('Teklif listesi')
   })
 
   it('boş depo: boş durum; liste yokken özet çizilmez', async () => {
