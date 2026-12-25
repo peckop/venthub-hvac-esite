@@ -279,6 +279,23 @@ export const trEk = {
   'sy.yetki-yok': 'Rolünüz bu kayıtları değiştiremez; yalnız görüntüleyebilirsiniz.',
   'sy.siparis-kesildi': 'En yeni {n} sipariş gösteriliyor; eski siparişler bu ekranda yok.',
   'sy.gecmis-okunamadi': 'İşlem geçmişi okunamadı. Geçmiş boş değil, okuma başarısız oldu.',
+  // Okuma 42501 ile reddedilince (kullanıcı ekranı GÖREMİYOR); Kuponlar ekranıyla ORTAK metin (aynı değer).
+  'sy.goruntuleme-yok': 'Bu ekranı görüntüleme yetkin yok.',
+  // Panel › Site › Site kullanıcıları okuma ekranı (`app/[lang]/(panel)/panel/uyeler/metin-dilden.ts`): prototip sozluk-ek anahtarları AYNI adla; `uye-kesildi` prototipte yok.
+  // Rol adlarından Yönetici, Depo, Satış, Müşteri üretilmiş sözlükte hazır (`pn.rol-admin`, `pn.rol-warehouse`, `pn.rol-sales`, `ca.rol-musteri`): onlara bağlıdır.
+  'sy.alt-uye': 'Sitede hesap açan kişiler ve rolleri. Rolü yalnız firma sahibi (süper yönetici) değiştirir.',
+  'sy.bos-uye': 'Bu süzgeçte üye yok.',
+  'sy.bos-ac-uye': 'Sitede hesap açan kişiler burada görünür.',
+  'sy.s-musteri': 'Müşteri · {n}',
+  'sy.s-personel': 'Personel · {n}',
+  'sy.kayit-v': 'Kayıt {t}',
+  'sy.personel-git': 'Personel ve roller',
+  'sy.rol-super_admin': 'Süper yönetici',
+  'sy.rol-moderator': 'İçerik düzenleyici',
+  'sy.rol-viewer': 'Yalnız görüntüleme',
+  'sy.rol-kaydet': 'Rolü kaydet',
+  'sy.askiya-al': 'Askıya al',
+  'sy.uye-kesildi': 'En yeni {n} üye gösteriliyor; eski üyeler bu ekranda yok.',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -497,4 +514,19 @@ export const enEk = {
   'sy.yetki-yok': 'Your role cannot change these records; you can only view them.',
   'sy.siparis-kesildi': 'Showing the newest {n} orders; older orders are not on this screen.',
   'sy.gecmis-okunamadi': 'The activity history could not be read. It is not empty; the read failed.',
+  'sy.goruntuleme-yok': 'You do not have permission to view this screen.',
+  'sy.alt-uye': 'People with an account on the site and their roles. Only the company owner (super admin) changes roles.',
+  'sy.bos-uye': 'No members in this filter.',
+  'sy.bos-ac-uye': 'People who open an account on the site appear here.',
+  'sy.s-musteri': 'Customers · {n}',
+  'sy.s-personel': 'Staff · {n}',
+  'sy.kayit-v': 'Joined {t}',
+  'sy.personel-git': 'Staff and roles',
+  'sy.rol-super_admin': 'Super admin',
+  'sy.rol-moderator': 'Moderator',
+  // Prototipin "Viewer" metni üretilmiş sözlükte `pn.rol-viewer` olarak var (TR "İzleyici"); şartname TR adı "Yalnız görüntüleme" olduğu için ayrı anahtar, EN farklı sözle.
+  'sy.rol-viewer': 'View only',
+  'sy.rol-kaydet': 'Save role',
+  'sy.askiya-al': 'Suspend',
+  'sy.uye-kesildi': 'Showing the newest {n} members; older members are not on this screen.',
 } as const satisfies Readonly<Record<string, string>>
