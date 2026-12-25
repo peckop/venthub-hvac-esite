@@ -6,7 +6,9 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import type { DataTableHucre } from '@/components/ds/data/DataTable'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
+import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { type ListeBakisi, type ListeEylemi, type ListeSutunu,SunucuListe } from '@/components/panel/liste'
+import { metinDoldur } from '@/components/panel/liste/metin'
 import { urunKartiAdresi } from '@/lib/panel/adres'
 import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
 import { type KategoriAgaci, suzgecDegistir, type SuzgecAlani } from '@/lib/panel/urunler/agac'
@@ -18,7 +20,7 @@ import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
 
 import type { UrunMetni } from './metin'
 import { SeviyeSecici } from './seviye-secici'
-import { suzgecBloklari } from './suzgec-bloklari'
+import { aracSuzgeciOlarak, suzgecBloklari } from './suzgec-bloklari'
 
 /**
  * Panel › Ürünler listesi (TSR-259, D1a okuma; şartname UL-1..UL-92). Ortak panel liste kalıbının SUNUCU kipiyle çizilir
@@ -49,7 +51,16 @@ export interface UrunlerListeProps {
    * Sayfa bu prop'u #3807 sonrası (`SUZGEC_RPC_HAZIR`) bağlar.
    */
   agac?: KategoriAgaci | null
+  /**
+   * Alt durum şeridi özeti ("N model · G gizli · süzgeçte B", `pu.ozet-model`): N süzgeçsiz toplam model, G gizli (taslak ve arşiv) model sayısıdır.
+   * `katalog_panel_model_liste` bu iki sayıyı bugün DÖNDÜRMEZ (`toplam` süzgeçlidir); sayfa RPC'den alana dek verilmez ve şerit `{n} kayıt` yazar. Uydurma sayı yazılmaz.
+   */
+  ozet?: { toplam: number; gizli: number }
 }
+
+/** Prototip sütun genişlikleri (1366 ölçümü): Seri 280, Model ~275; token toplamı (arbitrary değer yok). Tür ve Durum kalanı paylaşır. */
+const SERI_GENISLIK = 'calc(var(--kolon-dar) + var(--bosluk-40))'
+const MODEL_GENISLIK = 'calc(var(--kolon-kart) - var(--bosluk-24))'
 
 const DURUM_ADI: Readonly<Record<UrunSatiri['durum'], string>> = { yayinda: 'pu.d-gorunur', taslak: 'pu.d-gizli', arsiv: 'pu.d-arsiv' }
 
@@ -101,7 +112,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
     {
       id: URUN_SIRA_AD,
       ad: M('pu.model'),
-      esnek: true,
+      genislik: MODEL_GENISLIK,
       siralanir: true,
       metin: (k) => adiYaz(k, dil),
       // UL-10: küçük resim prototipteki yerinde; RPC `gorsel_url` (tam https) dönerse resim, dönmezse (bugünkü imza ya da modelin görseli yok) boş kutu.
@@ -110,7 +121,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
         return gorsel === null ? { ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku, gorselKutu: true } : { ana: adiYaz(k, dil), alt: k.modelKodu ?? k.sku, gorsel }
       },
     },
-    { id: 'seri', ad: M('pu.seri'), siralanir: false, metin: (k) => k.aileAdTr ?? '', hucre: (k) => k.aileAdTr },
+    { id: 'seri', ad: M('pu.seri'), genislik: SERI_GENISLIK, siralanir: false, metin: (k) => k.aileAdTr ?? '', hucre: (k) => k.aileAdTr },
     // UL-12: alan RPC yanıtında yoksa "Henüz açık değil"; alan var ama boşsa "—".
     { id: 'tur', ad: M('pu.tur'), siralanir: false, kartGizle: !yeniAlan, metin: (k) => turAdiYaz(k, dil) ?? '', hucre: (k) => alanHucresi(turAdiYaz(k, dil)) },
     ...(durumSutunuVar
@@ -119,6 +130,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
             id: URUN_SUZGEC_DURUM,
             ad: M('pu.durum'),
             siralanir: false,
+            // Prototip kartında Tür satırı vardır, Durum yoktur (satırın solukluğu durumu zaten taşır); tablo etkilenmez.
+            kartGizle: true,
             metin: (k: UrunSatiri) => rozetler(k).map((r) => r.ad).join(', '),
             hucre: (k: UrunSatiri): DataTableHucre => ({ rozetler: rozetler(k) }),
           },
@@ -129,6 +142,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
       id: 'fiyat',
       ad: M('pu.c-fiyat-kd'),
       hiza: 'sag',
+      genislik: 'var(--sutun-tutar-en)',
       siralanir: false,
       oncelik: 7,
       metin: (k) => fiyatYaz(k.fiyat, dil) ?? '',
@@ -196,18 +210,31 @@ export function UrunlerListe(p: UrunlerListeProps) {
 
   /** Sol sütunda başlığı olan ama verisi/arka ucu olmayan bloklar (UL-39..41, UL-47, UL-60, UL-61): öğe gerçekten devre dışı. */
   const yokBlok = (baslik: string): FilterRailBlok => ({ baslik, ogeler: [{ ad: HAD, disabled: true }] })
-  // Grup, Tür, Marka (UL-39) ve Stok (UL-41): ağaç verilince seçenekli bloklar, verilmeyince bugünkü "Henüz açık değil" blokları (`suzgec-bloklari.ts`).
-  const [grupBlogu, turBlogu, markaBlogu, stokBlogu] = suzgecBloklari({ agac, suzgec: adresiOku(p.sorgu).suzgec, dil, M, onSec: suzgecSec })
+  // Sol sütunda yalnız ortak liste blokları durur (prototip UR-18: bu ekranda sütun-değer süzgeci yoktur, `suzgec: []`); yedi süzgeç ÜST ÇUBUKTADIR.
   const ekBloklar: FilterRailBlok[] = [
     yokBlok(M('lt.gorunum-kaydet')),
     yokBlok(M('lk.acilis')),
-    ...(grupBlogu === undefined || turBlogu === undefined || markaBlogu === undefined ? [] : [grupBlogu, turBlogu, markaBlogu]),
-    yokBlok(M('pu.f-fiyat')),
-    ...(stokBlogu === undefined ? [] : [stokBlogu]),
     yokBlok(M('t.grupla')),
     yokBlok(M('liste.ozet-tablo')),
     yokBlok(M('ds.belge-indir')),
   ]
+
+  /**
+   * Araç çubuğundaki yedi süzgeç, prototip sırasıyla: Grup, Tür, Seri, Marka, Durum, Fiyat aralığı, Stok (UR-5). Grup, Tür, Marka ve Stok ağaçtan
+   * (`suzgecBloklari`): ağaç yoksa o düğme yine yerindedir ve menüsü "Henüz açık değil"dir. Fiyat aralığı için RPC parametresi yoktur: düğme yerinde, seçilemez.
+   * Seri ve Durum kalıbın ürettiği süzgeçlerdir (adres `lk-s-seri`, `lk-s-durum`).
+   */
+  const blokDizisi = suzgecBloklari({ agac, suzgec: adresiOku(p.sorgu).suzgec, dil, M, onSec: suzgecSec })
+  const aracSuzgecDuzeni = (uretilen: ReadonlyMap<string, ListToolbarSuzgec>): ListToolbarSuzgec[] => {
+    const [grup, tur, marka, stok] = blokDizisi
+    const cevir = (b: FilterRailBlok | undefined): ListToolbarSuzgec[] => (b === undefined ? [] : [aracSuzgeciOlarak(b, HAD)])
+    const seri = uretilen.get(URUN_SUZGEC_SERI)
+    const durum = uretilen.get(URUN_SUZGEC_DURUM)
+    return [...cevir(grup), ...cevir(tur), ...(seri === undefined ? [] : [seri]), ...cevir(marka), ...(durum === undefined ? [] : [durum]), aracSuzgeciOlarak({ baslik: M('pu.f-fiyat') }, HAD), ...cevir(stok)]
+  }
+
+  // Alt durum şeridi (prototip `pu.ozet-model`): sayılar RPC'den gelirse; gelmezse kalıbın varsayılanı `{n} kayıt` (uydurma sayı yok).
+  const durumMetni = p.ozet === undefined ? undefined : metinDoldur(M('pu.ozet-model'), { n: p.ozet.toplam, g: p.ozet.gizli, b: p.toplam })
 
   const suzgecSecenekleri = {
     [URUN_SUZGEC_DURUM]: [
@@ -221,12 +248,8 @@ export function UrunlerListe(p: UrunlerListeProps) {
       p.seriDurumu === 'olculemedi' ? [{ deger: URUN_SERI_OKUNAMADI, ad: HAD }] : p.seriler.map((s) => ({ deger: s.deger, ad: s.ad })),
   }
 
-  // Seviye seçici (UR-4, URN-380): Seri artık gerçek; geçiş adreste (`seviyeGecisi`), ayrı rota yok.
-  const seviye: ReactNode = (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-      <SeviyeSecici secili="model" sorgu={p.sorgu} metin={metin} />
-    </div>
-  )
+  // Seviye seçici (UR-4, URN-380): Seri artık gerçek; geçiş adreste (`seviyeGecisi`), ayrı rota yok. Arama ve süzgeçlerle AYNI satırda durur (`aracOnu`).
+  const seviye: ReactNode = <SeviyeSecici secili="model" sorgu={p.sorgu} metin={metin} />
 
   /** Boş katalog (UL-88): tablo ve sol sütun yerine başlık + üç başlangıç kartı; seviye seçici, arama ve sayfalama yerinde kalır. */
   const baslangic: ReactNode = (
@@ -252,7 +275,6 @@ export function UrunlerListe(p: UrunlerListeProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-      {seviye}
       <SunucuListe<UrunSatiri>
         ad="urunler"
         etiket={M('pn.urunler')}
@@ -274,10 +296,15 @@ export function UrunlerListe(p: UrunlerListeProps) {
         suzgecYeri="arac"
         suzgecSecenekleri={suzgecSecenekleri}
         suzgecBasliklari={{ [URUN_SUZGEC_DURUM]: M('pu.durum'), [URUN_SUZGEC_SERI]: M('pu.seri') }}
+        aracSuzgecDuzeni={aracSuzgecDuzeni}
+        aracOnu={seviye}
+        durumMetni={durumMetni}
         ekBloklar={ekBloklar}
         satirDurumu={(k) => ({ soluk: k.durum !== 'yayinda' })}
         bakis={bakis}
         satirEylemleri={satirEylemleri}
+        // UR-10, UL-72: çift tık, Enter ve Model hücresindeki ad bağlantısı ürün kartını açar; tek tık hızlı bakıştır.
+        onSatir={(k) => router.push(urunKartiAdresi(dil, k.sku))}
         yuklenme={p.durum === 'yetkisiz' ? 'yetkisiz' : p.durum === 'olculemedi' ? 'hata' : 'hazir'}
         onYenidenDene={() => router.refresh()}
       />

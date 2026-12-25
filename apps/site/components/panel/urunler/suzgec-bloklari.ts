@@ -1,4 +1,5 @@
 import type { FilterRailBlok, FilterRailOge } from '@/components/ds/listing/FilterRail'
+import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { agacSecimiOku, daralt, type KategoriAgaci, type SuzgecAlani } from '@/lib/panel/urunler/agac'
 import { URUN_SUZGEC_STOK, urunStokDegeriMi } from '@/lib/panel/urunler/esleme'
 
@@ -40,6 +41,26 @@ function secenekBlogu(
     ...secenekler.map((o) => ({ id: o.deger, ad: o.ad, n: o.n, secili: secili === o.deger, onClick: () => sec(secili === o.deger ? null : o.deger) })),
   ]
   return { id, baslik, ogeler }
+}
+
+/** Seçilemeyen ("Henüz açık değil") araç çubuğu seçeneğinin değeri; seçilince hiçbir şey değişmez. */
+export const SUZGEC_YOK_DEGERI = '__henuz-acik-degil'
+
+/**
+ * Sol blok → araç çubuğu süzgeç düğmesi (prototip: yedi süzgeç üst çubukta). Seçilebilir öğesi olmayan blok (ağaç yok, arka uç yok) tek satırlık
+ * "Henüz açık değil" menüsüne döner: düğme prototipteki yerinde durur, seçim yapılamaz (`onSec` yok). Seçenekte `id` boşsa "Hepsi" sayılır.
+ */
+export function aracSuzgeciOlarak(blok: FilterRailBlok, yokAd: string): ListToolbarSuzgec {
+  const ogeler = blok.ogeler ?? []
+  if (!ogeler.some((o) => o.disabled !== true && o.onClick !== undefined)) {
+    return { baslik: blok.baslik, secenekler: [{ deger: SUZGEC_YOK_DEGERI, ad: yokAd }], secili: '' }
+  }
+  return {
+    baslik: blok.baslik,
+    secenekler: ogeler.map((o) => ({ deger: o.id ?? '', ad: o.ad })),
+    secili: ogeler.find((o) => o.secili === true && o.id !== undefined && o.id !== '')?.id ?? '',
+    onSec: (v) => ogeler.find((o) => (o.id ?? '') === v)?.onClick?.(),
+  }
 }
 
 export function suzgecBloklari(g: SuzgecBlokGirdisi): FilterRailBlok[] {

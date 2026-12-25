@@ -107,4 +107,8 @@ export interface ListeOrtak<T> {
   onYenidenDene?: () => void
   /** Listenin üstünde (araç çubuğundan önce) çizilen ekran bildirimi. */
   ust?: ReactNode
+  /** Araç çubuğunun SOLUNDA, aynı satırda çizilir (ör. Seri · Model seçici); arama ve süzgeçlerle tek satır olur (prototip Ürünler). */
+  aracOnu?: ReactNode
+  /** Alttaki yapışkan durum şeridinin yazısı (ör. "N model · N gizli · süzgeçte N"); verilmezse `{n} kayıt` (`ms.p-kayit-n`). */
+  durumMetni?: string
 }

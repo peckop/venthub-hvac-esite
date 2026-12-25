@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { sozluk } from '@/i18n'
 import { agacCoz, type KategoriAgaci } from '@/lib/panel/urunler/agac'
-import type { UrunSatiri } from '@/lib/panel/urunler/tipler'
+import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
 
 import { URUN_ONEKLERI, URUN_TUM_ANAHTARLAR, type UrunMetni } from './metin'
 import { UrunlerListe } from './urunler-liste'
@@ -16,6 +16,7 @@ const G2 = '22222222-2222-4222-8222-222222222222'
 const T1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
 const T2 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'
 const M1 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1'
+const S1 = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1'
 
 const dugum = (id: string, ad: string, n: number, ek: Record<string, unknown> = {}) => ({ id, kod: ad, ad_tr: ad, ad_en: null, sira: 1, model_sayisi: n, markalar: [{ id: M1, ad: 'Vortice', model_sayisi: n }], ...ek })
 const agac: KategoriAgaci | null = agacCoz({
@@ -35,7 +36,7 @@ const satir = (ek: Partial<UrunSatiri> = {}): UrunSatiri => ({
   kdvOrani: 20, gorselSayisi: 1, stokAdedi: 4, fiyat: null, ...ek,
 })
 
-function ciz(ek: { agac?: KategoriAgaci | null; sorgu?: string; satirlar?: UrunSatiri[] } = {}) {
+function ciz(ek: { agac?: KategoriAgaci | null; sorgu?: string; satirlar?: UrunSatiri[]; seriler?: SeriSecenegi[]; ozet?: { toplam: number; gizli: number } } = {}) {
   return render(
     <UrunlerListe
       durum="tamam"
@@ -44,48 +45,58 @@ function ciz(ek: { agac?: KategoriAgaci | null; sorgu?: string; satirlar?: UrunS
       sayfa={1}
       boyut={50}
       sorgu={ek.sorgu ?? ''}
-      seriler={[]}
+      seriler={ek.seriler ?? []}
       seriDurumu="tamam"
       dil="tr"
       metin={metin('tr')}
       agac={ek.agac}
+      ozet={ek.ozet}
     />,
   )
 }
 
-const blok = (baslik: string): HTMLElement => {
-  const b = screen.getAllByRole('region', { name: baslik })[0]
-  if (b === undefined) throw new Error(`blok yok: ${baslik}`)
-  return b
-}
+const ustSatir = (): HTMLElement => document.querySelector('[data-liste-ust-satir]') as HTMLElement
+
+/** Araç çubuğundaki süzgeç düğmeleri (menü açan düğmeler), soldan sağa. */
+const suzgecDugmeleri = (): HTMLElement[] =>
+  within(ustSatir())
+    .getAllByRole('button')
+    .filter((b) => b.getAttribute('aria-haspopup') === 'menu' && b.getAttribute('data-lt-diger') === null)
+
+const dugmeAdi = (b: HTMLElement): string => (b.textContent ?? '').replace('▾', '').trim()
 
 afterEach(() => {
   cleanup()
   yonlendir.replace.mockClear()
+  yonlendir.push.mockClear()
 })
 
-describe('Ürünler listesi: Grup, Tür, Marka, Stok blokları (ALT-442 A3 hazırlığı)', () => {
-  it('ağaç verilmediyse bugünkü ekran: dört blokta yalnız devre dışı "Henüz açık değil"', () => {
+describe('Ürünler listesi: yedi süzgeç üst çubukta (prototip UR-5)', () => {
+  it('sıra: Grup, Tür, Seri, Marka, Durum, Fiyat aralığı, Stok; sol sütunda süzgeç bloğu yok', () => {
+    ciz({ seriler: [{ deger: S1, ad: 'Lineo' }] })
+    expect(suzgecDugmeleri().map(dugmeAdi)).toEqual(['Grup', 'Tür', 'Seri', 'Marka', 'Durum', 'Fiyat aralığı', 'Stok'])
+    const ray = screen.getByRole('complementary', { name: /Süzgeç/ })
+    for (const ad of ['Grup', 'Tür', 'Marka', 'Stok', 'Fiyat aralığı', 'Seri', 'Durum']) expect(within(ray).queryByRole('region', { name: ad })).toBeNull()
+  })
+
+  it('ağaç yoksa Grup, Tür, Marka, Fiyat aralığı ve Stok yerinde durur; menüleri yalnız "Henüz açık değil", seçilince adres değişmez', () => {
     ciz()
-    for (const ad of ['Grup', 'Tür', 'Marka', 'Stok']) {
-      const dugmeler = within(blok(ad)).getAllByRole('button')
-      expect(dugmeler).toHaveLength(1)
-      expect(dugmeler[0]?.textContent).toContain('Henüz açık değil')
-      expect(dugmeler[0]?.getAttribute('aria-disabled')).toBe('true')
+    for (const ad of ['Grup', 'Tür', 'Marka', 'Fiyat aralığı', 'Stok']) {
+      const dugme = suzgecDugmeleri().find((b) => dugmeAdi(b) === ad)
+      expect(dugme, ad).toBeDefined()
+      fireEvent.click(dugme as HTMLElement)
+      const ogeler = screen.getAllByRole('menuitem')
+      expect(ogeler.map((o) => o.textContent)).toEqual(['Henüz açık değil'])
+      fireEvent.click(ogeler[0] as HTMLElement)
     }
+    expect(yonlendir.replace).not.toHaveBeenCalled()
   })
 
-  it('ağaç verilince seçenekler model sayısıyla çizilir', () => {
-    ciz({ agac })
-    const grup = within(blok('Grup'))
-    expect(grup.getByRole('button', { name: /Havalandırma/ }).textContent).toContain('5')
-    expect(grup.getByRole('button', { name: /Hidrolik/ }).textContent).toContain('2')
-    expect(within(blok('Stok')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Hepsi', 'Stokta var', 'Stokta yok'])
-  })
-
-  it('bir grup seçmek adresi yazar: lk-s-grup, sayfa 1, seviye gibi lk- dışı parametreler kalır', () => {
+  it('ağaç verilince Grup menüsü seçenekleri yazar; seçim lk-s-grup yazar, sayfa 1, lk- dışı parametreler kalır', () => {
     ciz({ agac, sorgu: 'kip=site&lk-p=3&lk-s-durum=yayinda' })
-    fireEvent.click(within(blok('Grup')).getByRole('button', { name: /Havalandırma/ }))
+    fireEvent.click(suzgecDugmeleri().find((b) => dugmeAdi(b) === 'Grup') as HTMLElement)
+    expect(screen.getAllByRole('menuitem').map((o) => o.textContent)).toEqual(['✓ Tüm gruplar', 'Havalandırma', 'Hidrolik'])
+    fireEvent.click(screen.getByRole('menuitem', { name: /Havalandırma/ }))
     expect(yonlendir.replace).toHaveBeenCalledTimes(1)
     const adres = String(yonlendir.replace.mock.calls[0]?.[0])
     const q = new URLSearchParams(adres.split('?')[1])
@@ -98,16 +109,44 @@ describe('Ürünler listesi: Grup, Tür, Marka, Stok blokları (ALT-442 A3 hazı
 
   it('grup değişince tür sıfırlanır (başka gruba ait tür adreste kalmaz)', () => {
     ciz({ agac, sorgu: `lk-s-grup=${G1}&lk-s-tur=${T1}` })
-    fireEvent.click(within(blok('Grup')).getByRole('button', { name: /Hidrolik/ }))
+    fireEvent.click(suzgecDugmeleri().find((b) => dugmeAdi(b).startsWith('Grup')) as HTMLElement)
+    fireEvent.click(screen.getByRole('menuitem', { name: /Hidrolik/ }))
     const q = new URLSearchParams(String(yonlendir.replace.mock.calls[0]?.[0]).split('?')[1])
     expect(q.get('lk-s-grup')).toBe(G2)
     expect(q.has('lk-s-tur')).toBe(false)
   })
 
-  it('stok seçimi lk-s-stok yazar; "Hepsi" siler; yol yalın kalır', () => {
-    ciz({ agac, sorgu: 'lk-s-stok=var' })
-    fireEvent.click(within(blok('Stok')).getByRole('button', { name: 'Hepsi' }))
-    expect(String(yonlendir.replace.mock.calls[0]?.[0])).toBe('/tr/panel/urunler')
+  it('seçili süzgeç düğmede "Başlık: değer" olarak görünür', () => {
+    ciz({ agac, sorgu: `lk-s-grup=${G1}` })
+    expect(suzgecDugmeleri().map(dugmeAdi)[0]).toBe('Grup: Havalandırma')
+  })
+
+  it('Seri · Model anahtarı arama ve süzgeçlerle AYNI satırdadır', () => {
+    ciz()
+    const el = ustSatir()
+    expect(within(el).getByRole('tab', { name: 'Model' }).getAttribute('aria-selected')).toBe('true')
+    expect(el.querySelector('input[type="search"]')).not.toBeNull()
+  })
+})
+
+describe('Ürünler listesi: alt durum şeridi', () => {
+  it('RPC özet sayılarını vermezse "{n} kayıt" yazar (uydurma sayı yok)', () => {
+    ciz()
+    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('1 kayıt')
+  })
+
+  it('özet sayıları verilince "N model · G gizli · süzgeçte B" yazar', () => {
+    ciz({ ozet: { toplam: 1306, gizli: 12 } })
+    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toContain('1306')
+  })
+})
+
+describe('Ürünler listesi: model adı', () => {
+  it('Model hücresindeki ad ürün kartına giden düğmedir', () => {
+    ciz()
+    fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: /Fan 1/ }))
+    expect(yonlendir.push).toHaveBeenCalledTimes(1)
+    expect(String(yonlendir.push.mock.calls[0]?.[0])).toContain('SKU-1')
   })
 })
 

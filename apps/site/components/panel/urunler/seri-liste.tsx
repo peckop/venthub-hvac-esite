@@ -103,9 +103,6 @@ export function SeriListe(p: SeriListeProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-        <SeviyeSecici secili="seri" sorgu={p.sorgu} metin={metin} />
-      </div>
       <SunucuListe<SeriSatiri>
         ad="seriler"
         etiket={M('pn.seriler')}
@@ -124,6 +121,7 @@ export function SeriListe(p: SeriListeProps) {
         bosSuzgec={M('pu.bos')}
         temizleAd={M('pu.temizle')}
         suzgecYeri="arac"
+        aracOnu={<SeviyeSecici secili="seri" sorgu={p.sorgu} metin={metin} />}
         suzgecSecenekleri={{ [URUN_SUZGEC_DURUM]: DURUM_SECENEKLERI.map((s) => ({ deger: s.deger, ad: M(s.anahtar) })) }}
         suzgecBasliklari={{ [URUN_SUZGEC_DURUM]: M('pu.durum') }}
         satirDurumu={(k) => ({ soluk: k.durum !== 'yayinda' })}

@@ -29,6 +29,11 @@ export interface SunucuListeProps<T> extends ListeOrtak<T> {
   ekBloklar?: FilterRailBlok[]
   /** Süzgeç seçeneklerinde seçilemeyen (bilgi satırı) değerler: seçilince hiçbir şey değişmez (ör. okunamayan seri listesi için "Henüz açık değil"). */
   secilemezDegerler?: readonly string[]
+  /**
+   * Araç çubuğu süzgeçlerinin son düzeni (yalnız `suzgecYeri = 'arac'`): `suzgecSecenekleri`nden üretilen süzgeçler kimliğiyle verilir; ekran
+   * kendi süzgeçlerini (ör. ağaçtan Grup, Tür, Marka; verisi olmayan "Henüz açık değil" düğmeleri) ekleyip SIRAYI belirler. Verilmezse üretilenler olduğu gibi.
+   */
+  aracSuzgecDuzeni?: (uretilen: ReadonlyMap<string, ListToolbarSuzgec>) => ListToolbarSuzgec[]
 }
 
 /** Sunucudan yanıt gelmezse bekleyen sorgu bu süre sonra bırakılır (başarısız istek durumda takılı kalmaz). */
@@ -85,27 +90,33 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
   })
 
   // Araç çubuğu kipi (AS-8): aynı seçenekler araç çubuğunda süzgeç düğmesi olur; sol blok çizilmez.
-  const aracSuzgecleri: ListToolbarSuzgec[] | undefined =
+  const uretilenAracSuzgecleri = new Map<string, ListToolbarSuzgec>(
     p.suzgecYeri !== 'arac'
-      ? undefined
-      : Object.entries(p.suzgecSecenekleri ?? {}).flatMap(([id, secenekler]): ListToolbarSuzgec[] => {
+      ? []
+      : Object.entries(p.suzgecSecenekleri ?? {}).flatMap(([id, secenekler]): Array<[string, ListToolbarSuzgec]> => {
           if (secenekler.length === 0) return []
           const secili = durum.suzgec[id]
           return [
-            {
-              baslik: p.suzgecBasliklari?.[id] ?? p.sutunlar.find((s) => s.id === id)?.ad ?? id,
-              secenekler: [{ deger: '', ad: M('isv.s-hepsi') }, ...secenekler.map((o) => ({ deger: o.deger, ad: o.ad ?? o.deger }))],
-              secili: secili ?? '',
-              onSec: (v: string) => {
-                if (p.secilemezDegerler?.includes(v) === true) return
-                const yeni: Record<string, string> = { ...durum.suzgec }
-                if (v === '') delete yeni[id]
-                else yeni[id] = v
-                onDurum({ ...durum, suzgec: yeni, sayfa: 1 })
+            [
+              id,
+              {
+                baslik: p.suzgecBasliklari?.[id] ?? p.sutunlar.find((s) => s.id === id)?.ad ?? id,
+                secenekler: [{ deger: '', ad: M('isv.s-hepsi') }, ...secenekler.map((o) => ({ deger: o.deger, ad: o.ad ?? o.deger }))],
+                secili: secili ?? '',
+                onSec: (v: string) => {
+                  if (p.secilemezDegerler?.includes(v) === true) return
+                  const yeni: Record<string, string> = { ...durum.suzgec }
+                  if (v === '') delete yeni[id]
+                  else yeni[id] = v
+                  onDurum({ ...durum, suzgec: yeni, sayfa: 1 })
+                },
               },
-            },
+            ],
           ]
-        })
+        }),
+  )
+  const aracSuzgecleri: ListToolbarSuzgec[] | undefined =
+    p.suzgecYeri !== 'arac' ? undefined : p.aracSuzgecDuzeni === undefined ? [...uretilenAracSuzgecleri.values()] : p.aracSuzgecDuzeni(uretilenAracSuzgecleri)
 
   return (
     <ListeCekirdegi
