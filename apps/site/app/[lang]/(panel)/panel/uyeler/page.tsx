@@ -8,6 +8,8 @@ import { dilMi, type Dil } from '@/lib/dil'
 import { panelAdresi } from '@/lib/panel/adres'
 import { adaGoreSirala, sayaclar, SUZGEC_KIMLIKLERI, suzgecCoz, suzgecUyar, type Suzgec } from '@/lib/panel/uyeler/gorunum'
 import { UYE_SAYFA_SINIRI, uyeleriOku } from '@/lib/panel/uyeler/okuma'
+import { oturumRolu } from '@/lib/panel/uyeler/oturum-rolu'
+import { ROL_YAZAN } from '@/lib/panel/uyeler/rol-yazma'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
 import { doldur } from '../site-siparisleri/metin-dilden'
@@ -25,9 +27,10 @@ const SUZGEC_ADI: Readonly<Record<Suzgec, 'sy.s-musteri' | 'sy.s-personel' | 'bb
 }
 
 /**
- * Panel › Site › Site kullanıcıları (şartname sartname-panelsite-iade-kupon-uye-sepet UY-1..UY-5): SALT OKUNUR. Kapı ilk satırda (page.test.tsx ölçer).
- * Veri yalnız oturumlu sunucu istemcisiyle okunur (RLS), yönetici anahtarı yok, yazma yok. "Personel ve roller" bağlantısı: panelin kullanıcılar ekranı
- * henüz kurulu olmadığı için devre dışıdır ("Henüz açık değil"). Rol seçici, Neden ve düğmeler kartta çizilir ama devre dışıdır. "Kayıt yok", "okunamadı" ve "yetkisiz" ayrı durumlardır.
+ * Panel › Site › Site kullanıcıları (şartname sartname-panelsite-iade-kupon-uye-sepet UY-1..UY-5). Kapı ilk satırda (page.test.tsx ölçer).
+ * Veri yalnız oturumlu sunucu istemcisiyle okunur (RLS), yönetici anahtarı yok. Yazma YALNIZ "Rolü kaydet": oturum rolü `super_admin` ise kart rol formunu çizer
+ * (sunucu eylemi `eylemler.ts` şartı ayrıca denetler); başka rolde rol seçici, Neden ve düğmeler kartta çizilir ama devre dışıdır ("Henüz açık değil").
+ * "Personel ve roller" bağlantısı: panelin kullanıcılar ekranı henüz kurulu olmadığı için devre dışıdır. "Kayıt yok", "okunamadı" ve "yetkisiz" ayrı durumlardır.
  */
 export default async function UyelerSayfasi({
   params,
@@ -63,7 +66,9 @@ export default async function UyelerSayfasi({
 }
 
 async function UyelerVerisi({ supabase, metin, lang, suzgec }: { supabase: SupabaseClient<Database>; metin: UyeMetni; lang: Dil; suzgec: Suzgec }) {
-  const okuma = await uyeleriOku(supabase)
+  const [okuma, rol] = await Promise.all([uyeleriOku(supabase), oturumRolu(supabase)])
+  // Yazma yüzeyi yalnız firma sahibine açılır; bu yalnız GÖSTERİMDİR, asıl kapı sunucu eylemi ve veritabanıdır.
+  const yazabilir = rol === ROL_YAZAN
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
   const sayi = sayaclar(okuma.uyeler)
@@ -83,7 +88,7 @@ async function UyelerVerisi({ supabase, metin, lang, suzgec }: { supabase: Supab
         <ul aria-label={metin['pn.site-kullanicilar']} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', margin: 0, padding: 0, listStyle: 'none' }}>
           {gorunen.map((u) => (
             <li key={u.id}>
-              <UyeKarti u={u} dil={lang} metin={metin} />
+              <UyeKarti u={u} dil={lang} metin={metin} yazabilir={yazabilir} />
             </li>
           ))}
         </ul>

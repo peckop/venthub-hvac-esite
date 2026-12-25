@@ -69,12 +69,24 @@ function ihlaller(metin: string, ad = 'x.ts'): string[] {
   return belirtecler(metin, ad).flatMap((b) => YASAK.filter((y) => y.desen.test(b.metin)).map((y) => `${b.satir}:${y.ad}`))
 }
 
+/**
+ * Ham metin ön süzgeci (STS-121): yasak desenlerden hiçbiri ham metinde geçmiyorsa ayrıştırma ATLANIR. Süzgeç ihlal KAÇIRAMAZ: bir belirteç metni
+ * dosyanın ardışık bir parçasıdır ve desenlerin hiçbiri çapa ya da öncül taşımaz, yani belirteçte eşleşen desen ham metinde de eşleşir (süzgeç
+ * `ihlaller`in üst kümesidir). Ayrıştırma yalnız yorum-içi geçişleri ayıklamak için gerekir. Süre: temiz dosyada tek geçiş (CI'da her dosyayı AST'ye
+ * çevirmek 5 sn sınırını aşıyordu, site büyüdükçe herkesi kırmızı yapardı).
+ */
+function onSuzgecGeciyor(metin: string): boolean {
+  return YASAK.some((y) => y.desen.test(metin))
+}
+
 /** Ağacı tarar: izinli olmayan dosyalarda ihlal listesi. */
 function agacTara(taban: string, izinli: (goreli: string) => boolean): { taranan: number; ihlal: string[] } {
   const dosyalar = dosyalariTopla(taban)
   const ihlal = dosyalar.flatMap((yol) => {
     const goreli = path.relative(taban, yol).replaceAll('\\', '/')
-    return izinli(goreli) ? [] : ihlaller(readFileSync(yol, 'utf8'), yol).map((i) => `${goreli}:${i}`)
+    if (izinli(goreli)) return []
+    const metin = readFileSync(yol, 'utf8')
+    return onSuzgecGeciyor(metin) ? ihlaller(metin, yol).map((i) => `${goreli}:${i}`) : []
   })
   return { taranan: dosyalar.length, ihlal }
 }
@@ -95,6 +107,34 @@ describe('INV-YENI-SITE-IC-NOT-SIZINTI-1: iade tutarı ve yönetici notu yalnız
     expect(IZINLI('lib/panel/iadeler/okuma.ts')).toBe(true)
     expect(IZINLI('app/[lang]/(panel)/panel/iadeler/iade-karti.tsx')).toBe(true)
     for (const yol of ['lib/panel/iadeler/gorunum.ts', 'lib/hesap/iade.ts', 'app/[lang]/(vitrin)/hesap/page.tsx', 'app/[lang]/(panel)/panel/kuponlar/page.tsx']) expect(IZINLI(yol), yol).toBe(false)
+  })
+
+  it('ön süzgeç ihlal kaçırmaz: ayrıştırıcının bulduğu her örnekte ham metin süzgeci de geçer; yalnız yorumda geçen ad süzgeçten geçer ama ihlal sayılmaz', () => {
+    const ihlalli = [
+      "const k = 'admin_notes'\n",
+      "const r = row.refund_amount\n",
+      "from('view_admin_returns')\r\n",
+      "rpc('admin_iade_detay')\n",
+      "import x from '@/lib/panel/iadeler/okuma'\n",
+      "const a = 'a//b'; const k = 'admin_notes'\n",
+      "const k = `refund_amount // sablon`\n",
+      "const k = 'ADMIN_NOTES'\n",
+      'const j = <a title="admin_notes">x</a>\n',
+    ]
+    for (const metin of ihlalli) {
+      expect(ihlaller(metin).length, metin).toBeGreaterThan(0)
+      expect(onSuzgecGeciyor(metin), metin).toBe(true)
+    }
+    const yalnizYorum = '// admin_notes burada yalnız anılır\nexport const x = 1\n'
+    expect(onSuzgecGeciyor(yalnizYorum)).toBe(true)
+    expect(ihlaller(yalnizYorum)).toEqual([])
+    expect(onSuzgecGeciyor("export const KOLON = 'id, status'\n")).toBe(false)
+  })
+
+  it('ön süzgeç her yasak ad için tek başına tetiklenir (ad ad), büyük harf ve CRLF dahil', () => {
+    for (const ad of ['admin_notes', 'refund_amount', 'admin_iade_', 'view_admin_returns', 'iadeler/okuma']) {
+      for (const metin of [`x('${ad}')\n`, `x('${ad.toUpperCase().replace('IADELER/OKUMA', 'iadeler/okuma')}')\r\n`]) expect(onSuzgecGeciyor(metin), metin).toBe(true)
+    }
   })
 
   describe('sabotaj: sahte dizinde bekçi kırmızı verir', () => {

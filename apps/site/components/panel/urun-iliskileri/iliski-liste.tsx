@@ -1,0 +1,100 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+
+import { type ListeBakisi, type ListeEylemi, type ListeSutunu, SunucuListe } from '@/components/panel/liste'
+import { type IliskiMetni, TUR_AD_ANAHTARI } from '@/lib/panel/urun-iliskileri/metin'
+import { gorunenAd, type IliskiListeSatiri, type IliskiSayimlari, SIRA_ILISKI, SIRA_ILISKILI, SIRA_URUN, SUZGEC_ILISKI, SUZGEC_URUN, VARSAYILAN_SIRA } from '@/lib/panel/urun-iliskileri/sorgu'
+import { ILISKI_TURLERI, type IliskiTuru } from '@/lib/panel/urun-iliskileri/tipler'
+
+/**
+ * Panel › Ürün ilişkileri tablosu (URN-383; UI-3, UI-4, UI-5, UI-8). SALT OKUNUR: yazma yolu yoktur (ilişki ürün kartı › İlişkiler sekmesinde yazılır).
+ * Ortak liste kalıbının SUNUCU kipiyle çizilir: arama, İlişki ve Ürün süzgeçleri, sıralama ve sayfa (50) adrestedir (`lk-` parametreleri); sayfa satırlarını sunucu
+ * bileşeni verir. Sütunlar: Ürün (kaynak; altında kod), İlişkili ürün (altında kod), İlişki (tür adı). Tek tık hızlı bakışı açar; çift tık ya da Enter kaynak ürünün
+ * kartını İlişkiler sekmesiyle açar (menü: aynı iki kart). Kaynak ürün adı hücre içi bağlantıdır (UI-5; DS `baglanti` hücresi, satırı açmaz: tıklama kartı İlişkiler sekmesiyle açar). Bağlantı hücresi yalnız adı taşır; kod hızlı bakışta ve aramada vardır.
+ */
+
+export type IliskiListeDurumu = 'tamam' | 'bos' | 'yetkisiz' | 'olculemedi'
+
+export interface IliskiListeProps {
+  durum: IliskiListeDurumu
+  satirlar: readonly IliskiListeSatiri[]
+  toplam: number
+  sayfa: number
+  boyut: number
+  /** Sayfanın searchParams'ından üretilmiş `lk-` sorgusu. */
+  sorgu: string
+  /** BÜTÜN ilişkilerin sayımı (süzgeç adetleri); veri yokken null (süzgeç bloğu çizilmez). */
+  sayimlar: IliskiSayimlari | null
+  urunSecenekleri: ReadonlyArray<{ deger: string; ad: string; n: number }>
+  dil: 'tr' | 'en'
+  metin: IliskiMetni
+}
+
+export function IliskiListe(p: IliskiListeProps) {
+  const router = useRouter()
+  const { metin, dil } = p
+  const M = (k: string): string => metin[k] ?? ''
+  const turAdi = (t: IliskiTuru): string => M(TUR_AD_ANAHTARI[t])
+  const kaynakAdi = (s: IliskiListeSatiri): string => gorunenAd(s.kaynakKodu, s.kaynakAdTr, s.kaynakAdEn, dil)
+  const hedefAdi = (s: IliskiListeSatiri): string => gorunenAd(s.hedefKodu, s.hedefAdTr, s.hedefAdEn, dil)
+  const kaynakKartiniAc = (s: IliskiListeSatiri): void => router.push(s.kaynakAdresi)
+  const hedefKartiniAc = (s: IliskiListeSatiri): void => router.push(s.hedefAdresi)
+
+  const sutunlar: ListeSutunu<IliskiListeSatiri>[] = [
+    { id: SIRA_URUN, ad: M('pi.c-urun'), esnek: true, siralanir: true, metin: (s) => `${kaynakAdi(s)} ${s.kaynakKodu}`, hucre: (s) => ({ baglanti: { ad: kaynakAdi(s), onClick: () => kaynakKartiniAc(s), ipucu: M('pi.urun-ac') } }) },
+    { id: SIRA_ILISKILI, ad: M('pi.c-hedef'), esnek: true, siralanir: true, oncelik: 3, metin: hedefAdi, hucre: (s) => ({ ana: hedefAdi(s), alt: s.hedefKodu }) },
+    { id: SIRA_ILISKI, ad: M('pk.il-tur'), siralanir: true, oncelik: 2, metin: (s) => turAdi(s.tur), hucre: (s) => turAdi(s.tur) },
+  ]
+
+  const bakis = (s: IliskiListeSatiri): ListeBakisi => ({
+    baslik: kaynakAdi(s),
+    alt: s.kaynakKodu,
+    ozet: [
+      [M('pi.c-urun'), kaynakAdi(s)],
+      [M('pi.c-hedef'), hedefAdi(s)],
+      [M('pk.il-tur'), turAdi(s.tur)],
+    ],
+    // İlk iki satır eylemi düğme olarak (UI-5): yalnız gezinme, yazma yok.
+    eylemler: [
+      { ad: M('pi.urun-ac'), ana: true, onClick: () => kaynakKartiniAc(s) },
+      { ad: M('pi.hedef-ac'), onClick: () => hedefKartiniAc(s) },
+    ],
+  })
+
+  const satirEylemleri = (s: IliskiListeSatiri): ListeEylemi[] => [
+    { ad: M('pi.urun-ac'), onClick: () => kaynakKartiniAc(s) },
+    { ad: M('pi.hedef-ac'), onClick: () => hedefKartiniAc(s) },
+  ]
+
+  // Süzgeç bloğu verisi olmayınca çizilmez (UI-3): sayımlar yoksa ya da hiç ilişki yoksa tür seçeneği verilmez.
+  const turSecenekleri =
+    p.sayimlar === null || p.sayimlar.toplam === 0 ? [] : ILISKI_TURLERI.map((t) => ({ deger: t, ad: turAdi(t), n: p.sayimlar?.tur[t] ?? 0 }))
+
+  return (
+    <SunucuListe<IliskiListeSatiri>
+      ad="urun-iliskileri"
+      etiket={M('pn.k-iliski')}
+      sutunAnahtar="urun-iliskileri"
+      sutunlar={sutunlar}
+      kimlik={(s) => s.id}
+      metin={metin}
+      dil={dil}
+      sayfaVerisi={{ satirlar: p.satirlar, toplam: p.toplam, sayfa: p.sayfa, boyut: p.boyut }}
+      sorgu={p.sorgu}
+      varsayilanSira={VARSAYILAN_SIRA}
+      ilkYon="artan"
+      aramaYerTutucu={M('pi.ara-ipucu')}
+      bos={M('pi.bos')}
+      bosSuzgec={M('pi.bos-ara')}
+      temizleAd={M('pu.temizle')}
+      suzgecSecenekleri={{ [SUZGEC_ILISKI]: turSecenekleri, [SUZGEC_URUN]: p.urunSecenekleri.map((o) => ({ deger: o.deger, ad: o.ad, n: o.n })) }}
+      suzgecBasliklari={{ [SUZGEC_ILISKI]: M('pk.il-tur'), [SUZGEC_URUN]: M('pi.c-urun') }}
+      bakis={bakis}
+      satirEylemleri={satirEylemleri}
+      onSatir={kaynakKartiniAc}
+      yuklenme={p.durum === 'yetkisiz' ? 'yetkisiz' : p.durum === 'olculemedi' ? 'hata' : 'hazir'}
+      onYenidenDene={() => router.refresh()}
+    />
+  )
+}

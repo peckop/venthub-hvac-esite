@@ -72,6 +72,9 @@ interface Sahne {
   urunMeta: Array<Record<string, unknown>>
   sayac: { validate: number; siparis: number; kalem: number; denetim: number; kipOkuma: number }
   siparisGovdesi: Record<string, unknown> | null
+  /** Jeton PATCH yaniti (status=eq.pending, return=representation): satir = bir satir guncellendi, bos = sifir satir, hata = HTTP 500. */
+  jetonYaniti: 'satir' | 'bos' | 'hata'
+  sayacJeton: number
 }
 
 const gecerliDogrulama = (kalemler: DogrulamaKalemi[] = [{ product_id: URUN, quantity: 2, unit_price: 500, price_list_id: 'pl-1' }]) => ({
@@ -122,6 +125,11 @@ function fetchKur() {
       return jsonCevap([{}], 201)
     }
     if (url.includes('/rest/v1/products?')) return jsonCevap(sahne.urunMeta)
+    if (url.includes('/rest/v1/venthub_orders') && yontem === 'PATCH' && url.includes('status=eq.pending')) {
+      sahne.sayacJeton++
+      if (sahne.jetonYaniti === 'hata') return new Response('x', { status: 500 })
+      return jsonCevap(sahne.jetonYaniti === 'bos' ? [] : [{ id: 'siparis-1' }])
+    }
     // PATCH (token kaydı), alarm kaydı, bildirim: başarılı ve boş.
     return new Response(null, { status: 204 })
   })
@@ -181,6 +189,8 @@ beforeEach(() => {
     urunMeta: [urunMeta()],
     sayac: { validate: 0, siparis: 0, kalem: 0, denetim: 0, kipOkuma: 0 },
     siparisGovdesi: null,
+    jetonYaniti: 'satir',
+    sayacJeton: 0,
   }
   fetchKur()
   simulator = setupDenoRuntime({
@@ -209,6 +219,30 @@ describe('pozitif kol (sayaçların gerçekten saydığının kanıtı)', () => 
     expect(sahne.sayac.siparis).toBe(1)
     expect(sahne.sayac.kalem).toBe(1)
     expect(r.json?.data?.amount).toBe(1000)
+  })
+
+  it('ALT-448: jeton yalnız bekleyen siparişe yazılır; tek satır güncellenince form döner', async () => {
+    const r = await cagir()
+    expect(r.status).toBe(200)
+    expect(sahne.sayacJeton).toBe(1)
+  })
+
+  it('ALT-448: sıfır satır güncellendiyse (sipariş artık bekleyen değil) form DÖNÜLMEZ: 409 ORDER_NOT_PAYABLE', async () => {
+    sahne.jetonYaniti = 'bos'
+    const r = await cagir()
+    expect(r.status).toBe(409)
+    expect(r.kod).toBe('ORDER_NOT_PAYABLE')
+    expect(r.json?.data).toBeUndefined()
+    expect(sahne.sayacJeton).toBe(1)
+  })
+
+  it('ALT-448: jeton yazımı belirsizse bir kez daha denenir, yine hataysa form DÖNÜLMEZ: 503', async () => {
+    sahne.jetonYaniti = 'hata'
+    const r = await cagir()
+    expect(r.status).toBe(503)
+    expect(r.kod).toBe('PAYMENT_TOKEN_STORE_FAILED')
+    expect(r.json?.data).toBeUndefined()
+    expect(sahne.sayacJeton).toBe(2)
   })
 
   it('boş kupon alanı (boş dize, boşluk, null, yok) ödemeyi engellemez', async () => {

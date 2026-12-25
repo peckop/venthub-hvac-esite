@@ -368,6 +368,13 @@ export const trEk = {
   'sy.hata-ag': 'Bağlantı kurulamadı. Yazdıklarınız duruyor; tekrar deneyin.',
   'sy.hata-kayit': 'Kayıt yapılamadı. Biraz sonra tekrar deneyin.',
   'sy.hata-dogrulama': 'Girilen bilgiler geçerli değil. Alanları kontrol edin.',
+  // Site kullanıcıları "Rolü kaydet" (STS-113 yazma dilimi; app/[lang]/(panel)/panel/uyeler): ortak hata iletileri yukarıdaki `sy.hata-*`, bu beşi ekrana özel.
+  'sy.uye-hata-son-sahip': 'Son firma sahibi düşürülemez; önce başka birini firma sahibi yapın.',
+  'sy.uye-hata-kendi-rol': 'Kendi rolünüzü değiştirme yetkiniz yok.',
+  'sy.uye-hata-yetkisiz': 'Rolü yalnız firma sahibi değiştirebilir.',
+  'sy.uye-rol-kaydedildi': 'Rol kaydedildi.',
+  'sy.uye-rol-onay': 'Bu kişi firma sahibi yetkisini kaybeder. Devam edilsin mi?',
+  'sy.uye-rol-onay-ver': 'Bu kişi firma sahibi yetkisi kazanır; kiracının her ayarını değiştirebilir. Devam edilsin mi?',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -668,4 +675,10 @@ export const enEk = {
   'sy.hata-ag': 'Could not connect. What you typed is kept; try again.',
   'sy.hata-kayit': 'The change could not be saved. Try again shortly.',
   'sy.hata-dogrulama': 'The information entered is not valid. Check the fields.',
+  'sy.uye-hata-son-sahip': 'The last company owner cannot be demoted; make someone else the owner first.',
+  'sy.uye-hata-kendi-rol': 'You are not allowed to change your own role.',
+  'sy.uye-hata-yetkisiz': 'Only the company owner can change a role.',
+  'sy.uye-rol-kaydedildi': 'Role saved.',
+  'sy.uye-rol-onay': 'This person will lose company owner permissions. Continue?',
+  'sy.uye-rol-onay-ver': 'This person will gain company owner permissions and can change every tenant setting. Continue?',
 } as const satisfies Readonly<Record<string, string>>
