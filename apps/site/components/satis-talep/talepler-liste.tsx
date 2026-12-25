@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { IstemciListe, type ListeSutunu } from '@/components/panel/liste'
+import { panelTarih } from '@/lib/panel/tarih'
 import {
   DURUM_ANAHTARLARI,
   KANAL_ANAHTARLARI,
@@ -38,13 +39,6 @@ import type { TalepMetni } from './metin'
 const BOLUM_SATIS = 'satis'
 
 const KAPAT_GEREKCESI = 'Talepler ziyaretçi kişisel verisi taşır; bugünkü liste salt okunur ve yalnız tablodur (STS-47), şartname bu özelliği istemiyor.'
-
-/** Tarih: sunucu ve tarayıcı aynı çıktıyı versin diye saat dilimi sabit (hidrasyon uyuşmazlığı olmaz). */
-function tarihYaz(iso: string, dil: 'tr' | 'en'): string {
-  const ms = Date.parse(iso)
-  if (Number.isNaN(ms)) return ''
-  return new Intl.DateTimeFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { dateStyle: 'short', timeZone: 'Europe/Istanbul' }).format(ms)
-}
 
 const tarihMs = (iso: string): number => {
   const ms = Date.parse(iso)
@@ -120,9 +114,9 @@ export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0
       id: 'tarih',
       ad: M('tl.c-tarih'),
       siralanir: true,
-      metin: (k) => tarihYaz(k.olusturma, dil),
+      metin: (k) => panelTarih(k.olusturma),
       siraAnahtar: (k) => tarihMs(k.olusturma),
-      hucre: (k) => tarihYaz(k.olusturma, dil),
+      hucre: (k) => panelTarih(k.olusturma),
     },
     {
       // Bölüm (prototip :91 `(t.bolum || 'satis')`): `satis_talep` Satış'ın tablosudur ve bölüm kolonu yoktur; her talep Satış bölümündedir. Servis ve Müşteri hizmetleri
@@ -177,7 +171,7 @@ export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0
       ust={kesildi ? <p role="status">{M('talep.kesildi').split('{n}').join(String(sinir))}</p> : undefined}
       bakis={(k) => ({
         baslik: M('tl.baslik-talep').split('{no}').join(k.no),
-        ozet: ozetSatirlari(k, M, etiket, dil),
+        ozet: ozetSatirlari(k, M, etiket),
         govde: <Ayrinti kayit={k} M={M} />,
       })}
     />
@@ -185,13 +179,13 @@ export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0
 }
 
 /** Çekmece alanları (§3, `satis_talep`'te karşılığı olanlar). Boş alan RecordPeek'te yazılmaz. */
-function ozetSatirlari(k: TalepKaydi, M: (a: string) => string, etiket: (h: Readonly<Record<string, string>>, kod: string) => string, dil: 'tr' | 'en'): Array<[string, ReactNode]> {
+function ozetSatirlari(k: TalepKaydi, M: (a: string) => string, etiket: (h: Readonly<Record<string, string>>, kod: string) => string): Array<[string, ReactNode]> {
   const birles = (...parcalar: Array<string | null>): string => parcalar.filter((p): p is string => p !== null && p !== '').join(' · ')
   const teknik = k.teknik === null ? '' : birles(k.teknik.debi === null ? null : `${k.teknik.debi} m³/h`, k.teknik.basinc === null ? null : `${k.teknik.basinc} Pa`, k.teknik.ses === null ? null : etiket(SES_ANAHTARLARI, k.teknik.ses))
   return [
     [M('tl.o-tur'), etiket(TUR_ANAHTARLARI, k.tur)],
     [M('tl.o-kaynak'), etiket(KAYNAK_ANAHTARLARI, k.kaynak)],
-    [M('tl.o-tarih'), tarihYaz(k.olusturma, dil)],
+    [M('tl.o-tarih'), panelTarih(k.olusturma)],
     [M('tl.o-kisi'), birles(k.ad, k.firma, k.rol === null ? null : etiket(ROL_ANAHTARLARI, k.rol))],
     [M('tl.o-iletisim'), birles(k.eposta, k.telefon)],
     [M('tl.o-proje'), birles(k.firma, k.projeAdi, k.il)],

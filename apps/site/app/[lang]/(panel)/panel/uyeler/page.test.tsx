@@ -174,7 +174,8 @@ describe('üyeler sayfası', () => {
     expect(rozet('2').textContent).toBe('Yönetici')
     const adsiz = kart('4')
     expect(rozet('4').textContent).toBe('Süper yönetici')
-    expect(adsiz.querySelector('summary strong')?.textContent).toBe('—')
+    // Kart başlığı kalıbın `ListeKartBasligi`'dır (summary > satır > başlık); ilk iç öğe başlıktır.
+    expect(adsiz.querySelector('summary > span > span')?.textContent).toBe('—')
     expect(adsiz.textContent).not.toContain('4,')
   })
 
@@ -292,6 +293,21 @@ describe('üyeler sayfası', () => {
   it('"yalnız süper yönetici değiştirir" notu çizilmez (oturumdaki rol bu ekranda okunmuyor)', async () => {
     await ac(UYELER, 'tr', 'hepsi')
     expect(screen.queryByText(/yalnız süper yönetici değiştirir/)).toBeNull()
+  })
+
+  it('kayıt tarihi panelTarih biçimindedir (gg.aa.yyyy, iki dilde de aynı)', async () => {
+    await ac(UYELER, 'tr', 'hepsi')
+    expect(within(kart('1')).getByText('Kayıt 01.12.2026')).toBeTruthy()
+    cleanup()
+    await ac(UYELER, 'en', 'hepsi')
+    expect(within(kart('1')).getByText('Joined 01.12.2026')).toBeTruthy()
+  })
+
+  it('"Personel ve roller" başlık bloğunda DEĞİL, süzgeç satırındadır (başlık bloğu yalnız başlık ve alt yazı)', async () => {
+    await ac(UYELER)
+    const git = screen.getByRole('button', { name: T['sy.personel-git'] })
+    expect(git.closest('div[style*="space-between"]')?.contains(screen.getByRole('tablist'))).toBe(true)
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.contains(git)).toBe(false)
   })
 
   it('EN dilinde metin ve adres İngilizce dilli', async () => {

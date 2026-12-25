@@ -236,7 +236,7 @@ describe('kilitler açıkken', () => {
       ['site-siparisleri', () => PanelOlcumSiteSiparisleri({ params: params('tr') }), () => PanelOlcumSiteSiparisleri({ params: params('de') }), 'ORNEK-2026-001'],
       ['iadeler', () => PanelOlcumIadeler({ params: params('tr') }), () => PanelOlcumIadeler({ params: params('de') }), 'ORNEK-2026-001'],
       ['kuponlar', () => PanelOlcumKuponlar({ params: params('tr') }), () => PanelOlcumKuponlar({ params: params('de') }), 'ORNEK10'],
-      ['uyeler', () => PanelOlcumUyeler({ params: params('tr') }), () => PanelOlcumUyeler({ params: params('de') }), 'Örnek Yönetici'],
+      ['uyeler', () => PanelOlcumUyeler({ params: params('tr') }), () => PanelOlcumUyeler({ params: params('de') }), 'Örnek Müşteri'],
     ])('%s: örnek kayıt görünür, tüm yazma düğmeleri devre dışı; geçersiz dil 404', async (_ad, tr, de, beklenen) => {
       render(await coz(await tr()))
       expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).not.toBe('')

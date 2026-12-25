@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
-import { Button } from '@/components/ds/button/Button'
+import { ListeBosKart, ListeSayfasi } from '@/components/panel/liste'
+import { TalepEkleDugmesi } from '@/components/satis-talep/talep-ekle-dugmesi'
 import { TaleplerListe } from '@/components/satis-talep/talepler-liste'
 import type { Dil } from '@/lib/dil'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
@@ -27,26 +28,19 @@ export async function TaleplerGovdesi({ supabase, lang, sorgu }: { supabase: Sup
   const metin = talepMetniDilden(lang)
 
   return (
-    <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
-      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)' }}>
-        <div>
-          <h1 style={{ margin: 0 }}>{metin['pn.talepler']}</h1>
-          <p style={{ margin: 0 }}>{metin['tl.alt']}</p>
-        </div>
-        <Button tur="cerceveli" disabled aria-disabled="true" title={metin['pu.henuz-acik-degil']}>
-          {metin['tl.ekle']}
-        </Button>
-      </header>
+    // Ortak liste sayfası kalıbı (TSR-277/278): H1 + alt yazı + yan boşluk 24 `ListeSayfasi`; ana düğme dolu kiremit. Tablo ve süzgeçler `TaleplerListe`'dedir.
+    <ListeSayfasi baslik={metin['pn.talepler']} alt={metin['tl.alt']}>
+      <TalepEkleDugmesi ad={metin['tl.ekle']} henuzAcik={metin['pu.henuz-acik-degil']} />
       {uyari === 'tamam' || uyari === 'yetkisiz' ? null : <p role="status">{metin[UYARI_ANAHTARLARI[uyari]]}</p>}
       {talepler.durum === 'olculemedi' ? (
         <p role="alert">{metin['talep.okunamadi']}</p>
       ) : talepler.durum === 'yetkisiz' ? (
         <p role="alert">{metin['talep.yetkisiz']}</p>
       ) : talepler.durum === 'bos' ? (
-        <p>{metin['tl.bos-yeni']}</p>
+        <ListeBosKart baslik={metin['tl.bos-yeni']} />
       ) : (
         <TaleplerListe kayitlar={talepler.satirlar.map(talepKaydi)} dil={lang} metin={metin} kesildi={talepler.kesildi} sinir={TALEP_SAYFA_SINIRI} sorgu={sorgu} />
       )}
-    </main>
+    </ListeSayfasi>
   )
 }

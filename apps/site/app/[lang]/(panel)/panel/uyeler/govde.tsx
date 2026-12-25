@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { Suspense } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
+import { ListeBosKart, ListeKartlari, ListeSayfasi, ListeSuzgecSatiri } from '@/components/panel/liste'
 import type { Dil } from '@/lib/dil'
 import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { adaGoreSirala, sayaclar, SUZGEC_KIMLIKLERI, suzgecUyar, type Suzgec } from '@/lib/panel/uyeler/gorunum'
@@ -11,7 +12,7 @@ import { oturumRolu } from '@/lib/panel/uyeler/oturum-rolu'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { ROL_YAZAN } from '@/lib/panel/uyeler/rol-yazma'
 import { doldur } from '../site-siparisleri/metin-dilden'
-import { SiparisSuzgeci } from '../site-siparisleri/suzgec'
+import { SuzgecUstSatiri } from '../site-siparisleri/ust-satir'
 import { type UyeMetni, uyeMetniDilden } from './metin-dilden'
 import { type RolEylemi, UyeKarti } from './uye-karti'
 
@@ -30,21 +31,15 @@ const SUZGEC_ADI: Readonly<Record<Suzgec, 'sy.s-musteri' | 'sy.s-personel' | 'bb
 export function UyelerGovdesi({ supabase, lang, suzgec, rolEylemi, taban = PANEL_KOKU }: { taban?: string; supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; rolEylemi?: RolEylemi }) {
   const metin = uyeMetniDilden(lang)
   return (
-    <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
-      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)' }}>
-        <div>
-          <h1 style={{ margin: 0 }}>{metin['pn.site-kullanicilar']}</h1>
-          <p style={{ margin: 0 }}>{metin['sy.alt-uye']}</p>
-        </div>
-        <Button tur="cerceveli" disabled aria-disabled="true" title={metin['pu.henuz-acik-degil']}>
-          {metin['sy.personel-git']}
-        </Button>
-      </header>
+    // Ortak liste sayfası kalıbı (TSR-277/278): H1 + alt yazı + yan boşluk 24 `ListeSayfasi`, kısa hap süzgeç `ListeSuzgecSatiri`, kart yığını `ListeKartlari`.
+    // "Personel ve roller" başlık satırından çıktı: eski başlık bloğu (başlık + alt yazı + düğme tek flex satırı) kalıbın PageTitle'ından farklıydı (sitede 120,7 px, prototipte 91 px);
+    // prototipte (PanelSite.dc.html:15) düğme süzgeçle aynı satırda sağdadır, başlık bloğunda yalnız başlık ve alt yazı kalır.
+    <ListeSayfasi baslik={metin['pn.site-kullanicilar']} alt={metin['sy.alt-uye']}>
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
         <UyelerVerisi taban={taban} supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} rolEylemi={rolEylemi} />
       </Suspense>
-    </main>
+    </ListeSayfasi>
   )
 }
 
@@ -60,21 +55,27 @@ async function UyelerVerisi({ supabase, metin, lang, suzgec, rolEylemi, taban }:
   const gorunen = adaGoreSirala(okuma.uyeler.filter((u) => suzgecUyar(suzgec, u.rol)))
   return (
     <>
-      <SiparisSuzgeci secenekler={secenekler} secili={suzgec} adresler={adresler} etiket={metin['pn.site-kullanicilar']} />
+      {/* "Personel ve roller" (prototip: süzgeçle aynı satırda sağda; prototipte bağlantı biçimli, burada çerçeveli kalır: DS bağlantı düğmesi `title` ipucunu siler, "Henüz açık değil" kaybolurdu).
+          Panelin kullanıcılar ekranı henüz kurulu değil, düğme çizilir ama devre dışıdır. */}
+      <SuzgecUstSatiri
+        suzgec={<ListeSuzgecSatiri secenekler={secenekler} secili={suzgec} adresler={adresler} etiket={metin['pn.site-kullanicilar']} henuzAcik={metin['pu.henuz-acik-degil']} />}
+        yan={
+          <Button tur="cerceveli" disabled aria-disabled="true" title={metin['pu.henuz-acik-degil']}>
+            {metin['sy.personel-git']}
+          </Button>
+        }
+      />
       {okuma.kesildi ? <p data-kesildi>{doldur(metin['sy.uye-kesildi'], { n: UYE_SAYFA_SINIRI })}</p> : null}
       {gorunen.length === 0 ? (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
-          <p style={{ margin: 0, fontWeight: 600 }}>{metin['sy.bos-uye']}</p>
-          <p style={{ margin: 0 }}>{metin['sy.bos-ac-uye']}</p>
-        </section>
+        <ListeBosKart baslik={metin['sy.bos-uye']} aciklama={metin['sy.bos-ac-uye']} />
       ) : (
-        <ul aria-label={metin['pn.site-kullanicilar']} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', margin: 0, padding: 0, listStyle: 'none' }}>
+        <ListeKartlari etiket={metin['pn.site-kullanicilar']}>
           {gorunen.map((u) => (
             <li key={u.id}>
-              <UyeKarti u={u} dil={lang} metin={metin} yazabilir={yazabilir} eylem={rolEylemi} />
+              <UyeKarti u={u} metin={metin} yazabilir={yazabilir} eylem={rolEylemi} />
             </li>
           ))}
-        </ul>
+        </ListeKartlari>
       )}
     </>
   )

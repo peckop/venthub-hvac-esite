@@ -101,7 +101,7 @@ const ESKI_ISLEM = eylem(async () => SONUC)
 
 describe('RSC sınırı: istemci bileşenlerine giden prop\'lar serileştirilebilir', () => {
   it('istemci bileşen adı taraması boş değil (tarama kendini boşa geçemez)', () => {
-    for (const ad of ['GecisAlani', 'KuponYeni', 'KuponDuzenle', 'KuponDurdur', 'RolFormu', 'DenemeAlani', 'SiparisSuzgeci']) expect(ISTEMCI.has(ad), ad).toBe(true)
+    for (const ad of ['GecisAlani', 'KuponYeni', 'KuponDuzenle', 'KuponDurdur', 'RolFormu', 'DenemeAlani', 'ListeSuzgecSatiri']) expect(ISTEMCI.has(ad), ad).toBe(true)
   })
 
   it('site siparişleri (eylemli ve eylemsiz)', async () => {

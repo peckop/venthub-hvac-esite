@@ -82,7 +82,7 @@ describe('talepler sayfası', () => {
     await expect(ac({ data: [], error: null }, taze(), 'de')).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
-  it('dolu: başlık, alt yazı, beş sütun, referans; "Talep ekle" devre dışı ve işlevsiz', async () => {
+  it('dolu: başlık, alt yazı, beş sütun, referans; "Talep ekle" dolu ana düğme: etkin, basınca yalnız "Henüz açık değil" der (hiçbir şey yazmaz)', async () => {
     await ac({ data: [satir()], error: null })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Müşteri talepleri')
     expect(screen.getByText(/Siteden ve telefon/)).toBeTruthy()
@@ -94,11 +94,22 @@ describe('talepler sayfası', () => {
     expect(within(tablo).getByText(GIZLI_AD)).toBeTruthy()
     expect(within(tablo).getByText(/AABBCCDD/)).toBeTruthy()
     const ekle = screen.getByRole('button', { name: 'Talep ekle' })
-    expect((ekle as HTMLButtonElement).disabled).toBe(true)
-    expect(ekle.getAttribute('aria-disabled')).toBe('true')
-    expect(ekle.getAttribute('title')).toBe('Henüz açık değil')
+    // Kalıbın ana düğmesi (TSR-277): çerçeveli değil, dolu kiremit; etkin görünür (eski "devre dışı" kalktı), ileti basınca çıkar.
+    expect((ekle as HTMLButtonElement).disabled).toBe(false)
+    expect(ekle.getAttribute('aria-disabled')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
     fireEvent.click(ekle)
+    expect(screen.getByRole('status').textContent).toBe('Henüz açık değil')
     expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
+    expect(screen.getByRole('table')).toBeTruthy()
+  })
+
+  it('tarih sütunu panelTarih biçimindedir (gg.aa.yyyy, her iki dilde aynı)', async () => {
+    await ac({ data: [satir()], error: null })
+    expect(within(screen.getByRole('table')).getByText('20.12.2026')).toBeTruthy()
+    cleanup()
+    await ac({ data: [satir()], error: null }, taze(), 'en')
+    expect(within(screen.getByRole('table')).getByText('20.12.2026')).toBeTruthy()
   })
 
   it('imha uyarısı yoksa (taze günlük) uyarı satırı çizilmez', async () => {

@@ -3,6 +3,8 @@ import { TextField } from '@/components/ds/form/TextField'
 import { Badge } from '@/components/ds/surface/Badge'
 import { Card } from '@/components/ds/surface/Card'
 import type { Dil } from '@/lib/dil'
+import { ListeKartBasligi } from '@/components/panel/liste'
+import { panelTarih } from '@/lib/panel/tarih'
 import { GecisAlani } from '@/components/panel/yazma-ortak/gecis-alani'
 import { kapaliGecisler, rozetSinifi, SIPARIS_SONRAKI, sonrakiDurumlar } from '@/lib/panel/site-siparisleri/gorunum'
 import type { SiparisKaydi } from '@/lib/panel/site-siparisleri/okuma'
@@ -79,9 +81,9 @@ export function SiparisKarti({ s, dil, metin, eylem, mobil = false }: { s: Sipar
   return (
     <Card data-siparis={s.id}>
       <details>
-        <summary style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', cursor: 'pointer' }}>
+        <summary style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', cursor: 'pointer' }}>
           <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
-            <strong>{s.no} · {tarihYaz(dil, s.tarih, false)}</strong>
+            <ListeKartBasligi>{s.no} · {panelTarih(s.tarih)}</ListeKartBasligi>
             <span style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
               <Badge sinif={rozetSinifi(s.durum)}>{kodMetni(metin, DURUM_ANAHTARI, s.durum)}</Badge>
               {s.odemeDurumu === null ? null : <Badge sinif={rozetSinifi(s.odemeDurumu)}>{kodMetni(metin, ODEME_ANAHTARI, s.odemeDurumu)}</Badge>}

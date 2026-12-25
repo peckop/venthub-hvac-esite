@@ -64,7 +64,7 @@ const EKRANLAR: readonly Ekran[] = [
   { ad: 'iadeler', ac: (s) => PanelOlcumIadeler({ params: params(), searchParams: sorgu(s) }), ornek: 'ORNEK-2026-001', bos: 'sy.bos-iade', yol: '/tr/panel-olcum/iadeler' },
   { ad: 'site-siparisleri', ac: (s) => PanelOlcumSiteSiparisleri({ params: params(), searchParams: sorgu(s) }), ornek: 'ORNEK-2026-001', bos: 'sy.bos-siparis', yol: '/tr/panel-olcum/site-siparisleri' },
   { ad: 'kuponlar', ac: (s) => PanelOlcumKuponlar({ params: params(), searchParams: sorgu(s) }), ornek: 'ORNEK10', bos: 'sy.bos-kupon', yol: '/tr/panel-olcum/kuponlar' },
-  { ad: 'uyeler', ac: (s) => PanelOlcumUyeler({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Yönetici', bos: 'sy.bos-uye', yol: '/tr/panel-olcum/uyeler' },
+  { ad: 'uyeler', ac: (s) => PanelOlcumUyeler({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Müşteri', bos: 'sy.bos-uye', yol: '/tr/panel-olcum/uyeler' },
   { ad: 'yazilar', ac: (s) => PanelOlcumYazilar({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek rehber yazısı', bos: 'yz.hic-yok', yol: null },
   { ad: 'talepler', ac: (s) => PanelOlcumTalepler({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Kişi Bir', bos: 'tl.bos-yeni', yol: null },
 ]
@@ -132,6 +132,22 @@ describe('?s= süzgeç sekmesi (ölçüm yolu)', () => {
     cleanup()
     render((await coz(await PanelOlcumIadeler({ params: params(), searchParams: sorgu({}) }))) as ReactElement)
     expect((await screen.findAllByText(/ORNEK-2026-001/)).length).toBeGreaterThan(0)
+  })
+
+  it.each([
+    ['site-siparisleri', 'Açık · 2', () => PanelOlcumSiteSiparisleri({ params: params(), searchParams: sorgu({}) })],
+    ['iadeler', 'Açık', () => PanelOlcumIadeler({ params: params(), searchParams: sorgu({}) })],
+    ['kuponlar', 'Etkin · 2', () => PanelOlcumKuponlar({ params: params(), searchParams: sorgu({}) })],
+    ['uyeler', 'Müşteri · 2', () => PanelOlcumUyeler({ params: params(), searchParams: sorgu({}) })],
+  ])('%s: ?s verilmezse varsayılan sekme üretimdeki gibi İLK sekmedir (Hepsi değil); tarih gg.aa.yyyy', async (_ad, secili, ac) => {
+    render((await coz(await ac())) as ReactElement)
+    const sekme = (await screen.findAllByRole('tab', { selected: true }))[0] as HTMLElement
+    expect(sekme.textContent?.startsWith(secili.split(' ')[0] ?? secili)).toBe(true)
+    if (secili.includes('·')) expect(sekme.textContent).toBe(secili)
+    expect(screen.queryByRole('tab', { name: /^Hepsi/, selected: true })).toBeNull()
+    const ozet = [...document.querySelectorAll('summary')].map((s) => s.textContent ?? '').join(' ')
+    expect(ozet).toMatch(/\d{2}\.\d{2}\.\d{4}/)
+    expect(ozet).not.toMatch(/\d{1,2} (Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara) \d{4}/)
   })
 
   it('uyeler: ?s=personel yalnız personel kartlarını gösterir; tanınmayan ?s=yok varsayılan sekmeye düşer', async () => {

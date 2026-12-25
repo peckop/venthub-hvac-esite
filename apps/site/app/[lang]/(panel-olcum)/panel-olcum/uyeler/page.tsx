@@ -9,7 +9,7 @@ import { UyelerGovdesi } from '../../../(panel)/panel/uyeler/govde'
  * Panel ölçüm yolu › Site kullanıcıları (STS-115): üretim sayfasının AYNI gövdesi (`govde.tsx`), sabit örnek veriyle. Kapı ilk iş (üretimde 404);
  * kilitler açıksa sahte SALT OKUNUR istemci (`lib/panel-olcum/istemci`). Üretim kapısını, gerçek istemci fabrikasını ve sunucu eylemini (`kaydetRol`) İÇE ALMAZ:
  * `rolEylemi` verilmez (sahte oturumda rol de yoktur), rol formu çizilir ama devre dışıdır ve hiçbir yazma çağrısı yapılmaz.
- * STS-125: `?bos=1` örnek veri yerine boş okuma verir; `?s=` süzgeç sekmesini seçer (yoksa Hepsi) ve sekmeler ölçüm yolunda kalır (`taban`).
+ * STS-125: `?bos=1` örnek veri yerine boş okuma verir; `?s=` süzgeç sekmesini seçer (yoksa üretimdeki gibi İLK sekme, Müşteri) ve sekmeler ölçüm yolunda kalır (`taban`).
  */
 export const dynamic = 'force-dynamic'
 
@@ -22,5 +22,5 @@ export default async function PanelOlcumUyelerSayfasi({ params, searchParams }: 
   const supabase = await panelOlcumIstemcisi(bos)
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return UyelerGovdesi({ supabase, lang, suzgec: suzgec === undefined ? 'hepsi' : suzgecCoz(suzgec), taban: PANEL_OLCUM_KOKU })
+  return UyelerGovdesi({ supabase, lang, suzgec: suzgecCoz(suzgec), taban: PANEL_OLCUM_KOKU })
 }
