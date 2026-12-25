@@ -205,6 +205,10 @@ describe('INV-KANBAN-ANLIK-4b · ARC-447: --label hafta-NN etiketsiz biten kart�
       k('e42', ['hafta-42'], '2026-10-07T12:00:00.000Z'), // etiketi 42 (tarih 41): etiket kazanır
       k('yok', []),
       k('bozuk', [], 'bozuk'),
+      k('h02', [], '2026-01-07T12:00:00.000Z'), // iki haneli doldurma: hafta-02
+      k('y52', [], '2026-12-28T12:00:00.000Z'), // ISO yıl sınırı: hafta-53
+      k('y53', [], '2027-01-01T12:00:00.000Z'),
+      k('y01', [], '2027-01-04T12:00:00.000Z'), // yeni yılın 1. haftası
     ]
     x.prepare('insert into kanban_boards values (?,?,?,?)').run('p2', JSON.stringify({ id: 'p2', title: 'P2', columns: [{ id: 'done', title: 'Done' }], tasks }), 1, 'x')
     x.close()
@@ -214,6 +218,13 @@ describe('INV-KANBAN-ANLIK-4b · ARC-447: --label hafta-NN etiketsiz biten kart�
     }
     expect(kos2('--label', 'hafta-41')).toEqual(['t41'])
     expect(kos2('--label', 'hafta-42')).toEqual(['e42', 't42'])
+    expect(kos2('--label', 'hafta-02')).toEqual(['h02'])
+    expect(kos2('--label', 'hafta-53')).toEqual(['y52', 'y53'])
+    expect(kos2('--label', 'hafta-01')).toEqual(['y01'])
+    // tarihsiz/bozuk kart hiçbir haftada çıkmaz
+    const hepsi = Array.from({ length: 53 }, (_, i) => kos2('--label', 'hafta-' + String(i + 1).padStart(2, '0'))).flat()
+    expect(hepsi).not.toContain('yok')
+    expect(hepsi).not.toContain('bozuk')
   })
 })
 

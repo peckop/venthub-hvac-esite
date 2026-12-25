@@ -216,7 +216,8 @@ function oku(a) {
       if (a.etiketler.length > 0) {
         const var_ = (t.labels || []).map(etiketAdi)
         // ARC-447: hafta-NN istenir ve kartın hiç hafta etiketi yoksa hafta bitiş tarihinden hesaplanır (kanban-tutarlilik ile aynı takvim).
-        const haftasi = var_.some(e => /^hafta-\d+$/.test(e)) ? null : bitisHaftasi(t.completedAt)
+        // Hesap yalnız hafta sorgusunda yapılır: başka sorgular kanban-tutarlilik.cjs'e bağımlı olmaz.
+        const haftasi = a.etiketler.some(e => /^hafta-\d+$/.test(e)) && !var_.some(e => /^hafta-\d+$/.test(e)) ? bitisHaftasi(t.completedAt) : null
         if (!a.etiketler.some(e => var_.includes(e) || e === haftasi)) continue
       }
       if (a.pano && !(String(pano.title).toLowerCase().includes(a.pano) || String(pano.id).toLowerCase() === a.pano)) continue
