@@ -1,0 +1,216 @@
+name: Hazirlik Uret (tip + sema tabani + test haritasi, salt-okuma)
+
+# ══════════════════════════════════════════════════════════════════════════════
+# NİÇİN VAR (ALT-451, ölçüldü 25 Aralık 2026)
+#
+# 18-25 Aralık'ta tip dosyasına 17, şema tabanına 9 elle dokunuş yapıldı; her biri keşifle
+# başladı: hangi komut, hangi sır, hangi kapı. Test haritası eşiği de iki kez bütün PR'ları durdurdu.
+# Bu iş akışı ÜRETİMİ otomatikleştirir, TESLİMİ değil.
+#
+# ⛔YAZMA İZNİ YOK: `contents: read`. Dal itmez, PR açmaz, issue açmaz. Çıktı ARTEFAKT olur;
+# depoya girmesi `node scripts/ci/hazirlik-al.cjs` + insanın açtığı PR ile olur (diff görülmeden
+# şema tabanı depoya girmez; aynı gerekçe sema-tabani-uret.yml'de).
+# ⛔PROD'A YAZMA YOK: yalnız `supabase gen types` (Management API okuması) ve `--schema-only` döküm.
+# ⛔KOD ÇALIŞTIRMA YÜZEYİ YOK: yalnız master'daki migration koşusu bitince (workflow_run, push, master)
+#   ya da zamanlı/elle; PR kodu bu iş akışında ÇALIŞMAZ (depo PUBLIC, sırlar var).
+#
+# KAPILAR GEVŞEMEZ: döküm doluluk eşikleri ve sır taraması sema-tabani-uret.yml ile AYNI; test haritası
+# eşikleri (uyarı 100, kapı 190) olduğu gibi kalır, bu iş haritayı yalnız üretir.
+# ══════════════════════════════════════════════════════════════════════════════
+
+on:
+  workflow_run:
+    workflows: ['Supabase Migrate']
+    types: [completed]
+    branches: [master]
+  # ZAMANLAYICI YOK (karar 53: yeni zamanlı iş Recep onayı ister); haftalık uyarıyı harita-nobetci verir, tazeleme elle tetiklenir.
+  workflow_dispatch:
+    inputs:
+      ne:
+        description: 'Ne uretilsin: hepsi | tip-taban | harita'
+        required: false
+        default: 'hepsi'
+
+# Repo PUBLIC: `permissions:` yazıldığı anda varsayılanlar DÜŞER ve `contents: read` olmadan checkout düşer.
+permissions:
+  contents: read
+
+concurrency:
+  group: hazirlik-uret-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  tip-taban:
+    # Migration koşusu BAŞARILI ve master'a itmeden gelmiş olmalı; elle tetikte `hepsi` ya da `tip-taban`.
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'master')
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.ne != 'harita')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Sırlar iş düzeyinde DEĞİL, yalnız kullanan adımlarda (aksiyon adımları görmez).
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+      # SIR VARLIĞI UZUNLUKLA ÖLÇÜLÜR, DEĞERİYLE DEĞİL (2026-09-04 olayı: değer günlüğe dökülmüştü).
+      - name: Sirlar var mi (FAIL-CLOSED, deger basilmaz)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          if [ "${#DB_URL}" -eq 0 ]; then echo "::error::SUPABASE_DB_URL sirri bos ya da tanimsiz."; exit 1; fi
+          if [ "${#SUPABASE_ACCESS_TOKEN}" -eq 0 ]; then echo "::error::SUPABASE_ACCESS_TOKEN sirri bos ya da tanimsiz."; exit 1; fi
+          echo "sirlar mevcut (uzunluk ${#DB_URL} ve ${#SUPABASE_ACCESS_TOKEN}, deger BASILMADI)."
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.101.0
+
+      # Tip dosyası: proje kimliği package.json'daki `supabase:gen` komutundan okunur (tip-drift kapısıyla AYNI kaynak).
+      - name: Tip dosyasi uret (Management API, salt-okuma)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p cikti
+          PROJE="$(node -e "const m=/--project-id\s+([A-Za-z0-9]+)/.exec(require('./package.json').scripts['supabase:gen']); if(!m){process.exit(2)}; process.stdout.write(m[1])")"
+          supabase gen types typescript --project-id "$PROJE" > cikti/database.types.ts
+          SATIR="$(wc -l < cikti/database.types.ts)"
+          grep -q 'export type Database' cikti/database.types.ts || { echo "::error::tip dosyasi Database tipi icermiyor (bos ya da bozuk)"; exit 1; }
+          [ "$SATIR" -ge 1000 ] || { echo "::error::tip dosyasi $SATIR satir < 1000 (bos dokum sayilir)"; exit 1; }
+          echo "tip dosyasi satir sayisi: $SATIR"
+
+      - name: Canli sema sayilari (salt-okuma, karsilastirma icin)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -tA -c "
+            select 'tablo=' || (select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE')
+                || ' pk=' || (select count(*) from pg_constraint c join pg_namespace n on n.oid=c.connamespace where n.nspname='public' and c.contype='p')
+                || ' unique=' || (select count(*) from pg_constraint c join pg_namespace n on n.oid=c.connamespace where n.nspname='public' and c.contype='u')
+                || ' fk=' || (select count(*) from pg_constraint c join pg_namespace n on n.oid=c.connamespace where n.nspname='public' and c.contype='f')
+                || ' indeks=' || (select count(*) from pg_indexes where schemaname='public')
+                || ' politika=' || (select count(*) from pg_policies where schemaname='public');
+          " | tee canli-sayilar.txt
+
+      - name: Sema dokumu al (--schema-only, VERI YOK)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          supabase db dump --db-url "$DB_URL" -f cikti/public_schema.sql
+          echo "dokum satir sayisi: $(wc -l < cikti/public_schema.sql)"
+
+      # Eşikler sema-tabani-uret.yml ile AYNI (2026-09-14 canlı ölçümünden TABAN); gevşetilmez.
+      - name: DOKUM DOLU MU (fail-closed)
+        run: |
+          set -euo pipefail
+          F=cikti/public_schema.sql
+          say() { grep -ci "$1" "$F" || true; }
+          T=$(say 'create table'); P=$(say 'primary key'); I=$(say 'create index\|create unique index')
+          R=$(say 'references '); L=$(say 'create policy')
+          echo "dokumde: tablo=$T pk=$P indeks=$I fk=$R politika=$L"
+          HATA=0
+          [ "$T" -ge 50  ] || { echo "::error::dokum tablo sayisi $T < 50";   HATA=1; }
+          [ "$P" -ge 40  ] || { echo "::error::dokum PRIMARY KEY $P < 40";    HATA=1; }
+          [ "$I" -ge 100 ] || { echo "::error::dokum CREATE INDEX $I < 100";  HATA=1; }
+          [ "$R" -ge 80  ] || { echo "::error::dokum REFERENCES $R < 80";     HATA=1; }
+          [ "$L" -ge 100 ] || { echo "::error::dokum CREATE POLICY $L < 100"; HATA=1; }
+          [ "$HATA" -eq 0 ] || exit 1
+
+      # Depo PUBLIC: artefakt da herkese açık ve döküm sonra PR ile depoya girer; bulgu varsa yükleme DURUR.
+      - name: SIR TARAMASI (fail-closed; bulgu varsa artefakt yuklenmez)
+        run: node scripts/security/dokum-sir-taramasi.cjs cikti/public_schema.sql cikti/database.types.ts canli-sayilar.txt
+
+      # Depodaki dosyalarla fark: bilgi amaçlı, kırmızı DEĞİL (fark = tazeleme gerekir demektir).
+      - name: Depodaki dosyalarla fark (bilgi)
+        run: |
+          {
+            echo "### Tip + taban uretildi (master $(git rev-parse --short HEAD))"
+            if diff -q cikti/database.types.ts src/types/database.types.ts >/dev/null; then echo "- tip dosyasi: depodakiyle AYNI"; else echo "- tip dosyasi: depodakinden FARKLI (tazeleme gerekir)"; fi
+            echo "- canli: $(cat canli-sayilar.txt)"
+            echo "- alma komutu: node scripts/ci/hazirlik-al.cjs"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Artefakta YALNIZ depoda zaten duran türden dosyalar girer (tip dosyası, şema tabanı); bağlantı bilgisi, sayı
+      # dosyası ya da veri satırı girmez. Bekçi testi (INV-HAZIRLIK-URET-1) yükleme yollarını bu listeyle sınar.
+      - name: Artefakt yukle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hazirlik-tip-taban
+          path: |
+            cikti/database.types.ts
+            cikti/public_schema.sql
+          retention-days: 7
+          if-no-files-found: error
+
+  harita:
+    # Yalnız elle; ölçüm bayat + kayıtsız uyarı eşiğini (100) aşmıyorsa üretim ATLANIR (boşuna 8 dk koşmaz).
+    # Bu iş sır ve iş düzeyi izin İÇERMEZ (bekçi testi sınar).
+    if: github.event_name == 'workflow_dispatch' && inputs.ne != 'tip-taban'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      UYARI_ESIGI: '100'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # FAIL-CLOSED: ölçüm okunamazsa iş KIRMIZI olur (ölçememek geçmek değildir). Eşik harita-nobetci ile aynı (100).
+      - name: Bayatlik olc
+        id: olc
+        run: |
+          set -uo pipefail
+          CIKTI="$(node scripts/ci/test-haritasi-uret.cjs --kontrol 2>&1)" || true
+          echo "$CIKTI"
+          SATIR="$(echo "$CIKTI" | grep -E '^\[harita\] sorun [0-9]+ · bayat kayıt [0-9]+ · kayıtsız test [0-9]+' | head -1)"
+          if [ -z "$SATIR" ]; then echo "::error::harita olcum satiri okunamadi (fail-closed)"; exit 1; fi
+          BAYAT="$(echo "$SATIR" | sed -E 's/.*bayat kayıt ([0-9]+).*/\1/')"
+          KAYITSIZ="$(echo "$SATIR" | sed -E 's/.*kayıtsız test ([0-9]+).*/\1/')"
+          TOPLAM=$((BAYAT + KAYITSIZ))
+          echo "toplam=$TOPLAM" >> "$GITHUB_OUTPUT"
+          echo "### Test haritasi: bayat $BAYAT + kayitsiz $KAYITSIZ = $TOPLAM (uyari esigi $UYARI_ESIGI, kapi 190)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Haritayi tazele (--bayat; yalniz bayat ve kayitsiz testler yeniden olculur)
+        if: ${{ fromJSON(steps.olc.outputs.toplam) > fromJSON(env.UYARI_ESIGI) }}
+        run: node scripts/ci/test-haritasi-uret.cjs --bayat --isci 2 --kopya cikti/harita.json
+
+      - name: Tazelenmis harita dogru mu (kontrol)
+        if: ${{ fromJSON(steps.olc.outputs.toplam) > fromJSON(env.UYARI_ESIGI) }}
+        run: node scripts/ci/test-haritasi-uret.cjs --kontrol --esik 190
+
+      # Artefakt üretici tarafından yazılan BAŞKA adlı kopyadır (--kopya; INV-CI-SECIM-1: seçiciye ait dosya adı bu iş akışında geçmez); hazirlik-al yerine koyar.
+      - name: Artefakt yukle
+        if: ${{ fromJSON(steps.olc.outputs.toplam) > fromJSON(env.UYARI_ESIGI) }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hazirlik-harita
+          path: cikti/harita.json
+          retention-days: 7
+          if-no-files-found: error

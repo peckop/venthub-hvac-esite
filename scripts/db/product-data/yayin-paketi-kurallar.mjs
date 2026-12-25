@@ -13,13 +13,17 @@ export const PAKETLER = {
 }
 export const AILE_ALANLARI = ['kapak_gorsel_yol', 'aciklama_tr', 'aciklama_en', 'olcu_cizimi']
 export const MODEL_ALANLARI = ['kisa_aciklama_tr', 'kisa_aciklama_en']
-/** Katalogdaki sağlık beyanları metne konmaz (OPS kararı 22 Aralık). */
-export const YASAK_SOZCUK = /virus|bakteri|bacteri|covid|pathogen|patojen|alerjen|allergen|alerji|allerg|mikrop|steril|dezenfek|disinfect|hijyen|hygien|enfeksiyon|infection|mikroorganizma|microorganism|sanitasy|sanitis|sanitiz|arit|purif|antimikrob|antimicrob|germicid|microb|mikrob/
+/** Katalogdaki sağlık beyanları metne konmaz (OPS kararı 22 Aralık). "arit" kökü ayrı kontrol edilir (ARIT_KOKU, aşağıda). */
+export const YASAK_SOZCUK = /virus|bakteri|bacteri|covid|pathogen|patojen|alerjen|allergen|alerji|allerg|mikrop|steril|dezenfek|disinfect|hijyen|hygien|enfeksiyon|infection|mikroorganizma|microorganism|sanitasy|sanitis|sanitiz|purif|antimikrob|antimicrob|germicid|microb|mikrob/
 /** Yazılı onay yolu (OPS-804): paket başına ayrı OPS iş numarası; bir paketin onayı ötekini açamaz. */
 export const OPS_ONAY_NO = { sanikit: '809', 'ca-we-d': '810' }
 /** Büyük İ, ü ve birleşik (NFD) karakterlerle atlatılmaz: aksan ve birleşik işaretler soyulur, küçük harfe çevrilir, sonra aranır. */
 export const normalMetin = (t) => String(t).replace(/\u00A0/g, '').normalize('NFKD').replace(/[\p{M}\p{Cf}\u00A0\u2010-\u2015-]/gu, '').replace(/ı/g, 'i').toLowerCase()
-export const yasakMi = (t) => typeof t === 'string' && YASAK_SOZCUK.test(normalMetin(t))
+/** KTL-334: "arit" (arıtma, arıtım, arıtıcı, arıtılır, arıtıp, arıtacak, arıtsın ...) kelime BAŞINDA aranır: önünde harf yok, arkasında "h" yok (Arithmetic). Harita, Clarity, Parity, Maritime, Charity takılmaz; ek listesi yok, bütün çekimler yakalanır.
+ *  Tire, NBSP ve benzeri ayırıcılar bu kontrolde boşluk sayılır ("hava-arıtıcı" kelime başı kalır); öteki sözcükler için normalMetin ayırıcıları siler. */
+export const ARIT_KOKU = /(?<!\p{L})arit(?!h)/u
+const aritMetni = (t) => String(t).replace(/[\u00A0\u2010-\u2015-]/g, ' ').normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').replace(/ı/g, 'i').toLowerCase()
+export const yasakMi = (t) => typeof t === 'string' && (YASAK_SOZCUK.test(normalMetin(t)) || ARIT_KOKU.test(aritMetni(t)))
 /** Kiracı SABİTTİR: manifestteki değer buna eşit olmayan paket çalışmaz (onaysiz-paket-yaz.mjs ONAYLI_KIRACI kalıbı). */
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 /** Performans değeri olmayan alanlara dokunulmaz: paket yalnız yukarıdaki alanları ve durumu yazar. */

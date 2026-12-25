@@ -15,6 +15,7 @@
  *   node scripts/ci/test-haritasi-uret.cjs --ham <klasor>         koşmadan, var olan ham kayıt klasöründen yaz (vitest-*.json aynı klasörde)
  *   node scripts/ci/test-haritasi-uret.cjs --kontrol              depodaki haritayı ağaçla karşılaştır (yazmaz; sorun varsa çıkış 1)
  *   Seçenekler: --isci N (varsayılan 6) · --parti N (varsayılan 12) · --cikti yol (varsayılan scripts/ci/test-haritasi.json) · --ham-sil
+ *   --kopya yol  yazılan haritanın bir KOPYASINI kökün altında bu yola da yazar (ALT-451: iş akışı artefaktı başka adla yükler; yalnız yazan kiplerde)
  *
  * KURULUM (ALT-294): vitest, `test-sec.cjs`in oturumuyla AYNI yoldan çözülür (kökün package.json'undan Node çözümlemesi); ağaç içindeki
  * worktree kendi `node_modules`'u yoksa ana depoya çözülür, kurulum yoksa açık hata verir. Ölçüm kiplerinde (--kontrol hariç) kurulu vitest
@@ -566,7 +567,7 @@ function kontrolEt(kok, testler, harita = null, metin = null) {
 // ---------------------------------------------------------------------------------------------------------------------------
 
 function argumanlariCoz(argv) {
-  const s = { ham: null, devam: null, yalniz: [], isci: 6, parti: 12, cikti: HARITA_YOLU, kontrol: false, hamSil: false, bayat: false, esik: null };
+  const s = { ham: null, devam: null, yalniz: [], isci: 6, parti: 12, cikti: HARITA_YOLU, kontrol: false, hamSil: false, bayat: false, esik: null, kopya: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--bayat') s.bayat = true;
@@ -578,6 +579,7 @@ function argumanlariCoz(argv) {
     } else if (a === '--isci') s.isci = Number.parseInt(argv[++i], 10);
     else if (a === '--parti') s.parti = Number.parseInt(argv[++i], 10);
     else if (a === '--cikti') s.cikti = argv[++i];
+    else if (a === '--kopya') s.kopya = argv[++i];
     else if (a === '--kontrol') s.kontrol = true;
     else if (a === '--ham-sil') s.hamSil = true;
     else throw new Error(`bilinmeyen argüman: ${a}`);
@@ -587,6 +589,9 @@ function argumanlariCoz(argv) {
   if (s.ham && s.devam) throw new Error('--ham (koşmadan işle) ile --devam (yarım koşuyu sürdür) birlikte verilemez');
   if (s.esik !== null && (!Number.isInteger(s.esik) || s.esik < 0)) throw new Error('--esik sıfır ya da pozitif tam sayı olmalı');
   if (s.esik !== null && !s.kontrol) throw new Error('--esik yalnız --kontrol ile kullanılır');
+  if (s.kopya !== null && (typeof s.kopya !== 'string' || s.kopya === '' || s.kopya.startsWith('--'))) throw new Error('--kopya bir yol ister');
+  if (s.kopya !== null && s.kontrol) throw new Error('--kopya yazmayan --kontrol ile kullanılamaz');
+  if (s.kopya !== null && (path.isAbsolute(s.kopya) || s.kopya.split(/[\\/]/).includes('..'))) throw new Error('--kopya köke göreli ve yukarı çıkmayan bir yol olmalı');
   if (s.bayat && (s.yalniz.length > 0 || s.kontrol || s.ham || s.devam)) throw new Error('--bayat, --yalniz/--kontrol/--ham/--devam ile birlikte verilemez');
   return s;
 }
@@ -781,6 +786,11 @@ async function calistir(argv, kok = path.resolve(__dirname, '..', '..')) {
     harita.testler = { ...birlesik, ...harita.testler };
   }
   fs.writeFileSync(path.join(kok, s.cikti), serilestir(harita), 'utf8');
+  if (s.kopya !== null) {
+    fs.mkdirSync(path.dirname(path.join(kok, s.kopya)), { recursive: true });
+    fs.copyFileSync(path.join(kok, s.cikti), path.join(kok, s.kopya));
+    process.stdout.write(`[harita] kopya yazıldı: ${s.kopya}\n`);
+  }
   process.stdout.write(`[harita] yazıldı: ${s.cikti} · kayıtlı test ${Object.keys(harita.testler).length}/${tumTestler.length} · ham kaydı olmayan ${ozet.kayitsiz.length}\n`);
   for (const t of ozet.kayitsiz.slice(0, 20)) process.stdout.write(`[harita]   kayıtsız: ${t}\n`);
   if (s.hamSil && !s.ham && path.basename(klasor).startsWith('vh-harita-') && path.dirname(klasor) === os.tmpdir()) fs.rmSync(klasor, { recursive: true, force: true });
