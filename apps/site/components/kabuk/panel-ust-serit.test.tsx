@@ -420,6 +420,21 @@ describe('çıkış', () => {
   })
 })
 
+describe('hesap paneli başlığı (STS-143)', () => {
+  it('başlık markanın adı, alt satır "Panel", ekran okuyucu adı "Hesap menüsü"; kullanıcı adı başlığa girmez', () => {
+    const tr = hesapKurucu({ dil: 'tr', metin, kullaniciAd: 'Ayşe Yılmaz', git: vi.fn() })
+    expect(tr.baslik).toBe('VentHub')
+    expect(tr.alt).toBe('Panel')
+    // Ekran okuyucu adı değişmedi: önceki başlıkla aynı sözlük anahtarı (`pn.hesap-menu`; tr değeri "Hesap ve firma").
+    expect(tr.adAria).toBe('Hesap ve firma')
+    const en = hesapKurucu({ dil: 'en', metin: modulMetniDilden('en'), kullaniciAd: 'Ayse Yilmaz', git: vi.fn() })
+    expect(en.baslik).toBe('VentHub')
+    expect(en.alt).toBe('Admin')
+    expect(en.adAria).toBe('Account and company')
+    expect(`${en.baslik}|${en.alt}`).not.toContain('Ayse')
+  })
+})
+
 describe('hesap satırları (saf)', () => {
   it('Siteyi gör yalnız siteHref varsa; bağlanmamış satırlar (Abonelik, Çıkış) pasif', () => {
     const git = vi.fn()

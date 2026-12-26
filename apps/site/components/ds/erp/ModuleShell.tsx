@@ -98,7 +98,7 @@ export interface ModuleShellProps {
   /** Modül menüsü katlı başlar (geniş belge, dar pencere). Katlıyken modül simgesinin üstüne gelince / basınca menü içeriğin üstünde açılır (içerik itilmez); » ile sabitlenir, « ile katlanır. Katlıyken en çok 3 sekme görünür. ? tuşu kısayol listesini açar. */
   menuKatli?: boolean;
   /** Kullanıcı simgesine basınca açılan kabuk menüsü (firma bilgileri, kullanıcılar, abonelik, siteyi gör) + ek (önizlemede "Şu kullanıcı gibi gör"). */
-  hesap?: { baslik?: string; alt?: React.ReactNode; satirlar?: Array<{ id: string; ad: string; alt?: string; href?: string; yeniSekme?: boolean; yakinda?: boolean; grup?: string; simge?: string; onClick?: (e: React.MouseEvent) => void }>; ek?: React.ReactNode };
+  hesap?: { baslik?: string; /** Diyalogun ekran okuyucu adı; verilmezse `baslik`. */ adAria?: string; alt?: React.ReactNode; satirlar?: Array<{ id: string; ad: string; alt?: string; href?: string; yeniSekme?: boolean; yakinda?: boolean; grup?: string; simge?: string; onClick?: (e: React.MouseEvent) => void }>; ek?: React.ReactNode };
   /** Bildirim zili (11-13): üst satırda zil + toplam sayı; basınca panel. Satır = bekleyen iş türü + sayı (alt: tutar), basınca ilgili liste. ek: panelin dibi (e-posta özeti seçimi). Verilmezse zil çizilmez. */
   bildirim?: { n?: number; baslik: string; alt?: React.ReactNode; bos?: string; simge?: string; satirlar?: Array<{ id: string; ad: string; alt?: string; onClick?: (e: React.MouseEvent) => void }>; ek?: React.ReactNode };
   /** VRP-3 (12-09): bağlantı rozeti — bağlantı yokken ya da eşitlenmemiş kayıt varken zilin solunda; basınca Eşitleme ekranı. */
@@ -226,7 +226,7 @@ export function ModuleShell({ isler, siteHref, moduller = [], secili, uygulama, 
     {hGruplar.map((g) => { const L = hS.filter((x) => x.grup === g && x.id !== 'cikis'); return L.length ? <React.Fragment key={g}>{hBaslik(g)}{L.map((x) => hSatirA(x))}</React.Fragment> : null; })}
     {hCik ? <div data-hesap-cikis="" style={{ marginTop: 'var(--bosluk-12)', paddingTop: 'var(--bosluk-8)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>{hSatirA(hCik, true)}</div> : null}
   </>;
-  const hesapEl = hesap ? <Panel acik={hp} mobil={mobil} taraf="sol" genislik={400} onKapat={() => setHp(false)} metin={metin} baslik={hesap.baslik} alt={hesap.alt}>
+  const hesapEl = hesap ? <Panel acik={hp} mobil={mobil} taraf="sol" genislik={400} onKapat={() => setHp(false)} metin={metin} baslik={hesap.baslik} adAria={hesap.adAria} alt={hesap.alt}>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)' }}>{hGovde}
     {hesap.ek ? <div style={{ marginTop: 'var(--bosluk-16)', paddingTop: 'var(--bosluk-16)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>{hesap.ek}</div> : null}</div>
   </Panel> : null;

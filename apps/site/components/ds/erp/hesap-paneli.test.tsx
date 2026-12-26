@@ -151,6 +151,26 @@ describe('hesap paneli', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('başlık görünür ad, alt satır Panel; dialog adı adAria (Hesap menüsü); kullanıcı adı yalnız kartta', () => {
+    render(
+      <ModuleShell yeniGorunum moduller={MODULLER} secili="teklifler" metin={METIN} kullaniciHarf="AY" kullaniciAd="Ayşe Yılmaz" hesap={{ baslik: 'VentHub', adAria: 'Hesap menüsü', alt: 'Panel', satirlar: SATIRLAR }}>
+        {null}
+      </ModuleShell>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /AY|ÖK/ }))
+    const pano = screen.getByRole('dialog', { name: 'Hesap menüsü' })
+    expect(within(pano).getByText('VentHub').style.fontWeight).toBe('700')
+    const ust = within(pano).getByText('VentHub').parentElement as HTMLElement
+    expect(ust.textContent).toBe('VentHubPanel')
+    expect(pano.textContent?.match(/Ayşe Yılmaz/g)).toHaveLength(1)
+    expect((pano.querySelector('[data-hesap-kart]') as HTMLElement).textContent).toContain('Ayşe Yılmaz')
+  })
+
+  it('adAria verilmezse dialog adı başlıktır (öteki çağıranlar değişmez)', () => {
+    const pano = ac()
+    expect(pano.getAttribute('aria-label')).toBe('Hesap')
+  })
+
   it('erişilebilirlik: axe ihlali yok', async () => {
     const pano = ac()
     expect((await axe(pano)).violations).toEqual([])

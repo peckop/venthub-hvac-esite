@@ -66,4 +66,6 @@ export const PANEL_MODUL_ANAHTARLARI = [
   'bd.k-gorev', 'bd.k-izlenen', 'bd.k-bekleyen', 'yd.tum-bos',
   // STS-143: hesap panelinin grup başlıkları (HESAP · GÖRÜNÜM · YARDIM · OTURUM).
   'pn.hg-hesap', 'pn.hg-gorunum', 'pn.hg-yardim', 'pn.hg-oturum',
+  // STS-143: hesap panelinin başlığı (sitenin marka adı) ve alt satırı ("Panel").
+  'ds.genel-kapak-ust', 'pn.panel',
 ] as const
