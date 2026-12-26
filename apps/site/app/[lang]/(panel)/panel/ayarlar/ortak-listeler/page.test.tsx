@@ -174,11 +174,18 @@ describe('Ortak listeler sayfası: kabuk ve kartlar', () => {
     for (const tur of ['odeme', 'teslim', 'para', 'proje']) expect(document.querySelectorAll(`[data-ol-kart="${tur}"] [data-ol-kullanim]`)).toHaveLength(0)
   })
 
-  it('tam sayı kutusu YALNIZ ölçü biriminde (satırda ve ekleme formunda); öbür dört kartta yok', async () => {
+  it('ayar kalıbı kabı: ızgara `data-kalip="ayar"` içinde, en çok --ayar-sayfa (prototipte 1366 ve 1604 px 880 px tek sütun)', async () => {
+    await ac({ saglayici: veriVar })
+    const kap = document.querySelector('[data-kalip="ayar"]') as HTMLElement
+    expect(kap.style.maxWidth).toBe('var(--ayar-sayfa)')
+    expect(kap.querySelector(':scope > [data-vh-ortak-liste]')).not.toBeNull()
+  })
+
+  it('tam sayı kutusu YALNIZ ölçü birimi satırlarında (prototipin ekleme formunda kutu yok); öbür dört kartta yok', async () => {
     await ac({ saglayici: veriVar })
     for (const tur of ['odeme', 'teslim', 'para', 'proje']) expect(within(document.querySelector(`[data-ol-kart="${tur}"]`) as HTMLElement).queryAllByLabelText('Tam sayı')).toHaveLength(0)
     const birim = within(document.querySelector('[data-ol-kart="birim"]') as HTMLElement)
-    expect(birim.getAllByLabelText('Tam sayı')).toHaveLength(BIRIMLER.length + 1)
+    expect(birim.getAllByLabelText('Tam sayı')).toHaveLength(BIRIMLER.length)
   })
 
   it('TRY yerel para: "Yerel para" rozeti ve ipucu; Pasif kutusu ve Sil yok; USD ve EUR Pasif ve Sil taşır', async () => {
@@ -203,7 +210,7 @@ describe('Ortak listeler sayfası: kabuk ve kartlar', () => {
     const sayfa = document.querySelector('main#icerik') as HTMLElement
     const kontroller = Array.from(sayfa.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button, textarea, select'))
     expect(kontroller.length).toBeGreaterThan(60)
-    for (const k of kontroller) expect(k.disabled, k.outerHTML.slice(0, 120)).toBe(true)
+    for (const k of kontroller) expect(k.matches(':disabled'), k.outerHTML.slice(0, 120)).toBe(true)
     for (const d of Array.from(sayfa.querySelectorAll('button'))) {
       const ipucu = d.closest('[title]')?.getAttribute('title') ?? ''
       expect(ipucu === HAD || /kayıtta kullanılıyor; silinemez/.test(ipucu), d.textContent ?? '').toBe(true)
@@ -307,18 +314,21 @@ describe('Ortak listeler sayfası: ölçü birimi kartı (birim_sozlugu)', () =>
 })
 
 describe('Ortak listeler sayfası: ayar yedeği (yalnız admin ve super_admin)', () => {
-  it('super_admin: kart çizilir, yetki metni YOK; indir, dosya seç, seçilenleri yaz hepsi devre dışı', async () => {
+  it('super_admin: kart çizilir, yetki metni YOK; indir düğmesi ve yedek dosyası alanı devre dışı ("Seçilenleri yaz" yalnız fark çıkınca belirir, yok)', async () => {
     await ac({ rol: 'super_admin' })
     const yedek = document.querySelector('[data-ol-yedek]') as HTMLElement
     expect(yedek).not.toBeNull()
     expect(within(yedek).getByRole('heading', { level: 3 }).textContent).toBe('Ayar yedeği')
     expect(yedek.textContent).toContain(sozluk('tr')['ol.yd-ac'])
     expect(yedek.querySelector('[data-ol-yd-yetki]')).toBeNull()
-    for (const ad of ['Yedeği indir (JSON)', 'Dosya seç', 'Seçilenleri yaz']) {
-      const d = within(yedek).getByRole('button', { name: ad }) as HTMLButtonElement
-      expect(d.disabled).toBe(true)
-      expect(d.title).toBe('Henüz açık değil')
-    }
+    const d = within(yedek).getByRole('button', { name: 'Yedeği indir (JSON)' }) as HTMLButtonElement
+    expect(d.disabled).toBe(true)
+    expect(d.title).toBe('Henüz açık değil')
+    const dosya = yedek.querySelector('input[type="file"]') as HTMLInputElement
+    expect(dosya.matches(':disabled')).toBe(true)
+    expect(yedek.textContent).toContain('Yedek dosyası')
+    expect(yedek.textContent).toContain('Dosya seç')
+    expect(within(yedek).queryByText('Seçilenleri yaz')).toBeNull()
   })
 
   it('admin: kart çizilir ve "Yedeği yalnız Firma sahibi yazabilir" metni çıkar', async () => {

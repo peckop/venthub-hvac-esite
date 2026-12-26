@@ -16,17 +16,26 @@ import { YedekKarti } from './yedek-karti'
  */
 export const IZGARA_SUTUNLARI = 'repeat(auto-fit, minmax(min(100%, 520px), 1fr))'
 
+/**
+ * Ayar kalıbı kabı (prototip `PanelShell kalip="ayar"`, ayar menüsü yokken dal: `data-kalip="ayar"`, dikey flex, aralık `--bosluk-24`, en çok `--ayar-sayfa`).
+ * `--ayar-sayfa` 880 px'tir ve yalnız `[data-olcu="panel"]` kapsamında tanımlıdır (`tokens/panel.css`); telefonda (`data-olcu="mobil"`) tanımsızdır, kap tam genişlik olur.
+ * Kap olmadan ızgara pencere genişliğine yayılıp iki sütuna bölünüyordu (1366 ve 1604 px'te prototip 880 px tek sütun).
+ */
+export const AYAR_KALIBI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)', maxWidth: 'var(--ayar-sayfa)' } as const
+
 export function OrtakEkran({ kartlar, metin, yedekMetni, yedek, bolum }: { kartlar: readonly KartModeli[]; metin: OrtakMetni; yedekMetni: OrtakMetni; yedek: YedekGorunumu; bolum: Bolum | null }): ReactNode {
   return (
-    <div data-vh-ortak-liste="" style={{ display: 'grid', gridTemplateColumns: IZGARA_SUTUNLARI, gap: 'var(--bosluk-16)', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))' }}>
-      <p data-ol-kural="" style={{ gridColumn: '1 / -1', margin: 0, fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>
-        {metin['ol.kural']}
-      </p>
-      {kartlar.map((k) => (
-        <OrtakKart key={k.tur} kart={k} metin={metin} />
-      ))}
-      {yedek.cizilir ? <YedekKarti metin={yedekMetni} yetkiMetni={yedek.yetkiMetni} /> : null}
-      <BolumeIn bolum={bolum} />
+    <div data-kalip="ayar" style={AYAR_KALIBI}>
+      <div data-vh-ortak-liste="" style={{ display: 'grid', gridTemplateColumns: IZGARA_SUTUNLARI, gap: 'var(--bosluk-16)', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))' }}>
+        <p data-ol-kural="" style={{ gridColumn: '1 / -1', margin: 0, fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>
+          {metin['ol.kural']}
+        </p>
+        {kartlar.map((k) => (
+          <OrtakKart key={k.tur} kart={k} metin={metin} />
+        ))}
+        {yedek.cizilir ? <YedekKarti metin={yedekMetni} yetkiMetni={yedek.yetkiMetni} /> : null}
+        <BolumeIn bolum={bolum} />
+      </div>
     </div>
   )
 }

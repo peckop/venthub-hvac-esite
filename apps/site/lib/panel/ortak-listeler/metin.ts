@@ -19,7 +19,7 @@ export const ORTAK_ANAHTARLARI = [
   'ol.yeni-kod', 'ol.yeni-ad', 'ol.yer-odeme', 'ol.yer-teslim', 'ol.yer-para', 'ol.yer-proje', 'st.bi-yeni', 'st.bi-yeni-yer', 'st.bi-ekle',
   'ol.yer-ad-odeme', 'ol.yer-ad-teslim', 'ol.yer-ad-para', 'ol.yer-ad-proje', 'ol.yer-ad-birim',
   // ayar yedeği
-  'ol.yd-baslik', 'ol.yd-ac', 'ol.yd-yetki', 'ol.yd-indir', 'ol.yd-sec', 'ol.yd-yaz', 'bk.yd-indir',
+  'ol.yd-baslik', 'ol.yd-ac', 'ol.yd-yetki', 'ol.yd-indir', 'ol.yd-sec', 'ol.yd-dosya', 'ol.yd-dosya-ac', 'bk.yd-indir',
 ] as const
 
 /** Değer adlarının anahtarları: ödeme `ca.odeme-<kod>`, para `pf.p-<KOD>`, proje türü `ds.teklif-*` (teklif formuyla aynı kayıt). Teslim şekli adsızdır. */
@@ -35,4 +35,4 @@ export const BIRIM_AD_ONEKI = 'pk.b2-'
 export type OrtakMetni = Readonly<Record<string, string>>
 
 /** Telefonda ve masaüstünde ayar yedeği kartının (istemci) ihtiyaç duyduğu anahtarlar. */
-export const YEDEK_ANAHTARLARI = ['ol.yd-baslik', 'ol.yd-ac', 'ol.yd-yetki', 'ol.yd-indir', 'ol.yd-sec', 'ol.yd-yaz', 'bk.yd-indir', 'pu.henuz-acik-degil'] as const
+export const YEDEK_ANAHTARLARI = ['ol.yd-baslik', 'ol.yd-ac', 'ol.yd-yetki', 'ol.yd-indir', 'ol.yd-sec', 'ol.yd-dosya', 'ol.yd-dosya-ac', 'bk.yd-indir', 'pu.henuz-acik-degil'] as const

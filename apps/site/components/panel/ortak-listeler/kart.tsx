@@ -4,7 +4,6 @@ import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { CheckboxField } from '@/components/ds/form/CheckboxField'
 import { TextField } from '@/components/ds/form/TextField'
-import { Badge } from '@/components/ds/surface/Badge'
 import { Card } from '@/components/ds/surface/Card'
 import { metinDoldur } from '@/components/panel/liste/metin'
 import type { KartModeli, KartTuru, SatirModeli } from '@/lib/panel/ortak-listeler/kartlar'
@@ -60,9 +59,10 @@ function Satir({ s, metin }: { s: SatirModeli; metin: OrtakMetni }): ReactNode {
         </span>
       )}
       {s.yerel ? (
-        <Badge sinif="nesnel" title={M('ol.h-ol-yerel')} data-ol-yerel="">
+        // Prototip `pasifYok`: Pasif kutusu ve Sil yerine düz soluk yazı (rozet DEĞİL, satır 20,7 px); neden `title` ve `ol.h-ol-yerel` ipucunda kalır.
+        <span data-ol-yerel="" title={M('ol.h-ol-yerel')} style={SOLUK}>
           {M('ol.yerel')}
-        </Badge>
+        </span>
       ) : (
         <>
           <CheckboxField secili={s.pasif} disabled neden={HAD}>
@@ -83,7 +83,7 @@ function Satir({ s, metin }: { s: SatirModeli; metin: OrtakMetni }): ReactNode {
   )
 }
 
-/** Ekleme formu (şartname OL-13): kod, ad, (yalnız birimde) "Tam sayı" kutusu ve düğme; hepsi devre dışı. */
+/** Ekleme formu (şartname OL-13; prototip `data-ol-yeni`): kod, ad ve düğme; hepsi devre dışı. Prototipin ekleme satırında "Tam sayı" kutusu YOKTUR (yeni birim `tam: false` ile eklenir; kutu yalnız mevcut satırlarda). */
 function YeniForm({ tur, metin }: { tur: KartTuru; metin: OrtakMetni }): ReactNode {
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
@@ -96,11 +96,6 @@ function YeniForm({ tur, metin }: { tur: KartTuru; metin: OrtakMetni }): ReactNo
       <span title={HAD} style={{ flex: '1 1 var(--alan-sayi)', minWidth: 0 }}>
         <TextField etiket={M('ol.yeni-ad')} deger="" yerTutucu={M(`ol.yer-ad-${tur}`)} disabled />
       </span>
-      {birim ? (
-        <CheckboxField secili={false} disabled neden={HAD}>
-          {M('st.bi-tam')}
-        </CheckboxField>
-      ) : null}
       <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
         {M('st.bi-ekle')}
       </Button>
@@ -122,22 +117,25 @@ export function OrtakKart({ kart, metin }: { kart: KartModeli; metin: OrtakMetni
       >
         <SectionHeading id={baslikKimligi} seviye={3} baslik={kart.baslik} />
         <p style={{ margin: 0, ...KUCUK_YAZI, lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{kart.aciklama}</p>
-        {kart.durum === 'tamam' ? (
-          <ul data-ol-satirlar="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', margin: 0, padding: 0, listStyle: 'none' }}>
-            {kart.satirlar.map((s) => (
-              <Satir key={s.kod} s={s} metin={metin} />
-            ))}
-          </ul>
-        ) : kart.durum === 'bos' ? (
-          <p data-ol-bos="" role="status" style={{ margin: 0, ...SOLUK }}>
-            {M('ol.bos')}
-          </p>
-        ) : (
-          <p data-ol-durum={kart.durum} role="alert" style={{ margin: 0, ...KUCUK_YAZI, color: 'hsl(var(--text-body))' }}>
-            {M(kart.durum === 'yetkisiz' ? 'liste.yetkisiz' : 'liste.okunamadi')}
-          </p>
-        )}
-        <YeniForm tur={kart.tur} metin={metin} />
+        {/* Prototip `data-ol-satirlar`: satırlar ve ekleme formu AYNI dikey kapta, aralık `--bosluk-2` (form satırların 2 px altında; ayrı kap olsaydı kartın 8 px aralığı gelirdi). */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)' }}>
+          {kart.durum === 'tamam' ? (
+            <ul data-ol-satirlar="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', margin: 0, padding: 0, listStyle: 'none' }}>
+              {kart.satirlar.map((s) => (
+                <Satir key={s.kod} s={s} metin={metin} />
+              ))}
+            </ul>
+          ) : kart.durum === 'bos' ? (
+            <p data-ol-bos="" role="status" style={{ margin: 0, ...SOLUK }}>
+              {M('ol.bos')}
+            </p>
+          ) : (
+            <p data-ol-durum={kart.durum} role="alert" style={{ margin: 0, ...KUCUK_YAZI, color: 'hsl(var(--text-body))' }}>
+              {M(kart.durum === 'yetkisiz' ? 'liste.yetkisiz' : 'liste.okunamadi')}
+            </p>
+          )}
+          <YeniForm tur={kart.tur} metin={metin} />
+        </div>
       </section>
     </Card>
   )
