@@ -23,6 +23,8 @@ export const CALLBACK_SINIRI = { uc: 'auth-callback', pencereMs: 600_000, azami:
 export const CALLBACK_GENEL_SINIRI = { uc: 'auth-callback-genel', pencereMs: 600_000, azami: 60 } as const
 const GENEL_ANAHTAR_BASLIKLARI = new Headers({ 'x-real-ip': '192.0.2.2' })
 
+let sonTavanUyarisiMs = Number.NEGATIVE_INFINITY
+
 export const dynamic = 'force-dynamic'
 
 const BASLIKLAR = { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' } as const
@@ -47,7 +49,12 @@ export async function GET(istek: Request): Promise<Response> {
   if (denenebilir && !oranSiniri(CALLBACK_GENEL_SINIRI, GENEL_ANAHTAR_BASLIKLARI).izin) {
     // Site geneli tavan doldu: sahte çerezle doldurulmuş olabilir ya da gerçek bir yük (kabul edilen kalan risk, kart ALT-371 ek sertleştirme).
     // Günlük görünür olsun diye uyarı yazılır; adres, kod ve IP yazılmaz.
-    gunluk('uyari', 'auth-callback-genel-tavan-doldu')
+    // Pencere başına tek satır: reddedilen her istek günlüğü şişirmesin.
+    const simdi = Date.now()
+    if (simdi - sonTavanUyarisiMs >= CALLBACK_GENEL_SINIRI.pencereMs) {
+      sonTavanUyarisiMs = simdi
+      gunluk('uyari', 'auth-callback-genel-tavan-doldu')
+    }
     denenebilir = false
   }
   if (denenebilir) {

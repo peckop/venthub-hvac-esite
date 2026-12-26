@@ -65,6 +65,8 @@ export function oturumCerezAdlari(cerezler: readonly CerezOgesi[], anahtar: stri
  * okunur: tek çerez yazıldıysa eski `.N` parçalarının hepsi, parçalar yazıldıysa eski tek çerez ve yazılan en büyük numaranın ÖTESİNDEKİ
  * parçalar silinir; numarası içeride kalıp yazılmayan parça yeni oturumun değişmeyen parçasıdır ve KALIR. Hiç oturum çerezi
  * yazılmadıysa (beklenmez) eskilerin hepsi silinir.
+ * Bilinen sınır (güvenlik incelemesi): yeni oturumun gerçek parça sayısı bilinmez, yazılan en büyük numara esas alınır; DEĞİŞMEYEN parça en sonda
+ * ise (`.2` aynı, yalnız `.0`/`.1` yazıldı) o parça silinir ve oturum yarım kalır. Güvenli yöne kırılır (kullanıcı yeniden girer), olasılığı düşüktür.
  */
 export function eskiOturumCerezleri(mevcutAdlar: readonly string[], yazilanAdlar: ReadonlySet<string>, anahtar: string): string[] {
   const numara = (ad: string): number | null => (ad.startsWith(`${anahtar}.`) && /^\d+$/.test(ad.slice(anahtar.length + 1)) ? Number(ad.slice(anahtar.length + 1)) : null)

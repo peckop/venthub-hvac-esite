@@ -33,7 +33,7 @@ export function tabloKaydi(dil: Dil, bolum: string, slug: string): TabloKaydi | 
  * dahil) ilk parçası ve klasörü tabloda olmayan `panel` (ERP kabuğu). Bilinmeyen ilk parça (`/tr/rastgele`) sayfa çizilmeden 404'tür; aksi halde her
  * rastgele ad ISR önbelleğine kalıcı 404 kaydı bırakırdı (ALT-375). Tek kaynak tablodur; yeni kök klasör eklenirse `kok-parcasi.test.ts` kırmızı verir.
  */
-const KLASORU_TABLODA_OLMAYAN_KOKLER: ReadonlySet<string> = new Set(['panel'])
+const KLASORU_TABLODA_OLMAYAN_KOKLER: ReadonlySet<string> = new Set(['panel', 'panel-olcum'])
 
 const BILINEN_KOKLER: ReadonlyMap<Dil, ReadonlySet<string>> = new Map(
   DILLER.map((dil) => [
