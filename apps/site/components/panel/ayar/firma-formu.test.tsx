@@ -427,7 +427,9 @@ describe('Ayar kabuğu (okuma kipi)', () => {
       // Prototip: alt yazı okla yan yana TEK blokta, başlığın altında (başlık satırının içinde).
       const satir = document.querySelector('[data-ayar-baslik]') as HTMLElement
       expect(satir.contains(screen.getByText('Alt yazı'))).toBe(true)
-      expect(screen.getByRole('heading', { level: 1 }).parentElement?.contains(screen.getByText('Alt yazı'))).toBe(true)
+      const blok = satir.children[1] as HTMLElement
+      expect(blok.contains(screen.getByRole('heading', { level: 1 }))).toBe(true)
+      expect(blok.contains(screen.getByText('Alt yazı'))).toBe(true)
     })
 
     it('kırıntı verilmezse bağlantı çizilmez (başlık tek başına)', () => {
