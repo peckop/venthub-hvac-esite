@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ds/button/Button'
 import { ListeBosKart } from '@/components/panel/liste'
+import type { DisaAktarSonucu } from '@/lib/panel/kullanicilar/disa-aktar'
 import type { KullaniciSonucu, TopluSonucu } from '@/lib/panel/kullanicilar/yazma'
 
 import { KullaniciTablosu } from './kullanici-tablosu'
@@ -13,7 +14,8 @@ import type { HataMetinleri, RolDegistirMetni } from './rol-degistir'
  * Kullanıcı listesi (istemci kabuğu; STS-126, STS-135). Veriyi çekmez ve kimliği çözmez: satırlar düz veridir (id, ad, e-posta, rol kodu, hazır rol adı, hazır tarih,
  * `degistirilebilir`); eylemler sunucu eylemidir ve YETKİYİ ORADA denetler (bu bileşen yalnız gösterimdir). Liste tek yoldan çizilir (`kullanici-tablosu.tsx`):
  * ortak liste kalıbı masaüstünde tablo, telefonda kart verir (prototip: kartta onay kutusu ve satır içi rol formu yok; rol değiştirme satırın ⋯ menüsündedir).
- * CSV ve Excel düğmeleri prototipte yoktur ve çizilmez; sunucu eylemleri (`eylemler.ts`, iz kaydı) yerinde durur. Bu dosya `i18n` içe almaz: metin prop olarak gelir.
+ * CSV ve Excel, prototipteki gibi sol süzgeç rayının "İndir" bloğundadır (`kullanici-tablosu.tsx`); dosyayı sunucu eylemleri (`eylemler.ts`, önce iz kaydı) üretir.
+ * Bu dosya `i18n` içe almaz: metin prop olarak gelir.
  */
 export interface KullaniciSatiri {
   readonly id: string
@@ -62,6 +64,11 @@ export interface KullaniciListesiMetni {
   readonly rolDegistirAd: string
   /** "Henüz açık değil" (sözlük `pu.henuz-acik-degil`): arka ucu olmayan eylemler adlarının yanında bunu taşır. */
   readonly henuzAcik: string
+  /** İndir bloğu iletileri: `{n}` satır; kesildiyse `csvKesildi` eklenir. */
+  readonly csvIndi: string
+  readonly csvKesildi: string
+  readonly csvHataIz: string
+  readonly csvHata: string
   readonly kapaliEylemler: { readonly sube: string; readonly limit: string; readonly pasif: string; readonly kaldir: string }
   readonly bakis: { readonly eposta: string; readonly onay: string; readonly maliyet: string; readonly kapsam: string }
 }
@@ -84,9 +91,12 @@ export interface KullaniciListesiProps {
   /** Eylemler sunucu eylemidir; VERİLMEZSE (ölçüm yolu) rol formu çizilir ama devre dışıdır ve hiçbir yazma çağrısı yapılmaz. */
   rolEylemi?: (hedefId: string, yeniRol: string) => Promise<KullaniciSonucu>
   topluEylemi?: (hedefIdler: string[], yeniRol: string) => Promise<TopluSonucu>
+  /** Denetim izli dışa aktarma (sunucu eylemleri); VERİLMEZSE (ölçüm yolu) İndir öğeleri devre dışıdır. */
+  csvEylemi?: (dil: string) => Promise<DisaAktarSonucu>
+  excelEylemi?: (dil: string) => Promise<DisaAktarSonucu>
 }
 
-export function KullaniciListesi({ satirlar, secenekler, metin, tabloMetni, dil, suzgecBos = false, suzgecTemizleAdresi, topluSinir, rolEylemi, topluEylemi }: KullaniciListesiProps) {
+export function KullaniciListesi({ satirlar, secenekler, metin, tabloMetni, dil, suzgecBos = false, suzgecTemizleAdresi, topluSinir, rolEylemi, topluEylemi, csvEylemi, excelEylemi }: KullaniciListesiProps) {
   const router = useRouter()
   if (satirlar.length === 0) {
     return suzgecBos ? (
@@ -102,5 +112,5 @@ export function KullaniciListesi({ satirlar, secenekler, metin, tabloMetni, dil,
       <ListeBosKart baslik={metin.bosBaslik} aciklama={metin.bosAciklama} />
     )
   }
-  return <KullaniciTablosu satirlar={satirlar} secenekler={secenekler} metin={metin} tabloMetni={tabloMetni} dil={dil === 'en' ? 'en' : 'tr'} topluSinir={topluSinir} rolEylemi={rolEylemi} topluEylemi={topluEylemi} />
+  return <KullaniciTablosu satirlar={satirlar} secenekler={secenekler} metin={metin} tabloMetni={tabloMetni} dil={dil === 'en' ? 'en' : 'tr'} topluSinir={topluSinir} rolEylemi={rolEylemi} topluEylemi={topluEylemi} csvEylemi={csvEylemi} excelEylemi={excelEylemi} />
 }

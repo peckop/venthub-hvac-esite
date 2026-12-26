@@ -141,6 +141,10 @@ const SABIT_ANAHTARLAR = [
   'ku.bk-onay',
   'ku.bk-maliyet',
   'ku.bk-yetki',
+  'ku.bk-acik',
+  'ku.bk-kapali',
+  'pn.anasayfa',
+  'pn.geri',
   'pf.g-hepsi',
   't.evet',
   't.hayir',
@@ -275,6 +279,10 @@ export function listeMetni(metin: KullaniciMetni, dil: Dil): KullaniciListesiMet
     durumSutunu: metin['ku.s-durum'],
     sonSutunu: metin['ku.s-son'],
     henuzAcik: metin['pu.henuz-acik-degil'],
+    csvIndi: metin['sy.ku-csv-indi'],
+    csvKesildi: metin['sy.ku-csv-kesildi'],
+    csvHataIz: metin['sy.ku-csv-hata-iz'],
+    csvHata: metin['sy.ku-csv-hata'],
     kapaliEylemler: { sube: metin['sb.e-ata'], limit: metin['ku.e-kesik'], pasif: metin['ku.e-pasif'], kaldir: metin['ku.e-kaldir'] },
     bakis: { eposta: metin['ku.eposta'], onay: metin['ku.bk-onay'], maliyet: metin['ku.bk-maliyet'], kapsam: metin['ku.bk-yetki'] },
   }
@@ -303,6 +311,8 @@ export function tabloMetniDilden(dil: Dil): ListeMetni {
   for (const [anahtar, deger] of Object.entries(kaynak)) {
     if (LISTE_ONEKLERI.some((onek) => anahtar.startsWith(onek))) metin[anahtar] = deger
   }
+  // Kayıtlı görünümler bloğunun başlığı (prototip `tk.tt-gorunumler`); kalıp önekleri arasında değil.
+  metin['tk.tt-gorunumler'] = kaynak['tk.tt-gorunumler'] ?? ''
   return metin
 }
 

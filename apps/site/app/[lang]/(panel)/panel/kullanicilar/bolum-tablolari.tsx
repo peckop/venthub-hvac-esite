@@ -3,6 +3,7 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
+import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { DataTable, type DataTableHucre, type DataTableSatir, type DataTableSutun } from '@/components/ds/data/DataTable'
 import { SelectField } from '@/components/ds/form/SelectField'
 import { dosyaIndir } from '@/components/panel/liste/indir'
@@ -111,20 +112,17 @@ export interface MatrisCsv {
 }
 
 /**
- * Yetki tablosu CSV'si (prototip mantik:83): ekrandaki rol × bölüm tablosu, `;` ayırıcılı, BOM'lu (Excel TR). Veride kişisel veri yoktur (rol ve bölüm adları); dosya
- * tarayıcıda üretilir. Firma rolünün adı kullanıcı girdisidir: formül başlangıcı nötrlenir.
+ * Yetki tablosu başlığı (prototip: `SectionHeading tumu`, başlığın sağında bağlantı biçiminde "Yetki tablosunu indir"). Basınca CSV iner (prototip mantik:83):
+ * ekrandaki rol × bölüm tablosu, `;` ayırıcılı, BOM'lu (Excel TR). Veride kişisel veri yoktur (rol ve bölüm adları); dosya tarayıcıda üretilir. Firma rolünün adı
+ * kullanıcı girdisidir: formül başlangıcı nötrlenir.
  */
-export function MatrisIndirDugmesi({ ad, veri }: { ad: string; veri: MatrisCsv }) {
+export function MatrisBasligi({ baslik, id, ad, veri }: { baslik: string; id: string; ad: string; veri: MatrisCsv }) {
   const indir = (): void => {
     const tirnak = (x: string): string => `"${formulKoru(x).replaceAll('"', '""')}"`
     const govde = [veri.sutunlar, ...veri.satirlar].map((s) => s.map(tirnak).join(';')).join('\r\n')
     dosyaIndir(`yetki-tablosu-${new Date().toISOString().slice(0, 10)}.csv`, `\ufeff${govde}`, 'text/csv;charset=utf-8')
   }
-  return (
-    <Button tur="cerceveli" onClick={indir}>
-      {ad}
-    </Button>
-  )
+  return <SectionHeading baslik={baslik} id={id} tumu={{ metin: ad, onClick: indir }} />
 }
 
 export interface GunlukSatiri {
@@ -166,8 +164,11 @@ export function GunlukTablosu({ satirlar, baslik, etiket, kimSecimi, csv, tabloM
   const tablo: DataTableSatir[] = gorunen.map((s) => ({ id: s.id, hucreler: { t: s.zaman, kim: s.kim, kayit: { ana: s.kayit.ana, alt: s.kayit.alt }, ne: s.ne, deg: s.deg ?? TIRE } }))
   return (
     <>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--bosluk-12)' }}>
-        <SelectField baslik={kimSecimi.baslik} secenekler={[{ deger: '', ad: kimSecimi.hepsi }, ...kimler.map((k) => ({ deger: k, ad: k }))]} secili={kim} onSec={(d) => setKim(String(d))} />
+      {/* Prototip (T:25): "Kim" seçimi 240 genişlikte (`--alan-metin`), yanında CSV; satır aralığı 8 / 12. */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--bosluk-8) var(--bosluk-12)' }}>
+        <span style={{ flex: '0 1 var(--alan-metin)' }}>
+          <SelectField baslik={kimSecimi.baslik} secenekler={[{ deger: '', ad: kimSecimi.hepsi }, ...kimler.map((k) => ({ deger: k, ad: k }))]} secili={kim} onSec={(d) => setKim(String(d))} />
+        </span>
         <Button tur="cerceveli" disabled aria-disabled="true" title={csv.ipucu}>
           {csv.ad}
         </Button>

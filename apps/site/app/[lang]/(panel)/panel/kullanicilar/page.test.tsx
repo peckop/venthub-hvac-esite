@@ -181,9 +181,9 @@ describe('liste', () => {
     expect(satirlar()).toHaveLength(4)
   })
 
-  it('kendi satırı "(siz)"; kendi ve firma sahibi satırının hızlı bakışında rol formu YOK', async () => {
+  it('kendi satırı "· siz"; kendi ve firma sahibi satırının hızlı bakışında rol formu YOK', async () => {
     await ac()
-    expect(satir('Firma Sahibi').textContent).toContain(`(${T['ku.ben']})`)
+    expect(satir('Firma Sahibi').textContent).toContain(` · ${T['ku.ben']}`)
     for (const ad of ['Firma Sahibi', 'Ortak Sahip']) {
       bak(ad)
       await waitFor(() => expect(document.body.textContent).toContain(T['sy.ku-sec-kapali']))
@@ -251,11 +251,11 @@ describe('tek rol değiştirme (hızlı bakış çekmecesi)', () => {
   })
 })
 
-describe('fazlalar kaldırıldı (prototip: CSV/Excel, toplu rol, seçim kutusu, görünüm anahtarı yok)', () => {
-  it('CSV ve Excel düğmesi, satır seçim kutusu, toplu çubuk, Tablo/Kart anahtarı ve kayıt sayısı yok; sunucu eylemleri çağrılmaz', async () => {
+describe('kapalı yuvalar (satır seçimi, toplu rol, Tablo/Kart anahtarı, alt kayıt şeridi) ve rayda İndir', () => {
+  it('CSV ve Excel yalnız rayın İndir bloğundadır (sunucu eylemi); satır seçim kutusu, toplu çubuk, Tablo/Kart anahtarı ve kayıt sayısı yok; eylemler tıklanana dek çağrılmaz', async () => {
     await ac()
-    expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
-    expect(screen.queryByRole('button', { name: T['liste.excel'] })).toBeNull()
+    expect(screen.getAllByRole('button', { name: T['kh.csv'] })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: T['liste.excel'] })).toHaveLength(1)
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
     expect(document.querySelector('[data-toplu]')).toBeNull()
     expect(screen.queryByRole('button', { name: T['sy.ku-toplu-uygula'] })).toBeNull()
@@ -268,9 +268,10 @@ describe('fazlalar kaldırıldı (prototip: CSV/Excel, toplu rol, seçim kutusu,
 })
 
 describe('özet kartı (STS-135)', () => {
+  // Prototip `ekOz`: Card içinde öğe başına küçük ad (span) + kalın değer (b).
   const ozetDegerleri = (): Record<string, string> => {
     const kap = document.querySelector('[data-kullanici-ozet]') as HTMLElement
-    return Object.fromEntries([...kap.querySelectorAll('.vh-pano-o')].map((o) => [o.firstChild?.textContent?.replace(/:\s*$/, '') ?? '', o.querySelector('strong')?.textContent ?? '']))
+    return Object.fromEntries([...kap.querySelectorAll('[data-ek="ekOz"] > div')].map((o) => [o.querySelector('span')?.textContent ?? '', o.querySelector('b')?.textContent ?? '']))
   }
 
   it('Etkin kullanıcı ve Rol gerçek sayıdır (okunan personel, süzgeçten bağımsız; okunan rol kaydı); davet ve (yetki satırı yokken) maliyet "Henüz açık değil", uydurma sayı yok', async () => {
@@ -552,8 +553,8 @@ describe('yetki matrisi bölümü', () => {
 
   it('CSV düğmesi veri okunduysa ÇALIŞIR: ekrandaki tablo `;` ayırıcılı, BOM\'lu dosya olarak iner (başlık, 17 satır, kısmi hücre "Okur (ekler, değiştirir)")', async () => {
     await ac({ roller: GERCEK_ROLLER })
-    const dugme = within(bolum()).getByRole('button', { name: T['ku.matris-indir'] }) as HTMLButtonElement
-    expect(dugme.disabled).toBe(false)
+    // Prototip: başlığın sağında `tumu` bağlantısı ("Yetki tablosunu indir (CSV)").
+    const dugme = within(bolum()).getByRole('link', { name: T['ku.matris-indir'] })
     fireEvent.click(dugme)
     expect(indir).toHaveBeenCalledTimes(1)
     const [ad, icerik, tur] = indir.mock.calls[0] as [string, string, string]
@@ -570,7 +571,7 @@ describe('yetki matrisi bölümü', () => {
 
   it.each(['=1+1', ' =1+1', '＝1+1'])('CSV: firma rolünün adı formül ile başlıyorsa nötrlenir (başına kesme işareti): %j', async (ad) => {
     await ac({ roller: [...GERCEK_ROLLER, { id: 'rol-x', kod: 'x', ad, sistem: false, moduller: [], eylemler: ['gor'] }] })
-    fireEvent.click(within(bolum()).getByRole('button', { name: T['ku.matris-indir'] }))
+    fireEvent.click(within(bolum()).getByRole('link', { name: T['ku.matris-indir'] }))
     const [, icerik] = indir.mock.calls[0] as [string, string, string]
     expect(icerik).toContain(`"'${ad}"`)
     expect(icerik).not.toContain(`;"${ad}"`)
@@ -854,6 +855,11 @@ describe('işlem günlüğü bölümü', () => {
     expect(bolum().querySelectorAll('tbody tr')).toHaveLength(2)
     const secici = within(bolum()).getByRole('combobox', { name: new RegExp(T['ku.g-kim']) }) as HTMLSelectElement
     expect([...secici.options].map((o) => o.textContent)).toEqual([T['pf.g-hepsi'], `Firma Sahibi (${T['ku.ben']})`, 'Ali'])
+    // Prototip (T:25): "Kim" seçimi `--alan-metin` genişliğinde sarmalı satırda, yanında CSV; satır aralığı 8 / 12.
+    const kap = bolum().querySelector('span[style*="--alan-metin"]') as HTMLElement
+    expect(kap.contains(secici)).toBe(true)
+    expect(kap.style.flex).toBe('0 1 var(--alan-metin)')
+    expect((kap.parentElement as HTMLElement).style.gap).toBe('var(--bosluk-8) var(--bosluk-12)')
     fireEvent.change(secici, { target: { value: 'Ali' } })
     expect(bolum().querySelectorAll('tbody tr')).toHaveLength(1)
     expect(hucreler(1)[1]).toBe('Ali')

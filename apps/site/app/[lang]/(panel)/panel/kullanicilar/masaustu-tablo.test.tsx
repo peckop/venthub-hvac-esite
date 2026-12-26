@@ -102,7 +102,8 @@ describe('masaüstü tablosu', () => {
     expect(document.querySelectorAll('[data-kullanici]')).toHaveLength(0)
     expect(satir('Ali').textContent).toContain('ali@example.com')
     expect(satir('Ali').textContent).toContain(T['pn.rol-sales'])
-    expect(satir('Firma Sahibi').textContent).toContain(`(${T['ku.ben']})`)
+    // Prototip (mantik:21): `ad · siz`.
+    expect(satir('Firma Sahibi').textContent).toContain(` · ${T['ku.ben']}`)
   })
 
   it('arama kişi adı ve e-postaya bakar ve adrese YAZILMAZ (KVKK: URL\'e kişisel veri sızmaz)', async () => {
@@ -114,21 +115,24 @@ describe('masaüstü tablosu', () => {
     expect(window.location.href).not.toContain('bora')
   })
 
-  it('dışa aktarma: ne CSV/Excel düğmesi ne kalıbın tarayıcı indirme menüsü ne satır seçim kutusu vardır (prototipte yok; izsiz kişisel veri indirmesi olmaz)', async () => {
+  it('dışa aktarma: rayda "İndir" bloğu (CSV, Excel) AYNI yerde, kalıbın tarayıcı menüsü ve satır seçim kutusu yok; tıklanana dek sunucu eylemi çağrılmaz', async () => {
     await ac()
-    expect(document.body.textContent).not.toContain('İndir')
-    expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
-    expect(screen.queryByRole('button', { name: T['liste.excel'] })).toBeNull()
+    const ray = document.querySelector('[data-filter-rail], aside') as HTMLElement
+    expect(within(ray).getByRole('heading', { name: 'İndir' })).toBeTruthy()
+    expect((within(ray).getByRole('button', { name: T['kh.csv'] }) as HTMLButtonElement).disabled).toBe(false)
+    expect((within(ray).getByRole('button', { name: T['liste.excel'] }) as HTMLButtonElement).disabled).toBe(false)
+    // Kalıbın kendi İndir bloğu kapalı (tarayıcıda dosya üretir, iz atlatır): blok tek, sunucu eylemine bağlı olandır.
+    expect(screen.getAllByRole('button', { name: T['kh.csv'] })).toHaveLength(1)
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
     expect(csvEylem).not.toHaveBeenCalled()
     expect(excelEylem).not.toHaveBeenCalled()
   })
 
-  it('Tablo/Kart anahtarı, görünüm kaydı ve "N kayıt" şeridi yok', async () => {
+  it('Tablo/Kart anahtarı ve alt "N kayıt" şeridi yok (prototipte bu listede ikisi de yok)', async () => {
     await ac()
     expect(screen.queryByRole('radio', { name: /Tablo|Kart/ })).toBeNull()
     expect(document.body.textContent).not.toMatch(/\b4 kayıt/)
-    expect((document.querySelector('[data-liste-durum]') as HTMLElement).textContent).toBe('')
+    expect(document.querySelector('[data-liste-durum]')).toBeNull()
   })
 
   it('sol süzgeç rayı (ortak FilterRail): Rol bloğu Hepsi + personel rolleri, sayılarıyla; durum bloğu yok (veri yok); üstte yatay sekme yok', async () => {
@@ -162,25 +166,31 @@ describe('hızlı bakış (satıra tıkla)', () => {
     expect(govde).toContain('ali@example.com')
     expect(govde).toContain(T['ku.bk-maliyet'])
     // Satış rolü (`tenant_roles.eylemler`: gor, ekle, degistir): onay ve maliyet yok.
-    expect(govde).toContain(`${T['ku.bk-onay']}${T['t.hayir']}`)
-    expect(govde).toContain(`${T['ku.bk-maliyet']}${T['t.hayir']}`)
+    // Prototip değerleri "Açık" / "Kapalı" (HTML script `ac(b)`), Evet/Hayır değil.
+    expect(govde).toContain(`${T['ku.bk-onay']}${T['ku.bk-kapali']}`)
+    expect(govde).toContain(`${T['ku.bk-maliyet']}${T['ku.bk-kapali']}`)
     // Modül yetkileri bölümü (prototip): satış rolünde sipariş "Görür · Ekler · Değiştirir" (sil yok), stok "Yetki yok".
     const modul = document.querySelector('[data-modul-yetkileri]') as HTMLElement
     expect(modul.textContent).toContain(T['ku.bk-yetki'])
-    const deger = (alan: string): string => (([...modul.querySelectorAll('dt')].find((d) => d.textContent === alan) as HTMLElement).nextElementSibling as HTMLElement).textContent ?? ''
+    // İşaret DS RecordPeek `bolumler`ınınkiyle aynı (vh-onz-*): bölüm kutusu, başlık, satırlar.
+    expect(modul.classList.contains('vh-onz-bolum')).toBe(true)
+    expect(modul.querySelector('h3.vh-onz-baslik')?.textContent).toBe(T['ku.bk-yetki'])
+    const deger = (alan: string): string => (([...modul.querySelectorAll('.vh-onz-satir > span')].find((d) => d.textContent === alan) as HTMLElement).nextElementSibling as HTMLElement).textContent ?? ''
     expect(deger(T['ku.m-siparis'])).toBe([T['ku.iz-g'], T['ku.iz-e'], T['ku.iz-d']].join(' · '))
     expect(deger(T['ku.m-stok'])).toBe(T['ku.bk-yok'])
     // Alt satır yalnız rol (durum verisi yok); rol rozeti ve Kayıt satırı yok.
     expect(govde).not.toContain(`${T['kh.c-kayit']}`)
   })
 
-  it('çekmece eylemleri: Rolü değiştir (ana, açık) ve Şube ata (kapalı, "Henüz açık değil"); Rolü değiştir rol formuna odaklanır', async () => {
+  it('çekmece eylemleri: Rolü değiştir (ana, açık), Şube ata ve Kişisel limit (kapalı, "Henüz açık değil"); Rolü değiştir rol formuna odaklanır', async () => {
     await ac()
     fireEvent.click(satir('Ali'))
     const rolDugme = (await screen.findByRole('button', { name: T['ku.e-rol'] })) as HTMLButtonElement
     expect(rolDugme.disabled).toBe(false)
     const sube = screen.getByRole('button', { name: `${T['sb.e-ata']} (${T['pu.henuz-acik-degil']})` }) as HTMLButtonElement
     expect(sube.disabled).toBe(true)
+    // Prototip: ilk üç tehlikesiz satır eylemi (Rolü değiştir, Şubeye ata, Kişisel limit).
+    expect((screen.getByRole('button', { name: `${T['ku.e-kesik']} (${T['pu.henuz-acik-degil']})` }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(rolDugme)
     expect(document.activeElement?.closest('[data-rol-formu]')).toBeTruthy()
   })
@@ -200,15 +210,15 @@ describe('hızlı bakış (satıra tıkla)', () => {
     fireEvent.click(satir('Ali'))
     const yok = await waitFor(bolum)
     expect(yok.textContent).toContain(T['pu.henuz-acik-degil'])
-    expect(yok.querySelector('dl')).toBeNull()
+    expect(yok.querySelector('.vh-onz-satir')).toBeNull()
   })
 
   it('firma sahibi satırı: onay ve maliyet Evet', async () => {
     await ac()
     fireEvent.click(satir('Ortak Sahip'))
     await waitFor(() => expect(document.body.textContent).toContain(T['ku.bk-onay']))
-    expect(document.body.textContent).toContain(`${T['ku.bk-onay']}${T['t.evet']}`)
-    expect(document.body.textContent).toContain(`${T['ku.bk-maliyet']}${T['t.evet']}`)
+    expect(document.body.textContent).toContain(`${T['ku.bk-onay']}${T['ku.bk-acik']}`)
+    expect(document.body.textContent).toContain(`${T['ku.bk-maliyet']}${T['ku.bk-acik']}`)
   })
 
   it('rol listesi okunamazsa onay ve maliyet "Henüz açık değil" der (Evet/Hayır uydurulmaz)', async () => {

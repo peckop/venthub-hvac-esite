@@ -9,7 +9,7 @@ import { GUNLUK_SINIRI, GUNLUK_TABLOLARI } from '@/lib/panel/kullanicilar/gunluk
 import { MATRIS_SATIRLARI, type Bayrak, firmaKapsami, izinHaritasi, matrisCizimi, matrisRolleri, rolIzni, rolSayilari } from '@/lib/panel/kullanicilar/roller-gorunum'
 import type { RolKaydi, RolVerisi } from '@/lib/panel/kullanicilar/roller-okuma'
 import { doldur } from '../site-siparisleri/metin-dilden'
-import { type DavetSatiri, DavetTablosu, GunlukTablosu, type GunlukSatiri, MatrisIndirDugmesi, RollerTablosu, type RolSatiri, SubeTablosu, type SubeSatiri, type TabloMetni } from './bolum-tablolari'
+import { type DavetSatiri, DavetTablosu, GunlukTablosu, type GunlukSatiri, MatrisBasligi, RollerTablosu, type RolSatiri, SubeTablosu, type SubeSatiri, type TabloMetni } from './bolum-tablolari'
 import { type KullaniciMetni, gunlukAltYazisi, rolAltYazisi, sistemRolAdi } from './metin-dilden'
 
 /**
@@ -20,6 +20,11 @@ import { type KullaniciMetni, gunlukAltYazisi, rolAltYazisi, sistemRolAdi } from
  */
 
 const BOLUM: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }
+
+/** Bölüm alt yazısı (prototip: başlığın altında AYRI paragraf, en çok 72 karakter, 13/1.5, gövde rengi). Günlük ve Şubeler başlığın kendi `alt`ını kullanır (prototip öyle). */
+export function BolumAltYazisi({ children }: { children: ReactNode }) {
+  return <p style={{ margin: 0, maxWidth: '72ch', fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{children}</p>
+}
 
 export interface BolumOrtak {
   metin: KullaniciMetni
@@ -101,7 +106,8 @@ export function RollerBolumu({ metin, tabloMetni, dil, veri, kullanicilar, kesil
   const alt = veri.durum === 'tamam' ? rolAltYazisi(metin, veri.roller.filter((r) => r.sistem).length) : metin['ku.roller-alt']
   return (
     <section data-roller="" aria-labelledby="ku-roller-baslik" style={BOLUM}>
-      <SectionHeading baslik={metin['ku.roller']} alt={alt} id="ku-roller-baslik" />
+      <SectionHeading baslik={metin['ku.roller']} id="ku-roller-baslik" />
+      <BolumAltYazisi>{alt}</BolumAltYazisi>
       {/* Prototip (T:19): Rol ekle ve hazır rol önerisi alt yazının altında, tabloyla başlık arasında. Rol yazma yolu yok: ikisi de kapalı. */}
       <div data-rol-eylemleri="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
         <KapaliDugme metin={metin}>{metin['ku.rol-ekle']}</KapaliDugme>
@@ -177,7 +183,8 @@ export function YetkiMatrisiBolumu({ metin, tabloMetni, dil, veri }: BolumOrtak 
     <section data-matris="" aria-labelledby="ku-matris-baslik" style={BOLUM}>
       {veri.durum !== 'tamam' ? (
         <>
-          <SectionHeading baslik={metin['ku.matris']} alt={metin['ku.matris-alt']} id="ku-matris-baslik" sag={<KapaliDugme metin={metin}>{metin['ku.matris-indir']}</KapaliDugme>} />
+          <SectionHeading baslik={metin['ku.matris']} id="ku-matris-baslik" sag={<KapaliDugme metin={metin}>{metin['ku.matris-indir']}</KapaliDugme>} />
+          <BolumAltYazisi>{metin['ku.matris-alt']}</BolumAltYazisi>
           <Bildirim ileti={rolBildirimi(metin, veri)} />
         </>
       ) : (
@@ -237,7 +244,8 @@ function MatrisDuzeni({ metin, tabloMetni, dil, veri }: BolumOrtak & { veri: Ext
   return (
     <>
       {/* Matris verisi okunduysa CSV gerçekten iner (kişisel veri yok: rol ve bölüm adları); okunamadıysa düğme kapalı kalır. */}
-      <SectionHeading baslik={metin['ku.matris']} alt={metin['ku.matris-alt']} id="ku-matris-baslik" sag={<MatrisIndirDugmesi ad={metin['ku.matris-indir']} veri={{ sutunlar: sutunlar.map((s) => s.ad), satirlar: csvSatirlari }} />} />
+      <MatrisBasligi baslik={metin['ku.matris']} id="ku-matris-baslik" ad={metin['ku.matris-indir']} veri={{ sutunlar: sutunlar.map((s) => s.ad), satirlar: csvSatirlari }} />
+      <BolumAltYazisi>{metin['ku.matris-alt']}</BolumAltYazisi>
       {veri.izinOkunamadi ? <Bildirim ileti={metin['sy.ku-izin-okunamadi']} /> : null}
       <DataTable etiket={metin['ku.matris']} sutunAnahtar="ku-matris" sutunlar={sutunlar} satirlar={satirlar} metin={tabloMetni} dil={tabloDili(dil)} />
     </>
@@ -373,7 +381,8 @@ export function DavetlerBolumu({ metin, tabloMetni, dil, davetler }: BolumOrtak 
   const HAD = metin['pu.henuz-acik-degil']
   return (
     <section data-davetler="" aria-labelledby="ku-davetler-baslik" style={BOLUM}>
-      <SectionHeading baslik={metin['ku.davetler']} alt={metin['ku.davetler-alt']} id="ku-davetler-baslik" />
+      <SectionHeading baslik={metin['ku.davetler']} id="ku-davetler-baslik" />
+      <BolumAltYazisi>{metin['ku.davetler-alt']}</BolumAltYazisi>
       <DavetTablosu
         satirlar={davetler}
         basliklar={{ kim: metin['ku.s-kim'], rol: metin['ku.s-rol'], gonderildi: metin['ku.s-gonderildi'], durum: metin['ku.s-durum'] }}

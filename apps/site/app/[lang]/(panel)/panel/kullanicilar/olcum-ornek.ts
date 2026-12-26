@@ -2,7 +2,9 @@
  * Panel ölçüm yolu › Kullanıcılar örnek verisi (STS-135): ekranın rol listesi, yetki tablosu ve işlem günlüğü bölümleri ölçümde "okunamadı" demesin diye
  * `tenant_roles`, `kullanici_rol`, `role_permissions` ve `admin_audit_log` örnek satırları. Saf veridir: ölçüm istemcisini ve `lib/panel-olcum` modüllerini İÇE ALMAZ
  * (üretim yolu o modülleri içe alamaz; iade ekranının `olcum-ornek.ts` kalıbı). Birleştirme `(panel-olcum)/.../kullanicilar/page.tsx` içindedir, kapıdan SONRA.
- * Ad ve e-posta uydurmadır (".test"). `?bos=1`: sistem rolleri (tohum, gerçekte hiç boş olmaz) kalır; atama, firma rolü, yetki satırı ve günlük boştur.
+ * Ad ve e-posta uydurmadır. KULLANICI SATIRLARI prototipin örnek kayıtlarıdır (`moduller.js` `kullanici` tohumu: firma sahibi adsız, "Örnek satış", "Örnek depo", adsız izleyici;
+ * aynı e-postalar ve roller; prototipin tarih ve davet alanları sitede karşılığı olmadığı için taşınmaz: davet durumu, son giriş). Genel ölçüm verisindeki `user_profiles`
+ * (Üyeler ekranı) bu ekranda bu satırlarla DEĞİŞİR. `?bos=1`: personel yok; sistem rolleri (tohum, gerçekte hiç boş olmaz) kalır; atama, firma rolü, yetki satırı ve günlük boştur.
  */
 
 type OrnekHucre = string | number | boolean | null | readonly OrnekHucre[] | { readonly [anahtar: string]: OrnekHucre }
@@ -13,6 +15,19 @@ const kullaniciKimligi = (n: number): string => `00000000-0000-4000-8000-0000000
 const TUM_MODULLER = ['satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog']
 
 const gunOnce = (n: number): string => new Date(Date.now() - n * 86_400_000).toISOString()
+
+/** Prototip tohumu (aynı e-posta ve roller). Adı olmayan kullanıcıda `full_name` boştur: ekran e-postayı ana satıra yazar. */
+const PROTOTIP_PERSONELI: readonly { n: number; rol: string; ad: string | null; eposta: string }[] = [
+  { n: 1, rol: 'super_admin', ad: null, eposta: 'sahip@ornek-firma.com.tr' },
+  { n: 2, rol: 'sales', ad: 'Örnek satış', eposta: 'satis@ornek-firma.com.tr' },
+  { n: 3, rol: 'warehouse', ad: 'Örnek depo', eposta: 'depo@ornek-firma.com.tr' },
+  { n: 4, rol: 'viewer', ad: null, eposta: 'muhasebe@ornek-firma.com.tr' },
+]
+
+/** E-posta işlevi (`admin_list_all_users`, RPC) örneği: yalnız bu ekranın personeli; gerçek işlev telefon da döndürür, burada yoktur. */
+export function kullanicilarOrnekEposta(bos: boolean): readonly OrnekSatir[] {
+  return bos ? [] : PROTOTIP_PERSONELI.map((p) => ({ id: kullaniciKimligi(p.n), email: p.eposta, role: p.rol }))
+}
 
 /** Rol, atama ve yetki tabloları; `kiraci` örnek kiracının kimliğidir. */
 export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean): Record<string, readonly OrnekSatir[]> {
@@ -31,8 +46,9 @@ export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean): Record
   const teknisyen: OrnekSatir = { id: rolKimligi(9), tenant_id: kiraci, kod: 'ornek-teknisyen', ad: 'Örnek Teknisyen', sistem: false, moduller: [], eylemler: [] }
   const izin = (alan: string, g: boolean, e: boolean, d: boolean, s: boolean): OrnekSatir => ({ tenant_id: kiraci, rol_id: rolKimligi(9), alan, g, e, d, s })
   return {
+    user_profiles: bos ? [] : PROTOTIP_PERSONELI.map((p) => ({ id: kullaniciKimligi(p.n), tenant_id: kiraci, role: p.rol, full_name: p.ad, created_at: `2026-11-0${p.n}T09:00:00Z` })),
     tenant_roles: bos ? sistemRolleri : [...sistemRolleri, teknisyen],
-    kullanici_rol: bos ? [] : [{ tenant_id: kiraci, kullanici_id: kullaniciKimligi(6), rol_id: rolKimligi(9) }],
+    kullanici_rol: bos ? [] : [{ tenant_id: kiraci, kullanici_id: kullaniciKimligi(3), rol_id: rolKimligi(9) }],
     role_permissions: bos ? [] : [izin('servis', true, true, true, false), izin('stok', true, false, false, false), izin('iade', true, false, false, false)],
   }
 }

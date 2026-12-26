@@ -66,7 +66,7 @@ const EKRANLAR: readonly Ekran[] = [
   { ad: 'site-siparisleri', ac: (s) => PanelOlcumSiteSiparisleri({ params: params(), searchParams: sorgu(s) }), ornek: 'ORNEK-2026-001', bos: 'sy.bos-siparis', yol: '/tr/panel-olcum/site-siparisleri' },
   { ad: 'kuponlar', ac: (s) => PanelOlcumKuponlar({ params: params(), searchParams: sorgu(s) }), ornek: 'ORNEK10', bos: 'sy.bos-kupon', yol: '/tr/panel-olcum/kuponlar' },
   { ad: 'uyeler', ac: (s) => PanelOlcumUyeler({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Müşteri', bos: 'sy.bos-uye', yol: '/tr/panel-olcum/uyeler' },
-  { ad: 'kullanicilar', ac: (s) => PanelOlcumKullanicilar({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Satış', bos: 'sy.ku-bos', yol: null /* süzgeç sol rayda (STS-135): sekme çubuğu yok */ },
+  { ad: 'kullanicilar', ac: (s) => PanelOlcumKullanicilar({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek satış', bos: 'sy.ku-bos', yol: null /* süzgeç sol rayda (STS-135): sekme çubuğu yok */ },
   { ad: 'yazilar', ac: (s) => PanelOlcumYazilar({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek rehber yazısı', bos: 'yz.hic-yok', yol: null },
   { ad: 'talepler', ac: (s) => PanelOlcumTalepler({ params: params(), searchParams: sorgu(s) }), ornek: 'Örnek Kişi Bir', bos: 'tl.bos-yeni', yol: null },
 ]
@@ -175,10 +175,10 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
 
   it('personel görünür, müşteri (user) ve kimlik/telefon görünmez; e-posta görünür; yatay sekme yok', async () => {
     render((await coz(await ac())) as ReactElement)
-    expect((await screen.findAllByText('Örnek Satış')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Örnek satış')).length).toBeGreaterThan(0)
     expect(screen.queryAllByRole('tab')).toHaveLength(0)
     const metin = document.body.textContent ?? ''
-    expect(metin).toContain('ornek.satis@venthub.test')
+    expect(metin).toContain('satis@ornek-firma.com.tr')
     expect(metin).not.toContain('Örnek Müşteri')
     expect(metin).not.toContain('ornek.musteri@')
     // Telefon RPC yanıtında var ama okuma katmanı atar; kimlik (uuid) görünen metne girmez.
@@ -188,27 +188,47 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
 
   it('oturum sabit firma sahibidir: kendi satırı "siz"; yazma yüzeyi (Kullanıcı davet et, rol kaydet) çizilir ama devre dışıdır; hiçbir yazma çağrısı yok', async () => {
     render((await coz(await ac())) as ReactElement)
-    await screen.findAllByText('Örnek Satış')
-    expect(document.body.textContent).toContain(`Örnek Yönetici (${T['ku.ben']})`)
+    await screen.findAllByText('Örnek satış')
+    // Prototip biçimi: ana satır `ad · siz`; adı olmayan kullanıcıda e-posta ana satırdır.
+    expect(document.body.textContent).toContain(`sahip@ornek-firma.com.tr · ${T['ku.ben']}`)
     expect(screen.queryByRole('alert')).toBeNull()
     expect((screen.getByRole('button', { name: new RegExp(T['ku.davet']) }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.queryByRole('button', { name: T['kh.csv'] })).toBeNull()
-    fireEvent.click(screen.getByText('Örnek Satış'))
+    // İndir bloğu (rayda) çizilir ama eylem verilmediği için devre dışıdır: dosya üretilmez.
+    expect((screen.getByRole('button', { name: T['kh.csv'] }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: T['liste.excel'] }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByText('Örnek satış'))
     for (const d of await screen.findAllByRole('button', { name: T['sy.rol-kaydet'] })) expect((d as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('örnek personel prototipin dört kaydıdır (aynı e-posta ve roller); adsız satırda e-posta ana satırdır; ?bos=1\'de personel yok', async () => {
+    render((await coz(await ac())) as ReactElement)
+    await screen.findAllByText('Örnek satış')
+    const liste = document.querySelector('table[aria-label="' + T['ku.kullanicilar'] + '"]') as HTMLElement
+    const satirlar = [...liste.querySelectorAll('tbody tr')].map((tr) => tr.textContent ?? '')
+    expect(satirlar).toHaveLength(4)
+    for (const e of ['sahip@ornek-firma.com.tr', 'satis@ornek-firma.com.tr', 'depo@ornek-firma.com.tr', 'muhasebe@ornek-firma.com.tr']) expect(satirlar.filter((s) => s.includes(e))).toHaveLength(1)
+    const adsiz = satirlar.find((s) => s.includes('muhasebe@ornek-firma.com.tr')) ?? ''
+    expect(adsiz.match(/muhasebe@ornek-firma\.com\.tr/g)).toHaveLength(1)
+    expect(adsiz).toContain(T['pn.rol-viewer'])
+    expect(document.querySelector('[data-panel-durum]')?.textContent).toBe('4 etkin')
+    cleanup()
+    render((await coz(await ac({ bos: '1' }))) as ReactElement)
+    await screen.findByText(T['sy.ku-bos'])
+    expect(document.querySelector('[data-panel-durum]')?.textContent).toBe('0 etkin')
   })
 
   it('?s=sales yalnız satış rolünü gösterir; tanınmayan ?s=yok Hepsi\'ne düşer', async () => {
     render((await coz(await ac({ s: 'sales' }))) as ReactElement)
-    expect((await screen.findAllByText('Örnek Satış')).length).toBeGreaterThan(0)
-    expect(document.body.textContent).not.toContain('Örnek İçerik')
+    expect((await screen.findAllByText('Örnek satış')).length).toBeGreaterThan(0)
+    expect(document.body.textContent).not.toContain('Örnek depo')
     cleanup()
     render((await coz(await ac({ s: 'yok' }))) as ReactElement)
-    expect((await screen.findAllByText('Örnek İçerik')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Örnek depo')).length).toBeGreaterThan(0)
   })
 
   it('rol, yetki tablosu ve işlem günlüğü ÖRNEK VERİYLE dolar ("okunamadı" yok); roller 9, matris sütunları rol sayısı kadar, günlükte 3 satır', async () => {
     render((await coz(await ac())) as ReactElement)
-    await screen.findAllByText('Örnek Satış')
+    await screen.findAllByText('Örnek satış')
     expect(document.body.textContent).not.toContain(T['sy.ku-roller-olculemedi'])
     expect(document.body.textContent).not.toContain(T['sy.ku-gunluk-olculemedi'])
     expect(document.body.textContent).not.toContain(T['sy.ku-izin-okunamadi'])

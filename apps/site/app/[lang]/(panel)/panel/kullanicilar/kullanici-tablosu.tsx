@@ -1,11 +1,15 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 
 import { SelectField } from '@/components/ds/form/SelectField'
+import { type FilterRailBlok } from '@/components/ds/listing/FilterRail'
+import { ListToolbar } from '@/components/ds/listing/ListToolbar'
 import { Panel } from '@/components/ds/surface/Panel'
 import { type ListeEylemi, type ListeSutunu, IstemciListe } from '@/components/panel/liste'
+import { dosyaIndir } from '@/components/panel/liste/indir'
+import type { DisaAktarSonucu } from '@/lib/panel/kullanicilar/disa-aktar'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
 import type { TopluSonuc } from '@/lib/panel/liste/secim'
 import type { KullaniciSonucu, TopluSonucu } from '@/lib/panel/kullanicilar/yazma'
@@ -20,8 +24,9 @@ import type { KullaniciListesiMetni, KullaniciSatiri } from './toplu-rol'
  * YAZMA YOLU YENİ DEĞİLDİR: tek rol `RolDegistir` (mevcut form ve sunucu eylemi, hızlı bakış çekmecesinde); yetki kapısı, son sahip kuralı ve kendi rolünü değiştirememe
  * SUNUCU eyleminde ve veritabanındadır. Toplu rol kodu yerinde durur ama `kapat.secim` ile erişilemez; CSV ve Excel sunucu eylemleri (`eylemler.ts`) ekrana bağlı değildir.
  *
- * KVKK: arama metni adrese yazılmaz (`aramaAdreste = false`; kişi adı ve e-posta URL'e sızmaz). Dışa aktarma menüsü kapalıdır (`kapat.disaAktar`): kalıbın tarayıcıda
- * dosya üreten menüsü `admin_audit_log` izini atlatırdı.
+ * KVKK: arama metni adrese yazılmaz (`aramaAdreste = false`; kişi adı ve e-posta URL'e sızmaz). Kalıbın tarayıcıda dosya üreten dışa aktarma menüsü kapalıdır
+ * (`kapat.disaAktar`): `admin_audit_log` izini atlatırdı. Yerine prototipteki "İndir" rayı bloğu (CSV, Excel) AYNI yerde çizilir ama dosyayı SUNUCU eylemi üretir
+ * (önce iz yazılır, iz yoksa dosya yok; ilk hücre formül koruması `csv.ts`'te). Kalıbın Kayıtlı görünümler bloğu `ListToolbar.gorunumKayit` deposundan gelir.
  */
 
 export interface KullaniciTablosuProps {
@@ -34,6 +39,17 @@ export interface KullaniciTablosuProps {
   topluSinir: number
   rolEylemi?: (hedefId: string, yeniRol: string) => Promise<KullaniciSonucu>
   topluEylemi?: (hedefIdler: string[], yeniRol: string) => Promise<TopluSonucu>
+  /** Denetim izli dışa aktarma (sunucu eylemleri); VERİLMEZSE (ölçüm yolu) İndir bloğundaki öğeler devre dışıdır ve hiçbir çağrı yapılmaz. */
+  csvEylemi?: (dil: string) => Promise<DisaAktarSonucu>
+  excelEylemi?: (dil: string) => Promise<DisaAktarSonucu>
+}
+
+const EXCEL_TURU = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+/** Kayıtlı görünüm deposu (DS `ListToolbar.gorunumKayit`) değişince `vh-gorunum` olayı gelir; blok bu olayla yenilenir. */
+const gorunumAbone = (f: () => void): (() => void) => {
+  window.addEventListener('vh-gorunum', f)
+  return () => window.removeEventListener('vh-gorunum', f)
 }
 
 /** Verisi okunamayan hücre (durum ve son giriş sitede yoktur). */
@@ -56,7 +72,7 @@ interface Ozet {
   readonly hatalar: readonly { id: string; kod: string }[]
 }
 
-export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil, topluSinir, rolEylemi, topluEylemi }: KullaniciTablosuProps) {
+export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil, topluSinir, rolEylemi, topluEylemi, csvEylemi, excelEylemi }: KullaniciTablosuProps) {
   const router = useRouter()
   const [rol, setRol] = useState(secenekler[0]?.deger ?? '')
   const [bekleyen, setBekleyen] = useState<Bekleyen | null>(null)
@@ -65,6 +81,11 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
   const [ozet, setOzet] = useState<Ozet | null>(null)
   // Çift tıklama koruması: state güncellenmeden gelen ikinci çağrıyı eşzamanlı ref keser.
   const surer = useRef(false)
+  const [indirBekliyor, setIndirBekliyor] = useState(false)
+  const [indirIleti, setIndirIleti] = useState<{ tur: 'durum' | 'uyari'; metin: string } | null>(null)
+  const indirSurer = useRef(false)
+  // Sunucu ve ilk istemci çizimi `[]` görür (hydration uyuşmaz olmaz); depo istemcide okunur.
+  const kayitliHam = useSyncExternalStore(gorunumAbone, ListToolbar.gorunumKayit.ham, () => '[]')
 
   const kim = (s: KullaniciSatiri): string => s.ad ?? s.eposta ?? '—'
   const adBul = (id: string): string => {
@@ -80,7 +101,8 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
       esnek: true,
       metin: (s) => `${kim(s)} ${s.eposta ?? ''}`.trim(),
       siraAnahtar: (s) => kim(s).toLocaleLowerCase(dil),
-      hucre: (s) => ({ ana: s.ben ? `${kim(s)} (${metin.ben})` : kim(s), alt: s.eposta ?? undefined }),
+      // Prototip (mantik:21): ana `ad · siz`; alt satır e-posta YALNIZ ad varken (adı olmayanda e-posta zaten ana satırdır).
+      hucre: (s) => ({ ana: s.ben ? `${kim(s)} · ${metin.ben}` : kim(s), alt: s.ad !== null && s.eposta !== null ? s.eposta : undefined }),
     },
     // Prototip (mantik:20): Rol düz metindir (rozet yok); sol süzgeç rayında Rol bloğu bu sütundan gelir (`suzgec`).
     { id: 'rol', ad: metin.rolSutunu, genislik: 'var(--sutun-rozet)', metin: (s) => s.rolAdi, suzgecDeger: (s) => s.rol, suzgec: { baslik: metin.rolSutunu, etiket: (kod) => satirlar.find((s) => s.rol === kod)?.rolAdi ?? kod }, hucre: (s) => s.rolAdi },
@@ -88,6 +110,69 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
     { id: 'durum', ad: metin.durumSutunu, genislik: 'var(--sutun-rozet)', metin: () => VERISIZ, hucre: () => ({ tanimsiz: true }) },
     { id: 'son', ad: metin.sonSutunu, genislik: 'var(--sutun-orta)', metin: () => VERISIZ, hucre: () => ({ tanimsiz: true }) },
   ]
+  /** Denetim izli indirme: sunucu eylemi ÖNCE iz yazar, iz yazılamazsa dosya vermez; istemci yalnız iner. */
+  const dosyaIste = async (eylem: ((dil: string) => Promise<DisaAktarSonucu>) | undefined, tur: 'csv' | 'xlsx'): Promise<void> => {
+    if (indirSurer.current || eylem === undefined) return
+    indirSurer.current = true
+    setIndirBekliyor(true)
+    setIndirIleti(null)
+    try {
+      const sonuc = await eylem(dil)
+      if (!sonuc.ok) {
+        setIndirIleti({ tur: 'uyari', metin: sonuc.hata.kod === 'iz-yazilamadi' ? metin.csvHataIz : sonuc.hata.kod === 'yetkisiz' ? metin.hata.yetkisiz : metin.csvHata })
+        return
+      }
+      if (tur === 'csv') dosyaIndir(sonuc.dosyaAdi, sonuc.icerik, 'text/csv;charset=utf-8')
+      else dosyaIndir(sonuc.dosyaAdi, Uint8Array.from(atob(sonuc.icerik), (k) => k.charCodeAt(0)), EXCEL_TURU)
+      setIndirIleti({ tur: 'durum', metin: doldur(sonuc.kesildi ? `${metin.csvIndi} ${metin.csvKesildi}` : metin.csvIndi, { n: sonuc.satir }) })
+    } catch {
+      setIndirIleti({ tur: 'uyari', metin: metin.csvHata })
+    } finally {
+      indirSurer.current = false
+      setIndirBekliyor(false)
+    }
+  }
+
+  /**
+   * Süzgeç rayı blokları (prototip `liste-kalip.js`: Kayıtlı görünümler önce, kalıbın blokları, İndir sonda). Kayıtlı görünüm yoksa blok çizilmez; adres sorgusu yalnız
+   * rol süzgecini taşır (arama adrese yazılmaz, kişisel veri saklanmaz). İndir: kayıt varsa; eylem verilmediyse (ölçüm yolu) devre dışı.
+   */
+  const rayDuzeni = (varsayilan: FilterRailBlok[]): FilterRailBlok[] => {
+    const depo = ListToolbar.gorunumKayit
+    const kayitli = depo.coz(kayitliHam)
+    const sorgu = kayitli.length === 0 ? '' : depo.sorgu()
+    const baslangic: FilterRailBlok[] =
+      kayitli.length === 0
+        ? []
+        : [
+            {
+              id: '__kayitli',
+              baslik: tabloMetni['tk.tt-gorunumler'] ?? '',
+              ogeler: kayitli.map((g) => ({
+                id: `k:${g.id}`,
+                ad: `\u2605 ${g.ad}`,
+                secili: sorgu === g.q,
+                onClick: () => depo.ac(g),
+                sil: { etiket: `${tabloMetni['lt.gorunum-sil'] ?? ''}: ${g.ad}`, onClick: () => depo.sil(g.id) },
+              })),
+            },
+          ]
+    const indir: FilterRailBlok[] =
+      satirlar.length === 0
+        ? []
+        : [
+            {
+              id: '__indir',
+              baslik: tabloMetni['ds.belge-indir'] ?? '',
+              ogeler: [
+                { ad: tabloMetni['kh.csv'] ?? '', disabled: indirBekliyor || csvEylemi === undefined, ipucu: csvEylemi === undefined ? metin.henuzAcik : undefined, onClick: () => void dosyaIste(csvEylemi, 'csv') },
+                { ad: tabloMetni['liste.excel'] ?? '', disabled: indirBekliyor || excelEylemi === undefined, ipucu: excelEylemi === undefined ? metin.henuzAcik : undefined, onClick: () => void dosyaIste(excelEylemi, 'xlsx') },
+              ],
+            },
+          ]
+    return [...baslangic, ...varsayilan, ...indir]
+  }
+
   const kapaliEylem = (ad: string, tehlike = false): ListeEylemi => ({ ad: `${ad} (${metin.henuzAcik})`, disabled: true, tehlike })
   /** Hızlı bakıştaki "Rolü değiştir": rol formuna odaklanır (form çekmecenin gövdesindedir). */
   const rolFormunaGit = (): void => {
@@ -148,13 +233,13 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
         aramaAdreste={false}
         aramaMetni={(s) => `${kim(s)} ${s.eposta ?? ''} ${s.rolAdi}`}
         varsayilanSira={{ id: 'kim', yon: 'artan' }}
-        durumMetni=""
+        // Prototipte bu listede alt durum şeridi yoktur (kabuk durum satırı başlığın altındadır).
+        altDurum={false}
+        suzgecBlokDuzeni={rayDuzeni}
         kapat={{
-          gruplama: 'Kişi listesinde gruplanacak ikinci bir alan yok; rol süzgeci sol rayda.',
-          ozet: 'Özet tablo için sayısal alan yok.',
-          disaAktar: 'Prototipte dışa aktarma yok; kalıbın tarayıcı menüsü ayrıca denetim izini atlatırdı.',
-          gorunum: 'Prototipte Tablo/Kart anahtarı ve görünüm kaydı yok: masaüstü tablo, telefon kart.',
-          secim: 'Prototipte satır seçimi ve toplu rol yok; rol değiştirme satırın menüsünde.',
+          disaAktar: 'Kalıbın tarayıcı menüsü dosyayı istemcide üretir ve admin_audit_log izini atlatırdı; İndir bloğu (rayda) sunucu eylemiyle iz yazarak indirir.',
+          gorunum: 'Prototipte bu listede Tablo/Kart anahtarı yok (liste-kalip.js GORUNUM: kullanıcılar için yalnız tablo); telefonda kart kalıpça gelir.',
+          secim: 'Seçim, toplu rol ve toplu dışa aktarma bu dilimde açık değil: tarayıcıdan dosya üretimi iz yazmaz, toplu rol tek rol yolundan ayrı yazma yüzeyidir; rol değiştirme satırın menüsünde.',
         }}
         satirEylemleri={(s) => [
           { ad: metin.rolDegistirAd, bakisAc: true, disabled: !s.degistirilebilir },
@@ -176,7 +261,7 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
           },
         ]}
         bakis={(s) => ({
-          baslik: s.ben ? `${kim(s)} (${metin.ben})` : kim(s),
+          baslik: kim(s),
           // Prototip alt satırı "rol · durum": durum verisi yok, yalnız rol yazılır.
           alt: s.rolAdi,
           ozet: [
@@ -188,22 +273,23 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
           eylemler: [
             { ad: metin.rolDegistirAd, ana: true, disabled: !s.degistirilebilir, onClick: rolFormunaGit },
             { ad: `${metin.kapaliEylemler.sube} (${metin.henuzAcik})`, disabled: true },
+            // Prototip (HTML script): hızlı bakışta ilk üç tehlikesiz, onaysız satır eylemi (Rolü değiştir, Şubeye ata, Kişisel limit).
+            { ad: `${metin.kapaliEylemler.limit} (${metin.henuzAcik})`, disabled: true },
           ],
           govde: (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-              <section data-modul-yetkileri="" aria-label={metin.bakis.kapsam} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
-                <h3 style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))' }}>{metin.bakis.kapsam}</h3>
+              {/* "Modül yetkileri" bölümü: DS RecordPeek `bolumler`ının işaretiyle AYNI (vh-onz-*, tablo.css). Kalıp `ListeBakisi`nde `bolumler` yuvası yok (rapor), bu yüzden gövdede. */}
+              <section data-modul-yetkileri="" className="vh-onz-bolum" aria-label={metin.bakis.kapsam}>
+                <h3 className="vh-onz-baslik">{metin.bakis.kapsam}</h3>
                 {s.bakis.moduller === null ? (
                   <p style={{ margin: 0 }}>{metin.henuzAcik}</p>
                 ) : (
-                  <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 'var(--bosluk-4) var(--bosluk-12)', fontSize: 'var(--size-body-small)' }}>
-                    {s.bakis.moduller.map((m) => (
-                      <div key={m.ad} style={{ display: 'contents' }}>
-                        <dt>{m.ad}</dt>
-                        <dd style={{ margin: 0, color: 'hsl(var(--text-strong))' }}>{m.deger}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                  s.bakis.moduller.map((m) => (
+                    <div key={m.ad} className="vh-onz-satir">
+                      <span title={m.ad}>{m.ad}</span>
+                      <strong>{m.deger}</strong>
+                    </div>
+                  ))
                 )}
               </section>
               <div data-rol-formu="">
@@ -217,6 +303,12 @@ export function KullaniciTablosu({ satirlar, secenekler, metin, tabloMetni, dil,
           ),
         })}
       />
+
+      {indirIleti === null ? null : (
+        <p data-indir-ileti="" role={indirIleti.tur === 'uyari' ? 'alert' : 'status'} style={{ margin: 0 }}>
+          {indirIleti.metin}
+        </p>
+      )}
 
       {ozet === null ? null : (
         <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>

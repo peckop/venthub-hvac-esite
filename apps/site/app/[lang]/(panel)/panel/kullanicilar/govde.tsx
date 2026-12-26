@@ -2,8 +2,8 @@ import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Suspense } from 'react'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
-import { PanoOzet } from '@/components/ds/data/PanoOzet'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
+import { Card } from '@/components/ds/surface/Card'
 import { ListeSayfasi } from '@/components/panel/liste'
 import type { Dil } from '@/lib/dil'
 import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
@@ -18,14 +18,14 @@ import { panelTarih } from '@/lib/panel/tarih'
 import { TOPLU_SINIR } from '@/lib/panel/kullanicilar/yazma'
 import { ROL_YAZAN } from '@/lib/panel/uyeler/rol-yazma'
 import { doldur } from '../site-siparisleri/metin-dilden'
-import { DavetlerBolumu, IslemGunlugu, KapaliDugme, RollerBolumu, SubelerBolumu, YetkiMatrisiBolumu, modulYetkileri } from './bolumler'
+import { BolumAltYazisi, DavetlerBolumu, IslemGunlugu, KapaliDugme, RollerBolumu, SubelerBolumu, YetkiMatrisiBolumu, modulYetkileri } from './bolumler'
 import { type KullaniciMetni, durumSatiri, kullaniciMetniDilden, listeMetni, rolAdi, tabloMetniDilden } from './metin-dilden'
 import { KullaniciListesi, type KullaniciListesiProps } from './toplu-rol'
 import { YazanPaneller } from './yazan-paneller'
 
 const YOL = 'kullanicilar'
 
-export type KullaniciEylemleri = Pick<KullaniciListesiProps, 'rolEylemi' | 'topluEylemi'>
+export type KullaniciEylemleri = Pick<KullaniciListesiProps, 'rolEylemi' | 'topluEylemi' | 'csvEylemi' | 'excelEylemi'>
 
 /**
  * Panel › Kullanıcılar (personel ve roller; STS-126) sayfa GÖVDESİ. İstemci ve eylemler PARAMETREDİR: üretimde oturumlu sunucu istemcisi ve sunucu eylemleri
@@ -34,8 +34,13 @@ export type KullaniciEylemleri = Pick<KullaniciListesiProps, 'rolEylemi' | 'topl
 export function KullanicilarGovdesi({ supabase, lang, suzgec, eylemler, taban = PANEL_KOKU, kim }: { supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; eylemler?: KullaniciEylemleri; taban?: string; kim?: CagiranBilgisi }) {
   const metin = kullaniciMetniDilden(lang)
   return (
-    // Başlık prototipin kabuk başlığı "Kullanıcılar ve roller"; sağ üstte "Kullanıcı davet et" (davet yazma yolu yok: KAPALI).
-    <ListeSayfasi baslik={metin['pn.kullanicilar-roller']} alt={metin['ku.alt']} baslikEylem={<KapaliDugme metin={metin}>{metin['ku.davet']}</KapaliDugme>}>
+    // Başlık prototipin kabuk başlığı "Kullanıcılar ve roller"; sağ üstte "Kullanıcı davet et" (davet yazma yolu yok: KAPALI). Kırıntı: prototip kabuk çizimi (ortak liste kalıbı).
+    <ListeSayfasi
+      kirinti={{ ad: metin['pn.anasayfa'], adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri']}: ${metin['pn.anasayfa']}` }}
+      baslik={metin['pn.kullanicilar-roller']}
+      alt={metin['ku.alt']}
+      baslikEylem={<KapaliDugme metin={metin}>{metin['ku.davet']}</KapaliDugme>}
+    >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
         <KullanicilarVerisi supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} eylemler={eylemler} taban={taban} kim={kim} />
@@ -62,7 +67,8 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
   const bakis = (u: { id: string; rol: string }): { onay: string; maliyet: string; moduller: readonly { ad: string; deger: string }[] | null } => {
     const r = rolVerisi.durum === 'tamam' && !rolVerisi.atamaOkunamadi ? gecerliRol(u, rolVerisi.roller, rolVerisi.atamalar) : null
     if (rolVerisi.durum !== 'tamam' || r === null) return { onay: acikDegilYazisi, maliyet: acikDegilYazisi, moduller: null }
-    const evetHayir = (eylem: string): string => (r.eylemler.includes(eylem) ? metin['t.evet'] : metin['t.hayir'])
+    // Prototip (HTML script `ac(b)`): "Açık" / "Kapalı".
+    const evetHayir = (eylem: string): string => (r.eylemler.includes(eylem) ? metin['ku.bk-acik'] : metin['ku.bk-kapali'])
     return { onay: evetHayir('onayla'), maliyet: evetHayir('maliyet'), moduller: modulYetkileri(metin, r, rolVerisi) }
   }
   const satirlar = adaGoreSirala(okuma.kullanicilar.filter((u) => suzgecUyar(suzgec, u.rol))).map((u) => ({
@@ -95,11 +101,22 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
         {durumSatiri(metin, okuma.kullanicilar.length)}
         {okuma.kesildi ? '+' : ''}
       </p>
-      <div data-kullanici-ozet="">
-        <PanoOzet ozet={ozet} />
-      </div>
+      {/* Prototip gövdesi (`data-vh-kullanicilar`): bölümler arası boşluk 32; özet kartı, sonra bölümler. */}
+      <div data-vh-kullanicilar="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-32)' }}>
+      {/* Özet kartı (prototip `ekOz`): Card içinde sarmalı satır, öğe başına küçük ad + kalın değer (min 120 genişlik). */}
+      <Card data-kullanici-ozet="">
+        <div data-ek="ekOz" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8) var(--bosluk-24)' }}>
+          {ozet.map((o) => (
+            <div key={o.ad} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', minWidth: 'var(--kolon-mini)' }}>
+              <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{o.ad}</span>
+              <b style={{ fontSize: 'var(--size-body)', color: 'hsl(var(--text-strong))', fontVariantNumeric: 'tabular-nums' }}>{o.deger}</b>
+            </div>
+          ))}
+        </div>
+      </Card>
       <section data-kullanicilar="" aria-labelledby="ku-kullanicilar-baslik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-        <SectionHeading baslik={metin['ku.kullanicilar']} alt={metin['ku.kullanicilar-alt']} id="ku-kullanicilar-baslik" />
+        <SectionHeading baslik={metin['ku.kullanicilar']} id="ku-kullanicilar-baslik" />
+        <BolumAltYazisi>{metin['ku.kullanicilar-alt']}</BolumAltYazisi>
         {okuma.kesildi ? <p role="status">{doldur(metin['sy.ku-kesildi'], { n: KULLANICI_SAYFA_SINIRI })}</p> : null}
         {okuma.epostaOkunamadi ? <p role="status">{metin['sy.ku-eposta-yok']}</p> : null}
         <KullaniciListesi
@@ -113,6 +130,8 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
           topluSinir={TOPLU_SINIR}
           rolEylemi={eylemler?.rolEylemi}
           topluEylemi={eylemler?.topluEylemi}
+          csvEylemi={eylemler?.csvEylemi}
+          excelEylemi={eylemler?.excelEylemi}
         />
       </section>
       {/* Bekleyen davetler ve Şubeler: sitede davet ve şube verisi yoktur, bölümler veri gelene dek çizilmez (prototip: veri yoksa çizilmez). */}
@@ -141,6 +160,7 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
       />
       <SubelerBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} subeler={[]} />
       <IslemGunlugu metin={metin} tabloMetni={tabloMetni} dil={lang} okuma={gunluk} adlar={new Map(okuma.kullanicilar.map((u) => [u.id, u.ad]))} benimId={kim.benimId} rolYetkisiz={rolVerisi.durum === 'yetkisiz'} />
+      </div>
     </>
   )
 }
