@@ -28,6 +28,7 @@ export function KullanicilarGovdesi({ supabase, lang, suzgec, eylemler, taban = 
   const metin = kullaniciMetniDilden(lang)
   return (
     <ListeSayfasi
+      depoKapsami={null}
       // Ana sayfa kırıntısı (masaüstü) ve telefon geri oku: ortak kalıp `kirinti` yuvası (ALT-476; Ürünler ve Talepler ile aynı bağlama).
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={metin['ku.kullanicilar']} alt={metin['ku.alt']}
