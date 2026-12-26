@@ -163,6 +163,12 @@ describe('Firma bilgileri formu: çizim', () => {
     ac(dolu)
     const genis = within(document.querySelector('section#banka-belge') as HTMLElement).getByRole('button', { name: 'Banka hesabı ekle' })
     expect(genis.style.minHeight).not.toBe('var(--hedef-min)')
+    for (const d of [dar, genis]) {
+      expect(d.style.padding).toBe('0px')
+      expect(d.style.borderWidth).toBe('0px')
+      expect(d.style.background).toBe('transparent')
+      expect(d.getAttribute('title')).toBe('Henüz açık değil')
+    }
     genislik(1024)
   })
 

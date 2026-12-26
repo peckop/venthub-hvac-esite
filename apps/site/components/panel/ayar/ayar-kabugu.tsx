@@ -85,7 +85,7 @@ export function AyarKabugu({ baslik, alt, kirinti, sayfa, metin, kayit, children
       data-sayfa={sayfa}
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: dar ? '0 var(--bosluk-16) var(--bosluk-40)' : '0 var(--bosluk-24) var(--bosluk-40)' }}
     >
-      <div data-panel-sayfa-ust="" style={{ paddingTop: dar ? 'var(--bosluk-10)' : 'var(--bosluk-12)', marginBottom: dar ? 'var(--bosluk-12)' : 'var(--bosluk-8)' }}>
+      <div data-panel-sayfa-ust="" style={{ paddingTop: dar ? 'var(--bosluk-10)' : 'var(--bosluk-12)', marginBottom: 'var(--bosluk-8)' }}>
         <div data-ayar-baslik="" style={{ display: 'flex', alignItems: dar ? 'center' : 'baseline', minWidth: 0 }}>
           {kirinti === undefined ? null : dar ? (
             <a

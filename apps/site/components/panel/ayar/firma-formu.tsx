@@ -198,8 +198,8 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
               {M('ma.fy-bankaYok')}
             </p>
             <div style={{ alignSelf: 'flex-start' }}>
-              {/* Prototip: metin bağlantısı (kenarsız, dolgusuz), `--hedef-min` yükseklik. Telefonda 44 dokunma hedefi; masaüstünde bölüm yüksekliği değişmez. */}
-              <Button tur="cerceveli" disabled aria-disabled="true" title={HAD} style={dar ? { minHeight: 'var(--hedef-min)', padding: 0, border: 0 } : undefined}>
+              {/* Prototip: metin bağlantısı (kenarsız, dolgusuz), `--hedef-min` yükseklik. Dolgusuz, kenarsız, şeffaf her genişlikte; telefonda 44 dokunma hedefi, masaüstünde 36 (bölüm yüksekliği değişmez). */}
+              <Button tur="cerceveli" disabled aria-disabled="true" title={HAD} style={{ ...(dar ? { minHeight: 'var(--hedef-min)' } : {}), padding: 0, border: 0, background: 'transparent' }}>
                 {M('ma.fy-bankaGit')}
               </Button>
             </div>
