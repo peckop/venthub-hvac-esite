@@ -31,6 +31,8 @@ describe('PlanSayfaKabi (TSR-285 düzeltme)', () => {
     const { container } = render(<PlanSayfaKabi baslik="B">x</PlanSayfaKabi>)
     expect(container.querySelector('style')?.textContent).toBe(TELEFON_BASLIK)
     expect(TELEFON_BASLIK).toMatch(/max-width: 767px/)
-    expect(TELEFON_BASLIK).toMatch(/--size-h1-mobil\)!important/)
+    // `--size-h1` (her iki panel kapsamında 24); `--size-h1-mobil` panel kapsamında vitrin :root değerine (26) düşer.
+    expect(TELEFON_BASLIK).toMatch(/font-size:var\(--size-h1\)!important/)
+    expect(TELEFON_BASLIK).not.toMatch(/size-h1-mobil/)
   })
 })
