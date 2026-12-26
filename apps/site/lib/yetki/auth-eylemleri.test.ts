@@ -86,8 +86,9 @@ function kur(ek: Partial<EylemBagimliliklari> = {}, baslangicCerezleri: Cerez[] 
     sinirla: (ayar, b) => depo.sinirla(ayar, b),
     epostaKilidiBak: (a) => {
       anahtarlar.push(a)
-      return depo.anahtarliBak(EPOSTA_KILIDI, a)
+      return depo.anahtarliRezerve(EPOSTA_KILIDI, a)
     },
+    epostaRezervasyonuBirak: (a) => depo.anahtarliRezervasyonuBirak(EPOSTA_KILIDI, a),
     epostaHatasiKaydet: (a) => {
       anahtarlar.push(a)
       return depo.anahtarliHataKaydet(EPOSTA_KILIDI, a)
@@ -665,6 +666,56 @@ describe('e-posta kilidi (ALT-471, şartname §2c)', () => {
     expect((await girisYap(form(), t.bag)).tur).toBe('yonlendir')
     yanit = yanlisSifre
     expect(await dene(t, 4)).toEqual(['giris', 'giris', 'giris', 'giris'])
+  })
+
+  it('GoTrue 429 e-posta sayacına YAZILMAZ: 8 adet 429 sonrası kilit yok; istemciye yine genel `giris`, kayıtlı/kayıtsız aynı', async () => {
+    let yanit: () => Response = () => gotrueHatasi(429, 'over_request_rate_limit')
+    sahteAgKur(() => yanit())
+    const t = kur()
+    expect(await dene(t, 8)).toEqual(Array(8).fill('giris'))
+    expect(t.depo.anahtarliBak(EPOSTA_KILIDI, t.anahtarlar[0] ?? 'yok')).toEqual({ izin: true, kalan: 5, retryAfterSn: 0 })
+    yanit = basariYaniti
+    expect((await girisYap(form(), t.bag)).tur).toBe('yonlendir')
+  })
+
+  it('429 kilidi ilerletmez: 4 yanlış + 3 adet 429 + 1 yanlış = 5. SAYILAN hata kilitler (429 sayılsaydı daha erken kilitlenirdi)', async () => {
+    const siralama = [400, 400, 400, 400, 429, 429, 429, 400]
+    let i = 0
+    sahteAgKur(() => ((siralama[i++] ?? 400) === 429 ? gotrueHatasi(429, 'over_request_rate_limit') : yanlisSifre()))
+    const t = kur()
+    expect(await dene(t, 8)).toEqual(['giris', 'giris', 'giris', 'giris', 'giris', 'giris', 'giris', 'cok-deneme'])
+  })
+
+  it('EŞZAMANLILIK: aynı e-postaya 8 paralel yanlış istek, yalnız `azami` (5) kadarı GoTrue\'ya gider; kalanı `cok-deneme`; sonra kilit kalıcıdır', async () => {
+    const ag = sahteAgKur(yanlisSifre)
+    const t = kur()
+    const sonuclar = await Promise.all(Array.from({ length: 8 }, () => girisYap(form(), t.bag)))
+    const kodlar = sonuclar.map((s) => (s.tur === 'durum' && s.durum.durum === 'hata' ? s.durum.kod : s.tur))
+    expect(ag.cagrilar.filter((c) => c.adres.includes('/token')).length).toBe(5)
+    expect(kodlar.filter((k) => k === 'cok-deneme').length).toBe(4)
+    expect(kodlar.filter((k) => k === 'giris').length).toBe(4)
+    const once = ag.cagrilar.length
+    expect(await girisYap(form(), t.bag)).toEqual(HATA('cok-deneme'))
+    expect(ag.cagrilar.length).toBe(once)
+  })
+
+  it('EŞZAMANLILIK: ağ/5xx arızasında rezervasyon bırakılır (arıza hak yemez); paralel arızalardan sonra 5 yanlış deneme hakkı tam', async () => {
+    let yanit: () => Response = () => gotrueHatasi(503, 'unexpected_failure')
+    sahteAgKur(() => yanit())
+    const t = kur()
+    await Promise.all(Array.from({ length: 5 }, () => girisYap(form(), t.bag)))
+    yanit = yanlisSifre
+    expect(await dene(t, 5)).toEqual(['giris', 'giris', 'giris', 'giris', 'cok-deneme'])
+  })
+
+  it('EŞZAMANLILIK: istemci kurulamazsa (ortam eksik) rezervasyon bırakılır', async () => {
+    sahteAgKur(yanlisSifre)
+    const t = kur({
+      istemci: () => {
+        throw new Error('ortam yok')
+      },
+    })
+    for (let i = 0; i < 8; i++) expect(await girisYap(form(), t.bag)).toEqual(HATA('sunucu'))
   })
 
   it('ağ ve 5xx arızaları SAYILMAZ: 6 arıza sonrası kilit yok ve doğru şifre girer', async () => {

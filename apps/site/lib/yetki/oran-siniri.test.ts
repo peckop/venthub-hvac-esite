@@ -849,6 +849,39 @@ describe('açık anahtarlı hata kilidi (anahtarliBak, anahtarliHataKaydet, anah
     expect(() => depo.anahtarliHataKaydet({ uc: 'x', pencereMs: 1_000, azami: 0 }, 'a')).toThrow(RangeError)
   })
 
+  it('rezervasyon: kayıtlı hata + bekleyen azami\'yi aşamaz (5 rezervasyon sonrası 6. reddedilir); bırakılan hak geri gelir', () => {
+    const { depo } = kur()
+    for (let i = 0; i < 5; i += 1) expect(depo.anahtarliRezerve(KILIT, 'a').izin).toBe(true)
+    expect(depo.anahtarliRezerve(KILIT, 'a').izin).toBe(false)
+    depo.anahtarliRezervasyonuBirak(KILIT, 'a')
+    expect(depo.anahtarliRezerve(KILIT, 'a').izin).toBe(true)
+  })
+
+  it('rezervasyon + kayıtlı hata birlikte sayılır: 3 kayıtlı hata iken yalnız 2 rezervasyon verilir; başka anahtar etkilenmez', () => {
+    const { depo } = kur()
+    for (let i = 0; i < 3; i += 1) depo.anahtarliHataKaydet(KILIT, 'a')
+    expect(depo.anahtarliRezerve(KILIT, 'a').izin).toBe(true)
+    expect(depo.anahtarliRezerve(KILIT, 'a').izin).toBe(true)
+    expect(depo.anahtarliRezerve(KILIT, 'a').izin).toBe(false)
+    expect(depo.anahtarliRezerve(KILIT, 'b').izin).toBe(true)
+  })
+
+  it('rezervasyon kilitli anahtarda kilit süresini döner; fazladan bırakma sayacı eksiye düşürmez', () => {
+    const { depo } = kur()
+    for (let i = 0; i < 5; i += 1) depo.anahtarliHataKaydet(KILIT, 'k')
+    expect(depo.anahtarliRezerve(KILIT, 'k')).toEqual({ izin: false, kalan: 0, retryAfterSn: 900 })
+    depo.anahtarliRezervasyonuBirak(KILIT, 'bos')
+    depo.anahtarliRezervasyonuBirak(KILIT, 'bos')
+    for (let i = 0; i < 5; i += 1) expect(depo.anahtarliRezerve(KILIT, 'bos').izin).toBe(true)
+    expect(depo.anahtarliRezerve(KILIT, 'bos').izin).toBe(false)
+  })
+
+  it('rezervasyon anahtar doğrulamasına tabidir (boş anahtar RangeError)', () => {
+    const { depo } = kur()
+    expect(() => depo.anahtarliRezerve(KILIT, '')).toThrow(RangeError)
+    expect(() => depo.anahtarliRezervasyonuBirak(KILIT, '')).toThrow(RangeError)
+  })
+
   it('genel depo sarmalayıcıları aynı davranışı verir', () => {
     const ayar: OranSiniriAyari = { uc: benzersizUc(), pencereMs: 900_000, azami: 2 }
     expect(anahtarliHataKaydet(ayar, 'a').izin).toBe(true)

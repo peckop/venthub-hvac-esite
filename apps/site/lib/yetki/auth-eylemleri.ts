@@ -79,7 +79,9 @@ export interface EylemBagimliliklari {
   kurtarmaCereziniSil(): void
   sinirla(ayar: OranSiniriAyari, basliklar: Headers): OranSiniriSonucu
   /** E-posta kilidi (ALT-471): anahtar `epostaKilitAnahtari` özetidir (düz e-posta DEĞİL). `Bak` tüketmez; `HatasiKaydet` kilitliyse `izin: false` döner; `Sifirla` sayacı siler. */
+  /** Kilit kontrolü VE bekleyen deneme rezervasyonu tek senkron adımda (paralel isteklerde TOCTOU yok); izin verilen her çağrı `epostaRezervasyonuBirak` ile kapatılır. */
   epostaKilidiBak(anahtar: string): OranSiniriSonucu
+  epostaRezervasyonuBirak(anahtar: string): void
   epostaHatasiKaydet(anahtar: string): OranSiniriSonucu
   epostaKilidiniSifirla(anahtar: string): void
   /**
@@ -196,24 +198,32 @@ export async function girisYap(form: FormDegerleri, bag: EylemBagimliliklari): P
   // Kilitli e-posta GoTrue çağrılmadan reddedilir; ileti ve davranış hesabın var olup olmadığına bağlı değildir (kayıtsız e-posta da aynı sayılır).
   if (!bag.epostaKilidiBak(kilitAnahtari).izin) return durum(hata('cok-deneme'))
 
+  // Kontrol ile rezervasyon senkron tek adımdır (yukarıdaki `epostaKilidiBak`); bundan sonraki HER çıkış yolu rezervasyonu bırakır.
   const basla = bag.simdiMs()
   let istemci: AuthIstemcisi
   try {
     istemci = bag.istemci()
   } catch {
+    bag.epostaRezervasyonuBirak(kilitAnahtari)
     return durum(hata('sunucu'))
   }
   let sonuc: 'basari' | 'giris' | 'sunucu'
+  // GoTrue'nun 429'u (kendi hız sınırı) hesaba yazılmış bir hata DEĞİLDİR: sayılmaz, istemciye yine genel 'giris' iletisi döner (kayıtlı/kayıtsız aynı).
+  let sayilir = true
   try {
     const yanit = await istemci.auth.signInWithPassword({ email: eposta, password: form.sifre })
-    if (yanit.error) sonuc = arizaMi(yanit.error) ? 'sunucu' : 'giris'
-    else sonuc = yanit.data?.session ? 'basari' : 'giris'
+    if (yanit.error) {
+      sonuc = arizaMi(yanit.error) ? 'sunucu' : 'giris'
+      if (hataDurumu(yanit.error) === 429) sayilir = false
+    } else sonuc = yanit.data?.session ? 'basari' : 'giris'
   } catch {
     sonuc = 'sunucu'
   }
-  // Sayaç: yalnız "giriş hatası" sayılır (yok/yanlış/onaysız/kilitli hesap AYNI sayılır); ağ ve 5xx arızası sayılmaz. Başarılı giriş sayacı siler.
+  // Rezervasyon hataya çevrilir ya da bırakılır; bırakma ve kayıt arasında await YOKTUR (atomik).
+  // Sayaç: yalnız "giriş hatası" sayılır (yok/yanlış/onaysız/kilitli hesap AYNI sayılır); ağ, 5xx ve 429 sayılmaz. Başarılı giriş sayacı siler.
   // `azami`ncı hata kilidi kurar: o istek de `cok-deneme` döner (kilit iletisi tüm hesaplarda aynıdır).
-  const kilitlendi = sonuc === 'giris' && !bag.epostaHatasiKaydet(kilitAnahtari).izin
+  bag.epostaRezervasyonuBirak(kilitAnahtari)
+  const kilitlendi = sonuc === 'giris' && sayilir && !bag.epostaHatasiKaydet(kilitAnahtari).izin
   if (sonuc === 'basari') bag.epostaKilidiniSifirla(kilitAnahtari)
   // Hesap listesi YALNIZ şifre doğrulandıktan sonra, doğrulanmış kimlikten kurulur (hesap türü şifre doğrulanmadan söylenmez, şartname §2 madde 1);
   // okuma süre tabanının İÇİNDE yapılır, böylece başarı yolu tabandan kısa dönmez.

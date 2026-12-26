@@ -134,6 +134,14 @@ export interface OranDeposu {
   anahtarliBak(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu
   anahtarliHataKaydet(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu
   anahtarliSifirla(ayar: OranSiniriAyari, anahtar: string): void
+  /**
+   * REZERVASYON (eşzamanlılık): kontrol ile hata kaydı arasında `await` varken paralel istekler `azami`dan fazla deneme geçirebilir. `anahtarliRezerve`
+   * SENKRON adımda kontrol eder VE bekleyen deneme ekler: izin ancak `kayıtlı hata + bekleyen < azami` iken verilir. İzin verilen her çağrı sonunda
+   * `anahtarliRezervasyonuBirak` ile (ağ/5xx, başarı) bırakılır; "giriş" hatasında önce bırakılır, hemen ardından (aralarında await yok) `anahtarliHataKaydet`
+   * çağrılır, yani rezervasyon hataya çevrilmiş olur. Bekleyen sayacı süreç belleğindedir ve kayıt başına 0'a inince silinir.
+   */
+  anahtarliRezerve(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu
+  anahtarliRezervasyonuBirak(ayar: OranSiniriAyari, anahtar: string): void
   /** Anahtar sayısı (taşma kovaları hariç; test ve izleme için): `uc` verilirse o ucun, verilmezse bütün uçların toplamı. */
   boyut(uc?: string): number
 }
@@ -401,6 +409,31 @@ export function oranDeposuKur(
     uc.girdiler.delete(anahtar)
   }
 
+  /** Bekleyen (rezerve edilmiş, sonucu henüz yazılmamış) deneme sayısı; anahtar = uç + ayırıcı + anahtar. */
+  const bekleyenler = new Map<string, number>()
+  const bekleyenAnahtari = (ayar: OranSiniriAyari, anahtar: string): string => `${ayar.uc}\u0000${anahtar}`
+
+  function anahtarliRezerve(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu {
+    anahtariDogrula(anahtar)
+    const { an, uc } = baslat(ayar)
+    const gecerli = gecerliDamgalar(uc, anahtar, an - ayar.pencereMs)
+    if (gecerli.length >= ayar.azami) return kilitliSonuc(gecerli, ayar, an)
+    const anahtarB = bekleyenAnahtari(ayar, anahtar)
+    const bekleyen = bekleyenler.get(anahtarB) ?? 0
+    // Hakların hepsi yoldaki denemelere ayrıldı: bu istek GoTrue'ya GİTMEZ (sonuçlar yazılınca kilit ya da hak netleşir).
+    if (gecerli.length + bekleyen >= ayar.azami) return { izin: false, kalan: 0, retryAfterSn: 1 }
+    bekleyenler.set(anahtarB, bekleyen + 1)
+    return { izin: true, kalan: ayar.azami - gecerli.length - bekleyen - 1, retryAfterSn: 0 }
+  }
+
+  function anahtarliRezervasyonuBirak(ayar: OranSiniriAyari, anahtar: string): void {
+    anahtariDogrula(anahtar)
+    const anahtarB = bekleyenAnahtari(ayar, anahtar)
+    const bekleyen = bekleyenler.get(anahtarB) ?? 0
+    if (bekleyen <= 1) bekleyenler.delete(anahtarB)
+    else bekleyenler.set(anahtarB, bekleyen - 1)
+  }
+
   function boyut(uc?: string): number {
     if (uc !== undefined) return ucler.get(uc)?.girdiler.size ?? 0
     let toplam = 0
@@ -408,7 +441,7 @@ export function oranDeposuKur(
     return toplam
   }
 
-  return { sinirla, anahtarliBak, anahtarliHataKaydet, anahtarliSifirla, boyut }
+  return { sinirla, anahtarliBak, anahtarliHataKaydet, anahtarliSifirla, anahtarliRezerve, anahtarliRezervasyonuBirak, boyut }
 }
 
 const genelDepo = oranDeposuKur(ANAHTAR_TAVANI)
@@ -432,6 +465,14 @@ export function anahtarliBak(ayar: OranSiniriAyari, anahtar: string): OranSiniri
 
 export function anahtarliHataKaydet(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu {
   return genelDepo.anahtarliHataKaydet(ayar, anahtar)
+}
+
+export function anahtarliRezerve(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu {
+  return genelDepo.anahtarliRezerve(ayar, anahtar)
+}
+
+export function anahtarliRezervasyonuBirak(ayar: OranSiniriAyari, anahtar: string): void {
+  genelDepo.anahtarliRezervasyonuBirak(ayar, anahtar)
 }
 
 export function anahtarliSifirla(ayar: OranSiniriAyari, anahtar: string): void {
