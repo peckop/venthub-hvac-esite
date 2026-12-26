@@ -26,6 +26,8 @@ const kurSatiri = (id: string, hedef: string, kur: number, gunFarki: number): Pa
   fetched_at: `${gunOnce(gunFarki)}T08:00:00Z`,
 })
 
+const iliski = (id: string, kaynak: string, hedef: string, tur: string): PanelSatir => ({ id, tenant_id: OLCUM_KIRACI_ID, kaynak_model_id: kaynak, hedef_model_id: hedef, tur, sira: 0 })
+
 const fiyatSatiri = (id: string, modelId: string, listeId: string, para: string, net: number): PanelSatir => ({
   id,
   tenant_id: OLCUM_KIRACI_ID,
@@ -241,6 +243,14 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
       { id: 'md-5', tenant_id: T, aile_id: 'a-3', sku: 'ORNEK-B1-250', ad_tr: 'Örnek Çatı Fanı 250', ad_en: 'Example Roof Fan 250', durum: 'yayinda' },
       { id: 'md-6', tenant_id: T, aile_id: 'a-3', sku: 'ORNEK-B1-315', ad_tr: 'Örnek Çatı Fanı 315 (taslak)', ad_en: 'Example Roof Fan 315 (draft)', durum: 'taslak' },
     ],
+    // Ürün ilişkileri ekranı (URN-413 ÜI-15): beş ilişki, her türden bir tane; uçlar yukarıdaki model satırlarındandır (taslak model kullanılmaz).
+    katalog_model_iliski: [
+      iliski('il-1', 'md-1', 'md-5', 'aksesuar'),
+      iliski('il-2', 'md-1', 'md-2', 'zorunlu'),
+      iliski('il-3', 'md-3', 'md-4', 'alternatif'),
+      iliski('il-4', 'md-4', 'md-3', 'yedek'),
+      iliski('il-5', 'md-5', 'md-1', 'uyumsuz'),
+    ],
     // Görseller ekranı (URN-392): model galerisi satırları (GORSEL_SECIM kolonları + tenant_id). Her model_id yukarıdaki katalog_model satırlarından biridir.
     katalog_model_gorsel: [
       gorsel('g-1', 'md-1', 'model', 1, 'Örnek kanal fanı 100 ön görünüş', 'Example duct fan 100 front view', 'yayinda'),
@@ -346,6 +356,6 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
  */
 export const PANEL_OLCUM_BOS_VERISI: PanelOlcumVerisi = {
   ...PANEL_OLCUM_VERISI,
-  tablolar: { ...PANEL_OLCUM_VERISI.tablolar, venthub_orders: [], venthub_order_items: [], coupons: [], user_profiles: [], satis_talep: [], icerik_yazi: [] },
+  tablolar: { ...PANEL_OLCUM_VERISI.tablolar, venthub_orders: [], venthub_order_items: [], coupons: [], user_profiles: [], satis_talep: [], icerik_yazi: [], katalog_model_iliski: [] },
   rpcler: { ...PANEL_OLCUM_VERISI.rpcler, ...IADE_OLCUM_BOS_RPCLERI, erp_yetki_alan_k: true, admin_list_all_users: [] },
 }

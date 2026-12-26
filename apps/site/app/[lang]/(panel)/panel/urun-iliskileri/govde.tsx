@@ -62,7 +62,7 @@ async function IliskiVerisi({ supabase, sorgu, dil, metin }: VeriProps) {
   const sayfa = iliskiSayfasi(satirlar, adresiOku(sorgu), dil, turAdi)
   return (
     <>
-      {sayimlar === null ? null : <p data-iliski-durum="">{metinDoldur(metin['pi.durum'] ?? '', { n: sayimlar.toplam, u: sayimlar.urun })}</p>}
+      {kartSayimlari === null ? null : <p data-iliski-durum="">{metinDoldur(metin['pi.durum'] ?? '', { n: kartSayimlari.toplam, u: kartSayimlari.urun })}</p>}
       <IliskiYerlesimi
         kartlar={<TurKartlari sayimlar={kartSayimlari} metin={metin} />}
         liste={

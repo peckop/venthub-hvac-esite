@@ -108,14 +108,14 @@ describe('Ürün ilişkileri sayfası: durumlar', () => {
     expect(screen.queryByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeNull()
   })
 
-  it('kiracı varken ve kayıt yokken: başlık, alt metin, boş hâl; yalnız ilişki tablosu sorgulanır, durum satırı çizilmez', async () => {
+  it('kiracı varken ve kayıt yokken: başlık, alt metin, boş hâl; yalnız ilişki tablosu sorgulanır, durum satırı prototipteki gibi "0 ilişki · 0 ürün" çizilir', async () => {
     await ac()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ürün ilişkileri')
     expect(screen.getByText(/Ürünler arasındaki aksesuar, zorunlu aksesuar, alternatif, yedek parça ve uyumsuzluk ilişkileri/)).toBeTruthy()
     expect(screen.getByText('Henüz ürün ilişkisi yok. Ürün kartı › İlişkiler sekmesinden eklenir.')).toBeTruthy()
     expect(istekler.length).toBeGreaterThan(0)
     expect(istekler.every((i) => i.kaynak === 'iliski' && i.yontem === 'GET')).toBe(true)
-    expect(document.querySelector('[data-iliski-durum]')).toBeNull()
+    expect(document.querySelector('[data-iliski-durum]')?.textContent).toBe('0 ilişki · 0 ürün')
   })
 
   it('kayıt yokken tür kartları gerçek 0 gösterir ("Henüz açık değil" değil)', async () => {
@@ -175,8 +175,10 @@ describe('Ürün ilişkileri sayfası: durumlar', () => {
   it('masaüstü sırası: tür kartları tablonun üstünde (telefon sırası istemci ucunda)', async () => {
     await ac()
     const yerlesim = document.querySelector('[data-iliski-yerlesim]') as HTMLElement
-    expect(yerlesim.getAttribute('data-iliski-yerlesim')).toBe('masaustu')
-    expect(yerlesim.firstElementChild?.hasAttribute('data-iliski-turler')).toBe(true)
+    const bolumler = Array.from(yerlesim.children).filter((c) => c.tagName !== 'STYLE')
+    expect(bolumler[0]?.hasAttribute('data-iliski-turler')).toBe(true)
+    // ÜI-12: telefon sırası CSS order ile (JS yok); kural yerleşimin doğrudan çocuğu olan tür bölümüne işler.
+    expect(yerlesim.querySelector('style')?.textContent).toContain('[data-iliski-yerlesim]>[data-iliski-turler]{order:9}')
   })
 
   it('EN: başlık, tür adları ve etki metni İngilizce', async () => {
