@@ -4,6 +4,10 @@
 /**
  * PreToolUse(Bash) — FIND KÖK KAPISI (ARC-460).
  *
+ * GÜVENLİK KAPISI DEĞİLDİR: dalgınlıkla başlatılan tüm disk taramasını durduran bir UYARIDIR; kimse atlatmaya çalışmıyor.
+ * Tırnak/ters bölü/heredoc/here-string/yorum kaçışları BİLİNÇLİ OLARAK kapsam dışı; ayrıştırıcıyı büyütme (OPS, 26 Aralık).
+ * Engelleyici kusur yalnız meşru komutu yanlış yere durdurmak ya da kapının çökmesidir.
+ *
  * Niçin: 26 Aralık'ta iki `find / -name ...` (02:54 ve 09:10) saatlerce diski taradı, CPU'yu %90'a çıkardı ve kod dizini
  * yenilemesi sunucu bekçisini aştı; `find C:/Users/<kullanıcı>` (ev klasörü) aynı sonucu verir. Kök ya da ev klasörü kökünden
  * `find` REDDEDİLİR. Serbest: `-maxdepth 0|1|2` taşıyan (sığ) arama ve daha dar bir yol (`find ~/.claude`, `find /tmp`).
