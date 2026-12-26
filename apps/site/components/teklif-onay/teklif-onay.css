@@ -2,7 +2,8 @@
  * jetonlarıyla yeniden: keyfi değer yok, renk CSS özel özelliği (HSL), 13 px altına inilmez (kural 8). */
 
 [data-teklif-onay] {
-  font-family: var(--font-sans);
+  /* STS-132: prototip sayfası Roboto Condensed ile çizilir (teklif-onay-yeni.css `body`, kalip.css `.vh-kalip`); Onest daha geniş, 375'te sütunlar sığmaz. */
+  font-family: var(--font-dar);
   font-size: var(--size-overline);
   line-height: 1.5;
   color: hsl(var(--text-strong));
@@ -25,11 +26,19 @@
   overflow-wrap: anywhere;
 }
 
+/* STS-132 ölçü jetonları: prototip `teklif-onay-yeni.css` (pt-*) 9, 7 ve 5 px dolgu kullanır; jeton ölçeğinde yok, 8/6/4 + ince çizgi (1 px). */
+[data-teklif-onay] {
+  --to-dolgu-9: calc(var(--bosluk-8) + var(--cizgi-ince));
+  --to-dolgu-7: calc(var(--bosluk-6) + var(--cizgi-ince));
+  --to-dolgu-5: calc(var(--bosluk-4) + var(--cizgi-ince));
+}
+
+/* Prototip dolgusu: üst 8, yanlar 12, alt 14 (pt-onay-cerceve). */
 [data-teklif-onay] .to-cerceve {
   width: 100%;
   max-width: var(--icerik-max);
   margin: 0 auto;
-  padding: var(--bosluk-12);
+  padding: var(--bosluk-8) var(--bosluk-12) var(--bosluk-14);
   box-sizing: border-box;
 }
 
@@ -37,14 +46,18 @@
 [data-teklif-onay] .to-ikili {
   display: grid;
   grid-template-columns: minmax(0, 1fr) calc(var(--kolon-kart) + var(--bosluk-20));
-  gap: var(--bosluk-12);
+  gap: var(--bosluk-8);
   align-items: stretch;
 }
+/* Bölüm aralığı 8 (prototip pt-sol-akis); soldaki üç bölümün satır yüksekliği prototipteki gibi 1,3 (pt: .vh-kalip). */
 [data-teklif-onay] .to-sol {
   display: flex;
   flex-direction: column;
-  gap: var(--bosluk-12);
+  gap: var(--bosluk-8);
   min-width: 0;
+}
+[data-teklif-onay] .to-sol > .to-kutu {
+  line-height: 1.3;
 }
 [data-teklif-onay] .to-sag {
   min-width: 0;
@@ -82,15 +95,19 @@
   outline: var(--cizgi-kalin) solid hsl(var(--primary-navy));
   outline-offset: -2px;
 }
+/* Kutu başlığı sabit 28 (prototip pt-kutu-ust: height 28, yanlar 9, zemin inset). */
 [data-teklif-onay] .to-kutu-ust {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--bosluk-12);
-  padding: var(--bosluk-8) var(--bosluk-12);
+  gap: var(--bosluk-6);
+  height: var(--bosluk-28);
+  padding: 0 var(--to-dolgu-9);
+  background: hsl(var(--surface-inset));
   border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline));
   font-size: var(--size-caption);
   font-weight: 700;
+  color: hsl(var(--text-strong));
 }
 [data-teklif-onay] .to-kutu-ust h2 {
   margin: 0;
@@ -101,18 +118,29 @@
   padding: var(--bosluk-12);
 }
 
-/* TO-3: özet şeridi; 375'te hücreler iki satıra sarar. */
+/* TO-3: özet şeridi. STS-132: prototip pt-ozet-serit/pt-ozet-hucre ölçüleri: şerit dolgusu 7/9, aralık 7, 1366'da beş sütunlu ızgara, 375'te iki sütun;
+ * hücre dolgusu 5/7, çerçeve 1, iç aralık 2, değer tek satır (uzunsa üç nokta; tam değer title'da). */
 [data-teklif-onay] .to-ozet-serit {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bosluk-12) var(--bosluk-24);
-  padding: var(--bosluk-12);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--to-dolgu-7);
+  padding: var(--to-dolgu-7) var(--to-dolgu-9);
+}
+@media (max-width: 767px) {
+  [data-teklif-onay] .to-ozet-serit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 [data-teklif-onay] [data-ozet-hucre] {
   display: flex;
   flex-direction: column;
   gap: var(--bosluk-2);
-  min-width: var(--kolon-mini);
+  min-width: 0;
+  padding: var(--to-dolgu-5) var(--to-dolgu-7);
+  background: hsl(var(--surface-subtle));
+  border: var(--cizgi-ince) solid hsl(var(--border-row));
+  border-radius: var(--bosluk-4);
+  box-sizing: border-box;
 }
 [data-teklif-onay] [data-ozet-hucre] span {
   font-weight: 400;
@@ -120,27 +148,40 @@
 }
 [data-teklif-onay] [data-ozet-hucre] strong {
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 [data-teklif-onay] [data-ozet-hucre][data-uyari] strong {
   color: hsl(var(--action-terracotta-deep));
 }
 
-/* TO-5: kalem tablosu; sayılar sağa hizalı ve bölünmez, ad uzunsa sarar (375'te taşma yok). */
+/* TO-5: kalem tablosu. STS-132: prototip pt-kalem-tablo: başlık satırı sabit 26, kalem satırı sabit 43 (dolgu yanlarda 7), ürün adı ve açıklaması
+ * tek satır, uzunsa üç nokta (tam ad `title` ve ekran okuyucu metninde; bkz. teklif-onay-sayfasi.tsx). 1366'da düzen sabit: ürün sütunu kalanı alır,
+ * sayı sütunları prototipin pt-col-* genişliğindedir. 375'te sayı sütunları içeriği kadar, ad sütunu kalanı alır ve üç nokta ile kısalır
+ * (yatay kaydırma yok: TO-5). */
 [data-teklif-onay] .to-tablo {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--size-overline);
+  font-size: var(--size-caption);
 }
 [data-teklif-onay] .to-tablo th,
 [data-teklif-onay] .to-tablo td {
-  padding: var(--bosluk-8) var(--bosluk-6);
+  padding: 0 var(--to-dolgu-7);
   text-align: left;
-  vertical-align: top;
-  border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  vertical-align: middle;
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-row));
 }
 [data-teklif-onay] .to-tablo th {
+  height: var(--bosluk-26);
+  background: hsl(var(--surface-subtle));
+  border-bottom-color: hsl(var(--border-hairline));
   font-weight: 700;
-  color: hsl(var(--text-body));
+  color: hsl(var(--text-strong));
+  white-space: nowrap;
+}
+[data-teklif-onay] .to-tablo tr[data-kalem] td {
+  height: calc(var(--bosluk-44) - var(--cizgi-ince));
 }
 [data-teklif-onay] .to-tablo .sag {
   text-align: right;
@@ -149,22 +190,42 @@
 [data-teklif-onay] .to-tablo td.sag {
   white-space: nowrap;
 }
-[data-teklif-onay] .to-tablo th:first-child,
-[data-teklif-onay] .to-tablo td:first-child {
-  padding-left: var(--bosluk-12);
-}
-[data-teklif-onay] .to-tablo th:last-child,
-[data-teklif-onay] .to-tablo td:last-child {
-  padding-right: var(--bosluk-12);
-}
 [data-teklif-onay] .to-kalem-ad {
   font-weight: 700;
-  overflow-wrap: anywhere;
+  color: hsl(var(--text-strong));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 [data-teklif-onay] .to-kalem-aciklama {
   font-weight: 400;
   color: hsl(var(--text-body));
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 768px) {
+  [data-teklif-onay] .to-tablo {
+    table-layout: fixed;
+  }
+  [data-teklif-onay] .to-tablo col[data-kol='adet'] {
+    width: var(--bosluk-64);
+  }
+  [data-teklif-onay] .to-tablo col[data-kol='fiyat'] {
+    width: var(--bosluk-96);
+  }
+  [data-teklif-onay] .to-tablo col[data-kol='isk'] {
+    width: calc(var(--bosluk-56) + var(--bosluk-6));
+  }
+  [data-teklif-onay] .to-tablo col[data-kol='tutar'] {
+    width: calc(var(--bosluk-96) + var(--bosluk-8));
+  }
+}
+@media (max-width: 767px) {
+  [data-teklif-onay] .to-tablo td[data-ad-hucre] {
+    width: 100%;
+    max-width: 0;
+  }
 }
 /* TO-27: seçim özeti kalem satırının altında; satır çizgisi kalemle birlikte. */
 [data-teklif-onay] .to-tablo tr[data-secim-satiri] td {
@@ -175,8 +236,12 @@
   border-bottom: 0;
 }
 
+/* Toplamlar: prototip pt-satir-ikili min-height 26. */
 [data-teklif-onay] [data-toplamlar] {
-  padding: var(--bosluk-8) var(--bosluk-12);
+  min-height: var(--bosluk-26);
+  box-sizing: border-box;
+  align-items: center;
+  padding: 0 var(--bosluk-12);
   font-size: var(--size-caption);
 }
 [data-teklif-onay] [data-toplamlar] strong {
