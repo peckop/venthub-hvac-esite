@@ -69,7 +69,7 @@ export interface TaleplerListeProps {
 const DURUM_TERCIHI = { sutun: 'durum', anahtar: 'vh-talep-durum' } as const
 
 /** Teklife çevrilebilir talep: bekleyen (`alindi`) teklif talebi (prototip `islem`). Reddet ve Teklife çevir yalnız bunlarda çizilir. */
-const cevrilebilir = (k: TalepKaydi): boolean => k.durum === 'alindi' && k.tur === 'teklif'
+const cevrilebilir = (k: TalepKaydi): boolean => k.durum === 'alindi' && k.tur !== 'destek'
 
 /**
  * Çekmecenin altındaki sabit eylem çubuğu (prototip PanelTalepler.dc.html `dPanel.eylemler`): ana = Teklife çevir, ikincil = Reddet; kapatma çekmecenin ✕'idir

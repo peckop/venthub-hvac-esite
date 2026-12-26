@@ -255,6 +255,15 @@ describe('talepler sayfası', () => {
     expect(screen.queryByRole('button', { name: /Teklifi aç/ })).toBeNull()
   })
 
+  it('bekleyen "Geri arama" talebinde de Teklife çevir ve Reddet çizilir (prototip: islem = durum alindi ve tur destek değil)', async () => {
+    await ac({ data: [satir({ tur: 'geri-arama' })], error: null })
+    fireEvent.click(within(screen.getByRole('table')).getByText(GIZLI_AD))
+    await screen.findByText(/Talep AABBCCDD/)
+    const cekmece = screen.getByRole('dialog')
+    expect(within(cekmece).getByRole('button', { name: 'Teklife çevir' })).toBeTruthy()
+    expect(within(cekmece).getByRole('button', { name: 'Reddet' })).toBeTruthy()
+  })
+
   it('çekmece prototip düzeninde: alan satırları hairline üst çizgili dl satırları (etiket sütunu 132 px), ara başlık 16 px/600, alt çubukta Vazgeç, Reddet, Teklife çevir', async () => {
     await ac({ data: [satir()], error: null })
     fireEvent.click(within(screen.getByRole('table')).getByText(GIZLI_AD))
