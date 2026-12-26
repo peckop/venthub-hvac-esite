@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { DataTableHucre } from '@/components/ds/data'
+import type { PanelEylem } from '@/components/ds/surface/Panel'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
 import type { TopluSonuc } from '@/lib/panel/liste/secim'
@@ -20,7 +21,8 @@ export interface ListeSuzgecAyari {
 
 /** Kalıbın sütun tanımı: motorun bildiği (düz metin, sıralama, süzgeç kodu) + DataTable'ın çizdiği hücre. */
 export interface ListeSutunu<T> extends MotorSutunu<T> {
-  hucre: (kayit: T) => DataTableHucre
+  /** `ac`: bu satırın hızlı bakışını (çekmece) açar; adı bağlantı yapan hücre (`{ baglanti: { ad, alt, onClick: ac } }`) bunu kullanır. Hızlı bakış kapalıysa `ac` hiçbir şey yapmaz. */
+  hucre: (kayit: T, ac: () => void) => DataTableHucre
   /** Yalnız süzgeç bloğu için var olan sütun: tabloda, sütun panelinde ve hızlı bakışta çizilmez. */
   yalnizSuzgec?: boolean
   /** Süzgeç sütunu: tanımlıysa süzgeç bloğu çizilir. */
@@ -31,6 +33,8 @@ export interface ListeSutunu<T> extends MotorSutunu<T> {
   siralamaKapali?: boolean
   genislik?: string
   esnek?: boolean
+  /** Sütun payı, yüzde (prototip oransal sütunlar); en az birinde verilirse tablo sabit düzende oranlara göre dağılır. */
+  oran?: number
   oncelik?: number
   varsayilanGizli?: boolean
   /** Kart görünümünde bu sütun yazılmaz (verisiz sütun). Tabloyu etkilemez. */
@@ -80,6 +84,8 @@ export interface ListeBakisi {
   eylemler?: Array<{ ad: string; onClick?: () => void; ana?: boolean; disabled?: boolean }>
   govde?: ReactNode
   onAc?: () => void
+  /** Çekmecenin ALTINDA sabit eylem çubuğu (Vazgeç ikincil, ana düğme): gövdenin sonuna konan eylemlerden ayrı yuva (STS-133). */
+  altEylemler?: { ana?: PanelEylem; ikincil?: PanelEylem }
 }
 
 /** LK-1: varsayılan açık temel özellikler; kapatan ekran GEREKÇESİNİ yazar (boş gerekçe geçersiz). */

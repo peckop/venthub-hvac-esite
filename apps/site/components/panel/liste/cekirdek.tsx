@@ -175,7 +175,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
 
   const tabloSatirlari: DataTableSatir[] = satirlar.map((k) => {
     const hucreler: DataTableSatir['hucreler'] = {}
-    for (const s of gorunurSutunlar) hucreler[s.id] = s.hucre(k)
+    for (const s of gorunurSutunlar) hucreler[s.id] = s.hucre(k, () => { if (bakisAcik) setBakilan(kimlik(k)) })
     const d = p.satirDurumu?.(k)
     const id = kimlik(k)
     return { id, hucreler, soluk: d?.soluk, vurgu: d?.vurgu, grup: gruplarMap.get(id) }
@@ -189,6 +189,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
     siralamaKapali: s.siralamaKapali,
     genislik: s.genislik,
     esnek: s.esnek,
+    oran: s.oran,
     oncelik: s.oncelik,
     varsayilanGizli: s.varsayilanGizli,
     kartGizle: s.kartGizle,
@@ -365,6 +366,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           rozet={bakisVerisi?.rozet}
           eylemler={bakisVerisi?.eylemler}
           onAc={bakisVerisi?.onAc}
+          altEylemler={bakisVerisi?.altEylemler}
           metin={metin}
           ozet={bakisVerisi?.ozet ?? []}
         >

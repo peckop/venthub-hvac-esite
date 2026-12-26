@@ -390,3 +390,56 @@ describe('başlık satırı: kırıntı, alt yazı yeri, telefon başlık iki h�
     expect(screen.queryByRole('button', { name: 'Diğer işlemler' })).toBeNull()
   })
 })
+
+describe('Talepler kalıp eksikleri: çekmece alt eylem çubuğu, hücrede bağlantı, oransal sütun (ALT-476, STS-133)', () => {
+  const baglantili: ListeSutunu<Satir>[] = [
+    { id: 'ad', ad: 'Ad', oran: 40, metin: (k) => k.ad, hucre: (k, ac) => ({ baglanti: { ad: k.ad, alt: `${k.id} · ${k.tur}`, onClick: ac } }) },
+    { id: 'tur', ad: 'Tür', oran: 60, metin: (k) => k.tur, hucre: (k) => k.tur },
+  ]
+  const kur = (bakis?: boolean) =>
+    render(
+      <IstemciListe
+        {...ortak}
+        sutunlar={baglantili}
+        kayitlar={uret(3)}
+        bakis={
+          bakis === false
+            ? undefined
+            : (k) => ({ baslik: k.ad, altEylemler: { ana: { ad: 'Teklife çevir' }, ikincil: { ad: 'Vazgeç' } }, eylemler: [{ ad: 'Gövde eylemi' }] })
+        }
+      />,
+    )
+
+  it('adı bağlantı olan hücre: ikinci satır yazılır, bağlantıya basınca satırın hızlı bakışı açılır', () => {
+    kur()
+    const link = screen.getByRole('button', { name: 'Kayıt 1' })
+    expect(document.querySelector('[data-dt-baglanti-alt]')?.textContent).toBe('id0 · Fan')
+    fireEvent.click(link)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('çekmecenin altında sabit eylem çubuğu yuvası: ikincil (Vazgeç) ve ana düğme, gövdedeki eylemlerden ayrı', () => {
+    kur()
+    fireEvent.click(screen.getByRole('button', { name: 'Kayıt 1' }))
+    const kutu = screen.getByRole('dialog')
+    const ana = within(kutu).getByRole('button', { name: 'Teklife çevir' })
+    const iptal = within(kutu).getByRole('button', { name: 'Vazgeç' })
+    const govde = kutu.querySelector('[data-record-peek]') as HTMLElement
+    expect(govde.contains(ana)).toBe(false)
+    expect(govde.contains(iptal)).toBe(false)
+    expect(within(govde).getByRole('button', { name: 'Gövde eylemi' })).toBeTruthy()
+  })
+
+  it('oransal sütun: pay yüzde olarak başlığa yazılır ve tablo sabit düzene geçer', () => {
+    kur()
+    const ths = Array.from(document.querySelectorAll('thead th')) as HTMLElement[]
+    expect(ths.some((t) => t.style.width === '40%')).toBe(true)
+    expect(ths.some((t) => t.style.width === '60%')).toBe(true)
+    expect((document.querySelector('table') as HTMLElement).style.tableLayout).toBe('fixed')
+  })
+
+  it('oran verilmeyen tabloda sabit düzene geçilmez (Ürünler gibi)', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    expect((document.querySelector('table') as HTMLElement).style.tableLayout).toBe('auto')
+  })
+})
