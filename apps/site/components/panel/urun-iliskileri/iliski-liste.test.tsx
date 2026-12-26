@@ -119,17 +119,16 @@ describe('IliskiListe', () => {
     expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/FAN-1?sekme=iliski')
   })
 
-  it('UI-5: kaynak ürün adı hücre içi bağlantıdır; basınca kartı İlişkiler sekmesiyle açar, satırı açmaz (çift tık tetiklenmez)', () => {
+  it('UI-5: Ürün hücresi prototipteki gibi ad + altında kod; ilk hücre düğmesi (altı çizili değil) basılınca kartı İlişkiler sekmesiyle açar', () => {
     ac()
-    const baglanti = document.querySelector('[data-dt-baglanti] button') as HTMLButtonElement
-    expect(baglanti.textContent).toBe('Ad FAN-1')
-    expect(baglanti.getAttribute('title')).toBe("Ürün kartında İlişkiler'i aç")
-    fireEvent.click(baglanti)
+    const dugme = [...document.querySelectorAll('tbody td button')].find((d) => d.textContent === 'Ad FAN-1FAN-1') as HTMLButtonElement
+    expect(dugme).toBeTruthy()
+    expect(dugme.querySelectorAll('span[title]')).toHaveLength(2)
+    expect(document.querySelector('[data-dt-baglanti]')).toBeNull()
+    expect(getComputedStyle(dugme).textDecorationLine).not.toBe('underline')
+    fireEvent.click(dugme)
     expect(yonlendir.push).toHaveBeenCalledTimes(1)
     expect(yonlendir.push).toHaveBeenCalledWith('/tr/panel/urunler/FAN-1?sekme=iliski')
-    yonlendir.push.mockReset()
-    fireEvent.doubleClick(baglanti)
-    expect(yonlendir.push).not.toHaveBeenCalled()
   })
 
   it('UI-5: satır menüsü iki eylem: kaynak ürün kartında İlişkiler, ilişkili ürünün kartı (varsayılan sekme); ikisi de açık', () => {
@@ -173,6 +172,18 @@ describe('IliskiListe', () => {
     cleanup()
     ac()
     expect(screen.getByRole('complementary', { name: 'Süzgeç' })).toBeTruthy()
+  })
+
+  it('ÜI-5 (yan yana ölçüm): süzgeç yokken tablo bütün genişliği alır (data-rail-yok + prototip kuralı); araç çubuğunda Tablo/Kart anahtarı yoktur', () => {
+    ac({ durum: 'bos', satirlar: [], sayimlarYok: true })
+    expect(document.querySelector('[data-liste-kalip="urun-iliski"]')?.getAttribute('data-rail-yok')).toBe('evet')
+    expect(document.querySelector('style')?.textContent).toContain('data-rail-yok="evet"] .vh-liste-yan>.vh-liste-yan-ic{grid-column:1/-1}')
+    expect(screen.queryByRole('radio', { name: 'Kart' })).toBeNull()
+    expect(screen.queryByText('Kart')).toBeNull()
+    cleanup()
+    ac()
+    expect(document.querySelector('[data-liste-kalip="urun-iliski"]')?.getAttribute('data-rail-yok')).toBe('hayir')
+    expect(screen.queryByText('Kart')).toBeNull()
   })
 
   it('ÜI-6/ÜI-7: üç sütun da sıralanır; satırda ürün ve ilişkili ürün hücresi ana ad + alt kod, tür etiketi sözlükten', () => {

@@ -10,7 +10,7 @@ const TELEFON_KURALI = '@media (max-width:700px){[data-iliski-yerlesim]>[data-il
 
 export function IliskiYerlesimi({ kartlar, liste }: { kartlar: ReactNode; liste: ReactNode }) {
   return (
-    <div data-iliski-yerlesim="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)' }}>
+    <div data-iliski-yerlesim="" style={{ display: 'flex', flexDirection: 'column', flex: '1 0 auto', gap: 'var(--bosluk-16)' }}>
       <style>{TELEFON_KURALI}</style>
       {kartlar}
       {liste}

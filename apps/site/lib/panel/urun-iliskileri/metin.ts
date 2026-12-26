@@ -10,7 +10,7 @@ import type { IliskiTuru } from './tipler'
 
 export const ILISKI_ANAHTARLARI = [
   // başlık, tür adları, "İlişki" sütunu ve süzgeci
-  'pn.k-iliski', 'pk.il-aksesuar', 'pk.il-zorunlu', 'pk.il-alternatif', 'pk.il-yedek', 'pk.il-uyumsuz', 'pk.il-tur',
+  'pn.k-iliski', 'pn.anasayfa', 'pn.geri', 'pk.il-aksesuar', 'pk.il-zorunlu', 'pk.il-alternatif', 'pk.il-yedek', 'pk.il-uyumsuz', 'pk.il-tur',
   // arka ucu / verisi olmayan öğe, temizleme, yükleniyor, durumlar
   'pu.henuz-acik-degil', 'pu.temizle', 'liste.yukleniyor', 'liste.okunamadi', 'liste.yetkisiz',
   // ekranın kendi metni (prototip pi.*)

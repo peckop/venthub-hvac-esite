@@ -11,7 +11,7 @@ import { ILISKI_TURLERI, type IliskiTuru } from '@/lib/panel/urun-iliskileri/tip
  * Panel › Ürün ilişkileri tablosu (URN-383; UI-3, UI-4, UI-5, UI-8). SALT OKUNUR: yazma yolu yoktur (ilişki ürün kartı › İlişkiler sekmesinde yazılır).
  * Ortak liste kalıbının SUNUCU kipiyle çizilir: arama, İlişki ve Ürün süzgeçleri, sıralama ve sayfa (50) adrestedir (`lk-` parametreleri); sayfa satırlarını sunucu
  * bileşeni verir. Sütunlar: Ürün (kaynak; altında kod), İlişkili ürün (altında kod), İlişki (tür adı). Tek tık hızlı bakışı açar; çift tık ya da Enter kaynak ürünün
- * kartını İlişkiler sekmesiyle açar (menü: aynı iki kart). Kaynak ürün adı hücre içi bağlantıdır (UI-5; DS `baglanti` hücresi, satırı açmaz: tıklama kartı İlişkiler sekmesiyle açar). Bağlantı hücresi yalnız adı taşır; kod hızlı bakışta ve aramada vardır.
+ * kartını İlişkiler sekmesiyle açar (menü: aynı iki kart). İlk hücre (Ürün) prototipteki gibi ad + altında kod, ilk hücre düğmesi (DS ilk hücre kalıbı: bold lacivert, altı çizili değil) basılınca kaynak ürünün kartını İlişkiler sekmesiyle açar (PanelUrunIliski ölçümü 26 Aralık: 600 ağırlık, 2 satır).
  */
 
 export type IliskiListeDurumu = 'tamam' | 'bos' | 'yetkisiz' | 'olculemedi'
@@ -33,6 +33,10 @@ export interface IliskiListeProps {
   durumMetni?: string
 }
 
+/** Prototip kuralı (PanelUrunIliski.dc.html :13): süzgeç sütunu yokken tablo bütün genişliği alır (sütun çizilmese de ızgara iki sütundur, tablo 172 px kalırdı). */
+const RAIL_YOK_KURALI = '[data-liste-kalip="urun-iliski"][data-rail-yok="evet"] .vh-liste-yan>.vh-liste-yan-ic{grid-column:1/-1}'
+const KOK_STILI = { display: "flex", flexDirection: "column", flex: "1 0 auto" } as const
+
 export function IliskiListe(p: IliskiListeProps) {
   const router = useRouter()
   const { metin, dil } = p
@@ -44,9 +48,9 @@ export function IliskiListe(p: IliskiListeProps) {
   const hedefKartiniAc = (s: IliskiListeSatiri): void => router.push(s.hedefAdresi)
 
   const sutunlar: ListeSutunu<IliskiListeSatiri>[] = [
-    { id: SIRA_URUN, ad: M('pi.c-urun'), esnek: true, siralanir: true, metin: (s) => `${kaynakAdi(s)} ${s.kaynakKodu}`, hucre: (s) => ({ baglanti: { ad: kaynakAdi(s), onClick: () => kaynakKartiniAc(s), ipucu: M('pi.urun-ac') } }) },
-    { id: SIRA_ILISKILI, ad: M('pi.c-hedef'), esnek: true, siralanir: true, oncelik: 3, metin: hedefAdi, hucre: (s) => ({ ana: hedefAdi(s), alt: s.hedefKodu }) },
-    { id: SIRA_ILISKI, ad: M('pk.il-tur'), siralanir: true, oncelik: 2, metin: (s) => turAdi(s.tur), hucre: (s) => turAdi(s.tur) },
+    { id: SIRA_URUN, ad: M('pi.c-urun'), genislik: 'var(--tablo-ilk)', siralanir: true, metin: (s) => `${kaynakAdi(s)} ${s.kaynakKodu}`, hucre: (s) => ({ ana: kaynakAdi(s), alt: s.kaynakKodu }) },
+    { id: SIRA_ILISKILI, ad: M('pi.c-hedef'), siralanir: true, oncelik: 3, metin: hedefAdi, hucre: (s) => ({ ana: hedefAdi(s), alt: s.hedefKodu }) },
+    { id: SIRA_ILISKI, ad: M('pk.il-tur'), genislik: 'var(--sutun-tutar-en)', siralanir: true, oncelik: 2, metin: (s) => turAdi(s.tur), hucre: (s) => turAdi(s.tur) },
   ]
 
   const bakis = (s: IliskiListeSatiri): ListeBakisi => ({
@@ -73,8 +77,12 @@ export function IliskiListe(p: IliskiListeProps) {
   const turSecenekleri =
     p.sayimlar === null || p.sayimlar.toplam === 0 ? [] : ILISKI_TURLERI.map((t) => ({ deger: t, ad: turAdi(t), n: p.sayimlar?.tur[t] ?? 0 }))
 
+  const suzgecVar = turSecenekleri.length > 0 || p.urunSecenekleri.length > 0
+
   return (
-    <SunucuListe<IliskiListeSatiri>
+    <div data-liste-kalip="urun-iliski" data-rail-yok={suzgecVar ? 'hayir' : 'evet'} style={KOK_STILI}>
+      <style>{RAIL_YOK_KURALI}</style>
+      <SunucuListe<IliskiListeSatiri>
       ad="urun-iliskileri"
       etiket={M('pn.k-iliski')}
       sutunAnahtar="urun-iliskileri"
@@ -98,6 +106,8 @@ export function IliskiListe(p: IliskiListeProps) {
       yuklenme={p.durum === 'yetkisiz' ? 'yetkisiz' : p.durum === 'olculemedi' ? 'hata' : 'hazir'}
       onYenidenDene={() => router.refresh()}
       durumMetni={p.durumMetni}
+      kapat={{ gorunum: 'Prototipte (PanelUrunIliski.dc.html) Tablo/Kart anahtarı yok' }}
     />
+    </div>
   )
 }

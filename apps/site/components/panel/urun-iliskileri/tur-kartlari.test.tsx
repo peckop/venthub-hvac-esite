@@ -28,6 +28,18 @@ describe('TurKartlari (ÜI-3)', () => {
     expect(izgara.style.gap).toBe('var(--bosluk-12)')
   })
 
+  it('kart içi prototiptir (yan yana ölçüm): iç boşluk 6, etki satırı 1.5 satır aralığı ve gövde rengi, sayı gövde rengi ve tabular', () => {
+    render(<TurKartlari sayimlar={iliskiSayimlari([])} metin={metin()} />)
+    const kart = document.querySelector('[data-iliski-tur]') as HTMLElement
+    expect(kart.style.gap).toBe('var(--bosluk-6)')
+    const etki = kart.querySelector('p') as HTMLElement
+    expect(etki.style.lineHeight).toBe('1.5')
+    expect(etki.style.color).toBe('hsl(var(--text-body))')
+    const sayi = kart.querySelector('[data-iliski-sayi]') as HTMLElement
+    expect(sayi.style.color).toBe('hsl(var(--text-body))')
+    expect(sayi.style.fontVariantNumeric).toBe('tabular-nums')
+  })
+
   it('beş kart sırayla: aksesuar, zorunlu, alternatif, yedek, uyumsuz; her kartta sayı ("{n} ilişki") ve etki satırı', () => {
     render(<TurKartlari sayimlar={iliskiSayimlari([satir('aksesuar'), satir('aksesuar'), satir('uyumsuz')])} metin={metin()} />)
     const kartlar = Array.from(document.querySelectorAll('[data-iliski-tur]'))
