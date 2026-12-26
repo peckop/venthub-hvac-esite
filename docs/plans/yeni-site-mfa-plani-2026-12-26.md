@@ -46,6 +46,18 @@ Kanban: ALT-472 · Tarih: 26 Aralık 2026 · Yöneten cetvel: `docs/standards/ye
 
 Aşama 3'te RLS politikası migration olur: migration = prod (kural 13), yalnız Recep onayıyla birleşir. Kapı değişimi de OPS üzerinden Recep'e gider.
 
+### Aşama 3 giriş koşulları (çürütücü bulguları; hepsi sağlanmadan açılmaz)
+
+1. **Yönetici faktör silme yolu canlıda tek test hesabıyla kanıtlanır** ve denetim kayıtlı yazılı bir runbook olur. Hizmet anahtarıyla Auth yönetim çağrısı yapan yol kodda var mı: ölçülmedi, önce ölçülür. Tek yöneticili durumda "başka yönetici" yoktur; iki cihaz kuralı da ikisinin birden kaybını çözmez.
+2. **Eski site kilitlenmez.** Eski yönetim paneli (`src/views/admin/**`) aynı veritabanını kullanıcı JWT'siyle okur ve ikinci adımı yapmaz. Restrictive politika yalnız yeni sitenin panel tablolarına konur; eski panelin bağımlı olduğu tablolar listelenir ve çakışma sayılır. Geçiş bitene dek yönetici iki panelden birini kaybetmez.
+3. **Kapı fail-closed:** `aal` claim'i yok, bozuk tipte ya da `aal2` dışında ise reddedilir (`sahipAlan(yuk, 'aal') === 'aal2'`, başka her şey ret). `getClaims` çıktısında `aal` bulunduğu önce ölçülür; `DogrulanmisKimlik` bugün `aal` taşımaz ve genişletilmesi gerekir.
+4. **Şifre kurtarma ve Google yolları ölçülür.** Kurtarma bağlantısı oturumu `aal1` kurar (callback.ts); şifre değiştirmek için `aal2` isteyip istemediği tek test hesabıyla ölçülür, istiyorsa MFA'lı yönetici kilitlenir. Google ile giren yönetici `aal1` kalır; kimlik bağlı yönetici sayısı ölçülür, gerekirse yönetici girişinde Google kapalı tutulur.
+5. **Aşama 2 için bitiş tarihi ve sayaç ölçütü** kartta yazılır ("tüm yöneticilerde en az iki doğrulanmış faktör"); süresiz uyarı aşamasında zorunluluk hiç açılmaz.
+6. **Kod doğrulama hız sınırı** yalnız IP'ye bağlı olmaz: anahtar faktör ya da kullanıcı kimliğidir (mevcut sayaç bellek içi ve süreç başınadır). Supabase challenge/verify sınır rakamı belgeden alınır.
+7. **Faktör yaşam döngüsü:** doğrulanmamış (yarım kalan) faktörün silinip yenilenmesi ve telefon değiştirme (eski faktör silinirken `aal2` gerekir) akışları yazılır ve test edilir.
+
+Ek test ölçütleri: kurtarma oturumu, Google oturumu, `aal` claim'i yok ya da bozuk, süresi dolmuş `aal2` belirteci ve yenilemede `aal` korunması, eski panel senaryosu. Kapı kodu yazılınca mutasyon doğrulaması: `aal2` karşılaştırmasını `aal1` yap, "şifre doğru, kod yok: 404" testi kırmızı olmalı.
+
 ## 6. Test ölçütleri (aşama 1 ve 3 için yazılacak)
 
 - Şifre doğru, kod yok: panel 404 (aşama 3'te); aşama 1'de kapı değişmez ve test bunu da sabitler.

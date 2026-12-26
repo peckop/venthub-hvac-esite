@@ -46,9 +46,9 @@ Seçim `vh-hesap` adlı, `HttpOnly`, `Secure`, `SameSite=Lax`, yola bağlı bir 
 
 ## 6. Ölçülmemiş (uygulamadan önce kapatılır)
 
-1. Kurumsal/bayi hesap bağı (cari yetkilisi) ve bireysel hesabın kaynak tablosu ve kiracı kapsamı (kural 12): canlı şema ölçülmedi.
-2. Birden çok hesabı olan gerçek bir kişi var mı: ölçülmedi. Yoksa liste tek kalır ve seçim sayfası yalnız testle ve gölge veriyle çalışır.
-3. Prototipteki "varsayılan firma" sıralaması (giris.js:27) ürün kararı mı: OPS'a sorulur.
+1. **Ölçüldü (26 Aralık 2026, canlı salt okuma sayımı):** `cari` tablosunda 0 satır, `cari_yetkili` tablosunda 0 satır, bağlı kullanıcı 0. Kurumsal/bayi hesap kaynağı canlıda bugün yoktur: bu satırlar **üretilmez** (uydurma veri yok); sözleşmede (hesap türü `kurumsal`/`bayi`, `cari` alanı) yeri durur ve firma bağı gelen dilimde bağlanır. Bugün canlıda çıkabilecek satırlar yalnız "Yönetim paneli" (`panelKarari` = 'gec') ve "Kişisel hesap"tır.
+2. Çok hesaplı gerçek kişi sayısı bugün en çok bir; seçim sayfası örnek (gölge) veriyle testlenir.
+3. Prototipteki "varsayılan firma en üstte" sıralaması (giris.js:27) ürün kararıdır (OPS-581) ve aynen alınır; bugün firma bağı olmadığı için etkisi yoktur, firma bağı gelen dilimde uygulanır.
 4. Kod adımı bu dilimde yoktur (ALT-472 planı, aşama 1).
 
 ## 7. Test ölçütleri
