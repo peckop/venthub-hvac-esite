@@ -38,6 +38,8 @@ export const EYLEM_ANAHTARI = {
 
 const SABIT_ANAHTARLAR = [
   'pn.site-siparis-durum',
+  'pn.anasayfa',
+  'pn.geri',
   'pu.henuz-acik-degil',
   'pu.yukleniyor',
   'liste.okunamadi',

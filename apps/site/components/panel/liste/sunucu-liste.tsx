@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import { startTransition, useEffect, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
@@ -9,7 +9,8 @@ import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
 import type { ListeDurumu, SunucuSayfasi } from '@/lib/panel/liste/tipler'
 
 import { ListeCekirdegi } from './cekirdek'
-import type { ListeOrtak } from './tipler'
+import { listeyiIndir } from './indir'
+import type { ListeOrtak, SunucuDisaAktarSonucu, SunucuRayi } from './tipler'
 
 /**
  * SUNUCU kipi (şartname D-2): durum (arama, süzgeçler, sıralama, sayfa) ADRESTEDİR; veri sunucu bileşeninden sayfa başına gelir.
@@ -27,6 +28,12 @@ export interface SunucuListeProps<T> extends ListeOrtak<T> {
   suzgecBasliklari?: Readonly<Record<string, string>>
   /** Araç çubuğu süzgecinde "Hepsi" seçeneğinin yeri (sütun kimliği → `bas` ya da `son`); verilmeyen sütunda `bas` (bugünkü). Yalnız `suzgecYeri = 'arac'`. */
   suzgecHepsiYeri?: Readonly<Record<string, 'bas' | 'son'>>
+  /**
+   * Süzgeç rayında kalıbın kendi Görünüm (Liste · Özet tablo), Grupla ve İndir blokları (ALT-476; prototip PanelUrunIliski). Sunucu kipinde bütün kayıtlar bellekte olmadığından Özet tablo
+   * ve gruplama öğeleri devre dışı "Henüz açık değil" gelir (arka uç yok); İndir yalnız `disaAktar` yuvası verilince etkindir ve İZ YAZILAMAZSA DOSYA VERİLMEZ (`SunucuDisaAktarSonucu`).
+   * Verilmezse kalıp bu blokları üretmez (ekran kendi `ekBloklar`ını verir; Ürünler böyle).
+   */
+  ray?: SunucuRayi<T>
   /** Sol sütunda süzgeç bloklarından sonra çizilen ek bloklar (ör. arka ucu olmayan "Henüz açık değil" blokları). */
   ekBloklar?: FilterRailBlok[]
   /** Süzgeç seçeneklerinde seçilemeyen (bilgi satırı) değerler: seçilince hiçbir şey değişmez (ör. okunamayan seri listesi için "Henüz açık değil"). */
@@ -62,6 +69,68 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
   }, [bekleyen])
   const etkinSorgu = bekleyen !== null && bekleyen.from === p.sorgu ? bekleyen.sorgu : p.sorgu
   const durum: ListeDurumu = { ...adresiOku(etkinSorgu), grup: null, ozet: null }
+
+  // Dışa aktarma (ALT-476, fail-closed): dosya YALNIZ yuvanın `ok: true` + `iz: 'yazildi'` dönüşünden üretilir. İzi yazan sunucu eylemidir (KVKK: iz yazılamazsa dosya yok);
+  // kalıp başka her sonucu (`ok: false`, beklenmeyen şekil, fırlatılan hata, dosya üretiminin kendi hatası) dosyasız bir iletiye çevirir. Çift tıklama ikinci istek açmaz.
+  const [indirMesaji, setIndirMesaji] = useState<string | null>(null)
+  const [indiriyor, setIndiriyor] = useState(false)
+  // Çift tıklama kilidi ref'tedir: durum güncellemesi bir sonraki çizime kadar eski kalır, aynı çizim içindeki ikinci tıklama `indiriyor`u hâlâ false görürdü.
+  const indiriyorRef = useRef(false)
+  const disaAktar = p.ray?.disaAktar
+  const excelIndir = async (): Promise<void> => {
+    if (disaAktar === undefined || indiriyorRef.current) return
+    indiriyorRef.current = true
+    setIndiriyor(true)
+    setIndirMesaji(null)
+    try {
+      const sonuc: SunucuDisaAktarSonucu<T> = await disaAktar({ sorgu: etkinSorgu })
+      if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === true && sonuc.iz === 'yazildi' && Array.isArray(sonuc.kayitlar)) {
+        listeyiIndir('xlsx', p.ad, p.sutunlar, sonuc.kayitlar, p.dil)
+      } else if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === false && sonuc.hata === 'yetkisiz') {
+        setIndirMesaji(M('liste.yetkisiz'))
+      } else if (typeof sonuc === 'object' && sonuc !== null && sonuc.ok === false && sonuc.hata === 'iz-yazilamadi') {
+        setIndirMesaji(M('liste.indir-iz-yazilamadi') || M('liste.okunamadi'))
+      } else {
+        setIndirMesaji(M('liste.indir-yapilamadi') || M('liste.okunamadi'))
+      }
+    } catch {
+      setIndirMesaji(M('liste.indir-yapilamadi') || M('liste.okunamadi'))
+    } finally {
+      indiriyorRef.current = false
+      setIndiriyor(false)
+    }
+  }
+  const rayBloklari: FilterRailBlok[] =
+    p.ray === undefined
+      ? []
+      : [
+          {
+            id: '__gorunum',
+            baslik: M('t.gorunum'),
+            ogeler: [
+              { ad: M('t.liste'), secili: true },
+              { ad: M('liste.ozet-tablo'), disabled: true, ipucu: p.ray.henuzAcik },
+            ],
+          },
+          ...((p.ray.grupAdaylari?.length ?? 0) === 0
+            ? []
+            : [
+                {
+                  id: '__grupla',
+                  baslik: M('t.grupla'),
+                  ogeler: [{ ad: M('t.gruplama-yok'), secili: true }, ...(p.ray.grupAdaylari ?? []).map((a) => ({ ad: a.ad, disabled: true, ipucu: p.ray?.henuzAcik }))],
+                },
+              ]),
+          {
+            id: '__indir',
+            baslik: M('ds.belge-indir'),
+            ogeler: [
+              disaAktar === undefined
+                ? { ad: M('liste.excel'), disabled: true, ipucu: p.ray.henuzAcik }
+                : { ad: M('liste.excel'), disabled: indiriyor || p.sayfaVerisi.toplam === 0 || undefined, onClick: () => void excelIndir() },
+            ],
+          },
+        ]
 
   const onDurum = (yeni: ListeDurumu): void => {
     const qs = adresiYaz(etkinSorgu, { ...yeni, grup: null, ozet: null })
@@ -125,7 +194,14 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
   return (
     <ListeCekirdegi
       {...p}
-      kapat={{ gruplama: 'Sunucu kipinde bütün kayıtlar bellekte değil (D-2)', ozet: 'Sunucu kipinde bütün kayıtlar bellekte değil (D-2)', ...p.kapat }}
+      kapat={{
+        gruplama: 'Sunucu kipinde bütün kayıtlar bellekte değil (D-2)',
+        ozet: 'Sunucu kipinde bütün kayıtlar bellekte değil (D-2)',
+        // Dışa aktarma kapısı (ALT-476, fail-closed): ray verilmişse dosya YALNIZ iz yazan yuvadan çıkar. Seçili satırların toplu CSV/Excel düğmeleri bu kapıyı atlayıp
+        // bellekteki satırlardan dosya üretirdi (iz yok, KVKK); bu yüzden ray'li sunucu listesinde kapalıdır.
+        ...(p.ray === undefined ? {} : { disaAktar: 'Sunucu kipinde dosya yalnız iz yazan dışa aktarma yuvasından verilir (ALT-476)' }),
+        ...p.kapat,
+      }}
       durum={durum}
       onDurum={onDurum}
       satirlar={p.sayfaVerisi.satirlar}
@@ -133,7 +209,17 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
       sayfa={p.sayfaVerisi.sayfa}
       suzgecBloklari={p.suzgecYeri === 'arac' ? [] : suzgecBloklari}
       aracSuzgecleri={aracSuzgecleri}
-      ekBloklar={p.ekBloklar}
+      ekBloklar={[...rayBloklari, ...(p.ekBloklar ?? [])]}
+      ust={
+        indirMesaji === null ? (
+          p.ust
+        ) : (
+          <>
+            {p.ust}
+            <p role="alert">{indirMesaji}</p>
+          </>
+        )
+      }
     />
   )
 }
