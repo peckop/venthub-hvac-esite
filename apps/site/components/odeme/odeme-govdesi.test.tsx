@@ -15,8 +15,8 @@ import { SON_ADIM_KILIDI_MS } from './odeme-formu'
  * anahtar yanlış bağlanırsa test kırmızı olur. Hiçbir test ağ, depo ya da ödeme ucu çağırmaz: `fetch` casusu sıfır çağrı bekler.
  */
 const ADRES: Record<Dil, OdemeGovdesiAdresleri> = {
-  tr: { anasayfa: '/tr', urunler: '/tr/urunler', giris: '/tr/auth/login', onBilgi: '/tr/yasal/on-bilgilendirme', mesafeli: '/tr/yasal/mesafeli-satis', destek: '/tr/destek' },
-  en: { anasayfa: '/en', urunler: '/en/products', giris: '/en/auth/login', onBilgi: '/en/legal/pre-information', mesafeli: '/en/legal/distance-sales', destek: '/en/support' },
+  tr: { urunler: '/tr/urunler', giris: '/tr/auth/login', onBilgi: '/tr/yasal/on-bilgilendirme', mesafeli: '/tr/yasal/mesafeli-satis', destek: '/tr/destek' },
+  en: { urunler: '/en/products', giris: '/en/auth/login', onBilgi: '/en/legal/pre-information', mesafeli: '/en/legal/distance-sales', destek: '/en/support' },
 }
 
 const FIYATLI: QuotePanelUrun = { sku: 'NIC-11901', ad: 'Nicotra Radyal Fan', kod: 'NIC-11901', adet: 2, fiyat: 6306.63 }
@@ -122,9 +122,12 @@ describe('ödeme: teklif kipi (bugünkü şalter, OD-1..OD-4)', () => {
     expect(screen.queryByText('Sepetiniz boş.')).toBeNull()
   })
 
-  it('konum şeridi: Anasayfa bağlantısı', async () => {
-    await ciz('tr', 'teklif', listeKur([FIYATLI]))
-    expect(screen.getByRole('link', { name: 'Anasayfa' }).getAttribute('href')).toBe('/tr')
+  it('konum şeridi (kırıntı) YOK: prototip Odeme.dc.html çizmez (STS-132); "Anasayfa" bağlantısı sayfa gövdesinde çıkmaz', async () => {
+    const { container } = await ciz('tr', 'teklif', listeKur([FIYATLI]))
+    expect(container.querySelector('nav')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Anasayfa' })).toBeNull()
+    expect(container.textContent).not.toContain('›')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ödeme')
   })
 
   it('axe: teklif kipi', async () => {

@@ -34,14 +34,14 @@ export interface YaziListeKarti {
   href: string
 }
 
-/** Sıra anahtarı: güncelleme tarihi azalan, tarihsiz sonda, eşitte kod artan. */
+/**
+ * Sıra anahtarı (prototip BilgiMerkezi.dc.html:46-47 `tz` + `tarih` ikinci anahtarı): ilk anahtar `guncelleme_tarihi`, yoksa `yayin_tarihi`, azalan;
+ * eşitte `yayin_tarihi` azalan; hâlâ eşitse kod artan (kararlı). Tarihsiz yazı sonda. (URN-406 madde 10: aynı güncelleme gününe düşen yazılar yayın tarihine göre dizilir.)
+ */
 export function yaziSirala(yazilar: readonly KatalogYaziOzeti[]): KatalogYaziOzeti[] {
-  return [...yazilar].sort((a, b) => {
-    const ta = a.guncelleme_tarihi ?? ''
-    const tb = b.guncelleme_tarihi ?? ''
-    if (ta !== tb) return ta < tb ? 1 : -1
-    return a.kod < b.kod ? -1 : a.kod > b.kod ? 1 : 0
-  })
+  const ilk = (y: KatalogYaziOzeti): string => y.guncelleme_tarihi ?? y.yayin_tarihi ?? ''
+  const azalan = (a: string, b: string): number => (a === b ? 0 : a < b ? 1 : -1)
+  return [...yazilar].sort((a, b) => azalan(ilk(a), ilk(b)) || azalan(a.yayin_tarihi ?? '', b.yayin_tarihi ?? '') || (a.kod < b.kod ? -1 : a.kod > b.kod ? 1 : 0))
 }
 
 export async function yaziListesi(dil: Dil, y: YaziListeYukleyicileri): Promise<YaziListeKarti[]> {

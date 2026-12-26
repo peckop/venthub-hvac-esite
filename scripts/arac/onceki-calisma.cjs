@@ -36,7 +36,7 @@
  *           node scripts/arac/onceki-calisma.cjs --sayac [--sid <id>]
  * Cetvel: docs/standards/fleet-mechanism-standard.md §37.
  */
-const { execFile } = require('node:child_process')
+const { execFile, spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
@@ -57,7 +57,7 @@ const DERIN_TAVAN_MS = 3000
 const SAGE_COCUK_TAVAN_MS = 8000
 /** Çekirdek kaynaklar: bunlardan biri ölçülemediyse "YOK" denemez. sage ve linear ipucudur. */
 const CEKIRDEK = ['dosya', 'git', 'kanban']
-const KAYNAKLAR = ['dosya', 'git', 'kanban', 'defter', 'sage', 'linear']
+const KAYNAKLAR = ['dosya', 'git', 'kanban', 'defter', 'sage', 'linear', 'dal']
 const EN_FAZLA_BULGU = 3
 /** Tek terimli sorguda terimin en az bu kadar karakter olması gerekir (ARC-300 c); "model"/"adres" (5) yeterli sayılmaz. */
 const TEK_TERIM_MIN = 8
@@ -327,6 +327,21 @@ async function kaynakKos(fn, tavanMs) {
 
 // ───────────────────────── sonuç ve ilk satır ─────────────────────────
 
+/**
+ * ARC-459: birleşmemiş uzak dallarda master'da OLMAYAN plan/ölçüm/cetvel dosyaları (ad + ilk başlık satırı). `git ls-files` ve
+ * `git log` bunları göstermez; dal birleşmeden duran plan "yok" sayılıp sıfırdan yazılıyordu (K19 adım B rezerv vakası).
+ */
+async function uzakDalKaynagi(sorgu, baglar, ms) {
+  if (typeof baglar.uzakDallar !== 'function') return atlandi('uzak dal bağı yok')
+  const kayitlar = await baglar.uzakDallar(ms)
+  const bulgular = []
+  for (const k of kayitlar) {
+    const e = eslestir(sorgu, `${k.yol} ${k.baslik || ''}`)
+    if (e) bulgular.push({ tur: 'uzak-dal', dal: k.dal, yol: k.yol, tarih: k.tarih, ...e })
+  }
+  return tamam(kayitlar.length, sirala(bulgular, (b) => b.tarih))
+}
+
 function bulguEtiketi(b) {
   switch (b.tur) {
     case 'dosya':
@@ -343,6 +358,8 @@ function bulguEtiketi(b) {
       return `sage ${b.id}`
     case 'linear':
       return `Linear ${b.kimlik}`
+    case 'uzak-dal':
+      return `birleşmemiş dal: ${b.dal} · ${b.yol} · ${b.tarih}`
     default:
       return b.tur
   }
@@ -397,6 +414,7 @@ function ayrintiSatiri(ad, k) {
     if (b.tur === 'defter') return `${b.ad} §"${String(b.bolum).slice(0, 70)}"`
     if (b.tur === 'sage') return `${b.id} "${b.metin.slice(0, 80)}"`
     if (b.tur === 'linear') return `${b.kimlik} "${String(b.baslik).slice(0, 80)}"`
+    if (b.tur === 'uzak-dal') return `birleşmemiş dal: ${b.dal} · ${b.yol} · ${b.tarih}`
     return b.yol
   })
   const ipucu = k.ipucu ? ' (ipucu; "yok" kanıtı sayılmaz)' : ''
@@ -426,7 +444,7 @@ function metinCikti(sonuc) {
  * @param {number} [secenek.butceMs]
  * @param {() => number} [secenek.simdi]
  */
-async function tara(metin, { baglar, haric = [], derin = false, butceMs = CLI_BUTCE_MS, simdi = Date.now }) {
+async function tara(metin, { baglar, haric = [], derin = false, dalTara = true, butceMs = CLI_BUTCE_MS, simdi = Date.now }) {
   const t0 = simdi()
   const sorgu = sorguKur(metin, haric)
   const tavan = (ms) => Math.max(1, Math.min(ms, butceMs))
@@ -443,8 +461,9 @@ async function tara(metin, { baglar, haric = [], derin = false, butceMs = CLI_BU
     const linearVaadi = kaynakKos(() => linearKaynagi(sorgu, baglar, tavan(LINEAR_TAVAN_MS)), tavan(LINEAR_TAVAN_MS))
     const defterVaadi = kaynakKos(() => defterKaynagi(sorgu, baglar), tavan(KANBAN_TAVAN_MS))
     const sageVaadi = kaynakKos(() => sageKaynagi(sorgu, baglar, tavan(butceMs)), tavan(butceMs))
-    const [dosya, git, kanban, defter, linear, sage] = await Promise.all([dosyaVaadi, gitVaadi, kanbanVaadi, defterVaadi, linearVaadi, sageVaadi])
-    kaynaklar = { dosya, git, kanban, defter, sage, linear }
+    const dalVaadi = kaynakKos(() => (dalTara ? uzakDalKaynagi(sorgu, baglar, tavan(butceMs)) : atlandi('kancada yok (~3 sn); elle çalıştırınca taranır')), tavan(butceMs))
+    const [dosya, git, kanban, defter, linear, sage, dal] = await Promise.all([dosyaVaadi, gitVaadi, kanbanVaadi, defterVaadi, linearVaadi, sageVaadi, dalVaadi])
+    kaynaklar = { dosya, git, kanban, defter, sage, linear, dal }
   }
   const olcum = sorgu.yeterli
     ? await kaynakKos(() => olcumKaynagi(sorgu, baglar, t0), tavan(KANBAN_TAVAN_MS))
@@ -535,6 +554,45 @@ function gercekBaglar({ repo = REPO, ortam = process.env } = {}) {
       const ana = sat(await gitCiktisi(ms, bicim, repo), '')
       const ing = await ingestorOku(bicim, ms)
       return ing === null ? ana : [...ana, ...sat(ing, `[${INGESTOR_ADI}] `)]
+    },
+    // ARC-459: ağ yok (yalnız yerel origin/* izleri); tek `git log`, tek `ls-tree`, tek `cat-file --batch`.
+    uzakDallar: async (ms) => {
+      const yollar = ['docs/plans', 'docs/audits', 'docs/standards']
+      const cikti = await gitCiktisi(ms, ['log', '--source', '--remotes=origin', '--not', 'origin/master', '--diff-filter=A', '--name-only', '--format=%x01%S%x09%ad', '--date=short', '--', ...yollar], repo)
+      const masterde = new Set((await gitCiktisi(ms, ['ls-tree', '-r', '--name-only', 'origin/master', '--', ...yollar], repo)).split('\n').filter(Boolean))
+      const gorulen = new Map()
+      let dal = ''
+      let tarih = ''
+      for (const s of cikti.split('\n')) {
+        if (s.startsWith('\u0001')) {
+          ;[dal, tarih] = s.slice(1).split('\t')
+          dal = dal.replace(/^origin\//, '')
+        } else if (s.trim() && !masterde.has(s.trim()) && !gorulen.has(s.trim())) {
+          gorulen.set(s.trim(), { dal, yol: s.trim(), tarih, baslik: '' })
+        }
+      }
+      const liste = [...gorulen.values()]
+      if (liste.length) {
+        const r = spawnSync('git', ['cat-file', '--batch'], { cwd: repo, input: liste.map((k) => `origin/${k.dal}:${k.yol}\n`).join(''), timeout: ms, maxBuffer: TAMPON_BAYT * 4, windowsHide: true })
+        if (r.error || r.status !== 0) throw new Error(`cat-file başarısız: ${r.error ? r.error.message : r.status}`)
+        const t = r.stdout
+        let konum = 0
+        for (const k of liste) {
+          const son = t.indexOf(10, konum)
+          if (son < 0) break
+          const baslik = t.subarray(konum, son).toString('utf8')
+          konum = son + 1
+          if (/ missing$/.test(baslik)) {
+            k.eksik = true // dal ucunda artık yok (silinmiş/yeniden adlandırılmış): hayalet kayıt, listeden atılır; yolda boşluk olabilir
+            continue
+          }
+          const boy = Number(baslik.split(' ').pop())
+          if (!Number.isFinite(boy)) break // biçim bozuksa kaydırarak yanlış başlık yazmaktansa başlıksız bırak
+          if (boy) k.baslik = t.subarray(konum, konum + Math.min(boy, 800)).toString('utf8').split('\n').find((l) => l.trim()) || ''
+          konum += boy + 1
+        }
+      }
+      return liste.filter((k) => !k.eksik)
     },
     silinmisYollar: async (ms) => {
       const cikti = await gitCiktisi(ms, ['log', '--all', '--diff-filter=D', '--name-only', '--format=%x01%h%x09%ad', '--date=short'], repo)
@@ -837,6 +895,7 @@ async function calistirIc(argv, { baglar, ortam, simdi }) {
     baglar,
     haric: arg.haric,
     derin: arg.derin && !arg.kanca, // 3 sn'lik silinmiş-dosya taraması kancada YOK
+    dalTara: !arg.kanca, // ARC-459: uzak dal taraması (~3 sn) kancanın 2 sn bütçesine sığmaz
     butceMs: arg.kanca ? KANCA_BUTCE_MS : CLI_BUTCE_MS,
     simdi,
   })

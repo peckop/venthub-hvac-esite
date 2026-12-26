@@ -299,7 +299,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         <ModelSecimSeridi metin={turBulucuMetni(dil)} donAdresi={urunler} />
         <BolumSutunu>
         {bosGizle && !hakkindaVar ? null : (
-        <section id={bolumKimligi.hakkinda} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+        <section id={bolumKimligi.hakkinda} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip k-hakkinda `gap:var(--bolum-ic)` (masaüstü 16, telefon 10) */ }}>
           <SectionHeading baslik={s['t.urun-hakkinda']} />
           {veri.aciklama === null && veri.sinir === null ? <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p> : null}
           {veri.aciklama === null ? null : (
@@ -316,7 +316,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         </section>
         )}
         {teknikVar ? (
-          <section id={bolumKimligi.teknik} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', paddingBottom: veri.teknik.length > 0 ? 'var(--bosluk-16)' : undefined /* TSR-235: prototipte son gruptan sonra 16 px boş paragraf */ }}>
+          <section id={bolumKimligi.teknik} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', paddingBottom: veri.teknik.length > 0 ? 'var(--bosluk-16)' : undefined /* TSR-235: prototipte son gruptan sonra 16 px boş paragraf */ }}>
             <SectionHeading baslik={s['t.teknik-ozellikler']} />
             {/* Prototip Urun.dc.html (MD-30/31/32): önce "Hızlara göre" tablosu, sonra Ölçüler; hız tablosu yoksa Ölçüler başlığın hemen altındadır. Sekme çubuğundaki Ölçüler çipi bu alt gruba kaydırır. */}
             {kademeSatirlari.length === 0 ? null : (
@@ -332,13 +332,13 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
               </>
             )}
             {bosGizle && !olcuVar ? null : (
-              <div id={bolumKimligi.olculer} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', scrollMarginTop: 'var(--capa-pay)' }}>
+              <div id={bolumKimligi.olculer} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip `k-olcu` bloğu `gap:var(--bolum-ic)` */, scrollMarginTop: 'var(--capa-pay)' }}>
                 <SectionHeading seviye={3} baslik={s['ds.olculer']} alt={olcuNotu} />
                 {olcuGovdesi}
               </div>
             )}
             {veri.teknik.map((g) => (
-              <div key={g.kod} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' /* TSR-235: grup başlığı ile ızgara arası prototipte 16 (blok başına +8) */ }}>
+              <div key={g.kod} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* TSR-235: grup başlığı ile ızgara arası prototipte `--bolum-ic` (masaüstü 16; blok başına +8); URN-406: telefonda 10 */ }}>
                 <SectionHeading seviye={3} baslik={g.ad} />
                 <ModelOzellikIzgarasi satirlar={g.satirlar.map((r) => ({ ad: r.ad, v: r.v }))} />
               </div>
@@ -358,7 +358,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           </section>
         )}
         {veri.ses === null ? null : (
-          <section id={bolumKimligi.ses} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+          <section id={bolumKimligi.ses} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' /* URN-406: prototip k-ses `gap:var(--bolum-ic)`; Lp ve Lw blokları da aynı jeton */ }}>
             <SectionHeading baslik={s['t.ses']} />
             {veri.ses.emisHizlari.length === 0 ? null : (
               <ModelSes
@@ -375,7 +375,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             {veri.ses.emisHizlari.length !== 1 ? null : (
               <p style={{ margin: 0, fontSize: 'var(--size-overline)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{sesDegerNotu(dil, veri.ses.emisMesafe)}</p>
             )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }}>
               <SectionHeading
                 seviye={3}
                 baslik={s['ds.ses-basinci-lp']}
@@ -384,7 +384,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
               {sesTablosu(veri.ses.lp)}
             </div>
             {veri.ses.lw === null ? null : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }}>
                 <SectionHeading seviye={3} baslik={s['ds.ses-gucu']} ek={s['ds.birim-ses']} />
                 {sesTablosu(veri.ses.lw)}
               </div>

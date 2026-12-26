@@ -72,6 +72,7 @@ Kural: PLAN'da `ÖNCEKİ ÇALIŞMA:` etiketi bulunur ve şunları yazar:
 - **Aranan yerler (beşi de):** Kanban `search_tasks` (`includeCompletedTasks` + `includeArchived`, tüm panolar), `git log --all --grep`,
   `docs/plans` ve `docs/audits`, sage, Linear (donuk arşiv; yalnız 10-01 öncesi kayıtlar için okunur). Aynı beş yer
   `wrongstack-kanban` skill'inin §B.1'inde ve ARC-30 iş başı tarama komutunda (ARAÇ) geçer; üç yerde ifade aynıdır.
+  Altıncı yer (ARC-459, kapı sayısını değiştirmez): birleşmemiş uzak dallardaki master'da olmayan plan/ölçüm/cetvel dosyaları; ARC-30 betiği `dal:` satırında gösterir (`birleşmemiş dal: <dal> · <dosya> · <tarih>`), betik dışı aramada `git log --remotes=origin --not origin/master --diff-filter=A --name-only -- docs/plans docs/audits docs/standards`.
 - **Arama ifadesi:** `ifade: <aranan sözcükler>` (en az 3 karakter). İfadesiz sonuç geçersizdir.
 - **Sonuç:** bulunan kart numarası, commit özeti ya da dosya yolu; hiçbiri yoksa `yok`. "yok" yalnız beş yer ve ifade yazılıysa geçer.
   Bulunan şey varsa plan onu nasıl kullandığını (devam, yenileme, çürütme) Amaç ya da Adımlar'da söyler.

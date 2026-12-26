@@ -22,7 +22,7 @@ import './teklif-onay.css'
  * Yerleşim (TO-9): sol sütun özet, kalemler, toplamlar, koşullar; sağ sütun ÜSTTEN başlar, içinde A4 belge önizlemesi (STS-92; prototipte iframe 80vh,
  * burada `BelgeOnizle` doğrudan gömülü), altında karar kutusu ve sorumlu kutusu TEK yapışkan sarmalayıcıda (üstten 24; prototipteki sağ aside, Tasarım kararı 22 Aralık).
  * 375'te tek sütundur: DOM sırası sol sonra sağdır, yani karar kutusu kalemlerden SONRA gelir. Portal başlığı site menüsü değildir
- * (TO-1); sayfa içi bir çubuktur ve `main` içinde durur (ikinci bir sayfa başlığı ana işaretçisi doğurmaz). Alt bilgi yoktur: sayfa kendi rota grubundadır (`app/[lang]/(teklif-onay)`), site kabuğu (menü, şerit, alt bilgi) çizilmez; çerez bandı grubun düzenindedir (STS-92, TO-26).
+ * (TO-1); sayfa içi bir çubuktur ve `main` içinde durur (ikinci bir sayfa başlığı ana işaretçisi doğurmaz). Bu dosya alt bilgi ÇİZMEZ: sayfa kendi rota grubundadır (`app/[lang]/(teklif-onay)`), site kabuğu (menü, şerit) çizilmez; çerez bandı ve YALNIZ TELEFON yerleşimli alt bilgi (prototip 375'te çizer, 1366'da çizmez; STS-132) grubun düzenindedir (STS-92, TO-26).
  *
  * ⛔ UÇLAR YOK: `ucAcik` varsayılanı `ONAY_UCLARI_ACIK`tır (kapalı). Sayfa `eylemler` vermez; düğmeler "Gönderim henüz açık değil" der.
  * Müşteri modeli maliyet, kâr, alış ve iç not taşımaz (tipte yok): bu dosya modelin dışından alan okumaz (TO-5).
@@ -121,7 +121,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
   const hucre = (etiket: string, deger: string, uyari = false) => (
     <div data-ozet-hucre="" {...(uyari ? { 'data-uyari': '' } : {})}>
       <span>{etiket}</span>
-      <strong>{deger}</strong>
+      <strong title={deger}>{deger}</strong>
     </div>
   )
 
@@ -153,6 +153,13 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
                 <span data-kalem-sayisi="">{kalemSayisi}</span>
               </div>
               <table className="to-tablo">
+                <colgroup>
+                  <col data-kol="ad" />
+                  <col data-kol="adet" />
+                  <col data-kol="fiyat" />
+                  <col data-kol="isk" />
+                  <col data-kol="tutar" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th scope="col">{M('ql.urun')}</th>
@@ -176,9 +183,16 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
                     return (
                       <Fragment key={i}>
                         <tr data-kalem="">
-                          <td>
-                            <div className="to-kalem-ad">{k.ad}</div>
-                            {k.aciklama !== null && k.aciklama.trim() !== '' ? <div className="to-kalem-aciklama">{k.aciklama}</div> : null}
+                          {/* STS-132: ad ve açıklama CSS ile tek satıra kısalır (üç nokta); tam metin DOM'da durur (ekran okuyucu okur) ve title'da görünür. */}
+                          <td data-ad-hucre="">
+                            <div className="to-kalem-ad" title={k.ad}>
+                              {k.ad}
+                            </div>
+                            {k.aciklama !== null && k.aciklama.trim() !== '' ? (
+                              <div className="to-kalem-aciklama" title={k.aciklama}>
+                                {k.aciklama}
+                              </div>
+                            ) : null}
                           </td>
                           <td className="sag">{miktarYaz(k.miktar, dil)}</td>
                           <td className="sag">{k.fiyat === null ? '' : para(k.fiyat)}</td>

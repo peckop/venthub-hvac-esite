@@ -76,10 +76,10 @@ export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tu
       if (alan === undefined || alan.grup !== kod) continue
       // `olcu` alanı ayrı "Ölçüler" bölümünde çizilir (prototip: ölçü satırı varken tablodan düşer).
       if (id === 'olcu') continue
-      // URN-398 (prototip Karsilastir.dc.html:82): kıyas tablosu satırları föy kaydından (`r[9]`) okur; "Besleme" (`besleme`, db anahtarı YOK) yalnız föyde
-      // yazılı modelde çıkar, Gerilim ile aynı modelde birlikte bulunmaz (prototip veride kesişim 0). Sitede Besleme gerilim + frekanstan türetilir,
-      // aynı gerilim Gerilim satırında zaten var: kıyasta ikinci kez yazılmaz. Anahtarlar `eslesmeyenAnahtarlar`da kullanılmış sayılır (Diğer'e düşmez).
-      if (id === 'besleme' && tumAlanlar) continue
+      // URN-405 (OPS kararı: prototip kazanır, URN-398'in Besleme gizlemesi geri alındı; prototip Karsilastir.dc.html:82-85): kıyasta ELEKTRİK'te "Besleme" satırı çizilir;
+      // "Gerilim aralığı" yalnız hiçbir modelde besleme yoksa çizilir. Prototip veride Besleme ile Gerilim aynı modelde birlikte bulunmaz (kesişim 0): sitede Besleme gerilim
+      // + frekanstan türetildiği için besleme değeri olan modelde Gerilim satırı yazılmaz (aynı gerilim ikinci kez çıkmaz). Model sayfası (tumAlanlar=false) etkilenmez.
+      if (id === 'gerilim' && tumAlanlar && beslemeDegeri(degerler) !== undefined) continue
       // Çalışma sıcaklığı aralığı (URN-350): en düşük + en yüksek ikisi de doluysa tek satır; en düşük satırı düşer, en yüksek satırı "Çalışma sıcaklığı" etiketiyle aralığı yazar.
       const aralik = degerler.get(SICAKLIK_ARALIGI_ANAHTARI)
       if (aralik !== undefined && id === 'enDusukCalisma') continue

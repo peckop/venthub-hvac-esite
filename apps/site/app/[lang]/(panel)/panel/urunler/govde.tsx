@@ -45,27 +45,32 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { 
 
   return (
     // Ortak liste sayfası kalıbı (TSR-277): H1 + yan boşluk 24 `ListeSayfasi`, hap süzgeç + ana düğme `ListeSuzgecSatiri`. Prototipte bu ekranda alt metin yoktur.
-    <ListeSayfasi baslik={siteKipi ? metin['pn.site-urunler'] ?? '' : seviye === 'seri' ? metin['pn.seriler'] ?? '' : metin['pu.baslik'] ?? ''}>
-      {/* Eylem seti (prototip, UL-74..76): İçe aktar, Dışa aktar, Yeni ürün (ana düğme, en sağda). Kaydet/Geri al ve "Kayıtlı" yoktur (taslak değişiklik üreten eylem yok).
-          İçe/Dışa aktarma arka ucu yok: yerinde, devre dışı. "Yeni ürün" ürün kartının yeni ürün kabuğuna gider; adres çözülmezse kapalı kalır. Site kipinde hiçbiri çizilmez. */}
-      {siteKipi ? null : (
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-8)' }}>
-          {(['pu.ice', 'pu.disa'] as const).map((anahtar) => (
-            <Button key={anahtar} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-              {metin[anahtar]}
-            </Button>
-          ))}
-          {yeniAdres === null ? (
-            <Button tur="ana" disabled aria-disabled="true" title={HAD}>
-              {metin['pu.ekle']}
-            </Button>
-          ) : (
-            <Button tur="ana" href={yeniAdres}>
-              {metin['pu.ekle']}
-            </Button>
-          )}
-        </div>
-      )}
+    <ListeSayfasi
+      baslik={siteKipi ? metin['pn.site-urunler'] ?? '' : seviye === 'seri' ? metin['pn.seriler'] ?? '' : metin['pu.baslik'] ?? ''}
+      baslikEylem={
+        // Eylem seti (prototip, UL-74..76; TSR-282: başlık satırının sağında, PanelUrunler.dc.html:15, urunler-mantik.js:91): İçe aktar, Dışa aktar, Yeni ürün (ana düğme, en sağda).
+        // Kaydet/Geri al ve "Kayıtlı" yoktur (taslak değişiklik üreten eylem yok). İçe/Dışa aktarma arka ucu yok: yerinde, devre dışı. "Yeni ürün" ürün kartının yeni ürün
+        // kabuğuna gider; adres çözülmezse kapalı kalır. Site kipinde hiçbiri çizilmez.
+        siteKipi ? undefined : (
+          <>
+            {(['pu.ice', 'pu.disa'] as const).map((anahtar) => (
+              <Button key={anahtar} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+                {metin[anahtar]}
+              </Button>
+            ))}
+            {yeniAdres === null ? (
+              <Button tur="ana" disabled aria-disabled="true" title={HAD}>
+                {metin['pu.ekle']}
+              </Button>
+            ) : (
+              <Button tur="ana" href={yeniAdres}>
+                {metin['pu.ekle']}
+              </Button>
+            )}
+          </>
+        )
+      }
+    >
       {/* Yükleniyor (UL-85): yalnız veri bölümü akar; başlık ve eylemler hemen gelir (kural 5: sınır uç bileşeni sarar, sayfa kökünü değil). */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={6} etiket={metin['pu.yukleniyor']} />}>
         {seviye === 'seri' ? (

@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { Panel } from '@/components/ds/surface/Panel'
@@ -49,6 +49,14 @@ export function GecisDugmesi<T extends string>({ secenekler, etiket, nedenZorunl
   const [bekliyor, setBekliyor] = useState(false)
   // Çift tıklamanın ikinci çağrısı state güncellenmeden gelir; eşzamanlı koruma ref ile.
   const surer = useRef(false)
+
+  // Hedef kaybı: pencere açıkken kayıt yenilenir ve seçilen geçiş artık açık seçenekler arasında değilse (ör. kayıt
+  // başka yerde sonlandı) pencere kapanır; yoksa kullanıcı artık yapılamayan bir geçişi onaylatmaya çalışırdı.
+  // Yazma sürerken (bekliyor) dokunulmaz: sonuç gelince normal akış kapatır.
+  const hedefGecerli = hedef !== null && secenekler.some((s) => s.hedef === hedef && s.acik)
+  useEffect(() => {
+    if (hedef !== null && !hedefGecerli && !surer.current) setHedef(null)
+  }, [hedef, hedefGecerli])
 
   const ac = (h: T) => {
     setNeden('')

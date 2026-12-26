@@ -216,9 +216,9 @@ describe('karsilastirVerisi', () => {
     const y = yukleyiciler({ kategoriAgaci: async () => agac, ozellikSozlugu: async () => sozluk, model: async (s) => (s === 'VRT-1' ? m1 : m2) })
     const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
     const satir = (ad: string) => v.satirlar.find((s) => s.ad === ad)?.degerler
-    // URN-398 (prototip Karsilastir.dc.html:82): kıyasta "Besleme" satırı YOK (föyde yazılı modele özgü, Gerilim ile birlikte bulunmaz); Gerilim satırı birimi altta taşır.
-    expect(satir('Besleme')).toBeUndefined()
-    expect(v.satirlar.find((s) => s.ad === 'Gerilim')).toMatchObject({ birim: 'V', degerler: ['230', '230'] })
+    // URN-405 (OPS kararı: prototip Karsilastir.dc.html:82-85 kazanır, URN-398'in Besleme gizlemesi geri alındı): Besleme satırı çizilir, besleme değeri olan modelde Gerilim satırı yazılmaz (kesişim 0).
+    expect(satir('Besleme')).toEqual(['230 V · 50/60 Hz', '230 V · 50 Hz'])
+    expect(v.satirlar.some((s) => s.ad === 'Gerilim')).toBe(false)
     expect(v.satirlar.some((s) => s.ad === 'Frekans')).toBe(false)
     expect(satir('En yüksek çalışma sıcaklığı')).toBeUndefined()
     expect(satir('Çalışma sıcaklığı')).toEqual(['40 °C (en yüksek 120 °C)', null])
@@ -414,9 +414,12 @@ describe('karsilastirVerisi', () => {
     const bul = (liste: KatalogModel[]) => yukleyiciler({ kategoriAgaci: async () => agac, ozellikSozlugu: async () => sozluk, model: async (s) => liste.find((x) => x.sku === s) ?? null })
     const uc = [m('G-1', { voltage_v: 230 }), m('G-2', { voltage_v: '400/690' }), m('G-3', { min_voltage_v: 220, max_voltage_v: 240 })]
     const v = await karsilastirVerisi(['G-1', 'G-2', 'G-3'], 'tr', bul(uc), ETIKET)
-    expect(v.satirlar.find((s) => s.ad === 'Gerilim')).toEqual({ grup: 'Elektrik', ad: 'Gerilim', birim: 'V', degerler: ['230', '400/690', '220\u2013240'] })
+    // URN-405: besleme değeri olan modelde (Gerilim'den türetilir) kıyasta Besleme satırı çizilir, Gerilim satırı yazılmaz (prototip Karsilastir.dc.html:82-85, OPS kararı).
+    expect(v.satirlar.some((s) => s.ad === 'Gerilim')).toBe(false)
+    expect(v.satirlar.find((s) => s.ad === 'Besleme')?.degerler).toEqual(['230 V', '400/690 V', '220\u2013240 V'])
     const en = await karsilastirVerisi(['G-1', 'G-3'], 'en', bul(uc), ETIKET)
-    expect(en.satirlar.find((s) => s.ad === 'Voltage')).toMatchObject({ birim: 'V', degerler: ['230', '220\u2013240'] })
+    expect(en.satirlar.some((s) => s.ad === 'Voltage')).toBe(false)
+    expect(en.satirlar.find((s) => s.ad === 'Supply')?.degerler).toEqual(['230 V', '220\u2013240 V'])
   })
 
   it('foto: model fotoğrafı, seri türü sayılmaz; hiç yoksa seri kapağı', async () => {

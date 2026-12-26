@@ -103,12 +103,29 @@ describe('ProductCard', () => {
     expect(screen.getByText('Venthub')).toBeTruthy()
   })
 
-  it('seri adı en çok üç satıra iner, tek satırda üç noktayla kesilmez', () => {
-    const { container } = render(<ProductCard urun={{ ...URUN, seri: 'Vortice Lineo Quiet Sessiz Kanal Fanları', onSeri: vi.fn() }} metin={METIN} />)
+  it('seri satırı TEK SATIR: taşan yer üç nokta, tam metin title ve DOM metninde (OPS kararı 26 Ara, 20 Ara üç satır kararının yerine)', () => {
+    const UZUN = 'Vortice Lineo Quiet Sessiz Kanal Fanları · Kanal Fanı'
+    const { container } = render(<ProductCard urun={{ ...URUN, seri: UZUN, onSeri: vi.fn() }} metin={METIN} />)
     const satir = container.querySelector('[data-etiket-satiri]') as HTMLElement
-    expect(satir.style.whiteSpace).toBe('')
-    const ic = screen.getByText('Vortice Lineo Quiet Sessiz Kanal Fanları')
-    expect(ic.style.getPropertyValue('-webkit-line-clamp')).toBe('3')
+    expect(satir.style.whiteSpace, 'satır kabı kırpmaz; kırpma iç parçada').toBe('')
+    const ic = screen.getByText(UZUN)
+    expect(ic.style.getPropertyValue('-webkit-line-clamp'), 'üç satır kırpması kalktı').toBe('')
+    expect(ic.style.whiteSpace).toBe('nowrap')
+    expect(ic.style.textOverflow).toBe('ellipsis')
+    expect(ic.style.overflow).toBe('hidden')
+    expect(ic.style.minWidth, 'flex çocuğunda üç nokta için').toBe('0px')
+    expect(ic.getAttribute('title'), 'tam metin erişilebilir').toBe(UZUN)
+    expect(ic.textContent, 'metin DOM’da kesilmeden durur').toBe(UZUN)
+  })
+
+  it('seri bağlantısı yokken (düz etiket) ve seri yokken marka etiketi de tek satır ve title taşır', () => {
+    const { container } = render(<ProductCard urun={{ ...URUN, seri: 'Çok Uzun Bir Seri Adı · Kanal Fanı' }} metin={METIN} />)
+    const ic = container.querySelector('[data-etiket-satiri] span') as HTMLElement
+    expect(ic.style.textOverflow).toBe('ellipsis')
+    expect(ic.getAttribute('title')).toBe('Çok Uzun Bir Seri Adı · Kanal Fanı')
+    cleanup()
+    render(<ProductCard urun={{ sku: 'X', ad: 'Ad', marka: 'Venthub', gorseller: [] }} metin={METIN} />)
+    expect(screen.getByText('Venthub').getAttribute('title')).toBe('Venthub')
   })
 
   it('URN-336: etiket satırında sabit yer (min-height) yok; seri bağlantısının basma alanı dolgu ve negatif marjla aynı kalır (4 + 18 + 22)', () => {

@@ -6,7 +6,7 @@ import { sahteVeritabani, type SatirVerisi } from './test-destek'
 function yazi(ozellik: SatirVerisi): SatirVerisi {
   return {
     id: 'y', tenant_id: 'kiraci-1', tur: 'rehber', kod: 'kod', slug_tr: 'slug', slug_en: null, baslik_tr: 'Başlık', baslik_en: null,
-    kart_ozeti_tr: 'Özet', kart_ozeti_en: null, raf: 'verimlilik', okuma_dk: 7, guncelleme_tarihi: '2026-12-01',
+    kart_ozeti_tr: 'Özet', kart_ozeti_en: null, raf: 'verimlilik', okuma_dk: 7, guncelleme_tarihi: '2026-12-01', yayin_tarihi: '2026-11-03',
     govde: [{ t: 'md', x: '# Başlık' }], durum: 'yayinda', kaynak: 'ic', ...ozellik,
   }
 }
@@ -22,7 +22,7 @@ describe('yaziOzetleri', () => {
     const { istemci } = sahteVeritabani({ tablolar })
     const liste = await yaziOzetleri(istemci)
     expect(liste.map((y) => y.kod)).toEqual(['a-yazi', 'b-yazi'])
-    expect(liste[1]).toMatchObject({ okuma_dk: 12, guncelleme_tarihi: '2026-12-01' })
+    expect(liste[1]).toMatchObject({ okuma_dk: 12, guncelleme_tarihi: '2026-12-01', yayin_tarihi: '2026-11-03' })
     expect(liste[0]).not.toHaveProperty('govde')
     expect(liste[0]).not.toHaveProperty('kaynak')
   })
