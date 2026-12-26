@@ -324,7 +324,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
         secilemezDegerler={[URUN_SERI_OKUNAMADI]}
         varsayilanSira={{ id: URUN_SIRA_AD, yon: 'artan' }}
         ilkYon="artan"
-        aramaYerTutucu={M('t.ara-2')}
+        aramaYerTutucu={M('pu.ara-model')}
         onKapaliSirala={henuzBildir}
         bos={M('pu.bos')}
         bosSuzgec={M('pu.bos')}
