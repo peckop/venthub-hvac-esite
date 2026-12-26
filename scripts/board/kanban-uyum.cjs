@@ -184,7 +184,7 @@ function birlesmisSatiri(panolar) {
   if (olculen.length === 0) return 'birleşmiş PR\'li açık kart: ölçülmedi (gh ya da ağ yok)'
   const tek = olculen.reduce((n, p) => n + p.birlesmisPrliAcik.tek.length, 0)
   const cok = olculen.reduce((n, p) => n + p.birlesmisPrliAcik.cok.length, 0)
-  return `birleşmiş PR'li açık kart: ${tek} (tek PR'li, kapatılmalı) · ${cok} (çok PR'li, sürüyor olabilir)`
+  return `birleşmiş PR'li açık kart: ${tek} (tek PR'li, kapatılmalı) · ${cok} (çok PR'li ya da "(sürüyor)" işaretli, bilerek açık)`
 }
 
 function argumanlar(argv) {
