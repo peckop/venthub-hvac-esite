@@ -10,13 +10,17 @@ const ADRESLER = [
   ['yakalayıcı TR', '/tr/yok-boyle-sayfa'],
   ['yakalayıcı EN', '/en/no-such-page'],
   ['olmayan ürün grubu', '/tr/urunler/yok-boyle-grup'],
-  // Olmayan rehber yazısı (/tr/bilgi-merkezi/yok-yazi) BURADA YOK: yazı yükleyicisi veri kaynağını (Supabase) okur ve okuma hatasını
-  // bilerek fırlatır (sessiz boş sayfa yok); CI'daki `next start` koşusunda veri kaynağı olmadığından 404 değil 500 döner (ölçüldü:
-  // koşu 51867357591). Bu adresin 404'ü veri kaynaklı koşuda (yeni-site-canli) ölçülür.
 ] as const
 
-for (const [ad, yol] of ADRESLER) {
+// Olmayan rehber yazısı YALNIZ CANLI KİPTE (`E2E_CANLI=1`, yeni-site-canli.yml) ölçülür: yazı yükleyicisi veri kaynağını (Supabase) okur ve
+// okuma hatasını bilerek fırlatır (sessiz boş sayfa yok); yerel CI'daki `next start` koşusunda veri kaynağı olmadığından 404 değil 500 döner
+// (ölçüldü: koşu 51867357591).
+const CANLI = process.env.E2E_CANLI === '1'
+const REHBER = ['olmayan rehber yazısı (yalnız canlı kip)', '/tr/bilgi-merkezi/yok-yazi'] as const
+
+for (const [ad, yol] of [...ADRESLER, REHBER]) {
   test(`404: ${ad} (${yol}) durum 404; ikinci istek de 404`, async ({ request }) => {
+    test.skip(yol === REHBER[1] && !CANLI, 'Rehber yazısı veri kaynağı ister; yalnız yayındaki sitede koşar (E2E_CANLI=1, yeni-site-canli.yml)')
     for (const sira of [1, 2]) {
       const yanit = await request.get(yol, { maxRedirects: 0 })
       expect(yanit.status(), `${sira}. istek durum kodu`).toBe(404)
