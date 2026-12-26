@@ -126,9 +126,31 @@ describe('sorgula · bekleyen sorguyu sonuç birleşimine çevirir', () => {
 describe('oturumKullanicisi · kimlik İSTEMCİDEN değil oturumdan gelir', () => {
   it('oturum varsa kimlik ve e-posta döner; e-postasız kullanıcıda eposta null', async () => {
     const a = sahteVeritabani({ kullanici: { id: 'u-7', email: 'ali@example.com' } })
-    expect(await oturumKullanicisi(a.istemci)).toEqual({ tur: 'tamam', kullaniciId: 'u-7', eposta: 'ali@example.com' })
+    expect(await oturumKullanicisi(a.istemci)).toEqual({ tur: 'tamam', kullaniciId: 'u-7', eposta: 'ali@example.com', ad: null })
     const b = sahteVeritabani({ kullanici: { id: 'u-8' } })
-    expect(await oturumKullanicisi(b.istemci)).toEqual({ tur: 'tamam', kullaniciId: 'u-8', eposta: null })
+    expect(await oturumKullanicisi(b.istemci)).toEqual({ tur: 'tamam', kullaniciId: 'u-8', eposta: null, ad: null })
+  })
+
+  it('görünen ad user_metadata.full_name (yoksa name) alanından gelir, YALNIZ gösterim içindir; temizlenir', async () => {
+    const tam = sahteVeritabani({ kullanici: { id: 'u-9', email: 'ali@example.com', user_metadata: { full_name: 'Ali Veli', name: 'Başka Ad' } } })
+    expect(await oturumKullanicisi(tam.istemci)).toMatchObject({ tur: 'tamam', ad: 'Ali Veli' })
+    const sadeceName = sahteVeritabani({ kullanici: { id: 'u-9', user_metadata: { name: 'Veli Can' } } })
+    expect(await oturumKullanicisi(sadeceName.istemci)).toMatchObject({ ad: 'Veli Can' })
+    const kirli = sahteVeritabani({ kullanici: { id: 'u-9', user_metadata: { full_name: '  Ali\u202e\u0007   Veli\n' } } })
+    expect(await oturumKullanicisi(kirli.istemci)).toMatchObject({ ad: 'Ali Veli' })
+    // full_name boş ya da dize değilse name'e düşülür; ikisi de kullanılamazsa null.
+    const bos = sahteVeritabani({ kullanici: { id: 'u-9', user_metadata: { full_name: '\u2060', name: 'Veli Can' } } })
+    expect(await oturumKullanicisi(bos.istemci)).toMatchObject({ ad: 'Veli Can' })
+    for (const meta of [{ full_name: 5 }, { full_name: { ad: 'x' } }, { full_name: '   ' }, {}]) {
+      const s = sahteVeritabani({ kullanici: { id: 'u-9', user_metadata: meta } })
+      expect(await oturumKullanicisi(s.istemci), JSON.stringify(meta)).toMatchObject({ tur: 'tamam', ad: null })
+    }
+  })
+
+  it('ad yetki ya da kiracı kararına girmez: app_metadata ve kimlik alanları adı etkilemez', async () => {
+    const s = sahteVeritabani({ kullanici: { id: 'u-9', email: 'ali@example.com', user_metadata: { role: 'super_admin', tenant_id: 't-1' } } })
+    const sonuc = await oturumKullanicisi(s.istemci)
+    expect(sonuc).toEqual({ tur: 'tamam', kullaniciId: 'u-9', eposta: 'ali@example.com', ad: null })
   })
 
   it('oturum yoksa (kullanıcısız ya da AuthSessionMissingError) oturum_yok', async () => {

@@ -126,7 +126,7 @@ describe('panel üst şeridi: işlev yüzeyleri (masaüstü)', () => {
   }
   const hesapSatirlari = () => [...document.querySelectorAll('[role="dialog"] a')].map((a) => a.textContent ?? '')
 
-  it('hesap menüsü satırları prototip sırasında: Ayarlar, Abonelik, Tablolar: ferah, Klavye kısayolları, Yardım, Çıkış yap, Siteyi gör ↗', () => {
+  it('hesap menüsü satırları prototip sırasında: Ayarlar, Abonelik, Tablolar: ferah, Klavye kısayolları, Yardım, Siteyi gör, Çıkış yap (Siteyi gör Çıkış\'tan önce)', () => {
     hesapAc()
     expect(hesapSatirlari()).toEqual([
       T('pn.ayarlar'),
@@ -134,8 +134,8 @@ describe('panel üst şeridi: işlev yüzeyleri (masaüstü)', () => {
       T('pn.tablo-ferah'),
       T('pn.kisayollar'),
       T('pn.yardim'),
-      T('pn.cikis'),
       T('pn.siteyi-gor'),
+      T('pn.cikis'),
     ])
     expect(T('pn.tablo-ferah')).toBe('Tablolar: ferah')
     // Kullanıcılar ve Firma bilgileri hesap menüsünde yok (Ayarlar merkezinde).
@@ -321,6 +321,15 @@ describe('Masa, modül simgeleri, İşler ve uygulama değiştirici', () => {
     expect(panelSimgeleri()['yok']).toBeUndefined()
   })
 
+  it('hesap menüsü simgeleri (kilit, sirala, yardim, cikis, site) tabloda, hepsi ayrı svg adresi', () => {
+    const tablo = panelSimgeleri()
+    const adresler = ['kilit', 'sirala', 'yardim', 'cikis', 'site'].map((k) => {
+      expect(tablo[k], k).toMatch(/svg/)
+      return tablo[k]
+    })
+    expect(new Set(adresler).size).toBe(5)
+  })
+
   it('İşler: menüdeki Takip satırından kurulur; satır yoksa yok', () => {
     expect(islerKurucu(MAGAZALI)).toEqual({ id: 'takip', href: '/tr/panel/plan/takip' })
     expect(islerKurucu(MODULLER)).toBeUndefined()
@@ -420,8 +429,8 @@ describe('hesap satırları (saf)', () => {
       ['tablo', 'Tablolar: ferah'],
       ['kisayol', 'Klavye kısayolları'],
       ['yardim', 'Yardım'],
-      ['cikis', T('pn.cikis')],
       ['site', T('pn.siteyi-gor')],
+      ['cikis', T('pn.cikis')],
     ])
     expect(sirali(true).satirlar?.find((s) => s.id === 'tablo')?.ad).toBe('Tablolar: sık')
     sirali(false).satirlar?.find((s) => s.id === 'tablo')?.onClick?.({ preventDefault: vi.fn() } as never)
@@ -430,6 +439,45 @@ describe('hesap satırları (saf)', () => {
     const yalin = hesapKurucu({ dil: 'tr', metin, git })
     expect(yalin.satirlar?.some((s) => s.id === 'tablo')).toBe(false)
     expect(yalin.satirlar?.find((s) => s.id === 'abonelik')?.yakinda).toBe(true)
+  })
+
+  it('grup anahtarları: hesap, gorunum, yardim, oturum; Siteyi gör Çıkış\'tan önce, Çıkış oturum grubunun SON satırı', () => {
+    const h = hesapKurucu({ dil: 'tr', metin, siteHref: 'https://x.test', git: vi.fn(), cikis: vi.fn(), henuz: vi.fn(), tablo: { ferah: false, degistir: vi.fn() } })
+    const satirlar = h.satirlar ?? []
+    expect(satirlar.map((s) => [s.id, s.grup])).toEqual([
+      ['ayarlar', 'hesap'],
+      ['abonelik', 'hesap'],
+      ['tablo', 'gorunum'],
+      ['kisayol', 'yardim'],
+      ['yardim', 'yardim'],
+      ['site', 'oturum'],
+      ['cikis', 'oturum'],
+    ])
+    expect(satirlar.map((s) => s.id).indexOf('site')).toBeLessThan(satirlar.map((s) => s.id).indexOf('cikis'))
+    expect(satirlar[satirlar.length - 1]?.id).toBe('cikis')
+    // Siteyi gör verilmezse Çıkış yine oturum grubunda ve sonda.
+    const siteSiz = hesapKurucu({ dil: 'tr', metin, git: vi.fn(), cikis: vi.fn() }).satirlar ?? []
+    expect(siteSiz[siteSiz.length - 1]).toMatchObject({ id: 'cikis', grup: 'oturum' })
+  })
+
+  it('simge: simgeler verilince satırlar ayar, kilit, sirala, yardim, site, cikis adreslerini taşır; Tablolar satırının simgesi boş; simgeler verilmezse alan yok', () => {
+    const simgeler = panelSimgeleri()
+    const h = hesapKurucu({ dil: 'tr', metin, siteHref: 'https://x.test', git: vi.fn(), cikis: vi.fn(), henuz: vi.fn(), tablo: { ferah: false, degistir: vi.fn() }, simgeler })
+    const simge = (id: string) => h.satirlar?.find((s) => s.id === id)?.simge
+    // Ayar (dişli) simgesi tabloda `ayarlar` anahtarındadır (modül simgesiyle aynı dosya).
+    expect(simge('ayarlar')).toBe(simgeler['ayarlar'])
+    expect(simge('ayarlar')).toMatch(/svg/)
+    expect(simge('abonelik')).toBe(simgeler['kilit'])
+    expect(simge('kisayol')).toBe(simgeler['sirala'])
+    expect(simge('yardim')).toBe(simgeler['yardim'])
+    expect(simge('site')).toBe(simgeler['site'])
+    expect(simge('cikis')).toBe(simgeler['cikis'])
+    for (const id of ['abonelik', 'kisayol', 'yardim', 'site', 'cikis']) expect(simge(id), id).toMatch(/svg/)
+    expect(h.satirlar?.find((s) => s.id === 'tablo')).not.toHaveProperty('simge')
+    // Bağlanmamış (pasif) satır da simge taşır; simgeler yoksa hiçbir satırda alan yazılmaz.
+    expect(hesapKurucu({ dil: 'tr', metin, git: vi.fn(), simgeler }).satirlar?.find((s) => s.id === 'cikis')?.simge).toBe(simgeler['cikis'])
+    const yok = hesapKurucu({ dil: 'tr', metin, siteHref: 'https://x.test', git: vi.fn(), cikis: vi.fn(), tablo: { ferah: false, degistir: vi.fn() } })
+    for (const s of yok.satirlar ?? []) expect(s, s.id).not.toHaveProperty('simge')
   })
 
   it('Abonelik henuz verilince etkin: seçilince "Henüz açık değil" çağrılır, gezinme olmaz', () => {
