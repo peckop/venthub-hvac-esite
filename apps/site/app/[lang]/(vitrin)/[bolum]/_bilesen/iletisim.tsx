@@ -42,8 +42,8 @@ export function iletisimGovdesi(dil: Dil, kiraci: KiraciIletisimi = kiraciIletis
   const eposta = dolu.find((x) => x.id === 'eposta')
   const epostaMetin = eposta !== undefined && typeof eposta.not === 'object' && eposta.not !== null ? eposta.not.metin : '—'
   const kanallar: KanalKarti[] = [
-    // Yanıt süresi beyanı yok: WhatsApp kartında veri varken alt satır yazılmaz.
-    { id: 'whatsapp', ad: 'WhatsApp', not: wa === undefined ? '—' : null, href: wa?.href ?? KONU_ADRESI, dis: wa !== undefined },
+    // Yanıt süresi beyanı yok: numara varken alt satır numaranın kendisi, yokken "Henüz açık değil" (OPS 26 Aralık).
+    { id: 'whatsapp', ad: 'WhatsApp', not: wa !== undefined && typeof wa.not === 'object' && wa.not !== null ? wa.not.metin : s['sy.henuz-acik'], href: wa?.href ?? KONU_ADRESI, dis: wa !== undefined },
     // "Beni arayın": prototipte geri arama panelini açar (IL-8, TSR-155); panel kabukta yoksa bağlantı yedeği konu bölümüne iner.
     { id: 'telefon', ad: s['ds.beni-arayin'], not: s['ds.beni-arayin-alt'], href: KONU_ADRESI, dis: false },
     { id: 'eposta', ad: s['ds.ulas-eposta'], not: epostaMetin, href: eposta?.href ?? KONU_ADRESI, dis: false },
