@@ -34,6 +34,15 @@ Prototipte (giris.js:23-25) yalnız çalışan olan kişide kişisel hesap yoktu
 
 Panelde "Siteyi gör", sitede "Yönetim paneli" (STS-142) seçimden bağımsız çalışır ve yeniden giriş istemez. Seçim yalnız **girişten sonraki ilk durağı** belirler; sonraki gezinme `panelKarari` ve oturumla yürür, `vh-hesap` çerezi yetki taşımaz.
 
+### 2c. E-posta başına deneme kilidi (OPS kararı; prototip giris.js:3)
+
+Şifre denemesi bugün yalnız IP anahtarlıdır (`GIRIS_SINIRI`, 15 dakikada 10) ve panel hesaplarına yetmez. IP sınırının yanına **aynı e-postada 5 hatalı deneme → 15 dakika kilit** eklenir. Şartlar:
+
+1. Kilit iletisi e-postanın kayıtlı olup olmadığını belli etmez: kayıtsız e-posta da aynı sayılır ve aynı ileti çıkar.
+2. Sayaç anahtarında e-posta düz metin durmaz; anahtar e-postanın özetidir (anahtarlı özet, HMAC; sır ortam değişkeninde).
+3. Başkasının kasıtlı kilitlemesine karşı, kilit sürerken **şifre sıfırlama yolu açık kalır** ve doğru şifre ya da kurtarma oturumu kilidi saymaz; başarılı giriş sayacı sıfırlar.
+4. Sayaç bellek içi ve süreç başınadır; bu sınır bilinen bir eksiktir ve plan MFA aşama 3 koşulu 6 ile birlikte ele alınır. `security-reviewer` bu maddeyi ayrıca okur.
+
 ## 3. Akış
 
 1. `girisYap` başarılı → sunucu hesap listesini kurar.
