@@ -271,6 +271,17 @@ const IA_EKTE = [
   'ia.uy-teknik-secim',
   'ia.uy-teknik-sayi',
   'ia.uy-yazilmayan',
+  'ia.yazim-kismi',
+  'ia.yazim-teknik',
+  'ia.yh-ag',
+  'ia.yh-dogrulama',
+  'ia.yh-eski',
+  'ia.yh-kayit',
+  'ia.yh-var',
+  'ia.yh-yazilmadi',
+  'ia.yh-yeni-seri',
+  'ia.yh-yetkisiz',
+  'ia.yh-yok',
 ] as const
 const HESAP_BILESEN_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/hesap')
 const SITESHELL_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/ds/shell/SiteShell.tsx')

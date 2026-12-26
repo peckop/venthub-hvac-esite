@@ -1,7 +1,8 @@
 import { ICE_AKTAR_MAKS_BAYT, ICE_AKTAR_MAKS_SATIR } from './dosya-kapisi'
-import { DOSYA_RED_ANAHTARI, ICE_AKTAR_ANAHTAR, SATIR_HATA_ANAHTARI, UYARI_ANAHTARI, type Metin } from './metin'
+import { DOSYA_RED_ANAHTARI, ICE_AKTAR_ANAHTAR, SATIR_HATA_ANAHTARI, UYARI_ANAHTARI, YAZIM_HATA_ANAHTARI, type Metin } from './metin'
 import type { OnizlemeOzeti, SatirHatasiKaydi } from './onizleme'
 import type { DosyaRedSebebi, HataKaydi, Uyari } from './tipler'
+import type { YazimHataKaydi, YazimRaporu } from './yaz-tipleri'
 
 /**
  * Önizlemenin görünür metinleri (IA-8, IA-9, D2). Saf; metin `Metin` parametresiyle (sözlükten) gelir, bileşen yalnız bunları çizer.
@@ -55,3 +56,24 @@ export function uyariMetni(u: Uyari, m: Metin): string {
       return m(anahtar, { s: u.satirNo, k: kod(u.kod), ad: u.alan, d: u.deger })
   }
 }
+
+/** Dilim B (URN-409): sunucu red satırını ortak hata biçimine çevirir (hata listesi ve hata dosyası aynı biçimi okur). */
+export const yazimHataKaydiYap = (h: YazimHataKaydi, m: Metin): HataKaydi => ({ satirNo: h.satirNo, kod: h.kod, sebep: m(YAZIM_HATA_ANAHTARI[h.hata]) })
+
+/** Parça raporlarının toplamı (uzun aktarım parçalara bölünür; toplam bitti mesajını ve hata listesini besler). */
+export function yazimRaporlariniTopla(raporlar: readonly YazimRaporu[]): YazimRaporu {
+  return {
+    eklenen: raporlar.reduce((t, r) => t + r.eklenen, 0),
+    guncellenen: raporlar.reduce((t, r) => t + r.guncellenen, 0),
+    degismeyen: raporlar.reduce((t, r) => t + r.degismeyen, 0),
+    hatalar: raporlar.flatMap((r) => r.hatalar),
+    atlananTeknik: raporlar.reduce((t, r) => t + r.atlananTeknik, 0),
+    yazilanSatirlar: raporlar.flatMap((r) => r.yazilanSatirlar),
+  }
+}
+
+/** Bitti mesajı: hata yoksa `pu.ak-bitti` (atlanan sayısı EKLENMEZ, F7); hata varsa kısmi mesaj, kutu kapanmaz ve hata listesi görünür kalır. */
+export const yazimBittiMetni = (r: YazimRaporu, m: Metin): string =>
+  r.hatalar.length === 0 ? m(ICE_AKTAR_ANAHTAR.bitti, { y: r.eklenen, g: r.guncellenen }) : m(ICE_AKTAR_ANAHTAR.yazimKismi, { y: r.eklenen, g: r.guncellenen, h: r.hatalar.length })
+
+export const yazimTeknikUyarisi = (r: YazimRaporu, m: Metin): string | null => (r.atlananTeknik === 0 ? null : m(ICE_AKTAR_ANAHTAR.yazimTeknik, { n: r.atlananTeknik }))

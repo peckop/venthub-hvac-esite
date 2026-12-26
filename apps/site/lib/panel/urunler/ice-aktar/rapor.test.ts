@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { dosyaRedMetni, hataIndirMetni, hataListesi, ozetMetni, uyariMetni } from './rapor'
+import { dosyaRedMetni, hataIndirMetni, hataListesi, ozetMetni, uyariMetni, yazimBittiMetni, yazimHataKaydiYap, yazimRaporlariniTopla, yazimTeknikUyarisi } from './rapor'
 import { enMetin, trMetin } from './test-destek'
 import type { DosyaRedSebebi, HataKaydi, Uyari } from './tipler'
+import type { YazimHataKaydi, YazimHatasi, YazimRaporu } from './yaz-tipleri'
 
 const kayit = (satirNo: number, kod = `K${satirNo}`): HataKaydi => ({ satirNo, kod, sebep: 'fiyat okunamadı' })
 
@@ -46,5 +47,36 @@ describe('ret ve uyarı metinleri', () => {
     for (const m of [trMetin, enMetin]) for (const u of uyarilar) expect(uyariMetni(u, m)).not.toMatch(/\{\w+\}|^ia\./)
     expect(uyariMetni(uyarilar[2] as Uyari, trMetin)).toBe('3. satır (–): motor için "XX" izin verilen değerlerden biri değil, bu değer atlandı')
     expect(uyariMetni(uyarilar[3] as Uyari, enMetin)).toContain('"teslim_gun"')
+  })
+})
+
+describe('yazma sonucu metinleri (URN-409)', () => {
+  const rapor = (ek: Partial<YazimRaporu> = {}): YazimRaporu => ({ eklenen: 3, guncellenen: 2, degismeyen: 0, hatalar: [], atlananTeknik: 0, yazilanSatirlar: [], ...ek })
+
+  it('hata yoksa bitti mesajı atlanan sayısını İÇERMEZ (F7); hata varsa kısmi mesaj', () => {
+    expect(yazimBittiMetni(rapor(), trMetin)).toBe('3 yeni eklendi, 2 güncellendi.')
+    expect(yazimBittiMetni(rapor(), enMetin)).toBe('3 added, 2 updated.')
+    const h: YazimHataKaydi[] = [{ satirNo: 4, kod: 'A', hata: 'var' }]
+    expect(yazimBittiMetni(rapor({ hatalar: h }), trMetin)).toBe('3 yeni eklendi, 2 güncellendi; 1 satır yazılamadı.')
+  })
+
+  it('sunucu red satırı ortak hata biçimine iner: her sebep iki dilde dolu görünür metin', () => {
+    const sebepler: YazimHatasi[] = ['var', 'dogrulama', 'eski', 'yok', 'yetkisiz', 'kayit', 'ag', 'yeni-seri', 'yazilmadi']
+    for (const hata of sebepler) {
+      const tr = yazimHataKaydiYap({ satirNo: 7, kod: 'K', hata }, trMetin)
+      const en = yazimHataKaydiYap({ satirNo: 7, kod: 'K', hata }, enMetin)
+      expect(tr.satirNo).toBe(7)
+      expect(tr.sebep.startsWith('ia.'), hata).toBe(false)
+      expect(en.sebep.startsWith('ia.'), hata).toBe(false)
+      expect(tr.sebep).not.toBe(en.sebep)
+    }
+  })
+
+  it('teknik uyarısı yalnız atlanan varsa; parça raporları toplanır', () => {
+    expect(yazimTeknikUyarisi(rapor(), trMetin)).toBeNull()
+    expect(yazimTeknikUyarisi(rapor({ atlananTeknik: 4 }), trMetin)).toContain('4 teknik değer')
+    const t = yazimRaporlariniTopla([rapor({ yazilanSatirlar: [2, 3], atlananTeknik: 1 }), rapor({ eklenen: 1, guncellenen: 1, degismeyen: 2, hatalar: [{ satirNo: 9, kod: 'Z', hata: 'ag' }], yazilanSatirlar: [9] })])
+    expect(t).toMatchObject({ eklenen: 4, guncellenen: 3, degismeyen: 2, atlananTeknik: 1, yazilanSatirlar: [2, 3, 9] })
+    expect(t.hatalar).toHaveLength(1)
   })
 })

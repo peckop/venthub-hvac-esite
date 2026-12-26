@@ -455,6 +455,18 @@ export const trEk = {
   'ia.uy-teknik-sayi': '{s}. satır ({k}): {ad} sayı değil, bu değer atlandı',
   'ia.uy-teknik-secim': '{s}. satır ({k}): {ad} için "{d}" izin verilen değerlerden biri değil, bu değer atlandı',
   'ia.uy-yazilmayan': 'Bu sütun henüz yazılmıyor: dosyadaki "{ad}" değerleri uygulanmaz.',
+  // Dilim B (URN-409): yazma sonucu
+  'ia.yh-var': 'Bu model kodu başka bir üründe kullanılıyor; satır eklenmedi.',
+  'ia.yh-dogrulama': 'Sunucu satırı kabul etmedi (ad ya da değerler geçersiz).',
+  'ia.yh-eski': 'Ürün siz okuduktan sonra değişti; satır yazılmadı. Dosyayı yeniden yükleyin.',
+  'ia.yh-yok': 'Güncellenecek ürün bulunamadı.',
+  'ia.yh-yetkisiz': 'Bu ürünü yazma yetkiniz yok.',
+  'ia.yh-kayit': 'Satır kaydedilemedi.',
+  'ia.yh-ag': 'Bağlantı hatası; satır yazılmadı. Yeniden deneyin.',
+  'ia.yh-yeni-seri': 'Yeni seri henüz oluşturulamıyor; seriyi önce katalogda açın.',
+  'ia.yh-yazilmadi': 'Aktarım durduğu için bu satır yazılmadı.',
+  'ia.yazim-kismi': '{y} yeni eklendi, {g} güncellendi; {h} satır yazılamadı.',
+  'ia.yazim-teknik': '{n} teknik değer, ürün kartında olmayan alan için olduğundan yazılmadı.',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -839,4 +851,16 @@ export const enEk = {
   'ia.uy-teknik-sayi': 'Row {s} ({k}): {ad} is not a number, this value was skipped',
   'ia.uy-teknik-secim': 'Row {s} ({k}): "{d}" is not an allowed value for {ad}, this value was skipped',
   'ia.uy-yazilmayan': 'This column is not written yet: the "{ad}" values in the file are not applied.',
+  // Slice B (URN-409): write result
+  'ia.yh-var': 'This model code is already used by another product; the row was not added.',
+  'ia.yh-dogrulama': 'The server did not accept the row (invalid name or values).',
+  'ia.yh-eski': 'The product changed after you read it; the row was not written. Upload the file again.',
+  'ia.yh-yok': 'The product to update was not found.',
+  'ia.yh-yetkisiz': 'You are not allowed to write this product.',
+  'ia.yh-kayit': 'The row could not be saved.',
+  'ia.yh-ag': 'Connection error; the row was not written. Try again.',
+  'ia.yh-yeni-seri': 'New series cannot be created yet; create the series in the catalog first.',
+  'ia.yh-yazilmadi': 'The import stopped, so this row was not written.',
+  'ia.yazim-kismi': '{y} added, {g} updated; {h} rows could not be written.',
+  'ia.yazim-teknik': '{n} technical values were not written because the product card has no such field.',
 } as const satisfies Readonly<Record<string, string>>
