@@ -11,7 +11,7 @@ import { ATANABILIR_ROLLER, adaGoreSirala, suzgecUyar, type Suzgec } from '@/lib
 import { cagiranBilgisi, type CagiranBilgisi } from '@/lib/panel/kullanicilar/kimlik'
 import { gunluguOku } from '@/lib/panel/kullanicilar/gunluk-okuma'
 import { KULLANICI_SAYFA_SINIRI, kullanicilariOku } from '@/lib/panel/kullanicilar/okuma'
-import { gecerliRol, maliyetGorenSayisi } from '@/lib/panel/kullanicilar/roller-gorunum'
+import { type MatrisOrnegi, gecerliRol, maliyetGorenSayisi } from '@/lib/panel/kullanicilar/roller-gorunum'
 import { rolVerisiniOku } from '@/lib/panel/kullanicilar/roller-okuma'
 import { degisimEngeli } from '@/lib/panel/kullanicilar/son-sahip'
 import { panelTarih } from '@/lib/panel/tarih'
@@ -31,7 +31,7 @@ export type KullaniciEylemleri = Pick<KullaniciListesiProps, 'rolEylemi' | 'topl
  * Panel › Kullanıcılar (personel ve roller; STS-126) sayfa GÖVDESİ. İstemci ve eylemler PARAMETREDİR: üretimde oturumlu sunucu istemcisi ve sunucu eylemleri
  * (`eylemler.ts`). Bu dosya kapı çağırmaz ve istemci kurmaz; kapı `page.tsx`'te ilk satırdır.
  */
-export function KullanicilarGovdesi({ supabase, lang, suzgec, eylemler, taban = PANEL_KOKU, kim }: { supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; eylemler?: KullaniciEylemleri; taban?: string; kim?: CagiranBilgisi }) {
+export function KullanicilarGovdesi({ supabase, lang, suzgec, eylemler, taban = PANEL_KOKU, kim, matrisOrnegi }: { supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; eylemler?: KullaniciEylemleri; taban?: string; kim?: CagiranBilgisi; matrisOrnegi?: MatrisOrnegi }) {
   const metin = kullaniciMetniDilden(lang)
   return (
     // Başlık prototipin kabuk başlığı "Kullanıcılar ve roller"; sağ üstte "Kullanıcı davet et" (davet yazma yolu yok: KAPALI). Kırıntı: prototip kabuk çizimi (ortak liste kalıbı).
@@ -43,13 +43,13 @@ export function KullanicilarGovdesi({ supabase, lang, suzgec, eylemler, taban = 
     >
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
-        <KullanicilarVerisi supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} eylemler={eylemler} taban={taban} kim={kim} />
+        <KullanicilarVerisi supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} eylemler={eylemler} taban={taban} kim={kim} matrisOrnegi={matrisOrnegi} />
       </Suspense>
     </ListeSayfasi>
   )
 }
 
-async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, taban, kim: verilenKim }: { supabase: SupabaseClient<Database>; metin: KullaniciMetni; lang: Dil; suzgec: Suzgec; eylemler?: KullaniciEylemleri; taban: string; kim?: CagiranBilgisi }) {
+async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, taban, kim: verilenKim, matrisOrnegi }: { supabase: SupabaseClient<Database>; metin: KullaniciMetni; lang: Dil; suzgec: Suzgec; eylemler?: KullaniciEylemleri; taban: string; matrisOrnegi?: MatrisOrnegi; kim?: CagiranBilgisi }) {
   // Kimlik üretimde belirteçten çözülür; ölçüm yolu sabit örnek kimliği (firma sahibi oturumu) PARAMETRE olarak verir, üretim sayfası vermez.
   const kim = verilenKim ?? (await cagiranBilgisi(supabase))
   // Ekran yalnız firma sahibinindir (belirteçten); başka rolde HİÇBİR veri sorgusu atılmaz.
@@ -137,7 +137,7 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
       {/* Bekleyen davetler ve Şubeler: sitede davet ve şube verisi yoktur, bölümler veri gelene dek çizilmez (prototip: veri yoksa çizilmez). */}
       <DavetlerBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} davetler={[]} />
       <RollerBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} veri={rolVerisi} kullanicilar={okuma.kullanicilar} kesildi={okuma.kesildi} />
-      <YetkiMatrisiBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} veri={rolVerisi} />
+      <YetkiMatrisiBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} veri={rolVerisi} ornek={matrisOrnegi} />
       <YazanPaneller
         metin={{
           henuzAcik: acikDegilYazisi,
@@ -159,7 +159,7 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
         }}
       />
       <SubelerBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} subeler={[]} />
-      <IslemGunlugu metin={metin} tabloMetni={tabloMetni} dil={lang} okuma={gunluk} adlar={new Map(okuma.kullanicilar.map((u) => [u.id, u.ad]))} benimId={kim.benimId} rolYetkisiz={rolVerisi.durum === 'yetkisiz'} />
+      <IslemGunlugu metin={metin} tabloMetni={tabloMetni} dil={lang} okuma={gunluk} adlar={new Map(okuma.kullanicilar.map((u) => [u.id, u.ad ?? u.eposta]))} benimId={kim.benimId} rolYetkisiz={rolVerisi.durum === 'yetkisiz'} />
       </div>
     </>
   )

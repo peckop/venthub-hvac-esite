@@ -4,7 +4,8 @@
  * (üretim yolu o modülleri içe alamaz; iade ekranının `olcum-ornek.ts` kalıbı). Birleştirme `(panel-olcum)/.../kullanicilar/page.tsx` içindedir, kapıdan SONRA.
  * Ad ve e-posta uydurmadır. KULLANICI SATIRLARI prototipin örnek kayıtlarıdır (`moduller.js` `kullanici` tohumu: firma sahibi adsız, "Örnek satış", "Örnek depo", adsız izleyici;
  * aynı e-postalar ve roller; prototipin tarih ve davet alanları sitede karşılığı olmadığı için taşınmaz: davet durumu, son giriş). Genel ölçüm verisindeki `user_profiles`
- * (Üyeler ekranı) bu ekranda bu satırlarla DEĞİŞİR. `?bos=1`: personel yok; sistem rolleri (tohum, gerçekte hiç boş olmaz) kalır; atama, firma rolü, yetki satırı ve günlük boştur.
+ * (Üyeler ekranı) bu ekranda bu satırlarla DEĞİŞİR. Roller prototipin yedi rolüdür; yetki tablosunun hücreleri ve günlüğün tek satırı da prototipinkidir.
+ * `?bos=1`: personel yok; sistem rolleri (tohum, gerçekte hiç boş olmaz) kalır; hazır hücre değerleri ve günlük verilmez.
  */
 
 type OrnekHucre = string | number | boolean | null | readonly OrnekHucre[] | { readonly [anahtar: string]: OrnekHucre }
@@ -13,8 +14,6 @@ export type OrnekSatir = Readonly<Record<string, OrnekHucre>>
 const rolKimligi = (n: number): string => `00000000-0000-4000-8000-0000000009${String(n).padStart(2, '0')}`
 const kullaniciKimligi = (n: number): string => `00000000-0000-4000-8000-0000000008${String(n).padStart(2, '0')}`
 const TUM_MODULLER = ['satis', 'cari', 'stok', 'satinalma', 'servis', 'uretim', 'muhasebe', 'magaza', 'katalog']
-
-const gunOnce = (n: number): string => new Date(Date.now() - n * 86_400_000).toISOString()
 
 /** Prototip tohumu (aynı e-posta ve roller). Adı olmayan kullanıcıda `full_name` boştur: ekran e-postayı ana satıra yazar. */
 const PROTOTIP_PERSONELI: readonly { n: number; rol: string; ad: string | null; eposta: string }[] = [
@@ -32,7 +31,7 @@ export function kullanicilarOrnekEposta(bos: boolean): readonly OrnekSatir[] {
 /** Rol, atama ve yetki tabloları; `kiraci` örnek kiracının kimliğidir. */
 export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean): Record<string, readonly OrnekSatir[]> {
   const sistemRolu = (n: number, kod: string, moduller: readonly string[], eylemler: readonly string[]): OrnekSatir => ({ id: rolKimligi(n), tenant_id: kiraci, kod, ad: kod, sistem: true, moduller, eylemler })
-  /** Tohumla aynı sekiz sistem rolü (migration 20261214083243_erp1a_yetki_ayar.sql). */
+  /** Prototipin yedi rolü (Firma sahibi, Yönetici, İçerik, Depo, Satış, İzleyici, Site müşterisi); firma rolü, atama ve yetki satırı prototipte yoktur. */
   const sistemRolleri: readonly OrnekSatir[] = [
     sistemRolu(1, 'super_admin', TUM_MODULLER, ['gor', 'ekle', 'degistir', 'onayla', 'sil', 'maliyet', 'ayar', 'kullanici', 'firma_ayar']),
     sistemRolu(2, 'admin', TUM_MODULLER, ['gor', 'ekle', 'degistir', 'onayla', 'sil', 'maliyet', 'ayar', 'firma_ayar']),
@@ -41,26 +40,46 @@ export function kullanicilarOrnekTablolari(kiraci: string, bos: boolean): Record
     sistemRolu(5, 'sales', ['satis', 'cari', 'servis'], ['gor', 'ekle', 'degistir']),
     sistemRolu(6, 'viewer', [], ['gor']),
     sistemRolu(7, 'user', [], []),
-    sistemRolu(8, 'muhasebe', ['muhasebe'], ['gor', 'ekle', 'degistir']),
   ]
-  const teknisyen: OrnekSatir = { id: rolKimligi(9), tenant_id: kiraci, kod: 'ornek-teknisyen', ad: 'Örnek Teknisyen', sistem: false, moduller: [], eylemler: [] }
-  const izin = (alan: string, g: boolean, e: boolean, d: boolean, s: boolean): OrnekSatir => ({ tenant_id: kiraci, rol_id: rolKimligi(9), alan, g, e, d, s })
   return {
     user_profiles: bos ? [] : PROTOTIP_PERSONELI.map((p) => ({ id: kullaniciKimligi(p.n), tenant_id: kiraci, role: p.rol, full_name: p.ad, created_at: `2026-11-0${p.n}T09:00:00Z` })),
-    tenant_roles: bos ? sistemRolleri : [...sistemRolleri, teknisyen],
-    kullanici_rol: bos ? [] : [{ tenant_id: kiraci, kullanici_id: kullaniciKimligi(3), rol_id: rolKimligi(9) }],
-    role_permissions: bos ? [] : [izin('servis', true, true, true, false), izin('stok', true, false, false, false), izin('iade', true, false, false, false)],
+    tenant_roles: sistemRolleri,
+    kullanici_rol: [],
+    role_permissions: [],
   }
+}
+
+const hepsiYazar = (...roller: string[]): Readonly<Record<string, 'yazar' | 'okur'>> => Object.fromEntries(roller.map((r) => [r, 'yazar' as const]))
+
+/**
+ * Yetki tablosunun prototip hücre değerleri (`kullanicilar-mantik.js` MATRIS; ölçüm örneğinin 6 sütunu: firma sahibi, yönetici, içerik, depo, satış, izleyici).
+ * Veride karşılığı olmayan üç satır (içerik, kullanıcılar, denetim) de prototipin değerleriyle gelir. Yalnız ölçüm sayfası gövdeye verir.
+ */
+export const KULLANICILAR_MATRIS_ORNEGI: Readonly<Record<string, Readonly<Record<string, 'yazar' | 'okur'>>>> = {
+  siparis: hepsiYazar('super_admin', 'admin', 'sales'),
+  lojistik: hepsiYazar('super_admin', 'admin', 'warehouse', 'sales'),
+  iade: hepsiYazar('super_admin', 'admin', 'sales'),
+  servis: hepsiYazar('super_admin', 'admin', 'sales'),
+  teklif: hepsiYazar('super_admin', 'admin', 'sales'),
+  kupon: { ...hepsiYazar('super_admin', 'admin', 'sales'), moderator: 'okur' },
+  urun: hepsiYazar('super_admin', 'admin', 'moderator'),
+  kategori: hepsiYazar('super_admin', 'admin', 'moderator'),
+  stok: hepsiYazar('super_admin', 'admin', 'warehouse'),
+  'stok-ayar': { ...hepsiYazar('super_admin', 'admin', 'warehouse'), moderator: 'okur' },
+  fiyat: hepsiYazar('super_admin', 'admin'),
+  satinalma: hepsiYazar('super_admin', 'admin'),
+  fatura: hepsiYazar('super_admin', 'admin'),
+  'site-ayar': hepsiYazar('super_admin', 'admin'),
+  icerik: hepsiYazar('super_admin', 'admin', 'moderator'),
+  kullanici: hepsiYazar('super_admin'),
+  denetim: { super_admin: 'okur', admin: 'okur' },
 }
 
 /** İşlem günlüğü örnek satırları (`admin_audit_log`); uuid ham çıkmasın diye `y_rol` rol kodudur. */
 export function kullanicilarOrnekGunluk(kiraci: string, bos: boolean): readonly OrnekSatir[] {
   if (bos) return []
-  return [
-    { id: 'g-1', tenant_id: kiraci, at: gunOnce(1), actor: kullaniciKimligi(1), table_name: 'user_profiles', row_pk: kullaniciKimligi(2), action: 'role_change', e_role: 'viewer', y_role: 'sales' },
-    { id: 'g-2', tenant_id: kiraci, at: gunOnce(2), actor: kullaniciKimligi(1), table_name: 'role_permissions', row_pk: rolKimligi(9), action: 'insert', y_alan: 'servis', y_g: 'true', y_e: 'true', y_d: 'true', y_s: 'false' },
-    { id: 'g-3', tenant_id: kiraci, at: gunOnce(3), actor: kullaniciKimligi(1), table_name: 'kullanici_rol', row_pk: kullaniciKimligi(6), action: 'role_insert', y_rol: 'warehouse' },
-  ]
+  // Prototipin tek satırı: firma sahibi, "D0001 · depo" kaydını oluşturdu (değişim metni yok).
+  return [{ id: 'g-1', tenant_id: kiraci, at: new Date(Date.now() - 60_000).toISOString(), actor: kullaniciKimligi(1), table_name: 'depo', row_pk: 'D0001', action: 'insert' }]
 }
 
 interface GunlukSonucu {

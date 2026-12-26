@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-import { ALAN_MODUL, KAPALI_ALANLAR, MATRIS_SATIRLARI, firmaKapsami, firmaRolleri, gecerliRol, izinHaritasi, maliyetGorenSayisi, matrisCizimi, matrisHucresi, matrisRolleri, rolIzni, rolSayilari, sistemIzni } from './roller-gorunum'
+import { ALAN_MODUL, KAPALI_ALANLAR, MATRIS_SATIRLARI, firmaKapsami, firmaRolleri, gecerliRol, izinHaritasi, maliyetGorenSayisi, matrisCizimi, matrisHucresi, matrisRolleri, rolIzni, rolSayilari, rolTablosuSirasi, sistemIzni } from './roller-gorunum'
 import { YETKI_ALANLARI, type IzinKaydi, type RolKaydi, type RolVerisi } from './roller-okuma'
 
 /** Roller ve yetki matrisi görünüm kuralları (STS-135 PR-B). Beklenen değerler elle yazılmış değişmezlerdir (koddan türetilmez). */
@@ -163,5 +163,16 @@ describe('maliyetGorenSayisi (OPS kararı: yalnız yetki verisi varsa)', () => {
   it('yetki ya da atama okunamadıysa null', () => {
     expect(maliyetGorenSayisi(veri({ izinOkunamadi: true }), KUL)).toBeNull()
     expect(maliyetGorenSayisi(veri({ atamaOkunamadi: true }), KUL)).toBeNull()
+  })
+})
+
+describe('rolTablosuSirasi: prototip sırası (veritabanı kod sırasından bağımsız)', () => {
+  it('firma sahibi, yönetici, içerik, depo, satış, izleyici, muhasebe, site müşterisi; sonra firma rolleri ada göre', () => {
+    const okuma = [SISTEM('1', 'admin'), SISTEM('2', 'moderator'), SISTEM('3', 'sales'), SISTEM('4', 'super_admin'), SISTEM('5', 'user'), SISTEM('6', 'viewer'), SISTEM('7', 'warehouse'), SISTEM('8', 'muhasebe'), FIRMA('b', 'Zeta'), FIRMA('a', 'Alfa')]
+    expect(rolTablosuSirasi(okuma).map((r) => r.kod)).toEqual(['super_admin', 'admin', 'moderator', 'warehouse', 'sales', 'viewer', 'muhasebe', 'user', 'f_a', 'f_b'])
+  })
+
+  it('tanınmayan sistem kodu site müşterisinden sonra, firma rollerinden önce gelir', () => {
+    expect(rolTablosuSirasi([FIRMA('a', 'Alfa'), SISTEM('1', 'yeni_rol'), SISTEM('2', 'user'), SISTEM('3', 'super_admin')]).map((r) => r.kod)).toEqual(['super_admin', 'user', 'yeni_rol', 'f_a'])
   })
 })

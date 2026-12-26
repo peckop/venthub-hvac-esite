@@ -6,6 +6,7 @@ import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { DataTable, type DataTableHucre, type DataTableSatir, type DataTableSutun } from '@/components/ds/data/DataTable'
 import { SelectField } from '@/components/ds/form/SelectField'
+import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import { dosyaIndir } from '@/components/panel/liste/indir'
 import { formulKoru } from '@/lib/panel/liste/disa-aktar'
 
@@ -41,6 +42,7 @@ export interface RollerTablosuProps {
 
 /** Prototip eylem kuralı (mantik:30): firma rolü düzenle · sil · eşik; sistem rolü (müşteri hariç) kopya · eşik (firma sahibi eşiksiz). Hepsi KAPALI. */
 export function RollerTablosu({ satirlar, baslik, etiket, eylemAdlari, tabloMetni, dil }: RollerTablosuProps) {
+  const dar = useDarEkran()
   const sutunlar: DataTableSutun[] = [
     { id: 'rol', ad: baslik.rol, genislik: 'var(--sutun-rozet)' },
     { id: 'tur', ad: baslik.tur, genislik: 'var(--sutun-kisa)' },
@@ -57,7 +59,7 @@ export function RollerTablosu({ satirlar, baslik, etiket, eylemAdlari, tabloMetn
     const esik = s.sistem && s.kod === 'super_admin' ? [] : [{ ad: eylemAdlari.esik, disabled: true }]
     return s.sistem ? [{ ad: eylemAdlari.kopya, disabled: true }, ...esik] : [{ ad: eylemAdlari.duzenle, disabled: true }, { ad: eylemAdlari.sil, tehlike: true, disabled: true }, ...esik]
   }
-  return <DataTable etiket={etiket} sutunAnahtar="ku-roller" sutunlar={sutunlar} satirlar={tablo} eylemler={eylemler} metin={tabloMetni} dil={dil} />
+  return <DataTable etiket={etiket} sutunAnahtar="ku-roller" sutunlar={sutunlar} satirlar={tablo} eylemler={eylemler} mobil={dar} metin={tabloMetni} dil={dil} />
 }
 
 export interface DavetSatiri {
@@ -71,6 +73,7 @@ export interface DavetSatiri {
 
 /** Bekleyen davetler (prototip mantik:34): Kullanıcı · Rol · Gönderildi · Durum; satır eylemleri (yeniden gönder, rolü değiştir, kaldır) yazma yolu yok: KAPALI. */
 export function DavetTablosu({ satirlar, basliklar, etiket, eylemAdlari, tabloMetni, dil }: { satirlar: readonly DavetSatiri[]; basliklar: { kim: string; rol: string; gonderildi: string; durum: string }; etiket: string; eylemAdlari: { yeniden: string; rol: string; kaldir: string }; tabloMetni: TabloMetni; dil: 'TR' | 'EN' }) {
+  const dar = useDarEkran()
   const sutunlar: DataTableSutun[] = [
     { id: 'kim', ad: basliklar.kim },
     { id: 'rol', ad: basliklar.rol, genislik: 'var(--sutun-rozet)' },
@@ -83,7 +86,7 @@ export function DavetTablosu({ satirlar, basliklar, etiket, eylemAdlari, tabloMe
     { ad: eylemAdlari.rol, disabled: true },
     { ad: eylemAdlari.kaldir, tehlike: true, disabled: true },
   ]
-  return <DataTable etiket={etiket} sutunAnahtar="ku-davet" sutunlar={sutunlar} satirlar={tablo} eylemler={eylemler} metin={tabloMetni} dil={dil} />
+  return <DataTable etiket={etiket} sutunAnahtar="ku-davet" sutunlar={sutunlar} satirlar={tablo} eylemler={eylemler} mobil={dar} metin={tabloMetni} dil={dil} />
 }
 
 export interface SubeSatiri {
@@ -96,6 +99,7 @@ export interface SubeSatiri {
 
 /** Şubeler (prototip mantik:71): Şube adı · Adres · Varsayılan depo · Kullanıcı; satır eylemi Kaldır KAPALI. */
 export function SubeTablosu({ satirlar, basliklar, etiket, kaldirAd, bos, tabloMetni, dil }: { satirlar: readonly SubeSatiri[]; basliklar: { ad: string; adres: string; depo: string; kisi: string }; etiket: string; kaldirAd: string; bos: string; tabloMetni: TabloMetni; dil: 'TR' | 'EN' }) {
+  const dar = useDarEkran()
   const sutunlar: DataTableSutun[] = [
     { id: 'ad', ad: basliklar.ad },
     { id: 'adres', ad: basliklar.adres },
@@ -103,7 +107,7 @@ export function SubeTablosu({ satirlar, basliklar, etiket, kaldirAd, bos, tabloM
     { id: 'kisi', ad: basliklar.kisi, hiza: 'sag', genislik: 'var(--sutun-kisa)' },
   ]
   const tablo: DataTableSatir[] = satirlar.map((s) => ({ id: s.id, hucreler: { ad: s.ad, adres: s.adres, depo: s.depo, kisi: s.kisi } }))
-  return <DataTable etiket={etiket} sutunAnahtar="subeler" sutunlar={sutunlar} satirlar={tablo} eylemler={() => [{ ad: kaldirAd, tehlike: true, disabled: true }]} bos={bos} metin={tabloMetni} dil={dil} />
+  return <DataTable etiket={etiket} sutunAnahtar="subeler" sutunlar={sutunlar} satirlar={tablo} eylemler={() => [{ ad: kaldirAd, tehlike: true, disabled: true }]} bos={bos} mobil={dar} metin={tabloMetni} dil={dil} />
 }
 
 export interface MatrisCsv {
@@ -151,6 +155,7 @@ const TIRE: DataTableHucre = '–'
 
 /** Prototip günlüğü (mantik:76): Tarih · Kim · Kayıt (ana + alt) · İşlem · Eski → yeni; başlığın altında "Kim" seçimi ve yanında CSV. Seçim yalnız bellekte süzer (sorgu değişmez). */
 export function GunlukTablosu({ satirlar, baslik, etiket, kimSecimi, csv, tabloMetni, dil }: GunlukTablosuProps) {
+  const dar = useDarEkran()
   const [kim, setKim] = useState('')
   const kimler = [...new Set(satirlar.map((s) => s.kim))]
   const gorunen = kim === '' ? satirlar : satirlar.filter((s) => s.kim === kim)
@@ -173,7 +178,13 @@ export function GunlukTablosu({ satirlar, baslik, etiket, kimSecimi, csv, tabloM
           {csv.ad}
         </Button>
       </div>
-      <DataTable etiket={etiket} sutunAnahtar="islem-gunluk" sutunlar={sutunlar} satirlar={tablo} metin={tabloMetni} dil={dil} />
+      <DataTable etiket={etiket} sutunAnahtar="islem-gunluk" sutunlar={sutunlar} satirlar={tablo} mobil={dar} metin={tabloMetni} dil={dil} />
     </>
   )
+}
+
+/** Yetki tablosu (prototip `mTablo`): DataTable istemcidir; dar ekranda (liste kalıbıyla aynı ölçü) kart satırı çizilir, "Bölüm" kartın satır etiketidir. */
+export function MatrisTablosu({ etiket, sutunlar, satirlar, tabloMetni, dil }: { etiket: string; sutunlar: readonly DataTableSutun[]; satirlar: readonly DataTableSatir[]; tabloMetni: TabloMetni; dil: 'TR' | 'EN' }) {
+  const dar = useDarEkran()
+  return <DataTable etiket={etiket} sutunAnahtar="ku-matris" sutunlar={[...sutunlar]} satirlar={[...satirlar]} mobil={dar} metin={tabloMetni} dil={dil} />
 }

@@ -226,27 +226,50 @@ describe('kullanicilar (ölçüm yolu, STS-128)', () => {
     expect((await screen.findAllByText('Örnek depo')).length).toBeGreaterThan(0)
   })
 
-  it('rol, yetki tablosu ve işlem günlüğü ÖRNEK VERİYLE dolar ("okunamadı" yok); roller 9, matris sütunları rol sayısı kadar, günlükte 3 satır', async () => {
+  it('rol, yetki tablosu ve işlem günlüğü prototipin örneğiyle dolar ("okunamadı" yok): 7 rol prototip sırasıyla, 6 sütunlu matris (17 satır, değerler prototipinki), günlükte tek satır', async () => {
     render((await coz(await ac())) as ReactElement)
     await screen.findAllByText('Örnek satış')
     expect(document.body.textContent).not.toContain(T['sy.ku-roller-olculemedi'])
     expect(document.body.textContent).not.toContain(T['sy.ku-gunluk-olculemedi'])
     expect(document.body.textContent).not.toContain(T['sy.ku-izin-okunamadi'])
-    expect(document.querySelectorAll('[data-roller] tbody tr')).toHaveLength(9)
-    expect(document.querySelectorAll('[data-matris] tbody tr')).toHaveLength(17)
-    expect([...document.querySelectorAll('[data-matris] thead th')].map((h) => h.textContent)).toContain('Örnek Teknisyen')
-    expect(document.querySelectorAll('[data-islem-gunlugu] tbody tr')).toHaveLength(3)
-    // Firma rolü kapsamı role_permissions örneğinden, kişi sayısı kullanici_rol atamasından.
-    const teknisyen = [...document.querySelectorAll('[data-roller] tbody tr')].find((tr) => tr.textContent?.includes('Örnek Teknisyen')) as HTMLElement
-    expect(teknisyen.textContent).toContain(T['ku.oz-yazar'].replace('{l}', T['ku.m-servis']))
-    expect(teknisyen.querySelectorAll('td')[3]?.textContent).toBe('1')
+    // Roller: prototip sırası (firma sahibi ilk), kişi sayıları sahip 1, yönetici 0, içerik 0, depo 1, satış 1, izleyici 1, site müşterisi sayılmaz.
+    const roller = [...document.querySelectorAll('[data-roller] tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent ?? ''))
+    expect(roller.map((r) => r[0])).toEqual([T['pn.rol-super_admin'], T['pn.rol-admin'], `${T['pn.rol-moderator']} *`, T['pn.rol-warehouse'], T['pn.rol-sales'], `${T['pn.rol-viewer']} *`, T['pn.rol-user']])
+    expect(roller.map((r) => r[3])).toEqual(['1', '0', '0', '1', '1', '1', ''])
+    expect(document.body.textContent).not.toContain('Örnek Teknisyen')
+    // Özet: Rol 7.
+    expect(document.querySelector('[data-kullanici-ozet]')?.textContent).toContain(`${T['ku.oz-rol']}7`)
+    // Yetki tablosu: prototipin altı sütunu ve hücre değerleri; son üç satır da değerli (Henüz açık değil yok).
+    const basliklar = [...document.querySelectorAll('[data-matris] thead th')].map((h) => h.textContent ?? '')
+    expect(basliklar).toEqual([T['ku.s-modul'], T['pn.rol-super_admin'], T['pn.rol-admin'], `${T['pn.rol-moderator']} *`, T['pn.rol-warehouse'], T['pn.rol-sales'], `${T['pn.rol-viewer']} *`])
+    const satirlar = [...document.querySelectorAll('[data-matris] tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent ?? ''))
+    expect(satirlar).toHaveLength(17)
+    const hucre = (modul: string): string[] => (satirlar.find((r) => r[0] === modul) ?? []).slice(1)
+    const Y = T['ku.yazar']
+    const O = T['ku.okur']
+    expect(hucre(T['ku.m-siparis'])).toEqual([Y, Y, '', '', Y, ''])
+    expect(hucre(T['ku.m-kupon'])).toEqual([Y, Y, O, '', Y, ''])
+    expect(hucre(T['ku.m-stok-ayar'])).toEqual([Y, Y, O, Y, '', ''])
+    expect(hucre(T['ku.m-icerik'])).toEqual([Y, Y, Y, '', '', ''])
+    expect(hucre(T['ku.m-kullanici'])).toEqual([Y, '', '', '', '', ''])
+    expect(hucre(T['ku.m-denetim'])).toEqual([O, O, '', '', '', ''])
+    expect(document.querySelector('[data-matris]')?.textContent).not.toContain(T['pu.henuz-acik-degil'])
+    // Günlük: prototipin tek satırı (Kim e-posta, Kayıt "—" altında "depo", İşlem Oluşturdu).
+    const gunluk = [...document.querySelectorAll('[data-islem-gunlugu] tbody tr')]
+    expect(gunluk).toHaveLength(1)
+    expect(gunluk[0]?.textContent).toContain('sahip@ornek-firma.com.tr')
+    // Satır kimliği UUID değilse ham yazılmaz (kişisel veri süzgeci): prototipin 'D0001' kodu ekranda '—' olur, tablo adı altta kalır.
+    expect(gunluk[0]?.textContent).not.toContain('D0001')
+    expect(gunluk[0]?.textContent).toContain('depo')
+    expect(gunluk[0]?.textContent).toContain(T['ku.g-t-olustu'])
   })
 
-  it('?bos=1: sistem rolleri kalır (tohum), firma rolü ve yetki satırı yok; günlük "Kayıt yok"; "okunamadı" ya da yetkisiz DEĞİL', async () => {
+  it('?bos=1: yedi sistem rolü kalır (tohum), firma rolü ve yetki satırı yok; matris hücreleri hazır değer almaz (Henüz açık değil); günlük "Kayıt yok"; "okunamadı" ya da yetkisiz DEĞİL', async () => {
     render((await coz(await ac({ bos: '1' }))) as ReactElement)
     await screen.findByText(T['sy.ku-bos'])
-    expect(document.querySelectorAll('[data-roller] tbody tr')).toHaveLength(8)
+    expect(document.querySelectorAll('[data-roller] tbody tr')).toHaveLength(7)
     expect(document.body.textContent).not.toContain('Örnek Teknisyen')
+    expect(document.querySelector('[data-matris]')?.textContent).toContain(T['pu.henuz-acik-degil'])
     expect(document.querySelector('[data-islem-gunlugu]')?.textContent).toContain(T['ku.g-bos'])
     expect(document.body.textContent).not.toContain(T['sy.ku-gunluk-olculemedi'])
     expect(document.body.textContent).not.toContain(T['sy.ku-roller-yetkisiz'])

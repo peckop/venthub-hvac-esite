@@ -1,15 +1,15 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
-import { DataTable, type DataTableHucre, type DataTableSatir, type DataTableSutun } from '@/components/ds/data/DataTable'
+import { type DataTableHucre, type DataTableSatir, type DataTableSutun } from '@/components/ds/data/DataTable'
 import { TextField } from '@/components/ds/form/TextField'
 import { eylemAnahtari, gunlukZamani, kisaKimlik, turAnahtari } from '@/lib/panel/kullanicilar/gunluk-gorunum'
 import type { GunlukDegeri, GunlukDegisimi, GunlukOkuma } from '@/lib/panel/kullanicilar/gunluk-okuma'
 import { GUNLUK_SINIRI, GUNLUK_TABLOLARI } from '@/lib/panel/kullanicilar/gunluk-okuma'
-import { MATRIS_SATIRLARI, type Bayrak, firmaKapsami, izinHaritasi, matrisCizimi, matrisRolleri, rolIzni, rolSayilari } from '@/lib/panel/kullanicilar/roller-gorunum'
+import { MATRIS_SATIRLARI, type Bayrak, type MatrisOrnegi, firmaKapsami, izinHaritasi, matrisCizimi, matrisRolleri, rolIzni, rolSayilari, rolTablosuSirasi } from '@/lib/panel/kullanicilar/roller-gorunum'
 import type { RolKaydi, RolVerisi } from '@/lib/panel/kullanicilar/roller-okuma'
 import { doldur } from '../site-siparisleri/metin-dilden'
-import { type DavetSatiri, DavetTablosu, GunlukTablosu, type GunlukSatiri, MatrisBasligi, RollerTablosu, type RolSatiri, SubeTablosu, type SubeSatiri, type TabloMetni } from './bolum-tablolari'
+import { type DavetSatiri, DavetTablosu, GunlukTablosu, type GunlukSatiri, MatrisBasligi, MatrisTablosu, RollerTablosu, type RolSatiri, SubeTablosu, type SubeSatiri, type TabloMetni } from './bolum-tablolari'
 import { type KullaniciMetni, gunlukAltYazisi, rolAltYazisi, sistemRolAdi } from './metin-dilden'
 
 /**
@@ -147,7 +147,7 @@ export function modulYetkileri(metin: KullaniciMetni, rol: RolKaydi, veri: Extra
 function RollerDuzeni({ metin, tabloMetni, dil, veri, kullanicilar, kesildi }: BolumOrtak & { veri: Extract<RolVerisi, { durum: 'tamam' }>; kullanicilar: readonly { id: string; rol: string }[]; kesildi: boolean }) {
   // Sayı: `undefined` = sayılmaz (müşteri rolü bu ekranın dışındadır: "–"), `null` = atamalar okunamadı, sayı = listelenen personel (geçerli rol: atanmış rol, yoksa profil rolü kodlu sistem rolü).
   const sayilar = rolSayilari(veri.roller, kullanicilar, veri.atamalar, veri.atamaOkunamadi)
-  const satirlar: RolSatiri[] = veri.roller.map((r) => {
+  const satirlar: RolSatiri[] = rolTablosuSirasi(veri.roller).map((r) => {
     const n = sayilar.get(r.id)
     return {
       id: r.id,
@@ -178,7 +178,7 @@ function RollerDuzeni({ metin, tabloMetni, dil, veri, kullanicilar, kesildi }: B
 
 /* ───────────────────────────── Yetki tablosu ───────────────────────────── */
 
-export function YetkiMatrisiBolumu({ metin, tabloMetni, dil, veri }: BolumOrtak & { veri: RolVerisi }) {
+export function YetkiMatrisiBolumu({ metin, tabloMetni, dil, veri, ornek }: BolumOrtak & { veri: RolVerisi; ornek?: MatrisOrnegi }) {
   return (
     <section data-matris="" aria-labelledby="ku-matris-baslik" style={BOLUM}>
       {veri.durum !== 'tamam' ? (
@@ -188,7 +188,7 @@ export function YetkiMatrisiBolumu({ metin, tabloMetni, dil, veri }: BolumOrtak 
           <Bildirim ileti={rolBildirimi(metin, veri)} />
         </>
       ) : (
-        <MatrisDuzeni metin={metin} tabloMetni={tabloMetni} dil={dil} veri={veri} />
+        <MatrisDuzeni metin={metin} tabloMetni={tabloMetni} dil={dil} veri={veri} ornek={ornek} />
       )}
     </section>
   )
@@ -222,7 +222,7 @@ function hucreMetni(metin: KullaniciMetni, izin: ReturnType<typeof matrisCizimi>
   }
 }
 
-function MatrisDuzeni({ metin, tabloMetni, dil, veri }: BolumOrtak & { veri: Extract<RolVerisi, { durum: 'tamam' }> }) {
+function MatrisDuzeni({ metin, tabloMetni, dil, veri, ornek }: BolumOrtak & { veri: Extract<RolVerisi, { durum: 'tamam' }>; ornek?: MatrisOrnegi }) {
   // Sütunlar bütün panel rolleridir (prototip): sistem rolleri `tenant_roles.moduller/eylemler`'den, firma rolleri `role_permissions`'tan türer (tek kaynak veritabanı).
   // Firma rollerinin satırları okunamadıysa yalnız sistem sütunları çizilir ve ayrı ileti yazılır (okunamayan veri "yok" gibi sunulmaz).
   const roller = matrisRolleri(veri.roller).filter((r) => r.sistem || !veri.izinOkunamadi)
@@ -234,12 +234,15 @@ function MatrisDuzeni({ metin, tabloMetni, dil, veri }: BolumOrtak & { veri: Ext
     const hucreler: Record<string, DataTableHucre> = { modul: alanAdi(metin, s.alan) }
     const csv: string[] = [alanAdi(metin, s.alan)]
     for (const r of roller) {
-      const cizim = matrisCizimi(rolIzni(r, s.alan, harita))
-      hucreler[r.id] = s.acik ? hucreGorunumu(metin, cizim) : metin['pu.henuz-acik-degil']
-      csv.push(s.acik ? hucreMetni(metin, cizim) : metin['pu.henuz-acik-degil'])
+      // Hazır hücre değerleri (yalnız ölçüm örneği): sistem rolü hücresi oradan okunur, veride karşılığı olmayan satır da o değerle çizilir.
+      const hazir = ornek !== undefined && r.sistem ? ornek[s.alan]?.[r.kod] : undefined
+      const cizim: ReturnType<typeof matrisCizimi> = ornek !== undefined && r.sistem ? { tur: hazir ?? 'yok' } : matrisCizimi(rolIzni(r, s.alan, harita))
+      const goster = s.acik || (ornek?.[s.alan] !== undefined && r.sistem)
+      hucreler[r.id] = goster ? hucreGorunumu(metin, cizim) : metin['pu.henuz-acik-degil']
+      csv.push(goster ? hucreMetni(metin, cizim) : metin['pu.henuz-acik-degil'])
     }
     csvSatirlari.push(csv)
-    return { id: s.alan, hucreler, soluk: !s.acik }
+    return { id: s.alan, hucreler, soluk: !s.acik && ornek?.[s.alan] === undefined }
   })
   return (
     <>
@@ -247,7 +250,7 @@ function MatrisDuzeni({ metin, tabloMetni, dil, veri }: BolumOrtak & { veri: Ext
       <MatrisBasligi baslik={metin['ku.matris']} id="ku-matris-baslik" ad={metin['ku.matris-indir']} veri={{ sutunlar: sutunlar.map((s) => s.ad), satirlar: csvSatirlari }} />
       <BolumAltYazisi>{metin['ku.matris-alt']}</BolumAltYazisi>
       {veri.izinOkunamadi ? <Bildirim ileti={metin['sy.ku-izin-okunamadi']} /> : null}
-      <DataTable etiket={metin['ku.matris']} sutunAnahtar="ku-matris" sutunlar={sutunlar} satirlar={satirlar} metin={tabloMetni} dil={tabloDili(dil)} />
+      <MatrisTablosu etiket={metin['ku.matris']} sutunlar={sutunlar} satirlar={satirlar} tabloMetni={tabloMetni} dil={tabloDili(dil)} />
     </>
   )
 }

@@ -890,3 +890,22 @@ describe('işlem günlüğü bölümü', () => {
     expect(istekler.filter((i) => ['tenant_roles', 'kullanici_rol', 'role_permissions', 'admin_audit_log'].includes(i.yol))).toHaveLength(0)
   })
 })
+
+describe('dar ekran (375): Roller, Yetki tablosu ve İşlem günlüğü kart satırı olarak çizilir', () => {
+  it('üç bölümde de tablo yerine kart listesi vardır; yetki tablosunda ilk sütun (Bölüm) kartın satır etiketidir', async () => {
+    window.innerWidth = 375
+    await ac({ gunluk: [{ id: 'g-1', at: new Date().toISOString(), actor: null, table_name: 'depo', row_pk: null, action: 'insert' }] })
+    for (const kok of ['[data-roller]', '[data-matris]', '[data-islem-gunlugu]']) {
+      const b = document.querySelector(kok) as HTMLElement
+      expect(b.querySelector('table'), kok).toBeNull()
+      expect(b.querySelectorAll('[data-dt-tablo][role="list"] [role="listitem"]').length, kok).toBeGreaterThan(0)
+    }
+    const kart = (document.querySelector('[data-matris] [role="listitem"]') as HTMLElement).textContent ?? ''
+    expect(kart).toContain(T['ku.m-siparis'])
+  })
+
+  it('masaüstü genişliğinde (1366) aynı bölümler tablodur', async () => {
+    await ac()
+    for (const kok of ['[data-roller]', '[data-matris]']) expect((document.querySelector(kok) as HTMLElement).querySelector('table'), kok).not.toBeNull()
+  })
+})

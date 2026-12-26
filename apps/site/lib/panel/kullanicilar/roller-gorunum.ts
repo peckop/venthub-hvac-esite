@@ -100,6 +100,25 @@ export function matrisRolleri(roller: readonly RolKaydi[]): readonly RolKaydi[] 
   return [...sistem, ...firmaRolleri(roller)]
 }
 
+/**
+ * Roller tablosu sırası (prototip `ROLLER` sırası): firma sahibi, yönetici, içerik, depo, satış, izleyici, (muhasebe), site müşterisi; sonra firma rolleri ada göre.
+ * Veritabanı okuması koda göre sıralar (`roller-okuma.ts`); ekran sırası burada kurulur.
+ */
+export function rolTablosuSirasi(roller: readonly RolKaydi[]): readonly RolKaydi[] {
+  const sira = (kod: string): number => {
+    const i = [...SISTEM_SIRASI, 'user'].indexOf(kod)
+    return i < 0 ? SISTEM_SIRASI.length + 1 : i
+  }
+  const sistem = roller.filter((r) => r.sistem).sort((a, b) => sira(a.kod) - sira(b.kod) || (a.kod < b.kod ? -1 : 1))
+  return [...sistem, ...firmaRolleri(roller)]
+}
+
+/**
+ * Yetki tablosu için hazır hücre değerleri (yalnız ölçüm örnek verisi verir; üretim sayfası vermez): `alan → sistem rol kodu → yazar | okur`. Verilirse sistem rolü
+ * hücreleri BUNDAN okunur (listede olmayan "yok" sayılır) ve veride karşılığı olmayan satırlar (içerik, kullanıcı, denetim) da bu değerlerle çizilir.
+ */
+export type MatrisOrnegi = Readonly<Record<string, Readonly<Record<string, 'yazar' | 'okur'>>>>
+
 /** Matris sütunları: yalnız FİRMA rolleri (`role_permissions` yalnız onların satırını taşır), ada göre. */
 export function firmaRolleri(roller: readonly RolKaydi[]): readonly RolKaydi[] {
   return roller.filter((r) => !r.sistem).sort((a, b) => a.ad.localeCompare(b.ad, 'tr') || (a.id < b.id ? -1 : 1))

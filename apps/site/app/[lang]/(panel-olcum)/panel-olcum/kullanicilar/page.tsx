@@ -19,7 +19,7 @@ export default async function PanelOlcumKullanicilarSayfasi({ params, searchPara
   if (process.env.NODE_ENV === 'production') notFound()
   const { panelOlcumKapisi } = await import('@/lib/panel-olcum/ortam')
   await panelOlcumKapisi()
-  const { GunlukSorgusu, kullanicilarOrnekEposta, kullanicilarOrnekGunluk, kullanicilarOrnekTablolari } = await import('../../../(panel)/panel/kullanicilar/olcum-ornek')
+  const { GunlukSorgusu, KULLANICILAR_MATRIS_ORNEGI, kullanicilarOrnekEposta, kullanicilarOrnekGunluk, kullanicilarOrnekTablolari } = await import('../../../(panel)/panel/kullanicilar/olcum-ornek')
   const { OLCUM_FIRMA_SAHIBI_OTURUMU, OLCUM_KIRACI_ID, PANEL_OLCUM_BOS_VERISI, PANEL_OLCUM_VERISI } = await import('@/lib/panel-olcum/ornek-veri')
   const { sahtePanelIstemcisi } = await import('@/lib/panel-olcum/sahte-istemci')
   const { bos, suzgec } = olcumSorgusu(await searchParams)
@@ -41,5 +41,5 @@ export default async function PanelOlcumKullanicilarSayfasi({ params, searchPara
   })
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return KullanicilarGovdesi({ supabase, lang, suzgec: suzgecCoz(suzgec), taban: PANEL_OLCUM_KOKU, kim: OLCUM_FIRMA_SAHIBI_OTURUMU })
+  return KullanicilarGovdesi({ supabase, lang, suzgec: suzgecCoz(suzgec), taban: PANEL_OLCUM_KOKU, kim: OLCUM_FIRMA_SAHIBI_OTURUMU, matrisOrnegi: bos ? undefined : KULLANICILAR_MATRIS_ORNEGI })
 }
