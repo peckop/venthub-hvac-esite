@@ -33,8 +33,23 @@ describe('teklifBelgeVerisi: görünüm modeli → belge', () => {
     expect(belgeToplami(v.kalemler).genel).toBe(1497658)
   })
 
-  it('HATA YOLU: fiyatı bilinmeyen kalem varsa belge çizilmez (0 fiyatla yazılmaz) → null', () => {
-    expect(esle(ORNEK, etiket)).toBeNull()
+  it('fiyatı bilinmeyen kalem prototipteki gibi 0 fiyat ve 0 tutarla yazılır; genel toplam ekrandakiyle aynı (14.976,58)', () => {
+    const v = esle(ORNEK, etiket)!
+    expect(v.kalemler[2]).toMatchObject({ fiyat: 0, miktar: 1 })
+    expect(belgeToplami(v.kalemler).genel).toBe(1497658)
+  })
+
+  it('ÖRNEK seçeneği: künye tam olmasa da belge çizilir ve unvan örnek künyedendir; seçenek olmadan aynı künye belgeyi KAPATIR (gerçek yol)', () => {
+    const eksik = { unvan: 'Örnek A.Ş.', vkn: '0000000000', mersis: '0000000000000000' }
+    expect(teklifBelgeVerisi(FIYATLI, etiket, false, eksik)).toBeNull()
+    const v = teklifBelgeVerisi(FIYATLI, etiket, false, eksik, { ornek: true })
+    expect(v).not.toBeNull()
+    expect(v?.satici.unvan).toBe('Örnek A.Ş.')
+    expect(teklifBelgeVerisi(FIYATLI, etiket, false, undefined, { ornek: true })?.satici.unvan).toBe('Örnek Firma')
+  })
+
+  it('ÖRNEK seçeneği sayıları gevşetmez: toplam tutmuyorsa örnekte de belge çizilmez', () => {
+    expect(teklifBelgeVerisi({ ...FIYATLI, toplamlar: { ...FIYATLI.toplamlar, genel: 1 } }, etiket, false, KUNYE, { ornek: true })).toBeNull()
   })
 
   it('kalem: iskonto, açıklama ve miktar taşınır', () => {

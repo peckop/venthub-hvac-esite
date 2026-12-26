@@ -12,23 +12,35 @@ import { KOSUL_ANAHTARLARI, type KosulAnahtari, type TeklifOnayGorunumu } from '
  * yeniden hesaplar; ekrandaki genel toplamla TUTMUYORSA (kuruş farkı kalem sayısını aşıyorsa ya da sayı bozuksa) `null` döner:
  * müşteri aynı sayfada iki ayrı toplam görmez, belge yerine "henüz açık değil" yazılır. Sürüm 4 (`TeklifV4`) aynı veri tipini
  * genişletir (`TeklifV4Veri = TeklifVeri + dogrulamaKodu`); model doğrulama kodu taşımadığı için v3 kullanılır (OPS kararı: sürüm 3).
+ * Fiyatı bilinmeyen kalem prototipteki gibi 0,00 fiyat ve 0,00 tutarla yazılır (OPS kararı 26 Aralık; önceki "belge hiç çizilmez" kuralı kalktı).
  * Satıcı künyesi (adres, VKN, vergi dairesi, MERSİS/sicil) modelde yoktur ve UYDURULMAZ: veri sağlayıcı `kunye` verip künye
  * TAM olana kadar belge çizilmez (`null`; ekran "Henüz açık değil" der), müşteri yüzünde "Künye eksik · gönderilmez" uyarısı
  * hiçbir hâlde görünmez. Künye dolunca belge kendiliğinden açılır (koşul künyenin doluluğudur, elle şalter yok).
  */
 const YASAL_KDV = [0, 1, 10, 20] as const
 
-export function teklifBelgeVerisi(g: TeklifOnayGorunumu, kosulEtiketi: (anahtar: KosulAnahtari) => string, suresiDoldu = false, kunye?: BelgeSaticisi): TeklifVeri | null {
-  const satici: BelgeSaticisi = { ...kunye, unvan: g.firma ?? kunye?.unvan ?? '' }
-  if (eksikKunye(satici).length > 0) return null
+export function teklifBelgeVerisi(
+  g: TeklifOnayGorunumu,
+  kosulEtiketi: (anahtar: KosulAnahtari) => string,
+  suresiDoldu = false,
+  kunye?: BelgeSaticisi,
+  /**
+   * ÖNİZLEME ÖRNEĞİ (`?ornek=1`, yalnız canlı olmayan yayında; OPS kararı 26 Aralık): prototip örnek belgesini aynen çizer, yani satıcı künyesi
+   * TAM olmasa da belge çizilir (prototipteki gibi belgenin kendi "künye eksik" şeridiyle) ve unvan örnek künyedendir. GERÇEK yolda bu seçenek
+   * verilmez: künye tamamlanmadan müşteriye belge gitmez.
+   */
+  secenekler: { readonly ornek?: boolean } = {},
+): TeklifVeri | null {
+  const ornek = secenekler.ornek === true
+  const satici: BelgeSaticisi = ornek ? { ...kunye, unvan: kunye?.unvan ?? g.firma ?? '' } : { ...kunye, unvan: g.firma ?? kunye?.unvan ?? '' }
+  if (!ornek && eksikKunye(satici).length > 0) return null
   const { araToplam, kdv, genel } = g.toplamlar
   if (g.kalemler.length === 0 || ![araToplam, kdv, genel].every(Number.isFinite)) return null
   const oran = araToplam > 0 ? Math.round((kdv / araToplam) * 10000) / 100 : 0
   if (!Number.isFinite(oran) || oran < 0 || oran > 100) return null
   /* Modelde kalem başına KDV oranı yok: türetilen tek oran bilinen bir yasal orana oturmuyorsa (karışık oranlı teklif) belge çizilmez. */
   if (!YASAL_KDV.some((y) => Math.abs(oran - y) <= 0.05)) return null
-  /* Fiyatı bilinmeyen kalem belgede 0 fiyatla yazılmaz: belge hiç çizilmez (ekran "Henüz açık değil" der). */
-  if (g.kalemler.some((k) => k.fiyat === null)) return null
+  /* Fiyatı bilinmeyen kalem prototipteki gibi "0,00" fiyat ve "0,00" tutarla yazılır ve toplama 0 katar (prototip örnek belgesi: QE-B kalemleri). */
 
   const kosullar: Kosul[] = KOSUL_ANAHTARLARI.flatMap((k) => {
     const metin = (g.kosullar[k] ?? '').trim()
