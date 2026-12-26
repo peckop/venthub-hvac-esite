@@ -61,7 +61,18 @@ function doldur(sablon: string, degerler: Record<string, string | number>): stri
 function BolumBasligi({ id, children, sayi }: { id: string; children: ReactNode; sayi: string }) {
   return (
     <div style={BASLIK_SATIRI}>
-      <h2 id={id} style={{ margin: 0, fontSize: 'var(--size-h2)', fontWeight: 'var(--weight-h1)' }}>
+      <h2
+        id={id}
+        style={{
+          margin: 0,
+          fontFamily: 'var(--font-baslik)',
+          fontSize: 'var(--size-h2)',
+          fontWeight: 'var(--weight-h1)',
+          letterSpacing: '-0.02em',
+          lineHeight: 1.2,
+          color: 'hsl(var(--text-strong))',
+        }}
+      >
         {children}
       </h2>
       <span style={{ ...KUCUK, color: 'hsl(var(--text-body))' }}>{sayi}</span>
