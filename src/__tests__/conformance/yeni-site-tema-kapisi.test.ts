@@ -16,9 +16,9 @@ import { describe, expect, it } from 'vitest'
  *
  * İKİ KOL:
  *  1. ERP/panel yolları SIFIR: (panel), (panel-olcum), components/panel. Bugün 0; bir tane eklenirse kırmızı.
- *  2. Vitrin tarafı (components/ds, components/kabuk, components/hesap, (vitrin) altı) ve ERP kabuğu (components/ds/erp)
- *     TAVANLIDIR: bugünkü sayı üst sınırdır, artarsa kırmızı. Düşürmek serbest; düşünce `TAVAN` aşağı çekilir
- *     (kapı "tavan fazla yüksek" demez ama aşağıdaki son test tavan ile ölçümü yazdırır, gevşek kalmasın).
+ *  2. Vitrin tarafı (components/ds, components/kabuk, components/hesap, (vitrin) altı) TAVANLIDIR: bugünkü sayı üst
+ *     sınırdır, artarsa kırmızı; düşürmek serbest, düşünce `TAVAN` aşağı çekilir.
+ *  3. ERP kabuğu (components/ds/erp) DOSYA BAŞINA tavanlıdır, yeni dosya sıfır; artış ve azalış kırmızı (ERP_DOSYA_TAVANI).
  *
  * Elle yazılmış değer ekleme yolu YOK: değer token'a bağlanır (styles/tokens), token yoksa değer emri Tasarım'a gider.
  */
@@ -88,9 +88,35 @@ function olc(): Record<Grup, Record<Tur, string[]>> {
 }
 
 /** Bugünkü ölçüm (26 Aralık 2026). Yalnız AŞAĞI çekilir. */
-const TAVAN: Record<Exclude<Grup, 'panel'>, Record<Tur, number>> = {
+const TAVAN: Record<'vitrin', Record<Tur, number>> = {
   vitrin: { renk: 6, yazi: 20, bosluk: 159 },
-  'ds-erp': { renk: 1, yazi: 42, bosluk: 69 },
+}
+
+/**
+ * ERP kabuğu (components/ds/erp) DOSYA BAŞINA tavanlıdır; listede olmayan dosya SIFIRDIR (yeni dosya temiz başlar).
+ * Artış kırmızı; AZALINCA da kırmızı (tavanı aşağı çek, gevşek kalmasın). `teklif-tablosu.css` prototipten birebir
+ * (satis/components/erp/teklif-tablosu.css ile yalnız 4 satır fark; OPS 26 Aralık): ölçülerin tema değişkenine bağlanması
+ * Teklifler ekranı kabulünden sonra Tasarım'ın işidir (ALT-468 kalan madde), o güne dek sayı tavandır.
+ */
+const ERP_DOSYA_TAVANI: Record<string, Partial<Record<Tur, number>>> = {
+  'teklif-tablosu.css': { yazi: 39, bosluk: 64 },
+  'TeklifTablosu.tsx': { renk: 1 },
+  'ModuleShell.tsx': { yazi: 3 },
+  'QuoteLineTable.tsx': { bosluk: 1 },
+  'RecordPeek.tsx': { bosluk: 2 },
+  'Timeline.tsx': { bosluk: 2 },
+}
+
+function erpDosyaSayilari(satirlar: Record<Tur, string[]>): Record<string, Partial<Record<Tur, number>>> {
+  const sonuc: Record<string, Partial<Record<Tur, number>>> = {}
+  for (const tur of ['renk', 'yazi', 'bosluk'] as const) {
+    for (const kayit of satirlar[tur]) {
+      const dosya = kayit.replace(/:\d+$/, '').replace('components/ds/erp/', '')
+      const d = (sonuc[dosya] ??= {})
+      d[tur] = (d[tur] ?? 0) + 1
+    }
+  }
+  return sonuc
 }
 
 describe('INV-YENI-SITE-TEMA-1 · merkezi tema kapısı', () => {
@@ -102,13 +128,15 @@ describe('INV-YENI-SITE-TEMA-1 · merkezi tema kapısı', () => {
     expect(o.panel.bosluk, 'boşluk').toEqual([])
   })
 
-  for (const grup of ['vitrin', 'ds-erp'] as const) {
-    for (const tur of ['renk', 'yazi', 'bosluk'] as const) {
-      it(`${grup} · ${tur}: bugünkü tavanı (${TAVAN[grup][tur]}) AŞMAZ`, () => {
-        expect(o[grup][tur].length, `fazla satırlar:\n${o[grup][tur].slice(-10).join('\n')}`).toBeLessThanOrEqual(TAVAN[grup][tur])
-      })
-    }
+  for (const tur of ['renk', 'yazi', 'bosluk'] as const) {
+    it(`vitrin · ${tur}: bugünkü tavanı (${TAVAN.vitrin[tur]}) AŞMAZ`, () => {
+      expect(o.vitrin[tur].length, `fazla satırlar:\n${o.vitrin[tur].slice(-10).join('\n')}`).toBeLessThanOrEqual(TAVAN.vitrin[tur])
+    })
   }
+
+  it('ERP kabuğu: dosya başına tavan TAM tutar (artış da azalış da kırmızı); listede olmayan dosya sıfır', () => {
+    expect(erpDosyaSayilari(o['ds-erp'])).toEqual(ERP_DOSYA_TAVANI)
+  })
 
   it('YANLIŞ-POZİTİF KOLU: token kullanan ve yorumdaki satır sayılmaz; elle değer sayılır', () => {
     expect(satirTurleri("style={{ padding: '0 var(--bosluk-8)', color: 'hsl(var(--text-on-dark))' }}", false)).toEqual([])
