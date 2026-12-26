@@ -1,3 +1,5 @@
+import type { OlcumEk } from '@/components/panel/urunler/olcum-ek'
+
 import type { PanelOlcumVerisi, PanelSatir } from './sahte-istemci'
 
 /**
@@ -227,4 +229,31 @@ export function urunKartiOlcumVerisi(taban: PanelOlcumVerisi): PanelOlcumVerisi 
  */
 export function urunKartiBosVerisi(bosVeri: PanelOlcumVerisi): PanelOlcumVerisi {
   return { ...bosVeri, tablolar: { ...bosVeri.tablolar, katalog_model_gorsel: [], katalog_model_iliski: [] } }
+}
+
+/**
+ * Ölçüm EK verisi (yalnız prototip ürünü AVE-13034): prototipte değeri olan ama depoda GERÇEK veri yolu bulunmayan kutular. Değerler `PanelUrun.dc.html` açıkken ölçülen kareden
+ * alınmıştır (1366, AVE-13034, veri yüklendikten sonra): Stok, Yolda, Ayrılmış "0 adet", Son alış "–"; Tekliflerde 0, 0, 0; Bağlantılar Ürün ağacı 0, Tedarik 0; Eksik bilgiler "2 eksik"
+ * (Tedarikçi / alış fiyatı yok, GTİP yok); Ürün tipi Mamul, Faturalama "Teslim edilen miktar", Satış birimi "adet"; GTİP, Menşei ve Barkod prototipte DEĞER değil ipucudur
+ * (8414.59, Ör. Türkiye, 8690000000000), burada da ipucu olarak çizilir. Başka SKU için ek veri yoktur (`undefined`): o kartlar "Henüz açık değil" der. Metinler çağıranın sözlüğünden gelir.
+ */
+export function prototipOlcumEki(sku: string, metin: Readonly<Record<string, string>>): OlcumEk | undefined {
+  if (sku.trim().toLowerCase() !== ORNEK_KART_SKULARI.prototip.toLowerCase()) return undefined
+  return {
+    stok: { stok: 0, yolda: 0, ayrilmis: 0, sonAlis: null },
+    teklif: { acik: 0, kazanilan: 0, toplam: 0 },
+    baglanti: { agac: 0, tedarik: 0 },
+    eksik: [
+      { id: 'tedarik', sekme: 'tedarik' },
+      { id: 'gtip', sekme: 'genel' },
+    ],
+    alanlar: {
+      tip: { deger: metin['pk.tip-mamul'] ?? '' },
+      'fat-pol': { deger: metin['pk.fat-pol-teslim'] ?? '' },
+      'lj-birim': { deger: metin['pk.b-adet'] ?? '' },
+      'lj-gtip': { yerTutucu: '8414.59' },
+      'lj-mensei': { yerTutucu: metin['pk.lj-mensei-ipucu'] ?? '' },
+      barkod: { yerTutucu: '8690000000000' },
+    },
+  }
 }

@@ -7,6 +7,7 @@ import { eksikBilgiler } from '@/lib/panel/urunler/kart-yardim'
 import type { KartSekmesi, UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
 
 import type { UrunKartiMetni } from './kart-metin'
+import type { OlcumEk } from './olcum-ek'
 
 /**
  * Ürün kartı bilgi kutusu (URN-404; UK-22): kayıtlı üründe Eksik bilgiler, Tekliflerde ve Bağlantılar. Görünüm şablonun `InfoBox` kartlarıdır (`components/ds/erp/InfoBox.tsx`,
@@ -26,6 +27,8 @@ interface Props {
   iliski: KartIliskiOkuma
   /** Türün liste sütunlarındaki ilk üç alan anahtarı (UK-22 teknik ölçütü); tür çözülemediyse `null`. */
   teknikIlkUc: readonly string[] | null
+  /** Ölçüm ek verisi (yalnız ölçüm rotası, prototip değerleri); yoksa veri yolu olmayan satırlar "Henüz açık değil" der. */
+  olcumEk?: OlcumEk
 }
 
 /** İlişki sayısı hücresi: durum başına kendi metni. */
@@ -151,42 +154,56 @@ function Kutu({ kimlik, baslik, sag, sagOznitelik, uyari = false, children }: Ku
 
 const liste: CSSProperties = { margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column' }
 
-export function SagKutu({ kart, metin, onSekme, iliski, teknikIlkUc }: Props) {
+export function SagKutu({ kart, metin, onSekme, iliski, teknikIlkUc, olcumEk }: Props) {
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
   const eksik = eksikBilgiler(kart, teknikIlkUc)
   const sayi = iliskiDegeri(iliski, M)
+  const ekEksik = olcumEk?.eksik ?? []
+  const toplamEksik = eksik.length + ekEksik.length
+  const sayiYaz = (n: number | undefined): string => (n === undefined ? HAD : String(n))
   return (
     // Şablon: kayıt kartının SAĞ sütunu (PanelShell `kutu`; masaüstünde `--panel-sag-sutun` genişliğinde, dar ekranda içeriğin altına iner).
     <aside aria-label={M('tk.kutu')} data-sag-kutu="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))' }}>
       <Kutu
         kimlik="eksik"
         baslik={M('ca.k-eksik')}
-        sag={eksik.length === 0 ? undefined : M('tk.kk-eksik').replace('{n}', String(eksik.length))}
-        sagOznitelik={eksik.length === 0 ? undefined : { 'data-eksik-sayisi': eksik.length }}
-        uyari={eksik.length > 0}
+        sag={toplamEksik === 0 ? undefined : M('tk.kk-eksik').replace('{n}', String(toplamEksik))}
+        sagOznitelik={toplamEksik === 0 ? undefined : { 'data-eksik-sayisi': toplamEksik }}
+        uyari={toplamEksik > 0}
       >
         <ul style={liste}>
           {eksik.map((e) => (
             <Satir key={e.id} eksik={e.id} ad={M(`pk.e-${e.id}`)} deger={M('kk.duzelt')} onClick={() => onSekme(e.sekme)} />
           ))}
-          {(['tedarik', 'gtip'] as const).map((id) => (
-            <Satir key={id} eksik={id} olculemedi ad={M(`pk.e-${id}`)} deger={HAD} />
-          ))}
+          {(['tedarik', 'gtip'] as const).map((id) => {
+            const ek = ekEksik.find((x) => x.id === id)
+            return ek === undefined ? (
+              <Satir key={id} eksik={id} olculemedi ad={M(`pk.e-${id}`)} deger={HAD} />
+            ) : (
+              <Satir key={id} eksik={id} ad={M(`pk.e-${id}`)} deger={M('kk.duzelt')} onClick={() => onSekme(ek.sekme)} />
+            )
+          })}
         </ul>
       </Kutu>
       <Kutu kimlik="teklif" baslik={M('pk.k-teklif')}>
         <ul style={liste}>
-          {(['tk.km-acik', 'tk.hz-kazanilan', 'pk.k-teklif-top'] as const).map((k) => (
-            <Satir key={k} ad={M(k)} deger={HAD} />
+          {(
+            [
+              ['tk.km-acik', olcumEk?.teklif.acik],
+              ['tk.hz-kazanilan', olcumEk?.teklif.kazanilan],
+              ['pk.k-teklif-top', olcumEk?.teklif.toplam],
+            ] as const
+          ).map(([k, n]) => (
+            <Satir key={k} ad={M(k)} deger={sayiYaz(n)} />
           ))}
         </ul>
       </Kutu>
       <Kutu kimlik="bag" baslik={M('pk.k-bag')}>
         <ul style={liste}>
           <Satir id="iliski" ad={M('pk.s-iliski')} deger={sayi.metin} durum={sayi.durum} onClick={() => onSekme('iliski')} />
-          <Satir id="agac" ad={M('pk.s-agac')} deger={HAD} onClick={() => onSekme('agac')} />
-          <Satir id="tedarik" ad={M('pk.s-tedarik')} deger={HAD} onClick={() => onSekme('tedarik')} />
+          <Satir id="agac" ad={M('pk.s-agac')} deger={sayiYaz(olcumEk?.baglanti.agac)} onClick={() => onSekme('agac')} />
+          <Satir id="tedarik" ad={M('pk.s-tedarik')} deger={sayiYaz(olcumEk?.baglanti.tedarik)} onClick={() => onSekme('tedarik')} />
         </ul>
       </Kutu>
     </aside>

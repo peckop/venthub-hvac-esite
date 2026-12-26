@@ -233,7 +233,11 @@ describe('dar ekran (375): alt yapışkan çubuk, yatay taşma yok', () => {
     cleanup()
     ciz(kart())
     const duzen = document.querySelector('[data-kart-duzen]') as HTMLElement
-    expect(duzen.style.gridTemplateColumns).toBe('minmax(0, 1fr)')
+    // Düzen şablondaki gibi sarmalanan flex (ana 999 1 760, sağ sütun 1 1 280); telefonda sağ sütun tam genişlik, daraltma düğmesi yok.
+    expect(duzen.style.display).toBe('flex')
+    expect(duzen.style.flexWrap).toBe('wrap')
+    expect((document.querySelector('[data-kart-ana]') as HTMLElement).style.flex).toBe('999 1 760px')
+    expect(document.querySelector('[data-panel-kutu-daralt]')).toBeNull()
     // Şablonda telefonda da etiket yanda (`--alan-yon: row`, ölçüm 375: etiket x 33, kutu x 153 genişlik 190); "etiket üste" ezmesi YOK.
     expect([...document.querySelectorAll('style')].some((s) => s.textContent?.includes('--alan-yon:column') === true)).toBe(false)
   })
@@ -255,9 +259,9 @@ describe('UK-3 özet bandı', () => {
     const bant = document.querySelector('[data-kayit-ozet]') as HTMLElement
     expect(within(bant).getAllByText(HAD)).toHaveLength(4)
     expect(within(bant).getByText('₺1.250')).toBeTruthy()
-    // Kutu yüksekliği şablonla aynı (60): "KDV hariç" başlık satırında, KDV dahil tutar ekran okuyucuda ve ipucunda.
-    expect(within(bant).getByText('Satış fiyatı · KDV hariç')).toBeTruthy()
-    expect(within(bant).getByText('dahil ₺1.500')).toBeTruthy()
+    // Şablonun son durumu: Satış fiyatı / tutar / görünür "KDV hariç · dahil ₺ tutar" (üç satır).
+    expect(within(bant).getByText('Satış fiyatı')).toBeTruthy()
+    expect(within(bant).getByText('KDV hariç · dahil ₺1.500')).toBeTruthy()
     // Beş küçük kutu tek `flex-wrap` satırında; kutu dolgusu 8/12, değer 20 px.
     const kutular = bant.querySelectorAll('[data-ozet-kutu]')
     expect(kutular).toHaveLength(5)

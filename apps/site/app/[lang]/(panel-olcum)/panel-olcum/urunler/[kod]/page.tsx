@@ -20,8 +20,22 @@ export default async function PanelOlcumUrunKartiSayfasi({ params, searchParams 
   const { lang, kod } = await params
   if (!dilMi(lang)) notFound()
   const adresSorgusu = await searchParams
-  const supabase = await kartIstemcisi(olcumSorgusu(adresSorgusu).bos)
-  return UrunKartiSayfaGovdesi({ supabase, lang, kod, sorgu: adresSorgusu, eylemler: { kaydet: olcumKaydetUrun, ekle: olcumEkleUrun }, taban: PANEL_OLCUM_KOKU })
+  const bos = olcumSorgusu(adresSorgusu).bos
+  const supabase = await kartIstemcisi(bos)
+  // Ölçüm ek verisi (prototip değerleri) yalnız burada verilir; `?bos=1` kayıtsız/boş hâlidir, ek veri taşımaz.
+  const { prototipOlcumEki } = await import('@/lib/panel-olcum/ornek-urun-karti')
+  const { urunKartiMetniDilden } = await import('../../../../(panel)/panel/urunler/[kod]/metin-dilden')
+  const olcumEk = bos ? undefined : prototipOlcumEki(kodCoz(kod), urunKartiMetniDilden(lang))
+  return UrunKartiSayfaGovdesi({ supabase, lang, kod, sorgu: adresSorgusu, eylemler: { kaydet: olcumKaydetUrun, ekle: olcumEkleUrun }, taban: PANEL_OLCUM_KOKU, olcumEk })
+}
+
+/** Adres parçası kodlu olabilir; bozuk kodlama ham hâliyle kalır. */
+function kodCoz(ham: string): string {
+  try {
+    return decodeURIComponent(ham)
+  } catch {
+    return ham
+  }
 }
 
 /**

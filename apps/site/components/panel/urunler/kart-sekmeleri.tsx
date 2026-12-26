@@ -10,6 +10,7 @@ import { kdvDahilFiyat } from '@/lib/panel/urunler/kart-yardim'
 
 import { KartFoto } from './kart-foto'
 import type { UrunKartiMetni } from './kart-metin'
+import type { OlcumAlanDegeri, OlcumEk } from './olcum-ek'
 
 /**
  * Ürün kartı sekme gövdeleri (TSR-260 PR1, UK-3, UK-6, UK-7, UK-10, UK-12, HL-5, HL-6; URN-404 yeniden kuruluş). Salt okunur satırlar ve ortak yapı taşları burada.
@@ -45,11 +46,12 @@ export const alanIzgarasi = { display: 'grid', gridTemplateColumns: 'repeat(auto
  * Yazma yolu olmayan alan (D-4, D-7): şablondaki girdi görünümünde, ama KAPALI çizilir ve "Henüz açık değil" der (etiket yanda, yazılamaz, odaklanmaz). Seçici ve sayı alanları da bu görünümdedir:
  * kolon ya da kayıt yolu gelince bu satır gerçek alanla değişir. `deger` doluysa (okunan ama bu ekranda yazılmayan değer, ör. liste fiyatı) kapalı kutuda gösterilir.
  */
-export function KapaliAlan({ ad, metin, deger = '', birim }: { ad: string; metin: UrunKartiMetni; deger?: string; birim?: string }) {
+export function KapaliAlan({ ad, metin, deger = '', birim, ek }: { ad: string; metin: UrunKartiMetni; deger?: string; birim?: string; ek?: OlcumAlanDegeri }) {
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
+  // `ek` yalnız ölçüm rotasında gelir (prototip değeri); üretimde alan "Henüz açık değil" der.
   return (
-    <div data-henuz-acik="" data-alan-kapali="">
-      <TextField etiket={ad} deger={deger} yerTutucu={HAD} disabled birim={birim} />
+    <div data-henuz-acik="" data-alan-kapali="" data-olcum-ek={ek === undefined ? undefined : ''}>
+      <TextField etiket={ad} deger={ek?.deger ?? deger} yerTutucu={ek?.yerTutucu ?? HAD} disabled birim={birim} />
     </div>
   )
 }
@@ -77,22 +79,25 @@ export function OzetFoto({ kart, metin, dil, gorsel = { durum: 'bos' } }: Ortak 
  * Ayrılmış) hareketten hesaplanır (D-12, K19); `stok_adedi` kartta gösterilmez. Satış fiyatının altında "KDV hariç · dahil <tutar>" (liste fiyatı KDV hariçtir).
  * Fotoğraf yoksa eksik notu yazar (UK-3); görsel okunamadıysa (`olculemedi`, `yetkisiz`) ve karttaki sayaç görsel olduğunu söylüyorsa "fotoğraf yok" DENMEZ (yanlış beyan olurdu).
  */
-export function OzetStok({ kart, metin, dil, gorsel = { durum: 'bos' } }: Ortak & { kart: UrunKarti; gorsel?: KartGorselOkuma }) {
+export function OzetStok({ kart, metin, dil, gorsel = { durum: 'bos' }, olcumEk }: Ortak & { kart: UrunKarti; gorsel?: KartGorselOkuma; olcumEk?: OlcumEk }) {
   const HAD = metin['pu.henuz-acik-degil'] ?? ''
+  const adet = metin['pk.b-adet'] ?? ''
+  // Ölçüm ek verisi (yalnız ölçüm rotası): prototipteki stok değerleri. Yoksa kutu "Henüz açık değil" der (gerçek stok okuma yolu yok).
+  const stokDegeri = (n: number | null | undefined): string | null => (olcumEk === undefined ? null : n === null || n === undefined ? TIRE : `${n} ${adet}`)
   const satis = fiyatYaz(kart.fiyat, dil)
   const dahil = fiyatYaz(kdvDahilFiyat(kart.fiyat, kart.kdvOrani), dil)
   const gorseller = gorsel.durum === 'tamam' ? gorsel.gorseller : []
   const fotoYok = kart.gorselSayisi === 0 && gorseller.length === 0
   const ogeler: readonly { ad: string; deger: string | null; alt?: string }[] = [
-    { ad: metin['pk.ob-stok'] ?? '', deger: null },
-    { ad: metin['pk.ob-yolda'] ?? '', deger: null },
-    { ad: metin['pk.ob-ayrilmis'] ?? '', deger: null },
-    { ad: metin['pk.ob-son-alis'] ?? '', deger: null },
-    // Fiyat kutusu şablondaki yüksekliktedir: "KDV hariç" başlık satırında, KDV dahil tutar ipucunda ve ekran okuyucudadır (ayrı satır kutuyu uzatırdı).
+    { ad: metin['pk.ob-stok'] ?? '', deger: stokDegeri(olcumEk?.stok.stok) },
+    { ad: metin['pk.ob-yolda'] ?? '', deger: stokDegeri(olcumEk?.stok.yolda) },
+    { ad: metin['pk.ob-ayrilmis'] ?? '', deger: stokDegeri(olcumEk?.stok.ayrilmis) },
+    { ad: metin['pk.ob-son-alis'] ?? '', deger: stokDegeri(olcumEk?.stok.sonAlis) },
+    // Şablon son durumu (ölçüm 1366): Satış fiyatı / ₺ tutar / "KDV hariç · dahil ₺ tutar" (üç satır, tüm kutular 78 px).
     {
-      ad: satis !== null && dahil !== null ? `${metin['pk.ob-satis'] ?? ''} · ${metin['pk.ob-kdv-haric'] ?? ''}` : (metin['pk.ob-satis'] ?? ''),
+      ad: metin['pk.ob-satis'] ?? '',
       deger: satis,
-      alt: satis !== null && dahil !== null ? `${metin['pk.ob-kdv-dahil'] ?? ''} ${dahil}` : undefined,
+      alt: satis !== null && dahil !== null ? `${metin['pk.ob-kdv-haric'] ?? ''} · ${metin['pk.ob-kdv-dahil'] ?? ''} ${dahil}` : undefined,
     },
   ]
   // Şablon `data-urun-sayi`: küçük kutular tek satırda (flex-wrap yalnız sığmazsa). Veri kaynağı olmayan kutuda değer çizgidir; "Henüz açık değil" ekran okuyucuya ve ipucuna yazılır
@@ -103,7 +108,7 @@ export function OzetStok({ kart, metin, dil, gorsel = { durum: 'bos' } }: Ortak 
         <div
           key={o.ad}
           data-ozet-kutu=""
-          title={o.deger === null ? HAD : o.alt}
+          title={o.deger === null ? HAD : undefined}
           style={{
             position: 'relative',
             flex: '1 1 auto',
@@ -128,7 +133,7 @@ export function OzetStok({ kart, metin, dil, gorsel = { durum: 'bos' } }: Ortak 
               o.deger
             )}
           </b>
-          {o.alt === undefined ? null : <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{o.alt}</span>}
+          {o.alt === undefined ? null : <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{o.alt}</span>}
         </div>
       ))}
       {fotoYok ? (

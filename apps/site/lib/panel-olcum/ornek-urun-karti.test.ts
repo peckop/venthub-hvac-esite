@@ -7,7 +7,7 @@ import { urunKartiniOku } from '@/lib/panel/urunler/kart-okuma'
 import { turIlkUcAlan } from '@/lib/panel/urunler/kart-sozluk'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { OLCUM_KIRACI_ID, PANEL_OLCUM_BOS_VERISI, PANEL_OLCUM_VERISI } from './ornek-veri'
-import { ORNEK_KART_SKULARI, urunKartiBosVerisi, urunKartiOlcumVerisi } from './ornek-urun-karti'
+import { ORNEK_KART_SKULARI, prototipOlcumEki, urunKartiBosVerisi, urunKartiOlcumVerisi } from './ornek-urun-karti'
 import { sahtePanelIstemcisi } from './sahte-istemci'
 
 /**
@@ -155,5 +155,28 @@ describe('prototip ürünü AVE-13034 (urunKartiOlcumVerisi)', () => {
     expect(bas.onceki).toBeNull()
     const ave = await komsulariOku(kartIstemcisi(), OLCUM_KIRACI_ID, AVE, 'tr')
     expect(ave.sonraki?.sku).toBe(MERKEZI)
+  })
+})
+
+describe('prototipOlcumEki: yalnız prototip ürünü için ölçüm ek verisi', () => {
+  const metin = { 'pk.tip-mamul': 'Mamul', 'pk.fat-pol-teslim': 'Teslim edilen miktar', 'pk.b-adet': 'adet', 'pk.lj-mensei-ipucu': 'Ör. Türkiye' }
+
+  it('AVE-13034 (büyük/küçük harf duyarsız): stok 0/0/0/boş, teklif 0, bağlantı 0, iki eksik; alan değerleri prototipteki gibi', () => {
+    for (const sku of ['AVE-13034', 'ave-13034']) {
+      const ek = prototipOlcumEki(sku, metin)
+      expect(ek?.stok).toEqual({ stok: 0, yolda: 0, ayrilmis: 0, sonAlis: null })
+      expect(ek?.teklif).toEqual({ acik: 0, kazanilan: 0, toplam: 0 })
+      expect(ek?.baglanti).toEqual({ agac: 0, tedarik: 0 })
+      expect(ek?.eksik.map((e) => e.id)).toEqual(['tedarik', 'gtip'])
+      expect(ek?.alanlar.tip?.deger).toBe('Mamul')
+      expect(ek?.alanlar['fat-pol']?.deger).toBe('Teslim edilen miktar')
+      expect(ek?.alanlar['lj-birim']?.deger).toBe('adet')
+      expect(ek?.alanlar['lj-gtip']?.yerTutucu).toBe('8414.59')
+      expect(ek?.alanlar.barkod?.yerTutucu).toBe('8690000000000')
+    }
+  })
+
+  it('başka SKU için ek veri yoktur (undefined)', () => {
+    for (const sku of ['ORNEK-A1-125', MERKEZI, 'AVE-13035', '']) expect(prototipOlcumEki(sku, metin)).toBeUndefined()
   })
 })

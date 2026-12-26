@@ -7,6 +7,7 @@ import { Suspense } from 'react'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { KartDurumu } from '@/components/panel/urunler/kart-durumu'
 import { KartKabugu, type KartKabuguProps } from '@/components/panel/urunler/kart-kabugu'
+import type { OlcumEk } from '@/components/panel/urunler/olcum-ek'
 import type { UrunKartiMetni } from '@/components/panel/urunler/kart-metin'
 import { AgacSekmesi, AltKutular, GorselSekmesi, IliskiSekmesi, TedarikSekmesi } from '@/components/panel/urunler/kart-sekme-govdeleri'
 import { OzetFoto, OzetStok, YokSekmesi } from '@/components/panel/urunler/kart-sekmeleri'
@@ -53,9 +54,11 @@ export interface UrunKartiGovdeGirdisi {
   eylemler: UrunKartiEylemleri
   /** Kırıntı adres tabanı: üretimde `panel`, ölçüm yolunda `panel-olcum`. */
   taban?: string
+  /** Ölçüm ek verisi: YALNIZ `(panel-olcum)` rotası verir (prototip değerleri). Üretim sayfası vermez; kutular "Henüz açık değil" der. */
+  olcumEk?: OlcumEk
 }
 
-export async function UrunKartiSayfaGovdesi({ supabase, lang, kod: hamKod, sorgu, eylemler, taban = PANEL_KOKU }: UrunKartiGovdeGirdisi): Promise<ReactElement> {
+export async function UrunKartiSayfaGovdesi({ supabase, lang, kod: hamKod, sorgu, eylemler, taban = PANEL_KOKU, olcumEk }: UrunKartiGovdeGirdisi): Promise<ReactElement> {
   const kod = kodCoz(hamKod)
   const metin = urunKartiMetniDilden(lang)
   const ilkSekme = sekmeOku(sorgu)
@@ -88,7 +91,7 @@ export async function UrunKartiSayfaGovdesi({ supabase, lang, kod: hamKod, sorgu
         </main>
       }
     >
-      <UrunKartiVerisi supabase={supabase} kod={kod} dil={lang} metin={metin} ilkSekme={ilkSekme} yan={yan} eylemler={eylemler} taban={taban} />
+      <UrunKartiVerisi supabase={supabase} kod={kod} dil={lang} metin={metin} ilkSekme={ilkSekme} yan={yan} eylemler={eylemler} taban={taban} olcumEk={olcumEk} />
     </Suspense>
   )
 }
@@ -117,13 +120,14 @@ interface VeriProps {
   yan: boolean
   eylemler: UrunKartiEylemleri
   taban: string
+  olcumEk?: OlcumEk
 }
 
 /**
  * Veriyi okuyan sunucu bileşeni (Suspense içinde). Okuma hataları durum olarak döner, fırlatmaz; yalnız "yok" 404'tür. Kart okunduktan sonra üç yardımcı okuma
  * birlikte koşar ve hiçbiri kartı düşürmez: ilişkiler (UK-15, EV-8), özellik sözlüğü (UK-10) ve komşu ürünler (UK-18). Okunamayan her biri kendi yerinde durum yazar.
  */
-async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylemler, taban }: VeriProps) {
+async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylemler, taban, olcumEk }: VeriProps) {
   const kiraci = await kiraciKimligiOku(supabase)
   const okuma = await urunKartiniOku(supabase, kiraci, kod)
   if (okuma.durum === 'yok') notFound()
@@ -153,6 +157,7 @@ async function UrunKartiVerisi({ supabase, kod, dil, metin, ilkSekme, yan, eylem
       teknikIlkUc={teknikIlkUc}
       eylemler={eylemler}
       taban={taban}
+      olcumEk={olcumEk}
     />
   )
 }
@@ -185,6 +190,7 @@ function UrunKartiGovdesi({
   teknikIlkUc = null,
   eylemler,
   taban,
+  olcumEk,
 }: {
   kart: UrunKarti | null
   dil: Dil
@@ -201,6 +207,7 @@ function UrunKartiGovdesi({
   teknikIlkUc?: readonly string[] | null
   eylemler: UrunKartiEylemleri
   taban: string
+  olcumEk?: OlcumEk
 }) {
   const kaynak = kart?.kaynak ?? 'panel'
   const unopim = kart !== null && kart.kaynak === 'unopim'
@@ -236,11 +243,12 @@ function UrunKartiGovdesi({
       metin={metin}
       ilkSekme={ilkSekme}
       foto={kart === null ? undefined : <OzetFoto kart={kart} metin={metin} dil={dil} gorsel={gorsel} />}
-      stok={kart === null ? undefined : <OzetStok kart={kart} metin={metin} dil={dil} gorsel={gorsel} />}
+      stok={kart === null ? undefined : <OzetStok kart={kart} metin={metin} dil={dil} gorsel={gorsel} olcumEk={olcumEk} />}
       komsu={komsu}
       sitedeGor={sitedeGor}
       iliskiOkuma={iliski}
       teknikIlkUc={teknikIlkUc}
+      olcumEk={olcumEk}
       altKutular={kart === null ? undefined : <AltKutular iliski={iliski} metin={metin} dil={dil} />}
       form={{ kart, kaynak, dil, seriler, seriDurumu, kaydet: eylemler.kaydet, ekle: eylemler.ekle, sozluk, ilkAd, yan }}
       paneller={paneller}

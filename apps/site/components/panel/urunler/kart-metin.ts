@@ -48,7 +48,7 @@ export const KART_ANAHTARLARI = [
   'ur.ek-ub', 'ur.ek-satis', 'ur.ek-depo', 'ur.ek-ilgili', 'ur.ek-sh', 'ur.ek-alis',
   // sekme gövdeleri: Tür, Ürün tipi, Lojistik, Görseller ve belgeler, Satış ve fiyat, Tedarik, Ürün ağacı (veri yolu olmayanlar "Henüz açık değil")
   'pu.tur', 'pu.ek-yeni-seri', 'pk.yeni-marka', 'pk.talep', 'pk.oz-ekle',
-  'pk.tip-not', 'pn.diger-islemler', 'pk.b-kg', 'pk.b-adet', 'ds.birim-cap',
+  'pk.tip-not', 'pn.diger-islemler', 'pk.b-kg', 'pk.b-adet', 'ds.birim-cap', 'pn.kutu', 'pn.kutu-ac', 'pn.kutu-daralt', 'pk.tip-mamul', 'pk.fat-pol-teslim', 'pk.lj-mensei-ipucu',
   'pk.tip-alt', 'pk.fat-pol', 'pk.lojistik', 'pk.lojistik-alt', 'pk.lj-birim', 'pk.lj-gtip', 'pk.lj-mensei', 'pk.lj-agirlik', 'pk.lj-en', 'pk.lj-boy', 'pk.lj-yukseklik', 'pk.lj-koli', 'lc.barkod',
   'pk.gorseller', 'pk.gorsel-alt', 'pk.gorsel-ekle', 'pk.belgeler', 'pk.belge-alt', 'pk.belge-ekle',
   'pk.satis', 'pk.stok', 'pk.teslim', 'pk.min', 'pk.birim', 'pk.garanti', 'pk.seri-takip', 'pk.bakim', 'pk.carpan', 'pk.alis-birim', 'pk.alis-carpan', 'pk.kademe',

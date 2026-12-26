@@ -95,6 +95,46 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('AVE-13034 ölçüm ek verisi: stok kutuları 0 adet, fiyat KDV hariç/dahil, sağ kutu sayıları, alan değerleri; ORNEK-A1-125\'te "Henüz açık değil" kalır', async () => {
+    await ac('AVE-13034')
+    const bant = document.querySelector('[data-kayit-ozet]') as HTMLElement
+    expect(within(bant).getAllByText('0 adet')).toHaveLength(3)
+    expect(within(bant).getByText('Satış fiyatı')).toBeTruthy()
+    expect(within(bant).getByText(/^KDV hariç · dahil ₺/)).toBeTruthy()
+    const sag = document.querySelector('[data-sag-kutu]') as HTMLElement
+    expect(within(sag).getByText('2 eksik')).toBeTruthy()
+    expect(within(sag).getAllByText(/Düzelt/)).toHaveLength(2)
+    expect(within(sag).queryByText('Henüz açık değil')).toBeNull()
+    const mamul = [...document.querySelectorAll('input, select')].map((e) => (e as HTMLInputElement).value)
+    expect(mamul).toContain('Mamul')
+    expect(mamul).toContain('Teslim edilen miktar')
+    expect(mamul).toContain('adet')
+    expect([...document.querySelectorAll('input')].map((e) => e.placeholder)).toEqual(expect.arrayContaining(['8414.59', '8690000000000']))
+    cleanup()
+    await ac('ORNEK-A1-125')
+    expect(document.querySelector('[data-olcum-ek]')).toBeNull()
+    expect(within(document.querySelector('[data-kayit-ozet]') as HTMLElement).queryByText('0 adet')).toBeNull()
+  })
+
+  it('sağ sütun daraltma düğmesi: › ile daraltır (‹ Bilgi şeridi, içerik genişler), aria-expanded ve etiket sözlükten, yeniden açar', async () => {
+    await ac('AVE-13034')
+    const daralt = document.querySelector('[data-panel-kutu-daralt]') as HTMLButtonElement
+    expect(daralt.getAttribute('aria-label')).toBe('Bilgi kutusunu daralt')
+    expect(daralt.getAttribute('aria-expanded')).toBe('true')
+    expect(daralt.textContent).toBe('›')
+    expect(document.querySelector('[data-kart-sag-sutun]')).not.toBeNull()
+    fireEvent.click(daralt)
+    expect(document.querySelector('[data-kart-sag-sutun]')).toBeNull()
+    expect(document.querySelector('[data-sag-kutu]')).toBeNull()
+    const ac2 = document.querySelector('[data-panel-kutu-dar]') as HTMLButtonElement
+    expect(ac2.getAttribute('aria-label')).toBe('Bilgi kutusunu aç')
+    expect(ac2.textContent).toContain('‹')
+    expect(ac2.querySelector('[data-uyari-sayisi]')?.textContent).toBe('2')
+    fireEvent.click(ac2)
+    expect(document.querySelector('[data-panel-kutu-dar]')).toBeNull()
+    expect(document.querySelector('[data-sag-kutu]')).not.toBeNull()
+  })
+
   it('AVE-13034 ortak örnek veriyi bozmaz: ORNEK-A1-100 önceki komşusu yok kalır', async () => {
     await ac('ORNEK-A1-100')
     expect(document.querySelector('[data-komsu-yok="onceki"]')).not.toBeNull()

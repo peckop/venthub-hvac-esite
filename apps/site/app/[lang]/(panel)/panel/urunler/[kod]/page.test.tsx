@@ -235,7 +235,7 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
   it('özet bandı: stok verisi yoksa ve diğer kutular "Henüz açık değil"; satış fiyatı liste satırından (UK-3)', async () => {
     await ac(tamam())
     const bant = document.querySelector('[data-kayit-ozet]') as HTMLElement
-    for (const ad of ['Stok', 'Yolda', 'Ayrılmış', 'Son alış', 'Satış fiyatı · KDV hariç']) expect(within(bant).getByText(ad), ad).toBeTruthy()
+    for (const ad of ['Stok', 'Yolda', 'Ayrılmış', 'Son alış', 'Satış fiyatı']) expect(within(bant).getByText(ad), ad).toBeTruthy()
     // Veri yolu olmayan kutuda değer çizgi, "Henüz açık değil" ekran okuyucuda ve ipucunda (kutu şablon yüksekliğinde kalır).
     expect(within(bant).getAllByText('Henüz açık değil')).toHaveLength(4)
     expect(bant.querySelectorAll('[data-ozet-kutu][title="Henüz açık değil"]')).toHaveLength(4)

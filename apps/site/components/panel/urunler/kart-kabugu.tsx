@@ -13,6 +13,7 @@ import { panelAdresi, urunKartiAdresi } from '@/lib/panel/adres'
 import { degistiMi, eklemeHesabi, type FormDegeri, guncellemeHesabi, type Hatalar, tabanDegeri } from '@/lib/panel/urunler/kart-form'
 import type { KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
 import type { KartKomsulari, KomsuUrun } from '@/lib/panel/urunler/kart-komsu'
+import { eksikBilgiler } from '@/lib/panel/urunler/kart-yardim'
 import type { KartSozlugu } from '@/lib/panel/urunler/kart-sozluk'
 import { KART_SEKMELERI, type KartSekmesi, type UrunKarti, type UrunKaynagi } from '@/lib/panel/urunler/kart-tipleri'
 import type { SeriSecenegi } from '@/lib/panel/urunler/tipler'
@@ -21,6 +22,7 @@ import type { EkleEylemi, KaydetEylemi, YazmaHatasi, YazmaSonucu } from '@/lib/p
 import { GenelFormu, SatisFormu, TeknikFormu } from './kart-form-sekmeleri'
 import type { UrunKartiMetni } from './kart-metin'
 import { SagKutu } from './kart-sag-kutu'
+import type { OlcumEk } from './olcum-ek'
 import { kayitBildir } from './yan-kip'
 
 /**
@@ -82,6 +84,8 @@ export interface KartKabuguProps {
   iliskiOkuma?: KartIliskiOkuma
   /** UK-22: ürünün türünün liste sütunlarındaki ilk üç alan anahtarı (tür çözülemediyse `null`: "hiç teknik değer yok" ölçütüne düşülür). */
   teknikIlkUc?: readonly string[] | null
+  /** Ölçüm ek verisi: YALNIZ ölçüm rotası verir (prototip değerleri); üretim sayfası vermez ve veri yolu olmayan kutular "Henüz açık değil" der. */
+  olcumEk?: OlcumEk
   /** UK-23: sayfanın altındaki bölüm(ler) (yalnız kayıtlı üründe ve yalnız verisi varken); sekmelerin içinde değildir. */
   altKutular?: ReactNode
   form: KartFormBaglantisi
@@ -182,6 +186,9 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const [genel, setGenel] = useState<GenelHata | null>(null)
   // Dar ekran alt çubuğunun ⋯ menüsü.
   const [menuAcik, setMenuAcik] = useState(false)
+  // Sağ bilgi sütunu daraltma (şablon: kalıcılık kullanıcıya göre saklanır; burada yalnız bu açılış, veri istemez).
+  const [sagDar, setSagDar] = useState(false)
+  const sagUyari = kart === null ? 0 : eksikBilgiler(kart, p.teknikIlkUc ?? null).length + (p.olcumEk?.eksik.length ?? 0)
   // Sekme şeridi taşan sekmeleri "⋯" menüsüne alır; ölçüm yalnız ilk çizimde yapılırdı. Şerit genişliği değişince ya da yazı tipi yüklenince şerit yeniden ölçülsün diye anahtar değişir.
   const sekmeKap = useRef<HTMLDivElement>(null)
   const [sekmeOlcusu, setSekmeOlcusu] = useState('0:0')
@@ -313,7 +320,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
   const formProps = { kart, kaynak: form.kaynak, dil, metin, deger, onDeger: degistir, hatalar, kilit }
   const panel =
     p.sekme === 'genel' ? (
-      <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} sozluk={form.sozluk ?? null} teknikIlkUc={p.teknikIlkUc ?? null} />
+      <GenelFormu {...formProps} seriler={form.seriler} seriDurumu={form.seriDurumu} sozluk={form.sozluk ?? null} teknikIlkUc={p.teknikIlkUc ?? null} olcumEk={p.olcumEk} />
     ) : p.sekme === 'teknik' ? (
       <TeknikFormu {...formProps} sozluk={form.sozluk ?? null} />
     ) : p.sekme === 'satis' ? (
@@ -429,10 +436,11 @@ function KartKabuguGovdesi(p: GovdeProps) {
         data-kart-duzen=""
         style={
           {
-            display: 'grid',
-            gridTemplateColumns: dar || yeni ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, var(--panel-sag-sutun))',
-            gap: 'var(--bosluk-16)',
-            alignItems: 'start',
+            // Şablon `PanelShell` "kutulu" kalıbı: sol iş alanı `999 1 760` + sağ bilgi sütunu `1 1 280`; yer yoksa sağ sütun alta iner.
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 'var(--bosluk-20) var(--bosluk-24)',
+            alignItems: 'flex-start',
             minWidth: 0,
             // GEÇİCİ (ölçüm 1366: bölüm başlığı 13 px, şablonda 16; bilgi kutusu başlığı 13, şablonda 14): `components/kabuk/panel-modul.tsx` kabuk div'ine de `data-gorsel="2"` yazar;
             // `[data-gorsel='2']` içindeki `--kayit-bolum-boy: var(--size-body)` o div'de (panel ölçeği, 13) yeniden çözülür. Şablonda yalnız `<html>`de çözülür (16). Kök düzelince bu iki satır kalkar.
@@ -441,7 +449,7 @@ function KartKabuguGovdesi(p: GovdeProps) {
           } as CSSProperties
         }
       >
-        <div data-kart-ana="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 }}>
+        <div data-kart-ana="" style={{ flex: '999 1 760px', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', minWidth: 0 }}>
           <div data-urun-ozet="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 'var(--bosluk-16)', minWidth: 0 }}>
             {p.foto}
             {/* Şablon `data-urun-sag`: kayıt kartının tek beyaz kartı (stok kutuları + sekme şeridi + gövde); zemin, kenar ve dolgu `--kayit-kart-*` jetonlarından. */}
@@ -485,9 +493,70 @@ function KartKabuguGovdesi(p: GovdeProps) {
           </div>
           {yeni ? null : p.altKutular}
         </div>
-        {yeni ? null : (
-          <div data-kart-sag-sutun="" style={{ minWidth: 0 }}>
-            <SagKutu kart={kart} metin={metin} onSekme={p.onSekme} iliski={p.iliskiOkuma ?? { durum: 'olculemedi' }} teknikIlkUc={p.teknikIlkUc ?? null} />
+        {yeni ? null : !dar && sagDar ? (
+          // Daraltılmış hâl (şablon `data-panel-kutu-dar`): dar şerit, dikey "Bilgi" etiketi ve uyarı sayısı; basınca sütun yeniden açılır.
+          <button
+            type="button"
+            data-panel-kutu-dar=""
+            onClick={() => setSagDar(false)}
+            aria-label={M('pn.kutu-ac')}
+            title={M('pn.kutu-ac')}
+            aria-expanded={false}
+            style={{
+              flex: 'none',
+              alignSelf: 'stretch',
+              position: 'sticky',
+              top: 'var(--bosluk-16)',
+              width: 'var(--hedef-min)',
+              minHeight: 'var(--sutun-orta)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 'var(--bosluk-8)',
+              padding: 'var(--bosluk-8) 0',
+              border: 0,
+              borderLeft: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
+              background: 'transparent',
+              color: 'hsl(var(--primary-navy))',
+              fontFamily: 'inherit',
+              cursor: 'pointer',
+            }}
+          >
+            <span aria-hidden="true" style={{ fontSize: 'var(--size-body)' }}>
+              {'‹'}
+            </span>
+            <span style={{ writingMode: 'vertical-rl', fontSize: 'var(--size-caption)', fontWeight: 600 }}>{M('pn.kutu')}</span>
+            {sagUyari === 0 ? null : (
+              <span
+                data-uyari-sayisi=""
+                style={{ minWidth: 'var(--bosluk-20)', height: 'var(--bosluk-20)', borderRadius: 'var(--bosluk-10)', background: 'hsl(var(--uyari-renk, var(--action-terracotta-deep)))', color: 'hsl(var(--text-on-dark))', fontSize: 'var(--size-overline)', fontWeight: 700, lineHeight: 'var(--bosluk-20)', textAlign: 'center' }}
+              >
+                {sagUyari}
+              </span>
+            )}
+          </button>
+        ) : (
+          // Şablon: sağ sütun `1 1 280`, yapışkan, solunda ince çizgi ve 16 dolgu; "›" daraltma düğmesi çizginin üstünde ortalıdır (36x36, dar ekranda yok).
+          <div
+            data-kart-sag-sutun=""
+            style={dar ? { flex: '1 1 100%', minWidth: 0 } : { flex: '1 1 280px', maxWidth: '100%', minWidth: 0, position: 'sticky', top: 'var(--bosluk-16)', paddingLeft: 'var(--bosluk-16)', borderLeft: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', boxSizing: 'border-box' }}
+          >
+            {dar ? null : (
+              <button
+                type="button"
+                data-panel-kutu-daralt=""
+                onClick={() => setSagDar(true)}
+                aria-label={M('pn.kutu-daralt')}
+                title={M('pn.kutu-daralt')}
+                aria-expanded
+                style={{ position: 'absolute', top: 0, left: 'calc(var(--hedef-min) / -2)', zIndex: 1, width: 'var(--hedef-min)', height: 'var(--kontrol-36)', padding: 0, border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))', fontSize: 'var(--size-body)', cursor: 'pointer' }}
+              >
+                <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: 'var(--bosluk-20)', height: 'var(--bosluk-20)', borderRadius: '50%', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', background: 'hsl(var(--surface-page))', lineHeight: 1 }}>
+                  {'›'}
+                </span>
+              </button>
+            )}
+            <SagKutu kart={kart} metin={metin} onSekme={p.onSekme} iliski={p.iliskiOkuma ?? { durum: 'olculemedi' }} teknikIlkUc={p.teknikIlkUc ?? null} olcumEk={p.olcumEk} />
           </div>
         )}
       </div>

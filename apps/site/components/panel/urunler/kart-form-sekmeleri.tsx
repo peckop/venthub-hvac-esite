@@ -17,6 +17,7 @@ import type { AlanHatasi } from '@/lib/panel/urunler/yazma-tipleri'
 
 import type { UrunKartiMetni } from './kart-metin'
 import { alanIzgarasi, dl, KapaliAlan, kutu, Satir, TIRE } from './kart-sekmeleri'
+import type { OlcumEk } from './olcum-ek'
 
 /**
  * Ürün kartı FORM sekmeleri (TSR-260 PR2; UK-6, UK-7, UK-10, UK-12, HL-5..HL-7; URN-404 şablondan yeniden kuruluş). İstemci ucu: durum üstteki `KartKabugu`dadır, burada yalnız çizim.
@@ -45,6 +46,8 @@ export interface GenelFormuProps extends FormSekmesiProps {
   sozluk?: KartSozlugu | null
   /** Türün liste sütunlarındaki ilk üç alan anahtarı: merkezi katalog ürününün özet satırlarını seçer. */
   teknikIlkUc?: readonly string[] | null
+  /** Ölçüm ek verisi (yalnız ölçüm rotası): veri yolu olmayan Genel alanlarında prototip değeri. Üretimde verilmez. */
+  olcumEk?: OlcumEk
 }
 
 /** Merkezi katalog ürününün "Temel bilgiler" özet listesi (şablon `ozetSatir`): sıkı iki sütun, etiket sol 400, değer kalın 600. */
@@ -223,12 +226,12 @@ export function GenelFormu(p: GenelFormuProps) {
             {/* Şablon: iki alan alt alta (etiket yanda, seçim kutusu 200 px), faturalama notu ikinci satırın yanında. */}
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12) var(--bosluk-16)' }}>
               <div style={{ flex: '0 1 calc(var(--bosluk-96) * 3 + var(--bosluk-32))', minWidth: 0 }}>
-                <KapaliAlan ad={M('pk.tip')} metin={metin} />
+                <KapaliAlan ad={M('pk.tip')} metin={metin} ek={p.olcumEk?.alanlar.tip} />
               </div>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-16)' }}>
               <div style={{ flex: '0 1 calc(var(--bosluk-96) * 3 + var(--bosluk-32))', minWidth: 0 }}>
-                <KapaliAlan ad={M('pk.fat-pol')} metin={metin} />
+                <KapaliAlan ad={M('pk.fat-pol')} metin={metin} ek={p.olcumEk?.alanlar['fat-pol']} />
               </div>
               <p style={{ margin: 0, flex: '1 1 var(--kolon-mini)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M('pk.tip-not')}</p>
             </div>
@@ -240,17 +243,17 @@ export function GenelFormu(p: GenelFormuProps) {
         <Card>
           <div style={lojistikIzgarasi}>
             {[
-              { ad: M('pk.lj-birim') },
-              { ad: M('pk.lj-gtip') },
-              { ad: M('pk.lj-mensei') },
-              { ad: M('pk.lj-agirlik'), birim: M('pk.b-kg') },
-              { ad: M('pk.lj-en'), birim: M('ds.birim-cap') },
-              { ad: M('pk.lj-boy'), birim: M('ds.birim-cap') },
-              { ad: M('pk.lj-yukseklik'), birim: M('ds.birim-cap') },
-              { ad: M('pk.lj-koli'), birim: M('pk.b-adet') },
-              { ad: M('lc.barkod') },
+              { ad: M('pk.lj-birim'), ek: p.olcumEk?.alanlar['lj-birim'] },
+              { ad: M('pk.lj-gtip'), ek: p.olcumEk?.alanlar['lj-gtip'] },
+              { ad: M('pk.lj-mensei'), ek: p.olcumEk?.alanlar['lj-mensei'] },
+              { ad: M('pk.lj-agirlik'), birim: M('pk.b-kg'), ek: p.olcumEk?.alanlar['lj-agirlik'] },
+              { ad: M('pk.lj-en'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-en'] },
+              { ad: M('pk.lj-boy'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-boy'] },
+              { ad: M('pk.lj-yukseklik'), birim: M('ds.birim-cap'), ek: p.olcumEk?.alanlar['lj-yukseklik'] },
+              { ad: M('pk.lj-koli'), birim: M('pk.b-adet'), ek: p.olcumEk?.alanlar['lj-koli'] },
+              { ad: M('lc.barkod'), ek: p.olcumEk?.alanlar.barkod },
             ].map((a) => (
-              <KapaliAlan key={a.ad} ad={a.ad} metin={metin} birim={a.birim} />
+              <KapaliAlan key={a.ad} ad={a.ad} metin={metin} birim={a.birim} ek={a.ek} />
             ))}
           </div>
         </Card>
