@@ -84,7 +84,7 @@ Tüm işlevler `SECURITY DEFINER`, boş `search_path`. Hepsinde `revoke all … 
 
 | İşlev | Kim | Ne yapar |
 |---|---|---|
-| `erp_yetki_stok_k(p_eylem text) returns boolean` | authenticated | `user_profiles` rolü + `tenant_modules.modul='stok'` aboneliği + §6 matrisi. `erp_yetki_k('stok',…)` (lojistik de stok sayılır, ERP1A:133) ve `erp_yetki_alan_k` (satış modülü şartı, hep false) **kullanılmaz** |
+| `erp_yetki_stok_k(p_eylem text) returns boolean` | authenticated | `tenant_modules.modul='stok'` aboneliği + çağıranın rolünün (`kullanici_rol`, yoksa `user_profiles.role`; `erp_yetki_ic` ile aynı çözümleme) **`tenant_roles.eylemler` kümesi** (Ek A3 eşlemesi; işlev kendi rol listesini TAŞIMAZ, yetki tek kaynaktan okunur; OPS onayı 26 Aralık). `erp_yetki_k('stok',…)` (lojistik de stok sayılır, ERP1A:133) ve `erp_yetki_alan_k` (satış modülü şartı, hep false) **kullanılmaz** |
 | `erp_donem_kilitli(p_tarih date, p_tur text) returns boolean` | iç | §8 sözleşmesi |
 | `stok_kullanilabilir_ic(p_model, p_depo, p_haric_kaynak?)` | iç | Kullanılabilir = `max(0, bakiye)` − (aktif rezerv miktarı − kullanilan); `p_haric_kaynak` siparişin kendi rezervini dışlar. **Tek tanım**; dilim 4 vitrin RPC'si ve sepet bunu çağırır |
 | `stok_hareket_yaz_ic(p_tenant, p_yapan, p_satirlar jsonb, p_istek uuid)` | **hiçbir rol** | **Tek yazıcı**. Sıra: (1) tüm kimliklerin (model, depo, sayim, yapan) `p_tenant` ile aynı olduğunu doğrula; (2) `stok_depo_bakiye` ve `katalog_model_stok` satırlarını `model_id` sıralı kilitle (§9); (3) dönem, eksi stok (depo düzeyinde, ayarla; transferde `stok_kullanilabilir_ic` ile), geçersiz tarih, `stok_takip`, seri; (4) hareketleri yaz; (5) tetik özeti yazar; (6) `stok_bekleyen_yenile_ic`. Aynı `p_istek` tekrarı mevcut sonucu döner, farklı içerik hata |
@@ -120,10 +120,10 @@ Tüm işlevler `SECURITY DEFINER`, boş `search_path`. Hepsinde `revoke all … 
 | ters | evet | **hayır** | hayır |
 | rezerv (elle ayır/düşür, `oncelik`) | evet | evet | hayır |
 | sayim | evet | evet | hayır |
-| ayar (depo, kritik, takip bayrakları) | evet | hayır | hayır |
+| ayar (depo, kritik, takip bayrakları) | evet | **evet** (rol tablosu esas, OPS onayı 26 Aralık) | hayır |
 | maliyet (okuma) | evet | hayır | hayır |
 
-`lojistik` alan yetkisi stok yazmaya yetmez. Tablolarda RLS açık, `anon` ve `authenticated`'a tablo grant'i yok (okuma `stok.gor` + kiracı politikası, yazma yalnız DEFINER). Matris testi her işlev × rol × eylem çifti için PG kolu.
+**Bu tablo `tenant_roles`'tan türer, ayrı bir doğruluk kaynağı değildir; canlı eşleme ve sapma Ek A3.** `lojistik` alan yetkisi stok yazmaya yetmez. Tablolarda RLS açık, `anon` ve `authenticated`'a tablo grant'i yok (okuma `stok.gor` + kiracı politikası, yazma yalnız DEFINER). Matris testi her işlev × rol × eylem çifti için PG kolu.
 
 ## 7. D1-D6 kapanışı ve seri kuralları
 
@@ -206,14 +206,88 @@ Dosya adı `YYYYMMDDHHMMSS_erp2a_stok.sql` (14 hane, en son uygulanmış dosyada
 ## 15. Açık kararlar
 
 - OPS-738..741: Recep 14 Aralık'ta cevapladı (özeti §0); açık karar yok.
-- Yetki matrisi: kapandı (§6); canlı rol adları ölçülmedi, birleştirme onayında bir cümleyle yazılır.
+- Yetki matrisi: §6; canlı rol adları ve `tenant_roles` ölçüldü ve eşlendi (Ek A2-A3); tek sapma warehouse `ayar`, OPS onayladı (rol tablosu esas); Recep'e migration onayında tek cümle (Ek A3).
 - **Yaşlanan rezerv görünümü** (ALT-302 m.4; elle ve sipariş rezervi süresiz stok kilitler): dilim 1'de işlev yok, dilim 2'ye girdi (yaş, bakiye durumu; eşik `firma_ayar.siparis`).
 - **Denetim:** `oncelik_yaz` kaydı `admin_audit_log`'a yazılır (kural 11), önceki ve yeni `oncelik` ile.
 - **Şartname:** ST-58/63 prototipteki hâliyle kalır (elle ayırma süreyle düşer); ST-66 yalnız ön ödemeli sipariş için v3 farkını taşır (`kapora_bekliyor`'da düşme yok, tahsilde doğar). KTL-286'daki süre satırı çıkarıldı, kapora satırı kaldı. Dilim 4 girdisi: tüm 442 ürün başta takipsiz, "stokta mı" bunu göstermeli.
-- **Eksik imzalar:** `stok_rezervasyon_ekle`, `_dusur`, `stok_rezervasyon_oncelik_yaz` imzaları (parametre adları ve dönüş) SQL yazımından önce bu belgeye eklenir (v3'te "..." ile bırakıldı).
+- **Elle ayırma imzaları:** Ek A1'de tam yazıldı (KTL-352).
 - **İmza uzlaşması:** `stok_sevk_yaz_ic`, `stok_iade_giris_yaz_ic`, `stok_rezervasyon_yenile_ic` imzalarını ALTYAPI/Satış çağıracağı için kilit muafiyetiyle birlikte ALTYAPI okuması şart; `stok.ts` (ADMIN) bağımlılığı (`numeric(14,3)`, `eksi`, `kullanilan`) ADMIN'e girdi; devir rezervi `kaynak_tur='siparis'` olarak yazılır (liste değişmez).
 - Kapıdaki `stok_hareket` kilit muafiyeti: ALTYAPI okuması şart (§9); SQL yazılınca.
 - Yeni tasarım, çürütmede doğrulanacak: `stok_bekleyen_yenile_ic` (§5), E3 anahtarının kolon eşlemesi (§4: `neden` = ALT-302 olayı, `belge_id` = kaynak belge, `siparis_satir_id` ayrı kolon), `stok_iade_giris_yaz_ic` imzası.
 - ALT-302 ana planı hâlâ OPS onayı ve üçüncü çürütme sonrası taslaktır (kendi başlığı); dilim 1 migration'ı bu onaydan önce birleşmez.
 
-Kanban: KTL-349
+## Ek A. KTL-352: tam imzalar, canlı rol eşlemesi, gölge test kolları (SQL öncesi; migration yok)
+
+### A1. Elle ayırma işlevlerinin tam imzaları
+
+Hepsi `SECURITY DEFINER`, boş `search_path`, `revoke all … from public, anon, authenticated, service_role`, sonra yalnız `grant execute … to authenticated`. Kiracı `erp_kiracim()`'dan alınır (parametre değil). Hata gösterimi: `raise exception` metni sabit koddur (aşağıdaki `STOK_…`), sqlstate `P0001`, yetki hatası `42501`. Dönüş `jsonb` olup `id`, `durum` gibi alanlar sabittir (uygulama bunları okur).
+
+| İşlev | Parametreler (ad: tip, varsayılan) | Dönüş | Hata kodları |
+|---|---|---|---|
+| `stok_rezervasyon_ekle` | `p_model_id uuid`, `p_depo_id uuid`, `p_miktar numeric`, `p_bitis date default null`, `p_aciklama text default null`, `p_istek uuid default gen_random_uuid()` | `{ id, miktar, karsilanan, bekleyen, bitis }`; aynı `p_istek` tekrarı ilk sonucu döner | `42501` yetki yok (`erp_yetki_stok_k('rezerv')`); `STOK_MODULU_YOK`; `STOK_MODEL_YOK`; `STOK_DEPO_YOK`; `STOK_DEPO_PASIF`; `STOK_TAKIPSIZ` (model `stok_takip=false`, elle çağrıda hata); `STOK_MIKTAR_GECERSIZ` (D1: `<=0`, 3 haneden fazla, `jsonb`/metin değil); `STOK_BITIS_GECMIS` (D2); `STOK_ISTEK_CAKISMA` (aynı `p_istek`, farklı içerik) |
+| `stok_rezervasyon_dusur` | `p_rezervasyon_id uuid`, `p_miktar numeric default null` (null = kalan tamamı), `p_istek uuid default gen_random_uuid()` | `{ id, durum, miktar, kullanilan }`; tam düşürmede `durum='dustu'`, `neden='elle'`; kısmi düşürmede `miktar` yerinde azalır (satır bölünmez) | `42501`; `REZERV_YOK`; `REZERV_BELGE_KAYNAKLI` (`kaynak_tur <> 'elle'` elle düşürülemez); `REZERV_ZATEN_DUSTU`; `REZERV_TUKETILMIS` (`kullanilan` > kalan istenen); `STOK_MIKTAR_GECERSIZ` |
+| `stok_rezervasyon_oncelik_yaz` | `p_rezervasyon_id uuid`, `p_yeni_oncelik bigint`, `p_gerekce text` (boş olamaz) | `{ id, onceki_oncelik, yeni_oncelik }` | `42501` (`rezerv`); `REZERV_YOK`; `REZERV_AKTIF_DEGIL`; `GEREKCE_GEREKLI`; aynı `(model, depo)` içindeki aktif satırlar arasında yeniden sıralar, `admin_audit_log`'a önceki ve yeni değerle yazar, aynı işlemde `stok_bekleyen_yenile_ic` |
+
+Kilit sırası §9 genel kuralıdır (`(model, depo)` bakiye satırı, sonra rezerv satırı). Süresi geçmiş `elle` rezerv bu işlevlerde aktif sayılmaz ve ilk yazan işlev onu `dustu/sure` yapar.
+
+### A2. Canlı rol ölçümü (26 Aralık, tek salt okuma sorgusu; yalnız rol adı ve sayı, kişisel veri okunmadı)
+
+| Kaynak | Değer ve sayı |
+|---|---|
+| `user_profiles.role` | `super_admin` 2, `admin` 1, `user` 1 (toplam 4 profil; `warehouse`, `sales`, `moderator`, `viewer` kullanıcısı **0**) |
+| `tenant_modules.modul` (tek kiracı) | `cari`, `katalog`, `magaza`, `muhasebe`, `satinalma`, `satis`, `servis`, `stok`, `uretim` (1'er) |
+
+**İkinci salt okuma sorgusu (26 Aralık, OPS izniyle; yalnız rol adı ve sayı):** `tenant_roles` 8 satır, hepsi sistem rolü, **firma rolü 0**: `super_admin`, `admin`, `moderator`, `warehouse`, `sales`, `viewer`, `user`, `muhasebe` (kiracı başına bir). `kullanici_rol` **0 satır** (atanmış rol yok; `erp_yetki_ic` `user_profiles.role`'e düşer). Canlı eylem kümeleri ERP1A tohumuyla **birebir aynı**: `admin` stok dahil 9 modülde `gor, ekle, degistir, onayla, sil, maliyet, ayar, firma_ayar`; `super_admin` ek olarak `kullanici`; `warehouse` yalnız `stok` modülünde `gor, ekle, degistir, ayar`; `sales` `satis, cari, servis` modüllerinde `gor, ekle, degistir`; `moderator` `katalog, magaza`; `muhasebe` yalnız `muhasebe`; `viewer` modülsüz `gor`; `user` boş.
+
+### A3. Rol eşlemesi ve §6 matrisinden TEK sapma
+
+Rol kaynağı `tenant_roles` (ERP1A:670-690, prototip `moduller.js` ROLLER/YETKI birebir): `super_admin` ve `admin` stok modülünde `gor, ekle, degistir, onayla, sil, maliyet, ayar` (super_admin ek `kullanici, firma_ayar`); `warehouse` stok modülünde `gor, ekle, degistir, ayar`; `sales`, `moderator`, `viewer`, `user`, `muhasebe` stok modülünde yetkisiz (`viewer` modülsüz, yalnız `gor` eylemi, modülü olmadığı için stok görmez). `erp_yetki_stok_k` yeni bir rol tablosu açmaz, bu eylem kümesini şöyle okur:
+
+| `erp_yetki_stok_k` eylemi | `tenant_roles.eylemler` karşılığı (stok modülü şartıyla) | admin / super_admin | warehouse | diğer |
+|---|---|---|---|---|
+| `gor` | `gor` | evet | evet | hayır |
+| `ekle` | `ekle` | evet | evet | hayır |
+| `rezerv` | `degistir` | evet | evet | hayır |
+| `sayim` | `degistir` | evet | evet | hayır |
+| `ters` | `onayla` | evet | **hayır** | hayır |
+| `maliyet` | `maliyet` | evet | **hayır** | hayır |
+| `ayar` | `ayar` | evet | **evet** | hayır |
+
+**Sapma ve karar (OPS onayı, 26 Aralık):** §6'daki ilk matris `ayar` için warehouse'a "hayır" diyordu; canlı rol tablosu ve prototip `moduller.js` ona stok `ayar` veriyor (ERP1A:43 notu da "stok ayarı için"). **Rol tablosu esas, ikinci yetki kaynağı açılmaz:** `erp_yetki_stok_k` yetkiyi `tenant_roles.eylemler`'den okur, kendi liste taşımaz; warehouse `ayar` = evet (depo, kritik eşik, takip bayrakları, toplu açma, `stok_takip` kapatma). Diğer satırlar tabloyla karşılaştırıldı: `ters` (`onayla`) ve `maliyet` için warehouse'ta eylem yok, yani "hayır" tabloyla **uyuşuyor**; `gor`, `ekle`, `rezerv`, `sayim` (`degistir`) uyuşuyor. Tek sapma `ayar`; bugünkü etkisi sıfır (warehouse'a atanmış kullanıcı 0, `kullanici_rol` boş).
+
+**Recep'e migration onayında gidecek tek cümle (hazır metin):** "Stok ekranlarında depo sorumlusu rolü hareket girebilir, sayım yapabilir, ayırma yapabilir ve stok ayarlarını (depo, kritik eşik, takip bayrağı) değiştirebilir; ters kayıt ve maliyet görme yalnız yönetici ve sahip rollerinde kalır; bu yetkiler rol tablosundan okunur, başka bir yerde ayrıca tutulmaz."
+
+### A4. Gölge test kolları (`golge-kur.mjs`, `-v ON_ERROR_STOP=1`; her satır: kol, beklenen)
+
+| No | Kol | Beklenen sonuç |
+|---|---|---|
+| G1 | D1 sayı: metin `"1.000"`, 4 ondalık, 0, negatif | hepsi `STOK_MIKTAR_GECERSIZ`, sessiz yuvarlama yok |
+| G2 | D2 tarih: ileri tarihli elle hareket, ISO dışı, geçmiş `bitis` | reddedilir; belge kaynaklı çağrıda tarihi belge işlevi doğrular |
+| G3 | D3: ters kayıt kilitli dönemde; ters kayıt depoyu eksiye düşürür | reddedilir |
+| G4 | D4: belge kaynaklı hareketi `stok_hareket_ters` ile terse çevirme | reddedilir; `stok_belge_ters_ic` ile geçer |
+| G5 | D5 seri: sayı ≠ miktar, çift stokta seri, çıkışta stokta olmayan seri, transferde seri taşıma, `seri_takibi` stok > 0 iken kapama | kurallara göre red/geçiş |
+| G6 | D6: `service_role` ile INSERT/UPDATE/DELETE/TRUNCATE (stok tabloları), tetikle UPDATE/DELETE | hepsi reddedilir; yalnız `*_ic` yazar |
+| G7 | Kiracı sızıntısı: yabancı model/depo/yapan/sayim her işlevde | reddedilir |
+| G8 | Rol × eylem (A3 tablosu): `super_admin`, `admin`, `warehouse`, `sales`, `viewer`, `user`, modülsüz kiracı | tablo birebir |
+| G9 | M1 regresyonu: panel kaynaklı modeli paket yazamaz | hâlâ reddedilir |
+| G10 | Kapı: etiketsiz doğrudan `stok_adedi` yazımı; etiket işlem sonrası geri bırakılır | 42501; sonraki katalog yazımı 42501 almaz |
+| G11 | Kayıp güncelleme: paket UPDATE sürerken eşzamanlı hareket | sonda `stok_adedi` = Σ hareket, `dusuk_stok_esigi` = pakettekiler |
+| G12 | Deadlock: çapraz sıralı iki model; rezerv düşme ‖ giriş (aynı model-depo); A→B ‖ B→A transfer; iade ‖ ters | 40P01 yok ya da yeniden denemeyle geçer |
+| G13 | İlk INSERT yarışı: paket ‖ `stok_ayar_yaz` | 23505 yakalanır, UPDATE'e düşer, kayıp yok |
+| G14 | Açılış tekilliği: model-depo başına ikinci `acilis` | reddedilir |
+| G15 | E3: aynı irsaliye satırı ikinci çıkış; sevk/ters/iade için `belge_id`/`belge_satir_id` boş; `siparis_iade` için `siparis_satir_id` boş; sevkte `siparis_satir_id` boş (siparişsiz irsaliye) | tekrar no-op sonuç döner; boş alan CHECK reddi; siparişsiz sevk geçer |
+| G16 | Sevk: çift düşüm yok; kısmi sevk; irsaliye iptali (ters giriş + rezerv yeniden aktif) | bakiye ve `kullanilan` tutarlı |
+| G17 | İade Σ: serbest = Σsevk − Σters − Σiade; ters sonrası; iadesi yapılmış satırın sevk iptali; farklı depoya eşzamanlı iki iade | fazlası reddedilir, sevk iptali reddedilir, advisory kilit serileştirir |
+| G18 | `stok_bekleyen_yenile_ic`: giriş sonrası bekleyen karşılanır; kısmi sevk sonrası sahte `bekleyen_baslangic` yok; `oncelik_yaz` sonrası işaret yeniden hesaplanır | `INV-STOK-BEKLEYEN` eşit |
+| G19 | Bekçiler `INV-STOK-OZET`, `INV-STOK-BEKLEYEN`, `INV-STOK-YAZICI` | yeşil; yazma grant'i olan rol bulunursa kırmızı |
+| G20 | `stok_takip`: takipsiz modelde elle hareket hata, belge çağrısı atlama; satırı yalnız `stok_ayar_yaz` yaratır; kapatma önkoşulu (bakiye 0, aktif rezerv yok); toplu açma | kurallara göre |
+| G21 | Transfer `stok_kullanilabilir_ic`'ten fazlasını alamaz (eksi ayarı açıkken de) | reddedilir |
+| G22 | Elle rezerv süre dolumu: geçmiş `bitis` aktif sayılmaz, ilk yazan `dustu/sure`; `siparis`/`servis` rezervi süreyle düşmez | beklendiği gibi |
+| G23 | Eksi stok: ayar kapalıyken elle çıkış reddi; açıkken depo düzeyinde geçer; online rezervde eksi yok (bekleyen) | beklendiği gibi |
+| G24 | Tip değişimi: `katalog_tablo_kurali`, `katalog_dogrulama_tetik`, `misafir_siparis_olustur`, `katalog_panel_model_liste` `numeric` ile çalışır; satır varken migration denetimi durur | geçer / durur |
+| G25 | Geri alma dosyası temiz koşar; tip geri çevirme ondalıklı değer varken başarısız | beklendiği gibi |
+| G26 | Sayım yarışı: bitirme sırasında araya giren hareket (`son_hareket_sira`) | bitiş durur, satır işaretlenir |
+| G27 | `p_istek` tekrarı: aynı içerik mevcut sonucu, farklı içerik hata | beklendiği gibi |
+| G28 | Hata yolları: kiracı yok, yetki yok, boş satır dizisi, kötü tip, `stok_modulu_yok` | sabit hata kodları |
+
+Kanban: KTL-349, KTL-352
