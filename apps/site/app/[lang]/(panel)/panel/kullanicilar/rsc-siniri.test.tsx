@@ -63,7 +63,7 @@ const PROFILLER = [{ id: 'a', role: 'sales', full_name: 'Ali', created_at: '2026
 describe('RSC sınırı: KullaniciListesi\'ne giden prop\'lar serileştirilebilir', () => {
   it('eylemler dışında hiçbir işlev, tarih ya da sınıf örneği geçmez; liste gerçekten çizilir', async () => {
     const db = sahteIstemci({ user_profiles: PROFILLER, [EPOSTA_RPC]: [{ id: 'a', email: 'a@example.com' }] })
-    const eylemler = { rolEylemi: eylem(async () => ({ ok: true }) as const), topluEylemi: eylem(async () => ({ ok: true, basarili: 0, basarisiz: 0, hatalar: [] }) as const), csvEylemi: eylem(async () => ({ ok: false, hata: { kod: 'yetkisiz' } }) as const) }
+    const eylemler = { rolEylemi: eylem(async () => ({ ok: true }) as const), topluEylemi: eylem(async () => ({ ok: true, basarili: 0, basarisiz: 0, hatalar: [] }) as const), csvEylemi: eylem(async () => ({ ok: false, hata: { kod: 'yetkisiz' } }) as const), excelEylemi: eylem(async () => ({ ok: false, hata: { kod: 'yetkisiz' } }) as const) }
     const bulgu: string[] = []
     const bulunan = { n: 0 }
     await gez(KullanicilarGovdesi({ supabase: db, lang: 'tr', suzgec: 'hepsi', eylemler }), bulgu, bulunan)

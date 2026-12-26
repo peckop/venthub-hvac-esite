@@ -38,6 +38,10 @@ export interface KullaniciListesiMetni {
   readonly ben: string
   readonly bosBaslik: string
   readonly bosAciklama: string
+  /** Süzgece uyan kayıt yok (hazır metin; kayıt var ama süzgeç hepsini eledi). */
+  readonly bosSuzgec: string
+  /** "Süzgeci temizle" düğmesinin metni. */
+  readonly suzgecTemizle: string
   readonly listeEtiketi: string
   readonly secTumu: string
   /** `{ad}` yer tutucusu. */
@@ -58,6 +62,8 @@ export interface KullaniciListesiMetni {
   readonly onayla: string
   readonly vazgec: string
   readonly csv: string
+  /** Excel (.xlsx) düğmesi. */
+  readonly excel: string
   readonly csvNot: string
   /** `{n}`. */
   readonly csvIndi: string
@@ -78,13 +84,21 @@ export interface KullaniciListesiProps {
   dil: string
   /** E-postalar okunamadıysa dosya verilmez; düğme kapalı kalır. */
   csvAcik: boolean
+  /** Satır yok AMA süzgeç yüzünden (kayıt var): ayrı "süzgece uyan yok" metni çizilir. Kayıt hiç yoksa `false` (genel boş hâl). */
+  suzgecBos?: boolean
+  /** Süzgeci temizleyen adres (Hepsi); yalnız `suzgecBos` iken düğme çizilir. */
+  suzgecTemizleAdresi?: string
   /** Toplu rolün tek seferdeki üst sınırı (sunucu eylemi bunu aşan isteği reddeder; burada düğme kapanır ve neden yazılır). */
   topluSinir: number
   /** Üç eylem de sunucu eylemidir; VERİLMEZSE (ölçüm yolu) ilgili düğmeler çizilir ama devre dışıdır ve hiçbir yazma çağrısı yapılmaz. */
   rolEylemi?: (hedefId: string, yeniRol: string) => Promise<KullaniciSonucu>
   topluEylemi?: (hedefIdler: string[], yeniRol: string) => Promise<TopluSonucu>
   csvEylemi?: (dil: string) => Promise<DisaAktarSonucu>
+  /** Excel (.xlsx) dosyası: CSV ile aynı kapı ve iz kuralı; içerik base64 metindir (STS-135). */
+  excelEylemi?: (dil: string) => Promise<DisaAktarSonucu>
 }
+
+const EXCEL_TURU = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 const doldur = (sablon: string, degerler: Readonly<Record<string, string | number>>): string => {
   let s = sablon
@@ -98,7 +112,7 @@ interface TopluGorunum {
   readonly hatalar: readonly { id: string; kod: string }[]
 }
 
-export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, topluSinir, rolEylemi, topluEylemi, csvEylemi }: KullaniciListesiProps) {
+export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, suzgecBos = false, suzgecTemizleAdresi, topluSinir, rolEylemi, topluEylemi, csvEylemi, excelEylemi }: KullaniciListesiProps) {
   const router = useRouter()
   const secilebilir = satirlar.filter((s) => s.degistirilebilir)
   const [secili, setSecili] = useState<ReadonlySet<string>>(new Set())
@@ -155,18 +169,20 @@ export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, to
     }
   }
 
-  const csvIndir = async () => {
-    if (csvSurer.current || csvEylemi === undefined) return
+  // CSV ve Excel aynı yoldan geçer (tek uçuştaki istek: ikisi birden iz yazmaz).
+  const dosyaIste = async (eylem: ((dil: string) => Promise<DisaAktarSonucu>) | undefined, tur: 'csv' | 'xlsx') => {
+    if (csvSurer.current || eylem === undefined) return
     csvSurer.current = true
     setCsvBekliyor(true)
     setCsvIleti(null)
     try {
-      const sonuc = await csvEylemi(dil)
+      const sonuc = await eylem(dil)
       if (!sonuc.ok) {
         setCsvIleti({ tur: 'uyari', metin: sonuc.hata.kod === 'iz-yazilamadi' ? metin.csvHataIz : sonuc.hata.kod === 'yetkisiz' ? metin.hata.yetkisiz : metin.csvHata })
         return
       }
-      dosyaIndir(sonuc.dosyaAdi, sonuc.icerik, 'text/csv;charset=utf-8')
+      if (tur === 'csv') dosyaIndir(sonuc.dosyaAdi, sonuc.icerik, 'text/csv;charset=utf-8')
+      else dosyaIndir(sonuc.dosyaAdi, Uint8Array.from(atob(sonuc.icerik), (c) => c.charCodeAt(0)), EXCEL_TURU)
       setCsvIleti({ tur: 'durum', metin: doldur(sonuc.kesildi ? `${metin.csvIndi} ${metin.csvKesildi}` : metin.csvIndi, { n: sonuc.satir }) })
     } catch {
       setCsvIleti({ tur: 'uyari', metin: metin.csvHata })
@@ -180,8 +196,11 @@ export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, to
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12)' }}>
-          <Button tur="cerceveli" disabled={!csvAcik || csvBekliyor || csvEylemi === undefined} onClick={() => void csvIndir()}>
+          <Button tur="cerceveli" disabled={!csvAcik || csvBekliyor || csvEylemi === undefined} onClick={() => void dosyaIste(csvEylemi, 'csv')}>
             {metin.csv}
+          </Button>
+          <Button tur="cerceveli" disabled={!csvAcik || csvBekliyor || excelEylemi === undefined} onClick={() => void dosyaIste(excelEylemi, 'xlsx')}>
+            {metin.excel}
           </Button>
           <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{metin.csvNot}</span>
         </div>
@@ -251,7 +270,18 @@ export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, to
       </Panel>
 
       {satirlar.length === 0 ? (
-        <ListeBosKart baslik={metin.bosBaslik} aciklama={metin.bosAciklama} />
+        suzgecBos ? (
+          <div data-suzgec-bos style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', alignItems: 'flex-start' }}>
+            <ListeBosKart baslik={metin.bosSuzgec} />
+            {suzgecTemizleAdresi === undefined ? null : (
+              <Button tur="sade" onClick={() => router.push(suzgecTemizleAdresi)}>
+                {metin.suzgecTemizle}
+              </Button>
+            )}
+          </div>
+        ) : (
+          <ListeBosKart baslik={metin.bosBaslik} aciklama={metin.bosAciklama} />
+        )
       ) : (
         <ListeKartlari etiket={metin.listeEtiketi}>
           {satirlar.map((s) => (

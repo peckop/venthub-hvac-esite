@@ -36,8 +36,22 @@ export async function topluKullaniciRol(hedefIdler: string[], yeniRol: string): 
 /** Kullanıcı CSV'si: önce denetim izi yazılır, iz yazılamazsa dosya verilmez. Dil istemciden gelir ama doğrulanır. */
 export async function kullaniciCsvIndir(dil: string): Promise<DisaAktarSonucu> {
   await panelKapisi()
+  return disaAktar(dil, 'csv')
+}
+
+/**
+ * Kullanıcı Excel dosyası (STS-135): CSV ile AYNI kapı, aynı kolonlar, aynı iz-önce-dosya kuralı; yalnız biçim `.xlsx`. İçerik base64 metindir (ikili dosya
+ * sunucu eylemi sınırından metin olarak geçer; istemci çözüp indirir).
+ */
+export async function kullaniciExcelIndir(dil: string): Promise<DisaAktarSonucu> {
+  await panelKapisi()
+  return disaAktar(dil, 'xlsx')
+}
+
+/** Kapı YOK: yalnız yukarıdaki iki dışa açık işlev çağırır ve ikisi de ilk ifadede kapıyı geçer. */
+async function disaAktar(dil: string, bicim: 'csv' | 'xlsx'): Promise<DisaAktarSonucu> {
   const gercekDil = dilMi(dil) ? dil : VARSAYILAN_DIL
   const supabase = await supabaseSunucuIstemcisi()
   const kim = await cagiranBilgisi(supabase)
-  return kullaniciDisaAktar(supabase, { oturumRolu: kim.oturumRolu, kiraciId: kim.kiraciId, aktorId: kim.benimId, metin: csvMetniDilden(gercekDil), dil: gercekDil })
+  return kullaniciDisaAktar(supabase, { oturumRolu: kim.oturumRolu, kiraciId: kim.kiraciId, aktorId: kim.benimId, metin: csvMetniDilden(gercekDil), dil: gercekDil, bicim })
 }

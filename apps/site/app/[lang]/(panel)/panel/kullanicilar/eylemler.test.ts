@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { kaydetKullaniciRol, kullaniciCsvIndir, topluKullaniciRol } from './eylemler'
+import { kaydetKullaniciRol, kullaniciCsvIndir, kullaniciExcelIndir, topluKullaniciRol } from './eylemler'
 
 /** Sunucu eylemleri ince kabuktur: kapı ilk ifade, kimlik YALNIZ belirteçten, dönüş sabit şekil. Kararların kendisi lib/panel/kullanicilar testlerindedir. */
 const sira = vi.hoisted(() => [] as string[])
@@ -40,6 +40,7 @@ describe('kapı: ilk ifade; geçmezse hiçbir şey çalışmaz', () => {
     ['kaydetKullaniciRol', () => kaydetKullaniciRol('a', 'admin')],
     ['topluKullaniciRol', () => topluKullaniciRol(['a'], 'admin')],
     ['kullaniciCsvIndir', () => kullaniciCsvIndir('tr')],
+    ['kullaniciExcelIndir', () => kullaniciExcelIndir('tr')],
   ])('%s', async (_ad, cagir) => {
     kapi.mockRejectedValue(new Error('NEXT_NOT_FOUND'))
     await expect(cagir()).rejects.toThrow('NEXT_NOT_FOUND')
@@ -81,6 +82,14 @@ describe('kimlik belirteçten gelir, istemci parametresinden değil', () => {
   it('CSV: bilinmeyen dil varsayılan dile düşer', async () => {
     await kullaniciCsvIndir('zz')
     expect((disaAktar.mock.calls[0]?.[1] as { dil: string }).dil).toBe('tr')
+  })
+
+  it('CSV biçim istemez (varsayılan csv), Excel biçimi xlsx ister; ikisinde de kimlik belirteçtendir (STS-135)', async () => {
+    await kullaniciCsvIndir('tr')
+    expect((disaAktar.mock.calls[0]?.[1] as { bicim?: string }).bicim).toBe('csv')
+    await kullaniciExcelIndir('en')
+    const istek = disaAktar.mock.calls[1]?.[1] as { bicim?: string; oturumRolu: string; kiraciId: string; aktorId: string; dil: string }
+    expect(istek).toMatchObject({ bicim: 'xlsx', oturumRolu: 'super_admin', kiraciId: 'k-1', aktorId: 'ben-1', dil: 'en' })
   })
 
   it('CSV İngilizce başlıklar', async () => {

@@ -3,6 +3,7 @@ import type { Dil } from '@/lib/dil'
 import type { DisaAktarMetni } from '@/lib/panel/kullanicilar/csv'
 import { ROL_ANAHTARI } from '@/lib/panel/kullanicilar/gorunum'
 
+import { doldur } from '../site-siparisleri/metin-dilden'
 import type { KullaniciListesiMetni } from './toplu-rol'
 
 /**
@@ -19,6 +20,13 @@ const SABIT_ANAHTARLAR = [
   'gk.ad',
   'kh.c-kayit',
   'kh.csv',
+  'liste.excel',
+  'ku.oz-etkin',
+  'ku.oz-rol',
+  'ku.oz-davet',
+  'ku.oz-maliyet',
+  'bl.bos-suzgec',
+  'bl.suzgec-temizle',
   'bb.s-hepsi',
   'ca.rol',
   'pu.henuz-acik-degil',
@@ -78,11 +86,14 @@ export function rolAdi(metin: KullaniciMetni, kod: string): string {
 }
 
 /** İstemci liste bileşeninin düz metin demeti (bileşen sözlüğü bilmez). */
-export function listeMetni(metin: KullaniciMetni): KullaniciListesiMetni {
+export function listeMetni(metin: KullaniciMetni, dil: Dil): KullaniciListesiMetni {
   return {
     ben: metin['ku.ben'],
     bosBaslik: metin['sy.ku-bos'],
     bosAciklama: metin['sy.ku-bos-ac'],
+    // Süzgeç sonucu boş (kayıt var, süzgece uyan yok): prototipin ayrı metni; {b} liste adıdır (küçük harf).
+    bosSuzgec: doldur(metin['bl.bos-suzgec'], { b: metin['ku.kullanicilar'].toLocaleLowerCase(dil) }),
+    suzgecTemizle: metin['bl.suzgec-temizle'],
     listeEtiketi: metin['ku.kullanicilar'],
     secTumu: metin['sy.ku-tumunu-sec'],
     sec: metin['sy.ku-sec'],
@@ -98,6 +109,7 @@ export function listeMetni(metin: KullaniciMetni): KullaniciListesiMetni {
     onayla: metin['sy.onayla'],
     vazgec: metin['mo.vazgec'],
     csv: metin['kh.csv'],
+    excel: metin['liste.excel'],
     csvNot: metin['sy.ku-csv-not'],
     csvIndi: metin['sy.ku-csv-indi'],
     csvKesildi: metin['sy.ku-csv-kesildi'],

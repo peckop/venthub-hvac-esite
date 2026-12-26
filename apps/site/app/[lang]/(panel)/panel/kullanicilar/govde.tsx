@@ -2,6 +2,7 @@ import type { Database } from '@db/database.types'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Suspense } from 'react'
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
+import { PanoOzet } from '@/components/ds/data/PanoOzet'
 import { ListeSayfasi, ListeSuzgecSatiri } from '@/components/panel/liste'
 import type { Dil } from '@/lib/dil'
 import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
@@ -18,7 +19,7 @@ import { KullaniciListesi, type KullaniciListesiProps } from './toplu-rol'
 
 const YOL = 'kullanicilar'
 
-export type KullaniciEylemleri = Pick<KullaniciListesiProps, 'rolEylemi' | 'topluEylemi' | 'csvEylemi'>
+export type KullaniciEylemleri = Pick<KullaniciListesiProps, 'rolEylemi' | 'topluEylemi' | 'csvEylemi' | 'excelEylemi'>
 
 /**
  * Panel › Kullanıcılar (personel ve roller; STS-126) sayfa GÖVDESİ. İstemci ve eylemler PARAMETREDİR: üretimde oturumlu sunucu istemcisi ve sunucu eylemleri
@@ -57,21 +58,36 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
     ben: u.id === kim.benimId,
     degistirilebilir: kim.benimId !== null && degisimEngeli({ id: u.id, rol: u.rol }, kim.benimId) === null,
   }))
+  // Özet kartı (STS-135; prototip "Etkin kullanıcı · Rol · Bekleyen davet · Maliyet gören"). Yalnız ölçülen sayı gerçek sayıdır: sitede durum kolonu yoktur,
+  // okunan her personel etkin sayılır (200 sınırı aşıldıysa "200+"). Rol sayısı, davet ve maliyet yetkisi için veri yok: "Henüz açık değil" yazılır, uydurma sayı yok.
+  const acikDegil = metin['pu.henuz-acik-degil']
+  const ozet = [
+    { ad: metin['ku.oz-etkin'], deger: `${okuma.kullanicilar.length}${okuma.kesildi ? '+' : ''}` },
+    { ad: metin['ku.oz-rol'], deger: acikDegil },
+    { ad: metin['ku.oz-davet'], deger: acikDegil },
+    { ad: metin['ku.oz-maliyet'], deger: acikDegil },
+  ]
   return (
     <>
+      <div data-kullanici-ozet="">
+        <PanoOzet ozet={ozet} />
+      </div>
       <ListeSuzgecSatiri secenekler={secenekler} secili={suzgec} adresler={adresler} etiket={metin['ku.kullanicilar']} henuzAcik={metin['pu.henuz-acik-degil']} />
       {okuma.kesildi ? <p role="status">{doldur(metin['sy.ku-kesildi'], { n: KULLANICI_SAYFA_SINIRI })}</p> : null}
       {okuma.epostaOkunamadi ? <p role="status">{metin['sy.ku-eposta-yok']}</p> : null}
       <KullaniciListesi
         satirlar={satirlar}
         secenekler={ATANABILIR_ROLLER.map((r) => ({ deger: r, ad: rolAdi(metin, r) }))}
-        metin={listeMetni(metin)}
+        metin={listeMetni(metin, lang)}
         dil={lang}
         csvAcik={!okuma.epostaOkunamadi}
+        suzgecBos={satirlar.length === 0 && okuma.kullanicilar.length > 0}
+        suzgecTemizleAdresi={adresler.hepsi}
         topluSinir={TOPLU_SINIR}
         rolEylemi={eylemler?.rolEylemi}
         topluEylemi={eylemler?.topluEylemi}
         csvEylemi={eylemler?.csvEylemi}
+        excelEylemi={eylemler?.excelEylemi}
       />
     </>
   )

@@ -11,20 +11,22 @@ const kapi = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const istemciFabrikasi = vi.hoisted(() => vi.fn())
 const cagiran = vi.hoisted(() => vi.fn())
 const yenile = vi.hoisted(() => vi.fn())
+const itme = vi.hoisted(() => vi.fn())
 const rolEylem = vi.hoisted(() => vi.fn())
 const topluEylem = vi.hoisted(() => vi.fn())
 const csvEylem = vi.hoisted(() => vi.fn())
+const excelEylem = vi.hoisted(() => vi.fn())
 const indir = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/yetki', () => ({ panelKapisi: kapi }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: istemciFabrikasi }))
 vi.mock('@/lib/panel/kullanicilar/kimlik', () => ({ cagiranBilgisi: cagiran }))
-vi.mock('./eylemler', () => ({ kaydetKullaniciRol: rolEylem, topluKullaniciRol: topluEylem, kullaniciCsvIndir: csvEylem }))
+vi.mock('./eylemler', () => ({ kaydetKullaniciRol: rolEylem, topluKullaniciRol: topluEylem, kullaniciCsvIndir: csvEylem, kullaniciExcelIndir: excelEylem }))
 vi.mock('@/components/panel/liste/indir', () => ({ dosyaIndir: indir }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
-  useRouter: () => ({ push: vi.fn(), refresh: yenile }),
+  useRouter: () => ({ push: itme, refresh: yenile }),
 }))
 
 const KIRACI = '0c7f3a52-8d1e-4b6a-9e47-2f5b1c9d8a30'
@@ -67,7 +69,7 @@ async function ac(opts: { lang?: string; s?: string; profiller?: unknown[]; epos
 }
 
 beforeEach(() => {
-  for (const f of [kapi, istemciFabrikasi, cagiran, yenile, rolEylem, topluEylem, csvEylem, indir]) f.mockReset()
+  for (const f of [kapi, istemciFabrikasi, cagiran, yenile, itme, rolEylem, topluEylem, csvEylem, excelEylem, indir]) f.mockReset()
   kapi.mockResolvedValue(undefined)
   cagiran.mockResolvedValue(SAHIP)
 })
@@ -273,6 +275,107 @@ describe('toplu rol', () => {
     sec(ALI)
     fireEvent.click(screen.getByRole('button', { name: T['t.secimi-temizle'] }))
     expect(document.querySelector('[data-toplu]')).toBeNull()
+  })
+})
+
+describe('özet kartı (STS-135)', () => {
+  const ozetDegerleri = (): Record<string, string> => {
+    const kap = document.querySelector('[data-kullanici-ozet]') as HTMLElement
+    return Object.fromEntries([...kap.querySelectorAll('.vh-pano-o')].map((o) => [o.firstChild?.textContent?.replace(/:\s*$/, '') ?? '', o.querySelector('strong')?.textContent ?? '']))
+  }
+
+  it('Etkin kullanıcı gerçek sayıdır (okunan tüm personel; süzgeçten bağımsız); öteki üçü "Henüz açık değil", uydurma sayı yok', async () => {
+    await ac({ s: 'sales' })
+    expect(ozetDegerleri()).toEqual({
+      [T['ku.oz-etkin']]: '4',
+      [T['ku.oz-rol']]: T['pu.henuz-acik-degil'],
+      [T['ku.oz-davet']]: T['pu.henuz-acik-degil'],
+      [T['ku.oz-maliyet']]: T['pu.henuz-acik-degil'],
+    })
+  })
+
+  it('200 sınırı aşılırsa etkin sayısı "200+" (kesik sayı tam sayı gibi sunulmaz)', async () => {
+    const cok = Array.from({ length: 201 }, (_, i) => PROFIL(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, 'sales', `K${i}`))
+    await ac({ profiller: cok, epostalar: [] })
+    expect(ozetDegerleri()[T['ku.oz-etkin']]).toBe('200+')
+  })
+
+  it('İngilizce etiketlerle çizilir', async () => {
+    await ac({ lang: 'en' })
+    const E = kullaniciMetniDilden('en')
+    expect(Object.keys(ozetDegerleri())).toEqual([E['ku.oz-etkin'], E['ku.oz-rol'], E['ku.oz-davet'], E['ku.oz-maliyet']])
+    expect(E['ku.oz-etkin']).not.toBe(T['ku.oz-etkin'])
+  })
+
+  it('yetkisiz oturumda özet de yok (veri sorgusu atılmaz)', async () => {
+    cagiran.mockResolvedValue({ ...SAHIP, oturumRolu: 'sales' })
+    await ac()
+    expect(document.querySelector('[data-kullanici-ozet]')).toBeNull()
+  })
+})
+
+describe('süzgeç sonucu yok (STS-135)', () => {
+  it('kayıt var ama süzgeç hepsini eledi: ayrı "süzgece uyan yok" metni ve Süzgeci temizle; genel boş metin YOK', async () => {
+    await ac({ s: 'warehouse' })
+    expect(kartlar()).toEqual([])
+    const beklenen = T['bl.bos-suzgec'].replace('{b}', T['ku.kullanicilar'].toLocaleLowerCase('tr'))
+    expect(screen.getByText(beklenen)).toBeTruthy()
+    expect(screen.queryByText(T['sy.ku-bos'])).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: T['bl.suzgec-temizle'] }))
+    expect(itme).toHaveBeenCalledWith('/tr/panel/kullanicilar?s=hepsi')
+  })
+
+  it('İngilizce metin', async () => {
+    await ac({ lang: 'en', s: 'warehouse' })
+    const E = kullaniciMetniDilden('en')
+    expect(screen.getByText(E['bl.bos-suzgec'].replace('{b}', E['ku.kullanicilar'].toLocaleLowerCase('en')))).toBeTruthy()
+  })
+
+  it('kayıt hiç yoksa süzgeç metni değil genel boş hâl çizilir (süzgeçle karışmaz)', async () => {
+    await ac({ profiller: [], epostalar: [] })
+    expect(screen.getByText(T['sy.ku-bos'])).toBeTruthy()
+    expect(screen.queryByText(/Süzgece uyan/)).toBeNull()
+    expect(screen.queryByRole('button', { name: T['bl.suzgec-temizle'] })).toBeNull()
+  })
+})
+
+describe('Excel (STS-135)', () => {
+  const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  const ICERIK = Buffer.from('PK-ornek-icerik').toString('base64')
+
+  it('başarıda .xlsx baytları (base64 çözülmüş) doğru türle indirilir ve satır sayısı yazılır; CSV eylemi çağrılmaz', async () => {
+    excelEylem.mockResolvedValue({ ok: true, dosyaAdi: 'kullanicilar.xlsx', icerik: ICERIK, satir: 4, kesildi: false })
+    await ac()
+    fireEvent.click(screen.getByRole('button', { name: T['liste.excel'] }))
+    await waitFor(() => expect(indir).toHaveBeenCalledTimes(1))
+    const [ad, bayt, tur] = indir.mock.calls[0] as [string, Uint8Array, string]
+    expect(ad).toBe('kullanicilar.xlsx')
+    expect(tur).toBe(XLSX)
+    expect(new TextDecoder().decode(bayt)).toBe('PK-ornek-icerik')
+    expect(excelEylem).toHaveBeenCalledWith('tr')
+    expect(csvEylem).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.getByText(T['sy.ku-csv-indi'].replace('{n}', '4'))).toBeTruthy())
+  })
+
+  it('iz yazılamadıysa Excel DOSYASI İNDİRİLMEZ ve uyarı çıkar', async () => {
+    excelEylem.mockResolvedValue({ ok: false, hata: { kod: 'iz-yazilamadi' } })
+    await ac()
+    fireEvent.click(screen.getByRole('button', { name: T['liste.excel'] }))
+    await waitFor(() => expect(screen.getByText(T['sy.ku-csv-hata-iz'])).toBeTruthy())
+    expect(indir).not.toHaveBeenCalled()
+  })
+
+  it('eylem fırlatırsa dosya yok ve genel hata', async () => {
+    excelEylem.mockRejectedValue(new Error('x'))
+    await ac()
+    fireEvent.click(screen.getByRole('button', { name: T['liste.excel'] }))
+    await waitFor(() => expect(screen.getByText(T['sy.ku-csv-hata'])).toBeTruthy())
+    expect(indir).not.toHaveBeenCalled()
+  })
+
+  it('e-postalar okunamazsa Excel düğmesi de kapalıdır', async () => {
+    await ac({ epostalar: { kod: 'P0001' } })
+    expect((screen.getByRole('button', { name: T['liste.excel'] }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
 
