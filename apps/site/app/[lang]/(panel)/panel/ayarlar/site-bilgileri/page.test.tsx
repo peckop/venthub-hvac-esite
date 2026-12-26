@@ -96,12 +96,15 @@ describe('site bilgileri sayfası: içerik', () => {
     expect(alanMetni('kisa_tanitim')).toBe('Not set')
   })
 
-  it('Kaydet ve Vazgeç devre dışı ve "Henüz açık değil" açıklamalı', async () => {
+  it('TSR-288: okuma ekranında Kaydet ve Vazgeç çizilmez, kayıt çubuğu yok; içerik 880 sınırlı', async () => {
     await ac({ sonuc: { data: [] } })
-    const kaydet = screen.getByRole('button', { name: 'Kaydet' })
-    expect((kaydet as HTMLButtonElement).disabled).toBe(true)
-    expect(kaydet.getAttribute('title')).toBe('Henüz açık değil')
-    expect((screen.getByRole('button', { name: 'Değişiklikleri geri al' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Değişiklikleri geri al' })).toBeNull()
+    expect(document.querySelector('[data-panel-kayit]')).toBeNull()
+    // Prototipte Mağaza sekmelerinde kırıntı ve geri oku yok (yalnız Firma bilgileri kırıntılı).
+    expect(screen.queryByRole('link', { name: /^Geri/ })).toBeNull()
+    expect(screen.queryByText('Ana sayfa /')).toBeNull()
+    expect((document.querySelector('[data-magaza-ekrani]') as HTMLElement).style.maxWidth).toBe('var(--ayar-sayfa, none)')
   })
 })
 

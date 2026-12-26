@@ -181,6 +181,7 @@ function PanelModulIc({ modul, children }: { modul: PanelModul; children: ReactN
     cikis: () => { void panelCikisi({ dil, git: (adres) => window.location.assign(adres) }) },
     henuz,
     tablo: { ferah: yogunluk === 'ferah', degistir: () => tabloYogunluguYaz(yogunluk === 'ferah' ? 'sik' : 'ferah') },
+    simgeler: modul.simgeler,
   })
 
   return (

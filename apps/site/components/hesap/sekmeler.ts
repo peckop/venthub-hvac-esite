@@ -91,21 +91,13 @@ export function sadeEtiket(etiket: string): string {
   return etiket.replace(/\s*\(?\{n\}\)?/g, '').trim()
 }
 
-/** HT-5: görünen ad; ad yoksa e-postanın `@` öncesi; ikisi de yoksa boş. */
+/**
+ * HT-5: görünen ad (karşılama satırı); ad yoksa e-postanın `@` öncesi; ikisi de yoksa boş. Baş harf BURADAN çıkarılmaz: rozet `basHarf(ad ?? e-posta)`
+ * ile tek kuraldan gelir (`lib/kimlik/gorunen-ad.ts`).
+ */
 export function kimlikAdi(ad: string | null, eposta: string | null): string {
   const temiz = ad?.trim() ?? ''
   if (temiz !== '') return temiz
   const yerel = eposta?.split('@')[0]?.trim() ?? ''
   return yerel
-}
-
-/** HT-2: rozet harfleri, adın baş harfleri (en çok iki), büyük harf (Türkçe kurallı). */
-export function rozetHarfleri(ad: string): string {
-  return ad
-    .trim()
-    .split(/\s+/)
-    .filter((parca) => parca !== '')
-    .slice(0, 2)
-    .map((parca) => (Array.from(parca)[0] ?? '').toLocaleUpperCase('tr'))
-    .join('')
 }

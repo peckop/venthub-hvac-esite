@@ -1,31 +1,50 @@
-import type { ReactNode } from 'react'
+'use client'
+
+import type { CSSProperties, ReactNode } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
+import { PageTitle } from '@/components/ds/cover/PageTitle'
 
+import { useDarEkran } from '../liste/dar-ekran'
 import type { FirmaMetni } from './firma-metin'
 
 /**
- * Ayar sayfası kabuğu (TSR-256; MA-1): kırıntı (Ayarlar › sayfa), başlık, alt satır, durum satırı ve Kaydet / Vazgeç.
- * `kayit` verilmezse (okuma sayfası) iki düğme de yerinde DEVRE DIŞIDIR ve "Henüz açık değil" açıklaması taşır (gizlenmez); durum her zaman "Kayıtlı".
- * `kayit` verilince düğmeler gerçektir: Kaydet yalnız kirliyken ve kaydedilmiyorken açıktır, Vazgeç değişiklikleri geri alır. K5: sayfanın tek dolu düğmesi Kaydet.
- * Durum bileşeni değildir (durum çağıranda); hata bandı `role="alert"` ile durum satırının altında çizilir.
+ * Ayar sayfası kabuğu (TSR-288; prototip PanelShell `kalip="ayar"`): başlık satırı (kırıntı + `PageTitle`, jeton `--sayfa-baslik-*`: 22 px, 700, satır 1.3) ve ALTTA yapışık kayıt çubuğu.
+ * Başlık satırı Ürünler listesiyle (`ListeSayfasi`) aynı kalıptır (prototip PanelShell kırıntılı başlık, bundle.js 48781-48935): masaüstünde başlıkla AYNI satırda "Ana sayfa /",
+ * telefonda 44x44 ‹ geri oku; alt satır başlık satırının ALTINDA, soldan (prototip `altAyri`, 68ch). Başlığın sağında Kaydet / Vazgeç YOKTUR (düğmeler çubuktadır).
+ * `main`'de `data-gf-kabuk` YOKTUR: `tokens/panel.css` 107 o işaretle başlığı `--size-h2`'ye (20 px) indirir; prototipte ayar başlığı 22 px'tir (`--sayfa-baslik-boy`, `panel-gorunum.css` 53).
+ * Kayıt çubuğu prototipteki gibi yalnız `kayit` verilmişse ve değişiklik (ya da kayıt sürüyor / hata) varken çizilir; boştayken HİÇBİR ŞEY çizilmez. Çubuk lacivert şerittir:
+ * sol yanda `role="status"` durum yazısı, sağda Vazgeç (sade, koyu zemin) ve Kaydet (ana; sayfanın tek dolu düğmesi). Hata `role="alert"` ile çubuğun içinde, danger zeminli
+ * etiket olarak çizilir. `kayit` verilmezse (okuma sayfası) çubuk yoktur. Durum bileşeni değildir (durum çağıranda).
  * Panel layout'u zaten `<main>` sarmaz: gövde `id="icerik"` ana bölgesidir (atlama bağlantısı hedefi).
  */
 export interface AyarKayitBaglantisi {
   /** Kaydedilmemiş değişiklik var mı. */
   kirli: boolean
   kaydediliyor: boolean
-  /** Durum satırının sözlük anahtarı (`ma.kayitli`, `ma.degisti`, `pk.kaydediliyor`, …). */
+  /** Durum yazısının sözlük anahtarı (`ma.degisti`, `pk.kaydediliyor`, …). */
   durum: string
-  /** Kırmızı hata bandı: sözlük anahtarı + isteğe bağlı eylem (örn. Yenile). */
+  /** Kırmızı hata etiketi: sözlük anahtarı + isteğe bağlı eylem (örn. Yenile). */
   hata: { anahtar: string; eylem?: { ad: string; onClick: () => void } } | null
   onKaydet: () => void
   onVazgec: () => void
 }
 
+/** Ana sayfa kırıntısı ve telefon geri oku (`ListeKirintisi` ile aynı üç alan; metinler çağıranın sözlükten verdiği dizgilerdir). */
+export interface AyarKirintisi {
+  /** "Ana sayfa": masaüstünde başlığın solunda "Ana sayfa /". */
+  ad: string
+  /** Panel ana sayfası adresi (üretimde `/<dil>/panel`, ölçüm yolunda `/<dil>/panel-olcum`). */
+  adres: string
+  /** Telefondaki ‹ okunun erişilebilir adı ("Geri: Ana sayfa"). */
+  geriAd: string
+}
+
 export interface AyarKabuguProps {
   baslik: string
   alt: string
+  /** Verilmezse kırıntı ve geri oku çizilmez (başlık tek başına). */
+  kirinti?: AyarKirintisi
   /** `data-sayfa` değeri (ölçüm ve test seçicisi). */
   sayfa: string
   metin: FirmaMetni
@@ -33,50 +52,101 @@ export interface AyarKabuguProps {
   children: ReactNode
 }
 
-export function AyarKabugu({ baslik, alt, sayfa, metin, kayit, children }: AyarKabuguProps): ReactNode {
+/** Kırıntı yazısı başlıkla aynı yazıdır (prototip: "kırıntı başlıkla aynı boyda"); letter-spacing yok. */
+const KIRINTI_YAZISI: CSSProperties = {
+  fontFamily: 'var(--font-baslik)',
+  fontSize: 'var(--sayfa-baslik-boy, var(--size-h1))',
+  fontWeight: 'var(--sayfa-baslik-agirlik, var(--weight-h1))',
+  letterSpacing: 'normal',
+  lineHeight: 'var(--sayfa-baslik-satir, 1.1)',
+}
+
+/** Prototip kayıt çubuğu (bundle.js PanelShell `data-panel-kayit`): masaüstünde kabuk altından 16 yukarıda yapışık, telefonda güvenli alanla 12. */
+const CUBUK_STILI: CSSProperties = {
+  position: 'sticky',
+  zIndex: 30,
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: 'var(--bosluk-8) var(--bosluk-12)',
+  padding: 'var(--bosluk-10) var(--bosluk-12) var(--bosluk-10) var(--bosluk-20)',
+  background: 'hsl(var(--primary-navy))',
+  color: 'hsl(var(--text-on-dark))',
+  borderRadius: 'var(--radius-kart)',
+}
+
+export function AyarKabugu({ baslik, alt, kirinti, sayfa, metin, kayit, children }: AyarKabuguProps): ReactNode {
+  const dar = useDarEkran()
   const M = (k: string): string => metin[k] ?? ''
-  const HAD = M('pu.henuz-acik-degil')
-  const kaydetKapali = kayit === undefined || !kayit.kirli || kayit.kaydediliyor
-  const vazgecKapali = kayit === undefined || (!kayit.kirli && kayit.hata === null) || kayit.kaydediliyor
+  const cubukVar = kayit !== undefined && (kayit.kirli || kayit.kaydediliyor || kayit.hata !== null)
   return (
-    <main id="icerik" data-sayfa={sayfa} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', padding: 'var(--bosluk-16)' }}>
-      <nav aria-label={M('pn.konum')}>
-        <ol style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)', margin: 0, padding: 0, listStyle: 'none', fontSize: 'var(--size-body-small)' }}>
-          <li>{M('pn.ayarlar')}</li>
-          <li aria-current="page">
-            <span aria-hidden="true">{'› '}</span>
-            {baslik}
-          </li>
-        </ol>
-      </nav>
-      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)' }}>
-        <div style={{ minWidth: 0 }}>
-          <h1 style={{ margin: 0, overflowWrap: 'anywhere' }}>{baslik}</h1>
-          <p style={{ margin: 0 }}>{alt}</p>
+    <main
+      id="icerik"
+      data-sayfa={sayfa}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: dar ? '0 var(--bosluk-16) var(--bosluk-40)' : '0 var(--bosluk-24) var(--bosluk-40)' }}
+    >
+      <div data-panel-sayfa-ust="" style={{ paddingTop: dar ? 'var(--bosluk-10)' : 'var(--bosluk-12)', marginBottom: 'var(--bosluk-8)' }}>
+        <div data-ayar-baslik="" style={{ display: 'flex', alignItems: dar ? 'center' : 'baseline', minWidth: 0 }}>
+          {kirinti === undefined ? null : dar ? (
+            <a
+              href={kirinti.adres}
+              aria-label={kirinti.geriAd}
+              style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'var(--hedef-dokunma, 44px)', height: 'var(--hedef-dokunma, 44px)', marginInlineStart: 'calc(-1 * var(--bosluk-10))', marginInlineEnd: 'var(--bosluk-4)', marginBlockEnd: 'var(--bosluk-4)' /* prototip: ok blok merkezinden 2 px yukarıda (y133,1) */, fontSize: 'var(--bosluk-28, 28px)', lineHeight: 1, borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--primary-navy))', textDecoration: 'none' }}
+            >
+              <span aria-hidden="true">‹</span>
+            </a>
+          ) : (
+            <a href={kirinti.adres} aria-label={kirinti.geriAd} style={{ ...KIRINTI_YAZISI, flex: 'none', marginInlineEnd: 'var(--bosluk-6)', borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--text-strong))', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+              {kirinti.ad}
+              <span aria-hidden="true"> /</span>
+            </a>
+          )}
+          {/* Telefonda alt yazı okla AYNI blokta, başlığın altındadır (prototip: ok x6, blok x54, `items-center`); masaüstünde başlık satırının altında soldan başlar. */}
+          <div style={{ flex: '1 1 0', minWidth: 0 }}>
+            <PageTitle baslik={baslik} mobil={dar} />
+            {/* Telefonda alt yazı başlıkla arasında 2 px (prototip: h1 y118,8 → alt y152); `PageTitle`'ın alt yazısı 6 px bırakır ve Ürünler de onu kullanır, o yüzden burada kendi paragrafı. */}
+            {dar && alt !== '' ? (
+              <p style={{ margin: 0, marginTop: 'var(--bosluk-2)', maxWidth: '68ch', fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</p>
+            ) : null}
+          </div>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-          <span role="status" data-durum-satiri={kayit?.durum ?? 'ma.kayitli'}>
-            {M(kayit?.durum ?? 'ma.kayitli')}
+        {dar || alt === '' ? null : (
+          <p style={{ margin: 0, marginTop: 'var(--bosluk-6)', maxWidth: '68ch', fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</p>
+        )}
+      </div>
+      {children}
+      {kayit === undefined || !cubukVar ? null : (
+        <div
+          role="region"
+          aria-label={M('pn.kayit')}
+          data-panel-kayit=""
+          style={{ ...CUBUK_STILI, bottom: dar ? 'calc(var(--bosluk-12) + env(safe-area-inset-bottom, 0px))' : 'calc(var(--kabuk-alt, 0px) + var(--bosluk-16))' }}
+        >
+          <span role="status" data-durum-satiri={kayit.durum} style={{ flex: '1 1 200px', minWidth: 0, fontSize: 'var(--size-body-small)', fontWeight: 600 }}>
+            {M(kayit.durum)}
           </span>
-          <Button tur="ana" disabled={kaydetKapali} aria-disabled={kaydetKapali ? 'true' : undefined} title={kayit === undefined ? HAD : undefined} onClick={kayit?.onKaydet}>
-            {M('ma.kaydet')}
-          </Button>
-          <Button tur="cerceveli" disabled={vazgecKapali} aria-disabled={vazgecKapali ? 'true' : undefined} title={kayit === undefined ? HAD : undefined} onClick={kayit?.onVazgec}>
-            {M('tm.vazgec')}
-          </Button>
-        </div>
-      </header>
-      {kayit?.hata == null ? null : (
-        <div role="alert" data-hata={kayit.hata.anahtar} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-12)' }}>
-          <p style={{ margin: 0, fontWeight: 600, color: 'hsl(var(--status-danger))' }}>{M(kayit.hata.anahtar)}</p>
-          {kayit.hata.eylem === undefined ? null : (
-            <Button tur="cerceveli" onClick={kayit.hata.eylem.onClick}>
+          {kayit.hata === null ? null : (
+            <span
+              role="alert"
+              data-hata={kayit.hata.anahtar}
+              style={{ display: 'inline-flex', alignItems: 'center', minHeight: 'var(--kontrol-32)', padding: '0 var(--bosluk-10)', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--status-danger))', color: 'hsl(var(--text-on-dark))', fontSize: 'var(--size-body-small)', fontWeight: 600, textWrap: 'pretty' }}
+            >
+              {M(kayit.hata.anahtar)}
+            </span>
+          )}
+          {kayit.hata?.eylem === undefined ? null : (
+            <Button tur="sade" koyuZemin onClick={kayit.hata.eylem.onClick}>
               {kayit.hata.eylem.ad}
             </Button>
           )}
+          <Button tur="sade" koyuZemin disabled={kayit.kaydediliyor} onClick={kayit.onVazgec}>
+            {M('tm.vazgec')}
+          </Button>
+          <Button tur="ana" disabled={kayit.kaydediliyor || !kayit.kirli} onClick={kayit.onKaydet} title={M('ks.ipucu-kaydet')}>
+            {M('ma.kaydet')}
+          </Button>
         </div>
       )}
-      {children}
     </main>
   )
 }
