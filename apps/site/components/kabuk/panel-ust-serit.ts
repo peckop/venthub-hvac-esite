@@ -378,7 +378,7 @@ export function hesapKurucu(args: {
       // HESAP
       { ...satir('ayarlar', m(metin, 'pn.ayarlar'), 'hesap', 'ayarlar', () => git(ayarlar)), href: ayarlar },
       henuz ? satir('abonelik', m(metin, 'pn.abonelik'), 'hesap', 'kilit', henuz) : pasif('abonelik', 'pn.abonelik', 'hesap', 'kilit'),
-      // GÖRÜNÜM. Etiket geçiş sonrasını söyler (prototip `moduller.js:85`): sık iken "Tablolar: ferah", ferah iken "Tablolar: sık". Simge yok (bu işte gelmez).
+      // GÖRÜNÜM. Etiket geçiş sonrasını söyler (prototip `moduller.js:85`): sık iken "Tablolar: ferah", ferah iken "Tablolar: sık". Simge: gorunumTablo.
       ...(tablo ? [satir('tablo', m(metin, tablo.ferah ? 'pn.tablo-sik' : 'pn.tablo-ferah'), 'gorunum', 'gorunumTablo', tablo.degistir)] : []),
       // YARDIM
       satir('kisayol', m(metin, 'pn.kisayollar'), 'yardim', 'sirala', () => tusYolla({ key: '?' })),
