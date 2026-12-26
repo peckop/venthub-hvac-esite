@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { dilMi } from '@/lib/dil'
 import { olcumSorgusu } from '@/lib/panel-olcum/sorgu'
+import { PANEL_OLCUM_KOKU } from '@/lib/panel/adres'
 import { OrtakListelerGovdesi } from '../../../../(panel)/panel/ayarlar/ortak-listeler/govde'
 
 /**
@@ -22,5 +23,5 @@ export default async function PanelOlcumOrtakListelerSayfasi({ params, searchPar
   const supabase = sahtePanelIstemcisi(ortakListelerOlcumVerisi(olcumSorgusu(arama).bos))
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return OrtakListelerGovdesi({ supabase, lang, arama, kim: OLCUM_FIRMA_SAHIBI_OTURUMU })
+  return OrtakListelerGovdesi({ supabase, lang, arama, kim: OLCUM_FIRMA_SAHIBI_OTURUMU, taban: PANEL_OLCUM_KOKU })
 }

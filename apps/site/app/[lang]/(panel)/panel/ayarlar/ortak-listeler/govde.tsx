@@ -5,8 +5,9 @@ import { Suspense } from 'react'
 
 import { LoadingSkeleton } from '@/components/ds/data/LoadingSkeleton'
 import { OrtakEkran } from '@/components/panel/ortak-listeler/ekran'
-import { PlanSayfaKabi } from '@/components/panel/plan-sayfa-kabi'
+import { ListeSayfasi } from '@/components/panel/liste'
 import type { Dil } from '@/lib/dil'
+import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { cagiranBilgisi, type CagiranBilgisi } from '@/lib/panel/kullanicilar/kimlik'
 import { bolumCoz } from '@/lib/panel/ortak-listeler/bolum'
 import { ortakKartlari } from '@/lib/panel/ortak-listeler/kartlar'
@@ -23,14 +24,21 @@ import { ortakMetniDilden, yedekMetni } from './metin-dilden'
  * Sayfa kabı ölçülmüş ortak kaptır (`PlanSayfaKabi`: başlık `PageTitle` jetonu, yan boşluk 24/16); kırıntıyı kabuk ortak kırıntı kartı verir, burada elle yazılmaz.
  * Başlık hemen gelir; veri bölümü Suspense içindedir (kural 5: sınır uç bileşeni sarar, kabı değil).
  */
-export function OrtakListelerGovdesi({ supabase, lang, arama, kim }: { supabase: SupabaseClient<Database>; lang: Dil; arama?: Record<string, string | string[] | undefined>; kim?: CagiranBilgisi }): ReactNode {
+export function OrtakListelerGovdesi({ supabase, lang, arama, kim, taban = PANEL_KOKU }: { supabase: SupabaseClient<Database>; lang: Dil; arama?: Record<string, string | string[] | undefined>; kim?: CagiranBilgisi; taban?: string }): ReactNode {
   const metin = ortakMetniDilden(lang)
   return (
-    <PlanSayfaKabi baslik={metin['ol.baslik'] ?? ''} alt={metin['ol.alt']}>
+    // Ortak liste sayfası kalıbı (ALT-476): masaüstünde "Ana sayfa /" kırıntısı başlıkla aynı satırda, telefonda lacivert uygulama çubuğu (prototip `desen="detay"`: ‹ geri, başlık).
+    <ListeSayfasi
+      depoKapsami={null}
+      telefonUst="uygulama"
+      kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
+      baslik={metin['ol.baslik'] ?? ''}
+      alt={metin['ol.alt']}
+    >
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={5} etiket={metin['liste.yukleniyor']} />}>
         <OrtakVerisi supabase={supabase} lang={lang} metin={metin} bolum={arama?.bolum} kim={kim} />
       </Suspense>
-    </PlanSayfaKabi>
+    </ListeSayfasi>
   )
 }
 

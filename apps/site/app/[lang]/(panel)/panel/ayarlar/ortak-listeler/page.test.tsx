@@ -116,14 +116,14 @@ describe('Ortak listeler sayfası: kapı ve dil', () => {
 })
 
 describe('Ortak listeler sayfası: kabuk ve kartlar', () => {
-  it('kabuk: ölçülmüş ortak sayfa kabı (PlanSayfaKabi), başlık ve alt satır sözlükten; elle kırıntı yok (kırıntıyı kabuk verir); Kaydet ve Vazgeç yok', async () => {
+  it('kabuk: ortak liste sayfası kalıbı (ListeSayfasi), başlık ve alt satır sözlükten; "Ana sayfa /" kırıntısı panel ana sayfasına gider; Kaydet ve Vazgeç yok', async () => {
     await ac()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ortak listeler')
     expect(screen.getByText('Belgelerde ve kartlarda seçilen beş liste bir arada.')).toBeTruthy()
     const ana = document.querySelector('main#icerik') as HTMLElement
-    expect(ana.hasAttribute('data-gf-kabuk')).toBe(true)
-    expect(ana.querySelector('[data-panel-sayfa-ust] h1')?.textContent).toBe('Ortak listeler')
     expect(ana.getAttribute('style')).toContain('var(--bosluk-24)')
+    const kirinti = screen.getByRole('link', { name: /Ana sayfa/ })
+    expect(kirinti.getAttribute('href')).toBe('/tr/panel')
     expect(screen.queryByRole('navigation')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Vazgeç' })).toBeNull()

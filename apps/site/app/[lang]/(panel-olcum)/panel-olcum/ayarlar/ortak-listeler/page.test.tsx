@@ -1,4 +1,4 @@
-import { cleanup, render, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -56,8 +56,9 @@ describe('Ortak listeler ölçüm yolu', () => {
 
   it('dolu hâl: beş kart sırayla, birim kartında BIRIM0 13 birim; biri pasif, biri 12 kayıtta kullanımda; tam sayı işaretleri prototiptekiyle aynı', async () => {
     await ac()
-    // Gerçek sayfayla AYNI ölçülmüş ortak kap (PlanSayfaKabi): başlık PageTitle jetonuyla, elle kırıntı yok.
-    expect(document.querySelector('main#icerik[data-gf-kabuk] [data-panel-sayfa-ust] h1')?.textContent).toBe('Ortak listeler')
+    // Gerçek sayfayla AYNI ortak liste kalıbı (ListeSayfasi): başlık ve kırıntı ölçüm yolunun kökünde.
+    expect(document.querySelector('main#icerik h1')?.textContent).toBe('Ortak listeler')
+    expect(screen.getByRole('link', { name: /Ana sayfa/ }).getAttribute('href')).toBe('/tr/panel-olcum')
     expect(document.querySelector('nav')).toBeNull()
     expect(Array.from(document.querySelectorAll('[data-ol-kart]')).map((k) => k.getAttribute('data-ol-kart'))).toEqual(['odeme', 'teslim', 'birim', 'para', 'proje'])
     const satirlar = Array.from(birimKarti().querySelectorAll<HTMLElement>('[data-ol-satir]'))
