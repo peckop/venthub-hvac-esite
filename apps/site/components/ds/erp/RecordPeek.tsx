@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { MedyaImg } from '../photo/MedyaImg'
-import { Panel } from '../surface/Panel'
+import { Panel, type PanelEylem } from '../surface/Panel'
 import { guvenliAdres } from '../listing/guvenliAdres'
 import { sozluk, type Metin } from './metin'
 import { useOdakTuzagi } from './odakTuzagi'
@@ -31,6 +31,8 @@ export interface RecordPeekProps {
   bagli?: RelatedItem[]
   /** En sık 2–3 eylem; ana: dolu. */
   eylemler?: Array<{ ad: string; onClick?: () => void; ana?: boolean; disabled?: boolean }>
+  /** Panelin ALTINDA sabit eylem çubuğu (ikincil: Vazgeç gibi sade, ana: dolu); gövdedeki `eylemler`den ayrı yuva. Yalnız panel kipinde (masaüstü sağ çekmece ve telefon alt sayfa). */
+  altEylemler?: { ana?: PanelEylem; ikincil?: PanelEylem }
   /** "Aç ↗": tam sayfa sekme. */
   onAc?: () => void
   acAd?: string
@@ -77,7 +79,7 @@ export function RecordLink({ children, onBak, href, style }: RecordLinkProps) {
   }} style={gorunus}>{children}</a>
 }
 
-export function RecordPeek({ acik = false, onKapat, onGeri, geriAd, baslik, alt, uyari, gorsel, belgeler = [], ozet = [], bagli = [], eylemler = [], onAc, acAd, children, metin, mobil = false, yerinde = false, rozet, bolumler = [], bos, kalip = false }: RecordPeekProps) {
+export function RecordPeek({ acik = false, onKapat, onGeri, geriAd, baslik, alt, uyari, gorsel, belgeler = [], ozet = [], bagli = [], eylemler = [], altEylemler, onAc, acAd, children, metin, mobil = false, yerinde = false, rozet, bolumler = [], bos, kalip = false }: RecordPeekProps) {
   const M = sozluk(metin)
   const kart = React.useRef<HTMLDivElement>(null)
   useOdakTuzagi(kart, acik && kalip && !mobil && !yerinde, onKapat, { tuzak: false })
@@ -124,5 +126,5 @@ export function RecordPeek({ acik = false, onKapat, onGeri, geriAd, baslik, alt,
     </div>
   )
   if (yerinde) return acik ? <aside className="vh-onz" aria-label={baslik || undefined}><header className="vh-onz-ust"><div className="vh-onz-ad"><strong>{baslik}</strong>{rozet || null}</div>{alt ? <div className="vh-onz-alt">{alt}</div> : null}</header>{baslik ? icEl : <p className="vh-onz-bos">{bos || ''}</p>}</aside> : null
-  return <Panel acik={acik} mobil={mobil} genislik={440} onKapat={onKapat} metin={metin} baslik={baslik} alt={alt}>{icEl}</Panel>
+  return <Panel acik={acik} mobil={mobil} genislik={440} onKapat={onKapat} metin={metin} baslik={baslik} alt={alt} eylemler={altEylemler}>{icEl}</Panel>
 }

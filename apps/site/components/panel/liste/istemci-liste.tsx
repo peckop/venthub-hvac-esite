@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 
+import { DepoKapsamiBaglam, kapsamliAnahtar } from '@/components/ds/listing/DepoKapsami'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
@@ -82,6 +83,9 @@ export function gruplariDuzenle<T>(gruplar: Grup<T>[], sutunlar: readonly ListeS
 export function IstemciListe<T>(p: IstemciListeProps<T>) {
   const { kayitlar, sutunlar, kimlik, metin, dil, kapat = {}, suzgecTercihi } = p
   const M = (k: string): string => metin[k] ?? ''
+  // Depo kapsamı (kullanıcı+kiracı, TSR-299): süzgeç tercihi ve sıra kaydı anahtarları buna bağlanır; kapsam yoksa sıra kaydı yazılmaz.
+  const kapsam = useContext(DepoKapsamiBaglam)
+  const tercihAnahtari = suzgecTercihi === undefined ? undefined : kapsamliAnahtar(suzgecTercihi.anahtar, kapsam)
   const [durumHam, setDurum] = useState<ListeDurumu>(() => {
     const ilk = adresiOku(p.sorgu ?? '')
     return p.aramaAdreste === false ? { ...ilk, arama: '' } : ilk
@@ -98,7 +102,7 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
   const gecerliKodlar = tercihSutunu?.suzgec?.degerler ?? []
   const sakli = useSyncExternalStore(
     sabitAbone,
-    () => (suzgecTercihi === undefined ? null : saklananOku(tarayiciDeposu('local'), suzgecTercihi.anahtar, gecerliKodlar)),
+    () => (tercihAnahtari === undefined ? null : saklananOku(tarayiciDeposu('local'), tercihAnahtari, gecerliKodlar)),
     () => null,
   )
   const [elle, setElle] = useState(false)
@@ -121,7 +125,7 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
       const yd = yeni.suzgec[suzgecTercihi.sutun] ?? null
       if ((durum.suzgec[suzgecTercihi.sutun] ?? null) !== yd) {
         setElle(true)
-        saklananYaz(tarayiciDeposu('local'), suzgecTercihi.anahtar, yd)
+        saklananYaz(tarayiciDeposu('local'), tercihAnahtari ?? suzgecTercihi.anahtar, yd)
       }
     }
     setDurum(yeni)
@@ -147,8 +151,8 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
   const idImza = sonuc.ids.join('|')
   // LK-13: süzülmüş ve sıralı kimlik listesi oturum deposuna (kayıt kartında önceki/sonraki).
   useEffect(() => {
-    siraKaydiYaz(tarayiciDeposu('session'), p.ad, idImza === '' ? [] : idImza.split('|'))
-  }, [p.ad, idImza])
+    siraKaydiYaz(tarayiciDeposu('session'), p.ad, idImza === '' ? [] : idImza.split('|'), kapsam)
+  }, [p.ad, idImza, kapsam])
 
   const aracSayilari = (p.aracSuzgecAyarlari ?? []).map((a) => a.sutun).filter((id) => !acikSuzgec.includes(id))
   const sayilar = suzgecSayilari(kayitlar, sutunlar, durum, [...acikSuzgec, ...aracSayilari], dil, p.eslesir, tohumlar, p.aramaMetni)

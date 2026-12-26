@@ -12,6 +12,8 @@ import type { RolFormuMetni } from './rol-formu'
 
 const SABIT_ANAHTARLAR = [
   'pn.site-kullanicilar',
+  'pn.anasayfa',
+  'pn.geri',
   'pu.henuz-acik-degil',
   'pu.yukleniyor',
   'liste.okunamadi',

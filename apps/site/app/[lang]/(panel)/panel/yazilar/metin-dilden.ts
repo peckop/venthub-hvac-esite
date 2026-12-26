@@ -5,6 +5,8 @@ import { RAF_ANAHTARLARI } from '@/lib/katalog/sayfa/anasayfa-metin'
 /** Panel › Yazılar sayfasının sözlük anahtarları (TSR-262). Sunucu bileşeni; yalnız bu anahtarlar (ve konu adları) okunur, tam sözlük taşınmaz. */
 export const YAZI_ANAHTARLARI = [
   'pn.yazilar',
+  'pn.anasayfa',
+  'pn.geri',
   'ic.alt-liste',
   'ic.sitede',
   'ic.panelde',
