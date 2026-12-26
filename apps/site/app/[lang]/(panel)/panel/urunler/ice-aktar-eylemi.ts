@@ -21,8 +21,8 @@ import { panelKapisi } from '@/lib/yetki'
  * Dosya `'use server'` olduğundan yalnız async işlev dışa açılır (tipler `yaz-tipleri.ts`'te).
  */
 export async function iceAktarYaz(girdi: unknown): Promise<YazimSonucu> {
-  const baslangic = Date.now()
   await panelKapisi()
+  const baslangic = Date.now()
   const parca = yazimGirdisiniDogrula(girdi)
   if (parca === null) return { ok: false, hata: 'girdi' }
   // Geçerli satır yoksa yazılacak bir şey de yok: istemci kurulmaz, rapor yalnız geçersiz satırların sebebini taşır.
