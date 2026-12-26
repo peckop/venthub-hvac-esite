@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { DataTableHucre } from '@/components/ds/data'
+import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListeDili } from '@/lib/panel/liste/sayi'
 import type { TopluSonuc } from '@/lib/panel/liste/secim'
 import type { MotorSutunu, Sira } from '@/lib/panel/liste/tipler'
@@ -26,13 +27,30 @@ export interface ListeSutunu<T> extends MotorSutunu<T> {
   suzgec?: ListeSuzgecAyari
   /** Başlığa basınca sıralanır (varsayılan: eylem olmayan her sütun). */
   siralanir?: boolean
+  /** Sıralama düğmesi prototip konumunda çizilir ama devre dışıdır (sıralama arka ucu yok, ör. Ürünler "Seri": RPC `p_sirala` yalnız `ad` bilir). `siralanir` yerine kullanılır. */
+  siralamaKapali?: boolean
   genislik?: string
   esnek?: boolean
   oncelik?: number
   varsayilanGizli?: boolean
   /** Kart görünümünde bu sütun yazılmaz (verisiz sütun). Tabloyu etkilemez. */
   kartGizle?: boolean
+  /**
+   * Grup toplamı (TSR-263, Satış isteği): gruplu listede bu sütunun grup satırındaki YAZISI; grubun kayıtlarından çağıran üretir (ondalık kaybı olmasın diye biçim de çağıranındır).
+   * Tanımlıysa ortak sağa yaslı birimli toplam kuralının yerine geçer; tanımsızsa kural sürer.
+   */
+  toplamlayici?: (kayitlar: readonly T[]) => string
 }
+
+/** Liste kipi seçicisine ("Tablo · Kart") eklenen görünüm (Pano, Takvim…). `kapali`: seçenek görünür ama seçilemez (arka ucu yok). */
+export interface ListeEkGorunumu {
+  id: string
+  ad: string
+  kapali?: boolean
+}
+
+/** Ray bloğu düzenleyici: kalıbın ürettiği blok sırasını ekran değiştirir (ekler, çıkarır, yeniden sıralar). */
+export type SuzgecBlokDuzeni = (varsayilan: FilterRailBlok[]) => FilterRailBlok[]
 
 export interface ListeEylemi {
   ad: string
@@ -100,6 +118,8 @@ export interface ListeOrtak<T> {
   temizleAd?: string
   /** Doluysa tablo ve sol süzgeç sütunu yerine çizilir; araç çubuğu ve sayfalama kalır (ör. boş katalog başlangıç kartları). */
   tabloYerine?: ReactNode
+  /** Tablo · Kart anahtarının 18 px simge adresleri (sunucu `panelSimgeleri()`: `gorunumTablo`, `gorunumKart`). Verilmezse anahtar yalnız yazıdır (geniş yan boşluk). */
+  gorunumSimgeleri?: { tablo: string; kart: string }
   /** Süzgeç düğmelerinin yeri: 'sol' (varsayılan) sol süzgeç sütunu, 'arac' araç çubuğunda düğme (prototip Ürünler, TSR-259 AS-8). Yalnız sunucu kipi. */
   suzgecYeri?: 'sol' | 'arac'
   bakis?: (kayit: T) => ListeBakisi
@@ -118,4 +138,28 @@ export interface ListeOrtak<T> {
   aracOnu?: ReactNode
   /** Alttaki yapışkan durum şeridinin yazısı (ör. "N model · N gizli · süzgeçte N"); verilmezse `{n} kayıt` (`ms.p-kayit-n`). */
   durumMetni?: string
+  /**
+   * Numara (ilk) hücresine basınca satırın "⋯" menüsünü açar (Satış isteği; prototipte karşılığı yok, API yuvası). `satirEylemleri` verilmiş ve menü kapatılmamışsa etkindir;
+   * açıkken numara hücresi `onSatir` yerine menüyü açar (satır çift tıkı ve Enter `onSatir`i yine çağırır).
+   */
+  numaraMenusu?: boolean
+  /** Sıralama arka ucu olmayan sütunda (ListeSutunu.siralamaKapali) düğmeye basılınca çağrılır. */
+  onKapaliSirala?: (id: string) => void
+  /**
+   * Alt durum şeridi (`data-liste-durum`, "N kayıt"): varsayılan AÇIK (prototip Ürünler). `false`: bu ekranın prototipinde şerit yoktur, hiç çizilmez
+   * (telefondaki araç çubuğu sayısı da çizilmez). Satış isteği (Kullanıcılar ekranı).
+   */
+  altDurum?: boolean
+  /**
+   * Süzgeç rayını (sol sütun) üreten blok listesini ekran düzenler (TSR-263, Satış isteği): kalıp önce kendi bloklarını üretir
+   * (süzgeçler + gruplama/görünüm/indir), ekran bunları ekler, çıkarır ya da yeniden sıralar (ör. "Kayıtlı görünümler" bloğu).
+   */
+  suzgecBlokDuzeni?: SuzgecBlokDuzeni
+  /**
+   * Liste · Pano · Takvim gibi ek görünümler: "Tablo · Kart" ile AYNI hap seçicide çizilir. Seçilen ek görünümün gövdesini `govdeYerine` verir
+   * (verilmezse tablo/kart gövdesi kalır).
+   */
+  ekGorunumler?: readonly ListeEkGorunumu[]
+  /** Ek görünüm seçiliyken tablonun yerine çizilen gövde (`kip` = ek görünüm kimliği). */
+  govdeYerine?: (kip: string) => ReactNode
 }

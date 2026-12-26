@@ -62,6 +62,8 @@ export const trEk = {
   'hesap.cikis.kullanilamaz': 'Çıkış şu an kullanılamıyor.',
   'hesap.cikis.hata': 'Çıkış yapılamadı, tekrar deneyin.',
   'hesap.cikis.giris': 'Oturumunuz kapatıldı. Yeniden giriş yapmak için giriş bağlantısını kullanın.',
+  // Hesabım yan menüsünde yalnız panel yetkisi olana görünen satır (STS-142; prototipte "Firma paneli", etiket "Yönetim paneli").
+  'hesap.yonetim-paneli': 'Yönetim paneli',
   // Ürün türü sayfası (URN-220): "n ürün" sayacının tekili; prototipte yalnız çoğul anahtar (`ds.n-seri`) var, EN'de "1 products" çıkıyordu.
   'tur.n-urun-1': '1 ürün',
   // Ürün kartı seri satırı "<seri adı> · <kısa tekil tür>" (URN-403, Recep kararı 25 Ara). Anahtar kategorinin kanonik kodudur; yalnız adı doğrulanan türler.
@@ -166,7 +168,7 @@ export const trEk = {
   'bk.k-fiyatlar-m': 'Fiyat listesini yükleyin; ürünler fiyatlarıyla açılır.',
   'bk.k-fiyatlar-d': 'Fiyatlara git',
   // Panel ortak liste kalıbı (TSR-258; components/panel/liste/metin.ts): sahibi Tasarım, anahtarlar şerit gereği burada.
-  'liste.excel': 'Excel indir',
+  'liste.excel': 'Listeyi Excel\'e indir (.xlsx)',
   'liste.excel-secili': 'Excel (seçili)',
   'liste.ozet-tablo': 'Özet tablo',
   'liste.ozet-sutun': 'Sütun',
@@ -513,6 +515,7 @@ export const enEk = {
   'hesap.cikis.kullanilamaz': 'Sign-out is not available right now.',
   'hesap.cikis.hata': 'Could not sign out; try again.',
   'hesap.cikis.giris': 'You have been signed out. Use the sign-in link to sign in again.',
+  'hesap.yonetim-paneli': 'Admin panel',
   'tur.n-urun-1': '1 product',
   'tur.tekil.bathroom-toilet-fans': 'Bathroom Fan',
   'tur.tekil.axial-industrial-fans': 'Axial Fan',
@@ -595,7 +598,7 @@ export const enEk = {
   'bk.k-fiyatlar': 'From a price list',
   'bk.k-fiyatlar-m': 'Load a price list; products open with their prices.',
   'bk.k-fiyatlar-d': 'Go to prices',
-  'liste.excel': 'Download Excel',
+  'liste.excel': 'Download the list as Excel (.xlsx)',
   'liste.excel-secili': 'Excel (selected)',
   'liste.ozet-tablo': 'Summary table',
   'liste.ozet-sutun': 'Column',
