@@ -61,7 +61,8 @@ describe('FiltrePaneli', () => {
     expect(within(panel as HTMLElement).queryByRole('heading', { level: 2 })).toBeNull()
     expect((panel as HTMLElement).getAttribute('role')).toBe('group')
     expect((panel as HTMLElement).getAttribute('aria-label')).toBe('Filtrele')
-    expect(within(panel as HTMLElement).getByText('Filtrele').style.lineHeight).toBe('1.3')
+    // URN-410: prototipte satır yüksekliği yazılı değil (normal); 1,3 yazılırsa panel 1,7 px uzar.
+    expect(within(panel as HTMLElement).getByText('Filtrele').style.lineHeight).toBe('')
   })
 
   it('AR-34: yüzen Filtrele düğmesi yalnız md altında; seçili çip sayısı rozette', () => {

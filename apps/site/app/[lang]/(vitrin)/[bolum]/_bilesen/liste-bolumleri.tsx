@@ -46,9 +46,12 @@ export const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' 
 export const SAYFA_KABI_BITISIK_SINIFI = 'w-full px-bosluk-16 pb-0 pt-0 md:px-page md:pb-bosluk-40 md:pt-bosluk-20'
 export const SAYFA_ICI_BITISIK_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col gap-bosluk-10 md:gap-block'
 
+/** Telefonda alt bilgi altı payı 154 olan sayfa türleri (prototip `yuzen`: kategori, tür, seri ve aile); `app/globals.css` `data-alt-pay` kuralı. */
+const YUZEN_TURLERI: ReadonlySet<string> = new Set(['kategori', 'aile', 'aileSayfa'])
+
 export function SayfaKabi({ tur, children, telefonBitisik = false }: { tur: string; children: ReactNode; telefonBitisik?: boolean }) {
   return (
-    <main id="icerik" data-tur={tur} className={telefonBitisik ? SAYFA_KABI_BITISIK_SINIFI : SAYFA_KABI_SINIFI} {...(telefonBitisik ? {} : { style: SAYFA_KABI_STILI })}>
+    <main id="icerik" data-tur={tur} {...(YUZEN_TURLERI.has(tur) ? { 'data-alt-pay': 'yuzen' } : {})} className={telefonBitisik ? SAYFA_KABI_BITISIK_SINIFI : SAYFA_KABI_SINIFI} {...(telefonBitisik ? {} : { style: SAYFA_KABI_STILI })}>
       <div className={telefonBitisik ? SAYFA_ICI_BITISIK_SINIFI : SAYFA_ICI_SINIFI}>{children}</div>
     </main>
   )
