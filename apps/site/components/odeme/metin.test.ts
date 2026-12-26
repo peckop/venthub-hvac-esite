@@ -3,7 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { sozluk } from '@/i18n'
 import { odemeMetniDilden, redMetniDilden } from './dilden-metin'
-import { ODEME_ANAHTARLARI, RED_ANAHTARLARI, odemeMetni, seritMetni } from './metin'
+import { ODEME_ANAHTARLARI, RED_ANAHTARLARI, odemeMetni } from './metin'
 
 /**
  * URN-353: ödeme ekranlarının sözlük köprüsü. Anahtar listesi ile sözlük ve kaynak birbirini doğrular: eksik/öksüz anahtar kırmızıdır.
@@ -32,13 +32,9 @@ describe('anahtar listeleri', () => {
       .map((ad) => readFileSync(path.join(KLASOR, ad), 'utf8'))
       .join('\n')
     // Dinamik kurulan anahtarlar: `ck.y-${yontem}`, `ck.o-${yol}`, `ck.a${adim}`; hesap.ts'in döndürdüğü `ck.h-*`/`hf.h-*` ve `ck.a1..a4`.
-    const DINAMIK = new Set(['ck.y-kargo', 'ck.y-magaza', 'ck.y-nakliye', 'ck.o-kart', 'ck.o-havale', 'ck.a1', 'ck.a2', 'ck.a3', 'ck.a4', 'ck.h-eposta', 'ck.h-yontem', 'ck.h-adres', 'ck.h-fadres', 'ck.h-odeme', 'ck.h-onay', 'hf.h-firma', 'hf.h-ad', 'tx.e_konumN', 'ds.konum-gizli-seviyeler', 'ds.bolumler', 'ds.diger-n'])
+    const DINAMIK = new Set(['ck.y-kargo', 'ck.y-magaza', 'ck.y-nakliye', 'ck.o-kart', 'ck.o-havale', 'ck.a1', 'ck.a2', 'ck.a3', 'ck.a4', 'ck.h-eposta', 'ck.h-yontem', 'ck.h-adres', 'ck.h-fadres', 'ck.h-odeme', 'ck.h-onay', 'hf.h-firma', 'hf.h-ad'])
     const oksuz = [...new Set([...ODEME_ANAHTARLARI, ...RED_ANAHTARLARI])].filter((a) => !DINAMIK.has(a) && !kaynak.includes(`'${a}'`))
     expect(oksuz).toEqual([])
-  })
-
-  it('serit metni dört sözcüğü taşır', () => {
-    expect(Object.keys(seritMetni(odemeMetniDilden('tr'))).sort()).toEqual(['ds.bolumler', 'ds.diger-n', 'ds.konum-gizli-seviyeler', 'tx.e_konumN'])
   })
 
   it('köprü yalnız listedeki anahtarları taşır; tam sözlük (~1 MB) istemciye gitmez', () => {

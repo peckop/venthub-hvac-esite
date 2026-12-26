@@ -50,6 +50,17 @@ export function paraYaz(tutar: number, para: TeklifParaBirimi): string {
   return `${sayi} ${PARA_SIMGESI[para]}`
 }
 
+/**
+ * ÖZET para yazımı (özet şeridi ve karar kutusundaki genel toplam): simge ÖNDE ("₺14.976,58"). Prototipte iki yerde de katalog biçimleyicisi
+ * (simge önde) kullanılır; kalem tablosu ve toplamlar ise `paraYaz` ile simge sonda kalır (prototip: şerit "₺14.976,58", tablo "6.240,24 ₺").
+ * Sayı kısmı `paraYaz` ile aynıdır (tr-TR, iki ondalık, iki dilde aynı); sayı olmayan tutar çizgi olur.
+ */
+export function ozetParaYaz(tutar: number, para: TeklifParaBirimi): string {
+  if (typeof tutar !== 'number' || !Number.isFinite(tutar)) return '–'
+  const sayi = tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return `${PARA_SIMGESI[para]}${sayi}`
+}
+
 /** `2026-12-22` → `22.12.2026`; boş ya da çözülemeyen değer için boş dize. */
 export function tarihYaz(iso: string | null): string {
   if (iso === null) return ''

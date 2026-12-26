@@ -226,6 +226,20 @@ describe('bina sayfası: /tr/uygulama-alanlari/<bina> (UA-85…UA-97)', () => {
     expect(container.textContent).not.toContain('⟦')
   })
 
+  it('URN-406 madde 7a: bina sayfasında (bölüm yok) prototipteki gibi boş bölüm kabı çizilir (sayfa sütun boşluğu + masaüstünde üst 8 px tüketir); kap boştur ve bölüm de çizilir türlerde aynı kap bölümleri taşır', async () => {
+    const { container } = render(await UygulamaAlaniSayfasi(mahalOzellik('/tr/uygulama-alanlari/konut-havalandirmasi')))
+    const kap = container.querySelector<HTMLElement>('[data-ua-bolumler]')
+    expect(kap).not.toBeNull()
+    expect(kap?.children).toHaveLength(0)
+    expect(kap?.textContent).toBe('')
+    expect(kap?.style.marginTop).toBe('var(--bosluk-8)')
+    expect(kap?.previousElementSibling?.getAttribute('data-screen-label')).toBe('Bina türü · mekânlar')
+    cleanup()
+    const mekan = render(await UygulamaAlaniSayfasi(mahalOzellik('/tr/uygulama-alanlari/otopark-havalandirmasi')))
+    const kapMekan = mekan.container.querySelector<HTMLElement>('[data-ua-bolumler]')
+    expect(kapMekan?.querySelectorAll('section[id]').length).toBeGreaterThan(0)
+  })
+
   it('EN: adı EN olmayan bina 404 (TR adı ödünç alınmaz); bilinmeyen mahal kodu 404', async () => {
     await expect(UygulamaAlaniSayfasi(mahalOzellik('/en/applications/retail-and-mall-ventilation'))).rejects.toThrow('NEXT_NOT_FOUND')
     sahte.mahalListesiYukle.mockResolvedValue([])

@@ -12,8 +12,9 @@ const UYGULAMA = join(__dirname, '../../../app/[lang]')
 
 function sabitKokKlasorleri(): string[] {
   const adlar: string[] = []
-  for (const grup of ['(vitrin)', '(panel)']) {
+  for (const grup of ['(vitrin)', '(panel)', '(panel-olcum)', '(teklif-onay)']) {
     const dizin = join(UYGULAMA, grup)
+    if (!existsSync(dizin)) continue
     for (const kayit of readdirSync(dizin, { withFileTypes: true })) {
       if (!kayit.isDirectory() || /^[[_(]/.test(kayit.name)) continue
       adlar.push(kayit.name)

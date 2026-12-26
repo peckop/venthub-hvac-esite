@@ -55,7 +55,7 @@ const MARKA_ADI: CSSProperties = { fontWeight: 600, fontSize: 'var(--size-body)'
 const GORSEL_SERIDI: CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-  gap: '1px',
+  gap: 'var(--cizgi-ince)',
   background: 'hsl(var(--border-hairline))',
   borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
 }

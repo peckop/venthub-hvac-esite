@@ -143,13 +143,13 @@ export function UygulamaAlaniGovdesi({ dil, tur, ad, mobil: mobilProp, anasayfaH
               </div>
             </section>
           ) : null}
-          {sirali.length > 0 ? (
-            <div style={{ ...KAP_STILI, marginTop: mobil ? 0 : 'var(--bosluk-8)', display: 'flex', flexDirection: 'column', gap: mobil ? 'var(--bosluk-28)' : 'var(--sayfa-ara)' }}>
-              {sirali.map((b, i) => (
-                <ApplicationSection key={b.id} id={b.id} h1={ilkBolumH1 && i === 0} baslik={b.baslik} turler={b.turler} seriler={b.seriler} mobil={mobil} metin={metin} dil={dil} />
-              ))}
-            </div>
-          ) : null}
+          {/* URN-406 madde 7a: bölüm kabı bina türünde (bölüm listesi boş) de çizilir. Prototip `UygulamaAlani.dc.html` `masa` / `mob` blokları `bolumler: []` iken bile
+              boş kabı çizer ve sayfa sütun boşluğunu (`--sayfa-ara`) + üst 8 px'i tüketir (kabul ölçümü: tek alan sayfası 1366 -65, 375 -27). Kap boştur, erişilebilirlik ağacına bir şey eklemez. */}
+          <div data-ua-bolumler="" style={{ ...KAP_STILI, marginTop: mobil ? 0 : 'var(--bosluk-8)', display: 'flex', flexDirection: 'column', gap: mobil ? 'var(--bosluk-28)' : 'var(--sayfa-ara)' }}>
+            {sirali.map((b, i) => (
+              <ApplicationSection key={b.id} id={b.id} h1={ilkBolumH1 && i === 0} baslik={b.baslik} turler={b.turler} seriler={b.seriler} mobil={mobil} metin={metin} dil={dil} />
+            ))}
+          </div>
         </div>
       </div>
     </main>

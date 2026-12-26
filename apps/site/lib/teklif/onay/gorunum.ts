@@ -11,7 +11,7 @@ import type { SecimKaydiVerisi } from '@/components/ds/product/SecimKaydi'
 import { secimBaglamiSemasi } from '@/lib/teklif/secim-baglami'
 import { UYARI_ESIGI_GUN, kalanGun, type TeklifParaBirimi } from './bicim'
 
-export { UYARI_ESIGI_GUN, bugunIso, iskontoYaz, kalanGun, miktarYaz, paraYaz, tarihYaz } from './bicim'
+export { UYARI_ESIGI_GUN, bugunIso, iskontoYaz, kalanGun, miktarYaz, ozetParaYaz, paraYaz, tarihYaz } from './bicim'
 export type { TeklifParaBirimi } from './bicim'
 
 /** Belge durumları: prototipteki `bl.d-*` sözlük anahtarlarının kümesi (TO-18). */

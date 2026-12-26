@@ -20,7 +20,7 @@ export function BrandTile({ ad, logo, href, onClick, mobil = false, style }: Bra
   const MOB = React.useContext(OlcuBaglam)
   return (
     <Card {...kartOznitelikleri(href, onClick)} title={ad} dolgu={MOB ? 'var(--bosluk-12)' : '12px 16px'} style={{ alignItems: 'center', justifyContent: 'center', height: MOB ? 'var(--bosluk-72, 72px)' : mobil ? '64px' : '96px', borderRadius: MOB ? 'var(--radius-kart)' : undefined, ...style }}>
-      <img src={guvenliAdres(logo)} alt={ad} style={MOB ? { width: '82%', height: '32px', objectFit: 'contain' } : { width: '100%', height: '48px', objectFit: 'contain' }} />
+      <img src={guvenliAdres(logo)} alt={ad} loading="lazy" decoding="async" style={MOB ? { width: '82%', height: '32px', objectFit: 'contain' } : { width: '100%', height: '48px', objectFit: 'contain' }} />
     </Card>
   )
 }

@@ -24,7 +24,7 @@ const ILK = yazilar[0]
 if (ILK === undefined) throw new Error('fikstür boş')
 
 const ozet = (kod: string, slug: string, id: string): KatalogYaziOzeti => ({
-  id, kod, slug_tr: slug, slug_en: null, baslik_tr: `Başlık ${kod}`, baslik_en: null, kart_ozeti_tr: 'Kart özeti', kart_ozeti_en: null, raf: 'verimlilik', okuma_dk: 12, guncelleme_tarihi: '2026-12-01',
+  id, kod, slug_tr: slug, slug_en: null, baslik_tr: `Başlık ${kod}`, baslik_en: null, kart_ozeti_tr: 'Kart özeti', kart_ozeti_en: null, raf: 'verimlilik', okuma_dk: 12, guncelleme_tarihi: '2026-12-01', yayin_tarihi: null,
 })
 const OZETLER = yazilar.map((y, i) => ozet(y.kod, y.slug_tr, `y-${i}`))
 const yaziSatiri = (govde: unknown, ek: Partial<KatalogYazi> = {}): KatalogYazi => ({ ...OZETLER[0]!, ozet_tr: 'Meta açıklaması', govde: govde as KatalogYazi['govde'], ...ek })

@@ -85,11 +85,10 @@ export function FiltrePaneli({
     )
   return (
     <>
-      <section aria-labelledby="arama-filtre" className="hidden md:flex" style={KUTU} data-arama-filtre="">
+      <div role="group" aria-label={metin['ds.filtrele']} className="hidden md:flex" style={KUTU} data-arama-filtre="">
         <div style={BASLIK_SATIRI}>
-          <h2 id="arama-filtre" style={{ margin: 0, fontSize: 'var(--size-editorial)', fontWeight: 600, lineHeight: 1.3 }}>
-            {metin['ds.filtrele']}
-          </h2>
+          {/* Prototip `Arama.dc` (satır 18, 84): grup etiketi span; başlık ağacına h2 eklenmez. */}
+          <span style={{ fontSize: 'var(--size-editorial)', fontWeight: 600, lineHeight: 1.3 }}>{metin['ds.filtrele']}</span>
           {temizleAdresi === null ? null : (
             <Chip onClick={git(temizleAdresi)} style={TEMIZLE} data-arama-temizle="">
               {metin['t.temizle']}
@@ -98,7 +97,7 @@ export function FiltrePaneli({
         </div>
         {grup(metin['ds.urun-turu'] ?? '', turler)}
         {grup(metin['t.marka'] ?? '', markalar)}
-      </section>
+      </div>
 
       {/* `contents`: kap kutu üretmez; içindeki yüzen düğme ve panel konumludur, yüksekliği 0 olan kap sayfa sütununun 24 px aralığını boşuna eklemesin (AR, Tasarım 23 Aralık: kart y176). */}
       <div className="contents md:hidden" data-arama-filtre-mobil="">

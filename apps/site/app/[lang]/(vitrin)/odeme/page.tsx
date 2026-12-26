@@ -53,7 +53,6 @@ export default async function OdemeRotasi({ params }: Ozellikler) {
       dil={lang}
       metin={odemeMetniDilden(lang)}
       adresler={{
-        anasayfa: `/${lang}`,
         urunler: rotaAdresi('kok', 'urunler', lang) ?? `/${lang}`,
         giris: rotaAdresi('sabit', 'giris', lang),
         onBilgi: rotaAdresi('sabit', 'yasal-onbilgi', lang),

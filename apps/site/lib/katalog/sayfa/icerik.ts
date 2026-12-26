@@ -2,8 +2,10 @@ import type { Dil } from '@/lib/dil'
 import { modelAdresParcasi } from '@/lib/katalog/model-adresi'
 import { BOLUMLER, adresCoz, type RotaTuru } from '@/lib/rota'
 import type { KatalogKategoriSayimi, KategoriDugumu } from '@/lib/services/katalog'
+import { turSirasiylaDiz } from '@/lib/services/katalog/aile'
 import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { sayfaYolu } from './cozum'
+import { kasaSerisiMi } from './kasa-iliskisi'
 import { seriKaydiOku, seriKisaAdMetni } from './seri-kaydi'
 
 /**
@@ -158,6 +160,22 @@ export interface KokSerisi {
   modelSayisi: number
 }
 
+/**
+ * Yan ağaçtaki seri düğümü (prototip `katalog.js` `agac`: `seri.kart:false` olan kasa serisi tür listesinde YOK, ad `s.kisa || s.ad`): modeli olmayan, adı bu dilde boş
+ * ve kasa serisi (`kasaSerisiMi`, ör. AVENS QE-B Kasa: kendi kartı ve ağaç satırı yoktur, üst serinin kasalar bölümündedir) `null`. Görünen ad kısa ad, yoksa tam ad.
+ */
+function kokSerisi(aile: KatalogMarkaSerisi, dil: Dil, markaAdi: ReadonlyMap<string, string>): KokSerisi | null {
+  if (!(aile.model_sayisi > 0) || kasaSerisiMi(aile.kod)) return null
+  const [kart] = seriKartlari([aile], dil)
+  if (kart === undefined) return null
+  const seri: KokSerisi = { slug: kart.slug, ad: kart.kisaAd ?? kart.ad, modelSayisi: aile.model_sayisi }
+  const marka = markaAdi.get(aile.marka_id)
+  if (marka !== undefined && marka !== '') seri.marka = marka
+  if (kart.href !== undefined) seri.href = kart.href
+  if (kart.foto !== undefined) seri.foto = kart.foto
+  return seri
+}
+
 /** Ürünler kökünde bir ürün türü (grubun alt kategorisi): ad, adres, fotoğraf, model toplamı ve serileri. */
 export interface KokTuru {
   slug: string
@@ -190,6 +208,8 @@ export function kokGruplari(
   markalar: readonly KatalogMarka[] = [],
 ): KokGrubu[] {
   const markaAdi = new Map(markalar.map((m) => [m.id, m.ad.trim()]))
+  // Yan ağaçta seriler tür sayfasındaki sırayla (prototip `agac` → `tur()` → `d.aile` sırası = `tur_sira`, KTL-225; menü de aynı): `tur_sira` > 0 önce, 0 sonda, eşitlikte okuma sırası (`sira`, `kod`, `id`).
+  const turSirali = turSirasiylaDiz(seriler)
   const gruplar: KokGrubu[] = []
   for (const dugum of dugumler) {
     const ad = dilAdi(dugum.ad_tr, dugum.ad_en, dil)
@@ -199,17 +219,11 @@ export function kokGruplari(
       const turAd = dilAdi(cocuk.ad_tr, cocuk.ad_en, dil)
       if (turAd === null) continue
       const turSerileri: KokSerisi[] = []
-      for (const aile of seriler) {
+      for (const aile of turSirali) {
         // Eşleme aile.kategori_id üzerinden; modeli olmayan seri kaynak yükleyicide zaten yok, yine de sayı 0 ise girmez.
-        if (aile.kategori_id !== cocuk.id || !(aile.model_sayisi > 0)) continue
-        const [kart] = seriKartlari([aile], dil)
-        if (kart === undefined) continue
-        const seri: KokSerisi = { slug: kart.slug, ad: kart.ad, modelSayisi: aile.model_sayisi }
-        const marka = markaAdi.get(aile.marka_id)
-        if (marka !== undefined && marka !== '') seri.marka = marka
-        if (kart.href !== undefined) seri.href = kart.href
-        if (kart.foto !== undefined) seri.foto = kart.foto
-        turSerileri.push(seri)
+        if (aile.kategori_id !== cocuk.id) continue
+        const seri = kokSerisi(aile, dil, markaAdi)
+        if (seri !== null) turSerileri.push(seri)
       }
       const tur: KokTuru = { slug: slugKolonu(cocuk, dil) ?? cocuk.kod, ad: turAd, modelSayisi: dalToplami(cocuk, dil, sayilar), seriler: turSerileri }
       const href = urunlerAdresi(dil, slugKolonu(cocuk, dil), ['kategori'])
@@ -222,16 +236,10 @@ export function kokGruplari(
     // Yaprak kök (alt kategorisi yok, serileri doğrudan köke bağlı, ör. Jet Fanlar): ağaçta ve kartta tek tür satırı kökün kendisidir (GR-22/23).
     const dogrudanSeriler: KokSerisi[] = []
     if (dugum.cocuklar.length === 0) {
-      for (const aile of seriler) {
-        if (aile.kategori_id !== dugum.id || !(aile.model_sayisi > 0)) continue
-        const [kart] = seriKartlari([aile], dil)
-        if (kart === undefined) continue
-        const seri: KokSerisi = { slug: kart.slug, ad: kart.ad, modelSayisi: aile.model_sayisi }
-        const marka = markaAdi.get(aile.marka_id)
-        if (marka !== undefined && marka !== '') seri.marka = marka
-        if (kart.href !== undefined) seri.href = kart.href
-        if (kart.foto !== undefined) seri.foto = kart.foto
-        dogrudanSeriler.push(seri)
+      for (const aile of turSirali) {
+        if (aile.kategori_id !== dugum.id) continue
+        const seri = kokSerisi(aile, dil, markaAdi)
+        if (seri !== null) dogrudanSeriler.push(seri)
       }
     }
     const grup: KokGrubu = { slug: slugKolonu(dugum, dil) ?? dugum.kod, ad, modelSayisi: dalToplami(dugum, dil, sayilar), turler }

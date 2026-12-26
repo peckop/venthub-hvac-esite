@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 
+import { DepoKapsamiBaglam, kapsamliAnahtar } from '@/components/ds/listing/DepoKapsami'
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
 import { adresiOku, adresiYaz } from '@/lib/panel/liste/adres'
 import { csvUret, dosyaAdi,excelUret } from '@/lib/panel/liste/disa-aktar'
-import { ADAY_KAYIT_SINIRI, grupAdaylari, grupla, ozetle, ozetOlculeri } from '@/lib/panel/liste/grup-ozet'
+import { ADAY_KAYIT_SINIRI, type Grup, grupAdaylari, grupla, ozetle, ozetOlculeri } from '@/lib/panel/liste/grup-ozet'
 import { type EslesmeFonksiyonu,motor, otoSuzgecSutunlari, suzgecSayilari } from '@/lib/panel/liste/motor'
 import { saklananOku, saklananYaz, siraKaydiYaz, tarayiciDeposu } from '@/lib/panel/liste/tercih'
 import { type ListeDurumu,OLCU_KAYIT_SAYISI, SAYFA_BOYUTU } from '@/lib/panel/liste/tipler'
@@ -14,7 +15,7 @@ import { type ListeDurumu,OLCU_KAYIT_SAYISI, SAYFA_BOYUTU } from '@/lib/panel/li
 import { ListeCekirdegi } from './cekirdek'
 import { dosyaIndir, listeyiIndir } from './indir'
 import { ozetIndirimi,OzetTablosu } from './ozet-tablosu'
-import type { ListeOrtak } from './tipler'
+import type { ListeOrtak, ListeSutunu } from './tipler'
 
 /**
  * İSTEMCİ kipi (şartname D-2): veri dizisi (≤2000 kayıt) bellekte süzülür, aranır, sıralanır ve sayfalanır. Durum adreste `lk-` parametreleridir
@@ -53,9 +54,38 @@ export interface AracSuzgeci {
 
 const sabitAbone = (): (() => void) => () => undefined
 
+/**
+ * Grup sırası ve toplamı (TSR-263, Satış isteği). Motor gruplara Türkçe doğal (alfabetik) sıra verir; gruplanan sütunun süzgeç ayarı `degerler` bildiriyorsa
+ * gruplar O sırada gelir (görünen adlarıyla; listede olmayanlar kendi sırasıyla sonda, boş değer en sonda). Sütunda `toplamlayici` varsa grup toplamı onun
+ * yazısıdır (ondalık kaybı çağıranın biçimindedir), yoksa motorun ortak birimli toplamı kalır.
+ */
+export function gruplariDuzenle<T>(gruplar: Grup<T>[], sutunlar: readonly ListeSutunu<T>[], grupSutunu: string): Grup<T>[] {
+  const sutun = sutunlar.find((s) => s.id === grupSutunu)
+  const kodlar = sutun?.suzgec?.degerler
+  const adlar = kodlar === undefined ? undefined : kodlar.map((k) => sutun?.suzgec?.etiket?.(k) ?? k)
+  const yer = (d: string): number => {
+    const i = adlar?.indexOf(d) ?? -1
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i
+  }
+  const sirali = adlar === undefined ? gruplar : [...gruplar].sort((a, b) => (a.deger === '' ? (b.deger === '' ? 0 : 1) : b.deger === '' ? -1 : yer(a.deger) - yer(b.deger)))
+  const toplayicilar = sutunlar.filter((s) => s.toplamlayici !== undefined)
+  if (toplayicilar.length === 0) return sirali
+  return sirali.map((g) => {
+    const toplamlar = { ...g.toplamlar }
+    for (const s of toplayicilar) {
+      const yazi = s.toplamlayici?.(g.kayitlar)
+      if (yazi !== undefined && yazi !== '') toplamlar[s.id] = yazi
+    }
+    return { ...g, toplamlar }
+  })
+}
+
 export function IstemciListe<T>(p: IstemciListeProps<T>) {
   const { kayitlar, sutunlar, kimlik, metin, dil, kapat = {}, suzgecTercihi } = p
   const M = (k: string): string => metin[k] ?? ''
+  // Depo kapsamı (kullanıcı+kiracı, TSR-299): süzgeç tercihi ve sıra kaydı anahtarları buna bağlanır; kapsam yoksa sıra kaydı yazılmaz.
+  const kapsam = useContext(DepoKapsamiBaglam)
+  const tercihAnahtari = suzgecTercihi === undefined ? undefined : kapsamliAnahtar(suzgecTercihi.anahtar, kapsam)
   const [durumHam, setDurum] = useState<ListeDurumu>(() => {
     const ilk = adresiOku(p.sorgu ?? '')
     return p.aramaAdreste === false ? { ...ilk, arama: '' } : ilk
@@ -72,7 +102,7 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
   const gecerliKodlar = tercihSutunu?.suzgec?.degerler ?? []
   const sakli = useSyncExternalStore(
     sabitAbone,
-    () => (suzgecTercihi === undefined ? null : saklananOku(tarayiciDeposu('local'), suzgecTercihi.anahtar, gecerliKodlar)),
+    () => (tercihAnahtari === undefined ? null : saklananOku(tarayiciDeposu('local'), tercihAnahtari, gecerliKodlar)),
     () => null,
   )
   const [elle, setElle] = useState(false)
@@ -95,7 +125,7 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
       const yd = yeni.suzgec[suzgecTercihi.sutun] ?? null
       if ((durum.suzgec[suzgecTercihi.sutun] ?? null) !== yd) {
         setElle(true)
-        saklananYaz(tarayiciDeposu('local'), suzgecTercihi.anahtar, yd)
+        saklananYaz(tarayiciDeposu('local'), tercihAnahtari ?? suzgecTercihi.anahtar, yd)
       }
     }
     setDurum(yeni)
@@ -121,8 +151,8 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
   const idImza = sonuc.ids.join('|')
   // LK-13: süzülmüş ve sıralı kimlik listesi oturum deposuna (kayıt kartında önceki/sonraki).
   useEffect(() => {
-    siraKaydiYaz(tarayiciDeposu('session'), p.ad, idImza === '' ? [] : idImza.split('|'))
-  }, [p.ad, idImza])
+    siraKaydiYaz(tarayiciDeposu('session'), p.ad, idImza === '' ? [] : idImza.split('|'), kapsam)
+  }, [p.ad, idImza, kapsam])
 
   const aracSayilari = (p.aracSuzgecAyarlari ?? []).map((a) => a.sutun).filter((id) => !acikSuzgec.includes(id))
   const sayilar = suzgecSayilari(kayitlar, sutunlar, durum, [...acikSuzgec, ...aracSayilari], dil, p.eslesir, tohumlar, p.aramaMetni)
@@ -251,7 +281,7 @@ export function IstemciListe<T>(p: IstemciListeProps<T>) {
     })
   }
 
-  const gruplu = durum.grup === null ? undefined : { gruplar: grupla(sonuc.suzulen, sutunlar, durum.grup, dil) }
+  const gruplu = durum.grup === null ? undefined : { gruplar: gruplariDuzenle(grupla(sonuc.suzulen, sutunlar, durum.grup, dil), sutunlar, durum.grup) }
 
   return (
     <ListeCekirdegi

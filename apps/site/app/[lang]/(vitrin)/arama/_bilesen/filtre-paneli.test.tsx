@@ -57,7 +57,11 @@ describe('FiltrePaneli', () => {
     // Etiket grubun ilk çocuğu, çipler ondan sonraki kapta.
     expect(grup.children[0]?.textContent).toBe('Ürün türü')
     expect(grup.children[1]?.querySelectorAll('button')).toHaveLength(2)
-    expect(within(panel as HTMLElement).getByRole('heading', { level: 2, name: 'Filtrele' }).style.lineHeight).toBe('1.3')
+    // TSR-292: prototip gibi başlık değil grup etiketi (span); h2 yok, panel adlı grup.
+    expect(within(panel as HTMLElement).queryByRole('heading', { level: 2 })).toBeNull()
+    expect((panel as HTMLElement).getAttribute('role')).toBe('group')
+    expect((panel as HTMLElement).getAttribute('aria-label')).toBe('Filtrele')
+    expect(within(panel as HTMLElement).getByText('Filtrele').style.lineHeight).toBe('1.3')
   })
 
   it('AR-34: yüzen Filtrele düğmesi yalnız md altında; seçili çip sayısı rozette', () => {

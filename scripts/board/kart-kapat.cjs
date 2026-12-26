@@ -48,15 +48,18 @@ function kartKapatSatirlari(pr, govde, depo = 'peckop/venthub-hvac-esite') {
  * Açık kartlardan birleşmiş PR'i olanlar.
  * @param kartlar [{ no, columnId, status }]  (no: kart numarası)
  * @param prler   [{ number, body, mergedAt }] yalnız birleşmiş PR'ler
- * @returns { tek: [{no, prler:[n]}], cok: [{no, prler:[n,n]}] }  tek = kapatılmalı, cok = değerlendirilmeli
+ * @returns { tek: [{no, prler:[n]}], cok: [{no, prler:[n,n]}] }  tek = kapatılmalı, cok = değerlendirilmeli (çok PR'li ya da PR'i "(sürüyor)" işaretli)
  */
 function birlesmisPrliAcikKartlar(kartlar, prler) {
   const kartPr = new Map()
+  const suruyor = new Set() // ARC-443: tek PR'i "(sürüyor)" işaretli kart bilerek açık, "kapatılmalı" sayılmaz (cok'a düşer)
+  const SURUYOR = require('./kart-kapat-otomatik.cjs').suruyorMu
   for (const p of prler || []) {
     if (!p || !p.mergedAt) continue
     for (const no of kanbanNumaralari(p.body)) {
       if (!kartPr.has(no)) kartPr.set(no, [])
       kartPr.get(no).push(p.number)
+      if (SURUYOR(p.body, no)) suruyor.add(no)
     }
   }
   const tek = []
@@ -66,7 +69,7 @@ function birlesmisPrliAcikKartlar(kartlar, prler) {
     if (k.columnId === 'done' || k.status === 'completed' || k.status === 'archived') continue
     const liste = kartPr.get(String(k.no).toLocaleUpperCase('tr'))
     if (!liste) continue
-    ;(liste.length === 1 ? tek : cok).push({ no: k.no, prler: liste })
+    ;(liste.length === 1 && !suruyor.has(String(k.no).toLocaleUpperCase('tr')) ? tek : cok).push({ no: k.no, prler: liste })
   }
   return { tek, cok }
 }

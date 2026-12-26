@@ -68,7 +68,10 @@
     "seriler": [
       "vortice-ca-in-line",
       "vortice-ca-in-line-quiet",
-      "vortice-ca-in-line-quiet-es"
+      "vortice-ca-in-line-quiet-es",
+      "vortice-ca-we-d",
+      "vortice-radon-range-circular",
+      "vortice-radon-range-roof"
     ],
     "kapak": "katalog/ca-in-line/z90.jpg",
     "katmanli": true,
@@ -342,7 +345,7 @@
     "aile": "seat-jet",
     "ad": "JET",
     "marka": "SEAT",
-    "sayfaSayisi": null,
+    "sayfaSayisi": 52,
     "diller": [
       "en"
     ],
@@ -351,11 +354,11 @@
     ],
     "kapak": "katalog/seat-jet/z4.jpg",
     "katmanli": true,
-    "pdf": null,
-    "mb": null,
+    "pdf": "katalog/seat/seat-brochure-2024-11.pdf",
+    "mb": 4.6,
     "baski": null,
-    "durum": "eski",
-    "dosyaAdi": "JET.pdf"
+    "durum": "kontrol-edilmedi",
+    "dosyaAdi": "seat-brochure-2024-11.pdf"
   },
   {
     "aile": "seat",
@@ -399,7 +402,7 @@
     "aile": "storm",
     "ad": "STORM",
     "marka": "SEAT",
-    "sayfaSayisi": null,
+    "sayfaSayisi": 52,
     "diller": [
       "en"
     ],
@@ -408,11 +411,11 @@
     ],
     "kapak": "katalog/storm/z4.jpg",
     "katmanli": true,
-    "pdf": null,
-    "mb": null,
+    "pdf": "katalog/seat/seat-brochure-2024-11.pdf",
+    "mb": 4.6,
     "baski": null,
-    "durum": "eski",
-    "dosyaAdi": "Storm_series.pdf"
+    "durum": "kontrol-edilmedi",
+    "dosyaAdi": "seat-brochure-2024-11.pdf"
   },
   {
     "aile": "torrette",

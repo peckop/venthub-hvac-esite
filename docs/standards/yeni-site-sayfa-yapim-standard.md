@@ -118,3 +118,10 @@ Kabul ölçümü (S12) aynı numaralarla yazılır: `XX-1 · eşit`, `XX-7 · fa
   ayrıca çıkarılmaz; **yoksa şartnameyi TASARIM bu cetvelin biçimiyle çıkarır** (teklif listesi, teklif sayfası gibi satış ekranları dahil; hangi sahibin olduğu satırda yazılır).
 - Ölçülemeyen satır (durum bağımlı, kaynak erişilemiyor) "ölçülemedi: neden" diye yazılır; boş bırakılmaz, tahminle doldurulmaz.
 - Denetim: PR gövdesindeki `Şartname:` satırı CI kapısıyla denetlenir (ARC-424, PR 3140, `scripts/board/pr-sartname-kapisi.cjs`; yalnız `(vitrin)` ve `lib/katalog/sayfa` üretim kodu kapsanır, test ve belge muaftır); kart Done kapısı vitrin teslim kancasıyla (`KABUL: fark 0` notu + `Şartname:` bağı) denetlenir. Kapıların sahibi ARAÇ'tır.
+
+## 8. Panel ekranları
+
+- Ekranın şablonu (`.dc.html` ve `_kart` mantığı) öğe öğe, aynı yapı, yazı ve ölçüyle aktarılır; örnek veri prototipteki kayıtların aynısıdır.
+- Kodu yazan departman PR açmadan önce 1366 ve 375 genişliğinde prototiple yan yana kendisi bakar ve farkı kapatır. PR gövdesine `yan yana bakıldı: <prototip yolu>.dc.html, kalan fark: yok` satırı yazılır.
+- Gerçek veri, görünüş değişmeden bağlanır.
+- PR, TASARIM tek kabul ölçümüyle kabul edilir (`TASARIM KABUL: fark 0`); ikinci tur istisnadır. İlk ölçümde çok fark çıkan ekran yamanmaz, şablondan yeniden kurulur.

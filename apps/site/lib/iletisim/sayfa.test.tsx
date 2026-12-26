@@ -53,7 +53,9 @@ describe('iletişim sayfası', () => {
     expect(within(kanal).getByText('WhatsApp')).toBeTruthy()
     expect(within(kanal).getByText('Beni arayın')).toBeTruthy()
     expect(within(kanal).getByText('E-posta')).toBeTruthy()
-    expect(within(kanal).getAllByText('—')).toHaveLength(1)
+    // OPS 26 Aralık: numara yokken WhatsApp kartının alt satırı "—" değil yerleşik "Henüz açık değil" cümlesi.
+    expect(within(kanal).queryAllByText('—')).toHaveLength(0)
+    expect(within(kanal).getByText('Henüz açık değil')).toBeTruthy()
     expect(kartlar[0]?.getAttribute('target')).toBeNull()
     expect(kartlar.every((k) => k.querySelector('img')?.getAttribute('width') === '24')).toBe(true)
     expect(document.querySelector('section#il-konu')).toBeTruthy()
@@ -108,8 +110,9 @@ describe('iletişim sayfası', () => {
     expect(wa.getAttribute('href')).toBe('https://wa.me/905550000000')
     expect(wa.getAttribute('target')).toBe('_blank')
     expect(wa.getAttribute('rel')).toContain('noopener')
-    // Yanıt süresi beyanı yok: WhatsApp kartında yalnız ad, alt satır yazılmaz.
+    // Yanıt süresi beyanı yok: WhatsApp kartının alt satırı numaranın kendisi (e-posta kartındaki gibi).
     expect(within(wa).queryByText(/dakika|minutes/)).toBeNull()
+    expect(within(wa).getByText('+905550000000')).toBeTruthy()
     // "Beni arayın" prototipte geri arama panelini açar (IL-8); panel gelene kadar konu bölümüne iner.
     expect(within(kanal).getByText('Beni arayın').closest('a')?.getAttribute('href')).toBe('#il-konu')
     expect(screen.getByText('Hemen ulaşın ya da ne yapmak istediğinizi seçin; ilgili sayfa açılır.', { selector: 'p' })).toBeTruthy()

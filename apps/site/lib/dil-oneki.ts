@@ -1,7 +1,8 @@
 import { type Dil, VARSAYILAN_DIL, dilMi, mobilVaryantParcasiMi } from './dil'
 import { sayfaBolumu } from './katalog/sayfa/bolum'
-import { kokParcasiBilinirMi, tabloKaydi } from './katalog/sayfa/tablo-kaydi'
+import { altAdiBilinirMi, kokParcasiBilinirMi, tabloKaydi } from './katalog/sayfa/tablo-kaydi'
 import { icYazimKarari } from './rota/ic-yazim'
+import { modelAdresiSkudan } from './rota/sku-adresi'
 import { adresKalktiMi, yonlendirmeHedefi } from './yonlendirme'
 
 /**
@@ -98,7 +99,7 @@ export type DilOnekiKarari =
   /** Dokunma: dil önekli, dilden bağımsız ya da proxy kapsamı dışı yol. */
   | { tur: 'gec' }
   /** Eski adres haritasında var: tek sıçrama, kalıcı. Hedef sorgusuzdur (adres şeması A7). */
-  | { tur: 'eski-adres'; durum: 308; hedefYol: string }
+  | { tur: 'eski-adres'; durum: 308; hedefYol: string; /** `?sku=` kuralı (ALT-265): hedefe taşınacak sorgu (`sku` hariç), başında `?` ya da boş. Yoksa hedef sorgusuzdur. */ sorgu?: string }
   /** Kalıcı olarak kalkmış adres (`gone.ts`): yönlendirme yok, 410. Sondaki `/` önce normalize edilir (ek sıçrama yok). */
   | { tur: 'gone'; durum: 410 }
   /** Dil önekli yolda sondaki `/` (kök hariç): normalleştirilmiş yola tek sıçrama, kalıcı (sonuç yalnız yola bağlı). */
@@ -117,6 +118,36 @@ export interface DilOnekiGirdisi extends DilSecGirdisi {
   harita?: ReadonlyMap<string, string> | undefined
   /** Kalıcı olarak kalkmış adresler (410); verilmezse `lib/yonlendirme` varsayılanı. */
   gone?: ReadonlySet<string> | undefined
+  /** İstek sorgusu (`search`, başında `?` ya da boş). Yalnız eski adres haritasındaki yolda `?sku=` kuralı için okunur (ALT-265). */
+  sorgu?: string | undefined
+}
+
+/** `sku` değeri üst sınırı: gerçek SKU kısadır; uzun değer kötü niyetli girdi sayılır ve model eşlemesi aramaz. */
+const SKU_UZUNLUK_SINIRI = 64
+/** Yeni sitenin model sayfası adresi (`<ad>-p-<sku>`): bu adrese `?sku=` eklenmişse yönlendirilmez (sayfa zaten model). */
+const MODEL_SLUG_DESENI = /-p-[a-z0-9-]+$/
+
+/**
+ * Eski adres haritasındaki yola `?sku=` eklenmişse (ALT-265): SKU rota tablosunda varsa hedef MODEL sayfasıdır, yoksa harita hedefi (seri sayfası)
+ * kalır. İki durumda da `sku` parametresi düşer, ötekiler (utm gibi) hedefe taşınır. `sku` yoksa null (eski davranış: hedef sorgusuzdur, A7).
+ */
+function skuKarari(yol: string, haritaHedefi: string | null, sorgu: string | undefined): Extract<DilOnekiKarari, { tur: 'eski-adres' }> | null {
+  if (sorgu === undefined || !sorgu.includes('sku')) return null
+  const parametreler = new URLSearchParams(sorgu)
+  if (!parametreler.has('sku')) return null
+  const sku = parametreler.get('sku') ?? ''
+  parametreler.delete('sku')
+  const kalan = parametreler.toString()
+  const dil = ilkParca(yol)
+  let model = dilMi(dil) && sku.trim() !== '' && sku.length <= SKU_UZUNLUK_SINIRI ? modelAdresiSkudan(dil, sku) : null
+  if (model !== null && !guvenliHedefMi(model, yol)) model = null
+  const sorguYeni = kalan === '' ? '' : `?${kalan}`
+  if (haritaHedefi !== null) return { tur: 'eski-adres', durum: 308, hedefYol: model ?? haritaHedefi, sorgu: sorguYeni }
+  // Haritada olmayan yol: İngilizce eski model adresi yeni sitenin seri adresiyle AYNI (`/en/products/<seri>`), haritada anahtarı yoktur. Yalnız aynı ürün
+  // kökünün tek parçalı adresinde (`/<dil>/<kök>/<ad>`) ve SKU'nun modeli aynı kökteyse yönlendirilir; yeni sitede `?sku=` hiçbir sayfada okunmaz.
+  const parcalar = yol.split('/')
+  if (model === null || parcalar.length !== 4 || MODEL_SLUG_DESENI.test(parcalar[3] ?? '') || !model.startsWith(`/${dil}/${parcalar[2] ?? ''}/`)) return null
+  return { tur: 'eski-adres', durum: 308, hedefYol: model, sorgu: sorguYeni }
 }
 
 /**
@@ -136,6 +167,8 @@ export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
 
   const eskiHedef = yonlendirmeHedefi(yol, girdi.harita)
   if (eskiHedef !== null && guvenliHedefMi(eskiHedef, yol)) {
+    const skuyla = skuKarari(yol, eskiHedef, girdi.sorgu)
+    if (skuyla !== null) return skuyla
     return { tur: 'eski-adres', durum: 308, hedefYol: eskiHedef }
   }
 
@@ -144,6 +177,8 @@ export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
   // `skipTrailingSlashRedirect` açık (next.config.ts): `/tr/x/` artık 200 ikinci kopya olurdu; tek 308 ile kırpılır.
   if (dilMi(ilk)) {
     if (yol !== girdi.yol) return { tur: 'egik-cizgi', durum: 308, hedefYol: yol }
+    const skuyaGore = skuKarari(yol, null, girdi.sorgu)
+    if (skuyaGore !== null) return skuyaGore
     // ALT-375: `/<dil>/<ürünler|uygulama-alanları|markalar>/<ad>` adresi rota tablosunda yoksa sayfa DB'ye bakmadan 404 verirdi (`sayfaCoz`), ama 404 yanıtı ISR
     // önbelleğine adres başına kalıcı kayıt girerdi (canlıda ölçüldü: MISS → HIT). Kararı proxy verir: sayfa çizilmez, kayıt oluşmaz. Gerçek (tablodaki) adres geçer.
     // İç klasör adı dışarıdan istenirse (/en/hesap) önce bu 404 (düz yanıt); bilinmeyen-ad kararı ondan sonra gelir.
@@ -151,6 +186,10 @@ export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
     const parcalar = yol.split('/')
     // /<dil>/<ad>: ilk parça rota tablosunda ve klasörlerde yoksa (/tr/rastgele) sayfa çizilmeden 404; aynı kayıt riski, aynı karar.
     if (parcalar.length === 3 && !kokParcasiBilinirMi(ilk, parcalar[2] ?? '')) return { tur: 'tabloda-yok', durum: 404 }
+    // /<dil>/<rastgele>/<ad>: kök parça bilinmiyorsa aynı karar (canlıda ölçüldü, 26 Aralık: `/tr/a/b` MISS → HIT, adres başına kalıcı 404 kaydı).
+    if (parcalar.length === 4 && !kokParcasiBilinirMi(ilk, parcalar[2] ?? '')) return { tur: 'tabloda-yok', durum: 404 }
+    // /<dil>/<bilinen kök>/<ad>: katalog bölümü değilse alt ad tabloda olmalı (yasal/yok, hesap/yok; ALT-467); parametreli kökler açık (`ALT_ADI_ACIK_KOKLER`).
+    if (parcalar.length === 4 && sayfaBolumu(ilk, parcalar[2] ?? '') === null && !altAdiBilinirMi(ilk, parcalar[2] ?? '', parcalar[3] ?? '')) return { tur: 'tabloda-yok', durum: 404 }
     if (parcalar.length === 4 && sayfaBolumu(ilk, parcalar[2] ?? '') !== null && tabloKaydi(ilk, parcalar[2] ?? '', parcalar[3] ?? '') === null) return { tur: 'tabloda-yok', durum: 404 }
     // Dış adres (`/en/account`) geçer; içeride klasöre yazmak `next.config` `rewrites()` işidir.
     return { tur: 'gec' }

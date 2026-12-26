@@ -1,9 +1,9 @@
 'use client'
 
 import { type CSSProperties, type ReactNode } from 'react'
-import { Button } from '@/components/ds/button/Button'
-import { IstemciListe, type ListeSutunu } from '@/components/panel/liste'
+import { IstemciListe, type ListeBakisi, type ListeSutunu } from '@/components/panel/liste'
 import { panelTarih } from '@/lib/panel/tarih'
+import { TalepBaslangicKartlari } from './talep-baslangic'
 import {
   DURUM_ANAHTARLARI,
   KANAL_ANAHTARLARI,
@@ -30,9 +30,9 @@ import type { TalepMetni } from './metin'
  * ekran içi seçimdir: seçili satırlarla yapılabilecek işlem (dışa aktarma, toplu eylem) SUNULMAZ.
  * KVKK: dışa aktarma (CSV/Excel), gruplama, özet tablo ve Kart görünümü bu listede KAPALIDIR (kalıbın `kapat` seçeneği, gerekçeleri aşağıda);
  * kişisel veri dosyaya, log'a ya da depoya yazılmaz. Tarayıcıda yalnız durum süzgecinin KODU saklanır.
- * SINIR: DS araç çubuğunun "Görünümü kaydet" düğmesi kullanıcı isterse o anki arama metnini adla tarayıcı depolamasına yazar; bu düğmeyi
- * kapatan bir prop DS'te yok. Arama kutusuna kişisel veri yazılırsa görünüm adıyla saklanabilir. Kalıp ayrıca süzülmüş KİMLİK listesini
- * (kişisel veri değil) oturum deposuna yazar (LK-13 sıra kaydı).
+ * Arama metni hiçbir kalıcı kayda girmez (ALT-476, TSR-299): DS araç çubuğunun "Görünümü kaydet" düğmesi yalnız süzgeç ve sütun düzenini adla saklar,
+ * adresteki arama parametresini (`lk-q`) kayda yazmaz. Kalıp ayrıca süzülmüş KİMLİK listesini (kişisel veri değil) kullanıcı+kiracı kapsamı varken
+ * oturum deposuna yazar (LK-13 sıra kaydı).
  */
 
 /** Bölüm süzgecinin tek değeri: bu tablo (`satis_talep`) Satış bölümünün kuyruğudur. */
@@ -68,10 +68,23 @@ export interface TaleplerListeProps {
  */
 const DURUM_TERCIHI = { sutun: 'durum', anahtar: 'vh-talep-durum' } as const
 
+/** Teklife çevrilebilir talep: bekleyen (`alindi`) teklif talebi (prototip `islem`). Reddet ve Teklife çevir yalnız bunlarda çizilir. */
+const cevrilebilir = (k: TalepKaydi): boolean => k.durum === 'alindi' && k.tur === 'teklif'
+
+/**
+ * Çekmecenin altındaki sabit eylem çubuğu (prototip PanelTalepler.dc.html `dPanel.eylemler`): ana = Teklife çevir, ikincil = Reddet; kapatma çekmecenin ✕'idir
+ * ("Vazgeç" yalnız yeni talep formunda vardır). İkisi de DEVRE DIŞIDIR (arkasında işlem yok); nedeni gövdedeki "Henüz açık değil" satırı söyler (yuva düğmeye ipucu almaz).
+ */
+const altEylemleri = (M: (a: string) => string): NonNullable<ListeBakisi['altEylemler']> => ({
+  ana: { ad: M('tl.cevir'), disabled: true },
+  ikincil: { ad: M('tl.reddet'), disabled: true },
+})
+
 /**
  * Açılış görünümü (OPS kararı #3933; STS-128'in "Yeni" varsayılanı geri alındı): durum süzgeci sol sütunda ("Hepsi n" ilk, sonra durumlar), açılış "Hepsi" (süzgeç yok).
- * Öncelik: adres > kayıtlı son seçim > "Hepsi". Son seçimi saklamayı ortak liste kalıbı (`suzgecTercihi`) yapar: yalnız durum kodu, kiracıya özgü anahtarla localStorage'a
- * yazılır; "Hepsi" seçilince kayıt silinir (varsayılan zaten Hepsi). Kayıtlı tercih hidrasyondan sonra okunur (sunucu çizimi "Hepsi" ile açılır).
+ * Öncelik: adres > kayıtlı son seçim > "Hepsi". Son seçimi saklamayı ortak liste kalıbı (`suzgecTercihi`) yapar: yalnız durum kodu localStorage'a yazılır, anahtar
+ * `vh-talep-durum`'dur ve kiracı kimliği İÇERMEZ (bu sayfa `depoKapsami={null}` verir; kalıp kapsam varken anahtara kullanıcı+kiracı kapsamı ekler, burada kapsam yok);
+ * "Hepsi" seçilince kayıt silinir (varsayılan zaten Hepsi). Kayıtlı tercih hidrasyondan sonra okunur (sunucu çizimi "Hepsi" ile açılır).
  */
 export function TaleplerListe(p: TaleplerListeProps) {
   return <TaleplerTablosu {...p} />
@@ -92,15 +105,18 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       ad: M('tl.c-kim'),
       esnek: true,
       siralanir: true,
+      oran: 28,
       metin: (k) => k.ad,
-      hucre: (k) => {
+      // Talep eden ad bağlantıdır (prototip: teal 600): basınca satırın hızlı bakışını (çekmece) açar; alt satırda "TL no · firma". Kalıbın `baglanti` hücresi.
+      hucre: (k, ac) => {
         const alt = firmaVeyaProje(k)
-        return { ana: k.ad, alt: alt === null ? k.no : `${k.no} · ${alt}` }
+        return { baglanti: { ad: k.ad, alt: alt === null ? k.no : `${k.no} · ${alt}`, onClick: ac } }
       },
     },
     {
       id: 'kaynak',
       ad: M('tl.c-kaynak'),
+      oran: 16,
       siralanir: true,
       metin: (k) => etiket(KAYNAK_ANAHTARLARI, k.kaynak),
       suzgecDeger: (k) => k.kaynak,
@@ -111,6 +127,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       id: 'urun',
       ad: M('tl.c-urun'),
       hiza: 'sag',
+      oran: 11,
       siralanir: true,
       metin: (k) => String(k.urunler.length),
       siraAnahtar: (k) => k.urunler.length,
@@ -119,6 +136,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
     {
       id: 'durum',
       ad: M('tl.c-durum'),
+      oran: 18,
       siralanir: true,
       metin: (k) => etiket(DURUM_ANAHTARLARI, k.durum),
       suzgecDeger: (k) => k.durum,
@@ -128,6 +146,7 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
     {
       id: 'tarih',
       ad: M('tl.c-tarih'),
+      oran: 16,
       siralanir: true,
       metin: (k) => panelTarih(k.olusturma),
       siraAnahtar: (k) => tarihMs(k.olusturma),
@@ -191,10 +210,12 @@ function TaleplerTablosu({ kayitlar, dil, metin, kesildi = false, sinir = 0, sor
       satirDurumu={(k) => ({ soluk: k.durum === 'reddedildi' })}
       kapat={{ disaAktar: KAPAT_GEREKCESI, gruplama: KAPAT_GEREKCESI, ozet: KAPAT_GEREKCESI, gorunum: KAPAT_GEREKCESI }}
       ust={kesildi ? <p role="status">{M('talep.kesildi').split('{n}').join(String(sinir))}</p> : undefined}
-      bakis={(k) => ({
+      tabloYerine={kayitlar.length === 0 ? <TalepBaslangicKartlari metin={metin} /> : undefined}
+      bakis={(k): ListeBakisi => ({
         baslik: M('tl.baslik-talep').split('{no}').join(k.no),
         // Alan satırları DS'in `ozet` listesiyle (dl, çizgisiz, 600 yazı) DEĞİL, prototipin hairline satırlarıyla `Ayrinti` içinde çizilir (PanelTalepler.dc.html çekmece).
         govde: <Ayrinti kayit={k} M={M} ozet={ozetSatirlari(k, M, etiket)} />,
+        altEylemler: cevrilebilir(k) ? altEylemleri(M) : undefined,
       })}
     />
   )
@@ -228,20 +249,14 @@ const SATIR_LISTESI: CSSProperties = { margin: 0, padding: 0, listStyle: 'none',
 const ARA_BASLIK: CSSProperties = { margin: 0, fontSize: 'var(--size-h3)', fontWeight: 600, lineHeight: 1.3 }
 const GOVDE_SOLUK: CSSProperties = { margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }
 
-/** Devre dışı çerçeveli düğmenin prototip görünümü (petrol yazı + 1 px petrol kenar); `Button` devre dışıyı soluk gri çizer, davranışı değişmez. */
-const KAPALI_CERCEVELI: CSSProperties = { color: 'hsl(var(--primary-navy))', border: 'var(--cizgi-ince) solid hsl(var(--primary-navy))', background: 'hsl(var(--surface-card))' }
-/** Prototipte "Teklife çevir" dolu kiremit; devre dışı `Button` soluk gri çizer. Davranış (disabled, title) aynen kalır. */
-const KAPALI_ANA: CSSProperties = { background: 'hsl(var(--eylem-ana, var(--action-terracotta-deep)))', color: 'hsl(var(--text-on-dark))', minWidth: 'var(--dugme-ana-min, 120px)' }
-
 const bosDeger = (v: ReactNode): boolean => v === null || v === undefined || v === '' || v === '–' || v === '—' || v === '-'
 
 /**
- * Çekmece gövdesi: alan satırları (hairline, prototip), istenen ürünler ve DEVRE DIŞI işlem düğmeleri.
- * KALIP SINIRI: prototipte işlem düğmeleri çekmecenin ALTINA SABİT çubuktur (Vazgeç | Reddet | Teklife çevir); `RecordPeek` altBolum/eylemler yuvasını
- * dışarı açmıyor ve gövde, kaydırılan alanın içinde. Burada düğmeler gövdenin sonunda, hairline üst çizgili satırda sağa dizilir; sabit çubuk ve "Vazgeç" kalıpta.
+ * Çekmece gövdesi: alan satırları (hairline, prototip) ve istenen ürünler. İşlem düğmeleri gövdede DEĞİL, kalıbın `altEylemler` yuvasındadır (sabit alt çubuk, `altEylemleri`);
+ * düğmeler devre dışı olduğundan nedeni ("Henüz açık değil") burada, ürünlerin altında tek satır yazılır.
  */
 function Ayrinti({ kayit, M, ozet }: { kayit: TalepKaydi; M: (a: string) => string; ozet: Array<[string, ReactNode]> }) {
-  const ceviriyor = kayit.durum === 'alindi' && kayit.tur === 'teklif'
+  const ceviriyor = cevrilebilir(kayit)
   const satirlar = ozet.filter(([, v]) => !bosDeger(v))
   const hedef = M('pu.henuz-acik-degil')
   return (
@@ -271,12 +286,7 @@ function Ayrinti({ kayit, M, ozet }: { kayit: TalepKaydi; M: (a: string) => stri
           </ul>
         )}
       </section>
-      {ceviriyor ? (
-        <div data-talep-islemler="" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 'var(--bosluk-8)', paddingTop: 'var(--bosluk-12)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
-          <Button tur="cerceveli" disabled aria-disabled="true" title={hedef} style={KAPALI_CERCEVELI}>{M('tl.reddet')}</Button>
-          <Button tur="ana" disabled aria-disabled="true" title={hedef} style={KAPALI_ANA}>{M('tl.cevir')}</Button>
-        </div>
-      ) : null}
+      {ceviriyor ? <p data-talep-islem-not="" style={GOVDE_SOLUK}>{hedef}</p> : null}
     </div>
   )
 }

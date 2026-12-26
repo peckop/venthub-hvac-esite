@@ -89,6 +89,27 @@
         "_not",
         "_not.kat"
       ]
+    },
+    "servis.tr.ek": {
+      "dosya": "servis/assets/ornek/sozluk-ek.tr.json",
+      "sha256": "37f355f5e94a73b104924d09212ffdf83b730c5f7963cd613d1d5a3ea756453e",
+      "ustAnahtar": 10107,
+      "yaprak": 10106,
+      "meta": [
+        "_not.kat"
+      ]
+    },
+    "servis.en": {
+      "dosya": "servis/assets/ornek/sozluk.en.json",
+      "sha256": "f98aea69c0d58197955ebfebee359d3f32b5513a28aea00116e49433df8db1d1",
+      "ustAnahtar": 12102,
+      "yaprak": 12098,
+      "meta": [
+        "_damga",
+        "_eksik",
+        "_not",
+        "_not.kat"
+      ]
     }
   },
   "sayim": {
@@ -98,8 +119,9 @@
     "vitrinEn": 10769,
     "vitrineOzgu": 1146,
     "stokEk": 152,
+    "servisEk": 8,
     "cikarilan": 12,
-    "cikti": 11242,
+    "cikti": 11250,
     "cakismaTr": 34,
     "cakismaEn": 43,
     "trEsitEn": 138
@@ -1881,6 +1903,26 @@
     "yon.t-301",
     "yon.t-302"
   ],
+  "servisAnahtarlari": [
+    "pn.firsatlar",
+    "pn.ay-eposta",
+    "pn.ay-onay-kural",
+    "pn.ay-ortak",
+    "ik.dizin-baslik",
+    "ik.dizin-alt",
+    "ik.dizin-not",
+    "ma.yetki-firma-not"
+  ],
+  "servisEk": [
+    "ik.dizin-alt",
+    "ik.dizin-baslik",
+    "ik.dizin-not",
+    "ma.yetki-firma-not",
+    "pn.ay-eposta",
+    "pn.ay-onay-kural",
+    "pn.ay-ortak",
+    "pn.firsatlar"
+  ],
   "cikarilan": [
     "ck.tut",
     "ck.tut-bitti",
@@ -1918,12 +1960,12 @@
   },
   "cikti": {
     "tr.ts": {
-      "sha256": "2f3093e57c529a509c7f3e4ac49b49d3da84e9394cd84ee5f8008d90dc536d5d",
-      "yaprak": 11242
+      "sha256": "ee62899124c7c8c8c82147871e67703a41d319f22047b41ddb096d53c17d7d39",
+      "yaprak": 11250
     },
     "en.ts": {
-      "sha256": "0a7224da7b5a2a7c4f98cd29daa7f527bf8da3902c07bb2ee8de65cf96ee2a45",
-      "yaprak": 11242
+      "sha256": "60b411f39182a3c0bee01023b0029371a087cfa0e939b869c73dedca7c155b8b",
+      "yaprak": 11250
     }
   }
 }

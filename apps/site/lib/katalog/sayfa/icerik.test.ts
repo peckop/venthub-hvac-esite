@@ -198,6 +198,24 @@ describe('kart görseli (foto)', () => {
     expect(g4).not.toHaveProperty('foto')
   })
 
+  it('URN-406 yan ağaç: seriler tur_sira sırasında (0 sonda), kasa serisi (QE-B Kasa) yok, görünen ad kısa ad; girdi değişmez', () => {
+    const agac = [kategori({ id: 'g', kod: 'g', ad_tr: 'Grup', cocuklar: [kategori({ id: 't', kod: 't', ad_tr: 'Banyo Fanları' })] })]
+    const s = (kod: string, ek: Record<string, unknown>) => aile({ id: kod, kod, kategori_id: 't', model_sayisi: 2, ...ek } as Partial<KatalogAile>)
+    const seriler = [
+      s('vortice-notus', { ad_tr: 'Notus Serisi', tur_sira: 190 }),
+      s('avens-qe-b-kasa', { ad_tr: 'AVenS QE-B Kasa Serisi', kisa_ad_tr: 'QE-B Kasa', tur_sira: 180, marka_id: 'avens' }),
+      s('vortice-punto', { ad_tr: 'Punto Serisi', tur_sira: 90 }),
+      s('vortice-sirasiz', { ad_tr: 'Sırasız', tur_sira: 0 }),
+      s('vortice-ariett', { ad_tr: 'Ariett Banyo Fanları', kisa_ad_tr: 'Ariett', tur_sira: 10 }),
+      s('vortice-flexo', { ad_tr: 'Punto Evo / Flexo Banyo Fanları', kisa_ad_tr: 'Punto Evo / Flexo', tur_sira: 160 }),
+    ] as never
+    const once = JSON.stringify(seriler)
+    const [g] = kokGruplari(agac, 'tr', new Map(), seriler, [])
+    const adlar = g?.turler[0]?.seriler.map((x) => x.ad)
+    expect(adlar).toEqual(['Ariett', 'Punto Serisi', 'Punto Evo / Flexo', 'Notus Serisi', 'Sırasız'])
+    expect(JSON.stringify(seriler)).toBe(once)
+  })
+
   it('türsüz grup (Jet Fanlar): serileri doğrudan köke bağlıysa tek tür satırı kökün kendisidir, kapak ilk serinin kapağıdır', () => {
     const SERI = 'https://medya.venthub.com.tr/urun/cccccccccccccccc.webp'
     const agac = [kategori({ id: 'jet', kod: 'jet', ad_tr: 'Jet Fanlar' }), kategori({ id: 'bos', kod: 'bos', ad_tr: 'Boş Grup' })]

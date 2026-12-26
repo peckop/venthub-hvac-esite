@@ -248,6 +248,8 @@ export interface ModelSayfaVerisi {
   seriAdi?: string
   /** Serinin TAM adı ("Lineo Quiet Sessiz Kanal Fanları"): çekmece başlığı ve satır alt metni (prototip `seriAd = SE.ad`); `seriAdi` kısa ad. */
   seriTamAdi?: string
+  /** Serinin ÜST AİLE adı ("CA MD", "Lineo"); komşu çipinde model adından atılacak sözcüklere katılır (URN-414). Üst ailesi yoksa ya da okunamadıysa yok. */
+  seriUstAdi?: string
   /** Serinin kodu (ana sayfa "Son baktıklarınız" kaydı, URN-265): `seri → kök kategori` haritasıyla son bakılan grubu bulur. */
   seriSlug?: string
   kod: string
@@ -892,6 +894,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   if (seriAdiHam !== null) veri.seriAdi = seriAdiHam
   const seriTam = seri === null ? null : dilAdi(seri.ad_tr, seri.ad_en, dil)
   if (seriTam !== null) veri.seriTamAdi = seriTam
+  if (ustSatiri !== null && ustSatiri.ad.trim() !== '') veri.seriUstAdi = ustSatiri.ad.trim()
   if (seri !== null && seri.kod.trim() !== '') veri.seriSlug = seri.kod
   if (seriHref !== undefined) veri.seriHref = seriHref
   const cap = teknikSayi(model.teknik, ['diameter_mm'])

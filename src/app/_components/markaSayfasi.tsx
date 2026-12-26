@@ -7,7 +7,7 @@ import { brandText, HVAC_BRANDS } from '@/data/brands'
 import { en } from '@/i18n/dictionaries/en'
 import { tr } from '@/i18n/dictionaries/tr'
 import { getDictValue } from '@/i18n/getDictValue'
-import { discoveryTag, PRODUCTS_DISCOVERY_TAG } from '@/lib/cache/tags'
+import { kesifEtiketleri } from '@/lib/cache/tags'
 import { familyName } from '@/lib/i18n/familyName'
 import { listeFiyatiniSuz } from '@/lib/pricing/teklifModuSuzgeci'
 import { ACIKLAMA_ASGARI, aciklamaKirp } from '@/lib/seo/aciklamaKirp'
@@ -50,7 +50,7 @@ export function markaBul(slug: string): Marka | null {
 const getCachedMarkaUrunSayisi = (lang: string, tenantId: string, markaAdi: string) => unstable_cache(
   async () => getBrandFamilyCount(supabaseStaticClient, markaAdi),
   ['brand-active-product-count', lang, tenantId, markaAdi],
-  { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
+  { tags: kesifEtiketleri(tenantId, ['product_families', 'brands', 'products']), revalidate: 86400 }
 )()
 
 /** Aynı render'da (üst veri + gövde) tekrarlanan sayımı tekilleştirir (kural 6). */
@@ -131,7 +131,7 @@ function markaMetinleri(lang: string, brand: Marka, urunsuz: boolean) {
 export const getCachedMarkaKatalogOzeti = (lang: string, tenantId: string, markaAdi: string) => unstable_cache(
   async () => getBrandCatalogSummary(supabaseStaticClient, markaAdi),
   ['brand-catalog-summary', lang, tenantId, markaAdi],
-  { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
+  { tags: kesifEtiketleri(tenantId, ['product_families', 'brands', 'products', 'categories']), revalidate: 86400 }
 )()
 
 /** Markanın katalog özetini okur; okuyamazsa FIRLATIR. Testte enjekte edilir (`MarkaSayfasi` → `katalogOzeti`). */
@@ -224,7 +224,7 @@ export const MARKA_AILE_AZAMI = 12
 export const getCachedMarkaAileleri = (lang: string, tenantId: string, markaAdi: string) => unstable_cache(
   async () => (await getFamiliesEnriched(supabaseStaticClient, { brand: markaAdi, limit: MARKA_AILE_AZAMI })).items,
   ['brand-families', lang, tenantId, markaAdi],
-  { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
+  { tags: kesifEtiketleri(tenantId, ['product_families', 'brands', 'products', 'product_images']), revalidate: 86400 }
 )()
 
 /** Markanın vitrin ailelerini okur; okuyamazsa FIRLATIR. Testte enjekte edilir (`MarkaSayfasi` → `aileler`). */

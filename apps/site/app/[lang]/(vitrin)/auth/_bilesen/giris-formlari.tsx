@@ -80,6 +80,28 @@ export function GoogleDugmesi({ m, eylem, next }: { m: AuthMetni; eylem: AuthEyl
   )
 }
 
+/**
+ * "Google ile devam et", sağlayıcı KAPALIYKEN (STS-132; prototip Hesap.dc.html kayıt kipinde düğme ve "ya da e-posta ile" ayırıcısını çizer, sitede yoktu).
+ * Arka ucu yoktur: düğme çizilir, basınca yalnız "Henüz açık değil" der. Form, eylem, OAuth ya da ağ çağrısı YOKTUR; başarı taklit edilmez ve oturum açılmaz.
+ * Sağlayıcı açılınca sayfa `GoogleDugmesi`ni çizer (bu bileşen o zaman çizilmez). Yalnız kayıtta kullanılır; giriş prototipinde (Giris.dc.html) düğme yoktur.
+ */
+export function GoogleKapaliDugmesi({ m }: { m: AuthMetni }) {
+  const [basildi, setBasildi] = useState(false)
+  return (
+    <div className="auth-google">
+      <button type="button" className="auth-dugme auth-dugme-sade" data-google="" data-google-kapali="" aria-describedby={basildi ? 'auth-google-kapali' : undefined} onClick={() => setBasildi(true)}>
+        {m['hs.google']}
+      </button>
+      {basildi ? (
+        <p id="auth-google-kapali" role="status" className="auth-not" data-google-kapali-ileti="">
+          {m['odeme.henuz-acik-degil']}
+        </p>
+      ) : null}
+      <Ayrac metin={m['hs.ya-da']} />
+    </div>
+  )
+}
+
 export function GirisFormu({
   m,
   eylem,

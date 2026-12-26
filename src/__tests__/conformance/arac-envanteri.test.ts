@@ -475,6 +475,34 @@ describe('INV-ARAC-1..3: arac envanteri gercekle esit, sahipli ve taze', { timeo
   })
 
   /**
+   * ARC-442: paralel PR'lar aynı tablonun SON satırının altına ekleyip çakışıyordu. Yeni satır aynı klasördeki alfabetik komşusunun
+   * altına girer; sıra adından bağımsız olarak iki yeni satır aynı yere düşmez ve belge sırası kararlıdır.
+   */
+  it('ARC-442: yeni satırlar tablonun sonuna değil aynı klasördeki alfabetik komşunun altına girer (çakışmasız ekleme)', () => {
+    const belge = fiksturBelgesi((m) => m)
+    const depo = geciciDepo()
+    const a = path.join(depo.kok, 'scripts', 'dd-sira-b-gecici.mjs')
+    const b = path.join(depo.kok, 'scripts', 'dd-sira-a-gecici.mjs')
+    fs.writeFileSync(a, '// gecici\n', 'utf8')
+    fs.writeFileSync(b, '// gecici\n', 'utf8')
+    try {
+      kostur(['--yaz', '--envanter', belge], depo.kok)
+      const satirlar = fs.readFileSync(belge, 'utf8').split(/\r?\n/)
+      const ia = satirlar.findIndex((s) => s.includes('scripts/dd-sira-a-gecici.mjs'))
+      const ib = satirlar.findIndex((s) => s.includes('scripts/dd-sira-b-gecici.mjs'))
+      expect(ia, 'yeni satir eklenmedi').toBeGreaterThan(0)
+      expect(ib, 'ikinci yeni satir eklenmedi').toBe(ia + 1) // a, b alfabetik ve bitişik
+      const yol = (s: string) => /`(scripts\/[^`/]+)`/.exec(s)?.[1] ?? ''
+      const onceki = yol(satirlar[ia - 1])
+      expect(onceki, 'komsu satir scripts/ kokunden bir betik degil (sona eklenmis olabilir)').not.toBe('')
+      expect(onceki.toLowerCase() <= 'scripts/dd-sira-a-gecici.mjs', 'alfabetik komsunun ALTINA girmedi').toBe(true)
+      expect(satirlar[ib + 1].trimStart().startsWith('|'), 'satir tablonun SONUNA eklenmis (eski davranis)').toBe(true)
+    } finally {
+      depo.temizle()
+    }
+  })
+
+  /**
    * ⭐ANILMAK ≠ ÇAĞRILMAK. `tetik` sütunu bir denetim belgesindeki ANMAYI çağıran sayarsa,
    * ölü betik "çağıranı var" görünür ve kapı fail-open olur. İlk yazımda tam bunu yapıyordu:
    * `scripts/db/migrations/*.ts` satırları `docs/audits/vibe-coding-...md` dosyasını çağıran

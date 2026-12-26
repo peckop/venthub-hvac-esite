@@ -61,7 +61,8 @@ export function seciliKimlik(adres: string | null | undefined, moduller: readonl
   for (const onek of [false, true]) {
     const adaylar: Aday[] = []
     for (const modul of moduller) {
-      if (modul.href !== undefined) {
+      // Menülü modülün kendi `href`i (Ayarlar simgesi → Firma bilgileri) yalnız giriş kısayoludur; sayfayı menü satırı sahiplenir (kendi kimliğiyle seçili).
+      if (modul.href !== undefined && !modul.menu?.length) {
         const p = puan(modul.href, yol, onek, parametreler)
         if (p >= 0) adaylar.push({ id: modul.id, puan: p })
       }

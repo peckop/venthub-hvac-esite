@@ -54,6 +54,22 @@ describe('kokBulucuPaketi', () => {
     expect(bulucuHesapla(k.paket, {}, METIN).turSayilari).toBeNull()
   })
 
+  it('URN-406 madde 4: işin grubu ilk MODELİN türünün grubudur (prototip kurIs): ATEX işinde eksenel türde ATEX\'li model yoksa grup asit dayanımlı türün grubudur, ilk hedef türünki değil', () => {
+    const EKSENEL = grup('g-ticari', 'Ticari ve Endüstriyel Fanlar', 'axial-industrial-fans', 't-eksenel', [model('E1', 't-eksenel'), model('E2', 't-eksenel')])
+    const ASIT = grup('g-asit', 'Korozyona ve Aside Dayanıklı Fanlar', 'acid-resistant-fans', 't-asit2', [model('K1', 't-asit2', { atex: true }), model('K2', 't-asit2')])
+    const EXP = grup('g-ex', 'Ex-Proof Fanlar', 'atex-fans', 't-ex', [model('X1', 't-ex')])
+    const k = kokBulucuPaketi([EKSENEL, ASIT, EXP, B], TASLAK_BULUCU_VERISI, 'tr', ADRES)
+    if (k === null) throw new Error('paket yok')
+    expect(k.isGrup['atex']).toBe('g-asit')
+    // Eksenel türde ATEX'li model olunca ilk hedef kazanır (sıra hedef sırasıdır).
+    const EKSENEL_ATEX = grup('g-ticari', 'Ticari ve Endüstriyel Fanlar', 'axial-industrial-fans', 't-eksenel', [model('E1', 't-eksenel', { atex: true })])
+    const k2 = kokBulucuPaketi([EKSENEL_ATEX, ASIT, EXP, B], TASLAK_BULUCU_VERISI, 'tr', ADRES)
+    expect(k2?.isGrup['atex']).toBe('g-ticari')
+    // Hiçbir hedefte ATEX'li model yoksa eski kural: ilk hedef türün grubu (iş yine bir gruba bağlanır, düşmez).
+    const k3 = kokBulucuPaketi([EKSENEL, grup('g-asit', 'Asit', 'acid-resistant-fans', 't-asit2', [model('K2', 't-asit2'), model('K3', 't-asit2')]), B], TASLAK_BULUCU_VERISI, 'tr', ADRES)
+    expect(k3?.isGrup['atex']).toBe('g-ticari')
+  })
+
   it('birlesikGrup: sayımlar toplanır, tür adları birleşir', () => {
     const b = birlesikGrup([A, B])
     expect(b.modelSayisi).toBe(5)

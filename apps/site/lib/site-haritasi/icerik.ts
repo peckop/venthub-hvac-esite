@@ -1,7 +1,9 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
+import { GRUP_KADEMELERI } from '@/lib/katalog/sayfa/grup-kademe-tohum'
 import { dilAdi, seriGorunenAdi, urunlerAdresi } from '@/lib/katalog/sayfa/icerik'
 import { rotaAdresi, type RotaTuru } from '@/lib/rota'
+import adresTohumu from '@/lib/rota/tohum/adres.json'
 import type { SiteHaritasiSerisi } from './veri'
 
 /**
@@ -101,14 +103,65 @@ function seriHaritasi(seriler: readonly SiteHaritasiSerisi[], dil: Dil): Map<str
   return harita
 }
 
+/**
+ * Adres kaydındaki ara başlık (`tohum/adres.json` `kategori.<kod>.baslik`, prototip kademe adı: "Elektrik Aksesuarları"): kategori ADINDAN değil, adres kaydından okunur
+ * (URN-406 madde 8). Kayıtta yalnız Türkçe metin vardır: TR'de o metin, EN'de aynı türü içeren prototip kademesinin EN adı (`GRUP_KADEMELERI`; kaynak prototip
+ * `katalog.js` AD6.kok.kontrol = ['Elektrik Aksesuarları', 'Electrical Accessories']; OPS 26 Aralık, tohuma dokunulmaz). Kayıt, alan ya da metin yoksa `null`.
+ */
+function adresBasligi(kod: string, dil: Dil): string | null {
+  const kayit: unknown = Reflect.get(adresTohumu.kategori, kod)
+  if (typeof kayit !== 'object' || kayit === null) return null
+  const baslik: unknown = Reflect.get(kayit, 'baslik')
+  if (typeof baslik !== 'string' || baslik.trim() === '') return null
+  if (dil === 'tr') return baslik.trim()
+  for (const kademeler of Object.values(GRUP_KADEMELERI)) {
+    const kademe = kademeler.find((k) => k.turKodlari.includes(kod) && k.ad.tr === baslik.trim())
+    if (kademe !== undefined) return kademe.ad.en
+  }
+  return null
+}
+
+/**
+ * Prototip `agac()` ara kademesi (`kademe[]`): aynı adres başlığını taşıyan, en az İKİ görünen (yayında modeli olan) üst düzey tür bir ara başlık altına girer
+ * (tek görünen tür varsa başlık yazılmaz: prototip `T.length === 1`). Başlık bağlantısızdır; üyeler bir kademe girintilenir. Kademe blokları, üyeleriyle birlikte
+ * (alt türleri yanlarında kalır) önce, kalan türler sonra gelir (prototip: kademe ögeleri, sonra kademede olmayan türler). Girdiyi değiştirmez.
+ */
+function araBaslikla(turler: readonly HaritaTuru[], dil: Dil): HaritaTuru[] {
+  const parcalar: HaritaTuru[][] = []
+  for (const t of turler) {
+    const son = parcalar[parcalar.length - 1]
+    if (t.derinlik === 0 || son === undefined) parcalar.push([t])
+    else son.push(t)
+  }
+  const kademeler = new Map<string, HaritaTuru[][]>()
+  for (const p of parcalar) {
+    const ilk = p[0]
+    if (ilk === undefined || ilk.derinlik !== 0) continue
+    const baslik = adresBasligi(ilk.id, dil)
+    if (baslik === null) continue
+    kademeler.set(baslik, [...(kademeler.get(baslik) ?? []), p])
+  }
+  const gecerli = [...kademeler.entries()].filter(([, uyeler]) => uyeler.length >= 2)
+  if (gecerli.length === 0) return [...turler]
+  const uyeParcalar = new Set(gecerli.flatMap(([, uyeler]) => uyeler))
+  const sonuc: HaritaTuru[] = []
+  for (const [baslik, uyeler] of gecerli) {
+    sonuc.push({ id: `k:${baslik}`, ad: baslik, derinlik: 0, seriler: [] })
+    for (const p of uyeler) for (const t of p) sonuc.push({ ...t, derinlik: Math.min(t.derinlik + 1, EN_DERIN) })
+  }
+  for (const p of parcalar) if (!uyeParcalar.has(p)) sonuc.push(...p)
+  return sonuc
+}
+
 export function siteHaritasiGruplari(agac: readonly HaritaDugumu[], seriler: readonly SiteHaritasiSerisi[], dil: Dil): HaritaGrubu[] {
   const harita = seriHaritasi(seriler, dil)
   const gruplar: HaritaGrubu[] = []
   for (const kok of agac) {
     const d = kur(kok, dil, harita)
     if (d === null) continue
-    const turler: HaritaTuru[] = []
-    for (const alt of d.alt) turleriYaz(alt, 0, turler)
+    const turlerHam: HaritaTuru[] = []
+    for (const alt of d.alt) turleriYaz(alt, 0, turlerHam)
+    const turler = araBaslikla(turlerHam, dil)
     if (d.kendi.length > 0) turler.push(tur(d.bag, 0, d.kendi))
     gruplar.push({ ...d.bag, turler })
   }

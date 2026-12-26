@@ -9,7 +9,7 @@ import { kokGruplari, modelSayisiHaritasi, type KokGrubu } from '@/lib/katalog/s
 import { ustMetni } from '@/lib/katalog/sayfa/grup-metin'
 import { kategoriSeviyesi, yaprakKokMu } from '@/lib/katalog/sayfa/kategori-seviye'
 import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
-import { suzgecGruplari, type TurSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi'
+import { suzgecGruplari, turKartlari, type TurSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi'
 import { turBulucuMetni, turMetniDilden, turSayfaMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
 import { turSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi-yukle'
 import { koleksiyonVerisi, konumYoluVerisi } from '@/lib/katalog/sayfa/yapisal-veri'
@@ -116,12 +116,10 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
   })
 
   // TR-49/52/53: ÜST AİLE GRUPLAMASI yalnız masaüstündedir. Prototip `UrunTuru.dc.html` mobil dalı (satır 125-128) her seriyi AYRI kart çizer
-  // (telefonda 18 kart: Quadro 11 + 9, Vario 10 + 6 ayrı), gruplama masaüstü dalındadır (satır 138-143).
+  // (telefonda 18 kart: Quadro 11 + 9, Vario 10 + 6 ayrı; veri sırası, `konumAd`), gruplama ve model sayısı sırası masaüstü dalındadır (satır 138-143).
+  // İki genişlik TEK işlevden (`turKartlari`) gelir (URN-410).
   const kartlar = (mobil: boolean) =>
-    (mobil
-      ? veri.seriler.map((s) => ({ anahtar: s.slug, ad: s.ad, modelSayisi: s.modelSayisi, seriSayisi: 1, ...(s.foto === undefined ? {} : { foto: s.foto }), ...(s.href === undefined ? {} : { href: s.href }) }))
-      : veri.seriGruplari
-    ).map((s) => (
+    turKartlari(veri, mobil).map((s) => (
       <li key={s.anahtar}>
         <CategoryCard
           kategori={{ slug: s.anahtar, ad: s.ad, foto: s.foto ?? null, modelSayisi: s.modelSayisi }}

@@ -3,7 +3,7 @@
  * SAF kurallar (ops869-kurallar kopyası, UnoPIM kolu çıkarıldı). Her satır "eski null": alan canlıda BOŞ değilse HİÇBİR ŞEY yazılmaz (beklenmeyen: durdurur).
  * Geri alma: yazılan değer hâlâ yerindeyse alan çıkarılır; sonradan değişmişse dokunulmaz.
  */
-import { bosMu, sayiOku } from './ktl236-kurallar.mjs'
+import { bosMu, sayiOku } from './ortak-deger-kurallari.mjs'
 
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 const SKU = /^[A-Z]{3}-[A-Za-z0-9]+$/

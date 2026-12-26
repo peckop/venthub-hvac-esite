@@ -53,6 +53,16 @@ function kilitTaze(dizin, simdi) {
   }
 }
 
+/** Son başarısızlığın nedeni (hata.json `sebep`); yoksa ''. Açılış satırında kısa gösterilir. */
+function hataSebebi(dizin) {
+  try {
+    const s = JSON.parse(fs.readFileSync(path.join(dizin, 'hata.json'), 'utf8')).sebep
+    return typeof s === 'string' ? s.slice(0, 120) : ''
+  } catch {
+    return ''
+  }
+}
+
 /** Saf karar: 'sessiz' | 'surer' | 'hata-bekle' | 'baslat' (+ yaş gün; kayıt yoksa null). */
 function karar({ dizin, simdi = Date.now() }) {
   const son = tarihOku(path.join(dizin, 'son.json'), simdi)
@@ -120,9 +130,11 @@ function kilitBirak(dizin) {
 }
 
 /** Yenileme betiği bitince: başarıda son.json (yaş sıfırlanır) ve hata.json silinir; başarısızlıkta hata.json. */
-function bitir({ dizin, basari, simdi = Date.now(), kilidiBirak = true }) {
+function bitir({ dizin, basari, simdi = Date.now(), kilidiBirak = true, sebep, sonDizinleme }) {
   try {
     fs.mkdirSync(dizin, { recursive: true })
+    // Dizinin GERÇEK son dizinleme zamanı (codebase_stats.lastIndexed): kısmi ilerleme kalıcıdır, son.json yalnız TAM başarıyı sayar (ARC-457)
+    if (Number.isFinite(sonDizinleme) && sonDizinleme > 0) fs.writeFileSync(path.join(dizin, 'dizinleme.json'), JSON.stringify({ tarih: sonDizinleme }))
     if (basari) {
       fs.writeFileSync(path.join(dizin, 'son.json'), JSON.stringify({ tarih: simdi }))
       try {
@@ -131,7 +143,8 @@ function bitir({ dizin, basari, simdi = Date.now(), kilidiBirak = true }) {
         /* yok */
       }
     } else if (kilidiBirak) {
-      fs.writeFileSync(path.join(dizin, 'hata.json'), JSON.stringify({ tarih: simdi }))
+      // `sebep`: arka plan koşusunun stderr'i (stdio ignore) kaybolur; başarısızlığın nedeni açılış satırında görünsün (ARC-457)
+      fs.writeFileSync(path.join(dizin, 'hata.json'), JSON.stringify({ tarih: simdi, sebep: String(sebep || '').replace(/\s+/g, ' ').slice(0, 200) }))
     }
   } catch {
     /* fail-open */
@@ -146,8 +159,12 @@ function varsayilanBaslatici() {
   cocuk.on('error', () => {})
 }
 
-function yasMetni(yasGun) {
-  return yasGun == null ? 'yenileme kaydı yok' : `${Math.floor(yasGun)} gün bayat`
+function yasMetni(yasGun, dizin, simdi = Date.now()) {
+  const temel = yasGun == null ? 'yenileme kaydı yok' : `${Math.floor(yasGun)} gün bayat`
+  const dz = dizin ? tarihOku(path.join(dizin, 'dizinleme.json'), simdi) : null
+  // gerçek son dizinleme son.json'dan yeniyse (kısmi ilerleme) ayrıca göster
+  if (dz != null && (yasGun == null || (simdi - dz) / GUN_MS < yasGun - 0.1)) return `${temel}, gerçek son dizinleme ${((simdi - dz) / GUN_MS).toFixed(1)} gün önce`
+  return temel
 }
 
 /**
@@ -160,17 +177,20 @@ function kancaKos({ dizin, simdi = Date.now(), env = process.env, baslatici = va
     const d = dizin || durumDizini(env)
     const k = karar({ dizin: d, simdi })
     if (k.eylem === 'sessiz') return ''
-    if (k.eylem === 'surer') return `KOD DİZİNİ: ${yasMetni(k.yasGun)}; yenileme başka pencerede sürüyor`
-    if (k.eylem === 'hata-bekle') return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun)}; son otomatik yenileme başarısız oldu, 6 saat yeniden denenmeyecek. Elle: ${ELLE}`
-    if (bosBellekMB < AZ_BELLEK_MB) return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun)}; boş bellek az (${Math.round(bosBellekMB)} MB), otomatik yenileme atlandı. Elle: ${ELLE}`
-    if (!kilitAl(d, simdi)) return `KOD DİZİNİ: ${yasMetni(k.yasGun)}; yenileme başka pencerede sürüyor`
+    if (k.eylem === 'surer') return `KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)}; yenileme başka pencerede sürüyor`
+    if (k.eylem === 'hata-bekle') {
+      const sebep = hataSebebi(d)
+      return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)}; son otomatik yenileme başarısız oldu${sebep ? ` (${sebep})` : ''}, 6 saat yeniden denenmeyecek. Elle: ${ELLE}`
+    }
+    if (bosBellekMB < AZ_BELLEK_MB) return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)}; boş bellek az (${Math.round(bosBellekMB)} MB), otomatik yenileme atlandı. Elle: ${ELLE}`
+    if (!kilitAl(d, simdi)) return `KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)}; yenileme başka pencerede sürüyor`
     try {
       baslatici()
     } catch {
       kilitBirak(d)
-      return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun)}; otomatik yenileme başlatılamadı. Elle: ${ELLE}`
+      return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)}; otomatik yenileme başlatılamadı. Elle: ${ELLE}`
     }
-    return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun)} (eşik ${ESIK_GUN}); yenileme arka planda başlatıldı (~4 dk, bitince kapanır)`
+    return `⚠KOD DİZİNİ: ${yasMetni(k.yasGun, d, simdi)} (eşik ${ESIK_GUN}); yenileme arka planda başlatıldı (genelde ~4 dk, en çok 20 dk, bitince kapanır)`
   } catch {
     return ''
   }

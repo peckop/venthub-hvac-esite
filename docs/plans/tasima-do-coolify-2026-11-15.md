@@ -40,6 +40,20 @@ Standalone çıktı ISR ve `unstable_cache` verisini diske yazar (`.next/server`
 
 DNS kaydı Vercel IP'lerine (216.198.79.65 / 64.29.17.65) geri çevrilir; Vercel projesi duruyor olsa da kota yenilenince ya da hesap açılınca çalışır. Vercel hesabı duraklatıldıysa bu yol kapalıdır: bu yüzden DNS çevirmeden önce denemenin yeşil olması şarttır.
 
+## Disk bütçesi (ALT-462, 26 Aralık 2026)
+
+| Kalem | Değer | Kaynak |
+|---|---|---|
+| Sunucu diski | 48 GB | olay ölçümü (26 Aralık) |
+| Olay anında boş | 99 MB | olay ölçümü |
+| Sürüm kopyası | 111 adet (100'ü 25 Aralık'ta oluşmuş) | olay ölçümü |
+| Geri alınabilir | ~42 GB (kopya başına ~0,38 GB, 42/111'den TÜRETİLDİ, ayrıca ölçülmedi) | olay ölçümü |
+| Coolify otomatik temizliği | günlük 00:00 UTC | Coolify ayarı (bu olayda yeniden doğrulanmadı) |
+
+**Bütçe kuralı.** Her master imajı sunucuda bir kopya bırakır; bir günde kopya sayısı = o günün derlenen imaj sayısıdır. Temizlik günde bir koşar, bu yüzden bir günde derlenen imaj sayısı × kopya boyu, günlük temizlikten önce diskte kalan boş alanı aşmamalıdır; 25 Aralık'ta ~100 derleme bunu aştı. Bu yüzden iki önlem birlikte alındı: imaja giremeyen yolların itmesi imajı derletmez (`scripts/ci/imaj-gerekli-mi.cjs`, `docs/standards/ci-runner-install-standard.md` §2.11) ve düşen dağıtım iş akışında kırmızı görünür (`scripts/ci/coolify-dagitim-bekle.cjs`). Sunucuda silme/temizlik bu işte YAPILMADI; sunucu tarafı temizlik ve eşik/alarm ayarı ayrı, OPS kararıdır.
+
+**Açık.** Kopya başına gerçek boyut ve temizliğin hangi kopyaları tuttuğu sunucuda ölçülmedi (bu iş yalnız depo değişikliği); ölçülünce bu tabloya yazılır.
+
 ## Ölçülen dersler (15 Kasım 2026 taşıma günü; koşu kitabı kuralları)
 
 1. **Sertifika:** DNS çevrildikten SONRA `coolify-proxy` yeniden başlatılmalı. İlk Let's Encrypt denemesi DNS yayılmadan yapılırsa 403 ile düşer ve Traefik varsayılan sertifikayı verir. 14:52-14:57 TSİ arası apex https kesikti (5 dk); `docker restart coolify-proxy` ile geçerli sertifika (YR2) alındı.

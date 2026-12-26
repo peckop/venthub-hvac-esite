@@ -51,6 +51,50 @@ describe('INV-KART-KAPAT-OTOMATIK-1 · birleşen PR kartı kapatır', () => {
     expect(s.join('\n')).toContain('canlı ölçüm yapıldı')
   })
 
+  it('ARC-443: kartta bekleyen MAKİNE ölçütü (file_exists) kapatmayı baştan engellemez, verify karar verir; düşerse kart taşınmaz', async () => {
+    const kartF = { ...KART, successCriteria: [{ description: 'sayfa var', type: 'file_exists', status: 'pending', notes: 'apps/x.tsx' }] }
+    const gec = sahte(kartF)
+    const s = await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci: gec.istemci })
+    expect(gec.cagrilar).toContain('kanban_manage:move_task')
+    expect(s.join('\n')).toContain('OTOMATİK kapatıldı')
+    const dus = sahte(kartF, 'failed')
+    const s2 = await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci: dus.istemci, bekleyen: bekleyenDosya() })
+    expect(dus.cagrilar).not.toContain('kanban_manage:move_task')
+    expect(s2.join('\n')).toContain('KAPANMADI')
+    // manual (ya da tipsiz) açık ölçüt hâlâ engeller
+    const man = sahte({ ...KART, successCriteria: [{ description: 'Recep onayı', type: 'manual', status: 'pending', notes: '' }] })
+    await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci: man.istemci })
+    expect(man.cagrilar).toEqual(['kanban_read:search_tasks'])
+  })
+
+  it('ARC-458: verify_completion domainCall zaman aşımı verirse BİR kez bekleyip yeniden dener; kalıcı hatada kapanmaz, kalıcı olmayan hata yeniden denenmez', async () => {
+    let verify = 0
+    const beklemeler: number[] = []
+    const zaman: Istemci = {
+      async cagir(_arac, girdi) {
+        if (girdi.action === 'search_tasks') return { tasks: [{ board: { id: 'p1' }, task: KART }] }
+        if (girdi.action === 'verify_completion' && ++verify === 1) throw new Error('{"ok":false,"error":{"code":"UNAVAILABLE","message":"[UNAVAILABLE] Request domainCall timed out"}}')
+        if (girdi.action === 'verify_completion') return { verdict: 'passed' }
+        return { ok: true }
+      },
+    }
+    const s = await kapatGercek({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci: zaman, kapi: () => null, bekle: async (ms: number) => { beklemeler.push(ms) } } as never)
+    expect(s.join('\n')).toContain('OTOMATİK kapatıldı')
+    expect(verify).toBe(2)
+    expect(beklemeler).toEqual([45000])
+    // iki kez zaman aşımı → ikinci hata dışarı, kart kapanmaz
+    let n = 0
+    const hep: Istemci = { async cagir(_arac, girdi) { if (girdi.action === 'search_tasks') return { tasks: [{ board: { id: 'p1' }, task: KART }] }; if (girdi.action === 'verify_completion') { n++; throw new Error('[UNAVAILABLE] Request domainCall timed out') } return { ok: true } } }
+    const s2 = await kapatGercek({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci: hep, kapi: () => null, bekleyen: bekleyenDosya(), bekle: async () => {} } as never)
+    expect(n).toBe(2)
+    expect(s2.join('\n')).toContain('KAPANMADI')
+    // başka hata (ör. ENOSPC) bekleme/yeniden deneme üretmez
+    let m = 0
+    const baska: Istemci = { async cagir(_arac, girdi) { if (girdi.action === 'search_tasks') return { tasks: [{ board: { id: 'p1' }, task: KART }] }; if (girdi.action === 'verify_completion') { m++; throw new Error('ENOSPC') } return { ok: true } } }
+    await kapatGercek({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci: baska, kapi: () => null, bekleyen: bekleyenDosya(), bekle: async () => { throw new Error('beklenmemeli') } } as never)
+    expect(m).toBe(1)
+  })
+
   it('aynı PR için daha önce eklenmiş ölçüt (pending) engel sayılmaz', async () => {
     const { istemci, cagrilar } = sahte({ ...KART, successCriteria: [{ description: 'PR 10', status: 'pending', notes: `gh api repos/${DEPO}/pulls/10/merge` }] })
     await kapat({ pr: '10', govde: 'Kanban: ARC-9 (kapatır)', depo: DEPO, istemci })

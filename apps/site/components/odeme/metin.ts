@@ -104,11 +104,6 @@ export const ODEME_ANAHTARLARI = [
   'odeme.gonderim-belirsiz',
   'ck.kupon',
   'ck.kupon-uygula',
-  'tx.e_anasayfa',
-  'tx.e_konumN',
-  'ds.konum-gizli-seviyeler',
-  'ds.bolumler',
-  'ds.diger-n',
   ...RED_KARTI_ANAHTARLARI,
 ] as const
 
@@ -128,9 +123,4 @@ export function odemeMetni(metin: OdemeMetni, anahtar: string, degerler?: Readon
   if (ham === undefined || ham.trim() === '') return `⟦${anahtar}⟧`
   if (degerler === undefined) return ham
   return Object.entries(degerler).reduce((m, [ad, deger]) => m.split(`{${ad}}`).join(String(deger)), ham)
-}
-
-/** SectionRail'in dört sözcüğü (konum şeridi): aynı metin nesnesinden süzülür. */
-export function seritMetni(metin: OdemeMetni): Record<string, string> {
-  return Object.fromEntries(['tx.e_konumN', 'ds.konum-gizli-seviyeler', 'ds.bolumler', 'ds.diger-n'].map((a) => [a, odemeMetni(metin, a)]))
 }

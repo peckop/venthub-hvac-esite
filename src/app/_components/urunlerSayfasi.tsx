@@ -13,7 +13,7 @@ import { adresUret } from '@/utils/adresUret'
 import { type CategoryViewModelLite } from '../../components/home/GuidedCategoryDiscovery'
 import { TenantProvider } from '../../hooks/useTenant'
 import { compareText } from '../../i18n/sort'
-import { discoveryTag, PRODUCTS_DISCOVERY_TAG } from '../../lib/cache/tags'
+import { kesifEtiketleri } from '../../lib/cache/tags'
 import { listeFiyatiniSuz } from '../../lib/pricing/teklifModuSuzgeci'
 import { toUICategoryList } from '../../lib/type-converters'
 import type { FamilyListItem } from '../../types/ui-models'
@@ -75,7 +75,7 @@ const getCachedKategoriler = (lang: string, tenantId: string) => unstable_cache(
     return { catData, sayimlar }
   },
   ['products-discovery-categories', lang, tenantId],
-  { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
+  { tags: kesifEtiketleri(tenantId, ['categories', 'products']), revalidate: 86400 }
 )()
 
 /**

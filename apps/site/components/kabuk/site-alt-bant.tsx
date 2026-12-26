@@ -25,6 +25,8 @@ const vurus = <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-h
 
 /** Telefonda alt bilgi yuvarlak karttır (prototip); alt boşluk sabit sekme çubuğunun payıdır. */
 const TELEFON_KART = 'mx-bosluk-16 mb-bosluk-96 mt-bosluk-32 rounded-kart md:m-0 md:rounded-none'
+/** Sabit alt sekme çubuğu OLMAYAN sayfalarda (müşteri teklif onay sayfası, STS-132) alttaki 96 px pay yoktur; prototip sayfa alt dolgusu 14. */
+const TELEFON_KART_SEKMESIZ = 'mx-bosluk-16 mb-bosluk-14 mt-bosluk-32 rounded-kart md:m-0 md:rounded-none'
 
 /** S8: telefon ya da e-posta verisi yokken görünen yazı (uydurma numara yazılmaz). */
 const DEGER_YOK = '—'
@@ -38,7 +40,7 @@ const MARKA = 'VentHub'
  * Masaüstü: marka sütunu (logo, tanıtım, TR/EN) + dört sütun, altta yasal satır. `icerik` verilirse ikisinin yerine geçer
  * (`SiteShell altBilgi`). Adresi olmayan bağlantı ve boş sütun çizilmez. Masaüstünde "Başa dön" düğmesi de buradadır.
  */
-export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: ReactNode; dil?: ReactNode }) {
+export function SiteAltBant({ bant, icerik, dil, sekmeCubugu = true }: { bant: BantAyari; icerik?: ReactNode; dil?: ReactNode; sekmeCubugu?: boolean }) {
   const m = (anahtar: string) => bantMetni(bant, anahtar)
   const anasayfa = bantAdresi(bant, 'anasayfa')
   const yasal = bantBaglantilari(bant, YASAL)
@@ -103,7 +105,7 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
   return (
     <>
       {/* 0, `undefined` değil: sunucudan istemci bileşenine geçerken `undefined` anahtar düşüyor ve dolgu iki kez uygulanıyor. */}
-      <ShellBand rol="footer" style={{ padding: 0 }} className={TELEFON_KART}>
+      <ShellBand rol="footer" style={{ padding: 0 }} className={sekmeCubugu ? TELEFON_KART : TELEFON_KART_SEKMESIZ}>
         {icerik ? (
           <div className="px-bosluk-16 py-bosluk-20 md:px-page md:py-bosluk-34">{icerik}</div>
         ) : (

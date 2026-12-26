@@ -102,6 +102,24 @@ olmalıdır.** Biri eksikse veri değişir, sayfa değişmez — ve bunu hiçbir
 | `site_settings` | `on_site_settings_satis_kipi_ins` + `_upd` + `_del` (`WHEN key = 'satis_kipi'`) | var | **yalnız** `SATIS_KIPI_TAG` (+ `/sitemap.xml`) — `satisKipiOku()` sarmalını okuyan sayfalar (checkout, ödeme sonucu ve **ana sayfa**: ürün vitrini bloğunun çizim kapısı, URN-98 2026-10-10) yeniden üretilir; keşif etiketlerine DOKUNMAZ. Ana sayfa bu sarmalı `unstable_cache` içinde okur: içindeki `no-store` fetch Next 15.5.27'de o kapsamda sayfayı dinamik işaretlemez, `resolveTenant(undefined)` başlık okumaz, yani sınıf statik kalır (bekçi INV-ANASAYFA-STATIK-1 + INV-ANASAYFA-VITRIN-1). Önbellek emniyet kemeri `revalidate: 86400` (webhook düşerse "açık" en fazla 24 saat bayat). **ALT-187, 15 Kasım 2026:** eskiden 300 (5 dk) idi; Next sayfa ömrünü en kısa iç önbellek süresine indirdiği için bu değer ana sayfayı (`/tr`, `/en`) her 5 dakikada yeniden ürettiriyordu — Vercel Hobby Active CPU kotası; ISR Writes 101 bin/ay (101 adres × saatlik yazım + 5 dk ana sayfa döngüsü); webhook birincil kalır, bayatlık üst sınırı 24 saat. **Bayatlık kabulü:** satış kipi anahtarı yanlış yönde bayat kalırsa (webhook düşerse) en çok 24 saat görünür; OPS onayıyla kabul edildi. DELETE ve anahtar yeniden adlandırma da düşer (REC-168 plan-challenger Ç1/Ç4) |
 | `price_lists` | `on_price_lists_change` | var | **tüm** ailelerin PDP yolları — keşif'e DOKUNMAZ (fiyat yalnız PDP'de görünür, `product_prices` ile aynı gerekçe). ⚠️ **FAN-OUT SINIRI:** aile sayısı kadar yol tazelenir (ölçüm 2026-08-17: **32 aile → 64 çağrı**). Birkaç yüz aileye çıkıldığında tag tabanlı çözüme geçilmeli — sınır burada **sayıyla** yazılı ki sessizce yavaşlamasın |
 
+> **DAR ETİKET KURALI (ALT-460 E1, eski site, 26 Aralık 2026).** Geniş `PRODUCTS_DISCOVERY_TAG` bir keşif önbelleğine YENİ bağlanmaz.
+> Önbellek yalnız verinin dayandığı KAYNAK TABLOLARIN etiketini taşır: `kesifEtiketleri(tenantId, [tablolar])` (`src/lib/cache/tags.ts`;
+> tablolar `categories`, `products`, `product_families`, `brands`, `product_images`). Webhook olayın geldiği tablonun kaynak etiketini
+> (global + kiracı) düşürür; geniş etiket ve kiracı geniş etiketi güvenlik ağı olarak eskisi gibi düşmeye devam eder. Eşlemesi olmayan
+> tablo (`price_lists`) bugünkü davranışı korumak için TÜM kiracı kaynak etiketlerini düşürür. `product_prices`, `inventory_movements` ve
+> `site_settings` keşif etiketi düşürmez (değişmedi). Şüphede tüketici geniş etikette kalır. **Bekçi:** `INV-KESIF-ETIKET-1`
+> (`src/lib/cache/__tests__/kesifEtiketEslemesi.test.ts`: tüketici ↔ tablo kayıt defteri, eşlenmemiş tüketici kırmızı) ve
+> `INV-KESIF-ETIKET-2` (`route.kesif-kaynak.test.ts`: tablo → düşen etiket davranışı).
+> **Aile detayı (ALT-460 E2):** `get_family_detail` okuması `unstable_cache` ile saklanır (`getAileDetayiOnbellekli`, `src/lib/data/preload.ts`):
+> anahtar `['family-detail', lang, tenantId, slug]`, etiketler `familyTag(slug)` + `categories` kaynak etiketi (gömülü kategori satırı/kırıntı için),
+> `revalidate: 86400`; hata ve "aile yok" yazılmaz. Webhook `brands` ve `price_lists` dallarında artık aile etiketini de düşürür (yol
+> tazelemesi tek başına önbelleği düşürmezdi). Bekçi: `INV-AILE-DETAY-ONBELLEK-1` (`src/lib/data/__tests__/aileDetayiOnbellek.test.ts`).
+> **Sayfa ömrü en kısa iç önbellek süresine iner (ALT-187'de 300 sn ile bir kez, ALT-460'ta 3600 ile ikinci kez yaşandı):** sayfa ağacında
+> okunan hiçbir `unstable_cache` ya da rota `revalidate` değeri 86400'ün altına inemez; daha kısa süre aile ve model sayfalarını günde 1
+> yerine saatlik ürettirir, okuma azalırken artar. Kapı: `INV-ONBELLEK-OMUR-1` (`src/lib/cache/__tests__/onbellekOmru.test.ts`):
+> `src` taranır, 86400 altı her değer gerekçeli izin listesinde durmak zorundadır (bugün tek satır: `sitemap.ts` 21600, XML rotası,
+> sayfa ağacı dışı), yeni ekleme KIRMIZI.
+>
 > **HAKKIMIZDA SAYACI (URN-75, 2026-10-09).** `/[lang]/about` artık `tam statik` DEĞİL: marka / aktif ürün / aile sayısı
 > `getSiteSayaclari` ile canlı veriden gelir (`src/app/_components/siteSayaclari.ts`, `unstable_cache`, anahtar
 > `['site-sayaclari', lang, tenantId]`, etiket `PRODUCTS_DISCOVERY_TAG` + `discoveryTag(tenantId)`, `revalidate = 86400`; ALT-187, 15 Kasım 2026: 3600 → 86400, Vercel Hobby Active CPU kotası, webhook birincil kalır, bayatlık üst sınırı 24 saat).

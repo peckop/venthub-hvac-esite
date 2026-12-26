@@ -153,6 +153,13 @@ describe('talepler sayfası', () => {
       expect(within(k).getByRole('button', { name: dugme })).toBeTruthy()
     }
     expect(screen.queryByRole('table')).toBeNull()
+    // Liste kalıbı korunur (prototip boş hâli): araç satırı (arama) üstte, "0 kayıt" şeridi altta; kartlar `tabloYerine` ile bunların arasındadır.
+    const arama = screen.getByRole('searchbox')
+    const kartlar = document.querySelector('[data-baslangic]') as HTMLElement
+    const serit = document.querySelector('[data-liste-durum]') as HTMLElement
+    expect(serit.textContent).toContain('0')
+    expect(arama.compareDocumentPosition(kartlar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(kartlar.compareDocumentPosition(serit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
   })
@@ -234,19 +241,21 @@ describe('talepler sayfası', () => {
     expect(screen.getByText(/Aksiyel Fan · FAN-1/)).toBeTruthy()
     expect(screen.getByText('×2')).toBeTruthy()
     expect(screen.getByText(/500 m³\/h · 120 Pa · Normal/)).toBeTruthy()
+    // İşlem düğmeleri çekmecenin alt eylem yuvasındadır (sabit çubuk), gövdede değil; ikisi de devre dışı, nedeni gövdede tek satır yazar.
+    const cekmece = screen.getByRole('dialog')
     for (const ad of ['Teklife çevir', 'Reddet']) {
-      const dugme = screen.getByRole('button', { name: ad })
+      const dugme = within(cekmece).getByRole('button', { name: ad })
       expect((dugme as HTMLButtonElement).disabled).toBe(true)
-      expect(dugme.getAttribute('aria-disabled')).toBe('true')
-      expect(dugme.getAttribute('title')).toBe('Henüz açık değil')
+      expect(document.querySelector('[data-panel-govde]')?.contains(dugme)).toBe(false)
       fireEvent.click(dugme)
     }
+    expect(document.querySelector('[data-talep-islem-not]')?.textContent).toBe('Henüz açık değil')
     expect(screen.getByText(/Talep AABBCCDD/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Dışa aktar/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Teklifi aç/ })).toBeNull()
   })
 
-  it('çekmece prototip düzeninde: alan satırları hairline üst çizgili dl satırları (etiket sütunu 132 px), ara başlık 16 px/600, işlemler Reddet sonra Teklife çevir ve aynı yazı ağırlığı', async () => {
+  it('çekmece prototip düzeninde: alan satırları hairline üst çizgili dl satırları (etiket sütunu 132 px), ara başlık 16 px/600, alt çubukta Vazgeç, Reddet, Teklife çevir', async () => {
     await ac({ data: [satir()], error: null })
     fireEvent.click(within(screen.getByRole('table')).getByText(GIZLI_AD))
     await screen.findByText(/Talep AABBCCDD/)
@@ -260,9 +269,12 @@ describe('talepler sayfası', () => {
       expect(k.style.fontWeight).toBe('400')
     }
     expect((screen.getByRole('heading', { level: 3, name: 'İstenen ürünler' }) as HTMLElement).style.fontSize).toBe('var(--size-h3)')
-    const islem = [...(document.querySelector('[data-talep-islemler]') as HTMLElement).querySelectorAll('button')]
-    expect(islem.map((b) => b.textContent)).toEqual(['Reddet', 'Teklife çevir'])
-    expect(islem.map((b) => b.style.fontWeight)).toEqual(['600', '600'])
+    // Prototip dPanel.eylemler: ana = Teklife çevir, ikincil = Reddet; Vazgeç'i çekmece kendisi soldan çizer. Üçü gövde kaydırma alanının DIŞINDA, sırası Vazgeç, Reddet, Teklife çevir.
+    const govde = document.querySelector('[data-panel-govde]') as HTMLElement
+    const cubuk = screen.getByRole('dialog').querySelector('[data-panel-eylem]') as HTMLElement
+    expect(govde.contains(cubuk)).toBe(false)
+    expect([...cubuk.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Vazgeç', 'Reddet', 'Teklife çevir'])
+    expect(document.querySelector('[data-talep-islemler]')).toBeNull()
   })
 
   it('beş sütunun hepsi sıralanır (Talep eden, Kaynak, Ürün, Durum, Tarih): başlıkta düğme; Talep eden sıralaması adı değiştirir', async () => {
@@ -277,6 +289,28 @@ describe('talepler sayfası', () => {
     expect(adlar()).toEqual([GIZLI_AD, 'Aaa Kişi'])
     fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: /^Talep eden/ }))
     expect(adlar()).toEqual(['Aaa Kişi', GIZLI_AD])
+  })
+
+  it('Talep eden bir bağlantıdır: alt satırda "no · firma"; basınca satırın çekmecesini açar (satır tıkı değil, kalıbın baglanti hücresi)', async () => {
+    await ac({ data: [satir()], error: null })
+    const tablo = screen.getByRole('table')
+    const baglanti = tablo.querySelector('[data-dt-baglanti] button') as HTMLButtonElement
+    expect(baglanti.textContent).toBe(GIZLI_AD)
+    expect(baglanti.style.textDecoration).toBe('underline')
+    expect(baglanti.style.color).toContain('var(--primary-navy)')
+    expect(tablo.querySelector('[data-dt-baglanti-alt]')?.textContent).toBe('AABBCCDD · Örnek Mekanik')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(baglanti)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(screen.getByText(/Talep AABBCCDD/)).toBeTruthy()
+  })
+
+  it('sütun payları prototipteki gibi yüzdedir: Talep eden 28, Kaynak 16, Ürün 11, Durum 18, Tarih 16 (sabit tablo düzeni)', async () => {
+    await ac({ data: [satir()], error: null })
+    const tablo = screen.getByRole('table') as HTMLElement
+    expect(tablo.style.tableLayout).toBe('fixed')
+    const pay = (ad: string) => (within(tablo).getByRole('columnheader', { name: new RegExp(`^${ad}`) }) as HTMLElement).style.width
+    expect(['Talep eden', 'Kaynak', 'Ürün', 'Durum', 'Tarih'].map(pay)).toEqual(['28%', '16%', '11%', '18%', '16%'])
   })
 
   it('reddedilmiş talepte işlem düğmesi çizilmez; ürünsüz talepte tl.urun-yok', async () => {
@@ -525,5 +559,12 @@ describe('kaynak taraması', () => {
     }
     expect(kaynak.join('\n')).not.toMatch(/\.csv|Blob\(|createObjectURL/i)
     expect(kaynak[0]).toMatch(/export default async function TaleplerSayfasi\([^)]*\)[^{]*\{\s*await panelKapisi\(\)/)
+  })
+
+  it('durum tercihi anahtarı kiracı kimliği içermez ve liste yorumu bunu yanlış söylemez (yalnız durum kodu, anahtar vh-talep-durum)', () => {
+    const ham = readFileSync(path.join(site, 'components/satis-talep/talepler-liste.tsx'), 'utf8')
+    expect(ham).toMatch(/anahtar: 'vh-talep-durum'/)
+    expect(ham).not.toMatch(/kiracıya özgü anahtarla/)
+    expect(ham).toMatch(/kiracı kimliği İÇERMEZ/)
   })
 })

@@ -128,17 +128,10 @@ jobs:
         env:
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           COOLIFY_UYGULAMA_UUID: ${{ vars.COOLIFY_UYGULAMA_UUID }}
-        run: |
-          set -euo pipefail
-          if [ -z "${COOLIFY_API_TOKEN}" ] || [ -z "${COOLIFY_UYGULAMA_UUID}" ]; then
-            echo "COOLIFY_API_TOKEN sırrı ya da COOLIFY_UYGULAMA_UUID değişkeni tanımsız; dağıtım atlandı" >&2
-            exit 1
-          fi
-          kod=$(curl -sS -o /tmp/coolify-yanit.json -w '%{http_code}' -X POST \
-            -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
-            "https://coolify.venthub.com.tr/api/v1/deploy?uuid=${COOLIFY_UYGULAMA_UUID}&force=true")
-          echo "Coolify yanıt kodu: ${kod}"
-          [ "${kod}" = "200" ]
+        # ALT-462: istek kabulü dağıtımın başarısı DEĞİLDİR. Betik POST /api/v1/deploy sonrası GET /api/v1/deployments/<kimlik> ile durumu okur;
+        # `failed` (ör. disk dolu) sebebiyle HEMEN kırmızı verir. Ayrıntı ve belirsiz-durum kuralı: scripts/ci/coolify-dagitim-bekle.cjs.
+        timeout-minutes: 20
+        run: node scripts/ci/coolify-dagitim-bekle.cjs
 
       # İptal isteği gitti ama koşu henüz durmadıysa iş BAŞARILI bitemez (atlanan koşu başarılı sayılmamalı, bkz. scripts/ci/imaj-yeni-kosu-var-mi.cjs).
       - name: Atlanan koşu başarılı bitmesin

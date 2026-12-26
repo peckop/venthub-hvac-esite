@@ -65,7 +65,9 @@ export function BulunamadiGovdesi({ metin, yonler }: { metin: BulunamadiMetin; y
   return (
     // Diğer metin sayfaları gibi sayfa kabında (yan boşluk, içerik genişliği sınırı, alt boşluk).
     // Kap, `liste-bolumleri.tsx` `SayfaKabi` ile aynıdır; o dosya sözlük/katalog metnine ulaştığı için bu istemci dosyasından içe alınmaz (INV-YENI-SITE-SOZLUK-3).
-    <main id="icerik" data-tur="bulunamadi" className="w-full px-bosluk-16 pb-block md:px-page" style={{ paddingTop: 'var(--kapak-ust)' }}>
+    // ALT-461: telefonda alt boşluk yok. Ölçü (next dev, 375): bölüm altı 575, ana alan altı 593 (= `--space-block` 18 px telefon değeri), altbilgi üstü 625;
+    // kabul ölçümündeki "altbilgi üstü +18 px" bu 18 px'tir (altbilgi kendi 32 px üst boşluğunu zaten taşır). Masaüstü (md ve üstü) aynı kalır.
+    <main id="icerik" data-tur="bulunamadi" className="w-full px-bosluk-16 pb-0 md:px-page md:pb-block" style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div data-sayfa="bulunamadi" lang={dil} className="mx-auto flex w-full max-w-icerik flex-col gap-bosluk-20">
         {modelAdresi ? (
           <>

@@ -18,7 +18,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 import { bilgiMerkeziGovdesi, bilgiMerkeziKokuMu, bilgiMerkeziUstVerisi, konuAdi, sozluktenSuz } from './bilgi-merkezi'
 
 const ozet = (kod: string, slug: string, id: string, guncelleme: string): KatalogYaziOzeti => ({
-  id, kod, slug_tr: slug, slug_en: null, baslik_tr: `Başlık ${kod}`, baslik_en: null, kart_ozeti_tr: `Özet ${kod}`, kart_ozeti_en: null, raf: 'verimlilik', okuma_dk: 9, guncelleme_tarihi: guncelleme,
+  id, kod, slug_tr: slug, slug_en: null, baslik_tr: `Başlık ${kod}`, baslik_en: null, kart_ozeti_tr: `Özet ${kod}`, kart_ozeti_en: null, raf: 'verimlilik', okuma_dk: 9, guncelleme_tarihi: guncelleme, yayin_tarihi: null,
 })
 
 beforeEach(() => {

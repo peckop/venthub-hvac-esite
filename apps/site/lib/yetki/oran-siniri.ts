@@ -94,6 +94,9 @@ export const SUPURME_ARALIGI_MS = 1_000
 /** `azami` üst sınırı: anahtar başına damga listesinin (dolayısıyla belleğin) tavanı; ölçüm başlıkta. */
 const AZAMI_USTSINIR = 200
 
+/** Açık anahtarın (hata kilidi) uzunluk üst sınırı: çağıran kısa, opak bir özet verir; uzun değişken girdi bir kodlama hatasının işaretidir. */
+export const ANAHTAR_UZUNLUK_USTSINIR = 128
+
 const ORTAK_KOVA = 'bilinmiyor'
 
 /** Metin olarak yazılabilen en uzun IPv6 (IPv4 gömülü biçim dahil) 45 karakterdir. */
@@ -119,6 +122,26 @@ export interface OranSiniriSonucu {
 export interface OranDeposu {
   /** Saat çağrıda değil depo kurulurken verilir (bütün uçlar tek süpürme saatini paylaşır). */
   sinirla(ayar: OranSiniriAyari, basliklar: Headers): OranSiniriSonucu
+  /**
+   * AÇIK ANAHTARLI HATA KİLİDİ (ALT-471, e-posta başına giriş denemesi; şartname §2c): `sinirla`'dan farkı sayacın İSTEMCİ ADRESİNE DEĞİL çağıranın
+   * verdiği opak anahtara bağlı olması ve yalnız BAŞARISIZ denemeleri saymasıdır. Üç adım: `anahtarliBak` sayar ama TÜKETMEZ (kilitli mi?),
+   * `anahtarliHataKaydet` bir başarısız denemeyi yazar ve `azami`ncı hatada `pencereMs` boyunca kilitler (kilit SON hatadan itibaren başlar ve
+   * kilitliyken yeni hata onu uzatmaz), `anahtarliSifirla` sayacı siler (başarılı giriş). Anahtar çağıranın türettiği OPAK dizedir (e-posta ASLA düz
+   * metin verilmez: HMAC özeti, `eposta-kilidi.ts`); en çok `ANAHTAR_UZUNLUK_USTSINIR` karakter. Aynı tavan ve tahliye kuralları geçerlidir: kilitli
+   * (sınıra ulaşmış) girdi tahliye edilmez; uçtaki bütün girdiler kilitliyse yeni anahtar KAYDEDİLEMEZ (bir uyarı yazılır; IP sınırı sürer; ortak taşma
+   * kovası kullanılmaz, çünkü tek ortak kova bir kullanıcının hatasını herkesin kilidi yapardı).
+   */
+  anahtarliBak(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu
+  anahtarliHataKaydet(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu
+  anahtarliSifirla(ayar: OranSiniriAyari, anahtar: string): void
+  /**
+   * REZERVASYON (eşzamanlılık): kontrol ile hata kaydı arasında `await` varken paralel istekler `azami`dan fazla deneme geçirebilir. `anahtarliRezerve`
+   * SENKRON adımda kontrol eder VE bekleyen deneme ekler: izin ancak `kayıtlı hata + bekleyen < azami` iken verilir. İzin verilen her çağrı sonunda
+   * `anahtarliRezervasyonuBirak` ile (ağ/5xx, başarı) bırakılır; "giriş" hatasında önce bırakılır, hemen ardından (aralarında await yok) `anahtarliHataKaydet`
+   * çağrılır, yani rezervasyon hataya çevrilmiş olur. Bekleyen sayacı süreç belleğindedir ve kayıt başına 0'a inince silinir.
+   */
+  anahtarliRezerve(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu
+  anahtarliRezervasyonuBirak(ayar: OranSiniriAyari, anahtar: string): void
   /** Anahtar sayısı (taşma kovaları hariç; test ve izleme için): `uc` verilirse o ucun, verilmezse bütün uçların toplamı. */
   boyut(uc?: string): number
 }
@@ -261,7 +284,8 @@ export function oranDeposuKur(
     }
   }
 
-  function sinirla(ayar: OranSiniriAyari, basliklar: Headers): OranSiniriSonucu {
+  /** Ayarı doğrular, saati okur, gerekirse süpürür ve ucun kaydını (yoksa açarak) verir; `sinirla` ile açık anahtarlı işlevler ortak kullanır. */
+  function baslat(ayar: OranSiniriAyari): { an: number; uc: UcDeposu } {
     ayariDogrula(ayar)
     const an = saat()
 
@@ -272,7 +296,6 @@ export function oranDeposuKur(
       sonSupurme = an
     }
 
-    const anahtar = istemciAnahtari(basliklar)
     let uc = ucler.get(ayar.uc)
     if (uc === undefined) {
       // Süpürmeden sonra denetlenir (süresi dolan uçların kaydı düşmüş olur). Aşım açık hatadır, sessiz izin değil.
@@ -282,6 +305,12 @@ export function oranDeposuKur(
       uc = { girdiler: new Map<string, Girdi>(), tasma: undefined }
       ucler.set(ayar.uc, uc)
     }
+    return { an, uc }
+  }
+
+  function sinirla(ayar: OranSiniriAyari, basliklar: Headers): OranSiniriSonucu {
+    const { an, uc } = baslat(ayar)
+    const anahtar = istemciAnahtari(basliklar)
 
     const esik = an - ayar.pencereMs
     // Uç dolu ve anahtar bilinmiyorsa: önce süresi dolmuş, yoksa sınırı aşmamış en eski girdi atılır;
@@ -322,6 +351,89 @@ export function oranDeposuKur(
     return sonuc
   }
 
+  function anahtariDogrula(anahtar: string): void {
+    if (typeof anahtar !== 'string' || anahtar === '') throw new RangeError('oranSiniri: anahtar boş olamaz')
+    if (anahtar.length > ANAHTAR_UZUNLUK_USTSINIR) throw new RangeError(`oranSiniri: anahtar en çok ${ANAHTAR_UZUNLUK_USTSINIR} karakter olabilir`)
+  }
+
+  /** Pencere içindeki (süresi dolmamış) damgalar. */
+  function gecerliDamgalar(uc: UcDeposu, anahtar: string, esik: number): readonly number[] {
+    return (uc.girdiler.get(anahtar)?.damgalar ?? []).filter((t) => t > esik)
+  }
+
+  function kilitliSonuc(gecerli: readonly number[], ayar: OranSiniriAyari, an: number): OranSiniriSonucu {
+    return { izin: false, kalan: 0, retryAfterSn: Math.max(1, Math.ceil(((gecerli[0] ?? an) + ayar.pencereMs - an) / 1000)) }
+  }
+
+  function anahtarliBak(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu {
+    anahtariDogrula(anahtar)
+    const { an, uc } = baslat(ayar)
+    const gecerli = gecerliDamgalar(uc, anahtar, an - ayar.pencereMs)
+    if (gecerli.length >= ayar.azami) return kilitliSonuc(gecerli, ayar, an)
+    return { izin: true, kalan: ayar.azami - gecerli.length, retryAfterSn: 0 }
+  }
+
+  function anahtarliHataKaydet(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu {
+    anahtariDogrula(anahtar)
+    const { an, uc } = baslat(ayar)
+    const esik = an - ayar.pencereMs
+    const gecerli = gecerliDamgalar(uc, anahtar, esik)
+    // Zaten kilitli: yeni hata kilidi UZATMAZ (kilit süresi hatalarla sonsuza uzayıp kasıtlı kilitlemeyi büyütmesin).
+    if (gecerli.length >= ayar.azami) return kilitliSonuc(gecerli, ayar, an)
+
+    if (!uc.girdiler.has(anahtar) && uc.girdiler.size >= tavan) {
+      const kurban = tahliyeAdayi(uc.girdiler, ayar.azami, an, esik)
+      if (kurban === undefined) {
+        // Uçtaki bütün girdiler kilitli: yeni anahtar kaydedilemez. Taşma kovası KULLANILMAZ (tek ortak kova herkesi kilitlerdi); IP sınırı sürer.
+        if (uc.tasma === undefined) {
+          gunluk('uyari', 'oran-siniri-anahtarli-dolu', { uc: ayar.uc, tavan })
+          uc.tasma = { damgalar: [an], bitis: an + ayar.pencereMs }
+        }
+        return { izin: true, kalan: ayar.azami, retryAfterSn: 0 }
+      }
+      uc.girdiler.delete(kurban)
+    }
+
+    const yeni = [...gecerli, an]
+    const kilitlendi = yeni.length >= ayar.azami
+    // Kilit, SON hatadan itibaren `pencereMs` sürer (prototip giris.js: 5. hatada `t = şimdi + SURE`): damgaların hepsi o ana çekilir.
+    const damgalar: readonly number[] = kilitlendi ? Array.from({ length: ayar.azami }, () => an) : yeni
+    uc.girdiler.delete(anahtar)
+    uc.girdiler.set(anahtar, { damgalar, bitis: an + ayar.pencereMs })
+    return kilitlendi ? kilitliSonuc(damgalar, ayar, an) : { izin: true, kalan: ayar.azami - damgalar.length, retryAfterSn: 0 }
+  }
+
+  function anahtarliSifirla(ayar: OranSiniriAyari, anahtar: string): void {
+    anahtariDogrula(anahtar)
+    const { uc } = baslat(ayar)
+    uc.girdiler.delete(anahtar)
+  }
+
+  /** Bekleyen (rezerve edilmiş, sonucu henüz yazılmamış) deneme sayısı; anahtar = uç + ayırıcı + anahtar. */
+  const bekleyenler = new Map<string, number>()
+  const bekleyenAnahtari = (ayar: OranSiniriAyari, anahtar: string): string => `${ayar.uc}\u0000${anahtar}`
+
+  function anahtarliRezerve(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu {
+    anahtariDogrula(anahtar)
+    const { an, uc } = baslat(ayar)
+    const gecerli = gecerliDamgalar(uc, anahtar, an - ayar.pencereMs)
+    if (gecerli.length >= ayar.azami) return kilitliSonuc(gecerli, ayar, an)
+    const anahtarB = bekleyenAnahtari(ayar, anahtar)
+    const bekleyen = bekleyenler.get(anahtarB) ?? 0
+    // Hakların hepsi yoldaki denemelere ayrıldı: bu istek GoTrue'ya GİTMEZ (sonuçlar yazılınca kilit ya da hak netleşir).
+    if (gecerli.length + bekleyen >= ayar.azami) return { izin: false, kalan: 0, retryAfterSn: 1 }
+    bekleyenler.set(anahtarB, bekleyen + 1)
+    return { izin: true, kalan: ayar.azami - gecerli.length - bekleyen - 1, retryAfterSn: 0 }
+  }
+
+  function anahtarliRezervasyonuBirak(ayar: OranSiniriAyari, anahtar: string): void {
+    anahtariDogrula(anahtar)
+    const anahtarB = bekleyenAnahtari(ayar, anahtar)
+    const bekleyen = bekleyenler.get(anahtarB) ?? 0
+    if (bekleyen <= 1) bekleyenler.delete(anahtarB)
+    else bekleyenler.set(anahtarB, bekleyen - 1)
+  }
+
   function boyut(uc?: string): number {
     if (uc !== undefined) return ucler.get(uc)?.girdiler.size ?? 0
     let toplam = 0
@@ -329,7 +441,7 @@ export function oranDeposuKur(
     return toplam
   }
 
-  return { sinirla, boyut }
+  return { sinirla, anahtarliBak, anahtarliHataKaydet, anahtarliSifirla, anahtarliRezerve, anahtarliRezervasyonuBirak, boyut }
 }
 
 const genelDepo = oranDeposuKur(ANAHTAR_TAVANI)
@@ -341,6 +453,30 @@ const genelDepo = oranDeposuKur(ANAHTAR_TAVANI)
  */
 export function oranSiniri(ayar: OranSiniriAyari, basliklar: Headers): OranSiniriSonucu {
   return genelDepo.sinirla(ayar, basliklar)
+}
+
+/**
+ * Açık anahtarlı hata kilidi (genel depo; ayrıntı `OranDeposu` açıklamasında): `anahtarliBak` kilitli mi bakar (tüketmez), `anahtarliHataKaydet`
+ * başarısız denemeyi yazar ve `azami`ncıda `pencereMs` kilitler, `anahtarliSifirla` başarılı girişte sayacı siler. Anahtar opak ve kısa olmalıdır.
+ */
+export function anahtarliBak(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu {
+  return genelDepo.anahtarliBak(ayar, anahtar)
+}
+
+export function anahtarliHataKaydet(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu {
+  return genelDepo.anahtarliHataKaydet(ayar, anahtar)
+}
+
+export function anahtarliRezerve(ayar: OranSiniriAyari, anahtar: string): OranSiniriSonucu {
+  return genelDepo.anahtarliRezerve(ayar, anahtar)
+}
+
+export function anahtarliRezervasyonuBirak(ayar: OranSiniriAyari, anahtar: string): void {
+  genelDepo.anahtarliRezervasyonuBirak(ayar, anahtar)
+}
+
+export function anahtarliSifirla(ayar: OranSiniriAyari, anahtar: string): void {
+  genelDepo.anahtarliSifirla(ayar, anahtar)
 }
 
 /** Genel depodaki anahtar sayısı (izleme ve tavan testi için): `uc` verilirse o ucun, verilmezse bütün uçların toplamı. */

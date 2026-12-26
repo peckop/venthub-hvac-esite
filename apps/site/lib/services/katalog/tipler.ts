@@ -448,7 +448,7 @@ export const REHBER_KOLONLARI = [
  * Bilgi Merkezi sayfaları için yazı özeti (URN-204, BM-205/211): kart alanları + tek okuma süresi kaynağı (`okuma_dk`, OPS hükmü 2) + liste sırası ve
  * site haritası `lastmod` girdisi (`guncelleme_tarihi`, hükmü 6). Gövde YOK: toplu okuma ağır gövdeyi taşımaz. Tarih okura gösterilmez.
  */
-export const YAZI_OZET_KOLONLARI = [...REHBER_KOLONLARI, 'okuma_dk', 'guncelleme_tarihi'] as const satisfies Kolonlar<'icerik_yazi'>
+export const YAZI_OZET_KOLONLARI = [...REHBER_KOLONLARI, 'okuma_dk', 'guncelleme_tarihi', 'yayin_tarihi'] as const satisfies Kolonlar<'icerik_yazi'>
 
 /**
  * Tek yazı sayfası (URN-204): özet + `ozet_tr` (meta açıklaması, kart özetinden AYRI, KTL-161) + `govde` (jsonb dizi, Markdown tek blok). `sss`, `vurgu` ve `kaynaklar` kolonları BİLEREK okunmaz: canlıda 0/18 dolu,

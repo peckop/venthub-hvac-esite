@@ -10,6 +10,13 @@ export const AUTH_ANAHTARLARI = [
   'ds.bolumler',
   'ds.diger-n',
   'gr.baslik',
+  'gr.hesap-baslik',
+  'gr.hesap-ipucu',
+  'gr.sec',
+  'gr.geri',
+  'gr.devam',
+  'gr.t-calisan',
+  'gr.t-bireysel',
   'gr.ipucu',
   'gr.eposta',
   'gr.eposta-ph',
@@ -81,6 +88,7 @@ export const AUTH_ANAHTARLARI = [
   'auth.kayit-gonderildi',
   'auth.unuttum-ac',
   'auth.unuttum-gonderildi',
+  'odeme.henuz-acik-degil',
 ] as const
 
 export type AuthAnahtari = (typeof AUTH_ANAHTARLARI)[number]

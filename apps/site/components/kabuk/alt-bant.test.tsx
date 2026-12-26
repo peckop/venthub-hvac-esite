@@ -146,6 +146,15 @@ describe('alt bilgi: masaüstü', () => {
   })
 })
 
+describe('alt bilgi konumu (STS-132)', () => {
+  it('sayfa gövdesi sarmalayıcısı telefonda büyümez (alt bilgi içeriği izler), md ve üstünde büyür (alt bilgi pencere dibinde)', () => {
+    const { container } = kabuk()
+    const sarmalayici = container.querySelector('main#icerik')?.parentElement
+    expect(sarmalayici?.className).toContain('flex-1')
+    expect(sarmalayici?.className).toContain('max-md:flex-none')
+  })
+})
+
 describe('başa dön', () => {
   it('iki ekran inince ve sayfa dört ekrandan uzunsa belirir; basınca başa kayar', () => {
     const kaydir = vi.fn()

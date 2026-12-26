@@ -86,9 +86,10 @@ export function YaziSayfaSonu({ sssBaslik, sss = [], kaynakBaslik, kaynaklar = [
         </section>
       ) : null}
       {kaynaklar.length ? (
-        <section id="y-kaynak" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', scrollMarginTop: 'var(--capa-pay)', minWidth: 0, overflowWrap: 'anywhere' }}>
+        <section id="y-kaynak" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', scrollMarginTop: 'var(--capa-pay)', minWidth: 0 }}>
           <SectionHeading baslik={kaynakBaslik} seviye={2} mobil={mobil} />
-          <ArticleBody bloklar={[...kaynaklar]} vhAdres={vhAdres} mobil={mobil} />
+          {/* URN-410 (prototip `bundle.js:30265` `ol`: satır kırma kuralı yok, uzun adres SARMAZ, taşar): satır her adreste tek satır kalır; URN-285 taşmasını (sayfa 375 yerine 725 px) gövdenin kendi yatay kaydırması karşılar. */}
+          <ArticleBody bloklar={[...kaynaklar]} vhAdres={vhAdres} mobil={mobil} style={{ overflowX: 'auto' }} />
         </section>
       ) : null}
       {notParagraflari.length ? (

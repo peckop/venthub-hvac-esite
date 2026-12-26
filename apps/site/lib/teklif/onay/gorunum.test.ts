@@ -11,6 +11,7 @@ import {
   kalanGun,
   kararDurumu,
   miktarYaz,
+  ozetParaYaz,
   paraYaz,
   secimKaydiCoz,
   tarihYaz,
@@ -105,6 +106,14 @@ describe('para ve sayı yazımı (TO-5, TO-6)', () => {
     expect(paraYaz(1234567.5, 'USD')).toBe('1.234.567,50 $')
     expect(paraYaz(10, 'EUR')).toBe('10,00 €')
     expect(paraYaz(14976.58, 'TRY')).toBe('14.976,58 ₺') // EN sayfada da tr-TR (dile göre değişmez)
+  })
+
+  it('ozetParaYaz: simge ÖNDE (özet şeridi ve karar kutusu), sayı kısmı paraYaz ile aynı; sayı olmayan "–"', () => {
+    expect(ozetParaYaz(14976.58, 'TRY')).toBe('₺14.976,58')
+    expect(ozetParaYaz(1234567.5, 'USD')).toBe('$1.234.567,50')
+    expect(ozetParaYaz(10, 'EUR')).toBe('€10,00')
+    expect(ozetParaYaz(Number.NaN, 'TRY')).toBe('–')
+    expect(ozetParaYaz(Number.POSITIVE_INFINITY, 'TRY')).toBe('–')
   })
 
   it('paraYaz: sonsuz ya da sayı olmayan tutar "0,00" YAZILMAZ (sahte sıfır olur), "NaN" da çıkmaz: "–"', () => {

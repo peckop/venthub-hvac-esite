@@ -107,9 +107,9 @@ describe('TO-1 / TO-2: portal başlığı ve özet kutusu', () => {
 })
 
 describe('TO-3: özet şeridi', () => {
-  it('Genel toplam, Geçerlilik, Tarih hücreleri; cari yoksa Müşteri hücresi çıkmaz; para "14.976,58 ₺"', () => {
+  it('Genel toplam, Geçerlilik, Tarih hücreleri; cari yoksa Müşteri hücresi çıkmaz; özet parası simge önde "₺14.976,58"', () => {
     ciz()
-    expect(hucre('Genel toplam')?.querySelector('strong')?.textContent).toBe('14.976,58 ₺')
+    expect(hucre('Genel toplam')?.querySelector('strong')?.textContent).toBe('₺14.976,58')
     expect(hucre('Geçerlilik')?.querySelector('strong')?.textContent).toBe('14 gün daha geçerli')
     expect(hucre('Tarih')?.querySelector('strong')?.textContent).toBe('22.12.2026')
     expect(hucre('Müşteri')).toBeUndefined()
@@ -132,9 +132,9 @@ describe('TO-3: özet şeridi', () => {
     expect(hucre('Geçerlilik')?.querySelector('strong')?.textContent).toBe('Geçerlilik süresi doldu')
   })
 
-  it('EN: etiketler İngilizce, para tr-TR ortak biçimde (14.976,58 ₺)', () => {
+  it('EN: etiketler İngilizce, para tr-TR ortak biçimde (özet "₺14.976,58")', () => {
     ciz({ musteri: 'Acme' }, { dil: 'en' })
-    expect(hucre('Grand total')?.querySelector('strong')?.textContent).toBe('14.976,58 ₺')
+    expect(hucre('Grand total')?.querySelector('strong')?.textContent).toBe('₺14.976,58')
     expect(hucre('Validity')?.querySelector('strong')?.textContent).toBe('Valid for 14 more days')
     expect(hucre('Date')).toBeTruthy()
     expect(hucre('Customer')).toBeTruthy()
@@ -191,6 +191,43 @@ describe('TO-4 / TO-5: kalemler tablosu', () => {
   })
 })
 
+describe('STS-132: kalem adı kısalır, tam ad kaybolmaz', () => {
+  const UZUN_AD = 'Dış ortam tipi çift cidarlı yalıtımlı santral gövdesi DKS-1200 EC motorlu'
+  const UZUN_ACIKLAMA = 'Isı geri kazanımlı, 0-10V kontrollü, paslanmaz kondens tavası dahil'
+
+  it('ürün adı ve açıklamasının tam metni title özniteliğinde ve DOM metninde (ekran okuyucu) durur', () => {
+    ciz({ kalemler: [{ ...ORNEK.kalemler[0]!, ad: UZUN_AD, aciklama: UZUN_ACIKLAMA }] })
+    const ad = document.querySelector<HTMLElement>('.to-kalem-ad') as HTMLElement
+    const aciklama = document.querySelector<HTMLElement>('.to-kalem-aciklama') as HTMLElement
+    expect(ad.getAttribute('title')).toBe(UZUN_AD)
+    expect(ad.textContent).toBe(UZUN_AD)
+    expect(aciklama.getAttribute('title')).toBe(UZUN_ACIKLAMA)
+    expect(aciklama.textContent).toBe(UZUN_ACIKLAMA)
+    expect(screen.getByText(UZUN_AD)).toBeTruthy()
+  })
+
+  it('özet hücresinin değeri de title taşır (müşteri adı uzunsa üç noktayla kısalır)', () => {
+    ciz({ musteri: 'Çok Uzun Unvanlı Havalandırma ve İklimlendirme Sanayi Ticaret Anonim Şirketi' })
+    const deger = hucre('Müşteri')?.querySelector('strong')
+    expect(deger?.getAttribute('title')).toBe('Çok Uzun Unvanlı Havalandırma ve İklimlendirme Sanayi Ticaret Anonim Şirketi')
+  })
+
+  it('tablo beş sütunlu colgroup taşır (1366 sabit düzeni sütun genişliklerini buradan alır)', () => {
+    ciz()
+    const kolonlar = Array.from(document.querySelectorAll('table.to-tablo > colgroup > col')).map((c) => c.getAttribute('data-kol'))
+    expect(kolonlar).toEqual(['ad', 'adet', 'fiyat', 'isk', 'tutar'])
+  })
+
+  it('stil dosyası prototip ölçülerini jetonla taşır: kutu başlığı 28, tablo başlığı 26, kalem satırı 43, bölüm aralığı 8, tek satır + üç nokta', () => {
+    const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'teklif-onay.css'), 'utf8').replace(/\r\n/g, '\n')
+    expect(css).toMatch(/\.to-kutu-ust \{[^}]*height: var\(--bosluk-28\)/)
+    expect(css).toMatch(/\.to-tablo th \{[^}]*height: var\(--bosluk-26\)/)
+    expect(css).toMatch(/\.to-tablo tr\[data-kalem\] td \{[^}]*height: calc\(var\(--bosluk-44\) - var\(--cizgi-ince\)\)/)
+    expect(css).toMatch(/\.to-sol \{[^}]*gap: var\(--bosluk-8\)/)
+    expect(css).toMatch(/\.to-kalem-ad \{[^}]*white-space: nowrap;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis/)
+  })
+})
+
 describe('TO-6: toplamlar', () => {
   it('Ara toplam, KDV, Genel toplam üç çift; tutarlar sembol sonda', () => {
     ciz()
@@ -211,12 +248,12 @@ describe('TO-6: toplamlar', () => {
     expect(stil.rowGap).not.toBe('')
   })
 
-  it('USD ve EUR simgeleri de sonda (₺ yalnız TRY)', () => {
+  it('USD ve EUR simgeleri: özet şeridinde önde, toplamlar tablosunda sonda (₺ yalnız TRY)', () => {
     ciz({ para: 'USD' })
-    expect(hucre('Genel toplam')?.querySelector('strong')?.textContent).toBe('14.976,58 $')
+    expect(hucre('Genel toplam')?.querySelector('strong')?.textContent).toBe('$14.976,58')
     cleanup()
     ciz({ para: 'EUR' })
-    expect(hucre('Genel toplam')?.querySelector('strong')?.textContent).toBe('14.976,58 €')
+    expect(hucre('Genel toplam')?.querySelector('strong')?.textContent).toBe('€14.976,58')
   })
 })
 
@@ -299,7 +336,7 @@ describe('TO-9 / TO-10: karar kutusu yerleşimi ve kartı', () => {
     ciz()
     expect(within(kutu()).getByText('Teklif · TK20260002')).toBeTruthy()
     expect(within(kutu()).getByText('Genel toplam')).toBeTruthy()
-    expect(within(kutu()).getByText('14.976,58 ₺')).toBeTruthy()
+    expect(within(kutu()).getByText('₺14.976,58')).toBeTruthy()
     expect(within(kutu()).getByText('14 gün daha geçerli')).toBeTruthy()
     expect(kutu().querySelector('[data-uyari-bandi]')).toBeNull()
   })
@@ -955,7 +992,7 @@ describe('STS-92 (FARK 1): A4 belge önizlemesi sağ sütunda, karar kutusunun �
     expect(document.body.textContent ?? '').not.toMatch(/Künye eksik|gönderilmez/)
   })
 
-  it('HATA YOLU: fiyatı bilinmeyen kalem varsa belge çizilmez (0 fiyatla yazılmaz), "Henüz açık değil" yazar', () => {
+  it('HATA YOLU: fiyatı bilinmeyen kalem varsa gerçek yolda belge çizilmez (0 fiyatla yazılmaz), "Henüz açık değil" yazar', () => {
     ciz({}, { belge: true })
     expect(onizleme().querySelector('.vh-bc-onizle')).toBeNull()
     expect(within(onizleme()).getByText('Henüz açık değil')).toBeTruthy()
@@ -984,7 +1021,7 @@ describe('STS-92 (FARK 1): A4 belge önizlemesi sağ sütunda, karar kutusunun �
 })
 
 describe('TO-26: alt bilgi', () => {
-  it('sayfa kendi alt bilgisini ÇİZMEZ (kabuk yok: rota grubu (teklif-onay); prototipte de alt bilgi yok)', () => {
+  it('sayfa kendi alt bilgisini ÇİZMEZ (kabuk yok: rota grubu (teklif-onay); telefon alt bilgisi grubun düzeninden gelir, STS-132, bkz. layout.test.tsx)', () => {
     ciz()
     expect(document.querySelector('footer')).toBeNull()
   })

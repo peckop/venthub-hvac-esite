@@ -188,9 +188,9 @@ describe('INV-URUNLER-STATIK-1 — ürünler listesi önceden üretilebilir ve k
       'kategori önbellek anahtarı `lang` ve `tenantId` taşımıyor (kural 12).',
     ).toBe(true)
     expect(
-      (s.match(/tags:\s*\[[^\]]*discoveryTag\(tenantId\)/g) ?? []).length +
-        (/\[\s*PRODUCTS_DISCOVERY_TAG\s*,\s*discoveryTag\(tenantId\)\s*\]/.test(liste) ? 1 : 0),
-      'kiracı-kapsamlı tazeleme etiketi (`discoveryTag(tenantId)`) iki önbellekte de ' +
+      (s.match(/tags:\s*kesifEtiketleri\(tenantId,/g) ?? []).length +
+        (/tags:\s*kesifEtiketleri\(tenantId,/.test(liste) ? 1 : 0),
+      'kiracı-kapsamlı tazeleme etiketi (`kesifEtiketleri(tenantId, …)`) iki önbellekte de ' +
         'bulunmalı — webhook bu etiketi kullanır.',
     ).toBe(2)
   })

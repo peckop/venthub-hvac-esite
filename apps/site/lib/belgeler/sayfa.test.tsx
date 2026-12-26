@@ -72,11 +72,11 @@ describe('indirme merkezi: PDF kökü yokken (OPS kuralı 1)', () => {
 })
 
 describe('indirme merkezi: PDF kökü varken', () => {
-  it('PDF olan 40 kart "İncele · PDF · MB" der (TR virgül), PDF olmayan iki SEAT satırı "Belge iste" kalır (BL-25, BL-26)', () => {
+  it('PDF olan 42 kart "İncele · PDF · MB" der (TR virgül); SEAT JET ve STORM KTL-358 ile SEAT broşürüne bağlandı, "Belge iste" kartı kalmadı (BL-25, BL-26)', () => {
     render(belgelerGovdesi('tr', { ayar: KOKLU }))
     const incele = kartlar().filter((k) => k.textContent?.includes('İncele'))
-    expect(incele).toHaveLength(40)
-    expect(kartlar().filter((k) => k.textContent?.includes('Belge iste'))).toHaveLength(2)
+    expect(incele).toHaveLength(42)
+    expect(kartlar().filter((k) => k.textContent?.includes('Belge iste'))).toHaveLength(0)
     expect(screen.getByText('İncele · PDF · 8,3 MB')).toBeTruthy()
     cleanup()
     render(belgelerGovdesi('en', { ayar: KOKLU }))

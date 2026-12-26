@@ -126,8 +126,11 @@ describe('SSS, kaynaklar, not', () => {
     expect(sss.querySelectorAll('[aria-expanded="true"]')).toHaveLength(0)
     expect(sss.compareDocumentPosition(kaynak) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // URN-285: uzun kaynak adresi telefonda sayfayı yatay taşırıyordu (375 yerine 725 px; jsdom genişlik ölçemez, bu yüzden kural kendisi kapıdır).
-    expect(kaynak.style.overflowWrap).toBe('anywhere')
+    // URN-410: prototipte uzun adres SARMAZ (satır kırma kuralı yok); taşmayı bölümün kendisi değil gövdesi yatay kaydırarak karşılar, satır kırma zorlanmaz.
+    expect(kaynak.style.overflowWrap).toBe('')
     expect(kaynak.style.minWidth).toBe('0px')
+    const kaynakGovdesi = kaynak.querySelector('ol')?.parentElement as HTMLElement
+    expect(kaynakGovdesi.style.overflowX).toBe('auto')
     expect(kaynak.compareDocumentPosition(not) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(kaynak.querySelector('h2')?.textContent).toBe('Kaynaklar')
     expect(kaynak.textContent).toContain('01')

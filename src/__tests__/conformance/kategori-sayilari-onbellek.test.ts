@@ -37,7 +37,7 @@ describe('INV-KATEGORI-SAYILARI-ONBELLEK-1', () => {
 
   it('TAZELEME: sarmalın etiketleri webhook products/categories dallarında düşer (sayılar vitrinde bayat kalmaz)', () => {
     const sarmal = kaynak.match(/const getCachedKategoriSayimlari = [\s\S]*?\)\(\)/)![0]
-    expect(sarmal).toMatch(/tags: \[PRODUCTS_DISCOVERY_TAG, discoveryTag\(tenantId\)\]/)
+    expect(sarmal).toMatch(/tags: kesifEtiketleri\(tenantId, \['categories', 'products'\]\)/)
     const rota = fs.readFileSync(path.join(KOK, 'src/app/api/webhook/supabase/route.ts'), 'utf8')
     // RPC `products.status/category_id/subcategory_id` ve `categories.parent_id`'i okur (get_category_counts tanımı).
     const dal = (bas: string, son: string) => {

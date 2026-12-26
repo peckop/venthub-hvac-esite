@@ -7,7 +7,7 @@ import { googleEylemi, kayitEylemi } from '../_eylem-baglama'
 import { googleAcikMi } from '../_oturum-isaretleri'
 import { authMetni, sonrakiDeger } from '../_bilesen/auth-metin'
 import { TekKartKabugu } from '../_bilesen/auth-parcalar'
-import { GoogleDugmesi, KayitFormu } from '../_bilesen/giris-formlari'
+import { GoogleDugmesi, GoogleKapaliDugmesi, KayitFormu } from '../_bilesen/giris-formlari'
 import '../auth.css'
 
 /**
@@ -48,7 +48,7 @@ export default async function KayitRotasi({
           takip: rotaAdresi('sabit', 'hesap', lang),
           kvkk: rotaAdresi('sabit', 'yasal-kvkk', lang),
         }}
-        google={googleAcikMi() ? <GoogleDugmesi m={m} eylem={googleEylemi} next={next} /> : null}
+        google={googleAcikMi() ? <GoogleDugmesi m={m} eylem={googleEylemi} next={next} /> : <GoogleKapaliDugmesi m={m} />}
       />
     </TekKartKabugu>
   )

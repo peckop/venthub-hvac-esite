@@ -34,7 +34,7 @@ const KUCUK: CSSProperties = { ...METIN, fontSize: 'var(--size-body-small)', lin
 const BOS_ALAN: CSSProperties = {
   fontSize: 'var(--size-caption)',
   fontVariantNumeric: 'tabular-nums',
-  padding: '1px var(--bosluk-6)',
+  padding: 'var(--cizgi-ince) var(--bosluk-6)',
   whiteSpace: 'nowrap',
   border: 'var(--cizgi-ince) solid hsl(var(--border-control))',
   background: 'hsl(var(--surface-card))',

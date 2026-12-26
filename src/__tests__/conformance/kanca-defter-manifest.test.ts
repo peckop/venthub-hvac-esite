@@ -388,7 +388,7 @@ const EMIR = 'URN-157 eski yeni adres geçiş tablosu yönlendirme işi'
 
 describe('INV-KANCA-DEFTER-TAZELIK-2: onceki-calisma defter kaynağı (çekirdeğe yakın)', () => {
   it('KAYNAKLAR sırası: defter kanbandan sonra', () => {
-    expect(onceki.KAYNAKLAR).toEqual(['dosya', 'git', 'kanban', 'defter', 'sage', 'linear'])
+    expect(onceki.KAYNAKLAR).toEqual(['dosya', 'git', 'kanban', 'defter', 'sage', 'linear', 'dal'])
   })
   it('Sırada maddesi eşleşince BULUNDU ve etiket defter + bölümü gösterir', async () => {
     const d: DefterBaglari = { durum: 'tamam', defterler: [{ ad: 'urun-adres', dosya: 'docs/defter/urun-adres.md', sahip: 'URUN', metin: DEFTER_METNI }] }

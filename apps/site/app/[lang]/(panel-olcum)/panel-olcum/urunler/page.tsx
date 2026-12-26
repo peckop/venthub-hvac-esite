@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import { dilMi } from '@/lib/dil'
+import { olcumSorgusu } from '@/lib/panel-olcum/sorgu'
 import { KURULU_SAYFALAR, PANEL_OLCUM_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { seriAdresiniTemizle, seviyeOku, urunSorgusuUret } from '@/lib/panel/urunler/seri-esleme'
 import { UrunlerGovdesi } from '../../../(panel)/panel/urunler/govde'
@@ -15,10 +16,11 @@ export default async function PanelOlcumUrunlerSayfasi({ params, searchParams }:
   const { panelOlcumKapisi } = await import('@/lib/panel-olcum/ortam')
   await panelOlcumKapisi()
   const { panelOlcumIstemcisi } = await import('@/lib/panel-olcum/istemci')
-  const supabase = await panelOlcumIstemcisi()
+  const adresSorgusu = await searchParams
+  const supabase = await panelOlcumIstemcisi(olcumSorgusu(adresSorgusu).bos)
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  const sorgu = urunSorgusuUret(await searchParams)
+  const sorgu = urunSorgusuUret(adresSorgusu)
   if (seviyeOku(sorgu) === 'seri') {
     const temiz = seriAdresiniTemizle(sorgu)
     if (temiz !== null) redirect(`${tabanAdresi(PANEL_OLCUM_KOKU, lang, KURULU_SAYFALAR.urunler ?? 'urunler')}?${temiz}`)

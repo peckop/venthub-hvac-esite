@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { dilMi } from '@/lib/dil'
+import { PANEL_OLCUM_KOKU } from '@/lib/panel/adres'
 import { olcumSorgusu } from '@/lib/panel-olcum/sorgu'
 import { TaleplerGovdesi } from '../../../(panel)/panel/talepler/govde'
 import { listeSorgusu } from '../../../(panel)/panel/talepler/liste-sorgusu'
@@ -20,5 +21,5 @@ export default async function PanelOlcumTaleplerSayfasi({ params, searchParams }
   const supabase = await panelOlcumIstemcisi(olcumSorgusu(adresSorgusu).bos)
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return TaleplerGovdesi({ supabase, lang, sorgu: listeSorgusu(adresSorgusu) })
+  return TaleplerGovdesi({ supabase, lang, sorgu: listeSorgusu(adresSorgusu), taban: PANEL_OLCUM_KOKU })
 }

@@ -5,7 +5,7 @@ import { yaziListesi, type YaziListeYukleyicileri } from './liste'
 
 const yazi = (ozellik: Partial<KatalogYaziOzeti>): KatalogYaziOzeti => ({
   id: 'y', kod: 'kod', slug_tr: 'slug', slug_en: null, baslik_tr: 'Başlık', baslik_en: null, kart_ozeti_tr: 'Özet', kart_ozeti_en: null,
-  raf: 'verimlilik', okuma_dk: 7, guncelleme_tarihi: '2026-12-01', ...ozellik,
+  raf: 'verimlilik', okuma_dk: 7, guncelleme_tarihi: '2026-12-01', yayin_tarihi: null, ...ozellik,
 })
 
 const A = yazi({ id: 'y-a', kod: 'a-yazi', slug_tr: 'a-yazi-slug', guncelleme_tarihi: '2026-11-01' })
@@ -29,6 +29,22 @@ describe('yaziListesi', () => {
   it('TR: güncelleme tarihine göre yeniden eskiye; eşitte kod sırası; tarihsiz yazı sonda', async () => {
     const liste = await yaziListesi('tr', yukleyiciler())
     expect(liste.map((k) => k.kimlik)).toEqual(['b-yazi', 'a-yazi', 'd-yazi', 'c-yazi'])
+  })
+
+  it('URN-406: aynı güncelleme gününde yayın tarihi azalan (prototip BilgiMerkezi tz + tarih); güncelleme yoksa yayın tarihi ilk anahtar; ikisi de yoksa sonda; tam eşitte kod; girdi değişmez', async () => {
+    const g = '2026-11-26'
+    const girdi = [
+      yazi({ id: '1', kod: 'e-cati', slug_tr: 'e', guncelleme_tarihi: g, yayin_tarihi: '2026-11-08' }),
+      yazi({ id: '2', kod: 'd-demir', slug_tr: 'd', guncelleme_tarihi: g, yayin_tarihi: '2026-11-23' }),
+      yazi({ id: '3', kod: 'a-hucre', slug_tr: 'a', guncelleme_tarihi: g, yayin_tarihi: '2026-11-08' }),
+      yazi({ id: '4', kod: 'f-yeni', slug_tr: 'f', guncelleme_tarihi: '2026-11-29', yayin_tarihi: '2026-10-11' }),
+      yazi({ id: '5', kod: 'g-sadece-yayin', slug_tr: 'g', guncelleme_tarihi: null, yayin_tarihi: '2026-11-27' }),
+      yazi({ id: '6', kod: 'h-tarihsiz', slug_tr: 'h', guncelleme_tarihi: null, yayin_tarihi: null }),
+    ]
+    const once = JSON.stringify(girdi)
+    const liste = await yaziListesi('tr', yukleyiciler({ yaziOzetleri: async () => girdi }))
+    expect(liste.map((k) => k.kimlik)).toEqual(['f-yeni', 'g-sadece-yayin', 'd-demir', 'a-hucre', 'e-cati', 'h-tarihsiz'])
+    expect(JSON.stringify(girdi)).toBe(once)
   })
 
   it('kart alanları: başlık, kırpılmış özet (boşsa yok), konu kodu, okuma süresi (tek kaynak okuma_dk), adres rota kuralından', async () => {
