@@ -26,6 +26,14 @@ Kaynak: prototip `vitrin/templates/_kart/giris.js` (53 satır) ve `vitrin/templa
 5. Rol `app_metadata` üzerinden; `raw_user_meta_data` yasak (kural 12).
 6. Hata yolları: hesap listesi okunamazsa (ağ, boş, yetkisiz) giriş **tamamlanmaz** ve varsayılan Hesabım'a düşmez; ortak sunucu hatası gösterilir.
 
+### 2a. Kişisel hesap ne zaman listelenir (OPS kararı)
+
+Prototipte (giris.js:23-25) yalnız çalışan olan kişide kişisel hesap yoktur. Kural: panel yetkisi olan kişinin **aynı e-postada sipariş, iade ya da adres kaydı** varsa "Kişisel hesap" da listelenir; yoksa tek hesap sayılır ve doğrudan panele gider. Panel yetkisi olmayan müşteri her zaman Hesabım'a gider. Kayıt varlığı sorgusu doğrulanmış kimlik kimliğiyle, kiracı kapsamlı ve salt okuma yapılır.
+
+### 2b. Hesaplar arası geçiş yeniden giriş istemez
+
+Panelde "Siteyi gör", sitede "Yönetim paneli" (STS-142) seçimden bağımsız çalışır ve yeniden giriş istemez. Seçim yalnız **girişten sonraki ilk durağı** belirler; sonraki gezinme `panelKarari` ve oturumla yürür, `vh-hesap` çerezi yetki taşımaz.
+
 ## 3. Akış
 
 1. `girisYap` başarılı → sunucu hesap listesini kurar.
