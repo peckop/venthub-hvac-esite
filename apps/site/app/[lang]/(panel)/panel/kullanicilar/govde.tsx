@@ -10,15 +10,15 @@ import { ATANABILIR_ROLLER, SUZGEC_KIMLIKLERI, adaGoreSirala, sayaclar, suzgecUy
 import { cagiranBilgisi, type CagiranBilgisi } from '@/lib/panel/kullanicilar/kimlik'
 import { gunluguOku } from '@/lib/panel/kullanicilar/gunluk-okuma'
 import { KULLANICI_SAYFA_SINIRI, kullanicilariOku } from '@/lib/panel/kullanicilar/okuma'
-import { maliyetGorenSayisi } from '@/lib/panel/kullanicilar/roller-gorunum'
+import { gecerliRol, maliyetGorenSayisi } from '@/lib/panel/kullanicilar/roller-gorunum'
 import { rolVerisiniOku } from '@/lib/panel/kullanicilar/roller-okuma'
 import { degisimEngeli } from '@/lib/panel/kullanicilar/son-sahip'
 import { panelTarih } from '@/lib/panel/tarih'
 import { TOPLU_SINIR } from '@/lib/panel/kullanicilar/yazma'
 import { ROL_YAZAN } from '@/lib/panel/uyeler/rol-yazma'
 import { doldur } from '../site-siparisleri/metin-dilden'
-import { IslemGunlugu, RollerBolumu, YetkiMatrisiBolumu } from './bolumler'
-import { type KullaniciMetni, kullaniciMetniDilden, listeMetni, rolAdi } from './metin-dilden'
+import { IslemGunlugu, RollerBolumu, SubelerBolumu, YetkiMatrisiBolumu, turetilmisKapsam } from './bolumler'
+import { type KullaniciMetni, kullaniciMetniDilden, listeMetni, rolAdi, tabloMetniDilden } from './metin-dilden'
 import { KullaniciListesi, type KullaniciListesiProps } from './toplu-rol'
 
 const YOL = 'kullanicilar'
@@ -50,9 +50,19 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
   const [okuma, rolVerisi, gunluk] = await Promise.all([kullanicilariOku(supabase, kim.kiraciId), rolVerisiniOku(supabase, kim.kiraciId), gunluguOku(supabase, kim.kiraciId)])
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
+  const acikDegilYazisi = metin['pu.henuz-acik-degil']
+  const tabloMetni = tabloMetniDilden(lang)
   const sayi = sayaclar(okuma.kullanicilar)
   const secenekler = SUZGEC_KIMLIKLERI.map((k) => ({ id: k, ad: k === 'hepsi' ? doldur(metin['bb.s-hepsi'], { n: sayi[k] }) : doldur(metin['sy.ku-s-rol'], { r: rolAdi(metin, k), n: sayi[k] }) }))
   const adresler = Object.fromEntries(SUZGEC_KIMLIKLERI.map((k) => [k, `${tabanAdresi(taban, lang, YOL)}?s=${k}`]))
+  // Hızlı bakış (masaüstü): onay, maliyet ve modül yetkisi kişinin GEÇERLİ rolünden türer (`gecerliRol`: atanmış rol, yoksa profil rolü kodlu sistem rolü) ve tek kaynak
+  // `tenant_roles.eylemler` / yetki tablosudur. Rol listesi ya da atamalar okunamadıysa ya da rol çözülemediyse üçü de "Henüz açık değil" der (veri uydurulmaz).
+  const bakis = (u: { id: string; rol: string }): { onay: string; maliyet: string; kapsam: string } => {
+    const r = rolVerisi.durum === 'tamam' && !rolVerisi.atamaOkunamadi ? gecerliRol(u, rolVerisi.roller, rolVerisi.atamalar) : null
+    if (rolVerisi.durum !== 'tamam' || r === null) return { onay: acikDegilYazisi, maliyet: acikDegilYazisi, kapsam: acikDegilYazisi }
+    const evetHayir = (eylem: string): string => (r.eylemler.includes(eylem) ? metin['t.evet'] : metin['t.hayir'])
+    return { onay: evetHayir('onayla'), maliyet: evetHayir('maliyet'), kapsam: turetilmisKapsam(metin, r, rolVerisi) }
+  }
   const satirlar = adaGoreSirala(okuma.kullanicilar.filter((u) => suzgecUyar(suzgec, u.rol))).map((u) => ({
     id: u.id,
     ad: u.ad,
@@ -60,13 +70,15 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
     rol: u.rol,
     rolAdi: rolAdi(metin, u.rol),
     kayit: doldur(metin['sy.kayit-v'], { t: panelTarih(u.kayit) }),
+    kayitZamani: Date.parse(u.kayit) || 0,
     ben: u.id === kim.benimId,
     degistirilebilir: kim.benimId !== null && degisimEngeli({ id: u.id, rol: u.rol }, kim.benimId) === null,
+    bakis: bakis(u),
   }))
   // Özet kartı (STS-135; prototip "Etkin kullanıcı · Rol · Bekleyen davet · Maliyet gören"). Yalnız ölçülen sayı gerçek sayıdır: sitede durum kolonu yoktur,
   // okunan her personel etkin sayılır (200 sınırı aşıldıysa "200+"). Rol: okunan rol kaydı sayısı (okunamazsa "Okunamadı", sayı uydurulmaz). Davet için veri yok:
   // "Henüz açık değil". Maliyet gören YALNIZ yetki verisi (role_permissions) okunmuşsa ve satır varsa hesaplanır (OPS kararı), yoksa "Henüz açık değil".
-  const acikDegil = metin['pu.henuz-acik-degil']
+  const acikDegil = acikDegilYazisi
   const maliyet = rolVerisi.durum === 'tamam' ? maliyetGorenSayisi(rolVerisi, okuma.kullanicilar) : null
   const ozet = [
     { ad: metin['ku.oz-etkin'], deger: `${okuma.kullanicilar.length}${okuma.kesildi ? '+' : ''}` },
@@ -86,6 +98,7 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
         satirlar={satirlar}
         secenekler={ATANABILIR_ROLLER.map((r) => ({ deger: r, ad: rolAdi(metin, r) }))}
         metin={listeMetni(metin, lang)}
+        tabloMetni={tabloMetni}
         dil={lang}
         csvAcik={!okuma.epostaOkunamadi}
         suzgecBos={satirlar.length === 0 && okuma.kullanicilar.length > 0}
@@ -96,9 +109,10 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
         csvEylemi={eylemler?.csvEylemi}
         excelEylemi={eylemler?.excelEylemi}
       />
-      <RollerBolumu metin={metin} veri={rolVerisi} kullanicilar={okuma.kullanicilar} kesildi={okuma.kesildi} />
-      <YetkiMatrisiBolumu metin={metin} veri={rolVerisi} />
-      <IslemGunlugu metin={metin} okuma={gunluk} adlar={new Map(okuma.kullanicilar.map((u) => [u.id, u.ad]))} benimId={kim.benimId} rolYetkisiz={rolVerisi.durum === 'yetkisiz'} />
+      <RollerBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} veri={rolVerisi} kullanicilar={okuma.kullanicilar} kesildi={okuma.kesildi} />
+      <YetkiMatrisiBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} veri={rolVerisi} />
+      <IslemGunlugu metin={metin} tabloMetni={tabloMetni} dil={lang} okuma={gunluk} adlar={new Map(okuma.kullanicilar.map((u) => [u.id, u.ad]))} benimId={kim.benimId} rolYetkisiz={rolVerisi.durum === 'yetkisiz'} />
+      <SubelerBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} />
     </>
   )
 }

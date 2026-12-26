@@ -17,7 +17,9 @@ import { YETKI_ALANLARI } from './roller-okuma'
  * geçer; hata kodu (42501), ağ ve bozuk yanıt ayrı durumlardır.
  */
 
-export const GUNLUK_SINIRI = 50
+/** Prototip: son 30 gün, en çok 200 kayıt (STS-135; `at >= şimdi - 30 gün` SORGUDA, kiracı süzgecinin yanında). */
+export const GUNLUK_SINIRI = 200
+export const GUNLUK_GUN = 30
 
 /** Ekrana çizilebilen TEK alan kümesi: rol ve yetki alanları. */
 export const GUNLUK_ALANLARI = ['role', 'rol', 'rol_id', 'alan', 'g', 'e', 'd', 's'] as const
@@ -121,10 +123,10 @@ export function gunluguCoz(ham: unknown): readonly GunlukKaydi[] | null {
 }
 
 /** En son {GUNLUK_SINIRI} kayıt (yeniden eskiye); bir fazlası istenir, taşarsa `kesildi`. */
-export async function gunluguOku(supabase: SupabaseClient<Database>, kiraciId: string | null): Promise<GunlukOkuma> {
+export async function gunluguOku(supabase: SupabaseClient<Database>, kiraciId: string | null, simdi: Date = new Date()): Promise<GunlukOkuma> {
   if (kiraciId === null) return { durum: 'yetkisiz' }
   try {
-    const yanit = await supabase.from('admin_audit_log').select(GUNLUK_KOLONLARI).eq('tenant_id', kiraciId).order('at', { ascending: false }).limit(GUNLUK_SINIRI + 1)
+    const yanit = await supabase.from('admin_audit_log').select(GUNLUK_KOLONLARI).eq('tenant_id', kiraciId).gte('at', new Date(simdi.getTime() - GUNLUK_GUN * 86_400_000).toISOString()).order('at', { ascending: false }).limit(GUNLUK_SINIRI + 1)
     if (yetkisizMi(yanit.error)) return { durum: 'yetkisiz' }
     if (yanit.error) return { durum: 'olculemedi' }
     const kayitlar = gunluguCoz(yanit.data)

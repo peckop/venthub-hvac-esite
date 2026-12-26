@@ -10,10 +10,12 @@ import { Badge } from '@/components/ds/surface/Badge'
 import { Card } from '@/components/ds/surface/Card'
 import { Panel } from '@/components/ds/surface/Panel'
 import { ListeBosKart, ListeKartlari } from '@/components/panel/liste'
+import { useDarEkran } from '@/components/panel/liste/dar-ekran'
 import { dosyaIndir } from '@/components/panel/liste/indir'
 import type { DisaAktarSonucu } from '@/lib/panel/kullanicilar/disa-aktar'
 import type { KullaniciSonucu, TopluSonucu } from '@/lib/panel/kullanicilar/yazma'
 
+import { KullaniciTablosu } from './kullanici-tablosu'
 import { type HataMetinleri, RolDegistir, type RolDegistirMetni, kullaniciHataMetni } from './rol-degistir'
 
 /**
@@ -32,6 +34,9 @@ export interface KullaniciSatiri {
   readonly kayit: string
   readonly ben: boolean
   readonly degistirilebilir: boolean
+  /** Masaüstü tablosu: kayıt tarihi sıralama anahtarı (ms) ve hızlı bakış metinleri (rolden türer; veri yoksa "Henüz açık değil"). */
+  readonly kayitZamani: number
+  readonly bakis: { readonly onay: string; readonly maliyet: string; readonly kapsam: string }
 }
 
 export interface KullaniciListesiMetni {
@@ -73,6 +78,12 @@ export interface KullaniciListesiMetni {
   readonly csvHata: string
   readonly rol: RolDegistirMetni
   readonly hata: HataMetinleri
+  /** Masaüstü tablosu: sütun başlıkları, satır eylemi ve hızlı bakış etiketleri. */
+  readonly kimSutunu: string
+  readonly rolSutunu: string
+  readonly kayitSutunu: string
+  readonly rolDegistirAd: string
+  readonly bakis: { readonly eposta: string; readonly onay: string; readonly maliyet: string; readonly kapsam: string }
 }
 
 export interface KullaniciListesiProps {
@@ -80,6 +91,8 @@ export interface KullaniciListesiProps {
   /** Atanabilir roller (kod + hazır ad). */
   secenekler: readonly { deger: string; ad: string }[]
   metin: KullaniciListesiMetni
+  /** Masaüstü tablosunun (ortak liste kalıbı) sözcükleri; sunucuda `tabloMetniDilden`. */
+  tabloMetni: Readonly<Record<string, string>>
   /** Dil kodu: CSV başlıkları ve tarih sunucuda bu dille kurulur. */
   dil: string
   /** E-postalar okunamadıysa dosya verilmez; düğme kapalı kalır. */
@@ -112,8 +125,10 @@ interface TopluGorunum {
   readonly hatalar: readonly { id: string; kod: string }[]
 }
 
-export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, suzgecBos = false, suzgecTemizleAdresi, topluSinir, rolEylemi, topluEylemi, csvEylemi, excelEylemi }: KullaniciListesiProps) {
+export function KullaniciListesi({ satirlar, secenekler, metin, tabloMetni, dil, csvAcik, suzgecBos = false, suzgecTemizleAdresi, topluSinir, rolEylemi, topluEylemi, csvEylemi, excelEylemi }: KullaniciListesiProps) {
   const router = useRouter()
+  // Masaüstü (>= 768 px): ortak liste kalıbının tablosu (`kullanici-tablosu.tsx`); dar ekranda kart listesi, seçim ve toplu çubuk aşağıdaki gibi kalır.
+  const tablo = !useDarEkran() && satirlar.length > 0
   const secilebilir = satirlar.filter((s) => s.degistirilebilir)
   const [secili, setSecili] = useState<ReadonlySet<string>>(new Set())
   const [topluRol, setTopluRol] = useState(secenekler[0]?.deger ?? '')
@@ -211,7 +226,7 @@ export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, su
         )}
       </div>
 
-      {secilebilir.length > 0 ? (
+      {secilebilir.length > 0 && !tablo ? (
         <CheckboxField secili={hepsiSecili} onDegis={(a) => { setSecili(a ? new Set(secilebilir.map((s) => s.id)) : new Set()); setOzet(null) }}>
           {metin.secTumu}
         </CheckboxField>
@@ -282,6 +297,8 @@ export function KullaniciListesi({ satirlar, secenekler, metin, dil, csvAcik, su
         ) : (
           <ListeBosKart baslik={metin.bosBaslik} aciklama={metin.bosAciklama} />
         )
+      ) : tablo ? (
+        <KullaniciTablosu satirlar={satirlar} secenekler={secenekler} metin={metin} tabloMetni={tabloMetni} dil={dil === 'en' ? 'en' : 'tr'} topluSinir={topluSinir} rolEylemi={rolEylemi} topluEylemi={topluEylemi} />
       ) : (
         <ListeKartlari etiket={metin.listeEtiketi}>
           {satirlar.map((s) => (

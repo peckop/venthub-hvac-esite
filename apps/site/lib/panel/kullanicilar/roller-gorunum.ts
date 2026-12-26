@@ -30,6 +30,75 @@ export function matrisHucresi(izin: IzinKaydi | undefined): MatrisHucresi {
   return { tur: 'ozel', bayraklar: acik }
 }
 
+/**
+ * Yetki alanı → modül eşlemesi: veritabanındaki `erp_alan_modul_mu` işlevinin AYNASIDIR (supabase/baselines/2026-12-27_public_schema.sql:3081-3103). Tek kaynak veritabanıdır;
+ * bu tablo `roller-gorunum.test.ts` içinde baseline dosyasındaki işlev gövdesinden ayrıştırılan eşlemeyle KARŞILAŞTIRILIR (kayma kırmızı verir).
+ */
+export const ALAN_MODUL: Readonly<Record<string, readonly string[]>> = {
+  siparis: ['satis', 'cari'],
+  lojistik: ['satis', 'stok'],
+  iade: ['servis', 'satis'],
+  servis: ['servis', 'cari'],
+  teklif: ['satis', 'cari'],
+  kupon: ['magaza'],
+  urun: ['katalog'],
+  kategori: ['katalog'],
+  stok: ['stok'],
+  'stok-ayar': ['stok'],
+  fiyat: ['katalog'],
+  satinalma: ['satinalma'],
+  fatura: ['muhasebe'],
+  'site-ayar': ['magaza'],
+}
+
+/** Bayrak → `tenant_roles.eylemler` kodu (`erp_yetki_ic`, baseline:3475 `p_eylem in ('gor','ekle','degistir','sil')`). */
+const BAYRAK_EYLEMI: Readonly<Record<Bayrak, string>> = { g: 'gor', e: 'ekle', d: 'degistir', s: 'sil' }
+
+/**
+ * SİSTEM rolünün bir alandaki yetkisi, veritabanındaki kararla AYNI kuraldan türer (`erp_yetki_ic`, baseline:3475-3553, sistem kolu satır 3532):
+ * `modül ∈ tenant_roles.moduller VE eylem ∈ tenant_roles.eylemler`. Bir alan birden çok modüle eşliyse (`erp_alan_modul_mu`) modüllerden biri yeter
+ * (firma kolundaki `exists` ile aynı anlam). Hiçbir bayrak açık değilse `undefined`.
+ */
+export function sistemIzni(rol: RolKaydi, alan: string): IzinKaydi | undefined {
+  const modul = (ALAN_MODUL[alan] ?? []).some((m) => rol.moduller.includes(m))
+  if (!modul) return undefined
+  const b = (k: Bayrak): boolean => rol.eylemler.includes(BAYRAK_EYLEMI[k])
+  const izin = { rolId: rol.id, alan, g: b('g'), e: b('e'), d: b('d'), s: b('s') }
+  return izin.g || izin.e || izin.d || izin.s ? izin : undefined
+}
+
+export type MatrisCizimi = { tur: 'yok' } | { tur: 'okur' } | { tur: 'yazar' } | { tur: 'kismi'; bayraklar: readonly ('e' | 'd' | 's')[] }
+
+/**
+ * Prototip hücre kuralı (kullanicilar-mantik.js:32): görme yoksa "–"; yalnız görme "Okur" (soluk rozet); ekle, değiştir ve sil üçü de varsa "Yazar" rozeti;
+ * kısmi yazmada "Okur" ve altında açık eylemler ("ekler, değiştirir"). Veri gizlenmez: görme olmadan açık bir yazma bayrağı da "–" değil kısmi çizilir DEĞİL,
+ * prototipteki gibi "–" sayılır; bu durum veritabanında oluşmaz (sistem rolü `gor` her yazma rolünde vardır) ve testle sabittir.
+ */
+export function matrisCizimi(izin: IzinKaydi | undefined): MatrisCizimi {
+  if (izin === undefined || !izin.g) return { tur: 'yok' }
+  const yazma = (['e', 'd', 's'] as const).filter((b) => izin[b])
+  if (yazma.length === 0) return { tur: 'okur' }
+  if (yazma.length === 3) return { tur: 'yazar' }
+  return { tur: 'kismi', bayraklar: yazma }
+}
+
+/** Matrisin bir hücresinin kaynağı: sistem rolü `tenant_roles`'tan, firma rolü `role_permissions`'tan. */
+export function rolIzni(rol: RolKaydi, alan: string, harita: ReadonlyMap<string, ReadonlyMap<string, IzinKaydi>>): IzinKaydi | undefined {
+  return rol.sistem ? sistemIzni(rol, alan) : harita.get(rol.id)?.get(alan)
+}
+
+const SISTEM_SIRASI: readonly string[] = ['super_admin', 'admin', 'moderator', 'warehouse', 'sales', 'viewer', 'muhasebe']
+
+/** Matris sütunları (prototip PANEL): panel rolleri = sistem rolleri (site müşterisi `user` hariç) + firma rolleri. Sistem rolleri görüntü sırasıyla, bilinmeyen sonda. */
+export function matrisRolleri(roller: readonly RolKaydi[]): readonly RolKaydi[] {
+  const sira = (kod: string): number => {
+    const i = SISTEM_SIRASI.indexOf(kod)
+    return i < 0 ? SISTEM_SIRASI.length : i
+  }
+  const sistem = roller.filter((r) => r.sistem && r.kod !== 'user').sort((a, b) => sira(a.kod) - sira(b.kod) || (a.kod < b.kod ? -1 : 1))
+  return [...sistem, ...firmaRolleri(roller)]
+}
+
 /** Matris sütunları: yalnız FİRMA rolleri (`role_permissions` yalnız onların satırını taşır), ada göre. */
 export function firmaRolleri(roller: readonly RolKaydi[]): readonly RolKaydi[] {
   return roller.filter((r) => !r.sistem).sort((a, b) => a.ad.localeCompare(b.ad, 'tr') || (a.id < b.id ? -1 : 1))

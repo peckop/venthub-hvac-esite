@@ -56,7 +56,17 @@ describe('gunluguOku', () => {
     if (s.durum === 'tamam') expect(s.kayitlar[0]?.degisimler).toEqual([{ alan: 'role', eski: 'viewer', yeni: 'sales' }])
   })
 
-  it('50 sınırı: 51 satır gelirse kesildi bayrağı ve 50 satır', async () => {
+  it('son 30 gün SORGUDA süzülür: at >= şimdi - 30 gün, kiracı süzgecinin yanında; sınır 200', async () => {
+    const istekler: KayitliIstek[] = []
+    await gunluguOku(sahteIstemci({ admin_audit_log: [] }, istekler), KIRACI, new Date('2026-12-30T12:00:00Z'))
+    const q = istekler.find((i) => i.yol === 'admin_audit_log')?.sorgu
+    expect(q?.searchParams.get('at')).toBe('gte.2026-11-30T12:00:00.000Z')
+    expect(q?.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
+    expect(GUNLUK_SINIRI).toBe(200)
+    expect(q?.searchParams.get('limit')).toBe('201')
+  })
+
+  it('sınır: bir fazla satır gelirse kesildi bayrağı ve sınır kadar satır', async () => {
     const satirlar = Array.from({ length: GUNLUK_SINIRI + 1 }, (_, i) => SATIR(i))
     const s = await gunluguOku(sahteIstemci({ admin_audit_log: satirlar }), KIRACI)
     expect(s).toMatchObject({ durum: 'tamam', kesildi: true })

@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-import { KAPALI_ALANLAR, MATRIS_SATIRLARI, firmaKapsami, firmaRolleri, gecerliRol, izinHaritasi, maliyetGorenSayisi, matrisHucresi, rolSayilari } from './roller-gorunum'
+import { ALAN_MODUL, KAPALI_ALANLAR, MATRIS_SATIRLARI, firmaKapsami, firmaRolleri, gecerliRol, izinHaritasi, maliyetGorenSayisi, matrisCizimi, matrisHucresi, matrisRolleri, rolIzni, rolSayilari, sistemIzni } from './roller-gorunum'
 import { YETKI_ALANLARI, type IzinKaydi, type RolKaydi, type RolVerisi } from './roller-okuma'
 
 /** Roller ve yetki matrisi görünüm kuralları (STS-135 PR-B). Beklenen değerler elle yazılmış değişmezlerdir (koddan türetilmez). */
@@ -8,6 +11,67 @@ const SISTEM = (id: string, kod: string, eylemler: string[] = ['gor']): RolKaydi
 const FIRMA = (id: string, ad: string, eylemler: string[] = ['gor']): RolKaydi => ({ id, kod: `f_${id}`, ad, sistem: false, moduller: [], eylemler })
 const IZIN = (rolId: string, alan: string, g: boolean, e = false, d = false, s = false): IzinKaydi => ({ rolId, alan, g, e, d, s })
 const ROLLER = [SISTEM('r-sa', 'super_admin', ['gor', 'maliyet', 'kullanici']), SISTEM('r-ad', 'admin', ['gor', 'maliyet']), SISTEM('r-sl', 'sales'), SISTEM('r-us', 'user', []), FIRMA('f1', 'Teknisyen'), FIRMA('f2', 'Altı')]
+
+describe('sistem rolü yetkisi veritabanından türer (ALAN_MODUL ve sistemIzni)', () => {
+  /** Kaynak: veritabanı işlevi `erp_alan_modul_mu` (baseline gövdesi). Test, TS tablosunu işlevin SQL metninden ayrıştırılan eşlemeyle karşılaştırır: kayma kırmızı verir. */
+  const baseline = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../../../supabase/baselines/2026-12-27_public_schema.sql'), 'utf8')
+  const govde = baseline.slice(baseline.indexOf('FUNCTION "public"."erp_alan_modul_mu"'))
+  const sql = govde.slice(0, govde.indexOf('$$;', govde.indexOf('$$;') + 3))
+
+  function sqlEslemesi(): Record<string, string[]> {
+    const sonuc: Record<string, string[]> = {}
+    for (const m of sql.matchAll(/when '([^']+)' then p_modul (?:in \(([^)]*)\)|= '([^']+)')/g)) {
+      const liste = m[2] === undefined ? [m[3] ?? ''] : [...m[2].matchAll(/'([^']+)'/g)].map((x) => x[1] ?? '')
+      sonuc[m[1] ?? ''] = liste
+    }
+    return sonuc
+  }
+
+  it('ALAN_MODUL, baseline\'daki erp_alan_modul_mu işlevinin eşlemesiyle BİREBİR aynıdır (14 alan)', () => {
+    const kaynak = sqlEslemesi()
+    expect(Object.keys(kaynak)).toHaveLength(14)
+    expect(Object.keys(kaynak).sort()).toEqual([...YETKI_ALANLARI].sort())
+    expect(ALAN_MODUL).toEqual(kaynak)
+  })
+
+  const rol = (moduller: string[], eylemler: string[]): RolKaydi => ({ id: 'x', kod: 'sales', ad: 'sales', sistem: true, moduller, eylemler })
+
+  it('modül ve eylem birlikte aranır: modül yoksa ya da eylem yoksa hücre boş', () => {
+    expect(sistemIzni(rol(['satis'], ['gor', 'ekle', 'degistir']), 'siparis')).toMatchObject({ g: true, e: true, d: true, s: false })
+    expect(sistemIzni(rol(['stok'], ['gor']), 'siparis')).toBeUndefined()
+    expect(sistemIzni(rol(['satis'], ['onayla']), 'siparis')).toBeUndefined()
+    // Alan iki modüle eşliyse biri yeter (lojistik: satis ya da stok).
+    expect(sistemIzni(rol(['stok'], ['gor']), 'lojistik')).toMatchObject({ g: true, e: false })
+    // Modülü olmayan rol (izleyici) hiçbir alanda yetkili değildir.
+    expect(YETKI_ALANLARI.map((a) => sistemIzni(rol([], ['gor']), a))).toEqual(Array(14).fill(undefined))
+    // Bilinmeyen alan hiçbir modüle eşlenmez (fail-closed).
+    expect(sistemIzni(rol(['satis'], ['gor']), 'olmayan')).toBeUndefined()
+  })
+
+  it('rolIzni: sistem rolü tenant_roles\'tan, firma rolü role_permissions\'tan', () => {
+    const harita = izinHaritasi([IZIN('f1', 'siparis', true, true)])
+    expect(rolIzni(FIRMA('f1', 'T'), 'siparis', harita)).toMatchObject({ g: true, e: true })
+    expect(rolIzni(SISTEM('r-sl', 'sales', ['gor', 'ekle']), 'siparis', harita)).toMatchObject({ g: true, e: true, d: false })
+    // Firma rolünün modül/eylem alanları yetkiyi belirlemez.
+    expect(rolIzni({ ...FIRMA('f9', 'T'), moduller: ['satis'], eylemler: ['gor'] }, 'siparis', harita)).toBeUndefined()
+  })
+
+  it('matrisRolleri: sistem rolleri (müşteri rolü user HARİÇ) görüntü sırasıyla, sonra firma rolleri ada göre', () => {
+    const roller = [SISTEM('a', 'viewer'), SISTEM('b', 'user'), SISTEM('c', 'super_admin'), SISTEM('d', 'muhasebe'), FIRMA('f2', 'Zeta'), FIRMA('f1', 'Alfa'), SISTEM('e', 'admin')]
+    expect(matrisRolleri(roller).map((r) => r.ad)).toEqual(['super_admin', 'admin', 'viewer', 'muhasebe', 'Alfa', 'Zeta'])
+  })
+})
+
+describe('matrisCizimi (prototip hücre kuralı)', () => {
+  it('görme yok → yok; yalnız g → okur; e+d+s → yazar; kısmi → açık eylemler', () => {
+    expect(matrisCizimi(undefined)).toEqual({ tur: 'yok' })
+    expect(matrisCizimi(IZIN('r', 'a', false, true, true, true))).toEqual({ tur: 'yok' })
+    expect(matrisCizimi(IZIN('r', 'a', true))).toEqual({ tur: 'okur' })
+    expect(matrisCizimi(IZIN('r', 'a', true, true, true, true))).toEqual({ tur: 'yazar' })
+    expect(matrisCizimi(IZIN('r', 'a', true, true, true, false))).toEqual({ tur: 'kismi', bayraklar: ['e', 'd'] })
+    expect(matrisCizimi(IZIN('r', 'a', true, false, false, true))).toEqual({ tur: 'kismi', bayraklar: ['s'] })
+  })
+})
 
 describe('matris satırları', () => {
   it('17 satır: önce 14 veritabanı alanı, sonra içerik, kullanıcı, denetim (kapalı)', () => {

@@ -1,3 +1,4 @@
+import { LISTE_ANAHTARLARI, LISTE_ONEKLERI, type ListeMetni } from '@/components/panel/liste/metin'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import type { DisaAktarMetni } from '@/lib/panel/kullanicilar/csv'
@@ -130,15 +131,35 @@ const SABIT_ANAHTARLAR = [
   'ek.c-tarih',
   'ek.csv',
   'sy.ku-okunamadi',
-  'sy.ku-roller-alt',
+  'ku.roller-alt',
+  'ku.matris-alt',
+  'ku.gunluk-alt',
+  'ku.e-esik',
+  'ku.g-deg',
+  'ku.s-kim',
+  'ku.e-rol',
+  'ku.bk-onay',
+  'ku.bk-maliyet',
+  'ku.bk-yetki',
+  'pf.g-hepsi',
+  't.evet',
+  't.hayir',
+  'sb.baslik',
+  'sb.alt',
+  'sb.bos',
+  'sb.c-ad',
+  'sb.c-adres',
+  'sb.c-depo',
+  'sb.c-kisi',
+  'sb.dep',
+  'sb.dep-ac',
+  'sb.dep-kaydet',
+  'sb.ekle',
   'sy.ku-roller-yetkisiz',
   'sy.ku-roller-olculemedi',
   'sy.ku-kapsam-muhasebe',
   'sy.ku-izin-okunamadi',
   'sy.ku-atama-okunamadi',
-  'sy.ku-matris-alt',
-  'sy.ku-matris-bos',
-  'sy.ku-gunluk-alt',
   'sy.ku-gunluk-n',
   'sy.ku-gunluk-yetkisiz',
   'sy.ku-gunluk-olculemedi',
@@ -216,6 +237,11 @@ export function listeMetni(metin: KullaniciMetni, dil: Dil): KullaniciListesiMet
       hata: hataMetinleri(metin),
     },
     hata: hataMetinleri(metin),
+    kimSutunu: metin['ku.s-kim'],
+    rolSutunu: metin['ca.rol'],
+    kayitSutunu: metin['kh.c-kayit'],
+    rolDegistirAd: metin['ku.e-rol'],
+    bakis: { eposta: metin['ku.eposta'], onay: metin['ku.bk-onay'], maliyet: metin['ku.bk-maliyet'], kapsam: metin['ku.bk-yetki'] },
   }
 }
 
@@ -230,6 +256,33 @@ function hataMetinleri(metin: KullaniciMetni): KullaniciListesiMetni['hata'] {
     dogrulama: metin['sy.hata-dogrulama'],
     kayit: metin['sy.hata-kayit'],
   }
+}
+
+/**
+ * İstemci tabloları (DataTable, ortak liste kalıbı) için sözlük parçası: kalıbın kendi anahtarları ve DS önekleri (`dt.`, `lt.`, `pnl.`). Tam sözlük istemciye gitmez (kural 4).
+ */
+export function tabloMetniDilden(dil: Dil): ListeMetni {
+  const kaynak: Readonly<Record<string, string>> = sozluk(dil)
+  const metin: Record<string, string> = {}
+  for (const anahtar of LISTE_ANAHTARLARI) metin[anahtar] = kaynak[anahtar] ?? ''
+  for (const [anahtar, deger] of Object.entries(kaynak)) {
+    if (LISTE_ONEKLERI.some((onek) => anahtar.startsWith(onek))) metin[anahtar] = deger
+  }
+  return metin
+}
+
+/**
+ * Roller bölümü alt yazısı (prototip `ku.roller-alt`): metindeki sistem rolü sayısı veritabanındaki gerçek sayıyla DEĞİŞTİRİLİR (üretilmiş metin "7" der;
+ * veritabanında müşteri rolü `user` dahil sekiz sistem rolü okunur). Metinde sayı yoksa metin aynen döner.
+ */
+export function rolAltYazisi(metin: KullaniciMetni, sistemRolSayisi: number): string {
+  return metin['ku.roller-alt'].replace(/\d+/, String(sistemRolSayisi))
+}
+
+/** Günlük alt yazısı: prototipin ilk cümlesi; ikinci cümle ("Canlıda veritabanı denetim kaydı.") prototipin sunum notudur, YAZILMAZ. */
+export function gunlukAltYazisi(metin: KullaniciMetni): string {
+  const ilk = metin['ku.gunluk-alt'].split('. ')[0] ?? ''
+  return ilk.endsWith('.') ? ilk : `${ilk}.`
 }
 
 /** CSV başlıkları ve rol adları (sunucu eylemi kurar). */
