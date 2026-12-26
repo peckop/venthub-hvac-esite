@@ -49,12 +49,65 @@ describe('INV-KANCA-FIND-KOK-1', () => {
     }
   })
 
+  it('yeniden deneme kaçışları da yakalanır (PR denetçisi: timeout, alt kabuk, /., glob, cd /, bash -lc, eval)', () => {
+    for (const k of [
+      'timeout 60 find / -name x',
+      'timeout -s KILL 30 find / -name x',
+      'cd / && find . -name x',
+      'cd /c && find . -name x',
+      'find /./ -name x',
+      'find /. -name x',
+      'find C:/. -name x',
+      'find /c/Users/alize/. -name x',
+      'find /* -name x',
+      'find /c/* -name x',
+      'find C:/Users/alize/* -name x',
+      'find ~alize -name x',
+      'find $USERPROFILE -name x',
+      'find /mnt/c -name x',
+      'find /cygdrive/c -name x',
+      'bash -lc "find / -name x"',
+      'bash -ic "find / -name x"',
+      'eval "find / -name x"',
+      '(find / -name x)',
+      '{ find / -name x; }',
+      'if true; then find / -name x; fi',
+      'for i in 1; do find / -name x; done',
+      'find / -name "x" -exec echo -maxdepth 1 \\;',
+    ]) {
+      const r = kos(bash(k))
+      expect(r.stdout, k).toContain('deny')
+    }
+    // çalışma klasörü geniş iken yolsuz/. find
+    expect(kos({ ...bash('find . -name x'), cwd: 'C:\\Users\\alize' }).stdout).toContain('deny')
+    expect(kos({ ...bash('find -name x'), cwd: '/c' }).stdout).toContain('deny')
+    expect(kos({ ...bash('find . -name x'), cwd: 'C:\\Users\\alize\\venthub-hvac' }).stdout).toBe('')
+  })
+
+  it('tırnak içi metin ve heredoc gövdesi komut sayılmaz (commit/PR gövdesi reddedilmez)', () => {
+    for (const k of [
+      'git commit -m "fix: yavas; find / -name y sorunu"',
+      'git commit -m "baslik\n\nfind / yavas calisiyor"',
+      'cat <<EOF\nfind / -name x\nEOF',
+      "cat <<'EOF' > not.md\nfind / -name x\nEOF",
+      'gh pr create --body "aciklama | find / -name x"',
+      'echo "a && find / -name x"',
+    ]) {
+      const r = kos(bash(k))
+      expect(r.status, k).toBe(0)
+      expect(r.stdout, k).toBe('')
+    }
+    // heredoc'tan SONRAKİ komut hâlâ denetlenir
+    expect(kos(bash('cat <<EOF\nmetin\nEOF\nfind / -name x')).stdout).toContain('deny')
+  })
+
   it('ev klasörü os.homedir() ile de eşleşir (saf işlev)', () => {
     expect(genisFindler('find C:/Users/deneme -name x', EV)).toEqual([{ yol: 'C:/Users/deneme' }])
     expect(genisFindler('find /c/users/DENEME -name x', EV)).toHaveLength(1)
     // Users altında olmayan ev klasörü yalnız os.homedir() ile yakalanır
     expect(genisFindler('find D:/kisi/ev -name x', 'D:\\kisi\\ev')).toEqual([{ yol: 'D:/kisi/ev' }])
     expect(genisFindler('find D:/kisi/ev/proje -name x', 'D:\\kisi\\ev')).toEqual([])
+    expect(genisFindler('find /d/kisi/ev -name x', 'D:\\kisi\\ev')).toEqual([{ yol: '/d/kisi/ev' }]) // git bash yazımı
   })
 
   it('geçer: dar yol, proje içi, sığ arama (-maxdepth 0-2), yolsuz, başka komut, başka araç', () => {
