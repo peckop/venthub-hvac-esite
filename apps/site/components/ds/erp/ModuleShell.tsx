@@ -117,6 +117,21 @@ export interface ModuleShellProps {
 type AltSekmeOge = { id: string; ad: string; href?: string; n?: number | string; simge?: string | null };
 type UstOge = { el: React.ReactElement; v: { y?: ModuleShellItem; g?: ModuleShellItem; A0?: ModuleShellItem[] } };
 type HesapSatir = NonNullable<NonNullable<ModuleShellProps['hesap']>['satirlar']>[number];
+/**
+ * Üst menü taşması (TSR-285 düzeltme; prototip ModuleShell "Diğer ▾" ölçüsü, aynı mantık): `w` her öğenin ölçülen genişliği, `W` şeridin kullanılabilir genişliği.
+ * Hepsi sığıyorsa 999 (kesme yok); sığmıyorsa "Diğer ▾" düğmesine 110 px ayırıp baştan sığan öğe sayısı. Saf fonksiyon: jsdom'da ölçüm olmadığı için ayrı test edilir.
+ */
+export function ustSigan(w: readonly number[], W: number): number {
+  if (w.reduce((a, b) => a + b, 0) <= W + 1) return 999
+  let s = 0
+  let k = 0
+  while (k < w.length && s + (w[k] ?? 0) <= W - 110) {
+    s += w[k] ?? 0
+    k++
+  }
+  return k
+}
+
 export function ModuleShell({ isler, siteHref, moduller = [], secili, uygulama, isaret, onIsaret, kullaniciHarf, kullaniciAd, menuAlt, belgeler, belgeSecili, onBelgeKapat, onBelgeOtekiKapat, onBelgeHepsiKapat, onBelgeYan, tekKutu, menuKatli = false, hesap, bildirim, baglanti, yardim, metin, mobil = false, yeniGorunum, children, style }: ModuleShellProps) {
   const [serDar, setSerDar] = React.useState(() => { try { return localStorage.getItem('vh-serit-dar') === '1'; } catch { return false; } }); /* 11-21 Recep: ☰ ile daralan şerit (surec/serit-daralan-2026-11-21.html); seçim tarayıcıda */
   const [kutuDar, setKutuDar] = React.useState(false); /* tek kutu adı: <720 px'te yalnız büyüteç kalır; genişlik ilk çizimde okunmaz (sunucu ve istemci aynı çizer), hidrasyondan sonra efektte okunur */
@@ -282,7 +297,10 @@ export function ModuleShell({ isler, siteHref, moduller = [], secili, uygulama, 
   const [modAc, setModAc] = React.useState(false), [grpAc, setGrpAc] = React.useState<string | null>(null), [grpYer, setGrpYer] = React.useState({ x: 0, y: 0 });
   /* 11-29 Recep (görsel 13): üst menüde sığmayan maddeler kesilmez, "Diğer ▾" altına iner. Genişlikler bir kez ölçülür (modül/seçili değişince yeniden), pencere daralınca sığan sayı yeniden hesaplanır. */
   const [ustK, setUstK] = React.useState(999), ustR = React.useRef<HTMLDivElement>(null), ustW = React.useRef<{ key: string; w: number[] } | null>(null);
-  React.useEffect(() => { const n = ustR.current; if (!n) return undefined; const olc = () => { const key = String(mod && mod.id) + ':' + String(secili || '') + ':' + ((mod && mod.menu) || []).map((x) => x.ad + '/' + ((x.alti || []).map((y) => y.ad).join(','))).join('|'); if (!ustW.current || ustW.current.key !== key || ustK === 999) { if (ustK !== 999) { setUstK(999); return; } ustW.current = { key, w: [...n.children].map((x) => x.getBoundingClientRect().width) }; } /* 11-29 ölçüm: sözlük yüklenmeden ölçülen 20 px'lik boş adlar önbellekte kalıyordu; hepsi görünürken her seferinde yeniden ölçülür, adlar değişince de */ const W = n.clientWidth, w = ustW.current.w; if (w.reduce((a, b) => a + b, 0) <= W + 1) { if (ustK !== 999) setUstK(999); return; } let s = 0, k = 0; while (k < w.length && s + w[k]! <= W - 110) { s += w[k]!; k++; } if (k !== ustK) setUstK(k); }; olc(); if (typeof ResizeObserver === 'undefined') return undefined; const ro = new ResizeObserver(olc); ro.observe(n); return () => ro.disconnect(); });
+  React.useEffect(() => { const n = ustR.current; if (!n) return undefined; const olc = () => { const key = String(mod && mod.id) + ':' + String(secili || '') + ':' + ((mod && mod.menu) || []).map((x) => x.ad + '/' + ((x.alti || []).map((y) => y.ad).join(','))).join('|'); if (!ustW.current || ustW.current.key !== key || ustK === 999) { if (ustK !== 999) { setUstK(999); return; } ustW.current = { key, w: [...n.children].map((x) => x.getBoundingClientRect().width) }; } /* 11-29 ölçüm: sözlük yüklenmeden ölçülen 20 px'lik boş adlar önbellekte kalıyordu; hepsi görünürken her seferinde yeniden ölçülür, adlar değişince de */ const k = ustSigan(ustW.current.w, n.clientWidth); if (k !== ustK) setUstK(k); }; olc(); if (typeof ResizeObserver === 'undefined') return undefined; const ro = new ResizeObserver(olc); ro.observe(n); /* TSR-285: şerit genişliği değişmeden içerik genişleyebilir (yazı tipi sonradan yüklenir): öğeler de izlenir, yazı tipi yüklenince ölçü önbelleği atılıp yeniden ölçülür (aksi hâlde Diğer ▾ hiç oluşmuyor, son gruplar arama kutusunun arkasında kalıyordu) */ if (ustK === 999) [...n.children].forEach((c) => ro.observe(c)); return () => ro.disconnect(); });
+  /* Yazı tipi yüklenince ölçü önbelleği atılır ve bir kez yeniden çizilir (ölçü efekti her çizimde koşar; önbellek yoksa baştan ölçer). Yalnız bağlanışta kurulur: döngü yok. */
+  const [, setUstT] = React.useState(0);
+  React.useEffect(() => { const fonts = typeof document !== 'undefined' ? document.fonts : undefined; if (!fonts) return undefined; let iptal = false; const yaziTipi = () => { if (iptal) return; ustW.current = null; setUstT((t) => t + 1); }; void fonts.ready.then(yaziTipi); fonts.addEventListener('loadingdone', yaziTipi); return () => { iptal = true; fonts.removeEventListener('loadingdone', yaziTipi); }; }, []);
   const ustMenu = !mobil && (yeniGorunum ?? (typeof document !== 'undefined' && document.documentElement.dataset.gorsel === '2'));
   if (ustMenu) { const UB = 'calc(var(--kontrol-36) + var(--bosluk-8))', it = (on: boolean): React.CSSProperties => ({ flex: 'none', display: 'flex', alignItems: 'center', height: UB, padding: '0 var(--bosluk-10)', color: on ? 'hsl(var(--text-on-dark))' : 'hsl(var(--text-on-dark-muted, var(--text-on-dark)))', fontWeight: on ? 600 : 500, fontSize: 'var(--size-body)', textDecoration: 'none', whiteSpace: 'nowrap', boxShadow: on ? 'inset 0 -2px 0 hsl(var(--action-terracotta))' : 'none' }), tumMod = ustMod.concat(altMod);
     return (
