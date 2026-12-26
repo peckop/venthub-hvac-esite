@@ -100,6 +100,8 @@ export interface DataTableProps {
   onSirala?: (id: string) => void;
   /** Verilirse ilk hücre satırı açan bağlantı olur (ürün sayfası). */
   onSatir?: (id: string) => void;
+  /** Numara (ilk) hücresine basınca satırın "⋯" menüsünü (`eylemler(id)`) açar; verilirse ilk hücre `onSatir` yerine menüyü açar (Satış isteği, TSR-263). Menü ⋯ düğmesi, sağ tık ve uzun basmayla aynıdır. */
+  ilkHucreMenusu?: boolean;
   /** Satıra tek tık (bağlantı ve kutucuk dışı): sağdan hızlı bakış açar (RecordPeek). */
   onBak?: (id: string) => void;
   /** Hızlı bakışta açık satır (vurgulu). */
@@ -143,7 +145,7 @@ const BOS_DC_DT = React.createContext<{ ek?: (yazi: string) => void } | null>(nu
 /* TSR-105 axe: sütun genişliği ayırıcısı sınırları (alt sınır koddaki 48 px; üst sınır bildirimdir) ve görsel olarak gizli ad. */
 const GEN_MIN = 48, GEN_ARIA_UST = 1200;
 const GIZLI_METIN: React.CSSProperties = { position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 };
-export function DataTable({ aramaVurgu, grupla, doldur = false, solPanel, sagPanel, kip, pano, kart, toplam, sutunDisarda = false, icerikGore = false, sayfaBoyutu = 50, sik, bosEylem, sutunlar: sutunTum = [], sutunAnahtar, satirlar = [], secili, onSecili, toplu = [], tumunuSec, siralama, onSirala, onSatir, onBak, bakilan, eylemler, bos, etiket, mobil = false, metin, dil = 'TR', style }: DataTableProps) {
+export function DataTable({ aramaVurgu, grupla, doldur = false, solPanel, sagPanel, kip, pano, kart, toplam, sutunDisarda = false, icerikGore = false, sayfaBoyutu = 50, sik, bosEylem, sutunlar: sutunTum = [], sutunAnahtar, satirlar = [], secili, onSecili, toplu = [], tumunuSec, siralama, onSirala, onSatir, ilkHucreMenusu, onBak, bakilan, eylemler, bos, etiket, mobil = false, metin, dil = 'TR', style }: DataTableProps) {
   const M = (k: string, v?: Record<string, string | number>) => { let x = metin && metin[k]; if (x == null) return (metin && Object.keys(metin).length ? '\u27E6' + k + '\u27E7' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const z in v) x = String(x).split('{' + z + '}').join(v[z] as string); return x; };
   const [grpK, setGrpK] = React.useState(() => new Set<string>()), alanR = React.useRef<HTMLDivElement>(null), alanH = useKalanYukseklik(alanR, 160) /* 11-30 d-8: grupla (kapalı gruplar) · doldur (görünür alanın kalanı) */;
   const S = secili || [], secim = !!onSecili, ids = satirlar.map((r) => r.id), hepsi = ids.length > 0 && ids.every((i) => S.includes(i)), biraz = !hepsi && ids.some((i) => S.includes(i));
@@ -234,7 +236,7 @@ export function DataTable({ aramaVurgu, grupla, doldur = false, solPanel, sagPan
     return <span style={{ fontWeight: ana ? 600 : 400 }}>{V(typeof h === 'number' ? String(h) : h)}</span>;
   };
   /* onSatir: ilk hücre satırı açan bağlantı (ürün sayfası gibi). */
-  const hucre = (h: HucreGevsek, ana?: boolean, id?: string): React.ReactNode => (ana && onSatir && id != null && !(h && typeof h === 'object' && h.baglanti) ? <button data-ds-ozel="ozel" type="button" onClick={() => onSatir(id)} style={{ all: 'unset', boxSizing: 'border-box', display: 'flex', width: '100%' /* f-96 denetçi: düğme alt satır genişliğine sığıp ana yazıyı erken kesiyordu */, minHeight: 'var(--hedef-min)', minWidth: 'var(--hedef-min)' /* 11-08 denetim: kısa ad (Depo) basma alanı 36 px altıydı */, alignItems: 'center', maxWidth: '100%', overflow: 'hidden', cursor: 'pointer', color: 'hsl(var(--primary-navy))', whiteSpace: 'nowrap' /* 11-06: alt satır (tarih) altı çizili görünmesin, ana yazı bölünmesin */ }}>{hucre0(h, ana)}</button> : hucre0(h, ana));
+  const hucre = (h: HucreGevsek, ana?: boolean, id?: string): React.ReactNode => (ana && (onSatir || ilkHucreMenusu) && id != null && !(h && typeof h === 'object' && h.baglanti) ? <button data-ds-ozel="ozel" type="button" aria-haspopup={ilkHucreMenusu ? 'menu' : undefined} onClick={(e) => { if (ilkHucreMenusu) { const r0 = e.currentTarget.getBoundingClientRect(); menAc(id, r0.left, r0.bottom + 4); } else onSatir?.(id); }} style={{ all: 'unset', boxSizing: 'border-box', display: 'flex', width: '100%' /* f-96 denetçi: düğme alt satır genişliğine sığıp ana yazıyı erken kesiyordu */, minHeight: 'var(--hedef-min)', minWidth: 'var(--hedef-min)' /* 11-08 denetim: kısa ad (Depo) basma alanı 36 px altıydı */, alignItems: 'center', maxWidth: '100%', overflow: 'hidden', cursor: 'pointer', color: 'hsl(var(--primary-navy))', whiteSpace: 'nowrap' /* 11-06: alt satır (tarih) altı çizili görünmesin, ana yazı bölünmesin */ }}>{hucre0(h, ana)}</button> : hucre0(h, ana));
   /* 11-27 TSR-54 kayıt defteri: toplu işlem tablonun araç çubuğunda her zaman; seçim yokken düğmeler pasif ve "Seçili kayıt yok" (seçim gelince çubuk belirip tabloyu oynatmaz). Panel masaüstü; telefonda seçimle belirir (yer dar). */
   /* 11-29 Recep onayı (0. liste 3, surec/ds-karar-2026-11-29-teklif-oneri-onay.md): toplu iş çubuğu yalnız seçimde çıkar, başlık satırının üstüne biner (tablo zıplamaz). Hep görünür kip kapandı. */
   const topluHep = false;

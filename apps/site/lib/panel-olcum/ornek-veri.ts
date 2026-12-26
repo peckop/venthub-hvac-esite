@@ -57,14 +57,59 @@ interface OrnekModel {
   gorsel_sayisi: number
   stok_adedi: number | null
   fiyat: { min: number; max: number; para_birimi: string } | null
+  /** Tür adı (liste RPC'sinin `tur_ad_tr/en` alanı): verilmeyen satırda tür serinin türünden okunur. */
+  tur_ad_tr?: string
+  tur_ad_en?: string
 }
+
+/**
+ * Ürünler LİSTE ölçüm kayıtları: prototipin (`panel-urunler/PanelUrunler.dc.html`, veri `assets/veri/katalog-2026-10-04.json`) ilk açılış sayfasındaki ilk on dört model satırı,
+ * adı sırasında (Türkçe, sayısal değil: "12 kW" … "3 kW" … "9 kW", sonra "ADH-…"): ad, kod, seri, tür aynen; prototipte bu satırların durum rozeti (yayında, fotoğraflı) ve fiyatı yoktur.
+ * Ürün kartı ölçüm sayfaları ve testler `ORNEK_MODELLER`i (md-1…md-6) kullanır; o kayıtlar listede bu satırların ARDINDA (adı "Örnek …") durur.
+ */
+const proto = (n: number, sku: string, ad: string, adEn: string, aile: string, aileAd: string, marka: string, tur: string, turEn: string): OrnekModel => ({
+  id: `pm-${n}`,
+  sku,
+  model_kodu: sku,
+  ad_tr: ad,
+  ad_en: adEn,
+  aile_id: aile,
+  aile_ad_tr: aileAd,
+  marka_ad: marka,
+  durum: 'yayinda',
+  teklif_modu: false,
+  kdv_orani: 20,
+  gorsel_sayisi: 1,
+  stok_adedi: null,
+  fiyat: null,
+  tur_ad_tr: tur,
+  tur_ad_en: turEn,
+})
+const AVENS = ['pa-1', 'AVenS Elektrikli Kanal Isıtıcıları', 'AVenS', 'Elektrikli Kanal Isıtıcıları', 'Electric Duct Heaters'] as const
+const NICOTRA = ['pa-2', 'Nicotra Gebhardt ADH Sık Kanatlı Radyal Fanlar', 'Nicotra Gebhardt', 'Radyal Fanlar', 'Centrifugal Fans'] as const
+const PROTOTIP_MODELLER: readonly OrnekModel[] = [
+  proto(1, 'AVE-13034', '12 kW Elektrikli Isıtıcı', '12 kW Electric Heater', ...AVENS),
+  proto(2, 'AVE-13038', '15 kW Elektrikli Isıtıcı', '15 kW Electric Heater', ...AVENS),
+  proto(3, 'AVE-13039', '18 kW Elektrikli Isıtıcı', '18 kW Electric Heater', ...AVENS),
+  proto(4, 'AVE-13037', '3 kW Elektrikli Isıtıcı', '3 kW Electric Heater', ...AVENS),
+  proto(5, 'AVE-13032', '6 kW Elektrikli Isıtıcı', '6 kW Electric Heater', ...AVENS),
+  proto(6, 'AVE-13033', '9 kW Elektrikli Isıtıcı', '9 kW Electric Heater', ...AVENS),
+  proto(7, 'NIC-11956', 'ADH-1000-K', 'ADH-1000-K', ...NICOTRA),
+  proto(8, 'NIC-11942', 'ADH-200 E2', 'ADH-200 E2', ...NICOTRA),
+  proto(9, 'NIC-11943', 'ADH-225 E2', 'ADH-225 E2', ...NICOTRA),
+  proto(10, 'NIC-11947', 'ADH-355 E2', 'ADH-355 E2', ...NICOTRA),
+  proto(11, 'NIC-11948', 'ADH-400 E2', 'ADH-400 E2', ...NICOTRA),
+  proto(12, 'NIC-11949', 'ADH-450 E2', 'ADH-450 E2', ...NICOTRA),
+  proto(13, 'NIC-11950', 'ADH-500 E2', 'ADH-500 E2', ...NICOTRA),
+  proto(14, 'NIC-11951', 'ADH-560 E2', 'ADH-560 E2', ...NICOTRA),
+]
 
 const ORNEK_MODELLER: readonly OrnekModel[] = [
   { id: 'md-1', sku: 'ORNEK-A1-100', model_kodu: 'A1-100', ad_tr: 'Örnek Kanal Fanı 100', ad_en: 'Example Duct Fan 100', aile_id: 'a-1', aile_ad_tr: 'Örnek Seri A1', marka_ad: 'Örnek Marka Bir', durum: 'yayinda', teklif_modu: false, kdv_orani: 20, gorsel_sayisi: 3, stok_adedi: 24, fiyat: { min: 10000, max: 10000, para_birimi: 'TRY' } },
   { id: 'md-2', sku: 'ORNEK-A1-125', model_kodu: 'A1-125', ad_tr: 'Örnek Kanal Fanı 125', ad_en: 'Example Duct Fan 125', aile_id: 'a-1', aile_ad_tr: 'Örnek Seri A1', marka_ad: 'Örnek Marka Bir', durum: 'yayinda', teklif_modu: false, kdv_orani: 20, gorsel_sayisi: 2, stok_adedi: 8, fiyat: { min: 12500, max: 12500, para_birimi: 'TRY' } },
   { id: 'md-3', sku: 'ORNEK-A2-160', model_kodu: 'A2-160', ad_tr: 'Örnek Kanal Fanı 160', ad_en: 'Example Duct Fan 160', aile_id: 'a-2', aile_ad_tr: 'Örnek Seri A2', marka_ad: 'Örnek Marka Bir', durum: 'yayinda', teklif_modu: true, kdv_orani: 20, gorsel_sayisi: 1, stok_adedi: null, fiyat: { min: 320, max: 320, para_birimi: 'EUR' } },
-  { id: 'md-4', sku: 'ORNEK-A2-200', model_kodu: 'A2-200', ad_tr: 'Örnek Kanal Fanı 200', ad_en: 'Example Duct Fan 200', aile_id: 'a-2', aile_ad_tr: 'Örnek Seri A2', marka_ad: 'Örnek Marka Bir', durum: 'taslak', teklif_modu: true, kdv_orani: 20, gorsel_sayisi: 0, stok_adedi: null, fiyat: { min: 450, max: 450, para_birimi: 'EUR' } },
-  { id: 'md-5', sku: 'ORNEK-B1-250', model_kodu: 'B1-250', ad_tr: 'Örnek Çatı Fanı 250', ad_en: 'Example Roof Fan 250', aile_id: 'a-3', aile_ad_tr: 'Örnek Seri B1', marka_ad: 'Örnek Marka İki', durum: 'taslak', teklif_modu: false, kdv_orani: 20, gorsel_sayisi: 0, stok_adedi: 0, fiyat: null },
+  { id: 'md-4', sku: 'ORNEK-A2-200', model_kodu: 'A2-200', ad_tr: 'Örnek Kanal Fanı 200', ad_en: 'Example Duct Fan 200', aile_id: 'a-2', aile_ad_tr: 'Örnek Seri A2', marka_ad: 'Örnek Marka Bir', durum: 'taslak', teklif_modu: false, kdv_orani: 20, gorsel_sayisi: 1, stok_adedi: null, fiyat: { min: 450, max: 450, para_birimi: 'EUR' } },
+  { id: 'md-5', sku: 'ORNEK-B1-250', model_kodu: 'B1-250', ad_tr: 'Örnek Çatı Fanı 250', ad_en: 'Example Roof Fan 250', aile_id: 'a-3', aile_ad_tr: 'Örnek Seri B1', marka_ad: 'Örnek Marka İki', durum: 'taslak', teklif_modu: false, kdv_orani: 20, gorsel_sayisi: 1, stok_adedi: 0, fiyat: null },
   { id: 'md-6', sku: 'ORNEK-B1-315', model_kodu: 'B1-315', ad_tr: 'Örnek Çatı Fanı 315', ad_en: 'Example Roof Fan 315', aile_id: 'a-3', aile_ad_tr: 'Örnek Seri B1', marka_ad: 'Örnek Marka İki', durum: 'arsiv', teklif_modu: false, kdv_orani: 20, gorsel_sayisi: 2, stok_adedi: 3, fiyat: null },
 ]
 
@@ -77,7 +122,7 @@ function modelListesi(arg: Record<string, unknown>): unknown {
   const boyut = typeof arg.p_boyut === 'number' && arg.p_boyut >= 1 ? Math.floor(arg.p_boyut) : 25
   const sayfa = typeof arg.p_sayfa === 'number' && arg.p_sayfa >= 1 ? Math.floor(arg.p_sayfa) : 1
   const azalan = arg.p_yon === 'desc'
-  const suzulen = ORNEK_MODELLER.filter(
+  const suzulen = [...PROTOTIP_MODELLER, ...ORNEK_MODELLER].filter(
     (m) =>
       (ara === '' || [m.sku, m.model_kodu, m.ad_tr, m.ad_en].some((s) => s.toLowerCase().includes(ara))) &&
       (durum === null || m.durum === durum) &&

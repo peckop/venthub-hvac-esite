@@ -372,6 +372,19 @@ describe('üst satır, görünüm anahtarı ve durum şeridi (URN-392)', () => {
     expect(container.querySelector('[data-liste-durum]')).toBeNull()
   })
 
+  it('numaraMenusu: numara hücresine basınca satırın eylem menüsü açılır; kapalıyken hücre menü açmaz', () => {
+    const eylemler = (k: Satir) => [{ ad: `Aç ${k.id}`, onClick: () => undefined }]
+    const onSatir = vi.fn()
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" satirEylemleri={eylemler} onSatir={onSatir} numaraMenusu />)
+    fireEvent.click(within(screen.getByRole('table')).getAllByRole('button', { name: /Kayıt/ })[0] as HTMLElement)
+    expect(screen.getByRole('menuitem', { name: /Aç id0/ })).toBeTruthy()
+    expect(onSatir).not.toHaveBeenCalled()
+    cleanup()
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" satirEylemleri={eylemler} onSatir={onSatir} />)
+    fireEvent.click(within(screen.getByRole('table')).getAllByRole('button', { name: /Kayıt/ })[0] as HTMLElement)
+    expect(screen.queryByRole('menuitem', { name: /Aç id0/ })).toBeNull()
+  })
+
   it('Ek görünümler Tablo · Kart ile aynı hapta çizilir; kapalı ek görünüm seçilemez, açık olan govdeYerine ile gövdeyi değiştirir', () => {
     render(
       <SunucuListe

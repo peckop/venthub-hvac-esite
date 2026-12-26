@@ -48,6 +48,18 @@ export function UrunlerGovdesi({ supabase, lang, sorgu, taban = PANEL_KOKU }: { 
     <ListeSayfasi
       kirinti={{ ad: metin['pn.anasayfa'] ?? '', adres: tabanAdresi(taban, lang), geriAd: `${metin['pn.geri'] ?? ''}: ${metin['pn.anasayfa'] ?? ''}` }}
       baslik={siteKipi ? metin['pn.site-urunler'] ?? '' : seviye === 'seri' ? metin['pn.seriler'] ?? '' : metin['pu.baslik'] ?? ''}
+      baslikEylemTelefon={
+        // Telefon (prototip 375 ölçümü): başlık satırında yalnız Dışa aktar, İçe aktar (bu sırayla, sağa yaslı); "Yeni ürün" alt gezinmedeki "+ Yeni"dedir.
+        siteKipi ? undefined : (
+          <>
+            {(['pu.disa', 'pu.ice'] as const).map((anahtar) => (
+              <Button key={anahtar} tur="cerceveli" disabled aria-disabled="true" title={HAD}>
+                {metin[anahtar]}
+              </Button>
+            ))}
+          </>
+        )
+      }
       baslikEylem={
         // Eylem seti (prototip, UL-74..76; TSR-282: başlık satırının sağında, PanelUrunler.dc.html:15, urunler-mantik.js:91): İçe aktar, Dışa aktar, Yeni ürün (ana düğme, en sağda).
         // Kaydet/Geri al ve "Kayıtlı" yoktur (taslak değişiklik üreten eylem yok). İçe/Dışa aktarma arka ucu yok: yerinde, devre dışı. "Yeni ürün" ürün kartının yeni ürün

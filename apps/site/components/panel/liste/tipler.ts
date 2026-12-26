@@ -135,6 +135,11 @@ export interface ListeOrtak<T> {
   /** Alttaki yapışkan durum şeridinin yazısı (ör. "N model · N gizli · süzgeçte N"); verilmezse `{n} kayıt` (`ms.p-kayit-n`). */
   durumMetni?: string
   /**
+   * Numara (ilk) hücresine basınca satırın "⋯" menüsünü açar (Satış isteği; prototipte karşılığı yok, API yuvası). `satirEylemleri` verilmiş ve menü kapatılmamışsa etkindir;
+   * açıkken numara hücresi `onSatir` yerine menüyü açar (satır çift tıkı ve Enter `onSatir`i yine çağırır).
+   */
+  numaraMenusu?: boolean
+  /**
    * Alt durum şeridi (`data-liste-durum`, "N kayıt"): varsayılan AÇIK (prototip Ürünler). `false`: bu ekranın prototipinde şerit yoktur, hiç çizilmez
    * (telefondaki araç çubuğu sayısı da çizilmez). Satış isteği (Kullanıcılar ekranı).
    */

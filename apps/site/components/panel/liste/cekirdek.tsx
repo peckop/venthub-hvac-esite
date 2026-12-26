@@ -277,6 +277,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           onSirala={sirala}
           onBak={onBak}
           onSatir={onSatir}
+          ilkHucreMenusu={p.numaraMenusu === true && p.satirEylemleri !== undefined && kapat.menu === undefined}
           bakilan={bakilan}
           eylemler={
             p.satirEylemleri === undefined || kapat.menu !== undefined

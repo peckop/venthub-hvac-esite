@@ -26,6 +26,8 @@ export interface ListeSayfasiProps {
    * Süzgeç satırındaki eylemi olan ekranlar (PanelSite: iadeler, kuponlar, site siparişleri) bunu KULLANMAZ; onların düğmesi prototipte süzgeçle aynı satırdadır.
    */
   baslikEylem?: ReactNode
+  /** Telefonda `baslikEylem` yerine çizilen eylemler (prototip: Ürünler'de telefonda "Yeni ürün" başlıkta değil alt gezinmedeki "+ Yeni"dedir). Verilmezse `baslikEylem`. */
+  baslikEylemTelefon?: ReactNode
   /** Ana sayfa kırıntısı + telefon geri oku (prototip çizimi); verilmezse çizilmez. */
   kirinti?: ListeKirintisi
   /** Sayfa gövdesi: süzgeç satırı ve liste (çağıranın Suspense sınırı burada olur, başlık hemen gelir). */
@@ -50,7 +52,7 @@ const BASLIK_YAZISI: CSSProperties = {
   lineHeight: 'var(--sayfa-baslik-satir, 1.1)',
 }
 
-export function ListeSayfasi({ baslik, alt, baslikEylem, kirinti, children }: ListeSayfasiProps) {
+export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kirinti, children }: ListeSayfasiProps) {
   const dar = useDarEkran()
   return (
     // Ölçüm (TSR-263, 26 Aralık; prototip PanelUrunler): başlık satırı y96 40 yüksek, taban hizalı; solda "Ana sayfa /" (başlıkla aynı yazı) + H1, sağda eylemler (alt boşluk 4).
@@ -68,21 +70,25 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, kirinti, children }: Li
                 <span aria-hidden="true">‹</span>
               </a>
             ) : (
-              <a href={kirinti.adres} style={{ ...BASLIK_YAZISI, flex: 'none', marginInlineEnd: 'var(--bosluk-8)', borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--text-strong))', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+              <a href={kirinti.adres} style={{ ...BASLIK_YAZISI, letterSpacing: 'normal', flex: 'none', marginInlineEnd: 'var(--bosluk-6)', borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--text-strong))', textDecoration: 'none', whiteSpace: 'nowrap' }}>
                 {kirinti.ad}
                 <span aria-hidden="true"> /</span>
               </a>
             )}
-            <div style={{ flex: '1 1 0', minWidth: 0 }}>
-              <PageTitle baslik={baslik} alt={alt} mobil={dar} />
+            <div style={{ flex: '1 1 0', minWidth: 0, paddingTop: dar && kirinti !== undefined ? 'var(--bosluk-4)' : undefined }}>
+              <PageTitle baslik={baslik} mobil={dar} />
             </div>
           </div>
-          {baslikEylem === undefined ? null : (
+          {(dar ? (baslikEylemTelefon ?? baslikEylem) : baslikEylem) === undefined ? null : (
             <div data-baslik-eylem="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-8)', paddingBottom: dar ? 0 : 'var(--bosluk-4)', marginInlineStart: 'auto' }}>
-              {baslikEylem}
+              {dar ? (baslikEylemTelefon ?? baslikEylem) : baslikEylem}
             </div>
           )}
         </div>
+        {/* Alt başlık (prototip PanelUrunIliski ölçümü 26 Aralık): başlık satırının ALTINDA, soldan 24, 13/400 (--size-body-small), satır 1.55, --text-body (#333), en çok 68ch (13 px yazıyla ≈436). */}
+        {alt === undefined || alt === '' ? null : (
+          <p style={{ margin: 0, marginTop: 'var(--bosluk-6)', maxWidth: '68ch', fontSize: 'var(--size-body-small)', lineHeight: 1.55, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</p>
+        )}
       </div>
       {children}
     </main>
