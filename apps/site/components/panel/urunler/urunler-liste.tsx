@@ -290,9 +290,9 @@ export function UrunlerListe(p: UrunlerListeProps) {
         {BASLANGIC_KARTLARI.map(({ kart, baslik, alt, dugme, tur, hedef }) => {
           const adres = hedef === null ? null : (p.baslangicHedefleri?.[hedef] ?? null)
           return (
-            <div key={kart} data-baslangic-kart={kart} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-16)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)' }}>
-              <b>{M(baslik)}</b>
-              <span style={{ color: 'hsl(var(--text-body))' }}>{M(alt)}</span>
+            <div key={kart} data-baslangic-kart={kart} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', height: '100%', boxSizing: 'border-box', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-16)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)' }}>
+              <b style={{ fontSize: 'var(--size-body)' }}>{M(baslik)}</b>
+              <span style={{ flex: '1 1 auto', fontSize: 'var(--size-body-small)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }}>{M(alt)}</span>
               {adres === null ? (
                 <HenuzDugmesi tur={tur} yazi={HAD}>
                   {M(dugme)}
@@ -310,7 +310,7 @@ export function UrunlerListe(p: UrunlerListeProps) {
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: '1 0 auto', gap: 'var(--bosluk-12)' }}>
       <SunucuListe<UrunSatiri>
         ad="urunler"
         etiket={M('pn.urunler')}

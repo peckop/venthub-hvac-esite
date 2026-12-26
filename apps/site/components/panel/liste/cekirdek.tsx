@@ -198,7 +198,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
   }
 
   const gorunumAnahtari =
-    kapat.gorunum === undefined && !dar && p.ozetGovdesi === undefined && p.tabloYerine === undefined ? (
+    kapat.gorunum === undefined && !dar && p.ozetGovdesi === undefined ? (
       <GorunumAnahtari
         deger={ekGorunum ?? (gorunum === 'kart' ? 'kart' : 'tablo')}
         onDegisim={(kip) => {
@@ -219,7 +219,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
 
   return (
     // Dikey aralık 20 (prototip ölçümü, TSR-263): araç çubuğu → tablo ve tablo → sayfalama.
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: '1 0 auto', gap: 'var(--bosluk-20)' }}>
       {p.ust}
       {bildirim === null ? null : <p role="alert">{bildirim}</p>}
       {/* Üst satır (prototip): [aracOnu: Seri · Model] [arama + süzgeçler + Sütunlar] [Süzgeçleri temizle] [Tablo · Kart], hepsi TEK satır; sığmazsa alta sarar.
@@ -320,7 +320,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
             display: 'flex',
             alignItems: 'center',
             minHeight: 'var(--kontrol-32, 32px)',
-            margin: '0 calc(-1 * var(--bosluk-24))',
+            margin: 'auto calc(-1 * var(--bosluk-24)) calc(-1 * var(--kabuk-alt-bosluk, var(--bosluk-40)))' /* kısa içerikte şerit pencere dibine oturur (prototip: main dışında); ana alanın alt boşluğunu örter */,
             padding: '0 var(--bosluk-24)',
             background: 'hsl(var(--surface-card))',
             borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',

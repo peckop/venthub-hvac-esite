@@ -141,7 +141,7 @@ async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: U
   const sablon = metin['pu.ozet-model'] ?? ''
   const sayi = new Intl.NumberFormat(dil === 'en' ? 'en-GB' : 'tr-TR', { maximumFractionDigits: 0 })
   const durumMetni =
-    sayilar === null || okuma.durum !== 'tamam' || sablon === '' ? undefined : metinDoldur(sablon, { n: sayi.format(sayilar.toplam), g: sayi.format(sayilar.gizli), b: sayi.format(toplam) })
+    sayilar === null || (okuma.durum !== 'tamam' && okuma.durum !== 'bos') || sablon === '' ? undefined : metinDoldur(sablon, { n: sayi.format(sayilar.toplam), g: sayi.format(sayilar.gizli), b: sayi.format(toplam) })
   return (
     <UrunlerListe
       durum={durum}

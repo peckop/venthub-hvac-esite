@@ -365,6 +365,13 @@ describe('üst satır, görünüm anahtarı ve durum şeridi (URN-392)', () => {
     expect(within(ustSatir()).getByRole('tab', { name: 'Kart' }).getAttribute('aria-selected')).toBe('true')
   })
 
+  it('tabloYerine (boş hâl başlangıç kartları) verilince de Tablo · Kart anahtarı araç satırında kalır (prototip boş hâli)', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" tabloYerine={<p>Başlangıç</p>} />)
+    expect(screen.getByText('Başlangıç')).toBeTruthy()
+    expect(within(ustSatir()).getByRole('tab', { name: 'Tablo' })).toBeTruthy()
+    expect(within(ustSatir()).getByRole('tab', { name: 'Kart' })).toBeTruthy()
+  })
+
   it('Alt durum şeridi varsayılan açıktır; altDurum:false ile hiç çizilmez', () => {
     const { container, rerender } = render(<SunucuListe {...ortak} sayfaVerisi={sayfa} sorgu="" />)
     expect(container.querySelector('[data-liste-durum]')).not.toBeNull()
