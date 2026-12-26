@@ -10,7 +10,9 @@ const ADRESLER = [
   ['yakalayıcı TR', '/tr/yok-boyle-sayfa'],
   ['yakalayıcı EN', '/en/no-such-page'],
   ['olmayan ürün grubu', '/tr/urunler/yok-boyle-grup'],
-  ['olmayan rehber yazısı', '/tr/bilgi-merkezi/yok-yazi'],
+  // Olmayan rehber yazısı (/tr/bilgi-merkezi/yok-yazi) BURADA YOK: yazı yükleyicisi veri kaynağını (Supabase) okur ve okuma hatasını
+  // bilerek fırlatır (sessiz boş sayfa yok); CI'daki `next start` koşusunda veri kaynağı olmadığından 404 değil 500 döner (ölçüldü:
+  // koşu 51867357591). Bu adresin 404'ü veri kaynaklı koşuda (yeni-site-canli) ölçülür.
 ] as const
 
 for (const [ad, yol] of ADRESLER) {
