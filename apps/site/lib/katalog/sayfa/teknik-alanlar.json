@@ -20,7 +20,7 @@
     "opsiyonelIsitici": { "tr": "Opsiyonel ısıtıcı gücü", "en": "Optional heater power", "grup": "performans", "db": ["optional_heater_power_w"], "dbEs": [] },
     "esanjor": { "tr": "Eşanjör verimi", "en": "Exchanger efficiency", "grup": "performans", "db": ["thermal_efficiency_pct"], "dbEs": [] },
     "sogutucu": { "tr": "Soğutucu akışkan", "en": "Refrigerant", "grup": "performans", "db": ["refrigerant_type"], "dbEs": [] },
-    "guc": { "tr": "Güç", "en": "Power", "grup": "elektrik", "db": ["max_absorbed_power_w", "rated_power_w"], "dbEs": [] },
+    "guc": { "tr": "Güç", "en": "Power", "grup": "elektrik", "db": ["rated_power_w", "max_absorbed_power_w"], "dbEs": [] },
     "motorGucu": { "tr": "Motor gücü", "en": "Motor power", "grup": "elektrik", "db": ["permissible_motor_power_w"], "dbEs": [] },
     "akim": { "tr": "Akım", "en": "Current", "grup": "elektrik", "db": ["absorbed_current_a", "max_current_a"], "dbEs": [] },
     "cikisAkim": { "tr": "Sürekli çıkış akımı", "en": "Continuous output current", "grup": "elektrik", "db": ["rated_output_current_a"], "dbEs": [] },
