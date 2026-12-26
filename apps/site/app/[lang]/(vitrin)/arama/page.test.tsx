@@ -102,8 +102,8 @@ describe('sonuç sayfası', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Ürünler' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: 'Modeller' })).toBeTruthy()
     // AR-15/18: başlık sayısı yalnız sayıdır ("Modeller 30"), "30 model" sözcüğü yok.
-    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' }).nextElementSibling?.textContent).toBe('30')
-    expect(screen.getByRole('heading', { level: 2, name: 'Ürünler' }).nextElementSibling?.textContent).toMatch(/^\d+$/)
+    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' }).parentElement?.nextElementSibling?.textContent).toBe('30')
+    expect(screen.getByRole('heading', { level: 2, name: 'Ürünler' }).parentElement?.nextElementSibling?.textContent).toMatch(/^\d+$/)
     const h = hrefler()
     expect(h).toContain('/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari')
     // Eşit puanda kısa ad önce: uzun adlı VRT-17160 ikinci sayfadadır (aşağıdaki test).
@@ -382,7 +382,7 @@ describe('süzgeç paneli (AR-10..13)', () => {
     expect(secili.textContent).toContain('✓')
     expect(document.body.textContent).toContain('2 sonuç')
     expect(screen.queryByRole('heading', { level: 2, name: 'Kanal Fanları' })).toBeNull()
-    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' }).nextElementSibling?.textContent).toBe('1')
+    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' }).parentElement?.nextElementSibling?.textContent).toBe('1')
     secili.click()
     expect(git.push).toHaveBeenLastCalledWith('/tr/arama?q=lineo', { scroll: false })
     ;(document.querySelector('[data-arama-temizle]') as HTMLElement).click()
