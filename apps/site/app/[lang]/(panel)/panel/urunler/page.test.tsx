@@ -294,7 +294,7 @@ describe('ürünler sayfası', () => {
     expect(bolum.getByRole('link', { name: 'Ürün ekle' }).getAttribute('href')).toBe('/tr/panel/urunler/yeni')
     expect(bolum.getByRole('link', { name: 'Fiyatlara git' }).getAttribute('href')).toBe('/tr/panel/fiyatlar')
     const ice = bolum.getByRole('button', { name: 'İçe aktar' }) as HTMLButtonElement
-    expect(ice.disabled).toBe(true)
+    expect(ice.disabled).toBe(false)
     expect(bolum.getAllByRole('link')).toHaveLength(2)
     expect(bolum.getAllByRole('button')).toHaveLength(1)
   })

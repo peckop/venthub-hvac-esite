@@ -316,7 +316,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
           style={{
             position: 'sticky',
             bottom: 0,
-            zIndex: 2,
+            zIndex: 20,
             display: 'flex',
             alignItems: 'center',
             minHeight: 'var(--kontrol-32, 32px)',

@@ -19,7 +19,7 @@ import type { SeriSecenegi, UrunSatiri } from '@/lib/panel/urunler/tipler'
 import type { TurAdi } from '@/lib/panel/urunler/tur-okuma'
 
 import type { UrunMetni } from './metin'
-import { useHenuzBildirimi } from './henuz-dugmesi'
+import { HenuzDugmesi, useHenuzBildirimi } from './henuz-dugmesi'
 import { SeviyeAnahtari } from './seviye-anahtari'
 import { aracSuzgeci, suzgecBloklari } from './suzgec-bloklari'
 
@@ -283,23 +283,20 @@ export function UrunlerListe(p: UrunlerListeProps) {
   const baslangic: ReactNode = (
     <section data-baslangic="" aria-label={M('bk.urun-baslik')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)' }}>
-        <h2 style={{ margin: 0 }}>{M('bk.urun-baslik')}</h2>
-        <span>{M('bk.alt')}</span>
+        <h2 style={{ margin: 0, fontSize: 'var(--kayit-bolum-boy)', fontWeight: 700, lineHeight: 'inherit', color: 'hsl(var(--text-strong))' }}>{M('bk.urun-baslik')}</h2>
+        <span style={{ color: 'hsl(var(--text-body))' }}>{M('bk.alt')}</span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-12)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-dar), 1fr))', gap: 'var(--bosluk-12)' }}>
         {BASLANGIC_KARTLARI.map(({ kart, baslik, alt, dugme, tur, hedef }) => {
           const adres = hedef === null ? null : (p.baslangicHedefleri?.[hedef] ?? null)
           return (
             <div key={kart} data-baslangic-kart={kart} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-16)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)' }}>
               <b>{M(baslik)}</b>
-              <span>{M(alt)}</span>
+              <span style={{ color: 'hsl(var(--text-body))' }}>{M(alt)}</span>
               {adres === null ? (
-                <>
-                  <Button tur={tur} disabled aria-disabled="true" title={HAD}>
-                    {M(dugme)}
-                  </Button>
-                  <span>{HAD}</span>
-                </>
+                <HenuzDugmesi tur={tur} yazi={HAD}>
+                  {M(dugme)}
+                </HenuzDugmesi>
               ) : (
                 <Button tur={tur} href={adres}>
                   {M(dugme)}
