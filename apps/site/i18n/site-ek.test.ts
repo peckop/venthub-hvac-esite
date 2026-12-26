@@ -125,6 +125,8 @@ const URUN_LISTE_EKTE = [
 const TALEP_EKTE = [
   'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi',
   'talep.suzgec-bos', 'talep.t-geri-arama',
+  // Boş durum başlangıç kartları (STS-133): `bk.alt` Ürünler ile ortak (URUN_LISTE_EKTE), düğme adları `tl.ekle` ve `tk.yeni` (üretilmiş).
+  'bk.talep-baslik', 'bk.k-talep-yeni', 'bk.k-talep-yeni-m', 'bk.k-site-satis', 'bk.k-site-satis-m', 'bk.k-site-satis-d', 'bk.k-teklif-yeni', 'bk.k-teklif-yeni-m',
 ] as const
 const TALEP_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/satis-talep/metin.ts')
 /** Hakkımızda yeni yazı (TSR-194, Recep kararı 22 Aralık): prototip sözlüğünde karşılığı yok; kullanım yeri `hakkimizda.tsx`. */

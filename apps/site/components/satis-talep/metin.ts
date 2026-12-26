@@ -10,6 +10,8 @@ export const TALEP_ANAHTARLARI = [
   'pn.talepler', 'tl.alt', 'tl.ekle', 'tl.bos', 'tl.bos-yeni',
   'pu.henuz-acik-degil', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi', 'talep.suzgec-bos', 'bl.suzgec-temizle',
   'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi',
+  // boş durum başlangıç kartları (STS-133; prototip PanelTalepler.dc.html:17): düğme adları `tl.ekle` ve `tk.yeni`
+  'bk.talep-baslik', 'bk.alt', 'bk.k-talep-yeni', 'bk.k-talep-yeni-m', 'bk.k-site-satis', 'bk.k-site-satis-m', 'bk.k-site-satis-d', 'bk.k-teklif-yeni', 'bk.k-teklif-yeni-m', 'tk.yeni',
   // tablo ve süzgeç
   'tl.c-kim', 'tl.c-kaynak', 'tl.c-urun', 'tl.c-durum', 'tl.c-tarih', 'tl.durum', 'tl.o-tur', 'isv.s-hepsi', 'lk.suzgec', 'ms.p-kayit-n', 't.ara-2',
   // araç çubuğu açılırları (STS-125; prototip PanelTalepler.dc.html:92-95) ve satır menüsü: Bölüm ▾ Tür ▾ ve "Talebi aç"

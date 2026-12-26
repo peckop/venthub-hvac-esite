@@ -128,11 +128,77 @@ describe('talepler sayfası', () => {
     expect(durum[0]!.textContent).toContain(parca)
   })
 
-  it('hiç kayıt yok: başlangıç metni (tl.bos-yeni), tablo yok, hata satırı yok', async () => {
+  const BASLANGIC_KARTLARI = [
+    ['talep-yeni', 'Elle talep girin', 'Telefonla, e-postayla ya da fuarda gelen talebi kaydedin.', 'Talep ekle'],
+    ['site-satis', 'Site teklif formunu açın', 'Sitedeki teklif formu açıksa gelen istekler buraya kendiliğinden düşer.', 'Mağaza ayarları'],
+    ['teklif-yeni', 'Yeni teklif yazın', 'Müşteriyi seçin, ürünleri ekleyin, gönderin.', 'Yeni teklif'],
+  ] as const
+  const baslangicKarti = (kart: string) => {
+    const bolum = document.querySelector(`[data-baslangic-kart="${kart}"]`)
+    if (!(bolum instanceof HTMLElement)) throw new Error('kart yok: ' + kart)
+    return bolum
+  }
+
+  it('hiç kayıt yok (STS-133): başlık, alt yazı ve prototipin üç başlangıç kartı; tablo yok, hata satırı yok', async () => {
     await ac({ data: [], error: null })
-    expect(screen.getByText(/Yeni talep yok/)).toBeTruthy()
+    const bolum = document.querySelector('[data-baslangic]')
+    expect(bolum).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Henüz müşteri talebi yok' })).getByRole('heading', { level: 2 }).textContent).toBe('Henüz müşteri talebi yok')
+    expect(screen.getByText('Kayıt yok. Başlamak için bir yol seçin.')).toBeTruthy()
+    expect(document.querySelectorAll('[data-baslangic-kart]')).toHaveLength(3)
+    for (const [kart, ad, aciklama, dugme] of BASLANGIC_KARTLARI) {
+      const k = baslangicKarti(kart)
+      expect(within(k).getByText(ad)).toBeTruthy()
+      expect(within(k).getByText(aciklama)).toBeTruthy()
+      expect(within(k).getByRole('button', { name: dugme })).toBeTruthy()
+    }
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
+  })
+
+  it('başlangıç kartları dürüst: "Talep ekle" kartı üst düğmeyle AYNI davranır (basınca yalnız "Henüz açık değil"), diğer ikisi devre dışıdır ve açık gibi çizilmez', async () => {
+    await ac({ data: [], error: null })
+    expect(screen.queryByRole('status')).toBeNull()
+    const talep = within(baslangicKarti('talep-yeni')).getByRole('button', { name: 'Talep ekle' })
+    expect((talep as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(talep)
+    expect(within(baslangicKarti('talep-yeni')).getByRole('status').textContent).toBe('Henüz açık değil')
+    for (const kart of ['site-satis', 'teklif-yeni']) {
+      const k = baslangicKarti(kart)
+      const dugme = within(k).getByRole('button')
+      expect((dugme as HTMLButtonElement).disabled).toBe(true)
+      expect(dugme.getAttribute('aria-disabled')).toBe('true')
+      expect(dugme.getAttribute('title')).toBe('Henüz açık değil')
+      expect(k.textContent).toContain('Henüz açık değil')
+      fireEvent.click(dugme)
+      expect(within(k).queryByRole('status')).toBeNull()
+    }
+  })
+
+  it('başlangıç kartları İngilizce de çizilir', async () => {
+    await ac({ data: [], error: null }, taze(), 'en')
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('No customer requests yet')
+    expect(screen.getByText('No records yet. Choose a way to start.')).toBeTruthy()
+    expect(within(baslangicKarti('talep-yeni')).getByText('Enter a request')).toBeTruthy()
+    expect(within(baslangicKarti('site-satis')).getByText('Open the website quote form')).toBeTruthy()
+    expect(within(baslangicKarti('teklif-yeni')).getByText('Write a new quote')).toBeTruthy()
+    expect(within(baslangicKarti('site-satis')).getByRole('button', { name: 'Store settings' })).toBeTruthy()
+  })
+
+  it('başlangıç kartları YALNIZ kayıt hiç yokken: dolu listede, süzgeç sonucu boşken, okunamadıda ve yetkisizde çizilmez', async () => {
+    await ac({ data: [satir()], error: null })
+    expect(document.querySelector('[data-baslangic]')).toBeNull()
+    cleanup()
+    await ac({ data: [satir()], error: null }, taze(), 'tr', true, { 'lk-s-durum': 'reddedildi' })
+    expect(screen.getByText('Talep yok.')).toBeTruthy()
+    expect(document.querySelector('[data-baslangic]')).toBeNull()
+    cleanup()
+    await ac({ data: null, error: { code: '42P01' } })
+    expect(document.querySelector('[data-baslangic]')).toBeNull()
+    cleanup()
+    await ac({ data: [], error: null }, taze(), 'tr', false)
+    expect(document.querySelector('[data-baslangic]')).toBeNull()
   })
 
   it('okunamadı: ayrı hata metni; "kayıt yok" metni ve tablo YOK', async () => {

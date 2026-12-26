@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
-import { ListeBosKart, ListeSayfasi } from '@/components/panel/liste'
+import { ListeSayfasi } from '@/components/panel/liste'
+import { TalepBaslangicKartlari } from '@/components/satis-talep/talep-baslangic'
 import { TalepEkleDugmesi } from '@/components/satis-talep/talep-ekle-dugmesi'
 import { TaleplerListe } from '@/components/satis-talep/talepler-liste'
 import type { Dil } from '@/lib/dil'
@@ -37,7 +38,8 @@ export async function TaleplerGovdesi({ supabase, lang, sorgu }: { supabase: Sup
       ) : talepler.durum === 'yetkisiz' ? (
         <p role="alert">{metin['talep.yetkisiz']}</p>
       ) : talepler.durum === 'bos' ? (
-        <ListeBosKart baslik={metin['tl.bos-yeni']} />
+        // STS-133: kayıt HİÇ yokken prototipin üç başlangıç kartı (PanelTalepler.dc.html:17); süzgeç sonucu boşluğu `TaleplerListe` içinde kalır.
+        <TalepBaslangicKartlari metin={metin} />
       ) : (
         <TaleplerListe kayitlar={talepler.satirlar.map(talepKaydi)} dil={lang} metin={metin} kesildi={talepler.kesildi} sinir={TALEP_SAYFA_SINIRI} sorgu={sorgu} />
       )}
