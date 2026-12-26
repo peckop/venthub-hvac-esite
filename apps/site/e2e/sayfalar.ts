@@ -82,6 +82,9 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   '[lang]/auth/register': ['/tr/auth/register', '/en/auth/register'],
   '[lang]/auth/forgot-password': ['/tr/auth/forgot-password', '/en/auth/forgot-password'],
   '[lang]/auth/reset-password': ['/tr/auth/reset-password', '/en/auth/reset-password'],
+  // ALT-471 hesap seçimi: oturum şartı (oturumsuz istek girişe yönlenir) ve liste veritabanından okunur; bu yüzden VERI_ISTEYEN_SABLONLAR'dadır
+  // (eşlik tablosunda kalır, taranmaz). Görünümün axe ölçümü `auth/hesap-sec/hesap-sec.test.tsx` içindedir. İki dilde aynı adres.
+  '[lang]/auth/hesap-sec': ['/tr/auth/hesap-sec', '/en/auth/hesap-sec'],
   // Yasal sayfalar (URN-208): DB okumaz, tarayıcı kapısı tarar. EN adresi iç yazımla aynı klasöre gelir.
   '[lang]/yasal/kvkk': ['/tr/yasal/kvkk', '/en/legal/privacy-notice'],
   '[lang]/yasal/gizlilik': ['/tr/yasal/gizlilik', '/en/legal/privacy-policy'],
@@ -113,7 +116,7 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
  * VERI_ISTEYEN_SABLONLAR'dan çıkarılır. `VITRIN_SAYFALARI['[lang]/[bolum]/[slug]']` altındaki 4 adres rota tablosundan seçilmiş
  * gerçek kayıtlardır; veri geldiğinde ilk taranacak adresler bunlardır.
  */
-export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]', '[lang]/[bolum]/[slug]', '[lang]/teklif/[no]']
+export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]', '[lang]/[bolum]/[slug]', '[lang]/teklif/[no]', '[lang]/auth/hesap-sec']
 
 /**
  * Her zaman 404 veren yakalayıcı şablonlar (TSR-157, OPS izni 22 Aralık): sayfası `notFound()` çağırır, taranacak 200 yanıtı yoktur
