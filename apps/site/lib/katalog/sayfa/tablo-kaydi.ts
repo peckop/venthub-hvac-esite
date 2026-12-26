@@ -52,3 +52,33 @@ const BILINEN_KOKLER: ReadonlyMap<Dil, ReadonlySet<string>> = new Map(
 export function kokParcasiBilinirMi(dil: Dil, ad: string): boolean {
   return BILINEN_KOKLER.get(dil)?.has(ad) === true
 }
+
+/**
+ * Alt adı (`/<dil>/<kök>/<ad>`) rota tablosundan SAYILAMAYAN kökler: parametreli ya da kabuk sayfa taşıyanlar (`teklif/[no]`, `teklif-iste/[alt]`,
+ * ERP `panel` ve yerel `panel-olcum`). Bunların altındaki adrese proxy karar vermez. Başka her kökte (yasal, auth, sepet, odeme, hesap, arama, bilgi-merkezi...) alt ad
+ * YALNIZ tablodaki kayıtlardan gelir (bilgi-merkezi yazıları da tablodadır, `lib/yazi/statik.ts`); `alt-ad-kok-eslik.test.ts` klasörlerle tabloyu birebir ölçer.
+ */
+export const ALT_ADI_ACIK_KOKLER: ReadonlySet<string> = new Set(['teklif', 'teklif-iste', 'panel', 'panel-olcum'])
+
+const ALT_ADLAR: ReadonlyMap<Dil, ReadonlyMap<string, ReadonlySet<string>>> = new Map(
+  DILLER.map((dil) => {
+    const kokler = new Map<string, Set<string>>()
+    for (const k of ROTA_TABLOSU) {
+      const adres = k.adres[dil]
+      if (adres === '') continue
+      const parca = adres.split('/')
+      if (parca.length !== 4) continue
+      const [, , kok = '', ad = ''] = parca
+      let kume = kokler.get(kok)
+      if (kume === undefined) kokler.set(kok, (kume = new Set()))
+      kume.add(ad)
+    }
+    return [dil, kokler] as const
+  }),
+)
+
+/** Bilinen kökün altındaki `ad`, tabloda var mı (alt adı açık kökler her zaman `true`)? Proxy bilinmeyen alt adı sayfa çizilmeden 404'e çevirir (kayıt oluşmaz, ALT-467). */
+export function altAdiBilinirMi(dil: Dil, kok: string, ad: string): boolean {
+  if (ALT_ADI_ACIK_KOKLER.has(kok)) return true
+  return ALT_ADLAR.get(dil)?.get(kok)?.has(ad) === true
+}
