@@ -6,7 +6,7 @@ import { komsulariOku } from '@/lib/panel/urunler/kart-komsu'
 import { urunKartiniOku } from '@/lib/panel/urunler/kart-okuma'
 import { turIlkUcAlan } from '@/lib/panel/urunler/kart-sozluk'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
-import { OLCUM_KIRACI_ID, PANEL_OLCUM_BOS_VERISI, PANEL_OLCUM_VERISI } from './ornek-veri'
+import { OLCUM_KIRACI_ID, PANEL_OLCUM_VERISI } from './ornek-veri'
 import { ORNEK_KART_SKULARI, prototipOlcumEki, urunKartiBosVerisi, urunKartiOlcumVerisi } from './ornek-urun-karti'
 import { sahtePanelIstemcisi } from './sahte-istemci'
 
@@ -57,9 +57,9 @@ describe('kart okuma RPC\'si (katalog_panel_model_oku) ve liste çözümlemesi',
   })
 
   it('tür adı yalnız kartın SKU çözümlemesine eklenir: Ürünler listesi çağrısı satırları DEĞİŞMEZ', async () => {
-    const liste = await istemci().rpc('katalog_panel_model_liste', { p_tenant: OLCUM_KIRACI_ID, p_sirala: 'ad', p_yon: 'asc', p_sayfa: 1, p_boyut: 25 })
+    const liste = await istemci().rpc('katalog_panel_model_liste', { p_tenant: OLCUM_KIRACI_ID, p_ara: 'ORNEK-', p_sirala: 'ad', p_yon: 'asc', p_sayfa: 1, p_boyut: 200 })
     const satirlar = (liste.data as { satirlar: Record<string, unknown>[] }).satirlar
-    expect(satirlar.length).toBe(6)
+    expect(satirlar.length).toBe(6) // ortak listede "ORNEK-" ile başlayan altı örnek (md-1..md-6); prototip satırları ayrıca durur ve zaten tür adı taşır
     for (const s of satirlar) expect(Object.keys(s), String(s.sku)).not.toContain('tur_ad_tr')
   })
 })
@@ -105,7 +105,7 @@ describe('kartın yardımcı okumaları örnek veriyle "tamam" döner', () => {
 })
 
 describe('?bos=1: kayıt VAR, görsel ve ilişki YOK', () => {
-  const bos = () => sahtePanelIstemcisi(urunKartiBosVerisi(PANEL_OLCUM_BOS_VERISI))
+  const bos = () => sahtePanelIstemcisi(urunKartiBosVerisi(PANEL_OLCUM_VERISI))
 
   it('kart ve komşular aynen okunur; görsel ve ilişki "bos" döner (okunamadı değil)', async () => {
     const okuma = await urunKartiniOku(bos(), OLCUM_KIRACI_ID, DOLU)

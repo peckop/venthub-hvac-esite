@@ -43,9 +43,9 @@ function kodCoz(ham: string): string {
  * (`urunKartiBosVerisi`); veri bu iki durumda da ürünler ve görseller ekranlarının ortak verisinden ayrı kurulur.
  */
 async function kartIstemcisi(bos: boolean) {
-  const { PANEL_OLCUM_BOS_VERISI, PANEL_OLCUM_VERISI } = await import('@/lib/panel-olcum/ornek-veri')
+  const { PANEL_OLCUM_VERISI } = await import('@/lib/panel-olcum/ornek-veri')
   const { urunKartiBosVerisi, urunKartiOlcumVerisi } = await import('@/lib/panel-olcum/ornek-urun-karti')
   const { sahtePanelIstemcisi } = await import('@/lib/panel-olcum/sahte-istemci')
-  const veri = urunKartiOlcumVerisi(bos ? PANEL_OLCUM_BOS_VERISI : PANEL_OLCUM_VERISI)
+  const veri = urunKartiOlcumVerisi(PANEL_OLCUM_VERISI)
   return sahtePanelIstemcisi(bos ? urunKartiBosVerisi(veri) : veri)
 }

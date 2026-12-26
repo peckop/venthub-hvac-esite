@@ -115,13 +115,13 @@ export function urunKartiTablolari(kiraciId: string): Readonly<Record<string, re
   }
 }
 
-const AVE_MODEL_ID = 'md-7'
-const AVE_AILE_AD = 'AVenS Elektrikli Kanal Isıtıcıları'
+/** Ortak liste (`ornek-veri.ts` `PROTOTIP_MODELLER`) AVE-13034'ü zaten taşır (`pm-1`): kart ayrı bir satır EKLEMEZ, o satırın kimliğini kullanır ve eksik alanları (fiyat) üstüne koyar. */
+const AVE_MODEL_ID = 'pm-1'
 
 /** Prototip katalog kaydı AVE-13034 (`katalog-2026-10-04.json`): adı, serisi, markası, teknik değerleri (`t`) ve net fiyatı (`p[0]`, KDV hariç) AYNIDIR; stok ve ilişki verisi prototipte de yoktur. */
 const AVE_MODEL: PanelSatir = {
   id: AVE_MODEL_ID,
-  aile_id: 'a-4',
+  aile_id: 'pa-1',
   sku: ORNEK_KART_SKULARI.prototip,
   model_kodu: null,
   slug_en: null,
@@ -139,25 +139,8 @@ const AVE_MODEL: PanelSatir = {
   updated_at: GUNCELLEME,
 }
 
-/** Ürünler liste RPC'sinin satır biçimi (`ornek-veri.ts` `ORNEK_MODELLER` ile aynı kolonlar) + tür adı; fiyat prototipin net (KDV hariç) liste fiyatıdır. */
-const AVE_LISTE_SATIRI: PanelSatir = {
-  id: AVE_MODEL_ID,
-  sku: ORNEK_KART_SKULARI.prototip,
-  model_kodu: null,
-  ad_tr: '12 kW Elektrikli Isıtıcı',
-  ad_en: '12 kW Electric Duct Heater',
-  aile_id: 'a-4',
-  aile_ad_tr: AVE_AILE_AD,
-  marka_ad: 'AVenS',
-  durum: 'yayinda',
-  teklif_modu: false,
-  kdv_orani: 20,
-  gorsel_sayisi: 1,
-  stok_adedi: null,
-  fiyat: { min: 43925.11, max: 43925.11, para_birimi: 'TRY' },
-  tur_ad_tr: 'Elektrikli Kanal Isıtıcıları',
-  tur_ad_en: 'Electric Duct Heaters',
-}
+/** Prototipin net (KDV hariç) liste fiyatı (`katalog-2026-10-04.json` `urun["AVE-13034"].p[0]`); ortak satırda fiyat yoktur, yalnız kart okuması bunu üstüne koyar. */
+const AVE_FIYAT = { min: 43925.11, max: 43925.11, para_birimi: 'TRY' } as const
 
 /** Prototip katalog kaydının tek fotoğrafı (`g[0]`); yol medya adresi kısıtına uyar. */
 const AVE_FOTO = 'https://medya.venthub.com.tr/urun/5da7ffe7a72f2ab1.webp'
@@ -174,20 +157,17 @@ const AVE_OZELLIKLERI = [
 
 const islevMi = (x: unknown): x is ListeIslevi => typeof x === 'function'
 
-/** Kart SKU çözümlemesi (`p_sirala = sku`, `p_boyut = 200`, ilk sayfa) için listeye prototip ürününü ekler; arama SKU'ya uymuyorsa ekleme yapmaz. */
-function listeyeEkle(taban: ListeIslevi): ListeIslevi {
+/** Kart SKU çözümlemesi (`p_sirala = sku`, `p_boyut = 200`) için ortak listedeki AVE-13034 satırının üstüne prototip fiyatını koyar (satır eklenmez, iki kez görünmez). */
+function fiyatiTamamla(taban: ListeIslevi): ListeIslevi {
   return (arguman) => {
     const yanit = taban(arguman)
-    if (arguman.p_sirala !== 'sku' || arguman.p_boyut !== 200 || (arguman.p_sayfa !== undefined && arguman.p_sayfa !== 1)) return yanit
-    if (!nesneMi(yanit) || !Array.isArray(yanit.satirlar)) return yanit
-    const ara = typeof arguman.p_ara === 'string' ? arguman.p_ara.trim().toLowerCase() : ''
-    if (ara !== '' && !ORNEK_KART_SKULARI.prototip.toLowerCase().includes(ara)) return yanit
-    return { ...yanit, toplam: typeof yanit.toplam === 'number' ? yanit.toplam + 1 : yanit.toplam, satirlar: [...(yanit.satirlar as unknown[]), AVE_LISTE_SATIRI] }
+    if (arguman.p_sirala !== 'sku' || arguman.p_boyut !== 200 || !nesneMi(yanit) || !Array.isArray(yanit.satirlar)) return yanit
+    return { ...yanit, satirlar: (yanit.satirlar as unknown[]).map((x) => (nesneMi(x) && x.sku === ORNEK_KART_SKULARI.prototip ? { ...x, fiyat: AVE_FIYAT } : x)) }
   }
 }
 
 /**
- * Ürün kartı ölçüm rotasının VERİSİ (URN-404): ortak ölçüm verisi + prototip eşdeğeri AVE-13034. Eklenenler yalnız kart okumalarının bulduğu yerlerdedir: kart SKU çözümleme listesi, model okuma RPC'si,
+ * Ürün kartı ölçüm rotasının VERİSİ (URN-404): ortak ölçüm verisi + prototip eşdeğeri AVE-13034 (ortak listedeki satır; fiyatı kart üstüne koyar). Eklenenler yalnız kart okumalarının bulduğu yerlerdedir: kart SKU çözümleme listesindeki fiyat, model okuma RPC'si,
  * görsel galerisi, teknik özellik sözlüğü ve tür satırı. Ortak ölçüm verisi (`PANEL_OLCUM_VERISI`) DEĞİŞMEZ: Ürünler listesi, Görseller ve Teknik alanlar ekranlarının sayıları ve ORNEK-A1-100'ün
  * komşuları aynen kalır (AVE-13034 `katalog_model` tablosuna girmez: komşu okuması onu yalnız kendi kartında "sonraki: ORNEK-A1-100" olarak görür).
  */
@@ -217,18 +197,18 @@ export function urunKartiOlcumVerisi(taban: PanelOlcumVerisi): PanelOlcumVerisi 
     },
     rpcler: {
       ...taban.rpcler,
-      ...(islevMi(liste) ? { katalog_panel_model_liste: listeyeEkle(liste) } : {}),
+      ...(islevMi(liste) ? { katalog_panel_model_liste: fiyatiTamamla(liste) } : {}),
       ...(islevMi(oku) ? { katalog_panel_model_oku: (arguman: Record<string, unknown>): unknown => (arguman.p_id === AVE_MODEL_ID ? AVE_MODEL : oku(arguman)) } : {}),
     },
   }
 }
 
 /**
- * Kartın BOŞ hâli (`?bos=1`): verilen boş ölçüm verisinin üstüne, kartta görsel ve ilişki OLMAYAN ürün çizilsin diye iki tablo boşaltılır. Kart, komşu ve teknik sözlük aynen kalır
+ * Kartın BOŞ hâli (`?bos=1`): verilen kart ölçüm verisinin (liste ve kayıtlar DOLU kalır) üstüne, kartta görsel ve ilişki OLMAYAN ürün çizilsin diye iki tablo boşaltılır. Kart, komşu ve teknik sözlük aynen kalır
  * (kayıt VAR ama görseli ve ilişkisi YOK hâli); kayıt bulunmayan hâl `404` ölçümüdür (var olmayan SKU).
  */
-export function urunKartiBosVerisi(bosVeri: PanelOlcumVerisi): PanelOlcumVerisi {
-  return { ...bosVeri, tablolar: { ...bosVeri.tablolar, katalog_model_gorsel: [], katalog_model_iliski: [] } }
+export function urunKartiBosVerisi(veri: PanelOlcumVerisi): PanelOlcumVerisi {
+  return { ...veri, tablolar: { ...veri.tablolar, katalog_model_gorsel: [], katalog_model_iliski: [] } }
 }
 
 /**
