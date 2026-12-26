@@ -18,6 +18,7 @@ import {
   type EylemBagimliliklari,
   type FormDegerleri,
 } from './auth-eylemleri'
+import type { HesapSatiri } from './hesap-listesi'
 import { isaretAnahtari, isaretTuketiminiSifirla, kurtarmaIsaretiUret } from './kurtarma-isareti'
 import { oranDeposuKur } from './oran-siniri'
 import {
@@ -41,6 +42,8 @@ const EPOSTA = 'ci-kullanici@example.test'
 const SIFRE = 'Gizli-Sifre-1!'
 const IYI_FORM: FormDegerleri = { eposta: EPOSTA, sifre: SIFRE, tekrar: SIFRE, next: null }
 const form = (e: Partial<FormDegerleri> = {}): FormDegerleri => ({ ...IYI_FORM, ...e })
+const PANEL_SATIR: HesapSatiri = { tur: 'panel', cari: null, anahtar: 'panel' }
+const KISISEL_SATIR: HesapSatiri = { tur: 'kisisel', cari: null, anahtar: 'kisisel' }
 
 interface Test {
   bag: EylemBagimliliklari
@@ -48,6 +51,7 @@ interface Test {
   bekleme: number[]
   silinenler: string[][]
   kurtarmaSilindi: () => number
+  ipucular: Array<[string, HesapSatiri | null]>
 }
 
 function kur(ek: Partial<EylemBagimliliklari> = {}, baslangicCerezleri: Cerez[] = [], ip = '203.0.113.20'): Test {
@@ -57,6 +61,7 @@ function kur(ek: Partial<EylemBagimliliklari> = {}, baslangicCerezleri: Cerez[] 
   const bekleme: number[] = []
   const silinenler: string[][] = []
   let kurtarmaSilme = 0
+  const ipucular: Array<[string, HesapSatiri | null]> = []
   const bag: EylemBagimliliklari = {
     istemci: () => istemciKur(kavanoz),
     yazilanCerezAdlari: () => new Set(kavanoz.yazimlar.filter((c) => c.value !== '' && c.options?.['maxAge'] !== 0).map((c) => c.name)),
@@ -72,6 +77,8 @@ function kur(ek: Partial<EylemBagimliliklari> = {}, baslangicCerezleri: Cerez[] 
       kurtarmaSilme++
     },
     sinirla: (ayar, b) => depo.sinirla(ayar, b),
+    hesapListesiOku: async () => ({ tur: 'tamam', kimlikId: KULLANICI, eposta: null, hesaplar: [KISISEL_SATIR] }),
+    hesapIpucuYaz: (kimlikId, hesap) => void ipucular.push([kimlikId, hesap]),
     simdiMs: () => saat.t,
     bekle: async (ms) => {
       bekleme.push(ms)
@@ -81,7 +88,7 @@ function kur(ek: Partial<EylemBagimliliklari> = {}, baslangicCerezleri: Cerez[] 
     dil: 'tr',
     ...ek,
   }
-  return { bag, kavanoz, bekleme, silinenler, kurtarmaSilindi: () => kurtarmaSilme }
+  return { bag, kavanoz, bekleme, silinenler, kurtarmaSilindi: () => kurtarmaSilme, ipucular }
 }
 
 const isaretUret = (ek: { anahtarHam?: string; simdiMs?: number; kimlik?: string; omurSn?: number } = {}): string => {
@@ -196,6 +203,91 @@ describe('giriş', () => {
     expect(t.bekleme.length).toBe(GIRIS_SINIRI.azami)
     // Başka IP etkilenmez.
     expect(await girisYap(form(), kur({}, [], '203.0.113.99').bag)).toMatchObject({ durum: { kod: 'giris' } })
+  })
+
+  describe('hesap seçimi (ALT-471)', () => {
+    const tamam = (...hesaplar: HesapSatiri[]) => async () => ({ tur: 'tamam' as const, kimlikId: KULLANICI, eposta: null, hesaplar })
+
+    it('tek hesap, panel yetkisi var: doğrudan panele; ipucu yazılır', async () => {
+      const t = kur({ hesapListesiOku: tamam(PANEL_SATIR) })
+      sahteAgKur(() => basari())
+      expect(await girisYap(form(), t.bag)).toEqual({ tur: 'yonlendir', hedef: '/tr/panel' })
+      expect(t.ipucular).toEqual([[KULLANICI, PANEL_SATIR]])
+    })
+
+    it('tek hesap, panel yetkisi yok: Hesabım (`next` guvenliHedef süzgecinden); ipucu yazılır', async () => {
+      const t = kur({ hesapListesiOku: tamam(KISISEL_SATIR) })
+      sahteAgKur(() => basari())
+      expect(await girisYap(form({ next: '/tr/hesap' }), t.bag)).toEqual({ tur: 'yonlendir', hedef: '/tr/hesap' })
+      expect(t.ipucular).toEqual([[KULLANICI, KISISEL_SATIR]])
+      const dis = kur({ hesapListesiOku: tamam(KISISEL_SATIR) })
+      sahteAgKur(() => basari())
+      expect(await girisYap(form({ next: 'https://kotu.example' }), dis.bag)).toEqual({ tur: 'yonlendir', hedef: '/tr/hesap' })
+    })
+
+    it('tek hesap, panel yetkisi var: `next` panel hedefine taşınmaz', async () => {
+      const t = kur({ hesapListesiOku: tamam(PANEL_SATIR) })
+      sahteAgKur(() => basari())
+      expect(await girisYap(form({ next: '/tr/hesap' }), t.bag)).toEqual({ tur: 'yonlendir', hedef: '/tr/panel' })
+    })
+
+    it('çok hesap: seçim sayfasına yönlenir (İngilizce girişte İngilizce yol); önceki ipucu silinir', async () => {
+      const t = kur({ hesapListesiOku: tamam(PANEL_SATIR, KISISEL_SATIR) })
+      sahteAgKur(() => basari())
+      expect(await girisYap(form(), t.bag)).toEqual({ tur: 'yonlendir', hedef: '/tr/auth/hesap-sec' })
+      expect(t.ipucular).toEqual([[KULLANICI, null]])
+      const en = kur({ dil: 'en', hesapListesiOku: tamam(PANEL_SATIR, KISISEL_SATIR) })
+      sahteAgKur(() => basari())
+      expect(await girisYap(form(), en.bag)).toEqual({ tur: 'yonlendir', hedef: '/en/auth/hesap-sec' })
+    })
+
+    it('hesap listesi şifre doğrulanmadan ASLA okunmaz: yanlış şifre, kapalı hesap, 429 ve ağ hatasında okuma çağrılmaz', async () => {
+      for (const yanit of [gotrueHatasi(400, 'invalid_credentials'), gotrueHatasi(403, 'user_banned'), gotrueHatasi(429, 'over_request_rate_limit'), gotrueHatasi(503, 'unexpected_failure')]) {
+        const oku = vi.fn(tamam(PANEL_SATIR, KISISEL_SATIR))
+        const t = kur({ hesapListesiOku: oku })
+        sahteAgKur(() => yanit)
+        const s = await girisYap(form(), t.bag)
+        expect(s.tur).toBe('durum')
+        expect(oku).not.toHaveBeenCalled()
+        expect(t.ipucular).toEqual([])
+      }
+    })
+
+    it('yanlış şifre, bilinmeyen e-posta ve kapalı hesap: AYNI ileti ve AYNI süre tabanı, hesap türü sızmaz', async () => {
+      const sonuclar: string[] = []
+      const beklemeler: string[] = []
+      for (const yanit of [gotrueHatasi(400, 'invalid_credentials'), gotrueHatasi(400, 'user_not_found'), gotrueHatasi(403, 'user_banned')]) {
+        const t = kur({ hesapListesiOku: tamam(PANEL_SATIR, KISISEL_SATIR) })
+        sahteAgKur(() => yanit)
+        sonuclar.push(JSON.stringify(await girisYap(form(), t.bag)))
+        beklemeler.push(JSON.stringify(t.bekleme))
+      }
+      expect(new Set(sonuclar)).toEqual(new Set([JSON.stringify({ tur: 'durum', durum: { durum: 'hata', kod: 'giris' } })]))
+      expect(new Set(beklemeler)).toEqual(new Set([JSON.stringify([SURE_TABANI_MS])]))
+      for (const s of sonuclar) expect(s).not.toMatch(/panel|kisisel|hesap/)
+    })
+
+    it.each([
+      ['tamam değil (hata)', async () => ({ tur: 'hata' as const })],
+      ['oturumsuz (kimlik doğrulanamadı)', async () => ({ tur: 'oturumsuz' as const })],
+      ['boş liste', async () => ({ tur: 'tamam' as const, kimlikId: KULLANICI, eposta: null, hesaplar: [] })],
+      ['okuma fırlatır', async () => Promise.reject(new Error('ag'))],
+    ])('liste okunamıyor: %s → giriş TAMAMLANMAZ (ortak sunucu hatası, oturum kapatılır, ipucu yazılmaz, Hesabım\'a düşülmez)', async (_ad, oku) => {
+      const t = kur({ hesapListesiOku: oku })
+      const ag = sahteAgKur((adres) => (adres.includes('/logout') ? new Response(null, { status: 204 }) : basari()))
+      expect(await girisYap(form(), t.bag)).toEqual({ tur: 'durum', durum: { durum: 'hata', kod: 'sunucu' } })
+      expect(ag.cagrilar.some((c) => c.adres.includes('/logout'))).toBe(true)
+      expect(t.ipucular).toEqual([])
+      expect(t.kurtarmaSilindi()).toBe(0)
+      expect(t.silinenler.flat().some((ad) => ad.startsWith(OTURUM_ANAHTARI))).toBe(true)
+    })
+
+    it('liste okunamayınca süre tabanı yine uygulanır (başarı yolu tabandan kısa dönmez)', async () => {
+      const t = kur({ hesapListesiOku: async () => ({ tur: 'hata' }) })
+      sahteAgKur((adres) => (adres.includes('/logout') ? new Response(null, { status: 204 }) : basari()))
+      await girisYap(form(), t.bag)
+      expect(t.bekleme).toEqual([SURE_TABANI_MS])
+    })
   })
 
   it('oturum sabitleme: başarılı girişte eski oturum çerezlerinden yeni oturumun YAZMADIKLARI silinir, yazılanların üzerine yazılır', async () => {

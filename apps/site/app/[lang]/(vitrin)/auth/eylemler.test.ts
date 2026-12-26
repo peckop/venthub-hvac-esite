@@ -33,6 +33,10 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/lib/tazeleme/gunluk', () => ({ gunluk: vi.fn() }))
 
+/** Hesap listesi okuması (ALT-471) ayrı sınanır (`lib/yetki/hesap-okuma.test.ts`); burada kabuk bağı için sonucu testten verilir. */
+const listeler = vi.hoisted(() => ({ sonuc: undefined as unknown }))
+vi.mock('@/lib/yetki/hesap-okuma', () => ({ girisHesapListesi: async () => listeler.sonuc }))
+
 import { girisEylemi, googleEylemi, kayitEylemi, sifremiUnuttumEylemi, sifreYenileEylemi } from './_eylem-baglama'
 import { giris, kayit } from './eylemler'
 
@@ -52,10 +56,45 @@ beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', SUPABASE_URL)
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', ANON)
   vi.stubEnv('NEXT_PUBLIC_SITE_KOKU', KOK)
+  listeler.sonuc = TEK_KISISEL
 })
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
+})
+
+const KISISEL = { tur: 'kisisel', cari: null, anahtar: 'kisisel' } as const
+const PANEL = { tur: 'panel', cari: null, anahtar: 'panel' } as const
+const TEK_KISISEL = { tur: 'tamam', kimlikId: KULLANICI, eposta: null, hesaplar: [KISISEL] } as const
+
+describe('hesap seçimi bağı (kabuk)', () => {
+  it('tek hesap, panel: panele yönlenir ve `vh-hesap` ipucu çerezi yazılır (anahtar varken)', async () => {
+    vi.stubEnv('AUTH_ISARET_ANAHTARI', 'test-isaret-anahtari-yalniz-ci-icin-0123456789')
+    listeler.sonuc = { tur: 'tamam', kimlikId: KULLANICI, eposta: null, hesaplar: [PANEL] }
+    sahteAgKur(() => oturumYaniti(KULLANICI))
+    await expect(giris(BOS, formu(GIRIS_FORMU))).rejects.toThrow('NEXT_REDIRECT:/tr/panel')
+    expect(depo.yazilan).toContain('vh-hesap')
+  }, 15_000)
+
+  it('anahtar yokken ipucu YAZILMAZ ama giriş yine tamamlanır (ipucu yetki taşımaz)', async () => {
+    vi.stubEnv('AUTH_ISARET_ANAHTARI', '')
+    listeler.sonuc = { tur: 'tamam', kimlikId: KULLANICI, eposta: null, hesaplar: [PANEL] }
+    sahteAgKur(() => oturumYaniti(KULLANICI))
+    await expect(giris(BOS, formu(GIRIS_FORMU))).rejects.toThrow('NEXT_REDIRECT:/tr/panel')
+    expect(depo.yazilan).not.toContain('vh-hesap')
+  }, 15_000)
+
+  it('çok hesap: seçim sayfasına yönlenir; liste okunamazsa giriş tamamlanmaz (yönlendirme yok, oturum çerezi kalmaz)', async () => {
+    listeler.sonuc = { tur: 'tamam', kimlikId: KULLANICI, eposta: null, hesaplar: [PANEL, KISISEL] }
+    sahteAgKur(() => oturumYaniti(KULLANICI))
+    await expect(giris(BOS, formu(GIRIS_FORMU))).rejects.toThrow('NEXT_REDIRECT:/tr/auth/hesap-sec')
+
+    depo.cerezler.clear()
+    listeler.sonuc = { tur: 'hata' }
+    sahteAgKur((adres) => (adres.includes('/logout') ? new Response(null, { status: 204 }) : oturumYaniti(KULLANICI)))
+    expect(await giris(BOS, formu(GIRIS_FORMU))).toEqual({ durum: 'hata', kod: 'sunucu' })
+    expect([...depo.cerezler.keys()].some((a) => a.startsWith('sb-abcdefgh-auth-token'))).toBe(false)
+  }, 15_000)
 })
 
 describe('sunucu eylemleri (gerçek SDK, sahte ağ)', () => {

@@ -9,6 +9,8 @@ import {
   type SifreKurali,
   type SifreYenileDurumu,
 } from './auth-sozlesmesi'
+import { hesapHedefi, hesapSecAdresi, type HesapSatiri } from './hesap-listesi'
+import type { HesapOkumaSonucu } from './hesap-okuma'
 import { guvenliHedef } from './istek-kapisi'
 import { isaretAnahtari, isaretiTuket, kurtarmaIsaretiDogrula } from './kurtarma-isareti'
 import type { OranSiniriAyari, OranSiniriSonucu } from './oran-siniri'
@@ -73,6 +75,13 @@ export interface EylemBagimliliklari {
   cerezleriSil(adlar: readonly string[]): void
   kurtarmaCereziniSil(): void
   sinirla(ayar: OranSiniriAyari, basliklar: Headers): OranSiniriSonucu
+  /**
+   * Giriş başarısından sonra, girişi yapan AYNI istemciyle hesap listesini okur (ALT-471: `girisHesapListesi`; panel yetkisi yalnız `panelKarari`'ndan).
+   * Fırlatırsa ya da `tamam` dışında dönerse giriş TAMAMLANMAZ (oturum kapatılır, ortak `sunucu` hatası).
+   */
+  hesapListesiOku(): Promise<HesapOkumaSonucu>
+  /** `vh-hesap` ipucunu yazar (`hesap` = `null`: siler). Yalnız ipucudur; yetki vermez. */
+  hesapIpucuYaz(kimlikId: string, hesap: HesapSatiri | null): void
   simdiMs(): number
   bekle(ms: number): Promise<void>
   rastgele(): number
@@ -187,8 +196,31 @@ export async function girisYap(form: FormDegerleri, bag: EylemBagimliliklari): P
   } catch {
     sonuc = 'sunucu'
   }
+  // Hesap listesi YALNIZ şifre doğrulandıktan sonra, doğrulanmış kimlikten kurulur (hesap türü şifre doğrulanmadan söylenmez, şartname §2 madde 1);
+  // okuma süre tabanının İÇİNDE yapılır, böylece başarı yolu tabandan kısa dönmez.
+  let liste: HesapOkumaSonucu = { tur: 'hata' }
+  if (sonuc === 'basari') {
+    try {
+      liste = await bag.hesapListesiOku()
+    } catch {
+      liste = { tur: 'hata' }
+    }
+  }
   await sureTabani(basla, bag)
   if (sonuc !== 'basari') return durum(hata(sonuc))
+  if (liste.tur !== 'tamam' || liste.hesaplar.length === 0) {
+    // Giriş TAMAMLANMAZ (şartname §2 madde 6): liste okunamadı, kimlik doğrulanamadı ya da boş geldi. Oturum kapatılır ve varsayılan Hesabım'a düşülmez;
+    // ortak sunucu hatası döner. Kapatma hatası da yutulmaz: bu istekte yazılan oturum çerezleri ayrıca silinir.
+    try {
+      await istemci.auth.signOut({ scope: 'local' })
+    } catch {
+      gunluk('uyari', 'auth-giris-liste-oturum-kapatma-istisnasi')
+    }
+    const yazilanlar = [...(bag.yazilanCerezAdlari?.() ?? new Set<string>())]
+    if (yazilanlar.length > 0) bag.cerezleriSil(yazilanlar)
+    gunluk('uyari', 'auth-giris-hesap-listesi-okunamadi', { tur: liste.tur })
+    return durum(hata('sunucu'))
+  }
   // Oturum sabitlemeye karşı: girişten ÖNCE var olan (önceden yerleştirilmiş olabilir) oturum çerezlerinden yeni oturumun YAZMADIKLARI silinir;
   // yazılanların üzerine yeni değer yazıldı. Silme yalnız BAŞARIDA yapılır: yanlış şifre ya da Auth arızası var olan oturumu düşürmez.
   // Parçalı oturumda SDK değeri DEĞİŞMEYEN parçayı yazmaz: yazılmayan her çerezi silmek yeni oturumun orta parçasını da götürürdü (`eskiOturumCerezleri`).
@@ -197,7 +229,15 @@ export async function girisYap(form: FormDegerleri, bag: EylemBagimliliklari): P
   const eskiler = anahtar === null ? bag.oturumCerezAdlari.filter((ad) => !yazilan.has(ad)) : eskiOturumCerezleri(bag.oturumCerezAdlari, yazilan, anahtar)
   if (eskiler.length > 0) bag.cerezleriSil(eskiler)
   bag.kurtarmaCereziniSil()
-  return { tur: 'yonlendir', hedef: guvenliHedef(form.next, bag.dil) }
+  // Tek hesap: doğrudan hedef (panel ise panel, aksi Hesabım; `next` yalnız `guvenliHedef` süzgecinden). Çok hesap: seçim sayfası; önceki
+  // kullanıcıdan kalmış ipucu silinir (ipucu kullanıcıya bağlıdır, yine de bayat çerez bırakılmaz).
+  const [tek, ...digerleri] = liste.hesaplar
+  if (tek !== undefined && digerleri.length === 0) {
+    bag.hesapIpucuYaz(liste.kimlikId, tek)
+    return { tur: 'yonlendir', hedef: hesapHedefi(tek, bag.dil, form.next) }
+  }
+  bag.hesapIpucuYaz(liste.kimlikId, null)
+  return { tur: 'yonlendir', hedef: hesapSecAdresi(bag.dil, form.next) }
 }
 
 export async function sifremiUnuttum(form: FormDegerleri, bag: EylemBagimliliklari): Promise<EylemSonucu<SifremiUnuttumDurumu>> {
