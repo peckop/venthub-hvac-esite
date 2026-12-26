@@ -60,6 +60,11 @@ export interface UrunlerListeProps {
   turAdlari?: Readonly<Record<string, TurAdi>>
   /** Alt yapışkan şeridin yazısı ("N model · N gizli · süzgeçte N"); sayılar okunamadıysa verilmez, şerit `{n} kayıt` yazar. */
   durumMetni?: string
+  /**
+   * Boş katalog başlangıç kartlarının hedefleri (URN-407; prototip baslangic.js: kart düğmesi var olan sayfaya gider). `yeniAdres`: kurulu ürün kartının yeni ürün kabuğu;
+   * `fiyatlarAdresi`: kurulu Fiyatlar sayfası. `null` ya da verilmedi: o kartın düğmesi devre dışı "Henüz açık değil" kalır. "İçe aktar" kartı arka uç gelene dek hep devre dışıdır.
+   */
+  baslangicHedefleri?: { yeniAdres: string | null; fiyatlarAdresi: string | null }
 }
 
 const DURUM_ADI: Readonly<Record<UrunSatiri['durum'], string>> = { yayinda: 'pu.d-gorunur', taslak: 'pu.d-gizli', arsiv: 'pu.d-arsiv' }
@@ -70,9 +75,9 @@ const adiYaz = (k: UrunSatiri, dil: 'tr' | 'en'): string => (dil === 'en' ? (k.a
 
 /** Boş katalog başlangıç kartları (UL-88, UR-15): başlık, açıklama ve düğme anahtarları (çakışan prototip anahtarları mevcut adlara bağlıdır). */
 const BASLANGIC_KARTLARI = [
-  { kart: 'urun-yeni', baslik: 'bk.k-urun-yeni', alt: 'bk.k-urun-yeni-m', dugme: 'tk.hizli' },
-  { kart: 'aktar-stok', baslik: 'bk.k-aktar-stok', alt: 'bk.k-aktar-stok-m', dugme: 'pu.ice' },
-  { kart: 'fiyatlar', baslik: 'bk.k-fiyatlar', alt: 'bk.k-fiyatlar-m', dugme: 'bk.k-fiyatlar-d' },
+  { kart: 'urun-yeni', baslik: 'bk.k-urun-yeni', alt: 'bk.k-urun-yeni-m', dugme: 'tk.hizli', tur: 'ana', hedef: 'yeniAdres' },
+  { kart: 'aktar-stok', baslik: 'bk.k-aktar-stok', alt: 'bk.k-aktar-stok-m', dugme: 'pu.ice', tur: 'cerceveli', hedef: null },
+  { kart: 'fiyatlar', baslik: 'bk.k-fiyatlar', alt: 'bk.k-fiyatlar-m', dugme: 'bk.k-fiyatlar-d', tur: 'cerceveli', hedef: 'fiyatlarAdresi' },
 ] as const
 
 export function UrunlerListe(p: UrunlerListeProps) {
@@ -273,16 +278,27 @@ export function UrunlerListe(p: UrunlerListeProps) {
         <span>{M('bk.alt')}</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-12)' }}>
-        {BASLANGIC_KARTLARI.map(({ kart, baslik, alt, dugme }) => (
-          <div key={kart} data-baslangic-kart={kart} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-16)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)' }}>
-            <b>{M(baslik)}</b>
-            <span>{M(alt)}</span>
-            <Button tur="cerceveli" disabled aria-disabled="true" title={HAD}>
-              {M(dugme)}
-            </Button>
-            <span>{HAD}</span>
-          </div>
-        ))}
+        {BASLANGIC_KARTLARI.map(({ kart, baslik, alt, dugme, tur, hedef }) => {
+          const adres = hedef === null ? null : (p.baslangicHedefleri?.[hedef] ?? null)
+          return (
+            <div key={kart} data-baslangic-kart={kart} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-16)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)' }}>
+              <b>{M(baslik)}</b>
+              <span>{M(alt)}</span>
+              {adres === null ? (
+                <>
+                  <Button tur={tur} disabled aria-disabled="true" title={HAD}>
+                    {M(dugme)}
+                  </Button>
+                  <span>{HAD}</span>
+                </>
+              ) : (
+                <Button tur={tur} href={adres}>
+                  {M(dugme)}
+                </Button>
+              )}
+            </div>
+          )
+        })}
       </div>
     </section>
   )

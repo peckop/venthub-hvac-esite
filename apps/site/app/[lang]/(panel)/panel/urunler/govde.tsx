@@ -8,7 +8,7 @@ import { metinDoldur } from '@/components/panel/liste/metin'
 import type { UrunMetni } from '@/components/panel/urunler/metin'
 import { SeriListe, type SeriListeDurumu } from '@/components/panel/urunler/seri-liste'
 import { UrunlerListe, type UrunListeDurumu } from '@/components/panel/urunler/urunler-liste'
-import { yeniUrunAdresi } from '@/components/panel/urunler/yeni-urun'
+import { fiyatlarAdresi, yeniUrunAdresi } from '@/components/panel/urunler/yeni-urun'
 import type { Dil } from '@/lib/dil'
 import { KURULU_SAYFALAR, PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { adresiOku } from '@/lib/panel/liste/adres'
@@ -148,6 +148,7 @@ async function UrunlerVerisi({ supabase, sorgu, dil, metin, seviyeAdresleri }: U
       seviyeAdresleri={seviyeAdresleri}
       turAdlari={turler !== null && turler.durum === 'tamam' ? turler.adlar : undefined}
       durumMetni={durumMetni}
+      baslangicHedefleri={{ yeniAdres: yeniUrunAdresi(dil), fiyatlarAdresi: fiyatlarAdresi(dil) }}
     />
   )
 }

@@ -288,13 +288,17 @@ describe('ürünler sayfası', () => {
     expect(rpc2).toHaveBeenCalledWith('katalog_panel_model_liste', expect.objectContaining({ p_durum: 'arsiv', p_aile_id: SERI_ID, p_yon: 'desc', p_sayfa: 2 }))
   })
 
-  it('hiç kayıt yok (süzgeçsiz): başlangıç kartları, tablo yok; üç kart da devre dışı (UL-88, 89)', async () => {
+  it('hiç kayıt yok (süzgeçsiz): üç başlangıç kartı, tablo yok; "Ürün ekle" yeni ürün kabuğuna, "Fiyatlara git" Fiyatlar sayfasına giden etkin bağlantı, "İçe aktar" arka uç gelene dek devre dışı (UL-88, 89, URN-407)', async () => {
     await ac(sayfa([], 0))
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
-    const kartlar = within(document.querySelector('[data-baslangic]') as HTMLElement).getAllByRole('button')
-    expect(kartlar.map((k) => k.textContent)).toEqual(['Ürün ekle', 'İçe aktar', 'Fiyatlara git'])
-    for (const k of kartlar) expect((k as HTMLButtonElement).disabled).toBe(true)
+    const bolum = within(document.querySelector('[data-baslangic]') as HTMLElement)
+    expect(bolum.getByRole('link', { name: 'Ürün ekle' }).getAttribute('href')).toBe('/tr/panel/urunler/yeni')
+    expect(bolum.getByRole('link', { name: 'Fiyatlara git' }).getAttribute('href')).toBe('/tr/panel/fiyatlar')
+    const ice = bolum.getByRole('button', { name: 'İçe aktar' }) as HTMLButtonElement
+    expect(ice.disabled).toBe(true)
+    expect(bolum.getAllByRole('link')).toHaveLength(2)
+    expect(bolum.getAllByRole('button')).toHaveLength(1)
   })
 
   it('süzgeç sonucu boş: "Süzgece uyan satır yok." ve "Süzgeci temizle"; başlangıç kartları DEĞİL (UL-90)', async () => {
