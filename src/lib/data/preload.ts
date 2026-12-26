@@ -1,12 +1,63 @@
+import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 
-import { getFamilyDetail, getSeriesLanding } from '@/lib/services/family.service'
+import { familyTag } from '@/lib/cache/tags'
+import { type FamilyDetail, getFamilyDetail, getSeriesLanding } from '@/lib/services/family.service'
 import { getProductBySlug } from '@/lib/services/product.service'
 import { supabaseStaticClient as supabase } from '@/lib/supabase/static'
 import { type CategorySlugSource, getLocalizedCategorySlug } from '@/utils/categoryHelpers'
+import { DEFAULT_TENANT_ID } from '@/utils/tenantConstants'
 
 import type { AuthorityContent,CategoryMetadata, DbCategory } from '../../types/db-rows'
 import { mapDatabaseCategoryToDomain } from '../type-converters'
+
+/**
+ * ALT-460 E2 — AİLE DETAYI VERİ ÖNBELLEĞİ (eski site Supabase okuma azaltma).
+ *
+ * `React.cache` yalnız İSTEK İÇİ tekilleştirir: ISR her sayfayı (aile, model, iki dil, iki adres şeması) yeniden
+ * ürettiğinde `get_family_detail` + kategori + ad çevirisi sorguları HER SEFERİNDE gidiyordu. Aynı aileyi gösteren
+ * model sayfaları ve iki adres şeması artık tek okumayı paylaşır.
+ *
+ * - ANAHTAR `lang` + `tenantId` + aile slug'ı taşır (kural 12): iki kiracının aynı slug'ı karışmaz.
+ * - ETİKET `familyTag(slug)`'dır: webhook (`products`, `product_families`, `product_prices`, `product_images`,
+ *   `inventory_movements` zinciri ve ALT-460'tan beri `brands` + `price_lists`) onu zaten düşürür. Etiket KASITEN
+ *   kiracı/dil taşımaz: webhook slug'a göre düşürür, dar bir etiket hiçbir zaman düşmez ve bayat veri sunardı; fazla
+ *   düşürmek yalnız fazladan okumadır. Kiracı ve dil yalıtımı ANAHTARDADIR.
+ * - HATA yazılmaz: `getFamilyDetail` hatada FIRLATIR ve `unstable_cache` fırlatan okumayı saklamaz (rota katmanı
+ *   hatayı `unavailable` olarak görmeye devam eder).
+ * - "AİLE YOK" (`null`) da YAZILMAZ: olmayan slug'lar sınırsız önbellek girdisi üretmesin, yeni yayınlanan aile
+ *   önbellekteki "yok"a takılmasın. Sinyal özel bir hatayla önbelleğin DIŞINA çıkar ve burada `null`a çevrilir.
+ * - `revalidate: 3600`: kategori satırı (kırıntı) gibi webhook'un aile etiketiyle ulaşmadığı alanlar için üst sınır;
+ *   sayfa ISR'si (24 saat) yenilenirken veri en çok 1 saat eski olur, yani görünme süresi bugünkünü aşmaz.
+ * - Dönüş JSON'dur (RPC jsonb + PostgREST satırları; `Date`/`Map` yok), `unstable_cache` serileştirmesine uyar.
+ */
+class AileYokSinyali extends Error {
+  readonly kod = 'AILE_YOK'
+}
+
+const aileYokMu = (hata: unknown): boolean =>
+  hata instanceof AileYokSinyali || (typeof hata === 'object' && hata !== null && (hata as { kod?: unknown }).kod === 'AILE_YOK')
+
+export async function getAileDetayiOnbellekli(
+  slug: string,
+  lang: string,
+  tenantId: string = DEFAULT_TENANT_ID
+): Promise<FamilyDetail | null> {
+  try {
+    return await unstable_cache(
+      async () => {
+        const detay = await getFamilyDetail(supabase, slug, lang)
+        if (!detay) throw new AileYokSinyali('aile yok')
+        return detay
+      },
+      ['family-detail', lang, tenantId, slug],
+      { tags: [familyTag(slug)], revalidate: 3600 }
+    )()
+  } catch (hata) {
+    if (aileYokMu(hata)) return null
+    throw hata
+  }
+}
 
 // Cached product fetcher — rota zinciri kullanır: hata FIRLATILIR (URN-247; yutulsaydı 404 olurdu).
 export const getCachedProductBySlug = cache(async (slug: string) => {
@@ -24,7 +75,7 @@ export const getCachedProductBySlug = cache(async (slug: string) => {
  * (fırlatan sürüm) kullanır — aynı React.cache anahtarı, tek RPC çağrısı.
  */
 const fetchFamilyDetail = cache(async (slug: string, lang: string) => {
-  return getFamilyDetail(supabase, slug, lang)
+  return getAileDetayiOnbellekli(slug, lang)
 })
 
 export const getCachedFamilyDetail = cache(async (slug: string, lang: string) => {

@@ -332,7 +332,7 @@ describe('INV-HAKKIMIZDA-SAYAC-1', () => {
   it('sarmal anahtarı lang + tenantId, etiketi keşif etiketi; hata önbelleğe yazılmaz, sayfaya null döner', () => {
     const sarmal = oku('src/app/_components/siteSayaclari.ts')
     expect(sarmal).toMatch(/\['site-sayaclari', lang, tenantId\]/)
-    expect(sarmal).toMatch(/tags: \[PRODUCTS_DISCOVERY_TAG, discoveryTag\(tenantId\)\]/)
+    expect(sarmal).toMatch(/tags: kesifEtiketleri\(tenantId, \['brands', 'product_families', 'products'\]\)/)
     expect(sarmal).toMatch(/revalidate: 86400/)
     expect(sarmal).toMatch(/catch \(hata\)[\s\S]*return null/)
     expect(oku('src/lib/services/siteSayaclari.service.ts')).toMatch(/if \(error\) throw error/)

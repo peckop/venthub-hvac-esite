@@ -28,7 +28,7 @@ import {
 } from '@/utils/categoryHelpers'
 
 import { SITE_URL } from '../../config/siteUrl'
-import { discoveryTag, PRODUCTS_DISCOVERY_TAG } from '../../lib/cache/tags'
+import { kesifEtiketleri } from '../../lib/cache/tags'
 import { listeFiyatiniSuz } from '../../lib/pricing/teklifModuSuzgeci'
 import type { DomainCategory } from '../../lib/type-converters'
 import { mapDatabaseCategoryToDomain } from '../../lib/type-converters'
@@ -91,7 +91,7 @@ const getCachedKategoriSayimlari = (lang: string, tenantId: string) => unstable_
     return data ?? []
   },
   ['category-counts', lang, tenantId],
-  { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
+  { tags: kesifEtiketleri(tenantId, ['categories', 'products']), revalidate: 86400 }
 )()
 
 /**
@@ -107,7 +107,7 @@ const getCachedKategoriAgaci = (lang: string, tenantId: string) => unstable_cach
     return (data ?? []) as { id: string; parent_id: string | null; is_active: boolean | null }[]
   },
   ['category-tree', lang, tenantId],
-  { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
+  { tags: kesifEtiketleri(tenantId, ['categories']), revalidate: 86400 }
 )()
 /**
  * ⭐SAYFA DAİMA 1 (REC-59). `?page=` kalktı — `parsePageParam` ile birlikte, çünkü artık
@@ -151,7 +151,7 @@ async function vorticeKatalogSayilari(lang: string, tenantId: string): Promise<K
 const getCachedSessizFanKodlari = (lang: string, tenantId: string, familySlug: string) => unstable_cache(
   async () => getSessizFanCanliKodlari(supabase, familySlug),
   ['sessiz-fan-kodlari', lang, tenantId, familySlug],
-  { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
+  { tags: kesifEtiketleri(tenantId, ['product_families', 'products']), revalidate: 86400 }
 )()
 
 /**
