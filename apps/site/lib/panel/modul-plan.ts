@@ -606,3 +606,26 @@ export const AYAR_SEKMELERI: Readonly<Record<string, readonly PlanSayfaKimligi[]
  * PanelIskelet `dizin` bu diziyi gezer: Satış, Cari, Stok, Satınalma, Servis, Üretim, Ön muhasebe, Mağaza, Ürün (`mh` hariç).
  */
 export const DIZIN_SIRASI: readonly SayfaModulKimligi[] = ["satis","cari","stok","satinalma","servis","uretim","muhasebe","magaza","katalog"]
+
+/**
+ * Prototipte gerçek sayfası OLMAYAN (iskelete düşen) menü kimlikleri: `moduller.js` menüsünde `s(id)` hedefsiz çağrılanlar (satır 26; `katalog.js` satır 873
+ * `plan: !hedef && !alti`). Öteki bütün maddelerin hedefi `katalog.js` satır 728 `rota` tablosunda gerçek şablondur (171 anahtar; menüdeki bütün hedefler tek tek doğrulandı).
+ * Ölçüt "bizde kurulu mu" DEĞİL, "prototipte sayfası var mı": prototipte sayfası olup bizde henüz kurulmayan madde kendi grubunda (plan etiketli) kalır.
+ */
+export const PROTOTIP_ISKELET: ReadonlySet<PlanSayfaKimligi> = new Set<PlanSayfaKimligi>(["ur-talep","ur-fason","ur-sevk","ur-kabul","ur-maliyet","ur-ayarlar"])
+
+/** Yakında grubunun sözlük anahtarı (`pn.g-yakinda`). */
+export const YAKINDA_GRUBU = "pn.g-yakinda"
+
+/**
+ * Prototip `yakindaTopla` (`moduller.js` 65-67): iskelete düşen maddeler kendi gruplarından alınıp modülün SONUNA "Yakında" grubu olarak toplanır; boşalan grup düşer.
+ * Rol görünürlüğü (satır 67): "Yakında" yalnız yöneticiye (super_admin, admin) çizilir, öteki roller iskelet maddesini hiç görmez; canlıda rol çözümü olmadığı için
+ * (Dalga 2) herkes yönetici gibi tam listeyi görür.
+ */
+export function yakindaToplu(gruplar: readonly PanelMenuGrubu[]): PanelMenuGrubu[] {
+  const yakinda: PlanSayfaKimligi[] = []
+  const kalan = gruplar
+    .map((g) => ({ baslik: g.baslik, sayfalar: g.sayfalar.filter((k) => (PROTOTIP_ISKELET.has(k) ? (yakinda.push(k), false) : true)) }))
+    .filter((g) => g.sayfalar.length > 0)
+  return yakinda.length > 0 ? [...kalan, { baslik: YAKINDA_GRUBU, sayfalar: yakinda }] : kalan
+}

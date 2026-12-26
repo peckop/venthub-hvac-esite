@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { sozluk } from '@/i18n'
 import { DILLER } from '@/lib/dil'
 import { KURULU_SAYFALAR } from './adres'
-import { AYAR_SEKMELERI, AYARLAR_GENEL, MODUL_PLANI, PANEL_MENUSU, PLAN_SAYFALARI } from './modul-plan'
+import { AYAR_SEKMELERI, AYARLAR_GENEL, MODUL_PLANI, PANEL_MENUSU, PLAN_SAYFALARI, PROTOTIP_ISKELET, yakindaToplu } from './modul-plan'
 
 /**
  * Prototip menüsünün HAM kimlik listesi (`C:/tmp/ops653/site/servis/templates/_kart/moduller.js`, md5 9a31f673, 62461 bayt; `panel/` klasörü ARŞİV, kaynak değil).
@@ -148,6 +148,14 @@ describe('PANEL_MENUSU', () => {
       const gercek = PANEL_MENUSU.find((m) => m.kimlik === modul)
       expect(gercek?.gruplar.map((g) => [g.baslik, [...g.sayfalar]]), modul).toEqual(gruplar)
     }
+  })
+
+  it('TSR-285 düzeltme: prototipte iskelete düşen (hedefsiz s(id), moduller.js 26) kimlikler yalnız Üretim\'in altısıdır; Yakında toplama bunlara bağlıdır', () => {
+    expect([...PROTOTIP_ISKELET].sort()).toEqual(['ur-ayarlar', 'ur-fason', 'ur-kabul', 'ur-maliyet', 'ur-sevk', 'ur-talep'])
+    const uretim = PANEL_MENUSU.find((m) => m.kimlik === 'uretim')?.gruplar ?? []
+    expect(yakindaToplu(uretim)).toEqual([{ baslik: 'pn.g-yakinda', sayfalar: ['ur-talep', 'ur-fason', 'ur-sevk', 'ur-kabul', 'ur-maliyet', 'ur-ayarlar'] }])
+    const satis = PANEL_MENUSU.find((m) => m.kimlik === 'satis')?.gruplar ?? []
+    expect(yakindaToplu(satis)).toEqual(satis)
   })
 
   it('TSR-285 düzeltme: Ayarlar şeridinin ilk grubu ve Satış ayarları sekmeleri prototipteki gibi (moduller.js 77, 13)', () => {

@@ -2,7 +2,7 @@ import type { PanelMenuOge, PanelModulKaydi } from '@/components/kabuk'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { AYAR_YOLU, ayarAdresi, KURULU_SAYFALAR, PANEL_KOKU, sayfaAdresi, tabanAdresi } from './adres'
-import { AYARLAR_GENEL, PANEL_MENUSU, type PlanSayfaKimligi, type SayfaModulKimligi } from './modul-plan'
+import { AYARLAR_GENEL, PANEL_MENUSU, yakindaToplu, type PlanSayfaKimligi, type SayfaModulKimligi } from './modul-plan'
 
 /** Masa (panel girişi) modül kimliği: `secili` bu kimlikle gelir (`seciliKimlik`). */
 export const MASA_KIMLIGI = 'masa'
@@ -47,8 +47,9 @@ export function panelModulleri(dil: Dil, taban: string = PANEL_KOKU): PanelModul
   // Liste modül menülerinden TÜRER: ayrı kopya veri yoktur. Ayar yedeği satırları (indir, yükle; prototip 81) YOKTUR: indirme istemci eylemi ister, `pn.ayar-yukle` sözlük anahtarı canlı sözlükte yoktur (yeni anahtar I18N işi).
   const ayarMenusu: PanelMenuOge[] = [
     { id: 'ag-firma', ad: ad('pn.ag-firma'), alti: AYARLAR_GENEL.map(sayfa) },
+    // Prototipte `ayarGrup`, `yakindaTopla`dan SONRA türer: iskelete düşen Ayarlar maddesi (Üretim ayarları) Yakında'ya gider, şeritte görünmez.
     ...PANEL_MENUSU.flatMap((modul) =>
-      modul.gruplar
+      yakindaToplu(modul.gruplar)
         .filter((grup) => AYAR_GRUBU.test(grup.baslik))
         .map((grup): PanelMenuOge => ({ id: `ag-${modul.kimlik}`, ad: ad(modul.ad), alti: grup.sayfalar.map(sayfa) })),
     ),
@@ -60,7 +61,7 @@ export function panelModulleri(dil: Dil, taban: string = PANEL_KOKU): PanelModul
       return {
         id: modul.kimlik,
         ad: ad(modul.ad),
-        menu: modul.gruplar.map((grup) => ({ id: grup.baslik, ad: ad(grup.baslik), alti: grup.sayfalar.map(sayfa) })),
+        menu: yakindaToplu(modul.gruplar).map((grup) => ({ id: grup.baslik, ad: ad(grup.baslik), alti: grup.sayfalar.map(sayfa) })),
         ...(onceki !== undefined && KUME[modul.kimlik] !== KUME[onceki.kimlik] ? { ayrac: true } : {}),
       }
     }),

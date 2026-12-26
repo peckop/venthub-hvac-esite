@@ -74,6 +74,21 @@ describe('panelModulleri: modül menüsü planın bütün sayfalarını gösteri
     expect(sayfalar.map((o) => o.id).sort()).toEqual([...beklenen].sort())
   })
 
+  it('Yakında grubu (prototip yakindaTopla 65-67): yalnız prototipte iskelete düşen maddeler modülün sonuna toplanır; Üretim düz altı madde, öteki modüllerin grupları değişmez', () => {
+    const moduller = panelModulleri('tr')
+    const grupSon = (kimlik: string) => moduller.find((m) => m.id === kimlik)?.menu ?? []
+    const uretim = grupSon('uretim')
+    expect(uretim.map((g) => g.id)).toEqual(['pn.g-yakinda'])
+    expect(uretim[0]?.ad).toBe('Yakında')
+    expect(uretim[0]?.alti?.map((o) => o.id)).toEqual(['ur-talep', 'ur-fason', 'ur-sevk', 'ur-kabul', 'ur-maliyet', 'ur-ayarlar'])
+    for (const kimlik of moduller.map((m) => m.id).filter((k) => k !== 'uretim' && k !== 'masa' && k !== 'ayarlar')) {
+      expect(grupSon(kimlik).some((g) => g.id === 'pn.g-yakinda'), kimlik).toBe(false)
+    }
+    // Prototipte sayfası olup bizde kurulmayan madde kendi grubunda, plan etiketiyle kalır.
+    expect(grupSon('satis')[0]?.alti?.find((o) => o.id === 'teklifler')).toMatchObject({ plan: true })
+    expect(grupSon('muhasebe').map((g) => g.id)).toEqual(['pn.g-mu-is', 'pn.g-mu-kayit', 'pn.g-mu-rapor', 'pn.g-mu-ayar'])
+  })
+
   it('küme ayracı (prototip KUME): iş modülleri | Cari ve Ürün | Ön muhasebe | Mağaza; ilk modülde ve küme içinde yok', () => {
     expect(panelModulleri('tr').filter((m) => m.ayrac === true).map((m) => m.id)).toEqual(['cari', 'muhasebe', 'magaza'])
   })
@@ -261,7 +276,6 @@ describe('Ayarlar ve Markalar satırı (TSR-256, URN-375)', () => {
       ['ag-satis', 'Satış', ['ay-satis']],
       ['ag-satinalma', 'Satınalma', ['sa-ayarlar']],
       ['ag-stok', 'Stok', ['st-ayarlar']],
-      ['ag-uretim', 'Üretim', ['ur-ayarlar']],
       ['ag-servis', 'Servis', ['sv-ayarlar']],
       ['ag-cari', 'Cari', ['c-ayarlar']],
       ['ag-katalog', 'Ürün', ['teknik', 'k-iliski', 'k-birim']],
