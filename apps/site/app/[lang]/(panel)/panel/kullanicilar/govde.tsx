@@ -8,12 +8,16 @@ import type { Dil } from '@/lib/dil'
 import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { ATANABILIR_ROLLER, SUZGEC_KIMLIKLERI, adaGoreSirala, sayaclar, suzgecUyar, type Suzgec } from '@/lib/panel/kullanicilar/gorunum'
 import { cagiranBilgisi, type CagiranBilgisi } from '@/lib/panel/kullanicilar/kimlik'
+import { gunluguOku } from '@/lib/panel/kullanicilar/gunluk-okuma'
 import { KULLANICI_SAYFA_SINIRI, kullanicilariOku } from '@/lib/panel/kullanicilar/okuma'
+import { maliyetGorenSayisi } from '@/lib/panel/kullanicilar/roller-gorunum'
+import { rolVerisiniOku } from '@/lib/panel/kullanicilar/roller-okuma'
 import { degisimEngeli } from '@/lib/panel/kullanicilar/son-sahip'
 import { panelTarih } from '@/lib/panel/tarih'
 import { TOPLU_SINIR } from '@/lib/panel/kullanicilar/yazma'
 import { ROL_YAZAN } from '@/lib/panel/uyeler/rol-yazma'
 import { doldur } from '../site-siparisleri/metin-dilden'
+import { IslemGunlugu, RollerBolumu, YetkiMatrisiBolumu } from './bolumler'
 import { type KullaniciMetni, kullaniciMetniDilden, listeMetni, rolAdi } from './metin-dilden'
 import { KullaniciListesi, type KullaniciListesiProps } from './toplu-rol'
 
@@ -42,7 +46,8 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
   const kim = verilenKim ?? (await cagiranBilgisi(supabase))
   // Ekran yalnız firma sahibinindir (belirteçten); başka rolde HİÇBİR veri sorgusu atılmaz.
   if (kim.oturumRolu !== ROL_YAZAN) return <p role="alert">{metin['sy.ku-yalniz-sahip']}</p>
-  const okuma = await kullanicilariOku(supabase, kim.kiraciId)
+  // Üç okuma birbirinden bağımsızdır (hepsi aynı kapının arkasında, kiracı süzgeçli): sıralı beklemek gecikmeyi toplar.
+  const [okuma, rolVerisi, gunluk] = await Promise.all([kullanicilariOku(supabase, kim.kiraciId), rolVerisiniOku(supabase, kim.kiraciId), gunluguOku(supabase, kim.kiraciId)])
   if (okuma.durum === 'olculemedi') return <p role="alert">{metin['liste.okunamadi']}</p>
   if (okuma.durum === 'yetkisiz') return <p role="alert">{metin['sy.goruntuleme-yok']}</p>
   const sayi = sayaclar(okuma.kullanicilar)
@@ -59,13 +64,15 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
     degistirilebilir: kim.benimId !== null && degisimEngeli({ id: u.id, rol: u.rol }, kim.benimId) === null,
   }))
   // Özet kartı (STS-135; prototip "Etkin kullanıcı · Rol · Bekleyen davet · Maliyet gören"). Yalnız ölçülen sayı gerçek sayıdır: sitede durum kolonu yoktur,
-  // okunan her personel etkin sayılır (200 sınırı aşıldıysa "200+"). Rol sayısı, davet ve maliyet yetkisi için veri yok: "Henüz açık değil" yazılır, uydurma sayı yok.
+  // okunan her personel etkin sayılır (200 sınırı aşıldıysa "200+"). Rol: okunan rol kaydı sayısı (okunamazsa "Okunamadı", sayı uydurulmaz). Davet için veri yok:
+  // "Henüz açık değil". Maliyet gören YALNIZ yetki verisi (role_permissions) okunmuşsa ve satır varsa hesaplanır (OPS kararı), yoksa "Henüz açık değil".
   const acikDegil = metin['pu.henuz-acik-degil']
+  const maliyet = rolVerisi.durum === 'tamam' ? maliyetGorenSayisi(rolVerisi, okuma.kullanicilar) : null
   const ozet = [
     { ad: metin['ku.oz-etkin'], deger: `${okuma.kullanicilar.length}${okuma.kesildi ? '+' : ''}` },
-    { ad: metin['ku.oz-rol'], deger: acikDegil },
+    { ad: metin['ku.oz-rol'], deger: rolVerisi.durum === 'tamam' ? String(rolVerisi.roller.length) : metin['sy.ku-okunamadi'] },
     { ad: metin['ku.oz-davet'], deger: acikDegil },
-    { ad: metin['ku.oz-maliyet'], deger: acikDegil },
+    { ad: metin['ku.oz-maliyet'], deger: maliyet === null ? acikDegil : `${maliyet}${okuma.kesildi ? '+' : ''}` },
   ]
   return (
     <>
@@ -89,6 +96,9 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
         csvEylemi={eylemler?.csvEylemi}
         excelEylemi={eylemler?.excelEylemi}
       />
+      <RollerBolumu metin={metin} veri={rolVerisi} kullanicilar={okuma.kullanicilar} kesildi={okuma.kesildi} />
+      <YetkiMatrisiBolumu metin={metin} veri={rolVerisi} />
+      <IslemGunlugu metin={metin} okuma={gunluk} adlar={new Map(okuma.kullanicilar.map((u) => [u.id, u.ad]))} benimId={kim.benimId} />
     </>
   )
 }

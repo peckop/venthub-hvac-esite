@@ -12,8 +12,9 @@ export const dynamic = 'force-dynamic'
  * Panel › Kullanıcılar (personel ve roller; STS-126; şartname sartname-panelkullanicilar-2026-12-24, ilk dilim). Kapı ilk satırda (page.test.tsx ölçer).
  * Yalnız firma sahibi (`super_admin`) görür: rol belirteçten okunur ve başka rolde veri sorgusu atılmaz. Veri yalnız oturumlu sunucu istemcisiyle okunur (RLS),
  * yönetici anahtarı yok. Kullanıcılar = personel, Üyeler (müşteri) ayrı ekrandır; `user` rolü burada çizilmez.
- * Yazma: tek rol, toplu rol (sıralı) ve CSV (denetim izi önce); hepsi `eylemler.ts`'te yetkilendirilir. Dilim dışı (veri yok, uydurulmaz): davet, durum, son giriş,
- * şube, onay eşiği, işlem günlüğü okuyucusu, rol ve yetki matrisi.
+ * Yazma: tek rol, toplu rol (sıralı) ve CSV (denetim izi önce); hepsi `eylemler.ts`'te yetkilendirilir. STS-135 PR-B: roller, yetki matrisi ve işlem günlüğü
+ * SALT OKUMA bölümleri (`bolumler.tsx`; veri `roller-okuma.ts`, `gunluk-okuma.ts`; yazma düğmeleri çizilir ama "Henüz açık değil"). Dilim dışı (veri yok, uydurulmaz):
+ * davet, durum, son giriş, şube, onay eşiği.
  */
 export default async function KullanicilarSayfasi({
   params,

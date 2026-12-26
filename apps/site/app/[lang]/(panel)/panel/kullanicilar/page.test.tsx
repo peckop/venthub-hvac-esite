@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Children, Suspense, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
 import { EPOSTA_RPC } from '@/lib/panel/kullanicilar/okuma'
 import { type KayitliIstek, sahteIstemci } from '@/lib/panel/kullanicilar/test-istemcisi'
 import KullanicilarSayfasi from './page'
@@ -61,9 +62,24 @@ function suspenseBul(dugum: Dugum): ReactElement<{ fallback?: ReactNode }> | nul
 }
 
 let istekler: KayitliIstek[] = []
-async function ac(opts: { lang?: string; s?: string; profiller?: unknown[]; epostalar?: unknown } = {}) {
+/** Canlı roller (baseline 2026-12-27 + 20261214083243 tohumu): sekiz sistem rolü, firma rolü yok. */
+const SISTEM_ROLLERI = ['super_admin', 'admin', 'moderator', 'warehouse', 'sales', 'viewer', 'user', 'muhasebe'].map((kod, i) => ({ id: `rol-${kod}`, kod, ad: kod, sistem: true, moduller: i < 2 ? ['satis'] : [], eylemler: kod === 'super_admin' || kod === 'admin' ? ['gor', 'maliyet'] : ['gor'] }))
+
+async function ac(opts: { lang?: string; s?: string; profiller?: unknown[]; epostalar?: unknown; roller?: unknown; atamalar?: unknown; izinler?: unknown; gunluk?: unknown } = {}) {
   istekler = []
-  istemciFabrikasi.mockResolvedValue(sahteIstemci({ user_profiles: opts.profiller ?? PROFILLER, [EPOSTA_RPC]: (opts.epostalar ?? EPOSTALAR) as never }, istekler))
+  istemciFabrikasi.mockResolvedValue(
+    sahteIstemci(
+      {
+        user_profiles: opts.profiller ?? PROFILLER,
+        [EPOSTA_RPC]: (opts.epostalar ?? EPOSTALAR) as never,
+        tenant_roles: (opts.roller ?? SISTEM_ROLLERI) as never,
+        kullanici_rol: (opts.atamalar ?? []) as never,
+        role_permissions: (opts.izinler ?? []) as never,
+        admin_audit_log: (opts.gunluk ?? []) as never,
+      },
+      istekler,
+    ),
+  )
   const searchParams = Promise.resolve(opts.s === undefined ? {} : { s: opts.s })
   render(await coz(await KullanicilarSayfasi({ params: Promise.resolve({ lang: opts.lang ?? 'tr' }), searchParams })))
 }
@@ -284,14 +300,25 @@ describe('özet kartı (STS-135)', () => {
     return Object.fromEntries([...kap.querySelectorAll('.vh-pano-o')].map((o) => [o.firstChild?.textContent?.replace(/:\s*$/, '') ?? '', o.querySelector('strong')?.textContent ?? '']))
   }
 
-  it('Etkin kullanıcı gerçek sayıdır (okunan tüm personel; süzgeçten bağımsız); öteki üçü "Henüz açık değil", uydurma sayı yok', async () => {
+  it('Etkin kullanıcı ve Rol gerçek sayıdır (okunan personel, süzgeçten bağımsız; okunan rol kaydı); davet ve (yetki satırı yokken) maliyet "Henüz açık değil", uydurma sayı yok', async () => {
     await ac({ s: 'sales' })
     expect(ozetDegerleri()).toEqual({
       [T['ku.oz-etkin']]: '4',
-      [T['ku.oz-rol']]: T['pu.henuz-acik-degil'],
+      [T['ku.oz-rol']]: '8',
       [T['ku.oz-davet']]: T['pu.henuz-acik-degil'],
       [T['ku.oz-maliyet']]: T['pu.henuz-acik-degil'],
     })
+  })
+
+  it('Rol kartı rol listesi okunamazsa "Okunamadı" der, "Henüz açık değil" ya da 0 demez', async () => {
+    await ac({ roller: { kod: 'XX000', durum: 500 } })
+    expect(ozetDegerleri()[T['ku.oz-rol']]).toBe(T['sy.ku-okunamadi'])
+  })
+
+  it('Maliyet gören YALNIZ yetki satırı varken hesaplanır (OPS kararı): maliyet eylemi olan rollerdeki personel', async () => {
+    await ac({ izinler: [{ rol_id: 'rol-sales', alan: 'siparis', g: true, e: false, d: false, s: false }] })
+    // PROFILLER: iki super_admin (maliyet eylemi var), bir sales, bir viewer → 2.
+    expect(ozetDegerleri()[T['ku.oz-maliyet']]).toBe('2')
   })
 
   it('200 sınırı aşılırsa etkin sayısı "200+" (kesik sayı tam sayı gibi sunulmaz)', async () => {
@@ -410,5 +437,258 @@ describe('CSV', () => {
     fireEvent.click(screen.getByRole('button', { name: T['kh.csv'] }))
     await waitFor(() => expect(screen.getByText(T['sy.ku-csv-hata'])).toBeTruthy())
     expect(indir).not.toHaveBeenCalled()
+  })
+})
+
+/** STS-135 PR-B: roller, yetki matrisi ve işlem günlüğü (salt okuma bölümleri). */
+describe('roller bölümü', () => {
+  const bolum = () => document.querySelector('[data-roller]') as HTMLElement
+  const satir = (kod: string) => bolum().querySelector(`[data-rol="${kod}"]`) as HTMLElement
+  const HAD = T['pu.henuz-acik-degil']
+  const FIRMA_ROL = { id: 'rol-teknisyen', kod: 'teknisyen', ad: 'Teknisyen', sistem: false, moduller: [], eylemler: ['gor'] }
+
+  it('canlı durum: sekiz sistem rolü, kullanici_rol boş → kişi sayıları profil rolünden (0 değil); müşteri rolü sayılmaz', async () => {
+    await ac()
+    expect(within(bolum()).getAllByRole('row').length).toBe(1 + 8)
+    const say = (kod: string) => (satir(kod).querySelectorAll('td')[2] as HTMLElement).textContent
+    expect(say('super_admin')).toBe('2')
+    expect(say('sales')).toBe('1')
+    expect(say('viewer')).toBe('1')
+    expect(say('admin')).toBe('0')
+    expect(satir('user').querySelectorAll('td')[2]?.textContent).toContain(T['ku.bk-yok'])
+    expect(satir('super_admin').querySelector('th')?.textContent).toBe(T['pn.rol-super_admin'])
+    expect(satir('user').querySelector('th')?.textContent).toBe(T['pn.rol-user'])
+    expect(satir('muhasebe').querySelector('th')?.textContent).toBe(T['ku.oneri-muhasebe'])
+    expect(satir('muhasebe').textContent).toContain(T['sy.ku-kapsam-muhasebe'])
+    expect(satir('sales').textContent).toContain(T['ku.kapsam-sales'])
+    expect(satir('sales').textContent).toContain(T['ku.tur-sistem'])
+  })
+
+  it('rol oluşturma, düzenleme ve silme düğmeleri ÇİZİLİR ama devre dışıdır ve "Henüz açık değil" der (sahte başarı yok)', async () => {
+    await ac({ roller: [...SISTEM_ROLLERI, FIRMA_ROL] })
+    const dugmeler = within(bolum()).getAllByRole('button')
+    expect(dugmeler.length).toBe(1 + 7 + 2) // Rol ekle, yedi "Bundan yeni rol" (user hariç), firma rolünde düzenle + sil
+    for (const d of dugmeler) {
+      expect((d as HTMLButtonElement).disabled).toBe(true)
+      expect(d.getAttribute('title')).toBe(HAD)
+    }
+    expect(within(bolum()).getByRole('button', { name: new RegExp(`${T['ku.r-sil']}: Teknisyen`) })).toBeTruthy()
+    for (const d of dugmeler) fireEvent.click(d)
+    expect(rolEylem).not.toHaveBeenCalled()
+  })
+
+  it('firma rolü: kapsam role_permissions satırlarından, kişi sayısı atamadan', async () => {
+    await ac({
+      roller: [...SISTEM_ROLLERI, FIRMA_ROL],
+      atamalar: [{ kullanici_id: ALI, rol_id: 'rol-teknisyen' }],
+      izinler: [
+        { rol_id: 'rol-teknisyen', alan: 'siparis', g: true, e: true, d: true, s: true },
+        { rol_id: 'rol-teknisyen', alan: 'stok', g: true, e: false, d: false, s: false },
+      ],
+    })
+    const r = satir('teknisyen')
+    expect(r.querySelector('th')?.textContent).toBe('Teknisyen')
+    expect(r.textContent).toContain(T['ku.tur-firma'])
+    expect(r.textContent).toContain(T['ku.oz-yazar'].replace('{l}', T['ku.m-siparis']))
+    expect(r.textContent).toContain(T['ku.oz-okur'].replace('{l}', T['ku.m-stok']))
+    expect(r.querySelectorAll('td')[2]?.textContent).toBe('1')
+    // ALI atanmış rolle sayılır, profil rolü (sales) tarafında düşer.
+    expect((satir('sales').querySelectorAll('td')[2] as HTMLElement).textContent).toBe('0')
+  })
+
+  it('rol listesi BOŞ dönerse (RLS sessiz reddi) "veri yok" DEĞİL yetkisiz iletisi çizilir; kullanıcı listesi yine gelir', async () => {
+    await ac({ roller: [] })
+    expect(bolum().textContent).toContain(T['sy.ku-roller-yetkisiz'])
+    expect(bolum().querySelector('table')).toBeNull()
+    expect(kartlar()).toHaveLength(4)
+  })
+
+  it('rol okuması düşerse ayrı "okunamadı" iletisi; atama okuması düşerse roller gelir, sayı yerine "Okunamadı"', async () => {
+    await ac({ roller: { kod: 'XX000', durum: 500 } })
+    expect(bolum().textContent).toContain(T['sy.ku-roller-olculemedi'])
+    cleanup()
+    await ac({ atamalar: { kod: 'XX000', durum: 500 } })
+    expect(bolum().textContent).toContain(T['sy.ku-atama-okunamadi'])
+    expect(satir('sales').querySelectorAll('td')[2]?.textContent).toBe(T['sy.ku-okunamadi'])
+  })
+
+  it('rol ve atama sorguları AÇIK kiracı süzgeci taşır', async () => {
+    await ac()
+    for (const t of ['tenant_roles', 'kullanici_rol', 'role_permissions', 'admin_audit_log']) {
+      const q = istekler.find((i) => i.yol === t)
+      expect(q, t).toBeDefined()
+      expect(q?.sorgu.searchParams.get('tenant_id')).toBe(`eq.${KIRACI}`)
+      expect(q?.yontem).toBe('GET')
+    }
+  })
+
+  it('İngilizce başlık ve tür etiketleri', async () => {
+    await ac({ lang: 'en' })
+    const E = kullaniciMetniDilden('en')
+    expect(bolum().textContent).toContain(E['ku.roller'])
+    expect(satir('sales').textContent).toContain(E['ku.tur-sistem'])
+    expect(E['ku.roller']).not.toBe(T['ku.roller'])
+  })
+})
+
+describe('yetki matrisi bölümü', () => {
+  const bolum = () => document.querySelector('[data-matris]') as HTMLElement
+  const HAD = T['pu.henuz-acik-degil']
+
+  it('canlı durum (firma rolü ve yetki satırı yok): 17 satır, boş hâl iletisi; sahte örnek veri yok; üç kapalı satır "Henüz açık değil"', async () => {
+    await ac()
+    const satirlar = [...bolum().querySelectorAll('tbody tr')]
+    expect(satirlar.map((s) => s.getAttribute('data-alan'))).toEqual(['siparis', 'lojistik', 'iade', 'servis', 'teklif', 'kupon', 'urun', 'kategori', 'stok', 'stok-ayar', 'fiyat', 'satinalma', 'fatura', 'site-ayar', 'icerik', 'kullanici', 'denetim'])
+    expect(bolum().textContent).toContain(T['sy.ku-matris-bos'])
+    for (const s of satirlar) {
+      const kapali = s.hasAttribute('data-alan-kapali')
+      expect(['icerik', 'kullanici', 'denetim'].includes(s.getAttribute('data-alan') ?? '')).toBe(kapali)
+      expect(s.querySelector('td')?.textContent).toBe(kapali ? HAD : `—${T['ku.bk-yok']}`)
+      for (const bos of ['Okur', 'Yazar']) expect(s.textContent).not.toContain(bos)
+    }
+  })
+
+  it('firma rolü sütunu: Yazar, Okur, özel bayraklar ve yok; kapalı satırlar yine "Henüz açık değil"', async () => {
+    const izin = (alan: string, g: boolean, e: boolean, d: boolean, s: boolean) => ({ rol_id: 'rol-teknisyen', alan, g, e, d, s })
+    await ac({
+      roller: [...SISTEM_ROLLERI, { id: 'rol-teknisyen', kod: 'teknisyen', ad: 'Teknisyen', sistem: false, moduller: [], eylemler: ['gor'] }],
+      izinler: [izin('siparis', true, true, true, true), izin('stok', true, false, false, false), izin('iade', true, true, false, true)],
+    })
+    expect([...bolum().querySelectorAll('thead th')].map((h) => h.textContent)).toEqual([T['ku.s-modul'], 'Teknisyen'])
+    const hucre = (alan: string) => bolum().querySelector(`[data-alan="${alan}"] td`)?.textContent
+    expect(hucre('siparis')).toBe(T['ku.yazar'])
+    expect(hucre('stok')).toBe(T['ku.okur'])
+    expect(hucre('iade')).toBe([T['ku.iz-g'], T['ku.iz-e'], T['ku.iz-s']].join(', '))
+    expect(hucre('lojistik')).toBe(`—${T['ku.bk-yok']}`)
+    expect(hucre('icerik')).toBe(HAD)
+    expect(bolum().textContent).not.toContain(T['sy.ku-matris-bos'])
+  })
+
+  it('hücre düzenleme yok: bölümde yalnız devre dışı indirme düğmesi', async () => {
+    await ac()
+    expect(within(bolum()).queryAllByRole('checkbox')).toHaveLength(0)
+    const d = within(bolum()).getAllByRole('button')
+    expect(d).toHaveLength(1)
+    expect((d[0] as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('yetki satırı okuması düşerse tablo çizilmez, "okunamadı" der (boş matris gibi sunulmaz)', async () => {
+    await ac({ izinler: { kod: 'XX000', durum: 500 } })
+    expect(bolum().querySelector('table')).toBeNull()
+    expect(bolum().textContent).toContain(T['sy.ku-izin-okunamadi'])
+  })
+
+  it('rol listesi yetkisizse matris de aynı yetkisiz iletisini gösterir', async () => {
+    await ac({ roller: { kod: '42501' } })
+    expect(bolum().textContent).toContain(T['sy.ku-roller-yetkisiz'])
+    expect(bolum().querySelector('table')).toBeNull()
+  })
+})
+
+describe('işlem günlüğü bölümü', () => {
+  const bolum = () => document.querySelector('[data-islem-gunlugu]') as HTMLElement
+  const KAYIT = (n: number, ek: Record<string, unknown> = {}): Record<string, unknown> => ({
+    id: `g${n}`,
+    at: '2026-12-05T10:07:00Z',
+    actor: BEN,
+    table_name: 'user_profiles',
+    row_pk: ALI,
+    action: 'UPDATE',
+    e_role: 'viewer',
+    y_role: 'sales',
+    ...ek,
+  })
+
+  it('rol değişimi "alan: eski → yeni" olarak, kişi adı ve eylem türü sözlükten; ham kimlik görünmez', async () => {
+    await ac({ gunluk: [KAYIT(1)] })
+    const satir = bolum().querySelector('[data-gunluk="g1"]') as HTMLElement
+    const h = [...satir.querySelectorAll('td')].map((x) => x.textContent)
+    expect(h[0]).toBe('05.12.2026 13:07')
+    expect(h[1]).toBe(`Firma Sahibi (${T['ku.ben']})`)
+    expect(h[2]).toBe(`user_profiles · ${ALI.slice(0, 8)}…`)
+    expect(h[3]).toBe(T['ku.g-t-degisti'])
+    expect(h[4]).toBe(`role: ${T['pn.rol-viewer']} → ${T['pn.rol-sales']}`)
+    expect(bolum().textContent).not.toContain(BEN)
+    expect(bolum().textContent).not.toContain(ALI)
+  })
+
+  it('KİŞİSEL VERİ: yanıtta sızsa bile e-posta, ad, telefon, IP ekrana çizilmez', async () => {
+    await ac({ gunluk: [KAYIT(1, { e_email: 'gizli@example.com', y_full_name: 'Gizli Kisi', y_phone: '+905551112233', y_ip: '198.51.100.9', e_role: 'ali@example.com' })] })
+    const metin = bolum().textContent ?? ''
+    for (const sir of ['gizli@example.com', 'Gizli Kisi', '905551112233', '198.51.100.9', 'ali@example.com']) expect(metin).not.toContain(sir)
+    // Biçime uymayan eski değer düşer, yeni değer kalır.
+    expect(metin).toContain(`role: — → ${T['pn.rol-sales']}`)
+  })
+
+  it('yetki alanları (bölüm adı) ve bilinmeyen alan değeri; rol değişimi olmayan satır "—"', async () => {
+    await ac({
+      gunluk: [
+        KAYIT(1, { table_name: 'role_permissions', action: 'INSERT', e_role: null, y_role: null, y_alan: 'siparis', y_g: 'true', y_e: 'false' }),
+        KAYIT(2, { table_name: 'urunler', row_pk: null, action: 'DELETE', e_role: null, y_role: null }),
+      ],
+    })
+    const h1 = [...(bolum().querySelector('[data-gunluk="g1"]') as HTMLElement).querySelectorAll('td')].map((x) => x.textContent)
+    expect(h1[3]).toBe(T['ku.g-t-olustu'])
+    expect(h1[4]).toBe(`alan: — → ${T['ku.m-siparis']} · g: — → true · e: — → false`)
+    const h2 = [...(bolum().querySelector('[data-gunluk="g2"]') as HTMLElement).querySelectorAll('td')].map((x) => x.textContent)
+    expect(h2[2]).toBe('urunler')
+    expect(h2[3]).toBe(T['sy.ku-g-sildi'])
+    expect(h2[4]).toContain(T['ku.bk-yok'])
+  })
+
+  it('actor boş (sistem), listede olmayan kimlik kısa biçimde, bilinmeyen eylem ham kod', async () => {
+    const YABANCI = '99999999-9999-4999-8999-999999999999'
+    await ac({ gunluk: [KAYIT(1, { actor: null, action: 'role_change_service_role' }), KAYIT(2, { actor: YABANCI, action: 'TRUNCATE' })] })
+    const h1 = [...(bolum().querySelector('[data-gunluk="g1"]') as HTMLElement).querySelectorAll('td')].map((x) => x.textContent)
+    expect(h1[1]).toBe(T['ku.tur-sistem'])
+    expect(h1[3]).toBe(T['sy.ku-g-rol-servis'])
+    const h2 = [...(bolum().querySelector('[data-gunluk="g2"]') as HTMLElement).querySelectorAll('td')].map((x) => x.textContent)
+    expect(h2[1]).toBe('99999999…')
+    expect(h2[3]).toBe('TRUNCATE')
+  })
+
+  it('boş günlük "Kayıt yok"; 50 sınırı aşılırsa kesildi metni', async () => {
+    await ac({ gunluk: [] })
+    expect(bolum().textContent).toContain(T['ku.g-bos'])
+    expect(bolum().querySelector('table')).toBeNull()
+    cleanup()
+    await ac({ gunluk: Array.from({ length: 51 }, (_, i) => KAYIT(i)) })
+    expect(bolum().querySelectorAll('tbody tr')).toHaveLength(50)
+    expect(bolum().textContent).toContain(T['sy.ku-gunluk-n'].replace('{n}', '50'))
+  })
+
+  it('okuma hatası boş sonuçtan AYRIDIR: yetkisiz ve okunamadı iletileri, "Kayıt yok" DEĞİL', async () => {
+    await ac({ gunluk: { kod: '42501' } })
+    expect(bolum().textContent).toContain(T['sy.ku-gunluk-yetkisiz'])
+    expect(bolum().textContent).not.toContain(T['ku.g-bos'])
+    cleanup()
+    await ac({ gunluk: { kod: 'XX000', durum: 500 } })
+    expect(bolum().textContent).toContain(T['sy.ku-gunluk-olculemedi'])
+    expect(bolum().textContent).not.toContain(T['ku.g-bos'])
+  })
+
+  it('dışa aktarma düğmesi çizilir ama devre dışıdır ("Henüz açık değil"); CSV indirme yolu çağrılmaz', async () => {
+    await ac({ gunluk: [KAYIT(1)] })
+    const d = within(bolum()).getByRole('button', { name: T['ek.csv'] }) as HTMLButtonElement
+    expect(d.disabled).toBe(true)
+    expect(d.getAttribute('title')).toBe(T['pu.henuz-acik-degil'])
+    fireEvent.click(d)
+    expect(indir).not.toHaveBeenCalled()
+  })
+
+  it('erişilebilirlik: roller, matris ve günlük bölümlerinde axe 0 (firma rolü ve günlük satırı dolu)', async () => {
+    await ac({
+      roller: [...SISTEM_ROLLERI, { id: 'rol-teknisyen', kod: 'teknisyen', ad: 'Teknisyen', sistem: false, moduller: [], eylemler: ['gor'] }],
+      izinler: [{ rol_id: 'rol-teknisyen', alan: 'siparis', g: true, e: true, d: false, s: false }],
+      gunluk: [KAYIT(1)],
+    })
+    for (const a of ['data-roller', 'data-matris', 'data-islem-gunlugu']) expect((await axe(document.querySelector(`[${a}]`) as HTMLElement)).violations, a).toEqual([])
+  })
+
+  it('yetkisiz oturumda üç bölüm de yok ve bu tablolara HİÇ sorgu atılmaz', async () => {
+    cagiran.mockResolvedValue({ ...SAHIP, oturumRolu: 'admin' })
+    await ac()
+    for (const a of ['data-roller', 'data-matris', 'data-islem-gunlugu']) expect(document.querySelector(`[${a}]`)).toBeNull()
+    expect(istekler.filter((i) => ['tenant_roles', 'kullanici_rol', 'role_permissions', 'admin_audit_log'].includes(i.yol))).toHaveLength(0)
   })
 })

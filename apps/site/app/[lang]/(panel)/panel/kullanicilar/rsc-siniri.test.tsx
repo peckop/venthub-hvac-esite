@@ -1,5 +1,8 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Button } from '@/components/ds/button/Button'
+import { SectionHeading } from '@/components/ds/content/SectionHeading'
+import { Badge } from '@/components/ds/surface/Badge'
 import { ListeSayfasi, ListeSuzgecSatiri } from '@/components/panel/liste'
 import { EPOSTA_RPC } from '@/lib/panel/kullanicilar/okuma'
 import { sahteIstemci } from '@/lib/panel/kullanicilar/test-istemcisi'
@@ -15,7 +18,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 vi.mock('@/lib/panel/kullanicilar/kimlik', () => ({ cagiranBilgisi: async () => ({ oturumRolu: 'super_admin', kiraciId: 'k', benimId: 'b' }) }))
 
 /** İstemci bileşenleri (kanca kullananlar): `ListeSayfasi` ve `ListeSuzgecSatiri` ortak liste kalıbındandır. */
-const ISTEMCI = new Set<unknown>([ListeSayfasi, ListeSuzgecSatiri])
+const ISTEMCI = new Set<unknown>([ListeSayfasi, ListeSuzgecSatiri, Button, SectionHeading, Badge])
 const EYLEMLER = new Set<unknown>()
 const eylem = <T extends (...a: never[]) => unknown>(f: T): T => {
   EYLEMLER.add(f)

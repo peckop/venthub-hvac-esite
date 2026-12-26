@@ -68,6 +68,83 @@ const SABIT_ANAHTARLAR = [
   'sy.ku-csv-kesildi',
   'sy.ku-csv-hata-iz',
   'sy.ku-csv-hata',
+  // STS-135 PR-B: roller, yetki matrisi, işlem günlüğü. Üretilmiş sözlükten hazır gelenler `ku.*`, `ek.*`, `pn.*`; yalnız karşılığı olmayanlar `sy.ku-*`.
+  'ku.roller',
+  'ku.s-rol',
+  'ku.s-tur',
+  'ku.s-kapsam',
+  'ku.s-kisi',
+  'ku.tur-firma',
+  'ku.tur-sistem',
+  'ku.rol-ekle',
+  'ku.r-kopya',
+  'ku.r-duzenle',
+  'ku.r-sil',
+  'ku.matris',
+  'ku.matris-indir',
+  'ku.s-modul',
+  'ku.okur',
+  'ku.yazar',
+  'ku.iz-g',
+  'ku.iz-e',
+  'ku.iz-d',
+  'ku.iz-s',
+  'ku.bk-yok',
+  'ku.oz-okur',
+  'ku.oz-yazar',
+  'ku.oz-bos',
+  'ku.oneri-muhasebe',
+  'pn.rol-user',
+  'ku.kapsam-super_admin',
+  'ku.kapsam-admin',
+  'ku.kapsam-moderator',
+  'ku.kapsam-warehouse',
+  'ku.kapsam-sales',
+  'ku.kapsam-viewer',
+  'ku.kapsam-user',
+  'ku.m-siparis',
+  'ku.m-lojistik',
+  'ku.m-iade',
+  'ku.m-servis',
+  'ku.m-teklif',
+  'ku.m-kupon',
+  'ku.m-urun',
+  'ku.m-kategori',
+  'ku.m-stok',
+  'ku.m-stok-ayar',
+  'ku.m-fiyat',
+  'ku.m-satinalma',
+  'ku.m-fatura',
+  'ku.m-site-ayar',
+  'ku.m-icerik',
+  'ku.m-kullanici',
+  'ku.m-denetim',
+  'ku.gunluk-b',
+  'ku.g-kim',
+  'ku.g-kayit',
+  'ku.g-ne',
+  'ak.t-degisiklik',
+  'ku.g-bos',
+  'ku.g-t-olustu',
+  'ku.g-t-degisti',
+  'ek.c-tarih',
+  'ek.csv',
+  'sy.ku-okunamadi',
+  'sy.ku-roller-alt',
+  'sy.ku-roller-yetkisiz',
+  'sy.ku-roller-olculemedi',
+  'sy.ku-kapsam-muhasebe',
+  'sy.ku-izin-okunamadi',
+  'sy.ku-atama-okunamadi',
+  'sy.ku-matris-alt',
+  'sy.ku-matris-bos',
+  'sy.ku-gunluk-alt',
+  'sy.ku-gunluk-n',
+  'sy.ku-gunluk-yetkisiz',
+  'sy.ku-gunluk-olculemedi',
+  'sy.ku-g-sildi',
+  'sy.ku-g-ozel',
+  'sy.ku-g-rol-servis',
 ] as const
 
 export const KULLANICI_ANAHTARLARI = [...SABIT_ANAHTARLAR, ...Object.values(ROL_ANAHTARI)] as const
@@ -83,6 +160,16 @@ export function kullaniciMetniDilden(dil: Dil): KullaniciMetni {
 
 export function rolAdi(metin: KullaniciMetni, kod: string): string {
   return Object.hasOwn(ROL_ANAHTARI, kod) ? metin[ROL_ANAHTARI[kod as keyof typeof ROL_ANAHTARI]] : kod
+}
+
+/**
+ * Rol görünen adı, TÜM sistem rolleri için (`rolAdi` yalnız personel rollerini bilir): `user` müşteri rolü ve `muhasebe` de adlanır.
+ * Tanınmayan kod ham gösterilir (firma rolünün adı çağıranda veritabanından gelir, buraya uğramaz).
+ */
+export function sistemRolAdi(metin: KullaniciMetni, kod: string): string {
+  if (kod === 'user') return metin['pn.rol-user']
+  if (kod === 'muhasebe') return metin['ku.oneri-muhasebe']
+  return rolAdi(metin, kod)
 }
 
 /** İstemci liste bileşeninin düz metin demeti (bileşen sözlüğü bilmez). */
