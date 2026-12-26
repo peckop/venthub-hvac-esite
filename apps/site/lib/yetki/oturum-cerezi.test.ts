@@ -6,6 +6,7 @@ import {
   YENILEME_ESIGI_SN,
   belirtecBitisSn,
   cerezdekiOturum,
+  eskiOturumCerezleri,
   oturumCerezAnahtari,
   yenilemeKarari,
 } from './oturum-cerezi'
@@ -107,5 +108,28 @@ describe('yenilemeKarari', () => {
 
   it('eşik SDK payından BÜYÜKTÜR (aksi halde Server Component yenilemeyi kendisi başlatır)', () => {
     expect(YENILEME_ESIGI_SN).toBeGreaterThan(SDK_YENILEME_PAYI_SN)
+  })
+})
+
+describe('eskiOturumCerezleri (giriş sonrası eski çerez temizliği)', () => {
+  const a = (...n: (number | null)[]) => n.map((i) => (i === null ? ANAHTAR : `${ANAHTAR}.${i}`))
+  const kume = (...n: (number | null)[]) => new Set(a(...n))
+
+  it('3 parçalı yeni oturumda değişmeyen ORTA parça silinmez; ötesindeki eski parça ve eski tek çerez silinir', () => {
+    // Yeni oturum .0 ve .2 yazdı, .1 değişmedi; eski oturum .3 parçasıyla ve tek çerezle geliyordu.
+    expect(eskiOturumCerezleri(a(null, 0, 1, 2, 3), kume(0, 2), ANAHTAR)).toEqual(a(null, 3))
+  })
+
+  it('yeni oturum tek çerezse eski parçaların hepsi silinir', () => {
+    expect(eskiOturumCerezleri(a(null, 0, 1, 7), kume(null), ANAHTAR)).toEqual(a(0, 1, 7))
+  })
+
+  it('hiçbir oturum çerezi yazılmadıysa (beklenmez) eskilerin hepsi silinir; yazılanlar hiçbir zaman silinmez', () => {
+    expect(eskiOturumCerezleri(a(null, 0, 1), kume(), ANAHTAR)).toEqual(a(null, 0, 1))
+    expect(eskiOturumCerezleri(a(0, 1), kume(0, 1), ANAHTAR)).toEqual([])
+  })
+
+  it('oturum dışı çerez adlarına dokunmaz', () => {
+    expect(eskiOturumCerezleri([...a(0, 1), 'baska-cerez'], kume(0, 1), ANAHTAR)).toEqual([])
   })
 })

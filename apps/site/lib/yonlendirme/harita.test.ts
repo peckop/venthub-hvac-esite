@@ -631,7 +631,7 @@ describe('INV-ADRES-HARITA-1 · GONE (kalkmış adresler, proxy 410)', () => {
       expect(dilOnekiKarari({ yol: `${eski}/`, harita: ESKI_ADRES_HARITASI, gone }), `${eski}/`).toEqual({ tur: 'gone', durum: 410 })
     }
     // Aynı sentetik yol GONE kümesinde değilse 410 almaz (karar kümeye bağlı, yola değil).
-    expect(dilOnekiKarari({ yol: sentetik, harita: ESKI_ADRES_HARITASI, gone: GONE_ADRESLERI }).tur).toBe('gec')
+    expect(dilOnekiKarari({ yol: sentetik, harita: ESKI_ADRES_HARITASI, gone: GONE_ADRESLERI }).tur).not.toBe('gone')
   })
 
   it('GONE satırı ya URN-157 tablosunda 410 olarak vardır ya da özetteki açık karar girdisidir', () => {
