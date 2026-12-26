@@ -36,6 +36,8 @@ export interface PhotoStageProps extends Omit<React.ComponentPropsWithoutRef<'di
   /** seri/urun/buyuk boyunu 300'e indirir. */
   mobil?: boolean;
   kose?: string;
+  /** Ekranın altında kalan sıralı kartlar: yükleme tembel (ALT-454; aksi halde ilk HTML her kart için görsel ön yüklemesi koyar). Varsayılan: false. */
+  tembel?: boolean;
   /** Sahnenin üstüne konumlanan öğeler (oklar, sayaç). Fotoğrafa rozet bindirilmez (istisna FamilyCard). */
   children?: React.ReactNode;
   /** Parmakla yatay kaydırma: +1 sonraki, -1 önceki fotoğraf (galeri). */
@@ -50,7 +52,7 @@ const BOY: Record<Boy, number | null> = { satir: 60, kart: null, kapak: 320, ser
 const BOY_MOBIL: Partial<Record<Boy, number>> = { kapak: 220, seri: 220, urun: 300, buyuk: 300 };
 const KOSE: Record<Boy, string> = { satir: 'var(--bosluk-10)', kart: 'var(--radius-kucuk)', kapak: '0', seri: '0', urun: '0', buyuk: '0' };
 const okunan: Record<string, Zemin> = {};
-export function PhotoStage({ src, doldur = false, bos = false, alt = '', boy = 'kart', yukseklik, genislik, zemin = 'otomatik', sahneZemini = true, mobil = false, kose, onKaydir, children, style, ...rest }: PhotoStageProps) {
+export function PhotoStage({ src, doldur = false, bos = false, alt = '', boy = 'kart', yukseklik, genislik, zemin = 'otomatik', sahneZemini = true, mobil = false, kose, tembel = false, onKaydir, children, style, ...rest }: PhotoStageProps) {
   /* Parmakla kaydırma (Recep 10-27): yatay 40 px'ten uzun ve dikeyden baskın hareket → onKaydir(+1 sonraki / -1 önceki). Dikey kaydırma sayfaya kalır. */
   const dR = React.useRef<Surukle | null>(null);
   /* 11-23 (Recep: 'fotoğrafın üstünde kaydırılamıyor, yalnız büyük görüntüde'): dokunma + fare + kalem tek yol (Pointer Events); önizlemede fareyle sürükleme de çalışır. Sürükleme olduysa ardından gelen tıklama (büyük görüntüyü açan) yutulur. Dokunmada pointercancel gelirse (tarayıcı dikey kaydırmayı aldı) geçiş olmaz. */
@@ -73,7 +75,7 @@ export function PhotoStage({ src, doldur = false, bos = false, alt = '', boy = '
   const k = kose ?? (mobil && kapakBoy ? 'var(--radius-kart)' : KOSE[boy] ?? 'var(--radius-kucuk)');
   return (
     <div {...dokun} style={{ touchAction: onKaydir ? 'pan-y' : undefined, position: 'relative', height: oran ? undefined : (typeof h === 'number' ? h + 'px' : h), aspectRatio: oran ? '4 / 3' : undefined, width: genislik ?? (kucuk ? '72px' : '100%'), flex: kucuk ? 'none' : undefined, boxSizing: 'border-box', borderRadius: k, background: sahneZemini ? 'var(--foto-sahne-zemin)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', ...style }} {...rest}>
-      <MedyaImg src={src} onYuklendi={yuklendi} onError={() => { if (okunan[anahtar] === undefined) okunan[anahtar] = true; setOto(true); }} alt={alt ?? ''} width={typeof h === 'number' ? Math.round(h * 4 / 3) : 400} height={typeof h === 'number' ? h : 300} decoding="async" loading={kucuk ? 'lazy' : 'eager'} style={{ width: '100%', height: '100%', maxWidth: doldur ? '100%' : kucuk ? '84%' : boy === 'kart' ? '80%' : '86%', maxHeight: doldur ? '100%' : kucuk ? '84%' : '90%' /* doldur (11-07): kenar payı yok — kutulu kapak (Seri/Ürün) */, objectFit: 'contain', objectPosition: 'center', opacity: bekle ? 0 : 1, transition: 'opacity 120ms var(--hareket-egri)', mixBlendMode: beyaz ? 'multiply' : 'normal', filter: beyaz || dolu ? 'none' : kucuk ? 'var(--shadow-foto-kucuk)' : 'var(--shadow-foto)' }} />
+      <MedyaImg src={src} onYuklendi={yuklendi} onError={() => { if (okunan[anahtar] === undefined) okunan[anahtar] = true; setOto(true); }} alt={alt ?? ''} width={typeof h === 'number' ? Math.round(h * 4 / 3) : 400} height={typeof h === 'number' ? h : 300} decoding="async" loading={kucuk || tembel ? 'lazy' : 'eager'} style={{ width: '100%', height: '100%', maxWidth: doldur ? '100%' : kucuk ? '84%' : boy === 'kart' ? '80%' : '86%', maxHeight: doldur ? '100%' : kucuk ? '84%' : '90%' /* doldur (11-07): kenar payı yok — kutulu kapak (Seri/Ürün) */, objectFit: 'contain', objectPosition: 'center', opacity: bekle ? 0 : 1, transition: 'opacity 120ms var(--hareket-egri)', mixBlendMode: beyaz ? 'multiply' : 'normal', filter: beyaz || dolu ? 'none' : kucuk ? 'var(--shadow-foto-kucuk)' : 'var(--shadow-foto)' }} />
       {children}
     </div>
   );
