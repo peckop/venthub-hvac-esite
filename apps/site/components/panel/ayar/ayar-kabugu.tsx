@@ -85,13 +85,13 @@ export function AyarKabugu({ baslik, alt, kirinti, sayfa, metin, kayit, children
       data-sayfa={sayfa}
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: dar ? '0 var(--bosluk-16) var(--bosluk-40)' : '0 var(--bosluk-24) var(--bosluk-40)' }}
     >
-      <div data-panel-sayfa-ust="" style={{ paddingTop: dar ? 'var(--bosluk-6)' : 'var(--bosluk-12)', marginBottom: dar ? 'var(--bosluk-12)' : 'var(--bosluk-8)' }}>
+      <div data-panel-sayfa-ust="" style={{ paddingTop: dar ? 'var(--bosluk-10)' : 'var(--bosluk-12)', marginBottom: dar ? 'var(--bosluk-12)' : 'var(--bosluk-8)' }}>
         <div data-ayar-baslik="" style={{ display: 'flex', alignItems: dar ? 'center' : 'baseline', minWidth: 0 }}>
           {kirinti === undefined ? null : dar ? (
             <a
               href={kirinti.adres}
               aria-label={kirinti.geriAd}
-              style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'var(--hedef-dokunma, 44px)', height: 'var(--hedef-dokunma, 44px)', marginInlineStart: 'calc(-1 * var(--bosluk-10))', marginInlineEnd: 'var(--bosluk-4)', fontSize: 'var(--bosluk-28, 28px)', lineHeight: 1, borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--primary-navy))', textDecoration: 'none' }}
+              style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'var(--hedef-dokunma, 44px)', height: 'var(--hedef-dokunma, 44px)', marginInlineStart: 'calc(-1 * var(--bosluk-10))', marginInlineEnd: 'var(--bosluk-4)', marginBlockEnd: 'var(--bosluk-4)' /* prototip: ok blok merkezinden 2 px yukarıda (y133,1) */, fontSize: 'var(--bosluk-28, 28px)', lineHeight: 1, borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--primary-navy))', textDecoration: 'none' }}
             >
               <span aria-hidden="true">‹</span>
             </a>
@@ -103,7 +103,11 @@ export function AyarKabugu({ baslik, alt, kirinti, sayfa, metin, kayit, children
           )}
           {/* Telefonda alt yazı okla AYNI blokta, başlığın altındadır (prototip: ok x6, blok x54, `items-center`); masaüstünde başlık satırının altında soldan başlar. */}
           <div style={{ flex: '1 1 0', minWidth: 0 }}>
-            <PageTitle baslik={baslik} mobil={dar} alt={dar && alt !== '' ? alt : undefined} />
+            <PageTitle baslik={baslik} mobil={dar} />
+            {/* Telefonda alt yazı başlıkla arasında 2 px (prototip: h1 y118,8 → alt y152); `PageTitle`'ın alt yazısı 6 px bırakır ve Ürünler de onu kullanır, o yüzden burada kendi paragrafı. */}
+            {dar && alt !== '' ? (
+              <p style={{ margin: 0, marginTop: 'var(--bosluk-2)', maxWidth: '68ch', fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</p>
+            ) : null}
           </div>
         </div>
         {dar || alt === '' ? null : (
