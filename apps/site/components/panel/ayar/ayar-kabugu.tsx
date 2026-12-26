@@ -6,12 +6,13 @@ import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 
 import { useDarEkran } from '../liste/dar-ekran'
-import { TELEFON_BASLIK } from '../plan-sayfa-kabi'
 import type { FirmaMetni } from './firma-metin'
 
 /**
- * Ayar sayfası kabuğu (TSR-288; prototip PanelShell `kalip="ayar"`): başlık satırı `PageTitle` (jeton `--sayfa-baslik-*`, 700 ağırlık) ve ALTTA yapışık kayıt çubuğu.
- * Başlığın üstünde kırıntı ve sağında Kaydet / Vazgeç YOKTUR (prototipte da yok: kırıntıyı kabuk verir, düğmeler çubuktadır).
+ * Ayar sayfası kabuğu (TSR-288; prototip PanelShell `kalip="ayar"`): başlık satırı (kırıntı + `PageTitle`, jeton `--sayfa-baslik-*`: 22 px, 700, satır 1.3) ve ALTTA yapışık kayıt çubuğu.
+ * Başlık satırı Ürünler listesiyle (`ListeSayfasi`) aynı kalıptır (prototip PanelShell kırıntılı başlık, bundle.js 48781-48935): masaüstünde başlıkla AYNI satırda "Ana sayfa /",
+ * telefonda 44x44 ‹ geri oku; alt satır başlık satırının ALTINDA, soldan (prototip `altAyri`, 68ch). Başlığın sağında Kaydet / Vazgeç YOKTUR (düğmeler çubuktadır).
+ * `main`'de `data-gf-kabuk` YOKTUR: `tokens/panel.css` 107 o işaretle başlığı `--size-h2`'ye (20 px) indirir; prototipte ayar başlığı 22 px'tir (`--sayfa-baslik-boy`, `panel-gorunum.css` 53).
  * Kayıt çubuğu prototipteki gibi yalnız `kayit` verilmişse ve değişiklik (ya da kayıt sürüyor / hata) varken çizilir; boştayken HİÇBİR ŞEY çizilmez. Çubuk lacivert şerittir:
  * sol yanda `role="status"` durum yazısı, sağda Vazgeç (sade, koyu zemin) ve Kaydet (ana; sayfanın tek dolu düğmesi). Hata `role="alert"` ile çubuğun içinde, danger zeminli
  * etiket olarak çizilir. `kayit` verilmezse (okuma sayfası) çubuk yoktur. Durum bileşeni değildir (durum çağıranda).
@@ -29,14 +30,35 @@ export interface AyarKayitBaglantisi {
   onVazgec: () => void
 }
 
+/** Ana sayfa kırıntısı ve telefon geri oku (`ListeKirintisi` ile aynı üç alan; metinler çağıranın sözlükten verdiği dizgilerdir). */
+export interface AyarKirintisi {
+  /** "Ana sayfa": masaüstünde başlığın solunda "Ana sayfa /". */
+  ad: string
+  /** Panel ana sayfası adresi (üretimde `/<dil>/panel`, ölçüm yolunda `/<dil>/panel-olcum`). */
+  adres: string
+  /** Telefondaki ‹ okunun erişilebilir adı ("Geri: Ana sayfa"). */
+  geriAd: string
+}
+
 export interface AyarKabuguProps {
   baslik: string
   alt: string
+  /** Verilmezse kırıntı ve geri oku çizilmez (başlık tek başına). */
+  kirinti?: AyarKirintisi
   /** `data-sayfa` değeri (ölçüm ve test seçicisi). */
   sayfa: string
   metin: FirmaMetni
   kayit?: AyarKayitBaglantisi
   children: ReactNode
+}
+
+/** Kırıntı yazısı başlıkla aynı yazıdır (prototip: "kırıntı başlıkla aynı boyda"); letter-spacing yok. */
+const KIRINTI_YAZISI: CSSProperties = {
+  fontFamily: 'var(--font-baslik)',
+  fontSize: 'var(--sayfa-baslik-boy, var(--size-h1))',
+  fontWeight: 'var(--sayfa-baslik-agirlik, var(--weight-h1))',
+  letterSpacing: 'normal',
+  lineHeight: 'var(--sayfa-baslik-satir, 1.1)',
 }
 
 /** Prototip kayıt çubuğu (bundle.js PanelShell `data-panel-kayit`): masaüstünde kabuk altından 16 yukarıda yapışık, telefonda güvenli alanla 12. */
@@ -53,7 +75,7 @@ const CUBUK_STILI: CSSProperties = {
   borderRadius: 'var(--radius-kart)',
 }
 
-export function AyarKabugu({ baslik, alt, sayfa, metin, kayit, children }: AyarKabuguProps): ReactNode {
+export function AyarKabugu({ baslik, alt, kirinti, sayfa, metin, kayit, children }: AyarKabuguProps): ReactNode {
   const dar = useDarEkran()
   const M = (k: string): string => metin[k] ?? ''
   const cubukVar = kayit !== undefined && (kayit.kirli || kayit.kaydediliyor || kayit.hata !== null)
@@ -61,12 +83,31 @@ export function AyarKabugu({ baslik, alt, sayfa, metin, kayit, children }: AyarK
     <main
       id="icerik"
       data-sayfa={sayfa}
-      data-gf-kabuk=""
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: dar ? '0 var(--bosluk-16) var(--bosluk-40)' : '0 var(--bosluk-24) var(--bosluk-40)' }}
     >
-      <style>{TELEFON_BASLIK}</style>
-      <div data-panel-sayfa-ust="">
-        <PageTitle baslik={baslik} alt={alt} mobil={dar} />
+      <div data-panel-sayfa-ust="" style={{ paddingTop: dar ? 'var(--bosluk-6)' : 'var(--bosluk-12)', marginBottom: dar ? 'var(--bosluk-12)' : 'var(--bosluk-8)' }}>
+        <div data-ayar-baslik="" style={{ display: 'flex', alignItems: dar ? 'center' : 'baseline', minWidth: 0 }}>
+          {kirinti === undefined ? null : dar ? (
+            <a
+              href={kirinti.adres}
+              aria-label={kirinti.geriAd}
+              style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'var(--hedef-dokunma, 44px)', height: 'var(--hedef-dokunma, 44px)', marginInlineStart: 'calc(-1 * var(--bosluk-10))', marginInlineEnd: 'var(--bosluk-4)', fontSize: 'var(--bosluk-28, 28px)', lineHeight: 1, borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--primary-navy))', textDecoration: 'none' }}
+            >
+              <span aria-hidden="true">‹</span>
+            </a>
+          ) : (
+            <a href={kirinti.adres} style={{ ...KIRINTI_YAZISI, flex: 'none', marginInlineEnd: 'var(--bosluk-6)', borderRadius: 'var(--radius-kucuk)', color: 'hsl(var(--text-strong))', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+              {kirinti.ad}
+              <span aria-hidden="true"> /</span>
+            </a>
+          )}
+          <div style={{ flex: dar ? '0 1 auto' : '1 1 0', minWidth: 0 }}>
+            <PageTitle baslik={baslik} mobil={dar} />
+          </div>
+        </div>
+        {alt === '' ? null : (
+          <p style={{ margin: 0, marginTop: 'var(--bosluk-6)', maxWidth: '68ch', fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</p>
+        )}
       </div>
       {children}
       {kayit === undefined || !cubukVar ? null : (

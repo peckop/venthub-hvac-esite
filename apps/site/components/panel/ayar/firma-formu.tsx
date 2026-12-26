@@ -31,6 +31,9 @@ const KART_ICI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-
 const FORM_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-32)', minWidth: 0, maxWidth: 'var(--ayar-sayfa, none)', '--alan-satir-cizgi': '0' } as CSSProperties
 const IKI_SUTUN = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 'var(--bosluk-16)' } as const
 
+/** Devre dışı Logo denetimi: ikon görünür (geometri prototiple aynı), imleç "yapılamaz", girdi olay almaz. Seçici `[data-logo]` kapsamıdır, başka alana dokunmaz. */
+const LOGO_CSS = '[data-logo] input:disabled ~ svg{display:inline}[data-logo] label,[data-logo] input{cursor:not-allowed}[data-logo] input{pointer-events:none}'
+
 const EKSIK_ANAHTARI: Readonly<Record<KunyeEksigi, (sahis: boolean) => string>> = {
   unvan: () => 'ma.fy-unvan',
   adres: () => 'ma.adres',
@@ -105,10 +108,15 @@ export function FirmaFormu({ deger, onDeger, hatalar, logoVar, dil, metin }: Fir
         <Card>
           <div style={KART_ICI}>
             {alan(M('ma.firma-ad'), 'firmaAdi')}
-            {/* Yükleme yolu yok (sonraki iş): öğe prototipteki gibi çizilir (FileField) ama fieldset ile devre dışıdır (dosya seçilemez); "Henüz açık değil" yazar. */}
-            <fieldset data-logo="" disabled style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+            {/*
+              Yükleme yolu yok (sonraki iş): öğe prototipteki gibi çizilir (FileField) ama fieldset ile GERÇEKTEN devre dışıdır (`:disabled`: dosya seçilemez, tıklama etkisiz) ve "Henüz açık değil" yazar.
+              Geometri prototipin etkin denetimiyle aynıdır (118x36, ikon görünür): `tokens/panel.css` 215 devre dışı girdinin ikonunu gizler (`input:disabled ~ svg`), burada geri açılır.
+              "Henüz açık değil" akış DIŞIDIR (absolute, fieldset sağ üstü, etiketle aynı satır): Kimlik bölümünün yüksekliği prototiple aynı kalır (satır eklemez); `aria-describedby` ile denetime bağlanır.
+            */}
+            <fieldset data-logo="" disabled aria-describedby="logo-acik-degil" title={HAD} style={{ position: 'relative', border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+              <style>{LOGO_CSS}</style>
               <FileField baslik={M('ma.logo')} dugme={M('tm.logo-dugme')} aciklama={M('ma.logo-ac')} cok={false} dosyalar={logoVar ? [M('ma.logo-var')] : []} />
-              <span data-logo-acik-degil="" style={{ display: 'block', marginTop: 'var(--bosluk-8)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
+              <span id="logo-acik-degil" data-logo-acik-degil="" style={{ position: 'absolute', top: 0, insetInlineEnd: 0, fontSize: 'var(--size-caption)', lineHeight: 1.45, color: 'hsl(var(--text-body))' }}>
                 {HAD}
               </span>
             </fieldset>

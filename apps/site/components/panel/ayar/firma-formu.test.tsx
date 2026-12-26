@@ -169,7 +169,15 @@ describe('Firma bilgileri formu: çizim', () => {
     expect(logo.disabled).toBe(true)
     expect((logo.querySelector('input[type="file"]') as HTMLInputElement).matches(':disabled')).toBe(true)
     expect(within(logo).getByText('Logo yükle')).toBeTruthy()
-    expect(within(logo).getByText('Henüz açık değil')).toBeTruthy()
+    const acikDegil = within(logo).getByText('Henüz açık değil')
+    // Bölüm yüksekliğini değiştirmez (akış dışı) ve denetime bağlıdır: Kimlik bölümü prototiple aynı yükseklikte kalır.
+    expect(acikDegil.style.position).toBe('absolute')
+    expect(logo.getAttribute('aria-describedby')).toBe(acikDegil.id)
+    expect(logo.getAttribute('title')).toBe('Henüz açık değil')
+    // İkon geri açılır (118x36 geometri) ve girdi olay almaz; kural yalnız Logo kapsamındadır.
+    const css = logo.querySelector('style')?.textContent ?? ''
+    expect(css).toContain('[data-logo] input:disabled ~ svg{display:inline}')
+    expect(css).toContain('[data-logo] input{pointer-events:none}')
     expect(within(logo).queryByText('Yüklü logo')).toBeNull()
     cleanup()
     ac({ ...dolu, logoYolu: 'logo/a.svg' })
@@ -361,7 +369,56 @@ describe('Ayar kabuğu (okuma kipi)', () => {
     expect(h1.style.fontSize).toContain('--sayfa-baslik-boy')
     expect(h1.style.fontWeight).toContain('--sayfa-baslik-agirlik')
     expect(screen.getByText(TR['ma.alt-firma'] ?? '')).toBeTruthy()
-    expect(document.querySelector('main[data-gf-kabuk] [data-panel-sayfa-ust]')).not.toBeNull()
+    // `data-gf-kabuk` YOK: `tokens/panel.css` 107 o işaretle başlığı 20 px'e indirir, prototipte ayar başlığı 22/28,6 (jeton `--sayfa-baslik-boy`/`-satir`).
+    expect(document.querySelector('[data-gf-kabuk]')).toBeNull()
+    expect(h1.style.lineHeight).toContain('--sayfa-baslik-satir')
+  })
+
+  describe('başlık satırı (prototip PanelShell kırıntılı başlık, Ürünler ile aynı kalıp)', () => {
+    const kirinti = { ad: TR['pn.anasayfa'] ?? '', adres: '/tr/panel', geriAd: `${TR['pn.geri'] ?? ''}: ${TR['pn.anasayfa'] ?? ''}` }
+    const genislik = (px: number): void => void Object.defineProperty(window, 'innerWidth', { configurable: true, value: px })
+    afterEach(() => genislik(1024))
+
+    it('masaüstü: "Ana sayfa /" bağlantısı başlıkla AYNI satırda ve başlıktan önce; geri oku yok; alt satır başlık satırının altında', () => {
+      genislik(1366)
+      render(
+        <AyarKabugu baslik="Firma bilgileri" alt="Alt yazı" kirinti={kirinti} sayfa="ayar-firma" metin={TR}>
+          <p>gövde</p>
+        </AyarKabugu>,
+      )
+      const satir = document.querySelector('[data-ayar-baslik]') as HTMLElement
+      const baglanti = within(satir).getByRole('link')
+      expect(baglanti.getAttribute('href')).toBe('/tr/panel')
+      expect(baglanti.textContent).toBe('Ana sayfa /')
+      const h1 = within(satir).getByRole('heading', { level: 1 })
+      expect(baglanti.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(within(satir).queryByLabelText(/^Geri/)).toBeNull()
+      expect(satir.contains(screen.getByText('Alt yazı'))).toBe(false)
+      expect(satir.parentElement?.contains(screen.getByText('Alt yazı'))).toBe(true)
+    })
+
+    it('telefon (< 768): kırıntı yazısı yerine ‹ geri oku ("Geri: Ana sayfa"), başlıktan önce', () => {
+      genislik(375)
+      render(
+        <AyarKabugu baslik="Firma bilgileri" alt="Alt yazı" kirinti={kirinti} sayfa="ayar-firma" metin={TR}>
+          <p>gövde</p>
+        </AyarKabugu>,
+      )
+      const geri = screen.getByRole('link', { name: 'Geri: Ana sayfa' })
+      expect(geri.getAttribute('href')).toBe('/tr/panel')
+      expect(geri.textContent).toBe('‹')
+      expect(screen.queryByText('Ana sayfa /')).toBeNull()
+      expect(geri.compareDocumentPosition(screen.getByRole('heading', { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('kırıntı verilmezse bağlantı çizilmez (başlık tek başına)', () => {
+      render(
+        <AyarKabugu baslik="B" alt="A" sayfa="ayar-firma" metin={TR}>
+          <p>gövde</p>
+        </AyarKabugu>,
+      )
+      expect(screen.queryByRole('link')).toBeNull()
+    })
   })
 
   it('kayıt bağlantısı olsa da boştayken (kirli değil, hata yok) çubuk çizilmez; hata varsa kirli olmasa da çizilir', () => {

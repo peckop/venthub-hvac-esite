@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { dilMi } from '@/lib/dil'
+import { PANEL_OLCUM_KOKU } from '@/lib/panel/adres'
 import { magazaGovdesi } from '../../../../(panel)/panel/ayarlar/_magaza/govde'
 
 /**
@@ -16,5 +17,5 @@ export default async function PanelOlcumOdemeKargoSayfasi({ params }: { params: 
   const supabase = await panelOlcumIstemcisi()
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  return magazaGovdesi('odeme-kargo', lang, supabase)
+  return magazaGovdesi('odeme-kargo', lang, supabase, PANEL_OLCUM_KOKU)
 }
