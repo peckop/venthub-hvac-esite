@@ -105,7 +105,7 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
     const kart = seriKartlari([aile], dil)[0]
     if (kart !== undefined) sayilar.set(aile.id, modeller.filter((m) => m.seriSlug === kart.slug).length)
   }
-  const seriler = turSerileri(aileler, sayilar, dil)
+  const seriler = turSerileri(aileler, sayilar, dil, markalar)
   // TR-52/53: bu türde ikiden çok serisi olan üst ailenin satırı okunur (tek serili üst aile kartı zaten seridir, okuma yok).
   const ustAileOf = new Map<string, string>()
   for (const aile of aileler) {

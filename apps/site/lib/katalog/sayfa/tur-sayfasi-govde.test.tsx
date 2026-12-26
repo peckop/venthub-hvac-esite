@@ -133,6 +133,26 @@ describe('TurGovdesi (TR)', () => {
     expect(document.querySelectorAll('#k-seriler li')).toHaveLength(1)
   })
 
+  it('URN-410: telefon kartları veri sırasıyla ve konum adıyla (tur_sira), masaüstü model sayısı sırasıyla çizilir', () => {
+    const v = veri('Banyo Fanları', ['Punto', 'Vario'])
+    // Masaüstü sırası model sayısına göre (Punto 2 model önde), telefon sırası tur_sira'ya göre (Vario 10 önde); ad tür adı eklenmeden konum adıdır.
+    const sirali: TurSayfasi = {
+      ...v,
+      seriler: [
+        { slug: 's1', ad: 'Punto Banyo Fanları', konumAd: 'Vortice Punto', modelSayisi: 2, turSira: 90, giris: 1 },
+        { slug: 's2', ad: 'Vario Banyo Fanları', konumAd: 'Vortice Vario', modelSayisi: 1, turSira: 10, giris: 0, href: '/tr/urunler/vortice-vario-serisi' },
+      ],
+    }
+    render(<TurGovdesi dil="tr" veri={sirali} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
+    const telefon = Array.from(document.querySelectorAll('#tur-seriler-bolum li')).map((li) => li.textContent ?? '')
+    expect(telefon[0]).toContain('Vortice Vario')
+    expect(telefon[1]).toContain('Vortice Punto')
+    for (const t of telefon) expect(t).not.toContain('Banyo Fanları')
+    const masaustu = Array.from(document.querySelectorAll('#k-seriler li')).map((li) => li.textContent ?? '')
+    expect(masaustu[0]).toContain('Punto')
+    expect(masaustu[1]).toContain('Vario')
+  })
+
   it('"Sırada ne var?": grubun öteki türü ve grup bağlantısı', () => {
     render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
     const bant = document.querySelector('[data-vh-sonraki]') as HTMLElement
