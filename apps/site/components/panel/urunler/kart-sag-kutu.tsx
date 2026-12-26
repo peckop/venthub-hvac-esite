@@ -1,8 +1,7 @@
 'use client'
 
-import { Button } from '@/components/ds/button/Button'
-import { SectionHeading } from '@/components/ds/content/SectionHeading'
-import { Card } from '@/components/ds/surface/Card'
+import { type CSSProperties, type ReactNode, useState } from 'react'
+
 import type { KartIliskiOkuma } from '@/lib/panel/urunler/kart-iliski'
 import { eksikBilgiler } from '@/lib/panel/urunler/kart-yardim'
 import type { KartSekmesi, UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
@@ -10,12 +9,13 @@ import type { KartSekmesi, UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
 import type { UrunKartiMetni } from './kart-metin'
 
 /**
- * Ürün kartı bilgi kutusu (URN-404; UK-22): kayıtlı üründe Eksik bilgiler, Tekliflerde ve Bağlantılar. Yalnız okunabilen veri çizilir:
- *  - Eksik bilgiler: görsel, teknik değer ve satış fiyatı ölçülür (`eksikBilgiler`); her satırda "Düzelt" ilgili sekmeye götürür. Tedarik ve GTİP için kaynak yok
+ * Ürün kartı bilgi kutusu (URN-404; UK-22): kayıtlı üründe Eksik bilgiler, Tekliflerde ve Bağlantılar. Görünüm şablonun `InfoBox` kartlarıdır (`components/ds/erp/InfoBox.tsx`,
+ * `[data-gorsel='2']` kart kipi): ayrı küçük kart, `--bilgi-kart-*` jetonları, başlık düğmesiyle katlanır (▾ / ▸), satır "ad … değer", basılır satır "değer →". İlk çizim sunucuda da aynıdır
+ * (InfoBox `document` okuduğu için burada aynı işaretleme yazıldı; hidrasyon farkı olmaz). Yalnız okunabilen veri çizilir:
+ *  - Eksik bilgiler: görsel, teknik değer ve satış fiyatı ölçülür (`eksikBilgiler`); her satırda "Düzelt →" ilgili sekmeye götürür. Tedarik ve GTİP için kaynak yok
  *    (EV-7, EV-8): satır yerinde durur ve "Henüz açık değil" yazar, "n eksik" sayısına girmez.
- *  - Tekliflerde: teklif tabloları dilim dışında (EV-14): üç sayı "Henüz açık değil"; "Teklifler" eylemi sayı olmadan çizilmez.
+ *  - Tekliflerde: teklif tabloları dilim dışında (EV-14): üç sayı "Henüz açık değil".
  *  - Bağlantılar: İlişki sayısı okunur (`katalog_model_iliski`), Ürün ağacı ve Tedarik "Henüz açık değil"; her biri ilgili sekmeye bağlıdır.
- * Ürün tipi rozeti (başlıkta, UK-22) için kolon yok (EV-7): kutunun başında "Henüz açık değil" yazar.
  */
 
 interface Props {
@@ -28,8 +28,6 @@ interface Props {
   teknikIlkUc: readonly string[] | null
 }
 
-const satirStili = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-8)', fontSize: 'var(--size-body-small)' } as const
-
 /** İlişki sayısı hücresi: durum başına kendi metni. */
 function iliskiDegeri(iliski: KartIliskiOkuma, M: (k: string) => string): { metin: string; durum: KartIliskiOkuma['durum'] } {
   if (iliski.durum === 'tamam') return { metin: String(iliski.satirlar.length), durum: 'tamam' }
@@ -37,74 +35,160 @@ function iliskiDegeri(iliski: KartIliskiOkuma, M: (k: string) => string): { meti
   return { metin: M(iliski.durum === 'yetkisiz' ? 'pk.yetkisiz' : 'pk.il-okunamadi'), durum: iliski.durum }
 }
 
+const uyariRengi = 'hsl(var(--uyari-renk, var(--action-terracotta-deep)))'
+
+const satirStili: CSSProperties = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: 'var(--bosluk-12)',
+  minHeight: 'var(--kontrol-32, 32px)',
+  padding: 'var(--bosluk-2) 0',
+  borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))',
+  fontFamily: 'inherit',
+  fontSize: 'inherit',
+  lineHeight: 1.35,
+  margin: 0,
+  listStyle: 'none',
+}
+
+interface SatirProps {
+  ad: string
+  deger: string
+  onClick?: () => void
+  durum?: string
+  id?: string
+  /** Eksik bilgi satırı kimliği (`data-eksik`). */
+  eksik?: string
+  /** Ölçülemeyen eksik satırı (`data-olculemedi`): kaynak yok, "n eksik" sayısına girmez. */
+  olculemedi?: boolean
+}
+
+/** Kart satırı: `ad … değer`; `onClick` verilirse tüm satır düğmedir, değerin sonuna "→" gelir (basma alanı `--hedef-dokunma` görünmez katman). */
+function Satir({ ad, deger, onClick, durum, id, eksik, olculemedi }: SatirProps) {
+  const veri = { 'data-bag': id, 'data-durum': durum, 'data-eksik': eksik, 'data-olculemedi': olculemedi === true ? '' : undefined }
+  const ic = (
+    <>
+      <span style={{ minWidth: 0, color: 'hsl(var(--text-body))', textAlign: 'left', overflowWrap: 'anywhere' }}>{ad}</span>
+      <span style={{ flex: 'none', fontWeight: 600, color: onClick === undefined ? 'hsl(var(--text-strong))' : 'hsl(var(--primary-navy))', fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
+        {deger}
+        {onClick === undefined ? '' : ' \u2192'}
+      </span>
+    </>
+  )
+  if (onClick === undefined) {
+    return (
+      <li {...veri} style={satirStili}>
+        {ic}
+      </li>
+    )
+  }
+  return (
+    <li {...veri} style={{ margin: 0, listStyle: 'none' }}>
+      <button type="button" onClick={onClick} style={{ ...satirStili, position: 'relative', width: '100%', border: 0, borderBottom: satirStili.borderBottom, background: 'transparent', cursor: 'pointer' }}>
+        <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 'calc(var(--hedef-dokunma, 44px) + 1px)', minHeight: '100%', transform: 'translateY(-50%)' }} />
+        {ic}
+      </button>
+    </li>
+  )
+}
+
+interface KutuProps {
+  kimlik: string
+  baslik: string
+  /** Başlığın sağında kısa özet ("2 eksik"). */
+  sag?: string
+  sagOznitelik?: Record<string, string | number>
+  uyari?: boolean
+  children: ReactNode
+}
+
+/** Katlanır bilgi kartı (InfoBox kart kipi): başlık düğmesi ▾ / ▸; kapalıyken başlıkta özet kalır. */
+function Kutu({ kimlik, baslik, sag, sagOznitelik, uyari = false, children }: KutuProps) {
+  const [kapali, setKapali] = useState(false)
+  return (
+    <section
+      data-bilgi-kart={kimlik}
+      data-kutu={kimlik}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--bilgi-kart-aralik, 0)',
+        flex: '0 0 auto',
+        width: '100%',
+        boxSizing: 'border-box',
+        padding: 'var(--bilgi-kart-dolgu, var(--bosluk-10) var(--bosluk-12))',
+        background: 'var(--bilgi-kart-zemin, hsl(var(--surface-card)))',
+        border: 'var(--bilgi-kart-kenar, var(--cizgi-ince) solid hsl(var(--border-hairline)))',
+        borderRadius: 'var(--bilgi-kart-kose, var(--bosluk-8))',
+      }}
+    >
+      <h3 data-bilgi-baslik="" style={{ margin: kapali ? 0 : '0 0 var(--bosluk-6)', fontSize: 'var(--bilgi-baslik-boy, var(--size-body-small))', fontWeight: 700, textTransform: 'var(--bilgi-baslik-harf, none)', letterSpacing: 'var(--bilgi-baslik-aralik, normal)' }}>
+        <button
+          type="button"
+          aria-expanded={!kapali}
+          onClick={() => setKapali((k) => !k)}
+          style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-8)', width: '100%', minHeight: 'var(--kontrol-28, 28px)', padding: 0, border: 0, background: 'transparent', font: 'inherit', textAlign: 'left', color: uyari ? uyariRengi : 'hsl(var(--text-strong))', cursor: 'pointer' }}
+        >
+          <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 'var(--hedef-min)', transform: 'translateY(-50%)' }} />
+          <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-6)', minWidth: 0 }}>
+            <span aria-hidden="true" style={{ flex: 'none', width: 'var(--bosluk-10)', color: 'hsl(var(--text-body))', fontWeight: 400 }}>
+              {kapali ? '\u25B8' : '\u25BE'}
+            </span>
+            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{baslik}</span>
+          </span>
+          {sag === undefined ? null : (
+            <span {...sagOznitelik} style={{ flex: '0 1 auto', minWidth: 0, fontWeight: 600, color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>
+              {sag}
+            </span>
+          )}
+        </button>
+      </h3>
+      {kapali ? null : children}
+    </section>
+  )
+}
+
+const liste: CSSProperties = { margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column' }
+
 export function SagKutu({ kart, metin, onSekme, iliski, teknikIlkUc }: Props) {
   const M = (k: string): string => metin[k] ?? ''
   const HAD = M('pu.henuz-acik-degil')
   const eksik = eksikBilgiler(kart, teknikIlkUc)
   const sayi = iliskiDegeri(iliski, M)
-  const bagSatiri = (ad: string, deger: string, sekme: KartSekmesi, durum?: string) => (
-    <li key={sekme} style={satirStili} data-bag={sekme} data-durum={durum}>
-      <Button tur="baglanti" onClick={() => onSekme(sekme)}>
-        {ad}
-      </Button>
-      <span>{deger}</span>
-    </li>
-  )
-  const liste = { margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' } as const
   return (
-    <aside aria-label={M('tk.kutu')} data-sag-kutu="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--kolon-mini, 160px)), 1fr))', gap: 'var(--bosluk-12)' }}>
-      <Card>
-        <div data-kutu="eksik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
-          <SectionHeading baslik={M('ca.k-eksik')} seviye={3} />
-          <p data-rozet="tip" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>
-            {`${M('pk.tip')}: ${HAD}`}
-          </p>
-          {eksik.length === 0 ? null : (
-            <p data-eksik-sayisi={eksik.length} style={{ margin: 0, fontWeight: 600 }}>
-              {M('tk.kk-eksik').replace('{n}', String(eksik.length))}
-            </p>
-          )}
-          <ul style={liste}>
-            {eksik.map((e) => (
-              <li key={e.id} data-eksik={e.id} style={satirStili}>
-                <span>{M(`pk.e-${e.id}`)}</span>
-                <Button tur="sade" onClick={() => onSekme(e.sekme)}>
-                  {M('kk.duzelt')}
-                </Button>
-              </li>
-            ))}
-            {(['tedarik', 'gtip'] as const).map((id) => (
-              <li key={id} data-eksik={id} data-olculemedi="" style={satirStili}>
-                <span>{M(`pk.e-${id}`)}</span>
-                <span>{HAD}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Card>
-      <Card>
-        <div data-kutu="teklif" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
-          <SectionHeading baslik={M('pk.k-teklif')} seviye={3} />
-          <ul style={liste}>
-            {(['tk.km-acik', 'tk.hz-kazanilan', 'pk.k-teklif-top'] as const).map((k) => (
-              <li key={k} style={satirStili}>
-                <span>{M(k)}</span>
-                <span>{HAD}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Card>
-      <Card>
-        <div data-kutu="bag" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
-          <SectionHeading baslik={M('pk.k-bag')} seviye={3} />
-          <ul style={liste}>
-            {bagSatiri(M('pk.s-iliski'), sayi.metin, 'iliski', sayi.durum)}
-            {bagSatiri(M('pk.s-agac'), HAD, 'agac')}
-            {bagSatiri(M('pk.s-tedarik'), HAD, 'tedarik')}
-          </ul>
-        </div>
-      </Card>
+    // Şablon: kayıt kartının SAĞ sütunu (PanelShell `kutu`; masaüstünde `--panel-sag-sutun` genişliğinde, dar ekranda içeriğin altına iner).
+    <aside aria-label={M('tk.kutu')} data-sag-kutu="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', minWidth: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))' }}>
+      <Kutu
+        kimlik="eksik"
+        baslik={M('ca.k-eksik')}
+        sag={eksik.length === 0 ? undefined : M('tk.kk-eksik').replace('{n}', String(eksik.length))}
+        sagOznitelik={eksik.length === 0 ? undefined : { 'data-eksik-sayisi': eksik.length }}
+        uyari={eksik.length > 0}
+      >
+        <ul style={liste}>
+          {eksik.map((e) => (
+            <Satir key={e.id} eksik={e.id} ad={M(`pk.e-${e.id}`)} deger={M('kk.duzelt')} onClick={() => onSekme(e.sekme)} />
+          ))}
+          {(['tedarik', 'gtip'] as const).map((id) => (
+            <Satir key={id} eksik={id} olculemedi ad={M(`pk.e-${id}`)} deger={HAD} />
+          ))}
+        </ul>
+      </Kutu>
+      <Kutu kimlik="teklif" baslik={M('pk.k-teklif')}>
+        <ul style={liste}>
+          {(['tk.km-acik', 'tk.hz-kazanilan', 'pk.k-teklif-top'] as const).map((k) => (
+            <Satir key={k} ad={M(k)} deger={HAD} />
+          ))}
+        </ul>
+      </Kutu>
+      <Kutu kimlik="bag" baslik={M('pk.k-bag')}>
+        <ul style={liste}>
+          <Satir id="iliski" ad={M('pk.s-iliski')} deger={sayi.metin} durum={sayi.durum} onClick={() => onSekme('iliski')} />
+          <Satir id="agac" ad={M('pk.s-agac')} deger={HAD} onClick={() => onSekme('agac')} />
+          <Satir id="tedarik" ad={M('pk.s-tedarik')} deger={HAD} onClick={() => onSekme('tedarik')} />
+        </ul>
+      </Kutu>
     </aside>
   )
 }

@@ -69,11 +69,35 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
     expect(within(panel).getByText(/ORNEK-A1-100/)).toBeTruthy()
   })
 
-  it('Teknik sekmesi örnek değerleri çizer (sözlükten çözülen debi ve ham anahtarlı ip_sinifi)', async () => {
+  it('Teknik sekmesi sözlükten çözülen debiyi çizer; adı olmayan ham anahtar (ip_sinifi, cap) ekrana çıkmaz', async () => {
     await ac('ORNEK-A1-125')
     fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
     expect(document.querySelector('[data-teknik="debi"]')).not.toBeNull()
-    expect((document.querySelector('[data-teknik="ip_sinifi"] input') as HTMLInputElement | null)?.value).toBe('IP44')
+    expect(document.querySelector('[data-teknik="ip_sinifi"]')).toBeNull()
+    expect(screen.queryByText(/ip_sinifi/)).toBeNull()
+    expect(screen.queryByText(/^cap$/)).toBeNull()
+  })
+
+  it('prototip ürünü AVE-13034: ad, seri, marka, teknik değerler ve fiyat prototiple aynı; komşu sonraki ORNEK-A1-100', async () => {
+    await ac('AVE-13034')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('12 kW Elektrikli Isıtıcı')
+    expect(screen.getAllByText(/AVE-13034/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/AVenS/).length).toBeGreaterThan(0)
+    // Genel (merkezi katalog): Seri, Tür, Marka + türün ilk üç liste sütunu sözlük adıyla (Nominal debi, Isıtma gücü, Uyumlu model).
+    const ozet = document.querySelector('[data-ozet-liste]') as HTMLElement
+    expect([...ozet.querySelectorAll('dt')].map((e) => e.textContent)).toEqual(['Seri', 'Tür', 'Marka', 'Nominal debi', 'Isıtma gücü', 'Uyumlu model'])
+    expect([...ozet.querySelectorAll('dd')].map((e) => e.textContent)).toEqual(['AVenS Elektrikli Kanal Isıtıcıları', 'Elektrikli Kanal Isıtıcıları', 'AVenS', '4.000 m³/h', '12 kW', 'AVenS 4000'])
+    fireEvent.click(screen.getByRole('tab', { name: 'Teknik' }))
+    const govde = document.querySelector('[data-kayit-govde]') as HTMLElement
+    expect(govde.textContent).toContain('380')
+    expect(govde.textContent).toContain('12')
+    expect(govde.textContent).toContain('4.000')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('AVE-13034 ortak örnek veriyi bozmaz: ORNEK-A1-100 önceki komşusu yok kalır', async () => {
+    await ac('ORNEK-A1-100')
+    expect(document.querySelector('[data-komsu-yok="onceki"]')).not.toBeNull()
   })
 
   it('EN: başlık İngilizce ad, kırıntı İngilizce adres; adres kodu kodlu gelse de çözülür', async () => {
@@ -89,7 +113,7 @@ describe('dolu kart: elle eklenen örnek ürün (ORNEK-A1-125)', () => {
 describe('merkezi katalog ürünü (ORNEK-A1-100)', () => {
   it('salt okunur bant çizilir; önceki komşu yoktur (ürün yok, okunamadı değil), sonraki vardır', async () => {
     await ac('ORNEK-A1-100')
-    expect(document.querySelector('[data-bant="unopim"]')).not.toBeNull()
+    expect(document.querySelector('[data-not="merkezi"]')).not.toBeNull()
     expect(document.querySelector('[data-komsu-yok="onceki"]')).not.toBeNull()
     expect(document.querySelector('[data-komsu-bag="sonraki"]')?.getAttribute('href')).toContain('ORNEK-A1-125')
     expect(screen.queryByRole('alert')).toBeNull()

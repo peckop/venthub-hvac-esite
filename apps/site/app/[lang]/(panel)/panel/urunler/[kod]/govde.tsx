@@ -9,7 +9,7 @@ import { KartDurumu } from '@/components/panel/urunler/kart-durumu'
 import { KartKabugu, type KartKabuguProps } from '@/components/panel/urunler/kart-kabugu'
 import type { UrunKartiMetni } from '@/components/panel/urunler/kart-metin'
 import { AgacSekmesi, AltKutular, GorselSekmesi, IliskiSekmesi, TedarikSekmesi } from '@/components/panel/urunler/kart-sekme-govdeleri'
-import { OzetBandi, UnopimBandi, YokSekmesi } from '@/components/panel/urunler/kart-sekmeleri'
+import { OzetFoto, OzetStok, YokSekmesi } from '@/components/panel/urunler/kart-sekmeleri'
 import { adresAdiniOku, yanKipiMi } from '@/components/panel/urunler/yan-kip'
 import type { Dil } from '@/lib/dil'
 import { KURULU_SAYFALAR, PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
@@ -206,9 +206,9 @@ function UrunKartiGovdesi({
   const unopim = kart !== null && kart.kaynak === 'unopim'
   const ad = kart === null ? null : dil === 'en' ? (kart.adEn ?? kart.adTr) : kart.adTr
   // Genel, Teknik ve Satış ve fiyat FORM olarak kabuğun içinde çizilir (kayıt durumu kabuktadır); veri ya da yazma yolu olmayan sekmeler burada,
-  // prototipteki yerinde (D-4, D-7): Görseller ve belgeler, Tedarik, İlişkiler (okuma var), Ürün ağacı ve Geçmiş (OPS: yalnız "Henüz açık değil").
+  // prototipteki yerinde (D-4, D-7): Görseller ve belgeler (okunan fotoğraflar gösterilir), Tedarik, İlişkiler (okuma var), Ürün ağacı ve Geçmiş (OPS: yalnız "Henüz açık değil").
   const paneller = {
-    gorsel: <GorselSekmesi metin={metin} dil={dil} />,
+    gorsel: <GorselSekmesi metin={metin} dil={dil} gorsel={gorsel} ad={ad ?? ''} />,
     tedarik: <TedarikSekmesi kart={kart} metin={metin} dil={dil} />,
     iliski: <IliskiSekmesi iliski={iliski} metin={metin} dil={dil} />,
     agac: <AgacSekmesi metin={metin} dil={dil} />,
@@ -235,8 +235,8 @@ function UrunKartiGovdesi({
       eylemler={kart === null ? ['foyden'] : [...(unopim ? [] : (['foyden'] as const)), 'sitede-gor', 'stok-hareket']}
       metin={metin}
       ilkSekme={ilkSekme}
-      ozet={kart === null ? undefined : <OzetBandi kart={kart} metin={metin} dil={dil} gorsel={gorsel} />}
-      bant={unopim ? <UnopimBandi metin={metin} /> : undefined}
+      foto={kart === null ? undefined : <OzetFoto kart={kart} metin={metin} dil={dil} gorsel={gorsel} />}
+      stok={kart === null ? undefined : <OzetStok kart={kart} metin={metin} dil={dil} gorsel={gorsel} />}
       komsu={komsu}
       sitedeGor={sitedeGor}
       iliskiOkuma={iliski}

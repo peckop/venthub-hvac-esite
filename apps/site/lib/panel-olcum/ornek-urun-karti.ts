@@ -14,6 +14,11 @@ export const ORNEK_KART_SKULARI = {
   dolu: 'ORNEK-A1-125',
   /** Merkezi katalog ürünü (kaynak `unopim`): salt okunur bant, ilişkisiz, yalnız sonraki komşu. */
   merkezi: 'ORNEK-A1-100',
+  /**
+   * Prototip eşdeğeri (URN-404 yan yana ölçüm): `PanelUrun.dc.html`'in katalog ürünü AVE-13034, prototip katalog kaydı `katalog-2026-10-04.json` `urun["AVE-13034"]` ile AYNI değerlerle
+   * (ad, seri, marka, teknik değerler, net fiyat). Yalnız ürün kartı ölçüm rotasında vardır (`urunKartiOlcumVerisi`); ortak ölçüm verisine (Ürünler, Görseller listeleri) EKLENMEZ.
+   */
+  prototip: 'AVE-13034',
 } as const
 
 const GUNCELLEME = '2026-12-20T09:00:00.000000+00:00'
@@ -105,6 +110,114 @@ export function urunKartiTablolari(kiraciId: string): Readonly<Record<string, re
       { tenant_id: kiraciId, kaynak_model_id: 'md-2', hedef_model_id: 'md-1', tur: 'alternatif', sira: 2 },
       { tenant_id: kiraciId, kaynak_model_id: 'md-2', hedef_model_id: 'md-3', tur: 'aksesuar', sira: 1 },
     ],
+  }
+}
+
+const AVE_MODEL_ID = 'md-7'
+const AVE_AILE_AD = 'AVenS Elektrikli Kanal Isıtıcıları'
+
+/** Prototip katalog kaydı AVE-13034 (`katalog-2026-10-04.json`): adı, serisi, markası, teknik değerleri (`t`) ve net fiyatı (`p[0]`, KDV hariç) AYNIDIR; stok ve ilişki verisi prototipte de yoktur. */
+const AVE_MODEL: PanelSatir = {
+  id: AVE_MODEL_ID,
+  aile_id: 'a-4',
+  sku: ORNEK_KART_SKULARI.prototip,
+  model_kodu: null,
+  slug_en: null,
+  ad_tr: '12 kW Elektrikli Isıtıcı',
+  ad_en: '12 kW Electric Duct Heater',
+  kisa_aciklama_tr: null,
+  kisa_aciklama_en: null,
+  // Prototip değerleri: faz 3, 380 V, 50 Hz, 12 kW (12000 W), uyumlu model AVenS 4000, nominal debi 4000 m³/h.
+  teknik: { phase: 3, voltage_v: [380, 'V'], frequency_hz: [50, 'Hz'], heating_power_w: [12, 'kW'], compatible_model: 'AVenS 4000', nominal_delivery_m3h: [4000, 'm³/h'] },
+  ekstra: null,
+  durum: 'yayinda',
+  teklif_modu: false,
+  kdv_orani: 20,
+  kaynak: 'unopim',
+  updated_at: GUNCELLEME,
+}
+
+/** Ürünler liste RPC'sinin satır biçimi (`ornek-veri.ts` `ORNEK_MODELLER` ile aynı kolonlar) + tür adı; fiyat prototipin net (KDV hariç) liste fiyatıdır. */
+const AVE_LISTE_SATIRI: PanelSatir = {
+  id: AVE_MODEL_ID,
+  sku: ORNEK_KART_SKULARI.prototip,
+  model_kodu: null,
+  ad_tr: '12 kW Elektrikli Isıtıcı',
+  ad_en: '12 kW Electric Duct Heater',
+  aile_id: 'a-4',
+  aile_ad_tr: AVE_AILE_AD,
+  marka_ad: 'AVenS',
+  durum: 'yayinda',
+  teklif_modu: false,
+  kdv_orani: 20,
+  gorsel_sayisi: 1,
+  stok_adedi: null,
+  fiyat: { min: 43925.11, max: 43925.11, para_birimi: 'TRY' },
+  tur_ad_tr: 'Elektrikli Kanal Isıtıcıları',
+  tur_ad_en: 'Electric Duct Heaters',
+}
+
+/** Prototip katalog kaydının tek fotoğrafı (`g[0]`); yol medya adresi kısıtına uyar. */
+const AVE_FOTO = 'https://medya.venthub.com.tr/urun/5da7ffe7a72f2ab1.webp'
+
+/** `ozellik-sozlugu-2026-10-04.json` karşılıkları: alan adı (TR, EN), grup ve birim prototipteki gibidir. */
+const AVE_OZELLIKLERI = [
+  { anahtar: 'phase', etiket_tr: 'Faz', etiket_en: 'Phase', grup: 'elektrik', birim: null, sira: 10 },
+  { anahtar: 'voltage_v', etiket_tr: 'Besleme gerilimi', etiket_en: 'Supply voltage', grup: 'elektrik', birim: 'V', sira: 11 },
+  { anahtar: 'frequency_hz', etiket_tr: 'Frekans', etiket_en: 'Frequency', grup: 'elektrik', birim: 'Hz', sira: 13 },
+  { anahtar: 'heating_power_w', etiket_tr: 'Isıtma gücü', etiket_en: 'Heating power', grup: 'performans', birim: null, sira: 42 },
+  { anahtar: 'nominal_delivery_m3h', etiket_tr: 'Nominal debi', etiket_en: 'Nominal airflow', grup: 'performans', birim: 'm³/h', sira: 11 },
+  { anahtar: 'compatible_model', etiket_tr: 'Uyumlu model', etiket_en: 'Compatible model', grup: 'diger', birim: null, sira: 21 },
+] as const
+
+const islevMi = (x: unknown): x is ListeIslevi => typeof x === 'function'
+
+/** Kart SKU çözümlemesi (`p_sirala = sku`, `p_boyut = 200`, ilk sayfa) için listeye prototip ürününü ekler; arama SKU'ya uymuyorsa ekleme yapmaz. */
+function listeyeEkle(taban: ListeIslevi): ListeIslevi {
+  return (arguman) => {
+    const yanit = taban(arguman)
+    if (arguman.p_sirala !== 'sku' || arguman.p_boyut !== 200 || (arguman.p_sayfa !== undefined && arguman.p_sayfa !== 1)) return yanit
+    if (!nesneMi(yanit) || !Array.isArray(yanit.satirlar)) return yanit
+    const ara = typeof arguman.p_ara === 'string' ? arguman.p_ara.trim().toLowerCase() : ''
+    if (ara !== '' && !ORNEK_KART_SKULARI.prototip.toLowerCase().includes(ara)) return yanit
+    return { ...yanit, toplam: typeof yanit.toplam === 'number' ? yanit.toplam + 1 : yanit.toplam, satirlar: [...(yanit.satirlar as unknown[]), AVE_LISTE_SATIRI] }
+  }
+}
+
+/**
+ * Ürün kartı ölçüm rotasının VERİSİ (URN-404): ortak ölçüm verisi + prototip eşdeğeri AVE-13034. Eklenenler yalnız kart okumalarının bulduğu yerlerdedir: kart SKU çözümleme listesi, model okuma RPC'si,
+ * görsel galerisi, teknik özellik sözlüğü ve tür satırı. Ortak ölçüm verisi (`PANEL_OLCUM_VERISI`) DEĞİŞMEZ: Ürünler listesi, Görseller ve Teknik alanlar ekranlarının sayıları ve ORNEK-A1-100'ün
+ * komşuları aynen kalır (AVE-13034 `katalog_model` tablosuna girmez: komşu okuması onu yalnız kendi kartında "sonraki: ORNEK-A1-100" olarak görür).
+ */
+export function urunKartiOlcumVerisi(taban: PanelOlcumVerisi): PanelOlcumVerisi {
+  const T = taban.kullanici.kiraciId
+  const liste = taban.rpcler.katalog_panel_model_liste
+  const oku = taban.rpcler.katalog_panel_model_oku
+  const tablo = (ad: string): readonly PanelSatir[] => taban.tablolar[ad] ?? []
+  return {
+    ...taban,
+    tablolar: {
+      ...taban.tablolar,
+      katalog_model_gorsel: [
+        ...tablo('katalog_model_gorsel'),
+        { id: 'g-ave-1', tenant_id: T, model_id: AVE_MODEL_ID, yol: AVE_FOTO, foto_turu: 'model', sira: 1, alt_tr: '12 kW Elektrikli Isıtıcı', alt_en: '12 kW Electric Duct Heater', durum: 'yayinda', created_at: '2026-12-11T10:00:00Z' },
+      ],
+      katalog_kategori: [
+        ...tablo('katalog_kategori'),
+        { id: 'k-3', tenant_id: T, kod: 'elektrikli-kanal-isiticilari', ad_tr: 'Elektrikli Kanal Isıtıcıları', ad_en: 'Electric Duct Heaters', baslik: false, durum: 'yayinda', kart_kolonlari: ['nominal_delivery_m3h', 'heating_power_w', 'compatible_model'] },
+      ],
+      katalog_ozellik_grup: [
+        ...tablo('katalog_ozellik_grup'),
+        { tenant_id: T, kod: 'elektrik', etiket_tr: 'Elektrik', etiket_en: 'Electrical', sira: 3, durum: 'yayinda' },
+        { tenant_id: T, kod: 'diger', etiket_tr: 'Diğer özellikler', etiket_en: 'Other features', sira: 6, durum: 'yayinda' },
+      ],
+      katalog_ozellik: [...tablo('katalog_ozellik'), ...AVE_OZELLIKLERI.map((o): PanelSatir => ({ tenant_id: T, ...o, durum: 'yayinda' }))],
+    },
+    rpcler: {
+      ...taban.rpcler,
+      ...(islevMi(liste) ? { katalog_panel_model_liste: listeyeEkle(liste) } : {}),
+      ...(islevMi(oku) ? { katalog_panel_model_oku: (arguman: Record<string, unknown>): unknown => (arguman.p_id === AVE_MODEL_ID ? AVE_MODEL : oku(arguman)) } : {}),
+    },
   }
 }
 

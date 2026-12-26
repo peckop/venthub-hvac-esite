@@ -176,33 +176,43 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
     expect(screen.getByRole('tab', { name: 'Genel' }).getAttribute('aria-selected')).toBe('true')
   })
 
-  it('salt okunur bant görünür; yalnız durum, teklif modu ve KDV satırları yazılabilir işaretli (VB-12..14)', async () => {
+  it('merkezi katalog notu Temel bilgiler altında (ayrı bant yok); Genel salt okunur, durum, teklif modu ve KDV Satış ve fiyat sekmesinde yazılabilir (VB-12..14)', async () => {
     await ac(tamam())
-    const bant = document.querySelector('[data-bant="unopim"]') as HTMLElement
-    expect(bant.textContent).toContain('VentHub kataloğundan gelir')
+    expect(document.querySelector('[data-bant="unopim"]')).toBeNull()
+    expect(document.querySelector('[data-not="merkezi"]')?.textContent).toContain('VentHub kataloğundan gelir')
     const yazilabilir = (): (string | null)[] => [...document.querySelectorAll('[data-alan][data-yazilabilir="true"]')].map((e) => e.getAttribute('data-alan')).sort()
-    // UK-13 (OPS 26 Aralık): teklif modu ve KDV Genel'den Satış ve fiyat sekmesine taşındı; üç alan iki sekmede birlikte eski kümedir.
-    expect(yazilabilir()).toEqual(['durum'])
-    expect(document.querySelectorAll('[data-alan][data-yazilabilir="false"]').length).toBeGreaterThanOrEqual(6)
+    // Şablon: merkezi katalog ürününün Genel sekmesinde yazılabilir alan yoktur (Seri, Tür, Marka özet satırları); durum, teklif modu ve KDV firmaya aittir.
+    expect(yazilabilir()).toEqual([])
+    expect(document.querySelectorAll('[data-ozet-liste] [data-alan][data-yazilabilir="false"]').length).toBe(3)
     fireEvent.click(screen.getByRole('tab', { name: 'Satış ve fiyat' }))
-    expect(yazilabilir()).toEqual(['kdv_orani', 'teklif_modu'])
+    expect(yazilabilir()).toEqual(['durum', 'kdv_orani', 'teklif_modu'])
+    expect(document.querySelector('[data-bolum="satis"]')?.textContent).toContain('firmaya aittir')
   })
 
-  it('Genel: değerler, seri/marka, maddeler; boş alan "–"; kod değiştirme devre dışı "Henüz açık değil" (EV-12)', async () => {
+  it('Genel (merkezi katalog): Seri, Tür, Marka özet satırları; ürün kodu, model adı ve durum formu yok; açıklama verisi varsa okunur (EV-12)', async () => {
     await ac(tamam({ marka_ad: null }, { ad_en: null, kisa_aciklama_en: null }))
+    const satir = (alan: string): string => (document.querySelector(`[data-alan="${alan}"]`)?.textContent ?? '').replace(/\s+/g, ' ')
+    expect(satir('aile_id')).toContain('Lineo')
+    expect(satir('marka')).toContain('–')
+    expect(document.querySelector('[data-alan="sku"]')).toBeNull()
+    expect(document.querySelector('[data-alan="ad_tr"]')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Kodu değiştir/ })).toBeNull()
+    expect(satir('kisa_aciklama_tr')).toContain('Sessiz fan')
+    expect(satir('ekstra')).toContain('Enerji sınıfı A')
+    fireEvent.click(screen.getByRole('tab', { name: 'Satış ve fiyat' }))
+    expect(satir('durum')).toContain('Görünür')
+    expect(satir('teklif_modu')).toContain('Yalnız teklif')
+    expect((screen.getByLabelText(/KDV oranı/) as HTMLInputElement).value).toBe('20')
+  })
+
+  it('Genel (elle eklenen ürün): ürün kodu, model kodu, ad ve durum görünür; kod değiştirme devre dışı "Henüz açık değil" (EV-12)', async () => {
+    await ac(tamam({ marka_ad: null, kaynak: 'panel' }, { kaynak: 'panel', ad_en: null, kisa_aciklama_en: null }))
     const satir = (alan: string): string => (document.querySelector(`[data-alan="${alan}"]`)?.textContent ?? '').replace(/\s+/g, ' ')
     expect(satir('sku')).toContain('FAN-1')
     expect(satir('model_kodu')).toContain('MK-1')
     expect(satir('aile_id')).toContain('Lineo')
     expect(satir('marka')).toContain('–')
-    expect(satir('ad_en')).toContain('–')
-    expect(satir('kisa_aciklama_tr')).toContain('Sessiz fan')
-    expect(satir('ekstra')).toContain('Enerji sınıfı A')
     expect(satir('durum')).toContain('Görünür')
-    fireEvent.click(screen.getByRole('tab', { name: 'Satış ve fiyat' }))
-    expect(satir('teklif_modu')).toContain('Yalnız teklif')
-    expect((screen.getByLabelText(/KDV oranı/) as HTMLInputElement).value).toBe('20')
-    fireEvent.click(screen.getByRole('tab', { name: 'Genel' }))
     const kod = screen.getByRole('button', { name: /Kodu değiştir/ }) as HTMLButtonElement
     expect(kod.disabled).toBe(true)
     expect(kod.textContent).toContain('Henüz açık değil')
@@ -216,24 +226,28 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
       expect(d.disabled, String(ad)).toBe(true)
       expect(d.getAttribute('title'), String(ad)).toBe('Henüz açık değil')
     }
-    for (const ad of [/^Kaydet$/, /Değişiklikleri geri al/]) expect((screen.getByRole('button', { name: ad }) as HTMLButtonElement).disabled, String(ad)).toBe(true)
+    expect((screen.getByRole('button', { name: /^Kaydet$/ }) as HTMLButtonElement).disabled).toBe(true)
+    // Vazgeç yalnız değişiklik varken çizilir (URN-404, şablon sırası)
+    expect(screen.queryByRole('button', { name: /Değişiklikleri geri al/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Föyden doldur/ })).toBeNull()
   })
 
   it('özet bandı: stok verisi yoksa ve diğer kutular "Henüz açık değil"; satış fiyatı liste satırından (UK-3)', async () => {
     await ac(tamam())
     const bant = document.querySelector('[data-kayit-ozet]') as HTMLElement
-    for (const ad of ['Stok', 'Yolda', 'Ayrılmış', 'Son alış', 'Satış fiyatı']) expect(within(bant).getByText(ad), ad).toBeTruthy()
+    for (const ad of ['Stok', 'Yolda', 'Ayrılmış', 'Son alış', 'Satış fiyatı · KDV hariç']) expect(within(bant).getByText(ad), ad).toBeTruthy()
+    // Veri yolu olmayan kutuda değer çizgi, "Henüz açık değil" ekran okuyucuda ve ipucunda (kutu şablon yüksekliğinde kalır).
     expect(within(bant).getAllByText('Henüz açık değil')).toHaveLength(4)
+    expect(bant.querySelectorAll('[data-ozet-kutu][title="Henüz açık değil"]')).toHaveLength(4)
     expect(within(bant).getByText('₺1.250')).toBeTruthy()
   })
 
-  it('Teknik: ham anahtar, birimli değer ve "alan sözlüğü henüz açık değil" notu (EV-2)', async () => {
+  it('Teknik: adı özellik sözlüğünde olmayan anahtar ekrana çıkmaz (ham anahtar görünmez), not yazar (EV-2)', async () => {
     await ac(tamam(), 'FAN-1', { sekme: 'teknik' })
-    expect(document.querySelector('[data-not="ham-anahtar"]')?.textContent).toContain('alan sözlüğü henüz açık değil')
-    const debi = document.querySelector('[data-teknik="debi"]') as HTMLElement
-    expect(debi.textContent).toContain('1.250 m3/h')
-    expect(document.querySelector('[data-teknik="ip"]')?.textContent).toContain('IP44')
+    expect(document.querySelector('[data-not="ham-anahtar"]')?.textContent).toContain('sözlüğünde olmayan')
+    expect(document.querySelector('[data-teknik="debi"]')).toBeNull()
+    expect(document.querySelector('[data-teknik="ip"]')).toBeNull()
+    expect(screen.queryByText(/^debi$/)).toBeNull()
   })
 
   it('Teknik boşsa boş-durum metni; satır uydurulmaz (K7)', async () => {
@@ -249,7 +263,9 @@ describe('ürün kartı: UnoPIM ürünü (UK-1, UK-2, UK-3, UK-6, HL-6)', () => 
       fireEvent.click(screen.getByRole('tab', { name: ad }))
       const panel = screen.getByRole('tabpanel', { name: ad })
       expect(within(panel).getAllByRole('heading', { name: baslik }).length, ad).toBeGreaterThan(0)
-      expect(within(panel).getAllByText('Henüz açık değil').length, ad).toBeGreaterThan(0)
+      // kapalı alanlar girdi görünümünde, ipucu placeholder'dadır; metin düğümü olmayabilir
+      const kapali = panel.querySelectorAll('[data-henuz-acik], input[placeholder="Henüz açık değil"], textarea[placeholder="Henüz açık değil"]').length
+      expect(kapali + within(panel).queryAllByText('Henüz açık değil').length, ad).toBeGreaterThan(0)
     }
   })
 

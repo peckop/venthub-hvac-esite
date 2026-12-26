@@ -7,7 +7,7 @@ import { urunKartiniOku } from '@/lib/panel/urunler/kart-okuma'
 import { turIlkUcAlan } from '@/lib/panel/urunler/kart-sozluk'
 import { kiraciKimligiOku } from '@/lib/panel/urunler/kiraci'
 import { OLCUM_KIRACI_ID, PANEL_OLCUM_BOS_VERISI, PANEL_OLCUM_VERISI } from './ornek-veri'
-import { ORNEK_KART_SKULARI, urunKartiBosVerisi } from './ornek-urun-karti'
+import { ORNEK_KART_SKULARI, urunKartiBosVerisi, urunKartiOlcumVerisi } from './ornek-urun-karti'
 import { sahtePanelIstemcisi } from './sahte-istemci'
 
 /**
@@ -132,5 +132,28 @@ describe('sahte istemci lt ve gt süzgeçleri', () => {
     expect(turFarkli.data).toEqual([])
     const turFarkli2 = await k.from('katalog_marka').select('id').lt('sira', 'z')
     expect(turFarkli2.data).toEqual([])
+  })
+})
+
+describe('prototip ürünü AVE-13034 (urunKartiOlcumVerisi)', () => {
+  const kartIstemcisi = () => sahtePanelIstemcisi(urunKartiOlcumVerisi(PANEL_OLCUM_VERISI))
+  const AVE = ORNEK_KART_SKULARI.prototip
+
+  it('prototiple aynı ad, seri, marka ve teknik değerler okunur', async () => {
+    const okuma = await urunKartiniOku(kartIstemcisi(), OLCUM_KIRACI_ID, AVE)
+    expect(okuma.durum).toBe('tamam')
+    if (okuma.durum !== 'tamam') return
+    const k = okuma.kart
+    expect({ sku: k.sku, tr: k.adTr, en: k.adEn, marka: k.markaAd, kaynak: k.kaynak }).toEqual({ sku: 'AVE-13034', tr: '12 kW Elektrikli Isıtıcı', en: '12 kW Electric Duct Heater', marka: 'AVenS', kaynak: 'unopim' })
+    expect(k.teknik.map((t) => t.anahtar).sort()).toEqual(['compatible_model', 'frequency_hz', 'heating_power_w', 'nominal_delivery_m3h', 'phase', 'voltage_v'])
+  })
+
+  it('ortak ölçüm verisi DEĞİŞMEZ: AVE yalnız kart varyantında vardır, ORNEK-A1-100 önceki komşusu yok kalır', async () => {
+    const ortak = await urunKartiniOku(istemci(), OLCUM_KIRACI_ID, AVE)
+    expect(ortak.durum).not.toBe('tamam')
+    const bas = await komsulariOku(kartIstemcisi(), OLCUM_KIRACI_ID, MERKEZI, 'tr')
+    expect(bas.onceki).toBeNull()
+    const ave = await komsulariOku(kartIstemcisi(), OLCUM_KIRACI_ID, AVE, 'tr')
+    expect(ave.sonraki?.sku).toBe(MERKEZI)
   })
 })

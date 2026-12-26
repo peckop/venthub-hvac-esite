@@ -9,16 +9,17 @@ import type { Dil } from '@/lib/dil'
 import { urunKartiAdresi } from '@/lib/panel/adres'
 import type { IliskiTuru } from '@/lib/panel/urun-iliskileri/tipler'
 import { fiyatYaz } from '@/lib/panel/urunler/bicim'
+import type { KartGorselOkuma } from '@/lib/panel/urunler/kart-gorsel'
 import type { KartIliskiOkuma, KartIliskisi } from '@/lib/panel/urunler/kart-iliski'
 import type { UrunKarti } from '@/lib/panel/urunler/kart-tipleri'
 
 import type { UrunKartiMetni } from './kart-metin'
-import { kutu } from './kart-sekmeleri'
+import { kutu, UrunAramaKutusu } from './kart-sekmeleri'
 
 /**
- * Ürün kartı FORMSUZ sekme gövdeleri ve sekme altı kutular (URN-404; UK-11, UK-14..UK-17, UK-23, UK-24; VB-5, VB-10, VB-11, VB-20, EV-3..EV-9, EV-13, EV-14).
- * Sunucu bileşenleri: durum yok. Veri ya da yazma yolu olmayan her öğe prototipteki yerinde çizilir ve "Henüz açık değil" yazar (D-4, D-7: gizlenmez);
- * hiçbirinde yazma çağrısı yoktur, düğmeler devre dışıdır. Okuması olan tek veri İlişkilerdir (`katalog_model_iliski`, EV-8; yalnız okuma).
+ * Ürün kartı FORMSUZ sekme gövdeleri ve sekme altı kutu (URN-404; UK-11, UK-14..UK-17, UK-23, UK-24; VB-5, VB-10, VB-11, VB-20, EV-3..EV-9, EV-13, EV-14).
+ * Sunucu bileşenleri: durum yok. Veri ya da yazma yolu olmayan her öğe şablondaki yerinde çizilir ve "Henüz açık değil" yazar (D-4, D-7: gizlenmez);
+ * hiçbirinde yazma çağrısı yoktur, düğmeler devre dışıdır. Okuması olan tek veri İlişkilerdir (`katalog_model_iliski`, EV-8; yalnız okuma) ve fotoğraflardır (`katalog_model_gorsel`).
  */
 
 interface Ortak {
@@ -45,11 +46,12 @@ function PasifDugme({ ad, metin }: { ad: string; metin: UrunKartiMetni }) {
   )
 }
 
+/** Bölüm: h2 başlık (16/700, kayıt gövdesi jetonları) + isteğe bağlı alt yazı + kart. */
 function Bolum({ baslik, alt, children }: { baslik: string; alt?: string; children: ReactNode }) {
   return (
     <section style={kutu} aria-label={baslik}>
-      <SectionHeading baslik={baslik} seviye={3} />
-      {alt === undefined ? null : <p style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>{alt}</p>}
+      <SectionHeading baslik={baslik} />
+      {alt === undefined ? null : <p style={{ margin: 0, fontSize: 'var(--size-caption)' }}>{alt}</p>}
       <Card>
         <div style={kutu}>{children}</div>
       </Card>
@@ -57,23 +59,24 @@ function Bolum({ baslik, alt, children }: { baslik: string; alt?: string; childr
   )
 }
 
-/** UK-24: ürün ekleme tek mekanizması (arama kutusu, "+ Yeni ürün", "Ürün seç"); arka ucu yok, hepsi yerinde pasif. */
-function UrunEkleKutusu({ ad, metin }: { ad: string; metin: UrunKartiMetni }) {
-  return (
-    <div data-urun-ekle="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)' }}>
-      <PasifDugme ad={ad} metin={metin} />
-      <PasifDugme ad={M(metin, 'pp.ac')} metin={metin} />
-      <PasifDugme ad={M(metin, 'tk.yeni-urun')} metin={metin} />
-      <span style={{ fontSize: 'var(--size-body-small)' }}>{M(metin, 'pu.henuz-acik-degil')}</span>
-    </div>
-  )
-}
-
-/** UK-11 (VB-10, VB-11, EV-3, EV-4): Görseller ve belgeler; görsel ve belge yazma/okuma yolu yok. */
-export function GorselSekmesi({ metin }: Ortak) {
+/**
+ * UK-11 (VB-10, VB-11, EV-3, EV-4): Görseller ve belgeler. Okunan fotoğraflar küçük resim ızgarası olarak gösterilir (şablon `gorselSalt`); fotoğraf ekleme ve belge yazma yolu yok:
+ * düğmeler yerinde pasif. Görsel okunamadıysa ızgara çizilmez (yanlış "fotoğraf yok" denmez).
+ */
+export function GorselSekmesi({ metin, gorsel = { durum: 'bos' }, ad = '' }: Ortak & { gorsel?: KartGorselOkuma; ad?: string }) {
+  const gorseller = gorsel.durum === 'tamam' ? gorsel.gorseller : []
   return (
     <div style={kutu} data-sekme-yok="">
       <Bolum baslik={M(metin, 'pk.gorseller')} alt={M(metin, 'pk.gorsel-alt')}>
+        {gorseller.length === 0 ? null : (
+          <ul data-gorsel-izgara="" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(var(--kolon-mini), 1fr))', gap: 'var(--bosluk-8)' }}>
+            {gorseller.map((g, i) => (
+              <li key={`${i}-${g.adres}`} style={{ aspectRatio: '1', display: 'grid', placeItems: 'center', overflow: 'hidden', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-card))' }}>
+                <img src={g.adres} alt={g.altTr ?? g.altEn ?? ad} width={120} height={120} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+              </li>
+            ))}
+          </ul>
+        )}
         <div>
           <PasifDugme ad={M(metin, 'pk.gorsel-ekle')} metin={metin} />
         </div>
@@ -98,22 +101,23 @@ export function TedarikSekmesi({ kart, metin, dil }: Ortak & { kart: UrunKarti |
   const HAD = M(metin, 'pu.henuz-acik-degil')
   return (
     <div style={kutu} data-sekme-yok="">
-      <RecordSummary
-        etiket={M(metin, 'pk.s-tedarik')}
-        ogeler={[
-          { ad: M(metin, 'pk.o-satis'), deger: (kart === null ? null : fiyatYaz(kart.fiyat, dil)) ?? HAD },
-          { ad: M(metin, 'pk.o-alis'), deger: HAD },
-          { ad: M(metin, 'pk.o-marj'), deger: HAD },
-        ]}
-      />
-      <Bolum baslik={M(metin, 'pk.s-tedarik')} alt={M(metin, 'pk.tedarik-alt')}>
+      <section style={kutu} aria-label={M(metin, 'pk.s-tedarik')}>
+        <SectionHeading baslik={M(metin, 'pk.s-tedarik')} alt={M(metin, 'pk.tedarik-alt')} />
+        <RecordSummary
+          etiket={M(metin, 'pk.s-tedarik')}
+          ogeler={[
+            { ad: M(metin, 'pk.o-satis'), deger: (kart === null ? null : fiyatYaz(kart.fiyat, dil)) ?? HAD },
+            { ad: M(metin, 'pk.o-alis'), deger: HAD },
+            { ad: M(metin, 'pk.o-marj'), deger: HAD },
+          ]}
+        />
+        <p data-henuz-acik="" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>
+          {HAD}
+        </p>
         <div>
           <PasifDugme ad={M(metin, 'pk.td-ekle')} metin={metin} />
         </div>
-        <p data-henuz-acik="" style={{ margin: 0 }}>
-          {HAD}
-        </p>
-      </Bolum>
+      </section>
     </div>
   )
 }
@@ -124,7 +128,7 @@ function IliskiSatirlari({ satirlar, metin, dil, kaldir }: Ortak & { satirlar: r
   return (
     <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
       {satirlar.map((r) => (
-        <li key={`${r.kod}:${r.tur}`} data-iliski={r.kod} data-tur={r.tur} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-16)' }}>
+        <li key={`${r.kod}:${r.tur}`} data-iliski={r.kod} data-tur={r.tur} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-16)', paddingBlock: 'var(--bosluk-8)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>
           <span style={{ flex: '1 1 var(--kolon-mini, 160px)', minWidth: 0, overflowWrap: 'anywhere', fontWeight: 600 }}>{iliskiAdi(r, dil)}</span>
           <span style={{ fontSize: 'var(--size-body-small)' }}>{r.kod}</span>
           <span style={{ fontSize: 'var(--size-body-small)' }}>{M(metin, TUR_ANAHTARI[r.tur])}</span>
@@ -147,60 +151,49 @@ function IliskiGovdesi({ iliski, metin, dil, kaldir, haric }: Ortak & { iliski: 
   return <IliskiSatirlari satirlar={satirlar} metin={metin} dil={dil} kaldir={kaldir} />
 }
 
-/** UK-15 (EV-8): İlişkiler. Okuma `katalog_model_iliski`den (yalnız okuma); ekleme ve kaldırma yazma yolu olmadığından pasif, yerinde. */
+/** UK-15 (EV-8): İlişkiler. Okuma `katalog_model_iliski`den (yalnız okuma); ekleme kutusu (ProductQuickAdd karşılığı) ve kaldırma yazma yolu olmadığından kapalı, yerinde. */
 export function IliskiSekmesi({ iliski, metin, dil }: Ortak & { iliski: KartIliskiOkuma }) {
   return (
-    <Bolum baslik={M(metin, 'pk.s-iliski')} alt={M(metin, 'pk.il-alt')}>
+    <section style={kutu} aria-label={M(metin, 'pk.s-iliski')}>
+      <SectionHeading baslik={M(metin, 'pk.s-iliski')} alt={M(metin, 'pk.il-alt')} />
+      <UrunAramaKutusu ad={M(metin, 'pk.il-ekle')} metin={metin} />
       <IliskiGovdesi iliski={iliski} metin={metin} dil={dil} kaldir />
-      <UrunEkleKutusu ad={M(metin, 'pk.il-ekle')} metin={metin} />
-    </Bolum>
+    </section>
   )
 }
 
-/** UK-16 (VB-20, EV-8): Ürün ağacı; tablo ve yazma yolu yok. Bileşen toplamı da aynı kaynaktan olduğundan "Henüz açık değil". */
+/** UK-16 (VB-20, EV-8): Ürün ağacı; tablo ve yazma yolu yok. Bileşen ekleme kutusu kapalı, yerinde; toplam da aynı kaynaktan olduğundan "Henüz açık değil". */
 export function AgacSekmesi({ metin }: Ortak) {
   return (
     <div data-sekme-yok="">
-      <Bolum baslik={M(metin, 'pk.s-agac')} alt={M(metin, 'pk.agac-alt')}>
-        <p data-henuz-acik="" style={{ margin: 0 }}>
+      <section style={kutu} aria-label={M(metin, 'pk.s-agac')}>
+        <SectionHeading baslik={M(metin, 'pk.s-agac')} alt={M(metin, 'pk.agac-alt')} />
+        <UrunAramaKutusu ad={M(metin, 'pk.ag-ekle')} metin={metin} />
+        <p data-henuz-acik="" style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>
           {M(metin, 'pu.henuz-acik-degil')}
         </p>
-        <UrunEkleKutusu ad={M(metin, 'pk.ag-ekle')} metin={metin} />
-      </Bolum>
+      </section>
     </div>
   )
 }
 
 /**
- * UK-23: sekme gövdesinin altındaki altı kutu (yalnız kayıtlı üründe, her sekmede, bu sırayla). Kaynağı olmayan kutu gizlenmez, yerinde çizilir ve
- * "Henüz açık değil" yazar (OPS 24 Aralık, D-4/D-7). "Birlikte kullanılan ürünler" İlişkilerden gerçek okunur (Uyumsuz hariç); stok ve fiyat sütunları
- * stok hareketi ve fiyat okuması gelene dek yazılmaz. Yetki ve paket anahtarı ayrımı (Moderatör vb.) sunucuda rol bilgisi gelince eklenir.
+ * UK-23: sayfanın altındaki bölümler. Şablonda (`PanelUrun.dc.html:53`) altı bölümün her biri YALNIZ verisi varken çizilir (`ekUbVar`, `ekSatisVar`, `ekDepoVar`, `ekIlgiliVar`, `ekShVar`, `ekAlisVar`)
+ * ve hiçbir sekmenin içinde değildir. Burada yalnız "Birlikte kullanılan ürünler" okunur (İlişkilerden, Uyumsuz hariç) ve yalnız gösterecek satırı varken ya da okuma hatası varken çizilir
+ * (hata sessiz geçilmez); kayıt yok ≠ okunamadı ≠ yetkisiz. Son teklifler ve siparişler, Son 12 ay satış, Depolara göre stok, Son stok hareketleri ve Alış fiyatı geçmişi için okuma yolu yok (teklif, stok
+ * hareketi, fiyat okuması gelmedi): bu beşi ÇİZİLMEZ, "Henüz açık değil" kutusu da konmaz. Sunucuda rol bilgisi gelince yetki ayrımı eklenir.
  */
 export function AltKutular({ iliski, metin, dil }: Ortak & { iliski: KartIliskiOkuma }) {
-  const HAD = M(metin, 'pu.henuz-acik-degil')
-  const bos = (id: string, ad: string): ReactNode => (
-    <section key={id} data-alt-kutu={id} style={kutu} aria-label={ad}>
-      <SectionHeading baslik={ad} seviye={3} />
-      <Card>
-        <p data-henuz-acik="" style={{ margin: 0 }}>
-          {HAD}
-        </p>
-      </Card>
-    </section>
-  )
+  const gosterilecek = iliski.durum === 'tamam' ? iliski.satirlar.filter((r) => r.tur !== 'uyumsuz').length > 0 : iliski.durum === 'yetkisiz' || iliski.durum === 'olculemedi'
+  if (!gosterilecek) return null
   return (
     <div data-alt-kutular="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
-      {bos('ub', M(metin, 'ur.ek-ub'))}
-      {bos('satis', M(metin, 'ur.ek-satis'))}
-      {bos('depo', M(metin, 'ur.ek-depo'))}
       <section data-alt-kutu="ilgili" style={kutu} aria-label={M(metin, 'ur.ek-ilgili')}>
-        <SectionHeading baslik={M(metin, 'ur.ek-ilgili')} seviye={3} />
+        <SectionHeading baslik={M(metin, 'ur.ek-ilgili')} />
         <Card>
           <IliskiGovdesi iliski={iliski} metin={metin} dil={dil} kaldir={false} haric="uyumsuz" />
         </Card>
       </section>
-      {bos('hareket', M(metin, 'ur.ek-sh'))}
-      {bos('alis', M(metin, 'ur.ek-alis'))}
     </div>
   )
 }

@@ -16,19 +16,22 @@ export default async function PanelOlcumUrunKartiSayfasi({ params, searchParams 
   if (process.env.NODE_ENV === 'production') notFound()
   const { panelOlcumKapisi } = await import('@/lib/panel-olcum/ortam')
   await panelOlcumKapisi()
-  const { panelOlcumIstemcisi } = await import('@/lib/panel-olcum/istemci')
   const { olcumKaydetUrun, olcumEkleUrun } = await import('@/lib/panel-olcum/urun-karti-eylem')
   const { lang, kod } = await params
   if (!dilMi(lang)) notFound()
   const adresSorgusu = await searchParams
-  const supabase = olcumSorgusu(adresSorgusu).bos ? await bosKartIstemcisi() : await panelOlcumIstemcisi()
+  const supabase = await kartIstemcisi(olcumSorgusu(adresSorgusu).bos)
   return UrunKartiSayfaGovdesi({ supabase, lang, kod, sorgu: adresSorgusu, eylemler: { kaydet: olcumKaydetUrun, ekle: olcumEkleUrun }, taban: PANEL_OLCUM_KOKU })
 }
 
-/** `?bos=1`: boş ölçüm verisinin üstünde kart kaydı kalır, görsel ve ilişki boşalır (kapı çağıran tarafından zaten geçilmiştir). */
-async function bosKartIstemcisi() {
-  const { PANEL_OLCUM_BOS_VERISI } = await import('@/lib/panel-olcum/ornek-veri')
-  const { urunKartiBosVerisi } = await import('@/lib/panel-olcum/ornek-urun-karti')
+/**
+ * Kart ölçümünün istemcisi (kapı çağıran tarafından zaten geçilmiştir): ortak ölçüm verisi + prototip eşdeğeri AVE-13034 (`urunKartiOlcumVerisi`). `?bos=1`: kayıt VAR ama görsel ve ilişki YOK
+ * (`urunKartiBosVerisi`); veri bu iki durumda da ürünler ve görseller ekranlarının ortak verisinden ayrı kurulur.
+ */
+async function kartIstemcisi(bos: boolean) {
+  const { PANEL_OLCUM_BOS_VERISI, PANEL_OLCUM_VERISI } = await import('@/lib/panel-olcum/ornek-veri')
+  const { urunKartiBosVerisi, urunKartiOlcumVerisi } = await import('@/lib/panel-olcum/ornek-urun-karti')
   const { sahtePanelIstemcisi } = await import('@/lib/panel-olcum/sahte-istemci')
-  return sahtePanelIstemcisi(urunKartiBosVerisi(PANEL_OLCUM_BOS_VERISI))
+  const veri = urunKartiOlcumVerisi(bos ? PANEL_OLCUM_BOS_VERISI : PANEL_OLCUM_VERISI)
+  return sahtePanelIstemcisi(bos ? urunKartiBosVerisi(veri) : veri)
 }
