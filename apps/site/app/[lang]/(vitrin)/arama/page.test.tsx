@@ -362,7 +362,7 @@ describe('süzgeç paneli (AR-10..13)', () => {
   it('bir grupta ≥2 çip varken görünür; çipler sayıyla, seçili değil; basınca adrese gider (?q korunur, sayfa yazılmaz)', async () => {
     suzgecVerisi()
     await ciz('tr', { q: 'lineo' })
-    expect(screen.getByRole('heading', { level: 2, name: 'Filtrele' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Filtrele' })).toBeTruthy()
     const kanal = dugme('Kanal Fanları 31')
     expect(kanal.getAttribute('aria-pressed')).toBe('false')
     expect(dugme('Konut Havalandırma Ürünleri 2').getAttribute('aria-pressed')).toBe('false')
@@ -404,13 +404,13 @@ describe('süzgeç paneli (AR-10..13)', () => {
 
   it('tek grup ve tek çipte panel yok (varsayılan fikstür: tek tür, marka bilgisi yok)', async () => {
     await ciz('tr', { q: 'lineo' })
-    expect(screen.queryByRole('heading', { level: 2, name: 'Filtrele' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Filtrele' })).toBeNull()
   })
 
   it('EN: panel yazıları İngilizce', async () => {
     suzgecVerisi()
     await ciz('en', { q: 'lineo' })
-    expect(screen.getByRole('heading', { level: 2, name: 'Filter' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Filter' })).toBeTruthy()
     expect(document.body.textContent).toContain('Product type')
   })
 
@@ -458,7 +458,7 @@ describe('sayaç, ızgara, sayfalama, sayfalar (AR-7, AR-16, AR-26, AR-27)', () 
     await ciz('tr', { q: 'VRT-17160' })
     expect(document.body.textContent).toContain('1 sonuç')
     expect(screen.queryByRole('heading', { level: 2, name: 'Ürünler' })).toBeNull()
-    expect(screen.queryByRole('heading', { level: 2, name: 'Filtrele' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Filtrele' })).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Sayfalar' })).toBeNull()
     const satir = screen.getByRole('link', { name: /VRT-17160/ })
     expect(within(satir).getAllByText(/VRT-17160/).length).toBeGreaterThan(0)

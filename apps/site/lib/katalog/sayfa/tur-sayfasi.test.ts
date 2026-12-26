@@ -80,12 +80,22 @@ describe('turModeli', () => {
 })
 
 describe('turSirala', () => {
-  it('debi artan, değeri olmayan sonda, eşitte SKU', () => {
-    const a = satir({ sku: 'B', teknik: { max_delivery_m3h: 100 } })
-    const b = satir({ sku: 'A', teknik: { max_delivery_m3h: 100 } })
-    const c = satir({ sku: 'C', teknik: { max_delivery_m3h: 50 } })
-    const d = satir({ sku: 'D' })
-    expect(turSirala([d, a, b, c]).map((m) => m.sku)).toEqual(['C', 'A', 'B', 'D'])
+  const dolu = (sku: string, seriSlug: string, n: number): TurModeli => ({ ...satir({ sku }), seriSlug, degerler: [0, 1, 2].map((i) => ({ v: i < n ? '1' : null })) })
+
+  it('prototip sırası (TSR-292): değeri çok olan önce, eşitte serinin girdi sırası, sonra SKU (debi sıralama anahtarı değil)', () => {
+    // Girdi sırası = seri sırası (A serisi önce). Debiye göre sıralansaydı B-1 (debi 10) ilk gelirdi.
+    const a2 = { ...dolu('A-2', 'a', 3), debi: 900 }
+    const a1 = { ...dolu('A-1', 'a', 3), debi: 500 }
+    const b1 = { ...dolu('B-1', 'b', 3), debi: 10 }
+    const eksik = { ...dolu('A-0', 'a', 1), debi: 1 }
+    expect(turSirala([eksik, a2, b1, a1]).map((m) => m.sku)).toEqual(['A-1', 'A-2', 'B-1', 'A-0'])
+  })
+
+  it('girdiyi değiştirmez', () => {
+    const girdi = [dolu('B', 'b', 1), dolu('A', 'a', 2)]
+    const once = JSON.stringify(girdi)
+    turSirala(girdi)
+    expect(JSON.stringify(girdi)).toBe(once)
   })
 })
 
