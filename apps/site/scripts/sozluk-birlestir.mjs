@@ -46,7 +46,34 @@ export const KAYNAK_DOSYALARI = Object.freeze({
   // TSR-265: panel/ klasörü eskidir (9 Aralık); bazı modüller yalnız stok/ klasöründe (15 Aralık). Yalnız STOK_ONEKLERI alınır.
   'stok.tr.ek': 'stok/assets/ornek/sozluk-ek.tr.json',
   'stok.en': 'stok/assets/ornek/sozluk.en.json',
+  // ALT-463 (OPS, 26 Aralık): servis/ klasöründen YALNIZ SERVIS_ANAHTARLARI alınır (TR: ek dosyası, EN: sozluk.en.json).
+  'servis.tr.ek': 'servis/assets/ornek/sozluk-ek.tr.json',
+  'servis.en': 'servis/assets/ornek/sozluk.en.json',
 })
+
+/**
+ * ALT-463 (TSR-285 panel menüsü): servis/ kaynağından alınan anahtarlar, ADLA (önek değil, bütün klasör açılmaz). Sonraki ihtiyaçta
+ * satır eklenir. Kural stok ile aynı: panel/vitrin/stok kaynağında da varsa ve metni FARKLIysa betik durur; aynıysa yok sayılır;
+ * kaynakta (TR ya da EN) bulunmayan adlı anahtar hatadır (sessizce atlanmaz).
+ */
+export const SERVIS_ANAHTARLARI = Object.freeze([
+  'pn.firsatlar',
+  'pn.ay-eposta',
+  'pn.ay-onay-kural',
+  'pn.ay-ortak',
+  'ik.dizin-baslik',
+  'ik.dizin-alt',
+  'ik.dizin-not',
+  'ma.yetki-firma-not',
+])
+
+/** Ham kaynak nesnesinden yalnız verilen ADLI anahtarları alır; adlı anahtar kaynakta yoksa hata verir (yeni nesne döner). */
+export function anahtarSec(nesne, adlar, etiket) {
+  if (nesne === null || typeof nesne !== 'object' || Array.isArray(nesne)) throw new Error('anahtar süzgeci: kök bir nesne olmalı')
+  const eksik = adlar.filter((ad) => !Object.prototype.hasOwnProperty.call(nesne, ad))
+  if (eksik.length) throw new Error(`${etiket}: adlı anahtar kaynakta yok (${eksik.length}): ${eksik.join(', ')}`)
+  return Object.fromEntries(adlar.map((ad) => [ad, nesne[ad]]))
+}
 
 /**
  * TSR-265 (OPS onayı, 25 Aralık): stok/ klasöründen YALNIZ bu önekli anahtarlar alınır; öteki hiçbir anahtara dokunulmaz.
@@ -132,7 +159,7 @@ function dilBirlestir(panel, vitrin, vitrinKazanan) {
  * stok ek kümesini çıktıya ekler. `kaynaklar`: stok anahtarının başka kaynakta da bulunabileceği haritalar (panel, vitrin).
  * Metni FARKLI olan ortak anahtar varsa hata fırlatır (hiçbir şey yazılmaz); aynı olan yok sayılır; yeni olan eklenir.
  */
-function stokEkle(cikti, stok, kaynaklar, etiket) {
+function stokEkle(cikti, stok, kaynaklar, etiket, kume = 'stok') {
   const fark = []
   const eklenen = []
   for (const [anahtar, deger] of stok) {
@@ -140,14 +167,14 @@ function stokEkle(cikti, stok, kaynaklar, etiket) {
     for (const [ad, harita] of kaynaklar) {
       if (!harita.has(anahtar)) continue
       varMi = true
-      if (harita.get(anahtar) !== deger) fark.push(`${etiket} ${anahtar}: stok ${JSON.stringify(deger)} ≠ ${ad} ${JSON.stringify(harita.get(anahtar))}`)
+      if (harita.get(anahtar) !== deger) fark.push(`${etiket} ${anahtar}: ${kume} ${JSON.stringify(deger)} ≠ ${ad} ${JSON.stringify(harita.get(anahtar))}`)
     }
     if (!varMi) {
       cikti.set(anahtar, deger)
       eklenen.push(anahtar)
     }
   }
-  if (fark.length) throw new Error(`stok ek kümesi başka kaynakla çelişiyor (${fark.length}):\n  ${fark.join('\n  ')}`)
+  if (fark.length) throw new Error(`${kume} ek kümesi başka kaynakla çelişiyor (${fark.length}):\n  ${fark.join('\n  ')}`)
   return eklenen.sort(kodBirimiSirasi)
 }
 
@@ -174,6 +201,11 @@ export function birlestir(girdi, vitrinKazanan) {
   const stokEn = ustuneYaz((girdi.stokEn ?? []).map((n, i) => yapraklar(n, `stokEn[${i}]`)))
   const stokEkTr = stokEkle(tr.cikti, stokTr, [['panel', panelTr], ['vitrin', vitrinTr]], 'tr')
   const stokEkEn = stokEkle(en.cikti, stokEn, [['panel', panelEn], ['vitrin', vitrinEn]], 'en')
+  // ALT-463: servis ek kümesi; stok kümesiyle de karşılaştırılır (sıra: panel, vitrin, stok).
+  const servisTr = ustuneYaz((girdi.servisTr ?? []).map((n, i) => yapraklar(n, `servisTr[${i}]`)))
+  const servisEn = ustuneYaz((girdi.servisEn ?? []).map((n, i) => yapraklar(n, `servisEn[${i}]`)))
+  const servisEkTr = stokEkle(tr.cikti, servisTr, [['panel', panelTr], ['vitrin', vitrinTr], ['stok', stokTr]], 'tr', 'servis')
+  const servisEkEn = stokEkle(en.cikti, servisEn, [['panel', panelEn], ['vitrin', vitrinEn], ['stok', stokEn]], 'en', 'servis')
 
   const trFazla = kumeFarki(tr.cikti, en.cikti)
   const enFazla = kumeFarki(en.cikti, tr.cikti)
@@ -190,6 +222,7 @@ export function birlestir(girdi, vitrinKazanan) {
     cakisma: { tr: tr.cakisma, en: en.cakisma },
     vitrineOzgu: { tr: tr.vitrineOzgu, en: en.vitrineOzgu },
     stokEk: { tr: stokEkTr, en: stokEkEn },
+    servisEk: { tr: servisEkTr, en: servisEkEn },
     sayim: { panelTr: panelTr.size, panelEn: panelEn.size, vitrinTr: vitrinTr.size, vitrinEn: vitrinEn.size },
   }
 }
@@ -313,6 +346,8 @@ export function uret(klasor, k12, cikarilan) {
     vitrinEn: [k['vitrin.en.s5'].nesne, k['vitrin.en.ek'].nesne],
     stokTr: [onekFiltrele(k['stok.tr.ek'].nesne, STOK_ONEKLERI)],
     stokEn: [onekFiltrele(k['stok.en'].nesne, STOK_ONEKLERI)],
+    servisTr: [anahtarSec(k['servis.tr.ek'].nesne, SERVIS_ANAHTARLARI, 'servis TR')],
+    servisEn: [anahtarSec(k['servis.en'].nesne, SERVIS_ANAHTARLARI, 'servis EN')],
   }, k12.vitrin)
   const sorunlar = k12Dogrula(sonuc.cakisma, k12)
   if (sorunlar.length) throw new Error(`K12 listesiyle çakışma kümesi uyuşmuyor (${sorunlar.length}):\n  ${sorunlar.join('\n  ')}`)
@@ -349,6 +384,7 @@ export function uret(klasor, k12, cikarilan) {
       vitrinEn: sonuc.sayim.vitrinEn,
       vitrineOzgu: sonuc.vitrineOzgu.tr.length,
       stokEk: sonuc.stokEk.tr.length,
+      servisEk: sonuc.servisEk.tr.length,
       cikarilan: Object.keys(cikarilan.anahtarlar).length,
       cikti: cikti.tr.size,
       cakismaTr: sonuc.cakisma.tr.length,
@@ -359,6 +395,8 @@ export function uret(klasor, k12, cikarilan) {
     vitrineOzgu: sonuc.vitrineOzgu.tr,
     stokOnekleri: [...STOK_ONEKLERI],
     stokEk: sonuc.stokEk.tr,
+    servisAnahtarlari: [...SERVIS_ANAHTARLARI],
+    servisEk: sonuc.servisEk.tr,
     cikarilan: Object.keys(cikarilan.anahtarlar).sort(kodBirimiSirasi),
     bosDeger: {
       olcumNotu:
@@ -401,6 +439,7 @@ function main() {
   yaz(`Kaynak yaprak (alt çizgi önekli meta hariç): panel TR ${sonuc.sayim.panelTr}, panel EN ${sonuc.sayim.panelEn}, vitrin TR ${sonuc.sayim.vitrinTr}, vitrin EN ${sonuc.sayim.vitrinEn}`)
   yaz(`Vitrine özgü: TR ${sonuc.vitrineOzgu.tr.length}, EN ${sonuc.vitrineOzgu.en.length}`)
   yaz(`stok ek kümesi (${STOK_ONEKLERI.join(' ')}): TR ${sonuc.stokEk.tr.length}, EN ${sonuc.stokEk.en.length}`)
+  yaz(`servis ek kümesi (${SERVIS_ANAHTARLARI.length} adlı anahtar): TR ${sonuc.servisEk.tr.length}, EN ${sonuc.servisEk.en.length}`)
   yaz(`Çıkarılan anahtar (kayıtta, kaynakta bulundu ve düşürüldü): ${Object.keys(cikarilan.anahtarlar).length} [${Object.keys(cikarilan.anahtarlar).join(', ')}]`)
   yaz(`Çıktı yaprak: TR ${cikti.tr.size}, EN ${cikti.en.size} (eşit)`)
   yaz(`Çakışma: TR ${sonuc.cakisma.tr.length}, EN ${sonuc.cakisma.en.length}`)

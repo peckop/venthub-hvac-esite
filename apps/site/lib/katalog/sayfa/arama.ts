@@ -546,6 +546,9 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     // Prototip katalog.js:173: tür adayı (`tu`) yalnız `G.turler` (dal) satırlarından kurulur; kök (grup) `gr` listesine girer ve Doğrudan git kartı olmaz
     // ("air curtain": kök "Air Curtains" kartı prototipte yok; "hava perdesi", "fan" aynı). Tür de kök olabilir (dehumidifiers): yalnız grup kodları (`arama-kok-dal.json` anahtarları) elenir.
     if (kategori.kok && Object.hasOwn(kokDalDosyasi, kategori.kod)) continue
+    // Prototip adres.json `seviye: "grup"` (altında tür olan kök: Kanal Isıtıcıları, Konut Havalandırma Ürünleri, Ticari ve Endüstriyel Fanlar…) tür adayı olmaz (katalog.js:95 `dal = g.tur`: grup yalnız `gr` listesine girer);
+    // altı olmayan kök (`grup-tur`: Nem Alma, Jet Fanlar) tür sayılır. Canlıda "kanal": "Kanal Isıtıcıları" (kök, 2 alt) ikinci yakın aday olup Kanal Tipi Fanlar'ın kutusunu düşürüyordu.
+    if (kategori.kok && kategori.kimlikler.size > 1) continue
     const puan = puanla(kategori.ad, sorgu, dil)
     if (puan === null || puan > 1) continue
     const seriler = veri.seriler.filter((s) => kategori.kimlikler.has(s.aile.kategori_id))
@@ -585,9 +588,12 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
     })
   }
   adaylar.sort((x, y) => x.puan - y.puan || x.kategori.ad.length - y.kategori.ad.length)
-  const ilkAday = adaylar[0]
+  // Prototip katalog.js:188-190: `tu.sort(olumsuz sona)` (kararlı), `d0 = yakin(tu[0]) && !olumsuz(tu[0]) && !yakin(tu[1]) ? tu[0] : null`; `yakin` = puan 0..1 (adaylar yalnız 0..1 ve −1 taşır, >1 aday yoktur: yakın değildir).
+  const sirali = [...adaylar.filter((a) => !olumsuzAd(a.kategori.ad, sorgu)), ...adaylar.filter((a) => olumsuzAd(a.kategori.ad, sorgu))]
+  const ilkAday = sirali[0]
+  const yakinMi = (a: { puan: number } | undefined): boolean => a !== undefined && a.puan >= 0
   let dogruKategori: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
-  if (ilkAday !== undefined && adaylar.length === 1 && ilkAday.puan >= 0 && !olumsuzAd(ilkAday.kategori.ad, sorgu)) dogruKategori = ilkAday
+  if (ilkAday !== undefined && yakinMi(ilkAday) && !olumsuzAd(ilkAday.kategori.ad, sorgu) && !yakinMi(sirali[1])) dogruKategori = ilkAday
   if (esD !== null) dogruKategori = esD
 
   const eslesenModeller = sirala(
@@ -602,16 +608,9 @@ function bulTemel(veri: Veri, sorgu: string, dil: Dil): Bulgu {
   if (dogruKategori !== null) {
     const kategoriSerileri = [...dogruKategori.seriler].sort((a, b) => b.modelSayisi - a.modelSayisi)
     const kimlikler = new Set(kategoriSerileri.map((s) => s.aile.id))
-    // Prototip katalog.js:173: seri listesi kategoriden bağımsız ad eşleşmesidir; adı sorguyla eşleşen başka kategorideki seri
-    // (örn. "jet" → Jet fanlar türü + SEAT JET serisi) kategorinin serilerinin ardından listede kalır. Doğrudan git sayısı yalnız kategoriyi sayar.
-    const oteki = sirala(
-      veri.seriler.flatMap((oge) => {
-        const puan = kimlikler.has(oge.aile.id) ? null : enIyiPuan(oge.metinler, sorgu, dil)
-        return puan === null ? [] : [{ oge, puan }]
-      }),
-      dil,
-    )
-    const seriler = [...kategoriSerileri, ...oteki]
+    // Prototip Arama.dc.html:58-60: "Seriler: doğrudan tür bulunduysa o türün serileri (çoktan aza), değilse aramanın seri sonucu." Doğrudan git
+    // varken ad eşleşmesiyle gelen başka türün serisi ("kanal" → Sulu Batarya, Elektrikli Kanal Isıtıcı) listeye karışmaz; "16 seri · 132 model" ile liste aynı kümedir.
+    const seriler = kategoriSerileri
     const kategoriModelleri = veri.modeller.filter((m) => kimlikler.has(m.aileId))
     const goruldu = new Set(kategoriModelleri.map((m) => m.sku))
     const dogrudan: AramaDogrudan = {

@@ -192,7 +192,7 @@ describe('kaynak kapıları (URN-147)', () => {
   it('okuma önbellekli; anahtar lang + tenantId + kategori; keşif etiketiyle tazelenir; süzgeç sayfa kategorisiyle', () => {
     const k = readFileSync(join(process.cwd(), 'src/app/_components/aileSayfasi.tsx'), 'utf8')
     expect(k).toMatch(/\['pdp-related-families',\s*lang,\s*tenantId,\s*kategoriId\]/)
-    expect(k).toMatch(/getCachedKategoriAileleri[\s\S]{0,500}tags:\s*\[PRODUCTS_DISCOVERY_TAG,\s*discoveryTag\(tenantId\)\]/)
+    expect(k).toMatch(/getCachedKategoriAileleri[\s\S]{0,500}tags:\s*kesifEtiketleri\(tenantId,\s*\['product_families', 'brands', 'products', 'product_images'\]\)/)
     expect(k).toMatch(/return listeFiyatiniSuz\(aday\.map\(\(f\) => \(\{ \.\.\.f, description: null \}\)\),\s*kategori\)/)
   })
 

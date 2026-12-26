@@ -102,6 +102,24 @@ olmalıdır.** Biri eksikse veri değişir, sayfa değişmez — ve bunu hiçbir
 | `site_settings` | `on_site_settings_satis_kipi_ins` + `_upd` + `_del` (`WHEN key = 'satis_kipi'`) | var | **yalnız** `SATIS_KIPI_TAG` (+ `/sitemap.xml`) — `satisKipiOku()` sarmalını okuyan sayfalar (checkout, ödeme sonucu ve **ana sayfa**: ürün vitrini bloğunun çizim kapısı, URN-98 2026-10-10) yeniden üretilir; keşif etiketlerine DOKUNMAZ. Ana sayfa bu sarmalı `unstable_cache` içinde okur: içindeki `no-store` fetch Next 15.5.27'de o kapsamda sayfayı dinamik işaretlemez, `resolveTenant(undefined)` başlık okumaz, yani sınıf statik kalır (bekçi INV-ANASAYFA-STATIK-1 + INV-ANASAYFA-VITRIN-1). Önbellek emniyet kemeri `revalidate: 86400` (webhook düşerse "açık" en fazla 24 saat bayat). **ALT-187, 15 Kasım 2026:** eskiden 300 (5 dk) idi; Next sayfa ömrünü en kısa iç önbellek süresine indirdiği için bu değer ana sayfayı (`/tr`, `/en`) her 5 dakikada yeniden ürettiriyordu — Vercel Hobby Active CPU kotası; ISR Writes 101 bin/ay (101 adres × saatlik yazım + 5 dk ana sayfa döngüsü); webhook birincil kalır, bayatlık üst sınırı 24 saat. **Bayatlık kabulü:** satış kipi anahtarı yanlış yönde bayat kalırsa (webhook düşerse) en çok 24 saat görünür; OPS onayıyla kabul edildi. DELETE ve anahtar yeniden adlandırma da düşer (REC-168 plan-challenger Ç1/Ç4) |
 | `price_lists` | `on_price_lists_change` | var | **tüm** ailelerin PDP yolları — keşif'e DOKUNMAZ (fiyat yalnız PDP'de görünür, `product_prices` ile aynı gerekçe). ⚠️ **FAN-OUT SINIRI:** aile sayısı kadar yol tazelenir (ölçüm 2026-08-17: **32 aile → 64 çağrı**). Birkaç yüz aileye çıkıldığında tag tabanlı çözüme geçilmeli — sınır burada **sayıyla** yazılı ki sessizce yavaşlamasın |
 
+> **DAR ETİKET KURALI (ALT-460 E1, eski site, 26 Aralık 2026).** Geniş `PRODUCTS_DISCOVERY_TAG` bir keşif önbelleğine YENİ bağlanmaz.
+> Önbellek yalnız verinin dayandığı KAYNAK TABLOLARIN etiketini taşır: `kesifEtiketleri(tenantId, [tablolar])` (`src/lib/cache/tags.ts`;
+> tablolar `categories`, `products`, `product_families`, `brands`, `product_images`). Webhook olayın geldiği tablonun kaynak etiketini
+> (global + kiracı) düşürür; geniş etiket ve kiracı geniş etiketi güvenlik ağı olarak eskisi gibi düşmeye devam eder. Eşlemesi olmayan
+> tablo (`price_lists`) bugünkü davranışı korumak için TÜM kiracı kaynak etiketlerini düşürür. `product_prices`, `inventory_movements` ve
+> `site_settings` keşif etiketi düşürmez (değişmedi). Şüphede tüketici geniş etikette kalır. **Bekçi:** `INV-KESIF-ETIKET-1`
+> (`src/lib/cache/__tests__/kesifEtiketEslemesi.test.ts`: tüketici ↔ tablo kayıt defteri, eşlenmemiş tüketici kırmızı) ve
+> `INV-KESIF-ETIKET-2` (`route.kesif-kaynak.test.ts`: tablo → düşen etiket davranışı).
+> **Aile detayı (ALT-460 E2):** `get_family_detail` okuması `unstable_cache` ile saklanır (`getAileDetayiOnbellekli`, `src/lib/data/preload.ts`):
+> anahtar `['family-detail', lang, tenantId, slug]`, etiketler `familyTag(slug)` + `categories` kaynak etiketi (gömülü kategori satırı/kırıntı için),
+> `revalidate: 86400`; hata ve "aile yok" yazılmaz. Webhook `brands` ve `price_lists` dallarında artık aile etiketini de düşürür (yol
+> tazelemesi tek başına önbelleği düşürmezdi). Bekçi: `INV-AILE-DETAY-ONBELLEK-1` (`src/lib/data/__tests__/aileDetayiOnbellek.test.ts`).
+> **Sayfa ömrü en kısa iç önbellek süresine iner (ALT-187'de 300 sn ile bir kez, ALT-460'ta 3600 ile ikinci kez yaşandı):** sayfa ağacında
+> okunan hiçbir `unstable_cache` ya da rota `revalidate` değeri 86400'ün altına inemez; daha kısa süre aile ve model sayfalarını günde 1
+> yerine saatlik ürettirir, okuma azalırken artar. Kapı: `INV-ONBELLEK-OMUR-1` (`src/lib/cache/__tests__/onbellekOmru.test.ts`):
+> `src` taranır, 86400 altı her değer gerekçeli izin listesinde durmak zorundadır (bugün tek satır: `sitemap.ts` 21600, XML rotası,
+> sayfa ağacı dışı), yeni ekleme KIRMIZI.
+>
 > **HAKKIMIZDA SAYACI (URN-75, 2026-10-09).** `/[lang]/about` artık `tam statik` DEĞİL: marka / aktif ürün / aile sayısı
 > `getSiteSayaclari` ile canlı veriden gelir (`src/app/_components/siteSayaclari.ts`, `unstable_cache`, anahtar
 > `['site-sayaclari', lang, tenantId]`, etiket `PRODUCTS_DISCOVERY_TAG` + `discoveryTag(tenantId)`, `revalidate = 86400`; ALT-187, 15 Kasım 2026: 3600 → 86400, Vercel Hobby Active CPU kotası, webhook birincil kalır, bayatlık üst sınırı 24 saat).
@@ -595,6 +613,26 @@ gösterir):
   yalnız tek seri çıktılarına (`aileGetir`, `aileAgirGetir`) birleşir (derleme başına `katalog_aile` iki istek grubu: liste ve ağır).
 - **Kapı:** `lib/services/katalog/liste-kolonlari.test.ts` (liste kolon sabitleri ham ağır kolon içermez; her `katalog_aile` okuması beklenen sabiti kullanır, ağır sabitler yalnız `aile.ts`teki
   üç işlevde; sabotaj kolu). Yeni bir liste okuması eklenince tabloya eklenir; ağır kolon gerekiyorsa tek seri okumasına (kimlikle) taşınır.
+
+### 5.6 Derleme anlık görüntüsü işçi süreçleri arasında BİR KEZ okunur (ALT-460 madde 2, 26 Aralık 2026)
+
+- **Kural:** `next build` işçi süreçleri (her biri kendi bellek anlık görüntüsünü kuruyordu, §5.5) aynı tabloları Supabase'ten yeniden okumaz: ilk okuyan satırları `.next/cache/venthub-derleme/<kimlik>.<tablo>.json`
+  dosyasına yazar, diğerleri dosyadan okur (`lib/services/katalog/derleme-paylasim.ts`, `surecArasiOku`; altı tablo: `kategori`, `ust-aile`, `aile`, `aile-agir`, `model-ozet`, `model-tam`).
+  Yeni bir anlık görüntü tablosu eklenince okuması `surecArasiOku` içinden geçer (bekçi çıplak `await tum…(supabase)` yasaklar).
+- **Yarış güvenliği:** okuyucu `<kimlik>.<tablo>.lock` dosyasını `wx` ile yaratan süreçtir; sonuç geçici dosya + `rename` ile atomik yazılır; kilit varken gelenler 100 ms aralıkla dosyayı bekler.
+  Ölü okuyucunun kilidi 120 sn sonra silinir, bekleme 120 sn'yi aşarsa süreç KENDİ canlı okumasını yapar (uyarı günlüğüyle): paylaşım tasarruftur, doğruluk koşulu değil.
+- **Kilidi alınca yeniden bakış:** "dosya yok" görüp bekleyen süreç kilidi aldığında dosyaya bir kez daha bakar; okuyucu bu arada yazıp kilidi bırakmışsa canlı okuma yapılmaz (kapı: `derleme-paylasim.test.ts` YARIŞ testi).
+- **Ölçüm günlüğü (CI imaj derlemesi günlüğünden sayılır):** her canlı okuma `[derleme-paylasim] canli-okuma tablo=<ad> kimlik=<ilk 8 hane> pid=<pid>`, paylaşımdan okuyan `[derleme-paylasim] dosyadan tablo=<ad> pid=<pid>` satırı yazar (stdout, sır yok).
+  Başarı ölçütü: günlükte tablo başına `canli-okuma` satırı sayısı 1 (uyarı satırları `katalog-derleme-paylasim-*` yoksa).
+- **Bayatlık ve kiracı (kural 12):** kimlik her derlemede rastgele üretilir (`lib/supabase/derleme-kimligi.ts`, `next.config.ts` yüklenirken, yalnız `next build` komutunda; işçilere ortam değişkeni olarak miras kalır).
+  Önceki derlemenin dosyası (kalıcı `.next/cache`) eşleşmez, okunmaz; zarf kimlik, vitrin kiracısı, veritabanı adres kökü, tablo adı ve sürümü taşır, biri uyuşmazsa dosya reddedilir.
+  Anlık görüntü dilden bağımsızdır (iki dilin slug kolonları birlikte gelir), bu yüzden dil anahtarı yoktur.
+- **Sessiz hata yok:** bozuk, uyuşmayan ya da yazılamayan dosya `uyari` günlüğü yazar ve canlı okunur; okuma hatası aynen yükselir (kilit bırakılır, yarım dosya yazılmaz, derleme eskisi gibi düşer).
+  Kimlik ve dizin ortamda yoksa (`next start`, `next dev`, testler) paylaşım kapalıdır ve davranış §5.5 ile aynıdır.
+- **Ölçüm (26 Aralık 2026, canlı PostgREST, anon anahtar, sayfa 500 satır, ham bayt):** süreç başına 7 istek ve ≈2,46 MB (`katalog_kategori` 1 istek 31.938 B; `katalog_ust_aile` 1, 3.649 B; `katalog_aile` liste 1;
+  `aile-agir` 1, 1.072.437 B; `katalog_model` özet 3 istek, 1.342.751 B). Önce istek sayısı 7 × (okuyan süreç sayısı); sonra 7 (süreç sayısından bağımsız). Süreç sayısı `next build` çalışmasına ve CPU'ya bağlıdır, ölçülmedi.
+- **Kapı:** `lib/services/katalog/derleme-paylasim.test.ts` (eşzamanlı işçiler tek okuma, ikinci süreç sıfır istek, kimlik/kiracı/kaynak/tablo uyuşmazlığı reddi, bozuk dosya uyarısı, kilit ömrü ve zaman aşımı, atomik yazma, kaynak bekçisi) ve
+  `lib/supabase/derleme-kimligi.test.ts` (kimlik yalnız `next build`te, ezilmez, her derlemede yeni). Mutasyonla kırmızı doğrulandı: kimlik, kiracı, `wx` kilidi, atomik rename, sarma ve `next.config.ts` çağrısı.
 
 ---
 

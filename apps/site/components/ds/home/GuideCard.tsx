@@ -47,7 +47,7 @@ export function GuideCard({ bicim = 'kart', ayrac = false, tur, ad, ozet, gorsel
   if (bicim === 'one') {
     return (
       <Card {...oz} dolgu="0" style={{ overflow: 'hidden', gap: 0, height: '100%', ...style }}>
-        {foto ? <PhotoStage src={foto} alt="" boy="kart" yukseklik={MOB ? 120 : 140} zemin="beyaz" style={{ flex: 'none', margin: 'var(--bosluk-8)', width: 'auto' }} /> : null}
+        {foto ? <PhotoStage src={foto} alt="" boy="kart" yukseklik={MOB ? 120 : 140} zemin="beyaz" tembel style={{ flex: 'none', margin: 'var(--bosluk-8)', width: 'auto' }} /> : null}
         <span style={{ flex: '1 1 auto', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)', padding: dy + ' ' + dx + ' ' + (MOB ? 'var(--bosluk-16)' : 'var(--bosluk-20)') }}>
           {ust}
           <span style={{ fontFamily: 'var(--font-baslik)', fontSize: 'var(--size-h3)', fontWeight: 700, lineHeight: 1.25, minHeight: '2.5em', textWrap: 'balance' }}>{ad}</span>

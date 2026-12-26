@@ -10,7 +10,7 @@ import { GERI_ARAMA_OLAYI } from '@/components/kabuk/geri-arama'
  */
 export function DestekGeriAramaDugmesi({ children }: { children: ReactNode }) {
   return (
-    <Button tur="cerceveli" onClick={() => window.dispatchEvent(new Event(GERI_ARAMA_OLAYI))} style={{ alignSelf: 'flex-start' }}>
+    <Button tur="cerceveli" onClick={() => window.dispatchEvent(new Event(GERI_ARAMA_OLAYI))}>
       {children}
     </Button>
   )

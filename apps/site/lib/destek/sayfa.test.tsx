@@ -93,7 +93,13 @@ describe('destek sayfası', () => {
     expect(pasif.getAttribute('title')).toBe('Henüz açık değil')
     expect(acil.textContent).not.toContain('—')
     expect(within(acil).getByText("Aynı gün dönüyoruz. Acil işlerde WhatsApp'tan hemen yanıt.")).toBeTruthy() // URN-362: prototipteki süre cümlesi
-    expect(within(acil).getByRole('button', { name: 'Beni arayın' })).toBeTruthy()
+    const beniArayin = within(acil).getByRole('button', { name: 'Beni arayın' })
+    expect(beniArayin).toBeTruthy()
+    // Prototip Destek.dc.html:41: iki düğme aynı sarmalayıcıda (flex-wrap, gap 8), tek başına satır kaplamaz.
+    const sarmalayici = beniArayin.parentElement as HTMLElement
+    expect(sarmalayici.className).toContain('flex-wrap')
+    expect(sarmalayici.className).toContain('gap-bosluk-8')
+    expect(sarmalayici.contains(pasif)).toBe(true)
   })
 
   it('numara tanımlıysa acil kartta WhatsApp bağlantısı (yeni sekme, noopener)', async () => {

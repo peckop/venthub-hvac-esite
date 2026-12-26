@@ -12,7 +12,7 @@ import 'next/dist/server/node-environment-baseline'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { discoveryTag, PRODUCTS_DISCOVERY_TAG } from '@/lib/cache/tags'
+import { kesifEtiketleri } from '@/lib/cache/tags'
 import type { FamilyListItem } from '@/types/ui-models'
 
 const durum = vi.hoisted(() => ({
@@ -137,8 +137,9 @@ describe('URN-246: aile listesi tek okuma', () => {
     expect(durum.rpcSayisi).toBe(3)
     expect(depo.size).toBe(3)
     const girdiler = [...depo.values()]
-    expect(girdiler[0].etiketler).toEqual([PRODUCTS_DISCOVERY_TAG, discoveryTag('t1')])
-    expect(girdiler[2].etiketler).toEqual([PRODUCTS_DISCOVERY_TAG, discoveryTag('t2')])
+    const aileTablolari = ['product_families', 'brands', 'products', 'product_images'] as const
+    expect(girdiler[0].etiketler).toEqual(kesifEtiketleri('t1', aileTablolari))
+    expect(girdiler[2].etiketler).toEqual(kesifEtiketleri('t2', aileTablolari))
     expect(girdiler.every((g) => g.revalidate === 86400)).toBe(true)
   })
 

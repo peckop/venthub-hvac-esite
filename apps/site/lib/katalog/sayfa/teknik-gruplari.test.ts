@@ -129,8 +129,8 @@ describe('teknik tablo prototip gruplaması', () => {
       const adlar = (g: ReturnType<typeof teknikGruplariProtokol>) => g.flatMap((x) => x.satirlar.map((s) => s.ad))
       expect(adlar(teknikGruplariProtokol(veri, 'bathroom-toilet-fans', 'tr'))).not.toContain('Filtre')
       const tum = adlar(teknikGruplariProtokol(veri, 'bathroom-toilet-fans', 'tr', true))
-      // URN-398: kıyasta (tüm alanlar) "Besleme" satırı yok (prototip Karsilastir.dc.html:82, föyde yazılı modele özgü); frekans Diğer'e de düşmez.
-      expect(tum).toEqual(['Gerilim', 'Yalıtım / ısıl sınıf', 'Filtre'])
+      // URN-405 (OPS: prototip Karsilastir.dc.html:82-85 kazanır): kıyasta (tüm alanlar) Besleme satırı çizilir; besleme değeri olan modelde Gerilim satırı yazılmaz (kesişim 0); frekans Diğer'e düşmez.
+      expect(tum).toEqual(['Besleme', 'Yalıtım / ısıl sınıf', 'Filtre'])
       expect(eslesmeyenAnahtarlar(['frequency_hz'], 'bathroom-toilet-fans', true)).toEqual([])
       expect(eslesmeyenAnahtarlar(['filter_classes', 'voltage_v'], 'bathroom-toilet-fans', true)).toEqual([])
     })

@@ -225,9 +225,83 @@ describe('doğrudan git', () => {
     expect(sonuc.toplam).toBe(1 + 1 + 30)
   })
 
-  it('alt kategorilerin serileri üst kategorinin doğrudan git sayısına girer; bağlantı rota tablosundan', async () => {
+  it('URN-405: altında tür olan kök (prototip adres.json seviye "grup": Konut Havalandırma Ürünleri) tür adayı değildir, doğrudan git kartı olmaz', async () => {
     const sonuc = await aramaYap({ q: 'konut havalandirma', sayfa: 1, dil: 'tr' }, yukleyiciler())
-    expect(sonuc.dogrudan).toMatchObject({ ad: 'Konut Havalandırma Ürünleri', href: '/tr/urunler/konut-havalandirma-urunleri', seriSayisi: 3, modelSayisi: 3 })
+    expect(sonuc.dogrudan).toBeNull()
+  })
+
+  describe('URN-405: doğrudan git koşulu prototip katalog.js:188-190 (birinci aday yakın, ikinci yakın değil)', () => {
+    const kur = (agac: ReturnType<typeof kategori>[], aileler: ReturnType<typeof aile>[]) => {
+      const modeller = (id: string) => [model({ id: `m-${id}`, aile_id: id, sku: `SKU-${id}`, ad_tr: `Model ${id}`, ad_en: `Model ${id}` })]
+      return yukleyiciler({ kategoriAgaci: vi.fn(async () => agac), yayindakiSeriler: vi.fn(async () => aileler), aileModelleri: vi.fn(async (id: string) => modeller(id)) })
+    }
+    const ara = async (q: string, y: ReturnType<typeof kur>) => aramaYap({ q, sayfa: 1, dil: 'tr' }, y)
+
+    it('birinci aday yakın (baştan), ikinci aday yakın değil (sözcük başı, puan 2): doğrudan dolu; seriler yalnız o türün serileri, model sayısına göre azalan', async () => {
+      const agac = [
+        kategori({ id: 'k-kanal', kod: 'duct-fans', ad_tr: 'Kanal Tipi Fanlar', ad_en: 'Duct Fans' }),
+        kategori({ id: 'k-elk', kod: 'electric-duct-heaters', ad_tr: 'Elektrikli Kanal Isıtıcıları', ad_en: 'Electric Duct Heaters' }),
+      ]
+      const aileler = [
+        aile({ id: 'a-az', kategori_id: 'k-kanal', kod: 'a-az', ad_tr: 'Az Modelli Seri', ad_en: 'Few' }),
+        aile({ id: 'a-cok', kategori_id: 'k-kanal', kod: 'a-cok', ad_tr: 'Çok Modelli Seri', ad_en: 'Many' }),
+        aile({ id: 'a-isi', kategori_id: 'k-elk', kod: 'a-isi', ad_tr: 'Kanal Isıtıcı Serisi', ad_en: 'Heater' }),
+      ]
+      const modeller: Record<string, KatalogModelOzet[]> = {
+        'a-az': [model({ id: 'm1', aile_id: 'a-az', sku: 'S-1', ad_tr: 'M1', ad_en: 'M1' })],
+        'a-cok': [model({ id: 'm2', aile_id: 'a-cok', sku: 'S-2', ad_tr: 'M2', ad_en: 'M2' }), model({ id: 'm3', aile_id: 'a-cok', sku: 'S-3', ad_tr: 'M3', ad_en: 'M3' })],
+        'a-isi': [model({ id: 'm4', aile_id: 'a-isi', sku: 'S-4', ad_tr: 'M4', ad_en: 'M4' })],
+      }
+      const y = yukleyiciler({ kategoriAgaci: vi.fn(async () => agac), yayindakiSeriler: vi.fn(async () => aileler), aileModelleri: vi.fn(async (id: string) => modeller[id] ?? []) })
+      const sonuc = await ara('kanal', y)
+      expect(sonuc.dogrudan).toMatchObject({ ad: 'Kanal Tipi Fanlar', seriSayisi: 2, modelSayisi: 3 })
+      expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Çok Modelli Seri', 'Az Modelli Seri'])
+    })
+
+    it('iki aday da yakın (ikisi baştan eşleşir): doğrudan yok', async () => {
+      const agac = [
+        kategori({ id: 'k-a', kod: 'a', ad_tr: 'Kanal Tipi Fanlar', ad_en: 'A' }),
+        kategori({ id: 'k-b', kod: 'b', ad_tr: 'Kanal Isıtıcıları Tipi', ad_en: 'B' }),
+      ]
+      const aileler = [aile({ id: 'a-a', kategori_id: 'k-a', kod: 'a-a', ad_tr: 'Seri A', ad_en: 'A' }), aile({ id: 'a-b', kategori_id: 'k-b', kod: 'a-b', ad_tr: 'Seri B', ad_en: 'B' })]
+      expect((await ara('kanal', kur(agac, aileler))).dogrudan).toBeNull()
+    })
+
+    it('ikinci yakın aday olumsuz ekli ("…sız") olsa da yakın sayılır: doğrudan yok; tek olumsuz aday da gitmez', async () => {
+      const agac = [
+        kategori({ id: 'k-a', kod: 'a', ad_tr: 'Isıtıcı Fanlar', ad_en: 'A' }),
+        kategori({ id: 'k-b', kod: 'b', ad_tr: 'Isıtıcısız Fanlar', ad_en: 'B' }),
+      ]
+      const aileler = [aile({ id: 'a-a', kategori_id: 'k-a', kod: 'a-a', ad_tr: 'Seri A', ad_en: 'A' }), aile({ id: 'a-b', kategori_id: 'k-b', kod: 'a-b', ad_tr: 'Seri B', ad_en: 'B' })]
+      expect((await ara('isitici', kur(agac, aileler))).dogrudan).toBeNull()
+    })
+
+    it('altında tür olan kök ikinci yakın aday SAYILMAZ: "Kanal Isıtıcıları" (kök, 2 alt) varken Kanal Tipi Fanlar doğrudan gider (canlı "kanal" aramasının kutusu)', async () => {
+      const agac = [
+        kategori({
+          id: 'k-isitici', kod: 'isitici', ad_tr: 'Kanal Isıtıcıları', ad_en: 'Duct Heaters',
+          cocuklar: [
+            kategori({ id: 'k-sulu', ust_id: 'k-isitici', kademe: 2, kod: 'water-coil-duct-heaters', ad_tr: 'Sulu Bataryalı Kanal Isıtıcıları', ad_en: 'W' }),
+            kategori({ id: 'k-elk', ust_id: 'k-isitici', kademe: 2, kod: 'electric-duct-heaters', ad_tr: 'Elektrikli Kanal Isıtıcıları', ad_en: 'E' }),
+          ],
+        }),
+        kategori({ id: 'k-kanal', kod: 'duct-fans', ad_tr: 'Kanal Tipi Fanlar', ad_en: 'Duct Fans' }),
+      ]
+      const aileler = [
+        aile({ id: 'a-kanal', kategori_id: 'k-kanal', kod: 'a-kanal', ad_tr: 'Kanal Serisi', ad_en: 'K' }),
+        aile({ id: 'a-sulu', kategori_id: 'k-sulu', kod: 'a-sulu', ad_tr: 'Sulu Batarya', ad_en: 'S' }),
+        aile({ id: 'a-elk', kategori_id: 'k-elk', kod: 'a-elk', ad_tr: 'Elektrikli Kanal Isıtıcı', ad_en: 'E' }),
+      ]
+      const sonuc = await ara('kanal', kur(agac, aileler))
+      expect(sonuc.dogrudan?.ad).toBe('Kanal Tipi Fanlar')
+      expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Kanal Serisi'])
+    })
+
+    it('altı olmayan kök (prototip "grup-tur": Nem Alma, Jet Fanlar) tür sayılır, doğrudan gider', async () => {
+      const agac = [kategori({ id: 'k-nem', kod: 'dehumidifiers', ad_tr: 'Nem Alma Cihazları', ad_en: 'Dehumidifiers' })]
+      const aileler = [aile({ id: 'a-nem', kategori_id: 'k-nem', kod: 'a-nem', ad_tr: 'Nem Serisi', ad_en: 'N' })]
+      expect((await ara('nem alma', kur(agac, aileler))).dogrudan?.ad).toBe('Nem Alma Cihazları')
+    })
   })
 
   it('kategori yalnız içinde geçiyorsa (puan 2+) doğrudan git olmaz', async () => {
@@ -325,7 +399,8 @@ describe('doğrudan git', () => {
     const y = yukleyiciler({ kategoriAgaci: vi.fn(async () => agac), yayindakiSeriler: vi.fn(async () => [vjet, sjet]), aileModelleri: vi.fn(async (id: string) => modeller[id] ?? []) })
     const sonuc = await aramaYap({ q: 'jet', sayfa: 1, dil: 'tr' }, y)
     expect(sonuc.dogrudan).toMatchObject({ ad: 'Jet Fanlar', seriSayisi: 1, modelSayisi: 1 })
-    expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Vortice Vort JET-A', 'SEAT JET'])
+    // Prototip Arama.dc.html:58-60: doğrudan tür bulunduysa Seriler yalnız o türün serileridir; başka türün ad eşleşmeli serisi (SEAT JET) karışmaz, modeller listede kalır.
+    expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Vortice Vort JET-A'])
     expect(sonuc.modeller.map((m) => m.sku).sort()).toEqual(['SEA-1', 'VRT-1'])
   })
 

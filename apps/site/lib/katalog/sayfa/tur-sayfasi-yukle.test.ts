@@ -61,10 +61,10 @@ describe('turSayfasi', () => {
     expect(y.kategoriSerileri).not.toHaveBeenCalled()
   })
 
-  it('başlık, seri kartı ve liste AYNI sayıdır; modeli olmayan seri kartı yoktur; sıra debi artan, eşitte SKU', async () => {
+  it('başlık, seri kartı ve liste AYNI sayıdır; modeli olmayan seri kartı yoktur; sıra prototipteki gibi: değeri çok olan önce, eşitte seri sırası ve SKU (TSR-292)', async () => {
     const v = await turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', yukleyiciler())
     expect(v?.modelSayisi).toBe(3)
-    expect(v?.modeller.map((m) => m.sku)).toEqual(['X2', 'Y1', 'X1'])
+    expect(v?.modeller.map((m) => m.sku)).toEqual(['X1', 'X2', 'Y1'])
     expect(v?.seriler.map((s) => [s.ad, s.modelSayisi])).toEqual([['Birinci', 2], ['İkinci', 1]])
     expect(v?.seriler.reduce((t, s) => t + s.modelSayisi, 0)).toBe(v?.modelSayisi)
     expect(v?.fark?.satirlar.find((s) => s.tur === 'model')?.degerler).toEqual(['2', '1'])
@@ -81,7 +81,7 @@ describe('turSayfasi', () => {
     const v = await turSayfasi('bathroom-fans', '/en/products/bathroom-fans', 'Bathroom Fans', 'en', yukleyiciler())
     expect(v?.modelSayisi).toBe(2)
     expect(v?.seriler.map((s) => s.ad)).toEqual(['First'])
-    expect(v?.modeller.map((m) => m.ad)).toEqual(['M x2', 'M x1'])
+    expect(v?.modeller.map((m) => m.ad)).toEqual(['M x1', 'M x2'])
   })
 
   it('fotoğraf: yalnız model fotoğrafı olan modelin galerisi okunur; SKU adlı seri fotoğrafı modelin sayılır; yoksa seri kapağı "Seri görseli"', async () => {

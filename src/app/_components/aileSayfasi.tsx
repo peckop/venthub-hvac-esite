@@ -12,7 +12,7 @@ import { en } from '@/i18n/dictionaries/en'
 import { tr } from '@/i18n/dictionaries/tr'
 import { getDictValue } from '@/i18n/getDictValue'
 import { ilgiliRehberler } from '@/lib/bilgiMerkezi/tersDizin'
-import { discoveryTag, PRODUCTS_DISCOVERY_TAG } from '@/lib/cache/tags'
+import { kesifEtiketleri } from '@/lib/cache/tags'
 import { aileKategoriZinciri } from '@/lib/data/kategoriZinciri'
 import { getCachedFamilyDetail, getCachedKategoriUstById, preloadFamily } from '@/lib/data/preload'
 import type { ProductRouteResolution } from '@/lib/data/productRoute'
@@ -225,7 +225,7 @@ export const ILGILI_AILE_GOSTERILEN = 4
 export const getCachedKategoriAileleri = (lang: string, tenantId: string, kategoriId: string) => unstable_cache(
   async () => (await getFamiliesEnriched(supabaseStaticClient, { categoryIds: [kategoriId], limit: ILGILI_AILE_ADAY_AZAMI })).items,
   ['pdp-related-families', lang, tenantId, kategoriId],
-  { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
+  { tags: kesifEtiketleri(tenantId, ['product_families', 'brands', 'products', 'product_images']), revalidate: 86400 }
 )()
 
 /** Kategorinin vitrin ailelerini okur; okuyamazsa FIRLATIR. Testte enjekte edilir (`AileSayfasi` → `ilgiliAileler`). */

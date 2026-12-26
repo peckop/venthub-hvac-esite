@@ -30,3 +30,11 @@ scratch
 tmp
 e2e-canli
 tsconfig.tsbuildinfo
+# ALT-462: derlemeyi etkilemeyen yollar imaja girmez; scripts/ci/imaj-gerekli-mi.cjs atlama listesini BU dosyadan türetir.
+# scripts/: derlemenin okuduğu tek dosya Dockerfile'daki sürüm kapısıdır (postinstall/prepare --ignore-scripts ile koşmaz).
+scripts/*
+!scripts/assert-node-major.mjs
+# Testler: derlemenin tip denetimi ve çıktısı bunlara bağlı değildir (testlere src dışından içe aktaran üretim kodu yok; ölçüldü).
+**/__tests__
+**/*.test.ts
+**/*.test.tsx

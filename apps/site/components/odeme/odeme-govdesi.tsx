@@ -4,12 +4,11 @@ import { useContext, useEffect, useState, type CSSProperties } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
-import { SectionRail } from '@/components/ds/shell/SectionRail'
 import type { QuotePanelUrun } from '@/components/ds/shell/QuotePanel'
 import { Card } from '@/components/ds/surface/Card'
 import { KabukListeBaglam, ListePaneliBaglam } from '@/components/kabuk/liste-saglayici'
 import { VARSAYILAN_AYAR, type OdemeAyari, type SiparisDurumu } from './hesap'
-import { odemeMetni, seritMetni, type OdemeMetni } from './metin'
+import { odemeMetni, type OdemeMetni } from './metin'
 import { OdemeFormu, type OdemeFormuAdresleri } from './odeme-formu'
 
 /**
@@ -28,7 +27,6 @@ import { OdemeFormu, type OdemeFormuAdresleri } from './odeme-formu'
  * (stok verisi yok), OD-34 sipariş sonucu (sipariş yazar). Fiyat kaynağı bağlı değil: kabuk listesi bugün fiyat taşımaz, kalemler "Fiyat sorulur" der.
  */
 export interface OdemeGovdesiAdresleri extends OdemeFormuAdresleri {
-  anasayfa: string
   /** Ürün grupları (`rotaAdresi('kok','urunler')`). */
   urunler: string
 }
@@ -86,7 +84,6 @@ export function OdemeGovdesi({ kip, dil, metin, adresler, ayar = VARSAYILAN_AYAR
   const M = (anahtar: string) => odemeMetni(metin, anahtar)
   const satis = kip === 'satis'
   const kalemler = (liste?.urunler ?? BOS_LISTE).filter((u) => teklifSkulari?.has(u.sku) !== true)
-  const konum = [{ ad: M('tx.e_anasayfa'), href: adresler.anasayfa }, { ad: M('ck.baslik') }]
   const urunlereGit = (
     <Button tur="cerceveli" href={adresler.urunler}>
       {M('ck.urunler')}
@@ -96,11 +93,7 @@ export function OdemeGovdesi({ kip, dil, metin, adresler, ayar = VARSAYILAN_AYAR
   return (
     <main id="icerik" data-tur="odeme" data-kip={satis ? 'satis' : 'teklif'} className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="flex flex-col" style={{ gap: 'var(--bosluk-24)', ...(mobil ? {} : { paddingBottom: 'var(--bosluk-44)' }) }}>
-        {mobil ? null : (
-          <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
-            <SectionRail mobil={mobil} metin={seritMetni(metin)} konum={konum} bolumler={[]} />
-          </div>
-        )}
+        {/* STS-132 (TASARIM ölçümü, 26 Aralık): kırıntı YOK; prototip Odeme.dc.html konum şeridi çizmez (OdemeBasarisiz ile aynı hüküm, A-17). */}
         <div
           data-vh-odeme=""
           lang={dil}

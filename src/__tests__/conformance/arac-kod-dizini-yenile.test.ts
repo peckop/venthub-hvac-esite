@@ -34,6 +34,7 @@ const M = req(BETIK) as {
 /** Sahte MCP: `mod` ortam değişkeniyle davranışı seçilir. */
 const SAHTE = `
 let sayac = 0
+let indeksCagri = 0
 const mod = process.env.SAHTE_MOD || 'iyi'
 let tampon = ''
 process.stdin.on('data', (d) => {
@@ -50,6 +51,10 @@ process.stdin.on('data', (d) => {
       const ad = m.params.name
       if (ad === 'codebase_stats') { sayac++; return yanit({ content: [{ type: 'text', text: JSON.stringify({ totalSymbols: sayac === 1 ? 100 : 900, totalFiles: 10, sizeBytes: 1048576, lastIndexed: 1789642878314, byLang: { ts: 100, md: 800 } }) }] }) }
       if (ad === 'codebase_index') {
+        const BEKCI = { isError: true, content: [{ type: 'text', text: 'Index index exceeded its 240000ms watchdog timeout' }] }
+        if (mod === 'index-sus') return
+        if (mod === 'bekci-hep') return yanit(BEKCI)
+        if (mod === 'bekci-bir-kez' && (++indeksCagri % 2) === 1) return yanit(BEKCI)
         if (mod === 'arac-hatasi') return yanit({ isError: true, content: [{ type: 'text', text: 'ENOSPC' }] })
         if (mod === 'json-degil') return yanit({ content: [{ type: 'text', text: 'dizin kilitli, sonra tekrar deneyin' }] })
         return yanit({ content: [{ type: 'text', text: JSON.stringify({ filesIndexed: 7, errors: [] }) }] })
@@ -90,6 +95,38 @@ describe('INV-ARAC-KOD-DIZINI-1 · yenileme akışı (sahte MCP)', () => {
   it('SABOTAJ: araç hatası (isError) reddedilir — sessiz yeşil yok', async () => {
     const s = sahteCalistir('arac-hatasi')
     await expect(M.yenile({ cli: 'x', kok: s.dizin, calistir: s.calistir })).rejects.toThrow(/codebase_index.*ENOSPC/)
+    fs.rmSync(s.dizin, { recursive: true, force: true })
+  })
+
+  it('ARC-457: sunucu bekçisi (240 sn) bir grubu keserse artımlı yeniden denenir ve yenileme tamamlanır', async () => {
+    const s = sahteCalistir('bekci-bir-kez')
+    const r = await M.yenile({ cli: 'x', kok: s.dizin, calistir: s.calistir })
+    fs.rmSync(s.dizin, { recursive: true, force: true })
+    expect(r.indeks).toEqual({ filesIndexed: 7 * M.DIL_GRUPLARI.length, errors: [] })
+  })
+
+  it('ARC-457: bekçi hep keserse 2 denemeden sonra reddedilir ve hata GRUBU ve denemeyi adıyla taşır', async () => {
+    const s = sahteCalistir('bekci-hep')
+    await expect(M.yenile({ cli: 'x', kok: s.dizin, calistir: s.calistir })).rejects.toThrow(
+      /codebase_index \(ts,tsx,js,jsx\), deneme 2\/2: .*watchdog timeout/,
+    )
+    fs.rmSync(s.dizin, { recursive: true, force: true })
+  })
+
+  it('ARC-457: genel zaman aşımı sebebi sürmekte olan grubu ve denemeyi taşır; hata gerçek lastIndexed\'i taşır', async () => {
+    const s = sahteCalistir('index-sus')
+    const e = await M.yenile({ cli: 'x', kok: s.dizin, sureMs: 1500, calistir: s.calistir }).then(
+      () => null,
+      (x: Error & { sonDizinleme?: number }) => x,
+    )
+    fs.rmSync(s.dizin, { recursive: true, force: true })
+    expect(e?.message).toMatch(/zaman aşımı.*son: ts,tsx,js,jsx deneme 1\/2/)
+    expect(e?.sonDizinleme).toBe(1789642878314)
+  })
+
+  it('ARC-457: bekçi dışı hata yeniden DENENMEZ (ilk denemede reddedilir)', async () => {
+    const s = sahteCalistir('arac-hatasi')
+    await expect(M.yenile({ cli: 'x', kok: s.dizin, calistir: s.calistir })).rejects.toThrow(/deneme 1\/2: .*ENOSPC/)
     fs.rmSync(s.dizin, { recursive: true, force: true })
   })
 

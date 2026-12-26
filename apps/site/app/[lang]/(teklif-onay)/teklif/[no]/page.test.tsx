@@ -176,6 +176,14 @@ describe('STS-84: önizleme örneği (?ornek=1), yalnız canlı olmayan yayında
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('örnekte A4 belge prototipteki gibi ÇİZİLİR (yer tutucu yok): örnek künye, fiyatsız kalem 0,00; gerçek yolda belge künyesiz kapalı kalır', async () => {
+    vi.stubEnv('VENTHUB_YAYIN', '')
+    const { container } = render(await TeklifOnayRotasi(ozellikler('tr', 'TK20260002', ornekSorgu)))
+    expect(container.querySelector('[data-belge-yok]')).toBeNull()
+    expect(container.querySelector('.to-belge')?.textContent).toContain('VentHub Havalandırma Sistemleri A.Ş.')
+    expect(container.querySelector('.to-belge')?.textContent).toContain('Genel toplam')
+  })
+
   it('adresteki {no} örnekte YANSIMAZ: farklı numara aynı örnek çıktıyı verir (numara varlığı sızmaz)', async () => {
     vi.stubEnv('VENTHUB_YAYIN', '')
     render(await TeklifOnayRotasi(ozellikler('tr', 'BASKA-NO-77', ornekSorgu)))
@@ -225,16 +233,16 @@ describe('STS-84: önizleme örneği (?ornek=1), yalnız canlı olmayan yayında
     await expect(TeklifOnayRotasi(ozellikler('de', 'TK20260002', ornekSorgu))).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
-  it('STS-92: örnek sayfada belge önizleme ALANI sağ sütunda durur; satıcı künyesi bağlı olmadığı için belge çizilmez, "Henüz açık değil" yazar (künye uyarısı müşteriye gitmez); TR ve EN', async () => {
+  it('STS-92 + OPS kararı 26 Aralık: örnek sayfada belge önizleme ALANI sağ sütunda durur ve prototipteki gibi ÇİZİLİR (örnek künye, belgenin kendi künye şeridiyle); TR ve EN', async () => {
     vi.stubEnv('VENTHUB_YAYIN', '')
-    for (const [lang, ad, acikDegil] of [['tr', 'Teklif belgesi', 'Henüz açık değil'], ['en', 'Quotation document', 'Not available yet']] as const) {
+    for (const [lang, ad] of [['tr', 'Teklif belgesi'], ['en', 'Quotation document']] as const) {
       render(await TeklifOnayRotasi(ozellikler(lang, 'TK20260002', ornekSorgu)))
       const onizleme = document.querySelector('[data-belge-onizleme]') as HTMLElement
       expect(onizleme.getAttribute('aria-label')).toBe(ad)
-      expect(onizleme.querySelector('.vh-bc-onizle')).toBeNull()
+      expect(onizleme.querySelector('.vh-bc-onizle')).not.toBeNull()
+      expect(onizleme.querySelector('[data-belge-yok]')).toBeNull()
       expect(onizleme.querySelector('iframe')).toBeNull()
-      expect(onizleme.textContent).toContain(acikDegil)
-      expect(document.body.textContent ?? '').not.toMatch(/Künye eksik|Seller details missing/)
+      expect(onizleme.textContent).toContain('VentHub Havalandırma Sistemleri A.Ş.')
       cleanup()
     }
   })

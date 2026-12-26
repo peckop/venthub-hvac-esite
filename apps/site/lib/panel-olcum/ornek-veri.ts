@@ -235,9 +235,12 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
       aile('a-3', 'ornek-b1', 'Örnek Seri B1', 'Example Series B1', 'taslak', 'm-2', 'k-2'),
     ],
     katalog_model: [
-      { id: 'md-1', tenant_id: T, aile_id: 'a-1', sku: 'ORNEK-A1-100', ad_tr: 'Örnek Kanal Fanı 100', ad_en: 'Example Duct Fan 100' },
-      { id: 'md-2', tenant_id: T, aile_id: 'a-1', sku: 'ORNEK-A1-125', ad_tr: 'Örnek Kanal Fanı 125', ad_en: 'Example Duct Fan 125' },
-      { id: 'md-3', tenant_id: T, aile_id: 'a-2', sku: 'ORNEK-A2-160', ad_tr: 'Örnek Kanal Fanı 160', ad_en: 'Example Duct Fan 160' },
+      { id: 'md-1', tenant_id: T, aile_id: 'a-1', sku: 'ORNEK-A1-100', ad_tr: 'Örnek Kanal Fanı 100', ad_en: 'Example Duct Fan 100', durum: 'yayinda' },
+      { id: 'md-2', tenant_id: T, aile_id: 'a-1', sku: 'ORNEK-A1-125', ad_tr: 'Örnek Kanal Fanı 125', ad_en: 'Example Duct Fan 125', durum: 'yayinda' },
+      { id: 'md-3', tenant_id: T, aile_id: 'a-2', sku: 'ORNEK-A2-160', ad_tr: 'Örnek Kanal Fanı 160', ad_en: 'Example Duct Fan 160', durum: 'yayinda' },
+      { id: 'md-4', tenant_id: T, aile_id: 'a-2', sku: 'ORNEK-A2-200', ad_tr: 'Örnek Kanal Fanı 200', ad_en: 'Example Duct Fan 200', durum: 'yayinda' },
+      { id: 'md-5', tenant_id: T, aile_id: 'a-3', sku: 'ORNEK-B1-250', ad_tr: 'Örnek Çatı Fanı 250', ad_en: 'Example Roof Fan 250', durum: 'yayinda' },
+      { id: 'md-6', tenant_id: T, aile_id: 'a-3', sku: 'ORNEK-B1-315', ad_tr: 'Örnek Çatı Fanı 315 (taslak)', ad_en: 'Example Roof Fan 315 (draft)', durum: 'taslak' },
     ],
     // Görseller ekranı (URN-392): model galerisi satırları (GORSEL_SECIM kolonları + tenant_id). Her model_id yukarıdaki katalog_model satırlarından biridir.
     katalog_model_gorsel: [

@@ -11,7 +11,10 @@
   /* STS-64 (kabul 23 Aralık, prototip Giris.dc.html: konum şeridi kabukta, içerik kabından önce): sayfa kabı kabuk başlığıyla aynı yan dolguda
      (`max(--space-page, (100% - --icerik-max) / 2)`, telefonda 16; anasayfa-bolumleri.tsx ile aynı yapı). Konum şeridi bu kabın içinde ama 1100'lük
      gövdenin DIŞINDA durur: 1366'da şerit x40 (önce x126), telefonda gövde x17 (16 dolgu + 1 çerçeve; önce x1). Üst dolgu yok: şerit y157 (önce 165). */
-  padding-block: 0 var(--bosluk-48);
+  /* STS-132 (TASARIM ölçümü, 26 Aralık; Giriş 1366 alt bilgi üstü -40): prototipte içerik kabı (.vh-giris[data-site-ici], alt dolgu 48) kabuğun masaüstü alt
+     dolgusu (40, sitenin öbür sayfalarındaki `md:pb-bosluk-40`) içinde durur: alt bilgi kabın 40 altındadır (prototip 770 → 810; sitede 770'te bitişikti).
+     Telefonda (≤860) aşağıdaki sorgu alt dolguyu 24 yapar, o ölçü eşitti ve değişmez. */
+  padding-block: 0 calc(var(--bosluk-48) + var(--bosluk-40));
   padding-inline: max(var(--space-page), calc((100% - var(--icerik-max)) / 2));
   /* Ölçüler prototip kabulünden (3f1517bbb, 1366): kabuk 1100×489 (487 + 2 çerçeve), boş girişte kart 310 yüksek ve ortalı (üstten 88,5).
      Kabuk yüksekliği sabit: adım sayısı (giriş 2, şifre 3) ya da içerik değişince çerçeve oynamaz. */

@@ -3,6 +3,7 @@ import type { Database } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import { modelAdresiniAyir } from '@/lib/katalog/model-adresi'
 import { tumAileAgirlari, tumAileler, turSirasiylaDiz } from './aile'
+import { surecArasiOku } from './derleme-paylasim'
 import { KatalogOkumaHatasi } from './hata'
 import { tumKategoriler } from './kategori'
 import { tumModellerOzet, tumModellerTam } from './model'
@@ -25,6 +26,10 @@ import { tumUstAileler } from './ust-aile'
  *
  * AĞIR ALANLAR (ALT-460): seri anlık görüntüsü LİSTE kolonlarıyla kurulur (`olcu_cizimi` ve `seri_kaydi` yok); ikisi AYRI sayfalı okumadır (`tumAileAgirlari`, `id, olcu_cizimi, seri_kaydi`),
  * süreç başına bir kez okunur ve yalnız tek seri çıktılarına (`aileGetir`, `aileAgirGetir`) kimlikten birleşir.
+ *
+ * SÜREÇLER ARASI (ALT-460 madde 2): her tablo okuması ayrıca `surecArasiOku` (`derleme-paylasim.ts`) içinden geçer: derleme kimliği ve dizini varsa (`next build` ana süreci kurar) ilk okuyan
+ * satırları `.next/cache/venthub-derleme/<kimlik>.<tablo>.json` dosyasına atomik yazar, diğer işçi süreçleri dosyadan okur; kimlik yoksa (çalışma anı, dev, test) doğrudan okuma. Anlık
+ * görüntünün kurulumu (indeksler, kopya, sıra) bundan etkilenmez: dosyadan gelen satırlar PostgREST'in verdiği JSON'un aynısıdır, sayfa çıktısı aynı kalır.
  *
  * KAPSAM DIŞI (bilerek, Dilim A): sabit sayıda (sayfa sayısından bağımsız) okunan menü / marka okumaları (`kategoriAgaci`, `kategoriModelSayilari`, `markaSerileri`, `yayindakiSeriler`)
  * doğrudan sorgu olarak kalır: `kategoriModelSayilari` gömülü model kimliği sayar ve anlık görüntüde model tablosunun her işçide okunmasını zorunlu kılardı; menü ağı testleri
@@ -138,11 +143,11 @@ export interface DerlemeKatalogu extends KatalogOkuyucu {
 
 export function derlemeKataloguKur(): DerlemeKatalogu {
   const kategoriler = birKezOku(async (supabase) => {
-    const satirlar = await tumKategoriler(supabase)
+    const satirlar = await surecArasiOku('kategori', () => tumKategoriler(supabase))
     return { slug: slugIndeksi(satirlar) }
   })
   const aileler = birKezOku(async (supabase) => {
-    const satirlar = await tumAileler(supabase)
+    const satirlar = await surecArasiOku('aile', () => tumAileler(supabase))
     return {
       slug: slugIndeksi(satirlar),
       kategoriye: grupla(satirlar, (s) => s.kategori_id),
@@ -152,19 +157,19 @@ export function derlemeKataloguKur(): DerlemeKatalogu {
   // AĞIR alanlar (ALT-460): liste anlık görüntüsü (`aileler`) `olcu_cizimi` ve `seri_kaydi` taşımaz; ikisi AYNI sayfalı okumayla, süreç başına BİR KEZ, kimlik anahtarlı gelir
   // ve yalnız tek seri çıktılarına (`aileGetir`, `aileAgirGetir`) birleşir. Liste çıktıları (`kategoriSerileri`, `ustAileSerileri`) ağır alan taşımaz.
   const agirAlanlar = birKezOku(async (supabase) => {
-    const satirlar = await tumAileAgirlari(supabase)
+    const satirlar = await surecArasiOku('aile-agir', () => tumAileAgirlari(supabase))
     return new Map<string, KatalogAileAgir>(satirlar.map((s) => [s.id, { olcu_cizimi: s.olcu_cizimi, seri_kaydi: s.seri_kaydi }]))
   })
   const ustAileler = birKezOku(async (supabase) => {
-    const satirlar = await tumUstAileler(supabase)
+    const satirlar = await surecArasiOku('ust-aile', () => tumUstAileler(supabase))
     return { slug: slugIndeksi(satirlar), kimlik: grupla(satirlar, (s) => s.id) }
   })
   const modeller = birKezOku(async (supabase) => {
-    const satirlar = await tumModellerOzet(supabase)
+    const satirlar = await surecArasiOku('model-ozet', () => tumModellerOzet(supabase))
     return { aileye: grupla(satirlar, (s) => s.aile_id), sku: grupla(satirlar, (s) => s.sku) }
   })
   const tamModeller = birKezOku(async (supabase) => {
-    const satirlar = await tumModellerTam(supabase)
+    const satirlar = await surecArasiOku('model-tam', () => tumModellerTam(supabase))
     return { sku: grupla(satirlar, (s) => s.sku) }
   })
 
