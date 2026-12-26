@@ -47,6 +47,27 @@ async function aciVeYaz(neden: string) {
   fireEvent.change(nedenAlani(), { target: { value: neden } })
 }
 
+describe('GecisDugmesi: hedef kaybı', () => {
+  it('pencere açıkken seçilen geçiş seçeneklerden düşerse pencere kapanır ve onay çağrılmaz', async () => {
+    const onay = vi.fn(async (): Promise<IslemSonucu> => BASARI)
+    const { rerender } = render(<GecisDugmesi secenekler={SECENEKLER} etiket={(h) => ETIKET[h]} nedenZorunlu onay={onay} metin={METIN} />)
+    fireEvent.click(dugme('İptal et'))
+    await screen.findByRole('dialog')
+    rerender(<GecisDugmesi secenekler={[{ hedef: 'confirmed', acik: false }, { hedef: 'cancelled', acik: false }]} etiket={(h) => ETIKET[h]} nedenZorunlu onay={onay} metin={METIN} />)
+    await waitFor(() => expect(pencere()).toBeNull())
+    expect(onay).not.toHaveBeenCalled()
+  })
+
+  it('geçiş hâlâ açıksa kayıt yenilenince pencere açık kalır', async () => {
+    const onay = vi.fn(async (): Promise<IslemSonucu> => BASARI)
+    const { rerender } = render(<GecisDugmesi secenekler={SECENEKLER} etiket={(h) => ETIKET[h]} nedenZorunlu onay={onay} metin={METIN} />)
+    fireEvent.click(dugme('İptal et'))
+    await screen.findByRole('dialog')
+    rerender(<GecisDugmesi secenekler={[...SECENEKLER]} etiket={(h) => ETIKET[h]} nedenZorunlu onay={onay} metin={METIN} />)
+    expect(pencere()).not.toBeNull()
+  })
+})
+
 describe('GecisDugmesi: düğmeler', () => {
   it('açık olmayan düğme devre dışıdır ve title "Henüz açık değil"; basınca pencere açılmaz', () => {
     kur(vi.fn())
