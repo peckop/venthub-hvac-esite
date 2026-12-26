@@ -27,6 +27,14 @@ export function politika(sql: string, ad: string): string {
 }
 
 const KOSUL = /tenant_id\s*=\s*\(select public\.jwt_tenant_id\(\)\)/gi
+const KOSUL_METNI = 'tenant_id = (select public.jwt_tenant_id())'
+const ROL_METNI =
+  "exists (select 1 from public.user_profiles up where up.id = (select auth.uid()) and up.role::text = any (array['admin', 'super_admin', 'moderator']))"
+
+/** Boşluk ve satır farkını siler, parantez çevresindeki boşlukları sıkıştırır; kıyas anlamsal metin üzerindendir. */
+export function normal(metin: string): string {
+  return metin.replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim().toLowerCase()
+}
 
 describe('INV-GUVENLIK-M1-1', () => {
   const sql = fs.readFileSync(MIG, 'utf8')
@@ -67,15 +75,17 @@ describe('INV-GUVENLIK-M1-1', () => {
     expect(liste.sort()).toEqual(secilen!.split(',').map((k) => k.trim()).sort())
   })
 
-  it('products: insert, update (using + with check) ve delete kiracı koşulu taşır, çıplak auth.uid yok', () => {
-    expect((politika(sql, 'prod_admin_insert_opt').match(KOSUL) ?? []).length).toBe(1)
-    expect((politika(sql, 'prod_admin_update_opt').match(KOSUL) ?? []).length).toBe(2)
-    expect((politika(sql, 'prod_admin_delete_opt').match(KOSUL) ?? []).length).toBe(1)
-    for (const ad of ['insert', 'update', 'delete']) {
-      const p = politika(sql, `prod_admin_${ad}_opt`)
-      expect(p, ad).not.toBe('')
-      expect(/[^(]\bauth\.uid\(\)/.test(p.replace(/\(select auth\.uid\(\)\)/gi, '')), `${ad}: çıplak auth.uid()`).toBe(false)
-    }
+  it('products: insert, update (using + with check) ve delete politikaları BİREBİR beklenen metindir (and, to authenticated, rol listesi, sarma)', () => {
+    const iki = `${KOSUL_METNI} and ${ROL_METNI}`
+    expect(normal(politika(sql, 'prod_admin_insert_opt'))).toBe(
+      normal(`create policy prod_admin_insert_opt on public.products for insert to authenticated with check (${iki});`),
+    )
+    expect(normal(politika(sql, 'prod_admin_update_opt'))).toBe(
+      normal(`create policy prod_admin_update_opt on public.products for update to authenticated using (${iki}) with check (${iki});`),
+    )
+    expect(normal(politika(sql, 'prod_admin_delete_opt'))).toBe(
+      normal(`create policy prod_admin_delete_opt on public.products for delete to authenticated using (${iki});`),
+    )
   })
 
   it('öz-kontrol bloğu var; geri alma dosyası grant ve politikaları döndürür', () => {
@@ -94,6 +104,16 @@ describe('INV-GUVENLIK-M1-1', () => {
     it('kiracı koşulsuz politika yakalanır', () => {
       const kotu = 'create policy prod_admin_insert_opt on public.products for insert to authenticated with check (true);\n'
       expect((politika(kotu, 'prod_admin_insert_opt').match(KOSUL) ?? []).length).toBe(0)
+    })
+    it('and yerine or, to public, fazladan rol ve çıplak auth.uid() birebir kıyasta yakalanır', () => {
+      const iyi = normal(`create policy p on public.products for delete to authenticated using (${KOSUL_METNI} and ${ROL_METNI});`)
+      const bozuklar = [
+        `create policy p on public.products for delete to authenticated using (${KOSUL_METNI} or ${ROL_METNI});`,
+        `create policy p on public.products for delete to public using (${KOSUL_METNI} and ${ROL_METNI});`,
+        `create policy p on public.products for delete to authenticated using (${KOSUL_METNI} and ${ROL_METNI.replace("'moderator'", "'moderator', 'viewer'")});`,
+        `create policy p on public.products for delete to authenticated using (${KOSUL_METNI} and ${ROL_METNI.replace('(select auth.uid())', '(auth.uid())')});`,
+      ]
+      for (const b of bozuklar) expect(normal(b)).not.toBe(iyi)
     })
     it('yorumdaki politika sayılmaz', () => {
       expect(politika('-- create policy prod_admin_insert_opt on public.products for insert;\n', 'prod_admin_insert_opt')).toBe('')

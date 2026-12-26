@@ -20,6 +20,8 @@ revoke insert, update, delete on table public.goods_receipts from authenticated;
 
 -- 3) purchase_order_items: istemci yalnız ekler ve okur; qty_received işlevle güncellenir, silme PO cascade ile sürer
 revoke update, delete on table public.purchase_order_items from authenticated;
+-- NOT: purchase_order_items_admin_update/delete politikaları BİLEREK bırakıldı (grant olmadığı için etkisiz; geri almayı politikasız bırakmamak için).
+-- NOT: INSERT tablo düzeyinde açık kalır (qty_received dahil kolon sınırı M2/M3 işi, ayrı kart).
 
 -- 4) tenants: istemci rolleri yalnız ihtiyaç duyulan kolonları okur (config, theme_config, abonelik_plani, created_at kapanır)
 revoke select on table public.tenants from anon, authenticated;
@@ -79,11 +81,33 @@ begin
   if not (has_column_privilege('anon', 'public.tenants', 'id', 'SELECT') and has_column_privilege('authenticated', 'public.tenants', 'is_active', 'SELECT')) then
     raise exception 'M1: tenants kolon grant''i eksik';
   end if;
-  if has_column_privilege('anon', 'public.tenants', 'config', 'SELECT') or has_column_privilege('authenticated', 'public.tenants', 'abonelik_plani', 'SELECT') then
-    raise exception 'M1: tenants kapalı kolon açık';
+  -- iki rol için okunabilen kolon kümesi tam beklenen yedi kolon olmalı
+  if exists (
+    select 1 from (values ('anon'), ('authenticated')) r(rol)
+    where (select string_agg(a.attname::text, ',' order by a.attname)
+           from pg_attribute a
+           where a.attrelid = 'public.tenants'::regclass and a.attnum > 0 and not a.attisdropped
+             and has_column_privilege(r.rol, 'public.tenants', a.attname, 'SELECT'))
+      is distinct from 'custom_domain,features,id,is_active,name,styles,subdomain'
+  ) then
+    raise exception 'M1: tenants okunabilen kolon kümesi beklenenden farklı';
   end if;
-  if (select count(*) from pg_policy where polrelid = 'public.products'::regclass and polname in ('prod_admin_insert_opt', 'prod_admin_update_opt', 'prod_admin_delete_opt')) <> 3 then
-    raise exception 'M1: products yazma politikaları eksik';
+  -- products yazma politikaları: yalnız bu üçü, authenticated'a, kiracı koşuluyla (insert: with check; update: ikisi; delete: using)
+  if (select count(*) from pg_policy where polrelid = 'public.products'::regclass and polpermissive and polcmd in ('a', 'w', 'd')) <> 3 then
+    raise exception 'M1: products üzerinde beklenenden farklı yazma politikası sayısı';
+  end if;
+  if exists (
+    select 1 from pg_policy p
+    where p.polrelid = 'public.products'::regclass and p.polpermissive and p.polcmd in ('a', 'w', 'd')
+      and (p.polroles <> array['authenticated'::regrole]::oid[]
+        or case p.polcmd
+             when 'a' then coalesce(pg_get_expr(p.polwithcheck, p.polrelid), '') !~ 'jwt_tenant_id'
+             when 'w' then coalesce(pg_get_expr(p.polqual, p.polrelid), '') !~ 'jwt_tenant_id'
+                           or coalesce(pg_get_expr(p.polwithcheck, p.polrelid), '') !~ 'jwt_tenant_id'
+             else coalesce(pg_get_expr(p.polqual, p.polrelid), '') !~ 'jwt_tenant_id'
+           end)
+  ) then
+    raise exception 'M1: products yazma politikası kiracı koşulsuz ya da rolü yanlış';
   end if;
   if exists (select 1 from pg_policy where polrelid = 'public.goods_receipts'::regclass and polname = 'goods_receipts_admin_insert') then
     raise exception 'M1: goods_receipts_admin_insert düşmedi';

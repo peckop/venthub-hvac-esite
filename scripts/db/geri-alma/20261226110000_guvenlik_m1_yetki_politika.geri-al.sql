@@ -7,6 +7,8 @@ grant select on table public.suppliers, public.purchase_orders, public.purchase_
 grant insert, update, delete on table public.goods_receipts to authenticated;
 grant update, delete on table public.purchase_order_items to authenticated;
 
+-- önce tablo düzeyi REVOKE kolon grant'lerini de siler; sonra tablo grant'i taban hâline döner (kolon grant kalıntısı kalmaz)
+revoke select on table public.tenants from anon, authenticated;
 grant select on table public.tenants to anon, authenticated;
 
 drop policy if exists goods_receipts_admin_insert on public.goods_receipts;
