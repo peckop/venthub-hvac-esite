@@ -6,6 +6,7 @@ import { rotaAdresi } from '@/lib/rota'
 import { cikisIcinYenile, supabaseCikisIstemcisi } from '@/lib/supabase/cikis-istemcisi'
 import { gunluk } from '@/lib/tazeleme/gunluk'
 import { cikisYap } from '@/lib/yetki/cikis'
+import { HESAP_CEREZ_ADI, HESAP_CEREZ_SECENEKLERI } from '@/lib/yetki/hesap-cerezi'
 import { ayniKaynakMi } from '@/lib/yetki/istek-kapisi'
 import { oranSiniri } from '@/lib/yetki/oran-siniri'
 import { yenilemeSinirla } from '@/lib/yetki/oturum-yenile'
@@ -39,6 +40,11 @@ function goreliYonlendirme(yol: string): NextResponse {
   const yanit = new NextResponse(null, { status: 303, headers: { Location: yol } })
   for (const [ad, deger] of Object.entries(BASLIKLAR)) yanit.headers.set(ad, deger)
   return yanit
+}
+
+/** Hesap seçimi ipucu çerezi (`vh-hesap`, ALT-471) çıkışta silinir; yazıldığı özelliklerle (HttpOnly, Secure, Lax, yol `/`). */
+function hesapIpucunuSil(yanit: NextResponse): void {
+  yanit.cookies.set(HESAP_CEREZ_ADI, '', { ...HESAP_CEREZ_SECENEKLERI, maxAge: 0 })
 }
 
 export async function POST(istek: Request): Promise<Response> {
@@ -80,6 +86,7 @@ export async function POST(istek: Request): Promise<Response> {
     gunluk('uyari', 'cikis-global-oturum-yok')
     const y = goreliYonlendirme(`${hesapAdresi(sonuc.dil)}?cikis=giris`)
     for (const ad of sonuc.silinecek) y.cookies.set(ad, '', { ...CEREZ_SECENEKLERI, path: '/', sameSite: 'lax', maxAge: 0 })
+    hesapIpucunuSil(y)
     return y
   }
 
@@ -88,9 +95,12 @@ export async function POST(istek: Request): Promise<Response> {
   if (!sonuc.sunucuIptali) gunluk('uyari', 'cikis-sunucu-iptali-yok', { kapsam: sonuc.kapsam })
 
   // 303: tarayıcı çıkış POST'unu yeniden göndermez. Yönlendirme dilin ana sayfasına; adres sabit, kullanıcıdan alınmaz.
-  const yanit = goreliYonlendirme(`/${sonuc.dil}`)
+  // `?donus=giris` (hesap seçimi "E-postayı değiştir", ALT-471) dönüşü giriş sayfasına çevirir; yalnız bu SABİT değer tanınır, adres kullanıcıdan alınmaz.
+  const donus = adres.searchParams.get('donus') === 'giris' ? (rotaAdresi('sabit', 'giris', sonuc.dil) ?? `/${sonuc.dil}/auth/login`) : `/${sonuc.dil}`
+  const yanit = goreliYonlendirme(donus)
   for (const ad of sonuc.silinecek) {
     yanit.cookies.set(ad, '', { ...CEREZ_SECENEKLERI, path: '/', sameSite: 'lax', maxAge: 0 })
   }
+  hesapIpucunuSil(yanit)
   return yanit
 }

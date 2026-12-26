@@ -17,9 +17,12 @@ import {
   type FormDegerleri,
 } from '@/lib/yetki/auth-eylemleri'
 import { AUTH_ALANLARI } from '@/lib/yetki/auth-sozlesmesi'
+import { hesapIpucuCerezeYaz } from '@/lib/yetki/hesap-cerezi'
+import { girisHesapListesi } from '@/lib/yetki/hesap-okuma'
 import type { GirisDurumu, GoogleDurumu, KayitDurumu, SifremiUnuttumDurumu, SifreYenileDurumu } from '@/lib/yetki/auth-sozlesmesi'
 import { KURTARMA_CEREZ_ADI } from '@/lib/yetki/kurtarma-isareti'
-import { oranSiniri } from '@/lib/yetki/oran-siniri'
+import { EPOSTA_KILIDI } from '@/lib/yetki/eposta-kilidi'
+import { anahtarliHataKaydet, anahtarliRezerve, anahtarliRezervasyonuBirak, anahtarliSifirla, oranSiniri } from '@/lib/yetki/oran-siniri'
 import { googleAcikMi } from '@/lib/yetki/oturum-isaretleri'
 import { oturumCerezAdlari, oturumCerezAnahtari } from '@/lib/yetki/oturum-cerezi'
 
@@ -51,6 +54,8 @@ async function bagimliliklar(): Promise<EylemBagimliliklari> {
   const kok = siteKoku()
   const anahtar = oturumCerezAnahtari(process.env.NEXT_PUBLIC_SUPABASE_URL)
   const yazilan = new Set<string>()
+  /** Girişi yapan istemci: hesap listesi AYNI istemciyle (bellekteki oturumla) okunur; çerezin istek içinde geri okunmasına güvenilmez. */
+  let sonIstemci: ReturnType<typeof supabaseAuthIstemcisi> | null = null
   return {
     yazilanCerezAdlari: () => yazilan,
     istemci: (secenek) => {
@@ -63,8 +68,12 @@ async function bagimliliklar(): Promise<EylemBagimliliklari> {
           }
         },
       }
-      return supabaseAuthIstemcisi(secenek?.silmesiz === true ? silmesiz(depo) : depo)
+      const yeni = supabaseAuthIstemcisi(secenek?.silmesiz === true ? silmesiz(depo) : depo)
+      sonIstemci = yeni
+      return yeni
     },
+    hesapListesiOku: async () => (sonIstemci === null ? ({ tur: 'hata' } as const) : girisHesapListesi(sonIstemci)),
+    hesapIpucuYaz: (kimlikId, hesap) => hesapIpucuCerezeYaz(cerezler, process.env.AUTH_ISARET_ANAHTARI, kimlikId, hesap, Date.now()),
     basliklar,
     siteKoku: kok,
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -77,6 +86,10 @@ async function bagimliliklar(): Promise<EylemBagimliliklari> {
     },
     kurtarmaCereziniSil: () => cerezler.delete(KURTARMA_CEREZ_ADI),
     sinirla: oranSiniri,
+    epostaKilidiBak: (anahtar) => anahtarliRezerve(EPOSTA_KILIDI, anahtar),
+    epostaRezervasyonuBirak: (anahtar) => anahtarliRezervasyonuBirak(EPOSTA_KILIDI, anahtar),
+    epostaHatasiKaydet: (anahtar) => anahtarliHataKaydet(EPOSTA_KILIDI, anahtar),
+    epostaKilidiniSifirla: (anahtar) => anahtarliSifirla(EPOSTA_KILIDI, anahtar),
     simdiMs: () => Date.now(),
     bekle: (ms) => new Promise((coz) => setTimeout(coz, ms)),
     rastgele: () => Math.random(),
