@@ -346,6 +346,25 @@ export const PANEL_OLCUM_VERISI: PanelOlcumVerisi = {
  */
 export const PANEL_OLCUM_BOS_VERISI: PanelOlcumVerisi = {
   ...PANEL_OLCUM_VERISI,
-  tablolar: { ...PANEL_OLCUM_VERISI.tablolar, venthub_orders: [], venthub_order_items: [], coupons: [], user_profiles: [], satis_talep: [], icerik_yazi: [] },
-  rpcler: { ...PANEL_OLCUM_VERISI.rpcler, ...IADE_OLCUM_BOS_RPCLERI, erp_yetki_alan_k: true, admin_list_all_users: [] },
+  // Katalog (URN-407 ölçümü): boş katalog başlangıç kartları ve seri seviyesi boş hâli; model listesi RPC'si boş sayfa döner (toplam 0, süzgeçsiz).
+  tablolar: {
+    ...PANEL_OLCUM_VERISI.tablolar,
+    venthub_orders: [],
+    venthub_order_items: [],
+    coupons: [],
+    user_profiles: [],
+    satis_talep: [],
+    icerik_yazi: [],
+    katalog_marka: [],
+    katalog_kategori: [],
+    katalog_aile: [],
+    katalog_model: [],
+  },
+  rpcler: {
+    ...PANEL_OLCUM_VERISI.rpcler,
+    ...IADE_OLCUM_BOS_RPCLERI,
+    erp_yetki_alan_k: true,
+    admin_list_all_users: [],
+    katalog_panel_model_liste: (arg: Record<string, unknown>): unknown => ({ toplam: 0, sayfa: typeof arg.p_sayfa === 'number' ? arg.p_sayfa : 1, boyut: typeof arg.p_boyut === 'number' ? arg.p_boyut : 50, satirlar: [] }),
+  },
 }
