@@ -20,18 +20,30 @@ export interface ListeSayfasiProps {
   baslik: string
   /** Başlığın altındaki tek satır açıklama. */
   alt?: string
+  /**
+   * Başlık satırının sağındaki eylem düğmeleri (TSR-282; prototip PanelShell `data-panel-eylemler`, bundle.js 47752-48002: H1 ile aynı satır, sağda,
+   * en çok 3 düğme, dolu ana düğme en sağda). Dar ekranda satır kırılırsa eylemler başlığın altında SAĞA yaslı kalır (`marginLeft: auto`).
+   * Süzgeç satırındaki eylemi olan ekranlar (PanelSite: iadeler, kuponlar, site siparişleri) bunu KULLANMAZ; onların düğmesi prototipte süzgeçle aynı satırdadır.
+   */
+  baslikEylem?: ReactNode
   /** Sayfa gövdesi: süzgeç satırı ve liste (çağıranın Suspense sınırı burada olur, başlık hemen gelir). */
   children: ReactNode
 }
 
-export function ListeSayfasi({ baslik, alt, children }: ListeSayfasiProps) {
+export function ListeSayfasi({ baslik, alt, baslikEylem, children }: ListeSayfasiProps) {
   const dar = useDarEkran()
   return (
     // Ölçüm (TSR-276 tur A, 26 Aralık): 1366'da başlık prototipten 4 px aşağıdaydı, alt yazı→süzgeç aralığı 8 px dardı;
     // 375'te prototip yan boşluğu 16 (24 değil). Üst boşluk 12 + başlık bloğu altı 8; telefonda yan boşluk 16.
     <main id="icerik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', padding: dar ? 'var(--bosluk-16)' : 'var(--bosluk-12) var(--bosluk-24) var(--bosluk-16)' }}>
       <div style={dar ? undefined : { marginBottom: 'var(--bosluk-8)' }}>
-        <PageTitle baslik={baslik} alt={alt} mobil={dar} />
+        <PageTitle baslik={baslik} alt={alt} mobil={dar}>
+          {baslikEylem === undefined ? null : (
+            <div data-baslik-eylem="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--bosluk-8)', marginInlineStart: 'auto' }}>
+              {baslikEylem}
+            </div>
+          )}
+        </PageTitle>
       </div>
       {children}
     </main>
