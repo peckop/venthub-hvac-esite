@@ -168,7 +168,7 @@ export const trEk = {
   'bk.k-fiyatlar-m': 'Fiyat listesini yükleyin; ürünler fiyatlarıyla açılır.',
   'bk.k-fiyatlar-d': 'Fiyatlara git',
   // Panel ortak liste kalıbı (TSR-258; components/panel/liste/metin.ts): sahibi Tasarım, anahtarlar şerit gereği burada.
-  'liste.excel': 'Excel indir',
+  'liste.excel': 'Listeyi Excel\'e indir (.xlsx)',
   'liste.excel-secili': 'Excel (seçili)',
   'liste.ozet-tablo': 'Özet tablo',
   'liste.ozet-sutun': 'Sütun',
@@ -590,7 +590,7 @@ export const enEk = {
   'bk.k-fiyatlar': 'From a price list',
   'bk.k-fiyatlar-m': 'Load a price list; products open with their prices.',
   'bk.k-fiyatlar-d': 'Go to prices',
-  'liste.excel': 'Download Excel',
+  'liste.excel': 'Download the list as Excel (.xlsx)',
   'liste.excel-secili': 'Excel (selected)',
   'liste.ozet-tablo': 'Summary table',
   'liste.ozet-sutun': 'Column',

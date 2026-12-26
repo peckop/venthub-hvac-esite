@@ -343,6 +343,26 @@ describe('doğrudan git', () => {
     expect(isabet.modeller.map((m) => m.ad)).toEqual(['Vortice VARIO 150/6” AR']) // markalı, ama marka bir kez (veride çift yazılı önek atılır)
   })
 
+  it('URN-414: tür modelleri prototip sırasında: mekân seri sırası, sonra KARARLI "değerleri tam olanlar önce" (KT.modeller, katalog.js:372; "çatı fanı": ses değeri olmayan Slimroof ES en sonda)', async () => {
+    const agac = [kategori({ id: 'k-cati', kod: 'roof-fans', ad_tr: 'Çatı Fanları', ad_en: 'Roof Fans' })]
+    const aileler = [
+      aile({ id: 'a-sl', kategori_id: 'k-cati', kod: 'vortice-slimroof-es', ad_tr: 'Slimroof ES', ad_en: 'Slimroof ES' }),
+      aile({ id: 'a-tre', kategori_id: 'k-cati', kod: 'vortice-torrette-tr-e', ad_tr: 'Torrette TR-E', ad_en: 'Torrette TR-E' }),
+      aile({ id: 'a-rad', kategori_id: 'k-cati', kod: 'vortice-radon-range-roof', ad_tr: 'Radon Serisi', ad_en: 'Radon Range' }),
+    ]
+    const tam = { max_delivery_m3h: 1000, noise_level_db_a: 50 }
+    const eksik = { max_delivery_m3h: 460 }
+    const modeller: Record<string, KatalogModelOzet[]> = {
+      'a-sl': [model({ id: 's1', aile_id: 'a-sl', sku: 'SL-1', teknik: eksik }), model({ id: 's2', aile_id: 'a-sl', sku: 'SL-2', teknik: eksik })],
+      'a-tre': [model({ id: 't1', aile_id: 'a-tre', sku: 'TR-1', teknik: tam }), model({ id: 't2', aile_id: 'a-tre', sku: 'TR-2', teknik: eksik }), model({ id: 't3', aile_id: 'a-tre', sku: 'TR-3', teknik: tam })],
+      'a-rad': [model({ id: 'r1', aile_id: 'a-rad', sku: 'RD-1', teknik: tam })],
+    }
+    const y = yukleyiciler({ kategoriAgaci: vi.fn(async () => agac), yayindakiSeriler: vi.fn(async () => aileler), aileModelleri: vi.fn(async (id: string) => modeller[id] ?? []) })
+    const sonuc = await aramaYap({ q: 'Çatı Fanları', sayfa: 1, dil: 'tr' }, y)
+    // Dolu (debi+ses): TR-1, TR-3 (Torrette TR-E), RD-1 (Radon); sonra yarım doluluklar mekân sırasıyla: Slimroof SL-1, SL-2, Torrette TR-2.
+    expect(sonuc.modeller.map((m) => m.sku)).toEqual(['TR-1', 'TR-3', 'RD-1', 'SL-1', 'SL-2', 'TR-2'])
+  })
+
   it('URN-374 + URN-403: tür bloğu ve isabet satırının seri sütunu aynı yazıcıdan gelir (kısa ad + kısa tekil tür); marka ayrı alanda olduğundan seri adında yok, ad başındaki marka atılır', async () => {
     const agac = [kategori({ id: 'k-kanal', kod: 'duct-fans', ad_tr: 'Kanal Fanları', ad_en: 'Duct Fans' })]
     const a = aile({ id: 'a-qbk', kategori_id: 'k-kanal', marka_id: 'mk', kod: 'vortice-qbk', ad_tr: 'Vortice Vort QBK HE Comfort', ad_en: 'Vortice Vort QBK HE Comfort' })

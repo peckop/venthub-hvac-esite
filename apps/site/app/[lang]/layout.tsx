@@ -57,7 +57,7 @@ export default async function KokDuzen({ children, params }: { children: ReactNo
   const { lang } = await dilParams(params)
   if (!dilMi(lang)) notFound()
   return (
-    <html lang={lang} className={YAZI_SINIFLARI}>
+    <html lang={lang} className={YAZI_SINIFLARI} suppressHydrationWarning>
       <body>
         {/* Hata ve yükleniyor sayfalarının kısa metni (ALT-370): `error.tsx` ve `loading.tsx` sözlüğe ulaşamaz, bağlamdan okur. */}
         <DurumMetniSaglayici metin={durumMetniDilden(lang)}>{children}</DurumMetniSaglayici>

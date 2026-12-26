@@ -3,6 +3,8 @@ import onay from '../ds/varlik/belge/venthub-ui-onay-22.svg'
 import ayar from './varlik/venthub-ui-ayar-22.svg'
 import bildirim from './varlik/venthub-ui-bildirim-22.svg'
 import duzenle from './varlik/venthub-ui-duzenle-22.svg'
+import gorunumKart from './varlik/gecici-gorunum-kart-22.svg'
+import gorunumTablo from './varlik/gecici-gorunum-tablo-22.svg'
 import ev from './varlik/venthub-ui-ev-22.svg'
 import hesap from './varlik/venthub-ui-hesap-22.svg'
 import hesapla from './varlik/venthub-ui-hesapla-22.svg'
@@ -54,5 +56,8 @@ export function panelSimgeleri(): PanelSimgeleri {
     site: adres(siteSimgesi),
     // 375 üst çubuğunun solundaki 44x44 marka işareti (prototip `isaret: K0 + '/' + R.logoIsaret`, `brand/logo/venthub-isaret-lacivert.svg`).
     isaret: adres(isaret),
+    // Liste görünüm anahtarının (Tablo · Kart) 18 px simgeleri (prototip `gecici-gorunum-tablo-22.svg` / `-kart-22.svg`, değiştirilmeden).
+    gorunumTablo: adres(gorunumTablo),
+    gorunumKart: adres(gorunumKart),
   }
 }
