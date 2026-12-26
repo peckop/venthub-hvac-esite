@@ -30,7 +30,7 @@ export async function TaleplerGovdesi({ supabase, lang, sorgu }: { supabase: Sup
   return (
     // Ortak liste sayfası kalıbı (TSR-277/278): H1 + alt yazı + yan boşluk 24 `ListeSayfasi`; ana düğme dolu kiremit. Tablo ve süzgeçler `TaleplerListe`'dedir.
     // TSR-282: "Yeni talep" başlık satırının sağında (prototip PanelTalepler.dc.html:14,75: PanelShell eylemler).
-    <ListeSayfasi baslik={metin['pn.talepler']} alt={metin['tl.alt']} baslikEylem={<TalepEkleDugmesi ad={metin['tl.ekle']} henuzAcik={metin['pu.henuz-acik-degil']} />}>
+    <ListeSayfasi depoKapsami={null} baslik={metin['pn.talepler']} alt={metin['tl.alt']} baslikEylem={<TalepEkleDugmesi ad={metin['tl.ekle']} henuzAcik={metin['pu.henuz-acik-degil']} />}>
       {uyari === 'tamam' || uyari === 'yetkisiz' ? null : <p role="status">{metin[UYARI_ANAHTARLARI[uyari]]}</p>}
       {talepler.durum === 'olculemedi' ? (
         <p role="alert">{metin['talep.okunamadi']}</p>

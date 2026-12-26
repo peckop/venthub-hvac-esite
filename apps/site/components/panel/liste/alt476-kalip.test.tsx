@@ -160,7 +160,7 @@ describe('arama kapatma (ALT-476, madde 5)', () => {
 })
 
 describe('telefonda durum satırı ve ray (ALT-476, madde 2)', () => {
-  const sayfaIci = (ic: React.ReactNode) => render(<ListeSayfasi baslik="Liste" alt="Alt yazı">{ic}</ListeSayfasi>)
+  const sayfaIci = (ic: React.ReactNode) => render(<ListeSayfasi depoKapsami={null} baslik="Liste" alt="Alt yazı">{ic}</ListeSayfasi>)
   const baslikDurumu = (kap: HTMLElement): string | null => kap.querySelector('[data-liste-durum-baslik]')?.textContent ?? null
 
   it('durumYeri="baslik": telefonda sayı alt yazının altındadır, araç çubuğunda yinelenmez', () => {
@@ -249,5 +249,81 @@ describe('depo kapsamı ve arama gizliliği (ALT-476, madde 7 / TSR-299)', () =>
     )
     fireEvent.click(kartSekmesi())
     expect(localStorage.getItem('vh-liste-gor-deneme@k2.u2')).toBe('kart')
+  })
+})
+
+describe('toplu dışa aktarma ve eski depo bakımı (ALT-476 B1, B4, B5)', () => {
+  const secBirSatir = (): void => {
+    fireEvent.click(screen.getAllByRole('checkbox')[1] as HTMLElement)
+  }
+  const kurSunucu = (disaAktar?: (i: { sorgu: string }) => Promise<SunucuDisaAktarSonucu<Satir>>) =>
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa(3)} sorgu="" ray={{ henuzAcik: 'Henüz açık değil', disaAktar }} />)
+
+  it('B1: istemci listede seçili satırların toplu CSV/Excel düğmeleri vardır (kontrol: test düğmeyi görebiliyor)', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    secBirSatir()
+    expect(screen.getByRole('button', { name: metin['liste.excel-secili'] as string })).toBeTruthy()
+  })
+
+  it('B1: ray.disaAktar varken (iz yazılamasa da) seçili satırlardan toplu dosya üretilemez; düğmeler yoktur', async () => {
+    kurSunucu(async () => ({ ok: false, hata: 'iz-yazilamadi' }))
+    secBirSatir()
+    expect(screen.queryByRole('button', { name: metin['liste.excel-secili'] as string })).toBeNull()
+    expect(screen.queryByRole('button', { name: metin['dt.disa-aktar'] as string })).toBeNull()
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
+  })
+
+  it('B1: ray yuvasız (İndir devre dışı) iken de toplu düğmeler yoktur', () => {
+    kurSunucu(undefined)
+    secBirSatir()
+    expect(screen.queryByRole('button', { name: metin['liste.excel-secili'] as string })).toBeNull()
+  })
+
+  it('B5: aynı çizim içinde iki hızlı tıklama tek istek açar', async () => {
+    let bitir: (s: SunucuDisaAktarSonucu<Satir>) => void = () => undefined
+    const yuva = vi.fn(() => new Promise<SunucuDisaAktarSonucu<Satir>>((ok) => (bitir = ok)))
+    kurSunucu(yuva)
+    const dugme = within(ray()).getByRole('button', { name: /Excel/ })
+    act(() => {
+      dugme.click()
+      dugme.click()
+    })
+    expect(yuva).toHaveBeenCalledTimes(1)
+    await act(async () => bitir({ ok: true, iz: 'yazildi', kayitlar: uret(1) }))
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1))
+  })
+
+  const GORUNUM = 'vh-gorunum:/tr/panel/deneme'
+  const eskiKayit = JSON.stringify([{ id: '1', ad: 'Benim', q: '?lk-q=ali%40ornek.test&lk-s-tur=Fan', sutun: null }])
+
+  it('B4: kapsam yokken eski anahtardaki arama parametresi yeniden yazımda ayıklanır, süzgeç kalır', async () => {
+    localStorage.setItem(GORUNUM, eskiKayit)
+    render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    await waitFor(() => expect(localStorage.getItem(GORUNUM) ?? '').not.toContain('lk-q'))
+    expect(localStorage.getItem(GORUNUM)).toContain('lk-s-tur=Fan')
+    expect(tumDepo().filter((s) => s.includes('ali%40ornek'))).toEqual([])
+  })
+
+  it('B4: kapsam gelince kapsamsız eski anahtar silinir, kapsamlı kayıt dokunulmaz', async () => {
+    localStorage.setItem(GORUNUM, eskiKayit)
+    localStorage.setItem(`${GORUNUM}@k.u`, '[]')
+    render(
+      <DepoKapsamiBaglam.Provider value="k.u">
+        <IstemciListe {...ortak} kayitlar={uret(3)} />
+      </DepoKapsamiBaglam.Provider>,
+    )
+    await waitFor(() => expect(localStorage.getItem(GORUNUM)).toBeNull())
+    expect(localStorage.getItem(`${GORUNUM}@k.u`)).toBe('[]')
+  })
+
+  it('B4: "Görünümü kaydet" ipucu arama kaydedildiğini söylemez', () => {
+    expect(metin['liste.gorunum-kaydet-ipucu']).toBeTruthy()
+    expect(metin['liste.gorunum-kaydet-ipucu']).not.toMatch(/aramayı|aramasını/i)
+    // Düğme "yeni görünüm" (data-gorsel=2) araç çubuğunda çizilir.
+    document.documentElement.dataset.gorsel = '2'
+    render(<IstemciListe {...ortak} kayitlar={uret(3)} />)
+    delete document.documentElement.dataset.gorsel
+    const dugme = screen.getAllByRole('button').find((b) => b.getAttribute('title') === metin['liste.gorunum-kaydet-ipucu'])
+    expect(dugme).toBeTruthy()
   })
 })

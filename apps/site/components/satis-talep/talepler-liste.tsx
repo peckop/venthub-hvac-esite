@@ -1,8 +1,9 @@
 'use client'
 
-import { type ReactNode, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useContext, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { IstemciListe, type ListeSutunu } from '@/components/panel/liste'
+import { DepoKapsamiBaglam, kapsamliAnahtar } from '@/components/ds/listing/DepoKapsami'
 import { saklananOku, tarayiciDeposu } from '@/lib/panel/liste/tercih'
 import { panelTarih } from '@/lib/panel/tarih'
 import {
@@ -33,9 +34,9 @@ import type { TalepMetni } from './metin'
  * ekran içi seçimdir: seçili satırlarla yapılabilecek işlem (dışa aktarma, toplu eylem) SUNULMAZ.
  * KVKK: dışa aktarma (CSV/Excel), gruplama, özet tablo ve Kart görünümü bu listede KAPALIDIR (kalıbın `kapat` seçeneği, gerekçeleri aşağıda);
  * kişisel veri dosyaya, log'a ya da depoya yazılmaz. Tarayıcıda yalnız durum süzgecinin KODU saklanır.
- * SINIR: DS araç çubuğunun "Görünümü kaydet" düğmesi kullanıcı isterse o anki arama metnini adla tarayıcı depolamasına yazar; bu düğmeyi
- * kapatan bir prop DS'te yok. Arama kutusuna kişisel veri yazılırsa görünüm adıyla saklanabilir. Kalıp ayrıca süzülmüş KİMLİK listesini
- * (kişisel veri değil) oturum deposuna yazar (LK-13 sıra kaydı).
+ * Arama metni hiçbir kalıcı kayda girmez (ALT-476, TSR-299): DS araç çubuğunun "Görünümü kaydet" düğmesi yalnız süzgeç ve sütun düzenini adla saklar,
+ * adresteki arama parametresini (`lk-q`) kayda yazmaz. Kalıp ayrıca süzülmüş KİMLİK listesini (kişisel veri değil) kullanıcı+kiracı kapsamı varken
+ * oturum deposuna yazar (LK-13 sıra kaydı).
  */
 
 /** Bölüm süzgecinin tek değeri: bu tablo (`satis_talep`) Satış bölümünün kuyruğudur. */
@@ -77,7 +78,9 @@ const sabitAbone = (): (() => void) => () => undefined
  * silinmiş olduğundan "Yeni" açılır, başka bir durum seçilmişse o durum açılır.
  */
 export function TaleplerListe(p: TaleplerListeProps) {
-  const sakli = useSyncExternalStore(sabitAbone, () => saklananOku(tarayiciDeposu('local'), DURUM_TERCIHI.anahtar, TALEP_DURUMLARI), () => null)
+  // Tercih, listenin yazdığı anahtarla okunur: `IstemciListe` süzgeç tercihini kullanıcı+kiracı kapsamına bağlı anahtara yazar (ALT-476, TSR-299).
+  const kapsam = useContext(DepoKapsamiBaglam)
+  const sakli = useSyncExternalStore(sabitAbone, () => saklananOku(tarayiciDeposu('local'), kapsamliAnahtar(DURUM_TERCIHI.anahtar, kapsam), TALEP_DURUMLARI), () => null)
   const istemci = useSyncExternalStore(sabitAbone, () => true, () => false)
   const [tohum, setTohum] = useState<string | null | undefined>(undefined)
   // Render sırasında kendi durumunu uyarlama kalıbı (efekt yok): hidrasyon bitince ilk istemci çiziminde kayıtlı tercih bir kez alınır.

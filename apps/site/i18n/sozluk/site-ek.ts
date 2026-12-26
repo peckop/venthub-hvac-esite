@@ -180,6 +180,8 @@ export const trEk = {
   'liste.yetkisiz': 'Bu listeyi görme yetkiniz yok.',
   'liste.toplu-kismen': 'Başarılı {ok}, hatalı {hata}.',
   'liste.indir-iz-yazilamadi': 'Dışa aktarma kaydı yazılamadığı için dosya verilmedi.',
+  // "Görünümü kaydet" düğmesi ipucu: arama metni kalıcı kayda girmediği için (TSR-299) "arama" sözü çıkarıldı; prototipin eski ipucu (`lt.gorunum-kaydet-alt`) arama söylüyordu.
+  'liste.gorunum-kaydet-ipucu': 'O anki süzgeci ve sütun düzenini adla kaydeder (arama metni kaydedilmez)',
   'liste.indir-yapilamadi': 'Dosya hazırlanamadı.',
   // Hakkımızda yeni yazı (TSR-194, Recep kararı 22 Aralık): prototipten BİLİNÇLİ fark; metinler prototip sözlüğünde yok.
   'hak.giris': 'VentHub, havalandırma ve iklimlendirme ürünlerini tek yerde toplayan yeni bir sitedir. Aradığınız ürünü bulmanız, teknik değerlerini görmeniz ve teklif istemeniz için hazırlandı.',
@@ -604,6 +606,7 @@ export const enEk = {
   'liste.yetkisiz': 'You do not have access to this list.',
   'liste.toplu-kismen': 'Succeeded {ok}, failed {hata}.',
   'liste.indir-iz-yazilamadi': 'The file was not provided because the export could not be logged.',
+  'liste.gorunum-kaydet-ipucu': 'Saves the current filters and column layout under a name (the search text is not saved)',
   'liste.indir-yapilamadi': 'The file could not be prepared.',
   'hak.giris': 'VentHub is a new site that brings ventilation and air-conditioning products together in one place. It is built so that you can find the product you are looking for, see its technical values and request a quote.',
   'hak.bulursunuz-b': 'What will you find?',

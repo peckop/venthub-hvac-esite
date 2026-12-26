@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import { startTransition, useEffect, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 
 import type { FilterRailBlok } from '@/components/ds/listing/FilterRail'
 import type { ListToolbarSuzgec } from '@/components/ds/listing/ListToolbar'
@@ -74,9 +74,12 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
   // kalıp başka her sonucu (`ok: false`, beklenmeyen şekil, fırlatılan hata, dosya üretiminin kendi hatası) dosyasız bir iletiye çevirir. Çift tıklama ikinci istek açmaz.
   const [indirMesaji, setIndirMesaji] = useState<string | null>(null)
   const [indiriyor, setIndiriyor] = useState(false)
+  // Çift tıklama kilidi ref'tedir: durum güncellemesi bir sonraki çizime kadar eski kalır, aynı çizim içindeki ikinci tıklama `indiriyor`u hâlâ false görürdü.
+  const indiriyorRef = useRef(false)
   const disaAktar = p.ray?.disaAktar
   const excelIndir = async (): Promise<void> => {
-    if (disaAktar === undefined || indiriyor) return
+    if (disaAktar === undefined || indiriyorRef.current) return
+    indiriyorRef.current = true
     setIndiriyor(true)
     setIndirMesaji(null)
     try {
@@ -93,6 +96,7 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
     } catch {
       setIndirMesaji(M('liste.indir-yapilamadi') || M('liste.okunamadi'))
     } finally {
+      indiriyorRef.current = false
       setIndiriyor(false)
     }
   }
@@ -190,7 +194,14 @@ export function SunucuListe<T>(p: SunucuListeProps<T>) {
   return (
     <ListeCekirdegi
       {...p}
-      kapat={{ gruplama: 'Sunucu kipinde bütün kayıtlar bellekte değil (D-2)', ozet: 'Sunucu kipinde bütün kayıtlar bellekte değil (D-2)', ...p.kapat }}
+      kapat={{
+        gruplama: 'Sunucu kipinde bütün kayıtlar bellekte değil (D-2)',
+        ozet: 'Sunucu kipinde bütün kayıtlar bellekte değil (D-2)',
+        // Dışa aktarma kapısı (ALT-476, fail-closed): ray verilmişse dosya YALNIZ iz yazan yuvadan çıkar. Seçili satırların toplu CSV/Excel düğmeleri bu kapıyı atlayıp
+        // bellekteki satırlardan dosya üretirdi (iz yok, KVKK); bu yüzden ray'li sunucu listesinde kapalıdır.
+        ...(p.ray === undefined ? {} : { disaAktar: 'Sunucu kipinde dosya yalnız iz yazan dışa aktarma yuvasından verilir (ALT-476)' }),
+        ...p.kapat,
+      }}
       durum={durum}
       onDurum={onDurum}
       satirlar={p.sayfaVerisi.satirlar}

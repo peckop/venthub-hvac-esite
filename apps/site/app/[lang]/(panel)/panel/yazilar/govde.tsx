@@ -19,7 +19,7 @@ export function YazilarGovdesi({ supabase, lang }: { supabase: SupabaseClient<Da
   const metin = yaziMetniDilden(lang)
   return (
     // Ortak liste sayfası kalıbı (TSR-277): H1 + alt metin + yan boşluk 24 `ListeSayfasi`. Arama satırı ve iki bölüm veri bileşenindedir (`YaziListesi`).
-    <ListeSayfasi baslik={metin['pn.yazilar'] ?? ''} alt={metin['ic.alt-liste']}>
+    <ListeSayfasi depoKapsami={null} baslik={metin['pn.yazilar'] ?? ''} alt={metin['ic.alt-liste']}>
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık ve alt metin hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={6} etiket={metin['pu.yukleniyor']} />}>
         <YazilarVerisi supabase={supabase} dil={lang} metin={metin} />

@@ -34,9 +34,9 @@ export interface ListeSayfasiProps {
   kirinti?: ListeKirintisi
   /**
    * Liste tercihlerinin tarayıcı deposu kapsamı (`depoKapsami({ kullaniciId, kiraciId })`, `ds/listing/DepoKapsami.ts`): sunucunun doğrulanmış oturumundan gelen kullanıcı ve kiracı kimliği.
-   * Verilmezse (ya da kimlik eksikse `null`) kayıt kimliği listesi hiç saklanmaz ve yalnız kimliksiz görünüş tercihleri eski anahtarlarında kalır; arama metni hiçbir koşulda saklanmaz.
+   * ZORUNLU: ekran kapsamı bilinçli verir (kapsam bağlanmamış ekran `null` geçer, böylece unutulan kapsam derleme hatası olur). `null` (kimlik eksik ya da henüz bağlanmamış) iken kayıt kimliği listesi hiç saklanmaz ve yalnız kimliksiz görünüş tercihleri eski anahtarlarında kalır; arama metni hiçbir koşulda saklanmaz.
    */
-  depoKapsami?: string | null
+  depoKapsami: string | null
   /** Sayfa gövdesi: süzgeç satırı ve liste (çağıranın Suspense sınırı burada olur, başlık hemen gelir). */
   children: ReactNode
 }

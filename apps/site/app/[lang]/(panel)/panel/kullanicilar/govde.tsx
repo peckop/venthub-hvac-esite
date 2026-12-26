@@ -27,7 +27,7 @@ export type KullaniciEylemleri = Pick<KullaniciListesiProps, 'rolEylemi' | 'topl
 export function KullanicilarGovdesi({ supabase, lang, suzgec, eylemler, taban = PANEL_KOKU, kim }: { supabase: SupabaseClient<Database>; lang: Dil; suzgec: Suzgec; eylemler?: KullaniciEylemleri; taban?: string; kim?: CagiranBilgisi }) {
   const metin = kullaniciMetniDilden(lang)
   return (
-    <ListeSayfasi baslik={metin['ku.kullanicilar']} alt={metin['ku.alt']}>
+    <ListeSayfasi depoKapsami={null} baslik={metin['ku.kullanicilar']} alt={metin['ku.alt']}>
       {/* Kural 5: sınır yalnız veri bölümünü sarar; başlık hemen gelir. */}
       <Suspense fallback={<LoadingSkeleton tur="kart" adet={4} etiket={metin['pu.yukleniyor']} />}>
         <KullanicilarVerisi supabase={supabase} metin={metin} lang={lang} suzgec={suzgec} eylemler={eylemler} taban={taban} kim={kim} />

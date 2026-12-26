@@ -98,6 +98,17 @@ const gorunumKayit = {
   coz: (ham: string): KayitliGorunum[] => { try { const L: unknown = JSON.parse(ham); return Array.isArray(L) ? L.filter(kayitMi).map((g) => ({ ...g, q: aramasizSorgu(g.q) })) : [] } catch { return [] } },
   liste: (kapsam: string | null = null): KayitliGorunum[] => gorunumKayit.coz(gorunumKayit.ham(kapsam)),
   yaz: (L: KayitliGorunum[], kapsam: string | null = null) => { const k = gorunumKayit.anahtar(kapsam), v = JSON.stringify(L.map((g) => ({ ...g, q: aramasizSorgu(g.q) }))); try { localStorage.setItem(k, v); bellek.delete(k) } catch { bellek.set(k, v) } try { window.dispatchEvent(new Event('vh-gorunum')) } catch {} },
+  /* Eski (kapsamsız) anahtar bakımı, kapsam değişince bir kez: kapsam YOKKEN içindeki arama parametresi (eski sürümde kaydedilmiş `lk-q`) ayıklanıp anahtara yeniden yazılır;
+   * kapsam GELİNCE kapsamsız eski anahtar silinir (başka kullanıcının ya da önceki oturumun kaydı bu kullanıcıya açılmaz, içindeki arama metni depoda kalmaz). Değişiklik olduysa true. */
+  eskiyiTemizle: (kapsam: string | null): boolean => {
+    try {
+      const k = gorunumKayit.anahtar(null), ham = localStorage.getItem(k)
+      if (ham === null) return false
+      if (kapsam !== null) { localStorage.removeItem(k); bellek.delete(k); return true }
+      if (!ham.includes('lk-q')) return false
+      localStorage.setItem(k, JSON.stringify(gorunumKayit.coz(ham))); bellek.delete(k); return true
+    } catch { return false }
+  },
   ekle: (k: Omit<KayitliGorunum, 'id'>, kapsam: string | null = null) => gorunumKayit.yaz([...gorunumKayit.liste(kapsam), { ...k, id: String(Date.now()) }], kapsam),
   sil: (id: string, kapsam: string | null = null) => gorunumKayit.yaz(gorunumKayit.liste(kapsam).filter((x) => x.id !== id), kapsam),
   sorgu: (): string => { try { const q = new URLSearchParams(location.search); ['id', 'srcmap', '_omeo'].forEach((x) => q.delete(x)); const s = aramasizSorgu(q.toString()); return s ? '?' + s : '' } catch { return '' } },
@@ -185,6 +196,7 @@ function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler,
   const kapsam = React.useContext(DepoKapsamiBaglam)
   const hamKayit = React.useSyncExternalStore(gorunumAbone, () => gorunumKayit.ham(kapsam), () => '[]')
   const kay = gorunumKayit.coz(hamKayit)
+  React.useEffect(() => { if (gorunumKayit.eskiyiTemizle(kapsam)) window.dispatchEvent(new Event('vh-gorunum')) }, [kapsam])
   const [yeni, setYeni] = React.useState<string | null>(null)
   /* 11-14: görünüm sütun düzenini de saklar (DataTable window.__vhSutunAn). */
   const sutunAl = () => { try { const a = (window as Window & { __vhSutunAn?: string }).__vhSutunAn; return a ? { a, g: localStorage.getItem(a), s: localStorage.getItem(a + ':sira') } : null } catch { return null } }
@@ -197,7 +209,7 @@ function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler,
   const sutunlu = !!DC || (G2 && TEL && !!((gorunumler && gorunumler.length) || kay.length))
   const kaydet = () => { if (!yeni?.trim()) return; gorunumKayit.ekle({ ad: yeni.trim(), q: gorunumKayit.sorgu(), sutun: sutunAl() }, kapsam); setYeni(null) }
   const adKutusu = (stil: React.CSSProperties) => <input autoFocus value={yeni ?? ''} placeholder={T('lt.gorunum-ad', 'Görünüm adı')} aria-label={T('lt.gorunum-ad', 'Görünüm adı')} onChange={(e) => setYeni(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') kaydet(); else if (e.key === 'Escape') setYeni(null) }} onBlur={() => setYeni(null)} style={{ height: 'calc(var(--hedef-min) - 8px)', padding: '0 var(--bosluk-8)', border: 'var(--cizgi-ince) solid hsl(var(--primary-navy))', borderRadius: 'var(--radius-kucuk)', font: 'inherit', fontSize: 'var(--size-body-small)', ...stil }} />
-  const kaydetDugmesi = (kenar: React.CSSProperties['marginLeft']) => <button data-ds-ozel="ozel" type="button" onClick={() => setYeni('')} title={T('lt.gorunum-kaydet-alt', 'O anki süzgeç ve aramayı adla kaydeder')} style={{ flex: 'none', marginLeft: kenar, minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-8)', border: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--primary-navy))', cursor: 'pointer', whiteSpace: 'nowrap' }}>{T('lt.gorunum-kaydet', '+ Görünümü kaydet')}</button>
+  const kaydetDugmesi = (kenar: React.CSSProperties['marginLeft']) => <button data-ds-ozel="ozel" type="button" onClick={() => setYeni('')} title={T('liste.gorunum-kaydet-ipucu', 'O anki süzgeci ve sütun düzenini adla kaydeder')} style={{ flex: 'none', marginLeft: kenar, minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-8)', border: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--primary-navy))', cursor: 'pointer', whiteSpace: 'nowrap' }}>{T('lt.gorunum-kaydet', '+ Görünümü kaydet')}</button>
   const sekmeKutusu: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: G2 ? 0 : 'var(--bosluk-4)', rowGap: 'var(--bosluk-4)', overflowX: 'auto', scrollbarWidth: 'none', borderBottom: G2 ? 0 : 'var(--cizgi-ince) solid hsl(var(--border-hairline))', paddingLeft: G2 ? '1px' : 0, ...(genis && !TEL ? { flexWrap: 'wrap', overflowX: 'visible' } : null) /* 11-23 OPS tur3 4: masaüstü ve tablette sekmeler alt satıra iner; telefonda yatay kayar */, ...(G2 ? { flex: 'none', maxWidth: '100%' } : null) }
   /* 11-23 OPS dış göz 29: dar ekranda etkin sekme görünür alana kayar */
   const etkineKaydir = (e: HTMLDivElement | null) => { if (!e) return; const on = e.querySelector<HTMLElement>('[aria-selected="true"],[aria-pressed="true"]'); if (on && e.scrollWidth > e.clientWidth) { const l = on.offsetLeft - e.offsetLeft, r = l + on.offsetWidth; if (l < e.scrollLeft || r > e.scrollLeft + e.clientWidth) e.scrollLeft = Math.max(0, l - 16) } }
