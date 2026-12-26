@@ -464,12 +464,21 @@ describe('sayaç, ızgara, sayfalama, sayfalar (AR-7, AR-16, AR-26, AR-27)', () 
     expect(within(satir).getAllByText(/VRT-17160/).length).toBeGreaterThan(0)
   })
 
-  it('AR-21/AR-22: satırda debi değeri birimiyle, ses yoksa "—"; alt satırda "kod · motor"', async () => {
-    await ciz('tr', { q: 'VRT-17160' })
+  // AR-22 iki hâl (prototip Arama.dc.html:67-71): tür bulunduysa satırda debi + ses, model kodu/adı aranınca (isabet) değer sütunu ve motor yok.
+  it('AR-21/AR-22 tür hâli: satırda debi değeri birimiyle, ses yoksa "—"; alt satırda "kod · motor"', async () => {
+    await ciz('tr', { q: 'Kanal Fanları' })
     const satir = screen.getByRole('link', { name: /VRT-17160/ })
     expect(within(satir).getByText('260').parentElement?.textContent).toContain('260 m³/h')
     expect(within(satir).getAllByText('—').length).toBeGreaterThan(0)
     expect(satir.textContent).toContain('VRT-17160 · EC')
+  })
+
+  it('AR-22 isabet hâli: model kodu aranınca satırda değer ve motor yok', async () => {
+    await ciz('tr', { q: 'VRT-17160' })
+    const satir = screen.getByRole('link', { name: /VRT-17160/ })
+    expect(satir.textContent).not.toContain('m³/h')
+    expect(satir.textContent).not.toContain('—')
+    expect(satir.textContent).not.toContain('· EC')
   })
 })
 
