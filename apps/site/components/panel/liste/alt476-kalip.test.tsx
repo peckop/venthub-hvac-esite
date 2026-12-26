@@ -327,3 +327,66 @@ describe('toplu dışa aktarma ve eski depo bakımı (ALT-476 B1, B4, B5)', () =
     expect(dugme).toBeTruthy()
   })
 })
+
+describe('başlık satırı: kırıntı, alt yazı yeri, telefon başlık iki hâli (ALT-476, STS-133)', () => {
+  const kirinti = { ad: 'Ana sayfa', adres: '/tr/panel', geriAd: 'Geri: Ana sayfa', digerAd: 'Diğer işlemler' }
+  const sayfa2 = (telefonUst?: 'geri' | 'uygulama') =>
+    render(
+      <ListeSayfasi depoKapsami={null} kirinti={kirinti} telefonUst={telefonUst} baslik="Talepler" alt="Alt yazı" baslikEylem={<button type="button">Talep ekle</button>}>
+        {null}
+      </ListeSayfasi>,
+    )
+
+  it('masaüstünde "Ana sayfa /" kırıntısı başlığın solunda, alt yazı aynı sol sütunda (eylemle birlikte satırın tabanına hizalanır)', () => {
+    const { container } = sayfa2()
+    const satir = container.querySelector('[data-liste-baslik]') as HTMLElement
+    expect(within(satir).getByRole('link', { name: /Ana sayfa/ }).getAttribute('href')).toBe('/tr/panel')
+    const baslik = within(satir).getByRole('heading', { level: 1 })
+    const alt = within(satir).getByText('Alt yazı')
+    // Alt yazı H1 ile aynı sol sütundadır (eylem düğmesi sütunun dışında, satırın sağında).
+    expect(alt.parentElement?.contains(baslik)).toBe(true)
+    expect(satir.querySelector('[data-baslik-eylem]')?.contains(alt)).toBe(false)
+    expect(container.querySelector('[data-liste-uygulama-cubugu]')).toBeNull()
+  })
+
+  it('masaüstünde telefonUst="uygulama" fark yaratmaz (koyu çubuk yok)', () => {
+    const { container } = sayfa2('uygulama')
+    expect(container.querySelector('[data-liste-uygulama-cubugu]')).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+
+  it('telefon varsayılan hâl ("geri"): açık zeminli ‹ oku ve içerikte H1; koyu çubuk yok', () => {
+    genislik(375)
+    const { container } = sayfa2()
+    expect(container.querySelector('[data-liste-uygulama-cubugu]')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Geri: Ana sayfa' })).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Talep ekle' })).toBeTruthy()
+  })
+
+  it('telefon "uygulama" hâli: lacivert çubukta ‹, başlık (tek H1) ve ⋮; eylem düğmeleri ⋮ ile açılır', () => {
+    genislik(375)
+    const { container } = sayfa2('uygulama')
+    const cubuk = container.querySelector('[data-liste-uygulama-cubugu] .vh-tel-ust') as HTMLElement
+    expect(cubuk).not.toBeNull()
+    expect(within(cubuk).getByRole('link', { name: 'Geri: Ana sayfa' })).toBeTruthy()
+    expect(within(cubuk).getByRole('heading', { level: 1 }).textContent).toBe('Talepler')
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Talep ekle' })).toBeNull()
+    const diger = within(cubuk).getByRole('button', { name: 'Diğer işlemler' })
+    expect(diger.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(diger)
+    expect(diger.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Talep ekle' })).toBeTruthy()
+  })
+
+  it('"uygulama" hâlinde eylem yoksa ⋮ çizilmez', () => {
+    genislik(375)
+    render(
+      <ListeSayfasi depoKapsami={null} kirinti={kirinti} telefonUst="uygulama" baslik="Talepler">
+        {null}
+      </ListeSayfasi>,
+    )
+    expect(screen.queryByRole('button', { name: 'Diğer işlemler' })).toBeNull()
+  })
+})

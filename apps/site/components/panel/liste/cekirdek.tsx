@@ -357,6 +357,7 @@ export function ListeCekirdegi<T>(p: ListeCekirdegiProps<T>) {
       {bakisAcik ? (
         <RecordPeek
           acik={bakisVerisi !== null}
+          mobil={dar}
           onKapat={() => setBakilan(null)}
           baslik={bakisVerisi?.baslik}
           alt={bakisVerisi?.alt}

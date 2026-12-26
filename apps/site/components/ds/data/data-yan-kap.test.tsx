@@ -32,15 +32,12 @@ describe('DataTable süzgeç sütunu (ALT-476)', () => {
     expect(container.querySelector('.vh-liste-yan')).toBeNull()
   })
 
-  it('dolu süzgeç sütunu ızgarada solda; ray display:contents sarmalayıcıda, tablo sağ sütunda', () => {
+  it('dolu süzgeç sütunu ızgarada solda ve ızgaranın doğrudan çocuğudur (prototip gibi tabloya kırpılır), tablo sağ sütunda', () => {
     const { container } = render(<DataTable etiket="Liste" sutunlar={SUTUNLAR} satirlar={SATIRLAR} solPanel={<FilterRail bloklar={DOLU} etiket="Süzgeç" />} />)
     const yan = container.querySelector('.vh-liste-yan')
     expect(yan).not.toBeNull()
-    const kap = yan?.querySelector(':scope > [data-ray-kap]') as HTMLElement | null
-    expect(kap?.style.display).toBe('contents')
-    expect(kap?.querySelector(':scope > aside.vh-rail')).not.toBeNull()
-    // Ray, `.vh-liste-yan>.vh-rail` seçicisinin eşleşeceği doğrudan çocuk DEĞİLDİR (yükseklik tabloya kırpılmaz).
-    expect(yan?.querySelector(':scope > aside.vh-rail')).toBeNull()
+    expect(yan?.querySelector(':scope > aside.vh-rail')).not.toBeNull()
+    expect(yan?.querySelector('[data-ray-kap]')).toBeNull()
     expect(yan?.querySelector(':scope > .vh-liste-yan-ic table')).not.toBeNull()
   })
 

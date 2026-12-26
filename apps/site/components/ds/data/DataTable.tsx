@@ -363,9 +363,9 @@ function solBosMu(sol: React.ReactNode): boolean {
 }
 function YanKap({ sol, children }: { sol?: React.ReactNode; children: React.ReactNode }) {
   if (!sol) return children;
-  /* ALT-476: `.vh-liste-yan>.vh-rail{height:0;min-height:100%}` rayı tablonun yüksekliğine kırpıyordu (kısa tabloda bloklar kayıyordu). Ray `display:contents` sarmalayıcıda: bu seçici
-   * eşleşmez, ray kendi içeriği kadar uzar (satır yüksekliği = tablo ya da ray, hangisi uzunsa); FilterRail `display:contents` üst öğeyi atlayıp ızgarayı bulur (katla/genişlik çalışır). */
-  return <div className="vh-liste-yan"><div data-ray-kap="" style={{ display: 'contents' }}>{sol}</div><div className="vh-liste-yan-ic">{children}</div></div>;
+  /* Prototip birebir (ALT-476, OPS kararı): ray ızgaranın DOĞRUDAN çocuğudur; `.vh-liste-yan>.vh-rail{height:0;min-height:100%}` (tablo.css) rayı tablonun yüksekliğine kırpar,
+   * fazla blok rayın içinde kayar. Boş ray (çizilecek blok yok) bu işlevin başında `solBosMu` ile elenir: ızgara kurulmaz, tablo tam genişlik kalır. */
+  return <div className="vh-liste-yan">{sol}<div className="vh-liste-yan-ic">{children}</div></div>;
 }
 function DoldurKap({ doldur, alanR, h, sol, sag, children }: { doldur?: boolean; alanR: React.RefObject<HTMLDivElement | null>; h?: number | null; sol?: React.ReactNode; sag?: React.ReactNode; children: React.ReactNode }) {
   if (!doldur) return children;
