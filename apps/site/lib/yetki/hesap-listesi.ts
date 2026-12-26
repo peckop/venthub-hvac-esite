@@ -1,4 +1,5 @@
 import { panelAdresi } from '@/lib/panel/adres'
+import { rotaAdresi } from '@/lib/rota'
 
 import { guvenliHedef } from './istek-kapisi'
 import type { ErisimKarari } from './roller'
@@ -93,9 +94,9 @@ export function hesapHedefi(hesap: HesapSatiri, dil: 'tr' | 'en', next: string |
   return hesap.tur === 'panel' ? panelAdresi(dil) : guvenliHedef(next, dil)
 }
 
-/** Hesap seçimi sayfasının yolu (rota tablosunda kaydı yoktur: `lib/rota` alanı değil; kayıt ekleme OPS kararıdır). */
+/** Hesap seçimi sayfasının yolu: rota tablosundaki `hesap-sec` kaydından (`lib/rota/site-eki.ts`); kayıt okunamazsa sabit yol. */
 export function hesapSecYolu(dil: 'tr' | 'en'): string {
-  return `/${dil}/auth/hesap-sec`
+  return rotaAdresi('sabit', 'hesap-sec', dil) ?? `/${dil}/auth/hesap-sec`
 }
 
 /** Seçim sayfası adresi; `next` yalnız varsayılandan FARKLI ve güvenliyse taşınır (sayfa ve eylem yine de yeniden süzer). */

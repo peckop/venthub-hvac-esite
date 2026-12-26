@@ -19,7 +19,7 @@ import { hesapSec } from './eylem'
 
 /**
  * Hesap seçimi (ALT-471 dilim 1; şartname docs/plans/yeni-site-hesap-secimi-sartname-2026-12-26.md §3). `/tr/auth/hesap-sec`, `/en/auth/hesap-sec`
- * (rota tablosunda kaydı yoktur; yol `lib/yetki/hesap-listesi.ts` `hesapSecYolu`). Giriş başarısından sonra birden çok hesap varsa gelinen sayfadır.
+ * (rota tablosunda `hesap-sec` kaydı var, `lib/rota/site-eki.ts`; yol `lib/yetki/hesap-listesi.ts` `hesapSecYolu`). Giriş başarısından sonra birden çok hesap varsa gelinen sayfadır.
  * Sunucu bileşenidir ve ORTURUM ŞART: oturum yoksa girişe döner. Liste her istekte sunucuda yeniden okunur; tek hesap kalmışsa doğrudan hedefe gider;
  * liste okunamazsa hata çizilir ve hiçbir hesaba bağlantı verilmez. Seçili gelen satır `vh-hesap` ipucudur (imzalı, kullanıcıya bağlı; yetki vermez),
  * yoksa ilk satır. Kişiye özel: her istekte çizilir, noindex, `/:lang/auth/*` özel başlık kapsamında.
