@@ -103,7 +103,7 @@ describe('hesap seçimi sayfası', () => {
   it('"E-postayı değiştir" EN sayfada İngilizce metin ve `dil=en` taşır', async () => {
     okuma(iki)
     const { container } = await sayfa('en')
-    expect(container.querySelector('form.auth-geri-form')?.getAttribute('action')).toBe('/auth/signout?dil=en&donus=giris')
+    expect(container.querySelector('.auth-alt-baglantilar form')?.getAttribute('action')).toBe('/auth/signout?dil=en&donus=giris')
     expect(screen.getByRole('button', { name: '← Change email' })).toBeTruthy()
   })
 

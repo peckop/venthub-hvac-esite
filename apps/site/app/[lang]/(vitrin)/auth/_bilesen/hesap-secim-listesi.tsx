@@ -90,11 +90,14 @@ export function HesapSecimListesi({ m, dil, hesaplar, seciliAnahtar, eposta, nex
       {hesaplar.length === 0 ? null : (
         // Oturum bu adımda AÇIKTIR: bağlantı mevcut çıkış route'una (`app/auth/signout`, yalnız aynı kaynaktan POST) düz formla gider; oturum ve `vh-hesap` silinir,
         // dönüş giriş sayfasıdır (`donus=giris`). GET ile çıkış yoktur. Ayrı form: hesap formundaki `hesap` alanı çıkışa karışmaz.
-        <form method="post" action={cikisAdresi(dil)} className="auth-geri-form">
-          <button type="submit" className="auth-baglanti auth-geri-dugme">
-            {m['gr.geri']}
-          </button>
-        </form>
+        // Prototipte bağlantı `pt-alt-baglantilar` satırının içindedir (üstte çizgi, 7 px iç boşluk, satırdan gelen yazı boyutu): karşılığı `auth-alt-baglantilar`.
+        <div className="auth-alt-baglantilar">
+          <form method="post" action={cikisAdresi(dil)}>
+            <button type="submit" className="auth-baglanti auth-geri-dugme">
+              {m['gr.geri']}
+            </button>
+          </form>
+        </div>
       )}
     </div>
   )

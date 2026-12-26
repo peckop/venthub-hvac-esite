@@ -662,10 +662,6 @@
 }
 
 /* Hesap seçimi kartı altı: "← E-postayı değiştir" (ALT-471; prototip Giris.dc.html hesap adımı alt satırı). Düz POST formu, düğme bağlantı görünümünde. */
-.vh-auth .auth-geri-form {
-  margin: 0;
-}
-
 .vh-auth .auth-geri-dugme {
   border: 0;
   background: none;
