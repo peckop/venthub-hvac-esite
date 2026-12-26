@@ -1,0 +1,253 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { DepoKapsamiBaglam } from '@/components/ds/listing/DepoKapsami'
+import { sozluk } from '@/i18n'
+
+import { IstemciListe } from './istemci-liste'
+import { ListeSayfasi } from './liste-sayfasi'
+import { SunucuListe } from './sunucu-liste'
+import type { ListeSutunu, SunucuDisaAktarSonucu } from './tipler'
+
+/**
+ * Ortak liste kalıbı eksikleri (ALT-476): sunucu kipi ray blokları + fail-closed dışa aktarma yuvası, telefonda durum satırı ve ray, arama kapatma, boş ray, depo kapsamı (TSR-299).
+ * Düzen ölçümü tarayıcıdadır (PR gövdesindeki öncesi/sonrası tablosu); burada davranış ve yapı sözleşmesi sınanır.
+ */
+const yonlendir = vi.hoisted(() => ({ replace: vi.fn() }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: yonlendir.replace, push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/tr/panel/deneme',
+}))
+
+const metin = sozluk('tr') as Record<string, string>
+
+interface Satir {
+  id: string
+  ad: string
+  tur: string
+}
+const sutunlar: ListeSutunu<Satir>[] = [
+  { id: 'ad', ad: 'Ad', metin: (k) => k.ad, hucre: (k) => k.ad, esnek: true },
+  { id: 'tur', ad: 'Tür', metin: (k) => k.tur, hucre: (k) => k.tur, suzgec: { baslik: 'Türler' } },
+]
+const uret = (n: number): Satir[] => Array.from({ length: n }, (_, i) => ({ id: `id${i}`, ad: `Kayıt ${i}`, tur: i % 2 === 0 ? 'Fan' : 'Klima' }))
+const ortak = { ad: 'deneme', etiket: 'Deneme listesi', sutunlar, kimlik: (k: Satir) => k.id, metin, dil: 'tr' as const, bos: 'Kayıt yok' }
+const sayfa = (n: number) => ({ satirlar: uret(n), toplam: n, sayfa: 1, boyut: 50 })
+
+/** Yuvanın sözleşme dışı yanıtlarını (eksik iz, yanlış tür) tipli sonuca çevirmeden sınamak için tek dar dönüşüm. */
+const bozukSonuc = (deger: unknown): SunucuDisaAktarSonucu<Satir> => deger as SunucuDisaAktarSonucu<Satir>
+
+const genislik = (w: number): void => {
+  Object.defineProperty(window, 'innerWidth', { value: w, configurable: true, writable: true })
+}
+const tumDepo = (): string[] => {
+  const hepsi: string[] = []
+  for (const d of [localStorage, sessionStorage]) for (let i = 0; i < d.length; i++) hepsi.push(`${d.key(i)}=${d.getItem(d.key(i) ?? '')}`)
+  return hepsi
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  yonlendir.replace.mockReset()
+  window.history.replaceState(null, '', '/tr/panel/deneme')
+  genislik(1366)
+  URL.createObjectURL = vi.fn(() => 'blob:deneme')
+  URL.revokeObjectURL = vi.fn()
+})
+afterEach(() => {
+  cleanup()
+  genislik(1024)
+})
+
+const ray = (): HTMLElement => screen.getByRole('complementary', { name: /Süzgeç/ })
+const baslikler = (): string[] => within(ray()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent ?? '')
+
+describe('sunucu kipi ray blokları (ALT-476, madde 1)', () => {
+  it('ray verilince Görünüm, Grupla ve İndir blokları çizilir; Özet tablo ve gruplama öğeleri devre dışı', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa(3)} sorgu="" ray={{ henuzAcik: 'Henüz açık değil', grupAdaylari: [{ id: 'tur', ad: 'Tür' }] }} />)
+    expect(baslikler()).toEqual(['Görünüm', 'Grupla', 'İndir'])
+    expect((within(ray()).getByRole('button', { name: 'Özet tablo' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((within(ray()).getByRole('button', { name: 'Tür' }) as HTMLButtonElement).disabled).toBe(true)
+    // Dışa aktarma yuvası yoksa İndir de devre dışı (uydurma dosya verilmez).
+    expect((within(ray()).getByRole('button', { name: /Excel/ }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('ray verilmezse kalıp bu blokları üretmez (ekran kendi ekBloklar\'ını verir)', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa(3)} sorgu="" ekBloklar={[{ baslik: 'Kendi blok', ogeler: [{ ad: 'x' }] }]} />)
+    expect(baslikler()).toEqual(['Kendi blok'])
+  })
+
+  it('kayıt yoksa İndir devre dışı', () => {
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa(0)} sorgu="" ray={{ henuzAcik: 'Henüz açık değil', disaAktar: vi.fn() }} />)
+    expect((within(ray()).getByRole('button', { name: /Excel/ }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe('sunucu kipi dışa aktarma yuvası: iz yazılamazsa dosya VERİLMEZ (ALT-476, madde 1)', () => {
+  const kur = (disaAktar: (i: { sorgu: string }) => Promise<SunucuDisaAktarSonucu<Satir>>, sorgu = 'lk-s-tur=Fan') =>
+    render(<SunucuListe {...ortak} sayfaVerisi={sayfa(3)} sorgu={sorgu} ray={{ henuzAcik: 'Henüz açık değil', disaAktar }} />)
+  const bas = (): void => {
+    fireEvent.click(within(ray()).getByRole('button', { name: /Excel/ }))
+  }
+
+  it('iz yazıldı: dosya üretilir ve yuva o anki sorguyla çağrılır', async () => {
+    const yuva = vi.fn(async (): Promise<SunucuDisaAktarSonucu<Satir>> => ({ ok: true, iz: 'yazildi', kayitlar: uret(3) }))
+    kur(yuva)
+    bas()
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1))
+    expect(yuva).toHaveBeenCalledWith({ sorgu: 'lk-s-tur=Fan' })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('iz yazılamadı: dosya yok, açıklayıcı ileti var', async () => {
+    kur(async () => ({ ok: false, hata: 'iz-yazilamadi' }))
+    bas()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(metin['liste.indir-iz-yazilamadi']))
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
+  })
+
+  it('yetkisiz ya da okunamadı: dosya yok', async () => {
+    for (const hata of ['yetkisiz', 'okunamadi'] as const) {
+      cleanup()
+      kur(async () => ({ ok: false, hata }))
+      bas()
+      await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
+    }
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
+  })
+
+  it('yuva hata fırlatırsa dosya yok', async () => {
+    kur(async () => {
+      throw new Error('ag')
+    })
+    bas()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(metin['liste.indir-yapilamadi']))
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
+  })
+
+  it('ok:true ama iz kanıtı eksik ya da başka: dosya yok (yalnız iz:"yazildi" kapıyı açar)', async () => {
+    const bozuklar = [{ ok: true, kayitlar: uret(1) }, { ok: true, iz: 'atlandi', kayitlar: uret(1) }, { ok: true, iz: 'yazildi' }, { ok: true, iz: 'yazildi', kayitlar: 'x' }, null, undefined]
+    for (const sonuc of bozuklar) {
+      cleanup()
+      kur(async () => bozukSonuc(sonuc))
+      bas()
+      await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
+    }
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
+  })
+
+  it('beklerken ikinci basış ikinci istek açmaz', async () => {
+    let bitir: (s: SunucuDisaAktarSonucu<Satir>) => void = () => undefined
+    const yuva = vi.fn(() => new Promise<SunucuDisaAktarSonucu<Satir>>((ok) => (bitir = ok)))
+    kur(yuva)
+    bas()
+    bas()
+    expect(yuva).toHaveBeenCalledTimes(1)
+    await act(async () => bitir({ ok: true, iz: 'yazildi', kayitlar: uret(2) }))
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('arama kapatma (ALT-476, madde 5)', () => {
+  it('kapat.arama verilince araç çubuğunda arama kutusu yoktur; verilmezse vardır', () => {
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} kapat={{ arama: 'Prototipte arama yok' }} />)
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    cleanup()
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    expect(screen.getByRole('searchbox')).toBeTruthy()
+  })
+})
+
+describe('telefonda durum satırı ve ray (ALT-476, madde 2)', () => {
+  const sayfaIci = (ic: React.ReactNode) => render(<ListeSayfasi baslik="Liste" alt="Alt yazı">{ic}</ListeSayfasi>)
+  const baslikDurumu = (kap: HTMLElement): string | null => kap.querySelector('[data-liste-durum-baslik]')?.textContent ?? null
+
+  it('durumYeri="baslik": telefonda sayı alt yazının altındadır, araç çubuğunda yinelenmez', () => {
+    genislik(375)
+    const { container } = sayfaIci(<IstemciListe {...ortak} kayitlar={uret(4)} durumYeri="baslik" durumMetni="4 etkin · 1 davet" />)
+    expect(baslikDurumu(container)).toBe('4 etkin · 1 davet')
+    expect(screen.getAllByText('4 etkin · 1 davet')).toHaveLength(1)
+    const alt = screen.getByText('Alt yazı')
+    expect(alt.compareDocumentPosition(container.querySelector('[data-liste-durum-baslik]') as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('varsayılan (arac): telefonda sayı araç çubuğundadır, başlık altında satır yoktur (Ürünler bugünkü gibi)', () => {
+    genislik(375)
+    const { container } = sayfaIci(<IstemciListe {...ortak} kayitlar={uret(4)} durumMetni="4 etkin · 1 davet" />)
+    expect(baslikDurumu(container)).toBeNull()
+    expect(screen.getAllByText('4 etkin · 1 davet')).toHaveLength(1)
+  })
+
+  it('sayfa kabuğu yoksa durumYeri="baslik" araç çubuğuna düşer (sayı kaybolmaz)', () => {
+    genislik(375)
+    render(<IstemciListe {...ortak} kayitlar={uret(4)} durumYeri="baslik" durumMetni="4 etkin · 1 davet" />)
+    expect(screen.getAllByText('4 etkin · 1 davet')).toHaveLength(1)
+  })
+
+  it('masaüstünde başlık altı satır yoktur', () => {
+    const { container } = sayfaIci(<IstemciListe {...ortak} kayitlar={uret(4)} durumYeri="baslik" durumMetni="4 etkin · 1 davet" />)
+    expect(baslikDurumu(container)).toBeNull()
+    expect(screen.getAllByText('4 etkin · 1 davet')).toHaveLength(1)
+  })
+
+  it('telefonda ray yalnız süzgeç bloklarını taşır; masaüstünde Görünüm ve İndir de vardır', () => {
+    genislik(375)
+    render(<IstemciListe {...ortak} kayitlar={uret(6)} />)
+    expect(baslikler()).toEqual(['Türler'])
+    cleanup()
+    genislik(1366)
+    render(<IstemciListe {...ortak} kayitlar={uret(6)} />)
+    expect(baslikler()).toEqual(expect.arrayContaining(['Türler', 'İndir']))
+  })
+})
+
+describe('boş ray (ALT-476, madde 4)', () => {
+  it('sunucu kipinde ray, süzgeç ve ek blok yoksa sarmalayıcı kurulmaz', () => {
+    const { container } = render(<SunucuListe {...ortak} sayfaVerisi={sayfa(3)} sorgu="" />)
+    expect(container.querySelector('.vh-liste-yan')).toBeNull()
+    expect(container.querySelector('table')).not.toBeNull()
+  })
+})
+
+describe('depo kapsamı ve arama gizliliği (ALT-476, madde 7 / TSR-299)', () => {
+  const kapsamli = (ic: React.ReactNode) => render(<DepoKapsamiBaglam.Provider value="kiraci1.kullanici1">{ic}</DepoKapsamiBaglam.Provider>)
+  const kartSekmesi = (): HTMLElement => within(document.querySelector('[data-liste-ust-satir]') as HTMLElement).getByRole('tab', { name: 'Kart' })
+
+  it('görünüm tercihi kullanıcı+kiracı kapsamlı anahtara yazılır; eski anahtar yazılmaz', () => {
+    kapsamli(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    fireEvent.click(kartSekmesi())
+    expect(localStorage.getItem('vh-liste-gor-deneme@kiraci1.kullanici1')).toBe('kart')
+    expect(localStorage.getItem('vh-liste-gor-deneme')).toBeNull()
+  })
+
+  it('başka kullanıcının kapsamındaki tercih okunmaz', () => {
+    localStorage.setItem('vh-liste-gor-deneme@kiraci1.baskasi', 'kart')
+    kapsamli(<IstemciListe {...ortak} kayitlar={uret(4)} />)
+    expect(kartSekmesi().getAttribute('aria-selected')).toBe('false')
+  })
+
+  it('arama metni hiçbir depoya ve hiçbir anahtara yazılmaz (kapsamlı ya da kapsamsız)', async () => {
+    for (const sar of [(x: React.ReactNode) => render(<>{x}</>), kapsamli]) {
+      cleanup()
+      localStorage.clear()
+      sessionStorage.clear()
+      window.history.replaceState(null, '', '/tr/panel/deneme')
+      sar(<IstemciListe {...ortak} kayitlar={uret(8)} />)
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'gizlibirarama' } })
+      // Süzme gerçekten uygulandı (eşleşen kayıt yok) ve sonrasında depolar bakılır.
+      await waitFor(() => expect(screen.queryByText('Kayıt 3')).toBeNull())
+      expect(tumDepo().filter((s) => s.includes('gizlibirarama'))).toEqual([])
+    }
+  })
+
+  it('ListeSayfasi depoKapsami prop\'u bağlamı kurar (çocuk liste kapsamlı yazar)', () => {
+    render(
+      <ListeSayfasi baslik="Liste" depoKapsami="k2.u2">
+        <IstemciListe {...ortak} kayitlar={uret(3)} />
+      </ListeSayfasi>,
+    )
+    fireEvent.click(kartSekmesi())
+    expect(localStorage.getItem('vh-liste-gor-deneme@k2.u2')).toBe('kart')
+  })
+})

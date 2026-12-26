@@ -1,13 +1,15 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { type CSSProperties, type ReactNode, useState } from 'react'
+import { type CSSProperties, type ReactNode, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { Segmented } from '@/components/ds/form/Segmented'
+import { DepoKapsamiBaglam } from '@/components/ds/listing/DepoKapsami'
 
 import { useDarEkran } from './dar-ekran'
+import { ListeDurumYuvasiBaglam } from './durum-yuvasi'
 
 /**
  * Panel "liste sayfası" kalıbı (TSR-277; prototip PanelSite.dc.html 14-25): Satış ve Ürün ekranlarının ortak sayfa kabuğu.
@@ -30,6 +32,11 @@ export interface ListeSayfasiProps {
   baslikEylemTelefon?: ReactNode
   /** Ana sayfa kırıntısı + telefon geri oku (prototip çizimi); verilmezse çizilmez. */
   kirinti?: ListeKirintisi
+  /**
+   * Liste tercihlerinin tarayıcı deposu kapsamı (`depoKapsami({ kullaniciId, kiraciId })`, `ds/listing/DepoKapsami.ts`): sunucunun doğrulanmış oturumundan gelen kullanıcı ve kiracı kimliği.
+   * Verilmezse (ya da kimlik eksikse `null`) kayıt kimliği listesi hiç saklanmaz ve yalnız kimliksiz görünüş tercihleri eski anahtarlarında kalır; arama metni hiçbir koşulda saklanmaz.
+   */
+  depoKapsami?: string | null
   /** Sayfa gövdesi: süzgeç satırı ve liste (çağıranın Suspense sınırı burada olur, başlık hemen gelir). */
   children: ReactNode
 }
@@ -52,11 +59,16 @@ const BASLIK_YAZISI: CSSProperties = {
   lineHeight: 'var(--sayfa-baslik-satir, 1.1)',
 }
 
-export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kirinti, children }: ListeSayfasiProps) {
+export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kirinti, depoKapsami, children }: ListeSayfasiProps) {
   const dar = useDarEkran()
+  // Telefonda kayıt sayısı alt yazının hemen altında (liste çekirdeği `durumYeri = 'baslik'` ile yazar); `useState` kurucusu kararlı kimlik verir.
+  const [durumYazisi, setDurumYazisi] = useState('')
+  const yuva = useMemo(() => ({ yaz: setDurumYazisi }), [])
+  // Ölçüm (TSR-263, 26 Aralık; prototip PanelUrunler): başlık satırı y96 40 yüksek, taban hizalı; solda "Ana sayfa /" (başlıkla aynı yazı) + H1, sağda eylemler (alt boşluk 4).
+  // Telefonda 44x44 ‹ geri oku (x6) ve H1 (x54, 24/700) tek satır. Yan boşluk masaüstünde 24, telefonda 16.
   return (
-    // Ölçüm (TSR-263, 26 Aralık; prototip PanelUrunler): başlık satırı y96 40 yüksek, taban hizalı; solda "Ana sayfa /" (başlıkla aynı yazı) + H1, sağda eylemler (alt boşluk 4).
-    // Telefonda 44x44 ‹ geri oku (x6) ve H1 (x54, 24/700) tek satır. Yan boşluk masaüstünde 24, telefonda 16.
+    <DepoKapsamiBaglam.Provider value={depoKapsami ?? null}>
+    <ListeDurumYuvasiBaglam.Provider value={yuva}>
     <main id="icerik" style={{ display: 'flex', flexDirection: 'column', flexGrow: 1 /* kısa içerikte alt durum şeridi pencere dibine oturur */, gap: 'var(--bosluk-16)', padding: dar ? '0 var(--bosluk-16) var(--bosluk-40)' : '0 var(--bosluk-24) var(--bosluk-40)' }}>
       <div style={{ paddingTop: dar ? 'var(--bosluk-6)' : 'var(--bosluk-12)', marginBottom: dar ? 'var(--bosluk-12)' : 'var(--bosluk-8)' }}>
         <div data-liste-baslik="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: dar ? 'center' : 'flex-end', justifyContent: 'space-between', gap: dar ? 'var(--bosluk-4)' : 'var(--bosluk-8) var(--bosluk-24)' }}>
@@ -89,9 +101,17 @@ export function ListeSayfasi({ baslik, alt, baslikEylem, baslikEylemTelefon, kir
         {alt === undefined || alt === '' ? null : (
           <p style={{ margin: 0, marginTop: 'var(--bosluk-6)', maxWidth: '68ch', fontSize: 'var(--size-body-small)', lineHeight: 1.55, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</p>
         )}
+        {/* Telefonda kayıt sayısı (prototip PanelShell `durum`, ölçüm 26 Aralık: alt yazının 4 px altında, tam genişlik, 14/400, --text-body); masaüstünde alt yapışkan şeritte. */}
+        {dar && durumYazisi !== '' ? (
+          <p data-liste-durum-baslik="" style={{ margin: 0, marginTop: 'var(--bosluk-4)', fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>
+            {durumYazisi}
+          </p>
+        ) : null}
       </div>
       {children}
     </main>
+    </ListeDurumYuvasiBaglam.Provider>
+    </DepoKapsamiBaglam.Provider>
   )
 }
 

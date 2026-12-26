@@ -179,6 +179,8 @@ export const trEk = {
   'liste.okunamadi': 'Liste okunamadı.',
   'liste.yetkisiz': 'Bu listeyi görme yetkiniz yok.',
   'liste.toplu-kismen': 'Başarılı {ok}, hatalı {hata}.',
+  'liste.indir-iz-yazilamadi': 'Dışa aktarma kaydı yazılamadığı için dosya verilmedi.',
+  'liste.indir-yapilamadi': 'Dosya hazırlanamadı.',
   // Hakkımızda yeni yazı (TSR-194, Recep kararı 22 Aralık): prototipten BİLİNÇLİ fark; metinler prototip sözlüğünde yok.
   'hak.giris': 'VentHub, havalandırma ve iklimlendirme ürünlerini tek yerde toplayan yeni bir sitedir. Aradığınız ürünü bulmanız, teknik değerlerini görmeniz ve teklif istemeniz için hazırlandı.',
   'hak.bulursunuz-b': 'Ne bulursunuz?',
@@ -601,6 +603,8 @@ export const enEk = {
   'liste.okunamadi': 'The list could not be read.',
   'liste.yetkisiz': 'You do not have access to this list.',
   'liste.toplu-kismen': 'Succeeded {ok}, failed {hata}.',
+  'liste.indir-iz-yazilamadi': 'The file was not provided because the export could not be logged.',
+  'liste.indir-yapilamadi': 'The file could not be prepared.',
   'hak.giris': 'VentHub is a new site that brings ventilation and air-conditioning products together in one place. It is built so that you can find the product you are looking for, see its technical values and request a quote.',
   'hak.bulursunuz-b': 'What will you find?',
   'hak.bulursunuz-m': 'Fans, heat recovery units, air curtains and their accessories are arranged by brand, type and place of use. Product pages show technical values, dimensions and, where available, manufacturer documents.',

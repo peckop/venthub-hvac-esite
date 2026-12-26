@@ -83,10 +83,32 @@ export interface ListeBakisi {
 }
 
 /** LK-1: varsayılan açık temel özellikler; kapatan ekran GEREKÇESİNİ yazar (boş gerekçe geçersiz). */
-export type KapatilanOzellik = 'secim' | 'disaAktar' | 'gruplama' | 'ozet' | 'gorunum' | 'bakis' | 'menu'
+export type KapatilanOzellik = 'secim' | 'disaAktar' | 'gruplama' | 'ozet' | 'gorunum' | 'bakis' | 'menu' | 'arama'
 export type ListeKapat = Partial<Record<KapatilanOzellik, string>>
 
 export type ListeYuklenme = 'hazir' | 'yukleniyor' | 'hata' | 'yetkisiz'
+
+/**
+ * Sunucu kipinde dışa aktarma yuvasının sonucu (ALT-476, KVKK). Kişisel veri içeren her dışa aktarım iz bırakır ve İZ YAZILAMAZSA DOSYA VERİLMEZ: kalıp dosyayı YALNIZ
+ * `ok: true` VE `iz: 'yazildi'` ile gelen sonuçtan üretir; başka her şekil (`ok: false`, eksik ya da başka `iz` değeri, fırlatılan hata, dizi olmayan `kayitlar`) dosyasız
+ * bir hata iletisidir. İzi yazan, yetkiyi denetleyen ve KAYITLARI okuyan taraf yuvayı veren ekranın sunucu eylemidir; kalıp yalnız karar kapısıdır.
+ */
+export type SunucuDisaAktarSonucu<T> =
+  | { readonly ok: true; readonly iz: 'yazildi'; readonly kayitlar: readonly T[] }
+  | { readonly ok: false; readonly hata: 'yetkisiz' | 'okunamadi' | 'iz-yazilamadi' }
+
+/** Sunucu kipinin süzgeç rayındaki Görünüm, Grupla ve İndir blokları (prototip PanelUrunler/PanelUrunIliski rayı); `SunucuListe` `ray` ile ister. */
+export interface SunucuRayi<T> {
+  /** "Henüz açık değil" (`pu.henuz-acik-degil`): arka ucu olmayan öğenin ipucu. */
+  readonly henuzAcik: string
+  /** Gruplama adayları (kimlik + ad): sunucu kipinde bütün kayıtlar bellekte olmadığından öğeler devre dışı gelir; verilmezse Grupla bloğu çizilmez. */
+  readonly grupAdaylari?: ReadonlyArray<{ readonly id: string; readonly ad: string }>
+  /**
+   * Dışa aktarma yuvası: adresteki süzgeç ve aramaya uyan BÜTÜN kayıtları (yalnız sayfayı değil) iz yazarak döner. Verilmezse İndir öğesi devre dışı "Henüz açık değil" kalır
+   * (arka uç yok; uydurma dosya verilmez). `sorgu` o anki `lk-` sorgusudur.
+   */
+  readonly disaAktar?: (istek: { readonly sorgu: string }) => Promise<SunucuDisaAktarSonucu<T>>
+}
 
 /** İki kipin ortak ekran sözleşmesi. */
 export interface ListeOrtak<T> {
@@ -136,6 +158,11 @@ export interface ListeOrtak<T> {
   ust?: ReactNode
   /** Araç çubuğunun SOLUNDA, aynı satırda çizilir (ör. Seri · Model seçici); arama ve süzgeçlerle tek satır olur (prototip Ürünler). */
   aracOnu?: ReactNode
+  /**
+   * Telefonda (< 768) kayıt sayısı durum satırının YERİ (varsayılan `arac`: araç çubuğunda, bugünkü). `baslik`: sayfa başlığının alt yazısının hemen altında (prototip
+   * PanelShell `durum`; Ürün ilişkileri, Kullanıcılar, Teklifler), araç çubuğundaki arama tam genişlik kalır. Yalnız `ListeSayfasi` içinde çalışır; sayfa kabuğu yoksa `arac`a düşer.
+   */
+  durumYeri?: 'arac' | 'baslik'
   /** Alttaki yapışkan durum şeridinin yazısı (ör. "N model · N gizli · süzgeçte N"); verilmezse `{n} kayıt` (`ms.p-kayit-n`). */
   durumMetni?: string
   /**

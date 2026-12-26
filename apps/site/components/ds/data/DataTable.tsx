@@ -5,6 +5,7 @@ import React from 'react';
 import { Button } from '../button/Button';
 import { TextField } from '../form/TextField';
 import { aramaVurgula } from '../listing/arama';
+import { FilterRail, type FilterRailProps } from '../listing/FilterRail';
 import { basHarf,DurumCubuguBaglam } from '../shell/KiyasBaglam';
 import { Badge } from '../surface/Badge';
 import { onayla } from './onay'; 
@@ -149,9 +150,11 @@ const BOS_DC_DT = React.createContext<{ ek?: (yazi: string) => void } | null>(nu
 /* TSR-105 axe: sütun genişliği ayırıcısı sınırları (alt sınır koddaki 48 px; üst sınır bildirimdir) ve görsel olarak gizli ad. */
 const GEN_MIN = 48, GEN_ARIA_UST = 1200;
 const GIZLI_METIN: React.CSSProperties = { position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 };
-export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, solPanel, sagPanel, kip, pano, kart, toplam, sutunDisarda = false, icerikGore = false, sayfaBoyutu = 50, sik, bosEylem, sutunlar: sutunTum = [], sutunAnahtar, satirlar = [], secili, onSecili, toplu = [], tumunuSec, siralama, onSirala, onSatir, ilkHucreMenusu, onBak, bakilan, eylemler, bos, etiket, mobil = false, metin, dil = 'TR', style }: DataTableProps) {
+export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, solPanel: solPanelHam, sagPanel, kip, pano, kart, toplam, sutunDisarda = false, icerikGore = false, sayfaBoyutu = 50, sik, bosEylem, sutunlar: sutunTum = [], sutunAnahtar, satirlar = [], secili, onSecili, toplu = [], tumunuSec, siralama, onSirala, onSatir, ilkHucreMenusu, onBak, bakilan, eylemler, bos, etiket, mobil = false, metin, dil = 'TR', style }: DataTableProps) {
   const M = (k: string, v?: Record<string, string | number>) => { let x = metin && metin[k]; if (x == null) return (metin && Object.keys(metin).length ? '\u27E6' + k + '\u27E7' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const z in v) x = String(x).split('{' + z + '}').join(v[z] as string); return x; };
   const [grpK, setGrpK] = React.useState(() => new Set<string>()), alanR = React.useRef<HTMLDivElement>(null), alanH = useKalanYukseklik(alanR, 160) /* 11-30 d-8: grupla (kapalı gruplar) · doldur (görünür alanın kalanı) */;
+  /* ALT-476: çizecek bloğu olmayan süzgeç sütunu (FilterRail null çizer) ızgarada boş bir sütun bırakıyordu; tablo 172 px'lik boş sütuna sıkışıyordu. Boşsa sol panel verilmemiş sayılır. */
+  const solPanel = solBosMu(solPanelHam) ? undefined : solPanelHam;
   const S = secili || [], secim = !!onSecili, ids = satirlar.map((r) => r.id), hepsi = ids.length > 0 && ids.every((i) => S.includes(i)), biraz = !hepsi && ids.some((i) => S.includes(i));
   /* Aralık seçimi (11-13 · kabuk kararı 4): Shift + tık (ya da Shift + Boşluk) son seçilen satırla bu satır arasını seçer. */
   /* LINT-DÜZELTME (react-hooks/refs) + TSR-105 U5: son seçilen satır durumda (state) tutulur; useMemo içinde değiştirilen nesne yok, çizimde ref okunmaz. Tıklamalar ayrı olay olduğundan her tıkta güncel değer okunur. */
@@ -308,6 +311,7 @@ export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, 
   if (kartMi) {
     const [ilk, ...diger] = sutunlar.filter((s) => s.kartGizle !== true);
     return (
+      <YanKap sol={solPanel}>
       <div ref={(x) => { olcR.current = x; tabR.current = x; }} data-dt-tablo="" role="list" aria-label={etiket} style={kap}>
         {cubuk}{sutunTum.length > 3 && !sutunDisarda ? <div style={{ position: 'sticky', left: 0, width: '100%', boxSizing: 'border-box', zIndex: 2, display: 'flex', justifyContent: 'flex-end', background: 'hsl(var(--surface-card))' /* tur 14: tablo yatay kayınca düğme sağ kenar dışında kalıp kesiliyordu; görünür alana sabit */, borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}><button type="button" aria-haspopup="dialog" aria-label={M('dt.sutunlar')} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSutMen(sutMen ? null : { x: r.right - 260, y: r.bottom + 4 }); }} style={{ display: 'inline-flex', flex: 'none', whiteSpace: 'nowrap', alignItems: 'center', gap: 'var(--bosluk-6)', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-12)', border: 0, background: 'transparent', color: 'hsl(var(--primary-navy))', font: 'inherit', fontSize: 'var(--size-body-small)', fontWeight: 600, cursor: 'pointer' }}>⚙ {M('dt.sutunlar')}</button></div> : null /* 11-15 tur 10: 900 ve 390 px'te de sütun paneli */}
         {onSirala && sutunlar.some((s) => s.siralanir || s.siralamaKapali) ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-4) var(--bosluk-8)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>{sutunlar.filter((s) => s.siralanir || s.siralamaKapali).map((s) => { const on = siralama && siralama.id === s.id; return <button key={s.id} type="button" aria-pressed={on} onClick={s.siralamaKapali ? () => onKapaliSirala?.(s.id) : () => onSirala(s.id)} style={{ minHeight: 'var(--hedef-min)', minWidth: 'var(--hedef-min)', padding: '0 var(--bosluk-10)', border: 0, borderRadius: 'var(--radius-kucuk)', background: on ? 'hsl(var(--p2-tint))' : 'transparent', font: 'inherit', fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--text-strong))', cursor: 'pointer' }}>{s.ad}{on ? <span style={{ marginInlineStart: 'var(--bosluk-4)' }}>{siralama.yon === 'azalan' ? ' \u2193' : ' \u2191'}</span> : null}</button>; })}</div> : null}
@@ -322,6 +326,7 @@ export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, 
         </div>)}
         {bosEl}{sayfaEl}{menEl}
       </div>
+      </YanKap>
     );
   }
   const satirEl = (r: DataTableSatir) => { const on = S.includes(r.id); return <tr key={r.id} className={r.vurgu === 'gecikti' ? 'vh-tablo-gecikti' : undefined} tabIndex={0} onKeyDown={tus(r.id)} aria-selected={secim ? on : undefined} onClick={bakTik(r.id)} onDoubleClick={ciftTik(r.id)} onContextMenu={sagTik(r.id)} style={{ outlineOffset: 'calc(-1 * var(--bosluk-2))' /* odak halkası (taban.css tr[tabindex]) satırın içinde kalır */, cursor: onBak ? 'pointer' : undefined, background: on ? 'hsl(var(--p2-tint) / 0.5)' : bakilan === r.id ? 'hsl(var(--p2-tint) / 0.6)' : r.vurgu === 'uyari' ? 'hsl(var(--warn-amber) / 0.12)' /* 11-30 görsel 16: kuralın işaretlediği satır açık zemin (çağıran verir) */ : 'transparent', color: r.soluk ? 'hsl(var(--text-body))' : undefined }}>
@@ -350,9 +355,17 @@ export function DataTable({ onKapaliSirala, aramaVurgu, grupla, doldur = false, 
 }
 /* 11-30 d-8: doldur → süzgeç | tablo | önizleme ızgarası, yükseklik görünür alanın kalanı (sayfa kaymaz; başlık ve toplam satırı sabit, satırlar kayar). doldur yoksa tablo olduğu gibi. */
 /* 11-30 d-9: Kart ve Pano görünümünde süzgeç sütunu solda; sütun içeriğin boyunda, kendi içinde kayar. */
+/** Çizecek bloğu olmayan FilterRail elemanı mı (FilterRail öğesiz blokları ve boş listeyi çizmez). */
+function solBosMu(sol: React.ReactNode): boolean {
+  if (!React.isValidElement(sol) || sol.type !== FilterRail) return false;
+  const bloklar = (sol.props as FilterRailProps).bloklar || [];
+  return !bloklar.some((b) => b && ((b.ogeler && b.ogeler.length) || (b.haplar && b.haplar.length)));
+}
 function YanKap({ sol, children }: { sol?: React.ReactNode; children: React.ReactNode }) {
   if (!sol) return children;
-  return <div className="vh-liste-yan">{sol}<div className="vh-liste-yan-ic">{children}</div></div>;
+  /* ALT-476: `.vh-liste-yan>.vh-rail{height:0;min-height:100%}` rayı tablonun yüksekliğine kırpıyordu (kısa tabloda bloklar kayıyordu). Ray `display:contents` sarmalayıcıda: bu seçici
+   * eşleşmez, ray kendi içeriği kadar uzar (satır yüksekliği = tablo ya da ray, hangisi uzunsa); FilterRail `display:contents` üst öğeyi atlayıp ızgarayı bulur (katla/genişlik çalışır). */
+  return <div className="vh-liste-yan"><div data-ray-kap="" style={{ display: 'contents' }}>{sol}</div><div className="vh-liste-yan-ic">{children}</div></div>;
 }
 function DoldurKap({ doldur, alanR, h, sol, sag, children }: { doldur?: boolean; alanR: React.RefObject<HTMLDivElement | null>; h?: number | null; sol?: React.ReactNode; sag?: React.ReactNode; children: React.ReactNode }) {
   if (!doldur) return children;
