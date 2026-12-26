@@ -102,13 +102,13 @@ describe('dilOnekiKarari: iki parçalı bilinmeyen kök adı', () => {
     for (const yol of ['/tr/rastgele/ad', '/en/zzz/yyy', '/tr/__proto__/x']) {
       expect(dilOnekiKarari({ yol }), yol).toEqual({ tur: 'tabloda-yok', durum: 404 })
     }
-    for (const yol of ['/tr/yasal/kvkk', '/en/legal/cookies', '/tr/bilgi-merkezi/DB-de-yeni-yazi', '/tr/panel/x', '/tr/teklif/T-1', '/en/quote/T-1', '/en/request-quote/herhangi']) {
+    for (const yol of ['/tr/yasal/kvkk', '/en/legal/cookies', '/tr/bilgi-merkezi/DB-de-yeni-yazi', '/tr/panel/x', '/tr/teklif/T-1', '/en/quote/T-1', '/tr/teklif-iste/tesekkurler', '/en/request-quote/thank-you']) {
       expect(dilOnekiKarari({ yol }).tur, yol).not.toBe('tabloda-yok')
     }
   })
 
   it('bilinen kök altında bilinmeyen alt ad de 404 (ALT-467): yasal, hesap, sepet, odeme, auth, arama; iki dil', () => {
-    for (const yol of ['/tr/yasal/yok', '/tr/hesap/yok', '/tr/sepet/yok', '/tr/odeme/yok', '/tr/auth/yok', '/tr/arama/yok', '/en/legal/yok', '/en/account/yok']) {
+    for (const yol of ['/tr/yasal/yok', '/tr/hesap/yok', '/tr/sepet/yok', '/tr/odeme/yok', '/tr/auth/yok', '/tr/arama/yok', '/en/legal/yok', '/en/account/yok', '/tr/teklif-iste/yok', '/en/request-quote/yok', '/en/knowledge-hub/yok']) {
       expect(dilOnekiKarari({ yol }), yol).toEqual({ tur: 'tabloda-yok', durum: 404 })
     }
   })

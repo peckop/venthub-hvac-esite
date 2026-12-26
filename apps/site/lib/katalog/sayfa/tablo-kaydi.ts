@@ -54,12 +54,12 @@ export function kokParcasiBilinirMi(dil: Dil, ad: string): boolean {
 }
 
 /**
- * Alt adı (`/<dil>/<kök>/<ad>`) rota tablosundan SAYILAMAYAN kökler: parametreli ya da kabuk sayfa taşıyanlar (`teklif/[no]`, `teklif-iste/[alt]`,
+ * Alt adı (`/<dil>/<kök>/<ad>`) rota tablosundan SAYILAMAYAN kökler: parametreli ya da kabuk sayfa taşıyanlar (`teklif/[no]`,
  * ERP `panel` ve yerel `panel-olcum`) ile `bilgi-merkezi` (yazılar veritabanındaki `slug_tr` ile çözülür ve derlemeyi beklemeden yayımlanır: tabloda olmayan
  * yeni yazı 404 olmamalı, `lib/yazi/adres.ts`; kalan kayıt riski ALT-467 kartında). Bunların altındaki adrese proxy karar vermez. Başka her kökte (yasal, auth, sepet,
  * odeme, hesap, arama...) alt ad YALNIZ tablodaki kayıtlardan gelir; `alt-ad-kok-eslik.test.ts` klasörlerle tabloyu birebir ölçer.
  */
-export const ALT_ADI_ACIK_KOKLER: ReadonlySet<string> = new Set(['teklif', 'teklif-iste', 'panel', 'panel-olcum', 'bilgi-merkezi'])
+export const ALT_ADI_ACIK_KOKLER: ReadonlySet<string> = new Set(['teklif', 'panel', 'panel-olcum', 'bilgi-merkezi'])
 
 const ALT_ADLAR: ReadonlyMap<Dil, ReadonlyMap<string, ReadonlySet<string>>> = new Map(
   DILLER.map((dil) => {
@@ -88,7 +88,8 @@ const ACIK_KOKLER_DILE_GORE: ReadonlyMap<Dil, ReadonlySet<string>> = new Map(
     for (const k of ROTA_TABLOSU) {
       const tr = k.adres.tr.split('/')[2]
       const bu = k.adres[dil].split('/')[2]
-      if (tr !== undefined && bu !== undefined && bu !== '' && ALT_ADI_ACIK_KOKLER.has(tr)) acik.add(bu)
+      // Yazı yalnız TR'dir (`lib/yazi/statik.ts`): EN `knowledge-hub` altında yazı sayfası yok, alt ad tablodan gelir (kapalı kalır).
+      if (tr !== undefined && bu !== undefined && bu !== '' && ALT_ADI_ACIK_KOKLER.has(tr) && !(tr === 'bilgi-merkezi' && dil !== 'tr')) acik.add(bu)
     }
     return [dil, acik] as const
   }),

@@ -42,6 +42,8 @@ describe('altAdiBilinirMi (klasör ↔ tablo eşliği)', () => {
     expect(kokler.size).toBeGreaterThan(5)
     for (const [kok, altlar] of kokler) {
       if (ALT_ADI_ACIK_KOKLER.has(kok)) continue
+      // teklif-iste/[alt]: sayfa alt adı geçerli adlara karşı doğrular (dile uymazsa 404); geçerli adlar tabloda (tesekkurler / thank-you).
+      if (kok === 'teklif-iste') continue
       for (const alt of altlar) {
         expect(alt.startsWith('['), `${kok}/${alt}: parametreli alt klasör ALT_ADI_ACIK_KOKLER'e eklenmeli`).toBe(false)
         expect(altAdiBilinirMi('tr', kok, alt), `${kok}/${alt}: sayfa var ama rota tablosunda yok`).toBe(true)
@@ -57,7 +59,7 @@ describe('altAdiBilinirMi (klasör ↔ tablo eşliği)', () => {
     expect(altAdiBilinirMi('tr', 'teklif', 'herhangi')).toBe(true)
     expect(altAdiBilinirMi('tr', 'panel', 'herhangi')).toBe(true)
     // İngilizce dış adlar aynı kayıtlardan türetilir (açık kök dile göre).
-    for (const kok of ['quote', 'request-quote', 'panel']) expect(altAdiBilinirMi('en', kok, 'herhangi'), `en/${kok}`).toBe(true)
+    for (const kok of ['quote', 'panel']) expect(altAdiBilinirMi('en', kok, 'herhangi'), `en/${kok}`).toBe(true)
   })
 
   it('gerçek adresler iki dilde bilinir', () => {
