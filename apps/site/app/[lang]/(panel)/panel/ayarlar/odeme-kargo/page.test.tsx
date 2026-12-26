@@ -75,14 +75,13 @@ describe('ödeme ve kargo sayfası: kayıt yok', () => {
     for (const kimlik of ['satis', 'odeme', 'kargo', 'teslimat']) expect(document.getElementById(kimlik), kimlik).not.toBeNull()
   })
 
-  it('Kaydet ve Vazgeç devre dışı ve "Henüz açık değil" açıklamalı; durum "Kayıtlı"', async () => {
+  it('TSR-288: okuma ekranında Kaydet, Vazgeç, durum ve kayıt çubuğu çizilmez (prototip boştayken de çizmez); içerik 880 sınırlı', async () => {
     await ac({ sonuc: { data: [] } })
-    const kaydet = screen.getByRole('button', { name: 'Kaydet' })
-    const vazgec = screen.getByRole('button', { name: 'Değişiklikleri geri al' })
-    expect((kaydet as HTMLButtonElement).disabled).toBe(true)
-    expect((vazgec as HTMLButtonElement).disabled).toBe(true)
-    expect(kaydet.getAttribute('title')).toBe('Henüz açık değil')
-    expect(screen.getByRole('status', { name: '' }).textContent).toBe('Kayıtlı')
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Değişiklikleri geri al' })).toBeNull()
+    expect(document.querySelector('[data-panel-kayit]')).toBeNull()
+    expect(screen.queryByRole('navigation')).toBeNull()
+    expect((document.querySelector('[data-magaza-ekrani]') as HTMLElement).style.maxWidth).toBe('var(--ayar-sayfa, none)')
   })
 })
 

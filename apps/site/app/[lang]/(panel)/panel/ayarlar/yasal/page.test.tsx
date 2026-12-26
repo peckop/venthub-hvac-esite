@@ -115,10 +115,12 @@ describe('yasal sayfası: içerik', () => {
     expect(kvkk?.textContent).toBe('View on site ↗')
   })
 
-  it('Kaydet ve Vazgeç devre dışı', async () => {
+  it('TSR-288: okuma ekranında Kaydet ve Vazgeç çizilmez, kayıt çubuğu yok; içerik 880 sınırlı', async () => {
     await ac({ sonuc: { data: [] } })
-    expect((screen.getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement).disabled).toBe(true)
-    expect((screen.getByRole('button', { name: 'Değişiklikleri geri al' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Değişiklikleri geri al' })).toBeNull()
+    expect(document.querySelector('[data-panel-kayit]')).toBeNull()
+    expect((document.querySelector('[data-magaza-ekrani]') as HTMLElement).style.maxWidth).toBe('var(--ayar-sayfa, none)')
   })
 })
 
