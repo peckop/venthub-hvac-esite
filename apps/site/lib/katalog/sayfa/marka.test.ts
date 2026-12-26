@@ -435,6 +435,14 @@ describe('markaSayfasi: ürün grubuna göre seriler ve kapak dalları (MRK-12, 
     expect(markaSayfasi(VORTICE, seriler, 'en', agac4).gruplar[0]).toMatchObject({ id: 'mrk-g-konut-en', ad: 'Konut EN' })
   })
 
+  it('URN-417: eşit model sayılı üç seri prototipin sırasında (Punto Evo, Vario, Press), okuma sırası tersi olsa da; kapak dalları aynı kuralda', () => {
+    const e = (id: string, kod: string, ad: string) => seri({ id, kod, kategori_id: 'g-konut', ad_tr: ad, ad_en: ad, slug_tr: id, slug_en: id, model_sayisi: 10 })
+    const esit = [e('s-press', 'vortice-vort-press', 'Press'), e('s-vario', 'vortice-vario', 'Vario'), e('s-punto', 'vortice-punto-evo', 'Punto Evo')]
+    const sayfa = markaSayfasi(VORTICE, esit, 'tr', agac4)
+    expect(sayfa.gruplar[0]?.seriler.map((s) => s.ad)).toEqual(['Punto Evo', 'Vario', 'Press'])
+    expect(sayfa.dallar.map((d) => d.ad)).toEqual(['Punto Evo', 'Vario', 'Press'])
+  })
+
   it('kart model sayısı serinin yayındaki model sayısıdır (koda sabit değil); başka markanın serisi girmez', () => {
     const sayfa = markaSayfasi(VORTICE, seriler, 'tr', agac4)
     expect(sayfa.gruplar[0]?.seriler.map((s) => s.modelSayisi)).toEqual([9, 2])
