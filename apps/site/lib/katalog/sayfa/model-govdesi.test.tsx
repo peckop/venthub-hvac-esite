@@ -961,7 +961,10 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     const kural = [...document.querySelectorAll('style')].map((s) => s.textContent ?? '').find((t) => t.includes('data-ek-alt'))
     if (kural === undefined) throw new Error('telefon bölüm kuralı yok')
     // Yalnız telefonda ve yalnız model sayfasının sütunundaki üst düzey bölümlerde (iç `data-bolum` blokları ve masaüstü etkilenmez).
-    expect(kural).toContain('[data-olcu="mobil"] main[data-tur="urun"] [data-bolum-sutun]>section[data-bolum]{padding-block:var(--space-card)!important}')
+    // Beyaz bant (prototip olcu.css:146-148): kart zemini, çizgiler, kenardan kenara, iç kart düzleşmesi; hepsi token.
+    for (const parca of ['background:hsl(var(--surface-card))!important', 'border-top:var(--cizgi-ince) solid hsl(var(--border-hairline))!important', 'border-bottom:var(--cizgi-ince) solid hsl(var(--border-hairline))!important', 'width:calc(100% + 2 * var(--space-page-mobile))!important', 'margin-inline:calc(-1 * var(--space-page-mobile))!important', 'padding:var(--space-card) var(--space-page-mobile)!important', '[data-ic-kart],', '[data-kart]:has(>[data-sinir]){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}','[data-ic-kart] [data-vh-tablo-kay]{margin-inline:calc(-1 * var(--space-page-mobile))}']) expect(kural, parca).toContain(parca)
+    expect(kural).toContain('[data-olcu="mobil"] main[data-tur="urun"] [data-bolum-sutun]>section[data-bolum]{')
+    expect(kural).not.toMatch(/#[0-9a-f]{3,6}|\d+px/i)
     expect(kural).toContain('[data-bolum-sutun]>section[data-bolum][data-ek-alt]{padding-bottom:calc(var(--space-card) + var(--bolum-ic))!important}')
     expect(kural).toContain('section[data-bolum] p{font-size:var(--size-body)!important;line-height:1.55!important;max-width:none!important}')
     expect(kural).not.toMatch(/@media/)
