@@ -984,7 +984,7 @@ describe('STS-92 (FARK 1): A4 belge önizlemesi sağ sütunda, karar kutusunun �
 })
 
 describe('TO-26: alt bilgi', () => {
-  it('sayfa kendi alt bilgisini ÇİZMEZ (kabuk yok: rota grubu (teklif-onay); prototipte de alt bilgi yok)', () => {
+  it('sayfa kendi alt bilgisini ÇİZMEZ (kabuk yok: rota grubu (teklif-onay); telefon alt bilgisi grubun düzeninden gelir, STS-132, bkz. layout.test.tsx)', () => {
     ciz()
     expect(document.querySelector('footer')).toBeNull()
   })
