@@ -3,14 +3,15 @@ import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { DataTable, type DataTableHucre, type DataTableSatir, type DataTableSutun } from '@/components/ds/data/DataTable'
 import { TextField } from '@/components/ds/form/TextField'
-import { eylemAnahtari, gunlukZamani, kisaKimlik, turAnahtari } from '@/lib/panel/kullanicilar/gunluk-gorunum'
+import { gunlukZamani, kisaKimlik } from '@/lib/panel/kullanicilar/gunluk-gorunum'
+import type { GunlukDisaAktarSonucu } from '@/lib/panel/kullanicilar/gunluk-disa-aktar'
 import type { GunlukDegeri, GunlukDegisimi, GunlukOkuma } from '@/lib/panel/kullanicilar/gunluk-okuma'
 import { GUNLUK_SINIRI, GUNLUK_TABLOLARI } from '@/lib/panel/kullanicilar/gunluk-okuma'
 import { MATRIS_SATIRLARI, type Bayrak, firmaKapsami, izinHaritasi, matrisCizimi, matrisRolleri, rolIzni, rolSayilari } from '@/lib/panel/kullanicilar/roller-gorunum'
 import type { RolKaydi, RolVerisi } from '@/lib/panel/kullanicilar/roller-okuma'
 import { doldur } from '../site-siparisleri/metin-dilden'
 import { GunlukTablosu, type GunlukSatiri, RollerTablosu, type RolSatiri, type TabloMetni } from './bolum-tablolari'
-import { type KullaniciMetni, gunlukAltYazisi, rolAltYazisi, sistemRolAdi } from './metin-dilden'
+import { type KullaniciMetni, alanAdi, gunlukAltYazisi, islemAdi, rolAltYazisi, sistemRolAdi, tabloAdi, turYazisi } from './metin-dilden'
 
 /**
  * Panel › Kullanıcılar › Roller, yetki tablosu, işlem günlüğü ve şubeler bölümleri (STS-135 PR-B). SUNUCU bileşenleri, SALT OKUMA: yazma yolu yoktur; prototipte
@@ -45,31 +46,6 @@ function KapaliDugme({ metin, children, etiket }: { metin: KullaniciMetni; child
       {children}
     </Button>
   )
-}
-
-const ALAN_ANAHTARI = {
-  siparis: 'ku.m-siparis',
-  lojistik: 'ku.m-lojistik',
-  iade: 'ku.m-iade',
-  servis: 'ku.m-servis',
-  teklif: 'ku.m-teklif',
-  kupon: 'ku.m-kupon',
-  urun: 'ku.m-urun',
-  kategori: 'ku.m-kategori',
-  stok: 'ku.m-stok',
-  'stok-ayar': 'ku.m-stok-ayar',
-  fiyat: 'ku.m-fiyat',
-  satinalma: 'ku.m-satinalma',
-  fatura: 'ku.m-fatura',
-  'site-ayar': 'ku.m-site-ayar',
-  icerik: 'ku.m-icerik',
-  kullanici: 'ku.m-kullanici',
-  denetim: 'ku.m-denetim',
-} as const satisfies Readonly<Record<string, keyof KullaniciMetni>>
-
-/** Bölüm adı; tanınmayan kod ham gösterilir. */
-function alanAdi(metin: KullaniciMetni, alan: string): string {
-  return Object.hasOwn(ALAN_ANAHTARI, alan) ? metin[ALAN_ANAHTARI[alan as keyof typeof ALAN_ANAHTARI]] : alan
 }
 
 const KAPSAM_ANAHTARI = {
@@ -220,31 +196,8 @@ function degisimYazisi(metin: KullaniciMetni, d: GunlukDegisimi): string {
   return `${d.alan}: ${degerYazisi(metin, d.alan, d.eski)} → ${degerYazisi(metin, d.alan, d.yeni)}`
 }
 
-/** Yetki tablosu dışı satırda Eski → yeni sütunu değer YAZMAZ: işlemin türü (oluşturdu / değiştirdi / sildi), İşlem sütunuyla aynı metinse boş. */
-function turYazisi(metin: KullaniciMetni, eylem: string | null, islem: string): string | null {
-  if (eylem === null) return null
-  const t = turAnahtari(eylem)
-  if (t === null) return null
-  return metin[t] === islem ? null : metin[t]
-}
-
-/** Tanınan yetki tablolarının okunur adı (prototip "Kayıt" alt satırı); tanınmayan teknik ad ham kalır. */
-function tabloAdi(metin: KullaniciMetni, tablo: string | null): string {
-  switch (tablo) {
-    case 'user_profiles':
-      return metin['ku.kullanicilar']
-    case 'role_permissions':
-      return metin['ku.matris']
-    case 'kullanici_rol':
-    case 'tenant_roles':
-      return metin['ku.roller']
-    default:
-      return tablo ?? '—'
-  }
-}
-
 /** `rolYetkisiz`: rol listesi okuması yetkisiz döndü; günlük BOŞKEN boşluk "kayıt yok" değil yetkisiz sayılır (sessiz RLS reddi). */
-export function IslemGunlugu({ metin, tabloMetni, dil, okuma, adlar, benimId, rolYetkisiz = false }: BolumOrtak & { okuma: GunlukOkuma; adlar: ReadonlyMap<string, string | null>; benimId: string | null; rolYetkisiz?: boolean }) {
+export function IslemGunlugu({ metin, tabloMetni, dil, okuma, adlar, benimId, rolYetkisiz = false, csvEylemi }: BolumOrtak & { okuma: GunlukOkuma; adlar: ReadonlyMap<string, string | null>; benimId: string | null; rolYetkisiz?: boolean; csvEylemi?: (dil: string) => Promise<GunlukDisaAktarSonucu> }) {
   const kim = (actor: string | null): string => {
     // actor NULL = BİLİNMİYOR (DB işlevleri "sistem" DEMEZ).
     if (actor === null) return metin['sy.ku-g-bilinmiyor']
@@ -265,9 +218,8 @@ export function IslemGunlugu({ metin, tabloMetni, dil, okuma, adlar, benimId, ro
           {okuma.kesildi ? <Bildirim ileti={doldur(metin['sy.ku-gunluk-n'], { n: GUNLUK_SINIRI })} /> : null}
           <GunlukTablosu
             satirlar={okuma.kayitlar.map((k): GunlukSatiri => {
-              const anahtar = k.eylem === null ? null : eylemAnahtari(k.eylem)
               // Bilinmeyen eylem ham yazılmaz: "Diğer"; teknik ada uymayan eylem "—".
-              const islem = k.eylem === null ? '—' : anahtar === null ? metin['t.diger-2'] : metin[anahtar]
+              const islem = islemAdi(metin, k.eylem)
               const yetkiTablosu = k.tablo !== null && (GUNLUK_TABLOLARI as readonly string[]).includes(k.tablo)
               const tur = yetkiTablosu ? null : turYazisi(metin, k.eylem, islem)
               return {
@@ -282,7 +234,13 @@ export function IslemGunlugu({ metin, tabloMetni, dil, okuma, adlar, benimId, ro
             baslik={{ tarih: metin['ek.c-tarih'], kim: metin['ku.g-kim'], kayit: metin['ku.g-kayit'], ne: metin['ku.g-ne'], deg: metin['ku.g-deg'] }}
             etiket={metin['ku.gunluk-b']}
             kimSecimi={{ baslik: metin['ku.g-kim'], hepsi: metin['pf.g-hepsi'] }}
-            csv={{ ad: metin['ek.csv'], ipucu: metin['pu.henuz-acik-degil'] }}
+            csv={{
+              ad: metin['ek.csv'],
+              ipucu: metin['pu.henuz-acik-degil'],
+              eylem: csvEylemi,
+              dil,
+              metin: { indi: metin['sy.ku-csv-indi'], kesildi: doldur(metin['sy.ku-gunluk-n'], { n: GUNLUK_SINIRI }), hataIz: metin['sy.ku-csv-hata-iz'], hata: metin['sy.ku-csv-hata'], yetkisiz: metin['sy.hata-yetkisiz'], bos: metin['ku.g-bos'] },
+            }}
             tabloMetni={tabloMetni}
             dil={tabloDili(dil)}
           />

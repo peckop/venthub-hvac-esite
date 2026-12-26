@@ -34,7 +34,7 @@ export const GUNLUK_KOLONLARI = [TEMEL_KOLONLAR, ...GUNLUK_ALANLARI.flatMap((a) 
 /** Değişim METNİ yalnız bu yetki tablolarında çizilir; öteki tablolarda hiçbir değer yazılmaz (satır yine listelenir). */
 export const GUNLUK_TABLOLARI = ['user_profiles', 'role_permissions', 'kullanici_rol', 'tenant_roles'] as const
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const ROL_KODU = /^[a-z][a-z0-9_]{0,39}$/
 const TEKNIK_AD = /^[A-Za-z0-9_]{1,64}$/
 /** `alan` değerleri: DB `role_permissions_alan_ck` (14) + prototipte olup veride henüz olmayan üç alan. */

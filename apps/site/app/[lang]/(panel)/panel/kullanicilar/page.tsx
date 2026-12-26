@@ -3,7 +3,7 @@ import { dilMi } from '@/lib/dil'
 import { suzgecCoz } from '@/lib/panel/kullanicilar/gorunum'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
-import { kaydetKullaniciRol, kullaniciCsvIndir, kullaniciExcelIndir, topluKullaniciRol } from './eylemler'
+import { gunlukCsvIndir, kaydetKullaniciRol, kullaniciCsvIndir, kullaniciExcelIndir, topluKullaniciRol } from './eylemler'
 import { KullanicilarGovdesi } from './govde'
 
 export const dynamic = 'force-dynamic'
@@ -28,5 +28,5 @@ export default async function KullanicilarSayfasi({
   if (!dilMi(lang)) notFound()
   const suzgec = suzgecCoz((await searchParams)?.s)
   const supabase = await supabaseSunucuIstemcisi()
-  return KullanicilarGovdesi({ supabase, lang, suzgec, eylemler: { rolEylemi: kaydetKullaniciRol, topluEylemi: topluKullaniciRol, csvEylemi: kullaniciCsvIndir, excelEylemi: kullaniciExcelIndir } })
+  return KullanicilarGovdesi({ supabase, lang, suzgec, eylemler: { rolEylemi: kaydetKullaniciRol, topluEylemi: topluKullaniciRol, csvEylemi: kullaniciCsvIndir, excelEylemi: kullaniciExcelIndir, gunlukCsvEylemi: gunlukCsvIndir } })
 }

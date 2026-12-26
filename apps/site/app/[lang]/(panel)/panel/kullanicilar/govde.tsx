@@ -8,6 +8,7 @@ import type { Dil } from '@/lib/dil'
 import { PANEL_KOKU, tabanAdresi } from '@/lib/panel/adres'
 import { ATANABILIR_ROLLER, SUZGEC_KIMLIKLERI, adaGoreSirala, sayaclar, suzgecUyar, type Suzgec } from '@/lib/panel/kullanicilar/gorunum'
 import { cagiranBilgisi, type CagiranBilgisi } from '@/lib/panel/kullanicilar/kimlik'
+import type { GunlukDisaAktarSonucu } from '@/lib/panel/kullanicilar/gunluk-disa-aktar'
 import { gunluguOku } from '@/lib/panel/kullanicilar/gunluk-okuma'
 import { KULLANICI_SAYFA_SINIRI, kullanicilariOku } from '@/lib/panel/kullanicilar/okuma'
 import { gecerliRol, maliyetGorenSayisi } from '@/lib/panel/kullanicilar/roller-gorunum'
@@ -23,7 +24,7 @@ import { KullaniciListesi, type KullaniciListesiProps } from './toplu-rol'
 
 const YOL = 'kullanicilar'
 
-export type KullaniciEylemleri = Pick<KullaniciListesiProps, 'rolEylemi' | 'topluEylemi' | 'csvEylemi' | 'excelEylemi'>
+export type KullaniciEylemleri = Pick<KullaniciListesiProps, 'rolEylemi' | 'topluEylemi' | 'csvEylemi' | 'excelEylemi'> & { gunlukCsvEylemi?: (dil: string) => Promise<GunlukDisaAktarSonucu> }
 
 /**
  * Panel › Kullanıcılar (personel ve roller; STS-126) sayfa GÖVDESİ. İstemci ve eylemler PARAMETREDİR: üretimde oturumlu sunucu istemcisi ve sunucu eylemleri
@@ -111,7 +112,7 @@ async function KullanicilarVerisi({ supabase, metin, lang, suzgec, eylemler, tab
       />
       <RollerBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} veri={rolVerisi} kullanicilar={okuma.kullanicilar} kesildi={okuma.kesildi} />
       <YetkiMatrisiBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} veri={rolVerisi} />
-      <IslemGunlugu metin={metin} tabloMetni={tabloMetni} dil={lang} okuma={gunluk} adlar={new Map(okuma.kullanicilar.map((u) => [u.id, u.ad]))} benimId={kim.benimId} rolYetkisiz={rolVerisi.durum === 'yetkisiz'} />
+      <IslemGunlugu metin={metin} tabloMetni={tabloMetni} dil={lang} okuma={gunluk} adlar={new Map(okuma.kullanicilar.map((u) => [u.id, u.ad]))} benimId={kim.benimId} rolYetkisiz={rolVerisi.durum === 'yetkisiz'} csvEylemi={eylemler?.gunlukCsvEylemi} />
       <SubelerBolumu metin={metin} tabloMetni={tabloMetni} dil={lang} />
     </>
   )
