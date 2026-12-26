@@ -56,6 +56,7 @@ beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', SUPABASE_URL)
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', ANON)
   vi.stubEnv('NEXT_PUBLIC_SITE_KOKU', KOK)
+  vi.stubEnv('AUTH_ISARET_ANAHTARI', 'test-isaret-anahtari-yalniz-ci-icin-0123456789')
   listeler.sonuc = TEK_KISISEL
 })
 afterEach(() => {
@@ -76,11 +77,11 @@ describe('hesap seçimi bağı (kabuk)', () => {
     expect(depo.yazilan).toContain('vh-hesap')
   }, 15_000)
 
-  it('anahtar yokken ipucu YAZILMAZ ama giriş yine tamamlanır (ipucu yetki taşımaz)', async () => {
+  it('anahtar yokken giriş KAPALI reddedilir (e-posta kilidi fail-closed, ALT-471 §2c): yönlendirme yok, ipucu yazılmaz', async () => {
     vi.stubEnv('AUTH_ISARET_ANAHTARI', '')
     listeler.sonuc = { tur: 'tamam', kimlikId: KULLANICI, eposta: null, hesaplar: [PANEL] }
     sahteAgKur(() => oturumYaniti(KULLANICI))
-    await expect(giris(BOS, formu(GIRIS_FORMU))).rejects.toThrow('NEXT_REDIRECT:/tr/panel')
+    await expect(giris(BOS, formu(GIRIS_FORMU))).resolves.toMatchObject({ durum: 'hata', kod: 'sunucu' })
     expect(depo.yazilan).not.toContain('vh-hesap')
   }, 15_000)
 

@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   ANAHTAR_TAVANI,
+  ANAHTAR_UZUNLUK_USTSINIR,
   SUPURME_ARALIGI_MS,
+  anahtarliBak,
+  anahtarliHataKaydet,
+  anahtarliSifirla,
   UC_ADI_UZUNLUK_USTSINIR,
   UC_TAVANI,
   cokFazlaIstek,
@@ -728,5 +732,129 @@ describe('üretim tavanı (ANAHTAR_TAVANI)', () => {
     expect(depo.sinirla(ayar, basliklar(ipSirasi(ANAHTAR_TAVANI + 1))).izin).toBe(false)
     expect(depo.boyut(ayar.uc)).toBe(ANAHTAR_TAVANI)
     expect(tasmaUyarilari(kayit())).toHaveLength(1)
+  })
+})
+
+/**
+ * AÇIK ANAHTARLI HATA KİLİDİ (ALT-471; e-posta başına giriş denemesi, şartname §2c). Beklenen değerler elle çözülmüştür: azami 5, pencere 900 sn;
+ * t=0..4 sn beş hata → 5. hatada kilit t=4 sn'den itibaren 900 sn sürer (t=904 sn'de açılır). Gerçek bekleme yok: sahte saat.
+ */
+describe('açık anahtarlı hata kilidi (anahtarliBak, anahtarliHataKaydet, anahtarliSifirla)', () => {
+  const KILIT = { uc: 'test-hata-kilidi', pencereMs: 900_000, azami: 5 } as const
+  const kur = (tavan = 1_000) => yalitilmisDepo(tavan, 0)
+
+  it('beş hatadan önce izin var ve BAK tüketmez; kalan hak hatalarla azalır', () => {
+    const { depo, saat } = kur()
+    for (let i = 0; i < 20; i += 1) expect(depo.anahtarliBak(KILIT, 'a')).toEqual({ izin: true, kalan: 5, retryAfterSn: 0 })
+    for (let i = 1; i <= 4; i += 1) {
+      saat.git(i * 1_000)
+      expect(depo.anahtarliHataKaydet(KILIT, 'a')).toEqual({ izin: true, kalan: 5 - i, retryAfterSn: 0 })
+    }
+    expect(depo.anahtarliBak(KILIT, 'a')).toEqual({ izin: true, kalan: 1, retryAfterSn: 0 })
+  })
+
+  it('5. hata kilitler: kilit SON hatadan itibaren 900 sn; Retry-After doğru; süre dolunca açılır', () => {
+    const { depo, saat } = kur()
+    for (let i = 0; i < 4; i += 1) {
+      saat.git(i * 1_000)
+      depo.anahtarliHataKaydet(KILIT, 'a')
+    }
+    saat.git(4_000)
+    expect(depo.anahtarliHataKaydet(KILIT, 'a')).toEqual({ izin: false, kalan: 0, retryAfterSn: 900 })
+    saat.git(4_000 + 300_000)
+    expect(depo.anahtarliBak(KILIT, 'a')).toEqual({ izin: false, kalan: 0, retryAfterSn: 600 })
+    saat.git(4_000 + 899_999)
+    expect(depo.anahtarliBak(KILIT, 'a').izin).toBe(false)
+    saat.git(4_000 + 900_000)
+    expect(depo.anahtarliBak(KILIT, 'a')).toEqual({ izin: true, kalan: 5, retryAfterSn: 0 })
+  })
+
+  it('kilitliyken yeni hata kilidi UZATMAZ', () => {
+    const { depo, saat } = kur()
+    for (let i = 0; i < 5; i += 1) depo.anahtarliHataKaydet(KILIT, 'a')
+    saat.git(600_000)
+    expect(depo.anahtarliHataKaydet(KILIT, 'a')).toEqual({ izin: false, kalan: 0, retryAfterSn: 300 })
+    saat.git(900_000)
+    expect(depo.anahtarliBak(KILIT, 'a').izin).toBe(true)
+  })
+
+  it('pencere kayar: eski hatalar süresi dolunca düşer (4 hata, 901 sn sonra bir hata kilitlemez)', () => {
+    const { depo, saat } = kur()
+    for (let i = 0; i < 4; i += 1) depo.anahtarliHataKaydet(KILIT, 'a')
+    saat.git(901_000)
+    expect(depo.anahtarliHataKaydet(KILIT, 'a')).toEqual({ izin: true, kalan: 4, retryAfterSn: 0 })
+  })
+
+  it('anahtarlar birbirinden bağımsız; SIFIRLA yalnız kendi anahtarını siler', () => {
+    const { depo } = kur()
+    for (let i = 0; i < 5; i += 1) depo.anahtarliHataKaydet(KILIT, 'a')
+    depo.anahtarliHataKaydet(KILIT, 'b')
+    expect(depo.anahtarliBak(KILIT, 'a').izin).toBe(false)
+    expect(depo.anahtarliBak(KILIT, 'b').kalan).toBe(4)
+    depo.anahtarliSifirla(KILIT, 'a')
+    expect(depo.anahtarliBak(KILIT, 'a')).toEqual({ izin: true, kalan: 5, retryAfterSn: 0 })
+    expect(depo.anahtarliBak(KILIT, 'b').kalan).toBe(4)
+  })
+
+  it('sıfırlama sayacı baştan başlatır: 4 hata, sıfırla, 4 hata kilitlemez', () => {
+    const { depo } = kur()
+    for (let i = 0; i < 4; i += 1) depo.anahtarliHataKaydet(KILIT, 'a')
+    depo.anahtarliSifirla(KILIT, 'a')
+    for (let i = 0; i < 4; i += 1) expect(depo.anahtarliHataKaydet(KILIT, 'a').izin).toBe(true)
+  })
+
+  it('IP sayacıyla (`sinirla`) karışmaz: aynı uç adı bile olsa farklı anahtar uzayı; hata kilidi `sinirla` hakkı tüketmez', () => {
+    const { depo } = kur()
+    const ayar: OranSiniriAyari = { uc: 'test-karisik', pencereMs: 900_000, azami: 5 }
+    for (let i = 0; i < 5; i += 1) depo.anahtarliHataKaydet(ayar, 'e1.ornek')
+    expect(depo.sinirla(ayar, basliklar(IP_A)).izin).toBe(true)
+    expect(depo.anahtarliBak(ayar, 'e1.ornek').izin).toBe(false)
+  })
+
+  it('kilitli (sınıra ulaşmış) girdi tavan baskısında TAHLİYE EDİLMEZ: kilit, yeni anahtarlarla doldurularak sıfırlanamaz', () => {
+    const { depo } = kur(3)
+    for (let i = 0; i < 5; i += 1) depo.anahtarliHataKaydet(KILIT, 'kilitli')
+    for (let i = 0; i < 20; i += 1) depo.anahtarliHataKaydet(KILIT, `yeni-${i}`)
+    expect(depo.anahtarliBak(KILIT, 'kilitli').izin).toBe(false)
+    expect(depo.boyut(KILIT.uc)).toBe(3)
+  })
+
+  it('uçtaki bütün girdiler kilitliyse yeni anahtar KAYDEDİLEMEZ ve taşma kovası KULLANILMAZ (başkasının hatası herkesi kilitlemez); tek uyarı yazılır', () => {
+    const kayit = stderrYakala()
+    const { depo } = kur(2)
+    for (let i = 0; i < 5; i += 1) {
+      depo.anahtarliHataKaydet(KILIT, 'k1')
+      depo.anahtarliHataKaydet(KILIT, 'k2')
+    }
+    for (let i = 0; i < 10; i += 1) {
+      expect(depo.anahtarliHataKaydet(KILIT, 'yeni').izin).toBe(true)
+      expect(depo.anahtarliBak(KILIT, 'yeni').izin).toBe(true)
+    }
+    expect(depo.anahtarliBak(KILIT, 'k1').izin).toBe(false)
+    expect(kayit().filter((s) => s.includes('"olay":"oran-siniri-anahtarli-dolu"'))).toHaveLength(1)
+  })
+
+  it('anahtar doğrulaması: boş ya da 128 karakterden uzun anahtar RangeError (sessiz izin yok)', () => {
+    const { depo } = kur()
+    for (const anahtar of ['', 'x'.repeat(ANAHTAR_UZUNLUK_USTSINIR + 1)]) {
+      expect(() => depo.anahtarliBak(KILIT, anahtar)).toThrow(RangeError)
+      expect(() => depo.anahtarliHataKaydet(KILIT, anahtar)).toThrow(RangeError)
+      expect(() => depo.anahtarliSifirla(KILIT, anahtar)).toThrow(RangeError)
+    }
+    expect(() => depo.anahtarliBak(KILIT, 'x'.repeat(ANAHTAR_UZUNLUK_USTSINIR))).not.toThrow()
+  })
+
+  it('ayar doğrulaması ortaktır: geçersiz azami RangeError', () => {
+    const { depo } = kur()
+    expect(() => depo.anahtarliHataKaydet({ uc: 'x', pencereMs: 1_000, azami: 0 }, 'a')).toThrow(RangeError)
+  })
+
+  it('genel depo sarmalayıcıları aynı davranışı verir', () => {
+    const ayar: OranSiniriAyari = { uc: benzersizUc(), pencereMs: 900_000, azami: 2 }
+    expect(anahtarliHataKaydet(ayar, 'a').izin).toBe(true)
+    expect(anahtarliHataKaydet(ayar, 'a').izin).toBe(false)
+    expect(anahtarliBak(ayar, 'a').izin).toBe(false)
+    anahtarliSifirla(ayar, 'a')
+    expect(anahtarliBak(ayar, 'a').izin).toBe(true)
   })
 })

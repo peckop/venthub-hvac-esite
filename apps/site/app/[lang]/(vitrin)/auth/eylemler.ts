@@ -21,7 +21,8 @@ import { hesapIpucuCerezeYaz } from '@/lib/yetki/hesap-cerezi'
 import { girisHesapListesi } from '@/lib/yetki/hesap-okuma'
 import type { GirisDurumu, GoogleDurumu, KayitDurumu, SifremiUnuttumDurumu, SifreYenileDurumu } from '@/lib/yetki/auth-sozlesmesi'
 import { KURTARMA_CEREZ_ADI } from '@/lib/yetki/kurtarma-isareti'
-import { oranSiniri } from '@/lib/yetki/oran-siniri'
+import { EPOSTA_KILIDI } from '@/lib/yetki/eposta-kilidi'
+import { anahtarliBak, anahtarliHataKaydet, anahtarliSifirla, oranSiniri } from '@/lib/yetki/oran-siniri'
 import { googleAcikMi } from '@/lib/yetki/oturum-isaretleri'
 import { oturumCerezAdlari, oturumCerezAnahtari } from '@/lib/yetki/oturum-cerezi'
 
@@ -85,6 +86,9 @@ async function bagimliliklar(): Promise<EylemBagimliliklari> {
     },
     kurtarmaCereziniSil: () => cerezler.delete(KURTARMA_CEREZ_ADI),
     sinirla: oranSiniri,
+    epostaKilidiBak: (anahtar) => anahtarliBak(EPOSTA_KILIDI, anahtar),
+    epostaHatasiKaydet: (anahtar) => anahtarliHataKaydet(EPOSTA_KILIDI, anahtar),
+    epostaKilidiniSifirla: (anahtar) => anahtarliSifirla(EPOSTA_KILIDI, anahtar),
     simdiMs: () => Date.now(),
     bekle: (ms) => new Promise((coz) => setTimeout(coz, ms)),
     rastgele: () => Math.random(),

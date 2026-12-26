@@ -9,6 +9,7 @@ import {
   type SifreKurali,
   type SifreYenileDurumu,
 } from './auth-sozlesmesi'
+import { epostaKilitAnahtari } from './eposta-kilidi'
 import { hesapHedefi, hesapSecAdresi, type HesapSatiri } from './hesap-listesi'
 import type { HesapOkumaSonucu } from './hesap-okuma'
 import { guvenliHedef } from './istek-kapisi'
@@ -27,8 +28,10 @@ import { eskiOturumCerezleri, oturumCerezAnahtari } from './oturum-cerezi'
  *  - Giriş, şifremi unuttum: başarı ve hata yolları aynı alt süreyi bekler (ortak süre tabanı; saat ve bekleme DI ile gelir).
  * Gizli veri (şifre, e-posta, belirteç, kod) günlüğe, hata iletisine ve yönlendirme adresine yazılmaz.
  *
- * Kısıt: oran sınırı yardımcısı bugün yalnız IP (`x-real-ip`) anahtarlıdır; plan §5'teki HMAC(e-posta)+IP çifti, yardımcıya `anahtar`
- * girişi eklenince gelir (ayrı iş). Kayıt (aşama 3: KVKK onayı + migration) bilerek `sunucu` döner: sahte başarı yok.
+ * E-posta kilidi (ALT-471, şartname §2c): IP sınırının YANINDA aynı e-postada 5 başarısız deneme → 15 dk kilit (`eposta-kilidi.ts`; sayaç `oran-siniri.ts`
+ * açık anahtarlı hata kilidi; anahtar e-postanın HMAC özetidir, düz e-posta durmaz). Kilit iletisi `cok-deneme`dir ve hesabın varlığını ayırt etmez. Şifre sıfırlama
+ * yolu kilitten ETKİLENMEZ; başarılı giriş ve başarılı şifre yenileme sayacı siler. Sayaç bellek içi ve süreç başınadır (bilinen sınır, şartname §2c madde 4).
+ * Kayıt (aşama 3: KVKK onayı + migration) bilerek `sunucu` döner: sahte başarı yok.
  */
 
 export const GIRIS_SINIRI: OranSiniriAyari = { uc: 'auth-giris', pencereMs: 900_000, azami: 10 }
@@ -49,7 +52,7 @@ export interface AuthIstemcisi {
   readonly auth: {
     signInWithPassword(girdi: { email: string; password: string }): Promise<{ data: { session: unknown } | null; error: unknown }>
     resetPasswordForEmail(eposta: string, secenek: { redirectTo: string }): Promise<{ error: unknown }>
-    getUser(): Promise<{ data: { user: { id: string } | null } | null; error: unknown }>
+    getUser(): Promise<{ data: { user: { id: string; email?: string | undefined } | null } | null; error: unknown }>
     updateUser(girdi: { password: string }): Promise<{ error: unknown }>
     signOut(secenek: { scope: 'others' | 'local' }): Promise<{ error: unknown }>
     signInWithOAuth(girdi: {
@@ -75,6 +78,10 @@ export interface EylemBagimliliklari {
   cerezleriSil(adlar: readonly string[]): void
   kurtarmaCereziniSil(): void
   sinirla(ayar: OranSiniriAyari, basliklar: Headers): OranSiniriSonucu
+  /** E-posta kilidi (ALT-471): anahtar `epostaKilitAnahtari` özetidir (düz e-posta DEĞİL). `Bak` tüketmez; `HatasiKaydet` kilitliyse `izin: false` döner; `Sifirla` sayacı siler. */
+  epostaKilidiBak(anahtar: string): OranSiniriSonucu
+  epostaHatasiKaydet(anahtar: string): OranSiniriSonucu
+  epostaKilidiniSifirla(anahtar: string): void
   /**
    * Giriş başarısından sonra, girişi yapan AYNI istemciyle hesap listesini okur (ALT-471: `girisHesapListesi`; panel yetkisi yalnız `panelKarari`'ndan).
    * Fırlatırsa ya da `tamam` dışında dönerse giriş TAMAMLANMAZ (oturum kapatılır, ortak `sunucu` hatası).
@@ -179,7 +186,15 @@ export async function girisYap(form: FormDegerleri, bag: EylemBagimliliklari): P
   const eposta = epostaDuzelt(form.eposta)
   if (eposta === null) return durum(hata('eposta'))
   if (form.sifre.length > SIFRE_UST_SINIRI) return durum(hata('giris'))
+  // E-posta kilidi anahtarı (şartname §2c): HMAC özeti; sır yoksa ya da kısaysa giriş REDDEDİLİR (kapalı karar: "sır yoksa kilitsiz geç" kilidi sessizce kaldırırdı).
+  const kilitAnahtari = epostaKilitAnahtari(eposta, isaretAnahtari(bag.isaretAnahtariHam))
+  if (kilitAnahtari === null) {
+    gunluk('uyari', 'auth-giris-eposta-kilidi-anahtari-yok')
+    return durum(hata('sunucu'))
+  }
   if (!bag.sinirla(GIRIS_SINIRI, bag.basliklar).izin) return durum(hata('cok-deneme'))
+  // Kilitli e-posta GoTrue çağrılmadan reddedilir; ileti ve davranış hesabın var olup olmadığına bağlı değildir (kayıtsız e-posta da aynı sayılır).
+  if (!bag.epostaKilidiBak(kilitAnahtari).izin) return durum(hata('cok-deneme'))
 
   const basla = bag.simdiMs()
   let istemci: AuthIstemcisi
@@ -196,6 +211,10 @@ export async function girisYap(form: FormDegerleri, bag: EylemBagimliliklari): P
   } catch {
     sonuc = 'sunucu'
   }
+  // Sayaç: yalnız "giriş hatası" sayılır (yok/yanlış/onaysız/kilitli hesap AYNI sayılır); ağ ve 5xx arızası sayılmaz. Başarılı giriş sayacı siler.
+  // `azami`ncı hata kilidi kurar: o istek de `cok-deneme` döner (kilit iletisi tüm hesaplarda aynıdır).
+  const kilitlendi = sonuc === 'giris' && !bag.epostaHatasiKaydet(kilitAnahtari).izin
+  if (sonuc === 'basari') bag.epostaKilidiniSifirla(kilitAnahtari)
   // Hesap listesi YALNIZ şifre doğrulandıktan sonra, doğrulanmış kimlikten kurulur (hesap türü şifre doğrulanmadan söylenmez, şartname §2 madde 1);
   // okuma süre tabanının İÇİNDE yapılır, böylece başarı yolu tabandan kısa dönmez.
   let liste: HesapOkumaSonucu = { tur: 'hata' }
@@ -207,7 +226,7 @@ export async function girisYap(form: FormDegerleri, bag: EylemBagimliliklari): P
     }
   }
   await sureTabani(basla, bag)
-  if (sonuc !== 'basari') return durum(hata(sonuc))
+  if (sonuc !== 'basari') return durum(hata(kilitlendi ? 'cok-deneme' : sonuc))
   if (liste.tur !== 'tamam' || liste.hesaplar.length === 0) {
     // Giriş TAMAMLANMAZ (şartname §2 madde 6): liste okunamadı, kimlik doğrulanamadı ya da boş geldi. Oturum kapatılır ve varsayılan Hesabım'a düşülmez;
     // ortak sunucu hatası döner. Kapatma hatası da yutulmaz: bu istekte yazılan oturum çerezleri ayrıca silinir.
@@ -283,9 +302,11 @@ export async function sifreYenile(form: FormDegerleri, bag: EylemBagimliliklari)
   } catch {
     return durum(hata('sunucu'))
   }
+  let kilitEposta: string | null = null
   try {
     // Kurtarma oturumunun sahibi, işaretin bağlı olduğu kullanıcı olmalı (başka oturumla işaret taşınamaz).
     const kullanici = await istemci.auth.getUser()
+    kilitEposta = kullanici.data?.user?.email ?? null
     if (kullanici.error || kullanici.data?.user?.id !== isaret.kullaniciKimligi) {
       // Geçici arıza (5xx/zaman aşımı/429): işaret SİLİNMEZ, kullanıcı aynı bağlantıyla yeniden dener. Kesin ret ya da kimlik uyuşmazlığında silinir.
       // 429 burada geçicidir (Auth `/user` kotası); işareti silmek kullanıcıyı yeni bağlantı istemeye iterdi. Dış görünüşü `sunucu`dur (hesap ayrımı yok).
@@ -307,6 +328,11 @@ export async function sifreYenile(form: FormDegerleri, bag: EylemBagimliliklari)
 
   isaretiTuket(isaret.nonce, isaret.bitisSn, simdi)
   bag.kurtarmaCereziniSil()
+  // Şifreyi kurtarma oturumuyla yenileyen hesap sahibidir: e-posta kilidi açılır (kasıtlı kilitleme mağduru yeni şifreyle hemen girebilsin; şartname §2c madde 3).
+  // E-posta okunamazsa ya da imza anahtarı yoksa kilit kendiliğinden süresiyle (15 dk) kalkar; yenileme bundan etkilenmez.
+  const duzgun = kilitEposta === null ? null : epostaDuzelt(kilitEposta)
+  const kilitAnahtari = duzgun === null ? null : epostaKilitAnahtari(duzgun, isaretAnahtari(bag.isaretAnahtariHam))
+  if (kilitAnahtari !== null) bag.epostaKilidiniSifirla(kilitAnahtari)
   // Diğer cihazlardaki oturumlar kapanır (hata yutulmaz, günlüğe); sonra kurtarma oturumu da kapanır (K9: "Girişe git").
   try {
     const diger = await istemci.auth.signOut({ scope: 'others' })
